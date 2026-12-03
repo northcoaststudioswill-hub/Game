@@ -310,8 +310,9 @@ function drawKeeper(p,run){const yaw=Math.atan2(p.ax||0,p.ay===undefined?1:p.ay)
  if(run&&state==='run'&&S.sp>60&&!p.down){const st=Math.floor(S.ph/3.14159);if(st!==S.step){S.step=st;RUN.parts.push({x:p.x-(p.ax||0)*3,y:p.y-(p.ay||0)*3,vx:R(-7,7),vy:R(-7,7),z:1.5,vz:9,life:.28,c:'#6a5c6c',ng:1})}}
  if(run&&p.down){mPush();mT(p.x,.6,p.y);mS(20*clamp(p.revT/2.2,0.02,1));drawT(MESH.disc,{c:hex('#a8f080'),a:.3,unlit:true});mPop();
   mPush();mT(p.x,.55,p.y);mS(20);drawT(MESH.ring,{c:hex('#a8f080'),a:.5+.3*Math.sin(time*6),unlit:true});mPop()}
+ if(run)drawHeavyFx(p,yaw);
  if(run&&p.slashT>0&&!wpn().proj){const w=wpn(),rg=p.char==='LOUIE'?Math.max(18,w.range-6):w.range;
-  const sa=clamp(p.slashT/.12,0,1),sc2=hex(RUN.boons.atk?GODS[RUN.boons.atk.god].l:'#eaffea');
+  const sa=clamp(p.slashT/.12,0,1),sc2=hex(RUN.boons.atk?GODS[RUN.boons.atk.god].l:KSLASH[p.char]||'#eaffea');
   mPush();mT(p.x,9,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*1.08,1,rg*1.08);drawT(MESH.arc,{c:sc2,a:.9*sa,unlit:true,glow:true,nocull:true});mPop();
   mPush();mT(p.x,9.4,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*.82,1,rg*.82);drawT(MESH.arc,{c:[1,1,1],a:.45*sa,unlit:true,glow:true,nocull:true});mPop();
   if(p.combo===2){mPush();mT(p.x,.6,p.y);mS(rg*(1.6-sa*.8));drawT(MESH.ring,{c:sc2,a:.45*sa,unlit:true,glow:true});mPop()}}

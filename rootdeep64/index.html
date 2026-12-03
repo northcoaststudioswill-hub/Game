@@ -124,7 +124,9 @@ MB.prototype.sph=function(x,y,z,rx,ry,rz,seg,rings,c,c2){c=hex(c);c2=c2?hex(c2):
   if(j>0){E(a);E(b);E(d)}if(j<rings-1){E(b);E(e);E(d)}}
  return this};
 MB.prototype.done=function(){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
- return{buf,n:this.v.length/11}};
+ /* bounds, for the ink outline */
+ const V=this.v,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<V.length;i+=11)for(let k=0;k<3;k++){const q=V[i+k];if(q<lo[k])lo[k]=q;if(q>hi[k])hi[k]=q}
+ return{buf,n:V.length/11,bc:[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2],be:[(hi[0]-lo[0])/2,(hi[1]-lo[1])/2,(hi[2]-lo[2])/2]}};
 
 /* ---------- shader ---------- */
 const VS=`attribute vec3 aP,aN,aC;attribute vec2 aU;
@@ -194,7 +196,14 @@ function _issue(mesh,M,o){
 /* opaque: drawn now with the current matrix */
 /* XRAY: while set, solid draws are queued as a flat silhouette that shows only where something stands in front */
 let XRAY=null;
-function draw(mesh,o){if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
+function draw(mesh,o){if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o);if(OUTLINE&&mesh.be)inkHull(mesh)}
+/* ink outline: the same mesh, grown a fixed thickness about its centre, inside-out and dark.
+   It reads the silhouette (and every pose) at the size a keeper is on screen. */
+let OUTLINE=null;const _inkO={c:[0,0,0],unlit:true};
+function inkHull(mesh){const w=OUTLINE.w,c=mesh.bc,e=mesh.be;mPush();mT(c[0],c[1],c[2]);
+ mS(1+w/Math.max(e[0],.6),1+w/Math.max(e[1],.6),1+w/Math.max(e[2],.6));mT(-c[0],-c[1],-c[2]);
+ _inkO.c=OUTLINE.c;_inkO.add=OUTLINE.add||0;gl.cullFace(gl.FRONT);_issue(mesh,RN.m,_inkO);gl.cullFace(gl.BACK);mPop()}
+function withInk(ink,fn){const was=OUTLINE;OUTLINE=ink;try{return fn()}finally{OUTLINE=was}}
 /* translucent / additive: queued, drawn after everything solid */
 function drawT(mesh,o){RN.tq.push({mesh,M:new Float32Array(RN.m),o:o||{}})}
 function frameEnd(){gl.enable(gl.BLEND);gl.depthMask(false);
@@ -736,7 +745,7 @@ function movePlayer(p,dt,spd){let mx=p.dev.mx,my=p.dev.my;const l=Math.hypot(mx,
  const sp=spd*(rdStats(p).speedMul);
  if(l>0){const k=Math.min(1,l)/l;p.vx=mx*k*sp;p.vy=my*k*sp;p.fx=mx!==0?Math.sign(mx):p.fx;p.fy=my;p.anim+=dt*8*Math.min(1,l);p.mv=1}
  else{p.vx*=Math.max(0,1-dt*10);p.vy*=Math.max(0,1-dt*10);p.mv=0}
- p.x+=p.vx*dt;p.y+=p.vy*dt;
+ p.x+=p.vx*dt;p.y+=p.vy*dt;lungeStep(p,dt);
  p.x=Math.max(13,Math.min(W-13,p.x));p.y=Math.max(32,Math.min(H-11,p.y));
  if(RUN)for(const o of RUN.obst){const nx=Math.max(o.x,Math.min(p.x,o.x+o.w)),ny=Math.max(o.y,Math.min(p.y,o.y+o.h));
   const dx=p.x-nx,dy=p.y-ny,d=Math.hypot(dx,dy);if(d<7&&d>0){p.x=nx+dx/d*7;p.y=ny+dy/d*7}else if(d===0){p.y=o.y-7}}}
@@ -962,7 +971,7 @@ function assist(p,v,range){if(RD.set.assist===false||!RUN)return v;let best=null
 const aimScore=(p,e,ax,ay)=>{const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;return d-((dx*ax+dy*ay)/d)*60};
 function doAttack(p){const w=wpn(),s=rdStats(p),[ax,ay]=assist(p,aimVec(p),w.proj?170:w.range+22),isLou=p.char==='LOUIE';p.atkCd=w.rate*(isLou?.72:1);
  noise(.045,.14,2400);p.combo=(p.combo+1)%(w.dmg.length);
- const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;
+ const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;atkLunge(p,w,ax,ay);
  if(w.proj){if(w.spread||w.pierce)whitShoot(p,w,base,ax,ay);else RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<(isLou?Math.max(18,w.range-6):w.range)+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
@@ -1102,9 +1111,9 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
    continue}
   const s=rdStats(p);
   if(p.atkCd>0)p.atkCd-=dt;if(p.castCd>0)p.castCd-=dt;if(p.inv>0)p.inv-=dt;
-  if(p.armT>0)p.armT-=dt;if(p.slashT>0)p.slashT-=dt;
+  if(p.armT>0)p.armT-=dt;if(p.slashT>0)p.slashT-=dt;if(p.hvFx>0)p.hvFx-=dt;
   aimVec(p);
-  if(p.dashT>0){p.dashT-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;collide(p,6);p.trail.push({x:p.x,y:p.y,t:.22,ax:p.ax||0,ay:p.ay===undefined?1:p.ay});RUN.parts.push({x:p.x,y:p.y,vx:R(-8,8),vy:R(-8,8),z:6,vz:10,life:.25,c:'#ffe9a8'})}
+  if(p.dashT>0){p.dashT-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;collide(p,6);if(p.dashT<=0)dashSkid(p);p.trail.push({x:p.x,y:p.y,t:.22,ax:p.ax||0,ay:p.ay===undefined?1:p.ay});RUN.parts.push({x:p.x,y:p.y,vx:R(-8,8),vy:R(-8,8),z:6,vz:10,life:.25,c:'#ffe9a8'})}
   else if(!(p.dive>0))movePlayer(p,dt,92*s.speedMul*zipSp*(p.charging&&p.chg>.15?.55:1));
   if(p.dashRegen>0){p.dashRegen-=dt;if(p.dashRegen<=0&&p.dashCharges<s.dashCharges){p.dashCharges++;if(p.dashCharges<s.dashCharges)p.dashRegen=.95}}
   if(p.castRegenT>0){p.castRegenT-=dt;if(p.castRegenT<=0){const mx=1+(hasKeep('stone')?1:0);if(p.castAmmo<mx){p.castAmmo++;if(p.castAmmo<mx)p.castRegenT=3.2/s.castRegen}}}
@@ -1315,7 +1324,7 @@ function superFire(p){const[ax,ay]=aimVec(p),mul=moveMul(p);
 /* ---------------- heavy & dash strike ---------------- */
 function doHeavy(p){const w=wpn(),s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
  const base=Math.max(...w.dmg)*1.8*(w.heavyMul||1)*s.dmgMul*s.atkMul*(isLou?.85:1);
- RD.stats.heavies=(RD.stats.heavies||0)+1;p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
+ RD.stats.heavies=(RD.stats.heavies||0)+1;heavyFx(p,ax,ay);p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<32+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
  if(hit){RUN.shake=Math.max(RUN.shake,2.5);burst(p.x+ax*18,p.y+ay*18,'#fff3b0',10,46)}}
@@ -3578,8 +3587,9 @@ function drawKeeper(p,run){const yaw=Math.atan2(p.ax||0,p.ay===undefined?1:p.ay)
  if(run&&state==='run'&&S.sp>60&&!p.down){const st=Math.floor(S.ph/3.14159);if(st!==S.step){S.step=st;RUN.parts.push({x:p.x-(p.ax||0)*3,y:p.y-(p.ay||0)*3,vx:R(-7,7),vy:R(-7,7),z:1.5,vz:9,life:.28,c:'#6a5c6c',ng:1})}}
  if(run&&p.down){mPush();mT(p.x,.6,p.y);mS(20*clamp(p.revT/2.2,0.02,1));drawT(MESH.disc,{c:hex('#a8f080'),a:.3,unlit:true});mPop();
   mPush();mT(p.x,.55,p.y);mS(20);drawT(MESH.ring,{c:hex('#a8f080'),a:.5+.3*Math.sin(time*6),unlit:true});mPop()}
+ if(run)drawHeavyFx(p,yaw);
  if(run&&p.slashT>0&&!wpn().proj){const w=wpn(),rg=p.char==='LOUIE'?Math.max(18,w.range-6):w.range;
-  const sa=clamp(p.slashT/.12,0,1),sc2=hex(RUN.boons.atk?GODS[RUN.boons.atk.god].l:'#eaffea');
+  const sa=clamp(p.slashT/.12,0,1),sc2=hex(RUN.boons.atk?GODS[RUN.boons.atk.god].l:KSLASH[p.char]||'#eaffea');
   mPush();mT(p.x,9,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*1.08,1,rg*1.08);drawT(MESH.arc,{c:sc2,a:.9*sa,unlit:true,glow:true,nocull:true});mPop();
   mPush();mT(p.x,9.4,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*.82,1,rg*.82);drawT(MESH.arc,{c:[1,1,1],a:.45*sa,unlit:true,glow:true,nocull:true});mPop();
   if(p.combo===2){mPush();mT(p.x,.6,p.y);mS(rg*(1.6-sa*.8));drawT(MESH.ring,{c:sc2,a:.45*sa,unlit:true,glow:true});mPop()}}
@@ -3967,6 +3977,40 @@ function human(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o
  b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
  if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K)}
  o.head(b);m.head=b.done();return m}
+/* ---------------- motion definition ----------------
+   Makes moves read at couch distance, Hades-style:
+   - an ink outline on every keeper, NPC, foe and Guardian, so poses read as shapes;
+   - every swing steps into the target (less when a foe is already in your face),
+     the bow kicks back, the heavy lunges;
+   - a heavy throws a shock cone the way it was aimed, a dash skids to a stop. */
+const INK={c:[.05,.03,.08],w:.8},INKF={c:[.07,.03,.05],w:.7};
+{const dc=drawCast;drawCast=function(kind,x,z,yaw,o){return OUTLINE||XRAY?dc(kind,x,z,yaw,o):withInk(INK,()=>dc(kind,x,z,yaw,o))}}
+{const df=drawFoe;drawFoe=function(e){return OUTLINE||XRAY?df(e):withInk(INKF,()=>df(e))}}
+/* a step along the aim, scaled down if a foe is already close in front */
+function lunge(p,ax,ay,sp,t){let k=1;if(RUN)for(const e of RUN.enemies){if(e.born>0)continue;const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)-(e.r||6);
+  if(d<14&&(dx*ax+dy*ay)>0){k=Math.min(k,Math.max(0,d-4)/10)}}
+ p.lgx=ax*sp*k;p.lgy=ay*sp*k;p.lgT=t}
+function lungeStep(p,dt){if(!(p.lgT>0))return;const k=Math.min(dt,p.lgT);p.lgT-=dt;p.x+=p.lgx*k;p.y+=p.lgy*k}
+/* the swing's step, per weapon and keeper */
+function atkLunge(p,w,ax,ay){if(w.proj){lunge(p,-ax,-ay,40,.06);return}
+ const fin=p.combo===w.dmg.length-1,lou=p.char==='LOUIE';
+ if(RD.weapon==='maul')lunge(p,ax,ay,fin?90:55,.1);else lunge(p,ax,ay,(fin?120:75)*(lou?1.35:1),.085)}
+/* heavy: a big step and a cone of force along the aim */
+function heavyFx(p,ax,ay){lunge(p,ax,ay,160,.1);p.hvFx=.22;p.hvA=Math.atan2(ax,ay);
+ for(let i=0;i<7;i++){const s=R(-.5,.5),v=R(40,90);RUN.parts.push({x:p.x+ax*10,y:p.y+ay*10,vx:(ax*Math.cos(s)-ay*Math.sin(s))*v,vy:(ay*Math.cos(s)+ax*Math.sin(s))*v,z:2,vz:R(10,30),life:.3,c:'#8a7a70',ng:1})}}
+function dashSkid(p){const ax=p.ax||0,ay=p.ay===undefined?1:p.ay;
+ for(let i=0;i<5;i++)RUN.parts.push({x:p.x-ax*4+R(-3,3),y:p.y-ay*4+R(-3,3),vx:-ax*R(20,45)+R(-10,10),vy:-ay*R(20,45)+R(-10,10),z:1.5,vz:R(6,16),life:.3,c:'#7a6c7c',ng:1})}
+function drawHeavyFx(p,yaw){if(!(p.hvFx>0))return;const a=clamp(p.hvFx/.22,0,1),c=hex(p.char==='MARCUS'?'#ffd28a':'#fff3b0');
+ mPush();mT(p.x,8,p.y);mRY(p.hvA);mS(30+(1-a)*14,1,30+(1-a)*14);drawT(MESH.arc,{c,a:.85*a,unlit:true,glow:true,nocull:true});mPop();
+ mPush();mT(p.x+Math.sin(p.hvA)*14,.6,p.y+Math.cos(p.hvA)*14);mS(10+(1-a)*16);drawT(MESH.ring,{c,a:.6*a,unlit:true,glow:true});mPop()}
+/* foe tells: a charger paints the lane it is about to run down */
+{const df=drawFoe;drawFoe=function(e){const r=df(e);if(!XRAY&&state==='run'&&RUN)foeLane(e);return r}}
+function foeLane(e){const ch=(FOES[e.kind]&&FOES[e.kind].b==='charge')?73:(e.kind==='boss'&&e.bossIx===0)?82:0;
+ if(!ch||e.state!==1||e.born>0)return;const T=tgt(e);if(!T)return;const a=Math.atan2(T.x-e.x,T.y-e.y),k=clamp(1-e.t/.45,0,1),L=ch*(.35+.65*k);
+ mPush();mT(e.x+Math.sin(a)*L/2,.45,e.y+Math.cos(a)*L/2);mRY(a);mS(e.r*1.7,.2,L);drawT(MESH.cube,{c:hex('#ff5040'),a:.18+.22*k+.08*Math.sin(time*30),unlit:true,glow:true});mPop();
+ mPush();mT(e.x+Math.sin(a)*L,.5,e.y+Math.cos(a)*L);mS(e.r*1.1);drawT(MESH.ring,{c:hex('#ff7050'),a:.5*k,unlit:true,glow:true});mPop()}
+/* each keeper's own slash colour when no god has touched the attack */
+const KSLASH={WILL:'#f4fbff',ERIN:'#e2d2ff',LOUIE:'#ffd9a8',MARCUS:'#ffe08a'};
 /* =====================================================================
    ROOTDEEP 64 — combat effects
    What makes a hit feel like a hit. All of it is presentation: the rules

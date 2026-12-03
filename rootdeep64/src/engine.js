@@ -74,7 +74,9 @@ MB.prototype.sph=function(x,y,z,rx,ry,rz,seg,rings,c,c2){c=hex(c);c2=c2?hex(c2):
   if(j>0){E(a);E(b);E(d)}if(j<rings-1){E(b);E(e);E(d)}}
  return this};
 MB.prototype.done=function(){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
- return{buf,n:this.v.length/11}};
+ /* bounds, for the ink outline */
+ const V=this.v,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<V.length;i+=11)for(let k=0;k<3;k++){const q=V[i+k];if(q<lo[k])lo[k]=q;if(q>hi[k])hi[k]=q}
+ return{buf,n:V.length/11,bc:[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2],be:[(hi[0]-lo[0])/2,(hi[1]-lo[1])/2,(hi[2]-lo[2])/2]}};
 
 /* ---------- shader ---------- */
 const VS=`attribute vec3 aP,aN,aC;attribute vec2 aU;
@@ -144,7 +146,14 @@ function _issue(mesh,M,o){
 /* opaque: drawn now with the current matrix */
 /* XRAY: while set, solid draws are queued as a flat silhouette that shows only where something stands in front */
 let XRAY=null;
-function draw(mesh,o){if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
+function draw(mesh,o){if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o);if(OUTLINE&&mesh.be)inkHull(mesh)}
+/* ink outline: the same mesh, grown a fixed thickness about its centre, inside-out and dark.
+   It reads the silhouette (and every pose) at the size a keeper is on screen. */
+let OUTLINE=null;const _inkO={c:[0,0,0],unlit:true};
+function inkHull(mesh){const w=OUTLINE.w,c=mesh.bc,e=mesh.be;mPush();mT(c[0],c[1],c[2]);
+ mS(1+w/Math.max(e[0],.6),1+w/Math.max(e[1],.6),1+w/Math.max(e[2],.6));mT(-c[0],-c[1],-c[2]);
+ _inkO.c=OUTLINE.c;_inkO.add=OUTLINE.add||0;gl.cullFace(gl.FRONT);_issue(mesh,RN.m,_inkO);gl.cullFace(gl.BACK);mPop()}
+function withInk(ink,fn){const was=OUTLINE;OUTLINE=ink;try{return fn()}finally{OUTLINE=was}}
 /* translucent / additive: queued, drawn after everything solid */
 function drawT(mesh,o){RN.tq.push({mesh,M:new Float32Array(RN.m),o:o||{}})}
 function frameEnd(){gl.enable(gl.BLEND);gl.depthMask(false);
