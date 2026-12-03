@@ -536,6 +536,10 @@ out, he is out with you instead.
   set, a trampoline, an above-ground pool, raised beds, a sandbox, a doghouse, a fire pit, a clothesline, a playhouse,
   a kiddie pool, a hammock, compost bins, a bird bath, a vegetable patch, bushes. Fences are perches: jump up and over;
   the gate is the way in for anything that cannot jump (Louie). No yard is fenced round a pet's bowl.
+  Checked yard by yard (test/backyards.js): no two yards overlap; every fence runs on open lawn (no house, street,
+  sidewalk, tree or shed in its way), meets the back corners of its house and crosses no other fence; every fenced yard
+  opens onto open ground and can be walked into from home (a yard that could not is left unfenced); and what is in a
+  yard sits inside it, clear of the rest.
 - **The highway, in its cut.** The highway runs below the town in a cut with concrete walls and a steel guard rail
   along the top: a cat cannot get down onto it. The north-south street (Whisker St) crosses over it on a bridge with
   a concrete parapet each side (so does the diagonal street that crosses beside it); the fast lanes rush by
@@ -739,6 +743,7 @@ node test/cines.js    each little cutscene (wild place, treasure, night, the van
 node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the save, the legend
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
+node test/backyards.js every back yard checked: no overlaps, fences on open lawn and meeting the house, no crossings, every fenced yard reachable, things inside and apart
 node test/together.js  together is the same game: the second cat's warning, knock-down, screen extras, wild places, the vet; living together; Louie
 node test/buildings.js  every building built and roofed once, nothing past the town limit, a walk round town with every building in view there, houses stay solid
 node test/streets.js  kinds of street and their widths, sidewalks, houses facing their street, shops and their names, the map key, traffic on the new streets
