@@ -383,3 +383,14 @@ Also 0.19.36: every game is LUCKY 7, WIN BY 2 (STREET, RUCKUS, Ones, Brennick, t
 
 ## 0.43
 - Run styles with the ball: every style keeps its own look (legs, head, free arm, posture), but the ball looks right in all of them. The trunk stays over the ball (Upright / High stepper / Natural / Glider were dribbling from behind it), and the chest twist (Pump, Shifty), side rock (Heavy) and extra bounce (Bouncy, High stepper, Heavy) are calmed while the ball is down. Measured with tests/dribcarry.mjs: the tall styles' dribble hand came down from 0.84 m to 0.79 m (Forward lean 0.76), side wobble of the ball hand Pump 4.5→3.3 cm, Shifty 4.8→2.8 cm. Sheet: tests/runsheet.mjs. Walking dribbles are the same for every style.
+
+## 0.44 — contact at the ball (src/contact.js)
+All automatic, Strength / Handles / Steal / Perimeter D decide it; street rules (almost nothing called).
+- ARM BAR: a man in front or on the off side, or reaching, and the handler's off arm comes up; a reach into it finds less of the ball and he is held off a little.
+- RIP THROUGH: a ball in two hands (just caught, a shot fake, held) ripped low across the body away from a swipe; the swipe at air costs the defender a step and the handler gets a first step. A dribbler who sees the swipe pulls the ball back and away.
+- HAND CHECK & RIDE: a good defender in front gets a hand on the hip (weak ones rarely do), steers him toward the sideline and takes the edge off his first step. Comes off by itself after ~1.2 s; left on past 1.7 s (LT held, or a sloppy AI) it can be called. Not on a man at full speed.
+- CHEST UP: a driver into a set man who beat him to the spot is stopped and slides off his shoulder (once per 1.5 s, so it never stalls him); a much bigger man runs through him instead. A hard one can pop the ball loose.
+- SHOULDER RIDE: side by side on a drive the stronger man moves the other off the line; even men just grind.
+- BOX OUT BATTLE: the boxer sits into him, the man behind leans on his back, the stronger one wins the spot; a quick man spins off.
+- CUTTERS: a defender still in front gets an arm on a cutter going by: a strong cutter swims through, a weak one is turned away.
+- Drives (tests/drives.mjs) are as open or more than 0.43 at every court (Side Court 29/30 straight). Fouls per game unchanged. Tests: contact44.mjs (11 checks), contactsim.mjs (how often in real games), contactshots.mjs (pictures).

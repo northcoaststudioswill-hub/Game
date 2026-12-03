@@ -652,6 +652,7 @@ function stealChance(p, h) {
   if (h.protect) ch *= 0.85;
   if (h.post && ((p.x - h.x) * Math.sin(h.face) + (p.z - h.z) * Math.cos(h.face)) < 0) ch *= 0.22;      /* backing him down, the body is between him and the ball: reaching around a post-up rarely works (it was stripping post players every trip) */
   if (h.reachSaw && h.reachBy === p && MT.time - h.reachAt < 0.9) ch *= 0.74;      /* he saw it and pulled the ball across */
+  ch *= contactStealMul(p, h);      /* (0.44) into an arm bar, or at a ball ripped through */
   let tag = '';
   { const hv = Math.hypot(h.vx || 0, h.vz || 0); if (hv > 2.8 && dH < 1.7 && ((p.x - h.x) * h.vx + (p.z - h.z) * h.vz) / hv < -0.2 && (h.st === 'free' || h.st === 'move')) { ch *= 1.75; tag = 'poke'; } }      /* chasing him down: from behind, at the ball he is pushing ahead, and he cannot see it coming */
   if (h.st === 'finish') { if (h.t < 0.2 && dH < 1.3 && !MT.arcade) { ch *= 1.1; tag = 'rip'; } else ch *= 0.3; } else if (h.st === 'hop') ch *= 0.6;      /* the gather: the ball is out in two hands for a beat, rip it */
@@ -668,7 +669,7 @@ function resolveSteal(p) {
     stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
     const hf = [Math.sin(h.face), Math.cos(h.face)], dh = dist(h, p) || 1, behind = ((p.x - h.x) * hf[0] + (p.z - h.z) * hf[1]) / dh < -0.3, spam = Math.max(0, (p.reach || []).length - 1);
-    const fch = (0.035 + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
+    const fch = (0.035 + contactStealMiss(p, h) + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
     if (Math.random() < fch) foul(p, h, behind ? 'reach from behind' : 'reach-in');
     else if (spam >= 1 && Math.random() < 0.75) say(h, 'w');      /* swiping and getting nothing: he hears about it */
   }
@@ -1095,7 +1096,7 @@ function aiThink(p, dt) {
       if ((h.st === 'shoot' && !h.shot.released && h.t > h.shot.rel * (0.75 - L * 0.3) && dh < 1.7)) {
         if (a.react <= 0) { a.react = 0.8; if (Math.random() < 0.3 + L * 0.5) startJump(p); }
       }
-      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6)) startSteal(p);      /* thieves by nature reach more */
+      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p)) startSteal(p);      /* thieves by nature reach more */
     }
     a.react -= dt;
   }
@@ -1144,7 +1145,7 @@ function matchStep(dtReal) {
       const nx = dx / d, nz = dz / d, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
       if (a.team !== b.team) for (const q of [a, b]) { if (q.st !== 'free' && q.st !== 'move') continue; const vt = q.vx * -nz + q.vz * nx; q.vx -= -nz * vt * 0.1; q.vz -= nx * vt * 0.1; }      /* shoulders rub: you do not glide off a man, you grind past him */
       if (vn > 1.6) for (const [q, sg] of [[a, -1], [b, 1]]) { const fx = Math.sin(q.face), fz = Math.cos(q.face), jx = nx * sg, jz = nz * sg; q.jolt = { tw: jx * fz - jz * fx, fb: jx * fx + jz * fz, pw: clamp(vn / 4.5, 0.35, 1.2), t: 0 }; }      /* both bodies show it */
-      if (vn > 1.2 && M_.time - (a.bumpAt || -9) > 0.3 && M_.time - (b.bumpAt || -9) > 0.3 && a.st !== 'stagger' && b.st !== 'stagger') {
+      if (vn > 1.2 && M_.time - (a.bumpAt || -9) > 0.3 && M_.time - (b.bumpAt || -9) > 0.3 && a.st !== 'stagger' && b.st !== 'stagger' && !contactChest(a, b, nx, nz, vn)) {      /* (0.44) a driver into a man who beat him to the spot: CHEST UP (contact.js) */
         const mass = q => (0.7 + nAtt(q, 'str') * 0.9) * (1 + (q.b.build.body.w || 0) * 0.15) * (q.H / 1.95) * (q.post || q.bodyUp ? 1.3 : 1) * (q.screen ? 2.4 : q.box ? 1.5 : 1), ma = mass(a), mb = mass(b), j = vn * 0.85;
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
@@ -1161,7 +1162,7 @@ function matchStep(dtReal) {
     if (d < R && d > 0.001) { const push = (R - d) / 2; if (push > 0.05) for (const q of [a, b]) { const sg = q === a ? -1 : 1, lx = dx / d * sg, lz = dz / d * sg, fx = Math.sin(q.face), fz = Math.cos(q.face); q.bumpT = 0.3; q.bumpX = clamp((lx * fx + lz * fz) * -push * 3, -0.25, 0.25); q.bumpZ = clamp((lx * fz - lz * fx) * push * 3, -0.25, 0.25); }
       const wa = a.st === 'stagger' ? 0.2 : a.screen ? 0.06 : a.box || a.bodyUp ? 0.35 : 1, wb = b.st === 'stagger' ? 0.2 : b.screen ? 0.06 : b.box || b.bodyUp ? 0.35 : 1,      /* a man bodying up holds his ground */ pst = a.post || b.post, sa = pst ? 0.2 + nAtt(b, 'str') * 1.4 + (b.bodyUp ? 0.35 : 0) : 0.5 + nAtt(b, 'str') * 0.5, sb = pst ? 0.2 + nAtt(a, 'str') * 1.4 + (a.bodyUp ? 0.35 : 0) : 0.5 + nAtt(a, 'str') * 0.5, tot = sa * wa + sb * wb || 1; a.x -= dx / d * push * 2 * sa * wa / tot; a.z -= dz / d * push * 2 * sa * wa / tot; b.x += dx / d * push * 2 * sb * wb / tot; b.z += dz / d * push * 2 * sb * wb / tot; }
   }
-  puStep(dt); rkStep(dt); stepBall(dt);
+  contactStep(dt); puStep(dt); rkStep(dt); stepBall(dt);
   for (const p of M_.P) animPlayer(p, dt); repRec(dtReal);
   if (B.state === 'held' && B.holder) { ballHeld(B.holder, dt); const g = B.holder.grab; if (g && g.t < g.dur) { const u = g.t / g.dur, e = u * u * (3 - 2 * u); B.pos.set(lerp(g.fx, B.pos.x, e), lerp(g.fy, B.pos.y, e), lerp(g.fz, B.pos.z, e)); } } ballMesh();
   matchFx(dt); matchCam(dtReal); hudMatch(); if (M_.net === 'host') netHostStep(dtReal);
@@ -1277,7 +1278,7 @@ function stepPlayer(p, dt) {
   const jogV = 2.7 + nAtt(p, 'speed') * 1.35, sprV = 4.2 + nAtt(p, 'speed') * 2.5;      /* a 99 sprints at 6.7 m/s (it was 7.4: on a half court that was a blur), a new build at about 5 */ let top = jogV * (M_.arcade ? 1.15 : 1);
   if (hasBall) top *= 0.80 + 0.17 * nAtt(p, 'swb');
   if (p.post) top = Math.min(top, 1.2 + 0.45 * nAtt(p, 'str'));
-  top *= 1 + px(p, 'speed'); if (p.screen && p.user) top *= 0.2; if (p.bodyUp) { const h = B.holder; top *= h && h.team !== p.team && dist(h, p) < 1.3 ? 1 : 0.86; }      /* bodied up on him, your feet keep up with his; only away from him is the stance slower */ if (p.box) top *= 0.62;
+  top *= (1 + px(p, 'speed')) * contactTop(p); if (p.screen && p.user) top *= 0.2; if (p.bodyUp) { const h = B.holder; top *= h && h.team !== p.team && dist(h, p) < 1.3 ? 1 : 0.86; }      /* bodied up on him, your feet keep up with his; only away from him is the stance slower */ if (p.box) top *= 0.62;
   if (hasBall && !p.post) { const [o, od] = nearestOpp(p); if (o && o.bodyUp && od < 1.0 && ((o.x - p.x) * Math.sin(p.face) + (o.z - p.z) * Math.cos(p.face)) > 0) { top *= clamp((od < 0.75 ? 0.3 : 0.62) + 0.22 * (nAtt(p, 'str') - nAtt(o, 'str') + 0.5) - 0.03 * bt(o, 'clamps'), 0.15, 0.9); if (o.mine && Math.hypot(p.vx, p.vz) > 0.5) stx(o, 'clamp', dt / 2); } }      /* a man bodied up on you: you do not walk through him. In his chest you go at a third of the pace (Strength against Strength decides how much) */
   const want = Math.hypot(p.in.dx, p.in.dz), canSprint = p.in.sprint && (p.stam > 4 || p.fire) && want > 0.5 && !p.post && !p.bodyUp;
   p.sprinting = canSprint && lock > 0.9;
@@ -1699,7 +1700,7 @@ function animPlayer(p, dt) {
       const uR = p.psi, uL = (p.psi + 0.5) % 1; p.stR = uR < duty; p.stL = uL < duty;
     }
   }
-  animLayers40(p, P, o, an, dt, fwdA, asp);      /* 0.40: first step, hard stops, turns, move snap, stumbles, falls that land */
+  animLayers40(p, P, o, an, dt, fwdA, asp); contactLayer(p, P);      /* (0.44) arm bars, hand checks, rides, rips, box battles */      /* 0.40: first step, hard stops, turns, move snap, stumbles, falls that land */
   // layers (anim.js): profile posture on the moving poses, a landing that soaks up the drop; then the transition rate
   // out of whatever the body was doing (it always blends from its current pose; gameplay never waits for it)
   profilePosture(P, an, R.prof); landLayer(P, R, p, dt, R.prof);

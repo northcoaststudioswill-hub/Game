@@ -262,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.43.0';
+const VERSION = '0.44.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3715,6 +3715,7 @@ function stealChance(p, h) {
   if (h.protect) ch *= 0.85;
   if (h.post && ((p.x - h.x) * Math.sin(h.face) + (p.z - h.z) * Math.cos(h.face)) < 0) ch *= 0.22;      /* backing him down, the body is between him and the ball: reaching around a post-up rarely works (it was stripping post players every trip) */
   if (h.reachSaw && h.reachBy === p && MT.time - h.reachAt < 0.9) ch *= 0.74;      /* he saw it and pulled the ball across */
+  ch *= contactStealMul(p, h);      /* (0.44) into an arm bar, or at a ball ripped through */
   let tag = '';
   { const hv = Math.hypot(h.vx || 0, h.vz || 0); if (hv > 2.8 && dH < 1.7 && ((p.x - h.x) * h.vx + (p.z - h.z) * h.vz) / hv < -0.2 && (h.st === 'free' || h.st === 'move')) { ch *= 1.75; tag = 'poke'; } }      /* chasing him down: from behind, at the ball he is pushing ahead, and he cannot see it coming */
   if (h.st === 'finish') { if (h.t < 0.2 && dH < 1.3 && !MT.arcade) { ch *= 1.1; tag = 'rip'; } else ch *= 0.3; } else if (h.st === 'hop') ch *= 0.6;      /* the gather: the ball is out in two hands for a beat, rip it */
@@ -3731,7 +3732,7 @@ function resolveSteal(p) {
     stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
     const hf = [Math.sin(h.face), Math.cos(h.face)], dh = dist(h, p) || 1, behind = ((p.x - h.x) * hf[0] + (p.z - h.z) * hf[1]) / dh < -0.3, spam = Math.max(0, (p.reach || []).length - 1);
-    const fch = (0.035 + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
+    const fch = (0.035 + contactStealMiss(p, h) + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
     if (Math.random() < fch) foul(p, h, behind ? 'reach from behind' : 'reach-in');
     else if (spam >= 1 && Math.random() < 0.75) say(h, 'w');      /* swiping and getting nothing: he hears about it */
   }
@@ -4158,7 +4159,7 @@ function aiThink(p, dt) {
       if ((h.st === 'shoot' && !h.shot.released && h.t > h.shot.rel * (0.75 - L * 0.3) && dh < 1.7)) {
         if (a.react <= 0) { a.react = 0.8; if (Math.random() < 0.3 + L * 0.5) startJump(p); }
       }
-      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6)) startSteal(p);      /* thieves by nature reach more */
+      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p)) startSteal(p);      /* thieves by nature reach more */
     }
     a.react -= dt;
   }
@@ -4207,7 +4208,7 @@ function matchStep(dtReal) {
       const nx = dx / d, nz = dz / d, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
       if (a.team !== b.team) for (const q of [a, b]) { if (q.st !== 'free' && q.st !== 'move') continue; const vt = q.vx * -nz + q.vz * nx; q.vx -= -nz * vt * 0.1; q.vz -= nx * vt * 0.1; }      /* shoulders rub: you do not glide off a man, you grind past him */
       if (vn > 1.6) for (const [q, sg] of [[a, -1], [b, 1]]) { const fx = Math.sin(q.face), fz = Math.cos(q.face), jx = nx * sg, jz = nz * sg; q.jolt = { tw: jx * fz - jz * fx, fb: jx * fx + jz * fz, pw: clamp(vn / 4.5, 0.35, 1.2), t: 0 }; }      /* both bodies show it */
-      if (vn > 1.2 && M_.time - (a.bumpAt || -9) > 0.3 && M_.time - (b.bumpAt || -9) > 0.3 && a.st !== 'stagger' && b.st !== 'stagger') {
+      if (vn > 1.2 && M_.time - (a.bumpAt || -9) > 0.3 && M_.time - (b.bumpAt || -9) > 0.3 && a.st !== 'stagger' && b.st !== 'stagger' && !contactChest(a, b, nx, nz, vn)) {      /* (0.44) a driver into a man who beat him to the spot: CHEST UP (contact.js) */
         const mass = q => (0.7 + nAtt(q, 'str') * 0.9) * (1 + (q.b.build.body.w || 0) * 0.15) * (q.H / 1.95) * (q.post || q.bodyUp ? 1.3 : 1) * (q.screen ? 2.4 : q.box ? 1.5 : 1), ma = mass(a), mb = mass(b), j = vn * 0.85;
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
@@ -4224,7 +4225,7 @@ function matchStep(dtReal) {
     if (d < R && d > 0.001) { const push = (R - d) / 2; if (push > 0.05) for (const q of [a, b]) { const sg = q === a ? -1 : 1, lx = dx / d * sg, lz = dz / d * sg, fx = Math.sin(q.face), fz = Math.cos(q.face); q.bumpT = 0.3; q.bumpX = clamp((lx * fx + lz * fz) * -push * 3, -0.25, 0.25); q.bumpZ = clamp((lx * fz - lz * fx) * push * 3, -0.25, 0.25); }
       const wa = a.st === 'stagger' ? 0.2 : a.screen ? 0.06 : a.box || a.bodyUp ? 0.35 : 1, wb = b.st === 'stagger' ? 0.2 : b.screen ? 0.06 : b.box || b.bodyUp ? 0.35 : 1,      /* a man bodying up holds his ground */ pst = a.post || b.post, sa = pst ? 0.2 + nAtt(b, 'str') * 1.4 + (b.bodyUp ? 0.35 : 0) : 0.5 + nAtt(b, 'str') * 0.5, sb = pst ? 0.2 + nAtt(a, 'str') * 1.4 + (a.bodyUp ? 0.35 : 0) : 0.5 + nAtt(a, 'str') * 0.5, tot = sa * wa + sb * wb || 1; a.x -= dx / d * push * 2 * sa * wa / tot; a.z -= dz / d * push * 2 * sa * wa / tot; b.x += dx / d * push * 2 * sb * wb / tot; b.z += dz / d * push * 2 * sb * wb / tot; }
   }
-  puStep(dt); rkStep(dt); stepBall(dt);
+  contactStep(dt); puStep(dt); rkStep(dt); stepBall(dt);
   for (const p of M_.P) animPlayer(p, dt); repRec(dtReal);
   if (B.state === 'held' && B.holder) { ballHeld(B.holder, dt); const g = B.holder.grab; if (g && g.t < g.dur) { const u = g.t / g.dur, e = u * u * (3 - 2 * u); B.pos.set(lerp(g.fx, B.pos.x, e), lerp(g.fy, B.pos.y, e), lerp(g.fz, B.pos.z, e)); } } ballMesh();
   matchFx(dt); matchCam(dtReal); hudMatch(); if (M_.net === 'host') netHostStep(dtReal);
@@ -4340,7 +4341,7 @@ function stepPlayer(p, dt) {
   const jogV = 2.7 + nAtt(p, 'speed') * 1.35, sprV = 4.2 + nAtt(p, 'speed') * 2.5;      /* a 99 sprints at 6.7 m/s (it was 7.4: on a half court that was a blur), a new build at about 5 */ let top = jogV * (M_.arcade ? 1.15 : 1);
   if (hasBall) top *= 0.80 + 0.17 * nAtt(p, 'swb');
   if (p.post) top = Math.min(top, 1.2 + 0.45 * nAtt(p, 'str'));
-  top *= 1 + px(p, 'speed'); if (p.screen && p.user) top *= 0.2; if (p.bodyUp) { const h = B.holder; top *= h && h.team !== p.team && dist(h, p) < 1.3 ? 1 : 0.86; }      /* bodied up on him, your feet keep up with his; only away from him is the stance slower */ if (p.box) top *= 0.62;
+  top *= (1 + px(p, 'speed')) * contactTop(p); if (p.screen && p.user) top *= 0.2; if (p.bodyUp) { const h = B.holder; top *= h && h.team !== p.team && dist(h, p) < 1.3 ? 1 : 0.86; }      /* bodied up on him, your feet keep up with his; only away from him is the stance slower */ if (p.box) top *= 0.62;
   if (hasBall && !p.post) { const [o, od] = nearestOpp(p); if (o && o.bodyUp && od < 1.0 && ((o.x - p.x) * Math.sin(p.face) + (o.z - p.z) * Math.cos(p.face)) > 0) { top *= clamp((od < 0.75 ? 0.3 : 0.62) + 0.22 * (nAtt(p, 'str') - nAtt(o, 'str') + 0.5) - 0.03 * bt(o, 'clamps'), 0.15, 0.9); if (o.mine && Math.hypot(p.vx, p.vz) > 0.5) stx(o, 'clamp', dt / 2); } }      /* a man bodied up on you: you do not walk through him. In his chest you go at a third of the pace (Strength against Strength decides how much) */
   const want = Math.hypot(p.in.dx, p.in.dz), canSprint = p.in.sprint && (p.stam > 4 || p.fire) && want > 0.5 && !p.post && !p.bodyUp;
   p.sprinting = canSprint && lock > 0.9;
@@ -4762,7 +4763,7 @@ function animPlayer(p, dt) {
       const uR = p.psi, uL = (p.psi + 0.5) % 1; p.stR = uR < duty; p.stL = uL < duty;
     }
   }
-  animLayers40(p, P, o, an, dt, fwdA, asp);      /* 0.40: first step, hard stops, turns, move snap, stumbles, falls that land */
+  animLayers40(p, P, o, an, dt, fwdA, asp); contactLayer(p, P);      /* (0.44) arm bars, hand checks, rides, rips, box battles */      /* 0.40: first step, hard stops, turns, move snap, stumbles, falls that land */
   // layers (anim.js): profile posture on the moving poses, a landing that soaks up the drop; then the transition rate
   // out of whatever the body was doing (it always blends from its current pose; gameplay never waits for it)
   profilePosture(P, an, R.prof); landLayer(P, R, p, dt, R.prof);
@@ -4881,6 +4882,182 @@ function carryBall(P, S, L, ub, w, c) {
   if (c.twist) { P.chest[1] -= (S.chest[1] - L.chest[1]) * ub * c.twist; P.spine[1] -= (S.spine[1] - L.spine[1]) * ub * c.twist; }
   if (c.rock) { P.spine[2] -= (S.spine[2] - L.spine[2]) * ub * c.rock; P.chest[2] -= (S.chest[2] - L.chest[2]) * ub * c.rock; }
   if (c.bob && S.y !== undefined && L.y !== undefined) P.y -= (S.y - L.y) * w * c.bob;
+}
+// GOT NEXT — 0.44: hands and bodies at the ball. All of it is automatic: where you are, which way you are going and your
+// Strength / Handles / Steal decide it, and LT (body up on D) leans into it harder. Street rules: almost nothing is called.
+//   the handler:   ARM BAR (the off arm fends off a man reaching in), RIP THROUGH (a held ball swept low across the body
+//                  away from a swipe), a pull-away when he sees the swipe coming
+//   the defender:  HAND CHECK & RIDE (a hand on the hip steers him toward the sideline and takes the edge off his first
+//                  step; leave it on and it is a foul), CHEST UP (beat him to the spot and he bounces off you)
+//   both:          SHOULDER RIDE (side by side on a drive, the stronger man moves the other off the line)
+//   off the ball:  BOX OUT BATTLE (hips into him, he leans on your back, someone wins the spot; a quick one spins off),
+//                  CUTTERS IN TRAFFIC (a defender's arm checks a cutter going by: a strong cutter swims through, a weak one
+//                  gets rerouted)
+'use strict';
+// how much a body weighs in a contact (the same idea as the collision code: Strength, frame, height)
+function cMass(q) { return (0.7 + nAtt(q, 'str') * 0.9) * (1 + ((q.b && q.b.build && q.b.build.body && q.b.build.body.w) || 0) * 0.15) * ((q.H || 1.95) / 1.95); }
+// a point in a player's own frame: f ahead of him, s to his left (+) / right (-) (the right hand is on the -s side)
+function cLocal(p, x, z) { const fx = Math.sin(p.face), fz = Math.cos(p.face), dx = x - p.x, dz = z - p.z; return { f: dx * fx + dz * fz, s: dx * fz - dz * fx }; }
+const CT = { off: {}, barR: 1.35, hcR: 1.15, hcMax: 1.15, hcFoul: 1.7, rideR: 1.0, boxR: 0.98, chuckR: 0.95 };
+function cW(p) { return p.cw || (p.cw = { bar: 0, hc: 0, ride: 0, rideS: 0, rip: 0, ripS: 1, dodge: 0, dodgeS: 1, box: 0, lean: 0, chuck: 0, chuckS: 1, swim: 0, swimS: 1 }); }
+function cTxt(p, key, txt, col, gap) { if (!p.user) return; const now = MT.time; p.ctxt = p.ctxt || {}; if (now - (p.ctxt[key] || -9) < (gap || 2.4)) return; p.ctxt[key] = now; floatTxt(p, txt, col); }
+
+function contactStep(dt) {
+  const M_ = MT, B = M_ && M_.B; if (!M_ || !B) return;
+  const ex = r => 1 - Math.exp(-r * dt), live = M_.phase === 'live' && !M_.arcade;
+  const tgt = new Map(); for (const p of M_.P) tgt.set(p, { bar: 0, hc: 0, ride: 0, rip: 0, dodge: 0, box: 0, lean: 0, chuck: 0, swim: 0 });
+  if (live) {
+    const h = B.state === 'held' ? B.holder : null;
+    if (h && h.y < 0.1 && !h.post && !CT.off.hand) contactHandler(h, tgt.get(h), tgt, dt);
+    for (const q of M_.P) { if (q.box && q.y < 0.1) contactBox(q, tgt, dt); }
+    for (const c of M_.P) if (c !== h && c.team === M_.off && c.y < 0.1 && (c.st === 'free' || c.st === 'move')) contactCut(c, tgt, dt);
+  }
+  for (const p of M_.P) { const t = tgt.get(p); if (p.chuckT > 0) t.chuck = 1; if (p.swimT > 0) t.swim = 1; if (p.ripT > 0) t.rip = 1; if (p.dodgeT > 0) t.dodge = 1; }      /* the one-shot moves run on their timers */
+  for (const p of M_.P) { const w = cW(p), t = tgt.get(p); for (const k in t) { const up = t[k] > w[k]; w[k] = lerp(w[k], t[k], ex(up ? 16 : 6)); if (w[k] < 0.004) w[k] = 0; }
+    if (p.ripT > 0) p.ripT -= dt; if (p.ripGo > 0) p.ripGo -= dt; if (p.hcSlow > 0) p.hcSlow -= dt; if (p.chuckT > 0) p.chuckT -= dt; if (p.swimT > 0) p.swimT -= dt; if (p.dodgeT > 0) p.dodgeT -= dt;
+    if (p.hcOn && (!live || !p.hcOn.h || B.holder !== p.hcOn.h)) p.hcOn = null; }
+}
+
+// ---------- the man with the ball and the man on him ----------
+function contactHandler(h, th, tgt, dt) {
+  const M_ = MT, B = M_.B, w = cW(h), hv = Math.hypot(h.vx || 0, h.vz || 0);
+  // the nearest man on him
+  let d = null, dd = 1.9; for (const q of M_.P) { if (q.team === h.team || q.y > 0.3 || q.st === 'stagger') continue; const x = dist(q, h); if (x < dd) { dd = x; d = q; } }
+  if (!d) return; const td = tgt.get(d), L = cLocal(h, d.x, d.z), ballS = cLocal(h, B.pos.x, B.pos.z).s, front = L.f > -0.25 * dd;
+  // ARM BAR: he is in front of you or on your off side (the ball is on the far side) and close, or he is reaching
+  if (h.live === 'drib' && (h.st === 'free' || h.st === 'move') && front && dd < CT.barR) {
+    const offSide = Math.abs(L.s) < 0.35 || Math.sign(L.s || 1) !== Math.sign(ballS || -1), reach = d.st === 'steal' && d.t < 0.45;
+    th.bar = reach ? 1 : clamp((CT.barR - dd) / 0.55, 0, 1) * (offSide ? 0.8 : 0.45); h.barBy = d;
+    if (w.bar > 0.55 && dd < 0.9 && (d.st === 'free' || d.st === 'steal')) {      // the arm holds him off: a little room, by Strength
+      const k = clamp(0.35 + (cMass(h) - cMass(d)) * 0.9, 0.1, 0.8) * w.bar, nx = (d.x - h.x) / (dd || 1), nz = (d.z - h.z) / (dd || 1); d.x += nx * k * 0.45 * dt; d.z += nz * k * 0.45 * dt; }
+  }
+  // the swipe seen coming: the ball pulled back and away (a dribble), or ripped through low (a held ball)
+  if (d.st === 'steal' && d.t < 0.12 && dd < 1.6 && !d.cSeen) { d.cSeen = true;
+    const sees = Math.random() < 0.3 + nAtt(h, 'handle') * 0.5 + (h.user ? 0.1 : 0) - (h.sprinting ? 0.15 : 0);
+    if (((h.live === 'hold' && h.st === 'free') || h.st === 'fake' || (h.st === 'free' && MT.time - (h.catchT || -9) < 0.7)) && sees)      /* the ball in two hands: holding it, a shot fake, just caught */ { h.ripT = 0.4; h.ripS = L.s > 0 ? -1 : 1; h.ripBy = d; h.ripAt = M_.time; h.ripGo = 0.9; sfxM('whoosh'); cTxt(h, 'rip', 'RIP THROUGH', '#7de3ff', 1.2); }
+    else if (h.live === 'drib' && sees) { h.dodgeT = 0.35; h.dodgeS = L.s > 0 ? -1 : 1; h.dodgeBy = d; h.dodgeAt = M_.time; }
+  }
+  if (d.st !== 'steal') d.cSeen = false;
+  if (h.ripT > 0) cW(h).ripS = h.ripS; if (h.dodgeT > 0) cW(h).dodgeS = h.dodgeS;
+  // HAND CHECK & RIDE: in front of him, close, him going somewhere
+  const dv = Math.hypot(d.vx || 0, d.vz || 0), dLoc = cLocal(d, h.x, h.z), facing = dLoc.f > 0.35 * dd;
+  const canHc = !CT.off.hc && (d.st === 'free') && facing && dd < CT.hcR && (hv > (d.hcOn ? 0.4 : 1.0) || d.bodyUp) && hv < 4.3 && h.live === 'drib' && !d.handsUp;
+  if (canHc) {
+    if (!d.hcOn) { const L_ = d.aiLvl === undefined ? 0.5 : d.aiLvl, want = d.user ? true : Math.random() < 2.6 * L_ * L_ * (0.4 + nAtt(d, 'perd')) * dt;      /* a good defender gets a hand on; a weak one hardly ever does */ if (want && M_.time - (d.hcOff || -9) > 0.7) d.hcOn = { h, t: 0, side: dLoc.s > 0 ? 1 : -1, bad: !d.user && Math.random() < 0.12 * (1.2 - (d.aiLvl || 0.5)) }; }
+  } else if (d.hcOn) { d.hcOn = null; d.hcOff = M_.time; }
+  if (d.hcOn) { const H = d.hcOn; H.t += dt; H.side = dLoc.s > 0 ? 1 : -1;
+    const hold = d.user ? (d.bodyUp ? 9 : CT.hcMax) : H.bad ? 2.4 : CT.hcMax;      /* yours comes off by itself unless you are leaning on him (LT) */
+    if (H.t > hold) { d.hcOn = null; d.hcOff = M_.time; }
+    else { td.hc = 1; const k = clamp(0.5 + (cMass(d) - cMass(h)) * 0.8 + nAtt(d, 'perd') * 0.3 - nAtt(h, 'handle') * 0.25, 0.15, 1) * (d.bodyUp ? 1.35 : 1) * (d.user ? 1 : 0.35 + 0.65 * (d.aiLvl === undefined ? 0.5 : d.aiLvl));
+      h.hcSlow = 0.15; h.hcK = k;      // he is slowed a touch (see contactTop) and steered to the sideline, away from the rim
+      if (hv > 0.6) { const ux = (h.vx || 0) / hv, uz = (h.vz || 0) / hv; let lx = -uz, lz = ux; if (lx * h.x + lz * (h.z - 1.2) < 0) { lx = -lx; lz = -lz; } const v = (0.15 + 0.32 * k) * dt; h.x += lx * v; h.z += lz * v; h.hcPush = (h.hcPush || 0) + v * Math.sign(lx * h.x + lz * (h.z - 1.2) || 1);      /* + = away from the middle */ }
+      if (H.t > 0.45 && !H.said) { H.said = true; cTxt(d, 'hc', 'HAND CHECK', '#7de3ff', 3); cTxt(h, 'hcd', 'HE\'S RIDING YOU', '#ff8a1f', 4); }
+      if (H.t > CT.hcFoul && Math.random() < 1.3 * dt) { d.hcOn = null; d.hcOff = M_.time; d.foulHow = 'kept a hand on his hip'; foul(d, h, 'hand check'); return; } } }
+  // SHOULDER RIDE: side by side, both going the same way
+  if (!CT.off.ride && hv > 2.4 && dv > 2.0 && (h.st === 'free') && (d.st === 'free') && Math.abs(L.f) < 0.6 && Math.abs(L.s) > 0.3 && Math.abs(L.s) < CT.rideR && ((h.vx * d.vx + h.vz * d.vz) / (hv * dv)) > 0.55) {
+    const mh = cMass(h) * (1 + nAtt(h, 'handle') * 0.1), md = cMass(d) * (d.bodyUp ? 1.2 : 1), k = clamp((mh - md) / (mh + md) * 4, -1, 1), sd = Math.sign(L.s);
+    th.ride = 1; td.ride = 1; cW(h).rideS = sd; cW(d).rideS = -Math.sign(dLoc.s || 1);
+    const ux = h.vx / hv, uz = h.vz / hv, ax = d.x - h.x, az = d.z - h.z, al = ax * ux + az * uz, qx = ax - ux * al, qz = az - uz * al, ql = Math.hypot(qx, qz) || 1, px_ = qx / ql, pz_ = qz / ql, v = Math.abs(k) < 0.12 ? 0 : (0.25 + 0.5 * Math.abs(k)) * dt;      /* square to the run, toward the defender; even men just grind */
+    if (v === 0) { }
+    else if (k > 0) { d.x += px_ * v; d.z += pz_ * v; if (k > 0.25) cTxt(h, 'ride', 'RODE HIM OFF', '#7de3ff', 3); }
+    else { h.x -= px_ * v; h.z -= pz_ * v; if (k < -0.25) { cTxt(h, 'rideL', 'SHOULDERED OFF YOUR LINE', '#ff8a1f', 3); cTxt(d, 'rideW', 'RODE HIM OFF', '#7de3ff', 3); } }
+    for (const q of [h, d]) { q.vx *= 1 - 0.35 * dt; q.vz *= 1 - 0.35 * dt; }      /* the grind costs both a little speed */
+  }
+}
+
+// a steal into an arm bar or a rip finds less (called from stealChance)
+function contactStealMul(p, h) {
+  const w = cW(h); let m = 1;
+  if (h.barBy === p && w.bar > 0.2) m *= 1 - w.bar * clamp(0.24 + (cMass(h) - cMass(p)) * 0.4 + nAtt(h, 'handle') * 0.12, 0.14, 0.42);
+  if (h.ripBy === p && MT.time - (h.ripAt || -9) < 0.5) m *= 0.4;
+  if (h.dodgeBy === p && MT.time - (h.dodgeAt || -9) < 0.5) m *= 0.75;
+  return m;
+}
+// what the defender's miss costs him, and what the handler gets
+function contactStealMiss(p, h) {
+  if (h.barBy === p && cW(h).bar > 0.4) { cTxt(h, 'bar', 'ARM BAR', '#7de3ff', 1.5); cTxt(p, 'barD', 'HELD OFF', '#ff8a1f', 2); }
+  if (h.ripBy === p && MT.time - (h.ripAt || -9) < 0.6) { p.slowT = (p.slowT || 0) + 0.22; return 0.06; }      /* he reached at air: off balance, and a rip draws the odd arm */
+  return 0;
+}
+// how hard the AI defender wants to swipe: a dribble out in front, low, on his side of the body is the one to go at
+function contactExpose(h, p) {
+  const B = MT.B, L = cLocal(h, B.pos.x, B.pos.z), pL = cLocal(h, p.x, p.z); let m = 1;
+  if (h.live === 'drib') { if (L.f > 0.35) m *= 1.25; if (B.pos.y < 0.6) m *= 1.15; if (Math.sign(L.s) === Math.sign(pL.s) && pL.f > 0) m *= 1.3; else m *= 0.75; }
+  if (cW(h).bar > 0.5 && h.barBy === p) m *= 0.7;
+  return m;
+}
+// speed: a hand on the hip takes the edge off; a rip-through gets a first step
+function contactTop(p) { let m = 1; if (p.hcSlow > 0) m *= 1 - 0.09 * (p.hcK || 0.5); if (p.ripGo > 0 && p.ripT <= 0) m *= 1.08; return m; }
+
+// ---------- CHEST UP: the driver runs into a man who got there first (called from the collision code) ----------
+// returns true if it handled the hit (the plain bump is skipped)
+function contactChest(a, b, nx, nz, vn) {
+  const M_ = MT, B = M_.B; if (M_.arcade || CT.off.chest) return false; const h = B.holder === a ? a : B.holder === b ? b : null; if (!h || h.st !== 'free' || h.y > 0.05) return false;
+  const d = h === a ? b : a; if (d.team === h.team || (d.st !== 'free' && d.st !== 'steal')) return false;
+  const hv = Math.hypot(h.vx, h.vz); if (hv < 2.0) return false; const ux = h.vx / hv, uz = h.vz / hv, dd = dist(h, d) || 1, ahead = ((d.x - h.x) * ux + (d.z - h.z) * uz) / dd;
+  if (ahead < 0.72) return false;      /* square: he is in your path, not beside you */
+  const dIn = (d.vx * -ux + d.vz * -uz); if (dIn > 1.6 || Math.hypot(d.vx, d.vz) > 2.4) return false;      /* he ran into you, or flew across: that is a plain collision */
+  if (M_.time - (h.chestAt || -9) < 1.5) return false; h.chestAt = M_.time;      /* once: then he has to go around */
+  const mh = cMass(h), md = cMass(d) * (d.bodyUp ? 1.25 : 1) * (d.st === 'steal' ? 0.85 : 1), r = mh / md;
+  sfxM('bump'); M_.shake = Math.max(M_.shake || 0, 0.08); M_.hitStop = Math.max(M_.hitStop || 0, 0.04); h.bumpAt = d.bumpAt = M_.time;
+  const jo = (q, sg) => { const fx = Math.sin(q.face), fz = Math.cos(q.face), jx = ux * sg, jz = uz * sg; q.jolt = { tw: jx * fz - jz * fx, fb: jx * fx + jz * fz, pw: clamp(vn / 3.5, 0.5, 1.2), t: 0 }; };
+  jo(h, -1); jo(d, 1);
+  if (r < 1.35) {      // walled off: he bounces back a step and has to start again; the defender gives a little ground
+    const sl = ((d.x - h.x) * -uz + (d.z - h.z) * ux) > 0 ? -1 : 1, keep = clamp(0.2 + (r - 1) * 0.6, 0.05, 0.35);      /* off his shoulder, to the side he is not on */
+    h.vx = ux * hv * keep - uz * sl * hv * 0.32; h.vz = uz * hv * keep + ux * sl * hv * 0.32; h.slowT = Math.max(h.slowT || 0, clamp(0.3 / r, 0.22, 0.42)); h.stumble = { t: 0.36, s: sl };
+    d.x += ux * 0.12; d.z += uz * 0.12; d.vx = ux * 0.8; d.vz = uz * 0.8; d.slowT = Math.max(d.slowT || 0, 0.12);
+    cTxt(d, 'chest', 'CHESTED HIM UP', '#7de3ff', 1.5); cTxt(h, 'wall', 'WALLED OFF', '#ff8a1f', 1.5); addBrav(d, 0.04); if (typeof rkAdd === 'function') rkAdd(d.team, 3);
+    if (vn > 3.4 && Math.random() < 0.14 * (1.1 - nAtt(h, 'handle'))) { B.state = 'loose'; B.holder = null; B.pos.set(h.x + ux * 0.4, 0.8, h.z + uz * 0.4); B.vel.set(ux * 1.5 + rnd(-1, 1), 2.2, uz * 1.5 + rnd(-1, 1)); B.t = 0; B.rebound = false; B.lastTeam = h.team; floatTxt(h, 'LOST IT ON THE HIT', '#ff8a1f'); }
+  } else {      // he is bigger: he runs through it, the defender is knocked back a step
+    h.vx *= 0.62; h.vz *= 0.62; h.slowT = Math.max(h.slowT || 0, 0.18);
+    d.st = 'stagger'; d.t = 0; d.stg = { dur: 0.5, fall: false, side: Math.random() < 0.5 ? 1 : -1, dir: [ux, uz], push: clamp(0.8 + (r - 1) * 2, 0.8, 1.8) };
+    cTxt(h, 'bull', 'BULLDOZED HIM', '#7de3ff', 1.5); cTxt(d, 'bullD', 'RAN THROUGH YOU', '#ff8a1f', 1.5); addBrav(h, 0.05);
+  }
+  return true;
+}
+
+// ---------- BOX OUT BATTLE ----------
+function contactBox(q, tgt, dt) {
+  const M_ = MT; let o = null, od = CT.boxR; for (const x of M_.P) { if (x.team === q.team || x.y > 0.3 || x.st === 'stagger') continue; const L = cLocal(q, x.x, x.z), d = Math.hypot(L.f, L.s); if (L.f < 0.15 && d < od) { od = d; o = x; } }      /* behind him (he faces the rim, back into his man) */
+  if (!o) return; tgt.get(q).box = 1; tgt.get(o).lean = 1;
+  const k = (cMass(q) * 1.18 + nAtt(q, 'reb') * 0.25) - (cMass(o) + nAtt(o, 'reb') * 0.25) + Math.sin(M_.time * 5.3 + q.i) * 0.12, nx = (o.x - q.x) / (od || 1), nz = (o.z - q.z) / (od || 1), v = clamp(Math.abs(k) * 1.6, 0.15, 0.7) * dt;
+  if (k > 0) { o.x += nx * v; o.z += nz * v; if (k > 0.15) cTxt(q, 'boxW', 'HOLDING HIM OFF', '#7de3ff', 3.5); }      /* he is moved off the spot, away from the rim */
+  else { q.x -= nx * v * 0.9; q.z -= nz * v * 0.9; cTxt(q, 'boxL', 'HE\'S MOVING YOU', '#ff8a1f', 3.5); }      /* the boxer is driven under */
+  o.boxT = (o.boxT || 0) + dt;
+  if (!CT.off.spin && !o.user && o.st === 'free' && o.boxT > 0.6 && k > 0 && Math.random() < (0.25 + nAtt(o, 'iq') * 0.6) * dt * 1.2) {      // the counter: spin off him to the side
+    o.boxT = -1.2; const sg = cLocal(q, o.x, o.z).s >= 0 ? 1 : -1, fx = Math.sin(q.face), fz = Math.cos(q.face), rx = fz * sg, rz = -fx * sg;
+    o.x += rx * 0.45 + fx * 0.35; o.z += rz * 0.45 + fz * 0.35; o.face = q.face; o.vx = fx * 1.5; o.vz = fz * 1.5; tgt.get(o).swim = 1; o.swimT = 0.35; cW(o).swimS = sg; sfxM('whoosh'); if (q.user) floatTxt(o, 'SPUN OFF', '#ff8a1f'); }
+}
+
+// ---------- CUTTERS IN TRAFFIC ----------
+function contactCut(c, tgt, dt) {
+  const M_ = MT, cv = Math.hypot(c.vx || 0, c.vz || 0); if (cv < 3 || (c.chuckAt && M_.time - c.chuckAt < 1.3)) { if (c.swimT > 0) tgt.get(c).swim = 1; return; }
+  let o = null, od = CT.chuckR; for (const x of M_.P) { if (x.team === c.team || x.y > 0.3 || x.st !== 'free' || x === M_.B.holder || x.box || x.screen || M_.time - (x.chuckBy || -9) < 1.8) continue; const d = dist(x, c); if (d < od) { od = d; o = x; } }
+  if (!o) return; const ux = c.vx / cv, uz = c.vz / cv, along = ((o.x - c.x) * ux + (o.z - c.z) * uz); if (along < 0.1) return;      /* only a man still in front of him gets an arm on him */
+  c.chuckAt = M_.time; o.chuckBy = M_.time; o.chuckT = 0.4; const oL = cLocal(o, c.x, c.z); cW(o).chuckS = oL.s > 0 ? 1 : -1; tgt.get(o).chuck = 1;
+  const r = (cMass(c) + nAtt(c, 'speed') * 0.2) / (cMass(o) + nAtt(o, 'perd') * 0.2);
+  if (r > 1.08) { c.swimT = 0.35; cW(c).swimS = cLocal(c, o.x, o.z).s > 0 ? 1 : -1; tgt.get(c).swim = 1; c.slowT = Math.max(c.slowT || 0, 0.08); cTxt(c, 'swim', 'FOUGHT THROUGH', '#7de3ff', 3); }
+  else { const sd = cLocal(c, o.x, o.z).s > 0 ? 1 : -1, ang = sd * clamp(0.22 + (1 - r) * 0.8, 0.18, 0.5), cs = Math.cos(ang), sn = Math.sin(ang), vx = c.vx, vz = c.vz;      /* turned away from him */
+    c.vx = (vx * cs - vz * sn) * 0.78; c.vz = (vx * sn + vz * cs) * 0.78; c.slowT = Math.max(c.slowT || 0, clamp(0.18 / r, 0.15, 0.35)); c.stumble = { t: 0.3, s: sd }; sfxM('scuff'); cTxt(c, 'cutL', 'HELD UP ON THE CUT', '#ff8a1f', 3); cTxt(o, 'cutW', 'REROUTED HIM', '#7de3ff', 3); }
+}
+
+// ---------- what it looks like (called from animPlayer, after the other layers) ----------
+function contactLayer(p, P) {
+  const w = p.cw; if (!w) return; const set = (k, x, y, z, a) => { const v = P[k] || [0, 0, 0]; P[k] = [lerp(v[0], x, a), lerp(v[1], y, a), lerp(v[2], z, a)]; }, add = (k, i, v) => { const a = P[k] || [0, 0, 0], b = [a[0], a[1], a[2]]; b[i] += v; P[k] = b; };
+  const hand = (p.drib && p.drib.hand) || p.hand || 'R', off = hand === 'R' ? 'L' : 'R', out = s => s === 'R' ? -1 : 1;
+  if (w.bar > 0.01) { const a = w.bar; set('sh' + off, -1.2, 0, out(off) * 0.22, a); set('el' + off, -1.45, 0, 0, a); set('wr' + off, 0.15, 0, 0, a); add('chest', 1, (off === 'R' ? 0.12 : -0.12) * a); add('spine', 2, (off === 'R' ? 0.05 : -0.05) * a); }      /* the forearm up and across, the off shoulder turned into him */
+  if (w.dodge > 0.01) { const a = w.dodge, s = w.dodgeS; add('chest', 1, 0.28 * s * a); add('spine', 1, 0.12 * s * a); add('sh' + hand, 0, 0.35 * a); add('neck', 1, -0.2 * s * a); }      /* the ball pulled back and away from the swipe */
+  if (w.rip > 0.01) { const a = w.rip, u = clamp(1 - (p.ripT || 0) / 0.4, 0, 1), s = w.ripS, sw = Math.sin(u * Math.PI), x = lerp(-0.4, 0.15, u);      /* both hands sweep the ball low across the knees to the far hip */
+    add('spine', 0, 0.28 * sw * a); add('chest', 1, s * lerp(-0.35, 0.45, u) * a); add('knR', 0, 0.25 * sw * a); add('knL', 0, 0.25 * sw * a); P.y = (P.y || 0) - 0.07 * sw * a;
+    set('shR', x - 0.2, 0, -0.1 + s * 0.25 * (u - 0.5), a); set('shL', x - 0.25, 0, 0.1 + s * 0.25 * (u - 0.5), a); set('elR', -0.9, 0, 0, a); set('elL', -0.9, 0, 0, a); }
+  if (w.hc > 0.01 && p.hcOn) { const a = w.hc, s = p.hcOn.side, arm = s > 0 ? 'L' : 'R', o2 = arm === 'R' ? 'L' : 'R';      /* the near hand flat on his hip, the other up at the ball */
+    set('sh' + arm, -0.85, 0, -out(arm) * 0.12, a); set('el' + arm, -0.3, 0, 0, a); set('wr' + arm, 0.45, 0, 0, a); set('sh' + o2, -1.05, 0, out(o2) * 0.35, a * 0.7); set('el' + o2, -0.6, 0, 0, a * 0.7); add('spine', 0, 0.08 * a); }
+  if (w.ride > 0.01) { const a = w.ride, s = w.rideS || 1, near = s > 0 ? 'L' : 'R'; add('spine', 2, -0.14 * s * a); add('chest', 2, -0.08 * s * a); add('sh' + near, 2, -out(near) * 0.18 * a); add('el' + near, 0, -0.35 * a); }      /* leaning into him, the near shoulder down and in */
+  if (w.box > 0.01) { const a = w.box; add('spine', 0, 0.06 * a); P.y = (P.y || 0) - 0.03 * a; add('hips', 0, -0.06 * a); }      /* the existing box-out pose, sat deeper into him */
+  if (w.lean > 0.01) { const a = w.lean; add('spine', 0, 0.3 * a); add('chest', 0, 0.1 * a); add('neck', 0, -0.3 * a); set('shR', -1.25, 0, 0.12, a); set('shL', -1.25, 0, -0.12, a); set('elR', -0.7, 0, 0, a); set('elL', -0.7, 0, 0, a); set('wrR', -0.4, 0, 0, a); set('wrL', -0.4, 0, 0, a); add('hpR', 0, -0.15 * a); add('hpL', 0, -0.15 * a); add('knR', 0, 0.2 * a); add('knL', 0, 0.2 * a); }      /* leaning on his back, both hands on him */
+  if (w.chuck > 0.01) { const a = w.chuck * clamp((p.chuckT || 0) / 0.4, 0, 1) * 1.6, arm = (w.chuckS || 1) > 0 ? 'L' : 'R'; set('sh' + arm, -1.05, 0, -out(arm) * 0.1, Math.min(1, a)); set('el' + arm, -0.25, 0, 0, Math.min(1, a)); add('chest', 1, (arm === 'L' ? 0.15 : -0.15) * Math.min(1, a)); }      /* an arm out into his chest as he goes by */
+  if (w.swim > 0.01) { const a = w.swim * clamp((p.swimT || 0) / 0.35, 0, 1) * 1.4, arm = (w.swimS || 1) > 0 ? 'L' : 'R', u = 1 - clamp((p.swimT || 0) / 0.35, 0, 1); set('sh' + arm, lerp(-1.4, -2.6, u), 0, -out(arm) * lerp(0.1, -0.2, u), Math.min(1, a)); set('el' + arm, -0.5, 0, 0, Math.min(1, a)); add('chest', 1, (arm === 'L' ? -0.2 : 0.2) * Math.min(1, a)); }      /* the swim: the near arm comes over the top of his */
+  if (w.bar + w.rip + w.hc + w.ride + w.lean + w.chuck + w.swim + w.dodge > 0.05) P.rate = Math.max(P.rate || 16, 22);
 }
 // GOT NEXT — 0.32: trash talk, celebrations for the moment, and street smarts you earn by doing the thing.
 'use strict';
@@ -7504,12 +7681,13 @@ HOWTO.push(
   { t: 'Street smarts by doing', b: 'Every smart has a bar that fills from its own thing in games (Ankle Breaker: ankles; No Fly Zone: blocks; Leave Him Open: open threes...). Fill it and the next tier is yours, if the attribute backs it up. Smarts points still buy one straight away.' },
   { t: 'THE BOOK', b: 'By THE LAB. Career and averages by mode, highs, a game log, your shot chart, tendencies on both ends and a scouting report. Defenders read it: drive one way most of the time and the good ones sit on that hand.' },
   { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
+  { t: 'Contact at the ball', b: 'All of it is automatic. With the ball: a man in your face and your off arm comes up (ARM BAR) to hold him off; just caught it and he swipes, you RIP it through low. On D: get in front and a hand goes on his hip, riding him to the sideline (leave it on with {LT|Q|BODY UP} too long and it is a foul); beat him to the spot and he bounces off you (CHEST UP). Side by side on a drive, the stronger man moves the other off the line. Box-outs are a fight for the spot, and cutters get an arm on the way through. Strength decides most of it.' },
   { t: 'Errands, bets and the crib', b: 'Sal and Aaron have three jobs a day each for HC. Trey takes bets on your own next game (BET ON YOURSELF). At your crib, buy lights and a scoreboard and HOST A RUN on your own court. Personalities level up as you wear them.' },
 );
 
 // ---- playtest notes (0.41): what to try, what is known, how to tell us. On the title screen and in OPTIONS.
 const PLAYTEST = {
-  try: ['The first ten minutes: build a player, follow Walk-On, Coach, your first game, then FIRST WEEK on Coach\'s board.', 'In games: TALK after a big play, time your blocks, run into people (bumps), watch how misses come off the rim, and how the camera follows a drive.', 'Dunks: the rim bends and he hangs; the landing. Dribble moves (crossover, spin, stepback): do they feel snappy?', 'THE BOOK by THE LAB after a few games. An errand for Sal or Aaron. TRY ON at THE PLUG and watch FRESH.', 'Bet on yourself at Trey\'s, then play. At your crib: HOST A RUN. Coach\'s new drills: Block Party, Jump the Lane, Post Work, Score & Talk.', 'A controller on a computer, and a phone: menus, the TALK button, readability.'],
+  try: ['The first ten minutes: build a player, follow Walk-On, Coach, your first game, then FIRST WEEK on Coach\'s board.', 'In games: TALK after a big play, time your blocks, run into people (bumps), feel the contact at the ball (arm bars, hand checks, chest-ups, box-out battles), watch how misses come off the rim, and how the camera follows a drive.', 'Dunks: the rim bends and he hangs; the landing. Dribble moves (crossover, spin, stepback): do they feel snappy?', 'THE BOOK by THE LAB after a few games. An errand for Sal or Aaron. TRY ON at THE PLUG and watch FRESH.', 'Bet on yourself at Trey\'s, then play. At your crib: HOST A RUN. Coach\'s new drills: Block Party, Jump the Lane, Post Work, Score & Talk.', 'A controller on a computer, and a phone: menus, the TALK button, readability.'],
   known: ['Sound levels were set without being heard: tell us anything too loud, too quiet or missing.', 'The rim light (the cool edge on everyone) may wash out light colours, and the Block may look too purple.', 'Beating your man off the dribble with turbo is hard against the better courts.', 'Online games with a friend: the new things (trash talk, bets on yourself) have not been tried online yet.', 'The gold medal in Jump the Lane may be easy, and the sky hook beats a normal hook by only a little.', 'The Uptown Line is still chained.'],
 };
 function uiPlaytest() {
