@@ -61,33 +61,41 @@ function makeT(page, errors) {
   for (const file of specs) {
     const spec = require(path.join(__dirname, 'specs', file));
     for (const test of spec.tests) {
-      const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
+      const ctx = await browser.newContext({ viewport: { width: 800, height: 450 } }), page = await ctx.newPage();
       const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' | ')));
       const config = Object.assign({}, spec.config, test.config);
-      if (Object.keys(config).length) {   // merge overrides into the page's greybox.config.js
-        await page.route('**/game.greybox.js', async (route) => {   // merged into the page's game file
-          const r = await route.fetch(), body = r.ok() ? await r.text() : 'window.GREYBOX_GAME = {};';
-          route.fulfill({ status: 200, contentType: 'text/javascript', body: body + '\n(function (o) { const C = window.GREYBOX_GAME = window.GREYBOX_GAME || {}; for (const k in o) C[k] = o[k] && typeof o[k] === "object" && !Array.isArray(o[k]) && C[k] ? Object.assign({}, C[k], o[k]) : o[k]; })(' + JSON.stringify(config) + ');' });
-        });
-      }
       const where = (test.game || spec.game) ? '/game/' : '/';
       const query = test.query || spec.query || '';
+      // a page with the game on it (and its config merged into the game file); t.twin() opens a second one beside it
+      const prepare = async (pg) => {
+        pg.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' | ')));
+        if (Object.keys(config).length) {
+          await pg.route('**/game.greybox.js', async (route) => {   // merged into the page's game file
+            const r = await route.fetch(), body = r.ok() ? await r.text() : 'window.GREYBOX_GAME = {};';
+            route.fulfill({ status: 200, contentType: 'text/javascript', body: body + '\n(function (o) { const C = window.GREYBOX_GAME = window.GREYBOX_GAME || {}; for (const k in o) C[k] = o[k] && typeof o[k] === "object" && !Array.isArray(o[k]) && C[k] ? Object.assign({}, C[k], o[k]) : o[k]; })(' + JSON.stringify(config) + ');' });
+          });
+        }
+      };
+      const open = async (pg, tt) => {
+        await pg.goto(origin + where + 'index.html' + query);
+        await pg.waitForFunction(() => window.greybox && window.greybox.test, null, { timeout: 30000 });
+        await pg.evaluate(() => greybox.test.hold(true));
+        await tt.frames(2);
+      };
+      await prepare(page);
       const t = makeT(page, errors);
+      t.twin = async () => { const pg = await ctx.newPage(); await prepare(pg); const tt = makeT(pg, errors); await open(pg, tt); tt.checks = 0; tt.ok = t.ok; tt.near = t.near; return tt; };
       const name = file.replace(/\.js$/, '') + ' › ' + test.name;
       const start = Date.now();
       try {
-        await page.goto(origin + where + 'index.html' + query);
-        await page.waitForFunction(() => window.greybox && window.greybox.test, null, { timeout: 30000 });
-        await page.evaluate(() => greybox.test.hold(true));
-        await t.frames(2);
+        await open(page, t);
         await test.run(t);
       } catch (e) { t.failed.push('threw: ' + String(e.message || e).split('\n')[0]); }
       if (errors.length) t.failed.push('page errors: ' + errors.slice(0, 3).join(' ;; '));
       const secs = ((Date.now() - start) / 1000).toFixed(1);
       if (t.failed.length) { fail++; console.log('✗ ' + name + '  (' + secs + ' s)'); for (const f of t.failed) console.log('    - ' + f); }
       else { pass++; console.log('✓ ' + name + '  (' + t.checks + ' checks, ' + secs + ' s)'); }
-      await page.close();
+      await ctx.close();
     }
   }
   await browser.close(); server.close();

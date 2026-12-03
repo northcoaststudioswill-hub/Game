@@ -988,6 +988,29 @@ kit.playMusic(name | theme), kit.stopMusic(), kit.musicTheme(name, theme), kit.m
 
 kit: `musicState`, `musicTheme`, `musicThemes`, `playMusic`, `stopMusic`
 
+## online
+
+*kits · off (switch on) · needs character, ui, input, hero, motion, render, camera · uses health, enemies, economy*
+
+```
+ONLINE: play with friends on their own phones and computers, with a room code. A game switches it on with
+"modules": { "online": true }. The Online button (key [) opens a sheet: Host shows a code, friends type it in Join.
+What is shared, with nothing else to write:
+- everyone's hero: each player moves their own and sends where it is; friends appear as characters in their own
+colours with their name over their head
+- enemies (the enemies kit): the host's game runs them and sends them out; a friend's hit is sent to the host,
+and an enemy hitting a friend on the host's screen hurts that friend
+- pickups placed in the game file: one taken is gone for everyone (dropped loot is each player's own)
+Game code can add its own rules (roles, rounds, scores) with the net object, which works the same in any web game
+(see net/ncnet.js and NETPLAY.md):
+const net = greybox.kit.online();      // null when not in a game
+greybox.gb.on('online', (net) => { net.on('vote', (d, from) => ...); if (net.isHost) net.send('round', {...}); });
+kit.onlineHost(name), kit.onlineJoin(code, name), kit.onlineLeave(), kit.onlinePlayers(), kit.onlineOpen().
+Events: 'online' (net), 'offline' (why), 'netJoined' (character, peer), 'netLeft' (peer).
+```
+
+kit: `online`, `onlineHost`, `onlineJoin`, `onlineLeave`, `onlineOpen`, `onlinePlayers`, `onlineTransport`
+
 ## perf
 
 *kits · on · needs render, character, ui, input, level, camera, hero · uses batch, looks, weather, enemies*

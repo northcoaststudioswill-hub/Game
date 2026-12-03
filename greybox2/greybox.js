@@ -24,6 +24,673 @@
     GB.defs.push({ name, layer: GB.layer, needs: spec.needs || [], uses: spec.uses || [], on: spec.on, factory });
   };
 
+// ===== net/ncnet.js  (online play, engine-free)
+/* NCNet: room-code online play for any web game. One plain file with no build step and nothing else needed.
+ *
+ *   const net = await NCNet.host({ game: 'my-game', name: 'Sam' });   // net.code is 'KQXT': read it to your friends
+ *   const net = await NCNet.join('KQXT', { game: 'my-game', name: 'Ali' });   // rejects 'No game with that code'
+ *   net.set({ p: [x, y, z], yaw });           // MY state: latest wins, sent about 15 times a second, newcomers get it
+ *   net.peers()                               // [{ id, name, isMe, isHost, st }] with everyone's last state
+ *   net.onPeers(({ peers, joined, left }) => ...)
+ *   net.send('hit', { who, amount }, to?)     // a one-off message (to = a peer id, or everyone). Keep it small:
+ *                                             // in an artifact room, state under 2 KB and each message under 1.8 KB
+ *   net.on('hit', (data, from) => ...)        // returns a function that stops listening
+ *   net.onLeave((why) => ...)                 // the game ended for me: I left, or the host left
+ *   net.leave()
+ *
+ * The host is the referee: one-off messages and anything that must agree for everyone (who won, what is picked up,
+ * where enemies are) is decided by the host and sent out. Everyone moves their own player and set()s it.
+ *
+ * How it connects ('transport' picks one; by default the first that works):
+ *   'room'  - inside a Claude artifact published with capabilities {room: {}}. Free, no server. Friends must be
+ *             signed in and invited to the artifact. Uses presence only, so Viewers can play too.
+ *   'web'   - any normal web page: browser to browser with PeerJS and its free public broker (0.peerjs.com).
+ *             The host's browser relays. Loads vendor/peerjs.min.js by itself when it is not already on the page.
+ *             Some phone networks block browser-to-browser links (there is no relay server).
+ *   'local' - tabs on the same device (BroadcastChannel). For tests and trying it alone.
+ */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || window.NCNet) return;
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+  const newCode = (n) => Array.from({ length: n || 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+  const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const slug = (s) => String(s || 'game').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'game';
+  const BEAT = 1000, GONE = 6000, FIND = 8000, RATE = 66;
+  const NCNet = { version: 1, newCode, cleanCode, peerjsUrl: null };
+
+  // ---- the shared part: peers, state, messages. A transport gives it raw arrivals.
+  function makeNet(o, isHost, code, kind) {
+    const me = o.id || rid();
+    const peers = new Map(), ons = {}, peerFns = [], leaveFns = [];
+    const self = { id: me, name: String(o.name || 'Player').slice(0, 24), isMe: true, isHost, st: {}, seen: Date.now() };
+    peers.set(me, self);
+    let alive = true, tr = null, stTimer = null, lastSt = 0;
+    const view = (p) => ({ id: p.id, name: p.name, isMe: !!p.isMe, isHost: !!p.isHost, st: p.st });
+    const fire = (joined, left, updated) => { const ps = net.peers(); for (const f of peerFns.slice()) try { f({ peers: ps, joined, left, updated }); } catch (e) { console.error(e); } };
+    const core = {
+      me, self, isHost,
+      // somebody is here (or still here): info = { name, host, st }
+      seen(id, info) {
+        if (!alive || id === me) return;
+        let p = peers.get(id); const fresh = !p;
+        if (fresh) { p = { id, name: 'Player', isHost: false, st: {} }; peers.set(id, p); }
+        p.seen = Date.now();
+        if (info.name != null) p.name = String(info.name).slice(0, 24);
+        if (info.host != null) p.isHost = !!info.host;
+        if (info.st) p.st = info.st;
+        if (fresh) fire([view(p)], [], []); else if (info.st) fire([], [], [view(p)]);
+        if (fresh && core.onNew) core.onNew(id);
+      },
+      gone(id) {
+        const p = peers.get(id); if (!p || id === me) return;
+        peers.delete(id); fire([], [view(p)], []);
+        if (p.isHost && !isHost) end('The host left');
+      },
+      msg(from, topic, data) {
+        if (!alive) return;
+        for (const f of (ons[topic] || []).slice()) try { f(data, from); } catch (e) { console.error(e); }
+      },
+      end: (why) => end(why),
+    };
+    function end(why) {
+      if (!alive) return; alive = false; clearTimeout(stTimer);
+      try { tr && tr.close(); } catch (e) { /* closing anyway */ }
+      for (const f of leaveFns.slice()) try { f(why || 'Left'); } catch (e) { console.error(e); }
+    }
+    const flush = () => { stTimer = null; lastSt = Date.now(); if (alive && tr) tr.state(self.st); };
+    const net = {
+      code, me, isHost, transport: kind, game: o.game,
+      set(patch) {
+        Object.assign(self.st, patch || {});
+        if (stTimer) return;
+        const wait = Math.max(0, RATE - (Date.now() - lastSt));
+        stTimer = setTimeout(flush, wait);
+      },
+      state: () => self.st,
+      peers: () => [...peers.values()].map(view),
+      peer: (id) => peers.has(id) ? view(peers.get(id)) : null,
+      host: () => { for (const p of peers.values()) if (p.isHost) return view(p); return null; },
+      onPeers(fn) { peerFns.push(fn); return () => { const i = peerFns.indexOf(fn); if (i >= 0) peerFns.splice(i, 1); }; },
+      send(topic, data, to) { if (alive && tr) tr.send(String(topic), data === undefined ? null : data, to || null); },
+      on(topic, fn) { (ons[topic] = ons[topic] || []).push(fn); return () => { const a = ons[topic], i = a ? a.indexOf(fn) : -1; if (i >= 0) a.splice(i, 1); }; },
+      onLeave(fn) { leaveFns.push(fn); return () => { const i = leaveFns.indexOf(fn); if (i >= 0) leaveFns.splice(i, 1); }; },
+      leave() { end('You left'); },
+      connected: () => alive && !!tr && tr.connected(),
+      get alive() { return alive; },
+    };
+    return { net, core, attach(t) { tr = t; } };
+  }
+
+  // ---- a message bus with heartbeats (local and web share it). post(msg) reaches the others.
+  function busTransport(core, post, extra) {
+    const st = () => core.self.st, info = () => ({ n: core.self.name, h: core.isHost });
+    const out = (m) => { m.f = core.me; post(m); };
+    const timer = setInterval(() => {
+      out(Object.assign({ k: 'hb', s: st() }, info()));
+      const now = Date.now();
+      for (const p of extra.peers()) if (!p.isMe && now - (extra.seenAt(p.id) || 0) > GONE) core.gone(p.id);
+    }, BEAT);
+    core.onNew = () => out(Object.assign({ k: 'hb', s: st() }, info()));
+    return {
+      recv(m) {
+        if (!m || m.f === core.me) return;
+        if (m.k === 'bye') return core.gone(m.f);
+        if (m.k === 'hb' || m.k === 'hi') core.seen(m.f, { name: m.n, host: m.h, st: m.s });
+        else if (m.k === 'st') core.seen(m.f, { st: m.s });
+        else if (m.k === 'ev') { core.seen(m.f, {}); if (!m.to || m.to === core.me) core.msg(m.f, m.t, m.d); }
+      },
+      hello: () => out(Object.assign({ k: 'hi', s: st() }, info())),
+      state: (s) => out({ k: 'st', s }),
+      send: (t, d, to) => out({ k: 'ev', t, d, to }),
+      bye: () => { try { out({ k: 'bye' }); } catch (e) { /* gone */ } clearInterval(timer); },
+    };
+  }
+
+  // ---- local: BroadcastChannel between tabs on this device
+  function openLocal(o, isHost, code) {
+    if (typeof BroadcastChannel === 'undefined') return Promise.reject(new Error('This browser cannot do local play'));
+    const { net, core, attach } = makeNet(o, isHost, code, 'local');
+    const ch = new BroadcastChannel('ncnet:' + slug(o.game) + ':' + code);
+    const seen = new Map(), oldSeen = core.seen;
+    core.seen = (id, info) => { seen.set(id, Date.now()); oldSeen(id, info); };
+    const bus = busTransport(core, (m) => ch.postMessage(m), { peers: net.peers, seenAt: (id) => seen.get(id) });
+    ch.onmessage = (e) => bus.recv(e.data);
+    attach({ state: bus.state, send: bus.send, connected: () => true, close() { bus.bye(); ch.close(); } });
+    bus.hello();
+    return isHost ? Promise.resolve(net) : waitForHost(net, core);
+  }
+
+  // a joiner waits until it hears the host
+  function waitForHost(net, core) {
+    return new Promise((ok, no) => {
+      if (net.host()) return ok(net);
+      const off = net.onPeers(() => { if (net.host()) { off(); clearTimeout(t); ok(net); } });
+      const t = setTimeout(() => { off(); core.end('No game with that code'); no(new Error('No game with that code')); }, FIND);
+    });
+  }
+
+  // ---- web: PeerJS, the host's browser in the middle
+  function loadPeer() {
+    const P = window.Peer || (window.peerjs && window.peerjs.Peer);
+    if (P) return Promise.resolve(P);
+    return new Promise((ok, no) => {
+      const s = document.createElement('script');
+      const here = [...document.scripts].map((x) => x.src).find((u) => /(?:greybox|ncnet)[^/]*\.js(\?|$)/.test(u || ''));
+      s.src = NCNet.peerjsUrl || (here ? new URL('vendor/peerjs.min.js', here.replace(/net\/ncnet\.js.*$/, '')).href : 'vendor/peerjs.min.js');
+      s.onload = () => { const Q = window.Peer || (window.peerjs && window.peerjs.Peer); Q ? ok(Q) : no(new Error('PeerJS did not load')); };
+      s.onerror = () => no(new Error('Could not load PeerJS'));
+      document.head.appendChild(s);
+    });
+  }
+  async function openWeb(o, isHost, code) {
+    const Peer = await loadPeer();
+    const { net, core, attach } = makeNet(o, isHost, code, 'web');
+    const hostId = 'ncnet-' + slug(o.game) + '-' + code.toLowerCase();
+    const peer = isHost ? new Peer(hostId, o.peerOptions || {}) : new Peer(o.peerOptions || {});
+    const seen = new Map(), oldSeen = core.seen;
+    core.seen = (id, info) => { seen.set(id, Date.now()); oldSeen(id, info); };
+    const conns = new Map();   // host: peerjs connection -> player id
+    let toHost = null;
+    const sendConn = (c, m) => { try { if (c.open) c.send(m); } catch (e) { /* dropped */ } };
+    const post = (m) => {
+      if (isHost) { for (const c of conns.keys()) if (!m.to || conns.get(c) === m.to) sendConn(c, m); }
+      else if (toHost) sendConn(toHost, m);
+    };
+    const bus = busTransport(core, post, { peers: net.peers, seenAt: (id) => seen.get(id) });
+    const ready = new Promise((ok, no) => {
+      peer.on('error', (e) => {
+        const t = e && e.type;
+        if (t === 'peer-unavailable') no(new Error('No game with that code'));
+        else if (t === 'unavailable-id') no(new Error('That code is taken'));
+        else if (!net.alive) return;
+        else if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'browser-incompatible') { no(new Error('Could not reach the internet game service')); core.end('Lost the connection'); }
+      });
+      peer.on('open', () => {
+        if (isHost) return ok();
+        toHost = peer.connect(hostId, { reliable: true });
+        toHost.on('open', () => { bus.hello(); ok(); });
+        toHost.on('data', (m) => bus.recv(m));
+        toHost.on('close', () => core.end('The host left'));
+      });
+      if (isHost) peer.on('connection', (c) => {
+        c.on('data', (m) => {
+          if (!m || typeof m !== 'object') return;
+          if (!conns.get(c) && m.f) conns.set(c, m.f);
+          if (m.f !== conns.get(c)) return;   // one connection speaks for one player
+          bus.recv(m);
+          for (const d of conns.keys()) if (d !== c && (!m.to || conns.get(d) === m.to)) sendConn(d, m);   // pass it on
+        });
+        c.on('open', () => conns.set(c, conns.get(c) || null));
+        const drop = () => { const id = conns.get(c); conns.delete(c); if (id) { core.gone(id); post({ k: 'bye', f: id }); } };
+        c.on('close', drop); c.on('error', drop);
+      });
+      setTimeout(() => no(new Error(isHost ? 'Could not reach the internet game service' : 'No game with that code')), FIND + 4000);
+    });
+    attach({ state: bus.state, send: bus.send, connected: () => !peer.disconnected && !peer.destroyed,
+      close() { bus.bye(); setTimeout(() => { try { peer.destroy(); } catch (e) { /* gone */ } }, 50); } });
+    try { await ready; } catch (e) { core.end(e.message); throw e; }
+    return isHost ? net : waitForHost(net, core);
+  }
+
+  // ---- room: the Claude artifact room capability. Everything rides on presence (Viewers can set presence, not emit).
+  async function getRoom() {
+    try { return window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { return null; }
+  }
+  async function openRoom(o, isHost, code, lobby) {
+    const room = await lobby.join(('nc-' + slug(o.game).slice(0, 20) + '-' + code).toLowerCase());
+    const { net, core, attach } = makeNet(o, isHost, code, 'room');
+    const sent = [];   // my recent one-off messages: [{q, t, d, to}]
+    let seq = 0;
+    const heard = new Map();   // peer label -> { id, q }
+    const put = (patch) => room.presence(patch).catch(() => { /* rate limited: the next one carries it */ });
+    const mine = () => ({ i: core.me, n: core.self.name, h: isHost, s: core.self.st, e: sent });
+    const read = (p) => {
+      const pr = p.presence || {}; if (!pr.i || p.isMe) return;
+      const ev = Array.isArray(pr.e) ? pr.e : [];
+      const h = heard.get(p.peer) || { id: pr.i, q: ev.length ? ev[ev.length - 1].q : 0 };   // what they said before I came is not replayed
+      heard.set(p.peer, h);
+      core.seen(pr.i, { name: pr.n, host: pr.h, st: pr.s || {} });
+      for (const m of ev) if (m && m.q > h.q) {   // one-off messages ride along in presence: the last 12
+        h.q = m.q;
+        if (!m.to || m.to === core.me) core.msg(pr.i, m.t, m.d);
+      }
+    };
+    const offPeers = room.onPeers((c) => {
+      for (const p of c.joined) read(p);
+      for (const p of c.updated) read(p);
+      for (const p of c.left) { const h = heard.get(p.peer); heard.delete(p.peer); if (h) core.gone(h.id); }
+    });
+    attach({
+      state: () => { if (JSON.stringify(core.self.st).length > 2000) console.warn('NCNet: state over 2 KB is too big for an artifact room'); put({ s: core.self.st }); },
+      send(t, d, to) {
+        if (JSON.stringify(d).length > 1800) { console.warn('NCNet: a message over 1.8 KB cannot go through an artifact room: ' + t); return; }
+        sent.push({ q: ++seq, t, d, to }); while (sent.length > 12) sent.shift();
+        while (sent.length > 1 && JSON.stringify(mine()).length > 3900) sent.shift();   // presence holds 4 KB at most
+        put({ e: sent });
+      },
+      connected: () => room.connected(),
+      close() { offPeers(); room.leave().catch(() => {}); },
+    });
+    await put(mine());
+    return isHost ? net : waitForHost(net, core);
+  }
+
+  // ---- pick a transport and go
+  async function open(o, isHost, code) {
+    o = Object.assign({ game: 'game' }, o || {});
+    const want = o.transport || 'auto';
+    if (want === 'local') return openLocal(o, isHost, code);
+    if (want === 'room' || want === 'auto') {
+      const lobby = await getRoom();
+      if (lobby) return openRoom(o, isHost, code, lobby);
+      if (want === 'room') throw new Error('Online rooms are not available on this page');
+    }
+    if (want === 'web' || want === 'auto') {
+      try { return await openWeb(o, isHost, code); } catch (e) { if (want === 'web' || /code/.test(e.message)) throw e; }
+    }
+    return openLocal(o, isHost, code);
+  }
+  NCNet.host = async (o) => {
+    for (let i = 0; i < 4; i++) {
+      try { return await open(o, true, cleanCode((o && o.code) || newCode(4))); }
+      catch (e) { if (!/taken/.test(e.message) || (o && o.code)) throw e; }
+    }
+    throw new Error('Could not make a game code');
+  };
+  NCNet.join = (code, o) => {
+    code = cleanCode(code);
+    if (code.length < 3) return Promise.reject(new Error('Type the code your friend sees'));
+    return open(o, false, code);
+  };
+  // which transport 'auto' would use here, without connecting
+  NCNet.which = async () => (await getRoom()) ? 'room' : (typeof RTCPeerConnection !== 'undefined' ? 'web' : 'local');
+  window.NCNet = NCNet;
+})();
+
+/* NCNet kits: ready-made online parts for sports, party, racing and co-op games. Needs net/ncnet.js first.
+ * Every kit takes a net (from NCNet.host / NCNet.join) and works the same on every transport. Any game, any engine.
+ *
+ *   NCNet.clock(net)            one clock everyone agrees on: .now() in ms (the host's time)
+ *   NCNet.shared(net, name, {}) state the host owns: .get(), host .set(patch), .ask(action, data), host .handle(action, fn)
+ *   NCNet.judge(net, name)      fair close calls: .claim(key, data); the host gives it to whoever acted first
+ *   NCNet.smooth()              a friend's object moved smoothly: .push(st) with {p, v, t}, .at(now, dt) -> position
+ *
+ *   NCNet.ball(net, opts)       SPORTS: whoever holds the ball runs it; throws play the same arc everywhere; grabs and
+ *                               steals judged by who was first
+ *   NCNet.party(net, opts)      PARTY: ready-up, phases with timers, rounds, votes, secret roles, scores
+ *   NCNet.race(net, opts)       RACING: countdown, checkpoints and laps, places, smooth friend karts, bumps
+ *   NCNet.coop(net, opts)       CO-OP: shared stash, downed and revive, host-run things (enemies, crates), waves
+ *
+ * See NETPLAY.md for each one with an example. Keep shared state small (an artifact room carries about 2 KB of it).
+ */
+(function () {
+  'use strict';
+  const N = typeof window !== 'undefined' && window.NCNet;
+  if (!N || N.ball) return;
+  const memo = (net, key, make) => { net._kits = net._kits || {}; return net._kits[key] || (net._kits[key] = make()); };
+  const hostId = (net) => { const h = net.host(); return h ? h.id : null; };
+  const clone = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
+  const r2 = (v) => Math.round(v * 1000) / 1000;
+  const list = (fns) => ({ add(f) { fns.push(f); return () => { const i = fns.indexOf(f); if (i >= 0) fns.splice(i, 1); }; }, fire(...a) { for (const f of fns.slice()) try { f(...a); } catch (e) { console.error(e); } } });
+
+  // ---- one clock: friends measure the host's clock (the quickest of several round trips wins)
+  N.clock = (net) => memo(net, 'clock', () => {
+    let off = 0, best = Infinity, n = 0;
+    const C = { now: () => Date.now() + off, get synced() { return net.isHost || n > 0; }, rtt: () => (net.isHost ? 0 : best) };
+    if (net.isHost) net.on('$clk?', (d, from) => net.send('$clk!', { a: d.a, h: Date.now() }, from));
+    else {
+      net.on('$clk!', (d) => {
+        const now = Date.now(), rtt = now - d.a; if (!(rtt >= 0 && rtt < 8000)) return;
+        n++; if (rtt <= best) { best = rtt; off = d.h - (d.a + now) / 2; }
+      });
+      const ping = () => { if (!net.alive) return; const h = hostId(net); if (h) net.send('$clk?', { a: Date.now() }, h); setTimeout(ping, n < 6 ? 300 : 4000); };
+      ping();
+    }
+    return C;
+  });
+
+  // ---- state the host owns. Friends read it and ask for changes; the host's handlers decide.
+  N.shared = (net, name, init) => memo(net, 'sh:' + name, () => {
+    const key = '$' + name, handlers = {}, changed = list([]);
+    let mine = clone(init || {}), lastSeen = '';
+    const push = () => { net.set({ [key]: mine }); changed.fire(mine); };
+    const S = {
+      get: () => (net.isHost ? mine : ((net.host() || {}).st || {})[key] || mine),
+      set(patch) { if (!net.isHost) throw new Error('Only the host changes ' + name); Object.assign(mine, patch || {}); push(); return mine; },
+      replace(obj) { if (!net.isHost) throw new Error('Only the host changes ' + name); mine = obj; push(); return mine; },
+      ask(action, data) {
+        if (net.isHost) { const h = handlers[action]; if (h) h(data, net.me, mine); return; }
+        const h = hostId(net); if (h) net.send(key + ':' + action, data === undefined ? null : data, h);
+      },
+      handle(action, fn) { handlers[action] = fn; },
+      onChange: (fn) => changed.add(fn),
+    };
+    if (net.isHost) {
+      push();
+      net.on(key, () => {});   // (keeps the name taken)
+      const seen = new Set();
+      const wire = (action) => { if (seen.has(action)) return; seen.add(action); net.on(key + ':' + action, (d, from) => { const h = handlers[action]; if (h) h(d, from, mine); }); };
+      const oldHandle = S.handle; S.handle = (action, fn) => { oldHandle(action, fn); wire(action); };
+    } else {
+      net.onPeers(() => {
+        const st = ((net.host() || {}).st || {})[key]; if (!st) return;
+        const s = JSON.stringify(st); if (s === lastSeen) return;
+        lastSeen = s; changed.fire(st);
+      });
+    }
+    return S;
+  });
+
+  // ---- fair close calls: claims for one key gathered for a moment; the earliest (on the shared clock) wins
+  N.judge = (net, name, opts) => memo(net, 'j:' + name, () => {
+    opts = Object.assign({ window: 120, trust: 400 }, opts || {});
+    const clock = N.clock(net), verdicts = list([]), open = new Map();
+    const decide = (k) => {
+      const c = open.get(k); open.delete(k); if (!c) return;
+      let pick = c.claims.slice().sort((a, b) => a.t - b.t);
+      if (opts.allow) pick = pick.filter((x) => opts.allow(x.from, x.data, k));
+      const w = pick[0] || null;
+      const v = { k, winner: w ? w.from : null, data: w ? w.data : null, n: c.claims.length };
+      net.send('$jv:' + name, v); verdicts.fire(v);
+    };
+    const take = (k, from, t, data) => {
+      const now = clock.now(); t = Math.min(now, Math.max(now - opts.trust, +t || now));   // a claim can't be in the future or too far back
+      let c = open.get(k);
+      if (!c) { c = { claims: [] }; open.set(k, c); setTimeout(() => decide(k), opts.window); }
+      if (!c.claims.some((x) => x.from === from)) c.claims.push({ from, t, data });
+    };
+    if (net.isHost) net.on('$jc:' + name, (d, from) => d && take(String(d.k), from, d.t, d.d));
+    else net.on('$jv:' + name, (v) => verdicts.fire(v));
+    return {
+      claim(k, data) { k = String(k); const t = clock.now(); if (net.isHost) take(k, net.me, t, data); else { const h = hostId(net); if (h) net.send('$jc:' + name, { k, t, d: data === undefined ? null : data }, h); } },
+      onVerdict: (fn) => verdicts.add(fn),
+    };
+  });
+
+  // ---- a friend's moving thing, smoothed: ahead by its speed for the time it took to arrive, eased, snapped if far
+  N.smooth = (o) => {
+    o = Object.assign({ ahead: 0.3, pull: 12, snap: 4 }, o || {});
+    let last = null, out = null;
+    return {
+      push(st) { if (st && st.p) last = { p: st.p.slice(), v: (st.v || []).slice(), t: st.t || 0 }; },
+      at(now, dt) {
+        if (!last) return null;
+        const age = last.t ? Math.max(0, Math.min(o.ahead, (now - last.t) / 1000)) : 0;
+        const want = last.p.map((x, i) => x + (last.v[i] || 0) * age);
+        if (!out || Math.hypot(...want.map((x, i) => x - out[i])) > o.snap) out = want.slice();
+        else { const k = Math.min(1, (dt || 1 / 60) * o.pull); out = out.map((x, i) => x + (want[i] - x) * k); }
+        return out;
+      },
+      get raw() { return last; },
+    };
+  };
+
+  /* ================================================================ SPORTS: the ball
+     opts: { id: 'ball', gravity: -9.8 (on y), floor: 0, bounce: 0.55, friction: 0.8, radius: 0.12, allowSteal(from, holder, data) }
+     ball.hold(p)          each frame while I hold it: where it is (in my hand)
+     ball.throw(p, v)      let go: a pass or a shot. Everyone plays the same arc from the same moment.
+     ball.grab()           try to take a loose ball; ball.steal(data) try to take it from whoever holds it
+     ball.pos()            where to draw it now; ball.holder() (peer id or null); ball.mine(); ball.loose()
+     ball.onChange(fn)     holder changed, thrown, reset. Host: ball.give(id), ball.reset(p)
+     Mine feels instant: I see my grab, hold and throw at once; the host's answer follows (and wins if it differs). */
+  N.ball = (net, opts) => {
+    opts = Object.assign({ id: 'ball', gravity: -9.8, floor: 0, bounce: 0.55, friction: 0.8, radius: 0.12 }, opts || {});
+    return memo(net, 'ball:' + opts.id, () => {
+      const clock = N.clock(net), S = N.shared(net, 'b.' + opts.id, { seq: 0, holder: null, p: [0, opts.floor + opts.radius, 0], v: [0, 0, 0], t: 0, by: null });
+      const J = N.judge(net, 'b.' + opts.id, { allow: (from, data, k) => {
+        const st = S.get(); if (String(st.seq) !== k) return false;
+        if (st.holder && st.holder !== from) return opts.allowSteal ? !!opts.allowSteal(from, st.holder, data) : true;
+        return true;
+      } });
+      const changed = list([]), HK = '$bh.' + opts.id;
+      let guess = null, handPos = null;   // guess: what I did, shown until the host's state catches up
+      const cur = () => { const s = S.get(); if (guess && guess.seq > s.seq && clock.now() - guess.at < 1500) return guess; guess = null; return s; };
+      const sim = (s, now) => {   // the arc from the throw, with bounces off the floor
+        let p = s.p.slice(), v = s.v.slice(), t = Math.max(0, Math.min(8, (now - s.t) / 1000));
+        const step = 1 / 60, floor = opts.floor + opts.radius;
+        for (; t > 0; t -= step) {
+          const h = Math.min(step, t);
+          v[1] += opts.gravity * h; p[0] += v[0] * h; p[1] += v[1] * h; p[2] += v[2] * h;
+          if (p[1] < floor) { p[1] = floor; if (v[1] < -1) { v[1] = -v[1] * opts.bounce; v[0] *= opts.friction; v[2] *= opts.friction; } else { v[1] = 0; v[0] *= Math.pow(0.3, h); v[2] *= Math.pow(0.3, h); } }
+        }
+        return p;
+      };
+      if (net.isHost) {
+        S.handle('throw', (d, from, st) => {
+          if (!d || st.holder !== from || d.seq !== st.seq) return;
+          const now = clock.now();
+          S.set({ seq: st.seq + 1, holder: null, p: d.p, v: d.v, t: Math.min(now, Math.max(now - 400, d.t || now)), by: from });
+        });
+        J.onVerdict((v) => { const st = S.get(); if (v.winner && String(st.seq) === v.k) { const p = sim(st, clock.now()); S.set({ seq: st.seq + 1, holder: v.winner, p, v: [0, 0, 0], t: clock.now(), by: st.holder || st.by }); } });
+      }
+      let lastHolder = S.get().holder, lastSeq = S.get().seq;
+      const watch = () => { const s = cur(); if (s.seq !== lastSeq || s.holder !== lastHolder) { lastSeq = s.seq; lastHolder = s.holder; changed.fire(Object.assign({}, s)); } };
+      S.onChange(watch);
+      J.onVerdict((v) => { if (guess && guess.kind === 'grab' && v.winner !== net.me && String(guess.seq - 1) === v.k) { guess = null; watch(); } });
+      const B = {
+        hold(p) { if (cur().holder === net.me) { handPos = p.slice(); net.set({ [HK]: p.map(r2) }); } },
+        throw(p, v) {
+          const s = cur(); if (s.holder !== net.me) return false;
+          const t = clock.now(), base = S.get();
+          guess = { seq: base.seq + 1, holder: null, p: p.slice(), v: v.slice(), t, by: net.me, at: t, kind: 'throw' };
+          S.ask('throw', { seq: base.seq, p: p.map(r2), v: v.map(r2), t });
+          net.set({ [HK]: null }); watch(); return true;
+        },
+        grab() { const s = S.get(); if (s.holder || cur().holder === net.me) return false; J.claim(s.seq); guess = Object.assign({}, s, { seq: s.seq + 1, holder: net.me, at: clock.now(), kind: 'grab' }); watch(); return true; },
+        steal(data) { const s = S.get(); if (!s.holder || s.holder === net.me) return false; J.claim(s.seq, data || null); return true; },
+        pos() {
+          const s = cur();
+          if (s.holder === net.me) return handPos || s.p;
+          if (s.holder) { const pr = net.peer(s.holder); return (pr && pr.st[HK]) || s.p; }
+          return sim(s, clock.now());
+        },
+        holder: () => cur().holder, mine: () => cur().holder === net.me, loose: () => !cur().holder, lastThrower: () => cur().by,
+        state: () => Object.assign({}, cur()),
+        onChange: (fn) => changed.add(fn),
+        give(id) { if (!net.isHost) return; const s = S.get(); S.set({ seq: s.seq + 1, holder: id || null, v: [0, 0, 0], t: clock.now() }); },
+        reset(p) { if (!net.isHost) return; const s = S.get(); S.set({ seq: s.seq + 1, holder: null, p: p || [0, opts.floor + opts.radius, 0], v: [0, 0, 0], t: clock.now(), by: null }); },
+      };
+      return B;
+    });
+  };
+
+  /* ================================================================ PARTY: lobby, rounds, votes, roles, scores
+     party.ready(on) / party.allReady() / party.readyCount()
+     host: party.start(phase, seconds?, data?)   'lobby', 'play', 'vote', 'results' or any name; seconds starts a timer
+     host: party.nextRound(phase, seconds, data)  round + 1
+     party.phase() -> { name, round, data, left (seconds) }; party.onPhase(fn)
+     host: party.onTimeUp(fn(phaseName))
+     party.vote(choice); party.votes() -> { choice: count }; party.voted() -> how many voted; host: party.whoVoted()
+     host: party.assignRoles({ imposter: 1 }, 'crew'); party.role() / party.onRole(fn) (each player hears only theirs)
+     host: party.score(id, n); party.scores() -> [{ id, name, score }] best first */
+  N.party = (net, opts) => memo(net, 'party', () => {
+    opts = Object.assign({}, opts || {});
+    const clock = N.clock(net), S = N.shared(net, 'party', { phase: 'lobby', round: 0, ends: 0, data: null, ready: {}, votes: {}, scores: {} });
+    const phases = list([]), timeUp = list([]), roles = list([]);
+    let myRole = null, lastKey = '';
+    if (net.isHost) {
+      S.handle('ready', (on, from, st) => { const r = Object.assign({}, st.ready); if (on) r[from] = 1; else delete r[from]; S.set({ ready: r }); });
+      S.handle('vote', (c, from, st) => { if (st.phase !== (opts.votePhase || st.phase)) return; S.set({ votes: Object.assign({}, st.votes, { [from]: c }) }); });
+      S.handle('role?', (d, from) => { const r = (P._roles || {})[from]; if (r) net.send('$role', r, from); });
+      let fired = 0;
+      setInterval(() => { const st = S.get(); if (st.ends && clock.now() >= st.ends && fired !== st.ends) { fired = st.ends; timeUp.fire(st.phase); } }, 100);
+      net.onPeers((ch) => { if (ch.left.length) { const st = S.get(), r = Object.assign({}, st.ready); for (const p of ch.left) delete r[p.id]; S.set({ ready: r }); } });
+    } else {
+      net.on('$role', (r) => { myRole = r; roles.fire(r); });
+      setTimeout(() => S.ask('role?'), 300);
+    }
+    const fire = () => { const st = S.get(), k = st.phase + '#' + st.round + '#' + st.ends; if (k !== lastKey) { lastKey = k; phases.fire(P.phase()); } };
+    S.onChange(fire);
+    const humans = () => net.peers();
+    const P = {
+      ready: (on) => S.ask('ready', on === undefined ? true : !!on),
+      readyCount: () => humans().filter((p) => S.get().ready[p.id]).length,
+      allReady: () => humans().length > 1 && humans().every((p) => S.get().ready[p.id]),
+      start(phase, seconds, data) { S.set({ phase, ends: seconds ? clock.now() + seconds * 1000 : 0, data: data === undefined ? null : data, votes: {}, ready: phase === 'lobby' ? {} : S.get().ready }); },
+      nextRound(phase, seconds, data) { S.set({ round: S.get().round + 1 }); P.start(phase || 'play', seconds, data); },
+      phase: () => { const st = S.get(); return { name: st.phase, round: st.round, data: st.data, left: st.ends ? Math.max(0, (st.ends - clock.now()) / 1000) : null }; },
+      onPhase: (fn) => phases.add(fn),
+      onTimeUp: (fn) => timeUp.add(fn),
+      vote: (choice) => S.ask('vote', choice),
+      votes: () => { const t = {}; for (const c of Object.values(S.get().votes)) t[c] = (t[c] || 0) + 1; return t; },
+      top: () => { const t = P.votes(); let best = null, n = 0, tie = false; for (const c in t) { if (t[c] > n) { best = c; n = t[c]; tie = false; } else if (t[c] === n) tie = true; } return tie ? null : best; },
+      voted: () => Object.keys(S.get().votes).length,
+      whoVoted: () => Object.assign({}, S.get().votes),
+      myVote: () => S.get().votes[net.me],
+      assignRoles(spec, rest) {
+        if (!net.isHost) return;
+        const ids = humans().map((p) => p.id).sort(() => Math.random() - 0.5), out = {};
+        for (const role in spec) for (let i = 0; i < spec[role] && ids.length; i++) out[ids.shift()] = role;
+        for (const id of ids) out[id] = rest || 'crew';
+        P._roles = out;
+        for (const id in out) { if (id === net.me) { myRole = out[id]; roles.fire(myRole); } else net.send('$role', out[id], id); }
+        return Object.assign({}, out);
+      },
+      role: () => myRole, onRole: (fn) => roles.add(fn),
+      score(id, n) { if (!net.isHost) return; const sc = Object.assign({}, S.get().scores); sc[id] = (sc[id] || 0) + (n === undefined ? 1 : n); S.set({ scores: sc }); },
+      scores: () => { const sc = S.get().scores; return humans().map((p) => ({ id: p.id, name: p.name, score: sc[p.id] || 0 })).sort((a, b) => b.score - a.score); },
+      resetScores() { if (net.isHost) S.set({ scores: {}, round: 0 }); },
+    };
+    return P;
+  });
+
+  /* ================================================================ RACING
+     opts: { checkpoints: [[x, z, radius], ...] in order (the first is the start/finish line), laps: 3 }
+     host: race.start(countdownSeconds = 3); race.countdown() -> seconds left (<= 0: go); race.going()
+     race.me(p, v, yaw)    each frame: my kart. Counts checkpoints and laps, sends it, reports my finish.
+     race.karts(dt)        friends' karts, smoothed: [{ id, name, p, yaw, lap, place, done }]
+     race.places()         everyone in order: [{ id, name, lap, place, time (ms, when finished) }]
+     race.bumps(radius)    call each frame after race.me: friends I just hit, and they are told; race.onBump(fn(push, fromId))
+     race.results()        the host's finish order */
+  N.race = (net, opts) => memo(net, 'race', () => {
+    opts = Object.assign({ checkpoints: [], laps: 3 }, opts || {});
+    const clock = N.clock(net), S = N.shared(net, 'race', { go: 0, laps: opts.laps, results: [] }), CP = opts.checkpoints;
+    const smooths = new Map(), bumped = new Map(), bumpFns = list([]);
+    let me = { lap: 0, cp: 0, fin: 0, p: [0, 0, 0], v: [0, 0, 0], y: 0 };
+    if (net.isHost) S.handle('finish', (ms, from, st) => { if (st.results.some((r) => r[0] === from) || !(ms > 0)) return; S.set({ results: st.results.concat([[from, Math.round(ms)]]).sort((a, b) => a[1] - b[1]) }); });
+    net.on('$bump', (d, from) => { if (d && Array.isArray(d.v)) bumpFns.fire(d.v, from); });
+    const dist2 = (p, c) => Math.hypot(p[0] - c[0], p[2] - c[1]);
+    const progress = (r) => (r.fin ? 1e9 - r.fin : r.lap * 1000 + r.cp - (CP.length ? Math.min(0.999, dist2(r.p, CP[r.cp % CP.length]) / 1000) : 0));
+    const R = {
+      start(sec) { if (!net.isHost) return; S.set({ go: clock.now() + (sec === undefined ? 3 : sec) * 1000, results: [], laps: opts.laps }); },
+      countdown: () => { const g = S.get().go; return g ? (g - clock.now()) / 1000 : Infinity; },
+      going: () => { const g = S.get().go; return !!g && clock.now() >= g; },
+      me(p, v, yaw) {
+        if (R._go !== S.get().go) { R._go = S.get().go; me = { lap: 0, cp: 1 % Math.max(1, CP.length), fin: 0 }; }   // a new race: from the line
+        me.p = p.slice(); me.v = (v || [0, 0, 0]).slice(); me.y = yaw || 0;
+        if (R.going() && !me.fin && CP.length) {
+          const c = CP[me.cp % CP.length];
+          if (dist2(p, c) < (c[2] || 6)) {
+            if (me.cp % CP.length === 0) { me.lap++; if (me.lap >= S.get().laps) { me.fin = clock.now() - S.get().go; S.ask('finish', me.fin); } }
+            me.cp = (me.cp + 1) % CP.length;
+          }
+        }
+        net.set({ rk: { p: me.p.map(r2), v: me.v.map(r2), y: r2(me.y), t: Math.round(clock.now()), lap: me.lap, cp: me.cp, fin: me.fin } });
+        return { lap: me.lap, cp: me.cp, done: !!me.fin };
+      },
+      karts(dt) {
+        const now = clock.now(), out = [], pl = R.places();
+        for (const p of net.peers()) {
+          if (p.isMe || !p.st.rk) continue;
+          let s = smooths.get(p.id); if (!s) smooths.set(p.id, s = N.smooth());
+          s.push(p.st.rk);
+          const at = s.at(now, dt), place = pl.findIndex((x) => x.id === p.id) + 1;
+          out.push({ id: p.id, name: p.name, p: at, yaw: p.st.rk.y, lap: p.st.rk.lap, place, done: !!p.st.rk.fin });
+        }
+        for (const id of [...smooths.keys()]) if (!net.peer(id)) smooths.delete(id);
+        return out;
+      },
+      places() {
+        const all = net.peers().filter((p) => p.isMe || p.st.rk).map((p) => {
+          const r = p.isMe ? me : p.st.rk;
+          return { id: p.id, name: p.name, lap: r.lap || 0, cp: r.cp || 0, p: r.p || [0, 0, 0], fin: r.fin || 0 };
+        });
+        const res = S.get().results, at = (id) => { const i = res.findIndex((x) => x[0] === id); return i < 0 ? 1e9 : i; };
+        all.sort((a, b) => (at(a.id) - at(b.id)) || (progress(b) - progress(a)));
+        return all.map((r, i) => ({ id: r.id, name: r.name, lap: r.lap, place: i + 1, time: (res.find((x) => x[0] === r.id) || [])[1] || null }));
+      },
+      bumps(radius) {
+        radius = radius || 1.2; const hits = [], now = Date.now();
+        for (const k of R.karts(0)) {
+          if (!k.p) continue;
+          const dx = k.p[0] - me.p[0], dz = k.p[2] - me.p[2], d = Math.hypot(dx, dz);
+          if (d > radius * 2 || d < 1e-3 || now - (bumped.get(k.id) || 0) < 500) continue;
+          const nx = dx / d, nz = dz / d, raw = net.peer(k.id).st.rk.v || [0, 0, 0];
+          const closing = (me.v[0] - raw[0]) * nx + (me.v[2] - raw[2]) * nz;
+          if (closing <= 0.5) continue;
+          bumped.set(k.id, now);
+          const push = [r2(nx * closing * 0.8), 0, r2(nz * closing * 0.8)];
+          net.send('$bump', { v: push }, k.id);
+          hits.push({ id: k.id, push: [-push[0], 0, -push[2]] });   // and I bounce back
+        }
+        return hits;
+      },
+      onBump: (fn) => bumpFns.add(fn),
+      results: () => S.get().results.map((r) => ({ id: r[0], name: (net.peer(r[0]) || {}).name || '?', time: r[1] })),
+    };
+    return R;
+  });
+
+  /* ================================================================ CO-OP
+     coop.deposit(item, n); coop.take(item, n) -> the host answers coop.onGot(fn(item, n)); coop.stash() -> { item: n }
+     coop.down(on) I'm down (or up); coop.isDown(id); coop.revive(id, dt, seconds = 2) call while holding the button
+       next to them: -> progress 0..1, and at 1 they are up; coop.onRevived(fn(byId)) on the one revived
+     host: coop.spawn(id, data) / coop.change(id, patch) / coop.remove(id); coop.things() -> { id: data } (enemies, crates)
+     coop.hit(id, amount) -> the host takes hp off (things with hp; at 0 removed) or its own: host coop.onHit(fn(id, n, from))
+     host: coop.wave(n, delaySeconds); coop.waveInfo() -> { n, left }; coop.onWave(fn(n)) */
+  N.coop = (net) => memo(net, 'coop', () => {
+    const clock = N.clock(net), S = N.shared(net, 'coop', { stash: {}, things: {}, wave: 0, waveAt: 0 });
+    const got = list([]), revived = list([]), waves = list([]), hitFns = [], hits = list(hitFns);
+    const progress = new Map();
+    let lastWave = S.get().wave;
+    if (net.isHost) {
+      S.handle('deposit', (d, from, st) => { if (!d || !(d.n > 0)) return; const s = Object.assign({}, st.stash); s[d.item] = (s[d.item] || 0) + d.n; S.set({ stash: s }); });
+      S.handle('take', (d, from, st) => {
+        if (!d || !(d.n > 0) || (st.stash[d.item] || 0) < d.n) return;
+        const s = Object.assign({}, st.stash); s[d.item] -= d.n; if (!s[d.item]) delete s[d.item]; S.set({ stash: s });
+        if (from === net.me) got.fire(d.item, d.n); else net.send('$got', d, from);
+      });
+      S.handle('hit', (d, from, st) => {
+        if (!d || !st.things[d.id]) return;
+        if (hitFns.length) return hits.fire(d.id, d.n, from);
+        const th = st.things[d.id]; if (typeof th.hp !== 'number') return;
+        const hp = th.hp - (d.n || 0);
+        if (hp <= 0) C.remove(d.id); else C.change(d.id, { hp });
+      });
+    } else net.on('$got', (d) => got.fire(d.item, d.n));
+    net.on('$up', (d, from) => { net.set({ dn: 0 }); revived.fire(from); });
+    S.onChange((st) => { if (st.wave !== lastWave) { lastWave = st.wave; waves.fire(st.wave); } });
+    const C = {
+      deposit: (item, n) => S.ask('deposit', { item, n: n || 1 }),
+      take: (item, n) => S.ask('take', { item, n: n || 1 }),
+      stash: () => Object.assign({}, S.get().stash),
+      onGot: (fn) => got.add(fn),
+      down: (on) => net.set({ dn: on === undefined || on ? 1 : 0 }),
+      isDown: (id) => { const p = net.peer(id || net.me); return !!(p && p.st.dn); },
+      revive(id, dt, seconds) {
+        if (!C.isDown(id)) { progress.delete(id); return 0; }
+        const v = Math.min(1, (progress.get(id) || 0) + (dt || 0) / (seconds || 2));
+        progress.set(id, v);
+        if (v >= 1) { progress.delete(id); if (id === net.me) { net.set({ dn: 0 }); revived.fire(net.me); } else net.send('$up', 1, id); }
+        return v;
+      },
+      onRevived: (fn) => revived.add(fn),
+      spawn(id, data) { if (!net.isHost) return; S.set({ things: Object.assign({}, S.get().things, { [id]: data || {} }) }); },
+      change(id, patch) { if (!net.isHost) return; const t = S.get().things; if (!t[id]) return; S.set({ things: Object.assign({}, t, { [id]: Object.assign({}, t[id], patch) }) }); },
+      remove(id) { if (!net.isHost) return; const t = Object.assign({}, S.get().things); delete t[id]; S.set({ things: t }); },
+      things: () => Object.assign({}, S.get().things),
+      hit: (id, n) => S.ask('hit', { id, n: n || 1 }),
+      onHit: (fn) => hits.add(fn),
+      wave(n, delay) { if (!net.isHost) return; S.set({ wave: n, waveAt: clock.now() + (delay || 0) * 1000 }); },
+      waveInfo: () => { const st = S.get(); return { n: st.wave, left: Math.max(0, (st.waveAt - clock.now()) / 1000) }; },
+      onWave: (fn) => waves.add(fn),
+    };
+    return C;
+  });
+})();
+
 // ===== core/render  (src/core/render.js)
 GB.layer = 'core';
 /* RENDER: the WebGL renderer, the scene, the camera object, the sky, the sun and the hemisphere light.
@@ -7451,7 +8118,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
   }, gb.config.enemies || {});
   const ENEMIES = [], STONES = [], NOISES = [];
   const healthOn = () => !!(gb.modules.health && gb.health);
-  const targets = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
+  const targets = () => gb.character.ALL.filter((c) => (c.player >= 0 || c.netPlayer) && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
   const posOf = (c) => (c.riding ? c.riding.creature.pos : c.state.pos);
   const mark = (c, text) => gb.character.say(c, text);
   function noise(at, loud) { NOISES.push({ at: at.clone ? at.clone() : new T.Vector3(at[0], at[1], at[2]), loud: loud || 10, t: 0 }); }
@@ -13294,12 +13961,14 @@ GB.module('find', { needs: [], uses: ['catalogue', 'materials', 'levelgen'] }, (
     wings: 'wings extras fly', wing: 'wings extras', tail: 'tail extras', cape: 'cape extras', horns: 'horns extras', ears: 'ears extras', antennae: 'antennae extras', ponytail: 'hair extras', dreads: 'hair extras', braids: 'hair extras', fairy: 'fairy wings characters',
     sliders: 'area generator', slider: 'area generator', 'quick level': 'area generator', paths: 'area generator paths', roads: 'area generator paths', plots: 'area generator buildings', density: 'area generator', 'area generator': 'area generator', neighbourhood: 'area generator town', suburb: 'area generator town',
     swing: 'swing skills', web: 'swing skills', grapple: 'swing skills', grappling: 'swing skills', rope: 'swing skills rope', spider: 'swing wallcrawl skills spider', spiderman: 'swing wallcrawl skills', crawl: 'wallcrawl skills', 'wall crawl': 'wallcrawl skills', glide: 'glide skills', gliding: 'glide skills', 'double jump': 'doublejump skills', 'super jump': 'superjump skills', dash: 'dash skills', moves: 'skills', abilities: 'skills powers', skill: 'skills',
+    online: 'online multiplayer', multiplayer: 'online multiplayer', friends: 'online multiplayer', 'room code': 'online multiplayer code', code: 'online code', netcode: 'online multiplayer', host: 'online host', lobby: 'online lobby', coop: 'online multiplayer players', 'co-op': 'online multiplayer players',
     imported: 'characters library', my_characters: 'characters library', roster: 'characters library',
     pose: 'pose emote', dance: 'emote pose', emote: 'emote pose', animation: 'pose emote', look_of: 'looks brief', clothes: 'looks brief', character: 'character body looks'
   };
   // game-file sections and engine tools that are not pieces
   const EXTRA = [
     ['Area generator (sliders)', 'tool', 'Quick levels from sliders you watch change: seed and dice, size, paths, path width and wiggle, building density, plot size, floors, trees, open areas (plazas, parks), path material. Keep puts the pieces in the game file.', 'Menu > Area (= key); "generate": { "kind": "area", "seed": 4, "paths": 3, "density": 0.7 }; kit.areaSpecs(opts), kit.areaPreview(opts), kit.areaKeep()', 'area generator sliders paths roads plots buildings density trees parks plaza seed quick level layout map'],
+    ['Online with friends (room codes)', 'module', 'Friends join from their own phones or computers with a 4-letter code. Heroes, enemies and pickups are shared already; game rules on top use the net object.', '"modules": { "online": true }; Menu > Online ([ key); kit.online(), kit.onlineHost(name), kit.onlineJoin(code, name); see NETPLAY.md', 'online multiplayer friends code host join lobby coop'],
     ['Skills: moves for any character', 'design', 'Give any body (person, dog, spider, bird, any creature) moves: swing on a line from buildings, crawl up walls, glide, double jump, super jump, dash. They mix freely. Button: Swing (; on a keyboard).', '"skills": ["swing", "wallcrawl", "glide"] on a design; kit.giveSkill(c, "swing"), kit.takeSkill(c, name), kit.swing(c)', 'skills swing web grapple rope wallcrawl crawl glide doublejump superjump dash moves abilities spider'],
     ['Look of the whole game', 'setting', 'Every block in a material from its colour and shape (walls brick, wood planks, green hedge), or the plain grey grid.', '"look": "textured" (or "grey") in the game file; kit.setLook()', 'look textures material textured grey style'],
     ['Floor of the whole room', 'setting', 'The ground under everything in one material.', '"floor": "grass" in the game file', 'floor ground grass material'],
@@ -14659,6 +15328,260 @@ GB.module('mapkinds', { needs: ['levelgen'], uses: ['library'] }, (gb) => {
   LG.addKind('keep', keep, 90);
   return { maze, island, tower, skycourse, rooftops, obstacle, keep,
     kit: { obstacleCourses: () => (gb.library && gb.library.courses ? gb.library.courses.list.map((q) => ({ id: q.id, label: q.label, world: q.world, difficulty: q.difficulty })) : []) } };
+});
+
+// ===== kits/online  (src/kits/online.js)
+GB.layer = 'kits';
+/* ONLINE: play with friends on their own phones and computers, with a room code. A game switches it on with
+   "modules": { "online": true }. The Online button (key [) opens a sheet: Host shows a code, friends type it in Join.
+
+   What is shared, with nothing else to write:
+   - everyone's hero: each player moves their own and sends where it is; friends appear as characters in their own
+     colours with their name over their head
+   - enemies (the enemies kit): the host's game runs them and sends them out; a friend's hit is sent to the host,
+     and an enemy hitting a friend on the host's screen hurts that friend
+   - pickups placed in the game file: one taken is gone for everyone (dropped loot is each player's own)
+
+   Game code can add its own rules (roles, rounds, scores) with the net object, which works the same in any web game
+   (see net/ncnet.js and NETPLAY.md):
+     const net = greybox.kit.online();      // null when not in a game
+     greybox.gb.on('online', (net) => { net.on('vote', (d, from) => ...); if (net.isHost) net.send('round', {...}); });
+   kit.onlineHost(name), kit.onlineJoin(code, name), kit.onlineLeave(), kit.onlinePlayers(), kit.onlineOpen().
+   Events: 'online' (net), 'offline' (why), 'netJoined' (character, peer), 'netLeft' (peer). */
+GB.module('online', { needs: ['character', 'ui', 'input', 'hero', 'motion', 'render', 'camera'], uses: ['health', 'enemies', 'economy'], on: false }, (gb) => {
+  const N = window.NCNet;
+  const GAME = String(gb.config.id || gb.game.title || gb.config.title || 'greybox');
+  const NAME_KEY = 'greybox2-online-name';
+  const COLORS = [{ spine: 0x2ec4b6, left: 0xb36bff, right: 0xffd166 }, { spine: 0xff6fb5, left: 0x7cd65a, right: 0x5ad1ff },
+    { spine: 0xf4f1ea, left: 0xff8a3d, right: 0x8f7bff }, { spine: 0x5ad1ff, left: 0xff6f6f, right: 0xfff07a },
+    { spine: 0xffb020, left: 0x3a86ff, right: 0x9bff8a }, { spine: 0xc77dff, left: 0xffd6a5, right: 0x00b4d8 },
+    { spine: 0x80ed99, left: 0xef476f, right: 0x118ab2 }];
+  const TAGS = ['#2ec4b6', '#ff6fb5', '#f4f1ea', '#5ad1ff', '#ffb020', '#c77dff', '#80ed99'];
+  const O = { net: null, busy: false, err: '', remote: new Map(), foes: [], name: '' };   // remote: peer id -> { c, label, peer, look }
+  try { O.name = localStorage.getItem(NAME_KEY) || ''; } catch (e) { /* storage blocked */ }
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const healthOn = () => !!(gb.modules.health && gb.health);
+  const me = () => gb.character.ALL.find((c) => c.player === 0 && !c.off) || gb.hero.hero;
+  const enemies = () => gb.character.ALL.filter((c) => c.enemy);
+  const shopPickups = () => (gb.economy ? gb.economy.PICKUPS.filter((p) => p.thing && !p.respawn) : []);
+  const colorOf = (id) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % COLORS.length; };
+
+  // ---- friends as characters on my screen
+  function myLook() {
+    const c = me(), cfg = Object.assign({}, c.bodyCfg || gb.config.hero || {});
+    let s = JSON.stringify(cfg);
+    return s.length < 1500 ? cfg : null;   // too big to send: friends see the hero's body in my colours
+  }
+  function addRemote(p) {
+    if (O.remote.has(p.id) || p.isMe) return;
+    const st = p.st || {}, at = st.p || [gb.hero.hero.state.pos.x + 1.5, gb.hero.hero.state.pos.y + 0.3, gb.hero.hero.state.pos.z];
+    const look = st.look || null, k = colorOf(p.id), body = Object.assign({}, look || gb.config.hero || {});
+    const colors = look ? look.colors : COLORS[k];
+    const c = gb.character.make({ name: p.name || 'friend', body, colors, at, yaw: st.y || 0, brain: puppetBrain });
+    c.net = { id: p.id, to: null, v: [0, 0, 0], g: true, y: st.y || 0 }; c.netPlayer = true;
+    if (healthOn()) { gb.health.hp(c).max = 1e6; gb.health.hp(c).hp = 1e6; }
+    const label = gb.ui.label(p.name || 'Friend', 'font:800 12px system-ui,sans-serif;background:none;color:' + TAGS[k] + ';text-shadow:0 0 3px #000');
+    O.remote.set(p.id, { c, label, peer: p, lookSig: look ? JSON.stringify(look).length : 0 });
+    gb.emit('netJoined', c, p);
+  }
+  function dropRemote(id) {
+    const R = O.remote.get(id); if (!R) return;
+    O.remote.delete(id);
+    gb.character.remove(R.c); R.label.remove();
+    gb.emit('netLeft', R.peer);
+  }
+  function dropAll() { for (const id of [...O.remote.keys()]) dropRemote(id); }
+  // a friend's character goes where they are: it walks there itself (so it moves its legs), then is pulled into place
+  function puppetBrain(c) {
+    const I = c.intent, R = c.net; I.world = true; I.wx = 0; I.wz = 0; I.sprint = false; I.jump = false; I.up = false;
+    if (!R || !R.to) return;
+    const P = c.state, dx = R.to[0] - P.pos.x, dz = R.to[2] - P.pos.z, d = Math.hypot(dx, dz), sp = Math.hypot(R.v[0], R.v[2]);
+    if (d > 0.15 || sp > 0.5) { const k = Math.min(1, Math.max(sp / 4.5, d)); I.wx = dx / (d || 1) * k; I.wz = dz / (d || 1) * k; I.sprint = sp > 5.5; }
+    if (!R.g && P.grounded && R.v[1] > 2) { I.jump = true; I.up = true; }
+  }
+  gb.phase('react', (dt) => {
+    for (const c of [...[...O.remote.values()].map((R) => R.c), ...O.foes]) {
+      const N2 = c.net; if (!N2.to || !c.state) continue;
+      const P = c.state, t = N2.to, e = [t[0] + N2.v[0] * N2.age, t[1], t[2] + N2.v[2] * Math.min(N2.age, 0.25)];
+      N2.age = Math.min(0.25, (N2.age || 0) + dt);
+      const off = Math.hypot(e[0] - P.pos.x, e[1] - P.pos.y, e[2] - P.pos.z);
+      if (off > 3) { gb.motion.teleport(c, e[0], e[1], e[2]); continue; }
+      const k = Math.min(1, dt * 10);
+      P.pos.x += (e[0] - P.pos.x) * k; P.pos.z += (e[2] - P.pos.z) * k;
+      if (!N2.g || Math.abs(e[1] - P.pos.y) > 0.6) P.pos.y += (e[1] - P.pos.y) * k;
+      let dy = N2.y - P.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+      P.yaw += dy * k;
+      if (healthOn()) {   // down or up as they are on their own screen
+        const H = gb.health.hp(c);
+        if (N2.dead && !H.dead) gb.health.die(c); else if (!N2.dead && H.dead) gb.health.revive(c);
+        if (c.netPlayer) H.hp = H.max;   // a friend's health lives on their own screen
+      }
+    }
+  });
+  gb.phase('ui', () => {
+    const cam = gb.render.camera;
+    for (const R of O.remote.values()) { const P = R.c.state; if (P) R.label.at({ x: P.pos.x, y: P.pos.y + 2.1, z: P.pos.z }, cam); }
+  });
+
+  // ---- what I send, and what I hear
+  function myState() {
+    const c = me(), P = c.state, st = { p: [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], v: [r2(P.vel.x), r2(P.vel.y), r2(P.vel.z)], y: r2(P.yaw), g: P.grounded ? 1 : 0 };
+    if (healthOn()) st.d = gb.health.hp(c).dead ? 1 : 0;
+    const net = O.net;
+    if (net.isHost) {
+      if (gb.enemies) st.en = enemies().slice(0, 40).map((e) => { const S = e.state, H = healthOn() ? gb.health.hp(e) : null; return [r2(S.pos.x), r2(S.pos.y), r2(S.pos.z), r2(S.yaw), H ? Math.round(H.hp) : 0, H && H.dead ? 1 : 0]; });
+      const pk = shopPickups(), tk = []; pk.forEach((p, i) => { if (p.taken) tk.push(i); }); st.tk = tk;
+    }
+    return st;
+  }
+  // the host's world, on a friend's screen
+  function applyHost(st) {
+    if (Array.isArray(st.en)) enemies().forEach((e, i) => {
+      const s = st.en[i]; if (!s) return;
+      if (!e.net) { e.net = { id: 'enemy', to: null, v: [0, 0, 0], g: true, y: 0, own: e.brain }; e.brain = puppetBrain; O.foes.push(e); }
+      const prev = e.net.to;
+      e.net.v = prev ? [(s[0] - prev[0]) * 10, (s[1] - prev[1]) * 10, (s[2] - prev[2]) * 10] : [0, 0, 0];
+      e.net.to = [s[0], s[1], s[2]]; e.net.y = s[3]; e.net.age = 0; e.net.dead = !!s[5];
+      if (healthOn()) gb.health.hp(e).hp = s[4];
+    });
+    if (Array.isArray(st.tk)) { const pk = shopPickups(); for (const i of st.tk) { const p = pk[i]; if (p && !p.taken) { p.taken = true; p.g.visible = false; } } }
+  }
+  function hear(p) {
+    const R = O.remote.get(p.id), st = p.st || {};
+    if (!R) return;
+    if (st.p) { R.c.net.to = st.p; R.c.net.v = st.v || [0, 0, 0]; R.c.net.y = st.y || 0; R.c.net.g = !!st.g; R.c.net.dead = !!st.d; R.c.net.age = 0; }
+    if (p.name && R.peer.name !== p.name) { R.peer.name = p.name; R.label.el.textContent = p.name; }
+    if (p.isHost && !O.net.isHost) applyHost(st);
+  }
+  let lastTaken = new Set();
+  gb.phase('ui', () => {
+    const net = O.net; if (!net || !net.alive) return;
+    net.set(myState());
+    if (!net.isHost) {   // what I picked up: tell the host
+      const pk = shopPickups();
+      pk.forEach((p, i) => { if (p.taken && !lastTaken.has(i)) net.send('took', i); });
+      lastTaken = new Set(pk.map((p, i) => (p.taken ? i : -1)).filter((i) => i >= 0));
+    }
+  });
+  // hurt: a friend hitting an enemy goes to the host; the host's enemy hitting a friend goes to that friend
+  gb.on('hurt', (c, amount, from) => {
+    const net = O.net; if (!net || !net.alive) return;
+    if (net.isHost && c.netPlayer) net.send('hurt', { a: amount }, c.net.id);
+    else if (!net.isHost && c.enemy && from && from.player === 0) net.send('hit', { i: enemies().indexOf(c), a: amount });
+  });
+
+  // ---- hosting and joining
+  function start(net) {
+    O.net = net; O.err = '';
+    const look = myLook();
+    const sendLook = () => net.send('look', { l: look, n: O.name || 'Player' });
+    net.onPeers((ch) => {
+      for (const p of ch.joined) { addRemote(p); hear(p); }
+      for (const p of ch.updated) hear(p);
+      for (const p of ch.left) dropRemote(p.id);
+      if (ch.joined.length) sendLook();
+      render();
+    });
+    net.on('look', (d, from) => {
+      const R = O.remote.get(from); if (!R || !d || !d.l || typeof d.l !== 'object') return;
+      const s = JSON.stringify(d.l).length; if (s === R.lookSig || s > 2000) return;
+      R.lookSig = s;
+      try { gb.character.rebuild(R.c, Object.assign({}, d.l), d.l.colors || COLORS[colorOf(from)]); } catch (e) { /* a body this engine cannot make */ }
+    });
+    net.on('hurt', (d) => { if (healthOn() && d && d.a > 0) gb.health.damage(me(), Math.min(d.a, 1000), null); });
+    net.on('hit', (d, from) => {
+      if (!net.isHost || !healthOn() || !d) return;
+      const e = enemies()[d.i], R = O.remote.get(from);
+      if (e && d.a > 0) gb.health.damage(e, Math.min(d.a, 200), R ? R.c : null);
+    });
+    net.on('took', (i, from) => {
+      if (!net.isHost) return;
+      const p = shopPickups()[i]; if (p && !p.taken) { p.taken = true; p.g.visible = false; }
+    });
+    net.onLeave((why) => {
+      O.net = null; dropAll();
+      for (const e of O.foes) { e.brain = e.net.own; e.net = null; } O.foes = [];
+      gb.ui.toast(why === 'You left' ? 'Left the online game' : why);
+      gb.emit('offline', why); render();
+    });
+    for (const p of net.peers()) if (!p.isMe) { addRemote(p); hear(p); }
+    sendLook();
+    gb.emit('online', net);
+    render();
+    return net;
+  }
+  async function host(name) {
+    if (O.net || O.busy || !N) return O.net;
+    setName(name); O.busy = true; O.err = ''; render();
+    try { return start(await N.host({ game: GAME, name: O.name || 'Host', transport: O.transport })); }
+    catch (e) { O.err = e.message || 'Could not start a game'; return null; }
+    finally { O.busy = false; render(); }
+  }
+  async function join(code, name) {
+    if (O.net || O.busy || !N) return O.net;
+    setName(name); O.busy = true; O.err = ''; render();
+    try { return start(await N.join(code, { game: GAME, name: O.name || 'Friend', transport: O.transport })); }
+    catch (e) { O.err = e.message || 'Could not join'; return null; }
+    finally { O.busy = false; render(); }
+  }
+  function setName(n) {
+    if (n == null) return;
+    O.name = String(n).trim().slice(0, 16);
+    try { localStorage.setItem(NAME_KEY, O.name); } catch (e) { /* storage blocked */ }
+  }
+
+  // ---- the sheet
+  const css = document.createElement('style');
+  css.textContent = '#onlineSheet .code { font: 900 46px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-align: center; margin: 8px 0 2px; color: #ffd166; }' +
+    '#onlineSheet .row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }' +
+    '#onlineSheet input { flex: 1; min-width: 0; min-height: 42px; font: 700 18px system-ui, sans-serif; padding: 0 10px; border-radius: 8px; border: 1px solid #555; background: #15191e; color: #fff; }' +
+    '#onlineSheet input[data-f="code"] { text-transform: uppercase; letter-spacing: .15em; font-family: ui-monospace, Menlo, monospace; }' +
+    '#onlineSheet button.big { min-height: 44px; padding: 0 16px; font-weight: 800; }' +
+    '#onlineSheet .err { color: #ff8a80; } #onlineSheet .note { font-size: 12px; color: #9aa4ae; }' +
+    '#onlineSheet ul { list-style: none; padding: 0; margin: 6px 0; } #onlineSheet li { padding: 6px 0; border-bottom: 1px solid #2a3038; }';
+  document.head.appendChild(css);
+  const sheet = gb.ui.sheet('onlineSheet', 'Online', () => render(), { top: true });
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  const HOW = { room: 'Friends open this same page, signed in and invited to it.', web: 'Friends open this same game link on their phone or computer.', local: 'Same-device tabs only here.' };
+  function render() {
+    if (!sheet.isOpen) return;
+    const net = O.net, b = sheet.body;
+    if (!N) { b.innerHTML = '<p class="err">Online play is missing from this page.</p>'; return; }
+    if (net) {
+      const ps = net.peers();
+      b.innerHTML = '<p class="note">' + (net.isHost ? 'You are the host. Tell friends this code:' : 'In the game:') + '</p><div class="code">' + esc(net.code) + '</div>' +
+        '<ul>' + ps.map((p) => '<li>' + (p.isHost ? '★ ' : '') + esc(p.name) + (p.isMe ? ' (you)' : '') + '</li>').join('') + '</ul>' +
+        '<div class="row"><button type="button" class="big" data-a="leave">Leave</button></div><p class="note">' + esc(HOW[net.transport] || '') + (net.isHost ? ' If you leave, the game ends for everyone.' : '') + '</p>';
+      return;
+    }
+    const keep = (sel) => { const el = b.querySelector(sel); return el ? el.value : null; };
+    const name = keep('[data-f="name"]'), code = keep('[data-f="code"]');
+    b.innerHTML = '<div class="row"><input data-f="name" maxlength="16" placeholder="Your name" autocomplete="nickname"></div>' +
+      '<div class="row"><button type="button" class="big" data-a="host"' + (O.busy ? ' disabled' : '') + '>Host a game</button></div>' +
+      '<div class="row"><input data-f="code" maxlength="6" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" class="big" data-a="join"' + (O.busy ? ' disabled' : '') + '>Join</button></div>' +
+      '<p class="' + (O.err ? 'err' : 'note') + '">' + esc(O.busy ? 'Connecting…' : O.err || 'Host to get a code, or type a friend\'s code.') + '</p>';
+    b.querySelector('[data-f="name"]').value = name != null ? name : O.name;
+    if (code != null) b.querySelector('[data-f="code"]').value = code;
+  }
+  sheet.body.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, val = (f) => { const i = sheet.body.querySelector('[data-f="' + f + '"]'); return i ? i.value : ''; };
+    if (a === 'host') host(val('name'));
+    else if (a === 'join') join(val('code'), val('name'));
+    else if (a === 'leave' && O.net) O.net.leave();
+  });
+  sheet.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.f === 'code') join(e.target.value, (sheet.body.querySelector('[data-f="name"]') || {}).value); });
+  gb.input.action('online', { keys: ['BracketLeft'], hint: 'play online', players: 'one', touch: { label: 'Online', menu: true } });
+  gb.phase('input', () => { if (gb.input.one.pressed('online')) sheet.toggle(); });
+
+  return { host, join, remote: () => O.remote,
+    kit: {
+      online: () => (O.net && O.net.alive ? O.net : null),
+      onlineHost: (name) => host(name), onlineJoin: (code, name) => join(code, name), onlineLeave: () => { if (O.net) O.net.leave(); },
+      onlinePlayers: () => (O.net ? O.net.peers().map((p) => ({ id: p.id, name: p.name, host: p.isHost, me: p.isMe })) : []),
+      onlineOpen: () => sheet.open(),
+      onlineTransport: (t) => { if (t !== undefined) O.transport = t || undefined; return O.transport || 'auto'; }
+    } };
 });
 
 // ===== kits/perf  (src/kits/perf.js)

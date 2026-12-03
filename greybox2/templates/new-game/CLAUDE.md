@@ -42,6 +42,9 @@ Greybox already has most things. Look before writing code:
 - **Moves for any character:** `"skills": ["swing", "wallcrawl", "glide", "doublejump", "superjump", "dash"]` on any
   design, a person or a creature (a dog that swings from buildings on a line and runs up their walls is two words).
   Button Swing (; key). `kit.giveSkill(c, name)`, `kit.takeSkill(c, name)`.
+- **Online with friends:** `"modules": { "online": true }`. Menu > Online: Host shows a 4-letter code, friends type it
+  in Join. Heroes, enemies and pickups are shared already; extra rules use `greybox.kit.online()` (see NETPLAY.md in
+  the engine). Ship with capabilities `{"downloads": true, "room": {}}`.
 - **Brought in from the owner's other games** (described without names or stories): 212 props and 20 furnished
   groups (`{ "type": "piece", "prop": id }`, `{ "type": "pieceset", "set": id }`), 34 body types and 22 creatures
   (catalogue), 98 poses (`kit.strikePose(id, character)`), city building types and set pieces.

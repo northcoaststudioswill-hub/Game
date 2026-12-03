@@ -42,7 +42,7 @@ clearInterval requestAnimationFrame cancelAnimationFrame innerWidth innerHeight 
 fetch URL URLSearchParams Blob File FileReader Image ImageData HTMLCanvasElement HTMLImageElement OffscreenCanvas createImageBitmap
 Event KeyboardEvent PointerEvent MouseEvent CustomEvent AudioContext webkitAudioContext OfflineAudioContext AudioBuffer
 TextEncoder TextDecoder atob btoa queueMicrotask alert confirm prompt addEventListener removeEventListener postMessage parent
-self top globalThis crypto screen GLTFLoader'''.split())
+self top globalThis crypto screen GLTFLoader NCNet'''.split())
 RESERVED = {'config', 'game', 'on', 'off', 'emit', 'phase', 'thing', 'things', 'place', 'unplace', 'modules', 'kit', 'test', 'time', 'hold', 'settings', 'layer', 'booted', 'freeze', 'frozen', 'engine', 'placed', 'replace'}
 
 
@@ -242,7 +242,9 @@ def main():
         sys.exit(1)
     prelude = (SRC / 'runtime' / 'prelude.js').read_text(encoding='utf8')
     boot = (SRC / 'runtime' / 'boot.js').read_text(encoding='utf8')
-    parts = [prelude]
+    net = (ROOT / 'net' / 'ncnet.js').read_text(encoding='utf8')   # online play: plain, engine-free, sets window.NCNet
+    net += '\n' + (ROOT / 'net' / 'ncnet-kits.js').read_text(encoding='utf8')   # sports, party, racing, co-op parts on top
+    parts = [prelude, '\n// ===== net/ncnet.js  (online play, engine-free)\n' + net]
     for n in seq:
         m = mods[n]
         parts.append(f'\n// ===== {m["layer"]}/{n}  ({m["file"]})\nGB.layer = {m["layer"]!r};\n' + m['text'])

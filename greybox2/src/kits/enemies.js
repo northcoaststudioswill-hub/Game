@@ -23,7 +23,7 @@ GB.module('enemies', { needs: ['character', 'motion', 'level', 'sound', 'render'
   }, gb.config.enemies || {});
   const ENEMIES = [], STONES = [], NOISES = [];
   const healthOn = () => !!(gb.modules.health && gb.health);
-  const targets = () => gb.character.ALL.filter((c) => c.player >= 0 && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
+  const targets = () => gb.character.ALL.filter((c) => (c.player >= 0 || c.netPlayer) && !c.off && c.state && !(healthOn() && gb.health.hp(c).dead));
   const posOf = (c) => (c.riding ? c.riding.creature.pos : c.state.pos);
   const mark = (c, text) => gb.character.say(c, text);
   function noise(at, loud) { NOISES.push({ at: at.clone ? at.clone() : new T.Vector3(at[0], at[1], at[2]), loud: loud || 10, t: 0 }); }

@@ -12,7 +12,8 @@ It makes ONE file (default: <game folder>/artifact.html) that an artifact can pu
 Then it checks the game's own code (game.js and the game file) for things an artifact does not allow and prints them
 with the line and what to do instead. It exits 1 if anything would not work.
 
-Publish it with the Artifact tool: file_path = the file it wrote, capabilities = {"downloads": true} (so the editor's
+Publish it with the Artifact tool: file_path = the file it wrote, capabilities = {"downloads": true} (and "room": {} too
+when the game has "modules": {"online": true}, so friends can join by code) (so the editor's
 Save file, Report a problem and Get the HTML can hand files over). Nothing else is needed.
 """
 import base64, json, mimetypes, pathlib, re, sys
@@ -109,4 +110,5 @@ if problems:
     print('\n%d thing(s) in the game\'s code will not work in an artifact:' % len(problems))
     for name, n, why, fix, line in problems: print('  %s:%d  %s -> %s\n      %s' % (name, n, why, fix, line))
     sys.exit(1)
-print('artifact ready: publish', out, 'with capabilities {"downloads": true}')
+online = bool(game and (game.get('modules') or {}).get('online'))
+print('artifact ready: publish', out, 'with capabilities ' + ('{"downloads": true, "room": {}}  (online play: friends must be signed in and invited to the artifact)' if online else '{"downloads": true}'))

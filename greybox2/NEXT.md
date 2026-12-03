@@ -398,3 +398,18 @@ kits/studio.js: built things get a key (sid); while a Studio game is played, edi
 build and kept with the game as { removed, changed, added, hero }; Change it rebuilds and puts them back, counting edits
 whose piece no longer exists. Spec 66. Not yet checked: a real reload of studio.html (play, edit, back to the Studio)
 to be sure starting a game does not count edits nobody made; the full suite after this change.
+
+## Online with room codes (2026-12-03)
+- `net/ncnet.js` (window.NCNet): engine-free, built into greybox.js after the prelude. Transports: artifact room
+  (presence only, so Viewers can play), PeerJS (vendor/peerjs.min.js, loaded when needed, host relays), local tabs.
+- `kits/online.js` (`"modules": {"online": true}`): Online sheet with Host / code / Join; friends as named characters
+  (puppets that walk to where they are); host-run enemies and game-file pickups; hits and hurts go through the host.
+  enemies.js targets include `c.netPlayer`. tests/run.js has `t.twin()` (a second tab in the same browser).
+- NETPLAY.md is the drop-in guide for other chats, Greybox or not. Spec 67 (4 tests) passes.
+- NOT verified: the real artifact room and the PeerJS broker (both blocked from the sandbox; a local PeerJS server
+  run was not allowed). Needs one real try with a friend: publish a game with `"room": {}` and invite them.
+- Next ideas: an "Online" button on the title screen; a party-game template (lobby, rounds, votes, roles) on top
+  of the net object; top picks from the games audit for ports: drawer, lantern-league, overdrive, sitcom,
+  outdoorcat, rootdeep64, Patch & Plate, new-horizon.
+- Kits on top (2026-12-03): net/ncnet-kits.js with clock, shared, judge, smooth, then ball (sports), party, race, coop.
+  Spec 68 (5 tests, 2-3 tabs) passes. Same caveat: real room/PeerJS not tried yet.
