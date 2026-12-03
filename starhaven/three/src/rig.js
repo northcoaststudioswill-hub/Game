@@ -198,7 +198,7 @@
         const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
-      if (L.sculpt) { const hR = armR * (SK ? 1.2 : 1);   /* the skinned bodies' hands a fifth larger */   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
+      if (L.sculpt) { const hR = armR * (SK ? 1.65 : 1.38); J.handK = SK ? 1.65 / 1.2 : 1.38;   /* a grown woman's hand: wrist to fingertip about a tenth of her height (they were two-thirds of that, and looked like a child's) */   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
         const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -hR * 0.9; if (!SK) { wr.add(palm); S.gfx.ink(palm, 0.5); }
         const wb = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.22, 8, 6), hm); wb.position.set(-sd * hR * 0.18, hR * 0.1, -hR * 0.52); if (!SK) wr.add(wb);   // the knob of the wrist
         J['fingers' + n] = [];
@@ -217,7 +217,8 @@
         fg.position.set(0, -armR * 1.7 - fl * 0.4, fz); fg.rotation.x = -0.18 - f * 0.05; fg.rotation.z = sd * 0.12; wr.add(fg); }
       const th = M(new THREE.CapsuleGeometry(armR * 0.32, armR * 0.6, 3, 6), L.skin, { ink: false }); th.position.set(0, -armR * 0.6, armR * 0.75); th.rotation.x = 0.6; wr.add(th);
       }
-      joint(wr, 0, -armR * 1.5, armR * 0.25, 'grip' + n);
+      if (L.sculpt) { const hR = armR * (SK ? 1.65 : 1.38); joint(wr, -sd * hR * 0.48, -hR * 1.84, 0, 'grip' + n); }   /* in the fist: where the curled fingers close round a handle */
+      else joint(wr, 0, -armR * 1.5, armR * 0.25, 'grip' + n);
     }
 
     // ---- the head and face
@@ -317,11 +318,20 @@
     return fig;
   };
 
-  function dagger(H) {
-    const g = new THREE.Group();
-    const blade = M(new THREE.ConeGeometry(H * 0.012, H * 0.13, 4), '#e8f0f8', { inkW: 0.6 }); blade.scale.z = 0.25; blade.rotation.x = Math.PI; blade.position.y = -H * 0.075; g.add(blade);
-    const guard = M(new THREE.BoxGeometry(H * 0.04, H * 0.008, H * 0.012), '#b8a070', { ink: false }); guard.position.y = -H * 0.01; g.add(guard);
-    const grip = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 0.04, 6), '#5a3a24', { ink: false }); grip.position.y = H * 0.01; g.add(grip);
+  function dagger(H) {   // a hunter's long knife: a flat leaf blade with a ridge down its middle, a brass crossguard, a leather-wrapped handle, a pommel. Built along -y from the guard; the handle sits in the fist at the origin.
+    const g = new THREE.Group(), L = H * 0.15, W = H * 0.017, T = H * 0.0045, hl = H * 0.062, gy = -hl * 0.5;
+    const st = [[0, 0.78], [0.08, 0.9], [0.3, 1.0], [0.55, 0.92], [0.78, 0.62], [0.92, 0.3], [1, 0]], pos = [], idx = [];
+    st.forEach(([u, w]) => { const y = gy - u * L, ww = W * w, tt = T * Math.max(0.15, w); pos.push(-ww, y, 0, 0, y, tt, ww, y, 0, 0, y, -tt); });
+    for (let s = 0; s + 1 < st.length; s++) for (let k = 0; k < 4; k++) { const a = s * 4 + k, b2 = s * 4 + (k + 1) % 4, c = a + 4, d = b2 + 4; idx.push(a, c, b2, b2, c, d); }
+    idx.push(0, 1, 2, 0, 2, 3);
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); const bgf = bg.toNonIndexed(); bgf.computeVertexNormals();
+    g.add(M(bgf, '#dfe8f2', { flat: true, inkW: 0.6 }));
+    const fuller = M(new THREE.BoxGeometry(W * 0.12, L * 0.5, T * 2.3), '#9aa8c0', { ink: false }); fuller.position.y = gy - L * 0.3; g.add(fuller);   // the groove down the blade, a darker line either side of the ridge
+    const guard = M(new THREE.CapsuleGeometry(H * 0.0055, H * 0.034, 3, 8), '#c8a060', { inkW: 0.5 }); guard.rotation.z = Math.PI / 2; guard.position.y = gy; g.add(guard);
+    for (const sd of [-1, 1]) { const tip = M(new THREE.SphereGeometry(H * 0.0075, 8, 6), '#e0b870', { ink: false }); tip.position.set(sd * H * 0.023, gy - H * 0.002, 0); g.add(tip); }
+    const grip = M(new THREE.CylinderGeometry(H * 0.0085, H * 0.0095, hl, 10), '#5a3a24', { inkW: 0.5 }); g.add(grip);
+    for (let k = 0; k < 4; k++) { const w = M(new THREE.TorusGeometry(H * 0.0094, H * 0.0016, 4, 10), '#3e2616', { ink: false }); w.rotation.x = Math.PI / 2; w.position.y = -hl * 0.36 + k * hl * 0.24; g.add(w); }   // the wrap
+    const pom = M(new THREE.SphereGeometry(H * 0.011, 10, 8), '#c8a060', { inkW: 0.5 }); pom.scale.y = 0.8; pom.position.y = hl * 0.56; g.add(pom);
     return g;
   }
   function bow(H) {   // her father's recurve: a curved limb and a string that draws back
@@ -1197,7 +1207,7 @@
       if (st.nod > 0) J.neck.rotation.x += Math.sin((1 - st.nod) * Math.PI) * 0.12; if (st.tilt > 0) J.head.rotation.z += Math.sin(Math.min(1, (1 - st.tilt) * 3) * Math.PI / 2) * 0.12 * Math.min(1, st.tilt * 4);
       J.headRig.update(ex, bl, st.mo, S.clamp(st.look[0] * -2.5, -1, 1), S.clamp(st.look[1] * 2.5, -1, 1), dt, st.mv, sp || a.listening || !!a.say); }
     // ---- the daggers, the bow
-    if (J.daggers) { const out = m === 'attack' || m === 'parry' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = m === 'attack' ? 1.5 : 1.0; }); }
+    if (J.daggers) { const out = m === 'attack' || m === 'parry' || a.armed; J.daggers.forEach(d => { d.visible = out; d.rotation.x = -1.42; }); }   /* one grip throughout: the blade out past her thumb, canted a little toward her knuckles */
     if (J.bowM) {
       const inHand = m === 'bow' || (a.release || 0) > 0;
       if (inHand && J.bowM.parent !== J.gripL) { J.gripL.add(J.bowM); J.bowM.scale.setScalar(1); }

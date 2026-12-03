@@ -41,6 +41,7 @@
     cone(V(sp.x, sp.y + torsoLen * 0.9, sp.z - H * 0.004), V(hd.x, hd.y + H * 0.02, hd.z - H * 0.004), H * 0.037, H * 0.031, ['neck', 'chest'], 'neck');
     for (const sd of [-1, 1]) { const s = W('sh' + (sd < 0 ? 'R' : 'L')); cone(V(sp.x + sd * H * 0.02, sp.y + torsoLen * 0.95, sp.z - H * 0.008), V(s.x - sd * armR * 0.3, s.y + armR * 0.6, s.z - H * 0.004), H * 0.03, armR * 1.15, ['chest', 'neck'], 'trunk'); }
     // arms and hands
+    const hk = J.handK || 1;   /* the hands are drawn larger than the old fingers assumed: their thickness scales with them */
     for (const n of ['R', 'L']) {
       const s = W('sh' + n), e = W('el' + n), w = W('wr' + n);
       ell(V(s.x, s.y + armR * 0.15, s.z), V(armR * 1.5, armR * 1.55, armR * 1.45), ['sh' + n, 'clav' + n, 'chest'], 'shoulder');   // the cap of the shoulder
@@ -49,12 +50,12 @@
       { const F = J['fingers' + n] || [], fb = i => V().setFromMatrixPosition(F[i].base.matrixWorld);   // the palm: a flat ellipsoid from the wrist to the knuckles, as wide as the knuckles
         if (F.length >= 2) { const k0 = fb(0), k1 = fb(F.length - 1), kc = k0.clone().add(k1).multiplyScalar(0.5), ay = kc.clone().sub(w), len = ay.length(); ay.normalize();
           const ax = k0.clone().sub(k1); ax.addScaledVector(ay, -ax.dot(ay)); const wid = ax.length(); ax.normalize(); const az = V().crossVectors(ax, ay).normalize();
-          const c = w.clone().addScaledVector(ay, len * 0.55), r = V(Math.max(wid * 0.5 + armR * 0.16, armR * 0.45), len * 0.6, armR * 0.27), t = V();
+          const c = w.clone().addScaledVector(ay, len * 0.55), r = V(Math.max(wid * 0.5 + armR * 0.16 * hk, armR * 0.45 * hk), len * 0.6, armR * 0.27 * hk), t = V();
           P.push({ f: q => { t.subVectors(q, c); return sdEll(t.set(t.dot(ax), t.dot(ay), t.dot(az)), V0, r); }, bones: ['wr' + n], part: 'hand', a: w, b: kc }); }
         else cone(w, loc('wr' + n, 0, -armR * 1.45, 0), armR * 0.62, armR * 0.58, ['wr' + n], 'hand'); }
-      const F = J['fingers' + n] || []; F.forEach((f, i) => { const b = V().setFromMatrixPosition(f.base.matrixWorld), m = V().setFromMatrixPosition(f.mid.matrixWorld), fl = b.distanceTo(m), tip = V(0, -fl * 0.85, 0).applyMatrix4(f.mid.matrixWorld), fr = armR * (0.2 - i * 0.014);
+      const F = J['fingers' + n] || []; F.forEach((f, i) => { const b = V().setFromMatrixPosition(f.base.matrixWorld), m = V().setFromMatrixPosition(f.mid.matrixWorld), fl = b.distanceTo(m), tip = V(0, -fl * 0.85, 0).applyMatrix4(f.mid.matrixWorld), fr = armR * (0.2 - i * 0.014) * hk;
         cone(b, m, fr, fr * 0.92, ['wr' + n, 'f' + n + i], 'finger'); cone(m, tip, fr * 0.9, fr * 0.75, ['f' + n + i, 'm' + n + i], 'finger'); });
-      const T = J['thumb' + n]; if (T) { const b = V().setFromMatrixPosition(T.base.matrixWorld), m = V().setFromMatrixPosition(T.mid.matrixWorld), tip = V(0, -armR * 0.5, 0).applyMatrix4(T.mid.matrixWorld); cone(b, m, armR * 0.24, armR * 0.2, ['wr' + n, 't' + n], 'finger'); cone(m, tip, armR * 0.19, armR * 0.15, ['t' + n, 'tm' + n], 'finger'); }
+      const T = J['thumb' + n]; if (T) { const b = V().setFromMatrixPosition(T.base.matrixWorld), m = V().setFromMatrixPosition(T.mid.matrixWorld), tip = V(0, -armR * 0.5 * hk, 0).applyMatrix4(T.mid.matrixWorld); cone(b, m, armR * 0.24 * hk, armR * 0.2 * hk, ['wr' + n, 't' + n], 'finger'); cone(m, tip, armR * 0.19 * hk, armR * 0.15 * hk, ['t' + n, 'tm' + n], 'finger'); }
     }
     // legs and feet
     for (const n of ['R', 'L']) {
