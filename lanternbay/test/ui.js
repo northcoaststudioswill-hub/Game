@@ -2,7 +2,9 @@
 const {chromium}=require('playwright');const path=require('path');
 const out='/tmp/lanternbay-ui';require('fs').mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
-for(const [tag,w,h] of[['w',960,540],['s',800,600],['p',844,390]]){const p=await b.newPage({viewport:{width:w,height:h}});
+/* node test/ui.js desk walks the same screens at desktop sizes: 1080p, a small laptop, an ultrawide */
+const SIZES=process.argv[2]==='desk'?[['d',1920,1080],['l',1366,768],['u',2560,1080]]:[['w',960,540],['s',800,600],['p',844,390]];
+for(const [tag,w,h] of SIZES){const p=await b.newPage({viewport:{width:w,height:h}});
  p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(tag+': '+m.text())});
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(1000);
  const key=async(k,t)=>{await p.keyboard.down(k);await p.waitForTimeout(70);await p.keyboard.up(k);await p.waitForTimeout(t||160)};
