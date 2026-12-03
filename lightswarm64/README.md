@@ -102,6 +102,34 @@ foes blink and turn up behind you (Kessa, the Duelists, Severin, Shades, Vexa, D
 move while you are not facing them (Mannequins, the Usher, Static, the Tall One, the Giant). Left out on purpose:
 anything with a lantern in it, and characters the source games base on real people.
 
+### Profiles, settings and more menus (`src/menus.js`)
+
+- **Profiles ("sign in")**: up to six people can share one device, each with their own name, avatar keeper, keepers,
+  seeds, lit places, records and settings. The first time the game opens it asks for a name (or you can play as a
+  guest). With more than one profile it asks "Who's playing?" at the start (can be turned off). From a profile you can
+  play as it, rename it, change its avatar or delete it (it asks first, and the last profile can't be deleted).
+  Names are typed on an on-screen keyboard, or straight from a real keyboard.
+  **Everything stays on the device.** There is no server, so there are no online accounts and saves do not move
+  between devices. Real accounts would need a server. The first profile keeps the save from before profiles existed.
+- **Settings**, in five tabs:
+  - SOUND: volume, mute, test sound.
+  - SCREEN: screen shake (off / low / full), damage numbers (off / big only / all), kill words, white flashes (can be
+    turned off for people bothered by flashing light), camera distance (close / normal / far), frame rate counter.
+  - GAME: difficulty (chill / normal / chaos), swarm size (light / full / maximum; light is kinder to older phones),
+    radio chatter (off / some / all), watch the story again.
+  - CONTROLS: what every button does on keyboard, controller and phone.
+  - PROFILE: who is playing, switch profile, edit this profile, ask "who's playing?" at start, reset this profile.
+  Settings can also be opened from pause, over the paused field.
+- **Collection**: every foe in every place, turning in 3D with its name, where it lives, how many you have calmed and
+  its line. Foes you have not met yet are a dark shape and "???". A second tab shows every keeper: rank, wins, auto
+  weapon and bio, or how to open them.
+- **Records**: expeditions, Guardians lit, buddies calmed, longest run, foes met, keepers open, favourite keeper and
+  every place, lit or not.
+- **Credits**.
+- The title menu now has: start expedition, keeper's trail, Sunkeep, collection, records, settings, how it works,
+  credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
+  two columns. Every new screen has a tappable BACK button.
+
 ### Places
 
 | Place | Opens when | Buddies | Elites | Guardian |
@@ -155,9 +183,13 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
   models, grounds and props) and `src/chaos.js` (see CHAOS above): new.
 - `src/sig.js` (auto weapons), `src/talk.js` (bios, lines, conversations), `src/worlds.js` (the eight newest places,
   their foes, models, grounds and props) and `src/map.js` (the world map): new.
+- `src/menus.js` (profiles, settings, collection, records, credits, the new title and pause menus): new.
 - `src/places.js` (the new places, their buddies and Guardians, the new keepers and trail goals) and
   `src/models2.js` (their models, ground and props): new.
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
+- `test/menus.js` (first launch, making, switching, renaming and deleting profiles, every settings tab, settings
+  surviving a reload, collection, records, credits, settings from pause; phone, desktop and landscape) and `test/ui.js`
+  (every main screen at desktop and phone sizes).
 - `test/sig.js` (every keeper's auto weapon at level 1 and 13), `test/worlds.js` (the map and its moves, a run in each
   of the eight newest places with every big one spawned, the Guardian waking).
 - `test/chaos.js` (every keeper from roster.js: move and both supers; every new Guardian waking), `test/roster.js` (every place and new keeper, both supers), `test/smoke.js` (keyboard run: title, story, pick, play, cards, super, Guardian; `node smoke.js port` or
@@ -187,6 +219,13 @@ pause and the report, at 1440x900 and 1920x1080 desktop windows, a 430x932 phone
 no script errors. Fixed from it: the keeper bio was cut off mid-sentence on short screens (now shown only when it fits),
 the map's region names overlapped place names, the map was squeezed in landscape, and OVERKILL piled up on the field
 (now at most one every 0.6 seconds).
+
+Menus pass (`test/menus.js`, same setup, at 430x932, 1440x900 and 932x430): first launch, making a profile by typing,
+picking an avatar, a second profile starting with an empty save, switching back to the first save, rename, delete
+(asks first, default is no, the last one can't be deleted), every settings tab, changing shake, volume, difficulty and
+the frame rate counter, all of that surviving a reload, collection, records, credits, and settings from pause and back,
+with no script errors. Not checked: how the difficulty and swarm settings feel in a real run, and sound (mute and volume
+were only checked as saved values).
 
 Not checked yet: whether the new keepers and places are fair or fun (numbers are first guesses), a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in

@@ -20,12 +20,13 @@ const later=(f,ms)=>setTimeout(f,ms);
 const RI=n=>(Math.random()*n)|0,pick=a=>a[RI(a.length)],cl=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2;
 const mmss=t=>{t=Math.max(0,t|0);return((t/60)|0)+':'+('0'+(t%60)).slice(-2)};
 /* ---------- save ---------- */
-const KEY='lightswarm-v1';
+let KEY='lightswarm-v1'; /* each profile has its own save; the first profile keeps the cartridge's key (src/menus.js) */
 const ST0=()=>({calm:0,runs:0,bigs:0,wisps:0,supers:0,wins:0,wake:0,maxT:0,maxLv:0,maxW:0,falls:0,winsBy:{},winsAt:{},hallu:0});
 const DEF=()=>({seeds:0,up:{glass:0,boots:0,pockets:0,head:0,reroll:0},best:{t:0,calm:0,lv:0},wins:0,runs:0,seen:0,hero:'will',done:{},mast:{},sup:{},stat:ST0()});
 let SV=DEF();
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){SV=Object.assign(DEF(),o);SV.up=Object.assign(DEF().up,o.up||{});SV.best=Object.assign(DEF().best,o.best||{});SV.stat=Object.assign(ST0(),o.stat||{});SV.stat.winsBy=Object.assign({},(o.stat||{}).winsBy||{});SV.stat.winsAt=Object.assign({},(o.stat||{}).winsAt||{});SV.done=Object.assign({},o.done||{});SV.mast=Object.assign({},o.mast||{});SV.sup=Object.assign({},o.sup||{});
-  if(!o.stat){SV.stat.runs=o.runs||0;SV.stat.wins=o.wins||0;SV.stat.maxT=SV.best.t;SV.stat.maxLv=SV.best.lv;SV.stat.calm=SV.best.calm}}}catch(e){} /* v0.1 saves carry over what they can */
+function loadSV(){SV=DEF();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){SV=Object.assign(DEF(),o);SV.up=Object.assign(DEF().up,o.up||{});SV.best=Object.assign(DEF().best,o.best||{});SV.stat=Object.assign(ST0(),o.stat||{});SV.stat.winsBy=Object.assign({},(o.stat||{}).winsBy||{});SV.stat.winsAt=Object.assign({},(o.stat||{}).winsAt||{});SV.done=Object.assign({},o.done||{});SV.mast=Object.assign({},o.mast||{});SV.sup=Object.assign({},o.sup||{});
+  if(!o.stat){SV.stat.runs=o.runs||0;SV.stat.wins=o.wins||0;SV.stat.maxT=SV.best.t;SV.stat.maxLv=SV.best.lv;SV.stat.calm=SV.best.calm}}}catch(e){}} /* v0.1 saves carry over what they can */
+loadSV();
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 
 /* ---------- what the sprouts do (one weapon per sprout kind, five levels each) ---------- */
@@ -413,6 +414,7 @@ function finish(won){const N=RN,S=SV.stat,id=N.h.id,k0=krOf(S.calm)[0];let seeds
 const TMENU=()=>['START EXPEDITION',"KEEPER'S TRAIL",'SUNKEEP','HOW IT WORKS'];
 const nav=(i,n,a='down',b='up')=>{if(pressed(a)){snd(520,.04);return(i+1)%n}if(pressed(b)){snd(520,.04);return(i+n-1)%n}return i};
 function update(dt){G.t+=dt;if(G.lock>0)G.lock-=dt;if(G.noteT>0)G.noteT-=dt;setReady(G.s==='play'&&!!RN&&RN.sm>=RN.smNeed&&!RN.dead&&!RN.won);
+ if(XUPD[G.s]){XUPD[G.s](dt);return} /* the newer screens: src/menus.js */
  switch(G.s){
  case 'title':{const M=TMENU();G.mi=nav(G.mi,M.length);if(pressed('a')||pressed('start')){snd(660,.06,880);const k=M[G.mi];if(k==='START EXPEDITION'){if(!SV.seen){G.s='story';G.ip=0}else{G.s='pick';G.si=Math.max(0,HERO.findIndex(h=>h.id===SV.hero))}}else if(k==="KEEPER'S TRAIL"){G.s='trail';G.gi=Math.max(0,GOALS.findIndex(q=>!SV.done[q.id]));G.hold=0}else if(k==='SUNKEEP'){G.s='shop';G.ui=0}else if(k==='HOW IT WORKS'){G.s='how'}}break}
  case 'story':if(pressed('a')||pressed('start')){snd(440,.04);if(++G.ip>=STORY.length){SV.seen=1;store();G.s='pick';G.si=0}}else if(pressed('b')){SV.seen=1;store();G.s='pick';G.si=0}break;

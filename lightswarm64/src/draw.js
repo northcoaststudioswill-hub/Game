@@ -39,7 +39,7 @@ function tile(x,y,w,h,on){r(on?'#ffd23f':'#14101e',x,y,w,h);r(on?'#fff3b0':'#1f2
 function hb(x,y,w,h,on,set){hitbox((x+MX)*HK,y*HK,w*HK,h*HK,on,set)}
 
 /* ---------- camera and light ---------- */
-const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240);
+const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240)*camK();
 let camX=0,camZ=0;
 const FOGC={hollow:'#0a0826',woods:'#061410',yard:'#16100a',badlands:'#1c0822',block:'#0e0c14',wastes:'#200a04',gloom:'#04141e',thornback:'#140810',tower:'#060a18',peak:'#2a3040'},AMBC={hollow:'#48486e',woods:'#3a5048',yard:'#5a4c40',badlands:'#5a3a60',block:'#4a4858',wastes:'#6a4030',gloom:'#305068',thornback:'#4a3040',tower:'#344068',peak:'#7a8090'};
 function lightField(k,pl){ /* k: 0 = the dark, 1 = morning (the Guardian lit) */
@@ -75,7 +75,7 @@ function eyes(id,x,z,yaw,sz,col,y0){const E=BEYE[id];if(!E)return;const f=[Math.
 function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  const k=N.won?clamp(N.won/2.5,0,1):N.wl>0?.42*Math.min(1,N.wl,(8-N.wl)*3):0;lightField(k,N.pl);
  /* camera */
- const sh=N.shake>0?N.shake*8:0;camX=lerp(camX,P.x,Math.min(1,dt*9));camZ=lerp(camZ,P.y,Math.min(1,dt*9));if(Math.abs(camX-P.x)>200||Math.abs(camZ-P.y)>200){camX=P.x;camZ=P.y}
+ const sh=N.shake>0?N.shake*8*shakeK():0;camX=lerp(camX,P.x,Math.min(1,dt*9));camZ=lerp(camZ,P.y,Math.min(1,dt*9));if(Math.abs(camX-P.x)>200||Math.abs(camZ-P.y)>200){camX=P.x;camZ=P.y}
  const d=VIEWD(),cx=camX+R(-sh,sh),cz=camZ+R(-sh,sh);
  let cex=1e9,cez=1e9;if(closeUp){const a=Math.atan2(P.fx,P.fy)+closeUp.a;cex=P.x+Math.sin(a)*34;cez=P.y+Math.cos(a)*34;setCam([P.x+Math.sin(a)*34,22,P.y+Math.cos(a)*34],[P.x,11,P.y],.8)}
  else setCam([cx,d*.78,cz+d*.62],[cx,0,cz-8],.9);
@@ -197,7 +197,7 @@ function drawHud(){hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hudCv.width,hud
  hx.setTransform(hudS*HK,0,0,hudS*HK,0,0);MX=0;CW=HW;
  switch(G.s){case 'play':hudPlay();break;case 'cards':hudPlay(1);menuCards();break;case 'pause':hudPlay(1);menuPause();break;case 'super':menuSuper();break;
   default:{r('rgba(8,6,24,'+(G.s==='title'?0:G.s==='pick'||G.s==='place'?.35:.74)+')',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);
-   ({title:menuTitle,story:menuStory,how:menuHow,pick:menuPick,place:menuPlace,trail:menuTrail,shop:menuShop,report:menuReport})[G.s]()}}}
+   (XDRAW[G.s]||({title:menuTitle,story:menuStory,how:menuHow,pick:menuPick,place:menuPlace,trail:menuTrail,shop:menuShop,report:menuReport})[G.s])()}}}
 function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
  /* projected words: what buddies say going home, the keeper's own line */
  {const seen=new Set();for(const f of N.fx)if(f.k==='txt'){if(N.supQ>0){if(seen.has(f.s))continue;seen.add(f.s)}const p=project(f.x,14+f.t*14,f.y);if(p)text(f.s,p.x/HK-tw(f.s,1)/2,p.y/HK,1,f.c)}}
@@ -235,7 +235,7 @@ function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
 /* ---------- menus (cartridge layouts, 240 wide) ---------- */
 function head(t,sub){r('#1d2b18',-MX,0,HW,20);r('#f8e060',-MX,20,HW,1);r(K,-MX,21,HW,1);spr2(10,13,2,.9);text(t,20,5,2,'#f8e060');if(sub)text(sub,235-tw(sub,1),7,1,'#a8f080',null)}
 function hint(s,y){ctext(s,y||HH-13,1,'#8f86a8',null)}
-function menuTitle(){const cy=HH*.3;
+function menuTitle0(){const cy=HH*.3;
  ctext('LIGHTSWARM',Math.max(6,cy-70),5,'#f8e060','#403010');ctext('64',Math.max(6,cy-70)+25,3,'#ffd890','#403010');
  ctext('AN EXPEDITION FROM SUNKEEP',Math.max(56,cy-20),1,'#a8f080',null);
  const M=TMENU(),y0=Math.min(HH-M.length*21-22,HH*.56);M.forEach((m,i)=>{const on=i===G.mi,y=y0+i*21;tile(44,y,152,18,on);text(m,120-tw(m,1)/2,y+5,1,on?'#281c30':'#d8d0ec',null);hb(44,y,152,18,on,()=>{G.mi=i})});
@@ -279,7 +279,7 @@ function menuCards(){r('rgba(8,6,24,.78)',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.tra
   text(cardName(c),39,y+5,chh>=50?2:1,on?'#281c30':'#f8e060',null);const s=cardSub(c);if(s)text(s,227-tw(s,1),y+6,1,on?'#a02848':s==='NEW'?'#ff8aa0':'#a8f080',null);
   wrap(cardDesc(c),186,1).slice(0,chh>=50?3:2).forEach((l,k)=>text(l,39,y+(chh>=50?21:17)+k*11,1,on?'#281c30':'#d8d0ec',null));hx.restore();hb(8,y,224,chh,on,()=>{G.ci=i})});
  const f=G.lock>0?'...':bn('a')+': TAKE IT'+(RN.rr>0&&G.cards[0].k!=='b'&&G.cards[0].k!=='r'?'    '+bn('sel')+': REROLL ('+RN.rr+')':'');ctext(f,Math.min(HH-13,y0+n*(chh+4)+3),1,'#c8c0d8',null)}
-function menuPause(){r('rgba(8,6,24,.8)',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);const y=HH*.2;ctext('PAUSED',y,3,'#f8e060');
+function menuPause0(){r('rgba(8,6,24,.8)',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);const y=HH*.2;ctext('PAUSED',y,3,'#f8e060');
  ['RESUME','START OVER','GO HOME'].forEach((m,i)=>{const on=i===G.pi;tile(54,y+26+i*21,132,18,on);text(m,120-tw(m,1)/2,y+31+i*21,1,on?'#281c30':'#d8d0ec',null);hb(54,y+26+i*21,132,18,on,()=>{G.pi=i})});
  const N=RN;let yy=y+98;for(let t=0;t<6;t++)if(N.w[t]&&yy<HH-14){spr2(20,yy+4,t,.8);text(WP[t].n+'  LV '+N.w[t],30,yy,1,'#ffffff',null);yy+=12}for(const p of PS)if(N.p[p.id]&&yy<HH-14){text(p.n+'  LV '+N.p[p.id],30,yy,1,'#a8f080',null);yy+=12}for(const q of RL)if(N.r[q.id]&&yy<HH-14){text(q.n,30,yy,1,'#f8a030',null);yy+=12}}
 function menuPlace(){head('WHERE TO?',(HERO.find(h=>h.id===G.hid)||{n:''}).n);const op=PLACES.filter(placeOpen),rh=Math.min(56,Math.floor((HH-60)/Math.max(op.length,PLACES.length)));let y=26;
