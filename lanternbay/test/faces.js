@@ -14,6 +14,10 @@ if(what!=='faces'){const ids=info.ids;
  for(let g=0;g*6<ids.length;g++){const six=ids.slice(g*6,g*6+6);
   for(const[nm,o]of[['front',{yaw:.3}],['side',{yaw:1.5708}],['back',{yaw:3.3}],['guard',{yaw:.9,f:{guard:true}}],['down',{yaw:.6,s:'down',t:1}],['win',{yaw:.2,s:'win',t:1}]]){
    await p.evaluate(a=>__lb.lineup(a[0],'hall',Object.assign({eye:[0,22,84],tgt:[0,10,0]},a[1])),[six,o]);await p.waitForTimeout(nm==='front'?700:450);await p.screenshot({path:out+'/m'+g+'_'+nm+'.png',clip:{x:0,y:130,width:1280,height:420}})}}}
+/* every fighter's win, taunt, lose and walk-in pose works out to real numbers, and the temperaments that have their own use them */
+const pose=await p.evaluate(()=>{let bad=[],own=0;for(const id in __lb.CHX)for(const st of['win','taunt','lose','intro','idle'])for(const T of[.1,.5,1.2]){const f={id:'T',ch:__lb.CHX[id],st,t:T,x:0,z:0,yaw:0},S={t:3.3+T,seed:1,sp:0,ph:0},P=fPose(f,S);
+  if(Object.values(P).some(v=>!isFinite(v)))bad.push(id+':'+st);if(st!=='intro'&&st!=='idle'&&T===.5&&persPose({},f,S,st,T))own++}return{bad,own}});
+ok(pose.bad.length===0&&pose.own>=40,'poses: no bad numbers across 44 fighters x 5 states; '+pose.own+' win, taunt and lose poses come from temperament '+pose.bad.slice(0,4).join());
 /* in a fight: the right face at the right moment */
 const live=await p.evaluate(()=>{const L=__lb,r={};window.__hold=1;L.fight('will','bibi','hall',{mode:'cpu',skip:1});const[a,v]=L.FT.f;a.ctl={type:'dummy',mode:0};v.ctl={type:'dummy',mode:0};a.x=-6;v.x=6;L.step(1/60,5);
  const S=f=>L.ANIM.get(f.id)||{t:0,seed:0},nm=f=>faceName(f,S(f),f===a?v:a);

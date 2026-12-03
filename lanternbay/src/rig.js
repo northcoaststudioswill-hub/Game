@@ -403,6 +403,7 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
   else if(K==='blink')ov(P,W,{rp:.6,sq:-.3*ss(0,.2,a),lsx:-.6,rsx:-.6,tw:0,hy:0});
   else ov(P,W,{lsx:lerp(.95,1.52,fire),rsx:lerp(.95,1.52,fire),le:lerp(1.95,.04,fire),re:lerp(1.95,.04,fire),lsz:lerp(.12,-.34,fire),rsz:lerp(.12,-.34,fire),rp:lerp(.12,-.25,fire),cx:lerp(.22,-.14,fire),cy:0,tw:0,hy:0,rhx:.46,lhx:-.46,rk:.3,lk:.26,hx:.1,sq:.06*fire,wx:.5})}
  else if(st==='super'){const a=T,c=1-ss(.75,.95,a),sh=Math.sin(t*40)*.03;ov(P,1,{lsx:lerp(1.5,-.5,c),rsx:lerp(1.5,-.5,c),lsz:lerp(-.2,1.1,c),rsz:lerp(-.2,1.1,c),le:.3,re:.3,cx:lerp(-.1,-.35,c)+sh,rp:-.15*c,tw:0,hy:0,hx:-.3*c,ry:3*c,rhx:.3,lhx:.3,rk:.6,lk:.6,wx:.4,cz:sh})}
+ else if((st==='win'||st==='taunt'||st==='lose')&&persPose(P,f,S,st,T)){}
  else if(st==='win'&&(f.ch.ix||0)%4===1){const g=Math.sin(t*4);ov(P,1,{tw:.3,hy:-.3,cx:-.2,hx:-.2,rsx:3,re:.05,rsz:.15,wx:.1,lsx:.3,lsz:.8,le:1.9,rhx:.1,lhx:-.1,rk:.1,lk:.1,ry:.4*Math.abs(g)})}
  else if(st==='win'&&(f.ch.ix||0)%4===2){const g=Math.sin(t*5);ov(P,1,{tw:.2,hy:-.2,cx:-.12,hx:.25+.2*Math.max(0,g),rsx:1,lsx:1,rsy:-.9,lsy:.9,re:1.9,le:1.9,rsz:.1,lsz:.1,rhx:.15,lhx:-.15,rhz:.15,lhz:.15,rk:.1,lk:.1,wx:-.6})}
  else if(st==='win'&&(f.ch.ix||0)%4===3){const g=Math.sin(t*8),g2=Math.cos(t*8);ov(P,1,{tw:.7*g,hy:-.4*g,cy:.3*g,cx:0,rsx:1.6+.9*g,lsx:1.6-.9*g,re:1,le:1,rsz:.4,lsz:.4,rhx:.4*g2,lhx:-.4*g2,rk:.5+.4*g2,lk:.5-.4*g2,ry:Math.abs(g)*2,rr:.12*g,wx:.4})}
@@ -414,7 +415,7 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
    :v===3?{tw:.6*g,hy:-.3*g,cy:.3*g,rsx:2.4+.4*g,lsx:2.4-.4*g,re:.8,le:.8,rhx:.3+.3*g,lhx:.3-.3*g,rk:.6,lk:.6,ry:Math.abs(g)*1.4,cx:0,wx:.3}
    :{tw:0,hy:0,cx:.95*ss(0,.25,T),hx:.3,rsx:.3,lsx:-.6,rsz:.5,lsz:.2,re:.2,le:1.4,rhx:.2,lhx:.2,rk:.3,lk:.3,wx:1.2})}
  else if(st==='lose')ov(P,1,squat({tw:0,hy:0,cx:.7,hx:.5,rsx:.3,lsx:.3,re:.2,le:.2,rsz:.2,lsz:.2,wx:1.4},1.15));
- else if(st==='intro'){const u=ss(0,1,T);ov(P,1-u,{tw:0,hy:0,cx:-.05,rsx:lerp(2.6,1,u),re:.4,wx:.3,lsx:.2,le:.4,rhx:0,lhx:0,rk:.1,lk:.1})}
+ else if(st==='intro'){const u=ss(0,1,T);ov(P,1-u,{tw:0,hy:0,cx:-.05,rsx:lerp(2.6,1,u),re:.4,wx:.3,lsx:.2,le:.4,rhx:0,lhx:0,rk:.1,lk:.1});persIntro(P,f,S,T)}
  /* sat down in the studio: Bobby's chair or the other one */
  if(f.seat&&(st==='seat'||st==='super'||st==='hit'||st==='stag')){const sp=FT.pod&&FT.pod.spk,me=sp&&(sp==='B')===(st==='super'),g=Math.sin(t*7);
   ov(P,1,{rhx:1.45,lhx:1.45,rk:1.5,lk:1.5,rhz:.16,lhz:.16,rp:-.06,rr:0,ry:0,cx:-.05,cy:0,cz:0,tw:0,hy:0,hx:0,hz:0,sq:0,pt:0,rsx:.55,lsx:.55,re:1.35,le:1.35,rsy:-.2,lsy:.2,rsz:.14,lsz:.14,wx:.5});

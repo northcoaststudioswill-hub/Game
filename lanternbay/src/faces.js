@@ -108,3 +108,34 @@ function persIdle(P,f,S,W){const p=f.ch.per,t=S.t,sd=S.seed,s=Math.sin,A=(k,v)=>
  case'nervous':{const g=s(t*.9+sd);A('cx',.12);A('le',.25);A('re',.2);A('ry',.1*s(t*23));A('hy',.32*Math.sign(g)*ss(.2,.9,Math.abs(g)));A('lsz',-.08)}break;
  case'kid':{const b=Math.max(0,s(t*5+sd));A('ry',1.6*b*b);A('rr',.09*s(t*2.5+sd));A('hz',.12*s(t*2.5+sd+1));A('lsz',.25*b)}break;
  case'eerie':{P.ry=lerp(P.ry,-.15,W);A('hz',.26*s(t*.6+sd));if((t+sd*2)%4.3<.1)A('hz',.35);A('cx',-.04)}break}}
+/* winning, taunting, losing and walking in, by temperament. Returns false to fall through to the shared poses. */
+function persPose(P,f,S,st,T){const p=f.ch.per,t=S.t,s=Math.sin,g=s(t*6),base={tw:0,hy:0,rhx:.08,lhx:.08,rk:.12,lk:.12,cx:0,wx:.6};let Q=null,W=1;
+ if(st==='win'){
+  if(p==='stoic')Q={tw:.5,hy:-.5,cx:-.05,hx:.12,rsx:.35,re:.3,lsx:.9,le:1.9,lsy:.9,lsz:.1,wx:1.2};                      /* weapon down, a small nod */
+  else if(p==='regal')Q={cx:-.14,hx:-.25,lsx:-.45,le:.9,lsz:.12,rsx:.3,re:.2,rsz:.25,wx:1.3,hz:.05*s(t*1.5)};            /* does not even look at you */
+  else if(p==='tired'){const y=.5+.5*s(t*1.6);Q={cx:-.25*y,hx:-.3*y,rsx:2.6*y+.2,lsx:2.6*y+.2,rsz:.5,lsz:.5,re:.6,le:.6,wx:.3}} /* a long stretch */
+  else if(p==='nervous'){const k=Math.max(0,s(t*4));Q={cx:.05,hy:.5*s(t*1.8),rsx:.5+1.6*k,re:1.2,lsx:.5,le:1.6,lsy:.4,ry:.4*k}} /* looks round to check it counted */
+  else if(p==='eerie')Q={hz:.45*s(t*.9),lsx:1.5,le:1.3+.3*s(t*2.2),lsz:.2,rsx:.2,re:.1,wx:1.3,cx:-.03};                 /* a slow wave */
+  else if(p==='grump')Q={tw:.2,hy:-.2+.3*s(t*5)*(s(t*.8)>0?1:0),cx:-.1,hx:.1,rsx:1,lsx:1,rsy:-.9,lsy:.9,re:1.9,le:1.9,rsz:.1,lsz:.1,wx:-.6}; /* arms folded, shakes head */
+  else if(p==='kid'){const b=Math.abs(s(t*7));Q={ry:3*b,rsx:2.8,lsx:2.8,rsz:.4+.3*g,lsz:.4-.3*g,re:.3,le:.3,rr:.15*g,rk:.5*b,lk:.5*b}}}
+ else if(st==='taunt'){W=1-ss(.8,1,T);
+  if(p==='regal')Q={cx:-.12,hx:-.2,hy:-.3,rsx:.3,re:.2,wx:1.2,lsx:1.3,lsz:.3,le:.9+.7*s(t*10),lsy:-.3};                 /* shoos you away */
+  else if(p==='tired')Q={cx:.1,hx:.45,hy:-.35,lsx:1.25,le:1.9,lsy:.6,lsz:.1,rsx:.2,re:.2,wx:1.3};                       /* checks the time */
+  else if(p==='nervous'){const fl=ss(.45,.55,T);Q={cx:.1+.3*fl,hx:.2*fl,lsx:lerp(1.6,1.2,fl),le:lerp(.6+.3*s(t*14),1.9,fl),lsz:.2,rsx:.6+.6*fl,re:1.5,rk:.3+.4*fl,lk:.3+.4*fl}} /* a small wave, then flinches */
+  else if(p==='kid')Q={cx:.5,hx:-.4,rsx:1.6,lsx:1.6,re:2.2,le:2.2,rsz:.7+.3*g,lsz:.7-.3*g,rr:.1*g,ry:Math.abs(g)};      /* hands by the ears */
+  else if(p==='eerie')Q={hz:1.1*ss(0,.35,T),hx:-.05,cx:-.03,rsx:.2,lsx:.2,re:.1,le:.1,wx:1.3};                         /* the head goes sideways */
+  else if(p==='stoic')Q={rsx:1.5,re:.05,rsy:-.1,wx:.1,lsx:.2,le:.3,cx:.05}}                                            /* levels the weapon at you */
+ else if(st==='lose'){
+  if(p==='regal'||p==='grump'||p==='stoic')Q={tw:1.1,hy:.2,cx:-.05,hx:.15,rsx:1,lsx:1,rsy:-.9,lsy:.9,re:1.9,le:1.9,rsz:.1,lsz:.1,wx:-.6}; /* turns away, arms folded */
+  else if(p==='kid'){const a=s(t*13);Q={cx:.2,hx:-.3,rsx:1.4+a,lsx:1.4-a,rsz:.6,lsz:.6,re:.6,le:.6,rhx:.5*Math.max(0,a),lhx:.5*Math.max(0,-a),rk:.9*Math.max(0,a),lk:.9*Math.max(0,-a),ry:.8*Math.abs(a)}} /* stamps */
+  else if(p==='nervous')Q=squat({cx:.6,hx:.5,rsx:2.3,lsx:2.3,re:2.2,le:2.2,rsz:.3,lsz:.3,wx:1},1.2)}                    /* hands over the head */
+ if(!Q)return false;ov(P,W,Object.assign(base,Q));return true}
+function persIntro(P,f,S,T){const p=f.ch.per,t=S.t,s=Math.sin,W=1-ss(.9,1.5,T);if(W<=0)return;
+ if(p==='hype'){const j=Math.max(0,s(t*12));ov(P,W,{ry:1.2*Math.abs(s(t*8)),lsx:1.2+.5*j,le:1.6-1.4*j,rsx:1.3,re:1.2})}
+ else if(p==='tired')ov(P,W,{rsx:2.7,lsx:2.7,rsz:.5,lsz:.5,re:.5,le:.5,cx:-.25,hx:-.3});
+ else if(p==='cocky')ov(P,W,{lsx:1.45,lsy:-.1,lsz:.1,le:1.2+.7*s(t*13),hz:.15,cx:-.1,rsx:.5,re:.6});
+ else if(p==='regal')ov(P,W,{cx:-.12,hx:-.2+.2*ss(.3,.6,T)*(1-ss(.6,.9,T)),lsx:-.45,le:.9,rsx:.4,re:.2,wx:1.2});
+ else if(p==='nervous')ov(P,W,{hy:.6*s(t*5),cx:.15,rsx:1.2,re:1.7,lsx:1.1,le:1.8});
+ else if(p==='kid')ov(P,W,{ry:2.2*Math.abs(s(t*7)),rsx:2.6,lsx:2.6,rsz:.4,lsz:.4,re:.3,le:.3});
+ else if(p==='eerie')ov(P,W,{hz:.5,rsx:.2,lsx:.2,re:.1,le:.1,wx:1.3,cx:-.03});
+ else if(p==='grump')ov(P,W,{rsx:1,lsx:1,rsy:-.9,lsy:.9,re:1.9,le:1.9,rsz:.1,lsz:.1,cx:-.05,wx:-.6})}
