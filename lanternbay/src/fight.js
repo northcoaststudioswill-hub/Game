@@ -82,12 +82,12 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  const blocked=guarding&&!m.ub&&(vic.crouch?m.lv==='L':m.lv!=='L'),dk=(src.dmgK||1)*(progd(att)?.7:1);
  if(blocked){vic.st='block';vic.t=0;vic.stun=Math.max(.14,(src.rem||.2)+(m.ab===undefined?-.15:m.ab));const p=(m.push||40)*.5;vic.kx=dx*p;vic.kz=dz*p;if(src.melee){att.kx-=dx*18;att.kz-=dz*18}
   vic.gg-=m.gd||m.d*1.1;if(m.chip)vic.hp=Math.max(1,vic.hp-m.d*m.chip*dk);att.meter=Math.min(100,att.meter+m.d*.3);vic.meter=Math.min(100,vic.meter+m.d*.25);
-  spark(hx,hy,hz,-dx,-dz,6,'#a0d8ff',.7);sfx('block');FT.hstop=.05;
+  spark(hx,hy,hz,-dx,-dz,6,'#a0d8ff',.7);sfx('block');FT.hstop=.05;att.fxB=time;
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
  let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg);
- vic.hp-=dmg;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
+ vic.hp-=dmg;att.fxL=time;vic.fxH=time;vic.fxC=vic.combo;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
  if(vic.hp<=0){vic.hp=0;vic.st='air';vic.vy=Math.max(vic.vy,125);const p=Math.max(110,m.push||80);vic.kx=dx*p;vic.kz=dz*p}

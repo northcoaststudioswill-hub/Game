@@ -151,9 +151,10 @@ function hairHat(b,L){const hc0=L.hc||'#403020',hc=hc0,h2=shade(hc,1.3),bd=L.bea
   case'pony':b.sph(0,6.3,-.3,5.25,3.5,5.15,8,5,hc,h2);b.sph(0,7,-5.4,1.8,1.8,1.8,5,4,hc);b.box(0,3.6,-6,1.6,5.4,1.4,hc,h2);break;
   case'bun':b.sph(0,6,-.6,5.5,4.4,5.3,8,5,hc,h2);b.sph(0,10.4,-1.6,2.5,2.3,2.5,6,4,hc,h2);break}
  if(hat&&L.hair&&L.hair!=='bald'){ /* hair showing under the hat */
-  if(L.hair==='bob'||L.hair==='long'){b.box(-4.6,3.2,.2,1.5,L.hair==='long'?6.4:4.4,3.6,hc);b.box(4.6,3.2,.2,1.5,L.hair==='long'?6.4:4.4,3.6,hc);b.box(0,2.6,-3.8,8.4,L.hair==='long'?8:5,2.4,hc,h2)}
+  if(L.hair==='bob'||L.hair==='long'){const lg=L.hair==='long';b.box(-4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(0,lg?1.6:2.6,-3.8,8.4,lg?8:5,2.4,hc,h2);
+   if(hat==='crown'||hat==='band'||hat==='visor')b.sph(0,5.3,-1.1,5.35,4.2,5.2,8,6,hc,h2)} /* a crown sits on hair, not on a bare scalp with panels stuck to it */
   else if(L.hair==='pony'){b.sph(0,5.6,-5.4,1.8,1.8,1.8,5,4,hc);b.box(0,2.4,-6,1.6,5,1.4,hc,h2)}
-  else if(L.hair==='comb'){b.box(-4.4,5,-.4,1.2,3,5,hc);b.box(4.4,5,-.4,1.2,3,5,hc);b.box(0,4.6,-4.2,7.6,3.6,1.6,hc)}
+  else if(L.hair==='comb'){b.box(-4.45,5.7,-1.5,.9,2.2,3.8,hc);b.box(4.45,5.7,-1.5,.9,2.2,3.8,hc);b.box(0,4.9,-4.1,7.4,3.4,1.5,hc)}
   else if(L.hair==='spike')for(const x of[-3.6,3.6])b.cyl(x,5.4,-1,1.4,0,3,4,hc,h2)}
  switch(hat){case'cap':b.sph(0,6.5,-.2,5.4,3.8,5.3,8,5,hC,hC2);b.box(0,5.6,4.9,7.4,1,3.6,hC);break;
   case'visor':b.cyl(0,6.2,0,5.2,5.2,1.4,10,hC,hC2,true);b.box(0,6.2,5.4,7.2,.8,3.8,hC,hC2);break;
@@ -223,18 +224,12 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
      for(let i=0;i<9;i++){const a=i/9*6.2832+.3;b.xf(Math.cos(a)*6.9,5.6+Math.sin(a)*6.7,.5,0,0,a-1.5708).cyl(0,0,0,.9,0,3.2,4,shade(L.eye,.5),L.eye).rst()}
      for(let i=0;i<5;i++){const a=-.9+i*.45;b.box(Math.sin(a)*6.6,5.6+Math.cos(a)*6.4,3,.35,.35,1.8,'#e04060')}return}
    b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
-   if(L.head!=='scout'){b.box(-1.9,4.5,4.5,1.2,1.8,.7,L.eyec||K);b.box(1.9,4.5,4.5,1.2,1.8,.7,L.eyec||K);b.box(-2.2,5,4.82,.45,.5,.2,'#ffffff');b.box(1.6,5,4.82,.45,.5,.2,'#ffffff');
+   if(L.head!=='scout'){ /* eyes, brows and mouth are drawn live now: faces.js */
     b.sph(-4.85,4.2,-.2,.9,1.3,1.1,5,3,shade(sk,.8),sk);b.sph(4.85,4.2,-.2,.9,1.3,1.1,5,3,shade(sk,.8),sk);
     b.box(0,3.5,4.95,1,.9,.7,shade(sk,.8));
-    const bc=shade(L.browc||L.hc||'#403020',.7),br=L.brow==='mad'?.26:L.brow==='sad'?-.2:L.brow==='up'?0:-.04,by=L.brow==='up'?6.3:L.brow==='mad'?5.9:6.1;
-    b.xf(-1.9,by,4.85,0,0,-br).box(0,0,0,1.9,.5,.6,bc).rst();b.xf(1.9,by,4.85,0,0,br).box(0,0,0,1.9,.5,.6,bc).rst();
-    const beard=H('beard')||H('longbeard')||L.head==='marcus',mo=L.mouth||(beard?'':'flat'),mc='#6a2a28';
-    if(mo==='flat')b.box(0,2.3,4.6,1.8,.4,.5,mc);
-    else if(mo==='smile'){b.box(0,2.2,4.6,2,.4,.5,mc);b.box(-1.2,2.5,4.5,.5,.5,.5,mc);b.box(1.2,2.5,4.5,.5,.5,.5,mc)}
-    else if(mo==='frown'){b.box(0,2.4,4.6,2,.4,.5,mc);b.box(-1.2,2.05,4.5,.5,.5,.5,mc);b.box(1.2,2.05,4.5,.5,.5,.5,mc)}
-    else if(mo==='open'){b.box(0,2.2,4.55,1.7,1.3,.5,'#3a1418');b.box(0,2.65,4.7,1.4,.35,.4,'#ffffff');b.box(0,1.8,4.7,.9,.4,.4,'#f06080')}
-    else if(mo==='grin'){b.box(0,2.3,4.55,2.8,1,.5,'#3a1418');b.box(0,2.3,4.7,2.5,.7,.4,'#ffffff')}
-    else if(mo==='smirk'){b.box(.2,2.3,4.6,1.8,.4,.5,mc);b.box(1.3,2.65,4.5,.5,.5,.5,mc)}
+    const beard=H('beard')||H('longbeard')||L.head==='marcus';
+    m.face={k:'h',ec:hex(L.eyec||K),bc:shade(L.browc||L.hc||'#403020',.7),br:L.brow==='mad'?.26:L.brow==='sad'?-.2:L.brow==='up'?0:-.04,by:L.brow==='up'?6.3:L.brow==='mad'?5.9:6.1,
+     mo:L.mouth||(beard?'':'flat'),my:H('stache')?1.85:2.3,mz:beard?5.12:H('stache')?4.45:4.6,top:11,sx:5.3};
     if(H('bags')){b.box(-1.9,3.4,4.62,1.5,.4,.4,'#8a6a8a');b.box(1.9,3.4,4.62,1.5,.4,.4,'#8a6a8a')}
     if(H('blush')){b.box(-3.2,3.3,4,1.2,.8,.5,'#f08a90');b.box(3.2,3.3,4,1.2,.8,.5,'#f08a90')}
     if(H('smudge')){b.box(-3,3.2,4.1,1.4,.9,.4,'#3a3038');b.box(2.4,6.4,4.3,1.6,.6,.4,'#3a3038')}
@@ -242,7 +237,7 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
    if(L.head)HEADS[L.head](b);else hairHat(b,L);
    if(H('flower')){b.sph(3.9,8,2.6,1,1,.7,5,3,'#f8d030');for(let i=0;i<5;i++){const a=i/5*6.2832;b.sph(3.9+Math.cos(a)*1.3,8+Math.sin(a)*1.3,2.5,.8,.8,.5,4,3,L.flc||'#f06898')}}
    /* gilded Kael: the band, the one streak the Gilding never took, the scar */
-   if(H('band')){b.box(0,7.1,0,10.4,1.2,10.2,'#3a3440');b.box(0,7.1,5.1,2.4,1.3,.3,L.trim||'#e8c25a')}
+   if(H('band')){b.cyl(0,6.5,0,5.1,4.85,1.3,12,'#3a3440','#4a4450',true);b.box(0,7.1,4.95,2.4,1.3,.4,L.trim||'#e8c25a')}
    if(H('streak')){b.cyl(1.9,8.6,1.4,1.7,0,4.4,4,'#2a2420','#4a4038');b.box(1.9,7.4,2.6,1.4,2.4,2,'#2a2420')}
    if(H('scar'))b.box(2.7,5.3,4.72,.4,2.6,.3,'#b86a5a');
    if(H('goggles')){b.box(0,7,4.2,8.4,1,.8,'#3a2a20');for(const x of[-2,2]){b.xf(x,7.1,4.5,1.5708,0,0).cyl(0,0,0,1.6,1.6,.9,8,'#c8a040','#f8e080').rst();b.box(x,7.1,5.45,1.7,1.7,.2,'#80e0f8')}}
@@ -294,7 +289,7 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
   m.thigh=P(b=>b.box(0,-1.5,0,3.4,3.3,3.6,c));m.shin=P(b=>{b.box(0,-1.2,0,3.2,2.8,3.4,c);b.box(0,-2.5,.5,3.8,1.7,4.6,shade(c,.7))});
   m.head=P(b=>{b.sph(0,4.4,0,5.4,5,5.2,10,6,c,c2);b.box(-2,5,4.4,1.8,2.4,.8,'#ffffff');b.box(2,5,4.4,1.8,2.4,.8,'#ffffff');b.box(-2,4.8,4.9,.9,1.2,.4,'#102028');b.box(2,4.8,4.9,.9,1.2,.4,'#102028');b.sph(0,2.2,4,2.6,1.6,1.6,6,4,bel);
    hairHat(b,{hat:'crown',hatc:L.hatc})})}
- return m}
+ m.face=m.face||faceDesc(L,k);return m}
 
 /* ---------- animation: Rootdeep 64's springs ---------- */
 const ANIM=new Map();
@@ -386,6 +381,7 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
  /* footwork: a shuffle driven by real ground speed */
  const w=clamp(S.sp/38,0,1);if(w>0){const s=Math.sin(S.ph),c=Math.cos(S.ph),a=.42*w+(f.run?.3:0);P.rhx+=s*a;P.lhx-=s*a;P.rk+=Math.max(0,c)*.7*w;P.lk+=Math.max(0,-c)*.7*w;P.ry+=Math.abs(c)*.5*w;P.cy+=s*.12*w;
   if(f.run){P.rp=.32;P.tw=-.15;P.hy=.15;P.lsx=-s*.9;P.le=1.2;P.rsx=.5+s*.4}}
+ if(st==='idle'&&!f.guard&&!f.crouch&&!f.seat&&w<1)persIdle(P,f,S,1-w);
  if(st==='idle'||st==='block'){if(f.guard||st==='block'){const cr=f.crouch;ov(P,1,{rsx:1.25,re:1.75,rsy:-.75,wx:-.35,lsx:1.15,le:1.8,lsy:.5,lsz:.1,cx:cr?.34:-.04,tw:-.35,hy:.3});if(cr)ov(P,1,squat({},1));
    if(st==='block'){const j=Math.max(0,1-T/.14);P.rp-=.16*j;P.cx-=.14*j;P.rsx+=.2*j}}}
  else if(st==='atk'&&f.mv){const m=f.mv,k=ss(f.su*.45,f.su+f.ac,T),rec=clamp((T-f.su-f.ac)/Math.max(.01,f.rc),0,1),W=1-ss(.3,1,rec),fn=APOSE[m.an]||APOSE.cutR;ov(P,W,fn(eOut(k),T-f.su))}
@@ -443,7 +439,7 @@ function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math
   if(!L){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr)}
+ mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr);drawFace(M,S,f,dr)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;
