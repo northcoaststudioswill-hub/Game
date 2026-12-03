@@ -80,9 +80,9 @@ function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.c
   healMul:(pass('bloom')?1+rdBoonVal(pass('bloom'))/100:1)*((RD.pact.dry&&RUN)?0.7:1)};}
 function rdBoonVal(b){if(!b)return 0;const def=b.kind==='core'?CORES[b.slot]:PASSES.find(p=>p.id===b.id);
  return Math.round(def.v*b.rar*(1+.18*(b.level-1)));}
-function boonName(b){if(!b)return '';if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
+function boonName(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
  if(b.kind==='core')return CORES[b.slot].n[b.god];const p=PASSES.find(p=>p.id===b.id);return p?p.n:'';}
-function boonDesc(b){if(!b)return '';
+function boonDesc(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).d;
  if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).d;
  const v=rdBoonVal(b);
  /* the numbers shown are the numbers used, rarity and level included */
@@ -114,7 +114,7 @@ function genOffer(god){god=god||GODIDS[(Math.random()*GODIDS.length)|0];offerGod
   else{const pool=PASSES.filter(p=>p.god===god&&!used.has(p.id));if(!pool.length&&slots.length){const s=slots.splice(0,1)[0];out.push(mkBoon(god,'core',s));continue}
    if(!pool.length)break;const p=pool[(Math.random()*pool.length)|0];used.add(p.id);out.push(mkBoon(god,'pass',p.id))}}
  return out.slice(0,3);}
-function takeBoon(b){RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
+function takeBoon(b){if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
  else if(b.kind==='pass'){RUN.boons.pass.push(b)}
  else if(b.kind==='duo'){RUN.boons.pass.push(b)}
  else if(b.kind==='passup'){const ex=RUN.boons.pass.find(x=>x.id===b.id);if(ex)ex.level=Math.min(5,ex.level+1)}
@@ -187,9 +187,10 @@ function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghost
  const ch=RUN.chamber;
  if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
- const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];
+ const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
+ if((ch===5&&!RUN.whitN||ch===9&&(RUN.whitN||0)<2)&&whitOpen()&&a!=='whittle')b='whittle';
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
  RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:RUN.oracle?ch===5:(ch===3||ch===7||ch===11)}));
  rdSave();}
@@ -208,6 +209,7 @@ function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBo
 function doorReward(d){snd(660,.08,990);
  if(d.kind==='boon'){RUN.boonFrom='door';boonOffer=genOffer(d.god);uiSel=0;state='boon';return}
  if(d.kind==='shop'){shopItems=genShop();uiSel=0;state='shop';return}
+ if(d.kind==='whittle'){RUN.boonFrom='door';boonOffer=whitOffer();uiSel=0;state='boon';return}
  if(d.kind==='petals'){const n=40+((Math.random()*30)|0);RUN.petals+=n;say2('+'+n+' PETALS',2)}
  if(d.kind==='dew'){const n=20+((Math.random()*15)|0);RUN.dew+=n;say2('+'+n+' MOONDEW',2)}
  if(d.kind==='fruit'){applyFruit()}
@@ -444,7 +446,7 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
  dmg*=crit?2:1;e.hp-=dmg;e.flash=.12;
  hitStop(src,crit,e.hp<=0);
  /* heavies, finishers and supers knock small foes into the air (a short stun while they're up) */
- if(e.kind!=='boss'&&(src==='heavy'||src==='super'||(src==='atk'&&p&&p.combo===2&&WEAPONS[RD.weapon].dmg.length>2)))e.vz=Math.max(e.vz||0,src==='super'?150:118);
+ if(e.kind!=='boss'&&(src==='heavy'||src==='super'||(src==='atk'&&p&&p.combo===2&&wpn().dmg.length>2)))e.vz=Math.max(e.vz||0,src==='super'?150:118);
  if(p&&src!=='bud'&&src!=='reflect'&&src!=='burn'){p.cmb=p.cmbT>0?(p.cmb||0)+1:1;p.cmbT=1.8;if(p.cmb>(p.cmbBest||0))p.cmbBest=p.cmb}if(src!=='super'&&src!=='reflect')meterGain(p,dmg*.22);
  if(kx){e.x+=kx;e.y+=ky;e.knock=1;collide(e,e.r);e.knock=0;dunKnocked(e,p);if(e.dead)return}
  ftext(e.x+R(-4,4),e.y-e.r-4,Math.round(dmg)+(crit?'!':''),crit?'#ffd94d':src==='cast'||src==='special'?'#b0e0f8':src==='super'?'#ffb040':'#ffffff');
@@ -494,13 +496,13 @@ function assist(p,v,range){if(RD.set.assist===false||!RUN)return v;let best=null
  const c=(dx*v[0]+dy*v[1])/d;if(c<.76)continue;const sc=c-d/range*.3;if(sc>bs){bs=sc;best=[dx/d,dy/d]}}if(!best)return v;p.ax=best[0];p.ay=best[1];return best}
 /* a target preference for auto-aimed casts: near, and in front */
 const aimScore=(p,e,ax,ay)=>{const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;return d-((dx*ax+dy*ay)/d)*60};
-function doAttack(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=assist(p,aimVec(p),w.proj?170:w.range+22),isLou=p.char==='LOUIE';p.atkCd=w.rate*(isLou?.72:1);
+function doAttack(p){const w=wpn(),s=rdStats(p),[ax,ay]=assist(p,aimVec(p),w.proj?170:w.range+22),isLou=p.char==='LOUIE';p.atkCd=w.rate*(isLou?.72:1);
  noise(.045,.14,2400);p.combo=(p.combo+1)%(w.dmg.length);
  const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;
- if(w.proj){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
+ if(w.proj){if(w.spread||w.pierce)whitShoot(p,w,base,ax,ay);else RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<(isLou?Math.max(18,w.range-6):w.range)+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
- if(hit)snd(300,.05,180);
+ whitSwing(p,w,base,ax,ay);if(hit)snd(300,.05,180);
  if(hit&&p.char==='WILL'&&p.combo===2){burst(p.x,p.y-8,'#ffffff',10,34);ftext(p.x,p.y-24,'SELFIE!','#fff3b0');snd(1400,.06,2000,'square',.04);p.selfie=.18;p.selfieA=.6;
   for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<34){e.root=Math.max(e.root,.5);hitEnemy(e,4,'sig',0,0,p)}}
  p.slashT=.12;p.slashAng=Math.atan2(ay,ax);}
@@ -536,6 +538,7 @@ function doCast(p){const s=rdStats(p);if(p.castAmmo<=0||p.castCd>0)return;const[
  if(god==='LUCKY'){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*235,vy:ay*235,dmg:(6+Math.random()*58)*mul,kind:'wild',r:3,life:1,o:p});return}
  RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*230,vy:ay*230,dmg:18*mul,kind:'thorn',r:3,life:1,o:p});}
 function projHit(p,e){const o=p.o||lead();
+ if(p.pin){p.hitS=p.hitS||new Set();if(p.hitS.has(e))return false;p.hitS.add(e);hitEnemy(e,p.dmg,'atk',0,0,o);return false}
  if(p.kind==='fire'){for(const q of RUN.enemies.slice())if(Math.hypot(q.x-e.x,q.y-e.y)<32){q.burn=3;q.burnDps=Math.max(q.burnDps,p.dmg*.3);hitEnemy(q,q===e?p.dmg:p.dmg*.6,'cast',0,0,o)}burst(e.x,e.y,'#f07830',10,40);return true}
  hitEnemy(e,p.dmg,'cast',0,0,o);
  if(p.kind==='vine'){e.root=Math.max(e.root,1.6);RUN.pickups.push({kind:'heart',val:6,x:e.x+R(-6,6),y:e.y+R(-4,4),vx:0,vy:0})}

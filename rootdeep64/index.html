@@ -415,7 +415,7 @@ const LINES={
  WILL:["Go on. I've had my turn with the deep. It likes you better anyway.","Keep the Lantern low in the Vault. Water carries light further than you'd think.","I used to count the chambers on my fingers. Now I count who comes home.","Erin asks me what's down there. I tell her: mostly stairs, and then the rest.","If you see a light down there that isn't yours, don't chase it. Let it come to you.","Marcus had an idea for me. 'Retire.' The worst part is he's right.","The road taught me one thing: every way out loops back to a door. Pick a good one.","You carry it better than I did. Don't tell Marcus. He'll want a turn being right."],
  ERIN:["The lantern's warm up here, Will. Down there it's all roots and old dark.","Bring me back a story, not just dew. Though dew spends better.","Louie dug up the floor again. He's looking for the way down, I think.","Every keeper before you came back up changed. Mostly taller. Don't ask.","If the Hollow Keeper wears your face — be kind to it. Then hit it. Hard.","One day the roots will bloom instead of bite. You'll be why.","Marcus has hated everything since 2019. It's his cardio.","The bed's sprouting faster since you started diving. Coincidence, I'm sure.","Take a PEB down with you. I worry less. Slightly less. Barely less.","If a bud scatters, plant its story here. The bed remembers them all."],
  LOUIE:["WOOF. (Translation: the floor smells like adventure and old socks.)","ARF ARF. (He has packed you a stick. It is a good stick.)","WHINE... (He dreams of chasing the Grub Mother. He always wins.)","RUFF! (Translation: bring back snacks from the deep. Any snacks.)","BOOF. (He believes in you. Unconditionally. Loudly.)","GROWL. (That one was at Marcus. Marcus deserved it.)","WHINE? (He would simply like to go down too. He is told no. Daily.)","BOOF. (Translation: the grubs fear you now. He taught them to.)","SNIFF SNIFF. (You smell like deep water and courage. Mostly deep water.)"],
- RANGER:["Paths below shift like paths above. Mark your turns or don't come back.","Thornback was the garden's problem. His mother's the garden's history.","Bramble taught me: the way through is usually on fire. Ember agrees.","Take the elite doors. Cowards get common boons and common graves.","Marcus complains about the dark. Then he sleeps in it like a baby.","Patrolled the door twice today. It only whispered once. Improvement.","A string of buds at your back is a squad. Treat them like one.","Ember Core runs hot. If your boots smoke, you're close to the Keeper."],
+ RANGER:["I leave whetstones on the way down. Two a trip. Don't go asking for a third.","Paths below shift like paths above. Mark your turns or don't come back.","Thornback was the garden's problem. His mother's the garden's history.","Bramble taught me: the way through is usually on fire. Ember agrees.","Take the elite doors. Cowards get common boons and common graves.","Marcus complains about the dark. Then he sleeps in it like a baby.","Patrolled the door twice today. It only whispered once. Improvement.","A string of buds at your back is a squad. Treat them like one.","Ember Core runs hot. If your boots smoke, you're close to the Keeper."],
  MARCUS:["Oh good, the keeper's here. Everybody act natural. Nobody's good at it, but try.","I've watched every keeper go down that door. Read my reviews: all terrible.","The Drowned King. Drowned. King. Two red flags, and you still wanna swim down there.","Erin says there's good in everyone. I checked personally. There's less than she thinks.","Scout wrote forty pages on the grubs. I read every one. I hate the pages AND the grubs.","If you die down there, I'm not crying. I'm telling everyone you owed me money.","Louie's the only one here I respect. He bites his problems. You've got a sword, I guess.","Go on, descend. The deep's been talking trash about you, and honestly? Team deep.","The sprouts follow you now. Great. More witnesses for the descent.","I watered the bed once. ONCE. Now it's in Erin's speech forever.","Scout named a grub after me. I named a boot after Scout. Guess the rest.","Your honest review of the deep, from me: one star. The star is a warning label."],
  SCOUT:["I catalogued 40 species below! 39 want to eat you. The crab is undecided.","Mothshades blink behind you. If one winks, dash. Trust me.","Every chamber you clear, I update the Codex. Science marches on!","The Hollow Keeper collects faces. Yours is just on loan, apparently.","Marcus reviewed my Codex. One star. He said the star was generous.","Field note: LUCKY buds hum near treasure. Or near Marcus. Data's noisy.","I timed Louie's naps. He's awake for your returns. Every single one.","New Codex page: 'Pods, and why the deep keeps coughing them up.'"]};
 /* ---------------- data: enemies & bosses ---------------- */
@@ -539,9 +539,9 @@ function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.c
   healMul:(pass('bloom')?1+rdBoonVal(pass('bloom'))/100:1)*((RD.pact.dry&&RUN)?0.7:1)};}
 function rdBoonVal(b){if(!b)return 0;const def=b.kind==='core'?CORES[b.slot]:PASSES.find(p=>p.id===b.id);
  return Math.round(def.v*b.rar*(1+.18*(b.level-1)));}
-function boonName(b){if(!b)return '';if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
+function boonName(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
  if(b.kind==='core')return CORES[b.slot].n[b.god];const p=PASSES.find(p=>p.id===b.id);return p?p.n:'';}
-function boonDesc(b){if(!b)return '';
+function boonDesc(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).d;
  if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).d;
  const v=rdBoonVal(b);
  /* the numbers shown are the numbers used, rarity and level included */
@@ -573,7 +573,7 @@ function genOffer(god){god=god||GODIDS[(Math.random()*GODIDS.length)|0];offerGod
   else{const pool=PASSES.filter(p=>p.god===god&&!used.has(p.id));if(!pool.length&&slots.length){const s=slots.splice(0,1)[0];out.push(mkBoon(god,'core',s));continue}
    if(!pool.length)break;const p=pool[(Math.random()*pool.length)|0];used.add(p.id);out.push(mkBoon(god,'pass',p.id))}}
  return out.slice(0,3);}
-function takeBoon(b){RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
+function takeBoon(b){if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
  else if(b.kind==='pass'){RUN.boons.pass.push(b)}
  else if(b.kind==='duo'){RUN.boons.pass.push(b)}
  else if(b.kind==='passup'){const ex=RUN.boons.pass.find(x=>x.id===b.id);if(ex)ex.level=Math.min(5,ex.level+1)}
@@ -646,9 +646,10 @@ function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghost
  const ch=RUN.chamber;
  if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
- const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];
+ const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
+ if((ch===5&&!RUN.whitN||ch===9&&(RUN.whitN||0)<2)&&whitOpen()&&a!=='whittle')b='whittle';
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
  RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:RUN.oracle?ch===5:(ch===3||ch===7||ch===11)}));
  rdSave();}
@@ -667,6 +668,7 @@ function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBo
 function doorReward(d){snd(660,.08,990);
  if(d.kind==='boon'){RUN.boonFrom='door';boonOffer=genOffer(d.god);uiSel=0;state='boon';return}
  if(d.kind==='shop'){shopItems=genShop();uiSel=0;state='shop';return}
+ if(d.kind==='whittle'){RUN.boonFrom='door';boonOffer=whitOffer();uiSel=0;state='boon';return}
  if(d.kind==='petals'){const n=40+((Math.random()*30)|0);RUN.petals+=n;say2('+'+n+' PETALS',2)}
  if(d.kind==='dew'){const n=20+((Math.random()*15)|0);RUN.dew+=n;say2('+'+n+' MOONDEW',2)}
  if(d.kind==='fruit'){applyFruit()}
@@ -903,7 +905,7 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
  dmg*=crit?2:1;e.hp-=dmg;e.flash=.12;
  hitStop(src,crit,e.hp<=0);
  /* heavies, finishers and supers knock small foes into the air (a short stun while they're up) */
- if(e.kind!=='boss'&&(src==='heavy'||src==='super'||(src==='atk'&&p&&p.combo===2&&WEAPONS[RD.weapon].dmg.length>2)))e.vz=Math.max(e.vz||0,src==='super'?150:118);
+ if(e.kind!=='boss'&&(src==='heavy'||src==='super'||(src==='atk'&&p&&p.combo===2&&wpn().dmg.length>2)))e.vz=Math.max(e.vz||0,src==='super'?150:118);
  if(p&&src!=='bud'&&src!=='reflect'&&src!=='burn'){p.cmb=p.cmbT>0?(p.cmb||0)+1:1;p.cmbT=1.8;if(p.cmb>(p.cmbBest||0))p.cmbBest=p.cmb}if(src!=='super'&&src!=='reflect')meterGain(p,dmg*.22);
  if(kx){e.x+=kx;e.y+=ky;e.knock=1;collide(e,e.r);e.knock=0;dunKnocked(e,p);if(e.dead)return}
  ftext(e.x+R(-4,4),e.y-e.r-4,Math.round(dmg)+(crit?'!':''),crit?'#ffd94d':src==='cast'||src==='special'?'#b0e0f8':src==='super'?'#ffb040':'#ffffff');
@@ -953,13 +955,13 @@ function assist(p,v,range){if(RD.set.assist===false||!RUN)return v;let best=null
  const c=(dx*v[0]+dy*v[1])/d;if(c<.76)continue;const sc=c-d/range*.3;if(sc>bs){bs=sc;best=[dx/d,dy/d]}}if(!best)return v;p.ax=best[0];p.ay=best[1];return best}
 /* a target preference for auto-aimed casts: near, and in front */
 const aimScore=(p,e,ax,ay)=>{const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;return d-((dx*ax+dy*ay)/d)*60};
-function doAttack(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=assist(p,aimVec(p),w.proj?170:w.range+22),isLou=p.char==='LOUIE';p.atkCd=w.rate*(isLou?.72:1);
+function doAttack(p){const w=wpn(),s=rdStats(p),[ax,ay]=assist(p,aimVec(p),w.proj?170:w.range+22),isLou=p.char==='LOUIE';p.atkCd=w.rate*(isLou?.72:1);
  noise(.045,.14,2400);p.combo=(p.combo+1)%(w.dmg.length);
  const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;
- if(w.proj){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
+ if(w.proj){if(w.spread||w.pierce)whitShoot(p,w,base,ax,ay);else RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<(isLou?Math.max(18,w.range-6):w.range)+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
- if(hit)snd(300,.05,180);
+ whitSwing(p,w,base,ax,ay);if(hit)snd(300,.05,180);
  if(hit&&p.char==='WILL'&&p.combo===2){burst(p.x,p.y-8,'#ffffff',10,34);ftext(p.x,p.y-24,'SELFIE!','#fff3b0');snd(1400,.06,2000,'square',.04);p.selfie=.18;p.selfieA=.6;
   for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<34){e.root=Math.max(e.root,.5);hitEnemy(e,4,'sig',0,0,p)}}
  p.slashT=.12;p.slashAng=Math.atan2(ay,ax);}
@@ -995,6 +997,7 @@ function doCast(p){const s=rdStats(p);if(p.castAmmo<=0||p.castCd>0)return;const[
  if(god==='LUCKY'){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*235,vy:ay*235,dmg:(6+Math.random()*58)*mul,kind:'wild',r:3,life:1,o:p});return}
  RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*230,vy:ay*230,dmg:18*mul,kind:'thorn',r:3,life:1,o:p});}
 function projHit(p,e){const o=p.o||lead();
+ if(p.pin){p.hitS=p.hitS||new Set();if(p.hitS.has(e))return false;p.hitS.add(e);hitEnemy(e,p.dmg,'atk',0,0,o);return false}
  if(p.kind==='fire'){for(const q of RUN.enemies.slice())if(Math.hypot(q.x-e.x,q.y-e.y)<32){q.burn=3;q.burnDps=Math.max(q.burnDps,p.dmg*.3);hitEnemy(q,q===e?p.dmg:p.dmg*.6,'cast',0,0,o)}burst(e.x,e.y,'#f07830',10,40);return true}
  hitEnemy(e,p.dmg,'cast',0,0,o);
  if(p.kind==='vine'){e.root=Math.max(e.root,1.6);RUN.pickups.push({kind:'heart',val:6,x:e.x+R(-6,6),y:e.y+R(-4,4),vx:0,vy:0})}
@@ -1305,15 +1308,15 @@ function superFire(p){const[ax,ay]=aimVec(p),mul=moveMul(p);
  RUN.acts.push({k:'shoot',x:p.x,y:p.y,t:0,next:.12,shots:3,o:p,mul,life:1});snd(660,.08,990,'square',.05)}
 
 /* ---------------- heavy & dash strike ---------------- */
-function doHeavy(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
- const base=Math.max(...w.dmg)*1.8*s.dmgMul*s.atkMul*(isLou?.85:1);
+function doHeavy(p){const w=wpn(),s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
+ const base=Math.max(...w.dmg)*1.8*(w.heavyMul||1)*s.dmgMul*s.atkMul*(isLou?.85:1);
  RD.stats.heavies=(RD.stats.heavies||0)+1;p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<32+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
  if(hit){RUN.shake=Math.max(RUN.shake,2.5);burst(p.x+ax*18,p.y+ay*18,'#fff3b0',10,46)}}
-function doDive(p){const w=WEAPONS[RD.weapon];p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
+function doDive(p){const w=wpn();p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
  ftext(p.x,p.y-26,mv(p).dive+'!','#7fd0e8');snd(300,.2,900,'triangle',.06)}
-function diveLand(p){const w=WEAPONS[RD.weapon],s=rdStats(p),isLou=p.char==='LOUIE';
+function diveLand(p){const w=wpn(),s=rdStats(p),isLou=p.char==='LOUIE';
  const base=Math.max(...w.dmg)*1.6*s.dmgMul*s.atkMul*(isLou?.85:1);p.diveL=.3;let any=false;
  for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);if(d<27+e.r){any=true;hitEnemy(e,base,'atk',(dx/(d||1))*9,(dy/(d||1))*9,p)}}
  if(any)RD.stats.dives=(RD.stats.dives||0)+1;
@@ -1366,6 +1369,56 @@ function updateActs(dt){for(const a of RUN.acts){
      else{e.x=p.x-dx/d*17;e.y=p.y-dy/d*17;collide(e,e.r);e.root=Math.max(e.root,1.4);e.dazed=1.4;hitEnemy(e,14*a.mul,'special',0,0,p)}
      snd(300,.08,160)}}else a.life=1}}
  RUN.acts=RUN.acts.filter(a=>a.delay>0||a.life>0)}
+/* ---------------- the Ranger's Whetstone (Rootdeep's Daedalus Hammer) ----------------
+   A door that changes the weapon itself for the rest of the run. Two per run at most,
+   three choices for the weapon you carry. Offered through the boon screen as kind 'whit'. */
+const WHITS={
+ blade:[
+  {id:'reach', n:'LONG PETAL', d:'Slashes reach 40% farther and swing wider.',f:w=>{w.range*=1.4;w.arc*=1.25}},
+  {id:'quick', n:'QUICKCUT',   d:'Attack 30% faster.',f:w=>{w.rate*=.7}},
+  {id:'finish',n:'FULL BLOOM', d:'The third hit of the combo deals double damage.',f:w=>{w.dmg=w.dmg.map((d,i,a)=>i===a.length-1?d*2:d)}},
+  {id:'wave',  n:'PETAL WAVE', d:'The third hit throws a petal wave through every foe in a line.',f:w=>{w.wave=1}}],
+ maul:[
+  {id:'quake', n:'AFTERSHOCK', d:'Every swing cracks the floor and hits all foes around you.',f:w=>{w.quake=1}},
+  {id:'heft',  n:'HEARTWOOD',  d:'+50% damage. Swings a little slower.',f:w=>{w.dmg=w.dmg.map(d=>d*1.5);w.rate*=1.15}},
+  {id:'brisk', n:'GREEN WOOD', d:'Swing 30% faster.',f:w=>{w.rate*=.7}},
+  {id:'sweep', n:'TRUNK SWEEP',d:'Swings hit all the way around you.',f:w=>{w.arc=6.3;w.range+=4}}],
+ bow:[
+  {id:'triple',n:'TRIPLE NOCK', d:'Fire three thorns in a spread.',f:w=>{w.spread=3}},
+  {id:'pierce',n:'BRIAR TIP',   d:'Thorns pass through every foe they hit.',f:w=>{w.pierce=1}},
+  {id:'draw',  n:'QUICKDRAW',   d:'Fire 30% faster.',f:w=>{w.rate*=.7}},
+  {id:'iron',  n:'IRONWOOD TIP',d:'+60% damage, and thorns fly faster.',f:w=>{w.dmg=w.dmg.map(d=>d*1.6);w.proj*=1.25}}],
+ all:[
+  {id:'grip',  n:'GRIP TAPE',   d:'Heavy attacks hit 80% harder.',f:w=>{w.heavyMul=(w.heavyMul||1)*1.8}},
+  {id:'keen',  n:'WHETTED',     d:'+20% weapon damage on every hit.',f:w=>{w.dmg=w.dmg.map(d=>d*1.2)}}]};
+const WHITG={n:'THE RANGER',t:'LEFT A WHETSTONE',c:'#8fb86a',l:'#d8f0b0'};
+const WHITSAY=["Found your weapon in the dark. Fixed it. Don't thank me, just stop dropping it.",
+ "A good edge is a promise. Pick one and keep it.","I sharpen. You swing. That's the whole partnership.",
+ "Paths shift down here. A blade that fits your hand doesn't.","Left this on the stone for you. Mind the burrs.",
+ "Two of these a trip, tops. The stone wears out faster than you do."];
+function whitAll(wid){return(WHITS[wid]||[]).concat(WHITS.all)}
+function whitDef(id){for(const k in WHITS){const m=WHITS[k].find(x=>x.id===id);if(m)return m}return null}
+let WPNC=null,WPNK='';
+/* the weapon as it swings right now: the Armory's numbers, then every whetstone in order */
+function wpn(){const b=WEAPONS[RD.weapon],ms=RUN&&RUN.whit;if(!ms||!ms.length)return b;
+ const key=RD.weapon+':'+ms.join(',');if(key===WPNK&&WPNC)return WPNC;
+ const w={...b,dmg:b.dmg.slice()};for(const id of ms){const m=whitDef(id);if(m)m.f(w)}
+ WPNK=key;WPNC=w;return w}
+function whitOffer(){const own=RUN.whit||[],pool=whitAll(RD.weapon).filter(m=>!own.includes(m.id)),out=[];
+ while(out.length<3&&pool.length)out.push(pool.splice((Math.random()*pool.length)|0,1)[0]);
+ offerGod='WHIT';boonQuote=WHITSAY[(Math.random()*WHITSAY.length)|0];
+ return out.map(m=>({kind:'whit',god:'WHIT',id:m.id,level:1,rar:1,rarN:WEAPONS[RD.weapon].n}))}
+function whitOpen(){return(RUN.whitN||0)<2&&whitAll(RD.weapon).some(m=>!(RUN.whit||[]).includes(m.id))}
+function whitTake(b){RUN.whit=RUN.whit||[];RUN.whit.push(b.id);RUN.whitN=(RUN.whitN||0)+1;WPNK='';
+ say2('WHETSTONE: '+whitDef(b.id).n,3);RD.stats.whits=(RD.stats.whits||0)+1}
+/* the extra strikes some whetstones add to a swing */
+function whitSwing(p,w,base,ax,ay){
+ if(w.wave&&p.combo===w.dmg.length-1){RUN.projs.push({x:p.x+ax*10,y:p.y+ay*10,vx:ax*230,vy:ay*230,dmg:base*.6,kind:'wave',r:8,life:.55,pin:1,o:p,c:'#f8a0c8'});snd(980,.06,1600,'triangle',.04)}
+ if(w.quake){RUN.rings=RUN.rings||[];RUN.rings.push({x:p.x,y:p.y,r:38,t:.3,c:'#c8a878'});RUN.shake=Math.max(RUN.shake||0,1.4);
+  for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y);if(Math.hypot(np[0]-p.x,np[1]-p.y)<38+np[2])hitEnemy(e,base*.4,'sig',0,0,p)}}}
+function whitShoot(p,w,base,ax,ay){const n=w.spread||1,a0=Math.atan2(ay,ax);
+ for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.22,dx=Math.cos(a),dy=Math.sin(a);
+  RUN.projs.push({x:p.x+dx*8,y:p.y+dy*8,vx:dx*w.proj,vy:dy*w.proj,dmg:base*(n>1?.8:1),kind:'arrow',r:2,life:1.1,o:p,pin:w.pierce?1:0})}}
 /* =====================================================================
    ROOTDEEP 64 — keeper kits
    Each of the four keepers plays a run their own way, on top of the
@@ -2909,7 +2962,7 @@ const NET={room:null,user:null,host:false,client:false,code:'',rooms:{},peer:'',
 const KINDS=['grub','spitter','beetle','shade','crab','wisp','puffcap','shardling','mite','bonehound','boss'];
 const PKINDS=['arrow','thorn','fire','wave','vine','wild','laser','jet','towel','bud'];
 const PICK=['petal','dew','heart','honey'];
-const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey'];
+const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey','whittle'];
 const STNAMES={hub:'IN THE HEARTH',talk:'IN THE HEARTH',chars:'PICKING KEEPERS',run:'IN THE DEEP',pause:'IN THE DEEP',boon:'IN THE DEEP',shop:'IN THE DEEP',echo:'IN THE DEEP',over:'BETWEEN RUNS',win:'BETWEEN RUNS'};
 const r1=v=>Math.round(v),r2=v=>Math.round(v*100)/100,c100=v=>Math.round((v||0)*100);
 
@@ -3460,7 +3513,7 @@ function drawKeeper(p,run){const yaw=Math.atan2(p.ax||0,p.ay===undefined?1:p.ay)
  if(run&&state==='run'&&S.sp>60&&!p.down){const st=Math.floor(S.ph/3.14159);if(st!==S.step){S.step=st;RUN.parts.push({x:p.x-(p.ax||0)*3,y:p.y-(p.ay||0)*3,vx:R(-7,7),vy:R(-7,7),z:1.5,vz:9,life:.28,c:'#6a5c6c',ng:1})}}
  if(run&&p.down){mPush();mT(p.x,.6,p.y);mS(20*clamp(p.revT/2.2,0.02,1));drawT(MESH.disc,{c:hex('#a8f080'),a:.3,unlit:true});mPop();
   mPush();mT(p.x,.55,p.y);mS(20);drawT(MESH.ring,{c:hex('#a8f080'),a:.5+.3*Math.sin(time*6),unlit:true});mPop()}
- if(run&&p.slashT>0&&!WEAPONS[RD.weapon].proj){const w=WEAPONS[RD.weapon],rg=p.char==='LOUIE'?Math.max(18,w.range-6):w.range;
+ if(run&&p.slashT>0&&!wpn().proj){const w=wpn(),rg=p.char==='LOUIE'?Math.max(18,w.range-6):w.range;
   const sa=clamp(p.slashT/.12,0,1),sc2=hex(RUN.boons.atk?GODS[RUN.boons.atk.god].l:'#eaffea');
   mPush();mT(p.x,9,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*1.08,1,rg*1.08);drawT(MESH.arc,{c:sc2,a:.9*sa,unlit:true,glow:true,nocull:true});mPop();
   mPush();mT(p.x,9.4,p.y);mRY(yaw+(1-sa)*(p.combo===1?-.9:.9));mS(rg*.82,1,rg*.82);drawT(MESH.arc,{c:[1,1,1],a:.45*sa,unlit:true,glow:true,nocull:true});mPop();
@@ -3944,12 +3997,13 @@ function icon(kind,x,y,s,c){hx.save();hx.translate(x,y);hx.fillStyle=c||'#ffd94d
  else if(kind==='dew'){hx.moveTo(0,-s);hx.quadraticCurveTo(s*.95,s*.2,0,s);hx.quadraticCurveTo(-s*.95,s*.2,0,-s)}
  else if(kind==='fruit'){hx.arc(0,0,s*.55,0,6.3);for(let i=0;i<8;i++){const a=i/8*6.2832;hx.moveTo(Math.cos(a)*s*.72,Math.sin(a)*s*.72);hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.lineWidth=2.4;hx.strokeStyle=c||'#ffd94d';hx.stroke();hx.beginPath();hx.arc(0,0,s*.55,0,6.3);hx.strokeStyle='#120a18';hx.lineWidth=1.2}
  else if(kind==='heart'){hx.moveTo(0,s*.9);hx.bezierCurveTo(-s*1.5,-s*.2,-s*.6,-s*1.2,0,-s*.4);hx.bezierCurveTo(s*.6,-s*1.2,s*1.5,-s*.2,0,s*.9)}
+ else if(kind==='whittle'){hx.rotate(-.7);hx.rect(-s*.18,-s*.2,s*.36,s*1.2);hx.rect(-s*.7,-s,s*1.4,s*.75)}
  else if(kind==='shop'){hx.rect(-s*.8,-s*.3,s*1.6,s*1.2);hx.moveTo(-s*.45,-s*.3);hx.quadraticCurveTo(0,-s*1.5,s*.45,-s*.3)}
  else if(kind==='fountain'){for(let j=-1;j<=1;j++){hx.moveTo(-s,j*s*.6);hx.quadraticCurveTo(-s*.5,j*s*.6-s*.5,0,j*s*.6);hx.quadraticCurveTo(s*.5,j*s*.6+s*.5,s,j*s*.6)}hx.lineWidth=2.6;hx.strokeStyle=c||'#7fd0e8';hx.stroke();hx.restore();return}
  else{for(let i=0;i<6;i++){const a=i/6*6.2832+.5236;hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.closePath()}
  hx.stroke();hx.fill();hx.restore()}
-const DOORLBL={dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
-const DOORCOL={boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
+const DOORLBL={whittle:'WHETSTONE',dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
+const DOORCOL={whittle:'#d8f0b0',boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
 /* what a device calls its buttons */
 function btnName(dev,b){const id=dev?dev.id:'gp';
  if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER',int:'Z'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',int:','}[b];
@@ -4158,12 +4212,12 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
   if(RD.stats.escapes<1){ctext('SEALED. ESCAPE ONCE TO OPEN.',110,2,'#8d84a8');ctext(A+': BACK',140,1,'#8d84a8',null);return}
   rowsDraw2(PACT.map(px=>({a:px.n,pip:[RD.pact[px.id]||0,px.max],b:''})),heatSel,PACT[heatSel].d+' Bosses pay Dew bounties at new heat.');
   footer('< > ADJUST    '+Bk+': BACK');return}
- if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER';
-  ctext(GODS[god].n+' SPEAKS',12,3,GODS[god].l,'#181020');wrapPx('"'+(boonQuote||GODS[god].t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
-  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
+ if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER',GG=god==='WHIT'?WHITG:GODS[god];
+  ctext(GG.n+(god==='WHIT'?' '+GG.t:' SPEAKS'),12,3,GG.l,'#181020');wrapPx('"'+(boonQuote||GG.t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
+  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=b.god==='WHIT'?WHITG:GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
    panel(PX,y,300,62,on?'#fff3b0':'#2e2450',on?'#f8e060':'#0c0814');r(gc.c,PX,y,5,62);
    text(boonName(b),PX+13,y+6,2,on?'#281c30':'#e8e4f5',null);
-   text((b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+'  ·  '+b.rarN+'  ·  Lv'+b.level,PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
+   text((b.kind==='whit'?'WHETSTONE  ·  '+b.rarN:b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+(b.kind==='whit'?'':'  ·  '+b.rarN+'  ·  Lv'+b.level),PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
    wrapPx(boonDesc(b),278,1).slice(0,2).forEach((l,j)=>text(l,PX+13,y+36+j*12,1,on?'#281c30':'#c8c0d8',null))});
   ctext(stateT<.25?' ':A+': ACCEPT'+(PL.length>1?'  ·  THE WHOLE PARTY SHARES IT':''),VH-22,1,'#8d84a8',null);ownerTag();return}
  if(state==='shop'){screenShell("A ROOT-TOOTH'S STALL",'PETALS: '+RUN.petals);ownerTag();
@@ -4172,7 +4226,7 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
  if(state==='pause'){r('rgba(8,5,14,.86)',0,0,VW,VH);PX=(VW-300)/2;
   if(pausePage===1){ctext('YOUR BUILD',16,3,'#ffd94d');
    const bs=[RUN.boons.atk,RUN.boons.cast,RUN.boons.dash,...RUN.boons.pass].filter(Boolean);
-   rowsPlain(bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.'],50,15);
+   rowsPlain((bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.']).concat((RUN.whit||[]).map(id=>'WHETSTONE  ·  '+whitDef(id).n)),50,15);
    const s=rdStats(PL.find(q=>q.dev===menuDev)||PL[0]);ctext('ATTACK x'+(s.dmgMul*s.atkMul).toFixed(2)+'   CAST x'+(s.dmgMul*s.castMul).toFixed(2)+'   CRIT '+Math.round(s.crit*100)+'%   ARMOR '+Math.round(s.armor*100)+'%',VH-44,1,'#a8f080',null);
    ctext(Bk+': BACK',VH-26,1,'#8d84a8',null);return}
   const pp=PL.find(q=>q.dev===menuDev);ctext(PL.length>1&&pp?'P'+(pp.ix+1)+' PAUSED':'PAUSED',22,4,pp&&PL.length>1?PCOL[pp.ix]:'#ffd94d');ctext('CHAMBER '+RUN.chamber+'  ·  '+stratumOf().n,54,1,'#a89ec2',null);

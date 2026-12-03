@@ -70,15 +70,15 @@ function superFire(p){const[ax,ay]=aimVec(p),mul=moveMul(p);
  RUN.acts.push({k:'shoot',x:p.x,y:p.y,t:0,next:.12,shots:3,o:p,mul,life:1});snd(660,.08,990,'square',.05)}
 
 /* ---------------- heavy & dash strike ---------------- */
-function doHeavy(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
- const base=Math.max(...w.dmg)*1.8*s.dmgMul*s.atkMul*(isLou?.85:1);
+function doHeavy(p){const w=wpn(),s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
+ const base=Math.max(...w.dmg)*1.8*(w.heavyMul||1)*s.dmgMul*s.atkMul*(isLou?.85:1);
  RD.stats.heavies=(RD.stats.heavies||0)+1;p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
  let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
   if(d<32+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
  if(hit){RUN.shake=Math.max(RUN.shake,2.5);burst(p.x+ax*18,p.y+ay*18,'#fff3b0',10,46)}}
-function doDive(p){const w=WEAPONS[RD.weapon];p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
+function doDive(p){const w=wpn();p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
  ftext(p.x,p.y-26,mv(p).dive+'!','#7fd0e8');snd(300,.2,900,'triangle',.06)}
-function diveLand(p){const w=WEAPONS[RD.weapon],s=rdStats(p),isLou=p.char==='LOUIE';
+function diveLand(p){const w=wpn(),s=rdStats(p),isLou=p.char==='LOUIE';
  const base=Math.max(...w.dmg)*1.6*s.dmgMul*s.atkMul*(isLou?.85:1);p.diveL=.3;let any=false;
  for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);if(d<27+e.r){any=true;hitEnemy(e,base,'atk',(dx/(d||1))*9,(dy/(d||1))*9,p)}}
  if(any)RD.stats.dives=(RD.stats.dives||0)+1;

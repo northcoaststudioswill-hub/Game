@@ -31,12 +31,13 @@ function icon(kind,x,y,s,c){hx.save();hx.translate(x,y);hx.fillStyle=c||'#ffd94d
  else if(kind==='dew'){hx.moveTo(0,-s);hx.quadraticCurveTo(s*.95,s*.2,0,s);hx.quadraticCurveTo(-s*.95,s*.2,0,-s)}
  else if(kind==='fruit'){hx.arc(0,0,s*.55,0,6.3);for(let i=0;i<8;i++){const a=i/8*6.2832;hx.moveTo(Math.cos(a)*s*.72,Math.sin(a)*s*.72);hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.lineWidth=2.4;hx.strokeStyle=c||'#ffd94d';hx.stroke();hx.beginPath();hx.arc(0,0,s*.55,0,6.3);hx.strokeStyle='#120a18';hx.lineWidth=1.2}
  else if(kind==='heart'){hx.moveTo(0,s*.9);hx.bezierCurveTo(-s*1.5,-s*.2,-s*.6,-s*1.2,0,-s*.4);hx.bezierCurveTo(s*.6,-s*1.2,s*1.5,-s*.2,0,s*.9)}
+ else if(kind==='whittle'){hx.rotate(-.7);hx.rect(-s*.18,-s*.2,s*.36,s*1.2);hx.rect(-s*.7,-s,s*1.4,s*.75)}
  else if(kind==='shop'){hx.rect(-s*.8,-s*.3,s*1.6,s*1.2);hx.moveTo(-s*.45,-s*.3);hx.quadraticCurveTo(0,-s*1.5,s*.45,-s*.3)}
  else if(kind==='fountain'){for(let j=-1;j<=1;j++){hx.moveTo(-s,j*s*.6);hx.quadraticCurveTo(-s*.5,j*s*.6-s*.5,0,j*s*.6);hx.quadraticCurveTo(s*.5,j*s*.6+s*.5,s,j*s*.6)}hx.lineWidth=2.6;hx.strokeStyle=c||'#7fd0e8';hx.stroke();hx.restore();return}
  else{for(let i=0;i<6;i++){const a=i/6*6.2832+.5236;hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.closePath()}
  hx.stroke();hx.fill();hx.restore()}
-const DOORLBL={dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
-const DOORCOL={boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
+const DOORLBL={whittle:'WHETSTONE',dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
+const DOORCOL={whittle:'#d8f0b0',boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
 /* what a device calls its buttons */
 function btnName(dev,b){const id=dev?dev.id:'gp';
  if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER',int:'Z'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',int:','}[b];
@@ -245,12 +246,12 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
   if(RD.stats.escapes<1){ctext('SEALED. ESCAPE ONCE TO OPEN.',110,2,'#8d84a8');ctext(A+': BACK',140,1,'#8d84a8',null);return}
   rowsDraw2(PACT.map(px=>({a:px.n,pip:[RD.pact[px.id]||0,px.max],b:''})),heatSel,PACT[heatSel].d+' Bosses pay Dew bounties at new heat.');
   footer('< > ADJUST    '+Bk+': BACK');return}
- if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER';
-  ctext(GODS[god].n+' SPEAKS',12,3,GODS[god].l,'#181020');wrapPx('"'+(boonQuote||GODS[god].t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
-  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
+ if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER',GG=god==='WHIT'?WHITG:GODS[god];
+  ctext(GG.n+(god==='WHIT'?' '+GG.t:' SPEAKS'),12,3,GG.l,'#181020');wrapPx('"'+(boonQuote||GG.t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
+  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=b.god==='WHIT'?WHITG:GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
    panel(PX,y,300,62,on?'#fff3b0':'#2e2450',on?'#f8e060':'#0c0814');r(gc.c,PX,y,5,62);
    text(boonName(b),PX+13,y+6,2,on?'#281c30':'#e8e4f5',null);
-   text((b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+'  ·  '+b.rarN+'  ·  Lv'+b.level,PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
+   text((b.kind==='whit'?'WHETSTONE  ·  '+b.rarN:b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+(b.kind==='whit'?'':'  ·  '+b.rarN+'  ·  Lv'+b.level),PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
    wrapPx(boonDesc(b),278,1).slice(0,2).forEach((l,j)=>text(l,PX+13,y+36+j*12,1,on?'#281c30':'#c8c0d8',null))});
   ctext(stateT<.25?' ':A+': ACCEPT'+(PL.length>1?'  ·  THE WHOLE PARTY SHARES IT':''),VH-22,1,'#8d84a8',null);ownerTag();return}
  if(state==='shop'){screenShell("A ROOT-TOOTH'S STALL",'PETALS: '+RUN.petals);ownerTag();
@@ -259,7 +260,7 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
  if(state==='pause'){r('rgba(8,5,14,.86)',0,0,VW,VH);PX=(VW-300)/2;
   if(pausePage===1){ctext('YOUR BUILD',16,3,'#ffd94d');
    const bs=[RUN.boons.atk,RUN.boons.cast,RUN.boons.dash,...RUN.boons.pass].filter(Boolean);
-   rowsPlain(bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.'],50,15);
+   rowsPlain((bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.']).concat((RUN.whit||[]).map(id=>'WHETSTONE  ·  '+whitDef(id).n)),50,15);
    const s=rdStats(PL.find(q=>q.dev===menuDev)||PL[0]);ctext('ATTACK x'+(s.dmgMul*s.atkMul).toFixed(2)+'   CAST x'+(s.dmgMul*s.castMul).toFixed(2)+'   CRIT '+Math.round(s.crit*100)+'%   ARMOR '+Math.round(s.armor*100)+'%',VH-44,1,'#a8f080',null);
    ctext(Bk+': BACK',VH-26,1,'#8d84a8',null);return}
   const pp=PL.find(q=>q.dev===menuDev);ctext(PL.length>1&&pp?'P'+(pp.ix+1)+' PAUSED':'PAUSED',22,4,pp&&PL.length>1?PCOL[pp.ix]:'#ffd94d');ctext('CHAMBER '+RUN.chamber+'  ·  '+stratumOf().n,54,1,'#a89ec2',null);

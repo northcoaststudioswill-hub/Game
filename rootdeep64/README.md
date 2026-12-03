@@ -6,6 +6,14 @@ cast, the same numbers, on a new late-90s-cartridge 3D engine, controller first,
 `index.html` is the whole game — one file, no dependencies, no network. Open it and play.
 After editing anything in `src/`, rebuild it with `python3 build.py`.
 
+## The Ranger's Whetstone
+
+Rootdeep's answer to Daedalus' hammer. From chamber 2 a WHETSTONE door can turn up (at most two a run,
+and one is all but promised by chamber 6): pick one of three changes to the weapon you carry, kept for the rest of the run.
+Blade: Long Petal, Quickcut, Full Bloom, Petal Wave. Maul: Aftershock, Heartwood, Green Wood, Trunk Sweep.
+Bow: Triple Nock, Briar Tip, Quickdraw, Ironwood Tip. Any weapon: Grip Tape (heavies), Whetted.
+They show on the pause menu's build page.
+
 ## Controls
 
 | | Move | Attack | Cast | Special | Super | Dash | Pause |

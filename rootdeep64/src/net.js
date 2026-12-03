@@ -26,7 +26,7 @@ const NET={room:null,user:null,host:false,client:false,code:'',rooms:{},peer:'',
 const KINDS=['grub','spitter','beetle','shade','crab','wisp','puffcap','shardling','mite','bonehound','boss'];
 const PKINDS=['arrow','thorn','fire','wave','vine','wild','laser','jet','towel','bud'];
 const PICK=['petal','dew','heart','honey'];
-const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey'];
+const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey','whittle'];
 const STNAMES={hub:'IN THE HEARTH',talk:'IN THE HEARTH',chars:'PICKING KEEPERS',run:'IN THE DEEP',pause:'IN THE DEEP',boon:'IN THE DEEP',shop:'IN THE DEEP',echo:'IN THE DEEP',over:'BETWEEN RUNS',win:'BETWEEN RUNS'};
 const r1=v=>Math.round(v),r2=v=>Math.round(v*100)/100,c100=v=>Math.round((v||0)*100);
 
