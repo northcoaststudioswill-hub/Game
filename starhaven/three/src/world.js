@@ -100,7 +100,7 @@
     else if (W.inLib(x)) { const c = S.lib.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inRing(x)) { const c = S.ring.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inAsh(x)) { const b = S.ash.bounds, X = S.ash.AX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
-    else if (W.inStar(x)) { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
+    else if (W.inStar(x)) { if (S.low && S.low.open) { const c = S.low.clamp(x, z); x = c[0]; z = c[1]; } else { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); } }
     else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
     else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
@@ -115,7 +115,7 @@
     if (W.inHouse(x)) { const lx = x - S.house.HX; return Math.abs(lx) > 7.6 || Math.abs(z) > 5.6 || y > 4.7; }
     if (W.inLib(x)) { const L = S.lib, lx = x - L.LX, r = Math.hypot(lx, z); if (r > 10.2) return true; const above = L.LVY[L.lvl + 1]; return above != null && r > 7.1 && y > above - 0.35; }
     if (W.inAsh(x) && S.ash.blocked) return y < 5 && S.ash.blocked(x, z);
-    if (W.inStar(x) && x < 700 && S.story.step === 'hub') { const lx = x - S.star.SX; return Math.abs(lx) > 12.6 || z > 51.4 || z < -43.6; }   // the city between parts: the street's own edges
+    if (W.inStar(x) && x < 700 && S.story.step === 'hub') { const lx = x - S.star.SX; if (S.low.open && lx > 12.6 && lx < 124 && z < -27 && z > -104) return lx < 24 && (z > -38.7 || z < -44);   /* the Low Town is open air; only its lane has walls */ return Math.abs(lx) > 12.6 || z > 51.4 || z < -43.6; }   // the city between parts: the street's own edges
     return false;
   };
   W.ray = function (x, y, z, dx, dy, dz, max) {
@@ -345,7 +345,7 @@
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
     W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z) && !W.inStar(cam.x);   // no snow falls Above, or in the dark, or in Starhaven (ash does)
-    S.umbra.tick(dt, t); S.star.tick(dt, t); S.sky.tick(dt, t);
+    S.umbra.tick(dt, t); S.star.tick(dt, t); S.low.tick(dt, t); S.sky.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;

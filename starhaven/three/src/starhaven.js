@@ -12,7 +12,7 @@
   St.ROOF = { x0: -12.4, x1: -6.6, z0: 38.6, z1: 49.6, y: 0 };
   St.onRoof = (x, z) => { const r = St.ROOF, lx = x - SX; return lx > r.x0 + 0.3 && lx < r.x1 - 0.3 && z > r.z0 + 0.3 && z < r.z1 - 0.3; };
   St.height = function (x, z) {
-    const lx = x - SX; if (St.roofOn && St.onRoof(x, z)) return St.ROOF.y; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
+    const lx = x - SX; if (St.roofOn && St.onRoof(x, z)) return St.ROOF.y; if (S.low && S.low.open) { const h = S.low.height(lx, z); if (h != null) return h; }   /* the Low Town, east of the road's foot */ if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
     const k = S.clamp((z + 34) / 70, 0, 1); return S.smooth(k) * 8;
   };
   St.bounds = B;
@@ -165,6 +165,7 @@
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
   const part = (b, geo, key, M0, x, y, z, rx, ry, rz) => { _e.set(rx || 0, ry || 0, rz || 0); _m.compose(V(x, y, z), _q.setFromEuler(_e), V(1, 1, 1)); b.add(geo, key, M0.clone().multiply(_m)); };
   const G = { box: (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl: (r0, r1, h, n, open, a0, al) => new THREE.CylinderGeometry(r0, r1, h, n || 10, 1, !!open, a0 || 0, al == null ? Math.PI * 2 : al) };
+  St.kit = { Batch, townhouse: (b, m, o) => townhouse(b, m, o), sign: t => signTex(t), cat: c => cat(c) };   // for the Low Town, built of the same houses
   function nearestLamp(z) { let b = 0, bd = 1e9; St.LAMPS.forEach(([, lz], i) => { const d = Math.abs(lz - z); if (d < bd) { bd = d; b = i; } }); return b; }
   function townhouse(b, M0, o) {
     const w = o.w, d = o.d, fh = 2.7, hb = o.floors * fh + 0.6, rh = w * 0.85, trim = 'trim|#c8c4dc', wall = 'wall|' + o.wall, roof = 'roof|' + o.roof, win = 'win|x|' + o.lamp, door = 'solid|#3a2a4e', iron = 'trim|#22202e';

@@ -33,6 +33,7 @@ ORDER = [
     'roofs.js',
     'wall.js',
     'house.js',
+    'lowtown.js',    # Chapter 2's city opened up: the Night Market, the Star-Watch, the Lantern Quay, the Wishing Tree
     'side.js',
     'air.js',        # what hangs in the air of each place: dust, embers, petals, fireflies
     'flight.js',     # the flight to Starhaven, played: steering through the sky

@@ -1601,7 +1601,7 @@
       St.things.push({ id: 'door-' + d.id, x: x + Math.sin(d.face) * 0.9, z: z + Math.cos(d.face) * 0.9, r: 2.2, door: d, state, label: state === 'next' ? d.label : 'LOOK at ' + d.name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' '), fn: () => hubDoor(d, state) }); }
     puzSetup('alley'); S.star.alleyMural && S.star.alleyMural(puzQ().alley || 0, puzQ().alleyPick || 0);
     // townsfolk about their day; a few at their doors; one of the Five, somewhere in the street; the cats, who were always there
-    hubFolk(H.hour); hubFive(hb.next); hubErrands(); hubBeats(hb.next);
+    hubFolk(H.hour); hubFive(hb.next); hubErrands(); hubBeats(hb.next); lowSetup();
     S.star.cats.forEach((c, i) => St.things.push({ id: 'cat' + i, x: c.x, z: c.z, r: 1.5, label: 'PET the cat', fn: () => (i === 0 && hubQ().soot === 1 ? sootFound() : petCat(i)) }));
     const from = DOORS.find(d => d.id === hb.from) || DOORS[1]; p.pos.set(X + from.lx + Math.sin(from.face) * 2.2, 0, from.z + Math.cos(from.face) * 2.2); p.pos.y = S.world.height(p.pos.x, p.pos.z);
     { const nd = DOORS.find(d => d.part === hb.next) || from, dz = nd.z - p.pos.z; p.yaw = Math.abs(dz) < 3 ? (p.pos.z > 30 ? Math.PI : 0) : (dz > 0 ? 0 : Math.PI); }   // facing along the road, toward where she is wanted: the camera behind her in the street, not in a wall
@@ -1636,7 +1636,7 @@
     const list = HUBTALK[(St.hub || {}).next] || HUBTALK.jumpRing, i = (+n.id.slice(2) || 0) % list.length; await lines([[n.id, list[i], 'smile']]); }
   // ---- errands in the city: small things people ask of her, kept in the journal
   const hubQ = () => S.save.get().errands || {}; const hubQPut = (k, v) => { const q = hubQ(); q[k] = v; S.save.put('errands', q); };
-  St.errands = () => { const q = hubQ(); return [['Soot, Nell\'s cat', q.soot], ['The lamplighter\'s fourth lamp', q.lamp], ['Sabine\'s shutters', q.sabine], ['Rowan\'s letter: ' + ['', 'kept', 'given back', 'burned'][q.letter || 0], q.letter ? 2 : 0]].filter(e => e[1]); };
+  St.errands = () => { const q = hubQ(), lw = lowQ(), ln = Object.keys(lw.lan || {}).length; return [['The paper lanterns of the Low Town: ' + ln + ' of 7', ln >= 7 ? 2 : ln ? 1 : 0], ['A wish, tied to the Wishing Tree', lw.wish ? 2 : 0], ['The city\'s bell, rung', lw.bell ? 2 : 0], ['A light on the river Dusk', lw.float ? 2 : 0], ['Soot, Nell\'s cat', q.soot], ['The lamplighter\'s fourth lamp', q.lamp], ['Sabine\'s shutters', q.sabine], ['Rowan\'s letter: ' + ['', 'kept', 'given back', 'burned'][q.letter || 0], q.letter ? 2 : 0]].filter(e => e[1]); };
   async function sootTalk() { const q = hubQ();
     if (!q.soot) { await lines([['hf1', 'You. You\'re the painter. You see things, don\'t you? Have you seen a cat? Black, rude, answers to Soot when he feels like it.', 'worry'],
         ['wren', 'What does he answer to when he doesn\'t feel like it?'], ['hf1', 'Nothing. That\'s the problem. He went off down the road toward the gate when the lamps came on and he hasn\'t come back.', 'worry']]);
@@ -1688,6 +1688,76 @@
     if (F.paintPromise) await lines([['narr', 'Maybe in spring, she told Lissa, the last winter. It is not spring. She paints anyway; she thinks Lissa would call that cheating, and allow it.']]);
     else if (F.painted === 'sisters') await lines([['narr', 'The second time she has painted them since she left. The first was in the Dawnhold, in a white room, for no one. This time someone saw.']]);
     hubQPut('sabine', 2); S.star.shutters && S.star.shutters(true); St.spark('err:sabine'); St.things = St.things.filter(t => t.id !== 'sabine-shutter'); S.ui.tip('Errand done: the first thing she has painted for herself since the Umbra.', 4000); }
+  // ---- the Low Town: through the arch at the foot of the Lamp Road. The Night Market round the Star Well, the hill of
+  // the Star-Watch and the city's bell, the Lantern Quay on the river Dusk, the Wishing Tree over the bridge. None of it
+  // needed; all of it kept: seven paper lanterns to paint the light back into, a wish, a light set afloat, the bell.
+  const lowQ = () => S.save.get().low || {}; const lowPut = (k, v) => { const q = lowQ(); q[k] = v; S.save.put('low', q); };
+  St.lowTown = () => lowQ();
+  function lowSetup() {
+    const L = S.low, X = S.star.SX, a = A(); L.build(); L.open = true; St.things = St.things.filter(t => !/^low/.test(t.id || ''));
+    const st = i => { const s = L.STALLS[i]; return [s[0] - Math.sin(s[2]) * 1.05, s[1] - Math.cos(s[2]) * 1.05, s[2]]; };
+    const FOLK = [['lt1', 'folk2', { top: '#b8506a', shawl: '#f0d8a0' }, ...st(0), null], ['lt2', 'folk3', { top: '#8a5a3a', apron: '#e8dcc8' }, ...st(2), null], ['lt3', 'folk2', { top: '#4a3a7a', shawl: '#c8a8e8' }, ...st(5), null],
+      ['lt4', 'folk3', { top: '#3a5a6a' }, 68.6, -56.5, -Math.PI / 2, null], ['lt5', 'folk1', { top: '#5a5a7a' }, 37.4, -90.2, 0.4, null], ['lt6', 'folk4', { top: '#d8a03a' }, 96.2, -40.8, 1.2, null], ['lt7', 'folk1', { top: '#6a5a4a', shawl: '#a8a090' }, 109.4, -47.2, -2.2, null],
+      ['lt8', 'folk4', { top: '#7a4a8a' }, 30, -50, 0, [[30, -50], [38, -44], [50, -47], [51, -58], [40, -60], [31, -57]]], ['lt9', 'folk1', { top: '#4a6a5a' }, 65, -40, 0, [[65, -40], [65, -74]]]];
+    for (const [id, look, over, lx, z, yaw, route] of FOLK) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, yaw, { over, talk: null });
+      Object.assign(n, { hidden: false, fixed: false, talk: lowTalk, home: yaw, yaw, talkR: 2.4 }); n.pos.set(X + lx, S.world.height(X + lx, z), z); n.patrol = route ? route.map(([x, zz]) => [X + x, zz]) : null; }
+    const lit = lowQ().lan || {};
+    L.LANTERNS.forEach(([lx, z], i) => { if (lit[i]) L.lightPaper(i, true); else St.things.push({ id: 'lowlan' + i, x: X + lx + 0.3, z, r: 1.9, label: 'PAINT a light into the paper lantern', fn: () => lanPaint(i) }); });
+    St.things.push({ id: 'lowbell', x: X + L.BELL[0] + 0.5, z: L.BELL[1], r: 2.2, label: 'RING the city\'s bell', fn: bellRing },
+      { id: 'lowglass', x: X + 51, z: -87.6, r: 1.7, label: 'LOOK through the spyglass', fn: spyglass },
+      { id: 'lowtree', x: X + L.TREE[0] - 1.7, z: L.TREE[1] + 1.2, r: 2.6, label: lowQ().wish ? 'LOOK at her wish' : 'TIE a wish to the tree', fn: wishTree },
+      { id: 'lowfloat', x: X + 69.6, z: -44.5, r: 1.9, label: 'SET a light afloat', fn: floatLight },
+      { id: 'lowshrine', x: X + 112, z: -71.6, r: 1.9, label: 'LOOK at the little shrine', fn: () => lines([['narr', 'A shrine no bigger than a bread oven, four candles burning. No god in it: slips of paper, hundreds, each with one word in a different hand.'], ['narr', 'Names. People wrote their own and left them here, years before the Eclipse, in case. Most of them worked.'], ['wren', 'Somebody in this city was ready for it.']]) },
+      { id: 'lowwell', x: X + L.WELL[0], z: L.WELL[1] + 3.2, r: 1.8, label: 'LOOK into the Star Well', fn: () => lines([['narr', 'The water is lit from underneath, and there are coins in it, and under the coins there are stars: the real ones, the right way up, as if the well went straight through to the sky.'], ['wren', 'I am not going to ask how deep it is.', 'smile']]) });
+  }
+  async function lanPaint(i) {
+    const q = lowQ().lan || {}; if (q[i]) return; S.audio.sfx('ward'); S.low.lightPaper(i); q[i] = 1; lowPut('lan', q); St.things = St.things.filter(t => t.id !== 'lowlan' + i); const n = Object.keys(q).length;
+    if (n === 1) await lines([['narr', 'A paper lantern, grey, on its post. She touches a little light into it the way she would touch colour to a canvas, and it takes: warm, and a little crooked, like everything she paints.']]);
+    if (n < 7) { S.ui.toast('Paper lanterns lit: ' + n + ' of 7'); return; }
+    await lines([['narr', 'The seventh. For a moment all seven answer each other across the Low Town, market to hill to river to garden, a constellation at the height of a hand.'], ['wren', 'There. Maris can stop pretending she isn\'t counting.', 'smile']]);
+    St.spark('low:lanterns'); S.ui.tip('All seven paper lanterns burn. The journal keeps it.', 4500);
+  }
+  async function bellRing() {
+    const X = S.star.SX, first = !lowQ().bell; S.ui.cine(true); S.cam.cine(v3(X + 47.5, 9.4, -86.5), v3(X + 41, 10.6, -93), 50); S.low.ring(); await wait(1.4); S.low.farView = true;
+    S.cam.cine(v3(X + 41, 12.5, -85), v3(X + 14, 5, -8), 50, (t, s) => { s.pos.y = 12.5 + t * 0.6; }); await wait(first ? 3.6 : 2.4);
+    if (first) { await lines([['narr', 'One note, low, and the whole city holds it: down the Lamp Road, over the roofs, out along the river. Windows open. Somewhere a dog disagrees.'],
+        ['lt5', 'Nine years. Nine years I oiled that bell and never pulled the rope, because who was I to say what hour it was, when I couldn\'t say who I was?'], ['lt5', 'Thank you, painter. I\'d forgotten it was in tune.', 'smile']]); lowPut('bell', 1); St.spark('low:bell'); }
+    S.low.farView = false; S.ui.cine(false); S.cam.endCine(0.8);
+  }
+  async function spyglass() {
+    const X = S.star.SX; S.low.farView = true; S.ui.cine(true); S.cam.cine(v3(X + 51, 13.5, -84), v3(X + 4, 34, 108), 13, (t, s) => { s.look.y = 34 + Math.sin(t * 0.5) * 3; }); await wait(1.4);
+    await lines([['narr', 'The Dusk palace, close enough to count the windows. One of them is lit, high in the tallest tower, and somebody is standing in it.'], ['wren', 'He\'s looking back. Of course he is.', 'shy']]);
+    S.low.farView = false; S.ui.cine(false); S.cam.endCine(0.6);
+  }
+  async function wishTree() {
+    const q = lowQ(), WISH = ['That Nessa and Lissa are warm tonight', 'That she gets back what she gave the dark', 'That he gets his half of the star back'];
+    if (q.wish) { await lines([['narr', 'Her slip of paper, among the hundreds, turning on its thread. "' + WISH[q.wish - 1] + '." The ink has not run.']]); return; }
+    await lines([['narr', 'The tree is older than the city. Every branch she can reach is hung with paper, and every paper is a wish, and the lights in it are the ones that came true.'], ['narr', 'There is a jar of blank slips at the roots, and a pencil on a string.']]);
+    const c = await S.ui.choose(WISH); lowPut('wish', c + 1); S.audio.sfx('chime'); const p = A().player; S.fx.burst(v3(p.pos.x, p.pos.y + 2.2, p.pos.z), ['#c8b0ff', '#ffe8a0', '#ffffff'], 16, 1.8, 0.16, { up: 1.6, life: 1.0 });
+    await lines([['narr', ['She ties it high, on the side that faces south. Below is that way, and a cottage with two in the window.', 'She ties it where she can find it again. She would like to know, one day, exactly what she is missing.', 'She ties it quickly, before she can think about why that was the one she chose.'][c]]]);
+    const t = St.things.find(x => x.id === 'lowtree'); if (t) t.label = 'LOOK at her wish'; St.spark('low:wish');
+  }
+  async function floatLight() {
+    const q = lowQ(), X = S.star.SX; if (q.float) { await lines([['narr', 'Lights going down the river, one after another, under the bridge and away. Hers is somewhere among them by now.']]); return; }
+    await lines([['narr', 'A basket of paper boats on the quay\'s edge, each with a stub of candle. Nobody is selling them. They are just here, for whoever needs one.']]);
+    const c = await S.ui.choose(['For Father', 'For Hollowmere, and everyone in it', 'For whoever she was before the Stair']); lowPut('float', c + 1);
+    S.audio.sfx('ward'); S.fx.burst(v3(X + 71.6, S.low.QY - 0.6, -44.5), ['#ffd080', '#fff0c0'], 12, 1.2, 0.14, { life: 0.9 });
+    await lines([['narr', 'She lights it with a fingertip and sets it on the water. It turns once, finds the current, and goes.'], ['narr', ['He taught her to draw the bow. She never told him it was the painting she loved.', 'A village that cannot say its own name. One light is not enough. She sends it anyway.', 'A girl with freckles and a snare line and no star in her. She would not know her now.'][c]]]);
+    St.spark('low:float');
+  }
+  async function lowTalk(n) {
+    const q = lowQ(), ln = Object.keys(q.lan || {}).length, id = n.id;
+    if (id === 'lt1') { if (ln >= 7) return lines([['lt1', 'Seven. All seven! I counted twice. Take a lantern, painter. Take two. No, I insist.', 'smile']]);
+      return lines([['lt1', 'Lanterns! Paper, silk, glass if you\'re rich. Every one of them lit, except my seven.'], ['lt1', 'My mother hung them round the Low Town the year I was born, and they never went out, not once, until the night the names did. I can\'t get a flame to stay in them.'], ['lt1', ln ? 'You\'ve done ' + ln + ' already? I knew it. I knew it was you.' : 'They say there\'s a painter who puts light in things. If you see her.', 'smile']]); }
+    if (id === 'lt2') { const p = A().player; p.hp = S.T.hearts; S.ui.wings(); return lines([['lt2', 'Pie! Mutton, plum, or the one I don\'t name because it frightens people. First one\'s free to anyone who was on the wall, and you look like you were on the wall.'], ['narr', 'It is the plum. She feels better at once.']]); }
+    if (id === 'lt3') return lines([['lt3', 'Your palm, child. No coin; I\'m curious.'], ['narr', 'The old woman turns her hand over and goes very still.'], ['lt3', 'Well. Somebody has already written on this one. I don\'t read over another hand\'s work.'], ['lt3', q.wish ? 'But you tied a wish tonight, didn\'t you? It shows. They always show.' : 'Go and see the tree over the bridge. People who have had things written on them should get to write something back.', 'smile']]);
+    if (id === 'lt4') return lines([['lt4', 'The Dusk runs under the whole city before it comes up here. Every light you see on it is somebody\'s name they couldn\'t say, sent down to the sea to be kept.'], ['lt4', q.float ? 'Yours went under the bridge a while ago. Burning well.' : 'Basket\'s by the edge, if you\'ve one of your own to send.']]);
+    if (id === 'lt5') return lines([['lt5', q.bell ? 'Ring it whenever you like. It\'s your bell now, as far as I\'m concerned.' : 'That\'s the city\'s bell. It hasn\'t rung since the Eclipse. I keep meaning to. You do it; you\'ve the look of someone who knows what time it is.', q.bell ? 'smile' : null]]);
+    if (id === 'lt6') return lines([['lt6', 'I\'m racing the lights on the pond. The pink one cheats.'], ['lt6', 'Are you the painter? Can you paint a boat that wins?'], ['wren', 'I could. It would still be cheating.', 'smile']]);
+    if (id === 'lt7') return lines([['lt7', 'I tied my first wish to that tree when I was shorter than you. A dog. I wished for a dog.'], ['lt7', 'It took forty years and it was a cat. The tree has its own ideas. Tie one anyway.', 'smile']]);
+    if (id === 'lt8') return lines([['lt8', ['The market only used to open at night because the Lord of Dusk likes to sleep late. Now it\'s tradition.', 'Don\'t buy the pie he won\'t name. Or do. I did. I have no regrets, only questions.'][(St.hub && ORDER2.indexOf(St.hub.next) % 2) || 0], 'smile']]);
+    return lines([['lt9', 'Mind the edge. The Dusk isn\'t deep, but it\'s cold, and it keeps what it\'s given.']]);
+  }
   // ---- one of the Five, in the street, at each stretch of the story: a few words, once, if she stops for them
   const FIVE = {
     jumpRing: { id: 'iris', lx: 2.5, z: 41, yaw: Math.PI, lines: [['iris', 'So you\'re the painter. Caelum said you were taller.', 'smile'], ['wren', 'Caelum said you were nicer.', 'fierce'],

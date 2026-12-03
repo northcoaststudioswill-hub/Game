@@ -68,3 +68,25 @@ wall and its wall-walk; the Five's house in the city. All in Starhaven, now read
   pulse comes up when something is coming for her; each part ends on a held shot, a cadence, and its name; and
   eleven **curiosities** (optional things to look at, glinting until seen) across the Ring, the Library, the roofs,
   the wall and the Five's house, counted in the journal.
+
+## The Low Town (the city opened up)
+Between Chapter 2's parts the city is more than the Lamp Road. Through an arch at the foot of the road, east:
+```
+   LAMP ROAD ==arch== lane ==> THE NIGHT MARKET (the Star Well, eight stalls, lanterns strung overhead)
+                                    |                         \
+                          THE STAR-WATCH (a hill:              steps down
+                          the city's bell, a spyglass,          |
+                          all of Starhaven below)        THE LANTERN QUAY (boats, lights on the river Dusk)
+                                                                |
+                                                             bridge ==> THE WISHING TREE (its garden, a pond, a shrine)
+```
+- About 100 m by 70 m, a little more than the Lamp Road again; one piece, no doors or loading.
+- **People** (nine): Maris the lantern-seller, Hob and his pies (a pie heals), Sister Quill who will not read a palm
+  that is already written on, Pell the boatman, Dorrit the bell-keeper, Junie at the pond, Old Orrin, and two walking.
+- **To do** (none needed, all kept in the journal, each a spark): paint the light back into Maris's seven paper
+  lanterns; ring the city's bell (the camera shows the whole city from the hill); tie a wish to the Wishing Tree (one of
+  three, remembered); set a light afloat on the Dusk (one of three, remembered). Also the spyglass on the palace, the
+  shrine of names, the Star Well, two more cats.
+- Chapter 1's street is untouched: the arch and everything past it exist only once the city is hers to walk.
+- The haze stands further off while she is in the Low Town, and the ring of mountains is set further back, so the hill
+  has a view. Test: `tests/lowtown.js`.

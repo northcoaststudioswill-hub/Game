@@ -37,7 +37,7 @@
   }
   function set(cx, cz, rBase, opts) {
     const g = new THREE.Group(), layers = [];
-    [[rBase, 34, 1], [rBase + 50, 52, 2], [rBase + 105, 74, 3]].forEach(([r, h, i]) => { const m = range(cx, cz, r, h, i * 7 + (opts.seed || 0)); g.add(m); layers.push({ m, i }); });
+    [[rBase, 34, 1], [rBase + 50, 52, 2], [rBase + 105, 74, 3]].forEach(([r, h, i]) => { const m = range(cx, cz, r, h * (opts.hk || 1), i * 7 + (opts.seed || 0)); g.add(m); layers.push({ m, i }); });
     if (!cloudTex) makeCloudTex(); const clouds = [];
     for (let i = 0; i < 14; i++) { const a = S.rnd(i * 3.7 + (opts.seed || 0)) * Math.PI * 2, r = rBase + 20 + S.rnd(i * 5.1) * 120, s = 40 + S.rnd(i) * 50;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, fog: false, depthWrite: false })); sp.scale.set(s, s * 0.5, 1); sp.position.set(cx + Math.cos(a) * r, 26 + S.rnd(i * 9) * 34, cz + Math.sin(a) * r); g.add(sp); clouds.push({ sp, a, r, sp0: 0.002 + S.rnd(i * 2) * 0.004 }); }
@@ -53,6 +53,9 @@
     const halo = S.gfx.glowSprite('#c8d0ff', 70, 0.6); mg.add(halo); s.moon = mg;
   };
   K.buildStar = function () { if (K.star) return; K.star = set(S.star.SX, 30, 120, { aurora: true, seed: 50, region: 'star' }); };
+  // the Low Town reaches further east than the first ring of mountains stood: the same mountains, set further back
+  K.wideStar = function () { if (K.starWide) return; K.starWide = true; if (K.star) { S.gfx.scene.remove(K.star.g); K.sets.splice(K.sets.indexOf(K.star), 1); }
+    K.star = set(S.star.SX + 45, -5, 225, { aurora: true, seed: 50, region: 'star', hk: 1.7 }); };
   const _c = new THREE.Color(), _d = new THREE.Color();
   K.tick = function (dt, t) {
     const G = S.gfx, cam = G.camera.position, W = S.world, low = G.skyMat.uniforms.low.value, mid = G.skyMat.uniforms.mid.value, top = G.skyMat.uniforms.top.value, stars = G.skyMat.uniforms.stars.value;
