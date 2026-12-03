@@ -178,6 +178,7 @@
   }
 
   // ---------------------------------------------------------------- the ash that walks
+  Ash.wispModel = () => wispModel(); Ash.bruteModel = o => bruteModel(o);   // (the studio shows them on their own)
   function wispModel() {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const shell = M(new THREE.IcosahedronGeometry(0.3, 0), '#2e2834', { inkW: 0.8 }); body.add(shell);

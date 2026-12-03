@@ -12,6 +12,7 @@
     const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
+    if (S.studio && S.studio.wanted()) { S.mainStep = step; S.studioStart = () => { started = true; S.playing = true; }; S.studio.init(); requestAnimationFrame(loopS); return; }   // the studio: the cast, the animator, the maps
     if (S.builder && S.builder.wanted()) { S.builder.init(); requestAnimationFrame(loopB); return; }   // the character builder instead of the game
     document.getElementById('start').onclick = start; titleMenu();
     // the menu's Restart this chapter / Chapters / Start over come back through a reload
@@ -66,6 +67,7 @@
     const p = S.actors.player, i = S.gfx.renderer.info.render, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, foes = S.actors.wolves.filter(w => !w.dead && !w.gone).length;
     S.debugEl.textContent = Math.round(f) + ' fps  ' + i.calls + ' draws  ' + Math.round(i.triangles / 1000) + 'k tris\n' + (ar ? ar.id : '') + '  ' + (S.story.step || '-') + (S.story.busy ? ' (busy)' : '') + '\n' + (p ? 'x ' + p.pos.x.toFixed(1) + ' z ' + p.pos.z.toFixed(1) + '  ' + p.state + '  hp ' + p.hp + '  ink ' + (p.ink || 0).toFixed(1) : '') + '\nfoes ' + foes + (S.errors.length ? '  errors ' + S.errors.length : '');
   }
+  function loopS(now) { requestAnimationFrame(loopS); const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; if (S.studio.playing) step(dt); else { S.now = (S.now || 0) + dt; S.fx.tick && S.fx.tick(dt); S.studio.frame(dt); } S.gfx.render(); }
   function loopB(now) { requestAnimationFrame(loopB); const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; S.fx.tick && S.fx.tick(dt); S.builder.frame(dt); S.gfx.render(); }
   function loop(now) {
     requestAnimationFrame(loop);

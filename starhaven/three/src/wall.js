@@ -96,6 +96,7 @@
   };
 
   // ---------------------------------------------------------------- the Glasswright's Hound
+  W.houndModel = () => houndModel();   // (the studio shows it on its own)
   function houndModel() {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const gm = S.gfx.mat('#160e2a', { emissive: '#2a1450', ei: 0.7 });
     const torso = M(new THREE.IcosahedronGeometry(0.9, 0), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 1.4 }); torso.scale.set(0.8, 0.75, 1.6); torso.position.y = 1.4; body.add(torso);

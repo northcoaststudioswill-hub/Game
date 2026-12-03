@@ -296,6 +296,7 @@
       if (k >= 1) { clearInterval(iv); S.gfx.scene.remove(m); S.fx.burst(to, ['#ffffff', '#e8ecff'], 10, 2, 0.12, { up: 1, life: 0.5, grav: 5 }); } }, 30);
   };
   // ---------------------------------------------------------------- wolves
+  A.wolfModel = o => wolfModel(o);   // (the studio shows it on its own)
   function wolfModel(o) {
     o = o || {}; const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = o.fur || '#7a8296', furD = o.furD || '#565e72', furL = o.furL || '#aab2c6';
     const torso = S.gfx.mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.position.y = 0.62; body.add(torso);

@@ -270,6 +270,7 @@
   }
 
   // ---------------------------------------------------------------- the drowned wardens (and their captain): armour full of seawater
+  Vt.wardenModel = big => wardenModel(big);   // (the studio shows them on their own)
   function wardenModel(big) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const metal = '#4a6a7a', dark = '#24343e';
     const torso = M(new THREE.CylinderGeometry(0.42, 0.36, 0.9, 10), metal, { inkW: 0.8 }); torso.position.y = 1.15; body.add(torso);
