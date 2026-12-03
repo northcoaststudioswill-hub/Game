@@ -87,6 +87,7 @@ seep/
     51_glitch.js  the slip: screen tears, Grok/Fable/Astra slip-ins, set pieces, ELEVEN WORDS
     52_slip2.js   the slip in the rules: copies, reshuffled fights, Astra's thirty seconds, the scrolling Page
     53_bench.js   the bench: three conversations with each of fourteen people, and BOND
+    54_notes.js   the other mornings: seven notes Will and Erin left themselves
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -204,6 +205,15 @@ They are about who each person is: what Louie's ten is, why Marcus walks the str
 notches in the counter, Fable's one page that says No, what Astra saw past thirty seconds. Finishing all three
 sets `bond_<id>`: that person starts every fight guarded, and David mentions the bench at the throne if you have
 three bonds or more. All of it is new writing and Will's to keep or strike.
+
+### The other mornings (`54_notes.js`)
+
+David turns the day back but not the wear on things. From act 2 there are seven notes in the valley (pale light with
+a green core), all in Will's and Erin's own hands, from mornings they do not remember: tallies inside the wardrobe,
+SAY IT TODAY cut into the porch rail (with a choice to say it), VALVES FIRST under the diner counter, a groove one dog
+wide, W + E carved down a whole tree, a commit log / sowing trial on a rock, and a page under a stone signed "us, #411".
+Finding all seven plays a scene and sets `morn_all`: the throne fight starts with one clock already cracked, and
+David has something to say about cutlery. New writing, Will's to keep or strike.
 
 ### Cutscenes, camp, places
 
