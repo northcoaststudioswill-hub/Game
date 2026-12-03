@@ -1,0 +1,36 @@
+/* =====================================================================
+   FIVE HOLE — boot and the frame
+   ===================================================================== */
+let lastT=0,stepAcc=0;const PEND={};
+function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
+ if(top){top.t+=dt;menuInput(top)}
+ if(SCR==='title'){if(!top&&(IN.pr.a||IN.pr.start||IN.pr.b))titleGo()}
+ else if(SCR==='hub'){if(!top)hubStep(dt);else netHub(dt)}
+ else if(SCR==='match'&&GM){
+  if(GM.net==='guest')netGuestStep(dt);else if(!top||GM.net)matchStep(dt);
+  if(GM&&GM.net==='host'&&SCR==='match')netHostTick(dt);
+  if(SCR==='match'&&!MENUS.length&&!top&&(IN.pr.start||IN.pr.back)&&GM.phase!=='over')pauseMenu()}
+ for(let i=TOAST.length-1;i>=0;i--){TOAST[i].t-=dt;if(TOAST[i].t<=0)TOAST.splice(i,1)}
+ netSaveTick(dt)}
+function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&GM&&!GM.net;ADT=paused?0:dt;
+ if(SCR==='title')drawTitle3D();else if(SHOW||SCR==='who')drawShow3D();else if(SCR==='hub'){if(VEN!==VENUE.pond)useVenue('pond');drawHub()}else if(GM)drawMatch();
+ hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);HIT.length=0;hx.globalAlpha=1;
+ if(SCR==='title')drawTitle();else if(SHOW||SCR==='who'){}else if(SCR==='hub')drawHubHud();else if(GM)drawMatchHud(paused?0:dt);
+ if(top)drawMenu(top,true);
+ TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;panel((VW-w)/2,40+i*19,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,43+i*19,2,w-10,t.c,'center');hx.globalAlpha=1});
+ padLabels();document.body.classList.toggle('play',inPlay())}
+function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;
+ pollInput(dt);for(const b of BTN)if(IN.pr[b])PEND[b]=true;
+ if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
+ stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
+ while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}
+ render(dt);requestAnimationFrame(frame)}
+function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
+ glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();useVenue('dome');netInit();requestAnimationFrame(frame)}
+/* test hooks: only when a robot is driving */
+if(navigator.webdriver)window.__fh={get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
+ step(n,dt){for(let i=0;i<(n||1);i++){time+=dt||DT;step(dt||DT)}},render(){render(DT)},
+ start(o){startGame(o)},hub(){enterHub()},pick(id){S.ch=id;S.side=CHX[id].side;S.name=CHX[id].n.slice(0,10)},
+ auto(){for(const p of GM.P)if(p.human==='local'){p.human=null;p.wasYou=1}},
+ state(){return{scr:SCR,menu:MENUS.length?MENUS[MENUS.length-1].title:null,phase:GM&&GM.phase,score:GM&&GM.score,t:GM&&Math.round(GM.t),hc:S.hc,rep:S.rep,toast:TOAST.map(t=>t.s)}}};
+boot();

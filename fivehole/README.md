@@ -1,0 +1,69 @@
+# FIVE HOLE — Pocket Lantern vs Mistake Bay, on ice
+
+Arcade 3-on-3 hockey in the Pocket Lantern / Mistake Bay universe, built on the
+Rootdeep 64 engine (the same engine, models and roster as the fighter), with
+the systems from GOT NEXT and ON TWO.
+
+`index.html` is the whole game: one file, no network, no build tools needed to play.
+
+## What is in v0.1.0
+
+- **Who you are**: pick any of 40 roster faces (their supers come with them) or build your own
+  (name, side, style, skin, hair, hat, colours, height, build, face).
+- **The Pond** (walk-around lobby, like the Block / the Corner): skate up to a host.
+  - June — PICK-UP 3 ON 3 (first to 5, win by 2, cheap shots sit 15 s)
+  - Beef — RUCKUS (no whistle, power-ups on the ice, first to 7, pays x0.75)
+  - Mayor Glenn — THE LADDER (1-on-1 + goalies, six rungs per side)
+  - Merv — SHOOTOUT (five breakaways, 20 HC a goal)
+  - Lil Cache — THE LINK (online: see who has the page open, VERSUS or SAME TEAM)
+  - Pappy — THE BOARD (three daily contracts, 20 trophies, your numbers)
+  - Mama — LOCKER ROOM (upgrades, stick, celly, change player)
+  - Vern — PRO SHOP (sticks with buffs, cellys; rank-locked)
+- **Setup like ON TWO**: choose the rink, bet with Brick, buy a one-game boost, then
+  draft two linemates off the boards.
+- **Money and rank like GOT NEXT**: HC (start 600), Respect, 8 ranks (Nobody → Immortal),
+  4 rinks that open by rank (The Pond, Gas-N-Go Lot, The Cage, The Dome) with tougher AI and bigger pay.
+- **The booth**: Hal and Nigel call it.
+- **Save**: on the device, to the cloud when the page allows it, and as a text save code (Options).
+
+## Controls
+
+| | Touch | Keys | Pad |
+|---|---|---|---|
+| Move | stick | WASD / arrows | left stick |
+| Turbo (hold) | TURBO | Shift | RB / RT |
+| Pass / call for it | PASS | K | A |
+| Shoot (hold, let go) / poke check | SHOOT | J | X |
+| Deke / body check | DEKE | L | Y |
+| Super (meter full) | SUPER | I | LB / LT |
+| Menu | MENU | Enter | Start |
+
+Phone held tall: the camera looks up-ice and the controls sit on a deck underneath.
+Phone held wide: TV side-on camera. Options → CAMERA overrides.
+
+## Building
+
+    python3 build.py      # src/* -> index.html
+
+`src/engine.js`, `src/roster.js`, `src/models.js` are lifted unchanged from
+Pocket Lantern vs Mistake Bay (the fighter) so the look is identical; the hockey
+stick replaces each fighter's weapon. Everything else is new:
+`core.js` (save, sound, input), `rink.js` (data, custom player, skating poses, rinks),
+`sim.js` (the game and AI), `ui.js` (screens), `net.js` (the Link), `main.js`.
+
+## Roster notes
+
+- Bibi and Ben-Gvir are on the fighter's roster but are left off the ice here
+  (`cut` flag set in `main.js` boot). One line to put them back.
+- The fighter's super-scene extras are not built.
+
+## State of testing (rig, not a phone)
+
+Verified in headless Chromium: title → roster pick / creator → pond → station → setup →
+draft → a full game → results and pay; all four rinks, Ruckus, Ladder rungs 1 and 6,
+Shootout by AI-vs-AI soak (games run 2–4 minutes, no errors); keyboard play (scored a goal by hand);
+iPhone-13 portrait layout with touch deck; two-tab online game with a mocked room (invite →
+accept → guest pad drives their skater → final horn → both get results).
+
+Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
+Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.
