@@ -593,6 +593,7 @@ function rdStartRun(opt){
  for(const p of PL){plRunInit(p);movesReset(p,true)}
  /* the track for this run: the cartridge's own for a save's first two runs, then generated */
  RUN.track=genTrack(opt&&opt.classic!==undefined?opt.classic:(RD.stats.runs||0)<2);
+ if(RD.oracleNext&&oracleOpen()){RUN.oracle=1;RUN.track=oracleTrack()}RD.oracleNext=0; /* the hourglass at the Root Door: THE ORACLE'S HOURS (oracle.js) */
  let k=0;for(const ty of RD.party){if((RD.bank[ty]||0)>0){RD.bank[ty]--;const o=PL[k++%PL.length];RUN.buds.push({type:ty,x:o.x,y:o.y,a:Math.random()*6,cd:0,z:0,own:o.ix})}}
  if(RD.set.grace)RUN.revives++;
  kitRunStart();RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
@@ -612,7 +613,7 @@ function spawnSpot(){let best=null,bd=-1;for(let i=0;i<24;i++){const x=26+Math.r
 function spawnBoss(ix){const d=BOSSES[ix],sc=foeScale(),co=1+.75*(PL.length-1);
  const e={kind:'boss',bossIx:ix,x:W/2,y:52,hp:d.hp*(1+.12*RUN.heat)*co,max:d.hp*(1+.12*RUN.heat)*co,sp:d.sp,dmg:d.dmg*sc.dmg,r:d.r,
   elite:false,t:0,cd:2,hitCd:0,burn:0,burnDps:0,chill:0,root:0,face:1,flash:0,bt:3,phase:1,state:0,tx:W/2,ty:52,born:.8,yaw:0};
- RUN.enemies.push(e);RUN.boss=e;RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
+ RUN.enemies.push(e);RUN.boss=e;if(ix===OBX)oracleSpawn(e);RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
 let say2T=0,say2Txt='';
 function say2(s,t=3){say2Txt=s;say2T=t;}
 /* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
@@ -623,9 +624,9 @@ function rdNextChamber(){rdNextChamber0();
  if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
 function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
- const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
+ const ch=RUN.chamber,biome=RUN.oracle?(ch<=3?1:2):ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;if(RUN.oracle)oracleChamber(ch);else chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
- if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
+ if(RUN.oracle?ch===6:(ch===4||ch===8||ch===12)){spawnBoss(RUN.oracle?OBX:ch/4-1);RUN.zoneT=2.4;return}
  if(dunQuiet(ch))return;
  /* the cartridge's budget (4 + chamber), plus a share for every extra keeper */
  const pool=stratumOf().pool,budget=4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
@@ -636,19 +637,20 @@ function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors
  wlist.slice(0,cut).forEach(s2=>{const q=spawnSpot();spawnFoe(s2.k,q[0],q[1],s2.elite)});
  RUN.wave2=wlist.length>cut?wlist.slice(cut):null;
  RUN.elite=eliteCh;RUN.zoneT=2;if(eliteCh)say2('AN ELITE GUARDS THIS CHAMBER',2);dunFight(ch);}
-function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
+function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12&&!RUN.oracle)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
  if(!RUN.podDropped){RUN.pods.push({type:PODW[RUN.biome][(Math.random()*6)|0],x:W/2+R(-16,16),y:H/2});RUN.podDropped=true;ftext(W/2,H/2-16,'A SPROUT WAS HIDING HERE!','#a8f080')}
  if(RD.keepEq){const who=(KEEPS.find(k=>k.id===RD.keepEq)||{}).who;if(who)RD.keepXp[who]=(RD.keepXp[who]||0)+1}
  let heal=mir('mend')*3+(RUN.boons.pass.find(p=>p.id==='rain')?rdBoonVal(RUN.boons.pass.find(p=>p.id==='rain')):0);
  if(heal)rdHeal(heal);
  if(RUN.boss){bossDown(RUN.boss)}
  const ch=RUN.chamber;
+ if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
  const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
- RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:ch===3||ch===7||ch===11}));
+ RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:RUN.oracle?ch===5:(ch===3||ch===7||ch===11)}));
  rdSave();}
 function cutUpdate(dt){const c=RUN.cut;c.t+=dt;
  for(const p of PL){if(p.land>0)p.land-=dt;if(p.cheer>0)p.cheer-=dt}
@@ -681,7 +683,7 @@ function genShop(){const all=[
  {n:'PETAL PURSE',d:'+90 petals, somehow profit',p:50,act:()=>{RUN.petals+=90;say2('+90 PETALS',2)}}];
  const out=[];while(out.length<3){const it=all.splice((Math.random()*all.length)|0,1)[0];if(it)out.push(it)}return out;}
 function runTally(){RD.stats.honeyFound=(RD.stats.honeyFound||0)+RUN.honey;RD.stats.maxBank=Math.max(RD.stats.maxBank||0,RUN.buds.length)}
-function rdDie(){runTally();const cb=2*Math.max(0,RUN.chamber-1);RUN.dew+=cb;RUN.chBonus=cb;const by=RUN.boss?BOSSES[RUN.boss.bossIx].id:'deep';RD.diedTo[by]=(RD.diedTo[by]||0)+1;RD.stats.deaths++;RD.lastRun={biome:RUN.biome,bonus:RUN.chBonus||0,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:RUN.chamber,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,by,killer:RUN.hitBy||by,stage:stageOf(),st:stratumOf().id,time:Math.round(RUN.time||0),spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;RUN=null;rdSave();overT=0;state='over';snd(196,.5,49,'sawtooth',.08);}
+function rdDie(){if(RUN&&RUN.oracle){oracleEnd(false);return}runTally();const cb=2*Math.max(0,RUN.chamber-1);RUN.dew+=cb;RUN.chBonus=cb;const by=RUN.boss?BOSSES[RUN.boss.bossIx].id:'deep';RD.diedTo[by]=(RD.diedTo[by]||0)+1;RD.stats.deaths++;RD.lastRun={biome:RUN.biome,bonus:RUN.chBonus||0,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:RUN.chamber,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,by,killer:RUN.hitBy||by,stage:stageOf(),st:stratumOf().id,time:Math.round(RUN.time||0),spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;RUN=null;rdSave();overT=0;state='over';snd(196,.5,49,'sawtooth',.08);}
 function rdEscape(){runTally();RD.stats.heatEsc=Math.max(RD.stats.heatEsc||0,RUN.heat);for(const p of PL)RD.charEsc[p.char]=(RD.charEsc[p.char]||0)+1;RD.stats.escapes++;RD.lastRun={biome:2,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:12,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;
  if(RD.stats.escapes===1)say2('FIRST ESCAPE!',5);
  RUN=null;rdSave();overT=0;state='win';snd(523,.15);later(()=>snd(659,.15),140);later(()=>snd(784,.15),280);later(()=>snd(1046,.5),420);}
@@ -692,7 +694,7 @@ const STATIONS=[{id:'mirror',n:'MIRROR OF DEW',l:'MIRROR',x:28*HK},{id:'arm',n:'
 const NPCPOS={WILL:[150,-128],ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
 const HUBNPC={};
 const NPCSPD={WILL:34,ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
-const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20};
+const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20},HGLASS={x:W/2-58,y:H-20};
 /* the first time you descend, any keeper can go; the one(s) you pick stay open, the others come home later */
 function charEarned(id){if(id==='WILL')return(RD.stats.maxCh||0)>=4;if(id==='ERIN')return(RD.gift.ERIN||0)>=3;
  if(id==='LOUIE')return(RD.stats.budsBanked||0)>=20;if(id==='MARCUS')return(RD.stats.deaths||0)>=8;return false}
@@ -744,6 +746,7 @@ function hubTarget(p){let best=null,bs=1e9;const fx=p.ax||0,fy=p.ay===undefined?
  consider({kind:'sprouts',n:'SPROUT LEDGER',x:BED.x,y:BED.y},22,-4);
  consider({kind:'board',n:"KEEPER'S BOARD",x:BOARD.x,y:BOARD.y},20,-4);
  consider({kind:'descend',n:'THE ROOT DOOR — DESCEND',x:DOOR.x,y:DOOR.y},20,-6);
+ if(oracleOpen())consider({kind:'oracle',n:"THE HOURGLASS — THE ORACLE'S HOURS",x:HGLASS.x,y:HGLASS.y},20,-4);
  return best;}
 function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;state='menu';return}
  for(const np of pollJoin()){const L=PL[0];np.x=clamp(L.x+R(-16,16),20,W-20);np.y=clamp(L.y+14,50,H-20);np.char=RD.chars[np.ix]||keeperDefault();if(!charUnlocked(np.char))np.char=keeperDefault();snd(784,.08,1175);joinMsg=joinNote(np);joinT=3}
@@ -769,7 +772,8 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  for(const who of NPCS){const n=HUBNPC[who];if(n){if(n.y>H-36)n.y=H-36;if(n.y<46)n.y=46;n.x=Math.max(12,Math.min(W-12,n.x))}}
  for(const p of PL){const t=hubTarget(p);p.hubT=t;
   if(t&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;snd(520,.05);menuDev=p.dev;
-   if(t.kind==='descend'){charsEnter();return}
+   if(t.kind==='descend'){RD.oracleNext=0;charsEnter();return}
+   if(t.kind==='oracle'){RD.oracleNext=1;charsEnter();return}
    if(t.kind==='sprouts'){sprPage=0;uiSel=0;state='sprouts';return}
    if(t.kind==='board'){boardSel=0;state='board';return}
    if(t.kind==='npc'){talkNPC=t.who;uiSel=0;const n0=HUBNPC[t.who];if(n0)n0.yaw=Math.atan2(p.x-n0.x,p.y-n0.y);
@@ -1044,6 +1048,7 @@ function updBoss(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.bo
    if(e.bt<=0){e.bt=e.phase===3?4.2:5.6;const roll=Math.random();
     if(roll<.45){e.state=1;e.t=.7;e.tx=T.x;e.ty=T.y;e.lx=e.x;e.ly=e.y;say2('HE LEAPS!',1)}
     else if(roll<.75)radial(12);else{for(let i=0;i<2;i++)spawnFoe(Math.random()<.5?'wisp':'crab',e.x+R(-18,18),e.y+R(-12,12),false)}}}}
+ else if(e.bossIx===OBX){oracleAI(e,dt,T,radial,aimed);if(!RUN)return}
  else{ /* Hollow Keeper */
   if(e.state===1){e.t-=dt;e.yaw=Math.atan2(T.x-e.x,T.y-e.y);if(e.t<=0){e.state=2;e.t=.34;const a=Math.atan2(T.y-e.y,T.x-e.x);e.sx=Math.cos(a);e.sy=Math.sin(a);snd(140,.1,70,'sawtooth',.07)}}
   else if(e.state===2){e.t-=dt;e.x+=e.sx*265*dt;e.y+=e.sy*265*dt;e.mv=1;collide(e,e.r);
@@ -1073,6 +1078,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  if(RUN.shake>0)RUN.shake*=Math.max(0,1-dt*7);if(RUN.flash>0)RUN.flash-=dt;if(RUN.banner){RUN.banner.t-=dt;if(RUN.banner.t<=0)RUN.banner=null}
  if(RUN.sub){RUN.sub.t-=dt;if(RUN.sub.t<=0)RUN.sub=null}for(const q of RUN.subQ)q.d-=dt;{const q=RUN.subQ.find(q=>q.d<=0);if(q){RUN.subQ.splice(RUN.subQ.indexOf(q),1);sub(q.who,q.txt,q.t,q.c)}}
  if(RUN.cut){cutUpdate(dt);return}
+ if(RUN.rs){oracleResetTick(dt);return}oracleTick(dt);if(!RUN)return;
  RUN.mwT-=dt;if(RUN.mwT<=0){RUN.mwT=1;missionWatch()}
  if(loreUpdate(dt))return;
  if(RUN.echo)for(const p of PL)if(!p.down&&Math.hypot(p.x-RUN.echo.x,p.y-RUN.echo.y)<12){menuDev=p.dev;echoTake();return}
@@ -1096,7 +1102,8 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   if(p.castRegenT>0){p.castRegenT-=dt;if(p.castRegenT<=0){const mx=1+(hasKeep('stone')?1:0);if(p.castAmmo<mx){p.castAmmo++;if(p.castAmmo<mx)p.castRegenT=3.2/s.castRegen}}}
   const synth=RUN.boons.pass.find(q=>q.id==='synth');if(synth)p.hp=Math.min(s.maxHp,p.hp+rdBoonVal(synth)*.2*dt);
   /* dash: the dedicated button, or the cartridge's double-tap on a digital direction */
-  const dv=p.dev;if(dv.pr.dash)doDash(p);
+  const dv=p.dev;if(p.frozenT>0){p.frozenT-=dt;p.vx=p.vy=0;for(const b of BTN)dv.pr[b]=false;dv.mx=dv.my=0;dv.cur.a=false} /* the Oracle stopped time */
+  if(dv.pr.dash)doDash(p);
   if(dv.id==='kb1'||dv.id==='kb2')for(const d of['left','right','up','down'])if(dv.pr[d]){if(p.dtap[d]!==undefined&&RUN.time-p.dtap[d]<.27)doDash(p);p.dtap[d]=RUN.time}
   movesInput(p,dt,dv);kitTick(p,dt);if(!RUN)return;
   if(dv.pr.b&&!(p.dive>0)&&!p.zoom)doCast(p);
@@ -2140,7 +2147,7 @@ function dunFoe(e,dt,T,d,B){
  return false}
 function puffBurst(e,now){RUN.hazards.push({x:e.x,y:e.y,r:26,t:now?.02:.5,dmg:e.dmg*(now?1:.8),from:'foe',by:'puffcap'});
  for(let i=0;i<14;i++)RUN.parts.push({x:e.x+R(-6,6),y:e.y+R(-6,6),vx:R(-50,50),vy:R(-50,50),z:5,vz:R(10,40),life:R(.4,.8),c:i%2?'#5ad0b0':'#c8fff0'})}
-function dunOnKill(e){const F=FOES[e.kind];if(!F)return;
+function dunOnKill(e){const F=FOES[e.kind];if(!F)return;if(F.cast&&RUN&&RUN.oracle&&Math.random()<.4)oracleQuip(e,true);
  if(e.kind==='puffcap'&&!e.popped){e.popped=true;puffBurst(e,false)}
  if(F.split&&RUN.phase==='fight')for(const s of[-1,1]){const m=spawnFoe(F.split,e.x+s*7,e.y+R(-3,3),false);m.born=.25}}
 
@@ -2181,7 +2188,8 @@ function dunAmbience(S){for(let i=0;i<10;i++){const px=(i*67+RUN.chamber*31)%(W-
 
 /* ---------------- the track, on screen ---------------- */
 function trackStrip(y,w,labels){const T=RUN&&RUN.track;if(!T)return;const n=T.length,x0=(VW-w)/2,step=w/(n-1),cur=RUN.chamber-1;
- for(let a=0;a<3;a++){const S=STRATA.find(s=>s.id===T[a*4].st)||STRATA[a*2],xa=x0+a*4*step-4,xb=x0+(a*4+3)*step+4;r(S.col,xa,y-1,xb-xa,2);if(labels)ctext(S.n,y-17,1,S.col,'#120a18',(xa+xb)/2)}
+ /* one bar per stratum, however long each one runs (the Oracle's run has five chambers of tunnel and a garden) */
+ for(let i=0;i<n;){let j=i;while(j+1<n&&T[j+1].st===T[i].st)j++;const S=STRATA.find(s=>s.id===T[i].st)||STRATA[0],xa=x0+i*step-4,xb=x0+j*step+4;r(S.col,xa,y-1,xb-xa,2);if(labels)ctext(S.n,y-17,1,S.col,'#120a18',(xa+xb)/2);i=j+1}
  T.forEach((t,i)=>{const x=Math.round(x0+i*step),G=STAGES[t.ty],big=t.ty==='boss',s=big?8:6,past=i<cur,on=i===cur;
   if(on){r('#ffffff',x-s/2-2,y-s/2-2,s+4,s+4)}r('#120a18',x-s/2-1,y-s/2-1,s+2,s+2);r(past?'#4a4258':G.c,x-s/2,y-s/2,s,s);
   if(t.elite&&!past)r('#f8d030',x-1,y-s/2-4,2,2)});
@@ -2685,6 +2693,196 @@ function epDeathPick(force){RD.rndLast=RD.rndLast||[];if(!force&&Math.random()>.
  if(!C.length&&RD.rndLast.length>2){const keep=RD.rndLast.slice(0,2);const saved=RD.rndLast;RD.rndLast=keep;const j=epDeathPick(true);RD.rndLast=saved;return j}
  if(!C.length)return-1;let r=Math.random()*tot;for(const [i,w] of C){r-=w;if(r<=0)return i}return C[C.length-1][0]}
 /* =====================================================================
+   ROOTDEEP 64 — THE ORACLE'S HOURS (the last run)
+   After your first escape an hourglass stands by the Root Door. Turn it
+   and the run goes somewhere else: five chambers of his tunnels (sand,
+   stopped clocks, and the cast of Pocket Lantern vs Mistake Bay, whom he
+   has borrowed for the evening), then his Hour Garden, where David, the
+   Oracle of Time, gets down off his throne to fight you. Again. For the
+   Nth time: the game counts. Win or lose, he turns the clock back.
+   His voice and history follow Guttercrown: the Great Conflict, the
+   hourglass houses thrown out of both kingdoms in a week, the homeland
+   he means to make of the realm with himself on top, and the dying-is-a-
+   signature law. Everything here is in this file; the rest of the game
+   only calls in (look for "oracle" in game.js, models.js and ui.js).
+   ===================================================================== */
+const ORACLE_N='DAVID';
+BOSSES.push({id:'oracle',n:'DAVID, ORACLE OF TIME',s:'DAVID',hp:1500,sp:40,dmg:17,r:10,c:'#9ffcff'});
+const OBX=BOSSES.length-1;
+STRATA.push({id:'hours',act:3,variant:true,n:"THE ORACLE'S TUNNELS",col:'#e8c070',room:'hours',L:[[.3,.88,.42],[.98,.84,.58],[.5,.42,.32],'#120c04'],pool:[],deb:['rock','shard','rock'],amb:'dust',ob:[.62,.52,.32]},
+ {id:'hourgarden',act:3,variant:true,n:'THE HOUR GARDEN',col:'#c8a0ff',room:'garden',L:[[.32,.9,.5],[.86,.8,.98],[.42,.38,.56],'#0a0812'],pool:[],deb:['tuft','shroom','tuft'],amb:'motes',ob:[.6,.5,.8],boss:'DAVID, ORACLE OF TIME',minion:'c_mort'});
+VARNAMES.hours=['THE TICKING HALL','THE SAND STAIR','THE STOPPED CLOCKS','THE WAITING ROOM'];
+VARNAMES.hourgarden=['THE HOUR GARDEN','THE HOUR GARDEN','THE HOUR GARDEN','THE HOUR GARDEN'];
+/* ---------- the borrowed cast ---------- */
+/* look: skin, hair (buzz bob bald curly pony spike comb bun), hc, hat (cap sun visor wide helmet hood band), hatc, top, top2, pant, dress, s(scale)
+   b: how they fight (the game's own behaviours); w: what they swing; q: what they say on the way in; d: what they say on the way out */
+const OCAST={
+ zeke:{n:'ZEKE',b:'shoot',hp:30,sp:30,dmg:8,c:'#e0a820',w:'kbd',L:{skin:'#f2c9a0',hair:'buzz',hc:'#f0e0a0',top:'#e0a820',pant:'#6a4aa8',glasses:1},q:["I PUSHED TO MAIN FROM THE CAR.","CLOSING YOU AS WON'T FIX.","YOU'RE A MERGE CONFLICT WITH LEGS."],d:["IT WORKED IN STAGING."]},
+ june:{n:'JUNE',b:'chase',hp:34,sp:42,dmg:9,c:'#e86a5a',w:'pan',L:{skin:'#e8b088',hair:'bob',hc:'#201820',hat:'sun',hatc:'#f0d890',top:'#e86a5a',pant:'#4a78b8'},q:["GROWS IT. COOKS IT. ENDS IT.","I BROUGHT THE SKILLET. YOU KNOW WHY."],d:["SAVE ME A PLATE."]},
+ brick:{n:'BRICK',b:'charge',hp:58,sp:31,dmg:12,c:'#20a0a8',w:'plunger',L:{skin:'#f0c0a0',hair:'bald',hc:'#a04020',hat:'visor',hatc:'#f06828',top:'#20a0a8',pant:'#20a0a8',s:1.12},q:["DRAIN DADDIES, BRO. ALL GAS.","I'VE CLEARED WORSE THAN YOU OUT OF A U-BEND."],d:["BRO. BRO. BRO."]},
+ gary:{n:'GARY',b:'shield',hp:62,sp:24,dmg:10,c:'#b08850',w:'pan',L:{skin:'#d8a880',hair:'buzz',hc:'#403020',hat:'cap',hatc:'#c83838',top:'#b08850',pant:'#404858',s:1.1},q:["I DRIVE THE VAN.","THAT'S MY WHOLE PART. THE VAN."],d:["WHO'S DRIVING THE VAN NOW."]},
+ vern:{n:'VERN',b:'lunge',hp:36,sp:38,dmg:10,c:'#c83030',w:'stick',L:{skin:'#d8b090',hair:'pony',hc:'#989898',top:'#c83030',pant:'#505860'},q:["UNIMPRESSED SINCE FOREVER.","PUMP FOUR'S BROKE. SO ARE YOU."],d:["TWO STARS."]},
+ desmond:{n:'DESMOND',b:'blink',hp:28,sp:36,dmg:8,c:'#a8d838',w:'fork',L:{skin:'#a87048',hair:'buzz',hc:'#181010',hat:'band',hatc:'#ffffff',top:'#a8d838',pant:'#a8d838'},q:["ONE QUESTION.","QUICK QUESTION. ONE QUESTION.","OKAY BUT ONE QUESTION."],d:["...ONE MORE QUESTION."]},
+ volt:{n:'VOLT',b:'orbit',hp:26,sp:36,dmg:8,c:'#f06828',w:'stick',L:{skin:'#c89068',hair:'spike',hc:'#28e0e0',top:'#f06828',pant:'#181820'},q:["THIS IS CONTENT.","SMASH THAT LIKE. SMASH YOU."],d:["CLIP IT. CLIP IT."]},
+ hank:{n:'HANK',b:'shield',hp:66,sp:22,dmg:11,c:'#b06038',w:'sign',L:{skin:'#c89870',hair:'bald',hc:'#d0d0d0',hat:'wide',hatc:'#786048',top:'#b06038',pant:'#584838'},q:["WATCH THE ROAD.","I HAVE OPINIONS ABOUT BOULDERS."],d:["THAT WAS A BOULDER-TYPE HIT."]},
+ todd:{n:'OFFICER TODD',b:'chase',hp:40,sp:36,dmg:10,c:'#58783a',w:'stick',L:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',hat:'helmet',hatc:'#486830',top:'#58783a',pant:'#58783a'},q:["I'M NOT SURE ABOUT ANY OF THIS.","PLEASE STOP. I MEAN IT. I THINK."],d:["I KNEW IT."]},
+ glenn:{n:'MAYOR GLENN',b:'orbit',hp:30,sp:32,dmg:8,c:'#b8a8e8',w:'fork',L:{skin:'#f4d0b8',hair:'comb',hc:'#c8c8d0',top:'#b8a8e8',pant:'#b8a8e8',s:.9},q:["MAYOR. AGAIN.","I CUT THE RIBBON ON THIS TUNNEL."],d:["RE-ELECT ME."]},
+ trish:{n:'TRISH',b:'charge',hp:48,sp:33,dmg:12,c:'#d84878',w:'pan',L:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#d84878',pant:'#303040'},q:["UP SINCE FOUR.","FEAR ME."],d:["FINALLY. A NAP."]},
+ pappy:{n:'PAPPY',b:'chase',hp:70,sp:18,dmg:13,c:'#a0a0b0',w:'stick',L:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',top:'#a0a0b0',pant:'#605850',s:.92,beard:'#f0f0f0'},q:["THIS WAS THREE TENTS ONCE.","BACK IN MY DAY WE DIED PROPERLY."],d:["...THREE TENTS."]},
+ edric:{n:'EDRIC SORREL',b:'shoot',hp:30,sp:28,dmg:8,c:'#7a3ab0',w:'stamp',L:{skin:'#e8b890',hair:'spike',hc:'#e8c040',top:'#f0ece0',pant:'#302830'},q:["THE CLERK WILL SEE YOU NOW.","STAMPED. DENIED."],d:["FILE A COMPLAINT."]},
+ mama:{n:'MAMA',b:'charge',hp:50,sp:34,dmg:12,c:'#7a2434',w:'pan',L:{skin:'#e8b890',hair:'bun',hc:'#2e1e1a',top:'#7a2434',pant:'#34486c'},q:["DON'T MAKE ME TURN THIS YUKON AROUND.","USE YOUR INSIDE FISTS."],d:["I HAVE BEEN UP SINCE FOUR."]},
+ corbin:{n:'CORBIN',b:'blink',hp:26,sp:40,dmg:8,c:'#d83c8c',w:'fork',L:{skin:'#b07850',hair:'buzz',hc:'#1c1410',top:'#d83c8c',pant:'#d83c8c'},q:["CAN I GET A KISS?","...CAN I GET A KISS?"],d:["NO KISS?"]},
+ gasguy:{n:'GAS GUY',b:'shoot',hp:30,sp:28,dmg:8,c:'#c83030',w:'stick',L:{skin:'#d8b090',hair:'pony',hc:'#787878',hat:'cap',hatc:'#c83030',top:'#c83030',pant:'#505860'},q:["TWO STARS.","AIR IS FREE. THIS ISN'T."],d:["WOULD NOT RECOMMEND."]},
+ nexx:{n:'NEXX',b:'orbit',hp:26,sp:38,dmg:8,c:'#28c8d8',w:'stick',L:{skin:'#c89068',hair:'spike',hc:'#f0f0f0',top:'#181820',top2:'#28c8d8',pant:'#181820'},q:["LINK IN BIO.","I DO NOT WALK ANYWHERE."],d:["FOUR HUNDRED UNREAD."]},
+ ruby:{n:'RUBY',b:'chase',hp:18,sp:56,dmg:6,c:'#f0a0c8',w:'',L:{skin:'#f4cfb0',hair:'bun',hc:'#5a3a24',top:'#f0a0c8',pant:'#141018',s:.66},q:["NO NAP!","MINE!"],d:["(RUBY GIGGLES.)"]},
+ bottie:{n:'LIL BOTTIE',b:'shoot',hp:34,sp:28,dmg:8,c:'#40a0ff',w:'',L:{skin:'#b8c0cc',hair:'bald',hc:'#b8c0cc',top:'#3a4050',pant:'#3a4050',robot:1},q:["HELLO. I AM HERE TO HELP. MOSTLY WITH PUNCHING.","RATE LIMIT REACHED. FOR YOU."],d:["SMILE.EXE COMPLETE."]},
+ kael:{n:'KAEL BRENNICK',b:'lunge',hp:44,sp:40,dmg:11,c:'#ff5a4a',w:'sign',L:{skin:'#e8b890',hair:'spike',hc:'#2a2420',top:'#3a3440',top2:'#5a5060',pant:'#28242c'},q:["I CAME UP A LIFT SHAFT. I COME DOWN LIKE ONE.","BALANCED."],d:["EVERY BREATH IS HERS."]},
+ algo:{n:'THE ALGORITHM',b:'blink',hp:42,sp:34,dmg:10,c:'#ff4040',w:'',L:{skin:'#f4f4f8',hair:'bald',hc:'#181020',top:'#181020',top2:'#3a1840',pant:'#181020',dress:1,s:1.12},q:["NOBODY LEAVES. THERE IS ALWAYS ONE MORE.","I HAVE SEEN YOUR SCREEN TIME. DELICIOUS."],d:["THEY ALWAYS SCROLL BACK."]},
+ mort:{n:'MORT THE ORACLE',b:'blink',hp:40,sp:32,dmg:9,c:'#6a58a8',w:'hglass',L:{skin:'#d8b8a0',hair:'bald',hc:'#ffffff',hat:'hood',hatc:'#6a58a8',top:'#4a3a78',top2:'#6a58a8',pant:'#4a3a78',dress:1,beard:'#ffffff'},q:["NEVER ONCE LATE.","I ALSO DO TIME. ON A SMALLER SCALE."],d:["...LATE. FOR ONCE."]}};
+const OPOOL=[['zeke','june','vern','gary','todd','ruby','desmond','glenn'],['brick','trish','mama','hank','gasguy','edric','corbin','nexx'],['kael','algo','volt','pappy','bottie','mort','brick','trish']];
+for(const id in OCAST){const c=OCAST[id];FOES['c_'+id]={n:c.n,hp:c.hp,sp:c.sp,dmg:c.dmg,r:6,c:c.c,b:c.b,cast:id};FOECOST['c_'+id]=c.hp>55?3:c.hp>35?2:1}
+/* ---------- David's lines ---------- */
+const DLOOP=n=>n+(n%100>=11&&n%100<=13?'TH':['TH','ST','ND','RD','TH','TH','TH','TH','TH','TH'][n%10]);
+const DINSULT={WILL:["The developer. Ships it broken, calls it a feature. I have met clocks with more initiative.","Vilhelm. In another hour you were a king with a sword and a jaw. In this one you push to main. Tragic. Hilarious."],
+ ERIN:["The gardener. In another hour they called you Queen, with wings. I preferred the wings. They burned so prettily.","Pull your weeds, Your Majesty. I am the weed. I am the whole field."],
+ LOUIE:["They sent the DOG. To ME. I have outlived empires, and they send a dog. Sit. ...Did it sit? It did not sit.","Down, mutt. Heel. HEEL. Gods, even the dog will not kneel."],
+ MARCUS:["The plumber. Wonderful. Something in my tunnels finally smells worse than the tunnels.","Hate me, pet, go on. I have been hated by kings. You are a very small hater."]};
+/* chamber by chamber, the history comes out a piece at a time (as it does in his cellar) */
+const DLORE=[
+ ["Welcome to my hours, meat. Everything in these tunnels is mine: the sand, the clocks, the guests. Especially the guests.","I borrowed some idiots from another show. Do not thank me. Die on them."],
+ ["Eleven years the two crowns butchered each other, and for eleven years my house turned the clocks back for both of them.","Unmade their defeats. Sold them the same victory twice. And how did they thank us?"],
+ ["One clause. Both crowns signed it without arguing, for the first time in eleven years: the hourglass houses go. Out. In a week. Like dogs.","Every name on that treaty is written in my book. I read it at bedtime."],
+ ["I tell the families it will be a homeland for the hourglass houses. And it will be. Mine. With all of them very grateful underneath it.","The throne, the queen's pretty wings over my fireplace, and a realm that finally knows its place, which is below me."],
+ ["Under a law older than both your crowns, to be raised from death three times by the same hand is consent. Dying is a signature.","You have died for me so many times, pet. In triplicate. In your own blood. I keep the copies."]];
+const DGARDEN=["Ah. My garden. The flowers are real. That is the worst part, for you.","My garden. Wipe your feet. You are tracking peasant in.","Back in my garden. You never learn, and I never tire of it."];
+const DINTRO=n=>n<=1?"So. You climbed all the way down to my throne. David, Oracle of Time. Grand ruler of everything that ticks, which is everything. Kneel, or do not. I will win either way.":
+ ["For the "+DLOOP(n)+" time. Do you know how much I love a number that keeps going up?","Again? The "+DLOOP(n)+" time. I keep count. I always keep count.","Here we are. The "+DLOOP(n)+" time. Get off your knees, it is no fun if you start there."][n%3];
+const DPROC=['KNEEL.','I AM SUPREME.','EVERY HOUR IS MINE.','THE REALM SIMPLY HAS NOT BEEN TOLD YET.','I DO NOT LOSE. I REWIND.','BOW. LOWER.'];
+const DWIN=["Lovely. Truly. You beat me. Now watch what that is worth.","Oh, well DONE. Let me just... fix that.","You won. How nice for you. I will have that back now."];
+const DLOSE=["Again? You die like you are being paid for it. You are not.","Up, you useless streak of nothing. Do it again. I have all the time there is.","That is another one in the book. Gold ink. MY book."];
+BOSSSAY.oracle={intro:'(placeholder)',p2:"Do you feel that? That is me, letting you think you are winning.",p3:"ENOUGH. I am the grand ruler of every hour that has ever happened. You are a rounding error.",down:"No. No, no. That is not how this hour goes."};
+BOSSKEEP.oracle={WILL:["Whatever he did to the clocks, I'm undoing it. That's literally my job.","Shipped it. ...Why is the clock spinning?"],ERIN:["You don't own the hours, David. Nobody owns the hours. They just grow.","There. Now rest. ...Why are the flowers closing?"],LOUIE:["GRRRR. (The hat man. He does not like the hat man.)","WHINE? (He won. Why is everything going backwards?)"],MARCUS:["Bro, you monologue more than Scout. And Scout monologues to MOSS.","Petty? I'll show you petty. ...Wait. Wait, no. NO. Not the clock."]};
+/* ---------- the run ---------- */
+const oracleOpen=()=>(RD.stats.escapes||0)>=1;
+function oracleState(){RD.oracle=RD.oracle||{n:0,wins:0,losses:0,runs:0};return RD.oracle}
+function oracleTrack(){const T=[];const tys=['fight','swarm','fight','pit','fight'],el=[false,false,true,false,true];
+ tys.forEach((ty,i)=>{const L=LAYS[ty];T.push({ch:i+1,act:3,st:'hours',ty,elite:el[i],lay:i===0?'open':L[(Math.random()*L.length)|0]})});
+ T.push({ch:6,act:3,st:'hourgarden',ty:'boss',lay:'scatter'});return T}
+/* chamber n: the borrowed cast fills the pool, David talks */
+function oracleChamber(ch){RUN.relic=null;RUN.qitem=null;RUN.ghostNpc=null;RUN.engine=null;RUN.split=null;RUN.twins=null;
+ const S=stratumOf();S.pool=OPOOL[Math.min(2,Math.floor((ch-1)/2))].map(k=>'c_'+k);
+ const L=lead(),O=oracleState();
+ if(ch<=5){const l=DLORE[ch-1];subLater(.6,ORACLE_N,ch===1&&L&&Math.random()<.6?DINSULT[L.char][O.runs%2]:l[0],4,'#9ffcff');subLater(5,ORACLE_N,l[1],4,'#9ffcff')}
+ else subLater(.6,ORACLE_N,DGARDEN[O.n%DGARDEN.length],3.4,'#9ffcff')}
+/* the Guardian: he comes down off his throne */
+function oracleSpawn(e){const O=oracleState();O.n++;rdSave();e.y=30;e.desc=1.7;e.rewound=1;BOSSSAY.oracle.intro=DINTRO(O.n)}
+/* a borrowed cast member arriving, and leaving */
+function oracleQuip(e,dying){const F=FOES[e.kind];if(!F||!F.cast)return;const c=OCAST[F.cast],L=dying?c.d:c.q;if(!L||!L.length)return;
+ if(!dying&&(RUN.quipT||0)>0)return;RUN.quipT=2.2;ftext(e.x,e.y-22,c.n+': '+L[(Math.random()*L.length)|0],c.c)}
+function oracleTick(dt){if(!RUN||!RUN.oracle)return;if(RUN.quipT>0)RUN.quipT-=dt;
+ for(const e of RUN.enemies)if(FOES[e.kind]&&FOES[e.kind].cast&&!e.said&&!(e.born>0)){e.said=1;if(Math.random()<.45)oracleQuip(e,false)}
+ const O=RUN.or;if(!O)return;
+ /* the clock hands sweep the garden */
+ if(O.hands>0){O.hands-=dt;O.ha+=dt*(O.fast?1.25:.9);const b=RUN.boss;if(!b){O.hands=0;return}
+  for(const p of PL){if(p.down||p.inv>0||p.dashT>0||(p.handCd||0)>0){if(p.handCd>0)p.handCd-=dt;continue}
+   for(let k=0;k<O.nh;k++){const a=O.ha+k*6.283/O.nh,dx=p.x-b.x,dy=p.y-b.y,along=dx*Math.cos(a)+dy*Math.sin(a),off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));
+    if(along>8&&along<150&&off<6){p.handCd=.7;RUN.hitBy='oracle';damagePlayer(p,b.dmg*.7);if(!RUN)return;break}}}}}
+/* time, stopped: keepers who are not dashing freeze where they stand */
+function oracleFreeze(t){for(const p of PL)if(!p.down&&!(p.dashT>0)){p.frozenT=t;p.vx=p.vy=0}RUN.flash=.25;snd(1760,.05,220,'square',.05)}
+/* his fight: stop time, sweep the clock hands, drop the sand, rewind himself, call the cast */
+function oracleAI(e,dt,T,radial,aimed){const O=RUN.or||(RUN.or={hands:0,ha:0,nh:2,fast:false});
+ if(e.desc>0){e.desc-=dt;e.mv=1;e.y=lerp(e.y,72,Math.min(1,dt*1.6));e.yaw=0;if(e.desc<=0){say2('THE ORACLE STEPS DOWN',1.6);e.bt=1.4}return}
+ if(e.phase>e.rewound){e.rewound=e.phase;e.hp=Math.min(e.max,e.hp+e.max*.12);RUN.flash=.5;RUN.shake=3;say2('HE TURNS HIS OWN CLOCK BACK',2);ftext(e.x,e.y-34,'+'+Math.round(e.max*.12),'#9ffcff');snd(880,.4,110,'sawtooth',.08);O.fast=e.phase>=3;O.nh=e.phase>=3?3:2}
+ if(e.state===1){e.t-=dt;e.yaw=Math.atan2(T.x-e.x,T.y-e.y);
+  if(e.t<=0){e.state=0;RUN.hazards.push({x:e.x+Math.sin(e.yaw)*20,y:e.y+Math.cos(e.yaw)*20,t:.05,t0:.05,r:30,dmg:e.dmg*1.2,from:'foe',instant:true});RUN.shake=4;snd(110,.25,55,'sawtooth',.08)}return}
+ if(O.hands>0){foeMove(e,dt,W/2,H*.45,e.sp*.5);return}
+ foeMove(e,dt,T.x,T.y,e.sp*(e.phase===3?1.2:.9));
+ if(e.bt<=0){e.bt=e.phase===3?2.8:e.phase===2?3.4:4;const roll=Math.random();
+  if(Math.random()<.3)say2(DPROC[(Math.random()*DPROC.length)|0],1.3);
+  if(roll<.24){ /* STOP. then he is beside you with the staff up */
+   oracleFreeze(.7);say2('STOP.',1);const a=Math.atan2(e.y-T.y,e.x-T.x);e.x=clamp(T.x+Math.cos(a)*24,24,W-24);e.y=clamp(T.y+Math.sin(a)*24,40,H-20);collide(e,e.r);burst(e.x,e.y,'#9ffcff',10,30);e.state=1;e.t=.85}
+  else if(roll<.44){O.hands=e.phase>=2?4:3;O.ha=Math.random()*6.283;say2('THE HANDS OF THE CLOCK',1.4);snd(300,.3,600,'triangle',.05)}
+  else if(roll<.64){for(const p of alive())for(let i=0;i<(e.phase>=2?3:2);i++)RUN.hazards.push({x:clamp(p.x+R(-30,30),20,W-20),y:clamp(p.y+R(-24,24),40,H-16),t:1.1+i*.25,t0:1.1+i*.25,r:18,dmg:e.dmg*.9,from:'foe'});say2('THE SAND FALLS',1.2)}
+  else if(roll<.8&&RUN.enemies.length<5){const S=stratumOf(),pool=OPOOL[2];for(let i=0;i<(e.phase>=2?3:2);i++){const k='c_'+pool[(Math.random()*pool.length)|0];spawnFoe(k,clamp(e.x+R(-30,30),24,W-24),clamp(e.y+R(-12,20),40,H-30),false)}say2('HE CALLS THE CAST BACK ON',1.4)}
+  else if(e.phase>=2)radial(e.phase===3?14:11);else aimed(5,140)}}
+/* the clock turns back: win or lose */
+function oracleReset(){RUN.rs={t:0};const O=oracleState();O.wins++;rdSave();RUN.enemies=[];RUN.eprojs=[];RUN.hazards=[];RUN.doors=[];
+ sub(ORACLE_N,DWIN[O.wins%DWIN.length],3,'#9ffcff');for(const p of PL)p.inv=99}
+function oracleResetTick(dt){const r=RUN.rs;r.t+=dt;for(const p of PL){p.vx=p.vy=0}
+ if(r.t>1.6&&!r.flash){r.flash=1;RUN.flash=1;RUN.shake=6;snd(1046,.6,130,'sawtooth',.09);later(()=>snd(523,.6,65,'sawtooth',.08),300)}
+ if(r.t>6.2)oracleEnd(true)}
+function oracleEnd(won){runTally();const O=oracleState();if(!won)O.losses++;O.runs++;
+ RD.lastRun={oracle:1,won,loop:O.n,biome:2,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:RUN.chamber,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,spr:bankBuds()};
+ RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;RUN=null;rdSave();overT=0;state=won?'win':'over';snd(196,.5,49,'sawtooth',.08)}
+function oracleOverLine(L){return L.won?"\"You beat me. Charming. I have put it back.\"  —  DAVID":"\""+DLOSE[(L.loop||0)%DLOSE.length]+"\"  —  DAVID"}
+/* ---------- looks ---------- */
+function oracleHead(L){return b=>{const hc=L.hc,sh=shade(hc,.75);
+ if(L.hair==='buzz')b.sph(0,6.6,-.2,5.3,3.5,5.2,8,5,sh,hc);
+ else if(L.hair==='bob'){b.sph(0,5.9,-.6,5.8,5.2,5.4,8,6,sh,hc);b.box(-4.6,3.4,.6,1.4,4.2,3,sh,hc);b.box(4.6,3.4,.6,1.4,4.2,3,sh,hc)}
+ else if(L.hair==='curly'){for(const[x,y,z]of[[-3,7,-1],[3,7,-1],[0,8.2,-.4],[-4.4,4.6,-1.6],[4.4,4.6,-1.6],[0,6.4,-3.4]])b.sph(x,y,z,2.6,2.6,2.6,6,4,sh,hc)}
+ else if(L.hair==='pony'){b.sph(0,6.4,-.4,5.4,3.8,5.3,8,5,sh,hc);b.box(0,4,-5.6,1.8,4.4,1.8,sh,hc)}
+ else if(L.hair==='spike'){b.sph(0,6.4,-.2,5.3,3.7,5.2,8,5,sh,hc);for(let i=-2;i<=2;i++)b.box(i*1.8,9.2,0,1.2,2.4,1.2,sh,hc)}
+ else if(L.hair==='comb'){b.sph(0,6.5,-.4,5.4,3.7,5.3,8,5,sh,hc);b.box(-1.2,8.4,1,5,1.2,6,sh,hc)}
+ else if(L.hair==='bun'){b.sph(0,6.2,-.5,5.5,4.4,5.4,8,5,sh,hc);b.sph(0,9.6,-2.2,2.4,2.4,2.4,6,4,sh,hc)}
+ if(L.beard)b.box(0,1.4,3.6,6.4,3.4,2.4,shade(L.beard,.8),L.beard);
+ if(L.glasses){b.box(-1.9,4.6,4.9,2.3,1.6,.4,'#202028');b.box(1.9,4.6,4.9,2.3,1.6,.4,'#202028')}
+ if(L.robot)b.box(0,4.6,4.9,6,1.4,.5,'#40a0ff');
+ const hc2=L.hatc;if(!L.hat)return;const s2=shade(hc2,.75);
+ if(L.hat==='cap'){b.sph(0,7,-.2,5.6,3,5.4,8,4,s2,hc2);b.box(0,6.2,4.8,6,.8,3.4,s2,hc2)}
+ else if(L.hat==='sun'||L.hat==='wide'){b.cyl(0,7,0,9,9,.8,10,s2,hc2);b.cyl(0,8.2,0,5,4.6,3,8,s2,hc2)}
+ else if(L.hat==='visor'){b.box(0,7.2,1,10.4,1.4,10.4,s2,hc2);b.box(0,6.6,5.6,7,.6,3,s2,hc2)}
+ else if(L.hat==='helmet')b.sph(0,7,-.2,6,4.2,6,8,5,s2,hc2);
+ else if(L.hat==='hood'){b.sph(0,6.4,-1,6.4,6,6.4,8,6,s2,hc2)}
+ else if(L.hat==='band')b.box(0,7.6,0,11,1.2,11,s2,hc2)}}
+function oracleMeshes(){if(MESH.hglass)return;let b;
+ for(const id in OCAST){const L=OCAST[id].L;CAST['C_'+id.toUpperCase()]=human({top:L.top,top2:L.top2||shade(L.top,1.25),pant:L.pant,skin:L.skin,dress:L.dress,sleeve:L.dress?L.top:undefined,sleeve2:L.dress?(L.top2||L.top):undefined,head:oracleHead(L)})}
+ /* David: a dark robe with gold at the hem, white hair, a wide hat with a gold band */
+ CAST.DAVID=human({dress:1,top:'#2a1a3a',top2:'#4a2e66',pant:'#1a1024',sleeve:'#2a1a3a',sleeve2:'#4a2e66',belt:'#f0c95a',skin:'#e8c8b0',head:b=>{b.sph(0,5.4,-1,5.8,5.4,5.5,8,6,'#c8c0d8','#f0ecf8');b.box(0,1.2,3.4,5.4,3.6,2.2,'#c8c0d8','#f0ecf8');b.cyl(0,8.4,0,10.5,10.5,.8,12,'#1a1024','#2a1a3a');b.cyl(0,10.6,0,5.4,4.4,4.4,10,'#1a1024','#2a1a3a');b.cyl(0,9.2,0,5.5,5.5,.9,10,'#f0c95a','#fff0a8')}});
+ b=new MB();b.box(0,0,6,.8,.8,14,'#3a2a20');b.cyl(0,0,13.6,2.4,.3,2.4,8,'#f0c95a','#fff0a8');b.cyl(0,0,15.4,.3,2.4,2.4,8,'#f0c95a','#fff0a8');b.box(0,0,13,3.4,.5,.5,'#f0c95a');b.box(0,0,16,3.4,.5,.5,'#f0c95a');MESH.hglass=b.done();
+ b=new MB();b.box(0,0,4.5,.7,.7,8,'#5a4a3a');b.box(0,0,9,3.4,3.4,.8,'#8a8a92','#c8c8d0');MESH.w_pan=b.done();
+ b=new MB();b.box(0,0,5,.7,.7,12,'#7a5a3a');b.cyl(0,0,11,2.6,1.4,2.8,8,'#c83030','#f05050');MESH.w_plunger=b.done();
+ b=new MB();b.box(0,0,5,.7,.7,11,'#9a9aa2');b.cyl(0,0,11.4,3.2,3.2,.6,8,'#c83030','#f05050');MESH.w_sign=b.done();
+ b=new MB();b.box(0,0,5.5,.8,.8,11,'#5a4a3a','#8a6a48');MESH.w_stick=b.done();
+ b=new MB();b.box(0,0,3.5,.5,.5,7,'#c8c8d0');b.box(0,0,7.5,1.4,.3,2,'#c8c8d0');MESH.w_fork=b.done();
+ b=new MB();b.box(0,0,3,5,.9,2.4,'#303040');b.box(0,.6,3,4.4,.3,1.8,'#e0e0e8');MESH.w_kbd=b.done();
+ b=new MB();b.box(0,0,2.4,.8,.8,3,'#7a3ab0');b.box(0,0,4.6,2.6,2.6,1.6,'#4a2070');MESH.w_stamp=b.done();
+ /* the hourglass at the Hearth, and the throne in the garden */
+ b=new MB();b.cyl(0,1,0,7,7,2,10,'#3a2a20','#5a4030');b.cyl(0,23,0,7,7,2,10,'#3a2a20','#5a4030');for(const[x,z]of[[-5.4,0],[5.4,0],[0,-5.4],[0,5.4]])b.box(x,12,z,1,22,1,'#5a4030');
+ b.cyl(0,6.5,0,5.6,.6,9,10,'#c8e8f0','#e8fcff');b.cyl(0,17.5,0,.6,5.6,9,10,'#c8e8f0','#e8fcff');b.cyl(0,4.4,0,4.8,2.4,4.6,10,'#d8b060','#f0d080');MESH.hourglass=b.done();
+ b=new MB();b.box(0,4,0,22,8,14,'#2a1a3a','#4a2e66');b.box(0,18,-6,22,28,3,'#2a1a3a','#4a2e66');b.box(-11,10,0,3,12,14,'#f0c95a','#fff0a8');b.box(11,10,0,3,12,14,'#f0c95a','#fff0a8');
+ b.cyl(0,34,-6,7,7,1.2,12,'#f0c95a','#fff0a8');b.box(0,34,-5.2,.8,6,.6,'#1a1024');b.box(1.6,34,-5.2,3.2,.8,.6,'#1a1024');b.box(0,1,7,30,2,6,'#3a2a44','#5a4a68');MESH.throne=b.done();
+ b=new MB();b.sph(0,4,0,5,4.4,5,8,5,'#2a5a20','#3a7a2a');for(const[x,y,z]of[[-2,7,1],[2.4,6.6,-1],[0,7.6,-2],[1,6.4,2.6]])b.sph(x,y,z,1.6,1.6,1.6,6,4,'#c83050','#f05070');MESH.rosebush=b.done()}
+/* a borrowed cast member, standing in for a foe */
+function oracleDrawFoe(e,o,rise){oracleMeshes();const F=FOES[e.kind],c=OCAST[F.cast],sc=(c.L.s||1)*(e.elite?1.3:1);
+ shadow(e.x,e.y,e.r*1.3);let y=-(1-rise)*14,dying=e.dyT!==undefined;
+ const S=drawCast('C_'+F.cast.toUpperCase(),e.x,e.y,e.yaw||0,{id:'cf'+(e.uid||(e.uid=++oracleDrawFoe.n)),scale:sc*(dying?Math.max(.1,1-e.dyT):1),y:y+(dying?Math.sin(e.dyT*3.14)*10:0),add:o.add,c:o.c,
+  weapon:c.w?'w_'+(c.w==='hglass'?'stick':c.w):null,atk:e.state===2||(e.spit>0)?.5:-1,wind:e.state===1,hurt:e.flash>0?1-e.flash/.12:-1});
+ if(c.w==='hglass')sprite(e.x,22*sc,e.y,6,hex('#9ffcff'),.7,true);
+ if(e.elite&&!dying)sprite(e.x,22*sc,e.y,4.5,hex('#f8d030'),1,true);
+ if(e.root>0){mPush();mT(e.x,.4,e.y);mS(e.r+3);drawT(MESH.ring,{c:hex('#58c048'),a:.8,unlit:true});mPop()}
+ if(e.burn>0)sprite(e.x+R(-2,2),12+R(0,4),e.y,7,hex('#f8a040'),.8,true)}
+oracleDrawFoe.n=0;
+/* David himself, and his garden */
+function oracleDrawBoss(e,o,rise){oracleMeshes();const x=e.x,z=e.y;shadow(x,z,11);
+ const sitting=(RUN.cut&&RUN.cut.boss)||e.born>0;
+ drawCast('DAVID',x,z,e.yaw||0,{id:'david',scale:1.6,c:o.c||(e.chill>0?[.6,.8,1.2]:null),add:(o.add||0)+(e.state===1?.25:0),weapon:'hglass',wind:e.state===1,cast:e.state===1?.4:-1,hurt:e.flash>0?1-e.flash/.12:-1,y:sitting?6:0});
+ sprite(x,40,z+2,8,hex('#9ffcff'),.5+.3*Math.sin(time*5),true);
+ if(e.state===1){mPush();mT(x+Math.sin(e.yaw)*20,.5,z+Math.cos(e.yaw)*20);mS(30);drawT(MESH.ring,{c:hex('#9ffcff'),a:.5+.4*Math.sin(time*24),unlit:true});mPop()}
+ const O=RUN.or;if(O&&O.hands>0){for(let k=0;k<O.nh;k++){const a=O.ha+k*6.283/O.nh;for(let s=12;s<150;s+=7)sprite(x+Math.cos(a)*s,6,z+Math.sin(a)*s,6,hex(k?'#f0c95a':'#9ffcff'),.8,true)}}}
+function oracleDrawRoom(){oracleMeshes();const S=stratumOf();
+ if(S.id==='hourgarden'){prop(MESH.throne,W/2,0,22,0,1.2);sprite(W/2,46,20,40,hex('#9ffcff'),.25+.08*Math.sin(time*2),true);
+  for(let i=0;i<10;i++){const x=i<5?16+(i%2)*10:W-16-(i%2)*10,z=50+(i%5)*((H-70)/5);prop(MESH.rosebush,x,0,z,i,1.1)}
+  for(const x of[W/2-60,W/2+60])prop(MESH.hourglass,x,0,30,0,1)}
+ else{for(let i=0;i<4;i++){const x=i%2?18:W-18,z=60+i*((H-90)/3);prop(MESH.hourglass,x,0,z,i,.8)}
+  for(let i=0;i<14;i++){const x=(i*71+RUN.chamber*29)%(W-30)+15,z=44+((i*43+RUN.chamber*13)%(H-60));sprite(x,1+((time*6+i*3)%14),z,2.5,hex('#e8c070'),.5,true)}}}
+/* the clock turning back, over the whole screen */
+function oracleHudReset(){const u=RUN.rs.t;if(u<1.6)return false;const a=clamp((u-1.6)/.6,0,1);r('rgba(6,4,14,'+(.55*a).toFixed(2)+')',0,0,VW,VH);
+ const cx=VW/2,cy=VH*.44,R0=Math.min(VW,VH)*.3;hx.save();hx.globalAlpha=a;hx.strokeStyle='#9ffcff';hx.lineWidth=3;hx.beginPath();hx.arc(cx,cy,R0,0,6.283);hx.stroke();
+ for(let i=0;i<12;i++){const t=i/12*6.283;hx.fillRect(cx+Math.cos(t)*R0*.86-1.5,cy+Math.sin(t)*R0*.86-1.5,3,3)}
+ const sp=-(u-1.6)*9;hx.lineWidth=4;hx.beginPath();hx.moveTo(cx,cy);hx.lineTo(cx+Math.cos(sp)*R0*.75,cy+Math.sin(sp)*R0*.75);hx.stroke();
+ hx.lineWidth=3;hx.strokeStyle='#f0c95a';hx.beginPath();hx.moveTo(cx,cy);hx.lineTo(cx+Math.cos(sp/12)*R0*.5,cy+Math.sin(sp/12)*R0*.5);hx.stroke();hx.restore();
+ hx.globalAlpha=a;ctext('THE CLOCK TURNS BACK',cy+R0+10,3,'#9ffcff','#120a18');ctext('FOR THE '+DLOOP(oracleState().n)+' TIME',cy+R0+34,2,'#f0c95a','#120a18');hx.globalAlpha=1;return true}
+/* =====================================================================
    ROOTDEEP 64 — online play
    Built on the artifact page's `room` capability: everyone with the page
    open can find each other. No server of ours, no app store.
@@ -3043,6 +3241,7 @@ function drawFoe(e){if(e.dyT===undefined){if(e.flash>0&&!e._fl){const[p]=nearKee
  /* rising out of the ground */
  const sink=(1-rise);
  if(k==='boss'){if(RUN&&stratumOf().bossTint)o={add:o.add,c:stratumOf().bossTint};drawBoss(e,o);return}
+ if(FOES[k]&&FOES[k].cast){oracleDrawFoe(e,o,rise);return} /* the borrowed cast (oracle.js) */
  const sc=(e.elite?1.38:1)*1.15;
  const air=e.z||0,hk=e.hitT>0?Math.sin(clamp(e.hitT/.22,0,1)*3.14159):0,[nk,nd]=nearKeeper(e),close=nd<e.r+18;
  shadow(x,z,e.r*1.25*(1-Math.min(.6,air/40)));
@@ -3068,6 +3267,7 @@ function drawFoe(e){if(e.dyT===undefined){if(e.flash>0&&!e._fl){const[p]=nearKee
  if(e.root>0){mPush();mT(x,.4,z);mS(e.r+3);drawT(MESH.ring,{c:hex('#58c048'),a:.8,unlit:true});mPop()}
  if(e.elite)sprite(x,(k==='shade'||k==='wisp'?19:14)*sc+1.5+hov*.5,z,4.5,hex('#f8d030'),1,true)}
 function drawBoss(e,o){const x=e.x,z=e.y,ix=e.bossIx,rise=e.born>0?clamp(1-e.born/.8,0,1):1;
+ if(ix===OBX){oracleDrawBoss(e,o,rise);return}
  if(ix===0){shadow(x,z,17);mPush();mT(x,-(1-rise)*20,z);mRY(e.yaw||0);
   if(e.state===1)mT(R(-.8,.8),0,-3);
   const w=time*(e.mv?9:3);
@@ -3150,6 +3350,7 @@ function buildProps(){let b;
  buildRoom('glass','#3a4658','#56687e','#2a3444',false,'#4a5a70',2.4);
  buildRoom('ossuary','#3a342c','#4c443a','#28221c',false,'#3e362e',2.5);
  buildRoom('garden','#1c3a16','#2a5220','#12280e',false,'#14230f',2.6,true);
+ buildRoom('hours','#3a3020','#4c4030','#2a2216',false,'#3a2e1c',2.6); /* the Oracle's tunnels: sand and brass */
  /* debris */
  b=new MB();b.sph(0,1.6,0,3.4,2.4,2.8,6,4,'#3a3048','#6a5e80');b.sph(2.6,1,1.4,1.8,1.3,1.6,5,3,'#3a3048','#55496b');PROP.rock=b.done();
  b=new MB();for(const[x,z,r]of[[0,0,0],[1.6,.6,.5],[-1.4,.8,-.5],[.4,-1.4,.3]])b.xf(x,0,z,r*.4,0,r*.5).cyl(0,0,0,.7,0,5.4,4,'#3a7a20','#8ade40').rst();PROP.tuft=b.done();
@@ -3225,7 +3426,7 @@ function camFollow(pts,solo,dt,fill){ /* frame the room; lean toward the keepers
  let eye=[CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],at=[CAM.x+sx,4+sy,CAM.z+2];
  /* a chamber's cutscene: low behind the keepers looking into the room, or close on the Guardian, settling into the play camera */
  if(RUN&&RUN.cut){const c=RUN.cut,u=clamp(c.t/c.dur,0,1),k=1-ss(c.boss?.66:.5,.97,u),F=c.boss&&RUN.boss?RUN.boss:null,L=lead();
-  const ce=F?[F.x+Math.sin(time*.4)*10,40,F.y+64]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,12,F.y]:[W/2,8,H*.42];
+  const tall=F&&F.bossIx===OBX,ce=F?[F.x+Math.sin(time*.4)*10,tall?52:40,F.y+(tall?92:64)]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,tall?24:12,F.y]:[W/2,8,H*.42];
   eye=[lerp(eye[0],ce[0],k),lerp(eye[1],ce[1],k),lerp(eye[2],ce[2],k)];at=[lerp(at[0],ct[0],k),lerp(at[1],ct[1],k),lerp(at[2],ct[2],k)]}
  setCam(eye,at,fov)}
 
@@ -3282,6 +3483,7 @@ function sceneHub(dt){setLight([.3,.9,.45],[.78,.66,.52],[.5,.42,.44]);setFog('#
  {const e=Math.min(4,RD.stats.escapes||0);if(e)sprite(W/2,56,H*.42,60+e*26,hex('#ffe9a0'),.1+e*.07,true)}
  torch(12,40);torch(W-12,40);torch(12,H*.62);torch(W-12,H*.62);
  prop(PROP.board,BOARD.x,0,BOARD.y+7,-.3,1.1);shadow(BOARD.x,BOARD.y+6,8);
+ if(oracleOpen()){oracleMeshes();prop(MESH.hourglass,HGLASS.x,0,HGLASS.y+4,time*.3,.8);sprite(HGLASS.x,12,HGLASS.y+4,30,hex('#9ffcff'),.2+.08*Math.sin(time*2),true)}
  /* ...and one day the roots bloom instead of bite */
  if(RD.flags.bloom)for(let i=0;i<22;i++){const fx=20+(i*83)%(W-40),fz=50+(i*47)%(H-80);prop(PROP.flower,fx,0,fz,i,.9+(i%3)*.25+Math.sin(time*1.5+i)*.04)}
  /* sprout bed with everything you have banked */
@@ -3304,7 +3506,7 @@ const BLIGHT=[[[.3,.9,.45],[.74,.6,.56],[.46,.4,.46],'#0e080e'],[[.25,.9,.4],[.5
 const DEBBY=[['rock','tuft','stalag'],['rock','bone','shard'],['rock','ember','shard']];
 function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L==='number'?BLIGHT[SD.L]:SD.L;setLight(L[0],L[1],L[2]);setFog(L[3],420,800);
  camFollow(PL,PL.length<2,state==='run'?dt:0,RUN.freeze>0&&PL.length<2?.4:undefined);frameBegin();
- drawRoomMesh(SD.room,SD.tint);
+ drawRoomMesh(SD.room,SD.tint);if(RUN.oracle)oracleDrawRoom();
  /* debris, seeded per chamber like the cartridge */
  for(let i=0;i<12;i++){const dx=(i*97+RUN.chamber*31)%(W-30)+15,dz=42+((i*57+RUN.chamber*19)%(H-66)),k=SD.deb[i%3];
   if(k==='shroom'){prop(PROP.shroom,i%2?14+(i*7)%10:W-14-(i*5)%10,0,dz,i,1.1+(i%3)*.35,{add:.12+.06*Math.sin(time*2+i)});sprite(i%2?14+(i*7)%10:W-14-(i*5)%10,7,dz,16,hex('#5ad0b0'),.25,true);continue}
@@ -3828,6 +4030,7 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
  if(RUN.cut){hudCut();return}
+ if(RUN.rs&&oracleHudReset())return;
  /* world-anchored labels */
  if(RUN.phase==='doors')for(const d of RUN.doors){const q=project(d.x,36,27);if(!q)continue;const lbl=d.kind==='boon'?GODS[d.god].n+' BOON':DOORLBL[d.kind]||d.kind.toUpperCase(),c=d.kind==='boon'?GODS[d.god].l:DOORCOL[d.kind];
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
@@ -3848,7 +4051,7 @@ function hudRun(){const B={n:stratumOf().n};
  const rt='PETALS '+RUN.petals+'   MOONDEW '+RUN.dew+(RUN.keys?'   KEYS '+RUN.keys:'')+(RUN.heat?'   HEAT '+RUN.heat:'');
  text(rt,rx,7,1,'#f8c8e0','#120a18',al);
  if(RUN.buds.length)text('BUDS '+RUN.buds.length+'/6',rx,19,1,'#a8f080','#120a18',al);
- ctext('CH '+RUN.chamber+'/12  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
+ ctext('CH '+RUN.chamber+'/'+(RUN.track?RUN.track.length:12)+'  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
  if(RUN.phase==='fight'&&RUN.enemies.length&&RUN.enemies.length<=3&&!RUN.wave2)for(const e of RUN.enemies){const q=project(e.x,8,e.y);if(!q)continue;const m=24;if(q.x>m&&q.x<VW-m&&q.y>m+20&&q.y<VH-m-20)continue;
   const ex=clamp(q.x,m,VW-m),ey=clamp(q.y,m+20,VH-m-20),a=Math.atan2(q.y-VH/2,q.x-VW/2);hx.save();hx.translate(ex,ey);hx.rotate(a);hx.fillStyle='#ff6a5a';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-6,-7);hx.lineTo(-6,7);hx.closePath();hx.stroke();hx.fill();hx.restore()}
  if(RUN.boss&&RUN.boss.hp>0){const bw=Math.min(200,VW-240),bx=(VW-bw)/2,by=PL.length>1?34:22;r('#ffb0a0',bx-1,by-1,bw+2,10);r('#181020',bx,by,bw,8);r('#c22e4a',bx+1,by+1,Math.round((bw-2)*clamp(RUN.boss.hp/RUN.boss.max,0,1)),6);
@@ -3882,7 +4085,7 @@ function hudCut(){const c=RUN.cut,u=c.t,S=stratumOf(),bh=Math.round(VH*.1*Math.m
  r('#000000',0,0,VW,bh);r('#000000',0,VH-bh,VW,bh);
  hx.globalAlpha=clamp(Math.min((u-.2)/.3,(c.dur-u)/.25),0,1);const ty=Math.max(bh+8,VH*.17);
  if(c.boss&&RUN.boss){const nm=bossTitle(RUN.boss);logoText(nm,VW/2,ty,tw(nm,4)>VW-30?18:26);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+'  ·  GUARDIAN',ty+32,1,'#ffb0a0','#120a18')}
- else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF 12',ty+27,1,'#c8b8e8','#120a18');
+ else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF '+(RUN.track?RUN.track.length:12),ty+27,1,'#c8b8e8','#120a18');
   if(RUN.elite)ctext('AN ELITE GUARDS THIS CHAMBER',ty+40,1,'#ffd94d','#120a18')}
  /* the first runs: the buttons, here and nowhere near a fight */
  if(c.first){const d=lead0();const tch=d&&d.id==='touch';
@@ -4004,7 +4207,7 @@ function sceneChars(dt){setLight([.3,.9,.6],[.85,.72,.6],[.52,.44,.48]);setFog('
   mPush();mT(q.x,.5,q.y);mS(11);drawT(MESH.ring,{c:hex(PCOL[p.ix]),a:p.ready?1:.55,unlit:true,glow:p.ready});mPop();
   drawCast(c.id,q.x,q.y,p.ready?0:Math.sin(time*1.1+i)*.45,{id:'cs'+i,nosit:p.ready,scale:1.5,c:un?null:[.16,.14,.22],weapon:un&&c.id!=='LOUIE'?RD.weapon:null,cheer:p.ready?((time*.85+i*.3)%1)*.84:-1,npc:un?null:'MARCUS'})});
  frameEnd()}
-function hudChars(){const n=PL.length,d0=lead0();r('rgba(10,6,16,.82)',0,0,VW,26);ctext(firstPick()?'CHOOSE YOUR FIRST KEEPER':'CHOOSE YOUR KEEPER',5,3,'#ffd94d','#403010');if(firstPick())ctext('ANY OF THEM. THE OTHERS COME HOME LATER, ONE BY ONE.',30,1,'#a8f080','#120a18');
+function hudChars(){const n=PL.length,d0=lead0();r('rgba(10,6,16,.82)',0,0,VW,26);ctext(firstPick()?'CHOOSE YOUR FIRST KEEPER':RD.oracleNext?"THE ORACLE'S HOURS · CHOOSE YOUR KEEPER":'CHOOSE YOUR KEEPER',5,3,RD.oracleNext?'#9ffcff':'#ffd94d','#403010');if(firstPick())ctext('ANY OF THEM. THE OTHERS COME HOME LATER, ONE BY ONE.',30,1,'#a8f080','#120a18');
  const colW=Math.min(150,(VW-12)/Math.max(n,1));
  PL.forEach((p,i)=>{const c=CHARS[p.csel],un=charUnlocked(c.id),q=CSLOT(i),top=project(q.x,40,q.y),ft=project(q.x,-3,q.y);if(!top||!ft)return;const x=top.x;
   ctext('P'+(p.ix+1)+'  ·  '+(p.dev.id.slice(0,2)==='gp'?'PAD':p.dev.label),top.y-16,1,PCOL[p.ix],'#120a18',x);
@@ -4034,16 +4237,17 @@ function hudCine(){const sc=RDCINE[rdCineIx];r('#000000',0,0,VW,20);r('#000000',
  wrapPx(ln[1],bw-22,1).slice(0,2).forEach((l,i)=>text(l,bx+11,by+12+i*13,1,'#281c30',null));
  rtext(btnName(lead0(),'start')+': SKIP',VW-8,VH-14,1,'#8d84a8',null)}
 function hudOver(win){r(win?'rgba(16,24,12,.84)':'rgba(24,8,14,.84)',0,0,VW,VH);const L=RD.lastRun||{chamber:0,kills:0,dew:0,petals:0,heat:0};
- ctext(win?'YOU ESCAPED THE DEEP':'THE DEEP KEEPS YOU',34,4,win?'#ffd94d':'#ff9a8a','#181020');
+ if(L.oracle){ctext('THE CLOCK TURNS BACK',34,4,'#9ffcff','#181020');ctext(oracleOverLine(L),66,1,'#c8c0d8',null);ctext((L.won?'YOU BEAT HIM':'HE BEAT YOU')+'  ·  THE '+DLOOP(L.loop||1)+' TIME',100,2,'#f0c95a')}
+ else{ctext(win?'YOU ESCAPED THE DEEP':'THE DEEP KEEPS YOU',34,4,win?'#ffd94d':'#ff9a8a','#181020');
  ctext(win?escapeLine():deathLine(),66,1,'#c8c0d8',null);
- ctext('REACHED CHAMBER  '+(win?12:L.chamber),100,2,'#ffffff');
+ ctext('REACHED CHAMBER  '+(win?12:L.chamber),100,2,'#ffffff')}
  ctext('FOES FELLED  '+L.kills,122,2,'#ffffff');
  ctext('MOONDEW BANKED  +'+L.dew+(L.bonus?'  (+'+L.bonus+' FOR CHAMBERS CLEARED)':''),144,L.bonus?1:2,'#7fd0e8');
  /* co-op: who did what */
  if(L.co&&L.co.length>1)L.co.forEach((c,i)=>ctext('P'+(c.ix+1)+' '+c.char+'   FELLED '+c.kills+'   WENT DOWN '+c.downs,194+i*12,1,PCOL[c.ix]||'#fff','#120a18'));
  if(L.heat)ctext('HEAT '+L.heat,166,1,'#f8a060',null);
  if(L.spr)ctext('SPROUTS BANKED  +'+L.spr,180,1,'#a8f080',null);
- if(!win){const id=wrapPx('MARCUS: "Bro. I got an idea. '+marcusIdea(true)+'"',Math.min(420,VW-30),1).slice(0,3);id.forEach((l,i)=>ctext(l,VH-88+i*12,1,'#ffb070',null))}
+ if(!win&&!L.oracle){const id=wrapPx('MARCUS: "Bro. I got an idea. '+marcusIdea(true)+'"',Math.min(420,VW-30),1).slice(0,3);id.forEach((l,i)=>ctext(l,VH-88+i*12,1,'#ffb070',null))}
  ctext('SPEND IT AT THE MIRROR. GO AGAIN.',VH-52,1,'#a8f080',null);
  if(overT>1.3)ctext(btnName(lead0(),'a')+': THE HEARTH',VH-34,2,((time*2)|0)%2?'#ffffff':'#ffd94d')}
 function drawHud(){HIT=[];hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);drawHudInner();hudNet()}

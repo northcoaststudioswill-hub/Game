@@ -134,6 +134,7 @@ function rdStartRun(opt){
  for(const p of PL){plRunInit(p);movesReset(p,true)}
  /* the track for this run: the cartridge's own for a save's first two runs, then generated */
  RUN.track=genTrack(opt&&opt.classic!==undefined?opt.classic:(RD.stats.runs||0)<2);
+ if(RD.oracleNext&&oracleOpen()){RUN.oracle=1;RUN.track=oracleTrack()}RD.oracleNext=0; /* the hourglass at the Root Door: THE ORACLE'S HOURS (oracle.js) */
  let k=0;for(const ty of RD.party){if((RD.bank[ty]||0)>0){RD.bank[ty]--;const o=PL[k++%PL.length];RUN.buds.push({type:ty,x:o.x,y:o.y,a:Math.random()*6,cd:0,z:0,own:o.ix})}}
  if(RD.set.grace)RUN.revives++;
  kitRunStart();RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
@@ -153,7 +154,7 @@ function spawnSpot(){let best=null,bd=-1;for(let i=0;i<24;i++){const x=26+Math.r
 function spawnBoss(ix){const d=BOSSES[ix],sc=foeScale(),co=1+.75*(PL.length-1);
  const e={kind:'boss',bossIx:ix,x:W/2,y:52,hp:d.hp*(1+.12*RUN.heat)*co,max:d.hp*(1+.12*RUN.heat)*co,sp:d.sp,dmg:d.dmg*sc.dmg,r:d.r,
   elite:false,t:0,cd:2,hitCd:0,burn:0,burnDps:0,chill:0,root:0,face:1,flash:0,bt:3,phase:1,state:0,tx:W/2,ty:52,born:.8,yaw:0};
- RUN.enemies.push(e);RUN.boss=e;RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
+ RUN.enemies.push(e);RUN.boss=e;if(ix===OBX)oracleSpawn(e);RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
 let say2T=0,say2Txt='';
 function say2(s,t=3){say2Txt=s;say2T=t;}
 /* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
@@ -164,9 +165,9 @@ function rdNextChamber(){rdNextChamber0();
  if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
 function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
- const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
+ const ch=RUN.chamber,biome=RUN.oracle?(ch<=3?1:2):ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;if(RUN.oracle)oracleChamber(ch);else chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
- if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
+ if(RUN.oracle?ch===6:(ch===4||ch===8||ch===12)){spawnBoss(RUN.oracle?OBX:ch/4-1);RUN.zoneT=2.4;return}
  if(dunQuiet(ch))return;
  /* the cartridge's budget (4 + chamber), plus a share for every extra keeper */
  const pool=stratumOf().pool,budget=4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
@@ -177,19 +178,20 @@ function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors
  wlist.slice(0,cut).forEach(s2=>{const q=spawnSpot();spawnFoe(s2.k,q[0],q[1],s2.elite)});
  RUN.wave2=wlist.length>cut?wlist.slice(cut):null;
  RUN.elite=eliteCh;RUN.zoneT=2;if(eliteCh)say2('AN ELITE GUARDS THIS CHAMBER',2);dunFight(ch);}
-function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
+function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12&&!RUN.oracle)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
  if(!RUN.podDropped){RUN.pods.push({type:PODW[RUN.biome][(Math.random()*6)|0],x:W/2+R(-16,16),y:H/2});RUN.podDropped=true;ftext(W/2,H/2-16,'A SPROUT WAS HIDING HERE!','#a8f080')}
  if(RD.keepEq){const who=(KEEPS.find(k=>k.id===RD.keepEq)||{}).who;if(who)RD.keepXp[who]=(RD.keepXp[who]||0)+1}
  let heal=mir('mend')*3+(RUN.boons.pass.find(p=>p.id==='rain')?rdBoonVal(RUN.boons.pass.find(p=>p.id==='rain')):0);
  if(heal)rdHeal(heal);
  if(RUN.boss){bossDown(RUN.boss)}
  const ch=RUN.chamber;
+ if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
  const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
- RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:ch===3||ch===7||ch===11}));
+ RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:RUN.oracle?ch===5:(ch===3||ch===7||ch===11)}));
  rdSave();}
 function cutUpdate(dt){const c=RUN.cut;c.t+=dt;
  for(const p of PL){if(p.land>0)p.land-=dt;if(p.cheer>0)p.cheer-=dt}
@@ -222,7 +224,7 @@ function genShop(){const all=[
  {n:'PETAL PURSE',d:'+90 petals, somehow profit',p:50,act:()=>{RUN.petals+=90;say2('+90 PETALS',2)}}];
  const out=[];while(out.length<3){const it=all.splice((Math.random()*all.length)|0,1)[0];if(it)out.push(it)}return out;}
 function runTally(){RD.stats.honeyFound=(RD.stats.honeyFound||0)+RUN.honey;RD.stats.maxBank=Math.max(RD.stats.maxBank||0,RUN.buds.length)}
-function rdDie(){runTally();const cb=2*Math.max(0,RUN.chamber-1);RUN.dew+=cb;RUN.chBonus=cb;const by=RUN.boss?BOSSES[RUN.boss.bossIx].id:'deep';RD.diedTo[by]=(RD.diedTo[by]||0)+1;RD.stats.deaths++;RD.lastRun={biome:RUN.biome,bonus:RUN.chBonus||0,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:RUN.chamber,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,by,killer:RUN.hitBy||by,stage:stageOf(),st:stratumOf().id,time:Math.round(RUN.time||0),spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;RUN=null;rdSave();overT=0;state='over';snd(196,.5,49,'sawtooth',.08);}
+function rdDie(){if(RUN&&RUN.oracle){oracleEnd(false);return}runTally();const cb=2*Math.max(0,RUN.chamber-1);RUN.dew+=cb;RUN.chBonus=cb;const by=RUN.boss?BOSSES[RUN.boss.bossIx].id:'deep';RD.diedTo[by]=(RD.diedTo[by]||0)+1;RD.stats.deaths++;RD.lastRun={biome:RUN.biome,bonus:RUN.chBonus||0,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:RUN.chamber,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,by,killer:RUN.hitBy||by,stage:stageOf(),st:stratumOf().id,time:Math.round(RUN.time||0),spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;RUN=null;rdSave();overT=0;state='over';snd(196,.5,49,'sawtooth',.08);}
 function rdEscape(){runTally();RD.stats.heatEsc=Math.max(RD.stats.heatEsc||0,RUN.heat);for(const p of PL)RD.charEsc[p.char]=(RD.charEsc[p.char]||0)+1;RD.stats.escapes++;RD.lastRun={biome:2,co:PL.map(p=>({ix:p.ix,char:p.char,kills:p.kills||0,downs:p.downs||0})),chamber:12,kills:RUN.kills,dew:RUN.dew,petals:RUN.petals,heat:RUN.heat,spr:bankBuds()};RD.dew+=RUN.dew;RD.keys+=RUN.keys;RD.honey+=RUN.honey;
  if(RD.stats.escapes===1)say2('FIRST ESCAPE!',5);
  RUN=null;rdSave();overT=0;state='win';snd(523,.15);later(()=>snd(659,.15),140);later(()=>snd(784,.15),280);later(()=>snd(1046,.5),420);}
@@ -233,7 +235,7 @@ const STATIONS=[{id:'mirror',n:'MIRROR OF DEW',l:'MIRROR',x:28*HK},{id:'arm',n:'
 const NPCPOS={WILL:[150,-128],ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
 const HUBNPC={};
 const NPCSPD={WILL:34,ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
-const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20};
+const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20},HGLASS={x:W/2-58,y:H-20};
 /* the first time you descend, any keeper can go; the one(s) you pick stay open, the others come home later */
 function charEarned(id){if(id==='WILL')return(RD.stats.maxCh||0)>=4;if(id==='ERIN')return(RD.gift.ERIN||0)>=3;
  if(id==='LOUIE')return(RD.stats.budsBanked||0)>=20;if(id==='MARCUS')return(RD.stats.deaths||0)>=8;return false}
@@ -285,6 +287,7 @@ function hubTarget(p){let best=null,bs=1e9;const fx=p.ax||0,fy=p.ay===undefined?
  consider({kind:'sprouts',n:'SPROUT LEDGER',x:BED.x,y:BED.y},22,-4);
  consider({kind:'board',n:"KEEPER'S BOARD",x:BOARD.x,y:BOARD.y},20,-4);
  consider({kind:'descend',n:'THE ROOT DOOR — DESCEND',x:DOOR.x,y:DOOR.y},20,-6);
+ if(oracleOpen())consider({kind:'oracle',n:"THE HOURGLASS — THE ORACLE'S HOURS",x:HGLASS.x,y:HGLASS.y},20,-4);
  return best;}
 function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;state='menu';return}
  for(const np of pollJoin()){const L=PL[0];np.x=clamp(L.x+R(-16,16),20,W-20);np.y=clamp(L.y+14,50,H-20);np.char=RD.chars[np.ix]||keeperDefault();if(!charUnlocked(np.char))np.char=keeperDefault();snd(784,.08,1175);joinMsg=joinNote(np);joinT=3}
@@ -310,7 +313,8 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  for(const who of NPCS){const n=HUBNPC[who];if(n){if(n.y>H-36)n.y=H-36;if(n.y<46)n.y=46;n.x=Math.max(12,Math.min(W-12,n.x))}}
  for(const p of PL){const t=hubTarget(p);p.hubT=t;
   if(t&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;snd(520,.05);menuDev=p.dev;
-   if(t.kind==='descend'){charsEnter();return}
+   if(t.kind==='descend'){RD.oracleNext=0;charsEnter();return}
+   if(t.kind==='oracle'){RD.oracleNext=1;charsEnter();return}
    if(t.kind==='sprouts'){sprPage=0;uiSel=0;state='sprouts';return}
    if(t.kind==='board'){boardSel=0;state='board';return}
    if(t.kind==='npc'){talkNPC=t.who;uiSel=0;const n0=HUBNPC[t.who];if(n0)n0.yaw=Math.atan2(p.x-n0.x,p.y-n0.y);
@@ -585,6 +589,7 @@ function updBoss(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.bo
    if(e.bt<=0){e.bt=e.phase===3?4.2:5.6;const roll=Math.random();
     if(roll<.45){e.state=1;e.t=.7;e.tx=T.x;e.ty=T.y;e.lx=e.x;e.ly=e.y;say2('HE LEAPS!',1)}
     else if(roll<.75)radial(12);else{for(let i=0;i<2;i++)spawnFoe(Math.random()<.5?'wisp':'crab',e.x+R(-18,18),e.y+R(-12,12),false)}}}}
+ else if(e.bossIx===OBX){oracleAI(e,dt,T,radial,aimed);if(!RUN)return}
  else{ /* Hollow Keeper */
   if(e.state===1){e.t-=dt;e.yaw=Math.atan2(T.x-e.x,T.y-e.y);if(e.t<=0){e.state=2;e.t=.34;const a=Math.atan2(T.y-e.y,T.x-e.x);e.sx=Math.cos(a);e.sy=Math.sin(a);snd(140,.1,70,'sawtooth',.07)}}
   else if(e.state===2){e.t-=dt;e.x+=e.sx*265*dt;e.y+=e.sy*265*dt;e.mv=1;collide(e,e.r);
@@ -614,6 +619,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  if(RUN.shake>0)RUN.shake*=Math.max(0,1-dt*7);if(RUN.flash>0)RUN.flash-=dt;if(RUN.banner){RUN.banner.t-=dt;if(RUN.banner.t<=0)RUN.banner=null}
  if(RUN.sub){RUN.sub.t-=dt;if(RUN.sub.t<=0)RUN.sub=null}for(const q of RUN.subQ)q.d-=dt;{const q=RUN.subQ.find(q=>q.d<=0);if(q){RUN.subQ.splice(RUN.subQ.indexOf(q),1);sub(q.who,q.txt,q.t,q.c)}}
  if(RUN.cut){cutUpdate(dt);return}
+ if(RUN.rs){oracleResetTick(dt);return}oracleTick(dt);if(!RUN)return;
  RUN.mwT-=dt;if(RUN.mwT<=0){RUN.mwT=1;missionWatch()}
  if(loreUpdate(dt))return;
  if(RUN.echo)for(const p of PL)if(!p.down&&Math.hypot(p.x-RUN.echo.x,p.y-RUN.echo.y)<12){menuDev=p.dev;echoTake();return}
@@ -637,7 +643,8 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   if(p.castRegenT>0){p.castRegenT-=dt;if(p.castRegenT<=0){const mx=1+(hasKeep('stone')?1:0);if(p.castAmmo<mx){p.castAmmo++;if(p.castAmmo<mx)p.castRegenT=3.2/s.castRegen}}}
   const synth=RUN.boons.pass.find(q=>q.id==='synth');if(synth)p.hp=Math.min(s.maxHp,p.hp+rdBoonVal(synth)*.2*dt);
   /* dash: the dedicated button, or the cartridge's double-tap on a digital direction */
-  const dv=p.dev;if(dv.pr.dash)doDash(p);
+  const dv=p.dev;if(p.frozenT>0){p.frozenT-=dt;p.vx=p.vy=0;for(const b of BTN)dv.pr[b]=false;dv.mx=dv.my=0;dv.cur.a=false} /* the Oracle stopped time */
+  if(dv.pr.dash)doDash(p);
   if(dv.id==='kb1'||dv.id==='kb2')for(const d of['left','right','up','down'])if(dv.pr[d]){if(p.dtap[d]!==undefined&&RUN.time-p.dtap[d]<.27)doDash(p);p.dtap[d]=RUN.time}
   movesInput(p,dt,dv);kitTick(p,dt);if(!RUN)return;
   if(dv.pr.b&&!(p.dive>0)&&!p.zoom)doCast(p);

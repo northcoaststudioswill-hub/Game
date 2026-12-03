@@ -117,6 +117,7 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
  if(RUN.cut){hudCut();return}
+ if(RUN.rs&&oracleHudReset())return;
  /* world-anchored labels */
  if(RUN.phase==='doors')for(const d of RUN.doors){const q=project(d.x,36,27);if(!q)continue;const lbl=d.kind==='boon'?GODS[d.god].n+' BOON':DOORLBL[d.kind]||d.kind.toUpperCase(),c=d.kind==='boon'?GODS[d.god].l:DOORCOL[d.kind];
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
@@ -137,7 +138,7 @@ function hudRun(){const B={n:stratumOf().n};
  const rt='PETALS '+RUN.petals+'   MOONDEW '+RUN.dew+(RUN.keys?'   KEYS '+RUN.keys:'')+(RUN.heat?'   HEAT '+RUN.heat:'');
  text(rt,rx,7,1,'#f8c8e0','#120a18',al);
  if(RUN.buds.length)text('BUDS '+RUN.buds.length+'/6',rx,19,1,'#a8f080','#120a18',al);
- ctext('CH '+RUN.chamber+'/12  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
+ ctext('CH '+RUN.chamber+'/'+(RUN.track?RUN.track.length:12)+'  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
  if(RUN.phase==='fight'&&RUN.enemies.length&&RUN.enemies.length<=3&&!RUN.wave2)for(const e of RUN.enemies){const q=project(e.x,8,e.y);if(!q)continue;const m=24;if(q.x>m&&q.x<VW-m&&q.y>m+20&&q.y<VH-m-20)continue;
   const ex=clamp(q.x,m,VW-m),ey=clamp(q.y,m+20,VH-m-20),a=Math.atan2(q.y-VH/2,q.x-VW/2);hx.save();hx.translate(ex,ey);hx.rotate(a);hx.fillStyle='#ff6a5a';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-6,-7);hx.lineTo(-6,7);hx.closePath();hx.stroke();hx.fill();hx.restore()}
  if(RUN.boss&&RUN.boss.hp>0){const bw=Math.min(200,VW-240),bx=(VW-bw)/2,by=PL.length>1?34:22;r('#ffb0a0',bx-1,by-1,bw+2,10);r('#181020',bx,by,bw,8);r('#c22e4a',bx+1,by+1,Math.round((bw-2)*clamp(RUN.boss.hp/RUN.boss.max,0,1)),6);
@@ -171,7 +172,7 @@ function hudCut(){const c=RUN.cut,u=c.t,S=stratumOf(),bh=Math.round(VH*.1*Math.m
  r('#000000',0,0,VW,bh);r('#000000',0,VH-bh,VW,bh);
  hx.globalAlpha=clamp(Math.min((u-.2)/.3,(c.dur-u)/.25),0,1);const ty=Math.max(bh+8,VH*.17);
  if(c.boss&&RUN.boss){const nm=bossTitle(RUN.boss);logoText(nm,VW/2,ty,tw(nm,4)>VW-30?18:26);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+'  ·  GUARDIAN',ty+32,1,'#ffb0a0','#120a18')}
- else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF 12',ty+27,1,'#c8b8e8','#120a18');
+ else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF '+(RUN.track?RUN.track.length:12),ty+27,1,'#c8b8e8','#120a18');
   if(RUN.elite)ctext('AN ELITE GUARDS THIS CHAMBER',ty+40,1,'#ffd94d','#120a18')}
  /* the first runs: the buttons, here and nowhere near a fight */
  if(c.first){const d=lead0();const tch=d&&d.id==='touch';
@@ -293,7 +294,7 @@ function sceneChars(dt){setLight([.3,.9,.6],[.85,.72,.6],[.52,.44,.48]);setFog('
   mPush();mT(q.x,.5,q.y);mS(11);drawT(MESH.ring,{c:hex(PCOL[p.ix]),a:p.ready?1:.55,unlit:true,glow:p.ready});mPop();
   drawCast(c.id,q.x,q.y,p.ready?0:Math.sin(time*1.1+i)*.45,{id:'cs'+i,nosit:p.ready,scale:1.5,c:un?null:[.16,.14,.22],weapon:un&&c.id!=='LOUIE'?RD.weapon:null,cheer:p.ready?((time*.85+i*.3)%1)*.84:-1,npc:un?null:'MARCUS'})});
  frameEnd()}
-function hudChars(){const n=PL.length,d0=lead0();r('rgba(10,6,16,.82)',0,0,VW,26);ctext(firstPick()?'CHOOSE YOUR FIRST KEEPER':'CHOOSE YOUR KEEPER',5,3,'#ffd94d','#403010');if(firstPick())ctext('ANY OF THEM. THE OTHERS COME HOME LATER, ONE BY ONE.',30,1,'#a8f080','#120a18');
+function hudChars(){const n=PL.length,d0=lead0();r('rgba(10,6,16,.82)',0,0,VW,26);ctext(firstPick()?'CHOOSE YOUR FIRST KEEPER':RD.oracleNext?"THE ORACLE'S HOURS · CHOOSE YOUR KEEPER":'CHOOSE YOUR KEEPER',5,3,RD.oracleNext?'#9ffcff':'#ffd94d','#403010');if(firstPick())ctext('ANY OF THEM. THE OTHERS COME HOME LATER, ONE BY ONE.',30,1,'#a8f080','#120a18');
  const colW=Math.min(150,(VW-12)/Math.max(n,1));
  PL.forEach((p,i)=>{const c=CHARS[p.csel],un=charUnlocked(c.id),q=CSLOT(i),top=project(q.x,40,q.y),ft=project(q.x,-3,q.y);if(!top||!ft)return;const x=top.x;
   ctext('P'+(p.ix+1)+'  ·  '+(p.dev.id.slice(0,2)==='gp'?'PAD':p.dev.label),top.y-16,1,PCOL[p.ix],'#120a18',x);
@@ -323,16 +324,17 @@ function hudCine(){const sc=RDCINE[rdCineIx];r('#000000',0,0,VW,20);r('#000000',
  wrapPx(ln[1],bw-22,1).slice(0,2).forEach((l,i)=>text(l,bx+11,by+12+i*13,1,'#281c30',null));
  rtext(btnName(lead0(),'start')+': SKIP',VW-8,VH-14,1,'#8d84a8',null)}
 function hudOver(win){r(win?'rgba(16,24,12,.84)':'rgba(24,8,14,.84)',0,0,VW,VH);const L=RD.lastRun||{chamber:0,kills:0,dew:0,petals:0,heat:0};
- ctext(win?'YOU ESCAPED THE DEEP':'THE DEEP KEEPS YOU',34,4,win?'#ffd94d':'#ff9a8a','#181020');
+ if(L.oracle){ctext('THE CLOCK TURNS BACK',34,4,'#9ffcff','#181020');ctext(oracleOverLine(L),66,1,'#c8c0d8',null);ctext((L.won?'YOU BEAT HIM':'HE BEAT YOU')+'  ·  THE '+DLOOP(L.loop||1)+' TIME',100,2,'#f0c95a')}
+ else{ctext(win?'YOU ESCAPED THE DEEP':'THE DEEP KEEPS YOU',34,4,win?'#ffd94d':'#ff9a8a','#181020');
  ctext(win?escapeLine():deathLine(),66,1,'#c8c0d8',null);
- ctext('REACHED CHAMBER  '+(win?12:L.chamber),100,2,'#ffffff');
+ ctext('REACHED CHAMBER  '+(win?12:L.chamber),100,2,'#ffffff')}
  ctext('FOES FELLED  '+L.kills,122,2,'#ffffff');
  ctext('MOONDEW BANKED  +'+L.dew+(L.bonus?'  (+'+L.bonus+' FOR CHAMBERS CLEARED)':''),144,L.bonus?1:2,'#7fd0e8');
  /* co-op: who did what */
  if(L.co&&L.co.length>1)L.co.forEach((c,i)=>ctext('P'+(c.ix+1)+' '+c.char+'   FELLED '+c.kills+'   WENT DOWN '+c.downs,194+i*12,1,PCOL[c.ix]||'#fff','#120a18'));
  if(L.heat)ctext('HEAT '+L.heat,166,1,'#f8a060',null);
  if(L.spr)ctext('SPROUTS BANKED  +'+L.spr,180,1,'#a8f080',null);
- if(!win){const id=wrapPx('MARCUS: "Bro. I got an idea. '+marcusIdea(true)+'"',Math.min(420,VW-30),1).slice(0,3);id.forEach((l,i)=>ctext(l,VH-88+i*12,1,'#ffb070',null))}
+ if(!win&&!L.oracle){const id=wrapPx('MARCUS: "Bro. I got an idea. '+marcusIdea(true)+'"',Math.min(420,VW-30),1).slice(0,3);id.forEach((l,i)=>ctext(l,VH-88+i*12,1,'#ffb070',null))}
  ctext('SPEND IT AT THE MIRROR. GO AGAIN.',VH-52,1,'#a8f080',null);
  if(overT>1.3)ctext(btnName(lead0(),'a')+': THE HEARTH',VH-34,2,((time*2)|0)%2?'#ffffff':'#ffd94d')}
 function drawHud(){HIT=[];hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);drawHudInner();hudNet()}

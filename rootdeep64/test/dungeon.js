@@ -57,5 +57,5 @@ const {chromium}=require('playwright');const path=require('path');
  console.log('the act card');
  await ev(()=>{RD.stats.runs=5;__rd.RDF.depart({classic:false});RUN.track.slice(4,8).forEach(t=>t.st='glass');__rd.RDF.goto(5);SLOWT=0;RUN.zoneT=0});await step(40);await pg.waitForTimeout(250);await shot('9-act-card');
  s=await ev(()=>{const g=dunNet();const saved=JSON.stringify(RUN.track.map(t=>[t.st,t.ty,!!t.elite]));const R0=RUN;RUN={chamber:R0.chamber};dunNetApply(g);const back=JSON.stringify(RUN.track.map(t=>[t.st,t.ty,!!t.elite]));RUN=R0;return[saved===back,JSON.stringify(g).length]});ok(s[0],'online: the track, pits, vents and timers travel to a guest ('+s[1]+' bytes)');
- s=await ev(()=>Object.keys(FOES).length);ok(s===10,'ten foe kinds now ('+s+')');
+ s=await ev(()=>Object.keys(FOES).filter(k=>!FOES[k].cast).length);ok(s===10,'ten foe kinds now ('+s+')');
  console.log(errs.length?'CONSOLE ERRORS:\n'+[...new Set(errs)].join('\n'):'no console errors');console.log(fails?fails+' FAILED':'ALL GREEN');await br.close();process.exit(fails||errs.length?1:0)})();

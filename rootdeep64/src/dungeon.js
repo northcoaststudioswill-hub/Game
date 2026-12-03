@@ -154,7 +154,7 @@ function dunFoe(e,dt,T,d,B){
  return false}
 function puffBurst(e,now){RUN.hazards.push({x:e.x,y:e.y,r:26,t:now?.02:.5,dmg:e.dmg*(now?1:.8),from:'foe',by:'puffcap'});
  for(let i=0;i<14;i++)RUN.parts.push({x:e.x+R(-6,6),y:e.y+R(-6,6),vx:R(-50,50),vy:R(-50,50),z:5,vz:R(10,40),life:R(.4,.8),c:i%2?'#5ad0b0':'#c8fff0'})}
-function dunOnKill(e){const F=FOES[e.kind];if(!F)return;
+function dunOnKill(e){const F=FOES[e.kind];if(!F)return;if(F.cast&&RUN&&RUN.oracle&&Math.random()<.4)oracleQuip(e,true);
  if(e.kind==='puffcap'&&!e.popped){e.popped=true;puffBurst(e,false)}
  if(F.split&&RUN.phase==='fight')for(const s of[-1,1]){const m=spawnFoe(F.split,e.x+s*7,e.y+R(-3,3),false);m.born=.25}}
 
@@ -195,7 +195,8 @@ function dunAmbience(S){for(let i=0;i<10;i++){const px=(i*67+RUN.chamber*31)%(W-
 
 /* ---------------- the track, on screen ---------------- */
 function trackStrip(y,w,labels){const T=RUN&&RUN.track;if(!T)return;const n=T.length,x0=(VW-w)/2,step=w/(n-1),cur=RUN.chamber-1;
- for(let a=0;a<3;a++){const S=STRATA.find(s=>s.id===T[a*4].st)||STRATA[a*2],xa=x0+a*4*step-4,xb=x0+(a*4+3)*step+4;r(S.col,xa,y-1,xb-xa,2);if(labels)ctext(S.n,y-17,1,S.col,'#120a18',(xa+xb)/2)}
+ /* one bar per stratum, however long each one runs (the Oracle's run has five chambers of tunnel and a garden) */
+ for(let i=0;i<n;){let j=i;while(j+1<n&&T[j+1].st===T[i].st)j++;const S=STRATA.find(s=>s.id===T[i].st)||STRATA[0],xa=x0+i*step-4,xb=x0+j*step+4;r(S.col,xa,y-1,xb-xa,2);if(labels)ctext(S.n,y-17,1,S.col,'#120a18',(xa+xb)/2);i=j+1}
  T.forEach((t,i)=>{const x=Math.round(x0+i*step),G=STAGES[t.ty],big=t.ty==='boss',s=big?8:6,past=i<cur,on=i===cur;
   if(on){r('#ffffff',x-s/2-2,y-s/2-2,s+4,s+4)}r('#120a18',x-s/2-1,y-s/2-1,s+2,s+2);r(past?'#4a4258':G.c,x-s/2,y-s/2,s,s);
   if(t.elite&&!past)r('#f8d030',x-1,y-s/2-4,2,2)});

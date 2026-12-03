@@ -91,6 +91,7 @@ function drawFoe(e){if(e.dyT===undefined){if(e.flash>0&&!e._fl){const[p]=nearKee
  /* rising out of the ground */
  const sink=(1-rise);
  if(k==='boss'){if(RUN&&stratumOf().bossTint)o={add:o.add,c:stratumOf().bossTint};drawBoss(e,o);return}
+ if(FOES[k]&&FOES[k].cast){oracleDrawFoe(e,o,rise);return} /* the borrowed cast (oracle.js) */
  const sc=(e.elite?1.38:1)*1.15;
  const air=e.z||0,hk=e.hitT>0?Math.sin(clamp(e.hitT/.22,0,1)*3.14159):0,[nk,nd]=nearKeeper(e),close=nd<e.r+18;
  shadow(x,z,e.r*1.25*(1-Math.min(.6,air/40)));
@@ -116,6 +117,7 @@ function drawFoe(e){if(e.dyT===undefined){if(e.flash>0&&!e._fl){const[p]=nearKee
  if(e.root>0){mPush();mT(x,.4,z);mS(e.r+3);drawT(MESH.ring,{c:hex('#58c048'),a:.8,unlit:true});mPop()}
  if(e.elite)sprite(x,(k==='shade'||k==='wisp'?19:14)*sc+1.5+hov*.5,z,4.5,hex('#f8d030'),1,true)}
 function drawBoss(e,o){const x=e.x,z=e.y,ix=e.bossIx,rise=e.born>0?clamp(1-e.born/.8,0,1):1;
+ if(ix===OBX){oracleDrawBoss(e,o,rise);return}
  if(ix===0){shadow(x,z,17);mPush();mT(x,-(1-rise)*20,z);mRY(e.yaw||0);
   if(e.state===1)mT(R(-.8,.8),0,-3);
   const w=time*(e.mv?9:3);
@@ -198,6 +200,7 @@ function buildProps(){let b;
  buildRoom('glass','#3a4658','#56687e','#2a3444',false,'#4a5a70',2.4);
  buildRoom('ossuary','#3a342c','#4c443a','#28221c',false,'#3e362e',2.5);
  buildRoom('garden','#1c3a16','#2a5220','#12280e',false,'#14230f',2.6,true);
+ buildRoom('hours','#3a3020','#4c4030','#2a2216',false,'#3a2e1c',2.6); /* the Oracle's tunnels: sand and brass */
  /* debris */
  b=new MB();b.sph(0,1.6,0,3.4,2.4,2.8,6,4,'#3a3048','#6a5e80');b.sph(2.6,1,1.4,1.8,1.3,1.6,5,3,'#3a3048','#55496b');PROP.rock=b.done();
  b=new MB();for(const[x,z,r]of[[0,0,0],[1.6,.6,.5],[-1.4,.8,-.5],[.4,-1.4,.3]])b.xf(x,0,z,r*.4,0,r*.5).cyl(0,0,0,.7,0,5.4,4,'#3a7a20','#8ade40').rst();PROP.tuft=b.done();
@@ -273,7 +276,7 @@ function camFollow(pts,solo,dt,fill){ /* frame the room; lean toward the keepers
  let eye=[CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],at=[CAM.x+sx,4+sy,CAM.z+2];
  /* a chamber's cutscene: low behind the keepers looking into the room, or close on the Guardian, settling into the play camera */
  if(RUN&&RUN.cut){const c=RUN.cut,u=clamp(c.t/c.dur,0,1),k=1-ss(c.boss?.66:.5,.97,u),F=c.boss&&RUN.boss?RUN.boss:null,L=lead();
-  const ce=F?[F.x+Math.sin(time*.4)*10,40,F.y+64]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,12,F.y]:[W/2,8,H*.42];
+  const tall=F&&F.bossIx===OBX,ce=F?[F.x+Math.sin(time*.4)*10,tall?52:40,F.y+(tall?92:64)]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,tall?24:12,F.y]:[W/2,8,H*.42];
   eye=[lerp(eye[0],ce[0],k),lerp(eye[1],ce[1],k),lerp(eye[2],ce[2],k)];at=[lerp(at[0],ct[0],k),lerp(at[1],ct[1],k),lerp(at[2],ct[2],k)]}
  setCam(eye,at,fov)}
 
@@ -330,6 +333,7 @@ function sceneHub(dt){setLight([.3,.9,.45],[.78,.66,.52],[.5,.42,.44]);setFog('#
  {const e=Math.min(4,RD.stats.escapes||0);if(e)sprite(W/2,56,H*.42,60+e*26,hex('#ffe9a0'),.1+e*.07,true)}
  torch(12,40);torch(W-12,40);torch(12,H*.62);torch(W-12,H*.62);
  prop(PROP.board,BOARD.x,0,BOARD.y+7,-.3,1.1);shadow(BOARD.x,BOARD.y+6,8);
+ if(oracleOpen()){oracleMeshes();prop(MESH.hourglass,HGLASS.x,0,HGLASS.y+4,time*.3,.8);sprite(HGLASS.x,12,HGLASS.y+4,30,hex('#9ffcff'),.2+.08*Math.sin(time*2),true)}
  /* ...and one day the roots bloom instead of bite */
  if(RD.flags.bloom)for(let i=0;i<22;i++){const fx=20+(i*83)%(W-40),fz=50+(i*47)%(H-80);prop(PROP.flower,fx,0,fz,i,.9+(i%3)*.25+Math.sin(time*1.5+i)*.04)}
  /* sprout bed with everything you have banked */
@@ -352,7 +356,7 @@ const BLIGHT=[[[.3,.9,.45],[.74,.6,.56],[.46,.4,.46],'#0e080e'],[[.25,.9,.4],[.5
 const DEBBY=[['rock','tuft','stalag'],['rock','bone','shard'],['rock','ember','shard']];
 function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L==='number'?BLIGHT[SD.L]:SD.L;setLight(L[0],L[1],L[2]);setFog(L[3],420,800);
  camFollow(PL,PL.length<2,state==='run'?dt:0,RUN.freeze>0&&PL.length<2?.4:undefined);frameBegin();
- drawRoomMesh(SD.room,SD.tint);
+ drawRoomMesh(SD.room,SD.tint);if(RUN.oracle)oracleDrawRoom();
  /* debris, seeded per chamber like the cartridge */
  for(let i=0;i<12;i++){const dx=(i*97+RUN.chamber*31)%(W-30)+15,dz=42+((i*57+RUN.chamber*19)%(H-66)),k=SD.deb[i%3];
   if(k==='shroom'){prop(PROP.shroom,i%2?14+(i*7)%10:W-14-(i*5)%10,0,dz,i,1.1+(i%3)*.35,{add:.12+.06*Math.sin(time*2+i)});sprite(i%2?14+(i*7)%10:W-14-(i*5)%10,7,dz,16,hex('#5ad0b0'),.25,true);continue}
