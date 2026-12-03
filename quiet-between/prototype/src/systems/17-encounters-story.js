@@ -83,8 +83,7 @@ function quillScene() {
     after(() => {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
-        'I go very quiet.', 'Then I go to work.');
-      after(() => say(L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.'), 9000);
+        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);

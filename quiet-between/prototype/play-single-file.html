@@ -2369,8 +2369,7 @@ function quillScene() {
     after(() => {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
-        'I go very quiet.', 'Then I go to work.');
-      after(() => say(L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.'), 9000);
+        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);
@@ -4202,6 +4201,9 @@ function updatePlayer(dt) {
   const m = Math.min(1, Math.hypot(ix, iy));
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+  // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
+  if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
+    if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
   const busy = ['ragdoll', 'getup', 'vault', 'skid', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it

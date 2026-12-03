@@ -49,6 +49,9 @@ function updatePlayer(dt) {
   const m = Math.min(1, Math.hypot(ix, iy));
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+  // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
+  if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
+    if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
   const busy = ['ragdoll', 'getup', 'vault', 'skid', 'jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
