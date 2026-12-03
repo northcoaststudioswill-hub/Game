@@ -14,7 +14,8 @@
   };
   const TABS = [['game', 'GAME'], ['map', 'MAP'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['access', 'ACCESS']];
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  function tabs() { return '<div class="m-tabs">' + TABS.map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
+  const tabList = () => S.dev && S.dev.on ? TABS.concat([['dev', 'DEV']]) : TABS;
+  function tabs() { return '<div class="m-tabs">' + tabList().map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
   // the graphics slider: Auto, then five levels; a tap on a step, or left and right on a controller
   const gfxRow = s => { const G = S.gfx, cur = s.graphics == null ? 'auto' : String(s.graphics), d = G.device || {}, now = G.TIERS[G.tier] ? G.TIERS[G.tier].name : '';
     const hint = cur === 'auto' ? 'Auto: ' + now + (d.mobile ? ' for this phone' : ' for this device') + (G.stepped ? ', stepped down for speed' : '') : { 0: 'Fewest pixels, no shadows or effects: for older phones', 1: 'No shadows or effects, softer picture', 2: 'Shadows and effects, one pixel per pixel', 3: 'Sharper, smoother edges', 4: 'Everything, finest bodies and shadows: for a strong PC' }[cur];
@@ -36,6 +37,7 @@
         <pre id="fb-report">${esc(M.report())}</pre>
         <button class="m-big" data-act="copy">Copy report</button><button class="m-big ghost" data-act="back">Back</button><span id="fb-done"></span></div>`;
     }
+    if (M.tab === 'dev') return S.dev && S.dev.on ? S.dev.html() : (M.tab = 'game', body());
     if (M.tab === 'map') return M.mapHTML();
     if (M.tab === 'journal') {
       const sec = (t, items) => `<h4>${t}</h4>` + (items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p class="m-none">Nothing yet.</p>');
@@ -66,7 +68,8 @@
  + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
         + row('rumble', 'Controller rumble', onoff(s.rumble), 'A buzz when she is hit, parries, or lands a heavy cut') + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
         + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
-        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
+        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps))
+        + row('devOn', 'Developer options', onoff(S.dev && S.dev.on), 'Adds a DEV tab: warps, god mode, fly, game speed, time of day, enemies, wireframe. Also the ` key, or View on a controller');
     }
     return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
       + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep a finger (or the key) down to run through lines');
@@ -144,7 +147,7 @@
       if (b && b.dataset.dev && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.dev) { M.navI = i; L[i].click(); } return; }   // the device row in CONTROLS
       if (b && b.dataset.gfx && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.gfx) { M.navI = i; L[i].click(); } return; }   // the graphics slider
       if (b && b.dataset.set && (act === 'left' || act === 'right')) { b.click(); return; }   // a setting: left and right change it too
-      if (M.tab === 'feedback') return; const ids = TABS.map(t => t[0]), i = ids.indexOf(M.tab); M.tab = ids[(i + (act === 'left' || act === 'tabL' ? -1 : 1) + ids.length) % ids.length]; M.navI = 0; S.audio.sfx('ui'); M.render(); return; }
+      if (M.tab === 'feedback') return; const ids = tabList().map(t => t[0]), i = ids.indexOf(M.tab); M.tab = ids[(i + (act === 'left' || act === 'tabL' ? -1 : 1) + ids.length) % ids.length]; M.navI = 0; S.audio.sfx('ui'); M.render(); return; }
     if (act === 'interact' || act === 'attack' || act === 'dodge') { const b = L[M.navI]; if (b) b.click(); return; }
     if (act === 'back') { if (M.tab === 'feedback') { M.tab = 'game'; M.navI = 0; M.render(); } else S.ui.menu(false); return; }
   };
@@ -162,6 +165,7 @@
     else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
     else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
     else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
+    else if (key === 'devOn') { S.dev.on = !S.dev.on; S.dev.save(); }
     else s[key] = !s[key];
     S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render();
   }
@@ -191,6 +195,8 @@
       if (b.dataset.tab) { M.tab = b.dataset.tab; M.navI = 0; S.audio.sfx('ui'); M.render(); }
       else if (b.dataset.dev) { M.dev = b.dataset.dev; S.audio.sfx('talk'); M.render(); }
       else if (b.dataset.gfx) { const v = b.dataset.gfx; S.settings.graphics = v === 'auto' ? 'auto' : +v; S.gfx.stepped = 0; S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render(); }
+      else if (b.dataset.dv) { S.dev.toggle(b.dataset.dv); S.audio.sfx('ui'); M.render(); }
+      else if (b.dataset.da) { S.audio.sfx('ui'); S.dev.act(b.dataset.da); }
       else if (b.dataset.set) set(b.dataset.set);
       else if (b.dataset.act) act(b.dataset.act);
     }, true);

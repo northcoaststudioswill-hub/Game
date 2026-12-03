@@ -51,6 +51,7 @@ ORDER = [
     'builder.js',
     'arena.js',      # the studio's fight mode: Wren against anything that fights, slowed, logged, seen from any side
     'studio.js',     # the studio: every character, animal and enemy with sliders; an animator; the maps with pins; requests to Claude    # the character builder: one of the cast on a turntable, their moves, their look, saved to the game
+    'dev.js',        # the developer menu: warps, god mode, fly, game speed, the hour held, enemies, wireframe, stats
     'main.js',       # the loop
 ]
 

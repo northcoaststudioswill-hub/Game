@@ -71,6 +71,7 @@
   U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy && !(S.flight && S.flight.on))));   /* in the flight the controls stay: she is steering */
   const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
+    if (act === 'dev') { if ($('menu').classList.contains('show') && S.menu.tab === 'dev') U.menu(false); else if ($('title').hidden && S.dev) S.dev.open(); return true; }   // the controller's View button, with developer options on
     if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
     if ($('menu').classList.contains('show')) { if (S.menu && S.menu.key) S.menu.key(act); return true; }
     if (U.padHook && U.padHook(act)) return true;

@@ -81,7 +81,7 @@
       if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
       mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7); lx += cv(dz(gp.axes[2] || 0)) * 2.9 * rdt; ly += cv(dz(gp.axes[3] || 0)) * 1.6 * rdt;   /* a curve: fine aim near the middle of the stick */
-      I.pad = gp; const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: 'pause', 7: 'attack', 6: 'bow', 11: 'lock', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };   /* R3 locks on too */
+      I.pad = gp; const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: S.dev && S.dev.on ? 'dev' : 'pause', 7: 'attack', 6: 'bow', 11: 'lock', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };   /* R3 locks on too */
       // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       const bowHeld = !!((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.3));   // Y or the left trigger, either one held

@@ -227,6 +227,24 @@ aside, and a tap anywhere (the words included) goes on.
 - **The portraits** (`src/faces.js`) are the 2D game's hand-drawn faces, unchanged.
 - **The story lines** are the 2D game's wherever the moment is the same.
 
+## Developer options
+
+A DEV tab in the pause menu, for testing. Turn it on in **Settings > Developer options**, or press **`** (or F2) on
+a keyboard, or add `?dev` to the address. With it on, the controller's **View / Select** button opens it.
+
+- **Wren:** god mode, endless ink, fly (no walls or gravity; she goes where the camera looks; hold strike to go
+  fast, roll goes up, talk goes down), full hearts, daggers on or off, drop to the ground, hop 15 m forward.
+- **Warp:** three saved spots kept in this browser, and every chapter and part, straight there.
+- **World:** game speed (0.1× to 4×), the time of day held at any hour, enemies frozen, every enemy defeated
+  (the story hears it as a normal win), a wolf spawned in front of her.
+- **Picture:** a stats overlay (frame rate, draws, triangles, place, story step, position), the HUD hidden, Wren
+  hidden, wireframe, outlines off, post effects off, and a screenshot saved to a file.
+- **Story:** the story step and the flags that are on, every chapter unlocked, the errors seen, where she is copied,
+  the save wiped (it asks twice).
+
+Only the switches themselves are remembered; fly, game speed, freeze, wireframe and the rest start off on every load.
+`tests/dev.js` checks all of it.
+
 ## Building and testing
 
 ```
