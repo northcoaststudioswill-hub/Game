@@ -95,6 +95,7 @@ seep/
     59_patch.js   level-ups as Will's patches: HEARTHSIDE v1.x.y patch notes, major versions
     61_cast.js    the cast, cut to six: CUT table, guest fights, the ten's jobs on the street
     62_six.js     the six, deeper: THE SHOWING (Sav), THE LAST PERCENT (Lil Bottie), area lines for Sav, Bottie, Louie
+    63_mistake.js MISTAKE BAY: the sitcom's regulars (Zeke, June, Beef, Brick) on the east beach, and the fight
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -314,6 +315,21 @@ never be picked for the four. `recruit` is wrapped: they are "with you", with a 
   region, a few seconds after Marcus has had his turn.
 - New here and Will's to keep or strike: that Sav has never closed a sale, the loading bar as Bottie's mother, and
   that Bottie's 99% is Will's off-by-one (which makes the voice's offer of the last percent a con).
+
+### Mistake Bay (`63_mistake.js`)
+
+The sitcom game lives on branch `claude/live-sitcom-game-a4qpkn` under `sitcom/`; its cast bible is
+`sitcom/docs/BIBLE.md`. In the Seep, the seep has leaked the show onto the east end of the coast: paper flats, a farm
+stand with no back, the side of a van, an APPLAUSE sign, a camera and a couch nobody is on.
+
+- **The regulars** are the bible's doubles of the four: Zeke (Will), June (Erin), Beef the bulldog (Louie), Brick
+  (Marcus), with their looks from the bible and their own lines from `sitcom/src/cast.js`. Hal and Nigel call it from
+  the booth. They think the valley crew are tonight's guest stars.
+- **The fight** (`mbay`) locks the party to Will, Erin, Louie and Marcus. Round 2 LAUGH TRACK (the regulars heal),
+  round 4 NETWORK NOTE (they swap places), round 6 THE COUCH BOOS (they each take 6), round 8 the couch turns
+  (heroes glow). Nobody wilts at the end. Keepsake THE APPLAUSE SIGN, a spark, three ending lines.
+- New here and Will's to keep or strike: that the show reaches the valley through the seep at all, and the last
+  exchange, where the regulars mention Mort and something under the sand stops winding.
 
 ### Cutscenes, camp, places
 
