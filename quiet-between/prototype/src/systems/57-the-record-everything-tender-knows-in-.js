@@ -46,11 +46,30 @@ function learn(k, quiet) { if (!RECORD[k] || recordHas(k)) return; SAVE.record =
 function recordPanel() { openPanel('The Record', body => { const got = Object.keys(RECORD).filter(recordHas), cats = [...new Set(Object.values(RECORD).map(r => r[0]))];
   body.innerHTML = `<div class="wallet">Known <b>${got.length} of ${Object.keys(RECORD).length}</b></div>` + cats.map(c => `<div class="psec">${c}</div><div class="cards">${Object.entries(RECORD).filter(([, r]) => r[0] === c).map(([k, r]) => recordHas(k) ? `<div class="gc"><h4>${r[1]}</h4><p>${r[2]}</p></div>` : `<div class="gc owned"><h4>· · ·</h4><p>Not yet.</p></div>`).join('')}</div>`).join(''); }); }
 // what she already knows when a place opens
-const LEARN_AT = { ox: ['cordon', 'listening', 'meridian'], berth: ['berthhall', 'council', 'steward', 'roll'], medals: ['floor', 'lightline', 'structure'], midwatch: ['midwatch', 'lowmarket', 'watch'], struck: ['assembly', 'roll', 'drop'], meridian: ['meridian', 'floor', 'lightline', 'spokes'],
+const LEARN_AT = { ox: ['cordon'], coldopen: ['harbor'], berth: ['berthhall', 'council', 'steward', 'roll'], medals: ['floor', 'lightline', 'structure'], midwatch: ['midwatch', 'lowmarket', 'watch'], struck: ['assembly', 'roll', 'drop'], meridian: ['meridian', 'floor', 'lightline', 'spokes'],
   lowmarket: ['lowmarket', 'hour'], spine: ['spine', 'spokes', 'cordon'], hull: ['litter', 'listening', 'silence'], vaults: ['vaults', 'roll', 'tenders', 'structure'], tug: ['drop', 'harbor', 'hour'], orbit: ['litter', 'harbor'], depot: ['outworks', 'classes'],
   harbor: ['harbor', 'enemies'], terra: ['terraforming'], landing: ['landing', 'deferral'], run: ['enemies'], daily: ['enemies'], outworks: ['outworks'] };
 // things to look at: a line in her voice, and sometimes a Record entry
 const LOOKS_AT = {
+  // Chapter One: the Patient Ox. Things a boarding party walks past, if it's in a hurry
+  ox: [[1.7, -1.6, 'The boarding seal', 'Our cutter\'s seal, bitten into the Ox\'s dorsal lock. Santos cut it in ninety seconds. She\'ll want that mentioned.', 'cordon'],
+    [-.9, -6.2, 'The Ox\'s shift board', 'Chalk on steel: five names, watch against watch, hours owed and hours paid. The owed column is longer. It usually is, out past the hull.', 'hour'],
+    [3, -12.7, 'An ore tally plate', 'NINE THOUSAND TONNES · OUTWORKS NO. 3 PIT · CONSIGNED: MERIDIAN FOUNDRIES. The people who dug this have no vote on what gets built with it.', 'outworks'],
+    [6.3, -18, 'The hold-one port', 'Harbor through a port the size of a door. Blue and white, the way it looks from up here. People crossed ten light-years for that view, and then learned what it was like underneath.', 'harbor'],
+    [-10, -20, 'The galley table', 'Five places set. The tea\'s gone cold, but somebody poured it. The riggers fed the people they locked up. I don\'t know where to file that.', null],
+    [-9.6, -15, 'The cook\'s watch log', 'A notebook on a shelf, kept the old way: who ate, who slept, who was short with whom. Tender families keep them. My mother has forty years of ours in a tin.', 'tenders'],
+    [-.9, -28.6, 'Scratches on the bulkhead', 'Somebody has kept a tally in the paint with a bolt. Days, in fives. Above it, two words, cut deep: NO VOTE.', 'classes'],
+    [-6, -31.6, 'A rigger\'s bedroll', 'They\'ve been sleeping in here. A bedroll, a flask, and a child\'s drawing pinned to a crate: a market street, lanterns on poles, and a big number eight on a wall.', 'lowmarket'],
+    [46.8, -33.5, 'Her name on the hull', 'PATIENT OX, in letters two metres tall, painted over an older name I can\'t read. Everything out here used to be something else.', null],
+    [41.2, -42.5, 'The Listening, from outside', 'There it is, past the aft cap: forty dishes on their booms, pointed at nothing. Two hundred years of hearing nothing, and we still polish them.', 'listening'],
+    [46.8, -53, 'The Litter', 'A slow river of bolts, flakes and lost gloves, trailing Meridian the way a wake trails a ship. Three centuries of things somebody let go of.', 'litter'],
+    [-6.9, -48, 'The governor housing', 'An empty bracket on the burn manifold, bright where the tool bit. Somebody pulled the governor off her main burn. Recently. Carefully.', null],
+    [-6.9, -53, 'The engine-hall port', 'Meridian, filling the port. Six old ships welded into a drum, turning once every two minutes. Six hundred thousand people, and every one of them inside it.', 'meridian'],
+    [.9, -62, 'A note by the bridge door', 'Taped at eye height, in pencil: "D. If this goes wrong, tell Yusuf I chose it. Nobody made me. B." I leave it where it is.', null]],
+  // the cold open: Harbor, fifty days on
+  coldopen: [[4.6, -2.6, 'The skiff\'s flank', 'SECOND OPINION · CONCESSION SALVAGE, stencilled over three older stencils. The patches have patches. It has never once failed to lift. I don\'t say that out loud.', 'concession'],
+    [10.5, -20, 'A lander strut', 'Voyage alloy, still bright under the grit. It crossed ten light-years bolted to a ship, and then stood here for three hundred more, holding up nothing.', 'voyage'],
+    [-12, -29, 'A row of cairns', 'Seven piles of stones, squared off, the way surveyors mark a line. Some crew, some year when they still came down here to try. Nobody\'s touched them since.', 'terraforming']],
   meridian: [[-11.4, -60, 'A Long Stoppage plaque', 'A brass plaque on a planter: "WY 96. WE STOPPED SO THAT WE COULD BE COUNTED." Somebody polishes it. Somebody always does.', 'stoppage'],
     [10.4, -112, 'A Cordon recruiting board', 'Me, on a poster, younger, chin up. "STAND A WATCH." I didn\'t know they still had these up. I really, really wish I didn\'t know.', 'cordon'],
     [-10.6, -260, 'A Silence shrine', 'A ledge with forty small paper dishes on it, one torn. People leave a minute of quiet for the Listening. I leave one too. It\'s the least I owe it.', 'silence'],

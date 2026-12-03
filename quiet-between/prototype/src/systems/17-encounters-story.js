@@ -14,7 +14,7 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, 
     after(weldStart, 9000); } });
 // Quill cuts the welded hatch; the hijackers in the galley come out to stop him
 enc.weld = E({ id: 'weld', trigger: () => G.weld && G.weld.p > .16, cp: { x: 0, z: -20 },
-  spawn() { spawnEnemy('bruiser', -10.5, -16.2).wake = .2; spawnEnemy('bruiser', -11.2, -18.6).wake = .7; spawnEnemy('bruiser', -9.4, -19.2).wake = 1.3; },
+  spawn() { spawnEnemy('bruiser', -5.6, -17.5).wake = .2; spawnEnemy('bruiser', -4.8, -15.6).wake = .8; spawnEnemy('bruiser', -4.6, -19.4).wake = 1.4; }, // already through the galley door, into the hold
   start() { galleyDoor.set(true); objective('Cover Quill while he cuts');
     say(L('HIJACKER!', 'The kid\'s cutting the hatch! Stop him!'), L('QUILL', 'Commander!'), L('TENDER', 'Keep cutting. I\'ve got your back.'));
     hint(`They're going for Quill · put yourself between them`, 5); },

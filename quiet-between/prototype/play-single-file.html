@@ -2317,7 +2317,7 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, 
     after(weldStart, 9000); } });
 // Quill cuts the welded hatch; the hijackers in the galley come out to stop him
 enc.weld = E({ id: 'weld', trigger: () => G.weld && G.weld.p > .16, cp: { x: 0, z: -20 },
-  spawn() { spawnEnemy('bruiser', -10.5, -16.2).wake = .2; spawnEnemy('bruiser', -11.2, -18.6).wake = .7; spawnEnemy('bruiser', -9.4, -19.2).wake = 1.3; },
+  spawn() { spawnEnemy('bruiser', -5.6, -17.5).wake = .2; spawnEnemy('bruiser', -4.8, -15.6).wake = .8; spawnEnemy('bruiser', -4.6, -19.4).wake = 1.4; }, // already through the galley door, into the hold
   start() { galleyDoor.set(true); objective('Cover Quill while he cuts');
     say(L('HIJACKER!', 'The kid\'s cutting the hatch! Stop him!'), L('QUILL', 'Commander!'), L('TENDER', 'Keep cutting. I\'ve got your back.'));
     hint(`They're going for Quill · put yourself between them`, 5); },
@@ -2813,6 +2813,7 @@ if (HL) {
       objective('Back to the pad'); HBS.extract = true; HBS.gannetLift = 0; SFX.rumble(3); } });
 }
 function hbTake(it) {
+  if (FF && window.flashTakeGuard && window.flashTakeGuard(it)) return; // a flash-forward can hold an item back (the cold open's clamped core)
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
   // Bible: "working stiff, bad at it". The first plate she grabs by the face, not the seam, and it goes back in the grit.
@@ -3014,7 +3015,7 @@ if (HL) MH.boss = dt => {
 //   ff2       spare filters, acid pools (knock them in), a thief who takes what's on her back, banking in trips
 // To add one: a MISSIONS entry, a FF flag test, a FLASH entry here, and a link in the NEXT chain (engine/36-flow.js).
 const FLASH = {
-  coldopen: { card: 'HARBOR · FIFTY DAYS FROM NOW', filter: .55, next: 'ox',
+  coldopen: { card: 'HARBOR · FIFTY DAYS FROM NOW', filter: .55, next: 'ox', pry: 3.2, captain: true,
     items: [['co-core', 'Lander data core', 220, 1.5, -30, 'core'], ['co-plate', 'Voyage alloy plate', 35, -8, -22, 'plate'], ['co-filt', 'Spare filter', 0, -6, -14, 'filter']],
     want: 'co-core', foes: [['rival', 8, -26], ['rival', -9, -30], ['rivalGun', 10, -34]],
     intro: () => ['Harbor. The air wants to eat my suit, my filter\'s at half, and there\'s a data core forty metres from my skiff.',
@@ -3042,7 +3043,25 @@ if (FF) {
   E({ id: 'flash-rivals', trigger: () => HBS.items.some(i => i.id === F.want && i.taken), cp: { x: 0, z: -12 },
     spawn() { for (const [t, x, z] of F.foes) spawnEnemy(t, x, z).wake = rnd(.2, .9); },
     start() { G.musicForce = 'fight'; objective('A rival crew · get to the skiff'); say(...F.took()); },
-    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('Bank it at the skiff'); } });
+    clear() { G.musicForce = null; FS.rivalsDone = true; say(countLine(this.c0, G.count)); objective(F.captain ? 'Back to the skiff' : 'Bank it at the skiff'); } });
+  // the core is clamped in its cradle: hold Use to break the clamps, while the filter drains and a scout comes running
+  const PRY = { need: F.pry || 0, t: 0, done: !F.pry, started: false, scout: false, sp: 0 };
+  window.flashTakeGuard = it => { if (PRY.done || it.id !== F.want) return false;
+    if (!PRY.started) { PRY.started = true; say('The core\'s still clamped in its cradle. Three bolts, rusted the colour of the grit.', L('NOOR~', 'Lean on it. Your filter won\'t thank you.')); hint(`Hold ${KEY.use} to break the clamps`, 5); }
+    return true; };
+  function pryTick(dt) { if (PRY.done || !PRY.started) return; const it = HBS.items.find(i => i.id === F.want); if (!it) return;
+    if (Math.hypot(it.x - player.x, it.z - player.z) < 1.7 && G.useHeld) { PRY.t += dt; HBS.filter = Math.max(0, HBS.filter - dt * .012); PRY.sp -= dt;
+      if (PRY.sp <= 0) { PRY.sp = .14; spark(it.x + rnd(-.3, .3), .5, it.z + rnd(-.3, .3), 0xffc46a, 3, 2.5); }
+      if (!PRY.scout && PRY.t > .9) { PRY.scout = true; spawnEnemy('rival', it.x + 8, it.z - 3).wake = .3; say(L('CREW!', 'Oi! Hands off our core!')); }
+      objective(`Break the clamps · ${Math.min(100, Math.round(PRY.t / PRY.need * 100))}%`);
+      if (PRY.t >= PRY.need) { PRY.done = true; SFX.clang(); shake(.12); say('The last bolt goes with a sound like a bad knee.'); objective('Take the data core'); hint(`${KEY.use} · take it`, 3); } } }
+  // Fletcher of the Gannet, between her and the skiff on the way back
+  if (F.captain) E({ id: 'flash-captain', trigger: () => FS.rivalsDone && HBS.items.some(i => i.id === F.want && i.taken) && player.z > -19, cp: { x: 0, z: -15 },
+    spawn() { spawnEnemy('heavy', 9, -8.5).wake = .5; spawnEnemy('rivalGun', -9.5, -10.5).wake = 1.1; spawnEnemy('rival', 10.5, -12).wake = 1.6; },
+    start() { G.musicForce = 'fight'; objective('Fletcher · between you and the skiff');
+      say(L('FLETCHER!', 'That\'s Gannet salvage, convict. We were here first.'), L('FLETCHER!', 'We\'re always here first.'),
+        'Captain Fletcher of the Gannet. Every site on this coast, he\'s there first, or says he was.', L('NOOR~', 'He\'s slow on his left. Everyone on this coast knows that except him.')); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), L('NOOR~', 'Skiff. Now. Before he remembers he has friends.')); objective('Bank it at the skiff'); } });
   // ---- a new player's first minute: a card with the controls for whatever they're holding, then a checklist that ticks
   // itself off as they do each thing (no walls of text; the radio does the explaining)
   function onboardRender() { const el = $('onboard'); if (!el) return; const pad = GP_ON();
@@ -3071,7 +3090,7 @@ if (FF) {
     startIntro();
   };
   MH.update = dt => {
-    const p = player, S = HBS; hbFilter(dt); stepsTick();
+    const p = player, S = HBS; hbFilter(dt); stepsTick(); pryTick(dt);
     const want = S.items.find(i => i.id === F.want), banked = want && want.taken && !S.carried.includes(want) && !(enemies.some(e => e.loot === want));
     if (banked && !FS.done && (!G.enc || G.enc.done) && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8) {
       FS.done = true; G.input = false; SFX.rumble(2.5);
@@ -6029,11 +6048,30 @@ function learn(k, quiet) { if (!RECORD[k] || recordHas(k)) return; SAVE.record =
 function recordPanel() { openPanel('The Record', body => { const got = Object.keys(RECORD).filter(recordHas), cats = [...new Set(Object.values(RECORD).map(r => r[0]))];
   body.innerHTML = `<div class="wallet">Known <b>${got.length} of ${Object.keys(RECORD).length}</b></div>` + cats.map(c => `<div class="psec">${c}</div><div class="cards">${Object.entries(RECORD).filter(([, r]) => r[0] === c).map(([k, r]) => recordHas(k) ? `<div class="gc"><h4>${r[1]}</h4><p>${r[2]}</p></div>` : `<div class="gc owned"><h4>· · ·</h4><p>Not yet.</p></div>`).join('')}</div>`).join(''); }); }
 // what she already knows when a place opens
-const LEARN_AT = { ox: ['cordon', 'listening', 'meridian'], berth: ['berthhall', 'council', 'steward', 'roll'], medals: ['floor', 'lightline', 'structure'], midwatch: ['midwatch', 'lowmarket', 'watch'], struck: ['assembly', 'roll', 'drop'], meridian: ['meridian', 'floor', 'lightline', 'spokes'],
+const LEARN_AT = { ox: ['cordon'], coldopen: ['harbor'], berth: ['berthhall', 'council', 'steward', 'roll'], medals: ['floor', 'lightline', 'structure'], midwatch: ['midwatch', 'lowmarket', 'watch'], struck: ['assembly', 'roll', 'drop'], meridian: ['meridian', 'floor', 'lightline', 'spokes'],
   lowmarket: ['lowmarket', 'hour'], spine: ['spine', 'spokes', 'cordon'], hull: ['litter', 'listening', 'silence'], vaults: ['vaults', 'roll', 'tenders', 'structure'], tug: ['drop', 'harbor', 'hour'], orbit: ['litter', 'harbor'], depot: ['outworks', 'classes'],
   harbor: ['harbor', 'enemies'], terra: ['terraforming'], landing: ['landing', 'deferral'], run: ['enemies'], daily: ['enemies'], outworks: ['outworks'] };
 // things to look at: a line in her voice, and sometimes a Record entry
 const LOOKS_AT = {
+  // Chapter One: the Patient Ox. Things a boarding party walks past, if it's in a hurry
+  ox: [[1.7, -1.6, 'The boarding seal', 'Our cutter\'s seal, bitten into the Ox\'s dorsal lock. Santos cut it in ninety seconds. She\'ll want that mentioned.', 'cordon'],
+    [-.9, -6.2, 'The Ox\'s shift board', 'Chalk on steel: five names, watch against watch, hours owed and hours paid. The owed column is longer. It usually is, out past the hull.', 'hour'],
+    [3, -12.7, 'An ore tally plate', 'NINE THOUSAND TONNES · OUTWORKS NO. 3 PIT · CONSIGNED: MERIDIAN FOUNDRIES. The people who dug this have no vote on what gets built with it.', 'outworks'],
+    [6.3, -18, 'The hold-one port', 'Harbor through a port the size of a door. Blue and white, the way it looks from up here. People crossed ten light-years for that view, and then learned what it was like underneath.', 'harbor'],
+    [-10, -20, 'The galley table', 'Five places set. The tea\'s gone cold, but somebody poured it. The riggers fed the people they locked up. I don\'t know where to file that.', null],
+    [-9.6, -15, 'The cook\'s watch log', 'A notebook on a shelf, kept the old way: who ate, who slept, who was short with whom. Tender families keep them. My mother has forty years of ours in a tin.', 'tenders'],
+    [-.9, -28.6, 'Scratches on the bulkhead', 'Somebody has kept a tally in the paint with a bolt. Days, in fives. Above it, two words, cut deep: NO VOTE.', 'classes'],
+    [-6, -31.6, 'A rigger\'s bedroll', 'They\'ve been sleeping in here. A bedroll, a flask, and a child\'s drawing pinned to a crate: a market street, lanterns on poles, and a big number eight on a wall.', 'lowmarket'],
+    [46.8, -33.5, 'Her name on the hull', 'PATIENT OX, in letters two metres tall, painted over an older name I can\'t read. Everything out here used to be something else.', null],
+    [41.2, -42.5, 'The Listening, from outside', 'There it is, past the aft cap: forty dishes on their booms, pointed at nothing. Two hundred years of hearing nothing, and we still polish them.', 'listening'],
+    [46.8, -53, 'The Litter', 'A slow river of bolts, flakes and lost gloves, trailing Meridian the way a wake trails a ship. Three centuries of things somebody let go of.', 'litter'],
+    [-6.9, -48, 'The governor housing', 'An empty bracket on the burn manifold, bright where the tool bit. Somebody pulled the governor off her main burn. Recently. Carefully.', null],
+    [-6.9, -53, 'The engine-hall port', 'Meridian, filling the port. Six old ships welded into a drum, turning once every two minutes. Six hundred thousand people, and every one of them inside it.', 'meridian'],
+    [.9, -62, 'A note by the bridge door', 'Taped at eye height, in pencil: "D. If this goes wrong, tell Yusuf I chose it. Nobody made me. B." I leave it where it is.', null]],
+  // the cold open: Harbor, fifty days on
+  coldopen: [[4.6, -2.6, 'The skiff\'s flank', 'SECOND OPINION · CONCESSION SALVAGE, stencilled over three older stencils. The patches have patches. It has never once failed to lift. I don\'t say that out loud.', 'concession'],
+    [10.5, -20, 'A lander strut', 'Voyage alloy, still bright under the grit. It crossed ten light-years bolted to a ship, and then stood here for three hundred more, holding up nothing.', 'voyage'],
+    [-12, -29, 'A row of cairns', 'Seven piles of stones, squared off, the way surveyors mark a line. Some crew, some year when they still came down here to try. Nobody\'s touched them since.', 'terraforming']],
   meridian: [[-11.4, -60, 'A Long Stoppage plaque', 'A brass plaque on a planter: "WY 96. WE STOPPED SO THAT WE COULD BE COUNTED." Somebody polishes it. Somebody always does.', 'stoppage'],
     [10.4, -112, 'A Cordon recruiting board', 'Me, on a poster, younger, chin up. "STAND A WATCH." I didn\'t know they still had these up. I really, really wish I didn\'t know.', 'cordon'],
     [-10.6, -260, 'A Silence shrine', 'A ledge with forty small paper dishes on it, one torn. People leave a minute of quiet for the Listening. I leave one too. It\'s the least I owe it.', 'silence'],
