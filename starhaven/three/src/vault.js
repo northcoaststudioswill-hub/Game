@@ -261,6 +261,7 @@
     S.fx.burst(V(OX + (r.x0 + r.x1) / 2, 0.5, (r.z0 + r.z1) / 2), ['#6ab8e8', '#ffffff'], 30, 4, 0.3, { up: 3, life: 0.8, grav: 5 });
   }
   function fightTick() {
+    if (Vt.noFights) return;   /* the studio's fight mode brings its own foes */
     const p = A().player, n = Vt.floor, F = FLOORS[n], lx = p.pos.x - fx(n);
     if (Vt.sealed) { const live = Vt.foes.filter(w => !w.dead); if (!live.length) { setFlag('won', Vt.sealed.id); Vt.sealed = null; sealLook(n, null); S.audio.sfx('chime'); S.ui.toast('The water falls away from the doors.'); S.ui.boss(null); Vt.cp();
         if (Vt.sealedRoom === 'throne') { Vt.thingsFor(n); S.ui.goal(goalText()); }
@@ -315,7 +316,7 @@
     for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
     if (w.tide) { if (S.tide.blocked(w.pos.x, w.pos.z)) { if (S.tide.seaAt(w.pos.x, w.pos.z) && S.tide.seaAt(w.pos.x + Math.sign(w.kx || 0) * 0.6, w.pos.z + Math.sign(w.kz || 0) * 0.6) && (w.state === 'hurt' || w.state === 'stuck')) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
         const back = S.world.resolve(w.pos.x - (w.kx || 0) * dt * 2, w.pos.z - (w.kz || 0) * dt * 2, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; if (S.tide.blocked(w.pos.x, w.pos.z)) { w.pos.x -= Math.sin(w.yaw) * sp * dt * 2; w.pos.z -= Math.cos(w.yaw) * sp * dt * 2; } } }   /* the bay: knocked into the sea, it is gone; otherwise the shore holds it */
-    else if (Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
+    else if (!w.free && Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
       const back = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; }
     if (w.tide && w.state !== 'rise') g.position.y = S.tide.height(w.pos.x, w.pos.z); g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 9 + i * Math.PI) * 0.5 : 0; });
     U.visor.material.color.set(w.state === 'windup' ? '#ffffff' : '#9fe8ff');

@@ -67,7 +67,7 @@
     const p = S.actors.player, i = S.gfx.renderer.info.render, ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, foes = S.actors.wolves.filter(w => !w.dead && !w.gone).length;
     S.debugEl.textContent = Math.round(f) + ' fps  ' + i.calls + ' draws  ' + Math.round(i.triangles / 1000) + 'k tris\n' + (ar ? ar.id : '') + '  ' + (S.story.step || '-') + (S.story.busy ? ' (busy)' : '') + '\n' + (p ? 'x ' + p.pos.x.toFixed(1) + ' z ' + p.pos.z.toFixed(1) + '  ' + p.state + '  hp ' + p.hp + '  ink ' + (p.ink || 0).toFixed(1) : '') + '\nfoes ' + foes + (S.errors.length ? '  errors ' + S.errors.length : '');
   }
-  function loopS(now) { requestAnimationFrame(loopS); const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; if (S.studio.playing) step(dt); else { S.now = (S.now || 0) + dt; S.fx.tick && S.fx.tick(dt); S.studio.frame(dt); } S.gfx.render(); }
+  function loopS(now) { requestAnimationFrame(loopS); const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; if (S.studio.playing) { const k = S.arena && S.arena.on ? S.arena.tick(dt) : dt; if (k > 0) step(k); if (S.arena && S.arena.on) S.arena.after(dt, k); } else { S.now = (S.now || 0) + dt; S.fx.tick && S.fx.tick(dt); S.studio.frame(dt); } S.gfx.render(); }
   function loopB(now) { requestAnimationFrame(loopB); const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; S.fx.tick && S.fx.tick(dt); S.builder.frame(dt); S.gfx.render(); }
   function loop(now) {
     requestAnimationFrame(loop);

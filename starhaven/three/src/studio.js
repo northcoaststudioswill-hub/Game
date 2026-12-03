@@ -183,7 +183,7 @@ body.st-large #studio{--fs:15px}
 #studio summary::-webkit-details-marker{display:none}#studio summary::after{content:'+';color:var(--gold);font-size:18px;line-height:1}#studio details[open] summary::after{content:'\\2013'}#studio summary small{color:var(--dim);font-weight:400;margin-left:auto;margin-right:10px}
 #studio details .in{padding:0 12px 10px}
 #studio .f{display:grid;grid-template-columns:minmax(90px,40%) 1fr;gap:8px;align-items:center;min-height:40px;border-bottom:1px solid rgba(62,52,102,.5)}#studio .f:last-child{border-bottom:0}
-#studio .f label{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#studio .f.ch label{color:var(--gold)}#studio .f output{font:11px ui-monospace,monospace;color:var(--dim);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+#studio .f label{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#studio .f.ch label{color:var(--gold)}#studio .f.wrap{grid-template-columns:1fr auto}#studio .f.wrap label{white-space:normal}#studio .f output{font:11px ui-monospace,monospace;color:var(--dim);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 #studio .f .ctl{display:flex;gap:8px;align-items:center;min-width:0}#studio input[type=range]{width:100%;min-width:0;accent-color:#e8c070;height:30px}#studio input[type=color]{width:52px;height:32px;border:1px solid var(--line);border-radius:7px;background:none;padding:0;flex:none}
 #studio input[type=checkbox]{width:24px;height:24px;accent-color:#e8c070;flex:none}
 #studio .note{color:var(--dim);font-size:calc(var(--fs) - 1px);margin-top:6px}#studio .ok{color:#9fe8b0}
@@ -225,7 +225,7 @@ body.st-large #studio{--fs:15px}
       const d = typeof data === 'function' ? data() : data; const res = await add('requests', { kind, target, targetName: NAME(target), text, data: d || {} }); ta.value = '';
       note.textContent = res === 'sent' ? 'Sent. Tell Claude "check the studio" and it will read it.' : 'Kept in this browser (the shared store is not available here). Copy it from Requests.'; note.className = 'note ok'; }));
     box.append(row, note); return box; }
-  const TABS = [['cast', 'CAST', '☺'], ['anim', 'ANIMATE', '▶'], ['maps', 'MAPS', '⌖'], ['reqs', 'REQUESTS', '✉'], ['set', 'SETTINGS', '⚙']];
+  const TABS = [['cast', 'CAST', '☺'], ['anim', 'ANIMATE', '▶'], ['fight', 'FIGHT', '⚔'], ['maps', 'MAPS', '⌖'], ['reqs', 'REQUESTS', '✉'], ['set', 'SETTINGS', '⚙']];
   let bodyEl = null, topEl = null;
   function render() {
     const keep = bodyEl ? bodyEl.scrollTop : 0; el.innerHTML = '';
@@ -233,13 +233,13 @@ body.st-large #studio{--fs:15px}
     const tabs = $('div', 'tabs'); for (const [t, n] of TABS) tabs.append(btn(n, tab === t, () => setTab(t))); el.append(tabs);
     nav.innerHTML = ''; for (const [t, n, ic] of TABS) { const b = btn('', tab === t, () => setTab(t)); b.append($('i', null, ic), $('span', null, n)); b.setAttribute('aria-label', n); nav.append(b); }
     topEl = $('div', 'top'); bodyEl = $('div', 'body'); el.append(topEl, bodyEl);
-    if (tab === 'cast') renderCast(); else if (tab === 'anim') renderAnim(); else if (tab === 'maps') renderMaps(); else if (tab === 'reqs') renderReqs(); else renderSet();
+    if (tab === 'cast') renderCast(); else if (tab === 'anim') renderAnim(); else if (tab === 'maps') renderMaps(); else if (tab === 'reqs') renderReqs(); else if (tab === 'fight') renderFight(); else renderSet();
     bodyEl.scrollTop = keep;
   }
   const add2 = (...n) => bodyEl.append(...n);
   function setTab(t) { if (St.playing) stopPlay(); const was = tab; tab = t; if (bodyEl) bodyEl.scrollTop = 0;
-    if (t === 'maps') { S.gfx.setHour('morning'); goArea(area); } else { S.gfx.camera.up.set(0, 1, 0); if (was === 'maps') S.gfx.setHour(SET.hour); if (t === 'cast' || t === 'set') show(sel); if (t === 'anim') aShow(); }
-    if (t !== 'cast' && t !== 'set') stageOff(); if (t !== 'anim' && aFig) { S.gfx.scene.remove(aFig.group); aFig = null; } if (set) set.visible = SET.backdrop === 'studio' && t !== 'maps'; bodyEl = null; render(); }
+    if (t === 'maps') { S.gfx.setHour('morning'); goArea(area); } else { S.gfx.camera.up.set(0, 1, 0); if (was === 'maps') S.gfx.setHour(SET.hour); if (t === 'cast' || t === 'set') show(sel); if (t === 'fight') show('wren'); if (t === 'anim') aShow(); }
+    if (t !== 'cast' && t !== 'set' && t !== 'fight') stageOff(); if (t !== 'anim' && aFig) { S.gfx.scene.remove(aFig.group); aFig = null; } if (set) set.visible = SET.backdrop === 'studio' && t !== 'maps'; bodyEl = null; render(); }
   function renderCast() {
     const bar = $('div', 'bar'); topEl.append(bar);
     const seg = $('div', 'seg'); for (const g of ['People', 'Animals', 'Enemies']) seg.append(btn(g, castGroup === g, () => { castGroup = g; render(); })); bar.append(seg);
@@ -301,7 +301,7 @@ body.st-large #studio{--fs:15px}
     add2($('div', 'note' + (St.dbOn ? ' ok' : ''), St.dbOn ? 'Connected: what you send is saved where Claude reads it. When you want it done, tell Claude "check the studio".' : 'Not connected to the shared store here, so requests are kept in this browser. Use Copy all and paste it to Claude.'));
     const rq = rows.requests.slice().sort((a, b) => (b.at || 0) - (a.at || 0)), open = rq.filter(r => r.status !== 'done');
     add2(h3('Requests · ' + open.length + ' open of ' + rq.length)); if (!rq.length) add2($('div', 'note', 'Nothing yet. Every tab has an "Ask Claude" box at the bottom.'));
-    for (const r of rq) { const d = r.data || {}; add2(reqCard('requests', r, (r.kind === 'animation' ? 'Animation · ' + (r.targetName || r.target) + ' · ' + (d.moveName || '') + (d.moment != null ? ' @ ' + d.moment : '') : r.kind === 'map' ? 'Map · ' + (d.areaName || r.target) : 'Character · ' + (r.targetName || r.target)), r.text)); }
+    for (const r of rq) { const d = r.data || {}; add2(reqCard('requests', r, (r.kind === 'fight' ? 'Fight \u00b7 Wren vs ' + (d.opponent || '') + ' \u00b7 ' + ((d.marks || []).length) + ' marks' : r.kind === 'animation' ? 'Animation · ' + (r.targetName || r.target) + ' · ' + (d.moveName || '') + (d.moment != null ? ' @ ' + d.moment : '') : r.kind === 'map' ? 'Map · ' + (d.areaName || r.target) : 'Character · ' + (r.targetName || r.target)), r.text)); }
     const pp = rows.pins.slice().sort((a, b) => (b.at || 0) - (a.at || 0)); add2(h3('Pins · ' + pp.length));
     for (const p of pp) add2(reqCard('pins', p, (p.areaName || p.area) + ' · ' + ((PIN_TYPES.find(t => t[0] === p.type) || [, p.type])[1]) + ' at ' + Math.round(p.x) + ', ' + Math.round(p.z), p.note || '(no note)'));
     const r = $('div', 'row'); r.style.marginTop = '10px'; const note = $('div', 'note');
@@ -346,24 +346,27 @@ body.st-large #studio{--fs:15px}
     if (phone()) { const cover = (parseFloat(getComputedStyle(document.body).getPropertyValue('--sheet')) || sheetPx()) + 58; c.position.addScaledVector(up, -half * cover / H); }
     else { const pw = el.getBoundingClientRect().width; c.position.addScaledVector(right, half * (W / H) * pw / W); } }
 
-  // ---------------------------------------------------------------- play: the real Wren, the real controls, in the Ring
-  const playBox = $('div'); playBox.id = 'splay';
+  // ---------------------------------------------------------------- fight: the real Wren, the real controls, against anything (src/arena.js)
   function startPlay() {
-    const R = S.ring; R.build(); const p = A().player, X = R.RX; if (aFig) { S.gfx.scene.remove(aFig.group); aFig = null; } frameView(false); if (set) set.visible = false;
-    S.studioStart(); S.story.step = 'studio'; S.flags.armed = 1; S.flags.dressed = 1; S.flags.canPaint = 1; R.armed = false;
-    if (overs.wren && Object.keys(overs.wren).length) A().dressPlayer(Object.assign({}, overs.wren));
-    p.fig.group.visible = true; p.hidden = false; p.pos.set(X, 0, -6); p.yaw = 0; p.control = true; p.state = 'free'; p.hp = S.T.hearts; p.ink = S.T.inkMax; S.gfx.camera.up.set(0, 1, 0); S.cam.mode = 'follow'; S.cam.snapBehind();
-    for (const id of ['garrick', 'vesper']) { let n = A().npcs.find(q => q.id === id); if (!n) n = A().addNpc(id, id, X + (id === 'garrick' ? 3 : -3), 4, Math.PI); Object.assign(n, { hidden: false, fixed: true, talk: null }); n.pos.set(X + (id === 'garrick' ? 3 : -3), 0, 4); n.fig.group.visible = true; }
-    St.playing = true; el.style.display = 'none'; stg.style.display = 'none'; nav.style.display = 'none'; for (const idn of ['hud', 'touch', 'stick']) { const d = document.getElementById(idn); if (d) d.style.display = ''; }
-    playBox.innerHTML = ''; playBox.append($('b', null, 'Playing as Wren'), $('div', null, 'The game\'s own controls: WASD or the stick to move, the buttons to cut, roll, parry, draw the bow and paint.'));
-    const row = $('div', 'row'); row.append(btn('Spar: Garrick', false, () => { R.endSpar(); R.spar(2, 'garrick'); }), btn('Spar: Vesper', false, () => { R.endSpar(); R.spar(2, 'vesper'); }), btn('Loose a wolf', false, () => { A().addWolf(p.pos.x + 6, p.pos.z + 6, { hp: 3 }); A().wolves.forEach(w => { w.aggro = true; }); S.flags.wolvesAwake = 1; }), btn('Stop', false, stopPlay));
-    playBox.append(row); document.body.append(playBox);
+    if (aFig) { S.gfx.scene.remove(aFig.group); aFig = null; } stageOff(); frameView(false); if (set) set.visible = false; pins.innerHTML = '';
+    St.playing = true; el.style.display = 'none'; stg.style.display = 'none'; nav.style.display = 'none'; S.arena.start();
   }
-  function stopPlay() {
-    const R = S.ring; R.endSpar && R.endSpar(); for (const w of A().wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }
-    St.playing = false; playBox.remove(); el.style.display = ''; stg.style.display = ''; nav.style.display = ''; for (const idn of ['hud', 'touch', 'stick']) { const d = document.getElementById(idn); if (d) d.style.display = 'none'; } A().player.fig.group.visible = false; S.ui.boss && S.ui.boss(null);
-    for (const id of ['garrick', 'vesper']) { const n = A().npcs.find(q => q.id === id); if (n) n.fig.group.visible = false; }
-    if (set) set.visible = SET.backdrop === 'studio'; if (tab === 'anim') aShow(); render();
+  function stopPlay() { if (S.arena.on) S.arena.stop(); }
+  St.api = {
+    askBox, wrenLook: () => Object.assign({}, overs.wren || {}),
+    back: () => { St.playing = false; el.style.display = ''; stg.style.display = ''; nav.style.display = ''; S.gfx.camera.up.set(0, 1, 0);
+      for (const n of A().npcs) if (n.fig && n.hidden && Math.abs(n.pos.x - S.ring.RX) < 40) n.fig.group.visible = false;
+      if (S.vault.built && S.vault.built[3]) S.gfx.setHour(SET.hour); if (set) set.visible = SET.backdrop === 'studio'; if (tab === 'anim') aShow(); if (tab === 'cast' || tab === 'set' || tab === 'fight') show(sel); render(); } };
+  function renderFight() {
+    const O = S.arena.opts; add2(h3('Who she fights'));
+    let grp = null, row = null; for (const q of S.arena.OPP) { if (q[1] !== grp) { grp = q[1]; add2($('div', 'note', grp)); row = $('div', 'row'); add2(row); } row.append(btn(q[2], O.opp === q[0], () => { O.opp = q[0]; render(); })); }
+    add2(h3('How many')); { const r = $('div', 'row'); for (const n of [1, 2, 3]) r.append(btn(String(n), O.count === n, () => { O.count = n; render(); })); add2(r, $('div', 'note', 'For the ones that come in numbers: wolves, the ash, glasslings, drowned wardens.')); }
+    add2(h3('Her kit')); add2(choose(O.kit, [['c1', 'Chapter 1: cuts, roll, bow'], ['c2', 'Chapter 2: + cartwheel, paint'], ['full', 'Everything: + front aerial, silver arrows']], x => { O.kit = x; }, 'kit'));
+    add2($('div', 'note', 'She wears what you set for her on the CAST tab (the gown has no bow).'));
+    add2(h3('Help for studying her'));
+    for (const [k, n] of [['endless', 'Health never runs out'], ['ink', 'Paint never runs out'], ['hold', 'Foes hold still (a dummy to practise chains on)'], ['again', 'Bring them back when beaten'], ['labels', 'Labels over her and them: the move, its progress, their state and health']]) { const f = field(n, false, check(O[k], x => { O[k] = x; }, n)); f.classList.add('wrap'); add2(f); }
+    const r = $('div', 'row'); r.style.marginTop = '12px'; const go = btn('\u2694 FIGHT', false, startPlay); go.id = 'fight-go'; go.style.fontWeight = '800'; go.style.minWidth = '140px'; r.append(go); add2(r);
+    add2($('div', 'note', 'The game\'s controls: WASD or the stick to move, then cut, roll (into a swing to parry), the bow, paint. Once in: slow it to a tenth, stop it and step a frame at a time, watch from the side or the front, and mark (\u2691) what looks wrong. The log and the marks go to Claude with your note.'));
   }
 
   // ---------------------------------------------------------------- the stage: drag, zoom, tap
@@ -380,7 +383,7 @@ body.st-large #studio{--fs:15px}
   // ---------------------------------------------------------------- every frame
   St.frame = function (dt) {
     const c = S.gfx.camera, fov = SET.fov;
-    if (tab === 'cast' || tab === 'set') { if (spin) ang += dt * SET.spin;
+    if (tab === 'cast' || tab === 'set' || tab === 'fight') { if (spin) ang += dt * SET.spin;
       if (fig) { const a = fig.anim; a.mode = 'idle'; a.speed = 0; fig.update(dt, a); }
       if (obj) obj.position.y = base.y + Math.sin(S.now * 1.6) * 0.04;
       const H = fig ? fig.H : (obj ? (obj.userData.h || 1.6) * scale : 1.6), t = (fig ? fig.group : obj || { position: base }).position.clone();
@@ -404,6 +407,6 @@ body.st-large #studio{--fs:15px}
     if (S.gfx.post) S.gfx.post.dof = 0; A().player.fig.group.visible = false; learnKinds();
     placeBase(); for (const n of A().npcs) if (n.pos.distanceTo(V(-5, 0, 4)) < 8) n.fig.group.visible = false;
     applySettings(); applySheet(); startStore(); show(sel); render(); St.on = true;
-    const h = (location.hash || '').slice(1); const map = { cast: 'cast', anim: 'anim', maps: 'maps', reqs: 'reqs', 'studio-settings': 'set' }; if (map[h]) setTab(map[h]);
+    const h = (location.hash || '').slice(1); const map = { cast: 'cast', anim: 'anim', fight: 'fight', maps: 'maps', reqs: 'reqs', 'studio-settings': 'set' }; if (map[h]) setTab(map[h]);
   };
 })(window.SH = window.SH || {});

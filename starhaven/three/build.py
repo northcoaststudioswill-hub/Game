@@ -46,6 +46,7 @@ ORDER = [
     'hud.js',        # context buttons with icons, the resting goal, the way-marker, first-time hints
     'story.js',      # the prologue: what happens, in order, and what sets it off
     'builder.js',
+    'arena.js',      # the studio's fight mode: Wren against anything that fights, slowed, logged, seen from any side
     'studio.js',     # the studio: every character, animal and enemy with sliders; an animator; the maps with pins; requests to Claude    # the character builder: one of the cast on a turntable, their moves, their look, saved to the game
     'main.js',       # the loop
 ]

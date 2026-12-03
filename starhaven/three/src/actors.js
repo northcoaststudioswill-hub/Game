@@ -360,6 +360,7 @@
     const p = A.player;
     for (const w of A.wolves) {
       if (w.gone) continue; if (!w.readable) readable(w); if (w.ring) { const on = !w.dead && !w.gone && (w.aggro || !!w.kind) && w.state !== 'shattered' && w.state !== 'climb'; w.ring.visible = on; if (w.glow) w.glow.visible = on; if (on) { w.ring.position.set(w.pos.x, (w.pos.y || 0) + 0.05, w.pos.z); if (w.glow) w.glow.position.set(w.pos.x, (w.pos.y || 0) + (w.aimY || 0.6), w.pos.z); w.ring.material.opacity = (w.state === 'crouch' || w.state === 'windup' || w.state === 'lunge' || w.state === 'charge' ? 0.7 : 0.28); } }   // brighter as it winds up: the tell
+      if (S.arena && S.arena.on && S.arena.holdFoe(w, dt)) continue;   /* the studio's fight mode can hold a foe still to study her on it */
       if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }   // the ash, the glass and the spar each move by their own rules if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
       w.t += dt; const g = w.g, U = g.userData;
       const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
