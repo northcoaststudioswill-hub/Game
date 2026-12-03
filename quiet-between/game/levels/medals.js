@@ -40,7 +40,7 @@ export function build(ctx) {
       say(countLine(this.c0, G.count), 'The case is on the paving by the lift doors. Grey, Structure grey, a yellow seal band, the Lindqvist mark pressed into it.', L('IDRIS', 'That\'s the thing, then.'));
       objective('Pick up the case'); } });
   MH.intro = () => { objective('The Council\'s photograph · the Floor Gardens'); MEDS.step = 'walk';
-    say('Day nineteen. Twenty-two days to Midwatch, and nobody counting but me.', L('IDRIS', 'Photograph at the Gardens. Berth Lindqvist\'s sister is running it, so try to look grateful.'),
+    say('Day nineteen. Twenty-two days to Midwatch, and nobody watching the date but me.', L('IDRIS', 'Photograph at the Gardens. Berth Lindqvist\'s sister is running it, so try to look grateful.'),
       L('TENDER', 'I always look grateful.'), L('IDRIS', 'You look like you\'re working out how heavy something is.'), 'I am. It\'s the statue. It\'s about four tonnes.');
     hint('Follow the marker to the Floor Gardens', 6); };
   MH.update = dt => {

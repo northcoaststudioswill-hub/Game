@@ -15,7 +15,7 @@ if (TG) {
     : ['Struck from the Roll. For cause. By the hand of the Keeper.', 'My mother\'s hand. She wrote it neatly. She does everything neatly.'];
   const sleepLine = () => SAVE.landing ? 'I sleep with the Charter in a bag under the mattress. It doesn\'t help. It isn\'t supposed to.'
     : exileNext() && exileNext().k === 'terra' ? 'Sleep on the Drop is a negotiation with the hull. The hull wins. I sleep anyway.'
-    : 'I dream about counting. I always lose count in the dream. I wake up counting.';
+    : 'I dream about the door. It never finishes closing in the dream. I wake up with my hand on the bunk rail, holding it.';
   USES.push({ id: 'bunk', x: 2.3, z: 8.1, r: 1.1, label: () => `${KEY.use}: your bunk`, can: () => !G.choosing, use: () => {
     const opts = [
       { text: 'Ring the bell.', fn: () => { SFX.bell(523); say('My father\'s harness bell. A rigger clips it to the line so the crew can hear where you are in the dark.', 'My mother gave it to me in the cell. It\'s the only thing she\'s given me since the Cordon.'); } },

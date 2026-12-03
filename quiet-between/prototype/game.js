@@ -136,8 +136,8 @@ function exileObjective() { const n = exileNext(); return n ? (n.tug ? `The Exil
 // Each comes from something she lived through, and unlocks when that part of the story is done (a card and a line from
 // her the first time). They're listed in the pause menu's move list. No points, no grinding.
 const SKILLS = [
-  { k: 'count', name: 'The count', got: () => !!(SAVE.drops || {}).midwatch || !!SAVE.mwDone || !!(SAVE.countLog || []).some(c => /Midwatch/.test(c.m)), how: 'After a fight, counting steadies her: a little health back for each one she put down.',
-    line: 'Sixty-one on the far side of a door. Since then, when I count, it holds me together. Mostly.' },
+  { k: 'count', name: 'Check the line', got: () => !!(SAVE.drops || {}).midwatch || !!SAVE.mwDone || !!(SAVE.countLog || []).some(c => /Midwatch/.test(c.m)), how: 'After a fight, her father\'s check (hands, clip, breath) steadies her: a little health back for each one she put down.',
+    line: 'Sixty-one on the far side of a door. Since then, when a fight ends, I check my line like he did. It holds me together. Mostly.' },
   { k: 'rigger', name: 'Rigger\'s back', got: () => !!(SAVE.drops || {}).harbor, how: 'Carries 20 kg more on a drop.', line: 'Seam side. Bend the knees. Noor will never know she taught me anything.' },
   { k: 'air', name: 'Reading the air', got: () => !!(SAVE.drops || {}).terra, how: 'Filters last longer outside; a spare fills a third further.', line: 'Station Six taught me what the air on this planet wants. Mostly it wants my filter.' },
   { k: 'shield', name: 'Shield-breaker', got: () => !!(SAVE.drops || {}).outpost, how: 'Blows that hit a warden\'s shield still land at half strength.', line: 'Wardens hold a line. Lines are just walls that think. I know what to do with walls.' },
@@ -835,7 +835,7 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
   const d = { id, z, g, slab, glow, b, open, y: open ? DOOR_H - .1 : 0, t: open ? DOOR_H - .1 : 0 };
   slab.position.y = DOOR_H / 2 + d.y; doors[id] = d; return d;
 }
-if (OX) { makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
+if (OX) { makeDoor('lock', -4.15); /* the airlock's inner hatch: it cycles open when the briefing ends */ makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
 // pressure-door panel
 if (OX) { box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level); }
@@ -851,7 +851,7 @@ if (OX) {
 [[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
 crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
 [[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
-crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(.9, -34.3, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
+crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(-4.2, -36.8, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
 [[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
 
 }
@@ -1487,7 +1487,11 @@ function after(fn, ms) { timers.push({ at: G.t + ms / 1000, fn }); }
 function runTimers() { for (let i = timers.length - 1; i >= 0; i--) if (G.t >= timers[i].at) { const t = timers.splice(i, 1)[0]; t.fn(); } }
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two'];
 const cap1 = w => w[0].toUpperCase() + w.slice(1);
-function countLine(from, to) { const w = []; for (let i = from + 1; i <= to; i++) w.push(cap1(NUM[i] || String(i)) + '.'); return w.join(' ') || 'Nothing to count. I count it anyway.'; }
+// after a fight: a breath, a check of the line (her father's habit: hands, clip, breath; trust nothing you haven't checked). Never a tally.
+const AFTER_LINES = ['Hands. Clip. Breath. Still here.', 'I check my line without thinking. Dad\'s habit. It\'s still holding.', 'Breathe. Check the hands. Move.', 'Quiet. The ship ticks around me like it\'s cooling.',
+  'My knuckles are split. Fine. They\'ve been split before.', 'Line\'s good. I\'m good. Mostly.', 'The air smells of hot metal and somebody else\'s fear. Some of it\'s mine.', 'Nobody else gets up. I wait to be sure.'];
+let afterI = 0;
+function countLine(from, to) { return to > from ? AFTER_LINES[(afterI++) % AFTER_LINES.length] : 'Nothing. Good. I check my line anyway.'; }
 
 // ---------------------------------------------------------------- HUD + script
 const capEl = $('cap'), hintEl = $('hint'), objEl = $('obj');
@@ -1518,7 +1522,7 @@ const captionsBusy = () => !!capCur || queue.length > 0;
 let hintTimer = 0;
 function hint(text, t = 4) { hintEl.textContent = text; hintEl.classList.add('on'); hintTimer = t; }
 function objective(t) { objEl.textContent = t; }
-function bigCount(n) {
+function bigCount(n) { return; // (no tally on screen: Tender doesn't count)
   const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
   const el = $('bigcount'); el.textContent = (words[n] || n) + '.'; el.classList.add('on'); clearTimeout(bigCount.t); bigCount.t = setTimeout(() => el.classList.remove('on'), 1100);
   $('cnt').textContent = n; SFX.count();
@@ -1843,28 +1847,32 @@ if (OX) {
 enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2, cp: { x: 0, z: -10 },
   spawn() { spawnEnemy('bruiser', -2.5, -21.5); spawnEnemy('bruiser', 2.5, -22); spawnEnemy('bruiser', 0, -20); },
   start() { objective('Clear ore hold one');
-    say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.');
+    say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.',
+      L('DERYA~', 'Ship-wide, so everyone hears it: the Cordon is aboard. Riggers, don\'t be heroes. Commander, don\'t be you.'));
     hint(`${KEY.atk} strikes · tap it again to chain`, 6);
-    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 7000);
-    after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 14000);
-    after(() => hint(`Staggered? ${KEY.sh} throws them · ${KEY.atk} finishes them`, 6), 22000); },
-  clear() { say(countLine(this.c0, G.count), 'I count. I always count. Afterwards is when you find out what you paid.', L('LEDGER', 'Hatch is welded. Cutting it.'));
-    after(() => { setDoor('hatch1', true); objective('Push aft'); }, 2500); } });
+    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 9000); },
+  clear() { say(countLine(this.c0, G.count), 'Hands. Clip. Breath. My father checked his line every morning for thirty years. The one morning it mattered, it had been signed off by somebody else.', L('LEDGER', 'Hatch is welded.'), L('QUILL', 'I\'ve got the cutter. Let me, Ledger.'), L('LEDGER', '...Let the boy.'));
+    after(() => { setDoor('hatch1', true); objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.')); }, 5000); } });
 enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2, cp: { x: 0, z: -23 },
   spawn() { spawnEnemy('bruiser', 0, -32).wake = 0; spawnEnemy('bruiser', -.6, -34.5).wake = .5; spawnEnemy('bruiser', .6, -36).wake = 1.2; },
   start() { objective('Hold the pressure door');
     say(L('IDRIS~', 'Three coming up the spine at you. That pressure door is on manual.'), L('IDRIS~', 'If you shut it on someone, they\'ll remember.'));
-    hint(`Stand at the panel · ${KEY.use} slams the door`, 7); },
-  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.')); after(() => setDoor('press', true), 1500); objective('Push aft');
-    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.')), 4500); } });
+    hint(`Stand at the panel · ${KEY.use} slams the door`, 7);
+    after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 6000); },
+  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.'),
+      L('DERYA~', 'Three good riggers under a pressure door. You fight like your posters, Commander.')); objective('Push aft');
+    let opened = false; const open = () => { if (opened) return; opened = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
+    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
+      L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
 enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6, cp: { x: 0, z: -28.5 },
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
     objective('Clear ore hold two');
     if (!G.quillDown) quillScene();
     else hint(`Dodge the shots · ${KEY.dg}`, 4);
+    after(() => hint(`Staggered? ${KEY.sh} throws them · ${KEY.atk} finishes them`, 6), 14000);
   },
-  clear() { say(countLine(this.c0, G.count), `${cap1(NUM[G.count + 1] || String(G.count + 1))} is on the floor by the hatch, and I don't count him yet. I'll count him at the Roll.`,
+  clear() { say(countLine(this.c0, G.count), 'Quill is on the floor by the hatch. I don\'t say his name yet. I\'ll say it at the Roll, where it goes.',
       L('LEDGER', 'I\'ll stay with him, Commander.'), L('TENDER', 'Stay with him.'));
     after(() => { setDoor('hatch2', true); objective('Take the engine hall'); }, 2500); } });
 enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44.5 },
@@ -1874,7 +1882,8 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
     $('fuel').style.display = 'block';
     say(L('SANTOS~', 'Commander, they\'re spinning the engines up. She\'s going to burn right past Meridian.'),
       'Six of them, one of me, and an engine the size of a chapel. I love an engine.',
-      L('IDRIS~', 'That\'s a lot of them, Tender.'), L('TENDER', 'That\'s a lot of mass. Different thing.'));
+      L('IDRIS~', 'That\'s a lot of them, Tender.'), L('TENDER', 'That\'s a lot of mass. Different thing.'),
+      L('DERYA~', 'Stay away from my engines, Commander. You don\'t know what you\'re touching.'));
     hint(`Reach the console on the right · ${KEY.use}`, 8);
     alarmLight.position.set(0, 6, -52); alarmLight.intensity = 30;
   },
@@ -1883,10 +1892,26 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
 enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
 }
 
+// the Ox's cook, hiding in the first corridor: the crew are safe in the galley, and the first time anyone says her name
+if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, trim: 0x6a5a48, visor: 0x9fd2ff, skin: 0xc48a62, hair: 0x2a2220, hairStyle: 0 }); ck.root.position.set(.95, 0, -8.6); ck.root.rotation.y = -Math.PI / 2;
+  blockers.push({ x0: .65, x1: 1.25, z0: -8.9, z1: -8.3 }); let met = false;
+  setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true;
+    say(L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
+      L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.')); }), 0); }
+// the clock to Meridian: the Ox is burning for the drum's traffic lane; it never fails her, it just closes. After the burn, it can't stop.
+const OXC = { T: 15 * 60, t: 15 * 60, said: {} };
+if (OX) setTimeout(() => TICKS.push(dt => { const o = $('obj'); if (!o) return;
+  if (G.flyby) { delete o.dataset.wx; return; }
+  if (G.trickUsed) { o.dataset.wx = 'Meridian · she can\'t stop now'; return; }
+  if (G.phase === 'play' && !G.paused) OXC.t = Math.max(60, OXC.t - dt);
+  const s = Math.ceil(OXC.t); o.dataset.wx = `Meridian · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const k = 1 - (OXC.t - 60) / (OXC.T - 60); meridian.position.set(lerp(-520, -220, k), lerp(70, 40, k), lerp(-1500, -700, k));
+  for (const [at, line] of [[600, L('IDRIS~', 'Ten minutes and she\'s in Meridian\'s traffic lane, Tender.')], [300, L('SANTOS~', 'Five minutes. I can see the drum from the cutter without trying.')], [120, L('IDRIS~', 'Two minutes, Tender. Whatever you\'re doing, do it faster.')]])
+    if (OXC.t <= at && !OXC.said[at]) { OXC.said[at] = 1; say(line); } }), 0);
 // Quill's notebook: after hold two, on him. The payoff is at the Roll (Chapter Two), if she carries it there
 if (OX) USES.push({ id: 'quill-notebook', get x() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.x : 0; }, get z() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.z : 0; }, r: 1.6,
   label: () => `${KEY.use}: Quill's notebook`, can: () => G.quillDown && enc.hold2 && enc.hold2.done && !G.quillBook, use: () => { G.quillBook = true; SAVE.quillNotebook = 1; saveGame();
-    say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. COUNT EVERYTHING. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
+    say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. CHECK YOUR LINE. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
       'The third page is blank. It\'s always the third page.', 'I put it in my own pocket. His mother should have it. I\'ll take it to her myself.'); } });
 function quillScene() {
   G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
@@ -1899,6 +1924,7 @@ function quillScene() {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
         'I go very quiet.', 'Then I go to work.');
+      after(() => say(L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.'), 9000);
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);
@@ -1955,7 +1981,7 @@ function bridgeScene() {
       L('DERYA!', 'That knock was for the Council. Now they have to answer one question.'),
       L('TENDER', 'I\'m not asking.'),
       L('DERYA!', 'Ask them what\'s happening under Lowmarket.'),
-      'I don\'t ask. I put her in cuffs, and I count.',
+      'I don\'t ask. I put her in cuffs, and I check them twice.',
       { fn: () => after(endChapter, 1200) });
   });
 }
@@ -1970,7 +1996,7 @@ function endChapter() {
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
   const s = Math.round((performance.now() - G.started) / 1000);
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
-  $('endstats').textContent = `Counted: ${G.count + 1} · Time aboard: ${Math.floor(s / 60)}m ${s % 60}s · Quill, 19, read onto the Roll tomorrow.`;
+  $('endstats').textContent = `Down: ${G.count} · Time aboard: ${Math.floor(s / 60)}m ${s % 60}s · Quill, 19, read onto the Roll tomorrow.`;
 }
 
 // ---------------------------------------------------------------- allies
@@ -2001,7 +2027,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
   try { if (sessionStorage.getItem('qb-autostart')) { sessionStorage.removeItem('qb-autostart'); setTimeout(() => { if (G.phase === 'title') begin(); }, 300); } } catch (e) { }
 }
 // title: this mission's card, plus the chapter select
-document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
+document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'DOWN';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
@@ -2056,7 +2082,7 @@ function mwSealDone() {
   say({ who: '', text: '', dur: 2.5 },
     'Bulkhead Eight comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
     (MWS.saved || []).length ? `On this side: ${MWS.saved.join('. ')}.` : 'On this side: nobody I carried. Only the ones who ran.',
-    'Sixty-one on the far side. I count them. I make myself count every one.',
+    'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
     'Three hundred and forty, by morning.',
@@ -2552,7 +2578,7 @@ const CREW = {
     ['MIRIAM', 'They call the first colony a failure. Ask yourself who decided that, and how quickly.'] ] },
   RUSLAN: { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, at: [1.4, -7.2], lines: [
     ['RUSLAN', 'Sealer put me on your crew. I asked for any other one.'],
-    ['RUSLAN', 'You counted us. In the lift. I heard you.'],
+    ['RUSLAN', 'You looked at every one of us. In the lift. I saw you do it.'],
     ['RUSLAN', 'If you go down there and don\'t come back, I\'m not carrying you. ...I\'ll think about it.'] ] },
 };
 if (TG) {
@@ -2795,9 +2821,9 @@ function bhRoll() {
     'My mother has a voice for the Roll. She has never once used it on me.',
     { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); } },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
-    ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Count everything. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
+    ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Check your line. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },
-    L('RUTH', 'You counted him, Commander?'), L('TENDER', 'I count all of them.'), L('RUTH', 'Your father counted too. ...Go to your party. They\'ll want you smiling.'),
+    L('RUTH', 'You knew his name before they read it, Commander?'), L('TENDER', 'I know all of them.'), L('RUTH', 'Your father knew every rigger on his shift by name. ...Go to your party. They\'ll want you smiling.'),
     'Commander, she calls me, in public. In private she doesn\'t call me anything.',
     { fn: () => { $('fade').classList.add('on'); after(() => { player.x = 0; player.z = -2; player.yaw = Math.PI; G.cut = false; $('fade').classList.remove('on'); BHS.step = 'marguerite'; G.input = true;
       say('Evening. The Berth Hall. Harbor in the window, gold on the sideboards, and me, the Council\'s favourite ornament.'); objective('Find Marguerite Lindqvist'); hint('Walk to Marguerite (lilac, near the door) · talk with ' + KEY.use, 7); }, 1300); } });
@@ -2853,10 +2879,10 @@ function bhRest() {
 // Sealer's cut (or his price for selling you out), Noor's spare filter, Ruslan coming down to the Landing with you,
 // Miriam's side door into the archive.
 const LOYAL_Q = {
-  NOOR: { key: 'noor', q: 'Noor: "Why do you count them? The dead. Idris says you count them."', opts: [
+  NOOR: { key: 'noor', q: 'Noor: "Why do you learn their names? The dead. Idris says you learn every one."', opts: [
     ['"Because somebody has to."', 1, 'NOOR', 'Somebody. Right.'],
     ['"Habit."', 0, 'NOOR', 'That\'s worse.'],
-    ['"Your cousin was one of the sixty-one. I know her number. Tell me her name."', 2, 'NOOR', '...Hala. Her name was Hala Lampkeeper. She sold lamp oil. She was funny.'] ] },
+    ['"Your cousin was one of the sixty-one. I don\'t know her name yet. Tell me."', 2, 'NOOR', '...Hala. Her name was Hala Lampkeeper. She sold lamp oil. She was funny.'] ] },
   SEALER: { key: 'sealer', q: 'Sealer: "Captain Sealer could use a convict who doesn\'t read the manifests too closely."', opts: [
     ['Look the other way.', 1, 'SEALER', 'Captain Sealer is touched. He\'ll take less off your share. A little less.'],
     ['"No."', -1, 'SEALER', 'Noted. Captain Sealer has a long memory and a short list of friends.'] ] },
@@ -3103,7 +3129,7 @@ function rivalTick(dt) {
   if (B && B.alive && !RNS.rivalAsked && B.hp < B.T.hp * .2) { RNS.rivalAsked = true;
     choose(`${R.title} is down on one knee in the grit.`, [
       { text: 'Let them limp back to their skiff. (They\'ll remember it.)', fn: () => { m.spared++; m.grudge -= 1; saveGame(); B.alive = false; B.fled = true; B.h.root.visible = false; if (B.bar) B.bar.g.visible = false;
-        say(L(R.cap, '...Why?'), L('TENDER', 'Because somebody\'s counting, and it isn\'t going to be me.'), `The ${R.ship}'s skiff lifts without its salvage. It lifts with its captain.`); } },
+        say(L(R.cap, '...Why?'), L('TENDER', 'Because I\'ve seen enough people not get up.'), `The ${R.ship}'s skiff lifts without its salvage. It lifts with its captain.`); } },
       { text: 'Finish it.', fn: () => { say('I don\'t let people walk away from me with a debt. Not today.'); } }]); }
   if (B && !B.alive && !B.fled && !RNS.rivalBeat) { RNS.rivalBeat = true; m.beat++; m.grudge += 1; saveGame(); }
 }
@@ -3126,7 +3152,7 @@ const ARCS = {
   MIRIAM: { key: 'miriam', title: 'Miriam: the port register', site: 'relay', opp: 'machines', item: 'The Landing port register, WY 1 to 31',
     open: [L('MIRIAM', 'The port register. Every ship that came down. Every name that came with it.'), L('MIRIAM', 'Thirty years in the archive and I never saw one page of this. Do you know what the Concession would pay for it? Do you know what they\'d do with it?')],
     q: 'Miriam has the register open on her knees. The Concession pays well for Landing paper.', a: ['It\'s yours. Read it.', 'Sell it to the Concession. 600 hours buys a lot of filters.'],
-    end: [[L('MIRIAM', 'Every ship. Every name.'), L('MIRIAM', 'Tender... there are two clerks\' hands in the founding entries. Two copies of something. I need to get into the Landing.')], [L('MIRIAM', 'I understand. I don\'t forgive it, but I understand.'), 'She hands it over like a body. Six hundred hours. I count them. They don\'t feel like hours.']] },
+    end: [[L('MIRIAM', 'Every ship. Every name.'), L('MIRIAM', 'Tender... there are two clerks\' hands in the founding entries. Two copies of something. I need to get into the Landing.')], [L('MIRIAM', 'I understand. I don\'t forgive it, but I understand.'), 'She hands it over like a body. Six hundred hours. I check the slip twice. They don\'t feel like hours.']] },
   SEALER: { key: 'sealer', title: 'Sealer: the doctor\'s claim', site: 'rig', opp: 'poachers', item: 'An old salvage claim in Desmond Sealer\'s name, paper, sealed',
     open: [L('SEALER~', 'That\'s my claim. My first claim. Before the debt. Before the doctor. I sold it to pay for the second opinion.'), L('SEALER~', 'It\'s worth something to the Concession. Or to me, framed, over my bunk. Captain Sealer is torn.')],
     q: 'Sealer\'s first salvage claim, in your hands.', a: ['Sign it over to the Concession: 1500 hours off his debt.', 'Bring it home for his wall.'],
@@ -3631,7 +3657,7 @@ if (TG) {
     : ['Struck from the Roll. For cause. By the hand of the Keeper.', 'My mother\'s hand. She wrote it neatly. She does everything neatly.'];
   const sleepLine = () => SAVE.landing ? 'I sleep with the Charter in a bag under the mattress. It doesn\'t help. It isn\'t supposed to.'
     : exileNext() && exileNext().k === 'terra' ? 'Sleep on the Drop is a negotiation with the hull. The hull wins. I sleep anyway.'
-    : 'I dream about counting. I always lose count in the dream. I wake up counting.';
+    : 'I dream about the door. It never finishes closing in the dream. I wake up with my hand on the bunk rail, holding it.';
   USES.push({ id: 'bunk', x: 2.3, z: 8.1, r: 1.1, label: () => `${KEY.use}: your bunk`, can: () => !G.choosing, use: () => {
     const opts = [
       { text: 'Ring the bell.', fn: () => { SFX.bell(523); say('My father\'s harness bell. A rigger clips it to the line so the crew can hear where you are in the dark.', 'My mother gave it to me in the cell. It\'s the only thing she\'s given me since the Cordon.'); } },
@@ -3648,14 +3674,16 @@ function begin() {
   SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
   if (HB) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
   if (!OX) { MH.intro && MH.intro(); return; }
-  objective('Board the Patient Ox');
+  objective('Board the Patient Ox · the airlock is cycling');
+  let cycled = false; const cycle = () => { if (cycled) return; cycled = true; setDoor('lock', true); SFX.rumble(.5); objective('Board the Patient Ox'); hint('The inner hatch is open · aft, into ore hold one', 5); };
+  after(cycle, 45000); // never held longer than this, whatever happens to the lines
   say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
     L('SANTOS~', 'Eight and a half. I was being nice.'),
     'The Patient Ox is a hauler the size of a district, carrying nine thousand tonnes of ore toward six hundred thousand people.',
     'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
     L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
-    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'));
+    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Check your line. Then check it again.'), L('QUILL', 'We\'re not on lines, Commander.'), L('TENDER', 'Everyone\'s on a line, Quill. Find out what\'s holding you up before you lean on it.'), { fn: cycle });
   hint(`${KEY.move} · ${KEY.look}`, 6);
 }
 $('start').onclick = begin;
@@ -5121,7 +5149,7 @@ function medCase() {
           'I don\'t ask Anand. I hand it to the clerk with the seal broken and my name on the breaking, and I go back for the photograph with the children.'); medEnd(); } } ]) });
 }
 function medEnd() {
-  after(() => { objective(''); say('The lift car the bosun was holding goes back up the spoke empty.', 'Twenty-two days. I count them without meaning to, the way you count stairs in the dark.',
+  after(() => { objective(''); say('The lift car the bosun was holding goes back up the spoke empty.', 'Twenty-two days. I feel every one go by, the way you feel stairs in the dark.',
     { fn: () => after(() => endMission('Twenty-two days to Midwatch.', `Day 19 · The Floor Gardens · Line for the feeds: ${{ names: 'print their names', chin: 'the chin is wrong', smile: 'said nothing' }[SAVE.medalsLine] || 'none'} · Counted: ${G.count} · The Section Eight survey: ${{ structure: 'back to Structure, sealed', assembly: 'to Speaker Gauge\'s clerk', read: 'opened, and not understood' }[SAVE.medals]} · Next: Chapter Three · Midwatch`), 1400) }); }, 2600);
 }
 // ================================================================ THE PROMENADE TRAM (#meridian)
@@ -5302,7 +5330,7 @@ function orbTick(dt) {
   }
   // jobs
   if (ORB.job === 'window' && ORB.rings.length) { const r = ORB.rings[0]; r.rotation.z += dt; if (r.position.distanceTo(p) < 11) { scene.remove(r); ORB.rings.shift(); SFX.count(); objective(ORB.rings.length ? `Drop window · ${3 - ORB.rings.length} of 3 markers` : 'Window lined up');
-      if (!ORB.rings.length) { SAVE.windowBonus = 1; saveGame(); say(L('SEALER~', 'Window\'s lined up. The next contract drops straight down the slot. That\'s ten percent on the pay, convict.'), 'I count the markers. Three. I count the Litter that missed us. Considerably more.');
+      if (!ORB.rings.length) { SAVE.windowBonus = 1; saveGame(); say(L('SEALER~', 'Window\'s lined up. The next contract drops straight down the slot. That\'s ten percent on the pay, convict.'), 'Three markers, clean. The Litter that missed us, I don\'t look at. There was a lot of it.');
         after(() => endMission('Drop window lined up.', `Hull ${Math.round(ORB.hull)}% · Next contract pays +10% · Fly the tug again from the cockpit helm`), 4500); } } }
   if (ORB.job === 'salvage') orbSalvage(dt, fwd);
   if ((ORB.job === 'dock' || ORB.job === 'depot') && ORB.dock) { const d = ORB.dock.position.distanceTo(p), spd = ORB.vel.length();
@@ -5410,8 +5438,8 @@ if (TG) {
   USES.push({ id: 'lore-payslip', x: 1.6, z: -12.2, r: 1.3, label: () => `${KEY.use}: look · the last pay slip`, use: () => { const d = SAVE.lastDrop; flushStale(0);
     if (!d) { say('A blank Concession pay slip, waiting for its first drop. HOURS · MINUTES · DEDUCTIONS. The deductions column is wider than the others.'); return; }
     const tugS = Math.round(d.hours * .3), con = Math.round(d.hours * MKT.cut), mine = d.hours - tugS - con; say(`The last slip: ${d.hours} h hauled. Tug, ${tugS} h. Concession, ${con} h. Tender, about ${mine} h 0 m.`, 'Somebody at the Concession signs every one of these by hand. I\'ve never met them. I think about them more than they think about me.'); learn('hour'); } });
-  USES.push({ id: 'lore-countbook', x: 3.4, z: 3.6, r: 1.2, label: () => `${KEY.use}: look · Tender's count book`, use: () => { const C_ = SAVE.countLog || []; flushStale(0);
-    say(C_.length ? `My count book. ${C_.slice(-6).map(c => `${c.m}: ${c.n}`).join('. ')}.` : 'My count book. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I don\'t keep a log. I keep a count. It\'s the same habit with fewer names.'); learn('tenders'); } });
+  USES.push({ id: 'lore-countbook', x: 3.4, z: 3.6, r: 1.2, label: () => `${KEY.use}: look · Tender's watch log`, use: () => { const C_ = SAVE.countLog || []; flushStale(0);
+    say(C_.length ? `My watch log. ${C_.slice(-6).map(c => c.m).join('. ')}. Who was there, who walked out.` : 'My watch log. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I keep one too. Names, not numbers.'); learn('tenders'); } });
   box(.18, .03, .24, mat(null, 0x5a3a2a, .8, .1), 3.4, .93, 3.3, level);
 }
 // ================================================================ THE RECORD: everything Tender knows, in her words, unlocked as she finds it
@@ -5789,7 +5817,7 @@ function ledgerPanel() { openPanel('Sealer\'s books · refit the tug', body => {
   if (debt > 0) pc.appendChild(buyCard({ name: 'Toward Sealer\'s debt', desc: 'pay 100 hours of the tug\'s debt to the Concession. Sealer notices', cost: 100 }, false, () => { SAVE.debt = Math.max(0, debt - 100); SAVE.debtPaid = (SAVE.debtPaid || 0) + 100; weekMark('book');
     if (SAVE.debtPaid % 500 === 0) { SAVE.loyal.sealer = Math.min(3, (SAVE.loyal.sealer || 0) + 1); say(L('SEALER', 'You paid my debt. Again. I don\'t know what to do with people who do that.')); } }));
   pc.appendChild(buyCard({ name: 'Remission', desc: `buy time off the sentence: ${REMIT_YEAR / 4} hours is a season. Four seasons, a year`, cost: REMIT_YEAR / 4 }, false, () => { SAVE.remit = (SAVE.remit || 0) + REMIT_YEAR / 4; weekMark('book');
-    if (SAVE.remit % REMIT_YEAR === 0) say(`A year off the Drop. ${SENTENCE - SAVE.remit / REMIT_YEAR} to go. I count them. Of course I count them.`); }));
+    if (SAVE.remit % REMIT_YEAR === 0) say(`A year off the Drop. ${SENTENCE - SAVE.remit / REMIT_YEAR} to go. I mark it on the bulkhead by my bunk, like everyone on the Drop.`); }));
 }); }
 function contractPanel(kind) {
   let crew = [SAVE.companion, SAVE.companion2].filter(n => n && COMPANIONS[n] && !(n === 'MIRIAM' && SAVE.landing) && !(SAVE.injured || {})[n]), sel = 1;

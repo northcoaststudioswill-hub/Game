@@ -41,7 +41,7 @@ function mwSealDone() {
   say({ who: '', text: '', dur: 2.5 },
     'Bulkhead Eight comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
     (MWS.saved || []).length ? `On this side: ${MWS.saved.join('. ')}.` : 'On this side: nobody I carried. Only the ones who ran.',
-    'Sixty-one on the far side. I count them. I make myself count every one.',
+    'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
     'Three hundred and forty, by morning.',

@@ -41,7 +41,7 @@ export function build(ctx) {
     spawn() { spawnEnemy('loader', -2.5, -42); spawnEnemy('loader', 3, -43.5); spawnEnemy('sentry', -6, -47); spawnEnemy('sentry', 6.5, -36); },
     start() { G.musicForce = 'fight'; objective('The station\'s machines are awake');
       say('Two hundred years alone and the station still has opinions about visitors.', L('MIRIAM~', 'Loaders and sentries. They were built to keep weather out. They\'ve decided you\'re weather.')); },
-    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'Machines don\'t count as people. I count them anyway. It keeps the arithmetic honest.'); objective(TFS.core.taken ? 'Back to the pad' : 'Take the processor core'); } });
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'Machines. They don\'t get names. Somebody built them, though, and somebody stopped coming to fix them.'); objective(TFS.core.taken ? 'Back to the pad' : 'Take the processor core'); } });
 
   }
   // from prototype/src/levels/26-terraforming-station-six-harbor.js

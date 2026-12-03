@@ -26,7 +26,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
   try { if (sessionStorage.getItem('qb-autostart')) { sessionStorage.removeItem('qb-autostart'); setTimeout(() => { if (G.phase === 'title') begin(); }, 300); } } catch (e) { }
 }
 // title: this mission's card, plus the chapter select
-document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
+document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'DOWN';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop

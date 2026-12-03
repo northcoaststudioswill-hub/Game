@@ -32,7 +32,7 @@ export function build(ctx) {
     fam.forEach((f, i) => g.fillText(`${String(i + 1).padStart(2, '0')}  ${f}`, 30 + (i % 2) * 240, 92 + Math.floor(i / 2) * 44)); }, false);
   { const r = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: roster })); r.position.set(-5.95, 2, -58); r.rotation.y = Math.PI / 2; level.add(r); }
   USES.push({ id: 'l-roster', x: -5, z: -58, r: 1.6, label: () => 'Look: the shift roster', can: () => !LDS.beats.roster, use: () => { LDS.beats.roster = 1;
-    say('The sea-wall shifts for the year of the Drowning. Seventeen crews. I count the names the way I count everything.', 'Tender. Tender. Tender. Eight of the seventeen.',
+    say('The sea-wall shifts for the year of the Drowning. Seventeen crews. I read every name, slowly, the way Miriam taught me.', 'Tender. Tender. Tender. Eight of the seventeen.',
       LDS.read ? 'Eight crews below the upper domes when the leadership sealed them. I know how the door feels from the other side now.' : L('MIRIAM', 'Read the back of the hall before you decide what that means.')); } });
   const drawing = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a5a8a'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x < w; x += 8) g.lineTo(x, 120 + Math.sin(x / 14) * 10); g.stroke();
     g.fillStyle = '#6a5a48'; g.fillRect(20, 80, w - 40, 30); g.fillStyle = '#2a2a2a'; g.font = '16px sans-serif'; g.fillText('THE WALL. MY DAD BILT IT', 30, 40); g.fillStyle = '#c8402a'; for (let i = 0; i < 5; i++) g.fillRect(40 + i * 40, 66, 8, 14); }, false);

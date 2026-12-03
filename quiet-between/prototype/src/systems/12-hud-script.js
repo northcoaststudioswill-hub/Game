@@ -27,7 +27,7 @@ const captionsBusy = () => !!capCur || queue.length > 0;
 let hintTimer = 0;
 function hint(text, t = 4) { hintEl.textContent = text; hintEl.classList.add('on'); hintTimer = t; }
 function objective(t) { objEl.textContent = t; }
-function bigCount(n) {
+function bigCount(n) { return; // (no tally on screen: Tender doesn't count)
   const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
   const el = $('bigcount'); el.textContent = (words[n] || n) + '.'; el.classList.add('on'); clearTimeout(bigCount.t); bigCount.t = setTimeout(() => el.classList.remove('on'), 1100);
   $('cnt').textContent = n; SFX.count();

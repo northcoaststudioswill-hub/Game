@@ -229,7 +229,7 @@ function ledgerPanel() { openPanel('Sealer\'s books · refit the tug', body => {
   if (debt > 0) pc.appendChild(buyCard({ name: 'Toward Sealer\'s debt', desc: 'pay 100 hours of the tug\'s debt to the Concession. Sealer notices', cost: 100 }, false, () => { SAVE.debt = Math.max(0, debt - 100); SAVE.debtPaid = (SAVE.debtPaid || 0) + 100; weekMark('book');
     if (SAVE.debtPaid % 500 === 0) { SAVE.loyal.sealer = Math.min(3, (SAVE.loyal.sealer || 0) + 1); say(L('SEALER', 'You paid my debt. Again. I don\'t know what to do with people who do that.')); } }));
   pc.appendChild(buyCard({ name: 'Remission', desc: `buy time off the sentence: ${REMIT_YEAR / 4} hours is a season. Four seasons, a year`, cost: REMIT_YEAR / 4 }, false, () => { SAVE.remit = (SAVE.remit || 0) + REMIT_YEAR / 4; weekMark('book');
-    if (SAVE.remit % REMIT_YEAR === 0) say(`A year off the Drop. ${SENTENCE - SAVE.remit / REMIT_YEAR} to go. I count them. Of course I count them.`); }));
+    if (SAVE.remit % REMIT_YEAR === 0) say(`A year off the Drop. ${SENTENCE - SAVE.remit / REMIT_YEAR} to go. I mark it on the bulkhead by my bunk, like everyone on the Drop.`); }));
 }); }
 function contractPanel(kind) {
   let crew = [SAVE.companion, SAVE.companion2].filter(n => n && COMPANIONS[n] && !(n === 'MIRIAM' && SAVE.landing) && !(SAVE.injured || {})[n]), sel = 1;

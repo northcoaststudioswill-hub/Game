@@ -50,5 +50,9 @@ function after(fn, ms) { timers.push({ at: G.t + ms / 1000, fn }); }
 function runTimers() { for (let i = timers.length - 1; i >= 0; i--) if (G.t >= timers[i].at) { const t = timers.splice(i, 1)[0]; t.fn(); } }
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two'];
 const cap1 = w => w[0].toUpperCase() + w.slice(1);
-function countLine(from, to) { const w = []; for (let i = from + 1; i <= to; i++) w.push(cap1(NUM[i] || String(i)) + '.'); return w.join(' ') || 'Nothing to count. I count it anyway.'; }
+// after a fight: a breath, a check of the line (her father's habit: hands, clip, breath; trust nothing you haven't checked). Never a tally.
+const AFTER_LINES = ['Hands. Clip. Breath. Still here.', 'I check my line without thinking. Dad\'s habit. It\'s still holding.', 'Breathe. Check the hands. Move.', 'Quiet. The ship ticks around me like it\'s cooling.',
+  'My knuckles are split. Fine. They\'ve been split before.', 'Line\'s good. I\'m good. Mostly.', 'The air smells of hot metal and somebody else\'s fear. Some of it\'s mine.', 'Nobody else gets up. I wait to be sure.'];
+let afterI = 0;
+function countLine(from, to) { return to > from ? AFTER_LINES[(afterI++) % AFTER_LINES.length] : 'Nothing. Good. I check my line anyway.'; }
 

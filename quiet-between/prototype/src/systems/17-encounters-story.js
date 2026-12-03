@@ -6,28 +6,32 @@ if (OX) {
 enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2, cp: { x: 0, z: -10 },
   spawn() { spawnEnemy('bruiser', -2.5, -21.5); spawnEnemy('bruiser', 2.5, -22); spawnEnemy('bruiser', 0, -20); },
   start() { objective('Clear ore hold one');
-    say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.');
+    say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.',
+      L('DERYA~', 'Ship-wide, so everyone hears it: the Cordon is aboard. Riggers, don\'t be heroes. Commander, don\'t be you.'));
     hint(`${KEY.atk} strikes · tap it again to chain`, 6);
-    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 7000);
-    after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 14000);
-    after(() => hint(`Staggered? ${KEY.sh} throws them · ${KEY.atk} finishes them`, 6), 22000); },
-  clear() { say(countLine(this.c0, G.count), 'I count. I always count. Afterwards is when you find out what you paid.', L('LEDGER', 'Hatch is welded. Cutting it.'));
-    after(() => { setDoor('hatch1', true); objective('Push aft'); }, 2500); } });
+    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 9000); },
+  clear() { say(countLine(this.c0, G.count), 'Hands. Clip. Breath. My father checked his line every morning for thirty years. The one morning it mattered, it had been signed off by somebody else.', L('LEDGER', 'Hatch is welded.'), L('QUILL', 'I\'ve got the cutter. Let me, Ledger.'), L('LEDGER', '...Let the boy.'));
+    after(() => { setDoor('hatch1', true); objective('Push aft'); say(L('QUILL', 'Through. First weld I\'ve cut that wasn\'t a test piece.')); }, 5000); } });
 enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2, cp: { x: 0, z: -23 },
   spawn() { spawnEnemy('bruiser', 0, -32).wake = 0; spawnEnemy('bruiser', -.6, -34.5).wake = .5; spawnEnemy('bruiser', .6, -36).wake = 1.2; },
   start() { objective('Hold the pressure door');
     say(L('IDRIS~', 'Three coming up the spine at you. That pressure door is on manual.'), L('IDRIS~', 'If you shut it on someone, they\'ll remember.'));
-    hint(`Stand at the panel · ${KEY.use} slams the door`, 7); },
-  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.')); after(() => setDoor('press', true), 1500); objective('Push aft');
-    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.')), 4500); } });
+    hint(`Stand at the panel · ${KEY.use} slams the door`, 7);
+    after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 6000); },
+  clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.'),
+      L('DERYA~', 'Three good riggers under a pressure door. You fight like your posters, Commander.')); objective('Push aft');
+    let opened = false; const open = () => { if (opened) return; opened = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
+    after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
+      L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
 enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6, cp: { x: 0, z: -28.5 },
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
     objective('Clear ore hold two');
     if (!G.quillDown) quillScene();
     else hint(`Dodge the shots · ${KEY.dg}`, 4);
+    after(() => hint(`Staggered? ${KEY.sh} throws them · ${KEY.atk} finishes them`, 6), 14000);
   },
-  clear() { say(countLine(this.c0, G.count), `${cap1(NUM[G.count + 1] || String(G.count + 1))} is on the floor by the hatch, and I don't count him yet. I'll count him at the Roll.`,
+  clear() { say(countLine(this.c0, G.count), 'Quill is on the floor by the hatch. I don\'t say his name yet. I\'ll say it at the Roll, where it goes.',
       L('LEDGER', 'I\'ll stay with him, Commander.'), L('TENDER', 'Stay with him.'));
     after(() => { setDoor('hatch2', true); objective('Take the engine hall'); }, 2500); } });
 enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44.5 },
@@ -37,7 +41,8 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
     $('fuel').style.display = 'block';
     say(L('SANTOS~', 'Commander, they\'re spinning the engines up. She\'s going to burn right past Meridian.'),
       'Six of them, one of me, and an engine the size of a chapel. I love an engine.',
-      L('IDRIS~', 'That\'s a lot of them, Tender.'), L('TENDER', 'That\'s a lot of mass. Different thing.'));
+      L('IDRIS~', 'That\'s a lot of them, Tender.'), L('TENDER', 'That\'s a lot of mass. Different thing.'),
+      L('DERYA~', 'Stay away from my engines, Commander. You don\'t know what you\'re touching.'));
     hint(`Reach the console on the right · ${KEY.use}`, 8);
     alarmLight.position.set(0, 6, -52); alarmLight.intensity = 30;
   },
@@ -46,10 +51,26 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
 enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
 }
 
+// the Ox's cook, hiding in the first corridor: the crew are safe in the galley, and the first time anyone says her name
+if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, trim: 0x6a5a48, visor: 0x9fd2ff, skin: 0xc48a62, hair: 0x2a2220, hairStyle: 0 }); ck.root.position.set(.95, 0, -8.6); ck.root.rotation.y = -Math.PI / 2;
+  blockers.push({ x0: .65, x1: 1.25, z0: -8.9, z1: -8.3 }); let met = false;
+  setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true;
+    say(L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
+      L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.')); }), 0); }
+// the clock to Meridian: the Ox is burning for the drum's traffic lane; it never fails her, it just closes. After the burn, it can't stop.
+const OXC = { T: 15 * 60, t: 15 * 60, said: {} };
+if (OX) setTimeout(() => TICKS.push(dt => { const o = $('obj'); if (!o) return;
+  if (G.flyby) { delete o.dataset.wx; return; }
+  if (G.trickUsed) { o.dataset.wx = 'Meridian · she can\'t stop now'; return; }
+  if (G.phase === 'play' && !G.paused) OXC.t = Math.max(60, OXC.t - dt);
+  const s = Math.ceil(OXC.t); o.dataset.wx = `Meridian · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const k = 1 - (OXC.t - 60) / (OXC.T - 60); meridian.position.set(lerp(-520, -220, k), lerp(70, 40, k), lerp(-1500, -700, k));
+  for (const [at, line] of [[600, L('IDRIS~', 'Ten minutes and she\'s in Meridian\'s traffic lane, Tender.')], [300, L('SANTOS~', 'Five minutes. I can see the drum from the cutter without trying.')], [120, L('IDRIS~', 'Two minutes, Tender. Whatever you\'re doing, do it faster.')]])
+    if (OXC.t <= at && !OXC.said[at]) { OXC.said[at] = 1; say(line); } }), 0);
 // Quill's notebook: after hold two, on him. The payoff is at the Roll (Chapter Two), if she carries it there
 if (OX) USES.push({ id: 'quill-notebook', get x() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.x : 0; }, get z() { const q = allies.find(a => a.name === 'QUILL'); return q ? q.z : 0; }, r: 1.6,
   label: () => `${KEY.use}: Quill's notebook`, can: () => G.quillDown && enc.hold2 && enc.hold2.done && !G.quillBook, use: () => { G.quillBook = true; SAVE.quillNotebook = 1; saveGame();
-    say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. COUNT EVERYTHING. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
+    say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. CHECK YOUR LINE. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
       'The third page is blank. It\'s always the third page.', 'I put it in my own pocket. His mother should have it. I\'ll take it to her myself.'); } });
 function quillScene() {
   G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
@@ -62,6 +83,7 @@ function quillScene() {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
         'I go very quiet.', 'Then I go to work.');
+      after(() => say(L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.'), 9000);
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);
@@ -118,7 +140,7 @@ function bridgeScene() {
       L('DERYA!', 'That knock was for the Council. Now they have to answer one question.'),
       L('TENDER', 'I\'m not asking.'),
       L('DERYA!', 'Ask them what\'s happening under Lowmarket.'),
-      'I don\'t ask. I put her in cuffs, and I count.',
+      'I don\'t ask. I put her in cuffs, and I check them twice.',
       { fn: () => after(endChapter, 1200) });
   });
 }
@@ -133,6 +155,6 @@ function endChapter() {
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
   const s = Math.round((performance.now() - G.started) / 1000);
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
-  $('endstats').textContent = `Counted: ${G.count + 1} · Time aboard: ${Math.floor(s / 60)}m ${s % 60}s · Quill, 19, read onto the Roll tomorrow.`;
+  $('endstats').textContent = `Down: ${G.count} · Time aboard: ${Math.floor(s / 60)}m ${s % 60}s · Quill, 19, read onto the Roll tomorrow.`;
 }
 

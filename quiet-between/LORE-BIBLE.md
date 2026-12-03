@@ -156,7 +156,7 @@ The most famous soldier on Meridian, the Council's favourite mascot, and a Tende
 - Doesn't know at the start: her mother traded her father's line certificate to Tobias Lindqvist for her Cordon place; her father died because he refused to sign the Section Eight survey.
 - Wants: to do the work and be left alone; half-believes anyone can rise. After the fall: the liars to say so in public and lose what she lost. Needs: to accept that being clever never made her the judge of who lives.
 - Voice: fast, snappy, interrupts; self-mocking, funniest when failing; punches up; explains physics in one plain sentence with a homely comparison; narrates Meridian vividly and bitterly, with love; goes very quiet when something breaks her.
-- Fights: close quarters, fast, brutal, inventive; uses environment and physics (gravity changes, momentum, doors, loose mass); never fair, never showy. **Afterwards she counts. When she stops counting, she is in trouble.**
+- Fights: close quarters, fast, brutal, inventive; uses environment and physics (gravity changes, momentum, doors, loose mass); never fair, never showy. **Afterwards she checks her line: hands, clip, breath, her father's habit (his certified line failed). When she stops checking, she is in trouble.** She learns the names of the dead and says them at the Roll; she never tallies them.
 - Flaw: too smart for her own good. Sees the gracious answer and picks the clever one.
 
 ## Cast

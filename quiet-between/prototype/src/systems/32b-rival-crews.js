@@ -41,7 +41,7 @@ function rivalTick(dt) {
   if (B && B.alive && !RNS.rivalAsked && B.hp < B.T.hp * .2) { RNS.rivalAsked = true;
     choose(`${R.title} is down on one knee in the grit.`, [
       { text: 'Let them limp back to their skiff. (They\'ll remember it.)', fn: () => { m.spared++; m.grudge -= 1; saveGame(); B.alive = false; B.fled = true; B.h.root.visible = false; if (B.bar) B.bar.g.visible = false;
-        say(L(R.cap, '...Why?'), L('TENDER', 'Because somebody\'s counting, and it isn\'t going to be me.'), `The ${R.ship}'s skiff lifts without its salvage. It lifts with its captain.`); } },
+        say(L(R.cap, '...Why?'), L('TENDER', 'Because I\'ve seen enough people not get up.'), `The ${R.ship}'s skiff lifts without its salvage. It lifts with its captain.`); } },
       { text: 'Finish it.', fn: () => { say('I don\'t let people walk away from me with a debt. Not today.'); } }]); }
   if (B && !B.alive && !B.fled && !RNS.rivalBeat) { RNS.rivalBeat = true; m.beat++; m.grudge += 1; saveGame(); }
 }

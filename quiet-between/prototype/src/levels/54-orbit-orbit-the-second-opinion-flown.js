@@ -25,7 +25,7 @@ function orbTick(dt) {
   }
   // jobs
   if (ORB.job === 'window' && ORB.rings.length) { const r = ORB.rings[0]; r.rotation.z += dt; if (r.position.distanceTo(p) < 11) { scene.remove(r); ORB.rings.shift(); SFX.count(); objective(ORB.rings.length ? `Drop window · ${3 - ORB.rings.length} of 3 markers` : 'Window lined up');
-      if (!ORB.rings.length) { SAVE.windowBonus = 1; saveGame(); say(L('SEALER~', 'Window\'s lined up. The next contract drops straight down the slot. That\'s ten percent on the pay, convict.'), 'I count the markers. Three. I count the Litter that missed us. Considerably more.');
+      if (!ORB.rings.length) { SAVE.windowBonus = 1; saveGame(); say(L('SEALER~', 'Window\'s lined up. The next contract drops straight down the slot. That\'s ten percent on the pay, convict.'), 'Three markers, clean. The Litter that missed us, I don\'t look at. There was a lot of it.');
         after(() => endMission('Drop window lined up.', `Hull ${Math.round(ORB.hull)}% · Next contract pays +10% · Fly the tug again from the cockpit helm`), 4500); } } }
   if (ORB.job === 'salvage') orbSalvage(dt, fwd);
   if ((ORB.job === 'dock' || ORB.job === 'depot') && ORB.dock) { const d = ORB.dock.position.distanceTo(p), spd = ORB.vel.length();

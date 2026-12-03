@@ -35,14 +35,14 @@ export function build(ctx) {
     start() {
       objective('The lift to the Spine');
       say('Four minutes from the Floor to the Spine. Three men in the car with me, and one of them hasn\'t stopped looking at me since the doors closed.',
-        L('RUSLAN!', 'My sister lived in Lowmarket. Over the Eight.'), L('RUSLAN!', 'Sixty-one, they said. They said you counted them.'), L('RUSLAN!', 'Count us.'));
+        L('RUSLAN!', 'My sister lived in Lowmarket. Over the Eight.'), L('RUSLAN!', 'Sixty-one, they said. They said you didn\'t even look away.'), L('RUSLAN!', 'Look at us, then.'));
       hint('Chained: no reach, so get close · gravity falls as the car climbs', 6);
       after(() => hint('Near the Spine a hit sends them flying · use the walls', 5), 12000);
       $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'CAR · FLOOR TO SPINE';
     },
     clear() {
       say(countLine(this.c0, G.count), 'The car reaches the Spine. The doors open on zero g, and nobody else gets up.',
-        L('RUSLAN!', '...she counted us.'));
+        L('RUSLAN!', '...she looked at us.'));
       after(stDescent, 9000);
     } });
 

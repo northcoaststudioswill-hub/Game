@@ -2,8 +2,8 @@
 // Each comes from something she lived through, and unlocks when that part of the story is done (a card and a line from
 // her the first time). They're listed in the pause menu's move list. No points, no grinding.
 const SKILLS = [
-  { k: 'count', name: 'The count', got: () => !!(SAVE.drops || {}).midwatch || !!SAVE.mwDone || !!(SAVE.countLog || []).some(c => /Midwatch/.test(c.m)), how: 'After a fight, counting steadies her: a little health back for each one she put down.',
-    line: 'Sixty-one on the far side of a door. Since then, when I count, it holds me together. Mostly.' },
+  { k: 'count', name: 'Check the line', got: () => !!(SAVE.drops || {}).midwatch || !!SAVE.mwDone || !!(SAVE.countLog || []).some(c => /Midwatch/.test(c.m)), how: 'After a fight, her father\'s check (hands, clip, breath) steadies her: a little health back for each one she put down.',
+    line: 'Sixty-one on the far side of a door. Since then, when a fight ends, I check my line like he did. It holds me together. Mostly.' },
   { k: 'rigger', name: 'Rigger\'s back', got: () => !!(SAVE.drops || {}).harbor, how: 'Carries 20 kg more on a drop.', line: 'Seam side. Bend the knees. Noor will never know she taught me anything.' },
   { k: 'air', name: 'Reading the air', got: () => !!(SAVE.drops || {}).terra, how: 'Filters last longer outside; a spare fills a third further.', line: 'Station Six taught me what the air on this planet wants. Mostly it wants my filter.' },
   { k: 'shield', name: 'Shield-breaker', got: () => !!(SAVE.drops || {}).outpost, how: 'Blows that hit a warden\'s shield still land at half strength.', line: 'Wardens hold a line. Lines are just walls that think. I know what to do with walls.' },

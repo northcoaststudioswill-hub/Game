@@ -35,7 +35,7 @@ if (TG) {
   USES.push({ id: 'lore-payslip', x: 1.6, z: -12.2, r: 1.3, label: () => `${KEY.use}: look · the last pay slip`, use: () => { const d = SAVE.lastDrop; flushStale(0);
     if (!d) { say('A blank Concession pay slip, waiting for its first drop. HOURS · MINUTES · DEDUCTIONS. The deductions column is wider than the others.'); return; }
     const tugS = Math.round(d.hours * .3), con = Math.round(d.hours * MKT.cut), mine = d.hours - tugS - con; say(`The last slip: ${d.hours} h hauled. Tug, ${tugS} h. Concession, ${con} h. Tender, about ${mine} h 0 m.`, 'Somebody at the Concession signs every one of these by hand. I\'ve never met them. I think about them more than they think about me.'); learn('hour'); } });
-  USES.push({ id: 'lore-countbook', x: 3.4, z: 3.6, r: 1.2, label: () => `${KEY.use}: look · Tender's count book`, use: () => { const C_ = SAVE.countLog || []; flushStale(0);
-    say(C_.length ? `My count book. ${C_.slice(-6).map(c => `${c.m}: ${c.n}`).join('. ')}.` : 'My count book. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I don\'t keep a log. I keep a count. It\'s the same habit with fewer names.'); learn('tenders'); } });
+  USES.push({ id: 'lore-countbook', x: 3.4, z: 3.6, r: 1.2, label: () => `${KEY.use}: look · Tender's watch log`, use: () => { const C_ = SAVE.countLog || []; flushStale(0);
+    say(C_.length ? `My watch log. ${C_.slice(-6).map(c => c.m).join('. ')}. Who was there, who walked out.` : 'My watch log. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I keep one too. Names, not numbers.'); learn('tenders'); } });
   box(.18, .03, .24, mat(null, 0x5a3a2a, .8, .1), 3.4, .93, 3.3, level);
 }

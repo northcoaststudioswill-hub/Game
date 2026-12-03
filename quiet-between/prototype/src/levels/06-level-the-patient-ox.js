@@ -248,7 +248,7 @@ if (OX) {
 [[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
 crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
 [[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
-crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(.9, -34.3, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
+crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(-4.2, -36.8, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
 [[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
 
 }

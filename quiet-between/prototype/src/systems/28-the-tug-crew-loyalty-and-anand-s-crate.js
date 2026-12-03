@@ -3,10 +3,10 @@
 // Sealer's cut (or his price for selling you out), Noor's spare filter, Ruslan coming down to the Landing with you,
 // Miriam's side door into the archive.
 const LOYAL_Q = {
-  NOOR: { key: 'noor', q: 'Noor: "Why do you count them? The dead. Idris says you count them."', opts: [
+  NOOR: { key: 'noor', q: 'Noor: "Why do you learn their names? The dead. Idris says you learn every one."', opts: [
     ['"Because somebody has to."', 1, 'NOOR', 'Somebody. Right.'],
     ['"Habit."', 0, 'NOOR', 'That\'s worse.'],
-    ['"Your cousin was one of the sixty-one. I know her number. Tell me her name."', 2, 'NOOR', '...Hala. Her name was Hala Lampkeeper. She sold lamp oil. She was funny.'] ] },
+    ['"Your cousin was one of the sixty-one. I don\'t know her name yet. Tell me."', 2, 'NOOR', '...Hala. Her name was Hala Lampkeeper. She sold lamp oil. She was funny.'] ] },
   SEALER: { key: 'sealer', q: 'Sealer: "Captain Sealer could use a convict who doesn\'t read the manifests too closely."', opts: [
     ['Look the other way.', 1, 'SEALER', 'Captain Sealer is touched. He\'ll take less off your share. A little less.'],
     ['"No."', -1, 'SEALER', 'Noted. Captain Sealer has a long memory and a short list of friends.'] ] },

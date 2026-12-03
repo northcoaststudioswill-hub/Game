@@ -14,7 +14,7 @@ function begin() {
     'Somebody has stolen her. That isn\'t a crime. That\'s a bullet with a mortgage.',
     L('TENDER', 'Ledger, Quill, on me. Quill, first boarding. Try not to enjoy it.'),
     L('QUILL', 'Not enjoying it, Commander.'), L('LEDGER', 'He\'s enjoying it.'),
-    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Count. Before, during, after.'), L('QUILL', 'Count what?'), L('TENDER', 'Everything. Afterwards is when you find out what it cost.'), { fn: cycle });
+    L('QUILL', 'Any advice, Commander?'), L('TENDER', 'Check your line. Then check it again.'), L('QUILL', 'We\'re not on lines, Commander.'), L('TENDER', 'Everyone\'s on a line, Quill. Find out what\'s holding you up before you lean on it.'), { fn: cycle });
   hint(`${KEY.move} · ${KEY.look}`, 6);
 }
 $('start').onclick = begin;

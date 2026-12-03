@@ -25,7 +25,7 @@ const CREW = {
     ['MIRIAM', 'They call the first colony a failure. Ask yourself who decided that, and how quickly.'] ] },
   RUSLAN: { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, at: [1.4, -7.2], lines: [
     ['RUSLAN', 'Sealer put me on your crew. I asked for any other one.'],
-    ['RUSLAN', 'You counted us. In the lift. I heard you.'],
+    ['RUSLAN', 'You looked at every one of us. In the lift. I saw you do it.'],
     ['RUSLAN', 'If you go down there and don\'t come back, I\'m not carrying you. ...I\'ll think about it.'] ] },
 };
 if (TG) {

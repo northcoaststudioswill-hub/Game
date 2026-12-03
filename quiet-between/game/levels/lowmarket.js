@@ -41,7 +41,7 @@ export function build(ctx) {
   for (let i = 0; i < (COARSE ? 6 : 10); i++) { const c = cc[i % cc.length], x = wr(-2.6, 2.6); walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [[x, -2, wr(0, 2)], [x * .5, -16], [x, -28, wr(1, 3)], [x * .3, -36, wr(1, 3)], [x, -18]], {}); }
   travelPoint('go-floor', 0, -1, 2.2, 'take the tram back to the promenade', () => travel('meridian', 'lowmarket', 'The tram out of Lowmarket. It smells of tea and fan oil.'), 'TRAM · THE PROMENADE', { p: [0, 3.4, 1.2], ry: Math.PI });
   MH.intro = () => { objective('Sami at the tea stall · Idris on the bulkhead · the yard floor');
-    say('Lowmarket by day. Forty thousand people, the Number Four air plant, and stalls that sell everything twice.', 'Forty days to Midwatch. Nobody here is counting yet.'); };
+    say('Lowmarket by day. Forty thousand people, the Number Four air plant, and stalls that sell everything twice.', 'Forty days to Midwatch. Nobody here is watching the calendar yet.'); };
   MH.update = dt => { for (const f of LMS.fans) f.rotation.z += dt * 2.4;
     if (!LMS.seen.yard && player.z < -33) { LMS.seen.yard = 1; say('The yard floor over Section Eight. You can feel it in your boots when a hauler goes over.', 'Somebody from Structure has painted red rings round the cracks. Rings are what you draw when you\'ve decided to watch instead of fix.'); }
     const k = ['sami', 'idris', 'yard'].filter(x => LMS.seen[x]).length; objective(k >= 3 ? 'Lowmarket is yours · the tram home is at the square' : `${LMS.seen.sami ? '✓ ' : ''}Sami at the tea stall · ${LMS.seen.idris ? '✓ ' : ''}Idris on the bulkhead · ${LMS.seen.yard ? '✓ ' : ''}the yard floor`);
