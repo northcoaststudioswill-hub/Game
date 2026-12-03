@@ -256,3 +256,10 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Ranger's trail** (`ranger2.js`): talk to Ranger (day 5+): mark four stakes, clear three brush patches, pick the bench spot, then the opening-day ribbon (Mayor Bibi, scissors, Louie runs first). Afterwards hike from the trailhead alone, with your partner, or with Ranger.
 - **Two chairs** (`pov.js`): eight Will/Erin scenes, each told from Will's side or Erin's depending on who you play (alternating in split screen); neighbors also talk to each hero differently.
 - **Louie's secret life** (`secret.js`): after midnight, the empty dog bed starts five nights of following Louie (Derek's van, the stargazing bench, the podium, the sprout patch, the hollow). Ends with his museum of lost things.
+
+## Round 8: agility, gallery, tools, beauty
+- **Louie's agility course** (south lawn, east of the garden): hoop, jump, tunnel, weave poles, pause table. Press each glowing obstacle in order against the clock; ribbons and a podium cutscene on first gold. 3 runs a day.
+- **GALLERY** phone tab: postcards, ribbons, Will/Erin scenes seen, garden/trail/museum progress, achievement bar. Plus a dozen new achievements.
+- **Mower and edger** now sit properly in the player's hands (arms raised to the handles).
+- **Community garden** moved to the open lawn across the street so it is inside the map and clear of the hangout lot.
+- **Beauty pass**: sidewalk planters, crosswalk at the plaza, bunting, hedges, birds on lamps, butterflies, window glow at night, puddles in the rain.

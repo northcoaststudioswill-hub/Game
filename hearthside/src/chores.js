@@ -22,9 +22,9 @@ function toolToggle(k){if(P.tool===k){P.tool=null;SFX.back();return}P.tool=k;SFX
 let hum=0;
 function choreTick(dt){if(!P.tool||inside())return;choreState();const a=P.ang,fx=Math.sin(a),fz=Math.cos(a);
  if(P.mv){hum-=dt;if(hum<=0){hum=.16;snd(P.tool==='mower'?R(70,90):R(180,220),.14,0,'sawtooth',.018)}}
- if(P.tool==='mower'){const hx=P.x+fx*.7,hz=P.z+fz*.7;let cut=0;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}});
+ if(P.tool==='mower'){const hx=P.x+fx*1.15,hz=P.z+fz*1.15;let cut=0;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}});
   if(cut&&!lawnLeft()&&!S.mowed){S.mowed=1;S.stats.mows=(S.stats.mows||0)+1;addHeart('ERIN',1);SFX.ok();toast('LAWN MOWED. ERIN NOTICED.')}}
- else{const hx=P.x+fx*.85,hz=P.z+fz*.85;let cut=0;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.55){S.edge[i]=0;cut++;clip(x,z)}});
+ else{const hx=P.x+fx*1.0,hz=P.z+fz*1.0;let cut=0;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.55){S.edge[i]=0;cut++;clip(x,z)}});
   if(cut&&!edgeLeft()&&!S.edged){S.edged=1;S.stats.edges=(S.stats.edges||0)+1;SFX.ok();toast('DRIVEWAY EDGED. CRISP.')}}}
 let clips=[];
 function clip(x,z){for(let k=0;k<3;k++)clips.push({x:x+R(-.3,.3),y:.2,z:z+R(-.3,.3),vx:R(-1,1),vy:R(1.5,2.5),vz:R(-1,1),t:.6});}
@@ -40,11 +40,11 @@ function drawChores(){choreState();const near=(x,z)=>Math.hypot(x-c3CE[0],z-c3CE
  const tool=P?P.tool:null,outP=P&&P.scene==='out';
  if(tool!=='mower')mowerMesh(TOOLSPOT.mower[0],TOOLSPOT.mower[1],-1.57,'#c03030','#f06050');
  if(tool!=='edger')edgerMesh(TOOLSPOT.edger[0],TOOLSPOT.edger[1],0,.9);
- if(outP&&tool==='mower')mowerMesh(P.x+Math.sin(P.ang)*.75,P.z+Math.cos(P.ang)*.75,P.ang,'#c03030','#f06050');
- if(outP&&tool==='edger')edgerMesh(P.x+Math.sin(P.ang)*.78,P.z+Math.cos(P.ang)*.78,P.ang,0);}
+ if(outP&&tool==='mower')mowerMesh(P.x+Math.sin(P.ang)*1.2,P.z+Math.cos(P.ang)*1.2,P.ang,'#c03030','#f06050');
+ if(outP&&tool==='edger')edgerMesh(P.x+Math.sin(P.ang)*1.02,P.z+Math.cos(P.ang)*1.02,P.ang,0);}
 function mowerMesh(x,z,a,c1,c2){c3Push();c3T(x,0,z);c3RY(a);c3Box(-.28,.1,-.25,.28,.32,.3,c1,c2);c3Box(-.18,.32,-.1,.18,.42,.2,'#383048','#585068');
  for(const s of[-1,1])for(const w of[-.2,.22]){c3Push();c3T(s*.3,.1,w);c3RZ(1.5708);c3Cyl(6,.1,.1,-.04,.04,'#181420','#383048',0,1);c3Pop()}
- for(const s of[-1,1]){c3Push();c3T(s*.2,.32,-.25);c3RX(-.75);c3Box(-.02,0,-.02,.02,.85,.02,'#888098');c3Pop()}c3Box(-.22,.92,-.88,.22,.97,-.82,'#181420');c3Pop();}
+ for(const s of[-1,1]){c3Push();c3T(s*.2,.32,-.25);c3RX(-.75);c3Box(-.02,0,-.02,.02,.7,.02,'#888098');c3Pop()}c3Box(-.22,.8,-.78,.22,.85,-.72,'#181420');c3Pop();}
 function edgerMesh(x,z,a,lean){c3Push();c3T(x,0,z);c3RY(a);c3RX(-.6+lean*.66);/* head on the ground in front, handle up at Will's hands */c3Box(-.025,.12,-.025,.025,1.12,.025,'#e88020','#f8c060');c3Box(-.09,0,-.07,.09,.14,.09,'#383048','#585068');c3Push();c3T(0,.07,.1);c3RX(1.5708);c3Cyl(8,.12,.12,-.01,.01,'#c8c8d8','#ffffff');c3Pop();c3Box(-.12,.78,-.03,.12,.84,.03,'#383048');c3Box(-.035,1.04,-.035,.035,1.16,.035,'#202028');c3Pop();}
 
 /* ---------- Marcus does his own ---------- */

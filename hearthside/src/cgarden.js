@@ -7,7 +7,7 @@
    each kind helps differently. Every harvest counts toward the
    street's total, and the street throws a harvest party.
    ===================================================================== */
-const CG=[-17,14.4];
+const CG=[19.5,9.8];
 const cgBedPos=i=>i<6?[CG[0]-1.6+(i%3)*1.6,CG[1]-.8+Math.floor(i/3)*1.6]:[CG[0]-2.4+(i-6)*1.6,CG[1]+2.8];
 const NB=[{id:'MARCUS',n:"MARCUS' PEPPERS",c:['#e83018','#f8a020'],hi:"Peppers! Don't tell Sav I put one in his. It's a gift.",done:"MARCUS: Bro. You watered my babies. They're gonna be SO spicy."},
  {id:'SAV',n:"SAV'S LAVENDER",c:['#9068d8','#c8a8f8'],hi:"Lavender. Calm in a plant. Sav says it's 'for the vibe.' It's also for the smell.",done:"SAV: Mm. Thank you. They were vibing but thirsty."},

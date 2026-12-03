@@ -737,7 +737,7 @@ function drawActors(sc,o){/* people, dogs and Will */
  for(const d of dogs)if(d.scene===sc){const q=dogPose(d);c3Dog(d.x,d.z,q.ang,{eyes:d.id==='louie'?(d.say&&['-_-','...','HMPH','no.','...fine.'].includes(d.say.s)?'side':(d.nap||hour()>=24)?'sleepy':undefined):undefined,col:d.col,col2:d.col2,band:d.band,s:d.s,walk:d.mv?d.walk:0,sit:q.sit,up:q.up,y:d.ny!==undefined?d.ny:sc==='out'?undefined:0})}
  if(sc===P.scene){drawGhost();drawLeash()}hook('drawActors',sc);
  for(const Q of[P,...otherPlayers()]){if(Q.scene!==sc)continue;const LK=LOOK[Q.who||'WILL'],ins=sc!=='out';
-  const sk=Q.sitK||0,ey=eyesOf(Q.who||'WILL');if(sk>.03){const gy=ins?0:c3G(Q.x,Q.z),sy=Q.sitY!==undefined?Q.sitY:(ins?.24:.14);c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:sk,y:lerp(gy,sy,sk),eyes:ey}))}else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,y:ins?0:undefined,up:Q===P?faceUp:0,eyes:ey}))}}
+  const sk=Q.sitK||0,ey=eyesOf(Q.who||'WILL');if(sk>.03){const gy=ins?0:c3G(Q.x,Q.z),sy=Q.sitY!==undefined?Q.sitY:(ins?.24:.14);c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{sit:sk,y:lerp(gy,sy,sk),eyes:ey}))}else c3Person(Q.x,Q.z,Q.ang,Object.assign({},LK,{walk:Q.mv?Q.walk:0,arms:Q.tool==='mower'?1.5:Q.tool==='edger'?1.3:0,y:ins?0:undefined,up:Q===P?faceUp:0,eyes:ey}))}}
 let rq={ms:16,fn:0,half:0},lastFrameOK=false;
 function render3D(view){/* view: {sc, cam:[...], env, stage, opts} */if(view.sc==='town'||view.sc==='dream'||view.sc==='set'||view.sc==='slop'){renderSpecial(view);return}
  c3Size(H);c3D=c3M=c3New();c3X=I3();c3XS=[];c3stat.tris=0;const h=view.hour!==undefined?view.hour:hour(),sc=view.sc,nf=nightF(h);
