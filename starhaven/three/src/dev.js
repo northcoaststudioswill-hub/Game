@@ -89,9 +89,13 @@
     else if (a === 'off') { D.on = false; D.save(); if (S.menu) S.menu.tab = 'settings'; }
     S.menu && S.menu.render();
   };
-  function shot() {
-    const hidden = document.getElementById('menu').classList.contains('show'); S.ui.menu(false);
-    setTimeout(() => { try { S.gfx.render(); const url = S.gfx.renderer.domElement.toDataURL('image/png'), a = document.createElement('a'); a.href = url; a.download = 'starhaven-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); S.ui.toast && S.ui.toast('Screenshot saved'); } catch (e) { S.ui.toast && S.ui.toast('This browser would not save it'); } if (hidden) {} }, 120);
+  function shot() {   // inside the Claude viewer through its download permission; opened as a file, a plain download link
+    S.ui.menu(false);
+    setTimeout(async () => { try { S.gfx.render(); const url = S.gfx.renderer.domElement.toDataURL('image/png'), name = 'starhaven-' + Date.now() + '.png';
+      const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+      if (dl) { const blob = await (await fetch(url)).blob(); await dl.save({ filename: name, data: blob }); }
+      else { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+      S.ui.toast && S.ui.toast('Screenshot saved'); } catch (e) { S.ui.toast && S.ui.toast('The screenshot was not saved'); } }, 120);
   }
 
   // ---- every frame: what the switches keep true
