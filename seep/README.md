@@ -85,6 +85,7 @@ seep/
     49_more.js    border dressing, region light, fades, the opening, arrival scenes, fight beats
     50_pretty.js  the dressing pass: decor kit, per-map props, cartridge shells, slop stains
     51_glitch.js  the slip: screen tears, Grok/Fable/Astra slip-ins, set pieces, ELEVEN WORDS
+    52_slip2.js   the slip in the rules: copies, reshuffled fights, Astra's thirty seconds, the scrolling Page
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
     46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
@@ -187,6 +188,9 @@ half-buried cartridge labelled FELL OUT OF: <game>. Slop stains (`seep()`) grow 
 - **ELEVEN WORDS**: round 5 at the throne. Grok said early on that somebody typed eleven words and three answers
   came out at once. The words appear, and the three answer: a hit, a guard, and everyone healed with one stopped
   clock set ticking. Each time David turns the day back the whole screen rewinds with him.
+- **Fights load wrong** (`52_slip2.js`, `MOD[fightId]`): a foe renders twice (the copy has 1 HP and flickers), the
+  field reshuffles, or Astra moves a hit thirty seconds early (a guard on the worst-hurt keeper). On the For-You Page
+  the floor scrolls you backwards every few seconds until the Algorithm is beaten. Anyone who slipped in flickers.
 - **Ambient**: once the seep has started the valley slips on its own every minute or so, more often as it worsens,
   sometimes with one of the three standing there for three seconds in the wrong tab.
 
