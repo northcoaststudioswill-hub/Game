@@ -229,6 +229,8 @@
     if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
     if (name === 'down' && St.step === 'vault') { await run(vaultDown); return; }
     if (name === 'down' && (St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideAfter')) { await run(tideDown); return; }
+    if (name === 'down' && St.step === 'siege') { await run(siegeDown); return; }
+    if (St.step === 'siege') { await siegeEvent(name, w); return; }
     if (St.step === 'vault' || St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideFall' || St.step === 'tideEnd' || St.step === 'tideAfter') return;
     if (St.step === 'ring') { await ringEvent(name, w); return; }
     if (St.step === 'lib') { await libEvent(name, w); return; }
@@ -271,7 +273,11 @@
     if (!F.toldParryW && F.wolvesAwake && !St.busy && A().wolves.some(w => !w.dead && !w.kind && w.state === 'crouch')) { F.toldParryW = 1; S.ui.tip('It crouches to spring. {dodge} INTO it just as it comes, and you turn it aside: a parry. Then {attack}.', 6000); }   // the parry, taught where she first needs it
     if (St.step === 'ch1') ch1Tick(p);
     if (St.step === 'roofs' && F.roofsWon && !F.roofsEnded && !St.busy) { F.roofsEnded = 1; run(roofsEnd); }
-    if (St.step === 'wall' && F.wallWon && !F.wallEnded && !St.busy) { F.wallEnded = 1; run(wallEnd); }   // the fight won: the ending, as soon as nothing else is being said
+    if (St.step === 'wall' && F.wallWon && !F.wallEnded && !St.busy) { F.wallEnded = 1; run(wallEnd); }
+    if (St.step === 'siege' && !St.busy && S.siege.active) {   // the road cleared: the gate; the Herald broken: the end
+      if (F.siegeWon && !F.siegeEnded) { F.siegeEnded = 1; run(siegeEnd); }
+      else if (!F.heraldCome) { const L = S.siege.left(); if (L.fires + L.cocoons === 0 && !S.siege.foes.some(w => !w.dead && w.kind === 'glassling')) { F.heraldCome = 1; run(() => heraldComes(false)); } } }
+    if (St.step === 'siege') S.audio.setMusic(S.siege.herald && !S.siege.herald.dead ? 'warden' : 'wall');   // the fight won: the ending, as soon as nothing else is being said
     if (St.step === 'ring' && !St.busy && S.ring.built) {   // into the sand: the first lesson; onto the pit's ledge: the run
       const lx = p.pos.x - RXp();
       if (S.ring.phase === 0 && S.ring.armed && Math.hypot(lx, p.pos.z) < 8.5) run(() => ringLesson(1));
@@ -1325,8 +1331,8 @@
       ['iris', 'Now it\'s turned. It knows what we took. It\'s coming for Starhaven.', 'worry'],
       [who === 'iris' ? 'caelum' : who, 'Then we\'d better get home first.', 'fierce']]);
     S.ui.cine(false); await S.ui.fade(true);
-    await S.ui.page('END OF CHAPTER 3 · THE TIDE', null, 'Three chains loosed, a drowned Lord laid to rest, and half of the oldest text in a case of black pearl. The Tide remembers what she chose on its pier. And the Iron King\'s glass has turned toward Starhaven. Chapter 4, the siege, is coming. Thank you for playing.');
-    S.save.put('auto', null); location.reload();
+    await S.ui.page('END OF CHAPTER 3 · THE TIDE', null, 'Three chains loosed, a drowned Lord laid to rest, and half of the oldest text in a case of black pearl. The Tide remembers what she chose on its pier. And the Iron King\'s glass has turned toward Starhaven. Next: Chapter 4, the Night of Glass. Thank you for playing.');
+    S.go('jumpSiege'); location.reload();
   }
 
   // ---------------------------------------------------------------- Chapter 3 · the Tide's Bay (the open country)
@@ -2390,5 +2396,107 @@
     S.ui.cine(false); await S.ui.fade(true); S.gfx.scene.remove(host); S.gfx.scene.remove(rider.group);
     await S.ui.page('END OF CHAPTER 2 · THE FIVE', null, 'She has learned to parry, to melt glass with her light, to shut a door in her own head, to keep up with a shadow. The wall held. Her sisters are in the Iron King\'s sight, and Rowan has come for her by her Dawn name. Next: Chapter 3, the Tide\'s Bay.');
     S.go('jumpTide'); location.reload();
+  }
+  // ---------------------------------------------------------------- Chapter 4 · the Night of Glass
+  // They came home a day ahead of the glass, and it was not enough. It comes down on Starhaven out of the sky; the Five
+  // are on the wall, in the Library and on the roofs, and Caelum and Thane hold the square. The Lamp Road is hers: three
+  // houses burning, four people caught in the glass where they stood, in any order. Then whatever is at the North Gate.
+  St.jumpSiege = () => run(siegeBegin);
+  const SQUARE = [[-3.4, 41.2], [3.2, 40.6], [-2.4, 47.6], [3.8, 46.6]];
+  function siegeGoal() { const L = S.siege.left(); if (L.fires + L.cocoons === 0) return; S.ui.goal('The Lamp Road: fires out ' + (3 - L.fires) + ' of 3 · people freed ' + (4 - L.cocoons) + ' of 4'); }
+  function siegeSave(k, id) { const cp = cpFor('siege') || {}; cp[k] = (cp[k] || []).concat([id]); cpPut('siege', cp); }
+  async function siegeBegin() {
+    const a = A(), p = a.player, Sg = S.siege, X = S.star.SX; S.save.reach('jumpSiege'); S.star.build(); Sg.build();
+    St.step = 'siege'; St.forceHour = 'siege'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.siegeWon = 0; F.siegeEnded = 0; F.heraldCome = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
+    A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Sg.foes = []; Sg.herald = null; Sg.active = false;
+    for (const l of S.star.lamps) S.star.light(l); if (S.star.ash) { S.star.ash.visible = true; S.star.ash.material.color.set('#ffb07a'); S.star.ash.material.opacity = 0.9; }   // embers on the air, not ash
+    St.things = St.things.filter(t => !/^(door-|sg-)/.test(t.id || ''));
+    const place = (id, look, lx, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, patrol: null, talk: null, lvl: null, yFix: null, follow: false }); n.pos.set(X + lx, 0, z); n.yaw = yaw; n.home = yaw; return n; };
+    const cl = place('caelum', 'caelum', -1.4, 45.6, Math.PI); cl.talk = siegeTalk; place('thane', 'thane', 1.6, 46.2, Math.PI).talk = siegeTalk;
+    const cp = cpFor('siege') || {};
+    for (const f of Sg.fires) { if ((cp.fires || []).includes(f.id)) { f.out = true; f.k = 0; } else St.things.push({ id: 'sg-' + f.id, x: f.spot.x, z: f.spot.z, r: 2.6, label: 'PAINT rain over the fire', fn: () => douseFire(f) }); }
+    Sg.cocoons = []; Sg.COCOONS.forEach((c, i) => { if ((cp.folk || []).includes(c.id)) { const n = place(c.id, c.look, SQUARE[i][0], SQUARE[i][1], Math.PI); n.over = c.over; n.fixed = false; n.talk = siegeFolkTalk; n.talkR = 2.2; } else Sg.addCocoon(c); });
+    S.gfx.setHour('siege'); St.hourNow = 'siege'; St.hourK = 1; St.seen.starhaven = 1;
+    if (cp.herald) { p.pos.set(X, 0, -22); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false); S.ui.area('THE NORTH GATE', 'Back where you left off'); F.heraldCome = 1; Sg.active = true; await heraldComes(true); return; }
+    if (!cp.fires && !cp.folk) await S.ui.page('CHAPTER 4 · THE NIGHT OF GLASS', null, 'They came home a day ahead of the glass, and it was not enough. It came down on Starhaven out of a clear sky, an hour after dark, the way hail comes. The Five are on the walls. The Lamp Road is hers.');
+    p.pos.set(X, 0, 43.2); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind();
+    if (!cp.fires && !cp.folk) {
+      S.ui.cine(true); S.cam.move(v3(X + 3.5, 13, 30), v3(X, 6, 0), v3(X + 2.5, 10.5, 44), v3(X, 4, 10), 7, 46); await S.ui.fade(false);
+      await lines([['narr', 'Down the whole length of the Lamp Road the glass is still coming down: thin bright streaks out of the dark, and where they land, things that stand up.'],
+        ['caelum', 'Garrick has the wall. Iris has the Library and everyone in it. Vesper is on the roofs, killing what he can.', 'fierce'],
+        ['caelum', 'The road is yours, Wren. Three houses are burning. And there are people out there it caught where they stood.', 'worry'],
+        ['thane', 'It grows over them like frost on a pane. Cut them out, or light it off them. They\'ll still be alive in there. For a while.', 'worry'],
+        ['wren', 'And you two?', 'ask'], ['caelum', 'We hold the square. Whatever comes up the road comes past us last. Go.', 'fierce']]);
+      S.ui.cine(false); S.cam.endCine(0.8);
+    } else { S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false); }
+    S.ui.area('THE LAMP ROAD', 'Night, and the glass coming down'); S.audio.sfx('chime'); Sg.active = true; siegeGoal();
+    if (!cp.fires && !cp.folk) { await wait(1.4); S.ui.tip('In any order: the fires ({interact} by a burning house paints rain), and the people in the glass (cut it, or {paint} a ward over it).', 7000); }
+  }
+  async function siegeTalk(n) {
+    const L = S.siege.left(), done = 7 - L.fires - L.cocoons;
+    if (n.id === 'thane') await lines([['thane', done < 3 ? 'The glass that walks is afraid of light. You know that already. Use it.' : done < 6 ? 'The square\'s filling up with the people you\'ve sent us. Keep going.' : 'Nearly. Listen: the road\'s gone quiet at the north end. Too quiet.', 'worry']]);
+    else await lines([['caelum', done < 3 ? 'Don\'t stand here talking to me. The road, Wren.' : done < 6 ? 'You\'re doing well. Don\'t tell Garrick I said it.' : 'One more. Then we find out what the quiet\'s for.', done < 3 ? 'fierce' : 'smile']]);
+  }
+  async function siegeFolkTalk(n) { const i = Math.max(0, S.siege.COCOONS.findIndex(c => c.id === n.id));
+    await lines([[n.id, ['Thank you. Thank you. I could hear it singing, in there.', 'My daughter got here first. She told everyone a painter would come.', 'It came up out of the cobbles. Right out of the stones.', 'They\'re at the gate, painter. Something big is at the gate.'][i], 'smile']]); }
+  async function douseFire(f) {
+    const Sg = S.siege, p = A().player; if (f.out) return;
+    if (Sg.foes.some(w => !w.dead && w.kind === 'glassling' && w.state !== 'shattered' && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 9)) { S.ui.toast('Not with glass at her back. Deal with it first.'); return; }
+    const i = Sg.fires.indexOf(f), t = St.things.find(q => q.id === 'sg-' + f.id); if (t) t.done = true;
+    p.yaw = Math.atan2(f.top.x - p.pos.x, f.top.z - p.pos.z); S.ui.cine(true);
+    S.cam.cine(v3(p.pos.x - f.sd * 1.2, p.pos.y + 1.6, p.pos.z + (p.pos.z > 0 ? 5 : -5)), v3(f.top.x, f.top.y - 2.5, f.top.z), 50);
+    await wait(0.5); Sg.douse(f); siegeSave('fires', f.id); await wait(1.2);
+    await lines([[i === 0 ? 'narr' : 'wren', ['She paints a cloud over the roof, grey and heavy, the way rain looks before it comes. It comes.', 'Rain. In a city that hasn\'t had any in nine years. They\'ll think it\'s a miracle.', 'There. Someone inside is coughing. Then laughing. Then coughing again. Good.'][i] || 'Out.']]);
+    S.ui.cine(false); S.cam.endCine(0.6); siegeGoal(); St.spark('siege:' + f.id);
+  }
+  function freeFolk(w) {
+    const n = w.npc, i = S.siege.COCOONS.indexOf(w.def), X = S.star.SX; if (!n) return; siegeSave('folk', w.def.id);
+    n.pose = null; n.fixed = false; n.talk = siegeFolkTalk; n.talkR = 2.2; n.walkSpeed = 3.4; n.walkTo = { x: X + SQUARE[i][0], z: SQUARE[i][1] }; n.home = Math.PI;
+    S.ui.toast(['"I couldn\'t move. I could hear it singing." She runs for the square.', '"My daughter! Is the square safe?" "Caelum\'s there. Run."', '"It came up out of the cobbles!" He runs for the square.', '"Painter, the gate! Something big is at the gate!" She runs.'][i] || 'Free.');
+    siegeGoal(); St.spark('siege:' + w.def.id);
+  }
+  async function siegeEvent(name, w) {
+    if (name === 'pack' && !F.toldPack) { F.toldPack = 1; S.ui.tip('Glass, up out of the cobbles. Cut them down, then {paint} a ward over the shards before they crawl back together.', 6000); return; }
+    if (name === 'cocoonFree') { freeFolk(w); return; }
+    if (name === 'heraldHard' && !F.toldHerald) { F.toldHerald = 1; S.ui.tip('Too hard to cut. {dodge} INTO its sweep to parry it, or {paint} a ward and draw it through.', 6500); return; }
+    if (name === 'heraldParry') { if (!F.toldHeraldP) { F.toldHeraldP = 1; S.ui.toast('It reels! The light is in its glass: cut it now'); } return; }
+    if (name === 'heraldWard') { if (!F.toldHeraldW) { F.toldHeraldW = 1; S.ui.toast('Through the light: its glass softens. Cut it!'); } return; }
+    if (name === 'heraldSummon') { S.ui.toast(F.toldSummon ? 'It calls its glass to it again' : 'It calls its glass up out of the road'); F.toldSummon = 1; return; }
+    if (name === 'heraldWake' && !F.toldRain) { F.toldRain = 1; await wait(3); S.ui.tip('When it raises its fist, glass falls where the rings are. Get out of them.', 5000); return; }
+    if (name === 'heraldDown') { F.siegeWon = 1; return; }
+  }
+  async function siegeDown() {
+    const p = A().player, Sg = S.siege, X = S.star.SX, hz = Sg.herald && !Sg.herald.dead; await S.ui.fade(true); Sg.clearRain(); p.hp = S.T.hearts; p.state = 'free'; p.ink = Math.max(p.ink || 0, 2); S.ui.wings();
+    p.pos.set(X, 0, hz ? -18 : 38); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; S.cam.snapBehind();
+    if (hz) { const h = Sg.herald; h.pos.set(X, h.pos.y, -34); h.state = 'stalk'; h.st = h.t; S.fx.unwarn(h); }
+    for (const q of Sg.foes) if (!q.dead && q.kind === 'glassling' && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 6) { q.pos.z += q.pos.z > p.pos.z ? 5 : -5; }
+    await S.ui.fade(false); await lines([['thane', 'Up. The road still needs you.', 'worry']]);
+  }
+  async function heraldComes(again) {
+    const Sg = S.siege, p = A().player, X = S.star.SX, gy = S.world.height(X, -41.5); cpPut('siege', Object.assign(cpFor('siege') || {}, { herald: true }));
+    if (!again) { p.pos.set(X, 0, Math.min(p.pos.z, -18)); p.pos.y = S.world.height(p.pos.x, p.pos.z); p.yaw = Math.PI; }
+    S.ui.goal(''); S.ui.cine(true); S.cam.move(v3(X + 4.5, gy + 2.6, -27), v3(X, gy + 2.4, -41.5), v3(X + 3, gy + 2.2, -31), v3(X, gy + 2.8, -41.5), 6, 44);
+    if (!again) await lines([['narr', 'The road goes quiet. Even the glass stops falling. Then something knocks on the North Gate, once, politely.'], ['narr', 'The second time, the gate comes in.']]);
+    Sg.breakGate(); const h = Sg.spawnHerald(); await wait(2.6);
+    if (!again) await lines([['narr', 'A knight of black glass ducks under the arch and straightens, and keeps straightening. There is a blade where its right hand should be.'],
+      ['narr', 'It speaks, and the voice is not its own: "Little thief. My master would like his half back."'], ['wren', 'Tell him to come and ask himself.', 'fierce']]);
+    while (h.state === 'enter') await wait(0.1);
+    S.ui.cine(false); S.cam.endCine(0.6); S.cam.lock = h; S.ui.goal('Break the Glass Herald: parry its sweep, or draw it through a ward');
+  }
+  async function siegeEnd() {
+    const Sg = S.siege, p = A().player, X = S.star.SX; await wait(1.4); Sg.active = false; Sg.clearRain(); cpClear(); St.spark('siege:herald');
+    const cl = A().npcs.find(n => n.id === 'caelum'), th = A().npcs.find(n => n.id === 'thane');
+    cl.pos.set(p.pos.x + 1.8, 0, p.pos.z + 1.6); th.pos.set(p.pos.x - 1.9, 0, p.pos.z + 2.2); cl.yaw = Math.atan2(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z); th.yaw = Math.atan2(p.pos.x - th.pos.x, p.pos.z - th.pos.z); p.yaw = 0;
+    const mid = v3(p.pos.x, p.pos.y + 1.5, p.pos.z + 0.9); S.ui.cine(true); S.cam.move(v3(mid.x + 3.2, mid.y + 0.7, mid.z - 3.6), mid, v3(mid.x + 2.6, mid.y + 0.5, mid.z - 3), mid, 6, 42);
+    await lines([['narr', 'The Herald comes apart all at once, like a held breath let go. Down the whole length of the Lamp Road, the glass in the cobbles goes dull and dark.'],
+      ['caelum', 'Wren. You\'re bleeding.', 'worry'], ['wren', 'Not much of it\'s mine.'],
+      ['thane', 'It asked for the half. In those words. He knows exactly what we brought home from the Tide.', 'worry'],
+      ['caelum', 'Then he\'ll come for it himself. And next time he won\'t knock.', 'fierce'], ['wren', 'Let him.', 'fierce']]);
+    await partDone('THE NIGHT OF GLASS'); S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('THE NIGHT OF GLASS', null, 'Three fires out, four people out of the glass, and the Herald in pieces under the North Gate. Starhaven stands. But the Iron King knows what they brought home from the Tide, and he wants it back. Chapter 4 goes on: the rest of the siege is still to come.');
+    S.save.put('auto', null); location.reload();
   }
 })(window.SH);

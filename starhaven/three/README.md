@@ -151,6 +151,18 @@ inside it) and works offline.
   back in the air, the Swallowing Dark reaches with tendrils, and the door of light floods the screen. In Starhaven,
   each name given back wakes its street: window boxes bloom, banners take their colour back, neighbours step out.
 
+- **Chapter 4 · The Night of Glass (the first part of the siege):** the glass comes down on Starhaven out of a clear
+  sky. Caelum and Thane hold the square; the Lamp Road is Wren's, at night under a red sky, embers on the air and
+  glass streaking down. In any order: three burning houses (stand by one and paint rain over it, but not with glass at
+  her back) and four townsfolk caught in glass where they stood (cut the cocoon open, or paint a ward over it; freed,
+  they run to the square and can be talked to there). Glasslings come up out of the cobbles round each. With the road
+  clear, something knocks on the North Gate, and the second time the gate comes in: the Glass Herald, a knight of black
+  glass with a blade for an arm. Out of the light its glass rings off every cut; parry its wide sweep (roll into it as
+  it comes) or draw it through a ward, and it reels, soft, taking a cut and a half. It raises its fist to bring glass
+  down where pink rings open on the road, and calls glasslings up at half and a quarter. Progress is kept: a restart
+  keeps the fires out and the people in the square, and once the Herald has come it starts at the gate. Chapter 3's
+  ending now goes straight on to it.
+
 ## The interface
 
 - **Learning the controls:** the first time each move matters, a small card shows it for your device (walk, look,
@@ -265,6 +277,7 @@ node starhaven/three/tests/roof.js OUT_DIR [0|1|2]  # Caelum's roof and the Teth
 node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, starting at the Umbra, CONTINUE after a reload
 node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the real interface; writes report.html
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
+node starhaven/three/tests/siege.js OUT_DIR      # Chapter 4: packs, a cocoon cut open, rain on a fire, progress kept, the Herald from gate to end
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 
