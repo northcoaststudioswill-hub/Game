@@ -129,18 +129,18 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];HUBN=null;let bd=19;for(const
 function openStation(id){sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')startGame({mode:'so',tier:Math.min(S.tier,3)});
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu()}
 function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
-function drawHub(){const y=GM.P[0];matchCam();frameBegin();drawRink({plain:false});
+function drawHub(){const y=GM.P[0];matchCam();frameBegin();drawRink({plain:false});SKALE=SKS;
  for(const s of STN){const hc=CHX[s.host];mPush();mT(s.x,.3,s.z);mS(11,1,11);draw(MESH.ring,{c:hex(s.c),unlit:true});mPop();
   drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z-sgn(s.z)*0,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1});sprite(s.x,3,s.z,22,hex(s.c),s===HUBN?.5:.22,true)}
  for(const p of NET.hubPeers()){drawSkater({id:'np'+p.peer,ch:skCh(p.ch,'st0'),x:p.x,z:p.z,yaw:p.f,st:'skate',t:time});mPush();mT(p.x,.3,p.z);mS(6.4,1,6.4);draw(MESH.ring,{c:[.6,.6,1],unlit:true});mPop()}
  mPush();mT(y.x,.3,y.z);mS(7.6,1,7.6);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
- drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz)});drawPuck();frameEnd()}
+ drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz)});drawPuck();SKALE=1;frameEnd()}
 function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,p.y,sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
-function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}for(const s of STN)tag(s.n,s.x,30,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
- for(const p of NET.hubPeers())tag(p.n,p.x,27,p.z,'#a8c8ff',1);
+function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
+ for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu);
   if(HUBN){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(CHX[HUBN.host].n+': '+HOSTSAY[HUBN.host],x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':'A / K',yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
@@ -226,7 +226,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;
   if(y.st==='wind'){const p=project(y.x,26,y.z);if(p){bar(p.x-14,p.y-4,28,4,y.chg,y.chg>.9?'#e84a5f':'#58d078')}}
   if(y.box>0){ctext('IN THE BOX  '+Math.ceil(y.box),VH*.4,3,'#e84a5f')}}
  /* names */
- for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*(FM[p.ch.id]?FM[p.ch.id].s:1);
+ for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me)tag('▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
   if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');

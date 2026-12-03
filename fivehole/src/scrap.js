@@ -9,7 +9,7 @@ function startFight(){const G=GM,q=G.fq;G.fq=null;const a=G.P[q.a],b=G.P[q.b];if
  G.fights=(G.fights|0)+1;G.phase='fight';G.pt=0;const pk=G.puck;pk.own=null;pk.gown=null;pk.vx=pk.vz=0;pk.hot=false;pk.sup=false;pk.to=null;
  const mx=clamp((a.x+b.x)/2,-RX+46,RX-46),mz=clamp((a.z+b.z)/2,-RZ+24,RZ-24),da=tdir(a.team);
  for(const p of G.P){p.vx=p.vz=0;p.chg=0;if(p.box>0||p===a||p===b)continue;p.st='skate';p.t=0;const dx=p.x-mx,dz=p.z-mz,l=hyp(dx,dz)||1;if(l<26){p.x=mx+dx/l*26;p.z=mz+dz/l*26;rinkClamp(p,5)}p.yaw=Math.atan2(mx-p.x,mz-p.z)}
- a.x=mx-da*6.2;b.x=mx+da*6.2;a.z=b.z=mz;a.yaw=da*1.5708;b.yaw=-da*1.5708;a.st=b.st='fidle';a.t=b.t=0;pk.x=mx;pk.z=mz+16;pk.y=0;
+ a.x=mx-da*5;b.x=mx+da*5;a.z=b.z=mz;a.yaw=da*1.5708;b.yaw=-da*1.5708;a.st=b.st='fidle';a.t=b.t=0;pk.x=mx;pk.z=mz+16;pk.y=0;
  G.fight={a:a.i,b:b.i,hp:[4,4],act:[null,null],at:[0,0],hitd:[0,0],cd:[.5,.5],ai:[rnd(.2,.6),rnd(.2,.6)],seen:[0,0],n:[0,0],t:0,end:0,win:-2};
  fxs('whistle');fxs('crowd');G.cheer=2;call('GLOVES OFF!',a.name+' VS '+b.name,'#e84a5f',1);callB('scrap',{n:a.name,m:b.name})}
 function fightAI(F,s,p,o){const I=p.in,oa=F.act[1-s],sk=clamp((p.team===0&&!GM.cfg.vs?.7:GM.ai)*(p.attr.chk/68),.25,1.15);
@@ -45,7 +45,7 @@ function endFight(){const G=GM,F=G.fight,P=[G.P[F.a],G.P[F.b]];const sit=(p,n)=>
  if(F.win<0){sit(P[0],10);sit(P[1],10)}else sit(P[1-F.win],20);P.forEach(p=>{if(p.box<=0){p.st='skate';p.t=0}});
  G.fight=null;G.phase='faceoff';G.pt=0;faceoffSpots()}
 function fightCam(){const G=GM,F=G.fight,a=G.P[F.a],b=G.P[F.b],d=myDir(),mx=(a.x+b.x)/2,mz=a.z,sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*3:0,k=portrait?1.25:1;
- setCam([mx+sh,26*k,mz+d*62*k],[mx,12,mz],.6)}
+ setCam([mx+sh,22*k,mz+d*52*k],[mx,10,mz],.6)}
 function drawFightHud(){const G=GM,F=G.fight,y=G.P[G.you],P=[G.P[F.a],G.P[F.b]],pa=project(P[0].x,0,P[0].z),pb=project(P[1].x,0,P[1].z),L=pa&&pb&&pa.x>pb.x?[1,0]:[0,1];
  const bw=Math.min(120,VW*.36),yy=portrait?52:34;
  L.forEach((s,i)=>{const p=P[s],x=i?VW-8-bw:8,c=sideCol(p.ch.side);panel(x,yy,bw,26,'rgba(29,21,48,.9)',c);mugAt(p,i?x+bw-24:x+2,yy+2,22);

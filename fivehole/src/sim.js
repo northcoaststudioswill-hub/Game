@@ -108,7 +108,7 @@ function doCheck(p){const pk=GM.puck;for(const t of GM.P){if(t.team===p.team||t.
 /* ---- the puck ---- */
 function stepPuck(dt){const pk=GM.puck;pk.px=pk.x;pk.pz=pk.z;
  if(pk.gown){const g=pk.gown;pk.x=g.x+tdir(g.team)*4;pk.z=g.z;pk.y=3;pk.vx=pk.vz=0;return}
- if(pk.own){const p=pk.own,f=fwd(p),tx=p.x+f[0]*8.2+f[1]*1.6,tz=p.z+f[1]*8.2-f[0]*1.6,k=Math.min(1,dt*26);pk.x+=(tx-pk.x)*k;pk.z+=(tz-pk.z)*k;pk.y=0;pk.vx=p.vx;pk.vz=p.vz;pk.vy=0;
+ if(pk.own){const p=pk.own,f=fwd(p),tx=p.x+f[0]*6.8+f[1]*1.3,tz=p.z+f[1]*6.8-f[0]*1.3,k=Math.min(1,dt*26);pk.x+=(tx-pk.x)*k;pk.z+=(tz-pk.z)*k;pk.y=0;pk.vx=p.vx;pk.vz=p.vz;pk.vy=0;
   if(p.st==='down'||p.box>0)loose(p.vx,p.vz,null,p);return}
  const fr=pk.y>.2?.12:.52;pk.vx*=1-fr*dt;pk.vz*=1-fr*dt;pk.x+=pk.vx*dt;pk.z+=pk.vz*dt;
  if(pk.y>0||pk.vy>0){pk.vy-=150*dt;pk.y+=pk.vy*dt;if(pk.y<=0){pk.y=0;pk.vy=pk.vy<-30?-pk.vy*.3:0}}
@@ -139,7 +139,7 @@ function take(p){const pk=GM.puck,pass_=pk.to===p&&pk.last&&pk.last!==p;
  if(pass_){p.recvAt=GM.t;if(p.in.bHeld&&GM.phase==='live'){p.aimZ=aimZ(p);shoot(p,.72,true)}}}
 function goal(team){if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
   pk.x=0;pk.z=GM.cfg.mode==='hub'?10:0;pk.y=0;pk.vx=pk.vz=pk.vy=0;pk.hot=false;pk.sup=false;pk.own=null;pk.gown=null;return}
- const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;
+ const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;GM.gEnd=tdir(team);
  pk.vx*=.1;pk.vz*=.1;pk.hot=false;fxs('horn');fxs('crowd');
  if(GM.so){GM.so.goals++;call('GOAL!',GM.so.goals+' FOR '+(GM.so.n+1),'#58d078',1);for(const p of GM.P){p.st='celeb';p.t=0}return}
  let kind='goal';const g=GM.G[1-team];
@@ -228,7 +228,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.slow>0){G.slow-=dt;dt*=.3}G.t+=
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
  for(const p of G.P){if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=false;I.dkDir=0;I.ckx=I.ckz=0}
  /* bodies shove each other along */
- const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<9.4&&l>.01){const k=(9.4-l)/2/l;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k}}
+ const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){const k=(8.2-l)/2/l;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k}}
  for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz);if(l<10&&l>.01){p.x=g.x+dx/l*10;p.z=g.z+dz/l*10}}stepGoalie(g,dt)}
  stepPuck(dt);if(G.ruckus&&G.phase==='live')stepPower(dt);
  if(G.cfg.mode==='fs'&&G.phase==='live'&&!pk.own&&!pk.gown&&Math.abs(pk.x)>GX+1&&hyp(pk.vx,pk.vz)<20){pk.x=0;pk.z=0;pk.vx=pk.vz=0}
@@ -240,7 +240,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.slow>0){G.slow-=dt;dt*=.3}G.t+=
    shot or a loose puck), leads the skating a little, and never jumps.
    0 = TV side-on (the old one), 1 = follow (default), 2 = high and fixed.
    ===================================================================== */
-const CAMT={b:100,u:55,a:30,y:6,f:.9,tb:8,tu:6,ta:4,ty:-3,tf:.24};
+const CAMT={b:97,u:54,a:30,y:5,f:.9,tb:8,tu:6,ta:4,ty:-3,tf:.24};
 function camMode(){if(GM&&GM.cfg.mode==='hub')return 1;const c=S.set.cam;return c===1?0:c===2?2:1}
 function myDir(){const y=GM&&GM.P[GM.you];return y?tdir(y.team):1}
 /* the direction on the ice that is "up" on the screen */
@@ -280,18 +280,28 @@ function matchCam(){const G=GM,C=G.cam,m=camMode(),d=myDir();if(G.fight){fightCa
  else{if(!C.init)camStep(0);let e=[C.ex+sh,C.ey+sh*.6,C.ez],l=[C.lx,C.ly,C.lz],fov=C.fov;const hz=C.hz*C.hz*(3-2*C.hz),q=C.hq;
   if(hz>.002&&q){const dx=e[0]-q.x,dz=e[2]-q.z,n=hyp(dx,dz)||1,r=portrait?78:72,t=[q.x+dx/n*r,42,q.z+dz/n*r];for(let i=0;i<3;i++)e[i]+=(t[i]-e[i])*hz;l=[l[0]+(q.x-l[0])*hz,l[1]+(12-l[1])*hz,l[2]+(q.z-l[2])*hz];fov-=hz*.16}
   setCam(e,l,fov)}}
-function drawPuck(){const pk=GM.puck;mPush();mT(pk.x,pk.y+.2,pk.z);draw(RK.puck);mPop();shadow(pk.x,pk.z,1.9,.3);
+function drawPuck(){const pk=GM.puck;mPush();mT(pk.x,pk.y+.2,pk.z);mS(1.3,1.2,1.3);draw(RK.puck);mPop();shadow(pk.x,pk.z,2.4,.34);
+ if(!pk.own&&!pk.gown){const r=4.2+.7*Math.sin(time*9);mPush();mT(pk.x,.31,pk.z);mS(r,1,r);draw(MESH.ring,{c:[1,.55,.1],unlit:true});mPop()}
  if(pk.sup||pk.trail.length>1){const T=pk.trail,c=pk.sup?[1,.6,.15]:[1,1,1];for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],k=i/T.length;ribbon([a[0],a[1]+1.4*k,a[2]],[a[0],a[1]-1,a[2]],[b[0],b[1]-1,b[2]],[b[0],b[1]+1.4*k,b[2]],shade(c,k*.2),shade(c,k*.2),shade(c,k*.7),shade(c,k*.7))}
   if(pk.sup)sprite(pk.x,pk.y+2,pk.z,16,[1,.7,.2],.9,true)}}
 const TEAMC=[[.25,.8,.7],[.95,.62,.2]];
-function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>0});
+/* the ice: a smear of each skater on the sheet (it reads as a wet shine), and snow off the blades on a hard stop or cut */
+const SPRAY=[],SPV={};
+function sheen(x,z,c){const f=RN.fwd,l=hyp(f[0],f[2])||1;mPush();mT(x+f[0]/l*5,.29,z+f[2]/l*5);mRY(Math.atan2(f[0],f[2]));mS(3.4,1,8.5);drawT(MESH.disc,{c,a:.13,unlit:true});mPop()}
+function iceFx(p){sheen(p.x,p.z,TEAMC[p.team]);const v=SPV[p.id]||(SPV[p.id]={x:0,z:0}),dt=ADT;
+ if(dt>0){const ax=(p.vx-v.x)/dt,az=(p.vz-v.z)/dt,sp=hyp(v.x,v.z),a=hyp(ax,az);
+  if(sp>26&&a>150&&(ax*v.x+az*v.z<0||a>260)&&p.st!=='down'&&SPRAY.length<70){const n=a>300?3:2;for(let i=0;i<n;i++)SPRAY.push({x:p.x+rnd(-2,2),y:.6,z:p.z+rnd(-2,2),vx:v.x*.35+rnd(-9,9),vy:rnd(9,20),vz:v.z*.35+rnd(-9,9),t:0,d:rnd(.3,.55)})}
+  v.x=p.vx;v.z=p.vz}}
+function drawSpray(){const dt=ADT;for(let i=SPRAY.length-1;i>=0;i--){const q=SPRAY[i];q.t+=dt;if(q.t>q.d){SPRAY.splice(i,1);continue}q.vy-=46*dt;q.x+=q.vx*dt;q.y=Math.max(.4,q.y+q.vy*dt);q.z+=q.vz*dt;const k=1-q.t/q.d;sprite(q.x,q.y,q.z,2.2+2.4*(1-k),[1,1,1],.75*k,false)}}
+function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>0});SKALE=SKS;
+ if(G.phase==='goal'&&G.gEnd&&VEN.glass){const k=.5+.5*Math.sin(time*22);sprite(G.gEnd*(RX+1.5),19,0,26+30*k,[1,.2,.12],.5+.4*k,true)}
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
   if(p.box>0){drawSkater({id:p.id,ch:skCh(p.ch,p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
-  mPush();mT(p.x,.3,p.z);mS(y?7.6:6.4,1,y?7.6:6.4);draw(MESH.ring,{c:y?[1,.85,.3]:TEAMC[p.team],unlit:true});mPop();
+  mPush();mT(p.x,.3,p.z);mS(y?6.4:5.4,1,y?6.4:5.4);draw(MESH.ring,{c:y?[1,.85,.3]:TEAMC[p.team],unlit:true});mPop();iceFx(p);
   const f={id:p.id,ch:skCh(p.ch,p.stick),x:p.x,z:p.z,yaw:p.yaw,st:p.st,t:p.t,dur:p.dur,chg:p.chg,dk:p.dk,celly:p.celly,spd:hyp(p.vx,p.vz),big:p.fx.giant>0?1.35:1,nowpn:FST[p.st]||(G.fight&&p.st==='down'&&(p.i===G.fight.a||p.i===G.fight.b))?1:0};
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   drawSkater(f,o);if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
- for(const g of G.G)if(g)drawSkater({id:g.id,ch:g.ch,x:g.x,z:g.z,yaw:g.yaw,st:g.st,t:g.t,goalie:true,spd:0},{scale:1.08});
+ for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);drawSkater({id:g.id,ch:g.ch,x:g.x,z:g.z,yaw:g.yaw,st:g.st,t:g.t,goalie:true,spd:0},{scale:1.08})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
- drawPuck();frameEnd()}
+ drawSpray();drawPuck();SKALE=1;frameEnd()}

@@ -2,6 +2,8 @@
    FIVE HOLE — data, the rink, the venues, skaters on the rig
    ===================================================================== */
 const RX=150,RZ=72,CR=40,GX=124,GW=13,GD=9,GH=10;
+/* skaters are drawn at SKS on the ice, so the same sheet plays a quarter bigger; menus and line-ups stay full size */
+const SKS=.8;let SKALE=1;
 /* ranks and tiers are GOT NEXT's (same names, same Respect thresholds, same payout multipliers) */
 const RANKS=[['NOBODY',0],['LOCAL',150],['REGULAR',450],['PROBLEM',1000],['CERTIFIED',2000],['BIG NAME',3600],['CITY LEGEND',6000],['IMMORTAL',10000]];
 const rankOf=rep=>{let r=0;for(let i=0;i<RANKS.length;i++)if(rep>=RANKS[i][1])r=i;return r};
@@ -125,7 +127,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  aStep(Sx,f.x,f.z,dt);Sx.yaw=f.yaw;if(f.spd!==undefined)Sx.sp=f.spd;
  const fast=f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
  aSpring(Sx,P,dt,fast?900:420,fast?40:28);
- const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1);
+ const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE*1.12):SKALE);
  if(!o.noshadow)shadow(f.x,f.z,6.4*sc);
  mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mS(sc);
  if(f.goalie){for(const s of[-1,1]){mPush();const sp=f.st==='gsave'?5.2:2.7;mT(s*sp,4.4,2.4);mRZ(f.st==='gsave'?s*-.9:0);mS(3.7,8.6,1.8);draw(MESH.cube,{c:[.95,.95,1]});mPop()}}
@@ -152,10 +154,24 @@ function buildRink(){let b;const P=rinkPath(7),n=P.length;
  b=new MB();for(let i=0;i<12;i++){const a0=-1.5708+i/12*3.1416,a1=-1.5708+(i+1)/12*3.1416;b.p(0,0,0,0,1,0,[1,1,1]);b.p(Math.cos(a1),0,Math.sin(a1),0,1,0,[1,1,1]);b.p(Math.cos(a0),0,Math.sin(a0),0,1,0,[1,1,1])}RK.half=b.done();
  b=new MB();b.box(0,3,0,5,6,5,'#ffffff','#ffffff');b.box(0,7,0,6,1.4,6,'#ffd94d');RK.crate=b.done();
  /* a strip of crowd: blocks in a grandstand, coloured by seat */
- const crowd=(seed)=>{const m=new MB(),cs=['#e84a5f','#58a8f8','#ffd94d','#58d078','#f078a8','#e8e4f5','#9070d0','#e88020','#30a898'];let h=seed;const rn=()=>{h=Math.imul(h^(h>>>15),2246822507)+7>>>0;return(h&1023)/1023};
+ const crowd=(seed,lite)=>{const m=new MB(),cs=['#e84a5f','#58a8f8','#ffd94d','#58d078','#f078a8','#e8e4f5','#9070d0','#e88020','#30a898'];let h=seed;const rn=()=>{h=Math.imul(h^(h>>>15),2246822507)+7>>>0;return(h&1023)/1023};
   for(let r=0;r<5;r++){m.box(0,3+r*6,-r*9,RX*2+40,6,9,'#2a2434','#3a3448');for(let i=0;i<46;i++){if(rn()<.14)continue;const x=-RX-14+i*(RX*2+28)/45+rn()*2;const c=cs[((rn()*cs.length)|0)%cs.length];
-    m.box(x,9.4+r*6,-r*9,4,5,3.4,c,shade(c,1.2));m.sph(x,13.6+r*6,-r*9,1.9,1.9,1.9,5,3,SKINS[((rn()*SKINS.length)|0)%SKINS.length])}}return m.done()};
- RK.crowdA=crowd(11);RK.crowdB=crowd(77)}
+    m.box(x,9.4+r*6,-r*9,4,lite?7:5,3.4,c,shade(c,1.2));if(!lite)m.sph(x,13.6+r*6,-r*9,1.9,1.9,1.9,5,3,SKINS[((rn()*SKINS.length)|0)%SKINS.length])}}return m.done()};
+ RK.crowdA=crowd(11);RK.crowdB=crowd(77);RK.crowdC=crowd(5,1);RK.crowdD=crowd(31,1);
+ /* dasher ads on the inside of the boards (inward faces only, like the boards), and the posts that hold the glass */
+ {const A=new MB(),S=new MB(),ix=RX-CR,iz=RZ-CR,cs=['#e84a5f','#ffd94d','#58a8f8','#58d078','#f078a8','#8a78d8','#e88020','#30a898','#e8e4f5'],y0=2,y1=6.7;let k=0;
+  const pan=(a,b,c,d)=>{const c1=cs[k++%cs.length];A.quad(a,b,c,d,c1,c1,shade(c1,1.15),shade(c1,1.15))};
+  const logo=(a,b,c,d)=>{const f=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t],m=(u,v)=>f(f(a,b,u),f(d,c,u),v);A.quad(m(.2,.3),m(.8,.3),m(.8,.7),m(.2,.7),'#ffffff')};
+  const W=22;for(let x=-ix;x<ix-1;x+=W){const x0=x+1,x1=x+W-1;let z=RZ-.2;pan([x1,y0,z],[x0,y0,z],[x0,y1,z],[x1,y1,z]);z-=.1;logo([x1,y0,z],[x0,y0,z],[x0,y1,z],[x1,y1,z]);
+   z=-RZ+.2;pan([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);z+=.1;logo([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);
+   for(const zz of[-RZ,RZ])S.box(x,11.3,zz,.7,7.6,.7,'#c8d0e0')}
+  for(const zz of[-RZ,RZ])S.box(ix,11.3,zz,.7,7.6,.7,'#c8d0e0');
+  const Wz=iz*2/3;for(let z=-iz;z<iz-1;z+=Wz){const z0=z+1,z1=z+Wz-1;let x=-RX+.2;pan([x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1]);x+=.1;logo([x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1]);
+   x=RX-.2;pan([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]);x-=.1;logo([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]);
+   for(const xx of[-RX,RX])S.box(xx,11.3,z,.7,7.6,.7,'#c8d0e0')}
+  for(const xx of[-RX,RX])S.box(xx,11.3,iz,.7,7.6,.7,'#c8d0e0');
+  RK.ads=A.done();RK.posts=S.done();
+  const L=new MB();for(const sx of[-1,1]){L.cyl(sx*(RX+1.5),7.6,0,.6,.6,9.5,5,'#8890a0');L.box(sx*(RX+1.5),18.4,0,2.6,2.8,2.6,'#c02020','#ff5040')}RK.lamp=L.done()}}
 const VENUE={
  pond:{fog:['#0e1630',420,1100],light:[[.3,.8,.5],[.62,.68,.9],[.4,.42,.58]],ice:[.86,.93,1.04],
   build(b){b.cyl(0,-2,0,620,620,2,18,'#c9d8ee','#e8f0fb');
@@ -174,33 +190,47 @@ const VENUE={
    b.box(215,9,-120,46,18,22,'#20a0a8','#48c8d0');b.box(199,14,-120,12,7,23,'#bfe6ff');
    for(const p of[[-200,150],[200,150],[-200,-110],[200,-110]]){b.cyl(p[0],0,p[1],2,1.6,80,5,'#5a5868');b.box(p[0],80,p[1],14,3,5,'#e8e4f5')}
    for(let i=0;i<14;i++){const a=i/14*TAU,x=Math.cos(a)*(RX+20),z=Math.sin(a)*(RZ+18);b.sph(x,0,z,18,5,13,6,4,'#8a8a98','#d8d8e4')}},
-  glow:[[-200,80,-110,60,[1,.9,.6]],[200,80,-110,60,[1,.9,.6]],[-230,96,-146,50,[1,.3,.3]],[0,24,-243,60,[1,.85,.4]]],crowd:0,glass:0},
+  glow:[[-200,80,-110,60,[1,.9,.6]],[200,80,-110,60,[1,.9,.6]],[-230,96,-146,50,[1,.3,.3]],[0,24,-243,60,[1,.85,.4]]],crowd:0,glass:0,ads:1},
  cage:{fog:['#0c0a14',430,1000],light:[[.1,.9,.3],[.8,.78,.9],[.34,.32,.44]],ice:[.92,.9,1.02],
   build(b){b.box(0,-1.5,0,1300,3,1000,'#1c1a24','#2a2834');
    for(let i=0;i<23;i++){const x=-RX-30+i*(RX*2+60)/22;b.cyl(x,0,-RZ-34,1.2,1.2,70,4,'#5a5868');b.cyl(x,0,RZ+34,1.2,1.2,70,4,'#5a5868')}
    for(let i=0;i<10;i++){const z=-RZ-34+i*(RZ*2+68)/9;b.cyl(-RX-30,0,z,1.2,1.2,70,4,'#5a5868');b.cyl(RX+30,0,z,1.2,1.2,70,4,'#5a5868')}
    for(const y of[22,46,70]){b.box(0,y,-RZ-34,RX*2+60,1.4,1.4,'#5a5868');b.box(-RX-30,y,0,1.4,1.4,RZ*2+68,'#5a5868');b.box(RX+30,y,0,1.4,1.4,RZ*2+68,'#5a5868')}
    b.box(0,90,-RZ-120,460,180,10,'#221e2e','#2e2a3c');b.box(-120,78,-RZ-114,90,5,2,'#ff4f8b','#ff9cc0');b.box(110,96,-RZ-114,120,5,2,'#3fd0c0','#9ff5e8');b.box(20,60,-RZ-114,60,5,2,'#ffc83d','#fff3b0')},
-  glow:[[-120,78,-RZ-110,70,[1,.3,.55]],[110,96,-RZ-110,80,[.25,.82,.75]],[20,60,-RZ-110,50,[1,.78,.24]]],crowd:1,glass:1},
+  glow:[[-120,78,-RZ-110,70,[1,.3,.55]],[110,96,-RZ-110,80,[.25,.82,.75]],[20,60,-RZ-110,50,[1,.78,.24]]],crowd:1,glass:1,ads:1},
  dome:{fog:['#12101e',470,1200],light:[[.15,.9,.35],[.95,.92,.88],[.4,.38,.48]],ice:[1,1,1.04],
   build(b){b.box(0,-1.5,0,1300,3,1000,'#221e30','#322e44');
    for(let i=0;i<9;i++){const a=i/8*3.1416,x=Math.cos(a)*330;b.xf(x,0,0,0,0,(a-1.5708)*.55).box(0,150,-215,7,300,7,'#8a78d8','#c8c0f0').rst()}
    b.box(0,150,0,44,26,44,'#1c1826','#2a2638');b.box(0,150,22.5,38,18,1,'#ffd94d','#fff3b0');b.box(0,150,-22.5,38,18,1,'#ffd94d','#fff3b0');b.box(22.5,150,0,1,18,38,'#ffd94d');b.box(-22.5,150,0,1,18,38,'#ffd94d');
-   b.box(0,40,-RZ-90,RX*2+80,90,8,'#2a2440','#3a3458');b.box(0,96,-RZ-86,170,16,2,'#8a78d8','#c8c0f0')},
-  glow:[[0,150,0,90,[1,.9,.5]],[-150,160,-80,80,[.8,.8,1]],[150,160,-80,80,[.8,.8,1]]],crowd:2,glass:1}};
+   /* the barn: walls all the way round, a board over each end, banners, and a roof of lamps */
+   {const wz=RZ+128,wx=RX+116,w1='#2a2440',w2='#3a3458';b.box(0,70,-wz,wx*2+16,160,8,w1,w2);b.box(0,70,wz,wx*2+16,160,8,w1,w2);b.box(-wx,70,0,8,160,wz*2,w1,w2);b.box(wx,70,0,8,160,wz*2,w1,w2);
+    b.box(0,118,-wz+5,180,16,2,'#8a78d8','#c8c0f0');b.box(0,118,wz-5,180,16,2,'#8a78d8','#c8c0f0');
+    for(const sx of[-1,1]){const x=sx*(wx-6);b.box(x,74,0,3,34,96,'#16121c','#221e2c');b.box(x-sx*1.8,74,0,.8,28,90,'#ffd94d','#fff3b0');b.box(x-sx*2.4,74,-24,.6,18,30,sx<0?'#30a898':'#e88020');b.box(x-sx*2.4,74,24,.6,18,30,sx<0?'#e88020':'#30a898');
+     for(let i=0;i<6;i++){const z=-100+i*40;if(Math.abs(z)<56)continue;b.box(x-sx*2,84,z,.8,30,15,['#30a898','#e88020','#e84a5f','#58a8f8'][i%4],'#ffffff')}}
+    for(const sz of[-1,1])for(let i=0;i<7;i++)b.box(-180+i*60,104,sz*(wz-6),15,26,.8,['#30a898','#e88020','#8a78d8','#e84a5f','#58a8f8','#ffd94d','#58d078'][i],'#ffffff');
+    for(let i=0;i<5;i++)for(const z of[-52,52]){const x=-200+i*100;b.box(x,176,z,46,3,10,'#fff8e0','#ffffff');b.box(x,180,z,50,5,14,'#3a3458')}
+    for(const z of[-RZ-66,RZ+66])b.box(0,34,z,RX*2+120,6,10,'#1c1826','#2a2638');}
+  },
+  glow:[[0,150,0,90,[1,.9,.5]],[-100,172,-52,70,[1,.95,.8]],[100,172,52,70,[1,.95,.8]],[-RX-108,74,0,80,[1,.85,.4]],[RX+108,74,0,80,[1,.85,.4]]],ads:1,crowd:2,glass:1}};
 function venue(id){const V=VENUE[id]||VENUE.pond;if(!V.mesh){const b=new MB();V.build(b);V.mesh=b.done()}return V}
 function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);setLight(VEN.light[0],VEN.light[1],VEN.light[2])}
 function flat(x,z,w,d,c,a){mPush();mT(x,.22,z);mS(w,.1,d);draw(MESH.cube,{c,unlit:true});mPop()}
 function drawRink(o){o=o||{};const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
  draw(V.mesh);
  mPush();mT(0,.1,0);draw(RK.ice,{c:V.ice});mPop(); /* a hair above the floor, or the two fight from the low camera */
- if(!o.plain){flat(0,0,2.2,RZ*2-2,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
-  for(const c of[[0,0,22,blue],[-86,-38,17,red],[-86,38,17,red],[86,-38,17,red],[86,38,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}
+ if(!o.plain){for(const sz of[-1,1])flat(0,sz*(RZ+8.5)/2,2.2,RZ-10.5,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
+  for(const c of[[0,0,22,blue],[-86,-38,17,red],[-86,38,17,red],[86,-38,17,red],[86,38,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
   for(const s of[-1,1]){mPush();mT(s*GX,.25,0);mRY(s>0?3.1416:0);mS(15,1,17);draw(RK.half,{c:[.45,.7,1],unlit:true});mPop()}}
- draw(RK.boards);draw(RK.kick);draw(RK.rail);
+ if(!o.plain){for(const c of[[0,9.5,[1,.85,.3]],[0,7,[.12,.1,.2]],[0,3.2,[.25,.8,.7]]]){mPush();mT(0,.24-c[1]*.004,0);mS(c[1],1,c[1]);draw(MESH.disc,{c:c[2],unlit:true});mPop()}
+  for(const sx of[-28,28])for(const sz of[-38,38]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}
+ draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
  for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);drawT(RK.net,{c:[1,1,1],a:.34,nocull:true});mPop()}
  if(V.glass)drawT(RK.glass,{c:[.8,.92,1],a:.13});
- if(V.crowd){const j=o.cheer?Math.abs(Math.sin(time*11))*1.6:0;mPush();mT(0,j,-RZ-24);draw(RK.crowdA);mPop();mPush();mT(0,j,RZ+24);mRY(3.1416);draw(RK.crowdB);mPop()}
+ if(V.crowd){const j=o.cheer?Math.abs(Math.sin(time*11))*1.6:0,j2=o.cheer?Math.abs(Math.sin(time*11+1))*1.6:0,ex=RX+(V.crowd>1?30:40);
+  mPush();mT(0,j,-RZ-24);draw(RK.crowdA);mPop();mPush();mT(0,j,RZ+24);mRY(3.1416);draw(RK.crowdB);mPop();
+  /* the ends: what you look at all game from behind your skater */
+  mPush();mT(ex,j2,0);mRY(-1.5708);mS(.6,1,1);draw(RK.crowdB);mPop();mPush();mT(-ex,j2,0);mRY(1.5708);mS(.6,1,1);draw(RK.crowdA);mPop();
+  if(V.crowd>1){mPush();mT(0,34+j2,-RZ-76);mS(1.12,1,1);draw(RK.crowdC);mPop();mPush();mT(0,34+j2,RZ+76);mRY(3.1416);mS(1.12,1,1);draw(RK.crowdD);mPop()}}
  for(const g of V.glow)sprite(g[0],g[1],g[2],g[3]*(1+.04*Math.sin(time*3+g[0])),g[4],.5,true)}
 /* keep a body of radius r on the sheet; returns the wall normal it met, or null */
 function rinkClamp(o,r){const ix=RX-CR,iz=RZ-CR,ax=Math.abs(o.x),az=Math.abs(o.z);let n=null;

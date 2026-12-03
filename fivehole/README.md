@@ -6,6 +6,24 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.6.0 — a bigger barn
+
+- **Bigger ice**: skaters, sticks and the puck carry are drawn at 0.8 on the sheet (goalies a little bigger), bodies
+  bump at 8.2 instead of 9.4, so the same rink plays about a quarter bigger: more room to pass and cut. Menus,
+  line-ups and the draft still show everybody full size. `SKS` in `rink.js` is the one number.
+- **The Dome is a building now**: stands behind both nets (what you look at all game with the new camera), an upper
+  deck down both sides, walls all round, a lit board and banners over each end, lamps in the roof. The Cage gets the
+  end stands too.
+- **Hockey dressing**: ads along the inside of the boards (Lot, Cage, Dome), posts holding the glass, a red lamp
+  behind each net that strobes on a goal, a centre-ice logo, neutral-zone dots.
+- **Ice**: each skater leaves a faint smear of team colour on the sheet (reads as wet ice), snow sprays off the
+  blades on a hard stop or cut.
+- **Puck**: drawn 30 % bigger, and a loose puck has an orange ring pulsing round it.
+- Camera retuned for the smaller skaters (back 97 / up 54).
+
+Rig numbers after this: you on screen 100 %, puck 98–99 % (Dome, both orientations); AI soak in every mode finishes
+with ordinary scores; flows, gestures, online and scraps re-run clean.
+
 ## v0.5.0 — the GOT NEXT camera
 
 The camera now sits behind your skater and looks up the ice at the net you shoot on, in both phone orientations,
