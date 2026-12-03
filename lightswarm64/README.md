@@ -3,8 +3,8 @@
 Lightswarm (cartridge 6 of Pocket Lantern) as its own game, rebuilt in 3D on the **Rootdeep 64 engine**.
 
 You walk. The sprouts do the throwing. Carry the light through Crooked Hollow for five minutes, calm the dim buddies,
-pick upgrades as you level, and at 5:00 light the place's Guardian. Ten places, forty-seven keepers, and far too much
-on screen at once.
+pick upgrades as you level, and at 5:00 light the place's Guardian. Eighteen places on one world map, forty-seven
+keepers each with their own auto weapon, and far too much on screen at once.
 
 `index.html` is the whole game in one file. Build it from `src/` with `python3 build.py`.
 
@@ -48,7 +48,61 @@ Will's brief: absurd, extreme damage, nonstop action, every joke at full strengt
   Lil Bottie SPAWNS GOT SPAWNS.
 - Dying says SKILL ISSUE.
 
-### Places (pick one after the keeper, once a second one is open)
+### Every keeper's own auto weapon (`src/sig.js`)
+
+Will's ask: a unique auto move for everyone, more Vampire Survivors than a sword hit. Each keeper has a signature
+weapon that fires by itself from the first second, hits harder every level and adds one more of itself every six
+levels. It is shown as AUTO on the keeper screen. The A button move and the sprouts are unchanged.
+Kinds: orbiting things (Scout's notes, the Sprout King's court, Astra's hands, Bessie's chat hearts), auras (Marcus's
+dab cloud, Triston's aura), rings (Will's selfie flash, Bobby's soundwaves, Ruby's stomp), homing shots (Bibi's Iron
+Dome rockets, Corbin's kisses, the Hero's notifications), boomerangs (Pip's sandwich, Marc's vig), bouncing shots
+(Mama's bottle, Grindset's deadlift), Deb's chain message, spirals (Bottie's guns, Fable's pages, Brad's ticker),
+rain (Carl's UFOs, Trench's coins, Trump's money), lobs (Grok's moai, Derek's cold one), mines (Ranger's traps, Kael's
+valves), sweeping beams (Fenty's eye laser, Nick Land), cones (Points, Big Eth's rant), trails (Louie's zoomies,
+Byron's grass, Gas Guy's cloud), spinning walls (the Dome Guard, Ben Gvir), the Crow's murder of crows,
+Dr. Chromewell's data vortex, and Opie, whose weapon is somebody else's and changes every ten seconds.
+
+### Cleaner supers
+
+The cut-in is one band in the keeper's colour with the super's name, the keeper's name and their line (it used to have
+two bands, a yellow slam box and the name twice). During a super the field shows one running damage total and one word
+for the effect, instead of a number and a word over every buddy; only crits still pop.
+
+### More talk (`src/talk.js`)
+
+Every keeper has a short bio on the keeper screen, three more idle lines and three more kill words. About forty radio
+conversations between keepers play out during runs (one every 40 to 60 seconds, mostly ones your keeper is in).
+Arriving at the six Sproutwild/Outdoor Cat/Clankawatch places gets two lines from someone who knows the place. The 29
+newer keepers have their own super lines. Ben Gvir still only says his two.
+
+### The world map (`src/map.js`)
+
+After the keeper comes THE MAP: every place is a node, grouped by the game it comes from and joined by paths. Move with
+the stick or arrows (it jumps to the nearest place in that direction and the camera follows), tap on a phone. Any
+open place, in any order. Lit places and the paths between them glow gold; the header counts how many are lit.
+
+### More worlds (`src/worlds.js`)
+
+Eight places from eight more of the studio's games, with their own foes, models, ground, props, fog and radio:
+
+| Place | From | Buddies | Big ones | Guardian |
+|---|---|---|---|---|
+| The Blood Pit | Guttercrown | Pit Fodder, Pit Bats, Guild Crossbows, Guild Thugs, rats | Grubb, Dolly Two-Teeth, Sister Maul, Kessa Cinderhand, Brakk Ironjaw | Vexa, the Pale Queen |
+| Halloran Alley | Second Chance | Hollows, Knifers, Runners, Callers, Grey Men | the Bruiser, the Usher, Mother Mercy | Deacon Voss |
+| The Winter Wood | Starhaven 3D | Wolves, Ash Wisps, Glasslings, Brutes | the Pale Alpha, the Glasswright's Hound | the Ash Warden |
+| Cinderwell | Sootborn | Tallymen, Cadets, Lancers, Duelists | Captain Vant, Ansa & Oria Vey, Severin Cade | High Auditor Celestine Aurel |
+| Harbor at 1.1 G | The Quiet Between | Crew Bruisers, Gunners, Poachers, Sentries | the Heavy, the Loader, the League Foreman, the Poacher Chief | Fletcher |
+| The Junk Drawer | Drawerbound | Wind-up Robots, Buzzing Phones, Rolling Pencils and Pens | the Giant Ruler, the Coffee Mug | the Hand |
+| The Cages | GOT NEXT | Hoopers, Hecklers, Loose Balls | Lil Kickstand, Two-Ply, Deacon Gains, Mini Mortgage, Static | the Commissioner |
+| The Empty Mall | DREAMSTATE | Mannequins, Shades, the Man with a Television for a Head | the Tall One, the Woman in Red | the Giant on the Horizon |
+
+Their lines are the source games' own (Brakk: "FORTY FIGHTS. FORTY STRETCHERS. YOU ARE NUMBER FORTY-ONE."). Big ones and
+Guardians say theirs in a box when they arrive; some buddies bark (Tallymen: "RATION DOCKED."). New behaviours: some
+foes blink and turn up behind you (Kessa, the Duelists, Severin, Shades, Vexa, Deacon Voss, Celestine), and some only
+move while you are not facing them (Mannequins, the Usher, Static, the Tall One, the Giant). Left out on purpose:
+anything with a lantern in it, and characters the source games base on real people.
+
+### Places
 
 | Place | Opens when | Buddies | Elites | Guardian |
 |---|---|---|---|---|
@@ -99,15 +153,19 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
   `src/main.js`, `src/shell.html`: new for this game.
 - `src/roster.js` (six more places, their buddies, elites and Guardians, 29 more keepers), `src/models3.js` (their
   models, grounds and props) and `src/chaos.js` (see CHAOS above): new.
+- `src/sig.js` (auto weapons), `src/talk.js` (bios, lines, conversations), `src/worlds.js` (the eight newest places,
+  their foes, models, grounds and props) and `src/map.js` (the world map): new.
 - `src/places.js` (the new places, their buddies and Guardians, the new keepers and trail goals) and
   `src/models2.js` (their models, ground and props): new.
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
+- `test/sig.js` (every keeper's auto weapon at level 1 and 13), `test/worlds.js` (the map and its moves, a run in each
+  of the eight newest places with every big one spawned, the Guardian waking).
 - `test/chaos.js` (every keeper from roster.js: move and both supers; every new Guardian waking), `test/roster.js` (every place and new keeper, both supers), `test/smoke.js` (keyboard run: title, story, pick, play, cards, super, Guardian; `node smoke.js port` or
   `node smoke.js land`) and `test/touch.js` (phone profile: menus by tap, A button). Both take screenshots.
 
 ## Status
 
-Playable. Progress guess: about 55%. The roster is all in; the balance is not.
+Playable. Progress guess: about 60%. The roster, the map and the auto weapons are in; the balance is not.
 
 Checked (headless Chromium with software WebGL, short runs only): the title, story, keeper screen, play, level-up
 cards, a super and the Guardian waking all draw with no script errors, in a 430x932 portrait window, a 932x430
@@ -120,10 +178,14 @@ Stonesquire and Bottie Prime were beaten by setting their health to 1; the Algor
 Chaos pass (same setup, `test/chaos.js`): all 29 new keepers' moves and both supers, in the six new places, and the
 six new Guardians waking, ran with no script errors. The older tests still pass.
 
+Auto weapon, map and worlds pass (same setup): all 47 auto weapons at level 1 and 13, the map's moves, a run in each of
+the eight newest places with every big one spawned and the Guardian waking, and close-up screenshots of every new foe and
+Guardian, with no script errors. The older tests still pass.
+
 Not checked yet: whether the new keepers and places are fair or fun (numbers are first guesses), a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in
 software). With up to 240 buddies, flying chunks and splats on screen, frame rate on a phone is the biggest
-unknown. Winning against any of the six new Guardians has not been tried.
+unknown. Winning against any of the fourteen newest Guardians has not been tried.
 
 Known rough edges:
 - The keeper is small on the field on a phone; the camera may want to come in closer.
@@ -131,6 +193,9 @@ Known rough edges:
 - The emoji over the hallucinations use the device's emoji font, so they look different on each phone.
 - The Clanker Yard ground is bright; the keeper's light pool is hard to see there.
 - New keepers and places are open from the start rather than earned on the Keeper's Trail.
-- Ten places make the place list tight on a short landscape screen.
+- The map's region labels at the edge of the screen are cut off until the camera pans over.
+- The auto weapons are first guesses: some (auras, beams) are likely much stronger than others.
+- The newest foes are static figures that slide; they do not walk or swing.
+- Nothing on the map is locked: the eight newest places are open from the start.
 - Zephyr Peak's snow is very bright.
 - Zipwig's paper wings are single-sided and vanish from some angles.

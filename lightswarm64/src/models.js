@@ -32,7 +32,7 @@ function buildMeshes(){let b;
   for(let i=0;i<10;i++){x.fillStyle=i%2?'#5c8c50':'#6a9a58';x.fillRect((rnd()*64)|0,(rnd()*64)|0,1,1)}
   TEXGRASS=mkTex(c,false)}
  b=new MB();b.quad([0,0,64],[64,0,64],[64,0,0],[0,0,0],'#ffffff',0,0,0,[0,1,1,1,1,0,0,0]);MESH.tile=b.done();
- buildCast();buildBuds();buildBuddies();buildProps();buildRoster2();buildRoster();aliasRoster()}
+ buildCast();buildBuds();buildBuddies();buildProps();buildRoster2();buildRoster();aliasRoster();buildWorlds()}
 
 /* ---------- the cast ---------- */
 const CAST={};
