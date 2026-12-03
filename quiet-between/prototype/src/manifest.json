@@ -16,6 +16,7 @@
  "engine/10-ragdolls-ported-from-greybox.js",
  "engine/11-game-state.js",
  "systems/12-hud-script.js",
+ "systems/12b-tender-voice.js",
  "engine/13-input.js",
  "engine/14-combat-helpers.js",
  "engine/15-fight-visuals-swing-arcs-impact-flashe.js",

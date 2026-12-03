@@ -98,7 +98,7 @@ tgtRing.rotation.x = -Math.PI / 2; tgtRing.visible = false; scene.add(tgtRing);
 function knockOut(e) {
   if (!e.alive) return; if (/^warden/.test(e.type) && !G.wardenHit) { G.wardenHit = 1; standAdd('council', -1, 'a warden down'); } e.h.faceKO = true; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
   e.h.visorMat.emissiveIntensity = .05; hitstop(.09); shake(.25); SFX.big();
-  G.count++; bigCount(G.count); buzz(25);
+  G.count++; bigCount(G.count); buzz(25); voiceKill();
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
@@ -109,7 +109,7 @@ function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
   if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
-  player.h.faceHurt = G.t + .7;
+  player.h.faceHurt = G.t + .7; if (dmg >= 12) after(() => bark('hit', .55), 600);
   player.hp -= dmg; player.lastHurt = G.t; player.h.reg.flash = 1; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;

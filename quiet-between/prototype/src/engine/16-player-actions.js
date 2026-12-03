@@ -32,7 +32,7 @@ function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Mat
 function specialMove(sp, t, f) {
   if (sp === 'wallslam') { // she drives them back into the wall: the wall does the work
     damageEnemy(t, 26, f[0] * 2, f[1] * 2, .4, 'heavy'); if (t.alive) { t.state = 'stagger'; t.st = -1.1; } SFX.clang(); shake(.4); debris(t.x + f[0] * .5, 1.2, t.z + f[1] * .5, 8, 0x8a8a8a, 4); puff(t.x + f[0] * .6, 1.3, t.z + f[1] * .6, DUST, 5, .8, .9, .5);
-    if (!G.slamQuip) { G.slamQuip = true; say('Walls are just very patient people who agree with me.'); } return true; }
+    if (!G.slamQuip) { G.slamQuip = true; say('Walls are just very patient people who agree with me.'); } else after(() => bark('wall', .4), 600); return true; }
   if (sp === 'disarm') { // inside the swing, a twist of the wrist, and his bar is hers
     damageEnemy(t, 10, f[0] * 4, f[1] * 4, .6, 'counter'); t.disarmed = true; t.T = { ...t.T, weapon: 'none', dmg: Math.round(t.T.dmg * .55), ranged: false, reach: 1.4 };
     if (t.h.hand) t.h.hand.children.forEach(c => { if (c.isMesh) c.visible = false; }); if (t.alive) { t.state = 'stagger'; t.st = -.7; } SFX.clang(); hitstop(.12);
@@ -55,7 +55,7 @@ function resolveHit(name) {
   if (sp && t && t.alive && specialMove(sp, t, f)) return;
   if (name === 'throw') {
     if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 17, f[1] * 17, 2.6, 'throw'); t.thrown = true; t.state = 'stagger'; t.st = -.4; hitstop(.08); shake(.25);
-      if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } }
+      if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } else after(() => bark('throw', .35), 600); }
     return;
   }
   if (name === 'counter') {
@@ -90,6 +90,6 @@ function playerDown() { player.state = 'down'; player.st = 0; G.input = false; t
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
 function playerKnockdown(vx, vz) {
   const p = player; if (p.state === 'down' || p.state === 'ragdoll') return;
-  p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3); puff(p.x, .4, p.z, DUST, 4, .7, .7, .6); debris(p.x, 1, p.z, 3);
+  after(() => bark('bonk'), 2600); p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3); puff(p.x, .4, p.z, DUST, 4, .7, .7, .6); debris(p.x, 1, p.z, 3);
 }
 

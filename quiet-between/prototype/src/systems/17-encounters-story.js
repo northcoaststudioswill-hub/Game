@@ -142,7 +142,7 @@ if (OX) USES.push({ id: 'quill-notebook', get x() { const q = allies.find(a => a
     say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. CHECK YOUR LINE. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
       'The third page is blank. It\'s always the third page.', 'I put it in my own pocket. His mother should have it. I\'ll take it to her myself.'); } });
 function quillScene() {
-  G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
+  G.quillDown = true; G.barkQuiet = true; /* she says nothing unprompted for the rest of the chapter */ const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
   q.script = true; q.x = 0; q.z = -31; q.yaw = Math.PI;
   say(L('QUILL', 'Commander, I\'ve got the far—'));
   after(() => {

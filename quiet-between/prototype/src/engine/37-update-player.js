@@ -92,7 +92,7 @@ function updatePlayer(dt) {
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
     else if (pressed.has('atk')) {
       if (!busy && p.sprinting && (p.sprintT || 0) > .7) { // a strike thrown from a sprint: a running knee, all her weight in it
-        p.runHit = true; p.combo = 2; startAction('knee'); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
+        p.runHit = true; p.combo = 2; startAction('knee'); after(() => bark('runknee', .4), 700); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
       else if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
       else if (['jab', 'cross'].includes(p.state)) p.buffer = true;
     }
@@ -146,7 +146,7 @@ function updatePlayer(dt) {
       const depth = nx ? b.x1 - b.x0 : b.z1 - b.z0; if (b.y1 < .35 || b.y1 > 1.35 || depth > 1.6) continue;
       const lx = nx0 - nx * (depth + R + .35), lz = nz0 - nz * (depth + R + .35); if (!inWalk(lx, lz, R)) continue;
       const sp = Math.hypot(p.vx, p.vz);
-      p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
+      bark('vault', .3); p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
       p.state = 'vault'; p.st = 0; p.yaw = Math.atan2(-nx, -nz); SFX.swing();
       if (!G.vaultQuip) { G.vaultQuip = true; hint('Run at low cover to vault it', 3); }
       break;
@@ -179,7 +179,7 @@ function updatePlayer(dt) {
   const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
   tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
   const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
-  tenderManner(tgt, p, dt, { free, inCombat, m });
+  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick();
   p.h.pose(tgt, ACTIONS[p.state] ? 30 : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }

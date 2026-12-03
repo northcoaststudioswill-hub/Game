@@ -1688,6 +1688,43 @@ let PAD_ON = false; function GP_ON() { return PAD_ON; } // set by the controller
 const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
   : { atk: 'J', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
 
+// ---------------------------------------------------------------- Tender's voice in play
+// She talks to herself while she works: fast, dry, hardest on herself, physics in kitchen words (the Lore Bible's voice
+// for her). These are reactions to what the player actually does, not scripted lines: one at a time, never over
+// somebody else, never twice in a row, and never the same line twice in a session until the pool runs out.
+// And when something breaks her, she stops. After Quill falls she says nothing unprompted until the chapter's over.
+const VOICE = { last: -99, used: {}, kills: [], wasLow: false, idleSaid: false, gap: 16 };
+const BARKS = {
+  hit: ['Ow. Noted.', 'That one I felt in a tooth I don\'t have any more.', 'Fine. My fault. I was standing where he was hitting.', 'Twenty-one years and I still lead with my face.', 'He hits like a door. I should know. I\'ve been hit by doors.'],
+  low: ['I\'ve had worse. I was younger when I had worse.', 'Bleeding is just the body filing a complaint.', 'Ribs are a suggestion at this point.', 'If I sit down now I won\'t get up. So. Not sitting down.'],
+  recover: ['Still here. The paperwork would have been awful.', 'Breathing again. I\'d missed it.', 'There. Mostly the right shape again.'],
+  combo: ['Three in a breath. I\'m not proud. I\'m a bit proud.', 'That\'s the Vaults in me. We don\'t waste a swing.', 'It\'s only arithmetic. Mass, hurry, and somebody standing in the wrong place.', 'Ledger will say I was showing off. Ledger will be right.'],
+  last: ['Just you, then. You can still walk away. Nobody ever does.', 'One left. He knows it. I can see him doing the sum.', 'Last one. Put the bar down. ...No? No.'],
+  bonk: ['The wall was there the whole time. I checked afterwards.', 'That was the floor. The floor and I have history.', 'Graceful. Somebody tell the posters.'],
+  vault: ['Twenty-one years of drills and it still feels like showing off.', 'Over, not round. Round is for people with time.'],
+  runknee: ['Mass times hurry. Dad would have approved of the maths.', 'He saw it coming. That\'s different from doing something about it.'],
+  throw: ['Borrowed his momentum. He wasn\'t using it properly.', 'Everything\'s a lever if you\'re rude enough.'],
+  wall: ['The wall did that. I only made the introductions.', 'Steel doesn\'t get tired. I let it do the work.'],
+  idle: ['Standing still. My mother would say I\'m finally thinking.', 'Listen to her. A ship this size is never quiet. She ticks.', 'I could stand here all day. That\'s how I know I shouldn\'t.'],
+  harbor: ['This planet has a grudge and all the time in the world.', 'One point one g. Even my thoughts are heavier down here.', 'Three hundred years, and it still smells like something that doesn\'t want us.'],
+};
+function bark(k, chance = 1) {
+  if (!BARKS[k] || G.phase !== 'play' || G.cut || G.barkQuiet || Math.random() > chance) return false;
+  if (G.t - VOICE.last < VOICE.gap || queue.length || (typeof capCur !== 'undefined' && capCur)) return false;
+  const pool = BARKS[k], used = VOICE.used[k] || (VOICE.used[k] = []); if (used.length >= pool.length) used.length = 0;
+  const left = pool.filter((_, i) => !used.includes(i)), line = left[(Math.random() * left.length) | 0]; used.push(pool.indexOf(line));
+  VOICE.last = G.t; say(line); return true;
+}
+// called when one of them goes down: a run of three, or the last one standing
+function voiceKill() { const t = G.t; VOICE.kills = VOICE.kills.filter(x => t - x < 6); VOICE.kills.push(t);
+  if (VOICE.kills.length >= 3) { VOICE.kills.length = 0; after(() => bark('combo'), 900); return; }
+  const left = enemies.filter(e => e.alive && !e.fled).length; if (left === 1 && G.enc && !G.enc.done && enemies.length >= 3) after(() => bark('last', .7), 700); }
+// called every frame: getting her breath back, standing about, the planet
+function voiceTick() { const p = player; if (G.phase !== 'play') return;
+  if (p.hp < 30 && p.state !== 'down') { if (!VOICE.wasLow) { VOICE.wasLow = true; after(() => bark('low'), 1200); } }
+  else if (VOICE.wasLow && p.hp > 62) { VOICE.wasLow = false; bark('recover'); }
+  if (typeof MANNER !== 'undefined' && MANNER.still > 40 && !VOICE.idleSaid && !TG && (!G.enc || G.enc.done)) { VOICE.idleSaid = bark(HB && Math.random() < .5 ? 'harbor' : 'idle'); }
+}
 // ---------------------------------------------------------------- input
 const keys = {}; const pressed = new Set();
 addEventListener('keydown', e => {
@@ -1876,7 +1913,7 @@ tgtRing.rotation.x = -Math.PI / 2; tgtRing.visible = false; scene.add(tgtRing);
 function knockOut(e) {
   if (!e.alive) return; if (/^warden/.test(e.type) && !G.wardenHit) { G.wardenHit = 1; standAdd('council', -1, 'a warden down'); } e.h.faceKO = true; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
   e.h.visorMat.emissiveIntensity = .05; hitstop(.09); shake(.25); SFX.big();
-  G.count++; bigCount(G.count); buzz(25);
+  G.count++; bigCount(G.count); buzz(25); voiceKill();
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
@@ -1887,7 +1924,7 @@ function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
   if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
-  player.h.faceHurt = G.t + .7;
+  player.h.faceHurt = G.t + .7; if (dmg >= 12) after(() => bark('hit', .55), 600);
   player.hp -= dmg; player.lastHurt = G.t; player.h.reg.flash = 1; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
@@ -1936,7 +1973,7 @@ function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Mat
 function specialMove(sp, t, f) {
   if (sp === 'wallslam') { // she drives them back into the wall: the wall does the work
     damageEnemy(t, 26, f[0] * 2, f[1] * 2, .4, 'heavy'); if (t.alive) { t.state = 'stagger'; t.st = -1.1; } SFX.clang(); shake(.4); debris(t.x + f[0] * .5, 1.2, t.z + f[1] * .5, 8, 0x8a8a8a, 4); puff(t.x + f[0] * .6, 1.3, t.z + f[1] * .6, DUST, 5, .8, .9, .5);
-    if (!G.slamQuip) { G.slamQuip = true; say('Walls are just very patient people who agree with me.'); } return true; }
+    if (!G.slamQuip) { G.slamQuip = true; say('Walls are just very patient people who agree with me.'); } else after(() => bark('wall', .4), 600); return true; }
   if (sp === 'disarm') { // inside the swing, a twist of the wrist, and his bar is hers
     damageEnemy(t, 10, f[0] * 4, f[1] * 4, .6, 'counter'); t.disarmed = true; t.T = { ...t.T, weapon: 'none', dmg: Math.round(t.T.dmg * .55), ranged: false, reach: 1.4 };
     if (t.h.hand) t.h.hand.children.forEach(c => { if (c.isMesh) c.visible = false; }); if (t.alive) { t.state = 'stagger'; t.st = -.7; } SFX.clang(); hitstop(.12);
@@ -1959,7 +1996,7 @@ function resolveHit(name) {
   if (sp && t && t.alive && specialMove(sp, t, f)) return;
   if (name === 'throw') {
     if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 17, f[1] * 17, 2.6, 'throw'); t.thrown = true; t.state = 'stagger'; t.st = -.4; hitstop(.08); shake(.25);
-      if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } }
+      if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } else after(() => bark('throw', .35), 600); }
     return;
   }
   if (name === 'counter') {
@@ -1994,7 +2031,7 @@ function playerDown() { player.state = 'down'; player.st = 0; G.input = false; t
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
 function playerKnockdown(vx, vz) {
   const p = player; if (p.state === 'down' || p.state === 'ragdoll') return;
-  p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3); puff(p.x, .4, p.z, DUST, 4, .7, .7, .6); debris(p.x, 1, p.z, 3);
+  after(() => bark('bonk'), 2600); p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3); puff(p.x, .4, p.z, DUST, 4, .7, .7, .6); debris(p.x, 1, p.z, 3);
 }
 
 // ---------------------------------------------------------------- encounters & story
@@ -2141,7 +2178,7 @@ if (OX) USES.push({ id: 'quill-notebook', get x() { const q = allies.find(a => a
     say('His notebook, in the chest pocket, where they teach you to keep it.', 'First page: FIRST BOARDING. CHECK YOUR LINE. Underlined twice.', 'Second page: DOOR = WEAPON (the Commander).',
       'The third page is blank. It\'s always the third page.', 'I put it in my own pocket. His mother should have it. I\'ll take it to her myself.'); } });
 function quillScene() {
-  G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
+  G.quillDown = true; G.barkQuiet = true; /* she says nothing unprompted for the rest of the chapter */ const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
   q.script = true; q.x = 0; q.z = -31; q.yaw = Math.PI;
   say(L('QUILL', 'Commander, I\'ve got the far—'));
   after(() => {
@@ -4044,7 +4081,7 @@ function updatePlayer(dt) {
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
     else if (pressed.has('atk')) {
       if (!busy && p.sprinting && (p.sprintT || 0) > .7) { // a strike thrown from a sprint: a running knee, all her weight in it
-        p.runHit = true; p.combo = 2; startAction('knee'); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
+        p.runHit = true; p.combo = 2; startAction('knee'); after(() => bark('runknee', .4), 700); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
       else if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
       else if (['jab', 'cross'].includes(p.state)) p.buffer = true;
     }
@@ -4098,7 +4135,7 @@ function updatePlayer(dt) {
       const depth = nx ? b.x1 - b.x0 : b.z1 - b.z0; if (b.y1 < .35 || b.y1 > 1.35 || depth > 1.6) continue;
       const lx = nx0 - nx * (depth + R + .35), lz = nz0 - nz * (depth + R + .35); if (!inWalk(lx, lz, R)) continue;
       const sp = Math.hypot(p.vx, p.vz);
-      p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
+      bark('vault', .3); p.vault = { fx: p.x, fz: p.z, tx: lx, tz: lz, top: b.y1, sp, dx: -nx, dz: -nz, t: 0, dur: clamp((depth + 1.2) / sp, .35, .6) };
       p.state = 'vault'; p.st = 0; p.yaw = Math.atan2(-nx, -nz); SFX.swing();
       if (!G.vaultQuip) { G.vaultQuip = true; hint('Run at low cover to vault it', 3); }
       break;
@@ -4131,7 +4168,7 @@ function updatePlayer(dt) {
   const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
   tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
   const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
-  tenderManner(tgt, p, dt, { free, inCombat, m });
+  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick();
   p.h.pose(tgt, ACTIONS[p.state] ? 30 : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
@@ -6230,7 +6267,7 @@ if (TG) {
 
 // debug hooks for automated playtests
 window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
-Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS }); // for scripted checks
+Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS, VOICE, bark, BARKS }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 // ---------------------------------------------------------------- controllers
@@ -6431,6 +6468,7 @@ const QB_CTX = {
   get bigCount() { return bigCount; },
   get choose() { return choose; },
   get KEY() { return KEY; },
+  get bark() { return bark; },
   get pressed() { return pressed; },
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
