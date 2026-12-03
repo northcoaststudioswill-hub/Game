@@ -57,9 +57,9 @@ function drawOv(){const L=FT.ov;if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.ph
  if(L.k==='notes'){const w=Math.min(250,VW*.46),x=12,y=46,lh=15,h=40+6*lh;hx.globalAlpha=fin;r('#0a0c10',x-2,y-2,w+4,h+4);r('#e0a820',x-2,y-2,w+4,16);text('PATCH NOTES  v0.0.'+(FT.round||1)+'7',x+4,y,1,'#1a1208',null);
   L.P.slice(0,L.n).forEach((s,i)=>{const last=i===5;text((last?'> ':'- ')+s,x+6,y+20+i*lh,2,last?'#80ff90':i%2?'#ff7090':'#e8e8f0',null)});
   const k=Math.min(1,e/2);r('#202830',x+6,y+h-14,w-12,6);r(L.n>=6?'#80ff90':'#e0a820',x+6,y+h-14,(w-12)*k,6);hx.globalAlpha=1;return}
- if(L.k==='notif'){const w=Math.min(220,VW*.42),x=VW-w-10;hx.globalAlpha=fin;r('#ff3040',VW-62,40,52,16);text(String(Math.min(400,Math.round(e/2.3*400))),VW-36,42,2,'#ffffff',null,'center');
+ if(L.k==='notif'){const w=Math.min(220,VW*.42),x=VW-w-10;hx.globalAlpha=fin;r('#ff3040',x,44,64,16);text(String(Math.min(400,Math.round(e/2.3*400)))+' UNREAD',x+32,46,1,'#ffffff',null,'center');
   L.list.slice(-5).forEach((m,i,A)=>{const u=Math.min(1,(FT.clk-m.t)*6),yy=62+(A.length-1-i)*30,xx=x+(1-u)*(w+20);r('rgba(240,240,248,.93)',xx,yy,w,26);r('#f06828',xx+5,yy+5,16,16);text('V',xx+13,yy+6,2,'#ffffff',null,'center');
-   text('VOLT',xx+26,yy+3,1,'#1a1a22',null);sqText(m.txt,xx+26,yy+13,1,w-32,'#3a3a48')});hx.globalAlpha=1;return}
+   text('VOLT',xx+26,yy+3,1,'#f06828',null);text(m.txt,xx+26,yy+13,1,'#2a2a36',null)});hx.globalAlpha=1;return}
  if(L.k==='feed'){const cw=Math.min(150,VW*.3),ch=VH*.78,gap=10,y0=(VH-ch)/2,scroll=(e*90)%(ch+gap);hx.globalAlpha=fin;r('rgba(10,0,20,.55)',0,0,VW,VH);
   for(const col of[-1,1]){const x=cx+col*(cw+gap)-cw/2;for(let j=-1;j<2;j++){const yy=y0+j*(ch+gap)-scroll*col;r('#120818',x-2,yy-2,cw+4,ch+4);r('#1e0c2a',x,yy,cw,ch);const pi=PORT[L.o.ch.id];if(pi)hx.drawImage(pi,x+cw/2-40,yy+ch*.25,80,80);
     fitText(['ONE MORE','RECOMMENDED FOR YOU','THEY ALWAYS SCROLL BACK.','AUTOPLAY: ON'][(j+2+(col>0?2:0))%4],x+cw/2,yy+ch*.62,2,cw-10,'#ff60d0','center');r('#40f0ff',x+6,yy+ch-12,(cw-12)*((e*.7+j*.3+col)%1),3)}}
