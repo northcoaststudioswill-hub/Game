@@ -13,10 +13,10 @@ const sp=await ev(()=>{const L=__lb,out=[];window.__hold=1;for(const c of L.CH.c
 ok(sp.length===23&&sp.every(s=>s.own),'all 23 burst specials have their own script ('+sp.filter(s=>!s.own).map(s=>s.n).join()+')');
 ok(sp.every(s=>s.n==='HI.'?s.dmg===0:s.dmg>=3&&s.dmg<=13),'every one lands from 10 away, 3 to 13 damage (HI. heals instead)');
 /* the four supers, on screen */
-for(const id of['gasguy','elder','nexx','algo','zeke','brick','volt']){
+for(const id of['gasguy','elder','nexx','algo','zeke','brick','volt','oracle','vern','mort','saphhy']){
  await ev(id=>{__lb.SET.hazard=0;__lb.fight(id,'marcus','hall',{mode:'train',skip:1});const F=__lb.FT.f;F[0].meter=100;F[0].x=-18;F[1].x=18;F[0].z=F[1].z=0;window.__mn=F[1].hp;clearInterval(window.__iv);window.__iv=setInterval(()=>{window.__mn=Math.min(window.__mn,__lb.FT.f[1].hp)},16)},id);
  await p.waitForTimeout(300);await p.keyboard.down('KeyM');await p.waitForTimeout(90);await p.keyboard.up('KeyM');
  for(const[t,n]of[[1300,'a'],[700,'b'],[700,'c'],[600,'d']]){await p.waitForTimeout(t);await p.screenshot({path:out+'/su_'+id+'_'+n+'.png'})}
- await p.waitForTimeout(1500);const r=await ev(()=>({dmg:Math.round(__lb.FT.f[1].max-window.__mn),ov:!!__lb.FT.ov,psc:__lb.FT.f[1].psc}));
- console.log('  '+id,JSON.stringify(r));ok(r.dmg>=20&&r.dmg<=45&&!r.ov&&(r.psc||1)===1,id+': 20-45 damage, the overlay is gone, sizes back to normal')}
+ await p.waitForTimeout(1500);const r=await ev(()=>({dmg:Math.round(__lb.FT.f[1].max-window.__mn),ov:!!__lb.FT.ov,ck:!!__lb.FT.clkfx,psc:__lb.FT.f[1].psc}));
+ console.log('  '+id,JSON.stringify(r));ok(r.dmg>=20&&r.dmg<=45&&!r.ov&&!r.ck&&(r.psc||1)===1,id+': 20-45 damage, the overlay is gone, sizes back to normal')}
 ok(errs.length===0,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' || '):''));await b.close()})();
