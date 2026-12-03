@@ -64,10 +64,7 @@ if (TG) {
   // the crew
   for (const [name, c] of Object.entries(CREW)) {
     // aboard, the helmets come off: each in the same anime style as Tender, with their own face and hair
-    const LOOK = { SEALER: { hair: 0x6a5a4a, hs: 'short', look: { skin: '#e2b896', iris: ['#3a2a1a', '#7a5a3a'], brow: '#4a3a2a', male: true, age: 47, stubble: true } },
-      NOOR: { hair: 0x161214, hs: 'braid', look: { skin: '#c99a78', iris: ['#2a1a10', '#6a4a2a'], brow: '#1a1210' } },
-      MIRIAM: { hair: 0x9a968e, hs: 'bun', look: { skin: '#f0d6c4', iris: ['#2a3a4a', '#7a9ab0'], brow: '#8a8478', age: 74 } },
-      RUSLAN: { hair: 0x241e1a, hs: 'buzz', look: { skin: '#d8ae8c', iris: ['#1e2a2a', '#5a7a6a'], brow: '#241e1a', male: true, stubble: true } } }[name] || {};
+    const LOOK = CREW_LOOKS[name] || {};
     c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale, kind: 'convict', name, anime: !!LOOK.look, hair: LOOK.hair, hairStyle: LOOK.hs, look: LOOK.look });
     if (c.h.setHelmet) c.h.setHelmet(false); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
     if ((SAVE.injured || {})[name]) { c.injured = true; c.x = 3.9; c.z = [3.6, 6.2, 8.8, 6.2][Object.keys(CREW).indexOf(name)]; c.yaw = -Math.PI / 2; }

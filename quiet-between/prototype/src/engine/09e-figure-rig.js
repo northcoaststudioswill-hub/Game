@@ -9,8 +9,15 @@ const FIG_GREY = new THREE.MeshStandardMaterial({ color: 0x5c5752, roughness: .7
 function figRim(m) { if (!TOON.on || !m || m.userData.rim) return m; m.userData.rim = true;
   m.onBeforeCompile = sh => { sh.uniforms.rimStr = RIM.str; sh.uniforms.rimCol = { value: RIM.color };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rimStr; uniform vec3 rimCol;')
-      .replace('#include <opaque_fragment>', 'float rimF = pow( 1. - saturate( dot( normalize( normal ), normalize( vViewPosition ) ) ), 3. );\n\toutgoingLight += rimCol * smoothstep( .35, .6, rimF ) * rimStr * .8 * smoothstep( .002, .02, length( fwidth( normal ) ) );\n\t#include <opaque_fragment>'); };
-  m.customProgramCacheKey = () => 'rimfig'; m.needsUpdate = true; return m; }
+      .replace('#include <opaque_fragment>', 'float rimF = pow( 1. - saturate( dot( normalize( normal ), normalize( vViewPosition ) ) ), 3. );\n\toutgoingLight += rimCol * smoothstep( .35, .6, rimF ) * rimStr * .8 * smoothstep( .002, .02, length( fwidth( normal ) ) ) * ( 1. - smoothstep( .12, .28, length( fwidth( normal ) ) ) );\n\t#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'rimfig2'; m.needsUpdate = true; return m; }
+// the crew's own faces and hair, for the tug (helmets off) and for whoever comes down on a drop (helmets on, same suit)
+const CREW_LOOKS = { SEALER: { hair: 0x6a5a4a, hs: 'short', look: { skin: '#e2b896', iris: ['#3a2a1a', '#7a5a3a'], brow: '#4a3a2a', male: true, age: 47, stubble: true } },
+      NOOR: { hair: 0x161214, hs: 'braid', look: { skin: '#c99a78', iris: ['#2a1a10', '#6a4a2a'], brow: '#1a1210' } },
+      MIRIAM: { hair: 0x9a968e, hs: 'bun', look: { skin: '#f0d6c4', iris: ['#2a3a4a', '#7a9ab0'], brow: '#8a8478', age: 74 } },
+      RUSLAN: { hair: 0x241e1a, hs: 'buzz', look: { skin: '#d8ae8c', iris: ['#1e2a2a', '#5a7a6a'], brow: '#241e1a', male: true, stubble: true } } };
+// a crew member in the same salvage issue Tender wears, sealed for the surface
+function crewSuit(name) { const L = CREW_LOOKS[name]; return L ? { kind: 'convict', anime: true, hair: L.hair, hairStyle: L.hs, look: L.look, sealed: true } : {}; }
 function figHumanoid(o, kind) {
   const style = FIG_KIND[kind], G = figGeo(style), HG = figGeo(style === 'cordon' ? 'helmC' : 'helm'), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: CT.map, roughnessMap: CT.rough, bumpMap: CT.bump, bumpScale: .5, roughness: .95, metalness: 0, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .1 });
@@ -72,10 +79,10 @@ function figHumanoid(o, kind) {
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
         const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
     // the helmet and its seal go on together; the pack with them (Tender keeps hers on in the salvage issue, as the sheet draws her)
-    setHelmet(on) { helm.visible = seal.visible = on; if (pack) pack.visible = on || !!(o.player && style === 'salvage'); for (const m of kit) m.visible = on; for (const c of animeParts) c.visible = !on;
+    setHelmet(on) { helm.visible = seal.visible = on; if (pack) pack.visible = !o.noPack && (on || !!(o.player && style === 'salvage')); for (const m of kit) m.visible = on; for (const c of animeParts) c.visible = !on;
       if (bareHands) for (const m of handMeshes) m.material = on ? glove : skinM; H_.face = on ? visorFace : af; H_.helmet = on; },
   };
-  visorFace.h = H_; af.h = H_; H_.setHelmet(false);
+  visorFace.h = H_; af.h = H_; H_.setHelmet(!!o.sealed);
   for (const m of [suit, trim, shell, glove]) figRim(m);
   return H_;
 }

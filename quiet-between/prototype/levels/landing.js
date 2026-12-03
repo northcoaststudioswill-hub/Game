@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { E, ENEMY_TYPES, G, HBS, L, LDS, M, MH, SAVE, SFX, USES, after, blockers, box, canvasTex, countLine, endMission, hbFilter, hbPayout, hint, item, ldCharter, level, loyal, mat, objective, player, puff, rnd, saveGame, say, scene, spawnAlly, spawnEnemy, tone } = ctx;
+  const { E, ENEMY_TYPES, G, HBS, L, LDS, M, MH, SAVE, SFX, USES, after, blockers, box, canvasTex, countLine, endMission, hbFilter, hbPayout, hint, item, ldCharter, level, loyal, mat, objective, player, puff, rnd, saveGame, say, scene, spawnAlly, spawnEnemy, tone, crewSuit } = ctx;
   // from prototype/src/levels/29-the-landing-forbidden.js
   {
   // drowned domes, half under a sterile sea; a port crane rusting
@@ -45,8 +45,8 @@ export function build(ctx) {
   // salvage worth carrying out: the archive's data cores
   item('l-core1', 'Colony archive core', 120, -4.6, -58, 'core'); item('l-core2', 'Colony archive core', 120, 4.6, -58, 'core'); item('l-filt', 'Spare filter', 0, 1.6, -36, 'filter');
   // Miriam comes down; Ruslan too, if he trusts her
-  LDS.miriam = spawnAlly('MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, follow: [-1, 1.5] }, -1, 1.8); LDS.miriam.noFight = true;
-  if (loyal('ruslan') >= 2) LDS.ruslan = spawnAlly('RUSLAN', { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, follow: [1.2, 1.6] }, 1, 1.8);
+  LDS.miriam = spawnAlly('MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, follow: [-1, 1.5], ...crewSuit('MIRIAM') }, -1, 1.8); LDS.miriam.noFight = true;
+  if (loyal('ruslan') >= 2) LDS.ruslan = spawnAlly('RUSLAN', { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, follow: [1.2, 1.6], ...crewSuit('RUSLAN') }, 1, 1.8);
   USES.push({ id: 'l-badge', get x() { return LDS.miriam ? LDS.miriam.x : 0; }, get z() { return LDS.miriam ? LDS.miriam.z : 0; }, r: 1.6, label: () => 'Take Miriam\'s badge', can: () => !!(LDS.miriam && LDS.miriam.down && !LDS.badge && (!G.enc || G.enc.done)), use: () => {
     LDS.badge = true; SAVE.miriamBadge = 1; saveGame(); SFX.ui();
     say('Her archivist\'s badge. Structure Records, Meridian. Revoked, nine years ago, and she kept wearing it under the convict grey.', 'I\'ll keep it. Somebody should keep the record of the person who kept the records.'); } });

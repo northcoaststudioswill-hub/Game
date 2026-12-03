@@ -41,10 +41,10 @@ if (RN) {
   ENEMY_TYPES.buried = { hp: 130, speed: 2, reach: 2.3, windup: .8, dmg: 18, poise: 1, suit: 0x8a8e88, trim: 0x2a3a3a, visor: 0x40fff0, weapon: 'maul', scale: 1.5, charger: true };
   // the crew member who came down
   if (SAVE.companion2 && COMPANIONS[SAVE.companion2] && !(SAVE.companion2 === 'MIRIAM' && SAVE.landing)) { const c2 = COMPANIONS[SAVE.companion2];
-    EVS.ally2 = spawnAlly(SAVE.companion2, { suit: c2.suit, trim: c2.trim, visor: c2.visor, scale: c2.scale, follow: [1.2, 1.7] }, -5.6, 2.6); EVS.ally2.noFight = !c2.fights; EVS.ally2.h.root.visible = false; }
+    EVS.ally2 = spawnAlly(SAVE.companion2, { suit: c2.suit, trim: c2.trim, visor: c2.visor, scale: c2.scale, follow: [1.2, 1.7], ...crewSuit(SAVE.companion2) }, -5.6, 2.6); EVS.ally2.noFight = !c2.fights; EVS.ally2.h.root.visible = false; }
   const comp = SAVE.companion && COMPANIONS[SAVE.companion];
   if (comp && !(SAVE.companion === 'MIRIAM' && SAVE.landing)) {
-    EVS.ally = spawnAlly(SAVE.companion, { suit: comp.suit, trim: comp.trim, visor: comp.visor, scale: comp.scale, follow: [-1.1, 1.6] }, -6.4, 2.6); EVS.ally.noFight = !comp.fights;
+    EVS.ally = spawnAlly(SAVE.companion, { suit: comp.suit, trim: comp.trim, visor: comp.visor, scale: comp.scale, follow: [-1.1, 1.6], ...crewSuit(SAVE.companion) }, -6.4, 2.6); EVS.ally.noFight = !comp.fights;
     EVS.ally.h.root.visible = false;
     if (hasCrew('NOOR') && !SAVE.scanner) for (const it of HBS.items) if (it.kind !== 'filter') { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .3, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; it.g.add(beam); }
   }

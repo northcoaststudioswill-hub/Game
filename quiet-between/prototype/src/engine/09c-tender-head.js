@@ -95,7 +95,7 @@ function tenderFaceTex(FR) { const K = TENDER_LOOK, S = FR / 720;
     for (let f = 0; f < 8; f++) one((f % 4) * FR, (f < 4 ? 0 : 1) * FR, f === 7 ? 0 : f); }, false); }
 // ---- hair: a sculpted cap for the mass, ribbons along curves for the locks, all in one geometry
 function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 20261203; const rn = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .078, -.156), BR = V(.062, .066, .05);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .086, -.158), BR = V(.064, .074, .052);
   // a lock: `pts` root to tip, `r` half width, o: { flat, tp (tip sharpness), root (taper the root too), tint, seg, cen }
   const lock = (pts, r, o = {}) => { const cv = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .5), L = o.seg || 16, R = 7, base = P.length / 3, tint = (o.tint || 1) * (.9 + rn() * .2), u0 = rn(), cen = o.cen || CEN, flat = o.flat || .42;
     for (let i = 0; i <= L; i++) { const s = i / L, p = cv.getPoint(s), tan = cv.getTangent(s); let n = p.clone().sub(cen); n.addScaledVector(tan, -n.dot(tan)); if (n.lengthSq() < 1e-8) n.set(0, 1, 0); n.normalize(); const b = tan.clone().cross(n).normalize();
@@ -160,10 +160,15 @@ function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 202612
   const onBun = (d, k = 1) => BC.clone().add(V(d.x * BR.x * k, d.y * BR.y * k, d.z * BR.z * k));
   for (let k = 0; k < 18; k++) { const ax = V(rn() - .5, (rn() - .5) * .9, rn() - .5).normalize(), u = V(.3, 1, .2).cross(ax).normalize(), w = ax.clone().cross(u), d = (rn() - .5) * .7, rr = Math.sqrt(1 - d * d), a0 = rn() * 7, span = 2.0 + rn() * 1.5, pts = [];
     for (let i = 0; i <= 7; i++) { const a = a0 + span * i / 7; pts.push(onBun(ax.clone().multiplyScalar(d).addScaledVector(u, Math.cos(a) * rr).addScaledVector(w, Math.sin(a) * rr), 1 + .04 * Math.sin(i * 1.3 + k))); }
-    lock(pts, .019 + rn() * .009, { flat: .5, tp: 3.2, root: true, cen: BC, seg: 16 }); }
-  for (let k = 0; k < 24; k++) { const d = V((rn() - .5) * 2, rn() * 1.75 - 1, -rn() * .8 + .1).normalize(), side = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), len = .022 + rn() * .034, drop = V(0, -1, -.3), top = BC.y + BR.y * .92;
-    const pts = [onBun(d, .7), onBun(d, 1).addScaledVector(d, len * .4).addScaledVector(side, len * .15), onBun(d, 1).addScaledVector(d, len * .8).addScaledVector(side, len * .5).addScaledVector(drop, len * .1), onBun(d, 1).addScaledVector(d, len * .95).addScaledVector(side, len * .95).addScaledVector(drop, len * .3)];
-    lock(pts, .0065 + rn() * .0055, { flat: .5, tp: 2, cen: BC, seg: 12 }); }
+    lock(pts, .022 + rn() * .011, { flat: .5, tp: 3.2, root: true, cen: BC, seg: 16 }); }
+  // curl ends: they lie round the knot and only lift off it at the tip, so it reads as rolled hair rather than spikes
+  for (let k = 0; k < 16; k++) { const d = V((rn() - .5) * 2, rn() * 1.75 - .9, -rn() * .8 + .1).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), turn = .3 + rn() * .16, lift = .2 + rn() * .26, pts = [];
+    for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, turn * i), .96 + .08 * s + lift * s * s * s)); }
+    lock(pts, .011 + rn() * .007, { flat: .5, tp: 2.2, cen: BC, seg: 14 }); }
+  // and a few fine flyaways arcing off the top of it
+  for (let k = 0; k < 5; k++) { const d = V((rn() - .5) * 1.4, .5 + rn() * .5, -rn() * .5).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), pts = [];
+    for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, .34 * i), .95 + .34 * Math.sin(s * 2.4))); }
+    lock(pts, .0032 + rn() * .0012, { flat: .8, tp: 1.5, cen: BC, seg: 12 }); }
   // thin strands that slipped the knot, down the back of her neck
   for (const sx of [-1, 1]) { lock([thP(sx * 138, .42, .014), thP(sx * 140, .3, .016), V(sx * .064, -.11, -.058), V(sx * .07, -.17, -.05)], .0048, { tp: 1.6, flat: .8 }); lock([thP(sx * 122, .46, .014), V(sx * .082, -.05, -.05), V(sx * .086, -.115, -.044)], .004, { tp: 1.6, flat: .8 }); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }

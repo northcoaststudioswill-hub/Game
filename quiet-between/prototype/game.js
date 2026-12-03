@@ -1641,7 +1641,7 @@ function tenderFaceTex(FR) { const K = TENDER_LOOK, S = FR / 720;
     for (let f = 0; f < 8; f++) one((f % 4) * FR, (f < 4 ? 0 : 1) * FR, f === 7 ? 0 : f); }, false); }
 // ---- hair: a sculpted cap for the mass, ribbons along curves for the locks, all in one geometry
 function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 20261203; const rn = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .078, -.156), BR = V(.062, .066, .05);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .086, -.158), BR = V(.064, .074, .052);
   // a lock: `pts` root to tip, `r` half width, o: { flat, tp (tip sharpness), root (taper the root too), tint, seg, cen }
   const lock = (pts, r, o = {}) => { const cv = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .5), L = o.seg || 16, R = 7, base = P.length / 3, tint = (o.tint || 1) * (.9 + rn() * .2), u0 = rn(), cen = o.cen || CEN, flat = o.flat || .42;
     for (let i = 0; i <= L; i++) { const s = i / L, p = cv.getPoint(s), tan = cv.getTangent(s); let n = p.clone().sub(cen); n.addScaledVector(tan, -n.dot(tan)); if (n.lengthSq() < 1e-8) n.set(0, 1, 0); n.normalize(); const b = tan.clone().cross(n).normalize();
@@ -1706,10 +1706,15 @@ function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 202612
   const onBun = (d, k = 1) => BC.clone().add(V(d.x * BR.x * k, d.y * BR.y * k, d.z * BR.z * k));
   for (let k = 0; k < 18; k++) { const ax = V(rn() - .5, (rn() - .5) * .9, rn() - .5).normalize(), u = V(.3, 1, .2).cross(ax).normalize(), w = ax.clone().cross(u), d = (rn() - .5) * .7, rr = Math.sqrt(1 - d * d), a0 = rn() * 7, span = 2.0 + rn() * 1.5, pts = [];
     for (let i = 0; i <= 7; i++) { const a = a0 + span * i / 7; pts.push(onBun(ax.clone().multiplyScalar(d).addScaledVector(u, Math.cos(a) * rr).addScaledVector(w, Math.sin(a) * rr), 1 + .04 * Math.sin(i * 1.3 + k))); }
-    lock(pts, .019 + rn() * .009, { flat: .5, tp: 3.2, root: true, cen: BC, seg: 16 }); }
-  for (let k = 0; k < 24; k++) { const d = V((rn() - .5) * 2, rn() * 1.75 - 1, -rn() * .8 + .1).normalize(), side = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), len = .022 + rn() * .034, drop = V(0, -1, -.3), top = BC.y + BR.y * .92;
-    const pts = [onBun(d, .7), onBun(d, 1).addScaledVector(d, len * .4).addScaledVector(side, len * .15), onBun(d, 1).addScaledVector(d, len * .8).addScaledVector(side, len * .5).addScaledVector(drop, len * .1), onBun(d, 1).addScaledVector(d, len * .95).addScaledVector(side, len * .95).addScaledVector(drop, len * .3)];
-    lock(pts, .0065 + rn() * .0055, { flat: .5, tp: 2, cen: BC, seg: 12 }); }
+    lock(pts, .022 + rn() * .011, { flat: .5, tp: 3.2, root: true, cen: BC, seg: 16 }); }
+  // curl ends: they lie round the knot and only lift off it at the tip, so it reads as rolled hair rather than spikes
+  for (let k = 0; k < 16; k++) { const d = V((rn() - .5) * 2, rn() * 1.75 - .9, -rn() * .8 + .1).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), turn = .3 + rn() * .16, lift = .2 + rn() * .26, pts = [];
+    for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, turn * i), .96 + .08 * s + lift * s * s * s)); }
+    lock(pts, .011 + rn() * .007, { flat: .5, tp: 2.2, cen: BC, seg: 14 }); }
+  // and a few fine flyaways arcing off the top of it
+  for (let k = 0; k < 5; k++) { const d = V((rn() - .5) * 1.4, .5 + rn() * .5, -rn() * .5).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), pts = [];
+    for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, .34 * i), .95 + .34 * Math.sin(s * 2.4))); }
+    lock(pts, .0032 + rn() * .0012, { flat: .8, tp: 1.5, cen: BC, seg: 12 }); }
   // thin strands that slipped the knot, down the back of her neck
   for (const sx of [-1, 1]) { lock([thP(sx * 138, .42, .014), thP(sx * 140, .3, .016), V(sx * .064, -.11, -.058), V(sx * .07, -.17, -.05)], .0048, { tp: 1.6, flat: .8 }); lock([thP(sx * 122, .46, .014), V(sx * .082, -.05, -.05), V(sx * .086, -.115, -.044)], .004, { tp: 1.6, flat: .8 }); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
@@ -2026,8 +2031,15 @@ const FIG_GREY = new THREE.MeshStandardMaterial({ color: 0x5c5752, roughness: .7
 function figRim(m) { if (!TOON.on || !m || m.userData.rim) return m; m.userData.rim = true;
   m.onBeforeCompile = sh => { sh.uniforms.rimStr = RIM.str; sh.uniforms.rimCol = { value: RIM.color };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rimStr; uniform vec3 rimCol;')
-      .replace('#include <opaque_fragment>', 'float rimF = pow( 1. - saturate( dot( normalize( normal ), normalize( vViewPosition ) ) ), 3. );\n\toutgoingLight += rimCol * smoothstep( .35, .6, rimF ) * rimStr * .8 * smoothstep( .002, .02, length( fwidth( normal ) ) );\n\t#include <opaque_fragment>'); };
-  m.customProgramCacheKey = () => 'rimfig'; m.needsUpdate = true; return m; }
+      .replace('#include <opaque_fragment>', 'float rimF = pow( 1. - saturate( dot( normalize( normal ), normalize( vViewPosition ) ) ), 3. );\n\toutgoingLight += rimCol * smoothstep( .35, .6, rimF ) * rimStr * .8 * smoothstep( .002, .02, length( fwidth( normal ) ) ) * ( 1. - smoothstep( .12, .28, length( fwidth( normal ) ) ) );\n\t#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'rimfig2'; m.needsUpdate = true; return m; }
+// the crew's own faces and hair, for the tug (helmets off) and for whoever comes down on a drop (helmets on, same suit)
+const CREW_LOOKS = { SEALER: { hair: 0x6a5a4a, hs: 'short', look: { skin: '#e2b896', iris: ['#3a2a1a', '#7a5a3a'], brow: '#4a3a2a', male: true, age: 47, stubble: true } },
+      NOOR: { hair: 0x161214, hs: 'braid', look: { skin: '#c99a78', iris: ['#2a1a10', '#6a4a2a'], brow: '#1a1210' } },
+      MIRIAM: { hair: 0x9a968e, hs: 'bun', look: { skin: '#f0d6c4', iris: ['#2a3a4a', '#7a9ab0'], brow: '#8a8478', age: 74 } },
+      RUSLAN: { hair: 0x241e1a, hs: 'buzz', look: { skin: '#d8ae8c', iris: ['#1e2a2a', '#5a7a6a'], brow: '#241e1a', male: true, stubble: true } } };
+// a crew member in the same salvage issue Tender wears, sealed for the surface
+function crewSuit(name) { const L = CREW_LOOKS[name]; return L ? { kind: 'convict', anime: true, hair: L.hair, hairStyle: L.hs, look: L.look, sealed: true } : {}; }
 function figHumanoid(o, kind) {
   const style = FIG_KIND[kind], G = figGeo(style), HG = figGeo(style === 'cordon' ? 'helmC' : 'helm'), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: CT.map, roughnessMap: CT.rough, bumpMap: CT.bump, bumpScale: .5, roughness: .95, metalness: 0, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .1 });
@@ -2089,10 +2101,10 @@ function figHumanoid(o, kind) {
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));
         const [t1, t2] = thumb[key]; t1.rotation.x = .3 + gq[2] * .7; t2.rotation.x = gq[2] * .9; } },
     // the helmet and its seal go on together; the pack with them (Tender keeps hers on in the salvage issue, as the sheet draws her)
-    setHelmet(on) { helm.visible = seal.visible = on; if (pack) pack.visible = on || !!(o.player && style === 'salvage'); for (const m of kit) m.visible = on; for (const c of animeParts) c.visible = !on;
+    setHelmet(on) { helm.visible = seal.visible = on; if (pack) pack.visible = !o.noPack && (on || !!(o.player && style === 'salvage')); for (const m of kit) m.visible = on; for (const c of animeParts) c.visible = !on;
       if (bareHands) for (const m of handMeshes) m.material = on ? glove : skinM; H_.face = on ? visorFace : af; H_.helmet = on; },
   };
-  visorFace.h = H_; af.h = H_; H_.setHelmet(false);
+  visorFace.h = H_; af.h = H_; H_.setHelmet(!!o.sealed);
   for (const m of [suit, trim, shell, glove]) figRim(m);
   return H_;
 }
@@ -2163,7 +2175,7 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // sentenced: convict grey
+player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, noPack: true, anime: true, name: 'TENDER' } // sentenced: convict grey
   : HB || TG || OR || DP || DOCKED ? { suit: 0x6a6246, trim: 0x34312c, visor: 0xffc27a, stripe: 0xe8731f, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // convict salvage suit, rank stripped
   : { suit: 0x34364e, trim: 0x2a2a30, visor: 0xffc27a, stripe: 0xe1af63, commander: true, scale: .97, player: true, anime: true, name: 'TENDER' });
 player.h.setHelmet && player.h.setHelmet(!!(HB || OR || OX)); // helmet on where the air or the job demands it; off where people live
@@ -3491,10 +3503,7 @@ if (TG) {
   // the crew
   for (const [name, c] of Object.entries(CREW)) {
     // aboard, the helmets come off: each in the same anime style as Tender, with their own face and hair
-    const LOOK = { SEALER: { hair: 0x6a5a4a, hs: 'short', look: { skin: '#e2b896', iris: ['#3a2a1a', '#7a5a3a'], brow: '#4a3a2a', male: true, age: 47, stubble: true } },
-      NOOR: { hair: 0x161214, hs: 'braid', look: { skin: '#c99a78', iris: ['#2a1a10', '#6a4a2a'], brow: '#1a1210' } },
-      MIRIAM: { hair: 0x9a968e, hs: 'bun', look: { skin: '#f0d6c4', iris: ['#2a3a4a', '#7a9ab0'], brow: '#8a8478', age: 74 } },
-      RUSLAN: { hair: 0x241e1a, hs: 'buzz', look: { skin: '#d8ae8c', iris: ['#1e2a2a', '#5a7a6a'], brow: '#241e1a', male: true, stubble: true } } }[name] || {};
+    const LOOK = CREW_LOOKS[name] || {};
     c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale, kind: 'convict', name, anime: !!LOOK.look, hair: LOOK.hair, hairStyle: LOOK.hs, look: LOOK.look });
     if (c.h.setHelmet) c.h.setHelmet(false); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
     if ((SAVE.injured || {})[name]) { c.injured = true; c.x = 3.9; c.z = [3.6, 6.2, 8.8, 6.2][Object.keys(CREW).indexOf(name)]; c.yaw = -Math.PI / 2; }
@@ -4399,10 +4408,10 @@ if (RN) {
   ENEMY_TYPES.buried = { hp: 130, speed: 2, reach: 2.3, windup: .8, dmg: 18, poise: 1, suit: 0x8a8e88, trim: 0x2a3a3a, visor: 0x40fff0, weapon: 'maul', scale: 1.5, charger: true };
   // the crew member who came down
   if (SAVE.companion2 && COMPANIONS[SAVE.companion2] && !(SAVE.companion2 === 'MIRIAM' && SAVE.landing)) { const c2 = COMPANIONS[SAVE.companion2];
-    EVS.ally2 = spawnAlly(SAVE.companion2, { suit: c2.suit, trim: c2.trim, visor: c2.visor, scale: c2.scale, follow: [1.2, 1.7] }, -5.6, 2.6); EVS.ally2.noFight = !c2.fights; EVS.ally2.h.root.visible = false; }
+    EVS.ally2 = spawnAlly(SAVE.companion2, { suit: c2.suit, trim: c2.trim, visor: c2.visor, scale: c2.scale, follow: [1.2, 1.7], ...crewSuit(SAVE.companion2) }, -5.6, 2.6); EVS.ally2.noFight = !c2.fights; EVS.ally2.h.root.visible = false; }
   const comp = SAVE.companion && COMPANIONS[SAVE.companion];
   if (comp && !(SAVE.companion === 'MIRIAM' && SAVE.landing)) {
-    EVS.ally = spawnAlly(SAVE.companion, { suit: comp.suit, trim: comp.trim, visor: comp.visor, scale: comp.scale, follow: [-1.1, 1.6] }, -6.4, 2.6); EVS.ally.noFight = !comp.fights;
+    EVS.ally = spawnAlly(SAVE.companion, { suit: comp.suit, trim: comp.trim, visor: comp.visor, scale: comp.scale, follow: [-1.1, 1.6], ...crewSuit(SAVE.companion) }, -6.4, 2.6); EVS.ally.noFight = !comp.fights;
     EVS.ally.h.root.visible = false;
     if (hasCrew('NOOR') && !SAVE.scanner) for (const it of HBS.items) if (it.kind !== 'filter') { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .3, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; it.g.add(beam); }
   }
@@ -7075,6 +7084,7 @@ const QB_CTX = {
   get ENV() { return ENV; },
   get poseFor() { return poseFor; },
   get humanoid() { return humanoid; },
+  get crewSuit() { return crewSuit; },
   get G() { return G; },
   get player() { return player; },
   get enemies() { return enemies; },
