@@ -303,6 +303,7 @@ node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the 
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/siege.js OUT_DIR      # Chapter 4: packs, a cocoon cut open, rain on a fire, progress kept, the Herald from gate to end
 node starhaven/three/tests/lamps.js OUT_DIR      # Chapter 4: the Lamplighter: four lamps, the heart, the wall, the Iron King's offer, the end
+node starhaven/three/tests/desktop.js OUT_DIR    # desktop: four window sizes, every menu tab, real keys and mouse (a known flaky step: Q right after a roll)
 node starhaven/three/tests/wren.js OUT_DIR       # Wren: a thought on arriving, SKETCH offered, the page drawn and kept, the journal's book, idle moments
 node starhaven/three/tests/walk.js OUT_DIR [part ...]   # walk audit: a bot wanders each map; odd stops, falls, bare colliders, a top-down map per part (SEG=n walks)
 node starhaven/three/tests/views.js OUT_DIR [part ...]  # four eye-level views and one from above per map, for judging detail
