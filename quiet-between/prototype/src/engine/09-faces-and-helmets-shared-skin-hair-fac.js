@@ -79,7 +79,7 @@ function humanoid(o) {
   const visGeo = () => new THREE.SphereGeometry(.155, 24, 10, VP[0], VP[1], VP[2], VP[3]).rotateY(Math.PI / 2);
   const vis = new THREE.Mesh(visGeo(), visor); vis.position.set(0, .12, .035); vis.rotation.y = 0; neck.add(vis);
   // a face behind the glass: the visor goes half-clear, and there's a person in there. Civilians on the Floor go bareheaded.
-  const bare = kind === 'civ' && !o.helmet, skinC = o.skin ?? SKIN[(Math.random() * SKIN.length) | 0];
+  const bare = kind === 'civ' && !o.helmet, skinC = o.skin ?? (o.player ? 0xe2a877 : SKIN[(Math.random() * SKIN.length) | 0]); /* behind the visor Tender is still Tender */
   const faceT = FACE_TEX.clone(); faceT.repeat.set(.25, .5); faceT.offset.set(0, .5); faceT.wrapS = faceT.wrapT = THREE.ClampToEdgeWrapping;
   const faceM = new THREE.MeshStandardMaterial({ map: faceT, color: skinC, roughness: .65, emissive: skinC, emissiveMap: faceT, emissiveIntensity: .14 });
   FACES.push({ h: null, tex: faceT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 });
@@ -194,7 +194,11 @@ function humanoid(o) {
   const helmParts = ANIME ? [...neck.children].filter(c => c.position.y > .04) : [], animeParts = [];
   let animeFace = null;
   if (ANIME) {
-    const skinT = (o.look ? animeFaceTex(o.look) : ANIME_FACE).clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
+    // Tender has her own head, built to her reference sheets (09c); everyone else gets the shared anime head below
+    const TND = (o.hairStyle || 'tender') === 'tender' && !o.look ? tenderHead() : null;
+    if (TND) { TND.head.position.set(0, .185, 0); neck.add(TND.head); TND.neck.position.set(0, .03, 0); neck.add(TND.neck); animeParts.push(TND.head, TND.neck); }
+    const skinT = TND ? TND.tex : (o.look ? animeFaceTex(o.look) : ANIME_FACE).clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
+    if (!TND) {
     const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
     const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
     for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
@@ -223,6 +227,7 @@ function humanoid(o) {
     } else if (HS === 'long') { // Derya: long, swept to one side, down past her shoulders
       [[-.06, .18, .075, -.5], [-.02, .186, .086, -.3], [.02, .184, .084, -.15]].forEach(([x, y, z, rz]) => lock(x, y, z, .028, .12, Math.PI - .5, rz));
       for (let i = 0; i < 6; i++) lock(-.08 + i * .032, .02, -.095, .034, .26, Math.PI + .15, (i - 2.5) * .06, .5);
+    }
     }
     const ucol = new THREE.Mesh(new THREE.CylinderGeometry(.062, .07, .07, 18, 1, true), trim); ucol.position.y = .005; neck.add(ucol); animeParts.push(ucol); // a uniform collar, not a helmet seal
     animeFace = FACES.push({ h: null, tex: skinT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 }) - 1;

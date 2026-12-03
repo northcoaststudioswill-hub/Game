@@ -458,3 +458,15 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 - **The look** (`systems/12c-atmosphere.js`, post shader `tone`): cool shadows and warm lights in every frame; a place card the first time Tender enters a named room; a letterbox during story moments; and "the quiet": stand still out of a fight and the HUD fades until there is only her and the room.
 - **Idles** (`engine/37b-tender-manner.js`): four more fidgets — hands on hips, the filter gauge on her wrist (more often on the surface), a hand to her neck, weight onto the other leg. Long waits bring out the tired ones.
 - **Lore objects** (`LORE_PROPS` in `systems/57`): every lore point on the Ox is now a built thing — the shift board with owed and paid hours, the ore tally plate, NO VOTE scratched over tally marks, a rigger's bedroll with a child's drawing, the galley table set for five, the cook's log, the governor housing, the note by the bridge door, and PATIENT OX painted over an older name on the hull.
+
+## Tender's head, built to her reference sheets (3 Dec)
+
+`engine/09c-tender-head.js` replaces the shared anime head for Tender only. Everything is measured off `docs/reference/tender` (Front, Side, Back):
+
+- **Skull:** lofted from three curves read off the sheets row by row (half width from the front view, the profile and the back of the head from the side view). Tapered jaw, blunt chin, small sharp nose. Its normals lean toward a plain egg so light crosses her face in one clean edge.
+- **Face:** painted in the sheet's own pixel coordinates and projected from the front, so the front view lines up with the drawing: narrow eyes under low straight brows, brown irises half under the lid, a wing at the outer corner, nostril marks, a short flat mouth, freckles. Eight frames (open, two glances, blink, two talking, wince) in the same atlas layout the face animation already uses. 512 px a frame, 256 on phones.
+- **Hair:** dark brown, one mesh. A sculpted cap whose ridges run from the hairline back to the tie; ribbons along curves for the fringe (parted on her left, swept to her right), the long strands in front of both ears, the loose knot high on the back of her head and its stray ends; an undercut nape that carries down the back of her neck.
+- **Neck:** bare, with the jaw's shadow across it. Her head sits higher over the suit collar than the old one did.
+- Behind the visor she now keeps her own skin tone (it was random per load).
+
+`docs/reference/tender/In-game-head-compare.png` is the sheets above the game, same three views. The crew still use the older shared head. Known gaps: the hair is tighter and less full than the drawing, and the game's lamps wash her skin paler than the sheet.
