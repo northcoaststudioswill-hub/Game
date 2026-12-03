@@ -947,7 +947,8 @@ function aiThink(p, dt) {
   const hasBall = B.holder === p;
   if (B.state === 'loose' || (B.state === 'shot' && B.t > B.T * 0.5)) {
     // go get it: the two nearest per team chase, others get back
-    const tx = B.state === 'shot' ? (B.make ? p.x : 0 + B.vel.x * 0.3) : B.pos.x, tz = B.state === 'shot' ? (B.make ? p.z : 1.2) : B.pos.z;
+    let tx = B.state === 'shot' ? (B.make ? p.x : 0 + B.vel.x * 0.3) : B.pos.x, tz = B.state === 'shot' ? (B.make ? p.z : 1.2) : B.pos.z;
+    if (B.state === 'shot' && !B.make) [tx, tz] = rebSpot(p, [tx, tz]);      /* (0.49) read the miss: rebound.js */
     const mates = MT.P.filter(o => o.team === p.team).sort((m, n) => Math.hypot(m.x - tx, m.z - tz) - Math.hypot(n.x - tx, n.z - tz));
     if (mates.indexOf(p) < 2 || MT.cfg.mode.size === 2) {
       aiGo(p, tx, tz, true);
@@ -957,6 +958,7 @@ function aiThink(p, dt) {
       if (B.state === 'loose' && B.pos.y < 0.9 && Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < 2.8 && MT.P.some(o => o.team !== p.team && Math.hypot(o.x - B.pos.x, o.z - B.pos.z) < 3) && Math.random() < (0.5 + L * 2.5) * dt) startDive(p);
       if (B.state === 'loose' && Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < 1.1 && B.pos.y > p.H * 1.3 && B.vel.y < 1 && Math.random() < 0.1 + L * 0.2) startJump(p);
     }
+    else if (B.state === 'shot' && !B.make) { const lm = rebLongMan(p); if (lm && MT.P.filter(o => o.team === p.team && o !== B.shooter && rebLongMan(o)).sort((x, y) => rebRead(y) - rebRead(x))[0] === p) aiGo(p, lm[0], lm[1], true); }      /* (0.49) the long one off a three */
   } else if (hasBall) {
     a.hold += dt;
     if (a.postT > 0 && p.st === 'free') {      // backing a smaller man down: to the rim for a drop step, or a hook from where the clock runs out
@@ -1440,7 +1442,7 @@ function stepBall(dt) {
       for (const p of M_.P) {
         if (p.st !== 'free' && p.st !== 'jump') continue; const reach = p.H * 1.3 + p.y + 0.12 + 0.06 * bt(p, 'eminent');
         if (Math.hypot(p.x - B.pos.x, p.z - B.pos.z) > (p.diveT > 0 ? 1.35 : 0.8) + 0.05 * bt(p, 'eminent') || B.pos.y > reach) continue;
-        let s = nAtt(p, 'reb') + Math.random() * 0.5 + (p.st === 'jump' ? 0.3 : 0) + p.H * 0.2; if (p.diveT > 0) s += 0.7; if (B.rebound) { s += px(p, 'reb'); if (p.box) s += 0.18; for (const o of M_.P) if (o.team !== p.team && o.box && dist(o, p) < 1.3 && dHoop(o) < dHoop(p)) { s -= 0.22; break; } }      /* sealed off behind a box-out */
+        let s = nAtt(p, 'reb') + Math.random() * 0.5 + (MT.arcade ? (p.st === 'jump' ? 0.3 : 0) : rebJump(p)) + p.H * 0.2;      /* (0.49) timing: high in his jump */ if (p.diveT > 0) s += 0.7; if (B.rebound) { s += px(p, 'reb'); if (p.box) s += 0.18; for (const o of M_.P) if (o.team !== p.team && o.box && dist(o, p) < 1.3 && dHoop(o) < dHoop(p)) { s -= 0.22; break; } }      /* sealed off behind a box-out */
         if (s > tb[p.team]) tb[p.team] = s; if (s > bs) { bs = s; best = p; }
       }
       if (!best && M_.looseT > 6) best = M_.P.slice().sort((a, b) => Math.hypot(a.x - B.pos.x, a.z - B.pos.z) - Math.hypot(b.x - B.pos.x, b.z - B.pos.z))[0];
@@ -1449,13 +1451,15 @@ function stepBall(dt) {
       if (best && (!B.rebound || B.pos.y < 1.3) && !M_.arcade && tb[0] > -9 && tb[1] > -9 && Math.abs(tb[0] - tb[1]) < 0.16 && M_.time - (M_.tieAt || -99) > 12 && M_.phase === 'live') {
         M_.tieAt = M_.time; if (M_.arrow === undefined) M_.arrow = 1 - best.team; const tm = M_.arrow; M_.arrow = 1 - tm; sfxM('whistle'); call('TIE UP', 'Arrow: ' + (tm === M_.me.team ? 'your ball' : 'their ball'), '#fff', 1.3); for (const q of M_.P) if (Math.hypot(q.x - B.pos.x, q.z - B.pos.z) < 1) floatTxt(q, 'TIE UP', '#fff'); deadBall(tm); best = null; }
       // in a crowd at the top of his jump he cannot hold it: he tips it out to a teammate
+      if (best && B.rebound && !B.tipped && best.st === 'jump' && M_.P.some(o => o.team !== best.team && dist(o, best) < 1.0) && Math.random() < 0.3 && rebAlive(best)) best = null;      /* (0.49) kept it alive */
       if (best && B.rebound && !B.tipped && best.st === 'jump' && M_.P.some(o => o.team !== best.team && dist(o, best) < 1.0) && Math.random() < 0.3) {
         const m = M_.P.filter(q => q.team === best.team && q !== best).sort((x, y) => dist(x, best) - dist(y, best))[0];
         if (m) { B.tipped = true; const dx = m.x - B.pos.x, dz = m.z - B.pos.z, l = Math.hypot(dx, dz) || 1, v = Math.min(6, l * 1.4 + 1.5); B.vel.set(dx / l * v, 3.4, dz / l * v); B.t = 0; floatTxt(best, 'TIPPED OUT', '#fff'); sfxM('bounce'); best = null; } }
+      if (best && B.rebound) { const rv = rebRip(best); if (rv) best = rv; }      /* (0.49) off his hands */
       if (best) {
         if (best.diveT > 0) { best.slowT = Math.max(best.slowT || 0, 0.55); best.diveT = 0; if (best.user) floatTxt(best, 'GOT IT', '#3dffa0'); addBrav(best, 0.06); best.stats.dive = (best.stats.dive || 0) + 1; }
         const wasOff = M_.off === best.team;
-        if (B.rebound) { best.rebT = 0.9; best.stats.reb++; if (best.box) best.stats.box = (best.stats.box || 0) + 1; addBrav(best, 0.05); if (best.user) floatTxt(best, wasOff ? 'OFFENSIVE BOARD' : best.box ? 'BOXED OUT · BOARD' : 'BOARD', '#fff'); if (wasOff) { best.putT = 2; M_.clock = 14; } }
+        if (B.rebound) { best.rebT = 0.9; best.stats.reb++; if (best.box) best.stats.box = (best.stats.box || 0) + 1; addBrav(best, 0.05); if (best.user) floatTxt(best, wasOff ? 'OFFENSIVE BOARD' : best.box ? 'BOXED OUT · BOARD' : best.st === 'jump' && best.y > 0.4 ? 'SKIED FOR IT' : 'BOARD', '#fff'); if (wasOff) { best.putT = 2; M_.clock = 14; } }
         const wasReb = B.rebound, air = best.st === 'jump';
         { const fx = Math.sin(best.face), fz = Math.cos(best.face), lat = (B.pos.x - best.x) * -fz + (B.pos.z - best.z) * fx; best.grab = { t: 0, dur: best.diveT > 0 ? 0.42 : 0.32, fx: B.pos.x, fy: B.pos.y, fz: B.pos.z, h: B.pos.y - best.y, side: lat > 0.08 ? 1 : lat < -0.08 ? -1 : 0 }; }      /* he has to get his hands on it: a scoop off the floor, a catch, a board pulled down */
         give(best); changePoss(best.team); B.rebound = false; B.assist = null; best.ai.hold = 0; best.ai.tick = 0.3;

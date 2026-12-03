@@ -426,3 +426,11 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - How much a defender plays it grows with court level and IQ: SIDE COURT hardly at all, MAIN COURT about half, KINGS COURT all of it. Never in arcade, never for your own man (you play your own D).
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
+
+## 0.49 — rebounding depth (src/rebound.js)
+- READ THE MISS: while the shot is up, a good rebounder (Rebounding, IQ, level) reads it off the shooter's hand. Short (front rim) comes back out toward the shooter, long (back iron) goes over to the far side and low, an about-right miss spreads out in front of the rim, and all of it is longer off longer shots. The spots are fitted to 90 real misses from the wing; the read spot is about 0.6 m nearer where misses come down than the old spot. A bad rebounder just goes to the front of the rim like before.
+- THE LONG ONE: on a three, the best-reading teammate who isn't chasing hangs at the long-rebound spot (about 4.6 m out on the shooter's side).
+- TIMING: high in your jump when you get there beats on the way up or down (a mistimed jump is only a little better than standing). A high one on your board: SKIED FOR IT.
+- OFF HIS HANDS: a stronger man (Strength, Rebounding, against the board man's Strength, Rebounding, a bit of Handle) right on a rebounder can RIP IT AWAY, up to 30%. Counts as contact (THE BOOK: "Ripped a board away", opens TALK).
+- KEPT IT ALIVE: up in traffic on the offensive glass, near the rim, and he can't hold it: he taps it up to himself instead of tipping it out.
+- Not in arcade. Tests: reb49.mjs (7 checks).

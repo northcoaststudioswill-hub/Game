@@ -12,7 +12,7 @@ const bookOn = p => typeof vipOn === 'function' && vipOn(p) && !MT.practice;
 function bookJump(o, tm, blk) { if (!bookOn(o)) return; const d = bookData().d; d.jt[tm >= 0.6 || blk ? 0 : o.t < 0.31 ? 1 : 2]++; }      /* block tries: on time, early, late */
 function bookSteal(p, ok) { if (!bookOn(p)) return; const d = bookData().d; d.st[1]++; if (ok) d.st[0]++; if (p.laneJump) d.lj++; }
 // (0.45) contact won and lost, by kind
-const BOOK_CT = { armbar: 'Arm bars', rip: 'Rip throughs', handcheck: 'Hand checks', ride: 'Shoulder rides', chest: 'Chest-ups', bull: 'Ran through him', box: 'Box-outs', spin: 'Spun off a box', swim: 'Fought through on a cut', reroute: 'Rerouted a cutter', seal: 'Post seals', front: 'Fronted the post', scrum: 'Scrums' };
+const BOOK_CT = { boardrip: 'Ripped a board away', armbar: 'Arm bars', rip: 'Rip throughs', handcheck: 'Hand checks', ride: 'Shoulder rides', chest: 'Chest-ups', bull: 'Ran through him', box: 'Box-outs', spin: 'Spun off a box', swim: 'Fought through on a cut', reroute: 'Rerouted a cutter', seal: 'Post seals', front: 'Fronted the post', scrum: 'Scrums' };
 function bookContact(p, kind, win) { if (!bookOn(p)) return; const d = bookData().d, c = d.ct || (d.ct = { w: 0, l: 0, k: {} }); if (win) c.w++; else c.l++; const a = c.k[kind] || (c.k[kind] = [0, 0]); a[win ? 0 : 1]++; }
 function bookPlay(p, k) { if (!bookOn(p)) return; const d = bookData().d; d.pl[k] = (d.pl[k] || 0) + 1; }
 // after a game: totals, by mode, the log, highs
