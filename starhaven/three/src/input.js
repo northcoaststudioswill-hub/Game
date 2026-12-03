@@ -14,7 +14,7 @@
   I.take = n => { if (press[n] !== undefined && now() - press[n] <= 0.25) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
   const KEY = { Digit1: 'paint1', Digit2: 'paint2', Digit3: 'paint3', KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', KeyQ: 'paint', Escape: 'pause' };
-  const HOLD = { KeyB: 'bow' };
+  const HOLD = { KeyB: 'bow', KeyJ: 'attack' };
 
   // a short rumble on the controller, if it has one and the setting is on
   I.rumble = function (strong, ms) { if (!S.settings.rumble || I.device !== 'pad' || !I.pad) return; const v = I.pad.vibrationActuator; if (!v || !v.playEffect) return; try { v.playEffect('dual-rumble', { duration: ms || 120, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, strong * 0.7) }); } catch (e) {} };
@@ -86,6 +86,7 @@
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       const bowHeld = !!((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.3));   // Y or the left trigger, either one held
       I.held.bow = !nav && (bowHeld || !!keys.KeyB);
+      I.held.attack = !nav && (!!(gp.buttons[2] && gp.buttons[2].pressed) || !!(gp.buttons[7] && gp.buttons[7].pressed) || !!keys.KeyJ);   // held: the charged cut
       gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav) { if (!/^(up|down|left|right)$/.test(a)) I.press(a); else if (a === 'up') S.ui.tipAgain(); else if ((a === 'left' || a === 'right') && !(S.paint && S.paint.cycle(a === 'left' ? -1 : 1)) && S.cam.lock) S.cam.switchLock(a === 'left' ? -1 : 1); } } }   /* in play the d-pad: up repeats the last tip, left and right move the lock */ padPrev[i] = b.pressed; });
       { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
         if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat

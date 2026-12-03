@@ -886,6 +886,68 @@
     const ty = k < 0.22 ? cy + (ball - cy) * dive : k < 0.74 ? ball : ball + (cy * 0.82 - ball) * rise;
     return { rx: wrapA(t * TAU), ry: Math.sin(t * Math.PI) * 0.35, rz: Math.sin(t * Math.PI) * 0.45, cy, ty };
   }
+  // ---- Wren's own moves, each its own shape (k runs 0..1 through the move). Each returns lean and bob (in heights),
+  // and, for the ones that turn or leave the ground, a whole-body turn round her hips (as the acrobatics do)
+  const ease3 = x => 1 - Math.pow(1 - x, 3);
+  const MOVE = {
+    // a written stroke: the brush hand up and across her body, then one fast stroke down and out, the other palm open
+    // in front guiding it, side-on; she holds the finished stroke a beat
+    paint(fig, k, set) { const w = sm(seg(k, 0, 0.32)), s = ease3(seg(k, 0.34, 0.52)), back = sm(seg(k, 0.75, 1));
+      set('shR', -1.0 - 1.5 * w + 1.6 * s + 0.4 * back, 0.75 * w - 1.6 * s + 0.4 * back, -0.15 - 0.55 * s); set('elR', -1.2 * w - 0.25 + 0.3 * s); set('wrR', -0.5 * w + 0.6 * s, 0, 0.3 - 0.8 * s);
+      set('shL', -1.35 * (1 - back * 0.6), -0.45, 0.25); set('elL', -0.35 - 0.6 * back); set('wrL', -0.9, 0, 0);
+      set('hips', 0, 0.3 * w - 0.35 * s, 0); set('spine', 0.08 + 0.1 * s, 0.55 * w - 0.85 * s, 0); set('chest', 0, 0.2 * w - 0.3 * s, 0); set('neck', 0.05, -0.3 * w + 0.45 * s, 0);
+      set('hipR', -0.55 - 0.2 * s); set('kneeR', 0.7 + 0.2 * s); set('ankR', -0.2); set('hipL', 0.5); set('kneeL', 0.25); set('ankL', 0.1);
+      return { lean: 0.06 + 0.1 * s, bob: -0.04 - 0.03 * s, snap: k > 0.33 && k < 0.5 }; },
+    // out of the roll, up through the guard: low, both blades trailing, then everything thrown upward, a knee driven up
+    rise(fig, k, set) { const c = sm(seg(k, 0, 0.26)) * (1 - seg(k, 0.26, 0.36)), u = ease3(seg(k, 0.28, 0.48)), land = sm(seg(k, 0.62, 1)), hop = Math.sin(seg(k, 0.3, 0.66) * Math.PI);
+      const arm = -0.2 + 0.9 * c * (1 - u) - 3.1 * u * (1 - land * 0.55);
+      set('shR', arm, 0.2, -0.35 + 0.15 * u); set('shL', arm + 0.15, -0.2, 0.35 - 0.15 * u); set('elR', -0.5 * (1 - u) - 0.15); set('elL', -0.5 * (1 - u) - 0.15); set('wrR', 0.6 * u, 0, 0); set('wrL', 0.6 * u, 0, 0);
+      set('spine', 0.45 * c - 0.3 * u * (1 - land), 0, 0); set('chest', 0.15 * c - 0.15 * u, 0, 0); set('neck', -0.2 * c - 0.25 * u * (1 - land), 0, 0);
+      set('hipR', -0.9 * c - 1.1 * u * (1 - land) - 0.3 * land); set('kneeR', 1.5 * c + 1.4 * u * (1 - land) + 0.4 * land); set('hipL', -0.6 * c + 0.25 * u); set('kneeL', 1.3 * c + 0.1 * u + 0.2 * land); set('ankL', 0.3 * u);
+      return { lean: 0.2 * c - 0.14 * u * (1 - land), bob: -0.13 * c + 0.1 * hop - 0.04 * land, snap: k > 0.27 && k < 0.42 }; },
+    // out of the cartwheel, a wheel kick: one turn on the standing foot, the other leg out straight, the blades wide
+    wheel(fig, k, set) { const H = fig.H, hipY = fig.J.hips.position.y, t = sm(seg(k, 0.06, 0.66)), out = Math.sin(seg(k, 0.04, 0.8) * Math.PI), land = sm(seg(k, 0.7, 1));
+      set('hipR', -0.25 * out, 0, -1.45 * out); set('kneeR', 0.15 + 0.6 * (1 - out)); set('ankR', 0.4 * out); set('hipL', -0.25); set('kneeL', 0.35 + 0.25 * land); set('ankL', 0.2);
+      set('shR', -0.4, 0, -1.35 * out - 0.3); set('shL', -0.6, 0, 1.45 * out + 0.3); set('elR', -0.25); set('elL', -0.35); set('wrR', 0, 0, -0.3); set('wrL', 0, 0, 0.3);
+      set('spine', 0.05, 0, 0.12 * out); set('neck', -0.05, 0, -0.1 * out);
+      return { lean: 0.04, bob: -0.02, snap: k > 0.15 && k < 0.5, acro: { rx: 0, ry: -t * TAU, rz: 0.3 * out, cy: hipY, ty: hipY + (0.02 * out - 0.03 * land) * H } }; },
+    // out of the aerial, the falling star: up, knees tucked, both blades high in a reverse grip; then down onto one
+    // knee, both blades driven into the ground in front of her; held; up
+    star(fig, k, set) { const H = fig.H, hipY = fig.J.hips.position.y, up = sm(seg(k, 0, 0.3)), drop = ease3(seg(k, 0.32, 0.46)), rise = sm(seg(k, 0.74, 1)), air = up * (1 - drop);
+      const hold = drop * (1 - rise);
+      set('shR', -3.0 * air - 0.75 * hold - 0.3 * rise, 0, -0.25); set('shL', -3.0 * air - 0.75 * hold - 0.3 * rise, 0, 0.25); set('elR', -0.4 * air - 0.05 * hold - 0.3 * rise); set('elL', -0.4 * air - 0.05 * hold - 0.3 * rise); set('wrR', 0.9 * hold, 0, 0); set('wrL', 0.9 * hold, 0, 0);
+      set('hipR', -1.5 * air - 1.35 * hold - 0.3 * rise); set('kneeR', 2.0 * air + 1.55 * hold + 0.3 * rise); set('hipL', -1.3 * air + 0.05 * hold); set('kneeL', 1.9 * air + 2.25 * hold + 0.2 * rise); set('ankL', 0.9 * hold);
+      set('spine', -0.15 * air + 0.55 * hold + 0.1 * rise, 0, 0); set('chest', 0.15 * hold, 0, 0); set('neck', 0.1 * air - 0.2 * hold, 0, 0);
+      const lift = 0.5 * Math.sin(seg(k, 0, 0.42) * Math.PI) * (k < 0.42 ? 1 : 0);
+      return { lean: 0, bob: 0, snap: k > 0.36 && k < 0.5, acro: { rx: 0.25 * air + 0.15 * hold, ry: 0, rz: 0, cy: hipY, ty: hipY + (lift - 0.24 * hold - 0.05 * rise) * H } }; },
+    // cut, cut, a beat, then this: two turns on the spot, both blades out level, a ring of steel round her
+    whirl(fig, k, set) { const H = fig.H, hipY = fig.J.hips.position.y, w = sm(seg(k, 0, 0.14)), t = ease3(seg(k, 0.12, 0.72)), land = sm(seg(k, 0.72, 1)), out = (1 - w * 0.5) * (1 - land * 0.6);
+      set('shR', -0.25 - 0.6 * w * (1 - t), 0.4 * w * (1 - t), -1.45 * out); set('shL', -0.25 - 0.4 * w * (1 - t), -0.4 * w * (1 - t), 1.45 * out); set('elR', -0.15 - 1.2 * w * (1 - t)); set('elL', -0.15 - 1.2 * w * (1 - t)); set('wrR', 0, 0, -0.25); set('wrL', 0, 0, 0.25);
+      set('spine', 0.1, 0.5 * w * (1 - t), 0); set('neck', 0, -0.3 * w * (1 - t), 0);
+      set('hipR', -0.45); set('kneeR', 0.7); set('hipL', 0.15); set('kneeL', 0.55); set('ankL', 0.15);
+      return { lean: 0.08, bob: -0.07, snap: k > 0.14 && k < 0.6, acro: { rx: 0.06, ry: -t * TAU * 2 + 0.5 * w * (1 - t), rz: 0, cy: hipY, ty: hipY - 0.07 * H } }; },
+    // the charge (held): coiled low and side-on, the blade drawn right back, the other out in front as a guard; the
+    // longer she holds the lower and tighter, a tremble at the top
+    charge(fig, k, set, a, st) { const c = sm(seg(k, 0, 0.35)), deep = sm(seg(k, 0.35, 1)), tr = k >= 1 ? Math.sin(st.t * 31) * 0.015 : 0;
+      set('shR', 0.55 * c + 0.15 * deep + tr, -0.3, -0.55 - 0.1 * deep); set('elR', -1.1 - 0.3 * deep); set('wrR', 0, 0, 0.5);
+      set('shL', -1.15 - 0.15 * deep, -0.55, 0.15); set('elL', -1.35); set('wrL', 0.2, 0, 0);
+      set('hips', 0, 0.35 * c, 0); set('spine', 0.18 + 0.1 * deep, 0.6 * c + 0.15 * deep, 0); set('chest', 0, 0.2 * c, 0); set('neck', -0.1, -0.7 * c - 0.15 * deep, 0);
+      set('hipR', -0.85 - 0.2 * deep); set('kneeR', 1.3 + 0.35 * deep); set('ankR', -0.35); set('hipL', 0.65 + 0.15 * deep); set('kneeL', 0.45 + 0.2 * deep); set('ankL', 0.25);
+      return { lean: 0.2 + 0.08 * deep, bob: -0.09 - 0.05 * deep + tr * 0.3 }; },
+    // let go: one long stride through them, the blade swept across, then a slide to a stop, low, blade out to the side
+    lunge(fig, k, set) { const go = ease3(seg(k, 0, 0.12)), sw = ease3(seg(k, 0.1, 0.32)), stop = sm(seg(k, 0.4, 0.75)), up = sm(seg(k, 0.8, 1));
+      set('shR', -0.4 - 1.3 * go + 0.1 * stop, 0.9 * go - 2.4 * sw, -0.4 - 0.6 * sw * (1 - up)); set('elR', -0.9 * (1 - sw) - 0.1); set('wrR', 0, 0, -0.5 * sw);
+      set('shL', 0.9 * go * (1 - stop) - 0.4 * stop, 0, 0.35 + 0.4 * stop); set('elL', -0.6);
+      set('spine', 0.35 * go * (1 - stop) + 0.15 * stop, -0.3 * go + 0.7 * sw * (1 - up), 0); set('neck', -0.25 * go, 0.5 * sw * (1 - up), 0);
+      set('hipR', -1.2 * go * (1 - stop) - 0.7 * stop * (1 - up)); set('kneeR', 0.5 * go + 0.8 * stop * (1 - up)); set('hipL', 0.95 * go * (1 - stop) + 0.75 * stop * (1 - up)); set('kneeL', 0.3 + 0.2 * stop); set('ankL', 0.3 * stop);
+      return { lean: 0.45 * go * (1 - stop) + 0.18 * stop * (1 - up), bob: -0.05 * go - 0.07 * stop * (1 - up), snap: k > 0.1 && k < 0.34 }; },
+    // painted out of a cut: a backhand sweep, chest high, wide, and the other palm pushed out after it to send it
+    stroke(fig, k, set) { const w = sm(seg(k, 0, 0.22)), s = ease3(seg(k, 0.22, 0.4)), push = ease3(seg(k, 0.3, 0.46)), back = sm(seg(k, 0.7, 1));
+      set('shR', -1.35 + 0.3 * back, 1.1 * w - 2.6 * s + 1.2 * back, 0.1 * w - 0.6 * s); set('elR', -0.9 * w * (1 - s) - 0.15); set('wrR', 0, 0, 0.4 * w - 0.7 * s);
+      set('shL', -0.5 - 1.05 * push * (1 - back * 0.7), -0.2 * push, 0.2); set('elL', -1.3 * (1 - push) - 0.1); set('wrL', -1.2 * push, 0, 0);
+      set('hips', 0, 0.35 * w - 0.4 * s, 0); set('spine', 0.1, 0.7 * w - 1.0 * s, 0); set('chest', 0, 0.25 * w - 0.3 * s, 0); set('neck', -0.05, -0.4 * w + 0.6 * s, 0);
+      set('hipR', -0.7); set('kneeR', 0.95); set('ankR', -0.3); set('hipL', 0.55); set('kneeL', 0.2); set('ankL', 0.1);
+      return { lean: 0.1 + 0.06 * push, bob: -0.06, snap: k > 0.22 && k < 0.42 }; } };
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
     { const cam = S.gfx.camera, far = cam ? cam.position.distanceTo(fig.group.position) : 0, lod = far > (S.gfx.T ? S.gfx.T.ink : 18) ? 1 : 0; fig.far = far;   // further than this, no outlines: half the draws, and nobody can see them
@@ -1006,7 +1068,8 @@
     }
     // ---- what they are doing, over the top
     const m = a.mode, k = a.k || 0;
-    if (m === 'attack') {   // a coil, the cut whipping through, the follow-through. Cuts alternate sides; the third is overhead
+    if (m === 'attack' && a.move && MOVE[a.move]) { const r = MOVE[a.move](fig, S.clamp(k, 0, 1), set, a, st); lean = r.lean || 0; bob = (r.bob || 0) * H; st.snap = !!r.snap; if (r.acro) acro = r.acro; }
+    else if (m === 'attack') {   // a coil, the cut whipping through, the follow-through. Cuts alternate sides; the third is overhead
       // anime timing: a quick coil that settles and holds a beat, the cut snapping through in a few frames, then the
       // impact pose held (drifting on a little into the follow-through) before she recovers
       const side = (a.combo || 0) % 2 ? -1 : 1, x1 = S.clamp(k / 0.2, 0, 1), x2 = S.clamp((k - 0.21) / 0.09, 0, 1), u = 1 - Math.pow(1 - x1, 3), v = 1 - Math.pow(1 - x2, 4) + 0.1 * S.smooth(S.clamp((k - 0.3) / 0.35, 0, 1)), n = side > 0 ? 'R' : 'L', oo = side > 0 ? 'L' : 'R';

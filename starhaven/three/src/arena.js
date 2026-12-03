@@ -46,7 +46,7 @@
 
   // ---------------------------------------------------------------- the log: what she did, how long it took, what it did
   let log = [], marks = [], stats = null, ft = 0, prev = null, lastHit = -9, chain = 0, perfect0 = 0, foes = [], killed = new WeakSet(), dirty = true;
-  const DODGE = { roll: 'shoulder roll', cart: 'cartwheel', aerial: 'front aerial', flip: 'flip' }, SPECIAL = { rise: 'rising cut', wheel: 'wheel', star: 'star cut' };
+  const DODGE = { roll: 'shoulder roll', cart: 'cartwheel', aerial: 'front aerial', flip: 'flip' }, SPECIAL = { rise: 'rising cut', wheel: 'wheel kick', star: 'falling star', whirl: 'whirl (cut, cut, beat, cut)', lunge: 'charged lunge' };
   const fresh = () => ({ cuts: 0, landed: 0, dmg: 0, blocked: 0, taken: 0, kos: 0, parries: 0, perfects: 0, dodges: 0, arrows: 0, full: 0, paints: 0, specials: 0, counters: 0, kills: 0, best: 0 });
   function note(type, text, extra) { const e = Object.assign({ t: +ft.toFixed(2), type, text }, extra || {}); log.push(e); if (log.length > 400) log.shift(); dirty = true; return e; }
   const foeName = w => { if (!w) return 'something'; if (w.name) return w.name.charAt(0) + w.name.slice(1).toLowerCase(); const o = { spar: w.who || 'Garrick', drowned: 'Drowned warden', captain: 'Warden Captain', glassling: 'Glassling', wisp: 'Ash wisp', walker: 'Ash walker', brute: 'Shielded brute', hound: 'Hound', tidecaller: 'Tidecaller' }[w.kind]; return o ? o.charAt(0).toUpperCase() + o.slice(1) : 'Wolf'; };
@@ -58,7 +58,7 @@
     if (hooked) return; hooked = true; const a = A(); origHurtWolf = a.hurtWolf; origHurtPlayer = a.hurtPlayer; origEvent = S.story.event; origCallerEnd = S.story.vaultCallerEnd;
     a.hurtWolf = function (w, dmg, nx, nz, o) { if (!Ar.on) return origHurtWolf.apply(this, arguments); o = o || {}; const hp = w.hp, r = origHurtWolf.apply(this, arguments), p = A().player;
       if (r === false || w.hp >= hp) { if (!o.ward) { stats.blocked++; note('block', 'Blocked by ' + foeName(w) + (o.arrow ? ' (arrow)' : '') + ' while ' + w.state); } return r; }
-      const d = +(hp - w.hp).toFixed(2), tags = [o.arrow ? (o.fin ? 'full-draw arrow' : 'arrow') : null, o.ward ? 'ward' : null, o.special ? SPECIAL[o.special] : null, o.fin && !o.arrow ? 'finisher' : null, o.ctr ? 'COUNTER' : null].filter(Boolean);
+      const d = +(hp - w.hp).toFixed(2), tags = [o.arrow ? (o.fin ? 'full-draw arrow' : 'arrow') : null, o.ward ? 'ward' : null, o.special ? SPECIAL[o.special] : null, o.stroke ? 'written stroke' : null, o.fin && !o.arrow ? 'finisher' : null, o.ctr ? 'COUNTER' : null].filter(Boolean);
       if (!o.ward && !o.arrow) stats.landed++; stats.dmg += d; if (o.ctr) stats.counters++; chain = ft - lastHit < 1.6 ? chain + 1 : 1; lastHit = ft; stats.best = Math.max(stats.best, chain);
       note('hit', 'Hit ' + foeName(w) + ' −' + d + (tags.length ? ' (' + tags.join(', ') + ')' : '') + ' · ' + Math.max(0, +w.hp.toFixed(1)) + '/' + w.maxHp + (chain > 1 ? ' · chain ' + chain : ''), { wren: p.state + (p.state === 'attack' ? ' ' + (p.combo + 1) : '') });
       return r; };
@@ -73,6 +73,9 @@
   // what she is doing now, as a move: a new entry whenever it changes
   function moveOf(p) {
     if (p.state === 'attack') return { key: 'a' + p.st, label: (p.special ? (SPECIAL[p.special] || p.special) : 'cut ' + (p.combo + 1)) + (p.counter > 0 ? ' (counter ready)' : ''), kind: 'cut' };
+    if (p.state === 'charge') return { key: 'c' + p.st, label: 'charging' + (p.lvl ? ' (level ' + p.lvl + ')' : ''), kind: 'charge' };
+    if (p.state === 'lunge') return { key: 'l' + p.st, label: 'charged lunge (level ' + p.lvl + ')', kind: 'cut' };
+    if (p.state === 'stroke') return { key: 's' + p.st, label: 'written stroke (paint out of a cut)', kind: 'paint' };
     if (p.state === 'roll') return { key: 'r' + p.st, label: DODGE[p.rollStyle] || 'dodge', kind: 'dodge' };
     if (p.state === 'parry') return { key: 'p' + p.st, label: 'parry', kind: 'parry' };
     if (p.state === 'bow') return { key: 'b' + p.st, label: 'bow', kind: 'bow' };
@@ -136,11 +139,12 @@
 
   // ---------------------------------------------------------------- cameras for looking at her
   let cam = 'game', camAng = 0, camDist = 6, orbit = 0;
-  const CAMS = [['game', 'Game'], ['side', 'Side'], ['front', 'Front'], ['back', 'Behind'], ['top', 'Above'], ['orbit', 'Orbit']];
+  const CAMS = [['game', 'Game'], ['profile', 'Her side'], ['side', 'Side of the fight'], ['front', 'Front'], ['back', 'Behind'], ['top', 'Above'], ['orbit', 'Orbit']];
   function analysisCam(dt) {
     if (cam === 'game') return; const c = S.gfx.camera, p = A().player, w = nearest(), t = V(p.pos.x, p.pos.y + 1.0, p.pos.z);
     let axis = w ? Math.atan2(w.pos.x - p.pos.x, w.pos.z - p.pos.z) : p.yaw; if (cam === 'orbit') { orbit += dt * 0.5; axis = orbit; }
     const mid = w && cam === 'side' ? V((p.pos.x + w.pos.x) / 2, p.pos.y + 1.0, (p.pos.z + w.pos.z) / 2) : t, sep = w && cam === 'side' ? Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) : 0;
+    if (cam === 'profile') { const a2 = p.yaw + Math.PI / 2 + camAng, d2 = camDist * 0.7; c.position.set(t.x + Math.sin(a2) * d2, t.y + 0.15, t.z + Math.cos(a2) * d2); c.lookAt(t.x, t.y - 0.1, t.z); return; }
     const off = { side: Math.PI / 2, front: 0, back: Math.PI, top: 0, orbit: 0 }[cam] + camAng, a = axis + off, d = camDist + sep * 0.6;
     if (cam === 'top') { c.position.set(t.x + 0.01, t.y + d * 1.6, t.z - 0.01); c.up.set(Math.sin(axis), 0, Math.cos(axis)); c.lookAt(t); c.up.set(0, 1, 0); return; }
     const look = cam === 'side' ? mid : t; c.position.set(look.x + Math.sin(a) * d, look.y + 0.5, look.z + Math.cos(a) * d); c.lookAt(look);
