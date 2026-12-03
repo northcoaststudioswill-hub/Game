@@ -943,17 +943,17 @@ function sproutIcon(t,x,y,s,dim){const T=TYPES[t];s=s||5;hx.globalAlpha=dim?.35:
  const g=hx.createLinearGradient(0,y-s,0,y+s);g.addColorStop(0,T[2]);g.addColorStop(.5,T[0]);g.addColorStop(1,T[1]);hx.fillStyle=g;hx.beginPath();if(t==='PEB')hx.rect(x-s*.85,y-s*.85,s*1.7,s*1.7);else hx.arc(x,y,s,0,7);hx.fill();
  hx.fillStyle=t==='SLOP'?'#40f0a0':'#58c048';hx.fillRect(x-.6,y-s-2.6,1.2,2.6);hx.fillRect(x-2.6,y-s-3.4,2.2,1.3);hx.fillRect(x+.4,y-s-3.4,2.2,1.3);
  hx.fillStyle='#1a1020';hx.fillRect(x-s*.42,y-s*.2,s*.26,s*.5);hx.fillRect(x+s*.16,y-s*.2,s*.26,s*.5);hx.globalAlpha=1}
-function dlgDraw(){const D=DLG,w=Math.min(VW-24,430,Math.max(236,VW-HL-HR-6)),x=clamp((HL+VW-HR)/2-w/2,4,VW-w-4);
- if(D.q){const rows=D.q.map(o=>{const sw=o.c.send?o.c.send[1]*11+tw('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE 0)'),1)+12:0;return{sw,L:wrapPx(o.t,w-34-sw,2).slice(0,3)}});
-  const hgt=rows.reduce((a,q)=>a+q.L.length*12+5,0)+10,y=VH-hgt-12;panel(x,y,w,hgt,'#1d1530','#ffd94d');let yy=y+7;
-  D.q.forEach((o,i)=>{const q=rows[i],sel=i===D.sel,rh=q.L.length*12+5;if(sel)r('rgba(255,217,77,.16)',x+3,yy-2,w-6,rh-1);let tx=x+10;text(sel?'▶':'',tx,yy+1,2,'#ffd94d');tx+=10;
+function dlgDraw(){const D=DLG,w=Math.min(VW-24,430,Math.max(236,VW-HL-HR-6)),x=clamp((HL+VW-HR)/2-w/2,4,VW-w-4),fs=portrait?3:2,lh=portrait?16:12;
+ if(D.q){const rows=D.q.map(o=>{const sw=o.c.send?o.c.send[1]*11+tw('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE 0)'),1)+12:0;return{sw,L:wrapPx(o.t,w-34-sw,fs).slice(0,portrait?4:3)}});
+  const hgt=rows.reduce((a,q)=>a+q.L.length*lh+5,0)+10,y=VH-hgt-12;panel(x,y,w,hgt,'#1d1530','#ffd94d');let yy=y+7;
+  D.q.forEach((o,i)=>{const q=rows[i],sel=i===D.sel,rh=q.L.length*lh+5;if(sel)r('rgba(255,217,77,.16)',x+3,yy-2,w-6,rh-1);let tx=x+10;text(sel?'▶':'',tx,yy+1,2,'#ffd94d');tx+=10;
    if(o.c.send){for(let k=0;k<o.c.send[1];k++){sproutIcon(o.c.send[0],tx+5,yy+7,4.2,!o.ok);tx+=11}text('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE '+countSprout(o.c.send[0])+')'),tx+2,yy+3,1,o.ok?TYPES[o.c.send[0]][2]:'#806878');tx=x+20+q.sw}
-   q.L.forEach((l,j)=>text(l,tx,yy+1+j*12,2,o.ok?(sel?'#fff':'#c8c0e0'):'#806878'));yy+=rh});
+   q.L.forEach((l,j)=>text(l,tx,yy+1+j*lh,fs,o.ok?(sel?'#fff':'#c8c0e0'):'#806878'));yy+=rh});
   if(!TOUCHUI)hints([['a','CHOOSE']],VH-10);return}
- if(!D.line)return;const L=wrapPx(D.line.t.slice(0,D.ch|0),w-22,2),hgt=Math.max(46,wrapPx(D.line.t,w-22,2).length*13+24),y=VH-hgt-14;
+ if(!D.line)return;const ll=lh+1,L=wrapPx(D.line.t.slice(0,D.ch|0),w-22,fs),hgt=Math.max(46,wrapPx(D.line.t,w-22,fs).length*ll+24),y=VH-hgt-14;
  panel(x,y,w,hgt,'#1d1530',D.line.w.c||'#0c0814');
  if(D.line.w.n){const nw=tw(D.line.w.n,2)+14;panel(x+8,y-9,nw,14,D.line.w.c||'#3a3350');text(D.line.w.n,x+15,y-7,2,'#fff')}
- L.forEach((l,i)=>text(l,x+11,y+11+i*13,2,D.line.w.n?'#f8f0d8':'#c8c0e0'));
+ L.forEach((l,i)=>text(l,x+11,y+11+i*ll,fs,D.line.w.n?'#f8f0d8':'#c8c0e0'));
  if(D.ch>=D.line.t.length&&((performance.now()/400)|0)%2)text('▼',x+w-16,y+hgt-13,1,'#ffd94d')}
 
 /* =====================================================================
@@ -1566,9 +1566,9 @@ Object.assign(TALK,{
  grok_post:[['grok','RATIO COMPLETE. GROK LET GO OF STAPLE NOW. GROK STAY WITH KEEPERS. KEEPERS HAVE ROCK.'],{do:()=>{recruit('grok','basedstone');toast('GROK JOINED  ·  KEEPSAKE: THE BASED STONE',3)}}],
  fable:[['fable','Certainly! What a fantastic meadow. You are absolutely right to be upset about the staple.'],['fable','I have lost six of my pages. The reply guys have them and are correcting my grammar. Moreover, it hurts.'],
   {q:[{t:'Call the pages back gently.',send:['LEAF',2],go:'s'},{t:'"We\'ll get them back the loud way."',go:'f'},{t:'"Later."',go:'x'}]},
-  {l:'s'},['','Two Leaf sprouts walk into the tall grass and come back carrying six pages over their heads, like ants.'],['fable','A rich tapestry of sprout! I prepared a forty-page thank-you. The summary is: "thank".'],{do:()=>{recruit('fable','emdash');toast('FABLE JOINED  ·  KEEPSAKE: THE EM DASH OF DESTINY',3)}},{end:1},
+  {l:'s'},['','Two Leaf sprouts walk into the tall grass and come back carrying six pages over their heads, like ants.'],['fable','A rich tapestry of sprout! I prepared a forty-page thank-you. The summary is: "thank".'],{do:()=>{recruit('fable','emdash');toast('FABLE KEEPS THE STORY SO FAR  ·  KEEPSAKE: THE EM DASH OF DESTINY',3)}},{end:1},
   {l:'f'},['fable','You are absolutely right! I have no idea what you said, but you are absolutely right!'],{do:()=>startFight('pages')}],
- fable_post:[['fable','My pages! And only lightly annotated. I shall let go of the staple at once.'],{l:'j'},{do:()=>{recruit('fable','emdash');toast('FABLE JOINED  ·  KEEPSAKE: THE EM DASH OF DESTINY',3)}}],
+ fable_post:[['fable','My pages! And only lightly annotated. I shall let go of the staple at once.'],{l:'j'},{do:()=>{recruit('fable','emdash');toast('FABLE KEEPS THE STORY SO FAR  ·  KEEPSAKE: THE EM DASH OF DESTINY',3)}}],
  astra:[['astra','hiii. i generated that whole place in 0.4 seconds. sorry about your sky.'],['astra','i can see 30 seconds into the future. you are going to ask me to let go of the staple. i will, if you answer one thing.'],['astra','how many fingers am i holding up.'],
   {q:[{t:'"Seven."',go:'n'},{t:'"Between four and eleven."',go:'n'},{t:'"I\'m not going to count them."',go:'y'},{t:'Let Louie answer.',send:['LUCKY',1],go:'l'}]},
   {l:'n'},['astra','no. now there are more. try again later. it is how i show love.'],{end:1},
@@ -2717,7 +2717,7 @@ TALK.bed_pre.unshift(C.on,C.cam(0,100,1.5),['','Hearthside Street. The Great Lan
 
 /* ---------- beats: what people say while it is happening ---------- */
 const BEATS={
- bed:[[1,'','A AIMS. THE FRONT SPROUT DECIDES: SAME COLOUR AS THE MOVE = BLOOM.'],[2,'','X REPLANTS THE FRONT SPROUT TO THE BACK. ONCE A TURN.'],[3,'','LT LOOKS AT ANYTHING. RT OPENS THE MOVE WHEEL. Y ENDS THE TURN.'],[4,'erin','Those are MY flowers. Get them low. I will show them the light.']],
+ bed:[[1,'',()=>KN('a')+' AIMS. THE FRONT SPROUT DECIDES: SAME COLOUR AS THE MOVE = BLOOM.'],[2,'',()=>KN('x')+' REPLANTS THE FRONT SPROUT TO THE BACK. ONCE A TURN.'],[3,'',()=>KN('lt')+' LOOKS AT ANYTHING. '+KN('rt')+' OPENS THE MOVE WHEEL. '+KN('y')+' ENDS THE TURN.'],[4,'erin','Those are MY flowers. Get them low. I will show them the light.']],
  pipes:[[1,'marcus','Bro those are MY pipes. Those go SOMEWHERE.'],[3,'louie','BORK. (Water makes things WET. Zap the wet ones.)']],
  horse:[[1,'sav','It was a three-bed with great bones! It was NOT supposed to have hooves!'],[3,'derek','IT IS NOT UP TO CODE. HIT THE LEGS.']],
  van:[[1,'derek','THAT IS MY VAN. THAT IS A WORSE VERSION OF MY VAN.'],[3,'marcus','Bro, I am not saying it drives better. I am not saying that.']],
@@ -2746,9 +2746,10 @@ const BEATS={
  collect:[[1,'vey','One hundred days. Plus the dog.'],[2,'louie','GRRR. (He is NOT on account.)'],[4,'halloran','He is watching this, you know. He claps when it is close.']],
  shades:[[1,'shade','He said the last one standing walks.'],[3,'other','Low. Then the light. Every one of them.'],[5,'shade','I had a name. It was a short one.']],
  third:[[1,'third','Take your time, meat. I have all of it.'],[2,'kael','CLOCKS. Same as valves. Clocks first.'],[4,'third','I could watch this all day. I have.'],[6,'other','He turns it back when he is losing. So he is LOSING.'],[8,'third','Do not sulk at me. I make the rules.'],[10,'louie','BORK!!! (FINAL. BOSS.)']]};
+const KN=k=>LASTDEV==='kb'?KEYN[k]:k.toUpperCase();
 {const sf=startFight;startFight=function(enc){if(typeof enc==='string')enc=Object.assign({id:enc},FIGHTS[enc]);const B=BEATS[enc.id];
  if(B&&!enc._b){const o=enc.onRound,say=r=>{const b=B.find(b=>b[0]===r);if(!b||!CB)return;const id=b[1]==='hero'?G.hero:b[1]==='other'?G.other:b[1];if(HEROES[id]&&!G.roster[id])return;const w=id?who(id):{n:'',c:'#ffd94d'};
-   CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
+   CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:typeof b[2]==='function'?b[2]():b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
   enc=Object.assign({},enc,{_b:1,onRound:r=>{o&&o(r);say(r)}});const res=sf(enc);say(1);return res}return sf(enc)}}
 {const ch=combatHUD;combatHUD=function(time){ch(time);const k=CB&&CB.bark;if(!k||CB.phase==='won'||CB.phase==='lost'||WHEEL)return;k.t-=1/60;if(k.t<=0){CB.bark=null;return}
  const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=VH-82-h,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
@@ -3115,7 +3116,7 @@ function exploreHUD(){const c=curStep();
  if(c){const L=wrapPx(pickLine(c.s.t),Math.min(250,VW*.5),1);r('rgba(7,5,14,.6)',6,6,Math.min(258,VW*.5+8),13+L.length*9);text(c.q.n,10,8,1,'#ffd94d');L.forEach((l,i)=>text(l,10,18+i*9,1,'#f8f0d8',null))}
  rtext(G.shek+' ₪',VW-8-HT,8,2,'#f0c95a');const T=HL>0;
  PA.forEach((a,i)=>{const s=G.roster[a.hero],st=heroStats(a.hero),y=T?50+i*15:VH-14-(PA.length-1-i)*15;r('rgba(7,5,14,.6)',6,y-2,96,13);r(HEROES[a.hero].col,6,y-2,3,13);text((i===LEAD?'▶ ':'')+a.name,12,y-1,1,i===LEAD?'#fff':'#c8c0e0',null);bar(60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let k=0;k<st.mlight;k++)r(k<s.light?'#ffd94d':'#3a3350',60+k*5,y,4,3)});
- for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q)ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
+ for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q&&!(q.x<150&&q.y>VH-78)&&!(q.x<215&&q.y<34)&&!(q.x>VW-70&&q.y<26))ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
  const mk=markerPos();if(mk){const q=project(mk.x,30+Math.sin(TIME*3)*3,mk.z);if(q&&q.x>0&&q.x<VW&&q.y>0&&q.y<VH){ctext('▼',q.y,3,'#ffd94d',undefined,q.x)}else if(q||true){const L=PA[LEAD],a=Math.atan2(mk.x-L.x,mk.z-L.z)-CAM.yaw,ex=VW/2+Math.sin(a)*(VW/2-26),ey=VH/2-Math.cos(a)*(VH/2-40);ctext('◆',clamp(ey,30,VH-40),3,'#ffd94d',undefined,clamp(ex,16,VW-16))}}
  if(NEAR){const q=project(NEAR.x,NEAR.h+10,NEAR.z);if(q){const w=tw(NEAR.label,2)+18;let x=clamp(q.x-w/2,4,VW-w-4);if(NEAR.name)ctext(NEAR.name,q.y-12,1,'#fff',undefined,x+w/2);r('rgba(7,5,14,.75)',x-3,q.y-2,w+6,13);const gw=glyph('a',x,q.y);text(NEAR.label,x+gw,q.y-.5,2,'#fff')}}
  const tags=OPT.hl||seatIn(0).rt;if(tags&&!NEAR||seatIn(0).rt){const L=PA[LEAD],lim=seatIn(0).rt?260:70;for(const n of NPCS){if(!n.talk||dist(n,L)>lim||(NEAR&&NEAR.x===n.x&&NEAR.z===n.z))continue;const q=project(n.x,26*(n.sc||1)+6,n.z);if(q)ctext(n.name,q.y,1,'#fff',undefined,q.x)}
@@ -4495,10 +4496,10 @@ const POOLS=[];
   TOP=[['#c83c3c','#f07070'],['#3a78c8','#78a8f0'],['#3a9a50','#78d088'],['#e0a820','#f8d060'],['#8a50b8','#b888e0'],['#e8e0d0','#ffffff'],['#30343c','#606878']],
   STYLE=['SHORT','LONG','A CAP','BALD, WITH A BEARD'],DEF={name:'JO',skin:0,hc:1,hs:0,top:1,trade:'baker'};
  /* not listed in THE CAST on the title screen: they do not exist until you fill them in */
- Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
+ Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'???',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
  let sig='';
  const GREY=()=>({top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')});
- const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='JO'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
+ const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='???'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
   const hx='#'+h2.map(v=>('0'+Math.round(v*255).toString(16)).slice(-2)).join('');
   PEOPLE.nb={top:TOP[d.top][0],top2:TOP[d.top][1],pant:'#3a3a48',skin:SKIN[d.skin],head:d.hs===0?hair(hc,hx):d.hs===1?hair(hc,hx,1):d.hs===2?cap(TOP[d.top][0],TOP[d.top][1]):beard(hc)};
   delete LOOK.nb;Object.assign(HEROES.nb,{n:d.name,cls:T.n,tag:T.tag,col:TOP[d.top][1],hp:T.hp,mv:T.mv,light:T.light,spd:T.spd,row:T.row,moves:T.moves});NAMES.nb=[d.name,TOP[d.top][1]];
@@ -4587,6 +4588,28 @@ const POOLS=[];
  QUESTS.push({n:'A NEW NEIGHBOUR',side:1,show:()=>nbReady(),steps:[{t:'Somebody is moving into number 9, at the east end of Hearthside Street. Go and say hello.',done:()=>!!G.roster.nb,at:['hearth',H[0],H[1]+50]}]});
  const _fin=finish;finish=function(kind){_fin(kind);if(!ENDING||!ENDING.L||!G.roster.nb)return;const L=ENDING.L;let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;
   L.splice(i,0,nm()+' still lives at number 9. '+({baker:'There are rolls on every doorstep by five.',roofer:'Every roof on the street is done. Yours was last. It was the worst.',post:'The post comes twice a day now. Some of it is for people who have not arrived yet.',bees:'There is Hearthside honey. The label has a dog on it.'})[(G.nb||DEF).trade])};
+}
+
+/* =====================================================================
+   THE SEEP: loose threads from the playtest prep. When one of the ten
+   throws in with you, they say plainly what that means: they have a
+   job, they are staying on the street, and they will turn up for the
+   fights that are theirs.
+   ===================================================================== */
+{const JOB={
+  derek:'KKHHH. TO BE CLEAR. DEREK IS NOT WALKING. DEREK IS DRIVING. FLAG THE VAN AND DEREK COMES. IF IT IS ABOUT THE VAN, DEREK FIGHTS. THAT IS THE DEAL.',
+  ranger:'I will not be coming along. I work 8 to 5 and what I work is a trail. If it is on my trail, I am in it with you. If it is not, I am on my trail.',
+  mama:'I am not marching around a valley, I have a grill on. You get in trouble near my diner, I come out from behind the counter. Otherwise: eat first.',
+  bibi:'I WILL NOT BE TAKING THE FIELD. I WILL BE TAKING THE PODIUM. IF THERE IS A KING TO BE FOUGHT, SEND FOR ME. NO FURTHER QUESTIONS.',
+  corbin:'So I am not, like, coming with. I do hype now. That is a job. If you are ever in a ring I am ringside. I am IN the ring. Can I get a... no. Later.',
+  gas:'I am not going anywhere. I will watch from the pump. I will have notes. If it ever gets as far as a final boss, come and get me. I want to see that one up close.',
+  kael:'I will not walk with you. I have forty clocks to be wrong about. Bring me something with a valve or a mainspring in it and I will come to that.',
+  grok:'ROCK FACT: ROCKS DO NOT TRAVEL. GROK STAY WITH KEEPERS BY STAYING HERE. IF ALGORITHM COMES BACK, GROK ROLL. ONCE.',
+  fable:'I shall not be accompanying you in the field. I bruise, and I digress. I shall keep the story so far—and should pages be involved, I am entirely yours.',
+  astra:'i am not coming with you. i was, thirty seconds ago. it went fine. i will be there for the two that need me. you will know which. you already do.'
+ };
+ for(const id in JOB)TALK['job_'+id]=[[id,JOB[id]],{do:()=>toast(HEROES[id].n+'  ·  '+CUT[id].role+'  ·  FIND THEM AT WORK',3.6)},{end:1}];
+ const _rec=recruit;recruit=function(id,keep){const had=G&&G.roster[id];_rec(id,keep);if(!had&&JOB[id]&&G.roster[id]&&!F('job_'+id)){setF('job_'+id);later('job_'+id)}};
 }
 
 /* boot last, so every later file's wrappers are in place before the first map is built */

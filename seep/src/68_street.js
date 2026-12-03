@@ -38,10 +38,10 @@
   TOP=[['#c83c3c','#f07070'],['#3a78c8','#78a8f0'],['#3a9a50','#78d088'],['#e0a820','#f8d060'],['#8a50b8','#b888e0'],['#e8e0d0','#ffffff'],['#30343c','#606878']],
   STYLE=['SHORT','LONG','A CAP','BALD, WITH A BEARD'],DEF={name:'JO',skin:0,hc:1,hs:0,top:1,trade:'baker'};
  /* not listed in THE CAST on the title screen: they do not exist until you fill them in */
- Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
+ Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'???',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
  let sig='';
  const GREY=()=>({top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')});
- const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='JO'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
+ const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='???'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
   const hx='#'+h2.map(v=>('0'+Math.round(v*255).toString(16)).slice(-2)).join('');
   PEOPLE.nb={top:TOP[d.top][0],top2:TOP[d.top][1],pant:'#3a3a48',skin:SKIN[d.skin],head:d.hs===0?hair(hc,hx):d.hs===1?hair(hc,hx,1):d.hs===2?cap(TOP[d.top][0],TOP[d.top][1]):beard(hc)};
   delete LOOK.nb;Object.assign(HEROES.nb,{n:d.name,cls:T.n,tag:T.tag,col:TOP[d.top][1],hp:T.hp,mv:T.mv,light:T.light,spd:T.spd,row:T.row,moves:T.moves});NAMES.nb=[d.name,TOP[d.top][1]];

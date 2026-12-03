@@ -65,7 +65,7 @@ TALK.bed_pre.unshift(C.on,C.cam(0,100,1.5),['','Hearthside Street. The Great Lan
 
 /* ---------- beats: what people say while it is happening ---------- */
 const BEATS={
- bed:[[1,'','A AIMS. THE FRONT SPROUT DECIDES: SAME COLOUR AS THE MOVE = BLOOM.'],[2,'','X REPLANTS THE FRONT SPROUT TO THE BACK. ONCE A TURN.'],[3,'','LT LOOKS AT ANYTHING. RT OPENS THE MOVE WHEEL. Y ENDS THE TURN.'],[4,'erin','Those are MY flowers. Get them low. I will show them the light.']],
+ bed:[[1,'',()=>KN('a')+' AIMS. THE FRONT SPROUT DECIDES: SAME COLOUR AS THE MOVE = BLOOM.'],[2,'',()=>KN('x')+' REPLANTS THE FRONT SPROUT TO THE BACK. ONCE A TURN.'],[3,'',()=>KN('lt')+' LOOKS AT ANYTHING. '+KN('rt')+' OPENS THE MOVE WHEEL. '+KN('y')+' ENDS THE TURN.'],[4,'erin','Those are MY flowers. Get them low. I will show them the light.']],
  pipes:[[1,'marcus','Bro those are MY pipes. Those go SOMEWHERE.'],[3,'louie','BORK. (Water makes things WET. Zap the wet ones.)']],
  horse:[[1,'sav','It was a three-bed with great bones! It was NOT supposed to have hooves!'],[3,'derek','IT IS NOT UP TO CODE. HIT THE LEGS.']],
  van:[[1,'derek','THAT IS MY VAN. THAT IS A WORSE VERSION OF MY VAN.'],[3,'marcus','Bro, I am not saying it drives better. I am not saying that.']],
@@ -94,9 +94,10 @@ const BEATS={
  collect:[[1,'vey','One hundred days. Plus the dog.'],[2,'louie','GRRR. (He is NOT on account.)'],[4,'halloran','He is watching this, you know. He claps when it is close.']],
  shades:[[1,'shade','He said the last one standing walks.'],[3,'other','Low. Then the light. Every one of them.'],[5,'shade','I had a name. It was a short one.']],
  third:[[1,'third','Take your time, meat. I have all of it.'],[2,'kael','CLOCKS. Same as valves. Clocks first.'],[4,'third','I could watch this all day. I have.'],[6,'other','He turns it back when he is losing. So he is LOSING.'],[8,'third','Do not sulk at me. I make the rules.'],[10,'louie','BORK!!! (FINAL. BOSS.)']]};
+const KN=k=>LASTDEV==='kb'?KEYN[k]:k.toUpperCase();
 {const sf=startFight;startFight=function(enc){if(typeof enc==='string')enc=Object.assign({id:enc},FIGHTS[enc]);const B=BEATS[enc.id];
  if(B&&!enc._b){const o=enc.onRound,say=r=>{const b=B.find(b=>b[0]===r);if(!b||!CB)return;const id=b[1]==='hero'?G.hero:b[1]==='other'?G.other:b[1];if(HEROES[id]&&!G.roster[id])return;const w=id?who(id):{n:'',c:'#ffd94d'};
-   CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
+   CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:typeof b[2]==='function'?b[2]():b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
   enc=Object.assign({},enc,{_b:1,onRound:r=>{o&&o(r);say(r)}});const res=sf(enc);say(1);return res}return sf(enc)}}
 {const ch=combatHUD;combatHUD=function(time){ch(time);const k=CB&&CB.bark;if(!k||CB.phase==='won'||CB.phase==='lost'||WHEEL)return;k.t-=1/60;if(k.t<=0){CB.bark=null;return}
  const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=VH-82-h,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
