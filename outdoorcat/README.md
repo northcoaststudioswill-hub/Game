@@ -525,6 +525,12 @@ out, he is out with you instead.
   limit: a backyard fence (the cat cannot get by) with a thick line of trees behind it; the side streets that go on
   north in real life (the avenue past the plaza among them) stop there. On the town map, past the limit is blank
   parchment behind a dashed TOWN LIMIT line.
+- **Back yards.** About two thirds of the houses have a back yard of their own, out to the property line (halfway to
+  the house behind, or to the street, lot or park): often a fence (wood privacy, white picket or chain link) with a side
+  gate, a patio or deck off the back with a table and umbrella or a grill and chairs, and one or two of: a shed, a swing
+  set, a trampoline, an above-ground pool, raised beds, a sandbox, a doghouse, a fire pit, a clothesline, a playhouse,
+  a kiddie pool, a hammock, compost bins, a bird bath, a vegetable patch, bushes. Fences are perches: jump up and over;
+  the gate is the way in for anything that cannot jump (Louie). No yard is fenced round a pet's bowl.
 - **The highway, in its cut.** The highway runs below the town in a cut with concrete walls and a steel guard rail
   along the top: a cat cannot get down onto it. The north-south street (Whisker St) crosses over it on a bridge with
   a concrete parapet each side (so does the diagonal street that crosses beside it); the fast lanes rush by
@@ -599,6 +605,7 @@ src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, 
 src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
+src/backyards.js the back yards: fences, gates, patios and decks, and what people keep out back
 src/highway.js   the highway in its cut: walls, guard rails, the bridges that carry the streets over it
 src/coop2.js     together, the same game: every solo rule and screen extra for each player, living together, playing Louie
 src/fixes3.js    every building whole: drawn across the whole camera view, built near-first, solid (no glass), clean roofs

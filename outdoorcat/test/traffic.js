@@ -42,7 +42,7 @@ const {chromium}=require('playwright');const path=require('path');
   return{state,caught:!!(RUN.result&&RUN.result.caught)||!!(RUN.inside&&RUN.inside.id==='vet'),out:v.out,secs:Math.round(f/60)}});
  ok(ac.caught,'animal control: the van stopped, the officer got out and caught a cat that stood still ('+ac.secs+'s; off to the vet)');
  /* people */
- const kid=await ev(()=>{fresh();state='raid';RUN.overT=0;const C=__oc.C;C.hp=40;const p=pedSpawnAt('kid',C.x+40,C.y);only.add(p);let held=false;run(60*6,()=>{if(C.held>0)held=true});return{held,hp:C.hp}});
+ const kid=await ev(()=>{fresh();state='raid';RUN.overT=0;const C=__oc.C;C.hp=40;{/* out front, on open ground (back yards have fences now) */const q=nbWalkable(CITY,CITY.home.x,CITY.home.y+24);C.x=q[0];C.y=q[1]}const p=pedSpawnAt('kid',C.x+40,C.y);only.add(p);let held=false;run(60*6,()=>{if(C.held>0)held=true});return{held,hp:C.hp}});
  ok(kid.held&&kid.hp>40,'a kid ran up and picked the cat up to pet it (+'+(kid.hp-40)+' hp, held in place)');
  const dog=await ev(()=>{fresh();const C=__oc.C;const p=pedSpawnAt('dogwalker',C.x+50,C.y);p.dog.x=p.x;p.dog.y=p.y;p.free=true;only.add(p);run(60*4);return{hp:C.hp}});
  ok(dog.hp<60,'a dog on a leash lunged at the cat and bit ('+(60-dog.hp)+')');

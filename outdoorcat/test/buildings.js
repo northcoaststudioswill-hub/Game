@@ -18,5 +18,10 @@ const {chromium}=require('playwright');const path=require('path');
  const g=await ev(()=>{let glass=0;const o=drawT;drawT=function(m){if(CITY.blds.some(B=>B.mesh===m))glass++;return o.apply(this,arguments)};
   const h=CITY.H.find(h=>h.kind==='house'&&Math.hypot(h.x-CITY.home.x,h.y-CITY.home.y)>300&&!mapBlocked(CITY,h.x+h.w/2,h.y-10,6));__oc.OCF.tp(h.x+h.w/2,h.y-10);return new Promise(res=>setTimeout(()=>{drawT=o;res(glass)},600))});
  ok(g===0,'a cat behind a house: the house stays solid (the cat shows through as a silhouette)');
+ const y=await ev(()=>{const B=CITY.backyards,f=(CITY.fences||[]).find(f=>f.ht>=10&&Math.hypot(f.x1-f.x0,f.y1-f.y0)>60);let perch=null;
+  if(f){const mx=(f.x0+f.x1)/2,my=(f.y0+f.y1)/2,v=f.x0===f.x1;__oc.C.x=mx+(v?-8:0);__oc.C.y=my+(v?0:-8);__oc.C.ax=v?1:0;__oc.C.ay=v?0:1;perch=perchNear(CITY,__oc.C)}
+  return{yards:B.yards,houses:CITY.H.filter(h=>h.kind==='house').length,kinds:Object.keys(B.items).length,perch:perch&&perch.perch}});
+ ok(y.yards>y.houses*.5,'back yards behind the houses: '+y.yards+' of '+y.houses+', with '+y.kinds+' kinds of things in them');
+ ok(y.perch==='fence','a back-yard fence is somewhere to jump up onto (and over)');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();
