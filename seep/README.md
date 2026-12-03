@@ -88,6 +88,7 @@ seep/
     52_slip2.js   the slip in the rules: copies, reshuffled fights, Astra's thirty seconds, the scrolling Page
     53_bench.js   the bench: three conversations with each of fourteen people, and BOND
     54_notes.js   the other mornings: seven notes Will and Erin left themselves
+    55_town.js    THE HEARTHSIDE LEAF (reactive newspaper), Derek's lamp, Day 102 epilogues
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -214,6 +215,15 @@ SAY IT TODAY cut into the porch rail (with a choice to say it), VALVES FIRST und
 wide, W + E carved down a whole tree, a commit log / sowing trial on a rock, and a page under a stone signed "us, #411".
 Finding all seven plays a scene and sets `morn_all`: the throne fight starts with one clock already cracked, and
 David has something to say about cutlery. New writing, Will's to keep or strike.
+
+### The street answers back (`55_town.js`)
+
+- **THE HEARTHSIDE LEAF**: a newspaper box on the street. Staff: one sprout. The front page is the three most recent
+  things you did (`H`, 22 headlines keyed on flags).
+- **The lamp**: with Derek recruited, his undelivered parcel is on the kerb. It is addressed to the cellar under
+  everything. At the throne Derek makes David sign for it (he ordered a reading lamp for the evening of a day he never
+  let end). `lamp_signed`: David starts the fight at 90%.
+- **Day 102**: the ending adds a line for everyone you bonded with, for the notes, the porch and the lamp.
 
 ### Cutscenes, camp, places
 
