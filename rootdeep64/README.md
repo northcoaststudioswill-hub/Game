@@ -10,12 +10,20 @@ After editing anything in `src/`, rebuild it with `python3 build.py`.
 
 | | Move | Attack | Cast | Special | Super | Dash | Pause |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Controller | stick / d-pad | A | B | X | Y | any shoulder / trigger | Start |
+| Controller (Hades layout) | left stick / d-pad (right stick aims) | X | B | Y | RT | A | Menu |
 | Keyboard 1 | WASD or arrows | Z / J / Space | X / K | C / I | V / O | Shift / L (or double-tap a direction) | Enter |
 | Keyboard 2 | arrows | `,` | `.` | M | N | `/` | Backspace |
 | Touch | left thumb (floating stick) | A | B | SP | SUPER | DASH | START |
 
 Hold attack and release for a **Heavy**. Attack out of a dash for a **Dash Strike**.
+
+On a controller the Hearth and the chambers use Hades' Xbox layout: X attack, A dash, Y special, B cast,
+RT super (Hades' Call), RB interact (talk, read, touch), Menu pause, View / LB menu, right stick aim.
+Every menu keeps A to choose and B to go back.
+
+Every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or onto the
+Guardian), and the chamber's name, the map of the run and whoever is talking show there, so none of it sits on
+top of a fight. Any button skips it. In a fight, call-outs sit small at the top and talk runs along the bottom edge.
 
 The first device to press A/Start is player 1. Anyone else joins by pressing A on another pad
 (`,` for a second keyboard player) in the Hearth or on CHOOSE YOUR KEEPER. In the Hearth, A talks /

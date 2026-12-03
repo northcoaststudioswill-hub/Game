@@ -136,7 +136,7 @@ const EVENTS=[
  {id:'played_erin',who:'LOUIE',when:()=>RD.charRun&&RD.charRun.ERIN,lines:[['LOUIE',"WHINE. (She went down the hole. He sat on the door the whole time. The door is warm now. He would like that noted.)"]]},
  /* moves */
  {id:'super1',who:'MARCUS',when:()=>stn('supers')>=1,lines:[['MARCUS',"I felt that one through the floor. What was that."],['MARCUS',"No, don't tell me, I want to stay mad."]]},
- {id:'bike',who:'MARCUS',when:()=>RD.flags.sup_WILL,lines:[['MARCUS',"Scout says you rang a bell and a BICYCLE came."],['MARCUS',"Underground. In a cave. And it had the right of way."],['MARCUS',"I respect nothing about you and I need you to teach me that."]]},
+ {id:'bike',who:'MARCUS',when:()=>RD.flags.sup_WILL,lines:[['MARCUS',"Scout says you took a selfie and the whole room fell over."],['MARCUS',"Three shots. Underground. In a cave. Nobody blinked but them."],['MARCUS',"I respect nothing about you and I need you to teach me that."]]},
  {id:'judge',who:'ERIN',when:()=>RD.flags.sup_LOUIE,lines:[['ERIN',"Louie, what did you DO down there? The whole Hearth lit up."],['LOUIE',"WOOF. (He judged it.)"],['ERIN',"...Was it guilty?"],['LOUIE',"BOOF. (Very.)"]]},
  {id:'heavy20',who:'RANGER',when:()=>stn('heavies')>=20,lines:[['RANGER',"You've started holding the swing before you let it go. Patience with an edge on it. The crabs' shields don't mean a thing to a blow like that. Good."]]},
  /* the Hearth's own things */

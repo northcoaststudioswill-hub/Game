@@ -202,10 +202,7 @@ function trackStrip(y,w,labels){const T=RUN&&RUN.track;if(!T)return;const n=T.le
  if(labels){const nx=T[cur];if(nx)ctext('NOW: '+STAGES[nx.ty].n,y+9,1,'#ffffff','#120a18')}}
 function dunHud(){const S=stratumOf();
  if(RUN.swarm&&RUN.swarm.t>0){const t=Math.ceil(RUN.swarm.t);ctext('HOLD OUT  '+t,30,2,t<=5?'#a8f080':'#f07878','#120a18')}
- if(RUN.actCard){const t=RUN.actCard.t,a=clamp(Math.min((4.2-t)/.4,t/.5),0,1);hx.globalAlpha=a;const y=VH*.6;r('rgba(10,6,16,.55)',0,y-28,VW,58);
-  ctext('DEPTH '+(Math.floor((RUN.chamber-1)/4)+1)+(S.variant?'  ·  NOBODY HAS MAPPED THIS':''),y-26,1,'#c8c0d8',null);trackStrip(y+4,Math.min(VW-40,330),true);hx.globalAlpha=1}
- else if(RUN.phase==='doors'&&RUN.track&&RUN.chamber<12){const nx=RUN.track[RUN.chamber];trackStrip(VH-34,Math.min(VW*.55,220),false);
-  if(nx)ctext('NEXT: '+(STAGES[nx.ty].n)+(nx.st!==curTrack().st?'  ·  DOWN INTO '+STRATA.find(s=>s.id===nx.st).n:''),VH-26,1,STAGES[nx.ty].c,'#120a18')}}
+ /* the map of the run is shown in each chamber's cutscene (hudCut), never over the room */}
 
 /* ---------------- online ---------------- */
 function dunNet(){if(!RUN)return 0;const T=RUN.track;

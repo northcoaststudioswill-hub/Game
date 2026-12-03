@@ -110,7 +110,7 @@ function netSend(){if(!NET.rooms.c)return;const q=++NET.seq;
   f.zn=RUN.zones.map(z=>[r1(z.x),r1(z.y),r1(z.r)]);f.hz=RUN.hazards.map(h=>[r1(h.x),r1(h.y),r1(h.r),r2(h.t),r2(h.t0||.45),h.from==='player'?1:0,h.instant?1:0]);
   f.ac=RUN.acts.map(a=>{const d=a.delay>0?r2(a.delay):0;switch(a.k){case'bike':return[0,r1(a.x),r1(a.y),r1(a.vx),r1(a.vy),d];case'sprout':return[1,r1(a.x),r1(a.y),r1(a.vx),r1(a.vy),d,a.type];
    case'judge':return[2,r1(a.x),r1(a.y),r2(a.t),d];case'geyser':return[3,r1(a.x),r1(a.y),d,r2(a.life)];case'cloud':return[4,r1(a.x),r1(a.y),r2(a.s),r2(a.life)];
-   case'leash':return[5,a.o?a.o.ix:0,a.e?tag(a.e):0,r1(a.x2),r1(a.y2),r2(a.t),r2(a.t0)];}return null}).filter(Boolean)}
+   case'leash':return[5,a.o?a.o.ix:0,a.e?tag(a.e):0,r1(a.x2),r1(a.y2),r2(a.t),r2(a.t0)];case'shoot':return[6,r1(a.x),r1(a.y),r2(a.t),r2(a.next)];}return null}).filter(Boolean)}
  const ff=fit(f,['pk','ep','pr','tx','bd','ac']);if(ff)NET.rooms.f.presence({f:ff}).catch(()=>{});}
 function rdSummary(){const fl={};for(const k in RD.flags)if(/^(mt_|cineSeen|bloom)/.test(k))fl[k]=1;
  return{dew:RD.dew,keys:RD.keys,honey:RD.honey,mirror:RD.mirror,weapons:RD.weapons,weapon:RD.weapon,keeps:RD.keeps,keepEq:RD.keepEq,keepXp:RD.keepXp,pact:RD.pact,bank:RD.bank,party:RD.party,gift:RD.gift,
@@ -198,7 +198,7 @@ function netApplyFx(){const f=NET.fx;if(!f||!RUN)return netCues(f);
  RUN.zones=(f.zn||[]).map(z=>({x:z[0],y:z[1],r:z[2]}));RUN.hazards=(f.hz||[]).map(h=>({x:h[0],y:h[1],r:h[2],t:h[3],t0:h[4],from:h[5]?'player':'foe',instant:!!h[6]}));
  RUN.acts=(f.ac||[]).map(a=>{switch(a[0]){case 0:return{k:'bike',x:a[1],y:a[2],vx:a[3],vy:a[4],delay:a[5]};case 1:return{k:'sprout',x:a[1],y:a[2],vx:a[3],vy:a[4],delay:a[5],type:a[6]};
   case 2:return{k:'judge',x:a[1],y:a[2],t:a[3],delay:a[4]};case 3:return{k:'geyser',x:a[1],y:a[2],delay:a[3],life:a[4]};case 4:return{k:'cloud',x:a[1],y:a[2],s:a[3],life:a[4]};
-  case 5:return{k:'leash',o:PL.find(p=>p.ix===a[1])||PL[0],e:ENT[a[2]]||null,x2:a[3],y2:a[4],t:a[5],t0:a[6]}}return null}).filter(Boolean);
+  case 5:return{k:'leash',o:PL.find(p=>p.ix===a[1])||PL[0],e:ENT[a[2]]||null,x2:a[3],y2:a[4],t:a[5],t0:a[6]};case 6:return{k:'shoot',x:a[1],y:a[2],t:a[3],next:a[4]}}return null}).filter(Boolean);
  for(const t of f.tx||[])if(!seenId.has('t'+t[0])){seenId.add('t'+t[0]);RUN.texts.push({x:t[1],y:t[2],txt:String(t[3]),c:t[4],t:t[5]})}
  for(const g of f.rg||[])if(!seenId.has('r'+g[0])){seenId.add('r'+g[0]);RUN.rings.push({x:g[1],y:g[2],r:g[3],t:g[4],c:g[5]})}
  for(const b of f.bl||[])if(!seenId.has('b'+b[0])){seenId.add('b'+b[0]);RUN.bolts.push({x:b[1],y:b[2],x2:b[3],y2:b[4],sky:!!b[5],t:b[6]})}

@@ -29,7 +29,7 @@ fs.mkdirSync(OUT,{recursive:true});
   const pads=[0,1,2,3].map(i=>null);window.__vpad=(i,axes,buttons)=>{pads[i]={id:'virtual pad '+i,index:i,connected:true,mapping:'standard',axes:[axes[0]||0,axes[1]||0,0,0],buttons:Array.from({length:17},(_,b)=>({pressed:buttons.includes(b),value:buttons.includes(b)?1:0}))}};
   navigator.getGamepads=()=>pads});
  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push('PAGEERROR '+e.message));
- const url='file://'+path.join(__dirname,'..','index.html');await pg.goto(url);await pg.evaluate(()=>__advance(2));
+ const url='file://'+path.join(__dirname,'..','index.html');await pg.goto(url);await pg.evaluate(()=>{__advance(2);if(window.__rd)__rd.noCut=false}); /* reviewers see the chamber cutscenes */
  const cdp=await cx.newCDPSession(pg);
  const step=ms=>pg.evaluate(n=>__advance(n),Math.max(1,Math.round(ms/(1000/60))));
  async function run(c){switch(c.cmd){
@@ -43,7 +43,7 @@ fs.mkdirSync(OUT,{recursive:true});
   case 'touch':await cdp.send('Input.dispatchTouchEvent',{type:c.type,touchPoints:(c.points||[]).map(p=>({x:p.x,y:p.y,id:p.id||1}))});await step(17);return'ok';
   case 'tapAt':await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:c.x,y:c.y,id:9}]});await step(50);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await step(34);return'ok';
   case 'log':return errs.slice(-30);
-  case 'reload':await pg.goto(url);await pg.evaluate(()=>__advance(2));return'ok';
+  case 'reload':await pg.goto(url);await pg.evaluate(()=>{__advance(2);if(window.__rd)__rd.noCut=false}); /* reviewers see the chamber cutscenes */return'ok';
   case 'seq':{const r=[];for(const s of c.steps)r.push(await run(s));return r}
   case 'quit':setTimeout(async()=>{await br.close();process.exit(0)},50);return'bye';
   default:return'unknown cmd'}}

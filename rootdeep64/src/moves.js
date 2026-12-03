@@ -11,6 +11,9 @@
      HEAVY       hold attack, release  MN.k   (HEAVY)
      DASH STRIKE attack out of a dash  MN.jk  (AIR ATTACK)
 
+   Will's super was BIKE LANE until Will asked for it to go. It is now his
+   fighter finisher, SELFIE-ALITY: three shots with the whole room in frame.
+
    Marcus's fighter super is called HYDRO JET, which the cartridge had
    already given to his cast, so his super is shown under its fighter
    callout, "BRO, I GOT AN IDEA". Unused so far and still available:
@@ -19,7 +22,7 @@
    ===================================================================== */
 'use strict';
 const MOVES={
- WILL:  {sp:'SELFIE FLASH',  sup:'BIKE LANE',          heavy:'SNEAKER KICK',dive:'STAGE DIVE',     spCd:9},
+ WILL:  {sp:'SELFIE FLASH',  sup:'SELFIE-ALITY',       heavy:'SNEAKER KICK',dive:'STAGE DIVE',     spCd:9},
  ERIN:  {sp:'LEASH LASSO',   sup:'SPROUT STAMPEDE',    heavy:'GARDEN KICK', dive:'FLYING FLOP',    spCd:5},
  LOUIE: {sp:'ZOOM ZOOM ZOOM',sup:'JUDGEMENT',          heavy:'CHOMP',       dive:'ZOOM POUNCE',    spCd:6},
  MARCUS:{sp:'DAB CLOUD',     sup:'BRO, I GOT AN IDEA', heavy:'PIPE WRENCH', dive:'CANNONBALL, BRO',spCd:7}};
@@ -63,16 +66,15 @@ function superFire(p){const[ax,ay]=aimVec(p),mul=moveMul(p);
  if(p.char==='MARCUS'){ /* six geysers march out in a line */
   for(let i=0;i<6;i++)RUN.acts.push({k:'geyser',x:clamp(p.x+ax*(30+i*30),16,W-16),y:clamp(p.y+ay*(30+i*30),36,H-14),delay:.08+i*.12,life:.5,o:p,mul});
   noise(.9,.25,700,'lowpass');return}
- /* BIKE LANE: ding ding */
- const e=edge(p.x,p.y);RUN.acts.push({k:'bike',x:e[0],y:e[1],vx:ax*330,vy:ay*330,life:2.6,o:p,hit:new Set(),mul});
- snd(1200,.1,1600,'sine',.1);later(()=>snd(1200,.1,1600,'sine',.1),120)}
+ /* SELFIE-ALITY: the phone goes up three times and the whole room is in every shot */
+ RUN.acts.push({k:'shoot',x:p.x,y:p.y,t:0,next:.12,shots:3,o:p,mul,life:1});snd(660,.08,990,'square',.05)}
 
 /* ---------------- heavy & dash strike ---------------- */
 function doHeavy(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
  const base=Math.max(...w.dmg)*1.8*s.dmgMul*s.atkMul*(isLou?.85:1);
  RD.stats.heavies=(RD.stats.heavies||0)+1;p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
- let hit=false;for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-  if(d<32+e.r){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
+ let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
+  if(d<32+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
  if(hit){RUN.shake=Math.max(RUN.shake,2.5);burst(p.x+ax*18,p.y+ay*18,'#fff3b0',10,46)}}
 function doDive(p){const w=WEAPONS[RD.weapon];p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
  ftext(p.x,p.y-26,mv(p).dive+'!','#7fd0e8');snd(300,.2,900,'triangle',.06)}
@@ -109,6 +111,11 @@ function updateActs(dt){for(const a of RUN.acts){
    if(a.x<-40||a.x>W+40||a.y<-20||a.y>H+50)a.life=0;
    for(const e of RUN.enemies.slice()){if(a.hit.has(e)||e.born>0)continue;if(Math.hypot(e.x-a.x,e.y-a.y)<e.r+(big?15:8)){a.hit.add(e);hitEnemy(e,(big?62:17)*a.mul,'super',a.vx/l*(big?22:7),a.vy/l*(big?22:7),a.o);if(big)RUN.shake=Math.max(RUN.shake,2.5)}}
    if(big){RUN.eprojs=RUN.eprojs.filter(q=>Math.hypot(q.x-a.x,q.y-a.y)>20);if(Math.random()<dt*30)RUN.parts.push({x:a.x,y:a.y,vx:R(-10,10),vy:R(-10,10),z:1.5,vz:10,life:.3,c:'#8a7a8a',ng:1})}}
+  else if(a.k==='shoot'){a.t+=dt;const o=a.o;if(o){a.x=o.x;a.y=o.y}if(o)o.selfie=.2;
+   if(a.t>=a.next&&a.shots>0){a.shots--;a.next+=.34;const last=a.shots===0;RUN.flash=last?.45:.28;RUN.shake=Math.max(RUN.shake,last?4:2);snd(1400,.06,2000,'square',.06);later(()=>noise(.08,.35,6000),30);
+    for(const e of RUN.enemies.slice()){if(e.born>0||e.hp<=0)continue;const boss=e.kind==='boss';e.root=Math.max(e.root,boss?.4:1.2);e.dazed=boss?.4:1.2;RUN.rings.push({x:e.x,y:e.y,r:e.r+7,t:.25,c:'#ffffff'});hitEnemy(e,(last?34:20)*a.mul,'super',0,0,o);if(!RUN)return}
+    RUN.eprojs=[];ftext(a.x,a.y-30,last?'SELFIE-ALITY!':'SNAP!','#fff3b0')}
+   a.life=a.shots>0?1:.3-(a.t-(a.next-.34))}
   else if(a.k==='judge'){a.t+=dt;if(a.e&&a.e.hp>0&&!a.e.dead){a.x=a.e.x;a.y=a.e.y}
    if(a.t>=a.next&&a.hits>0){a.hits--;a.next+=.26;RUN.shake=Math.max(RUN.shake,3);snd(110,.2,55,'sawtooth',.08);RUN.rings.push({x:a.x,y:a.y,r:26,t:.3,c:'#ffd94d'});
     for(const e of RUN.enemies.slice())if(Math.hypot(e.x-a.x,e.y-a.y)<26+e.r&&!(e.born>0))hitEnemy(e,23*a.mul,'super',0,0,a.o)}

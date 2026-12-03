@@ -156,7 +156,12 @@ function spawnBoss(ix){const d=BOSSES[ix],sc=foeScale(),co=1+.75*(PL.length-1);
  RUN.enemies.push(e);RUN.boss=e;RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
 let say2T=0,say2Txt='';
 function say2(s,t=3){say2Txt=s;say2T=t;}
-function rdNextChamber(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+/* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
+   Guardian), and the chamber's name, the map of the run and whoever is talking get the screen to themselves.
+   Nothing moves until it ends, so none of it sits on top of a fight. Any button skips it. */
+function rdNextChamber(){rdNextChamber0();if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
+ RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
+function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
@@ -184,6 +189,12 @@ function chamberCleared(){RUN.phase='doors';RD.stats.chambers++;ghostRoll(RUN.ch
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
  RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:ch===3||ch===7||ch===11}));
  rdSave();}
+function cutUpdate(dt){const c=RUN.cut;c.t+=dt;
+ for(const p of PL){if(p.land>0)p.land-=dt;if(p.cheer>0)p.cheer-=dt}
+ /* the Guardian climbs out while the camera is on it */
+ if(c.boss&&RUN.boss&&c.t>.7&&RUN.boss.born>0)RUN.boss.born-=dt;
+ const skip=c.t>.6&&PL.some(p=>p.dev.pr.a||p.dev.pr.start||p.dev.pr.dash||p.dev.pr.int||p.dev.pr.b);
+ if(c.t>=c.dur||skip){RUN.cut=null;if(RUN.boss)RUN.boss.born=Math.min(RUN.boss.born,.2);for(const p of PL){p.inv=Math.max(p.inv,.4);for(const b of BTN)p.dev.pr[b]=false}}}
 function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBoss=(RD.stats.coopBoss||0)+1;const heat=RUN.heat,paid=RD.bounty[BOSSES[e.bossIx].id]||0,L=lead();
  let bonus=0;if(heat>paid){bonus=25*(heat-paid);RD.bounty[BOSSES[e.bossIx].id]=heat}
  RUN.dew+=40+bonus;say2(BOSSES[e.bossIx].s+' FALLEN!',3.2);
@@ -296,7 +307,7 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;for(const p of PL){const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>.01&&d<13){n.x+=dx/d*(13-d);n.y+=dy/d*(13-d)}}}
  for(const who of NPCS){const n=HUBNPC[who];if(n){if(n.y>H-36)n.y=H-36;if(n.y<46)n.y=46;n.x=Math.max(12,Math.min(W-12,n.x))}}
  for(const p of PL){const t=hubTarget(p);p.hubT=t;
-  if(t&&p.dev.pr.a){snd(520,.05);menuDev=p.dev;
+  if(t&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;snd(520,.05);menuDev=p.dev;
    if(t.kind==='descend'){charsEnter();return}
    if(t.kind==='sprouts'){sprPage=0;uiSel=0;state='sprouts';return}
    if(t.kind==='board'){boardSel=0;state='board';return}
@@ -411,7 +422,7 @@ function ftext(x,y,txt,c){if(RUN)RUN.texts.push({x,y,txt,c:c||'#fff',t:.8});}
 function collide(e,rr){e.x=Math.max(11+rr,Math.min(W-11-rr,e.x));e.y=Math.max(30+rr,Math.min(H-9-rr,e.y));
  for(const o of RUN.obst){const nx=Math.max(o.x,Math.min(e.x,o.x+o.w)),ny=Math.max(o.y,Math.min(e.y,o.y+o.h));
   const dx=e.x-nx,dy=e.y-ny,d=Math.hypot(dx,dy);if(d<rr&&d>0){e.x=nx+dx/d*rr;e.y=ny+dy/d*rr}}dunCollidePits(e,rr)}
-function aimVec(p){let ax=p.ax||0,ay=p.ay===undefined?1:p.ay;const mx=p.dev.mx,my=p.dev.my,l=Math.hypot(mx,my);
+function aimVec(p){let ax=p.ax||0,ay=p.ay===undefined?1:p.ay;const ra=Math.hypot(p.dev.aimx||0,p.dev.aimy||0),mx=ra?p.dev.aimx:p.dev.mx,my=ra?p.dev.aimy:p.dev.my,l=Math.hypot(mx,my);
  if(l>0){ax=mx/l;ay=my/l;p.ax=ax;p.ay=ay}return[ax,ay];}
 /* nearest standing keeper: who a foe hunts */
 /* keepers don't stand inside each other */
@@ -478,8 +489,8 @@ function doAttack(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=assist(p,ai
  noise(.045,.14,2400);p.combo=(p.combo+1)%(w.dmg.length);
  const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;
  if(w.proj){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
- let hit=false;for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-  if(d<(isLou?Math.max(18,w.range-6):w.range)+e.r){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
+ let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
+  if(d<(isLou?Math.max(18,w.range-6):w.range)+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
  if(hit)snd(300,.05,180);
  if(hit&&p.char==='WILL'&&p.combo===2){burst(p.x,p.y-8,'#ffffff',10,34);ftext(p.x,p.y-24,'SELFIE!','#fff3b0');snd(1400,.06,2000,'square',.04);p.selfie=.18;p.selfieA=.6;
   for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<34){e.root=Math.max(e.root,.5);hitEnemy(e,4,'sig',0,0,p)}}
@@ -581,6 +592,15 @@ function updBoss(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.bo
     else if(e.phase>=2&&RUN.enemies.length<3){spawnFoe(stratumOf().minion||'shade',e.x+R(-16,16),e.y+R(-12,12),false)}
     else radial(9)}}}
  if(RUN)touchHit(e,e.dmg);}
+/* Guardians are solid. The Grub Mother's body is four segments trailing behind her head (the same ones
+   drawBoss draws): you can't walk through them, they hurt to touch, and swings and shots land on them.
+   A dash still slips through, as in Hades. */
+function bossBody(e){e.segs=null;if(e.bossIx===0&&!(e.born>0)){const s=Math.sin(e.yaw||0),c=Math.cos(e.yaw||0);e.segs=[];for(let i=0;i<4;i++){const d=8+i*8.6;e.segs.push([e.x-s*d,e.y-c*d,8.5*(1-i*.07)])}}
+ if(e.born>0)return;const pts=[[e.x,e.y,e.r]].concat(e.segs||[]);
+ for(const p of PL){if(p.down||p.dashT>0||p.dive>0)continue;for(const q of pts){const dx=p.x-q[0],dy=p.y-q[1],d=Math.hypot(dx,dy)||.01,m=q[2]+6;if(d<m){p.x=q[0]+dx/d*m;p.y=q[1]+dy/d*m;collide(p,6)}}}
+ if(e.segs&&e.hitCd<=0)for(const q of e.segs)for(const p of PL){if(p.down||p.inv>0||p.dashT>0)continue;if(Math.hypot(p.x-q[0],p.y-q[1])<q[2]+7){e.hitCd=.85;RUN.hitBy=BOSSES[e.bossIx].id;damagePlayer(p,e.dmg*.6);return}}}
+/* the closest part of a foe to a point: its centre, or one of a Guardian's body segments */
+function nearPt(e,x,y){if(!e.segs)return[e.x,e.y,e.r];let b=[e.x,e.y,e.r],bd=Math.hypot(x-e.x,y-e.y)-e.r;for(const q of e.segs){const d=Math.hypot(x-q[0],y-q[1])-q[2];if(d<bd){bd=d;b=q}}return b}
 function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  for(const p of PL)if(p.dev.pr.start){pauseSel=0;pausePage=0;pauseConfirm=-1;state='pause';menuDev=p.dev;rdSave();return}
  /* drop in mid-run: new keepers land beside the party */
@@ -588,6 +608,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   np.x=clamp(L.x+R(-18,18),20,W-20);np.y=clamp(L.y+R(-10,10),40,H-16);np.land=.62;np.inv=1.5;joinMsg=joinNote(np);joinT=3;say2('P'+(np.ix+1)+' DROPS IN!',1.6);snd(784,.08,1175)}
  if(RUN.shake>0)RUN.shake*=Math.max(0,1-dt*7);if(RUN.flash>0)RUN.flash-=dt;if(RUN.banner){RUN.banner.t-=dt;if(RUN.banner.t<=0)RUN.banner=null}
  if(RUN.sub){RUN.sub.t-=dt;if(RUN.sub.t<=0)RUN.sub=null}for(const q of RUN.subQ)q.d-=dt;{const q=RUN.subQ.find(q=>q.d<=0);if(q){RUN.subQ.splice(RUN.subQ.indexOf(q),1);sub(q.who,q.txt,q.t,q.c)}}
+ if(RUN.cut){cutUpdate(dt);return}
  RUN.mwT-=dt;if(RUN.mwT<=0){RUN.mwT=1;missionWatch()}
  if(loreUpdate(dt))return;
  if(RUN.echo)for(const p of PL)if(!p.down&&Math.hypot(p.x-RUN.echo.x,p.y-RUN.echo.y)<12){menuDev=p.dev;echoTake();return}
@@ -652,10 +673,10 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  /* foes */
  for(const e of RUN.enemies.slice()){if(e.hp<=0)continue;if(e.dazed>0)e.dazed-=dt;
   if(e.z>0||e.vz>0){e.vz=(e.vz||0)-520*dt;e.z=Math.max(0,(e.z||0)+e.vz*dt);if(e.z===0)e.vz=0;e.flash=Math.max(0,e.flash-dt);if(e.z>2)continue}
-  e.wind=(e.kind==='spitter'||e.kind==='wisp')&&e.cd<.35&&!(e.born>0);if(e.kind==='boss')updBoss(e,dt);else rdUpdFoe(e,dt);if(!RUN)return}
+  e.wind=(e.kind==='spitter'||e.kind==='wisp')&&e.cd<.35&&!(e.born>0);if(e.kind==='boss')updBoss(e,dt);else rdUpdFoe(e,dt);if(!RUN)return;if(e.kind==='boss'&&e.hp>0)bossBody(e);if(!RUN)return}
  /* projectiles */
  for(const p of RUN.projs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-  for(const e of RUN.enemies.slice()){if(e.born>0)continue;if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+p.r){if(projHit(p,e))p.life=0;break}}}
+  for(const e of RUN.enemies.slice()){if(e.born>0)continue;const np=nearPt(e,p.x,p.y);if(Math.hypot(np[0]-p.x,np[1]-p.y)<np[2]+p.r){if(projHit(p,e))p.life=0;break}}}
  RUN.projs=RUN.projs.filter(p=>p.life>0&&p.x>-8&&p.x<W+8&&p.y>20&&p.y<H+8);
  for(const p of RUN.eprojs){p.x+=p.vx*dt;p.y+=p.vy*dt;
   for(const q of PL){if(q.down)continue;if(Math.hypot(q.x-p.x,q.y-p.y)<p.r+6&&q.inv<=0&&q.dashT<=0){p.life=0;RUN.hitBy=p.by||(RUN.boss?BOSSES[RUN.boss.bossIx].id:'spitter');damagePlayer(q,p.dmg);if(!RUN)return;break}}}

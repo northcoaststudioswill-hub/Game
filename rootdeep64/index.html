@@ -227,14 +227,19 @@ window.addEventListener('resize',layout);window.addEventListener('orientationcha
    overlay are "devices". A device that presses A joins as the next
    player (up to 4). Menus listen to every device at once.
 
-   Pad:   stick / d-pad move · A attack (hold: heavy) · B cast · X special ·
-          Y super · any shoulder or trigger dash · START pause
+   Pad, in a chamber and in the Hearth, laid out like Hades on Xbox:
+          stick / d-pad move · right stick aim · X attack (hold: heavy) ·
+          A dash · Y special · B cast · RT super (Hades' Call) ·
+          RB interact (talk, read, touch) · Menu pause · View / LB menu
+   Pad, in every menu: A choose · B back · Menu start
    Keys1: WASD or arrows · Z/J/Space attack · X/K cast · C/I special ·
           V/O super · Shift/L dash · Enter pause
    Keys2: arrows · , attack · . cast · M special · N super · / dash
    Touch: left thumb stick · A · B · SP · SUPER · DASH · START
    ===================================================================== */
-const BTN=['a','b','sp','sup','dash','start','sel','left','right','up','down'];
+const BTN=['a','b','sp','sup','dash','start','sel','left','right','up','down','int']; /* int: interact (talk, read, touch); keep new buttons at the end, online play sends these as bits */
+/* where a pad plays like Hades: walking the Hearth and fighting in a chamber. Everywhere else it is a menu pad. */
+const FIELD=()=>state==='run'||state==='hub';
 function mkDev(id,label){const d={id,label,mx:0,my:0,cur:{},prev:{},pr:{},live:true,rep:0,repDir:''};for(const b of BTN){d.cur[b]=false;d.prev[b]=false;d.pr[b]=false}return d}
 const DEV={kb1:mkDev('kb1','KEYS'),kb2:mkDev('kb2','KEYS 2'),touch:mkDev('touch','TOUCH')};
 const KEYS={};let kb2On=false,touchSeen=false,anyInput=false;
@@ -269,15 +274,15 @@ function pollInput(dt){
  /* keyboard 1 (owns the arrows too until a second keyboard player joins) */
  let l=K.KeyA||(!two&&K.ArrowLeft),r=K.KeyD||(!two&&K.ArrowRight),u=K.KeyW||(!two&&K.ArrowUp),d=K.KeyS||(!two&&K.ArrowDown);
  k1.mx=(r?1:0)-(l?1:0);k1.my=(d?1:0)-(u?1:0);
- k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d};
+ k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d,int:!!(K.KeyZ||K.KeyJ||K.Space||K.KeyE)};
  /* keyboard 2 */
  l=K.ArrowLeft;r=K.ArrowRight;u=K.ArrowUp;d=K.ArrowDown;
  k2.mx=two?(r?1:0)-(l?1:0):0;k2.my=two?(d?1:0)-(u?1:0):0;
- k2.cur={a:!!K.Comma,b:!!(two&&K.Period),sp:!!(two&&K.KeyM),sup:!!(two&&K.KeyN),dash:!!(two&&(K.Slash||K.ShiftRight)),start:!!(two&&K.Backspace),sel:false,left:!!(two&&l),right:!!(two&&r),up:!!(two&&u),down:!!(two&&d)};
+ k2.cur={a:!!K.Comma,b:!!(two&&K.Period),sp:!!(two&&K.KeyM),sup:!!(two&&K.KeyN),dash:!!(two&&(K.Slash||K.ShiftRight)),start:!!(two&&K.Backspace),sel:false,left:!!(two&&l),right:!!(two&&r),up:!!(two&&u),down:!!(two&&d),int:!!K.Comma};
  /* touch */
  const t=DEV.touch;t.mx=axis(TS.x);t.my=axis(TS.y);
  const L=TS.latch;/* a tap shorter than one frame still counts */
- t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:false,left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5};
+ t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:false,left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5,int:!!(TS.btn.a||L.a)};
  TS.latch={};
  /* gamepads */
  const pads=navigator.getGamepads?navigator.getGamepads():[];
@@ -288,8 +293,16 @@ function pollInput(dt){
   let mx=axis(p.axes[0]||0),my=axis(p.axes[1]||0);const dl=B(14),dr=B(15),du=B(12),dd=B(13);
   if(dl||dr)mx=(dr?1:0)-(dl?1:0);if(du||dd)my=(dd?1:0)-(du?1:0);
   dv.mx=mx;dv.my=my;dv.dpad=dl||dr||du||dd;
-  dv.cur={a:B(0),b:B(1),sp:B(2),sup:B(3),dash:B(4)||B(5)||B(6)||B(7),start:B(9),sel:B(8),left:mx<-.5,right:mx>.5,up:my<-.5,down:my>.5};
-  if(B(0)||B(9))anyInput=true}
+  /* right stick: aim without moving (Hades). aimVec reads it before the left stick */
+  const rx=p.axes[2]||0,ry=p.axes[3]||0;if(Math.hypot(rx,ry)>.45){dv.aimx=rx;dv.aimy=ry}else{dv.aimx=0;dv.aimy=0}
+  const fld=FIELD(),dirs={left:mx<-.5,right:mx>.5,up:my<-.5,down:my>.5};
+  /* standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu */
+  dv.cur=fld?Object.assign({a:B(2),dash:B(0),sp:B(3),b:B(1),sup:B(7),int:B(5),start:B(9),sel:B(8)||B(4)},dirs)
+            :Object.assign({a:B(0),b:B(1),sp:B(2),sup:B(3),dash:false,int:false,start:B(9),sel:B(8)},dirs);
+  /* the layout changed under a held button (A in a menu is dash in a chamber): that is not a fresh press */
+  if(dv.fld!==fld){dv.fld=fld;for(const b of BTN)dv.prev[b]=dv.cur[b]}
+  dv.join=fld?B(0)||B(2):B(0); /* a pad that isn't playing yet joins with A (or X in a chamber) */
+  if(B(0)||B(2)||B(9))anyInput=true}
  netPoll();
  for(const id in DEV){const dv=DEV[id];for(const b of BTN){dv.pr[b]=dv.cur[b]&&!dv.prev[b];dv.prev[b]=dv.cur[b]}
   /* menu auto-repeat on held directions */
@@ -321,10 +334,10 @@ function dropPlayer(p){const i=PL.indexOf(p);if(i<0||PL.length<2)return false;PL
 /* devices nobody is using yet pressed A: let them in (all of them, even on the same frame) */
 function pollJoin(){const out=[];if(fullT>0)fullT-=1/60;
  for(const id in DEV){const d=DEV[id];if(!d.live||devPlayer(d))continue;
-  const hit=id==='kb2'?(KEYS.Comma&&!d.prev._j):(d.pr.a||d.pr.start);if(id==='kb2')d.prev._j=!!KEYS.Comma;
+  const jn=!!d.join,jp=jn&&!d._jp;d._jp=jn;const hit=id==='kb2'?(KEYS.Comma&&!d.prev._j):(d.pr.a||d.pr.start||(id.startsWith('gp')&&jp));if(id==='kb2')d.prev._j=!!KEYS.Comma;
   if(!hit||!PL.length)continue;
   if(PL.length>=4){if(fullT<=0){joinMsg='PARTY FULL - 4 KEEPERS MAX';joinT=2;fullT=2}continue}
-  d.pr.a=false;d.pr.start=false;const p=joinPlayer(d);if(p)out.push(p)}
+  d.pr.a=false;d.pr.start=false;d.pr.dash=false;d.pr.int=false;const p=joinPlayer(d);if(p)out.push(p)}
  return out}
 function joinNote(p){if(p.dev.id==='kb2')return 'PLAYER '+(p.ix+1)+' JOINED: ARROWS · , HIT · . CAST · M SP · N SUPER · / DASH';return 'PLAYER '+(p.ix+1)+' JOINED'}
 /* =====================================================================
@@ -602,7 +615,12 @@ function spawnBoss(ix){const d=BOSSES[ix],sc=foeScale(),co=1+.75*(PL.length-1);
  RUN.enemies.push(e);RUN.boss=e;RD.seen[d.id]=1;RD.seenN[d.id]=(RD.seenN[d.id]||0)+1;bossSay(e,'intro');snd(110,.6,55,'sawtooth',.09);return e;}
 let say2T=0,say2Txt='';
 function say2(s,t=3){say2Txt=s;say2T=t;}
-function rdNextChamber(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+/* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
+   Guardian), and the chamber's name, the map of the run and whoever is talking get the screen to themselves.
+   Nothing moves until it ends, so none of it sits on top of a fight. Any button skips it. */
+function rdNextChamber(){rdNextChamber0();if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
+ RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
+function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
@@ -630,6 +648,12 @@ function chamberCleared(){RUN.phase='doors';RD.stats.chambers++;ghostRoll(RUN.ch
  if(ch===3||ch===7||ch===11){a='boon';b='fountain'}
  RUN.doors=[{kind:a,x:W/2-38,y:26},{kind:b,x:W/2+38,y:26}].map(d=>({...d,god:GODIDS[(Math.random()*GODIDS.length)|0],hold:0,boss:ch===3||ch===7||ch===11}));
  rdSave();}
+function cutUpdate(dt){const c=RUN.cut;c.t+=dt;
+ for(const p of PL){if(p.land>0)p.land-=dt;if(p.cheer>0)p.cheer-=dt}
+ /* the Guardian climbs out while the camera is on it */
+ if(c.boss&&RUN.boss&&c.t>.7&&RUN.boss.born>0)RUN.boss.born-=dt;
+ const skip=c.t>.6&&PL.some(p=>p.dev.pr.a||p.dev.pr.start||p.dev.pr.dash||p.dev.pr.int||p.dev.pr.b);
+ if(c.t>=c.dur||skip){RUN.cut=null;if(RUN.boss)RUN.boss.born=Math.min(RUN.boss.born,.2);for(const p of PL){p.inv=Math.max(p.inv,.4);for(const b of BTN)p.dev.pr[b]=false}}}
 function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBoss=(RD.stats.coopBoss||0)+1;const heat=RUN.heat,paid=RD.bounty[BOSSES[e.bossIx].id]||0,L=lead();
  let bonus=0;if(heat>paid){bonus=25*(heat-paid);RD.bounty[BOSSES[e.bossIx].id]=heat}
  RUN.dew+=40+bonus;say2(BOSSES[e.bossIx].s+' FALLEN!',3.2);
@@ -742,7 +766,7 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;for(const p of PL){const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>.01&&d<13){n.x+=dx/d*(13-d);n.y+=dy/d*(13-d)}}}
  for(const who of NPCS){const n=HUBNPC[who];if(n){if(n.y>H-36)n.y=H-36;if(n.y<46)n.y=46;n.x=Math.max(12,Math.min(W-12,n.x))}}
  for(const p of PL){const t=hubTarget(p);p.hubT=t;
-  if(t&&p.dev.pr.a){snd(520,.05);menuDev=p.dev;
+  if(t&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;snd(520,.05);menuDev=p.dev;
    if(t.kind==='descend'){charsEnter();return}
    if(t.kind==='sprouts'){sprPage=0;uiSel=0;state='sprouts';return}
    if(t.kind==='board'){boardSel=0;state='board';return}
@@ -857,7 +881,7 @@ function ftext(x,y,txt,c){if(RUN)RUN.texts.push({x,y,txt,c:c||'#fff',t:.8});}
 function collide(e,rr){e.x=Math.max(11+rr,Math.min(W-11-rr,e.x));e.y=Math.max(30+rr,Math.min(H-9-rr,e.y));
  for(const o of RUN.obst){const nx=Math.max(o.x,Math.min(e.x,o.x+o.w)),ny=Math.max(o.y,Math.min(e.y,o.y+o.h));
   const dx=e.x-nx,dy=e.y-ny,d=Math.hypot(dx,dy);if(d<rr&&d>0){e.x=nx+dx/d*rr;e.y=ny+dy/d*rr}}dunCollidePits(e,rr)}
-function aimVec(p){let ax=p.ax||0,ay=p.ay===undefined?1:p.ay;const mx=p.dev.mx,my=p.dev.my,l=Math.hypot(mx,my);
+function aimVec(p){let ax=p.ax||0,ay=p.ay===undefined?1:p.ay;const ra=Math.hypot(p.dev.aimx||0,p.dev.aimy||0),mx=ra?p.dev.aimx:p.dev.mx,my=ra?p.dev.aimy:p.dev.my,l=Math.hypot(mx,my);
  if(l>0){ax=mx/l;ay=my/l;p.ax=ax;p.ay=ay}return[ax,ay];}
 /* nearest standing keeper: who a foe hunts */
 /* keepers don't stand inside each other */
@@ -924,8 +948,8 @@ function doAttack(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=assist(p,ai
  noise(.045,.14,2400);p.combo=(p.combo+1)%(w.dmg.length);
  const base=w.dmg[p.combo]*s.dmgMul*s.atkMul*(isLou?.85:1);p.swing=Math.max(.3,w.rate*1.1);p.swingD=p.swing;
  if(w.proj){RUN.projs.push({x:p.x+ax*8,y:p.y+ay*8,vx:ax*w.proj,vy:ay*w.proj,dmg:base,kind:'arrow',r:2,life:1.1,o:p});snd(740,.05,1200);return}
- let hit=false;for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-  if(d<(isLou?Math.max(18,w.range-6):w.range)+e.r){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
+ let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
+  if(d<(isLou?Math.max(18,w.range-6):w.range)+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>Math.cos(w.arc/2)||d<12){hitEnemy(e,base,'atk',(dx/(d||1))*(w.kb||40)*.06,(dy/(d||1))*(w.kb||40)*.06,p);hit=true}}}
  if(hit)snd(300,.05,180);
  if(hit&&p.char==='WILL'&&p.combo===2){burst(p.x,p.y-8,'#ffffff',10,34);ftext(p.x,p.y-24,'SELFIE!','#fff3b0');snd(1400,.06,2000,'square',.04);p.selfie=.18;p.selfieA=.6;
   for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<34){e.root=Math.max(e.root,.5);hitEnemy(e,4,'sig',0,0,p)}}
@@ -1027,6 +1051,15 @@ function updBoss(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.bo
     else if(e.phase>=2&&RUN.enemies.length<3){spawnFoe(stratumOf().minion||'shade',e.x+R(-16,16),e.y+R(-12,12),false)}
     else radial(9)}}}
  if(RUN)touchHit(e,e.dmg);}
+/* Guardians are solid. The Grub Mother's body is four segments trailing behind her head (the same ones
+   drawBoss draws): you can't walk through them, they hurt to touch, and swings and shots land on them.
+   A dash still slips through, as in Hades. */
+function bossBody(e){e.segs=null;if(e.bossIx===0&&!(e.born>0)){const s=Math.sin(e.yaw||0),c=Math.cos(e.yaw||0);e.segs=[];for(let i=0;i<4;i++){const d=8+i*8.6;e.segs.push([e.x-s*d,e.y-c*d,8.5*(1-i*.07)])}}
+ if(e.born>0)return;const pts=[[e.x,e.y,e.r]].concat(e.segs||[]);
+ for(const p of PL){if(p.down||p.dashT>0||p.dive>0)continue;for(const q of pts){const dx=p.x-q[0],dy=p.y-q[1],d=Math.hypot(dx,dy)||.01,m=q[2]+6;if(d<m){p.x=q[0]+dx/d*m;p.y=q[1]+dy/d*m;collide(p,6)}}}
+ if(e.segs&&e.hitCd<=0)for(const q of e.segs)for(const p of PL){if(p.down||p.inv>0||p.dashT>0)continue;if(Math.hypot(p.x-q[0],p.y-q[1])<q[2]+7){e.hitCd=.85;RUN.hitBy=BOSSES[e.bossIx].id;damagePlayer(p,e.dmg*.6);return}}}
+/* the closest part of a foe to a point: its centre, or one of a Guardian's body segments */
+function nearPt(e,x,y){if(!e.segs)return[e.x,e.y,e.r];let b=[e.x,e.y,e.r],bd=Math.hypot(x-e.x,y-e.y)-e.r;for(const q of e.segs){const d=Math.hypot(x-q[0],y-q[1])-q[2];if(d<bd){bd=d;b=q}}return b}
 function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  for(const p of PL)if(p.dev.pr.start){pauseSel=0;pausePage=0;pauseConfirm=-1;state='pause';menuDev=p.dev;rdSave();return}
  /* drop in mid-run: new keepers land beside the party */
@@ -1034,6 +1067,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   np.x=clamp(L.x+R(-18,18),20,W-20);np.y=clamp(L.y+R(-10,10),40,H-16);np.land=.62;np.inv=1.5;joinMsg=joinNote(np);joinT=3;say2('P'+(np.ix+1)+' DROPS IN!',1.6);snd(784,.08,1175)}
  if(RUN.shake>0)RUN.shake*=Math.max(0,1-dt*7);if(RUN.flash>0)RUN.flash-=dt;if(RUN.banner){RUN.banner.t-=dt;if(RUN.banner.t<=0)RUN.banner=null}
  if(RUN.sub){RUN.sub.t-=dt;if(RUN.sub.t<=0)RUN.sub=null}for(const q of RUN.subQ)q.d-=dt;{const q=RUN.subQ.find(q=>q.d<=0);if(q){RUN.subQ.splice(RUN.subQ.indexOf(q),1);sub(q.who,q.txt,q.t,q.c)}}
+ if(RUN.cut){cutUpdate(dt);return}
  RUN.mwT-=dt;if(RUN.mwT<=0){RUN.mwT=1;missionWatch()}
  if(loreUpdate(dt))return;
  if(RUN.echo)for(const p of PL)if(!p.down&&Math.hypot(p.x-RUN.echo.x,p.y-RUN.echo.y)<12){menuDev=p.dev;echoTake();return}
@@ -1098,10 +1132,10 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
  /* foes */
  for(const e of RUN.enemies.slice()){if(e.hp<=0)continue;if(e.dazed>0)e.dazed-=dt;
   if(e.z>0||e.vz>0){e.vz=(e.vz||0)-520*dt;e.z=Math.max(0,(e.z||0)+e.vz*dt);if(e.z===0)e.vz=0;e.flash=Math.max(0,e.flash-dt);if(e.z>2)continue}
-  e.wind=(e.kind==='spitter'||e.kind==='wisp')&&e.cd<.35&&!(e.born>0);if(e.kind==='boss')updBoss(e,dt);else rdUpdFoe(e,dt);if(!RUN)return}
+  e.wind=(e.kind==='spitter'||e.kind==='wisp')&&e.cd<.35&&!(e.born>0);if(e.kind==='boss')updBoss(e,dt);else rdUpdFoe(e,dt);if(!RUN)return;if(e.kind==='boss'&&e.hp>0)bossBody(e);if(!RUN)return}
  /* projectiles */
  for(const p of RUN.projs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-  for(const e of RUN.enemies.slice()){if(e.born>0)continue;if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+p.r){if(projHit(p,e))p.life=0;break}}}
+  for(const e of RUN.enemies.slice()){if(e.born>0)continue;const np=nearPt(e,p.x,p.y);if(Math.hypot(np[0]-p.x,np[1]-p.y)<np[2]+p.r){if(projHit(p,e))p.life=0;break}}}
  RUN.projs=RUN.projs.filter(p=>p.life>0&&p.x>-8&&p.x<W+8&&p.y>20&&p.y<H+8);
  for(const p of RUN.eprojs){p.x+=p.vx*dt;p.y+=p.vy*dt;
   for(const q of PL){if(q.down)continue;if(Math.hypot(q.x-p.x,q.y-p.y)<p.r+6&&q.inv<=0&&q.dashT<=0){p.life=0;RUN.hitBy=p.by||(RUN.boss?BOSSES[RUN.boss.bossIx].id:'spitter');damagePlayer(q,p.dmg);if(!RUN)return;break}}}
@@ -1201,6 +1235,9 @@ function gameStep(dt){time+=dt;
      HEAVY       hold attack, release  MN.k   (HEAVY)
      DASH STRIKE attack out of a dash  MN.jk  (AIR ATTACK)
 
+   Will's super was BIKE LANE until Will asked for it to go. It is now his
+   fighter finisher, SELFIE-ALITY: three shots with the whole room in frame.
+
    Marcus's fighter super is called HYDRO JET, which the cartridge had
    already given to his cast, so his super is shown under its fighter
    callout, "BRO, I GOT AN IDEA". Unused so far and still available:
@@ -1208,7 +1245,7 @@ function gameStep(dt){time+=dt;
    LAUNCHER / SWEEP / THROW.
    ===================================================================== */
 const MOVES={
- WILL:  {sp:'SELFIE FLASH',  sup:'BIKE LANE',          heavy:'SNEAKER KICK',dive:'STAGE DIVE',     spCd:9},
+ WILL:  {sp:'SELFIE FLASH',  sup:'SELFIE-ALITY',       heavy:'SNEAKER KICK',dive:'STAGE DIVE',     spCd:9},
  ERIN:  {sp:'LEASH LASSO',   sup:'SPROUT STAMPEDE',    heavy:'GARDEN KICK', dive:'FLYING FLOP',    spCd:5},
  LOUIE: {sp:'ZOOM ZOOM ZOOM',sup:'JUDGEMENT',          heavy:'CHOMP',       dive:'ZOOM POUNCE',    spCd:6},
  MARCUS:{sp:'DAB CLOUD',     sup:'BRO, I GOT AN IDEA', heavy:'PIPE WRENCH', dive:'CANNONBALL, BRO',spCd:7}};
@@ -1252,16 +1289,15 @@ function superFire(p){const[ax,ay]=aimVec(p),mul=moveMul(p);
  if(p.char==='MARCUS'){ /* six geysers march out in a line */
   for(let i=0;i<6;i++)RUN.acts.push({k:'geyser',x:clamp(p.x+ax*(30+i*30),16,W-16),y:clamp(p.y+ay*(30+i*30),36,H-14),delay:.08+i*.12,life:.5,o:p,mul});
   noise(.9,.25,700,'lowpass');return}
- /* BIKE LANE: ding ding */
- const e=edge(p.x,p.y);RUN.acts.push({k:'bike',x:e[0],y:e[1],vx:ax*330,vy:ay*330,life:2.6,o:p,hit:new Set(),mul});
- snd(1200,.1,1600,'sine',.1);later(()=>snd(1200,.1,1600,'sine',.1),120)}
+ /* SELFIE-ALITY: the phone goes up three times and the whole room is in every shot */
+ RUN.acts.push({k:'shoot',x:p.x,y:p.y,t:0,next:.12,shots:3,o:p,mul,life:1});snd(660,.08,990,'square',.05)}
 
 /* ---------------- heavy & dash strike ---------------- */
 function doHeavy(p){const w=WEAPONS[RD.weapon],s=rdStats(p),[ax,ay]=aimVec(p),isLou=p.char==='LOUIE';
  const base=Math.max(...w.dmg)*1.8*s.dmgMul*s.atkMul*(isLou?.85:1);
  RD.stats.heavies=(RD.stats.heavies||0)+1;p.atkCd=w.rate*1.9;p.heavyA=.42;p.swing=0;ftext(p.x,p.y-26,mv(p).heavy+'!','#ffd94d');noise(.07,.22,1500);snd(160,.14,70,'sawtooth',.07);
- let hit=false;for(const e of RUN.enemies.slice()){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-  if(d<32+e.r){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
+ let hit=false;for(const e of RUN.enemies.slice()){const np=nearPt(e,p.x,p.y),dx=np[0]-p.x,dy=np[1]-p.y,d=Math.hypot(dx,dy);
+  if(d<32+np[2]){const dot=(dx/(d||1))*ax+(dy/(d||1))*ay;if(dot>.45||d<13){e.root=Math.max(e.root,.45);hitEnemy(e,base,'heavy',(dx/(d||1))*15,(dy/(d||1))*15,p);hit=true}}}
  if(hit){RUN.shake=Math.max(RUN.shake,2.5);burst(p.x+ax*18,p.y+ay*18,'#fff3b0',10,46)}}
 function doDive(p){const w=WEAPONS[RD.weapon];p.atkCd=w.rate;p.dive=.3;p.dashGrace=0;p.inv=Math.max(p.inv,.4);p.swing=0;
  ftext(p.x,p.y-26,mv(p).dive+'!','#7fd0e8');snd(300,.2,900,'triangle',.06)}
@@ -1298,6 +1334,11 @@ function updateActs(dt){for(const a of RUN.acts){
    if(a.x<-40||a.x>W+40||a.y<-20||a.y>H+50)a.life=0;
    for(const e of RUN.enemies.slice()){if(a.hit.has(e)||e.born>0)continue;if(Math.hypot(e.x-a.x,e.y-a.y)<e.r+(big?15:8)){a.hit.add(e);hitEnemy(e,(big?62:17)*a.mul,'super',a.vx/l*(big?22:7),a.vy/l*(big?22:7),a.o);if(big)RUN.shake=Math.max(RUN.shake,2.5)}}
    if(big){RUN.eprojs=RUN.eprojs.filter(q=>Math.hypot(q.x-a.x,q.y-a.y)>20);if(Math.random()<dt*30)RUN.parts.push({x:a.x,y:a.y,vx:R(-10,10),vy:R(-10,10),z:1.5,vz:10,life:.3,c:'#8a7a8a',ng:1})}}
+  else if(a.k==='shoot'){a.t+=dt;const o=a.o;if(o){a.x=o.x;a.y=o.y}if(o)o.selfie=.2;
+   if(a.t>=a.next&&a.shots>0){a.shots--;a.next+=.34;const last=a.shots===0;RUN.flash=last?.45:.28;RUN.shake=Math.max(RUN.shake,last?4:2);snd(1400,.06,2000,'square',.06);later(()=>noise(.08,.35,6000),30);
+    for(const e of RUN.enemies.slice()){if(e.born>0||e.hp<=0)continue;const boss=e.kind==='boss';e.root=Math.max(e.root,boss?.4:1.2);e.dazed=boss?.4:1.2;RUN.rings.push({x:e.x,y:e.y,r:e.r+7,t:.25,c:'#ffffff'});hitEnemy(e,(last?34:20)*a.mul,'super',0,0,o);if(!RUN)return}
+    RUN.eprojs=[];ftext(a.x,a.y-30,last?'SELFIE-ALITY!':'SNAP!','#fff3b0')}
+   a.life=a.shots>0?1:.3-(a.t-(a.next-.34))}
   else if(a.k==='judge'){a.t+=dt;if(a.e&&a.e.hp>0&&!a.e.dead){a.x=a.e.x;a.y=a.e.y}
    if(a.t>=a.next&&a.hits>0){a.hits--;a.next+=.26;RUN.shake=Math.max(RUN.shake,3);snd(110,.2,55,'sawtooth',.08);RUN.rings.push({x:a.x,y:a.y,r:26,t:.3,c:'#ffd94d'});
     for(const e of RUN.enemies.slice())if(Math.hypot(e.x-a.x,e.y-a.y)<26+e.r&&!(e.born>0))hitEnemy(e,23*a.mul,'super',0,0,a.o)}
@@ -1450,7 +1491,7 @@ const EVENTS=[
  {id:'played_erin',who:'LOUIE',when:()=>RD.charRun&&RD.charRun.ERIN,lines:[['LOUIE',"WHINE. (She went down the hole. He sat on the door the whole time. The door is warm now. He would like that noted.)"]]},
  /* moves */
  {id:'super1',who:'MARCUS',when:()=>stn('supers')>=1,lines:[['MARCUS',"I felt that one through the floor. What was that."],['MARCUS',"No, don't tell me, I want to stay mad."]]},
- {id:'bike',who:'MARCUS',when:()=>RD.flags.sup_WILL,lines:[['MARCUS',"Scout says you rang a bell and a BICYCLE came."],['MARCUS',"Underground. In a cave. And it had the right of way."],['MARCUS',"I respect nothing about you and I need you to teach me that."]]},
+ {id:'bike',who:'MARCUS',when:()=>RD.flags.sup_WILL,lines:[['MARCUS',"Scout says you took a selfie and the whole room fell over."],['MARCUS',"Three shots. Underground. In a cave. Nobody blinked but them."],['MARCUS',"I respect nothing about you and I need you to teach me that."]]},
  {id:'judge',who:'ERIN',when:()=>RD.flags.sup_LOUIE,lines:[['ERIN',"Louie, what did you DO down there? The whole Hearth lit up."],['LOUIE',"WOOF. (He judged it.)"],['ERIN',"...Was it guilty?"],['LOUIE',"BOOF. (Very.)"]]},
  {id:'heavy20',who:'RANGER',when:()=>stn('heavies')>=20,lines:[['RANGER',"You've started holding the swing before you let it go. Patience with an edge on it. The crabs' shields don't mean a thing to a blow like that. Good."]]},
  /* the Hearth's own things */
@@ -1695,7 +1736,7 @@ function ghostRoll(ch){loreInit();if(RD.ghost>=GHOST.length||RUN.ghostMet||ch===
 function readRelic(p){const r=RELICS.find(x=>x.id===RUN.relic.id);if(!r)return;menuDev=p.dev;echoRead=Object.assign({relic:true},r);RD.relic[r.id]=1;RUN.relic.read=true;echoT=0;rdSave();snd(660,.2,990,'triangle',.05);state='echo'}
 /* in the room: reading, finding, listening. Returns true when it opened a page (the frame stops there) */
 function loreUpdate(dt){if(!RUN)return false;if(splitUpdate(dt))return false;
- if(RUN.relic&&RUN.phase==='doors')for(const p of PL){p.relicNear=!p.down&&Math.hypot(p.x-RUN.relic.x,p.y-RUN.relic.y)<18;if(p.relicNear&&p.dev.pr.a){p.dev.pr.a=false;readRelic(p);return true}}
+ if(RUN.relic&&RUN.phase==='doors')for(const p of PL){p.relicNear=!p.down&&Math.hypot(p.x-RUN.relic.x,p.y-RUN.relic.y)<18;if(p.relicNear&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;readRelic(p);return true}}
  else for(const p of PL)p.relicNear=false;
  const q=RUN.qitem;if(q)for(const p of PL){if(p.down||p.char!==q.char||Math.hypot(p.x-q.x,p.y-q.y)>13)continue;const Q=KQUESTS[q.char],st=Q.steps[q.step];
   RD.kqFound[q.char]=q.step;RUN.qitem=null;say2('FOUND: '+st.item,2.6);ftext(q.x,q.y-14,Q.n,Q.col);sub(st.bark[0],st.bark[1],3.6,PCOL[p.ix]);snd(784,.1);later(()=>snd(1046,.14),100);later(()=>snd(1318,.22),210);rdSave();break}
@@ -1782,7 +1823,7 @@ function engineRoll(ch){if(ch!==10||RD.flags.split)return;if((RD.stats.escapes||
 function twinsRoll(ch){if(!RD.flags.split||ch<9||ch>11||RUN.engine)return;if(Math.random()<.2)RUN.twins={t:0}}
 function splitUpdate(dt){
  if(RUN.engine&&!RUN.split&&RUN.phase==='doors')for(const p of PL){p.engineNear=!p.down&&Math.hypot(p.x-RUN.engine.x,p.y-RUN.engine.y)<20;
-  if(p.engineNear&&p.dev.pr.a){p.dev.pr.a=false;RUN.split={t:0,x:RUN.engine.x,y:RUN.engine.y,i:-1};RD.flags.split=1;rdSave();snd(110,1.2,55,'sine',.06);return true}}
+  if(p.engineNear&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;RUN.split={t:0,x:RUN.engine.x,y:RUN.engine.y,i:-1};RD.flags.split=1;rdSave();snd(110,1.2,55,'sine',.06);return true}}
  const S=RUN.split;if(S){S.t+=dt;const li=Math.floor(S.t/3.9);if(li!==S.i&&li<SPLIT.length){S.i=li;sub(SPLITN,SPLIT[li],3.9,'#e8e4f5')}
   if(S.t>2.2&&!S.fl){S.fl=1;RUN.flash=.3;slowMo(.8);CAM.punch=.08;snd(880,.8,1760,'sine',.04);later(()=>snd(1320,.9,660,'sine',.04),300)}
   if(S.t>26){RUN.split=null;RUN.engine.used=true}}
@@ -1991,10 +2032,7 @@ function trackStrip(y,w,labels){const T=RUN&&RUN.track;if(!T)return;const n=T.le
  if(labels){const nx=T[cur];if(nx)ctext('NOW: '+STAGES[nx.ty].n,y+9,1,'#ffffff','#120a18')}}
 function dunHud(){const S=stratumOf();
  if(RUN.swarm&&RUN.swarm.t>0){const t=Math.ceil(RUN.swarm.t);ctext('HOLD OUT  '+t,30,2,t<=5?'#a8f080':'#f07878','#120a18')}
- if(RUN.actCard){const t=RUN.actCard.t,a=clamp(Math.min((4.2-t)/.4,t/.5),0,1);hx.globalAlpha=a;const y=VH*.6;r('rgba(10,6,16,.55)',0,y-28,VW,58);
-  ctext('DEPTH '+(Math.floor((RUN.chamber-1)/4)+1)+(S.variant?'  ·  NOBODY HAS MAPPED THIS':''),y-26,1,'#c8c0d8',null);trackStrip(y+4,Math.min(VW-40,330),true);hx.globalAlpha=1}
- else if(RUN.phase==='doors'&&RUN.track&&RUN.chamber<12){const nx=RUN.track[RUN.chamber];trackStrip(VH-34,Math.min(VW*.55,220),false);
-  if(nx)ctext('NEXT: '+(STAGES[nx.ty].n)+(nx.st!==curTrack().st?'  ·  DOWN INTO '+STRATA.find(s=>s.id===nx.st).n:''),VH-26,1,STAGES[nx.ty].c,'#120a18')}}
+ /* the map of the run is shown in each chamber's cutscene (hudCut), never over the room */}
 
 /* ---------------- online ---------------- */
 function dunNet(){if(!RUN)return 0;const T=RUN.track;
@@ -2601,7 +2639,7 @@ function netSend(){if(!NET.rooms.c)return;const q=++NET.seq;
   f.zn=RUN.zones.map(z=>[r1(z.x),r1(z.y),r1(z.r)]);f.hz=RUN.hazards.map(h=>[r1(h.x),r1(h.y),r1(h.r),r2(h.t),r2(h.t0||.45),h.from==='player'?1:0,h.instant?1:0]);
   f.ac=RUN.acts.map(a=>{const d=a.delay>0?r2(a.delay):0;switch(a.k){case'bike':return[0,r1(a.x),r1(a.y),r1(a.vx),r1(a.vy),d];case'sprout':return[1,r1(a.x),r1(a.y),r1(a.vx),r1(a.vy),d,a.type];
    case'judge':return[2,r1(a.x),r1(a.y),r2(a.t),d];case'geyser':return[3,r1(a.x),r1(a.y),d,r2(a.life)];case'cloud':return[4,r1(a.x),r1(a.y),r2(a.s),r2(a.life)];
-   case'leash':return[5,a.o?a.o.ix:0,a.e?tag(a.e):0,r1(a.x2),r1(a.y2),r2(a.t),r2(a.t0)];}return null}).filter(Boolean)}
+   case'leash':return[5,a.o?a.o.ix:0,a.e?tag(a.e):0,r1(a.x2),r1(a.y2),r2(a.t),r2(a.t0)];case'shoot':return[6,r1(a.x),r1(a.y),r2(a.t),r2(a.next)];}return null}).filter(Boolean)}
  const ff=fit(f,['pk','ep','pr','tx','bd','ac']);if(ff)NET.rooms.f.presence({f:ff}).catch(()=>{});}
 function rdSummary(){const fl={};for(const k in RD.flags)if(/^(mt_|cineSeen|bloom)/.test(k))fl[k]=1;
  return{dew:RD.dew,keys:RD.keys,honey:RD.honey,mirror:RD.mirror,weapons:RD.weapons,weapon:RD.weapon,keeps:RD.keeps,keepEq:RD.keepEq,keepXp:RD.keepXp,pact:RD.pact,bank:RD.bank,party:RD.party,gift:RD.gift,
@@ -2689,7 +2727,7 @@ function netApplyFx(){const f=NET.fx;if(!f||!RUN)return netCues(f);
  RUN.zones=(f.zn||[]).map(z=>({x:z[0],y:z[1],r:z[2]}));RUN.hazards=(f.hz||[]).map(h=>({x:h[0],y:h[1],r:h[2],t:h[3],t0:h[4],from:h[5]?'player':'foe',instant:!!h[6]}));
  RUN.acts=(f.ac||[]).map(a=>{switch(a[0]){case 0:return{k:'bike',x:a[1],y:a[2],vx:a[3],vy:a[4],delay:a[5]};case 1:return{k:'sprout',x:a[1],y:a[2],vx:a[3],vy:a[4],delay:a[5],type:a[6]};
   case 2:return{k:'judge',x:a[1],y:a[2],t:a[3],delay:a[4]};case 3:return{k:'geyser',x:a[1],y:a[2],delay:a[3],life:a[4]};case 4:return{k:'cloud',x:a[1],y:a[2],s:a[3],life:a[4]};
-  case 5:return{k:'leash',o:PL.find(p=>p.ix===a[1])||PL[0],e:ENT[a[2]]||null,x2:a[3],y2:a[4],t:a[5],t0:a[6]}}return null}).filter(Boolean);
+  case 5:return{k:'leash',o:PL.find(p=>p.ix===a[1])||PL[0],e:ENT[a[2]]||null,x2:a[3],y2:a[4],t:a[5],t0:a[6]};case 6:return{k:'shoot',x:a[1],y:a[2],t:a[3],next:a[4]}}return null}).filter(Boolean);
  for(const t of f.tx||[])if(!seenId.has('t'+t[0])){seenId.add('t'+t[0]);RUN.texts.push({x:t[1],y:t[2],txt:String(t[3]),c:t[4],t:t[5]})}
  for(const g of f.rg||[])if(!seenId.has('r'+g[0])){seenId.add('r'+g[0]);RUN.rings.push({x:g[1],y:g[2],r:g[3],t:g[4],c:g[5]})}
  for(const b of f.bl||[])if(!seenId.has('b'+b[0])){seenId.add('b'+b[0]);RUN.bolts.push({x:b[1],y:b[2],x2:b[3],y2:b[4],sky:!!b[5],t:b[6]})}
@@ -3028,7 +3066,12 @@ function camFollow(pts,solo,dt,fill){ /* frame the room; lean toward the keepers
  const dW=halfW/(Math.tan(fov/2)*RN.asp),dH=halfH*Math.sin(pitch)/Math.tan(fov/2)*1.16;const D=Math.max(dW,dH)+30;
  let sx=0,sy=0;if(RUN&&RD.set.shake&&RUN.shake>.05){sx=R(-RUN.shake,RUN.shake)*.6;sy=R(-RUN.shake,RUN.shake)*.6}
  if(window.__cam){setCam(window.__cam[0],window.__cam[1],.5);return}
- setCam([CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],[CAM.x+sx,4+sy,CAM.z+2],fov)}
+ let eye=[CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],at=[CAM.x+sx,4+sy,CAM.z+2];
+ /* a chamber's cutscene: low behind the keepers looking into the room, or close on the Guardian, settling into the play camera */
+ if(RUN&&RUN.cut){const c=RUN.cut,u=clamp(c.t/c.dur,0,1),k=1-ss(c.boss?.66:.5,.97,u),F=c.boss&&RUN.boss?RUN.boss:null,L=lead();
+  const ce=F?[F.x+Math.sin(time*.4)*10,40,F.y+64]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,12,F.y]:[W/2,8,H*.42];
+  eye=[lerp(eye[0],ce[0],k),lerp(eye[1],ce[1],k),lerp(eye[2],ce[2],k)];at=[lerp(at[0],ct[0],k),lerp(at[1],ct[1],k),lerp(at[2],ct[2],k)]}
+ setCam(eye,at,fov)}
 
 /* ---------- scenes ---------- */
 function drawRoomMesh(key,c){const r=ROOM[key];mPush();draw(r.mesh,{tex:r.tex,c:c||WHITE});mPop()}
@@ -3151,6 +3194,7 @@ function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L=
   if(p.kind==='dew')sprite(p.x,5+bob,p.y,13,hex('#7fd0e8'),.3,true)}
  for(const e of RUN.enemies){drawFoe(e);if(e.dazed>0)for(let i=0;i<3;i++){const a=time*7+i*2.094;sprite(e.x+Math.cos(a)*(e.r+2),(e.kind==='boss'?30:17)+Math.sin(time*9+i),e.y+Math.sin(a)*(e.r+2),3.4,hex('#ffd94d'),1,true)}}
  /* what specials and supers leave in the room */
+ for(const a of RUN.acts)if(a.k==='shoot'){const f=clamp(1-(a.t-(a.next-.34))/.16,0,1);sprite(a.x,30,a.y,8+26*f,[1,1,.92],.25+.7*f,true)}
  for(const a of RUN.acts){if(a.delay>0&&a.k!=='geyser')continue;
   if(a.k==='bike'){const yw=Math.atan2(a.vx,a.vy);shadow(a.x,a.y,9);mPush();mT(a.x,Math.abs(Math.sin(time*30))*.6,a.y);mRY(yw);mRZ(Math.sin(time*9)*.08);mS(1.25);draw(MESH.bike);mPop();
    sprite(a.x-a.vx*.05,9,a.y-a.vy*.05,22,hex('#ffd94d'),.3,true);sprite(a.x-a.vx*.1,8,a.y-a.vy*.1,16,hex('#f86050'),.25,true)}
@@ -3550,8 +3594,11 @@ const DOORLBL={dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 
 const DOORCOL={boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
 /* what a device calls its buttons */
 function btnName(dev,b){const id=dev?dev.id:'gp';
- if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'}[b];
- return{a:'A',b:'B',sp:id==='touch'?'SP':'X',sup:id==='touch'?'SUPER':'Y',dash:id==='touch'?'DASH':'R',start:'START'}[b]}
+ if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER',int:'Z'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',int:','}[b];
+ if(id==='touch')return{a:'A',b:'B',sp:'SP',sup:'SUPER',dash:'DASH',start:'START',int:'A'}[b];
+ /* a pad plays like Hades in the Hearth and in a chamber, and is a plain menu pad everywhere else */
+ if(FIELD())return{a:'X',b:'B',sp:'Y',sup:'RT',dash:'A',start:'MENU',int:'RB',sel:'VIEW'}[b];
+ return{a:'A',b:'B',sp:'X',sup:'Y',dash:'A',start:'MENU',int:'RB',sel:'VIEW'}[b]}
 /* button names follow whoever owns the open menu, else seat 1 */
 const lead0=()=>menuDev||(PL[0]?PL[0].dev:null);
 
@@ -3587,7 +3634,7 @@ function hudHub(){
  r('rgba(10,6,16,.82)',0,0,VW,19);r('#c8a04a',0,19,VW,1);
  text('MOONDEW '+RD.dew,8,4,1,'#7fd0e8',null);text('KEYS '+RD.keys,98,4,1,'#f8d030',null);text('HONEY '+RD.honey,158,4,1,'#f8a0c8',null);
  if(RD.stats.escapes)rtext('ESCAPES '+RD.stats.escapes,VW-8,4,1,'#f8c070',null);
- if(state==='hub'){let shown=0;for(const p of PL){const t=p.hubT;if(!t)continue;const m=btnName(p.dev,'a')+': '+t.n,w=tw(m,2)+16,y=VH-44-shown*20;
+ if(state==='hub'){let shown=0;for(const p of PL){const t=p.hubT;if(!t)continue;const m=btnName(p.dev,'int')+': '+t.n,w=tw(m,2)+16,y=VH-44-shown*20;
    r('rgba(10,6,16,.88)',VW/2-w/2,y-3,w,18);r(PCOL[p.ix],VW/2-w/2,y-3,3,18);ctext(m,y,2,'#ffd94d');shown++}
   /* who's here and how to join or leave, up out of the way of the Root Door */
   const d0=PL[0]&&PL[0].dev,tch=d0&&d0.id==='touch';
@@ -3622,6 +3669,7 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
  if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+42:y-26;
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
+ if(RUN.cut){hudCut();return}
  /* world-anchored labels */
  if(RUN.phase==='doors')for(const d of RUN.doors){const q=project(d.x,36,27);if(!q)continue;const lbl=d.kind==='boon'?GODS[d.god].n+' BOON':DOORLBL[d.kind]||d.kind.toUpperCase(),c=d.kind==='boon'?GODS[d.god].l:DOORCOL[d.kind];
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
@@ -3644,32 +3692,51 @@ function hudRun(){const B={n:stratumOf().n};
  ctext('CH '+RUN.chamber+'/12  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
  if(RUN.phase==='fight'&&RUN.enemies.length&&RUN.enemies.length<=3&&!RUN.wave2)for(const e of RUN.enemies){const q=project(e.x,8,e.y);if(!q)continue;const m=24;if(q.x>m&&q.x<VW-m&&q.y>m+20&&q.y<VH-m-20)continue;
   const ex=clamp(q.x,m,VW-m),ey=clamp(q.y,m+20,VH-m-20),a=Math.atan2(q.y-VH/2,q.x-VW/2);hx.save();hx.translate(ex,ey);hx.rotate(a);hx.fillStyle='#ff6a5a';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-6,-7);hx.lineTo(-6,7);hx.closePath();hx.stroke();hx.fill();hx.restore()}
- if(RUN.chamber===1&&RUN.time<9&&RD.stats.runs<=3&&!RUN.banner){const d=lead0();const tch=d&&d.id==='touch';
-  const L=[btnName(d,'a')+' HIT','HOLD '+btnName(d,'a')+': HEAVY',btnName(d,'b')+' CAST',(tch?'DASH':(d&&d.id==='kb1'?'SHIFT / DOUBLE-TAP':btnName(d,'dash'))+': DASH'),'HIT DURING A DASH: DASH STRIKE',(tch?'SP':btnName(d,'sp'))+': SPECIAL',(tch?'SUPER':btnName(d,'sup'))+': SUPER WHEN FULL'];
-  /* pack the hints into as many lines as the screen needs */
-  const mw=Math.min(380,VW-20),lines=[];let cur='';for(const x of L){const t=cur?cur+'  ·  '+x:x;if(cur&&tw(t,1)>mw-16){lines.push(cur);cur=x}else cur=t}lines.push(cur);
-  const hy=VH-(PL.length>2?62:46)-lines.length*13;r('rgba(8,5,14,.7)',VW/2-mw/2,hy-4,mw,lines.length*13+7);lines.forEach((l,i)=>ctext(l,hy+i*13,1,'rgba(255,255,255,.88)',null))}
  if(RUN.boss&&RUN.boss.hp>0){const bw=Math.min(200,VW-240),bx=(VW-bw)/2,by=PL.length>1?34:22;r('#ffb0a0',bx-1,by-1,bw+2,10);r('#181020',bx,by,bw,8);r('#c22e4a',bx+1,by+1,Math.round((bw-2)*clamp(RUN.boss.hp/RUN.boss.max,0,1)),6);
   ctext(bossTitle(RUN.boss),by+11,1,'#ffb0a0','#120a18')}
- if(RUN.zoneT>0){const cn=chamberTitle();logoText(cn,VW/2,VH*.25,tw(cn,4)>VW-30?16:22);ctext(B.n+'  ·  CHAMBER '+RUN.chamber,VH*.25+26,1,'#c8b8e8','#120a18')}
- if(say2T>0&&!RUN.banner)ctext(say2Txt,RUN.zoneT>0?VH*.42:VH*.34,tw(say2Txt,2)>VW-16?1:2,'#ffd94d');
+ /* in a fight, call-outs sit small at the top, out of the way of the room */
+ if(say2T>0&&!RUN.banner){const inF=RUN.phase==='fight';ctext(say2Txt,inF?(RUN.boss?(PL.length>1?58:46):(PL.length>1?50:30)):VH*.34,inF||tw(say2Txt,2)>VW-16?1:2,'#ffd94d','#120a18')}
  dunHud();
  /* getting hurt: the screen edge flashes in your colour (solo: red) */
  for(const p of PL)if(p.hurt>0){const a=clamp(p.hurt/.25,0,1)*.55,c=PL.length>1?PCOL[p.ix]:'#e8304a',g=hx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,c);hx.globalAlpha=a;hx.fillStyle=g;hx.fillRect(0,0,VW,VH);hx.globalAlpha=1}
  /* what the room holds: a relic to read, a keeper's lost thing, the ghost */
  if(RUN.relic){const q=project(RUN.relic.x,22,RUN.relic.y),R0=RELICS.find(r=>r.id===RUN.relic.id);if(q&&R0){const quiet=RUN.phase==='doors',near=PL.find(p=>p.relicNear);
-  ctext(RUN.relic.read||(RD.relic&&RD.relic[R0.id])?R0.n:(quiet?R0.src:'?'),q.y-8,1,quiet?'#ffe9a0':'rgba(255,233,160,.5)','#120a18',q.x);if(near)ctext(btnName(near.dev,'a')+': READ',q.y+4,1,'#ffd94d','#120a18',q.x)}}
+  ctext(RUN.relic.read||(RD.relic&&RD.relic[R0.id])?R0.n:(quiet?R0.src:'?'),q.y-8,1,quiet?'#ffe9a0':'rgba(255,233,160,.5)','#120a18',q.x);if(near)ctext(btnName(near.dev,'int')+': READ',q.y+4,1,'#ffd94d','#120a18',q.x)}}
  if(RUN.qitem){const q=project(RUN.qitem.x,18,RUN.qitem.y),Q=KQUESTS[RUN.qitem.char];if(q)ctext(Q.steps[RUN.qitem.step].item,q.y-8,1,Q.col,'#120a18',q.x)}
- if(RUN.engine&&!RUN.split&&!RUN.engine.used){const E=RUN.engine,q=project(E.x,24,E.y);if(q){const near=PL.find(p=>p.engineNear);ctext(RUN.phase==='doors'?'A STILL ENGINE':'?',q.y-8,1,'#c8d8ff','#120a18',q.x);if(near)ctext(btnName(near.dev,'a')+': TOUCH IT',q.y+4,1,'#ffd94d','#120a18',q.x)}}
+ if(RUN.engine&&!RUN.split&&!RUN.engine.used){const E=RUN.engine,q=project(E.x,24,E.y);if(q){const near=PL.find(p=>p.engineNear);ctext(RUN.phase==='doors'?'A STILL ENGINE':'?',q.y-8,1,'#c8d8ff','#120a18',q.x);if(near)ctext(btnName(near.dev,'int')+': TOUCH IT',q.y+4,1,'#ffd94d','#120a18',q.x)}}
  if(RUN.ghostNpc){const g=RUN.ghostNpc,q=project(g.x,30,g.y);if(q&&g.line<0)ctext(GHOSTN,q.y-8,1,'#bfe8ff','#120a18',q.x)}
  if(RUN.echo){const q=project(RUN.echo.x,22,RUN.echo.y);if(q)ctext('AN ECHO',q.y-8,1,'#ffe9a0','#120a18',q.x)}
  /* who is talking down here */
- if(RUN.sub&&!RUN.banner){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(330,VW-240),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,by=RUN.boss?(PL.length>1?60:48):34,al=clamp(s2.t/.3,0,1);
+ /* in a fight, whoever is talking gets a slim line at the bottom edge, below the floor, not a box over the room */
+ if(RUN.sub&&!RUN.banner&&RUN.phase==='fight'){const s2=RUN.sub,L=wrapPx(s2.who+':  '+s2.txt,Math.min(420,VW-250),1).slice(0,2),al=clamp(s2.t/.3,0,1),y0=VH-16-L.length*11-(PL.length>2?30:0);
+  hx.globalAlpha=al*.92;L.forEach((l,i)=>ctext(l,y0+i*11,1,i?'#f4ead2':s2.c,'#120a18'));hx.globalAlpha=1}
+ else if(RUN.sub&&!RUN.banner){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(330,VW-240),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,by=RUN.boss?(PL.length>1?60:48):34,al=clamp(s2.t/.3,0,1);
   hx.globalAlpha=al;r('rgba(8,5,14,.84)',bx,by,bw,L.length*12+17);r(s2.c,bx,by,3,L.length*12+17);text(s2.who,bx+10,by+3,1,s2.c,null);L.forEach((l,i)=>text(l,bx+10,by+15+i*12,1,'#f4ead2',null));hx.globalAlpha=1}
  if(RUN.flash>0)r('rgba(255,255,255,'+clamp(RUN.flash/.3,0,1)*.85+')',0,0,VW,VH);
  /* super call-out: letterbox, name, whose it is */
  if(RUN.banner){const b=RUN.banner,inn=clamp((1.3-b.t)/.12,0,1),out=clamp(b.t/.25,0,1),k=inn*out,by=VH*.13;r('rgba(6,4,12,'+.8*k+')',0,by,VW,52);r(b.c,0,by,VW*k,2);r(b.c,VW*(1-k),by+50,VW*k,2);
   if(k>.5){ctext(b.who,by+6,1,b.c,'#120a18');logoText(b.txt,VW/2+(1-inn)*80,by+17,b.txt.length>15?21:27)}}}
+
+/* ---------------- a chamber's cutscene ---------------- */
+function hudCut(){const c=RUN.cut,u=c.t,S=stratumOf(),bh=Math.round(VH*.1*Math.min(1,u/.3));
+ if(u<.5)r('rgba(4,2,8,'+(1-u/.5).toFixed(2)+')',0,0,VW,VH); /* in from the last room */
+ r('#000000',0,0,VW,bh);r('#000000',0,VH-bh,VW,bh);
+ hx.globalAlpha=clamp(Math.min((u-.2)/.3,(c.dur-u)/.25),0,1);const ty=Math.max(bh+8,VH*.17);
+ if(c.boss&&RUN.boss){const nm=bossTitle(RUN.boss);logoText(nm,VW/2,ty,tw(nm,4)>VW-30?18:26);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+'  ·  GUARDIAN',ty+32,1,'#ffb0a0','#120a18')}
+ else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF 12',ty+27,1,'#c8b8e8','#120a18');
+  if(RUN.elite)ctext('AN ELITE GUARDS THIS CHAMBER',ty+40,1,'#ffd94d','#120a18')}
+ /* the first runs: the buttons, here and nowhere near a fight */
+ if(c.first){const d=lead0();const tch=d&&d.id==='touch';
+  const L=[btnName(d,'a')+' HIT','HOLD '+btnName(d,'a')+': HEAVY',btnName(d,'b')+' CAST',(tch?'DASH':(d&&d.id==='kb1'?'SHIFT / DOUBLE-TAP':btnName(d,'dash'))+': DASH'),'HIT DURING A DASH: DASH STRIKE',(tch?'SP':btnName(d,'sp'))+': SPECIAL',(tch?'SUPER':btnName(d,'sup'))+': SUPER WHEN FULL'].concat(d&&d.id.startsWith('gp')?['RIGHT STICK: AIM','RB: TALK / READ']:[]);
+  const mw=Math.min(380,VW-20),lines=[];let cur='';for(const x of L){const t=cur?cur+'  ·  '+x:x;if(cur&&tw(t,1)>mw-16){lines.push(cur);cur=x}else cur=t}lines.push(cur);
+  const hy=ty+56;r('rgba(8,5,14,.7)',VW/2-mw/2,hy-4,mw,lines.length*13+7);lines.forEach((l,i)=>ctext(l,hy+i*13,1,'rgba(255,255,255,.9)',null))}
+ /* whoever is talking, then the map of the run */
+ let by=VH-bh-6;
+ if(RUN.sub){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(360,VW-60),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,h=L.length*12+17;by-=h;
+  r('rgba(8,5,14,.84)',bx,by,bw,h);r(s2.c,bx,by,3,h);text(s2.who,bx+10,by+3,1,s2.c,null);L.forEach((l,i)=>text(l,bx+10,by+15+i*12,1,'#f4ead2',null));by-=6}
+ if(RUN.track&&!c.boss){const y=by-14;if(c.depth)ctext('DEPTH '+(Math.floor((RUN.chamber-1)/4)+1)+(S.variant?'  ·  NOBODY HAS MAPPED THIS':''),y-30,1,'#c8c0d8','#120a18');trackStrip(y,Math.min(VW-40,330),true)}
+ hx.globalAlpha=1;
+ if(u>.6&&bh>10)rtext(btnName(lead0(),'a')+': SKIP',VW-8,VH-bh/2-5,1,'#8d84a8',null)}
 
 /* ---------------- screens ---------------- */
 function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
@@ -3750,7 +3817,7 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
   const L=pauseItems();drawList(L.map((s,i)=>i===pauseConfirm?'SURE? '+A+' AGAIN':s),pauseSel,80,22);
   ctext('PETALS '+RUN.petals+'  ·  MOONDEW '+RUN.dew+'  ·  KEYS THIS RUN '+RUN.keys,VH-58,1,'#c8c0d8',null);
   const dv=lead0(),tch=dv&&dv.id==='touch';
-  ctext(tch?'A HIT (HOLD: HEAVY) · B CAST · SP SPECIAL · SUPER · DASH':dv&&dv.id.slice(0,2)==='kb'?'KEYS: '+btnName(dv,'a')+' HIT (HOLD: HEAVY) · '+btnName(dv,'b')+' CAST · '+btnName(dv,'sp')+' SPECIAL · '+btnName(dv,'sup')+' SUPER · '+btnName(dv,'dash')+' DASH':'PAD: A HIT (HOLD: HEAVY) · B CAST · X SPECIAL · Y SUPER · R DASH',VH-34,1,'#6a6284',null);
+  ctext(tch?'A HIT (HOLD: HEAVY) · B CAST · SP SPECIAL · SUPER · DASH':dv&&dv.id.slice(0,2)==='kb'?'KEYS: '+btnName(dv,'a')+' HIT (HOLD: HEAVY) · '+btnName(dv,'b')+' CAST · '+btnName(dv,'sp')+' SPECIAL · '+btnName(dv,'sup')+' SUPER · '+btnName(dv,'dash')+' DASH':'PAD: X HIT (HOLD: HEAVY) · A DASH · Y SPECIAL · B CAST · RT SUPER · RB TALK / READ · R STICK AIM',VH-34,1,'#6a6284',null);
   ctext('ATTACK OUT OF A DASH: DASH STRIKE',VH-22,1,'#6a6284',null);return}}
 /* in co-op, say whose menu this is */
 function ownerTag(){if(PL.length<2||!menuDev)return;const p=PL.find(q=>q.dev===menuDev);if(!p)return;const t='P'+(p.ix+1)+' IS CHOOSING';const w=tw(t,1)+16;r(PCOL[p.ix],VW-w-8,8,w,16);text(t,VW-w,11,1,'#120a18',null)}
@@ -3875,7 +3942,7 @@ const RDF={
   run:RUN?{chamber:RUN.chamber,petals:RUN.petals,dew:RUN.dew,enemies:RUN.enemies.length,phase:RUN.phase,buds:RUN.buds.map(b=>b.type),doors:RUN.doors.map(d=>d.kind+(d.kind==='boon'?':'+d.god:'')),
    boons:[RUN.boons.atk,RUN.boons.cast,RUN.boons.dash,...RUN.boons.pass].filter(Boolean).map(boonName)}:null,
   meta:{dew:RD.dew,keys:RD.keys,honey:RD.honey,escapes:RD.stats.escapes,deaths:RD.stats.deaths,weapon:RD.weapon,keeps:Object.keys(RD.keeps),heat:heatTotal(),bank:RD.bank}})};
-if(navigator.webdriver)window.__rd={RDF,RD:()=>RD,RUN:()=>RUN,PL,DEV,KEYS,step:(dt,n)=>{for(let i=0;i<(n||1);i++){pollInput(dt);gameUpdate(dt)}},set:(k,v)=>{if(k==='state')state=v}};
+if(navigator.webdriver)window.__rd={noCut:true,RDF,RD:()=>RD,RUN:()=>RUN,PL,DEV,KEYS,step:(dt,n)=>{for(let i=0;i<(n||1);i++){pollInput(dt);gameUpdate(dt)}},set:(k,v)=>{if(k==='state')state=v}};
 boot();
 </script>
 </body>

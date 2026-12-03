@@ -270,7 +270,12 @@ function camFollow(pts,solo,dt,fill){ /* frame the room; lean toward the keepers
  const dW=halfW/(Math.tan(fov/2)*RN.asp),dH=halfH*Math.sin(pitch)/Math.tan(fov/2)*1.16;const D=Math.max(dW,dH)+30;
  let sx=0,sy=0;if(RUN&&RD.set.shake&&RUN.shake>.05){sx=R(-RUN.shake,RUN.shake)*.6;sy=R(-RUN.shake,RUN.shake)*.6}
  if(window.__cam){setCam(window.__cam[0],window.__cam[1],.5);return}
- setCam([CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],[CAM.x+sx,4+sy,CAM.z+2],fov)}
+ let eye=[CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D+8],at=[CAM.x+sx,4+sy,CAM.z+2];
+ /* a chamber's cutscene: low behind the keepers looking into the room, or close on the Guardian, settling into the play camera */
+ if(RUN&&RUN.cut){const c=RUN.cut,u=clamp(c.t/c.dur,0,1),k=1-ss(c.boss?.66:.5,.97,u),F=c.boss&&RUN.boss?RUN.boss:null,L=lead();
+  const ce=F?[F.x+Math.sin(time*.4)*10,40,F.y+64]:[L.x-Math.sin(u*1.2)*30,22,L.y+46],ct=F?[F.x,12,F.y]:[W/2,8,H*.42];
+  eye=[lerp(eye[0],ce[0],k),lerp(eye[1],ce[1],k),lerp(eye[2],ce[2],k)];at=[lerp(at[0],ct[0],k),lerp(at[1],ct[1],k),lerp(at[2],ct[2],k)]}
+ setCam(eye,at,fov)}
 
 /* ---------- scenes ---------- */
 function drawRoomMesh(key,c){const r=ROOM[key];mPush();draw(r.mesh,{tex:r.tex,c:c||WHITE});mPop()}
@@ -393,6 +398,7 @@ function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L=
   if(p.kind==='dew')sprite(p.x,5+bob,p.y,13,hex('#7fd0e8'),.3,true)}
  for(const e of RUN.enemies){drawFoe(e);if(e.dazed>0)for(let i=0;i<3;i++){const a=time*7+i*2.094;sprite(e.x+Math.cos(a)*(e.r+2),(e.kind==='boss'?30:17)+Math.sin(time*9+i),e.y+Math.sin(a)*(e.r+2),3.4,hex('#ffd94d'),1,true)}}
  /* what specials and supers leave in the room */
+ for(const a of RUN.acts)if(a.k==='shoot'){const f=clamp(1-(a.t-(a.next-.34))/.16,0,1);sprite(a.x,30,a.y,8+26*f,[1,1,.92],.25+.7*f,true)}
  for(const a of RUN.acts){if(a.delay>0&&a.k!=='geyser')continue;
   if(a.k==='bike'){const yw=Math.atan2(a.vx,a.vy);shadow(a.x,a.y,9);mPush();mT(a.x,Math.abs(Math.sin(time*30))*.6,a.y);mRY(yw);mRZ(Math.sin(time*9)*.08);mS(1.25);draw(MESH.bike);mPop();
    sprite(a.x-a.vx*.05,9,a.y-a.vy*.05,22,hex('#ffd94d'),.3,true);sprite(a.x-a.vx*.1,8,a.y-a.vy*.1,16,hex('#f86050'),.25,true)}

@@ -4,15 +4,20 @@
    overlay are "devices". A device that presses A joins as the next
    player (up to 4). Menus listen to every device at once.
 
-   Pad:   stick / d-pad move · A attack (hold: heavy) · B cast · X special ·
-          Y super · any shoulder or trigger dash · START pause
+   Pad, in a chamber and in the Hearth, laid out like Hades on Xbox:
+          stick / d-pad move · right stick aim · X attack (hold: heavy) ·
+          A dash · Y special · B cast · RT super (Hades' Call) ·
+          RB interact (talk, read, touch) · Menu pause · View / LB menu
+   Pad, in every menu: A choose · B back · Menu start
    Keys1: WASD or arrows · Z/J/Space attack · X/K cast · C/I special ·
           V/O super · Shift/L dash · Enter pause
    Keys2: arrows · , attack · . cast · M special · N super · / dash
    Touch: left thumb stick · A · B · SP · SUPER · DASH · START
    ===================================================================== */
 'use strict';
-const BTN=['a','b','sp','sup','dash','start','sel','left','right','up','down'];
+const BTN=['a','b','sp','sup','dash','start','sel','left','right','up','down','int']; /* int: interact (talk, read, touch); keep new buttons at the end, online play sends these as bits */
+/* where a pad plays like Hades: walking the Hearth and fighting in a chamber. Everywhere else it is a menu pad. */
+const FIELD=()=>state==='run'||state==='hub';
 function mkDev(id,label){const d={id,label,mx:0,my:0,cur:{},prev:{},pr:{},live:true,rep:0,repDir:''};for(const b of BTN){d.cur[b]=false;d.prev[b]=false;d.pr[b]=false}return d}
 const DEV={kb1:mkDev('kb1','KEYS'),kb2:mkDev('kb2','KEYS 2'),touch:mkDev('touch','TOUCH')};
 const KEYS={};let kb2On=false,touchSeen=false,anyInput=false;
@@ -47,15 +52,15 @@ function pollInput(dt){
  /* keyboard 1 (owns the arrows too until a second keyboard player joins) */
  let l=K.KeyA||(!two&&K.ArrowLeft),r=K.KeyD||(!two&&K.ArrowRight),u=K.KeyW||(!two&&K.ArrowUp),d=K.KeyS||(!two&&K.ArrowDown);
  k1.mx=(r?1:0)-(l?1:0);k1.my=(d?1:0)-(u?1:0);
- k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d};
+ k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK),sp:!!(K.KeyC||K.KeyI),sup:!!(K.KeyV||K.KeyO),dash:!!(K.ShiftLeft||K.KeyL||(!two&&K.ShiftRight)),start:!!(K.Enter||K.KeyP),sel:!!(K.KeyQ||K.Escape),left:!!l,right:!!r,up:!!u,down:!!d,int:!!(K.KeyZ||K.KeyJ||K.Space||K.KeyE)};
  /* keyboard 2 */
  l=K.ArrowLeft;r=K.ArrowRight;u=K.ArrowUp;d=K.ArrowDown;
  k2.mx=two?(r?1:0)-(l?1:0):0;k2.my=two?(d?1:0)-(u?1:0):0;
- k2.cur={a:!!K.Comma,b:!!(two&&K.Period),sp:!!(two&&K.KeyM),sup:!!(two&&K.KeyN),dash:!!(two&&(K.Slash||K.ShiftRight)),start:!!(two&&K.Backspace),sel:false,left:!!(two&&l),right:!!(two&&r),up:!!(two&&u),down:!!(two&&d)};
+ k2.cur={a:!!K.Comma,b:!!(two&&K.Period),sp:!!(two&&K.KeyM),sup:!!(two&&K.KeyN),dash:!!(two&&(K.Slash||K.ShiftRight)),start:!!(two&&K.Backspace),sel:false,left:!!(two&&l),right:!!(two&&r),up:!!(two&&u),down:!!(two&&d),int:!!K.Comma};
  /* touch */
  const t=DEV.touch;t.mx=axis(TS.x);t.my=axis(TS.y);
  const L=TS.latch;/* a tap shorter than one frame still counts */
- t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:false,left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5};
+ t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:false,left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5,int:!!(TS.btn.a||L.a)};
  TS.latch={};
  /* gamepads */
  const pads=navigator.getGamepads?navigator.getGamepads():[];
@@ -66,8 +71,16 @@ function pollInput(dt){
   let mx=axis(p.axes[0]||0),my=axis(p.axes[1]||0);const dl=B(14),dr=B(15),du=B(12),dd=B(13);
   if(dl||dr)mx=(dr?1:0)-(dl?1:0);if(du||dd)my=(dd?1:0)-(du?1:0);
   dv.mx=mx;dv.my=my;dv.dpad=dl||dr||du||dd;
-  dv.cur={a:B(0),b:B(1),sp:B(2),sup:B(3),dash:B(4)||B(5)||B(6)||B(7),start:B(9),sel:B(8),left:mx<-.5,right:mx>.5,up:my<-.5,down:my>.5};
-  if(B(0)||B(9))anyInput=true}
+  /* right stick: aim without moving (Hades). aimVec reads it before the left stick */
+  const rx=p.axes[2]||0,ry=p.axes[3]||0;if(Math.hypot(rx,ry)>.45){dv.aimx=rx;dv.aimy=ry}else{dv.aimx=0;dv.aimy=0}
+  const fld=FIELD(),dirs={left:mx<-.5,right:mx>.5,up:my<-.5,down:my>.5};
+  /* standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu */
+  dv.cur=fld?Object.assign({a:B(2),dash:B(0),sp:B(3),b:B(1),sup:B(7),int:B(5),start:B(9),sel:B(8)||B(4)},dirs)
+            :Object.assign({a:B(0),b:B(1),sp:B(2),sup:B(3),dash:false,int:false,start:B(9),sel:B(8)},dirs);
+  /* the layout changed under a held button (A in a menu is dash in a chamber): that is not a fresh press */
+  if(dv.fld!==fld){dv.fld=fld;for(const b of BTN)dv.prev[b]=dv.cur[b]}
+  dv.join=fld?B(0)||B(2):B(0); /* a pad that isn't playing yet joins with A (or X in a chamber) */
+  if(B(0)||B(2)||B(9))anyInput=true}
  netPoll();
  for(const id in DEV){const dv=DEV[id];for(const b of BTN){dv.pr[b]=dv.cur[b]&&!dv.prev[b];dv.prev[b]=dv.cur[b]}
   /* menu auto-repeat on held directions */
@@ -99,9 +112,9 @@ function dropPlayer(p){const i=PL.indexOf(p);if(i<0||PL.length<2)return false;PL
 /* devices nobody is using yet pressed A: let them in (all of them, even on the same frame) */
 function pollJoin(){const out=[];if(fullT>0)fullT-=1/60;
  for(const id in DEV){const d=DEV[id];if(!d.live||devPlayer(d))continue;
-  const hit=id==='kb2'?(KEYS.Comma&&!d.prev._j):(d.pr.a||d.pr.start);if(id==='kb2')d.prev._j=!!KEYS.Comma;
+  const jn=!!d.join,jp=jn&&!d._jp;d._jp=jn;const hit=id==='kb2'?(KEYS.Comma&&!d.prev._j):(d.pr.a||d.pr.start||(id.startsWith('gp')&&jp));if(id==='kb2')d.prev._j=!!KEYS.Comma;
   if(!hit||!PL.length)continue;
   if(PL.length>=4){if(fullT<=0){joinMsg='PARTY FULL - 4 KEEPERS MAX';joinT=2;fullT=2}continue}
-  d.pr.a=false;d.pr.start=false;const p=joinPlayer(d);if(p)out.push(p)}
+  d.pr.a=false;d.pr.start=false;d.pr.dash=false;d.pr.int=false;const p=joinPlayer(d);if(p)out.push(p)}
  return out}
 function joinNote(p){if(p.dev.id==='kb2')return 'PLAYER '+(p.ix+1)+' JOINED: ARROWS · , HIT · . CAST · M SP · N SUPER · / DASH';return 'PLAYER '+(p.ix+1)+' JOINED'}

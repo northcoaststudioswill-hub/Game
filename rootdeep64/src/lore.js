@@ -143,7 +143,7 @@ function ghostRoll(ch){loreInit();if(RD.ghost>=GHOST.length||RUN.ghostMet||ch===
 function readRelic(p){const r=RELICS.find(x=>x.id===RUN.relic.id);if(!r)return;menuDev=p.dev;echoRead=Object.assign({relic:true},r);RD.relic[r.id]=1;RUN.relic.read=true;echoT=0;rdSave();snd(660,.2,990,'triangle',.05);state='echo'}
 /* in the room: reading, finding, listening. Returns true when it opened a page (the frame stops there) */
 function loreUpdate(dt){if(!RUN)return false;if(splitUpdate(dt))return false;
- if(RUN.relic&&RUN.phase==='doors')for(const p of PL){p.relicNear=!p.down&&Math.hypot(p.x-RUN.relic.x,p.y-RUN.relic.y)<18;if(p.relicNear&&p.dev.pr.a){p.dev.pr.a=false;readRelic(p);return true}}
+ if(RUN.relic&&RUN.phase==='doors')for(const p of PL){p.relicNear=!p.down&&Math.hypot(p.x-RUN.relic.x,p.y-RUN.relic.y)<18;if(p.relicNear&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;readRelic(p);return true}}
  else for(const p of PL)p.relicNear=false;
  const q=RUN.qitem;if(q)for(const p of PL){if(p.down||p.char!==q.char||Math.hypot(p.x-q.x,p.y-q.y)>13)continue;const Q=KQUESTS[q.char],st=Q.steps[q.step];
   RD.kqFound[q.char]=q.step;RUN.qitem=null;say2('FOUND: '+st.item,2.6);ftext(q.x,q.y-14,Q.n,Q.col);sub(st.bark[0],st.bark[1],3.6,PCOL[p.ix]);snd(784,.1);later(()=>snd(1046,.14),100);later(()=>snd(1318,.22),210);rdSave();break}
@@ -230,7 +230,7 @@ function engineRoll(ch){if(ch!==10||RD.flags.split)return;if((RD.stats.escapes||
 function twinsRoll(ch){if(!RD.flags.split||ch<9||ch>11||RUN.engine)return;if(Math.random()<.2)RUN.twins={t:0}}
 function splitUpdate(dt){
  if(RUN.engine&&!RUN.split&&RUN.phase==='doors')for(const p of PL){p.engineNear=!p.down&&Math.hypot(p.x-RUN.engine.x,p.y-RUN.engine.y)<20;
-  if(p.engineNear&&p.dev.pr.a){p.dev.pr.a=false;RUN.split={t:0,x:RUN.engine.x,y:RUN.engine.y,i:-1};RD.flags.split=1;rdSave();snd(110,1.2,55,'sine',.06);return true}}
+  if(p.engineNear&&p.dev.pr.int){p.dev.pr.int=false;p.dev.pr.a=false;RUN.split={t:0,x:RUN.engine.x,y:RUN.engine.y,i:-1};RD.flags.split=1;rdSave();snd(110,1.2,55,'sine',.06);return true}}
  const S=RUN.split;if(S){S.t+=dt;const li=Math.floor(S.t/3.9);if(li!==S.i&&li<SPLIT.length){S.i=li;sub(SPLITN,SPLIT[li],3.9,'#e8e4f5')}
   if(S.t>2.2&&!S.fl){S.fl=1;RUN.flash=.3;slowMo(.8);CAM.punch=.08;snd(880,.8,1760,'sine',.04);later(()=>snd(1320,.9,660,'sine',.04),300)}
   if(S.t>26){RUN.split=null;RUN.engine.used=true}}

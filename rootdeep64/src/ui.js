@@ -39,8 +39,11 @@ const DOORLBL={dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 
 const DOORCOL={boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
 /* what a device calls its buttons */
 function btnName(dev,b){const id=dev?dev.id:'gp';
- if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'}[b];
- return{a:'A',b:'B',sp:id==='touch'?'SP':'X',sup:id==='touch'?'SUPER':'Y',dash:id==='touch'?'DASH':'R',start:'START'}[b]}
+ if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER',int:'Z'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',int:','}[b];
+ if(id==='touch')return{a:'A',b:'B',sp:'SP',sup:'SUPER',dash:'DASH',start:'START',int:'A'}[b];
+ /* a pad plays like Hades in the Hearth and in a chamber, and is a plain menu pad everywhere else */
+ if(FIELD())return{a:'X',b:'B',sp:'Y',sup:'RT',dash:'A',start:'MENU',int:'RB',sel:'VIEW'}[b];
+ return{a:'A',b:'B',sp:'X',sup:'Y',dash:'A',start:'MENU',int:'RB',sel:'VIEW'}[b]}
 /* button names follow whoever owns the open menu, else seat 1 */
 const lead0=()=>menuDev||(PL[0]?PL[0].dev:null);
 
@@ -76,7 +79,7 @@ function hudHub(){
  r('rgba(10,6,16,.82)',0,0,VW,19);r('#c8a04a',0,19,VW,1);
  text('MOONDEW '+RD.dew,8,4,1,'#7fd0e8',null);text('KEYS '+RD.keys,98,4,1,'#f8d030',null);text('HONEY '+RD.honey,158,4,1,'#f8a0c8',null);
  if(RD.stats.escapes)rtext('ESCAPES '+RD.stats.escapes,VW-8,4,1,'#f8c070',null);
- if(state==='hub'){let shown=0;for(const p of PL){const t=p.hubT;if(!t)continue;const m=btnName(p.dev,'a')+': '+t.n,w=tw(m,2)+16,y=VH-44-shown*20;
+ if(state==='hub'){let shown=0;for(const p of PL){const t=p.hubT;if(!t)continue;const m=btnName(p.dev,'int')+': '+t.n,w=tw(m,2)+16,y=VH-44-shown*20;
    r('rgba(10,6,16,.88)',VW/2-w/2,y-3,w,18);r(PCOL[p.ix],VW/2-w/2,y-3,3,18);ctext(m,y,2,'#ffd94d');shown++}
   /* who's here and how to join or leave, up out of the way of the Root Door */
   const d0=PL[0]&&PL[0].dev,tch=d0&&d0.id==='touch';
@@ -111,6 +114,7 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
  if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+42:y-26;
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
+ if(RUN.cut){hudCut();return}
  /* world-anchored labels */
  if(RUN.phase==='doors')for(const d of RUN.doors){const q=project(d.x,36,27);if(!q)continue;const lbl=d.kind==='boon'?GODS[d.god].n+' BOON':DOORLBL[d.kind]||d.kind.toUpperCase(),c=d.kind==='boon'?GODS[d.god].l:DOORCOL[d.kind];
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
@@ -133,32 +137,51 @@ function hudRun(){const B={n:stratumOf().n};
  ctext('CH '+RUN.chamber+'/12  ·  '+B.n+(stageOf()!=='fight'&&stageOf()!=='boss'?'  ·  '+STAGES[stageOf()].n:'')+(RUN.phase==='fight'&&!RUN.swarm?'  ·  FOES '+RUN.enemies.length+(RUN.wave2&&RUN.wave2.length?' + MORE':''):''),VH-(PL.length>2?13:14),1,'#a89ec2','#120a18');
  if(RUN.phase==='fight'&&RUN.enemies.length&&RUN.enemies.length<=3&&!RUN.wave2)for(const e of RUN.enemies){const q=project(e.x,8,e.y);if(!q)continue;const m=24;if(q.x>m&&q.x<VW-m&&q.y>m+20&&q.y<VH-m-20)continue;
   const ex=clamp(q.x,m,VW-m),ey=clamp(q.y,m+20,VH-m-20),a=Math.atan2(q.y-VH/2,q.x-VW/2);hx.save();hx.translate(ex,ey);hx.rotate(a);hx.fillStyle='#ff6a5a';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-6,-7);hx.lineTo(-6,7);hx.closePath();hx.stroke();hx.fill();hx.restore()}
- if(RUN.chamber===1&&RUN.time<9&&RD.stats.runs<=3&&!RUN.banner){const d=lead0();const tch=d&&d.id==='touch';
-  const L=[btnName(d,'a')+' HIT','HOLD '+btnName(d,'a')+': HEAVY',btnName(d,'b')+' CAST',(tch?'DASH':(d&&d.id==='kb1'?'SHIFT / DOUBLE-TAP':btnName(d,'dash'))+': DASH'),'HIT DURING A DASH: DASH STRIKE',(tch?'SP':btnName(d,'sp'))+': SPECIAL',(tch?'SUPER':btnName(d,'sup'))+': SUPER WHEN FULL'];
-  /* pack the hints into as many lines as the screen needs */
-  const mw=Math.min(380,VW-20),lines=[];let cur='';for(const x of L){const t=cur?cur+'  ·  '+x:x;if(cur&&tw(t,1)>mw-16){lines.push(cur);cur=x}else cur=t}lines.push(cur);
-  const hy=VH-(PL.length>2?62:46)-lines.length*13;r('rgba(8,5,14,.7)',VW/2-mw/2,hy-4,mw,lines.length*13+7);lines.forEach((l,i)=>ctext(l,hy+i*13,1,'rgba(255,255,255,.88)',null))}
  if(RUN.boss&&RUN.boss.hp>0){const bw=Math.min(200,VW-240),bx=(VW-bw)/2,by=PL.length>1?34:22;r('#ffb0a0',bx-1,by-1,bw+2,10);r('#181020',bx,by,bw,8);r('#c22e4a',bx+1,by+1,Math.round((bw-2)*clamp(RUN.boss.hp/RUN.boss.max,0,1)),6);
   ctext(bossTitle(RUN.boss),by+11,1,'#ffb0a0','#120a18')}
- if(RUN.zoneT>0){const cn=chamberTitle();logoText(cn,VW/2,VH*.25,tw(cn,4)>VW-30?16:22);ctext(B.n+'  ·  CHAMBER '+RUN.chamber,VH*.25+26,1,'#c8b8e8','#120a18')}
- if(say2T>0&&!RUN.banner)ctext(say2Txt,RUN.zoneT>0?VH*.42:VH*.34,tw(say2Txt,2)>VW-16?1:2,'#ffd94d');
+ /* in a fight, call-outs sit small at the top, out of the way of the room */
+ if(say2T>0&&!RUN.banner){const inF=RUN.phase==='fight';ctext(say2Txt,inF?(RUN.boss?(PL.length>1?58:46):(PL.length>1?50:30)):VH*.34,inF||tw(say2Txt,2)>VW-16?1:2,'#ffd94d','#120a18')}
  dunHud();
  /* getting hurt: the screen edge flashes in your colour (solo: red) */
  for(const p of PL)if(p.hurt>0){const a=clamp(p.hurt/.25,0,1)*.55,c=PL.length>1?PCOL[p.ix]:'#e8304a',g=hx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,c);hx.globalAlpha=a;hx.fillStyle=g;hx.fillRect(0,0,VW,VH);hx.globalAlpha=1}
  /* what the room holds: a relic to read, a keeper's lost thing, the ghost */
  if(RUN.relic){const q=project(RUN.relic.x,22,RUN.relic.y),R0=RELICS.find(r=>r.id===RUN.relic.id);if(q&&R0){const quiet=RUN.phase==='doors',near=PL.find(p=>p.relicNear);
-  ctext(RUN.relic.read||(RD.relic&&RD.relic[R0.id])?R0.n:(quiet?R0.src:'?'),q.y-8,1,quiet?'#ffe9a0':'rgba(255,233,160,.5)','#120a18',q.x);if(near)ctext(btnName(near.dev,'a')+': READ',q.y+4,1,'#ffd94d','#120a18',q.x)}}
+  ctext(RUN.relic.read||(RD.relic&&RD.relic[R0.id])?R0.n:(quiet?R0.src:'?'),q.y-8,1,quiet?'#ffe9a0':'rgba(255,233,160,.5)','#120a18',q.x);if(near)ctext(btnName(near.dev,'int')+': READ',q.y+4,1,'#ffd94d','#120a18',q.x)}}
  if(RUN.qitem){const q=project(RUN.qitem.x,18,RUN.qitem.y),Q=KQUESTS[RUN.qitem.char];if(q)ctext(Q.steps[RUN.qitem.step].item,q.y-8,1,Q.col,'#120a18',q.x)}
- if(RUN.engine&&!RUN.split&&!RUN.engine.used){const E=RUN.engine,q=project(E.x,24,E.y);if(q){const near=PL.find(p=>p.engineNear);ctext(RUN.phase==='doors'?'A STILL ENGINE':'?',q.y-8,1,'#c8d8ff','#120a18',q.x);if(near)ctext(btnName(near.dev,'a')+': TOUCH IT',q.y+4,1,'#ffd94d','#120a18',q.x)}}
+ if(RUN.engine&&!RUN.split&&!RUN.engine.used){const E=RUN.engine,q=project(E.x,24,E.y);if(q){const near=PL.find(p=>p.engineNear);ctext(RUN.phase==='doors'?'A STILL ENGINE':'?',q.y-8,1,'#c8d8ff','#120a18',q.x);if(near)ctext(btnName(near.dev,'int')+': TOUCH IT',q.y+4,1,'#ffd94d','#120a18',q.x)}}
  if(RUN.ghostNpc){const g=RUN.ghostNpc,q=project(g.x,30,g.y);if(q&&g.line<0)ctext(GHOSTN,q.y-8,1,'#bfe8ff','#120a18',q.x)}
  if(RUN.echo){const q=project(RUN.echo.x,22,RUN.echo.y);if(q)ctext('AN ECHO',q.y-8,1,'#ffe9a0','#120a18',q.x)}
  /* who is talking down here */
- if(RUN.sub&&!RUN.banner){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(330,VW-240),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,by=RUN.boss?(PL.length>1?60:48):34,al=clamp(s2.t/.3,0,1);
+ /* in a fight, whoever is talking gets a slim line at the bottom edge, below the floor, not a box over the room */
+ if(RUN.sub&&!RUN.banner&&RUN.phase==='fight'){const s2=RUN.sub,L=wrapPx(s2.who+':  '+s2.txt,Math.min(420,VW-250),1).slice(0,2),al=clamp(s2.t/.3,0,1),y0=VH-16-L.length*11-(PL.length>2?30:0);
+  hx.globalAlpha=al*.92;L.forEach((l,i)=>ctext(l,y0+i*11,1,i?'#f4ead2':s2.c,'#120a18'));hx.globalAlpha=1}
+ else if(RUN.sub&&!RUN.banner){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(330,VW-240),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,by=RUN.boss?(PL.length>1?60:48):34,al=clamp(s2.t/.3,0,1);
   hx.globalAlpha=al;r('rgba(8,5,14,.84)',bx,by,bw,L.length*12+17);r(s2.c,bx,by,3,L.length*12+17);text(s2.who,bx+10,by+3,1,s2.c,null);L.forEach((l,i)=>text(l,bx+10,by+15+i*12,1,'#f4ead2',null));hx.globalAlpha=1}
  if(RUN.flash>0)r('rgba(255,255,255,'+clamp(RUN.flash/.3,0,1)*.85+')',0,0,VW,VH);
  /* super call-out: letterbox, name, whose it is */
  if(RUN.banner){const b=RUN.banner,inn=clamp((1.3-b.t)/.12,0,1),out=clamp(b.t/.25,0,1),k=inn*out,by=VH*.13;r('rgba(6,4,12,'+.8*k+')',0,by,VW,52);r(b.c,0,by,VW*k,2);r(b.c,VW*(1-k),by+50,VW*k,2);
   if(k>.5){ctext(b.who,by+6,1,b.c,'#120a18');logoText(b.txt,VW/2+(1-inn)*80,by+17,b.txt.length>15?21:27)}}}
+
+/* ---------------- a chamber's cutscene ---------------- */
+function hudCut(){const c=RUN.cut,u=c.t,S=stratumOf(),bh=Math.round(VH*.1*Math.min(1,u/.3));
+ if(u<.5)r('rgba(4,2,8,'+(1-u/.5).toFixed(2)+')',0,0,VW,VH); /* in from the last room */
+ r('#000000',0,0,VW,bh);r('#000000',0,VH-bh,VW,bh);
+ hx.globalAlpha=clamp(Math.min((u-.2)/.3,(c.dur-u)/.25),0,1);const ty=Math.max(bh+8,VH*.17);
+ if(c.boss&&RUN.boss){const nm=bossTitle(RUN.boss);logoText(nm,VW/2,ty,tw(nm,4)>VW-30?18:26);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+'  ·  GUARDIAN',ty+32,1,'#ffb0a0','#120a18')}
+ else{const cn=chamberTitle();logoText(cn,VW/2,ty,tw(cn,4)>VW-30?16:22);ctext(S.n+'  ·  CHAMBER '+RUN.chamber+' OF 12',ty+27,1,'#c8b8e8','#120a18');
+  if(RUN.elite)ctext('AN ELITE GUARDS THIS CHAMBER',ty+40,1,'#ffd94d','#120a18')}
+ /* the first runs: the buttons, here and nowhere near a fight */
+ if(c.first){const d=lead0();const tch=d&&d.id==='touch';
+  const L=[btnName(d,'a')+' HIT','HOLD '+btnName(d,'a')+': HEAVY',btnName(d,'b')+' CAST',(tch?'DASH':(d&&d.id==='kb1'?'SHIFT / DOUBLE-TAP':btnName(d,'dash'))+': DASH'),'HIT DURING A DASH: DASH STRIKE',(tch?'SP':btnName(d,'sp'))+': SPECIAL',(tch?'SUPER':btnName(d,'sup'))+': SUPER WHEN FULL'].concat(d&&d.id.startsWith('gp')?['RIGHT STICK: AIM','RB: TALK / READ']:[]);
+  const mw=Math.min(380,VW-20),lines=[];let cur='';for(const x of L){const t=cur?cur+'  ·  '+x:x;if(cur&&tw(t,1)>mw-16){lines.push(cur);cur=x}else cur=t}lines.push(cur);
+  const hy=ty+56;r('rgba(8,5,14,.7)',VW/2-mw/2,hy-4,mw,lines.length*13+7);lines.forEach((l,i)=>ctext(l,hy+i*13,1,'rgba(255,255,255,.9)',null))}
+ /* whoever is talking, then the map of the run */
+ let by=VH-bh-6;
+ if(RUN.sub){const s2=RUN.sub,L=wrapPx(s2.txt,Math.min(360,VW-60),1).slice(0,2),bw=Math.max(...L.map(l=>tw(l,1)),tw(s2.who,1))+22,bx=(VW-bw)/2,h=L.length*12+17;by-=h;
+  r('rgba(8,5,14,.84)',bx,by,bw,h);r(s2.c,bx,by,3,h);text(s2.who,bx+10,by+3,1,s2.c,null);L.forEach((l,i)=>text(l,bx+10,by+15+i*12,1,'#f4ead2',null));by-=6}
+ if(RUN.track&&!c.boss){const y=by-14;if(c.depth)ctext('DEPTH '+(Math.floor((RUN.chamber-1)/4)+1)+(S.variant?'  ·  NOBODY HAS MAPPED THIS':''),y-30,1,'#c8c0d8','#120a18');trackStrip(y,Math.min(VW-40,330),true)}
+ hx.globalAlpha=1;
+ if(u>.6&&bh>10)rtext(btnName(lead0(),'a')+': SKIP',VW-8,VH-bh/2-5,1,'#8d84a8',null)}
 
 /* ---------------- screens ---------------- */
 function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
@@ -239,7 +262,7 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
   const L=pauseItems();drawList(L.map((s,i)=>i===pauseConfirm?'SURE? '+A+' AGAIN':s),pauseSel,80,22);
   ctext('PETALS '+RUN.petals+'  ·  MOONDEW '+RUN.dew+'  ·  KEYS THIS RUN '+RUN.keys,VH-58,1,'#c8c0d8',null);
   const dv=lead0(),tch=dv&&dv.id==='touch';
-  ctext(tch?'A HIT (HOLD: HEAVY) · B CAST · SP SPECIAL · SUPER · DASH':dv&&dv.id.slice(0,2)==='kb'?'KEYS: '+btnName(dv,'a')+' HIT (HOLD: HEAVY) · '+btnName(dv,'b')+' CAST · '+btnName(dv,'sp')+' SPECIAL · '+btnName(dv,'sup')+' SUPER · '+btnName(dv,'dash')+' DASH':'PAD: A HIT (HOLD: HEAVY) · B CAST · X SPECIAL · Y SUPER · R DASH',VH-34,1,'#6a6284',null);
+  ctext(tch?'A HIT (HOLD: HEAVY) · B CAST · SP SPECIAL · SUPER · DASH':dv&&dv.id.slice(0,2)==='kb'?'KEYS: '+btnName(dv,'a')+' HIT (HOLD: HEAVY) · '+btnName(dv,'b')+' CAST · '+btnName(dv,'sp')+' SPECIAL · '+btnName(dv,'sup')+' SUPER · '+btnName(dv,'dash')+' DASH':'PAD: X HIT (HOLD: HEAVY) · A DASH · Y SPECIAL · B CAST · RT SUPER · RB TALK / READ · R STICK AIM',VH-34,1,'#6a6284',null);
   ctext('ATTACK OUT OF A DASH: DASH STRIKE',VH-22,1,'#6a6284',null);return}}
 /* in co-op, say whose menu this is */
 function ownerTag(){if(PL.length<2||!menuDev)return;const p=PL.find(q=>q.dev===menuDev);if(!p)return;const t='P'+(p.ix+1)+' IS CHOOSING';const w=tw(t,1)+16;r(PCOL[p.ix],VW-w-8,8,w,16);text(t,VW-w,11,1,'#120a18',null)}
