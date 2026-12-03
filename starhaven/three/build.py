@@ -26,6 +26,7 @@ ORDER = [
     'starhaven.js',  # Starhaven, the Dusk city: the Lamp Road, its houses, the four dead lamps, the square and its wall
     'sky.js',        # the far world: mountain layers, painted clouds, aurora, tinted by the hour
     'umbra.js',      # the Umbra: the cell, Caelum's cage, the Weighing's altars, the bridges over the void
+    'sungarden.js',  # the Sun Garden east of the Dawnhold's court
     'dawn.js',       # the Dawnhold: built when she first arrives Above; its court, terrace, pavilion, gate; the Eclipse
     'ash.js',
     'lib.js',        # Chapter 2: the Library, three storeys round a well; the lantern, the black glass, Thane

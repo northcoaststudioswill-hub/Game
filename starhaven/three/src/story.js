@@ -461,6 +461,7 @@
     for (const id of ['maid', 'guard', 'lady', 'lord', 'harpist']) a.npcs.find(n => n.id === id).hidden = false;
     S.dawn.addHarp(7.6, -6.2, -0.8);
     St.things.push({ id: 'gate', x: 0, z: D + 21.6, r: 2.8, label: 'TRY the gate', fn: tryGate });
+    for (const k in GARDEN) St.things.push({ id: 'garden-' + k, x: S.garden.SPOTS[k][0], z: D + S.garden.SPOTS[k][1], r: 2.2, label: GARDEN[k][0], fn: () => gardenLook(k) });
     p.pos.set(0, 0, D - 33.5); p.yaw = 0; p.auto = null; S.cam.snapBehind(); S.cam.yaw = 0;
     S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1; St.seen.dawnhold = 1;
     S.ui.cine(true); S.cam.move(v3(-3, 1.5, D - 36), v3(0, 3, D - 20), v3(-2, 6, D - 34), v3(0, 1.5, D), 7, 46);
@@ -475,6 +476,26 @@
     S.ui.cine(false); S.cam.endCine(0.8);
     rw.walkTo = { x: 16.3, z: D + 4.2 }; rw.walkSpeed = 1.5;
     S.ui.goal('Let Ilse dress you, in the pavilion in the west garden');
+  }
+  // ---- the Sun Garden, east of the court: seven things to stand in front of. All of it is perfect, and that is the trouble.
+  const GARDEN = {
+    aviary: ['LOOK at the aviary', [['narr', 'A gold cage as tall as a house, full of finches the colour of butter. Every one of them sings the same four notes.'], ['narr', 'On the lowest perch, alone: one small brown bird, plain as bark. A wren. Somebody brought it up from Below, for the contrast.'], ['wren', 'You and me both.', 'sad']]],
+    swing: ['LOOK at the swing', [['narr', 'A swing on a gold frame, ribbon wound up both its ropes. The seat has never been worn; the paint on it is perfect.'], ['wren', 'Lissa would have had the ribbons off this in a week. And the ropes.', 'smile']]],
+    sundial: ['LOOK at the sundial', [['narr', 'A sundial of gold, taller than she is. The shadow lies on the hour of six. It has been six here for longer than Hollowmere has had a name.'], ['narr', 'There is a groove worn in the stone where the shadow falls. It has had nowhere else to go.']]],
+    water: ['LOOK into the Long Water', [['narr', 'The Long Water. It is so still that the sky is in it twice. Gold fish go down it in a row, evenly spaced, like coins somebody has counted.'], ['wren', 'Nothing here is allowed to move unless it\'s pretty.']]],
+    orangery: ['TASTE an orange', [['narr', 'Glass and gold, and orange trees in white tubs, every one of them in fruit and in flower at the same time. She takes one. Nobody stops her.'], ['narr', 'It is sweet all the way through, with no sharpness anywhere in it. She eats the whole thing and finds that she misses the sharpness.']]],
+    tea: ['LOOK at the tea table', [['narr', 'A table laid for two under the blossom: cups thin as petals, a cake nobody has cut. The tea is hot. It looks as if it is laid fresh every morning, and cleared every morning, untouched.'], ['narr', 'Two chairs. One cushion is worn hollow. The other has never been sat on.'], ['wren', 'Who are you waiting for, Lord Rowan?']]],
+    belvedere: ['LOOK out from the belvedere', null] };
+  async function gardenLook(k) {
+    St.gardenSeen = St.gardenSeen || {}; const first = !St.gardenSeen[k], D = DZ();
+    if (k === 'belvedere') { S.ui.cine(true); S.cam.cine(v3(64.5, 0.6, D + 2.6), v3(140, -3, D - 10), 44); await wait(2.2);
+      await lines([['narr', 'The belvedere hangs out over the edge of everything. The sun sits on the rim of the world, an arm\'s length off, it seems. It is not rising. From here she can see that it isn\'t: it is held.']]);
+      S.cam.cine(v3(72, 1.0, D + 2), v3(100, -12, D + 1), 52, (t, s) => { s.look.y = -12 - Math.min(t, 8) * 0.8; }); await wait(1.6);
+      await lines([['narr', 'Below it, cloud; and under the cloud, somewhere, snow, and a village with a hole in one roof.'], ['wren', 'Nessa. Lissa. I\'m up here. I\'m looking.', 'sad']]); S.ui.cine(false); S.cam.endCine(0.8); }
+    else await lines(GARDEN[k][1]);
+    St.gardenSeen[k] = 1; if (!first) return; const n = Object.keys(St.gardenSeen).length;
+    if (n < 7) { S.ui.toast('The Sun Garden: ' + n + ' of 7'); return; }
+    await lines([['narr', 'She has seen all of the garden now. It is the most beautiful place she has ever stood in, and there is not one thing in it she would be allowed to change.']]); St.spark('dawn:garden');
   }
   async function talkMaid(n) {
     if (F.dressed) { await lines([['maid', 'You look like you were born to it, my lady.', 'smile'], ['wren', 'I was born in a cottage with a hole in the roof.']]); return; }

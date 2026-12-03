@@ -14,13 +14,14 @@
   // land falls away into cloud
   Dn.height = function (x, z) {
     const lz = z - DZ, inside = x > B.x0 - 2 && x < B.x1 + 2 && lz > B.z0 - 2 && lz < B.z1 + 2;
+    if (S.garden && S.garden.inside(x, lz)) return S.garden.height(x, lz);
     if (!inside) return -8;
     let h = (S.noise2(x * 0.1, lz * 0.1) - 0.5) * 0.9;
-    const pave = Math.max(Math.abs(x) < 4.5 && lz < 0 ? 1 : 0, Math.hypot(x, lz) < 12 ? 1 : 0, Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5 ? 1 : 0, Math.abs(x) < 4 && lz > 0 ? 1 : 0);
+    const pave = Math.max(x > 21 && Math.abs(lz - 2) < 2.2 ? 1 : 0, Math.abs(x) < 4.5 && lz < 0 ? 1 : 0, Math.hypot(x, lz) < 12 ? 1 : 0, Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5 ? 1 : 0, Math.abs(x) < 4 && lz > 0 ? 1 : 0);
     return pave ? 0 : Math.max(0, h * 0.7);
   };
   Dn.bounds = B;
-  Dn.isPaved = (x, lz) => (Math.abs(x) < 4.5 && lz < 0) || Math.hypot(x, lz) < 12 || (Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5) || (Math.abs(x) < 4 && lz > 0);
+  Dn.isPaved = (x, lz) => (S.garden && S.garden.isPaved(x, lz)) || (Math.abs(x) < 4.5 && lz < 0) || Math.hypot(x, lz) < 12 || (Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5) || (Math.abs(x) < 4 && lz > 0);
 
   Dn.build = function () {
     if (Dn.built) return; Dn.built = true;
@@ -41,7 +42,7 @@
     // the walls round it all, gold along the top; the gate in the north wall
     const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); const c = Math.cos(r), s = Math.sin(r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
     wall(-15.5, B.z1 + 1, 23, 0); wall(15.5, B.z1 + 1, 23, 0);
-    wall(B.x0 - 1, -6, 62, Math.PI / 2); wall(B.x1 + 1, -6, 62, Math.PI / 2);
+    wall(B.x0 - 1, -6, 62, Math.PI / 2); wall(B.x1 + 1, -19, 36, Math.PI / 2); wall(B.x1 + 1, 15, 20, Math.PI / 2);   /* the east wall, with the arch to the Sun Garden in it */
     Dn.gate = put(S.props.gate(), 0, B.z1 + 1, 0); W.box(0, DZ + B.z1 + 1, 4, 0.5, 0, 6);
     // the south edge, over the clouds: a low balustrade with a gap where the Stair arrives
     for (const sd of [-1, 1]) { const g = new THREE.Group(); put(g, sd * 15.25, B.z0, 0);
@@ -130,7 +131,7 @@
       W.box(B.x0 + 3.2, DZ - 6, 1.1, 4, 0, 1.2); }
     // the sun on the rim of the world, never clearing it; and the sea of cloud all round
     { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
-    for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
+    for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; if (c.position.x > 20 && c.position.x < 90 && Math.abs(c.position.z - DZ + 6) < 44) c.position.x += 75;   /* not up through the garden */ scene.add(c); }
     // shafts of morning light, slanting in from the low sun over the east wall
     Dn.rays = [];
     for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 128);
@@ -142,6 +143,7 @@
     Dn.flies = [];
     for (let i = 0; i < 12; i++) { const g = new THREE.Group(), col = i % 3 ? '#ffe8a8' : '#ffb8d0'; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); w.position.x = sd * 0.08; g.add(w); }
       scene.add(g); Dn.flies.push({ g, c: V(S.lerp(B.x0 + 4, B.x1 - 4, S.rnd(i * 3.1)), 0, DZ + S.lerp(B.z0 + 6, B.z1 - 4, S.rnd(i * 5.3))), ph: i * 1.3 }); }
+    S.garden.build();
     // petals, always falling
     { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
@@ -180,7 +182,7 @@
 
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
-    if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    if (Dn.fountain) S.props.tickFountain(Dn.fountain, t); S.garden.tick(dt, t);
     for (const f of Dn.fish || []) { const a = t * 0.5 + f.ph; f.g.position.set(f.c.x + Math.cos(a) * 1.8, 0.04, f.c.z + Math.sin(a * 1.3) * 1.6); f.g.rotation.y = Math.atan2(-Math.sin(a) * 1.8, Math.cos(a * 1.3) * 2.1); }
     for (const r of Dn.rays || []) { r.material.opacity = (Dn.darken ? 0 : 0.5) + Math.sin(t * 0.4 + r.position.z) * (Dn.darken ? 0 : 0.2); }
     for (const f of Dn.flies || []) { const a = t * 0.6 + f.ph; f.g.position.set(f.c.x + Math.sin(a) * 2.2 + Math.sin(a * 2.3) * 0.6, 0.9 + Math.sin(a * 1.7) * 0.5, f.c.z + Math.cos(a * 0.8) * 2.2); f.g.rotation.y = a; const fl = Math.sin(t * 18 + f.ph) * 1.1; f.g.children[0].rotation.y = fl; f.g.children[1].rotation.y = -fl; f.g.visible = !Dn.darken; }

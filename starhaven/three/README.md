@@ -22,6 +22,10 @@ inside it) and works offline.
 - **The north wood** (optional): a path leaves the road north to Father's hunting hut, the Frozen Tarn with its
   islet, cairn and ice-bound boat, the frozen fall, three deer that bolt when she comes close, and a ridge with a
   view over the whole wood. Seven things to look at; seeing them all gives her hearts back. Test: `tests/north.js`.
+- **The Sun Garden** (optional, in the Dawnhold): through an arch in the east wall by Rowan's terrace. A rose walk,
+  a gold aviary, a swing, steps down to a sundial stuck at six, the Long Water, an orangery, a tea table laid for
+  two, and a belvedere over the cloud facing the sun. Seven things to look at; a spark for seeing them all.
+  Test: `tests/garden.js`.
 - **The fight:** each cut leaves a bright inked crescent and throws sparks, and whatever it hits flashes white. The
   third cut is a wide finishing sweep that slows the world for a heartbeat. A wolf about to spring crouches, its eyes
   go red, and a red ring closes on it across the snow: roll as the ring closes (a perfect dodge) and time slows, and
