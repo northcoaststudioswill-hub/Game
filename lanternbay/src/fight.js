@@ -19,7 +19,7 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);roundReset()}
 function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';
  for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,prog:0,selfT:0,jT:0,mvBtn:null});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
- announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1)}
+ announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
 function pop(txt,x,y,z,c,t){if(txt)FT.pop.push({txt,x,y,z,t:t||.8,t0:t||.8,c:c||'#ffd94d'})}
@@ -44,7 +44,7 @@ const NOIN=()=>({wx:0,wz:0,dn:false,g:false,x:false,y:false,b:false,gp:false,th:
 const progd=f=>f.prog>FT.clk;
 function progIn(f,I){if(progd(f)){I.wx=-I.wx;I.wz=-I.wz}return I}
 function readCtl(f,o,dt){const c=f.ctl;if(FT.phase!=='fight')return NOIN();
- if(c.type==='cpu')return progIn(f,aiThink(f,o,dt));
+ if(c.type==='cpu'){let I=aiThink(f,o,dt);if(FT.cfg.party)I=partyAi(f,o,I);return progIn(f,I)}
  if(c.type==='dummy'){const I=NOIN();if(c.mode===1)I.g=true;else if(c.mode===2){I.g=true;I.dn=true}return I}
  const d=c.dev,A=CAMF.a,ca=Math.cos(A),sa=Math.sin(A);
  return progIn(f,{wx:d.mx*ca+d.my*sa,wz:-d.mx*sa+d.my*ca,dn:d.my>.55&&d.my>Math.abs(d.mx)*1.1,g:d.cur.a,x:d.pr.x,y:d.pr.y,b:d.pr.b,gp:d.pr.a,th:d.pr.rb,s1:d.pr.lb,s2:d.pr.lt,su:d.pr.rt,hx:d.cur.x,hy:d.cur.y,hb:d.cur.b,cmb:null})}
@@ -82,7 +82,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
- const dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;
+ let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg);
  vic.hp-=dmg;att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;
@@ -100,6 +100,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  if(vic.combo===3&&vic.ch.hurt&&Math.random()<.5)callout(vic,pick(vic.ch.hurt));
  if(big&&(att.ch.id==='brick'||att.ch.id==='marcus'))jCall(att,vic);
  if(big)misCall(att,vic);else if(isMis(vic,att)&&Math.random()<.25)misCall(vic,att);
+ if(FT.cfg.party)partyHit(att,vic);
  return 'hit'}
 const pick=a=>a[(Math.random()*a.length)|0];
 function checkHit(f,o){if(f.st!=='atk'||f.hitDone)return;const m=f.mv,T=f.t;if(T<f.su||T>f.su+f.ac)return;if(!vuln(o))return;
@@ -166,7 +167,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
  else if(st==='super'){f.vx=f.vz=0;if(!f.suDone&&f.t>=.85){f.suDone=true;doSuper(f,o)}if(f.t>(f.suEnd||1.4)){f.st='idle';f.vis=1}}
  else if(st==='out'||st==='ko'||st==='win'||st==='lose'||st==='intro'){f.vx=f.vz=0}}
 function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);f.x+=(f.vx+f.kx)*dt;f.z+=(f.vz+f.kz)*dt;if(f.st!=='out'){f.kx*=k;f.kz*=k}
- if(f.st==='air'||f.st==='out'||(f.y>0&&f.st!=='thrown')){f.vy-=GRAV*dt;f.y+=f.vy*dt;
+ if(f.st==='air'||f.st==='out'||(f.y>0&&f.st!=='thrown')){f.vy-=GRAV*(FT.gk||1)*dt;f.y+=f.vy*dt;
   if(f.st==='out'){const gy=SLOOK[S.id].gy;if(f.y<-gy+1){f.y=-gy+1;f.vy=0;f.kx=f.kz=0;if(!f.splash){f.splash=1;const K2=SLOOK[S.id];sfx(K2.water||K2.lava?'splash':'thud');for(let i=0;i<3;i++)ringFx(f.x,-gy+2,f.z,20+i*14,K2.lava?'#ffa040':K2.water?'#c8f0ff':'#d8d0c0',.5+i*.15);spark(f.x,-gy+2,f.z,0,1,16,K2.lava?'#ffa040':'#c8f0ff')}}}
   else if(f.y<=0&&f.vy<0){f.y=0;f.vy=0;if(f.st==='air'){f.t=0;f.kx*=.35;f.kz*=.35;f.st=f.hp<=0?'ko':'down';sfx('thud');ringFx(f.x,.6,f.z,16,'#d8d0c0',.3);FT.shake=Math.max(FT.shake,2.6);gore(f,f.x,2,f.z,R(-1,1),R(-1,1),f.hp<=0?10:3)}}}}
 /* walls stop you; open edges only let you through when you have been knocked */
@@ -254,7 +255,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  /* bodies do not overlap */
  if(a.y<6&&b.y<6&&a.st!=='thrown'&&b.st!=='thrown'&&a.st!=='out'&&b.st!=='out'&&a.vis>.5&&b.vis>.5){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),mn=RAD*(a.sc+b.sc);if(d<mn){const ux=d>.01?dx/d:1,uz=d>.01?dz/d:0,p=(mn-d)/2;a.x-=ux*p;a.z-=uz*p;b.x+=ux*p;b.z+=uz*p}}
  edges(a,S);edges(b,S);
- if(FT.phase==='fight'){if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=a.hp/a.max,pb=b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
+ if(FT.phase==='fight'){if(FT.cfg.party)partyTick(dt);if(FT.phase!=='fight'){}else if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=FT.cfg.party?partyScore(a):a.hp/a.max,pb=FT.cfg.party?partyScore(b):b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
   const oa=a.st==='out',ob=b.st==='out',da=a.hp<=0,db=b.hp<=0;
   if(train){for(const f of FT.f){if(f.st==='out'||(f.hp<=0&&(f.st==='ko'))){f.resetT=(f.resetT||0)+dt;if(f.resetT>1){f.resetT=0;f.hp=f.max;f.red=f.max;f.st='idle';f.y=0;f.kx=f.kz=0;if(!inFloor(S,f.x,f.z,6)){f.x=f.ix?20:-20;f.z=0}}}else if(f.st==='idle'&&f.hp<f.max&&f.combo===0)f.hp=Math.min(f.max,f.hp+dt*40);if(f.ctl.type!=='dev'||f.hp<=0){}f.meter=Math.min(100,f.meter+dt*12)}}
   else if(oa||ob)endRound(oa&&ob?-1:oa?1:0,S.out);
@@ -282,6 +283,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  for(const f of FT.f){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
   if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
+  if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
   drawFighter(f,o)}
- hazDraw();fxDraw();frameEnd()}
+ if(FT.cfg.party)partyDraw();hazDraw();fxDraw();frameEnd()}
 

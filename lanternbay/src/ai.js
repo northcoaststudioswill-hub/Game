@@ -5,6 +5,8 @@
 /* ---------- the CPU ---------- */
 const AIP=[null,{block:.2,read:.5,gi:0,step:0,brk:.1,punish:.15,think:.7,aggr:.38,sup:.3},{block:.4,read:.6,gi:0,step:.05,brk:.25,punish:.3,think:.5,aggr:.5,sup:.6},
  {block:.58,read:.72,gi:.03,step:.1,brk:.4,punish:.5,think:.36,aggr:.6,sup:1},{block:.76,read:.85,gi:.07,step:.14,brk:.55,punish:.75,think:.26,aggr:.7,sup:1.6},{block:.9,read:.95,gi:.12,step:.18,brk:.7,punish:.95,think:.18,aggr:.8,sup:2.4}];
+/* the whole ladder was too good: every level now blocks, punishes, breaks throws and supers about 35% less often, and thinks about half again slower */
+for(const P of AIP)if(P){for(const k of['block','gi','step','brk','punish','sup'])P[k]*=.65;P.aggr*=.86;P.think/=.65}
 function aiThink(f,o,dt){const A=f.ai,P=AIP[f.ctl.lvl||3],I=NOIN(),S=FT.stage;
  const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,px=-uz,pz=ux,reach=reachOf(f,f.ch.MV.x1);
  A.t=(A.t||0)-dt;const go=(x,z)=>{I.wx=x;I.wz=z};

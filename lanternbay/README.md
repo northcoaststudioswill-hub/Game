@@ -50,7 +50,26 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 ## Modes
 
 - **Versus**: two players, one couch.
-- **VS CPU**: five difficulty levels (Options).
+- **VS CPU**: five difficulty levels (Options). All five were made about 35% worse: each one now blocks, punishes, breaks throws and uses its super about 35% less often, attacks a bit less, and takes about half again as long to decide. FAIR is still the default.
+- **Party**: two players, or one against the CPU. Nobody picks a fighter. Each game is one round with random fighters and one rule bent; the winner takes a point; first to 3, 5, 7 or 10. Player 2 joins on the Party screen with A. Start, then SKIP THIS GAME, throws a game away. The fourteen games:
+
+| Game | The rule | Where |
+|---|---|---|
+| RANDOM RUMBLE | A plain fight nobody chose. | anywhere |
+| ONE HIT | One clean hit ends it. | anywhere |
+| PUSHING MATCH | No damage. Hits push more than twice as far. Ring out to win; on time, whoever is nearer the middle. | an arena with no walls |
+| SUPER SPAM | The meter refills in about two seconds. | anywhere |
+| TINY TERRORS | Everyone is half size. | anywhere |
+| FORTY FEET TALL | Everyone is one and a half times size, reach included. | anywhere |
+| NUKE THE DATA CENTER | One of you holds the bomb. Land a hit while holding it and it is theirs. It goes off after 13 to 18 seconds and whoever has it loses. No damage otherwise. | the Data Center |
+| HASBARA HOUR | Both of you are programmed for the whole round: your stick is reversed. | anywhere |
+| HOLD THE LANTERN | Stand in the light in the middle with nobody else in it. Eight seconds in total wins. You can also just knock them off the hill. | Lantern Hill |
+| THE HOUSE ALWAYS WINS | Gold appears; walk over it. Get hit and you drop half of yours. Most gold at 40 seconds. Falling in the pit still loses. | Mort's cellar |
+| BLEED OUT | Both health bars drain. Hitting them gives you most of it back. | anywhere |
+| NO NAP | Ruby against Saphhy. | the dog park |
+| AIR IS FREE | Gravity is under a third. Everything launches. | anywhere |
+| OPPOSITE DAY | You get a fighter and their opposite, and every seven seconds the two of you swap bodies. The point goes to whoever is driving the winner at the end. | anywhere |
+
 - **Arcade**: six fights. The last one is your opposite, on their home stage.
 - **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start).
 - **Options**: sound, music, announcer voice, rumble, screen shake, rounds to win, round timer, CPU level.
@@ -135,6 +154,7 @@ The fight was sped up and made nastier in the last pass:
 - **The J** is Brick's from the show: his twelve J lines, the fourteen things J stands for, and the comebacks from Zeke, Mort and the Mayor, word for word. Marcus has the two source lines the show bible quotes. In the show Brick only calls those three a J; here he and Marcus call everyone one.
 - **Stages.** The eight new places are named in the sources: the Slop Verse's landmarks, the Idiot Debate and Stale & Unfit are Grok Fable Astra's; Cinderwell is Sootborn's; the podcast studio, Mort's cellar (and the pit under it), the dog park and the H.O.A. tribunal are sets from the show. Sign text is copied from those sources. Made up for this game: how each place is laid out as an arena, the ring out captions for the new stages, and a handful of signs with no source (ERIN'S BEDS, HOME, ICE, OPEN, REGULAR 9.99, YARD TIME IS OVER, BLOCK A/B/C, EXHIBIT A, TIER SIX). Gvir's Prison has no source at all beyond the man and his two lines from Knockout: no prison appears in any of the games. The yard, the riot, the inmates and the guard are ours, and so is the LOCKDOWN sign.
 - **Byron Pains and Kyron Strains against the women (Erin, Mama, June, Trish).** They open the fight with a question, ask again on big hits and when they get hit, and she answers every time. "What's your body count?", "Would you say you're high value?", "What do you bring to the table?", the bill line and "She is not loyal. We met today." are the sources' own. Eight more asks and their win and lose lines were written for this game in the same voice. June's and Trish's answers are the show's, word for word; Mama's first is the show's and Erin's first is Grok Fable Astra's; their second ones are new. Ruby and Saphhy are small children and are left out of it.
+- **Party games** are ours, built from the fight. Their names borrow from the roster where one fits: NUKE THE DATA CENTER and AIR IS FREE are super names, HASBARA is Bibi's super, FORTY FEET TALL is Byron's tag, NO NAP is Ruby's, THE HOUSE ALWAYS WINS is after the cellar's ring out.
 - **David (THE ORACLE) was redrawn to match Grok Fable Astra**, where he is a man in a dark teal robe with teal hair, a long grey beard, a cream clock face on him and two pale blue rings turning round him. His hourglass is now the Hour Garden's: pale blue glass, teal caps, gold sand. Before this he was a gold hooded robe, which was ours and wrong.
 - **Faces and clothes for everyone.** Every fighter now has eyebrows, a nose, ears, a mouth, thumbs, cuffs and soles, and something of their job on them: Marcus's and Brick's tool belts, Gvir's and Todd's holsters, Erin's apron and flower, the suits' lapels, Kael's goggles and soot, Pappy's braces, Vern's cigarette, hi-vis on the van drivers, and so on. The expressions (who scowls, who grins) are our read of each character, not from a source. The dogs got tongues, tags and toes, the robots got chains, bolts and joints.
 - **The third pass over the arenas** (`src/stages3.js`) is set dressing of ours: the Great Lantern itself on the ridge behind Lantern Hill, the vault's round door and the drowned king's head, the Dome's ribs over City Hall, the forge and bones at the Ember Core, the town under Sunkeep, and small moving things everywhere (birds, fish, rats, chickens, a robot vacuum, a window cleaner, moths, drips). The only quoted words in it are the Slop Verse's four ads, which are Grok Fable Astra's. The blimp's "RE-ELECT GLENN (AGAIN)" and the debate's "DAY 400 NOBODY HAS WON" are ours, built from the tags.
@@ -147,6 +167,8 @@ First playable. Rig-verified, awaiting a human verdict.
 
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
+- Party: the menu entry, the lobby, the wheel and the score screen were looked at, and all fourteen games were run CPU against CPU to a finish with no errors (`test/party.js`). Each ended the way its rule says it should.
+- Balance data: 1,260 CPU against CPU matches, 60 for every fighter, written up in `BALANCE.md` (`test/balance.js`). Nothing was changed from it.
 - All 42 fighter models were looked at close up after the face and clothing pass (`test/model.js`).
 - All 20 stages were rendered and looked at three ways each: the picker's view from two sides, and a fight on it (`test/stages.js`).
 - 63 full CPU-vs-CPU matches across every fighter and every stage ran to the end with no errors: knockouts, perfects and every stage's ring out all happen.
@@ -165,6 +187,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - The third arena pass in motion. Each arena was looked at as still pictures; the moving things (birds, fish, carts, the blimp) were not watched over time, and things high in the sky (the Dome's ribs, the blimp, the moon) are out of the usual fight camera's view.
 - David's time rings and the new faces during attacks and supers. They were looked at standing still.
+- Party with two people. The games were only played by the CPU. Whether any of them is fun, fair or too short is unknown; OPPOSITE DAY's swap was never tried with two real controllers, and the CPU plays HOLD THE LANTERN, the gold and the bomb only roughly.
+- The CPU after the 35% cut, against a person. The cut is in its numbers; nobody has played it to say whether FAIR now feels fair.
 - The new speed and impact against a person. Combos were tuned by the old timings; faster recovery may have opened links or loops nobody has found. CPU matches still finish and both sides still win.
 - Frame rate on a real machine with the busier stages. Each stage now draws up to five watching characters and a few dozen lights and signs; the test browser renders in software and cannot tell us.
 - The new stages' scenery from every camera angle in a real fight. Tall things between the camera and the fighters are dropped, but something could still get in the way.
