@@ -134,7 +134,7 @@ function markerTick(dt) {
   edge.hidden = on; if (on) return;
   let x = _mv.x, y = _mv.y; if (_mv.z > 1) { x = -x; y = -y; }
   const a = Math.atan2(x, y), r = Math.min(.86 / Math.max(Math.abs(Math.sin(a)), 1e-3), .82 / Math.max(Math.abs(Math.cos(a)), 1e-3));
-  const sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight;
+  const sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
   edge.style.left = (sx - 11) + 'px'; edge.style.top = (sy - 11) + 'px'; edge.style.transform = `rotate(${a}rad)`;
 }
 
@@ -280,3 +280,15 @@ window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queu
 Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS, VOICE, bark, BARKS }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
+
+// ---------------------------------------------------------------- interface size on big desktop screens
+// The HUD, captions and menus are drawn in fixed pixels, sized for a window about 800 px tall. On a 1080p or 1440p monitor
+// that left everything small in the corners, so with a mouse the whole interface scales up with the window (the 3D view
+// doesn't: it already fills it). --vw/--vh stand in for the viewport units in the stylesheet, so they stay true under zoom.
+var UIZ = 1;
+function uiZoom() { const fine = matchMedia('(pointer:fine)').matches && !document.documentElement.classList.contains('coarse');
+  UIZ = fine ? Math.round(Math.min(3, Math.max(1, Math.min(innerHeight / 800, innerWidth / 1420))) * 20) / 20 : 1;
+  const R = document.documentElement.style; R.setProperty('--vw', innerWidth / 100 / UIZ + 'px'); R.setProperty('--vh', innerHeight / 100 / UIZ + 'px');
+  for (const el of document.body.children) if (el.tagName !== 'CANVAS' && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') el.style.zoom = UIZ === 1 ? '' : UIZ; }
+addEventListener('resize', uiZoom); uiZoom(); new MutationObserver(uiZoom).observe(document.body, { childList: true });
+window.QB_UIZ = () => UIZ;
