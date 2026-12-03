@@ -70,7 +70,7 @@ const { chromium } = require('playwright'); const path = require('path');
   if (out) { await ev(() => { SH.test.render(); }); await page.screenshot({ path: out + '/siege-fight.png' }); }
   // broken: the end
   await ev(() => { const h = SH.siege.herald; h.state = 'stagger'; h.st = h.t; h.softT = 3; h.soft = 1; SH.actors.player.hp = SH.T.hearts; while (!h.dead) SH.actors.hurtWolf(h, 3, 0, 1, {}); });
-  check('Broken: its glasslings go with it', await ev(() => SH.siege.foes.every(w => w.dead)));
+  check('Broken: its glasslings go with it', await ev(() => SH.siege.foes.every(w => w.dead)), await ev(() => SH.siege.foes.filter(w => !w.dead).map(w => [w.kind, w.state, w.hp])));
   { let t0 = Date.now(), saw = false; while (Date.now() - t0 < 40000) { const t = await ev(() => { const el = document.getElementById('page'); return el && el.classList.contains('show') ? el.textContent : ''; }).catch(() => ''); if (/NIGHT OF GLASS/.test(t)) { saw = true; if (out) await page.screenshot({ path: out + '/siege-end.png' }); break; } if (await ev(() => SH.ui.blocking()).catch(() => false)) await page.mouse.click(422, 330); await page.waitForTimeout(150); }
     check('The part ends with its page', saw); }
   check('No script errors', errs.length === 0, errs);

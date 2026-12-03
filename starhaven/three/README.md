@@ -278,6 +278,8 @@ node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, sta
 node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the real interface; writes report.html
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/siege.js OUT_DIR      # Chapter 4: packs, a cocoon cut open, rain on a fire, progress kept, the Herald from gate to end
+node starhaven/three/tests/walk.js OUT_DIR [part ...]   # walk audit: a bot wanders each map; odd stops, falls, bare colliders, a top-down map per part (SEG=n walks)
+node starhaven/three/tests/views.js OUT_DIR [part ...]  # four eye-level views and one from above per map, for judging detail
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 

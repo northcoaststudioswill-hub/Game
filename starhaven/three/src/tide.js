@@ -215,6 +215,11 @@
       for (const dz of [-3, 3]) { const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 5), new THREE.MeshBasicMaterial({ color: '#3a7ab8', side: THREE.DoubleSide })); bn.rotation.y = Math.PI / 2; put(bn, PALACE.x + PALACE.hw + 0.06, PALACE.z + dz, 6.5); }
       const pier = new THREE.Mesh(new THREE.BoxGeometry(PIER.x1 - PIER.x0, 0.4, PIER.z1 - PIER.z0), S.gfx.texMat('#c8a274', 'planks', (PIER.x1 - PIER.x0) / 3, (PIER.z1 - PIER.z0) / 1.6)); S.gfx.ink(pier, 0.6); pier.receiveShadow = true; put(pier, (PIER.x0 + PIER.x1) / 2, 0, 0.7);
       for (let x = PIER.x0 + 3; x < PIER.x1; x += 5) for (const z of [PIER.z0, PIER.z1]) { const post = M(new THREE.CylinderGeometry(0.16, 0.18, 2.4, 6), '#7a5a3a', { inkW: 0.5 }); put(post, x, z, 0.1); }
+      // a rope from post to post along both sides (the deep water past it is why she stops there), open on the ship's side at the end
+      { const rope = S.gfx.mat ? S.gfx.mat('#d8c098') : null, xs = []; for (let x = PIER.x0 + 3; x < PIER.x1; x += 5) xs.push(x);
+        for (const z of [PIER.z0, PIER.z1]) for (let i = 0; i + 1 < xs.length; i++) { if (z === PIER.z0 && xs[i] > -90) continue;
+          const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(new THREE.Vector3(TX + xs[i] + u * (xs[i + 1] - xs[i]), 1.28 - Math.sin(u * Math.PI) * 0.22, z)); }
+          const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.035, 5), rope || new THREE.MeshToonMaterial({ color: '#d8c098' })); m.castShadow = false; scene.add(m); } }
       // their ship at the end of the pier, the Dusk's violet on its sail
       const ship = new THREE.Group(); put(ship, -82, -6, WATER - 0.1, Math.PI / 2);
       const hull = M(new THREE.BoxGeometry(3.4, 1.6, 12), '#5a3e2a', { inkW: 0.8 }); hull.position.y = 0.5; ship.add(hull);

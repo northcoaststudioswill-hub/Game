@@ -117,7 +117,7 @@
     else if (W.inAsh(x)) { const b = S.ash.bounds, X = S.ash.AX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
     else if (W.inStar(x)) { if (S.low && S.low.open) { const c = S.low.clamp(x, z); x = c[0]; z = c[1]; } else { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); } }
     else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
-    else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, S.garden.built ? S.garden.x1 - 0.6 : b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
+    else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, S.garden.built ? S.garden.x1 - 0.6 : b.x1); z = S.clamp(z, D + b.z0 + (Math.abs(x) < 3.3 ? -0.5 : 0.4), D + b.z1); }   /* past the balustrade only where the Stair comes up, never along behind it */
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, W.zMax(x) - 4); }
     return [x, z];
   };

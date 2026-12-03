@@ -155,7 +155,7 @@
   Sg.breakGate = function () {
     const g = Sg.gateG, X = SX(); if (!g || Sg.gateBroken) return; Sg.gateBroken = true;
     for (const c of g.children.slice()) { const p = c.geometry && c.geometry.parameters; if (p && ((p.width > 4 && p.width < 4.5 && p.height > 3) || (p.width < 0.1 && p.height > 3))) c.visible = false; }
-    const cl = S.world.colliders.find(c => c.box && Math.abs(c.x - X) < 0.6 && Math.abs(c.z - Sg.GATE.z) < 0.8 && c.hw > 2); if (cl) cl.h = -50;
+    const cl = S.world.colliders.find(c => c.box && Math.abs(c.x - X) < 0.6 && Math.abs(c.z - Sg.GATE.z) < 0.8 && c.hw > 2); if (cl) cl.off = true;
     const at = V(X, H(X, Sg.GATE.z) + 1.8, Sg.GATE.z); S.fx.burst(at, ['#4a3020', '#e8c070', '#c8a8ff', '#ffffff'], 70, 8, 0.3, { life: 1.2, grav: 8 }); S.cam.shake(1.2); S.audio.sfx('slam'); S.audio.sfx('crumble');
   };
   Sg.updateFoe = function (w, dt) {
@@ -247,6 +247,7 @@
   Sg.tick = function (dt) {
     if (!Sg.built) return; Sg.fireTick(dt); rainTick(dt);
     if (S.star.ash && Sg.active) S.star.ash.visible = true;
+    if (Sg.herald && Sg.herald.dead) for (const q of Sg.foes) if (!q.dead && q.kind === 'glassling' && q.state !== 'climb' && q.state !== 'shattered') { q.broken = true; S.roofs.hurt(q, 99, 0, 1, {}); }   // nothing of its glass outlives it
     if (!Sg.active || S.story.busy) return; packs();
   };
   Sg.left = () => ({ fires: Sg.fires.filter(f => !f.out).length, cocoons: Sg.cocoons.filter(c => !c.dead).length });

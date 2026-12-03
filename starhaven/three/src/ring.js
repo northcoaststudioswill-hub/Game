@@ -108,6 +108,53 @@
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.6, 1, 6), S.gfx.swayMat ? S.gfx.swayMat('#ffffff', { side: THREE.DoubleSide, amp: 0.1, map: banTex }) : new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide })); if (ban.material.map !== banTex && ban.material.uniforms === undefined) ban.material.map = banTex;
       ban.rotation.y = a + Math.PI; put(ban, x - Math.cos(a) * 0.6, z + Math.sin(a) * 0.6, a + Math.PI, 4.4);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), S.gfx.glow('#ffd890')); put(lamp, x, z, 0, 6.2); const gl = S.gfx.glowSprite ? S.gfx.glowSprite('#ffc070', 2.2, 0.55) : null; if (gl) put(gl, x, z, 0, 6.2); }
+    // ---- the yard lived in: the stands, barrels, trough and rack solid; hay stacked in a corner, a straw butt for
+    // the bow with arrows in it, braziers either side of the way from the house, a weapons cart, puddles in the
+    // flags where the sand gets swept, and moss and weeds along the wall's foot
+    { const W = S.world, X = RX;
+      W.box(X - 14.9, -1, 1.7, 7.05, 0, 1.5);   // the stands
+      for (const [x, z] of [[-11, -9], [-10.3, -9.4], [11.5, 7]]) W.circle(X + x, z, 0.4, 1);
+      W.box(X + 11.2, 4.8, 0.95, 0.35, 0.3, 0.6); W.box(X + 13.6, -7, 0.12, 1.05, -Math.PI / 2 + Math.PI / 2, 1.3); W.box(X + 12.8, 2, 0.12, 0.75, 0, 1.6);
+      // hay
+      for (const [x, z, y, r] of [[-15.2, -15.6, 0.3, 0.1], [-13.9, -15.7, 0.3, -0.05], [-15.1, -14.4, 0.3, 0.2], [-14.6, -15.2, 0.9, 0.5]]) {
+        const h = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.8), S.gfx.texMat('#c8a858', 'shingle', 1, 1)); h.castShadow = true; S.gfx.ink(h, 0.6); put(h, x, z, r, y);
+        for (const o of [-0.3, 0.3]) { const tw = M(new THREE.BoxGeometry(0.03, 0.62, 0.82), '#6a4a2a', { ink: false }); tw.position.set(o, 0, 0); h.add(tw); } }
+      for (let k = 0; k < 14; k++) { const st = M(new THREE.BoxGeometry(0.4, 0.01, 0.03), '#d8b868', { ink: false }); st.rotation.y = S.rnd(k + 40) * 6; put(st, -14.4 + (S.rnd(k + 41) - 0.5) * 3, -14.2 + (S.rnd(k + 42) - 0.5) * 2, 0, 0.012); }
+      W.box(X - 14.6, -15.1, 1.3, 1.1, 0, 1.2);
+      // the straw butt, on its stand, arrows in it
+      { const g = new THREE.Group(); put(g, 14.6, -14.4, -Math.PI * 0.75);
+        for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.6, 0.1), wood); leg.position.set(sd * 0.55, 0.7, -0.25); leg.rotation.x = -0.25; g.add(leg); }
+        const butt = M(new THREE.CylinderGeometry(0.7, 0.7, 0.35, 18), '#d8b868', { inkW: 0.7 }); butt.rotation.x = Math.PI / 2 - 0.2; butt.position.y = 1.15; g.add(butt);
+        ['#f4ecff', '#3a2a78', '#c84a4a', '#e8c070'].forEach((c, i) => { const ring = new THREE.Mesh(new THREE.CircleGeometry(0.62 - i * 0.15, 20), new THREE.MeshToonMaterial({ color: c })); ring.position.set(0, 1.15 + 0.035 * Math.sin(0.2) + 0.03, 0.18 + i * 0.002); ring.rotation.x = -0.2; g.add(ring); });
+        for (let k = 0; k < 3; k++) { const ar = M(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), '#6a4a2a', { ink: false }); ar.rotation.x = Math.PI / 2 - 0.1; ar.position.set(-0.15 + k * 0.16, 1.1 + (k % 2) * 0.18, 0.5); g.add(ar);
+          const fl = M(new THREE.BoxGeometry(0.06, 0.01, 0.12), '#e8e4f0', { ink: false }); fl.position.set(-0.15 + k * 0.16, 1.1 + (k % 2) * 0.18 + 0.03, 0.82); g.add(fl); } }
+      W.circle(X + 14.6, -14.4, 0.8, 1.8);
+      // braziers by the way to the house
+      R.braziers = [];
+      for (const sd of [-1, 1]) { const x = sd * 2.6, z = -14.2; const bowl = M(new THREE.CylinderGeometry(0.42, 0.22, 0.35, 10), '#3a3040', { inkW: 0.6 }); put(bowl, x, z, 0, 1.05);
+        const stand = M(new THREE.CylinderGeometry(0.06, 0.1, 0.9, 6), '#2a2034', { inkW: 0.4 }); put(stand, x, z, 0, 0.45);
+        for (let k = 0; k < 3; k++) { const ft = M(new THREE.BoxGeometry(0.06, 0.06, 0.5), '#2a2034', { ink: false }); ft.rotation.y = k * Math.PI * 2 / 3; put(ft, x, z, k * Math.PI * 2 / 3, 0.04); }
+        const fl = S.gfx.flame ? S.gfx.flame(0.45, '#ffa040', '#fff0b0') : null; if (fl) { put(fl, x, z, 0, 1.3); R.braziers.push(fl); }
+        if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ff9040', 3, 0.5), x, z, 0, 1.5);
+        W.circle(X + x, z, 0.45, 1.3); }
+      // the weapons cart
+      { const g = new THREE.Group(); put(g, -14.4, 10.2, 0.2);
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 1.2), wood); bed.position.y = 0.7; S.gfx.ink(bed, 0.6); g.add(bed);
+        for (const sd of [-1, 1]) { const wh = M(new THREE.TorusGeometry(0.42, 0.07, 6, 14), '#4a3424', { inkW: 0.5 }); wh.position.set(0.3, 0.42, sd * 0.66); g.add(wh);
+          for (let k = 0; k < 3; k++) { const sp = M(new THREE.BoxGeometry(0.04, 0.8, 0.04), '#4a3424', { ink: false }); sp.rotation.z = k * Math.PI / 3; sp.position.set(0.3, 0.42, sd * 0.66); g.add(sp); } }
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.08), wood); shaft.position.set(-1.8, 0.45, 0); shaft.rotation.z = -0.25; g.add(shaft);
+        for (let k = 0; k < 6; k++) { const st = M(new THREE.BoxGeometry(0.05, 1.4, 0.05), k % 2 ? '#c8a878' : '#8a6a4a', { ink: false }); st.position.set(-0.8 + k * 0.32, 1.25, -0.2 + (k % 3) * 0.2); st.rotation.z = 0.25 - k * 0.08; g.add(st); }
+        const sk = M(new THREE.CylinderGeometry(0.25, 0.25, 0.06, 12), '#3a4a7a', { inkW: 0.4 }); sk.rotation.set(Math.PI / 2 - 0.4, 0, 0); sk.position.set(0.7, 1.15, 0.5); g.add(sk); }
+      W.box(X - 14.4, 10.2, 1.2, 0.75, 0.2, 1.4); W.box(X - 15.9, 10.5, 0.8, 0.12, 0.2, 0.6);
+      // puddles, moss and weeds
+      for (const [x, z, sx, sz] of [[6, -15, 1.6, 0.9], [-7, -16.2, 1.1, 0.7], [15.6, -3, 0.8, 1.4], [-4, 11.6, 1.3, 0.5], [13.8, 11, 0.9, 0.6]]) {
+        const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 18), new THREE.MeshBasicMaterial({ color: '#3a3a6a', transparent: true, opacity: 0.55, depthWrite: false })); pd.rotation.x = -Math.PI / 2; pd.scale.set(sx, sz, 1); put(pd, x, z, 0, 0.015);
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), new THREE.MeshBasicMaterial({ color: '#c8c8ff', transparent: true, opacity: 0.25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; put(sh, x + sx * 0.3, z - sz * 0.2, 0, 0.02); }
+      for (let k = 0; k < 60; k++) { const side = k % 3, u = S.rnd(k + 70);
+        const x = side === 0 ? -17 + u * 34 : side === 1 ? B.x0 + 0.15 : B.x1 - 0.15, z = side === 0 ? B.z0 + 0.15 : -17 + u * 28;
+        if (side === 0 && Math.abs(x) < 3.5) continue;
+        const tf = M(new THREE.ConeGeometry(0.08 + S.rnd(k + 71) * 0.08, 0.2 + S.rnd(k + 72) * 0.25, 4), S.rnd(k + 73) > 0.5 ? '#3a5a3a' : '#4a6a4a', { ink: false }); put(tf, x, z, 0, 0.1);
+        if (k % 4 === 0) { const ms = new THREE.Mesh(new THREE.CircleGeometry(0.4, 8), new THREE.MeshToonMaterial({ color: '#3a4a3a' })); ms.rotation.x = -Math.PI / 2; ms.scale.set(1.4, 0.5, 1); put(ms, x, z, 0, 0.012); } } }
     // the glass pit: a stair down to the ledge, a dark drop, the slabs, the far ledge with its bell
     { const led = new THREE.Mesh(new THREE.BoxGeometry(7, 0.4, 4), S.gfx.texMat('#5a5070', 'stone', 2, 1)); led.receiveShadow = true; S.gfx.ink(led, 0.8); put(led, 0, 16.6, 0, -0.2);
       const drop = new THREE.Mesh(new THREE.PlaneGeometry(16, R.PIT.z1 - R.PIT.z0 + 2), new THREE.MeshBasicMaterial({ color: '#0a0614' })); drop.rotation.x = -Math.PI / 2; put(drop, 0, (R.PIT.z0 + R.PIT.z1) / 2, 0, -10);

@@ -97,7 +97,7 @@
           const c0 = ax === 'z' ? o.x0 : o.z0, c1 = ax === 'z' ? o.x1 : o.z1; segs = segs.flatMap(([s0, s1]) => { const out = []; if (c0 > s0) out.push([s0, Math.min(s1, c0)]); if (c1 < s1) out.push([Math.max(s0, c1), s1]); return out.filter(q => q[1] - q[0] > 0.2); }); }
         for (const [s0, s1] of segs) { const len = s1 - s0, h = 3.6, m = new THREE.Mesh(new THREE.BoxGeometry(ax === 'z' ? len : 0.5, h, ax === 'z' ? 0.5 : len), stone); m.castShadow = true; S.gfx.ink(m, 0.8); (B.walls[r.id] = B.walls[r.id] || []).push(m);
           add(m, ax === 'z' ? (s0 + s1) / 2 : at, h / 2, ax === 'z' ? at : (s0 + s1) / 2);
-          const cap = M(new THREE.BoxGeometry(ax === 'z' ? len + 0.1 : 0.62, 0.14, ax === 'z' ? 0.62 : len + 0.1), '#c8c0d8', { ink: false }); add(cap, ax === 'z' ? (s0 + s1) / 2 : at, h + 0.07, ax === 'z' ? at : (s0 + s1) / 2); B.walls[r.id].push(cap);
+          const cap = M(new THREE.BoxGeometry(ax === 'z' ? len + 0.1 : 0.62, 0.14, ax === 'z' ? 0.62 : len + 0.1), '#c8c0d8', { ink: false }); add(cap, ax === 'z' ? (s0 + s1) / 2 : at, h + 0.07, ax === 'z' ? at : (s0 + s1) / 2); B.walls[r.id].push(cap); (B.segs = B.segs || []).push({ r, ax, at, s0, s1, inward: (at === r.z0 || at === r.x0) ? 1 : -1 });
           if (F.library && len > 1.4) { const inward = (at === r.z0 || at === r.x0) ? 1 : -1, sl = len - 0.6, sh = new THREE.Mesh(new THREE.BoxGeometry(ax === 'z' ? sl : 0.36, 2.8, ax === 'z' ? 0.36 : sl), spineMat(sl));   /* shelves of drowned books */
             add(sh, ax === 'z' ? (s0 + s1) / 2 : at + inward * 0.43, 1.45, ax === 'z' ? at + inward * 0.43 : (s0 + s1) / 2); S.gfx.ink(sh, 0.5); } }
       }
@@ -142,9 +142,54 @@
       for (const sx of [-2.6, 2.6]) { const sp = M(new THREE.ConeGeometry(0.5, 3, 6), '#c8a050', { inkW: 0.6 }); add(sp, sx, 7.4, 33.4); }
       const fall = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#9fe0ff', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false })); add(fall, 0, 8, 33.6);
       B.half = new THREE.Group(); const pg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.7), S.gfx.glow('#fff4dc', 0.95)); B.half.add(pg); const hg = S.gfx.glowSprite('#ffe8a8', 2.6, 0.6); B.half.add(hg); add(B.half, 0, 1.5, 31.4); B.half.visible = false; }
+    dress(n, F, B, add);
     // the Vault's light: cold, high up, the sea far below
     if (S.gfx.tier >= 2) { const l = new THREE.PointLight('#9fc8ff', 1.4, 60, 1.2); add(l, 0, 12, 30); }
   };
+  // ---------------------------------------------------------------- a drowned palace, dressed: on every floor, in every room
+  // pilasters at the corners and a dark skirting along each wall; sconces burning with a cold blue flame; kelp hanging
+  // over the wall tops where the sea once stood; shells and coral at the wall feet; puddles and fallen stones on the
+  // floor, kept clear of everything she has to use (chests, springs, stairs, doors, bridges)
+  function dress(n, F, B, add) {
+    let k = n * 1000; const R = () => S.rnd(++k), col = F.col, dark = S.shade(col, 0.55), trim = '#c8c0d8';
+    const keep = [].concat(F.chests.map(c => [c.x, c.z]), F.springs, F.stairs.map(t => [t.x, t.z]), F.doors.map(d => [d.x, d.z]), F.gaps.filter(g => g.spot).map(g => g.spot), F.column ? [[F.column[0], F.column[1]]] : [], F.start ? [[F.start[0], F.start[1]]] : []);
+    const clear = (x, z, r) => !keep.some(([a, b]) => Math.hypot(a - x, b - z) < r) && !F.gaps.some(g => x > g.x0 - 0.8 && x < g.x1 + 0.8 && z > g.z0 - 0.8 && z < g.z1 + 0.8) && !(F.throne && Math.abs(x) < 4 && z > 28 && z < 36);
+    const kelpM = new THREE.MeshToonMaterial({ color: '#3a8a6a', gradientMap: S.gfx.gmap, side: THREE.DoubleSide }), kelpD = new THREE.MeshToonMaterial({ color: '#2a6a5a', gradientMap: S.gfx.gmap, side: THREE.DoubleSide });
+    const blue = '#7ad0ff';
+    for (const g of B.segs || []) {
+      const len = g.s1 - g.s0, along = t => g.ax === 'z' ? [g.s0 + t, g.at + g.inward * 0.3] : [g.at + g.inward * 0.3, g.s0 + t];
+      // skirting
+      { const m = M(new THREE.BoxGeometry(g.ax === 'z' ? len : 0.16, 0.32, g.ax === 'z' ? 0.16 : len), dark, { ink: false }); const [x, z] = g.ax === 'z' ? [(g.s0 + g.s1) / 2, g.at + g.inward * 0.3] : [g.at + g.inward * 0.3, (g.s0 + g.s1) / 2]; add(m, x, 0.16, z); }
+      // sconces, every five metres or so, above any shelves
+      if (len > 3) { const cnt = Math.max(1, Math.floor(len / 5)); for (let i = 0; i < cnt; i++) { const t = (i + 0.5) * len / cnt, [x, z] = along(t);
+          const br = M(new THREE.BoxGeometry(0.14, 0.5, 0.14), '#3a3448', { inkW: 0.4 }); add(br, x, 3.0, z);
+          const cup = M(new THREE.CylinderGeometry(0.2, 0.1, 0.18, 8), '#c8a050', { inkW: 0.4 }); add(cup, x, 3.3, z);
+          const fl = S.gfx.flame(0.2, blue, '#e8f8ff'); add(fl, x, 3.38, z); if (S.gfx.glowSprite) add(S.gfx.glowSprite(blue, 1.6, 0.45), x, 3.55, z); } }
+      // tall arched windows onto the sea-light between the sconces (not where the library's shelves stand)
+      if (!F.library && len > 4.5) { const cnt = Math.max(1, Math.floor(len / 5)), ts = cnt > 1 ? Array.from({ length: cnt - 1 }, (_, i) => (i + 1) * len / cnt) : len > 7 ? [len * 0.2, len * 0.8] : []; for (const t of ts) {
+          const [x, z] = g.ax === 'z' ? [g.s0 + t, g.at + g.inward * 0.26] : [g.at + g.inward * 0.26, g.s0 + t], sh = new THREE.Shape(); sh.moveTo(-0.45, 0); sh.lineTo(0.45, 0); sh.lineTo(0.45, 1.3); sh.absarc(0, 1.3, 0.45, 0, Math.PI, false); sh.lineTo(-0.45, 0);
+          const win = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10), new THREE.MeshBasicMaterial({ color: '#4a7ab8', fog: false })), ry = g.ax === 'z' ? (g.inward > 0 ? 0 : Math.PI) : (g.inward > 0 ? Math.PI / 2 : -Math.PI / 2); add(win, x, 0.9, z, ry);
+          const sill = M(new THREE.BoxGeometry(g.ax === 'z' ? 1.15 : 0.22, 0.1, g.ax === 'z' ? 0.22 : 1.15), trim, { ink: false }); add(sill, x, 0.86, z);
+          const key = M(new THREE.BoxGeometry(g.ax === 'z' ? 0.22 : 0.12, 0.3, g.ax === 'z' ? 0.12 : 0.22), trim, { ink: false }); add(key, x, 2.72, z); } }
+      // kelp over the top of the wall, hanging down into the room
+      const kn = Math.floor(len / 1.3); for (let i = 0; i < kn; i++) { if (R() < 0.45) continue; const t = (i + R()) * len / kn, h = 0.6 + R() * 1.6, [x, z] = g.ax === 'z' ? [g.s0 + t, g.at + g.inward * 0.27] : [g.at + g.inward * 0.27, g.s0 + t];
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16 + R() * 0.12, h), R() < 0.5 ? kelpM : kelpD); m.position.set(0, 0, 0); add(m, x, 3.65 - h / 2, z, g.ax === 'z' ? 0 : Math.PI / 2); m.rotation.z = (R() - 0.5) * 0.12; }
+      // shells and coral at the foot of the wall
+      const cn = Math.floor(len / 2.2); for (let i = 0; i < cn; i++) { if (R() < 0.5) continue; const t = (i + R()) * len / cn, [x, z] = g.ax === 'z' ? [g.s0 + t, g.at + g.inward * 0.55] : [g.at + g.inward * 0.55, g.s0 + t]; if (!clear(x, z, 1.4)) continue;
+        if (R() < 0.5) { const c = new THREE.Group(); for (let j = 0; j < 3; j++) { const b = M(new THREE.ConeGeometry(0.05 + R() * 0.04, 0.3 + R() * 0.35, 5), ['#ff8a7a', '#ffb08a', '#e86a9a'][j % 3], { ink: false }); b.position.set((R() - 0.5) * 0.25, 0.16, (R() - 0.5) * 0.25); b.rotation.set((R() - 0.5) * 0.8, 0, (R() - 0.5) * 0.8); c.add(b); } add(c, x, 0, z); }
+        else { const sh = M(new THREE.ConeGeometry(0.12, 0.1, 9), '#f4e0d0', { inkW: 0.3 }); sh.rotation.x = -0.3; add(sh, x, 0.05, z, R() * 6); } }
+    }
+    for (const r of F.rooms) {
+      const w = r.x1 - r.x0, d = r.z1 - r.z0;
+      // pilasters in the corners
+      for (const [x, z] of [[r.x0 + 0.45, r.z0 + 0.45], [r.x1 - 0.45, r.z0 + 0.45], [r.x0 + 0.45, r.z1 - 0.45], [r.x1 - 0.45, r.z1 - 0.45]]) { if (!clear(x, z, 1.2)) continue;
+        const p = M(new THREE.BoxGeometry(0.5, 3.5, 0.5), S.shade(col, 1.1), { inkW: 0.5 }); add(p, x, 1.75, z); const cap = M(new THREE.BoxGeometry(0.7, 0.22, 0.7), trim, { ink: false }); add(cap, x, 3.5, z); const ft = M(new THREE.BoxGeometry(0.66, 0.24, 0.66), trim, { ink: false }); add(ft, x, 0.12, z); }
+      // puddles, and the odd fallen stone
+      const pn = Math.max(1, Math.round(w * d / 45)); for (let i = 0; i < pn; i++) { const x = r.x0 + 1 + R() * (w - 2), z = r.z0 + 1 + R() * (d - 2); if (!clear(x, z, 1.6)) continue;
+        const pd = new THREE.Mesh(new THREE.CircleGeometry(0.5 + R() * 0.8, 18), new THREE.MeshBasicMaterial({ color: '#8ab8e0', transparent: true, opacity: 0.32, depthWrite: false })); pd.rotation.x = -Math.PI / 2; pd.scale.y = 0.6 + R() * 0.4; add(pd, x, 0.025, z); }
+      if (w * d > 50 && R() < 0.8) { const x = R() < 0.5 ? r.x0 + 1.1 : r.x1 - 1.1, z = r.z0 + 1.5 + R() * (d - 3); if (clear(x, z, 1.8)) { for (let j = 0; j < 3; j++) { const b = M(new THREE.BoxGeometry(0.4 + R() * 0.4, 0.3 + R() * 0.3, 0.35 + R() * 0.3), S.shade(col, 0.9 + R() * 0.3), { inkW: 0.5 }); add(b, x + (R() - 0.5) * 0.9, 0.18 + (j === 2 ? 0.3 : 0), z + (R() - 0.5) * 0.9, R() * 3); b.rotation.z = (R() - 0.5) * 0.4; } } }
+    }
+  }
   // book spines for the Sunken Library's shelves: rows of faded colours, gilt lines, sea-damp
   let spineTex = null; const spineMats = {};
   function spineMat(len) { const k = Math.max(1, Math.round(len / 2.5)); if (spineMats[k]) return spineMats[k];

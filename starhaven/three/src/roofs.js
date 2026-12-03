@@ -68,6 +68,33 @@
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = 26 + (i % 4) * 7, h = 6 + (i * 37 % 9), w = 4 + (i % 3) * 2;   // the city's roofs: pitched, some with a weathervane
       const pr = M(new THREE.ConeGeometry(w * 0.74, 2 + (i % 3), 4), ['#3a2c5a', '#2e2a4a', '#4a3060'][i % 3], { inkW: 0.8 }); pr.rotation.y = Math.PI / 4; put(pr, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + (2 + (i % 3)) / 2);
       if (i % 5 === 0) { const vn = M(new THREE.BoxGeometry(0.6, 0.06, 0.06), '#c8a060', { ink: false }); put(vn, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + 2 + (i % 3) + 0.6); } }
+    // ---- more on each roof: a skylight with the room's light coming up through it, pots of herbs on the lip, moss and
+    // a few slipped slates, a vent pipe; dormers out of the walls below the tops, with a lit window each, so the
+    // gaps between are not plain cliffs; puddles on the big roofs (all of it flat or low enough to step over)
+    Rf.ROOFS.forEach(([x, z, w, d, top], i) => {
+      if (w >= 2.4 && d >= 2.2) { const sx = x - w * 0.42, sz = z + d * 0.5, fw = Math.min(1.4, w * 0.45), fd = Math.min(1.0, d * 0.4);
+        const fr = M(new THREE.BoxGeometry(fw + 0.16, 0.18, fd + 0.16), '#3a2a44', { inkW: 0.5 }); put(fr, sx, sz, top + 0.09);
+        const gl = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), S.gfx.glow(i % 2 ? '#ffd27a' : '#ffc070', 0.85)); gl.rotation.x = -Math.PI / 2; put(gl, sx, sz, top + 0.185);
+        const mul = M(new THREE.BoxGeometry(0.04, 0.03, fd), '#2a2034', { ink: false }); put(mul, sx, sz, top + 0.19); const mul2 = M(new THREE.BoxGeometry(fw, 0.03, 0.04), '#2a2034', { ink: false }); put(mul2, sx, sz, top + 0.19);
+        if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ffc070', 1.6, 0.35), sx, sz, top + 0.5); }
+      for (let k = 0; k < (i === 6 || i === 10 ? 4 : 2); k++) { const cx = x + (k % 2 ? 1 : -1) * (w - 0.3), cz = z + (k < 2 ? 1 : -1) * (d - 0.3) * (k % 2 ? -1 : 1);   // herbs in pots at the corners
+        if (i < 6 && k === 0 && Math.abs(cx - (x - w * 0.65)) < 0.9 && Math.abs(cz - (z - d * 0.55)) < 0.9) continue;
+        const pot = M(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 10), '#a05a3a', { inkW: 0.4 }); put(pot, cx, cz, top + 0.15);
+        for (let j = 0; j < 4; j++) { const lf = M(new THREE.ConeGeometry(0.07, 0.32, 4), j % 2 ? '#4a8a4a' : '#5a9a5a', { ink: false }); lf.rotation.z = (j - 1.5) * 0.35; put(lf, cx + (j - 1.5) * 0.06, cz, top + 0.42); }
+        if ((i + k) % 3 === 0) { const fl = M(new THREE.SphereGeometry(0.05, 6, 4), ['#e88aa8', '#f0d890', '#b89aff'][(i + k) % 3], { ink: false }); put(fl, cx, cz + 0.05, top + 0.58); } }
+      for (let k = 0; k < 3; k++) { const mx = x + (S.rnd(i * 7 + k) - 0.5) * w * 1.5, mz = z + (S.rnd(i * 7 + k + 3) - 0.5) * d * 1.5;   // moss and slipped slates
+        const ms = new THREE.Mesh(new THREE.CircleGeometry(0.35 + S.rnd(i + k * 5) * 0.3, 9), new THREE.MeshToonMaterial({ color: k % 2 ? '#3a4a46' : '#2e3e40' })); ms.rotation.x = -Math.PI / 2; ms.scale.set(1.3, 0.7, 1); put(ms, mx, mz, top + 0.005 + k * 0.001);
+        const sl = M(new THREE.BoxGeometry(0.34, 0.03, 0.22), '#2e2448', { inkW: 0.3 }); sl.rotation.z = 0.15; put(sl, mx + 0.5, mz - 0.3, top + 0.02, S.rnd(i + k) * 3); }
+      if (i % 3 === 1) { const vp = M(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8), '#5a5a6a', { inkW: 0.4 }); put(vp, x + w * 0.75, z - d * 0.7, top + 0.35); const cap = M(new THREE.ConeGeometry(0.16, 0.14, 8), '#5a5a6a', { ink: false }); put(cap, x + w * 0.75, z - d * 0.7, top + 0.76); }
+      if ((i === 6 || i === 10) && 1) for (const [px, pz, sc] of [[-0.35, 0.3, 1.2], [0.4, -0.45, 0.8]]) { const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: '#3a3a6a', transparent: true, opacity: 0.5, depthWrite: false })); pd.rotation.x = -Math.PI / 2; pd.scale.set(sc * 1.2, sc * 0.7, 1); put(pd, x + px * w, z + pz * d, top + 0.012); }
+      // dormers on the wall facing the way she comes (the -z side), and on the sides of the wider ones
+      const dorm = (dx, dz, ry) => { const g = new THREE.Group(); put(g, dx, dz, top - 2.2, ry);
+        const bx = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.9), wall); S.gfx.ink(bx, 0.6); bx.position.z = 0.45; g.add(bx);
+        const rf = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.6, 4), tiles); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 0.75); S.gfx.ink(rf, 0.5); rf.position.set(0, 0.9, 0.45); g.add(rf);
+        const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), S.gfx.glow((i % 2) ? '#ffd27a' : '#ffb860')); wn.position.set(0, -0.05, 0.91); g.add(wn);
+        const sill = M(new THREE.BoxGeometry(0.78, 0.06, 0.12), '#3a2a44', { ink: false }); sill.position.set(0, -0.44, 0.95); g.add(sill); };
+      dorm(x + w * 0.35, z - d, Math.PI); if (w >= 3) dorm(x + w, z + d * 0.2, Math.PI / 2); if (w >= 3 && i !== 6) dorm(x - w, z - d * 0.3, -Math.PI / 2);
+    });
     // Vesper's ring: a faint violet circle at his feet so she can find him in the dark
     Rf.vring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 32), new THREE.MeshBasicMaterial({ color: '#8a6aff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); Rf.vring.rotation.x = -Math.PI / 2; S.gfx.scene.add(Rf.vring);
   };
