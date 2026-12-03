@@ -104,7 +104,7 @@ const walkDay=d=>!bakeDay(d)&&!gameNightDay(d)&&!openHouseDay(d);
 const WALKPTS=[[18.4,'out',13,-2.3],[18.75,'out',-4,-2.3],[19.1,'out',14.6,-2.5],[19.4,null]];
 const SM4=SCHED.MARCUS;SCHED.MARCUS=(h,d)=>{if(walkDay(d)&&h>=18.4&&h<19.4){for(let i=WALKPTS.length-2;i>=0;i--)if(h>=WALKPTS[i][0])return['out',WALKPTS[i][2],WALKPTS[i][3]]}return SM4(h,d)};
 const dogWalkNow=()=>walkDay(S.day)&&hour()>=18.4&&hour()<19.5&&npc.MARCUS&&npc.MARCUS.sc==='out';
-on('tick',dt=>{if(!dogWalkNow()){for(const d of dogs)if(d.mwalk){d.mwalk=0;d.x=R(12,20);d.z=R(-18,-11)}return}const M=npc.MARCUS;if(!S.talked.dogWalkChat){S.talked.dogWalkChat=1;chatPost('MARCUS','dog walk. now. all six. come thru')}
+on('tick',dt=>{if(!dogWalkNow()){for(const d of dogs)if(d.mwalk){d.mwalk=0;d.x=R(12,23);d.z=R(-19,-11)}return}const M=npc.MARCUS;if(!S.talked.dogWalkChat){S.talked.dogWalkChat=1;chatPost('MARCUS','dog walk. now. all six. come thru')}
  DOGS.slice(1).forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.lost||d.leash)return;d.mwalk=1;d.scene='out';const lag=dd.id==='diesel'?4.2:.9+i*.45,side=(i%2?.7:-.7),a=M.ang;
   const tx=M.x-Math.sin(a)*lag+Math.cos(a)*side,tz=M.z-Math.cos(a)*lag-Math.sin(a)*side,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l>12){d.x=tx;d.z=tz}else if(l>.2){const s=Math.min(l,(dd.id==='diesel'?1.6:3.4)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}else d.mv=0});
  if(P.scene==='out'&&Math.hypot(P.x-M.x,P.z-M.z)<4&&!M.say&&Math.random()<dt*.15)M.say={s:pick(['DIESEL. Bro. Keep up.','Dog walking is a business, bro.','PRINCE. Heel. ...He never heels.','Walk faster, J.','Cheech, we do not lie down on walks.']),t:2.4};});

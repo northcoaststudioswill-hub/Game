@@ -105,4 +105,4 @@ function dreamShots(){return pick(DREAMS).map(([s,st])=>({cap:['',s],sc:'dream',
 
 /* ---------- zoomies ---------- */
 let zoomT=0;
-function zoomTick(dt){if(zoomT>0){zoomT-=dt;return}if(S.talked.zoom||P.scene!=='out'||P.z>YARD0||Math.abs(P.x-16)>6||marcusDogScene()!=='out')return;S.talked.zoom=1;if(Math.random()<.6){zoomT=7;toast('ZOOMIES!');SFX.bark(true)}}
+function zoomTick(dt){if(zoomT>0){zoomT-=dt;return}if(S.talked.zoom||P.scene!=='out'||P.z>YARD0||(P.x<10||P.x>24.5)||marcusDogScene()!=='out')return;S.talked.zoom=1;if(Math.random()<.6){zoomT=7;toast('ZOOMIES!');SFX.bark(true)}}

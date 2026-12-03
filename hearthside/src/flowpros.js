@@ -7,7 +7,7 @@
    Buy a dab at the stand, or run the stand yourself. Ruby's around?
    Stand's closed. Sav has opinions. Bibi has a clipboard.
    ===================================================================== */
-const STAND=[10.8,-4.5];
+const STAND=[11.2,-4.5];
 const standDay=d=>d>=4&&[5,6,0].includes(d%7);
 const standHrs=h=>h>=15&&h<18.2;
 const fpI=()=>S.fp||(S.fp={jobs:0,sales:0,cash:0,views:0,shirts:0,shifts:0,open:0,jobDay:-1,jobN:0,share:0});
@@ -21,8 +21,8 @@ on('drawOut',near=>{if(!S||!near(STAND[0],STAND[1]))return;const [x,z]=STAND,op=
  for(let i=0;i<8;i++)c3Box(x-1.5+i*.4,2.3,z-.85,x-1.1+i*.4,2.6,z+.7,i%2?'#f8f8f8':'#284878');c3Box(x-1.4,0,z-.6,x-1.3,2.3,z-.5,'#6a4428');c3Box(x+1.3,0,z-.6,x+1.4,2.3,z-.5,'#6a4428');
  c3Box(x-1.1,1.6,z+.62,x+1.1,2.15,z+.66,'#181420');c3Box(x-.95,1.75,z+.67,x-.55,2.05,z+.68,'#e88020');c3Box(x-.45,1.75,z+.67,x-.05,2.05,z+.68,'#f8c060');c3Box(x+.05,1.75,z+.67,x+.95,2.0,z+.68,'#f8f8f8');
  if(op){for(const [dx,c] of [[-.9,'#58d0a0'],[-.4,'#f8c020'],[.1,'#9068d8'],[.6,'#e03040'],[1,'#58a8e0']]){c3Box(x+dx-.1,1.02,z+.25,x+dx+.1,1.28,z+.45,c,'#ffffff')}c3Glow(x,1.8,z+.8,1.6+w*8,'#ffa050',.3)}else c3Box(x-1.3,1.02,z+.4,x+1.3,1.5,z+.46,'#6a4428');
- c3Box(x-2.2,0,z+.5,x-2.1,1.4,z+.6,'#6a4428');c3Box(x-2.9,.7,z+.48,x-1.4,1.5,z+.5,'#d8c8a0');for(let i=0;i<4;i++)c3Box(x-2.8+i*.35,.9+(i%2)*.2,z+.46,x-2.5+i*.35,1.2+(i%2)*.2,z+.48,['#f8f090','#f8b0d0','#b0e0f8','#d0f8b0'][i])});
-on('objsOut',out=>{if(!S||S.day<3)return;out.push({k:'fpboard',x:STAND[0]-2.1,z:STAND[1]+1.1,r:1.2,label:'FLOW PROS JOB BOARD'});out.push({k:'dabstand',x:STAND[0],z:STAND[1]+1.1,r:1.4,label:standOn()?'FLOW PROS STAND (OPEN)':'FLOW PROS STAND (CLOSED)'})});
+ c3Box(x+2.1,0,z+.5,x+2.2,1.4,z+.6,'#6a4428');c3Box(x+1.5,.7,z+.48,x+3,1.5,z+.5,'#d8c8a0');for(let i=0;i<4;i++)c3Box(x+1.6+i*.35,.9+(i%2)*.2,z+.46,x+1.9+i*.35,1.2+(i%2)*.2,z+.48,['#f8f090','#f8b0d0','#b0e0f8','#d0f8b0'][i])});
+on('objsOut',out=>{if(!S||S.day<3)return;out.push({k:'fpboard',x:STAND[0]+2.2,z:STAND[1]+1.1,r:1.2,label:'FLOW PROS JOB BOARD'});out.push({k:'dabstand',x:STAND[0],z:STAND[1]+1.1,r:1.4,label:standOn()?'FLOW PROS STAND (OPEN)':'FLOW PROS STAND (CLOSED)'})});
 /* ---- jobs ---- */
 const rngD=(d,k)=>{let s=d*9301+k*49297;s=(s*233280+49297)%233280;return s/233280};
 const J=[

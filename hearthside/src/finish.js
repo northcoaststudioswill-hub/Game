@@ -9,7 +9,7 @@
    - Beauty pass: sidewalk planters, crosswalk, bunting, hedges, lamp
      birds, butterflies, window glow, puddles in rain.
    ===================================================================== */
-const AGX=26.5,AGZ=[7.2,8.8,10.4,12,13.6],AGS=[AGX,5.4];
+const AGX=27.6,AGZ=[7.2,8.8,10.4,12,13.6],AGS=[AGX,5.9];
 const AGN=['HOOP','JUMP','TUNNEL','WEAVE POLES','PAUSE TABLE'];
 const AGLINE=[["Louie sails through the hoop. The hoop is impressed."],["A clean jump. His ears go last."],["Into the tunnel. Out of the tunnel. A different, calmer dog."],["Weave, weave, weave. Weave. He has never done this before and does it perfectly."],["He hops on the table, sits, and looks at the crowd. He knows."]];
 const agI=()=>S.agi||(S.agi={runs:0,best:0,gold:0,silver:0,bronze:0,part:0,day:-1,today:0});
@@ -58,12 +58,10 @@ ACH.push(['ARCHIVIST','Open the gallery',()=>!!S.stats.galleryOpen,5],['AGILE','
 /* ---- beauty pass ---- */
 const PL=[[-24,'#f85888'],[-13,'#f8c020'],[-2,'#9068d8'],[9,'#f06050'],[20,'#58b8f0'],[31,'#f8f8f8']];
 on('drawOut',near=>{if(!S)return;const nf=typeof nightF==='function'?nightF(hour()):0;
- for(const [x,c] of PL){if(!near(x,0))continue;for(const z of[-4.35,4.35]){c3Box(x-.4,0,z-.18,x+.4,.35,z+.18,'#8a5a38','#b88858');c3Box(x-.36,.35,z-.14,x+.36,.4,z+.14,'#3a2410');for(let i=0;i<5;i++){const sw=Math.sin(time*1.4+i+x)*.03;c3Box(x-.3+i*.15+sw-.05,.4,z-.06,x-.3+i*.15+sw+.05,.58+(i%2)*.08,z+.06,i%2?c:'#f8f8e8','#ffffff')}}}
+ for(const [x,c] of PL){if(!near(x,0))continue;for(const z of[4.35]){c3Box(x-.4,0,z-.18,x+.4,.35,z+.18,'#8a5a38','#b88858');c3Box(x-.36,.35,z-.14,x+.36,.4,z+.14,'#3a2410');for(let i=0;i<5;i++){const sw=Math.sin(time*1.4+i+x)*.03;c3Box(x-.3+i*.15+sw-.05,.4,z-.06,x-.3+i*.15+sw+.05,.58+(i%2)*.08,z+.06,i%2?c:'#f8f8e8','#ffffff')}}}
  if(near(2,0)){for(let i=0;i<7;i++)c3Box(.2+i*.55,.012,-3.3,.62+i*.55,.016,3.3,'#f4f4f4');}
  /* bunting around the plaza */
- if(near(-2,6)){const pts=[[-8,3.3],[3,3.3],[14,3.3]];for(let k=0;k<pts.length-1;k++){const [a,b]=[pts[k],pts[k+1]];for(let i=1;i<10;i++){const u=i/10,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,y=2.5-Math.sin(u*Math.PI)*.35-.1,sw=Math.sin(time*2+i+k)*.04;c3Box(x-.12,y-.22+sw,z-.01,x+.12,y,z+.01,['#e83030','#f8c020','#3a78c8','#58b848','#f85888'][(i+k)%5])}}}
- /* low hedges along the north sidewalk gaps */
- for(const x0 of[-17,-9,-1,9,24]){if(!near(x0,-5))continue;for(let i=0;i<6;i++){c3Box(x0+i*.55-.3,0,-5.1,x0+i*.55+.3,.45+(i%2)*.05,-4.8,'#2c7a30','#58b048')}}
+ if(near(-2,6)){const pts=[[-8,3.3],[3,3.3]];for(let k=0;k<pts.length-1;k++){const [a,b]=[pts[k],pts[k+1]];for(let i=1;i<14;i++){const u=i/14,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,y=2.85-Math.sin(u*Math.PI)*.45,sw=Math.sin(time*2+i+k)*.04;c3Box(x-.12,y-.22+sw,z-.01,x+.12,y,z+.01,['#e83030','#f8c020','#3a78c8','#58b848','#f85888'][(i+k)%5])}}}
  /* birds on the lamps */
  if(nf<.3)for(const [x,z] of LAMPS){if(!near(x,z))continue;const w=Math.sin(time*.9+x)>.6?1:0;c3Push();c3T(x,3.0,z);c3Box(-.07,0,-.05,.07,.1,.07,'#4a6a98','#78a0d8');c3Box(-.03,.1,.03,.03,.16,.09,'#4a6a98');if(w)c3Box(-.14,.03,-.03,.14,.05,.03,'#4a6a98');c3Pop()}
  /* butterflies by day */

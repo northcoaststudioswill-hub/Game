@@ -270,3 +270,8 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Beauty round 2** (`beauty2.js`): ducks, reeds and dragonflies at the pond, mailboxes with flags, street signs, benches and bins at the lamps, a wandering sidewalk cat (pettable), drifting petals.
 - **Polish**: cutscene cameras are kept at least 2.7 units from their subject outdoors; toasts cap at four.
 - **Economy pass**: an instrumented 30-day max-grind run found Flow Pros jobs and agility paying about ₪71/day combined. Cut to about ₪44/day (agility pays on the first two runs only, jobs ₪6-15 plus ₪1 per title).
+
+## Fix pass: clipping, mowing, Marcus's yard
+- **Clipping**: removed hedges and north-side planters that sat on lawns, paths and Derek's lot; removed duplicate mailboxes; bunting now hangs between the two plaza lamps only; the Flow Pros stand moved clear of Will's car (board on its right); the garden moved west and a tree moved off the agility course; Ranger's trail rerouted around the berry bushes. New `fixes.js` gives colliders to the garden fence (with a gate), the stand, planters, benches, bins, signs, agility obstacles, card table, telescope and podium. Every outdoor interactable was checked reachable.
+- **Mowing**: the mower cuts a swath from your feet to the deck, and grass the mower can't get to (walled in or under yard things) no longer counts. A GRASS LEFT counter shows while you hold the mower. A scripted sweep confirms every patch can be cut.
+- **Marcus's backyard** is bigger: 3 units wider to the east and a little deeper, with a third doghouse, a hammock and a bench. His dogs, fetch ball and backyard label use the new bounds.

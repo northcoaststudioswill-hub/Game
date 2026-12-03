@@ -11,7 +11,16 @@ function lawnOk(x,z){const inB=(x0,x1,z0,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 function lawnInit(){if(LAWN)return;LAWN=[];for(const z of[-4.6,-3.7])for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  for(let z=-18.4;z<=-10.4;z+=.9)for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  EDGES=[];for(const x of[DRIVE[0],DRIVE[1]])for(let z=DRIVE[2]+.25;z<DRIVE[3];z+=.45)EDGES.push([x,z]);}
-function choreState(){lawnInit();if(!S.lawn||S.lawn.length!==LAWN.length)S.lawn=LAWN.map(()=>2);if(!S.edge||S.edge.length!==EDGES.length)S.edge=EDGES.map(()=>2);}
+/* grass the mower can't reach (under yard things, wedged behind them) doesn't count and isn't drawn */
+let LREACH=null,LREACHn=-1;
+function lawnReach(){if(!COLL.length)return null;if(LREACHn===COLL.length&&LREACH)return LREACH;LREACHn=COLL.length;
+ /* walk the yard from the sidewalk like a person would, then keep only grass a mower can get to */
+ const st=.25,x0=-4.5,x1=9,z0=-20,z1=-2,W=Math.round((x1-x0)/st)+1,H=Math.round((z1-z0)/st)+1,seen=new Uint8Array(W*H),q=[],free=[];
+ const push=(i,j)=>{if(i<0||j<0||i>=W||j>=H||seen[j*W+i])return;seen[j*W+i]=1;if(blocked(x0+i*st,z0+j*st))return;seen[j*W+i]=2;q.push(i,j);free.push([x0+i*st,z0+j*st])};
+ for(let i=0;i<W;i++)push(i,H-1);while(q.length){const j=q.pop(),i=q.pop();push(i+1,j);push(i-1,j);push(i,j+1);push(i,j-1)}
+ LREACH=LAWN.map(([x,z])=>free.some(([px,pz])=>Math.hypot(px-x,pz-z)<1.8));return LREACH}
+function choreState(){lawnInit();if(!S.lawn||S.lawn.length!==LAWN.length)S.lawn=LAWN.map(()=>2);if(!S.edge||S.edge.length!==EDGES.length)S.edge=EDGES.map(()=>2);
+ if(P&&P.scene==='out'){const R0=lawnReach();if(R0)R0.forEach((ok,i)=>{if(!ok)S.lawn[i]=0})}}
 function growLawn(){choreState();S.lawn=S.lawn.map(l=>Math.min(3,l+1));if(S.day%2===0)S.edge=S.edge.map(l=>Math.min(2,l+1));S.mowed=0;S.edged=0;}
 const lawnLeft=()=>S.lawn?S.lawn.filter(l=>l>0).length:0,edgeLeft=()=>S.edge?S.edge.filter(l=>l>0).length:0;
 const shaggy=()=>{choreState();return S.lawn.reduce((a,b)=>a+b,0)/S.lawn.length>1.6};
@@ -22,9 +31,9 @@ function toolToggle(k){if(P.tool===k){P.tool=null;SFX.back();return}P.tool=k;SFX
 let hum=0;
 function choreTick(dt){if(!P.tool||inside())return;choreState();const a=P.ang,fx=Math.sin(a),fz=Math.cos(a);
  if(P.mv){hum-=dt;if(hum<=0){hum=.16;snd(P.tool==='mower'?R(70,90):R(180,220),.14,0,'sawtooth',.018)}}
- if(P.tool==='mower'){const hx=P.x+fx*1.15,hz=P.z+fz*1.15;let cut=0;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}});
+ if(P.tool==='mower'){let cut=0;for(const f of[.35,.75,1.15]){const hx=P.x+fx*f,hz=P.z+fz*f;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}})}
   if(cut&&!lawnLeft()&&!S.mowed){S.mowed=1;S.stats.mows=(S.stats.mows||0)+1;addHeart('ERIN',1);SFX.ok();toast('LAWN MOWED. ERIN NOTICED.')}}
- else{const hx=P.x+fx*1.0,hz=P.z+fz*1.0;let cut=0;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.55){S.edge[i]=0;cut++;clip(x,z)}});
+ else{let cut=0;for(const f of[.5,1.0]){const hx=P.x+fx*f,hz=P.z+fz*f;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.6){S.edge[i]=0;cut++;clip(x,z)}})}
   if(cut&&!edgeLeft()&&!S.edged){S.edged=1;S.stats.edges=(S.stats.edges||0)+1;SFX.ok();toast('DRIVEWAY EDGED. CRISP.')}}}
 let clips=[];
 function clip(x,z){for(let k=0;k<3;k++)clips.push({x:x+R(-.3,.3),y:.2,z:z+R(-.3,.3),vx:R(-1,1),vy:R(1.5,2.5),vz:R(-1,1),t:.6});}

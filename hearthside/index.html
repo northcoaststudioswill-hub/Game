@@ -352,10 +352,10 @@ const HOUSES=[
   inWall:['#d8c8a0','#f0e4c4'],floor:['#8a5a34','#c08850'],
   furn:[['fridge',1,.5],['counter',2.7,.45],['desk',6.4,.45],['tv',.45,3.6],['rig',1.75,3.6],['couch',3.3,3.6],['rug',2.4,3.6],['dogbed',1.2,6.1],['bed',9.7,1.3],['plant',4.7,.45],['plant',10.4,6.2]],
   yard:[['plot',-1.6,-12.2],['plot',-.2,-12.2],['plot',1.2,-12.2],['plot',-1.6,-13.6],['plot',-.2,-13.6],['plot',1.2,-13.6],['can',2.8,-12.2],['bench',5.6,-13],['hammock',5.9,-17.4],['blooms',.4,-16.8],['grow',-2.5,-10.75]]},
- {id:'marcus',name:"MARCUS'S PLACE",owner:'MARCUS',x:16,wall:['#5c7498','#90a8c8'],roof:['#283850','#405878'],door:'#e88020',
+ {id:'marcus',name:"MARCUS'S PLACE",owner:'MARCUS',x:16,ye:8,yb:-20.2,wall:['#5c7498','#90a8c8'],roof:['#283850','#405878'],door:'#e88020',
   inWall:['#c8d0dc','#e4e8f0'],floor:['#605048','#887060'],
   furn:[['tools',1,.4],['fridge',2.6,.5],['tv',.45,3.6],['rig',1.75,3.6],['couch',3.3,3.6],['rug',2.4,3.6],['poster',5.4,.05],['dogbeds',7.4,5.1],['bed',9.7,1.3],['speaker',10.4,4.4]],
-  yard:[['tub',13,-15.6],['doghouse',19.4,-17.6],['doghouse',11.8,-11.6],['pool',18.6,-12.6],['ball',16.4,-12.8],['grill',20.6,-14.4],['bowls',14.8,-18.3]]}];
+  yard:[['tub',13,-15.6],['doghouse',19.4,-17.6],['doghouse',11.8,-11.6],['pool',18.6,-12.6],['ball',16.4,-12.8],['grill',20.6,-14.4],['bowls',14.8,-18.3],['doghouse',22.6,-11.6],['hammock',21.4,-19.2],['bench',22.8,-15.6]]}];
 const HB={};HOUSES.forEach(h=>HB[h.id]=h);
 const LANTERN=[2,8.6],THORN=[8.6,9.6],TRUCK=[21.2,-6.4],VAN=[-10,-6.2],POND=[33,8.6];
 /* Derek's lot: no house. Derek lives in the van, and this is where it's parked. */
@@ -543,8 +543,8 @@ function houseMesh(h,lit){const cx=h.x;c3Push();c3T(cx,0,HZ);
  COLL.push({b:[cx-3.15,HBACK-.1,cx+3.15,HFRONT+.05]});
  /* the backyard fence, with a gate gap on the east side */
  const fc=h.log?'#8a6440':'#f0ece0';
- fence(cx-5.5,YARD0,cx-3.1,YARD0,fc);fence(cx+3.1,YARD0,cx+3.4,YARD0,fc);fence(cx+5.4,YARD0,cx+5.5,YARD0,fc);
- fence(cx-5.5,YARD0,cx-5.5,YARD1,fc);fence(cx+5.5,YARD0,cx+5.5,YARD1,fc);fence(cx-5.5,YARD1,cx+5.5,YARD1,fc);
+ const ye=cx+(h.ye||5.5),yb=h.yb||YARD1;fence(cx-5.5,YARD0,cx-3.1,YARD0,fc);fence(cx+3.1,YARD0,cx+3.4,YARD0,fc);fence(cx+5.4,YARD0,ye,YARD0,fc);
+ fence(cx-5.5,YARD0,cx-5.5,yb,fc);fence(ye,YARD0,ye,yb,fc);fence(cx-5.5,yb,ye,yb,fc);
  /* gate posts */
  c3Box(cx+3.32,0,YARD0-.1,cx+3.48,1.25,YARD0+.1,'#583018','#8a5a3a');c3Box(cx+5.32,0,YARD0-.1,cx+5.48,1.25,YARD0+.1,'#583018','#8a5a3a');c3Box(cx+3.32,1.25,YARD0-.08,cx+5.48,1.37,YARD0+.08,'#583018','#8a5a3a');}
 function lampPost(x,z,lit){c3Push();c3T(x,0,z);c3Cyl(6,.09,.07,0,2.9,'#282038','#484058');c3Box(-.24,2.9,-.24,.24,3.0,.24,'#282038');c3Box(-.18,2.55,-.18,.18,2.9,.18,lit?'#f8e070':'#c8c0b0',lit?'#fff8c0':'#e8e0d0',lit?1:.1);c3Pop();}
@@ -574,7 +574,7 @@ function buildWorld(lit){COLL=[];const CH={},CS=12,pickM=x=>{const k=Math.floor(
  pickM(POND[0]);c3Push();c3T(POND[0],0,POND[1]);c3Cyl(12,3.6,3.6,-.1,.02,'#6a5030','#8a6840');c3Cyl(12,3.3,3.3,.02,.05,'#2860b0','#4890e0',.15);for(let k=0;k<5;k++){c3Push();c3T(Math.cos(k*1.3)*2.2,.06,Math.sin(k*1.3)*1.9);c3Cyl(6,.35,.35,0,.02,'#2c8030','#58c048',0,0,0,0,1);c3Pop()}c3Pop();COLL.push({c:[POND[0],POND[1],3.4]});
  /* trees round the edge */
  const T=[];for(let k=0;k<14;k++)T.push([-42-c3Hs(k,1,3)*8,-24+k*3.4]);for(let k=0;k<16;k++)T.push([-30+k*4.6+c3Hs(k,2,3)*2,-23-c3Hs(k,5,3)*4]);for(let k=0;k<14;k++)T.push([-30+k*5.2+c3Hs(k,6,3)*2,18+c3Hs(k,7,3)*4]);
- for(let k=0;k<8;k++)T.push([43+c3Hs(k,8,3)*6,-20+k*5]);T.push([24,10],[38,-2],[-6,12]);
+ for(let k=0;k<8;k++)T.push([43+c3Hs(k,8,3)*6,-20+k*5]);T.push([23.6,14.8],[38,-2],[-6,12]);
  T.forEach(([x,z],k)=>{pickM(x);c3Tree(x,z,3+c3Hs(k,9,3)*2.4,k);COLL.push({c:[x,z,.5]})});
  for(let i=0;i<4;i++){const bx=28+i*3.4,bz=-6.5-(i%2)*2.5;COLL.push({c:[bx,bz,.7]})}
  /* backdrop: low hills far out */
@@ -655,7 +655,7 @@ let dogs=[],buds=[],npc={},louieAway=false;
 const inside=()=>P.scene.startsWith('in:'),curHouse=()=>HB[P.scene.slice(3)];
 function initWorld(){
  dogs=DOGS.map((d,i)=>({...d,x:P.x-1,z:P.z+.6,ang:0,st:'wander',t:R(0,3),say:null,pet:0,scene:d.owner==='WILL'?P.scene:'out',mv:0,walk:0,tx:0,tz:0}));
- dogs.slice(1).forEach(d=>{d.x=R(11.5,20.5);d.z=R(-18,-11)});
+ dogs.slice(1).forEach(d=>{d.x=R(11.5,23);d.z=R(-19,-11)});
  buds=[];for(let i=0;i<10;i++){const x=R(27,40),z=R(-14,-4);buds.push({type:i%6,x,z,hx:x,hz:z,t:R(0,4),ang:R(0,6),hop:0,a:i,heart:0,follow:0,mv:0})}
  for(let i=0;i<6;i++){const a=i/6*6.283;buds.push({type:(i+2)%6,x:LANTERN[0]+Math.cos(a)*3.2,z:LANTERN[1]+Math.sin(a)*3.2,hx:LANTERN[0]+Math.cos(a)*3.2,hz:LANTERN[1]+Math.sin(a)*3.2,t:R(0,4),ang:a,hop:0,a:i+20,heart:0,follow:0,mv:0})}
  npc={};}
@@ -695,7 +695,7 @@ function goScene(sc,x,z,ang){fadeTo={sc,x,z,ang,pl:act};SFX.door();}
 let doorGrace=0;
 function doGo(){const wasAct=act;if(fadeTo.pl!==undefined)swapTo(fadeTo.pl);doorGrace=.8;const {sc,x,z,ang}=fadeTo;P.scene=sc;P.x=x;P.z=z;P.ang=ang===undefined?P.ang:ang;P.sit=null;dogs.forEach(d=>{if(d.leash&&sc!=='out')unleash(d)});if(P.place)dropBack();if(P.tool&&sc!=='out'){P.tool=null;toast('YOU PUT THE '+'TOOL BACK.')}fadeTo=null;fade=1;camPos=null;
  if(sc==='in:sav')S.seen.savHouse=1;const L=dogs[0];if(!L.stay&&(!coop||(P.who||'WILL')===louieLeadWho())){L.scene=sc;L.x=x-.8;L.z=z+.4}showPlace();louieEnter();save();swapTo(wasAct);}
-function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>Math.abs(P.x-h.x)<5.6)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
+function showPlace(){placeName=inside()?curHouse().name:P.z<YARD0+.2?(HOUSES.find(h=>P.x>h.x-5.6&&P.x<h.x+(h.ye||5.5)+.1)||{name:'A'}).name+' (BACKYARD)':'HEARTHSIDE STREET';placeT=2.6;}
 function newDay(){growLawn();growDay();coinDay();louiePick();S.day++;S.min=7*60;S.talked={};S.j.today=0;S.chatDone={};S.callAt=0;ring=null;S.gifted={};S.fridge=true;S.berries=[1,1,1,1];S.erinSeeds=false;
  S.plots.forEach(p=>{if(p.st>0&&p.st<3&&p.wet)p.st++;if(p.leaf&&p.st>0&&p.st<3)p.st++;p.leaf=0;p.wet=false});chill=0;P.scene='in:home';P.x=8.2;P.z=2.8;P.ang=0;P.sit=null;camPos=null;dogs[0].scene='in:home';dogs[0].x=7.4;dogs[0].z=3.2;hook('day');save();showPlace();}
 function blocked(x,z){const rr=.32;
@@ -748,10 +748,10 @@ function updateNPCs(dt){for(const n of people(P.scene)){if(n.player)continue;if(
  if(n.tx!==undefined){const dx=n.tx-n.x,dz=n.tz-n.z,l=Math.hypot(dx,dz);if(l>.1){const s=Math.min(l,1.1*dt);n.x+=dx/l*s;n.z+=dz/l*s;n.ang=Math.atan2(dx,dz);n.mv=1;n.walk+=dt}else n.mv=0}}}
 function dogsHere(){return dogs.filter(d=>d.scene===P.scene);}
 function marcusDogScene(){const h=hour();return h>=21||h<7?'in:marcus':'out';}
-const inMarcusYard=d=>d.x>10.9&&d.x<21.1&&d.z<YARD0-.4&&d.z>YARD1+.4;
+const inMarcusYard=d=>d.x>10.9&&d.x<23.6&&d.z<YARD0-.4&&d.z>-19.8;
 function updateDogs(dt,only){const ms=marcusDogScene();
  for(const d of dogs){if(only?d!==only:(d===dogs[0]&&louieAway))continue;if(d.say){d.say.t-=dt;if(d.say.t<=0)d.say=null}if(d.pet>0)d.pet-=dt;
-  if(d.owner==='MARCUS'&&d.scene!==ms&&!d.lost){d.scene=ms;if(ms==='out'){d.x=R(12,20);d.z=R(-18,-11)}else{d.x=R(6,9);d.z=R(3.8,6)}}
+  if(d.owner==='MARCUS'&&d.scene!==ms&&!d.lost){d.scene=ms;if(ms==='out'){d.x=R(12,23);d.z=R(-19,-11)}else{d.x=R(6,9);d.z=R(3.8,6)}}
   if(d.scene!==P.scene)continue;if(d.lost){d.mv=0;d.st='sit';continue}
   const mvTo=(tx,tz,sp)=>{const dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l<.05)return 0;const s=Math.min(l,sp*(d.spd||1)*dt);const ox=d.x,oz=d.z;if(d.owner==='WILL')steerMove(d,dx/l,dz/l,s);else tryMove(d,dx/l*s,dz/l*s);
    if(d.owner==='MARCUS'&&!d.leash&&!inside()&&!inMarcusYard(d)){d.x=ox;d.z=oz}d.ang=Math.atan2(dx,dz);d.walk+=dt;return l};
@@ -765,7 +765,7 @@ function updateDogs(dt,only){const ms=marcusDogScene();
   if(d.zoom>0&&d.scene==='out'){const za=time*3+d.s*7;mvTo(P.x+Math.cos(za)*2.2,P.z+Math.sin(za)*2.2,6.5);d.mv=1;continue}
   if(d.leash){leashFollow(d,dt,mvTo);continue}
   if(zoomT>0&&d.owner==='MARCUS'&&d.scene==='out'){const zi=DOGS.findIndex(q=>q.id===d.id),za=time*2.4+zi*1.05;mvTo(16+Math.cos(za)*3.4,-14.4+Math.sin(za)*3,6.5);d.mv=1;continue}
-  d.t-=dt;if(d.t<0){d.t=R(1.5,4.5);if(Math.random()<(d.lazy?.8:.35)){d.st='sit';d.mv=0}else{d.st='wander';const near=Math.hypot(P.x-d.x,P.z-d.z)<5&&Math.random()<.45;d.tx=near?P.x+R(-1,1):inside()?R(5,10):R(11.5,20.5);d.tz=near?P.z+R(-1,1):inside()?R(3,6.3):R(-18.3,-10.6)}
+  d.t-=dt;if(d.t<0){d.t=R(1.5,4.5);if(Math.random()<(d.lazy?.8:.35)){d.st='sit';d.mv=0}else{d.st='wander';const near=Math.hypot(P.x-d.x,P.z-d.z)<5&&Math.random()<.45;d.tx=near?P.x+R(-1,1):inside()?R(5,10):R(11.5,23);d.tz=near?P.z+R(-1,1):inside()?R(3,6.3):R(-19.6,-10.6)}
    if(Math.random()<.16){d.say={s:d.bark,t:1.3};SFX.bark(d.s<.9)}}
   if(d.st==='wander'){const l=mvTo(d.tx,d.tz,1.8);d.mv=l>.1?1:0;if(l<=.1)d.st='sit'}else d.mv=0;}}
 function bumpDog(d,n){S.dogH[d.id]=clamp((S.dogH[d.id]||0)+n,0,10);S.stats.pets++;}
@@ -776,7 +776,7 @@ function updateBuds(dt){if(inside())return;for(const b of buds){b.t-=dt;if(b.hea
  else{if(b.t<0){b.t=R(1,3.5);if(Math.random()<.5){b.tx=b.hx+R(-2,2);b.tz=b.hz+R(-2,2)}else b.tx=undefined}if(b.tx!==undefined){tx=b.tx;tz=b.tz}}
  if(tx!==null){const dx=tx-b.x,dz=tz-b.z,l=Math.hypot(dx,dz);if(l>.2){const s=Math.min(l,(b.follow>0?3.2:.9)*dt);if(!blocked(b.x+dx/l*s,b.z+dz/l*s)){b.x+=dx/l*s;b.z+=dz/l*s}b.ang=Math.atan2(dx,dz);b.mv=1}else b.mv=0}else b.mv=0}}
 function updateBall(dt){if(ball.by)return;ball.vy-=12*dt;ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;ball.y+=ball.vy*dt;
- if(ball.x<11.2||ball.x>20.8){ball.vx=-ball.vx;ball.x=clamp(ball.x,11.2,20.8)}if(ball.z>YARD0-.5||ball.z<YARD1+.5){ball.vz=-ball.vz;ball.z=clamp(ball.z,YARD1+.5,YARD0-.5)}
+ if(ball.x<11.2||ball.x>23.5){ball.vx=-ball.vx;ball.x=clamp(ball.x,11.2,23.5)}if(ball.z>YARD0-.5||ball.z<-19.7){ball.vz=-ball.vz;ball.z=clamp(ball.z,-19.7,YARD0-.5)}
  if(ball.y<=.12){ball.y=.12;if(Math.abs(ball.vy)>1.5){ball.vy=-ball.vy*.45;ball.vx*=.6;ball.vz*=.6}else{ball.vy=0;ball.vx*=.9;ball.vz*=.9;ball.land=true}}}
 
 /* ---------- what's in reach ---------- */
@@ -1311,7 +1311,16 @@ function lawnOk(x,z){const inB=(x0,x1,z0,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 function lawnInit(){if(LAWN)return;LAWN=[];for(const z of[-4.6,-3.7])for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  for(let z=-18.4;z<=-10.4;z+=.9)for(let x=-3;x<=7;x+=.9)if(lawnOk(x,z))LAWN.push([x,z]);
  EDGES=[];for(const x of[DRIVE[0],DRIVE[1]])for(let z=DRIVE[2]+.25;z<DRIVE[3];z+=.45)EDGES.push([x,z]);}
-function choreState(){lawnInit();if(!S.lawn||S.lawn.length!==LAWN.length)S.lawn=LAWN.map(()=>2);if(!S.edge||S.edge.length!==EDGES.length)S.edge=EDGES.map(()=>2);}
+/* grass the mower can't reach (under yard things, wedged behind them) doesn't count and isn't drawn */
+let LREACH=null,LREACHn=-1;
+function lawnReach(){if(!COLL.length)return null;if(LREACHn===COLL.length&&LREACH)return LREACH;LREACHn=COLL.length;
+ /* walk the yard from the sidewalk like a person would, then keep only grass a mower can get to */
+ const st=.25,x0=-4.5,x1=9,z0=-20,z1=-2,W=Math.round((x1-x0)/st)+1,H=Math.round((z1-z0)/st)+1,seen=new Uint8Array(W*H),q=[],free=[];
+ const push=(i,j)=>{if(i<0||j<0||i>=W||j>=H||seen[j*W+i])return;seen[j*W+i]=1;if(blocked(x0+i*st,z0+j*st))return;seen[j*W+i]=2;q.push(i,j);free.push([x0+i*st,z0+j*st])};
+ for(let i=0;i<W;i++)push(i,H-1);while(q.length){const j=q.pop(),i=q.pop();push(i+1,j);push(i-1,j);push(i,j+1);push(i,j-1)}
+ LREACH=LAWN.map(([x,z])=>free.some(([px,pz])=>Math.hypot(px-x,pz-z)<1.8));return LREACH}
+function choreState(){lawnInit();if(!S.lawn||S.lawn.length!==LAWN.length)S.lawn=LAWN.map(()=>2);if(!S.edge||S.edge.length!==EDGES.length)S.edge=EDGES.map(()=>2);
+ if(P&&P.scene==='out'){const R0=lawnReach();if(R0)R0.forEach((ok,i)=>{if(!ok)S.lawn[i]=0})}}
 function growLawn(){choreState();S.lawn=S.lawn.map(l=>Math.min(3,l+1));if(S.day%2===0)S.edge=S.edge.map(l=>Math.min(2,l+1));S.mowed=0;S.edged=0;}
 const lawnLeft=()=>S.lawn?S.lawn.filter(l=>l>0).length:0,edgeLeft=()=>S.edge?S.edge.filter(l=>l>0).length:0;
 const shaggy=()=>{choreState();return S.lawn.reduce((a,b)=>a+b,0)/S.lawn.length>1.6};
@@ -1322,9 +1331,9 @@ function toolToggle(k){if(P.tool===k){P.tool=null;SFX.back();return}P.tool=k;SFX
 let hum=0;
 function choreTick(dt){if(!P.tool||inside())return;choreState();const a=P.ang,fx=Math.sin(a),fz=Math.cos(a);
  if(P.mv){hum-=dt;if(hum<=0){hum=.16;snd(P.tool==='mower'?R(70,90):R(180,220),.14,0,'sawtooth',.018)}}
- if(P.tool==='mower'){const hx=P.x+fx*1.15,hz=P.z+fz*1.15;let cut=0;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}});
+ if(P.tool==='mower'){let cut=0;for(const f of[.35,.75,1.15]){const hx=P.x+fx*f,hz=P.z+fz*f;LAWN.forEach(([x,z],i)=>{if(S.lawn[i]>0&&Math.hypot(x-hx,z-hz)<.75){S.lawn[i]=0;cut++;clip(x,z)}})}
   if(cut&&!lawnLeft()&&!S.mowed){S.mowed=1;S.stats.mows=(S.stats.mows||0)+1;addHeart('ERIN',1);SFX.ok();toast('LAWN MOWED. ERIN NOTICED.')}}
- else{const hx=P.x+fx*1.0,hz=P.z+fz*1.0;let cut=0;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.55){S.edge[i]=0;cut++;clip(x,z)}});
+ else{let cut=0;for(const f of[.5,1.0]){const hx=P.x+fx*f,hz=P.z+fz*f;EDGES.forEach(([x,z],i)=>{if(S.edge[i]>0&&Math.hypot(x-hx,z-hz)<.6){S.edge[i]=0;cut++;clip(x,z)}})}
   if(cut&&!edgeLeft()&&!S.edged){S.edged=1;S.stats.edges=(S.stats.edges||0)+1;SFX.ok();toast('DRIVEWAY EDGED. CRISP.')}}}
 let clips=[];
 function clip(x,z){for(let k=0;k<3;k++)clips.push({x:x+R(-.3,.3),y:.2,z:z+R(-.3,.3),vx:R(-1,1),vy:R(1.5,2.5),vz:R(-1,1),t:.6});}
@@ -1551,7 +1560,7 @@ function dreamShots(){return pick(DREAMS).map(([s,st])=>({cap:['',s],sc:'dream',
 
 /* ---------- zoomies ---------- */
 let zoomT=0;
-function zoomTick(dt){if(zoomT>0){zoomT-=dt;return}if(S.talked.zoom||P.scene!=='out'||P.z>YARD0||Math.abs(P.x-16)>6||marcusDogScene()!=='out')return;S.talked.zoom=1;if(Math.random()<.6){zoomT=7;toast('ZOOMIES!');SFX.bark(true)}}
+function zoomTick(dt){if(zoomT>0){zoomT-=dt;return}if(S.talked.zoom||P.scene!=='out'||P.z>YARD0||(P.x<10||P.x>24.5)||marcusDogScene()!=='out')return;S.talked.zoom=1;if(Math.random()<.6){zoomT=7;toast('ZOOMIES!');SFX.bark(true)}}
 /* =====================================================================
    THE BIGGER TOWN: a diner, a movie theater, a gas station and a
    hardware store past the plaza. Date nights for Will and Erin (the diner,
@@ -3291,7 +3300,7 @@ function dogMenu(d){if(d.owner==='WILL'){const known=S.tricks||[],O=[{l:'PET',f:
  if(d.scene!=='out')return false;
  if(d.leash){choose(d.name,[{l:'PET',f:()=>petDog(d)},{l:'BRING '+d.name+' HOME',f:()=>unleash(d)}]);return true}
  choose(d.name,[{l:'PET',f:()=>petDog(d)},{l:'TAKE '+d.name+' FOR A WALK',off:dogs.some(q=>q.leash)?'ONE DOG AT A TIME':0,f:()=>{d.leash=true;d.walkT=0;d.st='follow';toast(d.name+' IS ON THE LEASH. '+(d.spd?'HE IS NOT IN A HURRY.':'LET\'S GO.'))}}]);return true;}
-function unleash(d){d.leash=false;d.x=R(12,20);d.z=R(-18,-11);toast(d.name+' IS BACK IN THE YARD');}
+function unleash(d){d.leash=false;d.x=R(12,23);d.z=R(-19,-11);toast(d.name+' IS BACK IN THE YARD');}
 function teach(d){take('treat');const k=TRICKS[(S.tricks||(S.tricks=[])).length];S.tricks.push(k);toast('LOUIE LEARNED '+k+'. HE ACTS LIKE HE ALWAYS KNEW IT.');doTrick(d,k);}
 function doTrick(d,k){d.trick={k,t:0};d.hold=2.4;SFX.heart();
  if(k==='SEND ONE'){d.say={s:'-_-',t:2.2};later(()=>toast('LOUIE DECLINES. HE IS JUDGING YOU.'),400)}else{d.say={s:k==='HIGH FIVE'?'HI5':k==='PLAY DEAD'?'x_x':'!',t:1.6};heartFx(d.x,.9,d.z);if(!S.talked['trick'+k]){S.talked['trick'+k]=1;bumpDog(d,1)}}}
@@ -3494,7 +3503,7 @@ on('bud',()=>{for(const q of openFavors()){const f=favorDef(q.id);if(f.buds&&++q
 on('tick',()=>{for(const q of openFavors()){const f=favorDef(q.id);if(f.stat&&(S.stats[f.stat]||0)>q.base)favorDone(q)}});
 const LOST=[[-27,4.2],[30.5,-1.2],[-5.5,12.2],[12,13.8],[-31.5,-2.4]];
 function loseDiesel(){const d=dogs.find(q=>q.id==='diesel');if(!d)return;const p=pick(LOST);d.lost=1;d.scene='out';d.x=p[0];d.z=p[1];d.st='sit';}
-on('dog',d=>{if(!d.lost)return false;d.lost=0;d.x=R(12,20);d.z=R(-18,-11);d.say={s:'r u f f .',t:2};SFX.bark(false);const q=openFavors().find(x=>x.id==='diesel');toast('FOUND DIESEL. HE WAS NOT LOST. HE WAS ON HIS WAY.');if(q)favorDone(q);return true});
+on('dog',d=>{if(!d.lost)return false;d.lost=0;d.x=R(12,23);d.z=R(-19,-11);d.say={s:'r u f f .',t:2};SFX.bark(false);const q=openFavors().find(x=>x.id==='diesel');toast('FOUND DIESEL. HE WAS NOT LOST. HE WAS ON HIS WAY.');if(q)favorDone(q);return true});
 on('load',()=>{if(S.qb&&S.qb.day===S.day&&S.qb.list.some(q=>q.id==='diesel'&&!q.done))loseDiesel()});
 on('day',()=>{favorsToday()});
 on('objsOut',out=>out.push({k:'qboard',x:QBOARD[0],z:QBOARD[1]+.5,r:1.2,label:'NEIGHBOR FAVORS'}));
@@ -4356,7 +4365,7 @@ on('drawMenu',m=>{if(m.k!=='slots')return false;r('rgba(6,5,12,.86)',0,0,W,H);co
 /* ---------- walking, not popping ---------- */
 const HOMEOF={ERIN:'home',MARCUS:'marcus',SAV:'sav',RANGER:'ranger'};
 const doorOut=hid=>[HB[hid].x,HFRONT+.9],DOORIN=[5.5,6.2];
-const inYardZ=z=>z<YARD0+.3,yardHouse=x=>HOUSES.find(h=>Math.abs(x-h.x)<5.6);
+const inYardZ=z=>z<YARD0+.3,yardHouse=x=>HOUSES.find(h=>x>h.x-5.6&&x<h.x+(h.ye||5.5)+.1);
 function streetPath(x0,z0,x1,z1){const P2=[],h0=inYardZ(z0)?yardHouse(x0):null,h1=inYardZ(z1)?yardHouse(x1):null;
  if(h0&&h0===h1){P2.push([x1,z1]);return P2}
  if(h0)P2.push([h0.x+4.4,YARD0-1],[h0.x+4.4,YARD0+.6],[h0.x+3.25,-4.4]);
@@ -4617,7 +4626,7 @@ const walkDay=d=>!bakeDay(d)&&!gameNightDay(d)&&!openHouseDay(d);
 const WALKPTS=[[18.4,'out',13,-2.3],[18.75,'out',-4,-2.3],[19.1,'out',14.6,-2.5],[19.4,null]];
 const SM4=SCHED.MARCUS;SCHED.MARCUS=(h,d)=>{if(walkDay(d)&&h>=18.4&&h<19.4){for(let i=WALKPTS.length-2;i>=0;i--)if(h>=WALKPTS[i][0])return['out',WALKPTS[i][2],WALKPTS[i][3]]}return SM4(h,d)};
 const dogWalkNow=()=>walkDay(S.day)&&hour()>=18.4&&hour()<19.5&&npc.MARCUS&&npc.MARCUS.sc==='out';
-on('tick',dt=>{if(!dogWalkNow()){for(const d of dogs)if(d.mwalk){d.mwalk=0;d.x=R(12,20);d.z=R(-18,-11)}return}const M=npc.MARCUS;if(!S.talked.dogWalkChat){S.talked.dogWalkChat=1;chatPost('MARCUS','dog walk. now. all six. come thru')}
+on('tick',dt=>{if(!dogWalkNow()){for(const d of dogs)if(d.mwalk){d.mwalk=0;d.x=R(12,23);d.z=R(-19,-11)}return}const M=npc.MARCUS;if(!S.talked.dogWalkChat){S.talked.dogWalkChat=1;chatPost('MARCUS','dog walk. now. all six. come thru')}
  DOGS.slice(1).forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.lost||d.leash)return;d.mwalk=1;d.scene='out';const lag=dd.id==='diesel'?4.2:.9+i*.45,side=(i%2?.7:-.7),a=M.ang;
   const tx=M.x-Math.sin(a)*lag+Math.cos(a)*side,tz=M.z-Math.cos(a)*lag-Math.sin(a)*side,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);if(l>12){d.x=tx;d.z=tz}else if(l>.2){const s=Math.min(l,(dd.id==='diesel'?1.6:3.4)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}else d.mv=0});
  if(P.scene==='out'&&Math.hypot(P.x-M.x,P.z-M.z)<4&&!M.say&&Math.random()<dt*.15)M.say={s:pick(['DIESEL. Bro. Keep up.','Dog walking is a business, bro.','PRINCE. Heel. ...He never heels.','Walk faster, J.','Cheech, we do not lie down on walks.']),t:2.4};});
@@ -5252,7 +5261,7 @@ const dogParkNow=()=>dogParkDay(S.day)&&hour()>=14&&hour()<17;
 const SM6=SCHED.MARCUS;SCHED.MARCUS=(h,d)=>dogParkDay(d)&&h>=14&&h<17?['out',DPARK[0]-1.6,DPARK[1]+1.6]:SM6(h,d);
 const SR2=SCHED.RANGER;SCHED.RANGER=(h,d)=>dogParkDay(d)&&h>=14&&h<17?['out',DPARK[0]+2,DPARK[1]+1.8]:SR2(h,d);
 on('tick',dt=>{if(dogParkDay(S.day)&&hour()>=12.5&&!S.talked.dpChat){S.talked.dpChat=1;chatPost('MARCUS','DOG PARK. meadow. 2pm. all of them');later(()=>chatPost('RANGER','bringing scout'),900)}
- if(!dogParkNow()){for(const d of dogs)if(d.dpark){d.dpark=0;if(d.owner==='MARCUS'){d.x=R(12,20);d.z=R(-18,-11)}}return}
+ if(!dogParkNow()){for(const d of dogs)if(d.dpark){d.dpark=0;if(d.owner==='MARCUS'){d.x=R(12,23);d.z=R(-19,-11)}}return}
  DOGS.forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.leash||d.lost||(i===0&&(P.scene!=='out'||d.stay)))return;if(i===0&&Math.hypot(P.x-DPARK[0],P.z-DPARK[1])>9)return;d.dpark=1;d.scene='out';
   if(d.fetchT>0)return;const a=time*(.5+i*.07)+i*.9,r2=2.2+(i%3)*.9,tx=DPARK[0]+Math.cos(a)*r2,tz=DPARK[1]+Math.sin(a)*r2*.7,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);
   if(l>10){d.x=tx;d.z=tz}else if(l>.15){const s=Math.min(l,(dd.id==='diesel'?1.2:3.2)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}});});
@@ -6014,7 +6023,7 @@ Object.assign(NEWS_T,{flyers:['FLYERS EVERYWHERE','Residents report "a lot of pa
    each kind helps differently. Every harvest counts toward the
    street's total, and the street throws a harvest party.
    ===================================================================== */
-const CG=[19.5,9.8];
+const CG=[17.2,9.8];
 const cgBedPos=i=>i<6?[CG[0]-1.6+(i%3)*1.6,CG[1]-.8+Math.floor(i/3)*1.6]:[CG[0]-2.4+(i-6)*1.6,CG[1]+2.8];
 const NB=[{id:'MARCUS',n:"MARCUS' PEPPERS",c:['#e83018','#f8a020'],hi:"Peppers! Don't tell Sav I put one in his. It's a gift.",done:"MARCUS: Bro. You watered my babies. They're gonna be SO spicy."},
  {id:'SAV',n:"SAV'S LAVENDER",c:['#9068d8','#c8a8f8'],hi:"Lavender. Calm in a plant. Sav says it's 'for the vibe.' It's also for the smell.",done:"SAV: Mm. Thank you. They were vibing but thirsty."},
@@ -6109,10 +6118,10 @@ Object.assign(NEWS_T,{cgHarv:['THE COMMUNITY GARDEN IS GROWING','A shared lot ha
    After that the trail is a place to go: hike with Ranger, with your
    partner (Will's or Erin's version of the walk), or alone.
    ===================================================================== */
-const TRW=[[27,-6],[29.6,-7.2],[32.2,-8.6],[34.8,-9.4],[37.2,-10.4],[39.4,-8.4]];
+const TRW=[[26.6,-5.3],[29.4,-5.1],[32.2,-6.6],[35.4,-8.2],[37.6,-11.2],[40,-10.2]];
 const TH=TRW[0];
-const TRBR=[[28.4,-6.2],[31,-7.9],[36,-9.8]];
-const TRB=[{x:39.4,z:-7.2,n:'WHERE IT ENDS',t:"The whole meadow, laid out flat. The sprout patch, the picnic spot, a tiny Ranger waving."},{x:33.6,z:-5.4,n:'THE LOW HILL',t:"From here the street looks like a toy set. The Lantern's glow is a little yellow dot."},{x:36.6,z:-12.4,n:'BY THE PICNIC',t:"Shade, a view of the patch, and a flat spot for a thermos. Ranger's practical pick."}];
+const TRBR=[[28,-5.2],[30.8,-5.8],[36.5,-9.7]];
+const TRB=[{x:40.4,z:-8.4,n:'WHERE IT ENDS',t:"The whole meadow, laid out flat. The sprout patch, the picnic spot, a tiny Ranger waving."},{x:33.4,z:-4.9,n:'THE LOW HILL',t:"From here the street looks like a toy set. The Lantern's glow is a little yellow dot."},{x:36.6,z:-12.4,n:'BY THE PICNIC',t:"Shade, a view of the patch, and a flat spot for a thermos. Ranger's practical pick."}];
 const rtI=()=>S.rt||(S.rt={st:0,stk:[0,0,0,0],br:[0,0,0],bench:-1,rib:0,hikes:0,ribDay:0});
 const rtP=()=>heroErin()?'ERIN':'WILL';
 on('world',pickM=>{});
@@ -6331,7 +6340,7 @@ Object.assign(NEWS_T,{secret:["LOCAL DOG SEEN OUT AT NIGHT","A source claims the
    - Beauty pass: sidewalk planters, crosswalk, bunting, hedges, lamp
      birds, butterflies, window glow, puddles in rain.
    ===================================================================== */
-const AGX=26.5,AGZ=[7.2,8.8,10.4,12,13.6],AGS=[AGX,5.4];
+const AGX=27.6,AGZ=[7.2,8.8,10.4,12,13.6],AGS=[AGX,5.9];
 const AGN=['HOOP','JUMP','TUNNEL','WEAVE POLES','PAUSE TABLE'];
 const AGLINE=[["Louie sails through the hoop. The hoop is impressed."],["A clean jump. His ears go last."],["Into the tunnel. Out of the tunnel. A different, calmer dog."],["Weave, weave, weave. Weave. He has never done this before and does it perfectly."],["He hops on the table, sits, and looks at the crowd. He knows."]];
 const agI=()=>S.agi||(S.agi={runs:0,best:0,gold:0,silver:0,bronze:0,part:0,day:-1,today:0});
@@ -6380,12 +6389,10 @@ ACH.push(['ARCHIVIST','Open the gallery',()=>!!S.stats.galleryOpen,5],['AGILE','
 /* ---- beauty pass ---- */
 const PL=[[-24,'#f85888'],[-13,'#f8c020'],[-2,'#9068d8'],[9,'#f06050'],[20,'#58b8f0'],[31,'#f8f8f8']];
 on('drawOut',near=>{if(!S)return;const nf=typeof nightF==='function'?nightF(hour()):0;
- for(const [x,c] of PL){if(!near(x,0))continue;for(const z of[-4.35,4.35]){c3Box(x-.4,0,z-.18,x+.4,.35,z+.18,'#8a5a38','#b88858');c3Box(x-.36,.35,z-.14,x+.36,.4,z+.14,'#3a2410');for(let i=0;i<5;i++){const sw=Math.sin(time*1.4+i+x)*.03;c3Box(x-.3+i*.15+sw-.05,.4,z-.06,x-.3+i*.15+sw+.05,.58+(i%2)*.08,z+.06,i%2?c:'#f8f8e8','#ffffff')}}}
+ for(const [x,c] of PL){if(!near(x,0))continue;for(const z of[4.35]){c3Box(x-.4,0,z-.18,x+.4,.35,z+.18,'#8a5a38','#b88858');c3Box(x-.36,.35,z-.14,x+.36,.4,z+.14,'#3a2410');for(let i=0;i<5;i++){const sw=Math.sin(time*1.4+i+x)*.03;c3Box(x-.3+i*.15+sw-.05,.4,z-.06,x-.3+i*.15+sw+.05,.58+(i%2)*.08,z+.06,i%2?c:'#f8f8e8','#ffffff')}}}
  if(near(2,0)){for(let i=0;i<7;i++)c3Box(.2+i*.55,.012,-3.3,.62+i*.55,.016,3.3,'#f4f4f4');}
  /* bunting around the plaza */
- if(near(-2,6)){const pts=[[-8,3.3],[3,3.3],[14,3.3]];for(let k=0;k<pts.length-1;k++){const [a,b]=[pts[k],pts[k+1]];for(let i=1;i<10;i++){const u=i/10,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,y=2.5-Math.sin(u*Math.PI)*.35-.1,sw=Math.sin(time*2+i+k)*.04;c3Box(x-.12,y-.22+sw,z-.01,x+.12,y,z+.01,['#e83030','#f8c020','#3a78c8','#58b848','#f85888'][(i+k)%5])}}}
- /* low hedges along the north sidewalk gaps */
- for(const x0 of[-17,-9,-1,9,24]){if(!near(x0,-5))continue;for(let i=0;i<6;i++){c3Box(x0+i*.55-.3,0,-5.1,x0+i*.55+.3,.45+(i%2)*.05,-4.8,'#2c7a30','#58b048')}}
+ if(near(-2,6)){const pts=[[-8,3.3],[3,3.3]];for(let k=0;k<pts.length-1;k++){const [a,b]=[pts[k],pts[k+1]];for(let i=1;i<14;i++){const u=i/14,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,y=2.85-Math.sin(u*Math.PI)*.45,sw=Math.sin(time*2+i+k)*.04;c3Box(x-.12,y-.22+sw,z-.01,x+.12,y,z+.01,['#e83030','#f8c020','#3a78c8','#58b848','#f85888'][(i+k)%5])}}}
  /* birds on the lamps */
  if(nf<.3)for(const [x,z] of LAMPS){if(!near(x,z))continue;const w=Math.sin(time*.9+x)>.6?1:0;c3Push();c3T(x,3.0,z);c3Box(-.07,0,-.05,.07,.1,.07,'#4a6a98','#78a0d8');c3Box(-.03,.1,.03,.03,.16,.09,'#4a6a98');if(w)c3Box(-.14,.03,-.03,.14,.05,.03,'#4a6a98');c3Pop()}
  /* butterflies by day */
@@ -6407,7 +6414,7 @@ const mkCut0=mkCut;mkCut=function(shots,done){for(const s of shots){if(!s||typeo
    Buy a dab at the stand, or run the stand yourself. Ruby's around?
    Stand's closed. Sav has opinions. Bibi has a clipboard.
    ===================================================================== */
-const STAND=[10.8,-4.5];
+const STAND=[11.2,-4.5];
 const standDay=d=>d>=4&&[5,6,0].includes(d%7);
 const standHrs=h=>h>=15&&h<18.2;
 const fpI=()=>S.fp||(S.fp={jobs:0,sales:0,cash:0,views:0,shirts:0,shifts:0,open:0,jobDay:-1,jobN:0,share:0});
@@ -6421,8 +6428,8 @@ on('drawOut',near=>{if(!S||!near(STAND[0],STAND[1]))return;const [x,z]=STAND,op=
  for(let i=0;i<8;i++)c3Box(x-1.5+i*.4,2.3,z-.85,x-1.1+i*.4,2.6,z+.7,i%2?'#f8f8f8':'#284878');c3Box(x-1.4,0,z-.6,x-1.3,2.3,z-.5,'#6a4428');c3Box(x+1.3,0,z-.6,x+1.4,2.3,z-.5,'#6a4428');
  c3Box(x-1.1,1.6,z+.62,x+1.1,2.15,z+.66,'#181420');c3Box(x-.95,1.75,z+.67,x-.55,2.05,z+.68,'#e88020');c3Box(x-.45,1.75,z+.67,x-.05,2.05,z+.68,'#f8c060');c3Box(x+.05,1.75,z+.67,x+.95,2.0,z+.68,'#f8f8f8');
  if(op){for(const [dx,c] of [[-.9,'#58d0a0'],[-.4,'#f8c020'],[.1,'#9068d8'],[.6,'#e03040'],[1,'#58a8e0']]){c3Box(x+dx-.1,1.02,z+.25,x+dx+.1,1.28,z+.45,c,'#ffffff')}c3Glow(x,1.8,z+.8,1.6+w*8,'#ffa050',.3)}else c3Box(x-1.3,1.02,z+.4,x+1.3,1.5,z+.46,'#6a4428');
- c3Box(x-2.2,0,z+.5,x-2.1,1.4,z+.6,'#6a4428');c3Box(x-2.9,.7,z+.48,x-1.4,1.5,z+.5,'#d8c8a0');for(let i=0;i<4;i++)c3Box(x-2.8+i*.35,.9+(i%2)*.2,z+.46,x-2.5+i*.35,1.2+(i%2)*.2,z+.48,['#f8f090','#f8b0d0','#b0e0f8','#d0f8b0'][i])});
-on('objsOut',out=>{if(!S||S.day<3)return;out.push({k:'fpboard',x:STAND[0]-2.1,z:STAND[1]+1.1,r:1.2,label:'FLOW PROS JOB BOARD'});out.push({k:'dabstand',x:STAND[0],z:STAND[1]+1.1,r:1.4,label:standOn()?'FLOW PROS STAND (OPEN)':'FLOW PROS STAND (CLOSED)'})});
+ c3Box(x+2.1,0,z+.5,x+2.2,1.4,z+.6,'#6a4428');c3Box(x+1.5,.7,z+.48,x+3,1.5,z+.5,'#d8c8a0');for(let i=0;i<4;i++)c3Box(x+1.6+i*.35,.9+(i%2)*.2,z+.46,x+1.9+i*.35,1.2+(i%2)*.2,z+.48,['#f8f090','#f8b0d0','#b0e0f8','#d0f8b0'][i])});
+on('objsOut',out=>{if(!S||S.day<3)return;out.push({k:'fpboard',x:STAND[0]+2.2,z:STAND[1]+1.1,r:1.2,label:'FLOW PROS JOB BOARD'});out.push({k:'dabstand',x:STAND[0],z:STAND[1]+1.1,r:1.4,label:standOn()?'FLOW PROS STAND (OPEN)':'FLOW PROS STAND (CLOSED)'})});
 /* ---- jobs ---- */
 const rngD=(d,k)=>{let s=d*9301+k*49297;s=(s*233280+49297)%233280;return s/233280};
 const J=[
@@ -6474,8 +6481,7 @@ ACH.push(['FIRST SHIFT','Do a Flow Pros job',()=>(S.stats.fpJobs||0)>=1,10],['IN
 Object.assign(NEWS_T,{fpJobs:["FLOW PROS IS HIRING","A local startup posted 'a job board' and 'a lot of boxes.' Applicants report equity, ₪ and snacks. The CEO is 'one guy and six dogs.'"],fpOpen:["A STAND ON THE STREET","FLOW PROS: STAND NO. 1 opens Fridays through Sundays. The Mayor requested a permit. The CEO cited 'flow.' The Mayor wrote it down."],fpBought:["STAND SALES 'STRONG'","Residents report brisk business at the new stand. A local dog is reportedly the top salesman. No comment from the dog."]});
 /* =====================================================================
    BEAUTY PASS, ROUND 2.
-   Ducks and reeds at the pond, dragonflies, mailboxes with flags at every
-   house, street signs, benches at the lamps, a cat on the north sidewalk,
+   Ducks and reeds at the pond, dragonflies, street signs, benches at the lamps, a cat on the north sidewalk,
    and a drift of petals through the air.
    ===================================================================== */
 const CATP=()=>{const t=time*.035,x=-6+Math.sin(t)*14,mv=Math.abs(Math.cos(t))>.22;return{x,z:-4.15,mv,a:Math.cos(t)>0?1.5708:-1.5708}};
@@ -6483,7 +6489,7 @@ on('drawOut',near=>{if(!S)return;
  if(near(POND[0],POND[1])){for(let i=0;i<2;i++){const a=time*(.22+i*.05)+i*3,x=POND[0]+Math.cos(a)*2.1,z=POND[1]+Math.sin(a)*1.7,ang=-a+(i?0:Math.PI);c3Push();c3T(x,.04,z);c3RY(ang);c3Box(-.2,0,-.12,.2,.14,.12,'#f8f8f0','#ffffff');c3Box(.14,.1,-.05,.24,.28,.05,'#f8f8f0','#ffffff');c3Box(.22,.2,-.04,.34,.26,.04,'#f8a020');c3Box(-.26,.06,-.05,-.18,.16,.05,'#e8e8e0');c3Box(-.05,0,-.01,.05,.02,.01,'#a8d8f0',null,.4);c3Pop()}
   for(let i=0;i<14;i++){const a=i/14*6.283+.3,x=POND[0]+Math.cos(a)*3.45,z=POND[1]+Math.sin(a)*3.45,sw=Math.sin(time*1.3+i)*.04;c3Box(x-.02+sw,0,z-.02,x+.02+sw,.9+(i%3)*.15,z+.02,'#3a7a30');c3Box(x-.04+sw,.75+(i%3)*.15,z-.04,x+.04+sw,.95+(i%3)*.15,z+.04,'#7a5030')}
   if(nightF(hour())<.2)for(let i=0;i<3;i++){const a=time*.7+i*2.1,x=POND[0]+Math.cos(a)*1.6+Math.sin(time*2+i)*.4,z=POND[1]+Math.sin(a*1.3)*1.6,y=.6+Math.sin(time*3+i)*.2;c3Box(x-.12,y,z-.01,x+.12,y+.02,z+.01,'#58c8f0');c3Box(x-.02,y-.01,z-.1,x+.02,y+.015,z+.1,'#58c8f0');}}
- for(const hx of[-34,-22,2,16]){if(!near(hx,-4.5))continue;const mx=hx+3.9,mz=-4.55;c3Box(mx-.03,0,mz-.03,mx+.03,.9,mz+.03,'#6a4428');c3Box(mx-.2,.9,mz-.14,mx+.2,1.12,mz+.14,'#3a78c8','#78b0f0');c3Box(mx+.14,1.1,mz-.01,mx+.2,1.3,mz+.01,'#e03030');c3Box(hx-.4,2.7,-5.5,hx+.4,3.0,-5.46,'#f8f0d0');}
+
  for(const [sx,sz] of [[-12,4.5],[26,-4.5]]){if(!near(sx,sz))continue;c3Box(sx-.03,0,sz-.03,sx+.03,2.5,sz+.03,'#c8c8d0');c3Box(sx-.55,2.2,sz-.05,sx+.55,2.5,sz+.05,'#2a6a3a','#58a868');c3Box(sx-.45,2.3,sz-.07,sx+.45,2.34,sz-.05,'#f8f8f8');c3Box(sx-.3,2.4,sz-.07,sx+.3,2.43,sz-.05,'#f8f8f8')}
  for(const [x,z] of LAMPS){if(z<0||!near(x,z))continue;const bx=x+1.5,bz=4.7;c3Box(bx-.5,.22,bz-.18,bx+.5,.28,bz+.18,'#a8683a','#c88848');c3Box(bx-.5,0,bz-.15,bx-.4,.22,bz+.15,'#6a4428');c3Box(bx+.4,0,bz-.15,bx+.5,.22,bz+.15,'#6a4428');c3Box(bx-.5,.28,bz+.15,bx+.5,.55,bz+.19,'#a8683a','#c88848');c3Box(x+.4-.12,0,z+.9-.12,x+.4+.12,.5,z+.9+.12,'#3a6a58','#58a888')}
  if(near(-6,-4)){const c=CATP();c3Push();c3T(c.x,0,c.z);c3RY(c.a);const sw=Math.sin(time*3)*.06;c3Box(-.14,.14,-.22,.14,.3,.2,'#c87830','#f0a860');c3Box(-.11,.24,.2,.11,.44,.36,'#c87830','#f0a860');c3Box(-.08,.42,.26,-.03,.52,.3,'#c87830');c3Box(.03,.42,.26,.08,.52,.3,'#c87830');c3Box(-.04,.3,.36,.04,.34,.37,'#201818');c3Box(-.04,.26,-.4+sw,.04,.32,-.2,'#c87830');
@@ -6493,6 +6499,28 @@ on('objsOut',out=>{const c=CATP();out.push({k:'cat',x:c.x,z:c.z+.6,r:1,label:'PE
 on('use',o=>{if(o.k!=='cat')return false;S.stats.cat=(S.stats.cat||0)+1;SFX.heart();const c=CATP();heartFx(c.x,.5,c.z,2);if(!S.talked.cat){S.talked.cat=1;addHeart(heroErin()?'ERIN':'WILL',0)}say(null,bagPick('cat',["The cat allows it. This is not the same as liking it. ...Okay, it's a little like liking it.","Purring. Loud. A neighbor looks over the fence and says 'she doesn't do that for me.'","The cat headbutts your knee. A tiny tax.","The cat looks at you, looks at Louie in the distance, looks back. Treaty signed.","You pet the cat. The cat petitions for dinner. You have none. The cat leaves in protest."]));return true});
 ACH.push(['CAT PERSON','Pet the sidewalk cat 5 times',()=>(S.stats.cat||0)>=5,10]);
 Object.assign(NEWS_T,{cat:["A CAT HAS ATTENDED THE STREET","Residents report an orange cat on the north sidewalk. She has no owner. She has a schedule. She has many opinions."]});
+/* =====================================================================
+   SOLID THINGS. The newer street furniture (garden fence, Marcus's stand,
+   planters, benches, signs, the agility course, card table, telescope,
+   podium) gets colliders so nobody walks through it. Plus a GRASS LEFT
+   counter while you hold the mower.
+   ===================================================================== */
+on('world',()=>{const B=(x0,z0,x1,z1)=>COLL.push({b:[x0,z0,x1,z1]}),C=(x,z,r)=>COLL.push({c:[x,z,r]});
+ /* community garden fence, gate gap on the street side */
+ {const x0=CG[0]-3.5,x1=CG[0]+3.5,z0=CG[1]-2.6,z1=CG[1]+4.2,t=.06;B(x0-t,z0,x0+t,z1);B(x1-t,z0,x1+t,z1);B(x0,z1-t,x1,z1+t);B(x0,z0-t,CG[0]-.75,z0+t);B(CG[0]+.75,z0-t,x1,z0+t)}
+ /* Flow Pros stand and board */
+ {const [x,z]=STAND;B(x-1.35,z-.55,x+1.35,z+.5);C(x+2.15,z+.55,.1)}
+ /* south planters, benches, bins, signs */
+ for(const [x] of PL)B(x-.4,4.35-.18,x+.4,4.35+.18);
+ for(const [x,z] of LAMPS){if(z<0)continue;B(x+1,4.5,x+2,4.9);C(x+.4,z+.9,.13)}
+ for(const [sx,sz] of [[-12,4.5],[26,-4.5]])C(sx,sz,.08);
+ /* agility course */
+ C(AGS[0]-.85,AGS[1],.08);C(AGS[0]+.85,AGS[1],.08);
+ C(AGX-.55,AGZ[0],.07);C(AGX+.55,AGZ[0],.07);C(AGX-.7,AGZ[1],.08);C(AGX+.7,AGZ[1],.08);B(AGX-.5,AGZ[2]-.55,AGX+.5,AGZ[2]+.55);
+ for(let q=0;q<5;q++)C(AGX-.8+q*.4,AGZ[3]+(q%2)*.08,.05);B(AGX-.5,AGZ[4]-.4,AGX+.5,AGZ[4]+.4);
+ /* plaza things from earlier rounds */
+ B(CT[0]-.9,CT[1]-.55,CT[0]+.9,CT[1]+.55);C(TEL[0],TEL[1],.3);B(PODIUM[0]+.5,PODIUM[1]-.4,PODIUM[0]+1.1,PODIUM[1]+.4)});
+on('overlay',()=>{if(!S||!P||P.tool!=='mower'||P.scene!=='out'||cut)return;const n=lawnLeft();const s=n?'GRASS LEFT: '+n:'ALL MOWED!';r('rgba(24,16,32,.85)',W/2-40,22,80,13);text(s,W/2-36,25,1,n?'#78e0c8':'#f8e060',null)});
 /* =====================================================================
    SEE ONE, SEND ONE: THE OPENING.
    A cold open in the slopverse: everything glitchy and melting. Will, Erin

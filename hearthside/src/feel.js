@@ -10,7 +10,7 @@
 /* ---------- walking, not popping ---------- */
 const HOMEOF={ERIN:'home',MARCUS:'marcus',SAV:'sav',RANGER:'ranger'};
 const doorOut=hid=>[HB[hid].x,HFRONT+.9],DOORIN=[5.5,6.2];
-const inYardZ=z=>z<YARD0+.3,yardHouse=x=>HOUSES.find(h=>Math.abs(x-h.x)<5.6);
+const inYardZ=z=>z<YARD0+.3,yardHouse=x=>HOUSES.find(h=>x>h.x-5.6&&x<h.x+(h.ye||5.5)+.1);
 function streetPath(x0,z0,x1,z1){const P2=[],h0=inYardZ(z0)?yardHouse(x0):null,h1=inYardZ(z1)?yardHouse(x1):null;
  if(h0&&h0===h1){P2.push([x1,z1]);return P2}
  if(h0)P2.push([h0.x+4.4,YARD0-1],[h0.x+4.4,YARD0+.6],[h0.x+3.25,-4.4]);

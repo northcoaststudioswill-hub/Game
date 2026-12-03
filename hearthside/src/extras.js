@@ -132,7 +132,7 @@ function dogMenu(d){if(d.owner==='WILL'){const known=S.tricks||[],O=[{l:'PET',f:
  if(d.scene!=='out')return false;
  if(d.leash){choose(d.name,[{l:'PET',f:()=>petDog(d)},{l:'BRING '+d.name+' HOME',f:()=>unleash(d)}]);return true}
  choose(d.name,[{l:'PET',f:()=>petDog(d)},{l:'TAKE '+d.name+' FOR A WALK',off:dogs.some(q=>q.leash)?'ONE DOG AT A TIME':0,f:()=>{d.leash=true;d.walkT=0;d.st='follow';toast(d.name+' IS ON THE LEASH. '+(d.spd?'HE IS NOT IN A HURRY.':'LET\'S GO.'))}}]);return true;}
-function unleash(d){d.leash=false;d.x=R(12,20);d.z=R(-18,-11);toast(d.name+' IS BACK IN THE YARD');}
+function unleash(d){d.leash=false;d.x=R(12,23);d.z=R(-19,-11);toast(d.name+' IS BACK IN THE YARD');}
 function teach(d){take('treat');const k=TRICKS[(S.tricks||(S.tricks=[])).length];S.tricks.push(k);toast('LOUIE LEARNED '+k+'. HE ACTS LIKE HE ALWAYS KNEW IT.');doTrick(d,k);}
 function doTrick(d,k){d.trick={k,t:0};d.hold=2.4;SFX.heart();
  if(k==='SEND ONE'){d.say={s:'-_-',t:2.2};later(()=>toast('LOUIE DECLINES. HE IS JUDGING YOU.'),400)}else{d.say={s:k==='HIGH FIVE'?'HI5':k==='PLAY DEAD'?'x_x':'!',t:1.6};heartFx(d.x,.9,d.z);if(!S.talked['trick'+k]){S.talked['trick'+k]=1;bumpDog(d,1)}}}

@@ -6,10 +6,10 @@
    After that the trail is a place to go: hike with Ranger, with your
    partner (Will's or Erin's version of the walk), or alone.
    ===================================================================== */
-const TRW=[[27,-6],[29.6,-7.2],[32.2,-8.6],[34.8,-9.4],[37.2,-10.4],[39.4,-8.4]];
+const TRW=[[26.6,-5.3],[29.4,-5.1],[32.2,-6.6],[35.4,-8.2],[37.6,-11.2],[40,-10.2]];
 const TH=TRW[0];
-const TRBR=[[28.4,-6.2],[31,-7.9],[36,-9.8]];
-const TRB=[{x:39.4,z:-7.2,n:'WHERE IT ENDS',t:"The whole meadow, laid out flat. The sprout patch, the picnic spot, a tiny Ranger waving."},{x:33.6,z:-5.4,n:'THE LOW HILL',t:"From here the street looks like a toy set. The Lantern's glow is a little yellow dot."},{x:36.6,z:-12.4,n:'BY THE PICNIC',t:"Shade, a view of the patch, and a flat spot for a thermos. Ranger's practical pick."}];
+const TRBR=[[28,-5.2],[30.8,-5.8],[36.5,-9.7]];
+const TRB=[{x:40.4,z:-8.4,n:'WHERE IT ENDS',t:"The whole meadow, laid out flat. The sprout patch, the picnic spot, a tiny Ranger waving."},{x:33.4,z:-4.9,n:'THE LOW HILL',t:"From here the street looks like a toy set. The Lantern's glow is a little yellow dot."},{x:36.6,z:-12.4,n:'BY THE PICNIC',t:"Shade, a view of the patch, and a flat spot for a thermos. Ranger's practical pick."}];
 const rtI=()=>S.rt||(S.rt={st:0,stk:[0,0,0,0],br:[0,0,0],bench:-1,rib:0,hikes:0,ribDay:0});
 const rtP=()=>heroErin()?'ERIN':'WILL';
 on('world',pickM=>{});

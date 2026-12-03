@@ -171,7 +171,7 @@ on('bud',()=>{for(const q of openFavors()){const f=favorDef(q.id);if(f.buds&&++q
 on('tick',()=>{for(const q of openFavors()){const f=favorDef(q.id);if(f.stat&&(S.stats[f.stat]||0)>q.base)favorDone(q)}});
 const LOST=[[-27,4.2],[30.5,-1.2],[-5.5,12.2],[12,13.8],[-31.5,-2.4]];
 function loseDiesel(){const d=dogs.find(q=>q.id==='diesel');if(!d)return;const p=pick(LOST);d.lost=1;d.scene='out';d.x=p[0];d.z=p[1];d.st='sit';}
-on('dog',d=>{if(!d.lost)return false;d.lost=0;d.x=R(12,20);d.z=R(-18,-11);d.say={s:'r u f f .',t:2};SFX.bark(false);const q=openFavors().find(x=>x.id==='diesel');toast('FOUND DIESEL. HE WAS NOT LOST. HE WAS ON HIS WAY.');if(q)favorDone(q);return true});
+on('dog',d=>{if(!d.lost)return false;d.lost=0;d.x=R(12,23);d.z=R(-19,-11);d.say={s:'r u f f .',t:2};SFX.bark(false);const q=openFavors().find(x=>x.id==='diesel');toast('FOUND DIESEL. HE WAS NOT LOST. HE WAS ON HIS WAY.');if(q)favorDone(q);return true});
 on('load',()=>{if(S.qb&&S.qb.day===S.day&&S.qb.list.some(q=>q.id==='diesel'&&!q.done))loseDiesel()});
 on('day',()=>{favorsToday()});
 on('objsOut',out=>out.push({k:'qboard',x:QBOARD[0],z:QBOARD[1]+.5,r:1.2,label:'NEIGHBOR FAVORS'}));

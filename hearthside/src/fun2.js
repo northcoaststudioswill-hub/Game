@@ -34,7 +34,7 @@ const dogParkNow=()=>dogParkDay(S.day)&&hour()>=14&&hour()<17;
 const SM6=SCHED.MARCUS;SCHED.MARCUS=(h,d)=>dogParkDay(d)&&h>=14&&h<17?['out',DPARK[0]-1.6,DPARK[1]+1.6]:SM6(h,d);
 const SR2=SCHED.RANGER;SCHED.RANGER=(h,d)=>dogParkDay(d)&&h>=14&&h<17?['out',DPARK[0]+2,DPARK[1]+1.8]:SR2(h,d);
 on('tick',dt=>{if(dogParkDay(S.day)&&hour()>=12.5&&!S.talked.dpChat){S.talked.dpChat=1;chatPost('MARCUS','DOG PARK. meadow. 2pm. all of them');later(()=>chatPost('RANGER','bringing scout'),900)}
- if(!dogParkNow()){for(const d of dogs)if(d.dpark){d.dpark=0;if(d.owner==='MARCUS'){d.x=R(12,20);d.z=R(-18,-11)}}return}
+ if(!dogParkNow()){for(const d of dogs)if(d.dpark){d.dpark=0;if(d.owner==='MARCUS'){d.x=R(12,23);d.z=R(-19,-11)}}return}
  DOGS.forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.leash||d.lost||(i===0&&(P.scene!=='out'||d.stay)))return;if(i===0&&Math.hypot(P.x-DPARK[0],P.z-DPARK[1])>9)return;d.dpark=1;d.scene='out';
   if(d.fetchT>0)return;const a=time*(.5+i*.07)+i*.9,r2=2.2+(i%3)*.9,tx=DPARK[0]+Math.cos(a)*r2,tz=DPARK[1]+Math.sin(a)*r2*.7,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);
   if(l>10){d.x=tx;d.z=tz}else if(l>.15){const s=Math.min(l,(dd.id==='diesel'?1.2:3.2)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}});});
