@@ -98,6 +98,7 @@ seep/
     63_mistake.js MISTAKE BAY: the sitcom's regulars (Zeke, June, Beef, Brick) on the east beach, and the fight
     64_cine2.js   the cinematic camera (shots, close-ups on the speaker, timed beats, slop pools), the new first morning
     65_converge.js  channel bleeds, playable Mistake Bay regulars, the bracket tease
+    66_fates.js   three Mistake Bay outcomes, a loose end and a choice for each of the ten, ending lines
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -400,3 +401,20 @@ Mistake Bay is part of the main story now, not a side trip.
 - The Mistake Bay arrival scene now has its own camera shots.
 
 New lore here, all Will's to keep or strike: that the sitcom's Lantern crack and David's rewinding are two leaks into the same place; that David and the sitcom's Oracle are aware of each other; the four matchups in the bracket; Louie claiming final boss of both streets.
+
+## How it turns out for everybody (66_fates.js)
+
+- **Mistake Bay has three outcomes.** After the fight you choose: the regulars come with you (they join the roster), they go home and it becomes a grudge to settle in the bracket (they do not join), or the two streets merge into one (they join, and the ending says so). Flags: `mbay_peace` is always set; `mbay_grudge` or `mbay_merge` mark the other two.
+- **Each of the ten has a loose end.** Once their own fight is won, or act four has begun, the next time you talk to them at their job the question comes up. You pick one of two or three answers. It pays 15 shek, changes their greeting from then on, and adds one line to the ending. Stored as `fate_<id>` = `a`, `b` or `c`. A side quest, LOOSE ENDS, shows while any are waiting.
+  - Derek: keep the van running, turn it off, or prove it turns back on.
+  - Ranger: take the night watch, or give Scout the badge.
+  - Mama: feed the pink things at the back door, keep the door shut, or hire one.
+  - King Bibi: hold a real election (Louie wins), one honest answer a day, or run trivia night.
+  - Corbin: a high five, a Saturday shift, or ask Louie.
+  - Gas Guy: give the ten, or keep it.
+  - Kael: send David's clock back running forwards, stop it, or leave it wrong on the bench.
+  - Grok: carry him to the plaza, bring the plaza to him, or one roll down the hill.
+  - Fable: shelve the true draft, the kind draft, or the unfinished one.
+  - Astra: come back to now, or stay ahead and leave notes.
+
+All of these resolutions are new lore: Will's to keep or strike.

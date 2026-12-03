@@ -79,10 +79,19 @@
    C.light,out('mb_brick','mb_beef'),{do:()=>{setF('ko_tease');toast('TO BE SETTLED IN: NORTH COAST KNOCKOUT',4.5)}},{end:1}]
  });
  /* the regulars can be played */
- const join=()=>{let n=0;for(const id of BAY)if(!G.roster[id]){joinRoster(id);n++}if(n){toast('THE REGULARS WILL WALK WITH YOU  ·  ZEKE, JUNE, BEEF, BRICK  ·  PAUSE > PARTY',5);SFX.win()}};
- if(TALK.mbay_post){const i=TALK.mbay_post.findIndex(e=>e&&e.do&&!Array.isArray(e));TALK.mbay_post.splice(i<0?TALK.mbay_post.length-2:i,0,
+ const join=()=>{if(F('mbay_grudge'))return;let n=0;for(const id of BAY)if(!G.roster[id]){joinRoster(id);n++}if(n){toast('THE REGULARS WILL WALK WITH YOU  ·  ZEKE, JUNE, BEEF, BRICK  ·  PAUSE > PARTY',5);SFX.win()}};
+ if(TALK.mbay_post){const P=TALK.mbay_post,i=P.findIndex(e=>e&&!Array.isArray(e)&&e.do&&/mbay_peace/.test(String(e.do)));P.splice(i<0?P.length-2:i,0,
    ['mb_brick','Bro. You are four. We are four. Your clock guy has, what, four hundred?'],['marcus','Bro, are you offering.'],['mb_june','The show is on hiatus until somebody fixes the sky. I have a free afternoon and I have never once changed my mind.'],
-   ['mb_zeke','I will come. I will ship something at him. It will not work, and it will be very distracting.'],['mb_beef','Woof. (He goes where the sock goes.)'],{do:join})}
+   ['mb_zeke','So. Three ways this goes. We come with you. We go home and settle it properly later. Or we stop pretending there are two streets.'],
+   {q:[{t:'Come with us. Four and four.',go:'mb_p'},{t:'Go home. We settle it in a bracket, when the sky is fixed.',go:'mb_g'},{t:'Stay. One street. We will find the room.',go:'mb_m'}]},
+   {l:'mb_g'},['mb_june','A grudge, then. A polite one. I will bring a casserole to it.'],['mb_brick','Bro. Best of three. I am putting it on the van.'],['marcus','Bro, I am putting it on MINE.'],
+   ['mb_beef','Woof. (He takes the sock back. It was a loan.)'],['','The set stays where it is. The regulars stay on it. The applause sign stays lit, pointed at you, like a porch light left on for somebody.'],
+   {do:()=>{setF('mbay_grudge');toast('THE REGULARS WENT HOME  ·  IT WILL BE SETTLED IN THE BRACKET',4.5)}},{go:'mb_z'},
+   {l:'mb_m'},['mb_june','One street. Then I need the south-facing side of your flower bed and I am not negotiating.'],['erin','You may have the half without teeth in it.'],['mb_june','Sweetheart, I will have the half WITH teeth in it by Friday.'],
+   ['mb_zeke','I will merge the two towns. I have done a merge before. There were conflicts. I kept both.'],['will','That is not how... actually, fine. Keep both.'],['mb_brick','Bro. ONE van. Two logos.'],['marcus','Bro. I am going to cry on a beach.'],
+   ['mb_beef','Woof. (He will share the spot. Mornings only.)'],['louie','... (Afternoons are his. This is binding.)'],
+   ['hal','They have merged the shows, Nigel.'],['nigel',"Twice the cast, same budget, Hal. That's television."],{do:()=>{setF('mbay_merge');join()}},{go:'mb_z'},
+   {l:'mb_p'},['mb_zeke','I will come. I will ship something at him. It will not work, and it will be very distracting.'],['mb_beef','Woof. (He goes where the sock goes.)'],{do:join},{l:'mb_z'})}
  /* the set, shot properly */
  if(TALK.mbay_pre){const i=TALK.mbay_pre.findIndex(e=>Array.isArray(e)&&e[0]==='card');TALK.mbay_pre.splice(i+1,0,C.shot({x:250,z:-56,d:230,pitch:.42,yaw:.5,ty:10,k:.8,orbit:.07}));
   const j=TALK.mbay_pre.findIndex(e=>Array.isArray(e)&&e[0]==='hal');TALK.mbay_pre.splice(j,0,C.shot({x:258,z:-2,d:70,pitch:.2,yaw:3.3,ty:10,k:1.4}));
@@ -92,7 +101,7 @@
   ['brick',()=>F('mbay_peace')&&G.party.includes('brick')?'Bro, our guy says "meat" too.':null],['oracle',()=>F('mbay_peace')?'...Does he. Does he really. How unoriginal of one of us.':null]);
  /* when the channels cross */
  const _eh=exploreHUD;exploreHUD=function(){const r=_eh.apply(this,arguments);if(!G||CB||MODE!=='explore'||!AREA||AREA.id!=='world')return r;
-  if(F('mbay_peace'))join();
+  if(F('mbay_peace')&&!F('mbay_grudge'))join();
   if(!F('bl1')&&F('won_bed')&&G.roster.marcus&&G.party.includes('marcus')&&(G.fought||0)>=2){setF('bl1');later('bleed_1')}
   else if(!F('bl2')&&F('bl1')&&F('act2')&&(G.fought||0)>=5){setF('bl2');later('bleed_2')}
   else if(!F('bl3')&&F('bl2')&&F('act4')&&!F('won_mbay')&&G.party.includes('marcus')){setF('bl3');later('bleed_3')}
