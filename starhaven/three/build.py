@@ -21,6 +21,7 @@ ORDER = [
     'rig.js',        # the cast: one walking figure, built and dressed per person, animated in code
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
+    'northwood.js',  # the north of the wood: Father's hut, the Frozen Tarn, deer, the ridge
     'decor.js',      # set dressing: lanterns, bunting, icicles, the stall, birches, berries, crystals, motes, glitter
     'starhaven.js',  # Starhaven, the Dusk city: the Lamp Road, its houses, the four dead lamps, the square and its wall
     'sky.js',        # the far world: mountain layers, painted clouds, aurora, tinted by the hour

@@ -19,6 +19,9 @@ inside it) and works offline.
   villagers to talk to. Choices with Nessa and Lissa are remembered.
 - **The Winter Wood:** the east road, three snares to check, a frozen creek, the prospectors' old dig, two wolves
   (they circle, crouch and lunge; one hurt badly enough runs), and the glade where the low star waits, humming.
+- **The north wood** (optional): a path leaves the road north to Father's hunting hut, the Frozen Tarn with its
+  islet, cairn and ice-bound boat, the frozen fall, three deer that bolt when she comes close, and a ridge with a
+  view over the whole wood. Seven things to look at; seeing them all gives her hearts back. Test: `tests/north.js`.
 - **The fight:** each cut leaves a bright inked crescent and throws sparks, and whatever it hits flashes white. The
   third cut is a wide finishing sweep that slows the world for a heartbeat. A wolf about to spring crouches, its eyes
   go red, and a red ring closes on it across the snow: roll as the ring closes (a perfect dodge) and time slows, and

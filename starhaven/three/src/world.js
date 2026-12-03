@@ -7,6 +7,15 @@
   const W = S.world = { colliders: [], things: {}, areas: [] };
   const X0 = -46, X1 = 150, Z0 = -50, Z1 = 50;   // the edges of what can be walked
   W.bounds = { X0, X1, Z0, Z1 };
+  // the wood goes on northward past the old hills (between x 54 and 142): Father's hut, the Frozen Tarn, the ridge
+  const NZ = 134, cl01 = v => S.smooth(S.clamp(v, 0, 1));
+  W.zMax = x => Z1 + (NZ - Z1) * cl01((x - 54) / 10) * cl01((142 - x) / 8);
+  W.TARN = { x: 100, z: 94, rx: 24, rz: 17, y: -0.9 }; W.ISLE = { x: 105, z: 91, r: 4.2 }; W.HUT = { x: 72, z: 74 }; W.RIDGE = { x: 126, z: 115, r: 15, h: 7.5 };
+  W.tarnD = (x, z) => Math.hypot((x - W.TARN.x) / W.TARN.rx, (z - W.TARN.z) / W.TARN.rz);
+  W.onTarn = (x, z) => W.tarnD(x, z) < 1 && Math.hypot(x - W.ISLE.x, z - W.ISLE.z) > W.ISLE.r * 0.8;
+  // the ways through the north wood: up from the road to the hut, on to the tarn's shore, round it and up the ridge
+  W.NPATHS = [[[84, -2], [85, 14], [83, 30], [84, 46], [82, 58], [80, 68], [80, 77], [84, 84]], [[80, 77], [73.5, 78]], [[84, 84], [79, 100], [85, 113], [92, 120], [110, 120], [118, 110], [124, 110], [126, 115]]];
+  W.npathD = (x, z) => { let b = 1e9; for (const P of W.NPATHS) for (let i = 0; i + 1 < P.length; i++) { const ax = P[i][0], az = P[i][1], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, t = S.clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1), d = Math.hypot(x - ax - vx * t, z - az - vz * t); if (d < b) b = d; } return b; };
 
   // the named places: an area card shows when she first enters one; each has its own hour of light
   W.AREAS = [
@@ -63,8 +72,14 @@
     if (z < -150) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
-    const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));
-    h += Math.pow(Math.max(ex, ez), 1.35) * 0.55;
+    const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (W.zMax(x) - 12));
+    h += Math.pow(Math.min(Math.max(ex, ez), 34), 1.35) * 0.55;
+    if (z > 48) {
+      // Father's hut stands on trodden level ground; the ridge rises in the north-east; the tarn lies in its bowl, an islet in it
+      const hd = Math.hypot(x - W.HUT.x, z - W.HUT.z); if (hd < 9) h = S.lerp(h, 0.15, cl01((9 - hd) / 3));
+      const rd = Math.hypot(x - W.RIDGE.x, z - W.RIDGE.z); if (rd < W.RIDGE.r) h += W.RIDGE.h * cl01(1 - rd / W.RIDGE.r);
+      const td = W.tarnD(x, z); if (td < 1.3) { h = S.lerp(h, W.TARN.y, cl01((1.3 - td) / 0.3)); const id = Math.hypot(x - W.ISLE.x, z - W.ISLE.z); if (id < W.ISLE.r) h += 1.5 * cl01(1 - id / W.ISLE.r); }
+    }
     // the creek, frozen, runs north to south through the wood
     const cx = 64 + Math.sin(z * 0.08) * 3, cd = Math.abs(x - cx); if (cd < 5) h -= (1 - cd / 5) * (1 - cd / 5) * 1.6;
     // the old star-fall, dug out by the Iron King's prospectors
@@ -103,7 +118,7 @@
     else if (W.inStar(x)) { if (S.low && S.low.open) { const c = S.low.clamp(x, z); x = c[0]; z = c[1]; } else { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); } }
     else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
     else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
-    else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
+    else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, W.zMax(x) - 4); }
     return [x, z];
   };
   // how far a ray from (x, y, z) along (dx, dy, dz) travels before it meets the ground or something tall
@@ -143,8 +158,8 @@
   W.build = function () {
     const scene = S.gfx.scene;
     // the ground: one mesh, coloured by where it is (deep snow, trodden road, the square's packed snow, the ice)
-    const sx = X1 - X0 + 40, sz = Z1 - Z0 + 40, nx = 196, nz = 100;
-    const geo = new THREE.PlaneGeometry(sx, sz, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
+    const sx = X1 - X0 + 40, sz = NZ - Z0 + 40, nx = 196, nz = 160;
+    const geo = new THREE.PlaneGeometry(sx, sz, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate((X0 + X1) / 2, 0, (Z0 + NZ) / 2);
     const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), h = W.height(x, z); pos.setY(i, h);
@@ -153,11 +168,13 @@
       const r = road(x, z); if (r > 0) c.lerp(new THREE.Color('#d8c4c8'), r * 0.6 * (0.7 + n * 0.3));   // the road, trodden grey
       const q = flatSq(x, z); if (q > 0.6) c.lerp(new THREE.Color('#ead8dc'), 0.5);                   // the square
       if (W.isCreek(x, z) && h < -0.6) c.set('#a8d8f0').lerp(new THREE.Color('#d8f0ff'), n);        // ice
+      if (z > 48) { const td = W.tarnD(x, z); if (td < 1.02) c.set('#a8d8f0').lerp(new THREE.Color('#e4f4ff'), n * 0.8 + (td > 0.9 ? 0.3 : 0)); else if (z > 0) { const pd = W.npathD(x, z); if (pd < 1.7) c.lerp(new THREE.Color('#d8c4c8'), (1 - pd / 1.7) * 0.5); } }
+      else if (z > 2 && x > 70 && x < 96) { const pd = W.npathD(x, z); if (pd < 1.7) c.lerp(new THREE.Color('#d8c4c8'), (1 - pd / 1.7) * 0.5); }   /* the path north off the road */
       if (h > 3) c.lerp(new THREE.Color('#ffffff'), 0.4);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 20, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(ground); W.ground = ground;
+    const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 32, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(ground); W.ground = ground;
 
     const put = (obj, x, z, rot) => { obj.position.set(x, W.height(x, z), z); if (rot) obj.rotation.y = rot; scene.add(obj); return obj; };
     W.put = put;
@@ -199,9 +216,10 @@
     SN.push([W.den.x, W.den.z], [W.den.x - 4, W.den.z + 5]);
     W.names = [[44, -25, 0.6], [55, 31, 2.6], [76, 32, -2.4], [108, -31, 0.2], [133, 22, -2.0]].map(([x, z, r], i) => ({ id: 'n' + i, x, z, r }));
     SN.push(...W.names.map(n => [n.x, n.z]));
-    const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8);
-    for (let i = 0; i < 900; i++) {
-      const x = S.lerp(X0, X1, S.rnd(i * 3.1)), z = S.lerp(Z0, Z1, S.rnd(i * 7.7 + 1));
+    const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8) || (z > 2 && W.npathD(x, z) < 4.2) || (z > 48 && (W.tarnD(x, z) < 1.4 || Math.hypot(x - W.HUT.x, z - W.HUT.z) < 9.5 || Math.hypot(x - W.RIDGE.x, z - W.RIDGE.z) < 9 || (Math.hypot(x - W.RIDGE.x, z - W.RIDGE.z) < 16 && z < W.RIDGE.z - 2 && x < W.RIDGE.x + 6)));
+    for (let i = 0; i < 1500; i++) {
+      const north = i >= 900, x = north ? S.lerp(52, X1, S.rnd(i * 3.1)) : S.lerp(X0, X1, S.rnd(i * 3.1)), z = north ? S.lerp(Z1, NZ + 6, S.rnd(i * 7.7 + 1)) : S.lerp(Z0, Z1, S.rnd(i * 7.7 + 1));
+      if (north && z > W.zMax(x) + 6) continue;
       const inWood = x > 40, inVillageEdge = x < 40 && (Math.hypot(x, z) > 30);
       if (!(inWood || inVillageEdge) || clear(x, z)) continue;
       if (inWood && S.rnd(i * 1.3) < 0.18) continue;
@@ -272,10 +290,11 @@
       const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), S.gfx.glow('#d8b060')); buckle.position.set(0, 0.08, 0.12); sat.add(buckle);
       W.den.satchel = sat; sat.updateMatrixWorld(true); const sp = new THREE.Vector3().setFromMatrixPosition(sat.matrixWorld); W.den.sx = sp.x; W.den.sz = sp.z; }
     // the Horizon, beyond the trees to the east: always there
-    W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
+    W.horizon = S.props.horizon(280, 70); W.horizon.position.set(168, -2, 40); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
     paintGround(pines);
+    S.north.build();
     S.decor.build(); S.sky.build();
   };
 
@@ -345,7 +364,7 @@
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
     W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z) && !W.inStar(cam.x);   // no snow falls Above, or in the dark, or in Starhaven (ash does)
-    S.umbra.tick(dt, t); S.star.tick(dt, t); S.low.tick(dt, t); S.sky.tick(dt, t);
+    S.umbra.tick(dt, t); S.star.tick(dt, t); S.low.tick(dt, t); S.north.tick(dt, t); S.sky.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;

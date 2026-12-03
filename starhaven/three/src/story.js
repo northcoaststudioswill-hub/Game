@@ -42,8 +42,31 @@
       ...S.world.snares.map(s => ({ id: s.id, x: s.x, z: s.z, r: 2.3, label: 'CHECK the snare', fn: () => checkSnare(s) })),
       { id: 'satchel', x: S.world.den.sx, z: S.world.den.sz, r: 2.2, label: 'OPEN the satchel', fn: openSatchel, hidden: true },
       ...S.world.names.map((n, i) => ({ id: n.id, x: n.x, z: n.z, r: 2.2, label: 'READ the worn stone', fn: t => readName(t, n, i) })),
+      ...northThings(),
     ];
   };
+
+  // ---- the north of the wood: nothing she must do there. Father's hut, the tarn, the cairn, the fall, the ridge: six
+  // things to stand in front of, each a little of who her family were; seen all six, she is whole again (her hearts).
+  const NORTH = {
+    door: ['LOOK at the hut door', [['narr', 'Father\'s hut. Notches cut in the doorpost, three ladders of them: N, L, W. Nessa\'s stops at twelve; she said she was too old to be measured against a door.'], ['narr', 'Wren\'s goes on four notches past Lissa\'s. The top one is two winters old. Nobody has cut one since.'], ['wren', 'I\'m taller than that now. Not by much.', 'sad']]],
+    block: ['LOOK at the chopping block', [['narr', 'The axe is still in the block, where he left it meaning to come back to it. The haft has gone grey. The snow on the woodpile has never been disturbed.'], ['wren', 'He always said: never leave an edge in the wood. Then he left it in the wood.']]],
+    hole: ['LOOK at the fishing hole', [['narr', 'A hole cut in the ice, skinned over thin, and a stool beside it. He would sit here a whole afternoon and catch nothing and call it a good day.'], ['narr', 'Under the ice something silver turns over, slowly, and is gone.']]],
+    boat: ['LOOK at the boat in the ice', [['narr', 'The little boat, caught where it was tied when the tarn froze. LISSA is painted on the bow in a child\'s hand, and under it, smaller and much neater: "and Wren".'], ['wren', 'I painted that. I was six. I wasn\'t asked.', 'smile']]],
+    cairn: ['LOOK at the cairn', [['narr', 'Five stones, set one on another with great care, on the islet where nothing else stands but a dead birch. No name on it. There does not need to be.'], ['narr', 'Mother liked it here in summer. He built it the first winter without her, and he walked out over the ice every year to set the top stone straight.'], ['narr', 'It has slipped. Wren sets it straight.']]],
+    fall: ['LOOK at the frozen fall', [['narr', 'The creek, stopped halfway down the rock: a whole waterfall holding its breath, blue all the way through. In spring it lets go at once, and they can hear it from the village.'], ['wren', 'I\'ve tried to paint this four times. It never looks cold enough.']]] };
+  function northThings() { const Nn = S.north, out = Object.keys(NORTH).map(k => ({ id: 'north-' + k, x: Nn.SPOTS[k][0] + (k === 'cairn' ? 0.9 : k === 'boat' ? -1.6 : 0), z: Nn.SPOTS[k][1] + (k === 'fall' ? -1.2 : k === 'hole' ? -0.9 : k === 'block' ? 0.8 : 0), r: 2.3, label: NORTH[k][0], fn: () => northLook(k) }));
+    out.push({ id: 'north-ridge', x: Nn.SPOTS.ridge[0], z: Nn.SPOTS.ridge[1], r: 2.6, label: 'LOOK out from the ridge', fn: () => northLook('ridge') }); return out; }
+  async function northLook(k) {
+    St.northSeen = St.northSeen || {}; const first = !St.northSeen[k];
+    if (k === 'ridge') { const R = S.world.RIDGE, y = S.world.height(R.x, R.z); S.ui.cine(true); S.cam.cine(v3(R.x - 2, y + 4.6, R.z - 3), v3(70, 0, 30), 52, (t, s) => { s.look.x = 70 - Math.min(t, 8) * 3; }); await wait(2.2);
+      await lines([['narr', 'From up here the wood is small. The road is a thread; the creek a silver stitch across it. West, where the trees stop, the lamps of Hollowmere, few enough to count.'], ['narr', 'East, past everything, the Horizon: the wall of light the Houses hung between their world and hers. It does not flicker. It has never once flickered.'], ['wren', 'He used to bring us up here and say, that\'s all of it. Everything we have, you can see from one rock.', 'sad']]);
+      S.cam.cine(v3(R.x - 4, y + 2.6, R.z + 4), v3(168, 14, 30), 46); await wait(2.4); S.ui.cine(false); S.cam.endCine(0.8); }
+    else { await lines(NORTH[k][1]); if (k === 'cairn' && S.north.cairnGlow) { S.north.cairnGlow.material.opacity = 0.6; S.audio.sfx('chime'); } }
+    St.northSeen[k] = 1; const n = Object.keys(St.northSeen).length; if (!first) return;
+    if (n < 7) { S.ui.toast('The north wood: ' + n + ' of 7'); return; }
+    const p = A().player; p.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime'); await lines([['narr', 'She has walked all of it now, everything he had. It weighs less than she expected, and she is glad she carried it.']]); S.ui.tip('The north wood, all of it seen. She is whole again.', 4500);
+  }
 
   // ---- what is close enough to talk to or look at
   St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub', 'tide', 'tideNight', 'tideAfter'].indexOf(St.step) >= 0 || St.step == null;
