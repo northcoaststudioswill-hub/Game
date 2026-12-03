@@ -70,7 +70,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | AIR IS FREE | Gravity is under a third. Everything launches. | anywhere |
 | OPPOSITE DAY | You get a fighter and their opposite, and every seven seconds the two of you swap bodies. The point goes to whoever is driving the winner at the end. | anywhere |
 
-- **Arcade**: six fights. The last one is your opposite, on their home stage.
+- **Arcade**: six fights. The last one is your opposite, on their home stage. Win and you get that fighter's own ending: a title and a short paragraph, typed out over them standing on their opposite's stage with the opposite on the floor. There are 43, one each and one for Vexa.
 - **Guttercrown**: one fighter, nine gates, one arena. The Guild lends you a door and a debt and writes both in the Blood Ledger.
   - Every gate is one round against whoever is behind it, on a clock (36 seconds at gate one, 84 at gate nine). Gate eight is Kael Brennick. Gate nine is Vexa, the Pale Queen.
   - The health you have left comes through the gate with you, plus a fifth of your bar. The fighters behind the gates get tougher as you climb, and the CPU steps up a level every three gates.
@@ -91,8 +91,39 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
   - A person against the CPU plays on the first pad. When two people meet, the one on the left of the bracket line takes the first pad and the one on the right takes the second, so a second pad (or the numpad side of the keyboard) has to join on the lobby screen before a tournament with two or more people will start.
   - CPU against CPU is settled off screen, weighted a little by power and health.
   - Matches use the rounds and timer from Options, on the home stage of one of the two fighters.
-- **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start).
-- **Options**: sound, music, announcer voice, rumble, screen shake, rounds to win, round timer, CPU level.
+- **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start). Also on Start:
+  - **Combo trials.** Each fighter has two to five, 146 in all. A trial is a list of that fighter's own moves that have to land as one real combo: the hit counter must not drop. The steps are shown with your buttons and tick off as they land. Cleared trials are remembered. Every one of them was found by a script that plays the strings against a standing dummy, so each is known to be possible.
+  - **Frame data.** On the move list, X switches to startup, active and recovery in sixtieths of a second, and damage, for all twenty moves of the fighter you are playing.
+  - **Record the dummy.** Pick it and for six seconds your pad plays the dummy while your own fighter stands still. After that the dummy plays the recording back in a loop, so you can practise against the exact thing that keeps hitting you.
+- **Records**: who you have played, how often and how often you won (top ten), matches played, Arcade clears, tournaments won, brass crowns, your best Guttercrown ledger and combo trials cleared. Kept on the machine. Y twice wipes it.
+- **Options**: sound, music, announcer voice, rumble, screen shake, rounds to win, round timer, CPU level, stage hazards, KO replay, and a health setting for each side.
+  - **Handicap.** Player 1 health and Player 2 / CPU health can each be 50, 75, 100, 125 or 150 percent. It applies in Versus, VS CPU and Team Battle.
+  - **KO replay.** The knockout that decides a match is shown again from the other side. A or Start skips it. On in Versus, VS CPU, Arcade, Tournament, the last fight of a Team Battle and gate nine.
+  - **Stage hazards.** On by default. Every twelve to seventeen seconds the arena joins in, with a banner. A hazard belongs to nobody: it can hit either fighter, it can be guarded, and it gives the other side no meter. Not in Party or Training.
+
+| Arena | Banner | What happens |
+|---|---|---|
+| The Garden | THE SPROUTS ARE LOOSE | six sprouts hop across |
+| The Hearth | THE ROOF IS COMING IN | rocks fall, the first two on your heads |
+| The Flooded Vault | THE VAULT IS LEAKING | water comes down and shoves |
+| The Ember Core | THE CORE SPITS | burning rock |
+| Sunkeep | ARCHERS ON THE WALL | seven arrows |
+| Lantern Hill | THE LANTERN FLICKERS | light falls off it |
+| Gvir's Prison | WE ARE IN CHARGE HERE | inmates and a guard run through |
+| The Slop Verse | RECOMMENDED FOR YOU | ads fall |
+| Cinderwell | A VALVE LETS GO | iron bars |
+| The Idiot Debate | THE BLEACHERS ARE THROWING CHAIRS | chairs |
+| June's Farm Stand | TOMATOES 2 FOR $5 | crates |
+| Gas-N-Go | SOMEBODY DID NOT STOP | one car, straight through |
+| City Hall | RECOUNT | ballots |
+| The Data Center | SOMEBODY PRESSED IT | glitches |
+| The Pier | GEESE | five geese |
+| Gutter Lanes | GUTTER BALL | three balls down the floor |
+| The Podcast Studio | A WORD FROM OUR SPONSORS | ads |
+| Mort's Cellar | THE HOUSE PAYS OUT | a rain of coin |
+| The Dog Park | ZOOMIES | Louie and Beef, at speed |
+| The H.O.A. Tribunal | DENIED | stamps |
+| The Pit | THE CROWD IS THROWING THINGS | bottles |
 - **Music** is Knockout's: its menu song on the menus and its fight song in every fight, copied note for note and played through the same kind of sequencer. Knockout has no recorded songs in the repo, only this chiptune, so that is all of it.
 
 ## Roster
@@ -163,6 +194,7 @@ The fight was sped up and made nastier in the last pass:
 ## What is canon and what is new
 
 - **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", every Mistake Bay line (`src/lines.js`, copied from the show's cast files), and Ben Gvir: his look and his two lines are the ones from Knockout's WAR CRIMINAL scene, and he says nothing else.
+- **The endings, the hazards, the trials and the records are all new.** The 43 Arcade endings are written for this game. Each leans on who that fighter already is and uses their own phrases where it can, but none of it is from a game or the show, and any of them can be struck or rewritten. The hazard banners that quote a stage's own signs (TOMATOES 2 FOR $5, WE ARE IN CHARGE HERE, RECOMMENDED FOR YOU) are that world's words; what each hazard does is ours.
 - **Guttercrown.** The Guttercrown repo was not available to this session, so the mode is built from what the other games quote of it (Grok Fable Astra's Lamp Market pit and codex, the show bible, and the lines the show lifted from it).
   - *Guttercrown's own:* the Deep Guild, the Blood Ledger, the nine gates, the brass crown and "it is brass", Marc the bookie and every line he says, the bookie's "bro" lines, the crowd's chants, the gate cards ("the Guild always collects", "bleed for coin", "the sand remembers", "Marc has ten on you"), the Oracle of Time dragging the dead back, "three times by the same hand is a contract", every line the Oracle says, Kael having come through the pit, and Vexa's name, title and "undefeated, bored".
   - *Written for this game:* all the numbers (coin, prizes, charges, the bet odds, the carried health), the layout of the arena, "PAID IN FULL", and everything about Vexa beyond her name: her look, her scepter, her moves, her super (five brass crowns come down) and all nine of her lines. The bookie in the stands is Marcus's model in brass light. If the real game has her lines or his look, they should replace these.
@@ -192,11 +224,18 @@ First playable. Rig-verified, awaiting a human verdict.
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
 - Party: the menu entry, the lobby, the wheel and the score screen were looked at, and all fourteen games were run CPU against CPU to a finish with no errors (`test/party.js`). Each ended the way its rule says it should.
+- Stage hazards: fired by script on all 21 arenas against two standing fighters with no errors; each spawned, landed, hurt who it reached and cleared away (`test/extras.js`). Six were looked at.
+- KO replay: a deciding knockout went into the replay, the replay was looked at, and the match went on to the result screen after it.
+- Handicap: 50% and 150% gave fighters half and one and a half times their health in VS CPU, and Arcade ignored it.
+- Records and the longer Options screen were looked at with made-up numbers.
+- Combo trials: all 146 are completed by the script that found them, and `node test/trials.js` re-checks every one. The trial panel, the pause menu and the frame data page were looked at.
+- Recording the dummy: six seconds were recorded from the keyboard (360 frames, six presses) and the dummy was seen attacking on playback (`test/train.js`).
+- Endings: all 43 were drawn with no errors and none overflows its panel; six were looked at.
 - Guttercrown: reached from the menu through character select; the gate, bet, VS, result and both ending screens were looked at. Two whole runs were played by script with no errors (`test/gc.js`): one where the player stands still and dies three times at gate one (the contract ending), and one where a strong CPU plays Old Thornback through all nine gates to the crown, dying twice to Kael on the way. The ledger added up in both.
 - Team Battle: reached from the menu; three picked (B takes a pick back), the CPU's three drawn at random, and the whole battle stepped by script until one side was out, with health carrying between fights and a rematch starting clean (`test/team.js`). The pick screen, the portraits by the clock and the result screen were looked at.
 - Vexa's unlock: with a crown on record she appeared in the bottom right of the grid, could be picked in VS CPU and reached the stage screen.
 - Tournament: reached from the menu; the lobby refused to start two people without a second pad, the numpad joined, three people picked in turn, and the bracket was played to a champion by script with no errors (`test/tour.js`). A match between two people was checked to put them on the first and second pads. The lobby, pick, bracket and champion screens were looked at.
-- Balance data: 1,260 CPU against CPU matches, 60 for every fighter, written up in `BALANCE.md` (`test/balance.js`). Nothing was changed from it.
+- Balance: a small patch to the fighters at the two ends (the three smallest, Gvir and Todd up; Thornback, Desmond, Brick, Corbin and Kael down; small fighters lose less reach for their size), measured with 1,260 CPU matches before and after. The spread went from 13%-75% to 30%-73%. The changes, the table and what is still off are in `BALANCE.md`.
 - All 42 fighter models were looked at close up after the face and clothing pass (`test/model.js`).
 - The pit was looked at in the picker, on the gate screen and in fights; it is not yet in `test/stages.js`'s three-view pass with the other twenty.
 - All 20 stages were rendered and looked at three ways each: the picker's view from two sides, and a fight on it (`test/stages.js`).
@@ -216,6 +255,12 @@ First playable. Rig-verified, awaiting a human verdict.
 - Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - The third arena pass in motion. Each arena was looked at as still pictures; the moving things (birds, fish, carts, the blimp) were not watched over time, and things high in the sky (the Dome's ribs, the blimp, the moon) are out of the usual fight camera's view.
 - David's time rings and the new faces during attacks and supers. They were looked at standing still.
+- The balance patch against people. The numbers are the CPU's. Louie (33%) and The Algorithm (73%) are still the two ends, and Officer Todd is not clearly fixed.
+- Hazards in a real fight. Whether twelve to seventeen seconds is too often, whether any of them decides fights, and whether the CPU (which does not know they exist) looks stupid walking into them. The CPU balance table was made with hazards off.
+- The KO replay's camera on every arena. It was looked at once, in the Garden. Walls or scenery could block it elsewhere, and it shows the fighters only: projectiles and super effects are not replayed.
+- Combo trials by hand. The script presses every other frame; a person may find some of them tight. Nobody has judged whether they teach anything.
+- Frame data numbers against what actually happens on block. There is no "advantage on block" column because it was not measured.
+- The endings as writing. They are first drafts in each character's voice and nobody who knows these people has read them.
 - Guttercrown with a person. Whether nine gates is too long, whether the debt of 900 is fair, and whether carrying health makes the late gates too hard or too easy are all unknown: the only full climb was a CPU on the easiest setting. Vexa was beaten once by that CPU and has never fought a person. The second player fighting for the Guild was not tried with a real second controller. Vexa is not in the balance table.
 - Team Battle with two people picking at once on two pads, and whether a quarter of a bar back is the right amount.
 - Vexa played by a person. She has boss numbers (more health and power than anyone on the roster) and has not been toned down for the grid.

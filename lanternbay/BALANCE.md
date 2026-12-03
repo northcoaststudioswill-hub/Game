@@ -1,4 +1,92 @@
-# Balance: the data
+# Balance: the patch, and the data after it
+
+**What this is.** Two sets of 1,260 matches played by the CPU against itself (level 4 of 5, both sides the same, 60 matches a fighter, stage hazards and replays off), by `test/balance.js`: one before a small balance patch and one after it. The first set, and everything written about it, is kept below under "Before the patch".
+
+**What it is not.** It is the CPU's play, not a person's. At 60 matches each, a win rate is good to about plus or minus 13 points, so anything between roughly 37% and 63% cannot be told from even, and a fighter can move ten points between two runs with nothing changed.
+
+## What was changed
+
+Only the fighters at the two ends, and one rule.
+
+| Change | Why |
+|---|---|
+| Small fighters pay two fifths of the reach their size costs, not all of it | Reach is move reach times weapon class times body size. Ruby (0.64), Saphhy (0.56) and Louie (0.86) could not land enough to win. Everyone under full size gets this, so Beef and Pappy gain a little too. |
+| LOUIE: power 0.95 to 1.1, health 92 to 100 | 13%, the lowest on the roster, and a main character. |
+| RUBY: power 0.92 to 1.05, health 92 to 100 | 18%. |
+| SAPHHY: power 0.94 to 1.05, health 92 to 100 | 25%. |
+| BEN GVIR: power 1.05 to 1.12 | 32%, and took the most damage of anyone. |
+| OFFICER TODD: power 0.98 to 1.08, health 100 to 106 | 25%. |
+| OLD THORNBACK: power 1.16 to 1.06, health 118 to 106 | 75%, the highest. |
+| DESMOND: power 1 to 0.92, health 100 to 94 | 73%. |
+| BRICK: power 1.05 to 1 | 70%. |
+| CORBIN: power 1 to 0.96 | 68%. |
+| KAEL BRENNICK: power 1.1 to 1.06 | 68%. |
+
+Nobody's moves, speed or specials were touched.
+
+## What it did
+
+- **The spread went from 13%-75% to 30%-73%.** 33 of 42 now sit inside the band that cannot be told from even (29 before).
+- **The small fighters went from 34% to 46% on average.** Louie 13% to 33%, Ruby 18% to 38%, Saphhy 25% to 48%. The damage they deal per round rose from about 58 to about 68-74.
+- **The top came down.** Thornback 75% to 63%, Desmond 73% to 67%, Brick 70% to 63%, Corbin 68% to 62%, Kael 68% to 52%.
+- **Gvir is fixed (32% to 52%). Todd is not clearly fixed** (25% to 30% in this run, 42% in the run between the two passes). He is inside the noise of 37% but only just.
+- **Still worth a look:** THE ALGORITHM is top at 73% and was not touched (65% before; this may be noise, or it may be real now that the others came down). LOUIE at 33% is still the lowest of the main cast. LIL CACHE fell to 33% with nothing about him changed, which is what the noise looks like.
+- **Big fighters still win more** (63% on average for the five over 1.1 size). That is reach again, from the other side, and it was left alone.
+- Vexa is not in the table. She is a boss with boss numbers.
+
+## Every fighter, after the patch
+
+Sorted by match win rate now. Bold numbers were changed.
+
+| # | Fighter | Win now | Win before | Rounds | Dmg dealt / round | Dmg taken / round | pow | hp | weapon | size |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | THE ALGORITHM | 73% | 65% | 63% | 80.3 | 72.8 | 1.08 | 110 | heavy | 1.16 |
+| 2 | DESMOND | 67% | 73% | 62% | 80.9 | 74.3 | **0.92** (was 1) | **94** (was 100) | short | 1 |
+| 3 | OLD THORNBACK | 63% | 75% | 59% | 80.9 | 72.6 | **1.06** (was 1.16) | **106** (was 118) | fist | 1.26 |
+| 4 | BRICK | 63% | 70% | 58% | 70.4 | 70.3 | **1** (was 1.05) | 106 | long | 1 |
+| 5 | CORBIN | 62% | 68% | 58% | 82.3 | 70.7 | **0.96** (was 1) | 100 | short | 1 |
+| 6 | MORT THE ORACLE | 62% | 60% | 55% | 79.8 | 72.3 | 1.06 | 100 | heavy | 1.08 |
+| 7 | KYRON STRAINS | 62% | 47% | 59% | 78.1 | 70.1 | 1 | 102 | heavy | 1.12 |
+| 8 | THE FEED | 62% | 67% | 60% | 80.0 | 72.0 | 1.06 | 108 | sword | 1.12 |
+| 9 | EDRIC SORREL | 60% | 55% | 56% | 77.0 | 73.4 | 1.06 | 102 | heavy | 1 |
+| 10 | VOLT | 58% | 58% | 53% | 72.3 | 74.2 | 1.02 | 98 | heavy | 1 |
+| 11 | BOBBY RATCHET | 58% | 50% | 55% | 77.8 | 73.3 | 1 | 100 | sword | 1 |
+| 12 | BIG MERV | 57% | 65% | 56% | 77.0 | 76.6 | 1.16 | 120 | fist | 1.3 |
+| 13 | PAPPY | 57% | 53% | 53% | 70.5 | 69.7 | 1 | 98 | heavy | 0.88 |
+| 14 | WILL | 55% | 62% | 52% | 77.4 | 69.8 | 1 | 100 | long | 1 |
+| 15 | MARCUS | 53% | 53% | 52% | 75.8 | 70.0 | 1.05 | 104 | heavy | 1 |
+| 16 | LIL BOTTIE | 53% | 62% | 52% | 80.4 | 75.0 | 1.08 | 106 | short | 1 |
+| 17 | MAYOR GLENN | 53% | 47% | 54% | 82.7 | 74.1 | 1.06 | 100 | heavy | 0.84 |
+| 18 | MAMA | 52% | 62% | 51% | 77.5 | 74.2 | 1.02 | 102 | heavy | 1 |
+| 19 | DEREK | 52% | 53% | 50% | 73.2 | 75.2 | 1.04 | 106 | sword | 1 |
+| 20 | BEN GVIR | 52% | 32% | 51% | 74.5 | 78.5 | **1.12** (was 1.05) | 108 | sword | 1 |
+| 21 | THE ELDER | 52% | 53% | 50% | 75.7 | 73.9 | 0.98 | 98 | sword | 1 |
+| 22 | KAEL BRENNICK | 52% | 68% | 52% | 77.2 | 74.2 | **1.06** (was 1.1) | 104 | heavy | 1 |
+| 23 | SAPHHY | 48% | 25% | 50% | 75.0 | 76.0 | **1.05** (was 0.94) | **100** (was 92) | short | 0.56 |
+| 24 | ERIN | 47% | 42% | 48% | 72.2 | 69.4 | 0.96 | 98 | long | 1 |
+| 25 | NEXX | 47% | 45% | 47% | 73.2 | 74.9 | 0.98 | 96 | long | 1 |
+| 26 | JUNE | 47% | 52% | 50% | 74.8 | 76.4 | 1.02 | 100 | sword | 1 |
+| 27 | BEEF | 47% | 48% | 48% | 74.0 | 75.2 | 1.08 | 104 | short | 0.84 |
+| 28 | GAS GUY | 45% | 47% | 45% | 67.5 | 74.2 | 1 | 100 | long | 1 |
+| 29 | GARY | 45% | 45% | 44% | 70.4 | 80.5 | 1.08 | 110 | heavy | 1.1 |
+| 30 | RANGER | 43% | 42% | 45% | 75.4 | 80.6 | 1.06 | 106 | heavy | 1 |
+| 31 | ZEKE | 43% | 45% | 46% | 73.9 | 74.0 | 1 | 100 | sword | 1.04 |
+| 32 | THE ORACLE | 42% | 55% | 43% | 75.1 | 77.9 | 1.04 | 100 | long | 1.08 |
+| 33 | BOBBY SCREWDRIVER | 42% | 40% | 46% | 75.2 | 76.3 | 1 | 100 | long | 1 |
+| 34 | BYRON PAINS | 42% | 38% | 48% | 70.1 | 70.2 | 0.96 | 100 | sword | 1.06 |
+| 35 | VERN | 42% | 42% | 44% | 70.4 | 76.2 | 1 | 100 | long | 1 |
+| 36 | RUBY | 38% | 18% | 40% | 71.3 | 81.0 | **1.05** (was 0.92) | **100** (was 92) | short | 0.64 |
+| 37 | HANK | 38% | 43% | 43% | 70.3 | 80.4 | 1.08 | 108 | heavy | 1 |
+| 38 | KING BIBI | 37% | 48% | 42% | 69.4 | 82.0 | 1.08 | 104 | sword | 1 |
+| 39 | TRISH | 35% | 43% | 42% | 74.2 | 81.0 | 1.04 | 102 | heavy | 1 |
+| 40 | LOUIE | 33% | 13% | 40% | 69.8 | 78.0 | **1.1** (was 0.95) | **100** (was 92) | fist | 0.86 |
+| 41 | LIL CACHE | 33% | 45% | 42% | 74.6 | 77.7 | 1.02 | 100 | long | 1 |
+| 42 | OFFICER TODD | 30% | 25% | 39% | 71.5 | 80.8 | **1.08** (was 0.98) | **106** (was 100) | sword | 0.96 |
+
+# Before the patch
+
+The first look, exactly as it was written. Its numbers are the "before" column above.
+
 
 **What this is.** 1260 matches played by the CPU against itself, both sides on the same level (4 of 5, MEAN), headless, by `test/balance.js`. Every fighter played 60 matches against random opponents: half on The Hearth (walls all round, so nobody can be rung out) and half spread across all twenty arenas. Best of three rounds, 60 second clock.
 
@@ -6,7 +94,7 @@
 
 **How sure.** At 60 matches each, a win rate is good to about plus or minus 13 points (two standard errors). Anything between roughly 37% and 63% is not distinguishable from even.
 
-**Nothing was changed.** This is a look, not a patch.
+**Nothing was changed at the time.** This was a look, not a patch.
 
 ## What stands out
 

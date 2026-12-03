@@ -12,7 +12,7 @@ const S={};for(const id of ids)S[id]={w:0,l:0,d:0,rw:0,rl:0,dealt:0,taken:0,t:0,
 const sched=[];let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 for(let r=0;r<N;r++){const L=ids.slice();for(let i=L.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]]}for(let i=0;i<L.length;i+=2)sched.push([L[i],L[i+1],r%2?'hearth':null])}
 for(let k=0;k<sched.length;k+=30){const chunk=sched.slice(k,k+30);
- const out=await p.evaluate(([chunk,LV,k])=>{const L=__lb,res=[];window.__hold=1;L.SET.rounds=2;L.SET.timer=60;
+ const out=await p.evaluate(([chunk,LV,k])=>{const L=__lb,res=[];window.__hold=1;L.SET.rounds=2;L.SET.timer=60;L.SET.hazard=0;L.SET.replay=0;
   chunk.forEach((m,i)=>{const st=m[2]||L.STG[(k+i)%L.STG.length].id;L.fight(m[0],m[1],st,{cpu0:LV,lvl:LV,skip:1});let n=0,last='',ro=[0,0],sup=[0,0],dm=[0,0],hp=[L.FT.f[0].hp,L.FT.f[1].hp],ps=['',''];
    while(L.G.scr==='fight'&&n<60*300){L.step(1/60,1);n++;const F=L.FT.f;for(let j=0;j<2;j++){const d=hp[j]-F[j].hp;if(d>0)dm[1-j]+=d;hp[j]=F[j].hp;if(F[j].st==='super'&&ps[j]!=='super')sup[j]++;ps[j]=F[j].st}
     const ph=L.FT.phase;if(ph==='ko'&&last!=='ko'){const w=L.FT.winner;if(w>=0&&F[1-w].st==='out')ro[w]++}last=ph}

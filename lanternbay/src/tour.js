@@ -12,7 +12,7 @@ function tourPicked(){const T=G.tr,a=G.p[0];T.ent.push({ch:a.ch,h:T.pick+1});T.p
 function tourBuild(){const T=G.tr;while(T.ent.length<8){let c;do{c=rndCh()}while(T.ent.some(e=>e.ch===c));T.ent.push({ch:c,h:0})}
  T.ent.sort(()=>Math.random()-.5);T.br=[[0,1,2,3,4,5,6,7],[],[],[]];T.r=0;T.m=0;T.champ=null;T.dev2=G.p[1].dev;go('tbr')}
 function tourPair(){const T=G.tr;return[T.br[T.r][T.m*2],T.br[T.r][T.m*2+1]]}
-function tourAdvance(w){const T=G.tr,[i,j]=tourPair();T.ent[w===i?j:i].out=true;T.br[T.r+1].push(w);T.m++;if(T.m*2>=T.br[T.r].length){T.r++;T.m=0;if(T.r===3)T.champ=w}}
+function tourAdvance(w){const T=G.tr,[i,j]=tourPair();T.ent[w===i?j:i].out=true;T.br[T.r+1].push(w);T.m++;if(T.m*2>=T.br[T.r].length){T.r++;T.m=0;if(T.r===3){T.champ=w;if(T.ent[w].h){SET.tourWins=(SET.tourWins||0)+1;saveSet()}}}}
 function tourAfter(){const T=G.tr;if(G.win<0){startMatch();return}tourAdvance(T.slot[G.win]);go('tbr');if(T.champ!==null)sfx('sup')}
 function tourUpdate(any){const S=G.scr,T=G.tr,a=G.p[0],b=G.p[1];
  if(S==='tlobby'){if(!b.dev){for(const id in DEV){const d=DEV[id];if(d!==a.dev&&d.live&&(d.pr.a||d.pr.start)){b.dev=d;if(d===DEV.kb2)kb2On=true;sfx('ok');d.pr.a=false;return}}}else if(mIn(b.dev).back){b.dev=null;sfx('back');return}
