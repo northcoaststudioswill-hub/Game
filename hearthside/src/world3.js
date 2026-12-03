@@ -33,8 +33,8 @@ on('use',o=>{if(o.k!=='spatch')return false;const have=S.gsprouts||{},left=Objec
  choose('TAKE A SPROUT HOME',left.map(k=>({l:GS_DO[k][0]+' SPROUT',r:GS_DO[k][1].toUpperCase().slice(0,20),f:()=>{(S.gsprouts||(S.gsprouts={}))[k]=1;S.talked.adopt=1;SFX.heart();toast('A '+GS_DO[k][0]+' SPROUT FOLLOWS YOU HOME. IT LIVES BY THE GARDEN NOW.');S.stats.gsprouts=Object.keys(S.gsprouts).length}})).concat([{l:'JUST LOOK',f:()=>say(null,'Tiny sprouts, just their heads poking up. One sneezes. They all sneeze.')}]));return true});
 /* ---------- garden sprouts: one of each kind, each helps once a day ---------- */
 const GSPOS=k=>[-1.3+(+k)*.9,-10.9];
-on('drawOut',near=>{if(!S||!S.gsprouts)return;for(const k in S.gsprouts){const [x,z]=GSPOS(k);if(!near(x,z))continue;const used=(S.gsUsed||{})[k]===S.day;c3Sprout(x+Math.sin(time*.8+ +k)*.15,z,+k,{ang:Math.sin(time*.5+ +k)*.8,hop:used?0:Math.abs(Math.sin(time*3+ +k))*.06,stage:2})}});
-on('objsOut',out=>{for(const k in S.gsprouts||{}){const [x,z]=GSPOS(k);out.push({k:'gsprout',x,z,r:.8,label:GS_DO[k][0]+' SPROUT',gk:k})}});
+on('drawOut',near=>{if(!S||!S.gsprouts)return;for(const k in S.gsprouts){if(cgAway('g'+k))continue;const [x,z]=GSPOS(k);if(!near(x,z))continue;const used=(S.gsUsed||{})[k]===S.day;c3Sprout(x+Math.sin(time*.8+ +k)*.15,z,+k,{ang:Math.sin(time*.5+ +k)*.8,hop:used?0:Math.abs(Math.sin(time*3+ +k))*.06,stage:2})}});
+on('objsOut',out=>{for(const k in S.gsprouts||{}){if(cgAway('g'+k))continue;const [x,z]=GSPOS(k);out.push({k:'gsprout',x,z,r:.8,label:GS_DO[k][0]+' SPROUT',gk:k})}});
 on('use',o=>{if(o.k!=='gsprout')return false;const k=o.gk;if((S.gsUsed||{})[k]===S.day){say(null,'The '+GS_DO[k][0]+' sprout is resting. It helped already today.');return true}
  choose(GS_DO[k][0]+' SPROUT',[{l:GS_DO[k][1].toUpperCase(),f:()=>gsHelp(k)},{l:'PET IT',f:()=>{SFX.pluck();heartFx(GSPOS(k)[0],.7,GSPOS(k)[1]);toast('THE SPROUT HOPS. IT LIKES THAT.')}}]);return true});
 function gsHelp(k){(S.gsUsed||(S.gsUsed={}))[k]=S.day;S.stats.gsHelp=(S.stats.gsHelp||0)+1;SFX.ok();const [x,z]=GSPOS(k);heartFx(x,.7,z,2);
