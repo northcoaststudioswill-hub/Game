@@ -79,7 +79,12 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
   - Die and the Oracle of Time drags you back to the same gate at full health and adds his charge (30 times the gate) to what you owe. Die three times at the same gate and that is a contract: the run is over and he owns you.
   - Clear gate nine and the brass crown is yours. It is brass. The ledger then says whether you are PAID IN FULL or the Guild still collects.
   - A second player can press A on the gate screen to fight for the Guild: they play whoever is behind each gate.
+  - Take the crown once and Vexa joins the character grid, in the bottom right corner, for every mode. She is nobody's opposite.
   - Crowns taken and the best final ledger are remembered on the machine and shown on the ending screen.
+- **Team Battle**: three fighters each, one round a fight, and the winner stays on. New for this game.
+  - Each player picks three in order. With no second player, the CPU brings three at random.
+  - Whoever wins a fight keeps the health they have left, plus a quarter of their bar, and meets the other side's next fighter fresh.
+  - The first side to lose all three is out. The little portraits by the clock show who is left.
 - **Tournament**: eight fighters, one bracket, for a full couch. New for this game.
   - Choose how many people are playing, one to eight. The CPU fills the empty seats with random fighters and the bracket is shuffled.
   - Everyone picks their fighter in turn on the first pad.
@@ -188,6 +193,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
 - Party: the menu entry, the lobby, the wheel and the score screen were looked at, and all fourteen games were run CPU against CPU to a finish with no errors (`test/party.js`). Each ended the way its rule says it should.
 - Guttercrown: reached from the menu through character select; the gate, bet, VS, result and both ending screens were looked at. Two whole runs were played by script with no errors (`test/gc.js`): one where the player stands still and dies three times at gate one (the contract ending), and one where a strong CPU plays Old Thornback through all nine gates to the crown, dying twice to Kael on the way. The ledger added up in both.
+- Team Battle: reached from the menu; three picked (B takes a pick back), the CPU's three drawn at random, and the whole battle stepped by script until one side was out, with health carrying between fights and a rematch starting clean (`test/team.js`). The pick screen, the portraits by the clock and the result screen were looked at.
+- Vexa's unlock: with a crown on record she appeared in the bottom right of the grid, could be picked in VS CPU and reached the stage screen.
 - Tournament: reached from the menu; the lobby refused to start two people without a second pad, the numpad joined, three people picked in turn, and the bracket was played to a champion by script with no errors (`test/tour.js`). A match between two people was checked to put them on the first and second pads. The lobby, pick, bracket and champion screens were looked at.
 - Balance data: 1,260 CPU against CPU matches, 60 for every fighter, written up in `BALANCE.md` (`test/balance.js`). Nothing was changed from it.
 - All 42 fighter models were looked at close up after the face and clothing pass (`test/model.js`).
@@ -210,6 +217,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - The third arena pass in motion. Each arena was looked at as still pictures; the moving things (birds, fish, carts, the blimp) were not watched over time, and things high in the sky (the Dome's ribs, the blimp, the moon) are out of the usual fight camera's view.
 - David's time rings and the new faces during attacks and supers. They were looked at standing still.
 - Guttercrown with a person. Whether nine gates is too long, whether the debt of 900 is fair, and whether carrying health makes the late gates too hard or too easy are all unknown: the only full climb was a CPU on the easiest setting. Vexa was beaten once by that CPU and has never fought a person. The second player fighting for the Guild was not tried with a real second controller. Vexa is not in the balance table.
+- Team Battle with two people picking at once on two pads, and whether a quarter of a bar back is the right amount.
+- Vexa played by a person. She has boss numbers (more health and power than anyone on the roster) and has not been toned down for the grid.
 - Tournament with real people and real pads. Passing pads around was only simulated; whether the "left takes the first pad" rule is clear on a couch is unknown. Nobody has watched what happens if a pad disconnects mid-bracket.
 - The saved Guttercrown record. It is written when the crown is taken; reading it back after a reload was not checked.
 - Party with two people. The games were only played by the CPU. Whether any of them is fun, fair or too short is unknown; OPPOSITE DAY's swap was never tried with two real controllers, and the CPU plays HOLD THE LANTERN, the gold and the bomb only roughly.

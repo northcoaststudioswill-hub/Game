@@ -6,7 +6,7 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message+'\n'+(e.stack||'').split('
 await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(800);
 const K=async(k,w)=>{await p.keyboard.down(k);await p.waitForTimeout(90);await p.keyboard.up(k);await p.waitForTimeout(w||300)};
 const shot=n=>p.screenshot({path:out+'/tour_'+n+'.png'});
-await K('k');for(let i=0;i<5;i++)await K('s');await shot('menu');await K('k',500);console.log('scr',await p.evaluate(()=>G.scr+' n='+G.tr.n));
+await K('k');for(let i=0;i<6;i++)await K('s');await shot('menu');await K('k',500);console.log('scr',await p.evaluate(()=>G.scr+' n='+G.tr.n));
 await K('k',400);console.log('start with no second pad ->',await p.evaluate(()=>G.scr));await K('Numpad5',400);await K('d');await shot('lobby');console.log('people',await p.evaluate(()=>G.tr.n+' dev2 '+(G.p[1].dev&&G.p[1].dev.id)));
 await K('k',500);await shot('pick1');await K('k',1300);await K('d');await shot('pick2');await K('k',1300);await K('d');await K('d');await K('k',1500);
 console.log('after picks',await p.evaluate(()=>G.scr+' '+G.tr.ent.map(tourName).join(' | ')));await shot('bracket0');
