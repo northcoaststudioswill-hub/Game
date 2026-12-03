@@ -787,7 +787,7 @@ function drawHUD(){const cs=clockStr(),ds='DAY '+S.day+'   \u20AA '+S.shek;r('rg
  if(S.unread){const s='CHAT '+S.unread,w2=tw(s,1)+8;r('#2f7fd0',3,29,w2,11);text(s,7,29,1,'#ffffff',null)}
  if(placeT>0){g.globalAlpha=Math.min(1,placeT);rtext(placeName,W-6,5,2,'#fff8e0');g.globalAlpha=1}
  if(chill>0){const cw=56;r('#181020',W-cw-5,placeT>0?20:6,cw,9);r('#a070e8',W-cw-4,(placeT>0?20:6)+1,Math.round((cw-2)*Math.min(1,chill/240)),7);text('CHILL',W-cw-2,(placeT>0?20:6)-1,1,'#ffffff',null)}
- toasts.forEach((t,i)=>{const s=t.s,w0=tw(s,1)+10,k=Math.min(1,(W-8)/w0),w2=w0*k,y=TOASTY+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);g.save();g.translate(W/2-w2/2+5*k,y);g.scale(k,1);text(s,0,0,1,'#f8e060',null);g.restore()});}
+ if(!menu)toasts.forEach((t,i)=>{const s=t.s,w0=tw(s,1)+10,k=Math.min(1,(W-8)/w0),w2=w0*k,y=TOASTY+i*13;r('#181020',W/2-w2/2,y,w2,12);r('#2c2440',W/2-w2/2+1,y+1,w2-2,10);g.save();g.translate(W/2-w2/2+5*k,y);g.scale(k,1);text(s,0,0,1,'#f8e060',null);g.restore()});}
 /* the caption strip, exactly as Sprouts TV draws it */
 const BOT=42;
 function caption(who,s,t,counter){r('#06050c',0,H-BOT,W,BOT);let sc=2,lh=13,ls=wrapPx(s,W-40,2);if(ls.length>3){sc=1;lh=9.5;ls=wrapPx(s,W-40,1)} /* long lines drop to the small font so nothing is cut off */const n=Math.floor(t*TXTSPD[opts.txt]);if(sc===2&&ls.length===3)lh=11.5;let c=0,y=H-BOT+(sc===1?3:ls.length===3?3:5);
@@ -888,7 +888,7 @@ function fit(){const wrap=$('wrap'),land=innerWidth>innerHeight;document.body.cl
  let nh=Math.round(W*wh/ww/2)*2;nh=clamp(nh||180,180,land?200:300);H=nh;cv.width=W*2;cv.height=H*2;const s=Math.min(ww/W,wh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';lastFrameOK=false;}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')save();try{ac&&ac.suspend()}catch(e){}}else{try{ac&&ac.resume()}catch(e){}}});
-function update(dt){time+=dt;pollInput();hook('frame',dt);toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3);parts.forEach(p=>{p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
+function update(dt){time+=dt;pollInput();hook('frame',dt);if(!menu)toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3);parts.forEach(p=>{p.y+=p.vy*dt;p.t-=dt});parts=parts.filter(p=>p.t>0);
  if(fade>0)fade=Math.max(0,fade-dt*3);
  if(state==='title')return updateTitle(dt);
  if(state==='join')return updateJoin(dt);
