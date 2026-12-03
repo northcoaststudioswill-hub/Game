@@ -6,10 +6,11 @@
    ===================================================================== */
 
 /* ---------- cutscene steps, used inside talk scripts ---------- */
+let WP=(x,z)=>[x,z];
 const C={on:{do:()=>{cineOn()}},fade:{do:()=>{DLG.fade=1}},dark:{do:()=>{cineOn();DLG.dark=1}},night:{do:()=>{cineOn();DLG.night=1;DLG.fade=1}},
- cam:(x,z,zoom,yaw)=>({do:()=>{cineOn();DLG.focus={x,z};if(zoom)CAM.zoom=zoom;if(yaw!==undefined)CAM.yaw=yaw}}),
- actor:(id,model,x,z,face,o)=>({do:()=>{if(!findActor(id))NPCS.push(mkActor(model,x,z,Object.assign({face:face||0,name:'',npc:{id},still:1},o||{})))}}),
- move:(id,x,z,spd)=>({do:()=>{const a=findActor(id==='hero'?G.hero:id);if(a)(DLG.mv=DLG.mv||[]).push({a,x,z,s:spd||60})}}),
+ cam:(x,z,zoom,yaw)=>({do:()=>{cineOn();const p=WP(x,z);DLG.focus={x:p[0],z:p[1]};if(zoom)CAM.zoom=zoom;if(yaw!==undefined)CAM.yaw=yaw}}),
+ actor:(id,model,x,z,face,o)=>({do:()=>{const p=WP(x,z);if(!findActor(id))NPCS.push(mkActor(model,p[0],p[1],Object.assign({face:face||0,name:'',npc:{id},still:1},o||{})))}}),
+ move:(id,x,z,spd)=>({do:()=>{const a=findActor(id==='hero'?G.hero:id);const p=WP(x,z);if(a)(DLG.mv=DLG.mv||[]).push({a,x:p[0],z:p[1],s:spd||60})}}),
  gone:id=>({do:()=>{const i=NPCS.findIndex(a=>a.npc&&a.npc.id===id);if(i>=0){burst(NPCS[i].x,14,NPCS[i].z,'#f0c95a',16,50,5);NPCS.splice(i,1)}}}),
  shake:{do:()=>{CAM.shake=4;rumble(.7,300)}},card:(t,sub)=>['card',t+'|'+(sub||'')]};
 function cineOn(){if(!DLG.cine){DLG.cine=1;DLG.cz=CAM.zoom;DLG.cy=CAM.yaw}}
@@ -89,7 +90,7 @@ const POI={
  drawer:[['THE BOTTLE-CAP BOARD',0,-62,'Forty-eight spaces. One of the caps is from a soda that Gas Guy rated five stars. It is the only one.'],['THE OTHER EARBUD',-110,70,'It is not here. It has never been here. There is an earbud-shaped gap in the dust.'],['A RUBBER BAND BALL',110,-80,'Somebody started this in week one and added one band every day. There are a hundred and one. There are always a hundred and one.'],['TAKEOUT MENUS',-100,-70,'Nine menus for places that do not exist in this valley. One has a phone number that is just the word PATE.','pate']],
  tunnels:[['OLD SALLOW\'S CORNER',-120,300,'A blanket, a cup, and a wall of tally marks in a careful, shaking hand. The last one is not finished.'],['THE TUNNEL CAT',120,120,'A tunnel cat, half-grown, watching from a ledge. Louie and the cat agree, without discussion, to say nothing about this.'],['THE GUILD MARK',-130,60,'A mark cut into the stone: a ledger, and under it "THE GUILD ALWAYS COLLECTS." Someone has scratched beneath: "FROM HIM?"'],['STEP 900',0,-360,'The last step. Somebody has written on it in gold: "Take your time. I have all of it."'],['THE LADDER TO NOWHERE',130,-220,'A seventh ladder. It goes up to a hatch with no clock on it. The hatch is warm. It smells like toast.','coffee'],['A COLLECTOR\'S LUNCH',-110,-120,'Five lunch tins on a ledge, labelled. HALLORAN. VEY. OSSIAN. DUNMORE. The fifth has no name and is the only one that has been eaten.']],
  garden:[['THE EMPTY THRONE (CELLAR)',0,360,'The golden throne in the cellar. He does not use this one. It is for show. The real one is outside, in the sun.'],['THE 7:02 CLOCK',132,300,'The first clock. Everything else in this room was wound from it. It is very small and it has a dog scratched on the back.'],['THE TEN CHAIRS',-190,60,'Ten garden chairs in a row, facing the throne. Nine have been sat in a great deal. One is new.'],['THE BLOSSOM TREE',190,-60,'The blossom comes down like snow and never runs out. If you look up, the tree is the same four branches, repeated.'],['HIS LIST',-110,-200,'A list on a lectern. It is alphabetical. Under D: "DAVID. DOG, THE." Under E: "ERIN (the difficult one)." Under W: "WILL (the other difficult one)."']]};
-const POIN=Object.values(POI).reduce((n,a)=>n+a.length,0);
+let POIN=Object.values(POI).reduce((n,a)=>n+a.length,0);
 const poiHas=(a,i)=>!!(G.poi&&G.poi[a+':'+i]),poiCount=a=>(POI[a]||[]).filter((p,i)=>poiHas(a,i)).length,poiAll=()=>Object.keys(POI).reduce((n,a)=>n+poiCount(a),0);
 function poiFind(a,i,quiet){G.poi=G.poi||{};if(G.poi[a+':'+i])return;G.poi[a+':'+i]=1;const p=POI[a][i];G.shek+=8;let s='FOUND: '+p[0]+'  ·  '+poiCount(a)+' OF '+POI[a].length+' HERE';if(p[4]){give(p[4],1);s+='  ·  +1 '+ITEMS[p[4]].n}
  if(poiCount(a)===POI[a].length){G.shek+=25;s+='  ·  ALL FOUND, +25 ₪'}toast(s,3.2);SFX.bloom();rumble(.3,120)}
@@ -105,7 +106,7 @@ const BARK={marcus:['Dap me up.','Flow Pros, baby.','I supervise.'],derek:['NOT 
 let barkT=0;
 exploreUpdate=function(dt){if(G.pend&&G.pend.length&&!CB&&!WHEEL){const k=G.pend.shift();if(TALK[k]){runTalk(k);return}}
  _exploreUpdate(dt);if(MODE!=='explore'||!AREA)return;const L=PA[LEAD];if(!L)return;
- const P=POI[G.area];if(P)for(let i=0;i<P.length;i++)if(!poiHas(G.area,i)&&Math.hypot(P[i][1]-L.x,P[i][2]-L.z)<22){poiFind(G.area,i);break}
+ const P=POI[G.area];if(P)for(let i=0;i<P.length;i++)if(!poiHas(G.area,i)&&Math.hypot(WP(P[i][1],P[i][2])[0]-L.x,WP(P[i][1],P[i][2])[1]-L.z)<22){poiFind(G.area,i);break}
  barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.hypot(a.x-L.x,a.z-L.z);if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
 exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL)rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
 mapDraw=function(){_mapDraw();const w=Math.min(460,VW-16),x=VW/2-w/2,h=VH-52,seen=G.seen||{};for(const id in MAPN){if(!seen[id]||!POI[id])continue;const n=MAPN[id],c=poiCount(id);ctext('◈ '+c+'/'+POI[id].length,28+h*n[1]+17,1,c===POI[id].length?'#58d078':'#f0c95a',undefined,x+w*n[0])}

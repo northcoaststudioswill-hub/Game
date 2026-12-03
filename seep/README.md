@@ -82,6 +82,7 @@ seep/
     32_wheel.js   the radial wheels
     40_story.js   acts 1-3: quests, areas, fights, conversations
     45_story2.js  act 4: the other cartridges, their bosses, capsule machine, map
+    48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
     46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
     50_screens.js title, login lobby, pause menus, frame loop
@@ -131,6 +132,23 @@ used four hundred times. It seeps up through his tunnels: a clock over a hatch i
    stands he turns the fight back; each stretch he replays a villain you already beat (YESTERDAY, AGAIN);
    every round somebody on the bench answers the call. Three endings; the third needs 10 things shown the light.
 
+### One valley
+
+The outdoor maps are one continuous world (`48_world.js`). Hearthside Street sits in the middle; the town is west
+of it and the North Coast west of that; the meadow is east, the woods north of the meadow, Sunkeep beyond the woods.
+Three new stretches join them up: THE NORTH MEADOW (the Crooked River and its three bridges, Lantern Field,
+Sunny Orchard, Dew Pond, Thornback's Hollow, the ruins, the Old Camp where you can rest), THE SOUTH ROAD (the
+overpass, the gas station shop, the bus stop, the end of the road) and THE ZEPHYR FOOTHILLS (the switchbacks,
+Ember Vents, Gloom Hollow). Slop packs stand in the open country and fight you if you walk into them.
+
+You go *into* the house, the junk drawer, the rooftop (TV), the For-You Page, the Rootdeep (Root Door, or the back
+of Thornback's Hollow), the Oracle's tunnels (any hatch, or Gloom Hollow) and the Hour Garden.
+
+How it is built: each region still has its own builder and its own local coordinates. The world area builds every
+region with its own mesh, offsets it by `O[id]`, and merges solids, neighbours, things and triggers. `enterArea`,
+`startFight`, `saveRun`, the cutscene camera and the gold marker translate through `WP()`. `G.area` is the region
+the leader is standing in. The coast and Sunkeep stay shut until act 4; everything else opens after the first morning.
+
 ### Cutscenes, camp, places
 
 - **Cutscenes** (`47_cine.js`): letterbox, camera cuts, title cards, actors who walk on and vanish. Steps live in the
@@ -139,7 +157,7 @@ used four hundred times. It seeps up through his tunnels: a clock over a hatch i
 - **Under the street**: after each seep you stop in acts 1-3, a short interlude from a dark room full of clocks.
   The speaker is "? ? ?" until he walks out under the sky.
 - **Camp**: resting at the Lantern can play a night scene with whoever you have recruited (nine of them, gated by story).
-- **Places**: 68 points of interest across the 13 maps, each with a line of lore; a few are small scenes
+- **Places**: 86 points of interest across the valley and the places under and inside it, each with a line of lore; a few are small scenes
   (Mr. Halloran measuring the street, a pale visitor, Old Sallow's hat) or Louie dig spots with an item.
   Gold lights mark unfound ones; the HUD and the map show n/total; finding all in a map pays out.
 - **Barks**: neighbours say a line as you walk past.
