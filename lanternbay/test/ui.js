@@ -7,7 +7,7 @@ for(const [tag,w,h] of[['w',960,540],['s',800,600],['p',844,390]]){const p=await
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(1000);
  const key=async(k,t)=>{await p.keyboard.down(k);await p.waitForTimeout(70);await p.keyboard.up(k);await p.waitForTimeout(t||160)};
  const shot=n=>p.screenshot({path:out+'/'+tag+'_'+n+'.png'});const ev=(f,a)=>p.evaluate(f,a);
- await shot('01title');await key('KeyK',400);await shot('02menu');
+ await shot('01title');await key('KeyK',400);await key('Numpad5',300);await shot('01who');await key('KeyK',200);await key('Numpad5',900);await shot('02menu');
  for(let i=0;i<3;i++)await key('KeyS');await shot('03menu_train');
  await ev(()=>__lb.go('how'));await p.waitForTimeout(250);await shot('04how');
  await ev(()=>__lb.go('opt'));await p.waitForTimeout(250);await shot('05opt');

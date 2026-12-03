@@ -2823,7 +2823,7 @@ const PCOL=['#58a8f8','#f85870'],SIDEC={PL:'#40c8b0',MB:'#f0a030',GC:'#d8a838'},
 const BL={pad:{a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',start:'START'},kb1:{a:'K',b:'L',x:'J',y:'I',lb:'U',rb:'O',lt:'N',rt:'M',start:'ENTER'},kb2:{a:'5',b:'6',x:'4',y:'8',lb:'7',rb:'9',lt:'1',rt:'3',start:'ENTER'}};
 /* Xbox glyphs unless BUTTON PROMPTS is set to match the device and the device is a keyboard */
 const bl=(dv,b)=>SET.prompts&&dv&&BL[dv.id]?BL[dv.id][b]:GK[b];
-const gp=(s,d)=>s.replace(/\{(\w+)\}/g,(m,k)=>bl(d===undefined?G.lastDev:d,k));
+const gp=(s,d)=>s.replace(/\{(\w+)\}/g,(m,k)=>bl(d===undefined?G.lastDev:d,k)||m);
 
 const sgc=()=>VW<470?5:10;
 const G={scr:'title',t:0,sel:0,mode:'',p:[{dev:null,ch:null,cur:0},{dev:null,ch:null,cur:10}],stage:'garden',stCur:0,pause:null,res:0,arc:null,bg:null,lastDev:null,
@@ -3490,8 +3490,9 @@ function drawWho(){const W=G.who,P=SET.pf,cx=VW/2,t=G.t;r('rgba(8,4,16,.66)',0,0
    if(e.del>0){r('#0c0814',x+12,py+173,pw-24,6);r('#ff4a4a',x+13,py+174,(pw-26)*Math.min(1,e.del/1.2),4)}else if(p&&P.length>1&&p.uid!==UID)ctext(gp('HOLD {y}: DELETE THIS PROFILE',d),py+172,1,'#6a6488',undefined,mx)}}
  const mid=Object.values(W.m).filter(e=>e.side<0);mid.forEach((e,k)=>{const y=py+40+k*30;panel(cx-34,y,68,24,'#2a2240','#a8a0c0');ctext(DEV[e.id].label,y+3,1,'#ffffff');ctext('< PICK A SIDE >',y+13,1,'#ffd94d')});
  if(!mid.length)logoText('VS',cx,py+66,Math.min(30,(VW-2*pw-30)*.5));
- ctext(gp('ANYONE ELSE: PRESS {a} ON YOUR CONTROLLER  ·  KEYBOARD: K  ·  NUMPAD: 5',null),VH-34,1,'#e8e4f5');
- ctext('PROFILES KEEP THEIR OWN RECORDS, UNLOCKS AND TRIALS ON THIS DEVICE. GUEST KEEPS NOTHING.',VH-20,1,'#a8a0c0')}
+ const fw=VW-16,ln=(t,y,c)=>{const w=tw(t,1);if(w<=fw)ctext(t,y,1,c);else sqText(t,8,y,1,fw,c)};
+ ln(gp('ANYONE ELSE: PRESS {a} ON YOUR CONTROLLER  ·  KEYBOARD: K  ·  NUMPAD: 5',null),VH-34,'#e8e4f5');
+ ln('PROFILES KEEP THEIR OWN RECORDS, UNLOCKS AND TRIALS ON THIS DEVICE. GUEST KEEPS NOTHING.',VH-20,'#a8a0c0')}
 /* =====================================================================
    trials.js - Training: combo trials, frame data, and a dummy you can record.
    New for this game. A trial is a list of that fighter's own moves that

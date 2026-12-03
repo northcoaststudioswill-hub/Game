@@ -71,5 +71,6 @@ function drawWho(){const W=G.who,P=SET.pf,cx=VW/2,t=G.t;r('rgba(8,4,16,.66)',0,0
    if(e.del>0){r('#0c0814',x+12,py+173,pw-24,6);r('#ff4a4a',x+13,py+174,(pw-26)*Math.min(1,e.del/1.2),4)}else if(p&&P.length>1&&p.uid!==UID)ctext(gp('HOLD {y}: DELETE THIS PROFILE',d),py+172,1,'#6a6488',undefined,mx)}}
  const mid=Object.values(W.m).filter(e=>e.side<0);mid.forEach((e,k)=>{const y=py+40+k*30;panel(cx-34,y,68,24,'#2a2240','#a8a0c0');ctext(DEV[e.id].label,y+3,1,'#ffffff');ctext('< PICK A SIDE >',y+13,1,'#ffd94d')});
  if(!mid.length)logoText('VS',cx,py+66,Math.min(30,(VW-2*pw-30)*.5));
- ctext(gp('ANYONE ELSE: PRESS {a} ON YOUR CONTROLLER  ·  KEYBOARD: K  ·  NUMPAD: 5',null),VH-34,1,'#e8e4f5');
- ctext('PROFILES KEEP THEIR OWN RECORDS, UNLOCKS AND TRIALS ON THIS DEVICE. GUEST KEEPS NOTHING.',VH-20,1,'#a8a0c0')}
+ const fw=VW-16,ln=(t,y,c)=>{const w=tw(t,1);if(w<=fw)ctext(t,y,1,c);else sqText(t,8,y,1,fw,c)};
+ ln(gp('ANYONE ELSE: PRESS {a} ON YOUR CONTROLLER  ·  KEYBOARD: K  ·  NUMPAD: 5',null),VH-34,'#e8e4f5');
+ ln('PROFILES KEEP THEIR OWN RECORDS, UNLOCKS AND TRIALS ON THIS DEVICE. GUEST KEEPS NOTHING.',VH-20,'#a8a0c0')}
