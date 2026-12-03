@@ -303,7 +303,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* shops and big buildings: the strips of one building share one colour and one height, with roof units on top */
  const BL=[],SC=['#c8b8a8','#b8b0c0','#d0c4a8','#a8b0b8','#c8b090','#b8a8a0','#d8d0c0'];let bcol=SC[0],bht=30,bi=0;
  for(let i=0;i<D.blocks.length;i+=4){const k=i/4;if(k===D.bstart[bi]){bi++;bcol=SC[(rnd()*SC.length)|0];bht=28+((rnd()*3)|0)*6}
-  const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);if(past(b.x+b.w/2,b.y+b.h*.6)){b.gone=true;continue}solid(M,b.x,b.y,b.w,b.h);b.col=bcol;b.ht=bht;
+  const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);if(past(b.x+b.w/2,b.y+b.h*.6)){b.gone=true;continue}solid(M,b.x,b.y,b.w,b.h);M.solids[M.solids.length-1].strip=b;b.col=bcol;b.ht=bht;
   /* a real place keeps its own colour (brick school, stone church) and height (see src/townlook.js) */
   {const sk=typeof STREETMAP!=='undefined'&&STREETMAP.shops.find(s=>s[2]==='b'&&s[3]===k);if(sk&&SHOPWALL[sk[1]]){b.wallCol=SHOPWALL[sk[1]];if(sk[1]==='school'){b.ht=Math.max(b.ht,40);b.roofCol='#5a6470'}if(sk[1]==='church'){b.ht=Math.max(b.ht,32);b.roofCol='#5a4440'}}}
   if(b.w*b.h>3000)opAt(M,b.x+b.w/2,b.y+b.h/2,q=>{for(let j=0;j<2;j++){const ux=b.x+b.w*(.3+j*.4),uz=b.y+b.h*.5;q.box(ux,bht+4+3,uz,9,6,7,'#a8acb0','#c8ccd0');q.box(ux,bht+4+6.2,uz,6,.6,4,'#606468')}})}
@@ -311,7 +311,9 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const BG=[];{const par=BL.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
   for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.gone||b.gone)continue;if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
   const g=new Map();BL.forEach((b,i)=>{if(b.gone)return;const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h,S:[b]});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h);o.S.push(b)}});
-  for(const o of g.values()){BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y});const nb=M.blds.length;bldShape(M,o);if(M.blds.length===nb)(M.shapeMiss||(M.shapeMiss=[])).push([o.x,o.y,o.X-o.x,o.Y-o.y,o.S.length])}}
+  for(const o of g.values()){BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y});const nb=M.blds.length;storeShape(M,o);if(M.blds.length===nb)(M.shapeMiss||(M.shapeMiss=[])).push([o.x,o.y,o.X-o.x,o.Y-o.y,o.S.length])}}
+ /* the parking lots: pave the little lawns the trace left walled in by lot */
+ storeLots(M);
  townShops(M,H,BL,BG,rnd);for(let i=H.length-1;i>=0;i--)if(H[i].kind==='gone')H.splice(i,1);
  /* places kept clear of trees, cars and junk, so nothing grows over an exit or a mission item */
  const KEEP=[];const kept=(x,y,r)=>KEEP.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]+r);

@@ -27,6 +27,8 @@ TRAV.vault.push(s=>!!s.fence);                                  /* fences (back 
 TRAV.vault.push(s=>!!s.low&&!s.car&&s.w<=40&&s.h<=40&&!s.noLowVault);   /* small low things: a bed of flowers, a log, a bench */
 const canVault=s=>!s.noVault&&(s.vault||TRAV.vault.some(f=>f(s)));
 /* ---------------- places to jump up to ---------------- */
+/* the stores' awnings and roofs (src/stores.js) */
+TRAV.perches.push((M,c)=>M.stores&&typeof storePerches==='function'?storePerches(M,c):[]);
 TRAV.perches.push((M,c)=>{const L=[];for(const r of M.cars||[]){if(Math.abs(r.x+r.w/2-c.x)>60||Math.abs(r.y+r.h/2-c.y)>60)continue;L.push({x:clamp(c.x,r.x+5,r.x+r.w-5),y:clamp(c.y,r.y+5,r.y+r.h-5),h:PERCH_H.car,perch:'car',surf:{rect:[r.x+4,r.y+4,r.x+r.w-4,r.y+r.h-4]},reach:16})}return L});
 TRAV.perches.push((M,c)=>{const L=[];for(const p of M.dumps||[]){if(Math.abs(p[0]-c.x)>60||Math.abs(p[1]-c.y)>60)continue;L.push({x:clamp(c.x,p[0]-16,p[0]+16),y:clamp(c.y,p[1]-6,p[1]+6),h:PERCH_H.dump,perch:'dump',surf:{rect:[p[0]-16,p[1]-7,p[0]+16,p[1]+7]},reach:18})}return L});
 TRAV.perches.push((M,c)=>{const L=[];for(const f of M.fences||[]){if(c.x<Math.min(f.x0,f.x1)-20||c.x>Math.max(f.x0,f.x1)+20||c.y<Math.min(f.y0,f.y1)-20||c.y>Math.max(f.y0,f.y1)+20)continue;

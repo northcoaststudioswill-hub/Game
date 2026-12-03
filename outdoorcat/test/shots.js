@@ -45,7 +45,7 @@ const {chromium}=require('playwright');const path=require('path');
  for(const[n,x,y]of[['35-courts',350,640],['36-shelter',975,935],['37-playground',283,612],['38-houses',620,700]])await pg.evaluate(([n,x,y])=>{state='raid';__oc.OCF.clear();let X=x*MAPDATA.unit,Y=y*MAPDATA.unit;for(let k=0;k<40&&mapBlocked(CITY,X,Y,6);k++)Y+=6;__oc.OCF.tp(X,Y)},[n,x,y]).then(()=>shot(n));
  await pg.evaluate(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();RUN.noTraffic=false;RUN.spawnTT=99;
   window.put=(kind,E,s,dir)=>{const v=vSpawn(kind,{min:0,max:1e9});v.e=E.i;v.dir=dir||1;v.s=s;place(v,true);return v};
-  window.E1=NETW.edges.filter(E=>E.len>500&&E.hw>=NETW.wide&&Math.hypot(E.p[0][0]-CITY.home.x,E.p[0][1]-CITY.home.y)>400).sort((a,b)=>b.len-a.len)[0];
+  window.E1=NETW.edges.filter(E=>E.len>500&&E.len<3000&&E.hw>=NETW.wide&&Math.hypot(E.p[0][0]-CITY.home.x,E.p[0][1]-CITY.home.y)>400).sort((a,b)=>b.len-a.len)[0];
   window.atE1=()=>{const q=laneAt({e:E1.i,dir:1,s:260,kind:'car'});__oc.OCF.tp(q.x+q.ty*40,q.y-q.tx*40)};atE1();put('car',E1,200,1);put('bus',E1,330,-1);put('garbage',E1,120,1);put('bike',E1,300,1)});await shot('39-traffic');
  await pg.evaluate(()=>{RUN.vehs=[];const v=put('car',E1,260,1);crash(v,'skid');const a=RUN.accs[0];dispatch(a);const p=RUN.vehs.find(w=>w.kind==='police');for(let i=0;i<60*25&&!(p.stopT>0);i++){__oc.step(1/60,1);RUN.spawnTT=99}});await shot('40-wreck');
  await pg.evaluate(()=>{__oc.OCF.clear();RUN.noTraffic=false;RUN.spawnTT=99;const C=__oc.C;pedSpawnAt('kid',C.x+30,C.y+10);const d=pedSpawnAt('dogwalker',C.x-50,C.y-20);d.dog.x=d.x+10;d.dog.y=d.y;d.free=true;const m=pedSpawnAt('mail',C.x-20,C.y+50);m.free=true});await shot('41-people');

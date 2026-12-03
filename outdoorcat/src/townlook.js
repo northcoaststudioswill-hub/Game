@@ -18,7 +18,7 @@
    ===================================================================== */
 'use strict';
 /* wall, accent (awning, sign), and what the map marks it with */
-const SHOPLOOK={grocery:['#dfe4cf','#3a8a4a','🛒'],corner:['#e8d8b8','#c83a2a','🥤'],dollar:['#e0d8c0','#2a6ac8','💲'],thrift:['#d8c8b0','#8a4a9a','👕'],
+const SHOPLOOK={auto:['#d8d4cc','#d84a2a','🔧'],storage:['#d0ccc4','#e08a1a','📦'],grocery:['#dfe4cf','#3a8a4a','🛒'],corner:['#e8d8b8','#c83a2a','🥤'],dollar:['#e0d8c0','#2a6ac8','💲'],thrift:['#d8c8b0','#8a4a9a','👕'],
  pet:['#e8e4d4','#e88a20','🐾'],groom:['#f0e2e8','#d85a9a','✂'],salon:['#ece0e4','#b03a7a','✂'],office:['#d4d4cc','#3a5a7a','🏢'],food:['#ecdcbc','#d8382a','🍔'],
  bank:['#dcd8cc','#2a6a4a','🏦'],gas:['#ececE4','#d83a2a','⛽'],church:['#d8ccb4','#6a4a3a','⛪'],school:['#c8806a','#2a4a8a','🏫'],post:['#e4e4e4','#2a4a9a','✉']};
 /* the shops along the main road that OpenStreetMap does not name get a business each (invented) */
@@ -88,22 +88,25 @@ function churchDress(M,G,face,strips){const cx=G.x+G.w/2,cz=G.y+G.h/2,ry=[0,Math
 function townShops(M,H,BL,BG,rnd){if(typeof STREETMAP==='undefined')return;M.shops=[];const U=MU;
  for(const[name,kind,t,i,px,py]of STREETMAP.shops){let R,face;
   if(t==='h'){const h=H[i];if(!h||h.shop)continue;h.shop=kind;R=h}
-  else{/* one shop to a strip of a building: a plaza of shops gets a sign each */
-   const b=BL[i];if(!b||b.shop)continue;b.shop=kind;const G=BG.find(g=>b.x>=g.x-1&&b.y>=g.y-1&&b.x+b.w<=g.x+g.w+1&&b.y+b.h<=g.y+g.h+1)||b;face=frontOf(M,G.x,G.y,G.w,G.h);
-   const strips=BL.filter(s=>s.x>=G.x-1&&s.y>=G.y-1&&s.x+s.w<=G.x+G.w+1&&s.y+s.h<=G.y+G.h+1),mine=strips.filter(s=>s===b||!s.shop&&Math.hypot(s.x+s.w/2-b.x-b.w/2,s.y+s.h/2-b.y-b.h/2)<Math.max(b.w,b.h));
-   R=b;if(kind==='school'||kind==='church'){if(G.shop)continue;G.shop=kind;R=G}
-   if(kind==='school')schoolDress(M,G,face,(b.ht||40)+4,rnd);if(kind==='church')churchDress(M,G,face,strips);
-   shopDress(M,b,kind==='church'?'church0':kind,face,(b.ht||30)+4,kind==='church'?[b]:mine.length?mine:[b])}
+  else{/* a shop in a store: its own bay in the store it stands in (src/stores.js) */
+   const b=BL[i];if(!b||b.shop)continue;b.shop=kind;const G=BG.find(g=>b.x>=g.x-1&&b.y>=g.y-1&&b.x+b.w<=g.x+g.w+1&&b.y+b.h<=g.y+g.h+1)||b,m=storeAt(M,b.x+b.w/2,b.y+b.h/2);
+   if(kind==='school'||kind==='church'){if(G.shop)continue;G.shop=kind;R=G;face=m?m.face:frontOf(M,G.x,G.y,G.w,G.h);
+    if(kind==='school')schoolDress(M,G,face,(m?m.ht:40)+4,rnd);else churchDress(M,G,face,m?m.sibs:[b]);if(m&&!m.bays.length)storeAddShop(M,m,kind,name)}
+   else{if(!m)continue;let bay=storeAddShop(M,m,kind,name),mm=m;if(!bay)for(const s of m.sibs){bay=storeAddShop(M,s,kind,name);if(bay){mm=s;break}}if(!bay)continue;
+    face=mm.face;shopDress(M,mm,kind,face,mm.ht+4,null);const r=bay.rect;R={x:r[0],y:r[1],w:r[2]-r[0],h:r[3]-r[1]}}}
   if(t==='h')shopDress(M,R,kind,R.face,28,null);
   PLACES.unshift([name,R.x/U-4,R.y/U-4,(R.x+R.w)/U+4,(R.y+R.h)/U+4,0]);M.shops.push({name,kind,x:R.x+R.w/2,y:R.y+R.h/2})}
  /* the rest of the shop buildings on the main road and the avenues get a business each: a sign, a window, an awning */
  const onBig=(g)=>{for(let t=4;t<170;t+=10)for(const[px,py]of[[g.x+g.w/2,g.y+g.h+t],[g.x+g.w/2,g.y-t],[g.x+g.w+t,g.y+g.h/2],[g.x-t,g.y+g.h/2]]){const k=M.rk[((py/MCELL)|0)*M.cols+((px/MCELL)|0)];if(M.cell(px,py)===1&&k>=2&&k<=3)return true}return false};
- let gi=0;for(const g of BG.slice().sort((a,b)=>a.y-b.y||a.x-b.x)){if(g.shop||g.w*g.h<1400||!onBig(g))continue;const strips=BL.filter(s=>s.x>=g.x-1&&s.y>=g.y-1&&s.x+s.w<=g.x+g.w+1&&s.y+s.h<=g.y+g.h+1);if(strips.some(s=>s.shop))continue;
-  const face=frontOf(M,g.x,g.y,g.w,g.h),fr=s=>face===0?s.y+s.h:face===1?-s.y:face===2?s.x+s.w:-s.x,wide=s=>face<2?s.w:s.h;
-  /* a long building is a row of shops: one business to each front strip wide enough */
-  const fronts=strips.filter(s=>wide(s)>=24&&fr(s)>=Math.max(...strips.map(fr))-30).slice(0,3);g.shop='row';
-  for(const s of fronts.length?fronts:[strips[0]]){const[kind,name]=GENERIC[(gi++)%GENERIC.length];s.shop=kind;shopDress(M,s,kind,face,(s.ht||30)+4,[s]);
-   PLACES.unshift([name,s.x/U-4,s.y/U-4,(s.x+s.w)/U+4,(s.y+s.h)/U+4,0]);M.shops.push({name,kind,x:s.x+s.w/2,y:s.y+s.h/2})}}
+ /* every other store on the main road and the avenues: a business in each bay it has room for */
+ let gi=0;for(const m of STORES.slice().sort((a,b)=>a.y-b.y||a.x-b.x)){if(m.bays.length||m.w*m.h<1200||!onBig(m))continue;const n=bayCap(m);
+  for(let k=0;k<n;k++){const[kind,name]=GENERIC[(gi++)%GENERIC.length],bay=storeAddShop(M,m,kind,name);if(!bay)break;const r=bay.rect;
+   PLACES.unshift([name,r[0]/U-2,r[1]/U-2,r[2]/U+2,r[3]/U+2,0]);M.shops.push({name,kind,x:bay.door.x,y:bay.door.y})}}
+ /* the rest, off the big roads: workaday trades, each with one proper front (roll-up doors for the garages) */
+ const TRADE=[['auto','KWIK LUBE & TIRE'],['storage','SAFE-T STORAGE'],['office','PAWS & CLAWS INSURANCE'],['auto','BODY WORKS COLLISION'],['office','MAPLE DENTAL'],['storage','U-STOW-IT'],['office','GROVE REALTY'],['auto','BRAKE BROTHERS']];
+ let ti=0;for(const m of STORES.slice().sort((a,b)=>a.y-b.y||a.x-b.x)){if(m.bays.length||m.w*m.h<1200||storeFrame(m).FW<40||storeFrame(m).FD<30)continue;const[kind,name]=TRADE[(ti++)%TRADE.length],bay=storeAddShop(M,m,kind,name);if(!bay)continue;const r=bay.rect;
+  PLACES.unshift([name,r[0]/U-2,r[1]/U-2,r[2]/U+2,r[3]/U+2,0]);M.shops.push({name,kind,x:bay.door.x,y:bay.door.y})}
+ storeFronts(M);
  M.shopN=M.shops.length}
 /* ---------------- the streets, drawn smooth ----------------
    The ground is a grid of 6-unit cells, so on its own a street's edge steps. Each street is also laid down as smooth

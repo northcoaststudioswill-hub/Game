@@ -543,6 +543,16 @@ out, he is out with you instead.
   Louie (a dog) does none of it. Two yards side by side share one fence. For new content, everything goes through
   `TRAV` (src/move.js): `TRAV.perches` (places to jump up to, with a line or a rectangle to walk on), `TRAV.vault` (what
   gets hopped; or mark a solid `.vault` / `.noVault`), and `TRAV.onVault` / `TRAV.onPerch` hooks.
+- **The main road's stores.** Every traced shop building is rebuilt as a designed store (src/stores.js): its outline
+  fitted with clean rectangles, a front facing its street or lot, a plinth, a parapet and a roof deck with AC units, a
+  hatch and a vent. Its front is split into bays, one per business: glass, a door with lights either side, an OPEN
+  sign, a striped or plain awning in the shop's colour and a sign band with the name. Garages and storage get roll-up
+  doors instead, offices and trades fill the buildings off the big roads, and each kind has a touch of its own (the
+  bank's columns and ATM, the salon's pole, the laundromat's dryers). Out front: a pad, a doormat, two planters, a walk
+  to the street or lot (laid round on foot if the door faces lawn), and a cart corral at the grocery. Round the back:
+  a service door, a light, a downspout and a ladder. For kitty features each store is a record in `STORES` (and
+  `M.stores`): `{x,y,w,h,ht,face,bays:[{kind,name,door,awning:{rect,h},rect}],back,ladder,roof:{rect,h}}`, and the
+  awnings (from the pad) and the roof (from the ladder) are already perches through `TRAV`.
 - **Smooth streets.** On top of the ground's 6-unit grid, each street is laid down along its own smoothed centre line:
   a raised curb and a sidewalk each side (the grid's own sidewalk only shows at street corners), a strip of asphalt
   along the curb so the edge never steps, and painted lines as continuous strips that stop short of every junction.
@@ -633,6 +643,7 @@ src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
 src/yardlife.js  life in the yards: things to do and find, dogs on chains, yard work, deliveries, someone kind, catnappers
+src/stores.js    the main road's stores: shapes, bays, awnings, signs, fronts, walks, the STORES records and their perches
 src/move.js      how a cat gets about: the run-up and slide, hopping over, walking along a fence top or a roof; TRAV for new things
 src/backyards.js the back yards: fences, gates, patios and decks, and what people keep out back
 src/highway.js   the highway in its cut: walls, guard rails, the bridges that carry the streets over it
@@ -764,6 +775,7 @@ node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the s
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
 node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blower/leaf pile, a delivery, someone kind, a catnapper
+node test/stores.js    every store designed: named bays with awnings or roll-up doors, a way out on foot, up an awning, up to the roof
 node test/move.js      the run-up and slide, hopping a fence, Louie staying put, walking a fence top and round its corner, a car roof, TRAV
 node test/backyards.js every back yard checked: no overlaps, fences on open lawn and meeting the house, no crossings, every fenced yard reachable, things inside and apart
 node test/together.js  together is the same game: the second cat's warning, knock-down, screen extras, wild places, the vet; living together; Louie
