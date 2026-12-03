@@ -262,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.47.0';
+const VERSION = '0.48.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3801,7 +3801,7 @@ function humanThink(p, dt) {
   let I = IN[p.ctrl];
   if (I && I.playE && !p.remote) { callPlay(p, I.playE); I.playE = null; } playTick(p, dt);
   if (MT.B.holder === p && !MT.reel && !MT.drill && !MT.practice && MT.P.some(q => q.team === p.team && q !== p && !q.user)) firstTip('plays', 'CALL A PLAY', IS_TOUCH ? 'PLAY (top right): ISO clears the floor, PICK & ROLL brings a screen, CUTTER sends a man to the rim.' : 'D-pad or keys: ← / 1 ISO · ↑ / 2 PICK & ROLL · → / 3 CUTTER.');
-  const B = MT.B; p.in.dx = I.mx; p.in.dz = I.my; p.in.sprint = I.sprint; p.handsUp = false;
+  const B = MT.B; p.in.dx = I.mx; p.in.dz = I.my; p.in.sprint = I.sprint; p.handsUp = false; p.stance = null;
   if (MT.phase !== 'live') { p.post = p.bodyUp = p.box = false; return; }
   const hasBall = B.holder === p;
   // LT: with the ball and a live dribble, back to the basket (post up); on defense against the ball, body up
@@ -4145,7 +4145,9 @@ function aiThink(p, dt) {
     if (!onBall && h && h.team !== p.team && !MT.arcade) { const far = dist(m, h), iq = clamp((L - 0.3) * 1.8, 0, 1), shooter = beyondArc(m.x, m.z) ? nAtt(m, 'three') : 0.3;
       if (far < 7) { gap += (1.25 - gap) * iq; shade += (0.14 - shade) * iq; } else { gap += (2.7 - shooter * 0.9 - gap) * iq; shade += (0.40 - shade) * iq; }
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
+    if (!onBall && h && h.team !== p.team && h.live === 'dead' && dist(m, h) < 8 && defRead(p) > 0.3) { gap = Math.min(gap, 1.0); shade = 0.06; }      /* (0.48) he picked it up: deny every pass */
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
+    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); } else p.stance = null;      /* (0.48) the stance: defense.js */
     // THE BOOK: the good ones have heard which hand you go to, and sit on it
     if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
@@ -4165,7 +4167,7 @@ function aiThink(p, dt) {
       if ((h.st === 'shoot' && !h.shot.released && h.t > h.shot.rel * (0.75 - L * 0.3) && dh < 1.7)) {
         if (a.react <= 0) { a.react = 0.8; if (Math.random() < 0.3 + L * 0.5) startJump(p); }
       }
-      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p)) startSteal(p);      /* thieves by nature reach more */
+      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p) * defStealMul(p)) startSteal(p);      /* thieves by nature reach more */
     }
     a.react -= dt;
   }
@@ -4686,7 +4688,7 @@ function animPlayer(p, dt) {
       else if (p.callT > 0 && p.speed < 2) an = 'call';
       else if (p.def && M_.phase === 'live') { an = 'slide'; o.ph = p.runPh; o.up = p.handsUp; o.hs = p.user && MT.time - (p.hsT || -9) < 0.1 ? p.handSel : null; o.bodyUp = p.bodyUp ? 1 : 0; if (p.sprinting) { an = 'run'; o.sp = spN; }
         else if (!p.handsUp && !p.bodyUp && B.holder && (p.guard || p.man) === B.holder) {      // on the ball: sag stance when he has room, active hands when it is tight
-          const h = B.holder, dg = dist(p, h); o.defMode = dg > 2.5 ? 'sag' : dg < 1.4 ? 'tight' : ''; o.ballSide = ((B.pos.x - p.x) * Math.cos(p.face) - (B.pos.z - p.z) * Math.sin(p.face)) >= 0 ? 1 : -1; o.swT = M_.time + p.i * 0.7; } }
+          const h = B.holder, dg = dist(p, h), sk = p.stance && p.stance.k; o.defMode = sk === 'sag' && dg > 1.6 ? 'sag' : (sk === 'press' || sk === 'dead') && dg < 2.2 ? 'tight' : dg > 2.5 ? 'sag' : dg < 1.4 ? 'tight' : '';      /* (0.48) the stance shows */ o.ballSide = ((B.pos.x - p.x) * Math.cos(p.face) - (B.pos.z - p.z) * Math.sin(p.face)) >= 0 ? 1 : -1; o.swT = M_.time + p.i * 0.7; } }
       else if (p.speed > 0.4) { an = 'run'; o.sp = spN; o.ph = p.runPh; }
       else if (B.state === 'pass' && B.target === p) { an = 'catch'; o.v = p.cv || 0; }
       if (!hasBall && B.state === 'shot' && B.t > 0.25 && dHoop(p) < 4.5 && p.speed < 2.5 && p.st === 'free') an = 'boxout';
@@ -5211,6 +5213,47 @@ function contactTie(hint) {
   const M_ = MT; M_.tieAt = M_.time; if (M_.arrow === undefined) M_.arrow = 1 - hint; const tm = M_.arrow; M_.arrow = 1 - tm;
   sfxM('whistle'); call('TIE UP', 'Arrow: ' + (tm === M_.me.team ? 'your ball' : 'their ball'), '#fff', 1.3); deadBall(tm);
 }
+// GOT NEXT — 0.48: defensive stances by logic. The on-ball defender reads who he has and the moment, not just how far away
+// he is: a shooter gets PRESSURE (up on him, a hand in his face), so does a loose handler (make him put it on the floor and take it)
+// and anyone with the clock dying; a man who can't shoot, or a quicker man who can't really shoot, gets a SAG (a step off, take
+// away the drive, give up the jumper); a picked-up dribble is DEAD: he swarms it, hands up, and the others deny every pass.
+// On top of the stance he FORCES: on the wing to the sideline, in the middle to the weak hand. How much a defender plays it
+// grows with his level and IQ; a bad one just stands where he stands. Not in arcade (RUCKUS).
+'use strict';
+const STANCE_TXT = { press: 'UP ON YOU', sag: 'GIVING YOU ROOM', dead: 'DEAD! DEAD!' }, FORCE_TXT = { side: 'FORCING YOU SIDELINE', weak: 'FORCING YOUR WEAK HAND' };
+function defRead(p) { if (p.user) return 0; const L = p.aiLvl === undefined ? 0.5 : p.aiLvl; return clamp((L - 0.38) * 1.7 + (att(p, 'iq') - 60) / 100, 0, 1); }      /* SIDE COURT (0.42) hardly reads it, MAIN COURT half, KINGS all of it */
+function defStance(p, m) {
+  const M_ = MT; if (!m || M_.arcade || M_.practice) return null;
+  const d = dHoop(m), arc = beyondArc(m.x, m.z), shot = att(m, 'three') + Math.min(3, m.hot || 0) * 4 + (m.fire ? 15 : 0), quick = att(m, 'speed') - att(p, 'speed');
+  let k = 'contain';
+  if (m.live === 'dead') k = 'dead';
+  else if ((arc || d > 6.2) && shot >= 72) k = 'press';
+  else if (M_.clock > 0 && M_.clock < 4) k = 'press';
+  else if (att(m, 'handle') <= 48 && d > 4) k = 'press';
+  else if ((arc && shot <= 52) || (quick >= 10 && shot < 68 && d > 3.5)) k = 'sag';
+  // the force: which way you send him (+ = to his left as he faces the rim)
+  let fk = '', fs = 0;
+  if (k !== 'dead' && d > 3.2) {
+    if (Math.abs(m.x) > 2.8) { fk = 'side'; const ml = Math.hypot(m.x, m.z) || 1, lx = -m.z / ml; fs = Math.sign(m.x) === Math.sign(lx) ? 1 : -1; }      /* to his sideline side: the defender shades the middle */
+    else { fk = 'weak'; const lefty = m.rig && m.rig.prof && m.rig.prof.hand === 'L'; fs = lefty ? -1 : 1; }      /* to the weak hand: shade the strong one */
+  }
+  return { k, fk, fs };
+}
+// used by the AI defence (ball.js): adjust the gap and the spot, and say so to a user once in a while
+function defApply(p, m, st, gap, tx, tz) {
+  const r = defRead(p), a = p.ai; if (!st || r <= 0) return [gap, tx, tz];
+  const g0 = gap;
+  if (st.k === 'press') gap = lerp(gap, Math.min(gap, 0.78), r);
+  else if (st.k === 'sag') gap = lerp(gap, Math.min(2.3, gap + 0.65), r);
+  else if (st.k === 'dead') gap = lerp(gap, 0.55, Math.max(r, 0.5));
+  const md = Math.hypot(m.x, m.z) || 1; if (gap !== g0) { tx += (-m.x / md) * (gap - g0); tz += (-m.z / md) * (gap - g0); }      /* more gap: further toward the rim */
+  if (st.fk && !m.vipSide) { const w = 0.3 * r, lx = -m.z / md, lz = m.x / md; tx -= lx * st.fs * w; tz -= lz * st.fs * w; }      /* stand on the side you're taking away */
+  if (m.user && M_ok()) { const key = st.k + st.fk; if (a.stK !== key) { a.stK = key; const txt = STANCE_TXT[st.k] || (r > 0.5 && FORCE_TXT[st.fk]); if (txt && MT.time - (a.stSaid || -9) > 5 && dist(p, m) < 3) { a.stSaid = MT.time; floatTxt(p, txt, st.k === 'dead' ? '#ff8a1f' : '#8d8d99'); } } }
+  return [gap, tx, tz];
+}
+function M_ok() { return MT && MT.phase === 'live' && !MT.drill; }
+// how a stance changes the rest: a pressing man reaches more, a sagging one hardly ever
+function defStealMul(p) { const s = p.stance; if (!s) return 1; const m = s.k === 'press' ? 1.35 : s.k === 'sag' ? 0.45 : s.k === 'dead' ? 1.5 : 1; return 1 + (m - 1) * defRead(p); }
 // GOT NEXT — 0.32: trash talk, celebrations for the moment, and street smarts you earn by doing the thing.
 'use strict';
 // ---------- trash talk ----------
@@ -7839,6 +7882,7 @@ HOWTO.push(
   { t: 'Street smarts by doing', b: 'Every smart has a bar that fills from its own thing in games (Ankle Breaker: ankles; No Fly Zone: blocks; Leave Him Open: open threes...). Fill it and the next tier is yours, if the attribute backs it up. Smarts points still buy one straight away.' },
   { t: 'THE BOOK', b: 'By THE LAB. Career and averages by mode, highs, a game log, your shot chart, tendencies on both ends and a scouting report. Defenders read it: drive one way most of the time and the good ones sit on that hand.' },
   { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
+  { t: 'How they guard you', b: 'Good defenders read you. Can shoot it? They get UP ON YOU. Can\'t, or you\'re quicker than them? They GIVE YOU ROOM and dare you to shoot. Pick up your dribble and it is DEAD: they swarm you and deny every pass. They also force you: on the wing to the sideline, in the middle to your weak hand. Rookie courts hardly do any of it; Kings Court does all of it.' },
   { t: 'Passes', b: 'The pass picks itself from the look: over the top to a fronted post man, a bounce under a man with his hands up, a skip side to side over the help, overhead for long ones. A man over his reach cannot pick it. Good passers throw NO LOOKs past a man sitting on the lane. A lob to a cutter has to be on time; better passers (and a cutter who called for it) get it there.' },
   { t: 'Finishing at the rim', b: 'Your finisher reads the man for you, more often the better his Layup and IQ. A shot-blocker in the air: UP AND UNDER (fake first and he bites). A chaser on your hip: he gets it up early. A big waiting at the rim: over the top from out, hang and wait him out up close. Help from the side: he switches hands. From the angle the layup goes off the glass. Drive at a waiting big from mid range and it becomes a RUNNER.' },
   { t: 'Contact at the ball', b: 'All of it is automatic. With the ball: a man in your face and your off arm comes up (ARM BAR) to hold him off; just caught it and he swipes, you RIP it through low. On D: get in front and a hand goes on his hip, riding him to the sideline (leave it on with {LT|Q|BODY UP} too long and it is a foul); beat him to the spot and he bounces off you (CHEST UP). Side by side on a drive, the stronger man moves the other off the line. Box-outs are a fight for the spot, and cutters get an arm on the way through. Down low before the entry, your man plays behind you (seal him on your back) or fights round to the front. Both sides on a loose ball is a SCRUM: someone comes up with it, or the arrow decides. Strength decides most of it, and THE BOOK keeps score: win enough of it and they get chippy with you.' },

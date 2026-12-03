@@ -415,3 +415,14 @@ All automatic, Strength / Handles / Steal / Perimeter D decide it; street rules 
 - LOB TIMING: the lob to a cutter has to be on time. Pass, IQ, and a cutter who called for it make it more likely; miss it and it is LATE ON THE LOB / TOO HIGH / LED HIM TOO FAR: he has to catch it and come down (no oop). Arcade: always on time.
 - In real games (contactsim + pass count, 4 games): chest 90, skip 10, overhead 11, one-hand 10, plus a few bounce, lob and no-look. Steals per game normal.
 - Tests: pass47.mjs (6 checks), passshots.mjs (picture of the no-look next to a plain pass).
+
+## 0.48 — defensive stances by logic (src/defense.js)
+The AI on-ball defender reads who he has and the moment, not just how far away the man is:
+- PRESSURE (up on him, active hands, reaches more): a shooter (3PT 72+ out by the arc, counting a hot hand or ON FIRE), a loose handler (Handle 48 or less, away from the rim), anyone when the shot clock is under 4.
+- SAG (a step off, reaches much less): a man who can't shoot (3PT 52 or less) out by the arc, or a quicker man (10+ Speed on the defender) who can't really shoot. Takes away the drive, gives up the jumper.
+- DEAD: a picked-up dribble. He swarms it, and the man one pass away denies (sits in the lane).
+- FORCE on top of it: on the wing to the sideline (he shades the middle), in the middle to the weak hand (lefties the other way). THE BOOK's "sitting on your right" still wins when it applies.
+- The pose follows the stance (tight active hands / sag). On you, a line now and then: UP ON YOU, GIVING YOU ROOM, DEAD! DEAD!, FORCING YOU SIDELINE / YOUR WEAK HAND.
+- How much a defender plays it grows with court level and IQ: SIDE COURT hardly at all, MAIN COURT about half, KINGS COURT all of it. Never in arcade, never for your own man (you play your own D).
+- Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
+- Tests: stance48.mjs (8 checks).

@@ -737,7 +737,7 @@ function humanThink(p, dt) {
   let I = IN[p.ctrl];
   if (I && I.playE && !p.remote) { callPlay(p, I.playE); I.playE = null; } playTick(p, dt);
   if (MT.B.holder === p && !MT.reel && !MT.drill && !MT.practice && MT.P.some(q => q.team === p.team && q !== p && !q.user)) firstTip('plays', 'CALL A PLAY', IS_TOUCH ? 'PLAY (top right): ISO clears the floor, PICK & ROLL brings a screen, CUTTER sends a man to the rim.' : 'D-pad or keys: ← / 1 ISO · ↑ / 2 PICK & ROLL · → / 3 CUTTER.');
-  const B = MT.B; p.in.dx = I.mx; p.in.dz = I.my; p.in.sprint = I.sprint; p.handsUp = false;
+  const B = MT.B; p.in.dx = I.mx; p.in.dz = I.my; p.in.sprint = I.sprint; p.handsUp = false; p.stance = null;
   if (MT.phase !== 'live') { p.post = p.bodyUp = p.box = false; return; }
   const hasBall = B.holder === p;
   // LT: with the ball and a live dribble, back to the basket (post up); on defense against the ball, body up
@@ -1081,7 +1081,9 @@ function aiThink(p, dt) {
     if (!onBall && h && h.team !== p.team && !MT.arcade) { const far = dist(m, h), iq = clamp((L - 0.3) * 1.8, 0, 1), shooter = beyondArc(m.x, m.z) ? nAtt(m, 'three') : 0.3;
       if (far < 7) { gap += (1.25 - gap) * iq; shade += (0.14 - shade) * iq; } else { gap += (2.7 - shooter * 0.9 - gap) * iq; shade += (0.40 - shade) * iq; }
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
+    if (!onBall && h && h.team !== p.team && h.live === 'dead' && dist(m, h) < 8 && defRead(p) > 0.3) { gap = Math.min(gap, 1.0); shade = 0.06; }      /* (0.48) he picked it up: deny every pass */
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
+    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); } else p.stance = null;      /* (0.48) the stance: defense.js */
     // THE BOOK: the good ones have heard which hand you go to, and sit on it
     if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
@@ -1101,7 +1103,7 @@ function aiThink(p, dt) {
       if ((h.st === 'shoot' && !h.shot.released && h.t > h.shot.rel * (0.75 - L * 0.3) && dh < 1.7)) {
         if (a.react <= 0) { a.react = 0.8; if (Math.random() < 0.3 + L * 0.5) startJump(p); }
       }
-      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p)) startSteal(p);      /* thieves by nature reach more */
+      if (onBall && dh < 1.5 && p.cool <= 0 && h.st === 'free' && Math.random() < (0.32 + L * 0.42) * (h.sprinting ? 1 - L * 0.75 : 1) * dt * (0.5 + nAtt(p, 'steal')) * (1 + px(p, 'steal') * 6) * contactExpose(h, p) * defStealMul(p)) startSteal(p);      /* thieves by nature reach more */
     }
     a.react -= dt;
   }
@@ -1622,7 +1624,7 @@ function animPlayer(p, dt) {
       else if (p.callT > 0 && p.speed < 2) an = 'call';
       else if (p.def && M_.phase === 'live') { an = 'slide'; o.ph = p.runPh; o.up = p.handsUp; o.hs = p.user && MT.time - (p.hsT || -9) < 0.1 ? p.handSel : null; o.bodyUp = p.bodyUp ? 1 : 0; if (p.sprinting) { an = 'run'; o.sp = spN; }
         else if (!p.handsUp && !p.bodyUp && B.holder && (p.guard || p.man) === B.holder) {      // on the ball: sag stance when he has room, active hands when it is tight
-          const h = B.holder, dg = dist(p, h); o.defMode = dg > 2.5 ? 'sag' : dg < 1.4 ? 'tight' : ''; o.ballSide = ((B.pos.x - p.x) * Math.cos(p.face) - (B.pos.z - p.z) * Math.sin(p.face)) >= 0 ? 1 : -1; o.swT = M_.time + p.i * 0.7; } }
+          const h = B.holder, dg = dist(p, h), sk = p.stance && p.stance.k; o.defMode = sk === 'sag' && dg > 1.6 ? 'sag' : (sk === 'press' || sk === 'dead') && dg < 2.2 ? 'tight' : dg > 2.5 ? 'sag' : dg < 1.4 ? 'tight' : '';      /* (0.48) the stance shows */ o.ballSide = ((B.pos.x - p.x) * Math.cos(p.face) - (B.pos.z - p.z) * Math.sin(p.face)) >= 0 ? 1 : -1; o.swT = M_.time + p.i * 0.7; } }
       else if (p.speed > 0.4) { an = 'run'; o.sp = spN; o.ph = p.runPh; }
       else if (B.state === 'pass' && B.target === p) { an = 'catch'; o.v = p.cv || 0; }
       if (!hasBall && B.state === 'shot' && B.t > 0.25 && dHoop(p) < 4.5 && p.speed < 2.5 && p.st === 'free') an = 'boxout';
