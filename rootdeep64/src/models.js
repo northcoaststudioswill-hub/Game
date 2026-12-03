@@ -376,7 +376,7 @@ function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L=
   if(h.from==='player'&&!h.instant){const t=clamp(h.t/(h.t0||.45),0,1);mPush();mT(h.x,t*150+7,h.y);mRY(time*5);mS(9,8,9);draw(MESH.sph,{c:[.6,.63,.7]});mPop();shadow(h.x,h.y,4+(1-t)*10)}}
  if(RUN.rings)for(const g of RUN.rings){const t=1-g.t/.3;mPush();mT(g.x,.6,g.y);mS(g.r*(.3+.7*t));drawT(MESH.ring,{c:hex(g.c),a:1-t,unlit:true,glow:true});mPop()}
  /* reward doors, set into the north wall */
- if(RUN.phase==='doors')for(const d of RUN.doors){const gc=hex(d.kind==='boon'?GODS[d.god].c:'#b8b0cc');
+ if(RUN.phase==='doors')for(const d of RUN.doors){const gc=hex(d.kind==='boon'?GODS[d.god].c:d.kind==='bargain'?'#9058d8':'#b8b0cc');
   prop(PROP.doorDark,d.x,0,26);prop(PROP.doorFrame,d.x,0,27,0,1,{c:gc,add:.08+.06*Math.sin(time*4+d.x)});
   sprite(d.x,13,29,40,gc,.26+.1*Math.sin(time*4+d.x),true);
   mPush();mT(d.x,.45,d.y+9);mS(12);drawT(MESH.ring,{c:gc,a:.7,unlit:true});mPop();

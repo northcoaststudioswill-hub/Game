@@ -67,7 +67,8 @@ const mir=id=>RD.mirror[id]||0;
 const alive=()=>PL.filter(p=>!p.down);
 const lead=()=>PL.find(p=>!p.down)||PL[0];
 /* derived stats for one keeper in the current RUN (or hub preview) */
-function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.char:'WILL';const b=RUN?RUN.boons:{atk:null,cast:null,dash:null,pass:[]};
+function rdStats(p){const s=rdStats0(p);return(NET.client&&p&&p.ns)||!RUN||!RUN.bargs?s:bargStats(s)}
+function rdStats0(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.char:'WILL';const b=RUN?RUN.boons:{atk:null,cast:null,dash:null,pass:[]};
  const pass=id=>b.pass.find(p=>p.id===id);
  const erin=hasKeep('flower');
  return{maxHp:100+mir('vit')*10+(RD.kqDone&&RD.kqDone[ch]?10:0)+(pass('heart')?rdBoonVal(pass('heart')):0)+(erin?20:0)+(RUN&&RUN.bonusMax?RUN.bonusMax:0)+((ch==='LOUIE')?-20:(ch==='MARCUS')?25:0),
@@ -80,9 +81,9 @@ function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.c
   healMul:(pass('bloom')?1+rdBoonVal(pass('bloom'))/100:1)*((RD.pact.dry&&RUN)?0.7:1)};}
 function rdBoonVal(b){if(!b)return 0;const def=b.kind==='core'?CORES[b.slot]:PASSES.find(p=>p.id===b.id);
  return Math.round(def.v*b.rar*(1+.18*(b.level-1)));}
-function boonName(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
+function boonName(b){if(!b)return '';if(b.kind==='barg')return bargName(b);if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
  if(b.kind==='core')return CORES[b.slot].n[b.god];const p=PASSES.find(p=>p.id===b.id);return p?p.n:'';}
-function boonDesc(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).d;
+function boonDesc(b){if(!b)return '';if(b.kind==='barg')return bargDesc(b);if(b.kind==='whit')return whitDef(b.id).d;
  if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).d;
  const v=rdBoonVal(b);
  /* the numbers shown are the numbers used, rarity and level included */
@@ -114,7 +115,7 @@ function genOffer(god){god=god||GODIDS[(Math.random()*GODIDS.length)|0];offerGod
   else{const pool=PASSES.filter(p=>p.god===god&&!used.has(p.id));if(!pool.length&&slots.length){const s=slots.splice(0,1)[0];out.push(mkBoon(god,'core',s));continue}
    if(!pool.length)break;const p=pool[(Math.random()*pool.length)|0];used.add(p.id);out.push(mkBoon(god,'pass',p.id))}}
  return out.slice(0,3);}
-function takeBoon(b){if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
+function takeBoon(b){if(b.kind==='barg'){bargTake(b);snd(98,.4,196,'sawtooth',.06);return}if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
  else if(b.kind==='pass'){RUN.boons.pass.push(b)}
  else if(b.kind==='duo'){RUN.boons.pass.push(b)}
  else if(b.kind==='passup'){const ex=RUN.boons.pass.find(x=>x.id===b.id);if(ex)ex.level=Math.min(5,ex.level+1)}
@@ -164,13 +165,13 @@ function rdNextChamber(){rdNextChamber0();
  if(RUN&&RUN.chamber===1){const L=lead(),S=SENDOFF[L.char];if(S){const q=S[(Math.random()*S.length)|0];if(!PL.some(p=>p.char===q[0]))subLater(2.1,q[0],q[1],3,'#e8d8a8')}} /* a voice from the Hearth on the way down */
  if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
-function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+function rdNextChamber0(){kitChamber();RUN.chamber++;bargChamber();RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=RUN.oracle?(ch<=3?1:2):ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;if(RUN.oracle)oracleChamber(ch);else chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(RUN.oracle?ch===6:(ch===4||ch===8||ch===12)){spawnBoss(RUN.oracle?OBX:ch/4-1);RUN.zoneT=2.4;return}
  if(dunQuiet(ch))return;
  /* the cartridge's budget (4 + chamber), plus a share for every extra keeper */
- const pool=stratumOf().pool,budget=4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
+ const pool=stratumOf().pool,budget=bargSwarm()+4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
  let spent=0,guard=0;const wlist=[];
  while(spent<budget&&guard++<60){const k=pool[(Math.random()*pool.length)|0],cost=FOECOST[k]||3;
   if(spent+cost>budget+1)continue;spent+=cost;wlist.push({k,elite:eliteCh&&spent>=budget-1});}
@@ -187,7 +188,7 @@ function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghost
  const ch=RUN.chamber;
  if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
- const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');
+ const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');if(ch>=2&&ch<=9&&bargOpen())kinds.push('bargain');
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
  if((ch===5&&!RUN.whitN||ch===9&&(RUN.whitN||0)<2)&&whitOpen()&&a!=='whittle')b='whittle';
@@ -209,6 +210,7 @@ function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBo
 function doorReward(d){snd(660,.08,990);
  if(d.kind==='boon'){RUN.boonFrom='door';boonOffer=genOffer(d.god);uiSel=0;state='boon';return}
  if(d.kind==='shop'){shopItems=genShop();uiSel=0;state='shop';return}
+ if(d.kind==='bargain'){bargToll();RUN.boonFrom='door';boonOffer=bargOffer();uiSel=0;state='boon';return}
  if(d.kind==='whittle'){RUN.boonFrom='door';boonOffer=whitOffer();uiSel=0;state='boon';return}
  if(d.kind==='petals'){const n=40+((Math.random()*30)|0);RUN.petals+=n;say2('+'+n+' PETALS',2)}
  if(d.kind==='dew'){const n=20+((Math.random()*15)|0);RUN.dew+=n;say2('+'+n+' MOONDEW',2)}
@@ -349,9 +351,12 @@ function mirrorUpdate(){const was=uiSel;uiSel=nav(uiSel,MIRROR.length);if(was!==
  if(pressed('a')){const m=MIRROR[uiSel],rank=mir(m.id);
   if(rank>=m.max){snd(140,.08)}else{const c=m.cost[rank];if(RD.dew>=c&&buyAsk!==uiSel){buyAsk=uiSel;snd(660,.05)}else if(RD.dew>=c){buyAsk=-1;RD.dew-=c;RD.mirror[m.id]=rank+1;rdSave();snd(784,.1);later(()=>snd(1175,.2),100)}else snd(140,.08)}}
  if(pressed('b')||pressed('start'))state='hub';}
-function armUpdate(){const ids=Object.keys(WEAPONS);uiSel=nav(uiSel,ids.length);
- if(pressed('a')){const id=ids[uiSel],w=WEAPONS[id];
-  if(RD.weapons.includes(id)){RD.weapon=id;rdSave();snd(660,.08,990)}
+function armUpdate(){const rows=armRows();uiSel=nav(uiSel,rows.length);
+ if(pressed('a')){const row=rows[uiSel],id=row.w,w=WEAPONS[id];RD.aspect=RD.aspect||{};RD.aspOwn=RD.aspOwn||{};
+  if(row.a){const a=row.a,k=id+':'+a.id;
+   if(a.cost===0||RD.aspOwn[k]){RD.aspect[id]=a.id;RD.weapon=id;rdSave();snd(660,.08,990)}
+   else if(RD.keys>=a.cost){RD.keys-=a.cost;RD.aspOwn[k]=1;RD.aspect[id]=a.id;RD.weapon=id;rdSave();snd(784,.12);later(()=>snd(1175,.25),110);later(()=>snd(1568,.3),240)}else snd(140,.08)}
+  else if(RD.weapons.includes(id)){RD.weapon=id;rdSave();snd(660,.08,990)}
   else if(RD.keys>=w.cost){RD.keys-=w.cost;RD.weapons.push(id);RD.weapon=id;rdSave();snd(784,.12);later(()=>snd(1175,.25),110)}else snd(140,.08)}
  if(pressed('b')||pressed('start'))state='hub';}
 function keepUpdate(){uiSel=nav(uiSel,KEEPS.length);

@@ -526,7 +526,8 @@ const mir=id=>RD.mirror[id]||0;
 const alive=()=>PL.filter(p=>!p.down);
 const lead=()=>PL.find(p=>!p.down)||PL[0];
 /* derived stats for one keeper in the current RUN (or hub preview) */
-function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.char:'WILL';const b=RUN?RUN.boons:{atk:null,cast:null,dash:null,pass:[]};
+function rdStats(p){const s=rdStats0(p);return(NET.client&&p&&p.ns)||!RUN||!RUN.bargs?s:bargStats(s)}
+function rdStats0(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.char:'WILL';const b=RUN?RUN.boons:{atk:null,cast:null,dash:null,pass:[]};
  const pass=id=>b.pass.find(p=>p.id===id);
  const erin=hasKeep('flower');
  return{maxHp:100+mir('vit')*10+(RD.kqDone&&RD.kqDone[ch]?10:0)+(pass('heart')?rdBoonVal(pass('heart')):0)+(erin?20:0)+(RUN&&RUN.bonusMax?RUN.bonusMax:0)+((ch==='LOUIE')?-20:(ch==='MARCUS')?25:0),
@@ -539,9 +540,9 @@ function rdStats(p){p=p||PL[0];if(NET.client&&p&&p.ns)return p.ns;const ch=p?p.c
   healMul:(pass('bloom')?1+rdBoonVal(pass('bloom'))/100:1)*((RD.pact.dry&&RUN)?0.7:1)};}
 function rdBoonVal(b){if(!b)return 0;const def=b.kind==='core'?CORES[b.slot]:PASSES.find(p=>p.id===b.id);
  return Math.round(def.v*b.rar*(1+.18*(b.level-1)));}
-function boonName(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
+function boonName(b){if(!b)return '';if(b.kind==='barg')return bargName(b);if(b.kind==='whit')return whitDef(b.id).n;if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).n;
  if(b.kind==='core')return CORES[b.slot].n[b.god];const p=PASSES.find(p=>p.id===b.id);return p?p.n:'';}
-function boonDesc(b){if(!b)return '';if(b.kind==='whit')return whitDef(b.id).d;
+function boonDesc(b){if(!b)return '';if(b.kind==='barg')return bargDesc(b);if(b.kind==='whit')return whitDef(b.id).d;
  if(b.kind==='duo')return DUOS.find(d=>d.id===b.id).d;
  const v=rdBoonVal(b);
  /* the numbers shown are the numbers used, rarity and level included */
@@ -573,7 +574,7 @@ function genOffer(god){god=god||GODIDS[(Math.random()*GODIDS.length)|0];offerGod
   else{const pool=PASSES.filter(p=>p.god===god&&!used.has(p.id));if(!pool.length&&slots.length){const s=slots.splice(0,1)[0];out.push(mkBoon(god,'core',s));continue}
    if(!pool.length)break;const p=pool[(Math.random()*pool.length)|0];used.add(p.id);out.push(mkBoon(god,'pass',p.id))}}
  return out.slice(0,3);}
-function takeBoon(b){if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
+function takeBoon(b){if(b.kind==='barg'){bargTake(b);snd(98,.4,196,'sawtooth',.06);return}if(b.kind==='whit'){whitTake(b);snd(523,.1);later(()=>snd(880,.2),110);return}RD.stats.boons=(RD.stats.boons||0)+1;if(b.kind==='core'){RUN.boons[b.slot]=b}
  else if(b.kind==='pass'){RUN.boons.pass.push(b)}
  else if(b.kind==='duo'){RUN.boons.pass.push(b)}
  else if(b.kind==='passup'){const ex=RUN.boons.pass.find(x=>x.id===b.id);if(ex)ex.level=Math.min(5,ex.level+1)}
@@ -623,13 +624,13 @@ function rdNextChamber(){rdNextChamber0();
  if(RUN&&RUN.chamber===1){const L=lead(),S=SENDOFF[L.char];if(S){const q=S[(Math.random()*S.length)|0];if(!PL.some(p=>p.char===q[0]))subLater(2.1,q[0],q[1],3,'#e8d8a8')}} /* a voice from the Hearth on the way down */
  if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
-function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+function rdNextChamber0(){kitChamber();RUN.chamber++;bargChamber();RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=RUN.oracle?(ch<=3?1:2):ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;if(RUN.oracle)oracleChamber(ch);else chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(RUN.oracle?ch===6:(ch===4||ch===8||ch===12)){spawnBoss(RUN.oracle?OBX:ch/4-1);RUN.zoneT=2.4;return}
  if(dunQuiet(ch))return;
  /* the cartridge's budget (4 + chamber), plus a share for every extra keeper */
- const pool=stratumOf().pool,budget=4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
+ const pool=stratumOf().pool,budget=bargSwarm()+4+ch+((RD.pact.swarm||0)*2)+Math.round((PL.length-1)*(2+ch*.5)),eliteCh=dunElite(ch);
  let spent=0,guard=0;const wlist=[];
  while(spent<budget&&guard++<60){const k=pool[(Math.random()*pool.length)|0],cost=FOECOST[k]||3;
   if(spent+cost>budget+1)continue;spent+=cost;wlist.push({k,elite:eliteCh&&spent>=budget-1});}
@@ -646,7 +647,7 @@ function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghost
  const ch=RUN.chamber;
  if(RUN.oracle&&ch>=6){oracleReset();return} /* he turns the clock back anyway */
  if(ch>=12){rdEscape();return}
- const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');
+ const kinds=['boon','boon','petals','dew','fruit','heart','shop','fountain','honey'];if(ch>=2&&whitOpen())kinds.push('whittle');if(ch>=2&&ch<=9&&bargOpen())kinds.push('bargain');
  const pick=()=>kinds[(Math.random()*kinds.length)|0];let a=pick(),b=pick();if(b===a)b=pick();
  if(ch===1)a='boon';
  if((ch===5&&!RUN.whitN||ch===9&&(RUN.whitN||0)<2)&&whitOpen()&&a!=='whittle')b='whittle';
@@ -668,6 +669,7 @@ function bossDown(e){RD.stats.bosses++;RUN.keys++;if(PL.length>1)RD.stats.coopBo
 function doorReward(d){snd(660,.08,990);
  if(d.kind==='boon'){RUN.boonFrom='door';boonOffer=genOffer(d.god);uiSel=0;state='boon';return}
  if(d.kind==='shop'){shopItems=genShop();uiSel=0;state='shop';return}
+ if(d.kind==='bargain'){bargToll();RUN.boonFrom='door';boonOffer=bargOffer();uiSel=0;state='boon';return}
  if(d.kind==='whittle'){RUN.boonFrom='door';boonOffer=whitOffer();uiSel=0;state='boon';return}
  if(d.kind==='petals'){const n=40+((Math.random()*30)|0);RUN.petals+=n;say2('+'+n+' PETALS',2)}
  if(d.kind==='dew'){const n=20+((Math.random()*15)|0);RUN.dew+=n;say2('+'+n+' MOONDEW',2)}
@@ -808,9 +810,12 @@ function mirrorUpdate(){const was=uiSel;uiSel=nav(uiSel,MIRROR.length);if(was!==
  if(pressed('a')){const m=MIRROR[uiSel],rank=mir(m.id);
   if(rank>=m.max){snd(140,.08)}else{const c=m.cost[rank];if(RD.dew>=c&&buyAsk!==uiSel){buyAsk=uiSel;snd(660,.05)}else if(RD.dew>=c){buyAsk=-1;RD.dew-=c;RD.mirror[m.id]=rank+1;rdSave();snd(784,.1);later(()=>snd(1175,.2),100)}else snd(140,.08)}}
  if(pressed('b')||pressed('start'))state='hub';}
-function armUpdate(){const ids=Object.keys(WEAPONS);uiSel=nav(uiSel,ids.length);
- if(pressed('a')){const id=ids[uiSel],w=WEAPONS[id];
-  if(RD.weapons.includes(id)){RD.weapon=id;rdSave();snd(660,.08,990)}
+function armUpdate(){const rows=armRows();uiSel=nav(uiSel,rows.length);
+ if(pressed('a')){const row=rows[uiSel],id=row.w,w=WEAPONS[id];RD.aspect=RD.aspect||{};RD.aspOwn=RD.aspOwn||{};
+  if(row.a){const a=row.a,k=id+':'+a.id;
+   if(a.cost===0||RD.aspOwn[k]){RD.aspect[id]=a.id;RD.weapon=id;rdSave();snd(660,.08,990)}
+   else if(RD.keys>=a.cost){RD.keys-=a.cost;RD.aspOwn[k]=1;RD.aspect[id]=a.id;RD.weapon=id;rdSave();snd(784,.12);later(()=>snd(1175,.25),110);later(()=>snd(1568,.3),240)}else snd(140,.08)}
+  else if(RD.weapons.includes(id)){RD.weapon=id;rdSave();snd(660,.08,990)}
   else if(RD.keys>=w.cost){RD.keys-=w.cost;RD.weapons.push(id);RD.weapon=id;rdSave();snd(784,.12);later(()=>snd(1175,.25),110)}else snd(140,.08)}
  if(pressed('b')||pressed('start'))state='hub';}
 function keepUpdate(){uiSel=nav(uiSel,KEEPS.length);
@@ -1396,18 +1401,18 @@ const WHITSAY=["Found your weapon in the dark. Fixed it. Don't thank me, just st
  "A good edge is a promise. Pick one and keep it.","I sharpen. You swing. That's the whole partnership.",
  "Paths shift down here. A blade that fits your hand doesn't.","Left this on the stone for you. Mind the burrs.",
  "Two of these a trip, tops. The stone wears out faster than you do."];
-function whitAll(wid){return(WHITS[wid]||[]).concat(WHITS.all)}
+function whitAll(wid){const no=aspOf(wid).no||[];return(WHITS[wid]||[]).concat(WHITS.all).filter(m=>!no.includes(m.id))}
 function whitDef(id){for(const k in WHITS){const m=WHITS[k].find(x=>x.id===id);if(m)return m}return null}
 let WPNC=null,WPNK='';
 /* the weapon as it swings right now: the Armory's numbers, then every whetstone in order */
-function wpn(){const b=WEAPONS[RD.weapon],ms=RUN&&RUN.whit;if(!ms||!ms.length)return b;
- const key=RD.weapon+':'+ms.join(',');if(key===WPNK&&WPNC)return WPNC;
- const w={...b,dmg:b.dmg.slice()};for(const id of ms){const m=whitDef(id);if(m)m.f(w)}
+function wpn(){const b=WEAPONS[RD.weapon],ms=(RUN&&RUN.whit)||[],asp=aspOf();
+ const key=RD.weapon+'/'+asp.id+':'+ms.join(',');if(key===WPNK&&WPNC)return WPNC;
+ const w={...b,dmg:b.dmg.slice()};asp.f(w);for(const id of ms){const m=whitDef(id);if(m)m.f(w)}
  WPNK=key;WPNC=w;return w}
 function whitOffer(){const own=RUN.whit||[],pool=whitAll(RD.weapon).filter(m=>!own.includes(m.id)),out=[];
  while(out.length<3&&pool.length)out.push(pool.splice((Math.random()*pool.length)|0,1)[0]);
  offerGod='WHIT';boonQuote=WHITSAY[(Math.random()*WHITSAY.length)|0];
- return out.map(m=>({kind:'whit',god:'WHIT',id:m.id,level:1,rar:1,rarN:WEAPONS[RD.weapon].n}))}
+ return out.map(m=>({kind:'whit',god:'WHIT',id:m.id,level:1,rar:1,rarN:aspOf().cost?aspOf().n:WEAPONS[RD.weapon].n}))}
 function whitOpen(){return(RUN.whitN||0)<2&&whitAll(RD.weapon).some(m=>!(RUN.whit||[]).includes(m.id))}
 function whitTake(b){RUN.whit=RUN.whit||[];RUN.whit.push(b.id);RUN.whitN=(RUN.whitN||0)+1;WPNK='';
  say2('WHETSTONE: '+whitDef(b.id).n,3);RD.stats.whits=(RD.stats.whits||0)+1}
@@ -1419,6 +1424,66 @@ function whitSwing(p,w,base,ax,ay){
 function whitShoot(p,w,base,ax,ay){const n=w.spread||1,a0=Math.atan2(ay,ax);
  for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.22,dx=Math.cos(a),dy=Math.sin(a);
   RUN.projs.push({x:p.x+dx*8,y:p.y+dy*8,vx:dx*w.proj,vy:dy*w.proj,dmg:base*(n>1?.8:1),kind:'arrow',r:2,life:1.1,o:p,pin:w.pierce?1:0})}}
+/* ---------------- weapon aspects (Hades' weapon forms) ----------------
+   Each weapon has three forms; the first is free, the others cost keys at the Armory.
+   The aspect is applied before any whetstone; 'no' lists whetstones it already covers. */
+const ASPECTS={
+ blade:[{id:'stem',n:'ASPECT OF THE STEM',d:'The Petal Blade as it grew. Balanced.',cost:0,f:w=>{}},
+  {id:'bramble',n:'ASPECT OF THE BRAMBLE',d:'The third hit throws a petal wave through every foe. Hits deal 10% less.',cost:2,no:['wave'],f:w=>{w.wave=1;w.dmg=w.dmg.map(d=>d*.9)}},
+  {id:'shade',n:'ASPECT OF NIGHTSHADE',d:'Cuts 35% faster and 10% shorter. Heavies hit 50% harder.',cost:3,f:w=>{w.rate*=.65;w.range*=.9;w.heavyMul=(w.heavyMul||1)*1.5}}],
+ maul:[{id:'root',n:'ASPECT OF THE ROOT',d:'The Root Maul as it was pulled up. Heavy and honest.',cost:0,f:w=>{}},
+  {id:'boulder',n:'ASPECT OF THE BOULDER',d:'Every swing cracks the floor around you. 10% slower.',cost:2,no:['quake'],f:w=>{w.quake=1;w.rate*=1.1}},
+  {id:'sapling',n:'ASPECT OF THE SAPLING',d:'Swings 40% faster for 30% less, and hit all the way around.',cost:3,no:['sweep'],f:w=>{w.rate*=.6;w.dmg=w.dmg.map(d=>d*.7);w.arc=6.3}}],
+ bow:[{id:'thorn',n:'ASPECT OF THE THORN',d:'The Thornbow as it was strung. Quick and true.',cost:0,f:w=>{}},
+  {id:'hail',n:'ASPECT OF THE HAIL',d:'Every shot is a spread of three thorns, each 25% weaker.',cost:2,no:['triple'],f:w=>{w.spread=3;w.dmg=w.dmg.map(d=>d*.94)}},
+  {id:'long',n:'ASPECT OF THE LONGSHOT',d:'Thorns pierce every foe and hit 30% harder. Fires 25% slower.',cost:3,no:['pierce'],f:w=>{w.pierce=1;w.dmg=w.dmg.map(d=>d*1.3);w.rate*=1.25}}]};
+function aspOf(wid){wid=wid||RD.weapon;RD.aspect=RD.aspect||{};const own=RD.aspOwn||{},id=RD.aspect[wid];
+ return ASPECTS[wid].find(a=>a.id===id&&(a.cost===0||own[wid+':'+a.id]))||ASPECTS[wid][0]}
+/* the Armory's rows: each weapon, then (once owned) its aspects */
+function armRows(){const out=[];for(const id of Object.keys(WEAPONS)){out.push({w:id});if((RD.weapons||[]).includes(id))for(const a of ASPECTS[id])out.push({w:id,a})}return out}
+/* ---------------- the Root Below's Bargain (Rootdeep's Chaos gate) ----------------
+   A cracked door that costs blood to enter. Inside, the Root Below offers three deals:
+   a curse for the next three chambers, then a blessing for the rest of the run. */
+const BCURSE=[
+ {id:'brittle',n:'BRITTLE',d:'you take 35% more damage',f:s=>{s.armor-=.35}},
+ {id:'mire',   n:'MIRE',   d:'you move 18% slower',f:s=>{s.speedMul*=.82}},
+ {id:'dull',   n:'DULL',   d:'you deal 20% less damage',f:s=>{s.dmgMul*=.8}},
+ {id:'thirst', n:'THIRST', d:'healing is halved',f:s=>{s.healMul*=.5}},
+ {id:'swarm',  n:'SWARM',  d:'every chamber brings more foes',f:s=>{}},
+ {id:'stiff',  n:'STIFF',  d:'you lose a dash charge',f:s=>{s.dashCharges=Math.max(1,s.dashCharges-1)}}];
+const BBLESS=[
+ {id:'might', n:'ROOTSTRENGTH',d:'attacks deal 30% more',f:s=>{s.atkMul*=1.3}},
+ {id:'arcane',n:'DEEP SAP',    d:'casts deal 40% more',f:s=>{s.castMul*=1.4}},
+ {id:'swift', n:'UNDERCURRENT',d:'move 15% faster',f:s=>{s.speedMul*=1.15}},
+ {id:'crit',  n:'BLIND LUCK',  d:'+12% critical chance',f:s=>{s.crit+=.12}},
+ {id:'life',  n:'OLD GROWTH',  d:'+30 max health',f:s=>{s.maxHp+=30}},
+ {id:'bark',  n:'HEARTBARK',   d:'take 12% less damage',f:s=>{s.armor+=.12}},
+ {id:'wind',  n:'TAILWIND',    d:'+1 dash charge',f:s=>{s.dashCharges+=1}}];
+const BARGG={n:'THE ROOT BELOW',t:'OFFERS A BARGAIN',c:'#9058d8',l:'#d8b8ff'};
+const BARGSAY=["You came down. Everything comes down. Let us trade.","Blood for the door. I keep the change.",
+ "Three rooms of hurt. Then I give you something the gods would not.","The gods are leaves. I am what they grow from.",
+ "Do not thank me. Nothing down here is a gift.","You bleed so sweetly into my floor. Pick one."];
+const BARGN=3;
+function bargOffer(){const cs=BCURSE.slice(),bs=BBLESS.slice(),out=[];
+ for(let i=0;i<3;i++){const c=cs.splice((Math.random()*cs.length)|0,1)[0],b=bs.splice((Math.random()*bs.length)|0,1)[0];
+  out.push({kind:'barg',god:'DEEP',id:c.id+'>'+b.id,level:1,rar:1,rarN:'BARGAIN'})}
+ offerGod='DEEP';boonQuote=BARGSAY[(Math.random()*BARGSAY.length)|0];return out}
+function bargParts(id){const[c,b]=id.split('>');return[BCURSE.find(x=>x.id===c),BBLESS.find(x=>x.id===b)]}
+function bargName(b){const[c,bl]=bargParts(b.id);return c.n+' → '+bl.n}
+function bargDesc(b){const[c,bl]=bargParts(b.id);return'For '+BARGN+' chambers, '+c.d+'. Then '+bl.d+' for the rest of the run.'}
+function bargOpen(){return(RUN.bargN||0)<2}
+/* the door takes its toll as you walk through */
+function bargToll(){for(const p of alive()){const s=rdStats(p),t=Math.round(s.maxHp*.08);p.hp=Math.max(1,p.hp-t);ftext(p.x,p.y-16,'-'+t,'#d8b8ff')}
+ burst(lead().x,lead().y,'#9058d8',14,40);snd(110,.3,55,'sawtooth',.08)}
+function bargTake(b){RUN.bargs=RUN.bargs||[];RUN.bargs.push({id:b.id,left:BARGN+1});RUN.bargN=(RUN.bargN||0)+1;
+ const[c]=bargParts(b.id);say2('CURSED: '+c.n+'  ·  '+BARGN+' CHAMBERS',3);RD.stats.bargains=(RD.stats.bargains||0)+1}
+/* each new chamber wears a curse down; at zero the blessing wakes */
+function bargChamber(){for(const g of RUN.bargs||[]){if(g.left<=0)continue;g.left--;const[c,b]=bargParts(g.id);
+ if(g.left<=0){say2('THE ROOT BELOW KEEPS ITS WORD: '+b.n,3.4);snd(220,.2,440,'triangle',.06)}
+ else say2(c.n+'  ·  '+g.left+' CHAMBER'+(g.left>1?'S':'')+' LEFT',2.2)}}
+function bargStats(s){for(const g of(RUN&&RUN.bargs)||[]){const[c,b]=bargParts(g.id);(g.left>0?c:b).f(s)}return s}
+function bargSwarm(){return(RUN.bargs||[]).some(g=>g.left>0&&g.id.startsWith('swarm>'))?4:0}
+function bargLines(){return(RUN.bargs||[]).map(g=>{const[c,b]=bargParts(g.id);return g.left>0?'CURSE  ·  '+c.n+'  ·  '+Math.min(g.left,BARGN)+' LEFT, THEN '+b.n:'BLESSING  ·  '+b.n})}
 /* =====================================================================
    ROOTDEEP 64 — keeper kits
    Each of the four keepers plays a run their own way, on top of the
@@ -2962,7 +3027,7 @@ const NET={room:null,user:null,host:false,client:false,code:'',rooms:{},peer:'',
 const KINDS=['grub','spitter','beetle','shade','crab','wisp','puffcap','shardling','mite','bonehound','boss'];
 const PKINDS=['arrow','thorn','fire','wave','vine','wild','laser','jet','towel','bud'];
 const PICK=['petal','dew','heart','honey'];
-const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey','whittle'];
+const DKINDS=['boon','petals','dew','fruit','heart','shop','fountain','honey','whittle','bargain'];
 const STNAMES={hub:'IN THE HEARTH',talk:'IN THE HEARTH',chars:'PICKING KEEPERS',run:'IN THE DEEP',pause:'IN THE DEEP',boon:'IN THE DEEP',shop:'IN THE DEEP',echo:'IN THE DEEP',over:'BETWEEN RUNS',win:'BETWEEN RUNS'};
 const r1=v=>Math.round(v),r2=v=>Math.round(v*100)/100,c100=v=>Math.round((v||0)*100);
 
@@ -3579,7 +3644,7 @@ function sceneRun(dt){dunProps();const B=RUN.biome,SD=stratumOf(),L=typeof SD.L=
   if(h.from==='player'&&!h.instant){const t=clamp(h.t/(h.t0||.45),0,1);mPush();mT(h.x,t*150+7,h.y);mRY(time*5);mS(9,8,9);draw(MESH.sph,{c:[.6,.63,.7]});mPop();shadow(h.x,h.y,4+(1-t)*10)}}
  if(RUN.rings)for(const g of RUN.rings){const t=1-g.t/.3;mPush();mT(g.x,.6,g.y);mS(g.r*(.3+.7*t));drawT(MESH.ring,{c:hex(g.c),a:1-t,unlit:true,glow:true});mPop()}
  /* reward doors, set into the north wall */
- if(RUN.phase==='doors')for(const d of RUN.doors){const gc=hex(d.kind==='boon'?GODS[d.god].c:'#b8b0cc');
+ if(RUN.phase==='doors')for(const d of RUN.doors){const gc=hex(d.kind==='boon'?GODS[d.god].c:d.kind==='bargain'?'#9058d8':'#b8b0cc');
   prop(PROP.doorDark,d.x,0,26);prop(PROP.doorFrame,d.x,0,27,0,1,{c:gc,add:.08+.06*Math.sin(time*4+d.x)});
   sprite(d.x,13,29,40,gc,.26+.1*Math.sin(time*4+d.x),true);
   mPush();mT(d.x,.45,d.y+9);mS(12);drawT(MESH.ring,{c:gc,a:.7,unlit:true});mPop();
@@ -3997,13 +4062,14 @@ function icon(kind,x,y,s,c){hx.save();hx.translate(x,y);hx.fillStyle=c||'#ffd94d
  else if(kind==='dew'){hx.moveTo(0,-s);hx.quadraticCurveTo(s*.95,s*.2,0,s);hx.quadraticCurveTo(-s*.95,s*.2,0,-s)}
  else if(kind==='fruit'){hx.arc(0,0,s*.55,0,6.3);for(let i=0;i<8;i++){const a=i/8*6.2832;hx.moveTo(Math.cos(a)*s*.72,Math.sin(a)*s*.72);hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.lineWidth=2.4;hx.strokeStyle=c||'#ffd94d';hx.stroke();hx.beginPath();hx.arc(0,0,s*.55,0,6.3);hx.strokeStyle='#120a18';hx.lineWidth=1.2}
  else if(kind==='heart'){hx.moveTo(0,s*.9);hx.bezierCurveTo(-s*1.5,-s*.2,-s*.6,-s*1.2,0,-s*.4);hx.bezierCurveTo(s*.6,-s*1.2,s*1.5,-s*.2,0,s*.9)}
+ else if(kind==='bargain'){hx.moveTo(-s*.2,-s);hx.lineTo(s*.35,-s*.3);hx.lineTo(-s*.15,0);hx.lineTo(s*.3,s*.45);hx.lineTo(-s*.1,s);hx.lineWidth=2.8;hx.strokeStyle=c||'#d8b8ff';hx.stroke();hx.restore();return}
  else if(kind==='whittle'){hx.rotate(-.7);hx.rect(-s*.18,-s*.2,s*.36,s*1.2);hx.rect(-s*.7,-s,s*1.4,s*.75)}
  else if(kind==='shop'){hx.rect(-s*.8,-s*.3,s*1.6,s*1.2);hx.moveTo(-s*.45,-s*.3);hx.quadraticCurveTo(0,-s*1.5,s*.45,-s*.3)}
  else if(kind==='fountain'){for(let j=-1;j<=1;j++){hx.moveTo(-s,j*s*.6);hx.quadraticCurveTo(-s*.5,j*s*.6-s*.5,0,j*s*.6);hx.quadraticCurveTo(s*.5,j*s*.6+s*.5,s,j*s*.6)}hx.lineWidth=2.6;hx.strokeStyle=c||'#7fd0e8';hx.stroke();hx.restore();return}
  else{for(let i=0;i<6;i++){const a=i/6*6.2832+.5236;hx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}hx.closePath()}
  hx.stroke();hx.fill();hx.restore()}
-const DOORLBL={whittle:'WHETSTONE',dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
-const DOORCOL={whittle:'#d8f0b0',boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
+const DOORLBL={bargain:'BLOOD BARGAIN',whittle:'WHETSTONE',dew:'MOONDEW',fruit:'SUNFRUIT',heart:'+25 MAX HP',fountain:'HEAL 35%',honey:'HONEY',shop:'SHOP',petals:'PETALS'};
+const DOORCOL={bargain:'#d8b8ff',whittle:'#d8f0b0',boon:'#ffd94d',petals:'#f8a0c8',dew:'#7fd0e8',fruit:'#ffb040',heart:'#f85888',shop:'#e8c888',fountain:'#7fd0e8',honey:'#f8b840'};
 /* what a device calls its buttons */
 function btnName(dev,b){const id=dev?dev.id:'gp';
  if(id==='kb1')return{a:'Z',b:'X',sp:'C',sup:'V',dash:'SHIFT',start:'ENTER',int:'Z'}[b];if(id==='kb2')return{a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',int:','}[b];
@@ -4022,12 +4088,14 @@ function rowsPlain(items,y,step){items.forEach((s,i)=>text(s,PX+14,y+i*step,1,'#
 /* tap targets for touch: rebuilt every frame from what is drawn. Tap a row to pick it, tap it again to choose. */
 let HIT=[];
 function hitbox(x,y,w,h,sel,set){HIT.push({x,y,w,h,sel,set})}
-function rowsDraw2(items,sel,desc){const step=items.length>6?19:22,y0=56;items.forEach((it,i)=>hitbox(PX+8,y0+i*step-4,284,step-2,i===sel,()=>{if(state==='heat')heatSel=i;else uiSel=i}));
- items.forEach((it,i)=>{const yy=y0+i*step,on=i===sel;
+function rowsDraw2(items,sel,desc){const step=items.length>6?19:22,y0=56,vis=Math.max(4,Math.floor((VH-62-y0)/step)),off=items.length>vis?clamp(sel-(vis>>1),0,items.length-vis):0,show=items.slice(off,off+vis);
+ show.forEach((it,j)=>{const i=j+off;hitbox(PX+8,y0+j*step-4,284,step-2,i===sel,()=>{if(state==='heat')heatSel=i;else uiSel=i})});
+ show.forEach((it,j)=>{const i=j+off,yy=y0+j*step,on=i===sel;
   if(on){r('#f8e060',PX+8,yy-4,284,step-2);r('#281c30',PX+9,yy-3,282,step-4)}
   if(it.pip){text(it.a,PX+14,yy,1,on?'#ffffff':'#c8c0d8',null);pips(it.pip[0],it.pip[1],PX+14+tw(it.a,1)+8,yy+2,'#ffd94d')}
   else text(it.a,PX+14,yy,1,on?'#ffffff':'#c8c0d8',null);
   if(it.b)rtext(it.b,PX+286,yy,1,on?'#ffd94d':'#8d84a8',null)});
+ if(off>0)text('▲',PX-2,y0,1,'#ffd94d',null);if(off+vis<items.length)text('▼',PX-2,y0+(vis-1)*step,1,'#ffd94d',null);
  if(desc)wrapPx(desc,270,1).slice(0,2).forEach((l,i)=>ctext(l,VH-56+i*12,1,'#a89ec2',null))}
 function footer(s){ctext(s,VH-25,1,'#8d84a8',null)}
 function drawList(items,sel,y,step){items.forEach((s,i)=>{const on=i===sel;hitbox(VW/2-110,y+i*step-3,220,step-3,on,()=>{if(state==='menu')menuSel=i;else{if(pauseSel!==i)pauseConfirm=-1;pauseSel=i}});if(on){const w=tw(s,2)+26;r('#f8e060',VW/2-w/2,y+i*step-3,w,step-3);r('#281c30',VW/2-w/2+1,y+i*step-2,w-2,step-5)}
@@ -4163,9 +4231,11 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
  if(state==='mirror'){screenShell('MIRROR OF DEW','MOONDEW: '+M.dew);
   rowsDraw2(MIRROR.map(m=>{const rank=mir(m.id);return{a:m.n,pip:[rank,m.max],b:rank>=m.max?'MAX':m.cost[rank]+' DEW'}}),uiSel,MIRROR[uiSel].d+'. Bought with Moondew, kept forever.');
   footer(buyAsk===uiSel?A+' AGAIN: BUY FOR '+MIRROR[uiSel].cost[mir(MIRROR[uiSel].id)]+' MOONDEW    '+Bk+': BACK':A+': BUY RANK    '+Bk+': BACK');return}
- if(state==='arm'){screenShell('THE ARMORY','KEYS: '+M.keys);
-  rowsDraw2(Object.keys(WEAPONS).map(id=>{const w=WEAPONS[id],own=M.weapons.includes(id);
-   return{a:(M.weapon===id?'* ':'')+w.n,b:own?'OWNED':w.cost+' KEYS'}}),uiSel,WEAPONS[Object.keys(WEAPONS)[uiSel]].d+(PL.length>1?' Every keeper carries it.':''));
+ if(state==='arm'){screenShell('THE ARMORY','KEYS: '+M.keys);const rows=armRows(),cur=rows[Math.min(uiSel,rows.length-1)];
+  rowsDraw2(rows.map(row=>{const id=row.w,w=WEAPONS[id];
+   if(row.a){const a=row.a,own=a.cost===0||(M.aspOwn||{})[id+':'+a.id],on=M.weapon===id&&aspOf(id).id===a.id;return{a:'   '+(on?'* ':'')+a.n.replace('ASPECT OF ',''),b:own?(on?'EQUIPPED':'OWNED'):a.cost+' KEYS'}}
+   const own=M.weapons.includes(id);return{a:(M.weapon===id?'* ':'')+w.n,b:own?'OWNED':w.cost+' KEYS'}}),uiSel,
+   cur.a?cur.a.n+': '+cur.a.d:WEAPONS[cur.w].d+(PL.length>1?' Every keeper carries it.':''));
   footer(A+': EQUIP / UNLOCK    '+Bk+': BACK');return}
  if(state==='keep'){screenShell('KEEPSAKE SHELF','ONE AT A TIME  ·  LEVELS BY USE');
   rowsDraw2(KEEPS.map(k=>{const own=M.keeps[k.id];return{a:(M.keepEq===k.id?'* ':'')+k.n,b:own?'Lv'+keepLv(k.who)+'  ·  '+(M.keepXp[k.who]||0)+'/50':'GIFT '+k.who}}),uiSel,KEEPS[uiSel].d);
@@ -4212,12 +4282,12 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
   if(RD.stats.escapes<1){ctext('SEALED. ESCAPE ONCE TO OPEN.',110,2,'#8d84a8');ctext(A+': BACK',140,1,'#8d84a8',null);return}
   rowsDraw2(PACT.map(px=>({a:px.n,pip:[RD.pact[px.id]||0,px.max],b:''})),heatSel,PACT[heatSel].d+' Bosses pay Dew bounties at new heat.');
   footer('< > ADJUST    '+Bk+': BACK');return}
- if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER',GG=god==='WHIT'?WHITG:GODS[god];
-  ctext(GG.n+(god==='WHIT'?' '+GG.t:' SPEAKS'),12,3,GG.l,'#181020');wrapPx('"'+(boonQuote||GG.t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
-  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=b.god==='WHIT'?WHITG:GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
+ if(state==='boon'){r('rgba(10,6,18,.84)',0,0,VW,VH);PX=(VW-300)/2;const god=offerGod||'EMBER',GG=god==='WHIT'?WHITG:god==='DEEP'?BARGG:GODS[god];
+  ctext(GG.n+(god==='WHIT'||god==='DEEP'?' '+GG.t:' SPEAKS'),12,3,GG.l,'#181020');wrapPx('"'+(boonQuote||GG.t+' OFFERS:')+'"',Math.min(VW-20,420),1).slice(0,2).forEach((l,i,a)=>ctext(l,(a.length>1?29:33)+i*11,1,'#a89ec2',null));
+  boonOffer.forEach((b,i)=>{const y=52+i*70,on=i===uiSel,gc=b.god==='WHIT'?WHITG:b.god==='DEEP'?BARGG:GODS[b.god]||GODS.EMBER;hitbox(PX,y,300,62,on,()=>uiSel=i);
    panel(PX,y,300,62,on?'#fff3b0':'#2e2450',on?'#f8e060':'#0c0814');r(gc.c,PX,y,5,62);
    text(boonName(b),PX+13,y+6,2,on?'#281c30':'#e8e4f5',null);
-   text((b.kind==='whit'?'WHETSTONE  ·  '+b.rarN:b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+(b.kind==='whit'?'':'  ·  '+b.rarN+'  ·  Lv'+b.level),PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
+   text((b.kind==='barg'?'A BARGAIN  ·  CURSE, THEN BLESSING':b.kind==='whit'?'WHETSTONE  ·  '+b.rarN:b.kind==='core'?b.slot.toUpperCase()+' BOON':b.kind==='duo'?'DUO BOON':'PASSIVE')+(b.kind==='whit'||b.kind==='barg'?'':'  ·  '+b.rarN+'  ·  Lv'+b.level),PX+13,y+23,1,on?'#5a4a28':'#a89ec2',null);
    wrapPx(boonDesc(b),278,1).slice(0,2).forEach((l,j)=>text(l,PX+13,y+36+j*12,1,on?'#281c30':'#c8c0d8',null))});
   ctext(stateT<.25?' ':A+': ACCEPT'+(PL.length>1?'  ·  THE WHOLE PARTY SHARES IT':''),VH-22,1,'#8d84a8',null);ownerTag();return}
  if(state==='shop'){screenShell("A ROOT-TOOTH'S STALL",'PETALS: '+RUN.petals);ownerTag();
@@ -4226,7 +4296,7 @@ function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
  if(state==='pause'){r('rgba(8,5,14,.86)',0,0,VW,VH);PX=(VW-300)/2;
   if(pausePage===1){ctext('YOUR BUILD',16,3,'#ffd94d');
    const bs=[RUN.boons.atk,RUN.boons.cast,RUN.boons.dash,...RUN.boons.pass].filter(Boolean);
-   rowsPlain((bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.']).concat((RUN.whit||[]).map(id=>'WHETSTONE  ·  '+whitDef(id).n)),50,15);
+   rowsPlain((bs.length?bs.map(b=>boonName(b)+'  ·  '+(b.kind==='core'?b.slot.toUpperCase():b.kind==='duo'?'DUO':'PASS')+' Lv'+b.level+' '+b.rarN):['NO BOONS YET. THE GODS WATCH.']).concat((RUN.whit||[]).map(id=>'WHETSTONE  ·  '+whitDef(id).n)).concat(RUN.bargs?bargLines():[]),50,15);
    const s=rdStats(PL.find(q=>q.dev===menuDev)||PL[0]);ctext('ATTACK x'+(s.dmgMul*s.atkMul).toFixed(2)+'   CAST x'+(s.dmgMul*s.castMul).toFixed(2)+'   CRIT '+Math.round(s.crit*100)+'%   ARMOR '+Math.round(s.armor*100)+'%',VH-44,1,'#a8f080',null);
    ctext(Bk+': BACK',VH-26,1,'#8d84a8',null);return}
   const pp=PL.find(q=>q.dev===menuDev);ctext(PL.length>1&&pp?'P'+(pp.ix+1)+' PAUSED':'PAUSED',22,4,pp&&PL.length>1?PCOL[pp.ix]:'#ffd94d');ctext('CHAMBER '+RUN.chamber+'  ·  '+stratumOf().n,54,1,'#a89ec2',null);

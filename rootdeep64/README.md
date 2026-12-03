@@ -14,6 +14,21 @@ Blade: Long Petal, Quickcut, Full Bloom, Petal Wave. Maul: Aftershock, Heartwood
 Bow: Triple Nock, Briar Tip, Quickdraw, Ironwood Tip. Any weapon: Grip Tape (heavies), Whetted.
 They show on the pause menu's build page.
 
+## Weapon aspects
+
+Every weapon at the Armory has three forms (Hades' aspects). The first is free; the other two cost keys.
+Petal Blade: Stem, Bramble (third hit throws a petal wave), Nightshade (fast, short, big heavies).
+Root Maul: Root, Boulder (every swing quakes), Sapling (fast and all the way round).
+Thornbow: Thorn, Hail (three-thorn spread), Longshot (piercing, harder, slower).
+A whetstone that repeats what the aspect already does is never offered.
+
+## The Root Below's Bargain
+
+Rootdeep's Chaos gate. From chamber 2 to 9 a purple BLOOD BARGAIN door can turn up (two a run at most).
+Walking through costs 8% of everyone's max health. The Root Below offers three deals: a curse for the
+next three chambers (Brittle, Mire, Dull, Thirst, Swarm, Stiff), then a blessing for the rest of the run
+(Rootstrength, Deep Sap, Undercurrent, Blind Luck, Old Growth, Heartbark, Tailwind).
+
 ## Controls
 
 | | Move | Attack | Cast | Special | Super | Dash | Pause |
