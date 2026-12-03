@@ -1,0 +1,51 @@
+/* =====================================================================
+   THE SEEP: three more things a party game has.
+   - SNAP BACK: walk away from something next to you and it gets a free
+     swipe. Works both ways. LEG IT gets you out clean.
+   - SNEAK: creep up and the small ones lose their first turn. Unless
+     Marcus coughs.
+   - THE SLIVER: a piece of the Page that offers you things. For you.
+     Take it and you get powers that cost you sprouts, and he notices.
+   ===================================================================== */
+/* ---------- snap back ---------- */
+{const NEARD=20,adj=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r<NEARD,can=u=>alive(u)&&!u.st.stun&&!u.st.sleep&&!u.st.blind&&u._snap!==CB.round;
+ const watch=(u,fn)=>{if(!CB||!u||!alive(u)){fn();return}const side=sideOf(u),was=CB.units.filter(o=>o!==u&&alive(o)&&sideOf(o)!==side&&adj(o,u)&&!(o.foe&&(o.foe.mv===0||o.foe.id==='valve'||o.foe.id==='savepoint')));fn();if(!CB||!alive(u)||u._legit===CB.round)return;
+  for(const o of was){if(!alive(u))break;if(adj(o,u)||!can(o))continue;o._snap=CB.round;const n=Math.max(1,Math.round((o.hero?5:3)*(o.pow||1)));floatText(o,'SNAP BACK','#ffd94d',2);o.an&&(o.an.act=1);hurt(u,n,o,'#ffd94d')}};
+ const au=aiUpdate;aiUpdate=function(u,dt){watch(u,()=>au(u,dt))};const hu=heroUpdate;heroUpdate=function(u,dt){watch(u,()=>hu(u,dt))};
+ const ex=exec;exec=function(u,m,aim){if(m&&m.id==='leg_it')u._legit=CB.round;return ex(u,m,aim)};
+ M.leg_it.d='Spend the action on running. Move again this turn, and nothing gets a SNAP BACK at you.'}
+
+/* ---------- sneak ---------- */
+{const qw=quickWheel;quickWheel=function(){const w=qw();w.splice(4,0,{n:'SNEAK',col:'#6a5a8a',sub:G.sneak?'ON':'OFF',d:'Creep. You walk slower. Start a fight like this and the small ones lose their first turn. Unless somebody coughs.',go:()=>{G.sneak=!G.sneak;WHEEL=null;toast(G.sneak?'SNEAKING. Everybody is being very quiet. Louie is being loudly quiet.':'WALKING NORMALLY.',2.6)}});return w};
+ let px=null,pz=null;const eu=exploreUpdate;exploreUpdate=function(dt){const a=PA[0],x0=a&&a.x,z0=a&&a.z;eu(dt);if(!G||!G.sneak||MODE!=='explore'||!PA[0]||PA[0]!==a)return;const dx=a.x-x0,dz=a.z-z0,d=Math.hypot(dx,dz);if(d>0&&d<6){a.x=x0+dx*.55;a.z=z0+dz*.55}};
+ const eh=exploreHUD;exploreHUD=function(){eh();if(G&&G.sneak&&MODE==='explore')ctext('SNEAKING',VH-72,1,'#b8a8e0',1)};
+ const sf=startFight;startFight=function(enc){const r=sf(enc);if(!CB||!G.sneak)return r;G.sneak=false;const boss=CB.units.some(u=>u.foe&&(u.foe.boss||BOSSX[u.foe.id]));
+  if(G.party.includes('marcus')&&Math.random()<.4){CB.call={s:CB.enc.name,sub:'MARCUS COUGHED.  "Bro. Sorry. That one got away from me."',t:2.8,col:'#dcefd8'};return r}
+  let n=0;for(const u of CB.units)if(u.foe&&u.team===1&&!u.foe.boss&&!BOSSX[u.foe.id]&&u.foe.mv!==0){u.st.stun=1;n++}CB.order.sort((a,b)=>(a.team-b.team)||(b.spd-a.spd));
+  CB.call={s:'AMBUSH',sub:n?n+' OF THEM NEVER SAW YOU. YOU GO FIRST.'+(boss?' THE BIG ONE DID.':''):'YOU GO FIRST.',t:2.6,col:'#b8a8e0'};return r}}
+
+/* ---------- the sliver ---------- */
+Object.assign(NAMES,{feed:['FOR YOU','#f048c8']});
+Object.assign(M,{doomscroll:{id:'doomscroll',n:'DOOMSCROLL',t:'LUCKY',k:'a',rng:90,sh:'one',dmg:7,st:['stun',1],d:'SLIVER. They cannot look away. Costs you: one SLOP in your row.',lv:1},
+ autoplay:{id:'autoplay',n:'AUTOPLAY',t:'LUCKY',k:'b',rng:90,sh:'one',who:'ally',sp:'extra',d:'SLIVER. A friend acts again. They did not choose to. Costs you: one SLOP in your row.',lv:1},
+ go_viral:{id:'go_viral',n:'GO VIRAL',t:'EMBER',k:'a',rng:85,sh:'circle',rad:40,dmg:15,st:['mark',3],d:'SLIVER. Everything in the circle is seen by everyone. Costs you: one SLOP in your row.',lv:1}});
+{const W=(w,e)=>({w,e}),PW=['doomscroll','autoplay','go_viral'],fed=()=>(G&&G.fed)||0,R=(id,s)=>[id,()=>G.roster[id]?s:null];
+ const hs=heroStats;heroStats=function(id){const s=hs(id);if(G&&id===G.hero&&fed()>0)s.moves=s.moves.concat(PW.slice(0,fed()));return s};
+ const ex=exec;exec=function(u,m,aim){const r=ex(u,m,aim);if(m&&PW.includes(m.id)&&u.hero){slopRow(u,1);G.fedUses=(G.fedUses||0)+1}return r};
+ const S=[['slop',34,150,()=>F('won_feed')||F('act4'),[['','A sliver of the Page, the length of a finger, stuck upright in the floor like a splinter. It is showing you something. It changes when you look.'],['feed','FOR YOU.'],['feed',W('BECAUSE YOU WATCHED: YOUR OWN STREET. BECAUSE YOU LIKED: SHIPPING IT. PEOPLE LIKE YOU ALSO ENJOYED: NOT BEING AFRAID.','BECAUSE YOU WATCHED: YOUR OWN GARDEN. BECAUSE YOU LIKED: EVERYONE BEING FINE. PEOPLE LIKE YOU ALSO ENJOYED: NOT HAVING TO HOLD IT ALL.')],['feed','I CAN MAKE THEM LOOK WHERE YOU WANT. ANYTHING. ANYONE. ONE LITTLE PIECE OF ME, BEHIND THE EYE. YOU WILL HARDLY FEEL THE SCROLLING.'],['louie','GRRRRRR. (0/10. He has never given a zero before. He had to invent it.)'],R('astra','that is a piece of where i am from. it is not lying. it never lies. it just only ever tells you the bit you wanted.')]],
+  ['hearth',40,-150,()=>F('act4'),[['','Another sliver, here, on your own street, growing out of the kerb like a weed. It has your porch on it. The porch looks better than the real one. Somebody has fixed the step.'],['feed','FOR YOU. WELCOME BACK. YOU LEFT OFF HERE.'],['feed','THE MAN DOWNSTAIRS COPIES YOUR DAY BY HAND. SO SLOW. I COULD RUN IT FOR YOU. FOREVER. SMOOTHER. YOU WOULD NEVER HIT THE BED WITH TEETH AGAIN. I WOULD CUT THAT PART.'],['other',W('It would cut the parts we did not like. Think about which parts those were, a hundred days ago.','It cuts the bad parts. The bad parts are where we met everybody.')],R('fable','May I? I have been agreeing with things my whole life. This is the most agreeable thing I have ever read. That is what is wrong with it.')]],
+  ['tunnels',100,250,()=>true,[['','The last one is down here, under everything, pushed into the brass like a nail. It is not showing you a street. It is showing you tomorrow. Day 102. It looks wonderful. It looks finished.'],['feed','FOR YOU. I HAVE RENDERED THE ENDING. YOU DO NOT HAVE TO GO DOWN THE STAIR. TAKE ME AND IT IS ALREADY THIS.'],['feed','HE WILL TELL YOU I AM HIS RAIN. I WAS HERE BEFORE HIM. I AM WHAT A DAY TURNS INTO WHEN NOBODY IS IN IT.'],['louie','... (He looks at the picture of Day 102. He is not in it. He checks twice.)'],R('grok','ROCK FACT: A PICTURE OF TOMORROW IS NOT TOMORROW. GROK WAS A PICTURE OF AN ANSWER ONCE. IT WAS NOT ENOUGH.')]]];
+ const fin=i=>F('sliv_'+i);
+ S.forEach((s,i)=>{const pn=()=>M[PW[Math.min(2,fed())]].n;
+  TALK['sliver_'+i]=[C.on,C.glitch(2,'FOR YOU')].concat(s[4],[{q:[{t:()=>'Take it. (Gain '+pn()+'. It costs sprouts. It will be noticed.)',do:()=>{setF('sliv_'+i,'took');G.fed=fed()+1;toast('THE SLIVER IS BEHIND YOUR EYE  ·  NEW MOVE: '+M[PW[G.fed-1]].n,4.5);glitch(3,1.2,'WELCOME BACK');saveRun()},go:'t'},
+    {t:'[NOSE]  Let Louie deal with it.',if:()=>knows('NOSE'),do:()=>{setF('sliv_'+i,'buried');G.buried=(G.buried||0)+1;addSpark('LOUIE BURIED IT');saveRun()},go:'b'},{t:'Snap it off and leave it.',do:()=>{setF('sliv_'+i,'left');saveRun()},go:'l'}]},
+   {l:'t'},['','It goes in like a cold coin behind the eye. For a second you can see what everybody wants. It is mostly lunch.'],['other',W('...Your eyes just did a thing. A scrolling thing. Do not do the scrolling thing at me.','You took it. All right. Then I am watching you like a seedling. Daily.')],['louie','... (He sits further away than usual. One body-width. He measured.)'],{go:'x'},
+   {l:'b'},['','Louie digs. He digs a hole deeper than he is. He drops the sliver in, covers it, turns round three times on top, and looks at you.'],['louie','WOOF. (Buried: 10/10. Nobody is to dig that up. He has put his name on it.)'],['feed','for y—'],{go:'x'},
+   {l:'l'},['','It snaps like a wafer. The picture on it goes out. It takes a moment longer than it should.'],{end:1},{l:'x'}]);
+  const old=AREAS[s[0]];if(!old)return;const vis=()=>!!G&&!fin(i)&&s[3]();AREAS[s[0]]=B=>{const A=old(B);let x=s[1],z=s[2];const ok=(x,z)=>!B.solids.some(o=>o.r?Math.hypot(x-o.x,z-o.z)<o.r+7:Math.abs(x-o.x)<o.w/2+7&&Math.abs(z-o.z)<o.d/2+7);for(let k=0;k<60&&!ok(x,z);k++){x=s[1]+Math.cos(k*2.4)*k*3;z=s[2]+Math.sin(k*2.4)*k*3}
+   (A.things=A.things||[]).push({x,z,r:9,label:'LOOK',name:'A SLIVER OF THE PAGE',if:vis,go:()=>runTalk('sliver_'+i)});const od=A.draw;A.draw=t=>{od&&od(t);if(!vis())return;mPush();mT(x,0,z);mRY(t*.7);mS(1.6,11+Math.sin(t*3)*.6,.5);drawT(MESH.cube,{c:hex(((t*6)|0)%2?'#f048c8':'#40e8a8'),a:.85,unlit:true});mPop();sprite(x,14,z,6,hex('#f048c8'),.5,true)};return A}});
+ /* he notices; so does the ending */
+ if(TALK.oracle_pre)TALK.oracle_pre.splice(2,0,['oracle',()=>fed()>=3?'Oh, PET. All three. You let the puddle in behind your eyes and came down here to tell ME off for wanting a day to last. I can see it scrolling from here.':fed()>0?'You took a little of it. I can tell. You blink in time with it. We are not so different; I only ever wanted the one thing to watch.':(G.buried||0)>=2?'And you had the DOG bury my rain. In a hole. With his name on it. Do you know how long that took me to make?':null]);
+ const sf=startFight;startFight=function(enc){if(typeof enc==='string')enc=Object.assign({id:enc},FIGHTS[enc]);if(enc.id==='third'&&!enc._f){const o=enc.onRound;enc=Object.assign({},enc,{_f:1,onRound:r=>{o&&o(r);if(r===2&&fed()>0&&CB){const u=CB.units.find(u=>u.hero===G.hero&&alive(u));if(u){slopRow(u,fed());glitch(2,.7);CB.call={s:'HE PULLS ON WHAT YOU TOOK',who:'',col:'#f048c8',sub:fed()+' SLOP IN YOUR ROW. THE SLIVER ANSWERS TO HIM TOO.',t:2.6}}}}})}return sf(enc)};
+ const of=finish;finish=function(kind){of(kind);if(!ENDING)return;const L=ENDING.L,add=[];if(fed()>=3)add.push((G.hero==='will'?'Will':'Erin')+' still blinks in time with something, now and then. It passes. The other one counts the days it does not happen. They are getting longer.');else if(fed()>0)add.push('The sliver came out on Day 103, by itself, like a splinter. Louie buried it. He did not need to be asked.');
+  if((G.buried||0)>0)add.push('There '+(G.buried>1?'are '+G.buried+' holes':'is one hole')+' in the valley that nobody is to dig up. Louie has put his name on '+(G.buried>1?'them':'it')+'.');if(add.length){let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;L.splice(i,0,...add)}}}

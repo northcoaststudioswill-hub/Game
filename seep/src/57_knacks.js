@@ -1,7 +1,7 @@
 /* =====================================================================
-   THE SEEP: knacks, know-how, sparks, breathers.
+   THE SEEP: tricks, know-how, sparks, breathers.
    The party-RPG layer, in this valley's words:
-   - KNACKS: one pick every second level. Small permanent edges.
+   - TRICKS: one pick every second level. Small permanent edges.
    - KNOW-HOW: what each person actually knows. With the right person in
      the party a tagged line opens before a fight, and you start ahead.
    - SPARKS: earned by sitting with people and finding things. Spend one
@@ -44,16 +44,16 @@ Object.assign(M,{nudge:{id:'nudge',n:'NUDGE',t:'PEB',k:'b',rng:18,sh:'one',dmg:1
  const ra=restAll;restAll=function(){ra();if(G)G.breath=2};
  /* ---- picking a knack ---- */
  function knackMenu(id,page){const H=HEROES[id],own=knacksOf(id),all=Object.keys(KNACKS).filter(k=>!own.includes(k)&&(!/^sig_/.test(k)||k==='sig_'+id)).sort((a,b)=>(/^sig_/.test(b)?1:0)-(/^sig_/.test(a)?1:0)),p=(page||0)%Math.max(1,Math.ceil(all.length/3)),show=all.slice(p*3,p*3+3);
-  return[['',H.n+' has learned something. Level '+G.roster[id].lv+'. '+knackPts(id)+' knack'+(knackPts(id)>1?'s':'')+' to pick.'+(own.length?' Already has: '+own.map(k=>KNACKS[k][0]).join(', ')+'.':'')],
+  return[['',H.n+' has learned a new trick. Level '+G.roster[id].lv+'. '+knackPts(id)+' trick'+(knackPts(id)>1?'s':'')+' to pick.'+(own.length?' Already has: '+own.map(k=>KNACKS[k][0]).join(', ')+'.':'')],
    {q:show.map(k=>({t:KNACKS[k][0]+'  ·  '+KNACKS[k][1],do:()=>{G.knack=G.knack||{};(G.knack[id]=G.knack[id]||[]).push(k);const s=heroStats(id);G.roster[id].hp=Math.min(s.mhp,G.roster[id].hp+(k==='bark'?12:0));toast(H.n+':  '+KNACKS[k][0],3);SFX.win();saveRun();syncParty&&syncParty();runTalk(knackTalk())}})).concat(all.length>3?[{t:'Show me others.',do:()=>runTalk(knackMenu(id,p+1))}]:[],[{t:'Later.',go:'x'}])},{end:1},{l:'x'}]}
  function knackTalk(){const ready=Object.keys(G.roster).filter(id=>knackPts(id)>0),inP=ready.filter(id=>G.party.includes(id)),list=inP.concat(ready.filter(id=>!inP.includes(id))).slice(0,3);
-  if(!ready.length){const have=G.party.map(id=>HEROES[id].n+': '+(knacksOf(id).map(k=>KNACKS[k][0]).join(', ')||'none yet')).join('.  ');return[['','KNACKS. One pick every second level. '+have+'.'],['','KNOW-HOW in the party: '+G.party.map(id=>HEROES[id].n+' ['+(KNOW[id]||[]).join(', ')+']').join('  ')+'. The right person opens the right line.'],{end:1},{l:'x'}]}
-  return[['',ready.length+' of your people have a knack to pick.'],{q:list.map(id=>({t:HEROES[id].n+'  ('+knackPts(id)+' to pick)',do:()=>runTalk(knackMenu(id,0))})).concat([{t:'Later.',go:'x'}])},{end:1},{l:'x'}]}
+  if(!ready.length){const have=G.party.map(id=>HEROES[id].n+': '+(knacksOf(id).map(k=>KNACKS[k][0]).join(', ')||'none yet')).join('.  ');return[['','TRICKS. Louie started it. One new trick every second level. '+have+'.'],['','KNOW-HOW in the party: '+G.party.map(id=>HEROES[id].n+' ['+(KNOW[id]||[]).join(', ')+']').join('  ')+'. The right person opens the right line.'],{end:1},{l:'x'}]}
+  return[['',ready.length+' of your people are ready for a new trick.'],{q:list.map(id=>({t:HEROES[id].n+'  ('+knackPts(id)+' to pick)',do:()=>runTalk(knackMenu(id,0))})).concat([{t:'Later.',go:'x'}])},{end:1},{l:'x'}]}
  function breather(){if(!(G.breath>0)){toast('NO BREATHERS LEFT. REST AT THE LANTERN.',2);SFX.no();return}G.breath--;for(const id of G.party){const s=heroStats(id),R0=G.roster[id];R0.hp=Math.min(s.mhp,R0.hp+Math.ceil(s.mhp/2));R0.light=Math.min(s.mlight,R0.light+Math.ceil(s.mlight/2));if(R0.wilt.length)R0.wilt.pop()}
   toast('A BREATHER. Half health back, half the light, one sprout stands up.  ('+G.breath+' LEFT)',3.4);SFX.heal();saveRun()}
  const qw=quickWheel;quickWheel=function(){const w=qw(),n=Object.keys(G.roster).filter(id=>knackPts(id)>0).length;if(G.breath===undefined)G.breath=2;
-  w.splice(2,0,{n:'KNACKS',col:'#f0c020',sub:n?n+' READY':'',d:'Pick a knack for anyone who has levelled. See who knows what.',go:()=>{WHEEL=null;runTalk(knackTalk())}},{n:'BREATHER',col:'#58c8f0',sub:'×'+G.breath,d:'A short rest. Half health and light back. Two between rests at the Lantern.',dis:G.breath>0?'':'NONE LEFT. REST AT THE LANTERN.',go:()=>{WHEEL=null;breather()}});return w};
- const eh=exploreHUD;exploreHUD=function(){eh();if(!G||MODE!=='explore')return;const n=Object.keys(G.roster).filter(id=>knackPts(id)>0).length;if(n&&(TIME%6)<4)ctext('KNACK READY  ·  OPEN THE WHEEL  ›  KNACKS',VH-58,1,'#f0c020',1)};
+  w.splice(2,0,{n:'TRICKS',col:'#f0c020',sub:n?n+' READY':'',d:'Teach a new trick to anyone who has levelled. See who knows what.',go:()=>{WHEEL=null;runTalk(knackTalk())}},{n:'BREATHER',col:'#58c8f0',sub:'×'+G.breath,d:'A short rest. Half health and light back. Two between rests at the Lantern.',dis:G.breath>0?'':'NONE LEFT. REST AT THE LANTERN.',go:()=>{WHEEL=null;breather()}});return w};
+ const eh=exploreHUD;exploreHUD=function(){eh();if(!G||MODE!=='explore')return;const n=Object.keys(G.roster).filter(id=>knackPts(id)>0).length;if(n&&(TIME%6)<4)ctext('NEW TRICK READY  ·  OPEN THE WHEEL  ›  TRICKS',VH-58,1,'#f0c020',1)};
  /* ---- know-how: a tagged line before the fight ---- */
  const E={bed:[['GARDEN','They are petunias under the teeth. Petunias hate being stared at.','erin','Stare them down. All three. They wilt a bit when you do.','hp'],['NOSE','Let the dog go first.','louie','SNIFF. BORK!! (He has told them what he thinks. They are rattled.)','blind']],
   pipes:[['PLUMBING','Those are half-inch compression fittings. Find the stopcock.','marcus','Bro. Quarter turn. Now they got no pressure. Now they are just wet.','wet'],['CODE','It is a loop. Pipes that feed themselves. Break the loop.','will','Off by one. It is always off by one. There: they have to start again.','stun']],

@@ -90,7 +90,7 @@ seep/
     54_notes.js   the other mornings: seven notes Will and Erin left themselves
     55_town.js    THE HEARTHSIDE LEAF (reactive newspaper), Derek's lamp, Day 102 epilogues
     56_marcus.js  Marcus's comments and clouds, THE ORACLE'S LEDGER, cloud shadows / butterflies / ground
-    57_knacks.js  knacks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
+    57_knacks.js  tricks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -240,11 +240,11 @@ David has something to say about cutlery. New writing, Will's to keep or strike.
   is up", from the other side) and David starts blinded and hits softer. New lore, Will's to keep or strike.
 - **Weather**: soft light/dark ground patches, flower drifts, cloud shadows, butterflies and drifting petals outdoors.
 
-### Knacks, know-how, sparks, breathers (`57_knacks.js`)
+### Tricks, know-how, sparks, breathers (`57_knacks.js`)
 
 The party-RPG layer, in this valley's words.
 
-- **Knacks** (feats): one pick every second level, from the wheel (KNACKS). Ten general ones (`KNACKS`: THICK BARK,
+- **Tricks** (feats; `KNACKS`/`G.knack` in code): one pick every second level, from the wheel (TRICKS). Ten general ones (`KNACKS`: THICK BARK,
   LONG LEGS, SHARP ELBOWS, HIT THE WET ONE, SECOND BREAKFAST...) and a signature each for Will, Erin, Louie,
   Marcus, Grok, Fable and Astra (IT WORKS ON MY MACHINE, HR IS ME, FINAL BOSS, DOUBLE OR NOTHING, ZERO TAKES,
   THE PAGE THAT SAYS NO, THIRTY SECONDS). Stored in `G.knack[id]`; applied in wrapped `heroStats`, `calcDmg`,
