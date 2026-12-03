@@ -129,6 +129,19 @@ body.paint-tide .btn[data-act="paint"] { background: radial-gradient(circle at 4
 .choice:hover, .choice.sel { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); color: var(--gold); }
 
 /* ---- a page: the story's still moments, laid over the world like a page of her journal */
+#thought { position: absolute; left: 50%; bottom: 92px; translate: -50% 8px; max-width: min(560px, 62vw); padding: 6px 16px 7px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s, translate .7s; }
+#thought.show { opacity: 1; translate: -50% 0; }
+#thought span { font: italic 16px/1.4 var(--body); color: #f6efff; text-shadow: 0 1px 2px rgba(10,6,24,.9), 0 0 14px rgba(40,24,80,.85); }
+#thought span::before { content: '\201C'; opacity: .55; margin-right: 2px; } #thought span::after { content: '\201D'; opacity: .55; margin-left: 2px; }
+body.talking #thought { opacity: 0; }
+.m-sketch { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.m-sketch figure { margin: 0; padding: 6px 6px 4px; background: linear-gradient(176deg, #f4ead2, #e2d3ae); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.35); transform: rotate(var(--r, 0deg)); cursor: pointer; color: #3a2c3a; }
+.m-sketch img { display: block; width: 100%; aspect-ratio: 480/220; object-fit: cover; border-radius: 2px; }
+.m-sketch figcaption { font: 700 9px var(--display); letter-spacing: .12em; margin-top: 4px; text-align: center; }
+.m-sketch figure p { display: none; margin: 6px 4px 2px; font: italic 13px/1.4 var(--body); }
+.m-sketch figure.big { position: fixed; z-index: 50; left: 50%; top: 50%; width: min(640px, 88vw); translate: -50% -50%; transform: rotate(-0.6deg); padding: 12px 12px 10px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.m-sketch figure.big p { display: block; } .m-sketch figure.big figcaption { font-size: 12px; }
+.m-sketch .blank { aspect-ratio: 480/220; display: grid; place-items: center; border: 1.5px dashed rgba(90,70,80,.35); border-radius: 2px; font: italic 11px var(--body); opacity: .7; }
 #page { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,4,12,.55); pointer-events: auto; }
 #page.show { display: grid; }
 #page .sheet { width: min(620px, 90vw); padding: 26px 30px 22px; background: linear-gradient(176deg, #f4ead2, #e0d0aa); color: var(--paper-ink); text-align: center;
@@ -341,6 +354,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
   <div id="area"><h2></h2><p></p></div>
   <div id="prompt"></div>
   <div id="toast"></div>
+  <div id="thought"><span></span></div>
   <div id="hitmark"></div><div id="lockinfo"><b></b><span><i></i></span></div><div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
   <div id="boss"><b></b><span><i></i></span></div>

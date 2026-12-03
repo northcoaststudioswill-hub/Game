@@ -46,6 +46,25 @@
     for (const sd of [-1, 1]) { for (let k = 0; k < 3; k++) { const sp = M(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 5), '#5a4030', { ink: false }); sp.rotation.z = sd * 0.25; put(sp, sd * (HALF - 0.8) - sd * k * 0.3, -2.7, Y + 1.15);
         const tip = M(new THREE.ConeGeometry(0.05, 0.25, 4), '#c8c8d8', { ink: false }); tip.rotation.z = sd * 0.25; put(tip, sd * (HALF - 0.8) - sd * k * 0.3 - sd * 0.3, -2.7, Y + 2.35); }
       for (let k = 0; k < 3; k++) { const sh = M(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 14), ['#4a2e7a', '#6a6a7a', '#7a3a3a'][k], { inkW: 0.5 }); sh.rotation.set(Math.PI / 2 - 0.2, 0, 0); put(sh, sd * (HALF - 2.2) + k * 0.55 * -sd, -2.75, Y + 0.45); } }
+    // ---- the stone itself: each merlon capped and stepped, snow on the tops and drifted at their feet, an arrow slit
+    // in every other one, moss in the joints; a worn path down the middle of the walk, warm pools of firelight under
+    // the braziers, lanterns hung along the rail between the banners (all flat or out of the way of a fight)
+    { const deco = new THREE.Group(); scene.add(deco); const put = (o, lx, z, y, r) => { o.position.set(WX + lx, y || 0, z); if (r) o.rotation.y = r; deco.add(o); return o; };
+      const snow = '#eef0fa', capC = '#8a84a0';
+      let i = 0; for (let x = -HALF - 1; x <= HALF + 1; x += 1.6, i++) {
+        const cap = M(new THREE.BoxGeometry(1.04, 0.12, 0.62), capC, { inkW: 0.4 }); put(cap, x, 3.05, Y + 1.36);
+        const sn = M(new THREE.BoxGeometry(0.92, 0.1, 0.5), snow, { ink: false }); put(sn, x + (S.rnd(i) - 0.5) * 0.06, 3.05, Y + 1.47);
+        const dr = M(new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), snow, { ink: false }); dr.scale.set(1.1 + S.rnd(i + 9) * 0.6, 0.22, 0.55); put(dr, x + 0.8, 2.7, Y);
+        if (i % 2 === 0) { const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.62), new THREE.MeshBasicMaterial({ color: '#120c1e' })); put(sl, x, 2.79, Y + 0.72, Math.PI); const sl2 = sl.clone(); put(sl2, x, 3.31, Y + 0.72); }
+        if (i % 3 === 1) { const ms = M(new THREE.BoxGeometry(0.5, 0.08, 0.06), '#4a5a4a', { ink: false }); put(ms, x + 0.1, 2.79, Y + 0.12); } }
+      for (let x = -HALF; x <= HALF; x += 2.3) { const dr = M(new THREE.SphereGeometry(0.4, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), snow, { ink: false }); dr.scale.set(1.4, 0.18, 0.45); put(dr, x + S.rnd(x + 50) * 0.8, -2.8, Y); }
+      const path = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 2, 1.5), new THREE.MeshBasicMaterial({ color: '#a89ab8', transparent: true, opacity: 0.22, depthWrite: false })); path.rotation.x = -Math.PI / 2; put(path, 0, -0.3, Y + 0.015);
+      for (const x of [-16, -8, 0, 8, 16]) { const pool = new THREE.Mesh(new THREE.CircleGeometry(1.8, 24), new THREE.MeshBasicMaterial({ color: '#ff9a48', transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; put(pool, x, -1.8, Y + 0.02); }
+      for (const x of [-8, 0, 8]) { const hook = M(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 5), '#2a2034', { ink: false }); put(hook, x, -3.05, Y + 1.25);
+        const arm = M(new THREE.BoxGeometry(0.04, 0.04, 0.5), '#2a2034', { ink: false }); put(arm, x, -2.85, Y + 1.78);
+        const lan = M(new THREE.CylinderGeometry(0.12, 0.1, 0.26, 6), '#3a2c3a', { inkW: 0.4 }); put(lan, x, -2.62, Y + 1.56); const gl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), S.gfx.glow('#ffd890')); put(gl, x, -2.62, Y + 1.56);
+        if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ffc070', 1.6, 0.5), x, -2.62, Y + 1.56); }
+      S.gfx.mergeStatic(deco); }
     // the city behind, lit; the dark north in front, and far off a cold glitter where the glass is waking
     for (let i = 0; i < 22; i++) { const x = -40 + i * 3.8, h = 5 + (i * 37 % 9), z = -12 - (i * 13 % 5) * 3, b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 0.9); put(b, x, z, h / 2 - 2);
       for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#ffd27a')); put(wl, x - 0.6 + k * 1.2, z + 1.62, h - 4 - k); } }

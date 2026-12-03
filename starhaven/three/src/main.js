@@ -27,7 +27,7 @@
   }
   async function start() {
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
-    for (const k of ['sparks', 'errands', 'hubMet', 'found', 'bonds', 'cp', 'hub', 'choices', 'toldSpark', 'puzzles']) S.save.put(k, null);   // a new story: what she did last time is gone (the chapters she reached stay open)
+    for (const k of ['sparks', 'errands', 'hubMet', 'found', 'bonds', 'cp', 'hub', 'choices', 'toldSpark', 'puzzles', 'thoughts']) S.save.put(k, null); if (S.wren) S.wren.reset();   // a new story: what she did last time is gone (the chapters she reached stay open)
     if (!S.ui.howtoSeen()) await S.ui.howto();   // the first time: how to play, for whatever she is being played with
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
     S.story.begin();
@@ -87,7 +87,7 @@
     if (S.dev) { dt *= S.dev.scale(); S.dev.frame(dt); }   // the dev menu's game speed and switches
     S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
-      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); if (!(S.dev && S.dev.frozen())) S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.siege.tick(gdt); S.side.tick(dt); S.air.tick(dt); S.vault.tick(dt); S.tide.tick(gdt); S.house.tick(gdt);
+      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); if (!(S.dev && S.dev.frozen())) S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt); S.ash.tick(gdt); if (S.wren) S.wren.tick(gdt); S.ring.tick(gdt); S.lib.tick(gdt); S.tether.tick(gdt); S.roofs.tick(gdt); S.wall.tick(gdt); S.siege.tick(gdt); S.side.tick(dt); S.air.tick(dt); S.vault.tick(dt); S.tide.tick(gdt); S.house.tick(gdt);
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);

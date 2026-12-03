@@ -163,6 +163,21 @@ inside it) and works offline.
   keeps the fires out and the people in the square, and once the Herald has come it starts at the gate. Chapter 3's
   ending now goes straight on to it.
 
+## Wren herself
+
+- **Her thoughts.** The first time she reaches a place she thinks something about it, a line in her own voice along
+  the bottom of the screen that stops nothing (the log keeps it). Standing quiet a while she may think again:
+  about the place, about Nessa and Lissa, or about what she chose earlier (what she painted for Rowan, what she gave
+  in the Weighing, what she said on the roof). No thought comes twice.
+- **Her moments.** Left to herself she cups her hands and blows on them in the cold, frames the view between her
+  fingers like a painter, tucks her hair back, and (once she carries the debt) turns her wrist to look at the stars
+  round it.
+- **Her sketchbook.** The back half of Nessa's debt ledger, torn off along the spine. Stand still somewhere she has
+  not drawn and SKETCH the view is offered (never over anything else there is to do): she takes out the book and
+  draws what is in front of her, which comes out as a page of pencil and pale wash with what she wrote under it.
+  Fifteen places, one page each (the Night of Glass is a page of its own); every third page wakes a spark. The
+  journal keeps the book; tap a page to see it large with her note.
+
 ## The interface
 
 - **Learning the controls:** the first time each move matters, a small card shows it for your device (walk, look,
@@ -278,6 +293,7 @@ node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, sta
 node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the real interface; writes report.html
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/siege.js OUT_DIR      # Chapter 4: packs, a cocoon cut open, rain on a fire, progress kept, the Herald from gate to end
+node starhaven/three/tests/wren.js OUT_DIR       # Wren: a thought on arriving, SKETCH offered, the page drawn and kept, the journal's book, idle moments
 node starhaven/three/tests/walk.js OUT_DIR [part ...]   # walk audit: a bot wanders each map; odd stops, falls, bare colliders, a top-down map per part (SEG=n walks)
 node starhaven/three/tests/views.js OUT_DIR [part ...]  # four eye-level views and one from above per map, for judging detail
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names

@@ -58,7 +58,9 @@
         if (S.story.sparkCount && S.story.sparkCount()) { const n = S.story.sparkCount(), G = S.story.GIFTS, nx = G.find(g => n < g[0]); choices.push('Her borrowed light: ' + n + ' sparks woken' + (nx ? ' (' + nx[0] + ' for the next gift)' : '') + '. ' + G.filter(g => n >= g[0]).map(g => '&#10022; ' + g[1].charAt(0).toUpperCase() + g[1].slice(1) + '\'s gift').join(', ')); }
         if (S.story.errands) for (const [name, st] of S.story.errands()) choices.push('Errand: ' + name + (st === 2 ? ' &#10003;' : ' (in hand)'));
         if (S.story.hubMet && S.story.hubMet()) choices.push('In the city with the Five: ' + S.story.hubMet() + ' of 6'); if (got.length) choices.push('Evenings in the Five\'s house: ' + got.join(', ') + '.'); }
-      return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
+      let book = ''; if (S.wren) { const P = S.wren.PAGES, pg = S.wren.pages, keys = S.wren.order, n = keys.filter(k => pg[k]).length;
+        book = '<h4>HER SKETCHBOOK (' + n + ' of ' + keys.length + ')</h4>' + (n ? '<div class="m-sketch">' + keys.map((k, i) => pg[k] ? `<figure data-sketch="${k}" style="--r:${((i * 37) % 5 - 2) * 0.6}deg">${pg[k].img ? `<img src="${pg[k].img}" alt="">` : '<div class="blank">(the page is too full to keep)</div>'}<figcaption>${esc(P[k][0])}</figcaption><p>${esc(P[k][1])}</p></figure>` : '').join('') + '</div>' : '<p class="m-none">Nothing drawn yet. Stand still somewhere, and she may want to draw it.</p>'); }
+      return book + sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
     }
     if (M.tab === 'controls') return '<div class="m-ctrl">' + S.ui.controlsHTML(M.dev || S.input.device || 'keys') + '</div>';
     if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
@@ -190,6 +192,7 @@
     const card = $('menu').querySelector('.card');
     card.addEventListener('input', e => { if (e.target.id === 'fb-note') { M.note = e.target.value; const pre = $('fb-report'); if (pre) pre.textContent = M.report(); } });
     $('menu').addEventListener('click', e => {
+      { const fg = e.target.closest('figure[data-sketch]'); if (fg) { e.stopPropagation(); const was = fg.classList.contains('big'); document.querySelectorAll('.m-sketch figure.big').forEach(q => q.classList.remove('big')); if (!was) fg.classList.add('big'); S.audio.sfx('ui'); return; } }
       const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') S.ui.menu(false); return; }
       e.stopPropagation();
       if (b.dataset.tab) { M.tab = b.dataset.tab; M.navI = 0; S.audio.sfx('ui'); M.render(); }

@@ -1100,6 +1100,18 @@
       else if (ex === 'shy') { set('shR', -0.25, 0.5, 0.15); set('shL', -0.25, -0.5, -0.15); set('elR', -0.9); set('elL', -0.9); set('neck', 0.25, 0.25, 0.1); }   // hands together, looking away
       else if (ex === 'worry') { set('shR', -0.9, 0.45, 0); set('elR', -2.0); set('neck', 0.1, 0, 0.12); }   // a hand worrying at her collar
     }
+    // ---- left to herself, standing still: the small things she does when nobody needs anything of her (S.wren
+    // picks them): cupping her hands to blow on them; framing the view between her fingers like a painter; turning her
+    // left wrist to look at the stars round it; tucking her hair back; the sketchbook out, her pencil going
+    const ia = a.idleAct;
+    if (ia && !moving && (a.mode === 'idle' || a.mode === 'talk')) {
+      const w = Math.sin(st.t * 2.1) * 0.5 + 0.5;
+      if (ia === 'warm') { set('shR', -1.1, 0.7, 0.05); set('shL', -1.25, -0.85, -0.05); set('elR', -2.35); set('elL', -2.45); set('wrR', 0.2, 0, 0); set('wrL', 0.2, 0, 0); set('neck', 0.14); set('head', 0.08 + w * 0.04); set('clavR', 0, 0, -0.08); set('clavL', 0, 0, 0.08); set('spine', 0.08); }
+      else if (ia === 'frame') { set('shR', -1.55, 0.12, 0); set('shL', -1.55, -0.12, 0); set('elR', -0.95); set('elL', -0.95); set('wrR', 0.3, 0, -0.7); set('wrL', 0.3, 0, 0.7); set('neck', -0.08, 0, 0.06 * Math.sin(st.t * 0.9)); set('head', -0.05, 0, 0.1); lean -= 0.03; }
+      else if (ia === 'palm') { set('shL', -0.75, -0.35, -0.05); set('elL', -1.75); set('wrL', 0, -1.2, 0); set('neck', 0.32, -0.12, 0); set('head', 0.22, -0.18, 0); set('shR', 0.05, 0, -0.08); set('elR', -0.2 - w * 0.1); }
+      else if (ia === 'hair') { const k2 = Math.min(1, (st.t % 3.6) / 0.9); set('shR', -1.9 * Math.sin(k2 * Math.PI) - 0.25, 0.35, -0.55 * Math.sin(k2 * Math.PI)); set('elR', -2.3 * Math.sin(k2 * Math.PI) - 0.2); set('head', 0, 0, -0.14 * Math.sin(k2 * Math.PI)); }
+      else if (ia === 'sketch') { set('shL', -0.7, -0.25, 0); set('elL', -1.55); set('wrL', 0, -0.6, 0.2); set('shR', -0.65, 0.35, 0); set('elR', -1.7 - Math.sin(st.t * 9) * 0.06); set('wrR', Math.sin(st.t * 13) * 0.18, 0, Math.cos(st.t * 7) * 0.12); set('neck', 0.38, -0.08, 0); set('head', 0.2 + Math.sin(st.t * 0.7) * 0.05, -0.1, 0); set('spine', 0.1); }
+    }
     // ---- in a scene, listeners turn their heads to whoever is speaking (and the speaker to whoever they speak to)
     if (a.lookAt && !moving) {
       const d = S.angDiff(yaw, Math.atan2(a.lookAt.x - gp.x, a.lookAt.z - gp.z)), dd = S.clamp(d, -1.1, 1.1), up = S.clamp((a.lookAt.y + 1.4 - gp.y - H * 0.92) * 0.15, -0.3, 0.3);
