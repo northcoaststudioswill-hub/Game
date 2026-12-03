@@ -156,7 +156,7 @@
     if (L.mantle) {   // a mantle round her shoulders, open at the throat, with a hem of trim: it gives the cloak depth from every side
       const R = shW * 1.3, t0 = Math.asin(Math.min(0.9, H * 0.05 / R)), gap = 0.5, mg = new THREE.SphereGeometry(R, 32, 10, Math.PI / 2 + gap, Math.PI * 2 - gap * 2, t0, Math.PI * 0.5 - t0 + 0.12);
       const sy = 0.62, sz = H * 0.085 / R, mm = new THREE.Mesh(mg, clothMat(L.cloak, L.trim)); mm.scale.set(1, sy, sz); mm.position.y = torsoLen * 1.02 - R * sy * Math.cos(t0); mm.castShadow = true;
-      S.gfx.ink(mm, 0.6); J.spine.add(mm); J.mantle = mm;
+      S.gfx.ink(mm, 0.6); J.spine.add(mm); J.mantle = mm; J.mantleRest = mg.attributes.position.array.slice(); J.mantleArm = armR * (fem ? 1.45 : 1.2) * 1.14;   /* the mantle lies over her arms: see fitMantle */
       const cl = M(new THREE.TorusGeometry(H * 0.011, H * 0.0035, 6, 14), L.buckle || L.trim, { inkW: 0.4 }); cl.position.set(0, torsoLen * 0.93, H * 0.062); J.spine.add(cl);   // the clasp, a gold ring with a stone
       const st = new THREE.Mesh(new THREE.SphereGeometry(H * 0.006, 8, 6), S.gfx.glow(L.lining || '#c04050')); st.position.copy(cl.position); J.spine.add(st);
     }
@@ -338,6 +338,23 @@
   // the bow in her hand: upright (canted a little), its belly toward the target, the grip in her left fist; the string
   // comes back to her right hand as she draws, and an arrow lies on it from the nock to past the grip
   const _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bx = V(), _by = V(), _bz = V(), _bp = V(), _gq = new THREE.Quaternion();
+  // The mantle is one stiff shape on her chest, and an arm lifted to draw or to cut used to come straight through it.
+  // Each frame it is laid back over her arms: any part of it that would be inside an upper arm or a forearm is moved
+  // out to the arm's surface, and the cloth just round it is eased out with it so there is no crease.
+  const _fmI = new THREE.Matrix4(), _ma = new THREE.Vector3(), _mb = new THREE.Vector3();
+  function fitMantle(J) {
+    const mm = J.mantle, rest = J.mantleRest, pos = mm.geometry.attributes.position, arr = pos.array, sx = mm.scale.x, sy = mm.scale.y, sz = mm.scale.z, oy = mm.position.y, r0 = J.mantleArm;
+    _fmI.copy(J.spine.matrixWorld).invert(); const caps = [];
+    for (const n of ['R', 'L']) { const sh = J['sh' + n], el = J['el' + n], wr = J['wr' + n]; if (!sh || !el) continue;
+      const a = _ma.setFromMatrixPosition(sh.matrixWorld).applyMatrix4(_fmI).clone(), b = _mb.setFromMatrixPosition(el.matrixWorld).applyMatrix4(_fmI).clone(); caps.push([a, b, r0, 0.32]);   /* wider at the shoulder's cap than at the elbow */
+      if (wr) caps.push([b, _ma.setFromMatrixPosition(wr.matrixWorld).applyMatrix4(_fmI).clone(), r0 * 0.8]); }
+    for (let i = 0; i < arr.length; i += 3) { let x = rest[i] * sx, y = rest[i + 1] * sy + oy, z = rest[i + 2] * sz;
+      for (const [a, b, rc, tap] of caps) { const vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z, l2 = vx * vx + vy * vy + vz * vz || 1e-9, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy + (z - a.z) * vz) / l2));
+        const r = rc * (1 + (tap || 0) * (1 - t)), dx = x - a.x - vx * t, dy = y - a.y - vy * t, dz = z - a.z - vz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz), R2 = r * 1.6; if (d >= R2) continue;
+        const nd = r + (R2 - r) * (d / R2), k = d > 1e-6 ? nd / d : 0; if (k) { x = a.x + vx * t + dx * k; y = a.y + vy * t + dy * k; z = a.z + vz * t + dz * k; } else y += nd; }
+      arr[i] = x / sx; arr[i + 1] = (y - oy) / sy; arr[i + 2] = z / sz; }
+    pos.needsUpdate = true; mm.geometry.computeVertexNormals();
+  }
   function holdBow(fig, k, pitch) {
     const J = fig.J, b = J.bowM, H = fig.H, r = H * 0.42, yaw = fig.group.rotation.y;
     _bx.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));   // where she aims
@@ -1190,6 +1207,7 @@
     // ---- the simulated things: hair and cloth, after the body has been posed this frame
     fig.group.updateMatrixWorld(true);
     if (J.bowM && J.bowHeld >= 0) holdBow(fig, J.bowHeld, m === 'bow' ? (a.aimPitch || 0) : (a.lastPitch || 0));
+    if (J.mantle) fitMantle(J);
     const hcW = J.hc.clone().applyMatrix4(J.head.matrixWorld), hr = fig.J.headR * 1.12;
     const near = !S.gfx.camera || S.gfx.camera.position.distanceToSquared(gp) < 900;   // far away, hair and cloth hold still
     const cdt = Math.min(dt, 1 / 30);
