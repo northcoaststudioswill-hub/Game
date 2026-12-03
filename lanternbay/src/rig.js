@@ -133,6 +133,7 @@ function hairHat(b,L){const hc=L.hc||'#403020',h2=shade(hc,1.3),hat=L.hat,hC=L.h
   else if(a==='shades')b.box(0,4.7,4.9,7.4,1.9,.7,'#101018');
   else if(a==='beard'){b.box(0,1.9,3.5,6.6,3,2.8,hc,h2);b.box(-4,3,2,1.4,3.6,2.6,hc);b.box(4,3,2,1.4,3.6,2.6,hc)}
   else if(a==='longbeard'){b.box(0,1.6,3.6,6.4,3.4,2.6,hc,h2);b.cyl(0,-4.6,3.8,.4,3,6,5,hc,h2)}
+  else if(a==='kippah')b.sph(0,9.1,-1.2,3.5,1.3,3.5,8,4,'#c8ccd8','#f8f8f8');
   else if(a==='stache')b.box(0,2.6,4.9,4.4,1.1,.9,hc)}}
 function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let b;
  const P=(f)=>{b=new MB();f(b);return b.done()};

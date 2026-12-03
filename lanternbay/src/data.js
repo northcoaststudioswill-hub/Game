@@ -88,10 +88,12 @@ const CH=[
  look:{k:'blob',c:'#3f8a9a',c2:'#8adce8',hat:'crown',hatc:'#f8d030',s:1.2},
  sp:[{n:'BUBBLE',k:'shot',fx:'bubble',v:95,d:12,r:7},{n:'UNDERTOW',k:'pull',fx:'water'}],su:{n:'THE CROWN COMES DOWN',k:'pillar',fx:'crown'},
  q:['I DRANK YOUR LAKE, LITTLE LIGHT.','THE CROWN STAYS ON.','DOWN YOU GO.'],hurt:['MY CROWN.','GLUB.']},
-{id:'guard',n:'DOME GUARD',side:'PL',opp:'todd',tag:"KING'S ORDERS",col:'#687898',wpn:'halberd',pow:1.05,spd:.94,hp:108,home:'sunkeep',
- look:{skin:'#e8c0a0',hat:'helmet',hatc:'#8898b8',top:'#687898',top2:'#a8b8d8',bot:'#3a4460',acc:['plate']},
- sp:[{n:'HALT',k:'burst',fx:'voice'},{n:'SHIELD WALL',k:'dome'}],su:{n:'LOCKDOWN',k:'pillar',fx:'bar'},
- q:["HALT. KING'S ORDERS.",'THE DOME STAYS UP.','MOVE ALONG.'],hurt:['HALT!','HE IS GOING TO BE SO MAD AT ME.']},
+/* Ben Gvir, as he is in Knockout's WAR CRIMINAL scene (knockout.js, GVIR / GVIRQ): white kippah, dark hair, glasses, white shirt,
+   dark trousers, heavy build, and his two lines, which are things he has really said. Nothing else is put in his mouth. */
+{id:'gvir',n:'BEN GVIR',side:'PL',opp:'todd',tag:"WE'RE THE LANDLORDS HERE.",col:'#e8e8f0',wpn:'baton',pow:1.05,spd:.94,hp:108,home:'sunkeep',
+ look:{skin:'#e8b890',hair:'buzz',hc:'#2a2220',top:'#f4f4f4',bot:'#1c1c28',acc:['glasses','kippah'],w:1.15},
+ sp:[{n:'WE ARE IN CHARGE HERE',k:'burst',fx:'voice'},{n:'REMEMBER THAT',k:'dome'}],su:{n:'THE LANDLORDS',k:'pillar',fx:'bar'},
+ q:["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.',"WE'RE THE LANDLORDS HERE. REMEMBER THAT."]},
 {id:'elder',n:'THE ELDER',side:'PL',opp:'pappy',tag:'REMEMBERS THE FIRST LIGHT',col:'#a0a0c8',wpn:'cane',pow:.98,spd:.9,hp:98,home:'lantern',
  look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',dress:1,top:'#6868a0',top2:'#a0a0d8',bot:'#e0b898',acc:['longbeard']},
  sp:[{n:'OLD STORY',k:'cloud',fx:'sleep'},{n:'BACK IN MY DAY',k:'burst',fx:'voice'}],su:{n:'FIRST LIGHT',k:'beam',fx:'light'},
@@ -150,7 +152,7 @@ const CH=[
 {id:'soggy',n:'KING SOGGY',side:'MB',opp:'dking',tag:'DROWNED KING. FORGOT HE COULD STAND.',col:'#3878b8',wpn:'noodle',pow:1.06,spd:.92,hp:108,home:'pier',
  look:{skin:'#88b8d8',hair:'long',hc:'#285878',hat:'crown',hatc:'#c8b048',top:'#3878b8',bot:'#284868',acc:['beard'],s:1.06},
  sp:[{n:'I DRANK YOUR LAKE',k:'shot',fx:'bubble',v:100,d:12,r:7},{n:'UNDERTOW',k:'pull',fx:'water'}],su:{n:'FORGOT HE COULD STAND',k:'geyser',fx:'water'}},
-{id:'todd',n:'OFFICER TODD',side:'MB',opp:'guard',tag:'DOME GUARD. NOT SURE ABOUT ANY OF IT.',col:'#58783a',wpn:'baton',pow:.98,spd:1,hp:100,home:'hall',
+{id:'todd',n:'OFFICER TODD',side:'MB',opp:'gvir',tag:'DOME GUARD. NOT SURE ABOUT ANY OF IT.',col:'#58783a',wpn:'baton',pow:.98,spd:1,hp:100,home:'hall',
  look:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',hat:'helmet',hatc:'#486830',top:'#58783a',bot:'#58783a',s:.96},
  sp:[{n:'HALT',k:'burst',fx:'voice'},{n:'I THINK',k:'dome'}],su:{n:"MAYOR'S ORDERS",k:'pillar',fx:'cone'}},
 {id:'pappy',n:'PAPPY',side:'MB',opp:'elder',tag:'REMEMBERS WHEN THIS WAS THREE TENTS.',col:'#a0a0b0',wpn:'walker',pow:1,spd:.88,hp:98,home:'hall',
@@ -174,7 +176,7 @@ const MIRROR={will:['YOU ARE ME WITH A BUZZ CUT.','WORKS ON MY MACHINE. YOU ARE 
  mama:['I HAVE BEEN UP SINCE 4.','SO HAVE I. WITH A BOOB OUT.'],corbin:['CAN I GET A KISS?','...YOU GONNA FINISH THAT?'],derek:['I DRIVE THE VAN.','YEP.'],
  gasguy:['TWO STARS.','WOULD NOT RECOMMEND.'],nexx:['THIS IS CONTENT.','BET. FILMING IT.'],ranger:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.'],
  scout:["SHH. SOMETHING'S WATCHING.",'WRITING THAT DOWN.'],thorn:['...OH. HELLO, SMALL ONE.','I HAVE FORGOTTEN WHO ASKED ME.'],dking:['I DRANK YOUR LAKE, LITTLE LIGHT.',"OH. I CAN DO THAT? I'D FORGOTTEN."],
- guard:["HALT. KING'S ORDERS.","HALT. MAYOR'S ORDERS. I THINK."],elder:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SPEAK UP. NO, NOT THAT MUCH.'],
+ gvir:['WE ARE IN CHARGE HERE.',"HALT. MAYOR'S ORDERS. I THINK."],elder:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SPEAK UP. NO, NOT THAT MUCH.'],
  bessie:['(BESSIE SURFACES. SLOWLY.)','FINE. BUT I AM GETTING A DRINK OUT OF THIS.'],oracle:['STILL ALIVE. HOW TEDIOUS.','I HAVE NEVER ONCE BEEN LATE. YOU ARE WELCOME.']};
 
 /* ---- the shared move list. Times in seconds at sword speed. ----

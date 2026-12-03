@@ -67,7 +67,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | SCOUT | SPYGLASS | FIELD NOTE, SOMETHING'S WATCHING / **THE CATALOGUE** | PIPER | BUG NET | WRITING THAT DOWN, CAUGHT ONE / **FIELD NOTES** |
 | OLD THORNBACK | CLAWS | THORN VOLLEY, SHELL UP / **OLD ROOTS** | BIG MERV | CLAWS | JUST WANTS TO BE WARM, SHELL / **HELLO, SMALL ONES** |
 | THE DROWNED KING | TRIDENT | BUBBLE, UNDERTOW / **THE CROWN COMES DOWN** | KING SOGGY | POOL NOODLE | I DRANK YOUR LAKE, UNDERTOW / **FORGOT HE COULD STAND** |
-| DOME GUARD | HALBERD | HALT, SHIELD WALL / **LOCKDOWN** | OFFICER TODD | FLASHLIGHT | HALT, I THINK / **MAYOR'S ORDERS** |
+| BEN GVIR | FLASHLIGHT | WE ARE IN CHARGE HERE, REMEMBER THAT / **THE LANDLORDS** | OFFICER TODD | FLASHLIGHT | HALT, I THINK / **MAYOR'S ORDERS** |
 | THE ELDER | CANE | OLD STORY, BACK IN MY DAY / **FIRST LIGHT** | PAPPY | WALKER | SPEAK UP, OLD STORY / **THREE TENTS AND A DREAM** |
 | BESSIE | FLIPPERS | TAIL SPLASH, DIVE / **THE DEEP END** | LINDA | HANDBAG | LEFT ON READ, SPLASH / **DIVORCED. THRIVING.** |
 | THE ORACLE | HOURGLASS STAFF | FORESIGHT, ON TIME / **YOUR HOUR IS UP** | MORT THE ORACLE | POCKET WATCH | I KNEW YOU'D SAY THAT, EIGHT SECONDS AGO / **NEVER ONCE LATE** |
@@ -93,7 +93,7 @@ Pick two opposites and the VS screen says so, and they have something to say to 
 
 ## What is canon and what is new
 
-- **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", and every Mistake Bay line (`src/lines.js`, copied from the show's cast files).
+- **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", every Mistake Bay line (`src/lines.js`, copied from the show's cast files), and Ben Gvir: his look and his two lines are the ones from Knockout's WAR CRIMINAL scene, and he says nothing else.
 - **The pairings** come from the show bible (`sitcom/docs/BIBLE.md`).
 - **New for this game:** the weapons, the 16 shared normal moves, move names for fighters who never had a move list (most of Mistake Bay, and the Rootdeep bosses), some of the banter between opposites, and the stage layouts. New move names are taken from each character's own lines where possible.
 - The heads and the engine are Rootdeep 64's, unchanged.
