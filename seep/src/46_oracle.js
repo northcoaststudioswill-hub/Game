@@ -17,8 +17,8 @@
  e_called:{n:'CALLED IN',t:'PEB',k:'a',sh:'line',len:170,wid:16,dmg:14,pull:34},
  e_sand:{n:'THE SAND RUNS OUT',t:'LUCKY',k:'a',rng:170,sh:'one',dmg:22},
  e_midnight:{n:'MIDNIGHT',t:'SLOP',k:'a',rng:0,sh:'circle',rad:90,dmg:11,sp:'slop2'},
- e_collect:{n:'COLLECTED',t:'PEB',k:'a',rng:20,sh:'one',dmg:13},
- e_ledger:{n:'ON ACCOUNT',t:'LUCKY',k:'a',rng:110,sh:'one',dmg:10,sp:'slop1'},
+ e_collect:{n:'COLLECTED',t:'PEB',k:'a',rng:20,sh:'one',dmg:9},
+ e_ledger:{n:'ON ACCOUNT',t:'LUCKY',k:'a',rng:110,sh:'one',dmg:7},
  e_erase:{n:'ERASED',t:'DEW',k:'a',rng:18,sh:'one',dmg:9},
  e_ruled:{n:'A NAME RULED THROUGH',t:'ZIP',k:'a',sh:'line',len:90,wid:10,dmg:9},
 };for(const id in N){const m=N[id];m.id=id;m.who='enemy';m.l=0;M[id]=m}}
@@ -127,7 +127,7 @@ function markerPos(){const c=curStep();if(!c||!c.s.at)return null;const[a,x,z]=c
 /* ---------- fights ---------- */
 delete FIGHTS.swarm;
 Object.assign(FIGHTS,{
- collect:{name:'THE ORACLE COLLECTS',tier:5,at:[0,290],foes:[['halloran',-40,170],['vey',50,150],['ossian',0,140],['clerk',-70,130],['dunmore',70,180]],music:'slop',win:()=>runTalk('collect_post')},
+ collect:{name:'THE ORACLE COLLECTS',tier:4,at:[0,290],foes:[['halloran',-40,170],['vey',50,150],['ossian',0,140],['clerk',-70,130],['dunmore',70,180]],music:'slop',win:()=>runTalk('collect_post')},
  shades:{name:'TEN SOULS',tier:6,at:[0,170],foes:[['shade0',-60,60],['shade1',60,60],['shade2',0,30],['shade3',-90,20],['shade4',90,20]],
   waves:[[['shade5',-70,40],['shade6',70,40],['shade7',0,10],['shade8',-40,70],['shade9',40,70]]],waveSay:['"NINE OF US DIE TODAY WHATEVER HAPPENS. MAKE IT TEN."'],music:'slop',win:()=>runTalk('shades_post')},
  third:{name:'YOUR HOUR IS UP',tier:6,at:[0,-120],foes:[['third',0,-256],['savepoint',-100,-230],['savepoint',100,-230],['savepoint',-60,-170],['savepoint',60,-170]],music:'slop',onRound:r=>calledIn(r),win:()=>runTalk('oracle_post')}});
