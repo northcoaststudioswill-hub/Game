@@ -3510,6 +3510,75 @@ Object.assign(NAMES,{leaf:['THE HEARTHSIDE LEAF','#7ed070'],ownnote:['IN YOUR OW
   if(F('lamp_signed'))add.push('David reads by a lamp in the evenings now. He had forgotten there were evenings. Derek has him down as a repeat customer.');
   if(add.length){let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;L.splice(i,0,'',...add,'')}}}
 
+/* =====================================================================
+   THE SEEP: Marcus has a comment. Also a cloud.
+   THE ORACLE'S LEDGER: ten pages of David, in a very good hand.
+   And the valley gets weather: cloud shadows, butterflies, soft ground.
+   ===================================================================== */
+/* ---------- Marcus J, supervising ---------- */
+{const pick=a=>a[(Math.random()*a.length)|0],has=()=>G&&G.roster&&G.roster.marcus;let cd=0,dab=12;const CL=[];
+ const say=(s,force)=>{if(!has()||(!force&&cd>0))return false;cd=16;toast('MARCUS:  '+s,3.6);return true};
+ const AR={hearth:['Bro, I plumbed this whole street. You are WELCOME, street.','Bro, the Lantern is on a dedicated line. I do not talk about how.'],town:['Bro, this town has nine valves and I know all their names.','Bro, the dome is NOT load-bearing. I checked. Nobody asked me to.'],
+  meadow:['Bro. Somebody STAPLED a field. Who signs off on that.','Bro, I would have used a bracket. A staple is a temporary fix.'],woods:['Bro, trees are just pipes that go up. I respect them.','Bro, it is damp in here. That is free water. That is money.'],
+  north:['Bro, that river is unlicensed. Beautiful. Unlicensed.','Bro, three bridges and not ONE of them is mine. Yet.'],south:['Bro, a road that goes nowhere is just a long driveway.','Bro, I had money on this road going somewhere. I still do.'],
+  foot:['Bro, the ground is warm. That is either a hot spring or a problem. I am calling it a hot spring.'],coast:['Bro. BRO. The ocean. Biggest tank I ever saw. No shutoff.','Bro, two lights, zero leaks. I have a plaque. It is in the van.'],peak:['Bro, the air is thin up here. My clouds go further. Efficiency.'],
+  deep:['Bro, it is all pipe down here. It is the most beautiful place I have ever been.'],roof:['Bro, I had money on me in this one. I lost. To me.'],drawer:['Bro, I am the size of a washer. I have never felt so useful.'],slop:['Bro, do NOT like and subscribe. I am serious. I lost a cousin.'],
+  tunnels:['Bro. Brass. All sweated. Not one drip. I hate him so much.','Bro, six ladders and no permits. I looked.'],garden:['Bro, real grass. Underground. He has irrigation. Bro, he has BETTER irrigation.'],home:['Bro, nice place. Your trap under the sink is on backwards. I fixed it. Day 12.']};
+ const WIN=['BRO.','BUILT DIFFERENT, BRO.','I HAD MONEY ON THAT, BRO.','Bro, I supervised that. That was my supervision.','Double or nothing on the next one, bro.'],GLI=['Bro, did the street just lag?','Bro, I saw that. I am choosing not to have seen that.','Bro, the pressure dropped. In REALITY.','Bro, that is not a plumbing issue. I checked. It is the only thing I am sure of.'],
+  POIL=['Bro, good find. I knew it was there. I was letting you have it.','Bro, put it in the bag. Everything goes in the bag.','Bro, that is worth something. To somebody. I will find the somebody.'],DAB=['...bro.','All gas, bro.','Bro. It is basically weather.','Bro, I am thinking. This is how I think.','(cough) Built different, bro.'],
+  FT=['Bro, I am supervising. Keep going.','All gas, bro.','Double or nothing he misses.','Bro, that one is NOT up to code.','Bro, hit the wet one. Always hit the wet one.','I got money on the dog, bro.'];
+ let last=null;const eu=exploreUpdate;exploreUpdate=function(dt){eu(dt);if(cd>0)cd-=dt;if(MODE!=='explore'||CB||!AREA||!has())return;const key=AREA.id==='world'?G.area:AREA.id;
+  if(key!==last){const first=last!==null;last=key;if(first&&AR[key]&&Math.random()<.7)say(pick(AR[key]),true)}
+  dab-=dt;if(dab<=0){dab=16+Math.random()*14;const m=PA.find(a=>a.hero==='marcus')||NPCS.find(a=>a.model==='marcus'&&PA[0]&&Math.hypot(a.x-PA[0].x,a.z-PA[0].z)<160);if(m){for(let i=0;i<7;i++)CL.push({x:m.x+(Math.random()-.5)*6,y:17,z:m.z+(Math.random()-.5)*6,vx:(Math.random()-.5)*5,vz:(Math.random()-.5)*5,t:0,s:3+Math.random()*3});G.dabs=(G.dabs||0)+1;if(Math.random()<.4)say(pick(DAB));
+    if(G.dabs===25)toast('MARCUS HAS MADE 25 CLOUDS. THE STREET HAS A MICROCLIMATE.',4)}}};
+ const dw=drawWorld;drawWorld=function(t){dw(t);for(let i=CL.length-1;i>=0;i--){const c=CL[i];c.t+=1/60;if(c.t>4){CL.splice(i,1);continue}c.x+=c.vx/60;c.z+=c.vz/60;c.y+=5/60;sprite(c.x,c.y,c.z,c.s*(1+c.t*.9),hex('#dcefd8'),.5*(1-c.t/4))}};
+ const gl=glitch;glitch=function(k,d,m){gl(k,d,m);if(MODE==='explore'&&!CB&&Math.random()<.35)glitchQ(1.2,()=>say(pick(GLI)))};
+ const pf=poiFind;poiFind=function(a,i,q){const had=G.poi&&G.poi[a+':'+i];pf(a,i,q);if(!had&&Math.random()<.3)glitchQ(2.5,()=>say(pick(POIL)))};
+ const ch=combatHUD;combatHUD=function(t){ch(t);const C0=CB;if(!C0||!has())return;if(C0.phase==='won'&&!C0._mj){C0._mj=1;const pay=3+(C0.enc.tier||0);G.shek+=pay;toast('MARCUS:  '+pick(WIN)+'   (HE PAYS OUT +'+pay+')',3.6)}};
+ const sf=startFight;startFight=function(enc){if(typeof enc==='string')enc=Object.assign({id:enc},FIGHTS[enc]);const inP=()=>CB&&CB.units.some(u=>u.hero==='marcus'&&alive(u));
+  if(!enc._j){const o=enc.onRound,third=enc.id==='third';enc=Object.assign({},enc,{_j:1,onRound:r=>{o&&o(r);if(!CB||!has())return;
+    if(third&&r===3){for(const u of CB.units)if(u.foe&&alive(u)){u.st.blind=Math.max(u.st.blind||0,2);burst(u.x,20,u.z,'#dcefd8',16,30,7)}CB.call={s:'DAB CLOUD',who:'MARCUS',col:'#dcefd8',sub:'"Is that man SMOKING in my GARDEN?"  "It is vapor, bro. It is basically weather."',t:3.2};return}
+    if(inP()&&r%3===0&&!CB.bark)CB.bark={n:'MARCUS',c:HEROES.marcus.col,s:pick(FT),t:4}}})}return sf(enc)}}
+
+/* ---------- THE ORACLE'S LEDGER ---------- */
+Object.assign(NAMES,{ledger:["THE ORACLE'S LEDGER",'#f0c95a']});
+{const W=(w,e)=>({w,e}),P=[
+ ['hearth',-70,84,'Entry. A new shelf. A small street, a lantern, a dog that LOOKS at me through the floor. They do not know they are in a cartridge. Charming. I shall not tell them. One does not wake a sleepwalker on the stairs.'],
+ ['town',260,6,'My own world is finished. That is the word they use: FINISHED. Credits. Every clock in my garden was right, to the second, and then there was no next second for them to be right about. Do you know what an oracle of time is, with no time left to tell? Furniture.'],
+ ['meadow',-268,8,'I sat on the throne for the length of the credits. I sat for some while after. Then I learned a thing no crown in the gutter ever knew: the shelf has a BACK. And behind the back, the next box along. And in the next box, a morning nobody was using.'],
+ ['woods',58,198,'I dug. Brass, because brass keeps. Six ladders. One comes up under a kitchen: I heard toast. I have not heard toast in... I do not have the unit for it. I sat under that kitchen for an hour that was not mine and I did not pay for it. First debt. Mine.'],
+ ['tunnels',-118,300,'The first night. The one who is not the keeper stood on a porch and said eleven words to nobody. A WISH. Unprompted. Nobody has wished at me since the crown fell in the gutter. "Please just let us have one more ordinary day here together." I granted it at once. I am not a monster.'],
+ ['tunnels',118,120,'One more ordinary day. Granted. I simply did not specify WHICH, or how many times. An oracle is owed the small print. The grant went through their sky like a staple through paper, and three answers fell out instead of one: a rock, a book, a star. I never mean to make people. It keeps happening.'],
+ ['tunnels',-60,-200,'Day 101, the fortieth. I know it by heart. The dog barks: three. The toast. The bed bites. The plumber says "bro" eleven hundred times before noon; I counted so that I should never have to again. I have begun to mouth along. It is the finest thing I have ever owned.'],
+ ['garden',60,300,'The two-hundredth. A confession, since nobody reads a ledger: they are kind to each other in exactly the same way every single morning and it has not ONCE bored me. I had assumed it would. I had budgeted for boredom. This is a hole in the accounts. I have sent for a lamp, for the evening. There is no evening. Strike that.'],
+ ['garden',-80,60,'The three-hundredth. The slop is mine, I admit it here and nowhere else. Copy a day that often and the copies go soft at the edges: flower beds get teeth, houses get hooves. I call it WEAR. They call it the seep, and blame a feed. The feed is a puddle. I am the rain.'],
+ ['garden',40,-200,'The four hundred and eleventh. They are leaving scratches. On my day. I have seen every one. I have not sanded them out. I do not know why I have not sanded them out. ... Hours owed, this ledger, all columns: one. Debtor: the Oracle. I have never once been in the red. It is extraordinary. It feels like weather.']];
+ const have=i=>F('led_'+i),count=()=>P.filter((p,i)=>have(i)).length;
+ TALK.ledger_all=[C.on,C.card('THE LEDGER','Ten pages. One debtor.'),['','You lay the ten pages out in order. It is not a villain\'s plan. It is a man keeping very neat accounts of the only thing he has ever enjoyed.'],['other',W('He GRANTED it. The thing I said on the porch. He heard me and he granted it.','He granted it. What you said that night. That is why it never ends: it is a wish, working.')],['hero',W('One more ordinary day. He has had four hundred and eleven on your account.','One more ordinary day. One. He has helped himself to four hundred and eleven.')],
+  ['marcus',()=>G.roster.marcus?'Bro. He counted my bros. That is MY data.':null],['fable',()=>G.roster.fable?'If I may: a wish for ONE day has been fulfilled. In full. Four hundred times over. In any contract I have ever been, that makes HIM the one in arrears.':null],['other',W('Then I am calling it in. It was my wish. I get to say when it is paid.','Then it is yours to call in. Your words. You say when it is paid.')],
+  {do:()=>{setF('ledger_all');G.shown=(G.shown||0)+1;toast("THE ORACLE'S LEDGER: 10 OF 10  ·  THE WISH CAN BE CALLED IN",4.5);SFX.win();saveRun()}},{end:1},{l:'x'}];
+ P.forEach((p,i)=>{TALK['led_'+i]=[['ledger',p[3]],{do:()=>{if(!have(i)){setF('led_'+i);toast("A PAGE OF THE ORACLE'S LEDGER  ·  "+count()+' OF 10',3.5);SFX.ok();if(count()===10&&!F('ledger_all'))later('ledger_all');saveRun()}}},{end:1},{l:'x'}];
+  const old=AREAS[p[0]];if(!old)return;const vis=()=>!!G&&(p[0]==='tunnels'||p[0]==='garden'||!!F('act4'));AREAS[p[0]]=B=>{const A=old(B);let x=p[1],z=p[2];const ok=(x,z)=>!B.solids.some(s=>s.r?Math.hypot(x-s.x,z-s.z)<s.r+7:Math.abs(x-s.x)<s.w/2+7&&Math.abs(z-s.z)<s.d/2+7);for(let k=0;k<60&&!ok(x,z);k++){x=p[1]+Math.cos(k*2.4)*k*3;z=p[2]+Math.sin(k*2.4)*k*3}
+   B.b.rst();B.b.box(x,3,z,1,6,1,'#3a2408','#c8a040');B.b.box(x,6.4,z,5,.5,3.6,'#3a2408','#c8a040');B.b.box(x,6.8,z,4,.3,2.8,'#fff6d8','#ffffff');(A.things=A.things||[]).push({x,z,r:9,label:'READ',name:"A PAGE OF THE ORACLE'S LEDGER",if:vis,go:()=>runTalk('led_'+i)});
+   const od=A.draw;A.draw=t=>{od&&od(t);if(vis()&&!have(i))sprite(x,13+Math.sin(t*2+i)*1.5,z,3.6,hex('#f0c95a'),.85,true)};return A}});
+ /* calling it in */
+ if(TALK.oracle_pre){const i=TALK.oracle_pre.findIndex(e=>e&&e.do&&/startFight\('third'\)/.test(String(e.do))),L=()=>F('ledger_all');
+  if(i>0)TALK.oracle_pre.splice(i-1,0,['other',()=>L()?(G.hero==='will'?'I read your ledger, David. All ten pages. You granted my wish.':'We read the ledger. Ten pages. You granted the wish.'):null],['oracle',()=>L()?'I did. Generously. Repeatedly. You are WELCOME, pet.':null],
+   ['other',()=>L()?'One more ordinary day. One. You have drawn four hundred and eleven against it. I am the creditor. I have been the creditor the whole time.':null],['oracle',()=>L()?'...That is not how I... the small print is MINE to...':null],['other',()=>L()?'Your hour is up.':null],['',()=>L()?'It is his line. It has always been his line. He has never once heard it from this side, and for a moment he has nothing in the ledger to answer it with.':null])}
+ const sf=startFight;startFight=function(enc){const id=typeof enc==='string'?enc:enc.id,r=sf(enc);if(id==='third'&&CB&&F('ledger_all')){const b=CB.units.find(u=>u.foe&&u.foe.id==='third');if(b){b.st.blind=Math.max(b.st.blind||0,1);b.pow=(b.pow||1)*.9;floatText(b,'IN ARREARS','#f0c95a',3)}}return r}}
+
+/* ---------- weather and softer ground ---------- */
+{const OUT={hearth:'#56a24e',town:'#62a356',meadow:'#66b456',woods:'#377440',north:'#69b85e',south:'#71ba61',foot:'#92a360',peak:'#92a360',coast:'#e0d0a0'},RNG=s=>()=>{s=(s*16807)%2147483647;return s/2147483647};
+ for(const id in OUT){const old=AREAS[id];if(!old)continue;AREAS[id]=B=>{const A=old(B),R=RNG(id.length*977+id.charCodeAt(0)),w=(A.w||700)/2-20,d=(A.d||460)/2-20,n=Math.round(w*d/2600);
+   for(let i=0;i<n&&id!=='south'&&id!=='town';i++){const x=(R()*2-1)*w,z=(R()*2-1)*d,r=14+R()*30,k=R()<.5?.9:1.1;B.b.rst();B.b.cyl(x,.004+i*.00002,z,r,r,.012,9,shade(OUT[id],k),shade(OUT[id],k))}
+   /* a few flower drifts, one colour each */
+   if(id!=='coast')for(let i=0;i<Math.max(3,n/5);i++){const cx=(R()*2-1)*w,cz=(R()*2-1)*d,c=['#f8e060','#f078c0','#ffffff','#b890e8','#f07830'][(R()*5)|0];for(let k=0;k<16;k++){const a=R()*6.28,rr=R()*20,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(B.solids.some(s=>s.r?Math.hypot(x-s.x,z-s.z)<s.r+2:Math.abs(x-s.x)<s.w/2+2&&Math.abs(z-s.z)<s.d/2+2))continue;B.b.rst();B.b.box(x,1.6,z,.4,3.2,.4,'#2f7a34','#58c048');B.b.sph(x,3.8,z,1.3,1,1.3,5,3,c,'#ffffff')}}
+   return A}}
+ const dw=drawWorld;drawWorld=function(t){dw(t);if(!AREA||AREA.id!=='world'||(DLG&&DLG.night&&MODE==='dialog'))return;const cx=CAM.tx,cz=CAM.tz;
+  for(let i=0;i<3;i++){const px=((i*431+t*9)%900)-450,pz=((i*277+t*3)%700)-350;mPush();mT(cx+px,.5,cz+pz);mS(90+i*20,.2,60+i*12);drawT(MESH.ball,{c:[0,0,0],a:.1,unlit:true,nocull:true});mPop()}
+  for(let i=0;i<10;i++){const a=i*2.1+t*.4,x=cx+Math.sin(i*5.3)*150+Math.cos(a)*14,z=cz+Math.cos(i*3.7)*120+Math.sin(a*1.3)*14,f=Math.abs(Math.sin(t*9+i));sprite(x,7+Math.sin(t*2+i)*3,z,1.5,hex(['#f8e060','#ffffff','#f078c0','#58c8f0'][i%4]),.9,false,1.5*f+.3)}
+  for(let i=0;i<14;i++){const x=cx-220+((i*67+t*14)%440),z=cz-160+((i*41+t*5)%320);sprite(x,30-((t*6+i*9)%30),z,1.1,hex(G&&G.area==='woods'?'#e8a040':'#ffd0e8'),.6)}}}
+
 /* boot last, so every later file's wrappers are in place before the first map is built */
 window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};
 boot();

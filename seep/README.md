@@ -89,6 +89,7 @@ seep/
     53_bench.js   the bench: three conversations with each of fourteen people, and BOND
     54_notes.js   the other mornings: seven notes Will and Erin left themselves
     55_town.js    THE HEARTHSIDE LEAF (reactive newspaper), Derek's lamp, Day 102 epilogues
+    56_marcus.js  Marcus's comments and clouds, THE ORACLE'S LEDGER, cloud shadows / butterflies / ground
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -224,6 +225,19 @@ David has something to say about cutlery. New writing, Will's to keep or strike.
   everything. At the throne Derek makes David sign for it (he ordered a reading lamp for the evening of a day he never
   let end). `lamp_signed`: David starts the fight at 90%.
 - **Day 102**: the ending adds a line for everyone you bonded with, for the notes, the porch and the lamp.
+
+### Marcus, the ledger, weather (`56_marcus.js`)
+
+- **Marcus J**: once recruited he comments on every region you walk into, on glitches, on finds, and on every win
+  (his Knockout win quotes, and he pays out a few coins: he had money on it). Every so often he makes a cloud
+  (DAB CLOUD is his canon move); `G.dabs` counts them. Round 3 at the throne he clouds the whole garden and
+  blinds David and the clocks.
+- **THE ORACLE'S LEDGER**: ten pages (gold light) by the hatches after act 4, and in the tunnels and garden. David's
+  own account: his world was finished, he found the back of the shelf, he overheard the eleven words on the porch
+  and GRANTED them, the three fell out of the grant, the seep is wear from copying one day too often, and by the
+  411th he is in debt himself. All ten set `ledger_all`: the partner calls the wish in at the throne ("Your hour
+  is up", from the other side) and David starts blinded and hits softer. New lore, Will's to keep or strike.
+- **Weather**: soft light/dark ground patches, flower drifts, cloud shadows, butterflies and drifting petals outdoors.
 
 ### Cutscenes, camp, places
 
