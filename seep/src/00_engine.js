@@ -171,7 +171,7 @@ function optSave(){try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e
 /* the picture fills the window. On a phone held upright it sits on top, wide, with the pad on a deck below (as Rootdeep 64 does);
    held sideways the pad floats over the corners and the HUD keeps clear of it (HL, HR: the corners the thumbs own). */
 function layout(){const bw=window.innerWidth,bh=window.innerHeight,touch=document.body.classList.contains('touch');portrait=touch&&bh>bw*1.1;
- let w=bw,h=bh;if(portrait)h=Math.max(Math.round(bw*.6),Math.min(Math.round(bw*.75),bh-300));
+ let w=bw,h=bh;if(portrait)h=Math.max(Math.round(bw*.6),Math.min(Math.round(bw*1.4),bh-292));
  stage.style.width=w+'px';stage.style.height=h+'px';document.body.classList.toggle('portrait',portrait);
  const pad=document.getElementById('pad'),ts=[.84,1,1.16][OPT.tSize]||1;if(pad){pad.style.top=portrait?h+'px':'0';pad.style.setProperty('--ts',ts);pad.style.setProperty('--ta',(.15+OPT.tAlpha*.075).toFixed(2))}
  RN.asp=w/h;RN.h=IRES;RN.w=Math.min(560,Math.round(IRES*RN.asp));cv.width=RN.w;cv.height=RN.h;

@@ -96,6 +96,7 @@ seep/
     61_cast.js    the cast, cut to six: CUT table, guest fights, the ten's jobs on the street
     62_six.js     the six, deeper: THE SHOWING (Sav), THE LAST PERCENT (Lil Bottie), area lines for Sav, Bottie, Louie
     63_mistake.js MISTAKE BAY: the sitcom's regulars (Zeke, June, Beef, Brick) on the east beach, and the fight
+    64_cine2.js   the cinematic camera (shots, close-ups on the speaker, timed beats, slop pools), the new first morning
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -330,6 +331,29 @@ stand with no back, the side of a van, an APPLAUSE sign, a camera and a couch no
   (heroes glow). Nobody wilts at the end. Keepsake THE APPLAUSE SIGN, a spark, three ending lines.
 - New here and Will's to keep or strike: that the show reaches the valley through the seep at all, and the last
   exchange, where the regulars mention Mort and something under the sand stops winding.
+
+### The camera and the first morning (`64_cine2.js`)
+
+- **Shots.** `C.shot({x,z | on, d, pitch, yaw, ty, fov, k, orbit, dolly, cut})` puts the camera anywhere: crane,
+  close-up, slow orbit, dolly. `C.wait(seconds)` is a beat with no text. `C.pool(x,z,r)` grows slop on the ground,
+  `C.rise(id,model,x,z)` brings something up out of it, `C.rm(...ids)` clears props, `C.face(id,x,z)`.
+- **Whoever speaks gets the frame.** In every outdoor conversation (not indoors, not mid-fight) the camera cuts to a
+  close-up of the speaker, the party turns to face them, and the angle is chosen so nobody and no wall is in the way.
+  `C.auto` / `C.manual` switch it inside a scripted scene. On a tall phone the camera stands further back.
+- **The first morning.** Leaving the house no longer starts a fight. A short doorstep shot, then you walk the street
+  to the Great Lantern (quest: MORNING ROUNDS). At the Lantern a cutscene: Thornback loses a word; the camera
+  looks north, round the valley and south; the nailed-shut Root Door is ticking; the clock by the hedge, the note
+  signed D., one tick backwards; slop comes up under the clock and runs up the path to the house; the flower bed
+  sinks and comes back up with teeth; Marcus arrives from the tub. Then the fight. The slop stays on the street
+  until the bed is beaten.
+- New here, Will's to keep or strike: the Root Door nailed shut on Day 9 and ticking on Day 101.
+
+### UI pass (3 December)
+
+- Phone held upright: the picture now takes about two thirds of the screen (it was one third) with the pad under it.
+- Fights: the keeper panel and move bar are 54 high (were 76); what the chosen move does sits top right; fight
+  lines moved from the middle of the screen to just above the bar.
+- Toasts appear at the top, not over the party.
 
 ### Cutscenes, camp, places
 

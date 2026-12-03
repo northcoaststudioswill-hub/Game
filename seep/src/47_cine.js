@@ -22,7 +22,7 @@ function sealDraw(cx,cy,R0,t){hx.strokeStyle='#f0c95a';hx.fillStyle='#f0c95a';hx
  hx.lineWidth=2;hx.beginPath();const a=-t*.8;hx.moveTo(cx,cy);hx.lineTo(cx+Math.sin(a)*R0*.7,cy-Math.cos(a)*R0*.7);hx.stroke()}
 dlgDraw=function(){const D=DLG;if(!D)return;D.bar=Math.min(1,(D.bar||0)+.07);
  if(D.dark){r('#07050e',0,0,VW,VH);sealDraw(VW/2,VH*.34,Math.min(48,VH*.17),TIME)}
- else if(D.cine){const h=VH*.1*D.bar;r('#000',0,0,VW,h);r('#000',0,VH-h,VW,h)}
+ else if(D.cine){const h=VH*(portrait?.035:.1)*D.bar;r('#000',0,0,VW,h);r('#000',0,VH-h,VW,h)}
  if(D.fade>0){r('rgba(0,0,0,'+Math.min(1,D.fade)+')',0,0,VW,VH);D.fade-=.035}
  if(D.line&&D.line.w.id==='card'){BANNER=null;const[t,sub]=D.line.t.split('|'),k=Math.min(1,D.ch/8);r('rgba(4,3,8,'+(.93*k)+')',0,0,VW,VH);const px=Math.min(30,(VW-30)/(t.length*.62));logoText(t,VW/2,VH*.36,px);
   if(sub)wrapPx(sub,Math.min(360,VW-40),2).forEach((l,i)=>ctext(l,VH*.36+px+14+i*13,2,'#c8c0e0'));r('#f0c95a',VW/2-40*k,VH*.36+px+6,80*k,1.5);if(D.ch>=D.line.t.length&&(TIME*2)%2<1.2)ctext('▼',VH-30,2,'#ffd94d');return}

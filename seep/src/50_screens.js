@@ -162,7 +162,7 @@ function exploreHUD(){const c=curStep();
  if(WHEEL){wheelDraw();return}
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
 function overlays(dt){if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
- if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:VH-104;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
+ if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
 function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);const top=VH-E.t*16;E.L.forEach((l,i)=>{const y=top+i*22;if(y<-20||y>VH)return;const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2);L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'))});
  const done=top+E.L.length*22<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
 

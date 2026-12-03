@@ -20,7 +20,8 @@ const act2Done=()=>F('won_unrend')&&F('won_bottie')&&F('bibi_done')&&gfaDone();
 const QUESTS=[
  {n:'DAY 101',show:()=>!F('won_bed'),steps:[
   {t:'Louie is barking at the front door. Go outside.',done:()=>F('left_home'),at:['home',0,52]},
-  {t:'Something is wrong with the front flower bed.',done:()=>F('won_bed'),at:['hearth',-10,-100]}]},
+  {t:'Morning rounds. Walk down to the Great Lantern.',done:()=>F('t_bed'),at:['hearth',0,74]},
+  {t:'Something is wrong with the front flower bed.',done:()=>F('won_bed'),at:['hearth',-62,-84]}]},
  {n:'THE SEEP',show:()=>F('won_bed')&&!F('act2'),steps:[
   {t:'Ask Old Thornback what is happening. He is by the Lantern.',done:()=>F('thorn1'),at:['hearth',62,74]},
   {t:"Marcus's place: the pipes go everywhere and nowhere.",done:()=>F('won_pipes'),at:['hearth',-150,-100]},

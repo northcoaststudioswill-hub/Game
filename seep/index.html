@@ -220,7 +220,7 @@ function optSave(){try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e
 /* the picture fills the window. On a phone held upright it sits on top, wide, with the pad on a deck below (as Rootdeep 64 does);
    held sideways the pad floats over the corners and the HUD keeps clear of it (HL, HR: the corners the thumbs own). */
 function layout(){const bw=window.innerWidth,bh=window.innerHeight,touch=document.body.classList.contains('touch');portrait=touch&&bh>bw*1.1;
- let w=bw,h=bh;if(portrait)h=Math.max(Math.round(bw*.6),Math.min(Math.round(bw*.75),bh-300));
+ let w=bw,h=bh;if(portrait)h=Math.max(Math.round(bw*.6),Math.min(Math.round(bw*1.4),bh-292));
  stage.style.width=w+'px';stage.style.height=h+'px';document.body.classList.toggle('portrait',portrait);
  const pad=document.getElementById('pad'),ts=[.84,1,1.16][OPT.tSize]||1;if(pad){pad.style.top=portrait?h+'px':'0';pad.style.setProperty('--ts',ts);pad.style.setProperty('--ta',(.15+OPT.tAlpha*.075).toFixed(2))}
  RN.asp=w/h;RN.h=IRES;RN.w=Math.min(560,Math.round(IRES*RN.asp));cv.width=RN.w;cv.height=RN.h;
@@ -1246,24 +1246,23 @@ function combatHUD(time){const C=CB,u=C.cur;
  if(WHEEL){wheelDraw();return}
  if(!u||!u.hero||(C.phase!=='move'&&C.phase!=='aim')){if(u&&!u.hero&&alive(u))ctext(u.name+' IS UP',VH-22,2,'#ffc0c0');return}
  /* the active keeper's panel */
- const A=acts(u),m=C.phase==='aim'?C.aim.m:A[C.sel],H=HEROES[u.hero],px=8,T=HL>0,pm=VH-84-(T?2:0),py=T?20:pm;
- panel(px,py,132,76,'#1d1530',H.col);text(u.name,px+6,py+4,3,'#fff');if(SEATS.length>1)rtext('P'+((SEATS.length>u.slot?u.slot:0)+1),px+126,py+5,1,'#ffd94d');
- bar(px+6,py+22,120,6,u.hp/u.mhp,'#58d078');text(u.hp+'/'+u.mhp,px+8,py+21,1,'#fff');
- text('LIGHT',px+6,py+32,1,'#c8c0e0');for(let i=0;i<u.mlight;i++){r('#0d0a14',px+38+i*8,py+32,7,7);r(i<u.light?'#ffd94d':'#3a3350',px+39+i*8,py+33,5,5)}
- text('GLOW',px+6,py+42,1,'#c8c0e0');for(let i=0;i<3;i++){r('#0d0a14',px+38+i*8,py+42,7,7);r(i<u.glow?'#f078c0':'#3a3350',px+39+i*8,py+43,5,5)}if(u.glow>=3)text('SUPER!',px+66,py+42,1,'#ffc8e8');
- text('GROUND',px+6,py+53,1,'#c8c0e0');bar(px+44,py+54,60,4,u.mvLeft/(u.mv*2),'#e8e4f5');
- text((u.act>0?'● ':'○ ')+'ACT   '+(u.bon>0?'● ':'○ ')+'BONUS',px+6,py+64,1,'#a8f080');
+ const A=acts(u),m=C.phase==='aim'?C.aim.m:A[C.sel],H=HEROES[u.hero],px=8,T=HL>0,pm=VH-60-(T?2:0),py=T?20:pm;
+ panel(px,py,132,54,'#1d1530',H.col);text(u.name,px+6,py+3,3,'#fff');if(SEATS.length>1)rtext('P'+((SEATS.length>u.slot?u.slot:0)+1),px+126,py+4,1,'#ffd94d');
+ bar(px+6,py+20,120,6,u.hp/u.mhp,'#58d078');text(u.hp+'/'+u.mhp,px+8,py+19,1,'#fff');
+ for(let i=0;i<u.mlight;i++){r('#0d0a14',px+6+i*7,py+30,6,6);r(i<u.light?'#ffd94d':'#3a3350',px+7+i*7,py+31,4,4)}
+ for(let i=0;i<3;i++){r('#0d0a14',px+104+i*7,py+30,6,6);r(i<u.glow?'#f078c0':'#3a3350',px+105+i*7,py+31,4,4)}if(u.glow>=3)rtext('SUPER!',px+101,py+29,1,'#ffc8e8');
+ bar(px+6,py+42,46,4,u.mvLeft/(u.mv*2),'#e8e4f5');text((u.act>0?'● ':'○ ')+'ACT  '+(u.bon>0?'● ':'○ ')+'BONUS',px+58,py+39,1,'#a8f080');
  /* the row and the move tiles */
- const bx=T?HL+2:148,bw=T?VW-HL-HR-4:VW-bx-8;panel(bx,pm,bw,76,'#1d1530');rowDraw(u,bx+8,pm+9,m);
+ const bx=T?HL+2:148,bw=T?VW-HL-HR-4:VW-bx-8;panel(bx,pm,bw,54,'#1d1530');rowDraw(u,bx+8,pm+7,m);
  const tileW=62,vis=Math.max(2,Math.floor((bw-10)/tileW)),first=clamp(C.sel-Math.floor(vis/2),0,Math.max(0,A.length-vis));
- for(let i=first;i<Math.min(A.length,first+vis);i++){const a=A[i],tx=bx+6+(i-first)*tileW,ty=pm+37,sel=i===C.sel,why=usable(u,a),col=a.t?TYPES[a.t][0]:'#f8f0d8';
-  r(sel?'#ffd94d':'#0c0814',tx-1,ty-1,tileW-3,34);r(why?'#201828':'#2c2440',tx,ty,tileW-5,32);r(col,tx,ty,tileW-5,3);
+ for(let i=first;i<Math.min(A.length,first+vis);i++){const a=A[i],tx=bx+6+(i-first)*tileW,ty=pm+25,sel=i===C.sel,why=usable(u,a),col=a.t?TYPES[a.t][0]:'#f8f0d8';
+  r(sel?'#ffd94d':'#0c0814',tx-1,ty-1,tileW-3,28);r(why?'#201828':'#2c2440',tx,ty,tileW-5,26);r(col,tx,ty,tileW-5,3);
   const L=wrapPx(a.n,tileW-9,1).slice(0,2);L.forEach((l,j)=>text(l,tx+2,ty+5+j*8,1,why?'#806878':'#fff',null));
-  let ix=tx+2;if(a.sup){text('SUPER',ix,ty+23,1,u.glow>=3?'#ffc8e8':'#806878',null)}else{text(a.item?'×'+G.bag[a.item]:a.k==='b'?'BONUS':'ACT',ix,ty+23,1,a.k==='b'?'#a8f080':'#c8c0e0',null);for(let l=0;l<(a.l||0);l++)r('#ffd94d',tx+tileW-12-l*5,ty+25,4,4)}
-  if(a.t&&!why&&outcome(u,a)==='bloom')r('#f078c0',tx,ty+31,tileW-5,2)}
- if(first>0)text('◀',bx-1,pm+50,1,'#ffd94d');if(first+vis<A.length)text('▶',bx+bw-7,pm+50,1,'#ffd94d');
+  let ix=tx+2;if(a.sup){text('SUPER',ix,ty+18,1,u.glow>=3?'#ffc8e8':'#806878',null)}else{text(a.item?'×'+G.bag[a.item]:a.k==='b'?'BONUS':'ACT',ix,ty+18,1,a.k==='b'?'#a8f080':'#c8c0e0',null);for(let l=0;l<(a.l||0);l++)r('#ffd94d',tx+tileW-12-l*5,ty+20,4,4)}
+  if(a.t&&!why&&outcome(u,a)==='bloom')r('#f078c0',tx,ty+25,tileW-5,2)}
+ if(first>0)text('◀',bx-1,pm+34,1,'#ffd94d');if(first+vis<A.length)text('▶',bx+bw-7,pm+34,1,'#ffd94d');
  /* what the chosen move does, exactly */
- if(m){let iy=pm-12;const out=outcome(u,m),why=usable(u,m),dw=Math.min(300,VW-16,T?VW-150-HT:999),dx=VW-dw-8-(T?0:0),L=wrapPx(m.d||'',dw-12,1),dh=24+L.length*9+(m.bd?9:0);if(T)iy=34+dh+5;panel(dx,iy-dh-5,dw,dh,'#1d1530',m.t?TYPES[m.t][0]:'#0c0814');
+ if(m){let iy=pm-12;const out=outcome(u,m),why=usable(u,m),dw=Math.min(250,VW-16,T?VW-150-HT:VW-150),dx=VW-dw-8,L=wrapPx(m.d||'',dw-12,1),dh=24+L.length*9+(m.bd?9:0);iy=(T?34:22)+dh+5;panel(dx,iy-dh-5,dw,dh,'#1d1530',m.t?TYPES[m.t][0]:'#0c0814');
   text(m.n,dx+6,iy-dh-2,2,'#fff');if(m.t){sproutIcon(m.t,dx+dw-10,iy-dh+3,4);rtext(m.t,dx+dw-18,iy-dh-1,1,TYPES[m.t][2])}
   L.forEach((l,i)=>text(l,dx+6,iy-dh+12+i*9,1,'#e8e4f5',null));if(m.bd)text('BLOOM: '+m.bd,dx+6,iy-dh+12+L.length*9,1,'#ffc8e8',null);
   const fr=u.row[0],ln=why?why:m.item?'USES NO SPROUT':out==='bloom'?'SENDS '+fr+'  →  BLOOM!':out==='flop'?'SENDS SLOP  →  FLOP (X: REPLANT, OR ERIN WATERS IT OUT)':'SENDS '+fr+'  →  CLEAN HIT';
@@ -1297,7 +1296,8 @@ const act2Done=()=>F('won_unrend')&&F('won_bottie')&&F('bibi_done')&&gfaDone();
 const QUESTS=[
  {n:'DAY 101',show:()=>!F('won_bed'),steps:[
   {t:'Louie is barking at the front door. Go outside.',done:()=>F('left_home'),at:['home',0,52]},
-  {t:'Something is wrong with the front flower bed.',done:()=>F('won_bed'),at:['hearth',-10,-100]}]},
+  {t:'Morning rounds. Walk down to the Great Lantern.',done:()=>F('t_bed'),at:['hearth',0,74]},
+  {t:'Something is wrong with the front flower bed.',done:()=>F('won_bed'),at:['hearth',-62,-84]}]},
  {n:'THE SEEP',show:()=>F('won_bed')&&!F('act2'),steps:[
   {t:'Ask Old Thornback what is happening. He is by the Lantern.',done:()=>F('thorn1'),at:['hearth',62,74]},
   {t:"Marcus's place: the pipes go everywhere and nowhere.",done:()=>F('won_pipes'),at:['hearth',-150,-100]},
@@ -2420,7 +2420,7 @@ function sealDraw(cx,cy,R0,t){hx.strokeStyle='#f0c95a';hx.fillStyle='#f0c95a';hx
  hx.lineWidth=2;hx.beginPath();const a=-t*.8;hx.moveTo(cx,cy);hx.lineTo(cx+Math.sin(a)*R0*.7,cy-Math.cos(a)*R0*.7);hx.stroke()}
 dlgDraw=function(){const D=DLG;if(!D)return;D.bar=Math.min(1,(D.bar||0)+.07);
  if(D.dark){r('#07050e',0,0,VW,VH);sealDraw(VW/2,VH*.34,Math.min(48,VH*.17),TIME)}
- else if(D.cine){const h=VH*.1*D.bar;r('#000',0,0,VW,h);r('#000',0,VH-h,VW,h)}
+ else if(D.cine){const h=VH*(portrait?.035:.1)*D.bar;r('#000',0,0,VW,h);r('#000',0,VH-h,VW,h)}
  if(D.fade>0){r('rgba(0,0,0,'+Math.min(1,D.fade)+')',0,0,VW,VH);D.fade-=.035}
  if(D.line&&D.line.w.id==='card'){BANNER=null;const[t,sub]=D.line.t.split('|'),k=Math.min(1,D.ch/8);r('rgba(4,3,8,'+(.93*k)+')',0,0,VW,VH);const px=Math.min(30,(VW-30)/(t.length*.62));logoText(t,VW/2,VH*.36,px);
   if(sub)wrapPx(sub,Math.min(360,VW-40),2).forEach((l,i)=>ctext(l,VH*.36+px+14+i*13,2,'#c8c0e0'));r('#f0c95a',VW/2-40*k,VH*.36+px+6,80*k,1.5);if(D.ch>=D.line.t.length&&(TIME*2)%2<1.2)ctext('▼',VH-30,2,'#ffd94d');return}
@@ -2751,7 +2751,7 @@ const BEATS={
    CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
   enc=Object.assign({},enc,{_b:1,onRound:r=>{o&&o(r);say(r)}});const res=sf(enc);say(1);return res}return sf(enc)}}
 {const ch=combatHUD;combatHUD=function(time){ch(time);const k=CB&&CB.bark;if(!k||CB.phase==='won'||CB.phase==='lost'||WHEEL)return;k.t-=1/60;if(k.t<=0){CB.bark=null;return}
- const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=58,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
+ const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=VH-82-h,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
 
 /* =====================================================================
    THE SEEP: dressing. Every map gets ground cover, light and props, and
@@ -3123,7 +3123,7 @@ function exploreHUD(){const c=curStep();
  if(WHEEL){wheelDraw();return}
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
 function overlays(dt){if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
- if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:VH-104;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
+ if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
 function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);const top=VH-E.t*16;E.L.forEach((l,i)=>{const y=top+i*22;if(y<-20||y>VH)return;const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2);L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'))});
  const done=top+E.L.length*22<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
 
@@ -4060,6 +4060,135 @@ KEEPS.applause={n:'THE APPLAUSE SIGN',d:'It lights up when you walk in. +1 LUCKY
   A.npcs=(A.npcs||[]).concat(D.map((id,i)=>({id,model:FOES[id].model,x:POS[i][0],z:POS[i][1],face:0,sc:FOES[id].sc,name:NAMES[id][0],talk:'mbay_pre',tint:FOES[id].tint,still:1,if:()=>G&&!F('won_mbay')})));return A};
  const of=finish;finish=function(kind){of(kind);if(!ENDING||!F('mbay_peace'))return;const L=ENDING.L;let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;
   L.splice(i,0,'Mistake Bay is still on, weeknights, Channel Six. The valley watches it on the couch on the beach. Marcus counts the bros and keeps a tally against Brick. He is behind.','Erin got a sun hat. June got a trowel. Neither of them changed her mind about anything.','Beef and Louie share custody of the sock.')}}
+
+/* =====================================================================
+   THE SEEP: a real camera for the talking. Cutscenes get shots (crane,
+   close-up, dolly, slow orbit), timed beats with no text, slop that
+   pools on the ground and things that rise out of it. Every outdoor
+   conversation is shot over the shoulder: whoever speaks gets the frame.
+   And a new first morning: you walk out, you check the Lantern, you see
+   how much valley there is, and then the slop comes up the path.
+   ===================================================================== */
+NAMES.wait=['',''];
+const POOLS=[];
+{
+ /* ---------- steps ---------- */
+ const mkShot=o=>{const s=Object.assign({d:120,pitch:.3,yaw:.6,ty:14,fov:.6,k:2},o);if(s.x!==undefined){const p=WP(s.x,s.z);s.x=p[0];s.z=p[1]}return s};
+ C.shot=o=>({do:()=>{cineOn();DLG.shotX=mkShot(o);DLG.shotA=null}});
+ C.auto={do:()=>{cineOn();DLG.auto=1}};C.manual={do:()=>{DLG.auto=0;DLG.shotA=null}};
+ C.wait=s=>['wait',''+s];
+ {const mv=C.move;C.move=(id,x,z,spd)=>id==='other'?{do:()=>{const a=findActor(G.other),p=WP(x,z);if(a)(DLG.mv=DLG.mv||[]).push({a,x:p[0],z:p[1],s:spd||60})}}:mv(id,x,z,spd)}
+ C.pool=(x,z,r)=>({do:()=>{const p=WP(x,z);POOLS.push({x:p[0],z:p[1],r:0,tr:r,t:0});SFX.flop&&SFX.flop()}});
+ C.rise=(id,model,x,z,face)=>({do:()=>{const p=WP(x,z);NPCS.push(mkActor(model,p[0],p[1],{face:face||0,name:'',npc:{id},still:1,y:-26,rise:1}));burst(p[0],2,p[1],'#f048c8',18,60,5)}});
+ C.rm=(...ids)=>({do:()=>{for(let i=NPCS.length-1;i>=0;i--)if(NPCS[i].npc&&ids.includes(NPCS[i].npc.id))NPCS.splice(i,1)}});
+ C.face=(id,x,z)=>({do:()=>{const a=findActor(id==='hero'?G.hero:id==='other'?G.other:id),p=WP(x,z);if(a)a.face=Math.atan2(p[0]-a.x,p[1]-a.z)}});
+
+ /* ---------- the camera ---------- */
+ const cur=()=>{const D=MODE==='dialog'&&DLG;if(!D||D.dark)return null;return(D.auto&&D.shotA)||D.shotX||null};
+ const _cu=camUpdate;camUpdate=function(dt,tgt,inp,close){const S=cur();if(!S){_cu(dt,tgt,inp,close);return}
+  let tx=S.x,tz=S.z;if(S.on){const a=S.on.x!==undefined?S.on:findActor(S.on==='hero'?G.hero:S.on==='other'?G.other:S.on);if(a){tx=a.x;tz=a.z}}if(tx===undefined){tx=tgt.x;tz=tgt.z}
+  if(S.orbit)S.yaw+=S.orbit*dt;if(S.dolly)S.d=Math.max(30,S.d+S.dolly*dt);
+  const k=S.cut?1:Math.min(1,dt*S.k);S.cut=0;
+  CAM.tx+=(tx-CAM.tx)*k;CAM.tz+=(tz-CAM.tz)*k;CAM.ty+=(S.ty-CAM.ty)*k;CAM.fov+=(S.fov-CAM.fov)*k;
+  const dd=S.d*(RN.asp<1.2?clamp(1.25/RN.asp,1,1.8):1),ex=tx+Math.sin(S.yaw)*Math.cos(S.pitch)*dd,ey=S.ty+Math.sin(S.pitch)*dd,ez=tz+Math.cos(S.yaw)*Math.cos(S.pitch)*dd;
+  CAM.ex+=(ex-CAM.ex)*k;CAM.ey+=(ey-CAM.ey)*k;CAM.ez+=(ez-CAM.ez)*k;CAM.shake=Math.max(0,CAM.shake-dt*14)};
+
+ /* ---------- whoever speaks gets the frame ---------- */
+ let flip=1;
+ const onLine=()=>{const D=DLG;if(!D||!D.line||MODE!=='dialog')return;const id=D.line.w.id;if(id==='wait'){D.ch=999;D.wt=0;return}
+  if(D.autoG===undefined){D.autoG=D.prev==='explore'&&AREA&&AREA.env!=='in'&&!CB?1:0}
+  if(!(D.auto||D.autoG)||id==='card'||D.dark)return;
+  const a=id?findActor(id):null,L=PA[LEAD];
+  if(!a||!L||Math.hypot(a.x-L.x,a.z-L.z)>260){if(!D.auto)D.shotA=null;return}
+  if(!D.auto){cineOn();D.auto=1;D.autoSelf=1}
+  /* everyone nearby turns to the speaker; the speaker turns to whoever spoke last, or the leader */
+  const last=D.lastSp&&D.lastSp!==a?D.lastSp:(a===L?PA.find(p=>p!==a)||L:L);
+  if(!a.moving&&last&&last!==a&&!(a.npc&&a.r>14))a.face=Math.atan2(last.x-a.x,last.z-a.z);
+  for(const p of PA)if(p!==a&&!p.moving&&Math.hypot(p.x-a.x,p.z-a.z)<160)p.face=Math.atan2(a.x-p.x,a.z-p.z);
+  if(D.lastSp!==a){flip=-flip;D.lastSp=a}
+  const big=(a.r||6)>14,small=DOGS[a.model]?1:0,d=big?130:small?46:58;let best=null;
+  for(const off of[.5*flip,-.5*flip,.95*flip,-.95*flip,0,1.5*flip,-1.5*flip,2.4*flip,-2.4*flip]){const yaw=a.face+off,ex=a.x+Math.sin(yaw)*d,ez=a.z+Math.cos(yaw)*d;let sc=Math.abs(off)*.6;
+   for(const o of PA.concat(NPCS)){if(o===a||o.y<-2)continue;const t=clamp(((o.x-a.x)*(ex-a.x)+(o.z-a.z)*(ez-a.z))/(d*d),0,1),px=a.x+(ex-a.x)*t,pz=a.z+(ez-a.z)*t,q=Math.hypot(o.x-px,o.z-pz);if(t>.12&&q<(o.r||6)+7)sc+=4+(t>.5?3:0)}
+   for(const s0 of AREA.solids||[])for(const t of[1,.75,.5]){const px=a.x+(ex-a.x)*t,pz=a.z+(ez-a.z)*t;if(s0.r?Math.hypot(px-s0.x,pz-s0.z)<s0.r+3:(Math.abs(px-s0.x)<(s0.w||0)/2+3&&Math.abs(pz-s0.z)<(s0.d||0)/2+3)){sc+=6;break}}
+   if(!best||sc<best.sc)best={sc,off}}
+  D.shotA={on:a,d,pitch:big?.2:.16,yaw:a.face+best.off,ty:big?26:small?7:15,fov:.55,k:3.2,orbit:(best.off<0?-1:1)*.025}};
+ const _ds=dlgStep;dlgStep=function(){const D=DLG,l=D&&D.line;_ds();if(DLG&&DLG===D&&DLG.line!==l)onLine();else if(DLG&&DLG!==D)onLine()};
+ const _rt=runTalk;runTalk=function(s,a,d){const was=DLG;_rt(s,a,d);if(DLG&&DLG!==was&&DLG.line)onLine()};
+ const _du=dlgUpdate;dlgUpdate=function(dt){const D=DLG;
+  for(const n of NPCS)if(n.rise){n.y+=dt*20;if(Math.random()<.3)burst(n.x,1,n.z,Math.random()<.5?'#f048c8':'#40e8a8',2,30,3);if(n.y>=0){n.y=0;n.rise=0;CAM.shake=Math.max(CAM.shake,2)}}
+  if(D&&D.line&&D.line.w.id==='wait'){D.wt=(D.wt||0)+dt;for(const a of PA)animActor(a,dt);for(const n of NPCS)animActor(n,dt);
+   if(D.mv)for(let i=D.mv.length-1;i>=0;i--){const m=D.mv[i],a=m.a;a.face=Math.atan2(m.x-a.x,m.z-a.z);a.moving=true;if(toward(a,m.x,m.z,m.s*dt)){a.moving=false;D.mv.splice(i,1)}}
+   const f=D.focus||PA[LEAD];if(f)camUpdate(dt,{x:f.x,z:f.z},null,true);const inp=seatIn(0);if(D.wt>=+D.line.t||inp.ap){dlgStep()}return}
+  _du(dt)};
+ const _dd=dlgDraw;dlgDraw=function(){const D=DLG;if(D&&D.line&&D.line.w.id==='wait'){const l=D.line;D.line=null;_dd();if(DLG===D)D.line=l;return}_dd()};
+
+ /* ---------- slop on the ground ---------- */
+ const _dw=drawWorld;drawWorld=function(t){_dw(t);if(!G||!AREA)return;
+  if(F('won_bed')){for(let i=POOLS.length-1;i>=0;i--){POOLS[i].tr=0;POOLS[i].r-=.4;if(POOLS[i].r<=0)POOLS.splice(i,1)}}
+  else if(F('t_bed')&&!POOLS.length&&MODE==='explore'&&AREA.id==='world'){for(const q of SEEPPATH){const p=WP(q[0],q[1]);POOLS.push({x:p[0],z:p[1],r:q[2],tr:q[2],t:9})}}
+  POOLS.forEach((p,i)=>{p.t+=1/60;p.r+=(p.tr-p.r)*.04;const s=p.r*(1+Math.sin(t*1.6+i)*.05);if(s<.5)return;
+   mPush();mT(p.x,.3,p.z);mS(s,.22,s*.86);drawT(MESH.ball,{c:hex('#f048c8'),a:.62,unlit:true,nocull:true});mPop();
+   mPush();mT(p.x+Math.sin(t+i)*s*.2,.36,p.z+Math.cos(t*.8+i)*s*.2);mS(s*.55,.22,s*.5);drawT(MESH.ball,{c:hex('#40e8a8'),a:.55,unlit:true,nocull:true});mPop();
+   for(let k=0;k<3;k++)sprite(p.x+Math.sin(t*1.7+i+k*2)*s*.5,2+((t*10+i*5+k*7)%14),p.z+Math.cos(t*1.3+i+k)*s*.5,2,hex(k%2?'#40e8a8':'#f048c8'),.8,true)})};
+ const SEEPPATH=[[-84,64,24],[-74,22,15],[-58,-22,15],[-50,-58,16],[-60,-90,30]];
+
+ /* ---------- the first morning ---------- */
+ const W=(w,e)=>({w,e});
+ TALK.step_out=[C.on,C.shot({x:-10,z:-96,d:70,pitch:.2,yaw:.5,ty:14,cut:1}),C.shot({x:-6,z:-20,d:300,pitch:.62,yaw:.25,ty:10,k:.55}),
+  ['','Hearthside Street. Six houses, one van, one hot tub with six dogs in it, and at the bottom of the path the Great Lantern.'],
+  ['','A hundred mornings in a row, the first thing these three have done is walk down and check it is still warm.'],
+  C.auto,['other',W('Lantern first. Then coffee. Then whatever you broke overnight.','Lantern first. Same as every morning.')],['louie','WOOF. (He will lead. He always leads.)'],
+  {do:()=>toast('MORNING ROUNDS  ·  WALK DOWN TO THE GREAT LANTERN',4)},{end:1}];
+ TALK.bed_pre=[C.on,
+  /* 1: the Lantern */
+  C.shot({x:0,z:70,d:260,pitch:.95,yaw:.2,ty:20,cut:1}),C.shot({x:0,z:74,d:150,pitch:.3,yaw:.55,ty:24,orbit:.05,k:.7}),
+  C.move('hero',-14,98,44),C.move('other',12,100,44),C.move('louie',0,112,60),
+  ['','The Great Lantern. Lit every night for a hundred nights. It called them here, and then it kept them.'],
+  C.auto,['other',W('Still warm.','Still warm. Hundred and one.')],['hero',W('Hundred and one. I am going to stop counting when it gets embarrassing.','You have said "hundred and one" three times this morning.')],
+  ['thornback','Little keeper. Small guardian. Good morning. It is a good morning. It is always a... hm.'],['hero',W('Always a what?','Always a what, Thornback?')],
+  ['thornback','I had the word. I have had it a great many times. It will come back round.'],
+  /* 2: how much valley there is */
+  C.manual,C.shot({x:0,z:-150,d:300,pitch:.2,yaw:0,ty:60,k:.8,dolly:-10}),
+  ['','North, over the roofs: the hedge, and behind it the North Meadow. The Crooked River and its three bridges. The orchard. Thornback\'s Hollow.'],
+  ['other',W('We used to walk up there every evening. When did we stop?','We walked up there every evening, once. I cannot find the day we stopped.')],
+  C.shot({x:0,z:70,d:240,pitch:.16,yaw:1.2,ty:50,orbit:.5,k:.8}),
+  ['','West, the town. East, the meadow, the woods behind it, and a mountain with its head in cloud. Nobody has been up the mountain. Nobody has thought about the mountain in weeks.'],
+  C.shot({x:0,z:215,d:230,pitch:.2,yaw:3.14,ty:40,k:.8}),
+  ['','South, the road everybody came in on. It does not go anywhere now.'],
+  ['hero',W('A hundred days, and we have not been past the end of the street.','There is a whole valley. We live on forty metres of it.')],['louie','WOOF. (Street: 8/10. He has long suspected there is more.)'],
+  /* 3: the deep */
+  C.shot({x:-34,z:112,d:64,pitch:.55,yaw:.3,ty:2,k:1.4}),C.move('louie',-28,120,60),
+  ['','And down. By the Lantern there is a door in the ground. Under it is the Rootdeep: everything the valley grew up out of. It was nailed shut on Day 9, and somebody wrote CLOSED on it in marker.'],
+  ['louie','... (He is not sniffing the door. He is listening to it.)'],['','Under the door, a long way down, something is ticking.'],
+  C.auto,['hero',W('That is not the pipes. I know what the pipes sound like. Marcus makes me listen.','Roots do not tick.')],['other',W('It was not doing that yesterday.','It was not doing that yesterday. I would have a note.')],
+  /* 4: the clock */
+  C.manual,C.shot({x:-84,z:64,d:120,pitch:.2,yaw:.9,ty:20,k:1.2,dolly:-5}),C.move('louie',-68,76,110),
+  ['louie','GRRRRR.'],['','By the hedge stands a tall clock. There was no clock there yesterday. It is stopped at 7:02.'],
+  C.move('hero',-62,86,56),C.move('other',-52,92,56),['','There is a note tucked in the door of it. Good paper. A very good hand.'],
+  ['note','The lantern is theirs. The day is mine. Do not confuse the two, as they do.  — D.'],
+  C.auto,['other',W('Who is D?','Do we know a D?')],['hero',W('"The day is mine." Who talks like that?','Derek does not write like this. Derek does not write.')],
+  C.manual,C.shot({x:-84,z:64,d:84,pitch:.22,yaw:2.3,ty:20,k:4,dolly:-6}),['','The clock ticks. Once. Backwards.'],
+  /* 5: the seep */
+  C.shake,{do:()=>glitch(2,.9,'7:02')},C.pool(-84,64,24),C.shot({x:-84,z:64,d:90,pitch:.45,yaw:1.3,ty:2,k:1.5}),C.wait(1.4),
+  ['','Under the clock the grass goes soft, then pink, then wrong. It comes up through the ground the way water comes up through a towel.'],
+  C.auto,['hero',W('That is slop. That is from IN THERE. I closed that. I wrote CLOSED on it.','That is the slop. From in the game. It is on our street.')],
+  C.manual,C.shot({x:-62,z:-10,d:230,pitch:.7,yaw:.35,ty:4,k:.9}),C.pool(-74,22,15),C.wait(.5),C.pool(-58,-22,15),C.wait(.5),C.pool(-50,-58,16),C.move('louie',-34,-52,150),C.wait(.5),C.pool(-60,-90,30),C.wait(.6),
+  ['','It does not spread. It RUNS: across the grass, up the path, straight for the house. Like it has been given the address.'],
+  ['other',W('My flowers.','My flowers. It is going for my flowers.')],C.move('hero',-18,-60,120),C.move('other',-4,-52,120),
+  C.shot({x:-58,z:-80,d:84,pitch:.16,yaw:.5,ty:8,cut:1,dolly:-3}),C.wait(.7),C.rise('sb1','bloom',-62,-84,.4),C.wait(.6),C.rise('sb2','bloom',-40,-66,.2),C.wait(.4),C.rise('sb3','bloom',-74,-64,.8),C.wait(1.3),
+  ['','The front flower bed sinks into the pink. Then it comes back up. It has teeth. It did not have teeth yesterday.'],
+  ['louie','WOOF!! WOOF!! WOOF!!'],['','The daisies turn round. All of them. They are looking at the dog.'],
+  C.actor('mj','marcus',-150,-110,1.2),C.move('mj',-98,-66,120),C.auto,
+  ['marcus','BRO. BRO! I saw it from the tub. Do NOT touch it. I will supervise.'],['other',W('Marcus, how do we...','Marcus. How do we fight a flower bed.')],
+  ['marcus','Same as in there. SEE ONE, SEND ONE. Look at your row. You always SEE the sprout at the front.'],
+  ['marcus','Whatever you do next, that sprout gets SENT with it. Same kind as the move? It BLOOMS. Hits way harder. A Lucky blooms anything.'],
+  ['marcus',"Don't like what's at the front? X to REPLANT it to the back. Once a turn. No dice, bro. You look, then you send."],
+  ['hero',W('Since when do you know the rules?','Why does Marcus know the rules.')],['marcus','I supervise.'],
+  C.rm('sb1','sb2','sb3','mj'),{do:()=>{setF('left_home');startFight('bed')}}];
+ /* walk out of the door; the Lantern is where the morning starts */
+ const oh=AREAS.hearth;AREAS.hearth=B=>{const A=oh(B);B.box(-34,112,16,1.2,12,'#3a2a1c','#6a4a30');B.box(-34,112.2,13,1.6,2,'#8a6a40','#c8a468');B.box(-34,112.2,2,1.7,10,'#8a6a40','#c8a468');
+  A.trigs=(A.trigs||[]).filter(t=>t.once!=='t_bed');A.trigs.push({x:-10,z:-96,r:20,once:'t_step',go:()=>{setF('left_home');runTalk('step_out')}},{x:0,z:78,r:44,once:'t_bed',go:()=>runTalk('bed_pre')});return A};
+}
 
 /* boot last, so every later file's wrappers are in place before the first map is built */
 window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};

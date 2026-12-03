@@ -99,4 +99,4 @@ const BEATS={
    CB.bark={n:w.n||'',c:w.c||'#ffd94d',s:b[2],t:5};const u=id&&CB.units.find(u=>u.hero===id||(u.foe&&u.foe.id===id));if(u)floatText(u,'!','#fff',3)};
   enc=Object.assign({},enc,{_b:1,onRound:r=>{o&&o(r);say(r)}});const res=sf(enc);say(1);return res}return sf(enc)}}
 {const ch=combatHUD;combatHUD=function(time){ch(time);const k=CB&&CB.bark;if(!k||CB.phase==='won'||CB.phase==='lost'||WHEEL)return;k.t-=1/60;if(k.t<=0){CB.bark=null;return}
- const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=58,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
+ const w=Math.min(380,VW-HL-HR-16),x=(HL+VW-HR)/2-w/2,L=wrapPx(k.s,w-16,2).slice(0,3),h=10+L.length*11+(k.n?10:0),y=VH-82-h,al=Math.min(1,k.t*2);hx.globalAlpha=al;r('rgba(10,7,18,.82)',x,y,w,h);r(k.c,x,y,3,h);let yy=y+5;if(k.n){text(k.n,x+9,yy,1,k.c);yy+=10}L.forEach((l,i)=>text(l,x+9,yy+i*11,2,'#f8f0d8',null));hx.globalAlpha=1}}
