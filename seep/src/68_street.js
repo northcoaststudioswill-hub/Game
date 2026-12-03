@@ -37,7 +37,8 @@
  const SKIN=['#f0d0b0','#e0b088','#b07850','#7a5038'],HAIRC=['#1c1410','#5a3a22','#b84828','#e0c060','#d8d8e0','#3a70c0'],
   TOP=[['#c83c3c','#f07070'],['#3a78c8','#78a8f0'],['#3a9a50','#78d088'],['#e0a820','#f8d060'],['#8a50b8','#b888e0'],['#e8e0d0','#ffffff'],['#30343c','#606878']],
   STYLE=['SHORT','LONG','A CAP','BALD, WITH A BEARD'],DEF={name:'JO',skin:0,hc:1,hs:0,top:1,trade:'baker'};
- HEROES.nb={id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves};
+ /* not listed in THE CAST on the title screen: they do not exist until you fill them in */
+ Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
  let sig='';
  const GREY=()=>({top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')});
  const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='JO'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
@@ -94,7 +95,7 @@
   nb:[()=>({baker:'There are rolls. There are always rolls now. Take one for the road.',roofer:'I have been up on every roof on the street. Yours is the worst. I say that as a neighbour.',post:'Nothing for you today. Something for the man under the road. I am not delivering it.',bees:'The bees like it here. They have voted. It was unanimous. It is always unanimous.'})[(G.nb||DEF).trade],()=>'Number 9 has a door now. I am very proud of the door.']
  };
  const turn={};
- for(const id in HOME)TALK['home_'+id]=[[id,()=>{const L=HOME[id],i=(turn[id]=(turn[id]||0)+1)%L.length,v=L[i];return typeof v==='function'?v():v}],
+ for(const id in HOME)TALK['home_'+id]=[{do:()=>{DLG.autoG=0}},[id,()=>{const L=HOME[id],i=(turn[id]=(turn[id]||0)+1)%L.length,v=L[i];return typeof v==='function'?v():v}],
   {q:[{t:'Walk with us.',go:'in'},{t:'Stay and mind the street.',go:'x'}]},{l:'in'},
   {do:()=>{if(G.party.includes(id))return;if(G.party.length<4){G.party.push(id);toast(HEROES[id].n+' IS WALKING WITH YOU',3)}else{let k=-1;for(let i=G.party.length-1;i>=0;i--)if(G.party[i]!==G.hero&&G.party[i]!==G.other){k=i;break}if(k<0)k=G.party.length-1;const o=G.party[k];G.party[k]=id;toast(HEROES[id].n+' IS WALKING WITH YOU  ·  '+HEROES[o].n+' STAYS HOME',3.6)}SFX.win();syncParty();refreshArea()}},{l:'x'},{end:1}];
  const RING=Object.keys(HOME),_h=AREAS.hearth;

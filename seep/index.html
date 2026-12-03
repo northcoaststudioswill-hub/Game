@@ -3123,7 +3123,7 @@ function exploreHUD(){const c=curStep();
  if(WHEEL){wheelDraw();return}
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
 function overlays(dt){if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
- if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
+ if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?(CB&&(CB.phase==='won'||CB.phase==='lost')?VH-40:66):MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
 function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);let y=VH-E.t*16;E.L.forEach((l,i)=>{const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2),h=Math.max(22,L.length*13+9);if(y>-h-20&&y<VH)L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'));y+=h});E.bot=y;
  const done=E.bot<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
 
@@ -4494,7 +4494,8 @@ const POOLS=[];
  const SKIN=['#f0d0b0','#e0b088','#b07850','#7a5038'],HAIRC=['#1c1410','#5a3a22','#b84828','#e0c060','#d8d8e0','#3a70c0'],
   TOP=[['#c83c3c','#f07070'],['#3a78c8','#78a8f0'],['#3a9a50','#78d088'],['#e0a820','#f8d060'],['#8a50b8','#b888e0'],['#e8e0d0','#ffffff'],['#30343c','#606878']],
   STYLE=['SHORT','LONG','A CAP','BALD, WITH A BEARD'],DEF={name:'JO',skin:0,hc:1,hs:0,top:1,trade:'baker'};
- HEROES.nb={id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves};
+ /* not listed in THE CAST on the title screen: they do not exist until you fill them in */
+ Object.defineProperty(HEROES,'nb',{enumerable:false,writable:true,configurable:true,value:{id:'nb',model:'nb',n:'JO',cls:'THE BAKER',tag:'',col:'#78a8f0',hp:44,mv:86,light:6,spd:5,row:TRADE.baker.row,moves:TRADE.baker.moves}});
  let sig='';
  const GREY=()=>({top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')});
  const apply=()=>{if(!(G&&G.nb)){if(sig){sig='';PEOPLE.nb=GREY();delete LOOK.nb;NAMES.nb=['???','#c0c0cc'];HEROES.nb.n='JO'}return}const d=Object.assign({},DEF,G.nb),s=JSON.stringify(d);if(s===sig)return;sig=s;const T=TRADE[d.trade]||TRADE.baker,hc=HAIRC[d.hc],h2=shade(hc,1.35).map(v=>Math.min(1,v));
@@ -4551,7 +4552,7 @@ const POOLS=[];
   nb:[()=>({baker:'There are rolls. There are always rolls now. Take one for the road.',roofer:'I have been up on every roof on the street. Yours is the worst. I say that as a neighbour.',post:'Nothing for you today. Something for the man under the road. I am not delivering it.',bees:'The bees like it here. They have voted. It was unanimous. It is always unanimous.'})[(G.nb||DEF).trade],()=>'Number 9 has a door now. I am very proud of the door.']
  };
  const turn={};
- for(const id in HOME)TALK['home_'+id]=[[id,()=>{const L=HOME[id],i=(turn[id]=(turn[id]||0)+1)%L.length,v=L[i];return typeof v==='function'?v():v}],
+ for(const id in HOME)TALK['home_'+id]=[{do:()=>{DLG.autoG=0}},[id,()=>{const L=HOME[id],i=(turn[id]=(turn[id]||0)+1)%L.length,v=L[i];return typeof v==='function'?v():v}],
   {q:[{t:'Walk with us.',go:'in'},{t:'Stay and mind the street.',go:'x'}]},{l:'in'},
   {do:()=>{if(G.party.includes(id))return;if(G.party.length<4){G.party.push(id);toast(HEROES[id].n+' IS WALKING WITH YOU',3)}else{let k=-1;for(let i=G.party.length-1;i>=0;i--)if(G.party[i]!==G.hero&&G.party[i]!==G.other){k=i;break}if(k<0)k=G.party.length-1;const o=G.party[k];G.party[k]=id;toast(HEROES[id].n+' IS WALKING WITH YOU  ·  '+HEROES[o].n+' STAYS HOME',3.6)}SFX.win();syncParty();refreshArea()}},{l:'x'},{end:1}];
  const RING=Object.keys(HOME),_h=AREAS.hearth;

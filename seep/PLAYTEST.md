@@ -37,7 +37,8 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 | Save, reload, continue with the neighbour and the regulars in the party | Works; one bug found and fixed (the neighbour loaded grey until the first step) |
 | 70 seconds of random walking with dialogs and fights | No errors |
 | Ending scrolls to the end with every optional line present | Yes; one bug found and fixed (wrapped lines overlapped) |
-| Screens at desktop, phone portrait and phone landscape | Reviewed; two fixes (pause label too wide on phones, party header clipped on phones) |
+| Desktop UI at 1280x720 and 1920x1080: title, menu, how to play, cast, options, controls, lobby, explore, dialog, choices, cutscene, pause and all six sub-screens, fight (choose, aim, win) | Reviewed; three fixes (a toast covered the win banner; conversations at the crowded Lantern showed the backs of heads; the unbuilt neighbour was listed in THE CAST) |
+| Phone portrait and phone landscape | Reviewed; two fixes (pause label too wide, party header clipped) |
 | Every branch of the ten loose ends and the three Mistake Bay outcomes | Played by script |
 | All twelve chance scenes | Played by script |
 | Neighbour builder: every step, typed name, all four trades in a fight | Played by script |
@@ -45,6 +46,8 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 ## Known rough edges
 
 - **Phone portrait text in choice lists is small.** Readable, not comfortable.
+- **A signpost's name tag can draw over the party panel** when the sign sits behind it on screen (seen once, with THE SOUTH ROAD).
+- **The fight tutorial line says "A AIMS" even on keyboard**, where the key is SPACE.
 - **The Lantern gets crowded** late in the game when many people are waiting there.
 - **The Mistake Bay fight has not been played turn by turn** with tactics in mind. Balance is a guess.
 - **The neighbour and the four regulars are unbalanced by design guess**, not by play.
