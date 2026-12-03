@@ -82,6 +82,7 @@ seep/
     32_wheel.js   the radial wheels
     40_story.js   acts 1-3: quests, areas, fights, conversations
     45_story2.js  act 4: the other cartridges, their bosses, capsule machine, map
+    49_more.js    border dressing, region light, fades, the opening, arrival scenes, fight beats
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
     46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
@@ -148,6 +149,17 @@ How it is built: each region still has its own builder and its own local coordin
 region with its own mesh, offsets it by `O[id]`, and merges solids, neighbours, things and triggers. `enterArea`,
 `startFight`, `saveRun`, the cutscene camera and the gold marker translate through `WP()`. `G.area` is the region
 the leader is standing in. The coast and Sunkeep stay shut until act 4; everything else opens after the first morning.
+
+### Joins, the opening, beats (`49_more.js`)
+
+- **Joins**: ground colour bleeds across every border, cliffs line the sea side, signposts stand where roads cross,
+  the light shifts in the woods, on the coast and up the mountain, and going indoors or underground fades through black.
+- **Opening**: studio card, a two-line cold open from the dark ("7:01." "...Again, then."), title, DAY 101, the
+  morning, a dream question whose answer David quotes back at the throne, then a pan across the street
+  (Thornback, the clock that was not there yesterday) into the first fight.
+- **Arrivals**: the first time you walk into each region there is a short scene.
+- **Beats**: fights have lines on a strip under the turn order, by round (`BEATS[fightId]`). The first fight uses
+  them to teach the controls.
 
 ### Cutscenes, camp, places
 
