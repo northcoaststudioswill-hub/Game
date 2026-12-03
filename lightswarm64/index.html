@@ -486,7 +486,7 @@ const RADIO=[[18,'erin','marcus','SUNKEEP HERE. WE CAN SEE YOUR LIGHT FROM THE G
 /* one voice at a time, never over a banner */
 function quip(k,force){const N=RN;if(!N||!N.h.q[k])return;if(!force&&(N.sayT>0||Math.random()<.35))return;N.say={s:pick(N.h.q[k]),t:2.6};N.sayT=force?4:9}
 const banner=(a,b,t=3)=>{RN.ban={a,b,t,T:t}};
-const mul=()=>{const i=RN.h.id,q=RN.r;return{dmg:(1+.12*RN.p.wrench)*(i==='marcus'?1.15:1)*(q.moonb&&RN.hp<RN.max*.34?1.4:1)*(RN.spy>0?2:1),cd:Math.pow(.92,RN.p.moon)*(i==='mama'?.85:1),wcd:i==='will'?.9:1,spd:60*(1+.05*SV.up.boots)*(1+.08*RN.p.boots)*(i==='derek'?1.15:i==='mama'?1.08:i==='ranger'?.92:i==='louie'?1.12:i==='elder'?.9:i==='grok'?.86:1)*(q.feather?1.12:1),reach:26*(1+.2*SV.up.pockets)*(1+.3*RN.p.bell)*(i==='scout'?1.4:i==='astra'?2:i==='louie'?1.25:1),mote:(1+(RN.w[5]>=4?.3:RN.w[5]>=2?.15:0))*(i==='scout'?1.12:1)*(1+.08*RN.p.nectar)*(q.coin?1.1:1)*(i==='pip'?1.2:1)}};
+const mul=()=>{const i=RN.h.id,q=RN.r,HP=RN.h.P||{};return{dmg:(HP.dmg||1)*(1+.12*RN.p.wrench)*(i==='marcus'?1.15:1)*(q.moonb&&RN.hp<RN.max*.34?1.4:1)*(RN.spy>0?2:1),cd:(HP.cd||1)*Math.pow(.92,RN.p.moon)*(i==='mama'?.85:1),wcd:i==='will'?.9:1,spd:(HP.spd||1)*60*(1+.05*SV.up.boots)*(1+.08*RN.p.boots)*(i==='derek'?1.15:i==='mama'?1.08:i==='ranger'?.92:i==='louie'?1.12:i==='elder'?.9:i==='grok'?.86:1)*(q.feather?1.12:1),reach:(HP.reach||1)*26*(1+.2*SV.up.pockets)*(1+.3*RN.p.bell)*(i==='scout'?1.4:i==='astra'?2:i==='louie'?1.25:1),mote:(HP.mote||1)*(1+(RN.w[5]>=4?.3:RN.w[5]>=2?.15:0))*(i==='scout'?1.12:1)*(1+.08*RN.p.nectar)*(q.coin?1.1:1)*(i==='pip'?1.2:1)}};
 function syncSwarm(){const N=RN,want=[];for(let t=0;t<6;t++)for(let i=0;i<(N.w[t]?N.w[t]+1+(N.h.id==='king'?1:0):0);i++)want.push(t);
  while(N.sw.length<want.length){const t=want[N.sw.length];N.sw.push({t,x:N.P.x+R(-8,8),y:N.P.y+R(-8,8),a:R(0,TAU),i:N.sw.length})}
  N.sw.forEach((s,i)=>{s.t=want[i];s.i=i})}
@@ -727,7 +727,7 @@ function update(dt){G.t+=dt;if(G.lock>0)G.lock-=dt;if(G.noteT>0)G.noteT-=dt;setR
  case 'title':{const M=TMENU();G.mi=nav(G.mi,M.length);if(pressed('a')||pressed('start')){snd(660,.06,880);const k=M[G.mi];if(k==='START EXPEDITION'){if(!SV.seen){G.s='story';G.ip=0}else{G.s='pick';G.si=Math.max(0,HERO.findIndex(h=>h.id===SV.hero))}}else if(k==="KEEPER'S TRAIL"){G.s='trail';G.gi=Math.max(0,GOALS.findIndex(q=>!SV.done[q.id]));G.hold=0}else if(k==='SUNKEEP'){G.s='shop';G.ui=0}else if(k==='HOW IT WORKS'){G.s='how'}}break}
  case 'story':if(pressed('a')||pressed('start')){snd(440,.04);if(++G.ip>=STORY.length){SV.seen=1;store();G.s='pick';G.si=0}}else if(pressed('b')){SV.seen=1;store();G.s='pick';G.si=0}break;
  case 'how':if(pressed('a')||pressed('b')||pressed('start'))G.s='title';break;
- case 'pick':{const n=HERO.length;if(pressed('right')){G.si=(G.si+1)%n;snd(520,.04)}if(pressed('left')){G.si=(G.si+n-1)%n;snd(520,.04)}if(pressed('down')){G.si=(G.si+5)%n;snd(520,.04)}if(pressed('up')){G.si=(G.si+n-5)%n;snd(520,.04)}if(pressed('b'))G.s='title';if(pressed('sel')){const h=HERO[G.si];if(heroOpen(h)&&rankOf(h.id)>=3){SV.sup[h.id]=SV.sup[h.id]?0:1;store();snd(660,.05,880)}else{snd(140,.1);note('A SECOND SUPER COMES AT RANK 3')}}
+ case 'pick':{const n=HERO.length;if(pressed('right')){G.si=(G.si+1)%n;snd(520,.04)}if(pressed('left')){G.si=(G.si+n-1)%n;snd(520,.04)}if(pressed('down')){G.si=(G.si+6)%n;snd(520,.04)}if(pressed('up')){G.si=(G.si+n-6)%n;snd(520,.04)}if(pressed('b'))G.s='title';if(pressed('sel')){const h=HERO[G.si];if(heroOpen(h)&&rankOf(h.id)>=3){SV.sup[h.id]=SV.sup[h.id]?0:1;store();snd(660,.05,880)}else{snd(140,.1);note('A SECOND SUPER COMES AT RANK 3')}}
   if(pressed('a')||pressed('start')){const h=HERO[G.si];if(heroOpen(h)){snd(784,.08,1175);G.hid=h.id;const op=PLACES.filter(placeOpen);if(op.length>1){G.s='place';G.li=Math.max(0,op.findIndex(p=>p.id===SV.place))}else{newRun(h.id,'hollow');G.s='play'}}else{snd(140,.1);const q=GOALS.find(o=>o.id===h.goal);note('ON THE TRAIL: '+q.d.toUpperCase())}}break}
  case 'place':{const op=PLACES.filter(placeOpen);G.li=nav(G.li||0,op.length);if(pressed('b'))G.s='pick';else if(pressed('a')||pressed('start')){const p=op[G.li];SV.place=p.id;store();snd(784,.08,1175);newRun(G.hid,p.id);G.s='play'}break}
  case 'trail':G.gi=nav(G.gi,GOALS.length);if(pressed('b')||pressed('a')||pressed('start'))G.s='title';
@@ -885,6 +885,434 @@ GOALS.splice(GOALS.length-1,0,
  {id:'hallu',n:'TOUCH GRASS',d:'Calm 300 hallucinations in all',p:s=>[s.hallu||0,300],rw:'FABLE joins'},
  {id:'wBad',n:'LOG OFF',d:'Light the Algorithm in the Ohio Badlands',p:s=>[s.winsAt.badlands?1:0,1],rw:'ASTRA joins'});
 /* =====================================================================
+   LIGHTSWARM 64 - everybody else
+   Will's ask: "Don't leave anything out." Everything the survey of the
+   studio's games turned up that was not in yet:
+   - Outdoor Cat's animals and bosses, Sproutwild's starters, evolutions and
+     Guardians, Rootdeep's foes and bosses, the rest of Clankawatch, Bottie,
+     the First Keeper;
+   - Grok Fable Astra's whole cast, the Pocket Lantern extras, and the three
+     from Knockout's WAR CRIMINAL cinematic (Ben Gvir, Trump, Fenty) as Will
+     asked: "all the satirical characters in their truest forms".
+   Ben Gvir only ever says things he has really said (the same rule as
+   Knockout). Trump's resort line is Knockout's own.
+   New keepers and places here are open from the start.
+   ===================================================================== */
+/* ---------- buddies, big ones and Guardians ---------- */
+Object.assign(EN,{
+ /* THE BLOCK (Outdoor Cat) */
+ SQUIRREL:{hp:9,spd:58,dmg:6,r:6,sz:14,xp:1,ai:'zig',n:'SQUIRREL',c:'#9a6a40'},
+ ALLEYCAT:{hp:14,spd:46,dmg:8,r:7,sz:16,xp:1,n:'ALLEY CAT',c:'#8a8a90'},
+ RACCOON:{hp:20,spd:34,dmg:9,r:8,sz:18,xp:2,n:'RACCOON CREW',c:'#6a6a72'},
+ CROW:{hp:7,spd:64,dmg:6,r:6,sz:14,xp:1,ai:'zig',n:'CROW',c:'#2a2a34'},
+ SKUNK:{hp:18,spd:28,dmg:8,r:7,sz:16,xp:2,n:'SKUNK',c:'#1c1c22',gas:1},
+ GOOSE:{hp:24,spd:40,dmg:12,r:8,sz:18,xp:2,ai:'charge',n:'GOOSE',c:'#f0f0f0',honk:1},
+ RAT:{hp:5,spd:62,dmg:5,r:5,sz:11,xp:1,n:'RAT',c:'#6a5a50'},
+ COYOTE:{hp:30,spd:52,dmg:12,r:8,sz:20,xp:3,ai:'charge',n:'COYOTE',c:'#a08050'},
+ OWL:{hp:16,spd:40,dmg:9,r:7,sz:16,xp:2,ai:'zig',n:'OWL',c:'#8a6a40'},
+ HAWK:{hp:14,spd:70,dmg:10,r:7,sz:16,xp:2,ai:'charge',n:'HAWK',c:'#7a5030'},
+ DEER:{hp:40,spd:36,dmg:12,r:9,sz:24,xp:3,ai:'charge',n:'DEER',c:'#b08050'},
+ LOOSEDOG:{hp:520,spd:40,dmg:15,r:13,sz:38,xp:0,elite:1,n:'LOOSE DOG',c:'#c08040'},
+ BIGTOM:{hp:760,spd:34,dmg:17,r:15,sz:44,xp:0,elite:1,ai:'charge',n:'BIG TOM',c:'#e08a30'},
+ DUMPSTERKING:{hp:4800,spd:24,dmg:18,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'RACCOON',shot:'#a8c050',n:'THE DUMPSTER KING',c:'#6a6a72'},
+ /* EMBER WASTES (Sproutwild, Rootdeep) */
+ EMBERCAP:{hp:22,spd:30,dmg:10,r:8,sz:20,xp:2,n:'EMBERCAP',c:'#d84a28'},
+ EMBERWISP:{hp:10,spd:56,dmg:7,r:6,sz:14,xp:1,ai:'zig',n:'EMBER WISP',c:'#f8a040'},
+ CUYAPUP:{hp:26,spd:44,dmg:10,r:8,sz:18,xp:2,ai:'charge',n:'CUYAPUP',c:'#f8902c'},
+ SPORESPITTER:{hp:18,spd:22,dmg:8,r:7,sz:16,xp:2,n:'SPORE SPITTER',c:'#7ac74f',spit:1},
+ PUFFCAP:{hp:20,spd:26,dmg:8,r:7,sz:16,xp:2,n:'PUFFCAP',c:'#5ad0b0',gas:1},
+ CUYAFLARE:{hp:560,spd:38,dmg:16,r:14,sz:40,xp:0,elite:1,ai:'charge',n:'CUYAFLARE',c:'#f8902c'},
+ FERNHOWL:{hp:760,spd:32,dmg:17,r:15,sz:44,xp:0,elite:1,n:'FERNHOWL',c:'#4cb040'},
+ BLOOMBOARG:{hp:5000,spd:26,dmg:19,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'CUYAPUP',shot:'#f078c0',n:'BLOOMBOAR',c:'#7a5230'},
+ /* GLOOM HOLLOW */
+ SHARDLING:{hp:22,spd:30,dmg:9,r:7,sz:18,xp:2,split:'GLASSMITE',n:'SHARDLING',c:'#a8d8f8'},
+ GLASSMITE:{hp:4,spd:60,dmg:4,r:4,sz:9,xp:1,n:'GLASS MITE',c:'#e0f4ff'},
+ BUBBLECRAB:{hp:40,spd:20,dmg:10,r:9,sz:20,xp:3,n:'BUBBLE CRAB',c:'#60b8f8'},
+ BESSLING:{hp:28,spd:30,dmg:10,r:8,sz:18,xp:2,n:'BESSLING',c:'#3aa0a8'},
+ GRASSKIN:{hp:30,spd:28,dmg:10,r:8,sz:18,xp:2,n:'GRASSKIN',c:'#6a8c3a'},
+ TIDESTAG:{hp:44,spd:40,dmg:12,r:9,sz:24,xp:3,ai:'charge',n:'TIDESTAG',c:'#3a8ad8'},
+ BESSIE:{hp:600,spd:24,dmg:16,r:16,sz:46,xp:0,elite:1,n:'BESSIE',c:'#2e8c98'},
+ MOSSMAN:{hp:740,spd:26,dmg:17,r:15,sz:46,xp:0,elite:1,n:'MOSSMAN',c:'#5a7a30'},
+ AURICORN:{hp:5000,spd:30,dmg:18,r:20,sz:62,xp:0,boss:1,ai:'boss',summon:'CLOVERIMP',shot:'#ffd94d',n:'AURICORN',c:'#f8d878'},
+ /* THORNBACK'S HOLLOW (Rootdeep) */
+ BONEHOUND:{hp:28,spd:50,dmg:11,r:8,sz:20,xp:2,ai:'charge',n:'BONEHOUND',c:'#d8ccb8'},
+ GRUBMOTHERO:{hp:640,spd:30,dmg:16,r:15,sz:44,xp:0,elite:1,n:'GRUB MOTHER, OVERGROWN',c:'#7a52a8'},
+ DROWNEDICE:{hp:760,spd:30,dmg:17,r:15,sz:44,xp:0,elite:1,n:'THE DROWNED KING, ICEBOUND',c:'#a8e0f8'},
+ HOLLOWKEEPER:{hp:820,spd:32,dmg:18,r:14,sz:44,xp:0,elite:1,n:'THE HOLLOW KEEPER',c:'#e8e4f5'},
+ THORNBACK:{hp:5400,spd:20,dmg:20,r:24,sz:66,xp:0,boss:1,ai:'boss',summon:'GRUBLET',shot:'#f8d858',n:'OLD THORNBACK',c:'#b83848'},
+ /* BOTTIE'S TOWER (Clankawatch, Astra) */
+ STEALTH:{hp:14,spd:56,dmg:9,r:7,sz:16,xp:1,ai:'zig',n:'STEALTH',c:'#14161f'},
+ HARDCASE:{hp:46,spd:22,dmg:10,r:9,sz:20,xp:3,n:'HARDCASE',c:'#d4dae6'},
+ PATCHER:{hp:16,spd:34,dmg:6,r:7,sz:16,xp:2,n:'PATCHER',c:'#58e070',heal:1},
+ SHIELDER:{hp:30,spd:26,dmg:8,r:8,sz:18,xp:2,n:'SHIELDER',c:'#8fe4ff'},
+ DRILLER:{hp:26,spd:40,dmg:11,r:8,sz:18,xp:2,ai:'charge',n:'DRILLER',c:'#f8d030'},
+ SCRAPER:{hp:700,spd:28,dmg:16,r:15,sz:44,xp:0,elite:1,split:'BIT',n:'THE SCRAPER',c:'#58e070'},
+ LILBOTTIE:{hp:620,spd:36,dmg:15,r:13,sz:40,xp:0,elite:1,n:'LIL BOTTIE',c:'#3a80f0',spawns:1},
+ FOREMAN:{hp:480,spd:30,dmg:15,r:12,sz:36,xp:0,elite:1,n:'FOREMAN.EXE',c:'#f8d030'},
+ SHIFTMGR:{hp:480,spd:30,dmg:15,r:12,sz:36,xp:0,elite:1,n:'SHIFT MANAGER',c:'#3a6ea8'},
+ SUP404:{hp:480,spd:30,dmg:15,r:12,sz:36,xp:0,elite:1,n:'SUPERVISOR 404',c:'#c02030'},
+ BOTTIEBOSS:{hp:5600,spd:28,dmg:20,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'BIT',shot:'#40a0ff',n:'BOTTIE',c:'#2a6ad0'},
+ /* ZEPHYR PEAK: the four the First Keeper waits with, and him */
+ AURICORNX:{hp:700,spd:36,dmg:16,r:14,sz:40,xp:0,elite:1,ai:'charge',n:'AURICORN',c:'#f8d878'},
+ VOLTHAREX:{hp:560,spd:60,dmg:15,r:13,sz:38,xp:0,elite:1,ai:'zig',n:'VOLTHARE, STORMBORN',c:'#f0d020'},
+ BLOOMBOARX:{hp:760,spd:30,dmg:17,r:15,sz:44,xp:0,elite:1,ai:'charge',n:'BLOOMBOAR',c:'#7a5230'},
+ EMBERCAPX:{hp:600,spd:30,dmg:16,r:14,sz:40,xp:0,elite:1,n:'EMBERCAP, KILNKING',c:'#d84a28'},
+ FIRSTKEEPER:{hp:6200,spd:24,dmg:21,r:22,sz:66,xp:0,boss:1,ai:'boss',summon:'LANTERNWISP',shot:'#ffd94d',n:'THE FIRST KEEPER',c:'#c8c4b8'},
+ /* the Ohio Badlands get the rest of Astra's oddities */
+ GERALD:{hp:520,spd:34,dmg:15,r:13,sz:38,xp:0,elite:1,hallu:1,n:'A HALLUCINATION NAMED GERALD',c:'#ff2e88'},
+ COUNCIL:{hp:600,spd:28,dmg:15,r:13,sz:38,xp:0,elite:1,n:'SEN. GERALD CLAMPS',c:'#3a3a48',trio:['SEN. GERALD CLAMPS','MINISTER OF TUESDAYS','GOV. VELVET WEXLER']}});
+/* colours for the mess every buddy makes on the way out, for the ones that had none */
+const GIBC={CINDERCAP:'#f07830',ZIPWIG:'#f0d020',CLOVERIMP:'#f078c0',PEBBLIT:'#98a0b0',FERNFANG:'#58c048',DRIZZLET:'#48a0f0',MELONKIN:'#58b848',BOULDERHOUND:'#7c8698',BLOOMBOAR:'#7a5230',LANTERNWISP:'#ffd94d',PYTHORN:'#5a8a3a',
+ VOLTHARE:'#f0d020',MAGMOSS:'#f8a030',TIDEBUD:'#48a0f0',GRUBLET:'#b890f0',ROOTBEETLE:'#a87f3f',MOTHSHADE:'#6a5a96',GRUBMOTHER:'#a87fd0',DROWNEDKING:'#5fb8c8',STONESQUIRE:'#a8acb6',
+ BIT:'#8a94a8',DRONE:'#8a94a8',DART:'#f08030',CLANKER:'#aab2c0',PLATED:'#e8c040',CARRIER:'#b0b8c8',LOADER:'#f8d030',DOGBOT:'#3a3a44',HARVESTER:'#f8d030',BOTTIEPRIME:'#c8ccd4',
+ SHARKINI:'#ff2e88',BEAVERINO:'#ff8a20',FROGACCINO:'#40d060',DUCKOPTERO:'#ffd400',CROCODILLO:'#40a060',CRABBALONE:'#ff5040',CLANK3000:'#ff2020',ROT67:'#7a2cff',ALGORITHM:'#ff2e88'};
+for(const id in EN)if(!EN[id].c)EN[id].c=GIBC[id]||'#c8c0d8';
+
+/* ---------- the places ---------- */
+PLACES.push(
+ {id:'block',n:'THE BLOCK',g:'DUMPSTERKING',sig:'TRASH SIGIL',goal:null,d:"Outdoor Cat's alley. Everything with teeth comes out at night, and the goose is the worst of them.",
+  pick:t=>W8(t,[['RAT',0,8],['SQUIRREL',0,6],['ALLEYCAT',20,5],['CROW',30,5],['RACCOON',60,5],['GOOSE',80,3],['SKUNK',100,3],['OWL',130,3],['HAWK',160,3],['COYOTE',190,3],['DEER',220,2]]),
+  pack:'RAT',pack2:'GOOSE',ringD:'ALLEYCAT',e1:'LOOSEDOG',e2:'BIGTOM',el:['LOOSEDOG','BIGTOM','COYOTE'],bossQ:'GRRRR. HE CALLS THE FAMILY.',
+  rw:['The Dumpster King climbs back into his dumpster and closes the lid. The Trash Sigil is home.','The Dumpster King is lit again. He kept the good trash.'],
+  radio:[[30,'marcus','derek','BRO. THE GOOSE. DO NOT LOOK THE GOOSE IN THE EYE.'],[140,'erin','marcus','BIG TOM LEAPS FROM RANGE. THE ALLEY CATS COME RUNNING.'],[270,'derek','marcus','...']]},
+ {id:'wastes',n:'THE EMBER WASTES',g:'BLOOMBOARG',sig:'VERDANT SIGIL',goal:null,d:'Where the river is on fire. Again. A boar in a flower bed guards the glassware.',
+  pick:t=>W8(t,[['CINDERCAP',0,8],['EMBERWISP',0,6],['CUYAPUP',30,4],['SPORESPITTER',50,4],['PUFFCAP',80,3],['EMBERCAP',110,4],['MAGMOSS',160,3],['BOULDERHOUND',200,2]]),
+  pack:'EMBERWISP',pack2:'CUYAPUP',ringD:'CINDERCAP',e1:'CUYAFLARE',e2:'FERNHOWL',el:['CUYAFLARE','FERNHOWL','EMBERCAPX'],bossQ:'THE RIVER IS ON FIRE. AGAIN.',
+  rw:['Bloomboar lies down in its own flower bed, warm and lit. The Verdant Sigil is home.','Bloomboar is lit again. The flowers came back first.'],
+  radio:[[30,'scout','erin','THE BURNING RIVER PUP. A TAIL THAT NEVER GOES OUT.'],[270,'ranger','erin','IT IS A BOAR WEARING A GARDEN. MIND THE TUSKS.']]},
+ {id:'gloom',n:'GLOOM HOLLOW',g:'AURICORN',sig:'GOLD SIGIL',goal:null,d:'The lake, the glass and the little starters. A golden foal is seen here at dusk, mostly by people who needed to see it.',
+  pick:t=>W8(t,[['GLASSMITE',0,6],['DRIZZLET',0,6],['SHARDLING',20,5],['BESSLING',40,4],['GRASSKIN',60,4],['BUBBLECRAB',90,3],['CLOVERIMP',120,3],['TIDESTAG',170,3]]),
+  pack:'GLASSMITE',pack2:'BESSLING',ringD:'SHARDLING',e1:'BESSIE',e2:'MOSSMAN',el:['BESSIE','MOSSMAN','TIDESTAG'],bossQ:'IT WAS SEEN AT DUSK. IT IS DUSK.',
+  rw:['Auricorn bows its golden head and the hollow is bright. The Gold Sigil is home.','Auricorn is lit again. Somebody needed to see it.'],
+  radio:[[30,'marcus','erin','BESSIE. I NAMED HER, BRO. THE REWARD WAS NEVER CLAIMED.'],[270,'scout','erin','A GOLDEN FOAL. WRITING THAT DOWN. NOBODY WILL BELIEVE IT.']]},
+ {id:'thornback',n:"THORNBACK'S HOLLOW",g:'THORNBACK',sig:'OLD LIGHT',goal:null,d:'The far south, under the roots. The guardian of the light is older than the paths and has forgotten who asked him to guard it.',
+  pick:t=>W8(t,[['GRUBLET',0,8],['GLASSMITE',0,4],['ROOTBEETLE',30,4],['BONEHOUND',60,4],['SPORESPITTER',90,3],['MOTHSHADE',120,3],['SHARDLING',170,3]]),
+  pack:'GRUBLET',pack2:'BONEHOUND',ringD:'ROOTBEETLE',e1:'GRUBMOTHERO',e2:'DROWNEDICE',el:['GRUBMOTHERO','DROWNEDICE','HOLLOWKEEPER'],bossQ:'SO WARM. THE SMALL ONES TICKLE.',
+  rw:['Old Thornback rolls over and goes back to sleep like a boulder. "SO WARM. THANK YOU, KEEPER."','Old Thornback is lit again. He still does not remember who asked.'],
+  radio:[[30,'erin','scout','THE GRUB MOTHER IS HIS MOTHER. BE POLITE.'],[200,'scout','erin','THE HOLLOW KEEPER IS WEARING KEEPERS\' FACES. ONE OF THEM IS YOURS.']]},
+ {id:'tower',n:"BOTTIE'S TOWER",g:'BOTTIEBOSS',sig:'CLANK SIGIL',goal:null,d:'Past the First Keeper, up the stairs of a tower made of servers. The feed always collects.',
+  pick:t=>W8(t,[['BIT',0,8],['STEALTH',0,5],['PATCHER',30,4],['DRILLER',50,4],['SHIELDER',80,3],['HARDCASE',110,3],['CLANKER',150,3],['CARRIER',200,3]]),
+  pack:'STEALTH',pack2:'DRILLER',ringD:'BIT',e1:'SCRAPER',e2:'LILBOTTIE',el:['SCRAPER','LILBOTTIE','FOREMAN','SHIFTMGR','SUP404'],bossQ:'BZZT... COME AT ME, GANG.',
+  rw:['Bottie says "ok ok ok. u got me." and the tower lights go warm. The Clank Sigil is home.','Bottie is lit again. He says he was lagging.'],
+  radio:[[30,'bottie','marcus','BZZT. THE FEED ALWAYS COLLECTS.'],[150,'erin','marcus','HE NUKED THE DATA CENTER. HE WILL DO IT AGAIN.'],[270,'will','erin','EVERY KEYWORD I TYPE COMES BACK "VOTE BIBI". I DO NOT KNOW WHY.']]},
+ {id:'peak',n:'ZEPHYR PEAK',g:'FIRSTKEEPER',sig:'FIRST LIGHT',goal:null,d:'The top of everything. The First Keeper waits with Auricorn, Volthare, Bloomboar and Embercap. "Show me your light."',
+  pick:t=>W8(t,[['ZIPWIG',0,6],['EMBERWISP',0,6],['VOLTHARE',20,5],['MOTHSHADE',50,4],['TIDESTAG',80,3],['EMBERCAP',110,3],['BONEHOUND',140,3],['MAGMOSS',170,3],['SHARDLING',200,3]]),
+  pack:'VOLTHARE',pack2:'EMBERWISP',ringD:'ZIPWIG',e1:'AURICORNX',e2:'VOLTHAREX',el:['AURICORNX','VOLTHAREX','BLOOMBOARX','EMBERCAPX'],bossQ:'I AM WHAT THE LANTERN REMEMBERS. SHOW ME YOUR LIGHT.',
+  rw:['The First Keeper lowers the lantern and the statue\'s worn face almost smiles. The First Light is home.','The First Keeper is lit again. He asks you to come back.'],
+  radio:[[30,'erin','will','THE FIRST KEEPER. THE STATUE. IT IS WALKING.'],[270,'ranger','erin','EVERY GUARDIAN YOU EVER LIT IS UP HERE WITH HIM.']]});
+for(const p of PLACES)if(p.id==='badlands')p.el=['CLANK3000','ROT67','GERALD','COUNCIL'];
+for(const p of PLACES)if(p.id==='yard')p.el=['DOGBOT','HARVESTER','SCRAPER'];
+for(const p of PLACES)if(p.id==='woods')p.el=['GRUBMOTHER','DROWNEDKING','HOLLOWKEEPER'];
+for(const p of PLACES)if(p.id==='hollow')p.el=['BOULDERHOUND','BLOOMBOAR'];
+
+/* ---------- the keepers ----------
+   S1 / S2: the two supers, as lists of effects (chaos.js runs them).
+   P: passive multipliers. K: what they shout when something goes down. */
+const KH=(o)=>Object.assign({st:0,hp:95,acd:4,admg:16,an2:1,idle:['...'],K:[]},o);
+const QQ=(a)=>({go:a,lv:a,low:a,big:a,boss:a,su:a,win:a});
+HERO.push(
+ KH({id:'hero',n:'THE HERO',tag:'THE DOOMSCROLLING HERO. HAS NOT LOOKED UP SINCE 2019.',st:3,col:'#35e0ff',pas:'INFINITE FEED: 15% more from every mote. He never looks up.',P:{mote:1.15},
+  an:'DOOMSCROLL',ad:'Three phones, thrown at full brightness.',at:'shot',ag:'phone',admg:18,an2:3,acd:2.6,
+  su:'REFRESH',sd:'Pull to refresh. Every small thing on screen is gone. Big ones take a beating.',S1:[{k:'wipe',big:300}],
+  s2:'SCREEN TIME REPORT',sd2:'Sixteen down arrows fall on the strongest things in sight.',S2:[{k:'stars',n:16,dmg:80,g:'📉',c:'#35e0ff'}],q2:'*SCROLLS HARDER*',
+  idle:['*SCROLLS*','*NOTIFICATION SOUND*'],q:QQ(['*SCROLLS*','...','*PHONE BUZZES*']),K:['SWIPED','SCROLLED PAST','NOT INTERESTED','HIDE POST']}),
+ KH({id:'kael',n:'KAEL',tag:'VALVE TECH, CREW THREE. SOMEBODY HAS TO FIX IT.',st:1,hp:110,col:'#7a3cc8',pas:'ONE VALVE. TWO VALVE: every move is ready 10% sooner.',P:{cd:.9},
+  an:'ONE VALVE',ad:'A wrench to the ground. Everything close is blown back by the pressure.',at:'ring',ar:52,admg:24,astun:1,acd:5,
+  su:'SOMEBODY HAS TO FIX IT',sd:'Three valves open around him and vent for ten seconds.',S1:[{k:'posts',n:3,rad:50,dps:40,dur:10}],
+  s2:'TWO VALVE',sd2:'Full pressure. A wave that throws everything off the screen.',S2:[{k:'wave'},{k:'stars',n:6,dmg:90,g:'🔧'}],q2:'TWO VALVE.',
+  idle:['ONE VALVE. TWO VALVE.','SOMEBODY HAS TO FIX IT.'],q:QQ(['ONE VALVE.','TWO VALVE.','SOMEBODY HAS TO FIX IT.']),K:['FIXED','VENTED','ONE VALVE','TWO VALVE']}),
+ KH({id:'david',n:'DAVID',tag:'ORACLE OF TIME. YOU ARE LATE.',st:2,col:'#1f4a5a',pas:'HURRY SLOWLY: buddies close to him move at half speed.',P:{aura:'slow'},
+  an:'A MINUTE',ad:'He sets a minute down in front of him. Everything inside it is slow and hurting.',at:'cloud',acd:5,
+  su:'YOU ARE LATE',sd:'Every buddy in sight is told it is late, and stops for four seconds.',S1:[{k:'stun',t:4,txt:'LATE',dmg:60}],
+  s2:'HURRY SLOWLY, VESSEL',sd2:'Time on the whole field slows for eight seconds.',S2:[{k:'dab',dur:8}],q2:'HURRY SLOWLY, VESSEL.',
+  idle:['YOU ARE LATE.','HURRY SLOWLY, VESSEL.'],q:QQ(['YOU ARE LATE.','HURRY SLOWLY, VESSEL.']),K:['TOO LATE','EXPIRED','TIMED OUT','OUT OF TIME']}),
+ KH({id:'carl',n:'CONSPIRACY CARL',tag:'THE WINDOWS LISTEN.',st:5,col:'#6a5a3a',pas:'DID YOUR OWN RESEARCH: lucky sprouts throw 30% harder. Nobody knows why.',P:{dmg:1.1},
+  an:'TINFOIL',ad:'Four tinfoil hats, thrown in a fan. They go through everything.',at:'shot',ag:'tinfoil',admg:16,an2:4,acd:3,
+  su:'THE WINDOWS LISTEN',sd:'Every buddy on screen hears it too. They wander off, confused, and he is untouchable.',S1:[{k:'spy',t:6}],
+  s2:'THEY ARE IN THE WATER',sd2:'Twelve flying saucers come down on the biggest things in sight.',S2:[{k:'stars',n:12,dmg:85,g:'🛸',c:'#a8f080'}],q2:'THEY ARE IN THE WATER.',
+  idle:['THE WINDOWS LISTEN.','DO YOUR OWN RESEARCH.'],q:QQ(['THE WINDOWS LISTEN.','WAKE UP.','THAT IS WHAT THEY WANT.']),K:['DEBUNKED','REDACTED','WAKE UP','THEY GOT HIM']}),
+ KH({id:'grindset',n:'LORD GRINDSET',tag:'WHILE YOU WERE SLEEPING, I WAS WAKING UP.',st:0,col:'#111111',pas:'4AM: 18% faster, 15% harder.',P:{spd:1.18,dmg:1.15},
+  an:'GRIND',ad:'He sprints. The swarm surges with him and nothing touches him.',at:'surge',acd:4.5,
+  su:'THE SIGMA COURSE™',sd:'Money falls from the sky on the biggest things in sight, and he banks seeds.',S1:[{k:'stars',n:14,dmg:80,g:'💸',c:'#58c048'},{k:'seeds',v:5}],
+  s2:'COLD PLUNGE',sd2:'A wave of ice water, and he gets thirty light back.',S2:[{k:'wave'},{k:'heal',v:30}],q2:'STAY HARD.',
+  idle:['WHILE YOU WERE SLEEPING I WAS WAKING UP.','THE SIGMA COURSE™. LINK IN BIO.'],q:QQ(['GRIND.','NO DAYS OFF.','THE SIGMA COURSE™.']),K:['OUTWORKED','NGMI','SKILL ISSUE','BROKE MINDSET']}),
+ KH({id:'trench',n:'???',tag:'A TRENCH COAT, A HAT AND SHADES. PSST. HEY. KID.',st:5,col:'#5a4a32',pas:'GET IN EARLY: 25% more from every mote. Probably fine.',P:{mote:1.25},
+  an:'PSST',ad:'Five coins, flicked. Worth nothing. Hurt a lot.',at:'shot',ag:'coin',admg:12,an2:5,acd:2.8,
+  su:'RUG PULL',sd:'Everything small on screen is gone. Where did it go? Do not ask.',S1:[{k:'wipe',big:280}],
+  s2:'TO THE MOON',sd2:'Ten rockets come straight back down.',S2:[{k:'lobs',n:10,dmg:120,rad:40,g:'🚀'}],q2:'TO THE MOON.',
+  idle:['PSST. HEY. KID.','YOU WANT IN?'],q:QQ(['PSST. HEY. KID.','GET IN EARLY.','NOT FINANCIAL ADVICE.']),K:['RUGGED','LIQUIDATED','REKT','EXIT SCAM']}),
+ KH({id:'deb',n:'DEB',tag:'FROM THE GROUP. THE PLAN IS REAL.',st:5,col:'#c85a8a',pas:'SHARE THIS: her light comes back slowly.',P:{regen:.5},
+  an:'THE PLAN',ad:'She tells everyone close about the plan. They are stunned.',at:'ring',ar:58,admg:16,astun:2,acd:6,
+  su:'REPLY ALL',sd:'Every buddy in sight is blocked and stops for four seconds.',S1:[{k:'stun',t:4,txt:'BLOCKED',dmg:50}],
+  s2:'THE GROUP CHAT',sd2:'Fourteen messages land on the biggest things in sight.',S2:[{k:'stars',n:14,dmg:70,g:'💬',c:'#f078c0'}],q2:'SHARE THIS BEFORE THEY DELETE IT.',
+  idle:['THE PLAN IS REAL.','DO NOT TRUST THE RAIN.'],q:QQ(['THE PLAN IS REAL.','SHARE THIS.','I SAW IT IN THE GROUP.']),K:['BLOCKED','REPORTED','MUTED','LEFT THE GROUP']}),
+ KH({id:'marc',n:'MARC',tag:'PIT BOOKIE. THE GUILD ALWAYS COLLECTS.',st:3,col:'#6a2a3a',pas:'THE VIG: a find on every big one, twice.',P:{dmg:1.05},
+  an:'COLLECT',ad:'He throws the book. It goes through everything in a line.',at:'shot',ag:'book',admg:30,an2:1,acd:3,
+  su:'THE HOUSE',sd:'A coin flip. Win: everything on screen pays up. Lose: it costs him.',S1:[{k:'gamble'}],
+  s2:'COLLECTIONS',sd2:'The Guild comes round. A wave, and seeds.',S2:[{k:'wave'},{k:'seeds',v:4}],q2:'THE GUILD ALWAYS COLLECTS.',
+  idle:['THE GUILD ALWAYS COLLECTS.','ODDS ARE GOOD. FOR ME.'],q:QQ(['THE GUILD ALWAYS COLLECTS.','PAY UP.','EVERYTHING HAS ODDS.']),K:['COLLECTED','PAID UP','OVER','UNDER']}),
+ KH({id:'bobby',n:'BOBBY SCREWDRIVER',tag:'PODCASTER. OKAY. MARCUS. READ ME YOUR TRANSACTIONS.',st:3,col:'#1c1c22',pas:'SPONSORED: 20% more from every mote.',P:{mote:1.2},
+  an:'HOT TAKE',ad:'Into the mic, very close. Everything near is blown back.',at:'ring',ar:50,admg:26,acd:4.5,
+  su:'READ ME YOUR TRANSACTIONS',sd:'Every buddy in sight is told how broke it is, and stops for four seconds.',S1:[{k:'stun',t:4,txt:'BROKE',dmg:70},{k:'seeds',v:3}],
+  s2:'THREE HOUR EPISODE',sd2:'Everything on the field slows down for eight seconds. It never ends.',S2:[{k:'dab',dur:8}],q2:'WE ARE STILL RECORDING.',
+  idle:['OKAY. MARCUS. READ ME YOUR TRANSACTIONS.','THIS EPISODE IS SPONSORED.'],q:QQ(['OKAY.','READ ME YOUR TRANSACTIONS.','THAT IS INSANE.']),K:['BROKE','CANCELLED SUB','DOWNLOAD','SPONSOR SKIPPED']}),
+ KH({id:'bigeth',n:'BIG ETH',tag:'PODCASTER. GETS CANCELLED. YOU DEFENDED HIM.',st:0,hp:120,col:'#16161c',pas:'THICK SKIN: hits dim him 15% less.',P:{armor:.85},
+  an:'MIC DROP',ad:'The mic, thrown hard.',at:'shot',ag:'mic',admg:34,an2:1,acd:3,
+  su:'YOU DEFENDED ME',sd:'Five big ones that liked his posts come and fight for him.',S1:[{k:'friends',n:5,life:14}],
+  s2:'CANCELLED',sd2:'Everything small on screen is gone, and so is some of his light.',S2:[{k:'wipe',big:420},{k:'hurt',v:12}],q2:'YOU DEFENDED ME. ON THE INTERNET.',
+  idle:['YOU DEFENDED ME. ON THE INTERNET.','I WAS TAKEN OUT OF CONTEXT.'],q:QQ(['YOU DEFENDED ME.','CONTEXT.','I AM BEING SILENCED. ON MY PODCAST.']),K:['CANCELLED','RATIO','DEPLATFORMED','CLIPPED']}),
+ KH({id:'brad',n:'BRAD HEADLINE',tag:'NEWS ANCHOR. WE SELL YOUR ATTENTION BY THE POUND.',st:2,col:'#1a2440',pas:'BREAKING: lit buddies leave 10% more.',P:{mote:1.1},
+  an:'HEADLINES',ad:'Three newspapers, rolled up.',at:'shot',ag:'news',admg:20,an2:3,acd:3,
+  su:'BREAKING NEWS',sd:'Ten broadcasts land on the biggest things in sight.',S1:[{k:'stars',n:10,dmg:100,g:'📺',c:'#d8a030'}],
+  s2:'BY THE POUND',sd2:'Every buddy in sight stops to watch, and every mote comes to him.',S2:[{k:'stun',t:5,txt:'TUNED IN',dmg:30},{k:'pull'}],q2:'WE SELL YOUR ATTENTION BY THE POUND.',
+  idle:['WE SELL YOUR ATTENTION BY THE POUND.','MORE AFTER THE BREAK.'],q:QQ(['BREAKING.','MORE AFTER THE BREAK.','THIS JUST IN.']),K:['BREAKING','HEADLINE','THIS JUST IN','RETRACTED']}),
+ KH({id:'triston',n:'TRISTON',tag:'937 QUINTILLION AURA.',st:3,col:'#ffd400',pas:'AURA: everything he does hits 25% harder.',P:{dmg:1.25},
+  an:'FLEX',ad:'He flexes. The swarm surges and nothing touches him.',at:'surge',acd:4,
+  su:'AURA FARMING',sd:'Every buddy in sight looks at him and forgets to move for four seconds.',S1:[{k:'stun',t:4,txt:'-1000 AURA',dmg:80}],
+  s2:'+937 QUINTILLION',sd2:'Everything small on screen is gone. Big ones take a lot.',S2:[{k:'wipe',big:520}],q2:'937 QUINTILLION AURA.',
+  idle:['937 QUINTILLION AURA.','WHAT COLOUR IS YOUR BUGATTI?'],q:QQ(['AURA.','937 QUINTILLION.','-1000 AURA FOR THAT ONE.']),K:['-1000 AURA','MOGGED','NO AURA','BROKE']}),
+ KH({id:'slopez',n:'DETECTIVE SLOPEZ',tag:'HAS ALSO NEVER BEEN ON THE FORCE.',st:2,col:'#c8a070',pas:'A HUNCH: big ones take 30% more from him.',P:{bigdmg:1.3},
+  an:'A CLUE',ad:'A magnifying glass, thrown. It goes through everything.',at:'shot',ag:'clue',admg:28,an2:1,acd:2.6,
+  su:'CASE CLOSED',sd:'Eight heavy clues on the biggest things in sight.',S1:[{k:'stars',n:8,dmg:160,g:'🔍',c:'#c8a070'}],
+  s2:'NEVER ON THE FORCE',sd2:'Nobody can tell who he is. Buddies wander off and he cannot be touched.',S2:[{k:'spy',t:7}],q2:'I HAVE ALSO NEVER BEEN ON THE FORCE.',
+  idle:['I HAVE ALSO NEVER BEEN ON THE FORCE.','THE BUTLER DID IT. THERE IS NO BUTLER.'],q:QQ(['A CLUE.','CASE CLOSED.','I HAVE A HUNCH.']),K:['CASE CLOSED','SOLVED','GUILTY','COLD CASE']}),
+ KH({id:'nickland',n:'NICK LAND',tag:'HIDDEN. THE GAME REACHED BACK FROM THE FUTURE.',st:3,col:'#2a2a30',pas:'ACCELERATE: 12% faster and every move 12% sooner.',P:{spd:1.12,cd:.88},
+  an:'ACCELERATE',ad:'A beam straight ahead, through everything.',at:'beam',admg:30,acd:3,
+  su:'HYPERSTITION',sd:'Six hallucinations walk out of the future and fight for him.',S1:[{k:'friends',ids:['SHARKINI','BEAVERINO','FROGACCINO','DUCKOPTERO','CROCODILLO','CRABBALONE'],n:6,life:12}],
+  s2:'THE GAME REACHED BACK',sd2:'The future arrives all at once. Everything on the field is hit.',S2:[{k:'nuke',dmg:260}],q2:'THE GAME REACHED BACK FROM THE FUTURE.',
+  idle:['THE GAME REACHED BACK FROM THE FUTURE.','IT WAS ALWAYS GOING TO HAPPEN.'],q:QQ(['ACCELERATE.','IT WAS ALWAYS GOING TO HAPPEN.','...']),K:['ACCELERATED','DETERRITORIALIZED','IT HAPPENED','LOOPED']}),
+ KH({id:'ribbert',n:'RIBBERT',tag:'THE BASED FROG. I SIT IN THE POND. I JUDGE.',st:4,col:'#58c048',pas:'I SIT IN THE POND: standing still, his light comes back fast.',P:{still:2},
+  an:'JUDGE',ad:'One look. Everything close is stunned.',at:'ring',ar:56,admg:14,astun:2.2,acd:5,
+  su:'I JUDGE',sd:'Every buddy in sight is judged and stops for five seconds.',S1:[{k:'stun',t:5,txt:'JUDGED',dmg:60}],
+  s2:'THE POND',sd2:'A pond opens round him for ten seconds. It hurts buddies and heals him.',S2:[{k:'posts',n:1,rad:90,dps:40,dur:10}],q2:'I SIT IN THE POND.',
+  idle:['I SIT IN THE POND.','I JUDGE.'],q:QQ(['I JUDGE.','RIBBIT.','I SIT IN THE POND.']),K:['JUDGED','RIBBIT','CROAKED','BASED']}),
+ KH({id:'byron',n:'BYRON PAINS',tag:'I AM STANDING ON ALL OF THE GRASS.',st:4,hp:105,col:'#58a040',pas:'ALL OF THE GRASS: green sprouts throw 30% more often.',P:{dmg:1.08},
+  an:'STAND ON IT',ad:'He stands on the grass, hard. Everything close is blown back.',at:'ring',ar:50,admg:22,acd:4.5,
+  su:'ALL OF THE GRASS',sd:'He stands on all of it. A huge patch round him hurts everything for ten seconds.',S1:[{k:'posts',n:1,rad:120,dps:34,dur:10}],
+  s2:'TOUCH IT',sd2:'A wave of grass. Everything is thrown back.',S2:[{k:'wave'},{k:'wave',delay:.6}],q2:'I AM STANDING ON ALL OF THE GRASS.',
+  idle:['I AM STANDING ON ALL OF THE GRASS.','HAVE YOU TOUCHED IT?'],q:QQ(['ALL OF THE GRASS.','I AM STANDING ON IT.','TOUCH IT.']),K:['TOUCHED GRASS','STOOD ON','MOWED','GRASSED']}),
+ KH({id:'chromewell',n:'DR. CHROMEWELL',tag:'DATA IS THE NEW BLOOD.',st:1,col:'#c8ccd4',pas:'THE NEW BLOOD: every big one he lights gives him 10 light.',P:{leech:10},
+  an:'HARVEST',ad:'A beam straight ahead. It takes what it hits.',at:'beam',admg:26,acd:3,
+  su:'DATA IS THE NEW BLOOD',sd:'Everything small on screen is harvested, and he is healed by it.',S1:[{k:'wipe',big:300},{k:'heal',v:40}],
+  s2:'TERMS OF SERVICE',sd2:'Twelve syringes on the biggest things in sight.',S2:[{k:'stars',n:12,dmg:90,g:'💉',c:'#ff5070'}],q2:'YOU AGREED TO THIS.',
+  idle:['DATA IS THE NEW BLOOD.','YOU AGREED TO THE TERMS.'],q:QQ(['DATA IS THE NEW BLOOD.','HARVEST.','YOU AGREED TO THIS.']),K:['HARVESTED','OPTED IN','DATA','ACCEPTED']}),
+ KH({id:'bessielive',n:'BESSIE · LIVE',tag:'THE LAKE MONSTER, NOW STREAMING. 🔴',st:2,hp:150,col:'#2e8c98',pas:'VERY OLD, VERY SLOW: 20% slower, hits dim her 20% less.',P:{spd:.8,armor:.8},
+  an:'LAKE WAKE',ad:'A wave from the lake. Everything close is thrown back.',at:'ring',ar:60,admg:26,acd:5,
+  su:'GOING LIVE',sd:'Fourteen hearts from chat land on the biggest things in sight.',S1:[{k:'stars',n:14,dmg:75,g:'❤️',c:'#ff2e88'}],
+  s2:'REWARD STILL OUT',sd2:'Two waves, and seeds from the reward nobody claimed.',S2:[{k:'wave'},{k:'wave',delay:.5},{k:'seeds',v:5}],q2:'THANK YOU FOR THE SUB.',
+  idle:['WELCOME TO THE STREAM.','DO NOT FORGET TO SUBSCRIBE.'],q:QQ(['HI CHAT.','THANK YOU FOR THE SUB.','*LAKE NOISES*']),K:['BANNED FROM CHAT','TIMED OUT','RAIDED','CLIPPED']}),
+ KH({id:'kiss',n:'KISS',tag:'HEY. KEEPER. ONE QUESTION.',st:3,col:'#17141c',pas:'ONE QUESTION: every first hit on a buddy is a crit.',P:{crit:.3},
+  an:'ONE QUESTION',ad:'A star, thrown hard.',at:'shot',ag:'star',admg:26,an2:1,acd:2.4,
+  su:'NO FURTHER QUESTIONS',sd:'Everything small on screen is gone.',S1:[{k:'wipe',big:300}],
+  s2:'ONE MORE QUESTION',sd2:'Every buddy in sight stops to think about it for four seconds.',S2:[{k:'stun',t:4,txt:'?',dmg:60}],q2:'ONE MORE QUESTION. LATER.',
+  idle:['HEY. KEEPER. ONE QUESTION.','DO YOUR BUDDIES EVEN BATTLE?'],q:QQ(['ONE QUESTION.','NO FURTHER QUESTIONS.','THAT ANSWERS THAT.']),K:['NO FURTHER QUESTIONS','ANSWERED','THAT ANSWERS THAT','NEXT']}),
+ KH({id:'domeguard',n:'DOME GUARD',tag:"HALT. KING'S ORDERS: THE DOME STAYS UP.",st:1,hp:120,col:'#5a6a3a',pas:'ON DUTY: hits dim him 15% less.',P:{armor:.85},
+  an:'HALT',ad:'A dome for a moment, and everything close is thrown off it.',at:'ring',ar:46,admg:18,adome:1.4,acd:7,
+  su:"KING'S ORDERS",sd:'The big dome. Six seconds where nothing gets in.',S1:[{k:'dome',t:6}],
+  s2:'THE DOME STAYS UP',sd2:'Four posts round him, lit for ten seconds.',S2:[{k:'posts',n:4,rad:44,dps:30,dur:10}],q2:'THE DOME STAYS UP.',
+  idle:["HALT. KING'S ORDERS.",'THE DOME STAYS UP.'],q:QQ(['HALT.',"KING'S ORDERS.",'THE DOME STAYS UP.']),K:['HALTED','DETAINED','DENIED','ORDERS']}),
+ KH({id:'gasguy',n:'GAS GUY',tag:'RATES EVERYTHING TWO STARS.',st:1,col:'#d8b880',pas:'TWO STARS: lit buddies leave 10% more. He would not say that.',P:{mote:1.1},
+  an:'TWO STARS',ad:'A cloud of gas in front of him. It hurts.',at:'cloud',acd:4,
+  su:'AIR IS FREE',sd:'He lets it all out. A wave that throws everything back.',S1:[{k:'wave'},{k:'cloud',rad:90,dps:30,dur:6}],
+  s2:'STILL TWO STARS',sd2:'Exactly two stars. They are very, very big.',S2:[{k:'stars',n:2,dmg:2000,rad:70,g:'⭐',c:'#ffd400'}],q2:'STILL TWO STARS.',
+  idle:['AIR IS FREE. STILL TWO STARS.','TWO STARS.'],q:QQ(['TWO STARS.','STILL TWO STARS.','ONE STAR. NO. TWO.']),K:['TWO STARS','ONE STAR','REVIEWED','DOES NOT RECOMMEND']}),
+ KH({id:'crow',n:'THE CROW',tag:'BUYS ANYTHING SHINY. SELLS TIPS.',st:5,col:'#b8b8d0',pas:'SHINY: motes come to him from twice as far.',P:{reach:2},
+  an:'SHINY',ad:'Three feathers, thrown fast.',at:'shot',ag:'feather',admg:16,an2:3,acd:2.4,
+  su:'BUYS ANYTHING SHINY',sd:'Every mote on the field comes to him, and he banks seeds.',S1:[{k:'pull'},{k:'seeds',v:5},{k:'stun',t:2,txt:'CAW',dmg:40}],
+  s2:'SELLS TIPS',sd2:'Ten tips, dropped on the biggest things in sight.',S2:[{k:'stars',n:10,dmg:90,g:'🪙',c:'#f8e060'}],q2:'CAW.',
+  idle:['CAW.','SHINY?'],q:QQ(['CAW.','SHINY.','TIP: DO NOT DIE.']),K:['CAW','SOLD','SHINY','PECKED']}),
+ KH({id:'opie',n:'OPIE',tag:'NOBODY KNOWS. THERE IS NO DETAIL.',st:5,col:'#d8c8d0',pas:'???: every A is a different keeper\'s move. Every super is somebody else\'s.',P:{},
+  an:'???',ad:'Somebody\'s move. Nobody\'s sure whose.',at:'random',acd:3.5,
+  su:'???',sd:'Somebody else\'s super.',S1:[{k:'random'}],
+  s2:'??????',sd2:'Two of somebody else\'s supers.',S2:[{k:'random'},{k:'random'}],q2:'...',
+  idle:['...','WHO IS OPIE.'],q:QQ(['...','?','OPIE.']),K:['?','...','WHO','OPIE']}),
+ KH({id:'ruby',n:'RUBY',tag:"MAMA'S. NO NAP. MINE.",st:5,hp:80,col:'#a8e0a0',sc:.6,pas:'NO NAP: 15% faster. Small, so harder to hit.',P:{spd:1.15,armor:.9},
+  an:'MINE!',ad:'She stamps. Everything close is blown back and stunned.',at:'ring',ar:46,admg:20,astun:1.2,acd:4,
+  su:'NO NAP!',sd:'A full temper tantrum. The ground shakes five times.',S1:[{k:'tantrum'}],
+  s2:'WAAAAAAH!',sd2:'A scream that throws everything off the screen.',S2:[{k:'wave'},{k:'stun',t:2,txt:'WAAAH',dmg:40}],q2:'WAAAAAAH!',
+  idle:['NO NAP!','MINE!'],q:QQ(['NO NAP!','MINE!','WAAAAAAH!']),K:['MINE!','NO!','WAAAH','NO NAP']}),
+ KH({id:'bean',n:'BEAN',tag:"MAMA'S BABY. HAS A BINKY.",st:2,hp:70,col:'#f8a8c8',sc:.45,pas:'TINY: 20% harder to hurt. Has a binky.',P:{armor:.8},
+  an:'BINKY',ad:'The binky, thrown. It always comes back somehow.',at:'shot',ag:'binky',admg:22,an2:1,acd:2,
+  su:'BLOWOUT',sd:'Nobody is ready for this. A cloud round Bean that hurts everything for eight seconds.',S1:[{k:'cloud',rad:110,dps:46,dur:8}],
+  s2:"MAMA'S COMING",sd2:'The Yukon comes through.',S2:[{k:'yukon'}],q2:'*BINKY NOISES*',
+  idle:['*BINKY NOISES*','GOO.'],q:QQ(['GOO.','*BINKY NOISES*','BA.']),K:['GOO','BA','*BURP*','NAPPED']}),
+ KH({id:'gvir',n:'BEN GVIR',tag:'FROM THE CITY SCENE. ONLY SAYS WHAT HE HAS REALLY SAID.',st:0,hp:110,col:'#f4f4f4',pas:'IN CHARGE HERE: 15% harder.',P:{dmg:1.15},
+  an:'IN CHARGE',ad:'Everything close is shoved back and stunned.',at:'ring',ar:52,admg:24,astun:1.4,acd:4.5,
+  su:'THE LANDLORDS',sd:'Four posts go down round him. Anything that comes near them is hurt for ten seconds.',S1:[{k:'posts',n:4,rad:46,dps:44,dur:10}],
+  s2:'THE WHOLE ENTIRE CITY',sd2:'The city scene from Knockout: Trump and Fenty turn up, and the field comes down.',S2:[{k:'trio',dur:7}],q2:'WE ARE IN CHARGE HERE.',
+  idle:["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.'],q:QQ(["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.']),K:['IN CHARGE','LANDLORD','REMEMBER THAT']}),
+ KH({id:'trump',n:'TRUMP',tag:'FROM THE CITY SCENE. BEAUTIFUL. WE\'LL BUILD A RESORT.',st:3,hp:105,col:'#1c2440',pas:'TREMENDOUS: lit buddies leave 25% more. Gold, everything.',P:{mote:1.25},
+  an:"YOU'RE FIRED",ad:'Everything close is fired, very far.',at:'ring',ar:54,admg:26,acd:4.5,
+  su:"WE'LL BUILD A RESORT",sd:'A gold resort drops on the field. It flattens what it lands on and heals him while he stands in it.',S1:[{k:'resort'}],
+  s2:'TREMENDOUS',sd2:'Eighteen stacks of money fall on the biggest things in sight.',S2:[{k:'stars',n:18,dmg:80,g:'💵',c:'#58c048'},{k:'seeds',v:6}],q2:'TREMENDOUS.',
+  idle:["BEAUTIFUL. WE'LL BUILD A RESORT.",'TREMENDOUS.'],q:QQ(["BEAUTIFUL. WE'LL BUILD A RESORT.","YOU'RE FIRED.",'TREMENDOUS.','BEAUTIFUL.']),K:["YOU'RE FIRED",'BEAUTIFUL','TREMENDOUS','RESORT']}),
+ KH({id:'fenty',n:'FENTY',tag:'FROM THE CITY SCENE. HALF BIBI, HALF CYBORG. FIRES AN EYE LASER.',st:1,hp:115,col:'#aab2c0',pas:'CYBORG: hits dim him 15% less.',P:{armor:.85},
+  an:'EYE LASER',ad:'A red beam from the eye, straight through everything.',at:'beam',admg:34,acd:2.4,
+  su:'LASER SWEEP',sd:'The eye laser, swept round the whole field for five seconds.',S1:[{k:'beam',dur:5,dps:160}],
+  s2:'IRON DOME',sd2:'The big dome. Six seconds where nothing gets in.',S2:[{k:'dome',t:6},{k:'stars',n:8,dmg:90,g:'🚀',c:'#ff3030'}],q2:'NEXT. QUESTION.',
+  idle:['NEXT. QUESTION.','I. ALWAYS. COME. BACK.'],q:QQ(['NEXT. QUESTION.','I. ALWAYS. COME. BACK.','*SERVO NOISE*']),K:['NEXT QUESTION','TARGETED','LASERED','*BEEP*']}),
+ KH({id:'keeperbefore',n:'THE KEEPER BEFORE',tag:"A FADED KEEPER WITH A LITTLE LANTERN. HE HAD A DOG.",st:5,hp:80,col:'#e6e0f6',pas:'SOME OF ME GOES UP WITH YOU: his light slowly comes back, and his whistle is ready sooner.',P:{regen:.6},
+  an:'A LITTLE LIGHT',ad:'Every mote close by comes to him, and close buddies are stunned.',at:'net',acd:6,
+  su:'THINNER EVERY TIME',sd:'His lantern goes up: a wisp of light circles him for eight seconds.',S1:[{k:'wisp'},{k:'heal',v:25}],
+  s2:'HE HAD A DOG',sd2:'His dog comes back for a lap of the field.',S2:[{k:'zoom'}],q2:'GOOD BOY.',
+  idle:["I'M THINNER EVERY TIME YOU COME.",'SOME OF ME IS GOING UP WITH YOU.'],q:QQ(["I'M THINNER EVERY TIME.",'SOME OF ME GOES UP WITH YOU.','I HAD A DOG.']),K:['REMEMBERED','GONE HOME','LIT','RESTED']}));
+for(const h of HERO)if(!h.K)h.K=[];
+/* finishers from Knockout (the -ALITY when a big one goes down) */
+const ALITY={will:'SELFIE-ALITY',erin:'GARDEN-ALITY',louie:'BORK-ALITY',bottie:'LATTE-ALITY',bibi:'FILIBUSTER-ALITY',corbin:'SMOOCH-ALITY',marcus:'FLUSH-ALITY',mama:'NAPTIME-ALITY',derek:'COLD ONE-ALITY',scout:'NOTE-ALITY',ranger:'BOULDER-ALITY',
+ king:'BLOOM-ALITY',pip:'SANDWICH-ALITY',elder:'PROMISE-ALITY',points:'PLUS TWO-ALITY',grok:'ROCK-ALITY',fable:'AGREE-ALITY',astra:'FINGER-ALITY',trump:'RESORT-ALITY',gvir:'LANDLORD-ALITY',fenty:'LASER-ALITY',ruby:'TANTRUM-ALITY',bean:'BLOWOUT-ALITY',gasguy:'TWO STAR-ALITY',triston:'AURA-ALITY',grindset:'SIGMA-ALITY'};
+const alityOf=h=>ALITY[h.id]||(h.n.split(' ').pop().replace(/[^A-Z]/g,'')+'-ALITY');
+/* =====================================================================
+   LIGHTSWARM 64 - CHAOS
+   Will's ask: "this game needs to be absurd. Extreme damage, violence and
+   nonstop action and fun, absurd to the next level."
+   Everything here sits on top of the cartridge's rules by wrapping them:
+   - every hit hits harder, crits, and shows its number (times ten, because
+     bigger numbers are funnier);
+   - nothing goes home quietly: buddies explode into chunks, leave splats,
+     and something says something about it;
+   - kill streaks with an announcer, a -ALITY finisher on every big one,
+     slow motion when it matters;
+   - about three times as much on screen, a stampede or a big one every
+     twenty seconds;
+   - the moves and supers of the keepers in roster.js.
+   ===================================================================== */
+const CHAOS={dmg:1.6,crit:.15,critK:3};
+const KILLW=['BONK','YEET','DELETED','DESTROYED','OBLITERATED','SKILL ISSUE','GG','NO CAP','BUILT DIFFERENT',"RATIO'D",'L + BOZO','SENT TO OHIO','TOUCH GRASS','UNSUBSCRIBED','CANCELLED','FATALITY','BRUTAL','SPLAT','KABOOM','COOKED','ABSOLUTELY COOKED','FOLDED','ERASED','UNINSTALLED','OOF','CRUNCH','SMOOSHED','POPPED','EMOTIONAL DAMAGE',"IT'S JOEVER",'WASTED','NOT LIKE THIS','MOGGED','PACKED UP','CLAPPED','DIFFED','GAP','FRAUD','RENT FREE','NO AURA','ATE','LEFT ON READ','KNOCKED OUT','BOOTED'];
+const STREAK=[[10,'DOUBLE DIGITS'],[25,'MULTI-BONK'],[50,'MEGA CARNAGE'],[100,'ABSOLUTE CARNAGE'],[150,'UNHINGED'],[200,'OHIO LEVELS'],[300,'THE ALGORITHM IS WATCHING'],[400,'SOMEBODY STOP THEM'],[500,'TOUCH GRASS. PLEASE.'],[750,'GOD TIER'],[1000,'WHO GAVE YOU A LANTERN']];
+const PGLY={phone:'📱',tinfoil:'🛸',coin:'🪙',book:'📓',mic:'🎙️',news:'📰',clue:'🔍',star:'⭐',feather:'🪶',binky:'🍼'};
+const fmtN=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':String(Math.round(v));
+const hexA=c=>hex(c);
+function chaosInit(N){if(N.dn)return;N.dn=[];N.gb=[];N.spl=[];N.bm=[];N.cb={n:0,t:0,best:0,lv:0};N.slo=0;N.nk=0;N.evT=14;N.spT2=0}
+function dnum(N,x,y,z,s,c,big){if(N.dn.length>90)N.dn.shift();N.dn.push({x,y,z,s,c,t:0,big:big?1:0,ox:R(-6,6)})}
+/* ---------- hits ---------- */
+const _hit=hit;
+hit=function(e,dmg,kx=0,ky=0,quiet){const N=RN;if(!N||e.gone)return;chaosInit(N);const P_=N.h.P||{};
+ let k=CHAOS.dmg*((e.D.elite||e.D.boss)&&P_.bigdmg?P_.bigdmg:1);const crit=Math.random()<CHAOS.crit+(P_.crit&&!e.hc?P_.crit:0);e.hc=1;if(crit)k*=CHAOS.critK;
+ const hp0=e.hp;_hit(e,dmg*k,kx*1.5,ky*1.5,quiet);const got=hp0-e.hp;if(!(got>0))return;
+ if(quiet){e.qd=(e.qd||0)+got;if(e.qd>6||e.gone){dnum(N,e.x,e.D.sz,e.y,fmtN(e.qd*10),'#c8f0a0',0);e.qd=0}}
+ else dnum(N,e.x,e.D.sz,e.y,fmtN(got*10)+(crit?'!':''),crit?'#ff3060':e.D.boss?'#ffd400':e.D.elite?'#ff9a3a':'#ffffff',crit||got>60);
+ if(crit&&!quiet)say('crit',.07,()=>snd(R(900,1100),.05,R(300,400),'square',.03));
+ if(e.gone&&-e.hp>e.max*1.2&&!e.D.boss)dnum(N,e.x,e.D.sz+10,e.y,'OVERKILL','#ff3060',1)};
+/* ---------- nobody goes home quietly ---------- */
+const _calm=calm;
+calm=function(e){const N=RN;if(!N||e.gone)return _calm(e);chaosInit(N);const D=e.D,big=D.elite||D.boss;
+ _calm(e);
+ for(let i=N.fx.length-1;i>=0;i--)if(N.fx[i].k==='calm'&&N.fx[i].x===e.x&&N.fx[i].y===e.y){N.fx.splice(i,1);break}
+ N.fx.push({k:'boom',x:e.x,y:e.y,rad:D.sz*(big?1.6:.9),c:D.c,t:0});
+ const n=D.boss?90:D.elite?45:Math.min(14,(5+D.sz*.3)|0),c=hexA(D.c),c2=[Math.min(1,c[0]*1.3+.1),Math.min(1,c[1]*1.3+.1),Math.min(1,c[2]*1.3+.1)];
+ for(let i=0;i<n;i++){if(N.gb.length>420)N.gb.shift();const sp=big?160:110;N.gb.push({x:e.x,y:D.sz*.5,z:e.y,vx:R(-sp,sp),vy:R(50,big?260:170),vz:R(-sp,sp),c:i%3?c:c2,s:R(1,2.6)*(big?2.2:1)*(D.sz/18)**.5,r:R(0,6),vr:R(-12,12),l:R(1.6,3)})}
+ if(N.spl.length>110)N.spl.shift();N.spl.push({x:e.x,z:e.y,r:D.sz*R(.6,1)*(big?1.6:1),c,t:0,a:R(0,6)});
+ if(Math.random()<.5){N.spl.push({x:e.x+R(-D.sz,D.sz),z:e.y+R(-D.sz,D.sz),r:D.sz*R(.2,.4),c,t:0,a:R(0,6)})}
+ N.shake=Math.max(N.shake,D.boss?1.4:big?.55:.08);
+ const cb=N.cb;cb.n++;cb.t=2.6;cb.best=Math.max(cb.best,cb.n);for(let i=STREAK.length-1;i>=0;i--)if(cb.n>=STREAK[i][0]&&cb.lv<=i){cb.lv=i+1;N.pop={s:STREAK[i][1],t:0};snd(523,.08,1047,'square',.04);later(()=>snd(784,.08,1568,'square',.04),90);later(()=>snd(1047,.2,2093,'square',.04),180);break}
+ if(big||Math.random()<.16){const K=N.h.K&&N.h.K.length&&Math.random()<.45?N.h.K:KILLW;dnum(N,e.x,D.sz+16,e.y,pick(K),big?'#f8e060':pick(['#f8e060','#ff8aa0','#a8f080','#9ffcff']),big)}
+ if(D.elite){N.pop={s:alityOf(N.h),t:0};N.slo=Math.max(N.slo,.7);N.freeze=Math.max(N.freeze,.14);const P_=N.h.P||{};if(P_.leech)N.hp=Math.min(N.max,N.hp+P_.leech);noise(.35,.6,180,'lowpass');snd(65,.5,33,'sawtooth',.07)}
+ if(D.boss){N.slo=2.2;N.nk=.9;N.pop={s:'GUARDIAN-ALITY',t:0};noise(.8,.8,140,'lowpass')}
+ if(D.honk)dnum(N,e.x,D.sz+24,e.y,'HONK!','#ffffff',1);
+ if(D.gas){N.pt.push({x:e.x,y:e.y,rad:22,t:0,dur:2.5,dps:30,tk:0,cl:1})}};
+/* ---------- tougher keepers ---------- */
+const _hurt=hurt;hurt=function(d){const N=RN;const a=N&&N.h.P&&N.h.P.armor||1;_hurt(d*a)};
+/* ---------- nonstop ---------- */
+const _director=director;
+director=function(dt){const N=RN;chaosInit(N);_director(dt);if(N.won)return;const t=N.t,L=PL();
+ if(!N.ev.c0){N.ev.c0=1;for(let i=0;i<26;i++)spawn(L.pick(0))}
+ const rate=(2.2+t/18)*(N.boss?.55:1),cap=N.boss?160:240;N.spT2-=dt;while(N.spT2<=0){N.spT2+=1/rate;if(N.en.length<cap)spawn(L.pick(t))}
+ N.evT-=dt;if(N.evT<=0){N.evT=R(15,22);const k=RI(4);
+  if(k===0){const a=R(0,TAU),id=L.pick(t);for(let i=0;i<26;i++){const e=spawn(id,N.P.x+Math.cos(a)*190+R(-30,30),N.P.y+Math.sin(a)*190+R(-30,30));e.spd*=1.7}banner('STAMPEDE',(EN[id].n||id)+'. ALL OF THEM.',2);snd(110,.4,220,'sawtooth',.06)}
+  else if(k===1&&L.el){const id=pick(L.el);const e=spawn(id);if(id==='COUNCIL')e.nm=pick(EN.COUNCIL.trio);banner('ANOTHER BIG ONE',(e.nm||EN[id].n||id)+' WANTS SOME',2);snd(147,.35,73,'sawtooth',.06)}
+  else if(k===2){ring(L.pick(t),26,165);banner('SURROUNDED','GOOD. MORE TO HIT.',2)}
+  else{for(let q=0;q<4;q++){const a=R(0,TAU);for(let i=0;i<9;i++)spawn(L.pack2,N.P.x+Math.cos(a)*180+R(-24,24),N.P.y+Math.sin(a)*180+R(-24,24))}banner('INCOMING','FROM EVERY SIDE',2)}}};
+/* ---------- what some buddies do ---------- */
+const _enemies=enemies;
+enemies=function(dt){const N=RN,P=N.P;
+ for(const e of N.en){if(e.gone||e.stun>0)continue;const D=e.D;
+  if(D.spit||D.spawns||D.heal){e.sx=(e.sx===undefined?R(1,3):e.sx)-dt;if(e.sx<=0){e.sx=D.spawns?4:D.heal?2:3;
+   if(D.spit){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;if(d<150)N.ep.push({x:e.x,y:e.y-6,vx:dx/d*90,vy:dy/d*90,l:2.2,c:D.c})}
+   else if(D.spawns){for(let i=0;i<3;i++)spawn('BIT',e.x+R(-16,16),e.y+R(-16,16));dnum(N,e.x,D.sz+12,e.y,'SPAWNS GOT SPAWNS','#40a0ff',1)}
+   else for(const o of N.en)if(!o.gone&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<50)o.hp=Math.min(o.max,o.hp+6)}}}
+ _enemies(dt)};
+/* ---------- the clock: slow motion, passives, the mess ---------- */
+const _upPlay=upPlay;
+upPlay=function(dt){const N=RN;if(!N)return _upPlay(dt);chaosInit(N);
+ if(N.slo>0&&!N.dead){N.slo-=dt;dt*=N.slo>1?.25:.4}
+ _upPlay(dt);if(RN!==N||G.s!=='play')return;
+ const P=N.P,P_=N.h.P||{};if(!N.dead&&!N.won){if(P_.regen)N.hp=Math.min(N.max,N.hp+P_.regen*dt);if(P_.still&&!P.mv)N.hp=Math.min(N.max,N.hp+P_.still*dt);
+  if(P_.aura==='slow')for(const e of N.en)if(!e.gone&&!e.D.boss&&Math.abs(e.x-P.x)<70&&Math.abs(e.y-P.y)<70)e.slow=.15}
+ const cb=N.cb;if(cb.t>0){cb.t-=dt;if(cb.t<=0){cb.n=0;cb.lv=0}}
+ if(N.nk>0)N.nk-=dt;
+ for(const d of N.dn)d.t+=dt;N.dn=N.dn.filter(d=>d.t<(d.big?1.1:.75));
+ for(const g of N.gb){g.l-=dt;if(g.y>0){g.vy-=420*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;g.r+=g.vr*dt;if(g.y<=0){g.y=0;if(Math.abs(g.vy)>80){g.vy*=-.35;g.y=.01;g.vx*=.5;g.vz*=.5}else{g.vx=g.vz=g.vr=0}}}}N.gb=N.gb.filter(g=>g.l>0);
+ for(const s of N.spl)s.t+=dt;N.spl=N.spl.filter(s=>s.t<14);
+ for(const b of N.bm)b.t-=dt;N.bm=N.bm.filter(b=>b.t>0)};
+/* ---------- moves: a beam, and Opie's whatever ---------- */
+function lineHit(x,y,dx,dy,len,w,dmg,quiet,kb){const N=RN;for(const e of N.en){if(e.gone)continue;const ex=e.x-x,ey=e.y-y,u=ex*dx+ey*dy;if(u<0||u>len)continue;const v=Math.abs(ex*dy-ey*dx);if(v<w+e.D.r)hit(e,dmg,dx*(kb||0),dy*(kb||0),quiet)}}
+function fireBeam(dmg,col){const N=RN,P=N.P;lineHit(P.x,P.y,P.fx,P.fy,190,7,dmg,0,160);N.bm.push({x:P.x,y:P.y,dx:P.fx,dy:P.fy,l:190,t:.22,T:.22,c:col});N.shake=Math.max(N.shake,.12);noise(.15,.4,2400);snd(1400,.18,200,'sawtooth',.05)}
+const _doA=doA;
+doA=function(){const N=RN;chaosInit(N);const h=N.h;
+ if(h.at==='beam'){N.aCd=h.acd*mul().cd*(N.r.feather?.8:1);fireBeam(h.admg+N.lv*2,h.id==='fenty'?'#ff3030':h.id==='chromewell'?'#ff5070':'#9ffcff');return}
+ if(h.at==='random'){const o=HERO.filter(q=>q.at&&q.at!=='random'&&q.at!=='surge'),q=pick(o);N.h=Object.assign({},h,{at:q.at,ag:q.ag,admg:q.admg,an2:q.an2,ar:q.ar,astun:q.astun,adome:q.adome,acd:h.acd});try{if(q.at==='beam')fireBeam(q.admg+N.lv*2,'#d8c8d0');else _doA()}finally{N.h=h}N.aCd=h.acd*mul().cd;dnum(N,N.P.x,26,N.P.y,q.an,'#d8c8d0',1);return}
+ _doA()};
+/* ---------- supers as lists of effects (roster.js) ---------- */
+const big_=e=>e.D.elite||e.D.boss;
+const visE=()=>RN.en.filter(e=>!e.gone&&onScr(e));
+const SFX={
+ wipe:x=>{for(const e of visE()){if(big_(e))hit(e,x.big||300);else calm(e)}RN.fx.push({k:'flash',x:RN.P.x,y:RN.P.y,t:0})},
+ stars:x=>{const N=RN,P=N.P,tg=visE().sort((a,b)=>b.hp-a.hp);for(let i=0;i<x.n;i++){const e=tg.length?tg[i%tg.length]:null;N.st.push({x:e?e.x:P.x+R(-90,90),y:e?e.y:P.y+R(-90,90),t:.3+i*.09,rad:x.rad||24,dmg:x.dmg,g:x.g,c:x.c})}},
+ lobs:x=>{const N=RN,P=N.P,v=visE();for(let i=0;i<x.n;i++){const e=v.length?pick(v):null;N.lob.push({t:1,sx:P.x+R(-90,90),sy:P.y-H/2-30,tx:e?e.x:P.x+R(-100,100),ty:e?e.y:P.y+R(-100,100),u:-i*.18,rad:x.rad||40,dmg:x.dmg,rock:4,g:x.g})}},
+ stun:x=>{for(const e of visE()){if(x.dmg)hit(e,x.dmg);if(!e.gone&&!e.D.boss){e.stun=x.t;RN.fx.push({k:'txt',s:x.txt,x:e.x,y:e.y-e.D.sz,t:0,c:'#f8e060'})}}},
+ wave:x=>{const f=()=>RN.su.push({k:'wave',t:0,dur:1.2,hs:new Set()});if(x.delay)later(()=>{if(RN)f()},x.delay*1000);else f()},
+ dab:x=>RN.su.push({k:'dab',t:0,dur:x.dur||8}),
+ tantrum:()=>RN.su.push({k:'tantrum',t:0,dur:2.6,n:0}),
+ yukon:()=>RN.su.push({k:'truck',yuk:1,t:0,dur:1.5}),
+ zoom:()=>RN.su.push({k:'plane',t:0,dur:4.2,zoom:1}),
+ wisp:()=>{RN.wl=8;RN.su.push({k:'wisp',t:0,dur:8})},
+ posts:x=>{const P=RN.P;for(let i=0;i<x.n;i++){const a=i/x.n*TAU,d=x.n>1?60:0;RN.pt.push({x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,rad:x.rad,t:0,dur:x.dur||10,dps:x.dps,tk:0,post:1})}},
+ cloud:x=>RN.pt.push({x:RN.P.x,y:RN.P.y,rad:x.rad,t:0,dur:x.dur,dps:x.dps,tk:0,cl:1}),
+ heal:x=>{RN.hp=Math.min(RN.max,RN.hp+x.v)},hurt:x=>{RN.hp=Math.max(1,RN.hp-x.v);RN.hurtT=.3},seeds:x=>{RN.seeds+=x.v;dnum(RN,RN.P.x,30,RN.P.y,'+'+x.v+' SEEDS','#f8e060',1)},
+ pull:()=>{for(const m of RN.mo)m.pull=1},
+ dome:x=>{RN.bigDome=x.t;RN.dome=x.t;RN.P.inv=x.t},spy:x=>{RN.spy=x.t;RN.P.inv=x.t},
+ friends:x=>{const N=RN,P=N.P,L=PL(),ids=x.ids||L.el||[L.e1,L.e2];N.fr=N.fr.filter(f=>!f.sm);for(let i=0;i<x.n;i++){const a=i/x.n*TAU;N.fr.push({id:ids[i%ids.length],x:P.x+Math.cos(a)*30,y:P.y+Math.sin(a)*30,cd:.15*i,tg:null,fx:-1,life:x.life||12,sm:1})}},
+ gamble:()=>{const N=RN;if(Math.random()<.6){for(const e of visE()){if(big_(e))hit(e,420);else calm(e)}N.seeds+=5;N.pop={s:'PAID OUT',t:0}}else{N.hp=Math.max(1,N.hp-20);N.sm=N.smNeed*.6;N.pop={s:'THE HOUSE WINS',t:0};N.hurtT=.3}},
+ nuke:x=>{const N=RN;for(const e of N.en){if(e.gone)continue;if(big_(e))hit(e,x.dmg||260);else calm(e)}N.nk=1.4;N.slo=1.2;N.shake=1.6;N.pop={s:'KABOOM',t:0};noise(1.2,.9,120,'lowpass');snd(55,1.2,27,'sawtooth',.09)},
+ beam:x=>RN.su.push({k:'beamS',t:0,dur:x.dur||5,dps:x.dps||150,a0:Math.atan2(RN.P.fy,RN.P.fx)}),
+ trio:x=>{RN.su.push({k:'trio',t:0,dur:x.dur||7,cd:0});banner('THE WHOLE','ENTIRE CITY',2.4);RN.shake=.8},
+ resort:()=>{const N=RN,P=N.P,tx=P.x+P.fx*46,ty=P.y+P.fy*46;N.lob.push({t:1,sx:tx,sy:ty-H/2-60,tx,ty,u:0,rad:80,dmg:700,rock:5});later(()=>{if(RN===N){N.pt.push({x:tx,y:ty,rad:64,t:0,dur:12,dps:34,tk:0,post:1,resort:1});N.shake=1;N.pop={s:'ALL INCLUSIVE',t:0}}},560)},
+ random:()=>{const N=RN,h=N.h,o=HERO.filter(q=>q.id!=='opie'),q=pick(o);N.h=q;const k=G.su?G.su.k:0;G.su=G.su||{};G.su.k=Math.random()<.5?1:0;try{doSuper()}finally{N.h=h;G.su.k=k}dnum(N,N.P.x,34,N.P.y,supName(q,G.su.k)+'?','#d8c8d0',1)}};
+const _doSuper=doSuper;
+doSuper=function(){const N=RN;chaosInit(N);const h=N.h,S=G.su&&G.su.k?h.S2:h.S1;if(!S)return _doSuper();const P=N.P;
+ P.inv=Math.max(P.inv,1.2);N.shake=.5;N.sayT=0;noise(.3,.5,300,'lowpass');if(G.su&&G.su.k){N.say={s:h.q2,t:2.6};N.sayT=4}else quip('su',1);
+ for(const x of S)(SFX[x.k]||(()=>{}))(x)};
+const _supers=supers;
+supers=function(dt){const N=RN,P=N.P;
+ for(const q of N.su){
+  if(q.k==='beamS'){q.ang=q.a0+q.t*3.4;const dx=Math.cos(q.ang),dy=Math.sin(q.ang);lineHit(P.x,P.y,dx,dy,230,9,q.dps*dt,1,60);if(Math.random()<dt*30&&N.gb.length<420)N.gb.push({x:P.x+dx*R(20,200),y:4,z:P.y+dy*R(20,200),vx:R(-40,40),vy:R(60,140),vz:R(-40,40),c:[1,.3,.2],s:1.4,r:0,vr:5,l:.8});N.shake=Math.max(N.shake,.1)}
+  else if(q.k==='trio'){q.cd-=dt;q.ang=(q.ang||0)+dt*2.6;const dx=Math.cos(q.ang),dy=Math.sin(q.ang);lineHit(P.x+22,P.y,dx,dy,220,8,110*dt,1,40);
+   if(q.cd<=0){q.cd=.45;const v=visE();if(v.length){const e=pick(v);N.st.push({x:e.x,y:e.y,t:.25,rad:30,dmg:90,g:'💵',c:'#58c048'})}
+    if(((q.t/1.4)|0)!==q.lr){q.lr=(q.t/1.4)|0;for(const e of N.en){if(e.gone)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<90){hit(e,60,(e.x-P.x)/(d||1)*240,(e.y-P.y)/(d||1)*240);if(!e.gone&&!e.D.boss)e.stun=1}}N.fx.push({k:'thump',x:P.x,y:P.y,rad:90,t:0});N.shake=.5}
+    for(let i=0;i<6;i++)N.gb.push({x:P.x+R(-200,200),y:R(30,90),z:P.y+R(-160,60),vx:R(-30,30),vy:R(-40,0),vz:R(-30,30),c:pick([[.35,.25,.25],[.16,.12,.16],[.97,.75,.19]]),s:R(1.5,4),r:0,vr:R(-6,6),l:2})}}}
+ _supers(dt)};
+/* ---------- drawing: the 3D mess ---------- */
+function drawChaos3D(N){if(!N.dn)return;const P=N.P;
+ for(const s of N.spl){const a=Math.min(1,(14-s.t)/3)*.75;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r,1,s.r*.8);drawT(MESH.disc,{c:s.c,a,unlit:true});mPop()}
+ for(const g of N.gb){mPush();mT(g.x,g.y+g.s*.5,g.z);mRY(g.r);mRX(g.r*.7);mS(g.s);draw(MESH.cube,{c:g.c});mPop()}
+ for(const f of N.fx)if(f.k==='boom'){const q=f.t/.4;sprite(f.x,10,f.y,f.rad*(1+q*1.6),[1,.85,.45],(1-q)*.9,true);sprite(f.x,10,f.y,f.rad*.6*(1+q),[1,1,1],(1-q),true);ringAt(f.x,f.y,f.rad*(.5+q*2),f.c?'#ffffff':'#ffd890',1-q)}
+ for(const b of N.bm){const k=b.t/b.T,c=hex(b.c),w=3+k*4,px=-b.dy*w,pz=b.dx*w,x1=b.x+b.dx*b.l,z1=b.y+b.dy*b.l,cc=[c[0]*k,c[1]*k,c[2]*k];ribbon([b.x-px,7,b.y-pz],[b.x+px,7,b.y+pz],[x1+px,7,z1+pz],[x1-px,7,z1-pz],cc,cc,cc,cc);sprite(b.x+b.dx*10,8,b.y+b.dy*10,18,c,k,true)}
+ for(const q of N.su){
+  if(q.k==='beamS'&&q.ang!==undefined){const dx=Math.cos(q.ang),dy=Math.sin(q.ang),w=6+Math.sin(GT*40)*2,px=-dy*w,pz=dx*w,x1=P.x+dx*230,z1=P.y+dy*230,c=[1,.18,.15];ribbon([P.x-px,9,P.y-pz],[P.x+px,9,P.y+pz],[x1+px,9,z1+pz],[x1-px,9,z1-pz],c,c,c,c);sprite(P.x+dx*8,12,P.y+dy*8,22,[1,.3,.2],1,true);for(let i=0;i<6;i++)sprite(P.x+dx*(40+i*32),9,P.y+dy*(40+i*32),12,[1,.5,.3],.6,true)}
+  else if(q.k==='trio'){const j=Math.abs(Math.sin(q.t*11))*5,j2=Math.abs(Math.sin(q.t*7+1))*3;
+   drawCast('GVIR',P.x-26,P.y+6,0,{id:'trio-g',scale:.9,y:j,sup:(q.t*2)%1});drawCast('TRUMP',P.x+26,P.y+6,0,{id:'trio-t',scale:.95,y:j2,cast:(q.t*1.6)%1});
+   const fa=q.ang||0;drawCast('FENTY',P.x+22,P.y-22,Math.atan2(Math.cos(fa),Math.sin(fa)),{id:'trio-f',scale:.95});
+   const dx=Math.cos(fa),dy=Math.sin(fa),px=-dy*4,pz=dx*4,ox=P.x+22,oz=P.y-22,x1=ox+dx*220,z1=oz+dy*220,c=[1,.19,.19];ribbon([ox-px,15,oz-pz],[ox+px,15,oz+pz],[x1+px,4,z1+pz],[x1-px,4,z1-pz],c,c,c,c);sprite(x1,4,z1,20,[1,.75,.2],.9,true);
+   pool(P.x,P.y,120,'#f86818',.25+.1*Math.sin(GT*20))}}
+ if(N.nk>0)pool(P.x,P.y,300,'#ffffff',Math.min(1,N.nk));
+}
+/* ---------- drawing: numbers, words, the streak ---------- */
+function hudChaos(N,W){if(!N.dn)return;
+ for(const d of N.dn){const p=project(d.x,d.y+8+d.t*(d.big?40:30),d.z);if(!p)continue;const u=d.t,sc=d.big?(u<.1?3.2-u*8:2.4):(u<.08?1.6:1),s=d.s,x=p.x/HK+d.ox,y=p.y/HK;hx.globalAlpha=Math.max(0,Math.min(1,(d.big?1.1:.75)-u)*3);
+  const z=d.big?2:1;hx.save();hx.translate(x,y);hx.scale(sc/z,sc/z);text(s,-tw(s,z)/2,-4,z,d.c,'#141018');hx.restore()}hx.globalAlpha=1;
+ const cb=N.cb;if(cb.n>=5){const s='x'+cb.n,w=(cb.t/2.6),k=1+Math.max(0,.2-((2.6-cb.t)))*2;hx.save();hx.translate(W-8,34);hx.scale(k,k);text(s,-tw(s,3),0,3,cb.n>=100?'#ff3060':cb.n>=25?'#f8a030':'#f8e060','#141018');hx.restore();r('#3a2040',W-60,58,52,3);r('#ff3060',W-60,58,52*w,3);text('STREAK',W-8-tw('STREAK',1),62,1,'#ff8aa0',null)}
+ if(N.nk>0){hx.globalAlpha=Math.min(1,N.nk);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}}
+/* =====================================================================
    LIGHTSWARM 64 - models
    Built with Rootdeep 64's mesh builder. Will, Erin, Marcus, Ranger,
    Scout, Louie, the six sprouts and Will's bike are Rootdeep 64's own
@@ -917,7 +1345,7 @@ function buildMeshes(){let b;
   for(let i=0;i<10;i++){x.fillStyle=i%2?'#5c8c50':'#6a9a58';x.fillRect((rnd()*64)|0,(rnd()*64)|0,1,1)}
   TEXGRASS=mkTex(c,false)}
  b=new MB();b.quad([0,0,64],[64,0,64],[64,0,0],[0,0,0],'#ffffff',0,0,0,[0,1,1,1,1,0,0,0]);MESH.tile=b.done();
- buildCast();buildBuds();buildBuddies();buildProps();buildRoster()}
+ buildCast();buildBuds();buildBuddies();buildProps();buildRoster2();buildRoster();aliasRoster()}
 
 /* ---------- the cast ---------- */
 const CAST={};
@@ -1144,6 +1572,170 @@ function buildRoster(){let b;
  PROPS.badlands=[moai(),sign('#ff2e88'),shard(),PROP[4],sign('#ffd400'),shard()];
  /* emoji, drawn into little textures for the hallucinations to wear */
  for(const id in EMOJI)EMOJI[id]=EMOJI[id].map(e=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,32,36);return mkTex(c,true)})}
+/* =====================================================================
+   LIGHTSWARM 64 - models for everybody else (roster.js)
+   Same builder as models.js / models2.js. Colours from each character's
+   home game where the survey found them.
+   ===================================================================== */
+const BIGM={},BIGS={},BSCALE={},BTINT={},KSC={};
+Object.assign(KIND,{hero:'HEROD',kael:'KAEL',david:'DAVID',carl:'CARL',grindset:'GRINDSET',trench:'TRENCH',deb:'DEB',marc:'MARC',bobby:'BOBBY',bigeth:'BIGETH',brad:'BRAD',triston:'TRISTON',slopez:'SLOPEZ',nickland:'NICKLAND',
+ ribbert:'RIBBERT',byron:'BYRON',chromewell:'CHROMEWELL',bessielive:'BESSIELIVE',kiss:'KISS',domeguard:'DOMEGUARD',gasguy:'GASGUY',crow:'CROWK',opie:'OPIE',ruby:'RUBY',bean:'BEAN',gvir:'GVIR',trump:'TRUMP',fenty:'FENTY',keeperbefore:'KEEPERB'});
+/* a four-legged animal facing +z; returns where the head is for the eyes */
+function q4(b,o){const L=o.len||12,Wd=o.w||7,Hh=o.h||6,lg=o.leg||5,y0=o.y0||0,y=y0+lg+Hh/2,hs=o.hs||Hh*.9;
+ b.box(0,y,0,Wd,Hh,L,o.c,o.c2);
+ for(const sx of[-1,1])for(const sz of[-1,1])b.box(sx*(Wd/2-1.2),y0+lg/2,sz*(L/2-1.8),o.lw||2.2,lg,o.lw||2.2,o.lc||o.c);
+ const hy=y+Hh*.35+(o.hup||0),hz=L/2+hs*.35;b.box(0,hy,hz,hs*1.05,hs,hs,o.hc||o.c,o.hc2||o.c2);
+ if(o.snout)b.box(0,hy-hs*.15,hz+hs*.6,hs*.55,hs*.45,hs*.45,o.snout);
+ if(o.ears)for(const s of[-1,1])b.box(s*hs*.3,hy+hs*.5+o.ears*hs*.4,hz-hs*.1,hs*.26,hs*o.ears,hs*.2,o.ec||o.c);
+ if(o.tail)b.xf(0,y+Hh*.3,-L/2,o.ta===undefined?-.8:o.ta,0,0).box(0,0,-o.tail/2,o.tw||2,o.tw||2,o.tail,o.tc||o.c,o.tc2||o.c2).rst();
+ return{hy,hz:hz+hs*.5,hs}}
+function bird(b,o){const s=o.s||1,y=(o.leg||3)*s;b.sph(0,y+4*s,0,3.6*s,3.4*s,5*s,8,5,o.c,o.c2);b.sph(0,y+8*s,3.4*s,2.6*s,2.6*s,2.6*s,7,5,o.hc||o.c,o.hc2||o.c2);
+ b.xf(0,y+7.6*s,6*s,1.57,0,0).cyl(0,0,0,.9*s,0,2.6*s,5,o.beak||'#f0b020').rst();
+ for(const sx of[-1,1]){b.quad([sx*2.6*s,y+5*s,2*s],[sx*(o.wing||8)*s,y+(o.wy||6)*s,-1*s],[sx*(o.wing||8)*s*.7,y+(o.wy||6)*s-1.4*s,-5*s],[sx*2.6*s,y+4*s,-3*s],o.wc||o.c2||o.c);
+  b.quad([sx*2.6*s,y+5*s,2*s],[sx*2.6*s,y+4*s,-3*s],[sx*(o.wing||8)*s*.7,y+(o.wy||6)*s-1.4*s,-5*s],[sx*(o.wing||8)*s,y+(o.wy||6)*s,-1*s],o.wc||o.c);b.box(sx*1.2*s,y/2,0,.6*s,y,.6*s,o.beak||'#f0b020')}
+ b.box(0,y+4*s,-5.6*s,3*s,1*s,3*s,o.tc||o.c);return{hy:y+8*s,hz:5.6*s,hs:2.6*s}}
+/* a person who stands still (council, foremen): body, head, a hat */
+function person(b,o){const s=o.s||1;b.box(-1.6*s,3*s,0,2.6*s,6*s,2.8*s,o.pant);b.box(1.6*s,3*s,0,2.6*s,6*s,2.8*s,o.pant);b.box(0,9.5*s,0,8*s,7*s,4.6*s,o.top,o.top2);
+ b.box(-5*s,9.6*s,0,2.2*s,6.4*s,2.4*s,o.top);b.box(5*s,9.6*s,0,2.2*s,6.4*s,2.4*s,o.top);b.sph(0,16.4*s,0,4.4*s,4.4*s,4.2*s,8,6,o.skin||'#f0c8a0',o.skin2||o.skin||'#f8dcb0');
+ if(o.hair)b.sph(0,18.6*s,-.6*s,4.6*s,2.6*s,4.4*s,8,4,o.hair);if(o.tie)b.box(0,9.6*s,2.4*s,1*s,5*s,.4*s,o.tie);if(o.extra)o.extra(b,s);return{hy:16.6*s,hz:4.2*s,hs:4*s}}
+function setEye(id,h,sz){BEYE[id]=[h.hy/sz,h.hz/sz,Math.max(.06,h.hs*.3/sz)]}
+function bottieMesh(s){const b=new MB();for(let i=0;i<4;i++)b.cyl(0,i*5*s,0,(9-i*.8)*s,(9-i*.8)*s,4.4*s,10,i%2?'#3a80f0':'#2a6ad0','#5a9cff');
+ b.sph(0,26*s,0,7*s,6.4*s,6.4*s,10,6,'#c8ccd4','#e4eaf2');b.box(0,26.4*s,5.4*s,9*s,3*s,2*s,'#101420');b.box(-2.4*s,26.4*s,6.5*s,2*s,1.4*s,.4*s,'#40a0ff');b.box(2.4*s,26.4*s,6.5*s,2*s,1.4*s,.4*s,'#40a0ff');
+ b.cyl(0,32*s,0,.5*s,.5*s,4*s,4,'#c8ccd4');b.sph(0,37*s,0,1.6*s,1.6*s,1.6*s,6,4,'#ff2020');for(let i=0;i<10;i++){const a=i/10*6.283;b.sph(Math.cos(a)*7*s,20.6*s,Math.sin(a)*7*s+1*s,1*s,1*s,1*s,4,3,'#ffd400')}
+ for(const x of[-1,1])b.sph(x*12*s,14*s,2*s,3*s,3*s,3*s,6,4,'#f8d030','#fff070');return b.done()}
+function buildRoster2(){let b,h;
+ /* ---------- THE BLOCK: Outdoor Cat's animals ---------- */
+ b=new MB();h=q4(b,{len:8,w:5,h:4.4,leg:2.4,c:'#8a5a30',c2:'#b07a48',hs:4.2,ears:.5,tail:9,ta:-1.9,tw:4,tc:'#b07a48',tc2:'#d8a870',snout:'#c09070'});BUDDY.SQUIRREL=b.done();setEye('SQUIRREL',h,14);
+ b=new MB();h=q4(b,{len:11,w:5,h:5,leg:5,c:'#6a6a72',c2:'#9a9aa4',hs:5,ears:.6,tail:9,ta:-1.1,tw:1.4});BUDDY.ALLEYCAT=b.done();setEye('ALLEYCAT',h,16);
+ b=new MB();h=q4(b,{len:12,w:7,h:6,leg:4,c:'#5a5a62',c2:'#8a8a94',hs:6,ears:.5,snout:'#2a2a30',tail:8,ta:-.6,tw:3,tc:'#3a3a42',tc2:'#9a9aa4'});b.box(0,h.hy+.4,h.hz-1,6.4,1.6,1,'#1c1c22');BUDDY.RACCOON=b.done();setEye('RACCOON',h,18);
+ b=new MB();h=bird(b,{c:'#1c1c26',c2:'#3a3a4a',beak:'#3a3a40',s:1});BUDDY.CROW=b.done();setEye('CROW',h,14);
+ b=new MB();h=q4(b,{len:11,w:7,h:5.4,leg:3,c:'#1c1c22',c2:'#2a2a34',hs:5,tail:10,ta:-1.6,tw:5,tc:'#f0f0f4',tc2:'#1c1c22'});b.box(0,h.hy+2.6,h.hz-2,1.6,1,5,'#f0f0f4');BUDDY.SKUNK=b.done();setEye('SKUNK',h,16);
+ b=new MB();h=bird(b,{c:'#e8e8ec',c2:'#ffffff',hc:'#1c1c22',beak:'#f08020',s:1.25,wing:7});b.xf(0,7,4,-.4,0,0).cyl(0,0,0,1.4,1.2,6,6,'#1c1c22').rst();BUDDY.GOOSE=b.done();setEye('GOOSE',h,18);
+ b=new MB();h=q4(b,{len:7,w:4,h:3.4,leg:1.6,c:'#5a4a40',c2:'#7a6a60',hs:3.4,ears:.4,ec:'#d8a0a0',tail:8,ta:-.2,tw:.8,tc:'#d8a0a0',snout:'#d8a0a0'});BUDDY.RAT=b.done();setEye('RAT',h,11);
+ b=new MB();h=q4(b,{len:14,w:6,h:6,leg:7,c:'#a08050',c2:'#c8a878',hs:5.6,ears:.8,snout:'#d8c0a0',tail:8,ta:-.4,tw:3,tc:'#806040'});BUDDY.COYOTE=b.done();setEye('COYOTE',h,20);
+ b=new MB();b.sph(0,8,0,5.4,7,5,8,6,'#7a5a30','#a8885a');b.sph(0,10,3.4,4,4,1.6,8,5,'#e0c898');b.box(-2.6,15,0,1.4,2.6,1.4,'#7a5a30');b.box(2.6,15,0,1.4,2.6,1.4,'#7a5a30');for(const x of[-1,1])b.sph(x*1.8,10.4,4.8,1.6,1.6,.6,6,4,'#f8d030');b.xf(0,8.8,5.4,1.57,0,0).cyl(0,0,0,.7,0,1.6,4,'#3a3020').rst();BUDDY.OWL=b.done();BEYE.OWL=[.65,.32,.11];
+ b=new MB();h=bird(b,{c:'#6a4020',c2:'#a87040',hc:'#e8e0d0',beak:'#f0c020',s:1.1,wing:11,wy:7});BUDDY.HAWK=b.done();setEye('HAWK',h,16);
+ b=new MB();h=q4(b,{len:15,w:6,h:7,leg:10,c:'#a07040',c2:'#c89868',hs:5.4,ears:.7,hup:4,snout:'#5a3a20',tail:2,ta:.6,tc:'#f0f0f0'});for(const x of[-1,1]){b.xf(x*2,h.hy+3,h.hz-2,0,0,x*.5).box(0,3,0,.8,6,.8,'#e8d8b8').rst();b.xf(x*3.6,h.hy+6,h.hz-2,0,0,x*1.1).box(0,1.6,0,.6,3,.6,'#e8d8b8').rst()}BUDDY.DEER=b.done();setEye('DEER',h,24);
+ b=new MB();h=q4(b,{len:24,w:12,h:12,leg:10,c:'#b07030',c2:'#e0a050',hs:11,ears:.6,snout:'#f0d8b0',tail:9,ta:-1.2,tw:3});b.box(0,h.hy-6,h.hz-5,12,2,2,'#c02020');BUDDY.LOOSEDOG=b.done();setEye('LOOSEDOG',h,38);
+ b=new MB();h=q4(b,{len:28,w:12,h:12,leg:12,c:'#d07020',c2:'#f0a040',hs:12,ears:.7,tail:22,ta:-1,tw:3});for(let i=0;i<4;i++)b.box(0,h.hy-6+i*.1,-8+i*6,12.4,12.4,1.4,'#a04810');BUDDY.BIGTOM=b.done();setEye('BIGTOM',h,44);
+ /* the Dumpster King: a giant raccoon in a crown, on his dumpster */
+ b=new MB();b.box(0,9,0,42,18,26,'#2a6a3a','#3a8a4a');b.box(0,18.6,0,44,1.6,28,'#1a4a2a');b.box(-14,14,13.4,6,3,1,'#f0f0f0');
+ h=q4(b,{y0:19,len:26,w:16,h:14,leg:6,c:'#5a5a62',c2:'#8a8a94',hs:14,ears:.5,snout:'#2a2a30',tail:20,ta:-.4,tw:6,tc:'#3a3a42',tc2:'#9a9aa4'});b.box(0,h.hy+1,h.hz-2,15,3.6,2,'#1c1c22');
+ for(let i=0;i<5;i++)b.cyl(-6+i*3,h.hy+h.hs*.5+1,h.hz-h.hs*.6,1,0,4,4,'#f8d030');b.box(0,h.hy+h.hs*.5+.4,h.hz-h.hs*.6,16,2,12,'#d8a010','#f8d030');BIGM.DUMPSTERKING=b.done();BEYE.DUMPSTERKING=[.66,.62,.08];
+ /* ---------- THE EMBER WASTES ---------- */
+ b=new MB();b.cyl(0,0,0,3.4,3,9,8,'#f8e8c8','#fff0d8');b.sph(0,11,0,10,6,10,10,5,'#8e2413','#d84a28');for(let i=0;i<6;i++){const a=i*1.05;b.sph(Math.cos(a)*6,14.6,Math.sin(a)*6,1.6,1,1.6,5,3,'#f8d040')}b.cyl(0,15.6,0,2.4,1,3,6,'#f8d040','#fff8a0');BUDDY.EMBERCAP=b.done();BEYE.EMBERCAP=[.32,.18,.09];
+ b=new MB();b.sph(0,8,0,4.6,5.4,4.6,8,6,'#f07830','#f8c070');b.cyl(0,12,0,3,0,7,6,'#f8a040','#fff070');b.sph(0,7,0,2.6,2.6,2.6,6,4,'#fff8c0');BUDDY.EMBERWISP=b.done();BEYE.EMBERWISP=[.5,.3,.1];
+ const pup=(s,c,c2,f1,f2)=>{const b=new MB();const h=q4(b,{len:10*s,w:6*s,h:5.6*s,leg:4*s,c,c2,hs:6*s,ears:.6,snout:'#e0c0a0',tail:7*s,ta:-1.3,tw:2.6*s,tc:f1,tc2:f2});b.sph(0,(4+5.6+4)*s,-6*s-6*s*.5,3*s,4*s,3*s,6,4,f1,f2);return[b.done(),h]};
+ [BUDDY.CUYAPUP,h]=pup(1,'#5c4238','#8a6858','#f8902c','#ffe070');setEye('CUYAPUP',h,18);
+ [BUDDY.CUYAFLARE,h]=pup(2.1,'#4e362e','#7a5848','#f8902c','#ffe070');setEye('CUYAFLARE',h,40);
+ b=new MB();b.sph(0,6,0,6,6,6,8,6,'#4a8a30','#7ac74f');b.sph(0,7,5,3.4,2.4,1.6,6,4,'#2a1820');for(let i=0;i<5;i++){const a=i*1.26;b.xf(Math.cos(a)*4,11,Math.sin(a)*4,Math.cos(a)*.6,0,Math.sin(a)*.6).box(0,2,0,1.4,5,3,'#58c048','#a8f080').rst()}BUDDY.SPORESPITTER=b.done();BEYE.SPORESPITTER=[.6,.24,.14];
+ b=new MB();b.cyl(0,0,0,2.4,2.2,6,7,'#e8f0e8');b.sph(0,9,0,7,6,7,9,5,'#2a9a80','#5ad0b0');for(let i=0;i<7;i++){const a=i*.9;b.sph(Math.cos(a)*5,12,Math.sin(a)*5,1.2,1.2,1.2,4,3,'#c8fff0')}BUDDY.PUFFCAP=b.done();BEYE.PUFFCAP=[.4,.3,.12];
+ b=new MB();h=q4(b,{len:22,w:10,h:10,leg:10,c:'#2f7a2e',c2:'#4cb040',hs:10,ears:.9,snout:'#98e078',tail:12,ta:-.9,tw:4});for(let i=0;i<6;i++)b.xf(0,h.hy-2,8-i*4,-.6,0,0).box(0,4,0,9-i,1,4,'#98e078','#c8ffb0').rst();BUDDY.FERNHOWL=b.done();setEye('FERNHOWL',h,44);
+ /* ---------- GLOOM HOLLOW ---------- */
+ const shard=(s)=>{const b=new MB();b.cyl(0,0,0,4*s,0,16*s,4,'#78a8d8','#e0f4ff');b.xf(4*s,0,2*s,0,0,.4).cyl(0,0,0,2.6*s,0,10*s,4,'#a8d8f8','#ffffff').rst();b.xf(-3*s,0,-2*s,0,0,-.4).cyl(0,0,0,2.4*s,0,9*s,4,'#a8d8f8','#ffffff').rst();return b.done()};
+ BUDDY.SHARDLING=shard(1);BEYE.SHARDLING=[.5,.2,.09];BUDDY.GLASSMITE=shard(.5);BEYE.GLASSMITE=[.45,.22,.12];
+ b=new MB();b.sph(0,5,0,7,4,6,8,5,'#2a70b8','#60b8f8');for(const x of[-1,1]){b.sph(x*8,6,3,2.6,2,2,6,4,'#60b8f8','#a8d8f8');for(const z of[-3,0,3])b.box(x*7,2,z,3,1,1,'#2a70b8')}b.sph(0,8,0,8,7,8,10,6,'#a8e8ff','#e0f8ff');BUDDY.BUBBLECRAB=b.done();BEYE.BUBBLECRAB=[.5,.3,.1];
+ const ness=(s,c,c2)=>{const b=new MB();b.sph(0,5*s,0,6*s,4.6*s,8*s,9,5,c,c2);b.sph(0,4*s,2*s,4.4*s,3*s,6*s,8,4,'#c8f0e8');b.xf(0,7*s,5*s,-.5,0,0).cyl(0,0,0,2*s,1.6*s,9*s,6,c,c2).rst();b.sph(0,14.6*s,9.6*s,2.8*s,2.4*s,3.6*s,7,5,c,c2);for(const x of[-1,1])b.box(x*6*s,3*s,2*s,5*s,1*s,3*s,'#ffe070');b.box(0,4*s,-9*s,1.6*s,1.6*s,5*s,c);return b.done()};
+ BUDDY.BESSLING=ness(1,'#2a8088','#3aa0a8');BEYE.BESSLING=[.8,.6,.08];BUDDY.BESSIE=ness(2.4,'#1e6c78','#2e8c98');BEYE.BESSIE=[.8,.56,.08];
+ const moss=(s)=>{const b=new MB();b.box(-2.6*s,3*s,0,3.4*s,6*s,3.4*s,'#4a6a2a');b.box(2.6*s,3*s,0,3.4*s,6*s,3.4*s,'#4a6a2a');b.sph(0,11*s,0,7*s,7*s,5.6*s,8,6,'#5a7a30','#6a8c3a');b.box(-7*s,9*s,0,3*s,9*s,3*s,'#5a7a30');b.box(7*s,9*s,0,3*s,9*s,3*s,'#5a7a30');
+  b.sph(0,14*s,4*s,3.6*s,3*s,1.6*s,7,4,'#e0c090');b.cyl(0,18*s,0,.4*s,.4*s,3*s,4,'#4a8a30');b.sph(-1.4*s,21*s,0,1.8*s,.8*s,1.2*s,5,3,'#8fd45e');b.sph(1.4*s,21*s,0,1.8*s,.8*s,1.2*s,5,3,'#8fd45e');return b.done()};
+ BUDDY.GRASSKIN=moss(.8);BEYE.GRASSKIN=[.6,.3,.08];BUDDY.MOSSMAN=moss(2.2);BEYE.MOSSMAN=[.6,.28,.08];
+ b=new MB();h=q4(b,{len:14,w:6,h:7,leg:9,c:'#2a6ab0',c2:'#3a8ad8',hs:5.4,ears:.5,hup:3,snout:'#1a4a80',tail:2,ta:.4});for(const x of[-1,1]){for(let i=0;i<3;i++)b.xf(x*(2+i*1.4),h.hy+3+i*2.4,h.hz-2,0,0,x*(.3+i*.3)).box(0,1.4,0,.8,3,.8,'#ff9a8a','#dff2ff').rst()}BUDDY.TIDESTAG=b.done();setEye('TIDESTAG',h,24);
+ /* Auricorn: a golden foal with a horn. Small model, drawn big. */
+ b=new MB();h=q4(b,{len:14,w:6,h:7,leg:9,c:'#d8b058',c2:'#f8d878',hs:5.6,ears:.6,hup:4,snout:'#f8e8b0',tail:8,ta:-.5,tw:2.6,tc:'#fff0a0'});b.xf(0,h.hy+h.hs*.5,h.hz-1,.9,0,0).cyl(0,0,0,1,0,7,5,'#ffd94d','#fff8c0').rst();b.box(0,h.hy+1,h.hz-h.hs-2,1.6,6,4,'#fff0a0');
+ BUDDY.AURICORN=b.done();setEye('AURICORN',h,20);BIGM.AURICORN=BUDDY.AURICORN;BIGS.AURICORN=3;
+ /* ---------- THORNBACK'S HOLLOW ---------- */
+ b=new MB();h=q4(b,{len:13,w:5,h:5,leg:6,c:'#b8ac98',c2:'#e8e0d0',hs:5.4,ears:.4,snout:'#d8ccb8',tail:6,ta:-.8,tw:1.2});for(let i=0;i<4;i++)b.box(0,h.hy-3,-4+i*2.6,6,1,1,'#5a5048');BUDDY.BONEHOUND=b.done();setEye('BONEHOUND',h,20);
+ b=new MB();for(let i=0;i<6;i++){const z=24-i*11,r=14-Math.abs(i-1.5)*1.6;b.sph(0,r,z,r,r,8,9,6,'#a02838','#f07878');for(let k=0;k<3;k++)b.xf((k-1)*7,r*1.8,z,0,0,(k-1)*.5).cyl(0,0,0,2.2,0,8,5,'#d8b030','#f8d858').rst()}
+ b.sph(0,12,32,9,8,4,8,5,'#ffffff','#f8e8e8');BIGM.THORNBACK=b.done();BEYE.THORNBACK=[.3,.62,.1];
+ b=new MB();b.box(-2,6,0,3.4,12,3.4,'#c8c4d8');b.box(2,6,0,3.4,12,3.4,'#c8c4d8');b.box(0,18,0,10,12,6,'#d8d4e8','#f0ecff');b.sph(0,28,0,5.4,5.6,5.2,8,6,'#e8e4f5','#ffffff');b.box(0,28,4.4,7,4,1,'#181020');for(let i=0;i<5;i++)b.cyl(-4+i*2,33,0,.8,0,4,4,'#f8d030');b.cyl(7,14,3,.6,.6,10,4,'#a89870');b.sph(7,20,3,1.8,2.4,1.8,6,4,'#c8c0ff');
+ BUDDY.HOLLOWKEEPER=b.done();BEYE.HOLLOWKEEPER=[.64,.12,.06];
+ /* ---------- BOTTIE'S TOWER ---------- */
+ const rot=(b,y,r)=>{for(const x of[-1,1])for(const z of[-1,1]){b.cyl(x*r,y,z*r,.4,.4,2,4,'#20242e');b.box(x*r,y+2,z*r,6,.3,1,'#c8d0e0')}};
+ b=new MB();b.box(0,9,0,14,3,10,'#14161f','#4a5070');b.sph(0,9,5,1.6,1.6,1,5,3,'#57b8ff');rot(b,10,7);BUDDY.STEALTH=b.done();BEYE.STEALTH=[.55,.36,.05];
+ b=new MB();b.box(0,11,0,13,11,13,'#7a8494','#d4dae6');b.box(0,11,6.8,9,4,1,'#20242e');b.box(-7,4,0,3,6,12,'#20242e');b.box(7,4,0,3,6,12,'#20242e');BUDDY.HARDCASE=b.done();BEYE.HARDCASE=[.55,.36,.08];
+ b=new MB();b.box(0,11,0,10,6,10,'#5c6478','#8a94a8');b.box(0,15,0,6,1.6,1.6,'#58e070');b.box(0,15,0,1.6,1.6,6,'#58e070');b.box(0,15,0,1.6,4,1.6,'#58e070');rot(b,12,6);BUDDY.PATCHER=b.done();BEYE.PATCHER=[.68,.32,.1];
+ b=new MB();b.box(0,10,0,10,8,10,'#5c6478','#8a94a8');b.sph(0,11,0,10,10,10,10,6,'#5ac8f0','#8fe4ff');BUDDY.SHIELDER=b.done();BEYE.SHIELDER=[.6,.3,.1];
+ b=new MB();b.box(0,8,-2,10,8,10,'#b07c08','#f8d030');b.xf(0,8,3,1.57,0,0).cyl(0,0,0,4,0,10,6,'#8a94a8','#dde4f0').rst();b.box(-5,3,-2,3,4,10,'#20242e');b.box(5,3,-2,3,4,10,'#20242e');BUDDY.DRILLER=b.done();BEYE.DRILLER=[.66,.1,.12];
+ b=new MB();b.box(0,20,0,30,18,30,'#5c6478','#8a94a8');b.sph(0,18,15,10,8,3,9,5,'#0c0e14');b.sph(0,18,15.6,7,5,2,8,4,'#58e070');for(let i=0;i<5;i++)b.box(-10+i*5,10,15.5,2.6,4,1,'#dde4f0');rot(b,30,13);BUDDY.SCRAPER=b.done();BEYE.SCRAPER=[.66,.3,.18];
+ BUDDY.LILBOTTIE=bottieMesh(1);BEYE.LILBOTTIE=[.62,.18,.06];BIGM.BOTTIEBOSS=bottieMesh(2.1);BEYE.BOTTIEBOSS=[.86,.2,.05];
+ const boss=(id,top,top2,hat,extra)=>{const b=new MB();const h=person(b,{s:1.9,top,top2,pant:'#1c1c24',tie:'#c02030',skin:'#f0c8a0',hair:hat,extra});BUDDY[id]=b.done();setEye(id,h,36)};
+ boss('FOREMAN','#f8a020','#f8d030','#f8d030',(b,s)=>{b.box(0,20.4*s,0,9.4*s,1.6*s,9.4*s,'#f8d030');b.box(0,9*s,2.5*s,7*s,2*s,.4*s,'#c8ccd4')});
+ boss('SHIFTMGR','#3a6ea8','#5a8ec8','#3a2a20',(b,s)=>{b.box(3*s,11*s,2.6*s,2*s,1*s,.4*s,'#f0f0f0');b.box(6*s,8*s,3*s,4*s,5*s,1*s,'#d8c890')});
+ boss('SUP404','#c02030','#e04050','#202024',(b,s)=>{b.box(0,24*s,0,10*s,6*s,1*s,'#101014');b.box(0,24*s,.6*s,8*s,4*s,.2*s,'#ff3030')});
+ boss('COUNCIL','#2a2a38','#4a4a58','#c8c8c8',(b,s)=>{b.box(0,7*s,3*s,10*s,6*s,1*s,'#8a5a30','#c89058')});
+ b=new MB();b.sph(0,14,0,14,14,12,10,7,'#c02070','#ff2e88');b.sph(0,26,0,9,6,9,8,5,'#ff8a20','#ffd400');BUDDY.GERALD=b.done();BEYE.GERALD=[.5,.3,.12];EMOJI.GERALD=['🫠','👁️'];
+ /* ---------- ZEPHYR PEAK: the First Keeper, a statue that walked ---------- */
+ b=new MB();b.box(0,4,0,40,8,40,'#6e7280','#9ca0aa');b.cyl(0,8,0,10,13,30,10,'#8c8a80','#b8b4a8');b.sph(0,46,0,8,9,8,9,6,'#a8a498','#c8c4b8');b.box(0,46,7,8,6,1,'#7a766c');
+ b.box(-12,32,0,5,14,5,'#a8a498');b.xf(12,40,0,0,0,-.2).box(0,4,0,5,16,5,'#a8a498').rst();b.cyl(14,56,0,.8,.8,8,4,'#6a6050');b.sph(14,64,0,4,5,4,8,5,'#f8d030','#fff8c0');BIGM.FIRSTKEEPER=b.done();BEYE.FIRSTKEEPER=[.72,.14,.06];
+ /* elite versions of buddies made big, and recoloured old ones */
+ Object.assign(BSCALE,{VOLTHAREX:2.3,EMBERCAPX:2.1,AURICORNX:2,BLOOMBOARX:1.5});
+ Object.assign(BTINT,{GRUBMOTHERO:[.7,1.2,.6],DROWNEDICE:[1.2,1.4,1.6],VOLTHAREX:[1.2,1.2,1.4],EMBERCAPX:[1.3,.8,.6]});
+ BIGS.BLOOMBOARG=3.2;
+ /* ---------- keepers that are not people ---------- */
+ b=new MB();b.sph(0,5,0,7,5,7.6,9,6,'#3c8a30','#58c048');b.sph(0,7,5,6,4,3,8,5,'#f0f0c0');for(const x of[-1,1]){b.sph(x*3.6,11,3,2.6,2.6,2.6,7,5,'#58c048');b.sph(x*3.6,11.6,5,1.6,1.6,1,6,4,'#ffffff');b.sph(x*3.6,11.6,5.8,.8,.8,.4,4,3,'#101010');b.box(x*6,2,4,3,1.4,4,'#3c8a30');b.box(x*6,2,-4,4,2,5,'#3c8a30')}b.box(0,7.6,7.4,6,.6,.6,'#c04050');KMESH.RIBBERT=b.done();KSC.RIBBERT=1.1;
+ b=new MB();b.sph(0,5,0,7,5,10,9,5,'#1e6c78','#2e8c98');b.xf(0,7,6,-.4,0,0).cyl(0,0,0,2.6,2,12,6,'#1e6c78','#2e8c98').rst();b.sph(0,19,11,3.4,3,4.4,7,5,'#2e8c98','#4ab0b8');for(const x of[-1,1]){b.sph(x*1.6,20.6,14.4,1.2,1.2,.6,5,3,'#ffffff');b.box(x*7,2,3,6,1,4,'#ffe070')}b.sph(0,25,11,1.6,1.6,1.6,6,4,'#ff2020');KMESH.BESSIELIVE=b.done();
+ b=new MB();bird(b,{c:'#a8a8c0',c2:'#d8d8f0',beak:'#3a3a40',s:1.8,wing:9});b.sph(0,20,6,1,1,1,5,3,'#ffd400');KMESH.CROWK=b.done();
+ /* ---------- people: the new keepers and the city scene ---------- */
+ const H=(id,o)=>{CAST[id]=human(o)};
+ H('HEROD',{top:'#35e0ff',top2:'#9ffcff',pant:'#1c2a40',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#ff2e88','#ff70b0');b.box(0,5.8,-5,6,1,3,'#ff2e88');b.box(0,4.6,4.8,7,1.6,.8,'#101014');b.box(0,-2,5.4,3,4.6,.6,'#202024');b.box(0,-2,5.8,2.4,3.6,.2,'#9ffcff')}});
+ H('KAEL',{top:'#4a4650',top2:'#7a3cc8',pant:'#2a2830',belt:'#7a3cc8',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#2a2420','#4a3a30');b.box(0,0,-3.4,9,7,1,'#7a3cc8')}});
+ H('DAVID',{dress:1,top:'#1f4a5a',top2:'#2f6a7a',pant:'#1f4a5a',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#8a8a90','#c8c8d0');b.cyl(0,11.6,0,6,6,.4,14,'#9ffcff');b.cyl(0,12.4,0,4.4,4.4,.4,14,'#9ffcff');b.cyl(0,3,5.6,2.4,2.4,.4,10,'#f0f0e0')}});
+ H('CARL',{top:'#6a5a3a',top2:'#8a7a5a',pant:'#3a3a30',head:b=>{b.cyl(0,8,0,5,0,9,8,'#a8acb8','#e8ecf6');b.box(0,4,5,2,1,.6,'#5a4030')}});
+ H('GRINDSET',{top:'#111111',top2:'#2a2a2a',pant:'#111111',head:b=>{b.sph(0,6.8,-.6,5.3,2.6,5,8,5,'#1a1a1a');b.box(0,4.8,4.8,7.4,1.6,.8,'#050505');for(let i=0;i<7;i++)b.sph(-3+i,-1.6+Math.abs(i-3)*.4,4.6,.6,.6,.6,4,3,'#ffd400')}});
+ H('TRENCH',{dress:1,top:'#5a4a32',top2:'#7a6a4a',pant:'#3a3020',head:b=>{b.cyl(0,8.4,0,7.4,7.4,.8,12,'#3a3020');b.cyl(0,9,0,4.4,4,4,10,'#4a3a28');b.box(0,4.8,4.8,7.4,1.6,.8,'#050505');b.box(0,1.6,4.6,6,3,1,'#7a6a4a')}});
+ H('DEB',{top:'#c85a8a',top2:'#e080a8',pant:'#3a4a6a',head:b=>{b.sph(0,7,-1,5.4,3.6,5.2,8,5,'#d0b060','#e0c070');b.sph(0,9.6,-3,2.6,2.6,2.6,6,4,'#e0c070');b.cyl(0,11.2,0,3,0,4,6,'#c8ccd6','#e8ecf6')}});
+ H('MARC',{top:'#6a2a3a',top2:'#8a3a4a',pant:'#2a2028',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#1a1410','#3a2a20');b.box(5,-3,3,1,4,3,'#f0e8d0')}});
+ H('BOBBY',{top:'#1c1c22',top2:'#303038',pant:'#1c1c22',head:b=>{b.sph(0,7,-.6,5.4,3,5.2,8,5,'#3a2a20');for(const x of[-1,1])b.sph(x*5.4,4.6,0,1.4,2.4,2.4,6,4,'#ff2e88');b.box(0,8.6,0,11,.8,1.4,'#ff2e88')}});
+ H('BIGETH',{top:'#16161c',top2:'#28282e',pant:'#16161c',belt:'#3a3a40',head:b=>{b.sph(0,6.8,-.6,5.4,3,5.2,8,5,'#1a1410');b.box(0,1,4.2,7,4,2,'#2a2018');for(const x of[-1,1])b.sph(x*5.4,4.6,0,1.4,2.4,2.4,6,4,'#ff2e88');b.box(0,8.6,0,11,.8,1.4,'#ff2e88')}});
+ H('BRAD',{top:'#1a2440',top2:'#2a3860',pant:'#1a2440',head:b=>{b.sph(0,7,-.4,5.5,3.4,5.3,8,5,'#a07830','#c89848');b.box(2,8.6,1,4,1.4,5,'#c89848');b.box(0,-3,5.2,1.2,4,.4,'#d8a030')}});
+ H('TRISTON',{top:'#ffd400',top2:'#fff070',pant:'#1c1c24',head:b=>{b.sph(0,5,0,5,.6,5,8,3,'#e8c090');b.box(0,4.8,4.8,7.4,1.6,.8,'#050505');for(let i=0;i<9;i++)b.sph(-4+i,-1.4+Math.abs(i-4)*.5,4.6,.7,.7,.7,4,3,'#ffd400')}});
+ H('SLOPEZ',{dress:1,top:'#c8a070',top2:'#e0c090',pant:'#4a3a28',head:b=>{b.cyl(0,8.6,0,7.4,7.4,.6,12,'#3a2e24');b.cyl(0,9,0,4.4,3.8,4,10,'#3a2e24');b.box(0,9.4,0,9,1,9,'#5a4a3a')}});
+ H('NICKLAND',{top:'#2a2a30',top2:'#3a3a40',pant:'#202024',head:b=>{b.sph(0,6.8,-.6,5.4,3.2,5.2,8,5,'#a8a8a8','#d0d0d0');b.box(0,4.8,4.8,7.4,1.6,.8,'#050505')}});
+ H('BYRON',{top:'#58a040',top2:'#88c868',pant:'#3a5a28',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#6a4a20');for(let i=0;i<9;i++)b.box(-4+i,9.4,0,.4,2+(i%3),.4,'#58c048')}});
+ H('CHROMEWELL',{top:'#e8e8f0',top2:'#ffffff',pant:'#3a3a48',head:b=>{b.sph(0,6.8,-.6,5.4,3,5.2,8,5,'#c8ccd4','#e4eaf2');b.box(-2,4.6,5,3,2.6,.6,'#40a0ff');b.box(2.4,4.6,4.8,2.4,2.4,.6,'#c8ccd4');b.box(4,-2,4.4,1.2,4,1.2,'#ff5070')}});
+ H('KISS',{top:'#17141c',top2:'#2a2430',pant:'#17141c',skin:'#f4f0ea',head:b=>{b.sph(0,6.4,-.6,5.6,4,5.4,8,5,'#17141c');b.box(-2.6,7,4.6,1.6,1.6,.4,'#ffd400')}});
+ H('DOMEGUARD',{top:'#5a6a3a',top2:'#7a8a5a',pant:'#4a5a34',belt:'#3a3020',head:b=>{b.sph(0,7.2,0,6.2,4,6,8,5,'#4a5a34','#5a6a3a');b.box(0,5.4,5,8,1,1.6,'#4a5a34')}});
+ H('GASGUY',{top:'#d8b880',top2:'#f0d8a8',pant:'#4a4030',belt:'#2a2018',head:b=>{b.sph(0,6.6,-.2,5.5,3.6,5.4,8,5,'#c02020','#e04040');b.box(0,5.6,4.8,7.4,1,3.4,'#c02020');b.box(0,-2,5.2,3,2,.4,'#f0f0f0')}});
+ H('OPIE',{top:'#d8c8d0',top2:'#e8d8e0',pant:'#a898a8',noeyes:1,head:b=>{b.box(0,4.6,4.7,6,3,.4,'#a898a8')}});
+ H('BEAN',{top:'#f8d8e0',top2:'#ffffff',pant:'#f8d8e0',head:b=>{b.sph(0,8.6,0,1.4,1.4,1.4,5,3,'#a07040');b.cyl(0,2,5.4,2,2,.6,8,'#f8a8c8');b.sph(0,2,6,1,1,1,5,3,'#f8a8c8')}});KSC.BEAN=.5;
+ KSC.RUBY=.62;
+ H('KEEPERB',{top:'#c8bfe6',top2:'#e6e0f6',pant:'#a8a0c8',skin:'#e6e0f6',head:b=>{b.sph(0,6.6,-.6,5.4,3.4,5.2,8,5,'#b8b0d8','#d8d0f0')}});
+ /* the city scene, from Knockout's colours */
+ H('GVIR',{top:'#f4f4f4',top2:'#ffffff',pant:'#1c1c28',skin:'#e8b890',head:b=>{b.sph(0,6.8,-.6,5.4,3,5.2,8,5,'#2a2220','#3a3230');b.sph(0,8.6,-.8,3.8,1.4,3.8,7,4,'#f8f8f8','#c8ccd8');for(const x of[-1,1])b.box(x*1.9,4.5,4.9,2.4,2.2,.4,'#1c1c24')}});
+ H('TRUMP',{top:'#1c2440',top2:'#2a3458',pant:'#1c2440',skin:'#f0a868',head:b=>{b.sph(0,7,-.4,5.8,3.6,5.6,8,5,'#d89820','#f0c040');b.xf(0,8.4,2.6,.5,0,0).box(0,0,0,9,1.6,5,'#f0c040').rst();b.box(0,-2.4,5.4,1.6,6,.4,'#d82020')}});
+ H('FENTY',{top:'#24304c',top2:'#3a4a6a',pant:'#24304c',skin:'#e6b48e',head:b=>{b.sph(0,7.2,-.8,5.5,3,5.2,8,5,'#b0b0bc','#f0f0f4');b.box(2.8,4.6,0,5.4,9.8,9.8,'#6a7280','#aab2c0');b.box(2.4,4.6,4.9,1.6,1.6,.6,'#ff3030')}});
+ /* ---------- grounds and props ---------- */
+ const tex=(base,dots,seed)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,64,64);let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<260;i++){x.fillStyle=dots[i%dots.length];x.fillRect((rnd()*64)|0,(rnd()*64)|0,1+(rnd()*2|0),2+(rnd()*3|0))}return mkTex(c,false)};
+ GROUND.block=tex('#3a3a40',['#2e2e34','#46464e','#34343a','#5a5048','#6a6a70'],21);
+ GROUND.wastes=tex('#4a2a1a',['#3a1e12','#5a3420','#6a2a10','#f07830','#2a1a10'],23);
+ GROUND.gloom=tex('#1e3a4a',['#162e3c','#284a5a','#1a3440','#60b8f8','#3a5a50'],27);
+ GROUND.thornback=tex('#2a1e26',['#20161c','#3a2830','#4a3020','#b83848','#1a1218'],29);
+ GROUND.tower=tex('#1a1e2a',['#14161f','#242a3a','#20242e','#40a0ff','#3a4050'],31);
+ GROUND.peak=tex('#c8ccd4',['#b0b4c0','#dce0e8','#a8acb8','#ffffff','#9098a8'],37);
+ const M=f=>{const b=new MB();f(b);return b.done()};
+ PROPS.block=[M(b=>{b.box(0,7,0,22,14,14,'#2a6a3a','#3a8a4a');b.box(0,14.6,0,23,1,15,'#1a4a2a')}),M(b=>{b.cyl(0,0,0,4,3.6,10,10,'#7a8494','#aab2c0');b.cyl(0,10,0,4.4,4.4,1,10,'#5c6478')}),M(b=>{for(let i=0;i<7;i++)b.box(-12+i*4,7,0,2.6,14,1,'#8a6a40','#a8885a');b.box(0,10,0,30,1.4,1,'#6a4a30')}),
+  M(b=>{b.box(0,5,0,16,6,30,'#c02030','#e04050');b.box(0,10,-2,14,5,16,'#a8c8e0');for(const x of[-1,1])for(const z of[-1,1])b.xf(x*8,3,z*10,0,0,1.57).cyl(0,-1,0,3,3,2,8,'#18181c').rst()}),M(b=>{b.cyl(0,0,0,.8,.8,24,5,'#3a3a40');b.box(0,24,2,3,2,5,'#3a3a40');b.box(0,23,4,2,.8,2,'#fff0c0')}),M(b=>{for(let i=0;i<4;i++)b.sph(-4+i*3,2,(i%2)*3,3,2.4,3,6,4,'#1c1c22','#3a3a40')})];
+ PROPS.wastes=[M(b=>{b.sph(0,4,0,8,6,7,7,4,'#3a1e12','#6a2a10');b.sph(3,8,0,2,2,2,5,3,'#f8a030','#ffe070')}),M(b=>{b.cyl(0,0,0,2,1,18,6,'#2a1a10','#4a2a1a');b.xf(0,12,0,0,0,.9).cyl(0,0,0,1,.4,9,5,'#2a1a10').rst();b.xf(0,15,0,0,0,-.8).cyl(0,0,0,1,.4,7,5,'#2a1a10').rst()}),
+  M(b=>{for(let i=0;i<3;i++)b.cyl(-5+i*5,0,0,2,1.4,8+i*3,8,'#a8d8f8','#e0f4ff')}),M(b=>{b.cyl(0,0,0,6,6,1,10,'#f07830','#ffe070')}),M(b=>{b.sph(0,3,0,6,4,6,7,4,'#5a3420','#7a4a30')}),PROP[1]];
+ PROPS.gloom=[M(b=>{b.cyl(0,0,0,4,0,16,4,'#78a8d8','#e0f4ff');b.cyl(5,0,2,3,0,10,4,'#a8d8f8','#ffffff')}),M(b=>{for(let i=0;i<6;i++)b.cyl(-4+i*1.6,0,(i%2)*2,.4,.3,10+(i%3)*3,4,'#3a6a40','#6a9a60')}),M(b=>{b.cyl(0,0,0,8,8,.6,12,'#2a6a50','#3a8a60');b.sph(2,1,1,1.6,1,1.6,5,3,'#f078c0')}),PROP[0],PROP[4],M(b=>{b.cyl(0,0,0,3,0,12,4,'#78a8d8','#e0f4ff')})];
+ PROPS.thornback=[M(b=>{for(let i=0;i<4;i++)b.xf(0,2,0,0,i*1.57,.6).cyl(0,0,0,2,.4,16,6,'#4a3020','#6a4a30').rst()}),M(b=>{b.box(0,1,0,8,2,3,'#e8e0d0');b.sph(4,2,0,2,2,2,5,3,'#e8e0d0');b.sph(-4,2,0,2,2,2,5,3,'#e8e0d0')}),PROP[1],
+  M(b=>{b.cyl(0,0,0,1.6,1.4,6,6,'#d8d0c8');b.sph(0,7,0,5,3,5,8,4,'#8a2838','#b83848')}),M(b=>{b.sph(0,6,0,9,7,8,8,5,'#3a2a30','#5a4048')}),PROP[0]];
+ PROPS.tower=[M(b=>{b.box(0,12,0,10,24,8,'#1a1e2a','#2a3040');for(let i=0;i<6;i++)b.box(0,3+i*3.6,4.1,8,.6,.2,i%2?'#40a0ff':'#58e070')}),M(b=>{b.box(0,12,0,10,24,8,'#1a1e2a','#2a3040');for(let i=0;i<6;i++)b.box(0,3+i*3.6,4.1,8,.6,.2,'#ff3030')}),
+  M(b=>{b.box(0,8,0,12,8,1,'#101014');b.box(0,8,.6,10,6,.2,'#40a0ff');b.box(0,2,0,1.4,4,1.4,'#3a3a40')}),M(b=>{for(let i=0;i<5;i++)b.xf(0,.6,0,0,i*.6,0).box(0,0,0,20,.8,.8,'#20242e').rst()}),M(b=>{b.box(0,3,0,14,6,10,'#5c6478','#8a94a8')}),M(b=>{b.box(0,12,0,10,24,8,'#1a1e2a','#2a3040')})];
+ PROPS.peak=[M(b=>{b.sph(0,6,0,10,8,9,7,4,'#8a909c','#c8ccd4');b.sph(0,12,0,8,3,7,7,3,'#ffffff')}),M(b=>{b.cyl(0,0,0,7,0,22,6,'#6a7080','#a8acb6');b.cyl(0,13,0,3.4,0,9,6,'#ffffff')}),PROP[1],
+  M(b=>{b.box(0,3,0,8,6,8,'#8c8a80');b.cyl(0,6,0,2.4,3,12,8,'#a8a498');b.sph(0,20,0,2.6,3,2.6,6,4,'#a8a498')}),M(b=>{b.sph(0,2,0,6,3,6,7,3,'#ffffff','#e8f0ff')}),PROP[4]];
+ /* Trump's resort: gold, tall, a sign */
+ b=new MB();b.box(0,3,0,40,6,30,'#c8a030','#f8d030');for(let i=0;i<4;i++)b.box(0,10+i*12,0,26-i*4,12,20-i*3,i%2?'#d8b040':'#f8d030','#fff0a0');for(let i=0;i<4;i++)for(let k=0;k<3;k++)b.box(-8+k*8,12+i*12,10.4-i*1.5,3,4,.4,'#40a0ff');
+ b.box(0,62,0,16,6,1,'#101014');b.box(0,62,.6,14,4,.2,'#f8d030');b.cyl(-16,6,12,.4,.4,10,4,'#5a4020');b.sph(-16,17,12,4,2,4,6,3,'#3a9a40');b.cyl(16,6,12,.4,.4,10,4,'#5a4020');b.sph(16,17,12,4,2,4,6,3,'#3a9a40');MESH.resort=b.done();
+}
+const EMOC={};
+function emoTex(s){if(EMOC[s])return EMOC[s];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,32,36);return EMOC[s]=mkTex(c,true)}
+/* elites that are an old buddy, bigger: share the mesh and eyes */
+function aliasRoster(){const A={VOLTHAREX:'VOLTHARE',EMBERCAPX:'EMBERCAP',AURICORNX:'AURICORN',BLOOMBOARX:'BLOOMBOAR',GRUBMOTHERO:'GRUBMOTHER',DROWNEDICE:'DROWNEDKING'};
+ for(const k in A){BUDDY[k]=BUDDY[A[k]];if(BEYE[A[k]]){const e=BEYE[A[k]],s=(A[k]==='AURICORN'?20:EN[A[k]].sz)/EN[k].sz*(BSCALE[k]||1);BEYE[k]=[e[0]*s,e[1]*s,e[2]*s]}}
+ if(BUDDY.BLOOMBOAR){BIGM.BLOOMBOARG=BUDDY.BLOOMBOAR;const e=BEYE.BLOOMBOAR;if(e){const s=EN.BLOOMBOAR.sz/64*3.2;BEYE.BLOOMBOARG=[e[0]*s,e[1]*s,e[2]*s]}}}
 /* =====================================================================
    ROOTDEEP 64 — character animation
    The models are deliberately simple; the motion is not. Every keeper
@@ -1413,9 +2005,9 @@ function hb(x,y,w,h,on,set){hitbox((x+MX)*HK,y*HK,w*HK,h*HK,on,set)}
 /* ---------- camera and light ---------- */
 const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240);
 let camX=0,camZ=0;
-const FOGC={hollow:'#0a0826',woods:'#061410',yard:'#16100a',badlands:'#1c0822'},AMBC={hollow:'#48486e',woods:'#3a5048',yard:'#5a4c40',badlands:'#5a3a60'};
+const FOGC={hollow:'#0a0826',woods:'#061410',yard:'#16100a',badlands:'#1c0822',block:'#0e0c14',wastes:'#200a04',gloom:'#04141e',thornback:'#140810',tower:'#060a18',peak:'#2a3040'},AMBC={hollow:'#48486e',woods:'#3a5048',yard:'#5a4c40',badlands:'#5a3a60',block:'#4a4858',wastes:'#6a4030',gloom:'#305068',thornback:'#4a3040',tower:'#344068',peak:'#7a8090'};
 function lightField(k,pl){ /* k: 0 = the dark, 1 = morning (the Guardian lit) */
- pl=pl||'hollow';setLight([.32,.9,.42],mix3('#8890c8','#fff0d8',k),mix3(AMBC[pl],'#8a8478',k));const d=VIEWD();setFog(k>.5?'#506080':FOGC[pl],d*lerp(.95,1.4,k),d*lerp(1.85,2.6,k))}
+ pl=AMBC[pl]?pl:'hollow';setLight([.32,.9,.42],mix3('#8890c8','#fff0d8',k),mix3(AMBC[pl],'#8a8478',k));const d=VIEWD();setFog(k>.5?'#506080':FOGC[pl],d*lerp(.95,1.4,k),d*lerp(1.85,2.6,k))}
 function ground(cx,cz,rx,rf,rb,clear,pl){const GT_=GROUND[pl||'hollow']||TEXGRASS,PR=PROPS[pl||'hollow']||PROP;const i0=Math.floor((cx-rx)/64),i1=Math.floor((cx+rx)/64),j0=Math.floor((cz-rf)/64),j1=Math.floor((cz+rb)/64);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){mPush();mT(i*64,0,j*64);draw(MESH.tile,{tex:GT_});mPop()}
  const p0=Math.floor((cx-rx)/72)-1,p1=Math.floor((cx+rx)/72),q0=Math.floor((cz-rf)/72)-1,q1=Math.floor((cz+rb)/72);
@@ -1428,10 +2020,10 @@ const DIM=[.86,.83,.96];
 
 /* ---------- any keeper: the jointed cast, Louie, or one of the rigid ones (the King, Grok, Fable, Astra) ---------- */
 const KST={};
-function drawKeeper(kind,x,z,yaw,o){if(!KMESH[kind])return drawCast(kind,x,z,yaw,o.scale&&kind==='LOUIE'?Object.assign({},o,{scale:o.scale*1.25}):o);
+function drawKeeper(kind,x,z,yaw,o){if(KSC[kind])o=Object.assign({},o,{scale:(o.scale||1)*KSC[kind]});if(!KMESH[kind])return drawCast(kind,x,z,yaw,o.scale&&kind==='LOUIE'?Object.assign({},o,{scale:o.scale*1.25}):o);
  const S=KST[o.id||kind]||(KST[o.id||kind]={x,z,sp:0,yaw});const dt=ADT,mv=Math.hypot(x-S.x,z-S.z);S.sp=lerp(S.sp,dt>0?mv/dt:0,Math.min(1,dt*10));S.x=x;S.z=z;
  let dy=wrapA(yaw-S.yaw);S.yaw+=dy*Math.min(1,dt*12);if(o.hide)return S;const t=time,run=clamp(S.sp/40,0,1),s=(o.scale||1)*.9;
- let y=o.y||0,sq=1;if(kind==='KING'||kind==='GROK'){const h=Math.abs(Math.sin(t*(kind==='GROK'?7:9)))*run;y+=h*(kind==='GROK'?3:4);sq=1+(1-run)*.03*Math.sin(t*3)}
+ let y=o.y||0,sq=1;if(kind==='KING'||kind==='GROK'||kind==='RIBBERT'||kind==='CROWK'){const h=Math.abs(Math.sin(t*(kind==='GROK'?7:9)))*run;y+=h*(kind==='GROK'?3:4);sq=1+(1-run)*.03*Math.sin(t*3)}
  else y+=2+Math.sin(t*2.4)*1.4+(kind==='FABLE'?2:0);
  if(o.cast>=0)sq*=1+.25*Math.sin(Math.min(1,o.cast)*Math.PI);if(o.sup>=0)y+=Math.sin(Math.min(1,o.sup)*Math.PI)*6;
  mPush();mT(x,y,z);mRY(S.yaw);if(kind==='FABLE')mRX(-.15+Math.sin(t*3)*.06);mS(s,s*sq,s);draw(KMESH[kind],o.c?{c:o.c}:o.hurt>=0?{add:.4}:null);mPop();
@@ -1441,7 +2033,7 @@ function drawKeeper(kind,x,z,yaw,o){if(!KMESH[kind])return drawCast(kind,x,z,yaw
 const A3={aT:9,prevA:0,hurt:9,py:[]};
 function heroOpts(N,P){const o={id:'hero',scale:.9};if(A3.aT<.55)o.cast=A3.aT/.55;if(N.hurtT>0)o.hurt=clamp(1-N.hurtT/.3,0,1);if(N.cheer>0)o.cheer=1;if(G.s==='super')o.sup=clamp(G.su.t/1.2,0,1);if(N.spy>0)o.c=[.45,.5,.85];
  if(P.inv>0&&N.hurtT<=0&&((GT*20)|0)%2&&!N.ch&&N.dome<=0)o.hide=1;if(N.dead>1.2)o.hide=1;return o}
-function buddy(id,x,z,yaw,o){const m=BUDDY[id];if(!m)return;mPush();mT(x,o.y||0,z);mRY(yaw);if(o.s)mS(o.s);draw(m,o);mPop()}
+function buddy(id,x,z,yaw,o){const m=BUDDY[id];if(!m)return;mPush();mT(x,o.y||0,z);mRY(yaw);const sc=(o.s||1)*(BSCALE[id]||1);if(sc!==1)mS(sc);const tn=BTINT[id];if(tn){const c=o.c||[1,1,1];o=Object.assign({},o,{c:[c[0]*tn[0],c[1]*tn[1],c[2]*tn[2]]})}draw(m,o);mPop()}
 function eyes(id,x,z,yaw,sz,col,y0){const E=BEYE[id];if(!E)return;const f=[Math.sin(yaw),Math.cos(yaw)],rr=[Math.cos(yaw),-Math.sin(yaw)],y=(y0||0)+E[0]*sz;
  for(const s of[-1,1]){const ex=x+f[0]*E[1]*sz+rr[0]*s*E[2]*sz,ez=z+f[1]*E[1]*sz+rr[1]*s*E[2]*sz;sprite(ex,y,ez,sz>30?4.6:3.4,hex(col),.95,true)}}
 function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
@@ -1458,7 +2050,8 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  const pk=closeUp?.35:1;pool(P.x,P.y,pr*1.2,'#ffd890',.4*pk);pool(P.x,P.y,pr*.6,'#fff0c0',.22*pk);
  /* patches, clouds, the post */
  for(const q of N.pt){const kk=Math.min(1,q.t*4)*Math.min(1,(q.dur-q.t)*2);
-  if(q.post){mPush();mT(q.x,0,q.y);draw(MESH.post);mPop();sprite(q.x+5,18,q.y,14,[1,.9,.4],.8,true);pool(q.x,q.y,q.rad*1.2,'#f8e060',.35*kk)}
+  if(q.resort){mPush();mT(q.x,0,q.y);mS(1.2);draw(MESH.resort,{add:.08});mPop();pool(q.x,q.y,q.rad*1.2,'#ffd400',.35*kk)}
+  else if(q.post){mPush();mT(q.x,0,q.y);draw(MESH.post);mPop();sprite(q.x+5,18,q.y,14,[1,.9,.4],.8,true);pool(q.x,q.y,q.rad*1.2,'#f8e060',.35*kk)}
   else if(q.cl){for(let i=0;i<9;i++){const a=i*2.1+q.x,dd=q.rad*(.2+.6*((i*37)%10)/10),s=q.rad*.34+Math.sin(GT*2+i)*2;mPush();mT(q.x+Math.cos(a+GT*.4)*dd,s*.6,q.y+Math.sin(a+GT*.3)*dd*.8);mS(s);drawT(MESH.sph,{c:[.92,.92,.97],a:.2*kk,unlit:true});mPop()}}
   else{pool(q.x,q.y,q.rad*1.15,'#b0f090',.4*kk);for(let i=0;i<7;i++){const a=i*.9+q.x,rr=q.rad*(.3+.6*((i*37)%10)/10)*kk;sprite(q.x+Math.cos(a)*rr,3,q.y+Math.sin(a)*rr*.8,4,i%2?[1,1,1]:[1,.9,.4],.8,true)}}}
  /* falling stars: where they will land */
@@ -1467,7 +2060,7 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  /* buddies */
  for(const e of N.en){const D=e.D;if(Math.hypot(e.x-cex,e.y-cez)<30)continue;if(Math.abs(e.x-P.x)>d*1.3||e.y-P.y>d*.9||P.y-e.y>d*1.9)continue;
   const yaw=Math.atan2(P.x-e.x,P.y-e.y),hop=e.stun>0?0:Math.abs(Math.sin(e.a*7*3.14159))*1.6,wind=(D.ai==='charge')&&e.ph===1?Math.sin(GT*60)*1.5:0;
-  if(D.boss){if(e.id==='PYTHORN')drawBoss(e,yaw);else drawBig(e,yaw);continue}
+  if(D.boss){if(e.id==='PYTHORN')drawBoss(e,yaw);else if(BIGM[e.id]||e.id==='STONESQUIRE'||e.id==='BOTTIEPRIME'||e.id==='ALGORITHM')drawBig(e,yaw);else{buddy(e.id,e.x,e.y,yaw,{c:e.fl>0?WHITE:DIM,add:e.fl>0?.6:0,s:3});eyes(e.id,e.x,e.y,yaw,D.sz,'#ff70a0',0)}continue}
   shadow(e.x,e.y,D.sz*.34);
   if(D.wisp){const by=6+Math.sin(GT*3+e.a)*2;buddy(e.id,e.x,e.y,yaw,{y:by,unlit:true,add:.25});sprite(e.x,by+10,e.y,30,[1,.92,.55],.55+.2*Math.sin(GT*6),true);pool(e.x,e.y,26,'#f8e896',.3);continue}
   const o={y:hop,c:e.fl>0?WHITE:DIM,add:e.fl>0?.7:e.stun>0?[.05,.08,.02]:0};buddy(e.id,e.x+wind,e.y,yaw,o);
@@ -1489,10 +2082,11 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
   else if(p.g==='sprout'){drawBud(4,p.x,p.y,p.a,3,1.1);sprite(p.x,6,p.y,12,[.6,1,.5],.5,true)}
   else if(p.g==='sandwich'){mPush();mT(p.x,6,p.y);mRY(p.a);mS(7,2.4,5);draw(MESH.cube,{c:[.95,.8,.5]});mPop();sprite(p.x,6,p.y,10,[1,.9,.5],.4,true)}
   else if(p.g==='page'){sprite(p.x,6,p.y,6,[1,.97,.9],.95,false);sprite(p.x,6,p.y,10,[.6,.3,1],.4,true)}
+  else if(PGLY[p.g]){emo(emoTex(PGLY[p.g]),p.x,8,p.y,9);sprite(p.x,6,p.y,12,[1,.95,.7],.35,true)}
   else if(p.g==='note'){sprite(p.x,6,p.y,12,[1,.6,.2],.9,true);sprite(p.x,6,p.y,5,[1,1,1],1,true)}else{drawBud(0,p.x,p.y,p.a,4,.55);sprite(p.x,6,p.y,10,[1,.6,.25],.55,true)}}
  for(const b of N.lob){if(b.u<0)continue;const u=b.u,x=lerp(b.sx,b.tx,u),z=lerp(b.sy,b.ty,u),y=Math.sin(u*Math.PI)*(b.rock?70:46)+4+(b.rock?(1-u)*60:0);
-  if(b.rock===2){mPush();mT(x,y,z);mS(2.2,3.4,2.2);draw(MESH.cube,{c:[.67,.7,.75]});mPop();sprite(x,y+5,z,8,[1,.6,.2],.9,true)}else if(b.rock===3){mPush();mT(x,y-6,z);mRY(u*6);mS(.55);draw(KMESH.GROK);mPop()}else if(b.rock){mPush();mT(x,y,z);mRY(u*9);mS(2.4);draw(MESH.rock);mPop()}else drawBud(1,x,z,u*12,y-3,.8)}
- for(const s of N.st){const y=4+s.t*260;sprite(s.x,y,s.y,9,[1,.55,.85],.95,true);sprite(s.x,y+10,s.y,4,[1,.85,.95],.6,true)}
+  if(b.rock===4){emo(emoTex(b.g||'💥'),x,y,z,13);sprite(x,y,z,12,[1,.6,.2],.6,true)}else if(b.rock===5){mPush();mT(x,y-10,z);mS(1.2);draw(MESH.resort,{add:.1});mPop();sprite(x,y+30,z,40,[1,.85,.3],.5,true)}else if(b.rock===2){mPush();mT(x,y,z);mS(2.2,3.4,2.2);draw(MESH.cube,{c:[.67,.7,.75]});mPop();sprite(x,y+5,z,8,[1,.6,.2],.9,true)}else if(b.rock===3){mPush();mT(x,y-6,z);mRY(u*6);mS(.55);draw(KMESH.GROK);mPop()}else if(b.rock){mPush();mT(x,y,z);mRY(u*9);mS(2.4);draw(MESH.rock);mPop()}else drawBud(1,x,z,u*12,y-3,.8)}
+ for(const s of N.st){const y=4+s.t*260;if(s.g){emo(emoTex(s.g),s.x,y,s.y,11);sprite(s.x,y,s.y,14,s.c?hex(s.c):[1,.55,.85],.5,true)}else{sprite(s.x,y,s.y,9,[1,.55,.85],.95,true);sprite(s.x,y+10,s.y,4,[1,.85,.95],.6,true)}}
  for(const q of N.ep)sprite(q.x,7,q.y,6,q.c?hex(q.c):[.75,.38,1],1,true);
  for(const z of N.zl){const pts=z.pts.map((p,i)=>[p[0]+(i?R(-2,2):0),7+(i?R(-2,2):0),p[1]+6]);zig(pts,'#fff8a0',1.2*z.t/.2*1.5);for(const p of pts)sprite(p[0],p[1],p[2],10,[1,.97,.6],.6,true)}
  for(const m of N.mo){const b=m.v>2;sprite(m.x,4+Math.sin(m.a)*1.5,m.y,b?7:4.5,[1,.9,.35],1,true);if(b)sprite(m.x,4,m.y,14,[1,.95,.6],.3,true)}
@@ -1522,13 +2116,14 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
   else if(q.k==='tantrum'){const j=Math.abs(Math.sin(q.t*12.6))*8;drawCast('RUBY',P.x+16,P.y,0,{id:'ruby',scale:.5,y:j,hurt:j<2?.5:-1})}
   else if(q.k==='dab'){const kk=Math.min(1,q.t*2)*Math.min(1,(q.dur-q.t))*1.1;for(let i=0;i<12;i++){const a=i*2.1+3,dd=150*(.2+.6*((i*37)%10)/10),s=26+Math.sin(GT*2+i)*4;mPush();mT(P.x+Math.cos(a+GT*.4)*dd,s*.5,P.y+Math.sin(a+GT*.3)*dd*.8);mS(s);drawT(MESH.sph,{c:[.94,.94,.98],a:.16*kk,unlit:true});mPop()}}
   else if(q.k==='wave'){ringAt(P.x,P.y,q.rr||1,'#78b8f8',Math.max(0,1-q.t/q.dur));ringAt(P.x,P.y,(q.rr||1)+4,'#e0f8ff',Math.max(0,1-q.t/q.dur)*.7,3)}}
+ drawChaos3D(N);
  if(N.won&&N.won>.6){const y=22+Math.min(60,N.won*14);mPush();mT(P.x,y,P.y);mRY(GT*2);draw(MESH.sigil,{unlit:true,add:.2});mPop();sprite(P.x,y,P.y,30,[1,.9,.5],.6,true)}
  frameEnd()}
 /* a camera-facing picture (the hallucinations' emoji) */
 function emo(tex,x,y,z,s){const r=GL3.right,u=GL3.up,f=GL3.fwd;const m=new Float32Array([r[0]*s,r[1]*s,r[2]*s,0,u[0]*s,u[1]*s,u[2]*s,0,-f[0],-f[1],-f[2],0,x,y,z,1]);GL3.tq.push({mesh:MESH.quad,M:m,o:{tex,a:1,unlit:true,nocull:true}})}
 /* the other Guardians: one big model each */
-function drawBig(e,yaw){const o={c:e.fl>0?WHITE:DIM,add:e.fl>0?.6:0},m=e.id==='STONESQUIRE'?MESH.squire:e.id==='BOTTIEPRIME'?MESH.prime:MESH.algo,bob=e.id==='BOTTIEPRIME'?6+Math.sin(GT*2)*3:e.id==='ALGORITHM'?8+Math.sin(GT*1.5)*4:Math.abs(Math.sin(e.a*4))*2;
- shadow(e.x,e.y,26);mPush();mT(e.x,bob,e.y);mRY(e.id==='ALGORITHM'?yaw*.6:yaw);mS(e.id==='ALGORITHM'?1.1:1);draw(m,o);mPop();
+function drawBig(e,yaw){const o={c:e.fl>0?WHITE:DIM,add:e.fl>0?.6:0},m=BIGM[e.id]||(e.id==='STONESQUIRE'?MESH.squire:e.id==='BOTTIEPRIME'?MESH.prime:MESH.algo),bob=e.id==='BOTTIEPRIME'?6+Math.sin(GT*2)*3:e.id==='ALGORITHM'?8+Math.sin(GT*1.5)*4:Math.abs(Math.sin(e.a*4))*2;
+ shadow(e.x,e.y,26);mPush();mT(e.x,bob,e.y);mRY(e.id==='ALGORITHM'?yaw*.6:yaw);mS(BIGS[e.id]||(e.id==='ALGORITHM'?1.1:1));draw(m,o);mPop();
  eyes(e.id,e.x,e.y,yaw,64,'#ff70a0',bob);pool(e.x,e.y,34,e.D.shot||'#c060ff',.18);
  if(e.id==='BOTTIEPRIME'){sprite(e.x-9,bob,e.y,10,[.34,.72,1],.8,true);sprite(e.x+9,bob,e.y,10,[.34,.72,1],.8,true)}
  if(e.id==='ALGORITHM'){for(let i=0;i<3;i++)ringAt(e.x,e.y,40+i*10,['#ff2e88','#ffd400','#40a0ff'][i],.5,20+bob+i*8+Math.sin(GT*2+i)*4);const L=['👍','❤️','🔔','📉','💬','👀'];if(!EMOJI._algo)EMOJI._algo=L.map(s=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,32,36);return mkTex(c,true)});
@@ -1573,6 +2168,7 @@ function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
  if(!under&&N.say&&!N.ban&&!N.dead){const p=project(N.P.x,30,N.P.y);if(p){const s=N.say.s,w2=Math.min(W-6,tw(s,1)+8),px=p.x/HK,py=p.y/HK,bx=Math.max(3,Math.min(W-w2-3,px-w2/2)),by=Math.max(46,py-16);hx.globalAlpha=Math.min(1,N.say.t*4);
   r(K,bx-1,by-1,w2+2,13);r('#ffffff',bx,by,w2,11);r('#ffffff',px-1,by+11,3,3);ftext(s,bx+4,by+2,1,'#281c30',null,w2-8);hx.globalAlpha=1}}
  const fl=N.fx.find(f=>f.k==='flash');if(fl){hx.globalAlpha=Math.max(0,1-fl.t/.4);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}
+ hudChaos(N,W);
  if(N.hurtT>0)r('rgba(255,60,90,'+(N.hurtT*.8).toFixed(2)+')',0,0,W,HH);
  if(N.hp<N.max*.3&&!N.dead&&!N.won){const a=(.12+.08*Math.sin(GT*8)).toFixed(2),c='rgba(255,60,90,'+a+')';r(c,0,0,W,3);r(c,0,HH-3,W,3);r(c,0,0,3,HH);r(c,W-3,0,3,HH)}
  /* top bar: xp, light, super, clock, calm */
@@ -1597,7 +2193,7 @@ function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
  btn(4,bn('b'),'WHISTLE',N.bCd,12*M.cd,'#3a3050');btn(W-76,bn('a'),N.h.an,N.aCd,N.h.acd*M.cd,'#e23b5e');
  if(N.ban){const b=N.ban,a=Math.min(1,b.t*3,(b.T-b.t)*4),y=HH*.26;hx.globalAlpha=Math.max(0,a);r('rgba(12,10,24,.82)',0,y-4,W,b.b?32:20);r('#f8e060',0,y-4,W,1);r('#f8e060',0,y+(b.b?27:15),W,1);ctext(b.a,y,2,'#f8e060');if(b.b){const s=b.b;if(tw(s,1)>W-8)ftext(s,4,y+15,1,'#ffffff',null,W-8);else ctext(s,y+15,1,'#ffffff',null)}hx.globalAlpha=1}
  if(N.won&&N.won>4.2){hx.globalAlpha=Math.min(1,(N.won-4.2)*2);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}
- if(N.dead>.5){r('rgba(8,6,20,'+Math.min(.8,(N.dead-.5)).toFixed(2)+')',0,0,W,HH);if(N.dead>1)ctext('THE LIGHT WENT OUT',HH/2-10,3,'#c8c0d8')}
+ if(N.dead>.5){r('rgba(8,6,20,'+Math.min(.8,(N.dead-.5)).toFixed(2)+')',0,0,W,HH);if(N.dead>1){ctext('THE LIGHT WENT OUT',HH/2-10,3,'#c8c0d8');ctext('SKILL ISSUE',HH/2+14,4,'#ff3060','#141018')}}
 }
 
 /* ---------- menus (cartridge layouts, 240 wide) ---------- */
@@ -1614,12 +2210,13 @@ function menuStory(){const p=STORY[G.ip],y=HH*.46;r('rgba(8,6,24,.6)',-MX,y-8,HW
  hint(bn('a')+': GO ON    '+bn('b')+': SKIP    '+(G.ip+1)+' / '+STORY.length)}
 function menuHow(){head('HOW IT WORKS');const L=['STICK: WALK. THAT IS ALL YOU STEER.','THE SPROUTS THROW LIGHT BY THEMSELVES.','LIT BUDDIES GO HOME CALM AND LEAVE MOTES.','MOTES LEVEL YOU UP: PICK 1 OF 3.',bn('a')+": YOUR KEEPER'S OWN MOVE.",bn('b')+': WHISTLE. CALLS EVERY MOTE, SHOVES THE DARK.',bn('sel')+': YOUR SUPER, WHEN ITS BAR IS FULL.','YOUR LIGHT IS YOUR LIFE. IT SHRINKS AS IT DIMS.','AT 5:00 THE GUARDIAN WAKES. LIGHT IT.',"THE KEEPER'S TRAIL OPENS PEOPLE, SPROUTS, ITEMS.",'SEEDS BUY LASTING UPGRADES AT SUNKEEP.',(bn('start'))+': PAUSE.'];
  const dy=Math.min(18,(HH-46)/L.length);L.forEach((l,i)=>{const y=28+i*dy;r('#f8e060',6,y+3,3,3);ftext(l,13,y,1,'#ffffff',null,222)});hint(bn('a')+': BACK')}
-function menuPick(){head('WHO CARRIES THE LIGHT?');const h=HERO[G.si],open=heroOpen(h),cw=44,chh=17;
- HERO.forEach((q,i)=>{const x=5+(i%5)*(cw+2.5),y=25+((i/5)|0)*(chh+3),on=i===G.si,un=heroOpen(q);tile(x,y,cw,chh,on);
-  if(un){r(q.col,x+2,y+2,4,chh-4);ftext(q.n,x+8,y+5,1,on?'#281c30':'#d8d0ec',null,cw-10);const rk=rankOf(q.id);for(let k=0;k<rk-1;k++)r('#f8a030',x+cw-5-k*4,y+2,3,2)}
+function menuPick(){head('WHO CARRIES THE LIGHT?',HERO.filter(heroOpen).length+' / '+HERO.length);const h=HERO[G.si],open=heroOpen(h),C=6,cw=36.6,chh=15,nr=Math.ceil(HERO.length/C),vr=Math.max(3,Math.min(nr,Math.floor((HH-190)/(chh+3)))),sr=Math.floor(G.si/C),r0=Math.max(0,Math.min(nr-vr,sr-((vr/2)|0)));
+ if(r0>0)text('^',118,21,1,'#f8e060',null);if(r0+vr<nr)text('v',118,25+vr*(chh+3)-3,1,'#f8e060',null);
+ HERO.forEach((q,i)=>{const rw=(i/C)|0;if(rw<r0||rw>=r0+vr)return;const x=5+(i%C)*(cw+1.6),y=25+(rw-r0)*(chh+3),on=i===G.si,un=heroOpen(q);tile(x,y,cw,chh,on);
+  if(un){r(q.col,x+2,y+2,3,chh-4);ftext(q.n,x+7,y+4,1,on?'#281c30':'#d8d0ec',null,cw-9);const rk=rankOf(q.id);for(let k=0;k<rk-1;k++)r('#f8a030',x+cw-5-k*4,y+1,3,2)}
   else{const s='?';text(s,x+cw/2-tw(s,2)/2,y+3,2,on?'#281c30':'#585070',null)}
   hb(x,y,cw,chh,on,()=>{G.si=i})});
- let y=Math.max(25+Math.ceil(HERO.length/5)*(chh+3)+6,HH*.56);r('rgba(8,6,24,.78)',-MX,y-6,HW,HH-y+6);
+ let y=25+vr*(chh+3)+8;r('rgba(8,6,24,.78)',-MX,y-6,HW,HH-y+6);
  text(open?h.n:'???',8,y,2,'#f8e060');const rk=rankOf(h.id);if(open){const s='RANK '+rk+' / 5';text(s,232-tw(s,1),y+3,1,'#f8a030',null)}y+=15;
  const line=(s,c,mw=224,x=8)=>{wrap(s,mw,1).forEach(l=>{if(y<HH-26)text(l,x,y,1,c,null);y+=10})};
  line(h.tag,'#a8f080');y+=2;

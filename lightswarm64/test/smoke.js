@@ -8,6 +8,7 @@ await p.screenshot({path:__dirname+'/'+tag+'-title.png'});
 await p.keyboard.press('Enter');await p.waitForTimeout(300);await p.screenshot({path:__dirname+'/'+tag+'-story.png'});
 await p.keyboard.press('KeyX');await p.waitForTimeout(400);await p.screenshot({path:__dirname+'/'+tag+'-pick.png'});
 await p.keyboard.press('Enter');await p.waitForTimeout(300);
+if(await p.evaluate(()=>__ls.G.s)==='place'){await p.screenshot({path:__dirname+'/'+tag+'-place.png'});await p.keyboard.press('Enter');await p.waitForTimeout(300)}
 await p.keyboard.down('KeyD');await p.waitForTimeout(2500);await p.keyboard.up('KeyD');
 await p.evaluate(()=>{const L=__ls;L.jump(60);});await p.waitForTimeout(4000);
 await p.screenshot({path:__dirname+'/'+tag+'-play.png'});
