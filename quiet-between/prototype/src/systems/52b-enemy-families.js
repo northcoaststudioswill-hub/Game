@@ -19,9 +19,9 @@ function familyMove(e, d, toP) {
       if (Math.hypot(e.x, e.z + 18) > 30) { const it = e.loot; e.loot = null; e.fled = true; e.alive = false; e.h.root.visible = false; if (e.bar) e.bar.g.visible = false;
         say(`Gone. ${it.name}, and the convict carrying it, into the haze.`, L('NOOR~', 'That was yours. Was.')); return { sp: 0, a: toP }; }
       return { sp: T.speed * 1.2, a: toP + Math.PI + Math.sin(G.t + e.x) * .4 }; }
-    if (HBS.carried.length && d < 1.6 && e.cd <= 0 && e.state === 'idle' && attackers() < 2 && (e.grabRoll = e.grabRoll ?? Math.random()) < .5) { // the grab
+    if (HBS.carried.length && d < 1.6 && e.cd <= 0 && e.state === 'idle' && attackers() < 2 && !(G.t < (e.grabCd || 0)) && !(G.t < (G.thiefCd || 0)) && (e.grabRoll = e.grabRoll ?? Math.random()) < .5) { // the grab (not again straight after one: a thief who just dropped it, or any thief for a few seconds)
       const it = HBS.carried.reduce((a, b) => (b.hours > a.hours ? b : a)); HBS.carried.splice(HBS.carried.indexOf(it), 1); HBS.load -= it.w || 0; HBS.hours -= it.hours; const gi = HBS.got.indexOf(it); if (gi >= 0) HBS.got.splice(gi, 1);
-      e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
+      G.thiefCd = G.t + 6; e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
       if (!G.thiefQuip) { G.thiefQuip = true; say(L('CREW!', 'Thanks, Commander!'), 'He took it off my back. Off my back. Twenty-one years in the Cordon and I\'ve just been pickpocketed by a man in a borrowed suit.'); }
       return { sp: T.speed * 1.2, a: toP + Math.PI }; }
   }
@@ -35,6 +35,6 @@ function familyMove(e, d, toP) {
 // when a family member is hit: the thief drops what he took; a machine just sparks
 function familyHit(e, dmg, from) {
   if (e.loot && from !== 'acid') { const it = e.loot; e.loot = null; if (e.lootM) { e.lootM.parent.remove(e.lootM); e.lootM = null; }
-    it.taken = false; it.x = e.x; it.z = e.z; it.g.position.set(e.x, 0, e.z); it.g.visible = true; hint(`He dropped your ${it.name.toLowerCase()}`, 3); }
+    it.taken = false; it.x = e.x; it.z = e.z; it.g.position.set(e.x, 0, e.z); it.g.visible = true; hint(`He dropped your ${it.name.toLowerCase()}`, 3); e.grabCd = G.t + 12; G.thiefCd = G.t + 6; }
   if (e.family === 'machine') spark(e.x, 1.2 + e.y, e.z, 0x8fe8ff, 6, 4);
 }
