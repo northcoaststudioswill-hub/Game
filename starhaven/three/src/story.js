@@ -743,7 +743,7 @@
   // Chapter 2: her own hunter's clothes again, made over in the Dusk House's colours, and still lit
   const DUSK = () => ({ lit: true, glowCol: '#c8a8ff', top: '#3a3a78', topD: '#24244e', trim: '#c8c8e8', cloak: '#1a1638', lining: '#6a4ab0', scarf: '#8a6ad8', collar: '#c8c8e8', buckle: '#d8d8f0', bracer: '#2a2440', boots: '#2a2234' });
   const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
-  St.OUTFIT_DUSK = () => DUSK(); St.OUTFIT_LIT = () => LIT();   // for tests
+  St.OUTFIT_DUSK = () => DUSK(); St.OUTFIT_LIT = () => LIT(); St.OUTFIT_AURELLE = () => Object.assign({}, AURELLE);   // for tests
   St.jumpCh1 = () => run(ch1Begin);   // for tests
   St.jumpRoofTest = () => run(async () => {   // for tests: Starhaven, lamps and mural done, straight to the roof
     S.star.build(); const a = A(), p = a.player, X = S.star.SX; St.step = 'ch1'; S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
