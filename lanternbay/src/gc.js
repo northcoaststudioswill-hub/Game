@@ -39,7 +39,7 @@ function gcGate(first){const C=G.gc,g=C.gate;G.p[1].ch=CHX[C.list[g-1]];G.stage=
 function gcReset(){const C=G.gc,[a,b]=FT.f,g=C.gate;a.hp=a.red=Math.max(1,Math.round(a.max*C.hp));if(b.ch.id!=='vexa'){b.max=Math.round(b.ch.hp*(.78+.045*g));b.hp=b.red=b.max}
  FT.ann.sub=pick(GCL.gate);FT.ann.txt='GATE '+g+' OF '+GCN}
 function gcEnd(w){const C=G.gc,g=C.gate,me=G.p[0].ch.n,R={w,g,bet:C.bet};C.res=R;
- if(w===0){R.prize=40*g;R.pay=C.bet*2;C.coin+=R.prize+R.pay;C.hp=Math.min(1,FT.f[0].hp/FT.f[0].max+.2);C.here=0;C.gate++;C.say=['MARC',pick(GCL.win)];if(C.gate>GCN){C.done='crown';C.say=['MARC',GCL.crown[0]]}}
+ if(w===0){R.prize=40*g;R.pay=C.bet*2;C.coin+=R.prize+R.pay;C.hp=Math.min(1,FT.f[0].hp/FT.f[0].max+.2);C.here=0;C.gate++;C.say=['MARC',pick(GCL.win)];if(C.gate>GCN){C.done='crown';SET.gcCrowns=(SET.gcCrowns||0)+1;SET.gcBest=Math.max(SET.gcBest===undefined?-1e9:SET.gcBest,C.coin-C.debt);saveSet();C.say=['MARC',GCL.crown[0]]}}
  else if(w===1){C.deaths++;C.here++;R.fee=30*g;C.debt+=R.fee;C.hp=1;R.time=FT.timer<=0&&!!FT.cfg.timer;
   if(C.here>=3){C.done='contract';C.say=['THE ORACLE',pick(GCL.deal)]}else C.say=Math.random()<.35?['MARC',(R.time?GCL.time[0]:pick(GCL.lose)).replace('{T}',me)]:['THE ORACLE',pick(GCL.rev).replace('{T}',me)]}
  else C.say=['MARC',GCL.tie[0]];
@@ -81,7 +81,7 @@ function drawGc(){const S=G.scr,C=G.gc,cx=VW/2,t=G.t,a=G.p[0],b=G.p[1],g=C.gate;
   const w=Math.min(190,cx-16);gcLedger(12,VH-112,w);const x=VW-12-w;panel(x,VH-112,w,58,'#1d1530','#d8a838');
   fitText(won?(net>=0?'PAID IN FULL':'THE GUILD ALWAYS COLLECTS'):'FELL AT GATE '+C.gate,x+8,VH-108,2,w-16,won&&net>=0?'#7ff0d8':'#ff7a6b');text('GATES CLEARED',x+8,VH-92,1,'#e8e4f5');rtext((C.gate-1)+' OF '+GCN,x+w-8,VH-92,1,'#ffd94d');
   text('TIMES DRAGGED BACK',x+8,VH-81,1,'#e8e4f5');rtext(String(C.deaths),x+w-8,VH-81,1,'#9ffcff');text(won&&net<0?'STILL OWED':'',x+8,VH-70,1,'#e8e4f5');if(won&&net<0)rtext(String(-net),x+w-8,VH-70,1,'#ff7a6b');
-  gcSay(VH-50);if(t>1.5&&(t*2|0)%2)ctext('A MAIN MENU',58,1,'#ffffff')}}
+  if(SET.gcCrowns)ctext('CROWNS TAKEN ON THIS MACHINE: '+SET.gcCrowns+'  ·  BEST LEDGER: '+(SET.gcBest<0?'-':'+')+Math.abs(SET.gcBest),VH-128,1,'#ffd94d');gcSay(VH-50);if(t>1.5&&(t*2|0)%2)ctext('A MAIN MENU',58,1,'#ffffff')}}
 function gcHud(){const C=G.gc;if(!C||FT.phase==='intro'||G.scr!=='fight')return;ctext('GATE '+C.gate+' OF '+GCN+'  ·  '+C.coin+' COIN'+(C.bet?'  ·  '+C.bet+' ON YOU':''),46,1,'#ffd94d')}
 
 /* ---------------- the arena ---------------- */
