@@ -11,6 +11,9 @@ const bookOn = p => typeof vipOn === 'function' && vipOn(p) && !MT.practice;
 // in the game: the things the box score does not keep
 function bookJump(o, tm, blk) { if (!bookOn(o)) return; const d = bookData().d; d.jt[tm >= 0.6 || blk ? 0 : o.t < 0.31 ? 1 : 2]++; }      /* block tries: on time, early, late */
 function bookSteal(p, ok) { if (!bookOn(p)) return; const d = bookData().d; d.st[1]++; if (ok) d.st[0]++; if (p.laneJump) d.lj++; }
+// (0.45) contact won and lost, by kind
+const BOOK_CT = { armbar: 'Arm bars', rip: 'Rip throughs', handcheck: 'Hand checks', ride: 'Shoulder rides', chest: 'Chest-ups', bull: 'Ran through him', box: 'Box-outs', spin: 'Spun off a box', swim: 'Fought through on a cut', reroute: 'Rerouted a cutter', seal: 'Post seals', front: 'Fronted the post', scrum: 'Scrums' };
+function bookContact(p, kind, win) { if (!bookOn(p)) return; const d = bookData().d, c = d.ct || (d.ct = { w: 0, l: 0, k: {} }); if (win) c.w++; else c.l++; const a = c.k[kind] || (c.k[kind] = [0, 0]); a[win ? 0 : 1]++; }
 function bookPlay(p, k) { if (!bookOn(p)) return; const d = bookData().d; d.pl[k] = (d.pl[k] || 0) + 1; }
 // after a game: totals, by mode, the log, highs
 function bookGame(res, m, st) {
@@ -50,6 +53,7 @@ function uiStatBook(tab) {
         + `<p>Plays called: ${pn ? `ISO ${pl.iso || 0} · PICK & ROLL ${pl.pnr || 0} · CUTTER ${pl.cut || 0}` : '<span class="mu">none yet</span>'}</p></div>`;
       h += `<div class="card"><h3>DEFENSE</h3>${bar('Blocks on time', d.jt[0], jt, '#33e0ff')}${bar('Jumped early', d.jt[1], jt, '#ff9a3c')}${bar('Jumped late', d.jt[2], jt, '#ff4a5a')}${bar('Steal tries that hit', d.st[0], d.st[1], '#33ff88')}`
         + `<p style="margin-top:6px">${d.st[1]} steal tries · ${d.lj} lane jumps · ${T.blk || 0} blocks · ${T.chg || 0} charges taken · ${T.fouls || 0} fouls</p></div>`;
+      { const c = d.ct || { w: 0, l: 0, k: {} }, n = c.w + c.l; h += `<div class="card"><h3>CONTACT</h3>${n ? bar('Won', c.w, n, '#33ff88') + Object.entries(c.k).sort((x, y) => (y[1][0] + y[1][1]) - (x[1][0] + x[1][1])).slice(0, 7).map(([k, v]) => bar(BOOK_CT[k] || k, v[0], v[0] + v[1], '#ffc531')).join('') + `<p class="mu" style="margin-top:6px">${c.w} won · ${c.l} lost. Each bar: how often you won that one.</p>` : '<p class="mu">Arm bars, hand checks, chest-ups, box-outs, post seals and scrums you win or lose show up here.</p>'}</div>`; }
     } else if (st.tab === 'log') {
       h += B.log.length ? `<div class="card"><table><tr class="mu"><td></td><td>MODE</td><td>SCORE</td><td>PTS</td><td>AST</td><td>REB</td><td>STL</td><td>BLK</td><td>FG</td><td>GR</td></tr>` + B.log.map(x => `<tr><td><b style="color:${x.w ? 'var(--go)' : 'var(--heat)'}">${x.w ? 'W' : 'L'}</b></td><td class="mu">${BOOK_MODE[x.m] || x.m}</td><td>${x.sc ? x.sc.join('-') : ''}</td><td>${x.s.pts}</td><td>${x.s.ast}</td><td>${x.s.reb}</td><td>${x.s.stl}</td><td>${x.s.blk}</td><td>${x.s.fgm}/${x.s.fga}</td><td>${x.gr}</td></tr>`).join('') + `</table></div><p class="mu">The last ${B.log.length} games.</p>` : `<p class="mu">No games yet.</p>`;
     } else {
@@ -58,6 +62,7 @@ function uiStatBook(tab) {
       const d = B.d, jt = d.jt[0] + d.jt[1] + d.jt[2], L = [];
       if (jt >= 8) L.push(d.jt[1] > d.jt[0] && d.jt[1] >= d.jt[2] ? `You leave the floor early: ${pct(d.jt[1], jt)} of your block tries. A pump fake owns you.` : d.jt[2] > d.jt[0] ? `You are late to the ball: ${pct(d.jt[2], jt)} of your block tries. Get off the floor at the release.` : `Your timing is good: ${pct(d.jt[0], jt)} of block tries on time.`);
       if (d.st[1] >= 10) L.push(d.st[0] / d.st[1] < 0.15 ? `${d.st[1]} steal tries, ${d.st[0]} hit. You reach. Slide your feet.` : `Quick hands: ${d.st[0]} of ${d.st[1]} steal tries hit.`);
+      { const c = d.ct, n = c ? c.w + c.l : 0; if (n >= 15) L.push(c.w / n >= 0.6 ? `You play through people: ${pct(c.w, n)} of the contact goes your way. They get chippy with you.` : c.w / n <= 0.4 ? `You get moved around: ${pct(c.l, n)} of the contact goes against you. Strength, or stay out of the traffic.` : `You hold your own in the contact: ${pct(c.w, n)}.`); }
       if (L.length) h += `<div class="card"><h3>ON DEFENSE</h3>${L.map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`;
       h += `<div class="card"><h3>HOW THE BLOCK GUARDS YOU</h3><p>${side ? `The good defenders sit on your <b>${side > 0 ? 'right' : 'left'}</b> hand: you go that way ${pct(Math.max(vipData().g.drv.R, vipData().g.drv.L), vipData().g.drv.R + vipData().g.drv.L)} of the time. Go the other way and they are a step late.` : 'They cannot sit on either hand. Keep mixing it.'}</p><p class="mu">A defender who keeps seeing the same thing plays it: shooters get crowded, drivers get room, and your favourite side gets taken away.</p></div>`;
     }

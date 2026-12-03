@@ -13,6 +13,7 @@ const TALK_LINES = {
   block: ['NOT IN MY HOUSE', 'GET THAT WEAK STUFF OUT', 'TRY AGAIN', 'NOPE'],
   steal: ['THANK YOU', 'TOO LOOSE', 'MINE NOW', 'PROTECT IT'],
   ankles: ['GET UP', 'MIND YOUR STEP', 'ANKLES CHECK', 'SKATES ON'],
+  phys: ['TOO SOFT', 'YOU FEEL THAT?', 'GROWN MAN STRENGTH', 'MOVE', 'STAY OUT THE PAINT', 'GET IN THE WEIGHT ROOM'],
 };
 const WOKE_LINES = ['OH, IT\'S LIKE THAT?', 'KEEP TALKING', 'BET.', 'NOW I\'M LOCKED IN', 'YOU WOKE ME UP'];
 function bigPlay(p, kind) { if (!p || !MT || MT.practice || MT.drill) return; p.bigT = MT.time; p.bigK = kind; if (p.user && !p.remote) jitTip('talk'); if (!p.user && !p.remote) aiTalk(p); }
