@@ -100,6 +100,7 @@ seep/
     65_converge.js  channel bleeds, playable Mistake Bay regulars, the bracket tease
     66_fates.js   three Mistake Bay outcomes, a loose end and a choice for each of the ten, ending lines
     67_chance.js  twelve one-time cutscenes drawn by chance while exploring
+    68_street.js  home on Hearthside: companions at the Lantern, head home from anywhere, the neighbour builder
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -427,3 +428,17 @@ A deck of twelve short cutscenes that play by chance while you walk the valley o
 The cards, and what each needs: `bee` (Louie in the party), `pipe` (Marcus), `listing` (Sav), `onepct` (Bottie), `backbird` (act two), `duck` (Astra met), `kiss` (Corbin met; turns one sprout without a fight), `booth` (after the second bleed), `wrong` (after Mistake Bay: David and Mort on a crossed line), `slow` (act three), `twosuns` (after the first bleed), `sprout` (three things shown the light; a small choice, and an ending line if you let it come).
 
 To add one, add an entry to `DECK` with an `if` and a script. For testing, `__chance('name')` in the console plays a card. New lore, Will's to keep or strike: Mort and David speaking to each other, and the lamp lighting itself for Bottie.
+
+## Home, and the neighbour at number 9 (68_street.js)
+
+Hearthside Street is the home base. It is never called a camp in the game; it is HOME, or the street.
+
+- **Who waits at the Lantern.** Anyone on the roster who is not walking with you (the six, the Mistake Bay regulars, the neighbour) stands around the Great Lantern. Talk to them for a line, and choose "Walk with us" to swap them in on the spot.
+- **Head home from anywhere.** PAUSE > HEAD HOME TO HEARTHSIDE takes you to the Lantern and remembers where you were. A signpost by the Lantern, BACK TO WHERE YOU WERE, returns you. Not available in fights or in the last act.
+- **More evenings.** Five new night scenes join the ones that play after a rest at the Lantern (`lamp`, `nine`, `vans`, `stand`, `quiet`).
+- **The neighbour.** Once act two has started or four fights are done (about half an hour in), a light comes on in number 9, at the east side of the street, and a side quest points there. A grey, not-yet-filled-in person is on the step with a form whose answers ran in the slop. You read it back to them: name (eight to pick from, or type one), skin, hair style and colour, coat colour, and trade. They change in front of you as you choose. Then they join the run as a full party member.
+  - Four trades, five moves each: THE BAKER (heals and guards), THE ROOFER (front line), THE POST (fast, long reach, gives a friend a second go), THE BEEKEEPER (burn, blind, root).
+  - Knock at number 9 later to amend the form for 20 shek.
+  - Stored in `G.nb`; the hero id is `nb`. The ending gets a line for their trade.
+
+New lore, Will's to keep or strike: number 9 and its tenant; that the street can fill in a blank person.
