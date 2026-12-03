@@ -7,7 +7,7 @@ const CIV_HAIR = ['crop', 'long', 'bun', 'short'], CIV_BROW = '#241812';
 // (a named person gets the same face every time: the dice are thrown from their name)
 function civLook(o) { let sd = 7; for (const ch of o.name || '') sd = (sd * 31 + ch.charCodeAt(0)) >>> 0; const rn = o.name ? () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296 : Math.random;
   const sk = o.skin ?? SKIN[(rn() * SKIN.length) | 0], male = o.male ?? rn() < .5, hs = o.hairStyle ?? (male ? [0, 3, 0, 1][(rn() * 4) | 0] : [1, 2, 0, 1][(rn() * 4) | 0]);
-  return { ...o, hair: o.hair ?? HAIR[(rn() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
+  return { ...o, cut: o.cut || (rn() < .4 ? 'v' : 'j'), hair: o.hair ?? HAIR[(rn() * HAIR.length) | 0], hairStyle: typeof hs === 'number' ? CIV_HAIR[hs] || 'crop' : hs, look: { skin: '#' + new THREE.Color(sk).lerp(new THREE.Color(0xffffff), .12).getHexString(), iris: ['#22160e', '#5a3e28'], brow: CIV_BROW, ...(male ? { male: true } : {}) } }; }
 // builds: the same suit cut for a different frame. Shoulders out, chest and hips through, limbs thicker. Tender is the slim one.
 const FIG_BUILD = { slim: { sh: 1, cw: 1, cd: 1, hw: 1, arm: 1, leg: 1, lx: 1 }, mid: { sh: 1.07, cw: 1.07, cd: 1.05, hw: 1.04, arm: 1.08, leg: 1.05, lx: 1.03 },
   broad: { sh: 1.15, cw: 1.15, cd: 1.1, hw: 1.08, arm: 1.16, leg: 1.1, lx: 1.07 }, heavy: { sh: 1.27, cw: 1.27, cd: 1.2, hw: 1.17, arm: 1.3, leg: 1.2, lx: 1.15 } };
@@ -70,7 +70,7 @@ function figCoat(cls) { if (FIG_COAT[cls]) return FIG_COAT[cls]; const n = 2.5, 
 function figHumanoid(o, kind) {
   if (kind === 'civ' && !o.look) o = civLook(o);
   // AN: someone with a face of their own (Tender, the crews). Everyone else is sealed in, never seen bare, and cut lighter when they have no name.
-  const style = FIG_KIND[kind], CIV = style === 'civ', AN = !!(o.anime || o.player || CIV), lite = !o.player && !o.name && (CIV || !AN) ? '~' : '', KID = (o.scale || 1) < .75, G = figGeo((CIV ? 'civ' : style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
+  const style = FIG_KIND[kind], CIV = style === 'civ', AN = !!(o.anime || o.player || CIV), lite = !o.player && !o.name && (CIV || !AN) ? '~' : '', KID = (o.scale || 1) < .75, G = figGeo((CIV ? (o.cut === 'v' && !COAT_TRIM[o.cls] ? 'civV' : 'civ') : style === 'cordon' ? 'cordon' : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
   const B = FIG_BUILD[o.build || (KID ? 'slim' : CIV ? (o.look.male ? ['mid', 'broad', 'broad'] : ['slim', 'slim', 'mid'])[(Math.random() * 3) | 0] : AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: CT.map, roughnessMap: CT.rough, bumpMap: CT.bump, bumpScale: .5, roughness: .95, metalness: 0, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .1 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .8, metalness: .1, vertexColors: true, envMap: ENV.rt.texture, envMapIntensity: .3 });

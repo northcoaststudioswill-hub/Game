@@ -205,18 +205,19 @@ function figSalvage() {
 // plain: the same cut with the rank taken off it, for people who are not in anything: a jacket with a placket, a belt and two
 // pocket flaps, trousers in their second colour
 function figCordon(plain) {
-  const K = figKit(), put0 = K.put, C = FM.cloth, A = FM.acc, n = 2.5, LG = plain ? FM.dark : C, put = (j, mi, g) => plain && mi === A ? g : put0(j, mi, g);
+  const K = figKit(), put0 = K.put, C = FM.cloth, A = FM.acc, n = 2.5, LG = plain ? FM.dark : C, VEST = plain === 'v', // 'v': shirt-sleeves rolled to the elbow under a waistcoat in the second colour
+    put = (j, mi, g) => plain && mi === A ? g : put0(j, mi, g);
   const PEL = [[-.095, .045, .055], [-.06, .128, .094], [0, .152, .104, 0, -.003], [.08, .14, .096], [.15, .124, .088]];
   const SK = [[.03, .163, .107, 0, -.002], [.085, .15, .1, 0, -.002], [.15, .127, .089], [.21, .12, .084]]; // the tunic's skirt, flaring over the hips
   const CH = [[-.055, .119, .083], [0, .121, .085], [.08, .132, .094, 0, .005], [.16, .137, .101, 0, .009], [.212, .137, .095, 0, .004], [.246, .131, .086, 0, -.001], [.274, .102, .073, 0, -.005], [.296, .07, .065, 0, -.007]];
-  put('spine', C, fLoft(PEL, { seg: 16, sub: 2, n })); put('spine', C, fLoft(SK, { seg: 18, sub: 2, n })); put('spine', C, fLoft([[.03, .163, .107, 0, -.002], [.026, .155, .1, 0, -.002], [.07, .14, .094, 0, -.002]], { seg: 18, n, inv: true }));
+  put('spine', LG, fLoft(VEST ? PEL.map(k => k[0] < .1 && k[0] > -.09 ? [k[0], k[1] * 1.13, k[2] * 1.04, k[3] || 0, k[4] || 0] : k) : PEL, { seg: 16, sub: 2, n })); /* no skirt over them: the hips come out to meet the thighs */ if (!VEST) { put('spine', C, fLoft(SK, { seg: 18, sub: 2, n })); put('spine', C, fLoft([[.03, .163, .107, 0, -.002], [.026, .155, .1, 0, -.002], [.07, .14, .094, 0, -.002]], { seg: 18, n, inv: true })); }
   put('spine', A, fBand(SK, .03, .04, .0025, { seg: 18, n, steps: 1 })); // gold at the hem
-  put('chest', C, fLoft([...CH, ...fDome(CH[CH.length - 1], .012)], { seg: 18, sub: 2, n }));
+  put('chest', VEST ? FM.dark : C, fLoft([...CH, ...fDome(CH[CH.length - 1], .012)], { seg: 18, sub: 2, n }));
   const COL = [[.288, .066, .064, 0, -.007], [.345, .061, .059, 0, -.008]];
   if (plain) { const fr = [-.05, 0, .06, .12, .18, .24, .28].map(y => fSurf(CH, n, y, 0, 1)), sk = [.21, .15, .09, .032].map(y => fSurf(SK, n, y, 0, 1));
-    put('chest', C, fTint(fRibbon(fr.map(e => e.p), fr.map(e => e.n), .03, .004, .0005), .84)); put('spine', C, fTint(fRibbon(sk.map(e => e.p), sk.map(e => e.n), .03, .004, .0005), .84));
+    put('chest', VEST ? FM.dark : C, fTint(fRibbon(fr.map(e => e.p), fr.map(e => e.n), VEST ? .02 : .03, .004, .0005), .84)); if (!VEST) put('spine', C, fTint(fRibbon(sk.map(e => e.p), sk.map(e => e.n), .03, .004, .0005), .84));
     put('spine', FM.dark, fBand(SK, .172, .2, .004, { seg: 18, n, steps: 1 })); const bq = fSurf(SK, n, .186, 0, 1, .004); put('spine', FM.grey, fOn(fBox(.034, .026, .008, 0, 0, .004), bq.p, bq.n));
-    for (const s of [-1, 1]) { const c = Math.PI / 2 - s * .85; put('spine', C, fShell(SK, n, c - .3, c + .3, .08, .13, .005, { na: 3, ny: 1, tint: .84 })); } }
+    if (!VEST) for (const s of [-1, 1]) { const c = Math.PI / 2 - s * .85; put('spine', C, fShell(SK, n, c - .3, c + .3, .08, .13, .005, { na: 3, ny: 1, tint: .84 })); } }
   put('chest', C, fLoft(COL, { seg: 16, n: 2.1 })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008], [.3, .054, .052, 0, -.008]], { seg: 16, n: 2.1, inv: true })); put('chest', C, fLoft([[.345, .061, .059, 0, -.008], [.348, .056, .054, 0, -.008]], { seg: 16, n: 2.1 }));
   put('chest', A, fBand(COL, .335, .3455, .002, { seg: 16, n: 2.1, steps: 1 }));
   // piping: down the front, the princess seams front and back, along each shoulder
@@ -230,7 +231,7 @@ function figCordon(plain) {
     const UP = [[0, .051, .053], [-.1, .05, .052], [-.235, .044, .046]], FO = [[0, .045, .046], [-.1, .041, .043], [-.17, .038, .04], [-.21, .039, .041]];
     put(L + 'Arm', C, fLoft([...fDome(UP[0], plain ? .026 : .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
     for (const z of [-.016, 0, .016]) put(L + 'Arm', A, fBox(.005, .034, .0065, s * .0515, -.016, z)); // three bars high on the sleeve
-    put(L + 'Fore', C, fLoft([...fDome(FO[0], .045).reverse(), ...FO, [-.213, .028]], { seg: 12, n: 2.1 })); put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
+    put(L + 'Fore', VEST ? FM.skin : C, fLoft([...fDome(FO[0], .045).reverse(), ...(VEST ? FO.map(k => [k[0], k[1] * .9, k[2] * .9]) : FO), [-.213, .028]], { seg: 12, n: 2.1 })); if (VEST) put(L + 'Fore', C, fLoft([[.03, .049, .05], [-.012, .05, .051], [-.03, .046, .047]], { seg: 12, n: 2.1 })); // the roll at the elbow put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
     const TH = [[.01, .078, .09], [-.06, .08, .09], [-.2, .072, .078], [-.37, .063, .066]], SHN = [[0, .063, .067], [-.12, .061, .066], [-.25, .057, .062], [-.3, .056, .061]];
     put(L + 'Leg', LG, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
     put(L + 'Knee', LG, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));
@@ -304,5 +305,5 @@ function figHelmet(style) {
 const FIG_GEO = {};
 // 'salvage' | 'cordon' | 'civ' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
 function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = kind.endsWith('~'), k = lite ? kind.slice(0, -1) : kind; FQ = lite ? .6 : 1;
-  let g; try { g = k === 'cordon' ? figCordon() : k === 'civ' ? figCordon(true) : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
+  let g; try { g = k === 'cordon' ? figCordon() : k === 'civ' ? figCordon('j') : k === 'civV' ? figCordon('v') : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
   return FIG_GEO[kind] = g; }
