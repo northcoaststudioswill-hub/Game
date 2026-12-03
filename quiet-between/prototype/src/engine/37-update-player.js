@@ -179,6 +179,7 @@ function updatePlayer(dt) {
   const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
   tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
   const look = nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
+  tenderManner(tgt, p, dt, { free, inCombat, m });
   p.h.pose(tgt, ACTIONS[p.state] ? 30 : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }

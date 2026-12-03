@@ -45,6 +45,7 @@
  "systems/35c-her-bunk.js",
  "engine/36-flow.js",
  "engine/37-update-player.js",
+ "engine/37b-tender-manner.js",
  "engine/38-update-enemies-allies-crates-bolts.js",
  "systems/39-encounters-tick.js",
  "engine/40-camera.js",

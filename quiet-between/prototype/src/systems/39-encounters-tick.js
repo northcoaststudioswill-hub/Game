@@ -5,7 +5,7 @@ function updateEncounters() {
   }
   const e = G.enc;
   if (e && e.started && !e.done && e.id !== 'bridge' && enemies.length && enemies.every(x => !x.alive)) {
-    e.done = true; after(() => { e.clear(); }, 700); skillAfterFight(G.count - (e.c0 || 0));
+    e.done = true; after(() => { e.clear(); }, 700); mannerAfterFight(); skillAfterFight(G.count - (e.c0 || 0));
     if (e.id === 'engine') { alarmLight.intensity = 0; }
   }
   // nobody stays wedged: an opponent who hasn't moved for five seconds, out of reach, steps to the nearest clear ground toward her
