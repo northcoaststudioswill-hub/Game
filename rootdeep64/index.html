@@ -3979,13 +3979,10 @@ function human(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o
  o.head(b);m.head=b.done();return m}
 /* ---------------- motion definition ----------------
    Makes moves read at couch distance, Hades-style:
-   - an ink outline on every keeper, NPC, foe and Guardian, so poses read as shapes;
    - every swing steps into the target (less when a foe is already in your face),
      the bow kicks back, the heavy lunges;
    - a heavy throws a shock cone the way it was aimed, a dash skids to a stop. */
 const INK={c:[.05,.03,.08],w:.8},INKF={c:[.07,.03,.05],w:.7};
-{const dc=drawCast;drawCast=function(kind,x,z,yaw,o){return OUTLINE||XRAY?dc(kind,x,z,yaw,o):withInk(INK,()=>dc(kind,x,z,yaw,o))}}
-{const df=drawFoe;drawFoe=function(e){return OUTLINE||XRAY?df(e):withInk(INKF,()=>df(e))}}
 /* a step along the aim, scaled down if a foe is already close in front */
 function lunge(p,ax,ay,sp,t){let k=1;if(RUN)for(const e of RUN.enemies){if(e.born>0)continue;const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)-(e.r||6);
   if(d<14&&(dx*ax+dy*ay)>0){k=Math.min(k,Math.max(0,d-4)/10)}}
