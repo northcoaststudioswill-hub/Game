@@ -6,6 +6,29 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.4.0 — two sticks
+
+The default controls are now two sticks, modelled on the Skill Stick scheme in EA's NHL games: the left stick is
+your feet and the right stick is your stick. Options > CONTROLS switches back to buttons; the buttons (and J/K/L)
+keep working in both.
+
+| | Right stick | Keys |
+|---|---|---|
+| Wrist shot | flick up | Up arrow |
+| Slap shot | pull back (it winds up), then push up | Down, then Up |
+| Fake shot | pull back and let go (the goalie may bite) | Down, release |
+| Deke | left / right, the way your skater is facing | Left / Right |
+| One-timer | hold up while a linemate has it | hold Up |
+| Body check | flick at them (no puck) | arrows |
+| Win the draw | pull back as the puck drops | Down |
+| Scrap | up big one, down jab, left/right duck | arrows |
+
+Touch: PASS, TURBO and SUPER stay as buttons; SUPER turns into POKE when you do not have the puck. A line under
+the right stick says what it does right now. Pad: RT pass, RB poke, LT or L3 turbo, LB super.
+Shots use "always up" (the stick's own up is toward their net) whichever camera is on; checks go where you point
+on screen. Aim with the left stick. Faceoffs are now a timing draw for everybody (SHOOT on the drop in button mode).
+The guest's stick gestures travel over the Link too.
+
 ## v0.3.0 — the loop, checked against ON TWO and GOT NEXT
 
 Loop: title (CONTINUE / NEW PLAYER) -> build or pick -> the Pond -> a door -> HOW HARD / WHERE / BET / LAST CALL ->
@@ -55,7 +78,7 @@ draft against the other captain -> game -> pay, grade, box score, RUN IT BACK ->
 
 | | Touch | Keys | Pad |
 |---|---|---|---|
-| Move | stick | WASD / arrows | left stick |
+| Move | left stick | WASD | left stick |
 | Turbo (hold) | TURBO | Shift | RB / RT |
 | Pass / call for it | PASS | K | A |
 | Shoot (hold, let go) / poke check | SHOOT | J | X |

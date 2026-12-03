@@ -6,7 +6,7 @@
    the whole sheet about fifteen times a second and the guest posts a pad.
    ===================================================================== */
 const NET={room:null,user:null,db:null,uid:null,me:null,peers:[],err:'',lag:0,w:'title',pt:0,hp:{},
- inv:null,seenInv:{},g:null,gin:null,ginAt:0,cnt:[0,0,0,0],last:[0,0,0,0],evSeen:0,snap:null,snapAt:0,q:0,st:0,ready:false,
+ inv:null,seenInv:{},g:null,gin:null,ginAt:0,cnt:[0,0,0,0,0,0,0],last:[0,0,0,0,0,0,0],gi:{},evSeen:0,snap:null,snapAt:0,q:0,st:0,ready:false,
  hubPeers(){if(!NET.room||SCR!=='hub')return[];const out=[];for(const p of NET.peers){const h=NET.hp[p.peer];if(h&&p.w==='hub')out.push(h)}return out}};
 const PH=['intro','faceoff','live','goal','over','fight'];
 const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt'];
@@ -47,7 +47,7 @@ function netBuild(w,host){const cfg={mode:w.m==='r3'?'r3':'s3',tier:clamp(w.tier
  w.T.forEach((T,t)=>T.forEach((s,i)=>{const ch=netCh(s,'n'+t+i),attr={};ATTR.forEach((k,j)=>attr[k]=clamp((s.a&&s.a[j])|0||60,30,99));
   cfg.teams[t].push({ch,attr,stick:ITEM[s.s]&&ITEM[s.s].buff!==undefined||STICKS.some(x=>x.id===s.s)?s.s:'st0',celly:clamp(s.y|0,0,4),name:clean(s.n,14)||ch.n,human:s.h===0?null:(s.h===1)===host?'local':(host?'net':null)})}));return cfg}
 async function netJoin(id){try{NET.g=await NET.room.join('g-'+id)}catch(e){NET.g=null}if(!NET.g){toast('THE LINK DROPPED','#e84a5f');return false}
- NET.gin=null;NET.ginAt=performance.now();NET.cnt=[0,0,0,0];NET.last=[0,0,0,0];NET.evSeen=0;NET.snap=null;NET.snapAt=performance.now();NET.q=0;NET.st=0;NET.lag=0;
+ NET.gin=null;NET.ginAt=performance.now();NET.cnt=[0,0,0,0,0,0,0];NET.last=[0,0,0,0,0,0,0];NET.evSeen=0;NET.snap=null;NET.snapAt=performance.now();NET.q=0;NET.st=0;NET.lag=0;
  NET.g.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const q=p.presence;if(!q)continue;
    if(q.i&&GM&&GM.net==='host'){NET.gin=q.i;NET.ginAt=performance.now()}
    if(q.s&&GM&&GM.net==='guest'&&q.s.q>NET.q){NET.q=q.s.q;NET.snap=q.s;NET.snapAt=performance.now();netApply(q.s)}}});return true}
@@ -65,7 +65,8 @@ function netLeave(){if(NET.g){try{NET.g.presence({s:null,i:null})}catch(e){}try{
 /* ---- host: read the guest's pad, post the sheet ---- */
 function netInput(p){const I=p.in,g=NET.gin;if(!g||performance.now()-NET.ginAt>5000){if(performance.now()-NET.ginAt>9000&&p.human==='net'){p.human=null;toast(p.name+' DROPPED. THE BENCH TAKES OVER.','#e84a5f')}I.mx=I.mz=0;I.turbo=I.bHeld=false;return}
  I.mx=clamp((g[0]|0)/100,-1,1);I.mz=clamp((g[1]|0)/100,-1,1);I.turbo=!!(g[2]&1);I.bHeld=!!(g[2]&2);const L=NET.last;
- if(g[3]!==L[0]){L[0]=g[3];I.a=true}if(g[4]!==L[1]){L[1]=g[4];I.bDown=true;I.bHeld=true}if(g[5]!==L[2]){L[2]=g[5];I.sp=true}if(g[6]!==L[3]){L[3]=g[6];I.sup=true}p.autoAim=false}
+ if(g[3]!==L[0]){L[0]=g[3];I.a=true}if(g[4]!==L[1]){L[1]=g[4];I.bDown=true;I.bHeld=true}if(g[5]!==L[2]){L[2]=g[5];I.sp=true}if(g[6]!==L[3]){L[3]=g[6];I.sup=true}p.autoAim=false;
+ if(g.length>12){if(g[7]!==L[4]){L[4]=g[7];I.wrist=true}if(g[8]!==L[5]){L[5]=g[8];I.fake=true}if(g[2]&4)I.slap=true;I.dkDir=clamp(g[9]|0,-1,1);I.ckx=clamp((g[10]|0)/100,-1,1);I.ckz=clamp((g[11]|0)/100,-1,1);if(g[12]!==L[6]){L[6]=g[12];p.drawAt=GM.t}}}
 function netSnap(){const G=GM,pk=G.puck;return{q:++NET.q,ph:PH.indexOf(G.phase),pt:r2(G.pt),sc:G.score,ch:G.cheer>0?1:0,sh:G.shake>0?r1(G.shake):0,
  P:G.P.map(p=>[r1(p.x),r1(p.z),r2(p.yaw),STS.indexOf(p.st),r2(p.t),r2(p.dur||0),r2(p.chg),Math.round(p.stam),Math.round(p.juice),r1(Math.max(0,p.box)),(p.fire?1:0)|(p.fx.turbo>0?2:0)|(p.fx.frozen>0?4:0)|(p.fx.giant>0?8:0)|(p.lock?16:0),p.dk,Math.round(p.vx),Math.round(p.vz)]),
  G:G.G.map(g=>g?[r1(g.x),r1(g.z),STS.indexOf(g.st),r2(Math.min(g.t,9))]:0),
@@ -92,8 +93,11 @@ function netGuestStep(dt){const G=GM,pk=G.puck,y=G.P[G.you];G.t+=dt;G.pt+=dt;NET
   else{const kk=Math.min(1,dt*18);pk.x+=(pk.tx+pk.vx*age-pk.x)*kk;pk.z+=(pk.tz_+pk.vz*age-pk.z)*kk;pk.y+=(pk.ty-pk.y)*kk}
   pk.trail.push([pk.x,pk.y+1,pk.z]);if(pk.trail.length>(pk.hot||pk.sup?9:1))pk.trail.shift()}
  /* your pad goes up the wire */
- const C=NET.cnt;if(IN.pr.a)C[0]++;if(IN.pr.b)C[1]++;if(IN.pr.sp)C[2]++;if(IN.pr.sup)C[3]++;NET.st-=dt;
- if(NET.st<=0&&NET.g){NET.st=1/15;const w=MENUS.length?[0,0]:stickWorld();try{NET.g.presence({i:[Math.round(w[0]*100),Math.round(w[1]*100),(IN.cur.dash?1:0)|(IN.cur.b&&!MENUS.length?2:0),C[0],C[1],C[2],C[3]]})}catch(e){}}
+ const C=NET.cnt,gi=NET.gi;if(IN.pr.a)C[0]++;if(IN.pr.b)C[1]++;if(IN.pr.sp)C[2]++;if(IN.pr.sup)C[3]++;NET.st-=dt;
+ gi.bHeld=IN.cur.b&&!MENUS.length;if(G.phase==='faceoff'&&IN.pr.b)C[6]++;
+ if(y&&twoStick()&&!MENUS.length){const d0=y.drawAt;if(pk.own!==y&&IN.pr.sup)C[1]++;stickGesture(y,gi,dt);if(gi.a){C[0]++;gi.a=false}if(gi.bDown){C[1]++;gi.bDown=false}if(gi.sp){C[2]++;gi.sp=false;NET.gdk=gi.dkDir|0;NET.gck=[gi.ckx||0,gi.ckz||0];NET.gdt=.25}if(gi.wrist){C[4]++;gi.wrist=false}if(gi.fake){C[5]++;gi.fake=false}if(gi.slap){NET.gsl=.25;gi.slap=false}if(y.drawAt!==d0){C[6]++}gi.dkDir=0;gi.ckx=gi.ckz=0}
+ if(NET.gdt>0)NET.gdt-=dt;else{NET.gdk=0;NET.gck=[0,0]}if(NET.gsl>0)NET.gsl-=dt;
+ if(NET.st<=0&&NET.g){NET.st=1/15;const w=MENUS.length?[0,0]:stickWorld();try{NET.g.presence({i:[Math.round(w[0]*100),Math.round(w[1]*100),(IN.cur.dash?1:0)|(gi.bHeld?2:0)|(NET.gsl>0?4:0),C[0],C[1],C[2],C[3],C[4],C[5],NET.gdk|0,Math.round((NET.gck?NET.gck[0]:0)*100),Math.round((NET.gck?NET.gck[1]:0)*100),C[6]]})}catch(e){}}
  const fx=y?pk.x*.7+y.x*.3:pk.x,fz=y?pk.z*.7+y.z*.3:pk.z,ck=Math.min(1,dt*3.2);G.cam.x+=(fx-G.cam.x)*ck;G.cam.z+=(fz-G.cam.z)*ck;
  if(G.phase==='over'&&G.over&&G.pt>3.4&&!G.done){G.done=true;matchDone();return}
  if(NET.lag>10&&!G.done){G.done=true;toast('THE HOST LEFT THE ICE','#e84a5f');netLeave();enterHub()}}

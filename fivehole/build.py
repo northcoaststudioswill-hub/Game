@@ -3,7 +3,7 @@
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda n: open(os.path.join(here, 'src', n), encoding='utf-8').read()
-parts = {n: rd(n) for n in ['engine.js', 'roster.js', 'core.js', 'models.js', 'rink.js', 'sim.js', 'ui.js', 'scrap.js', 'loop.js', 'net.js', 'main.js']}
+parts = {n: rd(n) for n in ['engine.js', 'roster.js', 'core.js', 'models.js', 'rink.js', 'sim.js', 'stick.js', 'ui.js', 'scrap.js', 'loop.js', 'net.js', 'main.js']}
 
 def patch(name, old, new):
     assert old in parts[name], 'patch target missing in ' + name + ': ' + old[:60]
@@ -12,7 +12,7 @@ def patch(name, old, new):
 # the fighter's super-scene extras are not part of this game: do not build them
 patch('models.js', "for(const k in XCH){XCH[k].id=k;XCH[k].W=WCLS.fist;FM[k]=buildFighter(XCH[k])}", "")
 
-js = '\n'.join(parts[n] for n in ['engine.js', 'roster.js', 'core.js', 'models.js', 'rink.js', 'sim.js', 'ui.js', 'scrap.js', 'loop.js', 'net.js', 'main.js'])
+js = '\n'.join(parts[n] for n in ['engine.js', 'roster.js', 'core.js', 'models.js', 'rink.js', 'sim.js', 'stick.js', 'ui.js', 'scrap.js', 'loop.js', 'net.js', 'main.js'])
 shell = rd('shell.html')
 assert '/*BUILD*/' in shell
 out = shell.replace('/*BUILD*/', js.replace('</script', '<\\/script'))

@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.3.0';
+const VERSION='0.4.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -15,7 +15,7 @@ const SAVEKEY='fivehole_v1';
 const ATTR=['spd','sht','hnd','pas','chk','sta'],ATTRN={spd:'SPEED',sht:'SHOT',hnd:'HANDS',pas:'PASSING',chk:'CHECKING',sta:'STAMINA'};
 function newSave(){return{v:1,created:Date.now(),name:'',side:'PL',ch:'',look:null,style:0,up:{spd:0,sht:0,hnd:0,pas:0,chk:0,sta:0},hc:600,rep:0,
  owned:['st0','ce0'],stick:'st0',celly:'ce0',boost:'',life:{},ach:{},ladder:0,soBest:0,daily:null,tier:0,seenRank:0,homies:[],
- set:{sfx:8,music:6,cam:0,shake:1,voice:0},ts:0}}
+ set:{sfx:8,music:6,cam:0,shake:1,voice:0,ctl:0},ts:0}}
 let S=newSave();
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const d=newSave();S=Object.assign(d,s);S.up=Object.assign(newSave().up,s.up||{});S.set=Object.assign(newSave().set,s.set||{});S.life=s.life||{}}}catch(e){}}
 let saveT=0;
@@ -71,13 +71,13 @@ function music(key){if(!key)return;musKey=key;if(!musT)musT=setInterval(musTick,
 
 /* ---------------- input: keys, any gamepad, and the touch deck, merged into one player ---------------- */
 const BTN=['a','b','sp','sup','dash','start','back','up','down','left','right'];
-const IN={mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false};
+const IN={rx:0,ry:0,mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false};
 for(const b of BTN){IN.cur[b]=false;IN.prev[b]=false;IN.pr[b]=false;IN.rl[b]=false}
 const KEYS={};
 window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;IN.any=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
-const TS={id:-1,ox:0,oy:0,x:0,y:0,btn:{},latch:{}};
+const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{}};
 const HIT=[];let tapXY=null; /* menu hit boxes in virtual HUD space, rebuilt every frame */
 function touchInit(){const zone=document.getElementById('stickzone'),nub=document.getElementById('nub'),base=document.getElementById('stickbase');
  const woke=()=>{IN.touch=true;IN.any=true;document.body.classList.add('touch');audioWake()};
@@ -86,6 +86,11 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  const move=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)mv(t);e.preventDefault()};
  const end=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id){TS.id=-1;TS.x=TS.y=0;nub.style.transform='';base.classList.remove('on');base.style.left='';base.style.top=''}e.preventDefault()};
  zone.addEventListener('touchstart',st,{passive:false});zone.addEventListener('touchmove',move,{passive:false});zone.addEventListener('touchend',end,{passive:false});zone.addEventListener('touchcancel',end,{passive:false});
+ {const rz=document.getElementById('rzone'),rb=document.getElementById('rbase'),rn=document.getElementById('rnub');
+  const rmv=t=>{const rc=rb.getBoundingClientRect();let dx=t.clientX-(rc.left+rc.width/2),dy=t.clientY-(rc.top+rc.height/2);const l=hyp(dx,dy),mx=42;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.rx=dx/mx;TS.ry=dy/mx;rn.style.transform='translate('+dx+'px,'+dy+'px)'};
+  const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
+   re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid){TS.rid=-1;TS.rx=TS.ry=0;rn.style.transform=''}e.preventDefault()};
+  rz.addEventListener('touchstart',rs,{passive:false});rz.addEventListener('touchmove',rm,{passive:false});rz.addEventListener('touchend',re,{passive:false});rz.addEventListener('touchcancel',re,{passive:false})}
  for(const el of document.querySelectorAll('[data-b]')){const b=el.dataset.b;
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}
@@ -96,7 +101,9 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
 const axis=v=>Math.abs(v)<.2?0:v;
 function pollInput(dt){const K=KEYS;
- let mx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),my=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
+ let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),rx=0,ry=0;const two=S.set.ctl!==1&&inPlay(),ax_=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay_=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
+ if(two){rx=ax_;ry=ay_}else{mx=clamp(mx+ax_,-1,1);my=clamp(my+ay_,-1,1)}
+ if(TS.rid>=0){rx=TS.rx;ry=TS.ry}
  const c={a:!!(K.KeyK||K.KeyX||K.KeyE),b:!!(K.KeyJ||K.KeyZ||K.Space),sp:!!(K.KeyL||K.KeyC),sup:!!(K.KeyI||K.KeyV||K.KeyQ),dash:!!(K.ShiftLeft||K.ShiftRight),start:!!(K.Enter||K.KeyP),back:!!(K.Escape||K.Backspace)};
  if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
  const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={};
@@ -104,9 +111,10 @@ function pollInput(dt){const K=KEYS;
  for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
   const ax=axis(p.axes[0]||0),ay=axis(p.axes[1]||0);if(ax||ay){mx=ax;my=ay}
   if(B(14)||B(15))mx=(B(15)?1:0)-(B(14)?1:0);if(B(12)||B(13))my=(B(13)?1:0)-(B(12)?1:0);
-  if(B(0))c.a=true;if(B(2))c.b=true;if(B(3))c.sp=true;if(B(1)){c.back=true;if(inPlay())c.sp=true}if(B(5)||B(7))c.dash=true;if(B(4)||B(6))c.sup=true;if(B(9))c.start=true;if(B(8))c.back=true;
+  if(B(0))c.a=true;if(B(2))c.b=true;if(B(3))c.sp=true;if(B(1)){c.back=true;if(inPlay())c.sp=true}{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}
+  if(two){if(B(7))c.a=true;if(B(5))c.b=true;if(B(6)||B(10))c.dash=true;if(B(4))c.sup=true}else{if(B(5)||B(7))c.dash=true;if(B(4)||B(6))c.sup=true}if(B(9))c.start=true;if(B(8))c.back=true;
   if(B(0)||B(9))IN.any=true}
- const l=hyp(mx,my);if(l>1){mx/=l;my/=l}IN.mx=mx;IN.my=my;
+ const l=hyp(mx,my);if(l>1){mx/=l;my/=l}IN.mx=mx;IN.my=my;{const rl=hyp(rx,ry);if(rl>1){rx/=rl;ry/=rl}IN.rx=rx;IN.ry=ry}
  c.left=mx<-.5;c.right=mx>.5;c.up=my<-.5;c.down=my>.5;
  for(const b of BTN){IN.cur[b]=!!c[b];IN.pr[b]=IN.cur[b]&&!IN.prev[b];IN.rl[b]=!IN.cur[b]&&IN.prev[b];IN.prev[b]=IN.cur[b]}
  const dir=c.up?'up':c.down?'down':c.left?'left':c.right?'right':'';
