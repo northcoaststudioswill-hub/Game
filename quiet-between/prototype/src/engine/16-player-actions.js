@@ -12,9 +12,19 @@ const ACTIONS = {
 };
 function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; SFX.swing();
-  const t = forced || nearestEnemy(3.2, 1.6); if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  // who she swings at: the one the stick points at, if there is one; otherwise whoever's nearest in front of her
+  let t = forced; const P = player;
+  if (!t) { let best = 1e9; for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 3.7 || d < .01) continue;
+      let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
+      else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
+      if (s < best) { best = s; t = e; } } }
+  if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (forced) { player.vx *= .2; player.vz *= .2; return; }
-  const f = facingVec(player.yaw); player.vx += f[0] * 2.2; player.vz += f[1] * 2.2;
+  // and she closes the gap: a short lunge that lands her in reach (further for a strike thrown from a sprint)
+  const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - reach + .35)) : 0;
+  if (gap > .05) { player.vx = f[0] * gap / hitT; player.vz = f[1] * gap / hitT; player.lungeUntil = G.t + hitT; } // carried, undamped, until the blow lands
+  else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
 }
 // is there a wall (or a crate, or a wreck) right behind this one, from where she's standing?
 function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
@@ -49,7 +59,7 @@ function resolveHit(name) {
     return;
   }
   if (name === 'counter') {
-    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 7, f[1] * 7, 1.5, 'counter'); if (t.alive) { t.state = 'stagger'; t.st = -.6; } hitstop(.14); shake(.2);
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 7, f[1] * 7, 1.5, 'counter'); if (t.alive) { t.state = 'stagger'; t.st = -.6; } hitstop(.14); shake(.2); player.openT = G.t + 1.4;
       if (!G.counterQuip) { G.counterQuip = true; say('They always wind up. I never do.'); } }
     return;
   }
@@ -68,7 +78,7 @@ function resolveHit(name) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);

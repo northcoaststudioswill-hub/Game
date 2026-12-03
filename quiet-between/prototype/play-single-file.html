@@ -2230,9 +2230,19 @@ const ACTIONS = {
 };
 function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; SFX.swing();
-  const t = forced || nearestEnemy(3.2, 1.6); if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  // who she swings at: the one the stick points at, if there is one; otherwise whoever's nearest in front of her
+  let t = forced; const P = player;
+  if (!t) { let best = 1e9; for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 3.7 || d < .01) continue;
+      let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
+      else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
+      if (s < best) { best = s; t = e; } } }
+  if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (forced) { player.vx *= .2; player.vz *= .2; return; }
-  const f = facingVec(player.yaw); player.vx += f[0] * 2.2; player.vz += f[1] * 2.2;
+  // and she closes the gap: a short lunge that lands her in reach (further for a strike thrown from a sprint)
+  const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - reach + .35)) : 0;
+  if (gap > .05) { player.vx = f[0] * gap / hitT; player.vz = f[1] * gap / hitT; player.lungeUntil = G.t + hitT; } // carried, undamped, until the blow lands
+  else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
 }
 // is there a wall (or a crate, or a wreck) right behind this one, from where she's standing?
 function wallBehind(e) { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
@@ -2267,7 +2277,7 @@ function resolveHit(name) {
     return;
   }
   if (name === 'counter') {
-    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 7, f[1] * 7, 1.5, 'counter'); if (t.alive) { t.state = 'stagger'; t.st = -.6; } hitstop(.14); shake(.2);
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 7, f[1] * 7, 1.5, 'counter'); if (t.alive) { t.state = 'stagger'; t.st = -.6; } hitstop(.14); shake(.2); player.openT = G.t + 1.4;
       if (!G.counterQuip) { G.counterQuip = true; say('They always wind up. I never do.'); } }
     return;
   }
@@ -2286,7 +2296,7 @@ function resolveHit(name) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
     const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true;
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
@@ -4305,6 +4315,7 @@ function updatePlayer(dt) {
   const m = Math.min(1, Math.hypot(ix, iy));
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+  p.wishX = mx; p.wishZ = mz; p.wishM = m; // where the stick points, for picking who she swings at
   // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
   if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
     if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
@@ -4318,6 +4329,10 @@ function updatePlayer(dt) {
     if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
   if (!G.atkHeld) G.atkHoldT = 0;
   if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
+  // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for a fifth of a second and played when she's free
+  for (const a of ['atk', 'shove']) if (pressed.has(a) && busy && !(a === 'atk' && (p.state === 'jab' || p.state === 'cross'))) { p.buf = a; p.bufT = G.t; }
+  if (p.buf && !busy && G.t - p.bufT < .22 && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= .22) p.buf = null;
+  if (ACTIONS[p.state] === undefined) p.runHit = false;
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -4342,7 +4357,9 @@ function updatePlayer(dt) {
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
     else if (pressed.has('atk')) {
-      if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
+      if (!busy && p.sprinting && (p.sprintT || 0) > .7) { // a strike thrown from a sprint: a running knee, all her weight in it
+        p.runHit = true; p.combo = 2; startAction('knee'); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
+      else if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
       else if (['jab', 'cross'].includes(p.state)) p.buffer = true;
     }
   }
@@ -4378,8 +4395,11 @@ function updatePlayer(dt) {
   else if (free && m > .08) {
     p.vx = damp(p.vx, mx * topSp * m, wantSprint ? 6 : 14, dt); p.vz = damp(p.vz, mz * topSp * m, wantSprint ? 6 : 14, dt);
     p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt));
-    if (G.t - lastLook > 1.2) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
-  } else if (!p.vault) { const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
+    if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
+  } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
+  else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
+  if (inCombat && G.t - lastLook > 1.5 && !G.cut) { let ne = null, nd = 9; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; ne = e; } }
+    if (ne) { const off = angDiff(camYaw, Math.atan2(-(ne.x - p.x), -(ne.z - p.z))); if (Math.abs(off) > .9) camYaw += Math.sign(off) * (Math.abs(off) - .9) * (1 - Math.exp(-2.2 * dt)); } }
   // run at low, thin cover and you vault it (Greybox's rule: 0.35 to 1.25 m tall, up to 1.6 m deep; a little higher here)
   if (free && !p.vault && Math.hypot(p.vx, p.vz) > 3.4 && m > .5) {
     const R = .38;
@@ -6222,7 +6242,7 @@ $('pzReset').onclick = () => { const b = $('pzReset');
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
-  ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+  ['Fighting', [[KEY.atk, 'Jab, cross, knee. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
