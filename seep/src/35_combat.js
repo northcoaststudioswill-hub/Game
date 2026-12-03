@@ -247,7 +247,7 @@ function combatHUD(time){const C=CB,u=C.cur;
   r('#0c0814',ox-1,4,w+2,12);r(t.team?(cur?'#e23b5e':'#7a2434'):(cur?(HEROES[t.hero].col):'#3a5a48'),ox,5,w,10);text(cur?t.name:t.name[0],ox+(cur?5:4),6,1,'#fff',null);ox+=w+3;n++}
  if(C.call){const y=30;ctext((C.call.who?C.call.who+': ':'')+C.call.s,y,3,C.call.col);if(C.call.sub)ctext(C.call.sub,y+17,C.call.sub==='BLOOM!'?4:2,C.call.sub==='FLOP'?'#b048e0':'#ffc8e8')}
  if(C.phase==='won'){const W=C.won,L=[];L.push('+'+W.xp+' XP     +'+W.sh+' SHEKELS');if(W.shown)L.push(W.shown+' SHOWN THE LIGHT');
-  for(const id of W.ups){const lv=G.roster[id].lv,nm=HEROES[id].moves.filter(m=>M[m].lv===lv).map(m=>M[m].n);L.push(HEROES[id].n+' IS LEVEL '+lv+(nm.length?'  ·  NEW: '+nm.join(', '):''))}
+  for(const id of W.ups){const lv=G.roster[id].lv,nm=HEROES[id].moves.filter(m=>M[m].lv===lv).map(m=>M[m].n);L.push('PATCHED: '+HEROES[id].n+' v'+lv+'.0'+(nm.length?'  ·  NEW: '+nm.join(', '):''))}
   const hgt=58+L.length*13;panel(VW/2-150,70,300,hgt,'#1d1530','#ffd94d');logoText('THE SLOP RECEDES',VW/2,78,20);L.forEach((l,i)=>ctext(l,108+i*13,2,i?'#a8f080':'#f8f0d8'));hints([['a','CONTINUE']],70+hgt-14);return}
  if(C.phase==='lost'){panel(VW/2-140,90,280,74,'#1d1530','#b048e0');ctext('EVERYONE WILTED',100,4,'#b048e0');ctext('Nothing is lost. The fight starts over.',128,2,'#f8f0d8');hints([['a','TRY AGAIN']],148);return}
  if(C.look&&C.look.u){const t=C.look.u,q=project(t.x,(t.h||22)+12,t.z);if(q)ctext('▼',q.y-4+Math.sin(time*6)*2,3,'#ffd94d',undefined,q.x);

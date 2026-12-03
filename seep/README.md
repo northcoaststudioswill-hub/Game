@@ -92,6 +92,7 @@ seep/
     56_marcus.js  Marcus's comments and clouds, THE ORACLE'S LEDGER, cloud shadows / butterflies / ground
     57_knacks.js  tricks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
     58_bg.js      SNAP BACK reactions, SNEAK and ambush, THE SLIVER (tempting powers)
+    59_patch.js   level-ups as Will's patches: HEARTHSIDE v1.x.y patch notes, major versions
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -267,6 +268,13 @@ The party-RPG layer, in this valley's words.
   Each offers the keeper a power: DOOMSCROLL, AUTOPLAY, GO VIRAL. Using one puts SLOP in your own row. With Louie
   in the party he can bury it instead (a Spark). `G.fed` / `G.buried`: David comments, pulls on it in round 2 of the
   throne fight, and Day 102 remembers. New writing, Will's to keep or strike.
+
+### Patches (`59_patch.js`)
+
+A level-up is Will pushing a build. After any fight that levels someone, a PATCH NOTES scene plays: `HEARTHSIDE v1.<major>.<build>`,
+one real line per person patched (health, light, sprouts, new moves, a trick to learn) and two from a pool of jokes
+(WONTFIX: Marcus). The first one is Will finding `street.cfg`. Every third build is a major version: everyone +3 max
+health for good (`G.major`). David objects at builds 3 and 6 and at the throne. The win screen says PATCHED: NAME v<level>.0.
 
 ### Cutscenes, camp, places
 
