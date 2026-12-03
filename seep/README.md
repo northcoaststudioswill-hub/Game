@@ -101,6 +101,8 @@ seep/
     66_fates.js   three Mistake Bay outcomes, a loose end and a choice for each of the ten, ending lines
     67_chance.js  twelve one-time cutscenes drawn by chance while exploring
     68_street.js  home on Hearthside: companions at the Lantern, head home from anywhere, the neighbour builder
+    69_edges.js   each of the ten says they have a job when they throw in
+    70_cinema.js  boss reveals, finishing blows, hero shots, chapter cards, the credits drift
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -442,3 +444,13 @@ Hearthside Street is the home base. It is never called a camp in the game; it is
   - Stored in `G.nb`; the hero id is `nb`. The ending gets a line for their trade.
 
 New lore, Will's to keep or strike: number 9 and its tenant; that the street can fill in a blank person.
+
+## More cinema (70_cinema.js)
+
+- **Boss reveals.** The first time each boss fight starts (any foe with `boss`, any tier 5 or 6 fight, and Mistake Bay), the camera finds the boss low and close, lets it turn, then pulls back over both sides. A letterboxed name card shows the fight name, the boss name and its lore line. A to skip. Retries skip it. Flag: `rv_<fight id>`.
+- **Finishing blows.** When one of those fights is won, time slows, the screen flashes white, and the camera circles the boss with "SHOWN THE LIGHT" before the win banner.
+- **Hero shots.** When Marcus, Sav or Bottie first joins, they get a close orbit, a card with their name and trade, and a line. The Mistake Bay regulars get one ensemble shot together (THE REGULARS) the first time they are on the roster.
+- **Chapter cards.** CHAPTER TWO: THREE PULLS and CHAPTER THREE: THE FOR-YOU PAGE, over a crane shot that slowly comes down. Chapters four and five already had their own cards.
+- **The credits drift.** The camera circles slowly behind the ending scroll.
+
+New lines for Marcus, Sav, Bottie, the four regulars and Hal and Nigel in these shots are Will's to keep or strike.
