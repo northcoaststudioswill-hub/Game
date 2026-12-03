@@ -38,3 +38,9 @@ Everything is drawn in code, so it is all editable in `src/knockout.js`:
 - `MV`, `MVO`, `MN` – shared normal moves, each fighter's tweaks to them, and their move names
 - `S1`, `S2`, `SUP` – the two specials per fighter (X, Y) and supers
 - `SONG` – the chiptune. Any track in `src/tracks.js` tagged `"use":["ko-menu"]` or `["ko-fight"]` plays instead.
+
+## The Seep (party RPG)
+
+`seep/index.html` is a separate game: a turn-based party RPG on Hearthside Street, Day 101,
+with the whole cast, Xbox-first, isometric or third person. It has its own notes in
+[`seep/README.md`](seep/README.md) and builds with `cd seep && python3 build.py`.
