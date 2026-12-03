@@ -31,7 +31,7 @@
     { const rail = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 4, 0.7, 0.3), stone); S.gfx.ink(rail, 0.6); put(rail, 0, -3.05, Y + 0.35); }
     // braziers along the walk (the defenders' light), and towers at each end
     for (const x of [-16, -8, 0, 8, 16]) { const br = M(new THREE.CylinderGeometry(0.35, 0.22, 0.5, 8), '#3a2c24', { inkW: 0.5 }); put(br, x, -2.2, Y + 0.8); const st = M(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 5), '#2a2020', { ink: false }); put(st, x, -2.2, Y + 0.3);
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), S.gfx.glow('#ffb860')); put(fl, x, -2.2, Y + 1.15); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ff9a48', 2.6, 0.6), x, -2.2, Y + 1.2); }
+      const coal = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 10), S.gfx.glow('#c8401a')); put(coal, x, -2.2, Y + 1.04); const fl = S.gfx.flame(0.42); put(fl, x, -2.2, Y + 1.05); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ff9a48', 2.6, 0.6), x, -2.2, Y + 1.2); }
     for (const sd of [-1, 1]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, Y + 22, 10), S.gfx.texMat('#5a5070', 'stone', 3, 6)); S.gfx.ink(tw, 1.2); put(tw, sd * (HALF + 4), 0, (Y + 22) / 2 - 12);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 10), S.gfx.texMat('#2a2048', 'shingle', 3, 2)); S.gfx.ink(cap, 1); put(cap, sd * (HALF + 4), 0, Y + 12.5); }
     // a wall that is held: the Dusk House's banners on the city rail, crates and bundles of arrows between the braziers,

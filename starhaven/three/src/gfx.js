@@ -108,6 +108,11 @@
       for (let row = 0; row < 8; row++) for (let col = 0; col < 7; col++) { const w = N / 7, hh = N / 8, x = col * w + (row % 2) * w / 2 + (r() - 0.5) * 6, y = row * hh + (r() - 0.5) * 4, v = 225 + r() * 30;
         g.fillStyle = `rgb(${v},${v},${v + 4})`; g.beginPath(); g.ellipse(x + w / 2, y + hh / 2, w * 0.44, hh * 0.4, (r() - 0.5) * 0.3, 0, 6.3); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(x + w * 0.42, y + hh * 0.36, w * 0.18, hh * 0.1, -0.3, 0, 6.3); g.fill(); }
+    } else if (name === 'planks') {   // deck boards: long planks with dark seams, staggered butt joints, grain and a nail at each end
+      const n = 8, w = N / n; for (let i = 0; i < n; i++) { const y = i * w, tone = 0.92 + r() * 0.12; g.fillStyle = `rgba(${Math.round(255 * tone)},${Math.round(250 * tone)},${Math.round(240 * tone)},1)`; g.fillRect(0, y, N, w);
+        for (let k = 0; k < 5; k++) { g.strokeStyle = 'rgba(120,80,40,0.10)'; g.lineWidth = 1; g.beginPath(); const gy = y + 3 + r() * (w - 6); g.moveTo(0, gy); g.bezierCurveTo(N * 0.3, gy + (r() - 0.5) * 4, N * 0.7, gy + (r() - 0.5) * 4, N, gy); g.stroke(); }
+        g.fillStyle = 'rgba(60,36,20,0.55)'; g.fillRect(0, y, N, 2); const jx = (i % 2 ? 0.25 : 0.7) * N + (r() - 0.5) * 30; g.fillRect(jx, y, 2, w);
+        g.fillStyle = 'rgba(50,40,36,0.5)'; for (const nx of [jx - 6, jx + 6]) { g.beginPath(); g.arc(nx, y + w * 0.5, 1.4, 0, Math.PI * 2); g.fill(); } }
     } else if (name === 'shingle') {   // overlapping rounded shingles, darker at their lower edge
       for (let row = 0; row < 6; row++) for (let col = 0; col < 7; col++) { const w = N / 6, hh = N / 6, x = col * w - (row % 2) * w / 2, y = row * hh, gr = g.createLinearGradient(0, y, 0, y + hh);
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.75, 'rgba(225,222,240,1)'); gr.addColorStop(1, 'rgba(150,140,190,1)'); g.fillStyle = gr;
@@ -134,6 +139,18 @@
   G.texMat = function (color, name, rx, ry, o) {   // a toon material wearing one of the painted textures
     o = o || {}; const k = color + name + rx + 'x' + ry + (o.vc ? 'v' : '') + (o.side || ''); if (tmats[k]) return tmats[k];
     const m = new THREE.MeshToonMaterial({ color, map: G.tex(name, rx, ry), gradientMap: G.gmap, vertexColors: !!o.vc }); if (o.side) m.side = o.side; if (!o.vc) G.rimify(m, 0.4); return (tmats[k] = m);
+  };
+  // a flame: a teardrop of fire with a hot core, licking upward; it flickers by itself as it is drawn
+  let flameGeo = null;
+  G.flame = function (size, col, core) {
+    if (!flameGeo) { const pts = [[0, 0], [0.42, 0.12], [0.5, 0.34], [0.4, 0.62], [0.22, 0.92], [0.07, 1.2], [0, 1.32]].map(p => new THREE.Vector2(p[0], p[1])); flameGeo = new THREE.LatheGeometry(pts, 9); }
+    const g = new THREE.Group(), s = size || 0.3;
+    const o = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: col || '#ff8a30', transparent: true, opacity: 0.88, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
+    const c = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: core || '#fff2b0', fog: true }));
+    o.scale.setScalar(s); c.scale.set(s * 0.5, s * 0.55, s * 0.5); c.position.y = s * 0.04; g.add(o, c);
+    const seed = Math.random() * 100; o.raycast = c.raycast = () => {};
+    o.onBeforeRender = () => { const t = performance.now() * 0.001 + seed, k = 1 + Math.sin(t * 11.3) * 0.07 + Math.sin(t * 17.1) * 0.05; o.scale.set(s * (1 + Math.sin(t * 9.1) * 0.05), s * k, s * (1 + Math.cos(t * 8.3) * 0.05)); o.rotation.set(Math.sin(t * 3.7) * 0.08, t * 0.9, Math.cos(t * 4.1) * 0.08); c.scale.y = s * 0.55 * (0.92 + (k - 1) * 0.8); };
+    return g;
   };
   G.glow = function (color, op) {   // unlit, for things that give off their own light
     const key = 'glow' + color + (op || 1); if (mats[key]) return mats[key];

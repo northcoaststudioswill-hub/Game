@@ -213,7 +213,7 @@
       for (const dz of [-6, 6]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 15, 12), wall); S.gfx.ink(tw, 0.8); put(tw, PALACE.x + 9, PALACE.z + dz, 8.1); const cap = M(new THREE.ConeGeometry(2.2, 3.6, 12), '#3a7ab8', { inkW: 0.7 }); put(cap, PALACE.x + 9, PALACE.z + dz, 17.4); S.world.circle(TX + PALACE.x + 9, PALACE.z + dz, 1.9, 15); }
       const door = new THREE.Mesh(new THREE.PlaneGeometry(3, 4.4), S.gfx.glow('#ffd890', 0.7)); door.rotation.y = Math.PI / 2; put(door, PALACE.x + PALACE.hw + 0.03, PALACE.z, 2.8);
       for (const dz of [-3, 3]) { const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 5), new THREE.MeshBasicMaterial({ color: '#3a7ab8', side: THREE.DoubleSide })); bn.rotation.y = Math.PI / 2; put(bn, PALACE.x + PALACE.hw + 0.06, PALACE.z + dz, 6.5); }
-      const pier = M(new THREE.BoxGeometry(PIER.x1 - PIER.x0, 0.4, PIER.z1 - PIER.z0), '#b8946a', { inkW: 0.6 }); put(pier, (PIER.x0 + PIER.x1) / 2, 0, 0.7);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(PIER.x1 - PIER.x0, 0.4, PIER.z1 - PIER.z0), S.gfx.texMat('#c8a274', 'planks', (PIER.x1 - PIER.x0) / 3, (PIER.z1 - PIER.z0) / 1.6)); S.gfx.ink(pier, 0.6); pier.receiveShadow = true; put(pier, (PIER.x0 + PIER.x1) / 2, 0, 0.7);
       for (let x = PIER.x0 + 3; x < PIER.x1; x += 5) for (const z of [PIER.z0, PIER.z1]) { const post = M(new THREE.CylinderGeometry(0.16, 0.18, 2.4, 6), '#7a5a3a', { inkW: 0.5 }); put(post, x, z, 0.1); }
       // their ship at the end of the pier, the Dusk's violet on its sail
       const ship = new THREE.Group(); put(ship, -82, -6, WATER - 0.1, Math.PI / 2);

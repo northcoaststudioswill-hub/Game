@@ -65,7 +65,7 @@
       const heart = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), S.gfx.glow('#fff0c8')); o.add(heart); if (S.gfx.glowSprite) o.add(S.gfx.glowSprite('#ffd890', 3, 0.6)); }
     // the great table, its candles, and lecterns about the floor
     { const t = M(new THREE.CylinderGeometry(2.2, 2.2, 0.16, 32), '#5a3a26', { inkW: 0.8 }); put(t, 0, 0, 0.92); const leg = M(new THREE.CylinderGeometry(0.4, 0.7, 0.9, 12), '#3a2618'); put(leg, 0, 0, 0.45);
-      for (let i = 0; i < 6; i++) { const [cx, cz] = polar(1.7, i / 6 * Math.PI * 2); const c = M(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), '#f4ecdc', { ink: false }); put(c, cx, cz, 1.12); const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ffc060')); put(f, cx, cz, 1.3); }
+      for (let i = 0; i < 6; i++) { const [cx, cz] = polar(1.7, i / 6 * Math.PI * 2); const c = M(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), '#f4ecdc', { ink: false }); put(c, cx, cz, 1.12); const f = S.gfx.flame(0.075, '#ffa040'); put(f, cx, cz, 1.25); }
       for (let i = 0; i < 4; i++) { const b = M(new THREE.BoxGeometry(0.5, 0.08, 0.36), ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#4a2a5a'][i], { inkW: 0.4 }); const [bx, bz] = polar(1.0, i * 1.7); put(b, bx, bz, 1.04, i); } }
     if (S.gfx.glowSprite) { const warm = S.gfx.glowSprite('#ffb860', 7, 0.35); put(warm, 0, 0, 1.6); }
     // the ladders: rails and rungs up the wall from one gallery to the next

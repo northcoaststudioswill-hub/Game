@@ -23,7 +23,7 @@
       if (S.gfx.glowSprite) { H.fire = S.gfx.glowSprite('#ffb060', 4, 0.7); put(H.fire, -3, -HD + 1.2, 0.8); } }
     // the long table, its candles and cups; couches round the rug; an armchair with books
     { const t = M(new THREE.BoxGeometry(4.8, 0.14, 1.5), '#5a3a26', { inkW: 0.7 }); put(t, 3.5, -1, 0.86); for (const [x, z] of [[1.4, -1.6], [5.6, -1.6], [1.4, -0.4], [5.6, -0.4]]) { const l = M(new THREE.BoxGeometry(0.12, 0.8, 0.12), '#3a2618', { ink: false }); put(l, x, z, 0.4); }
-      for (let i = 0; i < 4; i++) { const c = M(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), '#f4ecdc', { ink: false }); put(c, 2 + i * 1.1, -1, 1.06); const f = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), S.gfx.glow('#ffc060')); put(f, 2 + i * 1.1, -1, 1.23); }
+      for (let i = 0; i < 4; i++) { const c = M(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), '#f4ecdc', { ink: false }); put(c, 2 + i * 1.1, -1, 1.06); const f = S.gfx.flame(0.07, '#ffa040'); put(f, 2 + i * 1.1, -1, 1.19); }
       for (const [x, z, r] of [[-5.2, 1.5, Math.PI / 2], [-3, 4, Math.PI], [-0.8, 1.5, -Math.PI / 2]]) { const c = new THREE.Group(); put(c, x, z, 0, r); const seat = M(new THREE.BoxGeometry(2.2, 0.45, 0.9), '#4a3a6a', { inkW: 0.6 }); seat.position.y = 0.32; c.add(seat); const back = M(new THREE.BoxGeometry(2.2, 0.7, 0.25), '#4a3a6a', { inkW: 0.6 }); back.position.set(0, 0.7, -0.4); c.add(back); }
       const arm = M(new THREE.BoxGeometry(1, 0.9, 1), '#5a2a3a', { inkW: 0.6 }); put(arm, 6.2, 4.2, 0.45); for (let i = 0; i < 5; i++) { const bk = M(new THREE.BoxGeometry(0.4, 0.08, 0.3), ['#2e4a6a', '#6a2a2e', '#5a4a2a', '#3a5a3a', '#4a2a5a'][i], { inkW: 0.3 }); put(bk, 5.2, 4.6, 0.04 + i * 0.08, i * 0.4); } }
     // windows full of the lit city, and the door up to bed

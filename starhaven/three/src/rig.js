@@ -144,7 +144,13 @@
       const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(-H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, 0.42); J.spine.add(q); J.quiverTop = V(-H * 0.045 - 0.41 * H * 0.2, torsoLen * 0.6 + 0.91 * H * 0.2, qz); J.back.segs.push({ ax: -H * 0.045 + 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: -H * 0.045 - 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
       q.add(M(new THREE.CylinderGeometry(H * 0.026, H * 0.02, H * 0.27, 10), L.quiver, { inkW: 0.7 }));
       const qb = M(new THREE.TorusGeometry(H * 0.026, H * 0.005, 4, 12), L.trim, { ink: false }); qb.rotation.x = Math.PI / 2; qb.position.y = H * 0.12; q.add(qb);
-      for (let i = 0; i < 3; i++) { const f = M(new THREE.ConeGeometry(H * 0.012, H * 0.06, 4), i === 1 ? '#e8eef8' : '#b8c0d0', { ink: false }); f.scale.z = 0.3; f.position.set((i - 1) * H * 0.012, H * 0.17, 0); f.rotation.z = (i - 1) * 0.15; q.add(f); } }
+      // three arrows standing in it, point down as a real quiver holds them: a little shaft, two crossed feather vanes and a nock showing over her shoulder
+      const vane = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(H * 0.011, H * 0.01); s.lineTo(H * 0.011, H * 0.048); s.lineTo(0, H * 0.056); s.lineTo(0, 0); return new THREE.ShapeGeometry(s); })();
+      for (let i = 0; i < 3; i++) { const ar = new THREE.Group(); ar.position.set((i - 1) * H * 0.013, H * 0.125, (i === 1 ? -1 : 1) * H * 0.004); ar.rotation.z = (i - 1) * 0.12; q.add(ar);
+        const sh = M(new THREE.CylinderGeometry(H * 0.0032, H * 0.0032, H * 0.085, 5), '#c8a070', { ink: false }); sh.position.y = H * 0.042; ar.add(sh);
+        const fc = i === 1 ? '#f4f0e8' : i === 0 ? '#9aa4b4' : (L.trim || '#c85a4a'), fm = new THREE.MeshToonMaterial({ color: fc, side: THREE.DoubleSide, gradientMap: S.gfx.gmap });
+        for (let k = 0; k < 2; k++) { const v = new THREE.Mesh(vane, fm); v.position.y = H * 0.03; v.rotation.y = k * Math.PI / 2 + i * 0.5; const v2 = new THREE.Mesh(vane, fm); v2.position.y = H * 0.03; v2.rotation.y = k * Math.PI / 2 + Math.PI + i * 0.5; ar.add(v, v2); }
+        const nk = M(new THREE.CylinderGeometry(H * 0.0045, H * 0.0035, H * 0.008, 6), '#3a2a20', { ink: false }); nk.position.y = H * 0.088; ar.add(nk); } }
     if (L.pouch) { const pu = M(new THREE.BoxGeometry(H * 0.05, H * 0.045, H * 0.025), L.pouch, { inkW: 0.6 }); pu.position.set(-hipW * 0.95, torsoLen * 0.05, hipW * 0.45); pu.rotation.y = -0.6; J.spine.add(pu);
       const fl = M(new THREE.BoxGeometry(H * 0.052, H * 0.018, H * 0.027), S.shade(L.pouch, 0.75), { ink: false }); fl.position.set(-hipW * 0.95, torsoLen * 0.05 + H * 0.016, hipW * 0.45); fl.rotation.y = -0.6; J.spine.add(fl); }
     if (L.collar) { const c = M(new THREE.TorusGeometry(H * 0.038, H * 0.009, 6, 16), L.collar, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = torsoLen * 1.0; J.spine.add(c); }
@@ -300,10 +306,10 @@
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: L.pattern ? 20 : 14, rows: L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern ? [5, 14] : null, slitRow: 2, hold: L.pattern ? 0.3 : null, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.3 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
-    if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
+    if (L.cloak) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (L.cloakLen || (id === 'rowan' ? 0.6 : 0.5)), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
     if (L.glowCol) { const gl = S.gfx.auraSprite(L.glowCol, H * 1.5, 0.22); gl.position.y = H * 0.55; root.add(gl); }
@@ -856,7 +862,7 @@
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - 0.5 * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw); }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
+      { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - (o.gown ? 0.72 : 0.5) * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw); }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
       p.lerp(_t, Math.min(0.95, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) + (fig.J.acro || 0) * (o.back ? 0.6 : ring ? 0.55 : 0.32)));   /* in a roll or a flip the cloak keeps to her back */   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -864,6 +870,12 @@
       const j = sim.slit(r, c) ? -1 : wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
       if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, diff = (dd - sim.dx[i]) / dd * 0.5; e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
       for (const C of colliders) {
+        if (ring && C.leg) {   // a skirt and a leg: pushed out from the middle of her body, never round the back of the leg, so a lunge cannot leave the skirt behind it
+          const A = C.ax, hc = C.hc; _s.subVectors(b, hc); _s.addScaledVector(A, -_s.dot(A)); const rad = _s.length(); if (rad < 1e-4) continue; _s.multiplyScalar(1 / rad);
+          _u.subVectors(C.b, C.a); const tt = S.clamp(_c.subVectors(b, C.a).dot(_u) / (_u.lengthSq() || 1e-4), 0, 1); _c.copy(C.a).addScaledVector(_u, tt).sub(hc); _c.addScaledVector(A, -_c.dot(A));
+          const along = _c.dot(_s), perp = _c.addScaledVector(_s, -along).length();
+          if (along > 0 && perp < C.r) { const need = along + Math.sqrt(C.r * C.r - perp * perp); if (rad < need) b.addScaledVector(_s, need - rad); }
+          continue; }
         let cl;
         if (C.a) { _u.subVectors(C.b, C.a); const t = S.clamp(_s.subVectors(b, C.a).dot(_u) / (_u.lengthSq() || 1e-4), 0, 1); _c.copy(C.a).addScaledVector(_u, t); cl = _v.subVectors(b, _c); }
         else cl = _v.subVectors(b, C.c);
@@ -1229,8 +1241,9 @@
             { c: wp(J.spine, 0, B.torsoLen * 0.72, H * 0.012), r: H * 0.078 }, { c: wp(J.spine, 0, B.torsoLen * 0.42, H * 0.006), r: H * 0.07 }]; }   // her chest, for the front locks
         sim.lock.step(cdt, hcW, hr, hairBody); continue; }
       if (!col) {   // what cloth bumps against: the thighs, the shins, the hips and the back
-        const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.045;
-        col = [{ a: wp(J.hipR), b: wp(J.kneeR), r: lr }, { a: wp(J.hipL), b: wp(J.kneeL), r: lr }, { a: wp(J.kneeR), b: wp(J.ankR), r: lr * 0.85 }, { a: wp(J.kneeL), b: wp(J.ankL), r: lr * 0.85 },
+        const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.053;   /* a little fuller than the leg itself, so a kick never pokes through between the cloth's points */
+        const hc = wp(J.hips), ax = wp(J.neck).sub(hc).normalize(), leg = (a, b2, r) => ({ a, b: b2, r, leg: true, hc, ax });
+        col = [leg(wp(J.hipR), wp(J.kneeR), lr), leg(wp(J.hipL), wp(J.kneeL), lr), leg(wp(J.kneeR), wp(J.ankR), lr * 0.85), leg(wp(J.kneeL), wp(J.ankL), lr * 0.85),
           { c: wp(J.hips), r: H * 0.1 }, { c: V(0, H * 0.1, -H * 0.05).applyMatrix4(J.chest.matrixWorld), r: H * 0.11 }, { a: wp(J.hips), b: wp(J.neck), r: H * 0.08 }];   // and the whole torso as a capsule, hips to neck, however she bends
       }
       stepCloth(sim, fig, cdt, col);

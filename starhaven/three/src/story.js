@@ -445,7 +445,7 @@
 
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
-  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#fbf0de', lining: '#f2d6a2', cloakLen: 0.3, daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
   St.testSquare = () => run(dawn);   // for tests: the Square of Names, before dawn
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
@@ -1998,7 +1998,7 @@
     puzSetup('lib');   // and, on the top gallery, a door the Eclipse took
     { const cp = cpFor('lib'); if (cp) { await libResume(cp); return; } }
     await S.ui.page('CHAPTER 2 · THE LIBRARY', null, 'After breakfast (Garrick eats like a bear in a bad winter) Caelum takes her to the Library at the very top of the city. It has not been properly lit since the lights went out.');
-    p.pos.set(X, 0, -9.4); p.yaw = 0; cl.pos.set(X - 1.4, 0, -8.4); cl.yaw = 0.3; S.cam.snapBehind();
+    p.pos.set(X, 0, -7.0); p.yaw = 0; cl.pos.set(X - 1.4, 0, -6.0); cl.yaw = 0.3; S.cam.snapBehind();
     S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.library = 1;
     S.ui.cine(true); S.cam.move(v3(X + 2.5, 1.7, -7), v3(X, 6, 2), v3(X + 2, 1.6, -6.5), v3(X, 9, 4), 6, 50);
     await S.ui.fade(false);
@@ -2020,7 +2020,7 @@
     for (const i of cp.melted || []) { const g = L2.GLASS[i]; g.melted = true; g.melt = 1; if (g.g) g.g.visible = false; }
     if (cp.stars) { St.libStars = cp.stars.slice(); cp.stars.forEach((on, i) => { if (on) { St.libStarM[i].visible = false; const t = St.things.find(q => q.id === 'libstar' + i); if (t) t.done = true; } }); } F.libAsked = cp.asked || 0;
     L2.setLvl(cp.lvl || 0); F.libGlass0 = L2.GLASS[0].melted ? 1 : 0; F.libUp1 = cp.lvl >= 1 ? 1 : 0; F.libUp2 = cp.lvl >= 2 ? 1 : 0; F.libWard = 1;
-    const ld = L2.LADDERS[Math.max(0, (cp.lvl || 0) - 1)], [x, z] = cp.lvl ? polar(9.0, ld.ang) : [0, -9.4];
+    const ld = L2.LADDERS[Math.max(0, (cp.lvl || 0) - 1)], [x, z] = cp.lvl ? polar(9.0, ld.ang) : [0, -7.0];
     p.pos.set(X + x, L2.LVY[cp.lvl || 0], z); p.yaw = cp.lvl ? ld.ang + Math.PI : 0; S.cam.snapBehind(); F.canPaint = 1; L2.armed = true;
     await S.ui.fade(false); S.ui.area('THE LIBRARY', 'Back where you left off');
     S.ui.goal(cp.lvl >= 2 ? 'Reach Thane\'s desk under the dome' : cp.lvl === 1 ? 'Clear a way round the gallery; find the ladder on the far side' : F.libGlass0 ? 'Climb up to the first gallery' : 'Paint a ward across the glass on the ladder');
@@ -2265,10 +2265,10 @@
     const place = (id, look, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: Y }); n.pos.set(X + x, Y, z); n.yaw = yaw; return n; };
     const AL = Wl.ALLY; place('garrick', 'garrick', AL.garrick.x, 0.6, 0); place('iris', 'iris', AL.iris.x, 0.6, 0); place('thane', 'thane', AL.thane.x, AL.thane.z, 0); place('vesper', 'vesper', AL.vesper.x, AL.vesper.z, 0);
     const cl = place('caelum', 'caelum', 17.5, -1.8, -Math.PI / 2);
-    { const cp = cpFor('wall'); if (cp) { p.pos.set(X, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1; await S.ui.fade(false); S.ui.area('THE NORTH WALL', 'Back where you left off');
+    { const cp = cpFor('wall'); if (cp) { p.pos.set(X + 2, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1; await S.ui.fade(false); S.ui.area('THE NORTH WALL', 'Back where you left off');
         Wl.active = true; if (cp.hound) await houndComes(); else { S.ui.goal('Hold the wall: the second wave'); Wl.startWave(2); } return; } }
     await S.ui.page('CHAPTER 2 · THE NORTH WALL', null, 'Two nights later. The glass comes up the north face, as Vesper said it would. Every brazier on the wall is lit, and the Five are on it.');
-    p.pos.set(X, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1;
+    p.pos.set(X + 2, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1;
     S.ui.cine(true); S.cam.move(v3(X - 6, Y + 3, -6), v3(X, Y + 1.4, 0), v3(X - 4, Y + 2.4, -5), v3(X + 4, Y + 1.4, 0), 7, 46);
     await S.ui.fade(false);
     await lines([['iris', 'So you\'re Wren! Thane says you\'re a walking contradiction. From Thane that\'s a proposal.', 'smile'], ['wren', 'You must be Iris.', 'smile'],
@@ -2292,7 +2292,7 @@
         if (w === 1) { cpPut('wall', { wave: 2 }); await lines([['garrick', 'Ha! That\'s one. Here\'s more.', 'fierce'], ['iris', 'All four ladders this time. East and west!', 'worry']]); S.ui.goal('Hold the wall: the second wave'); Wl.startWave(2); }
         else { cpPut('wall', { hound: true }); await houndComes(); } }); return; }
     if (name === 'houndDown') { F.wallWon = 1; return; }
-    if (name === 'down') { await run(async () => { await S.ui.fade(true); p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(WXp(), Wl.Y, -1.5); S.cam.snapBehind(); await S.ui.fade(false);
+    if (name === 'down') { await run(async () => { await S.ui.fade(true); p.hp = S.T.hearts; p.state = 'free'; S.ui.wings(); p.pos.set(WXp() + 2, Wl.Y, -1.5); S.cam.snapBehind(); await S.ui.fade(false);
         await lines([['garrick', 'Up! On your feet! I\'ve got this side!', 'fierce']]); }); return; }
   }
   async function houndComes() {
