@@ -139,6 +139,35 @@ const MX={
  byron:['cg dp tn gs','FORTY FEET|NOBODY AGREES|ROUND 4,000|I STEP ON A LOT OF THINGS'],kyron:['cg dp tn gs','JUST ASKING QUESTIONS|SPLIT THE BILL|UNDEFEATED|DOCTORS'],
  ruby:['cg el tn gs','RUN RUN RUN|NO NAP|ROUND AND ROUND|TEMPER TANTRUM'],saphhy:['cg el tn gs','TOO QUIET|HATES YOUR FACE|THE DREIDEL|ELEVEN SECONDS'],
  algo:['dz dp tr ax','SKIP AD|THE FILTER|ENGAGEMENT|RETENTION'],feed:['dz dp tr ax','IN YOUR POCKET|LOOK AWAY|PRESSURE WASH|LOSING VIEWERS']};
+/* GILDED KAEL. After the Gilding (his super) he fights with a new set for the rest of the match.
+   Names are his from Sootborn where Sootborn has them (WIDE CUT and BREACH stay with the valve tech):
+   the Accredited words (NOTED, GRANTED, MY TIME, ONE), PLUNGE, ROUNDHOUSE, UP HERE, STRUCK DOWN,
+   THE PAIRING, RATION AIR, LITTLE EMBER, BANKED, NINE FLOORS. Each carries the line he narrates when
+   it lands (nl). Lines marked * are new for this game; the rest are his, from Sootborn. Every one hits
+   in gold. */
+const GLD=(k,base,o)=>{AR[k]=Object.assign({},AR[base],{gild:1},o)};
+GLD('g1','pk',{nl:'NOTED. THAT IS WHAT THEY SAY UP HERE INSTEAD OF THANKS.'});
+GLD('g2','bc',{nl:'GRANTED. ANOTHER WORD THAT COSTS THEM NOTHING.'});
+GLD('g3','tn',{nl:'MY TIME. BELOW, WE SAID MY BREATH.'});
+GLD('g4','dz',{nl:'THE ASSAY. FOUR YEARS ON, AND I PASSED FOR ONE OF THEM.'});
+GLD('g5','ls',{nl:'NINE FLOORS DOWN. I KNOW THE WAY.'});
+GLD('g6','rh',{nl:'THEY TALK ABOUT THE WEATHER UP HERE. WE NEVER HAD ANY.'});
+GLD('g7','ch',{nl:'ONE. THEY SAY ONE WHERE WE SAY I. ONE LEARNS.'});
+GLD('g8','oh',{d:22,nl:'ONE MORE. THERE IS ALWAYS ONE MORE.'});
+GLD('g9','sj',{nl:'THEY CAME DOWN IN LIGHT. I WENT UP IN IT.'});
+GLD('ga','dv',{nl:'PLUNGE. THE LIFT SHAFT TAUGHT ME THAT ONE.'});
+GLD('gb','ax',{d:22,nl:'STRUCK DOWN.'});
+GLD('gc','hk',{nl:'GILT ON THE BOOT. SOOT IN THE TREAD.'});
+GLD('gd','rk',{nl:'ROUNDHOUSE. MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS.'});
+GLD('ge','fk',{nl:'UP HERE.'});
+GLD('gf','sn',{nl:'EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.'});
+GLD('gg','bt',{nl:'A BRASS WASHER FROM BANK SEVEN. THREE WEEKS OF LUNCH BREAKS.'});
+GLD('gh','cg',{nl:'THE PAIRING. TWO GO IN. ONE COMES OUT A CADET.'});
+GLD('gi','sy',{nl:'WE BLED THEIR AIR INTO A FEVER WARD. THAT WAS THE WHOLE CRIME.'});
+GLD('gj','tr',{nl:'THEY CALLED HER LITTLE EMBER. THEN THEY LIT THE FURNACE.'});
+GLD('gk','gs',{nl:'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.'});
+MSET.kaelg=['g1 g2 g3 g4 g5 g6 g7 g8 g9 ga gb gc gd ge gf gg','NOTED|GRANTED|MY TIME|THE ASSAY|NINE FLOORS DOWN|THE WEATHER|ONE|ONE MORE|WENT UP IN IT|PLUNGE|STRUCK DOWN|GILT BOOT|ROUNDHOUSE|HAULED UP|SOOT UNDERNEATH|THE WASHER'];
+MX.kaelg=['gh gi gj gk','THE PAIRING|RATION AIR|LITTLE EMBER|BANKED'];
 for(const c of CH.concat(BOSS)){const S=MSET[c.id],codes=S[0].split(' '),names=S[1].split('|');c.MV={};c.msig=S[0];
  SLOTS.forEach((sl,i)=>{const a=AR[codes[i]];if(!a||!names[i])throw new Error('bad move set: '+c.id+' '+sl);c.MV[sl]=Object.assign({},a,{nm:names[i],btn:sl[sl.length-1]==='1'||sl[1]>='1'&&sl[1]<='3'?sl[0]:sl[1],nx:NXT[sl],kick:a.body})});
  const X=MX[c.id],xc=X[0].split(' '),xn=X[1].split('|');c.msig+=' '+X[0];

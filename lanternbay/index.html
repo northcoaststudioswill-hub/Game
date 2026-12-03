@@ -130,12 +130,14 @@ MB.prototype.done=function(){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_
 
 /* ---------- shader ---------- */
 const VS=`attribute vec3 aP,aN,aC;attribute vec2 aU;
-uniform mat4 uVP,uM;uniform vec3 uL,uAmb,uLc,uAdd,uTint;uniform vec2 uFog;uniform float uLit;
+uniform mat4 uVP,uM;uniform vec3 uL,uAmb,uLc,uAdd,uTint;uniform vec2 uFog;uniform float uLit,uGold;
 varying vec3 vC;varying vec2 vU;varying float vF;
 void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;
  vec3 n=normalize(mat3(uM)*aN);float d=max(dot(n,uL),0.);
  vec3 lit=mix(vec3(1.),uAmb+uLc*d,uLit);
- vC=aC*uTint*lit+uAdd;vU=aU;
+ vec3 c=aC*uTint*lit;float l=dot(c,vec3(.3,.59,.11));
+ vec3 g=mix(vec3(.36,.22,.04),vec3(1.,.88,.5),clamp(l*1.35,0.,1.))+vec3(.5,.4,.15)*pow(d,6.)*uLit;
+ vC=mix(c,g,uGold)+uAdd;vU=aU;
  vF=clamp((gl_Position.w-uFog.x)/(uFog.y-uFog.x),0.,1.);}`;
 const FS=`precision mediump float;uniform sampler2D uT;uniform vec3 uFogC;uniform float uA;
 varying vec3 vC;varying vec2 vU;varying float vF;
@@ -146,7 +148,7 @@ function glInit(){if(!gl)return;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
  ['aP','aN','aC','aU'].forEach((n,i)=>gl.bindAttribLocation(prog,i,n));gl.linkProgram(prog);gl.useProgram(prog);
- for(const n of['uVP','uM','uL','uAmb','uLc','uAdd','uTint','uFog','uLit','uT','uFogC','uA'])U[n]=gl.getUniformLocation(prog,n);
+ for(const n of['uVP','uM','uL','uAmb','uLc','uAdd','uTint','uFog','uLit','uT','uFogC','uA','uGold'])U[n]=gl.getUniformLocation(prog,n);
  for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);
  texWhite=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texWhite);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.uniform1i(U.uT,0)}
@@ -180,7 +182,7 @@ let ribBuf=null;
 function ribbon(a,b,c,d,ca,cb,cc,cd){const V=RN.rib,P=(q,col)=>V.push(q[0],q[1],q[2],0,1,0,col[0],col[1],col[2],0,0);P(a,ca);P(b,cb);P(c,cc);P(a,ca);P(c,cc);P(d,cd)}
 function drawRibbons(){if(!RN.rib.length)return;if(!ribBuf)ribBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ribBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(RN.rib),gl.DYNAMIC_DRAW);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=null;
- mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uA,1);if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
+ mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uGold,0);gl.uniform1f(U.uA,1);if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.uniform3f(U.uFogC,0,0,0);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,RN.rib.length/11);gl.enable(gl.CULL_FACE)}
 function frameBegin(){RN.rib=[];gl.viewport(0,0,cv.width,cv.height);gl.clearColor(RN.fogC[0],RN.fogC[1],RN.fogC[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(prog);gl.uniformMatrix4fv(U.uVP,false,RN.vp);gl.uniform3fv(U.uL,lightDir);gl.uniform3fv(U.uAmb,ambCol);gl.uniform3fv(U.uLc,lightCol);
@@ -192,7 +194,7 @@ function _issue(mesh,M,o){
  gl.uniformMatrix4fv(U.uM,false,M);
  const c=o&&o.c||WHITE,f=o&&o.add||0;gl.uniform3f(U.uTint,c[0],c[1],c[2]);
  if(typeof f==='number')gl.uniform3f(U.uAdd,f,f,f);else gl.uniform3f(U.uAdd,f[0],f[1],f[2]);
- gl.uniform1f(U.uLit,o&&o.unlit?0:1);gl.uniform1f(U.uA,o&&o.a!==undefined?o.a:1);
+ gl.uniform1f(U.uLit,o&&o.unlit?0:1);gl.uniform1f(U.uGold,o&&o.gold||0);gl.uniform1f(U.uA,o&&o.a!==undefined?o.a:1);
  const tx=o&&o.tex||texWhite;if(curTex!==tx){gl.bindTexture(gl.TEXTURE_2D,tx);curTex=tx}
  gl.drawArrays(gl.TRIANGLES,0,mesh.n)}
 /* opaque: drawn now with the current matrix */
@@ -353,7 +355,7 @@ const WPN={stick:['long','SELFIE STICK'],keyboard:['sword','MECHANICAL KEYBOARD'
  fangs:['fist','TEETH'],mic:['short','GOLD MIC'],micstand:['long','MIC STAND'],scepter:['sword','SCEPTER'],scissors:['heavy','RIBBON SCISSORS'],bag:['heavy','DIAPER BAG'],carseat:['heavy','CAR SEAT'],
  rose:['short','A ROSE'],fork:['short','A FORK'],tireiron:['sword','TIRE IRON'],cooler:['heavy','THE COOLER'],nozzle:['long','PUMP NOZZLE'],squeegee:['long','SQUEEGEE'],tripod:['long','TRIPOD'],ringlight:['heavy','RING LIGHT'],
  axe:['heavy','TRAIL AXE'],stopsign:['heavy','STOP SIGN'],spyglass:['short','SPYGLASS'],net:['long','BUG NET'],claws:['fist','CLAWS'],trident:['long','TRIDENT'],noodle:['long','POOL NOODLE'],
- halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],club:['sword','BATON'],sock:['short','SECOND FAVORITE SOCK'],ram:['heavy','VALVE RAM'],screwdriver:['long','A SCREWDRIVER'],boom:['sword','BOOM ARM MIC'],toycar:['short','TOY CAR'],bell:['heavy','NOTIFICATION BELL'],stamp:['heavy','THE STAMP'],ratchet:['sword','A RATCHET'],table:['heavy','THE TABLE'],visor:['short',"BRICK'S VISOR"],thumb:['sword','A GIANT THUMB'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
+ halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],club:['sword','BATON'],sock:['short','SECOND FAVORITE SOCK'],ram:['heavy','VALVE RAM'],gram:['heavy','BRONZE RAM'],screwdriver:['long','A SCREWDRIVER'],boom:['sword','BOOM ARM MIC'],toycar:['short','TOY CAR'],bell:['heavy','NOTIFICATION BELL'],stamp:['heavy','THE STAMP'],ratchet:['sword','A RATCHET'],table:['heavy','THE TABLE'],visor:['short',"BRICK'S VISOR"],thumb:['sword','A GIANT THUMB'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
 
 /* ---- the roster ----
    side: PL (Pocket Lantern) or MB (Mistake Bay); opp: their opposite.
@@ -368,7 +370,7 @@ const CH=[
  sp:[{n:'TOWEL WHIP',k:'pull',fx:'towel'},{n:'HIDE AND SEEK',k:'blink'}],su:{n:'SPROUT STAMPEDE',k:'stampede',obj:'sprout'},
  q:['NICE AND STEADY.','A SLOW DAY IS STILL A GOOD DAY.','GO WATER YOURSELF.','NICE AND STEADY.'],hurt:['ERIN IS NOT HAVING IT.','NOPE.']},
 {id:'marcus',n:'MARCUS',side:'PL',opp:'brick',tag:'PLUMBING BOSS. ALL GAS, BRO.',col:'#e88020',wpn:'wrench',pow:1.05,spd:1.02,hp:104,home:'hearth',
- look:{head:'marcus',top:'#e88020',top2:'#f8c060',bot:'#3a3a48',sleeve:'#e8e0d0',acc:['toolbelt','patch'],pc:'#e88020'},
+ look:{head:'marcus',top:'#e88020',top2:'#f8c060',bot:'#3a3a48',sleeve:'#e8e0d0',acc:['toolbelt','patch'],pc:'#e88020',mouth:'grin'},
  sp:[{n:'DAB CLOUD',k:'cloud',fx:'dab'},{n:'HYDRO JET',k:'shot',fx:'water',v:210,d:10}],su:{n:'THE FINAL BET',k:'geyser',fx:'water',alt:'BRO, I GOT AN IDEA'},
  q:["BRO. I'VE GOT A GUY. THE GUY IS ME.",'BRO.','BUILT DIFFERENT, BRO.','I HAD MONEY ON THAT, BRO.','READ MY REVIEWS, BRO. FIVE STARS.',"YOU'RE SUCH A J. LOVE YOU, BRO. STILL A J."],hurt:["THAT'S REPORTABLE, BRO.","I'M FINE. I'M GREAT."]},
 {id:'louie',n:'LOUIE',side:'PL',opp:'beef',tag:'EVOLVED SHIBA. EST 2018',col:'#e89040',wpn:'fangs',pow:1.1,spd:1.2,hp:100,home:'garden',
@@ -384,7 +386,7 @@ const CH=[
  sp:[{n:'RED LINE',k:'low',fx:'redline',d:10},{n:'IRON DOME',k:'dome'}],su:{n:'WAR CRIMINAL',k:'nuke',alt:'COALITION'},
  q:['I AM MY OWN GUY.','I ALWAYS COME BACK.','NEXT QUESTION.','THE COALITION HOLDS.',"I DON'T DO FACT CHECKS."],hurt:['TEMPORARILY.','NEXT QUESTION.']},
 {id:'mama',n:'MAMA',side:'PL',opp:'trish',tag:'RUNS ON NO SLEEP',col:'#983848',wpn:'bag',pow:1.02,spd:1,hp:102,home:'garden',
- look:{skin:'#e8b890',hair:'bun',hc:'#2e1e1a',top:'#7a2434',bot:'#34486c',acc:['baby','bags','lash'],babyc:'#f8d030',mouth:'frown',brow:'sad'},
+ look:{skin:'#e8b890',hair:'bun',hc:'#2e1e1a',top:'#7a2434',bot:'#34486c',acc:['baby','bags','lash'],babyc:'#f8d030',brow:'sad',mouth:'smile'},
  sp:[{n:'BOTTLE TOSS',k:'shot',fx:'bottle',v:170,d:10},{n:'MOM VOICE',k:'burst',fx:'voice'}],su:{n:'RUBY TEMPER TANTRUM',k:'rushx',alt:'YUKON'},
  q:["DON'T MAKE ME TURN THIS YUKON AROUND.",'SHHH. NAP TIME.','I HAVE BEEN UP SINCE 4.','USE YOUR INSIDE FISTS.'],hurt:["RUBY. MOMMY'S BUSY.",'INSIDE VOICE.']},
 {id:'corbin',n:'CORBIN',side:'PL',opp:'desmond',tag:'CAN I GET A KISS MAN',col:'#f078a8',wpn:'rose',pow:0.96,spd:1.04,hp:100,home:'slop',
@@ -404,11 +406,11 @@ const CH=[
  sp:[{n:'GOJI WRAP',k:'shot',fx:'wrap',v:180,d:9},{n:'CONTENT',k:'burst',fx:'flash'}],su:{n:'GOING LIVE',k:'beam',fx:'light'},
  q:['THIS IS CONTENT.','FOUR HUNDRED UNREAD. YOU ARE ONE OF THEM.','I DO NOT WALK ANYWHERE.','LINK IN BIO.'],hurt:['DO NOT POST THAT.','CUT. CUT.']},
 {id:'ranger',n:'RANGER',side:'PL',opp:'hank',tag:'WATCHES THE ROADS',col:'#506838',wpn:'axe',pow:1.06,spd:.96,hp:106,home:'hearth',
- look:{head:'ranger',skin:'#e8c098',top:'#506838',top2:'#88a060',bot:'#583828',belt:'#282038',acc:['badge'],brow:'mad'},
+ look:{head:'ranger',skin:'#e8c098',top:'#506838',top2:'#88a060',bot:'#583828',belt:'#282038',acc:['badge']},
  sp:[{n:'TRAIL MARKER',k:'shot',fx:'arrow',v:240,d:9},{n:'PATROL',k:'rush'}],su:{n:'OLD STONES',k:'pillar',fx:'rock'},
  q:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.','STAY ON THE PATH.'],hurt:['HM.','ROADS ARE NOT QUIET.']},
 {id:'thorn',n:'OLD THORNBACK',side:'PL',opp:'merv',tag:"THE GRUB MOTHER'S BOY",col:'#8858c8',wpn:'claws',pow:1.06,spd:.82,hp:106,home:'hearth',
- look:{k:'shell',c:'#7a52a8',c2:'#4a3517',spike:1,s:1.26},
+ look:{k:'shell',c:'#7a52a8',c2:'#4a3517',spike:1,s:1.26,mouth:'smirk'},
  sp:[{n:'THORN VOLLEY',k:'shot3',fx:'thorn',d:5},{n:'SHELL UP',k:'dome'}],su:{n:'OLD ROOTS',k:'geyser',fx:'root'},
  q:['...OH. HELLO, SMALL ONES.','THE ROOTS REMEMBER.','GO HOME, SMALL ONE.'],hurt:['...OW.','MOTHER?']},
 {id:'gvir',n:'BEN GVIR',side:'PL',opp:'todd',tag:"WE'RE THE LANDLORDS HERE.",col:'#e8e8f0',wpn:'club',pow:1.12,spd:.94,hp:108,home:'prison',
@@ -416,17 +418,17 @@ const CH=[
  sp:[{n:'WE ARE IN CHARGE HERE',k:'burst',fx:'voice'},{n:'REMEMBER THAT',k:'dome'}],su:{n:'THE LANDLORDS',k:'pillar',fx:'bar'},
  q:["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.',"WE'RE THE LANDLORDS HERE. REMEMBER THAT."]},
 {id:'elder',n:'THE ELDER',side:'PL',opp:'pappy',tag:'REMEMBERS THE FIRST LIGHT',col:'#a0a0c8',wpn:'cane',pow:.98,spd:.9,hp:98,home:'lantern',
- look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',dress:1,top:'#6868a0',top2:'#a0a0d8',bot:'#e0b898',acc:['longbeard'],brow:'sad',cord:'#d8b040'},
+ look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',dress:1,top:'#6868a0',top2:'#a0a0d8',bot:'#e0b898',acc:['longbeard'],cord:'#d8b040'},
  sp:[{n:'OLD STORY',k:'cloud',fx:'sleep'},{n:'BACK IN MY DAY',k:'burst',fx:'voice'}],su:{n:'FIRST LIGHT',k:'beam',fx:'light'},
  q:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SIT DOWN, LITTLE ONE.','THE LIGHT REMEMBERS.'],hurt:['MY HIP.','SPEAK UP.']},
 {id:'oracle',n:'THE ORACLE',side:'PL',opp:'mort',tag:'DAVID, ORACLE OF TIME',col:'#9ffcff',wpn:'hourglass',pow:1.04,spd:.96,hp:100,home:'core',
- look:{skin:'#e8c098',hair:'long',hc:'#1f4a5a',beardc:'#d8dde6',browc:'#d8dde6',dress:1,top:'#1f4a5a',top2:'#3a8a9a',trim:'#9ffcff',cord:'#d8b040',sleeve:'#1f4a5a',bot:'#e8c098',boot:'#16323c',acc:['longbeard','clock','timerings'],brow:'mad',s:1.08},
+ look:{skin:'#e8c098',hair:'long',hc:'#1f4a5a',beardc:'#d8dde6',browc:'#d8dde6',dress:1,top:'#1f4a5a',top2:'#3a8a9a',trim:'#9ffcff',cord:'#d8b040',sleeve:'#1f4a5a',bot:'#e8c098',boot:'#16323c',acc:['longbeard','clock','timerings'],s:1.08},
  sp:[{n:'FORESIGHT',k:'dome'},{n:'ON TIME',k:'blink'}],su:{n:'YOUR HOUR IS UP',k:'rushx'},
  q:['STILL ALIVE. HOW TEDIOUS.','I WOULD NOT PISS ON YOU TO PUT YOU OUT.','THAT IS WHAT BEING BETTER THAN YOU IS FOR.','DYING IS A SIGNATURE. YOURS IS ON FILE. IN TRIPLICATE.'],hurt:['HOW TEDIOUS.','UP, YOU USELESS STREAK OF PISS.']},
 
 {id:'kael',n:'KAEL BRENNICK',side:'PL',opp:'edric',tag:'VALVE TECH, CREW THREE. SOOTBORN.',col:'#ff5a4a',wpn:'ram',pow:1.06,spd:1.02,hp:104,home:'cinder',
  look:{skin:'#e8b890',hair:'spike',hc:'#2a2420',top:'#3a3440',top2:'#5a5060',bot:'#28242c',belt:'#7a3ab0',sleeve:'#3a3440',boot:'#181418',acc:['scarf','goggles','smudge','toolbelt'],sc:'#7a3ab0',brow:'mad',glove:'#5a4030'},
- sp:[{n:'HOOK LINE',k:'pull',fx:'chain'},{n:'SHAFT DROP',k:'blink'}],su:{n:'ELEVEN'},
+ sp:[{n:'HOOK LINE',k:'pull',fx:'chain'},{n:'SHAFT DROP',k:'blink'}],su:{n:'THE GILDING'},
  q:['I CAME UP A LIFT SHAFT. I COME DOWN LIKE ONE.','THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.','A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.','EVERY BREATH I TAKE NOW IS HERS. AND EVERY BREATH THEY TAKE IS MINE.','BALANCED.'],
  hurt:['ELEVEN SECONDS. SHE DID NOT LOOK BACK. I WILL NOT LIE DOWN.','NOT YET. NOT TODAY.']},
 {id:'bobbys',n:'BOBBY SCREWDRIVER',side:'PL',opp:'ratchet',tag:'HOW SCREWED ARE YOU?',col:'#ff2e88',wpn:'screwdriver',pow:1,spd:1,hp:100,home:'studio',
@@ -435,7 +437,7 @@ const CH=[
  q:['YOU ARE SCREWED. NEXT.','WELCOME BACK TO THE SCREWDRIVER PODCAST.','THAT IS A WANT, NOT A NEED.','RULE ONE: IF YOU CANNOT BUY IT TWICE, YOU CANNOT AFFORD IT.','EVERYONE IN THIS WORLD IS BROKE. THE ROCK IS THE RICHEST ONE HERE. THE ROCK.','BROTHER.'],
  hurt:['WHY. WHY.','WHO APPROVED THIS?']},
 {id:'byron',n:'BYRON PAINS',side:'PL',opp:'kyron',tag:'40 FEET TALL. THINKS YOU ARE AN IDIOT.',col:'#ffd400',wpn:'boom',pow:.96,spd:.94,hp:100,home:'debate',
- look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#16161c',top2:'#2a2a34',bot:'#2a3a5a',boot:'#f4f4f4',hood:'#16161c',acc:['cookie','stache'],s:1.06,w:1.04,brow:'mad',mouth:'smirk'},
+ look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#16161c',top2:'#2a2a34',bot:'#2a3a5a',boot:'#f4f4f4',hood:'#16161c',acc:['cookie','stache'],s:1.06,w:1.04,mouth:'smirk'},
  sp:[{n:'IDIOTS.',k:'burst',fx:'voice'},{n:'RATIO? IDIOT.',k:'shot',fx:'voice',v:150,d:11,r:6}],su:{n:"I'M FORTY FEET TALL."},
  q:["EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT.",'NOBODY AGREES. I WIN.','I HAVE BEEN RATIOED ELEVEN THOUSAND TIMES. I WON ALL OF THEM.',"I WON EVERY DEBATE I'VE EVER HAD. NOBODY AGREED WITH ME ONCE. THAT IS HOW YOU KNOW YOU WON.",'I STEP ON A LOT OF THINGS. IDIOTS, MOSTLY.'],
  hurt:['...OKAY. OKAY. MAYBE ONE OF US IS AN IDIOT.',"WHY HAVE I SHRUNK. IDIOTS, WHAT DID YOU DO."]},
@@ -458,7 +460,7 @@ const CH=[
  look:{skin:'#f0c0a0',hair:'bald',hc:'#a04020',hat:'visor',hatc:'#f06828',top:'#20a0a8',bot:'#20a0a8',acc:['stache','toolbelt','patch'],w:1.14,mouth:'grin',pc:'#20a0a8'},
  sp:[{n:'RIP A DAB',k:'cloud',fx:'dab'},{n:'DRAIN SNAKE',k:'pull',fx:'chain'}],su:{n:'LAZY RIVER',k:'beam',fx:'water'}},
 {id:'gary',n:'GARY',side:'MB',opp:'derek',tag:'DRIVES THE VAN. THAT IS HIS WHOLE PART.',col:'#b08850',wpn:'cooler',pow:1.08,spd:.92,hp:110,home:'gas',
- look:{skin:'#d8a880',hair:'buzz',hc:'#403020',hat:'cap',hatc:'#c83838',top:'#b08850',bot:'#404858',acc:['shades','hivis'],s:1.1,w:1.14},
+ look:{skin:'#d8a880',hair:'buzz',hc:'#403020',hat:'cap',hatc:'#c83838',top:'#b08850',bot:'#404858',acc:['shades','hivis'],s:1.1,w:1.14,mouth:'smile'},
  sp:[{n:'A COLD ONE',k:'shot',fx:'can',v:190,d:10},{n:'NOPE',k:'dome'}],su:{n:'THE VAN',k:'stampede',obj:'van'}},
 {id:'beef',n:'BEEF',side:'MB',opp:'louie',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',wpn:'sock',pow:1.08,spd:1.04,hp:104,home:'dogpark',
  look:{k:'dog',c:'#f4ead8',c2:'#b87848',ear:'flop',s:.84,w:1.2},
@@ -470,10 +472,10 @@ const CH=[
  look:{skin:'#f4d0b8',hair:'comb',hc:'#c8c8d0',top:'#b8a8e8',bot:'#b8a8e8',acc:['sash','tie','lapel','pin'],s:.84,mouth:'grin',brow:'up',pinc:'#f8d030'},
  sp:[{n:'TEMPORARILY',k:'dome'},{n:'NEXT QUESTION',k:'burst',fx:'voice'}],su:{n:'THE GOOSE PROBLEM',k:'stampede',obj:'goose'}},
 {id:'trish',n:'TRISH',side:'MB',opp:'mama',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',wpn:'carseat',pow:1.04,spd:1,hp:102,home:'stand',
- look:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#d84878',bot:'#303040',acc:['baby','bags','lash'],babyc:'#88c8f0',w:1.08,brow:'mad',mouth:'frown'},
+ look:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#d84878',bot:'#303040',acc:['baby','bags','lash'],babyc:'#88c8f0',w:1.08,brow:'mad',mouth:'smirk'},
  sp:[{n:'SNACKS',k:'shot',fx:'bottle',v:170,d:10},{n:'INSIDE VOICE',k:'burst',fx:'voice'}],su:{n:"DON'T MAKE ME TURN THIS AROUND",k:'stampede',obj:'car'}},
 {id:'vern',n:'VERN',side:'MB',opp:'gasguy',tag:'GAS-N-GO. UNIMPRESSED SINCE FOREVER.',col:'#8898a8',wpn:'squeegee',pow:1,spd:.98,hp:100,home:'gas',
- look:{skin:'#d8b090',hair:'pony',hc:'#989898',top:'#c83030',bot:'#505860',over:'#8898a8',w:1.1,acc:['patch','cig'],brow:'sad'},
+ look:{skin:'#d8b090',hair:'pony',hc:'#989898',top:'#c83030',bot:'#505860',over:'#8898a8',w:1.1,acc:['patch','cig'],brow:'sad',mouth:'smile'},
  sp:[{n:'BLUE',k:'shot',fx:'slush',v:180,d:10},{n:'TWO STARS',k:'shot3',fx:'star',d:5,n3:2}],su:{n:'WOULD NOT RECOMMEND',k:'pillar',fx:'star'}},
 {id:'desmond',n:'DESMOND',side:'MB',opp:'corbin',tag:'ONE QUESTION. EVERY SINGLE TIME.',col:'#a8d838',wpn:'fork',pow:0.92,spd:1.06,hp:94,home:'lanes',
  look:{skin:'#a87048',hair:'buzz',hc:'#181010',hat:'band',hatc:'#ffffff',top:'#a8d838',bot:'#a8d838',acc:['stripe','wrist'],mouth:'grin'},
@@ -485,28 +487,28 @@ const CH=[
  look:{skin:'#c89870',hair:'bald',hc:'#d0d0d0',hat:'wide',hatc:'#786048',top:'#b06038',bot:'#584838',acc:['beard','badge'],belt:'#3a2818'},
  sp:[{n:'BOULDER',k:'low',fx:'rock',d:11},{n:'ROAD CLOSED',k:'dome'}],su:{n:'OLD STONES HUM AT NIGHT',k:'pillar',fx:'rock'}},
 {id:'merv',n:'BIG MERV',side:'MB',opp:'thorn',tag:'ANCIENT. ENORMOUS. JUST WANTS TO BE WARM.',col:'#c84838',wpn:'fins',pow:1.16,spd:.8,hp:120,home:'pier',
- look:{k:'shell',c:'#c84838',c2:'#f0c838',s:1.3},
+ look:{k:'shell',c:'#c84838',c2:'#f0c838',s:1.3,mouth:'smile'},
  sp:[{n:'JUST WANTS TO BE WARM',k:'burst',fx:'heat'},{n:'SHELL',k:'dome'}],su:{n:'HELLO, SMALL ONES',k:'geyser',fx:'rock'}},
 {id:'todd',n:'OFFICER TODD',side:'MB',opp:'gvir',tag:'DOME GUARD. NOT SURE ABOUT ANY OF IT.',col:'#58783a',wpn:'baton',pow:1.08,spd:1,hp:106,home:'hall',
- look:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',hat:'helmet',hatc:'#486830',top:'#58783a',bot:'#58783a',s:.96,acc:['badge','holster','pocket'],brow:'sad'},
+ look:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',hat:'helmet',hatc:'#486830',top:'#58783a',bot:'#58783a',s:.96,acc:['badge','holster','pocket'],brow:'sad',mouth:'flat'},
  sp:[{n:'HALT',k:'burst',fx:'voice'},{n:'I THINK',k:'dome'}],su:{n:"MAYOR'S ORDERS",k:'pillar',fx:'cone'}},
 {id:'pappy',n:'PAPPY',side:'MB',opp:'elder',tag:'REMEMBERS WHEN THIS WAS THREE TENTS.',col:'#a0a0b0',wpn:'walker',pow:1,spd:.88,hp:98,home:'tribunal',
- look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',top:'#a0a0b0',bot:'#605850',acc:['beard','susp','buttons'],s:.88,brow:'sad'},
+ look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',top:'#a0a0b0',bot:'#605850',acc:['beard','susp','buttons'],s:.88},
  sp:[{n:'SPEAK UP',k:'burst',fx:'voice'},{n:'OLD STORY',k:'cloud',fx:'sleep'}],su:{n:'THREE TENTS AND A DREAM',k:'pillar',fx:'tent'}},
 {id:'mort',n:'MORT THE ORACLE',side:'MB',opp:'oracle',tag:'ORACLE OF TIME. NEVER ONCE LATE.',col:'#38a8a0',wpn:'watch',pow:1.06,spd:.98,hp:100,home:'cellar',
- look:{skin:'#d8b8a0',hair:'bald',hc:'#ffffff',hat:'hood',hatc:'#6a58a8',dress:1,top:'#4a3a78',top2:'#6a58a8',bot:'#d8b8a0',acc:['beard','glasses'],s:1.08,brow:'mad',cord:'#d8b040',trim:'#d8b040'},
+ look:{skin:'#d8b8a0',hair:'bald',hc:'#ffffff',hat:'hood',hatc:'#6a58a8',dress:1,top:'#4a3a78',top2:'#6a58a8',bot:'#d8b8a0',acc:['beard','glasses'],s:1.08,cord:'#d8b040',trim:'#d8b040'},
  sp:[{n:'I KNEW YOU\'D SAY THAT',k:'dome'},{n:'EIGHT SECONDS AGO',k:'blink'}],su:{n:'NEVER ONCE LATE',k:'rushx'}},
 {id:'edric',n:'EDRIC SORREL',side:'MB',opp:'kael',tag:'THE CLERK. WHICH IS KAEL BRENNICK IN A CARDIGAN.',col:'#a83028',wpn:'stamp',pow:1.06,spd:1,hp:102,home:'tribunal',
- look:{skin:'#e8b890',hair:'spike',hc:'#e8c040',top:'#f0ece0',top2:'#ffffff',bot:'#302830',acc:['cape','scarf','cardi'],sc:'#7a3ab0',brow:'sad'},
+ look:{skin:'#e8b890',hair:'spike',hc:'#e8c040',top:'#f0ece0',top2:'#ffffff',bot:'#302830',acc:['cape','scarf','cardi'],sc:'#7a3ab0',brow:'sad',mouth:'flat'},
  sp:[{n:"I'M EARLY. YOU'RE HIGH.",k:'blink'},{n:'NEXT.',k:'burst',fx:'voice'}],su:{n:'THE STAMP COMES DOWN'}},
 {id:'ratchet',n:'BOBBY RATCHET',side:'MB',opp:'bobbys',tag:'READS YOUR BANK STATEMENT OUT LOUD.',col:'#e85838',wpn:'ratchet',pow:1,spd:1,hp:100,home:'studio',
  look:{skin:'#f0c8a8',hair:'comb',hc:'#503828',top:'#e85838',bot:'#303848',acc:['tie','glasses','lapel','pocket'],mouth:'grin',brow:'mad'},
  sp:[{n:"SIT. OTHER CHAIR.",k:'pull',fx:'chain'},{n:'NEXT CALLER.',k:'shot',fx:'page',v:190,d:10}],su:{n:'THE RATCHET REPORT'}},
 {id:'kyron',n:'KYRON STRAINS',side:'MB',opp:'byron',tag:'HOST OF STALE & UNFIT. THREE HOURS. NO EDITS.',col:'#4868d8',wpn:'table',pow:1,spd:.94,hp:102,home:'studio',
- look:{skin:'#c89870',hair:'bald',hc:'#181818',top:'#4868d8',bot:'#282830',acc:['beard','cookie','watch'],s:1.12,w:1.06,brow:'mad'},
+ look:{skin:'#c89870',hair:'bald',hc:'#181818',top:'#4868d8',bot:'#282830',acc:['beard','cookie','watch'],s:1.12,w:1.06},
  sp:[{n:'IDIOT. NEXT.',k:'burst',fx:'voice'},{n:'LOW VALUE.',k:'low',fx:'voice'}],su:{n:'STALE & UNFIT'}},
 {id:'saphhy',n:'SAPHHY',side:'MB',opp:'ruby',tag:'TWO MOODS. THIS IS THE OTHER ONE.',col:'#88c8f0',wpn:'visor',pow:1.05,spd:1.1,hp:100,home:'dogpark',
- look:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#88c8f0',top2:'#c0e4ff',bot:'#f8f8f8',boot:'#f8f8f8',s:.56,hs:1.42,acc:['bow','blush'],brow:'mad',mouth:'frown',bowc:'#3a7af0'},
+ look:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#88c8f0',top2:'#c0e4ff',bot:'#f8f8f8',boot:'#f8f8f8',s:.56,hs:1.42,acc:['bow','blush'],bowc:'#3a7af0',mouth:'smirk'},
  sp:[{n:'HI.',k:'burst',fx:'voice'},{n:'GRAMMA. YUKON. GO.',k:'rush'}],su:{n:'RAGE MODE'}},
 {id:'feed',n:'THE FEED',side:'MB',opp:'algo',tag:'A SPREADSHEET WITH ANXIETY. WANTS YOUR WATCH TIME.',col:'#e838a8',wpn:'thumb',pow:1.06,spd:.96,hp:108,home:'data',
  look:{eye:'#e838a8',skin:'#f8f0f8',dress:1,top:'#28102a',top2:'#501850',bot:'#28102a',sleeve:'#28102a',s:1.12},
@@ -525,6 +527,18 @@ const BOSS=[
  burn:['{T}. I HAVE ALREADY FORGOTTEN YOU.','DO TRY, {T}. I AM SO BORED.'],
  hurt:['OH. THAT ONE I FELT. HOW NOVEL.','AGAIN. PLEASE. SOMETHING, FINALLY.']}];
 BOSS.forEach(c=>{CHX[c.id]=c;c.cls=WPN[c.wpn][0];c.W=WCLS[c.cls]});
+/* GILDED KAEL: who Kael becomes when his super plays the Gilding. Not on the select screen.
+   The look is Sootborn's (story.js kael2 and the gilded model notes): ivory coat and armour, gilt trim
+   and pauldrons, violet sash and cape, gold hair with the one dark streak the Gilding never took, the
+   band, the soot smudge, gold eyes, the scar, Seren's washer on a cord, gilt cuffs, the bronze ram.
+   Same power as the valve tech: the gold is a look and a move set, not a buff. */
+{const K=CHX.kael,G=Object.assign({},K,{id:'kaelg',form:'kael',hidden:1,wpn:'gram',tag:'GILDED. ACCREDITED. SOOT UNDERNEATH.',col:'#e8c25a',
+ look:{skin:'#e8b890',hair:'spike',hc:'#e9cf7a',top:'#efe8d4',top2:'#e8c25a',bot:'#efe8d4',belt:'#7a5ac8',sleeve:'#efe8d4',boot:'#d8cba8',
+  acc:['cape','pauld','band','streak','smudge','scar','washer','wrist','sash'],sc:'#5a3aa8',wrc:'#e8c25a',sashc:'#7a5ac8',eyec:'#ffd24a',brow:'mad',mouth:'flat'},
+ sp:[{n:'UP HERE',k:'pull',fx:'chain'},{n:'THE ROAR',k:'burst',fx:'voice'}],su:{n:'ELEVEN'},
+ q:['I DID NOT COME UP HERE TO BE KIND.','MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.','THEY CAME DOWN IN LIGHT. I WENT UP IN IT.','EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.','NOTED.'],
+ hurt:['HE HITS LIKE A TALLYMAN. I HAVE BEEN HIT BY TALLYMEN.','I COULD KILL HIM. THAT IS NOT WHAT I CAME UP HERE FOR.']});
+ BOSS.push(G);CHX.kaelg=G}
 const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
 /* what opposites say to each other on the VS screen: [Pocket Lantern side, Mistake Bay side].
    Lines marked * are canon; the rest are new and written in each one's kept voice. */
@@ -729,6 +743,35 @@ const MX={
  byron:['cg dp tn gs','FORTY FEET|NOBODY AGREES|ROUND 4,000|I STEP ON A LOT OF THINGS'],kyron:['cg dp tn gs','JUST ASKING QUESTIONS|SPLIT THE BILL|UNDEFEATED|DOCTORS'],
  ruby:['cg el tn gs','RUN RUN RUN|NO NAP|ROUND AND ROUND|TEMPER TANTRUM'],saphhy:['cg el tn gs','TOO QUIET|HATES YOUR FACE|THE DREIDEL|ELEVEN SECONDS'],
  algo:['dz dp tr ax','SKIP AD|THE FILTER|ENGAGEMENT|RETENTION'],feed:['dz dp tr ax','IN YOUR POCKET|LOOK AWAY|PRESSURE WASH|LOSING VIEWERS']};
+/* GILDED KAEL. After the Gilding (his super) he fights with a new set for the rest of the match.
+   Names are his from Sootborn where Sootborn has them (WIDE CUT and BREACH stay with the valve tech):
+   the Accredited words (NOTED, GRANTED, MY TIME, ONE), PLUNGE, ROUNDHOUSE, UP HERE, STRUCK DOWN,
+   THE PAIRING, RATION AIR, LITTLE EMBER, BANKED, NINE FLOORS. Each carries the line he narrates when
+   it lands (nl). Lines marked * are new for this game; the rest are his, from Sootborn. Every one hits
+   in gold. */
+const GLD=(k,base,o)=>{AR[k]=Object.assign({},AR[base],{gild:1},o)};
+GLD('g1','pk',{nl:'NOTED. THAT IS WHAT THEY SAY UP HERE INSTEAD OF THANKS.'});
+GLD('g2','bc',{nl:'GRANTED. ANOTHER WORD THAT COSTS THEM NOTHING.'});
+GLD('g3','tn',{nl:'MY TIME. BELOW, WE SAID MY BREATH.'});
+GLD('g4','dz',{nl:'THE ASSAY. FOUR YEARS ON, AND I PASSED FOR ONE OF THEM.'});
+GLD('g5','ls',{nl:'NINE FLOORS DOWN. I KNOW THE WAY.'});
+GLD('g6','rh',{nl:'THEY TALK ABOUT THE WEATHER UP HERE. WE NEVER HAD ANY.'});
+GLD('g7','ch',{nl:'ONE. THEY SAY ONE WHERE WE SAY I. ONE LEARNS.'});
+GLD('g8','oh',{d:22,nl:'ONE MORE. THERE IS ALWAYS ONE MORE.'});
+GLD('g9','sj',{nl:'THEY CAME DOWN IN LIGHT. I WENT UP IN IT.'});
+GLD('ga','dv',{nl:'PLUNGE. THE LIFT SHAFT TAUGHT ME THAT ONE.'});
+GLD('gb','ax',{d:22,nl:'STRUCK DOWN.'});
+GLD('gc','hk',{nl:'GILT ON THE BOOT. SOOT IN THE TREAD.'});
+GLD('gd','rk',{nl:'ROUNDHOUSE. MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS.'});
+GLD('ge','fk',{nl:'UP HERE.'});
+GLD('gf','sn',{nl:'EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.'});
+GLD('gg','bt',{nl:'A BRASS WASHER FROM BANK SEVEN. THREE WEEKS OF LUNCH BREAKS.'});
+GLD('gh','cg',{nl:'THE PAIRING. TWO GO IN. ONE COMES OUT A CADET.'});
+GLD('gi','sy',{nl:'WE BLED THEIR AIR INTO A FEVER WARD. THAT WAS THE WHOLE CRIME.'});
+GLD('gj','tr',{nl:'THEY CALLED HER LITTLE EMBER. THEN THEY LIT THE FURNACE.'});
+GLD('gk','gs',{nl:'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.'});
+MSET.kaelg=['g1 g2 g3 g4 g5 g6 g7 g8 g9 ga gb gc gd ge gf gg','NOTED|GRANTED|MY TIME|THE ASSAY|NINE FLOORS DOWN|THE WEATHER|ONE|ONE MORE|WENT UP IN IT|PLUNGE|STRUCK DOWN|GILT BOOT|ROUNDHOUSE|HAULED UP|SOOT UNDERNEATH|THE WASHER'];
+MX.kaelg=['gh gi gj gk','THE PAIRING|RATION AIR|LITTLE EMBER|BANKED'];
 for(const c of CH.concat(BOSS)){const S=MSET[c.id],codes=S[0].split(' '),names=S[1].split('|');c.MV={};c.msig=S[0];
  SLOTS.forEach((sl,i)=>{const a=AR[codes[i]];if(!a||!names[i])throw new Error('bad move set: '+c.id+' '+sl);c.MV[sl]=Object.assign({},a,{nm:names[i],btn:sl[sl.length-1]==='1'||sl[1]>='1'&&sl[1]<='3'?sl[0]:sl[1],nx:NXT[sl],kick:a.body})});
  const X=MX[c.id],xc=X[0].split(' '),xn=X[1].split('|');c.msig+=' '+X[0];
@@ -795,6 +838,7 @@ function buildWeapons(){const W=(id,f)=>{const b=new MB();f(b);WM[id]=b.done()},
  W('baton',b=>{b.box(0,0,5,1.3,1.3,10,'#181418','#383840');b.box(0,0,10.4,1.8,1.8,1.4,'#383840');b.box(0,0,11.2,1.4,1.4,.3,'#fff8a0')});
  W('club',b=>{b.box(0,0,6,1.1,1.1,12,'#181418','#383840');b.box(0,-1.4,1.6,1,2.6,1,'#181418');b.box(0,0,-.3,1.4,1.4,.8,'#383840')});
  W('sock',b=>{b.box(0,0,3.4,2.2,2.2,6.8,'#e8e8f0','#ffffff');b.box(0,-1.5,7.2,2.2,4.6,2.4,'#e8e8f0','#ffffff');b.box(0,0,.6,2.4,2.4,1.2,'#c83838');b.box(0,-3.4,7.2,2.3,1.2,2.5,'#c83838')});
+ W('gram',b=>{b.box(0,0,5,1.2,1.2,10,'#efe8d4','#ffffff');b.xf(0,0,12,1.5708,0,0).cyl(0,-2.4,0,3,3,4.8,8,'#a87a3a','#e8c25a').rst();b.xf(0,0,7.5,0,0,0).cyl(0,-.4,0,2.6,2.6,.8,8,'#7a5ac8','#b89af8',true).rst();b.box(0,0,14.8,3.4,3.4,.8,'#6a4a22')});
  W('ram',b=>{b.box(0,0,5,1.2,1.2,10,'#3a3440','#6a6070');b.xf(0,0,12,1.5708,0,0).cyl(0,-2.4,0,3,3,4.8,8,'#585060','#989098').rst();b.xf(0,0,7.5,0,0,0).cyl(0,-.4,0,2.6,2.6,.8,8,'#a03020','#ff5a4a',true).rst();b.box(0,0,14.8,3.4,3.4,.8,'#28242c')});
  W('screwdriver',b=>{b.xf(0,0,0,1.5708,0,0).cyl(0,0,0,1.5,1.3,5.4,8,'#ff2e88','#ff80b8').rst();b.box(0,0,10.5,.8,.8,10,st,'#f0f0f8');b.box(0,0,16,1.8,.4,1.6,st,'#f0f0f8')});
  W('boom',b=>{b.box(0,0,3.4,.7,.7,6.8,'#282830');b.xf(0,0,6.8,-.5,0,0).box(0,0,2,.7,.7,4,'#282830').rst();b.sph(0,2,10.6,2,2,2.6,6,4,'#383840','#888890');b.box(0,2,8.4,2.4,2.4,.5,'#ffd400')});
@@ -926,12 +970,15 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
    if(H('susp')){for(const x of[-2.3,2.3]){b.box(x*w,2.6,2.68,.9,5,.3,L.suc||'#a03030');b.box(x*w,2.6,-2.68,.9,5,.3,L.suc||'#a03030')}}
    if(H('apron')){b.box(0,2,2.7,5.6*w,4.4,.4,L.apc||'#f4f0e0',shade(L.apc||'#f4f0e0',1.1));b.box(0,1.6,2.95,2.6,1.4,.3,shade(L.apc||'#f4f0e0',.85))}
    if(H('cardi')){b.box(-2.9*w,2.4,2.66,2.5*w,4.9,.4,L.cc||'#8a6a48',shade(L.cc||'#8a6a48',1.2));b.box(2.9*w,2.4,2.66,2.5*w,4.9,.4,L.cc||'#8a6a48',shade(L.cc||'#8a6a48',1.2));for(let i=0;i<3;i++)b.box(1.9*w,.9+i*1.4,2.9,.6,.6,.3,'#f0e0c0')}
-   if(H('sash'))b.xf(0,2.6,2.75,0,0,.7).box(0,0,0,1.6,9,.4,'#f8d030','#fff3b0').rst();
+   if(H('sash'))b.xf(0,2.6,2.75,0,0,.7).box(0,0,0,1.6,9,.4,L.sashc||'#f8d030',L.sashc?shade(L.sashc,1.3):'#fff3b0').rst();
    if(H('chain')){b.box(0,3.6,2.75,3.6,.7,.4,'#f8d030');b.box(-1.6,4.3,2.7,.6,1,.4,'#f8d030');b.box(1.6,4.3,2.7,.6,1,.4,'#f8d030');b.box(0,2.5,2.8,1.6,1.6,.4,'#f8d030','#fff3b0')}
    if(H('plate')){b.box(0,2.8,2.7,7*w,4,.6,'#a8b8d8','#e0e8f8');b.box(-5*w,5.2,0,3,1.6,5.4,'#a8b8d8');b.box(5*w,5.2,0,3,1.6,5.4,'#a8b8d8')}
    if(H('cape'))b.box(0,-.6,-3.1,8.6*w,10.6,.6,L.sc||'#7a3ab0',shade(L.sc||'#7a3ab0',1.3));
    if(H('scarf')){b.box(0,5.1,0,7*w,1.3,5.8,L.sc||'#7a3ab0');b.box(2*w,3,2.8,1.6,3.6,.5,L.sc||'#7a3ab0');b.box(2*w,1.1,2.8,1.6,.5,.5,shade(L.sc||'#7a3ab0',1.4))}
    if(H('plate2'))b.box(0,1,2.75,3.6,1.1,.3,'#ffd400');
+   if(H('pauld')){const g=L.trim||'#e8c25a';for(const s of[-1,1]){b.box(s*5.2*w,5.3,0,3.6,1.9,6,g,'#fff2c0');b.box(s*5.6*w,4.1,0,3,.9,5.4,shade(g,.75))}}
+   if(H('washer')){b.xf(-1.3,4.4,2.72,0,0,-.45).box(0,0,0,.3,2.6,.3,'#5a5048').rst();b.xf(1.3,4.4,2.72,0,0,.45).box(0,0,0,.3,2.6,.3,'#5a5048').rst();
+    b.xf(0,2.9,2.95,1.5708,0,0).cyl(0,0,0,1,1,.35,8,'#c8a45a','#fff2c0').rst();b.box(0,2.9,3.15,.6,.6,.1,'#2a2420')}
    if(H('cookie')){b.cyl(0,2.6,2.2,2.5,2.5,.6,10,'#2a6ad8','#5a9af8');b.box(-.9,3.6,2.9,1,1,.3,'#ffffff');b.box(.9,3.8,2.9,1,1,.3,'#ffffff');b.box(-.7,3.5,3.1,.4,.4,.2,K);b.box(1.1,3.7,3.1,.4,.4,.2,K);b.box(0,2,2.9,2.4,.9,.3,K);b.box(.4,1.8,3.1,1.1,1,.3,'#b8783a')}
    if(H('baby')){const bc=L.babyc||'#f8d030';b.box(0,1.6,3.6,5,5,2.2,bc,shade(bc,1.2));b.box(-2.2,4.4,2.9,.8,2.4,.6,shade(bc,.75));b.box(2.2,4.4,2.9,.8,2.4,.6,shade(bc,.75));b.sph(0,5,4.2,2.2,2.1,2,6,4,shade(sk,.9),sk);b.box(-.8,5.1,6,.5,.6,.3,K);b.box(.8,5.1,6,.5,.6,.3,K);b.box(0,4.3,6.1,.7,.7,.4,'#f06080');b.sph(0,6.6,4.2,1.9,1,1.8,5,3,shade(bc,1.3));b.sph(-2.6,-.4,4.4,.8,.8,.8,4,3,sk);b.sph(2.6,-.4,4.4,.8,.8,.8,4,3,sk)}});
   m.uarm=P(b=>{b.box(0,-1.5,0,2.6,3.3,2.7,sl,sl2);b.sph(0,.1,0,1.75,1.4,1.8,6,3,sl,sl2);if(H('stripe'))b.box(0,-1.5,0,2.75,3.3,.8,L.stc||'#f4f4f4')});
@@ -947,10 +994,10 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
      for(let i=0;i<9;i++){const a=i/9*6.2832+.3;b.xf(Math.cos(a)*6.9,5.6+Math.sin(a)*6.7,.5,0,0,a-1.5708).cyl(0,0,0,.9,0,3.2,4,shade(L.eye,.5),L.eye).rst()}
      for(let i=0;i<5;i++){const a=-.9+i*.45;b.box(Math.sin(a)*6.6,5.6+Math.cos(a)*6.4,3,.35,.35,1.8,'#e04060')}return}
    b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
-   if(L.head!=='scout'){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K);b.box(-2.2,5,4.82,.45,.5,.2,'#ffffff');b.box(1.6,5,4.82,.45,.5,.2,'#ffffff');
+   if(L.head!=='scout'){b.box(-1.9,4.5,4.5,1.2,1.8,.7,L.eyec||K);b.box(1.9,4.5,4.5,1.2,1.8,.7,L.eyec||K);b.box(-2.2,5,4.82,.45,.5,.2,'#ffffff');b.box(1.6,5,4.82,.45,.5,.2,'#ffffff');
     b.sph(-4.85,4.2,-.2,.9,1.3,1.1,5,3,shade(sk,.8),sk);b.sph(4.85,4.2,-.2,.9,1.3,1.1,5,3,shade(sk,.8),sk);
     b.box(0,3.5,4.95,1,.9,.7,shade(sk,.8));
-    const bc=shade(L.browc||L.hc||'#403020',.7),br=L.brow==='mad'?.38:L.brow==='sad'?-.34:L.brow==='up'?0:.08,by=L.brow==='up'?6.25:5.85;
+    const bc=shade(L.browc||L.hc||'#403020',.7),br=L.brow==='mad'?.26:L.brow==='sad'?-.2:L.brow==='up'?0:-.04,by=L.brow==='up'?6.3:L.brow==='mad'?5.9:6.1;
     b.xf(-1.9,by,4.85,0,0,-br).box(0,0,0,1.9,.5,.6,bc).rst();b.xf(1.9,by,4.85,0,0,br).box(0,0,0,1.9,.5,.6,bc).rst();
     const beard=H('beard')||H('longbeard')||L.head==='marcus',mo=L.mouth||(beard?'':'flat'),mc='#6a2a28';
     if(mo==='flat')b.box(0,2.3,4.6,1.8,.4,.5,mc);
@@ -965,6 +1012,10 @@ function buildFighter(ch){const L=ch.look,k=L.k||'h',w=L.w||1,m={w,s:L.s||1};let
     if(H('lash')){b.box(-2.7,5.5,4.7,.5,.4,.4,K);b.box(2.7,5.5,4.7,.5,.4,.4,K)}}
    if(L.head)HEADS[L.head](b);else hairHat(b,L);
    if(H('flower')){b.sph(3.9,8,2.6,1,1,.7,5,3,'#f8d030');for(let i=0;i<5;i++){const a=i/5*6.2832;b.sph(3.9+Math.cos(a)*1.3,8+Math.sin(a)*1.3,2.5,.8,.8,.5,4,3,L.flc||'#f06898')}}
+   /* gilded Kael: the band, the one streak the Gilding never took, the scar */
+   if(H('band')){b.box(0,7.1,0,10.4,1.2,10.2,'#3a3440');b.box(0,7.1,5.1,2.4,1.3,.3,L.trim||'#e8c25a')}
+   if(H('streak')){b.cyl(1.9,8.6,1.4,1.7,0,4.4,4,'#2a2420','#4a4038');b.box(1.9,7.4,2.6,1.4,2.4,2,'#2a2420')}
+   if(H('scar'))b.box(2.7,5.3,4.72,.4,2.6,.3,'#b86a5a');
    if(H('goggles')){b.box(0,7,4.2,8.4,1,.8,'#3a2a20');for(const x of[-2,2]){b.xf(x,7.1,4.5,1.5708,0,0).cyl(0,0,0,1.6,1.6,.9,8,'#c8a040','#f8e080').rst();b.box(x,7.1,5.45,1.7,1.7,.2,'#80e0f8')}}
    if(H('bow')){b.box(-1.3,9.6,1,2,1.6,1,L.bowc||'#f04878');b.box(1.3,9.6,1,2,1.6,1,L.bowc||'#f04878');b.box(0,9.6,1.1,.9,.9,1.1,shade(L.bowc||'#f04878',.7))}
    if(H('pencil')){b.xf(5.2,5.6,.6,-.3,0,0).box(0,0,0,.5,.5,4.4,'#f8c020').rst()}
@@ -1146,7 +1197,7 @@ function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,
  const fast=f.st&&f.st!=='idle'&&f.st!=='win'&&f.st!=='lose'&&f.st!=='intro',P=fPose(f,S);
  aSpring(S,P,dt,fast?1100:300,fast?44:24);
  if(f.vis!==undefined&&f.vis<=.02)return S;
- const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.vis===undefined?1:f.vis);
+ const dr=(o.c||o.add||o.gold)?{c:o.c,add:o.add,gold:o.gold}:null,sc=M.s*(o.scale||1)*(f.vis===undefined?1:f.vis);
  if(!o.noshadow&&(f.y||0)>-2)shadow(f.x,f.z,6.4*M.s*(1-Math.min(.6,(f.y||0)/50)));
  mPush();mT(f.x,f.y||0,f.z);mRY(S.yaw);mS(sc);drawRig(M,S,f,dr);mPop();
  if(M.rings&&!dr)for(let i=0;i<M.rings.length;i++){const R=M.rings[i];mPush();mT(f.x,(f.y||0)+R[0]*sc,f.z);mRX(Math.sin(time*1.3+i*2)*.14);mRZ(Math.cos(time*1.1+i)*.14);mRY(time*(i?-1.6:1.2));mS(R[1]*sc,1,R[1]*sc);drawT(MESH.ring,{c:hex(R[2]),a:.85,unlit:true});mPop()}
@@ -2315,8 +2366,8 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);
  /* handicap: Options sets each side's health in the modes where two sides sit down as equals */
  if(cfg.mode==='vs'||cfg.mode==='cpu'||cfg.mode==='team')FT.f.forEach((f,i)=>{f.max=Math.round(f.ch.hp*(SET['hc'+(i+1)]||100)/100)});roundReset()}
-function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
- for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,prog:0,selfT:0,jT:0,mvBtn:null});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
+function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
+ for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
  announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset();if(FT.cfg.gc)gcReset();if(FT.cfg.team)teamReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
@@ -2385,7 +2436,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg);
  vic.hp-=dmg;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
- const big=dmg>=18||m.eff==='launch'||vic.hp<=0;
+ const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
  if(vic.hp<=0){vic.hp=0;vic.st='air';vic.vy=Math.max(vic.vy,125);const p=Math.max(110,m.push||80);vic.kx=dx*p;vic.kz=dz*p}
  else if(air||m.eff==='launch'){vic.st='air';vic.vy=air?Math.max(55,112-20*vic.jug):168;if(air)vic.jug++;const p=Math.max(20,(m.push||20)*(air?.5:1));vic.kx=dx*p;vic.kz=dz*p}
  else if(m.eff==='kd'){vic.st='air';vic.vy=78;vic.kx=dx*(m.push||30);vic.kz=dz*(m.push||30)}
@@ -2471,13 +2522,18 @@ function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);f.x+=(f.vx+f.kx)*dt;f.z+=(f.vz
  if(f.st==='air'||f.st==='out'||(f.y>0&&f.st!=='thrown')){f.vy-=GRAV*(FT.gk||1)*dt;f.y+=f.vy*dt;
   if(f.st==='out'){const gy=SLOOK[S.id].gy;if(f.y<-gy+1){f.y=-gy+1;f.vy=0;f.kx=f.kz=0;if(!f.splash){f.splash=1;const K2=SLOOK[S.id];sfx(K2.water||K2.lava?'splash':'thud');for(let i=0;i<3;i++)ringFx(f.x,-gy+2,f.z,20+i*14,K2.lava?'#ffa040':K2.water?'#c8f0ff':'#d8d0c0',.5+i*.15);spark(f.x,-gy+2,f.z,0,1,16,K2.lava?'#ffa040':'#c8f0ff')}}}
   else if(f.y<=0&&f.vy<0){f.y=0;f.vy=0;if(f.st==='air'){f.t=0;f.kx*=.35;f.kz*=.35;f.st=f.hp<=0?'ko':'down';sfx('thud');ringFx(f.x,.6,f.z,16,'#d8d0c0',.3);FT.shake=Math.max(FT.shake,2.6);gore(f,f.x,2,f.z,R(-1,1),R(-1,1),f.hp<=0?10:3)}}}}
-/* walls stop you; open edges only let you through when you have been knocked */
+/* walls stop you; open edges only let you through when a hit is still carrying you outward hard.
+   A light hit, or one that has run out of push, leaves you teetering on the edge instead. */
+const EDGE_V={hit:115,stag:115,air:62,ko:25};
 function edges(f,S){if(f.st==='out'||f.st==='thrown')return;const pushed=f.st==='hit'||f.st==='air'||f.st==='stag'||f.st==='ko',m=RAD;
+ const goes=(nx,nz)=>{const v=(f.kx+f.vx)*nx+(f.kz+f.vz)*nz;if(v>=EDGE_V[f.st])return true;
+  const k=f.kx*nx+f.kz*nz;if(k>0){f.kx-=nx*k;f.kz-=nz*k}if(!(f.teetT>FT.clk)){f.teetT=FT.clk+.9;pop('TEETER',f.x,26*f.sc,f.z,'#ffd94d');narrEdge(f)}return false};
  const out=()=>{if(FT.phase!=='fight'&&FT.phase!=='ko')return;f.st='out';f.t=0;f.vy=Math.min(Math.max(f.vy,20),60);f.splash=0;f.mv=null;const l=Math.hypot(f.kx,f.kz)||1,sp=Math.max(l,60);f.kx=f.kx/l*sp;f.kz=f.kz/l*sp};
  const wall=(nx,nz)=>{const v=f.kx*nx+f.kz*nz;if(pushed&&v>75&&!(f.wallT>FT.t)){f.wallT=FT.t+.8;f.kx-=nx*v*1.4;f.kz-=nz*v*1.4;if(f.st==='hit')f.stun+=.28;f.hp=Math.max(f.hp>0?1:0,f.hp-6);pop('WALL',f.x,24,f.z,'#ffd94d');spark(f.x+nx*4,12,f.z+nz*4,-nx,-nz,14);gore(f,f.x+nx*3,12,f.z+nz*3,-nx,-nz,8);sfx('wall');FT.shake=6;FT.hstop=.08;if(f.st==='air')f.vy=Math.max(f.vy,60)}};
- if(S.r){const d=Math.hypot(f.x,f.z);if(d>S.r-m){if(pushed&&!S.edge[0]){if(d>S.r+1)out()}else{if(S.edge[0])wall(f.x/d,f.z/d);f.x*=(S.r-m)/d;f.z*=(S.r-m)/d}}return}
- const ax=(v,h,wN,wP,isX)=>{if(v<-(h-m)){if(wN){wall(isX?-1:0,isX?0:-1);return -(h-m)}if(pushed){if(v<-(h+1))out();return v}return -(h-m)}
-  if(v>h-m){if(wP){wall(isX?1:0,isX?0:1);return h-m}if(pushed){if(v>h+1)out();return v}return h-m}return v};
+ if(S.r){const d=Math.hypot(f.x,f.z);if(!pushed)f.edgeGo=0;if(d<=S.r-m)f.edgeGo=0;if(d>S.r-m){if(pushed&&!S.edge[0]&&(f.edgeGo||goes(f.x/d,f.z/d))){f.edgeGo=1;if(d>S.r+1)out()}else{if(S.edge[0])wall(f.x/d,f.z/d);f.x*=(S.r-m)/d;f.z*=(S.r-m)/d}}return}
+ if(!pushed||(Math.abs(f.x)<=S.hx-m&&Math.abs(f.z)<=S.hz-m))f.edgeGo=0;
+ const ax=(v,h,wN,wP,isX)=>{if(v<-(h-m)){if(wN){wall(isX?-1:0,isX?0:-1);return -(h-m)}if(pushed&&(f.edgeGo||goes(isX?-1:0,isX?0:-1))){f.edgeGo=1;if(v<-(h+1))out();return v}return -(h-m)}
+  if(v>h-m){if(wP){wall(isX?1:0,isX?0:1);return h-m}if(pushed&&(f.edgeGo||goes(isX?1:0,isX?0:1))){f.edgeGo=1;if(v>h+1)out();return v}return h-m}return v};
  f.x=ax(f.x,S.hx,S.edge[2],S.edge[3],true);if(f.st!=='out')f.z=ax(f.z,S.hz,S.edge[0],S.edge[1],false)}
 
 /* ---------- specials and supers in flight ---------- */
@@ -2557,7 +2613,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  /* bodies do not overlap */
  if(a.y<6&&b.y<6&&a.st!=='thrown'&&b.st!=='thrown'&&a.st!=='out'&&b.st!=='out'&&a.vis>.5&&b.vis>.5){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),mn=RAD*(a.sc+b.sc);if(d<mn){const ux=d>.01?dx/d:1,uz=d>.01?dz/d:0,p=(mn-d)/2;a.x-=ux*p;a.z-=uz*p;b.x+=ux*p;b.z+=uz*p}}
  edges(a,S);edges(b,S);if(FT.phase==='fight'||FT.phase==='ko')rpRecord();
- if(FT.phase==='fight'){if(FT.cfg.party)partyTick(dt);else if(SET.hazard&&!train)hzTick(dt);if(FT.phase!=='fight'){}else if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=FT.cfg.party?partyScore(a):a.hp/a.max,pb=FT.cfg.party?partyScore(b):b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
+ if(FT.phase==='fight'){narrTick();if(FT.cfg.party)partyTick(dt);else if(SET.hazard&&!train)hzTick(dt);if(FT.phase!=='fight'){}else if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=FT.cfg.party?partyScore(a):a.hp/a.max,pb=FT.cfg.party?partyScore(b):b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
   const oa=a.st==='out',ob=b.st==='out',da=a.hp<=0,db=b.hp<=0;
   if(train){trialTick(dt);tapeTick(dt);for(const f of FT.f){if(f.st==='out'||(f.hp<=0&&(f.st==='ko'))){f.resetT=(f.resetT||0)+dt;if(f.resetT>1){f.resetT=0;f.hp=f.max;f.red=f.max;f.st='idle';f.y=0;f.kx=f.kz=0;if(!inFloor(S,f.x,f.z,6)){f.x=f.ix?20:-20;f.z=0}}}else if(f.st==='idle'&&f.hp<f.max&&f.combo===0)f.hp=Math.min(f.max,f.hp+dt*40);if(f.ctl.type!=='dev'||f.hp<=0){}f.meter=Math.min(100,f.meter+dt*12)}}
   else if(oa||ob)endRound(oa&&ob?-1:oa?1:0,S.out);
@@ -2585,7 +2641,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  const mir=FT.f[0].ch===FT.f[1].ch;
  const rp=FT.phase==='replay';if(rp)ADT=dt;
  for(const f of(rp?rpFrame():FT.f)){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
-  if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
+  if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.goldA!==undefined){const g=time-f.goldA;if(g<1.5)o.gold=g<.5?1:1-(g-.5)}if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
   drawFighter(f,o)}
@@ -2740,6 +2796,98 @@ const SUPERS={
  feed(f,o){f.suEnd=2.8;callout(f,'THIS SCENE IS LOSING VIEWERS.');['AD','SKIP IN 5','AD','SKIP IN 4','AD'].forEach((t,i)=>sDrop(f,o.x,o.z,.3+i*.28,{track:1,ox:R(-5,5),oz:R(-5,5),lock:.14,r:10,fall:{fx:'ad',sc:1.6,t:.2},rest:{t:.6},boom:'soft',mc:[.9,.2,.65],pop:t,m:{d:3.8,eff:null,stun:.45,push:0}}));
   later(1.75,()=>{const a=dirTo(f,o),x=o.x+Math.sin(a)*14,z=o.z+Math.cos(a)*14;if(inFloor(FT.stage,x,z,5)){f.x=x;f.z=z;f.yaw=a+3.1416}glowFx(f.x,12,f.z,30,'#e838a8',.3);sHit(f,o,.15,a+3.1416,{pop:'A TWIST',r:18,m:{d:13,push:170,eff:'launch'}})})}};
 function doSuper(f,o){sfx('boom');FT.shake=5;f.suEnd=1.4;SUPERS[f.ch.id](f,o)}
+/* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — Kael's Gilding
+   Kael's super plays the Gilding the way Sootborn shows his memories in a
+   fight: drawn pages, a caption, a line. Then he stands up gold, the gold
+   falls away to the Accredited coat, and he counts ELEVEN. He stays gilded
+   for the rest of the match, at the valve tech's power, with his gilded
+   move set, and he narrates the fight. His next super is ELEVEN again.
+
+   From Sootborn: the Table (a sealed pump room under Tier Six, three lamps
+   off one arm, gold wire, a drip, nine chalk strokes), Ilse Marrin's "Come
+   along, soot. One does not keep the table waiting.", bones / throat / eyes,
+   the burns he would not let her take off his palms, the tall mirror, "a
+   face my own mother would walk past", ELEVEN, and every narration line not
+   marked * below. Lines marked * are new for this game.
+   ===================================================================== */
+const GN={
+ idle:['MY NAME IS KAEL BRENNICK. UP HERE THEY KNOW ME BY ANOTHER.','MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS. I AM AIMING, MARA.',
+  'EVERY NIGHT I WASH THE ACCREDITED OFF MY HANDS AND CHECK THAT THE SOOT IS STILL THERE.','I DID NOT COME UP HERE TO BE KIND.',
+  'YOUR DOORS STOOD OPEN ELEVEN SECONDS. THE WHOLE TIER WATCHED HER WALK. I COUNTED. I HAVE NEVER STOPPED.',
+  'A NAME TRAVELS FAST UP HERE.','THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.'],
+ half:['HE IS AFRAID NOW. NOBODY EVER TAUGHT THEM WHAT TO DO WITH THAT.','I COULD KILL HIM. THAT IS NOT WHAT I CAME UP HERE FOR.'],
+ full:'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.',
+ eleven:['ONE FOR EVERY SECOND.','ELEVEN. FOR THE DOORS. FOR THE WASHER ON HER FINGER.'],
+ edge:'ON THE EDGE. I WORKED A VALVE OVER A NINE FLOOR DROP FOR ELEVEN YEARS.*',
+ edric:'EDRIC SORREL. THE NAME THEY GAVE ME. HE WEARS IT LIKE IT WAS ALWAYS HIS.*',
+ lose:'NOT YET. NOT TODAY.'};
+const nClean=s=>s.replace(/\*$/,'');
+function narr(txt,force){if(!txt)return;const N=FT.narr;if(!force&&N&&time-N.at<N.T*.7)return;FT.narr={txt:nClean(txt),at:time,T:2+txt.length*.05}}
+const isG=f=>f&&f.ch.id==='kaelg';
+/* a gilded hit lands, or gilded Kael takes one */
+function narrHit(att,vic,m,dmg){if(isG(att)&&m&&m.gild){spark(vic.x,14*vic.sc,vic.z,vic.x-att.x,vic.z-att.z,5,'#ffd24a',.8);
+  if(m.nl&&FT.clk>(att.narT||0)&&(!att.nar[m.nm]||Math.random()<.2)){att.nar[m.nm]=1;att.narT=FT.clk+3.5;narr(m.nl)}}
+ if(isG(att)&&!att.nar.half&&vic.hp>0&&vic.hp<vic.max*.5){att.nar.half=1;att.narT=FT.clk+4;narr(pick(GN.half),true)}
+ if(isG(vic)&&dmg>=12&&FT.clk>(vic.narT||0)){vic.narT=FT.clk+5;narr(pick(vic.ch.hurt))}}
+function narrEdge(f){const k=FT.f[1-f.ix];if(isG(k)&&FT.clk>(k.narT||0)&&!k.nar.edge){k.nar.edge=1;k.narT=FT.clk+4;narr(GN.edge)}}
+function narrTick(){if(FT.phase!=='fight')return;for(const f of FT.f){if(!isG(f))continue;const o=FT.f[1-f.ix];
+ if(f.meter>=100&&!f.nar.full){f.nar.full=1;f.narT=FT.clk+4;narr(GN.full)}
+ if(FT.clk>(f.narI||0)){const first=!f.narI;f.narI=FT.clk+R(9,13);if(!first&&FT.clk>(f.narT||0)){f.narT=FT.clk+3;narr(o.ch.id==='edric'&&!f.nar.ed?(f.nar.ed=1,GN.edric):pick(GN.idle))}}}}
+/* ELEVEN: the count, gilded or not */
+function eleven(f,o,t0,gold){const N=['ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN'];
+ later(t0,()=>{const a=dirTo(f,o),x=o.x-Math.sin(a)*15,z=o.z-Math.cos(a)*15;if(inFloor(FT.stage,x,z,5)){f.x=x;f.z=z}glowFx(f.x,12,f.z,30,gold?'#ffd24a':'#ff5a4a',.3)});
+ for(let i=0;i<11;i++)sHit(f,o,t0+.15+i*.15,i*2.2,{pop:N[i],r:16,m:i<10?{d:2.9,stun:.3,push:8}:{d:9,push:170,eff:'launch'}});
+ if(gold)later(t0+.15+10*.15,()=>{for(let i=0;i<3;i++)ringFx(o.x,10,o.z,20+i*16,'#ffd24a',.4+i*.12);spark(o.x,14,o.z,0,0,22,'#ffd24a',1.3)})}
+/* he stands up gold, and the gold falls away to the coat */
+function gildNow(f,o){f.ch=CHX.kaelg;f.sc=FM.kaelg.s;f.gilded=1;f.nar={};f.narI=0;f.goldA=time;f.cd=[0,0];ANIM.delete(f.id);
+ FT.freeze=1.1;FT.frz=f;f.suEnd=f.t+1.1+2.6;sfx('sup');FT.shake=6;
+ for(let i=0;i<4;i++)ringFx(f.x,8+i*6,f.z,24+i*14,'#ffd24a',.5+i*.15);glowFx(f.x,16,f.z,70,'#fff2c0',.5);spark(f.x,16,f.z,0,0,30,'#ffd24a',1.4);
+ narr('A FACE MY OWN MOTHER WOULD WALK PAST.',true);eleven(f,o,.15,true);later(.4,()=>narr(GN.eleven[0],true))}
+SUPERS.kael=function(f,o){f.suEnd=99;callout(f,'THE GILDING',true);FT.cine={k:'gild',t:0,T:6,f,o,done(){gildNow(f,o)}}};
+SUPERS.kaelg=function(f,o){f.suEnd=2.6;callout(f,'ELEVEN. FOR THE DOORS.',true);f.goldA=time-.55;narr(pick(GN.eleven),true);eleven(f,o,.2,true)};
+
+/* ---------- the Gilding, drawn ---------- */
+function circ(x,y,rr,c){hx.fillStyle=c;hx.beginPath();hx.arc(x,y,rr,0,6.2832);hx.fill()}
+function gCap(s,y,sz,bg,fg){const w=Math.min(VW-30,tw(s,sz)+24);r('#120a06',VW/2-w/2-2,y-2,w+4,FSZ[sz]+12);r(bg||'#efe6c8',VW/2-w/2,y,w,FSZ[sz]+8);let z=sz;while(z>1&&tw(s,z)>w-12)z--;text(s,VW/2,y+4+(FSZ[sz]-FSZ[z])/2,z,fg||'#1a1208',null,'center')}
+function gFigure(x,y,s,gf,soot){/* lying on the table, feet left; gf: how far the gold has crept, feet to head */
+ const sk='#d8b090',cl=soot?'#3a3440':'#c8c0b0',G='#e8c25a';const P=[[x-40*s,y-5*s,30*s,8*s,cl],[x-10*s,y-7*s,34*s,11*s,cl],[x-14*s,y-6*s,8*s,9*s,sk]];
+ for(const p of P)r(p[4],p[0],p[1],p[2],p[3]);circ(x+31*s,y-2*s,7*s,sk);r(soot?'#2a2420':'#2a2420',x+33*s,y-9*s,7*s,8*s);
+ if(gf>0){const gw=(80*s)*gf;hx.save();hx.beginPath();hx.rect(x-42*s,y-14*s,gw,26*s);hx.clip();for(const p of P)r(G,p[0],p[1],p[2],p[3]);circ(x+31*s,y-2*s,7*s,G);r('#e9cf7a',x+33*s,y-9*s,7*s,8*s);hx.restore();
+  r('rgba(255,240,180,.8)',x-42*s+gw-1,y-12*s,2,22*s)}}
+function gRoom(px,py,pw,ph,t){r('#0a1416',px,py,pw,ph);hx.fillStyle='#132428';for(let i=0;i<pw;i+=18)hx.fillRect(px+i,py,1,ph*.62);for(let j=0;j<ph*.62;j+=14)hx.fillRect(px,py+j,pw,1);
+ hx.fillStyle='rgba(220,220,200,.55)';for(let i=0;i<9;i++)hx.fillRect(px+pw-70+i*6,py+16,2,16);
+ r('#2a3a3e',px+pw*.5-1,py,2,24);r('#2a3a3e',px+pw*.28,py+24,pw*.44,2);
+ for(let i=0;i<3;i++){const lx=px+pw*(.3+i*.2);r('#3a4a4e',lx-1,py+24,2,10);circ(lx,py+36,4,'#ffe8a0');hx.fillStyle='rgba(255,230,150,'+(.12+.04*Math.sin(t*9+i))+')';hx.beginPath();hx.moveTo(lx-4,py+38);hx.lineTo(lx+4,py+38);hx.lineTo(lx+26,py+ph*.66);hx.lineTo(lx-26,py+ph*.66);hx.fill()}}
+function gTable(px,py,pw,ph){r('#4a4a52',px+pw*.2,py+ph*.66,pw*.6,7);r('#6a6a72',px+pw*.2,py+ph*.66,pw*.6,2);r('#2a2a32',px+pw*.24,py+ph*.66+7,5,ph*.3);r('#2a2a32',px+pw*.76-5,py+ph*.66+7,5,ph*.3)}
+function gMask(x,y,t){r('#1a1a22',x-9,y,18,44);circ(x,y-6,8,'#e8e4d8');circ(x-3,y-7,1.6,'#ffd24a');circ(x+3,y-7,1.6,'#ffd24a');r('#1a1a22',x-9+Math.sin(t*2+x)*1,y+44,18,2)}
+function gFace(x,y,s,gold){circ(x,y,22*s,'#d8b090');r(gold?'#e9cf7a':'#2a2420',x-22*s,y-26*s,44*s,14*s);for(let i=0;i<5;i++){hx.fillStyle=gold?'#e9cf7a':'#2a2420';hx.beginPath();hx.moveTo(x-20*s+i*10*s,y-20*s);hx.lineTo(x-15*s+i*10*s,y-34*s);hx.lineTo(x-10*s+i*10*s,y-20*s);hx.fill()}
+ if(gold){r('#2a2420',x+4*s,y-30*s,6*s,16*s);r('#3a3440',x-22*s,y-12*s,44*s,4*s);r('#e8c25a',x-3*s,y-12*s,6*s,4*s)}
+ const ec=gold?'#ffd24a':'#120a10';r(ec,x-10*s,y-4*s,5*s,6*s);r(ec,x+5*s,y-4*s,5*s,6*s);r('#3a3038',x-14*s,y+6*s,6*s,3*s);if(gold)r('#b86a5a',x+13*s,y-6*s,2*s,10*s);r('#6a2a28',x-5*s,y+10*s,10*s,2*s);
+ r(gold?'#efe8d4':'#3a3440',x-26*s,y+22*s,52*s,20*s);if(gold){r('#e8c25a',x-26*s,y+22*s,52*s,3*s);circ(x,y+30*s,3*s,'#c8a45a')}}
+function drawGild(C){const t=C.t,cx=VW/2,pw=Math.min(VW-40,440),ph=Math.min(170,VH-110),px=cx-pw/2,py=56,PG=[0,1.15,2.3,3.45,4.6,6],pg=PG.findIndex((s,i)=>t>=s&&t<PG[i+1]),u=(t-PG[pg])/(PG[pg+1]-PG[pg]);
+ const fade=t>C.T-.4?(C.T-t)/.4:1;hx.globalAlpha=fade;r('#050302',0,0,VW,VH);r('#1a120a',px-4,py-4,pw+8,ph+8);r('#e8c25a',px-2,py-2,pw+4,ph+4);hx.save();hx.beginPath();hx.rect(px,py,pw,ph);hx.clip();
+ if(pg===0){gRoom(px,py,pw,ph,t);gTable(px,py,pw,ph);gFigure(cx,py+ph*.66,1.15,0,true)}
+ else if(pg===1){gRoom(px,py,pw,ph,t);gMask(px+pw*.26,py+ph*.3,t);gMask(px+pw*.74,py+ph*.3,t);gTable(px,py,pw,ph);gFigure(cx,py+ph*.66,1.15,.08,true);r('#e8c25a',cx+20,py+24,2,ph*.66-30)}
+ else if(pg===2){r('#0a1416',px,py,pw,ph);gFigure(cx-10,py+ph*.62,2.2,Math.min(1,u*1.15),true);r('#e8c25a',cx+50,py,2,ph*.62-18);circ(cx+50,py+ph*.62-18+((t*60)%12),2.5,'#ffd24a');
+  circ(px+40,py+40,16,'#8a6a2a');circ(px+40,py+40,12,'#e8c25a');circ(px+40,py+40,4,'#3a2a10')}
+ else if(pg===3){r('#0a1416',px,py,pw,ph);for(const s of[-1,1]){const hx0=cx+s*62;r('#e8c25a',hx0-14,py+ph*.62,28,ph*.4);r('#fff2c0',hx0-14,py+ph*.62,28,2);hx.fillStyle='#d8b090';hx.beginPath();hx.ellipse(hx0,py+ph*.5,30,24,0,0,6.2832);hx.fill();
+   for(let k=0;k<4;k++)r('#9a4a38',hx0-20+k*11,py+ph*.36+(k%2)*6,4,26);r('#e8c25a',hx0-30,py+ph*.62-4,60,4)}}
+ else{r('#0a1416',px,py,pw,ph);const mw=Math.min(150,pw*.4),mx=cx-mw/2,my=py+10,mh=ph-20;r('#8a6a2a',mx-6,my-6,mw+12,mh+12);r('#e8c25a',mx-3,my-3,mw+6,mh+6);r('#1a2428',mx,my,mw,mh);
+  const k=clamp((u-.25)*2.2,0,1);hx.save();hx.beginPath();hx.rect(mx,my,mw,mh);hx.clip();gFace(cx,my+mh*.42,mh/150,false);hx.beginPath();hx.rect(mx,my,mw*k,mh);hx.clip();gFace(cx,my+mh*.42,mh/150,true);hx.restore();if(k>0&&k<1)r('rgba(255,240,180,.9)',mx+mw*k-1,my,2,mh)}
+ hx.restore();
+ const pt=t-PG[pg];if(pt<.16){r('#efe6c8',px+pw*(1-pt/.16),py,pw*pt/.16,ph)}
+ if(pg===0){gCap('HALF A YEAR AFTER THE FURNACE',18,2);gCap('A SEALED PUMP ROOM UNDER TIER SIX. THE TABLE.',py+ph+12,2)}
+ else if(pg===1){gCap('ILSE MARRIN',18,1,'#e8c25a');gCap('"COME ALONG, SOOT. ONE DOES NOT KEEP THE TABLE WAITING."',py+ph+12,2)}
+ else if(pg===2){gCap('THE GILDING',18,2,'#e8c25a');gCap('BONES. THROAT. EYES.',py+ph+12,3)}
+ else if(pg===3){gCap('THE GILDING',18,2,'#e8c25a');gCap('SHE WOULD HAVE TAKEN THE BURNS OFF HIS PALMS. HE SAID NO.',py+ph+12,2)}
+ else{gCap('KAEL BRENNICK',18,2,'#e8c25a');gCap('"A FACE MY OWN MOTHER WOULD WALK PAST."',py+ph+12,2)}
+ hx.globalAlpha=1;
+ if(!C.pg||C.pg!==pg+1){C.pg=pg+1;sfx(pg?'gi':'sup')}}
+/* his narration, as a Sootborn caption */
+function narrHud(){const N=FT.narr;if(!N||FT.cine)return;const e=time-N.at;if(e>N.T){FT.narr=null;return}const w=Math.min(VW-60,430),L=wrapPx(N.txt,w-58,2).slice(0,3),h=L.length*14+10,x=VW/2-w/2,y=62;
+ hx.globalAlpha=Math.min(1,e*6,(N.T-e)*3);r('#120a06',x-2,y-2,w+4,h+4);r('#efe6c8',x,y,w,h);r('#e8c25a',x,y,42,h);text('KAEL',x+21,y+h/2-6,1,'#1a1208',null,'center');
+ const n=Math.floor(e*70);let k=0;L.forEach((l,i)=>{const s=l.slice(0,Math.max(0,n-k));k+=l.length+1;if(s)text(s,x+50,y+5+i*14,2,'#1a1208',null)});hx.globalAlpha=1}
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */
@@ -3018,12 +3166,12 @@ function drawFightHud(){if(!FT.f.length)return;const cx=VW/2,bw=cx-30,train=FT.c
  if(train&&!G.pause){ctext('{start}: MOVE LIST, COMBO TRIALS, DUMMY SETTINGS',VH-28,1,'#a8a0c0');trialHud();tapeHud()}
  if(FT.cfg.party&&FT.phase!=='intro'&&!FT.cine)partyHud();if(FT.hzL&&!FT.cine){hx.globalAlpha=Math.min(1,FT.hzL.t*2);ctext(FT.hzL.txt,62,2,(time*6|0)%2?'#ff7a6b':'#ffd94d');hx.globalAlpha=1}if(FT.phase==='replay'&&(time*2|0)%2)text('REPLAY',14,62,3,'#ff4a4a');
  if(FT.cfg.gc&&!FT.cine)gcHud();if(FT.cfg.team)teamHud();if(FT.cfg.mode==='tour'&&!FT.cine)tourHud();
- if(FT.cine)drawCine()}
+ narrHud();if(FT.cine)drawCine()}
 
 /* HASBARA's screens, after Knockout's: the command desk, then the mind. The words on the screens are Knockout's
    (IDF HASBARA DESK, TARGET, THREAD, TALKING PTS, POSTING..., SHIFTING, SENT!, WAIT..., WHO IS THE BAD GUY?,
    MIND: RECALIBRATED). INSTALLING NARRATIVE and the talking points under it are new; the points are Zeke's. */
-function drawCine(){const C=FT.cine,t=C.t,v=C.o,f=C.f,cx=VW/2,D=1.75;
+function drawCine(){const C=FT.cine,t=C.t,v=C.o,f=C.f,cx=VW/2,D=1.75;if(C.k==='gild'){drawGild(C);return}
  if(t<D){const k=t/D;r('#070a10',0,0,VW,VH);r('#0c1622',16,24,VW-32,58);for(let i=0;i*19<VW-32;i++)r('#12304a',16+i*19,24,1,58);for(let j=0;j<4;j++)r('#12304a',16,24+j*15,VW-32,1);
   for(let i=0;i<16;i++)if(((t*5+i)|0)%2)r('#40ff90',26+(i*37)%(VW-56),28+(i*17)%48,2,2);ctext('COMMAND',10,1,'#4a8a7a');
   const mw=Math.min(118,(VW-40)/3),mh=94,my=96,gap=(VW-3*mw)/4;
@@ -3404,8 +3552,8 @@ function rpCam(){const F=rpFrame(),L=F[1-FT.winner],W=F[FT.winner],u=FT.rp/FT.re
 /* ---------------- records ---------------- */
 function recOf(id){const S=SET.st||(SET.st={});return S[id]||(S[id]=[0,0])}
 function recMatch(w){if(FT.cfg.mode==='train'||FT.cfg.mode==='party')return;let any=false;/* player 1's side goes to the profile in seat 1 (SET mirrors it); player 2's goes to seat 2's profile, or nowhere for a guest */
- const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
- if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.id]||(S[f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
+ const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.form||f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
+ if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.form||f1.ch.id]||(S[f1.ch.form||f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
  if(any){seatLast();saveSet()}}
 function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
  if(any.back||any.start||any.ok){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='rec')}}
@@ -3443,7 +3591,7 @@ const seatKb2=()=>G.seat.some(s=>s.dev===DEV.kb2);
 function seatDev(i,m){const s=G.seat[i];if(!s.dev||!s.dev.live)return null;if(i===0)return s.dev;return m==='vs'||m==='team'||m==='party'||m==='tour'?s.dev:null}
 function seatLab(i,dev){const s=G.seat[i];return(i?'2P':'1P')+(s.pf&&s.dev===dev?' '+pfName(s.pf):'')}
 function seatCur(i){const s=G.seat[i],id=s.pf&&s.pf.last;if(id)for(let k=0;k<4*GCOLS;k++){const c=cellCh(k);if(c&&c.id===id)return k}return i?10:0}
-function seatLast(){for(let i=0;i<2;i++){const s=G.seat[i],f=FT.f[i];if(s.pf&&f&&f.ctl.type==='dev'&&f.ctl.dev===s.dev)s.pf.last=f.ch.id}}
+function seatLast(){for(let i=0;i<2;i++){const s=G.seat[i],f=FT.f[i];if(s.pf&&f&&f.ctl.type==='dev'&&f.ctl.dev===s.dev)s.pf.last=f.ch.form||f.ch.id}}
 /* ---------- WHO IS PLAYING ---------- */
 const whoAt=s=>Object.values(G.who.m).find(e=>e.side===s);
 function whoFree(e,want){const P=SET.pf,tk=i=>i>=0&&i<P.length&&Object.values(G.who.m).some(o=>o!==e&&o.side>=0&&o.pi===i);if(want>=0&&want<P.length&&!tk(want))return want;return-1}

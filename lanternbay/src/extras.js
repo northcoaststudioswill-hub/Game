@@ -53,8 +53,8 @@ function rpCam(){const F=rpFrame(),L=F[1-FT.winner],W=F[FT.winner],u=FT.rp/FT.re
 /* ---------------- records ---------------- */
 function recOf(id){const S=SET.st||(SET.st={});return S[id]||(S[id]=[0,0])}
 function recMatch(w){if(FT.cfg.mode==='train'||FT.cfg.mode==='party')return;let any=false;/* player 1's side goes to the profile in seat 1 (SET mirrors it); player 2's goes to seat 2's profile, or nowhere for a guest */
- const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
- if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.id]||(S[f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
+ const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.form||f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
+ if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.form||f1.ch.id]||(S[f1.ch.form||f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
  if(any){seatLast();saveSet()}}
 function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
  if(any.back||any.start||any.ok){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='rec')}}

@@ -24,7 +24,7 @@ const seatKb2=()=>G.seat.some(s=>s.dev===DEV.kb2);
 function seatDev(i,m){const s=G.seat[i];if(!s.dev||!s.dev.live)return null;if(i===0)return s.dev;return m==='vs'||m==='team'||m==='party'||m==='tour'?s.dev:null}
 function seatLab(i,dev){const s=G.seat[i];return(i?'2P':'1P')+(s.pf&&s.dev===dev?' '+pfName(s.pf):'')}
 function seatCur(i){const s=G.seat[i],id=s.pf&&s.pf.last;if(id)for(let k=0;k<4*GCOLS;k++){const c=cellCh(k);if(c&&c.id===id)return k}return i?10:0}
-function seatLast(){for(let i=0;i<2;i++){const s=G.seat[i],f=FT.f[i];if(s.pf&&f&&f.ctl.type==='dev'&&f.ctl.dev===s.dev)s.pf.last=f.ch.id}}
+function seatLast(){for(let i=0;i<2;i++){const s=G.seat[i],f=FT.f[i];if(s.pf&&f&&f.ctl.type==='dev'&&f.ctl.dev===s.dev)s.pf.last=f.ch.form||f.ch.id}}
 /* ---------- WHO IS PLAYING ---------- */
 const whoAt=s=>Object.values(G.who.m).find(e=>e.side===s);
 function whoFree(e,want){const P=SET.pf,tk=i=>i>=0&&i<P.length&&Object.values(G.who.m).some(o=>o!==e&&o.side>=0&&o.pi===i);if(want>=0&&want<P.length&&!tk(want))return want;return-1}

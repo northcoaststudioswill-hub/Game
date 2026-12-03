@@ -231,12 +231,12 @@ function drawFightHud(){if(!FT.f.length)return;const cx=VW/2,bw=cx-30,train=FT.c
  if(train&&!G.pause){ctext('{start}: MOVE LIST, COMBO TRIALS, DUMMY SETTINGS',VH-28,1,'#a8a0c0');trialHud();tapeHud()}
  if(FT.cfg.party&&FT.phase!=='intro'&&!FT.cine)partyHud();if(FT.hzL&&!FT.cine){hx.globalAlpha=Math.min(1,FT.hzL.t*2);ctext(FT.hzL.txt,62,2,(time*6|0)%2?'#ff7a6b':'#ffd94d');hx.globalAlpha=1}if(FT.phase==='replay'&&(time*2|0)%2)text('REPLAY',14,62,3,'#ff4a4a');
  if(FT.cfg.gc&&!FT.cine)gcHud();if(FT.cfg.team)teamHud();if(FT.cfg.mode==='tour'&&!FT.cine)tourHud();
- if(FT.cine)drawCine()}
+ narrHud();if(FT.cine)drawCine()}
 
 /* HASBARA's screens, after Knockout's: the command desk, then the mind. The words on the screens are Knockout's
    (IDF HASBARA DESK, TARGET, THREAD, TALKING PTS, POSTING..., SHIFTING, SENT!, WAIT..., WHO IS THE BAD GUY?,
    MIND: RECALIBRATED). INSTALLING NARRATIVE and the talking points under it are new; the points are Zeke's. */
-function drawCine(){const C=FT.cine,t=C.t,v=C.o,f=C.f,cx=VW/2,D=1.75;
+function drawCine(){const C=FT.cine,t=C.t,v=C.o,f=C.f,cx=VW/2,D=1.75;if(C.k==='gild'){drawGild(C);return}
  if(t<D){const k=t/D;r('#070a10',0,0,VW,VH);r('#0c1622',16,24,VW-32,58);for(let i=0;i*19<VW-32;i++)r('#12304a',16+i*19,24,1,58);for(let j=0;j<4;j++)r('#12304a',16,24+j*15,VW-32,1);
   for(let i=0;i<16;i++)if(((t*5+i)|0)%2)r('#40ff90',26+(i*37)%(VW-56),28+(i*17)%48,2,2);ctext('COMMAND',10,1,'#4a8a7a');
   const mw=Math.min(118,(VW-40)/3),mh=94,my=96,gap=(VW-3*mw)/4;
