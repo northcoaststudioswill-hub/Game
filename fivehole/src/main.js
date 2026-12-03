@@ -17,7 +17,7 @@ function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&G
  hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);HIT.length=0;hx.globalAlpha=1;
  if(SCR==='title')drawTitle();else if(SHOW||SCR==='who'){}else if(SCR==='hub')drawHubHud();else if(GM)drawMatchHud(paused?0:dt);
  if(top)drawMenu(top,true);
- TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;panel((VW-w)/2,40+i*19,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,43+i*19,2,w-10,t.c,'center');hx.globalAlpha=1});
+ TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();document.body.classList.toggle('play',inPlay())}
 function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;
  pollInput(dt);for(const b of BTN)if(IN.pr[b])PEND[b]=true;

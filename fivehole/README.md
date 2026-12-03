@@ -6,6 +6,21 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.3.0 — the loop, checked against ON TWO and GOT NEXT
+
+Loop: title (CONTINUE / NEW PLAYER) -> build or pick -> the Pond -> a door -> HOW HARD / WHERE / BET / LAST CALL ->
+draft against the other captain -> game -> pay, grade, box score, RUN IT BACK -> back out of the same door -> spend -> rank up.
+
+- From ON TWO: HOW HARD (Rookie x0.7 / Pro / Legend x1.5 pay, AI and opponents scale), alternating draft from one
+  shared group on the boards (you pick, their captain picks, AUTO available), bets pay more the bigger they are
+  (x1.5 / x2 / x2.5 / x3), puck of the game, records.
+- From GOT NEXT: title Continue / New player, RUN ONE NOW for a first-timer with button hints during the first game,
+  "WIN ≈ HC · Respect" on the setup panel, your line grades you A–F (A +60, B +35, C +15), box score, one daily event
+  the same for everyone (Payday, Big Crowd, Ruckus Night, Breakaway Day, Bad Blood, Vern's sale, Open Cup),
+  Shootout medals, auto-pause when the tab is hidden, you come back out of the door you went in by.
+- Not carried over (deliberately, so far): homies / crews, crib, drip closet beyond sticks and cellys, drills board,
+  local two-pad head to head, play calls for your line.
+
 ## v0.2.0
 
 - **Gloves off**: flatten the same skater twice and they may come looking for you. A close-up scrap in the
