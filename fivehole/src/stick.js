@@ -11,7 +11,6 @@
    ===================================================================== */
 const RSG={w:0,armed:true,nz:0};
 const twoStick=()=>S.set.ctl!==1;
-function camDir(x,y){const m=camMode(),d=GM?myDir():1;return m?[-y*d,x*d]:[x*d,y*d]}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2,side=Math.abs(rx)>.6&&Math.abs(rx)>=Math.abs(ry)*1.2?sgn(rx):0;
  if(m<.3){R.nz+=dt;R.armed=true;if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}}else R.nz=0;

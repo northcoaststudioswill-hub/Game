@@ -193,7 +193,7 @@ function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);set
 function flat(x,z,w,d,c,a){mPush();mT(x,.22,z);mS(w,.1,d);draw(MESH.cube,{c,unlit:true});mPop()}
 function drawRink(o){o=o||{};const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
  draw(V.mesh);
- draw(RK.ice,{c:V.ice});
+ mPush();mT(0,.1,0);draw(RK.ice,{c:V.ice});mPop(); /* a hair above the floor, or the two fight from the low camera */
  if(!o.plain){flat(0,0,2.2,RZ*2-2,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
   for(const c of[[0,0,22,blue],[-86,-38,17,red],[-86,38,17,red],[86,-38,17,red],[86,38,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}
   for(const s of[-1,1]){mPush();mT(s*GX,.25,0);mRY(s>0?3.1416:0);mS(15,1,17);draw(RK.half,{c:[.45,.7,1],unlit:true});mPop()}}

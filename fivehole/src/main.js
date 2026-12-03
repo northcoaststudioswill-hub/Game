@@ -28,7 +28,7 @@ function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts
 function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
  glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();useVenue('dome');netInit();requestAnimationFrame(frame)}
 /* test hooks: only when a robot is driving */
-if(navigator.webdriver)window.__fh={get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
+if(navigator.webdriver)window.__fh={CAMT,get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
  step(n,dt){for(let i=0;i<(n||1);i++){time+=dt||DT;step(dt||DT)}},render(){render(DT)},
  start(o){startGame(o)},hub(){enterHub()},pick(id){S.ch=id;S.side=CHX[id].side;S.name=CHX[id].n.slice(0,10)},
  auto(){for(const p of GM.P)if(p.human==='local'){p.human=null;p.wasYou=1}},

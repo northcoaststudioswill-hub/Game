@@ -6,6 +6,18 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.5.0 — the GOT NEXT camera
+
+The camera now sits behind your skater and looks up the ice at the net you shoot on, in both phone orientations,
+the way GOT NEXT's match camera works: it follows you, leans 25–42 % toward the puck (more on a shot or a loose
+puck), leads your skating a little, the aim point never jumps, it drops back if the puck gets behind you, pushes in
+a touch on a rush and in slow motion, and pushes in on the scorer after a goal. Up on the left stick is always up
+the ice. Online, each player sees it from their own end. The Pond is a third-person chase camera that swings round
+behind you as you skate. Options > CAMERA: FOLLOW YOU (default) / TV (SIDE ON) / HIGH UP-ICE (the two old ones);
+saves from before this version are put on FOLLOW YOU once.
+
+Rig numbers (AI playing your skater, a full game): you on screen 100 % of live play, puck 98 % in both orientations.
+
 ## v0.4.0 — two sticks
 
 The default controls are now two sticks, modelled on the Skill Stick scheme in EA's NHL games: the left stick is
@@ -86,8 +98,8 @@ draft against the other captain -> game -> pay, grade, box score, RUN IT BACK ->
 | Super (meter full) | SUPER | I | LB / LT |
 | Menu | MENU | Enter | Start |
 
-Phone held tall: the camera looks up-ice and the controls sit on a deck underneath.
-Phone held wide: TV side-on camera. Options → CAMERA overrides.
+Phone held tall: the controls sit on a deck underneath the picture. The camera is behind your skater either way;
+Options → CAMERA has the old side-on and high cameras.
 
 ## Building
 

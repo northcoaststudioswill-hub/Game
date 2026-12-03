@@ -16,7 +16,7 @@ function mkGoalie(team,ch){return{team,ch:skCh(ch,'goal'),id:'gk'+team,x:-tdir(t
 function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
  GM={cfg,md,tier:T,ruckus:!!md.ruckus,to:md.to,P:[],G:[],score:[0,0],phase:'intro',pt:0,t:0,ev:[],evn:0,pw:[],pwT:6,streak:{id:-1,n:0},slow:0,shake:0,you:-1,
   puck:{x:0,z:0,y:0,vx:0,vz:0,vy:0,own:null,gown:null,last:null,lastTeam:-1,to:null,toT:0,hot:false,sup:false,low:false,onet:false,noPick:null,noT:0,tested:false,shooter:null,px:0,pz:0,trail:[]},
-  so:cfg.mode==='so'?{n:0,goals:0,t:0,done:false}:null,cam:{x:0,z:0,k:0},gkq:[clamp(T.ai,.6,1),T.ai],over:null,goalT:0,net:cfg.net||null,ai:T.ai,cheer:0};
+  so:cfg.mode==='so'?{n:0,goals:0,t:0,done:false}:null,cam:{x:0,z:0,k:0,ldx:0,ldz:0,drv:0,hz:0,hq:null,init:0,fs:0,rear:0},gkq:[clamp(T.ai,.6,1),T.ai],over:null,goalT:0,net:cfg.net||null,ai:T.ai,cheer:0};
  let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);GM.P.push(p);if(sp.human==='local')GM.you=p.i});
  for(let t=0;t<2;t++)GM.G.push(cfg.goalies[t]?mkGoalie(t,CHX[cfg.goalies[t]]||CHX.merv):null);
  if(cfg.lad!==undefined)GM.ai=clamp(.4+cfg.lad*.11,.3,1.05),GM.gkq=[.9,clamp(.6+cfg.lad*.07,.5,1)];
@@ -139,7 +139,7 @@ function take(p){const pk=GM.puck,pass_=pk.to===p&&pk.last&&pk.last!==p;
  if(pass_){p.recvAt=GM.t;if(p.in.bHeld&&GM.phase==='live'){p.aimZ=aimZ(p);shoot(p,.72,true)}}}
 function goal(team){if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
   pk.x=0;pk.z=GM.cfg.mode==='hub'?10:0;pk.y=0;pk.vx=pk.vz=pk.vy=0;pk.hot=false;pk.sup=false;pk.own=null;pk.gown=null;return}
- const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;
+ const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;
  pk.vx*=.1;pk.vz*=.1;pk.hot=false;fxs('horn');fxs('crowd');
  if(GM.so){GM.so.goals++;call('GOAL!',GM.so.goals+' FOR '+(GM.so.n+1),'#58d078',1);for(const p of GM.P){p.st='celeb';p.t=0}return}
  let kind='goal';const g=GM.G[1-team];
@@ -232,15 +232,54 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.slow>0){G.slow-=dt;dt*=.3}G.t+=
  for(const g of G.G)if(g){for(const p of B){const dx=p.x-g.x,dz=p.z-g.z,l=hyp(dx,dz);if(l<10&&l>.01){p.x=g.x+dx/l*10;p.z=g.z+dz/l*10}}stepGoalie(g,dt)}
  stepPuck(dt);if(G.ruckus&&G.phase==='live')stepPower(dt);
  if(G.cfg.mode==='fs'&&G.phase==='live'&&!pk.own&&!pk.gown&&Math.abs(pk.x)>GX+1&&hyp(pk.vx,pk.vz)<20){pk.x=0;pk.z=0;pk.vx=pk.vz=0}
- /* camera follows the puck, leaning toward your player */
- const y=G.P[G.you],fx=y?pk.x*.7+y.x*.3:pk.x,fz=y?pk.z*.7+y.z*.3:pk.z,k=Math.min(1,dt*3.2);G.cam.x+=(fx-G.cam.x)*k;G.cam.z+=(fz-G.cam.z)*k}
-/* which way is up on screen: 0 side-on (TV), 1 behind your net looking up ice */
-function camMode(){const c=S.set.cam;return c===1?0:c===2?1:(portrait?1:0)}
+ /* the camera */
+ camStep(dt)}
+/* =====================================================================
+   The camera. GOT NEXT's: it sits behind your skater and looks up the ice
+   at the net you shoot on. It follows YOU, leans toward the puck (more on a
+   shot or a loose puck), leads the skating a little, and never jumps.
+   0 = TV side-on (the old one), 1 = follow (default), 2 = high and fixed.
+   ===================================================================== */
+const CAMT={b:100,u:55,a:30,y:6,f:.9,tb:8,tu:6,ta:4,ty:-3,tf:.24};
+function camMode(){if(GM&&GM.cfg.mode==='hub')return 1;const c=S.set.cam;return c===1?0:c===2?2:1}
 function myDir(){const y=GM&&GM.P[GM.you];return y?tdir(y.team):1}
-function stickWorld(){const m=camMode(),d=GM?myDir():1;return m?[-IN.my*d,IN.mx*d]:[IN.mx*d,IN.my*d]}
-function matchCam(){if(GM.fight){fightCam();return}const G=GM,m=camMode(),d=myDir(),sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*4:0;
- if(m){const cx=clamp(G.cam.x,-RX+40,RX-40),z=G.cam.z*.55;const back=portrait?150:128,up=portrait?150:104;setCam([cx-d*back+sh,up,z],[cx+d*30,0,z*.9],portrait?.86:.72)}
- else{const cx=clamp(G.cam.x,-RX+70,RX-70),wide=RN.asp<1.5?1.28:1;setCam([cx+sh,128*wide,d*176*wide],[cx,0,d*12],.62)}}
+/* the direction on the ice that is "up" on the screen */
+function camFwd(){if(GM&&GM.cfg.mode==='hub'){const a=GM.cam.yaw||0;return[Math.sin(a),Math.cos(a)]}const d=GM?myDir():1;return camMode()===0?[0,-d]:[d,0]}
+function camDir(x,y){const f=camFwd();return[-y*f[0]-x*f[1],-y*f[1]+x*f[0]]}
+function stickWorld(){return camDir(IN.mx,IN.my)}
+function camStep(dt){const G=GM,C=G.cam,pk=G.puck,y=G.P[G.you],me=y&&!(y.box>0)?y:null,hub=G.cfg.mode==='hub',m=camMode(),d=myDir();
+ if(m!==1){const fx=y?pk.x*.7+y.x*.3:pk.x,fz=y?pk.z*.7+y.z*.3:pk.z,k=Math.min(1,dt*3.2);C.x+=(fx-C.x)*k;C.z+=(fz-C.z)*k;C.init=0;return}
+ const tall=clamp((1.7-RN.asp)/.8,0,1),T=CAMT,BK=T.b+tall*T.tb,UP=T.u+tall*T.tu,AH=T.a+tall*T.ta,LY=T.y+tall*T.ty,ke=1-Math.exp(-4*dt),kl=1-Math.exp(-5*dt);
+ let ex,ey,ez,lx,ly,lz,fov=T.f+tall*T.tf;
+ if(hub&&me){
+  /* the pond: a lazy chase camera. Skate across it and it swings round behind you; skate at it and it backs away. */
+  if(C.yaw===undefined)C.yaw=me.yaw||0;const f=[Math.sin(C.yaw),Math.cos(C.yaw)],lat=-me.vx*f[1]+me.vz*f[0];C.yaw-=clamp(lat/60,-1,1)*1.1*dt;
+  const back=BK*.9,up=UP*.9;C.x=me.x;C.z=me.z;
+  ex=me.x-f[0]*back;ez=me.z-f[1]*back;ey=up;lx=me.x+f[0]*AH;lz=me.z+f[1]*AH;ly=LY}
+ else{
+  let fs,fz,rear;
+  if(me){const loose=!pk.own&&!pk.gown,wb=pk.hot?.42:loose?.38:.25,mv=pk.own||me,k=1-Math.exp(-2.2*dt);
+   C.ldx+=(clamp(mv.vx*.14,-9,9)-C.ldx)*k;C.ldz+=(clamp(mv.vz*.14,-9,9)-C.ldz)*k;
+   fs=(me.x+(pk.x-me.x)*wb*.8+C.ldx)*d;fz=me.z+(pk.z-me.z)*wb+C.ldz;rear=Math.min(fs,me.x*d+6,pk.x*d+10)}
+  else{fs=pk.x*d;fz=pk.z;rear=fs}
+  /* the aim never jumps: a long pass or a turnover glides over */
+  if(C.init){const dx=fs-C.fs,dz=fz-C.z,l=hyp(dx,dz),mx=170*dt;if(l>mx){fs=C.fs+dx/l*mx;fz=C.z+dz/l*mx}const dr=rear-C.rear,mr=210*dt;rear=C.rear+clamp(dr,-mr,mr)}
+  C.fs=fs;C.z=fz;C.x=fs*d;C.rear=rear;
+  const back=BK,up=UP,rush=me&&pk.own===me&&me.in&&me.in.turbo&&fs>30?1:0;C.drv+=(rush-C.drv)*(1-Math.exp(-3*dt));
+  const es=Math.max(rear-back,-RX-22);
+  ex=es*d;ez=fz*.62;ey=up+clamp((GX-fs)*.035,0,9)+(es-(rear-back))*.45;
+  lx=(Math.max(fs,rear)+AH)*d;lz=fz*.5;ly=LY;
+  fov-=(G.slow>0?.12:0)+C.drv*.05}
+ if(!C.init){C.init=1;C.ex=ex;C.ey=ey;C.ez=ez;C.lx=lx;C.ly=ly;C.lz=lz;C.fov=fov}
+ C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov+=(fov-C.fov)*(1-Math.exp(-9*dt));
+ /* a goal: push in on whoever scored it, from where the camera already is */
+ const q=G.phase==='goal'&&!G.so?G.hl:null,ht=q?clamp(Math.min(G.pt/.45,(2.9-G.pt)/.5),0,1):0;C.hz+=(ht-C.hz)*(1-Math.exp(-7*dt));C.hq=q||C.hq}
+function matchCam(){const G=GM,C=G.cam,m=camMode(),d=myDir();if(G.fight){fightCam();return}const sh=G.shake>0&&S.set.shake?rnd(-1,1)*G.shake*(m===1?2.2:4):0;
+ if(m===2){const cx=clamp(C.x,-RX+40,RX-40),z=C.z*.55;const back=portrait?150:128,up=portrait?150:104;setCam([cx-d*back+sh,up,z],[cx+d*30,0,z*.9],portrait?.86:.72)}
+ else if(m===0){const cx=clamp(C.x,-RX+70,RX-70),wide=RN.asp<1.5?1.28:1;setCam([cx+sh,128*wide,d*176*wide],[cx,0,d*12],.62)}
+ else{if(!C.init)camStep(0);let e=[C.ex+sh,C.ey+sh*.6,C.ez],l=[C.lx,C.ly,C.lz],fov=C.fov;const hz=C.hz*C.hz*(3-2*C.hz),q=C.hq;
+  if(hz>.002&&q){const dx=e[0]-q.x,dz=e[2]-q.z,n=hyp(dx,dz)||1,r=portrait?78:72,t=[q.x+dx/n*r,42,q.z+dz/n*r];for(let i=0;i<3;i++)e[i]+=(t[i]-e[i])*hz;l=[l[0]+(q.x-l[0])*hz,l[1]+(12-l[1])*hz,l[2]+(q.z-l[2])*hz];fov-=hz*.16}
+  setCam(e,l,fov)}}
 function drawPuck(){const pk=GM.puck;mPush();mT(pk.x,pk.y+.2,pk.z);draw(RK.puck);mPop();shadow(pk.x,pk.z,1.9,.3);
  if(pk.sup||pk.trail.length>1){const T=pk.trail,c=pk.sup?[1,.6,.15]:[1,1,1];for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],k=i/T.length;ribbon([a[0],a[1]+1.4*k,a[2]],[a[0],a[1]-1,a[2]],[b[0],b[1]-1,b[2]],[b[0],b[1]+1.4*k,b[2]],shade(c,k*.2),shade(c,k*.2),shade(c,k*.7),shade(c,k*.7))}
   if(pk.sup)sprite(pk.x,pk.y+2,pk.z,16,[1,.7,.2],.9,true)}}

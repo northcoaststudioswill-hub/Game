@@ -98,7 +98,7 @@ function netGuestStep(dt){const G=GM,pk=G.puck,y=G.P[G.you];G.t+=dt;G.pt+=dt;NET
  if(y&&twoStick()&&!MENUS.length){const d0=y.drawAt;if(pk.own!==y&&IN.pr.sup)C[1]++;stickGesture(y,gi,dt);if(gi.a){C[0]++;gi.a=false}if(gi.bDown){C[1]++;gi.bDown=false}if(gi.sp){C[2]++;gi.sp=false;NET.gdk=gi.dkDir|0;NET.gck=[gi.ckx||0,gi.ckz||0];NET.gdt=.25}if(gi.wrist){C[4]++;gi.wrist=false}if(gi.fake){C[5]++;gi.fake=false}if(gi.slap){NET.gsl=.25;gi.slap=false}if(y.drawAt!==d0){C[6]++}gi.dkDir=0;gi.ckx=gi.ckz=0}
  if(NET.gdt>0)NET.gdt-=dt;else{NET.gdk=0;NET.gck=[0,0]}if(NET.gsl>0)NET.gsl-=dt;
  if(NET.st<=0&&NET.g){NET.st=1/15;const w=MENUS.length?[0,0]:stickWorld();try{NET.g.presence({i:[Math.round(w[0]*100),Math.round(w[1]*100),(IN.cur.dash?1:0)|(gi.bHeld?2:0)|(NET.gsl>0?4:0),C[0],C[1],C[2],C[3],C[4],C[5],NET.gdk|0,Math.round((NET.gck?NET.gck[0]:0)*100),Math.round((NET.gck?NET.gck[1]:0)*100),C[6]]})}catch(e){}}
- const fx=y?pk.x*.7+y.x*.3:pk.x,fz=y?pk.z*.7+y.z*.3:pk.z,ck=Math.min(1,dt*3.2);G.cam.x+=(fx-G.cam.x)*ck;G.cam.z+=(fz-G.cam.z)*ck;
+ camStep(dt);
  if(G.phase==='over'&&G.over&&G.pt>3.4&&!G.done){G.done=true;matchDone();return}
  if(NET.lag>10&&!G.done){G.done=true;toast('THE HOST LEFT THE ICE','#e84a5f');netLeave();enterHub()}}
 /* ---- the Link station ---- */
