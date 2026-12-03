@@ -46,16 +46,14 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 
 ## Known rough edges
 
-- **Phone portrait text in choice lists is small.** Readable, not comfortable.
-- **A signpost's name tag can draw over the party panel** when the sign sits behind it on screen (seen once, with THE SOUTH ROAD).
-- **The fight tutorial line says "A AIMS" even on keyboard**, where the key is SPACE.
+Fixed since the first version of this sheet: phone dialog text is larger; sign labels stay off the HUD; the fight tutorial names the right keys; each of the ten says plainly that they have a job when they throw in with you; the chance roll was verified with a mocked clock; the bible doc is up to date.
+
+Still open:
+
+- **Balance is by numbers, not by play.** The four regulars and the four neighbour trades were compared stat by stat against the main six and their supers and top moves were raised to match. An attempt to measure it by auto-playing fights was too slow and too noisy to use (the auto-player picks moves at random), so nobody has confirmed how they feel in a real fight.
+- **The Mistake Bay fight has not been played turn by turn** with tactics in mind.
 - **The Lantern gets crowded** late in the game when many people are waiting there.
-- **The Mistake Bay fight has not been played turn by turn** with tactics in mind. Balance is a guess.
-- **The neighbour and the four regulars are unbalanced by design guess**, not by play.
-- **The ten's first-meeting scenes still read as if they join the party.** They take a job on the street instead.
-- **Chance scenes are tested by forcing them.** The 12% roll itself was not observed firing naturally in the automated runs.
-- **Play time is an estimate.**
-- **The bible doc is behind the game.** It does not yet cover Mistake Bay in the main story, the branches, the chance scenes, home, or the neighbour.
+- **Play time is an estimate**, and has not been re-estimated with the newer content in.
 
 ## Yours to keep or strike
 

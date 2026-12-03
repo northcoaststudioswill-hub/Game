@@ -9,25 +9,25 @@
 {const mv=(id,o)=>{M[id]=Object.assign({id},o)},W=(w,e)=>({w,e});
  /* ---------- the neighbour: four trades ---------- */
  mv('nb_roll',{n:'WARM ROLL',t:'LEAF',k:'b',rng:70,sh:'one',who:'ally',heal:12,bl:{heal:18},d:'Still warm. Heals a friend.',bd:'heals more',lv:1});
- mv('nb_pin',{n:'ROLLING PIN',t:'PEB',k:'a',rng:18,sh:'one',dmg:11,bl:{st:['stun',1]},d:'It was to hand.',bd:'stuns',lv:1});
+ mv('nb_pin',{n:'ROLLING PIN',t:'PEB',k:'a',rng:18,sh:'one',dmg:12,bl:{st:['stun',1]},d:'It was to hand.',bd:'stuns',lv:1});
  mv('nb_flour',{n:'FLOUR CLOUD',t:'ZIP',k:'b',sh:'cone',len:46,dmg:3,st:['blind',2],d:'Nobody can see a thing. It will be in everything for weeks.',lv:2});
  mv('nb_dozen',{n:"BAKER'S DOZEN",t:'LEAF',k:'a',l:1,sh:'allies',heal:8,st:['guard',1],d:'Thirteen. One each and some over. Heals and guards everyone a little.',lv:3});
- mv('nb_oven',{n:'OUT OF THE OVEN',t:'EMBER',k:'a',sup:1,sh:'circle',rng:0,rad:60,dmg:13,st:['burn',2],d:'SUPER. The tray is very hot and it is coming through.',lv:4});
+ mv('nb_oven',{n:'OUT OF THE OVEN',t:'EMBER',k:'a',sup:1,sh:'circle',rng:0,rad:60,dmg:18,st:['burn',2],d:'SUPER. The tray is very hot and it is coming through.',lv:4});
  mv('nb_hammer',{n:'CLAW HAMMER',t:'PEB',k:'a',rng:18,sh:'one',dmg:13,bl:{dmg:18},d:'Measure once. Hit twice.',bd:'more damage',lv:1});
  mv('nb_brace',{n:'BRACE IT',t:'PEB',k:'b',rng:60,sh:'one',who:'ally',st:['guard',2],d:'Puts a friend\'s guard up for two turns.',lv:1});
  mv('nb_ladder',{n:'MIND THE LADDER',t:'ZIP',k:'a',sh:'line',len:70,wid:12,dmg:9,push:26,d:'Everything in a line gets a ladder.',bd:'more damage',bl:{dmg:14},lv:2});
  mv('nb_shingle',{n:'LOOSE SHINGLES',t:'PEB',k:'a',rng:80,sh:'circle',rad:24,dmg:10,d:'They were coming off anyway.',bd:'marks what they hit',bl:{st:['mark',2]},lv:3});
- mv('nb_roof',{n:'THE WHOLE ROOF',t:'PEB',k:'a',sup:1,sh:'circle',rng:0,rad:56,dmg:15,st:['stun',1],d:'SUPER. Somebody will have to put it back.',lv:4});
- mv('nb_parcel',{n:'SIGNED FOR',t:'PEB',k:'a',rng:95,sh:'one',dmg:10,bl:{dmg:15},d:'A parcel, at range, with intent.',bd:'more damage',lv:1});
+ mv('nb_roof',{n:'THE WHOLE ROOF',t:'PEB',k:'a',sup:1,sh:'circle',rng:0,rad:56,dmg:22,st:['stun',1],d:'SUPER. Somebody will have to put it back.',lv:4});
+ mv('nb_parcel',{n:'SIGNED FOR',t:'PEB',k:'a',rng:95,sh:'one',dmg:11,bl:{dmg:16},d:'A parcel, at range, with intent.',bd:'more damage',lv:1});
  mv('nb_notice',{n:'WHILE YOU WERE OUT',t:'LUCKY',k:'b',rng:95,sh:'one',st:['mark',3],d:'A red card on something. Marked things take a quarter more.',lv:1});
- mv('nb_route',{n:'THE WHOLE ROUTE',t:'ZIP',k:'a',sh:'line',len:90,wid:12,dmg:10,sp:'dash',d:'Every house on the street, at a run.',bd:'more damage',bl:{dmg:15},lv:2});
+ mv('nb_route',{n:'THE WHOLE ROUTE',t:'ZIP',k:'a',sh:'line',len:90,wid:12,dmg:12,sp:'dash',d:'Every house on the street, at a run.',bd:'more damage',bl:{dmg:15},lv:2});
  mv('nb_express',{n:'NEXT DAY DELIVERY',t:'ZIP',k:'b',l:1,rng:90,sh:'one',who:'ally',sp:'extra',d:'A friend acts once more this turn.',lv:3});
- mv('nb_first',{n:'FIRST CLASS',t:'ZIP',k:'a',sup:1,sh:'line',len:130,wid:14,dmg:17,d:'SUPER. It gets there today.',lv:4});
- mv('nb_sting',{n:'ONE GOOD STING',t:'EMBER',k:'a',rng:70,sh:'one',dmg:8,st:['burn',2],d:'She only gets one. She made it count.',lv:1});
+ mv('nb_first',{n:'FIRST CLASS',t:'ZIP',k:'a',sup:1,sh:'line',len:130,wid:14,dmg:22,d:'SUPER. It gets there today.',lv:4});
+ mv('nb_sting',{n:'ONE GOOD STING',t:'EMBER',k:'a',rng:70,sh:'one',dmg:10,st:['burn',2],d:'She only gets one. She made it count.',lv:1});
  mv('nb_smoke',{n:'SMOKER',t:'ZIP',k:'b',sh:'cone',len:46,dmg:2,st:['blind',2],d:'Calms bees. Does not calm anything else.',lv:1});
  mv('nb_honey',{n:'SPOON OF HONEY',t:'LEAF',k:'b',rng:70,sh:'one',who:'ally',heal:10,sp:'cleanse1',d:'Heals a friend and pulls one slop sprout.',bd:'heals more',bl:{heal:15},lv:2});
- mv('nb_swarm',{n:'THE SWARM',t:'LUCKY',k:'a',rng:80,sh:'circle',rad:26,dmg:9,st:['root',1],d:'Nobody runs from bees. They try.',bd:'more damage',bl:{dmg:13},lv:3});
- mv('nb_queen',{n:'THE QUEEN IS OUT',t:'LUCKY',k:'a',sup:1,sh:'circle',rng:0,rad:64,dmg:12,st:['stun',1],d:'SUPER. Everything nearby stands very, very still.',lv:4});
+ mv('nb_swarm',{n:'THE SWARM',t:'LUCKY',k:'a',rng:80,sh:'circle',rad:26,dmg:11,st:['root',1],d:'Nobody runs from bees. They try.',bd:'more damage',bl:{dmg:13},lv:3});
+ mv('nb_queen',{n:'THE QUEEN IS OUT',t:'LUCKY',k:'a',sup:1,sh:'circle',rng:0,rad:64,dmg:17,st:['stun',1],d:'SUPER. Everything nearby stands very, very still.',lv:4});
  const TRADE={
   baker:{n:'THE BAKER',d:'Keeps everybody standing. Heals, guards, and a rolling pin.',hp:44,mv:86,light:6,spd:5,row:['LEAF','PEB','LEAF','ZIP','EMBER','LEAF'],moves:['nb_roll','nb_pin','nb_flour','nb_dozen','nb_oven'],tag:'UP SINCE FOUR. BROUGHT ROLLS.'},
   roofer:{n:'THE ROOFER',d:'Stands at the front. Hits hard, shoves things, puts a guard up.',hp:58,mv:80,light:3,spd:4,row:['PEB','PEB','ZIP','PEB','LUCKY','ZIP'],moves:['nb_hammer','nb_brace','nb_ladder','nb_shingle','nb_roof'],tag:'NOT AFRAID OF HEIGHTS. OR OF YOU.'},
