@@ -28,8 +28,9 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 | Check | Result |
 |---|---|
 | Source validator | Clean |
-| Will's campaign, auto-played start to ending | See the results line at the bottom |
-| Erin's campaign, auto-played start to ending | See the results line at the bottom |
+| Will's campaign, auto-played start to ending | Reached the ending |
+| Erin's campaign, auto-played start to ending | Reached the ending |
+| The opening from a true new game, through to the first fight | Plays through; five slop pools and three enemies as designed |
 | Every talk script reaches an end | 97 of 97 |
 | Characters standing inside walls, in every area | None (Bessie in her lake and David on his throne are on purpose) |
 | Characters standing on top of each other | None |
