@@ -1,5 +1,31 @@
 # Balance: the patch, and the data after it
 
+## Patch 2 (with the ring-out change and gilded Kael)
+
+**Measured with 4,200 matches** (200 a fighter, CPU level 4 against itself, hazards and replays off), so a win rate is good to about plus or minus 7 points. Two smaller runs of 60 a fighter were also made between the steps; they swung by as much as 27 points for fighters nobody had touched, so they were used only to spot the ends, not to tune.
+
+**The rule change:** a hit must still be carrying you outward hard to put you over an open edge; otherwise you teeter. Ring outs per round across the roster went from 0.074 to 0.050.
+
+| Change | Why (win rate at 60 a fighter, before) |
+|---|---|
+| THE ALGORITHM: power 1.08 to 1.0, health 110 to 104 | 73%, the highest. |
+| DESMOND: power 0.92 to 0.88 | 67%. |
+| MORT THE ORACLE: power 1.06 to 1.0 | went to 75% once ring outs got harder. |
+| BIG MERV: power 1.16 to 1.1 | went to 72% the same way. |
+| OFFICER TODD: power 1.08 to 1.14, health 106 to 110 | 30%, the lowest. |
+| LOUIE: power 1.1 to 1.14, health 100 to 108 | 33%, and still pushed off more than anyone. |
+| LIL CACHE: power 1.02 to 1.06 | 33%. |
+| TRISH: power 1.04 to 1.08 | 35%. |
+| RUBY: power 1.05 to 1.1 · BYRON PAINS: 0.96 to 1.0 · GAS GUY and VERN: 1.0 to 1.04 | the low end after the ring-out change. |
+
+**After (200 a fighter):** every fighter between 35% and 67%. Top: Big Merv 67, Desmond 66, Brick 66, Old Thornback 65. Bottom: Ruby 36, Vern 36, Saphhy 38, Nexx 38. The Algorithm 62, Todd 42, Louie 42. Kael (who now gilds) 49. `balance.json` holds the full table for this run.
+
+Gilded Kael is not a separate entry: the CPU plays Kael, gilds when it supers, and his record counts as Kael's.
+
+---
+
+## Patch 1
+
 **What this is.** Two sets of 1,260 matches played by the CPU against itself (level 4 of 5, both sides the same, 60 matches a fighter, stage hazards and replays off), by `test/balance.js`: one before a small balance patch and one after it. The first set, and everything written about it, is kept below under "Before the patch".
 
 **What it is not.** It is the CPU's play, not a person's. At 60 matches each, a win rate is good to about plus or minus 13 points, so anything between roughly 37% and 63% cannot be told from even, and a fighter can move ten points between two runs with nothing changed.

@@ -254,7 +254,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  if(FT.shake>0)FT.shake=Math.max(0,FT.shake-dt*16);if(FT.flash>0)FT.flash-=dt;if(FT.hzL&&(FT.hzL.t-=dt)<=0)FT.hzL=null;
  if(FT.phase==='replay'){if(rpTick(dt))toWin();return}
  if(FT.phase==='intro'){if(FT.pt>1.25&&!FT.said){FT.said=1;announce('FIGHT!',.8);sfx('bell')}if(FT.pt>1.75){FT.phase='fight';FT.said=0;a.st=b.st='idle';a.t=b.t=0;misCall(a,b,1);misCall(b,a,1)}}
- if(FT.cine){const C=FT.cine;C.t+=dt;if(C.tick)C.tick(C,dt);if(C.t>=C.T){FT.cine=null;if(C.done)C.done()}return}
+ if(FT.cine){const C=FT.cine;if(C.k==='gild'&&C.t>.8&&C.t<C.T-.4&&FT.f.some(f=>f.ctl.type==='dev'&&f.ctl.dev&&f.ctl.dev.pr.a))C.t=C.T-.4;C.t+=dt;if(C.tick)C.tick(C,dt);if(C.t>=C.T){FT.cine=null;if(C.done)C.done()}return}
  if(FT.freeze>0){FT.freeze-=dt;if(FT.frz)FT.frz.t+=dt;if(FT.freeze<=0)FT.frz=null;return}
  if(FT.hstop>0){FT.hstop-=dt;return}
  if(FT.slow>0){FT.slow-=dt;dt*=.3}

@@ -21,4 +21,5 @@ for(const id of ids){const r=await p.evaluate(([id,bake])=>{const L=__lb,c=CHX[i
  else{total+=r.n;if(r.ok.length!==r.n)bad.push(id+': '+r.C.filter((s,i)=>!r.ok.includes(i)).join(' | '));console.log(id.padEnd(8),r.ok.length+'/'+r.n+' trials completed by the script')}}
 if(bake){const f=path.resolve(__dirname,'../src/trials.js'),s=fs.readFileSync(f,'utf8').replace(/\/\*@TRB\*\/.*\n/,'/*@TRB*/const TRB='+JSON.stringify(TRB)+';\n');fs.writeFileSync(f,s);console.log('baked',total,'trials')}
 else console.log(total,'trials;',bad.length?'NOT COMPLETABLE:\n'+bad.join('\n'):'all completable');
+if(!bake&&bad.length)process.exitCode=1;
 console.log('ERR',errs.slice(0,5).join('\n---\n'));await b.close()})();

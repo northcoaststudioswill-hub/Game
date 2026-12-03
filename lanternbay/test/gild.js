@@ -33,4 +33,15 @@ await ev(()=>{__lb.SET.rounds=2;__lb.fight('kael','will','garden',{mode:'cpu',sk
 await ev(()=>{const L=__lb;window.__hold=1;let n=0;while(n<60*40&&L.FT.f[0].ch.id!=='kaelg'){L.step(1/60,1);if(L.FT.cine){L.FT.cine.t=99}n++}
  const F=L.FT.f;F[1].hp=1;F[1].wins=0;n=0;while(L.FT.round===1&&n<60*40){L.step(1/60,1);if(F[1].hp>1&&L.FT.phase==='fight')F[1].hp=1;n++}window.__hold=0});
 const st=await ev(()=>({round:__lb.FT.round,id:__lb.FT.f[0].ch.id}));console.log(JSON.stringify(st));ok(st.round===2&&st.id==='kaelg','still gilded in round 2');
+// A skips the scene
+await ev(()=>{window.__hold=0;__lb.fight('kael','will','garden',{mode:'train',skip:1});const F=__lb.FT.f;F[0].meter=100;F[0].x=-14;F[1].x=14});await p.waitForTimeout(300);
+await key('KeyM',100);await p.waitForTimeout(1900);await key('KeyK',100);await p.waitForTimeout(700);ok(await ev(()=>!__lb.FT.cine&&__lb.FT.f[0].ch.id==='kaelg'),'A skips the scene and he still comes out gilded');
+// training pause toggles the gold
+await p.waitForTimeout(3000);await ev(()=>{__lb.FT.f[0].st='idle'});await key('Enter',300);
+const items=await ev(()=>pauseItems().map(x=>x[1]));const gi=items.indexOf('gild');ok(gi>=0,'training pause has KAEL: GILDED / VALVE TECH');
+for(let i=0;i<gi;i++)await key('KeyS');await key('KeyK',300);ok(await ev(()=>__lb.FT.f[0].ch.id==='kael'),'it turns him back to the valve tech');
+await key('KeyK',300);ok(await ev(()=>__lb.FT.f[0].ch.id==='kaelg'),'and gilded again');await key('Enter',300);
+// team battle: a gilded Kael who wins keeps the gold into his next bout
+const tm=await ev(()=>{const C=__lb.CHX;G.mode='team';G.tm={team:[[C.kael,C.will,C.erin],[C.june,C.zeke,C.brick]]};teamRe();window.__hold=1;startMatch();const F=__lb.FT;F.pt=9;gildSet(F.f[0],true);F.winner=0;teamEnd(0);startMatch();const id=__lb.FT.f[0].ch.id;window.__hold=0;return id});
+ok(tm==='kaelg','team battle: still gilded in his next bout');
 console.log(errs.length?'ERRORS '+errs.join('\n'):'no page errors');if(errs.length)process.exitCode=1;await b.close()})();

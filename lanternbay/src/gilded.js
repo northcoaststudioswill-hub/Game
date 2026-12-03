@@ -43,10 +43,12 @@ function eleven(f,o,t0,gold){const N=['ONE','TWO','THREE','FOUR','FIVE','SIX','S
  for(let i=0;i<11;i++)sHit(f,o,t0+.15+i*.15,i*2.2,{pop:N[i],r:16,m:i<10?{d:2.9,stun:.3,push:8}:{d:9,push:170,eff:'launch'}});
  if(gold)later(t0+.15+10*.15,()=>{for(let i=0;i<3;i++)ringFx(o.x,10,o.z,20+i*16,'#ffd24a',.4+i*.12);spark(o.x,14,o.z,0,0,22,'#ffd24a',1.3)})}
 /* he stands up gold, and the gold falls away to the coat */
-function gildNow(f,o){f.ch=CHX.kaelg;f.sc=FM.kaelg.s;f.gilded=1;f.nar={};f.narI=0;f.goldA=time;f.cd=[0,0];ANIM.delete(f.id);
+function gildNow(f,o){FT.trial=null;f.ch=CHX.kaelg;f.sc=FM.kaelg.s;f.gilded=1;f.nar={};f.narI=0;f.goldA=time;f.cd=[0,0];ANIM.delete(f.id);
  FT.freeze=1.1;FT.frz=f;f.suEnd=f.t+1.1+2.6;sfx('sup');FT.shake=6;
  for(let i=0;i<4;i++)ringFx(f.x,8+i*6,f.z,24+i*14,'#ffd24a',.5+i*.15);glowFx(f.x,16,f.z,70,'#fff2c0',.5);spark(f.x,16,f.z,0,0,30,'#ffd24a',1.4);
  narr('A FACE MY OWN MOTHER WOULD WALK PAST.',true);eleven(f,o,.15,true);later(.4,()=>narr(GN.eleven[0],true))}
+/* training: put him in or out of the gold without the scene */
+function gildSet(f,on){f.ch=on?CHX.kaelg:CHX.kael;f.sc=FM[f.ch.id].s;f.gilded=on?1:0;f.nar={};f.narI=0;f.cd=[0,0];ANIM.delete(f.id);FT.trial=null;FT.narr=null;if(on){f.goldA=time;ringFx(f.x,10,f.z,30,'#ffd24a',.5)}}
 SUPERS.kael=function(f,o){f.suEnd=99;callout(f,'THE GILDING',true);FT.cine={k:'gild',t:0,T:6,f,o,done(){gildNow(f,o)}}};
 SUPERS.kaelg=function(f,o){f.suEnd=2.6;callout(f,'ELEVEN. FOR THE DOORS.',true);f.goldA=time-.55;narr(pick(GN.eleven),true);eleven(f,o,.2,true)};
 
@@ -85,7 +87,7 @@ function drawGild(C){const t=C.t,cx=VW/2,pw=Math.min(VW-40,440),ph=Math.min(170,
  else if(pg===2){gCap('THE GILDING',18,2,'#e8c25a');gCap('BONES. THROAT. EYES.',py+ph+12,3)}
  else if(pg===3){gCap('THE GILDING',18,2,'#e8c25a');gCap('SHE WOULD HAVE TAKEN THE BURNS OFF HIS PALMS. HE SAID NO.',py+ph+12,2)}
  else{gCap('KAEL BRENNICK',18,2,'#e8c25a');gCap('"A FACE MY OWN MOTHER WOULD WALK PAST."',py+ph+12,2)}
- hx.globalAlpha=1;
+ if(t>.8)rtext('{a} SKIP',VW-14,VH-18,1,'#a8a0c0');hx.globalAlpha=1;
  if(!C.pg||C.pg!==pg+1){C.pg=pg+1;sfx(pg?'gi':'sup')}}
 /* his narration, as a Sootborn caption */
 function narrHud(){const N=FT.narr;if(!N||FT.cine)return;const e=time-N.at;if(e>N.T){FT.narr=null;return}const w=Math.min(VW-60,430),L=wrapPx(N.txt,w-58,2).slice(0,3),h=L.length*14+10,x=VW/2-w/2,y=62;
