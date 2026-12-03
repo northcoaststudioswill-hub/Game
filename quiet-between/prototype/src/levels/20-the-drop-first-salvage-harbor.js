@@ -187,6 +187,7 @@ if (HL) {
       objective('Back to the pad'); HBS.extract = true; HBS.gannetLift = 0; SFX.rumble(3); } });
 }
 function hbTake(it) {
+  if (FF && window.flashTakeGuard && window.flashTakeGuard(it)) return; // a flash-forward can hold an item back (the cold open's clamped core)
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
   // Bible: "working stiff, bad at it". The first plate she grabs by the face, not the seam, and it goes back in the grit.

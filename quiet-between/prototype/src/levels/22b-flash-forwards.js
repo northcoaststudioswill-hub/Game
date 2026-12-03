@@ -6,7 +6,7 @@
 //   ff2       spare filters, acid pools (knock them in), a thief who takes what's on her back, banking in trips
 // To add one: a MISSIONS entry, a FF flag test, a FLASH entry here, and a link in the NEXT chain (engine/36-flow.js).
 const FLASH = {
-  coldopen: { card: 'HARBOR · FIFTY DAYS FROM NOW', filter: .55, next: 'ox',
+  coldopen: { card: 'HARBOR · FIFTY DAYS FROM NOW', filter: .55, next: 'ox', pry: 3.2, captain: true,
     items: [['co-core', 'Lander data core', 220, 1.5, -30, 'core'], ['co-plate', 'Voyage alloy plate', 35, -8, -22, 'plate'], ['co-filt', 'Spare filter', 0, -6, -14, 'filter']],
     want: 'co-core', foes: [['rival', 8, -26], ['rival', -9, -30], ['rivalGun', 10, -34]],
     intro: () => ['Harbor. The air wants to eat my suit, my filter\'s at half, and there\'s a data core forty metres from my skiff.',
@@ -34,7 +34,25 @@ if (FF) {
   E({ id: 'flash-rivals', trigger: () => HBS.items.some(i => i.id === F.want && i.taken), cp: { x: 0, z: -12 },
     spawn() { for (const [t, x, z] of F.foes) spawnEnemy(t, x, z).wake = rnd(.2, .9); },
     start() { G.musicForce = 'fight'; objective('A rival crew · get to the skiff'); say(...F.took()); },
-    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('Bank it at the skiff'); } });
+    clear() { G.musicForce = null; FS.rivalsDone = true; say(countLine(this.c0, G.count)); objective(F.captain ? 'Back to the skiff' : 'Bank it at the skiff'); } });
+  // the core is clamped in its cradle: hold Use to break the clamps, while the filter drains and a scout comes running
+  const PRY = { need: F.pry || 0, t: 0, done: !F.pry, started: false, scout: false, sp: 0 };
+  window.flashTakeGuard = it => { if (PRY.done || it.id !== F.want) return false;
+    if (!PRY.started) { PRY.started = true; say('The core\'s still clamped in its cradle. Three bolts, rusted the colour of the grit.', L('NOOR~', 'Lean on it. Your filter won\'t thank you.')); hint(`Hold ${KEY.use} to break the clamps`, 5); }
+    return true; };
+  function pryTick(dt) { if (PRY.done || !PRY.started) return; const it = HBS.items.find(i => i.id === F.want); if (!it) return;
+    if (Math.hypot(it.x - player.x, it.z - player.z) < 1.7 && G.useHeld) { PRY.t += dt; HBS.filter = Math.max(0, HBS.filter - dt * .012); PRY.sp -= dt;
+      if (PRY.sp <= 0) { PRY.sp = .14; spark(it.x + rnd(-.3, .3), .5, it.z + rnd(-.3, .3), 0xffc46a, 3, 2.5); }
+      if (!PRY.scout && PRY.t > .9) { PRY.scout = true; spawnEnemy('rival', it.x + 8, it.z - 3).wake = .3; say(L('CREW!', 'Oi! Hands off our core!')); }
+      objective(`Break the clamps · ${Math.min(100, Math.round(PRY.t / PRY.need * 100))}%`);
+      if (PRY.t >= PRY.need) { PRY.done = true; SFX.clang(); shake(.12); say('The last bolt goes with a sound like a bad knee.'); objective('Take the data core'); hint(`${KEY.use} · take it`, 3); } } }
+  // Fletcher of the Gannet, between her and the skiff on the way back
+  if (F.captain) E({ id: 'flash-captain', trigger: () => FS.rivalsDone && HBS.items.some(i => i.id === F.want && i.taken) && player.z > -19, cp: { x: 0, z: -15 },
+    spawn() { spawnEnemy('heavy', 9, -8.5).wake = .5; spawnEnemy('rivalGun', -9.5, -10.5).wake = 1.1; spawnEnemy('rival', 10.5, -12).wake = 1.6; },
+    start() { G.musicForce = 'fight'; objective('Fletcher · between you and the skiff');
+      say(L('FLETCHER!', 'That\'s Gannet salvage, convict. We were here first.'), L('FLETCHER!', 'We\'re always here first.'),
+        'Captain Fletcher of the Gannet. Every site on this coast, he\'s there first, or says he was.', L('NOOR~', 'He\'s slow on his left. Everyone on this coast knows that except him.')); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), L('NOOR~', 'Skiff. Now. Before he remembers he has friends.')); objective('Bank it at the skiff'); } });
   // ---- a new player's first minute: a card with the controls for whatever they're holding, then a checklist that ticks
   // itself off as they do each thing (no walls of text; the radio does the explaining)
   function onboardRender() { const el = $('onboard'); if (!el) return; const pad = GP_ON();
@@ -63,7 +81,7 @@ if (FF) {
     startIntro();
   };
   MH.update = dt => {
-    const p = player, S = HBS; hbFilter(dt); stepsTick();
+    const p = player, S = HBS; hbFilter(dt); stepsTick(); pryTick(dt);
     const want = S.items.find(i => i.id === F.want), banked = want && want.taken && !S.carried.includes(want) && !(enemies.some(e => e.loot === want));
     if (banked && !FS.done && (!G.enc || G.enc.done) && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8) {
       FS.done = true; G.input = false; SFX.rumble(2.5);
