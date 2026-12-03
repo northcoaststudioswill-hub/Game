@@ -380,3 +380,6 @@ Also 0.19.36: every game is LUCKY 7, WIN BY 2 (STREET, RUCKUS, Ones, Brennick, t
 | F16 | Builder said "you can wear three" personalities but allows one | Copy: pick one now, two more slots at Tape Deck | |
 | F17 | Hint bar said X jumps and "A X" steals; the manual says Y and X | Hints match the manual | |
 | F18 | Walk-On's greeting replayed on every load until you reached Coach | It plays once | |
+
+## 0.43
+- Run styles with the ball: every style keeps its own look (legs, head, free arm, posture), but the ball looks right in all of them. The trunk stays over the ball (Upright / High stepper / Natural / Glider were dribbling from behind it), and the chest twist (Pump, Shifty), side rock (Heavy) and extra bounce (Bouncy, High stepper, Heavy) are calmed while the ball is down. Measured with tests/dribcarry.mjs: the tall styles' dribble hand came down from 0.84 m to 0.79 m (Forward lean 0.76), side wobble of the ball hand Pump 4.5→3.3 cm, Shifty 4.8→2.8 cm. Sheet: tests/runsheet.mjs. Walking dribbles are the same for every style.

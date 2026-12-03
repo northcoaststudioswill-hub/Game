@@ -262,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.42.0';
+const VERSION = '0.43.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -4745,9 +4745,10 @@ function animPlayer(p, dt) {
       // the same stride clock as walking around the Block: walking gait curves up to a brisk walk, running curves above
       const k = clamp((asp - 2.6) / 3.6, 0, 1), cad = 2.7 + 1.1 * k, wWalk = 1 - clamp((asp - 2.2) / 0.9, 0, 1); duty = 0.4 - 0.14 * k;
       const stepW = R.legLen * 0.74 * clamp(Math.sqrt(asp / 1.35), 0.45, 1.3) * (1 + 0.12 * (p.turboW || 0)), step = lerp(Math.max(asp, 0.5) / cad, stepW, wWalk); p.psi = ((p.psi || 0) + asp * dt / (2 * step)) % 1; p.stridePer = 2 * step / Math.max(asp, 0.5);
-      let Pr = null;
+      let Pr = null, Ps = null;
       if (wWalk < 1) { let lo = 0.3, hi = 2.2; const need = asp * duty * 2 / cad - 0.1; for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (R.legLen * 0.92 * (Math.sin((3 + 20 * m) * D2R) + Math.sin((20 * m - 3) * D2R)) < need) lo = m; else hi = m; }
-        Pr = poseOf('sprint', 0, { psi: p.psi, duty, k, hipA: Math.min(lo, 1.5), flight: (0.5 - duty) * 2 / cad, thigh: R.thigh, shin: R.shin, rs: R.prof && R.prof.run, turbo: p.turboW = lerp(p.turboW || 0, p.sprinting ? 1 : 0, 1 - Math.exp(-6 * dt)) }); }
+        Pr = poseOf('sprint', 0, { psi: p.psi, duty, k, hipA: Math.min(lo, 1.5), flight: (0.5 - duty) * 2 / cad, thigh: R.thigh, shin: R.shin, rs: R.prof && R.prof.run, turbo: p.turboW = lerp(p.turboW || 0, p.sprinting ? 1 : 0, 1 - Math.exp(-6 * dt)) }); Ps = Pr;
+        if (an === 'dribble' && R.prof && R.prof.run && CARRY[R.prof.run]) Ps.lean = poseOf('sprint', 0, { psi: p.psi, duty, k, hipA: Math.min(lo, 1.5), flight: (0.5 - duty) * 2 / cad, thigh: R.thigh, shin: R.shin, rs: 'lean', turbo: p.turboW }); }
       if (wWalk > 0) { let lo = 0.2, hi = 2.4; const need = 1.2 * stepW - 0.12; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (R.legLen * (Math.sin((11 + 19 * m) * D2R) + Math.sin((20 * m - 11) * D2R)) < need) lo = m; else hi = m; }
         const amp = clamp(Math.sqrt(asp / 1.35), 0.45, 1.3), Pw = poseOf('gait', 0, { psi: p.psi, amp, hipA: Math.min(lo, 1.6), swag: R.prof ? 0.2 + R.prof.swag * 0.4 : 0.3, thigh: R.thigh, shin: R.shin, leg: R.legLen });
         Pr = Pr ? blendPose(Pr, Pw, wWalk) : Pw; }
@@ -4755,7 +4756,7 @@ function animPlayer(p, dt) {
       const mix = (key, ww) => { const a = P[key] || POSE.zero, b = Pr[key] || POSE.zero; P[key] = [lerp(a[0], b[0], ww), lerp(a[1], b[1], ww), lerp(a[2], b[2], ww)]; };
       for (const key of ['hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) mix(key, w); P.y = lerp(P.y || 0, Pr.y, w);
       const ub = an === 'run' ? w : w * 0.45; for (const key of ['hips', 'spine', 'chest', 'neck']) mix(key, ub);
-      if (an === 'dribble') { P.spine[0] += 0.2 * w; P.chest[0] += 0.12 * w; P.neck[0] -= 0.26 * w; }
+      if (an === 'dribble') { P.spine[0] += 0.2 * w; P.chest[0] += 0.12 * w; P.neck[0] -= 0.26 * w; if (Ps && Ps.lean) carryBall(P, Ps, Ps.lean, ub * (1 - wWalk), w * (1 - wWalk), CARRY[R.prof.run]); }
       if (an === 'run' && !(o.close > 0.2)) for (const key of ['shR', 'elR', 'wrR', 'shL', 'elL', 'wrL']) mix(key, w); else { const off = (o.hand === 'L') ? 'R' : 'L'; for (const key of ['sh' + off, 'el' + off, 'wr' + off]) mix(key, w * 0.95); }
       if (o.leanF) P.spine[0] += o.leanF * w * 0.5; P.rate = Math.max(P.rate || 16, 16 + 24 * w);
       const uR = p.psi, uL = (p.psi + 0.5) % 1; p.stR = uR < duty; p.stL = uL < duty;
@@ -4867,6 +4868,19 @@ function rimStep(M_, dt) {
   if (M_.rimHang > 0) { M_.rimHang -= dt; R.a += (0.2 - R.a) * (1 - Math.exp(-18 * dt)); R.v = 0; }
   else { R.v += (-R.a * 260 - R.v * 9) * dt; R.a += R.v * dt; if (Math.abs(R.a) < 0.001 && Math.abs(R.v) < 0.01) { R.a = 0; R.v = 0; } }
   rg.rotation.x = R.a;
+}
+
+// (0.43) every run style keeps its own look with the ball, but the ball has to look right: the trunk stays over it (the tall
+// styles were dribbling from behind it, the hand reaching), and what shakes the ball hand is calmed while dribbling (a chest
+// twist swings it side to side, a big bounce or a rock bobs it). Legs, head, the free arm and most of the style stay.
+// pitch: share of the lean gap to Forward lean that is closed; twist / rock / bob: share of the style's own chest twist,
+// side rock and extra bounce that is taken out while the ball is down.
+const CARRY = { '': { pitch: 0.35 }, upright: { pitch: 0.55 }, highstep: { pitch: 0.55, bob: 0.6 }, pump: { twist: 0.65 }, shifty: { twist: 0.55 }, heavy: { rock: 0.6, bob: 0.5 }, bouncy: { bob: 0.55 }, glide: { pitch: 0.25 }, low: {} };
+function carryBall(P, S, L, ub, w, c) {
+  if (c.pitch) { const d = ((L.spine[0] + L.chest[0]) - (S.spine[0] + S.chest[0])) * ub * c.pitch; if (d > 0) { P.spine[0] += d * 0.6; P.chest[0] += d * 0.4; P.neck[0] -= d * 0.6; } }      /* over the ball; the eyes stay up */
+  if (c.twist) { P.chest[1] -= (S.chest[1] - L.chest[1]) * ub * c.twist; P.spine[1] -= (S.spine[1] - L.spine[1]) * ub * c.twist; }
+  if (c.rock) { P.spine[2] -= (S.spine[2] - L.spine[2]) * ub * c.rock; P.chest[2] -= (S.chest[2] - L.chest[2]) * ub * c.rock; }
+  if (c.bob && S.y !== undefined && L.y !== undefined) P.y -= (S.y - L.y) * w * c.bob;
 }
 // GOT NEXT — 0.32: trash talk, celebrations for the moment, and street smarts you earn by doing the thing.
 'use strict';
