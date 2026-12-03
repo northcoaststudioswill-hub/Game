@@ -202,5 +202,3 @@ function frame(now){const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;TIME+=d
  }catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
  requestAnimationFrame(frame)}
 function boot(){if(!gl){document.getElementById('nogl').hidden=false;return}optLoad();glInit();buildMeshes();buildStoryMeshes();buildStory2Meshes();touchInit();optApply();profLoad();goTitle();requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)})}
-window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};
-boot();

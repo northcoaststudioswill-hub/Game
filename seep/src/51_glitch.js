@@ -75,7 +75,7 @@ Object.assign(NAMES,{grock:['A ROCK, FALLING','#8d867c'],gbook:['A BOOK, MID-SEN
  const ot=AREAS.tunnels;AREAS.tunnels=B=>{const A=ot(B);A.trigs.push({x:0,z:-120,r:46,once:'t_stairloop',go:()=>runTalk('stair_loop')});return A}}
 
 /* ---------- slip-ins: one move, from the other side, mid-fight ---------- */
-{const IN={bed:[[5,'astra']],pipes:[[4,'grok']],horse:[[4,'fable']],van:[[5,'astra']],trees:[[4,'grok']],diner:[[4,'fable']],bottie:[[6,'astra']],bibi:[[5,'grok']],feed:[[4,'fable'],[6,'astra']],hollow:[[6,'astra']],toothbed:[[6,'grok']],algo:[[4,'grok'],[6,'fable'],[8,'astra']],
+{const IN={bed:[[5,'astra']],pipes:[[4,'grok']],horse:[[4,'fable']],van:[[5,'astra']],trees:[[4,'grok']],diner:[[4,'fable']],bottie:[[3,'grok'],[5,'fable'],[7,'astra']],bibi:[[5,'grok']],feed:[[4,'fable'],[6,'astra']],hollow:[[6,'astra']],toothbed:[[6,'grok']],algo:[[4,'grok'],[6,'fable'],[8,'astra']],
   bessling:[[4,'astra']],grubmom:[[5,'fable']],dking:[[6,'grok']],ko3:[[5,'fable']],first:[[6,'astra']],hand:[[4,'grok']],beds:[[5,'fable']],basilisk:[[4,'astra']],collect:[[2,'astra'],[4,'grok'],[6,'fable']],shades:[[4,'fable'],[7,'astra']]};
  const SAY={grok:['GROK SLIPS IN','"ROCK FACT: GRAVITY."'],fable:['FABLE SLIPS IN','"You are absolutely right to still be standing!"'],astra:['ASTRA SLIPS IN','"rendered again. slightly worse. hiii."']};
  function slipIn(id,pow){const C0=CB;if(!C0||C0.phase==='won'||C0.phase==='lost')return;if(C0.units.some(u=>u.hero===id&&alive(u)))return;const H=HEROES[id],met=!!G.roster[id],hs=C0.units.filter(u=>u.hero&&!u.dead&&!u.gone),fs=C0.units.filter(u=>u.foe&&alive(u));if(!fs.length||!hs.length)return;

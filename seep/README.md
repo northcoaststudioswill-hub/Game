@@ -86,6 +86,8 @@ seep/
     50_pretty.js  the dressing pass: decor kit, per-map props, cartridge shells, slop stains
     51_glitch.js  the slip: screen tears, Grok/Fable/Astra slip-ins, set pieces, ELEVEN WORDS
     52_slip2.js   the slip in the rules: copies, reshuffled fights, Astra's thirty seconds, the scrolling Page
+    53_bench.js   the bench: three conversations with each of fourteen people, and BOND
+    99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
     46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
@@ -193,6 +195,15 @@ half-buried cartridge labelled FELL OUT OF: <game>. Slop stains (`seep()`) grow 
   the floor scrolls you backwards every few seconds until the Algorithm is beaten. Anyone who slipped in flickers.
 - **Ambient**: once the seep has started the valley slips on its own every minute or so, more often as it worsens,
   sometimes with one of the three standing there for three seconds in the wrong tab.
+
+### The bench (`53_bench.js`)
+
+By the Great Lantern there is a bench (SIT). It offers up to three of the people you have recruited who have something
+to say. Fourteen people (`BT`), three talks each: the first any time, the second from act 3, the third from act 4.
+They are about who each person is: what Louie's ten is, why Marcus walks the street at night, Derek's list, Mama's
+notches in the counter, Fable's one page that says No, what Astra saw past thirty seconds. Finishing all three
+sets `bond_<id>`: that person starts every fight guarded, and David mentions the bench at the throne if you have
+three bonds or more. All of it is new writing and Will's to keep or strike.
 
 ### Cutscenes, camp, places
 
