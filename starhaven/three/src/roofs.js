@@ -68,6 +68,7 @@
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = 26 + (i % 4) * 7, h = 6 + (i * 37 % 9), w = 4 + (i % 3) * 2;   // the city's roofs: pitched, some with a weathervane
       const pr = M(new THREE.ConeGeometry(w * 0.74, 2 + (i % 3), 4), ['#3a2c5a', '#2e2a4a', '#4a3060'][i % 3], { inkW: 0.8 }); pr.rotation.y = Math.PI / 4; put(pr, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + (2 + (i % 3)) / 2);
       if (i % 5 === 0) { const vn = M(new THREE.BoxGeometry(0.6, 0.06, 0.06), '#c8a060', { ink: false }); put(vn, Math.sin(a) * rr, 26 + Math.cos(a) * rr, h - 4 + 2 + (i % 3) + 0.6); } }
+    { const deco = new THREE.Group(); scene.add(deco); const put = (o, lx, z, y, r) => { o.position.set(OX + lx, y || 0, z); if (r) o.rotation.y = r; deco.add(o); return o; };
     // ---- more on each roof: a skylight with the room's light coming up through it, pots of herbs on the lip, moss and
     // a few slipped slates, a vent pipe; dormers out of the walls below the tops, with a lit window each, so the
     // gaps between are not plain cliffs; puddles on the big roofs (all of it flat or low enough to step over)
@@ -95,6 +96,7 @@
         const sill = M(new THREE.BoxGeometry(0.78, 0.06, 0.12), '#3a2a44', { ink: false }); sill.position.set(0, -0.44, 0.95); g.add(sill); };
       dorm(x + w * 0.35, z - d, Math.PI); if (w >= 3) dorm(x + w, z + d * 0.2, Math.PI / 2); if (w >= 3 && i !== 6) dorm(x - w, z - d * 0.3, -Math.PI / 2);
     });
+    S.gfx.mergeStatic(deco); }
     // Vesper's ring: a faint violet circle at his feet so she can find him in the dark
     Rf.vring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 32), new THREE.MeshBasicMaterial({ color: '#8a6aff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); Rf.vring.rotation.x = -Math.PI / 2; S.gfx.scene.add(Rf.vring);
   };

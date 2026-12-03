@@ -205,6 +205,35 @@
   G.syncInkFog = function () { const f = G.scene.fog; for (const k in inks) { const u = inks[k].uniforms; u.fogColor.value.copy(f.color); u.fogNear.value = f.near; u.fogFar.value = f.far; } };
 
   // a mesh with its material and ink in one call
+  // still things that share a material, merged into one mesh (and one outline) each: a dressed room draws in a few
+  // dozen calls instead of hundreds. Left alone: anything see-through or double-sided, anything that animates itself
+  // as it is drawn, anything with more than outlines hanging off it, and anything marked userData.keep.
+  G.mergeStatic = function (root) {
+    root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), groups = new Map(), drop = [], mw = new THREE.Matrix4(), noop = THREE.Object3D.prototype.onBeforeRender;
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.isInk || o.userData.keep || !o.geometry || !o.geometry.attributes.normal || o.onBeforeRender !== noop) return;
+      const m = o.material; if (Array.isArray(m) || m.transparent || m.side === THREE.DoubleSide || o.geometry.attributes.color || o.geometry.morphAttributes.position) return;
+      if (o.children.some(c => !c.userData.isInk)) return;
+      for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData.keep) return;
+      const ink = o.children.find(c => c.userData.isInk), key = m.uuid + '|' + (ink ? ink.userData.inkW + '|' + (ink.userData.inkCol || '') : '-') + '|' + (o.castShadow ? 1 : 0);
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(mw.multiplyMatrices(inv, o.matrixWorld));
+      const e = groups.get(key) || { mat: m, list: [], ink, cast: o.castShadow }; e.list.push(g); groups.set(key, e); drop.push(o);
+    });
+    let n0 = 0;
+    for (const [, e] of groups) {
+      if (e.list.length < 2) { e.list.forEach(g => g.dispose()); continue; }
+      let n = 0; for (const g of e.list) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let k = 0;
+      for (const g of e.list) { pos.set(g.attributes.position.array, k * 3); nor.set(g.attributes.normal.array, k * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, k * 2); k += g.attributes.position.count; g.dispose(); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, e.mat); mesh.castShadow = e.cast; mesh.receiveShadow = true; mesh.userData.merged = e.list.length; if (e.ink) G.ink(mesh, e.ink.userData.inkW, e.ink.userData.inkCol); root.add(mesh);
+      e.merged = true; n0 += e.list.length;
+    }
+    // drop only what went into a merged mesh
+    const mergedMats = new Set(); for (const [k, e] of groups) if (e.merged) mergedMats.add(k);
+    for (const o of drop) { const ink = o.children.find(c => c.userData.isInk), key = o.material.uuid + '|' + (ink ? ink.userData.inkW + '|' + (ink.userData.inkCol || '') : '-') + '|' + (o.castShadow ? 1 : 0); if (mergedMats.has(key) && o.parent) o.parent.remove(o); }
+    return n0;
+  };
   G.mesh = function (geo, color, o) {
     o = o || {}; const m = new THREE.Mesh(geo, o.mat || G.mat(color, o));
     m.castShadow = o.cast !== false; m.receiveShadow = o.recv !== false;

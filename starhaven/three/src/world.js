@@ -115,7 +115,9 @@
     else if (W.inLib(x)) { const c = S.lib.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inRing(x)) { const c = S.ring.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inAsh(x)) { const b = S.ash.bounds, X = S.ash.AX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
-    else if (W.inStar(x)) { if (S.low && S.low.open) { const c = S.low.clamp(x, z); x = c[0]; z = c[1]; } else { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); } }
+    else if (W.inStar(x)) { if (S.low && S.low.open) { const c = S.low.clamp(x, z); x = c[0]; z = c[1]; } else { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
+      { const X = S.star.SX, lx = x - X; if (z > -38.4 && z < 37.4 && Math.abs(lx) < 13.2 && Math.abs(lx) > 5.1) x = X + Math.sign(lx) * 5.1;
+        if (Math.abs(lx) > 6.6 && z > 49.3) z = 49.3; }   /* the street, in front of the houses: never round the back of them, nor past the ends of the north wall */ }
     else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
     else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, S.garden.built ? S.garden.x1 - 0.6 : b.x1); z = S.clamp(z, D + b.z0 + (Math.abs(x) < 3.3 ? -0.5 : 0.4), D + b.z1); }   /* past the balustrade only where the Stair comes up, never along behind it */
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, W.zMax(x) - 4); }

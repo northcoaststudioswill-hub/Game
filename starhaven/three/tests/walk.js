@@ -34,7 +34,8 @@ const ALL = ['begin', 'jumpDawn', 'jumpUmbra', 'jumpCh1', 'jumpAsh', 'jumpRing',
           SH.cam.yaw = Math.atan2(-ux, -uz) + 0;   // the camera kept behind her, as a player would
           SH.test.step(1); s.t += 1 / 60; A.n++;
           if (A.n % 6 === 0) A.path.push([p.pos.x, p.pos.z]);
-          if (p.pos.y < s.y0 - 3.5 || p.pos.y < -30) { A.falls.push([p.pos.x, p.pos.z, +(s.y0 - p.pos.y).toFixed(1)]); I.script = null; return 'done'; }
+          (s.ys = s.ys || []).push(p.pos.y); if (s.ys.length > 24) s.ys.shift();   // a fall: a sudden drop (2.2 m inside 0.4 s), not a long walk downhill
+          if (s.ys[0] - p.pos.y > 2.2 || p.pos.y < -30) { A.falls.push([p.pos.x, p.pos.z, +(s.ys[0] - p.pos.y).toFixed(1)]); I.script = null; return 'done'; }
           const ar = W.areaAt(p.pos.x, p.pos.z).id; if (ar !== A.area) { A.left.push([p.pos.x, p.pos.z, ar]); I.script = null; return 'done'; }
           if (s.t - s.lt > 1.2) { const mv = Math.hypot(p.pos.x - s.lx, p.pos.z - s.lz); if (mv < 0.5) { const q = W.resolve(p.pos.x, p.pos.z, 0.8), wall = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z) > 0.01; (wall ? A.wall : A.stuck).push([p.pos.x, p.pos.z, p.pos.y]); I.script = null; return 'done'; } s.lx = p.pos.x; s.lz = p.pos.z; s.lt = s.t; }
         }

@@ -142,7 +142,7 @@
       for (const sx of [-2.6, 2.6]) { const sp = M(new THREE.ConeGeometry(0.5, 3, 6), '#c8a050', { inkW: 0.6 }); add(sp, sx, 7.4, 33.4); }
       const fall = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#9fe0ff', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false })); add(fall, 0, 8, 33.6);
       B.half = new THREE.Group(); const pg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.7), S.gfx.glow('#fff4dc', 0.95)); B.half.add(pg); const hg = S.gfx.glowSprite('#ffe8a8', 2.6, 0.6); B.half.add(hg); add(B.half, 0, 1.5, 31.4); B.half.visible = false; }
-    dress(n, F, B, add);
+    { const deco = new THREE.Group(); scene.add(deco); dress(n, F, B, (o, x, y, z, r) => { o.position.set(OX + x, y, z); if (r) o.rotation.y = r; deco.add(o); return o; }); S.gfx.mergeStatic(deco); }   // the dressing never moves: drawn merged
     // the Vault's light: cold, high up, the sea far below
     if (S.gfx.tier >= 2) { const l = new THREE.PointLight('#9fc8ff', 1.4, 60, 1.2); add(l, 0, 12, 30); }
   };

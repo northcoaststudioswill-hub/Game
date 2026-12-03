@@ -108,6 +108,7 @@
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.6, 1, 6), S.gfx.swayMat ? S.gfx.swayMat('#ffffff', { side: THREE.DoubleSide, amp: 0.1, map: banTex }) : new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide })); if (ban.material.map !== banTex && ban.material.uniforms === undefined) ban.material.map = banTex;
       ban.rotation.y = a + Math.PI; put(ban, x - Math.cos(a) * 0.6, z + Math.sin(a) * 0.6, a + Math.PI, 4.4);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), S.gfx.glow('#ffd890')); put(lamp, x, z, 0, 6.2); const gl = S.gfx.glowSprite ? S.gfx.glowSprite('#ffc070', 2.2, 0.55) : null; if (gl) put(gl, x, z, 0, 6.2); }
+    { const deco = new THREE.Group(); scene.add(deco); const put = (o, lx, z, r, y) => { o.position.set(RX + lx, y || 0, z); if (r) o.rotation.y = r; deco.add(o); return o; };
     // ---- the yard lived in: the stands, barrels, trough and rack solid; hay stacked in a corner, a straw butt for
     // the bow with arrows in it, braziers either side of the way from the house, a weapons cart, puddles in the
     // flags where the sand gets swept, and moss and weeds along the wall's foot
@@ -155,6 +156,7 @@
         if (side === 0 && Math.abs(x) < 3.5) continue;
         const tf = M(new THREE.ConeGeometry(0.08 + S.rnd(k + 71) * 0.08, 0.2 + S.rnd(k + 72) * 0.25, 4), S.rnd(k + 73) > 0.5 ? '#3a5a3a' : '#4a6a4a', { ink: false }); put(tf, x, z, 0, 0.1);
         if (k % 4 === 0) { const ms = new THREE.Mesh(new THREE.CircleGeometry(0.4, 8), new THREE.MeshToonMaterial({ color: '#3a4a3a' })); ms.rotation.x = -Math.PI / 2; ms.scale.set(1.4, 0.5, 1); put(ms, x, z, 0, 0.012); } } }
+    S.gfx.mergeStatic(deco); }
     // the glass pit: a stair down to the ledge, a dark drop, the slabs, the far ledge with its bell
     { const led = new THREE.Mesh(new THREE.BoxGeometry(7, 0.4, 4), S.gfx.texMat('#5a5070', 'stone', 2, 1)); led.receiveShadow = true; S.gfx.ink(led, 0.8); put(led, 0, 16.6, 0, -0.2);
       const drop = new THREE.Mesh(new THREE.PlaneGeometry(16, R.PIT.z1 - R.PIT.z0 + 2), new THREE.MeshBasicMaterial({ color: '#0a0614' })); drop.rotation.x = -Math.PI / 2; put(drop, 0, (R.PIT.z0 + R.PIT.z1) / 2, 0, -10);

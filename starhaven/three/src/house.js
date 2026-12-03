@@ -32,6 +32,7 @@
       const fr = M(new THREE.BoxGeometry(2.4, 0.1, 0.1), '#4a3020', { ink: false }); put(fr, x, HD - 0.05, 3.35); put(fr.clone(), x, HD - 0.05, 1.45); }
     { const door = M(new THREE.BoxGeometry(1.3, 2.4, 0.1), '#4a3020', { inkW: 0.6 }); put(door, HW - 0.06, 3, 1.2, Math.PI / 2); H.DOOR = { x: HX + HW - 0.8, z: 3 }; }
     if (S.world.circle) { S.world.circle(HX + 3.5, -1, 1.6, 2); S.world.circle(HX - 3, -HD + 0.5, 1.6, 2); }
+    { const deco = new THREE.Group(); scene.add(deco); const put = (o, lx, z, y, r) => { o.position.set(HX + lx, y || 0, z); if (r) o.rotation.y = r; deco.add(o); return o; };
     // a lived-in room: dark wainscot round the walls, shelves of books, a mantel, the fire itself, pictures, cloaks by
     // the door, herbs drying from the beams, a wheel of candles over the table; and the furniture solid to walk into
     { const W = S.world, pane = '#4a3020', inside = 0.06;
@@ -75,6 +76,7 @@
       // the furniture is solid: the couches, the armchair
       for (const [x, z, r] of [[-5.2, 1.5, Math.PI / 2], [-3, 4, Math.PI], [-0.8, 1.5, -Math.PI / 2]]) W.box(HX + x, z, 1.1, 0.5, r, 1);
       W.box(HX + 6.2, 4.2, 0.5, 0.5, 0, 1); }
+    S.gfx.mergeStatic(deco); }
     // the light in here: warm, from the hearth
     if (S.gfx.tier >= 2) { const l = new THREE.PointLight('#ffb070', 2.2, 18, 1.4); put(l, -3, -HD + 1.4, 1.4); }
   };

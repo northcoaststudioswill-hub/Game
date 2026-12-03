@@ -1,7 +1,7 @@
 // Starhaven 3D: the WHOLE game in one run, the way a player gets through it. No jumps: BEGIN on the title; the prologue
 // and Chapter 1 (as tests/playthrough.js plays them); Chapter 1's last page reloads into the Ash Yard; its last page out
 // into Starhaven; the marked door into the Training Ring; out into the city; the Library; the terrace (the Tether); the
-// rooftops; the north wall; the Five's house (the evening); the end of Chapter 2; Chapter 3's open bay; up into the Vault. Each part is played by its own test's
+// rooftops; the north wall; the Five's house (the evening); the end of Chapter 2; Chapter 3's open bay; up into the Vault; home into Chapter 4's Night of Glass. Each part is played by its own test's
 // steps (tests/<part>.js, minus the jump straight into it). Between parts it walks to the door the city marks.
 // It watches for what breaks a run: a page error, an error the game caught and logged, a part that never ends, a
 // moment with no control, no dialogue, no page and nothing happening (a freeze). On any of those it says where.
@@ -72,6 +72,12 @@ function partSteps(name) {
   const toTide = await tapToReload(90000);
   await part('the end of Chapter 2 sails on to the Tide\'s Bay', async () => [toTide, await ev(() => SH.world.inTide(SH.actors.player.pos.x) || SH.story.busy)], 120000);
   for (const name of ['tide', 'vault']) { await part(name, () => partSteps(name)(page, (fs.mkdirSync(path.join(out, name), { recursive: true }), path.join(out, name)), errs, b, path, fs, __dirname), 1500000); fs.mkdirSync(path.join(out, name), { recursive: true }); }
+  // ---- 4. the end of Chapter 3 sails home into Chapter 4: the Night of Glass (its test restarts the part the way
+  // CONTINUE does, so it keeps its own start)
+  await part('the end of Chapter 3 sails home into the Night of Glass', async () => [await page.waitForFunction(() => SH.story.step === 'siege' || SH.save.get().last === 'jumpSiege', null, { timeout: 90000, polling: 300 }).then(() => true).catch(() => false)], 120000);
+  { const src = fs.readFileSync(path.join(__dirname, 'siege.js'), 'utf8').split('\n'), go = src.findIndex(l => /const URL = /.test(l)) + 1, end = src.findIndex(l => /check\('No script errors'/.test(l)) + 1;
+    const f = steps('siege.js', go, end, [[/^  await page\.goto\(URL\); await ev\(\(\) => \{ localStorage\.clear\(\);.*$/m, '']]);   // (its helpers, then its steps; not the wipe of the save)
+    await part('siege', () => f(page, (fs.mkdirSync(path.join(out, 'siege'), { recursive: true }), path.join(out, 'siege')), errs, b, path, fs, __dirname), 1500000); }
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(sum, null, 1));
   const bad = sum.filter(s => !s.ok); say(`\n${sum.length - bad.length} of ${sum.length} stretches played through clean.` + (bad.length ? ' Broke at: ' + bad.map(s => s.name).join('; ') : ''));
   await b.close();

@@ -78,11 +78,18 @@
       for (let k = 0; k < 40; k++) { x.fillStyle = 'rgba(80,70,110,' + (0.05 + (k % 4) * 0.03) + ')'; x.fillRect((k * 97) % 512, (k * 53) % 256, 30 + (k % 5) * 20, 8); }
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; St.mural = { ctx: x, tex, canvas: c };
       const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.6), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap })); face.position.set(0, 3.2, -0.41); face.rotation.y = Math.PI; g.add(face);
-      W.box(SX, St.WALL.z, 7.2, 0.6, 0, 7); }
+      W.box(SX, St.WALL.z, 7.2, 0.6, 0, 7);
+      for (const sd of [-1, 1]) { const fw = new THREE.Mesh(new THREE.BoxGeometry(6.2, 5, 0.8), S.gfx.texMat('#5e5878', 'stone', 3, 2)); fw.castShadow = true; S.gfx.ink(fw, 0.8); fw.position.set(SX + sd * 10.1, H(SX + sd * 10.1, St.WALL.z) + 2.5, St.WALL.z + 0.2); scene.add(fw);   // the square closed either side of the mural wall
+        const fc = M(new THREE.BoxGeometry(6.3, 0.25, 1.0), '#8a84a8', { ink: false }); fc.position.set(fw.position.x, fw.position.y + 2.6, fw.position.z); scene.add(fc); W.box(SX + sd * 10.1, St.WALL.z + 0.2, 3.1, 0.4, 0, 5); } }
     for (const sd of [-1, 1]) { const b = new THREE.Group(); put(b, sd * 6, 42, sd * Math.PI / 2);
       const s = M(new THREE.BoxGeometry(2.2, 0.12, 0.5), '#4a4a68'); s.position.y = 0.5; b.add(s); for (const k of [-0.9, 0.9]) { const l = M(new THREE.BoxGeometry(0.12, 0.5, 0.45), '#2a2a40', { ink: false }); l.position.set(k, 0.25, 0); b.add(l); }
       W.box(SX + sd * 6, 42, 0.3, 1.1, 0, 0.8); }
     // walls closing the square's sides, so the city ends where the street does
+    { const sm = S.gfx.texMat('#6a6078', 'stone', 2, 1), z0 = B.z0 - 0.3, z1 = -38.1, lx = B.x0 - 0.3;   // a parapet at the road's south-west corner, where the cobbles end at the drop
+      const pw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, z1 - z0), sm); pw.castShadow = true; S.gfx.ink(pw, 0.7); pw.position.set(SX + lx, H(SX + lx + 1, (z0 + z1) / 2) + 0.4, (z0 + z1) / 2); scene.add(pw);
+      const cap = M(new THREE.BoxGeometry(0.62, 0.1, z1 - z0 + 0.1), '#8a8098', { ink: false }); cap.position.set(SX + lx, pw.position.y + 0.55, (z0 + z1) / 2); scene.add(cap);
+      const pw2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 0.5), sm); S.gfx.ink(pw2, 0.7); pw2.position.set(SX + B.x0 + 2.3, H(SX + B.x0 + 2.3, B.z0) + 0.4, B.z0 - 0.3); scene.add(pw2);
+      const cap2 = M(new THREE.BoxGeometry(5.3, 0.1, 0.62), '#8a8098', { ink: false }); cap2.position.set(pw2.position.x, pw2.position.y + 0.55, pw2.position.z); scene.add(cap2); }
     for (const sd of [-1, 1]) { const w = M(new THREE.BoxGeometry(0.8, 5, 14), '#4e4e6c'); w.position.set(SX + sd * 12.6, H(SX, 44) + 2.5, 44); scene.add(w); W.box(SX + sd * 12.6, 44, 0.4, 7, 0, 6); }
     // Mirelle's four lamps: tall iron posts with glass heads, dead
     for (const [lx, z] of St.LAMPS) {
