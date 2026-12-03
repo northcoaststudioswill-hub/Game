@@ -85,7 +85,7 @@ const SUPERS={
  /* I'M FORTY FEET TALL: he is, for a moment. The crowd is in the source too. */
  byron(f,o){f.suEnd=3;f.big={a:FT.clk,b:FT.clk+2.5};const C=["YOU'RE AN IDIOT!","YOU'RE A GIANT IDIOT!",'SIT DOWN!','TOUCH GRASS!','RATIO!'];
   for(let i=0;i<5;i++)later(.25+i*.42,()=>{const p=rndFloor();pop(C[i],p[0],16,p[1],'#ff9ecf',1)});
-  for(let i=0;i<3;i++)sWave(f,.6+i*.6,{spd:185,col:'#ffd400',follow:1,quake:1,pop:i===2?'IDIOTS.':'',m:i===2?{d:15,push:170,eff:'launch'}:{d:9,push:110}})},
+  for(let i=0;i<3;i++)sWave(f,.6+i*.6,{spd:185,col:'#ffd400',follow:1,quake:1,pop:i===2?'IDIOTS.':'',m:i===2?{d:11,push:130,eff:'launch'}:{d:7,push:90}})},
  /* WAAAAAAH!: Mama's RUBY TEMPER TANTRUM from Knockout, done by Ruby herself. NO NAP! (5) MINE! (5) the toy car (6) WAAAAAAH! (14). Then she giggles. */
  ruby(f,o){f.suEnd=3;f.big={a:FT.clk,b:FT.clk+2.5};callout(f,'NO.');
   sWave(f,.55,{spd:190,col:'#9ad870',follow:1,quake:1,pop:'NO NAP!',m:{d:5,push:60}});sWave(f,.95,{spd:190,col:'#9ad870',follow:1,quake:1,pop:'MINE!',m:{d:5,push:60}});

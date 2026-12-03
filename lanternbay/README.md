@@ -1,6 +1,6 @@
 # Pocket Lantern vs Mistake Bay
 
-A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters, 12 stages, two players on one screen.
+A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters, 20 stages, two players on one screen.
 
 Open `index.html`. It is one file with no downloads and no server.
 
@@ -85,20 +85,30 @@ Pick two opposites and the VS screen says so, and they have something to say to 
 
 ## Stages
 
-| Stage | From | Edges |
-|---|---|---|
-| THE GARDEN | Pocket Lantern | Walled all round, no ring outs |
-| THE HEARTH | Pocket Lantern | Walled all round, no ring outs |
-| THE FLOODED VAULT | Pocket Lantern | No walls: "DRANK THE LAKE" |
-| THE EMBER CORE | Pocket Lantern | No walls: "INTO THE CORE" |
-| SUNKEEP | Pocket Lantern | Part walled: "OFF THE WALL" |
-| LANTERN HILL, AT NIGHT | Pocket Lantern | No walls: "DOWN THE HILL" |
-| JUNE'S FARM STAND | Mistake Bay | Part walled: "INTO THE ROAD" |
-| GAS-N-GO | Mistake Bay | Part walled: "TWO STARS" |
-| CITY HALL, UNDER THE DOME | Mistake Bay | No walls: "OFF THE ROOF" |
-| THE DATA CENTER | Mistake Bay | Walled all round, no ring outs |
-| THE PIER | Mistake Bay | Part walled: "IN THE LAKE" |
-| GUTTER LANES | Mistake Bay | Part walled: "GUTTER BALL" |
+Twenty: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, Sootborn and Knockout) and ten from Mistake Bay. Every stage has signs with its world's own words on them, things that move, and people watching who are not in the fight.
+
+| Stage | From | Edges | What is there |
+|---|---|---|---|
+| THE GARDEN | Pocket Lantern | Walled all round, no ring outs | Erin's beds, the greenhouse, hives, the scarecrow, the beanstalk ("one seed. very up.") |
+| THE HEARTH | Pocket Lantern | Walled all round, no ring outs | Roots through the roof, the fireplace, bunks, jars, lantern strings |
+| THE FLOODED VAULT | Pocket Lantern | No walls: "DRANK THE LAKE" | The vault door, sunk statues, chests, chains, floating crates |
+| THE EMBER CORE | Pocket Lantern | No walls: "INTO THE CORE" | Four chains holding the stone, standing stones, the broken bridge |
+| SUNKEEP | Pocket Lantern | Part walled: "OFF THE WALL" | The market under the wall, the mill, the gate tower, bunting |
+| LANTERN HILL, AT NIGHT | Pocket Lantern | No walls: "DOWN THE HILL" | The moon, fireflies, waystones, the lit path down, the keeper's hut |
+| GVIR'S PRISON | Knockout's Ben Gvir | Walled all round, no ring outs | The yard at night: towers, searchlights, wire, three cell blocks, his two lines on the walls, him and Trump on the balcony |
+| THE SLOP VERSE | Grok Fable Astra | No walls: "SLOPPED" | The Slop-O-Matic 9000, Mount Dataset, Slop Cola, twelve slop ducks, the seven-fingered hand, missing textures, the curtain |
+| CINDERWELL, TIER SIX | Sootborn | Part walled: "INTO THE FURNACE" | A gantry over the furnace, six tiers of lit windows, risers, Lift Zero, THE AUTHORITY PROVIDES |
+| THE IDIOT DEBATE | Grok Fable Astra | No walls: "RATIOED" | Day 400. Two podiums, full bleachers chanting, cameras, the Ohio badlands, and Byron at forty feet when he is not fighting |
+| JUNE'S FARM STAND | Mistake Bay | Part walled: "INTO THE ROAD" | TOMATOES 2 FOR $5, the barn and silo, the truck, pumpkins, traffic on the road |
+| GAS-N-GO | Mistake Bay | Part walled: "TWO STARS" | The price pole, ROLLER DOGS, FOR A BAD TIME CALL THE MAYOR, a flickering OPEN sign, moths, the van |
+| CITY HALL, UNDER THE DOME | Mistake Bay | No walls: "OFF THE ROOF" | THE MAYOR (ALSO GLENN) in bronze, VOTE (AGAIN), roof clutter, the square below |
+| THE DATA CENTER | Mistake Bay | Walled all round, no ring outs | PATCHING, SHIP IT, SINCE DAY 1, the LEAK and its bucket, fans, cable trays |
+| THE PIER | Mistake Bay | Part walled: "IN THE LAKE" | FISHING (no fish), the lighthouse turning, boats, gulls, "dale was here" |
+| GUTTER LANES | Mistake Bay | Part walled: "GUTTER BALL" | TRIVIA NITE, the scoreboard (BRICK 0 0 0, MORT ???), somebody bowling the other lanes, the arcade |
+| THE PODCAST STUDIO | Mistake Bay and Grok Fable Astra | Walled all round, no ring outs | The table and two microphones, ON AIR, Stale & Unfit, The Screwdriver Podcast, The Ratchet Report, live chat, fifteen notification bells |
+| MORT'S CELLAR OF GOLD | Mistake Bay | No walls: "THE HOUSE WINS" | The fighting pit under the cellar: coins to the ceiling, shelves of jars, WHEEL OF FORTUNE* (*his), Mort at his desk |
+| THE DOG PARK | Mistake Bay | Walled all round, no ring outs | DOG PARK, no Mayors. Dogs sitting in a row, the kid side, agility hoops, a ball nobody is fetching |
+| THE H.O.A. TRIBUNAL | Mistake Bay | Part walled: "HELD IN CONTEMPT" | The bench, THE PEOPLE and THE MAYOR (absent), HEARING POSTPONED, Exhibit A: cigars and champagne |
 
 ## What is canon and what is new
 
@@ -113,7 +123,8 @@ Pick two opposites and the VS screen says so, and they have something to say to 
   - RUBY is from Knockout. SAPHHY is the baby on Trish's hip; what she says and does is from the show's stage directions.
   - Their weapons and move names are new, taken from their lines.
 - **The J** is Brick's from the show: his twelve J lines, the fourteen things J stands for, and the comebacks from Zeke, Mort and the Mayor, word for word. Marcus has the two source lines the show bible quotes. In the show Brick only calls those three a J; here he and Marcus call everyone one.
-- **Cut in this update:** Scout, Piper, Bessie, Linda, the Drowned King and King Soggy. Their stages stayed.
+- **Stages.** The eight new places are named in the sources: the Slop Verse's landmarks, the Idiot Debate and Stale & Unfit are Grok Fable Astra's; Cinderwell is Sootborn's; the podcast studio, Mort's cellar (and the pit under it), the dog park and the H.O.A. tribunal are sets from the show. Sign text is copied from those sources. Made up for this game: how each place is laid out as an arena, the ring out captions for the new stages, and a handful of signs with no source (ERIN'S BEDS, HOME, ICE, OPEN, REGULAR 9.99, YARD TIME IS OVER, BLOCK A/B/C, EXHIBIT A, TIER SIX). Gvir's Prison has no source at all beyond the man and his two lines from Knockout; the yard, towers and cell blocks are ours.
+- **Cut in the last update:** Scout, Piper, Bessie, Linda, the Drowned King and King Soggy. Their stages stayed.
 - The heads and the engine are Rootdeep 64's, unchanged.
 
 ## Status
@@ -122,8 +133,8 @@ First playable. Rig-verified, awaiting a human verdict.
 
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
-- All 12 stages were rendered and looked at. The ten new fighters were rendered and looked at; the other 32 were looked at before this update and their models did not change.
-- 57 full CPU-vs-CPU matches across every fighter and every stage ran to the end with no errors: knockouts, perfects and every stage's ring out all happen.
+- All 20 stages were rendered and looked at three ways each: the picker's view from two sides, and a fight on it (`test/stages.js`).
+- 63 full CPU-vs-CPU matches across every fighter and every stage ran to the end with no errors: knockouts, perfects and every stage's ring out all happen.
 - All 42 supers were fired at an open and at a guarding opponent (`test/supers.js`): none errors, each does about 20 to 45 damage open and about a third of that guarded, except five by design (HASBARA cannot be blocked; AIR IS FREE and LAZY RIVER do little damage and push you off the stage; THE GOOSE PROBLEM and DON'T MAKE ME TURN THIS AROUND hit from behind, so a standing guard does not stop them). One screenshot of each was looked at mid-super.
 - All 42 move sets were checked by script: 20 moves each, no repeated names, no two fighters with the same set, no two with the same weapon. Every fighter's four new moves and taunt were run in the simulation with no errors.
 - HASBARA's desk screen, mind screen, the self own and the PROGRAMMED talking points were looked at. So were the select screen with 42, the 20-move list, a taunt and a two-button move.
@@ -133,7 +144,10 @@ First playable. Rig-verified, awaiting a human verdict.
 - A real Xbox controller. The pad code is the same as Rootdeep 64's, with the standard button layout, but nobody has held one against this build. Rumble is also unverified.
 - Two humans. Balance is a first pass: nobody has tried to break it. The 42 move sets are built from 51 shared attack types, so two fighters can share an individual attack. Most attack poses, the five taunt poses and the four win poses were not looked at one by one.
 - Pressing two buttons together on a real pad or on touch. The game gives you a short window for the second button; whether it is long enough is a feel question.
-- The ten new fighters against a human. Ruby and Saphhy are small and Byron is big; their reach and hit areas use the same rules as everyone else and were not tuned.
+- The ten new fighters against a human. Ruby and Saphhy are small; their reach and hit areas use the same rules as everyone else and were not tuned.
+- Byron Pains after his cut: he is now 1.14 times normal height (was 1.36), hits at normal power (was 1.14) and his super does about 25 (was 33). Kyron Strains got the same cut. Whether that is enough is yours to say.
+- Frame rate on a real machine with the busier stages. Each stage now draws up to five watching characters and a few dozen lights and signs; the test browser renders in software and cannot tell us.
+- The new stages' scenery from every camera angle in a real fight. Tall things between the camera and the fighters are dropped, but something could still get in the way.
 - Touch controls, sound and the announcer voice on a real device (the test browser has no speakers).
 - How it feels. That is the verdict that matters.
 

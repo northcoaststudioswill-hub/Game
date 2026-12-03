@@ -1,6 +1,6 @@
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — stages
-   Six from the Pocket Lantern games, six from Mistake Bay. Each is a
+   Ten from the Pocket Lantern side, ten from Mistake Bay (see stages2.js). Each is a
    raised floor (rect or round) with walls or open edges; fall off an
    open edge and it is a ring out. Tall scenery sits far out so the
    camera can circle the fight.
@@ -15,12 +15,14 @@ function tileTex(kind){const c=document.createElement('canvas');c.width=c.height
  else if(kind==='stone'){fill('#c8c4d0');for(const sy of[0,32])for(const sx of[0,32]){x.fillStyle='rgba(255,255,255,.1)';x.fillRect(sx,sy,32,2);x.fillRect(sx,sy,2,32);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(sx,sy+30,32,2);x.fillRect(sx+30,sy,2,32)}dots(50,['rgba(0,0,0,.1)','rgba(255,255,255,.08)'],3,2)}
  else if(kind==='asphalt'){fill('#a8a8b0');dots(260,['#9898a0','#b8b8c0','#888890'],2,2)}
  else if(kind==='metal'){fill('#b0b8c8');for(const sy of[0,32])for(const sx of[0,32]){x.fillStyle='rgba(0,0,0,.3)';x.fillRect(sx,sy,32,1);x.fillRect(sx,sy,1,32);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(sx+3,sy+3,2,2);x.fillRect(sx+27,sy+27,2,2)}}
+ else if(kind==='carpet'){fill('#8a6890');dots(420,['#7a5880','#9a78a0','#84628a'],2,2);for(let i=0;i<64;i+=32){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}}
+ else if(kind==='slop'){fill('#f0e0c0');dots(26,['rgba(255,46,136,.28)','rgba(182,255,0,.26)','rgba(25,227,255,.24)','rgba(200,168,255,.3)'],9,6);dots(60,['rgba(255,255,255,.3)','rgba(0,0,0,.06)'],4,3);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'rgba(255,0,255,.5)':'rgba(16,16,16,.5)';x.fillRect(54+i*3,54+j*3,3,3)}}
  else{fill('#c8c8c8');dots(80,['rgba(0,0,0,.08)'],3,3)}
  return mkTex(c)}
 /* a sign with real words on it */
 function signTex(lines,bg,fg,w,h){const c=document.createElement('canvas');c.width=w||256;c.height=h||64;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
- const L=[].concat(lines),fs=Math.floor(c.height/(L.length*1.25));x.font='900 '+fs+'px "Arial Black",Impact,Arial,sans-serif';L.forEach((l,i)=>x.fillText(l,c.width/2,c.height*(i+.5)/L.length+2));return mkTex(c,true)}
-function drawSign(tex,x,y,z,w,h,yaw,add){mPush();mT(x,y,z);mRY(yaw||0);mS(w,h,1);drawT(MESH.quad,{tex,unlit:true,nocull:true,add:add||0,a:1});mPop()}
+ const L=[].concat(lines),fs=Math.floor(c.height/(L.length*1.25));x.font='900 '+fs+'px "Arial Black",Impact,Arial,sans-serif';L.forEach((l,i)=>{let f=fs*(i&&L.length>1?.72:1);x.font='900 '+f+'px "Arial Black",Impact,Arial,sans-serif';const m=x.measureText(l).width;if(m>c.width*.94){f*=c.width*.94/m;x.font='900 '+f+'px "Arial Black",Impact,Arial,sans-serif'}x.fillText(l,c.width/2,c.height*(i+.5)/L.length+2)});return mkTex(c,true)}
+function drawSign(tex,x,y,z,w,h,yaw,add){yaw=yaw||0;if((RN.eye[0]-x)*Math.sin(yaw)+(RN.eye[2]-z)*Math.cos(yaw)<0)return;mPush();mT(x,y,z);mRY(yaw);mS(w,-h,1);drawT(MESH.quad,{tex,unlit:true,nocull:true,add:add||0,a:1});mPop()}
 /* per-stage look: floor texture and tint, skirt, what is below, wall style, light, fog */
 const SLOOK={
  garden:{tex:'grass',fc:[.86,1,.8],skirt:'#7a5a38',gnd:'#58a048',gy:8,wall:['#f4f4f4','#ffffff',7,2],L:[[.35,.85,.4],[.95,.9,.78],[.5,.52,.5]],fog:['#a8d8f8',260,900]},
@@ -51,11 +53,11 @@ function buildStage(id){if(SM[id])return SM[id];const s=STX[id],K2=SLOOK[id],f=n
  /* the ground below */
  b.quad([-900,-gy,900],[900,-gy,900],[900,-gy,-900],[-900,-gy,-900],K2.gnd);
  const far=(n,r0,r1,fn)=>{let sd=id.length*7+3;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let i=0;i<n;i++){const a=(i+rnd()*.6)/n*6.2832,r=r0+rnd()*(r1-r0);fn(Math.cos(a)*r,Math.sin(a)*r,rnd,a)}};
- const tree=(x,z,h,c1,c2)=>{b.cyl(x,-gy,z,5,3.6,h*.5+gy,6,'#6a4628','#8a6038');b.sph(x,h*.8,z,h*.4,h*.45,h*.4,7,5,c1,c2)};
+ const tree=(x,z,h,c1,c2)=>{pb.cyl(x,-gy,z,5,3.6,h*.5+gy,6,'#6a4628','#8a6038');pb.sph(x,h*.8,z,h*.4,h*.45,h*.4,7,5,c1,c2)};
  /* tall scenery close to the floor is sorted into eight sectors, so the fight camera can drop whatever stands between it and the fighters */
  const sec=[],used=[];for(let i=0;i<8;i++)sec.push(new MB());const pb={};
  for(const k of['box','cyl','sph'])pb[k]=(...a)=>{let t=b;const d=Math.hypot(a[0],a[2]),top=k==='box'?a[1]+a[4]/2:k==='cyl'?a[1]+a[5]:a[1]+a[4];if(d>20&&d<235&&top>11.5){const i=((Math.atan2(a[0],a[2])/6.2832*8+8.5)|0)%8;t=sec[i];used[i]=1}return t[k](...a)};
- DECO[id](pb,s,gy,far,tree);
+ DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);
  return SM[id]={sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
 const TT={},SIGN={};
 const DECO={
@@ -113,5 +115,5 @@ function stageDyn(id,s,K2){const gy=K2.gy,t=time;
  else if(id==='vault'){for(let i=0;i<14;i++){const a=i*2.1,r=70+((i*41)%160),u=(t*.5+i*.31)%1;sprite(Math.cos(a)*r,90-u*100,Math.sin(a)*r,2.4,[.8,.95,1],.7*(1-u),true)}}
  else if(id==='core'){}
 }
-function drawStage(id,camA){const S=buildStage(id),s=STX[id],K2=S.K;draw(S.deco);S.sec.forEach((m,i)=>{if(m&&!(camA!==undefined&&Math.abs(wrapA(i/8*6.2832-camA))<1.2))draw(m)});draw(S.floor,{tex:S.tex,c:K2.fc});stageDyn(id,s,K2)}
+function drawStage(id,camA){const S=buildStage(id),s=STX[id],K2=S.K;draw(S.deco);S.sec.forEach((m,i)=>{if(m&&!(camA!==undefined&&Math.abs(wrapA(i/8*6.2832-camA))<1.2))draw(m)});draw(S.floor,{tex:S.tex,c:K2.fc});stageDyn(id,s,K2);stageLife(id,s,K2,camA)}
 function stageLight(id){const K2=SLOOK[id];setLight(K2.L[0],K2.L[1],K2.L[2]);setFog(K2.fog[0],K2.fog[1],K2.fog[2])}

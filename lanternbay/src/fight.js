@@ -266,7 +266,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  const mir=FT.f[0].ch===FT.f[1].ch;
  for(const f of FT.f){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
   if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
-  if(f.big&&FT.clk<f.big.b)o.scale=1+1.3*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
+  if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   drawFighter(f,o)}
  hazDraw();fxDraw();frameEnd()}
 
