@@ -319,17 +319,17 @@ const DECOX={
   for(let i=0;i<5;i++){b.cyl(-s.hx-9.4,52+((i*3)%2),-70+i*8,1.2,2,5,6,'#f8d030','#fff0a0')}}};
 
 /* ---------------- the life in them ---------------- */
-function stageLife(id,s,K2,camA){const fn=LIFE[id];if(!fn)return;const gy=K2.gy,t=time;
+function stageLife(id,s,K2,camA){const fn=LIFE[id];if(!fn)return;const f3=LIFE3[id];const gy=K2.gy,t=time;
  const hid=(x,z)=>camA!==undefined&&Math.hypot(x,z)>20&&Math.abs(wrapA(Math.atan2(x,z)-camA))<1.2;
  const busy=c=>(FT.on&&FT.f&&FT.f.some(f=>f.ch.id===c))||G.p.some(p=>p.ch&&p.ch.id===c&&(G.scr==='vs'||G.scr==='stage'));
- fn({s,gy,t,hid,
+ const H={s,gy,t,hid,
   sign(lines,bg,fg,x,y,z,w,h,yaw,add,tw,th){yaw=yaw||0;if(hid(x,z)||(RN.eye[0]-x)*Math.sin(yaw)+(RN.eye[2]-z)*Math.cos(yaw)<0)return;const k=id+'|'+[].concat(lines).join('|')+bg;drawSign(SIGN[k]||(SIGN[k]=signTex(lines,bg,fg,tw||256,th||64)),x,y,z,w,h,yaw||0,add)},
   /* somebody watching. Nobody watches a fight they are in. */
   who(c,x,y,z,yaw,st,sc,tint,key){if(hid(x,z)||(!tint&&busy(c)))return;const ch=CHX[c]||XCH[c];if(!ch)return;drawFighter({id:'bg'+(key||c),ch,x,y,z,yaw:yaw||0,st:st||'idle',t:t%4,vis:1},{noshadow:true,scale:sc||1,c:tint})},
   ob(k,x,y,z,yaw,sc){if(hid(x,z))return;mPush();mT(x,y,z);mRY(yaw||0);mS(sc||1);draw(OBJ[k]);mPop()},
   cube(x,y,z,w,h,d,c,yaw,rz){if(hid(x,z))return;mPush();mT(x,y,z);mRY(yaw||0);if(rz)mRZ(rz);mS(w,h,d);draw(MESH.cube,{c:hex(c)});mPop()},
   ball(x,y,z,r,c,ry){if(hid(x,z))return;mPush();mT(x,y,z);mS(r,ry||r,r);draw(MESH.sph,{c:hex(c)});mPop()},
-  sp(x,y,z,sz,c,a,glow,sy){if(!hid(x,z))sprite(x,y,z,sz,c,a,glow!==false,sy)}})}
+  sp(x,y,z,sz,c,a,glow,sy){if(!hid(x,z))sprite(x,y,z,sz,c,a,glow!==false,sy)}};fn(H);if(f3)f3(H)}
 const LIFE={
  garden(H){const{s,gy,t}=H;
   H.sign(["ERIN'S BEDS"],'#f4f4f4','#3c8840',0,13,-s.hz-3.4,44,8,0,0,256,48);H.sign(['A SLOW DAY','IS A GOOD DAY'],'#f0d890','#7a5a38',-s.hx-47.6,-gy+16,-20,30,12,1.5708);

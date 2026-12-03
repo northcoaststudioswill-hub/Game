@@ -56,8 +56,9 @@ function buildStage(id){if(SM[id])return SM[id];const s=STX[id],K2=SLOOK[id],f=n
  const tree=(x,z,h,c1,c2)=>{pb.cyl(x,-gy,z,5,3.6,h*.5+gy,6,'#6a4628','#8a6038');pb.sph(x,h*.8,z,h*.4,h*.45,h*.4,7,5,c1,c2)};
  /* tall scenery close to the floor is sorted into eight sectors, so the fight camera can drop whatever stands between it and the fighters */
  const sec=[],used=[];for(let i=0;i<8;i++)sec.push(new MB());const pb={};
- for(const k of['box','cyl','sph'])pb[k]=(...a)=>{let t=b;const d=Math.hypot(a[0],a[2]),top=k==='box'?a[1]+a[4]/2:k==='cyl'?a[1]+a[5]:a[1]+a[4];if(d>20&&d<235&&top>11.5){const i=((Math.atan2(a[0],a[2])/6.2832*8+8.5)|0)%8;t=sec[i];used[i]=1}return t[k](...a)};
- DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);
+ let xfm=null;pb.xf=(...a)=>{xfm=a;return pb};pb.rst=()=>{xfm=null;return pb};
+ for(const k of['box','cyl','sph'])pb[k]=(...a)=>{let t=b;const X=xfm?xfm[0]:a[0],Z=xfm?xfm[2]:a[2],d=Math.hypot(X,Z),top=xfm?xfm[1]+12:k==='box'?a[1]+a[4]/2:k==='cyl'?a[1]+a[5]:a[1]+a[4];if(d>20&&d<235&&top>11.5){const i=((Math.atan2(X,Z)/6.2832*8+8.5)|0)%8;t=sec[i];used[i]=1}if(xfm)t.xf(...xfm);t[k](...a);if(xfm)t.rst();return pb};
+ DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);if(DECO3[id])DECO3[id](pb,s,gy,far,tree);
  return SM[id]={sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
 const TT={},SIGN={};
 const DECO={
