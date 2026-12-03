@@ -1,0 +1,386 @@
+<title>Outdoor Cat Characters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a cast list on the left, the turntable in the middle, the paint and size tools on the right;
+   on a phone the three stack, turntable first. One committed look: the game's night-blue HUD with its sun yellow. */
+:root{
+ --ink:#0c111e;--panel:#141b2c;--raise:#1c2539;--line:#2a3550;--fg:#ece8f6;--mute:#939ab4;
+ --sun:#ffd94d;--leaf:#a8f080;--coral:#ff8a7a;--sky:#58c8f8;
+ --display:"Lilita One","Arial Black","Trebuchet MS",sans-serif;
+ --body:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+ color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--ink);color:var(--fg);font:14px/1.45 var(--body);margin:0}
+#stage,#hud{display:none}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;grid-template-areas:"list view insp";height:100%;
+ padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+.list{grid-area:list;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.view{grid-area:view;position:relative;min-width:0;min-height:0;background:#000}
+.insp{grid-area:insp;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.brand h1{font:400 22px/1 var(--display);margin:0;letter-spacing:.01em;color:var(--sun)}
+.brand p{margin:6px 0 0;color:var(--mute);font-size:12px}
+.search{margin:12px 12px 6px;display:block}
+input[type=search],input[type=text],textarea,select{background:var(--ink);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:inherit;padding:8px 10px;width:100%}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,.item:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.cast{overflow-y:auto;flex:1;padding:4px 8px 16px}
+.grp{font:600 11px/1 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--mute);padding:14px 8px 6px}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:500 13.5px/1.2 var(--body);padding:7px 8px;border-radius:7px;cursor:pointer}
+.item:hover{background:var(--raise)}
+.item[aria-current=true]{background:var(--sun);color:#1a1020}
+.item .chips{display:flex;gap:3px;margin-left:auto}
+.item .chips i{width:9px;height:9px;border-radius:2px;border:1px solid rgba(0,0,0,.35)}
+.item .ed{width:7px;height:7px;border-radius:50%;background:var(--leaf);flex:none}
+.item[aria-current=true] .ed{background:#1a6a20}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl.drag{cursor:grabbing}
+.hudtop{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.who{pointer-events:auto;min-width:0}
+.who h2{font:400 30px/1 var(--display);margin:0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);text-wrap:balance}
+.who .sub{display:inline-block;margin-top:6px;font:11.5px/1.4 var(--mono);color:#e8e4f5;background:rgba(12,17,30,.72);border-radius:6px;padding:3px 8px}
+.pick{display:none;pointer-events:auto;margin-left:auto;max-width:48%}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+.seg{pointer-events:auto;display:flex;background:rgba(12,17,30,.82);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;backdrop-filter:blur(4px)}
+.seg button{background:none;border:0;color:var(--fg);font:600 12px/1 var(--body);padding:7px 10px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sun);color:#1a1020}
+.seg button:hover:not([aria-pressed=true]){background:var(--raise)}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec h3{font:600 11px/1 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec h3 small{font:500 11px var(--mono);letter-spacing:0;text-transform:none}
+.note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
+.note b{color:var(--fg);font-weight:600}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.sw{display:flex;gap:8px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px;min-width:0;position:relative}
+.sw.chg{border-color:var(--leaf)}
+.sw label{position:relative;width:38px;height:38px;flex:none;border-radius:7px;overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.sw label input{position:absolute;inset:-8px;width:56px;height:56px;border:0;padding:0;cursor:pointer;opacity:0}
+.sw label span{position:absolute;inset:0}
+.sw label em{position:absolute;right:0;bottom:0;width:13px;height:13px;border-top-left-radius:5px;box-shadow:-1px -1px 0 rgba(0,0,0,.4)}
+.sw .t{min-width:0;font:11.5px/1.3 var(--mono)}
+.sw .t div:first-child{font-weight:600}
+.sw .t div+div{color:var(--mute);font-family:var(--body);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw button{position:absolute;top:3px;right:4px;background:none;border:0;color:var(--mute);cursor:pointer;font:600 13px/1 var(--body);padding:2px 4px}
+.sw button:hover{color:var(--fg)}
+.sl{display:grid;grid-template-columns:62px minmax(0,1fr) 46px;align-items:center;gap:10px;margin:0 0 8px}
+.sl label{font-weight:600;font-size:13px}
+.sl output{font:12px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:600 12.5px/1 var(--body);padding:9px 12px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--sun);border-color:var(--sun);color:#1a1020}
+.btn.warn{color:var(--coral)}
+textarea{font:12px/1.45 var(--mono);min-height:120px;resize:vertical}
+.msg{font-size:12.5px;margin:8px 0 0;min-height:1.2em;color:var(--leaf)}
+.msg.bad{color:var(--coral)}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font:600 13px var(--body)}
+@media (max-width:1040px){
+ .app{grid-template-columns:minmax(0,1fr) 330px;grid-template-areas:"view insp";padding-left:0;padding-right:0}
+ .list{display:none}
+ .pick{display:block}
+}
+@media (max-width:720px){
+ html,body{height:auto}
+ .app{display:flex;flex-direction:column;height:auto}
+ .view{height:min(78vh,560px);flex:none}
+ .insp{border-left:0;overflow:visible}
+ .sec{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ .who h2{font-size:24px}
+ .pick{max-width:55%}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="app">
+ <aside class="list" aria-label="Characters">
+  <div class="brand"><h1>Outdoor Cat Characters</h1><p id="built">Every character, drawn by the game's own engine.</p></div>
+  <label class="search"><input id="q" type="search" placeholder="Find a character" aria-label="Find a character"></label>
+  <nav class="cast" id="cast"></nav>
+ </aside>
+ <main class="view">
+  <div id="stage"></div><canvas id="gl" aria-label="3D view of the character; drag to turn, scroll to zoom"></canvas><canvas id="hud"></canvas>
+  <div class="loading" id="loading">Building the cast…</div>
+  <div class="hudtop">
+   <div class="who"><h2 id="name">&nbsp;</h2><div class="sub" id="sub"></div></div>
+   <select id="pick" class="pick" aria-label="Character"></select>
+  </div>
+  <div class="bar">
+   <div class="seg" id="poses" role="group" aria-label="Pose"></div>
+   <div class="seg" id="lights" role="group" aria-label="Light"></div>
+   <div class="seg" role="group" aria-label="View">
+    <button id="spin" aria-pressed="true" title="Turntable">Turn</button>
+    <button id="retro" aria-pressed="false" title="The game's 240-line picture">240p</button>
+    <button id="gsize" aria-pressed="true" title="Draw animals at their in-game size">Game size</button>
+   </div>
+  </div>
+ </main>
+ <aside class="insp" aria-label="Edit">
+  <section class="sec" id="collarSec" hidden>
+   <h3>Collar</h3>
+   <div class="row" id="collars"></div>
+  </section>
+  <section class="sec">
+   <h3>Palette <small id="palCount"></small></h3>
+   <p class="note" id="palNote">Every colour this character is built from. Pick a swatch to repaint it; hover one to find it on the model.</p>
+   <div class="pal" id="pal"></div>
+  </section>
+  <section class="sec" id="sizeSec">
+   <h3>Size</h3>
+   <div id="sizes"></div>
+   <p class="note" id="sizeNote"></p>
+  </section>
+  <section class="sec">
+   <h3>Reset</h3>
+   <div class="row"><button class="btn" id="resetOne">Reset this character</button><button class="btn warn" id="resetAll">Reset everyone</button></div>
+   <div class="row" id="confirmAll" hidden style="margin-top:8px"><span class="note" style="margin:0;align-self:center">Clear every edit?</span><button class="btn warn" id="yesAll">Clear all</button><button class="btn" id="noAll">Keep</button></div>
+  </section>
+  <section class="sec">
+   <h3>Export <small id="expCount"></small></h3>
+   <p class="note">Paste this into <b>outdoorcat/src/charmods.js</b> as <b>const CHARMODS=…;</b> and run <b>python3 build.py</b>.</p>
+   <textarea id="exp" readonly aria-label="Edits as JSON"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn pri" id="copyJson">Copy JSON</button><button class="btn" id="copyLine">Copy as charmods.js line</button><button class="btn" id="dl">Download</button></div>
+   <p class="msg" id="expMsg" role="status"></p>
+  </section>
+  <section class="sec">
+   <h3>Import</h3>
+   <p class="note">Paste a JSON export (or a whole <b>const CHARMODS=…</b> line). It replaces the current edits.</p>
+   <textarea id="imp" aria-label="JSON to import" placeholder='{"cast.WILL":{"colors":{"#30a898":"#d04040"}}}'></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn pri" id="doImp">Import</button><label class="btn" for="impFile">Open file…</label><input id="impFile" type="file" accept=".json,.js,.txt,application/json" hidden></div>
+   <p class="msg" id="impMsg" role="status"></p>
+  </section>
+ </aside>
+</div>
+
+<script>
+/*@META*/
+/*@GAME*/
+
+/* =====================================================================
+   the editor
+   ===================================================================== */
+(function(){
+const $=s=>document.getElementById(s);
+const tc=s=>String(s).toLowerCase().replace(/(^|[\s(-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bAnd\b/g,'and');
+const STORE='oc-charedit-v1';
+let EDITS={};try{EDITS=JSON.parse(localStorage.getItem(STORE)||'{}')||{}}catch(e){EDITS={}}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(EDITS))}catch(e){}};
+const ST={key:null,collar:0,pose:'idle',light:'day',spin:true,retro:false,gsize:true,yaw:.6,pitch:.28,zoom:1,pos:0,t:0,cycle:0};
+try{const s=JSON.parse(localStorage.getItem(STORE+':view')||'{}');for(const k of['key','collar','light','retro','gsize'])if(k in s)ST[k]=s[k]}catch(e){}
+const saveView=()=>{try{localStorage.setItem(STORE+':view',JSON.stringify({key:ST.key,collar:ST.collar,light:ST.light,retro:ST.retro,gsize:ST.gsize}))}catch(e){}};
+
+if(!gl){$('loading').textContent='This browser has WebGL switched off, so the characters cannot be drawn.';return}
+glInit();
+/* the few shared meshes the turntable needs (as in buildMeshes) */
+{let b=new MB();for(let i=0;i<24;i++){const a0=i/24*6.2832,a1=(i+1)/24*6.2832;b.p(0,0,0,0,1,0,[1,1,1]);b.p(Math.cos(a1),0,Math.sin(a1),0,1,0,[1,1,1]);b.p(Math.cos(a0),0,Math.sin(a0),0,1,0,[1,1,1])}MESH.disc=b.done();
+ b=new MB();for(let i=0;i<40;i++){const a0=i/40*6.2832,a1=(i+1)/40*6.2832,r=.97;b.quad([Math.cos(a1)*r,0,Math.sin(a1)*r],[Math.cos(a1),0,Math.sin(a1)],[Math.cos(a0),0,Math.sin(a0)],[Math.cos(a0)*r,0,Math.sin(a0)*r],'#ffffff')}MESH.ring=b.done();
+ b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done()}
+
+/* build the cast with the game's own builders, keeping each mesh's shapes so they can be repainted */
+CM.keep=true;const FAILS=[];
+for(const n of CM_BUILDERS){try{if(typeof window[n]==='function')cmRecord(()=>window[n]())}catch(e){FAILS.push(n+': '+e.message);console.warn(n,e)}}
+
+/* ---------- who is who ---------- */
+const NB=META.nbs||{},FAM={WILL:'Will',ERIN:'Erin',MARCUS:'Marcus',LOUIE:'Louie'},TOWN={COP:'Police officer',ACO:'Animal control officer',MAIL:'Mail carrier'};
+const ANAMES={opie:'Opie the opossum',alleycat:'Alley cat (grey)',alleycat2:'Alley cat (black)',deer:'Deer',buck:'Deer (buck)',mouse:'Mouse',rat:'Rat',tom:'Big Tom',raccoon:'Raccoon',squirrel:'Squirrel',skunk:'Skunk'};
+const FOEGRP=new Set(['alleycat','alleycat2','tom']);
+const GROUPS=['Home and next door','Your cat','Neighbors','Townsfolk','Wild animals','Foes and bosses'];
+const CH=[];
+for(const k of Object.keys(CAST)){const kind=k==='LOUIE'?'louie':'human';let name,group;
+ if(FAM[k]){name=FAM[k];group='Home and next door'}else if(NB[k]){name=tc(NB[k]);group='Neighbors'}
+ else{group='Townsfolk';name=TOWN[k]||(/^P\d+$/.test(k)?'Townsperson '+(+k.slice(1)+1):/^K\d+$/.test(k)?'Kid '+(+k.slice(1)+1):tc(k))}
+ CH.push({key:'cast.'+k,id:'cast.'+k,name,group,kind,cast:k,note:k==='LOUIE'?'Louie’s model is also the loose dog and the coyote.':k==='P3'?'This outfit is also the lost pet’s owner.':''})}
+COATS.forEach((c,i)=>CH.push({key:'coat.'+i,id:'coat.'+i,name:tc(c.n),group:'Your cat',kind:'cat',coat:i,note:'Your cat in the '+tc(c.n).toLowerCase()+' coat. Edits apply with every collar.'}));
+{const seen=new Map();for(const k of Object.keys(ANI)){if(k==='cat')continue;const o=ANI[k];if(seen.has(o)){seen.get(o).also.push(k);continue}
+ const e={key:'ani.'+k,id:'ani.'+k,name:ANAMES[k]||(FOES[k]?tc(FOES[k].n):tc(k)),group:FOEGRP.has(k)?'Foes and bosses':'Wild animals',kind:o.headB?'cat':'beast',ani:k,sc:FOES[k]?FOES[k].sc:k==='opie'?.9:k==='mouse'||k==='rat'?.8:1,also:[]};seen.set(o,e);CH.push(e)}
+ for(const e of seen.values())if(e.also.length)e.note='Also drawn as: '+e.also.map(k=>k==='bigrat'?'the big rat (team job)':k).join(', ')+'.'}
+for(const id of Object.keys(CM_STATIC)){const k=id.slice(5);if(!MESH[k])continue;
+ CH.push({key:id,id,kind:'static',st:k,name:k==='bottie'?tc(NB.BOTTIE||'lil bottie'):k==='turtle'?tc(NB.THORNBACK||'old thornback'):FOES[k]?tc(FOES[k].n):tc(k),group:k==='bottie'||k==='turtle'?'Neighbors':'Wild animals',note:'A one-piece model: colours only.'})}
+if(CAST.LOUIE){CH.push({key:'alias.dog',id:'cast.LOUIE',name:'Loose dog',group:'Foes and bosses',kind:'beast',obj:()=>CAST.LOUIE,tint:[.5,.42,.4],sc:FOES.dog.sc,note:'Louie’s model, tinted darker. Edits here change Louie too.'});
+ CH.push({key:'alias.coyote',id:'cast.LOUIE',name:'Coyote',group:'Wild animals',kind:'beast',obj:()=>CAST.LOUIE,tint:[.78,.7,.6],sc:FOES.coyote.sc,note:'Louie’s model, tinted grey. Edits here change Louie too.'})}
+if(ANI.raccoon)CH.push({key:'alias.king',id:'ani.raccoon',name:'The Dumpster King',group:'Foes and bosses',kind:'beast',obj:()=>ANI.raccoon,crown:1,sc:FOES.king.sc,note:'A raccoon twice the size, with a bottle-cap crown. Edits here change every raccoon.'});
+const BYKEY=new Map(CH.map(e=>[e.key,e]));
+
+/* ---------- models and edits ---------- */
+const coatsBuilt=new Map();
+function coatModel(c,col){const k=c+','+col;if(!CATM[k]){cmRecord(()=>catModel(c,col));(coatsBuilt.get(c)||coatsBuilt.set(c,new Set()).get(c)).add(k);cmApply('coat.'+c,CATM[k],EDITS['coat.'+c])}return CATM[k]}
+coatsBuilt.set(0,new Set(['0,0']));
+function modelOf(e){if(e.kind==='cat'&&e.coat!=null)return coatModel(e.coat,ST.collar);if(e.obj)return e.obj();if(e.cast)return CAST[e.cast];if(e.ani)return ANI[e.ani];return {}}
+function applyId(id,mod){mod=mod||EDITS[id];
+ if(id.startsWith('coat.')){const c=+id.slice(5);for(const k of coatsBuilt.get(c)||[])cmApply(id,CATM[k],mod);return}
+ cmApply(id,cmObj(id),mod)}
+for(const id of Object.keys(EDITS))try{applyId(id)}catch(e){delete EDITS[id]}
+function edOf(id){return EDITS[id]||(EDITS[id]={colors:{},scale:1,parts:{}})}
+function tidy(id){const m=EDITS[id];if(!m)return;for(const k in m.colors||{})if(m.colors[k]===k)delete m.colors[k];for(const k in m.parts||{})if(+m.parts[k]===1)delete m.parts[k];
+ if(!Object.keys(m.colors||{}).length&&!Object.keys(m.parts||{}).length&&(!m.scale||+m.scale===1))delete EDITS[id]}
+function clean(){const o={};for(const id of Object.keys(EDITS).sort()){const m=EDITS[id],r={};if(Object.keys(m.colors||{}).length)r.colors=m.colors;if(m.scale&&+m.scale!==1)r.scale=+(+m.scale).toFixed(3);
+ if(Object.keys(m.parts||{}).length){r.parts={};for(const k in m.parts)r.parts[k]=+(+m.parts[k]).toFixed(3)}if(Object.keys(r).length)o[id]=r}return o}
+let pend=false;function changed(id){tidy(id);if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;try{applyId(id)}catch(e){console.warn(e)}save();renderExport();markList();renderSub()})}}
+
+/* ---------- the list ---------- */
+const cur=()=>BYKEY.get(ST.key)||CH[0];
+function chips(e){const m=modelOf(e);let p=[];try{p=cmPalette(cmMeshes(e.id,m)).slice(0,4)}catch(x){}const mp=(EDITS[e.id]||{}).colors||{};return p.map(c=>'<i style="background:'+(mp[c.c]||c.c)+'"></i>').join('')}
+function renderList(){const q=$('q').value.trim().toLowerCase(),nav=$('cast');nav.textContent='';const pick=$('pick');pick.textContent='';
+ for(const g of GROUPS){const items=CH.filter(e=>e.group===g);if(!items.length)continue;const og=document.createElement('optgroup');og.label=g;
+  const vis=items.filter(e=>!q||e.name.toLowerCase().includes(q)||e.id.toLowerCase().includes(q));
+  if(vis.length){const h=document.createElement('div');h.className='grp';h.textContent=g;nav.appendChild(h)}
+  for(const e of vis){const b=document.createElement('button');b.className='item';b.dataset.key=e.key;b.setAttribute('aria-current',e.key===ST.key);
+   const ed=document.createElement('span');ed.className='ed';ed.hidden=!EDITS[e.id];const nm=document.createElement('span');nm.textContent=e.name;const ch=document.createElement('span');ch.className='chips';ch.innerHTML=chips(e);
+   b.append(nm,ed,ch);b.onclick=()=>select(e.key);nav.appendChild(b)}
+  for(const e of items){const o=document.createElement('option');o.value=e.key;o.textContent=e.name;og.appendChild(o)}pick.appendChild(og)}
+ pick.value=ST.key}
+function markList(){for(const b of document.querySelectorAll('.item')){const e=BYKEY.get(b.dataset.key);b.querySelector('.ed').hidden=!EDITS[e.id];if(e.key===ST.key)b.querySelector('.chips').innerHTML=chips(e)}}
+$('q').oninput=renderList;$('pick').onchange=ev=>select(ev.target.value);
+
+/* ---------- the inspector ---------- */
+function renderSub(){const e=cur(),m=modelOf(e),ms=cmMeshes(e.id,m);let tris=0;for(const k in ms)tris+=ms[k].n/3;
+ $('sub').textContent=e.id+' · '+Math.round(tris)+' triangles'+(EDITS[e.id]?' · edited':'')}
+function select(key){if(!BYKEY.has(key))key=CH[0].key;ST.key=key;ST.zoom=1;saveView();const e=cur();
+ $('name').textContent=e.name;renderSub();
+ for(const b of document.querySelectorAll('.item'))b.setAttribute('aria-current',b.dataset.key===key);$('pick').value=key;
+ $('collarSec').hidden=e.coat==null;renderPoses();renderPalette();renderSizes();markList()}
+function renderCollars(){const box=$('collars');box.textContent='';COLLARS.forEach((c,i)=>{const b=document.createElement('button');b.className='btn';b.setAttribute('aria-pressed',i===ST.collar);
+ b.style.cssText=i===ST.collar?'border-color:var(--sun);color:var(--sun)':'';b.innerHTML=(c[1]?'<i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:'+c[1]+'"></i>':'')+'';b.append(tc(c[0]));
+ b.onclick=()=>{ST.collar=i;saveView();renderCollars();renderPalette();renderSub()};box.appendChild(b)})}
+let hoverT=null,hoverC=null;
+function locate(c){const e=cur(),base=EDITS[e.id]||{},mod=JSON.parse(JSON.stringify(base));mod.colors=mod.colors||{};
+ if(c){const on=(Date.now()/260|0)%2;mod.colors[c]=on?'#ff2fd0':'#20ffe0'}applyId(e.id,c?mod:undefined)}
+function renderPalette(){const e=cur(),m=modelOf(e),pal=cmPalette(cmMeshes(e.id,m)),box=$('pal');box.textContent='';
+ const mp=(EDITS[e.id]||{}).colors||{};$('palCount').textContent=pal.length+' colours';
+ $('palNote').innerHTML='Every colour this character is built from. Pick a swatch to repaint it; hover one to find it on the model.'+(e.note?'<br><b>'+e.note.replace(/[<&]/g,'')+'</b>':'');
+ const PN={head:'head',headB:'head',body:'body',chest:'chest',pelvis:'hips',uarm:'arms',farm:'hands',thigh:'legs',shin:'feet',leg:'legs',tail:'tail',goose:'body',gooseNeck:'neck',gooseW:'wings',crow:'body',owl:'body',hawk:'body',crowW:'wings',owlW:'wings',hawkW:'wings',turtle:'shell',turtleH:'head',bottie:'body'};
+ for(const p of pal){const now=mp[p.c]||p.c,d=document.createElement('div');d.className='sw'+(mp[p.c]?' chg':'');
+  const where=[...new Set([...p.parts].map(x=>PN[x]||x))].join(', ');
+  d.innerHTML='<label title="Repaint '+p.c+'"><span style="background:'+now+'"></span>'+(mp[p.c]?'<em style="background:'+p.c+'" title="was '+p.c+'"></em>':'')+'<input type="color" value="'+now+'" aria-label="Colour '+p.c+'"></label><div class="t"><div>'+now+'</div><div>'+(mp[p.c]?'was '+p.c:where+' · '+p.n+'×')+'</div></div>'+(mp[p.c]?'<button title="Back to '+p.c+'" aria-label="Reset colour">↺</button>':'');
+  const inp=d.querySelector('input');
+  inp.oninput=()=>{const E=edOf(e.id);E.colors[p.c]=inp.value.toLowerCase();d.querySelector('label span').style.background=inp.value;d.querySelector('.t div').textContent=inp.value;clearHover();changed(e.id)};
+  inp.onchange=()=>renderPalette();
+  const rb=d.querySelector('button');if(rb)rb.onclick=()=>{const E=edOf(e.id);delete E.colors[p.c];changed(e.id);setTimeout(renderPalette,30)};
+  d.onpointerenter=()=>{if(matchMedia('(hover:hover)').matches){hoverC=p.c;hoverT=performance.now()}};d.onpointerleave=clearHover;
+  box.appendChild(d)}
+ if(!pal.length)box.innerHTML='<p class="note">No colours found for this one.</p>'}
+let hoverShown=null;function clearHover(){hoverC=null;if(hoverShown){hoverShown=null;applyId(cur().id)}}
+const PARTN={head:'Head',body:'Body',tail:'Tail',legs:'Legs',arms:'Arms'};
+function renderSizes(){const e=cur(),box=$('sizes');box.textContent='';const E=EDITS[e.id]||{};
+ if(e.kind==='static'){$('sizeSec').hidden=true;return}$('sizeSec').hidden=false;
+ const ms=cmMeshes(e.id,modelOf(e)),row=(lab,val,min,max,set,title)=>{const d=document.createElement('div');d.className='sl';const id='sz-'+lab.toLowerCase();
+  d.innerHTML='<label for="'+id+'" title="'+title+'">'+lab+'</label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="0.01" value="'+val+'"><output>'+(+val).toFixed(2)+'×</output>';
+  const r=d.querySelector('input');r.oninput=()=>{d.querySelector('output').textContent=(+r.value).toFixed(2)+'×';set(+r.value);changed(e.id)};
+  r.ondblclick=()=>{r.value=1;r.oninput()};box.appendChild(d)};
+ row('Overall',E.scale||1,.4,2.5,v=>{edOf(e.id).scale=v},'The whole character, joints and all');
+ for(const g of Object.keys(CM_PARTS)){if(!CM_PARTS[g].some(p=>ms[p]))continue;row(PARTN[g],(E.parts||{})[g]||1,CM_THIN[g]?.5:.5,CM_THIN[g]?2:1.8,v=>{edOf(e.id).parts=edOf(e.id).parts||{};edOf(e.id).parts[g]=v},CM_THIN[g]?'Thicker or thinner (the length is part of the rig)':'Bigger or smaller about its joint')}
+ $('sizeNote').textContent='Head, body and tail grow from their joint; legs'+(ms.uarm?' and arms':'')+' only get thicker, since their length is part of the animation rig. Double-click a slider to put it back.'}
+$('resetOne').onclick=()=>{const id=cur().id;delete EDITS[id];applyId(id,{});save();renderExport();markList();renderPalette();renderSizes();renderSub()};
+$('resetAll').onclick=()=>{$('confirmAll').hidden=false};$('noAll').onclick=()=>{$('confirmAll').hidden=true};
+$('yesAll').onclick=()=>{const ids=Object.keys(EDITS);EDITS={};for(const id of ids)applyId(id,{});save();$('confirmAll').hidden=true;renderExport();markList();renderPalette();renderSizes();renderSub()};
+
+/* ---------- export / import ---------- */
+function renderExport(){const o=clean(),n=Object.keys(o).length;$('exp').value=n?JSON.stringify(o,null,1):'{}';$('expCount').textContent=n?n+(n===1?' character':' characters'):'no edits yet'}
+function copy(text,msg){const ok=()=>{$('expMsg').className='msg';$('expMsg').textContent=msg},fb=()=>{const t=$('exp');t.focus();t.select();$('expMsg').className='msg';$('expMsg').textContent='Selected. Press Ctrl+C (⌘C) to copy.'};
+ try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}}
+$('copyJson').onclick=()=>copy($('exp').value,'Copied the JSON.');
+$('copyLine').onclick=()=>copy('const CHARMODS='+JSON.stringify(clean())+';','Copied. Replace the const CHARMODS={}; line in src/charmods.js with it.');
+let DL=null;if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+$('dl').onclick=()=>{const data=$('exp').value,m=$('expMsg');
+ if(DL){DL.save({filename:'charmods.json',data}).then(()=>{m.className='msg';m.textContent='Saved charmods.json.'},err=>{m.className='msg bad';m.textContent=err&&err.code==='declined'?'Not saved.':'This view cannot save files. Use Copy JSON instead.'});return}
+ if(window.claude){m.className='msg bad';m.textContent='This view cannot save files. Use Copy JSON instead.';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='charmods.json';document.body.appendChild(a);a.click();a.remove();m.className='msg';m.textContent='Downloaded charmods.json.'};
+function doImport(text){const m=$('impMsg');let s=String(text||'').trim().replace(/^\s*(const|let|var)\s+CHARMODS\s*=\s*/,'').replace(/;\s*$/,'');
+ let o;try{o=JSON.parse(s)}catch(e){m.className='msg bad';m.textContent='That is not valid JSON: '+e.message;return}
+ if(!o||typeof o!=='object'||Array.isArray(o)){m.className='msg bad';m.textContent='Expected an object of character ids, like {"cast.WILL":{...}}.';return}
+ const ids=new Set(CH.map(e=>e.id)),old=Object.keys(EDITS);let n=0,skip=[];EDITS={};
+ for(const id of Object.keys(o)){const v=o[id];if(!ids.has(id)||!v||typeof v!=='object'){skip.push(id);continue}
+  const E={colors:{},scale:+v.scale>0?+v.scale:1,parts:{}};for(const k in v.colors||{}){const a=cmCol(k),b=cmCol(v.colors[k]);if(a&&b)E.colors[a]=b}
+  for(const k in v.parts||{})if(CM_PARTS[k]&&+v.parts[k]>0)E.parts[k]=+v.parts[k];EDITS[id]=E;tidy(id);n++}
+ for(const id of new Set([...old,...Object.keys(EDITS)]))try{applyId(id,EDITS[id]||{})}catch(e){}
+ save();renderExport();markList();renderPalette();renderSizes();renderSub();
+ m.className='msg'+(skip.length?' bad':'');m.textContent='Imported '+n+(n===1?' character':' characters')+'.'+(skip.length?' Ignored unknown: '+skip.slice(0,6).join(', ')+(skip.length>6?'…':''):'')}
+$('doImp').onclick=()=>doImport($('imp').value);
+$('impFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('imp').value=r.result;doImport(r.result)};r.readAsText(f);ev.target.value=''};
+
+/* ---------- poses, light, view ---------- */
+const POSES={human:[['idle','Idle'],['walk','Walk'],['run','Run'],['attack','Swing'],['talk','Talk'],['hurt','Hurt'],['cheer','Cheer']],
+ louie:[['idle','Idle'],['walk','Walk'],['run','Run'],['attack','Bite'],['special','Bark'],['hurt','Hurt'],['cheer','Cheer']],
+ cat:[['idle','Idle'],['walk','Walk'],['run','Run'],['attack','Pounce'],['special','Hiss'],['jump','Jump'],['hurt','Hurt']],
+ beast:[['idle','Idle'],['walk','Walk'],['run','Run'],['attack','Attack'],['hurt','Hurt'],['cheer','Hop']],
+ static:[['idle','Idle'],['walk','Move'],['attack','Attack']]};
+function renderPoses(){const e=cur(),L=POSES[e.kind]||POSES.beast,box=$('poses');if(!L.some(p=>p[0]===ST.pose))ST.pose='idle';box.textContent='';
+ for(const[k,n]of L){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',k===ST.pose);b.onclick=()=>{ST.pose=k;ST.t=0;ST.cycle=0;renderPoses()};box.appendChild(b)}}
+const LIGHTS={day:[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec','#5c9a3e'],dusk:[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060','#5a7a3a'],night:[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228','#2c4a2a']};
+{const box=$('lights');for(const k of['day','dusk','night']){const b=document.createElement('button');b.textContent=tc(k);b.dataset.k=k;b.onclick=()=>{ST.light=k;saveView();lightBtns()};box.appendChild(b)}}
+function lightBtns(){for(const b of $('lights').children)b.setAttribute('aria-pressed',b.dataset.k===ST.light)}
+const tog=(id,k,after)=>{const b=$(id);const set=()=>b.setAttribute('aria-pressed',!!ST[k]);set();b.onclick=()=>{ST[k]=!ST[k];set();saveView();after&&after()}};
+tog('spin','spin');tog('retro','retro',()=>{sized=''});tog('gsize','gsize');
+
+/* orbit: drag to turn, wheel or pinch to zoom */
+const cvs=$('gl'),P=new Map();let pinch0=0,zoom0=1;
+cvs.addEventListener('pointerdown',ev=>{cvs.setPointerCapture(ev.pointerId);P.set(ev.pointerId,[ev.clientX,ev.clientY]);cvs.classList.add('drag');
+ if(P.size===2){const[a,b]=[...P.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=ST.zoom}});
+cvs.addEventListener('pointermove',ev=>{const p=P.get(ev.pointerId);if(!p)return;
+ if(P.size===1){ST.yaw-=(ev.clientX-p[0])*.01;ST.pitch=clamp(ST.pitch+(ev.clientY-p[1])*.008,-.15,1.35)}
+ P.set(ev.pointerId,[ev.clientX,ev.clientY]);if(P.size===2&&pinch0){const[a,b]=[...P.values()];ST.zoom=clamp(zoom0*pinch0/Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1])),.35,3)}});
+const up=ev=>{P.delete(ev.pointerId);if(!P.size)cvs.classList.remove('drag');pinch0=0};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+cvs.addEventListener('wheel',ev=>{ev.preventDefault();ST.zoom=clamp(ST.zoom*Math.exp(ev.deltaY*.0012),.35,3)},{passive:false});
+cvs.addEventListener('dblclick',()=>{ST.zoom=1;ST.pitch=.28});
+
+/* how tall each kind stands, to frame it */
+function height(e){const k=e.cast||e.ani||e.st||'';if(e.kind==='human')return 24;if(e.kind==='louie')return 17;if(e.kind==='static')return {crow:11,owl:15,hawk:15,goose:20,bottie:30,turtle:34}[k]||16;
+ if(k==='deer'||k==='buck')return 22;return e.kind==='cat'?14:15}
+function totalScale(e){const E=EDITS[e.id]||{};return (ST.gsize&&e.sc?e.sc:1)*(e.kind==='static'?1:(+E.scale||1))}
+
+/* ---------- the turntable ---------- */
+let sized='',last=performance.now();
+function fit(){const r=cvs.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),dpr=Math.min(2,devicePixelRatio||1),key=w+'x'+h+ST.retro+dpr;
+ if(key===sized)return;sized=key;RN.asp=w/h;if(ST.retro){cvs.height=240;cvs.width=Math.round(240*RN.asp)}else{cvs.width=Math.round(w*dpr);cvs.height=Math.round(h*dpr)}}
+addEventListener('resize',()=>{sized=''});
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;fit();const e=cur();
+ /* hover a swatch: the colour blinks on the model */
+ if(hoverC&&now-hoverT>140){const ph=(Date.now()/260|0)%2+hoverC;if(hoverShown!==ph){hoverShown=ph;locate(hoverC)}}
+ ST.t+=dt;if(ST.spin&&!P.size)ST.yaw+=dt*.32;ADT=dt;
+ const L=LIGHTS[ST.light];setLight(L[0],L[1],L[2]);setFog(L[3],2600,4000);
+ const sc=totalScale(e),H=height(e)*sc,D=(H*2.4+26)*ST.zoom,ty=H*.48,cp=Math.cos(ST.pitch);
+ setCam([Math.sin(ST.yaw)*cp*D,ty+Math.sin(ST.pitch)*D,Math.cos(ST.yaw)*cp*D],[0,ty,0],.62);
+ frameBegin();
+ mPush();mT(0,-.05,0);mS(Math.max(40,H*2.6),1,Math.max(40,H*2.6));draw(MESH.disc,{c:hex(L[4])});mPop();
+ mPush();mT(0,.02,0);mS(Math.max(40,H*2.6));draw(MESH.ring,{c:shade(L[4],.8)});mPop();
+ mPush();mT(0,.12,0);mS(H*.38*(e.kind==='human'?.8:1),1,H*.38);drawT(MESH.disc,{c:BLACK,a:.32,unlit:true});mPop();
+ try{drawChar(e,dt,sc)}catch(err){console.warn(err)}
+ frameEnd()}
+function act(len,gap){const c=ST.t%(len+gap);ST.cycle=Math.floor(ST.t/(len+gap));return c<len?c/len:-1}
+function drawChar(e,dt,sc){const pose=ST.pose,M=modelOf(e),run=pose==='run',walk=pose==='walk'||run;
+ const spd=walk&&e.kind!=='static'?(run?(e.kind==='human'?95:85):(e.kind==='human'?30:24)):0;ST.pos+=spd*dt;const z=ST.pos;
+ mPush();mT(0,0,-z);
+ const a=pose==='attack'?act(1,.5):-1,hurt=pose==='hurt'?act(.35,.9):-1,cheer=pose==='cheer'?act(1.1,.4):-1,sp=pose==='special'?act(.55,.9):-1,jump=pose==='jump'?act(.7,.8):-1;
+ const id='ed:'+e.key+':'+pose;
+ if(e.kind==='human'){drawCast(e.cast,0,z,0,{id,npc:pose==='idle'?e.cast:undefined,atk:a,combo:ST.cycle%3,hurt,cheer,talk:pose==='talk',scale:sc})}
+ else if(e.kind==='louie'){drawCast('LOUIE',0,z,0,{id,happy:pose==='idle'||pose==='cheer',atk:a,cast:sp,hurt,cheer,scale:sc,nosit:walk})}
+ else if(e.kind==='static')drawStatic(e,pose);
+ else{const cat=e.kind==='cat',o={id:0,cat:cat?1:0,happy:pose==='idle',loafOK:cat&&pose==='idle',nosit:e.key.startsWith('alias.')&&e.key!=='alias.king'||walk,atk:a,hurt,cheer,cast:sp,jump,stretch:-1,
+   ears:cat&&(sp>=0||a>=0||hurt>=0),scale:sc,c:e.tint||null};if(jump>=0)o.y=Math.sin(jump*Math.PI)*9;
+  const S=drawBeast(M,id,0,z,0,o);
+  if(e.crown){mPush();mT(0,0,z);mRY(S.yaw);mS(sc);mT(0,13.4+S.cur.ry,7);draw(MESH.crown,{unlit:true,add:.1});mPop()}}
+ mPop()}
+/* the one-piece ones, put together as the game does (drawFoe, the neighbours, the riverbank) */
+function drawStatic(e,pose){const k=e.st,t=ST.t,mv=pose==='walk',atk=pose==='attack';
+ if(k==='crow'||k==='owl'||k==='hawk'){const z=mv?14:0,fp=z>2?Math.sin(t*18)*.8:atk?Math.sin(t*12)*.5:.15;
+  mPush();mT(0,5+z,0);if(atk)mRX(.5);if(k!=='crow')mS(FOES[k].sc*.8);draw(MESH[k]);mPush();mT(1.6,1,-.5);mRZ(fp);draw(MESH[k+'W']);mPop();
+  mPush();mS(-1,1,1);gl.frontFace(gl.CW);mT(1.6,1,-.5);mRZ(fp);draw(MESH[k+'W']);gl.frontFace(gl.CCW);mPop();mPop()}
+ else if(k==='goose'){const wb=Math.sin(t*(mv?14:3)),flap=atk?Math.sin(t*30)*.9+.6:.05;mPush();mRZ(wb*.12*(mv?1:0));draw(MESH.goose);
+  mPush();mT(0,8.6,3.4);mRX(atk?.95:.12+.08*Math.sin(t*2));draw(MESH.gooseNeck);mPop();
+  for(const sd of[-1,1]){mPush();if(sd<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(3.4,7.6,-.4);mRZ(flap);draw(MESH.gooseW);if(sd<0)gl.frontFace(gl.CCW);mPop()}mPop()}
+ else if(k==='turtle'){mPush();draw(MESH.turtle);mPush();mT(0,4+Math.sin(t*1.3)*.4,7+(pose==='idle'?4:mv?2:4));if(atk)mRX(Math.sin(t*6)*.12);draw(MESH.turtleH);mPop();mPop()}
+ else if(k==='bottie'){mPush();mT(0,mv?Math.sin(t*16)*.25:0,0);if(atk)mRY(Math.sin(t*5)*.4);draw(MESH.bottie);mPop()}
+ else draw(MESH[k])}
+
+/* ---------- go ---------- */
+$('built').textContent='Built from the game source on '+(META.built||'?')+'. '+CH.length+' characters.'+(FAILS.length?' Could not build: '+FAILS.join('; '):'');
+if(!BYKEY.has(ST.key))ST.key='coat.0';if(!(ST.collar>=0&&ST.collar<COLLARS.length))ST.collar=0;
+renderCollars();renderList();lightBtns();renderExport();select(ST.key);$('loading').remove();
+window.__charedit={CH,EDITS:()=>EDITS,select,doImport,ST,clean};
+requestAnimationFrame(frame);
+})();
+</script>

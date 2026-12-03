@@ -663,6 +663,30 @@ under invented names. No coordinates or real names are written.
 
 Save key: `outdoorcat-v1` (localStorage).
 
+## Character editor and CHARMODS
+
+`docs/charedit/index.html` shows every character (Will, Erin, Marcus, Louie, the neighbours, the townsfolk, your cat in
+every coat and collar, every animal and boss) on a turntable, drawn by the game's own engine and rig, with poses and
+day/dusk/night light. Repaint any colour in a character's palette, change its overall size and its head, body, tail, leg
+and arm sizes, then export the edits as JSON. Rebuild the page after a model changes with `python3 tools/charedit.py`
+(it cuts the engine, the rig and the character builders out of the source; `tools/charedit.html` is the editor itself).
+
+To put edits in the game, paste the export into `src/charmods.js` as `const CHARMODS={...};` and run `python3 build.py`:
+
+```
+const CHARMODS={
+ "cast.WILL":{"colors":{"#30a898":"#d04040"},"scale":1.1,"parts":{"head":1.2}},
+ "coat.0":{"colors":{"#e08a30":"#3a78e0"}},
+ "mesh.crow":{"colors":{"#18161e":"#f0f0f0"}}};
+```
+
+Ids are `cast.<CAST key>`, `ani.<ANI key>`, `coat.<COATS index>` (any collar) and `mesh.crow|owl|hawk|goose|bottie|turtle`
+(one-piece models: colours only). `colors` maps a colour as written in the model code to a new one; `scale` draws the
+whole rigged character bigger or smaller; `parts` (head, body, tail, legs, arms) is baked into the meshes, and legs and
+arms only get thicker, since their length belongs to the rig. Models are shared: Louie's is also the loose dog and the
+coyote, the rat's is the big rat, the raccoon's is the Dumpster King. Unknown ids are ignored, and with `CHARMODS={}` (as
+shipped) nothing runs at all.
+
 ## Tests
 
 ```
