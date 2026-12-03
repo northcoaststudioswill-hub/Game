@@ -91,6 +91,7 @@ seep/
     55_town.js    THE HEARTHSIDE LEAF (reactive newspaper), Derek's lamp, Day 102 epilogues
     56_marcus.js  Marcus's comments and clouds, THE ORACLE'S LEDGER, cloud shadows / butterflies / ground
     57_knacks.js  tricks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
+    58_bg.js      SNAP BACK reactions, SNEAK and ambush, THE SLIVER (tempting powers)
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -255,6 +256,17 @@ The party-RPG layer, in this valley's words.
 - **Sparks** (inspiration): earned from bonds, notes and ledger pages, four at most. In a fight a Spark is one more action.
 - **Breather** (short rest): from the wheel, twice between Lantern rests. Half health and light, one sprout stands up.
 - **Everyone can** NUDGE (bonus action shove) and LEG IT (spend the action to move again).
+
+### Snap back, sneak, the sliver (`58_bg.js`)
+
+- **Snap back** (reactions): move away from something standing next to you and it gets one free swipe a round. Both
+  sides. Stunned, sleeping and blinded things cannot. LEG IT moves you out clean.
+- **Sneak**: on the wheel. You walk slower; start a fight sneaking and the non-boss foes lose their first turn and
+  the party acts first (AMBUSH). With Marcus in the party there is a 40% chance he coughs.
+- **The sliver**: three slivers of the Page (the For-You Page after ONE MORE VIDEO, Hearthside in act 4, the tunnels).
+  Each offers the keeper a power: DOOMSCROLL, AUTOPLAY, GO VIRAL. Using one puts SLOP in your own row. With Louie
+  in the party he can bury it instead (a Spark). `G.fed` / `G.buried`: David comments, pulls on it in round 2 of the
+  throne fight, and Day 102 remembers. New writing, Will's to keep or strike.
 
 ### Cutscenes, camp, places
 
