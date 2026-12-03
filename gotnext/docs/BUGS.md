@@ -407,3 +407,11 @@ All automatic, Strength / Handles / Steal / Perimeter D decide it; street rules 
 - THE RUNNER: a drive from mid range (2.1–4.3 m) at speed, straight at a big waiting at the rim, becomes a one-foot RUNNER (needs Close 55+; users always, AI about half the time).
 - Note on tests/drives.mjs: the opponent is a random build each page load, so one run can read 8/30 or 30/30 at Side Court. Quick defenders (speed 65+) stay in front of a 75 driver, slow bigs get blown by. 0.44, 0.45 and 0.46 all land in the same spread over 4–8 loads; judge drives over several loads.
 - Tests: finish46.mjs (7 checks).
+
+## 0.47 — passing variety
+- The pass fits the look (automatic, for you and the AI): a fronted post man gets an ENTRY over the top; a man with his hands up in your face gets a BOUNCE under them (and still when the lane is shut); side to side across the floor is a SKIP, a high arc over the help; long ones go overhead, on the run one hand, else chest.
+- Height matters in the lane now: a pass over a man's standing reach (about 1.28 × his height) goes over him. A skip clears a 6'1" man, a 7-footer can still get a hand on it; chest passes through a man still get picked.
+- NO LOOK: a passer with Pass 70+ (or a showman) with a man sitting near the lane looks one way and throws it the other (eyes and chest off the target). Harder to read: steal chance on it −14%. Counted in stats.nolook.
+- LOB TIMING: the lob to a cutter has to be on time. Pass, IQ, and a cutter who called for it make it more likely; miss it and it is LATE ON THE LOB / TOO HIGH / LED HIM TOO FAR: he has to catch it and come down (no oop). Arcade: always on time.
+- In real games (contactsim + pass count, 4 games): chest 90, skip 10, overhead 11, one-hand 10, plus a few bounce, lob and no-look. Steals per game normal.
+- Tests: pass47.mjs (6 checks), passshots.mjs (picture of the no-look next to a plain pass).

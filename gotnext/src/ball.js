@@ -556,16 +556,18 @@ function startMove(p, slot, dx, dz) {
 }
 function doPass(p, to) {
   if (!to || MT.B.holder !== p) return; const B = MT.B; MT.pp = (MT.pp || 0) + 1;      /* passes this possession */
-  const oop = MT.phase === 'live' && !MT.needClear && to.st === 'free' && dHoop(to) < 3.7 && dHoop(to) > 0.9 && dist(p, to) > 3 && (MT.arcade || att(to, 'dunk') >= 62) && nearestOpp(to)[1] > 0.95 && (to.callT > 0 || to.vx * -to.x + to.vz * -to.z > 1.2);
+  let oop = MT.phase === 'live' && !MT.needClear && to.st === 'free' && dHoop(to) < 3.7 && dHoop(to) > 0.9 && dist(p, to) > 3 && (MT.arcade || att(to, 'dunk') >= 62) && nearestOpp(to)[1] > 0.95 && (to.callT > 0 || to.vx * -to.x + to.vz * -to.z > 1.2);
   p.flashy = !oop && (p.b.build.style === 'showman' || bt(p, 'trickle') >= 2) && Math.random() < 0.45;
-  p.st = 'pass'; p.t = 0; p.face = Math.atan2(to.x - p.x, to.z - p.z); to.cv = poolNext(to, 'cv', 3);
+  p.st = 'pass'; p.t = 0; p.face = Math.atan2(to.x - p.x, to.z - p.z); p.nolook = 0; to.cv = poolNext(to, 'cv', 3);
   if (!p.user && p.ai && MT.off === p.team && MT.phase === 'live' && !MT.needClear && !(MT.play && MT.play.team === p.team && MT.play.k === 'iso') && dHoop(p) > 3.2 && dHoop(p) < 8.2 && laneOpen(p) && Math.random() < 0.22 + (p.aiLvl || 0.5) * 0.3) p.ai.gng = 1.5;      /* give and go: pass, then go to the rim for it back */
   B.state = 'pass'; B.holder = null; B.target = to; B.from = p; B.t = 0; B.tried = {}; B.passAt = MT.time; B.lastTeam = p.team; B.bounced = false;
   if (B.pos.y < 0.7) B.pos.y = 0.7;     /* a pass leaves from the hands, wherever the dribble had the ball */ B.speed = (11 + nAtt(p, 'pass') * 7) * (1 + px(p, 'pass')); sfxM('whoosh');
-  const dd = dist(p, to); B.pk = oop ? 'lob' : (!passLane(p, to) && dd < 7) ? 'bounce' : dd > 7.5 ? 'overhead' : Math.hypot(p.vx, p.vz) > 3.2 ? 'one' : 'chest'; p.pk = B.pk;
+  B.pk = passKind(p, to, oop); p.pk = B.pk; B.nolook = !oop && !p.flashy && passNoLook(p, to);      /* (0.47) the pass fits the look: see passKind */
+  if (B.pk === 'skip') B.speed *= 0.92; else if (B.pk === 'entry') B.speed *= 0.72;
   B.y0 = B.pos.y; B.h0 = Math.max(0.5, Math.hypot(to.x - B.pos.x, to.z - B.pos.z));
   // give and go: the passer does not stand and admire it. With a lane he cuts behind the pass, hand up
   if (!oop && !p.user && p.ai && !MT.arcade && !MT.needClear && MT.phase === 'live' && dHoop(p) > 4.2 && dHoop(p) < 8.6 && dHoop(to) > 3.5 && laneOpen(p) && Math.random() < 0.14 + p.aiLvl * 0.26) { p.ai.spot = [clamp(p.x * 0.15, -0.9, 0.9), 1.3]; p.ai.spotT = 1.6; p.ai.cut = true; if (to.user) { p.callT = 1.5; floatTxt(p, 'GIVE AND GO', '#fff'); } }
+  if (oop && !oopTiming(p, to)) oop = false;      /* (0.47) a mistimed lob: he has to catch it and come down */
   if (oop && startFinish(to, 0, true)) { to.finish.oop = true; to.finish.dur = Math.max(to.finish.dur, 0.66); B.speed = Math.max(7, dist(p, to) / (to.finish.dur * 0.6)); B.oop = true; floatTxt(p, 'LOB', '#f2c14e'); } else B.oop = false;
 }
 function passTarget(p, mx, mz) {
@@ -1416,12 +1418,12 @@ function stepBall(dt) {
       B.pos.addScaledVector(_v, stepL / l);
       // the flight's height follows the kind of pass: chest (flat), bounce (off the floor at 60%), overhead and lob (arcs)
       const s = clamp(1 - Math.hypot(to.x - B.pos.x, to.z - B.pos.z) / (B.h0 || 1), 0, 1), yT = 1.2 + to.y, y0 = B.y0 || 1.2;
-      B.pos.y = B.pk === 'bounce' ? (s < 0.6 ? lerp(y0, 0.13, s / 0.6) : lerp(0.13, yT, (s - 0.6) / 0.4)) : lerp(y0, yT, s) + Math.sin(Math.PI * s) * (B.pk === 'lob' ? 1.3 : B.pk === 'overhead' ? 0.55 : 0.12);
+      B.pos.y = B.pk === 'bounce' ? (s < 0.6 ? lerp(y0, 0.13, s / 0.6) : lerp(0.13, yT, (s - 0.6) / 0.4)) : lerp(y0, yT, s) + Math.sin(Math.PI * s) * (B.pk === 'lob' ? 1.3 : B.pk === 'entry' ? 0.95 : B.pk === 'skip' ? 1.35 : B.pk === 'overhead' ? 0.55 : 0.12);
       if (B.pk === 'bounce' && !B.bounced && s >= 0.6) { B.bounced = true; sfx('bounce'); }
       if (B.t * B.speed > 1.3) for (const o of M_.P) {
-        if (o.team === B.from.team || B.tried[o.i] || (o.st !== 'free' && o.st !== 'steal') || Math.hypot(o.x - B.pos.x, o.z - B.pos.z) > (o.laneJump ? 1.15 : 0.8)) continue; B.tried[o.i] = 1;
+        if (o.team === B.from.team || B.tried[o.i] || (o.st !== 'free' && o.st !== 'steal') || Math.hypot(o.x - B.pos.x, o.z - B.pos.z) > (o.laneJump ? 1.15 : 0.8)) continue; if (B.pos.y > o.H * 1.28 + 0.05) continue;      /* (0.47) over his hands: a lob or a skip goes over the top */ B.tried[o.i] = 1;
         const read = o.laneJump && o.ljAt !== undefined && o.ljAt - (B.passAt || -9) >= -0.05 && o.ljAt - (B.passAt || -9) < 0.15;      /* jumped it as it left his hands: a read, not a guess */
-        const ch = 0.08 + nAtt(o, 'steal') * 0.42 - nAtt(B.from, 'pass') * 0.36 + 0.03 * bt(o, 'repo') + (o.user ? 0.12 : 0) + (o.laneJump ? 0.22 : 0) + (read ? 0.2 : 0); o.readT = read ? MT.time : o.readT;
+        const ch = 0.08 + nAtt(o, 'steal') * 0.42 - nAtt(B.from, 'pass') * 0.36 + 0.03 * bt(o, 'repo') + (o.user ? 0.12 : 0) + (o.laneJump ? 0.22 : 0) + (read ? 0.2 : 0) - (B.nolook ? 0.14 : 0); o.readT = read ? MT.time : o.readT;
         if (Math.random() < clamp(ch, 0.02, read ? 0.8 : 0.6)) { o.stats.stl++; give(o); changePoss(o.team); call(read ? 'PERFECT READ' : pick(CALLS.steal), o.b.name + ' jumped the lane', '#33e0ff', 1); if (read) o.stats.read = (o.stats.read || 0) + 1; sfxM('steal'); addBrav(o, 0.15); break; }
       }
     }
@@ -1609,7 +1611,7 @@ function animPlayer(p, dt) {
     case 'stagger': an = 'stagger'; o.kind = p.stg.kind; o.fall = p.stg.fall; o.dur = p.stg.dur; o.side = p.stg.side === undefined ? 1 : p.stg.side;
       { const g = p.stg; if (!g.hit) { const d = g.dir || [0, 0], fx = Math.sin(p.face), fz = Math.cos(p.face), l = Math.hypot(d[0], d[1]) || 1; g.hit = { tw: (d[0] * fz - d[1] * fx) / l, fb: (d[0] * fx + d[1] * fz) / l, pw: clamp((g.push || 1.5) / 2, 0.5, 1.5), s1: Math.random() * 2 - 1, s2: Math.random() * 2 - 1 }; } o.hit = g.hit; }      /* where the push came from, as he saw it, once per fall */
       break;
-    case 'jump': an = p.swatT > 0 ? 'swat' : 'jump'; o.v = p.jv || 0; break; case 'steal': an = 'steal'; o.v = p.sv || 0; break; case 'shove': an = 'shove'; break; case 'punch': an = 'punch'; break; case 'clothes': an = 'clothes'; o.sp = 1; o.ph = p.runPh; break; case 'pass': an = 'pass'; o.flashy = p.flashy; o.pk = p.pk; break;
+    case 'jump': an = p.swatT > 0 ? 'swat' : 'jump'; o.v = p.jv || 0; break; case 'steal': an = 'steal'; o.v = p.sv || 0; break; case 'shove': an = 'shove'; break; case 'punch': an = 'punch'; break; case 'clothes': an = 'clothes'; o.sp = 1; o.ph = p.runPh; break; case 'pass': an = 'pass'; o.flashy = p.flashy; o.pk = p.pk; o.nl = p.nolook || 0; break;
     case 'celeb': an = 'celeb'; o.style = p.y > 0.2 ? 'airflex' : (p.celebStyle || p.b.moves.celeb); if (p.pointT > 0 && p.pointAt && p.y < 0.05) { an = 'idle'; o.point = Math.atan2(p.pointAt.x - p.x, p.pointAt.z - p.z) - p.face; o.pointW = Math.min(1, p.pointT / 0.3, (1.6 - p.pointT) / 0.2); } break;      /* assisted: first he points at the passer, then his own celebration */      /* still in the air off a dunk: flex up there, then the celebration on the floor */
     default:
       if (hasBall && !p.user && p.rebT > 0 && p.speed < 1.5) { an = 'hold'; o.chin = 1; }
@@ -1855,4 +1857,32 @@ function finishRunner(p, d, sp, src) {
   if (d < 2.1 || d > 4.3 || sp < 2.4 || (p.vx * -p.x + p.vz * -p.z) <= 0 || att(p, 'close') < 55 || p.live === 'dead') return false;
   const thr = rimThreat(p); if (!thr || thr.s < (p.user ? 0.45 : 0.35) || thr.along < 1.0) return false;
   return p.user ? true : Math.random() < 0.55;
+}
+
+// ================= 0.47: passing variety =================
+// The kind of pass follows the look: a fronted post man gets it over the top, a man with his hands up in your face gets it
+// bounced under them, a man across the floor gets a skip over the help, a long one goes overhead, on the run it is one hand.
+// A good passer with a defender sitting on the lane looks one way and throws it the other (no-look: harder to read).
+// A lob to a cutter has to be on time: the better the passer (and a cutter who called for it), the more often it is.
+function passKind(p, to, oop) {
+  if (oop) return 'lob';
+  const M_ = MT, dd = dist(p, to), live = M_.phase === 'live' && !M_.needClear;
+  if (live && M_.P.some(o => o.team !== to.team && o.pf && o.pf.c === to && o.pf.mode === 'front' && dist(o, to) < 1.4)) { if (p.user || to.user) floatTxt(p, 'OVER THE TOP', '#f2c14e'); return 'entry'; }
+  const [md, mdd] = nearestOpp(p), lane = passLane(p, to);
+  if (dd < 7 && md && mdd < 1.4 && md.handsUp && md.st === 'free') return 'bounce';      /* hands up in your face: under them */
+  if (live && dd > 6.2 && p.x * to.x < 0 && Math.abs(p.x) > 2.4 && Math.abs(to.x) > 2.4) { if ((p.user || to.user) && !lane) floatTxt(p, 'SKIP', '#f2c14e'); return 'skip'; }      /* side to side over the help */
+  if (!lane && dd < 7) return 'bounce';
+  return dd > 7.5 ? 'overhead' : Math.hypot(p.vx, p.vz) > 3.2 ? 'one' : 'chest';
+}
+function passNoLook(p, to) {
+  const M_ = MT; if (M_.phase !== 'live' || M_.needClear || M_.practice) return false; if (att(p, 'pass') < 70 && p.b.build.style !== 'showman') return false;
+  const dx = to.x - p.x, dz = to.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < 2.2 || l > 9) return false;
+  const lurk = M_.P.some(o => { if (o.team === p.team || o.st === 'stagger') return false; const rx = o.x - p.x, rz = o.z - p.z, al = (rx * dx + rz * dz) / l; return al > 0.6 && al < l - 0.4 && Math.abs(rx * dz - rz * dx) / l < 1.8; });
+  if (!lurk || Math.random() > 0.2 + nAtt(p, 'pass') * 0.35 + (p.b.build.style === 'showman' ? 0.15 : 0)) return false;
+  const sd = Math.random() < 0.5 ? 1 : -1; p.face += sd * 0.75; p.nolook = sd; p.stats.nolook = (p.stats.nolook || 0) + 1;      /* the body says one way */
+  if (p.user || to.user || Math.random() < 0.3) floatTxt(p, 'NO LOOK', '#f2c14e'); return true;
+}
+function oopTiming(p, to) {
+  if (MT.arcade) return true; const q = 0.5 + nAtt(p, 'pass') * 0.3 + nAtt(p, 'iq') * 0.12 + (to.callT > 0 ? 0.12 : 0) + (to.user && p.user ? 0.05 : 0) - (dist(p, to) > 8 ? 0.1 : 0);
+  if (Math.random() < q) return true; floatTxt(p, pick(['LATE ON THE LOB', 'TOO HIGH', 'LED HIM TOO FAR']), '#ff8a3c'); return false;
 }
