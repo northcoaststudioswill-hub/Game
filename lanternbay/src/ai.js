@@ -6,15 +6,15 @@
 const AIP=[null,{block:.2,read:.5,gi:0,step:0,brk:.1,punish:.15,think:.7,aggr:.38,sup:.3},{block:.4,read:.6,gi:0,step:.05,brk:.25,punish:.3,think:.5,aggr:.5,sup:.6},
  {block:.58,read:.72,gi:.03,step:.1,brk:.4,punish:.5,think:.36,aggr:.6,sup:1},{block:.76,read:.85,gi:.07,step:.14,brk:.55,punish:.75,think:.26,aggr:.7,sup:1.6},{block:.9,read:.95,gi:.12,step:.18,brk:.7,punish:.95,think:.18,aggr:.8,sup:2.4}];
 function aiThink(f,o,dt){const A=f.ai,P=AIP[f.ctl.lvl||3],I=NOIN(),S=FT.stage;
- const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,px=-uz,pz=ux,reach=reachOf(f,MV.x1);
+ const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,px=-uz,pz=ux,reach=reachOf(f,f.ch.MV.x1);
  A.t=(A.t||0)-dt;const go=(x,z)=>{I.wx=x;I.wz=z};
  if(f.st==='thrown'){if(A.brkId!==o.mvId){A.brkId=o.mvId;A.brk=Math.random()<P.brk}if(A.brk)I.th=true;return I}
- if(f.st==='atk'){if(f.mv.nx&&A.string>0&&f.t>f.su+f.ac){I[BTN_OF[f.mv.t]]=true;A.string--}return I}
+ if(f.st==='atk'){if(f.mv.nx&&A.string>0&&f.t>f.su+f.ac){I[f.mv.btn||BTN_OF[f.mv.t]]=true;A.string--}return I}
  if(f.st==='down'){if(Math.random()<.5)go(px*(A.sd||1),pz*(A.sd||1));return I}
  if(f.st!=='idle')return I;
  /* something is coming */
  let threat=o.st==='atk'&&o.t<o.su+o.ac&&d<reachOf(o,o.mv)+12,tm=threat?o.mv:null,tid=o.mvId;
- for(const h of FT.haz){if(h.own===f.ix)continue;if(h.delay>0){if(Math.hypot(h.x-f.x,h.z-f.z)<h.r+10&&f.ctl.lvl>=2&&h.delay<.5){const ax=f.x-h.x,az=f.z-h.z,l=Math.hypot(ax,az)||1;go(l<2?px:ax/l,l<2?pz:az/l);if(Math.hypot(f.x+I.wx*20,f.z+I.wz*20)>(S.r||Math.min(S.hx,S.hz))-8)go(px,pz);return I}}
+ for(const h of FT.haz){if(h.own===f.ix||!h.m)continue;if(h.delay>0){if(Math.hypot(h.x-f.x,h.z-f.z)<h.r+10&&f.ctl.lvl>=2&&h.delay<.5){const ax=f.x-h.x,az=f.z-h.z,l=Math.hypot(ax,az)||1;go(l<2?px:ax/l,l<2?pz:az/l);if(Math.hypot(f.x+I.wx*20,f.z+I.wz*20)>(S.r||Math.min(S.hx,S.hz))-8)go(px,pz);return I}}
   else if(h.sh==='b'||Math.hypot(h.x-f.x,h.z-f.z)<50){threat=true;tm=h.m;tid='h'+h.kind+h.own}}
  if(threat){if(A.seen!==tid){A.seen=tid;A.gi=0;const r=Math.random();A.sd=Math.random()<.5?1:-1;
    A.resp=tm.lv==='T'?(r<P.block*.4?'cg':'none'):r<P.block?(Math.random()<P.read?(tm.lv==='L'?'cg':'g'):(Math.random()<.5?'g':'cg')):r<P.block+P.gi?'gi':r<P.block+P.gi+P.step&&tm.t==='v'?'step':'none'}

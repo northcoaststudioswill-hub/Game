@@ -19,7 +19,9 @@ function buildBase(){let b;
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
  b=new MB();b.cyl(0,0,0,1,0,1,6,'#ffffff');MESH.cone=b.done();
- buildWeapons();buildObjs();for(const c of CH)FM[c.id]=buildFighter(c)}
+ buildWeapons();buildObjs();for(const c of CH)FM[c.id]=buildFighter(c);for(const k in XCH){XCH[k].id=k;XCH[k].W=WCLS.fist;FM[k]=buildFighter(XCH[k])}}
+/* extras: in a super's scene, never on the roster. Trump is as drawn in Knockout's WAR CRIMINAL scene. */
+const XCH={trump:{n:'TRUMP',col:'#f0c040',look:{skin:'#f0a868',hair:'comb',hc:'#f0c040',top:'#1c2440',bot:'#1c2440',acc:['tie'],w:1.15}}};
 function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a:a===undefined?.36:a,unlit:true});mPop()}
 
 /* ---------- weapons: held in the right hand, pointing +z ---------- */
@@ -73,6 +75,8 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
   b.box(-1.4,2,0,.7,4,.7,'#f09020');b.box(1.4,2,0,.7,4,.7,'#f09020');b.box(-3.8,7.6,-.4,.8,2.6,6,'#c8c8d0');b.box(3.8,7.6,-.4,.8,2.6,6,'#c8c8d0')});
  O('zuke',b=>{b.xf(0,5,0,1.5708,0,0).cyl(0,-9,0,4.4,4.8,18,8,'#2c7030','#58a848').rst();b.sph(0,5,9,4.8,4.8,3,8,4,'#58a848','#78c860');b.box(0,5,-10,1.4,1.4,2.6,'#8a6030');b.box(0,10.4,2,3.6,.4,5.6,'#2858c8')});
  /* falling things, roughly unit size, scaled when drawn */
+ O('coin',b=>{b.xf(0,0,0,1.5708,0,0).cyl(0,-.12,0,1,1,.24,10,'#c8a020','#f8d030').rst()});O('cash',b=>{b.box(0,0,0,2,.9,1.1,'#208040','#60d880');b.box(0,0,0,.5,.94,1.14,'#f8d030')});
+ O('button',b=>{b.cyl(0,-.5,0,1.3,1.3,.5,10,'#484858','#686878');b.cyl(0,0,0,.95,.85,.5,10,'#c02020','#ff4040')});
  O('rock',b=>b.sph(0,0,0,1,.85,.95,6,4,'#585060','#989098'));
  O('page',b=>{b.box(0,0,0,1.5,.08,2,'#e8e8f0','#ffffff');b.box(0,.06,-.3,1,.04,.12,K);b.box(0,.06,.2,1,.04,.12,K)});
  O('star',b=>{for(let i=0;i<5;i++){const a=i/5*6.2832;b.xf(0,0,0,0,0,a).cyl(0,.2,0,.42,0,1,3,'#f8a020','#fff3b0').rst()}b.sph(0,0,0,.5,.5,.3,5,3,'#f8d030')});
@@ -88,12 +92,12 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
  O('thorn',b=>{b.xf(0,0,-.8,1.5708,0,0).cyl(0,0,0,.5,0,2.2,4,'#4a2c5c','#e8d8f8').rst()});
  O('wrap',b=>{b.xf(0,0,-1,1.5708,0,0).cyl(0,0,0,.6,.6,2,6,'#f0e0b0','#fff0d0').rst();b.sph(0,0,1,.55,.55,.3,5,3,'#c02030','#58c048')})}
 /* how a projectile / falling thing is drawn: [mesh, size, colour, glows, spins] */
-const FXS={laser:['cube',[1.6,1.6,9],'#ff5070',1,0],water:['sph',[3.2,3.2,5],'#60b8f8',1,0],bullet:['cube',[1,1,3.4],'#ffd94d',1,0],heart:['@heart',3.2,null,0,1],star:['@star',3.4,null,0,2],
+const FXS={coin:['@coin',2.2,null,0,2],cash:['@cash',2.4,null,0,1],button:['@button',6,null,0,0],sprout:['@sprout',.6,null,0,0],laser:['cube',[1.6,1.6,9],'#ff5070',1,0],water:['sph',[3.2,3.2,5],'#60b8f8',1,0],bullet:['cube',[1,1,3.4],'#ffd94d',1,0],heart:['@heart',3.2,null,0,1],star:['@star',3.4,null,0,2],
  box:['@box',2.6,null,0,2],bottle:['@bottle',2.8,null,0,2],page:['@page',3,null,0,2],rock:['@rock',4.4,null,0,2],bubble:['sph',[1,1,1],'#bdeffb',1,0],thorn:['@thorn',2.6,null,0,0],
  arrow:['@arrow',3.2,null,0,0],wrap:['@wrap',2.4,null,0,2],slush:['sph',[2.6,2.6,2.6],'#2868f8',1,0],can:['@can',2.6,null,0,2],redline:['cube',[1.2,.5,10],'#ff2020',1,0],
  light:['sph',[3,3,3],'#fff3b0',1,0],crown:['@crown',9,null,0,1],bar:['@bar',9,null,0,0],cone:['@cone',8,null,0,0],tent:['@tent',10,null,0,0],glitch:['cube',[9,14,9],'#ff40c0',1,3],air:['sph',[3,3,3],'#e8f8ff',1,0],root:['@thorn',7,null,0,0]};
-function drawFxShape(key,x,y,z,yaw,sc,a){const F=FXS[key]||FXS.light;mPush();mT(x,y,z);mRY(yaw||0);
- if(F[4]===1)mRY(time*4);else if(F[4]===2){mRX(time*9);mRZ(time*5)}else if(F[4]===3){mS(1+Math.sin(time*50)*.3,1,1+Math.cos(time*43)*.3)}
+function drawFxShape(key,x,y,z,yaw,sc,a,still,up){const F=FXS[key]||FXS.light;mPush();mT(x,y,z);mRY(yaw||0);if(up)mRX(-1.5708);
+ if(still){}else if(F[4]===1)mRY(time*4);else if(F[4]===2){mRX(time*9);mRZ(time*5)}else if(F[4]===3){mS(1+Math.sin(time*50)*.3,1,1+Math.cos(time*43)*.3)}
  if(F[0][0]==='@'){mS((F[1])*(sc||1));draw(OBJ[F[0].slice(1)])}
  else{const s=F[1];mS(s[0]*(sc||1),s[1]*(sc||1),s[2]*(sc||1));drawT(MESH[F[0]],{c:hex(key==='glitch'?['#ff40c0','#40f0ff','#fff040'][(time*20|0)%3]:F[2]),a:a===undefined?.9:a,unlit:true,glow:!!F[3]})}
  mPop()}
@@ -229,6 +233,26 @@ const APOSE={
  kickL:k=>({rhx:lerp(.6,1.25,k),rk:lerp(1.6,.04,k),rp:-.1,tw:-.4,cx:.35,hy:.4,lhx:1,lk:2,rsx:.2,re:1,lsx:.6,le:1.1,lsz:.7,rsz:.5,wx:.3}),
  flip:k=>({rhx:lerp(.4,1.6,k),rk:lerp(1.4,.1,k),lhx:lerp(.4,1,k),lk:lerp(1.2,.6,k),cx:-.2,tw:0,hy:0,rsx:-.5,lsx:-.5,rsz:.7,lsz:.7,re:.4,le:.4,ry:Math.sin(k*3.14159)*9}),
  grab:k=>({rsx:lerp(.6,1.4,k),lsx:lerp(.6,1.4,k),re:lerp(1.2,.25,k),le:lerp(1.2,.25,k),rsy:-.25,lsy:.25,tw:0,hy:0,cx:.25,rp:.15*k,rhx:.8,rk:.8,lhx:-.5,lk:.2,wx:-.4}),
+ /* body techniques */
+ jab:k=>({lsx:1.5,le:lerp(1.9,0,k),lsy:.1,tw:lerp(-.3,.5,k),cy:lerp(-.2,.4,k),hy:lerp(.3,-.4,k),rsx:.6,re:1.6,rhx:.3,lhx:-.3,rk:.4,lk:.4}),
+ backhand:k=>({lsx:1.4,lsy:lerp(-1.2,1.1,k),le:.2,lsz:.2,tw:lerp(.5,-.6,k),cy:lerp(.5,-.5,k),hy:.2,rsx:.5,re:1.4,rhx:.4,rk:.5,lhx:-.3,lk:.3}),
+ shoulder:k=>({rp:.5,tw:lerp(-.6,-1.3,k),cx:.3,hy:1,rsx:.2,re:1.9,lsx:-.4,le:.6,rhx:lerp(.4,1.1,k),rk:1,lhx:-.7,lk:.2,ry:-.5}),
+ slide:k=>({rp:lerp(-.3,-1.1,k),rhx:1.3,rk:0,lhx:.6,lk:1.4,lsx:-.6,rsx:-.4,hx:.6,tw:0,hy:0,cx:0,wx:1}),
+ wide:k=>({rsx:1.45,lsx:1.45,rsy:lerp(1.1,-1,k),lsy:lerp(.6,-.9,k),re:.2,le:.9,wx:1.1,cy:lerp(.6,-.7,k),tw:lerp(-1,.2,k),rhx:.6,rk:.7,lhx:-.5,lk:.3,hy:lerp(.9,0,k)}),
+ shove:k=>({rsx:1.5,lsx:1.5,re:lerp(1.9,0,k),le:lerp(1.9,0,k),tw:0,hy:0,cx:.2*k,rp:.15*k,rhx:.7,rk:.7,lhx:-.5,lk:.2,wx:-.6}),
+ tail:k=>({rp:.45,cx:.3,hx:-.4,rsz:.9,lsz:.9,rsx:.2,lsx:.2,tw:0,hy:0,rhx:.6,rk:.9,lhx:.2,lk:.8}),
+ headbutt:k=>({cx:lerp(-.5,.8,k),hx:lerp(-.5,.5,k),rp:lerp(-.15,.35,k),tw:0,hy:0,rsx:-.5,lsx:-.5,re:.6,le:.6,rhx:.7,rk:.8,lhx:-.4,lk:.3}),
+ slam:k=>({rsx:lerp(3,.9,k),lsx:lerp(3,.9,k),re:.1,le:.1,cx:lerp(-.4,.8,k),tw:0,hy:0,ry:Math.sin(k*3.14159)*7,rhx:lerp(.2,1.2,k),lhx:lerp(.2,1.2,k),rk:lerp(.4,2.2,k),lk:lerp(.4,2.2,k),wx:lerp(-.6,1,k)}),
+ pounce:k=>({rp:lerp(.2,.95,k),ry:Math.sin(k*3.14159)*8,rsx:2.6,lsx:2.6,re:.3,le:.3,rsz:.3,lsz:.3,hx:-.6,tw:0,hy:0,rhx:-.4,lhx:-.3,rk:.8,lk:.6,wx:.8}),
+ belly:k=>({rp:lerp(-.2,1.45,k),ry:Math.sin(k*3.14159)*12-2*k,rsz:1.3,lsz:1.3,rsx:.3,lsx:.3,hx:-.5,tw:0,hy:0,rhx:-.2,lhx:-.2,rk:.3,lk:.3,wx:1}),
+ uppercutL:k=>({lsx:lerp(.2,2.8,k),le:lerp(1.6,.5,k),tw:lerp(-.6,.4,k),cx:lerp(.4,-.3,k),ry:5*k,hy:0,rsx:.4,re:1.5,rhx:.3,lhx:.3,rk:lerp(1,.1,k),lk:lerp(1,.1,k)}),
+ hammer:k=>({rsx:lerp(2.9,.7,k),lsx:lerp(2.9,.7,k),rsy:-.4,lsy:.4,re:.5,le:.5,cx:lerp(-.3,.6,k),tw:0,hy:0,rhx:.6,rk:lerp(.5,1.2,k),lhx:-.3,lk:lerp(.3,.9,k),wx:.3}),
+ knee:k=>({rhx:lerp(.3,1.7,k),rk:2.2,rp:-.15*k,tw:-.3,hy:.3,cx:.3,rsx:1.2,lsx:1.2,re:1.2,le:1.2,lhx:-.2,lk:.2,ry:1.5*k}),
+ dropkick:k=>({rp:lerp(-.2,-1.2,k),ry:Math.sin(k*3.14159)*5+5*k,rhx:lerp(.9,1.35,k),lhx:lerp(.9,1.35,k),rk:lerp(1.8,0,k),lk:lerp(1.8,0,k),rsx:-.4,lsx:-.4,rsz:.6,lsz:.6,tw:0,hy:0,hx:.5}),
+ stomp:k=>({rhx:lerp(1.5,.5,k),rk:lerp(1.9,.1,k),tw:-.2,hy:.2,cx:lerp(-.1,.3,k),rsx:.8,lsx:.8,rsz:.5,lsz:.5,lhx:-.1,lk:.2,ry:lerp(1.5,0,k)}),
+ hop:k=>({ry:Math.sin(k*3.14159)*7,rhx:lerp(.4,1.7,k),rk:lerp(1.8,0,k),lhx:.5,lk:1.5,rp:-.25*k,tw:-.2,hy:.2,rsx:.3,lsx:.8,rsz:.5,lsz:.5}),
+ bite:k=>({cx:lerp(-.2,.6,k),hx:lerp(-.7,.3,k),rp:lerp(0,.4,k),tw:0,hy:0,rsx:.9,lsx:.9,re:.8,le:.8,rsz:.3,lsz:.3,rhx:.8,rk:.9,lhx:-.5,lk:.2}),
+ hip:k=>({tw:lerp(-.3,-1.5,k),rr:lerp(0,-.35,k),cx:-.1,hy:1.3,rsx:.4,lsx:.4,rsz:.6,lsz:.6,rhx:.5,rk:.5,lhx:-.4,lk:.3}),
  rush:k=>({rp:1.02,sq:.2,rsx:2.9,re:0,rsy:0,rsz:.05,lsx:-1.1,le:.2,lsz:.3,lhx:-.55,rhx:-.22,lk:.5,rk:.95,hx:-.72,hy:0,cx:0,cy:0,tw:0,wx:1.2,ry:-1})};
 function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br=Math.sin(t*2.3+sd),st=f.st||'idle',T=f.t||0;
  ov(P,1,STANCE);P.cx+=.03*br;P.wx+=.04*br;P.ry=-.15+.12*br;P.rsx+=.03*Math.sin(t*1.7+sd);
