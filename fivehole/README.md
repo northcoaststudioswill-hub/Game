@@ -6,6 +6,44 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.9.0 — rink smarts and replays
+
+Two more from GOT NEXT, done for hockey.
+
+**RINK SMARTS** (GOT NEXT's street smarts badges). Every game you finish earns XP in four kinds of hockey, from
+what you did in it: FINISHING (goals 30, shots 5), HANDS (moves 7, goals off a move 20), PLAYMAKING (assists 30,
+passes 3), DEFENSE (checks 12, takeaways 15); a win is worth 25 % more. 100 XP is a point. Points buy badge tiers in
+LOCKER ROOM > RINK SMARTS: BRONZE, SILVER, GOLD, ICED OUT for 1, 2, 3 and 4 points, each tier also needing one of
+your attributes at a set level (the GOT NEXT rule). Thirteen badges, all real in the sim, all small per tier:
+
+| Badge | Kind | Per tier |
+|---|---|---|
+| SNIPER'S EYE | Finishing | shot spread 8 % tighter |
+| QUICK RELEASE | Finishing | wind-up loads 12 % faster |
+| ONE-TIMER | Finishing | goalie 3 points worse on your one-timers |
+| GARBAGE MAN | Finishing | goalie 3 points worse on your shots from in tight |
+| SILK MITTS | Hands | moves come back 10 % sooner |
+| VELCRO | Hands | pokes and lifts on you 4 points less likely |
+| FLASH THE LEATHER | Hands | goalie 3 more points worse on a shot off a move |
+| TAPE TO TAPE | Playmaking | passes 15 % truer and 4 % quicker |
+| VISION | Playmaking | goalie 2.5 points worse on shots off your passes |
+| PICKPOCKET | Defense | your pokes and lifts 4 points more likely |
+| THE WALL | Defense | +6 checking power |
+| IRON CHIN | Defense | 12 % shorter knockdowns |
+| MOTOR | Defense | turbo burns 8 % slower |
+
+Only your own skater carries badges, and not online (the Link stays even).
+
+**Goal replays.** After a goal (not in the shootout, drills, free skate or online) the last 3.5 seconds play again
+at 60 % speed from low on the boards, letterboxed, with REPLAY and who scored. Tap or any button skips it.
+OPTIONS > GOAL REPLAYS turns them off.
+
+Rig: a goal goes to the replay and then the faceoff; skip works; replays off, shootout and drills record nothing;
+badges bought through the menu (points spent, attribute gate, not-enough-points refusal); a save without the new
+fields loads; XP and points show on the results; SNIPER'S EYE ICED OUT measured at about half the shot scatter
+(80 shots each); a 12-game AI soak with every badge at ICED OUT and with none, no errors; the full old regression
+set and the two-tab online game pass.
+
 ## v0.8.0 — the moves
 
 Modelled on the skill-stick moves in EA's NHL games (EA's NHL 21–25 control lists: toe drag, between the legs,

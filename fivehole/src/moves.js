@@ -26,13 +26,13 @@ const LAXT=1.6;
 function mvIs(p){return MV[p.st]&&p.st!=='deke'?MV[p.st]:null}
 /* start a move; side is +1 / -1 in the carrier's own frame (+1 = to their left, the way p.dk already works) */
 function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4;if(k!=='lax'&&p.cdM>0&&!up)return false;
- side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd;p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
- p.st=k;p.t=0;p.dk=side;p.cdM=M.cd;p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
+ side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
+ p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
  const px=f[1],pz=-f[0];
  if(k==='toe'){p.vx=p.vx*.82-px*side*46;p.vz=p.vz*.82-pz*side*46}
  else if(k==='btl'){p.vx+=px*side*30;p.vz+=pz*side*30}
  else if(k==='spin'){p.vx=p.vx*.92+px*side*40;p.vz=p.vz*.92+pz*side*40}
- mvShow(p,k);fxs2('stop');if(p.human==='local')life('moves');return true}
+ mvShow(p,k);fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
 /* where the puck sits on the stick: [forward, side, height] in the carrier's frame */
 function carryOff(p){const T=p.t,s=p.dk||1;
