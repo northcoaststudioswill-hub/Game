@@ -297,7 +297,8 @@ never be picked for the four. `recruit` is wrapped: they are "with you", with a 
 - Party screen lists the six first, then the ten greyed with their job. Old saves are cleaned up in
   `exploreHUD` (any of the ten standing in the four are sent home and the gap filled).
 - Patch notes and the win screen only talk about the six. The three keep their signature trick.
-- Balance: Lil Bottie the boss went from 110 to 96 health; the auto-player was losing that one 4 to 9 times.
+- Balance: Lil Bottie the boss went from 110 to 96 health, and a fight that starts over now starts with the party fully rested (the auto-player was looping losses on one health).
+- When Sav and Bottie have both joined, a short scene (`six`) puts the six on the kerb. New, and Will's to keep or strike: the rota, and every "why I am not coming" line the ten give.
 
 ### Cutscenes, camp, places
 

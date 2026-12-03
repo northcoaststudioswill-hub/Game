@@ -3780,6 +3780,8 @@ function guestOut(){if(!G||!G.gParty)return;const g=G.party.filter(p=>CUT[p]);G.
   const g=GUESTOF[enc.id];
   if(g&&G.roster[g]&&!G.gParty&&!G.party.includes(g)){G.gParty=G.party.slice();G.party=G.party.concat([g]);syncParty();enc._guest=g}
   if(enc._guest&&!enc._gw){enc._gw=1;const w=enc.win;enc.win=function(){guestOut();if(w)w()}}
+  /* a fight that starts over starts over rested: nobody retries on one health */
+  if(enc._tried){for(const id of G.party){const r=G.roster[id],h=heroStats(id);r.hp=h.mhp;r.light=h.mlight;r.wilt=[]}}enc._tried=1;
   _sf(enc);
   if(CB&&enc._guest){toast(CUT[enc._guest].inn,3);const u=CB.units.find(u=>u.hero===enc._guest);if(u)u.guest=1}
   if(CB&&G.favour){const fv=G.favour;delete G.favour;const hs=CB.units.filter(u=>u.hero),fs=CB.units.filter(u=>u.foe&&u.team===1);
