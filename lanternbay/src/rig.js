@@ -99,6 +99,11 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
  O('stampo',b=>{b.cyl(0,.4,0,.34,.34,1.2,8,'#7a4a28','#a06a40');b.sph(0,1.7,0,.44,.44,.44,6,4,'#7a4a28','#a06a40');b.box(0,-.5,0,1.9,.9,1.9,'#383040','#686070');b.box(0,-1,0,2,.14,2,'#c02020','#ff4040')});
  O('toycar',b=>{b.box(0,.5,0,1,.5,2,'#e03030','#ff7060');b.box(0,.95,-.1,.9,.45,1,'#e03030','#ff7060');for(const x of[-.55,.55])for(const z of[-.6,.6])b.box(x,.2,z,.2,.42,.42,'#18141c')});
  O('cookie',b=>{b.cyl(0,-.12,0,1,1,.24,10,'#b8783a','#d8a060');for(const[x,z]of[[.3,.2],[-.4,.3],[.1,-.5],[-.2,-.1]])b.box(x,.14,z,.22,.1,.22,'#4a2a14')});
+ O('chairb',b=>{b.box(0,.6,0,1,.14,1,'#2a5a8a','#3a7ab8');b.box(0,1.2,-.45,1,1.1,.14,'#2a5a8a','#3a7ab8');for(const x of[-.4,.4])for(const z of[-.4,.4])b.box(x,.3,z,.12,.6,.12,'#28222c')});
+ O('podtable',b=>{b.box(0,.95,0,1.3,.1,2.4,'#24242e','#3c3c4a');b.box(0,.89,0,1.32,.03,2.42,'#ff2e88');for(const z of[-.8,.8])b.box(0,.45,z,.22,.9,.22,'#18181e');b.box(0,.03,0,.9,.06,2,'#18181e')});
+ O('podmic',b=>{b.box(0,.02,0,.42,.04,.32,'#1c1c22');b.box(0,.36,0,.07,.68,.07,'#30303a');b.box(0,.66,.06,.2,.06,.2,'#ff2e88');b.sph(0,.82,.06,.15,.22,.15,6,4,'#1c1c22','#4a4a56')});
+ O('podscr',b=>{b.box(0,0,0,3.2,2,.24,'#16161e','#26262e');b.box(0,0,.13,3,1.8,.04,'#0a0a12');b.box(0,.74,.16,3,.3,.04,'#ff2e88','#ff70b0');for(let i=0;i<4;i++){b.box(-.45,.3-i*.3,.16,1.8,.13,.03,'#e8e8f0');b.box(1.08,.3-i*.3,.16,.62,.13,.03,i%2?'#ff4a5a':'#b6ff00')}b.box(0,-1.06,0,3.3,.12,.34,'#ff2e88')});
+ O('podpole',b=>{b.box(0,.5,0,1,1,1,'#30303a','#44444e')});
  O('chairo',b=>{b.box(0,.6,0,1,.14,1,'#8a1c2c','#c03040');b.box(0,1.2,-.45,1,1.1,.14,'#8a1c2c','#c03040');for(const x of[-.4,.4])for(const z of[-.4,.4])b.box(x,.3,z,.12,.6,.12,'#28222c')});
  O('ad',b=>{b.box(0,0,0,2.6,1.6,.16,'#fff040','#ffffa0');b.box(0,.45,.1,2,.3,.05,'#e838a8');b.box(0,-.1,.1,1.6,.2,.05,'#181020');b.box(.95,.62,.12,.3,.3,.05,'#181020')});
  O('bello',b=>{b.cyl(0,-.6,0,1,.4,1.3,8,'#c8a020','#f8d030');b.sph(0,-.7,0,.3,.3,.3,5,3,'#ff3030');b.box(0,.8,0,.3,.3,.3,'#f8d030')});
@@ -357,6 +362,23 @@ const APOSE={
  twirl:k=>({rsx:1.5,rsy:.2,rsz:.4,re:.05,wx:1.45,lsx:1.5,lsz:1.2,le:.05,cy:0,tw:0,hy:0,cx:.05,rp:.08,rhx:.5,rk:.7,lhx:-.4,lk:.5,ry:1+Math.sin(k*6.2832)*1}),
  charge:k=>({rp:.7,tw:-1.2,hy:1.2,cx:.2,rsx:.3,re:2.1,rsz:.2,lsx:-.7,le:.5,rhx:lerp(-.5,1.2,k),rk:1.1,lhx:lerp(1,-.8,k),lk:.6,ry:-.6,hx:-.5,wx:.3}),
  drill:k=>({rsx:1.52,rsy:-.1,re:lerp(1.6,0,k),wx:1.4,lsx:1.4,le:lerp(1.8,.3,k),lsy:.5,cx:.25,rp:.5*k,tw:0,hy:0,rhx:lerp(.4,1.2,k),rk:lerp(.6,1.1,k),lhx:lerp(-.2,-1,k),lk:.1,ry:1.5*k}),
+ /* Bobby Screwdriver: a podcaster with a screwdriver. Pokes like a pen, reads while he stabs, screws it in. */
+ poke:k=>({rsx:lerp(1.2,1.55,k),rsy:-.12,re:lerp(1.5,.1,k),wx:lerp(.9,1.5,k),cx:.08,tw:lerp(-.35,-.75,k),rp:.1*k,hy:lerp(.4,.8,k),rhx:.45,rk:.6,lhx:-.3,lk:.35,lsx:.7,le:1.7,lsz:.35,lsy:.2}),
+ flick:k=>({rsx:lerp(1.1,1.5,k),rsy:lerp(-1.25,.95,k),re:lerp(1.5,.12,k),wx:lerp(.3,1.3,k),cy:lerp(-.45,.5,k),tw:lerp(-.15,-.95,k),hy:.6,rhx:.5,rk:.6,lhx:-.35,lk:.3,lsx:.9,le:1.6,lsz:.3}),
+ ledger:k=>({rsx:1.5,rsy:lerp(1.5,-1.45,k),re:lerp(.8,.05,k),wx:1.2,cy:lerp(.85,-.9,k),tw:lerp(-1.25,.4,k),rp:.18*k,hy:lerp(1,-.3,k),rhx:lerp(.3,1.1,k),rk:lerp(.5,1.1,k),lhx:lerp(-.2,-.7,k),lk:.2,lsx:lerp(1.2,-.4,k),lsz:.6,le:lerp(1.5,.3,k)}),
+ readout:k=>({rsx:1.5,rsy:-.15,re:lerp(1.9,0,k),wx:1.4,cx:.2,tw:lerp(-.3,-1.1,k),rp:.34*k,hy:.9,rhx:lerp(.3,1.15,k),rk:lerp(.5,1.05,k),lhx:lerp(-.2,-.9,k),lk:.15,lsx:2.25,le:.35,lsy:.45,lsz:.1}),
+ rake:k=>Object.assign(squat({},.75),{rsx:lerp(.9,.55,k),rsy:lerp(1.2,-1.1,k),re:.15,wx:lerp(1.2,1.7,k),cy:lerp(.5,-.6,k),tw:lerp(-.9,0,k),rp:.38,hx:-.25,hy:.4,lsx:.4,lsz:.8,le:.6}),
+ hookS:k=>({rsx:1.45,rsy:lerp(1.4,-.3,k),re:lerp(.3,1.2,k),wx:lerp(.6,1.6,k),cy:lerp(.6,-.5,k),tw:lerp(-1,-.3,k),rp:.12*k,hy:lerp(.8,.2,k),rhx:lerp(.4,.8,k),rk:.7,lhx:-.4,lk:.3,lsx:.4,lsz:.5,le:1.4}),
+ pick:k=>({rsx:lerp(2.95,.95,k),rsy:-.15,re:lerp(1.1,.15,k),wx:lerp(-.4,1.65,k),cx:lerp(-.3,.5,k),tw:-.45,rp:.12*k,hy:.4,ry:-.4*k,rhx:lerp(.4,.9,k),rk:lerp(.5,1.1,k),lhx:-.4,lk:.3,lsx:lerp(1.3,.3,k),le:1.4,lsz:.3}),
+ jerk:k=>({rsx:lerp(.2,2.35,k),rsy:-.3,re:lerp(1.6,.3,k),wx:lerp(1.4,.3,k),cx:lerp(.5,-.25,k),tw:lerp(-.2,-.8,k),ry:1.6*k,hy:.5,rhx:.6,rk:lerp(1.1,.3,k),lhx:-.3,lk:lerp(.9,.2,k),lsx:-.4,lsz:.5,le:.8}),
+ twist:(k,a)=>{const z=k>.98?Math.sin(a*48):0;return{rsx:1.5,rsy:-.2+z*.28,re:lerp(1.9,0,k),wx:1.4,cx:.2,tw:lerp(-.3,-1.05,k)+z*.12,rp:.3*k,hy:lerp(.3,1,k),rhx:lerp(.3,1.1,k),rk:lerp(.5,1,k),lhx:lerp(-.2,-.85,k),lk:.15,lsx:lerp(.6,1.35,k),le:lerp(1.5,.5,k),lsy:.6,lsz:.2}},
+ pry:k=>Object.assign(squat({},(1-k)*1),{rsx:lerp(.3,2.6,k),rsy:-.2,re:lerp(.4,.1,k),wx:lerp(1.6,-.2,k),lsx:lerp(.5,1.6,k),le:lerp(.5,1.4,k),lsy:.3,cx:lerp(.6,-.3,k),tw:-.4,ry:2.6*k,hy:.4}),
+ gavel:k=>({rsx:lerp(3.05,.5,k),lsx:lerp(2.6,.6,k),re:lerp(.9,.2,k),le:lerp(1,.4,k),rsy:-.2,lsy:.35,wx:lerp(-1.2,-.5,k),cx:lerp(-.45,.7,k),rp:.2*k,tw:-.15,hy:.2,ry:Math.sin(k*3.14159)*3.5,rhx:lerp(.3,1,k),rk:lerp(.5,1.6,k),lhx:lerp(-.1,.4,k),lk:lerp(.4,1.3,k)}),
+ slapL:k=>({lsx:1.45,lsy:lerp(1.1,-1,k),le:lerp(1,.15,k),lsz:.2,tw:lerp(.4,-.45,k),cy:lerp(.5,-.4,k),hy:lerp(.2,-.2,k),rsx:.6,re:1.5,rsy:-.3,wx:.2,rhx:.4,rk:.5,lhx:-.3,lk:.3}),
+ teep:k=>({rhx:lerp(1.2,1.6,k),rk:lerp(2,.05,k),rp:lerp(-.05,-.35,k),tw:-.2,cx:-.1,hy:.2,lhx:-.1,lk:.3,rsx:.5,re:1.4,wx:-.2,lsx:lerp(1.2,2.4,k),le:.1,lsz:.15}),
+ dismiss:k=>({lsx:1.5,le:lerp(1.8,0,k),lsy:lerp(.5,-.1,k),tw:lerp(.4,-.2,k),rsx:.4,re:1.3,wx:.2,cx:.15*k,rhx:.6,rk:.6,lhx:-.4,lk:.2,hy:lerp(.3,-.7,k)}),
+ corks:k=>({rsx:1.52,rsy:-.1,re:lerp(1.5,0,k),wx:1.45,lsx:1.2,le:lerp(1.6,.6,k),lsy:.6,cx:.35,rp:.55*k,tw:0,hy:0,rhx:lerp(.4,1.3,k),rk:lerp(.6,1.2,k),lhx:lerp(-.2,-1.1,k),lk:.1,ry:1.2*k}),
+ spread:k=>({rsx:1.5,lsx:1.5,rsy:lerp(-.6,1.3,k),lsy:lerp(.6,-1.3,k),re:lerp(1.2,.1,k),le:lerp(1.2,.1,k),wx:1.1,cx:lerp(.3,-.2,k),tw:0,hy:0,rp:-.1*k,rhx:.5,rk:.6,lhx:-.4,lk:.3}),
  rush:k=>({rp:1.02,sq:.2,rsx:2.9,re:0,rsy:0,rsz:.05,lsx:-1.1,le:.2,lsz:.3,lhx:-.55,rhx:-.22,lk:.5,rk:.95,hx:-.72,hy:0,cx:0,cy:0,tw:0,wx:1.2,ry:-1})};
 function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br=Math.sin(t*2.3+sd),st=f.st||'idle',T=f.t||0;
  ov(P,1,STANCE);P.cx+=.03*br;P.wx+=.04*br;P.ry=-.15+.12*br;P.rsx+=.03*Math.sin(t*1.7+sd);
@@ -365,7 +387,7 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
   if(f.run){P.rp=.32;P.tw=-.15;P.hy=.15;P.lsx=-s*.9;P.le=1.2;P.rsx=.5+s*.4}}
  if(st==='idle'||st==='block'){if(f.guard||st==='block'){const cr=f.crouch;ov(P,1,{rsx:1.25,re:1.75,rsy:-.75,wx:-.35,lsx:1.15,le:1.8,lsy:.5,lsz:.1,cx:cr?.34:-.04,tw:-.35,hy:.3});if(cr)ov(P,1,squat({},1));
    if(st==='block'){const j=Math.max(0,1-T/.14);P.rp-=.16*j;P.cx-=.14*j;P.rsx+=.2*j}}}
- else if(st==='atk'&&f.mv){const m=f.mv,k=ss(f.su*.45,f.su+f.ac,T),rec=clamp((T-f.su-f.ac)/Math.max(.01,f.rc),0,1),W=1-ss(.3,1,rec),fn=APOSE[m.an]||APOSE.cutR;ov(P,W,fn(eOut(k)))}
+ else if(st==='atk'&&f.mv){const m=f.mv,k=ss(f.su*.45,f.su+f.ac,T),rec=clamp((T-f.su-f.ac)/Math.max(.01,f.rc),0,1),W=1-ss(.3,1,rec),fn=APOSE[m.an]||APOSE.cutR;ov(P,W,fn(eOut(k),T-f.su))}
  else if(st==='gi'){const k=ss(0,.12,T),W=1-ss(.2,.42,T);ov(P,W,{rsx:1.7,rsy:lerp(.9,-.8,k),re:.5,wx:.1,lsx:.3,cy:lerp(.4,-.4,k),tw:-.7,hy:.6})}
  else if(st==='hit'){const j=Math.max(0,1-T/.3),h=.5+.5*j,z=f.hz||'M';
   if(z==='H')ov(P,h,{hx:-.6,cx:-.42,rp:-.24,rsx:-.3,lsx:-.4,rsz:.8,lsz:.8,re:.5,le:.5,tw:-.2,hy:.1,rhx:.1,lhx:-.3,wx:1});
@@ -396,6 +418,13 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
    :{tw:0,hy:0,cx:.95*ss(0,.25,T),hx:.3,rsx:.3,lsx:-.6,rsz:.5,lsz:.2,re:.2,le:1.4,rhx:.2,lhx:.2,rk:.3,lk:.3,wx:1.2})}
  else if(st==='lose')ov(P,1,squat({tw:0,hy:0,cx:.7,hx:.5,rsx:.3,lsx:.3,re:.2,le:.2,rsz:.2,lsz:.2,wx:1.4},1.15));
  else if(st==='intro'){const u=ss(0,1,T);ov(P,1-u,{tw:0,hy:0,cx:-.05,rsx:lerp(2.6,1,u),re:.4,wx:.3,lsx:.2,le:.4,rhx:0,lhx:0,rk:.1,lk:.1})}
+ /* sat down in the studio: Bobby's chair or the other one */
+ if(f.seat&&(st==='seat'||st==='super'||st==='hit'||st==='stag')){const sp=FT.pod&&FT.pod.spk,me=sp&&(sp==='B')===(st==='super'),g=Math.sin(t*7);
+  ov(P,1,{rhx:1.45,lhx:1.45,rk:1.5,lk:1.5,rhz:.16,lhz:.16,rp:-.06,rr:0,ry:0,cx:-.05,cy:0,cz:0,tw:0,hy:0,hx:0,hz:0,sq:0,pt:0,rsx:.55,lsx:.55,re:1.35,le:1.35,rsy:-.2,lsy:.2,rsz:.14,lsz:.14,wx:.5});
+  if(st==='hit'||st==='stag')ov(P,1,{cx:-.4,hx:-.35,rp:-.2,rsz:.75,lsz:.75,rsx:.25,lsx:.25,re:.6,le:.6});
+  else if(me&&st==='super')ov(P,1,{rsx:1.3+.1*g,re:.2,rsy:-.45,wx:1,cx:.14,tw:-.2,hy:-.25});
+  else if(me)ov(P,1,{rsx:1.05,lsx:1.05,re:.5+.45*g,le:.5-.45*g,rsz:.55,lsz:.55,hx:-.12});
+  else if(st!=='super')ov(P,1,{hx:.12+.05*Math.sin(t*1.3),cx:.12})}
  if(f.selfT>FT.clk)ov(P,1,{lsx:2.2,le:2.55,lsy:-.5,lsz:-.2,hx:-.55,hz:.35,cx:-.25,tw:.2,hy:-.2});
  return P}
 function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;

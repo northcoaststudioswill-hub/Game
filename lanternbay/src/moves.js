@@ -66,6 +66,11 @@ const AR={
  tr:T('h','H',.36,.16,.5,22,23,6.3,210,'twirl',{ab:-.26,lg:10,eff:'push',spin:3,gd:32}),
  cg:T('h','M',.22,.18,.46,18,13.5,2.2,250,'charge',{ab:-.3,lg:46,eff:'push',body:1}),
  dz:T('v','M',.26,.14,.44,19,27,.7,150,'drill',{ab:-.24,lg:30,spin:2,eff:'push'})};
+/* Bobby Screwdriver's own swings: the same timing, reach and damage as the moves they replace (so his trials and his
+   balance do not move), with animations of their own. */
+{const B=(c,an,x)=>Object.assign({},AR[c],{an},x||{});Object.assign(AR,{zpk:B('pk','poke'),zbc:B('bc','flick'),zsc:B('sc','ledger',{spin:0}),zst:B('st','readout'),zsw:B('sw','rake'),
+ zwd:B('wd','hookS'),zch:B('ch','pick'),zuc:B('uc','jerk'),ztw:B('pk','twist'),zla:B('la','pry'),zoh:B('oh','gavel'),zhk:B('hk','slapL'),zsk:B('sk','teep'),zsv:B('sv','dismiss'),
+ zdz:B('dz','corks'),ztr:B('tr','spread',{spin:1})})}
 const SLOTS=['x1','x2','x3','fx','dx','bx','y1','y2','fy','dy','by','b1','b2','fb','db','bb'],NXT={x1:'x2',x2:'x3',y1:'y2',b1:'b2'};
 /* id: [techniques, names]. Names are theirs: from their own lines where they have them. */
 const MSET={
@@ -97,7 +102,7 @@ const MSET={
  merv:['jb bh sh tw sd wd hb hm bf lu gp bi hi sv sm dk','PAT|PAT PAT|HUG|BIG TURN|SCOOT OVER|ENORMOUS|BONK|SORRY|WARM SPOT|HELLO UP THERE|SITS DOWN|NIBBLE|SCRATCH|EXCUSE ME|STUBBED|ANCIENT ROLL'],
  kael:['sl bc sc lc sw wd hm hb st la oh hk kn bt sn dk','CUT|REVERSE CUT|WIDE CUT|BREACH|BOOT|TURN IT|VALVE HANDS|HEADBUTT|RAM|RISE|LEAPING OVERHEAD|KICK|KNEE|GUARD BREAK|LOW BOOT|DIVE KICK'],
  edric:['sl bc sc sh sw wd ch hm st la oh hk kn sv sn hp','STAMP|RESTAMP|FORTY FORMS A MINUTE|NEXT.|THE FORM|NINE PERMITS|APPROVED|DENIED|THE STAPLER|ONE WILL HAVE TO BE ADDED|THE STAMP COMES DOWN|NINE|TEN|ELEVEN|THIRTEEN BAGS|AYE. AND AYE.'],
- bobbys:['pk bc sc st sw wd ch uc pk la oh hk sk sv sn hp','LINE ITEM|NEXT LINE|FULL STATEMENT|READ IT OUT|OVERDRAFT|TWENTY-NINE PERCENT|A WANT|NOT A NEED|TIGHTEN UP|INTEREST|YOU ARE SCREWED|RULE ONE|RULE TWO|NEXT.|LATE FEE|BROTHER'],
+ bobbys:['zpk zbc zsc zst zsw zwd zch zuc ztw zla zoh zhk zsk zsv sn hp','LINE ITEM|NEXT LINE|FULL STATEMENT|READ IT OUT|OVERDRAFT|TWENTY-NINE PERCENT|A WANT|NOT A NEED|TIGHTEN UP|INTEREST|YOU ARE SCREWED|RULE ONE|RULE TWO|NEXT.|LATE FEE|BROTHER'],
  ratchet:['sl bh sc lc sd rh hm uc pk lu oh kn sk bt sm dk','CLICK|CLICK CLICK|TORQUE|OTHER CHAIR|BOUNCED|COMPLETELY SCREWED|STATEMENT|BALANCE|ON THE SCREEN|BILLABLE|NEXT CALLER|WRITE THAT DOWN|CHAT|FIRST FREE THING|FEES|I HAD TO LIE DOWN'],
  byron:['bh jb ds sh sw rh hm hb st lu bf kn sk dk sm hp',"IDIOT|IDIOTS|ALL OF YOU|BUILT DIFFERENT|ANTS|HUGE IDIOT|SIT DOWN|I CAN'T|THE MICROPHONE|GROWING BACK|ALL OF THE GRASS|SIZE 338|SIZE 340|THE VAN STEPPED UNDER ME|IDIOT ANTS|RATIO"],
  kyron:['bh sl ds sh ls wd hm hb st lu bf kn hi sv sm dk','IDIOT|HUGE IDIOT|THE TABLE OF LIFE|HIGH VALUE|LOW VALUE|WHAT DO YOU BRING|QUESTION|NEXT|WHICH NUMBER?|WHO COUNTED IT?|NO BATHROOM|HOUR ONE|HOUR TWO|HOUR THREE|BACKGROUND CHARACTER|NO EDITS'],
@@ -135,7 +140,7 @@ const MX={
  oracle:['dz sy tr ax','FAST FORWARD|TIME FLIES|FULL ROTATION|DEADLINE'],vexa:['cg sy tr ax','MAKE WAY|UP YOU GO|A TURN ABOUT THE PIT|GATE NINE'],mort:['sj dp tn ax','FORESAW IT|WENT ANYWAY|FOUR THOUSAND YEARS|THE THURSDAY'],
  /* Kael's four are his finishers from Sootborn, by name */
  kael:['cg sy tn gs','THE CROSSING|IRON SKY|THE RECKONING|BANKED'],edric:['cg el tr gs','THE EXITS. TWO.|LISTEN.|NARRATING|CLERICAL ERROR'],
- bobbys:['dz el tr gs','PHILLIPS HEAD|WHY. WHY.|SPREADSHEET|SCREWED LEVEL: TEN'],ratchet:['dz dp tr gs',"NINE MORE TODAY|DON'T TOUCH THE SCREEN|FULL AUDIT|THE DOME BILLED ME"],
+ bobbys:['zdz el ztr gs','PHILLIPS HEAD|WHY. WHY.|SPREADSHEET|SCREWED LEVEL: TEN'],ratchet:['dz dp tr gs',"NINE MORE TODAY|DON'T TOUCH THE SCREEN|FULL AUDIT|THE DOME BILLED ME"],
  byron:['cg dp tn gs','FORTY FEET|NOBODY AGREES|ROUND 4,000|I STEP ON A LOT OF THINGS'],kyron:['cg dp tn gs','JUST ASKING QUESTIONS|SPLIT THE BILL|UNDEFEATED|DOCTORS'],
  ruby:['cg el tn gs','RUN RUN RUN|NO NAP|ROUND AND ROUND|TEMPER TANTRUM'],saphhy:['cg el tn gs','TOO QUIET|HATES YOUR FACE|THE DREIDEL|ELEVEN SECONDS'],
  algo:['dz dp tr ax','SKIP AD|THE FILTER|ENGAGEMENT|RETENTION'],feed:['dz dp tr ax','IN YOUR POCKET|LOOK AWAY|PRESSURE WASH|LOSING VIEWERS']};

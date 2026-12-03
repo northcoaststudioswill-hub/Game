@@ -19,8 +19,8 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);
  /* handicap: Options sets each side's health in the modes where two sides sit down as equals */
  if(cfg.mode==='vs'||cfg.mode==='cpu'||cfg.mode==='team')FT.f.forEach((f,i)=>{f.max=Math.round(f.ch.hp*(SET['hc'+(i+1)]||100)/100)});roundReset()}
-function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
- for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
+function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.pod=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
+ for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null,seat:0,pinT:0});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
  announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset();if(FT.cfg.gc)gcReset();if(FT.cfg.team)teamReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
@@ -122,7 +122,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
  f.cd[0]=Math.max(0,f.cd[0]-dt);f.cd[1]=Math.max(0,f.cd[1]-dt);f.gg=Math.min(100,f.gg+dt*(f.st==='block'?0:5));
  if(f.red>f.hp)f.red=Math.max(f.hp,f.red-dt*(f.st==='hit'||f.st==='air'?4:28));
  for(const b of['x','y','b'])if(I[b]){f.buf=b;f.bufT=.24}if(f.bufT>0){f.bufT-=dt;if(f.bufT<=0)f.buf=null}
- const s=Math.sin(f.yaw),c=Math.cos(f.yaw),fwd=I.wx*s+I.wz*c,lat=I.wx*c-I.wz*s,st=f.st;f.trail=0;
+ const s=Math.sin(f.yaw),c=Math.cos(f.yaw),fwd=I.wx*s+I.wz*c,lat=I.wx*c-I.wz*s,st=f.st;f.trail=0;if(f.seat&&st!=='seat'&&st!=='super'&&st!=='hit'&&st!=='stag')f.seat=0;if(f.seat&&FT.pod){const q=FT.pod.seats.find(q=>q[3]===f);if(q){f.x=q[0];f.z=q[1];f.yaw=q[2];f.kx=f.kz=0}}
  if(st==='idle'){f.vis=1;f.combo=0;f.jug=0;f.yaw+=wrapA(dirTo(f,o)-f.yaw)*clamp(dt*16,0,1);
   if(I.su&&f.meter>=100){startSuper(f,o);return}
   if(I.s1&&f.cd[0]<=0){startSp(f,0,o);return}if(I.s2&&f.cd[1]<=0){startSp(f,1,o);return}
@@ -147,9 +147,10 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
   if(m.quake&&!f.quaked&&T>=f.su){f.quaked=1;ringFx(f.x+s*8,.6,f.z+c*8,24,'#e8d8c0',.35);FT.shake=Math.max(FT.shake,3);sfx('thud')}
   if(m.nx&&f.buf===(m.btn||BTN_OF[m.t])&&T>=f.su+f.ac+f.rc*.2&&T<f.su+f.ac+f.rc*.9){startMove(f,m.nx,o);return}
   if(T>=f.su+f.ac+f.rc){f.st='idle';f.mv=null;f._spin=0;f._flip=0}}
- else if(st==='hit'||st==='block'||st==='stag'){f.vx=f.vz=0;f.stun-=dt;if(f.stun<=0){f.st='idle';f.guard=I.g}}
+ else if(st==='hit'||st==='block'||st==='stag'){f.vx=f.vz=0;f.stun-=dt;if(f.stun<=0){f.st=f.seat&&FT.pod?'seat':'idle';f.guard=I.g}}
+ else if(st==='seat'){f.vx=f.vz=0;f.kx=f.kz=0;if(!f.seat||!FT.pod){f.seat=0;f.st='idle'}}
  else if(st==='air'){f.vx=f.vz=0}
- else if(st==='down'){f.vx=f.vz=0;if(f.t>.5){f.st='getup';f.t=0;const mg=Math.hypot(I.wx,I.wz);if(mg>.4){f.kx=I.wx/mg*95;f.kz=I.wz/mg*95}}}
+ else if(st==='down'){f.vx=f.vz=0;if(f.t>.5&&!(f.pinT>FT.clk)){f.st='getup';f.t=0;const mg=Math.hypot(I.wx,I.wz);if(mg>.4){f.kx=I.wx/mg*95;f.kz=I.wz/mg*95}}}
  else if(st==='getup'){if(f.t>.3){f.st='idle';f.combo=0;f.jug=0}}
  else if(st==='gi'){if(f.t>.42)f.st='idle'}
  else if(st==='thrown'){const by=f.by;if(by&&by.st==='throw'&&by.t<.24&&(I.th||(I.g&&I.x))){by.st='stag';by.stun=.3;by.t=0;f.st='hit';f.stun=.3;f.t=0;f.y=0;const dx=f.x-by.x,dz=f.z-by.z,l=Math.hypot(dx,dz)||1;f.kx=dx/l*90;f.kz=dz/l*90;by.kx=-f.kx;by.kz=-f.kz;pop('BREAK',f.x,24,f.z,'#80ff90');sfx('gi')}}
@@ -254,7 +255,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  if(FT.shake>0)FT.shake=Math.max(0,FT.shake-dt*16);if(FT.flash>0)FT.flash-=dt;if(FT.hzL&&(FT.hzL.t-=dt)<=0)FT.hzL=null;
  if(FT.phase==='replay'){if(rpTick(dt))toWin();return}
  if(FT.phase==='intro'){if(FT.pt>1.25&&!FT.said){FT.said=1;announce('FIGHT!',.8);sfx('bell')}if(FT.pt>1.75){FT.phase='fight';FT.said=0;a.st=b.st='idle';a.t=b.t=0;misCall(a,b,1);misCall(b,a,1)}}
- if(FT.cine){const C=FT.cine;if(C.k==='gild'&&C.t>.8&&C.t<C.T-.4&&FT.f.some(f=>f.ctl.type==='dev'&&f.ctl.dev&&f.ctl.dev.pr.a))C.t=C.T-.4;C.t+=dt;if(C.tick)C.tick(C,dt);if(C.t>=C.T){FT.cine=null;if(C.done)C.done()}return}
+ if(FT.cine){const C=FT.cine;const skp=FT.f.some(f=>f.ctl.type==='dev'&&f.ctl.dev&&f.ctl.dev.pr.a);if(skp&&C.k==='gild'&&C.t>.8&&C.t<C.T-.4)C.t=C.T-.4;if(skp&&C.k==='pod'&&C.t>1&&C.t<C.vt)C.t=C.vt;C.t+=dt;if(C.tick)C.tick(C,dt);if(C.t>=C.T){FT.cine=null;if(C.done)C.done()}return}
  if(FT.freeze>0){FT.freeze-=dt;if(FT.frz)FT.frz.t+=dt;if(FT.freeze<=0)FT.frz=null;return}
  if(FT.hstop>0){FT.hstop-=dt;return}
  if(FT.slow>0){FT.slow-=dt;dt*=.3}
@@ -283,9 +284,10 @@ function fightCam(dt){if(FT.phase==='replay'){rpCam();return}const[a,b]=FT.f;let
  let D=clamp(sep*.72+56,72,190)*Math.max(1,1.45/RN.asp),h=15+D*.15,fov=.72;
  if(FT.zoom>0){FT.zoom=Math.max(0,FT.zoom-dt*3.2);D*=1-.16*Math.min(1,FT.zoom);fov-=.05*Math.min(1,FT.zoom)}
  if(FT.frz){const f=FT.frz;mx=f.x;mz=f.z;my=12*f.sc;D=58;h=14}
+ else if(FT.pod&&FT.pod.cam){const P=FT.pod;mx=P.x;mz=P.z;my=P.my;D=P.D;h=P.h;CAMF.a=P.a}
  else if(FT.phase==='intro'){D*=1+.5*Math.max(0,1-FT.pt/1.4)}
  else if(FT.phase==='win'&&FT.winner>=0){const f=FT.f[FT.winner];mx=f.x;mz=f.z;my=11*f.sc;D=62;h=13}
- const k=CAMF.init?clamp(dt*(FT.frz||FT.zoom>0?11:5),0,1):1;CAMF.x=lerp(CAMF.x,mx,k);CAMF.z=lerp(CAMF.z,mz,k);CAMF.d=lerp(CAMF.d,D,k);CAMF.y=lerp(CAMF.y===undefined?my:CAMF.y,my,k);CAMF.h=lerp(CAMF.h===undefined?h:CAMF.h,h,k);CAMF.init=true;
+ const k=!CAMF.init||(FT.pod&&FT.pod.cut)?1:clamp(dt*(FT.frz||FT.zoom>0?11:5),0,1);if(FT.pod)FT.pod.cut=0;CAMF.x=lerp(CAMF.x,mx,k);CAMF.z=lerp(CAMF.z,mz,k);CAMF.d=lerp(CAMF.d,D,k);CAMF.y=lerp(CAMF.y===undefined?my:CAMF.y,my,k);CAMF.h=lerp(CAMF.h===undefined?h:CAMF.h,h,k);CAMF.init=true;
  let A=CAMF.a;if(FT.phase==='intro')A+=Math.max(0,1-FT.pt/1.4)*1.1;if(FT.phase==='win')A+=Math.sin(FT.pt*.5)*.5;
  CAMF.aa=A;if(FT.phase==='win'&&FT.winner>=0){const f=FT.f[FT.winner];if(f.st==='win')f.yaw+=wrapA(A-f.yaw)*clamp(dt*6,0,1)}const sh=SET.shake?FT.shake:0,sx=R(-sh,sh)*.5,sy=R(-sh,sh)*.5;
  if(window.__cam){setCam(window.__cam[0],window.__cam[1],.6);return}
@@ -298,5 +300,5 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
   drawFighter(f,o)}
- if(FT.cfg.party)partyDraw();if(!rp)hazDraw();fxDraw();frameEnd()}
+ if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw()}fxDraw();frameEnd()}
 

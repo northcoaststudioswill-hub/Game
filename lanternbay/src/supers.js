@@ -78,10 +78,7 @@ const SUPERS={
  kael(f,o){f.suEnd=2.6;callout(f,'ELEVEN SECONDS. SHE DID NOT LOOK BACK.');const N=['ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN'];
   later(.2,()=>{const a=dirTo(f,o),x=o.x-Math.sin(a)*15,z=o.z-Math.cos(a)*15;if(inFloor(FT.stage,x,z,5)){f.x=x;f.z=z}glowFx(f.x,12,f.z,30,'#ff5a4a',.3)});
   for(let i=0;i<11;i++)sHit(f,o,.35+i*.15,i*2.2,{pop:N[i],r:16,m:i<10?{d:2.9,stun:.3,push:8}:{d:9,push:170,eff:'launch'}})},
- /* THE SCREWDRIVER PODCAST: the other chair, your transactions read out, and the screen */
- bobbys(f,o){f.suEnd=2.9;callout(f,'READ ME YOUR TRANSACTIONS.');sDrop(f,o.x,o.z,.35,{track:1,lock:.12,r:15,rest:{fx:'chairo',sc:1.2,t:2.2},boom:'soft',mc:[1,.2,.5],pop:'THE OTHER CHAIR',m:{d:2,eff:'stag',stun:1.9,push:0}});
-  ['-1,850','-640/MO','-4,000','-???'].forEach((t,i)=>sHit(f,o,.75+i*.3,i*1.6,{pop:t,m:{d:4.5,stun:.4,push:0}}));
-  sDrop(f,o.x,o.z,2.1,{track:1,lock:.3,r:20,fall:{fx:'screen',sc:2.4,t:.35,spd:380},rest:{t:1.2},boom:'big',mc:[1,.2,.5],pop:'YOU ARE SCREWED. NEXT.',m:{d:12,push:120}})},
+ /* bobbys: THE SCREWDRIVER PODCAST is in pod.js */
  /* I'M FORTY FEET TALL: he is, for a moment. The crowd is in the source too. */
  byron(f,o){f.suEnd=3;f.big={a:FT.clk,b:FT.clk+2.5};const C=["YOU'RE AN IDIOT!","YOU'RE A GIANT IDIOT!",'SIT DOWN!','TOUCH GRASS!','RATIO!'];
   for(let i=0;i<5;i++)later(.25+i*.42,()=>{const p=rndFloor();pop(C[i],p[0],16,p[1],'#ff9ecf',1)});
