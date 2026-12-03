@@ -21,7 +21,12 @@ function buildBase(){let b;
  b=new MB();b.cyl(0,0,0,1,0,1,6,'#ffffff');MESH.cone=b.done();
  buildWeapons();buildObjs();for(const c of CH)FM[c.id]=buildFighter(c);for(const k in XCH){XCH[k].id=k;XCH[k].W=WCLS.fist;FM[k]=buildFighter(XCH[k])}}
 /* extras: in a super's scene, never on the roster. Trump is as drawn in Knockout's WAR CRIMINAL scene. */
-const XCH={trump:{n:'TRUMP',col:'#f0c040',look:{skin:'#f0a868',hair:'comb',hc:'#f0c040',top:'#1c2440',bot:'#1c2440',acc:['tie'],w:1.15}}};
+const XCH={
+ inmate1:{n:'INMATE',col:'#f86a10',look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#f86a10',top2:'#ff8a30',bot:'#f86a10',boot:'#f4f4f4'}},
+ inmate2:{n:'INMATE',col:'#f86a10',look:{skin:'#f0c8a0',hair:'bald',hc:'#503828',top:'#f86a10',top2:'#ff8a30',bot:'#f86a10',boot:'#f4f4f4',acc:['beard'],w:1.14}},
+ inmate3:{n:'INMATE',col:'#f86a10',look:{skin:'#8a5a3a',hair:'buzz',hc:'#181818',top:'#f4f4f4',bot:'#f86a10',boot:'#f4f4f4',s:1.08}},
+ guard:{n:'GUARD',col:'#2a3a5a',look:{skin:'#f0c8a0',hair:'buzz',hc:'#3a2414',hat:'cap',hatc:'#1c2440',top:'#2a3a5a',bot:'#1c2440',acc:['stache']}},
+ trump:{n:'TRUMP',col:'#f0c040',look:{skin:'#f0a868',hair:'comb',hc:'#f0c040',top:'#1c2440',bot:'#1c2440',acc:['tie'],w:1.15}}};
 function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a:a===undefined?.36:a,unlit:true});mPop()}
 
 /* ---------- weapons: held in the right hand, pointing +z ---------- */

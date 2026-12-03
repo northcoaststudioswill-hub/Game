@@ -231,7 +231,7 @@ const STG=[
  {id:'core',t:'CORE',n:'THE EMBER CORE',side:'PL',sub:'A round stone over the fire.',r:54,edge:[0,0,0,0],out:'INTO THE CORE'},
  {id:'sunkeep',t:'SUNKEEP',n:'SUNKEEP',side:'PL',sub:'The rampart. Walls behind and in front. Nothing at the ends.',hx:92,hz:30,edge:[1,1,0,0],out:'OFF THE WALL'},
  {id:'lantern',t:'LANTERN',n:'LANTERN HILL, AT NIGHT',side:'PL',sub:'The cracked Lantern. A long way down.',r:60,edge:[0,0,0,0],out:'DOWN THE HILL'},
- {id:'prison',t:'PRISON',n:"GVIR'S PRISON",side:'PL',sub:'"WE ARE IN CHARGE HERE." The yard. Walls on every side.',hx:78,hz:52,edge:[1,1,1,1],out:'RING OUT'},
+ {id:'prison',t:'PRISON',n:"GVIR'S PRISON",side:'PL',sub:'"WE ARE IN CHARGE HERE." Nobody is. The yard, mid-riot.',hx:78,hz:52,edge:[1,1,1,1],out:'RING OUT'},
  {id:'slop',t:'SLOP',n:'THE SLOP VERSE',side:'PL',sub:'100% real platform (source: trust me). The floor is slop.',hx:70,hz:50,edge:[0,0,0,0],out:'SLOPPED'},
  {id:'cinder',t:'CINDER',n:'CINDERWELL, TIER SIX',side:'PL',sub:'Six tiers under the rock. A gantry over the furnace.',hx:96,hz:30,edge:[1,1,0,0],out:'INTO THE FURNACE'},
  {id:'debate',t:'DEBATE',n:'THE IDIOT DEBATE',side:'PL',sub:'Day 400. Nobody has won.',r:58,edge:[0,0,0,0],out:'RATIOED'},

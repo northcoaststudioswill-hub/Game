@@ -45,6 +45,10 @@ Object.assign(DECO,{
   /* gate, floodlights, yard furniture outside the wall */
   b.box(0,16,s.hz+4,30,32,3,'#2a2c34');for(let i=-3;i<=3;i++)b.box(i*4,14,s.hz+5.8,1,26,1,'#888c98');
   for(const sx of[-1,1]){b.cyl(sx*40,0,-s.hz-9,1.2,1,70,5,'#888c98');b.box(sx*40,71,-s.hz-9,12,5,4,'#e8e8f0')}
+  /* the riot's furniture: burning barrels on the wall, bedsheet ropes out of the windows, a mattress barricade */
+  for(const sx of[-1,1])for(const sz of[-1,1])b.cyl(sx*(s.hx+2.5),14,sz*(s.hz+2.5),3,3,7,8,'#3a2c20','#6a4a30');
+  for(const x of[-74,62,106])for(let k=0;k<8;k++)b.box(x+(k%2?.6:-.6),44-k*4.4,-s.hz-44,1.4,4.6,1,'#f4f4f4','#d8d8e0');
+  for(let i=0;i<4;i++)b.box(-30+i*20,16.5+(i%2)*2,s.hz+2.5,16,5,6,['#88a8c8','#f4ead8','#a8c888','#f4ead8'][i],'#ffffff');
   far(40,245,255,(x,z)=>{b.box(x,-gy+12,z,2,24,2,'#484c58');b.sph(x,-gy+25,z,3,3,3,5,3,'#c8c8d0')});
   far(14,300,400,(x,z,r)=>b.sph(x,-gy-20,z,90+r()*60,50+r()*40,80,7,5,'#14161c','#22242c'))},
 
@@ -435,7 +439,36 @@ const LIFE={
    if(Math.sin(t*6+k)>0)H.sp(x,76,z,6,[1,.15,.1],.9)}
   for(const sx of[-1,1]){H.sp(sx*40,71,-s.hz-7,30,[.9,.95,1],.5);H.sp(sx*40,40,-s.hz-7,90,[.8,.9,1],.06)}
   for(let i=0;i<10;i++){const a=t*4+i*2.1;H.sp(Math.sin(a)*8+(i%2?40:-40),70+Math.cos(a*1.4)*5,-s.hz-7+Math.cos(a)*6,1.2,[1,1,.9],.8,false)}
-  H.who('gvir',-8,18,-s.hz-12,0,'idle',1.1);H.who('trump',10,18,-s.hz-12,0,'idle',1.1);H.who('bibi',-s.hx-18,54,-s.hz-18,.8,'idle',.9)},
+  H.who('gvir',-8,18,-s.hz-9,0,'taunt',1.1);H.who('trump',10,18,-s.hz-9,0,'idle',1.1);H.who('bibi',-s.hx-18,54,-s.hz-18,.8,'idle',.9);
+  /* ---- the riot ---- */
+  const I=['inmate1','inmate2','inmate3'],pulse=Math.max(0,Math.sin(t*5));
+  /* running the wall tops */
+  for(let i=0;i<5;i++){const sz=i%2?1:-1,ph=t*(.55+i*.09)+i*2.1,x=Math.sin(ph)*(s.hx-8);H.who(I[i%3],x,14,sz*(s.hz+2.5),Math.cos(ph)>0?1.5708:-1.5708,'idle',.9,null,'run'+i)}
+  /* on the side walls, giving their opinion of the fight */
+  for(let i=0;i<4;i++){const sx=i%2?1:-1,z=-26+((i/2)|0)*44,hop=Math.abs(Math.sin(t*6+i*1.7))*3;H.who(I[(i+1)%3],sx*(s.hx+2.5),14+hop,z,-sx*1.5708,i%3?'win':'taunt',.9,null,'yell'+i)}
+  /* one of them has had enough */
+  H.who('inmate2',-52,14.5,-s.hz-2.5,1.2,'ko',.9,null,'nap');
+  /* a guard, not winning, behind the minister */
+  {const ph=t*1.5,gx=Math.sin(ph)*17,d=Math.cos(ph)>0?1:-1;H.who('guard',gx,18,-s.hz-17,d*1.5708,'idle',.95,null,'grd');H.who('inmate1',gx-d*8,18,-s.hz-17,d*1.5708,'idle',.95,null,'chs')}
+  /* arms through the bars, and whatever was in the cell */
+  for(let r=0;r<4;r++)for(let i=0;i<10;i++){if((i*3+r*5)%4)continue;const x=-107+i*22,y=10+r*17,w=Math.sin(t*9+i*2+r);H.cube(x+w*2.4,y+Math.abs(w)*1.5,-s.hz-42.6,1.3,1.3,5,'#f86a10',w*.5);if((i+r)%3===0){const u=(t*.6+i*.37+r*.2)%1;H.sp(x,y+4+u*18,-s.hz-43,6+u*10,[1,.55,.15],.8*(1-u));H.sp(x,y+18+u*30,-s.hz-43,10+u*16,[.2,.2,.22],.5*(1-u),false)}}
+  for(const sx of[-1,1])for(let r=0;r<4;r++)for(let i=0;i<5;i++){if((i*5+r*3)%3)continue;const w=Math.sin(t*8+i*3+r+sx);H.cube(sx*(s.hx+47),10+r*17+Math.abs(w)*1.5,-57+i*22+w*2.4,5,1.3,1.3,'#f86a10')}
+  /* things coming over the wall */
+  const TH=['can','bottle','chair','box','page','cone','rock','can','bottle'];
+  for(let k=0;k<9;k++){const u=(t*(.38+k*.03)+k*.37)%1,a0=k*2.4+((t*(.38+k*.03)+k*.37)|0)*1.9,a1=a0+2.6+k*.3,x0=Math.sin(a0)*(s.hx+2),z0=Math.cos(a0)*(s.hz+2),x1=Math.sin(a1)*(s.hx+2),z1=Math.cos(a1)*(s.hz+2);
+   H.ob(TH[k],lerp(x0,x1,u),20+Math.sin(u*3.1416)*(34+k*4),lerp(z0,z1,u),t*9+k,k===2||k===8?1:.8)}
+  /* toilet paper */
+  for(let k=0;k<5;k++){const u=(t*.3+k*.2)%1,a=k*1.4+1,x=Math.sin(a)*(s.hx-10)*(1-u*.6),z=Math.cos(a)*(s.hz+2)*(1-u*1.6),y=18+Math.sin(u*3.1416)*40;for(let j=0;j<6;j++){const v=Math.max(0,u-j*.025),yy=18+Math.sin(v*3.1416)*40;H.sp(Math.sin(a)*(s.hx-10)*(1-v*.6),yy,Math.cos(a)*(s.hz+2)*(1-v*1.6),2.2,[1,1,1],.9-j*.13,false)}}
+  /* the barrels are on fire */
+  for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*(s.hx+2.5),z=sz*(s.hz+2.5),f=Math.sin(t*11+sx+sz*2);H.sp(x,25+f,z,13+f*2,[1,.6,.2],.95);H.sp(x,26,z,44,[1,.45,.15],.22);for(let k=0;k<3;k++){const u=(t*.3+k*.33+sx*.1)%1;H.sp(x+u*10,30+u*60,z,12+u*24,[.16,.15,.16],.5*(1-u),false)}}
+  /* somebody is leaving by the window */
+  for(const p of[[-74,0],[62,.4],[106,.7]]){const u=(t*.12+p[1])%1,y=44-u*30;H.cube(p[0],y,-s.hz-42.6,3.6,6,2.6,'#f86a10');H.ball(p[0],y+5,-s.hz-42.6,2,'#c69472')}
+  /* gas, alarms, a helicopter */
+  for(let i=0;i<8;i++){const u=(t*.1+i*.125)%1,a=i*.8;H.sp(Math.sin(a)*(s.hx+14),8+u*14,Math.cos(a)*(s.hz+14),30+u*30,[.75,.8,.7],.16*(1-u),false)}
+  if(pulse>.3){H.sign(['LOCKDOWN'],'#c81010','#ffffff',96,60,-s.hz-44.4,44,10,0,.4,256,64);H.sign(['LOCKDOWN'],'#c81010','#ffffff',-s.hx-48.4,60,30,44,10,1.5708,.4,256,64)}
+  sprite(0,70,0,420,[1,.08,.06],.05*pulse,true);
+  {const a=t*.55,x=Math.sin(a)*150,z=Math.cos(a)*105,y=124+Math.sin(t*1.3)*6;H.cube(x,y,z,8,7,18,'#22262e',a+1.5708);H.cube(x-Math.sin(a+1.5708)*13,y+1,z-Math.cos(a+1.5708)*13,2,2,12,'#22262e',a+1.5708);H.cube(x,y+5,z,34,.6,2.4,'#888c98',t*26);
+   if(Math.sin(t*7)>0)H.sp(x,y-4,z,5,[1,.1,.1],.9);const lx=x*.28+Math.sin(t*1.1)*14,lz=z*.28;sprite(lx,1,lz,54,[.85,.92,1],.2,true);for(let j=1;j<6;j++)H.sp(lerp(x,lx,j/6),lerp(y,1,j/6),lerp(z,lz,j/6),12+j*6,[.85,.92,1],.05)}},
 
  slop(H){const{s,gy,t}=H;
   H.sign(['SLOP-O-MATIC 9000','data in · slop out'],'#101018','#b6ff00',-170,40,-116,22,14,0,.25,256,128);
