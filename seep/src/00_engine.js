@@ -161,13 +161,24 @@ function project(x,y,z){const m=RN.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=0.01)r
  return{x:((m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*VW,y:(1-((m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5))*VH,w}}
 
 /* ---------- layout: 3D canvas at cartridge resolution, HUD crisp on top ---------- */
-let VW=400,VH=300,hudS=1;
+let VW=400,VH=300,hudS=1,portrait=false,HL=0,HR=0,HT=0;
 const IRES=240;
-function layout(){const w=window.innerWidth,h=window.innerHeight;stage.style.width=w+'px';stage.style.height=h+'px';
- RN.asp=w/h;RN.h=IRES;RN.w=Math.min(520,Math.round(IRES*RN.asp));cv.width=RN.w;cv.height=RN.h;
+/* options: one set for the whole machine, kept in the browser */
+const OPT_KEY='seep.options.v1';
+const OPT={sfx:7,mus:5,cam:0,camSpd:5,invX:0,invY:0,txt:1,bspd:0,diff:1,endTurn:0,autoEnd:0,rumble:1,shake:1,ui:0,swapAB:0,tSize:1,tAlpha:6,hl:1};
+function optLoad(){try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_KEY)||'{}'))}catch(e){}}
+function optSave(){try{localStorage.setItem(OPT_KEY,JSON.stringify(OPT))}catch(e){}}
+/* the picture fills the window. On a phone held upright it sits on top, wide, with the pad on a deck below (as Rootdeep 64 does);
+   held sideways the pad floats over the corners and the HUD keeps clear of it (HL, HR: the corners the thumbs own). */
+function layout(){const bw=window.innerWidth,bh=window.innerHeight,touch=document.body.classList.contains('touch');portrait=touch&&bh>bw*1.1;
+ let w=bw,h=bh;if(portrait)h=Math.max(Math.round(bw*.6),Math.min(Math.round(bw*.75),bh-300));
+ stage.style.width=w+'px';stage.style.height=h+'px';document.body.classList.toggle('portrait',portrait);
+ const pad=document.getElementById('pad'),ts=[.84,1,1.16][OPT.tSize]||1;if(pad){pad.style.top=portrait?h+'px':'0';pad.style.setProperty('--ts',ts);pad.style.setProperty('--ta',(.15+OPT.tAlpha*.075).toFixed(2))}
+ RN.asp=w/h;RN.h=IRES;RN.w=Math.min(560,Math.round(IRES*RN.asp));cv.width=RN.w;cv.height=RN.h;
  const dpr=Math.min(2,window.devicePixelRatio||1);hudCv.width=Math.round(w*dpr);hudCv.height=Math.round(h*dpr);
- VH=300;VW=VH*RN.asp;if(VW<300){VW=300;VH=VW/RN.asp}hudS=hudCv.height/VH}
-window.addEventListener('resize',layout);
+ VH=300/([1,1.12,1.25][OPT.ui]||1);VW=VH*RN.asp;if(VW<400){VW=400;VH=VW/RN.asp}hudS=hudCv.height/VH;
+ const unit=h/VH;HL=HR=HT=0;if(touch&&!portrait){HL=172*ts/unit;HR=214*ts/unit;HT=150/unit;const band=VW-HL-HR;if(band<236){const k=(VW-236)/(HL+HR);HL*=k;HR*=k}}}
+window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,150));
 
 /* =====================================================================
    input: Xbox controller first. Every pad, the keyboard and the touch
@@ -178,26 +189,30 @@ window.addEventListener('resize',layout);
    Keys: WASD move · arrows camera · Space/Enter A · Esc/Backspace B · F X · R Y
         Q/E LB/RB · V view · P pause
    ===================================================================== */
-const KB={},KBTAP=new Set(),TOUCH={x:0,y:0,b:{}},TTAP=new Set();
+const KB={},KBTAP=new Set(),TOUCH={x:0,y:0,b:{},cx:0,cz:0},TTAP=new Set();
 addEventListener('keydown',e=>{KB[e.code]=true;KBTAP.add(e.code);audioWake();if(/Arrow|Space|Backspace|Tab/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{KB[e.code]=false});addEventListener('blur',()=>{for(const k in KB)KB[k]=false});
 addEventListener('pointerdown',()=>audioWake());
 const DEVICES=['pad0','pad1','pad2','pad3','kb','touch'];
 const DEVNAME={pad0:'CONTROLLER 1',pad1:'CONTROLLER 2',pad2:'CONTROLLER 3',pad3:'CONTROLLER 4',kb:'KEYBOARD',touch:'TOUCH'};
-const BTNS=['a','b','x','y','lb','rb','back','start','r3'];
+const BTNS=['a','b','x','y','lb','rb','lt','rt','back','start','l3','r3','du','dd','dl','dr'];
 function blankIn(){const s={lx:0,ly:0,rx:0,ry:0,conn:false,l:false,r:false,u:false,dn:false,_rep:0,_dir:''};for(const b of BTNS){s[b]=false;s[b+'p']=false}return s}
 const IN={};for(const d of DEVICES)IN[d]=blankIn();const NOIN=blankIn();
 let TOUCHUI=false;
 function kd(c){return!!(KB[c]||KBTAP.has(c))}
 function rawDev(d){
  if(d==='kb')return{conn:true,lx:(kd('KeyD')?1:0)-(kd('KeyA')?1:0),ly:(kd('KeyS')?1:0)-(kd('KeyW')?1:0),rx:(kd('ArrowRight')?1:0)-(kd('ArrowLeft')?1:0),ry:(kd('ArrowDown')?1:0)-(kd('ArrowUp')?1:0),
-  a:kd('Space')||kd('Enter'),b:kd('Escape')||kd('Backspace'),x:kd('KeyF'),y:kd('KeyR'),lb:kd('KeyQ'),rb:kd('KeyE'),back:kd('KeyV'),start:kd('KeyP'),r3:false};
- if(d==='touch'){if(!TOUCHUI)return{conn:false};const t=TOUCH,bt=n=>!!(t.b[n]||TTAP.has(n));return{conn:true,lx:t.x,ly:t.y,rx:0,ry:0,a:bt('a'),b:bt('b'),x:bt('x'),y:bt('y'),lb:bt('lb'),rb:bt('rb'),back:bt('back'),start:bt('start'),r3:false}}
+  a:kd('Space')||kd('Enter'),b:kd('Escape')||kd('Backspace'),x:kd('KeyF'),y:kd('KeyR'),lb:kd('KeyQ'),rb:kd('KeyE'),lt:kd('KeyZ'),rt:kd('KeyC'),back:kd('KeyV'),start:kd('KeyP'),l3:kd('KeyX'),r3:kd('KeyG'),
+  du:kd('KeyI'),dd:kd('KeyK'),dl:kd('KeyJ'),dr:kd('KeyL')};
+ if(d==='touch'){if(!TOUCHUI)return{conn:false};const t=TOUCH,bt=n=>!!(t.b[n]||TTAP.has(n)),q={conn:true,lx:t.x,ly:t.y,rx:clamp(t.cx/9,-4,4),ry:clamp(t.cz/9,-4,4)};t.cx=t.cz=0;for(const b of BTNS)q[b]=bt(b);return q}
  const pads=window.__pads||(navigator.getGamepads?navigator.getGamepads():[]),p=pads&&pads[+d.slice(3)];
  if(!p||!p.connected)return{conn:false};
  const bt=i=>!!(p.buttons[i]&&p.buttons[i].pressed),dz=(x,y)=>Math.hypot(x,y)<.24?[0,0]:[x,y];
- const L=dz(p.axes[0]||0,p.axes[1]||0),Rr=dz(p.axes[2]||0,p.axes[3]||0);
- return{conn:true,lx:L[0],ly:L[1],rx:Rr[0],ry:Rr[1],dx:(bt(15)?1:0)-(bt(14)?1:0),dy:(bt(13)?1:0)-(bt(12)?1:0),a:bt(0),b:bt(1),x:bt(2),y:bt(3),lb:bt(4)||bt(6),rb:bt(5)||bt(7),back:bt(8),start:bt(9),r3:bt(11)}}
+ const L=dz(p.axes[0]||0,p.axes[1]||0),Rr=dz(p.axes[2]||0,p.axes[3]||0),sw=OPT.swapAB;
+ return{conn:true,lx:L[0],ly:L[1],rx:Rr[0],ry:Rr[1],dx:(bt(15)?1:0)-(bt(14)?1:0),dy:(bt(13)?1:0)-(bt(12)?1:0),a:bt(sw?1:0),b:bt(sw?0:1),x:bt(sw?3:2),y:bt(sw?2:3),lb:bt(4),rb:bt(5),lt:bt(6),rt:bt(7),back:bt(8),start:bt(9),l3:bt(10),r3:bt(11),
+  du:bt(12),dd:bt(13),dl:bt(14),dr:bt(15)}}
+/* a short buzz in the hands of whoever is on a pad */
+function rumble(str,ms){if(!OPT.rumble)return;try{const pads=navigator.getGamepads?navigator.getGamepads():[];for(const s of SEATS){if(s.dev.slice(0,3)!=='pad')continue;const p=pads[+s.dev.slice(3)],v=p&&p.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:ms||120,strongMagnitude:str,weakMagnitude:Math.min(1,str*1.4)})}}catch(e){}}
 function pollInput(dt){for(const d of DEVICES){const q=rawDev(d),s=IN[d];
   for(const b of BTNS){s[b+'p']=!!q[b]&&!s[b];s[b]=!!q[b]}
   s.conn=!!q.conn;s.lx=q.lx||0;s.ly=q.ly||0;s.rx=q.rx||0;s.ry=q.ry||0;
@@ -210,10 +225,10 @@ function pollInput(dt){for(const d of DEVICES){const q=rawDev(d),s=IN[d];
 function anyDev(k){for(const d of DEVICES)if(IN[d][k])return d;return null}
 /* which glyph set to show: the last device that did anything */
 let LASTDEV='pad0';
-function noteDev(){for(const d of DEVICES){const s=IN[d];if(s.ap||s.bp||s.xp||s.yp||s.startp||Math.abs(s.lx)+Math.abs(s.ly)>.5)LASTDEV=d}}
+function noteDev(){for(const d of DEVICES){const s=IN[d];if(s.ap||s.bp||s.xp||s.yp||s.startp||s.ltp||s.rtp||Math.abs(s.lx)+Math.abs(s.ly)>.5)LASTDEV=d}}
 
 /* ---------- sound: two voices and a noise channel, all synthesised ---------- */
-let ac=null;const SET={sfx:7,mus:5};
+let ac=null;const SET=OPT;
 function audioWake(){try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(AC)ac=new AC()}if(ac&&ac.state==='suspended')ac.resume()}catch(e){}}
 function snd(f,d=.08,f2=0,type='square',vol=.045){if(!ac||!SET.sfx)return;vol*=Math.pow(SET.sfx/10,1.5)*1.4;try{const o=ac.createOscillator(),ga=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);ga.gain.setValueAtTime(vol,t);ga.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(ga);ga.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function noise(d=.05,vol=.2,freq=2000,type='highpass'){if(!ac||!SET.sfx)return;try{const n=Math.ceil(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
@@ -248,8 +263,8 @@ function logoText(s,cx,y,px){hx.font=FONT(px);hx.textAlign='center';hx.textBasel
  hx.lineWidth=px*.3;hx.strokeStyle='#1a0e06';hx.strokeText(s,cx,y+px*.07);hx.lineWidth=px*.16;hx.strokeStyle='#5a3208';hx.strokeText(s,cx,y);
  const g=hx.createLinearGradient(0,y,0,y+px);g.addColorStop(0,'#fff6b8');g.addColorStop(.45,'#ffd94d');g.addColorStop(.55,'#f0a020');g.addColorStop(1,'#c86010');hx.fillStyle=g;hx.fillText(s,cx,y)}
 /* a button glyph: Xbox colours on a pad, key names on a keyboard */
-const GLY={a:['A','#3aa858'],b:['B','#e23b5e'],x:['X','#2f7fd0'],y:['Y','#e8b820'],lb:['LB','#555c66'],rb:['RB','#555c66'],start:['≡','#555c66'],back:['⧉','#555c66']};
-const KEYN={a:'SPACE',b:'ESC',x:'F',y:'R',lb:'Q',rb:'E',start:'P',back:'V'};
+const GLY={a:['A','#3aa858'],b:['B','#e23b5e'],x:['X','#2f7fd0'],y:['Y','#e8b820'],lb:['LB','#555c66'],rb:['RB','#555c66'],start:['≡','#555c66'],back:['⧉','#555c66'],lt:['LT','#6a5a88'],rt:['RT','#6a5a88'],l3:['L3','#555c66'],r3:['R3','#555c66'],dpad:['✚','#555c66'],du:['▲','#555c66'],dd:['▼','#555c66']};
+const KEYN={a:'SPACE',b:'ESC',x:'F',y:'R',lb:'Q',rb:'E',start:'P',back:'V',lt:'Z',rt:'C',l3:'X',r3:'G',dpad:'J L',du:'I',dd:'K'};
 function glyph(k,x,y){const kb=LASTDEV==='kb';if(kb){const s=KEYN[k],w=tw(s,1)+6;r('#0c0814',x-1,y-1,w+2,11);r('#e8e4f5',x,y,w,9);text(s,x+3,y+.5,1,'#1a1020',null);return w+3}
  const g=GLY[k],w=g[0].length>1?14:10;hx.fillStyle='#0c0814';hx.beginPath();hx.arc(x+w/2,y+4.5,6,0,7);hx.fill();hx.fillStyle=g[1];hx.beginPath();hx.arc(x+w/2,y+4.5,5,0,7);hx.fill();
  text(g[0],x+w/2,y+.5,1,'#fff',null,'center');return w+4}

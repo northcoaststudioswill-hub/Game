@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Seep</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -14,25 +14,37 @@ body{font-family:"Arial Black","Avenir Next","Trebuchet MS",Arial,sans-serif;col
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
 #hud{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#ffd94d}
-#pad{position:absolute;inset:0;pointer-events:none;display:none}
+#pad{position:absolute;left:0;right:0;bottom:0;top:0;pointer-events:none;display:none;--ts:1;--ta:.6}
 body.touch #pad{display:block}
-#stickzone{position:absolute;left:0;bottom:0;width:42%;height:62%;pointer-events:auto}
-#stickbase{position:absolute;left:64px;bottom:64px;width:96px;height:96px;border-radius:50%;background:rgba(232,228,245,.10);border:2px solid rgba(232,228,245,.28)}
-#nub{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,217,77,.55);border:2px solid rgba(20,12,24,.6)}
-.tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;width:52px;height:52px;font-size:17px;color:#fff;border:2px solid rgba(20,12,24,.65);opacity:.55}
-.tb.on{opacity:1;transform:scale(.93)}
-.tb[data-b=a]{right:70px;bottom:26px;background:#3aa858}.tb[data-b=b]{right:14px;bottom:82px;background:#e23b5e}
-.tb[data-b=x]{right:126px;bottom:82px;background:#2f7fd0}.tb[data-b=y]{right:70px;bottom:138px;background:#e8b820}
-.tb[data-b=lb],.tb[data-b=rb],.tb[data-b=back],.tb[data-b=start]{width:54px;height:28px;border-radius:14px;font-size:11px;background:#555c66}
-.tb[data-b=lb]{right:132px;bottom:200px}.tb[data-b=rb]{right:14px;bottom:200px}
-.tb[data-b=back]{left:14px;top:44px}.tb[data-b=start]{right:14px;top:44px}
+body.portrait #pad{background:linear-gradient(#140e22,#07050e)}
+#stickzone{position:absolute;left:0;bottom:0;width:46%;height:66%;pointer-events:auto}
+body.portrait #stickzone{width:50%;height:100%}
+#stickbase{position:absolute;left:calc(96px + env(safe-area-inset-left,0px));bottom:44px;width:108px;height:108px;margin-left:-54px;border-radius:50%;background:rgba(232,228,245,.10);border:2px solid rgba(232,228,245,.30);transform:scale(var(--ts));opacity:calc(var(--ta) + .2)}
+#stickbase.on{bottom:auto;margin-top:-54px}
+#nub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,217,77,.6);border:2px solid rgba(20,12,24,.6)}
+#lc,#rc{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:scale(var(--ts))}
+#rc{right:calc(8px + env(safe-area-inset-right,0px));width:200px;height:232px;transform-origin:bottom right}
+#lc{left:calc(8px + env(safe-area-inset-left,0px));width:150px;height:232px;transform-origin:bottom left}
+#tc{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));display:flex;gap:8px}
+body.portrait #tc{right:auto;left:50%;transform:translateX(-50%);top:10px}
+.tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;width:58px;height:58px;font-size:20px;color:#fff;border:2px solid rgba(20,12,24,.7);opacity:var(--ta);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tb.on{opacity:1;transform:scale(.92)}
+.tb[data-b=a]{left:71px;bottom:4px;background:#3aa858}.tb[data-b=b]{left:136px;bottom:62px;background:#e23b5e}
+.tb[data-b=x]{left:6px;bottom:62px;background:#2f7fd0}.tb[data-b=y]{left:71px;bottom:120px;background:#e8b820}
+.tb.pill{width:62px;height:34px;border-radius:17px;font-size:12px;background:#555c66}
+#rc .tb[data-b=rb]{left:66px;bottom:192px}#rc .tb[data-b=rt]{left:134px;bottom:192px;background:#6a5a88}
+#lc .tb[data-b=lt]{left:4px;bottom:192px;background:#6a5a88}#lc .tb[data-b=lb]{left:72px;bottom:192px}
+#tc .tb{position:static;width:58px;height:26px;border-radius:13px;font-size:10px;background:#3a3350}
+body.menu #pad{--ta:.32 !important}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="nogl" hidden>THE SEEP needs WebGL, and this browser has it switched off.</div></div>
 <div id="pad"><div id="stickzone"><div id="stickbase"><div id="nub"></div></div></div>
-<div class="tb" data-b="a">A</div><div class="tb" data-b="b">B</div><div class="tb" data-b="x">X</div><div class="tb" data-b="y">Y</div>
-<div class="tb" data-b="lb">LB</div><div class="tb" data-b="rb">RB</div><div class="tb" data-b="back">VIEW</div><div class="tb" data-b="start">MENU</div></div>
+<div id="lc"><div class="tb pill" data-b="lt">LT</div><div class="tb pill" data-b="lb">LB</div></div>
+<div id="rc"><div class="tb pill" data-b="rb">RB</div><div class="tb pill" data-b="rt">RT</div>
+<div class="tb" data-b="y">Y</div><div class="tb" data-b="x">X</div><div class="tb" data-b="b">B</div><div class="tb" data-b="a">A</div></div>
+<div id="tc"><div class="tb" data-b="back">VIEW</div><div class="tb" data-b="start">MENU</div></div></div>
 <script>
 'use strict';
 /*__JS__*/

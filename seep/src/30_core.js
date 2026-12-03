@@ -22,7 +22,7 @@ function joinRoster(id,lv){if(G.roster[id])return;lv=lv||Math.max(1,Math.round(G
 function F(k){return G.flags[k]}
 function setF(k,v){G.flags[k]=v===undefined?1:v}
 function heroStats(id){const H=HEROES[id],R0=G.roster[id],lv=R0.lv,kp=R0.keep?KEEPS[R0.keep]:null;
- const row=H.row.slice();if(lv>=4)row.push('LUCKY');if(lv>=6)row.push(H.row[0]);if(kp&&kp.row)row.push(kp.row);
+ const row=H.row.slice();if(lv>=4)row.push('LUCKY');if(lv>=6)row.push(H.row[0]);if(lv>=9)row.push(H.row[1]);if(kp&&kp.row)row.push(kp.row);
  return{mhp:H.hp+(lv-1)*7+(kp&&kp.hp||0),mv:H.mv+(kp&&kp.mv||0),mlight:H.light+Math.floor(lv/3)+(kp&&kp.light||0),row,
   moves:H.moves.filter(m=>M[m].lv<=lv),spd:H.spd,pow:1+.12*(lv-1)}}
 /* the row somebody actually has right now: the full row less what they have sent in talk */
@@ -31,7 +31,7 @@ function canSend(type,n){let c=0;for(const id of G.party){const row=liveRow(id);
 function countSprout(type){let c=0;for(const id of G.party)c+=liveRow(id).filter(t=>t===type).length;return c}
 function doSend(type,n){const order=[G.hero].concat(G.party.filter(p=>p!==G.hero));for(const id of order){while(n>0){const row=liveRow(id);if(row.length<=3||!row.includes(type))break;G.roster[id].wilt.push(type);n--}}stat('sent')}
 function restAll(){for(const id in G.roster){const s=G.roster[id];s.wilt=[];const h=heroStats(id);s.hp=h.mhp;s.light=h.mlight}G.rests++}
-function addXP(n){const ups=[];for(const id in G.roster){const s=G.roster[id];s.xp+=n;while(s.lv<7&&s.xp>=XPLV[s.lv]){s.lv++;ups.push(id);const h=heroStats(id);s.hp=h.mhp;s.light=h.mlight}}return ups}
+function addXP(n){const ups=[];for(const id in G.roster){const s=G.roster[id];s.xp+=n;while(s.lv<10&&s.xp>=XPLV[s.lv]){s.lv++;ups.push(id);const h=heroStats(id);s.hp=h.mhp;s.light=h.mlight}}return ups}
 function give(item,n){G.bag[item]=(G.bag[item]||0)+(n||1)}
 function giveKeep(k){if(!G.keeps.includes(k))G.keeps.push(k)}
 function saveRun(){if(!G||!SEATS[0])return;const a=PA[0];if(a&&MODE==='explore'){G.px=a.x;G.pz=a.z}profLoad()[SEATS[0].prof].save=JSON.parse(JSON.stringify(G));profSave();toast('SAVED',1)}
@@ -56,7 +56,8 @@ let AREA=null,PA=[],NPCS=[],MODE='title',LEAD=0;
 const AREAS={},AREACACHE={};
 function heroActor(id,x,z){const H=HEROES[id];return mkActor(H.model,x,z,{hero:id,name:H.n,r:H.r||6,team:0})}
 function buildParty(x,z){PA=G.party.map((id,i)=>heroActor(id,x-i*10,z+i*8));LEAD=0}
-function enterArea(id,x,z,quiet){
+function enterArea(id,x,z,quiet){if(G){G.seen=G.seen||{};G.seen[id]=1}
+
  if(!AREACACHE[id]){const B=new Build(),A=AREAS[id](B);A.id=id;A.mesh=B.done();A.solids=B.solids;AREACACHE[id]=A}
  AREA=AREACACHE[id];G.area=id;const sp=AREA.spawn||[0,0];if(x===undefined){x=sp[0];z=sp[1]}
  buildParty(x,z);for(const a of PA)pushOut(a,a.r);refreshArea();CAM.tx=x;CAM.tz=z;musKey=AREA.music||'hearth';FXS.length=0;FLOATS.length=0;
@@ -68,16 +69,16 @@ function findActor(id){return PA.find(a=>a.hero===id)||NPCS.find(a=>a.npc&&(a.np
 
 /* ---------- camera: isometric or over the shoulder, switchable any time ---------- */
 const CAM={style:'iso',yaw:.6,zoom:1,tx:0,ty:0,tz:0,ex:0,ey:100,ez:100,shake:0,fov:.5,focus:null};
-function camToggle(){CAM.style=CAM.style==='iso'?'tp':'iso';toast(CAM.style==='iso'?'ISOMETRIC VIEW':'THIRD PERSON VIEW',1.4);SFX.sel()}
+function camToggle(){CAM.style=CAM.style==='iso'?'tp':'iso';OPT.cam=CAM.style==='iso'?0:1;optSave();toast(CAM.style==='iso'?'ISOMETRIC VIEW':'THIRD PERSON VIEW',1.4);SFX.sel()}
 function camUpdate(dt,tgt,inp,close){
- if(inp){CAM.yaw-=inp.rx*dt*2.2;if(CAM.style==='iso')CAM.zoom=clamp(CAM.zoom+inp.ry*dt*.9,.55,1.6)}
+ if(inp){CAM.yaw-=inp.rx*dt*(.9+OPT.camSpd*.26)*(OPT.invX?-1:1);if(CAM.style==='iso')CAM.zoom=clamp(CAM.zoom+inp.ry*dt*.9*(OPT.invY?-1:1),.5,1.7);if(inp.l3p){CAM.yaw=.6;CAM.zoom=1;SFX.sel()}}
  const k=Math.min(1,dt*5);CAM.tx+=(tgt.x-CAM.tx)*k;CAM.tz+=(tgt.z-CAM.tz)*k;
  let pitch,d,fov,ty;
  if(CAM.style==='iso'){pitch=.84;d=(close?250:330)*CAM.zoom;fov=.5;ty=8}else{pitch=.36;d=close?64:74;fov=.92;ty=20}
  CAM.fov+=(fov-CAM.fov)*k;CAM.ty+=(ty-CAM.ty)*k;
  const ex=CAM.tx+Math.sin(CAM.yaw)*Math.cos(pitch)*d,ey=CAM.ty+Math.sin(pitch)*d,ez=CAM.tz+Math.cos(CAM.yaw)*Math.cos(pitch)*d;
  CAM.ex+=(ex-CAM.ex)*k;CAM.ey+=(ey-CAM.ey)*k;CAM.ez+=(ez-CAM.ez)*k;CAM.shake=Math.max(0,CAM.shake-dt*14)}
-function camApply(){const s=CAM.shake;setCam([CAM.ex+R(-s,s),CAM.ey+R(-s,s),CAM.ez],[CAM.tx,CAM.ty,CAM.tz],CAM.fov)}
+function camApply(){const s=OPT.shake?CAM.shake:0;setCam([CAM.ex+R(-s,s),CAM.ey+R(-s,s),CAM.ez],[CAM.tx,CAM.ty,CAM.tz],CAM.fov)}
 /* stick -> ground direction, as the camera sees it */
 function stickDir(inp){const lx=inp.lx,ly=inp.ly,m=Math.hypot(lx,ly);if(m<.2)return null;const c=Math.cos(CAM.yaw),s=Math.sin(CAM.yaw);
  return{x:lx*c+ly*s,z:-lx*s+ly*c,m:Math.min(1,m)}}
@@ -117,10 +118,21 @@ function drawWorld(time){const e=envNow();setLight(e.l,e.lc,e.amb);setFog(e.fog,
 
 /* ---------- walking about ---------- */
 let NEAR=null;
+function quickWheel(){const sub=k=>()=>{openPause();PAUSE={k,sel:0,p:0,from:'explore'}};
+ return[{n:'PARTY',col:'#3fb35a',d:'Who comes along, their moves and keepsakes.',go:sub('party')},{n:'BAG',col:'#e88020',d:'Lunch and other useful things.',go:sub('bag')},
+  {n:'PATE',col:'#f0c070',sub:'×'+(G.bag.pate||0),d:'Feed a pate to whoever is most hurt.',dis:(G.bag.pate||0)<1?'NO PATE LEFT.':'',go:quickHeal},
+  {n:'CAMERA',col:'#3d7be0',sub:CAM.style==='iso'?'ISOMETRIC':'THIRD PERSON',d:'Swap between isometric and third person.',go:camToggle},
+  {n:'JOURNAL',col:'#ffd94d',d:'What to do next, and what the neighbours want.',go:sub('journal')},{n:'MAP',col:'#58d078',d:'Where everything is, and how the places join up.',go:sub('map')},
+  {n:'OPTIONS',col:'#8a78c0',d:'Camera, text, difficulty, touch buttons, sound.',go:sub('opt')},{n:'CONTROLS',col:'#555c66',d:'Every button, on one page.',go:sub('ctl')}]}
+function quickHeal(){if((G.bag.pate||0)<1){toast('NO PATE LEFT.',1.2);SFX.no();return}const t=G.party.map(p=>[p,G.roster[p].hp/heroStats(p).mhp]).sort((a,b)=>a[1]-b[1])[0];if(t[1]>=1){toast('NOBODY IS HURT.',1.2);SFX.no();return}
+ G.bag.pate--;G.roster[t[0]].hp=Math.min(heroStats(t[0]).mhp,G.roster[t[0]].hp+ITEMS.pate.heal);toast(HEROES[t[0]].n+' FEELS BETTER.',1.4);SFX.heal()}
 function exploreUpdate(dt){const inp0=seatIn(0);
+ if(WHEEL){wheelUpdate(dt);for(const a of PA)animActor(a,dt);return}
  if(inp0.backp||inp0.r3p)camToggle();
  if(inp0.startp){openPause();return}
- if(SEATS.length<2){if(inp0.rbp){LEAD=(LEAD+1)%PA.length;SFX.sel()}if(inp0.lbp){LEAD=(LEAD+PA.length-1)%PA.length;SFX.sel()}}
+ if(inp0.ltp){wheelOpen(quickWheel(),'lt',0,'QUICK WHEEL');return}
+ if(inp0.dup)quickHeal();if(inp0.ddp){openPause();PAUSE={k:'journal',from:'explore'};return}
+ if(SEATS.length<2){if(inp0.rbp||inp0.drp){LEAD=(LEAD+1)%PA.length;SFX.sel()}if(inp0.lbp||inp0.dlp){LEAD=(LEAD+PA.length-1)%PA.length;SFX.sel()}}
  /* each seat walks its own member; the rest follow the leader in a line */
  const driven=new Set();
  for(let s=0;s<Math.max(1,SEATS.length);s++){const idx=s===0?LEAD:(s<PA.length?(s===LEAD?0:s):-1);if(idx<0)continue;const a=PA[idx],d=stickDir(seatIn(s));driven.add(idx);
@@ -164,18 +176,19 @@ function dlgUpdate(dt){const D=DLG,inp=seatIn(0);if(inp.backp||inp.r3p)camToggle
  if(D.q){if(inp.u){D.sel=(D.sel+D.q.length-1)%D.q.length;SFX.sel()}if(inp.dn){D.sel=(D.sel+1)%D.q.length;SFX.sel()}
   if(inp.bp){const li=D.q.findIndex(o=>o.c.go==='x');if(li>=0&&D.sel!==li){D.sel=li;SFX.sel()}else if(li>=0){SFX.no();dlgJump('x');return}}
   if(inp.ap){const o=D.q[D.sel];if(!o.ok){SFX.no();return}SFX.ok();const c=o.c;if(c.send)doSend(c.send[0],c.send[1]);if(c.once)setF(c.once);if(c.do)c.do();if(!DLG||DLG!==D)return;D.q=null;if(c.go)dlgJump(c.go);else dlgStep()}}
- else if(D.line){const n=D.line.t.length;if(D.ch<n){D.ch+=dt*70;if(((D.ch|0)%4)===0)SFX.talk();if(inp.ap||inp.bp)D.ch=n}else if(inp.ap||inp.bp){dlgStep()}}
+ else if(D.line){const n=D.line.t.length;if(D.ch<n){D.ch+=dt*[34,70,150,99999][OPT.txt];if(((D.ch|0)%4)===0)SFX.talk();if(inp.ap||inp.bp)D.ch=n}else if(inp.ap||inp.bp){dlgStep()}}
  const f=D.focus||PA[LEAD];if(f)camUpdate(dt,{x:f.x,z:f.z},inp,true)}
 function sproutIcon(t,x,y,s,dim){const T=TYPES[t];s=s||5;hx.globalAlpha=dim?.35:1;hx.fillStyle='#0c0814';hx.beginPath();hx.arc(x,y,s+1.2,0,7);hx.fill();
  const g=hx.createLinearGradient(0,y-s,0,y+s);g.addColorStop(0,T[2]);g.addColorStop(.5,T[0]);g.addColorStop(1,T[1]);hx.fillStyle=g;hx.beginPath();if(t==='PEB')hx.rect(x-s*.85,y-s*.85,s*1.7,s*1.7);else hx.arc(x,y,s,0,7);hx.fill();
  hx.fillStyle=t==='SLOP'?'#40f0a0':'#58c048';hx.fillRect(x-.6,y-s-2.6,1.2,2.6);hx.fillRect(x-2.6,y-s-3.4,2.2,1.3);hx.fillRect(x+.4,y-s-3.4,2.2,1.3);
  hx.fillStyle='#1a1020';hx.fillRect(x-s*.42,y-s*.2,s*.26,s*.5);hx.fillRect(x+s*.16,y-s*.2,s*.26,s*.5);hx.globalAlpha=1}
-function dlgDraw(){const D=DLG,w=Math.min(VW-24,430),x=VW/2-w/2;
- if(D.q){const hgt=D.q.length*17+12,y=VH-hgt-12;panel(x,y,w,hgt,'#1d1530','#ffd94d');
-  D.q.forEach((o,i)=>{const yy=y+7+i*17,sel=i===D.sel;if(sel)r('rgba(255,217,77,.16)',x+3,yy-2,w-6,16);let tx=x+10;text(sel?'▶':'',tx,yy+1,2,'#ffd94d');tx+=10;
-   if(o.c.send){for(let k=0;k<o.c.send[1];k++){sproutIcon(o.c.send[0],tx+5,yy+7,4.2,!o.ok);tx+=11}text('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE '+countSprout(o.c.send[0])+')'),tx+2,yy+3,1,o.ok?TYPES[o.c.send[0]][2]:'#806878');tx+=tw('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE 0)'),1)+8}
-   const L=wrapPx(o.t,x+w-tx-6,2);text(L[0]+(L.length>1?'…':''),tx,yy+1,2,o.ok?(sel?'#fff':'#c8c0e0'):'#806878')});
-  hints([['a','CHOOSE']],VH-10);return}
+function dlgDraw(){const D=DLG,w=Math.min(VW-24,430,Math.max(236,VW-HL-HR-6)),x=clamp((HL+VW-HR)/2-w/2,4,VW-w-4);
+ if(D.q){const rows=D.q.map(o=>{const sw=o.c.send?o.c.send[1]*11+tw('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE 0)'),1)+12:0;return{sw,L:wrapPx(o.t,w-34-sw,2).slice(0,3)}});
+  const hgt=rows.reduce((a,q)=>a+q.L.length*12+5,0)+10,y=VH-hgt-12;panel(x,y,w,hgt,'#1d1530','#ffd94d');let yy=y+7;
+  D.q.forEach((o,i)=>{const q=rows[i],sel=i===D.sel,rh=q.L.length*12+5;if(sel)r('rgba(255,217,77,.16)',x+3,yy-2,w-6,rh-1);let tx=x+10;text(sel?'▶':'',tx,yy+1,2,'#ffd94d');tx+=10;
+   if(o.c.send){for(let k=0;k<o.c.send[1];k++){sproutIcon(o.c.send[0],tx+5,yy+7,4.2,!o.ok);tx+=11}text('SEND '+o.c.send[1]+' '+o.c.send[0]+(o.ok?'':' (HAVE '+countSprout(o.c.send[0])+')'),tx+2,yy+3,1,o.ok?TYPES[o.c.send[0]][2]:'#806878');tx=x+20+q.sw}
+   q.L.forEach((l,j)=>text(l,tx,yy+1+j*12,2,o.ok?(sel?'#fff':'#c8c0e0'):'#806878'));yy+=rh});
+  if(!TOUCHUI)hints([['a','CHOOSE']],VH-10);return}
  if(!D.line)return;const L=wrapPx(D.line.t.slice(0,D.ch|0),w-22,2),hgt=Math.max(46,wrapPx(D.line.t,w-22,2).length*13+24),y=VH-hgt-14;
  panel(x,y,w,hgt,'#1d1530',D.line.w.c||'#0c0814');
  if(D.line.w.n){const nw=tw(D.line.w.n,2)+14;panel(x+8,y-9,nw,14,D.line.w.c||'#3a3350');text(D.line.w.n,x+15,y-7,2,'#fff')}

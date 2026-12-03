@@ -219,7 +219,7 @@ const ITEMS={
  soda:{n:'SODA',d:'Restores 2 light.',light:2,cost:18},
  pondwater:{n:'MARCUS POND WATER',d:'Washes every slop sprout out of a row. Premium.',cleanse:1,cost:15},
 };
-const XPLV=[0,30,80,150,240,360,500,9999];
+const XPLV=[0,30,80,150,240,360,500,700,940,1220,99999];
 /* keepsakes: one each, found or given. Each adds one sprout to somebody's row, or a flat bonus. */
 const KEEPS={
  acorn:{n:'ACORN CAP PIN',d:'+1 ZIP in the row of whoever wears it.',row:'ZIP'},

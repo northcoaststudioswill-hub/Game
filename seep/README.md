@@ -12,17 +12,34 @@ played by a person on a couch.
 Open `seep/index.html` in a browser. One file, no server, no libraries.
 Plug in Xbox controllers before or after loading.
 
-| | Xbox | Keyboard |
-|---|---|---|
-| Move | Left stick | WASD |
-| Camera turn / zoom | Right stick | Arrow keys |
-| Talk / confirm / aim / send | A | Space or Enter |
-| Back | B | Esc or Backspace |
-| Replant the front sprout | X | F |
-| End turn (press twice if your action is unused) | Y | R |
-| Cycle moves / targets / leader | LB RB | Q E |
-| Isometric ⇄ third person | VIEW or R3 | V |
-| Pause: party, bag, journal | START | P |
+| | Xbox | Keyboard | Phone |
+|---|---|---|---|
+| Move / point a wheel | Left stick | WASD | Left thumb, anywhere on the left |
+| Camera turn / zoom | Right stick | Arrow keys | Drag the picture, pinch to zoom |
+| Talk / confirm / aim / send | A | Space or Enter | A (or tap the picture on "next" screens) |
+| Back | B | Esc or Backspace | B |
+| Replant the front sprout | X | F | X |
+| End turn | Y | R | Y |
+| Cycle moves / targets / leader | LB RB, or D-pad left/right | Q E | LB RB |
+| Quick wheel (street) / LOOK at anything (fight) | LT | Z | LT |
+| Move wheel (fight) / name tags (street) | RT | C | RT |
+| Feed a pate to whoever is most hurt / journal | D-pad up / down | I / K | from the quick wheel |
+| Reset camera | L3 | X | |
+| Isometric / third person | VIEW or R3 | V or G | VIEW |
+| Pause: party, bag, journal, map, options, controls | START | P | MENU |
+
+Wheels: hold the trigger, point with the stick, let go to choose (or tap the
+trigger to latch it open and press A).
+
+On a phone held upright the picture sits wide across the top and the whole pad
+sits underneath it, like Rootdeep 64. Held sideways the pad moves into the
+corners and the HUD shifts out from under your thumbs.
+
+OPTIONS (title screen and pause): sound, music, difficulty (gentle / keeper /
+thorny), camera mode, camera speed, invert X/Y, text speed, battle speed, how Y
+ends a turn (ask / hold / one press), auto end turn, name tags, HUD size,
+rumble, screen shake, swap A/B, touch button size and opacity. Saved in
+`seep.options.v1`.
 
 Login works like Drawerbound: press A to take a seat, pick account 1–4
 (Y renames it), then the first seat hosts and picks CONTINUE / NEW STORY: WILL /
@@ -62,7 +79,10 @@ seep/
     20_data.js    moves (M), HEROES, FOES, statuses, surfaces, items, keepsakes
     30_core.js    profiles, run state, camera, FX, exploring, dialogue
     35_combat.js  turns, aiming, the row, AI, boss scripts, combat HUD
-    40_story.js   quests, areas, fights, every conversation, endings
+    32_wheel.js   the radial wheels
+    40_story.js   acts 1-3: quests, areas, fights, conversations
+    45_story2.js  act 4: the other cartridges, their bosses, capsule machine, map
+    46_oracle.js  the villain: hatches, the Oracle's tunnels, cellar, Hour Garden, throne fight, endings
     50_screens.js title, login lobby, pause menus, frame loop
 ```
 
@@ -86,11 +106,44 @@ Rebuild after any edit: `cd seep && python3 build.py`.
   the Hallucination, the House That Was A Horse, the Unrendered, the Hollow
   Keeper, the Toothbed) and all of this game's dialogue are new, written here.
 
+## The story, in order
+
+The villain is **David, Oracle of Time**, written as he is in Guttercrown: he turns
+the clock back, everything is on account, he owns the day. Day 101 has not ended
+because he keeps rewinding it, and the slop is what a day turns into when it has been
+used four hundred times. It seeps up through his tunnels: a clock over a hatch in every place.
+
+1. **Day 101** - Hearthside Street. The front flower bed bites. A stopped clock stands where no clock was, with a note signed "D."
+2. **The neighbours** - town, meadow, woods. Grok, Fable, Astra, Kael, King Bibi, Lil Bottie, and a wizard in the Hour Garden who will "lend you his hours".
+3. **The For-You Page** - your own slop double, then The Algorithm. It was only a tenant.
+4. **Every world fell into one sky** - David takes his hours back (he leaves the party if you recruited him) and
+   calls in every cartridge on the Pocket Lantern shelf. The hatches open: THE ORACLE'S TUNNELS link every place.
+   Four sun shards: THE NORTH COAST (Pebble Beach, the Wending Lake, Bessie, the North Light),
+   THE ROOTDEEP (the Grub Mother can be talked down; the Drowned King), THE ROOFTOP (Knockout arcade ladder;
+   Louie is the final boss), SUNKEEP (alphas, the First Keeper).
+   Side: THE JUNK DRAWER, THE LONG BEDS (wave defence around the Garden Heart), TENT FOUR (Roko's Basilisk),
+   THE ORACLE COLLECTS (his five collectors in the Fallen Tunnel), the capsule machine, Patch & Plate.
+   Whoever you are not walking with turns up where they would be: Marcus at the job site, Sav on the roof, Bibi under his old dome...
+5. **Your hour is up** - relight the North Light so everyone comes. Down the Long Stair (the whole cast is on it),
+   through the Oracle's Cellar (four hundred stopped clocks), out the wrong door into THE HOUR GARDEN:
+   the ten souls he kept, then David on his throne. He does not get up until he has to. While a stopped clock
+   stands he turns the fight back; each stretch he replays a villain you already beat (YESTERDAY, AGAIN);
+   every round somebody on the bench answers the call. Three endings; the third needs 10 things shown the light.
+
+David's lines are in his Guttercrown voice and several are his own lines from there. Here he deals only in
+hours and clocks (the Guttercrown review's own fix), with no surname. New in this game and Will's to keep or
+strike: that he is behind the seep, the tunnels under the valley, Bessling, the Rootdeep ghost keeper's lines,
+the Player 2 mirror match.
+
+Fight hooks added for this: `enc.waves`, `enc.waveSay`, `enc.allies`, `enc.lose()`,
+`enc.onRound(round)`, and `BOSSX[bossId]` for boss scripts kept beside their story.
+
 ## Known gaps
 
 - Not yet played by a human with a real controller.
-- Balance is on the gentle side: an auto-player picking moves at random wins every fight.
+- Balance on KEEPER is still gentle: a random auto-player wins most fights first try. THORNY is there for that.
 - Couch co-op only. No online play.
-- Touch controls are a bare stick and four buttons.
+- The phone layout is checked in an emulated phone only, not on a real one.
+- The new acts reuse tinted models for several characters (Drowned King, First Keeper, alphas, drawer toys).
 - Will and Erin have their own openings, mirror boss and porch scenes; the
   middle of the campaign is shared with lines swapped by who is the keeper.
