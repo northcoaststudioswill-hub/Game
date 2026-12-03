@@ -66,22 +66,22 @@ function drawGc(){const S=G.scr,C=G.gc,cx=VW/2,t=G.t,a=G.p[0],b=G.p[1],g=C.gate;
  if(S==='gcgate'){r('rgba(8,4,2,.55)',0,0,VW,VH);logoText('GATE '+g+' OF '+GCN,cx,6,26,'#ffd94d','#a84a10');gcPips(38);
   const w=Math.min(190,cx-16);gcLedger(12,60,w);
   panel(VW-12-w,60,w,58,'#1d1530',SIDEC[b.ch.side]);text('BEHIND THE GATE',VW-4-w,64,1,'#a8a0c0');fitText(b.ch.n,VW-4-w,75,3,w-16,'#ffffff');fitText(b.ch.tag,VW-4-w,93,1,w-16,SIDEC[b.ch.side]);
-  fitText(b.dev?'PLAYER 2 FIGHTS FOR THE GUILD':(t*2|0)%2?'P2: PRESS A TO FIGHT FOR THE GUILD':'',VW-4-w,105,1,w-14,b.dev?PCOL[1]:'#a8a0c0');
+  fitText(b.dev?'PLAYER 2 FIGHTS FOR THE GUILD':(t*2|0)%2?'P2: PRESS {a} TO FIGHT FOR THE GUILD':'',VW-4-w,105,1,w-14,b.dev?PCOL[1]:'#a8a0c0');
   const hh=gcSay(126);const L=gcBets(),by=132+hh,bw=Math.min(96,(VW-24)/L.length-6),x0=cx-(L.length*(bw+6)-6)/2;ctext('BET ON YOURSELF. MARC PAYS DOUBLE.',by,1,'#a8a0c0');
   L.forEach((o,i)=>{const on=i===C.sel,x=x0+i*(bw+6);panel(x,by+12,bw,30,on?'#5a3a10':'#1d1408',on?'#ffd94d':'#5a4a2a');ctext(o[1],by+16,2,on?'#ffffff':'#a8a0c0',undefined,x+bw/2);ctext(o[0]?o[0]+' COIN':'-',by+30,1,on?'#ffd94d':'#6a6050',undefined,x+bw/2)});
-  ctext('YOU GO IN WITH '+Math.round(C.hp*100)+'% HEALTH  ·  '+(30+g*6)+' SECONDS  ·  DIED HERE '+C.here+' OF 3',VH-25,1,C.here===2?'#ff7a6b':'#e8e4f5');ctext('A OPEN THE GATE · LEFT / RIGHT BET · B WALK OUT',VH-13,1,'#a8a0c0')}
+  ctext('YOU GO IN WITH '+Math.round(C.hp*100)+'% HEALTH  ·  '+(30+g*6)+' SECONDS  ·  DIED HERE '+C.here+' OF 3',VH-25,1,C.here===2?'#ff7a6b':'#e8e4f5');ctext('{a} OPEN THE GATE · LEFT / RIGHT BET · {b} WALK OUT',VH-13,1,'#a8a0c0')}
  else if(S==='gcres'){drawFightHud();if(t<1)return;const R=C.res;r('rgba(8,4,2,.74)',0,74,VW,168);
   if(R.w===0){logoText('GATE '+R.g+' CLEARED',cx,80,26,'#ffd94d','#a84a10');ctext('PRIZE +'+R.prize+(R.bet?'   ·   MARC PAYS +'+R.pay:''),112,2,'#7ff0d8')}
   else if(R.w===1){logoText(C.done?'THREE TIMES BY THE SAME HAND':'DRAGGED BACK ACROSS THE CLOCK',cx,80,Math.min(24,VW/22),'#9ffcff','#1f4a5a');ctext((C.done?'IS A CONTRACT.':'THE ORACLE CHARGES '+R.fee+'.')+(R.bet?'   ·   MARC KEEPS '+R.bet:''),112,2,'#ff7a6b')}
   else{logoText('NOBODY WINS',cx,80,26,'#e8e4f5','#6a6488');ctext(R.bet?'THE HOUSE KEEPS '+R.bet:'RUN IT BACK',112,2,'#a8a0c0')}
-  gcPips(128);gcSay(148);ctext(C.done?'A':R.w===0?'A NEXT GATE':'A BACK TO GATE '+R.g+(C.done?'':'  ·  DIED HERE '+C.here+' OF 3'),226,2,(t*2|0)%2?'#ffffff':'#ffd94d')}
+  gcPips(128);gcSay(148);ctext(C.done?'A':R.w===0?'{a} NEXT GATE':'{a} BACK TO GATE '+R.g+(C.done?'':'  ·  DIED HERE '+C.here+' OF 3'),226,2,(t*2|0)%2?'#ffffff':'#ffd94d')}
  else if(S==='gcend'){const won=C.done==='crown',net=C.coin-C.debt;r('rgba(8,4,2,.5)',0,0,VW,70);r('rgba(8,4,2,.6)',0,VH-118,VW,118);
   if(won){logoText('THE BRASS CROWN IS YOURS',cx,8,Math.min(30,VW/17),'#ffd94d','#a84a10');ctext('it is brass',44,3,'#e8e4f5')}
   else{logoText('THE ORACLE OWNS '+a.ch.n,cx,8,Math.min(26,VW/(a.ch.n.length+16)/.62),'#9ffcff','#1f4a5a');ctext('three times by the same hand is a contract',44,2,'#e8e4f5')}
   const w=Math.min(190,cx-16);gcLedger(12,VH-112,w);const x=VW-12-w;panel(x,VH-112,w,58,'#1d1530','#d8a838');
   fitText(won?(net>=0?'PAID IN FULL':'THE GUILD ALWAYS COLLECTS'):'FELL AT GATE '+C.gate,x+8,VH-108,2,w-16,won&&net>=0?'#7ff0d8':'#ff7a6b');text('GATES CLEARED',x+8,VH-92,1,'#e8e4f5');rtext((C.gate-1)+' OF '+GCN,x+w-8,VH-92,1,'#ffd94d');
   text('TIMES DRAGGED BACK',x+8,VH-81,1,'#e8e4f5');rtext(String(C.deaths),x+w-8,VH-81,1,'#9ffcff');text(won&&net<0?'STILL OWED':'',x+8,VH-70,1,'#e8e4f5');if(won&&net<0)rtext(String(-net),x+w-8,VH-70,1,'#ff7a6b');
-  if(SET.gcCrowns)ctext('CROWNS TAKEN ON THIS MACHINE: '+SET.gcCrowns+'  ·  BEST LEDGER: '+(SET.gcBest<0?'-':'+')+Math.abs(SET.gcBest),VH-128,1,'#ffd94d');gcSay(VH-50);if(t>1.5&&(t*2|0)%2)ctext('A MAIN MENU',58,1,'#ffffff')}}
+  if(SET.gcCrowns)ctext('CROWNS TAKEN ON THIS MACHINE: '+SET.gcCrowns+'  ·  BEST LEDGER: '+(SET.gcBest<0?'-':'+')+Math.abs(SET.gcBest),VH-128,1,'#ffd94d');gcSay(VH-50);if(t>1.5&&(t*2|0)%2)ctext('{a} MAIN MENU',58,1,'#ffffff')}}
 function gcHud(){const C=G.gc;if(!C||FT.phase==='intro'||G.scr!=='fight')return;ctext('GATE '+C.gate+' OF '+GCN+'  ·  '+C.coin+' COIN'+(C.bet?'  ·  '+C.bet+' ON YOU':''),46,1,'#ffd94d')}
 
 /* ---------------- the arena ---------------- */

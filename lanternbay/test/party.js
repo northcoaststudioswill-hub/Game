@@ -5,7 +5,7 @@ const out='/tmp/lanternbay-shots';require('fs').mkdirSync(out,{recursive:true});
 const errs=[];p.on('pageerror',e=>errs.push(e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));
 await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(800);
 const K=async(k,w)=>{await p.keyboard.down(k);await p.waitForTimeout(90);await p.keyboard.up(k);await p.waitForTimeout(w||300)};
-await K('k');await K('s');await K('s');await p.screenshot({path:out+'/party_menu.png'});await K('k',500);await p.screenshot({path:out+'/party_lobby.png'});
+await K('k');await K('k',800);await K('s');await K('s');await p.screenshot({path:out+'/party_menu.png'});await K('k',500);await p.screenshot({path:out+'/party_lobby.png'});
 await K('k',1800);await p.screenshot({path:out+'/party_wheel.png'});
 const ids=await p.evaluate(()=>PGAMES.map(g=>g.id));const res=[];
 for(const id of ids){await p.evaluate(id=>{const L=__lb;window.__hold=0;L.G.mode='party';L.G.pty.last=PGAMES.map(g=>g.id).filter(x=>x!==id);partyNext();startMatch();FT.f[0].ctl={type:'cpu',lvl:4};FT.cfg.ctl[0]=FT.f[0].ctl;FT.pt=9;window.__hold=1;L.step(1/60,60*6)},id);

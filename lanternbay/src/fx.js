@@ -3,9 +3,9 @@
    Everything is synthesized; there are no audio files.
    ===================================================================== */
 'use strict';
-const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1};
+const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1,prompts:0};
 try{const s=JSON.parse(localStorage.getItem('lanternbay-v1')||'null');if(s)Object.assign(SET,s)}catch(e){}
-function saveSet(){try{localStorage.setItem('lanternbay-v1',JSON.stringify(SET))}catch(e){}}
+function saveSet(){try{let o=SET;if(typeof pfStore==='function'){pfStore();o=Object.assign({},SET);for(const k of PKEYS)delete o[k]}localStorage.setItem('lanternbay-v1',JSON.stringify(o))}catch(e){}}
 let ac=null;
 function audioWake(){try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(AC)ac=new AC()}if(ac&&ac.state==='suspended')ac.resume()}catch(e){}}
 function snd(f,d,f2,type,vol){if(!ac||!SET.sfx)return;vol=(vol||.05)*Math.pow(SET.sfx/10,1.5)*1.6;d=d||.08;try{const o=ac.createOscillator(),ga=ac.createGain(),t=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);ga.gain.setValueAtTime(vol,t);ga.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(ga);ga.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}

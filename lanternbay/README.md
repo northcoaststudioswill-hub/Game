@@ -43,7 +43,20 @@ Xbox controller first. Any pad the browser sees works, and each pad is a player.
 | Super | RT | M | Numpad 3 |
 | Pause, move list | Start | Enter | Numpad Enter |
 
-In menus A picks and B goes back. On character select, X is random and Y flips the cursor to that fighter's opposite. In Versus, player 2 joins by pressing A on a second pad (or Numpad 5).
+In menus A picks and B goes back. On character select, X is random and Y flips the cursor to that fighter's opposite.
+
+**Button prompts are Xbox by default.** Every prompt, the move list, combo trials and How to Play draw the coloured Xbox buttons (green A, red B, blue X, yellow Y, grey LB / RB / LT / RT / START), whatever you are holding. How to Play opens on the Xbox controller page; LEFT / RIGHT turns to the two keyboard layouts. If you would rather see key names while on a keyboard, set OPTIONS > BUTTON PROMPTS to MATCH THE DEVICE.
+
+### Who is playing (profiles and controller select)
+
+After the title, the **WHO IS PLAYING** screen seats the controllers:
+
+- The controller that pressed A on the title sits down as player 1. Anyone else presses A on their own pad (or K on the keyboard, or Numpad 5) and takes the next free seat. LEFT / RIGHT gets up and swaps sides; B leaves.
+- Each seat picks a **profile** with UP / DOWN: a saved name, GUEST, or NEW PROFILE. A new name is entered on the pad, up to 8 characters (UP / DOWN letter, A add, B erase, START done). Hold Y to delete a profile.
+- A profile keeps its own records, last fighter, Arcade and Tournament wins, Guttercrown crowns (so the Vexa unlock belongs to whoever took the crown) and combo trial clears. GUEST keeps nothing. In Versus and Team Battle both players' profiles get the match.
+- When everyone seated is ready, the menu opens. Versus, Team Battle, Party and Tournament start with player 2 already holding their controller; B on the main menu comes back here.
+- Profiles are stored in this browser on this device. They do not follow you to another machine. An old save from before profiles becomes PLAYER 1.
+- "Logging in": when the game is opened as a claude.ai artifact, the signed-in person's profile shows their first name and is marked SIGNED IN. Only an opaque id is stored, never the name. Anywhere else (a plain file, a guest) it is just a local profile.
 
 A phone shows touch buttons so the build can be tried, but this is a pad game.
 
@@ -246,7 +259,11 @@ First playable. Rig-verified, awaiting a human verdict.
 - Every screen was walked at three window shapes (16:9, 4:3 and a phone on its side) by `test/ui.js` and looked at: title, menu, how to play, options, character select, stage select, VS, round intro, the fight HUD with callouts, pause, move list, training pause, result, arcade result and the ending. That pass found and fixed: move names running into the next column, the stage picker's names overlapping at 4:3 (it is now four rows of five there), the select screen's fighter standing on top of their own description at 4:3, and How To Play not mentioning two-button moves, the run attack or the taunt.
 - Keyboard play: strings, specials, throws, the two-keyboard Versus join, and the Arcade ladder start.
 
+- Profiles and controller select (`test/who.js`, 17 checks): an old save migrates into PLAYER 1, title A seats the device, a second device joins as player 2, a taken profile is skipped, name entry makes a profile, both ready opens the menu, Versus starts with player 2 seated, a match lands on both profiles with each one's fighter and last pick, the save file survives a reload, hold Y deletes, GUEST loads no records, and switching back restores records and the Vexa unlock. The WHO IS PLAYING screen, the Xbox glyphs in How to Play and the move list were looked at.
+
 **Not tested:**
+- The signed-in name. The claude.ai sign-in can only be exercised inside the published artifact, not by the test scripts, so that path is written to the platform's documented contract and is unverified. If it fails the game falls back to local profiles.
+- WHO IS PLAYING with real pads (it was driven with the two keyboard layouts standing in for two controllers), and name entry on touch.
 - A real Xbox controller. The pad code is the same as Rootdeep 64's, with the standard button layout, but nobody has held one against this build. Rumble is also unverified.
 - Two humans. Balance is a first pass: nobody has tried to break it. The 42 move sets are built from 51 shared attack types, so two fighters can share an individual attack. Most attack poses, the five taunt poses and the four win poses were not looked at one by one.
 - Pressing two buttons together on a real pad or on touch. The game gives you a short window for the second button; whether it is long enough is a feel question.

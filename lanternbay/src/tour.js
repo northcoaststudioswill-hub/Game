@@ -7,7 +7,7 @@
    ===================================================================== */
 const TRN=['QUARTER FINAL','SEMI FINAL','THE FINAL'];
 const tourName=e=>(e.h?'P'+e.h:'CPU')+' '+e.ch.n;
-function tourLobby(dev){G.mode='tour';G.p[0]={dev,ch:null,cur:0};G.p[1]={dev:null,ch:null,cur:10};kb2On=false;G.tr={n:G.tr?G.tr.n:2,ent:[],pick:0};go('tlobby')}
+function tourLobby(dev){G.mode='tour';G.p[0]={dev,ch:null,cur:0};G.p[1]={dev:seatDev(1,'tour'),ch:null,cur:10};kb2On=seatKb2();G.tr={n:G.tr?G.tr.n:2,ent:[],pick:0};go('tlobby')}
 function tourPicked(){const T=G.tr,a=G.p[0];T.ent.push({ch:a.ch,h:T.pick+1});T.pick++;a.ch=null;G.t=0;if(T.pick>=T.n)tourBuild()}
 function tourBuild(){const T=G.tr;while(T.ent.length<8){let c;do{c=rndCh()}while(T.ent.some(e=>e.ch===c));T.ent.push({ch:c,h:0})}
  T.ent.sort(()=>Math.random()-.5);T.br=[[0,1,2,3,4,5,6,7],[],[],[]];T.r=0;T.m=0;T.champ=null;T.dev2=G.p[1].dev;go('tbr')}
@@ -32,13 +32,13 @@ function drawTour(){const S=G.scr,T=G.tr,cx=VW/2,t=G.t,b=G.p[1];
   panel(cx-120,84,240,26,'#3a2a68','#ffd94d');ctext('‹  '+T.n+(T.n>1?' PEOPLE':' PERSON')+'  ›',89,3,'#ffffff');
   for(let i=0;i<8;i++){const x=cx-8*15+i*30;panel(x+2,122,26,26,i<T.n?'#1d2a48':'#1d1530',i<T.n?'#ffd94d':'#3a3058');ctext(i<T.n?'P'+(i+1):'CPU',131,1,i<T.n?'#ffd94d':'#6a6488',undefined,x+15)}
   const warn=T.warn!==undefined&&t-T.warn<1.5&&T.n>1&&!b.dev;ctext('EVERYONE PICKS IN TURN ON THE FIRST PAD.',166,1,'#a8a0c0');ctext('WHEN TWO PEOPLE MEET, LEFT TAKES THE FIRST PAD AND RIGHT TAKES THE SECOND.',178,1,'#a8a0c0');
-  if(T.n>1)ctext(b.dev?'SECOND PAD: '+b.dev.label:'SECOND PAD: PRESS A TO JOIN (NUMPAD 5 ON A KEYBOARD)',200,2,b.dev?PCOL[1]:warn||(t*2|0)%2?'#ff7a6b':'#ffffff');
-  ctext('A START · LEFT / RIGHT PEOPLE · B BACK',VH-13,1,'#a8a0c0')}
+  if(T.n>1)ctext(b.dev?'SECOND PAD: '+b.dev.label:'SECOND PAD: PRESS {a} TO JOIN (NUMPAD 5 ON A KEYBOARD)',200,2,b.dev?PCOL[1]:warn||(t*2|0)%2?'#ff7a6b':'#ffffff');
+  ctext('{a} START · LEFT / RIGHT PEOPLE · {b} BACK',VH-13,1,'#a8a0c0')}
  else if(S==='tbr'){r('rgba(8,4,16,.68)',0,0,VW,VH);const done=T.champ!==null;logoText(done?'CHAMPION':TRN[T.r],cx,4,22,'#ffd94d','#e05a10');
   const cw=(VW-16)/4,w=Math.min(104,cw-10),nx=done?[]:tourPair(),Y=(rd,k)=>{const n=8>>rd,span=216/n;return 36+span*k+span/2-10};
   for(let rd=0;rd<4;rd++){const n=8>>rd,x=8+rd*cw+(cw-w)/2;for(let k=0;k<n;k++){const id=T.br[rd][k],e=id===undefined?null:T.ent[id],y=Y(rd,k);
     if(rd<3){r('#3a3058',x+w,y+10,(cw-w)/2,1);if(k%2===0){const y2=Y(rd,k+1);r('#3a3058',x+w+(cw-w)/2,y+10,1,y2-y+1);r('#3a3058',x+w+(cw-w)/2,(y+y2)/2+10,(cw-w)/2,1)}}
     const st=rd===3&&e?2:rd===T.r&&!done&&(k===T.m*2||k===T.m*2+1)&&(t*3|0)%2?1:0;tourBox(e&&rd<3&&T.br[rd+1].includes(id)?Object.assign({},e,{out:false}):e,x,y,w,st)}}
-  if(done){const e=T.ent[T.champ];ctext(tourName(e)+' TAKES IT',VH-38,3,'#7ff0d8');ctext('"'+e.ch.q[1]+'"',VH-22,1,'#e8e4f5');ctext('A MAIN MENU',VH-11,1,'#a8a0c0')}
-  else{const A=T.ent[nx[0]],B=T.ent[nx[1]];ctext(tourName(A)+'   v   '+tourName(B),VH-36,2,'#ffffff');ctext(!A.h&&!B.h?'A: THEY SETTLE IT OFF SCREEN':A.h&&B.h?'A FIGHT · P'+A.h+' FIRST PAD, P'+B.h+' SECOND PAD':'A FIGHT · P'+(A.h||B.h)+' ON THE FIRST PAD',VH-22,1,'#ffd94d');ctext('B QUIT THE TOURNAMENT',VH-11,1,'#a8a0c0')}}}
+  if(done){const e=T.ent[T.champ];ctext(tourName(e)+' TAKES IT',VH-38,3,'#7ff0d8');ctext('"'+e.ch.q[1]+'"',VH-22,1,'#e8e4f5');ctext('{a} MAIN MENU',VH-11,1,'#a8a0c0')}
+  else{const A=T.ent[nx[0]],B=T.ent[nx[1]];ctext(tourName(A)+'   v   '+tourName(B),VH-36,2,'#ffffff');ctext(!A.h&&!B.h?'{a}: THEY SETTLE IT OFF SCREEN':A.h&&B.h?'{a} FIGHT · P'+A.h+' FIRST PAD, P'+B.h+' SECOND PAD':'{a} FIGHT · P'+(A.h||B.h)+' ON THE FIRST PAD',VH-22,1,'#ffd94d');ctext('{b} QUIT THE TOURNAMENT',VH-11,1,'#a8a0c0')}}}
 function tourHud(){const T=G.tr;if(!T||!T.slot||FT.phase==='intro')return;ctext(TRN[T.r]+'  ·  '+T.slot.map(i=>T.ent[i].h?'P'+T.ent[i].h:'CPU').join(' v '),46,1,'#ffd94d')}
