@@ -305,8 +305,11 @@ function hudChars(){const n=PL.length,d0=lead0();r('rgba(10,6,16,.82)',0,0,VW,26
  PL.forEach((p,i)=>{const c=CHARS[p.csel],un=charUnlocked(c.id),q=CSLOT(i),top=project(q.x,40,q.y),ft=project(q.x,-3,q.y);if(!top||!ft)return;const x=top.x;
   ctext('P'+(p.ix+1)+'  ·  '+(p.dev.id.slice(0,2)==='gp'?'PAD':p.dev.label),top.y-16,1,PCOL[p.ix],'#120a18',x);
   ctext('< '+c.id+' >',top.y-4,3,un?'#ffffff':'#8d84a8','#120a18',x);
-  const cw=n===1?Math.min(360,VW-24):colW-8,stop=VH-34;let y=Math.min(ft.y+2,VH-104);const say=(s,col)=>{for(const l of wrapPx(s,cw,1).slice(0,3)){if(y>stop-24)return;ctext(l,y,1,col,'#120a18',x);y+=11}};
+  const cw=n===1?Math.min(360,VW-24):colW-8,stop=VH-34;let y=Math.min(ft.y+2,VH-104);const y0=y,L=[];let ly=y;const say=(s,col)=>{for(const l of wrapPx(s,cw,1).slice(0,3)){if(ly>stop-24)return;L.push([l,col]);ly+=11}};
   if(un){say(c.tag+'  ·  '+SIG[c.id].n,'#ffd94d');if(KQUESTS[c.id]){loreInit();const Q=KQUESTS[c.id];say(RD.kqDone[c.id]?'QUEST DONE: '+Q.n+' (+10 HP)':'QUEST: '+Q.n+' '+(RD.kq[c.id]||0)+'/'+Q.steps.length,Q.col)}if(n<3)say(c.stats,'#c8c0d8');if(n===1)say(c.d+' '+SIG[c.id].d,'#c8c0d8')}else{say('LOCKED','#ff9a8a');say(charLockTxt(c.id),'#c8c0d8')}
+  /* a backing card, so the keeper's legs never sit behind the words */
+  {const bw=Math.min(cw,Math.max(...L.map(q=>tw(q[0],1)),40))+14;r('rgba(10,6,16,.78)',x-bw/2,y0-4,bw,L.length*11+(p.ready?24:18))}
+  for(const[l,col]of L){ctext(l,y,1,col,'#120a18',x);y+=11}
   if(p.ready)ctext('READY!',y+2,2,'#a8f080','#120a18',x);else ctext(un?btnName(p.dev,'a')+': READY':'',y+2,1,'#ffd94d','#120a18',x)});
  ctext((n<4?(d0&&d0.id==='touch'?'MORE KEEPERS: A ON A CONTROLLER   ·   ':'MORE KEEPERS: PRESS A ON ANOTHER PAD   ·   '):'')+btnName(d0,'b')+': BACK',VH-13,1,'#8d84a8','#120a18');
  if(n>1&&PL.every(p=>p.ready))ctext('DESCENDING TOGETHER...',VH*.36,2,'#a8f080');
@@ -353,7 +356,7 @@ function drawHudInner(){
  case 'hub':case 'talk':hudHub();return;
  case 'chars':hudChars();return;
  case 'run':hudRun();return;
- case 'pause':case 'boon':case 'shop':if(RUN)hudRun();drawUI();return;
+ case 'pause':case 'boon':case 'shop':drawUI();return; /* the run HUD stays off under a menu: nothing peeks through */
  case 'echo':drawUI();return;
  case 'set':if(setReturn!=='pause')hudTitle();drawUI();return;
  case 'over':hudOver(false);return;
