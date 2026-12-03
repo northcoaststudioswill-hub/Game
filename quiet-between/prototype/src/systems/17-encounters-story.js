@@ -14,7 +14,7 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, 
     after(weldStart, 9000); } });
 // Quill cuts the welded hatch; the hijackers in the galley come out to stop him
 enc.weld = E({ id: 'weld', trigger: () => G.weld && G.weld.p > .16, cp: { x: 0, z: -20 },
-  spawn() { spawnEnemy('bruiser', -5.6, -17.5).wake = .2; spawnEnemy('bruiser', -4.8, -15.6).wake = .8; spawnEnemy('bruiser', -4.6, -19.4).wake = 1.4; }, // already through the galley door, into the hold
+  spawn() { spawnEnemy('bruiser', -5.6, -16.4).wake = .2; spawnEnemy('bruiser', -4.8, -14.6).wake = .8; spawnEnemy('bruiser', -4.4, -18).wake = 1.4; }, // already through the galley door, into the hold
   start() { galleyDoor.set(true); objective('Cover Quill while he cuts');
     say(L('HIJACKER!', 'The kid\'s cutting the hatch! Stop him!'), L('QUILL', 'Commander!'), L('TENDER', 'Keep cutting. I\'ve got your back.'));
     hint(`They're going for Quill · put yourself between them`, 5); },
@@ -83,10 +83,10 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
   objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
 if (OX) {
-  const host = [[-11.9, -15.6], [-12.2, -19.6], [-8.4, -19.9], [-8.8, -15.3]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -17.5 - z); return h; });
-  const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -17.6); eng.root.rotation.y = Math.PI / 2;
-  blockers.push({ x0: -11.9, x1: -11.3, z0: -17.9, z1: -17.3 });
-  USES.push({ id: 'engineer', x: -11.6, z: -17.6, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);
+  const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
+  const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -15.7); eng.root.rotation.y = Math.PI / 2;
+  blockers.push({ x0: -11.9, x1: -11.3, z0: -16, z1: -15.4 });
+  USES.push({ id: 'engineer', x: -11.6, z: -15.7, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);
     say(L('OX ENGINEER', 'You\'re the Commander. From the posters. You\'re shorter.'), L('TENDER', 'Anyone hurt?'), L('OX ENGINEER', 'Bruised. Insulted. Did the cook get out?'), L('TENDER', 'The cook\'s fine. Go forward to the airlock. My cutter\'s waiting.'),
       L('OX ENGINEER', 'Commander. Listen. They pulled the governor off the main burn. Whatever lights her now lights all of her.'), L('TENDER', 'Understood.'),
       'I file it where I file everything I mean to think about later.', 'The Ox\'s crew file past me, heads down, toward the airlock. One of them touches my sleeve on the way.',

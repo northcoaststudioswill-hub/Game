@@ -172,7 +172,7 @@ function screensTick(dt) {
         const y = r.h + dy, curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - sag * 2, z - 1.5), new THREE.Vector3(x, y, z - 3));
         cab.push(new THREE.TubeGeometry(curve, 8, rad, 4, false)); } }
     // a console with a working screen, on the wall without a window
-    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key)) { const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = cz + d * .18;
+    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key)) { const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = OX && key === 'hold1' ? r.z0 + 1.1 : cz + d * .18; // (on the Ox, hold one's console sits clear of the galley door)
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(g);
       box(1.2, 1, .5, consoleM, 0, .5, 0, g); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1, .62), new THREE.MeshBasicMaterial({ map: liveScreen((WRNG() * 3) | 0), color: new THREE.Color(1.3, 1.3, 1.3) }));
       scr.position.set(0, 1.3, -.05); scr.rotation.x = -.35; g.add(scr); box(1.2, .7, .1, consoleM, 0, 1.3, -.2, g).rotation.x = -.35;

@@ -3,9 +3,9 @@
 const ROOMS = OX ? {
   airlock: { x0: -2.2, x1: 2.2, z0: -4, z1: 0, h: 3.0, strip: 'cold', name: 'Dorsal airlock' },
   c1: { x0: -1.3, x1: 1.3, z0: -12, z1: -4, h: 2.8, corr: true },
-  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 }, holes: { x0: [{ a0: -18.3, a1: -16.7 }] } },
+  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 }, holes: { x0: [{ a0: -17.2, a1: -15.6 }] } },
   // the galley, off hold one: where the hijackers are keeping the Ox's crew
-  galley: { x0: -13, x1: -7, z0: -20.5, z1: -14.5, h: 3, strip: 'amber', name: 'Galley', holes: { x1: [{ a0: -18.3, a1: -16.7 }] } },
+  galley: { x0: -13, x1: -7, z0: -18.6, z1: -12.6, h: 3, strip: 'amber', name: 'Galley', holes: { x1: [{ a0: -17.2, a1: -15.6 }] } },
   // the Ox's back, outside: the long way round when the way aft is welded shut (not joined to the inside: she goes out by the EVA lock)
   hull: { x0: 40, x1: 48, z0: -62, z1: -22, h: 40, open: true, floor: 'wall' },
   c2: { x0: -1.3, x1: 1.3, z0: -30, z1: -24, h: 2.8, corr: true },
@@ -104,7 +104,7 @@ const ROOMS = OX ? {
 };
 const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
 if (TG) WALK.push({ x0: -6.6, x1: -4.4, z0: -11.8, z1: -10.2, h: 2.4 }); // the hold's side door
-if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -18.3, z1: -16.7, h: 2.6 }); // hold one to the galley
+if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -17.2, z1: -15.6, h: 2.6 }); // hold one to the galley
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;
@@ -240,8 +240,8 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
 if (OX) { makeDoor('lock', -4.15); /* the airlock's inner hatch: it cycles open when the briefing ends */ makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
 // the galley's door: a slab in hold one's side wall that rises when the hijackers inside come out
-const galleyDoor = OX ? (() => { const g = new THREE.Group(); g.position.set(-7, 0, -17.5); level.add(g); const slab = box(.25, 2.6, 1.6, M.dark, 0, 1.3, 0, g); box(.27, .25, 1.6, M.hazard, 0, .4, 0, g, .5);
-  const b = { x0: -7.3, x1: -6.7, z0: -18.3, z1: -16.7, on: true }; blockers.push(b); return { open: false, slab, b, set(o) { this.open = o; b.on = !o; this.ty = o ? 2.5 : 0; SFX.door(); }, ty: 0 }; })() : null;
+const galleyDoor = OX ? (() => { const g = new THREE.Group(); g.position.set(-7, 0, -16.4); level.add(g); const slab = box(.25, 2.6, 1.6, M.dark, 0, 1.3, 0, g); box(.27, .25, 1.6, M.hazard, 0, .4, 0, g, .5);
+  const b = { x0: -7.3, x1: -6.7, z0: -17.2, z1: -15.6, on: true }; blockers.push(b); return { open: false, slab, b, set(o) { this.open = o; b.on = !o; this.ty = o ? 2.5 : 0; SFX.door(); }, ty: 0 }; })() : null;
 // the hull: plating, ribs, masts, running lights, a long handrail to the aft lock
 if (OX) { const hullM = mat(TEX.hull || TEX.wall, 0x8b8f93, .7, .5);
   for (let z = -24; z > -61; z -= 3.2) { box(9.2, .22, .4, M.beam, 44, .11, z, level); }

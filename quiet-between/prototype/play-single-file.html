@@ -1051,9 +1051,9 @@ function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new T
 const ROOMS = OX ? {
   airlock: { x0: -2.2, x1: 2.2, z0: -4, z1: 0, h: 3.0, strip: 'cold', name: 'Dorsal airlock' },
   c1: { x0: -1.3, x1: 1.3, z0: -12, z1: -4, h: 2.8, corr: true },
-  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 }, holes: { x0: [{ a0: -18.3, a1: -16.7 }] } },
+  hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 }, holes: { x0: [{ a0: -17.2, a1: -15.6 }] } },
   // the galley, off hold one: where the hijackers are keeping the Ox's crew
-  galley: { x0: -13, x1: -7, z0: -20.5, z1: -14.5, h: 3, strip: 'amber', name: 'Galley', holes: { x1: [{ a0: -18.3, a1: -16.7 }] } },
+  galley: { x0: -13, x1: -7, z0: -18.6, z1: -12.6, h: 3, strip: 'amber', name: 'Galley', holes: { x1: [{ a0: -17.2, a1: -15.6 }] } },
   // the Ox's back, outside: the long way round when the way aft is welded shut (not joined to the inside: she goes out by the EVA lock)
   hull: { x0: 40, x1: 48, z0: -62, z1: -22, h: 40, open: true, floor: 'wall' },
   c2: { x0: -1.3, x1: 1.3, z0: -30, z1: -24, h: 2.8, corr: true },
@@ -1152,7 +1152,7 @@ const ROOMS = OX ? {
 };
 const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
 if (TG) WALK.push({ x0: -6.6, x1: -4.4, z0: -11.8, z1: -10.2, h: 2.4 }); // the hold's side door
-if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -18.3, z1: -16.7, h: 2.6 }); // hold one to the galley
+if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -17.2, z1: -15.6, h: 2.6 }); // hold one to the galley
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;
@@ -1288,8 +1288,8 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
 if (OX) { makeDoor('lock', -4.15); /* the airlock's inner hatch: it cycles open when the briefing ends */ makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
 // the galley's door: a slab in hold one's side wall that rises when the hijackers inside come out
-const galleyDoor = OX ? (() => { const g = new THREE.Group(); g.position.set(-7, 0, -17.5); level.add(g); const slab = box(.25, 2.6, 1.6, M.dark, 0, 1.3, 0, g); box(.27, .25, 1.6, M.hazard, 0, .4, 0, g, .5);
-  const b = { x0: -7.3, x1: -6.7, z0: -18.3, z1: -16.7, on: true }; blockers.push(b); return { open: false, slab, b, set(o) { this.open = o; b.on = !o; this.ty = o ? 2.5 : 0; SFX.door(); }, ty: 0 }; })() : null;
+const galleyDoor = OX ? (() => { const g = new THREE.Group(); g.position.set(-7, 0, -16.4); level.add(g); const slab = box(.25, 2.6, 1.6, M.dark, 0, 1.3, 0, g); box(.27, .25, 1.6, M.hazard, 0, .4, 0, g, .5);
+  const b = { x0: -7.3, x1: -6.7, z0: -17.2, z1: -15.6, on: true }; blockers.push(b); return { open: false, slab, b, set(o) { this.open = o; b.on = !o; this.ty = o ? 2.5 : 0; SFX.door(); }, ty: 0 }; })() : null;
 // the hull: plating, ribs, masts, running lights, a long handrail to the aft lock
 if (OX) { const hullM = mat(TEX.hull || TEX.wall, 0x8b8f93, .7, .5);
   for (let z = -24; z > -61; z -= 3.2) { box(9.2, .22, .4, M.beam, 44, .11, z, level); }
@@ -2327,7 +2327,7 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, 
     after(weldStart, 9000); } });
 // Quill cuts the welded hatch; the hijackers in the galley come out to stop him
 enc.weld = E({ id: 'weld', trigger: () => G.weld && G.weld.p > .16, cp: { x: 0, z: -20 },
-  spawn() { spawnEnemy('bruiser', -5.6, -17.5).wake = .2; spawnEnemy('bruiser', -4.8, -15.6).wake = .8; spawnEnemy('bruiser', -4.6, -19.4).wake = 1.4; }, // already through the galley door, into the hold
+  spawn() { spawnEnemy('bruiser', -5.6, -16.4).wake = .2; spawnEnemy('bruiser', -4.8, -14.6).wake = .8; spawnEnemy('bruiser', -4.4, -18).wake = 1.4; }, // already through the galley door, into the hold
   start() { galleyDoor.set(true); objective('Cover Quill while he cuts');
     say(L('HIJACKER!', 'The kid\'s cutting the hatch! Stop him!'), L('QUILL', 'Commander!'), L('TENDER', 'Keep cutting. I\'ve got your back.'));
     hint(`They're going for Quill · put yourself between them`, 5); },
@@ -2396,10 +2396,10 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
   objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
 if (OX) {
-  const host = [[-11.9, -15.6], [-12.2, -19.6], [-8.4, -19.9], [-8.8, -15.3]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -17.5 - z); return h; });
-  const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -17.6); eng.root.rotation.y = Math.PI / 2;
-  blockers.push({ x0: -11.9, x1: -11.3, z0: -17.9, z1: -17.3 });
-  USES.push({ id: 'engineer', x: -11.6, z: -17.6, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);
+  const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
+  const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -15.7); eng.root.rotation.y = Math.PI / 2;
+  blockers.push({ x0: -11.9, x1: -11.3, z0: -16, z1: -15.4 });
+  USES.push({ id: 'engineer', x: -11.6, z: -15.7, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);
     say(L('OX ENGINEER', 'You\'re the Commander. From the posters. You\'re shorter.'), L('TENDER', 'Anyone hurt?'), L('OX ENGINEER', 'Bruised. Insulted. Did the cook get out?'), L('TENDER', 'The cook\'s fine. Go forward to the airlock. My cutter\'s waiting.'),
       L('OX ENGINEER', 'Commander. Listen. They pulled the governor off the main burn. Whatever lights her now lights all of her.'), L('TENDER', 'Understood.'),
       'I file it where I file everything I mean to think about later.', 'The Ox\'s crew file past me, heads down, toward the airlock. One of them touches my sleeve on the way.',
@@ -4912,7 +4912,7 @@ function screensTick(dt) {
         const y = r.h + dy, curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - sag * 2, z - 1.5), new THREE.Vector3(x, y, z - 3));
         cab.push(new THREE.TubeGeometry(curve, 8, rad, 4, false)); } }
     // a console with a working screen, on the wall without a window
-    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key)) { const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = cz + d * .18;
+    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key)) { const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = OX && key === 'hold1' ? r.z0 + 1.1 : cz + d * .18; // (on the Ox, hold one's console sits clear of the galley door)
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(g);
       box(1.2, 1, .5, consoleM, 0, .5, 0, g); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1, .62), new THREE.MeshBasicMaterial({ map: liveScreen((WRNG() * 3) | 0), color: new THREE.Color(1.3, 1.3, 1.3) }));
       scr.position.set(0, 1.3, -.05); scr.rotation.x = -.35; g.add(scr); box(1.2, .7, .1, consoleM, 0, 1.3, -.2, g).rotation.x = -.35;
@@ -6078,8 +6078,8 @@ const LOOKS_AT = {
     [-.9, -6.2, 'The Ox\'s shift board', 'Chalk on steel: five names, watch against watch, hours owed and hours paid. The owed column is longer. It usually is, out past the hull.', 'hour'],
     [3, -12.7, 'An ore tally plate', 'NINE THOUSAND TONNES · OUTWORKS NO. 3 PIT · CONSIGNED: MERIDIAN FOUNDRIES. The people who dug this have no vote on what gets built with it.', 'outworks'],
     [6.3, -18, 'The hold-one port', 'Harbor through a port the size of a door. Blue and white, the way it looks from up here. People crossed ten light-years for that view, and then learned what it was like underneath.', 'harbor'],
-    [-10, -20, 'The galley table', 'Five places set. The tea\'s gone cold, but somebody poured it. The riggers fed the people they locked up. I don\'t know where to file that.', null],
-    [-9.6, -15, 'The cook\'s watch log', 'A notebook on a shelf, kept the old way: who ate, who slept, who was short with whom. Tender families keep them. My mother has forty years of ours in a tin.', 'tenders'],
+    [-10, -18.1, 'The galley table', 'Five places set. The tea\'s gone cold, but somebody poured it. The riggers fed the people they locked up. I don\'t know where to file that.', null],
+    [-9.6, -13.1, 'The cook\'s watch log', 'A notebook on a shelf, kept the old way: who ate, who slept, who was short with whom. Tender families keep them. My mother has forty years of ours in a tin.', 'tenders'],
     [-.9, -28.6, 'Scratches on the bulkhead', 'Somebody has kept a tally in the paint with a bolt. Days, in fives. Above it, two words, cut deep: NO VOTE.', 'classes'],
     [-6, -31.6, 'A rigger\'s bedroll', 'They\'ve been sleeping in here. A bedroll, a flask, and a child\'s drawing pinned to a crate: a market street, lanterns on poles, and a big number eight on a wall.', 'lowmarket'],
     [46.8, -33.5, 'Her name on the hull', 'PATIENT OX, in letters two metres tall, painted over an older name I can\'t read. Everything out here used to be something else.', null],
