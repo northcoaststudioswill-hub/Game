@@ -94,6 +94,7 @@ seep/
     58_bg.js      SNAP BACK reactions, SNEAK and ambush, THE SLIVER (tempting powers)
     59_patch.js   level-ups as Will's patches: HEARTHSIDE v1.x.y patch notes, major versions
     61_cast.js    the cast, cut to six: CUT table, guest fights, the ten's jobs on the street
+    62_six.js     the six, deeper: THE SHOWING (Sav), THE LAST PERCENT (Lil Bottie), area lines for Sav, Bottie, Louie
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -299,6 +300,20 @@ never be picked for the four. `recruit` is wrapped: they are "with you", with a 
 - Patch notes and the win screen only talk about the six. The three keep their signature trick.
 - Balance: Lil Bottie the boss went from 110 to 96 health, and a fight that starts over now starts with the party fully rested (the auto-player was looping losses on one health).
 - When Sav and Bottie have both joined, a short scene (`six`) puts the six on the kerb. New, and Will's to keep or strike: the rota, and every "why I am not coming" line the ten give.
+
+### The six, deeper (`62_six.js`)
+
+- **THE SHOWING** (Sav, from act 3): three FOR SALE signs (town, coast, behind the Lantern), read in order with Sav in
+  the party. He has listed forty-one houses and closed none; the third is a birdhouse and three Leaf sprouts with an
+  acorn. Flag `sav_closed`, keepsake THE FIRST KEY.
+- **THE LAST PERCENT** (Lil Bottie, after the six are together): three loading bars stuck at 99% (town, meadow,
+  coast), read in order with Bottie in the party. The third has Will's handwriting on the back: the loop counts from
+  zero, so 99 was always the last step. Will fixes the bar (`bot_100`) or Bottie keeps it (`bot_99`). Keepsake ONE PERCENT.
+- Both get a line from David at the throne and a line in the ending.
+- Sav (listings), Lil Bottie (status reports) and Louie (ratings) each say one line the first time they walk into each
+  region, a few seconds after Marcus has had his turn.
+- New here and Will's to keep or strike: that Sav has never closed a sale, the loading bar as Bottie's mother, and
+  that Bottie's 99% is Will's off-by-one (which makes the voice's offer of the last percent a con).
 
 ### Cutscenes, camp, places
 
