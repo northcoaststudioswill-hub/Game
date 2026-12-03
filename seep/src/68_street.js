@@ -47,7 +47,7 @@
   for(const a of (typeof PA!=='undefined'&&PA||[]).concat(typeof NPCS!=='undefined'&&NPCS||[]))if(a&&(a.hero==='nb'||(a.npc&&a.npc.hero==='nb')))a.name=d.name};
  PEOPLE.nb={top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')};NAMES.nb=['???','#c0c0cc'];
  const setN=(k,v)=>()=>{G.nb=Object.assign({},DEF,G.nb,{[k]:v});apply();SFX.sel&&SFX.sel()};
- const H=[214,10],door=()=>[O.hearth[0]+H[0],O.hearth[1]+H[1]+36],
+ const H=[254,22],door=()=>[O.hearth[0]+H[0],O.hearth[1]+H[1]+36],
   stage=()=>({do:()=>{cineOn();const p=door();for(let i=NPCS.length-1;i>=0;i--)if(NPCS[i].nbA)NPCS.splice(i,1);const a=mkActor('nb',p[0],p[1],{name:'',npc:{id:'nb'},still:1,r:6});a.face=0;a.nbA=1;NPCS.push(a);
     DLG.shotX={x:p[0],z:p[1],d:62,pitch:.16,yaw:.35,ty:13,fov:.6,k:2,orbit:.22};DLG.shotA=null}}),
   focus=()=>({do:()=>{cineOn();const a=NPCS.find(n=>n.nbA)||PA.find(n=>n.hero==='nb')||NPCS.find(n=>n.npc&&n.npc.hero==='nb'),p=a?[a.x,a.z]:door();DLG.shotX={x:p[0],z:p[1],d:62,pitch:.16,yaw:.35,ty:13,fov:.6,k:2,orbit:.22};DLG.shotA=null;DLG.auto=0}}),
@@ -110,8 +110,9 @@
  /* ---------- heading home, from anywhere ---------- */
  const goHome=()=>{if(!G||!F('won_bed')){toast('NOT YET.');return}if(F('act5')){toast('NOT TONIGHT. THE STAIR FIRST.');return}const L=PA[LEAD];let id=AREA.id,x=L.x,z=L.z;
   if(id==='world'){id=regionAt(L.x,L.z);if(id==='hearth'){toast('YOU ARE HOME.');return}x=L.x-O[id][0];z=L.z-O[id][1]}G.back={id,x,z};SFX.step();enterArea('hearth',0,104);toast('HOME  ·  HEARTHSIDE STREET  ·  THE SIGN BY THE LANTERN TAKES YOU BACK',4.2);saveRun()};
- PTOP.splice(5,0,['HEAD HOME TO HEARTHSIDE','home']);
+ PTOP.splice(5,0,['HEAD HOME','home']);
  const _pu=pauseUpdate;pauseUpdate=function(dt){_pu(dt);if(PAUSE&&PAUSE.k==='home'){const from=PAUSE.from;PAUSE=null;MODE=from;if(from==='explore'&&!CB)goHome();else toast('NOT FROM HERE.')}};
+ const _ea=enterArea;enterArea=function(){apply();return _ea.apply(this,arguments)};
  const _sp=syncParty;syncParty=function(){apply();_sp();for(const a of PA)if(a.hero==='nb')a.name=HEROES.nb.n};
  /* ---------- more evenings ---------- */
  const EVE=[

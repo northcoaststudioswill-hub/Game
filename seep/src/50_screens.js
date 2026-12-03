@@ -139,7 +139,7 @@ function pauseDraw(){const S=PAUSE;r('rgba(7,5,14,.78)',0,0,VW,VH);
  if(S.k==='how'){howDraw(S.p);return}
  if(S.k==='party'){const ids=castIds(),id=ids[S.sel],H=HEROES[id],st=heroStats(id),R0=G.roster[id],lw=118;ctext('PARTY',8,3,'#ffd94d');panel(8,28,lw,VH-52,'#1d1530');
   const first=clamp(S.sel-8,0,Math.max(0,ids.length-13));ids.slice(first,first+13).forEach((p,k)=>{const i=k+first,y=32+k*18,inP=G.party.indexOf(p);if(i===S.sel)r('rgba(255,217,77,.2)',10,y,lw-4,17);r(HEROES[p].col,12,y+2,3,13);text(HEROES[p].n,19,y+2,2,inP>=0?'#fff':CUT[p]?'#6a5a48':'#806878');text(CUT[p]?CUT[p].job:'LV '+G.roster[p].lv,19,y+11,1,CUT[p]?'#b89a58':'#a8a0c0',null);if(inP>=0)rtext(''+(inP+1),lw+2,y+3,2,'#7dff8a')});
-  const x=lw+16,w=VW-x-8;panel(x,28,w,VH-52,'#1d1530',H.col);text(H.n,x+8,32,4,'#fff');text((CUT[id]?'ON THE STREET: '+CUT[id].role:H.cls)+'  ·  LV '+R0.lv+(R0.lv<10?'  ·  '+(XPLV[R0.lv]-R0.xp)+' XP TO NEXT':''),x+8,54,1,'#ffd94d');
+  const x=lw+16,w=VW-x-8;panel(x,28,w,VH-52,'#1d1530',H.col);text(H.n,x+8,32,4,'#fff');text((CUT[id]?'ON THE STREET: '+CUT[id].role:H.cls)+'  ·  LV '+R0.lv+(R0.lv<10&&!portrait?'  ·  '+(XPLV[R0.lv]-R0.xp)+' XP TO NEXT':''),x+8,54,1,'#ffd94d');
   text('HEALTH '+R0.hp+'/'+st.mhp+'   LIGHT '+R0.light+'/'+st.mlight+'   GROUND '+st.mv,x+8,65,1,'#c8c0e0');text('ROW',x+8,79,1,'#c8c0e0');const live=liveRow(id);st.row.forEach((t,i)=>sproutIcon(t,x+34+i*13,84,5,i>=live.length));if(R0.wilt.length)text(R0.wilt.length+' SENT (REST TO GET THEM BACK)',x+34+st.row.length*13+4,80,1,'#b048e0');
   text('WEARS: '+(R0.keep?KEEPS[R0.keep].n+'  ('+KEEPS[R0.keep].d+')':'NOTHING'+(G.keeps.length?'':'  (NO KEEPSAKES FOUND YET)')),x+8,95,1,'#f0c95a');
   let y=108;for(const mid of H.moves){const m=M[mid],have=m.lv<=R0.lv;if(y>VH-44)break;r(TYPES[m.t][0],x+8,y+1,3,8);text(m.n+(m.sup?'  · SUPER':m.k==='b'?'  · BONUS':'')+(m.l?'  · '+m.l+' LIGHT':'')+(have?'':'   (LEVEL '+m.lv+')'),x+14,y,1,have?'#fff':'#806878');y+=9;const L=wrapPx(m.d+(m.bd?'  BLOOM: '+m.bd+'.':''),w-24,1).slice(0,2);for(const l of L){text(l,x+14,y,1,have?'#a8a0c0':'#5a5068',null);y+=8}y+=2}
@@ -163,8 +163,8 @@ function exploreHUD(){const c=curStep();
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
 function overlays(dt){if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
  if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?66:MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
-function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);const top=VH-E.t*16;E.L.forEach((l,i)=>{const y=top+i*22;if(y<-20||y>VH)return;const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2);L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'))});
- const done=top+E.L.length*22<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
+function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);let y=VH-E.t*16;E.L.forEach((l,i)=>{const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2),h=Math.max(22,L.length*13+9);if(y>-h-20&&y<VH)L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'));y+=h});E.bot=y;
+ const done=E.bot<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
 
 /* ---------- touch: a whole Xbox pad on the glass. The stick floats to wherever the thumb lands;
    dragging on the picture turns the camera, pinching zooms, and a tap on the picture is A wherever A just means "go on". ---------- */

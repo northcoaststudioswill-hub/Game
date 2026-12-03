@@ -1,0 +1,69 @@
+# THE SEEP: playtest sheet
+
+Build under test: the one published at https://claude.ai/artifact/FyFmqFuAG3RtfjwdnkSUJh
+(same file as `seep/index.html` on branch `claude/sprouts-rpg-game-dlopz7`).
+
+Status: **rig-verified, awaiting your verdict.** Everything below was checked by script and by reading screenshots. Nobody has played it by hand.
+
+## How to start
+
+- Open the link. Keyboard, gamepad and touch all work. Start a NEW STORY as Will or Erin.
+- A full run is roughly 6 to 8 hours on the main story and 11 to 13 with everything. That is an estimate from content counts, not a measured time.
+- To see the newest work quickly, play the first 45 minutes: the opening walk, the first fights, the first channel bleed, and the neighbour at number 9.
+
+## What to look at, in the order you will meet it
+
+1. **The first morning.** You should be able to leave the house, walk down to the Lantern, and watch the crew notice the wider valley and the deep before the first enemies seep up. Is it too long? Too talky? Does the camera ever sit behind somebody's head?
+2. **Fights.** Is anything on screen covering something you need? Are the move tiles readable? Does the description panel get in the way?
+3. **The first channel bleed** (Brick and Marcus in the road), a couple of fights after Marcus joins.
+4. **Number 9.** After act two starts or four fights, a light comes on at the east side of Hearthside. Build the neighbour. Does the form feel like the game, or like a menu? Are four trades enough? Do you want more looks?
+5. **Home.** PAUSE > HEAD HOME from anywhere. Whoever is not with you is at the Lantern. Talk to one and swap them in. The signpost by the Lantern takes you back.
+6. **Chance scenes.** About one every four minutes outdoors, once each. Tell me which ones you got and whether the rate feels right.
+7. **Mistake Bay** (east end of the North Coast, pointed to after the third bleed). The fight, then the three-way choice.
+8. **Loose ends.** Talk to each of the ten at their jobs after their fight. Do the choices feel like they matter?
+9. **The ending.** The lines should reflect what you chose. Tell me any that contradict what happened.
+
+## What was verified for this build
+
+| Check | Result |
+|---|---|
+| Source validator | Clean |
+| Will's campaign, auto-played start to ending | See the results line at the bottom |
+| Erin's campaign, auto-played start to ending | See the results line at the bottom |
+| Every talk script reaches an end | 97 of 97 |
+| Characters standing inside walls, in every area | None (Bessie in her lake and David on his throne are on purpose) |
+| Characters standing on top of each other | None |
+| Exits that land you inside something | None |
+| Save, reload, continue with the neighbour and the regulars in the party | Works; one bug found and fixed (the neighbour loaded grey until the first step) |
+| 70 seconds of random walking with dialogs and fights | No errors |
+| Ending scrolls to the end with every optional line present | Yes; one bug found and fixed (wrapped lines overlapped) |
+| Screens at desktop, phone portrait and phone landscape | Reviewed; two fixes (pause label too wide on phones, party header clipped on phones) |
+| Every branch of the ten loose ends and the three Mistake Bay outcomes | Played by script |
+| All twelve chance scenes | Played by script |
+| Neighbour builder: every step, typed name, all four trades in a fight | Played by script |
+
+## Known rough edges
+
+- **Phone portrait text in choice lists is small.** Readable, not comfortable.
+- **The Lantern gets crowded** late in the game when many people are waiting there.
+- **The Mistake Bay fight has not been played turn by turn** with tactics in mind. Balance is a guess.
+- **The neighbour and the four regulars are unbalanced by design guess**, not by play.
+- **The ten's first-meeting scenes still read as if they join the party.** They take a job on the street instead.
+- **Chance scenes are tested by forcing them.** The 12% roll itself was not observed firing naturally in the automated runs.
+- **Play time is an estimate.**
+- **The bible doc is behind the game.** It does not yet cover Mistake Bay in the main story, the branches, the chance scenes, home, or the neighbour.
+
+## Yours to keep or strike
+
+Everything here is new lore I added and have not had approved:
+
+- The sitcom's Lantern crack and David's rewinding being two leaks into one place; David and Mort knowing about each other.
+- The bracket matchups for North Coast Knockout, and Louie as final boss of both streets.
+- The three Mistake Bay outcomes.
+- All ten loose-end resolutions.
+- Number 9 and a neighbour the street fills in from a form.
+- The street lamp lighting itself for Bottie.
+
+## How to report
+
+Anything is useful. Most useful: where you were, who was in the party, and what you expected instead. A screenshot settles most things.
