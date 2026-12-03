@@ -89,7 +89,7 @@ function hudDecor(){shell('THE TOY BOX','FOR THE YARD');const rows=DECOR.length+
 function misRows(x,y,w){const L=misList();if(!L.length){text('Nobody has asked for anything yet. Talk to them.',x,y,1,'#8d94a8',null);return y+14}
  for(const m of L.slice(0,7)){r(WHO[m.who].c,x,y+1,3,20);text(m.n,x+8,y,1,m.ok?'#a8f080':'#ffffff',null);rtext(m.ok?'DONE - GO TELL '+WHO[m.who].n:m.p,x+w,y,1,m.ok?'#a8f080':'#ffd94d',null);text(WHO[m.who].n+': '+m.hint,x+8,y+11,1,'#8d94a8',null);y+=26}return y}
 function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let y=44;
- if(DAYS[TODAY].d){text(DAYS[TODAY].d,PX+14,y,1,'#ffd94d',null);y+=15}
+ if(DAYS[TODAY].d){for(const l of wrapPx(DAYS[TODAY].d,272,1).slice(0,3)){text(l,PX+14,y,1,'#ffd94d',null);y+=11}y+=4}
  text('MOUTH AND COLLAR HOLD '+s.pack+' THINGS',PX+14,y,1,'#f0f0f8',null);y+=13;text('THE STREET SEES YOU AS: '+repName()+' ('+Math.round(SV.rep||0)+')',PX+14,y,1,'#a8f080',null);y+=13;
  if(SV.strikes){text('ANIMAL CONTROL RECORD: '+SV.strikes+'/3 STRIKES. '+(3-(SV.clean||0))+' CLEAN TRIPS HOME CLEARS ONE',PX+14,y,1,SV.strikes>=2?'#ff5a4a':'#ffb060',null);y+=13}
  if(s.trapCap)text('SNARES: '+trapsToBring()+' / '+s.trapCap+(stashN('rope')<s.trapCap?'  (1 ROPE EACH - STASH HAS '+stashN('rope')+')':''),PX+14,y,1,'#c8a060',null);y+=16;

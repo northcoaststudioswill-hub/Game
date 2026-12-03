@@ -57,4 +57,9 @@ let MAPBACK=null;
  if(HUDDEV)pad=HUDDEV.id.startsWith('gp');else if(!touchSeen)for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;
  if(!pad)return b0(b);if(b==='a'&&padAsks())return 'A';return PADPLAY[b]||b0(b)}})();
 /* a touch screen, once touched, goes back to the HUD sized for a thumb */
-(()=>{let ts=touchSeen;const dh=drawHud;drawHud=function(){if(ts!==touchSeen){ts=touchSeen;layout()}return dh.apply(this,arguments)}})();
+/* and the HUD's size follows what is on screen: out walking, the small desktop HUD; a menu, the usual one */
+const HUDPLAY=new Set(['raid','home','place','house','denin','dream','talk']);
+function hudPlay(){return HUDPLAY.has(state)}
+function hudFit(){VH=HUDV();VW=VH*RN.asp;if(VW<300){VW=300;VH=VW/RN.asp}hudS=hudCv.height/VH}
+(()=>{let ts=touchSeen,hp=null;const dh=drawHud;drawHud=function(){if(ts!==touchSeen){ts=touchSeen;layout();hp=hudPlay()}
+ else if(!touchSeen&&hp!==hudPlay()){hp=hudPlay();hudFit()}return dh.apply(this,arguments)}})();

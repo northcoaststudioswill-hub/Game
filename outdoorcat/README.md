@@ -552,7 +552,8 @@ out, he is out with you instead.
   `TRAV` (src/move.js): `TRAV.perches` (places to jump up to, with a line or a rectangle to walk on), `TRAV.vault` (what
   gets hopped; or mark a solid `.vault` / `.noVault`), and `TRAV.onVault` / `TRAV.onPerch` hooks.
 - **The desktop HUD keeps to the edges.** On a desktop screen the HUD holds to about two pixels a unit, so a bigger
-  window shows more of the world rather than a bigger HUD (touch screens keep theirs sized for a thumb). Health, the
+  window shows more of the world rather than a bigger HUD (touch screens keep theirs sized for a thumb). That is only out
+  walking: the menus keep their usual size, and their hint lines sit inside the panel, never on its border. Health, the
   pack and the three cooldowns (POUNCE, YOWL, HISS) share one panel top left, with what is going on with you (carrying,
   sneaking, wet, stinky...) in a short column under it; the map and the clock top right; heat, the place name and
   messages across the top; prompts, search and going-home bars along the bottom edge. Low health reddens the edges of
@@ -806,6 +807,7 @@ node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the s
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
 node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blower/leaf pile, a delivery, someone kind, a catnapper
+node test/desktopui.js every menu at 1366x768, 1080p and 1440p: text inside its panel, no line on another; the small HUD only out walking
 node test/tails.js     the cat's tail shows (no pose ever goes NaN), Louie's tail curls up and forward over his back
 node test/pad.js       the pad out walking (A jumps, X claws, LT sneaks, right stick looks, d-pad map), menus still A/B, the desktop HUD clear of the cat
 node test/mainroad.js  junctions designed, no lumps, a crossing each way in, curbs round corners, lots, driveways, store backs

@@ -5365,8 +5365,9 @@ function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())re
    ===================================================================== */
 const TSIZE=[['NORMAL',1],['LARGE',1.15],['LARGEST',1.3]],CAMD=[['NORMAL',1],['FAR',1.25],['CLOSE',.85]];
 /* the HUD's height in its own units: smaller is bigger on screen (the engine's layout asks) */
-/* on a desktop screen the HUD keeps to about two pixels a unit, so a big window gives the world more room instead of a bigger HUD */
-function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
+/* on a desktop screen, out walking, the HUD keeps to about two pixels a unit, so a big window gives the world more room
+   instead of a bigger HUD. Menus keep their own size: they are the whole screen, and want reading. */
+function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait&&(typeof hudPlay!=='function'||hudPlay())){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
 /* colorblind markers: the colors that carry a meaning, swapped for ones that cannot be confused */
 const CBMAP={'#a8f080':'#56b4e9','#58d078':'#56b4e9','#ff6a5a':'#e69f00','#ff5a4a':'#e69f00','#ff8a7a':'#f0c060','#ff3030':'#e69f00','#ff3040':'#e69f00','#ffb0a0':'#f8d890'};
 const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
@@ -5397,7 +5398,7 @@ function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],[
  KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
   text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
  [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
- text('PAD: RIGHT STICK LOOKS AHEAD · R3 CAMERA · VIEW OR D-DOWN TOWN MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+ text('PAD OUT WALKING: R-STICK LOOK · R3 CAMERA · VIEW MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;
@@ -5740,7 +5741,9 @@ function uiHintFor(s){const A=keyName('a'),B=keyName('b');if(s==='menu'||s==='se
  if(uiLast!==null&&uiLast!==state){if(!(UIQUIET[uiLast]&&UIQUIET[uiLast][state]))uiFade=.22}uiLast=state;
  if(uiFade>0){hx.globalAlpha=Math.min(1,uiFade/.22)*.85;r('#0c0814',0,0,VW,VH);hx.globalAlpha=1;uiFade-=1/60}
  /* the hint line (not on a phone: the buttons are labeled there) */
- const h=!touchSeen&&uiHintFor(state);if(h&&state!=='pause'&&state!=='deploy')ctext(h,VH-12,1,'#8d94a8',null)}})();
+ const h=!touchSeen&&uiHintFor(state);if(h&&state!=='pause'&&state!=='deploy'){
+  /* inside the panel's bottom-left corner on a panel screen, above the studio line on the main menu: never on a border */
+  if(state==='menu')ctext(h,VH-30,1,'#8d94a8',null);else text(h,PX+14,VH-24,1,'#8d94a8',null)}}})();
 /* the gate: what this trip has going for it */
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();const L=[],b=SV.buff||{};if(b.dream){const D=typeof DREAMS!=='undefined'&&DREAMS.find(x=>x.id===b.dream);if(D)L.push(['DREAM PERK: '+D.perk,'#c8a8f8'])}
  if(b.fed||b.rested)L.push(['FROM HOME: '+[b.fed?'WELL FED':'',b.rested?'WELL RESTED':''].filter(Boolean).join(', '),'#a8f080']);
@@ -5803,7 +5806,7 @@ function marketUpdate(){const L=mktCol?MKT:mktStash();if(pressed('left')||presse
  if(pressed('sp')&&!mktCol){/* sell everything that is not wanted by anyone else: the junk */let n=0,v=0;for(const it of mktStash()){if(ITEMS[it].v>20)continue;while(SV.stash[it]>(it==='rope'?3:1)){v+=mktSell(it);n++}}mktMsg=n?'SOLD '+n+' BITS OF JUNK FOR '+v+' SHINIES (KEPT ONE OF EACH)':'NOTHING TO CLEAR OUT';mktMsgT=3}
  if(mktMsgT>0)mktMsgT-=1/60}
 function hudMarket(){shell("THE CROW'S MARKET",mktS().shinies+' SHINIES');const W=mktWant(),cw=136;
- text('THE CROW WANTS: '+W.map(i=>ITEMS[i].n).join(', '),PX+14,40,1,'#ffd94d',null);
+ {const t='THE CROW WANTS: '+W.map(i=>ITEMS[i].n).join(', ');text(tw(t,1)<=272?t:'THE CROW WANTS WHAT IS IN YELLOW',PX+14,40,1,'#ffd94d',null)}
  for(let c=0;c<2;c++){const x=PX+12+c*(cw+12),on=mktCol===c;text(c?'HE HAS':'YOUR STASH',x,54,1,on?'#ffd94d':'#8d94a8',null);const L=c?MKT:mktStash(),top=clamp((on?mktSel:0)-6,0,Math.max(0,L.length-12));
   L.slice(top,top+12).forEach((e,j)=>{const i=top+j,y=66+j*13,sel=on&&i===mktSel;hitbox(x-2,y-2,cw+4,12,sel,()=>{mktCol=c;mktSel=i});if(sel)r('#2a3242',x-2,y-2,cw+4,12);
    if(!c){const I=ITEMS[e];text((SV.stash[e]>1?SV.stash[e]+'x ':'')+I.n,x,y,1,W.includes(e)?'#ffd94d':'#e8e4f5',null);rtext(String(mktValue(e)),x+cw,y,1,'#a8c8e8',null)}
@@ -5825,7 +5828,7 @@ const MKTPT={x:96,y:252};
 (()=>{const cs=catStats;catStats=function(){const s=cs(),o=SV.mktOn||{};if(o.satchel)s.pack+=2;if(SV.mkt&&SV.mkt.own&&SV.mkt.own.pouch)s.pack+=1;return s}})();
 (()=>{const hu=heatUpdate;heatUpdate=function(dt){hu(dt);if(SV.mktOn&&SV.mktOn.bell&&RUN&&RUN.heat>0&&(RUN.heatUnseen||0)>0)RUN.heatUnseen+=dt}})();
 /* the gate tells you what he wants */
-(()=>{const hd=hudDeploy;hudDeploy=function(){hd();const W=mktWant();text("THE CROW WANTS: "+W.map(i=>ITEMS[i].n).join(', '),PX+14,VH-122,1,'#ffd94d',null)}})();
+(()=>{const hd=hudDeploy;hudDeploy=function(){hd();const W=mktWant();wrapPx("THE CROW WANTS: "+W.map(i=>ITEMS[i].n).join(', '),272,1).slice(0,2).forEach((l,i)=>text(l,PX+14,VH-122+i*11,1,'#ffd94d',null))}})();
 /* ---------------- difficulty ---------------- */
 const MODES=[['outdoor','OUTDOOR'],['cozy','COZY'],['feral','FERAL']];
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='tsize');L.splice(i,0,['mode','DIFFICULTY',(MODES.find(m=>m[0]===(SV.mode||'outdoor'))||MODES[0])[1]]);return L}})();
@@ -7187,7 +7190,7 @@ hudTut=function(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T
 (()=>{const bn0=banner;banner=function(msg,y,col){if(state==='raid'&&y<120){const WW=Math.max(VW*.72,VW-(touchSeen?170:280)),L=wrapPx(msg,WW,1).slice(0,3);if(L.length>1||tw(msg,2)>WW){const w=Math.max(...L.map(l=>tw(l,1)))+20,x=VW/2-w/2;r('rgba(12,8,20,.82)',x,y-3,w,L.length*12+6);L.forEach((l,i)=>ctext(l,y+i*12,1,col||'#ffffff',null));return}}return bn0.apply(this,arguments)}})();
 /* ---------------- naming with a pad ---------------- */
 (()=>{const cu=catUpdate;catUpdate=function(dt){if(uiSel===0&&CT&&(pressed('left')||pressed('right'))){const i=CATNAMES.indexOf((CT.name||'').toUpperCase()),d=pressed('left')?-1:1;CT.name=CATNAMES[(i+d+CATNAMES.length)%CATNAMES.length];if(NB)NB.value=CT.name;snd(520,.04);return}return cu.apply(this,arguments)}})();
-(()=>{const dh=drawHud;drawHud=function(){dh();if(state==='cat'&&uiSel===0){hx.setTransform(hudS,0,0,hudS,0,0);ctext(touchSeen?'TAP THE NAME TO TYPE ONE':'LEFT / RIGHT: PICK A NAME  ·  '+bn('a')+': TYPE ONE',VH-14,1,'#ffd94d','#120a18')}}})();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state==='cat'&&uiSel===0){hx.setTransform(hudS,0,0,hudS,0,0);{const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62);ctext(touchSeen?'TAP THE NAME TO TYPE ONE':'LEFT / RIGHT: PICK A NAME  ·  '+bn('a')+': TYPE ONE',tall?Math.round(VH*.4)-14:VH-22,1,'#ffd94d','#120a18',tall?VW/2:(VW-W0-10)/2)}}}})();
 /* ---------------- at home ---------------- */
 (()=>{const hu=homeUpdate;homeUpdate=function(dt){const r0=hu.apply(this,arguments);if(typeof LOU!=='undefined'){const g=HOMEPT.gate;if(Math.abs(LOU.tx-g.x)<40&&LOU.ty>196)LOU.ty=186;if(Math.hypot(LOU.x-g.x,LOU.y-g.y)<30){LOU.tx=g.x+(LOU.x<g.x?-60:60);LOU.ty=190}}
  if(talkCool&&Math.hypot(C.x-talkCool.x,C.y-talkCool.y)>28)talkCool=null;return r0}})();
@@ -7663,7 +7666,7 @@ function hudDecor(){shell('THE TOY BOX','FOR THE YARD');const rows=DECOR.length+
 function misRows(x,y,w){const L=misList();if(!L.length){text('Nobody has asked for anything yet. Talk to them.',x,y,1,'#8d94a8',null);return y+14}
  for(const m of L.slice(0,7)){r(WHO[m.who].c,x,y+1,3,20);text(m.n,x+8,y,1,m.ok?'#a8f080':'#ffffff',null);rtext(m.ok?'DONE - GO TELL '+WHO[m.who].n:m.p,x+w,y,1,m.ok?'#a8f080':'#ffd94d',null);text(WHO[m.who].n+': '+m.hint,x+8,y+11,1,'#8d94a8',null);y+=26}return y}
 function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let y=44;
- if(DAYS[TODAY].d){text(DAYS[TODAY].d,PX+14,y,1,'#ffd94d',null);y+=15}
+ if(DAYS[TODAY].d){for(const l of wrapPx(DAYS[TODAY].d,272,1).slice(0,3)){text(l,PX+14,y,1,'#ffd94d',null);y+=11}y+=4}
  text('MOUTH AND COLLAR HOLD '+s.pack+' THINGS',PX+14,y,1,'#f0f0f8',null);y+=13;text('THE STREET SEES YOU AS: '+repName()+' ('+Math.round(SV.rep||0)+')',PX+14,y,1,'#a8f080',null);y+=13;
  if(SV.strikes){text('ANIMAL CONTROL RECORD: '+SV.strikes+'/3 STRIKES. '+(3-(SV.clean||0))+' CLEAN TRIPS HOME CLEARS ONE',PX+14,y,1,SV.strikes>=2?'#ff5a4a':'#ffb060',null);y+=13}
  if(s.trapCap)text('SNARES: '+trapsToBring()+' / '+s.trapCap+(stashN('rope')<s.trapCap?'  (1 ROPE EACH - STASH HAS '+stashN('rope')+')':''),PX+14,y,1,'#c8a060',null);y+=16;
@@ -7904,7 +7907,12 @@ let MAPBACK=null;
  if(HUDDEV)pad=HUDDEV.id.startsWith('gp');else if(!touchSeen)for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;
  if(!pad)return b0(b);if(b==='a'&&padAsks())return 'A';return PADPLAY[b]||b0(b)}})();
 /* a touch screen, once touched, goes back to the HUD sized for a thumb */
-(()=>{let ts=touchSeen;const dh=drawHud;drawHud=function(){if(ts!==touchSeen){ts=touchSeen;layout()}return dh.apply(this,arguments)}})();
+/* and the HUD's size follows what is on screen: out walking, the small desktop HUD; a menu, the usual one */
+const HUDPLAY=new Set(['raid','home','place','house','denin','dream','talk']);
+function hudPlay(){return HUDPLAY.has(state)}
+function hudFit(){VH=HUDV();VW=VH*RN.asp;if(VW<300){VW=300;VH=VW/RN.asp}hudS=hudCv.height/VH}
+(()=>{let ts=touchSeen,hp=null;const dh=drawHud;drawHud=function(){if(ts!==touchSeen){ts=touchSeen;layout();hp=hudPlay()}
+ else if(!touchSeen&&hp!==hudPlay()){hp=hudPlay();hudFit()}return dh.apply(this,arguments)}})();
 /* =====================================================================
    OUTDOOR CAT — boot, loop, test hooks
    ===================================================================== */

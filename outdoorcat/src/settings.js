@@ -14,8 +14,9 @@
 'use strict';
 const TSIZE=[['NORMAL',1],['LARGE',1.15],['LARGEST',1.3]],CAMD=[['NORMAL',1],['FAR',1.25],['CLOSE',.85]];
 /* the HUD's height in its own units: smaller is bigger on screen (the engine's layout asks) */
-/* on a desktop screen the HUD keeps to about two pixels a unit, so a big window gives the world more room instead of a bigger HUD */
-function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
+/* on a desktop screen, out walking, the HUD keeps to about two pixels a unit, so a big window gives the world more room
+   instead of a bigger HUD. Menus keep their own size: they are the whole screen, and want reading. */
+function HUDV(){const s=TSIZE[(SV&&SV.tsize)||0];let v=300;if(!touchSeen&&!portrait&&(typeof hudPlay!=='function'||hudPlay())){const h=window.innerHeight;v=Math.max(300,h/(1.6+h/1800))}return v/(s?s[1]:1)}
 /* colorblind markers: the colors that carry a meaning, swapped for ones that cannot be confused */
 const CBMAP={'#a8f080':'#56b4e9','#58d078':'#56b4e9','#ff6a5a':'#e69f00','#ff5a4a':'#e69f00','#ff8a7a':'#f0c060','#ff3030':'#e69f00','#ff3040':'#e69f00','#ffb0a0':'#f8d890'};
 const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
@@ -46,7 +47,7 @@ function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],[
  KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
   text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
  [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
- text('PAD: RIGHT STICK LOOKS AHEAD · R3 CAMERA · VIEW OR D-DOWN TOWN MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+ text('PAD OUT WALKING: R-STICK LOOK · R3 CAMERA · VIEW MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;

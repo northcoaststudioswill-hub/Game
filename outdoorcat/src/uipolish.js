@@ -17,7 +17,9 @@ function uiHintFor(s){const A=keyName('a'),B=keyName('b');if(s==='menu'||s==='se
  if(uiLast!==null&&uiLast!==state){if(!(UIQUIET[uiLast]&&UIQUIET[uiLast][state]))uiFade=.22}uiLast=state;
  if(uiFade>0){hx.globalAlpha=Math.min(1,uiFade/.22)*.85;r('#0c0814',0,0,VW,VH);hx.globalAlpha=1;uiFade-=1/60}
  /* the hint line (not on a phone: the buttons are labeled there) */
- const h=!touchSeen&&uiHintFor(state);if(h&&state!=='pause'&&state!=='deploy')ctext(h,VH-12,1,'#8d94a8',null)}})();
+ const h=!touchSeen&&uiHintFor(state);if(h&&state!=='pause'&&state!=='deploy'){
+  /* inside the panel's bottom-left corner on a panel screen, above the studio line on the main menu: never on a border */
+  if(state==='menu')ctext(h,VH-30,1,'#8d94a8',null);else text(h,PX+14,VH-24,1,'#8d94a8',null)}}})();
 /* the gate: what this trip has going for it */
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();const L=[],b=SV.buff||{};if(b.dream){const D=typeof DREAMS!=='undefined'&&DREAMS.find(x=>x.id===b.dream);if(D)L.push(['DREAM PERK: '+D.perk,'#c8a8f8'])}
  if(b.fed||b.rested)L.push(['FROM HOME: '+[b.fed?'WELL FED':'',b.rested?'WELL RESTED':''].filter(Boolean).join(', '),'#a8f080']);

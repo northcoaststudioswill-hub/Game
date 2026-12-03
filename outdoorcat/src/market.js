@@ -53,7 +53,7 @@ function marketUpdate(){const L=mktCol?MKT:mktStash();if(pressed('left')||presse
  if(pressed('sp')&&!mktCol){/* sell everything that is not wanted by anyone else: the junk */let n=0,v=0;for(const it of mktStash()){if(ITEMS[it].v>20)continue;while(SV.stash[it]>(it==='rope'?3:1)){v+=mktSell(it);n++}}mktMsg=n?'SOLD '+n+' BITS OF JUNK FOR '+v+' SHINIES (KEPT ONE OF EACH)':'NOTHING TO CLEAR OUT';mktMsgT=3}
  if(mktMsgT>0)mktMsgT-=1/60}
 function hudMarket(){shell("THE CROW'S MARKET",mktS().shinies+' SHINIES');const W=mktWant(),cw=136;
- text('THE CROW WANTS: '+W.map(i=>ITEMS[i].n).join(', '),PX+14,40,1,'#ffd94d',null);
+ {const t='THE CROW WANTS: '+W.map(i=>ITEMS[i].n).join(', ');text(tw(t,1)<=272?t:'THE CROW WANTS WHAT IS IN YELLOW',PX+14,40,1,'#ffd94d',null)}
  for(let c=0;c<2;c++){const x=PX+12+c*(cw+12),on=mktCol===c;text(c?'HE HAS':'YOUR STASH',x,54,1,on?'#ffd94d':'#8d94a8',null);const L=c?MKT:mktStash(),top=clamp((on?mktSel:0)-6,0,Math.max(0,L.length-12));
   L.slice(top,top+12).forEach((e,j)=>{const i=top+j,y=66+j*13,sel=on&&i===mktSel;hitbox(x-2,y-2,cw+4,12,sel,()=>{mktCol=c;mktSel=i});if(sel)r('#2a3242',x-2,y-2,cw+4,12);
    if(!c){const I=ITEMS[e];text((SV.stash[e]>1?SV.stash[e]+'x ':'')+I.n,x,y,1,W.includes(e)?'#ffd94d':'#e8e4f5',null);rtext(String(mktValue(e)),x+cw,y,1,'#a8c8e8',null)}
@@ -75,7 +75,7 @@ const MKTPT={x:96,y:252};
 (()=>{const cs=catStats;catStats=function(){const s=cs(),o=SV.mktOn||{};if(o.satchel)s.pack+=2;if(SV.mkt&&SV.mkt.own&&SV.mkt.own.pouch)s.pack+=1;return s}})();
 (()=>{const hu=heatUpdate;heatUpdate=function(dt){hu(dt);if(SV.mktOn&&SV.mktOn.bell&&RUN&&RUN.heat>0&&(RUN.heatUnseen||0)>0)RUN.heatUnseen+=dt}})();
 /* the gate tells you what he wants */
-(()=>{const hd=hudDeploy;hudDeploy=function(){hd();const W=mktWant();text("THE CROW WANTS: "+W.map(i=>ITEMS[i].n).join(', '),PX+14,VH-122,1,'#ffd94d',null)}})();
+(()=>{const hd=hudDeploy;hudDeploy=function(){hd();const W=mktWant();wrapPx("THE CROW WANTS: "+W.map(i=>ITEMS[i].n).join(', '),272,1).slice(0,2).forEach((l,i)=>text(l,PX+14,VH-122+i*11,1,'#ffd94d',null))}})();
 /* ---------------- difficulty ---------------- */
 const MODES=[['outdoor','OUTDOOR'],['cozy','COZY'],['feral','FERAL']];
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='tsize');L.splice(i,0,['mode','DIFFICULTY',(MODES.find(m=>m[0]===(SV.mode||'outdoor'))||MODES[0])[1]]);return L}})();
