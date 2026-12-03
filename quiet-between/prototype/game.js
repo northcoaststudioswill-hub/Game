@@ -851,7 +851,7 @@ if (OX) {
 [[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
 crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
 [[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
-crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(0, -40.6, 1.6, true);
+crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(.9, -34.3, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
 [[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
 
 }
@@ -2270,7 +2270,7 @@ function hbTake(it) {
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + (skillHas('air') ? .6 : .45)); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
-  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : `Haul: ${HBS.hours} h · find the lander's data core`);
+  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : HL ? `Haul: ${HBS.hours} h · find the lander's data core` : FF ? (G.enc && !G.enc.done ? 'A rival crew · get to the skiff' : 'Bank it at the skiff') : `Haul: ${HBS.hours} h`); // each drop names its own goal
   if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
   if (it.kind === 'core' && HL) {
     say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
@@ -5236,9 +5236,9 @@ function familyMove(e, d, toP) {
       if (Math.hypot(e.x, e.z + 18) > 30) { const it = e.loot; e.loot = null; e.fled = true; e.alive = false; e.h.root.visible = false; if (e.bar) e.bar.g.visible = false;
         say(`Gone. ${it.name}, and the convict carrying it, into the haze.`, L('NOOR~', 'That was yours. Was.')); return { sp: 0, a: toP }; }
       return { sp: T.speed * 1.2, a: toP + Math.PI + Math.sin(G.t + e.x) * .4 }; }
-    if (HBS.carried.length && d < 1.6 && e.cd <= 0 && e.state === 'idle' && attackers() < 2 && (e.grabRoll = e.grabRoll ?? Math.random()) < .5) { // the grab
+    if (HBS.carried.length && d < 1.6 && e.cd <= 0 && e.state === 'idle' && attackers() < 2 && !(G.t < (e.grabCd || 0)) && !(G.t < (G.thiefCd || 0)) && (e.grabRoll = e.grabRoll ?? Math.random()) < .5) { // the grab (not again straight after one: a thief who just dropped it, or any thief for a few seconds)
       const it = HBS.carried.reduce((a, b) => (b.hours > a.hours ? b : a)); HBS.carried.splice(HBS.carried.indexOf(it), 1); HBS.load -= it.w || 0; HBS.hours -= it.hours; const gi = HBS.got.indexOf(it); if (gi >= 0) HBS.got.splice(gi, 1);
-      e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
+      G.thiefCd = G.t + 6; e.loot = it; e.lootM = box(.6, .5, .4, M.crate, 0, 1.25, -.3, e.h.root); SFX.swing(); shake(.15); hint(`He's got your ${it.name.toLowerCase()} · hit him before he's gone`, 3.5);
       if (!G.thiefQuip) { G.thiefQuip = true; say(L('CREW!', 'Thanks, Commander!'), 'He took it off my back. Off my back. Twenty-one years in the Cordon and I\'ve just been pickpocketed by a man in a borrowed suit.'); }
       return { sp: T.speed * 1.2, a: toP + Math.PI }; }
   }
@@ -5252,7 +5252,7 @@ function familyMove(e, d, toP) {
 // when a family member is hit: the thief drops what he took; a machine just sparks
 function familyHit(e, dmg, from) {
   if (e.loot && from !== 'acid') { const it = e.loot; e.loot = null; if (e.lootM) { e.lootM.parent.remove(e.lootM); e.lootM = null; }
-    it.taken = false; it.x = e.x; it.z = e.z; it.g.position.set(e.x, 0, e.z); it.g.visible = true; hint(`He dropped your ${it.name.toLowerCase()}`, 3); }
+    it.taken = false; it.x = e.x; it.z = e.z; it.g.position.set(e.x, 0, e.z); it.g.visible = true; hint(`He dropped your ${it.name.toLowerCase()}`, 3); e.grabCd = G.t + 12; G.thiefCd = G.t + 6; }
   if (e.family === 'machine') spark(e.x, 1.2 + e.y, e.z, 0x8fe8ff, 6, 4);
 }
 // ================================================================ FACES THAT MOVE

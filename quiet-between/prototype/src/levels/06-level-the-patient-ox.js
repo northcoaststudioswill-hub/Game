@@ -232,7 +232,7 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
   const d = { id, z, g, slab, glow, b, open, y: open ? DOOR_H - .1 : 0, t: open ? DOOR_H - .1 : 0 };
   slab.position.y = DOOR_H / 2 + d.y; doors[id] = d; return d;
 }
-if (OX) { makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
+if (OX) { makeDoor('lock', -4.15); /* the airlock's inner hatch: it cycles open when the briefing ends */ makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
 // pressure-door panel
 if (OX) { box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level); }
@@ -248,7 +248,7 @@ if (OX) {
 [[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
 crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
 [[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
-crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(0, -40.6, 1.6, true);
+crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(.9, -34.3, 1.6, true); // mid-hold cover for the gunfight (it used to sit in the doorway aft and seal it shut)
 [[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
 
 }
