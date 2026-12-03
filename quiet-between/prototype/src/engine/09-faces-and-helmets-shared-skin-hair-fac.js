@@ -57,9 +57,57 @@ const DECAL_MATS = [ // Cordon chevron, work-rig hazard stripes, convict stencil
   g => { g.save(); g.beginPath(); g.rect(6, 18, 52, 28); g.clip(); for (let x = -40; x < 70; x += 14) { g.fillStyle = '#e0b020'; g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 7, 46); g.lineTo(x + 35, 18); g.lineTo(x + 28, 18); g.fill(); } g.restore(); },
   g => { g.fillStyle = '#e8e0c8'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText('D-' + (10 + ((Math.random() * 89) | 0)), 32, 42); },
 ].map(draw => new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g); }, false), transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }));
+// hands: a palm, fingers in joints, a thumb that opposes. Named people get three joints a finger; a crowd gets two and one block
+function humanHands(lWrist, rWrist, mat, FULL) {
+  const fing = { l: [], r: [] }, thumb = {};
+  const fgeo = (w, l, d) => { const k = w + ':' + l + ':' + d; return FING_GEO[k] || (FING_GEO[k] = boxGeo(w, l, d, 1, Math.min(w, d) * .45).translate(0, -l / 2, 0)); };
+  for (const [wrist, side, key] of [[lWrist, 1, 'l'], [rWrist, -1, 'r']]) {
+    const palm = new THREE.Mesh(boxGeo(.075, .085, .045, 1, .02), mat); palm.position.y = -.045; wrist.add(palm);
+    const segs = FULL ? [.03, .024, .019] : [.042, .034], cols = FULL ? [-.027, -.009, .009, .027] : [0];
+    for (const x of cols) { let par = wrist; const chain = [];
+      segs.forEach((L, i) => { const j = new THREE.Group(); j.position.set(i ? 0 : x * side, i ? -segs[i - 1] : -.088, i ? 0 : .003); par.add(j);
+        j.add(new THREE.Mesh(fgeo(FULL ? .016 : .072, L, FULL ? .019 : .044), mat)); chain.push(j); par = j; });
+      fing[key].push(chain); }
+    const tb = new THREE.Group(); tb.position.set(side * .036, -.035, .02); tb.rotation.set(.3, side * .5, side * .7); wrist.add(tb);
+    const t2 = new THREE.Group(); t2.position.y = -.03; tb.add(t2); tb.add(new THREE.Mesh(fgeo(.02, .03, .02), mat)); t2.add(new THREE.Mesh(fgeo(.018, .025, .018), mat)); thumb[key] = [tb, t2]; }
+  return { fing, thumb };
+}
+// the shared anime head (the crews): a tapered sphere, ears, a sculpted cap of hair in one of a few styles
+function crewHead(o, neck, animeParts, skinT) {
+    const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
+    const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
+    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
+    const head = new THREE.Mesh(faceUV(hg, .2, true), skinM); head.position.set(0, .115, .008); head.scale.set(.94, 1.02, .98); neck.add(head); animeParts.push(head);
+    for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
+    const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
+    const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
+    const HS = o.hairStyle || 'tender', ball = (x, y, z, r, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), hairM); m.position.set(x, y, z); m.scale.y = sy; neck.add(m); animeParts.push(m); return m; };
+    if (HS === 'tender') {
+    // the fringe: strands rooted under the cap, hanging forward over her brow; longer and swept to her right, cropped short over the left ear
+    [[-.07, .175, .072, .03, .13, -.32], [-.04, .182, .084, .029, .12, -.16], [-.008, .186, .09, .027, .105, -.03], [.025, .184, .088, .025, .09, .12], [.056, .178, .078, .022, .07, .28]]
+      .forEach(([x, y, z, r, h, rz]) => lock(x, y, z, r, h, Math.PI - .55, rz));
+    lock(-.103, .085, .03, .03, .2, Math.PI - .08, .1, .55); // the long lock down past her right jaw
+    lock(.1, .13, -.012, .026, .07, Math.PI, -.2, .5); // cropped short over the left ear
+    for (let i = 0; i < 5; i++) lock(-.07 + i * .035, .075 - Math.abs(i - 2) * .006, -.098, .03, .11, Math.PI + .45, (i - 2) * .14, .5); // the back, tapering to the nape
+    } else if (HS === 'short') { // Sealer: a short crop, receding, grey coming in at the sides
+      cap.rotation.x = -.85; for (const sd of [-1, 1]) lock(sd * .098, .12, -.02, .03, .07, Math.PI, sd * -.15, .55);
+    } else if (HS === 'buzz') { // Ruslan: clippered to the skull
+      cap.scale.set(.97, .93, .97); cap.rotation.x = -.6;
+    } else if (HS === 'braid') { // Noor: parted in the middle, one long braid down her back
+      for (const [x, rz] of [[-.045, -.25], [-.015, -.08], [.015, .08], [.045, .25]]) lock(x, .182, .078, .024, .06, Math.PI - .6, rz);
+      for (let i = 0; i < 7; i++) ball(0, .07 - i * .045, -.118 - Math.min(i, 2) * .01, .026 - i * .0018, 1.25);
+    } else if (HS === 'bun') { // Miriam: grey, pinned up, two loose strands
+      ball(0, .2, -.07, .05); for (const sd of [-1, 1]) lock(sd * .088, .1, .07, .012, .1, Math.PI - .1, sd * .1, .6);
+    } else if (HS === 'long') { // Derya: long, swept to one side, down past her shoulders
+      [[-.06, .18, .075, -.5], [-.02, .186, .086, -.3], [.02, .184, .084, -.15]].forEach(([x, y, z, rz]) => lock(x, y, z, .028, .12, Math.PI - .5, rz));
+      for (let i = 0; i < 6; i++) lock(-.08 + i * .032, .02, -.095, .034, .26, Math.PI + .15, (i - 2.5) * .06, .5);
+    }
+}
 function humanoid(o) {
   const ANIME = !!o.anime, HIPY = ANIME ? 1.03 : .95; // anime proportions: longer legs, a slimmer chest
-  const kind = o.kind || (o.commander ? 'cordon' : 'work'), ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
+  const kind = o.kind || (o.commander ? 'cordon' : 'work'); if (ANIME && FIG_KIND[kind]) return figHumanoid(o, kind); // Tender and the crews: the sheet-built figure (09d, 09e)
+  const ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
   const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
   const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
   // the visor is a mirror with a light behind it: the room on its face, her lamp through it
@@ -126,17 +174,7 @@ function humanoid(o) {
   for (const k of [lKnee, rKnee]) { const kn = HARD ? hardJoint(.07, ANIME ? .18 : .2, trim) : new THREE.Mesh(new THREE.SphereGeometry(.082, 12, 10), suit); k.add(kn); }
   // hands: a palm, fingers in joints, a thumb that opposes. Tender and the people with names get three joints a finger;
   // a crowd gets two, and a single block for the four fingers, so a street of them stays cheap
-  const FULL = !!(o.player || o.name || o.commander), fing = { l: [], r: [] }, thumb = {};
-  const fgeo = (w, l, d) => { const k = w + ':' + l + ':' + d; return FING_GEO[k] || (FING_GEO[k] = boxGeo(w, l, d, 1, Math.min(w, d) * .45).translate(0, -l / 2, 0)); };
-  for (const [wrist, side, key] of [[lWrist, 1, 'l'], [rWrist, -1, 'r']]) {
-    const palm = new THREE.Mesh(boxGeo(.075, .085, .045, 1, .02), trim); palm.position.y = -.045; wrist.add(palm);
-    const segs = FULL ? [.03, .024, .019] : [.042, .034], cols = FULL ? [-.027, -.009, .009, .027] : [0];
-    for (const x of cols) { let par = wrist; const chain = [];
-      segs.forEach((L, i) => { const j = new THREE.Group(); j.position.set(i ? 0 : x * side, i ? -segs[i - 1] : -.088, i ? 0 : .003); par.add(j);
-        j.add(new THREE.Mesh(fgeo(FULL ? .016 : .072, L, FULL ? .019 : .044), trim)); chain.push(j); par = j; });
-      fing[key].push(chain); }
-    const tb = new THREE.Group(); tb.position.set(side * .036, -.035, .02); tb.rotation.set(.3, side * .5, side * .7); wrist.add(tb);
-    const t2 = new THREE.Group(); t2.position.y = -.03; tb.add(t2); tb.add(new THREE.Mesh(fgeo(.02, .03, .02), trim)); t2.add(new THREE.Mesh(fgeo(.018, .025, .018), trim)); thumb[key] = [tb, t2]; }
+  const FULL = !!(o.player || o.name || o.commander), { fing, thumb } = humanHands(lWrist, rWrist, trim, FULL);
   if (kind === 'convict') { // issue harness: two straps crossed on the chest, a wide collar
     for (const sgn of [-1, 1]) { const st = new THREE.Mesh(boxGeo(.045, .5, .02, 1, .008), trim); st.position.set(0, .34, .17); st.rotation.z = sgn * .55; st.rotation.x = -.12; spine.add(st); }
     collar.scale.set(1.25, 1.25, 1.6);
@@ -198,37 +236,7 @@ function humanoid(o) {
     const TND = (o.hairStyle || 'tender') === 'tender' && !o.look ? tenderHead() : null;
     if (TND) { TND.head.position.set(0, .185, 0); neck.add(TND.head); TND.neck.position.set(0, .03, 0); neck.add(TND.neck); animeParts.push(TND.head, TND.neck); }
     const skinT = TND ? TND.tex : (o.look ? animeFaceTex(o.look) : ANIME_FACE).clone(); skinT.repeat.set(.25, .5); skinT.offset.set(0, .5); skinT.wrapS = skinT.wrapT = THREE.ClampToEdgeWrapping;
-    if (!TND) {
-    const skinM = rimLight(new THREE.MeshStandardMaterial({ map: skinT, roughness: .7, metalness: 0, emissive: 0xffffff, emissiveMap: skinT, emissiveIntensity: .08 }));
-    const hg = new THREE.SphereGeometry(.112, 28, 20), P = hg.attributes.position; // taper the jaw, lengthen the chin a touch
-    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 0) { const k = 1 + y * 2.1; x *= k; z *= .96 + .04 * k; y *= 1.12; } P.setXYZ(i, x, y, z); } hg.computeVertexNormals();
-    const head = new THREE.Mesh(faceUV(hg, .2, true), skinM); head.position.set(0, .115, .008); head.scale.set(.94, 1.02, .98); neck.add(head); animeParts.push(head);
-    for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), skinM); ear.scale.set(.5, 1, .8); ear.position.set(sd * .102, .112, 0); neck.add(ear); animeParts.push(ear); }
-    const hairM = rimLight(new THREE.MeshStandardMaterial({ color: o.hair ?? 0x5a2a1e, roughness: .55, metalness: .05 }));
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.124, 24, 14, 0, Math.PI * 2, 0, 1.78), hairM); cap.position.set(0, .126, -.01); cap.rotation.x = -.42; cap.scale.set(1.02, 1, 1.04); neck.add(cap); animeParts.push(cap);
-    const lock = (x, y, z, r, h, rx, rz, sz = .45) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hairM); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.z = sz; neck.add(m); animeParts.push(m); return m; };
-    const HS = o.hairStyle || 'tender', ball = (x, y, z, r, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), hairM); m.position.set(x, y, z); m.scale.y = sy; neck.add(m); animeParts.push(m); return m; };
-    if (HS === 'tender') {
-    // the fringe: strands rooted under the cap, hanging forward over her brow; longer and swept to her right, cropped short over the left ear
-    [[-.07, .175, .072, .03, .13, -.32], [-.04, .182, .084, .029, .12, -.16], [-.008, .186, .09, .027, .105, -.03], [.025, .184, .088, .025, .09, .12], [.056, .178, .078, .022, .07, .28]]
-      .forEach(([x, y, z, r, h, rz]) => lock(x, y, z, r, h, Math.PI - .55, rz));
-    lock(-.103, .085, .03, .03, .2, Math.PI - .08, .1, .55); // the long lock down past her right jaw
-    lock(.1, .13, -.012, .026, .07, Math.PI, -.2, .5); // cropped short over the left ear
-    for (let i = 0; i < 5; i++) lock(-.07 + i * .035, .075 - Math.abs(i - 2) * .006, -.098, .03, .11, Math.PI + .45, (i - 2) * .14, .5); // the back, tapering to the nape
-    } else if (HS === 'short') { // Sealer: a short crop, receding, grey coming in at the sides
-      cap.rotation.x = -.85; for (const sd of [-1, 1]) lock(sd * .098, .12, -.02, .03, .07, Math.PI, sd * -.15, .55);
-    } else if (HS === 'buzz') { // Ruslan: clippered to the skull
-      cap.scale.set(.97, .93, .97); cap.rotation.x = -.6;
-    } else if (HS === 'braid') { // Noor: parted in the middle, one long braid down her back
-      for (const [x, rz] of [[-.045, -.25], [-.015, -.08], [.015, .08], [.045, .25]]) lock(x, .182, .078, .024, .06, Math.PI - .6, rz);
-      for (let i = 0; i < 7; i++) ball(0, .07 - i * .045, -.118 - Math.min(i, 2) * .01, .026 - i * .0018, 1.25);
-    } else if (HS === 'bun') { // Miriam: grey, pinned up, two loose strands
-      ball(0, .2, -.07, .05); for (const sd of [-1, 1]) lock(sd * .088, .1, .07, .012, .1, Math.PI - .1, sd * .1, .6);
-    } else if (HS === 'long') { // Derya: long, swept to one side, down past her shoulders
-      [[-.06, .18, .075, -.5], [-.02, .186, .086, -.3], [.02, .184, .084, -.15]].forEach(([x, y, z, rz]) => lock(x, y, z, .028, .12, Math.PI - .5, rz));
-      for (let i = 0; i < 6; i++) lock(-.08 + i * .032, .02, -.095, .034, .26, Math.PI + .15, (i - 2.5) * .06, .5);
-    }
-    }
+    if (!TND) crewHead(o, neck, animeParts, skinT);
     const ucol = new THREE.Mesh(new THREE.CylinderGeometry(.062, .07, .07, 18, 1, true), trim); ucol.position.y = .005; neck.add(ucol); animeParts.push(ucol); // a uniform collar, not a helmet seal
     animeFace = FACES.push({ h: null, tex: skinT, name: o.name || (o.player ? 'TENDER' : ''), nextBlink: Math.random() * 4, fr: 0 }) - 1;
   }

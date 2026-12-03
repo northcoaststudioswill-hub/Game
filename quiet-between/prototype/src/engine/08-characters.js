@@ -102,14 +102,18 @@ function suitTex(kind, trim) {
   const N = 256, seed = mulberry((kind.length * 7919 + (trim ? 31 : 0)) | 0), r = (a, b) => a + seed() * (b - a);
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return [c, c.getContext('2d')]; };
   const [ca, a] = mk(), [cr, ro] = mk(), [cb, bu] = mk();
-  const base = kind === 'cordon' ? 236 : kind === 'civ' ? 222 : 214;
+  const base = kind === 'cordon' || kind === 'cloth' ? 236 : kind === 'civ' ? 222 : 214;
   a.fillStyle = `rgb(${base},${base},${base})`; a.fillRect(0, 0, N, N);
-  const rgh = trim ? (kind === 'cordon' ? 120 : 150) : kind === 'civ' ? 225 : kind === 'cordon' ? 160 : 190;
+  const rgh = trim ? (kind === 'cordon' ? 120 : 150) : kind === 'civ' || kind === 'cloth' ? 225 : kind === 'cordon' ? 160 : 190;
   ro.fillStyle = `rgb(${rgh},${rgh},${rgh})`; ro.fillRect(0, 0, N, N);
   bu.fillStyle = '#808080'; bu.fillRect(0, 0, N, N);
   // mottling, so no two hand-widths of suit catch the light the same way
-  for (let i = 0; i < 500; i++) { const v = r(-1, 1); a.fillStyle = v > 0 ? `rgba(255,255,255,${.04 * v})` : `rgba(0,0,0,${-.06 * v})`; a.beginPath(); a.arc(r(0, N), r(0, N), r(4, 22), 0, 7); a.fill(); }
-  if (kind === 'civ' && !trim) {
+  const mot = kind === 'cloth' ? .3 : 1; // cloth is one dye lot: the mottling is barely there
+  for (let i = 0; i < 500; i++) { const v = r(-1, 1) * mot; a.fillStyle = v > 0 ? `rgba(255,255,255,${.04 * v})` : `rgba(0,0,0,${-.06 * v})`; a.beginPath(); a.arc(r(0, N), r(0, N), r(4, 22), 0, 7); a.fill(); }
+  if (kind === 'cloth') { // suit cloth: a fine weave, no hems (the figure's seams are built, not painted)
+    for (let y = 0; y < N; y += 2) { a.fillStyle = 'rgba(0,0,0,.022)'; a.fillRect(0, y, N, 1); bu.fillStyle = 'rgba(0,0,0,.12)'; bu.fillRect(0, y, N, 1); }
+    for (let x = 0; x < N; x += 3) { a.fillStyle = 'rgba(255,255,255,.015)'; a.fillRect(x, 0, 1, N); }
+  } else if (kind === 'civ' && !trim) {
     // cloth: a weave and a hem
     for (let y = 0; y < N; y += 3) { a.fillStyle = 'rgba(0,0,0,.07)'; a.fillRect(0, y, N, 1); bu.fillStyle = 'rgba(0,0,0,.25)'; bu.fillRect(0, y, N, 1); }
     for (let x = 0; x < N; x += 4) { a.fillStyle = 'rgba(255,255,255,.04)'; a.fillRect(x, 0, 1, N); }
