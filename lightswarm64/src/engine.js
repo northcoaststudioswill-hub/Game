@@ -164,9 +164,9 @@ function project(x,y,z){const m=GL3.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=0.01)
 let VW=400,VH=300,hudS=1,portrait=false;
 const IRES=240; /* internal vertical resolution, like a 240p console */
 function layout(){const bw=window.innerWidth,bh=window.innerHeight;portrait=bh>bw*1.15;
- let w=bw,h=bh;if(portrait){h=Math.min(Math.round(bw*1.25),bh-290);}
+ let w=bw,h=bh;if(portrait&&document.body.classList.contains('touch')){h=Math.min(Math.round(bw*1.25),bh-290);}
  stage.style.width=w+'px';stage.style.height=h+'px';
- document.body.classList.toggle('portrait',portrait);
+ document.body.classList.toggle('portrait',portrait&&document.body.classList.contains('touch'));
  GL3.asp=w/h;GL3.h=IRES;GL3.w=Math.min(520,Math.round(IRES*GL3.asp));cv.width=GL3.w;cv.height=GL3.h;
  const dpr=Math.min(2,window.devicePixelRatio||1);hudCv.width=Math.round(w*dpr);hudCv.height=Math.round(h*dpr);
  VH=300;VW=VH*GL3.asp;if(VW<300){VW=300;VH=VW/GL3.asp}hudS=hudCv.height/VH}

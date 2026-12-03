@@ -70,7 +70,7 @@ function buildCast(){let b;
  b=new MB();b.box(0,9,0,46,12,20,'#f4f4f0','#ffffff');b.box(-3,18,0,32,8,19,'#f4f4f0');b.box(-3,18,0,30,6,19.6,'#78b8f8');b.box(22.6,8,0,.6,4,14,'#c8c8d0');
  for(const x of[-14,14])for(const z of[-10,10])b.xf(x,4,z,1.5708,0,0).cyl(0,-1,0,4,4,2,8,'#181420').rst();MESH.yukon=b.done();
  /* Erin's paper plane (Louie rides it) */
- b=new MB();b.quad([0,0,10],[9,0,-6],[0,1,-4],[0,1,-4],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[-9,0,-6],[-9,0,-6],'#f4f4f0');b.quad([0,0,10],[0,-2,-5],[0,1,-4],[0,1,-4],'#d8d8e0');MESH.plane=b.done();
+ b=new MB();b.quad([0,0,10],[9,0,-6],[0,1,-4],[0,1,-4],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[-9,0,-6],[-9,0,-6],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[9,0,-6],[9,0,-6],'#d8d8e0');b.quad([0,0,10],[-9,0,-6],[0,1,-4],[0,1,-4],'#d8d8e0');b.quad([0,0,10],[0,-2,-5],[0,1,-4],[0,1,-4],'#d8d8e0');MESH.plane=b.done();
  /* the sigil stone */
  b=new MB();b.box(0,0,0,6,9,4,'#98a0b0','#dce2ea');b.box(0,1,2.1,3,3,.4,'#f8e060');MESH.sigil=b.done();
  /* berries and the gift chest */
@@ -116,10 +116,10 @@ function buildBuddies(){let b;const eye=(id,ey,ez,ex)=>{BEYE[id]=[ey,ez,ex||.12]
  /* CINDERCAP: an ember mushroom */
  b=new MB();b.cyl(0,0,0,3.4,2.8,7,7,'#e8d8b8','#fff0d0');b.sph(0,8,0,7.4,4.4,7.4,8,5,'#a83818','#f07030');for(let i=0;i<5;i++){const a=i*1.26;b.sph(Math.cos(a)*4.4,10.4,Math.sin(a)*4.4,1.1,.7,1.1,4,3,'#fff0c0')}BUDDY.CINDERCAP=b.done();eye('CINDERCAP',.3,.22);
  /* ZIPWIG: a quick yellow wisp of a thing with paper wings */
- b=new MB();b.sph(0,7,0,4,4.4,4,7,5,'#c09010','#f8e040');b.cyl(0,10.5,0,1.4,0,4,5,'#f8e040','#fff8a0');b.quad([-3,8,0],[-11,13,-2],[-10,7,-3],[-10,7,-3],'#ffffff');b.quad([3,8,0],[10,7,-3],[11,13,-2],[11,13,-2],'#ffffff');
+ b=new MB();b.sph(0,7,0,4,4.4,4,7,5,'#c09010','#f8e040');b.cyl(0,10.5,0,1.4,0,4,5,'#f8e040','#fff8a0');for(const s of[-1,1]){const a=[3*s,8,0],c=[11*s,13,-2],d=[10*s,7,-3];if(s>0){b.quad(a,d,c,c,'#ffffff');b.quad(a,c,d,d,'#e8e8f0')}else{b.quad(a,c,d,d,'#ffffff');b.quad(a,d,c,c,'#e8e8f0')}}
  b.cyl(-1.6,0,0,.6,.6,3.4,4,'#806008');b.cyl(1.6,0,0,.6,.6,3.4,4,'#806008');BUDDY.ZIPWIG=b.done();eye('ZIPWIG',.46,.24);
  /* CLOVERIMP: three-lobed clover head on a little body */
- b=new MB();b.sph(0,4,0,3.6,4,3.4,7,5,'#2c7030','#58a848');for(let i=0;i<3;i++){const a=i*2.09+1.57;b.sph(Math.cos(a)*3.2,11+Math.sin(a)*2.4,0,3.4,3.4,2.4,6,4,'#3c8840','#78c870')}b.cyl(0,7,0,.5,.5,2,4,'#286028');
+ b=new MB();b.sph(0,4,0,3.6,4,3.4,7,5,'#3c9040','#88d070');for(let i=0;i<3;i++){const a=i*2.09+1.57;b.sph(Math.cos(a)*3.2,11+Math.sin(a)*2.4,0,3.4,3.4,2.4,6,4,'#58b048','#b0f090')}b.cyl(0,7,0,.5,.5,2,4,'#286028');
  BUDDY.CLOVERIMP=b.done();eye('CLOVERIMP',.62,.15);
  /* DRIZZLET: a raindrop */
  b=new MB();b.sph(0,6,0,5.4,5.6,5.4,8,6,'#2050a8','#68b0f0');b.cyl(0,10,0,3.8,0,6.6,7,'#68b0f0','#b0e0f8');b.sph(-1.8,8.6,3.6,1.2,1.6,.8,4,3,'#d0f0ff');BUDDY.DRIZZLET=b.done();eye('DRIZZLET',.36,.3);

@@ -214,9 +214,9 @@ function project(x,y,z){const m=GL3.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=0.01)
 let VW=400,VH=300,hudS=1,portrait=false;
 const IRES=240; /* internal vertical resolution, like a 240p console */
 function layout(){const bw=window.innerWidth,bh=window.innerHeight;portrait=bh>bw*1.15;
- let w=bw,h=bh;if(portrait){h=Math.min(Math.round(bw*1.25),bh-290);}
+ let w=bw,h=bh;if(portrait&&document.body.classList.contains('touch')){h=Math.min(Math.round(bw*1.25),bh-290);}
  stage.style.width=w+'px';stage.style.height=h+'px';
- document.body.classList.toggle('portrait',portrait);
+ document.body.classList.toggle('portrait',portrait&&document.body.classList.contains('touch'));
  GL3.asp=w/h;GL3.h=IRES;GL3.w=Math.min(520,Math.round(IRES*GL3.asp));cv.width=GL3.w;cv.height=GL3.h;
  const dpr=Math.min(2,window.devicePixelRatio||1);hudCv.width=Math.round(w*dpr);hudCv.height=Math.round(h*dpr);
  VH=300;VW=VH*GL3.asp;if(VW<300){VW=300;VH=VW/GL3.asp}hudS=hudCv.height/VH}
@@ -259,7 +259,7 @@ window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 /* ---- touch: a floating stick under the left thumb, buttons on the right ---- */
 const TS={id:-1,ox:0,oy:0,x:0,y:0,btn:{},latch:{}};
 function touchInit(){const zone=document.getElementById('stickzone'),nub=document.getElementById('nub'),base=document.getElementById('stickbase');
- const woke=()=>{touchSeen=true;anyInput=true;lastDev='touch';document.body.classList.add('touch');audioWake()};
+ const woke=()=>{touchSeen=true;anyInput=true;lastDev='touch';if(!document.body.classList.contains('touch')){document.body.classList.add('touch');layout()}audioWake()};
  const mv=t=>{let dx=t.clientX-TS.ox,dy=t.clientY-TS.oy;const l=Math.hypot(dx,dy),mx=44;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.x=dx/mx;TS.y=dy/mx;nub.style.transform='translate('+dx+'px,'+dy+'px)'};
  const st=e=>{woke();for(const t of e.changedTouches){if(TS.id<0){TS.id=t.identifier;TS.ox=t.clientX;TS.oy=t.clientY;const rc=zone.getBoundingClientRect();base.style.left=(t.clientX-rc.left)+'px';base.style.top=(t.clientY-rc.top)+'px';base.classList.add('on');mv(t)}}e.preventDefault()};
  const move=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)mv(t);e.preventDefault()};
@@ -274,7 +274,7 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const h=HIT.find(h=>vx>=h.x&&vx<=h.x+h.w&&vy>=h.y&&vy<=h.y+h.h);
   if(h){if(h.on)TS.latch.a=true;else{h.set();snd(520,.04)}}else if(TAPANY.has(G.s))TS.latch.a=true;
   e.preventDefault()},{capture:true,passive:false});
- if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
+ if('ontouchstart' in window||navigator.maxTouchPoints>0){document.body.classList.add('touch');layout()}}
 const TAPANY=new Set(['story','how','super','report']);
 let HIT=[];
 function hitbox(x,y,w,h,on,set){HIT.push({x,y,w,h,on,set})}
@@ -799,7 +799,7 @@ function buildCast(){let b;
  b=new MB();b.box(0,9,0,46,12,20,'#f4f4f0','#ffffff');b.box(-3,18,0,32,8,19,'#f4f4f0');b.box(-3,18,0,30,6,19.6,'#78b8f8');b.box(22.6,8,0,.6,4,14,'#c8c8d0');
  for(const x of[-14,14])for(const z of[-10,10])b.xf(x,4,z,1.5708,0,0).cyl(0,-1,0,4,4,2,8,'#181420').rst();MESH.yukon=b.done();
  /* Erin's paper plane (Louie rides it) */
- b=new MB();b.quad([0,0,10],[9,0,-6],[0,1,-4],[0,1,-4],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[-9,0,-6],[-9,0,-6],'#f4f4f0');b.quad([0,0,10],[0,-2,-5],[0,1,-4],[0,1,-4],'#d8d8e0');MESH.plane=b.done();
+ b=new MB();b.quad([0,0,10],[9,0,-6],[0,1,-4],[0,1,-4],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[-9,0,-6],[-9,0,-6],'#f4f4f0');b.quad([0,0,10],[0,1,-4],[9,0,-6],[9,0,-6],'#d8d8e0');b.quad([0,0,10],[-9,0,-6],[0,1,-4],[0,1,-4],'#d8d8e0');b.quad([0,0,10],[0,-2,-5],[0,1,-4],[0,1,-4],'#d8d8e0');MESH.plane=b.done();
  /* the sigil stone */
  b=new MB();b.box(0,0,0,6,9,4,'#98a0b0','#dce2ea');b.box(0,1,2.1,3,3,.4,'#f8e060');MESH.sigil=b.done();
  /* berries and the gift chest */
@@ -845,10 +845,10 @@ function buildBuddies(){let b;const eye=(id,ey,ez,ex)=>{BEYE[id]=[ey,ez,ex||.12]
  /* CINDERCAP: an ember mushroom */
  b=new MB();b.cyl(0,0,0,3.4,2.8,7,7,'#e8d8b8','#fff0d0');b.sph(0,8,0,7.4,4.4,7.4,8,5,'#a83818','#f07030');for(let i=0;i<5;i++){const a=i*1.26;b.sph(Math.cos(a)*4.4,10.4,Math.sin(a)*4.4,1.1,.7,1.1,4,3,'#fff0c0')}BUDDY.CINDERCAP=b.done();eye('CINDERCAP',.3,.22);
  /* ZIPWIG: a quick yellow wisp of a thing with paper wings */
- b=new MB();b.sph(0,7,0,4,4.4,4,7,5,'#c09010','#f8e040');b.cyl(0,10.5,0,1.4,0,4,5,'#f8e040','#fff8a0');b.quad([-3,8,0],[-11,13,-2],[-10,7,-3],[-10,7,-3],'#ffffff');b.quad([3,8,0],[10,7,-3],[11,13,-2],[11,13,-2],'#ffffff');
+ b=new MB();b.sph(0,7,0,4,4.4,4,7,5,'#c09010','#f8e040');b.cyl(0,10.5,0,1.4,0,4,5,'#f8e040','#fff8a0');for(const s of[-1,1]){const a=[3*s,8,0],c=[11*s,13,-2],d=[10*s,7,-3];if(s>0){b.quad(a,d,c,c,'#ffffff');b.quad(a,c,d,d,'#e8e8f0')}else{b.quad(a,c,d,d,'#ffffff');b.quad(a,d,c,c,'#e8e8f0')}}
  b.cyl(-1.6,0,0,.6,.6,3.4,4,'#806008');b.cyl(1.6,0,0,.6,.6,3.4,4,'#806008');BUDDY.ZIPWIG=b.done();eye('ZIPWIG',.46,.24);
  /* CLOVERIMP: three-lobed clover head on a little body */
- b=new MB();b.sph(0,4,0,3.6,4,3.4,7,5,'#2c7030','#58a848');for(let i=0;i<3;i++){const a=i*2.09+1.57;b.sph(Math.cos(a)*3.2,11+Math.sin(a)*2.4,0,3.4,3.4,2.4,6,4,'#3c8840','#78c870')}b.cyl(0,7,0,.5,.5,2,4,'#286028');
+ b=new MB();b.sph(0,4,0,3.6,4,3.4,7,5,'#3c9040','#88d070');for(let i=0;i<3;i++){const a=i*2.09+1.57;b.sph(Math.cos(a)*3.2,11+Math.sin(a)*2.4,0,3.4,3.4,2.4,6,4,'#58b048','#b0f090')}b.cyl(0,7,0,.5,.5,2,4,'#286028');
  BUDDY.CLOVERIMP=b.done();eye('CLOVERIMP',.62,.15);
  /* DRIZZLET: a raindrop */
  b=new MB();b.sph(0,6,0,5.4,5.6,5.4,8,6,'#2050a8','#68b0f0');b.cyl(0,10,0,3.8,0,6.6,7,'#68b0f0','#b0e0f8');b.sph(-1.8,8.6,3.6,1.2,1.6,.8,4,3,'#d0f0ff');BUDDY.DRIZZLET=b.done();eye('DRIZZLET',.36,.3);
@@ -1155,7 +1155,7 @@ function tile(x,y,w,h,on){r(on?'#ffd23f':'#14101e',x,y,w,h);r(on?'#fff3b0':'#1f2
 function hb(x,y,w,h,on,set){hitbox((x+MX)*HK,y*HK,w*HK,h*HK,on,set)}
 
 /* ---------- camera and light ---------- */
-const VIEWD=()=>clamp(84/(.483*GL3.asp),160,270);
+const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240);
 let camX=0,camZ=0;
 function lightField(k){ /* k: 0 = the dark, 1 = morning (the Guardian lit) */
  setLight([.32,.9,.42],mix3('#8890c8','#fff0d8',k),mix3('#48486e','#8a8478',k));const d=VIEWD();setFog(k>.5?'#506080':'#0a0826',d*lerp(.95,1.4,k),d*lerp(1.85,2.6,k))}

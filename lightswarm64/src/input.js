@@ -25,7 +25,7 @@ window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 /* ---- touch: a floating stick under the left thumb, buttons on the right ---- */
 const TS={id:-1,ox:0,oy:0,x:0,y:0,btn:{},latch:{}};
 function touchInit(){const zone=document.getElementById('stickzone'),nub=document.getElementById('nub'),base=document.getElementById('stickbase');
- const woke=()=>{touchSeen=true;anyInput=true;lastDev='touch';document.body.classList.add('touch');audioWake()};
+ const woke=()=>{touchSeen=true;anyInput=true;lastDev='touch';if(!document.body.classList.contains('touch')){document.body.classList.add('touch');layout()}audioWake()};
  const mv=t=>{let dx=t.clientX-TS.ox,dy=t.clientY-TS.oy;const l=Math.hypot(dx,dy),mx=44;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.x=dx/mx;TS.y=dy/mx;nub.style.transform='translate('+dx+'px,'+dy+'px)'};
  const st=e=>{woke();for(const t of e.changedTouches){if(TS.id<0){TS.id=t.identifier;TS.ox=t.clientX;TS.oy=t.clientY;const rc=zone.getBoundingClientRect();base.style.left=(t.clientX-rc.left)+'px';base.style.top=(t.clientY-rc.top)+'px';base.classList.add('on');mv(t)}}e.preventDefault()};
  const move=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)mv(t);e.preventDefault()};
@@ -40,7 +40,7 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const h=HIT.find(h=>vx>=h.x&&vx<=h.x+h.w&&vy>=h.y&&vy<=h.y+h.h);
   if(h){if(h.on)TS.latch.a=true;else{h.set();snd(520,.04)}}else if(TAPANY.has(G.s))TS.latch.a=true;
   e.preventDefault()},{capture:true,passive:false});
- if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
+ if('ontouchstart' in window||navigator.maxTouchPoints>0){document.body.classList.add('touch');layout()}}
 const TAPANY=new Set(['story','how','super','report']);
 let HIT=[];
 function hitbox(x,y,w,h,on,set){HIT.push({x,y,w,h,on,set})}

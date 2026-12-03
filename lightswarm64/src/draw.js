@@ -39,7 +39,7 @@ function tile(x,y,w,h,on){r(on?'#ffd23f':'#14101e',x,y,w,h);r(on?'#fff3b0':'#1f2
 function hb(x,y,w,h,on,set){hitbox((x+MX)*HK,y*HK,w*HK,h*HK,on,set)}
 
 /* ---------- camera and light ---------- */
-const VIEWD=()=>clamp(84/(.483*GL3.asp),160,270);
+const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240);
 let camX=0,camZ=0;
 function lightField(k){ /* k: 0 = the dark, 1 = morning (the Guardian lit) */
  setLight([.32,.9,.42],mix3('#8890c8','#fff0d8',k),mix3('#48486e','#8a8478',k));const d=VIEWD();setFog(k>.5?'#506080':'#0a0826',d*lerp(.95,1.4,k),d*lerp(1.85,2.6,k))}
@@ -51,7 +51,7 @@ function ground(cx,cz,rx,rf,rb,clear){const i0=Math.floor((cx-rx)/64),i1=Math.fl
 function pool(x,z,rad,col,a){if(rad<1)return;mPush();mT(x,.6,z);mS(rad,1,rad);drawT(MESH.flat,{tex:TEXGLOW,c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function ringAt(x,z,rad,col,a,y){if(rad<.5||a<=0)return;mPush();mT(x,y||.9,z);mS(rad);drawT(MESH.ring,{c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function zig(pts,col,w){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],c=hex(col);ribbon([a[0],a[1]-w,a[2]],[a[0],a[1]+w,a[2]],[b[0],b[1]+w,b[2]],[b[0],b[1]-w,b[2]],c,c,c,c)}}
-const DIM=[.74,.7,.9];
+const DIM=[.86,.83,.96];
 
 /* ---------- the field ---------- */
 const A3={aT:9,prevA:0,hurt:9,py:[]};
