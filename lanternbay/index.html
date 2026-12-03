@@ -886,6 +886,7 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
  O('podmic',b=>{b.box(0,.02,0,.42,.04,.32,'#1c1c22');b.box(0,.36,0,.07,.68,.07,'#30303a');b.box(0,.66,.06,.2,.06,.2,'#ff2e88');b.sph(0,.82,.06,.15,.22,.15,6,4,'#1c1c22','#4a4a56')});
  O('podscr',b=>{b.box(0,0,0,3.2,2,.24,'#16161e','#26262e');b.box(0,0,.13,3,1.8,.04,'#0a0a12');b.box(0,.74,.16,3,.3,.04,'#ff2e88','#ff70b0');for(let i=0;i<4;i++){b.box(-.45,.3-i*.3,.16,1.8,.13,.03,'#e8e8f0');b.box(1.08,.3-i*.3,.16,.62,.13,.03,i%2?'#ff4a5a':'#b6ff00')}b.box(0,-1.06,0,3.3,.12,.34,'#ff2e88')});
  O('podpole',b=>{b.box(0,.5,0,1,1,1,'#30303a','#44444e')});
+ O('pump',b=>{b.box(0,.3,0,1,2.2,.7,'#d83030','#f05a50');b.box(0,.75,.36,.66,.5,.04,'#101418');b.box(0,.75,.385,.5,.12,.02,'#60ff90');b.box(0,1.48,0,1.1,.16,.8,'#f0f0f0');b.box(0,-.78,0,1.3,.08,1,'#3a3a40');b.box(.56,.3,.1,.12,.9,.12,'#202024');b.box(.62,-.1,.1,.2,.3,.2,'#ffd94d')});
  O('chairo',b=>{b.box(0,.6,0,1,.14,1,'#8a1c2c','#c03040');b.box(0,1.2,-.45,1,1.1,.14,'#8a1c2c','#c03040');for(const x of[-.4,.4])for(const z of[-.4,.4])b.box(x,.3,z,.12,.6,.12,'#28222c')});
  O('ad',b=>{b.box(0,0,0,2.6,1.6,.16,'#fff040','#ffffa0');b.box(0,.45,.1,2,.3,.05,'#e838a8');b.box(0,-.1,.1,1.6,.2,.05,'#181020');b.box(.95,.62,.12,.3,.3,.05,'#181020')});
  O('bello',b=>{b.cyl(0,-.6,0,1,.4,1.3,8,'#c8a020','#f8d030');b.sph(0,-.7,0,.3,.3,.3,5,3,'#ff3030');b.box(0,.8,0,.3,.3,.3,'#f8d030')});
@@ -905,7 +906,7 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
  O('thorn',b=>{b.xf(0,0,-.8,1.5708,0,0).cyl(0,0,0,.5,0,2.2,4,'#4a2c5c','#e8d8f8').rst()});
  O('wrap',b=>{b.xf(0,0,-1,1.5708,0,0).cyl(0,0,0,.6,.6,2,6,'#f0e0b0','#fff0d0').rst();b.sph(0,0,1,.55,.55,.3,5,3,'#c02030','#58c048')})}
 /* how a projectile / falling thing is drawn: [mesh, size, colour, glows, spins] */
-const FXS={screen:['@screen',9,null,0,0],stampo:['@stampo',9,null,0,0],toycar:['@toycar',3,null,0,0],cookie:['@cookie',3,null,0,2],chairo:['@chairo',7,null,0,0],ad:['@ad',5,null,0,1],bello:['@bello',3.4,null,0,2],coin:['@coin',2.2,null,0,2],cash:['@cash',2.4,null,0,1],button:['@button',6,null,0,0],sprout:['@sprout',.6,null,0,0],laser:['cube',[1.6,1.6,9],'#ff5070',1,0],water:['sph',[3.2,3.2,5],'#60b8f8',1,0],bullet:['cube',[1,1,3.4],'#ffd94d',1,0],heart:['@heart',3.2,null,0,1],star:['@star',3.4,null,0,2],
+const FXS={screen:['@screen',9,null,0,0],sheet:['@podscr',5,null,0,0],pump:['@pump',6,null,0,0],stampo:['@stampo',9,null,0,0],toycar:['@toycar',3,null,0,0],cookie:['@cookie',3,null,0,2],chairo:['@chairo',7,null,0,0],ad:['@ad',5,null,0,1],bello:['@bello',3.4,null,0,2],coin:['@coin',2.2,null,0,2],cash:['@cash',2.4,null,0,1],button:['@button',6,null,0,0],sprout:['@sprout',.6,null,0,0],laser:['cube',[1.6,1.6,9],'#ff5070',1,0],water:['sph',[3.2,3.2,5],'#60b8f8',1,0],bullet:['cube',[1,1,3.4],'#ffd94d',1,0],heart:['@heart',3.2,null,0,1],star:['@star',3.4,null,0,2],
  box:['@box',2.6,null,0,2],bottle:['@bottle',2.8,null,0,2],page:['@page',3,null,0,2],rock:['@rock',4.4,null,0,2],bubble:['sph',[1,1,1],'#bdeffb',1,0],thorn:['@thorn',2.6,null,0,0],
  arrow:['@arrow',3.2,null,0,0],wrap:['@wrap',2.4,null,0,2],slush:['sph',[2.6,2.6,2.6],'#2868f8',1,0],can:['@can',2.6,null,0,2],redline:['cube',[1.2,.5,10],'#ff2020',1,0],
  light:['sph',[3,3,3],'#fff3b0',1,0],crown:['@crown',9,null,0,1],bar:['@bar',9,null,0,0],cone:['@cone',8,null,0,0],tent:['@tent',10,null,0,0],glitch:['cube',[9,14,9],'#ff40c0',1,3],air:['sph',[3,3,3],'#e8f8ff',1,0],root:['@thorn',7,null,0,0]};
@@ -2400,8 +2401,8 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);
  /* handicap: Options sets each side's health in the modes where two sides sit down as equals */
  if(cfg.mode==='vs'||cfg.mode==='cpu'||cfg.mode==='team')FT.f.forEach((f,i)=>{f.max=Math.round(f.ch.hp*(SET['hc'+(i+1)]||100)/100)});roundReset()}
-function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.pod=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
- for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null,seat:0,pinT:0});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
+function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.pod=null;FT.ov=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
+ for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null,seat:0,pinT:0,rev:0,slowT:0});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
  announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset();if(FT.cfg.gc)gcReset();if(FT.cfg.team)teamReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
@@ -2426,7 +2427,7 @@ function reachOf(f,m){const sc=f.sc<1?f.sc+(1-f.sc)*.6:f.sc;return m.rch*((m.kic
 const NOIN=()=>({wx:0,wz:0,dn:false,g:false,x:false,y:false,b:false,gp:false,th:false,s1:false,s2:false,su:false,hx:false,hy:false,hb:false,cmb:null});
 /* HASBARA leaves you programmed for a while: the stick is backwards */
 const progd=f=>f.prog>FT.clk;
-function progIn(f,I){if(progd(f)){I.wx=-I.wx;I.wz=-I.wz}return I}
+function progIn(f,I){if(progd(f)||f.rev>FT.clk){I.wx=-I.wx;I.wz=-I.wz}return I}
 function readCtl(f,o,dt){const c=f.ctl;if(FT.phase!=='fight')return NOIN();if(c.type==='script')return c.fn(f,o);
  if(FT.tape&&f.ix===0)return NOIN();
  if(c.type==='cpu'){let I=aiThink(f,o,dt);if(FT.cfg.party)I=partyAi(f,o,I);return progIn(f,I)}
@@ -2542,7 +2543,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
  else if(st==='sp'){f.vx=f.vz=0;const sp=f.sp,K=sp.k,T=f.t;
   if(K==='shot'||K==='low'){if(!f.spDone&&T>=.26){f.spDone=1;fireShot(f,sp)}if(T>.6)f.st='idle'}
   else if(K==='shot3'){const n=sp.n3||3;if(f.spDone<n&&T>=.22+f.spDone*.12){f.spDone++;fireShot(f,sp)}if(T>.36+n*.12)f.st='idle'}
-  else if(K==='burst'){if(!f.spDone&&T>=.3){f.spDone=1;haz(f,{kind:'burst',r:28,life:.12,fx:sp.fx,m:{d:8,lv:'M',eff:'stag',stun:.75,push:40}});ringFx(f.x,8,f.z,34,f.ch.col,.35);glowFx(f.x,12,f.z,60,'#ffffff',.2);sfx('zap')}if(T>.72)f.st='idle'}
+  else if(K==='burst'){if(!f.spDone&&T>=.3){f.spDone=1;doBurst(f,o,sp)}if(T>.72)f.st='idle'}
   else if(K==='cloud'){if(!f.spDone&&T>=.3){f.spDone=1;haz(f,{kind:'cloud',x:f.x+s*24,z:f.z+c*24,r:18,life:3.4,tick:.45,fx:sp.fx,m:{d:3,lv:'M',stun:.24,push:10,gd:8}})}if(T>.62)f.st='idle'}
   else if(K==='pull'){if(!f.spDone&&T>=.28){f.spDone=1;const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz);f.rope=.28;f.ropeHit=false;
     if(vuln(o)&&d<66&&Math.abs(wrapA(Math.atan2(dx,dz)-f.yaw))<.42){const r=resolveHit(f,o,{d:6,lv:'M',eff:'stag',stun:.85,push:0},{x:f.x,z:f.z,melee:false,rem:.2,dmgK:f.ch.pow});
@@ -2553,7 +2554,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
     if(inFloor(S,nx,nz,5)){glowFx(f.x,10,f.z,30,f.ch.col,.3);f.x=nx;f.z=nz;const A=ANIM.get(f.id);if(A){A.x=nx;A.z=nz}}glowFx(f.x,10,f.z,30,f.ch.col,.3);f.vis=1;sfx('zap');startMove(f,'blink',o)}}}
  else if(st==='super'){f.vx=f.vz=0;if(!f.suDone&&f.t>=.85){f.suDone=true;doSuper(f,o)}if(f.t>(f.suEnd||1.4)){f.st='idle';f.vis=1}}
  else if(st==='out'||st==='ko'||st==='win'||st==='lose'||st==='intro'){f.vx=f.vz=0}}
-function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);f.x+=(f.vx+f.kx)*dt;f.z+=(f.vz+f.kz)*dt;if(f.st!=='out'){f.kx*=k;f.kz*=k}
+function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);if(f.slowT>FT.clk){f.vx*=.5;f.vz*=.5}f.x+=(f.vx+f.kx)*dt;f.z+=(f.vz+f.kz)*dt;if(f.st!=='out'){f.kx*=k;f.kz*=k}
  if(f.st==='air'||f.st==='out'||(f.y>0&&f.st!=='thrown')){f.vy-=GRAV*(FT.gk||1)*dt;f.y+=f.vy*dt;
   if(f.st==='out'){const gy=SLOOK[S.id].gy;if(f.y<-gy+1){f.y=-gy+1;f.vy=0;f.kx=f.kz=0;if(!f.splash){f.splash=1;const K2=SLOOK[S.id];sfx(K2.water||K2.lava?'splash':'thud');for(let i=0;i<3;i++)ringFx(f.x,-gy+2,f.z,20+i*14,K2.lava?'#ffa040':K2.water?'#c8f0ff':'#d8d0c0',.5+i*.15);spark(f.x,-gy+2,f.z,0,1,16,K2.lava?'#ffa040':'#c8f0ff')}}}
   else if(f.y<=0&&f.vy<0){f.y=0;f.vy=0;if(f.st==='air'){f.t=0;f.kx*=.35;f.kz*=.35;f.st=f.hp<=0?'ko':'down';sfx('thud');ringFx(f.x,.6,f.z,16,'#d8d0c0',.3);FT.shake=Math.max(FT.shake,2.6);gore(f,f.x,2,f.z,R(-1,1),R(-1,1),f.hp<=0?10:3)}}}}
@@ -2594,7 +2595,7 @@ function hazUpdate(dt){for(const h of FT.haz){const own=FT.f[h.own],vic=FT.f[1-h
   if(!on||(h.m.lv==='L'&&vic.y>3)||(K==='stamp'&&vic.y>16))continue;
   const src=h.sh==='b'||K==='burst'||K==='suck'?{x:own.x,z:own.z}:(K==='shot'||K==='stamp')?{x:h.x-h.vx*.05,z:h.z-h.vz*.05}:{x:h.x,z:h.z};
   const res=resolveHit(own,vic,h.m,Object.assign(src,{melee:false,rem:.12,dmgK:h.dmgK,super:h.super,neutral:h.neutral,any:K==='drop'||K==='rushx'||K==='cloud'||K==='wave'||K==='blast'}));h.hit=true;h.tk=h.tick||0;if(K==='shot')h.life=0;
-  if(res==='hit'){if(h.heal)own.hp=Math.min(own.max,own.hp+h.m.d*h.heal);if(h.pop)pop(h.pop,vic.x,28*vic.sc,vic.z,'#ffd94d',1.1)}}
+  if(h.onHit)h.onHit(res,vic);if(res==='hit'){if(h.heal)own.hp=Math.min(own.max,own.hp+h.m.d*h.heal);if(h.pop)pop(h.pop,vic.x,28*vic.sc,vic.z,'#ffd94d',1.1)}}
  for(const h of FT.haz)if(!(h.delay>0||h.life>0)&&(h.chr||(h.fall&&h.fall.chr)))ANIM.delete('hz'+h.hid);
  FT.haz=FT.haz.filter(h=>h.delay>0||h.life>0)}
 function hazDraw(){for(const h of FT.haz){const own=FT.f[h.own],vic=FT.f[1-h.own],t=time,K=h.kind;
@@ -3056,6 +3057,151 @@ function drawPod(C){const t=C.t,P=FT.pod,S=C.S,o=C.o,f=C.f;
   let k=0;W.slice(0,3).forEach((l,i)=>{const s=l.slice(0,Math.max(0,n-k));k+=l.length+1;if(s)text(s,nx,y0+12+i*(sz===2?15:11),sz,'#ffffff',null)})}
  if(t>1&&t<C.vt)rtext('{a} SKIP',VW-10,VH-12,1,'#6a6480')}
 /* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — the shout and flash specials, one each
+   Twenty-three specials used to be the same move: a ring round the fighter
+   that staggers. Each now does its own thing. The names are the fighters'
+   (from their games and the show, as listed in the README); what each one
+   does is new for this game.
+   ===================================================================== */
+const FWD=f=>[Math.sin(f.yaw),Math.cos(f.yaw)];
+/* a hit area: at the fighter (ring) or out in front (cone) */
+function bxHit(f,o,a){const[s,c]=FWD(f),fw=a.fw||0;return haz(f,Object.assign({kind:'burst',nomark:1,x:f.x+s*fw,z:f.z+c*fw,r:a.r||28,life:.12,fx:a.fx},a.h||{},{m:Object.assign({d:8,lv:'M',eff:'stag',stun:.75,push:40},a.m),onHit:a.on}))}
+/* a spray of particles out in front */
+function bxSpray(f,n,col,spd,spread,y){const[s,c]=FWD(f),a0=Math.atan2(s,c);for(let i=0;i<n;i++){const a=a0+R(-spread,spread),v=R(.6,1)*spd;FT.fx.push({k:'s',x:f.x+s*6,y:(y||12)*f.sc,z:f.z+c*6,vx:Math.sin(a)*v,vy:R(-10,40),vz:Math.cos(a)*v,t:R(.25,.45),t0:.45,c:col,s:R(3,6)})}}
+function bxWord(f,txt,col){const[s,c]=FWD(f);pop(txt,f.x+s*16,24*f.sc,f.z+c*16,col||'#ffffff',1.1)}
+const hit=r=>r==='hit';
+const BX={
+ /* Will: the flash goes off in their face. They can't see where they're going for a second. */
+ 'SELFIE FLASH'(f,o){sfx('zap');glowFx(f.x,14,f.z,150,'#ffffff',.3);bxSpray(f,18,'#ffffff',170,.5,16);
+  bxHit(f,o,{fw:14,r:20,m:{d:6,stun:.5,push:20},on:(r,v)=>{if(hit(r)){v.rev=FT.clk+1.4;pop('BLINDED',v.x,30,v.z,'#ffffff',1)}}})},
+ /* Mama: it comes out of her like a weather front, straight ahead, and you stop where you are. */
+ 'MOM VOICE'(f,o){sfx('zap');bxSpray(f,26,'#ff90b0',200,.38,14);bxWord(f,'HEY.','#ff90b0');FT.shake=Math.max(FT.shake,3);
+  bxHit(f,o,{fw:22,r:20,m:{d:6,stun:1.15,push:10}})},
+ /* Nexx: a ring light. Hitting someone with it is content: meter. */
+ 'CONTENT'(f,o){sfx('zap');for(let i=0;i<3;i++)ringFx(f.x,10+i*5,f.z,16+i*3,'#fff6d0',.45);glowFx(f.x,16,f.z,50,'#fff6d0',.3);
+  bxHit(f,o,{r:24,m:{d:7,stun:.6,push:60},on:(r,v)=>{if(hit(r)){f.meter=Math.min(100,f.meter+15);pop('+CONTENT',f.x,32,f.z,'#fff6d0',1)}}})},
+ /* Byron: forty feet of shouting. A huge ring that hardly hurts and moves you a long way. */
+ 'IDIOTS.'(f,o){sfx('big');FT.shake=Math.max(FT.shake,4);for(let i=0;i<3;i++)ringFx(f.x,4+i*8,f.z,30+i*12,'#e8e0c8',.5);bxWord(f,'IDIOTS.','#e8e0c8');
+  bxHit(f,o,{r:44,m:{d:5,stun:.45,push:190,eff:'push'}})},
+ /* Ruby: a stamp. Low, close, and it puts you on the floor. */
+ 'NO NAP!'(f,o){sfx('thud');FT.shake=Math.max(FT.shake,4);ringFx(f.x,.8,f.z,22,'#ffb0d0',.4);spark(f.x,2,f.z,0,1,14,'#ffb0d0');
+  bxHit(f,o,{r:20,m:{d:7,lv:'L',eff:'kd',push:40}})},
+ /* The Elder: once he starts the story, you slow right down. */
+ 'BACK IN MY DAY'(f,o){sfx('zap');ringFx(f.x,10,f.z,30,'#d8b878',.7);glowFx(f.x,12,f.z,70,'#d8b878',.4);bxWord(f,'BACK IN MY DAY...','#d8b878');
+  bxHit(f,o,{r:32,m:{d:4,stun:.3,push:10,eff:null},on:(r,v)=>{if(hit(r)||r==='block'){v.slowT=FT.clk+2.2;pop('SLOWED',v.x,30,v.z,'#d8b878',1)}}})},
+ /* Gvir: a shove straight ahead that clears the room. */
+ 'WE ARE IN CHARGE HERE'(f,o){sfx('zap');bxSpray(f,20,'#c8c8d8',230,.3,12);bxWord(f,'MOVE.','#c8c8d8');
+  bxHit(f,o,{fw:20,r:18,m:{d:7,stun:.4,push:240,eff:'push'}})},
+ /* Zeke: it works on his machine, so for half a second nothing touches him. */
+ 'WORKS ON MY MACHINE'(f,o){sfx('gi');f.dome=Math.max(f.dome||0,.65);ringFx(f.x,10,f.z,18,'#80ffb0',.6);pop('WORKS FOR ME',f.x,30*f.sc,f.z,'#80ffb0',1);
+  bxHit(f,o,{r:22,m:{d:5,stun:.45,push:70}})},
+ /* June: a slap. Close, ahead of her, and down you go. */
+ 'JUNE IS NOT HAVING IT'(f,o){sfx('big');bxSpray(f,10,'#f8e0a0',150,.5,14);
+  bxHit(f,o,{fw:12,r:14,m:{d:10,stun:.4,push:80,eff:'kd'}})},
+ /* Beef: he just looks at you. It is worse than it sounds: your stick goes backwards for a bit. */
+ 'THE LONG LOOK'(f,o){sfx('zap');bxWord(f,'...','#ffffff');later(.25,()=>{if(FT.phase!=='fight')return;const[s,c]=FWD(f);for(let i=1;i<6;i++)glowFx(f.x+s*i*9,14,f.z+c*i*9,10,'#ffe080',.35)});
+  bxHit(f,o,{fw:30,r:22,h:{delay:.25,d0:.25},m:{d:3,stun:.3,push:0,eff:null},on:(r,v)=>{if(hit(r)||r==='block'){v.rev=FT.clk+1.6;pop('UNEASY',v.x,30,v.z,'#ffe080',1)}}})},
+ /* Lil Cache: arcs to you from anywhere close, then you buzz. */
+ 'BZZT'(f,o){sfx('zap');const d=Math.hypot(o.x-f.x,o.z-f.z);glowFx(f.x,12,f.z,30,'#80e0ff',.3);if(d<70){haz(f,{kind:'ray',from:[f.x,14*f.sc,f.z],life:.25,nomark:1,m:null,col:[.5,.9,1]});spark(o.x,12,o.z,0,1,14,'#80e0ff')}
+  haz(f,{kind:'burst',x:o.x,z:o.z,r:d<70?8:0,life:.1,m:{d:7,lv:'M',eff:'stag',stun:.9,push:10}})},
+ /* Mayor Glenn: next question. He shoves you off and you end up facing the wrong way. */
+ 'NEXT QUESTION'(f,o){sfx('zap');bxSpray(f,12,'#d8c068',190,.4,14);bxWord(f,'NEXT QUESTION.','#d8c068');
+  bxHit(f,o,{fw:16,r:18,m:{d:5,stun:.5,push:200,eff:'push'},on:(r,v)=>{if(hit(r))v.yaw+=Math.PI}})},
+ /* Trish: the loudest thing in the bay. Straight ahead, long stun, the screen shakes. */
+ 'INSIDE VOICE'(f,o){sfx('big');FT.shake=Math.max(FT.shake,7);bxSpray(f,30,'#ff8040',240,.42,14);bxWord(f,'INSIDE VOICE!','#ff8040');
+  bxHit(f,o,{fw:24,r:22,m:{d:7,stun:.95,push:60}})},
+ /* Volt: he films it. If it lands it is a clip, and a clip is meter. */
+ 'FILMING IT'(f,o){sfx('zap');glowFx(f.x,14,f.z,40,'#ff4060',.3);
+  bxHit(f,o,{fw:14,r:18,m:{d:6,stun:.55,push:40},on:(r,v)=>{if(hit(r)){f.meter=Math.min(100,f.meter+20);pop('CLIPPED',v.x,30,v.z,'#ff4060',1)}}})},
+ /* Big Merv: a warm patch round him that keeps hurting while you stand in it. */
+ 'JUST WANTS TO BE WARM'(f,o){sfx('zap');glowFx(f.x,8,f.z,80,'#ff9040',.6);
+  haz(f,{kind:'cloud',x:f.x,z:f.z,r:24,life:1.7,tick:.3,fx:'heat',m:{d:2.4,lv:'M',stun:.25,push:20}})},
+ /* Officer Todd: HALT. You stop. That is the whole move, and it lasts. */
+ 'HALT'(f,o){sfx('gi');bxWord(f,'HALT.','#a8d0ff');bxSpray(f,12,'#a8d0ff',180,.3,16);
+  bxHit(f,o,{fw:18,r:18,m:{d:3,stun:1.35,push:0},on:(r,v)=>{if(hit(r))ringFx(v.x,12,v.z,12,'#a8d0ff',1.2)}})},
+ /* Pappy: he can't hear you, so he says it louder. A short push. */
+ 'SPEAK UP'(f,o){sfx('zap');bxSpray(f,14,'#e8d8b0',170,.45,12);bxWord(f,'WHAT?','#e8d8b0');
+  bxHit(f,o,{fw:14,r:18,m:{d:7,stun:.5,push:120,eff:'push'}})},
+ /* Kyron: straight ahead into the mic, then he moves on. */
+ 'IDIOT. NEXT.'(f,o){sfx('big');bxSpray(f,20,'#ff5050',220,.32,14);bxWord(f,'NEXT.','#ff5050');
+  bxHit(f,o,{fw:20,r:18,m:{d:9,stun:.4,push:160,eff:'push'}})},
+ /* Saphhy: HI. Nobody can hit a baby who just said hi. She gets a little health back. */
+ 'HI.'(f,o){sfx('gi');f.hp=Math.min(f.max,f.hp+6);pop('+6',f.x,26*f.sc,f.z,'#80ff90',.9);for(let i=0;i<6;i++)glowFx(f.x+R(-8,8),16+R(0,8),f.z+R(-8,8),8,'#ffb0d0',.6);
+  bxHit(f,o,{r:22,m:{d:0,stun:.7,push:20,eff:'stag'},on:(r,v)=>{if(hit(r))pop('AWW',v.x,30,v.z,'#ffb0d0',1)}})},
+ /* Vexa: she yawns and you get sleepy. */
+ 'A YAWN'(f,o){sfx('zap');for(let i=0;i<5;i++)glowFx(f.x+R(-10,10),14+i*3,f.z+R(-10,10),14,'#b0a8ff',.8);
+  bxHit(f,o,{r:30,h:{delay:.2,d0:.2},m:{d:4,stun:1.05,push:0},on:(r,v)=>{if(hit(r))pop('ZZZ',v.x,30,v.z,'#b0a8ff',1.2)}})},
+ /* Gilded Kael: THE ROAR, in gold, straight ahead. */
+ 'THE ROAR'(f,o){sfx('big');FT.shake=Math.max(FT.shake,6);bxSpray(f,34,'#ffd860',260,.45,14);glowFx(f.x,14,f.z,70,'#ffd860',.4);
+  bxHit(f,o,{fw:24,r:24,m:{d:10,stun:.4,push:200,eff:'launch'}})},
+ /* Edric: NEXT. and the stamp comes down on you. */
+ 'NEXT.'(f,o){sfx('zap');bxWord(f,'NEXT.','#d8d0b8');sDrop(f,o.x,o.z,.35,{track:1,lock:.12,r:12,super:0,fall:{fx:'stampo',sc:.9,t:.25,spd:400},boom:'big',m:{d:9,stun:.6,push:30,eff:'stag',chip:.2}})},
+ /* Bobby: the spreadsheet comes down in front of you and shoves you back. */
+ 'SPREADSHEET. NOW.'(f,o){sfx('zap');const[s,c]=FWD(f),x=f.x+s*18,z=f.z+c*18;FT.fx.push({k:'o',fx:'sheet',sc:1,x,z,yaw:f.yaw+Math.PI,t:.7,t0:.7});
+  bxHit(f,o,{fw:20,r:16,m:{d:7,stun:.5,push:210,eff:'push'}})}};
+function doBurst(f,o,sp){const X=BX[sp.n];if(X){X(f,o,sp);return}
+ haz(f,{kind:'burst',r:28,life:.12,fx:sp.fx,m:{d:8,lv:'M',eff:'stag',stun:.75,push:40}});ringFx(f.x,8,f.z,34,f.ch.col,.35);glowFx(f.x,12,f.z,60,'#ffffff',.2);sfx('zap')}
+/* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — four supers restaged
+   AIR IS FREE (Gas Guy), FIRST LIGHT (The Elder), GOING LIVE (Nexx) and
+   THERE IS ALWAYS ONE MORE (The Algorithm) were rings and beams like
+   everyone else's. Each is now its own scene, played in the fight with
+   the screen dressed over it. The super names and the fighters' lines are
+   theirs; the staging, the chat handles and the chat lines are new.
+   ===================================================================== */
+function ovSet(k,f,o,T,x){FT.ov=Object.assign({k,f,o,t0:FT.clk,T},x||{})}
+let OVC=null;function ovCanvas(){if(!OVC){OVC=document.createElement('canvas')}const w=Math.ceil(VW),h=Math.ceil(VH);if(OVC.width!==w||OVC.height!==h){OVC.width=w;OVC.height=h}return OVC}
+
+/* AIR IS FREE: a pump comes up beside you, the hose goes on, you fill up, and you pop. */
+SUPERS.gasguy=function(f,o){f.suEnd=2.9;callout(f,'AIR IS FREE.');const a=dirTo(f,o),side=a+1.5708,px=o.x+Math.sin(side)*15,pz=o.z+Math.cos(side)*15,b0=o.psc||1;
+ FT.fx.push({k:'o',fx:'pump',sc:1.8,x:px,z:pz,yaw:side+Math.PI,t:2.4,t0:2.4,rise:1});sfx('thud');
+ sDrop(f,o.x,o.z,.25,{track:1,lock:.05,r:16,nomark:1,boom:'soft',m:{d:3,stun:1.9,push:0,eff:'stag'}});
+ let n=0;for(let i=0;i<30;i++)later(.3+i*.05,()=>{if(o.st==='stag'||o.st==='hit'){n++;o.psc=b0*(1+Math.min(1,n/30)*.85)+Math.sin(n*1.7)*.03;for(let j=0;j<2;j++)FT.fx.push({k:'s',x:px,y:12,z:pz,vx:(o.x-px)*R(2.5,4),vy:R(0,20),vz:(o.z-pz)*R(2.5,4),t:.25,t0:.25,c:'#e8f8ff',s:R(2,4)})}});
+ [.6,.95,1.3,1.65].forEach((t,i)=>sDrop(f,o.x,o.z,t,{track:1,lock:.02,r:16,nomark:1,boom:'soft',col:[.9,.97,1],pop:'PSSSH',m:{d:3,stun:.6,push:0,eff:null}}));
+ later(1.85,()=>{o.psc=b0});sDrop(f,o.x,o.z,1.85,{track:1,lock:.02,r:18,nomark:1,boom:'big',col:[.9,.97,1],pop:'TWO STARS.',m:{d:15,push:230,eff:'launch'}});
+ later(1.86,()=>{glowFx(o.x,14,o.z,70,'#ffffff',.3);spark(o.x,14,o.z,0,1,26,'#e8f8ff',1.6);sfx('boom')})};
+
+/* FIRST LIGHT: the lights go out. He lifts the lantern. It comes down on you. */
+SUPERS.elder=function(f,o){f.suEnd=3;ovSet('dark',f,o,2.8);callout(f,'WHEN I WAS YOUR SIZE THIS WAS ALL DARK.');sfx('sup');
+ sDrop(f,o.x,o.z,.2,{track:1,lock:.05,r:18,nomark:1,boom:'soft',m:{d:2,stun:1.7,push:0,eff:'stag'}});
+ for(let i=0;i<6;i++)later(.5+i*.08,()=>glowFx(f.x,22*f.sc+i*3,f.z,22,'#ffe8a0',.5));
+ [1.1,1.3,1.5].forEach(t=>sDrop(f,o.x,o.z,t,{track:1,lock:.02,r:16,nomark:1,boom:'soft',col:[1,.92,.6],m:{d:3.5,stun:.5,push:0,eff:null}}));
+ later(1.05,()=>{FT.ov&&(FT.ov.lit=FT.clk);callout(f,'THE LIGHT REMEMBERS.')});
+ sDrop(f,o.x,o.z,1.8,{track:1,lock:.05,r:20,nomark:1,boom:'nuke',col:[1,.92,.6],pop:'FIRST LIGHT',m:{d:17,push:130,eff:'launch'}})};
+
+/* GOING LIVE: the stream light locks on and the whole thing is on his phone, with chat. */
+const NXCHAT=['W','FIRST','GOJI WRAP CODE??','RATIO','HE DOES NOT WALK ANYWHERE','LINK??','CLIP THAT','HOODIE DROP WHEN','NO WAY','SEND IT'];
+SUPERS.nexx=function(f,o){f.suEnd=2.6;ovSet('live',f,o,2.6,{v:400,hearts:[],chat:[]});callout(f,'THIS IS CONTENT.');
+ sBeam(f,{r:7,life:1.6,tick:.17,turn:1.6,col:[.4,.95,1],pop:'LIKE',m:{d:4.6,push:40},onHit:r=>{const L=FT.ov;if(!L||L.k!=='live')return;L.v+=r==='hit'?R(900,2400)|0:R(100,300)|0;for(let i=0;i<4;i++)L.hearts.push({t:FT.clk,x:R(-8,8),c:i%2?'#ff4060':'#ff90b0'})}});
+ for(let i=0;i<8;i++)later(.15+i*.28,()=>{const L=FT.ov;if(L&&L.k==='live')L.chat.push(i===3?['NEXX','LINK IN BIO.']:i===6?['NEXX','FOUR HUNDRED UNREAD. YOU ARE ONE OF THEM.']:['@'+['goji','wrapz','unread','hoodie','fan','clip','bay','w'][i]+(i*37%90+10),NXCHAT[(i*3+(FT.round||0))%NXCHAT.length]])})};
+
+/* THERE IS ALWAYS ONE MORE: the screen turns into the feed. Every hit is another video. */
+SUPERS.algo=function(f,o){f.suEnd=3.1;ovSet('feed',f,o,3.1,{n:0});callout(f,'NOBODY LEAVES. THERE IS ALWAYS ONE MORE.');
+ for(let i=0;i<7;i++)sWave(f,.3+i*.36,{spd:150+i*14,col:i%2?'#ff40c0':'#40f0ff',follow:1,heal:.8,pop:i===6?'ONE MORE':'',onHit:r=>{if(FT.ov&&FT.ov.k==='feed'&&r==='hit')FT.ov.n++},
+  m:i===6?{d:9,push:150,eff:'launch'}:{d:4.2,push:40,stun:.3}})};
+
+/* the screen over the fight */
+function drawOv(){const L=FT.ov;if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.phase==='replay'){FT.ov=null;return}const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
+ if(L.k==='dark'){const c=ovCanvas(),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.fillStyle='rgba(4,3,10,'+(.9*fin)+')';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-out';
+  const hole=(x,y,r)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.8)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,6.2832);g.fill()};
+  const p=project(L.f.x,18*L.f.sc,L.f.z);if(p)hole(p.x,p.y,34+6*Math.sin(e*5));
+  if(L.lit){const k=Math.min(1,(FT.clk-L.lit)*2),q=project(L.o.x,10,L.o.z),top=project(L.o.x,120,L.o.z);if(q){hole(q.x,q.y,30+40*k);if(top)for(let i=0;i<6;i++)hole(lerp(top.x,q.x,i/5),lerp(top.y,q.y,i/5),14+16*k)}}
+  g.globalCompositeOperation='source-over';hx.drawImage(c,0,0,VW,VH);
+  if(L.lit){const q=project(L.o.x,10,L.o.z),top=project(L.o.x,140,L.o.z);if(q&&top){hx.globalAlpha=.25*fin;hx.fillStyle='#ffe8a0';const w=30;hx.beginPath();hx.moveTo(top.x-w*.4,top.y);hx.lineTo(top.x+w*.4,top.y);hx.lineTo(q.x+w,q.y);hx.lineTo(q.x-w,q.y);hx.fill();hx.globalAlpha=1}}
+  return}
+ if(L.k==='live'){const w=Math.min(VW*.42,VH*.62),h=VH-24,x=cx-w/2,y=12;hx.globalAlpha=fin;
+  r('rgba(6,4,12,.82)',0,0,x-4,VH);r('rgba(6,4,12,.82)',x+w+4,0,VW-x-w-4,VH);r('#1a1a22',x-4,y-4,4,h+8);r('#1a1a22',x+w,y-4,4,h+8);r('#1a1a22',x-4,y-4,w+8,4);r('#1a1a22',x-4,y+h,w+8,4);
+  r('#ff2040',x+6,y+6,34,13);text('LIVE',x+23,y+7,1,'#ffffff',null,'center');r('rgba(0,0,0,.55)',x+44,y+6,58,13);text('\u{1F441} '+Math.round(L.v).toLocaleString('en-US'),x+48,y+7,1,'#ffffff',null);
+  L.v+=R(3,12);hx.drawImage(PORT[L.f.ch.id],x+w-26,y+4,20,20);
+  for(const hh of L.hearts){const u=(FT.clk-hh.t)/1.2;if(u>1)continue;const hx0=x+w-18+hh.x+Math.sin(u*9+hh.x)*5,hy=y+h-60-u*120;hx.globalAlpha=fin*(1-u);text('♥',hx0,hy,2,hh.c,null,'center')}hx.globalAlpha=fin;
+  L.chat.slice(-5).forEach((m,i,A)=>{const yy=y+h-14-(A.length-1-i)*13;r('rgba(0,0,0,.45)',x+4,yy-2,w*.78,12);sqText(m[0]+'  '+m[1],x+8,yy,1,w*.74,m[0]==='NEXX'?'#80f0ff':'#ffffff')});
+  hx.globalAlpha=1;return}
+ if(L.k==='feed'){const cw=Math.min(150,VW*.3),ch=VH*.78,gap=10,y0=(VH-ch)/2,scroll=(e*90)%(ch+gap);hx.globalAlpha=fin;r('rgba(10,0,20,.55)',0,0,VW,VH);
+  for(const col of[-1,1]){const x=cx+col*(cw+gap)-cw/2;for(let j=-1;j<2;j++){const yy=y0+j*(ch+gap)-scroll*col;r('#120818',x-2,yy-2,cw+4,ch+4);r('#1e0c2a',x,yy,cw,ch);const pi=PORT[L.o.ch.id];if(pi)hx.drawImage(pi,x+cw/2-40,yy+ch*.25,80,80);
+    fitText(['ONE MORE','RECOMMENDED FOR YOU','THEY ALWAYS SCROLL BACK.','AUTOPLAY: ON'][(j+2+(col>0?2:0))%4],x+cw/2,yy+ch*.62,2,cw-10,'#ff60d0','center');r('#40f0ff',x+6,yy+ch-12,(cw-12)*((e*.7+j*.3+col)%1),3)}}
+  const x=cx-cw/2;r('#ff40c0',x-3,y0-3,cw+6,2);r('#ff40c0',x-3,y0+ch+1,cw+6,2);r('#ff40c0',x-3,y0-3,2,ch+6);r('#ff40c0',x+cw+1,y0-3,2,ch+6);
+  ctext('WATCH TIME: '+(4000+L.n*67).toLocaleString('en-US')+' HRS',8,2,'#40f0ff');if(L.n)ctext('ONE MORE x'+L.n,VH-22,3,'#ff60d0');hx.globalAlpha=1}}
+/* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */
 /* ---------- the CPU ---------- */
@@ -3334,7 +3480,7 @@ function drawFightHud(){if(!FT.f.length)return;const cx=VW/2,bw=cx-30,train=FT.c
  if(train&&!G.pause){ctext('{start}: MOVE LIST, COMBO TRIALS, DUMMY SETTINGS',VH-28,1,'#a8a0c0');trialHud();tapeHud()}
  if(FT.cfg.party&&FT.phase!=='intro'&&!FT.cine)partyHud();if(FT.hzL&&!FT.cine){hx.globalAlpha=Math.min(1,FT.hzL.t*2);ctext(FT.hzL.txt,62,2,(time*6|0)%2?'#ff7a6b':'#ffd94d');hx.globalAlpha=1}if(FT.phase==='replay'&&(time*2|0)%2)text('REPLAY',14,62,3,'#ff4a4a');
  if(FT.cfg.gc&&!FT.cine)gcHud();if(FT.cfg.team)teamHud();if(FT.cfg.mode==='tour'&&!FT.cine)tourHud();
- narrHud();if(FT.cine)drawCine()}
+ if(!FT.cine)drawOv();narrHud();if(FT.cine)drawCine()}
 
 /* HASBARA's screens, after Knockout's: the command desk, then the mind. The words on the screens are Knockout's
    (IDF HASBARA DESK, TARGET, THREAD, TALKING PTS, POSTING..., SHIFTING, SENT!, WAIT..., WHO IS THE BAD GUY?,
