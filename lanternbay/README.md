@@ -1,10 +1,10 @@
 # Pocket Lantern vs Mistake Bay
 
-A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 38 fighters, 12 stages, two players on one screen.
+A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters, 12 stages, two players on one screen.
 
 Open `index.html`. It is one file with no downloads and no server.
 
-Nothing is sanitized. King Bibi fights with RED LINE, IRON DOME and WAR CRIMINAL. Will's super is HASBARA. The Mistake Bay cast say their lines from the show word for word, the dirty ones included.
+Nothing is sanitized. King Bibi fights with RED LINE, IRON DOME and WAR CRIMINAL. Will's super is HASBARA, with the IDF HASBARA DESK on the screen. Bobby Screwdriver and Byron Pains are in, under their own names. Brick calls you a J. The Mistake Bay cast say their lines from the show word for word, the dirty ones included.
 
 ## How it plays
 
@@ -18,8 +18,14 @@ It plays like a weapon-based arena fighter: an open floor, 8-way run, and ring o
 - **Ring out.** Open edges are open: knock someone off and the round is over. You cannot walk off by yourself. Walls stop you and hurt.
 - **Guard gauge.** Block too much and your guard breaks.
 - **Specials** are two per fighter and recharge. The **super** needs a full meter.
-- **Every fighter has their own move set.** 16 named moves each, picked to suit them, and no two fighters share a set: Louie bites, pounces and tail-whips; Big Merv belly-flops and shell-slams; Corbin fights with kisses and hip checks; Ben Gvir's moves are named only with words from his two lines. Strings still start X X X, Y Y, B B, and a direction plus a button gives a different move. Down + Y launches, Down + X and Down + B hit low. The pause menu shows the move list for whoever you are playing.
+- **Every fighter has their own move set and their own weapon.** 20 named moves each and a taunt, picked to suit them. No two fighters share a set, and no two carry the same weapon: Beef has his second favorite sock, Kyron Strains swings the table, Saphhy has Brick's visor. Ben Gvir's moves are named only with words from his two lines. The pause menu shows the list for whoever you are playing.
+  - Strings start X X X, Y Y, B B. A direction plus a button is a different move. Down + Y launches; Down + X and Down + B hit low.
+  - **Run** at them (hold toward) and press any attack for a running attack.
+  - **Two buttons together** (X+Y, Y+B, X+B) are three bigger moves each.
+  - **Hold guard and press Y** to taunt. It says one of their lines, builds a little meter and leaves you open.
 - **Every super is its own scene.** No two work the same way. Some can be blocked, some come from behind, some are there to shove you off the stage. A blocked super still chips.
+- **HASBARA** is its own thing. Will sits at the command desk, the target goes on the middle screen, the thread is posted, and the other fighter's mind flips: WHO IS THE BAD GUY? They hit themselves, which cannot be blocked, and five King Bibis march through. After that they stay **PROGRAMMED** for ten seconds: their stick is backwards, their hits are weaker, and talking points come out of them.
+- **The J.** Brick and Marcus call you a J when they land something big, when they taunt and when they win. Zeke, Mort and the Mayor answer back.
 
 ## Controls
 
@@ -56,7 +62,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | WILL | SELFIE STICK | MAZEL TOV LASER, SELFIE FLASH / **HASBARA** | ZEKE | MECHANICAL KEYBOARD | SHIP IT, WORKS ON MY MACHINE / **PATCH NOTES** |
 | ERIN | GARDEN RAKE | TOWEL WHIP, HIDE AND SEEK / **SPROUT STAMPEDE** | JUNE | CAST IRON SKILLET | GO WATER YOURSELF, JUNE IS NOT HAVING IT / **COUNTY ZUCCHINI** |
 | MARCUS | PIPE WRENCH | DAB CLOUD, HYDRO JET / **THE FINAL BET** | BRICK | THE PLUNGER | RIP A DAB, DRAIN SNAKE / **LAZY RIVER** |
-| LOUIE | TEETH | ZOOM ZOOM ZOOM, TURBO ZOOM / **JUDGEMENT** | BEEF | TEETH | ZOOMIES, THE LONG LOOK / **PATE TIME** |
+| LOUIE | TEETH | ZOOM ZOOM ZOOM, TURBO ZOOM / **JUDGEMENT** | BEEF | SECOND FAVORITE SOCK | ZOOMIES, THE LONG LOOK / **PATE TIME** |
 | LIL BOTTIE | GOLD MIC | CLANKER GUNS, CHAIN STUN / **NUKE THE DATA CENTER** | LIL CACHE | MIC STAND | BZZT, IT IS NOT STEALING. IT IS TRAINING. / **THE BIG RED BUTTON** |
 | KING BIBI | SCEPTER | RED LINE, IRON DOME / **WAR CRIMINAL** | MAYOR GLENN | RIBBON SCISSORS | TEMPORARILY, NEXT QUESTION / **THE GOOSE PROBLEM** |
 | MAMA | DIAPER BAG | BOTTLE TOSS, MOM VOICE / **RUBY TEMPER TANTRUM** | TRISH | CAR SEAT | SNACKS, INSIDE VOICE / **DON'T MAKE ME TURN THIS AROUND** |
@@ -65,13 +71,15 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | GAS GUY | PUMP NOZZLE | TWO STARS, PUMP FOUR / **AIR IS FREE** | VERN | SQUEEGEE | BLUE, TWO STARS / **WOULD NOT RECOMMEND** |
 | NEXX | TRIPOD | GOJI WRAP, CONTENT / **GOING LIVE** | VOLT | RING LIGHT | HOODIE DROP, FILMING IT / **FOUR HUNDRED UNREAD** |
 | RANGER | TRAIL AXE | TRAIL MARKER, PATROL / **OLD STONES** | HANK | STOP SIGN | BOULDER, ROAD CLOSED / **OLD STONES HUM AT NIGHT** |
-| SCOUT | SPYGLASS | FIELD NOTE, SOMETHING'S WATCHING / **THE CATALOGUE** | PIPER | BUG NET | WRITING THAT DOWN, CAUGHT ONE / **FIELD NOTES** |
-| OLD THORNBACK | CLAWS | THORN VOLLEY, SHELL UP / **OLD ROOTS** | BIG MERV | CLAWS | JUST WANTS TO BE WARM, SHELL / **HELLO, SMALL ONES** |
-| THE DROWNED KING | TRIDENT | BUBBLE, UNDERTOW / **THE CROWN COMES DOWN** | KING SOGGY | POOL NOODLE | I DRANK YOUR LAKE, UNDERTOW / **FORGOT HE COULD STAND** |
-| BEN GVIR | FLASHLIGHT | WE ARE IN CHARGE HERE, REMEMBER THAT / **THE LANDLORDS** | OFFICER TODD | FLASHLIGHT | HALT, I THINK / **MAYOR'S ORDERS** |
+| OLD THORNBACK | CLAWS | THORN VOLLEY, SHELL UP / **OLD ROOTS** | BIG MERV | FLIPPERS | JUST WANTS TO BE WARM, SHELL / **HELLO, SMALL ONES** |
+| BEN GVIR | BATON | WE ARE IN CHARGE HERE, REMEMBER THAT / **THE LANDLORDS** | OFFICER TODD | FLASHLIGHT | HALT, I THINK / **MAYOR'S ORDERS** |
 | THE ELDER | CANE | OLD STORY, BACK IN MY DAY / **FIRST LIGHT** | PAPPY | WALKER | SPEAK UP, OLD STORY / **THREE TENTS AND A DREAM** |
-| BESSIE | FLIPPERS | TAIL SPLASH, DIVE / **THE DEEP END** | LINDA | HANDBAG | LEFT ON READ, SPLASH / **DIVORCED. THRIVING.** |
 | THE ORACLE | HOURGLASS STAFF | FORESIGHT, ON TIME / **YOUR HOUR IS UP** | MORT THE ORACLE | POCKET WATCH | I KNEW YOU'D SAY THAT, EIGHT SECONDS AGO / **NEVER ONCE LATE** |
+| KAEL BRENNICK | VALVE RAM | HOOK LINE, SHAFT DROP / **ELEVEN** | EDRIC SORREL | THE STAMP | I'M EARLY. YOU'RE HIGH., NEXT. / **THE STAMP COMES DOWN** |
+| BOBBY SCREWDRIVER | A SCREWDRIVER | READ ME YOUR TRANSACTIONS., SPREADSHEET. NOW. / **THE SCREWDRIVER PODCAST** | BOBBY RATCHET | A RATCHET | SIT. OTHER CHAIR., NEXT CALLER. / **THE RATCHET REPORT** |
+| BYRON PAINS | BOOM ARM MIC | IDIOTS., RATIO? IDIOT. / **I'M FORTY FEET TALL.** | KYRON STRAINS | THE TABLE | IDIOT. NEXT., LOW VALUE. / **STALE & UNFIT** |
+| RUBY | TOY CAR | MINE!, NO NAP! / **WAAAAAAH!** | SAPHHY | BRICK'S VISOR | HI., GRAMMA. YUKON. GO. / **RAGE MODE** |
+| THE ALGORITHM | NOTIFICATION BELL | RINGS OF CONTENT, RECOMMENDED FOR YOU / **THERE IS ALWAYS ONE MORE** | THE FEED | A GIANT THUMB | RECOMMENDED FOR YOU: SHUTTING UP., I AM ALWAYS IN YOUR POCKET. / **A TWIST AND AN AD** |
 
 Pick two opposites and the VS screen says so, and they have something to say to each other.
 
@@ -96,8 +104,16 @@ Pick two opposites and the VS screen says so, and they have something to say to 
 
 - **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", every Mistake Bay line (`src/lines.js`, copied from the show's cast files), and Ben Gvir: his look and his two lines are the ones from Knockout's WAR CRIMINAL scene, and he says nothing else.
 - **The pairings** come from the show bible (`sitcom/docs/BIBLE.md`).
-- **New for this game:** the weapons, each fighter's 16 normal moves and their names, the staging of every super that Knockout never showed (see below), move names for fighters who never had a move list (most of Mistake Bay, and the Rootdeep bosses), some of the banter between opposites, and the stage layouts. New move names are taken from each character's own lines where possible.
-- **Supers staged from Knockout:** HASBARA (five King Bibis march through), THE FINAL BET (twelve legs, coins, then the cash-out; against Will he says "TIME TO REMOVE THE J."), NUKE THE DATA CENTER, and WAR CRIMINAL (the giant, Ben Gvir and the other one walk on and say their lines, then the eye beam). SPROUT STAMPEDE, JUDGEMENT, 007, DEREK PULLS UP and RUBY TEMPER TANTRUM keep their names and idea. The other 29 supers were made up for this game from each character's lines and job; tell me which ones are wrong for the character.
+- **New for this game:** the weapons, each fighter's 20 normal moves and their names, the staging of every super that Knockout never showed (see below), move names for fighters who never had a move list (most of Mistake Bay, and the Rootdeep bosses), some of the banter between opposites, and the stage layouts. New move names are taken from each character's own lines where possible.
+- **Supers staged from Knockout:** HASBARA (the command desk and its three screens, the mind flip, the self own; the words on the screens are Knockout's), THE FINAL BET (twelve legs, coins, then the cash-out; against Will he says "TIME TO REMOVE THE J."), NUKE THE DATA CENTER, WAR CRIMINAL (the giant, Ben Gvir and the other one walk on and say their lines, then the eye beam), and Ruby's WAAAAAAH!, which is Mama's RUBY TEMPER TANTRUM done by Ruby: NO NAP!, MINE!, the toy car, WAAAAAAH!, then she giggles. SPROUT STAMPEDE, JUDGEMENT, 007 and DEREK PULLS UP keep their names and idea. The rest were made up for this game from each character's lines and job; tell me which ones are wrong for the character.
+- **Added to HASBARA for this game:** the five Bibis afterwards, the PROGRAMMED state, the INSTALLING NARRATIVE bar, and the talking points. The talking points are Zeke's, from THE DEPARTMENT OF EXPLAINING in the show.
+- **The ten who joined in this update**, and where each is from:
+  - KAEL BRENNICK is from Sootborn. His lines, HOOK LINE, SHAFT DROP, BREACH, WIDE CUT, ELEVEN (he counts ONE to ELEVEN) and his four finishers (THE CROSSING, IRON SKY, THE RECKONING, BANKED) are Sootborn's. EDRIC SORREL is the same man in the show, the clerk; his lines are the show's.
+  - BOBBY SCREWDRIVER, BYRON PAINS and THE ALGORITHM are from Grok Fable Astra, names and lines as written there. Their opposites are the show's versions: BOBBY RATCHET, KYRON STRAINS and THE FEED, with the show's lines.
+  - RUBY is from Knockout. SAPHHY is the baby on Trish's hip; what she says and does is from the show's stage directions.
+  - Their weapons and move names are new, taken from their lines.
+- **The J** is Brick's from the show: his twelve J lines, the fourteen things J stands for, and the comebacks from Zeke, Mort and the Mayor, word for word. Marcus has the two source lines the show bible quotes. In the show Brick only calls those three a J; here he and Marcus call everyone one.
+- **Cut in this update:** Scout, Piper, Bessie, Linda, the Drowned King and King Soggy. Their stages stayed.
 - The heads and the engine are Rootdeep 64's, unchanged.
 
 ## Status
@@ -106,18 +122,21 @@ First playable. Rig-verified, awaiting a human verdict.
 
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
-- All 38 fighters and all 12 stages were rendered and looked at.
+- All 12 stages were rendered and looked at. The ten new fighters were rendered and looked at; the other 32 were looked at before this update and their models did not change.
 - 57 full CPU-vs-CPU matches across every fighter and every stage ran to the end with no errors: knockouts, perfects and every stage's ring out all happen.
-- All 38 supers were fired at an open and at a guarding opponent (`test/supers.js`): none errors, each does about 20 to 45 damage open and about a third of that guarded, except four by design (AIR IS FREE and LAZY RIVER do little damage and push you off the stage; THE GOOSE PROBLEM and DON'T MAKE ME TURN THIS AROUND hit from behind, so a standing guard does not stop them). One screenshot of each was looked at mid-super.
-- All 38 move sets were checked by script: 16 moves each, no repeated names, no two fighters with the same set.
+- All 42 supers were fired at an open and at a guarding opponent (`test/supers.js`): none errors, each does about 20 to 45 damage open and about a third of that guarded, except five by design (HASBARA cannot be blocked; AIR IS FREE and LAZY RIVER do little damage and push you off the stage; THE GOOSE PROBLEM and DON'T MAKE ME TURN THIS AROUND hit from behind, so a standing guard does not stop them). One screenshot of each was looked at mid-super.
+- All 42 move sets were checked by script: 20 moves each, no repeated names, no two fighters with the same set, no two with the same weapon. Every fighter's four new moves and taunt were run in the simulation with no errors.
+- HASBARA's desk screen, mind screen, the self own and the PROGRAMMED talking points were looked at. So were the select screen with 42, the 20-move list, a taunt and a two-button move.
 - Keyboard play: strings, specials, throws, the two-keyboard Versus join, and the Arcade ladder start.
 
 **Not tested:**
 - A real Xbox controller. The pad code is the same as Rootdeep 64's, with the standard button layout, but nobody has held one against this build. Rumble is also unverified.
-- Two humans. Balance is a first pass: nobody has tried to break it. The 38 move sets are built from 38 shared attack types, so two fighters can share an individual attack; only a handful of the new attack poses were looked at one by one.
+- Two humans. Balance is a first pass: nobody has tried to break it. The 42 move sets are built from 51 shared attack types, so two fighters can share an individual attack. Most attack poses, the five taunt poses and the four win poses were not looked at one by one.
+- Pressing two buttons together on a real pad or on touch. The game gives you a short window for the second button; whether it is long enough is a feel question.
+- The ten new fighters against a human. Ruby and Saphhy are small and Byron is big; their reach and hit areas use the same rules as everyone else and were not tuned.
 - Touch controls, sound and the announcer voice on a real device (the test browser has no speakers).
 - How it feels. That is the verdict that matters.
 
 ## Building
 
-Source is in `src/`. `python3 build.py` writes `index.html`. `test/sim.js`, `test/tour.js`, `test/flow.js`, `test/roster.js` and `test/stages.js` are the Playwright scripts used above.
+Source is in `src/`. `python3 build.py` writes `index.html`. `test/sim.js`, `test/supers.js`, `test/new.js`, `test/tour.js`, `test/flow.js`, `test/roster.js` and `test/stages.js` are the Playwright scripts used above.

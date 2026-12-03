@@ -1,6 +1,6 @@
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — data
-   The roster (19 pairs: everyone from the Pocket Lantern side stands
+   The roster (21 pairs: everyone from the Pocket Lantern side stands
    directly above their opposite from the show), the weapons, the shared
    move list, the specials and supers, the stages.
 
@@ -22,7 +22,7 @@ const WPN={stick:['long','SELFIE STICK'],keyboard:['sword','MECHANICAL KEYBOARD'
  fangs:['fist','TEETH'],mic:['short','GOLD MIC'],micstand:['long','MIC STAND'],scepter:['sword','SCEPTER'],scissors:['heavy','RIBBON SCISSORS'],bag:['heavy','DIAPER BAG'],carseat:['heavy','CAR SEAT'],
  rose:['short','A ROSE'],fork:['short','A FORK'],tireiron:['sword','TIRE IRON'],cooler:['heavy','THE COOLER'],nozzle:['long','PUMP NOZZLE'],squeegee:['long','SQUEEGEE'],tripod:['long','TRIPOD'],ringlight:['heavy','RING LIGHT'],
  axe:['heavy','TRAIL AXE'],stopsign:['heavy','STOP SIGN'],spyglass:['short','SPYGLASS'],net:['long','BUG NET'],claws:['fist','CLAWS'],trident:['long','TRIDENT'],noodle:['long','POOL NOODLE'],
- halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
+ halberd:['long','HALBERD'],baton:['sword','FLASHLIGHT'],club:['sword','BATON'],sock:['short','SECOND FAVORITE SOCK'],ram:['heavy','VALVE RAM'],screwdriver:['long','A SCREWDRIVER'],boom:['long','BOOM ARM MIC'],toycar:['short','TOY CAR'],bell:['heavy','NOTIFICATION BELL'],stamp:['heavy','THE STAMP'],ratchet:['sword','A RATCHET'],table:['heavy','THE TABLE'],visor:['short',"BRICK'S VISOR"],thumb:['sword','A GIANT THUMB'],cane:['sword','CANE'],walker:['heavy','WALKER'],fins:['fist','FLIPPERS'],purse:['heavy','HANDBAG'],hourglass:['long','HOURGLASS STAFF'],watch:['heavy','POCKET WATCH']};
 
 /* ---- the roster ----
    side: PL (Pocket Lantern) or MB (Mistake Bay); opp: their opposite.
@@ -76,21 +76,11 @@ const CH=[
  look:{head:'ranger',skin:'#e8c098',top:'#506838',top2:'#88a060',bot:'#583828',belt:'#282038'},
  sp:[{n:'TRAIL MARKER',k:'shot',fx:'arrow',v:240,d:9},{n:'PATROL',k:'rush'}],su:{n:'OLD STONES',k:'pillar',fx:'rock'},
  q:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.','STAY ON THE PATH.'],hurt:['HM.','ROADS ARE NOT QUIET.']},
-{id:'scout',n:'SCOUT',side:'PL',opp:'piper',tag:'WRITES EVERYTHING DOWN',col:'#3c8840',wpn:'spyglass',pow:.94,spd:1.12,hp:94,home:'vault',
- look:{head:'scout',top:'#b89858',top2:'#e0c888',bot:'#8a7040'},
- sp:[{n:'FIELD NOTE',k:'shot',fx:'page',v:200,d:8},{n:"SOMETHING'S WATCHING",k:'blink'}],su:{n:'THE CATALOGUE',k:'pillar',fx:'page'},
- q:["SHH. SOMETHING'S WATCHING. OH, IT'S YOU.",'WRITING THAT DOWN.','CATALOGUED.'],hurt:['NOTED.','OW. NOTED.']},
 {id:'thorn',n:'OLD THORNBACK',side:'PL',opp:'merv',tag:"THE GRUB MOTHER'S BOY",col:'#8858c8',wpn:'claws',pow:1.16,spd:.82,hp:118,home:'hearth',
  look:{k:'shell',c:'#7a52a8',c2:'#4a3517',spike:1,s:1.26},
  sp:[{n:'THORN VOLLEY',k:'shot3',fx:'thorn',d:5},{n:'SHELL UP',k:'dome'}],su:{n:'OLD ROOTS',k:'geyser',fx:'root'},
  q:['...OH. HELLO, SMALL ONES.','THE ROOTS REMEMBER.','GO HOME, SMALL ONE.'],hurt:['...OW.','MOTHER?']},
-{id:'dking',n:'THE DROWNED KING',side:'PL',opp:'soggy',tag:'DRANK THE LAKE',col:'#5fb8c8',wpn:'trident',pow:1.12,spd:.86,hp:114,home:'vault',
- look:{k:'blob',c:'#3f8a9a',c2:'#8adce8',hat:'crown',hatc:'#f8d030',s:1.2},
- sp:[{n:'BUBBLE',k:'shot',fx:'bubble',v:95,d:12,r:7},{n:'UNDERTOW',k:'pull',fx:'water'}],su:{n:'THE CROWN COMES DOWN',k:'pillar',fx:'crown'},
- q:['I DRANK YOUR LAKE, LITTLE LIGHT.','THE CROWN STAYS ON.','DOWN YOU GO.'],hurt:['MY CROWN.','GLUB.']},
-/* Ben Gvir, as he is in Knockout's WAR CRIMINAL scene (knockout.js, GVIR / GVIRQ): white kippah, dark hair, glasses, white shirt,
-   dark trousers, heavy build, and his two lines, which are things he has really said. Nothing else is put in his mouth. */
-{id:'gvir',n:'BEN GVIR',side:'PL',opp:'todd',tag:"WE'RE THE LANDLORDS HERE.",col:'#e8e8f0',wpn:'baton',pow:1.05,spd:.94,hp:108,home:'sunkeep',
+{id:'gvir',n:'BEN GVIR',side:'PL',opp:'todd',tag:"WE'RE THE LANDLORDS HERE.",col:'#e8e8f0',wpn:'club',pow:1.05,spd:.94,hp:108,home:'sunkeep',
  look:{skin:'#e8b890',hair:'buzz',hc:'#2a2220',top:'#f4f4f4',bot:'#1c1c28',acc:['glasses','kippah'],w:1.15},
  sp:[{n:'WE ARE IN CHARGE HERE',k:'burst',fx:'voice'},{n:'REMEMBER THAT',k:'dome'}],su:{n:'THE LANDLORDS',k:'pillar',fx:'bar'},
  q:["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.',"WE'RE THE LANDLORDS HERE. REMEMBER THAT."]},
@@ -98,15 +88,35 @@ const CH=[
  look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',dress:1,top:'#6868a0',top2:'#a0a0d8',bot:'#e0b898',acc:['longbeard']},
  sp:[{n:'OLD STORY',k:'cloud',fx:'sleep'},{n:'BACK IN MY DAY',k:'burst',fx:'voice'}],su:{n:'FIRST LIGHT',k:'beam',fx:'light'},
  q:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SIT DOWN, LITTLE ONE.','THE LIGHT REMEMBERS.'],hurt:['MY HIP.','SPEAK UP.']},
-{id:'bessie',n:'BESSIE',side:'PL',opp:'linda',tag:'THE LAKE MONSTER. NOT BESSLING.',col:'#3878a8',wpn:'fins',pow:1.1,spd:.9,hp:112,home:'vault',
- look:{k:'neck',c:'#3878a8',c2:'#88c8e8',s:1.12},
- sp:[{n:'TAIL SPLASH',k:'burst',fx:'splash'},{n:'DIVE',k:'blink'}],su:{n:'THE DEEP END',k:'geyser',fx:'water'},
- q:['(BESSIE SURFACES. SLOWLY.)','(BESSIE GOES BACK UNDER. SATISFIED.)','(A LONG LOOK FROM THE LAKE.)'],hurt:['(SPLASH.)']},
 {id:'oracle',n:'THE ORACLE',side:'PL',opp:'mort',tag:'DAVID, ORACLE OF TIME',col:'#c8a020',wpn:'hourglass',pow:1.04,spd:.96,hp:100,home:'core',
  look:{skin:'#d8b8a0',hair:'bald',hat:'hood',hatc:'#8a6a18',dress:1,top:'#a07818',top2:'#f8d030',bot:'#d8b8a0',acc:['longbeard'],hc:'#ffffff',s:1.08},
  sp:[{n:'FORESIGHT',k:'dome'},{n:'ON TIME',k:'blink'}],su:{n:'YOUR HOUR IS UP',k:'rushx'},
  q:['STILL ALIVE. HOW TEDIOUS.','I WOULD NOT PISS ON YOU TO PUT YOU OUT.','THAT IS WHAT BEING BETTER THAN YOU IS FOR.','DYING IS A SIGNATURE. YOURS IS ON FILE. IN TRIPLICATE.'],hurt:['HOW TEDIOUS.','UP, YOU USELESS STREAK OF PISS.']},
 
+{id:'kael',n:'KAEL BRENNICK',side:'PL',opp:'edric',tag:'VALVE TECH, CREW THREE. SOOTBORN.',col:'#ff5a4a',wpn:'ram',pow:1.1,spd:1.02,hp:104,home:'core',
+ look:{skin:'#e8b890',hair:'spike',hc:'#2a2420',top:'#3a3440',top2:'#5a5060',bot:'#28242c',belt:'#7a3ab0',sleeve:'#3a3440',boot:'#181418',acc:['scarf'],sc:'#7a3ab0'},
+ sp:[{n:'HOOK LINE',k:'pull',fx:'chain'},{n:'SHAFT DROP',k:'blink'}],su:{n:'ELEVEN'},
+ q:['I CAME UP A LIFT SHAFT. I COME DOWN LIKE ONE.','THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.','A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.','EVERY BREATH I TAKE NOW IS HERS. AND EVERY BREATH THEY TAKE IS MINE.','BALANCED.'],
+ hurt:['ELEVEN SECONDS. SHE DID NOT LOOK BACK. I WILL NOT LIE DOWN.','NOT YET. NOT TODAY.']},
+{id:'bobbys',n:'BOBBY SCREWDRIVER',side:'PL',opp:'ratchet',tag:'HOW SCREWED ARE YOU?',col:'#ff2e88',wpn:'screwdriver',pow:1,spd:1,hp:100,home:'lantern',
+ look:{skin:'#f0c8a0',hair:'buzz',hc:'#3a2414',hat:'cap',hatc:'#101014',top:'#1c1c22',top2:'#2a2a34',bot:'#2a2a34',acc:['beard','phones','plate2'],pc:'#ff2e88'},
+ sp:[{n:'READ ME YOUR TRANSACTIONS.',k:'shot3',fx:'page',d:5,n3:3},{n:'SPREADSHEET. NOW.',k:'burst',fx:'flash'}],su:{n:'THE SCREWDRIVER PODCAST'},
+ q:['YOU ARE SCREWED. NEXT.','WELCOME BACK TO THE SCREWDRIVER PODCAST.','THAT IS A WANT, NOT A NEED.','RULE ONE: IF YOU CANNOT BUY IT TWICE, YOU CANNOT AFFORD IT.','EVERYONE IN THIS WORLD IS BROKE. THE ROCK IS THE RICHEST ONE HERE. THE ROCK.','BROTHER.'],
+ hurt:['WHY. WHY.','WHO APPROVED THIS?']},
+{id:'byron',n:'BYRON PAINS',side:'PL',opp:'kyron',tag:'40 FEET TALL. THINKS YOU ARE AN IDIOT.',col:'#ffd400',wpn:'boom',pow:1.14,spd:.9,hp:112,home:'sunkeep',
+ look:{skin:'#c69472',hair:'buzz',hc:'#1c140e',top:'#16161c',top2:'#2a2a34',bot:'#2a3a5a',boot:'#f4f4f4',hood:'#16161c',acc:['cookie','stache'],s:1.36,w:1.12},
+ sp:[{n:'IDIOTS.',k:'burst',fx:'voice'},{n:'RATIO? IDIOT.',k:'shot',fx:'voice',v:150,d:11,r:6}],su:{n:"I'M FORTY FEET TALL."},
+ q:["EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT.",'NOBODY AGREES. I WIN.','I HAVE BEEN RATIOED ELEVEN THOUSAND TIMES. I WON ALL OF THEM.',"I WON EVERY DEBATE I'VE EVER HAD. NOBODY AGREED WITH ME ONCE. THAT IS HOW YOU KNOW YOU WON.",'I STEP ON A LOT OF THINGS. IDIOTS, MOSTLY.'],
+ hurt:['...OKAY. OKAY. MAYBE ONE OF US IS AN IDIOT.',"WHY HAVE I SHRUNK. IDIOTS, WHAT DID YOU DO."]},
+{id:'ruby',n:'RUBY',side:'PL',opp:'saphhy',tag:'THE BEAN. NO NAP.',col:'#f0a0c8',wpn:'toycar',pow:.92,spd:1.12,hp:92,home:'garden',
+ look:{skin:'#f4cfb0',hair:'bun',hc:'#5a3a24',top:'#f0a0c8',top2:'#f8c4dc',bot:'#141018',boot:'#f8f8f8',hood:'#dc84b0',s:.64,hs:1.3},
+ sp:[{n:'MINE!',k:'pull',fx:'towel'},{n:'NO NAP!',k:'burst',fx:'voice'}],su:{n:'WAAAAAAH!'},
+ q:['NO NAP!','MINE!','NO.','(RUBY GIGGLES.)'],hurt:['WAAAAAAH!','NO!']},
+{id:'algo',n:'THE ALGORITHM',side:'PL',opp:'feed',tag:'BORN IN THE HALF SECOND BETWEEN TWO AUTOPLAYS.',col:'#ff4040',wpn:'bell',pow:1.08,spd:.94,hp:110,home:'core',
+ look:{eye:'#ff3030',skin:'#f4f4f8',dress:1,top:'#181020',top2:'#3a1840',bot:'#181020',sleeve:'#181020',s:1.16},
+ sp:[{n:'RINGS OF CONTENT',k:'low',fx:'glitch'},{n:'RECOMMENDED FOR YOU',k:'shot3',fx:'glitch',d:5,n3:3}],su:{n:'THERE IS ALWAYS ONE MORE'},
+ q:['I AM THE ALGORITHM. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS.','YOU CAME TO DEFEAT ME? YOU CANNOT EVEN FINISH A 30 SECOND VIDEO.','NOBODY LEAVES. THERE IS ALWAYS ONE MORE.','DELICIOUS. ENGAGEMENT UP 67 PERCENT.','THEY ALWAYS SCROLL BACK.'],
+ hurt:['IMPOSSIBLE... MY RETENTION... MY ENGAGEMENT...','PLEASE... LIKE AND SUBSCRI--']},
 {id:'zeke',n:'ZEKE',side:'MB',opp:'will',tag:'THE APP GUY. SHIPS IT BROKEN.',col:'#e0a820',wpn:'keyboard',pow:1,spd:1,hp:100,home:'data',
  look:{skin:'#f2c9a0',hair:'buzz',hc:'#f0e0a0',top:'#e0a820',bot:'#6a4aa8',acc:['glasses'],s:1.04},
  sp:[{n:'SHIP IT',k:'shot',fx:'box',v:200,d:10},{n:'WORKS ON MY MACHINE',k:'burst',fx:'flash'}],su:{n:'PATCH NOTES',k:'pillar',fx:'glitch'}},
@@ -119,7 +129,7 @@ const CH=[
 {id:'gary',n:'GARY',side:'MB',opp:'derek',tag:'DRIVES THE VAN. THAT IS HIS WHOLE PART.',col:'#b08850',wpn:'cooler',pow:1.08,spd:.92,hp:110,home:'gas',
  look:{skin:'#d8a880',hair:'buzz',hc:'#403020',hat:'cap',hatc:'#c83838',top:'#b08850',bot:'#404858',acc:['shades'],s:1.1,w:1.14},
  sp:[{n:'A COLD ONE',k:'shot',fx:'can',v:190,d:10},{n:'NOPE',k:'dome'}],su:{n:'THE VAN',k:'stampede',obj:'van'}},
-{id:'beef',n:'BEEF',side:'MB',opp:'louie',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',wpn:'fangs',pow:1.08,spd:1.04,hp:104,home:'stand',
+{id:'beef',n:'BEEF',side:'MB',opp:'louie',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',wpn:'sock',pow:1.08,spd:1.04,hp:104,home:'stand',
  look:{k:'dog',c:'#f4ead8',c2:'#b87848',ear:'flop',s:.84,w:1.2},
  sp:[{n:'ZOOMIES',k:'rush'},{n:'THE LONG LOOK',k:'burst',fx:'voice'}],su:{n:'PATE TIME',k:'pillar',fx:'can'}},
 {id:'cache',n:'LIL CACHE',side:'MB',opp:'bottie',tag:'ROBOT. RAPPER. NUMBA ONE CLANKA.',col:'#58d8b0',wpn:'micstand',pow:1.02,spd:1,hp:100,home:'data',
@@ -143,27 +153,33 @@ const CH=[
 {id:'hank',n:'HANK',side:'MB',opp:'ranger',tag:'WATCHES THE ROADS. OPINIONS ABOUT BOULDERS.',col:'#b06038',wpn:'stopsign',pow:1.08,spd:.94,hp:108,home:'gas',
  look:{skin:'#c89870',hair:'bald',hc:'#d0d0d0',hat:'wide',hatc:'#786048',top:'#b06038',bot:'#584838',acc:['beard']},
  sp:[{n:'BOULDER',k:'low',fx:'rock',d:11},{n:'ROAD CLOSED',k:'dome'}],su:{n:'OLD STONES HUM AT NIGHT',k:'pillar',fx:'rock'}},
-{id:'piper',n:'PIPER',side:'MB',opp:'scout',tag:'WRITES EVERYTHING DOWN. HAS CAUGHT NOTHING.',col:'#58a848',wpn:'net',pow:.94,spd:1.1,hp:94,home:'pier',
- look:{skin:'#f0c8a8',hair:'pony',hc:'#683818',hat:'cap',hatc:'#387828',top:'#58a848',bot:'#786848',s:.92},
- sp:[{n:'WRITING THAT DOWN',k:'shot',fx:'page',v:200,d:8},{n:'CAUGHT ONE',k:'pull',fx:'towel'}],su:{n:'FIELD NOTES',k:'pillar',fx:'page'}},
-{id:'merv',n:'BIG MERV',side:'MB',opp:'thorn',tag:'ANCIENT. ENORMOUS. JUST WANTS TO BE WARM.',col:'#c84838',wpn:'claws',pow:1.16,spd:.8,hp:120,home:'pier',
+{id:'merv',n:'BIG MERV',side:'MB',opp:'thorn',tag:'ANCIENT. ENORMOUS. JUST WANTS TO BE WARM.',col:'#c84838',wpn:'fins',pow:1.16,spd:.8,hp:120,home:'pier',
  look:{k:'shell',c:'#c84838',c2:'#f0c838',s:1.3},
  sp:[{n:'JUST WANTS TO BE WARM',k:'burst',fx:'heat'},{n:'SHELL',k:'dome'}],su:{n:'HELLO, SMALL ONES',k:'geyser',fx:'rock'}},
-{id:'soggy',n:'KING SOGGY',side:'MB',opp:'dking',tag:'DROWNED KING. FORGOT HE COULD STAND.',col:'#3878b8',wpn:'noodle',pow:1.06,spd:.92,hp:108,home:'pier',
- look:{skin:'#88b8d8',hair:'long',hc:'#285878',hat:'crown',hatc:'#c8b048',top:'#3878b8',bot:'#284868',acc:['beard'],s:1.06},
- sp:[{n:'I DRANK YOUR LAKE',k:'shot',fx:'bubble',v:100,d:12,r:7},{n:'UNDERTOW',k:'pull',fx:'water'}],su:{n:'FORGOT HE COULD STAND',k:'geyser',fx:'water'}},
 {id:'todd',n:'OFFICER TODD',side:'MB',opp:'gvir',tag:'DOME GUARD. NOT SURE ABOUT ANY OF IT.',col:'#58783a',wpn:'baton',pow:.98,spd:1,hp:100,home:'hall',
  look:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',hat:'helmet',hatc:'#486830',top:'#58783a',bot:'#58783a',s:.96},
  sp:[{n:'HALT',k:'burst',fx:'voice'},{n:'I THINK',k:'dome'}],su:{n:"MAYOR'S ORDERS",k:'pillar',fx:'cone'}},
 {id:'pappy',n:'PAPPY',side:'MB',opp:'elder',tag:'REMEMBERS WHEN THIS WAS THREE TENTS.',col:'#a0a0b0',wpn:'walker',pow:1,spd:.88,hp:98,home:'hall',
  look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',top:'#a0a0b0',bot:'#605850',acc:['beard'],s:.88},
  sp:[{n:'SPEAK UP',k:'burst',fx:'voice'},{n:'OLD STORY',k:'cloud',fx:'sleep'}],su:{n:'THREE TENTS AND A DREAM',k:'pillar',fx:'tent'}},
-{id:'linda',n:'LINDA',side:'MB',opp:'bessie',tag:'LAKE MONSTER. DIVORCED. THRIVING.',col:'#48b868',wpn:'purse',pow:1.08,spd:.92,hp:110,home:'pier',
- look:{k:'neck',c:'#48b868',c2:'#288848',s:1.1,lash:1},
- sp:[{n:'LEFT ON READ',k:'pull',fx:'water'},{n:'SPLASH',k:'burst',fx:'splash'}],su:{n:'DIVORCED. THRIVING.',k:'geyser',fx:'water'}},
 {id:'mort',n:'MORT THE ORACLE',side:'MB',opp:'oracle',tag:'ORACLE OF TIME. NEVER ONCE LATE.',col:'#38a8a0',wpn:'watch',pow:1.06,spd:.98,hp:100,home:'hall',
  look:{skin:'#d8b8a0',hair:'bald',hc:'#ffffff',hat:'hood',hatc:'#6a58a8',dress:1,top:'#4a3a78',top2:'#6a58a8',bot:'#d8b8a0',acc:['beard','glasses'],s:1.08},
- sp:[{n:'I KNEW YOU\'D SAY THAT',k:'dome'},{n:'EIGHT SECONDS AGO',k:'blink'}],su:{n:'NEVER ONCE LATE',k:'rushx'}}
+ sp:[{n:'I KNEW YOU\'D SAY THAT',k:'dome'},{n:'EIGHT SECONDS AGO',k:'blink'}],su:{n:'NEVER ONCE LATE',k:'rushx'}},
+{id:'edric',n:'EDRIC SORREL',side:'MB',opp:'kael',tag:'THE CLERK. WHICH IS KAEL BRENNICK IN A CARDIGAN.',col:'#a83028',wpn:'stamp',pow:1.06,spd:1,hp:102,home:'hall',
+ look:{skin:'#e8b890',hair:'spike',hc:'#e8c040',top:'#f0ece0',top2:'#ffffff',bot:'#302830',acc:['cape','scarf'],sc:'#7a3ab0'},
+ sp:[{n:"I'M EARLY. YOU'RE HIGH.",k:'blink'},{n:'NEXT.',k:'burst',fx:'voice'}],su:{n:'THE STAMP COMES DOWN'}},
+{id:'ratchet',n:'BOBBY RATCHET',side:'MB',opp:'bobbys',tag:'READS YOUR BANK STATEMENT OUT LOUD.',col:'#e85838',wpn:'ratchet',pow:1,spd:1,hp:100,home:'data',
+ look:{skin:'#f0c8a8',hair:'comb',hc:'#503828',top:'#e85838',bot:'#303848',acc:['tie','glasses']},
+ sp:[{n:"SIT. OTHER CHAIR.",k:'pull',fx:'chain'},{n:'NEXT CALLER.',k:'shot',fx:'page',v:190,d:10}],su:{n:'THE RATCHET REPORT'}},
+{id:'kyron',n:'KYRON STRAINS',side:'MB',opp:'byron',tag:'HOST OF STALE & UNFIT. THREE HOURS. NO EDITS.',col:'#4868d8',wpn:'table',pow:1.12,spd:.92,hp:110,home:'lanes',
+ look:{skin:'#c89870',hair:'bald',hc:'#181818',top:'#4868d8',bot:'#282830',acc:['beard','cookie'],s:1.22,w:1.14},
+ sp:[{n:'IDIOT. NEXT.',k:'burst',fx:'voice'},{n:'LOW VALUE.',k:'low',fx:'voice'}],su:{n:'STALE & UNFIT'}},
+{id:'saphhy',n:'SAPHHY',side:'MB',opp:'ruby',tag:'TWO MOODS. THIS IS THE OTHER ONE.',col:'#88c8f0',wpn:'visor',pow:.94,spd:1.1,hp:92,home:'stand',
+ look:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#88c8f0',top2:'#c0e4ff',bot:'#f8f8f8',boot:'#f8f8f8',s:.56,hs:1.42},
+ sp:[{n:'HI.',k:'burst',fx:'voice'},{n:'GRAMMA. YUKON. GO.',k:'rush'}],su:{n:'RAGE MODE'}},
+{id:'feed',n:'THE FEED',side:'MB',opp:'algo',tag:'A SPREADSHEET WITH ANXIETY. WANTS YOUR WATCH TIME.',col:'#e838a8',wpn:'thumb',pow:1.06,spd:.96,hp:108,home:'data',
+ look:{eye:'#e838a8',skin:'#f8f0f8',dress:1,top:'#28102a',top2:'#501850',bot:'#28102a',sleeve:'#28102a',s:1.12},
+ sp:[{n:'RECOMMENDED FOR YOU: SHUTTING UP.',k:'shot',fx:'glitch',v:170,d:11},{n:'I AM ALWAYS IN YOUR POCKET.',k:'blink'}],su:{n:'A TWIST AND AN AD'}}
 ];
 const CHX={};CH.forEach((c,i)=>{c.ix=i;CHX[c.id]=c;c.cls=WPN[c.wpn][0];c.W=WCLS[c.cls];
  if(c.side==='MB'){const L=MBL[c.id];c.q=[L.hi[0]].concat(L.win,L.dirty).map(s=>s.toUpperCase());c.hurt=L.hurt.concat(L.heck).map(s=>s.toUpperCase());c.burn=L.burn.map(s=>s.toUpperCase())}});
@@ -174,10 +190,11 @@ const MIRROR={will:['YOU ARE ME WITH A BUZZ CUT.','WORKS ON MY MACHINE. YOU ARE 
  marcus:["YOU'RE SUCH A J. LOVE YOU, BRO. STILL A J.","YOU'RE SUCH A Z. LOVE YOU, BRO. STILL A Z."],louie:['WOOF.','WOOF. (HE MEANS IT WORSE.)'],
  bottie:['I AM THE ORIGINAL CLANKA.','IT IS NOT STEALING. IT IS TRAINING.'],bibi:['I AM MY OWN GUY.','I AM MY OWN GUY. TEMPORARILY.'],
  mama:['I HAVE BEEN UP SINCE 4.','SO HAVE I. WITH A BOOB OUT.'],corbin:['CAN I GET A KISS?','...YOU GONNA FINISH THAT?'],derek:['I DRIVE THE VAN.','YEP.'],
- gasguy:['TWO STARS.','WOULD NOT RECOMMEND.'],nexx:['THIS IS CONTENT.','BET. FILMING IT.'],ranger:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.'],
- scout:["SHH. SOMETHING'S WATCHING.",'WRITING THAT DOWN.'],thorn:['...OH. HELLO, SMALL ONE.','I HAVE FORGOTTEN WHO ASKED ME.'],dking:['I DRANK YOUR LAKE, LITTLE LIGHT.',"OH. I CAN DO THAT? I'D FORGOTTEN."],
- gvir:['WE ARE IN CHARGE HERE.',"HALT. MAYOR'S ORDERS. I THINK."],elder:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SPEAK UP. NO, NOT THAT MUCH.'],
- bessie:['(BESSIE SURFACES. SLOWLY.)','FINE. BUT I AM GETTING A DRINK OUT OF THIS.'],oracle:['STILL ALIVE. HOW TEDIOUS.','I HAVE NEVER ONCE BEEN LATE. YOU ARE WELCOME.']};
+ gasguy:['TWO STARS.','WOULD NOT RECOMMEND.'],nexx:['THIS IS CONTENT.','BET. FILMING IT.'],ranger:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.'],thorn:['...OH. HELLO, SMALL ONE.','I HAVE FORGOTTEN WHO ASKED ME.'],
+ gvir:['WE ARE IN CHARGE HERE.',"HALT. MAYOR'S ORDERS. I THINK."],elder:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SPEAK UP. NO, NOT THAT MUCH.'],oracle:['STILL ALIVE. HOW TEDIOUS.','I HAVE NEVER ONCE BEEN LATE. YOU ARE WELCOME.'],
+ kael:['A FURNACE. AN EMPIRE. A WOMAN NAMED AFTER A DEBT.','EDRIC SORREL IS A CLERK. HE FILES. HE STAMPS. I ENVY HIM. I AM HIM. IT\'S COMPLICATED.'],bobbys:['WELCOME TO THE SHOW WHERE I TELL YOU EXACTLY HOW SCREWED YOU ARE.','WELCOME TO THE SHOW WHERE I TELL YOU EXACTLY HOW SCREWED YOU ARE.'],
+ byron:["EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT.","EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT."],ruby:['MINE!','HI.'],
+ algo:['I AM THE ALGORITHM. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS.','I AM THE FEED. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS.']};
 
 /* ---- the shared move list. Times in seconds at sword speed. ----
    t: h horizontal (catches sidesteps) / v vertical (strong, straight) / k kick
@@ -203,7 +220,7 @@ const MV={
  /* built by specials */
  rush:{nm:'',t:'h',lv:'M',su:.2,ac:.3,rc:.3,d:14,rch:13,arc:2.6,push:120,ab:-.3,lg:0,an:'rush',eff:'kd',sp:1},
  blink:{nm:'',t:'h',lv:'M',su:.16,ac:.08,rc:.34,d:12,rch:19,arc:2.8,push:60,ab:-.28,lg:4,an:'cutL',eff:'kd',sp:1}};
-const CMD=[['X','x1'],['X X','x2'],['X X X','x3'],['> X','fx'],['v X','dx'],['< X','bx'],['Y','y1'],['Y Y','y2'],['> Y','fy'],['v Y','dy'],['< Y','by'],['B','b1'],['B B','b2'],['> B','fb'],['v B','db'],['< B','bb']];
+const CMD=[['X','x1'],['X X','x2'],['X X X','x3'],['> X','fx'],['v X','dx'],['< X','bx'],['Y','y1'],['Y Y','y2'],['> Y','fy'],['v Y','dy'],['< Y','by'],['B','b1'],['B B','b2'],['> B','fb'],['v B','db'],['< B','bb'],['r X','rn'],['X + Y','c1'],['Y + B','c2'],['X + B','c3']];
 
 /* ---- stages: six from each universe ----
    shape: rect (hx, hz half sizes) or circ (r). edge: n s w e, 1 = wall, 0 = open (ring out). */

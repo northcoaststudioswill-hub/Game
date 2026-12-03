@@ -22,7 +22,7 @@ function aiThink(f,o,dt){const A=f.ai,P=AIP[f.ctl.lvl||3],I=NOIN(),S=FT.stage;
   if(A.resp!=='none')return I}
  /* they are stuck: hit them */
  const stuck=o.st==='stag'||o.st==='hit'||(o.st==='atk'&&o.t>o.su+o.ac)||o.st==='sp'||o.st==='gi';
- const press=(k)=>{const b=k[k.length-1]==='1'?k[0]:k[1],dir=k.length===2&&k[1]!=='1'?k[0]:'';if(k==='thr'){I.th=true;return}I[b]=true;if(dir==='f')go(ux,uz);else if(dir==='b')go(-ux,-uz);else if(dir==='d')I.dn=true;A.string=Math.random()<P.aggr?2:Math.random()<.5?1:0};
+ const press=(k)=>{if(k[0]==='c'&&k.length===2&&k[1]<='3'){I.cmb=k;return}if(k==='tnt'){I.g=true;I.y=true;return}const b=k[k.length-1]==='1'?k[0]:k[1],dir=k.length===2&&k[1]!=='1'?k[0]:'';if(k==='thr'){I.th=true;return}I[b]=true;if(dir==='f')go(ux,uz);else if(dir==='b')go(-ux,-uz);else if(dir==='d')I.dn=true;A.string=Math.random()<P.aggr?2:Math.random()<.5?1:0};
  if(vuln(o)&&stuck&&d<reach+4&&Math.random()<P.punish*dt*18){press(o.st==='stag'&&o.stun>.5?(Math.random()<.5?'by':'dy'):pick(['fx','y1','x1','dy','fb']));return I}
  if(f.meter>=100&&d<90&&vuln(o)&&Math.random()<P.sup*dt*(stuck?4:1)){I.su=true;return I}
  /* near an open edge with my back to it: get off it */
@@ -32,11 +32,13 @@ function aiThink(f,o,dt){const A=f.ai,P=AIP[f.ctl.lvl||3],I=NOIN(),S=FT.stage;
   const close=i=>f.cd[i]<=0&&(['burst','cloud'].includes(sp[i].k)&&d<26);
   if(eD<14&&f.ctl.lvl>=2)A.plan='center';
   else if(d>reach+26)A.plan=r<.22&&ranged(0)?'s1':r<.44&&ranged(1)?'s2':r<.9?'approach':'strafe';
-  else if(d>reach+1)A.plan=r<.12&&ranged(0)?'s1':r<.22&&ranged(1)?'s2':r<.22+P.aggr*.45?pick(['fy','fx','fx','fb']):r<.8?'approach':'strafe';
-  else{const og=o.guard?1:0;A.plan=r<.08&&close(0)?'s1':r<.14&&close(1)?'s2':r<.14+P.aggr*.7?(Math.random()<.14+og*.3?'thr':og&&Math.random()<.4?pick(['dx','db','by']):pick(['x1','x1','y1','b1','b1','db','dx','fb','dy','bx','fy','bb'])):r<.8?'guard':r<.9?'strafe':'back'}
+  else if(d>reach+1)A.plan=r<.12&&ranged(0)?'s1':r<.22&&ranged(1)?'s2':r<.22+P.aggr*.45?pick(['fy','fx','fx','fb','c1','c3']):r<.8?'approach':'strafe';
+  else{const og=o.guard?1:0;A.plan=r<.08&&close(0)?'s1':r<.14&&close(1)?'s2':r<.14+P.aggr*.7?(Math.random()<.14+og*.3?'thr':og&&Math.random()<.4?pick(['dx','db','by']):pick(['x1','x1','y1','b1','b1','db','dx','fb','dy','bx','fy','bb','c1','c2','c3'])):r<.8?'guard':r<.9?'strafe':'back'}
   A.fresh=true}
  const p=A.plan;
- if(p==='approach')go(ux,uz);else if(p==='strafe')go(px*A.sd+ux*.2,pz*A.sd+uz*.2);else if(p==='back')go(-ux,-uz);else if(p==='guard')I.g=true;
+ if(p==='approach'){go(ux,uz);if(f.run&&d<reach+20&&Math.random()<.5)I.x=true}
+ else if(p==='strafe'&&d>70&&A.fresh&&Math.random()<.06*P.aggr){press('tnt')}
+ if(p==='approach'){}else if(p==='strafe')go(px*A.sd+ux*.2,pz*A.sd+uz*.2);else if(p==='back')go(-ux,-uz);else if(p==='guard')I.g=true;
  else if(p==='center'){const l=Math.hypot(f.x,f.z)||1;go(-f.x/l+px*A.sd*.4,-f.z/l+pz*A.sd*.4);if(A.fresh&&d<reach&&Math.random()<.5)press(pick(['fb','bx','thr']))}
  else if(p==='s1'||p==='s2'){if(A.fresh)I[p]=true}
  else if(p&&A.fresh)press(p);
