@@ -32,7 +32,7 @@ function perchNear(M,c){const fx=c.ax,fy=c.ay,ok=(x,y,d)=>{const dx=x-c.x,dy=y-c
   if(d<bd&&ok(x,y,12)){bd=d;b={x,y,h:f.ht||12,perch:'fence'}}}
  return b}
 function jumpUp(p){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.34,h:10};C.up=p;C.upT=0;C.x=p.x;C.y=p.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(600,.08,1100,'triangle',.04);noise(.06,.12,3000);
- if(!SV.perched){SV.perched=1;say(p.perch==='fence'?'UP ON THE FENCE. JUMP OFF THE OTHER SIDE TO GET INTO THE NEXT YARD.':'UP ON TOP. DOGS CANNOT REACH YOU UP HERE.',3.5,'#a8f080')}}
+ if(!SV.perched){SV.perched=1;say(p.perch==='fence'?'UP ON THE FENCE. WALK ALONG THE TOP, OR PUSH OFF EITHER SIDE TO HOP DOWN.':'UP ON TOP. DOGS CANNOT REACH YOU UP HERE.',3.5,'#a8f080')}}
 
 /* ---------------- yowl ---------------- */
 function yowlTick(dt){if(C.yowlCd>0)C.yowlCd-=dt;if(IN.b&&!C.down){C.bHold=(C.bHold||0)+dt;if(C.bHold>=.7&&!(C.yowlCd>0)){C.bHold=-99;yowl()}}else C.bHold=0}

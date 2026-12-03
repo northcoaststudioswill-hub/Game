@@ -19,7 +19,7 @@ const {chromium}=require('playwright');const path=require('path');
  /* squeeze under a fence while sneaking */
  const sq=await ev(()=>{go();const C=__oc.C;const f=CITY.fences.find(f=>Math.abs(f.x1-f.x0)>60&&f.y0===f.y1&&!mapBlocked(CITY,(f.x0+f.x1)/2,f.y0-14,6)&&!mapBlocked(CITY,(f.x0+f.x1)/2,f.y0+14,6));const mx=(f.x0+f.x1)/2;
   C.x=mx;C.y=f.y0-12;__oc.KEYS.KeyS=true;__oc.step(1/60,60);const walked=Math.sign(C.y-f.y0);C.x=mx;C.y=f.y0-12;__oc.KEYS.KeyV=true;__oc.step(1/60,90);__oc.KEYS.KeyV=false;__oc.KEYS.KeyS=false;return{walked,snuck:Math.sign(C.y-f.y0)}});
- ok(sq.walked===-1&&sq.snuck===1,'walking into a fence: blocked; sneaking: you squeeze under it');
+ ok(sq.walked===1&&sq.snuck===1,'walking into a fence: you hop over it; sneaking: you squeeze under it, quietly');
  /* yowl */
  const yw=await ev(()=>{go();const C=__oc.C;const e=__oc.OCF.foe('alleycat',C.x+60,C.y,{mad:99,al:true,aw:1});const s=__oc.OCF.foe('squirrel',C.x-50,C.y);__oc.KEYS.KeyX=true;__oc.step(1/60,50);__oc.KEYS.KeyX=false;const fled=e.flee>0&&s.flee>0,cd=Math.round(C.yowlCd);__oc.KEYS.KeyX=true;__oc.step(1/60,50);__oc.KEYS.KeyX=false;return{fled,cd,cd2:Math.round(C.yowlCd)}});
  ok(yw.fled&&yw.cd>=19&&yw.cd2<yw.cd,'hold B: YOWL. The angry alley cat and the squirrel both run; then a 20 second wait');

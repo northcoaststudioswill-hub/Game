@@ -26,7 +26,12 @@ function backyards(M){const S=MCELL,G=6,gw=Math.ceil(M.w/G),gh=Math.ceil(M.h/G),
  const STY=[['privacy','#9a7048',16],['picket','#f2efe6',10],['chain','#9aa0a6',12],['privacy','#7a5a3a',16],['picket','#f2efe6',10]];
  /* a stretch of fence: solid, a perch, and its look (in pieces so each sits in its own piece of town) */
  let CURY=null;
- const fence=(x0,y0,x1,y1,st)=>{if(Math.hypot(x1-x0,y1-y0)<2||dupFence([x0,y0],[x1,y1]))return;FN.push([x0,y0,x1,y1]);const[kind,col,ht]=st,hz=x0===x1;
+ /* only the stretch no fence already runs along (within 4): two yards side by side share one fence, not two */
+ const fence=(x0,y0,x1,y1,st)=>{if(Math.hypot(x1-x0,y1-y0)<2)return;const hz0=y0===y1;let segs=[[hz0?x0:y0,hz0?x1:y1]];
+  for(const f of FN){if((f[1]===f[3])!==hz0)continue;if(hz0?Math.abs(f[1]-y0)>4:Math.abs(f[0]-x0)>4)continue;const c0=Math.min(hz0?f[0]:f[1],hz0?f[2]:f[3]),c1=Math.max(hz0?f[0]:f[1],hz0?f[2]:f[3]);
+   segs=segs.flatMap(([a,b])=>{if(c1<=a||c0>=b)return[[a,b]];const o=[];if(c0>a)o.push([a,c0]);if(c1<b)o.push([c1,b]);return o})}
+  for(const[a,b]of segs)if(b-a>=2)fence1(hz0?a:x0,hz0?y0:a,hz0?b:x1,hz0?y1:b,st)};
+ const fence1=(x0,y0,x1,y1,st)=>{FN.push([x0,y0,x1,y1]);const[kind,col,ht]=st,hz=x0===x1;
   solid(M,Math.min(x0,x1)-(hz?1.5:0),Math.min(y0,y1)-(hz?0:1.5),hz?3:Math.abs(x1-x0),hz?Math.abs(y1-y0):3);const so=M.solids[M.solids.length-1];so.fence=1;const fo={x0,y0,x1,y1,ht,yard:1};(M.fences||(M.fences=[])).push(fo);
   /* its look is made once every yard is known to be reachable (see the end) */
   if(CURY)CURY.fs.push({so,fo,look:()=>fenceLook(x0,y0,x1,y1,kind,col,ht,hz)});else fenceLook(x0,y0,x1,y1,kind,col,ht,hz)};

@@ -525,6 +525,14 @@ out, he is out with you instead.
   limit: a backyard fence (the cat cannot get by) with a thick line of trees behind it; the side streets that go on
   north in real life (the avenue past the plaza among them) stop there. On the town map, past the limit is blank
   parchment behind a dashed TOWN LIMIT line.
+- **Getting about.** The cat speeds up and settles quickly (a short run-up, a short slide, quick pivots; an analog stick
+  pushed a little walks slow). Walk into a fence, or anything small and low, and the cat hops straight over if there
+  is room to land; sneak into a fence and it squeezes under, quietly. POUNCE at a fence to get up on it: the stick walks
+  the cat along the top and round its corners onto the next run (it waits at a corner until you steer along the next
+  one), and pushing off to one side hops down that side. A car roof or a dumpster lid is a little deck to walk about on.
+  Louie (a dog) does none of it. Two yards side by side share one fence. For new content, everything goes through
+  `TRAV` (src/move.js): `TRAV.perches` (places to jump up to, with a line or a rectangle to walk on), `TRAV.vault` (what
+  gets hopped; or mark a solid `.vault` / `.noVault`), and `TRAV.onVault` / `TRAV.onPerch` hooks.
 - **Smooth streets.** On top of the ground's 6-unit grid, each street is laid down along its own smoothed centre line:
   a raised curb and a sidewalk each side (the grid's own sidewalk only shows at street corners), a strip of asphalt
   along the curb so the edge never steps, and painted lines as continuous strips that stop short of every junction.
@@ -614,6 +622,7 @@ src/ground.js    the ground closer up: lawn patches, sidewalk joints and curbs, 
 src/mapart.js    the drawn town map and exploring
 src/looks2.js    car shapes and lights, the title
 src/fixes1.js    fixes from the blind playtest
+src/move.js      how a cat gets about: the run-up and slide, hopping over, walking along a fence top or a roof; TRAV for new things
 src/backyards.js the back yards: fences, gates, patios and decks, and what people keep out back
 src/highway.js   the highway in its cut: walls, guard rails, the bridges that carry the streets over it
 src/coop2.js     together, the same game: every solo rule and screen extra for each player, living together, playing Louie
@@ -743,6 +752,7 @@ node test/cines.js    each little cutscene (wild place, treasure, night, the van
 node test/mapart.js   the drawn map: sharper, exploring clears it, kept in the save, the legend
 node test/looks.js    car shapes and their lights, the title
 node test/fixes1.js   the blind playtest fixes: settings rows, cars, the warning, HOME arrow, naming, Louie, talks, neighbors, unsticking, the tip
+node test/move.js      the run-up and slide, hopping a fence, Louie staying put, walking a fence top and round its corner, a car roof, TRAV
 node test/backyards.js every back yard checked: no overlaps, fences on open lawn and meeting the house, no crossings, every fenced yard reachable, things inside and apart
 node test/together.js  together is the same game: the second cat's warning, knock-down, screen extras, wild places, the vet; living together; Louie
 node test/buildings.js  every building built and roofed once, nothing past the town limit, a walk round town with every building in view there, houses stay solid
