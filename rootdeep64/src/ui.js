@@ -194,7 +194,7 @@ function hudCut(){const c=RUN.cut,u=c.t,S=stratumOf(),bh=Math.round(VH*.1*Math.m
 /* ---------------- screens ---------------- */
 function drawUI(){const M=RD,d=lead0(),A=btnName(d,'a'),Bk=btnName(d,'b');
  if(state==='set'){screenShell('SETTINGS','SOUND AND FEEL');
-  rowsDraw2([{a:'MUSIC VOL',pip:[M.set.mus,10],b:M.set.mus+' / 10'},{a:'SFX VOL',pip:[M.set.sfx,10],b:M.set.sfx+' / 10'},{a:'SCREEN SHAKE',b:M.set.shake?'ON':'OFF'},{a:"KEEPER'S GRACE",b:M.set.grace?'ON':'OFF'},{a:'AIM HELP',b:M.set.assist!==false?'ON':'OFF'}],uiSel,['The lantern hum, low under everything.','Every slash, beep and bloom.','The screen kicks when you take a hit.',"An easier descent: you take half damage, and every run starts with one extra revive.",'Attacks and casts lean toward a foe close to where you aim.'][uiSel]);
+  rowsDraw2([{a:'MUSIC VOL',pip:[M.set.mus,10],b:M.set.mus+' / 10'},{a:'SFX VOL',pip:[M.set.sfx,10],b:M.set.sfx+' / 10'},{a:'SCREEN SHAKE',b:M.set.shake?'ON':'OFF'},{a:"KEEPER'S GRACE",b:M.set.grace?'ON':'OFF'},{a:'AIM HELP',b:M.set.assist!==false?'ON':'OFF'},{a:'RUMBLE',b:M.set.rumble!==false?'ON':'OFF'},{a:'FULLSCREEN',b:document.fullscreenElement?'ON':'OFF'},{a:'CONTROLS',b:'VIEW'}],uiSel,['The lantern hum, low under everything.','Every slash, beep and bloom.','The screen kicks when you take a hit.',"An easier descent: you take half damage, and every run starts with one extra revive.",'Attacks and casts lean toward a foe close to where you aim.','Controllers shake when you are hit, land a heavy or drop a Guardian.','Fill the whole screen. (Esc or F11 also leaves.)','Every button, for controller, both keyboards and touch.'][uiSel]);
   footer('< > ADJUST  ·  '+A+': CYCLE    '+Bk+': BACK');return}
  if(state==='sprouts'){drawSprouts();return}
  if(state==='mirror'){screenShell('MIRROR OF DEW','MOONDEW: '+M.dew);
@@ -320,9 +320,9 @@ function hudTitle(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'
  const lk=Math.min(1,VW/400);logoText('ROOTDEEP',VW/2-22*lk,VH*.12,50*lk);
  hx.save();hx.translate(VW/2+146*lk,VH*.12+30*lk);hx.rotate(-.16);logoText('64',0,-22*lk,44*lk);hx.restore();
  ctext('A  SPROUTS  ROGUELITE  ·  1-4  KEEPERS',VH*.12+62,1,'#c8b8e8','#120a18');
- if(state==='menu'){panel(VW/2-94,VH-150,188,116,'rgba(8,5,14,.82)','#ffd94d');drawList(['TO THE HEARTH',NET.host?'STOP HOSTING':'PLAY ONLINE','INTRO','SETTINGS'],menuSel,VH-138,26);if(joinT>0)banner(joinMsg,VH*.5);return}
+ if(state==='menu'){panel(VW/2-100,VH-176,200,142,'rgba(8,5,14,.82)','#ffd94d');drawList(['TO THE HEARTH',NET.host?'STOP HOSTING':'PLAY ONLINE','PROFILE  ·  '+profName(),'INTRO','SETTINGS'],menuSel,VH-164,26);if(joinT>0)banner(joinMsg,VH*.5);return}
  if(state!=='title')return;
- if(RD.stats.runs)ctext('RUNS '+RD.stats.runs+'  ·  ESCAPES '+RD.stats.escapes,VH-66,1,'#8d84a8','#120a18');
+ ctext('PROFILE  ·  '+profName()+(RD.stats.runs?'  ·  RUNS '+RD.stats.runs+'  ·  ESCAPES '+RD.stats.escapes:''),VH-66,1,'#8d84a8','#120a18');
  if(((time*2)|0)%2)ctext(touchSeen?'TAP  A  TO  START':'PRESS  START',VH-50,3,'#ffffff');
  ctext('CONTROLLER · KEYBOARD · TOUCH — FIRST TO PRESS IS PLAYER 1',VH-22,1,'#6a6284','#120a18')}
 function hudCine(){const sc=RDCINE[rdCineIx];r('#000000',0,0,VW,20);r('#000000',0,VH-20,VW,20);

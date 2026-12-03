@@ -29,6 +29,17 @@ Walking through costs 8% of everyone's max health. The Root Below offers three d
 next three chambers (Brittle, Mire, Dull, Thirst, Swarm, Stiff), then a blessing for the rest of the run
 (Rootstrength, Deep Sap, Undercurrent, Blind Luck, Old Growth, Heartbark, Tailwind).
 
+## Profiles, settings and controllers
+
+- **Profiles** (main menu → PROFILE): up to six, one per person. Each keeps its own Mirror, keys, keepers,
+  weapons, stats and settings. The save that existed before profiles is profile 1. Friends who join on the
+  couch play inside the active profile. A to play as, X rename (a pad spells it, a keyboard types it), Y twice to delete.
+- **Settings**: music, SFX, screen shake, Keeper's Grace, aim help, rumble, fullscreen, and a CONTROLS card
+  for controller, both keyboards and touch.
+- **Controllers**: plugging one in says so (and how to join). Unplugging one mid-fight pauses the game; the
+  first button pressed on any free pad takes the seat back. In the Hearth a lost seat is freed after 5 seconds.
+  Xbox pads rumble on hits taken, heavies and Guardian kills (turn it off in Settings).
+
 ## Controls
 
 | | Move | Attack | Cast | Special | Super | Dash | Pause |

@@ -40,14 +40,14 @@ function rdMusStart(){if(musT)return;const notes=[110,130.81,164.81,196,220,196,
   if(i%4===1){const o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(n/2,tt);g2.gain.setValueAtTime(v*1.3,tt);g2.gain.exponentialRampToValueAtTime(.001,tt+2.4);o2.connect(g2);g2.connect(ac.destination);o2.start(tt);o2.stop(tt+2.45)}}catch(e){}},680);}
 
 /* ---------------- save / state ---------------- */
-const SAVEKEY='rootdeep64-v1';
+let SAVEKEY=profKeyBoot();
 const RDDEF=()=>({dew:30,keys:1,honey:1,mirror:{},weapons:['blade'],weapon:'blade',keeps:{},keepXp:{},keepEq:'',
  pact:{},bounty:{},gift:{},seen:{},boonSeen:{},stats:{runs:0,deaths:0,escapes:0,kills:0,bosses:0,chambers:0},
  flags:{},lineIx:{},bank:{},party:[],set:null,chars:['WILL','WILL','WILL','WILL']});
 let RD=RDDEF();
 function rdLoad(){try{let s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
   /* first boot next to the cartridge: carry the cartridge save over (read-only, never written back) */
-  if(!s){s=JSON.parse(localStorage.getItem('rootdeep-v1')||'null');if(s&&s.char)s.chars=[s.char,'WILL','WILL','WILL']}
+  if(!s&&SAVEKEY==='rootdeep64-v1'){s=JSON.parse(localStorage.getItem('rootdeep-v1')||'null');if(s&&s.char)s.chars=[s.char,'WILL','WILL','WILL']}
   if(s)RD=Object.assign(RDDEF(),s)}catch(e){}
  RD.mirror=RD.mirror||{};RD.weapons=RD.weapons||['blade'];RD.keeps=RD.keeps||{};RD.keepXp=RD.keepXp||{};RD.bank=RD.bank||{};RD.party=RD.party||[];
  RD.pact=RD.pact||{};RD.bounty=RD.bounty||{};RD.gift=RD.gift||{};RD.seen=RD.seen||{};RD.boonSeen=RD.boonSeen||{};RD.lineIx=RD.lineIx||{};RD.flags=RD.flags||{};
@@ -298,7 +298,7 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  /* hold B for a second to leave the party (any seat, as long as someone stays) */
  for(const p of PL.slice()){if(p.dev.cur.b&&PL.length>1){p.leaveT=(p.leaveT||0)+dt;if(p.leaveT>1.1){dropPlayer(p);joinMsg='PLAYER '+(p.ix+1)+' LEFT';joinT=2;snd(330,.08,160)}}else p.leaveT=0}
  /* a controller that was unplugged leaves the party here */
- for(const p of PL.slice())if(!p.dev.live&&PL.length>1){dropPlayer(p);joinMsg='PLAYER '+(p.ix+1)+' DISCONNECTED';joinT=2}
+ for(const p of PL.slice())if(!p.dev.live&&(p.lostT||0)>5&&PL.length>1){dropPlayer(p);joinMsg='PLAYER '+(p.ix+1)+' DISCONNECTED';joinT=2}
  for(const p of PL){movePlayer(p,dt,84);aimVec(p)}
  separate(PL,12)
  for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;
@@ -731,18 +731,19 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
 
 /* ---------------- title / menu / settings ---------------- */
 let menuSel=0,setReturn='title';
-function menuUpdate(){menuSel=nav(menuSel,4);
+function menuUpdate(){menuSel=nav(menuSel,5);
  if(pressed('a')||pressed('start')){snd(660,.06,990);
   if(menuSel===0)hubEnter();
   else if(menuSel===1){if(NET.host){netLeave();joinMsg='STOPPED HOSTING';joinT=2}else{onSel=0;state='online';netInit()}}
-  else if(menuSel===2)startCine('menu');
+  else if(menuSel===2){if(NET.client){joinMsg='PROFILES ARE ON THE HOST';joinT=2}else profEnter()}
+  else if(menuSel===3)startCine('menu');
   else{setReturn='menu';uiSel=0;state='set'}}
  else if(pressed('b'))state='title'}
-function setUpdate(){uiSel=nav(uiSel,5);const lr=(pressed('right')?1:0)-(pressed('left')?1:0);
+function setUpdate(){uiSel=nav(uiSel,8);const lr=(pressed('right')?1:0)-(pressed('left')?1:0);
  if(lr||pressed('a')){let touched=true;
   if(uiSel===0)RD.set.mus=lr?Math.max(0,Math.min(10,RD.set.mus+lr)):(RD.set.mus>=10?0:RD.set.mus+1);
   else if(uiSel===1)RD.set.sfx=lr?Math.max(0,Math.min(10,RD.set.sfx+lr)):(RD.set.sfx>=10?0:RD.set.sfx+1);
-  else if(uiSel===2&&(pressed('a')||lr))RD.set.shake=!RD.set.shake;else if(uiSel===3&&(pressed('a')||lr))RD.set.grace=!RD.set.grace;else if(uiSel===4&&(pressed('a')||lr))RD.set.assist=RD.set.assist===false;else touched=false;
+  else if(uiSel===2&&(pressed('a')||lr))RD.set.shake=!RD.set.shake;else if(uiSel===3&&(pressed('a')||lr))RD.set.grace=!RD.set.grace;else if(uiSel===4&&(pressed('a')||lr))RD.set.assist=RD.set.assist===false;else if(uiSel>=5&&(pressed('a')||(lr&&uiSel<7)))touched=setExtra(uiSel,lr)&&uiSel!==7;else touched=false;
   if(touched){rdSave();snd(660,.05,880)}}
  if(pressed('b')||pressed('start')){snd(440,.05);state=setReturn}}
 function titleUpdate(){const d=pressedBy('a')||pressedBy('start');
