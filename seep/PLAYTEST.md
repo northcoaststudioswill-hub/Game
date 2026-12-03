@@ -13,6 +13,7 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 
 ## What to look at, in the order you will meet it
 
+0. **The intro movie.** A new game now opens on a dream that shows pieces of the whole game, then the hero wakes and tells the other one. START or P skips it. Is it too long? Does it give away too much? Is David's line the right note to end on?
 1. **The first morning.** You should be able to leave the house, walk down to the Lantern, and watch the crew notice the wider valley and the deep before the first enemies seep up. Is it too long? Too talky? Does the camera ever sit behind somebody's head?
 2. **Fights.** Is anything on screen covering something you need? Are the move tiles readable? Does the description panel get in the way?
 3. **The first channel bleed** (Brick and Marcus in the road), a couple of fights after Marcus joins.
@@ -65,6 +66,7 @@ Everything here is new lore I added and have not had approved:
 - All ten loose-end resolutions.
 - Number 9 and a neighbour the street fills in from a form.
 - The street lamp lighting itself for Bottie.
+- The opening dream: the hero has seen the whole game before it starts and says "again" without knowing why. This leans on David's rewinding; it implies the dream is a leak from a previous loop.
 
 ## How to report
 

@@ -454,3 +454,13 @@ New lore, Will's to keep or strike: number 9 and its tenant; that the street can
 - **The credits drift.** The camera circles slowly behind the ending scroll.
 
 New lines for Marcus, Sav, Bottie, the four regulars and Hal and Nigel in these shots are Will's to keep or strike.
+
+## 71_movie.js: the intro movie
+
+A new game opens on a dream. It is a flash-forward: the Lantern at night, ticking; slop coming up through the road; the flower bed with teeth; Lil Bottie in the town; the Unrendered in the woods; the four regulars from the other street on the beach with Hal and Nigel calling it; the grey figure on the step at number 9; and a man in a tall hat at the Lantern who turns round and says good morning. Then a fast-cut montage, the title, and Louie barking.
+
+The hero wakes at 7:02 and tells the other one the dream before the first morning carries on as before. Stepping outside has three new lines that tie the street back to it.
+
+- `TALK.movie` is the script. It plays once per save (flag `movie`) from `AREAS.home.onEnter`, in the real world map, with the party parked out of sight.
+- START or P skips it. Everything it spawns is tagged `mv` and removed when it ends or is skipped.
+- `window.__movie()` replays it from the console.

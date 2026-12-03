@@ -172,7 +172,7 @@ Object.assign(FIGHTS,{
 const buy=(id)=>({t:ITEMS[id].n+'  ('+ITEMS[id].cost+' shekels)  '+ITEMS[id].d,do:()=>{if(G.shek>=ITEMS[id].cost){G.shek-=ITEMS[id].cost;give(id);toast('BOUGHT '+ITEMS[id].n+'. '+G.shek+' SHEKELS LEFT.',1.6)}else{toast('NOT ENOUGH SHEKELS.',1.4);SFX.no()}},go:'top'});
 Object.assign(TALK,{
  intro:[['','DAY 101 ON HEARTHSIDE STREET.'],['','One hundred days. The sprouts came. Thornback is awake. Nobody was going anywhere.'],
-  ['louie','WOOF. WOOF. WOOF.'],['hero',{w:"...Louie. It's six. I pushed to main at four.",e:'Louie. Buddy. It is six in the morning.'}],
+  ['louie','WOOF. WOOF. WOOF.'],['hero',{w:"...Louie. It's seven. I pushed to main at four.",e:'Louie. Buddy. It is seven in the morning.'}],
   ['other',{w:'He has been at the front door for ten minutes. That is not his pate bark.',e:"That's not the pate bark. I was up anyway. Something's off with the build. With the... morning."}],
   ['hero',{w:'What bark is it?',e:'Which bark is it, then?'}],['other',{w:'I do not have that one in the file.',e:"Don't know. He's never done that one."}],
   ['louie','-_-'],['','The light through the window is the wrong colour. Just for a second. Like the sky reloaded.'],
