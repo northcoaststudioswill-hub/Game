@@ -2168,11 +2168,11 @@ function curStep(){for(let i=QUESTS.length-1;i>=0;i--){const q=QUESTS[i];if(q.si
 {const pale=[.95,1.1,1.3],N={
  third:{n:'THE ORACLE DAVID',model:'david',hp:270,mv:30,spd:10,moves:['e_stolen','e_called','e_sand','e_midnight'],ai:'boss',boss:'third',xp:0,sh:0,sc:1.6,r:10,nolight:1,tint:[1.35,1.2,.8],lore:'Oracle of Time. He turns clocks back for a living. Yours too.'},
  savepoint:{n:'A STOPPED CLOCK',model:'valve',hp:28,mv:0,spd:0,moves:[],ai:'none',xp:0,sh:0,nolight:1,tint:[1.5,1.3,.5],lore:'While one stands, he can turn the day back.'},
- halloran:{n:'MR. HALLORAN',model:'derek',hp:84,mv:76,spd:4,moves:['e_collect'],ai:'melee',xp:60,sh:20,nolight:1,tint:[.6,.6,.7],lore:'A collector, for the Oracle.'},
- vey:{n:'MISTRESS VEY',model:'sav',hp:70,mv:86,spd:7,moves:['e_ledger'],ai:'ranged',xp:60,sh:20,nolight:1,tint:[.7,.55,.8],lore:'A collector, for the Oracle.'},
- ossian:{n:'BROTHER OSSIAN',model:'ranger',hp:76,mv:70,spd:3,moves:['e_collect','e_ruled'],ai:'melee',xp:60,sh:20,nolight:1,tint:[.75,.7,.55],lore:'A collector, for the Oracle.'},
- clerk:{n:'THE QUIET CLERK',model:'buyer',hp:60,mv:80,spd:8,moves:['e_ledger'],ai:'ranged',xp:60,sh:20,nolight:1,tint:[.5,.5,.6],lore:'He has not said a word. He has written all of yours down.'},
- dunmore:{n:'DUNMORE',model:'gas',hp:90,mv:70,spd:2,moves:['e_collect'],ai:'melee',xp:60,sh:20,nolight:1,sc:1.2,tint:[.55,.6,.6],lore:'A collector, for the Oracle.'},
+ halloran:{n:'MR. HALLORAN',model:'derek',hp:60,mv:76,spd:4,moves:['e_collect'],ai:'melee',xp:60,sh:20,nolight:1,tint:[.6,.6,.7],lore:'A collector, for the Oracle.'},
+ vey:{n:'MISTRESS VEY',model:'sav',hp:50,mv:86,spd:7,moves:['e_ledger'],ai:'ranged',xp:60,sh:20,nolight:1,tint:[.7,.55,.8],lore:'A collector, for the Oracle.'},
+ ossian:{n:'BROTHER OSSIAN',model:'ranger',hp:54,mv:70,spd:3,moves:['e_collect','e_ruled'],ai:'melee',xp:60,sh:20,nolight:1,tint:[.75,.7,.55],lore:'A collector, for the Oracle.'},
+ clerk:{n:'THE QUIET CLERK',model:'buyer',hp:44,mv:80,spd:8,moves:['e_ledger'],ai:'ranged',xp:60,sh:20,nolight:1,tint:[.5,.5,.6],lore:'He has not said a word. He has written all of yours down.'},
+ dunmore:{n:'DUNMORE',model:'gas',hp:64,mv:70,spd:2,moves:['e_collect'],ai:'melee',xp:60,sh:20,nolight:1,sc:1.2,tint:[.55,.6,.6],lore:'A collector, for the Oracle.'},
  /* yesterdays: every villain you already beat, worn thin */
  y_bed:{n:'YESTERDAY: THE FRONT FLOWER BED',model:'bloom',hp:46,mv:60,spd:5,moves:['e_teeth'],ai:'melee',xp:0,sh:0,sc:1.8,r:9,nolight:1,tint:pale,lore:'You beat this on the first morning. He kept the morning.'},
  y_horse:{n:'YESTERDAY: THE HORSEHOUSE',model:'horsehouse',hp:54,mv:80,spd:4,moves:['e_kick'],ai:'melee',xp:0,sh:0,sc:.8,r:12,nolight:1,tint:pale},
@@ -2195,7 +2195,7 @@ const HNOTE={home:'Day 101. They slept until seven. I let them. I have had this 
  coast:'A light that calls. Tiresome. Things that are called tend to come.'};
 {const wrap=(id,fn)=>{const old=AREAS[id];AREAS[id]=B=>{const A=old(B);fn(A,B);return A}};
  for(const id in HATCH){const[hx,hz]=HATCH[id];wrap(id,(A,B)=>{B.box(hx,hz,7,15,4,'#3a2408','#c8a040',1);B.box(hx,hz+2.2,5,5,.6,'#fff6d8','#ffffff',1);B.patch(hx,hz+10,12,12,'#2a1c14','#4a3424',.2);
-  A.things.push({x:hx,z:hz+8,r:8,label:'LOOK',name:'A CLOCK, OVER A HATCH',go:()=>runTalk(hatchTalk(id))});
+  (A.things=A.things||[]).push({x:hx,z:hz+8,r:8,label:'LOOK',name:'A CLOCK, OVER A HATCH',go:()=>runTalk(hatchTalk(id))});
   const od=A.draw;A.draw=t=>{od&&od(t);const a=F('act4')?-t*1.5:.9;mPush();mT(hx,10,hz+2.7);mRZ(a);mS(.5,4,.3);drawT(MESH.cube,{c:hex('#1a1020'),unlit:true});mPop();if(F('act4'))sprite(hx,3,hz+10,7+Math.sin(t*3),hex('#f0c95a'),.5,true)}})}
  wrap('woods',A=>{for(const n of A.npcs)if(n.id==='david'){const f=n.if;n.if=()=>f()&&!F('act4')}})}
 function hatchTalk(id){if(!F('act4'))return[['','A tall clock, standing where no clock was yesterday. It is stopped. There is a hatch under it, shut, and a note tucked in the door.'],['note',HNOTE[id]+'  — D.'],['louie','GRRR. (Clock: 1/10. Smells like a Tuesday that already happened.)']];
