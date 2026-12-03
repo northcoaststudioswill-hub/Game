@@ -97,6 +97,7 @@ seep/
     62_six.js     the six, deeper: THE SHOWING (Sav), THE LAST PERCENT (Lil Bottie), area lines for Sav, Bottie, Louie
     63_mistake.js MISTAKE BAY: the sitcom's regulars (Zeke, June, Beef, Brick) on the east beach, and the fight
     64_cine2.js   the cinematic camera (shots, close-ups on the speaker, timed beats, slop pools), the new first morning
+    65_converge.js  channel bleeds, playable Mistake Bay regulars, the bracket tease
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -387,3 +388,15 @@ Fight hooks added for this: `enc.waves`, `enc.waveSay`, `enc.allies`, `enc.lose(
 - The new acts reuse tinted models for several characters (Drowned King, First Keeper, alphas, drawer toys).
 - Will and Erin have their own openings, mirror boss and porch scenes; the
   middle of the campaign is shared with lines swapped by who is the keeper.
+
+## Two streets in one place (65_converge.js)
+
+Mistake Bay is part of the main story now, not a side trip.
+
+- **Three channel bleeds** play as cutscenes on the valley streets as the story moves on. First Brick walks into the road and meets Marcus. Then June's farm stand and Zeke appear for a moment and say Erin's and Will's own lines back at them. At the start of act four the whole second street lies over this one for three seconds, and Hal and Nigel let slip where the set is. That opens the quest TWO STREETS, which points at the east end of the North Coast.
+- **The regulars can be played.** After the Mistake Bay fight ends in peace, Zeke, June, Beef and Brick join the roster as full party options (PAUSE > PARTY), each with five moves built from their sitcom lines. They are not part of the cut ten. They also answer the call at the throne.
+- **The throne notices.** David has a few lines about a second set of everybody, and about somebody else's clock leaking into his.
+- **The bracket.** Once Mistake Bay and the Knockout rooftop are both done, a short scene draws the bracket in the air: WILL v ZEKE, ERIN v JUNE, MARCUS v BRICK, LOUIE v BEEF. The ending adds two lines pointing at North Coast Knockout.
+- The Mistake Bay arrival scene now has its own camera shots.
+
+New lore here, all Will's to keep or strike: that the sitcom's Lantern crack and David's rewinding are two leaks into the same place; that David and the sitcom's Oracle are aware of each other; the four matchups in the bracket; Louie claiming final boss of both streets.
