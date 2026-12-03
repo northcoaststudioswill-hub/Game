@@ -6,6 +6,16 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+## v0.2.0
+
+- **Gloves off**: flatten the same skater twice and they may come looking for you. A close-up scrap in the
+  fighter's style: JAB (shoot), BIG ONE (pass, slow, hits for two, a jab stops it), DUCK (deke). Four hits each.
+  Winner gets a full SUPER meter, loser sits twenty seconds. One a game, two in Ruckus. Works online.
+- **The North Coast Cup** (The Elder, bottom of the pond): 150 HC to enter, three rounds of 3 on 3 at the Lot,
+  the Cage and the Dome, a new draft each round, lose once and you are out. 2000 HC for winning it.
+- **Percent done** on the Board: trophies, Ladder, rank, sticks and cellys, the Cup.
+- Four more trophies, one more contract, name tags stay on screen, page thumbnail.
+
 ## What is in v0.1.0
 
 - **Who you are**: pick any of 40 roster faces (their supers come with them) or build your own
@@ -64,6 +74,8 @@ draft → a full game → results and pay; all four rinks, Ruckus, Ladder rungs 
 Shootout by AI-vs-AI soak (games run 2–4 minutes, no errors); keyboard play (scored a goal by hand);
 iPhone-13 portrait layout with touch deck; two-tab online game with a mocked room (invite →
 accept → guest pad drives their skater → final horn → both get results).
+
+v0.2.0 rig checks: a scrap played by touch on the iPhone-13 layout, AI soak with scraps, all three Cup rounds paid out, online regression.
 
 Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
 Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.

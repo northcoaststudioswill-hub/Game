@@ -43,15 +43,18 @@ const ACH=[
  {id:'a10',n:'HAT TRICK',d:'Three goals in one game.',k:'bestG',t:3,hc:200},{id:'a11',n:'BAGEL',d:'Win a shutout.',k:'shutouts',t:1,hc:200},{id:'a12',n:'THE BIG ONE',d:'Score with a SUPER.',k:'supers',t:1,hc:150},
  {id:'a13',n:'ONE-TIMER',d:'Score 5 one-timers.',k:'onet',t:5,hc:200},{id:'a14',n:'BAR DOWN',d:'Ring one in off the iron.',k:'posts',t:1,hc:100},{id:'a15',n:'FIVE FOR FIVE',d:'Go 5 for 5 in the Shootout.',k:'soBest',t:5,hc:400},
  {id:'a16',n:'TOP RUNG',d:'Beat the whole Ladder.',k:'ladderWins',t:6,hc:1000},{id:'a17',n:'SIN BIN REGULAR',d:'Sit 5 penalties.',k:'pens',t:5,hc:50},{id:'a18',n:'THE HOUSE LOSES',d:'Win 5 bets.',k:'betsWon',t:5,hc:300},
- {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250}];
+ {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250},
+ {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500}];
 const CONTRACTS=[['Score 3 goals','goals',3,120],['Score 6 goals','goals',6,220],['Win 2 games','wins',2,180],['Land 6 checks','hits',6,140],['5 takeaways','stl',5,140],['4 assists','ast',4,160],
- ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180]];
+ ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170]];
 /* the booth. Hal calls it straight; Nigel has never seen hockey before and has opinions on all of it. */
 const BOOTH={goal:[["{n} SCORES!","HE'S LEATHERED THAT, HAL. TOP BINS."],["IT'S IN! {n}!","MY NAN SAVES THAT, HAL. MY NAN'S BEEN DEAD SIX YEARS."],["{n} FINDS THE BACK OF THE NET!","LOVELY. IS IT ALWAYS THIS COLD, HAL?"],
   ["GOAL, {n}!","THE KEEPER'S HAD A NIGHTMARE THERE."],["{n}! WHAT A FINISH!","SQUEAKY BUM TIME, HAL."],["{n} LIGHTS THE LAMP!","WHAT LAMP? WHERE'S THE LAMP, HAL?"]],
  five:[["FIVE HOLE! {n}!","THROUGH HIS LEGS, HAL. YOU'D BE SICK."]],onet:[["ONE-TIMER! {n}!","DIDN'T EVEN TAKE A TOUCH. FILTHY."]],sup:[["{m}! {n}!","I DON'T THINK THAT'S ALLOWED, HAL. I LOVED IT."]],
  save:[["WHAT A SAVE!","SHELL OF A KEEPER, THAT."],["ROBBED!","HE'S BEEN MUGGED, HAL. IN BROAD DAYLIGHT."]],hit:[["{n} GETS FLATTENED!","THAT'S A YELLOW IN ANY LEAGUE, HAL."],["BIG HIT ON {n}!","HE'LL FEEL THAT IN THE MORNING. AND THE ONE AFTER."]],
  pen:[["{n} TO THE BOX. FIFTEEN SECONDS.","THE NAUGHTY STEP, HAL. PROPER."]],post:[["OFF THE IRON!","WOODWORK! WELL. METALWORK."]],
+ scrap:[["{n} AND {m} HAVE DROPPED THE GLOVES!","IS THIS LEGAL, HAL? ... IT'S ENCOURAGED?"],["HERE WE GO! {n} AND {m}!","SIX-MATCH BAN WHERE I'M FROM. CARRY ON."]],
+ scrapw:[["{n} TAKES THE DECISION!","HE'S CHINNED HIM, HAL."],["{n} WINS IT!","AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT."]],
  open:[["LIVE FROM {v}. I'M HAL.","AND I'M NIGEL. NOBODY'S EXPLAINED THE RULES TO ME, HAL."]],win:[["THAT'S THE GAME!","A DIVORCE IN ANY LEAGUE, HAL."]]};
 
 /* ---------------- attributes ---------------- */
@@ -110,6 +113,11 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    else ov(P,1,{lsx:2.9,rsx:2.9,le:.2,re:.2,lsz:.3,rsz:.3,ry:b*3,hx:-.35,rp:0,wx:1.5});break}
   case'sad':ov(P,1,{hx:.55,rp:.16,lsx:.1,rsx:.3,le:.1,re:.2,cx:.3});break;
   case'box':ov(P,1,{lhx:1.45,rhx:1.45,lk:1.5,rk:1.5,rp:-.05,hx:.4,lsx:.6,rsx:.6,le:.9,re:.9,ry:-1.2});break;
+  case'fidle':case'fjab':case'fhay':case'fduck':case'fhurt':{ov(P,1,{lhx:.32,rhx:.32,lk:.55,rk:.55,rp:.14,lsx:1.25,le:1.9,rsx:1.25,re:1.9,lsz:.25,rsz:.25,lsy:0,rsy:0,cy:.4,hx:.06,wx:0,lhz:.2,rhz:.2,cx:Math.sin(t*7+sd)*.05,ry:Math.abs(Math.sin(t*7+sd))*.5});
+   if(st==='fjab'){const k=Math.sin(clamp(T/.3,0,1)*3.14);ov(P,k,{rsx:1.6,re:.04,cy:-.45,rp:.34,rsz:0})}
+   else if(st==='fhay'){if(T<.46)ov(P,eOut(clamp(T/.3,0,1)),{cy:1,rsx:.3,re:1.3,rsz:1,rp:.05,tw:.3});else ov(P,1,{cy:-.95,rsx:1.55,re:.15,rp:.45,rsz:.1,tw:-.4,rhx:.8,lhx:-.1})}
+   else if(st==='fduck'){const k=Math.sin(clamp(T/.5,0,1)*3.14);ov(P,k,{rp:-.42,lhx:1.1,rhx:1.1,lk:2,rk:2,hx:-.3,cx:-.5})}
+   else if(st==='fhurt'){const k=1-clamp(T/.34,0,1);ov(P,k,{rp:-.55,hx:-.7,hy:.6,lsx:.5,rsx:.4,le:.6,re:.6,cy:-.5})}break}
   case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);break}
  if(f.look!==undefined)P.hy=clamp(wrapA(f.look-(Sx.yaw||0)),-1,1)*.8;
  return P}
