@@ -13,7 +13,7 @@ function noise(d,vol,freq,type){if(!ac||!SET.sfx)return;try{const n=Math.ceil(ac
  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),ga=ac.createGain();s.buffer=b;fl.type=type||'lowpass';fl.frequency.value=freq||1200;ga.gain.value=(vol||.2)*Math.pow(SET.sfx/10,1.5);s.connect(fl);fl.connect(ga);ga.connect(ac.destination);s.start()}catch(e){}}
 const SFX={
  swing:()=>noise(.09,.12,2600,'bandpass'),kick:()=>noise(.06,.1,1400,'bandpass'),
- hit:()=>{noise(.1,.5,900);snd(160,.09,60,'square',.06)},big:()=>{noise(.2,.75,600);snd(110,.2,38,'sawtooth',.09)},
+ hit:()=>{noise(.1,.6,900);noise(.05,.3,3000,'highpass');snd(170,.1,50,'square',.08)},big:()=>{noise(.22,.9,600);noise(.07,.4,2600,'highpass');snd(120,.24,30,'sawtooth',.12);snd(60,.3,28,'sine',.16)},crk:()=>{snd(1400,.05,300,'square',.06);noise(.04,.4,4000,'highpass')},
  block:()=>{snd(900,.05,500,'triangle',.07);noise(.05,.22,3200,'highpass')},gi:()=>{snd(1300,.2,2600,'triangle',.09);snd(650,.14,1300,'square',.04)},
  brk:()=>{snd(300,.3,60,'sawtooth',.09);noise(.25,.5,2000)},thud:()=>noise(.14,.5,300),grab:()=>snd(220,.08,330,'square',.05),
  sp:()=>snd(500,.16,1100,'sawtooth',.05),shot:()=>snd(900,.12,300,'square',.04),sup:()=>{snd(120,.7,900,'sawtooth',.09);snd(240,.7,1800,'square',.04)},

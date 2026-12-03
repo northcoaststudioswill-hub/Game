@@ -111,6 +111,15 @@ Twenty: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, S
 | THE DOG PARK | Mistake Bay | Walled all round, no ring outs | DOG PARK, no Mayors. Dogs sitting in a row, the kid side, agility hoops, a ball nobody is fetching |
 | THE H.O.A. TRIBUNAL | Mistake Bay | Part walled: "HELD IN CONTEMPT" | The bench, THE PEOPLE and THE MAYOR (absent), HEARING POSTPONED, Exhibit A: cigars and champagne |
 
+## How hard it hits
+
+The fight was sped up and made nastier in the last pass:
+
+- **Faster.** Every attack starts about a sixth sooner and recovers about a fifth sooner. Walking and running are quicker.
+- **Punchier.** Longer freeze on impact, more screen shake, a camera punch-in on big hits, a white flash on the heaviest ones and on every knockout, heavier hit sounds with a crack on counter hits, and words (CRUNCH, SPLAT, WHAM) on big hits. Normal hits push a third further. Hits do a tenth more damage, counters a quarter more, and hitting a wall costs 6 instead of 3.
+- **More violent.** Hits throw blood, big hits knock teeth out, and the blood stays on the floor for the whole match. Robots lose oil and bolts instead, the two eyes leak their own colour, the shell-backs bleed green. Ruby and Saphhy throw stars and leave no stains; that one exception is ours, because they are toddlers.
+- The flash and the shake both turn off with SCREEN SHAKE in Options.
+
 ## What is canon and what is new
 
 - **Kept exactly as written:** every Knockout move name (SELFIE FLASH, MAZEL TOV LASER, HASBARA, TOWEL WHIP, HIDE AND SEEK, SPROUT STAMPEDE, ZOOM ZOOM ZOOM, TURBO ZOOM, JUDGEMENT, CLANKER GUNS, CHAIN STUN, NUKE THE DATA CENTER, RED LINE, IRON DOME, WAR CRIMINAL, CAN I GET A KISS, SNEAKY KISS, 007, DAB CLOUD, THE FINAL BET, DEREK PULLS UP, BOTTLE TOSS, MOM VOICE, RUBY TEMPER TANTRUM), HYDRO JET from Rootdeep, King Bibi's "PRIME MINISTER. AGAIN.", every Mistake Bay line (`src/lines.js`, copied from the show's cast files), and Ben Gvir: his look and his two lines are the ones from Knockout's WAR CRIMINAL scene, and he says nothing else.
@@ -156,6 +165,7 @@ First playable. Rig-verified, awaiting a human verdict.
 - Byron's and Kyron's lines to the women were seen firing against June and Trish; Mama's and Erin's answers were run with no errors but not read on screen.
 - The third arena pass in motion. Each arena was looked at as still pictures; the moving things (birds, fish, carts, the blimp) were not watched over time, and things high in the sky (the Dome's ribs, the blimp, the moon) are out of the usual fight camera's view.
 - David's time rings and the new faces during attacks and supers. They were looked at standing still.
+- The new speed and impact against a person. Combos were tuned by the old timings; faster recovery may have opened links or loops nobody has found. CPU matches still finish and both sides still win.
 - Frame rate on a real machine with the busier stages. Each stage now draws up to five watching characters and a few dozen lights and signs; the test browser renders in software and cannot tell us.
 - The new stages' scenery from every camera angle in a real fight. Tall things between the camera and the fighters are dropped, but something could still get in the way.
 - The music by ear. The test browser has no speakers; the sequencer was checked to be running and on the right song for menus and fights, and the notes are a straight copy of Knockout's.
