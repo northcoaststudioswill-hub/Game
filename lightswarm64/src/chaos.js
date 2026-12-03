@@ -27,10 +27,11 @@ const _hit=hit;
 hit=function(e,dmg,kx=0,ky=0,quiet){const N=RN;if(!N||e.gone)return;chaosInit(N);const P_=N.h.P||{};
  let k=CHAOS.dmg*((e.D.elite||e.D.boss)&&P_.bigdmg?P_.bigdmg:1);const crit=Math.random()<CHAOS.crit+(P_.crit&&!e.hc?P_.crit:0);e.hc=1;if(crit)k*=CHAOS.critK;
  const hp0=e.hp;_hit(e,dmg*k,kx*1.5,ky*1.5,quiet);const got=hp0-e.hp;if(!(got>0))return;
+if(N.supQ>0){N.supD=(N.supD||0)+got;if(crit&&got>40)dnum(N,e.x,e.D.sz,e.y,fmtN(got*10)+'!','#ff3060',0)}else
  if(quiet){e.qd=(e.qd||0)+got;if(e.qd>6||e.gone){dnum(N,e.x,e.D.sz,e.y,fmtN(e.qd*10),'#c8f0a0',0);e.qd=0}}
  else dnum(N,e.x,e.D.sz,e.y,fmtN(got*10)+(crit?'!':''),crit?'#ff3060':e.D.boss?'#ffd400':e.D.elite?'#ff9a3a':'#ffffff',crit||got>60);
  if(crit&&!quiet)say('crit',.07,()=>snd(R(900,1100),.05,R(300,400),'square',.03));
- if(e.gone&&-e.hp>e.max*1.2&&!e.D.boss)dnum(N,e.x,e.D.sz+10,e.y,'OVERKILL','#ff3060',1)};
+ if(e.gone&&-e.hp>e.max*1.2&&!e.D.boss&&!(N.supQ>0))dnum(N,e.x,e.D.sz+10,e.y,'OVERKILL','#ff3060',1)};
 /* ---------- nobody goes home quietly ---------- */
 const _calm=calm;
 calm=function(e){const N=RN;if(!N||e.gone)return _calm(e);chaosInit(N);const D=e.D,big=D.elite||D.boss;
@@ -43,7 +44,7 @@ calm=function(e){const N=RN;if(!N||e.gone)return _calm(e);chaosInit(N);const D=e
  if(Math.random()<.5){N.spl.push({x:e.x+R(-D.sz,D.sz),z:e.y+R(-D.sz,D.sz),r:D.sz*R(.2,.4),c,t:0,a:R(0,6)})}
  N.shake=Math.max(N.shake,D.boss?1.4:big?.55:.08);
  const cb=N.cb;cb.n++;cb.t=2.6;cb.best=Math.max(cb.best,cb.n);for(let i=STREAK.length-1;i>=0;i--)if(cb.n>=STREAK[i][0]&&cb.lv<=i){cb.lv=i+1;N.pop={s:STREAK[i][1],t:0};snd(523,.08,1047,'square',.04);later(()=>snd(784,.08,1568,'square',.04),90);later(()=>snd(1047,.2,2093,'square',.04),180);break}
- if(big||Math.random()<.16){const K=N.h.K&&N.h.K.length&&Math.random()<.45?N.h.K:KILLW;dnum(N,e.x,D.sz+16,e.y,pick(K),big?'#f8e060':pick(['#f8e060','#ff8aa0','#a8f080','#9ffcff']),big)}
+ if(big||(!(N.supQ>0)&&Math.random()<.16)){const K=N.h.K&&N.h.K.length&&Math.random()<.45?N.h.K:KILLW;dnum(N,e.x,D.sz+16,e.y,pick(K),big?'#f8e060':pick(['#f8e060','#ff8aa0','#a8f080','#9ffcff']),big)}
  if(D.elite){N.pop={s:alityOf(N.h),t:0};N.slo=Math.max(N.slo,.7);N.freeze=Math.max(N.freeze,.14);const P_=N.h.P||{};if(P_.leech)N.hp=Math.min(N.max,N.hp+P_.leech);noise(.35,.6,180,'lowpass');snd(65,.5,33,'sawtooth',.07)}
  if(D.boss){N.slo=2.2;N.nk=.9;N.pop={s:'GUARDIAN-ALITY',t:0};noise(.8,.8,140,'lowpass')}
  if(D.honk)dnum(N,e.x,D.sz+24,e.y,'HONK!','#ffffff',1);
@@ -71,7 +72,7 @@ enemies=function(dt){const N=RN,P=N.P;
  _enemies(dt)};
 /* ---------- the clock: slow motion, passives, the mess ---------- */
 const _upPlay=upPlay;
-upPlay=function(dt){const N=RN;if(!N)return _upPlay(dt);chaosInit(N);
+upPlay=function(dt){const N=RN;if(!N)return _upPlay(dt);chaosInit(N);if(N.supQ>0){N.supQ-=dt;if(N.supQ<=0)N.supT=1.8}if(N.supT>0)N.supT-=dt;
  if(N.slo>0&&!N.dead){N.slo-=dt;dt*=N.slo>1?.25:.4}
  _upPlay(dt);if(RN!==N||G.s!=='play')return;
  const P=N.P,P_=N.h.P||{};if(!N.dead&&!N.won){if(P_.regen)N.hp=Math.min(N.max,N.hp+P_.regen*dt);if(P_.still&&!P.mv)N.hp=Math.min(N.max,N.hp+P_.still*dt);
@@ -97,7 +98,7 @@ const SFX={
  wipe:x=>{for(const e of visE()){if(big_(e))hit(e,x.big||300);else calm(e)}RN.fx.push({k:'flash',x:RN.P.x,y:RN.P.y,t:0})},
  stars:x=>{const N=RN,P=N.P,tg=visE().sort((a,b)=>b.hp-a.hp);for(let i=0;i<x.n;i++){const e=tg.length?tg[i%tg.length]:null;N.st.push({x:e?e.x:P.x+R(-90,90),y:e?e.y:P.y+R(-90,90),t:.3+i*.09,rad:x.rad||24,dmg:x.dmg,g:x.g,c:x.c})}},
  lobs:x=>{const N=RN,P=N.P,v=visE();for(let i=0;i<x.n;i++){const e=v.length?pick(v):null;N.lob.push({t:1,sx:P.x+R(-90,90),sy:P.y-H/2-30,tx:e?e.x:P.x+R(-100,100),ty:e?e.y:P.y+R(-100,100),u:-i*.18,rad:x.rad||40,dmg:x.dmg,rock:4,g:x.g})}},
- stun:x=>{for(const e of visE()){if(x.dmg)hit(e,x.dmg);if(!e.gone&&!e.D.boss){e.stun=x.t;RN.fx.push({k:'txt',s:x.txt,x:e.x,y:e.y-e.D.sz,t:0,c:'#f8e060'})}}},
+ stun:x=>{for(const e of visE()){if(x.dmg)hit(e,x.dmg);if(!e.gone&&!e.D.boss)e.stun=x.t}if(x.txt)RN.pop={s:x.txt,t:0}},
  wave:x=>{const f=()=>RN.su.push({k:'wave',t:0,dur:1.2,hs:new Set()});if(x.delay)later(()=>{if(RN)f()},x.delay*1000);else f()},
  dab:x=>RN.su.push({k:'dab',t:0,dur:x.dur||8}),
  tantrum:()=>RN.su.push({k:'tantrum',t:0,dur:2.6,n:0}),
@@ -117,7 +118,7 @@ const SFX={
  resort:()=>{const N=RN,P=N.P,tx=P.x+P.fx*46,ty=P.y+P.fy*46;N.lob.push({t:1,sx:tx,sy:ty-H/2-60,tx,ty,u:0,rad:80,dmg:700,rock:5});later(()=>{if(RN===N){N.pt.push({x:tx,y:ty,rad:64,t:0,dur:12,dps:34,tk:0,post:1,resort:1});N.shake=1;N.pop={s:'ALL INCLUSIVE',t:0}}},560)},
  random:()=>{const N=RN,h=N.h,o=HERO.filter(q=>q.id!=='opie'),q=pick(o);N.h=q;const k=G.su?G.su.k:0;G.su=G.su||{};G.su.k=Math.random()<.5?1:0;try{doSuper()}finally{N.h=h;G.su.k=k}dnum(N,N.P.x,34,N.P.y,supName(q,G.su.k)+'?','#d8c8d0',1)}};
 const _doSuper=doSuper;
-doSuper=function(){const N=RN;chaosInit(N);const h=N.h,S=G.su&&G.su.k?h.S2:h.S1;if(!S)return _doSuper();const P=N.P;
+doSuper=function(){const N=RN;chaosInit(N);if(!(N.supQ>0)){N.supQ=3.2;N.supD=0;N.supN=supName(N.h,G.su&&G.su.k)}const h=N.h,S=G.su&&G.su.k?h.S2:h.S1;if(!S)return _doSuper();const P=N.P;
  P.inv=Math.max(P.inv,1.2);N.shake=.5;N.sayT=0;noise(.3,.5,300,'lowpass');if(G.su&&G.su.k){N.say={s:h.q2,t:2.6};N.sayT=4}else quip('su',1);
  for(const x of S)(SFX[x.k]||(()=>{}))(x)};
 const _supers=supers;
@@ -149,4 +150,5 @@ function hudChaos(N,W){if(!N.dn)return;
  for(const d of N.dn){const p=project(d.x,d.y+8+d.t*(d.big?40:30),d.z);if(!p)continue;const u=d.t,sc=d.big?(u<.1?3.2-u*8:2.4):(u<.08?1.6:1),s=d.s,x=p.x/HK+d.ox,y=p.y/HK;hx.globalAlpha=Math.max(0,Math.min(1,(d.big?1.1:.75)-u)*3);
   const z=d.big?2:1;hx.save();hx.translate(x,y);hx.scale(sc/z,sc/z);text(s,-tw(s,z)/2,-4,z,d.c,'#141018');hx.restore()}hx.globalAlpha=1;
  const cb=N.cb;if(cb.n>=5){const s='x'+cb.n,w=(cb.t/2.6),k=1+Math.max(0,.2-((2.6-cb.t)))*2;hx.save();hx.translate(W-8,34);hx.scale(k,k);text(s,-tw(s,3),0,3,cb.n>=100?'#ff3060':cb.n>=25?'#f8a030':'#f8e060','#141018');hx.restore();r('#3a2040',W-60,58,52,3);r('#ff3060',W-60,58,52*w,3);text('STREAK',W-8-tw('STREAK',1),62,1,'#ff8aa0',null)}
+ if(N.supQ>0||N.supT>0){CW=W;const v=fmtN((N.supD||0)*10),a=N.supQ>0?1:Math.min(1,N.supT*2),y=HH-150;hx.globalAlpha=a;ctext(v,y,3,'#f8e060','#141018');ctext(N.supN||'SUPER',y+26,1,'#ffffff','#141018');hx.globalAlpha=1}
  if(N.nk>0){hx.globalAlpha=Math.min(1,N.nk);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}}

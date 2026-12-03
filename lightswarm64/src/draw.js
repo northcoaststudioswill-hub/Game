@@ -200,7 +200,7 @@ function drawHud(){hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hudCv.width,hud
    ({title:menuTitle,story:menuStory,how:menuHow,pick:menuPick,place:menuPlace,trail:menuTrail,shop:menuShop,report:menuReport})[G.s]()}}}
 function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
  /* projected words: what buddies say going home, the keeper's own line */
- for(const f of N.fx)if(f.k==='txt'){const p=project(f.x,14+f.t*14,f.y);if(p)text(f.s,p.x/HK-tw(f.s,1)/2,p.y/HK,1,f.c)}
+ {const seen=new Set();for(const f of N.fx)if(f.k==='txt'){if(N.supQ>0){if(seen.has(f.s))continue;seen.add(f.s)}const p=project(f.x,14+f.t*14,f.y);if(p)text(f.s,p.x/HK-tw(f.s,1)/2,p.y/HK,1,f.c)}}
  if(!under&&N.say&&!N.ban&&!N.dead){const p=project(N.P.x,30,N.P.y);if(p){const s=N.say.s,w2=Math.min(W-6,tw(s,1)+8),px=p.x/HK,py=p.y/HK,bx=Math.max(3,Math.min(W-w2-3,px-w2/2)),by=Math.max(46,py-16);hx.globalAlpha=Math.min(1,N.say.t*4);
   r(K,bx-1,by-1,w2+2,13);r('#ffffff',bx,by,w2,11);r('#ffffff',px-1,by+11,3,3);ftext(s,bx+4,by+2,1,'#281c30',null,w2-8);hx.globalAlpha=1}}
  const fl=N.fx.find(f=>f.k==='flash');if(fl){hx.globalAlpha=Math.max(0,1-fl.t/.4);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}
@@ -290,11 +290,13 @@ function menuPlace(){head('WHERE TO?',(HERO.find(h=>h.id===G.hid)||{n:''}).n);co
  hint(bn('a')+': GO    '+bn('b')+': BACK')}
 /* the super: the cartridge's cut-in (bands in the keeper's colour, the name slamming in), over the keeper in 3D */
 const SUPLINE={will:'I JUST HAD AN IDEA.',marcus:'BRO.',erin:'GOOD BOY.',derek:'ON TIME. EVERY TIME.',mama:"RUBY. MOMMY'S BUSY.",corbin:'CAN I GET A KISS?',scout:'WRITING THAT DOWN.',ranger:'MIND YOUR HEADS.',bibi:'THE COALITION HOLDS.',bottie:'OOPS IN ADVANCE.',louie:'WOOF.',king:'KNEEL, LITTLE ONES.',pip:'ALL THE STARS!',elder:'THE ROOTS REMEMBER.',points:'IS THAT A DAB?',grok:'HUNGRY.',fable:'ONCE UPON A TIME.',astra:'I AM ONE OF THE STARS.'};
-function menuSuper(){const u=G.su,h=u.h,t=u.t,W=HW,cy=HH/2,e=Math.min(1,t/.18),sl=(1-e)*W;hx.save();hx.translate(W/2,cy);hx.rotate(-.3);
- hx.globalAlpha=.85;r(h.col,-W+sl*1.5,-cy*.62,W*2,22);r(h.col,-W-sl*1.5,cy*.5,W*2,22);hx.globalAlpha=1;
- if(t<.75){r('#f8e060',-W-sl,-34,W*2,68);r('#141018',-W+sl,-30,W*2,4);r('#141018',-W+sl,26,W*2,4)}hx.restore();
- CW=W;if(t>.22&&t<.75){const sn=supName(h,u.k);ctext(sn,cy-12,tw(sn,4)>W-8?3:4,'#ffffff','#141018');ctext('SUPER  -  '+h.n,cy+14,1,'#281c30',null)}
- if(t>=.75){const sn=supName(h,u.k);ctext(sn,30,tw(sn,4)>W-8?3:4,'#ffffff','#141018');const l=u.k?h.q2:SUPLINE[h.id]||'';if(t>1.1)ctext(l,HH-70,tw(l,3)>W-8?2:3,'#f8e060','#141018')}
+function menuSuper(){const u=G.su,h=u.h,t=u.t,W=HW,cy=HH/2,e=Math.min(1,t/.16),sl=(1-e)*W*1.4,sn=supName(h,u.k),bh=56;
+ /* one band in the keeper's colour, the super's name, who, and their line. Nothing else. */
+ hx.globalAlpha=.55*e;r('#08060c',0,0,W,HH);hx.globalAlpha=1;
+ hx.save();hx.translate(W/2,cy);hx.rotate(-.12);r(h.col,-W+sl,-bh/2,W*2,bh);hx.globalAlpha=.35;r('#ffffff',-W+sl,-bh/2,W*2,3);hx.globalAlpha=1;hx.restore();
+ CW=W;if(t>.16){const z=tw(sn,4)>W-12?3:4;ctext(sn,cy-12,z,'#ffffff','#141018')}
+ if(t>.3)ctext(h.n,cy-bh/2-16,1,'#ffffff','#141018');
+ if(t>.75){const l=u.k?h.q2:SUPLINE[h.id]||'';if(l)ctext(l,cy+bh/2+14,tw(l,2)>W-8?1:2,'#f8e060','#141018')}
  hb(0,0,W,HH,true,()=>{})}
 function menuReport(){const R_=G.rep;head('EXPEDITION REPORT');let y=Math.max(28,HH*.12);
  const PQ=placeOf(R_.pl),gn=(EN[PQ.g].n||PQ.g).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());ctext(R_.won?(PQ.id==='hollow'?'THE HOLLOW REMEMBERS':'THE '+PQ.sig+' IS HOME'):'THE LIGHT WENT OUT',y,R_.won&&tw('THE '+PQ.sig+' IS HOME',3)>232?2:3,R_.won?'#f8e060':'#c8c0d8');y+=20;
