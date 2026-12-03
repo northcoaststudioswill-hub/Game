@@ -93,7 +93,7 @@ function hudHub(){
   const d=lead0();if(talkEv){const last=talkLine>=talkEv.lines.length-1,rw=talkEv.rew?rewTxt(talkEv.rew):'';
    text(btnName(d,'a')+(last?': DONE':': MORE  ·  '+btnName(d,'b')+': SKIP')+(last&&rw?'      '+rw:''),bx+12,by+60,1,last&&rw?'#3a7a28':'#7a6a8a',null);
    rtext((talkLine+1)+' / '+talkEv.lines.length,bx+bw-10,by+60,1,'#a89a8a',null);return}
-  const more=talkStart+talkLine<LINES[talkNPC].length-1;
+  const more=talkStart+talkLine<(talkPool||LINES[talkNPC]).length-1;
   text((more?btnName(d,'a')+': MORE  ·  '+btnName(d,'b')+': BYE':btnName(d,'a')+': BYE')+(RD.honey>0?'  ·  '+btnName(d,'start')+': GIFT HONEY ('+RD.honey+')':''),bx+12,by+60,1,'#7a6a8a',null)}}
 
 /* ---------------- HUD: the run ---------------- */
@@ -110,8 +110,10 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
  /* super meter */
  r('#241a08',tx,y+30,bw,4);r(full?(((time*8)|0)%2?'#ffffff':'#ffd94d'):'#c88a18',tx,y+30,Math.round(bw*clamp((p.meter||0)/SUPER_MAX,0,1)),4);
  if(full)text('SUPER',x+(right?-34:w+4),y+27,1,((time*6)|0)%2?'#ffd94d':'#ffffff','#120a18');
+ /* the keeper's own kit, just under the panel */
+ const kh=RUN&&!p.down?kitHud(p):null,top0=y<VH/2;if(kh)text(kh[0],right?x+w-4:x+4,top0?y+40:y-12,1,kh[1],'#120a18',right?'right':'left');
  /* combo counter under the panel: pops on every hit, grades as it climbs */
- if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+42:y-26;
+ if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+54:y-38;
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
  if(RUN.cut){hudCut();return}
@@ -120,6 +122,7 @@ function hudRun(){const B={n:stratumOf().n};
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
   if(d.boss)ctext('BOSS AHEAD',qy+13,1,'#ff9a8a','#120a18',q.x);
   if(d.hold>0){const k=clamp(d.hold/doorHold(),0,1),y2=qy+(d.boss?25:14);r('#120a18',q.x-21,y2,42,5);r(d.by?PCOL[d.by.ix]:'#fff',q.x-20,y2+1,Math.round(40*k),3)}}
+ for(const p of PL)if(p.grudge&&p.grudge.hp>0){const e=p.grudge,q=project(e.x,(e.kind==='boss'?40:24)*(e.elite?1.4:1.1),e.y);if(q)ctext('GRUDGE',q.y-10,1,'#ff7a6b','#120a18',q.x)}
  for(const e of RUN.enemies){if(e.kind==='boss'||e.hp>=e.max)continue;const q=project(e.x,(e.kind==='shade'||e.kind==='wisp'?24:17)*(e.elite?1.4:1.1),e.y);if(!q)continue;
   r('#120a18',q.x-11,q.y-2,22,4);r('#e84a5f',q.x-10,q.y-1,Math.round(20*clamp(e.hp/e.max,0,1)),2)}
  for(const p of PL){const q=project(p.x,p.down?12:27,p.y);if(!q)continue;

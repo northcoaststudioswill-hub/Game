@@ -160,7 +160,9 @@ const EVENTS=[
  {id:'echo12',who:'SCOUT',when:()=>echoCount()>=12,lines:[['SCOUT',"Twelve echoes. I laid them out in order on the table. Then I put them away again, because in order they're a letter, and it's addressed to whoever's reading."]]},
  {id:'echoall',who:'ERIN',when:()=>echoCount()>=18,lines:[['ERIN',"That's all of them. Eighteen."],['ERIN',"She signed the last one, the keeper before you. She never told me she could draw. There's a little lantern next to her name."],['ERIN',"I'm going to press it in the big book with the flowers. Thank you for carrying her up."]]}];
 /* what does this NPC have for you right now? turn-ins first, then new asks, then things that happened */
-function storyNext(who){loreInit();
+/* the first talk as a new keeper comes first; lines written to Will use the keeper's own name */
+function storyNext(who){const h=helloFor(who);if(h)return h;const ev=storyNext0(who);if(ev&&ev.lines&&talker()!=='WILL')ev.lines=ev.lines.map(l=>[l[0],toK(l[1])]);return ev}
+function storyNext0(who){loreInit();
  /* a keeper's quest item, brought home */
  for(const ch in KQUESTS){const f=RD.kqFound[ch];if(f===undefined)continue;const st=KQUESTS[ch].steps[f];if(st&&(st.npc===who||(who==='SCOUT'&&!npcHere(st.npc))))return{id:'kq_'+ch+'_'+f,lines:st.lines,rew:st.rew,kq:ch,kqs:st}}
  for(const m of MISSIONS)if(m.who===who&&missionOpen(m)&&RD.flags['mt_'+m.id]&&missionDone(m))return{id:'md_'+m.id,lines:m.done,rew:m.rew,mission:m};
@@ -229,11 +231,12 @@ function subLater(delay,who,txt,t,c){if(RUN)RUN.subQ.push({d:delay,who,txt,t,c})
 function chatter(kind,force){if(!RUN)return;if(RUN.firstVisit&&!force)return;const ps=alive().filter(p=>CHATTER[p.char]&&CHATTER[p.char][kind]);if(!ps.length||(!force&&Math.random()>.4))return;
  const p=ps[(Math.random()*ps.length)|0],L=CHATTER[p.char][kind];subLater((kind==='start'?1.2:.2)+(RUN.firstVisit?3.4:0),p.char,L[(Math.random()*L.length)|0],3.2,PCOL[p.ix])}
 function bossSay(e,part){const B=BOSSES[e.bossIx],S=BOSSSAY[B.id];if(!S)return;let txt=S[part];if(Array.isArray(txt)){const n=part==='intro'?(RD.seenN&&RD.seenN[B.id]||1)-1:bk(B.id)-1;txt=txt[clamp(n,0,txt.length-1)]}
- subLater(part==='intro'?2.2:.1,B.s,txt,4.2,'#ffb0a0')}
+ subLater(part==='intro'?2.2:.1,B.s,txt,4.2,'#ffb0a0');if(part==='intro'||part==='down')bossKeep(e,part)}
 /* how the deep signs off */
 function deathLine(){const L=RD.lastRun||{};const by=L.by;
  if(by==='mother')return["TUCKED IN BY SOMEBODY'S MOTHER","SHE HAS SO MANY CHILDREN TO FEED"][stn('deaths')%2];
  if(by==='king')return["HE ONLY SAT ON YOU FOR A MOMENT","THE VAULT IS A NICE PLACE TO STOP"][stn('deaths')%2];
  if(by==='hollow')return["IT LOOKED SORRY. IT HAD YOUR FACE TO DO IT WITH","IT WILL PRACTISE THAT ONE"][stn('deaths')%2];
+ const kc=(L.co&&L.co[0]&&L.co[0].char)||'WILL';if(DEATHK[kc]&&stn('deaths')%3!==0)return DEATHK[kc][stn('deaths')%DEATHK[kc].length];
  return["ERIN WILL COME DIGGING. SHE ALWAYS DOES","YOU COME UP WHERE THE ROOTS ARE SOFTEST","THE DEEP SENDS YOU HOME. IT IS BEING POLITE","A LITTLE TALLER THIS TIME"][stn('deaths')%4]}
-function escapeLine(){const n=stn('escapes');return n<=1?"DAWN, AND YOUR FACE IS STILL YOURS":n===2?"WARM ALL THE WAY UP THE STAIRS":n===3?"THE LANTERN KNEW YOUR STEP":"IT WALKED YOU TO THE DOOR THIS TIME"}
+function escapeLine(){const n=stn('escapes'),L=RD.lastRun||{},kc=(L.co&&L.co[0]&&L.co[0].char)||'WILL';if(n>=2&&n%2===0&&ESCK[kc])return ESCK[kc];return n<=1?"DAWN, AND YOUR FACE IS STILL YOURS":n===2?"WARM ALL THE WAY UP THE STAIRS":n===3?"THE LANTERN KNEW YOUR STEP":"IT WALKED YOU TO THE DOOR THIS TIME"}

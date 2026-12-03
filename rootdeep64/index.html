@@ -439,10 +439,10 @@ const PACT=[
  {id:'rush',  n:'RUSH PACT',   d:'Foes are +12% faster / rank',  max:1},
  {id:'dry',   n:'DRY PACT',    d:'Healing is 30% weaker',        max:1}];
 const CHARS=[
- {id:'WILL',tag:'THE KEEPER',d:'Balanced. The Lantern knows his hands.',stats:'ALL-ROUND - COMBO 3 ENDS IN A SELFIE FLASH'},
- {id:'ERIN',tag:'THE GARDENER',d:'Her buds fight like they mean it.',stats:'BUDS +50% DAMAGE - SPEED +5%'},
- {id:'LOUIE',tag:'THE GOOD BOY',d:'Fast, fearless, slightly less durable.',stats:'SPEED +15% - QUICK BITE - HP -20'},
- {id:'MARCUS',tag:'THE HATER',d:'Here because everyone else kept dying.',stats:'HP +25 - HITS +20% - SPEED -7%'}];
+ {id:'WILL',tag:'THE KEEPER',d:'Balanced. The Lantern knows his hands.',stats:'FLOW: CLEAN HITS STACK DAMAGE, A HIT RESETS IT - COMBO 3 SELFIE FLASH'},
+ {id:'ERIN',tag:'THE GARDENER',d:'Her buds fight like they mean it.',stats:'THE GARDEN: HER BUDS GROW EVERY CHAMBER - BUDS +50% - STARTS WITH A BUD'},
+ {id:'LOUIE',tag:'THE GOOD BOY',d:'Fast, fearless, slightly less durable.',stats:'ZOOMIES: DASHES BITE - FETCHES FROM FAR - SPEED +15% - HP -20'},
+ {id:'MARCUS',tag:'THE HATER',d:'Here because everyone else kept dying.',stats:'GRUDGE: +40% ON WHATEVER HIT HIM - HP +25 - HITS +20% - SPEED -7%'}];
 const SIG={WILL:{n:'MAZEL TOV LASER',d:'A piercing beam of pure celebration.'},
  ERIN:{n:'TOWEL WHIP',d:'A wet snap that roots foes and shoves them back.'},
  LOUIE:{n:'THE BOOF',d:'A bark with mass. Knocks the whole room back.'},
@@ -595,7 +595,7 @@ function rdStartRun(opt){
  RUN.track=genTrack(opt&&opt.classic!==undefined?opt.classic:(RD.stats.runs||0)<2);
  let k=0;for(const ty of RD.party){if((RD.bank[ty]||0)>0){RD.bank[ty]--;const o=PL[k++%PL.length];RUN.buds.push({type:ty,x:o.x,y:o.y,a:Math.random()*6,cd:0,z:0,own:o.ix})}}
  if(RD.set.grace)RUN.revives++;
- RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
+ kitRunStart();RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
 function rdArena(biome){RUN.obst=[];const n=2+((Math.random()*3)|0)+(PL.length>2?1:0);
  for(let i=0;i<n;i++){const w=14+((Math.random()*22)|0),h=10+((Math.random()*10)|0),x=22+Math.random()*(W-44-w),y=38+Math.random()*(H-70-h);
   const door=x<W/2+64&&x+w>W/2-64&&y<80; /* the two reward doors and the lane in front of them */
@@ -618,9 +618,11 @@ function say2(s,t=3){say2Txt=s;say2T=t;}
 /* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
    Guardian), and the chamber's name, the map of the run and whoever is talking get the screen to themselves.
    Nothing moves until it ends, so none of it sits on top of a fight. Any button skips it. */
-function rdNextChamber(){rdNextChamber0();if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
+function rdNextChamber(){rdNextChamber0();
+ if(RUN&&RUN.chamber===1){const L=lead(),S=SENDOFF[L.char];if(S){const q=S[(Math.random()*S.length)|0];if(!PL.some(p=>p.char===q[0]))subLater(2.1,q[0],q[1],3,'#e8d8a8')}} /* a voice from the Hearth on the way down */
+ if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
-function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
@@ -634,7 +636,7 @@ function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs
  wlist.slice(0,cut).forEach(s2=>{const q=spawnSpot();spawnFoe(s2.k,q[0],q[1],s2.elite)});
  RUN.wave2=wlist.length>cut?wlist.slice(cut):null;
  RUN.elite=eliteCh;RUN.zoneT=2;if(eliteCh)say2('AN ELITE GUARDS THIS CHAMBER',2);dunFight(ch);}
-function chamberCleared(){RUN.phase='doors';RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
+function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
  if(!RUN.podDropped){RUN.pods.push({type:PODW[RUN.biome][(Math.random()*6)|0],x:W/2+R(-16,16),y:H/2});RUN.podDropped=true;ftext(W/2,H/2-16,'A SPROUT WAS HIDING HERE!','#a8f080')}
  if(RD.keepEq){const who=(KEEPS.find(k=>k.id===RD.keepEq)||{}).who;if(who)RD.keepXp[who]=(RD.keepXp[who]||0)+1}
  let heal=mir('mend')*3+(RUN.boons.pass.find(p=>p.id==='rain')?rdBoonVal(RUN.boons.pass.find(p=>p.id==='rain')):0);
@@ -772,15 +774,16 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
    if(t.kind==='board'){boardSel=0;state='board';return}
    if(t.kind==='npc'){talkNPC=t.who;uiSel=0;const n0=HUBNPC[t.who];if(n0)n0.yaw=Math.atan2(p.x-n0.x,p.y-n0.y);
     talkEv=storyNext(t.who);
-    if(!talkEv&&t.who==='MARCUS'){const L=LINES.MARCUS,ix=(RD.lineIx.MARCUS||0)%L.length;RD.lineIx.MARCUS=ix+1;talkEv={id:'idea',idea:true,lines:[['MARCUS','Bro. I got an idea.'],['MARCUS',marcusIdea()],['MARCUS',L[ix]]]}}
+    if(!talkEv&&t.who==='MARCUS'&&(p.char==='WILL'||Math.random()<.34)){const L=LINES.MARCUS,ix=(RD.lineIx.MARCUS||0)%L.length;RD.lineIx.MARCUS=ix+1;talkEv={id:'idea',idea:true,lines:[['MARCUS','Bro. I got an idea.'],['MARCUS',marcusIdea()],['MARCUS',L[ix]]]}}
     if(talkEv){talkLine=0;talkWho=talkEv.lines[0][0];talkTxt=talkEv.lines[0][1];RD.flags['met_'+t.who]=1;state='talk';return}talkWho=t.who;
-    talkStart=RD.flags['met_'+t.who]?(RD.lineIx[t.who]||1)%LINES[t.who].length:0;
-    RD.flags['met_'+t.who]=1;talkLine=0;talkTxt=LINES[t.who][talkStart];RD.lineIx[t.who]=talkStart+1;rdSave();
+    talkPool=linesFor(t.who,p.char);const lk=p.char==='WILL'?t.who:t.who+'>'+p.char; /* each keeper hears their own lines */
+    talkStart=RD.flags['met_'+t.who]?(RD.lineIx[lk]||(p.char==='WILL'?1:0))%talkPool.length:0;
+    RD.flags['met_'+t.who]=1;talkLine=0;talkTxt=talkPool[talkStart];RD.lineIx[lk]=talkStart+1;rdSave();
     const n=HUBNPC[t.who];if(n)n.yaw=Math.atan2(p.x-n.x,p.y-n.y);
     state='talk';return}
    if(t.id==='heat'&&RD.stats.escapes<1){joinMsg='ESCAPE THE DEEP ONCE TO OPEN THE PACT';joinT=2.2;menuDev=null;return}
    buyAsk=-1;uiSel=0;codexPage=0;heatSel=0;state=t.id;return}}}
-let giftAsk=false;
+let giftAsk=false,talkPool=null;
 function giftHoney(){const who=talkNPC,k=KEEPS.find(k=>k.who===who);giftAsk=false;
  RD.honey--;RD.gift[who]=(RD.gift[who]||0)+1;talkEv=null;if(k&&!RD.keeps[k.id]){RD.keeps[k.id]=1;RD.keepXp[who]=RD.keepXp[who]||0;talkTxt=who+' gave you a keepsake: '+k.n+'! Equip it at the shelf.';snd(784,.12);later(()=>snd(1175,.25),110)}
  else{RD.dew+=5;talkTxt=who+' presses 5 Moondew into your hand. "For the road down."'}talkWho=who;talkLine=99;rdSave()}
@@ -792,7 +795,7 @@ function talkUpdate(){
  if(talkEv){if(pressed('b')){storyFinish(talkEv);talkEv=null;state='hub';snd(330,.05);return}
   if(pressed('a')){talkLine++;if(talkLine>=talkEv.lines.length){storyFinish(talkEv);talkEv=null;state='hub'}else{talkWho=talkEv.lines[talkLine][0];talkTxt=talkEv.lines[talkLine][1];snd(520,.04)}}return}
  if(pressed('b')){state='hub';snd(330,.05);return}
- if(pressed('a')){const L=LINES[talkNPC];talkLine++;
+ if(pressed('a')){const L=talkPool||LINES[talkNPC];talkLine++;
   if(talkStart+talkLine>=L.length){state='hub'}else{talkTxt=L[talkStart+talkLine];snd(520,.04)}return}}
 let buyAsk=-1;
 function mirrorUpdate(){const was=uiSel;uiSel=nav(uiSel,MIRROR.length);if(was!==uiSel)buyAsk=-1;
@@ -857,7 +860,7 @@ function cineUpdate(dt){rdCineT+=dt;const sc=RDCINE[rdCineIx];
 /* ---------------- sprouts: the shared currency ---------------- */
 const budCount=ty=>(RUN&&RUN.buds)?RUN.buds.filter(b=>b.type===ty).length:0;
 const bankTotal=()=>Object.values(RD.bank).reduce((a,b)=>a+b,0);
-function bankBuds(){if(!RUN||!RUN.buds)return 0;let n=0;for(const b of RUN.buds){RD.bank[b.type]=(RD.bank[b.type]||0)+1;n++}RD.stats.budsBanked=(RD.stats.budsBanked||0)+n;RUN.buds=[];return n}
+function bankBuds(){if(!RUN||!RUN.buds)return 0;let n=0;for(const b of RUN.buds){if(b.erinOwn)continue;RD.bank[b.type]=(RD.bank[b.type]||0)+1;n++} /* Erin's own bud goes home with her, not into the bank */RD.stats.budsBanked=(RD.stats.budsBanked||0)+n;RUN.buds=[];return n}
 let sprPage=0;
 function sproutsUpdate(){const rows=sprPage===0?6:TRADES.length+SELLS.length;
  if(pressed('right')||pressed('left')){sprPage=sprPage?0:1;uiSel=0;snd(520,.05);return}
@@ -892,6 +895,7 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
  if(e.kind==='crab'&&e.state===1&&src!=='burn'&&src!=='heavy'&&src!=='super'){dmg*=.35;if(!(e.shT>time)){e.shT=time+.7;ftext(e.x,e.y-e.r-12,'SHIELDED - HOLD ATTACK','#8ad0ff')}}
  if(src==='atk'&&e.kind==='boss'&&RUN.boons.pass.find(p=>p.id==='heavy'))dmg*=1+rdBoonVal(RUN.boons.pass.find(p=>p.id==='heavy'))/100;
  if(hasDuo('mudslide')&&e.chill>0)dmg*=1.3;
+ dmg*=kitDmgMul(p,e,src);
  dmg*=crit?2:1;e.hp-=dmg;e.flash=.12;
  hitStop(src,crit,e.hp<=0);
  /* heavies, finishers and supers knock small foes into the air (a short stun while they're up) */
@@ -907,7 +911,8 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
    if(best){best.hp-=dmg*.45;best.flash=.12;ftext(best.x,best.y-10,Math.round(dmg*.45),'#fff8a0');burst(best.x,best.y,'#f0d020',4,26);RUN.bolts=RUN.bolts||[];RUN.bolts.push({x:e.x,y:e.y,x2:best.x,y2:best.y,t:.14});if(best.hp<=0)killEnemy(best)}}
   if(g==='LEAF'&&Math.random()<.2)rdHeal(1,p);
   if(g==='PEB'){e.x+= (kx||0)*1.6;e.y+=(ky||0)*1.6;collide(e,e.r)}}
- if(e.hp<=0){if(p&&!e.dead)p.kills=(p.kills||0)+1;killEnemy(e)}}
+ kitHit(p,e,src);
+ if(e.hp<=0){if(p&&!e.dead){p.kills=(p.kills||0)+1;kitKill(e,p)}killEnemy(e)}}
 function killEnemy(e){if(e.dead)return;e.dead=true;e.hp=0;dunOnKill(e);RD.stats.kills++;RUN.kills++;
  if(e.kind==='boss'){const id=BOSSES[e.bossIx].id;RD.bossK[id]=(RD.bossK[id]||0)+1;bossSay(e,'down')}else{RD.killK[e.kind]=(RD.killK[e.kind]||0)+1;if(e.elite)RD.stats.elites=(RD.stats.elites||0)+1}burst(e.x,e.y,'#e8e4f5',10,44);snd(240,.12,90,'triangle',.06);
  if(e.kind==='boss'){bigFx(e.x,e.y,BOSSES[e.bossIx].c);slowMo(1.1);CAM.punch=.1;for(const o of RUN.enemies)if(o!==e)o.hp=Math.min(o.hp,0),o.dead=true;RUN.enemies=RUN.enemies.filter(o=>o===e||!o.dead);RUN.enemies.splice(RUN.enemies.indexOf(e),1);
@@ -927,7 +932,7 @@ function damagePlayer(p,n){if(!RUN||p.down||p.inv>0||p.dashT>0)return;const s=rd
  if(peb){peb.cd=15;p.inv=.55;ftext(p.x,p.y-16,'PEB BLOCKED!','#dce2ea');burst(p.x,p.y,'#dce2ea',6,30);snd(520,.08,760);return}
  let d=n*(1-s.armor)*(p.armT>0?.5:1);
  if(RD.set.grace)d*=.5;
- p.hp-=d;p.inv=.55;p.hurt=.25;ftext(p.x,p.y-22,'-'+Math.max(1,Math.round(d)),'#ff6a5a');p.hits=(p.hits||0)+1;if(p.hp>0&&p.hp<s.maxHp*.3&&!p.lowSaid&&CHATTER[p.char]){p.lowSaid=true;sub(p.char,CHATTER[p.char].low[0],2.6,PCOL[p.ix])}p.charging=false;meterGain(p,d*.4);RUN.shake=Math.min(5,2.5);burst(p.x,p.y,'#ff7a6b',7,36);snd(170,.15,70,'sawtooth',.07);
+ p.hp-=d;kitHurt(p);p.inv=.55;p.hurt=.25;ftext(p.x,p.y-22,'-'+Math.max(1,Math.round(d)),'#ff6a5a');p.hits=(p.hits||0)+1;if(p.hp>0&&p.hp<s.maxHp*.3&&!p.lowSaid&&CHATTER[p.char]){p.lowSaid=true;sub(p.char,CHATTER[p.char].low[0],2.6,PCOL[p.ix])}p.charging=false;meterGain(p,d*.4);RUN.shake=Math.min(5,2.5);burst(p.x,p.y,'#ff7a6b',7,36);snd(170,.15,70,'sawtooth',.07);
  if(RUN.buds&&RUN.buds.length&&Math.random()<.3){let i=RUN.buds.length-1;for(let j=i;j>=0;j--)if(RUN.buds[j].own===p.ix){i=j;break}const lb=RUN.buds.splice(i,1)[0];const a=Math.random()*6.28;RUN.pods.push({type:lb.type,x:clamp(p.x+Math.cos(a)*34,20,W-20),y:clamp(p.y+Math.sin(a)*30,40,H-14)});ftext(p.x,p.y-20,TYPES[lb.type].n+' RAN OFF - GRAB IT!','#f8a0c8');snd(340,.1,180)}
  if(hasKeep('charm')){for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+9)hitEnemy(e,9,'reflect',0,0,p)}
  if(p.hp<=0){
@@ -997,7 +1002,7 @@ function projHit(p,e){const o=p.o||lead();
 function foeMove(e,dt,tx,ty,sp){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;
  const step=Math.min(d,sp*dt*(e.chill>0?.55:1));e.x+=dx/d*step;e.y+=dy/d*step;e.face=dx>0?1:-1;if(d>1)e.yaw=Math.atan2(dx,dy);e.mv=1;collide(e,e.r);return d;}
 function touchHit(e,dmg){for(const p of PL){if(p.down)continue;const d=Math.hypot(p.x-e.x,p.y-e.y);
-  if(d<e.r+7&&e.hitCd<=0&&p.inv<=0&&p.dashT<=0){e.hitCd=.85;const kb=p.reviving?20:90,kx=(p.x-e.x)/(d||1)*kb,ky=(p.y-e.y)/(d||1)*kb;p.vx+=kx;p.vy+=ky;RUN.hitBy=(e.kind==='boss'?BOSSES[e.bossIx].id:e.kind);damagePlayer(p,e.kind==='boss'?dmg*.7:dmg);if(!RUN)return;if(p.inv>0)p.inv=Math.max(p.inv,.85)}}}
+  if(d<e.r+7&&e.hitCd<=0&&p.inv<=0&&p.dashT<=0){e.hitCd=.85;RUN.hitE=e;const kb=p.reviving?20:90,kx=(p.x-e.x)/(d||1)*kb,ky=(p.y-e.y)/(d||1)*kb;p.vx+=kx;p.vy+=ky;RUN.hitBy=(e.kind==='boss'?BOSSES[e.bossIx].id:e.kind);damagePlayer(p,e.kind==='boss'?dmg*.7:dmg);if(!RUN)return;if(p.inv>0)p.inv=Math.max(p.inv,.85)}}}
 function rdUpdFoe(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.born>0){e.born-=dt;return}e.cd-=dt;
  if(e.burn>0){e.burn-=dt;e.hp-=e.burnDps*dt;if(Math.random()<dt*6)RUN.parts.push({x:e.x+R(-4,4),y:e.y,vx:0,vy:0,z:10,vz:22,life:.35,c:'#f07830',ng:1});
   if(e.hp<=0){killEnemy(e);return}}
@@ -1093,7 +1098,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   /* dash: the dedicated button, or the cartridge's double-tap on a digital direction */
   const dv=p.dev;if(dv.pr.dash)doDash(p);
   if(dv.id==='kb1'||dv.id==='kb2')for(const d of['left','right','up','down'])if(dv.pr[d]){if(p.dtap[d]!==undefined&&RUN.time-p.dtap[d]<.27)doDash(p);p.dtap[d]=RUN.time}
-  movesInput(p,dt,dv);
+  movesInput(p,dt,dv);kitTick(p,dt);if(!RUN)return;
   if(dv.pr.b&&!(p.dive>0)&&!p.zoom)doCast(p);
   for(const tr of p.trail)tr.t-=dt;p.trail=p.trail.filter(tr=>tr.t>0)}
  separate(PL,10);
@@ -1108,9 +1113,9 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   if(b.acd===undefined)b.acd=0;
   if(b.acd<=0&&RUN.enemies.length){let best=null,bd=b.type===1?17:88;for(const e of RUN.enemies){const ed=Math.hypot(e.x-b.x,e.y-b.y);if(ed<bd){bd=ed;best=e}}
    if(best){const dx=best.x-b.x,dy=best.y-b.y,dl=Math.hypot(dx,dy)||1,erin=ow.char==='ERIN';b.fx=dx>=0?1:-1;b.yaw=Math.atan2(dx,dy);b.hop=.2;
-    if(b.type===1){hitEnemy(best,erin?3:2,'bud',0,0,ow);burst(best.x,best.y-4,'#c8ccd4',3,18);b.acd=1.5;snd(300,.04,180,'square',.012)}
+    if(b.type===1){hitEnemy(best,erin?3:2,'bud',0,0,ow);burst(best.x,best.y-4,'#c8ccd4',3,18);b.acd=1.5*budCdMul(b);snd(300,.04,180,'square',.012)}
     else{const cfgs={0:{dmg:3,kind:'fire',sp:135,cd:2.2,r:2,c:'#f07830'},2:{dmg:2,kind:'bud',sp:120,cd:2.6,r:2,c:'#48a0f0'},3:{dmg:1,kind:'bud',sp:190,cd:1.1,r:1,c:'#f0d020'},4:{dmg:2,kind:'bud',sp:150,cd:2,r:2,c:'#58c048'},5:{dmg:Math.random()<.18?6:2,kind:'bud',sp:150,cd:1.8,r:2,c:'#ffd94d'}};const cf=cfgs[b.type];
-     RUN.projs.push({x:b.x,y:b.y,vx:dx/dl*cf.sp,vy:dy/dl*cf.sp,dmg:cf.dmg*(erin?1.5:1),kind:cf.kind,r:cf.r,life:1.1,o:ow,c:cf.c,small:1});b.acd=cf.cd;burst(b.x,b.y,cf.c,2,14);snd(660,.03,330,'square',.01)}}}
+     RUN.projs.push({x:b.x,y:b.y,vx:dx/dl*cf.sp,vy:dy/dl*cf.sp,dmg:cf.dmg*(erin?1.5:1),kind:cf.kind,r:cf.r,life:1.1,o:ow,c:cf.c,small:1});b.acd=cf.cd*budCdMul(b);burst(b.x,b.y,cf.c,2,14);snd(660,.03,330,'square',.01)}}}
   if(b.hop>0)b.hop-=dt}
  if(budCount(2)>0){RUN.dewT+=dt;if(RUN.dewT>4){RUN.dewT=0;const db=RUN.buds.find(b=>b.type===2);for(const p of alive())if(p.hp<rdStats(p).maxHp){rdHeal(1,p);if(db)RUN.parts.push({x:db.x,y:db.y,vx:0,vy:0,z:10,vz:14,life:.5,c:'#48a0f0',ng:1})}}}
  for(const pd of RUN.pods){if(pd.got)continue;for(const p of PL){if(p.down||pd.got)continue;if(Math.hypot(p.x-pd.x,p.y-pd.y)<12){pd.got=true;
@@ -1141,11 +1146,11 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   for(const q of PL){if(q.down)continue;if(Math.hypot(q.x-p.x,q.y-p.y)<p.r+6&&q.inv<=0&&q.dashT<=0){p.life=0;RUN.hitBy=p.by||(RUN.boss?BOSSES[RUN.boss.bossIx].id:'spitter');damagePlayer(q,p.dmg);if(!RUN)return;break}}}
  RUN.eprojs=RUN.eprojs.filter(p=>p.life!==0&&p.x>-8&&p.x<W+8&&p.y>20&&p.y<H+8);
  /* pickups drift to the nearest standing keeper */
- const mag=budCount(3)>0?88:48;
+ const mag=(budCount(3)>0?88:48)*kitMag();
  for(const p of RUN.pickups){const q=tgt(p),d=Math.hypot(q.x-p.x,q.y-p.y);if(q.down)continue;
   if(d<mag){p.vx+=(q.x-p.x)*8*dt*8;p.vy+=(q.y-p.y)*8*dt*8}
   p.vx*=Math.max(0,1-dt*4);p.vy*=Math.max(0,1-dt*4);p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(d<10){p.got=true;if(p.kind==='petal'){RUN.petals+=p.val;if(Math.random()<.3)snd(1200,.03,1600,'square',.02)}
+  if(d<10){p.got=true;kitPick(q,p.kind,p.val);if(p.kind==='petal'){RUN.petals+=p.val;if(Math.random()<.3)snd(1200,.03,1600,'square',.02)}
    else if(p.kind==='dew'){RUN.dew+=p.val;say2('+'+p.val+' MOONDEW',1.2);snd(980,.06,1470)}
    else if(p.kind==='heart'){let w=q,wr=2;for(const o of alive()){const r2=o.hp/rdStats(o).maxHp;if(r2<wr){wr=r2;w=o}}rdHeal(p.val,w);ftext(w.x,w.y-12,'+'+p.val,'#a8f080')}
    else if(p.kind==='honey'){RUN.honey+=p.val;say2(RD.stats.honeyFound?'+1 HONEY':'+1 HONEY - A GIFT FOR SOMEONE AT THE HEARTH',2.4)}}}
@@ -1355,6 +1360,78 @@ function updateActs(dt){for(const a of RUN.acts){
      snd(300,.08,160)}}else a.life=1}}
  RUN.acts=RUN.acts.filter(a=>a.delay>0||a.life>0)}
 /* =====================================================================
+   ROOTDEEP 64 — keeper kits
+   Each of the four keepers plays a run their own way, on top of the
+   shared attack / cast / dash / special / super:
+
+   WILL    FLOW        Clean hits stack Flow (up to 5, +6% damage each).
+                       Getting hit drops it. Clear a chamber untouched:
+                       SHIPPED IT, +12 petals and you keep a stack.
+   ERIN    THE GARDEN  She never goes down alone (a bud if she has none).
+                       Her buds grow every chamber she clears: each
+                       growth fires 12% faster; fully grown buds bloom
+                       and mend her a little at every clear.
+   LOUIE   ZOOMIES     His dashes bite whatever he runs through and stop
+                       it for a beat. He fetches from almost twice as far,
+                       and every 25 petals he brings in mends him.
+   MARCUS  GRUDGE      Whatever hits him gets a grudge: he does 40% more
+                       to it. Taking it down is PETTY: he mends 8 and his
+                       super jumps 20.
+   ===================================================================== */
+const KIT={WILL:{n:'FLOW',d:'Clean hits stack Flow; a hit resets it'},ERIN:{n:'THE GARDEN',d:'Her buds grow every chamber'},
+ LOUIE:{n:'ZOOMIES',d:'Dashes bite; fetches from far'},MARCUS:{n:'GRUDGE',d:'Pays back whoever hit him'}};
+const PETTY=['PETTY.','I REMEMBER FACES.','SETTLED.','NOTED. HANDLED.','THAT WAS PERSONAL.','I WROTE YOUR NAME DOWN FIRST.'];
+function kitInit(p){Object.assign(p,{flow:0,flowHits:0,chHurt:false,grudge:null,fetchN:0,bite:null,_dashing:false})}
+/* a new run: Erin brings a bud of her own if the bank gave her none */
+function kitRunStart(){for(const p of PL){kitInit(p);
+ if(p.char==='ERIN'&&!RUN.buds.some(b=>b.own===p.ix)&&RUN.buds.length<6){const ty=[0,2,4][(Math.random()*3)|0];RUN.buds.push({type:ty,x:p.x,y:p.y,a:Math.random()*6,cd:0,z:0,own:p.ix,g:0,erinOwn:1})}}}
+function kitChamber(){for(const p of PL){p.chHurt=false;p.grudge=null}}
+/* damage dealt: Flow and Grudge */
+function kitDmgMul(p,e,src){if(!p)return 1;let m=1;
+ if(p.char==='WILL'&&p.flow)m*=1+.06*p.flow;
+ if(p.char==='MARCUS'&&p.grudge===e&&src!=='bud')m*=1.4;
+ return m}
+function kitHit(p,e,src){if(!p||p.down)return;
+ if(p.char==='WILL'&&(src==='atk'||src==='heavy'||src==='cast'||src==='special'||src==='sig')){p.flowHits=(p.flowHits||0)+1;
+  if(p.flowHits>=4&&p.flow<5){p.flowHits=0;p.flow++;if(p.flow===5){ftext(p.x,p.y-30,'IN THE ZONE','#7fe8ff');snd(1320,.08,1760,'triangle',.05)}else snd(880+p.flow*90,.04,0,'triangle',.03)}}}
+/* getting hit */
+function kitHurt(p){p.chHurt=true;
+ if(p.char==='WILL'&&p.flow>0){ftext(p.x,p.y-30,'FLOW LOST','#8a96b8');p.flow=0;p.flowHits=0}
+ if(p.char==='MARCUS'){let e=RUN.hitE&&RUN.hitE.hp>0?RUN.hitE:null;
+  if(!e){let bd=70;for(const o of RUN.enemies){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd&&o.hp>0){bd=d;e=o}}}
+  if(e&&p.grudge!==e){p.grudge=e;ftext(e.x,e.y-e.r-16,'GRUDGE','#ff7a6b')}}
+ RUN.hitE=null}
+/* a foe taken down by p */
+function kitKill(e,p){if(!p)return;
+ if(p.char==='MARCUS'&&p.grudge===e){p.grudge=null;const s=rdStats(p);p.hp=Math.min(s.maxHp,p.hp+8);meterGain(p,20);ftext(p.x,p.y-30,PETTY[(Math.random()*PETTY.length)|0],'#ff9a8a');snd(220,.08,440,'square',.05)}
+ for(const q of PL)if(q.grudge===e)q.grudge=null}
+/* a chamber cleared */
+function kitClear(){for(const p of PL){if(p.down)continue;
+ if(p.char==='WILL'&&!p.chHurt){RUN.petals+=12;if(p.flow<5)p.flow++;ftext(p.x,p.y-34,'SHIPPED IT  +12','#7fe8ff')}
+ if(p.char==='WILL'&&p.chHurt&&p.flow>0)p.flow=Math.max(0,p.flow-1);
+ if(p.char==='ERIN'){let grew=0,bloom=0;for(const b of RUN.buds){if(b.own!==p.ix)continue;if((b.g||0)<3){b.g=(b.g||0)+1;grew++}else bloom++}
+  if(bloom)rdHeal(bloom,p);if(grew)ftext(p.x,p.y-34,grew>1?'THE BUDS GREW':'A BUD GREW','#a8f080');else if(bloom)ftext(p.x,p.y-34,'IN BLOOM  +'+bloom,'#a8f080')}}}
+/* how fast a bud fires: Erin's grow */
+function budCdMul(b){return 1-.12*(b.g||0)}
+/* every frame, per keeper */
+function kitTick(p,dt){if(p.flow===undefined)kitInit(p); /* dropped in mid-run */
+ if(p.char==='LOUIE'){if(p.dashT>0){if(!p._dashing){p._dashing=true;p.bite=new Set()}
+   for(const e of RUN.enemies.slice()){if(p.bite.has(e)||e.born>0||e.hp<=0)continue;const q=nearPt(e,p.x,p.y);if(Math.hypot(q[0]-p.x,q[1]-p.y)<q[2]+8){p.bite.add(e);
+    if(e.kind!=='boss')e.root=Math.max(e.root,.35);hitEnemy(e,7*moveMul(p),'sig',0,0,p);ftext(e.x,e.y-e.r-12,'CHOMP','#f8c070');if(!RUN)return}}}
+  else p._dashing=false}
+ if(p.grudge&&(p.grudge.hp<=0||p.grudge.dead||!RUN.enemies.includes(p.grudge)))p.grudge=null}
+/* a pickup comes home */
+function kitPick(q,kind,val){if(!q||q.char!=='LOUIE'||kind!=='petal')return;q.fetchN=(q.fetchN||0)+val;
+ if(q.fetchN>=25){q.fetchN-=25;rdHeal(2,q);ftext(q.x,q.y-24,'GOOD BOY +2','#f8c070')}}
+const kitMag=()=>PL.some(p=>p.char==='LOUIE'&&!p.down)?1.8:1;
+/* the line under a keeper's panel */
+function kitHud(p){const c=p.char;
+ if(c==='WILL'){let s='FLOW ';for(let i=0;i<5;i++)s+=i<p.flow?'■':'□';return[s,p.flow>=5?'#7fe8ff':'#9fc8e0']}
+ if(c==='ERIN'){const B=RUN.buds.filter(b=>b.own===p.ix);if(!B.length)return['GARDEN: NO BUDS','#8d84a8'];return['GARDEN '+B.map(b=>['.','o','O','@'][b.g||0]).join(' '),'#a8f080']}
+ if(c==='LOUIE')return['ZOOMIES · FETCH '+(p.fetchN||0)+'/25','#f8c070'];
+ if(c==='MARCUS')return[p.grudge?'GRUDGE: '+(p.grudge.kind==='boss'?BOSSES[p.grudge.bossIx].s:(FOES[p.grudge.kind]&&FOES[p.grudge.kind].n||p.grudge.kind).toUpperCase()):'GRUDGE: NOBODY. YET.','#ff9a8a'];
+ return null}
+/* =====================================================================
    ROOTDEEP 64 — story
    Missions, conversations that fire off what the keeper has actually
    done, lore found in the deep, and things the bosses and gods say.
@@ -1515,7 +1592,9 @@ const EVENTS=[
  {id:'echo12',who:'SCOUT',when:()=>echoCount()>=12,lines:[['SCOUT',"Twelve echoes. I laid them out in order on the table. Then I put them away again, because in order they're a letter, and it's addressed to whoever's reading."]]},
  {id:'echoall',who:'ERIN',when:()=>echoCount()>=18,lines:[['ERIN',"That's all of them. Eighteen."],['ERIN',"She signed the last one, the keeper before you. She never told me she could draw. There's a little lantern next to her name."],['ERIN',"I'm going to press it in the big book with the flowers. Thank you for carrying her up."]]}];
 /* what does this NPC have for you right now? turn-ins first, then new asks, then things that happened */
-function storyNext(who){loreInit();
+/* the first talk as a new keeper comes first; lines written to Will use the keeper's own name */
+function storyNext(who){const h=helloFor(who);if(h)return h;const ev=storyNext0(who);if(ev&&ev.lines&&talker()!=='WILL')ev.lines=ev.lines.map(l=>[l[0],toK(l[1])]);return ev}
+function storyNext0(who){loreInit();
  /* a keeper's quest item, brought home */
  for(const ch in KQUESTS){const f=RD.kqFound[ch];if(f===undefined)continue;const st=KQUESTS[ch].steps[f];if(st&&(st.npc===who||(who==='SCOUT'&&!npcHere(st.npc))))return{id:'kq_'+ch+'_'+f,lines:st.lines,rew:st.rew,kq:ch,kqs:st}}
  for(const m of MISSIONS)if(m.who===who&&missionOpen(m)&&RD.flags['mt_'+m.id]&&missionDone(m))return{id:'md_'+m.id,lines:m.done,rew:m.rew,mission:m};
@@ -1584,14 +1663,91 @@ function subLater(delay,who,txt,t,c){if(RUN)RUN.subQ.push({d:delay,who,txt,t,c})
 function chatter(kind,force){if(!RUN)return;if(RUN.firstVisit&&!force)return;const ps=alive().filter(p=>CHATTER[p.char]&&CHATTER[p.char][kind]);if(!ps.length||(!force&&Math.random()>.4))return;
  const p=ps[(Math.random()*ps.length)|0],L=CHATTER[p.char][kind];subLater((kind==='start'?1.2:.2)+(RUN.firstVisit?3.4:0),p.char,L[(Math.random()*L.length)|0],3.2,PCOL[p.ix])}
 function bossSay(e,part){const B=BOSSES[e.bossIx],S=BOSSSAY[B.id];if(!S)return;let txt=S[part];if(Array.isArray(txt)){const n=part==='intro'?(RD.seenN&&RD.seenN[B.id]||1)-1:bk(B.id)-1;txt=txt[clamp(n,0,txt.length-1)]}
- subLater(part==='intro'?2.2:.1,B.s,txt,4.2,'#ffb0a0')}
+ subLater(part==='intro'?2.2:.1,B.s,txt,4.2,'#ffb0a0');if(part==='intro'||part==='down')bossKeep(e,part)}
 /* how the deep signs off */
 function deathLine(){const L=RD.lastRun||{};const by=L.by;
  if(by==='mother')return["TUCKED IN BY SOMEBODY'S MOTHER","SHE HAS SO MANY CHILDREN TO FEED"][stn('deaths')%2];
  if(by==='king')return["HE ONLY SAT ON YOU FOR A MOMENT","THE VAULT IS A NICE PLACE TO STOP"][stn('deaths')%2];
  if(by==='hollow')return["IT LOOKED SORRY. IT HAD YOUR FACE TO DO IT WITH","IT WILL PRACTISE THAT ONE"][stn('deaths')%2];
+ const kc=(L.co&&L.co[0]&&L.co[0].char)||'WILL';if(DEATHK[kc]&&stn('deaths')%3!==0)return DEATHK[kc][stn('deaths')%DEATHK[kc].length];
  return["ERIN WILL COME DIGGING. SHE ALWAYS DOES","YOU COME UP WHERE THE ROOTS ARE SOFTEST","THE DEEP SENDS YOU HOME. IT IS BEING POLITE","A LITTLE TALLER THIS TIME"][stn('deaths')%4]}
-function escapeLine(){const n=stn('escapes');return n<=1?"DAWN, AND YOUR FACE IS STILL YOURS":n===2?"WARM ALL THE WAY UP THE STAIRS":n===3?"THE LANTERN KNEW YOUR STEP":"IT WALKED YOU TO THE DOOR THIS TIME"}
+function escapeLine(){const n=stn('escapes'),L=RD.lastRun||{},kc=(L.co&&L.co[0]&&L.co[0].char)||'WILL';if(n>=2&&n%2===0&&ESCK[kc])return ESCK[kc];return n<=1?"DAWN, AND YOUR FACE IS STILL YOURS":n===2?"WARM ALL THE WAY UP THE STAIRS":n===3?"THE LANTERN KNEW YOUR STEP":"IT WALKED YOU TO THE DOOR THIS TIME"}
+/* =====================================================================
+   ROOTDEEP 64 — lines for whoever is the keeper
+   The Hearth was written to Will. These are the same people talking to
+   Erin, Louie or Marcus when one of them is the one going down:
+   HELLO    the first talk with each of them as that keeper
+   LINESTO  what they say after that, in turn
+   BOSSKEEP what each keeper says when a Guardian rises and when it falls
+   SENDOFF  who sees each keeper off, on the first chamber of a run
+   DEATHK / ESCK  the end screen's line, by keeper
+   Will keeps the Hearth's own lines (LINES), which were always his.
+   ===================================================================== */
+const HELLO={
+ ERIN:{
+  LOUIE:[['ERIN',"Louie. You're the keeper today? Come here. Let me look at you."],['LOUIE',"WOOF. (He is very official today. He has a lantern. It is on his collar.)"],['ERIN',"You come back to me with all four paws, you hear? I'll have the good blanket warm."]],
+  MARCUS:[['ERIN',"Marcus. You're going down. On purpose."],['MARCUS',"Somebody has to keep them honest down there."],['ERIN',"...Thank you. Really. Take some bread. Don't argue with me."],['MARCUS',"I wasn't going to. It's good bread. I hate that it's good bread."]]},
+ LOUIE:{
+  ERIN:[['LOUIE',"WHINE. (She's going down the hole. He has decided he is fine with this. He is not fine with this.)"],['ERIN',"I'll be back by supper, Lou. Guard the beans."],['LOUIE',"BOOF. (He will guard the beans with his whole life.)"]],
+  MARCUS:[['LOUIE',"GRRR... (He smells Marcus wearing the keeper's lantern. Suspicious.)"],['MARCUS',"Yeah. Me. Deal with it."],['LOUIE',"SNIFF. (...Okay. Marcus smells scared. He will lick him once. For luck.)"],['MARCUS',"Do NOT. ...Fine. Once."]]},
+ MARCUS:{
+  ERIN:[['MARCUS',"Oh, so Erin's going down now. The one person up here I don't hate."],['ERIN',"You don't hate anyone, Marcus."],['MARCUS',"I hate the deep. If it touches you I'm writing it a letter. A mean one. Two pages."]],
+  LOUIE:[['MARCUS',"They gave the lantern to the DOG."],['LOUIE',"BOOF. (Yes.)"],['MARCUS',"...Honestly? Best keeper we've had. Doesn't overthink it. Go get 'em, idiot."]]},
+ SCOUT:{
+  ERIN:[['SCOUT',"Erin! A gardener's eye in the deep! Will you count the root species for me? There are at least nine. I've only seen eight."],['ERIN',"I'll bring you a cutting of each, Scout."],['SCOUT',"A CUTTING. I need to sit down."]],
+  LOUIE:[['SCOUT',"Louie's going? Oh, this is wonderful data. A nose like that will find things my notes never could."],['LOUIE',"WOOF. (He will find snacks.)"],['SCOUT',"Snacks count! Everything counts! Write... I'll write it down for you."]],
+  MARCUS:[['SCOUT',"Marcus, I made you a field guide for the deep! Forty pages!"],['MARCUS',"I'm not reading forty pages."],['SCOUT',"Page one just says DON'T TOUCH THE GLOWING ONES. You can stop there."],['MARCUS',"...That's a good page. I like that page."]]},
+ RANGER:{
+  ERIN:[['RANGER',"Erin. The deep has teeth."],['ERIN',"So do weeds, Ranger. I've been pulling them for years."],['RANGER',"Hm. Keep your buds close. They follow a steady hand. Yours is the steadiest I know."]],
+  LOUIE:[['RANGER',"The dog walks point. Good. Dogs don't freeze."],['LOUIE',"ARF. (He doesn't know what point is. He is walking it.)"],['RANGER',"Trust your nose, keeper. Mine got me home a hundred times before Bramble taught me to use my eyes."]],
+  MARCUS:[['RANGER',"Marcus. You've complained about every keeper who ever walked through that door."],['MARCUS',"And I was right every time."],['RANGER',"Then you know every mistake there is to make. That's a map. Use it."]]},
+ WILL:{
+  ERIN:[['WILL',"You're going down? ...Of course you are. You've been ready longer than I have."],['ERIN',"Somebody has to bring the garden back, Will."],['WILL',"Then bring yourself back first. The garden can wait. I can't."]],
+  LOUIE:[['WILL',"Lou! Big day. You got the lantern?"],['LOUIE',"BOOF! (He has the lantern! It is very heavy! He is very brave!)"],['WILL',"Go easy on the grubs. ...No, actually, don't. Get 'em."]],
+  MARCUS:[['WILL',"Marcus. You're the keeper."],['MARCUS',"Don't make it weird."],['WILL',"I'm not making it weird. I'm proud of you. That's different."],['MARCUS',"That's weirder. That's so much weirder."]]}};
+const LINESTO={
+ ERIN:{
+  LOUIE:["Wipe your paws before you go down. I know it's dirt down there too. It's the principle.","If you smell something sweet, Lou, it's a trap. Probably. Bring it home anyway and we'll check.","Your buds will follow you anywhere. They always have. You're very easy to follow.","I left a bowl by the door for when you're back. Don't tell Marcus there's cheese in it.","When the Grub Mother charges, step aside. Like when Marcus tries to pick you up."],
+  MARCUS:["You keep saying you hate it down there and you keep going back. I've noticed, Marcus.","Eat before you go. You get mean when you're hungry. Meaner.","The buds like you. I know you don't want to hear it. They hum when you walk in.","If it gets bad, think of something you like. ...Think of something you dislike less, then.","You came home last time with a petal behind your ear. You're welcome. I put it there."]},
+ LOUIE:{
+  ERIN:["WOOF. (He saved you the warm spot by the Lantern. He is lying in it so nobody steals it.)","SNIFF. (You smell like the deep AND the garden. He doesn't like the first one.)","WHINE. (He dreamed you came back with a bone the size of a door. Did you? Check again.)","BOOF. (He will be right here. Right here. The whole time. Except for naps.)","ARF! (If the king says sit, do not sit. Only good dogs sit. You are a good gardener.)"],
+  MARCUS:["GRRR. (A friendly grr. The friendliest he has.)","SNIFF SNIFF. (Marcus came back. He checks that every time. Every time it is still Marcus.)","WOOF. (He saw you hug the door frame when you came up. He will not tell anyone. He is telling you.)","ARF. (You're bad at being the keeper. He loves you. Both things.)","BOOF. (Next time bring him. He is very good at hating things too. Mostly the vacuum.)"]},
+ MARCUS:{
+  ERIN:["You came back with all your fingers. Good. You need those for the garden. And for pointing at me.","I wrote a list of what's down there. Every item says 'be careful, Erin' in capital letters.","Don't let the King talk you into sitting. I've seen you sit. You never get up.","Scout says the deep likes you. Of course it does. Everything likes you. It's annoying.","If anything down there makes you cry I'm going down myself and I'm gonna be SO rude to it."],
+  LOUIE:["Bro, you're a dog. You're a dog with a LANTERN. Do you know how that looks?","Did you bite the Grub Mother? You did. I can tell. You're doing the proud ears.","Okay, real talk, dog to... me. You're good at this. Better than me. Don't let it go to your head.","You fetched a key back last time. A KEY. I've never fetched anything in my life.","Sit. ...Wow. You actually sat. Why don't the keepers listen like that."]},
+ SCOUT:{
+  ERIN:["Field note: plants down there lean toward you, Erin. Toward YOU. Not the lantern. I measured.","Every bud you bring home, I log it. You're going to break my notebook.","If you find the ninth root species, describe the smell. Erin, you're good at smells.","The Codex says gardeners last longer in the deep. The Codex is me. I said it. It's true.","I named a moss after you. It's very small and very stubborn. It was the best moss."],
+  LOUIE:["Louie, how many grubs did you chase? Bark once per grub. ...Okay, that's too many barks.","Your dash goes straight through them! It's not in any of my notes! I'm making new notes!","I think the wisps are scared of you. That's never happened before. You have a big presence.","Bring me a sample of the Vault water. In a jar. Not in your mouth. Okay, also in your mouth, fine.","You found my lost pen down there. You FOUND my PEN. In the DEEP. I'm crying a little."],
+  MARCUS:["Marcus! Rate the Grub Mother out of five!","Your grudges are scientifically interesting. Everything that hits you dies faster. Correlation is causation, here.","I wrote down every insult you used last run. Thirty-one. Nine were new. I'm so proud.","Did page one help? DON'T TOUCH THE GLOWING ONES? You touched one. I can see the glow.","The Codex has a page for you now. It says MARCUS: HOSTILE TO EVERYTHING, LOYAL TO EVERYONE."]},
+ RANGER:{
+  ERIN:["Your buds grow down there. Bramble's never did. He said they needed a gardener's patience.","Don't fight the deep head on. Let it come to you, the way weather does.","The Hollow wore your face last time. Did it look kind? ...It learns. Show it kind.","You walk soft. Good. Soft feet find the dry stones.","When you're tired, stop. The deep isn't going anywhere. Neither are we."],
+  LOUIE:["You run into them. That's not a tactic. ...It's working. Keep doing it.","A good dog brings everyone home. Bring yourself first.","The grubs scatter when you bark. They know a hunter when they hear one.","You came up with a thorn in your paw. I took it out. You didn't flinch. Good.","Follow your nose past the shrines. There's always something left for a dog who looks."],
+  MARCUS:["Every grudge you carry down there makes you slower up here. Leave some at the door.","You fight angry. Angry is fine. Careless isn't. Learn the difference.","You stood over the lower stone and swore at it for a full minute. It moved. I've never seen that.","Bramble was a hater too. Best patrol I ever walked with.","Pick a fight you can win, Marcus. Then win it twice."]},
+ WILL:{
+  ERIN:["I keep the Lantern low for you. Like you showed me. It lasts longer that way.","You came up with dirt on your face and a sprout in your hair. Best thing I've seen all week.","If you meet the king, tell him I'm sorry. He'll know what for.","Don't let them grow on you. The roots, I mean. Bring the buds home. Leave the roots.","I'll have the kettle on. I always have the kettle on. That's my whole job now."],
+  LOUIE:["Who's a brave keeper? It's you. It's you, Lou.","You bit a beetle in half last time. Scout says that's not possible. You did it twice.","Don't eat anything that glows. Or talks. Or both. Especially both.","I taught you fetch. The deep taught you everything else. I'm a little jealous.","Come back and tell me all about it. In barks. I've gotten pretty good at barks."],
+  MARCUS:["You know you're good at this, right? You're allowed to know that.","I went down angry once. The deep loved it. Don't feed it that, Marcus.","Every keeper hated it at first. You just never stopped. That's commitment.","Your grudge thing is terrifying. Scout showed me the numbers. Keep it.","If you need a break, take the dog down instead. He's begging. Literally begging."]}};
+/* the keeper speaks when a Guardian rises (intro) and when it falls (down) */
+const BOSSKEEP={
+ mother:{WILL:["Big mom energy. Okay. Okay okay okay.","I'm sorry about your kids. I'm also going to fight you."],ERIN:["Oh, you're hungry. You're just hungry. I'm still not letting you eat me.","Rest now. I'll put something green over the burrow."],LOUIE:["GRRRR. (Big grub. Biggest grub. He wants it.)","BOOF. (He won. He would like to bring it home. He is told no.)"],MARCUS:["Somebody's mom. Of course. Of COURSE it's somebody's mom.","I'm not gonna feel bad. ...I feel a little bad. Shut up."]},
+ king:{WILL:["Your Majesty. I've come for the water.","Get up when you're ready. Take your time. Somebody should."],ERIN:["That's our dew. That's every morning you took. I'd like them back now.","Go and stand in the sun, your Majesty. You've earned it. We both have."],LOUIE:["WOOF? (A man in a puddle wearing a hat. He will be judging this.)","SNIFF. (He licked the king. The king smiled. Case closed.)"],MARCUS:["A king. In a puddle. You're the only person down here I understand.","Sat on the water for a hundred years. Bro, I'd do the same."]},
+ hollow:{WILL:["That's my face. Why does it look so tired? Do I look that tired?","Rest. I'll carry the rest of it up."],ERIN:["It's got my hands. Look at it. It's trying to plant something.","There. You don't have to be me any more. You can just be still."],LOUIE:["WHINE? (It smells like him. It smells like HIM. He is very confused. He will bite it.)","BOOF. (He is the only Louie. He checked.)"],MARCUS:["Oh it's ME. It's got my face. It's doing the frown. The frown's not even that good.","I won an argument with myself. Write that down, Scout."]}};
+/* a voice from the Hearth on the way down */
+const SENDOFF={WILL:[['ERIN',"Bring me back a story, keeper."],['MARCUS',"Don't die. It's a whole thing when you die."]],
+ ERIN:[['WILL',"Come home, Erin. The kettle's on."],['LOUIE',"WHINE. (Guarding the beans. Come back.)"]],
+ LOUIE:[['ERIN',"All four paws, Lou!"],['MARCUS',"Go bite something, dog."]],
+ MARCUS:[['ERIN',"Be nice to the buds, Marcus."],['SCOUT',"Page one, Marcus! Page one!"]]};
+const DEATHK={WILL:["THE KETTLE'S ON. IT ALWAYS IS","ERIN WILL COME DIGGING. SHE ALWAYS DOES"],ERIN:["THE ROOTS LET GO OF HER GENTLY","SHE CAME UP IN HER OWN GARDEN BED"],LOUIE:["HE DUG HIS WAY HOME. MUDDY. PROUD","GOOD BOY. TRY AGAIN"],MARCUS:["HE'S ALREADY WRITING THE COMPLAINT","THE DEEP WILL BE HEARING FROM HIS LAWYER"]};
+const ESCK={WILL:"THE LANTERN KNEW YOUR STEP",ERIN:"THE GARDEN TURNED TOWARD HER ON THE WAY UP",LOUIE:"HE BROUGHT THE WHOLE DEEP HOME, ONE STICK AT A TIME",MARCUS:"HE HATED EVERY STEP. HE TOOK EVERY ONE"};
+/* who is talking at the Hearth right now (the one whose device opened the talk) */
+function talker(){const p=PL.find(q=>q.dev===menuDev)||PL[0];return p?p.char:'WILL'}
+/* lines written to Will, said to someone else: call them by their name */
+function toK(s,k){k=k||talker();if(k==='WILL'||typeof s!=='string')return s;const nm=k[0]+k.slice(1).toLowerCase();
+ return s.replace(/, Will([.!?,])/g,', '+nm+'$1').replace(/^Will, /,nm+', ')}
+function linesFor(who,k){k=k||talker();return(LINESTO[who]&&LINESTO[who][k])||LINES[who]}
+function helloFor(who,k){k=k||talker();const L=HELLO[who]&&HELLO[who][k];if(!L||RD.flags['ev_hi_'+who+'_'+k])return null;return{id:'ev_hi_'+who+'_'+k,lines:L}}
+function bossKeep(e,part){if(!RUN)return;const B=BOSSES[e.bossIx],L=lead();if(!L)return;const K=BOSSKEEP[B.id]&&BOSSKEEP[B.id][L.char];if(!K)return;
+ subLater(part==='intro'?3.9:2.4,L.char,K[part==='intro'?0:1],3.4,PCOL[L.ix])}
 /* =====================================================================
    ROOTDEEP 64 — the deep's own story
    Named chambers, relics to read in the rooms, the ghost of the keeper
@@ -2928,7 +3084,7 @@ function drawBoss(e,o){const x=e.x,z=e.y,ix=e.bossIx,rise=e.born>0?clamp(1-e.bor
  shadow(x,z,9);
  if(e.state===1){mPush();mT(x,.5,z);mS(12+8*Math.sin(time*30));drawT(MESH.ring,{c:hex('#e8e4f5'),a:.7,unlit:true});mPop()}
  const gh=e.state===2;
- drawCast('WILL',x,z,e.yaw||0,{id:'hollow',scale:1.55,c:e.chill>0?[.4,.5,.9]:[.3,.27,.42],add:(o.add||0)+(e.state===1?.25:.04),crown:1,weapon:'blade',dash:gh,wind:e.state===1,hurt:e.flash>0?1-e.flash/.12:-1,y:-(1-rise)*30});
+ drawCast((lead()||{char:'WILL'}).char,x,z,e.yaw||0,{id:'hollow'+(lead()||{char:''}).char, /* it wears the face of whoever is keeper */scale:1.55,c:e.chill>0?[.4,.5,.9]:[.3,.27,.42],add:(o.add||0)+(e.state===1?.25:.04),crown:1,weapon:'blade',dash:gh,wind:e.state===1,hurt:e.flash>0?1-e.flash/.12:-1,y:-(1-rise)*30});
  sprite(x-2.6,27,z+7,3,[1,1,1],.9,true);sprite(x+2.6,27,z+7,3,[1,1,1],.9,true)}
 
 /* ---------- sprouts ---------- */
@@ -3648,7 +3804,7 @@ function hudHub(){
   const d=lead0();if(talkEv){const last=talkLine>=talkEv.lines.length-1,rw=talkEv.rew?rewTxt(talkEv.rew):'';
    text(btnName(d,'a')+(last?': DONE':': MORE  ·  '+btnName(d,'b')+': SKIP')+(last&&rw?'      '+rw:''),bx+12,by+60,1,last&&rw?'#3a7a28':'#7a6a8a',null);
    rtext((talkLine+1)+' / '+talkEv.lines.length,bx+bw-10,by+60,1,'#a89a8a',null);return}
-  const more=talkStart+talkLine<LINES[talkNPC].length-1;
+  const more=talkStart+talkLine<(talkPool||LINES[talkNPC]).length-1;
   text((more?btnName(d,'a')+': MORE  ·  '+btnName(d,'b')+': BYE':btnName(d,'a')+': BYE')+(RD.honey>0?'  ·  '+btnName(d,'start')+': GIFT HONEY ('+RD.honey+')':''),bx+12,by+60,1,'#7a6a8a',null)}}
 
 /* ---------------- HUD: the run ---------------- */
@@ -3665,8 +3821,10 @@ function hudPlayer(p,x,y,right){const s=rdStats(p),w=104,full=(p.meter||0)>=SUPE
  /* super meter */
  r('#241a08',tx,y+30,bw,4);r(full?(((time*8)|0)%2?'#ffffff':'#ffd94d'):'#c88a18',tx,y+30,Math.round(bw*clamp((p.meter||0)/SUPER_MAX,0,1)),4);
  if(full)text('SUPER',x+(right?-34:w+4),y+27,1,((time*6)|0)%2?'#ffd94d':'#ffffff','#120a18');
+ /* the keeper's own kit, just under the panel */
+ const kh=RUN&&!p.down?kitHud(p):null,top0=y<VH/2;if(kh)text(kh[0],right?x+w-4:x+4,top0?y+40:y-12,1,kh[1],'#120a18',right?'right':'left');
  /* combo counter under the panel: pops on every hit, grades as it climbs */
- if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+42:y-26;
+ if((p.cmb||0)>=3){const n=p.cmb,g=n>=30?'SAVAGE':n>=20?'BRUTAL':n>=10?'GREAT':n>=5?'NICE':'',pop=1+clamp((p.cmbT-1.6)/.2,0,1)*.35,top=y<VH/2,cy=top?y+54:y-38;
   hx.save();hx.translate(right?x+w-8:x+8,cy);hx.scale(pop,pop);text(n+' HITS',0,0,3,PCOL[p.ix],'#120a18',right?'right':'left');if(g)text(g,0,15,1,'#ffffff','#120a18',right?'right':'left');hx.restore()}}
 function hudRun(){const B={n:stratumOf().n};
  if(RUN.cut){hudCut();return}
@@ -3675,6 +3833,7 @@ function hudRun(){const B={n:stratumOf().n};
   const qy=Math.max(46,q.y);icon(d.kind,q.x,qy-8,7,c);ctext(lbl,qy+2,1,'#ffffff','#120a18',q.x);
   if(d.boss)ctext('BOSS AHEAD',qy+13,1,'#ff9a8a','#120a18',q.x);
   if(d.hold>0){const k=clamp(d.hold/doorHold(),0,1),y2=qy+(d.boss?25:14);r('#120a18',q.x-21,y2,42,5);r(d.by?PCOL[d.by.ix]:'#fff',q.x-20,y2+1,Math.round(40*k),3)}}
+ for(const p of PL)if(p.grudge&&p.grudge.hp>0){const e=p.grudge,q=project(e.x,(e.kind==='boss'?40:24)*(e.elite?1.4:1.1),e.y);if(q)ctext('GRUDGE',q.y-10,1,'#ff7a6b','#120a18',q.x)}
  for(const e of RUN.enemies){if(e.kind==='boss'||e.hp>=e.max)continue;const q=project(e.x,(e.kind==='shade'||e.kind==='wisp'?24:17)*(e.elite?1.4:1.1),e.y);if(!q)continue;
   r('#120a18',q.x-11,q.y-2,22,4);r('#e84a5f',q.x-10,q.y-1,Math.round(20*clamp(e.hp/e.max,0,1)),2)}
  for(const p of PL){const q=project(p.x,p.down?12:27,p.y);if(!q)continue;
@@ -3923,7 +4082,7 @@ const RDF={
  join:id=>{const d=DEV[id]||(DEV[id]=mkDev(id,id.toUpperCase()));return joinPlayer(d)},
  start:()=>{if(!PL.length)joinPlayer(DEV.kb1);hubEnter()},
  depart:(opt)=>{if(!PL.length)joinPlayer(DEV.kb1);for(const p of PL){p.char=RD.chars[p.ix]||'WILL'}rdStartRun(opt||{classic:true});state='run'},
- talk:who=>{talkNPC=who;talkStart=0;talkLine=0;talkTxt=LINES[who]?LINES[who][0]:'';state='talk'},open:id=>{uiSel=0;state=id},
+ talk:who=>{talkNPC=who;talkPool=LINES[who];talkStart=0;talkLine=0;talkTxt=LINES[who]?LINES[who][0]:'';state='talk'},open:id=>{uiSel=0;state=id},
  clearRoom:()=>{if(RUN){RUN.wave2=null;for(const e of RUN.enemies.slice())killEnemy(e)}},
  hurt:(n,i)=>{const p=PL[i||0];if(RUN&&p){p.inv=0;p.dashT=0;damagePlayer(p,n)}},
  door:i=>{if(RUN&&RUN.doors[i])doorReward(RUN.doors[i])},

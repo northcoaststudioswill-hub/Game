@@ -136,7 +136,7 @@ function rdStartRun(opt){
  RUN.track=genTrack(opt&&opt.classic!==undefined?opt.classic:(RD.stats.runs||0)<2);
  let k=0;for(const ty of RD.party){if((RD.bank[ty]||0)>0){RD.bank[ty]--;const o=PL[k++%PL.length];RUN.buds.push({type:ty,x:o.x,y:o.y,a:Math.random()*6,cd:0,z:0,own:o.ix})}}
  if(RD.set.grace)RUN.revives++;
- RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
+ kitRunStart();RD.party=[];RD.stats.runs++;if(PL.length>1)RD.stats.coopRuns=(RD.stats.coopRuns||0)+1;for(const p of PL)RD.charRun[p.char]=1;rdSave();rdNextChamber();}
 function rdArena(biome){RUN.obst=[];const n=2+((Math.random()*3)|0)+(PL.length>2?1:0);
  for(let i=0;i<n;i++){const w=14+((Math.random()*22)|0),h=10+((Math.random()*10)|0),x=22+Math.random()*(W-44-w),y=38+Math.random()*(H-70-h);
   const door=x<W/2+64&&x+w>W/2-64&&y<80; /* the two reward doors and the lane in front of them */
@@ -159,9 +159,11 @@ function say2(s,t=3){say2Txt=s;say2T=t;}
 /* every chamber opens on a short cutscene: the room fades in, the camera comes down to the keepers (or up to the
    Guardian), and the chamber's name, the map of the run and whoever is talking get the screen to themselves.
    Nothing moves until it ends, so none of it sits on top of a fight. Any button skips it. */
-function rdNextChamber(){rdNextChamber0();if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
+function rdNextChamber(){rdNextChamber0();
+ if(RUN&&RUN.chamber===1){const L=lead(),S=SENDOFF[L.char];if(S){const q=S[(Math.random()*S.length)|0];if(!PL.some(p=>p.char===q[0]))subLater(2.1,q[0],q[1],3,'#e8d8a8')}} /* a voice from the Hearth on the way down */
+ if(!RUN||(window.__rd&&window.__rd.noCut))return;const boss=!!RUN.boss; /* automated tests that build rooms by hand switch cutscenes off */
  RUN.cut={t:0,dur:boss?4:RUN.chamber===1?(RD.stats.runs<=3?4.2:3):2.4,boss,first:RUN.chamber===1&&RD.stats.runs<=3,depth:!!RUN.actCard};RUN.zoneT=0;RUN.actCard=null;say2T=0}
-function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
+function rdNextChamber0(){kitChamber();RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs=[];RUN.eprojs=[];RUN.pickups=[];RUN.pods=[];RUN.zones=[];RUN.hazards=[];RUN.acts=[];RUN.podDropped=false;for(const p of PL)movesReset(p,false);
  const ch=RUN.chamber,biome=ch<=4?0:ch<=8?1:2;RUN.biome=biome;rdArena(biome);dunLayout(ch);RUN.echo=null;chamberLore(ch);RD.stats.maxCh=Math.max(RD.stats.maxCh||0,ch);for(const p of PL)p.lowSaid=false;
  dunChatter(ch);
  if(ch===4||ch===8||ch===12){spawnBoss(ch/4-1);RUN.zoneT=2.4;return}
@@ -175,7 +177,7 @@ function rdNextChamber0(){RUN.chamber++;RUN.phase='fight';RUN.doors=[];RUN.projs
  wlist.slice(0,cut).forEach(s2=>{const q=spawnSpot();spawnFoe(s2.k,q[0],q[1],s2.elite)});
  RUN.wave2=wlist.length>cut?wlist.slice(cut):null;
  RUN.elite=eliteCh;RUN.zoneT=2;if(eliteCh)say2('AN ELITE GUARDS THIS CHAMBER',2);dunFight(ch);}
-function chamberCleared(){RUN.phase='doors';RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
+function chamberCleared(){RUN.phase='doors';kitClear();RD.stats.chambers++;ghostRoll(RUN.chamber);if(RUN.chamber<12)echoRoll(!!RUN.boss);if(!RUN.boss)chatter('clear');for(const p of PL)if(!p.down)p.cheer=1.1;
  if(!RUN.podDropped){RUN.pods.push({type:PODW[RUN.biome][(Math.random()*6)|0],x:W/2+R(-16,16),y:H/2});RUN.podDropped=true;ftext(W/2,H/2-16,'A SPROUT WAS HIDING HERE!','#a8f080')}
  if(RD.keepEq){const who=(KEEPS.find(k=>k.id===RD.keepEq)||{}).who;if(who)RD.keepXp[who]=(RD.keepXp[who]||0)+1}
  let heal=mir('mend')*3+(RUN.boons.pass.find(p=>p.id==='rain')?rdBoonVal(RUN.boons.pass.find(p=>p.id==='rain')):0);
@@ -313,15 +315,16 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
    if(t.kind==='board'){boardSel=0;state='board';return}
    if(t.kind==='npc'){talkNPC=t.who;uiSel=0;const n0=HUBNPC[t.who];if(n0)n0.yaw=Math.atan2(p.x-n0.x,p.y-n0.y);
     talkEv=storyNext(t.who);
-    if(!talkEv&&t.who==='MARCUS'){const L=LINES.MARCUS,ix=(RD.lineIx.MARCUS||0)%L.length;RD.lineIx.MARCUS=ix+1;talkEv={id:'idea',idea:true,lines:[['MARCUS','Bro. I got an idea.'],['MARCUS',marcusIdea()],['MARCUS',L[ix]]]}}
+    if(!talkEv&&t.who==='MARCUS'&&(p.char==='WILL'||Math.random()<.34)){const L=LINES.MARCUS,ix=(RD.lineIx.MARCUS||0)%L.length;RD.lineIx.MARCUS=ix+1;talkEv={id:'idea',idea:true,lines:[['MARCUS','Bro. I got an idea.'],['MARCUS',marcusIdea()],['MARCUS',L[ix]]]}}
     if(talkEv){talkLine=0;talkWho=talkEv.lines[0][0];talkTxt=talkEv.lines[0][1];RD.flags['met_'+t.who]=1;state='talk';return}talkWho=t.who;
-    talkStart=RD.flags['met_'+t.who]?(RD.lineIx[t.who]||1)%LINES[t.who].length:0;
-    RD.flags['met_'+t.who]=1;talkLine=0;talkTxt=LINES[t.who][talkStart];RD.lineIx[t.who]=talkStart+1;rdSave();
+    talkPool=linesFor(t.who,p.char);const lk=p.char==='WILL'?t.who:t.who+'>'+p.char; /* each keeper hears their own lines */
+    talkStart=RD.flags['met_'+t.who]?(RD.lineIx[lk]||(p.char==='WILL'?1:0))%talkPool.length:0;
+    RD.flags['met_'+t.who]=1;talkLine=0;talkTxt=talkPool[talkStart];RD.lineIx[lk]=talkStart+1;rdSave();
     const n=HUBNPC[t.who];if(n)n.yaw=Math.atan2(p.x-n.x,p.y-n.y);
     state='talk';return}
    if(t.id==='heat'&&RD.stats.escapes<1){joinMsg='ESCAPE THE DEEP ONCE TO OPEN THE PACT';joinT=2.2;menuDev=null;return}
    buyAsk=-1;uiSel=0;codexPage=0;heatSel=0;state=t.id;return}}}
-let giftAsk=false;
+let giftAsk=false,talkPool=null;
 function giftHoney(){const who=talkNPC,k=KEEPS.find(k=>k.who===who);giftAsk=false;
  RD.honey--;RD.gift[who]=(RD.gift[who]||0)+1;talkEv=null;if(k&&!RD.keeps[k.id]){RD.keeps[k.id]=1;RD.keepXp[who]=RD.keepXp[who]||0;talkTxt=who+' gave you a keepsake: '+k.n+'! Equip it at the shelf.';snd(784,.12);later(()=>snd(1175,.25),110)}
  else{RD.dew+=5;talkTxt=who+' presses 5 Moondew into your hand. "For the road down."'}talkWho=who;talkLine=99;rdSave()}
@@ -333,7 +336,7 @@ function talkUpdate(){
  if(talkEv){if(pressed('b')){storyFinish(talkEv);talkEv=null;state='hub';snd(330,.05);return}
   if(pressed('a')){talkLine++;if(talkLine>=talkEv.lines.length){storyFinish(talkEv);talkEv=null;state='hub'}else{talkWho=talkEv.lines[talkLine][0];talkTxt=talkEv.lines[talkLine][1];snd(520,.04)}}return}
  if(pressed('b')){state='hub';snd(330,.05);return}
- if(pressed('a')){const L=LINES[talkNPC];talkLine++;
+ if(pressed('a')){const L=talkPool||LINES[talkNPC];talkLine++;
   if(talkStart+talkLine>=L.length){state='hub'}else{talkTxt=L[talkStart+talkLine];snd(520,.04)}return}}
 let buyAsk=-1;
 function mirrorUpdate(){const was=uiSel;uiSel=nav(uiSel,MIRROR.length);if(was!==uiSel)buyAsk=-1;
@@ -398,7 +401,7 @@ function cineUpdate(dt){rdCineT+=dt;const sc=RDCINE[rdCineIx];
 /* ---------------- sprouts: the shared currency ---------------- */
 const budCount=ty=>(RUN&&RUN.buds)?RUN.buds.filter(b=>b.type===ty).length:0;
 const bankTotal=()=>Object.values(RD.bank).reduce((a,b)=>a+b,0);
-function bankBuds(){if(!RUN||!RUN.buds)return 0;let n=0;for(const b of RUN.buds){RD.bank[b.type]=(RD.bank[b.type]||0)+1;n++}RD.stats.budsBanked=(RD.stats.budsBanked||0)+n;RUN.buds=[];return n}
+function bankBuds(){if(!RUN||!RUN.buds)return 0;let n=0;for(const b of RUN.buds){if(b.erinOwn)continue;RD.bank[b.type]=(RD.bank[b.type]||0)+1;n++} /* Erin's own bud goes home with her, not into the bank */RD.stats.budsBanked=(RD.stats.budsBanked||0)+n;RUN.buds=[];return n}
 let sprPage=0;
 function sproutsUpdate(){const rows=sprPage===0?6:TRADES.length+SELLS.length;
  if(pressed('right')||pressed('left')){sprPage=sprPage?0:1;uiSel=0;snd(520,.05);return}
@@ -433,6 +436,7 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
  if(e.kind==='crab'&&e.state===1&&src!=='burn'&&src!=='heavy'&&src!=='super'){dmg*=.35;if(!(e.shT>time)){e.shT=time+.7;ftext(e.x,e.y-e.r-12,'SHIELDED - HOLD ATTACK','#8ad0ff')}}
  if(src==='atk'&&e.kind==='boss'&&RUN.boons.pass.find(p=>p.id==='heavy'))dmg*=1+rdBoonVal(RUN.boons.pass.find(p=>p.id==='heavy'))/100;
  if(hasDuo('mudslide')&&e.chill>0)dmg*=1.3;
+ dmg*=kitDmgMul(p,e,src);
  dmg*=crit?2:1;e.hp-=dmg;e.flash=.12;
  hitStop(src,crit,e.hp<=0);
  /* heavies, finishers and supers knock small foes into the air (a short stun while they're up) */
@@ -448,7 +452,8 @@ function hitEnemy(e,dmg,src,kx,ky,p){if(e.hp<=0)return;p=p||lead();const s=rdSta
    if(best){best.hp-=dmg*.45;best.flash=.12;ftext(best.x,best.y-10,Math.round(dmg*.45),'#fff8a0');burst(best.x,best.y,'#f0d020',4,26);RUN.bolts=RUN.bolts||[];RUN.bolts.push({x:e.x,y:e.y,x2:best.x,y2:best.y,t:.14});if(best.hp<=0)killEnemy(best)}}
   if(g==='LEAF'&&Math.random()<.2)rdHeal(1,p);
   if(g==='PEB'){e.x+= (kx||0)*1.6;e.y+=(ky||0)*1.6;collide(e,e.r)}}
- if(e.hp<=0){if(p&&!e.dead)p.kills=(p.kills||0)+1;killEnemy(e)}}
+ kitHit(p,e,src);
+ if(e.hp<=0){if(p&&!e.dead){p.kills=(p.kills||0)+1;kitKill(e,p)}killEnemy(e)}}
 function killEnemy(e){if(e.dead)return;e.dead=true;e.hp=0;dunOnKill(e);RD.stats.kills++;RUN.kills++;
  if(e.kind==='boss'){const id=BOSSES[e.bossIx].id;RD.bossK[id]=(RD.bossK[id]||0)+1;bossSay(e,'down')}else{RD.killK[e.kind]=(RD.killK[e.kind]||0)+1;if(e.elite)RD.stats.elites=(RD.stats.elites||0)+1}burst(e.x,e.y,'#e8e4f5',10,44);snd(240,.12,90,'triangle',.06);
  if(e.kind==='boss'){bigFx(e.x,e.y,BOSSES[e.bossIx].c);slowMo(1.1);CAM.punch=.1;for(const o of RUN.enemies)if(o!==e)o.hp=Math.min(o.hp,0),o.dead=true;RUN.enemies=RUN.enemies.filter(o=>o===e||!o.dead);RUN.enemies.splice(RUN.enemies.indexOf(e),1);
@@ -468,7 +473,7 @@ function damagePlayer(p,n){if(!RUN||p.down||p.inv>0||p.dashT>0)return;const s=rd
  if(peb){peb.cd=15;p.inv=.55;ftext(p.x,p.y-16,'PEB BLOCKED!','#dce2ea');burst(p.x,p.y,'#dce2ea',6,30);snd(520,.08,760);return}
  let d=n*(1-s.armor)*(p.armT>0?.5:1);
  if(RD.set.grace)d*=.5;
- p.hp-=d;p.inv=.55;p.hurt=.25;ftext(p.x,p.y-22,'-'+Math.max(1,Math.round(d)),'#ff6a5a');p.hits=(p.hits||0)+1;if(p.hp>0&&p.hp<s.maxHp*.3&&!p.lowSaid&&CHATTER[p.char]){p.lowSaid=true;sub(p.char,CHATTER[p.char].low[0],2.6,PCOL[p.ix])}p.charging=false;meterGain(p,d*.4);RUN.shake=Math.min(5,2.5);burst(p.x,p.y,'#ff7a6b',7,36);snd(170,.15,70,'sawtooth',.07);
+ p.hp-=d;kitHurt(p);p.inv=.55;p.hurt=.25;ftext(p.x,p.y-22,'-'+Math.max(1,Math.round(d)),'#ff6a5a');p.hits=(p.hits||0)+1;if(p.hp>0&&p.hp<s.maxHp*.3&&!p.lowSaid&&CHATTER[p.char]){p.lowSaid=true;sub(p.char,CHATTER[p.char].low[0],2.6,PCOL[p.ix])}p.charging=false;meterGain(p,d*.4);RUN.shake=Math.min(5,2.5);burst(p.x,p.y,'#ff7a6b',7,36);snd(170,.15,70,'sawtooth',.07);
  if(RUN.buds&&RUN.buds.length&&Math.random()<.3){let i=RUN.buds.length-1;for(let j=i;j>=0;j--)if(RUN.buds[j].own===p.ix){i=j;break}const lb=RUN.buds.splice(i,1)[0];const a=Math.random()*6.28;RUN.pods.push({type:lb.type,x:clamp(p.x+Math.cos(a)*34,20,W-20),y:clamp(p.y+Math.sin(a)*30,40,H-14)});ftext(p.x,p.y-20,TYPES[lb.type].n+' RAN OFF - GRAB IT!','#f8a0c8');snd(340,.1,180)}
  if(hasKeep('charm')){for(const e of RUN.enemies.slice())if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+9)hitEnemy(e,9,'reflect',0,0,p)}
  if(p.hp<=0){
@@ -538,7 +543,7 @@ function projHit(p,e){const o=p.o||lead();
 function foeMove(e,dt,tx,ty,sp){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;
  const step=Math.min(d,sp*dt*(e.chill>0?.55:1));e.x+=dx/d*step;e.y+=dy/d*step;e.face=dx>0?1:-1;if(d>1)e.yaw=Math.atan2(dx,dy);e.mv=1;collide(e,e.r);return d;}
 function touchHit(e,dmg){for(const p of PL){if(p.down)continue;const d=Math.hypot(p.x-e.x,p.y-e.y);
-  if(d<e.r+7&&e.hitCd<=0&&p.inv<=0&&p.dashT<=0){e.hitCd=.85;const kb=p.reviving?20:90,kx=(p.x-e.x)/(d||1)*kb,ky=(p.y-e.y)/(d||1)*kb;p.vx+=kx;p.vy+=ky;RUN.hitBy=(e.kind==='boss'?BOSSES[e.bossIx].id:e.kind);damagePlayer(p,e.kind==='boss'?dmg*.7:dmg);if(!RUN)return;if(p.inv>0)p.inv=Math.max(p.inv,.85)}}}
+  if(d<e.r+7&&e.hitCd<=0&&p.inv<=0&&p.dashT<=0){e.hitCd=.85;RUN.hitE=e;const kb=p.reviving?20:90,kx=(p.x-e.x)/(d||1)*kb,ky=(p.y-e.y)/(d||1)*kb;p.vx+=kx;p.vy+=ky;RUN.hitBy=(e.kind==='boss'?BOSSES[e.bossIx].id:e.kind);damagePlayer(p,e.kind==='boss'?dmg*.7:dmg);if(!RUN)return;if(p.inv>0)p.inv=Math.max(p.inv,.85)}}}
 function rdUpdFoe(e,dt){e.flash=Math.max(0,e.flash-dt);e.hitCd-=dt;e.mv=0;if(e.born>0){e.born-=dt;return}e.cd-=dt;
  if(e.burn>0){e.burn-=dt;e.hp-=e.burnDps*dt;if(Math.random()<dt*6)RUN.parts.push({x:e.x+R(-4,4),y:e.y,vx:0,vy:0,z:10,vz:22,life:.35,c:'#f07830',ng:1});
   if(e.hp<=0){killEnemy(e);return}}
@@ -634,7 +639,7 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   /* dash: the dedicated button, or the cartridge's double-tap on a digital direction */
   const dv=p.dev;if(dv.pr.dash)doDash(p);
   if(dv.id==='kb1'||dv.id==='kb2')for(const d of['left','right','up','down'])if(dv.pr[d]){if(p.dtap[d]!==undefined&&RUN.time-p.dtap[d]<.27)doDash(p);p.dtap[d]=RUN.time}
-  movesInput(p,dt,dv);
+  movesInput(p,dt,dv);kitTick(p,dt);if(!RUN)return;
   if(dv.pr.b&&!(p.dive>0)&&!p.zoom)doCast(p);
   for(const tr of p.trail)tr.t-=dt;p.trail=p.trail.filter(tr=>tr.t>0)}
  separate(PL,10);
@@ -649,9 +654,9 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   if(b.acd===undefined)b.acd=0;
   if(b.acd<=0&&RUN.enemies.length){let best=null,bd=b.type===1?17:88;for(const e of RUN.enemies){const ed=Math.hypot(e.x-b.x,e.y-b.y);if(ed<bd){bd=ed;best=e}}
    if(best){const dx=best.x-b.x,dy=best.y-b.y,dl=Math.hypot(dx,dy)||1,erin=ow.char==='ERIN';b.fx=dx>=0?1:-1;b.yaw=Math.atan2(dx,dy);b.hop=.2;
-    if(b.type===1){hitEnemy(best,erin?3:2,'bud',0,0,ow);burst(best.x,best.y-4,'#c8ccd4',3,18);b.acd=1.5;snd(300,.04,180,'square',.012)}
+    if(b.type===1){hitEnemy(best,erin?3:2,'bud',0,0,ow);burst(best.x,best.y-4,'#c8ccd4',3,18);b.acd=1.5*budCdMul(b);snd(300,.04,180,'square',.012)}
     else{const cfgs={0:{dmg:3,kind:'fire',sp:135,cd:2.2,r:2,c:'#f07830'},2:{dmg:2,kind:'bud',sp:120,cd:2.6,r:2,c:'#48a0f0'},3:{dmg:1,kind:'bud',sp:190,cd:1.1,r:1,c:'#f0d020'},4:{dmg:2,kind:'bud',sp:150,cd:2,r:2,c:'#58c048'},5:{dmg:Math.random()<.18?6:2,kind:'bud',sp:150,cd:1.8,r:2,c:'#ffd94d'}};const cf=cfgs[b.type];
-     RUN.projs.push({x:b.x,y:b.y,vx:dx/dl*cf.sp,vy:dy/dl*cf.sp,dmg:cf.dmg*(erin?1.5:1),kind:cf.kind,r:cf.r,life:1.1,o:ow,c:cf.c,small:1});b.acd=cf.cd;burst(b.x,b.y,cf.c,2,14);snd(660,.03,330,'square',.01)}}}
+     RUN.projs.push({x:b.x,y:b.y,vx:dx/dl*cf.sp,vy:dy/dl*cf.sp,dmg:cf.dmg*(erin?1.5:1),kind:cf.kind,r:cf.r,life:1.1,o:ow,c:cf.c,small:1});b.acd=cf.cd*budCdMul(b);burst(b.x,b.y,cf.c,2,14);snd(660,.03,330,'square',.01)}}}
   if(b.hop>0)b.hop-=dt}
  if(budCount(2)>0){RUN.dewT+=dt;if(RUN.dewT>4){RUN.dewT=0;const db=RUN.buds.find(b=>b.type===2);for(const p of alive())if(p.hp<rdStats(p).maxHp){rdHeal(1,p);if(db)RUN.parts.push({x:db.x,y:db.y,vx:0,vy:0,z:10,vz:14,life:.5,c:'#48a0f0',ng:1})}}}
  for(const pd of RUN.pods){if(pd.got)continue;for(const p of PL){if(p.down||pd.got)continue;if(Math.hypot(p.x-pd.x,p.y-pd.y)<12){pd.got=true;
@@ -682,11 +687,11 @@ function runUpdate(dt){RUN.time+=dt;if(RUN.zoneT>0)RUN.zoneT-=dt;
   for(const q of PL){if(q.down)continue;if(Math.hypot(q.x-p.x,q.y-p.y)<p.r+6&&q.inv<=0&&q.dashT<=0){p.life=0;RUN.hitBy=p.by||(RUN.boss?BOSSES[RUN.boss.bossIx].id:'spitter');damagePlayer(q,p.dmg);if(!RUN)return;break}}}
  RUN.eprojs=RUN.eprojs.filter(p=>p.life!==0&&p.x>-8&&p.x<W+8&&p.y>20&&p.y<H+8);
  /* pickups drift to the nearest standing keeper */
- const mag=budCount(3)>0?88:48;
+ const mag=(budCount(3)>0?88:48)*kitMag();
  for(const p of RUN.pickups){const q=tgt(p),d=Math.hypot(q.x-p.x,q.y-p.y);if(q.down)continue;
   if(d<mag){p.vx+=(q.x-p.x)*8*dt*8;p.vy+=(q.y-p.y)*8*dt*8}
   p.vx*=Math.max(0,1-dt*4);p.vy*=Math.max(0,1-dt*4);p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(d<10){p.got=true;if(p.kind==='petal'){RUN.petals+=p.val;if(Math.random()<.3)snd(1200,.03,1600,'square',.02)}
+  if(d<10){p.got=true;kitPick(q,p.kind,p.val);if(p.kind==='petal'){RUN.petals+=p.val;if(Math.random()<.3)snd(1200,.03,1600,'square',.02)}
    else if(p.kind==='dew'){RUN.dew+=p.val;say2('+'+p.val+' MOONDEW',1.2);snd(980,.06,1470)}
    else if(p.kind==='heart'){let w=q,wr=2;for(const o of alive()){const r2=o.hp/rdStats(o).maxHp;if(r2<wr){wr=r2;w=o}}rdHeal(p.val,w);ftext(w.x,w.y-12,'+'+p.val,'#a8f080')}
    else if(p.kind==='honey'){RUN.honey+=p.val;say2(RD.stats.honeyFound?'+1 HONEY':'+1 HONEY - A GIFT FOR SOMEONE AT THE HEARTH',2.4)}}}

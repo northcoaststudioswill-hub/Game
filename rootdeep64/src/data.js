@@ -98,10 +98,10 @@ const PACT=[
  {id:'rush',  n:'RUSH PACT',   d:'Foes are +12% faster / rank',  max:1},
  {id:'dry',   n:'DRY PACT',    d:'Healing is 30% weaker',        max:1}];
 const CHARS=[
- {id:'WILL',tag:'THE KEEPER',d:'Balanced. The Lantern knows his hands.',stats:'ALL-ROUND - COMBO 3 ENDS IN A SELFIE FLASH'},
- {id:'ERIN',tag:'THE GARDENER',d:'Her buds fight like they mean it.',stats:'BUDS +50% DAMAGE - SPEED +5%'},
- {id:'LOUIE',tag:'THE GOOD BOY',d:'Fast, fearless, slightly less durable.',stats:'SPEED +15% - QUICK BITE - HP -20'},
- {id:'MARCUS',tag:'THE HATER',d:'Here because everyone else kept dying.',stats:'HP +25 - HITS +20% - SPEED -7%'}];
+ {id:'WILL',tag:'THE KEEPER',d:'Balanced. The Lantern knows his hands.',stats:'FLOW: CLEAN HITS STACK DAMAGE, A HIT RESETS IT - COMBO 3 SELFIE FLASH'},
+ {id:'ERIN',tag:'THE GARDENER',d:'Her buds fight like they mean it.',stats:'THE GARDEN: HER BUDS GROW EVERY CHAMBER - BUDS +50% - STARTS WITH A BUD'},
+ {id:'LOUIE',tag:'THE GOOD BOY',d:'Fast, fearless, slightly less durable.',stats:'ZOOMIES: DASHES BITE - FETCHES FROM FAR - SPEED +15% - HP -20'},
+ {id:'MARCUS',tag:'THE HATER',d:'Here because everyone else kept dying.',stats:'GRUDGE: +40% ON WHATEVER HIT HIM - HP +25 - HITS +20% - SPEED -7%'}];
 const SIG={WILL:{n:'MAZEL TOV LASER',d:'A piercing beam of pure celebration.'},
  ERIN:{n:'TOWEL WHIP',d:'A wet snap that roots foes and shoves them back.'},
  LOUIE:{n:'THE BOOF',d:'A bark with mass. Knocks the whole room back.'},

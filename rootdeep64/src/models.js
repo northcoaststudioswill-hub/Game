@@ -132,7 +132,7 @@ function drawBoss(e,o){const x=e.x,z=e.y,ix=e.bossIx,rise=e.born>0?clamp(1-e.bor
  shadow(x,z,9);
  if(e.state===1){mPush();mT(x,.5,z);mS(12+8*Math.sin(time*30));drawT(MESH.ring,{c:hex('#e8e4f5'),a:.7,unlit:true});mPop()}
  const gh=e.state===2;
- drawCast('WILL',x,z,e.yaw||0,{id:'hollow',scale:1.55,c:e.chill>0?[.4,.5,.9]:[.3,.27,.42],add:(o.add||0)+(e.state===1?.25:.04),crown:1,weapon:'blade',dash:gh,wind:e.state===1,hurt:e.flash>0?1-e.flash/.12:-1,y:-(1-rise)*30});
+ drawCast((lead()||{char:'WILL'}).char,x,z,e.yaw||0,{id:'hollow'+(lead()||{char:''}).char, /* it wears the face of whoever is keeper */scale:1.55,c:e.chill>0?[.4,.5,.9]:[.3,.27,.42],add:(o.add||0)+(e.state===1?.25:.04),crown:1,weapon:'blade',dash:gh,wind:e.state===1,hurt:e.flash>0?1-e.flash/.12:-1,y:-(1-rise)*30});
  sprite(x-2.6,27,z+7,3,[1,1,1],.9,true);sprite(x+2.6,27,z+7,3,[1,1,1],.9,true)}
 
 /* ---------- sprouts ---------- */
