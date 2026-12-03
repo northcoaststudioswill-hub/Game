@@ -2631,7 +2631,9 @@ function resolveHit(name) {
   }
   if (any) shake(name === 'knee' ? .2 : name === 'heavy' ? .28 : name === 'cross' ? .12 : .08); // the pause comes from hitFeel, by weight
 }
-function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); setTimeout(() => { $('dead').hidden = false; }, 1600); }
+function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; }, 1600); }
+// what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
+const DOWN_LINES = ['Hands. Clip. Breath. Then get up.', 'The floor has a point. I don\'t have to agree with it.', 'Somebody is going to write this down wrong.', 'Not here. Not like this. Up.'];
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
 function playerKnockdown(vx, vz) {
   const p = player; if (p.state === 'down' || p.state === 'ragdoll') return;
@@ -4754,7 +4756,11 @@ function updatePlayer(dt) {
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38;
     // in a doorway she shoulders a loose crate along instead of being stopped by it (one wedged in a hatch can't seal the way on)
     if (OX && Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5 && Object.values(doors).some(d => Math.abs(c.x) < 1.3 + c.s / 2 && Math.abs(c.z - d.z) < 1.4 + c.s / 2)) { c.vx = -dx * 7; c.vz = -dz * 7; continue; }
-    if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); } }
+    if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); p.leanC = c; } }
+  // never boxed in: lean on a crate that isn't letting her through for half a second and she shoulders it aside
+  { const moved = Math.hypot(p.x - (p.lwx ?? p.x), p.z - (p.lwz ?? p.z)); p.lwx = p.x; p.lwz = p.z;
+    if (p.leanC && m > .5 && moved < dt * 1.2) { p.leanT = (p.leanT || 0) + dt; if (p.leanT > .5) { const c = p.leanC, dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1; c.vx = dx / d * 5; c.vz = dz / d * 5; p.leanT = 0; SFX.clang && SFX.clang(); } } else p.leanT = Math.max(0, (p.leanT || 0) - dt * 2);
+    p.leanC = null; }
   p.speed = Math.hypot(p.vx, p.vz);
   p.phase += dt * strideRate(p.speed);
   G.inAcid = POOLS.length && inPool(p.x, p.z);
