@@ -9,7 +9,7 @@
    ===================================================================== */
 /* ---------- snap back ---------- */
 {const NEARD=20,adj=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r<NEARD,can=u=>alive(u)&&!u.st.stun&&!u.st.sleep&&!u.st.blind&&u._snap!==CB.round;
- const watch=(u,fn)=>{if(!CB||!u||!alive(u)){fn();return}const side=sideOf(u),was=CB.units.filter(o=>o!==u&&alive(o)&&sideOf(o)!==side&&adj(o,u)&&!(o.foe&&(o.foe.mv===0||o.foe.id==='valve'||o.foe.id==='savepoint')));fn();if(!CB||!alive(u)||u._legit===CB.round)return;
+ const watch=(u,fn)=>{if(!CB||!u||!alive(u)){fn();return}const side=sideOf(u),was=CB.units.filter(o=>o!==u&&alive(o)&&sideOf(o)!==side&&adj(o,u)&&!(o.foe&&(o.foe.mv===0||o.foe.id==='valve'||o.foe.id==='savepoint')));fn();if(!CB)return;if(!alive(u)&&CB.cur===u&&CB.phase!=='wait'&&!CB.won&&!CB.lost&&CB.phase!=='won'&&CB.phase!=='lost'){endTurn(u);return}if(!alive(u)||u._legit===CB.round)return;
   for(const o of was){if(!alive(u))break;if(adj(o,u)||!can(o))continue;o._snap=CB.round;const n=Math.max(1,Math.round((o.hero?5:3)*(o.pow||1)));floatText(o,'SNAP BACK','#ffd94d',2);o.an&&(o.an.act=1);hurt(u,n,o,'#ffd94d')}};
  const au=aiUpdate;aiUpdate=function(u,dt){watch(u,()=>au(u,dt))};const hu=heroUpdate;heroUpdate=function(u,dt){watch(u,()=>hu(u,dt))};
  const ex=exec;exec=function(u,m,aim){if(m&&m.id==='leg_it')u._legit=CB.round;return ex(u,m,aim)};

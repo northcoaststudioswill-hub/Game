@@ -93,6 +93,7 @@ seep/
     57_knacks.js  tricks (feats), know-how (tagged lines and fight edges), sparks, breathers, NUDGE / LEG IT
     58_bg.js      SNAP BACK reactions, SNEAK and ambush, THE SLIVER (tempting powers)
     59_patch.js   level-ups as Will's patches: HEARTHSIDE v1.x.y patch notes, major versions
+    61_cast.js    the cast, cut to six: CUT table, guest fights, the ten's jobs on the street
     99_boot.js    boot() and window.SEEP. Must stay last: the title screen builds the valley.
     48_world.js   the connected valley: region offsets, the three new stretches, wild fights, routing
     47_cine.js    cutscene steps, interludes, camp scenes, points of interest, barks
@@ -275,6 +276,28 @@ A level-up is Will pushing a build. After any fight that levels someone, a PATCH
 one real line per person patched (health, light, sprouts, new moves, a trick to learn) and two from a pool of jokes
 (WONTFIX: Marcus). The first one is Will finding `street.cfg`. Every third build is a major version: everyone +3 max
 health for good (`G.major`). David objects at builds 3 and 6 and at the throne. The win screen says PATCHED: NAME v<level>.0.
+
+### The cast, cut to six (`61_cast.js`)
+
+The party is Will, Erin, Louie, Marcus, Sav and Lil Bottie (and the Oracle, until act 4). The other ten
+(`CUT`: Derek, Ranger, Mama, King Bibi, Corbin, Gas Guy, Kael, Grok, Fable, Astra) are still recruited and
+still in `G.roster`, so the bench, the slip-ins, the stair and the throne all still know them, but they can
+never be picked for the four. `recruit` is wrapped: they are "with you", with a job.
+
+- **Guest fights.** `CUT[id].fights` lists the fights that are theirs. `startFight` adds them as a fifth
+  body (`G.gParty` holds the real party) and the fight's `win` sends them home. Derek: the other van and
+  the south road. Ranger: the alphas, the champion, two wilds. Mama: the lunch rush, night 26. Bibi: the
+  drowned king. Corbin: round 1. Gas Guy: the final boss at the arcade. Kael: the collection, the hollow
+  keeper. Grok: the algorithm. Fable: the pages, tent four. Astra: the unrendered, the hand.
+- **Jobs.** Each stands where they were met (`role_<id>` talks; Bibi has a podium by the lantern): van
+  rides, a plate at the diner (15 shekels, full health), free air (full light, once per fight), a blown
+  kiss / Scout sent ahead / a better opening / where it looks first (`G.favour`, one at a time, spent at
+  the start of the next fight), tricks unpicked at the clock bench (30), a spark from the podium (40),
+  rock facts, the story so far. Every one of them has an answer to "why are you not coming".
+- Party screen lists the six first, then the ten greyed with their job. Old saves are cleaned up in
+  `exploreHUD` (any of the ten standing in the four are sent home and the gap filled).
+- Patch notes and the win screen only talk about the six. The three keep their signature trick.
+- Balance: Lil Bottie the boss went from 110 to 96 health; the auto-player was losing that one 4 to 9 times.
 
 ### Cutscenes, camp, places
 

@@ -194,7 +194,7 @@ const FOES={
  valve:{n:'FIREWALL VALVE',model:'valve',hp:16,mv:0,spd:0,moves:[],ai:'none',xp:6,sh:0,nolight:1},
  horsehouse:{n:'THE HORSEHOUSE',model:'horsehouse',hp:120,mv:80,spd:4,moves:['e_charge','e_kick'],ai:'boss',boss:'horse',xp:60,sh:40,r:15,nolight:1,lore:'Sav: "I sold a house that was also a horse."'},
  unrend:{n:'THE UNRENDERED',model:'unrend',hp:150,mv:70,spd:3,moves:['e_claw','e_glitch'],ai:'boss',boss:'unrend',xp:80,sh:50,r:13,nolight:1,lore:'Claw marks out past the woods. Big ones.'},
- ebottie:{n:'LIL BOTTIE',model:'bottie',hp:110,mv:80,spd:7,moves:['e_bguns','e_bchain','e_bnuke'],ai:'boss',boss:'bottie',xp:90,sh:60,nolight:1,lore:'SPAWNS GOT SPAWNS.'},
+ ebottie:{n:'LIL BOTTIE',model:'bottie',hp:96,mv:80,spd:7,moves:['e_bguns','e_bchain','e_bnuke'],ai:'boss',boss:'bottie',xp:90,sh:60,nolight:1,lore:'SPAWNS GOT SPAWNS.'},
  ebibi:{n:'KING BIBI',model:'bibi',hp:100,mv:60,spd:3,moves:['e_redline','e_nextq'],ai:'boss',boss:'bibi',xp:90,sh:67,nolight:1},
  hollow:{n:'THE HOLLOW KEEPER',model:'will',hp:140,mv:86,spd:6,moves:['e_mirror','e_hollow'],ai:'boss',boss:'hollow',xp:120,sh:0,sc:1.5,r:9,nolight:1,tint:[.32,.27,.46],lore:'It wears the keeper\'s face.'},
  toothbed:{n:'THE FRONT FLOWER BED',model:'bloom',hp:130,mv:60,spd:5,moves:['e_teeth','e_bite'],ai:'boss',boss:'hollow',xp:120,sh:0,sc:2.4,r:11,nolight:1,lore:'Everything she ever planted, with teeth.'},
