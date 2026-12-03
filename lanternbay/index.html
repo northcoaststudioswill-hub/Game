@@ -2401,8 +2401,8 @@ function startFight(cfg){FT.cfg=cfg;FT.on=true;FT.f=[mkFighter(0,cfg.ch[0],cfg.c
  CAMF.init=false;CAMF.a=0;music(FT.stage.side);
  /* handicap: Options sets each side's health in the modes where two sides sit down as equals */
  if(cfg.mode==='vs'||cfg.mode==='cpu'||cfg.mode==='team')FT.f.forEach((f,i)=>{f.max=Math.round(f.ch.hp*(SET['hc'+(i+1)]||100)/100)});roundReset()}
-function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.pod=null;FT.ov=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
- for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null,seat:0,pinT:0,rev:0,slowT:0});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
+function roundReset(){if(!FT.dec||FT.round===1)FT.dec=[];FT.cine=null;FT.pod=null;FT.ov=null;FT.riv=null;FT.later=[];FT.clk=0;FT.haz=[];FT.fx=[];FT.pop=[];FT.call=[null,null];FT.narr=null;FT.phase='intro';FT.pt=0;FT.timer=FT.cfg.timer||0;FT.hstop=0;FT.slow=0;FT.freeze=0;FT.frz=null;FT.winner=-1;FT.koText='';FT.trial=null;FT.tape=null;FT.rec=[];FT.hzT=R(8,12);FT.hzL=null;
+ for(const f of FT.f){const i=f.ix;Object.assign(f,{x:i?24:-24,y:0,z:0,yaw:i?-1.5708:1.5708,vx:0,vz:0,kx:0,kz:0,vy:0,hp:f.max,red:f.max,gg:100,st:'intro',t:0,mv:null,buf:null,combo:0,jug:0,guard:false,crouch:false,stun:0,dome:0,vis:1,_spin:0,_flip:0,trail:0,cd:[0,0],ai:{},big:null,suEnd:0,nar:{},narT:0,narI:0,prog:0,selfT:0,jT:0,mvBtn:null,seat:0,pinT:0,rev:0,slowT:0,glT:0});const S=ANIM.get(f.id);if(S){S.posed=false;S.tips=[]}}
  announce('ROUND '+FT.round,1.1);if(FT.cfg.mode==='train')announce('TRAINING',1.1);FT.gk=1;for(const f of FT.f){f.psc=1;f.sc=FM[f.ch.id].s}if(FT.cfg.party)partyReset();if(FT.cfg.gc)gcReset();if(FT.cfg.team)teamReset()}
 function announce(txt,t,sub){FT.ann={txt,t:t||1.2,t0:t||1.2,sub:sub||''};say(txt)}
 function callout(f,txt,big){FT.call[f.ix]={txt,t:big?2.2:1.4,big:!!big}}
@@ -2678,11 +2678,11 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  const mir=FT.f[0].ch===FT.f[1].ch;
  const rp=FT.phase==='replay';if(rp)ADT=dt;
  for(const f of(rp?rpFrame():FT.f)){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
-  if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.goldA!==undefined){const g=time-f.goldA;if(g<1.5)o.gold=g<.5?1:1-(g-.5)}if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
+  if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.glT>FT.clk&&((time*24)|0)%3===0){o.add=.5;o.c=[R(.4,1.4),R(.4,1.4),R(.4,1.4)]}if(f.goldA!==undefined){const g=time-f.goldA;if(g<1.5)o.gold=g<.5?1:1-(g-.5)}if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
   drawFighter(f,o)}
- if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw()}fxDraw();frameEnd()}
+ if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the supers
    One script per fighter. No two work the same way.
@@ -3196,11 +3196,39 @@ function drawOv(){const L=FT.ov;if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.ph
   for(const hh of L.hearts){const u=(FT.clk-hh.t)/1.2;if(u>1)continue;const hx0=x+w-18+hh.x+Math.sin(u*9+hh.x)*5,hy=y+h-60-u*120;hx.globalAlpha=fin*(1-u);text('♥',hx0,hy,2,hh.c,null,'center')}hx.globalAlpha=fin;
   L.chat.slice(-5).forEach((m,i,A)=>{const yy=y+h-14-(A.length-1-i)*13;r('rgba(0,0,0,.45)',x+4,yy-2,w*.78,12);sqText(m[0]+'  '+m[1],x+8,yy,1,w*.74,m[0]==='NEXX'?'#80f0ff':'#ffffff')});
   hx.globalAlpha=1;return}
+ if(L.k==='notes'){const w=Math.min(250,VW*.46),x=12,y=46,lh=15,h=40+6*lh;hx.globalAlpha=fin;r('#0a0c10',x-2,y-2,w+4,h+4);r('#e0a820',x-2,y-2,w+4,16);text('PATCH NOTES  v0.0.'+(FT.round||1)+'7',x+4,y,1,'#1a1208',null);
+  L.P.slice(0,L.n).forEach((s,i)=>{const last=i===5;text((last?'> ':'- ')+s,x+6,y+20+i*lh,2,last?'#80ff90':i%2?'#ff7090':'#e8e8f0',null)});
+  const k=Math.min(1,e/2);r('#202830',x+6,y+h-14,w-12,6);r(L.n>=6?'#80ff90':'#e0a820',x+6,y+h-14,(w-12)*k,6);hx.globalAlpha=1;return}
+ if(L.k==='notif'){const w=Math.min(220,VW*.42),x=VW-w-10;hx.globalAlpha=fin;r('#ff3040',VW-62,40,52,16);text(String(Math.min(400,Math.round(e/2.3*400))),VW-36,42,2,'#ffffff',null,'center');
+  L.list.slice(-5).forEach((m,i,A)=>{const u=Math.min(1,(FT.clk-m.t)*6),yy=62+(A.length-1-i)*30,xx=x+(1-u)*(w+20);r('rgba(240,240,248,.93)',xx,yy,w,26);r('#f06828',xx+5,yy+5,16,16);text('V',xx+13,yy+6,2,'#ffffff',null,'center');
+   text('VOLT',xx+26,yy+3,1,'#1a1a22',null);sqText(m.txt,xx+26,yy+13,1,w-32,'#3a3a48')});hx.globalAlpha=1;return}
  if(L.k==='feed'){const cw=Math.min(150,VW*.3),ch=VH*.78,gap=10,y0=(VH-ch)/2,scroll=(e*90)%(ch+gap);hx.globalAlpha=fin;r('rgba(10,0,20,.55)',0,0,VW,VH);
   for(const col of[-1,1]){const x=cx+col*(cw+gap)-cw/2;for(let j=-1;j<2;j++){const yy=y0+j*(ch+gap)-scroll*col;r('#120818',x-2,yy-2,cw+4,ch+4);r('#1e0c2a',x,yy,cw,ch);const pi=PORT[L.o.ch.id];if(pi)hx.drawImage(pi,x+cw/2-40,yy+ch*.25,80,80);
     fitText(['ONE MORE','RECOMMENDED FOR YOU','THEY ALWAYS SCROLL BACK.','AUTOPLAY: ON'][(j+2+(col>0?2:0))%4],x+cw/2,yy+ch*.62,2,cw-10,'#ff60d0','center');r('#40f0ff',x+6,yy+ch-12,(cw-12)*((e*.7+j*.3+col)%1),3)}}
   const x=cx-cw/2;r('#ff40c0',x-3,y0-3,cw+6,2);r('#ff40c0',x-3,y0+ch+1,cw+6,2);r('#ff40c0',x-3,y0-3,2,ch+6);r('#ff40c0',x+cw+1,y0-3,2,ch+6);
   ctext('WATCH TIME: '+(4000+L.n*67).toLocaleString('en-US')+' HRS',8,2,'#40f0ff');if(L.n)ctext('ONE MORE x'+L.n,VH-22,3,'#ff60d0');hx.globalAlpha=1}}
+
+/* ---- second batch: PATCH NOTES (Zeke), LAZY RIVER (Brick), FOUR HUNDRED UNREAD (Volt) ----
+   The six patch-note lines, "TUBIN', BRO.", "ALL GAS, BRO." and "FOUR HUNDRED UNREAD." are theirs.
+   The notification texts, the version number and the staging are new. */
+SUPERS.zeke=function(f,o){f.suEnd=2.6;callout(f,'SHIP IT.');const P=['FIXED: NOTHING','KNOWN ISSUE',"WON'T FIX",'WORKS FOR ME','CLOSED AS DUPLICATE','SHIPPED.'];ovSet('notes',f,o,2.5,{P,n:0});o.glT=FT.clk+2.2;
+ for(let i=0;i<6;i++)sDrop(f,o.x,o.z,.4+i*.17,{track:1,ox:i===5?0:R(-20,20),oz:i===5?0:R(-20,20),lock:.2,r:13,fall:{fx:'glitch',sc:1,t:.15},col:[1,.3,.8],mc:[1,.3,.8],pop:P[i],onLand:()=>{if(FT.ov&&FT.ov.k==='notes')FT.ov.n=i+1},m:{d:i===5?11:7,push:30,eff:i===5?'launch':null,stun:.4}})};
+SUPERS.brick=function(f,o){f.suEnd=3;callout(f,"TUBIN', BRO.");const cx=f.x,cz=f.z;let a=Math.atan2(o.x-cx,o.z-cz);const rad=clamp(Math.hypot(o.x-cx,o.z-cz),18,32);
+ FT.riv={x:cx,z:cz,rad,t0:FT.clk,T:2.7,v:o};sfx('splash');
+ sDrop(f,o.x,o.z,.15,{track:1,lock:.05,r:18,nomark:1,boom:'water',m:{d:2,stun:1.85,push:0,eff:'stag'}});
+ for(let i=0;i<32;i++)later(.25+i*.05,()=>{if(o.st!=='stag'&&o.st!=='hit')return;a+=.12;const nx=cx+Math.sin(a)*rad,nz=cz+Math.cos(a)*rad;if(inFloor(FT.stage,nx,nz,6)){o.x=nx;o.z=nz;o.yaw=a+1.5708}});
+ [.55,.9,1.25,1.6].forEach(t=>sDrop(f,o.x,o.z,t,{track:1,lock:.02,r:16,nomark:1,boom:'water',pop:'SPLASH',m:{d:3.5,stun:.6,push:0,eff:null}}));
+ sWave(f,1.95,{spd:190,col:'#60b8f8',follow:1,pop:'ALL GAS, BRO.',m:{d:15,push:210,eff:'launch'}})};
+const VLN=['NEW DROP: THE HOODIE','4 LEFT. 3 LEFT.','WRAP CODE: VOLT10','VOLT IS LIVE','YOU HAVE 400 UNREAD','REMINDER: HOODIES','SEEN 2 MINS AGO','CONTENT.'];
+SUPERS.volt=function(f,o){f.suEnd=2.7;callout(f,'FOUR HUNDRED UNREAD.');ovSet('notif',f,o,2.7,{list:[],n:0});
+ for(let i=0;i<40;i++){const p=rndFloor(),near=i%3===0;sDrop(f,near?o.x:p[0],near?o.z:p[1],.3+i*.04+R(0,.2),{track:near,ox:R(-12,12),oz:R(-12,12),lock:.2,r:8.5,fall:{fx:'bubble',sc:5,t:.25},boom:'soft',col:[.7,.95,1],mc:[.6,.9,1],m:{d:5,eff:null,stun:.35,push:15}})}
+ for(let i=0;i<9;i++)later(.2+i*.24,()=>{const L=FT.ov;if(L&&L.k==='notif'){L.list.push({t:FT.clk,txt:VLN[(i+(FT.round||0))%VLN.length]});snd(1200,.05,0,'sine',.05)}})};
+/* the river, in 3D */
+function finDraw(){const V=FT.riv;if(!V)return;const e=FT.clk-V.t0;if(e>V.T){FT.riv=null;return}const k=Math.min(1,e*3,(V.T-e)*2.5);
+ mPush();mT(V.x,.35,V.z);mS((V.rad+12)*k);drawT(MESH.disc,{c:[.25,.6,.95],a:.55,unlit:true});mPop();
+ mPush();mT(V.x,.45,V.z);mS((V.rad-9)*k);drawT(MESH.disc,{c:[.15,.35,.6],a:.5,unlit:true});mPop();
+ for(let i=0;i<3;i++){mPush();mT(V.x,.5,V.z);mS(V.rad+((e*14+i*5)%12)-6);drawT(MESH.ring,{c:[.8,.95,1],a:.4,unlit:true,glow:true});mPop()}
+ const v=V.v;if(v.st==='stag'||v.st==='hit'){mPush();mT(v.x,7*v.sc+Math.sin(e*7)*.8,v.z);mS(8*v.sc,4,8*v.sc);drawT(MESH.ring,{c:[1,.45,.15],a:1,unlit:true,nocull:true});mPop()}}
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */
