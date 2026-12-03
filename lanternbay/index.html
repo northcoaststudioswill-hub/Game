@@ -3255,6 +3255,7 @@ function doBurst(f,o,sp){const X=BX[sp.n];if(X){X(f,o,sp);return}
    the screen dressed over it. The super names and the fighters' lines are
    theirs; the staging, the chat handles and the chat lines are new.
    ===================================================================== */
+function sqPlain(s,x,y,sz,maxW,col){const w=tw(s,sz);hx.save();hx.translate(x,0);if(w>maxW)hx.scale(maxW/w,1);text(s,0,y,sz,col,null);hx.restore()}
 function ovSet(k,f,o,T,x){FT.ov=Object.assign({k,f,o,t0:FT.clk,T},x||{})}
 let OVC=null;function ovCanvas(){if(!OVC){OVC=document.createElement('canvas')}const w=Math.ceil(VW),h=Math.ceil(VH);if(OVC.width!==w||OVC.height!==h){OVC.width=w;OVC.height=h}return OVC}
 
@@ -3321,10 +3322,10 @@ function drawOv(){const L=FT.ov;if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.ph
     r('rgba(255,255,255,.9)',X-1.5,Y-1.5,3,3)}
   const bx=VW-26,bh=VH*.5,by=VH*.25,lv=Math.min(1,.55+e*.3)*(.9+.1*pk);r('rgba(0,0,0,.6)',bx-2,by-2,14,bh+4);r(lv>.85?'#ff2040':'#f0c030',bx,by+bh*(1-lv),10,bh*lv);text('dB',bx+5,by+bh+5,1,'#ffffff',null,'center');hx.globalAlpha=1;return}
  if(L.k==='stmt'){const w=Math.min(250,VW*.48),x=12,y=46,lh=15,h=40+L.rows.length*lh;hx.globalAlpha=fin;r('#f6f4ec',x,y,w,h);r('#2a3a5a',x,y,w,15);text('STATEMENT  —  '+L.o.ch.n,x+5,y+2,1,'#ffffff',null);text('READ ALOUD BY B. RATCHET',x+5,y+19,1,'#8a8478',null);
-  L.rows.slice(0,L.n).forEach((rw,i)=>{const yy=y+32+i*lh;if(i===L.n-1)r('rgba(240,200,40,.35)',x+3,yy-2,w-6,lh-1);sqText(rw[0],x+6,yy,1,w*.62,'#2a2a36');text(rw[1],x+w-6,yy,1,rw[1][0]==='-'?'#c02030':'#2a2a36',null,'right')});
+  L.rows.slice(0,L.n).forEach((rw,i)=>{const yy=y+32+i*lh;if(i===L.n-1)r('rgba(240,200,40,.35)',x+3,yy-2,w-6,lh-1);sqPlain(rw[0],x+6,yy,1,w*.62,'#2a2a36');text(rw[1],x+w-6,yy,1,rw[1][0]==='-'?'#c02030':'#2a2a36',null,'right')});
   if(L.n>=L.rows.length&&L.nt){const u=Math.min(1,(FT.clk-L.nt)*6);hx.save();hx.translate(x+w/2,y+h/2+8);hx.rotate(-.14);hx.scale(2-u,2-u);hx.globalAlpha=fin*u;r('rgba(200,30,40,.12)',-84,-11,168,22);hx.strokeStyle='#c81e28';hx.lineWidth=2;hx.strokeRect(-84,-11,168,22);text('COMPLETELY SCREWED',0,-6,2,'#c81e28',null,'center');hx.restore()}
   hx.globalAlpha=1;return}
- if(L.k==='tab'){const w=Math.min(150,VW*.3),x=VW-w-12,y=46,n=Math.min(L.n,6),h=58+n*12;hx.globalAlpha=fin;r('#fbfaf4',x,y,w,h);for(let i=0;i<w;i+=8)r('#fbfaf4',x+i,y+h,4,3);text('ALL YOU CAN EAT',x+w/2,y+4,1,'#2a2a36',null,'center');text("TODAY'S SPECIAL:",x+w/2,y+16,1,'#8a8478',null,'center');sqText(L.o.ch.n,x+8,y+27,1,w-16,'#c02030');
+ if(L.k==='tab'){const w=Math.min(150,VW*.3),x=VW-w-12,y=72,n=Math.min(L.n,6),h=58+n*12;hx.globalAlpha=fin;r('#fbfaf4',x,y,w,h);for(let i=0;i<w;i+=8)r('#fbfaf4',x+i,y+h,4,3);text('ALL YOU CAN EAT',x+w/2,y+4,1,'#2a2a36',null,'center');text("TODAY'S SPECIAL:",x+w/2,y+16,1,'#8a8478',null,'center');sqPlain(L.o.ch.n,x+8,y+27,1,w-16,'#c02030');
   r('#c8c4b8',x+6,y+39,w-12,1);for(let i=0;i<n;i++){text('PLATE '+(L.n-n+i+1),x+8,y+43+i*12,1,'#2a2a36',null);text('NOM',x+w-8,y+43+i*12,1,'#5a9a20',null,'right')}
   text('YOU GONNA FINISH THAT?',x+w/2,y+h-12,1,'#8a8478',null,'center');hx.globalAlpha=1;return}
  if(L.k==='ad'){const w=Math.min(270,VW*.52),x=cx-w/2,y=44,h=50,left=Math.max(0,5-Math.floor(e/.36)),tw0=L.tw;hx.globalAlpha=fin;r('#14081c',x-2,y-2,w+4,h+4);r(tw0?'#e838a8':'#241030',x,y,w,h);r('#f8e040',x+4,y+4,22,11);text('AD',x+15,y+5,1,'#14081c',null,'center');text(Math.min(3,1+(L.n>>1))+' OF 3',x+30,y+5,1,'#ffffff',null);
