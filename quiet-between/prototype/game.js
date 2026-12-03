@@ -1844,7 +1844,7 @@ const ENC = [];
 function E(def) { ENC.push(def); return def; }
 const enc = {};
 if (OX) {
-enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2, cp: { x: 0, z: -10 },
+enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2 && !G.cookTalking, cp: { x: 0, z: -10 },
   spawn() { spawnEnemy('bruiser', -2.5, -21.5); spawnEnemy('bruiser', 2.5, -22); spawnEnemy('bruiser', 0, -20); },
   start() { objective('Clear ore hold one');
     say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.',
@@ -1861,10 +1861,11 @@ enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2,
     after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 6000); },
   clear() { say(countLine(this.c0, G.count), L('TENDER', 'Door\'s a weapon. Write that down, Quill.'), L('QUILL', 'Writing it down, Commander.'), L('LEDGER', 'He is actually writing it down.'),
       L('DERYA~', 'Three good riggers under a pressure door. You fight like your posters, Commander.')); objective('Push aft');
+    setDoor('press', false); // shut while they talk; it opens on the last word
     let opened = false; const open = () => { if (opened) return; opened = true; setDoor('press', true); objective('Push aft · ore hold two'); }; after(open, 40000);
     after(() => say(L('QUILL', 'Commander? My mum\'s family are on the Roll. Her grandad, his mother, back to the crossing.'), L('QUILL', 'She\'ll want to know I did this properly.'), L('TENDER', 'You\'re doing it properly.'),
       L('QUILL', 'How many boardings have you done, Commander?'), L('TENDER', 'Enough to stop liking them.'), L('QUILL', 'I\'m going to remember this one.'), { fn: open }), 3500); } });
-enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6, cp: { x: 0, z: -28.5 },
+enc.hold2 = E({ id: 'hold2', trigger: () => player.z < -30.6 && enc.door.done, cp: { x: 0, z: -28.5 },
   spawn() { spawnEnemy('gunner', -3.5, -40.2); spawnEnemy('gunner', 4, -40.5); spawnEnemy('bruiser', -2, -36); spawnEnemy('bruiser', 2.5, -36.5); },
   start() {
     objective('Clear ore hold two');
@@ -1895,9 +1896,9 @@ enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63
 // the Ox's cook, hiding in the first corridor: the crew are safe in the galley, and the first time anyone says her name
 if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, trim: 0x6a5a48, visor: 0x9fd2ff, skin: 0xc48a62, hair: 0x2a2220, hairStyle: 0 }); ck.root.position.set(.95, 0, -8.6); ck.root.rotation.y = -Math.PI / 2;
   blockers.push({ x0: .65, x1: 1.25, z0: -8.9, z1: -8.3 }); let met = false;
-  setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true;
+  setTimeout(() => TICKS.push(() => { if (met || !doors.lock || !doors.lock.open || Math.hypot(player.x - .95, player.z + 8.6) > 2.6) return; met = true; G.cookTalking = true; after(() => { G.cookTalking = false; }, 20000);
     say(L('OX COOK', 'Cordon? Oh, thank the... don\'t hit me, I\'m the cook.'), L('OX COOK', 'They\'ve got the crew in the galley. Nobody\'s hurt. She said nobody gets hurt.'),
-      L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.')); }), 0); }
+      L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.'), { fn: () => { G.cookTalking = false; } }); }), 0); }
 // the clock to Meridian: the Ox is burning for the drum's traffic lane; it never fails her, it just closes. After the burn, it can't stop.
 const OXC = { T: 15 * 60, t: 15 * 60, said: {} };
 if (OX) setTimeout(() => TICKS.push(dt => { const o = $('obj'); if (!o) return;
@@ -4027,6 +4028,8 @@ function updateCrates(dt) {
     if (G.zeroG) { c.y += c.vy * dt; c.vy *= Math.pow(.7, dt); c.rot += dt * .6; }
     else if (c.y > 0 || c.vy > 0) { c.vy -= G.gravity * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -8) { shake(.15); SFX.clang(); puff(c.x, .05, c.z, DUST, 6, 1, 1.1, .4); } else if (c.vy < -3) puff(c.x, .05, c.z, DUST, 2, .7); c.y = 0; c.vy = 0; } }
     const sp = Math.hypot(c.vx, c.vz);
+    // a crate never comes to rest in a doorway: if it settles in one, it slides clear, back into the room it came from
+    if (OX && sp < .3 && c.y <= .01) for (const id in doors) { const d = doors[id]; if (Math.abs(c.x) < 1.3 + c.s / 2 && Math.abs(c.z - d.z) < .9 + c.s / 2) { const s = Math.sign(c.z - d.z) || 1; c.vz = s * 2.6; c.vx = (Math.sign(c.x) || 1) * .8; break; } }
     if (sp > .05) {
       const wall = moveCircle(c, c.vx * dt, c.vz * dt, c.s / 2);
       if (wall) { if (sp > 4) { SFX.clang(); spark(c.x, .5, c.z, 0xffffff, 6, 3); debris(c.x, .6, c.z, 4, 0x6a5a40); puff(c.x, .3, c.z, DUST, 3, .7); } c.vx *= -.25; c.vz *= -.25; }

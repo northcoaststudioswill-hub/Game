@@ -145,6 +145,8 @@ function updateCrates(dt) {
     if (G.zeroG) { c.y += c.vy * dt; c.vy *= Math.pow(.7, dt); c.rot += dt * .6; }
     else if (c.y > 0 || c.vy > 0) { c.vy -= G.gravity * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -8) { shake(.15); SFX.clang(); puff(c.x, .05, c.z, DUST, 6, 1, 1.1, .4); } else if (c.vy < -3) puff(c.x, .05, c.z, DUST, 2, .7); c.y = 0; c.vy = 0; } }
     const sp = Math.hypot(c.vx, c.vz);
+    // a crate never comes to rest in a doorway: if it settles in one, it slides clear, back into the room it came from
+    if (OX && sp < .3 && c.y <= .01) for (const id in doors) { const d = doors[id]; if (Math.abs(c.x) < 1.3 + c.s / 2 && Math.abs(c.z - d.z) < .9 + c.s / 2) { const s = Math.sign(c.z - d.z) || 1; c.vz = s * 2.6; c.vx = (Math.sign(c.x) || 1) * .8; break; } }
     if (sp > .05) {
       const wall = moveCircle(c, c.vx * dt, c.vz * dt, c.s / 2);
       if (wall) { if (sp > 4) { SFX.clang(); spark(c.x, .5, c.z, 0xffffff, 6, 3); debris(c.x, .6, c.z, 4, 0x6a5a40); puff(c.x, .3, c.z, DUST, 3, .7); } c.vx *= -.25; c.vz *= -.25; }
