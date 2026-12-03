@@ -470,3 +470,21 @@ Learned from the story, never ground out (`prototype/src/systems/39b-skills.js`)
 - Behind the visor she now keeps her own skin tone (it was random per load).
 
 `docs/reference/tender/In-game-head-compare.png` is the sheets above the game, same three views. The crew still use the older shared head. Known gaps: the hair is tighter and less full than the drawing, and the game's lamps wash her skin paler than the sheet.
+
+## Tender's figure, built to her reference sheets (3 Dec)
+
+Her whole body is now built from the turnarounds in `docs/reference/tender`, the same way her head was. `engine/09d-figure.js` is the geometry (it needs only Three, so it can be viewed outside the game) and `engine/09e-figure-rig.js` hangs it on the skeleton the animation already drives.
+
+- **Proportions:** measured off the sheets: she is eight and a half heads tall, with the hip, knee, belt, chest and shoulder heights read from the front view. Her head is scaled to match.
+- **Salvage suit:** lofted cloth with gathers at the elbows, knees and ankles; a belt with keepers; boxed chest pockets and cargo pockets wrapped round the thigh; a harness with padded straps and the grey filter pack; split knee pads with rivets; laced boots; the doubled orange bands on arms and shins; a tall collar.
+- **Cordon uniform:** fitted navy tunic with a flared skirt, gold piping down the front, along the seams and round the cuffs, a stand collar with a gold edge.
+- **Helmets:** the convict helmet from the `Helmet` sheet (orange band, bolted brow plate, narrow visor slit, grilled muzzle, slatted ear units, ribbed neck seal). The Cordon helmet has no sheet yet, so it is a matching design: wide gold plate, raked brow, piped crest.
+- **Hair:** the knot on the back of her head is rolled curls now rather than spikes, since the back of her head is what the camera sees most.
+- **Who wears it:** Tender everywhere, the crew aboard the tug, and whoever comes down with her on a drop (same suit in their own colours, helmets sealed). In Struck she wears the grey issue without the pack. Everyone else still uses the older plated figure.
+- The rim light skips hard edges on the figure, so pockets and buckles don't pick up white hairlines.
+
+Known gaps: the old figures (enemies, Cordon troopers, crowds) are bulkier than she is and are next in line; hands are still the jointed block hands; the Cordon helmet wants its own sheet.
+
+## Desktop interface size (3 Dec)
+
+The HUD, captions and menus were drawn in fixed pixels for a window about 800 px tall, so on a 1080p or 1440p monitor they sat small in the corners. With a mouse, the interface now scales with the window (about 1.35x at 1080p, 1.8x at 1440p, capped at 3x); phones and tablets are unchanged. `--vw` and `--vh` stand in for viewport units in the stylesheet so they stay true under the zoom. Checked at 1280x720, 1366x768, 1600x900, 1920x1080 and 2560x1440: title, chapter select, settings, HUD, pause and the Record all stay on screen.
