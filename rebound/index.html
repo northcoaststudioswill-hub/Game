@@ -8,6 +8,37 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
+<script>
+(function () {
+  var started = false, shown = false;
+  window.__reboundStarted = function () { started = true; };
+  function show(title, detail) {
+    if (started || shown) return; shown = true;
+    var go = function () {
+      var l = document.getElementById('loading'); if (!l) return;
+      l.classList.remove('done');
+      var p = l.querySelector('p');
+      p.innerHTML = '<b style="color:#ffd23f">' + title + '</b><br><small style="font-family:Rubik,sans-serif;font-size:13px;opacity:.85;display:block;max-width:86vw;margin-top:8px">' + detail + '<br><br>' + navigator.userAgent.replace(/</g, '') + '</small>';
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  }
+  window.__reboundFail = show;
+  try {
+    var c = document.createElement('canvas');
+    if (!c.getContext('webgl2')) show('This browser can\'t run REBOUND', 'It needs WebGL 2 (iOS 15+, a recent Chrome, Edge, Firefox or Samsung Internet). Try updating the browser, or turn off battery saver / "reduce GPU" settings.');
+  } catch (e) { /* checked again when the renderer starts */ }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT' && !t.hasAttribute('data-optional')) show('Couldn\'t load the game code', 'A file failed to download (' + (t.src || 'script') + '). Check the connection and reload.');
+    else if (e.message) show('The game hit an error while starting', e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('The game hit an error while starting', String(e.reason && (e.reason.message || e.reason))); });
+  setTimeout(function () { show('Still loading after 25 seconds…', 'The connection may be slow, or this browser may be blocking part of the game. Reload to try again.'); }, 25000);
+})();
+</script>
+<!-- import maps arrived in Safari 16.4: this shim fills in on older iPhones (does nothing elsewhere) -->
+<script async data-optional src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>

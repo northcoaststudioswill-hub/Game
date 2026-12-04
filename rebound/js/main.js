@@ -547,9 +547,17 @@ class Game {
 window.addEventListener('DOMContentLoaded', () => {
   try {
     window.game = new Game();
+    window.__reboundStarted?.();
+    // after boot, runtime errors show as a red toast so a player can report them (once per message)
+    const seen = new Set();
+    const report = (msg) => { msg = String(msg || 'unknown error'); if (seen.has(msg) || seen.size > 4) return; seen.add(msg); window.game?.hud?.toast('Something broke: ' + msg.slice(0, 120), 'bad'); };
+    addEventListener('error', (e) => { if (e.message) report(e.message); });
+    addEventListener('unhandledrejection', (e) => report(e.reason?.message || e.reason));
     if (location.hash === '#new') { history.replaceState(null, '', location.pathname); window.game.start(false); }
   } catch (e) {
     console.error(e);
-    const l = $('#loading'); if (l) { l.classList.remove('done'); l.querySelector('p').textContent = 'Could not start: ' + e.message; }
+    const webgl = /webgl|context/i.test(e.message);
+    if (window.__reboundFail) window.__reboundFail(webgl ? 'Couldn\'t start 3D graphics' : 'The game hit an error while starting', (webgl ? 'The browser refused a WebGL 2 context (low memory, battery saver, or an old browser). ' : '') + e.message);
+    else { const l = $('#loading'); if (l) { l.classList.remove('done'); l.querySelector('p').textContent = 'Could not start: ' + e.message; } }
   }
 });

@@ -1,0 +1,34 @@
+// Combo goals under the variety multiplier: can the 2.5k / 10k / 25k City Goals still be
+// landed with moves the game teaches? Flat-ground line down the dry canal (pad only):
+// a different flip each jump (stick direction), a mid-air shapeshift, and alternating
+// manual / nose manual between jumps. Then the same line with grabs on the canal quarters.
+const g=game, P=g.player, out=[];
+P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
+let banked=[]; const ob=g.combo.onBank; g.combo.onBank=(s,n,m)=>{ banked.push({s,m:+m.toFixed(2),n:n.length}); ob?.(s,n,m); };
+const fr=(st)=>T.frame(st);
+const run=(n,st)=>{ for(let i=0;i<n;i++) fr(st); };
+const dirs=[{},{lx:-1},{lx:1},{ly:1},{ly:-1}]; // Kickflip, Heelflip, Varial, Shove-It, Hardflip
+const line=(jumps, label)=>{
+  banked=[]; T.place(-80,-3.9,-70,Math.PI/2,'board',[12,0,0]); P.state='ground'; run(20,{ly:-1,rt:1});
+  let bails=0;
+  for (let j=0;j<jumps;j++){
+    run(18,{ly:-1,rt:1});
+    T.set('A',true); run(6,{ly:-1}); T.set('A',false);
+    T.set('X',true); run(3, dirs[j%5]); T.set('X',false);
+    T.set(j%2?'LEFT':'RIGHT',true); run(2,{}); T.set(j%2?'LEFT':'RIGHT',false);
+    T.set('UP',true); run(2,{}); T.set('UP',false);
+    for(let i=0;i<120 && P.state==='air';i++) fr({ly:-1});
+    if (P.state==='bail') { bails++; break; }
+    // link: manual (stick down) or nose manual (stick up) on alternate jumps
+    const nose = j%2===1;
+    for(let i=0;i<40;i++) fr({lt:1, ly: (nose?-0.6:0.6) + Math.max(-0.4,Math.min(0.4,-P.balance*2))});
+  }
+  for(let i=0;i<200 && g.combo.active;i++) fr({ly:-1});
+  const best=Math.max(0,...banked.map(b=>b.s));
+  out.push(`${label}: ${jumps} jumps, bails ${bails}, banked ${JSON.stringify(banked)} -> best ${best}`);
+  return best;
+};
+const a=line(3,'3-jump line'), b=line(5,'5-jump line'), c=line(7,'7-jump line');
+out.push('goals done: '+Object.keys(g.goals.done).join(', '));
+g.combo.onBank=ob;
+return out;

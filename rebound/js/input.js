@@ -63,14 +63,21 @@ export class Input {
       e.preventDefault();
       if (!e.repeat) this._kbm('keyboard');
     }, true);
+    // A finger on the glass in the last moment always wins: mobile browsers fire compatibility
+    // mouse events after a tap, and iOS Safari can even label a tap's click as pointerType "mouse".
+    this._touchT = -1e9;
+    const touchedRecently = () => performance.now() - this._touchT < 1500;
+    for (const ev of ['touchstart', 'touchend']) addEventListener(ev, () => { this._touchT = performance.now(); }, { capture: true, passive: true });
     addEventListener('pointerdown', (e) => {
-      this._lastPointer = e.pointerType;
-      if (e.pointerType === 'mouse') { e.preventDefault(); this._kbm('mouse'); }
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') this._touchT = performance.now();
+      this._lastPointer = touchedRecently() ? 'touch' : e.pointerType;
+      if (this._lastPointer === 'mouse') { e.preventDefault(); this._kbm('mouse'); }
     }, true);
-    addEventListener('mousedown', (e) => { if (this._lastPointer === 'mouse' || !this._lastPointer) e.preventDefault(); }, true);
+    addEventListener('mousedown', (e) => { if (!touchedRecently() && this._lastPointer === 'mouse') e.preventDefault(); }, true);
     // trusted mouse clicks never reach the UI (the controller navigator clicks programmatically)
     addEventListener('click', (e) => {
-      if (e.isTrusted && (e.pointerType === 'mouse' || (!e.pointerType && this._lastPointer === 'mouse'))) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (!e.isTrusted || touchedRecently()) return;
+      if (e.pointerType === 'mouse' || (!e.pointerType && this._lastPointer === 'mouse')) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
     addEventListener('wheel', (e) => { e.preventDefault(); }, { passive: false, capture: true });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
