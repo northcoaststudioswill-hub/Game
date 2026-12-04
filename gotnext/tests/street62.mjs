@@ -1,0 +1,21 @@
+// THE BLOCK NOTICES (0.62): street talk about your kicks; your room windows follow your clock (day, dusk, dawn, night).
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
+import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const dir = path.dirname(fileURLToPath(import.meta.url)), file = path.resolve(process.argv[2] || process.env.GN_HTML || path.join(dir, '..', 'index.html')), shots = path.join(dir, 'shots'); fs.mkdirSync(shots, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 900, height: 506 } });
+await ctx.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__now = 0; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 16.67; const f = window.__raf; window.__raf = null; if (f) f(window.__now); } }; });
+let fails = 0, errs = 0; const ok = (l, c, x) => { if (!c) fails++; console.log(l + ':', x === undefined ? '' : x, c ? 'OK' : 'FAIL'); };
+const p = await ctx.newPage(); p.on('pageerror', e => { errs++; console.log('ERR', e.message, (e.stack || '').split('\n')[1]); }); await p.goto('file://' + file); await p.evaluate(() => window.__tick(60));
+await p.click('#titleBtns .btn'); await p.evaluate(() => window.__tick(5)); await p.click('#panel .pf .btn'); await p.evaluate(() => { window.__tick(10); __pit.uiClose(); __pit.S.tut = 1; __pit.S.vc = 50000; __pit.enterWorld('hub', 0, 9, Math.PI); window.__tick(5); });
+const ev = s => p.evaluate(s); const eq = (l, a, b) => ok(l, a === b, a);
+const kl = await ev(`(() => { const S = __pit.S; S.owned.push('k_d_aurora'); S.worn.shoes = 'k_d_aurora'; return __pit.ev('wrKickLines()'); })()`);
+ok('drop kicks get noticed', kl.some(l => /Aurora Ones/.test(l)), kl);
+const bl = await ev(`(() => { const S = __pit.S, d = __pit.ev('DRIP').find(x => x.slot === 'shoes' && x.src === 'shop'); S.owned.push(d.id); S.worn.shoes = d.id; __pit.ev('kicks()').cond[d.id] = 10; return __pit.ev('wrKickLines()'); })()`);
+ok('beat-up kicks get noticed', bl.some(l => /Clean your shoes/.test(l)), bl);
+ok('kick talk reaches the Block', (await ev(`__pit.ev('wrRepLines()')`) || []).some(l => /shoes|kicks|THOSE/.test(l)), true);
+for (const [h, ph] of [[10, 'day'], [18, 'dusk'], [6, 'dawn'], [23, 'night'], [2, 'night']]) eq('hour ' + h, await ev(`__pit.ev('roomPhase')(${h})`), ph);
+ok('four skies', new Set(await ev(`['day','dusk','dawn','night'].map(p => __pit.ev('roomCityTex')(p).uuid)`)).size === 4, true);
+await ev(`(() => { __pit.ev('roomPhase = () => "day"'); __pit.enterWorld('room', 0, 1, Math.PI); window.__tick(40); __pit.uiClose(); })()`);
+await p.screenshot({ path: path.join(shots, 'street62-day.png') });
+eq('no page errors', errs, 0);
+console.log(fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails ? 1 : 0);

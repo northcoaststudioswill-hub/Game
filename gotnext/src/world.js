@@ -113,5 +113,26 @@ function wrRepLines() {
   for (const a of A) if (T[a]) L.push(...T[a]);
   const sc = typeof vipScoutFor === 'function' ? vipScoutFor().map(s => s.k) : []; if (sc.includes('bricks')) L.push(`${n}? Let him shoot. Please.`); if (sc.includes('side')) L.push(`${n} only goes one way. Watch.`); if (sc.includes('jumper')) L.push(`${n} jumps at every pump fake. Every one.`);
   const X = typeof vipX === 'function' && vipData() ? vipX() : null, F = X ? X.form.slice(0, 5) : []; if (F.length >= 3) { const w = F.filter(f => f.w).length; if (w >= 4) L.push(`${n} been winning a lot lately.`); else if (w <= 1) L.push(`${n} been taking Ls. Rough week.`); }
+  L.push(...wrKickLines());
   return L.length ? L : null;
+}
+// ---------- 0.62: the Block notices your kicks ----------
+function wrKickLines() {
+  const id = S.worn && S.worn.shoes, d = id && DRIPS[id], L = []; if (!d || typeof kkCond !== 'function') return L;
+  if (KICK_DROPS.some(k => k[0] === id)) L.push(`Yo, are those the ${d.n}?!`, `I took an L on the ${d.n} raffle. Twice.`, `Where'd you get the ${d.n}? For real.`);
+  else if (d.src !== 'start' && kkCond(id) < KK_BEAT) L.push('Bro. Clean your shoes.', 'Those kicks have seen some things.', 'You hooping in THOSE?');
+  else if (d.src !== 'start' && kkDead(id)) L.push('Fresh out the box, huh?');
+  const n = kkCount(); if (n >= 10) L.push(`Heard you got ${n} pairs. In this economy?`);
+  return L;
+}
+// ---------- 0.62: your room's windows follow the clock ----------
+function roomPhase(h) { h = h === undefined ? new Date().getHours() : h; return h >= 7 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : h >= 5 && h < 7 ? 'dawn' : 'night'; }
+const ROOM_SKY = { day: ['#7ec8ff', '#cfeaff', '#5a6478', 0.06, 0xbfe4ff], dusk: ['#3a1c6a', '#ff8a5a', '#1c1424', 0.45, 0xff9a6a], dawn: ['#5a6ac8', '#ffc8a0', '#2a2838', 0.25, 0xffc8a0], night: ['#1a1440', '#3a1840', '#0c0c16', 0.6, 0x6a4ac8] };
+function roomCityTex(ph) {
+  ph = ph || roomPhase(); const [a, b, bld, lit] = ROOM_SKY[ph];
+  return geoTex('roomcity_' + ph, () => canvasTex(256, 160, (x, W_, H_) => { const g = x.createLinearGradient(0, 0, 0, H_); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, W_, H_);
+    if (ph === 'day') { x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 3; i++) { const cx = rnd(20, 230), cy = rnd(15, 50); x.beginPath(); x.ellipse(cx, cy, 26, 9, 0, 0, 7); x.ellipse(cx + 16, cy - 5, 16, 8, 0, 0, 7); x.fill(); } }
+    if (ph === 'night') { x.fillStyle = '#fff'; for (let i = 0; i < 18; i++) x.fillRect(rnd(0, W_), rnd(0, 60), 1.5, 1.5); }
+    for (let i = 0; i < 14; i++) { const bx = i * 19, bh = rnd(40, 120); x.fillStyle = bld; x.fillRect(bx, H_ - bh, 17, bh); for (let j = 0; j < 10; j++) if (Math.random() < lit) { x.fillStyle = pick(['#ffc531', '#ffe9a8', '#33e0ff']); x.fillRect(bx + 3 + (j % 3) * 4, H_ - bh + 6 + Math.floor(j / 3) * 12, 2.5, 5); } }
+  }));
 }

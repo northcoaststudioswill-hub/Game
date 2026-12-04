@@ -427,6 +427,11 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.62 — the Block notices
+- Street talk about your kicks: drop pairs get asked about, beat-up pairs get roasted, a big collection gets a mention.
+- Your room's windows follow your clock: a day sky with clouds and sunlight on the floor, dusk, dawn, or the city at night.
+- Test: tests/street62.mjs (10 checks).
+
 ## 0.61 — your rep on the Block, the film room
 - THE POSTER: once Sharpie's book has you labelled, a wheatpaste goes up next to your tag on the back lot wall (your top label, your name, rank, and how the Block guards you).
 - STREET TALK: about a third of the Block's chatter is about you, from your labels, the scouting report and your last five games.
