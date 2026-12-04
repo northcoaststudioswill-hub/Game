@@ -90,6 +90,45 @@ export function mergeGeos(list) {
   return out;
 }
 
+// Bake a rigid model: merge every mesh under root (except SkinnedMeshes and anything in or under
+// a `keep` node, which still animates) into one mesh per material, in root's local space.
+// Cuts draw calls (and shadow-pass calls) for props, NPCs and enemies to a handful each.
+const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
+export function bakeGroup(root, keep = []) {
+  const keepSet = new Set(keep.filter(Boolean));
+  root.updateMatrixWorld(true);
+  _inv.copy(root.matrixWorld).invert();
+  const buckets = new Map(), victims = [];
+  const visit = (o) => {
+    if (keepSet.has(o)) return;
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry?.attributes.position) {
+      const g = o.geometry.clone();
+      _rel.multiplyMatrices(_inv, o.matrixWorld); g.applyMatrix4(_rel);
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      let b = buckets.get(o.material); if (!b) { b = { list: [], cast: false, recv: false }; buckets.set(o.material, b); }
+      b.list.push(g); b.cast ||= o.castShadow; b.recv ||= o.receiveShadow;
+      victims.push(o);
+    }
+    for (const c of o.children) visit(c);
+  };
+  for (const c of root.children) visit(c);
+  // detach baked meshes but keep any kept descendants attached to their (now empty) parents
+  for (const v of victims) {
+    const kids = v.children.filter((c) => keepSet.has(c) || [...keepSet].some((k) => { let p = k.parent; while (p) { if (p === c) return true; p = p.parent; } return false; }));
+    if (kids.length) { v.visible = true; v.material = INVISIBLE; v.castShadow = false; v.geometry = EMPTY; } else v.parent?.remove(v);
+  }
+  for (const [mat, b] of buckets) {
+    const m = new THREE.Mesh(mergeGeos(b.list), mat); m.castShadow = b.cast; m.receiveShadow = b.recv;
+    for (const g of b.list) g.dispose();
+    root.add(m);
+  }
+  return root;
+}
+const INVISIBLE = new THREE.MeshBasicMaterial({ visible: false });
+const EMPTY = new THREE.BufferGeometry();
+
 export class Builder {
   constructor(scene, cw) {
     this.scene = scene; this.cw = cw;

@@ -1,0 +1,49 @@
+// Animation transition bot: plays scripted transitions and measures, per frame, the
+// largest bone rotation change (degrees) and visual root jumps. A "pop" is a frame
+// whose bone change is far above its neighbours (a snap, not a fast but smooth move).
+const g=game, P=g.player, K=g.kip, V=P.pos.constructor;
+P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
+const names=Object.keys(K.bones).filter(n=>!/ear|tail|tuft/.test(n)); // springy bits excluded
+const prevQ={}, prevRoot=new V(), prevPos=new V(); let first=true;
+const frames=[];
+const sample=(label)=>{
+  let worst=0, wb='';
+  for (const n of names){ const q=K.bones[n].quaternion; if(prevQ[n]){ const a=q.angleTo(prevQ[n])*180/Math.PI; if(a>worst){worst=a; wb=n;} } prevQ[n]=q.clone(); }
+  // visual root moving further in one frame than Kip's speed explains (a teleport-looking pop)
+  const rootJump = first?0: Math.max(0, K.root.position.distanceTo(prevRoot) - P.vel.length()/60 - 0.03);
+  prevRoot.copy(K.root.position); prevPos.copy(P.pos); first=false;
+  frames.push({label, worst, wb, rootJump, st:P.state, mode:P.mode, clip:K.target});
+};
+const run=(label, sec, stick={}, presses={})=>{ const n=Math.round(sec*60); for(let i=0;i<n;i++){ if(presses[i]) for(const a of presses[i]){ if(a.startsWith('-')) T.set(a.slice(1),false); else T.set(a,true);} T.frame(stick); sample(label); } };
+// scenarios
+T.place(-6,0.05,24,0,'foot'); P.state='ground'; run('settle',0.5);
+run('walk->run', 1.0, {ly:-1});
+run('run->stop', 0.6, {});
+run('jump/apex/land', 1.4, {ly:-0.6}, {0:['A'],12:['-A']});
+run('double jump', 1.4, {}, {0:['A'],5:['-A'],20:['A'],25:['-A']});
+run('spin attack', 0.8, {}, {0:['X'],4:['-X']});
+T.place(-6,0.05,24,0,'foot'); P.state='ground'; first=true; run('slide', 1.6, {ly:-1}, {45:['B'],63:['-B']});
+run('to board', 0.6, {ly:-1}, {0:['UP'],3:['-UP']});
+run('push/carve', 1.2, {ly:-1, lx:0.7});
+run('ollie+flip+land', 1.4, {ly:-1}, {0:['A'],6:['-A'],12:['X'],15:['-X']});
+run('grab', 1.4, {ly:-1}, {0:['A'],8:['-A'],14:['Y'],40:['-Y']});
+run('manual', 1.5, {ly:-1}, {0:['LT'],60:['-LT']});
+run('to rubber', 0.8, {ly:-1}, {0:['RIGHT'],3:['-RIGHT']});
+run('rubber bounce', 1.5, {ly:-1}, {0:['A'],6:['-A']});
+run('to heavy', 0.8, {ly:-1}, {0:['LEFT'],3:['-LEFT']});
+run('to foot', 0.8, {}, {0:['DOWN'],3:['-DOWN']});
+// grind on/off a bench
+T.place(2.5-3.5,0.05,15-3,0.6,'board',[Math.sin(0.6)*8,0,Math.cos(0.6)*8]); P.state='ground'; first=true; for(const n in prevQ) delete prevQ[n];
+run('grind on/off', 1.6, {ly:-1}, {4:['A'],10:['-A'],8:['B'],60:['-B']});
+// bail: sideways landing from a height
+T.place(-6,3,24,0,'board',[0,0,6]); P.yaw=Math.PI/2; P.state='air'; first=true; for(const n in prevQ) delete prevQ[n];
+run('bail', 2.0, {});
+// summarise: per scenario, max bone change and spikes (a frame > 3x the median of its 6 neighbours and > 20deg)
+const out=[]; const by={};
+frames.forEach((f,i)=>{ const nb=frames.slice(Math.max(0,i-3),i).concat(frames.slice(i+1,i+4)).map(x=>x.worst).sort((a,b)=>a-b); const med=nb[Math.floor(nb.length/2)]||0; f.spike = f.worst>20 && f.worst>3*Math.max(med,2); (by[f.label]=by[f.label]||[]).push(f); });
+for (const [l,fs] of Object.entries(by)) {
+  const mx=fs.reduce((a,b)=>b.worst>a.worst?b:a); const rj=Math.max(...fs.map(f=>f.rootJump));
+  const sp=fs.filter(f=>f.spike);
+  out.push(`${l.padEnd(16)} max ${mx.worst.toFixed(1)}° (${mx.wb}) rootJump ${rj.toFixed(3)} spikes ${sp.length}` + (sp.length? ' :: '+sp.slice(0,4).map(f=>`${f.worst.toFixed(0)}°@${f.wb} ${f.mode}/${f.st}/${f.clip}`).join(' | ') : ''));
+}
+return out;

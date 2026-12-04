@@ -3,6 +3,7 @@
 // Built as a real skinned mesh on an articulated skeleton, with procedural
 // clips blended by weight, then secondary springs and squash/stretch on top.
 import * as THREE from 'three';
+import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, Spring } from './util.js';
 
@@ -189,11 +190,11 @@ const CLIPS = {
     p.sym('shin', 0.3 + cr * 1.1).sym('foot', -0.2 + cr * 0.4, 0, -0.35);
     p.s('hipY', -0.08 - cr * 0.18);
     p.set('armL', 0.2, 0, 0.75 + cr * 0.4).set('armR', -0.3, 0, -0.9 - cr * 0.3).sym('fore', -0.6);
-    if (c.push > 0) { // kick push with back (L) foot
-      const k = sin(c.pushPhase);
-      p.set('thighL', -0.2 + k * 0.6, 0.6, 0.6).set('shinL', 0.6 + Math.max(0, -k) * 0.8);
-      p.add('thighR', -0.4, 0, 0).add('shinR', 0.6);
-      p.s('hipY', -0.18);
+    if (c.push > 0.001) { // kick push with back (L) foot, blended in by push weight (no snap)
+      const k = sin(c.pushPhase), w = Math.min(1, c.push);
+      p.add('thighL', (-0.2 + k * 0.6 - (-0.15 - cr * 0.6)) * w, 0.6 * w, (0.6 - 0.45) * w).add('shinL', (0.6 + Math.max(0, -k) * 0.8 - (0.3 + cr * 1.1)) * w);
+      p.add('thighR', -0.4 * w, 0, 0).add('shinR', 0.6 * w);
+      p.s('hipY', lerp(-0.08 - cr * 0.18, -0.18, w));
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
@@ -306,7 +307,7 @@ export class Kip {
     this.inner = new THREE.Group(); this.inner.position.y = -0.6; this.body.add(this.inner);
     this.bones = {};
     this.time = 0;
-    this.weights = {}; this.target = 'idle'; this.fade = 0.15;
+    this.weights = { idle: 1 }; this.target = 'idle'; this.fade = 0.15;
     this.ctx = { speed: 0, phase: 0, vy: 0, crouch: 0, push: 0, pushPhase: 0, balance: 0, nose: false, side: 0, throwT: 0, squash: 0, rollPhase: 0 };
     this.pose = new Pose(); this.tmp = new Pose(); this.final = new Pose();
     this.overlay = new Pose();
@@ -474,7 +475,7 @@ export class Kip {
       c.rotation.z = (i - 1) * 0.5; c.rotation.x = -0.4;
     }
     // hands: big mitts with 3 fingers + thumb; finger segments on curl groups
-    this.fingers = { L: [], R: [] };
+    this.fingers = { L: [], R: [] }; this.detail = []; this._near = true;
     for (const [s, sx] of [['L', 1], ['R', -1]]) {
       const hand = this.bones['hand' + s];
       const palm = add('hand' + s, blob(0.085, 1.05, 0.7, 1.15), mats.fur, 0.05 * sx, -0.05, 0.0);
@@ -487,11 +488,11 @@ export class Kip {
         hand.add(g1);
         const len = thumb ? 0.07 : 0.085;
         const seg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, len, 4, 8), mats.fur); seg1.position.y = -len / 2; g1.add(seg1);
-        seg1.add(new THREE.Mesh(seg1.geometry, ol));
+        const o1 = new THREE.Mesh(seg1.geometry, ol); seg1.add(o1); this.detail.push(o1);
         const g2 = new THREE.Group(); g2.position.y = -len; g1.add(g2);
         const seg2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.031, len * 0.8, 4, 8), mats.cream); seg2.position.y = -len * 0.4; g2.add(seg2);
-        seg2.add(new THREE.Mesh(seg2.geometry, ol));
-        seg1.castShadow = seg2.castShadow = true;
+        const o2 = new THREE.Mesh(seg2.geometry, ol); seg2.add(o2); this.detail.push(o2);
+        seg1.castShadow = seg2.castShadow = false; // ~3 cm: below shadow-map resolution
         this.fingers[s].push({ g1, g2, base: g1.rotation.clone(), thumb, sx });
       }
       // shoes
@@ -504,8 +505,18 @@ export class Kip {
     }
     // tail tuft
     add('tail4', blob(0.07, 1, 1.4, 1), mats.cream, 0, 0.08, 0.02);
+    // bake each bone's rigid parts into one mesh per material (animated face parts and fingers stay live)
+    const live = [...this.lids, ...this.brows.map((b) => b.m), this.grin, this.mouthOpen, ...this.eyes.map((e) => e.pupil), ...this.fingers.L.map((f) => f.g1), ...this.fingers.R.map((f) => f.g1)];
+    for (const n in this.bones) { const b = this.bones[n]; bakeGroup(b, [...b.children.filter((c) => c.isBone || c.isSkinnedMesh), ...live]); }
     this.restQ = {};
     for (const n in this.bones) this.restQ[n] = this.bones[n].quaternion.clone();
+  }
+
+  // close-up detail (finger outlines) only when the camera is near enough to see it
+  setDetail(camDist) {
+    const near = camDist < 4.2;
+    if (near === this._near) return;
+    this._near = near; for (const m of this.detail) m.visible = near;
   }
 
   setHoodie(hex) {
@@ -531,16 +542,18 @@ export class Kip {
   update(dt, vel) {
     this.time += dt;
     // weights crossfade
+    // linear progress over `fade` seconds, eased in/out when blending: no single-frame snaps
     let total = 0;
+    const step = dt / this.fade, ease = (x) => x * x * (3 - 2 * x);
     for (const k in this.weights) {
       const tgt = k === this.target ? 1 : 0;
-      const w = this.weights[k] + (tgt - this.weights[k]) * Math.min(1, dt / this.fade * 3);
-      this.weights[k] = w < 0.002 && tgt === 0 ? 0 : w;
-      total += this.weights[k];
+      const w = this.weights[k];
+      this.weights[k] = tgt > w ? Math.min(1, w + step) : tgt < w ? Math.max(0, w - step) : w;
+      total += ease(this.weights[k]);
     }
     const P = this.pose.clear();
     for (const k in this.weights) {
-      const w = this.weights[k] / (total || 1);
+      const w = ease(this.weights[k]) / (total || 1);
       if (w <= 0) continue;
       const T = this.tmp.clear();
       CLIPS[k](T, this.time, this.ctx);

@@ -2,7 +2,7 @@
 // starter pieces are placed, rotated and removed on a grid; every piece is
 // fully physical (colliders + grind rails) the moment it lands.
 import * as THREE from 'three';
-import { rampGeo, boxGeo } from './builder.js';
+import { rampGeo, boxGeo, bakeGroup } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';
 import { clamp, damp, rng } from './util.js';
@@ -49,7 +49,7 @@ export class Playground {
         const m = new THREE.Mesh(new THREE.BoxGeometry(0.5 + r(), 0.3 + r() * 0.6, 0.5 + r()), jm[k % 3]);
         m.position.set((r() - 0.5) * 1.6, 0.2 + k * 0.15, (r() - 0.5) * 1.6); m.rotation.set(r(), r() * 3, r()); g.add(m);
       }
-      g.position.set(x, 0, z); this.scene.add(g);
+      g.position.set(x, 0, z); this.scene.add(g); bakeGroup(g);
       this.junk.push({ g, order: r() });
     }
     this.junk.sort((a, b) => a.order - b.order);

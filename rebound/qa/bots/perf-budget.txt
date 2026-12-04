@@ -1,0 +1,19 @@
+// Per-district render and CPU budget: draw calls, triangles, ms per simulation
+// step and ms to submit a frame. Driven by the pad harness (stick forward).
+const g=game, P=g.player, R=g.renderer, out=[];
+const spots=[['plaza',0,0,14,Math.PI],['shop row',0,0,-20,Math.PI],['canal',-30,-4,-70,Math.PI/2],['skatepark',30,0,0,Math.PI/2],['tower',70,0,10,Math.PI],['galleria',-75,0,0,-Math.PI/2],['junkyard',10,0,60,0],['playground',-90,0,72,0]];
+R.info.autoReset=false;
+for (const [n,x,y,z,yaw] of spots) {
+  T.place(x,y+0.05,z,yaw,'board',[Math.sin(yaw)*6,0,Math.cos(yaw)*6]); P.state='ground';
+  for (let i=0;i<30;i++) T.frame({ly:-0.4});
+  let simMs=0, renMs=0; R.info.reset();
+  const N=120;
+  for (let i=0;i<N;i++) {
+    const t0=performance.now(); T.frame({ly:-0.4, rx: Math.sin(i*0.05)*0.4}); const t1=performance.now();
+    g.kip.setDetail(g.camera.position.distanceTo(g.kip.root.position)); R.render(g.scene,g.camera); const t2=performance.now();
+    simMs+=t1-t0; renMs+=t2-t1;
+  }
+  out.push(JSON.stringify({spot:n, calls:Math.round(R.info.render.calls/N), tris:Math.round(R.info.render.triangles/N), sim_ms:+(simMs/N).toFixed(2), render_ms:+(renMs/N).toFixed(2)}));
+}
+out.push(JSON.stringify({geometries:R.info.memory.geometries, textures:R.info.memory.textures, programs:R.info.programs.length, colliders:g.world.colliders.length, rails:g.world.rails.length}));
+return out;

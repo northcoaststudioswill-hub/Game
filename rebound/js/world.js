@@ -3,7 +3,7 @@
 // → drainage canal skatepark; west to the Gutterglow Galleria; east to the
 // construction tower; south to the Clank junkyard and the Playground lot.
 import * as THREE from 'three';
-import { Builder, mergeGeos } from './builder.js';
+import { Builder, mergeGeos, bakeGroup } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
@@ -90,6 +90,7 @@ export function buildWorld(scene, cw, opts = {}) {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), glowPink); bulb.position.set(1.22, 4.1, -0.3); skull.add(bulb);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), tinDark); cap.position.y = 2.1; skull.add(cap);
   head.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  bakeGroup(head);
   B.cw.add({ type: 'cyl', x: 0, z: 4, y0: 0.7, y1: 4.4, r: 2.2 });
   // benches & lamps around plaza
   for (let i = 0; i < 6; i++) {

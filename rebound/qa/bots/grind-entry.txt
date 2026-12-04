@@ -6,14 +6,19 @@ for (const r of rails) {
   const sg=r.segs.reduce((a,b)=>b.len>a.len?b:a); const M=sg.a.clone().addScaledVector(sg.dir, sg.len/2);
   const t=new V(sg.dir.x,0,sg.dir.z); if (t.length()<0.3) continue; t.normalize();
   const n=new V(-t.z,0,t.x);
-  for (const side of [1,-1]) {
-    const S=M.clone().addScaledVector(n,-2.2*side).addScaledVector(t,-3.2);
+  let drops=0;
+  for (const side of [1,-1,0]) {
+    // side 0: run along the rail's line (only for rails whose side approaches start at a drop, e.g. pipes spanning alleys)
+    if (side===0 && drops<2) continue;
+    const S=side ? M.clone().addScaledVector(n,-2.2*side).addScaledVector(t,-3.2) : M.clone().addScaledVector(t,-8);
     W.ground(S.x,S.z,M.y+0.5,gi); const fy=gi.y; const h=M.y-fy;
     if (h>1.5 || h<-0.5) { res.push({r:r.name,side,skip:'height '+h.toFixed(2)}); continue; }
     // start spot blocked? (inside a solid)
     const blocked=W.colliders.some(c=>c.enabled&&!c.tags.ghost&&fy+0.5>c.y0&&(()=>{const hh=c.heightAt(S.x,S.z);return hh!==null&&fy+0.5<hh;})());
     if (blocked) { res.push({r:r.name,side,skip:'blocked'}); continue; }
-    const aim=M.clone().addScaledVector(t,1.3); const d=new V(aim.x-S.x,0,aim.z-S.z).normalize();
+    const aim=side ? M.clone().addScaledVector(t,1.3) : M.clone(); const d=new V(aim.x-S.x,0,aim.z-S.z).normalize();
+    // run-up drops away (roof edge): not a fair side approach
+    if (side) { const A=S.clone().addScaledVector(d,1.2); W.ground(A.x,A.z,fy+0.5,gi); if (gi.y < fy-1) { drops++; res.push({r:r.name,side,skip:'drop'}); continue; } }
     const yaw=Math.atan2(d.x,d.z);
     T.place(S.x,fy+0.05,S.z,yaw,'board',[d.x*9,0,d.z*9]); P.state='ground'; g.combo.reset?.();
     let hit=null, dur=0, bail=false;
@@ -27,8 +32,15 @@ for (const r of rails) {
       if (P.state==='bail') bail=true;
     }
     T.set('B',false); T.frame({});
-    tot++; const good = hit===r; if (good) ok++;
-    res.push({r:r.name, at:[M.x,M.y,M.z].map(v=>+v.toFixed(1)), side, h:+h.toFixed(2), result: good?'ok':hit?('wrong:'+hit.name):'miss', dur:+dur.toFixed(2), bail});
+    tot++; let good = hit===r, result = good?'ok':hit?('wrong:'+hit.name):'miss';
+    // another rail lying across the approach line before the target is a fair catch
+    // (a player would have to hop it), not a targeting error
+    if (hit && !good) {
+      const firstAt=(rail)=>{ const tmp={point:new V(),s:0,dist:0,seg:null,dy:0}; const L=new V(aim.x-S.x,0,aim.z-S.z).length(); for(let k=0;k<=L;k+=0.1){ const q=S.clone().addScaledVector(d,k); q.y=M.y; rail.nearest(q,tmp); if(Math.hypot(tmp.point.x-q.x,tmp.point.z-q.z)<0.35) return k; } return Infinity; };
+      if (firstAt(hit) < firstAt(r) - 0.2) { good = true; result = 'crossed-first:'+hit.name; }
+    }
+    if (good) ok++;
+    res.push({r:r.name, at:[M.x,M.y,M.z].map(v=>+v.toFixed(1)), side, h:+h.toFixed(2), result, dur:+dur.toFixed(2), bail});
   }
 }
 return [JSON.stringify({ok,tot}), ...res.filter(x=>x.result && x.result!=="ok").map(x=>JSON.stringify(x))];

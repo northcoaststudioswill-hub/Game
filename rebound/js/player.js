@@ -726,7 +726,10 @@ export class Player {
     if (this.pounding) return;
     const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
     const probe = this.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
-    const rail = this.g.world.nearestRail(probe, 1.0, near, (r) => !(r === this.lastRail && this.railCD > 0));
+    // heading + stick steer: prefer the rail Kip is moving or steering towards
+    const w = this.wish(), aim = new THREE.Vector3(this.vel.x + w.x * 4, 0, this.vel.z + w.z * 4);
+    if (aim.lengthSq() > 0.01) aim.normalize(); else aim.set(0, 0, 0);
+    const rail = this.g.world.nearestRail(probe, 1.0, near, (r) => !(r === this.lastRail && this.railCD > 0), aim);
     if (!rail) return;
     const dy = this.pos.y - near.point.y;
     // a full held ollie peaks ~1.9 m: catch rails passed over at the top of the arc
@@ -911,7 +914,7 @@ export class Player {
     const c = this.cfg;
     let ride = c.ride;
     if (mode === 'rubber') ride = mox.radius * 2 * (0.75 + 0.25 * Math.min(1.3, mox.squash.x));
-    this.rideHeight = damp(this.rideHeight, ride, 20, dt);
+    this.rideHeight = damp(this.rideHeight, ride, 12, dt);
     this.visOff.multiplyScalar(Math.exp(-16 * dt));
     k.root.position.copy(this.pos).add(this.visOff); k.root.position.y += this.rideHeight;
     // orientation: tilt with the ground on boards
@@ -924,11 +927,11 @@ export class Player {
     // invulnerability flicker
     k.root.visible = !(this.invuln > 0 && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
-    k.ctx.speed = hs; k.ctx.vy = this.vel.y;
+    k.ctx.speed = damp(k.ctx.speed, hs, 12, dt); k.ctx.vy = this.vel.y; // smoothed speed: a wall-stop must not snap the stride
     this.runPhase += dt * (hs * 1.45 + 0.01);
     k.ctx.phase = this.runPhase;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? 0.35 : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
-    k.ctx.push = this.pushing || 0; k.ctx.pushPhase = this.pushPhase;
+    k.ctx.push = damp(k.ctx.push, this.pushing || 0, 9, dt); k.ctx.pushPhase = this.pushPhase;
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
     k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);
@@ -950,7 +953,7 @@ export class Player {
       clip = st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
     } else if (mode === 'rubber') clip = 'rubber';
     else clip = 'heavy';
-    k.play(clip, clip === 'bail' ? 0.05 : 0.12);
+    k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;

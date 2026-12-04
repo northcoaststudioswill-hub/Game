@@ -45,8 +45,13 @@ export function world(map, color = 0xffffff, opts = {}) {
   return m;
 }
 
+const outlineCache = new Map();
+// Inverted-hull outline material. Shared per (width, colour) so baked models merge their outlines.
 export function outline(width = 0.012, color = 0x1a1220) {
+  const key = width + '|' + color;
+  if (outlineCache.has(key)) return outlineCache.get(key);
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+  outlineCache.set(key, m);
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${width.toFixed(4)};`);
   };

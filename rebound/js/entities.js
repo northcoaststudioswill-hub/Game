@@ -1,6 +1,7 @@
 // Interactive things: collectibles, breakables, the plate/crate/shutter puzzle,
 // springs, moving platforms, the wrecking ball, Clank bots and the NPCs.
 import * as THREE from 'three';
+import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import * as TX from './textures.js';
 import { clamp, damp, lerp } from './util.js';
@@ -42,6 +43,7 @@ function scrapperModel() {
     legs.push(leg);
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [eye, tip, body, ...legs]);
   return { g, eye, legs, tip, body };
 }
 function bulwarkModel() {
@@ -59,6 +61,7 @@ function bulwarkModel() {
   for (const sx of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 2), dark); t.position.set(1.05 * sx, 0.35, 0); g.add(ol(t, 0.02)); treads.push(t); }
   const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.9), rust); stack.position.set(0.7, 2.6, -0.6); g.add(stack);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [eye, shield, stack, body]);
   return { g, eye, shield, stack, body };
 }
 function moeModel() { // walrus-ish junk dealer in a bathrobe
@@ -77,7 +80,7 @@ function moeModel() { // walrus-ish junk dealer in a bathrobe
   const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 0.45, 14), hat); fez.position.set(0.1, 3.05, 0.1); fez.rotation.z = -0.2; g.add(ol(fez, 0.02));
   const bell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), toon(0xffd23f)); bell.position.set(0.1, 3.33, 0.1); g.add(bell);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return g;
+  return bakeGroup(g);
 }
 function calModel() { // pigeon with a boombox and sunglasses
   const g = new THREE.Group();
@@ -91,6 +94,7 @@ function calModel() { // pigeon with a boombox and sunglasses
   for (const x of [-0.25, 0.25]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14), dark); s.rotation.x = Math.PI / 2; s.position.set(x, 0, 0.18); box.add(s); }
   for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5), pink); l.position.set(0.2 * sx, 0.25, 0); g.add(l); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [box, head]);
   return { g, box, head };
 }
 

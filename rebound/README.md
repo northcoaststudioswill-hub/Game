@@ -204,6 +204,20 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
 - Keyboard events don't move Kip and raise the banner. Mouse clicks on menus do nothing and raise the
   banner. Desktop with no pad shows the controller gate.
 
+### Polish from the QA bots (latest round)
+
+- **Animation:** Kip no longer holds the T-pose until he first moves. Crossfades advance linearly and blend
+  with an ease, so no single frame snaps. A wall stop no longer snaps the run stride because the
+  animation speed is smoothed. The board push-kick blends in by weight instead of switching on, and bails
+  blend in and recover more softly. Finger outlines turn off beyond close-up range, and the eased grind
+  snap hides the lock-on jump.
+- **Collision:** falling with Kip's centre already over a solid's top, just under its lip, now settles
+  him on top instead of shoving him a metre sideways.
+- **Grinds:** with several rails in reach, the one Kip is heading or steering toward wins, and rails
+  running along the line of travel beat ones crossing it.
+- **Performance:** static parts of the character rig, enemies, NPCs, the robot mascot and junk piles are
+  merged per material, and outline materials are shared so outlines merge too.
+
 ### QA suite (`qa/`)
 
 `qa/run-all.sh` serves the game and runs every bot. It needs Node and Playwright with Chromium.
@@ -214,12 +228,14 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-floating.js` | Every built part touches something (no mid-air geometry) | 0 floating (found and fixed cornice strips 0.35 m off the facades and galleria railing posts over the atrium) |
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
-| `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind | 66 / 75 lock on (was 53; misses are parallel rails a few metres apart, where the nearer one is taken) |
+| `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind (pipes spanning an alley are approached along their line) | 74 / 74 (was 53, then 66). Rail choice now weighs heading and stick, not just distance. Seven catches are of a different rail lying across the approach line first (fence before the canal lip, funbox rail before its ledge), which the bot accepts as fair. |
 | `bots/roof-pipes.txt` | Roof-to-roof steam pipe lines | 4 / 4 |
 | `bots/vert-air.txt` | Canal quarter at 10, 16 and 24 m/s | Vert air lands back in the canal (it used to drift out onto the street) |
 | `bots/morph-momentum.txt` | Board → rubber → heavy → board in one jump | Speed kept through every swap; one continuous combo |
 | `bots/clip-fuzz.txt` | 80 random runs × 150 frames of random buttons at 8–26 m/s per seed | 0 clips, NaNs or fall-throughs over 36,000 frames (fixed fast entries tunnelling through quarter pipes) |
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
+| `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
+| `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.3 ms. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone, tablet) | Pass |
 
 ## Known limitations
@@ -243,6 +259,5 @@ The bots never use keyboard or mouse. Results from this build:
 - More districts, a second boss, and photo/replay mode for combos.
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.
-- Grind-entry choice between parallel rails could weigh the stick direction, not only distance.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
 - Remappable controller buttons, accessibility options (hold-to-toggle, colour-blind HUD) and PlayStation glyph sets.

@@ -194,6 +194,12 @@ export class CollisionWorld {
           info.hits++; info.normal.set(wx, 0, wz); info.col = c; info.top = top;
           continue;
         }
+        // centre already over a solid's top while falling, just below its lip: settle onto
+        // it rather than being shoved a metre sideways (read as a teleport)
+        if (d2 < 1e-6 && vel.y <= 0.5 && top - p.y < 0.7) {
+          p.y = top; if (vel.y < 0) vel.y = 0; info.top = top;
+          continue;
+        }
         let nx, nz, push;
         if (d2 > 1e-8) {
           const d = Math.sqrt(d2); nx = ddx / d; nz = ddz / d; push = radius - d;
@@ -246,16 +252,28 @@ export class CollisionWorld {
     return best;
   }
 
-  nearestRail(p, maxDist, out, filter) {
-    let best = null;
+  // aim (optional, horizontal unit-ish vector): where the player is heading/steering.
+  // With parallel rails in reach, the one the player is moving towards wins over a
+  // marginally closer one they're leaving behind.
+  nearestRail(p, maxDist, out, filter, aim = null) {
+    let best = null, bestScore = Infinity;
     const tmp = { point: new THREE.Vector3(), s: 0, dist: 0, seg: null, dy: 0 };
     for (const r of this.rails) {
       if (!r.enabled) continue;
       if (!r.box.containsPoint(p)) continue;
       if (filter && !filter(r)) continue;
       r.nearest(p, tmp);
-      if (tmp.dist < maxDist && (!best || tmp.dist < out.dist)) {
-        best = r; out.dist = tmp.dist; out.s = tmp.s; out.point.copy(tmp.point); out.seg = tmp.seg; out.dy = tmp.dy; out.rail = r;
+      if (tmp.dist >= maxDist) continue;
+      let score = tmp.dist;
+      if (aim) {
+        const dx = tmp.point.x - p.x, dz = tmp.point.z - p.z, h = Math.hypot(dx, dz);
+        if (h > 0.08) score -= 0.4 * (dx * aim.x + dz * aim.z) / h * Math.min(1, h / 0.4);
+        // and a rail running along the line of travel beats one crossing it
+        const sd = tmp.seg.dir, sh = Math.hypot(sd.x, sd.z);
+        if (sh > 0.2) score -= 0.35 * Math.abs(sd.x * aim.x + sd.z * aim.z) / sh;
+      }
+      if (score < bestScore) {
+        bestScore = score; best = r; out.dist = tmp.dist; out.s = tmp.s; out.point.copy(tmp.point); out.seg = tmp.seg; out.dy = tmp.dy; out.rail = r;
       }
     }
     return best;

@@ -463,6 +463,7 @@ class Game {
     const steps = Math.ceil(dt / (1 / 70));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
+    this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
     this.renderer.render(this.scene, this.camera);
     this.perf(dt);
   }
