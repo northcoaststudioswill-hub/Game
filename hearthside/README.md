@@ -340,3 +340,31 @@ The street now builds toward an ending, and you choose whether it ends.
 - **Scene groups:** STORY (the opening, every meeting, the big moments and the two-sides scenes), HOME, STREET, OUTDOORS (River walks, trips, KP outings, hikes), DAY 100 (festival, credits, Day 101 and the garden, both deal endings) and RECENT. RECENT holds the last 30 scenes you saw this session, including the ones that only happen on their own.
 - **Nothing sticks.** Before a scene plays, your save is snapshotted. When it ends (including any menu or minigame it leads into), the snapshot is put back and you return to the list. Money, hearts, time, flags and follow-up messages from the scene are all thrown away. If the game autosaves during a scene, it saves the snapshot.
 - A scene that only works in a certain place or moment says so instead of playing.
+
+## Round 15: neighbor storylines, and the Seep coming
+
+**Six neighbor stories** (`src/arcs.js`), four chapters each, spread across the 100 days. When a chapter is ready (late enough, and you're close enough with them), they text you. The next time you talk to them, it plays. Each chapter is staged where it belongs, and most have a choice that changes how the story ends.
+
+| Story | Who | Chapters (about when) | The choice that matters |
+| --- | --- | --- | --- |
+| THE VAN | Derek | The map (10), It starts (30), Packed (55), The road (80) | Go, stay, or "your call, man". Staying leaves a porch on his lot |
+| MARCUS'S DOGHOUSE | Marcus | The pitch (12), First client (35), The inspection (58), Open (82) | Invest ₪20 (paid back ₪40) or moral support; by the book or send in Louie. A sign stays out front |
+| ONE NIGHT ONLY | Sav | The tape (18), Practice (40), Flyers (62), The show (90, at night) | Your advice comes back at the show |
+| RUBY STARTS SCHOOL | Mama and Ruby | Big news (9), The backpack (30), First day (52), Show and tell (76) | Which backpack. Mama gets her own place |
+| THE GREEN STAR | Ranger | Counting (14), A new one (38), A name (64), Counted (86), all at night | You name the star (Louie, River, Hearthside, or somebody he lost) |
+| THE HISTORY OF HEARTHSIDE | Bibi | The interview (16), Chapter four (42), The title (68), The reading (92) | The book's title. The last page reads out your real numbers |
+
+Finished stories show up at the Lantern Festival (up to three lines), replace that neighbor's epilogue, and get a STORIES page on the stats sheet. Seven new achievements (one per story, plus all six).
+
+**The Seep, coming** (`src/omens.js`). Small wrong things now happen across the whole run, not just the last five days:
+- **Day 20:** a purple sprout in Erin's garden that hums.
+- **Day 33:** Louie growls at an empty patch of sidewalk (where the clock will be).
+- **Day 45:** a man in a black hat at the east end at dusk, gone when you get close.
+- **Day 58:** "LOST: ONE (1) HOUR. REWARD. -D." in Bibi's paper.
+- **Day 66:** every clock in the house says 7:01.
+- **Day 72:** Thornback awake at midnight, watching the sidewalk.
+- **Day 80:** Ranger's purple puddle that slides away.
+- **Day 88:** the man in the hat on the Lantern bench, and a note: NOT YET. -D.
+- **Day 93:** Louie won't go near the front flower bed.
+
+The dev menu has new STORIES (all 24 chapters) and SEEP SIGNS groups. Ideas not built yet, including weekly rhythms, are in `ROADMAP.md`.

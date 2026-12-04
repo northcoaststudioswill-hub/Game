@@ -23,6 +23,8 @@ const DEVSC=[
    ['STARS WITH ERIN',()=>starScene('ERIN',[['ERIN',"Look. That one's ours."]],()=>0)]];
    if(typeof TRIPS!=='undefined')TRIPS.forEach(T=>L.push(['TRIP: '+(T.n||T.name||T.k||'?'),()=>trip(T)]));
    if(typeof OUTS!=='undefined')Object.keys(OUTS).forEach(k=>L.push(['WITH KP: '+k,()=>outing(k)]));return L}],
+ ['STORIES',()=>{const L=[];for(const k in ARCS)ARCS[k].ch.forEach((c,i)=>L.push([ARCS[k].t+' '+(i+1)+': '+c.t,()=>playArc(k,c)]));return L}],
+ ['SEEP SIGNS',()=>[['LOUIE AND THE SIDEWALK',omenBark],['THORNBACK AT MIDNIGHT',omenThorn]]],
  ['DAY 100',()=>[['THE LANTERN FESTIVAL',()=>{S.fin={st:1};festival()}],['THE END + CREDITS',()=>{S.fin={st:2};ending('end')}],['DAY 101 + THE GARDEN',()=>{S.fin={st:2};day101()}],['TAKE THE DEAL',()=>{S.fin={st:3};takeDeal()}],['NO DEAL',()=>{S.fin={st:3};refuseDeal()}]]],
  ['RECENT',()=>devRecent.map(r=>[String(r.l).slice(0,40),()=>{cut=mkCut(r.shots)}])]];
 function devCamp(){S.day=CYC*2-3;S.camp=null;campInit();const c=S.camp;if(c&&!c.back)c.back='BIBI'}
