@@ -29,8 +29,8 @@ function spark(x,y,z,dx,dz,n,c,sp){for(let i=0;i<n;i++){const a=Math.atan2(dx,dz
 /* what comes out of them when they are hit: blood from people and dogs, oil and bolts from robots,
    whatever the eyes are full of, and stars from the two toddlers */
 const GORE=ch=>{const L=ch.look||{};if(ch.id==='ruby'||ch.id==='saphhy')return['#fff3b0','#ffd94d',0];if(L.k==='robot')return['#181820','#c8c8d0',1];if(L.eye)return[L.eye,'#ffffff',1];if(L.k==='shell')return['#3aa838','#e8d8b0',1];return['#c00818','#f4f4f4',1]};
-function gore(vic,x,y,z,dx,dz,n,big){const G=GORE(vic.ch),a0=Math.atan2(dx,dz);
- for(let i=0;i<n;i++){const a=a0+R(-.9,.9),v=R(30,150)*(big?1.4:1);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(20,150),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[0],s:R(2.2,4.6),dec:G[2]})}
+function gore(vic,x,y,z,dx,dz,n,big){const bl=SET.blood===undefined?2:SET.blood;if(!bl)return;if(bl===1){n=Math.ceil(n/3);big=false}const G=GORE(vic.ch),a0=Math.atan2(dx,dz),dk=bl===2||Math.random()<.35;
+ for(let i=0;i<n;i++){const a=a0+R(-.9,.9),v=R(30,150)*(big?1.4:1);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(20,150),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[0],s:R(2.2,4.6),dec:dk?G[2]:0})}
  if(big)for(let i=0;i<3;i++){const a=a0+R(-.7,.7),v=R(60,160);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(90,190),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[1],s:1.8,dec:0,tooth:1})}}
 function splat(x,z,r,c){if(!inFloor(FT.stage,x,z,1))return;FT.dec.push({x,z,r,c,a:R(0,6)});if(FT.dec.length>90)FT.dec.shift()}
 /* what each weapon sounds like when it lands big (ours); kicks and body moves use HITW */
@@ -106,7 +106,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  else{vic.st='hit';vic.stun=m.stun||Math.max(.16,(src.rem||.15)+(m.ah===undefined?.08:m.ah));vic.kx=dx*(m.push||40)*1.3;vic.kz=dz*(m.push||40)*1.3}
  spark(hx,hy,hz,dx,dz,big?18:9,null,big?1.5:1.1);ringFx(hx,hy,hz,big?26:13,'#fff3b0',.25);if(big)ringFx(hx,hy,hz,40,'#ffffff',.18);glowFx(hx,hy,hz,big?56:26,'#ffffff',big?.16:.12);
  gore(vic,hx,hy,hz,dx,dz,Math.min(26,3+(dmg*.9|0))+(vic.hp<=0?16:0),big);if(big)crowdHit();if(big&&!counter&&vic.hp>0&&Math.random()<.6)pop(pick((!m.body&&!m.kick&&HITX[att.ch.wpn])||HITW),hx,hy+10,hz,'#ffffff');if(big)spark(hx,hy,hz,dx,dz,7,att.ch.col,1.2);
- if(vic.hp<=0){FT.flash=.22;if(GORE(vic.ch)[2])for(let i=0;i<5;i++)splat(vic.x+R(-9,9),vic.z+R(-9,9),R(4,8),GORE(vic.ch)[0])}else if(big)FT.flash=.09;
+ if(vic.hp<=0){FT.flash=.22;if(GORE(vic.ch)[2]&&SET.blood!==0)for(let i=0;i<5;i++)splat(vic.x+R(-9,9),vic.z+R(-9,9),R(4,8),GORE(vic.ch)[0])}else if(big)FT.flash=.09;
  if(counter)pop('COUNTER',vic.x,26*vic.sc,vic.z,'#ff7a6b');
  sfx(big?'big':'hit');if(counter)sfx('crk');FT.hstop=(big?.16:.085)+(counter?.05:0);FT.shake=Math.max(FT.shake,big?7:2.8);FT.zoom=Math.max(FT.zoom||0,big?1:.45);rumble(vic.ctl.dev,big?1:.5,big?220:110);rumble(att.ctl.dev,.3,80);
  if(vic.combo===3&&vic.ch.hurt&&Math.random()<.5)callout(vic,pick(vic.ch.hurt));

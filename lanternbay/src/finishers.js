@@ -56,7 +56,7 @@ function drawOv(){const L=FT.ov;glFilter(L&&L.k==='film'&&FT.phase!=='replay'&&F
   for(const hh of L.hearts){const u=(FT.clk-hh.t)/1.2;if(u>1)continue;const hx0=x+w-18+hh.x+Math.sin(u*9+hh.x)*5,hy=y+h-60-u*120;hx.globalAlpha=fin*(1-u);text('♥',hx0,hy,2,hh.c,null,'center')}hx.globalAlpha=fin;
   L.chat.slice(-5).forEach((m,i,A)=>{const yy=y+h-14-(A.length-1-i)*13;r('rgba(0,0,0,.45)',x+4,yy-2,w*.78,12);sqText(m[0]+'  '+m[1],x+8,yy,1,w*.74,m[0]==='NEXX'?'#80f0ff':'#ffffff')});
   hx.globalAlpha=1;return}
- if(L.k==='notes'){const w=Math.min(250,VW*.46),x=12,y=46,lh=15,h=40+6*lh;hx.globalAlpha=fin;r('#0a0c10',x-2,y-2,w+4,h+4);r('#e0a820',x-2,y-2,w+4,16);text('PATCH NOTES  v0.0.'+(FT.round||1)+'7',x+4,y,1,'#1a1208',null);
+ if(L.k==='notes'){const w=Math.min(250,VW*.46),x=12,y=46,lh=15,h=40+Math.max(1,L.n)*lh;hx.globalAlpha=fin;r('rgba(10,12,16,.88)',x-2,y-2,w+4,h+4);if(!L.n&&Math.sin(FT.clk*14)>0)text('- BUILDING...',x+6,y+20,2,'#8a92a0',null);r('#e0a820',x-2,y-2,w+4,16);text('PATCH NOTES  v0.0.'+(FT.round||1)+'7',x+4,y,1,'#1a1208',null);
   L.P.slice(0,L.n).forEach((s,i)=>{const last=i===5;text((last?'> ':'- ')+s,x+6,y+20+i*lh,2,last?'#80ff90':i%2?'#ff7090':'#e8e8f0',null)});
   const k=Math.min(1,e/2);r('#202830',x+6,y+h-14,w-12,6);r(L.n>=6?'#80ff90':'#e0a820',x+6,y+h-14,(w-12)*k,6);hx.globalAlpha=1;return}
  if(L.k==='notif'){const w=Math.min(220,VW*.42),x=VW-w-10;hx.globalAlpha=fin;r('#ff3040',x,44,64,16);text(String(Math.min(400,Math.round(e/2.3*400)))+' UNREAD',x+32,46,1,'#ffffff',null,'center');
@@ -211,7 +211,7 @@ SUPERS.corbin=function(f,o){f.suEnd=2.2;f.vis=0;ovSet('scope',f,o,2.2,{n:0,kick:
  for(let i=0;i<3;i++)sDrop(f,o.x,o.z,.35+i*.33,{track:1,lock:.1,r:11,mc:[1,.2,.2],boom:'soft',col:[1,.5,.7],onLand:ovN('scope',L=>{L.n=i+1;L.kick=FT.clk;snd(160,.12,60,'sawtooth',.09);snd(1400,.03,0,'square',.04)}),m:{d:6,eff:null,stun:.45,push:15}});
  later(1.25,()=>{const a=dirTo(f,o);let nx=o.x+Math.sin(a)*13,nz=o.z+Math.cos(a)*13;if(!inFloor(FT.stage,nx,nz,5)){nx=o.x-Math.sin(a)*13;nz=o.z-Math.cos(a)*13}if(inFloor(FT.stage,nx,nz,4)){f.x=nx;f.z=nz}f.vis=1;f.yaw=dirTo(f,o);glowFx(f.x,10,f.z,30,f.ch.col,.3)});
  sDrop(f,o.x,o.z,1.5,{track:1,lock:.1,r:14,fall:{fx:'heart',sc:4,t:.25},col:[1,.4,.6],pop:'CAN I GET A KISS?',m:{d:15,push:90}})};
-SUPERS.trish=function(f,o){f.suEnd=2.5;ovSet('mirror',f,o,2.5,{hit:0});const[s,c]=V(f);sRun(f,f.x-s*70+c*24,f.z-c*70-s*24,f.yaw,280,{obj:'car',sc:1.2,r:9,life:1.1,m:{d:8,push:100}});
+SUPERS.trish=function(f,o){f.suEnd=2.5;ovSet('mirror',f,o,2.5,{hit:0});const[s,c]=V(f),A=CAMF.aa||0,sd=(c*Math.sin(A)-s*Math.cos(A))>0?-1:1;sRun(f,f.x-s*70+c*24*sd,f.z-c*70-s*24*sd,f.yaw,280,{obj:'car',sc:1.2,r:9,life:1.1,m:{d:8,push:100}});
  for(let i=0;i<9;i++)later(1.1+i*.045*(9-i)*.5,()=>snd(1900,.04,0,'square',.05));
  later(1.05,()=>{const a=dirTo(f,o)+3.1416;sRun(f,o.x-Math.sin(a)*150,o.z-Math.cos(a)*150,a,330,{obj:'car',sc:1.2,r:13,life:1.2,pop:'I TURNED IT AROUND.',onHit:ovN('mirror',L=>{L.hit=1}),m:{d:28,push:190}});sfx('sup')})};
 SUPERS.glenn=function(f,o){f.suEnd=2.4;callout(f,'NEXT QUESTION.');ovSet('news',f,o,2.6,{n:0});

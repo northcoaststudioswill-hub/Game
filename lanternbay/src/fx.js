@@ -3,7 +3,7 @@
    Everything is synthesized; there are no audio files.
    ===================================================================== */
 'use strict';
-const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1,prompts:0};
+const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1,prompts:0,blood:2};
 try{const s=JSON.parse(localStorage.getItem('lanternbay-v1')||'null');if(s)Object.assign(SET,s)}catch(e){}
 function saveSet(){try{let o=SET;if(typeof pfStore==='function'){pfStore();o=Object.assign({},SET);for(const k of PKEYS)delete o[k]}localStorage.setItem('lanternbay-v1',JSON.stringify(o))}catch(e){}}
 let ac=null;
