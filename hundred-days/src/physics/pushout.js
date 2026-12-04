@@ -81,19 +81,13 @@ export function buildPushMasks(char, geo) {
   geo.setAttribute('pushRest', new THREE.BufferAttribute(rest, 2));
 }
 
-/** Make a per-character garment material that runs the pushout after skinning. */
-export function pushoutMaterial(base, uniforms) {
-  const m = base.clone();
-  m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>
+const HEAD = `#include <common>
 attribute float pushMask;
 attribute vec2 pushRest;
 uniform vec3 uCapA[${N}];
 uniform vec3 uCapB[${N}];
-uniform float uCapR[${N}];`)
-      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+uniform float uCapR[${N}];`;
+const BODY = `#include <skinning_vertex>
 {
   int pm = int(pushMask + 0.5);
   int ri = int(pushRest.x + 0.5);
@@ -109,10 +103,24 @@ uniform float uCapR[${N}];`)
     float l = length(d);
     if (l < R && l > 1e-6) transformed = c + d * (R / l);
   }
-}`);
+}`;
+function inject(m, uniforms, key) {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD).replace('#include <skinning_vertex>', BODY);
   };
-  m.customProgramCacheKey = () => 'garment-pushout';
+  m.customProgramCacheKey = () => key;
   return m;
+}
+
+/** Make a per-character garment material that runs the pushout after skinning. */
+export function pushoutMaterial(base, uniforms) {
+  return inject(base.clone(), uniforms, 'garment-pushout');
+}
+
+/** Matching shadow-pass material, so cast shadows follow the pushed cloth too. */
+export function pushoutDepthMaterial(uniforms) {
+  return inject(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), uniforms, 'garment-pushout-depth');
 }
 
 /** Per-character uniform block, refreshed each frame from the posed proxies (group-local space). */

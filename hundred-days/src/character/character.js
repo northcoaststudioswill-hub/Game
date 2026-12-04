@@ -6,7 +6,7 @@
  * represents lives in the simulation and pushes DNA/condition changes here.
  */
 import * as THREE from 'three';
-import { Pushout, buildPushMasks, pushoutMaterial } from '../physics/pushout.js';
+import { Pushout, buildPushMasks, pushoutMaterial, pushoutDepthMaterial } from '../physics/pushout.js';
 import { updateProxies } from '../physics/capsules.js';
 import { buildSkeleton, buildProxies } from './rig.js';
 import { PartBuilder, sphere, cyl, xf, DETAIL } from './geom.js';
@@ -108,6 +108,7 @@ export class Character {
       if (!m.name.startsWith('garment')) continue;
       buildPushMasks(this, m.geometry);
       m.material = pmats[m.name] ||= pushoutMaterial(m.material, this.pushout.uniforms);
+      m.customDepthMaterial = pmats.depth ||= pushoutDepthMaterial(this.pushout.uniforms);
     }
     this._pushMats = Object.values(pmats);
     updateProxies(this);
