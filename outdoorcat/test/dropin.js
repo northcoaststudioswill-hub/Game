@@ -84,9 +84,13 @@ const {chromium}=require('playwright');const path=require('path');
  ok(lv.sofa===0&&lv.st==='home'&&!lv.kb2On,'holding START at home drops the friend out');
  /* a pad: START jumps in, player one's own pad still pauses */
  const pd=await ev(()=>{const mk=(id)=>{const d=DEV[id]||(DEV[id]=mkDev(id,'PAD'));d.live=true;return d};const g0=mk('gp0'),g1=mk('gp1');
-  /* player one is on pad 0 */
-  g0.cur=Object.assign({},g0.cur,{a:true});g0.pr=Object.assign({},g0.pr,{a:true});soTrack();g0.cur.a=false;g0.pr.a=false;
-  g0.pr=Object.assign({},g0.pr,{start:true});const a=soJoinDev();g0.pr.start=false;g1.pr=Object.assign({},g1.pr,{start:true});const b=soJoinDev();g1.pr.start=false;g0.live=false;g1.live=false;P1DEV=DEV.kb1;return{a:a&&a.id,b:b&&b.id}});
+  /* player one puts the keyboard down and plays on pad 0 (the keyboard idle a while) */
+  SOUSE.kb1=time-10;g0.cur=Object.assign({},g0.cur,{a:true});g0.pr=Object.assign({},g0.pr,{a:true});soTrack();g0.cur.a=false;g0.pr.a=false;const p1=P1DEV.id;
+  /* a friend picks up pad 1 and presses A first, while player one is playing: it stays a free pad, with a hint */
+  SOUSE.gp0=time;g1.pr=Object.assign({},g1.pr,{a:true});banT=0;soTrack();g1.pr.a=false;const kept=P1DEV.id,hint=banT>0&&/START TO JUMP IN/.test(banMsg);
+  g0.pr=Object.assign({},g0.pr,{start:true});const a=soJoinDev();g0.pr.start=false;g1.pr=Object.assign({},g1.pr,{start:true});const b=soJoinDev();g1.pr.start=false;g0.live=false;g1.live=false;P1DEV=DEV.kb1;return{a:a&&a.id,b:b&&b.id,p1,kept,hint}});
+ ok(pd.p1==='gp0','player one switching to a pad: the pad is theirs once the keyboard sits idle');
+ ok(pd.kept==='gp0'&&pd.hint,'a friend pressing A on a free pad does not take over player one; it says PRESS START TO JUMP IN');
  ok(!pd.a&&pd.b==='gp1','player one\'s own pad START pauses; another pad\'s START jumps in');
  /* lobby trips come home together too, and Sprout comes along on a trip for two */
  const lb=await ev(()=>{SH().trust=100;SH().stay=0;state='lobby';LOBBY=[];tap('KeyZ');tap('Comma');for(const s of LOBBY){s.row=5;s.ready=true;s.justJoined=false}tap('KeyZ',3);

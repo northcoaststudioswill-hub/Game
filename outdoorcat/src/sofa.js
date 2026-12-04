@@ -49,8 +49,14 @@ function p1Merge(){let mx=0,my=0;const cur={},pr={};for(const b of BTN){cur[b]=f
  P1V.mx=mx;P1V.my=my;P1V.cur=cur;P1V.pr=pr;P1V.id=P1DEV.id;P1V.label=P1DEV.label}
 
 /* ---------------- who is player one, and who just pressed START to jump in ---------------- */
-function soTrack(){for(const id in DEV){const d=DEV[id];if(soQ(d)||id==='kb2'||!d.live)continue;
-  if(BTN.some(b=>b!=='start'&&d.pr[b])||Math.hypot(d.mx,d.my)>.5)P1DEV=d}
+/* player one's controller stays theirs while they use it; another one takes over only after theirs has sat idle a few seconds.
+   A free pad pressing A while player one plays gets told how to jump in. */
+const SOUSE={};let soHintT=0;
+function soTrack(){const used=d=>BTN.some(b=>b!=='start'&&d.pr[b])||Math.hypot(d.mx,d.my)>.5;
+ if(used(P1DEV))SOUSE[P1DEV.id]=time;const p1idle=time-(SOUSE[P1DEV.id]??-99)>3;
+ for(const id in DEV){const d=DEV[id];if(d===P1DEV||soQ(d)||id==='kb2'||!d.live||!used(d))continue;SOUSE[id]=time;
+  if(p1idle)P1DEV=d;
+  else if(d.pr.a&&id!=='touch'&&!soFull()&&time>soHintT&&(SOROOM[state]||state==='raid')){soHintT=time+4;say((d.label||'A PAD')+': PRESS START TO JUMP IN',2.5,'#58c8f8')}}
  if(!P1DEV.live)P1DEV=DEV.kb1}
 function soJoinDev(){for(const id in DEV){const d=DEV[id];if(!d.live||id==='touch'||soQ(d))continue;if(coop()&&PARTY.some(p=>p.dev===d))continue;
   if(id==='kb2'?d.pr.a:(d.pr.start&&d!==P1DEV&&!(id==='kb1'&&!P1DEV.id.startsWith('gp'))))return d}return null}
