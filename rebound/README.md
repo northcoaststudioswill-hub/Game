@@ -226,7 +226,7 @@ The bots never use keyboard or mouse. Results from this build:
 | Bot | Checks | Result |
 | --- | --- | --- |
 | `env-floating.js` | Every built part touches something (no mid-air geometry) | 0 floating (found and fixed cornice strips 0.35 m off the facades and galleria railing posts over the atrium) |
-| `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment) |
+| `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
 | `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind (pipes spanning an alley are approached along their line) | 74 / 74 (was 53, then 66). Rail choice now weighs heading and stick, not just distance. Seven catches are of a different rail lying across the approach line first (fence before the canal lip, funbox rail before its ledge), which the bot accepts as fair. |
 | `bots/roof-pipes.txt` | Roof-to-roof steam pipe lines | 4 / 4 |

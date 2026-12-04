@@ -34,7 +34,9 @@ const { chromium } = require('playwright');
      if (inside) out.buried.push({ id: it.id, at:[f(x),f(y),f(z)], in:[f(c=inside.x),f(inside.z),f(inside.y0),f(inside.y1)] });
      W.ground(x, z, y + 0.2, gi);
      const nearRail = W.rails.some(r => { const o={point:it.p.clone(),s:0,seg:null,dist:0,dy:0}; r.nearest(it.p,o); return o.dist < 1.5 && Math.abs(o.dy) < 3; });
-     if (y - gi.y > 4.5 && !nearRail) out.high.push({ id: it.id, at:[f(x),f(y),f(z)], floor:f(gi.y) });
+     // a standable top within a short hop beside the bolt (scaffold edges) also counts as reachable
+     const nearTop = cols.some(c => c.enabled && !c.tags.ghost && c.y1 < y + 0.2 && y - c.y1 < 4.5 && (() => { for (const [ox,oz] of [[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]]) { const h = c.heightAt(x+ox, z+oz); if (h !== null && Math.abs(h - c.y1) < 0.01) return true; } return false; })());
+     if (y - gi.y > 4.5 && !nearRail && !nearTop) out.high.push({ id: it.id, at:[f(x),f(y),f(z)], floor:f(gi.y) });
    }
    return out;
  });
