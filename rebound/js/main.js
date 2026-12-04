@@ -17,6 +17,7 @@ import { HUD } from './hud.js';
 import { UINav } from './uinav.js';
 import { CityMap } from './map.js';
 import { Goals, GOALS } from './goals.js';
+import { Replay } from './replay.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
@@ -59,6 +60,7 @@ class Game {
     this.missions = new Missions(this);
     this.playground = new Playground(this);
     this.goals = new Goals(this);
+    this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
     this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
@@ -66,7 +68,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -352,6 +354,7 @@ class Game {
     click('#btnControls', () => this.panel('controls'));
     click('#btnSettings', () => this.panel('settings'));
     click('#pResume', () => this.pause(false));
+    click('#pReplay', () => this.replay.start());
     click('#pControls', () => this.panel('controls'));
     click('#pSettings', () => this.panel('settings'));
     click('#pStyle', () => this.panel('style'));
@@ -464,6 +467,7 @@ class Game {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+    if (this.state === 'replay') { this.replay.update(dt); this.renderer.render(this.scene, this.camera); return; }
     if (this.state === 'pause') {
       if ($('#sub-map').classList.contains('on')) this.map.update(dt);
       this.renderer.render(this.scene, this.camera); return;
@@ -474,6 +478,7 @@ class Game {
     const h = dt / steps;
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
     this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
+    if (!this.playground.building) this.replay.record(dt);
     this.renderer.render(this.scene, this.camera);
     this.perf(dt);
   }

@@ -17,6 +17,12 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await tapSel('.tb.pause'); await st('paused'); await shot(P+'_pause.png');
   await tapSel('#pMap'); await p.waitForTimeout(400); await shot(P+'_map.png'); await tapSel('#sub-map .close');
   await tapSel('#pGoals'); await p.waitForTimeout(300); await shot(P+'_goals.png'); await tapSel('#sub-goals .close');
+  await tapSel('#pReplay'); await p.waitForTimeout(800); await st('replay'); await shot(P+'_replay.png');
+  { const W=vp.width,H=vp.height; await drag(W*0.5,H*0.4,W*0.75,H*0.45,500); }
+  console.log('replay after drag:', await p.evaluate(()=>(game.replay.playing?'playing':'photo mode')+' '+document.querySelector('#replay .what').textContent));
+  await tapSel('#rpHide'); await p.waitForTimeout(200); await shot(P+'_replay_clean.png');
+  { const W=vp.width,H=vp.height; await drag(W*0.5,H*0.5,W*0.5,H*0.5,60); }
+  await tapSel('#rpExit'); await p.waitForTimeout(300); await st('back from replay');
   await tapSel('#pResume'); await st('resumed');
   // HYPE: with a full meter on the board the SPECIAL button appears and fires a special from vert air
   await p.evaluate(()=>{ const g=game,P=g.player; P.tryForm('board'); P.setMode('board',true); P.pos.set(-30,-3.95,-70.3); P.yaw=Math.PI; P.vel.set(0,0,-18); P.state='ground'; P.normal.set(0,1,0); P.groundCol=null; g.camRig.yaw=Math.PI; g.combo.reset(); P.hype=1; });

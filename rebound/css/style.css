@@ -415,3 +415,25 @@ body.portrait.touching #soundHint { bottom: calc(max(14px, env(safe-area-inset-b
   body.portrait.touching #touch::before { height: calc(330px + 90px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 600px) { body.portrait.touching #scoreBox { right: 76px; } }
+
+/* ---------- REPLAY & PHOTO MODE ---------- */
+#replay { position: fixed; inset: 0; z-index: 30; display: none; pointer-events: none; }
+body.replaying #replay { display: block; }
+body.replaying #hud, body.replaying #touch { display: none !important; }
+#replayView { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#replay .top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: baseline; background: rgba(26,18,32,.8); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; white-space: nowrap; }
+#replay .top b { font: 20px var(--head); color: var(--red, #ff5a5a); letter-spacing: 2px; }
+#replay .top b::before { content: '●'; margin-right: 6px; animation: rpBlink 1s steps(2) infinite; }
+#replay .top .what { font: 700 14px var(--body); color: var(--cream); }
+@keyframes rpBlink { 50% { opacity: 0; } }
+#replay .bar { position: absolute; left: 50%; bottom: max(70px, calc(env(safe-area-inset-bottom) + 70px)); transform: translateX(-50%); width: min(520px, 80vw); height: 8px; background: rgba(26,18,32,.7); border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+#replay .bar i { display: block; height: 100%; width: 0; background: var(--yellow); }
+#replay .btns { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; gap: 10px; pointer-events: auto; }
+body.rp-touch #replay .btns { display: flex; }
+#replay .btns button { font: 900 14px var(--body); padding: 10px 16px; border-radius: 12px; border: 3px solid var(--ink); background: var(--cream); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+#replay .padhint { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); font: 700 14px var(--body); color: var(--cream); background: rgba(26,18,32,.75); padding: 6px 12px; border-radius: 10px; white-space: nowrap; }
+body.rp-touch #replay .padhint { display: none; }
+body.replay-clean #replay .top, body.replay-clean #replay .bar, body.replay-clean #replay .btns, body.replay-clean #replay .padhint { display: none; }
+body.tv #replay .padhint { font-size: 18px; } body.tv #replay .top .what { font-size: 18px; }
+body.portrait #replay .padhint { white-space: normal; width: 92vw; text-align: center; font-size: 12px; }
+body.portrait #replay .btns button { padding: 10px 12px; font-size: 13px; }

@@ -1,0 +1,34 @@
+// Replay & photo mode (pad only): records a special-trick combo, opens it from the pause menu,
+// steps through the four camera shots, pauses into photo mode and orbits, hides the UI, exits with B
+// and checks the live pose and play state come back untouched.
+const g=game,P=g.player,out=[]; const fr=(st)=>{ T.frame(st); g.replay.record(1/60); }; const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+// a combo on the canal quarter: vert air + revert + manual
+T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-18]); P.state='ground'; g.combo.reset(); P.hype=1;
+let fired=false; for(let i=0;i<220;i++){ if(!fired && P.vertAir && P.vel.y<6){ T.set('X',true);T.set('Y',true); fr({}); T.set('X',false);T.set('Y',false); fired=true; continue;} fr(fired?{}:{ly:-1}); if(fired&&P.state==='ground')break; }
+run(60,{});
+out.push('last combo marker '+JSON.stringify(g.replay.lastCombo)+' frames '+g.replay.count);
+const live=[P.pos.x,P.pos.y,P.pos.z].map(v=>v.toFixed(2)).join(','), liveK=g.kip.root.position.toArray().map(v=>v.toFixed(2)).join(',');
+// pause -> replay via button
+g.pause(true); const btn=document.querySelector('#pReplay'); ok(btn && btn.offsetParent!==null, 'pause menu shows Replay & photo');
+g.replay.start(); ok(g.state==='replay' && document.body.classList.contains('replaying'), 'replay starts from the pause menu');
+out.push('range '+(g.replay.b-g.replay.a).toFixed(2)+'s label '+g.replay.label);
+const step=(n)=>{ for(let i=0;i<n;i++){ g.input.update(1/60); g.replay.update(1/60);} };
+const snap=(n)=>{ g.renderer.render(g.scene,g.camera); T.shots.push([n, g.renderer.domElement.toDataURL('image/jpeg',0.85)]); };
+const pos0=g.kip.root.position.clone(); step(30); const pos1=g.kip.root.position.clone();
+ok(pos0.distanceTo(pos1)>0.3, `Kip moves in the replay (${pos0.distanceTo(pos1).toFixed(2)} m in 0.5 s)`);
+snap('r1-side'); T.set('X',true); step(1); T.set('X',false); step(25); snap('r2-tripod');
+T.set('X',true); step(1); T.set('X',false); step(25); snap('r3-chase'); T.set('X',true); step(1); T.set('X',false); step(25); snap('r4-low');
+// photo mode: A pauses, right stick orbits
+T.set('A',true); step(1); T.set('A',false); const k0=g.kip.root.position.clone(), c0=g.camera.position.clone();
+const pad=window.__pad; pad.axes[2]=1; step(40); pad.axes[2]=0; step(2);
+ok(!g.replay.playing && g.kip.root.position.distanceTo(k0)<1e-3 && g.camera.position.distanceTo(c0)>0.5, 'A pauses into photo mode; right stick orbits the frozen frame');
+snap('r5-photo'); T.set('Y',true); step(1); T.set('Y',false); step(1);
+ok(getComputedStyle(document.querySelector('#replay .top')).display==='none', 'Y hides the replay UI for a clean photo');
+snap('r6-clean'); T.set('Y',true); step(1); T.set('Y',false); step(1);
+// B leaves to the pause menu with the live pose restored
+T.set('B',true); step(1); T.set('B',false); step(1);
+ok(g.state==='pause' && !document.body.classList.contains('replaying'), 'B returns to the pause menu');
+ok(g.kip.root.position.toArray().map(v=>v.toFixed(2)).join(',')===liveK, 'live pose restored after the replay');
+g.pause(false); run(30,{}); ok(g.state==='play', 'game resumes normally');
+return out;

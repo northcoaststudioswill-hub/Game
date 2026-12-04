@@ -5,6 +5,9 @@ module.exports = async ({p,tap,stick,st})=>{
   for (let i=0;i<10;i++){ const d=await p.evaluate(()=>document.body.classList.contains('dlg-open')); if(!d) break; await tap(0); await p.waitForTimeout(200);}
   await st('play'); await stick(1,-1,1200); await p.screenshot({path:P+'_play.png'});
   await tap(9); await st('pause'); await p.screenshot({path:P+'_pause.png'});
-  await tap(13,300); await tap(0,300); await p.waitForTimeout(400); await st('map'); await p.screenshot({path:P+'_map.png'});
+  // Replay & photo (second item): opens, shows the pad hints, B comes back to the pause menu
+  await tap(13,300); await tap(0,300); await p.waitForTimeout(900); await st('replay'); await p.screenshot({path:P+'_replay.png'});
+  await tap(0,200); await p.waitForTimeout(300); await st('photo'); await tap(1,200); await p.waitForTimeout(300); await st('back from replay');
+  await tap(13,300); await tap(13,300); await tap(0,300); await p.waitForTimeout(400); await st('map'); await p.screenshot({path:P+'_map.png'});
   await tap(1); await tap(1); await st('back');
 };

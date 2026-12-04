@@ -33,6 +33,7 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Hop off (on foot) · cycle forms | D-pad ↓ · LB/RB | F |
 | Build mode (in the Playground lot) | View | BUILD |
 | Pause | Menu | II (top right) |
+| Replay & photo mode (from Pause) | A play/pause · X camera · Y hide UI · B back · RS orbit · LS zoom · LT/RT lens | on-screen buttons · drag to orbit · pinch to zoom |
 
 Flip and grab tricks change with the stick direction. Holding left or right in the air spins the board.
 
@@ -173,6 +174,11 @@ kickers on both faces and a grindable top. The Monument is a plinth with four gr
 a beaming stone Moxie. Recovered one-offs (half-pipe, mega rail) can't be bought. There are no
 microtransactions: bolts are earned only by playing.
 
+**Replay & photo mode:** the game keeps a rolling 12-second recording of Kip and Moxie (every joint, face
+morph and Moxie's glow). Pause → **Replay & photo** plays back your last combo in the frozen city through
+four cinematic cameras (side track, tripod, chase, low hero). Pausing the replay turns it into a photo
+camera you can orbit and zoom around the frozen moment, and the UI can be hidden for a clean shot.
+
 **Saving:** progress, unlocks, the playground layout, records and settings save to `localStorage`
 automatically at checkpoints, milestones and quit. The menu's **Continue** resumes, and **New Game**
 wipes the save.
@@ -233,6 +239,7 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
   comes from the FOV kick.
 - **New moves:** revert (B right after a quarter-pipe landing), stepping off a manual (press manual
   again), and three HYPE specials.
+- **Replay & photo mode** for watching the line back.
 
 ### Polish from the QA bots (earlier round)
 
@@ -263,6 +270,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
+| `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
 | `bots/specials.txt` | Skate feel: the deck's nose lifts on the ollie pop and levels out, B after a vert landing scores a Revert, a 3-jump line partly fills HYPE, and each of the three specials fires from vert air with X+Y and lands clean. A special fired late in a flat ollie bails, and without a full meter X+Y is just a flip. | All 9 checks pass. The touch flow also checks that the SPECIAL button appears in every layout and fires a special that lands. |
 | `bots/combo-goals.txt` | Board lines down the dry canal: 3, 5 and 7 jumps, each with a different flip (stick direction), a mid-air shapeshift and a manual or nose manual linking to the next, then a press of LT to step off and bank. | 3 jumps bank about 16k, 5 jumps about 33k, 7 jumps about 44k, so the 2.5k / 10k / 25k City Goals are all reachable with taught moves and there's no runaway. Found a trap: the only ways out of a manual were jumping, stopping or bailing, so a long combo couldn't be banked on purpose. Pressing manual again now steps off cleanly. |
 | `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind (pipes spanning an alley are approached along their line) | 74 / 74 (was 53, then 66). Rail choice now weighs heading and stick, not just distance. Seven catches are of a different rail lying across the approach line first (fence before the canal lip, funbox rail before its ledge), which the bot accepts as fair. |
@@ -293,7 +301,7 @@ The bots never use keyboard or mouse. Results from this build:
 
 - The Crystal (light refraction, fragile glide) and Sticky (wall and ceiling crawling) forms are stubbed
   in the design.
-- More districts, a second boss, and photo/replay mode for combos.
+- More districts and a second boss. (Photo/replay mode for combos is done.)
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
