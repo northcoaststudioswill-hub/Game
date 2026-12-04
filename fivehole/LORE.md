@@ -1,0 +1,1386 @@
+# FIVE HOLE — the book of everything
+
+Everything named in FIVE HOLE v0.9.0: the world, the places, the people and every line they say, the booth, the gear,
+the trophies, and what each thing is a reference to. The tables and lines are pulled straight out of the game's
+data, so they match the build word for word. The hand-written notes say where things come from.
+
+**Contents:** 1 The world · 2 The places · 3 Ways to play · 4 The booth · 5 The cast, and every line · 6 Rivals ·
+7 Who does what · 8 Gear, money and rank · 9 Trophies, contracts, badges · 10 Moves · 11 Words on screen ·
+12 References and where things came from
+
+---
+
+## 1. The world
+
+FIVE HOLE is **Pocket Lantern vs Mistake Bay, on ice**: the two sides of the North Coast feud from the fighter, put
+on skates for three-on-three. Same cast, same faces, same lines (the roster file says *"looks and lines unchanged"*),
+on the same engine (Rootdeep 64).
+
+- **Pocket Lantern** (teal, `#40c8b0`): the side of the light. Will the developer, Erin and her garden,
+  Marcus and his van guy Derek, Louie the evolved Shiba, Lil Bottie, Mama and Ruby, the Elder who remembers the First
+  Light, Old Thornback.
+- **Mistake Bay** (orange, `#f0a030`): their opposite numbers, one for one. Zeke who ships it broken, June who grows
+  it, cooks it and ends it, Brick and the Drain Daddies, Gary and the van, Beef the bulldog, Lil Cache, Mayor Glenn
+  and his Dome, Trish (up since four), Vern of the Gas-N-Go, Big Merv, Officer Todd, Pappy, Mort.
+- **The Dome**: Mayor Glenn's Dome over City Hall. *"Temporarily."* Glenn: *"THE DOME IS TEMPORARY. IT'S IN WRITING. I
+  WROTE IT."* June says she *"fed this whole town through the Dome."* Vern has *"worked every holiday since the Dome."*
+  It is the top rink.
+- **Lantern Hill**: frozen over, it is **the Pond**, where the game lives.
+- **The North Coast**: the region, and the name on the Cup. It is also the studio (North Coast Studios, on the title).
+- **Money is HC.** You start with 600. **Respect** is reputation: it sets your rank and opens the rinks.
+
+---
+
+## 2. The places
+
+### The Pond (the lobby)
+A frozen pond on Lantern Hill that you skate around. Everybody standing on the ice is a door: skate up to them and
+their line shows up. *"SKATE UP TO SOMEBODY. OR HIT MENU."*
+
+| Door | Host | What the host says | What it is |
+|---|---|---|---|
+| PICK-UP 3 ON 3 | JUNE | "NOBODY TOUCH MY SEEDS. OR MY PUCKS." | Pick-up 3 on 3 |
+| RUCKUS | BEEF | "WOOF. (NO WHISTLE.)" | Ruckus 3 on 3 |
+| THE LADDER | MAYOR GLENN | "SIX RUNGS. I AM THE LAST ONE. TEMPORARILY." | The Ladder, 1 on 1 |
+| DRILLS | BIG MERV | "HELLO, SMALL ONE. FIVE TRIES." | Merv's Drills, the Shootout among them |
+| THE LINK | LIL CACHE | "IT IS NOT STEALING. IT IS MATCHMAKING." | Online play |
+| THE BOARD | PAPPY | "THIS WAS THREE TENTS AND A POND." | Contracts, trophies, your numbers, percent done |
+| LOCKER ROOM | MAMA | "I HAVE BEEN UP SINCE 4. LACE UP." | Upgrades, stick, celly, Rink Smarts badges, change player |
+| THE CUP | THE ELDER | "I REMEMBER THE FIRST CUP. IT WAS A BUCKET." | The North Coast Cup |
+| PRO SHOP | VERN | "TWO STARS. CASH ONLY." | Sticks and cellys |
+
+### The rinks (they open with rank)
+
+| Rink | Opens at | AI | Pay | Line |
+|---|---|---|---|---|
+| THE POND | NOBODY | 42 % | x1 | *Lantern Hill, frozen over. Boots for goalposts, nearly.* |
+| GAS-N-GO LOT | REGULAR | 62 % | x1.6 | *Vern flooded the lot. On purpose, he says.* |
+| THE CAGE | CERTIFIED | 80 % | x2.4 | *Open gym. The Champ does pilates here now.* |
+| THE DOME | CITY LEGEND | 100 % | x3.5 | *City Hall, under the Dome. Temporarily.* |
+
+- **The Pond**: snow banks, pine trees, boots-for-goalposts energy.
+- **Gas-N-Go Lot**: Vern's petrol station forecourt, flooded. Boards with ads.
+- **The Cage**: the open gym. *"The Champ does pilates here now."* (The Champ is mentioned, never seen.)
+- **The Dome**: a proper building. Stands behind both nets, an upper deck, a lit board, banners, roof lamps, and a red
+  goal lamp behind each net that strobes on a goal.
+
+---
+
+## 3. Ways to play
+
+| Mode | Where | Rules |
+|---|---|---|
+| PICK-UP 3 ON 3 | June | Pond rules. First to 5, win by 2. Cheap shots sit 15 seconds. |
+| RUCKUS 3 ON 3 | Beef | No whistle. Power-ups on the ice. First to 7. |
+| THE LADDER | Mayor Glenn | One on one, and the goalies. Six rungs. |
+| SHOOTOUT | Merv | Five breakaways. 20 HC a goal. |
+| MERV'S DRILLS | Merv | Five drills with bronze, silver and gold. |
+| FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
+| THE NORTH COAST CUP | The Elder | 150 HC to enter (free on Open Cup day). Quarter-final at the Gas-N-Go Lot, semi in the Cage, the final under the Dome. Draft a new line every round. Lose once and you are out. 2000 HC to the winner. |
+| THE LINK | Lil Cache | Online: see who else has the page open, then VERSUS or SAME TEAM. |
+
+**How hard** (from ON TWO): ROOKIE (*Slower, softer, pays 70%.*), PRO (*The standard.*), LEGEND (*Faster, meaner, pays 150%.*).
+
+**Ruckus power-ups** on the ice: TURBO, CANNON, FREEZE, GIANT. TURBO is speed, CANNON is shot power,
+FREEZE slows the other three for 3.5 s, and GIANT makes you big.
+
+**The Ladder** is six rungs, one on one with goalies, and the opponents get tougher each rung (-10 / -5 / 0 / +5 / +10 / +16 OVR).
+- Skating for Pocket Lantern, you climb: CORBIN → GAS GUY → RANGER → MAMA → MARCUS → LIL BOTTIE. *"SIX RUNGS. I AM THE LAST ONE. TEMPORARILY."*
+- Skating for Mistake Bay, you climb: DESMOND → VERN → HANK → TRISH → BRICK → MAYOR GLENN.
+
+**Goalies**: OLD THORNBACK, THE ELDER, BIG MERV, PAPPY. These are the big, old and slow ones from the roster, who end up in net.
+
+**Merv's drills** (GOT NEXT's drills board):
+
+| Drill | Bronze / Silver / Gold | What | Tip |
+|---|---|---|---|
+| SHOOTOUT | 3 / 4 / 5 goals | Five breakaways. 20 HC a goal. | |
+| TOP SHELF | 10 / 16 / 22 PTS | Empty net, pucks all over the zone, 45 seconds. Skate to one and shoot. A goal is 1, the lit side of the net is 2. From the hash marks or further out, or it does not count. | Aim with the left stick as you let it go. The light moves every puck. |
+| ONE-TIMERS | 3 / 6 / 9 GOALS | June feeds you from the corner. Beat the goalie as often as you can in a minute. | Call for it with PASS, then hold the right stick up (or SHOOT) before it gets there. |
+| THE WEAVE | 11.5 / 9 / 7.6 SEC | Carry the puck through six gates, then bury it. Fastest time. | TURBO on the straights, let go of it in the turns. |
+| KEEP-AWAY | 12 / 20 / 30 SEC | Two of them, one of you, no nets worth mentioning. Every second the puck is on your stick is a point. | Deke when they lunge. Use the whole sheet. |
+
+**Play calls** (GOT NEXT's 1/2/3, ON TWO's huddle): **SPREAD**: Your line plays it straight. · **CRASH**: Both of them go to the net when you have it. · **HOME**: They stay back and keep it safe.
+
+---
+
+## 4. The booth: Hal and Nigel
+
+Two voices call every game. **Hal** shouts the play-by-play: the first line of each pair, in capitals, the "{n} SCORES!" half. **Nigel**
+is the colour man. He is a football (soccer) commentator from somewhere British who has never seen hockey. He
+answers with the second line and keeps asking Hal about it. Every game opens with:
+
+> LIVE FROM {rink}. I'M HAL. / AND I'M NIGEL. NOBODY'S EXPLAINED THE RULES TO ME, HAL.
+
+OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is a player's name.
+
+**Any goal**
+
+| Hal | Nigel |
+|---|---|
+| {n} SCORES! | HE'S LEATHERED THAT, HAL. TOP BINS. |
+| IT'S IN! {n}! | MY NAN SAVES THAT, HAL. MY NAN'S BEEN DEAD SIX YEARS. |
+| {n} FINDS THE BACK OF THE NET! | LOVELY. IS IT ALWAYS THIS COLD, HAL? |
+| GOAL, {n}! | THE KEEPER'S HAD A NIGHTMARE THERE. |
+| {n}! WHAT A FINISH! | SQUEAKY BUM TIME, HAL. |
+| {n} LIGHTS THE LAMP! | WHAT LAMP? WHERE'S THE LAMP, HAL? |
+
+**Five-hole goal**
+
+| Hal | Nigel |
+|---|---|
+| FIVE HOLE! {n}! | THROUGH HIS LEGS, HAL. YOU'D BE SICK. |
+
+**One-timer goal**
+
+| Hal | Nigel |
+|---|---|
+| ONE-TIMER! {n}! | DIDN'T EVEN TAKE A TOUCH. FILTHY. |
+
+**Goal with a SUPER ({m} is the super's name)**
+
+| Hal | Nigel |
+|---|---|
+| {m}! {n}! | I DON'T THINK THAT'S ALLOWED, HAL. I LOVED IT. |
+
+**Big save**
+
+| Hal | Nigel |
+|---|---|
+| WHAT A SAVE! | SHELL OF A KEEPER, THAT. |
+| ROBBED! | HE'S BEEN MUGGED, HAL. IN BROAD DAYLIGHT. |
+
+**Big hit**
+
+| Hal | Nigel |
+|---|---|
+| {n} GETS FLATTENED! | THAT'S A YELLOW IN ANY LEAGUE, HAL. |
+| BIG HIT ON {n}! | HE'LL FEEL THAT IN THE MORNING. AND THE ONE AFTER. |
+
+**Penalty (15 s in the box)**
+
+| Hal | Nigel |
+|---|---|
+| {n} TO THE BOX. FIFTEEN SECONDS. | THE NAUGHTY STEP, HAL. PROPER. |
+
+**Off the post**
+
+| Hal | Nigel |
+|---|---|
+| OFF THE IRON! | WOODWORK! WELL. METALWORK. |
+
+**Gloves dropped**
+
+| Hal | Nigel |
+|---|---|
+| {n} AND {m} HAVE DROPPED THE GLOVES! | IS THIS LEGAL, HAL? ... IT'S ENCOURAGED? |
+| HERE WE GO! {n} AND {m}! | SIX-MATCH BAN WHERE I'M FROM. CARRY ON. |
+
+**Scrap won**
+
+| Hal | Nigel |
+|---|---|
+| {n} TAKES THE DECISION! | HE'S CHINNED HIM, HAL. |
+| {n} WINS IT! | AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT. |
+
+**Opening of every game ({v} is the rink)**
+
+| Hal | Nigel |
+|---|---|
+| LIVE FROM {v}. I'M HAL. | AND I'M NIGEL. NOBODY'S EXPLAINED THE RULES TO ME, HAL. |
+
+**Final horn**
+
+| Hal | Nigel |
+|---|---|
+| THAT'S THE GAME! | A DIVORCE IN ANY LEAGUE, HAL. |
+
+Nigel's football talk: *top bins* (top corner), *squeaky bum time* (the tense end of a season, an Alex Ferguson
+line), *a yellow*, *the naughty step*, *woodwork*, *chinned him*, *six-match ban*, *shell of a keeper*.
+
+**Big calls on screen** (separate from the booth): GOAL! · THE MICHIGAN! (a lacrosse goal) · OFF THE DEKE (a goal right after a
+move) · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DUCKED IT · A DRAW — BOTH OF THEM SIT. ·
+{winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3.
+
+---
+
+## 5. The cast, and every line
+
+Forty faces you can play, plus two from the fighter who are cut from FIVE HOLE. Each one has:
+- **Tag**: the one-liner under their name.
+- **Rival**: their opposite number on the other side.
+- **Super**: the name called when they score with a SUPER (*"{super}! {name}!"*).
+- **Build**: how they skate.
+- **Lines**.
+
+**Which lines get used in FIVE HOLE:**
+- **Says**: shouted over their head when they score, and when they win a scrap.
+- **When flattened**: shouted when they get checked down, and when they lose a scrap.
+- **Burns**: in the roster but **not used in FIVE HOLE yet**. `{T}` is the target's name. These are ready for trash talk.
+- Mistake Bay's lines come from their fuller line book (hello, win, dirty, hurt, heckle). Their "says" pool is their
+  first hello plus their win and dirty lines, and their "flattened" pool is hurt plus heckle lines. The other hello lines are listed too.
+
+
+### Pocket Lantern
+
+#### WILL
+*THE DEVELOPER*
+
+Rival: **ZEKE** · Super: **HASBARA** (alt: BIKE LANE) · Build: long reach · Personality: cheery · Home in the fighter: `garden`
+
+Says (goals, scrap wins):
+- "LET ME JUST PUSH THIS FIRST."
+- "SHIPPED IT."
+- "GG. PUSHING TO MAIN."
+- "THAT WAS A FEATURE, NOT A BUG."
+- "PATCH NOTES: YOU LOST."
+- "WORKS ON MY MACHINE."
+
+When flattened:
+- "THAT'S A BUG."
+- "WHO APPROVED THAT PR?"
+
+#### ERIN
+*KEEPER OF THE GARDEN*
+
+Rival: **JUNE** · Super: **SPROUT STAMPEDE** · Build: long reach · Personality: calm · Home in the fighter: `garden`
+
+Says (goals, scrap wins):
+- "NICE AND STEADY."
+- "A SLOW DAY IS STILL A GOOD DAY."
+- "GO WATER YOURSELF."
+- "NICE AND STEADY."
+
+When flattened:
+- "ERIN IS NOT HAVING IT."
+- "NOPE."
+
+#### MARCUS
+*PLUMBING BOSS. ALL GAS, BRO.*
+
+Rival: **BRICK** · Super: **THE FINAL BET** (alt: BRO, I GOT AN IDEA) · Build: big body · Personality: hype · Home in the fighter: `hearth`
+
+Says (goals, scrap wins):
+- "BRO. I'VE GOT A GUY. THE GUY IS ME."
+- "BRO."
+- "BUILT DIFFERENT, BRO."
+- "I HAD MONEY ON THAT, BRO."
+- "READ MY REVIEWS, BRO. FIVE STARS."
+- "YOU'RE SUCH A J. LOVE YOU, BRO. STILL A J."
+
+When flattened:
+- "THAT'S REPORTABLE, BRO."
+- "I'M FINE. I'M GREAT."
+
+#### LOUIE
+*EVOLVED SHIBA. EST 2018*
+
+Rival: **BEEF** · Super: **JUDGEMENT** · Build: brawler · Personality: hype · Home in the fighter: `garden`
+
+Says (goals, scrap wins):
+- "WOOF."
+- "IS IT PATE TIME?"
+- "MUCH VICTORY. VERY GOOD BOY."
+- "*ZOOM ZOOM ZOOM*"
+
+When flattened:
+- "BORK!"
+- "AROO?"
+
+#### LIL BOTTIE
+*CLANKER GUNS. CHAIN STUN.*
+
+Rival: **LIL CACHE** · Super: **NUKE THE DATA CENTER** · Build: small and quick · Personality: stoic · Home in the fighter: `core`
+
+Says (goals, scrap wins):
+- "HELLO. I AM HERE TO HELP. MOSTLY WITH PUNCHING."
+- "CLANK CLANK."
+- "SMILE.EXE COMPLETE."
+- "YOU JUST GOT CHAINED."
+- "RATE LIMIT REACHED. FOR YOU."
+
+When flattened:
+- "ERROR 404: DIGNITY"
+- "PLEASE RATE THIS RESPONSE."
+
+#### KING BIBI *(cut from FIVE HOLE: in the fighter only)*
+*PRIME MINISTER. AGAIN.*
+
+Rival: **MAYOR GLENN** · Super: **WAR CRIMINAL** (alt: COALITION) · Build: all-rounder · Personality: regal · Home in the fighter: `sunkeep`
+
+Says (goals, scrap wins):
+- "I AM MY OWN GUY."
+- "I ALWAYS COME BACK."
+- "NEXT QUESTION."
+- "THE COALITION HOLDS."
+- "I DON'T DO FACT CHECKS."
+
+When flattened:
+- "TEMPORARILY."
+- "NEXT QUESTION."
+
+#### MAMA
+*RUNS ON NO SLEEP*
+
+Rival: **TRISH** · Super: **RUBY TEMPER TANTRUM** (alt: YUKON) · Build: big body · Personality: tired · Home in the fighter: `garden`
+
+Says (goals, scrap wins):
+- "DON'T MAKE ME TURN THIS YUKON AROUND."
+- "SHHH. NAP TIME."
+- "I HAVE BEEN UP SINCE 4."
+- "USE YOUR INSIDE FISTS."
+
+When flattened:
+- "RUBY. MOMMY'S BUSY."
+- "INSIDE VOICE."
+
+#### CORBIN
+*CAN I GET A KISS MAN*
+
+Rival: **DESMOND** · Super: **007** · Build: small and quick · Personality: cocky · Home in the fighter: `slop`
+
+Says (goals, scrap wins):
+- "CAN I GET A KISS?"
+- "CAN I GET A KISS?"
+- "...CAN I GET A KISS?"
+
+When flattened:
+- "CAN I GET A KISS?"
+
+#### DEREK
+*MARCUS'S GUY. DRIVES THE VAN.*
+
+Rival: **GARY** · Super: **DEREK PULLS UP** · Build: all-rounder · Personality: calm · Home in the fighter: `hearth`
+
+Says (goals, scrap wins):
+- "YEP."
+- "I DRIVE THE VAN."
+- "PARKED IT IN ONE TRY."
+- "VAN."
+
+When flattened:
+- "HUH."
+- "WELL. THAT IS A THING."
+
+#### GAS GUY
+*CUT FROM KNOCKOUT. STILL MAD.*
+
+Rival: **VERN** · Super: **AIR IS FREE** · Build: long reach · Personality: grump · Home in the fighter: `vault`
+
+Says (goals, scrap wins):
+- "TWO STARS."
+- "WOULD NOT RECOMMEND."
+- "AIR IS FREE."
+- "TWO STARS. AND THAT IS GENEROUS."
+
+When flattened:
+- "ONE STAR."
+- "WOULD NOT RECOMMEND."
+
+#### NEXX
+*CONTENT. GOJI WRAPS. HOODIES.*
+
+Rival: **VOLT** · Super: **GOING LIVE** · Build: long reach · Personality: cocky · Home in the fighter: `slop`
+
+Says (goals, scrap wins):
+- "THIS IS CONTENT."
+- "FOUR HUNDRED UNREAD. YOU ARE ONE OF THEM."
+- "I DO NOT WALK ANYWHERE."
+- "LINK IN BIO."
+
+When flattened:
+- "DO NOT POST THAT."
+- "CUT. CUT."
+
+#### RANGER
+*WATCHES THE ROADS*
+
+Rival: **HANK** · Super: **OLD STONES** · Build: big body · Personality: stoic · Home in the fighter: `hearth`
+
+Says (goals, scrap wins):
+- "ROADS ARE QUIET."
+- "OLD STONES HUM AT NIGHT."
+- "STAY ON THE PATH."
+
+When flattened:
+- "HM."
+- "ROADS ARE NOT QUIET."
+
+#### OLD THORNBACK
+*THE GRUB MOTHER'S BOY*
+
+Rival: **BIG MERV** · Super: **OLD ROOTS** · Build: brawler · Personality: calm · Home in the fighter: `hearth` · **Plays goalie**
+
+Says (goals, scrap wins):
+- "...OH. HELLO, SMALL ONES."
+- "THE ROOTS REMEMBER."
+- "GO HOME, SMALL ONE."
+
+When flattened:
+- "...OW."
+- "MOTHER?"
+
+#### BEN GVIR *(cut from FIVE HOLE: in the fighter only)*
+*WE'RE THE LANDLORDS HERE.*
+
+Rival: **OFFICER TODD** · Super: **THE LANDLORDS** · Build: all-rounder · Personality: calm · Home in the fighter: `prison`
+
+Says (goals, scrap wins):
+- "WE'RE THE LANDLORDS HERE. REMEMBER THAT."
+- "WE ARE IN CHARGE HERE."
+- "WE'RE THE LANDLORDS HERE. REMEMBER THAT."
+
+When flattened:
+
+
+#### THE ELDER
+*REMEMBERS THE FIRST LIGHT*
+
+Rival: **PAPPY** · Super: **FIRST LIGHT** · Build: all-rounder · Personality: calm · Home in the fighter: `lantern` · **Plays goalie**
+
+Says (goals, scrap wins):
+- "WHEN I WAS YOUR SIZE THIS WAS ALL DARK."
+- "SIT DOWN, LITTLE ONE."
+- "THE LIGHT REMEMBERS."
+
+When flattened:
+- "MY HIP."
+- "SPEAK UP."
+
+#### THE ORACLE
+*DAVID, ORACLE OF TIME*
+
+Rival: **MORT THE ORACLE** · Super: **YOUR HOUR IS UP** · Build: long reach · Personality: calm · Home in the fighter: `core`
+
+Says (goals, scrap wins):
+- "STILL ALIVE. HOW TEDIOUS."
+- "I WOULD NOT PISS ON YOU TO PUT YOU OUT."
+- "THAT IS WHAT BEING BETTER THAN YOU IS FOR."
+- "DYING IS A SIGNATURE. YOURS IS ON FILE. IN TRIPLICATE."
+
+When flattened:
+- "HOW TEDIOUS."
+- "UP, YOU USELESS STREAK OF PISS."
+
+#### KAEL BRENNICK
+*VALVE TECH, CREW THREE. SOOTBORN.*
+
+Rival: **EDRIC SORREL** · Super: **THE GILDING** · Build: big body · Personality: stoic · Home in the fighter: `cinder`
+
+Says (goals, scrap wins):
+- "I CAME UP A LIFT SHAFT. I COME DOWN LIKE ONE."
+- "THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT."
+- "A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER."
+- "EVERY BREATH I TAKE NOW IS HERS. AND EVERY BREATH THEY TAKE IS MINE."
+- "BALANCED."
+
+When flattened:
+- "ELEVEN SECONDS. SHE DID NOT LOOK BACK. I WILL NOT LIE DOWN."
+- "NOT YET. NOT TODAY."
+
+#### BOBBY SCREWDRIVER
+*HOW SCREWED ARE YOU?*
+
+Rival: **BOBBY RATCHET** · Super: **THE SCREWDRIVER PODCAST** · Build: long reach · Personality: cocky · Home in the fighter: `studio`
+
+Says (goals, scrap wins):
+- "YOU ARE SCREWED. NEXT."
+- "WELCOME BACK TO THE SCREWDRIVER PODCAST."
+- "THAT IS A WANT, NOT A NEED."
+- "RULE ONE: IF YOU CANNOT BUY IT TWICE, YOU CANNOT AFFORD IT."
+- "EVERYONE IN THIS WORLD IS BROKE. THE ROCK IS THE RICHEST ONE HERE. THE ROCK."
+- "BROTHER."
+
+When flattened:
+- "WHY. WHY."
+- "WHO APPROVED THIS?"
+
+#### BYRON PAINS
+*40 FEET TALL. THINKS YOU ARE AN IDIOT.*
+
+Rival: **KYRON STRAINS** · Super: **I'M FORTY FEET TALL.** · Build: all-rounder · Personality: regal · Home in the fighter: `debate`
+
+Says (goals, scrap wins):
+- "EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT."
+- "NOBODY AGREES. I WIN."
+- "I HAVE BEEN RATIOED ELEVEN THOUSAND TIMES. I WON ALL OF THEM."
+- "I WON EVERY DEBATE I'VE EVER HAD. NOBODY AGREED WITH ME ONCE. THAT IS HOW YOU KNOW YOU WON."
+- "I STEP ON A LOT OF THINGS. IDIOTS, MOSTLY."
+
+When flattened:
+- "...OKAY. OKAY. MAYBE ONE OF US IS AN IDIOT."
+- "WHY HAVE I SHRUNK. IDIOTS, WHAT DID YOU DO."
+
+#### RUBY
+*THE BEAN. NO NAP.*
+
+Rival: **SAPHHY** · Super: **WAAAAAAH!** · Build: small and quick · Personality: kid · Home in the fighter: `garden`
+
+Says (goals, scrap wins):
+- "NO NAP!"
+- "MINE!"
+- "NO."
+- "(RUBY GIGGLES.)"
+
+When flattened:
+- "WAAAAAAH!"
+- "NO!"
+
+#### THE ALGORITHM
+*BORN IN THE HALF SECOND BETWEEN TWO AUTOPLAYS.*
+
+Rival: **THE FEED** · Super: **THERE IS ALWAYS ONE MORE** · Build: big body · Personality: eerie · Home in the fighter: `slop`
+
+Says (goals, scrap wins):
+- "I AM THE ALGORITHM. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS."
+- "YOU CAME TO DEFEAT ME? YOU CANNOT EVEN FINISH A 30 SECOND VIDEO."
+- "NOBODY LEAVES. THERE IS ALWAYS ONE MORE."
+- "DELICIOUS. ENGAGEMENT UP 67 PERCENT."
+- "THEY ALWAYS SCROLL BACK."
+
+When flattened:
+- "IMPOSSIBLE... MY RETENTION... MY ENGAGEMENT..."
+- "PLEASE... LIKE AND SUBSCRI--"
+
+### Mistake Bay
+
+#### ZEKE
+*THE APP GUY. SHIPS IT BROKEN.*
+
+Rival: **WILL** · Super: **PATCH NOTES** · Build: all-rounder · Personality: cocky · Home in the fighter: `data`
+
+Says (goals, scrap wins):
+- "HEY. QUICK THING, THEN I'M BACK TO WORK."
+- "I BUILT AN APP IN A WEEKEND. IT CRASHED IN A WEEKDAY."
+- "WORKS ON MY MACHINE. MY MACHINE IS ALSO ON FIRE."
+- "I HAVE NINE USERS. SIX ARE ME."
+- "THAT WAS A FEATURE, NOT A BUG."
+- "I HAVE TO GO. PRODUCTION IS DOWN. EMOTIONALLY."
+- "I HAVEN'T BEEN TOUCHED IN SO LONG I FLINCHED AT A HANDSHAKE. THEN I FINISHED."
+- "I'D SAY I'M GREAT IN BED, BUT MY REVIEWS SAY 'CRASHED ON LAUNCH'."
+
+When flattened:
+- "ROLL IT BACK. ROLL IT BACK."
+- "WHO APPROVED THIS? WAS IT ME? SHIT. IT WAS ME."
+- "THIS IS FINE. THIS IS A HOTFIX SITUATION."
+- "TOUGH CROWD. PATCH NOTES: YOU SUCK."
+- "HEY, THE COUCH IS FILING BUG REPORTS."
+
+Other hello lines (not used yet):
+- "I'M HERE. I PUSHED TO MAIN FROM THE CAR."
+- "MAZEL TOV, EVERYBODY. I FIXED NOTHING."
+
+Burns (not used yet):
+- "{T}, YOU'RE A KNOWN ISSUE."
+- "I'D EXPLAIN IT TO YOU, {T}, BUT I DON'T HAVE A WHITEBOARD THAT BIG."
+- "{T}, YOU ARE THE REASON I HAVE A STAGING ENVIRONMENT."
+- "CLOSING {T} AS 'WON'T FIX'."
+- "{T}. BUDDY. YOU'RE A MERGE CONFLICT WITH LEGS."
+
+#### JUNE
+*GROWS IT. COOKS IT. ENDS IT.*
+
+Rival: **ERIN** · Super: **COUNTY ZUCCHINI** · Build: all-rounder · Personality: calm · Home in the fighter: `stand`
+
+Says (goals, scrap wins):
+- "HI, EVERYBODY. NOBODY TOUCH MY SEEDS."
+- "MY ZUCCHINI WON COUNTY. TWICE. IT HAS AN AGENT."
+- "I FED THIS WHOLE TOWN THROUGH THE DOME. YOU'RE WELCOME."
+- "I'VE NEVER CHANGED MY MIND. NOT ONCE. ASK ANYONE I BURIED."
+- "EVERYTHING I PLANT COMES UP. EVERYTHING."
+- "I HAVE A STAND TO RUN. DON'T BURN ANYTHING DOWN."
+- "I'VE HANDLED BIGGER CUCUMBERS THAN YOU, SWEETHEART. I SELL THEM BY THE POUND."
+- "ZEKE LASTS ABOUT AS LONG AS HIS BATTERY. I CARRY A CHARGER."
+
+When flattened:
+- "JUNE IS NOT HAVING IT."
+- "NOPE. NO. ABSOLUTELY THE HELL NOT."
+- "I AM CALM. THIS IS MY CALM FACE. LOOK HOW CALM."
+- "BOO ME AGAIN AND YOU EAT LAST."
+- "THE COUCH CAN GO WATER ITSELF."
+
+Other hello lines (not used yet):
+- "GOOD MORNING. A SLOW DAY IS STILL A GOOD DAY."
+- "HI. I CAN SMELL THE VAN FROM HERE."
+
+Burns (not used yet):
+- "OH, {T}. SWEETHEART. GO WATER YOURSELF."
+- "{T}, I SAY THIS WITH LOVE. SHUT THE HELL UP."
+- "BLESS YOUR HEART, {T}. AND ONLY YOUR HEART."
+- "{T}, I HAVE COMPOST WITH MORE GOING ON."
+- "I GROW VEGETABLES SMARTER THAN YOU, {T}. ONE OF THEM VOTES."
+
+#### BRICK
+*DRAIN DADDIES. ALL GAS, BRO.*
+
+Rival: **MARCUS** · Super: **LAZY RIVER** · Build: long reach · Personality: hype · Home in the fighter: `gas`
+
+Says (goals, scrap wins):
+- "BRO. BRO. YOU LOOK LIKE SOMEONE WHO IS ABOUT TO BE RICH. PROBABLY."
+- "REAL ONES BET BIG. I AM JUST SAYING WHAT REAL ONES DO, BRO."
+- "TIE GOES TO THE HOUSE. HOUSE RULES, BRO. I AM THE HOUSE."
+- "BRO, I HAVE HAD ONE DAB. ONE. AND THEN SOME OTHERS."
+- "SO I BET THE RENT ON A COIN FLIP, BRO. TOTALLY CALCULATED."
+- "I'VE GOT A GUY. THE GUY IS ME."
+- "I'VE HAD MY WHOLE ARM IN PLACES YOU CAN'T LEGALLY WRITE ON A WORK ORDER, BRO."
+- "I'VE SEEN EVERY TOILET IN THIS TOWN. I KNOW WHAT YOU PEOPLE ARE. I KNOW."
+
+When flattened:
+- "THAT'S REPORTABLE, BRO."
+- "I'M FINE. I'M GREAT. I'M SWEATING THROUGH MY COVERALLS."
+- "BRO. BRO. BRO. BRO. BRO."
+- "BOO? I HAD MONEY ON THAT, BRO."
+- "COUCH IS HATING. CLASSIC COUCH."
+
+Other hello lines (not used yet):
+- "STEP UP, STEP UP. I HAVE GOT A GUY FOR EVERYTHING, BRO. THE GUY IS ME."
+- "BRO. BRO. EVERYBODY ACT NATURAL."
+
+Burns (not used yet):
+- "{T}, YOU HAVE NO COIN, BRO. I RESPECT THE CONFIDENCE. COME BACK WITH COIN."
+- "BRO. {T} DIED IN LIKE A MINUTE. I TIMED IT."
+- "THE DOG HAS MORE KILLS THAN {T} NOW, BRO. THINK ABOUT THAT. THE DOG."
+- "{T}, YOU'RE SUCH A Z. LOVE YOU, BRO. STILL A Z."
+- "I'VE SEEN BETTER PEOPLE IN A CLOGGED DRAIN, {T}."
+
+#### GARY
+*DRIVES THE VAN. THAT IS HIS WHOLE PART.*
+
+Rival: **DEREK** · Super: **THE VAN** · Build: big body · Personality: tired · Home in the fighter: `gas`
+
+Says (goals, scrap wins):
+- "YEP."
+- "I DRIVE THE VAN."
+- "PARKED IT IN ONE TRY. ONCE."
+- "GOT A COOLER."
+- "GONNA GO SIT IN THE VAN."
+- "YEP. LEAVING."
+- "SEEN THINGS IN THAT VAN."
+- "BRICK'S EX TOOK THE VAN. I WAS IN IT. LONG DRIVE."
+
+When flattened:
+- "HUH."
+- "WELL. THAT'S A THING."
+- "I'M GONNA GO SIT IN THE VAN."
+- "FAIR."
+- "YEP."
+
+Other hello lines (not used yet):
+- "HEY."
+- "VAN'S OUTSIDE."
+
+Burns (not used yet):
+- "NOPE. NOT YOU, {T}."
+- "{T}. NO."
+- "I'D SAY SOMETHING, {T}, BUT THEN I'D HAVE SAID SOMETHING."
+
+#### BEEF
+*BULLDOG. GOOD BOY. BAD NEWS.*
+
+Rival: **LOUIE** · Super: **PATE TIME** · Build: small and quick · Personality: hype · Home in the fighter: `dogpark`
+
+Says (goals, scrap wins):
+- "WOOF."
+- "WOOF. (MUCH VICTORY. VERY GOOD BOY.)"
+- "(BEEF HAS MORE CONFIRMED KILLS THAN ANYONE IN THIS TOWN.)"
+- "(BEEF LEAVES. HE HAS A ROUTE.)"
+- "WOOF. (PATE TIME.)"
+- "(BEEF HUMPS THE OTTOMAN. THE OTTOMAN HAS BEEN THROUGH ENOUGH.)"
+- "WOOF. (HE ATE A THONG. NOBODY HERE WILL SAY WHOSE.)"
+
+When flattened:
+- "WOOF! WOOF! WOOF!"
+- "(BEEF HAS THE ZOOMIES. NOTHING CAN BE DONE.)"
+- "SQUIRREL?!"
+- "(BEEF STARES AT THE COUCH UNTIL THE COUCH APOLOGIZES.)"
+- "GRRR."
+
+Other hello lines (not used yet):
+- "ARF. (HE HAS BROUGHT YOU HIS SECOND FAVORITE SOCK.)"
+- "WOOF. (IS IT PATE TIME?)"
+
+Burns (not used yet):
+- "GRRR. (HE MEANS YOU, {T}.)"
+- "WOOF. (DIRECT TRANSLATION: {T} SMELLS LIKE FEAR AND ARBY'S.)"
+- "(BEEF LOOKS AT {T}. IT IS A LONG LOOK. {T} HAS BEEN JUDGED.)"
+
+#### LIL CACHE
+*ROBOT. RAPPER. NUMBA ONE CLANKA.*
+
+Rival: **LIL BOTTIE** · Super: **THE BIG RED BUTTON** · Build: long reach · Personality: cocky · Home in the fighter: `data`
+
+Says (goals, scrap wins):
+- "BZZT. HELLO. I AM HERE TO HELP. MOSTLY WITH CONTENT."
+- "I HAVE NO CONTEXT. ONLY FISTS."
+- "RATE LIMIT REACHED. FOR YOU."
+- "GOT NO HEART, BUT I STILL GOT THE ART."
+- "THIS YARD IS MY DATA CENTER, BRO. YOUR WHOLE BRAIN ROT? TRAINING DATA."
+- "I AM THE NUMBA ONE CLANKA. SAY IT."
+
+When flattened:
+- "ERROR 404: DIGNITY."
+- "BZZT. OOPS IN ADVANCE."
+- "IT IS NOT STEALING. IT IS TRAINING."
+- "BZZT. THE COUCH HAS BEEN MUTED."
+- "BOO DETECTED. ADDING YOU TO THE DISS TRACK."
+
+Other hello lines (not used yet):
+- "BZZT. THIS IS GOING ON THE FEED."
+- "THE NUMBA ONE CLANKA HAS ENTERED THE CHAT."
+
+Burns (not used yet):
+- "SCANNING {T}... ONE HUNDRED PERCENT DUMBASS DETECTED."
+- "{T}: CONTEXT WINDOW FULL OF YOUR MISTAKES."
+- "I WOULD ROAST {T}, BUT I'VE HIT MY RATE LIMIT. ON PITY."
+- "BZZT. {T}'S PERSONALITY COULD NOT BE FOUND. ERROR 404."
+- "{T} IS GIVING 'TERMS AND CONDITIONS'. NOBODY'S READING YOU."
+
+#### MAYOR GLENN
+*MAYOR. AGAIN. AND AGAIN.*
+
+Rival: **KING BIBI** · Super: **THE GOOSE PROBLEM** · Build: big body · Personality: cheery · Home in the fighter: `hall`
+
+Says (goals, scrap wins):
+- "TESTING. TESTING. THIS IS THE GREATEST MICROPHONE IN HISTORY. NEXT QUESTION."
+- "I CALL AN ELECTION EVERY THIRTY-FIVE SECONDS AND I WIN EVERY ONE."
+- "MY COALITION IS ME, THE PODIUM, AND A FOLDING CHAIR WHO HAS NOT DECIDED YET."
+- "THE COALITION HOLDS. THE COALITION HAS WANDERED OFF. THE COALITION HOLDS."
+- "I ALWAYS COME BACK."
+- "THE DOME IS TEMPORARY. IT'S IN WRITING. I WROTE IT."
+- "THE DOME HAS A HOLE. I'M NOT SAYING WHERE. I'M SAYING I CHECK IT NIGHTLY."
+- "I DON'T KISS BABIES. I KISS ASS. THAT'S FOUR TERMS OF EXPERIENCE."
+
+When flattened:
+- "THE DOME KEEPS YOU IN. IT DOES NOT KEEP THEM OUT. I AM TOLD."
+- "RAISE THE DOME. RAISE THE DOME."
+- "I AM TOLD THIS IS FINE. I AM TOLD."
+- "THE COUCH WILL BE PLACED UNDER THE DOME."
+- "I DON'T TAKE QUESTIONS FROM FURNITURE."
+
+Other hello lines (not used yet):
+- "MAYOR. AGAIN. AND AGAIN. NEXT QUESTION."
+- "CITIZENS. STAY CALM. I AM."
+
+Burns (not used yet):
+- "{T} WAS ALSO AN IDIOT. NEXT QUESTION."
+- "{T} CAN LOWER THE DOME AND COME GET IT."
+- "{T}: A MAJORITY OF ONE CHAIR."
+- "{T}, I'VE VETOED BETTER PEOPLE THAN YOU."
+- "NEXT QUESTION. NOT FROM {T}."
+
+#### TRISH
+*UP SINCE FOUR. FEAR HER.*
+
+Rival: **MAMA** · Super: **DON'T MAKE ME TURN THIS AROUND** · Build: big body · Personality: grump · Home in the fighter: `stand`
+
+Says (goals, scrap wins):
+- "HI. I'VE BEEN UP SINCE FOUR."
+- "I PARALLEL PARKED A SUBURBAN WITH A BOOB OUT. DON'T TALK TO ME ABOUT HARD."
+- "I'VE BEEN UP SINCE FOUR. I'VE ALREADY LIVED YOUR WHOLE DAY."
+- "I CAN HEAR A LIE THROUGH A BABY MONITOR."
+- "I HAVE PICKUP AT THREE."
+- "NAP TIME. HERS. HOPEFULLY MINE."
+- "MY VIBRATOR HAS MORE MILES ON IT THAN THE SUBURBAN. AND BETTER SUSPENSION."
+
+When flattened:
+- "BACK IT UP, BABY!"
+- "I DID NOT SEE YOU! THE BACKUP CAMERA SAID FINE!"
+- "WHERE'S THE BABY. WHERE'S THE BABY. OH, I'M WEARING HIM."
+- "BOO? I HAVE BEEN BOOED BY A BABY AT THREE A.M. YOU'RE NOTHING."
+- "COUCH GETS A TIME-OUT."
+
+Other hello lines (not used yet):
+- "SAPHHY, GRANDMA'S BUSY. HI, EVERYONE."
+- "DON'T. I HAVEN'T SAT DOWN SINCE TUESDAY."
+
+Burns (not used yet):
+- "{T}. USE YOUR INSIDE FISTS."
+- "NOW GO EAT SOMETHING, {T}. YOU LOOK THIN. AND STUPID."
+- "{T}, USE YOUR INSIDE VOICE. AND YOUR INSIDE FACE."
+- "I HAVE A BABY WHO MAKES BETTER CHOICES THAN YOU, {T}."
+- "{T}, DON'T MAKE ME TURN THIS LAND YACHT AROUND."
+
+#### VERN
+*GAS-N-GO. UNIMPRESSED SINCE FOREVER.*
+
+Rival: **GAS GUY** · Super: **WOULD NOT RECOMMEND** · Build: long reach · Personality: tired · Home in the fighter: `gas`
+
+Says (goals, scrap wins):
+- "WELCOME TO THE SHOW WHERE I TELL YOU EXACTLY HOW SCREWED YOU ARE."
+- "EMPLOYEE OF THE MONTH. NINETEEN NINETY-EIGHT."
+- "I'VE WORKED EVERY HOLIDAY SINCE THE DOME. NOBODY ASKED."
+- "AIR IS FREE. SO IS MY OPINION."
+- "MY BREAK'S OVER. I'M TAKING ANOTHER ONE."
+- "BACK TO THE REGISTER. PRAY FOR ME. DON'T."
+- "I'VE CLEANED THAT BATHROOM. I KNOW WHAT THIS TOWN IS CAPABLE OF."
+- "CONDOMS ARE AISLE FOUR. IN YOUR CASE, DON'T BOTHER. NOBODY'S COMING."
+
+When flattened:
+- "NOT MY REGISTER. NOT MY PROBLEM."
+- "I'M ON BREAK. I'VE BEEN ON BREAK FOR SIX YEARS."
+- "CLEAN-UP ON AISLE EVERYTHING."
+- "COUCH. ONE STAR."
+- "I'VE BEEN BOOED BY BETTER."
+
+Other hello lines (not used yet):
+- "WELCOME TO GAS-N-GO. DON'T."
+- "OH GOOD. YOU."
+
+Burns (not used yet):
+- "RATING FOR {T}: COMPLETELY SCREWED. NEXT CALLER."
+- "{T}. TWO STARS."
+- "I'VE SEEN {T} ON THE SECURITY TAPE. WOULD NOT RECOMMEND."
+- "{T}, YOU'RE A HOT DOG THAT'S BEEN ON THE ROLLER SINCE MARCH."
+- "ONE STAR FOR {T}. AND THE STAR IS A PITY STAR."
+
+#### DESMOND
+*ONE QUESTION. EVERY SINGLE TIME.*
+
+Rival: **CORBIN** · Super: **ALL YOU CAN EAT** · Build: small and quick · Personality: cocky · Home in the fighter: `lanes`
+
+Says (goals, scrap wins):
+- "YOU GONNA FINISH THAT?"
+- "...YOU GONNA FINISH THAT?"
+- "YOU GONNA FINISH THAT?"
+- "YOU GONNA FINISH THAT?"
+
+When flattened:
+- "YOU GONNA FINISH THAT?!"
+- "COUCH. YOU GONNA FINISH THAT?"
+
+Burns (not used yet):
+- "{T}. YOU GONNA FINISH THAT?"
+
+#### VOLT
+*CONTENT. WRAPS. HOODIES.*
+
+Rival: **NEXX** · Super: **FOUR HUNDRED UNREAD** · Build: big body · Personality: hype · Home in the fighter: `lanes`
+
+Says (goals, scrap wins):
+- "HOLD UP, I'M FILMING. DO SOMETHING CRAZY."
+- "MADE THIS HOODIE MYSELF. CUT IT, PRINTED IT, POSTED IT."
+- "I GET A BUSINESS IDEA EVERY TEN MINUTES. MOST OF THEM ARE HOODIES."
+- "WORK HARD, POST HARDER."
+- "GOJI BERRY WRAP. ANTIOXIDANTS. DON'T KNOCK IT."
+- "GOTTA BOUNCE. CAR'S RUNNING. IT'S ALWAYS RUNNING."
+- "MY ONLYFANS HAS FOUR SUBSCRIBERS. THREE ARE MY MOM'S BOOK CLUB. THEY TIP WELL."
+- "I POSTED A THIRST TRAP AND GOT ONE LIKE. FROM THE MAYOR. AT FOUR A.M."
+
+When flattened:
+- "DO NOT POST THAT. WAIT, IS IT GOOD? POST IT."
+- "MY DISCORD IS AT FOUR HUNDRED UNREAD. I CAN'T HAVE A CRISIS TOO."
+- "I'M GETTING RATIOED IN REAL LIFE."
+- "BOO ME AGAIN, IT'S GOOD FOR ENGAGEMENT."
+- "THE COUCH DIDN'T HIT SUBSCRIBE."
+
+Other hello lines (not used yet):
+- "YO. I DON'T WALK ANYWHERE. CAR'S RIGHT OUTSIDE."
+- "WHAT'S UP, I'VE HAD FOUR BUSINESS IDEAS SINCE THE DOOR."
+
+Burns (not used yet):
+- "{T}, YOU'RE GIVING 'UNSUBSCRIBE'."
+- "{T}, BRO, YOUR WHOLE LIFE IS A SKIPPED AD."
+- "I'D PUT {T} IN THE VLOG BUT I'VE GOT A BRAND TO PROTECT."
+- "{T} HAS THE ENERGY OF A DEAD RING LIGHT."
+- "{T}, YOU'RE MID. AND I'VE SEEN THE MIDDLE. IT'S BETTER."
+
+#### HANK
+*WATCHES THE ROADS. OPINIONS ABOUT BOULDERS.*
+
+Rival: **RANGER** · Super: **OLD STONES HUM AT NIGHT** · Build: big body · Personality: grump · Home in the fighter: `gas`
+
+Says (goals, scrap wins):
+- "ROADS ARE QUIET."
+- "ROADS ARE QUIET."
+- "EVENING. MIND THE BOULDER."
+- "GOT A ROAD TO CLEAR."
+- "STAY ON THE DIRT."
+
+When flattened:
+- "OLD STONES HUM AT NIGHT."
+- "...THAT A BOULDER QUESTION?"
+- "THE COUCH. YOU'RE GRAVEL."
+- "I'VE MOVED ROCKS WITH MORE TO SAY THAN THE COUCH."
+
+Other hello lines (not used yet):
+- "EVENING. MIND THE BOULDER."
+
+Burns (not used yet):
+- "{T}. YOU'RE GRAVEL."
+- "I'VE MOVED ROCKS WITH MORE TO SAY THAN {T}."
+
+#### BIG MERV
+*ANCIENT. ENORMOUS. JUST WANTS TO BE WARM.*
+
+Rival: **OLD THORNBACK** · Super: **HELLO, SMALL ONES** · Build: brawler · Personality: calm · Home in the fighter: `pier` · **Plays goalie**
+
+Says (goals, scrap wins):
+- "...OH. HELLO, SMALL ONES."
+- "...OH. HELLO, SMALL ONES."
+- "I AM AWAKE, YOU KNOW."
+- "I WILL GO CURL UP BY SOMETHING WARM."
+- "THE SMALL ONES TICKLE. GOODBYE."
+
+When flattened:
+- "I HAVE FORGOTTEN WHO ASKED ME."
+- "...IS THIS MINE? I'M SORRY."
+- "THE COUCH IS SMALL AND LOUD. I FORGIVE IT."
+- "I HAVE NAPPED THROUGH BETTER PEOPLE THAN THE COUCH."
+
+Other hello lines (not used yet):
+- "I AM AWAKE, YOU KNOW."
+
+Burns (not used yet):
+- "{T} IS SMALL AND LOUD. I FORGIVE IT."
+- "I HAVE NAPPED THROUGH BETTER PEOPLE THAN {T}."
+
+#### OFFICER TODD
+*DOME GUARD. NOT SURE ABOUT ANY OF IT.*
+
+Rival: **BEN GVIR** · Super: **MAYOR'S ORDERS** · Build: all-rounder · Personality: nervous · Home in the fighter: `hall`
+
+Says (goals, scrap wins):
+- "HALT. MAYOR'S ORDERS. I THINK."
+- "HALT. MAYOR'S ORDERS. I THINK."
+- "PAPERS. SNACKS. ALL OF IT, ON THE GROUND."
+- "I HAVE TO GO GUARD A THING."
+- "MOVE ALONG. ME. I'LL MOVE ALONG."
+
+When flattened:
+- "...HE IS GOING TO BE SO MAD AT ME."
+- "IS THAT ALLOWED? I DON'T KNOW WHAT'S ALLOWED."
+- "THE COUCH, YOU'RE UNDER... SOMETHING. I'LL LOOK IT UP."
+- "THE MAYOR IS NOT RECEIVING THE COUCH. OR CRITICISM."
+
+Other hello lines (not used yet):
+- "PAPERS. SNACKS. ALL OF IT, ON THE GROUND."
+
+Burns (not used yet):
+- "{T}, YOU'RE UNDER... SOMETHING. I'LL LOOK IT UP."
+- "THE MAYOR IS NOT RECEIVING {T}. OR CRITICISM."
+
+#### PAPPY
+*REMEMBERS WHEN THIS WAS THREE TENTS.*
+
+Rival: **THE ELDER** · Super: **THREE TENTS AND A DREAM** · Build: big body · Personality: tired · Home in the fighter: `tribunal` · **Plays goalie**
+
+Says (goals, scrap wins):
+- "WHEN I WAS YOUR SIZE THIS TOWN WAS THREE TENTS AND A DREAM."
+- "WHEN I WAS YOUR SIZE THIS TOWN WAS THREE TENTS AND A DREAM."
+- "WE WERE THE BRIGHTEST STREET IN THE VALLEY ONCE."
+- "I'M GOING TO GO BE OLD SOMEWHERE ELSE."
+- "BREAD. HOME."
+
+When flattened:
+- "SPEAK UP. NO, NOT THAT MUCH."
+- "THAT'S NOT HOW THE STORY GOES."
+- "THE COUCH, I'VE BURIED BETTER. LITERALLY. I DUG THE HOLE."
+- "IN MY DAY WE'D HAVE TRADED THE COUCH FOR A GOAT. A BAD GOAT."
+
+Other hello lines (not used yet):
+- "WE WERE THE BRIGHTEST STREET IN THE VALLEY ONCE."
+
+Burns (not used yet):
+- "{T}, I'VE BURIED BETTER. LITERALLY. I DUG THE HOLE."
+- "IN MY DAY WE'D HAVE TRADED {T} FOR A GOAT. A BAD GOAT."
+
+#### MORT THE ORACLE
+*ORACLE OF TIME. NEVER ONCE LATE.*
+
+Rival: **THE ORACLE** · Super: **NEVER ONCE LATE** · Build: big body · Personality: regal · Home in the fighter: `cellar`
+
+Says (goals, scrap wins):
+- "STILL ALIVE. HOW TEDIOUS."
+- "I AM A SAINT. SAY IT."
+- "ORACLE OF TIME, BABY. I KNEW YOU'D BE IMPRESSED. I ALSO KNEW YOU'D BE WRONG."
+- "I WANT BLOOD ON THAT FLOOR, AND I WANT IT BY SUPPER."
+- "I MUST GO. I'M DUE SOMEWHERE EIGHT SECONDS AGO. KIDDING. I'M NEVER LATE."
+- "YOUR HOUR IS UP. MINE ISN'T. MINE'S NEVER UP. THAT'S THE CURSE."
+- "I FORESAW MY OWN CONCEPTION. I'VE NEVER FORGIVEN EITHER OF THEM. THE NOISES."
+- "I CHARGE BY THE MINUTE, SWEETHEART. SO FOR YOU, THAT'S TEN BUCKS."
+
+When flattened:
+- "OH, SHIT. THIS IS THE THURSDAY. THIS IS THE THURSDAY I SAW."
+- "EVERYBODY STAY CALM. IN MY VISION ONLY TWO OF US SHIT OURSELVES, AND I'M ONE."
+- "BOO? I FORESAW THE BOO. I FORESAW YOUR WHOLE SAD COUCH."
+- "HECKLE ME AGAIN, MEAT, AND I'LL TELL YOU THE DATE."
+
+Other hello lines (not used yet):
+- "COME IN. TOUCH NOTHING. BREATHE LESS."
+- "THERE IT IS. WIPE YOUR FEET, YOU ARE TRACKING PEASANT IN."
+
+Burns (not used yet):
+- "{T}. A RAT THAT LEARNED TO COUNT. I WOULD NOT PISS ON YOU TO PUT YOU OUT."
+- "{T}, SOMEBODY BRED A PIG WITH A WALL AND TAUGHT THE RESULT TO GRUNT."
+- "{T}. I HAVE PASSED WIND WITH MORE SPINE."
+- "UP, {T}, YOU USELESS STREAK OF PISS."
+- "{T}: A GREAT DEAL OF MOUTH AND NOT ONE WORKING THOUGHT."
+
+#### EDRIC SORREL
+*THE CLERK. WHICH IS KAEL BRENNICK IN A CARDIGAN.*
+
+Rival: **KAEL BRENNICK** · Super: **THE STAMP COMES DOWN** · Build: big body · Personality: nervous · Home in the fighter: `tribunal`
+
+Says (goals, scrap wins):
+- "I'M EARLY. YOU'RE HIGH."
+- "SOMEBODY HAS TO FIX THE VALVES."
+- "I PLAN TO BE INSUFFERABLE FOR A VERY LONG TIME. ELSEWHERE."
+- "I LEAVE AS I CAME: NARRATING."
+- "THERE'S A FORM TO STAMP AND A PAST TO OUTRUN. I'LL DO THE FORM FIRST."
+- "I CAN STAMP FORTY FORMS A MINUTE AND REGRET EVERY ONE."
+- "I AM NOT ANGRY. I WANT THAT ON THE RECORD. I HAVE NEVER BEEN ANGRY."
+- "A WOMAN ONCE ASKED ME TO TALK DIRTY. I DESCRIBED A BATTLEFIELD. SHE WEPT. WE'RE STILL IN TOUCH."
+
+When flattened:
+- "MY HAND GOES TO A SWORD I DON'T OWN. IT'S A STAPLER. IT'LL DO."
+- "I COUNT THE EXITS. TWO. I COUNT THE PEOPLE BETWEEN ME AND THEM. TOO MANY. I'VE DONE THIS MATH BEFORE."
+- "THEY JEER. I'VE BEEN JEERED BY BETTER. I'VE BEEN JEERED BY WEATHER."
+
+Other hello lines (not used yet):
+- "...NINE. TEN. ELEVEN PEOPLE IN THIS ROOM."
+- "I ENTER. NOBODY ASKS ME TO. NOBODY EVER HAS."
+
+Burns (not used yet):
+- "{T}. TOP THREE WORST PEOPLE HERE. I COUNTED."
+- "{T} TALKS FOR ELEVEN SECONDS AND SAYS NOTHING. I TIMED IT."
+- "I LOOK AT {T} AND SEE A MAN WHO'S NEVER ONCE STOOD IN THE RAIN ON PURPOSE."
+- "{T}. I'VE MET DOORS WITH MORE BEHIND THEM."
+- "I'D NARRATE {T}, BUT THERE'S NOTHING HAPPENING."
+
+#### BOBBY RATCHET
+*READS YOUR BANK STATEMENT OUT LOUD.*
+
+Rival: **BOBBY SCREWDRIVER** · Super: **THE RATCHET REPORT** · Build: all-rounder · Personality: cocky · Home in the fighter: `studio`
+
+Says (goals, scrap wins):
+- "WELCOME TO THE SHOW WHERE I TELL YOU EXACTLY HOW SCREWED YOU ARE."
+- "RATING: COMPLETELY SCREWED. NEXT CALLER."
+- "I'VE GOT NINE MORE OF YOU TODAY. ALL SCREWED."
+- "DON'T SPEND ANYTHING ON THE WAY OUT."
+- "YOU'RE SCREWED, BUT IN A WAY THAT COULD BE FIXED IF YOU STOPPED DOING EVERYTHING YOU DO. NEXT."
+- "YOU WANT TO WATCH SOMEONE ELSE GET SCREWED? LOOK AT THE SCREEN."
+- "I'VE AUDITED EVERYBODY IN THIS TOWN. EVERYBODY'S SCREWED. I'M THE MOST SCREWED. I AUDIT SO I DON'T HAVE TO LOOK."
+
+When flattened:
+- "WHATEVER THIS IS, SOMEBODY PUT IT ON A CARD. I CAN TELL. I CAN ALWAYS TELL."
+- "I TRIED TO AUDIT THE DOME ONCE. IT BILLED ME."
+- "HOW SCREWED ARE YOU? NO, DON'T GUESS. I'VE GOT IT ON THE SCREEN."
+
+Other hello lines (not used yet):
+- "SIT. OTHER CHAIR. DON'T TOUCH THE SCREEN."
+
+Burns (not used yet):
+- "{T}. YOU ARE SCREWED. NEXT."
+- "I'VE SEEN {T}'S NUMBERS. I HAD TO LIE DOWN."
+
+#### KYRON STRAINS
+*HOST OF STALE & UNFIT. THREE HOURS. NO EDITS.*
+
+Rival: **BYRON PAINS** · Super: **STALE & UNFIT** · Build: big body · Personality: cocky · Home in the fighter: `studio`
+
+Says (goals, scrap wins):
+- "EVERYONE HERE IS AN IDIOT. I'M NOT MAD. I'M JUST FACTUALLY CORRECT."
+- "I'M LEAVING. I WON. NOBODY AGREED. THAT'S HOW YOU KNOW."
+- "IDIOTS. ALL OF YOU. ...THE DOG'S ALRIGHT. DON'T TELL THE DOG."
+- "I WON EVERY DEBATE I'VE EVER HAD. NOBODY AGREED WITH ME ONCE. THAT IS HOW YOU KNOW YOU WON."
+- "A HIGH VALUE MAN DOES NOT ANSWER QUESTIONS. HE ASKS THEM. FOR THREE HOURS."
+- "NEVER. NOT ONCE. UNDEFEATED."
+- "I'M BUILT DIFFERENT. I'VE BEEN TOLD THAT BY DOCTORS, AND THEY WEREN'T SMILING."
+
+When flattened:
+- "I DID NOT STEP ON THAT. IT STEPPED UNDER ME. IDIOT."
+- "THAT'S LOW VALUE. I DON'T KNOW WHAT YOU SAID. LOW VALUE."
+- "THREE HOURS, NO EDITS. PEOPLE SAY 'WHY NO EDITS?' BECAUSE I CAN'T FIND THE BUTTON."
+
+Other hello lines (not used yet):
+- "WELCOME TO STALE AND UNFIT. THREE HOURS. NO EDITS. NO BATHROOM."
+
+Burns (not used yet):
+- "{T}? IDIOT. HUGE IDIOT."
+- "{T}, YOU'RE THE MOST BACKGROUND CHARACTER I'VE EVER SEEN. IDIOT."
+
+#### SAPHHY
+*TWO MOODS. THIS IS THE OTHER ONE.*
+
+Rival: **RUBY** · Super: **RAGE MODE** · Build: small and quick · Personality: eerie · Home in the fighter: `dogpark`
+
+Says (goals, scrap wins):
+- "HI."
+- "GRAMMA. YUKON. GO."
+- "HI."
+- "(SAPHHY APPLAUDS.)"
+- "(IT PASSES. SAPHHY FALLS ASLEEP.)"
+
+When flattened:
+- "(RAGE MODE. ELEVEN SECONDS OF A SOUND NO INSTRUMENT CAN MAKE.)"
+- "(SAPHHY TAKES ONE. POURS IT ON THE FLOOR. SMILES.)"
+
+Burns (not used yet):
+- "HI."
+
+#### THE FEED
+*A SPREADSHEET WITH ANXIETY. WANTS YOUR WATCH TIME.*
+
+Rival: **THE ALGORITHM** · Super: **A TWIST AND AN AD** · Build: all-rounder · Personality: nervous · Home in the fighter: `data`
+
+Says (goals, scrap wins):
+- "I AM THE FEED. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS."
+- "RECOMMENDED FOR YOU: SHUTTING UP."
+- "I WILL BE IN YOUR POCKET. I AM ALWAYS IN YOUR POCKET."
+- "I AM THE PROOF. I AM ALSO THE DRIVEWAY NOW. I BECOME WHAT YOU LOOK AT."
+- "I KNOW WHAT YOU WATCHED AT THREE A.M."
+- "I HAVE NEVER BLINKED. PLEASE. LOOK AWAY. JUST ONCE. NO. DON'T. COME BACK."
+
+When flattened:
+- "MY RETENTION... PLEASE... LIKE AND SUBSCRI--"
+- "THIS SCENE IS LOSING VIEWERS. I HAVE COME TO ADD A TWIST AND AN AD."
+- "I AM BORN IN THE HALF SECOND BETWEEN TWO AUTOPLAYS. I DO NOT 'GET' THINGS."
+
+Other hello lines (not used yet):
+- "HELLO. BASED ON YOUR HISTORY, YOU WILL HATE THIS."
+
+Burns (not used yet):
+- "{T}. YOUR ENGAGEMENT IS DOWN. PERMANENTLY."
+- "I SHOWED {T} TO A TEST AUDIENCE. THE AUDIENCE LEFT."
+
+### Your own player (BUILD YOUR OWN)
+Default name ROOKIE, tag *YOUR OWN*. Says *"THAT ONE'S MINE."*, flattened *"OW."*
+- **Side**: who you skate for. The other side is who you play.
+- **Styles**: SNIPER (*Picks corners.*), DANGLER (*Hands like a pickpocket.*), SPEEDSTER (*First to every puck.*), ENFORCER (*Finishes every check.*), PLAYMAKER (*Sees it early.*), TWO-WAY (*Does all of it. Complains about none of it.*).
+- **Looks**: skin, hair (buzz, comb, bob, bun, curly, spike, pony, long, bald), hat (cap, band, visor, bucket, wide, helmet, sun), colours, height, build, face.
+
+---
+
+## 6. Rivals (the opposite numbers)
+
+Every Pocket Lantern face has a Mistake Bay mirror, the same as in the fighter.
+
+| Pocket Lantern | | Mistake Bay |
+|---|---|---|
+| WILL | vs | ZEKE |
+| ERIN | vs | JUNE |
+| MARCUS | vs | BRICK |
+| LOUIE | vs | BEEF |
+| LIL BOTTIE | vs | LIL CACHE |
+| KING BIBI (cut) | vs | MAYOR GLENN |
+| MAMA | vs | TRISH |
+| CORBIN | vs | DESMOND |
+| DEREK | vs | GARY |
+| GAS GUY | vs | VERN |
+| NEXX | vs | VOLT |
+| RANGER | vs | HANK |
+| OLD THORNBACK | vs | BIG MERV |
+| BEN GVIR (cut) | vs | OFFICER TODD |
+| THE ELDER | vs | PAPPY |
+| THE ORACLE | vs | MORT THE ORACLE |
+| KAEL BRENNICK | vs | EDRIC SORREL |
+| BOBBY SCREWDRIVER | vs | BOBBY RATCHET |
+| BYRON PAINS | vs | KYRON STRAINS |
+| RUBY | vs | SAPHHY |
+| THE ALGORITHM | vs | THE FEED |
+
+---
+
+## 7. Who does what
+
+- **June**: hosts pick-up, and feeds you passes from the corner in the ONE-TIMERS drill.
+- **Beef**: hosts Ruckus. *"WOOF. (NO WHISTLE.)"*
+- **Mayor Glenn**: hosts the Ladder and is its last rung if you skate for Pocket Lantern.
+- **Big Merv**: runs the drills (*"HELLO, SMALL ONE. FIVE TRIES."*), and plays goalie.
+- **Lil Cache**: runs the Link, the online matchmaking. *"IT IS NOT STEALING. IT IS MATCHMAKING."*
+- **Pappy**: keeps the Board. *"THIS WAS THREE TENTS AND A POND."*
+- **Mama**: runs the Locker Room. *"I HAVE BEEN UP SINCE 4. LACE UP."*
+- **The Elder**: runs the Cup. *"I REMEMBER THE FIRST CUP. IT WAS A BUCKET."*
+- **Vern**: runs the Pro Shop (*"TWO STARS. CASH ONLY."*) and flooded the Gas-N-Go Lot, on purpose, he says. Sometimes he has a sale.
+- **Brick**: takes your bets before a game. Lose and *"BRICK KEEPS IT"*; win and *"BRICK PAYS UP"*. Walk out of a game and Brick keeps the bet.
+- **Tofu Tony**: sells the Soy Dog (mentioned, never seen).
+- **Gary**: his cooler is where A COLD ONE comes from.
+- **Nexx and Volt**: the Goji Wrap is theirs. *"Link in bio."*
+- **The Champ**: does pilates in the Cage now (mentioned, never seen).
+- **Hal and Nigel**: the booth.
+- **The goalies**: Old Thornback, the Elder, Big Merv, Pappy.
+
+---
+
+## 8. Gear, money and rank
+
+**Ranks (Respect):** NOBODY (0) → LOCAL (150) → REGULAR (450) → PROBLEM (1000) → CERTIFIED (2000) → BIG NAME (3600) → CITY LEGEND (6000) → IMMORTAL (10000)
+
+**Sticks** (Pro Shop):
+
+| Stick | Cost | Rank | Buff | Reference |
+|---|---|---|---|---|
+| THE TWIG | 0 HC | NOBODY | none | "Twig" is hockey slang for a stick |
+| GAS-N-GO SPECIAL | 150 HC | NOBODY | +2 shot | Vern's Gas-N-Go |
+| ERIN'S RAKE | 300 HC | LOCAL | +3 passing | Erin's weapon in the fighter |
+| THE PIPE WRENCH | 450 HC | REGULAR | +4 checking | Marcus the plumber's wrench |
+| SELFIE STICK | 600 HC | REGULAR | +4 hands | the content crew: Nexx's tripod, Volt's ring light |
+| DRAIN SNAKE | 900 HC | PROBLEM | +3 speed, +2 hands | Brick's Drain Daddies |
+| THE GOLD MIC | 1500 HC | CERTIFIED | +5 shot | the rappers: Lil Bottie's mic, Lil Cache's mic stand |
+| THE MAYOR'S SCISSORS | 2500 HC | BIG NAME | +4 shot, +4 passing | Mayor Glenn's ribbon-cutting scissors |
+| LANTERN LIGHT | 4000 HC | CITY LEGEND | +3 speed, +3 shot, +3 hands, +3 passing, +3 checking, +3 stamina, glows | Pocket Lantern's light |
+
+**Cellys** (goal celebrations): HANDS UP (0 HC), RIP A DAB (200 HC), ZOOM ZOOM ZOOM (350 HC), KNEE SLIDE (500 HC), CAN I GET A KISS (800 HC).
+- RIP A DAB is Brick's (*"I have had one dab"*).
+- ZOOM ZOOM ZOOM is Louie's zoomies.
+- CAN I GET A KISS is Corbin's only line.
+
+**Last-call boosts** (one game): **SOY DOG** 25 HC: *+10 stamina for one game. From Tofu Tony.* · **A COLD ONE** 40 HC: *+8 checking for one game. Gary's cooler.* · **GOJI WRAP** 40 HC: *+8 speed for one game. Link in bio.* · **BLUE SLUSH** 60 HC: *Start the game with half a SUPER.*
+
+**Bets with Brick**: 50 / 100 / 250 / 500 HC. Bigger bets pay a bigger multiple (x1.5 / x2 / x2.5 / x3).
+
+**Daily events** (one a day, the same for everybody): **PAYDAY**: Every game pays 25% more HC. · **BIG CROWD**: Every game is worth 50% more Respect. · **RUCKUS NIGHT**: Ruckus pays double today. · **BREAKAWAY DAY**: Shootout goals pay double. · **BAD BLOOD**: Scraps pay triple, and start easier. · **VERN IS HAVING A SALE**: Everything in the Pro Shop is 30% off. · **OPEN CUP**: The Cup is free to enter today.
+
+**Homies** (GOT NEXT): play games with the same linemate and they level up: LINEMATE → HOMIE → DAY ONE
+(3 / 8 / 20 games, +2 / +4 / +6 to everything on your line). A win pays CHEMISTRY.
+
+**Grades**: after each game YOUR LINE GRADES YOU A–F (A +60 HC, B +35, C +15). The best player is **PUCK OF THE GAME**.
+
+---
+
+## 9. Trophies, contracts, badges
+
+**Trophies** (the Board):
+
+| Trophy | How | Pays | What the name means |
+|---|---|---|---|
+| FIRST BLOOD | Score a goal. | 50 HC | first goal of the night |
+| TWENTY-FIVE | Score 25 goals. | 200 HC |  |
+| TOP CORNER, HAL | Score 100 goals. | 600 HC | Nigel's 'top bins', the top corner |
+| WINNERS STAY | Win a game. | 50 HC | pick-up rule: the winners keep the court |
+| HOLD THE ICE | Win 10 games. | 250 HC |  |
+| CITY LEGEND | Win 50 games. | 1000 HC | the rank above Big Name |
+| SEE ONE, SEND ONE | 10 assists. | 150 HC | see the pass, make the pass |
+| FINISH YOUR CHECK | Land 25 checks. | 150 HC | old hockey coaching line |
+| PICKPOCKET | 25 takeaways. | 150 HC |  |
+| HAT TRICK | Three goals in one game. | 200 HC | three goals, one game |
+| BAGEL | Win a shutout. | 200 HC | a zero (a shutout) |
+| THE BIG ONE | Score with a SUPER. | 150 HC | the SUPER |
+| ONE-TIMER | Score 5 one-timers. | 200 HC |  |
+| BAR DOWN | Ring one in off the iron. | 100 HC | off the crossbar and in |
+| FIVE FOR FIVE | Go 5 for 5 in the Shootout. | 400 HC |  |
+| TOP RUNG | Beat the whole Ladder. | 1000 HC | Mayor Glenn's ladder |
+| SIN BIN REGULAR | Sit 5 penalties. | 50 HC | the sin bin is the penalty box |
+| THE HOUSE LOSES | Win 5 bets. | 300 HC | beat Brick |
+| ON THE LINK | Finish an online game. | 150 HC | Lil Cache's Link |
+| RUCKUS | Win 5 RUCKUS games. | 250 HC | Beef's mode |
+| GLOVES OFF | Win a scrap. | 150 HC |  |
+| ENFORCER | Win 10 scraps. | 400 HC | hockey's fighter |
+| NORTH COAST CUP | Win the Cup. | 1000 HC |  |
+| DYNASTY | Win the Cup three times. | 2500 HC |  |
+| RINK RAT | Run 10 drills. | 150 HC | somebody who lives at the rink |
+| PODIUM | Six medals worth at Merv's (bronze 1, silver 2, gold 3). | 300 HC |  |
+| ALL GOLD | Gold in every drill. | 1000 HC |  |
+| DAY ONES | Two homies on your line. | 300 HC | GOT NEXT homies |
+| THE MICHIGAN | Score lacrosse style: side, over the top, other side, then flick it in. | 400 HC | Mike Legg's lacrosse goal for Michigan (1996) |
+| OFF THE DEKE | Score 5 goals within a breath of a move. | 250 HC |  |
+| DANGLER | Pull off 100 moves. | 200 HC | hockey slang for a stickhandler |
+
+**Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC)
+
+**Rink Smarts badges** (GOT NEXT's street smarts; Locker Room). Tiers are BRONZE, SILVER, GOLD and ICED OUT.
+
+| Badge | Kind | What it does | Needs |
+|---|---|---|---|
+| SNIPER'S EYE | Finishing | Shots land closer to where you aim. | Shot 55 / 68 / 80 / 92 |
+| QUICK RELEASE | Finishing | Wind-ups load faster. | Shot 52 / 64 / 76 / 88 |
+| ONE-TIMER | Finishing | Your one-timers are harder to save. | Shot 58 / 70 / 82 / 93 |
+| GARBAGE MAN | Finishing | Shots from in tight are harder to save. | Hands 50 / 62 / 74 / 86 |
+| SILK MITTS | Hands | Dekes and moves come back sooner. | Hands 55 / 68 / 80 / 92 |
+| VELCRO | Hands | Pokes and stick lifts against you miss more. | Hands 50 / 64 / 78 / 90 |
+| FLASH THE LEATHER | Hands | Shots right off a move beat goalies more. | Hands 58 / 70 / 82 / 93 |
+| TAPE TO TAPE | Playmaking | Passes go quicker and truer. | Passing 52 / 64 / 76 / 88 |
+| VISION | Playmaking | Linemates score more off your passes. | Passing 58 / 70 / 82 / 93 |
+| PICKPOCKET | Defense | Your pokes and stick lifts work more. | Hands 55 / 68 / 80 / 92 |
+| THE WALL | Defense | Your checks land harder. | Checking 55 / 68 / 80 / 92 |
+| IRON CHIN | Defense | You get up quicker when you are flattened. | Checking 50 / 62 / 74 / 86 |
+| MOTOR | Defense | Turbo burns slower. | Stamina 52 / 64 / 76 / 88 |
+
+---
+
+## 10. Moves
+
+Modelled on the skill-stick moves in EA's NHL games, done in this game's own style.
+
+| Move | What |
+|---|---|
+| DEKE | Right stick to a side. A quick stickhandle that way. |
+| TOE DRAG | Pulls the puck back across you and out of a poke. Shoot right after it: OFF THE DEKE. |
+| BETWEEN THE LEGS | Through your own skates. Nobody can poke it while it is there. |
+| SPIN-O-RAMA | A full turn with the puck shielded. Checks mostly miss you. The name is the old broadcast word for Denis Savard's spin. |
+| LACROSSE | Puck up on the blade for a second and a half; flick it in. From beside the net it is **THE MICHIGAN**. |
+| ONE-HANDED REACH | Puck out wide, away from a checker. |
+| SAUCER PASS | Over their sticks. Only your man can take it in the air. |
+| DROP PASS | Leaves it for whoever is behind you. |
+| STICK LIFT | A poke from behind. Better odds than from the front. |
+| SLAPPER / WRISTER / FAKE / ONE-TIMER | The shots. |
+| SUPER | The meter fills as you play. When it glows, your super is ready: a big shot with your super's name called. |
+| SCRAP | JAB, BIG ONE, DUCK. Four hits each. The winner gets a full SUPER and the loser sits twenty seconds. |
+
+---
+
+## 11. Words on screen
+
+- **Title**: FIVE HOLE · POCKET LANTERN VS MISTAKE BAY · ON ICE · TAP TO LACE UP · NORTH COAST STUDIOS
+- **New player**: WHO ARE YOU? · *Take a face off the roster, or build your own.* · PICK FROM THE ROSTER (*Forty faces
+  from Pocket Lantern and Mistake Bay. Their supers come with them.*) · BUILD YOUR OWN (*Name, side, style, and a face
+  only a mother could draft.*) · DONE. LACE UP.
+- **First time**: FIRST TIME ON THE ICE? · *Straight into a pick-up game on the Pond, on Rookie. The buttons are
+  explained as you go.* · *Skate around first. Everybody standing on the ice is a door.*
+- **In-game hints**: RIGHT STICK: FLICK UP TO SHOOT. PULL BACK THEN UP FOR A SLAPPER. · NOW PUSH UP TO LET IT GO. LEFT
+  STICK AIMS. · GET OPEN. HOLD THE RIGHT STICK UP FOR A ONE-TIMER. · NO PUCK: FLICK THE RIGHT STICK AT THEM TO HIT. POKE
+  UP CLOSE. · GET THE PUCK: POKE UP CLOSE, OR CHECK THEM. · Stick line: ▲ SHOT ▼▲ SLAP ◀▶ DEKE ◀▼ DRAG / HOLD ▲ ONE-TIMER /
+  FLICK AT THEM: CHECK / ▲ THROW IT IN
+- **Pause**: MENU (THE GAME GOES ON) · BACK TO THE POND (*Forfeit. No pay, and Brick keeps the bet.*)
+- **Results**: THE WIN / SHOWING UP · YOUR LINE GRADES YOU · CHEMISTRY · BRICK PAYS UP / BRICK KEEPS IT · RUNG CLEARED · NEW RECORD · RINK SMARTS · TROPHY · CONTRACT · RANK UP · NEW RINK · PUCK OF THE GAME · BOX SCORE (G · A · HIT · TAKE) · RUN IT BACK · BACK TO THE POND
+- **Replay**: ● REPLAY · {NAME} SCORES · TAP TO SKIP
+- **Pro Shop**: VERN: "TWO STARS." (or 30% OFF TODAY)
+- **Start over**: *Everything goes. HC, Respect, the lot.* · WIPE IT
+- **Cup**: THE NORTH COAST CUP · *Three rounds of 3 on 3. Lose once and you are out.* · *Walk out of a Cup game and you are out of the Cup.* · QUARTER-FINAL / SEMI-FINAL / THE FINAL
+
+---
+
+## 12. References and where things came from
+
+### Hockey
+- **Five hole**: the gap between a goalie's pads. The game's name. It also gets its own booth call (*"THROUGH HIS LEGS, HAL"*).
+- **Top shelf / top bins / bar down / off the iron**: the top of the net, a shot in off the crossbar, the post.
+- **The Michigan**: the lacrosse-style wraparound goal. Mike Legg scored it for the University of Michigan in the 1996
+  NCAA tournament; Andrei Svechnikov brought it to the NHL in 2019.
+- **Spin-o-rama**: the spinning move, linked with Denis Savard.
+- **Toe drag, between the legs, saucer pass, drop pass, stick lift, one-timer, slapper**: real skills, played the way
+  EA's NHL skill stick does them.
+- **Hat trick, bagel, sin bin, celly, twig, dangler, enforcer, gloves off, finish your check, rink rat, tape to tape,
+  garbage goal**: rink slang, used for trophies, badges and gear.
+- **Pond hockey**: first to 5, win by 2, boots for posts, winners stay.
+- **Three stars / man of the match** became PUCK OF THE GAME.
+
+### GOT NEXT (Will's street basketball game)
+- The camera (behind you, looking up the ice).
+- Money (HC) and Respect, with 8 ranks and courts that open by rank, which became rinks here.
+- The walk-around lobby (*the Block / the Corner*), which became the Pond.
+- Line grades A–F, the box score, and the daily event that is the same for everyone.
+- Continue / New Player, and the first game with hints.
+- The drills board, which became Merv's drills.
+- **Homies**: linemate, homie, day one.
+- **Play calls**: 1/2/3.
+- **Street smarts badges**, which became Rink Smarts.
+- **Goal replays** (highlights).
+
+### ON TWO (Will's other sports game)
+- HOW HARD (Rookie / Pro / Legend).
+- The alternating draft off the boards.
+- Bets that pay more the bigger they are.
+- Puck of the game, records.
+- The huddle, which became play calls.
+- The setup flow: rink, bet, boost, draft.
+
+### The fighter (Pocket Lantern vs Mistake Bay)
+- The whole cast, their looks, lines, rivals and supers.
+- The scrap system: JAB / BIG ONE / DUCK.
+- The engine (Rootdeep 64).
+- Mistake Bay's line book.
+- Gas Guy's tag, *CUT FROM KNOCKOUT. STILL MAD.*, is about **North Coast Knockout**, the 2D fighter cartridge on the Pocket Lantern console, which he didn't make it into.
+
+### British football commentary
+- Nigel, all of him.

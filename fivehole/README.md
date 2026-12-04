@@ -6,6 +6,8 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+`LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
+
 ## v0.9.0 — rink smarts and replays
 
 Two more from GOT NEXT, done for hockey.
