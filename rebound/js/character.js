@@ -245,6 +245,22 @@ const CLIPS = {
     p.add('thighL', 0, 0, 0.2 * nose).add('thighR', 0, 0, 0.2 * nose);
     p.s('mouth', 0.2).s('brow', 0.3);
   },
+  // lip stalls on a quarter pipe's coping: ctx.lipKind = axle | rock | blunt | disaster | plant
+  lip(p, t, c) {
+    const kind = c.lipKind, b = c.balance || 0;
+    CLIPS.skate(p, t, { crouch: kind === 'plant' ? 1 : kind === 'axle' ? 0.35 : 0.55, push: 0 });
+    p.set('armL', 0.2, 0, 1.1 + b * 0.6).set('armR', -0.2, 0, -1.1 + b * 0.6).sym('fore', -0.2);
+    p.add('spine', 0, 0, b * 0.3);
+    if (kind === 'rock') { const r = Math.sin((c.lipT || 0) * 5); p.add('spine', 0.25 * r).add('thighR', -0.3 * r); }
+    else if (kind === 'blunt') { p.add('spine', -0.35).add('thighL', -0.5).add('shinL', 0.6).set('head', 0.2); }
+    else if (kind === 'disaster') { p.add('thighL', -0.7).add('shinL', 1.0).add('spine', 0, 0, 0.25); }
+    else if (kind === 'plant') {
+      // one hand down on the coping, knees pulled up with the board
+      p.set('spine', 0.9).set('chest', 0.4).set('armL', -1.9, 0, 0.3).set('foreL', 0).set('armR', 0.3, 0, -1.8);
+      p.add('thighL', -1.2).add('thighR', -1.2).add('shinL', 1.2).add('shinR', 1.2).set('head', -0.5);
+    }
+    p.s('mouth', 0.35).s('brow', 0.4).s('smile', 0.8);
+  },
   wallride(p, t, c) {
     CLIPS.skate(p, t, { crouch: 0.4, push: 0 });
     p.add('spine', 0, 0, c.side * 0.4).set('armL', -0.3, 0, 0.5 + c.side * 0.8).set('armR', -0.3, 0, -0.5 + c.side * 0.8);

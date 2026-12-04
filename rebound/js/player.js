@@ -32,6 +32,14 @@ const FLIPS = {
 };
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
+// lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
+const LIPS = {
+  none: { name: 'Axle Stall', pts: 400, kind: 'axle', yaw: Math.PI / 2, tilt: 0 },
+  fwd: { name: 'Rock to Fakie', pts: 450, kind: 'rock', yaw: Math.PI, tilt: 0.3 },
+  back: { name: 'Blunt Stall', pts: 550, kind: 'blunt', yaw: Math.PI, tilt: -0.75 },
+  left: { name: 'Disaster', pts: 500, kind: 'disaster', yaw: Math.PI * 0.62, tilt: 0.15 },
+  right: { name: 'Handplant', pts: 700, kind: 'plant', yaw: Math.PI, tilt: -1.25 },
+};
 const SPECIALS = {
   none: { name: 'Moxie Orbit', kind: 'orbit' }, fwd: { name: 'Moxie Orbit', kind: 'orbit' },
   left: { name: 'Comet Flip', kind: 'comet' }, right: { name: 'Comet Flip', kind: 'comet' },
@@ -124,7 +132,7 @@ export class Player {
       mox.setForm(mox.form === 'board' ? 'ball' : mox.form, true);
       mox.pos.copy(this.pos).add(new THREE.Vector3(0, mox.radius + 0.1, 0));
       mox.vel.copy(this.vel).multiplyScalar(0.6); mox.vel.y = Math.max(mox.vel.y, 3);
-      if (this.state === 'grind' || this.state === 'wallride' || this.state === 'manual') this.state = 'air';
+      if (this.state === 'grind' || this.state === 'wallride' || this.state === 'manual' || this.state === 'lip') this.state = 'air';
       this.flip = null; this.grabbing = null;
     } else {
       if (this.carrying) this.carrying = false;
@@ -141,6 +149,7 @@ export class Player {
       this.g.audio.trick();
     }
     if (this.state === 'manual' && m !== 'board') this.state = 'ground';
+    if (this.state === 'lip' && m !== 'board') { this.state = 'air'; this.pos.addScaledVector(this.lipUp, -0.4); }
     if (this.state === 'slide' && !ON_FOOT(m)) this.state = 'ground';
   }
 
@@ -196,7 +205,7 @@ export class Player {
     this.swingCD = Math.max(0, this.swingCD - dt);
     if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
     this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing') this.checkGrind();
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip') this.checkGrind();
 
     switch (this.state) {
       case 'bail': this.updateBail(dt); break;
@@ -206,13 +215,14 @@ export class Player {
       case 'cling': this.updateCling(dt); break;
       case 'ceil': this.updateCeil(dt); break;
       case 'swing': this.updateSwing(dt); break;
+      case 'lip': this.updateLip(dt); break;
       default:
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
         else if (this.mode === 'crystal') this.updateCrystal(dt);
         else this.updateHeavy(dt);
-        this.integrate(dt);
+        if (this.state !== 'lip') this.integrate(dt);
     }
     if (this.pos.y < -25) this.respawn();
     // combo clock
@@ -397,6 +407,8 @@ export class Player {
         return;
       }
     } else { // air
+      if (this.lipSrc && inp.take('manual', 0.15) && this.tryLip()) return;
+      if (this.plantWin > 0) { this.plantWin -= dt; if (inp.take('jump', 0.15)) { this.wallplant(this.plantN); return; } }
       this.airControl(dt, 5, 0);
       this.updateAirTricks(dt);
     }
@@ -516,6 +528,75 @@ export class Player {
     if (this.speedH < 1.2) this.endManual();
   }
   endManual() { if (this.state === 'manual') this.state = 'ground'; }
+
+  // ---------------------------------------------------------------- wallplant
+  wallplant(n) {
+    const v = this.vel, into = v.x * n.x + v.z * n.z;
+    if (into < 0) { v.x -= n.x * into * 1.7; v.z -= n.z * into * 1.7; }
+    const out = v.x * n.x + v.z * n.z;
+    if (out < 4) { v.x += n.x * (4 - out); v.z += n.z * (4 - out); }
+    v.x *= 0.9; v.z *= 0.9; v.y = Math.max(v.y, 0) + 8.5;
+    this.yaw = Math.atan2(v.x, v.z); this.wallCD = 0.3; this.plantWin = 0; this.jumpHeld = true;
+    this.airT = 0; this.peakY = this.pos.y; this.flip = null; this.grabbing = null;
+    this.pos.addScaledVector(n, 0.08);
+    this.combo.add('Wallplant', 250); this.combo.clock = Math.max(this.combo.clock, 2);
+    this.g.audio.ollie(); this.g.audio.land?.(0.5); this.kip.squash.kick(5); this.mox.squash.kick(-4);
+    this.g.fx.dust(this.pos.clone().addScaledVector(n, -0.3), 6); this.g.rumble?.(0.35, 0.25, 90);
+  }
+
+  // ---------------------------------------------------------------- lip tricks
+  // LT on a vert air near the coping: stall on the lip. Balance it with the stick, A drops back in.
+  tryLip() {
+    const col = this.lipSrc, top = col.y1;
+    if (this.mode !== 'board' || this.airT > 1.8 || this.special) return false;
+    if (this.pos.y < top - 1.0 || this.pos.y > top + 1.6) return false;
+    const [lx] = col.toLocal(this.pos.x, this.pos.z);
+    const cl = clamp(lx, -col.hx + 0.3, col.hx - 0.3);
+    const [wx, wz] = col.dirToWorld(cl, col.hz);
+    const cx = col.x + wx, cz = col.z + wz;
+    if (Math.hypot(this.pos.x - cx, this.pos.z - cz) > 1.3) return false;
+    const up = col.upDir(new THREE.Vector3());
+    const L = LIPS[this.stickDir()];
+    this.state = 'lip'; this.lip = L; this.lipT = 0; this.lipUp = up; this.lipCol = col;
+    this.lipPos = new THREE.Vector3(cx + up.x * 0.12, top, cz + up.z * 0.12);
+    this.pos.copy(this.lipPos); this.vel.set(0, 0, 0);
+    this.lipYaw = Math.atan2(-up.x, -up.z) + L.yaw;
+    this.flip = null; this.grabbing = null; this.vertAir = false; this.normal.set(0, 1, 0);
+    this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0;
+    this.combo.add(L.name, L.pts); this.combo.clock = Math.max(this.combo.clock, 2.4);
+    this.g.audio.land?.(0.5); this.g.audio.trick();
+    this.g.fx.sparks(this.lipPos, new THREE.Vector3(0, 1, 0), 6); this.g.rumble?.(0.3, 0.3, 120);
+    this.kip.squash.kick(-3);
+    return true;
+  }
+  updateLip(dt) {
+    const inp = this.input, L = this.lip;
+    this.lipT += dt;
+    this.yaw = dampAngle(this.yaw, this.lipYaw, 14, dt);
+    this.pos.copy(this.lipPos); this.vel.set(0, 0, 0);
+    // balance: the longer the stall, the harder the needle wanders
+    const diff = 0.7 + Math.min(2.6, this.lipT * 0.9);
+    this.balVel += (this.balance * 1.5 + (Math.random() - 0.5) * 1.6 * diff) * dt;
+    this.balVel += inp.move.x * 4.2 * dt;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    this.combo.flow(L.name, 200, dt);
+    if (Math.abs(this.balance) > 1) { this.state = 'air'; this.pos.addScaledVector(this.lipUp, -0.5); this.doBail('Hung up on the coping'); return; }
+    if (inp.take('jump', 0.15) || this.lipT > 3.5) this.dropIn();
+  }
+  dropIn() {
+    const up = this.lipUp, col = this.lipCol;
+    // back down the face, a little below the coping, already rolling
+    const px = this.lipPos.x - up.x * 0.55, pz = this.lipPos.z - up.z * 0.55;
+    const h = col.heightAt(px, pz) ?? (this.lipPos.y - 0.8);
+    this.pos.set(px, h + 0.02, pz);
+    this.vel.set(-up.x * 3, -4.5, -up.z * 3);
+    this.yaw = Math.atan2(-up.x, -up.z);
+    this.state = 'air'; this.airT = 0; this.peakY = this.pos.y; this.spinAcc = 0; this.flipsThisAir = 0; this.vertAir = false;
+    this.combo.add(this.lip.kind === 'rock' ? 'Rock and Roll' : 'Drop In', 80, 0);
+    this.combo.clock = Math.max(this.combo.clock, 2.4);
+    this.lipPopT = 0; this.g.audio.ollie();
+  }
 
   // ---------------------------------------------------------------- rubber
   updateRubber(dt) {
@@ -645,6 +726,7 @@ export class Player {
     this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
     this.vertAir = false;
+    const gc = this.groundCol; this.lipSrc = gc && gc.type === 'ramp' && gc.profile === 'quarter' && this.mode === 'board' ? gc : null;
     if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && this.mode !== 'foot') {
       // vert launch: send the rider straight up so they come back into the ramp
       const up = this.groundCol.upDir(new THREE.Vector3());
@@ -779,6 +861,11 @@ export class Player {
     }
     if (this.state !== 'air') return;
     const inp = this.input;
+    // wallplant (board): A as you hit a wall kicks off it; a short window covers pressing just after
+    if (this.mode === 'board' && this.wallCD <= 0 && into > 1.5 && !col?.tags.noWallride && col?.type !== 'ramp') {
+      if (inp.take('jump', 0.15)) { this.wallplant(n); return; }
+      this.plantWin = 0.15; this.plantN = (this.plantN || new THREE.Vector3()).copy(n);
+    }
     // wallride (board)
     if (this.mode === 'board' && this.wallCD <= 0 && hs > 4 && (inp.held.grind || inp.pressed('grind', 0.25)) && !col?.tags.noWallride) {
       inp.consume('grind');
@@ -1264,7 +1351,7 @@ export class Player {
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
     k.ctx.push = damp(k.ctx.push, this.pushing || 0, 9, dt); k.ctx.pushPhase = this.pushPhase;
-    k.ctx.balance = this.balance; k.ctx.nose = this.manualNose;
+    k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
     k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);
     this.rollPhase += dt * hs * 2.2; k.ctx.rollPhase = this.rollPhase;
@@ -1283,7 +1370,7 @@ export class Player {
       else if (this.g.celebrateT > 0) clip = 'celebrate';
       else if (this.g.talking) clip = 'talk';
     } else if (mode === 'board') {
-      clip = this.special ? 'special' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+      clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
@@ -1321,7 +1408,7 @@ export class Player {
         if (sp && sp.kind === 'comet') roll = spE * Math.PI * 6;          // triple kickflip under the backflip
         if (sp && sp.kind === 'varial') yawT = -spE * Math.PI * 6;        // board spins the other way to Kip
         const q = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.yaw + yawT + (this.revertT < 0.3 ? spinY : 0)));
-        const tilt = this.state === 'manual' ? (this.manualNose ? 0.25 : -0.25) : st === 'air' && !this.flip ? -0.55 * pop : 0;
+        const tilt = this.state === 'lip' ? this.lip.tilt + (this.lip.kind === 'rock' ? Math.sin(this.lipT * 5) * 0.12 : 0) : this.state === 'manual' ? (this.manualNose ? 0.25 : -0.25) : st === 'air' && !this.flip ? -0.55 * pop : 0;
         q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + tilt, 0, roll)));
         // pivot on the tail (or nose) so the deck end stays on the ground instead of sinking through it
         if (tilt) mox.pos.addScaledVector(up, Math.abs(Math.sin(tilt)) * 0.5);

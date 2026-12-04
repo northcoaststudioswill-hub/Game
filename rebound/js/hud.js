@@ -119,7 +119,7 @@ export class HUD {
     const help = glyphDevice() === 'touch' ? [
       `Left thumb: move · drag on the right: camera`,
       `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
-      `${glyph('grind')} grind & wallride · ${glyph('manual')} manual · ${glyph('sprint')} push`,
+      `${glyph('grind')} grind & wallride · ${glyph('manual')} manual / lip trick at a coping · ${glyph('sprint')} push`,
       `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
@@ -131,13 +131,14 @@ export class HUD {
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
       `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph('grind')} right after a quarter-pipe landing = revert`,
+      `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
       ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
-      ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Sprint · Push', 'sprint'],
+      ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],

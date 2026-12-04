@@ -569,7 +569,7 @@ class Game {
   updateHUD() {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
-    this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance, p.state === 'manual');
+    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip', p.balance, p.state === 'manual');
     this.hud.hype(p.hype || 0, p.mode === 'board');
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();
