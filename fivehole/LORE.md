@@ -56,6 +56,20 @@ forever.
 
 Results line: *ON THE POND vs NAME: W-L*, then *THEY'LL BE BACK* on a win or *THEY'RE TELLING EVERYONE* on a loss.
 
+### STICK SCHOOL
+Big Merv's lessons on the Pond. Ten of them, from skating into a ring to beating a goalie who is mostly asleep.
+
+| When | Merv says |
+|---|---|
+| Hello | "HELLO, SMALL ONE. STICK SCHOOL. I WILL TRY TO STAY AWAKE." |
+| A lesson done | "GOOD. ...WARM." · "YES. LIKE THAT." · "HM. NOT BAD, SMALL ONE." · "THE ICE APPROVES." · "I SAW THAT. MOSTLY." |
+| The wrong shot | "THAT WAS A {SHOT}. CLOSE. AGAIN." · "A {SHOT}. NICE. NOT THE ONE. AGAIN." |
+| Graduated | "YOU ARE SCHOOLED, SMALL ONE. NOW, NAPS." |
+
+Lesson lines: *"FLICK THE RIGHT STICK STRAIGHT UP. QUICK, LIKE A SNEEZE."* · *"DOWN, ROLL ROUND A SIDE, THEN UP. ONE SMOOTH CIRCLE."* ·
+*"TAP PASS. MERV IS OPEN. HE GIVES IT BACK."* · *"EVERYTHING AT ONCE. SCORE ONE. HE IS MOSTLY ASLEEP."*
+Finish without skipping: *NOTHING SKIPPED: MERV IS IMPRESSED. HE IS ALSO ASLEEP.*
+
 ### Fireworks
 Every goal on the Pond sends some up. Nobody knows who buys them. Vern says it's not him, which means it's Vern.
 

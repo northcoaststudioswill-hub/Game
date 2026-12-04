@@ -8,6 +8,41 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.16.0 — STICK SCHOOL
+
+Big Merv teaches you the sticks on the Pond, one thing at a time. Each lesson waits until you've actually done it.
+
+**Where it is:**
+- the first-time menu when you arrive on the Pond;
+- Merv's DRILLS (top row, marked START HERE until you finish it);
+- MORE on the home screen.
+
+**The lessons (two sticks).**
+1. **Skate:** skate into three glowing rings.
+2. **Turbo:** hold TURBO while you skate.
+3. **Stickhandle:** right stick left, then right, four times.
+4. **Snap shot:** flick up.
+5. **Slap shot:** pull down, hold, push straight up.
+6. **Wrist shot:** down, roll round a side, then up.
+7. **Deke:** tap DEKE, then push to a side.
+8. **Pass:** two passes to Merv. He gives it back.
+9. **Body check:** one of theirs wanders around with the puck. Skate up and flick at them.
+10. **Beat the goalie:** score one. He is mostly asleep.
+
+On the buttons scheme the stick lessons are swapped for SHOOT (hold, let go), DEKE and CHECK with the buttons.
+
+**The stick diagram.**
+- A little stick on the left of the picture plays the motion over and over in blue.
+- Your own thumb (or arrow keys) is drawn on top in pink, or yellow for the left stick, so you can see whether
+  you're doing what it's doing.
+- Lessons that use a button show it, and it lights up while you press it.
+- A shot of the wrong kind gets a word from Merv ("THAT WAS A SNAP. CLOSE. AGAIN.") instead of counting.
+
+**Skip and pay.**
+- Stuck for 20 seconds? A **SKIP ›** button shows up.
+- The first time through pays 200 HC (20 after that).
+- Finishing without skipping gets "NOTHING SKIPPED: MERV IS IMPRESSED. HE IS ALSO ASLEEP."
+
 ## v0.15.0 — the regulars play you, fireworks over the Pond
 
 **Challenge the regulars.**
@@ -548,3 +583,11 @@ v0.15 rig checks:
 - regressions passed.
 
 The online save sync was checked on the snapshot itself, not in a two-phone game.
+
+v0.16 rig checks:
+- Stick School was played start to finish on the keyboard with real inputs: every lesson cleared, including the
+  three shot kinds read correctly, passes to Merv and a body check.
+- GRADUATED paid out and was saved.
+- The card and diagram were checked on phone layouts held tall and sideways.
+
+Not checked: a real thumb on a real phone, which is the whole point of it. Tell me which lesson fights you.

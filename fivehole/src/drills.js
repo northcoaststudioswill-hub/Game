@@ -11,12 +11,13 @@ const DRILLS=[
  {id:'puck',n:'P-U-C-K',time:900,medals:[1,3,4],pay:[25,15],unit:'LETTERS TO SPARE',merv:1,goalie:1,d:'Big Merv\'s shooting game. Make one and he has to match it, same spot, same shot. Miss a match and you take a letter. Four letters spells PUCK and you are done.',tip:'Buttons: a tap is a SNAP, a short wind is a WRIST, a full wind is a SLAP (the word shows as you wind). Two sticks: flick up, roll round, pull and push. Stand on the ring when you match.'},
  {id:'keep',n:'KEEP-AWAY',time:45,medals:[12,20,30],pay:[20,3],unit:'SEC',foes:2,d:'Two of them, one of you, no nets worth mentioning. Every second the puck is on your stick is a point.',tip:'Deke when they lunge. Use the whole sheet.'}];
 const MEDN=['','BRONZE','SILVER','GOLD'],MEDC=['#a8a0c0','#d08a50','#d8dce8','#ffd94d'],MEDB=[0,30,75,150];
-const drillOf=id=>DRILLS.find(d=>d.id===id);
+const drillOf=id=>DRILLS.find(d=>d.id===id)||(id==='school'?SCHOOL:null);
 function medalOf(D,v){const m=D.medals;return D.low?(v<=m[2]?3:v<=m[1]?2:v<=m[0]?1:0):(v>=m[2]?3:v>=m[1]?2:v>=m[0]?1:0)}
 function drillNew(cfg){const D=drillOf(cfg.drill);return{D,t:D.low?0:D.time,pts:0,set:0,loose:0,gate:0,done:false,msg:0,gates:D.id==='gate'?[[-62,-30],[-34,30],[-6,-30],[22,30],[50,-30],[80,18]]:null}}
 function drillDrop(){const G=GM,pk=G.puck,y=G.P[G.you];let x,z,n=0;do{x=rnd(22,84);z=rnd(-46,46)}while(hyp(x-y.x,z-y.z)<34&&n++<9);Object.assign(pk,{x,z,y:0,vx:0,vz:0,vy:0,own:null,gown:null,to:null,hot:false,sup:false});G.dr.wait=1;G.dr.loose=0;G.dr.lit=Math.random()<.5?-1:1}
 function drillGive(q){const G=GM,pk=G.puck;Object.assign(pk,{x:q.x,z:q.z,y:0,vx:0,vz:0,vy:0,own:q,gown:null,to:null,hot:false,sup:false,onet:false});G.dr.loose=0}
 function drillSetup(){const G=GM,dr=G.dr,y=G.P[G.you],id=dr.D.id;dr.set=1;for(const p of G.P){p.vx=p.vz=0;p.st='skate';p.chg=0}
+ if(id==='school'){schoolSetup(G,dr,y);call('STICK SCHOOL','LESSON 1 OF '+dr.L.length,'#7de3ff',1);fxs('whistle');return}
  if(id==='tgt'){y.x=40;y.z=0;drillDrop()}
  else if(id==='one'){y.x=70;y.z=12;const m=G.P.find(p=>p!==y&&p.team===y.team);if(m){m.feeder=1;m.x=108;m.z=-52;drillGive(m)}G.gkq=[.62,.5]}
  else if(id==='puck')puckSetup(G,dr,y);
@@ -27,6 +28,7 @@ function drillSetup(){const G=GM,dr=G.dr,y=G.P[G.you],id=dr.D.id;dr.set=1;for(co
 function drillStep(dt){const G=GM,dr=G.dr,D=dr.D,pk=G.puck,y=G.P[G.you];
  if(G.phase==='intro'||G.phase==='faceoff'){if(G.pt>1.2||dr.set){G.phase='live';G.pt=0;if(!dr.set)drillSetup()}return}
  if(G.phase!=='live'||dr.done)return;
+ if(D.id==='school'){schoolStep(dt);return}
  if(D.low)dr.t+=dt;else{dr.t-=dt;if(dr.t<=0){dr.t=0;drillEnd();return}}
  if(D.id==='puck'){puckStep(dt);return}
  if(D.id==='keep'){if(pk.own===y)dr.pts+=dt}
@@ -36,31 +38,31 @@ function drillStep(dt){const G=GM,dr=G.dr,D=dr.D,pk=G.puck,y=G.P[G.you];
  if(D.id==='tgt'){if(pk.own===y)dr.wait=0;else if(!dr.wait){dr.loose+=dt;if(dr.loose>1.3||Math.abs(pk.x)>GX+2)drillDrop()}}
  else if(D.id!=='keep'){if(pk.gown||(!pk.own&&!pk.to))dr.loose+=dt;else if(pk.own&&pk.own!==y&&pk.own!==to)dr.loose+=dt;else dr.loose=0;
   if(to&&(dr.loose>(pk.gown?.6:D.id==='one'?1.3:1.5)||Math.abs(pk.x)>GX+2))drillGive(to)}}
-function drillGoal(team){const G=GM,dr=G.dr,D=dr.D,pk=G.puck,y=G.P[G.you];G.cheer=1.2;if(D.id==='puck'){puckDone(true);return}
+function drillGoal(team){const G=GM,dr=G.dr,D=dr.D,pk=G.puck,y=G.P[G.you];if(D.id==='school'){schoolGoal(team);return}G.cheer=1.2;if(D.id==='puck'){puckDone(true);return}
  if(D.id==='tgt'){const far=hyp(GX-y.x,y.z)>=36,two=pk.z*dr.lit>GW*.12;if(team!==0){}else if(!far)call('TOO CLOSE','BACK TO THE HASH MARKS','#e84a5f');else{dr.pts+=two?2:1;fxs('horn');call(two?'LIT SIDE! +2':'+1','','#58d078')}drillDrop()}
  else if(D.id==='one'){if(team===0){dr.pts++;fxs('horn');call(pk.onet?'ONE-TIMER!':'GOAL','','#58d078');G.shake=.3}const m=G.P.find(p=>p.feeder);drillGive(m||y)}
  else if(D.id==='gate'){if(team===0&&dr.gate>=dr.gates.length){fxs('horn');dr.pts=Math.round(dr.t*10)/10;drillEnd()}else{if(team===0)call('GATES FIRST','','#e84a5f');drillGive(y)}}
  else{if(team!==0){dr.pts=Math.max(0,dr.pts-3);call('THEY SCORED','-3','#e84a5f')}y.x=0;y.z=0;drillGive(y)}}
 function drillEnd(){const G=GM,dr=G.dr,D=dr.D;if(dr.done)return;dr.done=true;const v=D.low?(dr.gate>=dr.gates.length&&dr.pts?dr.pts:99):Math.floor(dr.pts);dr.score=v;dr.medal=medalOf(D,v);
  G.phase='over';G.pt=0;G.over={win:dr.medal?0:1};fxs('horn');call(dr.medal?MEDN[dr.medal]+' MEDAL':'NO MEDAL',D.low?(v>=99?'DID NOT FINISH':v.toFixed(1)+' SEC'):v+' '+D.unit,MEDC[dr.medal],1);for(const p of G.P){p.st=dr.medal?'celeb':'sad';p.t=0}}
-function drillFeeder(p,I){if(p.feeder===2){puckFoe(p,I);return}const pk=GM.puck,y=GM.P[GM.you],dx=108-p.x,dz=-52-p.z,l=hyp(dx,dz);I.mx=l>5?dx/l:0;I.mz=l>5?dz/l:0;I.turbo=false;I.bHeld=false;p.ai.fd=(p.ai.fd||0)+DT;
+function drillFeeder(p,I){if(p.feeder>=3){schoolAI(p,I);return}if(p.feeder===2){puckFoe(p,I);return}const pk=GM.puck,y=GM.P[GM.you],dx=108-p.x,dz=-52-p.z,l=hyp(dx,dz);I.mx=l>5?dx/l:0;I.mz=l>5?dz/l:0;I.turbo=false;I.bHeld=false;p.ai.fd=(p.ai.fd||0)+DT;
  if(pk.own===p){if(y&&(GM.t-y.callT<.9||p.ai.fd>1.7)&&hyp(y.x-p.x,y.z-p.z)>24){p.passTo=y;I.a=true;p.ai.fd=0}}else p.ai.fd=0}
-function drillResult(G,L){const dr=G.dr,D=dr.D,v=dr.score,m=dr.medal,B=S.dr[D.id]||(S.dr[D.id]={b:D.low?99:0,m:0});let hc=D.pay[0]+(D.low?0:Math.round(v*D.pay[1]));
+function drillResult(G,L){if(G.dr.D.id==='school')return schoolResult(G,L);const dr=G.dr,D=dr.D,v=dr.score,m=dr.medal,B=S.dr[D.id]||(S.dr[D.id]={b:D.low?99:0,m:0});let hc=D.pay[0]+(D.low?0:Math.round(v*D.pay[1]));
  L.push([D.n,D.id==='puck'?(dr.pk.L[1]>=4?(dr.pk.L[0]?'YOU WIN · YOU HAD '+'PUCK'.slice(0,dr.pk.L[0]):'YOU WIN · CLEAN'):'YOU SPELLED IT'):D.low?(v>=99?'DNF':v.toFixed(1)+' SEC'):v+' '+D.unit],['THE WORK','+'+hc+' HC']);
  if(m>B.m){hc+=MEDB[m]-MEDB[B.m];L.push(['NEW MEDAL: '+MEDN[m],'+'+(MEDB[m]-MEDB[B.m]),MEDC[m]]);B.m=m}else if(m)L.push([MEDN[m]+' AGAIN','',MEDC[m]]);
  if(D.low?v<B.b:v>B.b){B.b=v;L.push(['YOUR BEST','','#7de3ff'])}
  if(!m){const n=D.medals[0];L.push(['BRONZE IS '+(D.low?n+' SEC':n+' '+D.unit),'','#a8a0c0'])}
  life('drills');lifeMax('drillMedals',DRILLS.reduce((a,d)=>a+((S.dr[d.id]||{}).m||0),0));
  return{hc,rep:3+m*5,title:D.n+(m?' · '+MEDN[m]:'')}}
-function drillHud(){const G=GM,dr=G.dr,D=dr.D;if(!dr.set)return;if(D.id==='puck'){puckHud(dr);return}const w=150,x=(VW-w)/2;panel(x,5,w,20,'rgba(29,21,48,.9)');
+function drillHud(){const G=GM,dr=G.dr,D=dr.D;if(!dr.set)return;if(D.id==='school'){schoolHud();return}if(D.id==='puck'){puckHud(dr);return}const w=150,x=(VW-w)/2;panel(x,5,w,20,'rgba(29,21,48,.9)');
  const v=D.low?dr.t.toFixed(1):D.id==='keep'?Math.floor(dr.pts):dr.pts,nx=D.medals[medalOf(D,D.low?dr.t:dr.pts)]; 
  text(D.n,x+6,8,1,'#a8a0c0');text(D.low?'GATE '+Math.min(dr.gate+1,dr.gates.length)+' OF '+dr.gates.length:(nx!==undefined?'NEXT MEDAL '+nx:'GOLD PACE'),x+6,16,1,'#7de3ff');
  rtext(String(v),x+w-44,7,3,'#fff');if(!D.low)rtext(Math.ceil(dr.t)+'s',x+w-6,9,2,dr.t<10?'#e84a5f':'#ffd94d');else rtext('SEC',x+w-6,11,1,'#ffd94d')}
-function drillDraw(){const G=GM,dr=G.dr,D=dr.D;if(dr.pk)puckDraw(dr);
+function drillDraw(){const G=GM,dr=G.dr,D=dr.D;if(D.id==='school')schoolDraw();if(dr.pk)puckDraw(dr);
  if(dr.gates)dr.gates.forEach((g,i)=>{const nx=i===dr.gate,dn=i<dr.gate,r=nx?10+Math.sin(time*8):8;mPush();mT(g[0],.32,g[1]);mS(r,1,r);draw(MESH.ring,{c:dn?[.2,.6,.3]:nx?[1,.85,.2]:[.75,.78,.9],unlit:true});mPop();
   if(!dn)for(const s of[-1,1]){mPush();mT(g[0],0,g[1]+s*9);mS(.5,.6,.5);draw(RK.crate,{c:nx?[1,.6,.1]:[.9,.5,.2]});mPop()}if(nx)sprite(g[0],7,g[1],16,[1,.85,.3],.5,true)});
  if(D.id==='tgt'&&dr.lit){sprite(GX+1,5,dr.lit*GW*.6,11+2*Math.sin(time*6),[1,.6,.1],.8,true);mPush();mT(GX-1,.32,dr.lit*GW*.56);mS(GW*.42,1,GW*.42);draw(MESH.disc,{c:[1,.7,.2],unlit:true});mPop();const pk=G.puck;if(dr.wait)sprite(pk.x,6,pk.z,12,[1,.85,.3],.45,true)}}
-function drillsMenu(){openMenu({title:"MERV'S DRILLS",sub:'Medals pay once each. The work pays every time.',rows:()=>[{t:'THE MOVES',col:'#7de3ff',d:'Every deke and pass, and how to do it.',on:movesMenu},{t:'SHOOTOUT',r:S.soBest?'BEST '+S.soBest+' FOR 5':'',d:'Five breakaways. 20 HC a goal, a medal for three or more.',on:()=>{closeAll();startGame({mode:'so',tier:Math.min(S.tier,3)})}}].concat(
+function drillsMenu(){openMenu({title:"MERV'S DRILLS",sub:'Medals pay once each. The work pays every time.',rows:()=>[{t:'STICK SCHOOL',col:'#58d078',r:S.school?'GRADUATED':'START HERE',rc:S.school?'#58d078':'#ffd94d',d:'Big Merv shows you the sticks, one thing at a time: skate, stickhandle, every shot, deke, pass, check, score. About three minutes.',on:startSchool},{t:'THE MOVES',col:'#7de3ff',d:'Every deke and pass, and how to do it.',on:movesMenu},{t:'SHOOTOUT',r:S.soBest?'BEST '+S.soBest+' FOR 5':'',d:'Five breakaways. 20 HC a goal, a medal for three or more.',on:()=>{closeAll();startGame({mode:'so',tier:Math.min(S.tier,3)})}}].concat(
   DRILLS.map(D=>{const B=S.dr[D.id]||{b:0,m:0};return{t:D.n,r:B.m?MEDN[B.m]+' · '+(D.low?B.b.toFixed(1)+'s':B.b):(B.b&&B.b<99?String(B.b):'NO MEDAL'),rc:MEDC[B.m],d:D.d+' '+D.tip+' Medals: '+D.medals.join(' / ')+(D.low?' sec.':'.'),on:()=>{closeAll();startGame({mode:'dr',drill:D.id,tier:Math.min(S.tier,3)})}}}))})}
 /* ---- P-U-C-K: Big Merv's shooting game (a playground shooting game, on ice).
    The setter shoots from anywhere. Make it and the other one must match it: same spot, same shot.
