@@ -1,5 +1,5 @@
 /* ================================================================
-   SPROUTS IN 3D (cartridge 1): the big story beats, shown the way a
+   SPROUTS IN 3D: the big story beats, shown the way a
    64-bit console would have shown them. Real-time, low-poly, a colour
    at every corner, fog, one sun and a lamp or two.
 
@@ -7,8 +7,8 @@
    240-pixel-wide buffer with a depth buffer, dithered down to 15-bit
    colour, then scaled up soft. No WebGL, no textures, no assets.
 
-   Everything in this file is named c3... or C3... (the console, Rootdeep,
-   Sproutwild and Clankawatch share one scope).
+   Everything in this file is named c3... or C3..., so it cannot collide
+   with the game's own names.
 
    Parts: 1 the renderer, 2 shapes, 3 the valley, 4 the cast and props,
    5 the scenes, 6 playing a scene.
@@ -375,7 +375,7 @@ const c3Dir=(a,len,up)=>[C3LT[0]+Math.cos(a)*len,C3LT[1]+(up||0),C3LT[2]+Math.si
 /* Thornback's hollow: dark, green, lit by mushrooms and the shard under his chin */
 /* the sky Louie dreams in: pink and gold, no ground to speak of */
 function c3Dream(t){c3Env('gold');c3EN.sky=[c3C('#f078c0'),c3C('#f8e098')];c3EN.fog=c3C('#f8c8a8');c3EN.fn=14;c3EN.ff=60;c3EN.amb=[.8,.7,.7];for(let k=0;k<9;k++)c3Puff(-16+k*5+((t*.8)%5),3.4+(k%3)*1.1,-3+(k%4)*2.2,1.6+(k%3)*.5,.5)}
-const C3HO=[-6,11],c3HoAt=(dx,dz)=>[C3HO[0]+dx,C3HO[1]+dz];
+const C3HO=[-6,11];
 function c3Hollow(t){c3Env('night');c3EN.fog=c3C('#081818');c3EN.amb=[.26,.4,.36];c3EN.fn=5;c3EN.ff=24;c3EN.sky=[c3C('#040c10'),c3C('#0a2020')];c3EN.stars=0;c3Lamp(C3HO[0]+1.2,1,C3HO[1]+1.6,'#ffd860',4.5,1.7+Math.sin(t*3)*.1);c3Shrooms(C3HO[0],C3HO[1],t);
  for(let k=0;k<11;k++){if(k===1||k===2)continue;const a=k*.571+.2,rr=6.2+(k%3)*1.3;c3Tree(C3HO[0]+Math.cos(a)*rr,C3HO[1]+Math.sin(a)*rr,4+(k%4)*.7,k*3+1)}}
 const C3A_LAKE=Math.atan2(C3TW[1],C3TW[0]),C3A_DOOR=Math.atan2(C3DR[1],C3DR[0]);
@@ -798,7 +798,8 @@ function c3Frame(q,top,h){const sh=q.S[q.i],t=q.t;c3Size(h);if(!C3VAL)c3BuildVal
  if(c3cx)c3cx.putImageData(c3im,0,0)}
 /* On a slow device the picture is worked out every other frame (the last one is shown again in between); words and
    input still run every frame. It switches on above about 26 ms a frame and off again below 11. */
-function c3DrawScene(){const q=c3q;r('#06050c',0,0,W,H);if(!q)return;const top=POCKET?10:0,bot=POCKET?50:42,h=Math.max(60,H-top-bot),sh=q.S[q.i]; /* TV: the picture starts at the top edge and is as tall as the handheld's, and wider */q.fn=(q.fn||0)+1;
+function c3DrawScene(){const q=c3q;const top=POCKET?10:0,bot=POCKET?50:42,h=Math.max(60,H-top-bot);if(!q){r('#06050c',0,0,W,H);return}const sh=q.S[q.i];
+ /* only the bands the picture does not cover are cleared: the picture is drawn over the rest (a full-screen clear was a third of a 3D frame) */r('#06050c',0,0,W,top);r('#06050c',0,top+h,W,H-top-h); /* TV: the picture starts at the top edge and is as tall as the handheld's, and wider */q.fn=(q.fn||0)+1;
  if(!q.half||q.fn%2||q.shot!==q.i||c3H!==h){const t0=typeof performance!=='undefined'?performance.now():0;c3Frame(q,top,h);q.shot=q.i;if(t0){const ms=performance.now()-t0;q.ms=q.ms===undefined||q.fn<3?ms:q.ms*.9+ms*.1;if(q.fn>8){if(q.ms>26)q.half=1;else if(q.ms<11)q.half=0}}}
  g.imageSmoothingEnabled=true;g.drawImage(c3cv,0,0,c3W,h,-UIX,top,TVW,h);g.imageSmoothingEnabled=false;
  if(q.flash>0)r('rgba(255,248,220,'+Math.min(1,q.flash).toFixed(2)+')',0,top,W,h);

@@ -50,7 +50,7 @@ const DQ={pluck:['PLUCK 12 SPROUTS',12],berry:['BRING HOME 8 BERRIES',8],bug:['C
 
 /* ---------- saved progress ---------- */
 const DEF=()=>({petals:0,xp:0,tix:1,ach:{},own:{cap:[0],coat:[0],flower:[0],ban:[0,4],trail:[0],hat:[0],rd:[]},eq:{cap:0,coat:0,flower:0,ban:0,trail:0,hat:0},bugs:[0,0,0,0,0,0,0,0,0,0],trs:[],
- life:{pets:0,berries:0,missions:0,blooms:0,flowers:0,bugs:0,pulls:0,dailies:0,grubs:0},last:'',streak:0,mus:6,sfx:7,dq:null,dog:{xp:0},ltix:0});
+ life:{pets:0,berries:0,missions:0,blooms:0,flowers:0,bugs:0,pulls:0,dailies:0,grubs:0},last:'',streak:0,mus:6,sfx:7,dq:null,dog:{xp:0}});
 function fixMeta(s){const m=Object.assign(DEF(),s||{});m.own=Object.assign(DEF().own,(s||{}).own||{});m.eq=Object.assign(DEF().eq,(s||{}).eq||{});m.life=Object.assign(DEF().life,(s||{}).life||{});m.dog=Object.assign({xp:0},(s||{}).dog||{});while(m.bugs.length<BUGS.length)m.bugs.push(0);if(!Array.isArray(m.trs))m.trs=[];if(m.muted){m.sfx=0;delete m.muted}return m;}
 let SAVE={t:0,meta:null,run:null},meta=DEF(),live=false,cloud=null,cloudBusy=false,cloudAt=0,cloudDone=false;
 try{const a=JSON.parse(localStorage.getItem('sprouts-v2')||'null');if(a&&a.meta){SAVE=a;meta=fixMeta(a.meta)}
@@ -73,9 +73,8 @@ function dailies(){if(!meta.dq||meta.dq.d!==today()){const ids=['pluck','berry',
 function bump(id,n=1){const dq=dailies();for(const q of dq.q)if(q[0]===id&&q[1]<DQ[id][1]){q[1]=Math.min(DQ[id][1],q[1]+n);if(q[1]>=DQ[id][1]){meta.life.dailies++;tod.dq=(tod.dq||0)+1;earn(8);if(dq.q.every(k=>k[1]>=DQ[k[0]][1])){meta.tix++;news('ALL 3 DAILY ASKS  +1 TICKET')}}}}
 const ownCount=()=>Object.keys(STY).reduce((a,k)=>a+meta.own[k].length,0)-7;
 const styTotal=Object.keys(STY).reduce((a,k)=>a+STY[k].length,0)-7;
-/* scope 'sp': Sprouts' own machine (styles only). 'rd': the Lantern machine (Rootdeep unlocks only). None: both, for counting. */
-function pool(scope){const o=[];if(scope!=='rd')for(const k in STY)STY[k].forEach((it,i)=>{if(it[3]<3&&!meta.own[k].includes(i))o.push({k,i,r:it[3]})});if(scope==='sp')return o;
- return o;}
+/* the capsule machine: every style not yet owned that a capsule can give (rarity 0 to 2; 3 is built, not pulled) */
+function pool(){const o=[];for(const k in STY)STY[k].forEach((it,i)=>{if(it[3]<3&&!meta.own[k].includes(i))o.push({k,i,r:it[3]})});return o}
 /* RESET PULLS: everything that came out of a capsule goes back in, and every pull is refunded as a ticket.
    Starting styles and BUILT items (valley projects) stay. */
 /* IMPORT A SAVE: looks, read-only, for a Sprouts save made by Sprouts TV or by Pocket Lantern in this same browser, and
@@ -87,9 +86,9 @@ function importSave(){const f=importFind()[0];if(!f){flash='NO OTHER SPROUTS SAV
  impArm=0;const keep={mus:meta.mus,sfx:meta.sfx,view:meta.view|0};SAVE={t:Date.now(),meta:fixMeta(Object.assign({},f.o.meta,keep)),run:f.o.run||null};meta=SAVE.meta;applyLook(meta.eq);loadWorld();persist(true);
  state='menu';mi=0;flash='BROUGHT IN FROM '+f.nm;flashT=4;snd(784,.1);later(()=>snd(1175,.25),110);return true}
 function resetPulls(){const D=DEF();let n=0;for(const k in STY){const keep=meta.own[k].filter(i=>D.own[k].includes(i)||STY[k][i][3]===3);n+=meta.own[k].length-keep.length;meta.own[k]=keep;if(!keep.includes(meta.eq[k]))meta.eq[k]=D.eq[k]}
- meta.tix+=n;const nr=(meta.own.rd||[]).length;meta.own.rd=[];meta.ltix=(meta.ltix||0)+nr;applyLook(meta.eq);persist(true);return n+nr;}
-const pulledCount=()=>{const D=DEF();let n=(meta.own.rd||[]).length;for(const k in STY)n+=meta.own[k].filter(i=>!D.own[k].includes(i)&&STY[k][i][3]!==3).length;return n};
-function pullOne(scope){const p=pool(scope);if(!p.length)return null;const have=[0,1,2].filter(q=>p.some(x=>x.r===q)),w=[60,30,10];let x=Math.random()*have.reduce((a,q)=>a+w[q],0),rr=have[0];
+ meta.tix+=n;applyLook(meta.eq);persist(true);return n;}
+const pulledCount=()=>{const D=DEF();let n=0;for(const k in STY)n+=meta.own[k].filter(i=>!D.own[k].includes(i)&&STY[k][i][3]!==3).length;return n};
+function pullOne(){const p=pool();if(!p.length)return null;const have=[0,1,2].filter(q=>p.some(x=>x.r===q)),w=[60,30,10];let x=Math.random()*have.reduce((a,q)=>a+w[q],0),rr=have[0];
  for(const q of have){x-=w[q];if(x<0){rr=q;break}}const c=p.filter(x=>x.r===rr);return c[(Math.random()*c.length)|0];}
 
 /* ---------- input ---------- */
@@ -110,7 +109,6 @@ function noise(d=.05,vol=.2,freq=2000,type='highpass'){if(!ac||!meta.sfx)return;
 const TRACKS=(window.SPROUT_TRACKS||[]).map(t=>Object.assign({},t,{img:null}));
 TRACKS.forEach(t=>{try{const im=new Image();im.src=t.art;t.img=im}catch(e){}});
 const MUS={pending:-1,from:'',list:'',src:null,gain:null,buf:null,bi:-1,cur:-1,last:-1,loading:false,tok:0,gap:0,fade:1,np:0,shown:-1};
-const MENU_ST={intro:1,menu:1,rewards:1,caps:1,style:1,bugs:1};
 function musWant(){if(state==='tv0'||state==='tvpwr')return'';if(state==='tvtitle')return'menu';if(state==='settings'||state==='controls')return setFrom==='pause'?'game':'menu';return 'game';} /* one song now, so there is one list: it carries on through the menus instead of starting over */
 const musLevel=()=>Math.pow(meta.mus/10,2)*.85*(state==='pause'||((state==='settings'||state==='controls')&&setFrom==='pause')?.55:1);
 function musGain(){if(!MUS.gain&&ac){MUS.gain=ac.createGain();MUS.gain.gain.value=0;MUS.gain.connect(ac.destination)}return MUS.gain;}
@@ -219,14 +217,8 @@ function setF(sc){g.font='700 '+FS[sc]+'px ui-monospace,"SF Mono",Menlo,Consolas
 function tw0(s,sc=2){setF(sc);const m=g.measureText(String(s));return Math.ceil((m&&m.width)||String(s).length*FS[sc]*.6);}
 /* test hook: when TBX is an array, every text box drawn is recorded (in logical pixels) so a test can check for overlaps */
 let TBON=false,TBX=null,TBL=[];
-/* Rootdeep (cartridge 3) places text by the real cap height, so the letters' tops land exactly at y on every font.
-   With a 'top' baseline, iPhone's SF Mono draws a few pixels lower than desktop fonts, which pushed text onto the
-   bottom edge of tags and boxes. Sprouts keeps its own tuned placement. */
-const CAPH={};
-function capOf(sc){if(CAPH[sc]===undefined){setF(sc);g.textBaseline='alphabetic';const m=g.measureText('H');CAPH[sc]=(m&&m.actualBoundingBoxAscent)||FS[sc]*.72;g.textBaseline='top'}return CAPH[sc]}
-function text0(s,x,y,sc=2,c='#fff',sh='#181020'){s=String(s);const capN=false,cy=0;setF(sc);if(TBX){const m=g.getTransform(),w=g.measureText(s).width;TBX.push({s,x:(m.a*x+m.e)/2,y:(m.d*y+m.f)/2,w:w*m.a/2,h:FS[sc]*.8*m.d/2,sq:Math.abs(m.a-2)>.01&&Math.abs(m.a-4)>.01})}
- if(capN){g.textBaseline='alphabetic';y+=cy}
- if(sh){g.lineJoin='round';g.lineWidth=2;g.strokeStyle=sh;g.strokeText(s,x,y);g.fillStyle=sh;g.fillText(s,x+1,y+1)}g.fillStyle=c;g.fillText(s,x,y);if(capN)g.textBaseline='top';}
+function text0(s,x,y,sc=2,c='#fff',sh='#181020'){s=String(s);setF(sc);if(TBX){const m=g.getTransform(),w=g.measureText(s).width;TBX.push({s,x:(m.a*x+m.e)/2,y:(m.d*y+m.f)/2,w:w*m.a/2,h:FS[sc]*.8*m.d/2,sq:Math.abs(m.a-2)>.01&&Math.abs(m.a-4)>.01})}
+ if(sh){g.lineJoin='round';g.lineWidth=2;g.strokeStyle=sh;g.strokeText(s,x,y);g.fillStyle=sh;g.fillText(s,x+1,y+1)}g.fillStyle=c;g.fillText(s,x,y);}
 function ctext0(s,y,sc=2,c,sh){const w=tw(s,sc);if(w>W-6){g.save();g.translate(3,0);g.scale((W-6)/w,1);text(s,0,y,sc,c,sh);g.restore()}else text(s,Math.round((W-w)/2),y,sc,c,sh);}
 const tw=tw0,text=text0,ctext=ctext0;
 function rtext(s,xr,y,sc=2,c,sh){text(s,xr-tw(s,sc),y,sc,c,sh);}
@@ -278,7 +270,7 @@ const TL={
 
 TL.wood=tile(p=>{p('#c89860',0,0,16,16);p('#a87848',0,7,16,1);p('#a87848',0,15,16,1);p('#a87848',5,0,1,7);p('#a87848',12,8,1,7);p('#e0b880',1,1,3,1);p('#e0b880',7,9,3,1)});
 /* ---------- state ---------- */
-let map,fieldL,fieldW,P,LO,buds,sprouts,items,foes,gates,bugs,npcs,plots,parts,spawns,trail,squad,sel,day,dayT,shards,run,tod,gard,won,time=0,msg='',msgT=0,cam,cur,wr,aT,found,winT,sndT=0,duskSaid,achT=0,saveT=0,petOK=false;
+let map,fieldL,fieldW,P,LO,buds,sprouts,items,foes,gates,bugs,npcs,plots,parts,spawns,trail,squad,sel,day,dayT,shards,run,tod,gard,won,time=0,msg='',msgT=0,cam,cur,wr,aT,found,sndT=0,duskSaid,achT=0,saveT=0,petOK=false;
 let Z=1,VW=TVW,VH=TVH; /* VIEW in Settings: WIDE shows 320 of the valley across, CLOSE zooms 1.5x like the handheld */
 function setView(){Z=POCKET||(meta&&meta.view)?1.5:1;VW=Math.ceil(TVW/Z);VH=Math.ceil(TVH/Z)}
 let SCW=240,TRN=null,hop=null,pan=null,card=null,scn=null,scnDone=null,sceneQ=[];
@@ -424,7 +416,7 @@ function init(){sceneQ.length=0; /* a scene queued in the last game does not fol
  [[51,24],[52,24],[51,25],[52,25]].forEach(([x,y])=>mkSprout(3,x*16+8,y*16+6,0));for(let i=0;i<3;i++)mkSprout(4,(33+i)*16+8,4*16+8,0); /* a few Leafs in the North Meadow, so greens do not wait on the garden */
  for(let i=0;i<3;i++)mkSprout(2,(62+i)*16+8,2*16+10,0);for(let i=0;i<2;i++)mkSprout(5,(66+i)*16+4,9*16+8,0);
  mkNPCs();marcusAt();syncBeds();
- sel=0;day=1;dayT=0;shards=0;wr=0;aT=0;winT=0;duskSaid=false;found=Array(NT).fill(false);
+ sel=0;day=1;dayT=0;shards=0;wr=0;aT=0;duskSaid=false;found=Array(NT).fill(false);
  cam={x:P.x-VW/2,y:P.y-VH/2};cur={x:P.x,y:P.y+56};msg='';msgT=0;inHome=false;parked=[];newSpark();
 }
 /* where each kind grows wild. Every morning a patch that has been picked grows back up to two, so a kind is never used up */
@@ -437,7 +429,7 @@ function openGarden(fx){if(gard.open)return;gard.open=true;if(!gard.order)newOrd
 const LEGACY_NPC={ERIN:['e1','e2','e3','e4','e5','e6','e7','e8','e9'],RANGER:['r1','r2','r3','r4'],SCOUT:['s1','s2','s3','s4'],MARCUS:['m1','m2','m3']};
 const LEGACY_GATES=['northBramble','westCrystal','southCrystal','southBramble','gardenFence'];
 function snap(){const sid=o=>{const q=spawns.find(q=>q.ref===o);return q?q.id:''},G2={},N2={};
- gates.forEach(q=>G2[q.id]=[q.alive?1:0,Math.round(q.hp)]);npcs.forEach(n=>N2[n.name]=[n.st==='done'?'':n.ms[n.mi].id,n.st]);
+ gates.forEach(q=>G2[q.id]=[q.alive?1:0,Math.round(q.hp)]);npcs.forEach(n=>N2[n.name]=[n.st==='done'||!n.ms[n.mi]?'':n.ms[n.mi].id,n.st]); /* an ask index past the end saves as no ask rather than throwing */
  return{v:3,day,dayT:Math.round(dayT),shards,found,sel,run,tod,won,px:(inHome?DOOR.x:P.x)|0,py:(inHome?DOOR.y+12:P.y)|0,gates:G2,npcs:N2,
  sprouts:sprouts.concat(seeds.map(q=>({type:q.type,x:q.tx,y:q.ty,age:0}))).map(q=>[q.type,q.x|0,q.y|0,Math.round(q.age)]),buds:buds.map(b=>[b.type,b.stage,b.gard?1:0,b.x|0,b.y|0,Math.round(b.xp||0)]),home,
  items:items.filter(q=>q.alive).map(q=>[q.sub,q.x|0,q.y|0,q.w,q.isle?1:0,sid(q),q.tri===undefined?-1:q.tri]),foes:foes.filter(e=>e.alive).map(e=>[e.hx,e.hy,e.boss?1:0,Math.round(e.hp),sid(e)]),
@@ -655,9 +647,9 @@ function talk(n,met){if(n.name==='ERIN'&&gard.open&&inGarden(P.x,P.y)&&dayT/DAYL
 function dap(n){floatAt(n.x,n.y-26,'DAPPED UP!','#78c8f8');noise(.05,.35,1800);later(()=>noise(.04,.25,2600),70);later(()=>snd(880,.06),120);const x=(n.x+P.x)/2,y=(n.y+P.y)/2-6;for(let k=0;k<10;k++)parts.push({x,y,vx:R(-30,30),vy:-R(10,40),life:R(.4,.8),c:k%2?'#f8c060':'#78c8f8'})}
 const npcMark=n=>n.st==='new'?1:n.st==='active'&&n.ms[n.mi].get()>=n.ms[n.mi].goal?2:0;
 
-/* ---------- power on: the console's own start-up, before the shelf (the games keep their own boot) ----------
-   A match is struck in the dark, the lantern takes, the light spreads over the name, and one sprout for each
-   cartridge hops in. Any button skips it. It plays once each time the page is opened. */
+/* ---------- power on: the studio card ----------
+   A match is struck in the dark, the lantern takes, the light spreads over the name, and one sprout of each kind
+   hops in. Any button skips it. It plays once each time the page is opened. */
 let pwrT=0,pwrS=0;const PWR_LEN=4.2,PWR_COL=TYPES.map(T=>T.c);
 function pwrDone(){if(state!=='tvpwr')return;tvTitle()}
 function pwrUpdate(dt){pwrT+=dt;const any=Object.keys(keys).some(k=>pressed(k));
@@ -678,18 +670,17 @@ function pwrDraw(){const t=pwrT,cx=120,cy=Math.round(H*.3),k=Math.max(0,Math.min
  /* the name, lit from the middle outward */
  if(t>1.25){const a=Math.min(1,(t-1.25)/.5),y=cy+38;g.globalAlpha=a;ctext('NORTH COAST',y,4,'#f8e060','#403010');ctext('STUDIOS',y+22,4,'#f8e060','#403010');g.globalAlpha=1;
   const sw=Math.round((1-a)*96);if(sw>0){r('#07060c',0,y-2,120-96+sw-24,60);r('#07060c',W-(120-96+sw-24),y-2,120,60)}}
- /* one sprout for each cartridge */
+ /* one sprout of each kind */
  if(t>1.7){const n=PWR_COL.length,y0=cy+104;for(let i=0;i<n;i++){const u=(t-1.7-i*.09)/.3;if(u<0)continue;const x=Math.round(120+(i-(n-1)/2)*20),hop=u<1?Math.round(Math.sin(u*Math.PI)*10):Math.round(Math.abs(Math.sin((t+i*.3)*5))*2),y=Math.min(y0,H-30)-hop;
    r('rgba(0,0,0,.4)',x-4,Math.min(y0,H-30)+1,9,2);r('#282038',x-4,y-8,9,9);r(PWR_COL[i],x-3,y-7,7,7);r('rgba(255,255,255,.45)',x-3,y-7,3,1);r('#181020',x-2,y-4,1,2);r('#181020',x+1,y-4,1,2);r('#2c6030',x,y-11,1,3);r('#70d850',x,y-12,3,1)}}
  if(t>2.3){g.globalAlpha=Math.min(1,(t-2.3)/.4);ctext('PRESENTS',Math.min(cy+112,H-12),1,'#c8c0d8',null);g.globalAlpha=1}
  if(t>PWR_LEN-.4)r('rgba(12,10,18,'+Math.min(1,(t-(PWR_LEN-.4))/.4).toFixed(2)+')',0,0,W,H)}
-function eject(){persist(true);tvTitle();return}
+function toTitle(){persist(true);tvTitle()}
 /* ---------- update ---------- */
 function nav(i,n){if(pressed('down')){snd(520,.04);return(i+1)%n}if(pressed('up')){snd(520,.04);return(i+n-1)%n}return i;}
 const menuItems=()=>(live?['CONTINUE','NEW GAME']:['PLAY']).concat(['REWARDS','CAPSULES','STYLE','COLLECTION','SETTINGS','TITLE SCREEN']);
-/* ERASE EVERYTHING: Sprouts back to a brand-new cartridge. The valley, petals, tickets, rank, styles and every capsule
-   pull, rewards, the Collection, Louie's level, the scenes found, and all the counts. Sound settings stay. Nothing
-   belonging to another cartridge is touched (Rootdeep's unlocks and the Lantern's own tickets are kept). */
+/* ERASE EVERYTHING: Sprouts back to a brand-new game. The valley, petals, tickets, rank, styles and every capsule
+   pull, rewards, the Collection, Louie's level, the scenes found, and all the counts. Sound and view settings stay. */
 let wipeI=0,wipeArm=0;
 function wipeAll(){const keep={mus:meta.mus,sfx:meta.sfx,view:meta.view|0};meta=fixMeta(keep);SAVE={t:0,meta,run:null};live=false;applyLook(meta.eq);init();persist(true);state='menu';mi=0;flash='SPROUTS IS BRAND NEW AGAIN';flashT=4;snd(330,.3,110,'triangle',.08)}
 function update(dt){if(HOLD)holdTick(dt);if(LOUM&&state==='play'){const K=Object.assign({},keys);for(const k in keys)if(k!=='start')keys[k]=0;try{update0(dt)}finally{for(const k in K)keys[k]=K[k]}if(LOUM&&state==='play')loumTick(dt,K);return}update0(dt)}
@@ -713,14 +704,14 @@ function update0(dt){if(state==='photo'){photoUpdate(dt);return}
    if(k==='CONTINUE'){state='play';if(awayMsg){toast('WHILE YOU WERE AWAY:  +'+awayMsg+' IN THE BASKET');awayMsg=0}}
    else if(k==='NEW GAME'&&!eraseArm){eraseArm=1;flash='PRESS A AGAIN TO START OVER';flashT=4}
    else if(k==='PLAY'||k==='NEW GAME'){eraseArm=0;flashT=0;init();live=true;persist(true);c3Play('dawn',()=>c3Play('open',()=>talk(npcs[0])))}
-   else if(k==='REWARDS'){state='rewards';ri=0}else if(k==='CAPSULES'){state='caps';capS={ph:'idle',t:0,it:null};flashT=0}else if(k==='STYLE'){state='style';si=0;look={...meta.eq}}else if(k==='BUG BOOK'||k==='COLLECTION'){state='bugs';cpage=0;csel=0;colFrom='menu'}else if(k==='SETTINGS'){state='settings';setFrom='menu';seti=0}else eject();}
+   else if(k==='REWARDS'){state='rewards';ri=0}else if(k==='CAPSULES'){state='caps';capS={ph:'idle',t:0,it:null};flashT=0}else if(k==='STYLE'){state='style';si=0;look={...meta.eq}}else if(k==='BUG BOOK'||k==='COLLECTION'){state='bugs';cpage=0;csel=0;colFrom='menu'}else if(k==='SETTINGS'){state='settings';setFrom='menu';seti=0}else toTitle();}
   return;}
  case 'rewards':ri=nav(ri,ACH.length+4);if(pressed('a')&&ri===0){if(dailyReady()){const a=claimDaily();metaAch();flash='+'+a+' PETALS AND A TICKET!  STREAK '+meta.streak;flashT=3.5;snd(784,.1);later(()=>snd(1046,.2),100)}else snd(140,.08)}
   if(pressed('b')||pressed('start')){state='menu'}return;
  case 'caps':{const c=capS;c.t+=dt;
   if(c.ph==='idle'){if(pressed('b')||pressed('start')){state='menu';return}
-   if(pressed('a')){if(!pool('sp').length){flash='YOU HAVE EVERYTHING!';flashT=2.5;snd(140,.1)}
-    else if(meta.tix>0||meta.petals>=PULL){if(meta.tix>0)meta.tix--;else meta.petals-=PULL;c.it=pullOne('sp');c.ph='shake';c.t=0;meta.life.pulls++;snd(200,.5,500)}
+   if(pressed('a')){if(!pool().length){flash='YOU HAVE EVERYTHING!';flashT=2.5;snd(140,.1)}
+    else if(meta.tix>0||meta.petals>=PULL){if(meta.tix>0)meta.tix--;else meta.petals-=PULL;c.it=pullOne();c.ph='shake';c.t=0;meta.life.pulls++;snd(200,.5,500)}
     else{flash='NEED A TICKET OR '+PULL+' PETALS';flashT=2.5;snd(140,.1)}}}
   else if(c.ph==='shake'){if(c.t>1.3){c.ph='show';c.t=0;const it=c.it;meta.own[it.k].push(it.i);meta.eq[it.k]=it.i;applyLook(meta.eq);metaAch();save();snd(784,.1);later(()=>snd(988,.1),100);later(()=>snd(1319,.3),200)}}
   else if(c.t>.5&&(pressed('a')||pressed('b'))){c.ph='idle';c.t=0}
@@ -1906,7 +1897,7 @@ function draw0(){
   if(c.ph!=='show'){r('#181020',mx-27,25,54,50);r('#b0e0f8',mx-25,27,50,46);r('#e0f8ff',mx-22,30,6,14);
    [['#f85888',-16,54],['#f8e060',-4,58],['#60b8f8',8,53],['#a070e8',-10,42],['#60d880',4,43],['#f8a040',14,62],['#f8a0c8',-18,64]].forEach(([col,a,b],i)=>{const j=c.ph==='shake'?Math.round(Math.sin(c.t*30+i)*2):0;r('#181020',mx+a-1,b-1+j,10,10);r(col,mx+a,b+j,8,8);r('#ffffff',mx+a,b+j,8,3)});
    r('#181020',mx-31,73,62,36);r('#e23b5e',mx-29,75,58,32);r('#9c1f3c',mx-29,101,58,6);r('#181020',mx-6,82,12,12);r('#f8e060',mx-4,84,8,8);r('#181020',mx-1,84,2,8);r('#181020',mx+12,92,12,10);r('#2a2238',mx+13,93,10,8);
-   const left=pool('sp').length;ctext(left?(meta.tix>0?'A: OPEN ONE  (1 TICKET)':'A: OPEN ONE  ('+PULL+' PETALS)'):'YOU HAVE EVERY STYLE!',113,2,'#ffffff');
+   const left=pool().length;ctext(left?(meta.tix>0?'A: OPEN ONE  (1 TICKET)':'A: OPEN ONE  ('+PULL+' PETALS)'):'YOU HAVE EVERY STYLE!',113,2,'#ffffff');
    if(flashT>0)ctext(flash,127,2,'#f8a060');else ctext('STYLES '+ownCount()+' / '+styTotal+'      TICKETS '+meta.tix,127,2,'#c8c0d8');
    ctext('COMMON 60 RARE 30 EPIC 10  B: BACK',143,2,'#a098b0');}
   else{const it=c.it,o=STY[it.k][it.i],ra=RAR[o[3]],lab=ROWS.find(q=>q[1]===it.k)[0];for(let i=0;i<10;i++){const a=i/10*6.283+c.t;r(ra[1],Math.round(120+Math.cos(a)*(50+Math.sin(c.t*3)*4)),Math.round(64+Math.sin(a)*34),2,2)}

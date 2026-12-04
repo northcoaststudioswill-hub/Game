@@ -88,7 +88,7 @@ if game.count('/*@POCKET*/false') != 1:
     die('game.js needs exactly one /*@POCKET*/false')
 # one source, two builds: the television, and a phone held upright
 for shell, out, pocket in (('shell.html', OUT, False), ('shell-pocket.html', here / 'games/sprouts-pocket.html', True)):
-    parts = {'@MUSIC tracks': songs, '@MUSIC pp': '/* (songs for other cartridges are left out of this build) */', 'game.js': game.replace('/*@POCKET*/false', 'true') if pocket else game}
+    parts = {'@MUSIC tracks': songs, 'game.js': game.replace('/*@POCKET*/false', 'true') if pocket else game}
     html = (SRC / shell).read_text(encoding='utf8')
     for slot, body in parts.items():
         tag = '/*' + slot + '*/'
