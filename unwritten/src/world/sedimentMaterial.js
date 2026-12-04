@@ -69,6 +69,7 @@ export function sedimentMaterial(shared, opts = {}) {
     uSedA: { value: new THREE.Vector4(opts.dust ?? 0.25, opts.mask ?? 0, opts.glow ?? 0, opts.haze ?? 0) },
     uSedB: { value: new THREE.Vector4(opts.lam ?? 46, opts.wobble ?? 1, opts.grain ?? 1, opts.sway ?? 0) },
     uTime: shared.uTime, uPlayer: shared.uPlayer,
+    uRipple: { value: opts.ripple ?? 0 },
   };
   mat.userData.sed = u;
   mat.onBeforeCompile = (sh) => {
@@ -110,7 +111,7 @@ export function sedimentMaterial(shared, opts = {}) {
         uniform sampler2D uAtlas; uniform sampler2D uNoise;
         uniform float uWobbleG; uniform float uLamG; uniform float uGlowG;
         uniform vec3 uDust; uniform vec3 uGlowColor; uniform vec3 uHazeColor; uniform vec3 uRow; uniform vec3 uTint;
-        uniform vec4 uSedA; uniform vec4 uSedB;
+        uniform vec4 uSedA; uniform vec4 uSedB; uniform float uRipple;
         varying vec3 vSed; varying vec3 vWPos; varying float vWNy;
         float sedGlow = 0.0;`)
       .replace('#include <color_fragment>', `
@@ -130,6 +131,21 @@ export function sedimentMaterial(shared, opts = {}) {
         sedCol = mix(sedCol, uDust * (0.92 + 0.12 * nB.g), vSed.z * uSedA.y);
         float upF = smoothstep(0.72, 0.97, vWNy);
         sedCol = mix(sedCol, mix(sedCol, uDust, 0.62), upF * uSedA.x * (0.55 + 0.9 * nA.b));
+        if (uRipple > 0.0) {
+          // wind ripples in the sand: drawn the way the body is drawn, as contour lines that follow the ground.
+          // Long gentle stoss side, short steep lee side; patchy, gone on worn paths and on slopes.
+          vec2 q = vWPos.xz;
+          float warp = (nA.r - 0.5) * 2.6 + (nB.r - 0.5) * 0.30;
+          float ph = dot(q, vec2(0.83, 0.55)) * 33.0 + warp * 7.0;
+          float s = fract(ph / 6.2832);
+          float prof = smoothstep(0.0, 0.78, s) * smoothstep(1.0, 0.86, s);
+          float fadeR = clamp(1.6 - fwidth(ph) * 0.55, 0.0, 1.0);
+          float patchR = smoothstep(0.30, 0.62, nA.b) * smoothstep(0.86, 0.97, vWNy);
+          float amt = uRipple * fadeR * patchR * (1.0 - 0.85 * vSed.z);
+          sedCol *= 1.0 + (prof - 0.55) * 0.22 * amt;
+          // a fine darker line in each trough, like a lamella seen edge on
+          sedCol *= 1.0 - 0.10 * amt * smoothstep(0.93, 0.995, s);
+        }
         diffuseColor.rgb = sedCol * uTint;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowColor * sedGlow * uSedA.z * uGlowG;')
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeColor, uSedA.w);\n#include <tonemapping_fragment>');

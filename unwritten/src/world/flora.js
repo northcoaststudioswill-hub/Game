@@ -134,6 +134,51 @@ export function buildFlora(env) {
     m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.name = 'plants-' + kind;
     group.add(m); meshes.push(m);
   }
+  // pebbles and fallen stone: gathered at the foot of the walls and around the ruins, sparse in the open
+  {
+    const pr = makeRng(9191), stones = [];
+    const wantS = Math.round(900 * detail);
+    for (let tries = 0; tries < 40000 && stones.length < wantS; tries++) {
+      const x = pr.range(-44, 48), z = pr.range(-58, 40), h = T(x, z);
+      if (h < WATER_Y + 0.05 || h > 9) continue;
+      if (pathDist(x, z) < 1.1) continue;
+      if (Math.abs(x) < 4.6 && z > 12) continue;
+      if (Math.hypot(x - SITE.dais.x, z - SITE.dais.z) < 4.2) continue;
+      const ruin = 1 - smoothstep(7, 15, Math.hypot(x - SITE.ruins.x, z - SITE.ruins.z)), roll = pr();
+      if (roll > 0.035 + 0.9 + 0.5 * ruin) continue;
+      const slope = Math.abs(T(x + 0.3, z) - h) + Math.abs(T(x, z + 0.3) - h);
+      if (slope > 0.5) continue;
+      let rise = 0;
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4; rise = Math.max(rise, T(x + Math.cos(a) * 2.4, z + Math.sin(a) * 2.4) - h); }
+      const talus = smoothstep(0.6, 2.2, rise);
+      if (roll > 0.035 + 0.9 * talus + 0.5 * ruin) continue;
+      const big = pr() < 0.08 + 0.12 * talus;
+      const sc = big ? 0.22 + pr() * 0.30 : 0.045 + pr() * 0.11;
+      stones.push([x, h, z, sc, pr() * TAU, pr()]);
+    }
+    const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position, n = P.count, sed = new Float32Array(n * 3);
+    const gr = makeRng(77);
+    const lump = Array.from({ length: 6 }, () => [gr() * TAU, gr() * TAU, 0.08 + gr() * 0.1]);
+    for (let i = 0; i < n; i++) {
+      let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      let k = 1;
+      for (const [a, b, m] of lump) k += m * Math.sin(x * 2.1 + a) * Math.cos(z * 1.9 + b + y);
+      x *= k * 1.15; z *= k * 0.95; y = (y * k) * 0.55;
+      if (y < -0.18) y = -0.18 + (y + 0.18) * 0.2;                                   // flat underside, sits in the sand
+      P.setXYZ(i, x, y, z);
+      sed[i * 3] = y * 1.4 + x * 0.25; sed[i * 3 + 1] = 0.70 + 0.25 * clamp01(y * 2 + 0.5); sed[i * 3 + 2] = 0;
+    }
+    g.setAttribute('aSed', new THREE.BufferAttribute(sed, 3));
+    g.deleteAttribute('uv'); g.computeVertexNormals();
+    const m = new THREE.InstancedMesh(g, mats.stone, stones.length);
+    stones.forEach(([x, y, z, sc, a, t], i) => {
+      dummy.position.set(x, y - sc * 0.08, z); dummy.rotation.set((t - 0.5) * 0.4, a, (t - 0.5) * 0.3);
+      dummy.scale.set(sc * (0.8 + 0.4 * t), sc, sc * (1.2 - 0.4 * t)); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.name = 'pebbles';
+    m.computeBoundingSphere();
+    group.add(m); meshes.push(m);
+  }
   return {
     meshes, count: kinds.reed.length + kinds.rosette.length,
     update(dt, time, player) { if (player) shared.uPlayer.value.set(player.x, player.y, player.z, 1); },
