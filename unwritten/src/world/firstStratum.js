@@ -250,7 +250,13 @@ export function buildFirstStratum(opts = {}) {
   ];
   {
     ledges.forEach((l, k) => {
-      bins.arch.push(prism(strata, { outline: rect(l.x, l.z, l.hx, l.hz, l.yaw), y0: R.y - 0.6, y1: l.top, rowH: q(0.1), amp: 0.05, erosion: E(0.035), seed: 140 + k, capRow: ROW.FLOOR, capCoord: (p) => Math.max(Math.abs(p.x - l.x), Math.abs(p.z - l.z)) * 1.2 + k }));
+      // the top is the uppermost bed of the block, worn through in patches and along its edges to the beds below
+      const wornTop = (p) => {
+        const edge = Math.min(l.hx - Math.abs(p.x - l.x), l.hz - Math.abs(p.z - l.z));
+        const patch = smoothstep(0.46, 0.70, fbm2(p.x * 0.55 + k * 3.1, p.z * 0.55 - k, 3));
+        return p.y + strata.warp(p.x, p.y, p.z) - 0.26 * patch - 0.16 * (1 - smoothstep(0.05, 0.6, edge));
+      };
+      bins.arch.push(prism(strata, { outline: rect(l.x, l.z, l.hx, l.hz, l.yaw), y0: R.y - 0.6, y1: l.top, rowH: q(0.1), amp: 0.05, erosion: E(0.035), seed: 140 + k, capRings: 9, capCoord: wornTop }));
       collision.addBox({ x: l.x, z: l.z, hx: l.hx, hz: l.hz, yaw: l.yaw, y1: l.top, tag: 'ledge' });
     });
     // broken walls
