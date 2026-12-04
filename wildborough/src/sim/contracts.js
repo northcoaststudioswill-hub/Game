@@ -70,6 +70,7 @@ export class Contracts {
   complete(c, p, bonus = 0) {
     const g = this.game;
     c.status = 'done'; this.C.completed++;
+    if (c.type === 'delivery' && g.weather && g.weather.raining()) { const rb = Math.round(c.reward * 0.25); bonus += rb; g.toast(p, `☂ Rain bonus +◈${rb}`); }
     g.addFunds(c.reward + bonus, `Contract: ${c.title}`);
     g.state.reputation = clamp(g.state.reputation + 2, 0, 100); p.rec.xp.explorer += 4;
     if (c.npc) g.npcs.befriend(c.npc, p.slot, 2);

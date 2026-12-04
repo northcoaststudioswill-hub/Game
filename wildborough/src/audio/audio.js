@@ -27,6 +27,9 @@ export class Audio {
     const n = c.createBuffer(1, c.sampleRate, c.sampleRate), dd = n.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; this.noise = n;
     // ambient wind/sea bed
     this.amb = c.createGain(); this.amb.gain.value = 0.04; const src = c.createBufferSource(); src.buffer = n; src.loop = true; const af = c.createBiquadFilter(); af.type = 'lowpass'; af.frequency.value = 400; src.connect(af); af.connect(this.amb); this.amb.connect(this.master); src.start(); this.ambF = af;
+    // rain bed: two filtered noise layers (hiss + patter)
+    this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.master);
+    for (const [type, f, q, v] of [['highpass', 2400, 0.4, 0.6], ['bandpass', 900, 0.8, 0.5]]) { const s2 = c.createBufferSource(); s2.buffer = n; s2.loop = true; s2.playbackRate.value = type === 'highpass' ? 1 : 0.73; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gg = c.createGain(); gg.gain.value = v; s2.connect(fl); fl.connect(gg); gg.connect(this.rainG); s2.start(); }
   }
   setVolume(v) { if (this.master) this.master.gain.value = v; }
   tone(freq, dur, { type = 'sine', vol = 0.3, attack = 0.005, slide = 0, bus, delay = 0 } = {}) {
@@ -93,6 +96,9 @@ export class Audio {
     const mood = loc === 'dungeon' || loc === 'grotto' ? 'deep' : loc !== 'world' ? 'home' : (st.hour < 6 || st.hour > 20) ? 'night' : 'day';
     this.mood = mood;
     this.ambF.frequency.value = mood === 'deep' ? 160 : 420;
+    const rain = game.weather ? game.weather.now.rain : 0, indoors = loc !== 'world';
+    this.rainG.gain.setTargetAtTime(rain * (indoors ? (mood === 'deep' ? 0 : 0.25) : 1) * 0.16, this.ctx.currentTime, 0.4);
+    if (rain > 0.8 && !indoors && Math.random() < dt * 0.025) { this.burst(2.6, { vol: 0.22, freq: 90, q: 0.7, type: 'lowpass', slide: 0.6 }); this.burst(1.2, { vol: 0.1, freq: 240, q: 0.5, type: 'lowpass', delay: 0.15 }); }
     this.musicT -= dt; if (this.musicT > 0) return;
     const tempo = { day: 0.42, home: 0.55, night: 0.75, deep: 1.1 }[mood];
     this.musicT = tempo;

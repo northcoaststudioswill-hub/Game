@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
 import { createCharacter } from '../gen/character.js';
+import { createProp } from '../gen/props.js';
 import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
 
@@ -72,6 +73,14 @@ export class NPCs {
     const n = pick(Math.random, c);
     n.dest = { x: spot.x + (Math.random() - 0.5) * 4, z: spot.z + 2 + Math.random() * 2, loc: 'world', wander: 1.5 };
   }
+  umbrella(n, on) {
+    if (!on) { if (n.umb) n.umb.parent.remove(n.umb); n.umb = null; return; }
+    const cols = ['terracotta', 'teal', 'mustard', 'coral', 'lilac', 'moss', 'midnight', 'sky'];
+    const u = n.umb = createProp('umbrella', { color: cols[[...n.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % cols.length] });
+    const d = n.ch.dims || {}, R = d.chestR || 0.22;
+    u.position.set(R * 0.75, -0.1, -R * 0.35); u.rotation.set(-0.18, 0, -0.14); u.traverse((o) => { o.castShadow = true; });
+    n.ch.J.chest.add(u);
+  }
   update(dt) {
     const g = this.game, players = g.players.filter(Boolean), H = g.world.height;
     const h = g.state.hour;
@@ -126,6 +135,9 @@ export class NPCs {
         }
         n.pos.y = n.loc === 'world' ? Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world')) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
       }
+      // rain: residents out of doors open an umbrella (resting on the shoulder, so any pose works)
+      const wantUmb = n.loc === 'world' && g.weather && g.weather.now.rain > 0.25 && n.lod < 2;
+      if (wantUmb !== !!n.umb) this.umbrella(n, wantUmb);
       // reactions to players
       n.reactT -= dt; n.greetT -= dt;
       if (nearP && near < 6 && n.reactT < 0) {

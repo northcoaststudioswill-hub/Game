@@ -80,6 +80,7 @@ export class Device {
   t_map(p) {
     const g = this.game, rows = [];
     rows.push({ label: '📍 You', sub: p.loc === 'world' ? `${Math.round(p.pos.x)}, ${Math.round(p.pos.z)}` : 'Indoors' });
+    if (g.weather) rows.push({ label: `Today: ${g.weather.forecastText(g.weather.today)}`, sub: `Tomorrow: ${g.weather.forecastText()}` });
     const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` });
     return rows;
   }

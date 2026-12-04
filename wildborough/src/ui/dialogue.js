@@ -88,6 +88,7 @@ export class Dialogue {
     const pool = [...L.work, ...L.greet];
     const rel = Object.entries(n.def.relations || {}); if (rel.length) { const [who, how] = pick(Math.random, rel); const other = g.npcs.byId[who]; if (other) pool.push(`${other.def.name.split(' ')[0]}? My ${how}. ${how.includes('rival') ? 'Don\'t get me started.' : 'Say hello for me.'}`); }
     if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${st.wildlife.residents.length} residents now, I hear.`);
+    if (g.weather) { const wr = g.weather.remark(); if (wr.length) pool.push(...wr, ...wr); }
     p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
     p.dialog.sub = n.def.role + this.hearts(rec.friendship[p.slot]);
     n.talkLine = 2; n.anim.play('gesture', 1.5);

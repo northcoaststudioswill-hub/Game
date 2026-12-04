@@ -54,6 +54,13 @@ Returns seats (with exit points and poses), wheels, cargo bay and lights. Handli
 `createProp(type, cfg)` covers furniture, street furniture, ancient machinery/ruins and equipment – see `PROP_TYPES`.
 Named sub-objects marked `userData.keep` (gate door, pylon head, plate top, sentinel core, chest lid) stay animatable after static baking.
 
+## Weather – `src/sim/weather.js`
+
+`WEATHER` lists the kinds (cloud / rain / fog amounts); `Weather.plan(day)` rolls a deterministic plan per day
+(`{ kind, from, to }`, ramped in and out over an hour). `WEATHER_MOODS` says which species love or shelter from rain and fog,
+and `WEATHER_NOTES` adds weather-only field notes. Rain is drawn by `src/render/rain.js` (one GPU line-segment draw);
+lighting takes `setWeather({ cloud, rain, fog })`. For testing, set `WB.weather.force = { kind: 'rain', from: 0, to: 24 }`.
+
 ## Adding content
 
 * **Resident:** add an entry to `src/data/npcs.js` (look, schedule `[hour, place, activity]`, likes, lines, optional `hire`).

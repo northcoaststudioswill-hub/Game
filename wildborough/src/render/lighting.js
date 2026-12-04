@@ -68,6 +68,9 @@ export function createLighting(renderer, scene) {
   scene.environment = pm.fromScene(envScene, 0.04).texture;
 
   const state = { hour: 9, night: 0 };
+  const wx = { cloud: 0, rain: 0, fog: 0 };
+  const grey = (c, k, dim = 1) => { const l = (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * dim; return c.lerp(tmpA.setRGB(l, l, l * 1.04), k); };
+  function setWeather(w) { wx.cloud = w.cloud; wx.rain = w.rain; wx.fog = w.fog; }
   function setTime(hour) {
     if (saved.on) setIndoor(false);
     state.hour = hour;
@@ -87,6 +90,14 @@ export function createLighting(renderer, scene) {
     hemi.groundColor.set(state.night > 0.5 ? '#3A3550' : '#8A7A62');
     scene.fog.color.copy(sample(hour, 'fog'));
     scene.environmentIntensity = lerp(1, 0.35, state.night);
+    // weather: overcast greys the sky and softens the sun; fog and rain pull the fog in
+    const c = wx.cloud, f = Math.max(wx.fog, wx.rain * 0.45);
+    if (c > 0 || f > 0) {
+      grey(skyU.top.value, c * 0.8, 1.05); grey(skyU.hor.value, c * 0.6, 1.0); skyU.sunCol.value.multiplyScalar(1 - c * 0.9);
+      sun.intensity *= 1 - c * 0.72; hemi.intensity *= 1 - c * 0.12; grey(hemi.color, c * 0.5);
+      grey(scene.fog.color, Math.min(1, c * 0.6 + wx.fog * 0.4), 1.0);
+    }
+    scene.fog.near = lerp(90, 10, f); scene.fog.far = lerp(420, 95, f);
     for (const m of nightGlow) m.emissiveIntensity = lerp(0.05, 1.6, state.night);
   }
   /** Re-centre the shadow frustum on whatever a viewport is looking at. */
@@ -115,7 +126,7 @@ export function createLighting(renderer, scene) {
     }
   }
   setTime(9);
-  return { sun, hemi, sky, state, setTime, focus, setIndoor };
+  return { sun, hemi, sky, state, setTime, focus, setIndoor, setWeather, wx };
 }
 
 export function createRenderer(canvas) {

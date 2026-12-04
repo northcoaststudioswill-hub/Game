@@ -1,6 +1,7 @@
 // Per-player HUD, anchored to that player's viewport (works in shared view, split view and single player).
 import * as THREE from 'three';
 import { icon } from './icons.js';
+import { WEATHER } from '../sim/weather.js';
 const _v = new THREE.Vector3();
 import { EQUIPMENT, ITEMS } from '../data/items.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
@@ -35,7 +36,8 @@ export class HUD {
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>Y use · LB/RB swap</small></span>` : '');
-    this.set('time', '.hud-time', `Day ${st.day} · ${fmtTime(st.hour)}`);
+    const wk = game.weather ? game.weather.kindNow() : 'clear';
+    this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}Day ${st.day} · ${fmtTime(st.hour)}`);
     this.set('funds', '.hud-funds', fmtMoney(st.funds));
     const pr = p.prompt;
     let prompt = '';

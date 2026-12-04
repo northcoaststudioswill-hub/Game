@@ -72,7 +72,7 @@ export class Wildlife {
     if (c.sp.rideable && this.isFriend(c)) return this.mount(c, p);
     const liked = c.sp.likes.find((i) => p.hasItem(i));
     if (!this.isFriend(c) && liked) {
-      p.give(liked, -1); st.friends[c.id] = (st.friends[c.id] || 0) + 1; c.happyT = 2; g.audio.sfx('creature', c.pos, c.sid);
+      p.give(liked, -1); const wl = g.weather.mood(c.sid) === 'loves'; st.friends[c.id] = Math.min(3, (st.friends[c.id] || 0) + (wl ? 2 : 1)); if (wl) g.toast(p, `The ${c.sp.name} is in a wonderful mood in this weather.`); c.happyT = 2; g.audio.sfx('creature', c.pos, c.sid);
       if (this.isFriend(c)) { g.banner(p, `A ${c.sp.name} trusts you`, c.sp.abilityText); g.share(p, `${p.name} befriended a ${c.sp.name}.`); p.rec.xp.explorer += 5; g.bus.emit('befriend', { p, c }); }
       else g.toast(p, `The ${c.sp.name} sniffs the ${ITEMS[liked].name}… (trust ${st.friends[c.id]}/3)`);
       return;
@@ -117,6 +117,7 @@ export class Wildlife {
   }
   behaviour(c) {
     const o = c.sp.observe;
+    const wn = c.state !== 'sleep' && this.game.weather && this.game.weather.note(c.sid); if (wn) return wn;
     if (c.state === 'sleep') return o[1] || o[0];
     if (c.state === 'eat' || c.state === 'dig') return o[0];
     if (c.happyT > 0 || c.resonating || c.state === 'gather') return o[2] || o[0];
@@ -127,7 +128,8 @@ export class Wildlife {
     const players = g.players.filter(Boolean);
     for (const c of this.list) {
       c.t += dt;
-      const active = inHours(h, c.sp.active) || c.resident || c.following;
+      const mood = g.weather ? g.weather.mood(c.sid) : null;
+      const active = (inHours(h, c.sp.active) || mood === 'loves' || c.resident || c.following) && !(mood === 'shelters' && !c.following);
       // visibility rules: nocturnal species vanish by day, rustmites only at night
       const show = (c.sid === 'lantern' || c.sid === 'rustmite') ? active && !c.calmed : true;
       c.visible = show;

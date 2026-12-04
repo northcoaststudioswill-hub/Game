@@ -23,6 +23,8 @@ import { Wildlife } from '../sim/wildlife.js';
 import { Economy } from '../sim/economy.js';
 import { Contracts } from '../sim/contracts.js';
 import { Story } from '../sim/story.js';
+import { Weather } from '../sim/weather.js';
+import { createRain } from '../render/rain.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
@@ -59,6 +61,7 @@ class Game {
     this.economy = new Economy(this);
     this.contracts = new Contracts(this);
     this.story = new Story(this);
+    this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
     this.dialogue = new Dialogue(this);
@@ -159,6 +162,7 @@ class Game {
     const st = this.state;
     st.hour += dt / 60 * (this.timeScale || 1);
     if (st.hour >= 24) { st.hour -= 24; st.day++; bus.emit('newDay', st.day); }
+    this.weather.update(dt); this.rain.update(dt);
     this.light.setTime(st.hour);
     this.world.terrain.waterU.time.value = this.time; this.world.terrain.waterU.night.value = this.light.state.night;
     // menus first (they consume their player's input)
@@ -183,6 +187,7 @@ class Game {
       const loc = v.player ? v.player.loc : v.players[0].loc;
       this.light.focus(focus.x, focus.y, focus.z);
       this.light.setIndoor(loc === 'world' ? false : loc === 'dungeon' || loc === 'grotto' ? 'cave' : 'room');
+      this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night);
       r.render(this.scene, v.cam);
     }
     // HUD layout

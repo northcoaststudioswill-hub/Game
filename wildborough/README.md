@@ -48,6 +48,10 @@ without pausing the other. One simulation runs the whole world.
 * **Vehicles**: Skylark scooter, Pebble Coupe (buy from Oona), Burrow Hauler van (courier company).
 * **Three businesses**: Repair Workshop, Wildlife Sanctuary, Courier Company – open/close, pricing, staff.
 * **Contracts**: deliveries (on foot or by vehicle cargo), fetch requests, wildlife photos, surveys, a coast race.
+* **Weather**: a daily plan of clear skies, overcast, showers, rain or morning fog (forecast on the device map).
+  Rain streaks, greyer skies, rolling fog, rain audio and distant thunder. Residents open umbrellas; Mossbacks, Tidewalkers
+  and Burrowlings love the rain (more active, trust grows faster), while Driftwings and Glasshorns shelter; Lanterns drift out
+  in fog. Each of those species has a field note you can only record in that weather, and deliveries pay a rain bonus.
 * **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.
 * **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
@@ -65,7 +69,7 @@ src/render    material library (enamel/ceramic/brass/glass/…), lighting + sky 
 src/gen       procedural generators: character, creature, building, vehicle, nature, props, geo kit, registry
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
-src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, world events, equipment
+src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, world events, weather, equipment
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

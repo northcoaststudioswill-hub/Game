@@ -117,6 +117,12 @@ await step('contracts', async () => {
   await wait(600); await page.keyboard.press('KeyH'); await wait(600); await shot('19-carry');
   console.log('  carry', await ev(() => !!WB.players[1].carry));
 });
+await step('weather', async () => {
+  await ev(() => { WB.state.hour = 13; WB.weather.force = { kind: 'rain', from: 0, to: 24 }; const p = WB.players[0]; p.teleport(6, WB.world.height(6, 2), 2, 'world', Math.PI); });
+  await wait(1500); await shot('20-rain');
+  console.log('  weather', JSON.stringify(await ev(() => ({ now: WB.weather.now, umbrellas: WB.npcs.list.filter((n) => n.umb).length, mood: WB.weather.mood('mossback'), rainVis: WB.rain.mesh.visible }))));
+  await ev(() => { WB.weather.force = null; });
+});
 await step('sleep+save', async () => {
   await ev(() => { WB.economy.sleep(WB.players[0]); WB.saveNow(); }); await wait(500);
   console.log('  day', await ev(() => WB.state.day), 'saved bytes', await ev(() => localStorage.getItem('wildborough.save.v3').length));

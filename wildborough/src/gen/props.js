@@ -6,6 +6,8 @@ import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch
 import { rng, TAU } from '../core/util.js';
 
 const P = {};
+const TWO = new Map();
+const twoSided = (m) => { if (!TWO.has(m)) { const d = m.clone(); d.side = THREE.DoubleSide; TWO.set(m, d); } return TWO.get(m); };
 // ---------- furniture ----------
 P.bed = (g, c) => { part(g, roundedBox(1.6, 0.45, 2.2, 0.12), M('wood', c.wood || 'clay'), { p: [0, 0.25, 0] }); part(g, roundedBox(1.5, 0.25, 2.0, 0.12), M('porcelain', 'cream'), { p: [0, 0.55, 0.05] }); part(g, roundedBox(1.52, 0.18, 1.3, 0.09), M('ceramic', c.color || 'teal'), { p: [0, 0.68, 0.4] }); part(g, roundedBox(0.6, 0.18, 0.4, 0.09), M('porcelain', 'white'), { p: [0, 0.72, -0.75] }); part(g, roundedBox(1.7, 1.1, 0.15, 0.07), M('wood', c.wood || 'clay'), { p: [0, 0.6, -1.08] }); };
 P.sofa = (g, c) => { const m = M('ceramic', c.color || 'mustard'); part(g, roundedBox(2.0, 0.45, 0.9, 0.18), m, { p: [0, 0.3, 0] }); part(g, roundedBox(2.0, 0.75, 0.25, 0.12), m, { p: [0, 0.6, -0.36] }); for (const s of [-1, 1]) part(g, roundedBox(0.25, 0.6, 0.9, 0.12), m, { p: [s * 1.0, 0.45, 0] }); };
@@ -57,6 +59,7 @@ P.heartLens = (g) => { part(g, sphere(0.5, 22, 16), M('glowGlass', 'glow', 'lens
 // ---------- equipment (held) ----------
 P.tuner = (g) => { part(g, capsule(0.035, 0.22, 3, 8), M('darkMetal')); part(g, cyl(0.07, 0.05, 0.2, 12), M('brass'), { p: [0, 0.2, 0] }); part(g, sphere(0.07, 12, 10), glowM('glow', 'tool'), { p: [0, 0.33, 0] }); part(g, torus(0.09, 0.015, 6, 16), M('brass'), { p: [0, 0.3, 0], r: [Math.PI / 2, 0, 0] }); };
 P.scanner = (g) => { part(g, capsule(0.035, 0.15, 3, 8), M('darkMetal')); part(g, roundedBox(0.22, 0.16, 0.08, 0.03), M('enamel', 'mustard'), { p: [0, 0.17, 0] }); part(g, cyl(0.06, 0.06, 0.02, 14), glowM('glow', 'tool'), { p: [0, 0.18, 0.045], r: [Math.PI / 2, 0, 0] }); };
+P.umbrella = (g, c) => { part(g, cyl(0.018, 0.018, 1.25, 6), M('darkMetal'), { p: [0, 0.62, 0] }); part(g, dome(0.62, 0, Math.PI * 2, 0, Math.PI / 2.6, 16, 6), twoSided(M('enamel', c.color || 'terracotta')), { p: [0, 1.06, 0], s: [1, 0.55, 1] }); part(g, sphere(0.035, 8, 6), M('brass'), { p: [0, 1.32, 0] }); part(g, torus(0.05, 0.016, 5, 10, Math.PI), M('wood', 'clay'), { p: [0.05, 0.0, 0] }); };
 P.wrench = (g) => { part(g, roundedBox(0.06, 0.4, 0.03, 0.012), M('brass'), { p: [0, 0.1, 0] }); part(g, torus(0.06, 0.022, 6, 12, 4.6), M('brass'), { p: [0, 0.34, 0], r: [0, 0, 0.9] }); part(g, capsule(0.04, 0.12, 3, 8), M('ceramic', 'terracotta'), { p: [0, -0.06, 0] }); };
 P.lens = (g) => { part(g, roundedBox(0.24, 0.15, 0.1, 0.04), M('enamel', 'midnight')); part(g, cyl(0.06, 0.06, 0.08, 14), M('glass', 'sky'), { p: [0, 0, 0.08], r: [Math.PI / 2, 0, 0] }); part(g, torus(0.06, 0.015, 6, 14), M('brass'), { p: [0, 0, 0.12] }); };
 P.glider = (g) => { part(g, cyl(0.02, 0.02, 1.0, 8), M('brass'), { r: [0, 0, Math.PI / 2] }); const w = part(g, sphere(1, 20, 8), M('frosted', 'butter'), { p: [0, 0.5, -0.1], s: [1.3, 0.12, 0.6] }); for (const s of [-1, 1]) part(g, cyl(0.01, 0.01, 0.6, 4), M('darkMetal'), { p: [s * 0.45, 0.25, 0], r: [0, 0, s * 0.5] }); };
