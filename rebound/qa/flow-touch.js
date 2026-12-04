@@ -28,14 +28,31 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await p.evaluate(()=>{ const g=game,P=g.player; P.tryForm('board'); P.setMode('board',true); P.pos.set(-30,-3.95,-70.3); P.yaw=Math.PI; P.vel.set(0,0,-18); P.state='ground'; P.normal.set(0,1,0); P.groundCol=null; g.camRig.yaw=Math.PI; g.combo.reset(); P.hype=1; });
   await p.waitForTimeout(300);
   const spVis = await p.evaluate(()=>{ const b=document.querySelector('#touch [data-act="special"]'); const r=b.getBoundingClientRect(); return b.offsetParent!==null && r.width>30 && r.bottom<=innerHeight && r.right<=innerWidth && r.left>=0 ? [Math.round(r.left),Math.round(r.top),Math.round(r.width)] : null; });
-  console.log('SPECIAL button on screen:', JSON.stringify(spVis));
+  console.log((spVis ? "PASS" : "FAIL") + " SPECIAL button on screen: " + JSON.stringify(spVis));
   await shot(P+'_hype.png');
-  let seen=[]; for (let i=0;i<80;i++){ const s=await p.evaluate(()=>[game.player.state,game.player.vertAir,+game.player.vel.y.toFixed(1),+game.player.pos.z.toFixed(1),game.player.mode]); seen.push(s.join('/')); if(s[1] && s[2]<9) break; await p.waitForTimeout(25); }
-  console.log('vert wait:', seen.filter((_,i)=>i%6==0).join(' '));
-  await hold('#touch [data-act="special"]',80);
-  console.log('during:', await p.evaluate(()=>(game.player.special?.name||'none')+' '+game.combo.list.join(',')));
-  await p.waitForTimeout(1500);
-  console.log('special from touch:', await p.evaluate(()=>'hype '+game.player.hype.toFixed(2)+' | best combo '+(game.bestCombo||0)+' | state '+game.player.state));
+  // Wait on game time, not the wall clock: software rendering on a big tablet viewport runs at a few
+  // frames a second, so a wall-clock wait can miss the whole arc. Tap only while Kip is still rising out
+  // of the ramp (a tap after landing correctly does nothing); relaunch if the moment was missed.
+  const simT = () => p.evaluate(()=>game.input.time);
+  const waitSim = async (sec, until) => { const t0 = await simT(); for (let i=0;i<600;i++) { if (until && await p.evaluate(until)) return true; if (await simT() - t0 >= sec) return false; await p.waitForTimeout(20); } return false; };
+  let fired = null, tries = 0, seen = [];
+  for (; tries < 4 && !fired; tries++) {
+    if (tries) await p.evaluate(()=>{ const g=game,P=g.player; P.setMode('board',true); P.pos.set(-30,-3.95,-70.3); P.yaw=Math.PI; P.vel.set(0,0,-18); P.state='ground'; P.normal.set(0,1,0); P.groundCol=null; g.camRig.yaw=Math.PI; g.combo.reset(); P.hype=1; });
+    const rising = await waitSim(3, ()=>game.player.vertAir && game.player.vel.y > 2);
+    seen.push(await p.evaluate(()=>[game.player.state,game.player.vertAir,+game.player.vel.y.toFixed(1)].join('/')));
+    if (!rising) continue;
+    // freeze the loop while the real tap is sent: at a few frames a second the harness's own round trip
+    // would otherwise cost most of the jump. The tap still goes through the real button and input code.
+    await p.evaluate(()=>game.renderer.setAnimationLoop(null));
+    await hold('#touch [data-act="special"]',80);
+    await p.evaluate(()=>{ game.last=performance.now(); game.renderer.setAnimationLoop(()=>game.frame()); });
+    if (await waitSim(1, ()=>!!game.player.special)) fired = await p.evaluate(()=>game.player.special.name);
+  }
+  // then it must land clean (no bail) and bank: the special alone is worth 1,500 before the multiplier
+  await p.evaluate(()=>{ window.__bailed=false; });
+  await waitSim(5, ()=>{ if (game.player.state==='bail') window.__bailed=true; return game.player.state==='ground' && !game.player.special && !game.combo.active; });
+  const fin = await p.evaluate(()=>({bailed:window.__bailed, best:game.bestCombo||0, state:game.player.state, hype:+game.player.hype.toFixed(2)}));
+  console.log((fired && !fin.bailed && fin.best>=1500 ? 'PASS' : 'FAIL') + ` SPECIAL tap in vert air fires ${fired||'nothing'}, lands ${fin.bailed?'in a BAIL':'clean'} and banks ${fin.best} (tries ${tries}, tapped at ${seen.join(' ')}; HYPE after ${fin.hype})`);
   const kb = await p.evaluate(()=>{ const r=[]; document.querySelectorAll('.gp').forEach(e=>{ if(e.offsetParent) r.push(e.textContent)}); return r; });
-  console.log('pad glyphs visible on touch:', kb.length, kb.slice(0,8).join(','));
+  console.log((kb.length ? 'FAIL' : 'PASS') + ' no pad glyphs visible on touch (' + kb.length + (kb.length ? ': ' + kb.slice(0,8).join(',') : '') + ')');
 };
