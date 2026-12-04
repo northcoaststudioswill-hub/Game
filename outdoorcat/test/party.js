@@ -36,18 +36,20 @@ const {chromium}=require('playwright');const path=require('path');
  ok(hm.st==='home'&&hm.stash>=1,'cat 2 went home on its own porch ('+hm.secs+'s), its loot banked');
  ok(hm.aout==='caught'&&hm.state==='pend','cat 1 caught by animal control: everyone is done, the trip ends');
  await pg.waitForTimeout(200);await S('party-end');
- const back=await ev(()=>{__oc.step(1/60,60);tap('KeyZ');return{state,lob:LOBBY.length,ready:LOBBY.some(s=>s.ready),C0:C===C0}});
- ok(back.state==='lobby'&&back.lob===2&&!back.ready&&back.C0,'A: back to the lobby, same players, ready again to go');
+ const back=await ev(()=>{__oc.step(1/60,60);tap('KeyZ');const r={state,sofa:SOFA.length,C0:C===C0,two:!!(SOFA[0]&&SOFA[0].c)};
+  /* back to the lobby from the menu, same players */soClear();kb2On=true;state='lobby';return Object.assign(r,{lob:LOBBY.length,ready:LOBBY.some(s=>s.ready)})});
+ ok(back.state==='home'&&back.sofa===1&&back.two&&back.C0,'A: home together, both cats in the yard');
+ ok(back.lob===2&&!back.ready,'the lobby keeps the same players, ready again to go');
  /* four players: two pads join too */
  const four=await ev(()=>{for(const id of['tp0','tp1']){DEV[id]=mkDev(id,'PAD '+(+id[2]+1));}const pr=(id,b)=>{DEV[id].cur[b]=true;__oc.step(1/60,1);DEV[id].cur[b]=false;__oc.step(1/60,1)};
   const st0=state;pr('tp0','a');pr('tp1','a');const nl=LOBBY.length;for(const s of LOBBY){s.ready=true}pr('tp0','start');return{state,st0,nl,n:PARTY.length,houses:PARTY.map(p=>p.house)}});
  ok(four.state==='raid'&&four.n===4,'four players: two pads joined, four cats out ('+four.houses.join(', ')+') '+JSON.stringify(four));
  await ev(()=>{__oc.OCF.clear();for(const p of PARTY)p.cam.init=false;__oc.step(1/60,30)});await pg.waitForTimeout(250);await S('party-4p');
- const three=await ev(()=>{partyQuit();__oc.step(1/60,60);tap('KeyZ');LOBBY.pop();for(const s of LOBBY)s.ready=true;tap('Enter');return{state,n:PARTY.length}});
+ const three=await ev(()=>{partyQuit();__oc.step(1/60,60);tap('KeyZ');soClear();kb2On=true;state='lobby';LOBBY.pop();for(const s of LOBBY)s.ready=true;tap('Enter');return{state,n:PARTY.length}});
  ok(three.state==='raid'&&three.n===3,'three players: the fourth square shows the street');
  await ev(()=>{__oc.OCF.clear();for(const p of PARTY)p.cam.init=false;__oc.step(1/60,30)});await pg.waitForTimeout(250);await S('party-3p');
  /* single player still works from the menu */
- const solo=await ev(()=>{partyQuit();__oc.step(1/60,60);tap('KeyZ');LOBBY.length=0;tap('KeyX');__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};menuSel=0;tap('KeyZ');return{state,C0:C===C0}});
+ const solo=await ev(()=>{partyQuit();__oc.step(1/60,60);tap('KeyZ');soClear();state='lobby';LOBBY.length=0;tap('KeyX');__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};menuSel=0;tap('KeyZ');return{state,C0:C===C0}});
  ok(solo.state==='home'&&solo.C0,'back out to the menu, CONTINUE: single player as before');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

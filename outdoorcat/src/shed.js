@@ -133,12 +133,14 @@ const KY={x:40,y:96,ax:0,ay:1,t:0,tx:40,ty:96,mv:false};
  /* near the locked shed: scratching */
  if(!S.open&&Math.hypot(C.x-SHEDPT.door.x,C.y-SHEDPT.door.y)<60&&Math.random()<dt*.8)snd(1400+Math.random()*400,.03,900,'square',.012);
  let T0=null;if(IN.pa){let bd=1e9;for(const t of homeTargets()){const d=Math.hypot(C.x-t.x,C.y-t.y);if(d<t.r&&d<bd){bd=d;T0=t}}}
- if(T0&&(T0.k==='shed'||T0.k==='plot')){PROMPT=T0;snd(520,.05);
-  if(PROMPT.k==='plot'){plotUse(PROMPT.i);return}
-  if(!S.open&&!S.key){if(!S.quest){S.quest=1;svSave();readOpen(WILLSHED)}else say('PADLOCKED. SOMETHING IN THERE SCRATCHES, AND STOPS, AND LISTENS. THE KEY IS BY THE PLAYGROUND BENCH IN GROVE PARK.',4.5,'#c8d8e8');return}
-  if(!S.open){S.open=1;svSave();noise(.2,.3,600);snd(300,.1,200,'square',.04);setTimeout(()=>snd(220,.3,160,'sawtooth',.03),200)}
-  shedEnter();return}
- return hu.apply(this,arguments)}})();
+ if(T0&&(T0.k==='shed'||T0.k==='plot')){shedAct(T0);return}
+ /* stepping up to the door and pressing A in the same moment: the yard picks the shed after the move */
+ const was=state,r=hu.apply(this,arguments);if((state==='shed'||state==='plot')&&PROMPT){state=was;shedAct(PROMPT)}return r}})();
+function shedAct(T){const S=SH();PROMPT=T;snd(520,.05);
+ if(T.k==='plot'){plotUse(T.i);return}
+ if(!S.open&&!S.key){if(!S.quest){S.quest=1;svSave();readOpen(WILLSHED)}else say('PADLOCKED. SOMETHING IN THERE SCRATCHES, AND STOPS, AND LISTENS. THE KEY IS BY THE PLAYGROUND BENCH IN GROVE PARK.',4.5,'#c8d8e8');return}
+ if(!S.open){S.open=1;svSave();noise(.2,.3,600);snd(300,.1,200,'square',.04);setTimeout(()=>snd(220,.3,160,'sawtooth',.03),200)}
+ shedEnter()}
 function shedEnter(){state='shedin';catReset(SHD.door.x,SHD.door.y-18);C.ay=-1;CAM.init=false;const S=SH();
  KIN.x=kStage()>=2?SHD.door.x+20:SHD.hide.x;KIN.y=kStage()>=2?SHD.door.y-30:SHD.hide.y;
  if(!S.seen){S.seen=1;svSave();setTimeout(()=>{if(state==='shedin')readOpen([["GRANDPA'S SHED","Dust, cobwebs, a smell of oil and old wood. Junk piled to the rafters. And behind the big crate, two eyes: a kitten, all fur and fright, who hisses at you with everything he has. Go slow. Sit with him. Bring him something to eat."]])},500)}}

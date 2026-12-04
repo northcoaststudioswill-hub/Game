@@ -31,7 +31,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(s.fed>s.sat&&!s.feedAgain,'food in his dish helps, once a day');
  ok(s.st1>=1&&s.play==='play'&&s.t>s.fed,'a few days on he peeks out, and you can play with him ('+Math.round(s.t)+' trust)');
  /* fixing things up */
- const f=await ev(()=>{const S=SH();at(SHD.bench.x+16,SHD.bench.y);const before=PROMPT&&PROMPT.n;tap('KeyZ',3);const notYet=!S.fix.bench;Object.assign(SV.stash,{nails:3,plank:2,rope:1});tap('KeyZ',3);
+ const f=await ev(()=>{const S=SH();Object.assign(SV.stash,{nails:0,plank:0,rope:0});at(SHD.bench.x+16,SHD.bench.y);const before=PROMPT&&PROMPT.n;tap('KeyZ',3);const notYet=!S.fix.bench;Object.assign(SV.stash,{nails:3,plank:2,rope:1});tap('KeyZ',3);
   const fixed=S.fix.bench&&stashN('nails')===0;Object.assign(SV.stash,{cap:5});const caps=stashN('cap');tap('KeyZ',3);const tk=state;const L=tinkRows();tinkSel=L.findIndex(R=>R.k==='shiny'&&R.r===0);const unc=()=>Object.keys(SV.stash).filter(id=>ITEMS[id]&&ITEMS[id].k==='shiny'&&ITEMS[id].r===1).reduce((a,id)=>a+SV.stash[id],0);const u0=unc();
   __oc.step(1/60,20);tap('KeyZ',3);const r={before,notYet,fixed,tk,spent:caps-stashN('cap'),got:unc()-u0};tap('KeyX',3);r.back=state;return r});
  ok(/NAILS 0\/3/.test(f.before)&&f.notYet,'a broken thing says exactly what it needs, and will not fix without it ('+f.before+')');

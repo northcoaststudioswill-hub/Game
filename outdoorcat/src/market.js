@@ -46,7 +46,7 @@ function mktCollars(){for(const g of MKT)if(g.col&&SV.mkt&&SV.mkt.own&&SV.mkt.ow
 /* ---------------- the screen ---------------- */
 let mktCol=0,mktSel=0,mktMsg='',mktMsgT=0;
 function mktStash(){return Object.keys(SV.stash).filter(i=>SV.stash[i]>0&&ITEMS[i]&&!ITEMS[i].q&&!ITEMS[i].tr).sort((a,b)=>mktValue(b)-mktValue(a))}
-function marketUpdate(){const L=mktCol?MKT:mktStash();if(pressed('left')||pressed('right')){mktCol=1-mktCol;mktSel=0;snd(520,.03,0,'square',.02)}mktSel=nav(mktSel,Math.max(1,(mktCol?MKT:mktStash()).length));
+function marketUpdate(){if(pressed('left')||pressed('right')){mktCol=1-mktCol;mktSel=0;snd(520,.03,0,'square',.02)}const L=mktCol?MKT:mktStash();   /* the list after any switch: two hands on one menu can press both at once */mktSel=nav(mktSel,Math.max(1,(mktCol?MKT:mktStash()).length));
  if(pressed('b')||pressed('start')){state='home';return}
  if(pressed('a')){if(!mktCol){const it=L[mktSel];if(it){const v=mktSell(it);mktMsg='SOLD '+ITEMS[it].n+' FOR '+v+' SHINIES';mktMsgT=2.5}}
   else{const g=L[mktSel];if(g){if(mktBuy(g)){mktMsg=g.n+'. '+(g.trip?'READY FOR NEXT TRIP.':g.deco?'IT IS IN THE TOY BOX.':g.col?'PICK IT ON THE CAT SCREEN.':g.id==='seed'?'ONE MORE SKILL POINT.':'YOURS.');mktMsgT=3}else{mktMsg=mktOwned(g)?'YOU HAVE THAT ALREADY.':'NOT ENOUGH SHINIES.';mktMsgT=2;snd(200,.1,0,'square',.03)}}}}

@@ -77,6 +77,8 @@ const PAIRS=(process.env.PAIRS||'pair+roam,roam+roam').split(',');const TEAM=pro
     if(state!=='raid'&&B.cur){const U=B.cur;U.secs=Math.round(B.t-U.t0);U.out=(RUN.pres||[]).map(p=>p.out+(p.n?':'+p.n:''));U.teamDone=!!(RUN.team&&RUN.team.done);U.score=RUN.teamScore;U.raidT=Math.round(RUN.t);B.trips.push(U);B.cur=null}
     if(state==='pend'){if(B.frames%30===0){K.KeyZ=true}else K.KeyZ=false}
     else if(state==='lobby'){K.KeyZ=false;lobbyGo()}
+    else if(state==='home'||state==='deploy'){/* home together after a trip: back out the gate */K.KeyZ=false;B.homeT=(B.homeT||0)+dt;if(state==='deploy'&&B.frames%20===0)tapK('KeyZ');else if(B.homeT>3&&B.frames%20===0){if(PROMPT&&PROMPT.k==='gate')tapK('KeyZ');else{C.x=HOMEPT.gate.x;C.y=HOMEPT.gate.y-6}}}
+    if(state==='raid')B.homeT=0;
     else if(state!=='raid'&&state!=='pend'){/* a screen the bots did not expect (talk, cutscene...): press A */if(B.frames%20===0)K.KeyZ=!K.KeyZ;B.odd=B.odd||{};B.odd[state]=(B.odd[state]||0)+dt}
     try{pollInput(dt);gameUpdate(dt)}catch(e){find('error',(e&&e.message)+' @ '+(e&&e.stack||'').split('\n')[1])}
     if(B.frames%30===0)try{drawHud()}catch(e){find('error','HUD: '+e.message)}
