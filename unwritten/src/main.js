@@ -1,0 +1,387 @@
+// THE UNWRITTEN — Genesis Build 001
+// Entry point: wires renderer, world, character, controller, camera, input,
+// gameplay objects and UI. Each of those lives in its own module; this file only
+// connects them and owns the frame loop.
+
+import * as THREE from 'three';
+import { ContourCharacter } from './character/character.js';
+import { REGION } from './character/anatomy.js';
+import { Animator } from './animation/animator.js';
+import { ATTACK_DEFS } from './animation/motions.js';
+import { CharacterController } from './physics/controller.js';
+import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
+import { Input } from './input/input.js';
+import { buildTestWorld } from './world/testWorld.js';
+import { buildFirstStratum } from './world/firstStratum.js';
+import { PlayerState } from './gameplay/playerState.js';
+import { InteractionSystem } from './gameplay/interaction.js';
+import { MemoryFragment } from './gameplay/memoryFragment.js';
+import { StrikeStele } from './gameplay/strikeStele.js';
+import { HandTrail, ImpactRings } from './gameplay/effects.js';
+import { Hud } from './ui/hud.js';
+import { TouchControls } from './ui/touch.js';
+import { Lab } from './ui/lab.js';
+import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
+import { DEG, damp } from './core/math.js';
+
+const q = new URLSearchParams(location.search);
+
+class Game {
+  constructor(hud) {
+    const canvas = document.getElementById('view');
+    this.canvas = canvas; this.hud = hud;
+    this.mobile = matchMedia('(pointer: coarse)').matches || q.has('mobile');
+    this.manual = q.has('manual');             // automated tests drive step() themselves
+    this.config = defaultConfig(this.mobile);
+    try { if (!this.manual) mergeConfig(this.config, JSON.parse(localStorage.getItem('unwritten.config') || 'null')); } catch (e) { /* ignore a damaged save */ }
+    this.config.debug = defaultConfig().debug;
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.basePixelRatio = Math.min(devicePixelRatio || 1, 2);
+    this.resScale = 1;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(52, 1, 0.08, 2600);
+    this.time = 0; this.paused = false; this.hitStop = 0;
+
+    // lights (direction, colour and intensity are applied from the config)
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
+    this.sun.castShadow = true; this.shadowExtent = 34; this.shadowSize = 0;
+    const sc = this.sun.shadow.camera, se = this.shadowExtent; sc.left = -se; sc.right = se; sc.top = se; sc.bottom = -se; sc.near = 1; sc.far = 220;
+    this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.045;
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+    this.scene.add(this.sun, this.sun.target, this.hemi);
+    this.sunDir = new THREE.Vector3(0, 1, 0);
+
+    this.buildWorld();
+
+    this.character = new ContourCharacter({ density: this.config.character.density, proportions: { ...this.config.character.proportions } });
+    this.scene.add(this.character.group);
+    this.animator = new Animator(this.character);
+    this.controller = new CharacterController(this.world.collision);
+    const sp = this.world.spawn;
+    this.controller.teleport(sp.x, sp.y, sp.z, sp.yaw);
+    this.safe = new THREE.Vector3(sp.x, sp.y, sp.z);
+    this.input = new Input(canvas);
+    this.cam = new ThirdPersonCamera(this.camera, this.world.collision);
+    this.cam.snapTo(this.controller, sp.yaw);
+    this.cam.pitch = 0.16;
+
+    // gameplay foundation
+    this.player = new PlayerState();
+    this.interactions = new InteractionSystem();
+    this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
+    this.rings = new ImpactRings(); this.scene.add(this.rings.group);
+    this.setupGameplay();
+
+    // interface
+    this.touch = (this.mobile || 'ontouchstart' in window || q.has('touch')) ? new TouchControls(this.input, canvas) : null;
+    if (this.touch && !this.mobile && !q.has('touch')) this.touch.setVisible(false);
+    this.lab = null;
+    let taps = 0, tapT = 0;
+    hud.corner.addEventListener('pointerdown', () => { const now = performance.now(); taps = now - tapT < 600 ? taps + 1 : 1; tapT = now; if (taps >= 3) { taps = 0; this.toggleLab(); } });
+    addEventListener('keydown', (e) => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.code === 'KeyL' || e.code === 'Backquote') this.toggleLab();
+      if (e.code === 'KeyH') hud.showHints(!hud.hintsOn);
+    });
+    if (q.has('lab')) this.toggleLab();
+
+    this.applyConfig();
+    addEventListener('resize', () => this.resize());
+    this.resize();
+
+    this.frameMs = 16.7; this.perfT = 0; this.slowT = 0;
+    this.last = performance.now();
+    const loop = (now) => {
+      requestAnimationFrame(loop);
+      const raw = now - this.last; this.last = now;
+      const dt = Math.min(raw / 1000, 1 / 20);
+      if (!this.manual) { this.step(dt); this.measure(raw); }
+      this.render();
+    };
+    requestAnimationFrame(loop);
+    this.ready = true;
+  }
+
+  // ------------------------------------------------------------------ world
+  buildWorld() {
+    const c = this.config;
+    if (this.world) { this.scene.remove(this.world.group); disposeGroup(this.world.group); }
+    this.world = q.get('world') === 'test' ? buildTestWorld() : buildFirstStratum({
+      detail: DETAIL[c.render.quality] ?? 1, layerDensity: c.world.layerDensity, layerThickness: c.world.layerThickness, erosion: c.world.erosion, palette: c.world.palette,
+    });
+    this.scene.add(this.world.group);
+    this.scene.background = this.world.sky || this.world.fog.color;
+    this.scene.fog = new THREE.FogExp2(this.world.fog.color, this.world.fog.density);
+    this._palette = c.world.palette;
+  }
+
+  rebuildWorld() {
+    this.buildWorld();
+    this.controller.world = this.world.collision; this.cam.world = this.world.collision;
+    this.setupGameplay();
+    this.applyConfig();
+  }
+
+  rebuildCharacter() {
+    const c = this.config.character;
+    this.character.options.density = c.density; Object.assign(this.character.options.proportions, c.proportions);
+    this.character.build();
+    this.animator.rebind();
+    this.applyConfig();
+  }
+
+  /** Objects that live in the world but belong to gameplay: the memory fragment and the strike stele. */
+  setupGameplay() {
+    const w = this.world, I = this.interactions, P = this.player, c = this.controller;
+    if (this.fragment) this.scene.remove(this.fragment.group);
+    if (this.stele) this.scene.remove(this.stele.group);
+    I.items.length = 0; this.fragment = null; this.stele = null; this.memoryItem = null;
+    if (!w.site) return;
+    const D = w.site.dais;
+    this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
+    if (P.isActive('masons-arm')) { this.fragment.target = 0; this.fragment.presence = 0; }
+    this.scene.add(this.fragment.group);
+    this.stele = new StrikeStele(w, w.site.totem.x, w.site.totem.z, w.site.totem.y + 0.14);
+    this.scene.add(this.stele.group);
+
+    if (!P.abilities.has('masons-arm')) {
+      P.grantAbility({
+        id: 'masons-arm', name: 'The Mason’s Arm', duration: 45,
+        onStart: () => { this.character.setReinforced(true); this.character.surge(REGION.ARM_R, 1.6, 1.1); c.attackPower = 2; P.setAnatomy('rightArm', 'reinforced'); },
+        onEnd: () => { this.character.setReinforced(false); c.attackPower = 1; P.setAnatomy('rightArm', 'base'); if (this.fragment) this.fragment.restore(); },
+      });
+    }
+    this.memoryItem = I.add({
+      id: 'memory-fragment', position: this.fragment.home, radius: 1.75, prompt: 'Reach into the memory',
+      onInteract: () => {
+        if (!this.fragment.available) return;
+        c.startInteract(this.fragment.home, 1.9, () => {
+          this.fragment.absorb(); this.character.flash = 1; this.character.landingWave(0.6);
+          P.activate('masons-arm');
+          const first = !P.progress.memories.includes('mason');
+          P.remember('mason');
+          this.hud.toast('Memory recovered', first ? 'Someone built these walls by hand.<br>For a while, your arm remembers how.' : 'The arm remembers again.', first ? 7 : 4);
+        });
+      },
+    });
+    // quiet narrative volumes: the same registry will carry encounters and choices later
+    const O = w.site.overlook;
+    I.add({ id: 'overlook', position: new THREE.Vector3(O.x, O.y, O.z), radius: 5, onEnter: () => { if (!P.progress.flags.sawMonument) { P.setFlag('sawMonument'); this.hud.toast('The First Stratum ends here', 'Everything beyond is still unwritten.', 7); } } });
+  }
+
+  // ------------------------------------------------------------------ configuration
+  applyConfig() {
+    const c = this.config, ch = this.character, w = this.world, u = ch ? ch.uniforms : null;
+    // light
+    const az = c.light.azimuth * DEG, el = c.light.elevation * DEG;
+    this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    w.sun.dir.copy(this.sunDir); this._sr = null;
+    this.sun.color.copy(w.sun.color); this.sun.intensity = c.light.sun;
+    const hm = w.hemi || { sky: new THREE.Color(0xcfe0e0), ground: new THREE.Color(0x8a6f55) };
+    this.hemi.color.copy(hm.sky); this.hemi.groundColor.copy(hm.ground); this.hemi.intensity = c.light.ambient;
+    this.scene.fog.density = c.light.fog;
+    const size = SHADOW_SIZE[c.light.shadows] ?? 2048;
+    if (size !== this.shadowSize) {
+      this.shadowSize = size; this.sun.castShadow = size > 0;
+      if (size) { this.sun.shadow.mapSize.set(size, size); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    }
+    if (w.skyDome) w.skyDome.setSun(this.sunDir);
+    if (w.water) w.water.uniforms.uSunDir.value.copy(this.sunDir);
+    // sedimentary reality
+    if (w.shared) {
+      w.shared.uWobble.value = 0.05 * c.world.wobble; w.shared.uLam.value = c.world.laminations; w.shared.uGlow.value = c.world.glow;
+      if (this._palette !== c.world.palette) { w.setPalette(c.world.palette); this._palette = c.world.palette; }
+    }
+    // contour anatomy
+    if (u) {
+      u.uSunDir.value.copy(this.sunDir);
+      u.uThickness.value = c.character.thickness; u.uLuminosity.value = c.character.luminosity; u.uEnergyVis.value = c.character.energy; u.uShellAlpha.value = c.character.shell;
+      ch.setConstructionView(+c.debug.construction); ch.showSkeleton(!!c.debug.skeleton);
+      ch.setReinforced(!!(c.debug.reinforced || this.player.isActive('masons-arm')));
+    }
+    if (this.animator) this.animator.speedScale = c.anim.speed;
+    if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; }
+    if (this.cam) this.cam.baseFov = c.camera.fov;
+    this.resize();
+  }
+
+  restoreConfig(src) {
+    const before = cloneConfig(this.config);
+    const fresh = defaultConfig(this.mobile);
+    if (src) mergeConfig(fresh, src);
+    mergeConfig(this.config, fresh);
+    const c = this.config;
+    const worldChanged = ['layerDensity', 'layerThickness', 'erosion'].some((k) => before.world[k] !== c.world[k]) || before.render.quality !== c.render.quality;
+    const charChanged = before.character.density !== c.character.density || JSON.stringify(before.character.proportions) !== JSON.stringify(c.character.proportions);
+    if (worldChanged) this.rebuildWorld();
+    if (charChanged) this.rebuildCharacter();
+    this.applyConfig();
+    if (this.lab) this.lab.refresh();
+  }
+
+  toggleLab() {
+    if (!this.lab) { this.lab = new Lab(this); this.input.releaseLock(); return; }
+    this.lab.toggle();
+    if (this.lab.visible) this.input.releaseLock();
+  }
+
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    this.renderer.setPixelRatio(this.basePixelRatio * this.config.render.resolution * this.resScale);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  }
+
+  /** Frame-time bookkeeping: lab readout and adaptive resolution. */
+  measure(rawMs) {
+    this.frameMs = damp(this.frameMs, Math.min(rawMs, 100), 3, 1 / 60);
+    this.perfT += rawMs;
+    if (this.perfT < 500) return;
+    this.perfT = 0;
+    const info = this.renderer.info.render;
+    if (this.lab && this.lab.visible) this.lab.setPerf({ fps: (1000 / this.frameMs).toFixed(0), frame: this.frameMs.toFixed(1), draw: String(info.calls), tris: (info.triangles / 1000).toFixed(0) + 'k', res: `${Math.round(this.canvas.width)}×${Math.round(this.canvas.height)}` });
+    if (!this.config.render.adaptive) { if (this.resScale !== 1) { this.resScale = 1; this.resize(); } return; }
+    // measure before sacrificing: only step down after sustained slow frames, and climb back when there is headroom
+    if (this.frameMs > 22.5) this.slowT += 0.5; else if (this.frameMs < 14.5) this.slowT -= 0.5; else this.slowT = 0;
+    if (this.slowT >= 2 && this.resScale > 0.6) { this.resScale = Math.max(0.6, this.resScale * 0.88); this.slowT = 0; this.resize(); }
+    else if (this.slowT <= -4 && this.resScale < 1) { this.resScale = Math.min(1, this.resScale * 1.07); this.slowT = 0; this.resize(); }
+  }
+
+  // ------------------------------------------------------------------ frame
+  step(dt) {
+    if (this.paused) return;
+    dt *= this.config.anim.timeScale;
+    if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.06; }
+    this.time += dt;
+    const c = this.controller, input = this.input, hud = this.hud;
+    input.update(dt);
+
+    // interaction
+    const item = c.state === 'ground' ? this.interactions.update(c.pos, c.yaw) : null;
+    if (this.memoryItem) this.memoryItem.enabled = this.fragment.available;
+    if (item && item.onInteract && input.interactPressed) item.onInteract(this);
+
+    c.update(dt, input, this.cam.yaw, this.cam.pitch);
+    this.character.group.position.copy(c.pos);
+    this.character.group.rotation.y = c.yaw;
+    this.character.group.updateMatrixWorld(true);
+    this.combat(dt);
+    this.animator.update(dt, c, this.world.collision);
+    this.cam.update(dt, input, c);
+    this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
+    this.character.update(dt, this.time, this.camera, this.renderer);
+    this.player.update(dt);
+    if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
+    if (this.stele) this.stele.update(dt);
+    this.rings.update(dt);
+    this.placeSun(c.pos);
+
+    // safety net: never lose the player to a hole in the world
+    if (c.grounded && c.state === 'ground' && c.pos.y > -5) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
+    if (c.pos.y < -18) { c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
+
+    // interface
+    hud.setDevice(input.lastDevice);
+    if (this.touch) { if (input.lastDevice === 'touch') this.touch.setVisible(true); this.touch.setInteract(!!(item && item.prompt)); }
+    hud.setPrompt(item && item.prompt && c.state === 'ground' ? item.prompt : '');
+    const arm = this.player.abilities.get('masons-arm');
+    hud.setStatus(arm && arm.active ? arm.name : '', arm ? arm.remaining / arm.duration : 0);
+    hud.setHealth(this.player.health.current / this.player.health.max);
+    if (!this._moved && (Math.abs(input.moveX) + Math.abs(input.moveY) > 0.3)) this._moved = this.time;
+    if (this._moved && hud.hintsOn && !this._hintsDone && this.time - this._moved > 14) { hud.showHints(false); this._hintsDone = true; }
+  }
+
+  /** Melee: the striking hand is tested against strikeable things while the blow is live. */
+  combat(dt) {
+    const c = this.controller, A = this.animator;
+    for (const e of c.events) if (e.type === 'attack') this._hitDone = false;
+    const attacking = c.state === 'attack', def = ATTACK_DEFS[c.attackIndex] || ATTACK_DEFS[0];
+    const hand = A.handWorld[def.arm];
+    const root = this._root || (this._root = new THREE.Vector3());
+    root.set(c.pos.x, c.pos.y + 1.32, c.pos.z);
+    const live = attacking && c.stateT > def.hit[0] - 0.1 && c.stateT < def.hit[1] + 0.04;
+    this.trail.update(dt, hand, root, live, c.attackPower);
+    if (attacking && c.attackHitOpen && !this._hitDone && this.stele) {
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      const p = this._hp || (this._hp = new THREE.Vector3());
+      p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
+      const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
+      if (this.stele.strike(p, fx, fz, power)) {
+        this._hitDone = true;
+        this.hitStop = 0.05 + 0.03 * power; this.cam.shake = 0.035 + 0.03 * power;
+        const n = this._hn || (this._hn = new THREE.Vector3()); n.set(-fx, 0.15, -fz).normalize();
+        p.set(this.stele.x - fx * 0.4, hand.y, this.stele.z - fz * 0.4);
+        this.rings.spawn(p, n, 0.4 + 0.14 * power);
+        this.character.flash = Math.max(this.character.flash, 0.25 * power);
+        this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
+      }
+    }
+  }
+
+  /** Shadow frustum follows the player, snapped to shadow texels so edges do not crawl. */
+  placeSun(p) {
+    const d = this.sunDir;
+    if (!this._sr) { this._sr = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(); this._su = new THREE.Vector3().crossVectors(d, this._sr).normalize(); this._sp = new THREE.Vector3(); }
+    const tex = this.shadowExtent * 2 / Math.max(1, this.shadowSize);
+    const a = Math.round(p.dot(this._sr) / tex) * tex, b = Math.round(p.dot(this._su) / tex) * tex, c = p.dot(d);
+    this._sp.set(0, 0, 0).addScaledVector(this._sr, a).addScaledVector(this._su, b).addScaledVector(d, c);
+    this.sun.target.position.copy(this._sp);
+    this.sun.position.copy(this._sp).addScaledVector(d, 110);
+  }
+
+  render() { this.renderer.render(this.scene, this.camera); }
+
+  /** Debug: force a single animation layer / parameters and a fixed orbit camera (used by tools/poses.mjs). */
+  debugPose(o) {
+    const A = this.animator, c = this.controller;
+    const layers = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack'];
+    A.weights = layers.map((l) => (l === (o.layer || 'ground') ? 1 : 0));
+    c.state = o.layer || 'ground'; c.speed = o.speed || 0; c.stateT = o.t || 0; c.attackIndex = o.index || 0;
+    c.crouchAmt = o.crouch || 0; c.vel.set(0, o.vy || 0, c.speed); c.airTime = 0.3; c.anticip = o.anticip || 0;
+    c.turnRate = 0; c.accelFwd = 0; c.lookYaw = 0; c.lookPitch = 0; c.events.length = 0;
+    const base = o.at || [0, 0, 0];
+    c.pos.set(base[0], base[1], base[2]); c.yaw = 0;
+    if (o.layer === 'climb') { c.climb.ledgeYLocal = o.ledgeY ?? 1.2; c.climb.handsLocal[0].set(0.2, (o.ledgeY ?? 1.2), 0.36); c.climb.handsLocal[1].set(-0.2, (o.ledgeY ?? 1.2), 0.36); }
+    if (o.layer === 'interact') c.interactLocal.set(-0.1, 1.25, 0.6);
+    A.phase = o.phase || 0; if (o.time !== undefined) A.time = o.time;
+    A.spring.x = A.spring.v = 0; A.lean = A.pitchLean = 0;
+    this.character.group.position.copy(c.pos); this.character.group.rotation.y = 0;
+    A.update(0, c, null);
+    this.character.update(0, this.time, this.camera, this.renderer);
+    const yaw = o.camYaw ?? 1.57, d = o.camDist ?? 4.2, h = o.camH ?? 1.0;
+    this.camera.fov = o.fov ?? 30; this.camera.updateProjectionMatrix();
+    this.camera.position.set(base[0] - Math.sin(yaw) * d, base[1] + h + 0.3, base[2] - Math.cos(yaw) * d); this.camera.lookAt(base[0], base[1] + h, base[2]);
+    if (this.world.update) this.world.update(0, this.time, this.camera, null);
+    this.placeSun(c.pos);
+    this.render();
+  }
+
+  /** Automated playtest helper: run the simulation for `seconds` with scripted input. */
+  simulate(seconds, sim = {}, dt = 1 / 60) {
+    this.input.sim = { ...sim };
+    for (let t = 0; t < seconds; t += dt) this.step(dt);
+    this.input.sim = { moveX: 0, moveY: 0 };
+  }
+}
+
+function disposeGroup(group) {
+  group.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) [].concat(o.material).forEach((m) => m.dispose());
+  });
+}
+
+// Paint the title veil first; the world is generated on the next frame.
+const hud = new Hud(document.getElementById('ui'));
+requestAnimationFrame(() => setTimeout(() => {
+  const t0 = performance.now();
+  const game = window.__game = new Game(hud);
+  game.buildMs = Math.round(performance.now() - t0);
+  hud.setDevice(game.mobile ? 'touch' : 'keyboard');
+  if (!game.manual) { hud.reveal(); setTimeout(() => hud.showHints(true), 4200); } else hud.veil.style.display = 'none';
+}, 30));

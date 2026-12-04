@@ -1,0 +1,169 @@
+// Animator: turns controller state into a final Pose every frame.
+//   1. cross-fades motion layers (ground / air / dodge / climb / interact / attack)
+//   2. adds physically motivated secondary motion (turn lean, acceleration lean,
+//      landing spring, jump anticipation, look-at)
+//   3. plants the feet on the collision ground (slopes, stairs)
+//   4. feeds the Contour Anatomy energy uniforms so the body responds to the motion
+
+import * as THREE from 'three';
+import { Pose, O, A, L, blendPoses } from './pose.js';
+import { Rig } from './rig.js';
+import { Motions, gaitTiming, ATTACK_DEFS } from './motions.js';
+import { REGION } from '../character/anatomy.js';
+import { damp, clamp, clamp01, smoothstep } from '../core/math.js';
+
+const LAYERS = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack'];
+const _v = new THREE.Vector3();
+
+export class Animator {
+  constructor(character) {
+    this.character = character;
+    this.rig = new Rig(character);
+    this.motions = new Motions(character.def.metrics);
+    this.poses = LAYERS.map(() => new Pose());
+    this.weights = LAYERS.map((_, i) => (i === 0 ? 1 : 0));
+    this.final = new Pose();
+    this.phase = 0; this.time = 0;
+    this.speedScale = 1;                       // lab: animation speed
+    this.lean = 0; this.pitchLean = 0;
+    this.spring = { x: 0, v: 0 };              // landing compression (pelvis height offset)
+    this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0;
+    this.trail = new THREE.Vector3();
+    this.lookYaw = 0; this.lookPitch = 0;
+    this.lastAttackKey = -1;
+    this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
+  }
+
+  /** Call after the character is rebuilt (proportions / density changed). */
+  rebind() { this.rig.bind(this.character); this.motions.setMetrics(this.character.def.metrics); }
+
+  update(dt, c, world) {
+    dt *= this.speedScale;
+    this.time += dt;
+    const ch = this.character, M = ch.def.metrics;
+    const mot = this.motions;
+
+    // ---- layer weights
+    const target = c.state === 'air' ? 1 : c.state === 'dodge' ? 2 : c.state === 'climb' ? 3 : c.state === 'interact' ? 4 : c.state === 'attack' ? 5 : 0;
+    const rate = target === 5 ? 26 : target === 3 ? 20 : target === 1 ? 13 : target === 2 ? 22 : target === 0 ? (this.weights[1] > 0.3 ? 20 : 11) : 10;
+    let sum = 0;
+    for (let i = 0; i < LAYERS.length; i++) {
+      this.weights[i] = damp(this.weights[i], i === target ? 1 : 0, rate, dt);
+      if (this.weights[i] < 0.002) this.weights[i] = 0;
+      sum += this.weights[i];
+    }
+    for (let i = 0; i < LAYERS.length; i++) this.weights[i] /= sum;
+    const W = this.weights;
+
+    // ---- gait phase follows real ground speed so feet do not slide
+    const speed = c.speed;
+    if (speed > 0.05) this.phase = (this.phase + dt / gaitTiming(speed).T) % 1;
+
+    // ---- evaluate active layers
+    if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, crouch: c.crouchAmt });
+    if (W[1] > 0) mot.air(this.poses[1], { vy: c.vel.y, airTime: c.airTime });
+    if (W[2] > 0) mot.dodge(this.poses[2], { t: c.stateT });
+    if (W[3] > 0) mot.climb(this.poses[3], { t: c.stateT, ledgeY: c.climb.ledgeYLocal, hands: c.climb.handsLocal });
+    if (W[4] > 0) mot.interact(this.poses[4], { t: c.stateT, time: this.time, target: c.interactLocal });
+    if (W[5] > 0) mot.attack(this.poses[5], { index: c.attackIndex, t: c.stateT });
+    const f = blendPoses(this.final, this.poses, W), v = f.v;
+
+    // ---- secondary motion
+    const grounded = c.state !== 'air' && c.state !== 'climb';
+    this.lean = damp(this.lean, clamp(-c.turnRate * speed * 0.03, -0.32, 0.32), 7, dt);
+    this.pitchLean = damp(this.pitchLean, clamp(c.accelFwd * 0.011, -0.16, 0.16), 6, dt);
+    v[O.pelvisRot + 2] += this.lean * 0.55; v[O.spine + 2] += this.lean * 0.55; v[O.head + 2] -= this.lean * 0.6;
+    v[O.pelvis] -= this.lean * 0.10;
+    v[O.pelvisRot] += this.pitchLean * 0.6; v[O.spine] += this.pitchLean * 0.5; v[O.head] -= this.pitchLean * 0.6;
+
+    // landing spring (critically damped-ish), kicked by controller events
+    for (const e of c.events) {
+      if (e.type === 'land') {
+        const k = clamp(e.impact / 14, 0, 1);
+        this.spring.v -= 1.2 + 4.2 * k;
+        ch.landingWave(0.35 + 0.9 * k);
+      } else if (e.type === 'jump') {
+        this.spring.v += 1.0;
+        ch.surge(REGION.LEG_L, 0.6, 1.8);
+      } else if (e.type === 'dodge') {
+        ch.flash = Math.max(ch.flash, 0.35);
+      } else if (e.type === 'attack') {
+        ch.surge(ATTACK_DEFS[e.index].arm ? REGION.ARM_R : REGION.ARM_L, 1.3, 2.2);
+      }
+    }
+    const sp = this.spring;
+    const acc = -160 * sp.x - 20 * sp.v;
+    sp.v += acc * dt; sp.x += sp.v * dt;
+    sp.x = clamp(sp.x, -0.34, 0.08);
+    const comp = Math.min(sp.x, 0) * (grounded ? 1 : 0.3), ext = Math.max(sp.x, 0);
+    const an = c.anticip;
+    v[O.pelvis + 1] += comp + ext - 0.16 * an;
+    v[O.pelvisRot] += -comp * 1.0 + 0.20 * an;
+    v[O.spine] += -comp * 0.9 + 0.16 * an;
+    v[O.head] -= -comp * 0.8 + 0.2 * an;
+    for (const a of [O.armL, O.armR]) {
+      v[a + A.hand + 1] += -comp * 0.25 + 0.03 * an;
+      v[a + A.hand + 2] += -comp * 0.55 - 0.24 * an;
+    }
+
+    // look toward where the camera looks when calm
+    const calm = W[0] * (1 - smoothstep(2.5, 5.5, speed));
+    this.lookYaw = damp(this.lookYaw, clamp(c.lookYaw, -1.15, 1.15) * calm, 5, dt);
+    this.lookPitch = damp(this.lookPitch, clamp(c.lookPitch, -0.5, 0.5) * calm, 5, dt);
+    v[O.head + 1] += this.lookYaw * 0.55; v[O.spine + 1] += this.lookYaw * 0.16;
+    v[O.head] += this.lookPitch * 0.5;
+    ch.eye.gaze.set(clamp(this.lookYaw * 0.5, -1, 1), clamp(-this.lookPitch * 0.8, -1, 1));
+    ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : 0, 10, dt);
+
+    // ---- foot planting on collision ground
+    if (world) {
+      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+      let low = 0;
+      for (let i = 0; i < 2; i++) {
+        const l = i ? O.legR : O.legL;
+        const plant = v[l + L.plant] * (grounded ? 1 : 0);
+        let adj = 0, pAdj = 0;
+        if (plant > 0.01) {
+          const fx = v[l + L.foot], fz = v[l + L.foot + 2];
+          const wx = c.pos.x + fx * cy + fz * sy, wz = c.pos.z - fx * sy + fz * cy;
+          const g = world.groundHeight(wx, wz, c.pos.y + 0.55, true);
+          adj = clamp(g - c.pos.y, -0.5, 0.5) * plant;
+          const g2 = world.groundHeight(wx + sy * 0.16, wz + cy * 0.16, c.pos.y + 0.7, true);
+          const lift = clamp01((v[l + L.foot + 1] - M.ankleY) / 0.08);
+          pAdj = -Math.atan2(clamp(g2 - g, -0.14, 0.14), 0.16) * plant * (1 - lift);
+        }
+        this.footAdj[i] = damp(this.footAdj[i], adj, 20, dt);
+        this.footPitchAdj[i] = damp(this.footPitchAdj[i], pAdj, 14, dt);
+        v[l + L.foot + 1] += this.footAdj[i];
+        v[l + L.pitch] += this.footPitchAdj[i];
+        low = Math.min(low, this.footAdj[i]);
+      }
+      this.pelvisAdj = damp(this.pelvisAdj, low * 0.8, 12, dt);
+      v[O.pelvis + 1] += this.pelvisAdj;
+    }
+
+    this.rig.apply(f);
+
+    // ---- energy coupling
+    const atk = W[5], dodge = W[2], sprint = smoothstep(5.0, 7.0, speed) * W[0];
+    const arm = c.state === 'attack' ? ATTACK_DEFS[c.attackIndex].arm : -1;
+    ch.setRegionGain(REGION.TORSO, 1 - 0.25 * atk + 0.3 * dodge);
+    ch.setRegionGain(REGION.HEAD, 1 - 0.15 * atk + 0.3 * dodge);
+    ch.setRegionGain(REGION.ARM_L, 1 + (arm === 0 ? 0.9 : -0.3) * atk + 0.3 * dodge + 0.25 * W[4] * 0);
+    ch.setRegionGain(REGION.ARM_R, 1 + (arm === 1 ? 0.9 : -0.3) * atk + 0.3 * dodge + 0.6 * W[4]);
+    ch.setRegionGain(REGION.LEG_L, 1 - 0.3 * atk + 0.3 * sprint + 0.3 * dodge);
+    ch.setRegionGain(REGION.LEG_R, 1 - 0.3 * atk + 0.3 * sprint + 0.3 * dodge);
+
+    // crest follow-through: trails against the velocity, in character space
+    const cyw = Math.cos(-c.yaw), syw = Math.sin(-c.yaw);
+    _v.set(c.vel.x * cyw + c.vel.z * syw, c.vel.y, -c.vel.x * syw + c.vel.z * cyw).multiplyScalar(-0.028);
+    _v.x += c.turnRate * 0.02;
+    if (_v.length() > 0.26) _v.setLength(0.26);
+    this.trail.x = damp(this.trail.x, _v.x, 6, dt); this.trail.y = damp(this.trail.y, _v.y, 6, dt); this.trail.z = damp(this.trail.z, _v.z, 6, dt);
+    ch.uniforms.uTrail.value.copy(this.trail);
+
+    // expose hand positions in world space for gameplay (hit tests, trails)
+    ch.group.updateMatrixWorld();
+    for (let i = 0; i < 2; i++) this.handWorld[i].copy(this.rig.handPos[i]).applyMatrix4(ch.group.matrixWorld);
+  }
+}

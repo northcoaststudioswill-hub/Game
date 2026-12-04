@@ -1,0 +1,146 @@
+// Unified input: keyboard + mouse, Xbox-style gamepads and touch all feed one
+// action state that the rest of the game reads. Edge-triggered actions
+// (jumpPressed, attackPressed...) are true for exactly one update.
+
+const DEAD = 0.16;
+const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
+
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.settings = { mouseSensitivity: 1, stickSensitivity: 1, touchSensitivity: 1, invertY: false };
+    // public action state
+    this.moveX = 0; this.moveY = 0;           // +x = right, +y = forward
+    this.lookX = 0; this.lookY = 0;           // radians this frame (yaw, pitch)
+    this.zoom = 0;                            // metres this frame (+ = further)
+    this.jumpHeld = false; this.sprintHeld = false;
+    this.jumpPressed = this.dodgePressed = this.crouchPressed = this.attackPressed = this.interactPressed = this.walkTogglePressed = false;
+    this.menuPressed = false;
+    this.lastDevice = 'keyboard';             // 'keyboard' | 'gamepad' | 'touch'
+    this.locked = false;
+
+    this.keys = new Set();
+    this._pressed = new Set();                // edge events collected between updates
+    this._mouseDX = 0; this._mouseDY = 0; this._wheel = 0;
+    this._padPrev = [];
+    this.touch = { moveX: 0, moveY: 0, lookDX: 0, lookDY: 0, zoom: 0, sprint: false, jumpHeld: false };
+    this.enabled = true;
+
+    const press = (a) => this._pressed.add(a);
+    addEventListener('keydown', (e) => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.repeat) { if (this._gameKey(e.code)) e.preventDefault(); return; }
+      this.keys.add(e.code); this.lastDevice = 'keyboard';
+      switch (e.code) {
+        case 'Space': press('jump'); break;
+        case 'KeyQ': case 'AltLeft': press('dodge'); break;
+        case 'KeyC': press('crouch'); break;
+        case 'KeyE': case 'KeyF': press('interact'); break;
+        case 'KeyJ': case 'Enter': press('attack'); break;
+        case 'KeyX': press('walk'); break;
+        case 'Escape': press('menu'); break;
+      }
+      if (this._gameKey(e.code)) e.preventDefault();
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!this.enabled) return;
+      this.lastDevice = 'keyboard';
+      if (!this.locked) { this.requestLock(); if (e.button !== 0) return; if (this._lockSupported) return; }
+      if (e.button === 0) press('attack');
+      else if (e.button === 2) press('dodge');
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    this._lockSupported = 'pointerLockElement' in document && !matchMedia('(pointer: coarse)').matches;
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
+    // fallback when pointer lock is unavailable: drag to look
+    this._drag = false;
+    canvas.addEventListener('mousedown', (e) => { if (!this.locked) this._drag = true; });
+    addEventListener('mouseup', () => { this._drag = false; });
+    addEventListener('mousemove', (e) => {
+      if (this.locked || this._drag) { this._mouseDX += e.movementX || 0; this._mouseDY += e.movementY || 0; }
+    });
+    canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
+  }
+
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJX]|Shift|Alt|Tab)/.test(code); }
+
+  requestLock() {
+    if (!this._lockSupported || this.locked) return;
+    try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed */ }
+  }
+  releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); }
+
+  /** Called by touch UI buttons. */
+  pressAction(a) { this._pressed.add(a); this.lastDevice = 'touch'; }
+
+  update(dt) {
+    const k = this.keys, P = this._pressed, s = this.settings;
+    let mx = 0, my = 0, lx = 0, ly = 0, zoom = 0;
+    let sprint = false, jumpHeld = false;
+
+    // keyboard + mouse
+    if (k.has('KeyW') || k.has('ArrowUp')) my += 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) my -= 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
+    if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
+    const kl = Math.hypot(mx, my); if (kl > 1) { mx /= kl; my /= kl; }
+    sprint = k.has('ShiftLeft') || k.has('ShiftRight');
+    jumpHeld = k.has('Space');
+    lx -= this._mouseDX * 0.0023 * s.mouseSensitivity;
+    ly += this._mouseDY * 0.0023 * s.mouseSensitivity;
+    zoom += this._wheel * 0.7;
+    this._mouseDX = this._mouseDY = this._wheel = 0;
+
+    // gamepad (standard mapping)
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const pad of pads) {
+      if (!pad || !pad.connected || pad.mapping !== 'standard' && pad.axes.length < 4) continue;
+      const ax = dz(pad.axes[0]), ay = dz(pad.axes[1]), rx = dz(pad.axes[2]), ry = dz(pad.axes[3]);
+      const b = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+      const prev = this._padPrev[pad.index] || [];
+      const edge = (i) => b(i) && !prev[i];
+      if (Math.hypot(ax, ay) > 0 || Math.hypot(rx, ry) > 0 || pad.buttons.some((x) => x.pressed)) this.lastDevice = 'gamepad';
+      if (Math.hypot(ax, ay) > Math.hypot(mx, my)) { mx = ax; my = -ay; }
+      const curve = (v) => Math.sign(v) * v * v;
+      lx -= curve(rx) * 3.0 * dt * s.stickSensitivity;
+      ly += curve(ry) * 2.1 * dt * s.stickSensitivity;
+      if (edge(0)) P.add('jump');           // A
+      if (edge(1)) P.add('dodge');          // B
+      if (edge(2) || edge(5) || edge(7)) P.add('attack');   // X / RB / RT
+      if (edge(3)) P.add('interact');       // Y
+      if (edge(11)) P.add('crouch');        // right stick click
+      if (edge(9)) P.add('menu');           // Start
+      sprint = sprint || b(10) || b(4) || b(6);              // left stick click / LB / LT
+      jumpHeld = jumpHeld || b(0);
+      if (b(12)) zoom -= 3 * dt;            // d-pad up / down
+      if (b(13)) zoom += 3 * dt;
+      this._padPrev[pad.index] = pad.buttons.map((x) => x.pressed || x.value > 0.5);
+    }
+
+    // touch
+    const t = this.touch;
+    if (Math.hypot(t.moveX, t.moveY) > Math.hypot(mx, my)) { mx = t.moveX; my = t.moveY; this.lastDevice = 'touch'; }
+    lx -= t.lookDX * 0.0052 * s.touchSensitivity; ly += t.lookDY * 0.0052 * s.touchSensitivity;
+    zoom += t.zoom; t.lookDX = t.lookDY = t.zoom = 0;
+    sprint = sprint || t.sprint; jumpHeld = jumpHeld || t.jumpHeld;
+
+    // scripted input (automated playtests): { moveX, moveY, lookX, lookY, sprint, jumpHeld, press: [] }
+    if (this.sim) {
+      const m = this.sim;
+      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld;
+      if (m.press) { for (const a of m.press) P.add(a); m.press = null; }
+    }
+    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = false; }
+    this.moveX = mx; this.moveY = my;
+    this.lookX = lx; this.lookY = s.invertY ? -ly : ly; this.zoom = zoom;
+    this.sprintHeld = sprint; this.jumpHeld = jumpHeld;
+    const en = this.enabled;
+    this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
+    this.attackPressed = en && P.has('attack'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
+    this.menuPressed = P.has('menu');
+    P.clear();
+  }
+}

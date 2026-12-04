@@ -1,0 +1,173 @@
+// ContourCharacter: assembles skeleton + Contour Anatomy layers into one object.
+// Rendering only — animation lives in src/animation and drives `bones`.
+
+import * as THREE from 'three';
+import { buildSkeletonDef, createBones, DEFAULT_PROPORTIONS } from './skeletonDef.js';
+import { buildAnatomy, REGION } from './anatomy.js';
+import { buildContourGeometry } from './contourBuilder.js';
+import { createContourUniforms, createContourMaterials } from './contourMaterials.js';
+import { damp, clamp01 } from '../core/math.js';
+
+export { REGION };
+
+export class ContourCharacter {
+  constructor(options = {}) {
+    this.group = new THREE.Group();
+    this.group.name = 'ContourCharacter';
+    this.options = {
+      density: 1,
+      proportions: { ...DEFAULT_PROPORTIONS },
+      ...options,
+    };
+    this.uniforms = createContourUniforms();
+    this.materials = createContourMaterials(this.uniforms);
+    this.meshes = {};
+    this.regionGain = [1, 1, 1, 1, 1, 1];
+    this.regionGainTarget = [1, 1, 1, 1, 1, 1];
+    this.reinforce = 0; this.reinforceTarget = 0;
+    this.flash = 0;
+    this.eye = { open: 1, lid: 0, gaze: new THREE.Vector2(), blinkT: 2.5, blinking: -1 };
+    this.constructionView = 0;
+    this.skeletonHelper = null;
+    this.build();
+  }
+
+  /** (Re)builds skeleton and all geometry from current options. Cheap enough to call from the lab panel. */
+  build() {
+    const prevPose = this.bones ? Object.fromEntries(Object.entries(this.bones).map(([k, b]) => [k, b.quaternion.clone()])) : null;
+    for (const m of Object.values(this.meshes)) { this.group.remove(m); if (m.geometry && !m.userData.sharedGeo) m.geometry.dispose(); }
+    if (this.boneRoot) this.group.remove(this.boneRoot);
+    if (this.skeleton) this.skeleton.dispose();
+    const helperWasOn = !!this.skeletonHelper; this.showSkeleton(false);
+
+    const t0 = performance.now();
+    this.def = buildSkeletonDef(this.options.proportions);
+    this.anatomy = buildAnatomy(this.def);
+    const geo = buildContourGeometry(this.def, this.anatomy, { density: this.options.density });
+    this.stats = { ...geo.stats, buildMs: performance.now() - t0 };
+
+    const b = createBones(this.def);
+    this.bones = b.map; this.boneList = b.list; this.boneRoot = b.root;
+    this.group.add(b.root);
+    const inverses = this.def.bones.map((d) => new THREE.Matrix4().makeTranslation(-d.pos.x, -d.pos.y, -d.pos.z));
+    this.skeleton = new THREE.Skeleton(b.list, inverses);
+    if (prevPose) for (const k in prevPose) if (this.bones[k]) this.bones[k].quaternion.copy(prevPose[k]);
+
+    const M = this.materials;
+    const mk = (name, geometry, material, order, shared = false) => {
+      const mesh = new THREE.SkinnedMesh(geometry, material);
+      mesh.name = name; mesh.renderOrder = order; mesh.frustumCulled = false;
+      mesh.userData.sharedGeo = shared;
+      this.group.add(mesh);
+      mesh.bind(this.skeleton, new THREE.Matrix4());
+      this.meshes[name] = mesh;
+      return mesh;
+    };
+    mk('back', geo.contour, M.back, 20);
+    mk('energy', geo.energy, M.energy, 21);
+    mk('sections', geo.sections, M.sections, 22);
+    const depth = mk('shellDepth', geo.shell, M.shellDepth, 23);
+    depth.castShadow = true;
+    mk('shell', geo.shell, M.shell, 24, true);
+    mk('front', geo.contour, M.front, 25, true);
+    mk('crest', geo.crest, M.crest, 25.5);
+
+    // eyes ride on the head bone
+    const headR = this.anatomy.regions.find((r) => r.name === 'head');
+    const hs = this.options.proportions.headSize;
+    const headPos = this.def.byName.head.pos;
+    const eyeGeo = new THREE.PlaneGeometry(0.046 * hs, 0.046 * hs / 1.7);
+    this.eyes = [];
+    for (const s of [1, -1]) {
+      const p = headR.loft.point(headR.eye.v * headR.headDims.Hh, s * headR.eye.th, new THREE.Vector3());
+      const n = headR.loft.normal(headR.eye.v * headR.headDims.Hh, s * headR.eye.th, new THREE.Vector3());
+      n.lerp(new THREE.Vector3(s * 0.25, 0, 1).normalize(), 0.55).normalize();
+      const x = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), n).normalize();
+      const y = new THREE.Vector3().crossVectors(n, x);
+      const mesh = new THREE.Mesh(eyeGeo, s > 0 ? M.eyeL : M.eyeR);
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n));
+      mesh.position.copy(p).addScaledVector(n, 0.0048).sub(headPos);
+      mesh.position.x -= s * 0.0015;
+      mesh.renderOrder = 26; mesh.frustumCulled = false;
+      this.bones.head.add(mesh);
+      this.eyes.push(mesh);
+    }
+    this.applyConstructionView();
+    if (helperWasOn) this.showSkeleton(true);
+  }
+
+  // ---- lab hooks
+  setDensity(d) { this.options.density = d; this.build(); }
+  setProportions(p) { Object.assign(this.options.proportions, p); this.build(); }
+
+  showSkeleton(on) {
+    if (on && !this.skeletonHelper) {
+      this.skeletonHelper = new THREE.SkeletonHelper(this.boneRoot);
+      this.skeletonHelper.material.depthTest = false; this.skeletonHelper.material.transparent = true;
+      this.skeletonHelper.renderOrder = 100;
+      (this.group.parent || this.group).add(this.skeletonHelper);
+    } else if (!on && this.skeletonHelper) {
+      this.skeletonHelper.parent && this.skeletonHelper.parent.remove(this.skeletonHelper);
+      this.skeletonHelper.dispose(); this.skeletonHelper = null;
+    }
+  }
+
+  /** 0 full | 1 guide surfaces | 2 contours only | 3 internal structure | 4 shell only */
+  setConstructionView(mode) { this.constructionView = mode; this.applyConstructionView(); }
+  applyConstructionView() {
+    const m = this.constructionView, v = this.meshes;
+    if (!v.shell) return;
+    v.back.visible = m === 0 || m === 2;
+    v.front.visible = m === 0 || m === 2;
+    v.crest.visible = m === 0 || m === 2;
+    v.energy.visible = m === 0 || m === 3;
+    v.sections.visible = m === 0 || m === 3;
+    v.shell.visible = m === 0 || m === 1 || m === 4;
+    v.shellDepth.visible = v.shell.visible;
+    this.uniforms.uConstruct.value = m === 1 ? 1 : 0;
+    for (const e of this.eyes) e.visible = m === 0 || m === 4;
+  }
+
+  // ---- energy / transformation API (used by animation + gameplay)
+  setRegionGain(region, gain) { this.regionGainTarget[region] = gain; }
+  resetRegionGains() { this.regionGainTarget.fill(1); }
+  /** Compression wave rising from the feet (landings). */
+  landingWave(strength) { this.uniforms.uWave.value.set(this.uniforms.uTime.value, strength, 0, 0); }
+  /** Bright surge running outward along a region (attacks, interaction). */
+  surge(region, strength = 1, speed = 1.4) { this.uniforms.uSurge.value.set(this.uniforms.uTime.value, strength, region, speed); }
+  setReinforced(on) { this.reinforceTarget = on ? 1 : 0; }
+
+  update(dt, time, camera, renderer) {
+    const u = this.uniforms;
+    u.uTime.value = time;
+    if (camera && renderer) {
+      const h = renderer.domElement.height;
+      u.uPixelScale.value = (2 * Math.tan((camera.fov * Math.PI / 180) / 2)) / h;
+    }
+    for (let i = 0; i < 6; i++) this.regionGain[i] = damp(this.regionGain[i], this.regionGainTarget[i], 9, dt);
+    u.uRegionGain.value = this.regionGain;
+    // the reorganisation takes ~1.6 s to sweep down the arm
+    const dir = Math.sign(this.reinforceTarget - this.reinforce);
+    this.reinforce = clamp01(this.reinforce + dir * dt / 1.6);
+    u.uMorph.value = this.reinforce;
+    this.flash = damp(this.flash, 0, 3.5, dt);
+    u.uFlash.value = this.flash;
+
+    // eyes: blink + gaze
+    const e = this.eye;
+    e.blinkT -= dt;
+    if (e.blinkT <= 0 && e.blinking < 0) { e.blinking = 0; e.blinkT = 2.2 + Math.random() * 3.8; }
+    let open = 1;
+    if (e.blinking >= 0) {
+      e.blinking += dt / 0.16;
+      open = Math.abs(e.blinking * 2 - 1);
+      if (e.blinking >= 1) e.blinking = -1;
+    }
+    open *= e.open;
+    for (const m of [this.materials.eyeL, this.materials.eyeR]) {
+      m.uniforms.uOpen.value = open;
+      m.uniforms.uLid.value = e.lid;
+      m.uniforms.uGaze.value.copy(e.gaze);
+    }
+  }
+}

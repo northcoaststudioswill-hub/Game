@@ -1,0 +1,310 @@
+// Third-person character controller (kinematic).
+// Owns position/velocity/facing and the high-level action state machine:
+//   ground | air | dodge | climb | interact | attack
+// It knows nothing about rendering; the Animator reads its public fields.
+
+import * as THREE from 'three';
+import { damp, clamp, clamp01, angleDiff, lerp, smoothstep, easeInOutSine, easeOutCubic } from '../core/math.js';
+import { ATTACK_DEFS } from '../animation/motions.js';
+
+export const MOVE = {
+  walk: 1.75, run: 4.6, sprint: 7.2, crouch: 1.7,
+  accel: 30, decel: 26, airAccel: 10,
+  gravityUp: 19, gravityDown: 27, jumpSpeed: 6.9, maxFall: 30,
+  stepUp: 0.34, snapDown: 0.38,
+  radius: 0.33, height: 1.72,
+  dodgeTime: 0.48, dodgeSpeed: 11.5, dodgeCooldown: 0.22,
+  coyote: 0.11, jumpBuffer: 0.14, anticipation: 0.075,
+};
+
+const _wish = new THREE.Vector3();
+
+export class CharacterController {
+  constructor(world) {
+    this.world = world;
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
+    this.yaw = 0;
+    this.speed = 0; this.turnRate = 0; this.accelFwd = 0;
+    this.state = 'ground'; this.stateT = 0; this.stateTime = 0;
+    this.grounded = true; this.airTime = 0;
+    this.crouching = false; this.crouchAmt = 0;
+    this.walkToggle = false;
+    this.anticip = 0; this.jumpT = -1;
+    this.coyote = 0; this.jumpBuffer = 0; this.dodgeCd = 0; this.jumpCut = false;
+    this.attackIndex = 0; this.attackQueued = false; this.attackHitOpen = false;
+    this.attackPower = 1;                    // gameplay hook (reinforced arm etc.)
+    this.climb = { ledgeYLocal: 0, handsLocal: [new THREE.Vector3(), new THREE.Vector3()], from: new THREE.Vector3(), hang: new THREE.Vector3(), mid: new THREE.Vector3(), to: new THREE.Vector3(), handsWorld: [new THREE.Vector3(), new THREE.Vector3()], duration: 1 };
+    this.interactLocal = new THREE.Vector3(); this.interactWorld = new THREE.Vector3(); this.interactDuration = 1.4; this.onInteractPeak = null;
+    this.lookYaw = 0; this.lookPitch = 0;
+    this.invulnerable = false;
+    this.events = [];
+    this.hardLand = 0;
+  }
+
+  teleport(x, y, z, yaw = 0) {
+    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.state = 'ground'; this.stateT = 0;
+  }
+
+  setState(s) { this.state = s; this.stateT = 0; this.stateTime = 0; }
+  get busy() { return this.state !== 'ground' && this.state !== 'air'; }
+
+  /** Begin the reach animation toward a world point; `onPeak` fires when the hand arrives. */
+  startInteract(worldPoint, duration = 1.5, onPeak = null) {
+    if (this.state !== 'ground') return false;
+    this.interactWorld.copy(worldPoint); this.interactDuration = duration; this.onInteractPeak = onPeak;
+    this.crouching = false;
+    this.setState('interact');
+    return true;
+  }
+
+  update(dt, input, camYaw, camPitch = 0) {
+    const W = this.world, P = MOVE;
+    this.events.length = 0;
+    const prevYaw = this.yaw;
+    const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
+    // camera-relative wish direction (right = (-fz, 0, fx))
+    _wish.set(input.moveY * fwdX - input.moveX * fwdZ, 0, input.moveY * fwdZ + input.moveX * fwdX);
+    let mag = Math.min(1, _wish.length());
+    if (mag > 1e-4) _wish.multiplyScalar(1 / _wish.length()); else mag = 0;
+    const wishYaw = Math.atan2(_wish.x, _wish.z);
+    const prevSpeedF = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
+
+    this.jumpBuffer = input.jumpPressed ? P.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
+    this.dodgeCd = Math.max(0, this.dodgeCd - dt);
+    this.hardLand = Math.max(0, this.hardLand - dt);
+    if (input.walkTogglePressed) this.walkToggle = !this.walkToggle;
+    this.stateTime += dt;
+
+    switch (this.state) {
+      case 'ground': this._ground(dt, input, mag, wishYaw); break;
+      case 'air': this._air(dt, input, mag, wishYaw); break;
+      case 'dodge': this._dodge(dt, input, mag, wishYaw); break;
+      case 'climb': this._climb(dt); break;
+      case 'interact': this._interact(dt); break;
+      case 'attack': this._attack(dt, input, mag, wishYaw); break;
+    }
+
+    // derived values for animation
+    this.speed = Math.hypot(this.vel.x, this.vel.z);
+    const tr = dt > 0 ? angleDiff(prevYaw, this.yaw) / dt : 0;
+    this.turnRate = damp(this.turnRate, tr, 10, dt);
+    const sf = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
+    this.accelFwd = damp(this.accelFwd, dt > 0 ? clamp((sf - prevSpeedF) / dt, -30, 30) : 0, 8, dt);
+    this.crouchAmt = damp(this.crouchAmt, this.crouching && (this.state === 'ground') ? 1 : 0, 11, dt);
+    this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
+    this.grounded = this.state !== 'air' && this.state !== 'climb';
+    this.invulnerable = this.state === 'dodge' && this.stateT < 0.7;
+  }
+
+  // ------------------------------------------------------------------ helpers
+  _moveHorizontal(dt, stepUp) {
+    const ox = this.pos.x, oz = this.pos.z;
+    this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
+    const steep = this.world.limitSlope(this.pos, ox, oz);
+    if (this.world.resolve(this.pos, MOVE.radius, MOVE.height, stepUp) || steep) {
+      // slide: remove the velocity component going into the wall
+      const nx = this.world.hitX, nz = this.world.hitZ, vn = this.vel.x * nx + this.vel.z * nz;
+      if (vn < 0) { this.vel.x -= nx * vn; this.vel.z -= nz * vn; }
+    }
+  }
+
+  _steer(dt, mag, wishYaw, targetSpeed, accel, turnSpeed) {
+    const tx = Math.sin(wishYaw) * targetSpeed * (mag > 0 ? 1 : 0), tz = Math.cos(wishYaw) * targetSpeed * (mag > 0 ? 1 : 0);
+    const dx = tx - this.vel.x, dz = tz - this.vel.z, d = Math.hypot(dx, dz);
+    const a = (mag > 0 ? accel : MOVE.decel) * dt;
+    if (d <= a || d < 1e-6) { this.vel.x = tx; this.vel.z = tz; } else { this.vel.x += dx / d * a; this.vel.z += dz / d * a; }
+    if (mag > 0.05) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -turnSpeed * dt, turnSpeed * dt);
+  }
+
+  _tryClimb(minH, maxH) {
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const L = this.world.findLedge(this.pos, fx, fz, MOVE.radius, minH, maxH);
+    if (!L) return false;
+    const c = this.climb, h = L.top - this.pos.y;
+    this.yaw = Math.atan2(-L.nx, -L.nz);
+    c.from.copy(this.pos);
+    c.hang.set(L.x + L.nx * 0.36, Math.max(this.pos.y, L.top - 1.42), L.z + L.nz * 0.36);
+    c.mid.set(L.x + L.nx * 0.30, L.top - 0.58, L.z + L.nz * 0.30);
+    c.to.set(L.x - L.nx * 0.40, L.top, L.z - L.nz * 0.40);
+    const rx = -L.nz, rz = L.nx;                                   // along the edge
+    c.handsWorld[0].set(L.x - rx * 0.21 - L.nx * 0.05, L.top + 0.02, L.z - rz * 0.21 - L.nz * 0.05);
+    c.handsWorld[1].set(L.x + rx * 0.21 - L.nx * 0.05, L.top + 0.02, L.z + rz * 0.21 - L.nz * 0.05);
+    // make sure hand 0 is the character's left
+    const lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
+    if ((c.handsWorld[0].x - L.x) * lx + (c.handsWorld[0].z - L.z) * lz < 0) { const t = c.handsWorld[0]; c.handsWorld[0] = c.handsWorld[1]; c.handsWorld[1] = t; }
+    c.duration = 0.62 + 0.36 * clamp01((h - 0.5) / 1.6);
+    c.top = L.top;
+    this.vel.set(0, 0, 0); this.crouching = false;
+    this.setState('climb');
+    this.events.push({ type: 'climb' });
+    return true;
+  }
+
+  _startJump() { this.jumpT = MOVE.anticipation; this.jumpBuffer = 0; }
+
+  _startAttack(index) {
+    this.attackIndex = index; this.attackQueued = false; this.attackHitOpen = false; this.attackHitDone = false;
+    this.crouching = false;
+    this.setState('attack');
+  }
+
+  _startDodge(mag, wishYaw) {
+    if (mag > 0.2) this.yaw = wishYaw;
+    this.dodgeYaw = this.yaw; this.crouching = false;
+    this.setState('dodge');
+    this.events.push({ type: 'dodge' });
+  }
+
+  // ------------------------------------------------------------------ states
+  _ground(dt, input, mag, wishYaw) {
+    const P = MOVE, W = this.world;
+    if (input.crouchPressed) this.crouching = !this.crouching;
+    const sprinting = input.sprintHeld && mag > 0.5 && !this.crouching;
+    if (sprinting) this.walkToggle = false;
+    let target;
+    if (this.crouching) target = P.crouch * Math.min(1, mag * 1.2);
+    else if (sprinting) target = P.sprint;
+    else if (this.walkToggle) target = P.walk * mag;
+    else target = mag < 0.55 ? P.walk * (mag / 0.55) : lerp(P.walk, P.run, (mag - 0.55) / 0.45);
+    if (this.hardLand > 0) target *= 0.35;
+    const turnSpeed = lerp(15, 8.5, clamp01(this.speed / P.sprint));
+    this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), turnSpeed);
+    this._moveHorizontal(dt, P.stepUp);
+
+    // stay glued to the ground over slopes and stairs
+    const g = W.groundHeight(this.pos.x, this.pos.z, this.pos.y + P.stepUp);
+    if (this.pos.y - g > P.snapDown) {
+      this.coyote = P.coyote; this.vel.y = 0; this.airTime = 0; this.jumpCut = true;
+      this.setState('air'); this.jumpT = -1; this.anticip = 0;
+      return;
+    }
+    this.pos.y = Math.abs(g - this.pos.y) < 0.002 ? g : damp(this.pos.y, g, g > this.pos.y ? 26 : 20, dt);
+    this.vel.y = 0;
+
+    // jump (with a brief anticipation) or ledge climb
+    if (this.jumpT >= 0) {
+      this.jumpT -= dt;
+      this.anticip = 1 - clamp01(this.jumpT / P.anticipation);
+      if (this.jumpT <= 0) {
+        this.jumpT = -1; this.anticip = 0;
+        this.vel.y = P.jumpSpeed; this.airTime = 0; this.coyote = 0; this.jumpCut = false; this.crouching = false;
+        this.setState('air');
+        this.events.push({ type: 'jump' });
+        return;
+      }
+    } else {
+      this.anticip = 0;
+      if (this.jumpBuffer > 0 && this.hardLand <= 0) {
+        if (!this._tryClimb(0.55, 2.25)) this._startJump(); else { this.jumpBuffer = 0; return; }
+      }
+    }
+    if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
+    if (input.attackPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(0); }
+  }
+
+  _air(dt, input, mag, wishYaw) {
+    const P = MOVE, W = this.world;
+    this.airTime += dt; this.coyote -= dt;
+    // late jump just after walking off an edge
+    if (this.coyote > 0 && this.jumpBuffer > 0) { this.vel.y = P.jumpSpeed; this.coyote = 0; this.jumpBuffer = 0; this.jumpCut = false; this.events.push({ type: 'jump' }); }
+    if (!this.jumpCut && !input.jumpHeld && this.vel.y > 2.2) { this.vel.y *= 0.55; this.jumpCut = true; }
+    this.vel.y -= (this.vel.y > 0 ? P.gravityUp : P.gravityDown) * dt;
+    if (this.vel.y < -P.maxFall) this.vel.y = -P.maxFall;
+
+    const cur = Math.hypot(this.vel.x, this.vel.z);
+    if (mag > 0) this._steer(dt, mag, wishYaw, Math.max(P.run * mag, Math.min(cur, P.sprint)), P.airAccel, 7);
+    this._moveHorizontal(dt, 0.12);
+    this.pos.y += this.vel.y * dt;
+
+    // catch a ledge when moving into it near the top of the arc
+    if (this.vel.y < 3.2 && this.airTime > 0.08 && (mag > 0.2 || cur > 1.5)) {
+      if (this._tryClimb(0.30, 2.05)) return;
+    }
+    const g = W.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.25);
+    if (this.vel.y <= 0 && this.pos.y <= g) {
+      const impact = -this.vel.y;
+      this.pos.y = g; this.vel.y = 0;
+      this.setState('ground');
+      this.events.push({ type: 'land', impact });
+      if (impact > 15) { this.hardLand = 0.32; this.vel.x *= 0.4; this.vel.z *= 0.4; }
+    }
+  }
+
+  _dodge(dt, input, mag, wishYaw) {
+    const P = MOVE;
+    this.stateT = clamp01(this.stateTime / P.dodgeTime);
+    const t = this.stateT;
+    const sp = lerp(P.dodgeSpeed, P.run * 0.8, easeInOutSine(smoothstep(0.25, 1, t)));
+    if (mag > 0.2) this.dodgeYaw += clamp(angleDiff(this.dodgeYaw, wishYaw), -2.5 * dt, 2.5 * dt);
+    this.yaw = this.dodgeYaw;
+    this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp;
+    this._moveHorizontal(dt, P.stepUp);
+    const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + P.stepUp);
+    if (this.pos.y - g > P.snapDown + 0.2) { this.airTime = 0; this.jumpCut = true; this.setState('air'); this.dodgeCd = P.dodgeCooldown; return; }
+    this.pos.y = damp(this.pos.y, g, 24, dt);
+    if (t >= 1) { this.dodgeCd = P.dodgeCooldown; this.setState('ground'); }
+    else if (t > 0.72 && input.attackPressed) { this.dodgeCd = P.dodgeCooldown; this._startAttack(0); }
+  }
+
+  _climb(dt) {
+    const c = this.climb;
+    this.stateT = clamp01(this.stateTime / c.duration);
+    const t = this.stateT;
+    if (t < 0.18) this.pos.lerpVectors(c.from, c.hang, easeOutCubic(t / 0.18));
+    else if (t < 0.60) this.pos.lerpVectors(c.hang, c.mid, easeInOutSine((t - 0.18) / 0.42));
+    else {
+      const u = easeInOutSine((t - 0.60) / 0.40);
+      this.pos.lerpVectors(c.mid, c.to, u);
+      this.pos.y = lerp(c.mid.y, c.to.y, Math.min(1, u * 1.35));       // rise first, then travel forward
+    }
+    // character-space targets for the animator
+    const cy = Math.cos(-this.yaw), sy = Math.sin(-this.yaw);
+    for (let i = 0; i < 2; i++) {
+      const dx = c.handsWorld[i].x - this.pos.x, dz = c.handsWorld[i].z - this.pos.z;
+      c.handsLocal[i].set(dx * cy + dz * sy, c.handsWorld[i].y - this.pos.y, -dx * sy + dz * cy);
+    }
+    c.ledgeYLocal = c.top - this.pos.y;
+    this.vel.set(0, 0, 0);
+    if (t >= 1) { this.pos.copy(c.to); this.setState('ground'); }
+  }
+
+  _interact(dt) {
+    this.stateT = clamp01(this.stateTime / this.interactDuration);
+    this.vel.x = damp(this.vel.x, 0, 14, dt); this.vel.z = damp(this.vel.z, 0, 14, dt);
+    const dx = this.interactWorld.x - this.pos.x, dz = this.interactWorld.z - this.pos.z;
+    this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -7 * dt, 7 * dt);
+    const cy = Math.cos(-this.yaw), sy = Math.sin(-this.yaw);
+    this.interactLocal.set(dx * cy + dz * sy, this.interactWorld.y - this.pos.y, -dx * sy + dz * cy);
+    // do not ask the arm to hyper-extend: stop a little short of the object
+    const reach = Math.hypot(this.interactLocal.x, this.interactLocal.z);
+    if (reach > 0.62) { this.interactLocal.x *= 0.62 / reach; this.interactLocal.z *= 0.62 / reach; }
+    if (this.onInteractPeak && this.stateT > 0.32) { const f = this.onInteractPeak; this.onInteractPeak = null; f(); }
+    const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + MOVE.stepUp);
+    this.pos.y = damp(this.pos.y, g, 20, dt);
+    if (this.stateT >= 1) this.setState('ground');
+  }
+
+  _attack(dt, input, mag, wishYaw) {
+    const def = ATTACK_DEFS[this.attackIndex];
+    this.stateT = clamp01(this.stateTime / def.duration);
+    const t = this.stateT;
+    if (input.attackPressed && t > 0.15) this.attackQueued = true;
+    // small steering early, then commit; lunge forward through the strike
+    if (mag > 0.3 && t < 0.3) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -9 * dt, 9 * dt);
+    const lunge = def.lunge * 4.2 * smoothstep(def.hit[0] - 0.16, def.hit[0] + 0.04, t) * (1 - smoothstep(def.hit[1] - 0.1, def.hit[1] + 0.12, t));
+    this.vel.x = Math.sin(this.yaw) * lunge; this.vel.z = Math.cos(this.yaw) * lunge;
+    this._moveHorizontal(dt, MOVE.stepUp);
+    const g = this.world.groundHeight(this.pos.x, this.pos.z, this.pos.y + MOVE.stepUp);
+    if (this.pos.y - g > MOVE.snapDown + 0.2) { this.airTime = 0; this.jumpCut = true; this.setState('air'); return; }
+    this.pos.y = damp(this.pos.y, g, 24, dt);
+
+    const wasOpen = this.attackHitOpen;
+    this.attackHitOpen = t >= def.hit[0] && t <= def.hit[1];
+    if (this.attackHitOpen && !wasOpen) this.events.push({ type: 'attack', index: this.attackIndex });
+
+    if (this.attackQueued && t >= def.chain && this.attackIndex < ATTACK_DEFS.length - 1) { this._startAttack(this.attackIndex + 1); return; }
+    if (input.dodgePressed && t > def.hit[1] && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
+    if (t >= 1 || (t > 0.80 && mag > 0.3)) this.setState('ground');
+  }
+}

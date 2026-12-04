@@ -1,0 +1,142 @@
+// Sedimentary flora: trees whose trunks are twisted strata and whose canopies are
+// stacked mineral plates, plus instanced ground plants with banded leaves.
+
+import * as THREE from 'three';
+import { TAU, lerp, clamp01, smoothstep, makeRng, fbm2, noise2 } from '../core/math.js';
+import { ROW, stratify, mergeSed } from './strata.js';
+import { sedimentMaterial } from './sedimentMaterial.js';
+import { butte, sweep } from './sedgen.js';
+import { SITE, WATER_Y, pathDist, streamDist } from './layout.js';
+
+const TREES = [
+  [-7.5, -5.5, 1.1, 1], [-1.5, -15.5, 1.25, 2], [10.5, -9.5, 0.95, 3], [-9.5, 6.5, 1.0, 4], [9.5, 9.5, 1.15, 5],
+  [15.5, -27.5, 1.05, 6], [-13, -12.5, 0.9, 7], [19.5, 2.2, 1.0, 8], [-7.8, 27.5, 0.95, 9], [8.6, 30.5, 1.1, 10], [-6, -33, 1.0, 11], [31, -17, 0.9, 12],
+];
+
+function tree(env, wood, leaf, x, z, scale, seed) {
+  const { strata, T, E, q, detail } = env, r = makeRng(seed * 977 + 5);
+  const y0 = T(x, z) - 0.5, H = (4.6 + r() * 1.8) * scale;
+  const bendA = r() * TAU, bend = 0.5 + r() * 0.7, turns = (1.2 + r() * 1.4) * r.sign(), lobesN = r.int(3, 5);
+  const P = new THREE.Vector3();
+  const trunk = (t, o) => {
+    const s = Math.sin(t * Math.PI * 0.9);
+    o.set(x + Math.cos(bendA) * bend * s * t + Math.cos(bendA + 2 + t * 4) * 0.22 * t, y0 + t * H, z + Math.sin(bendA) * bend * s * t + Math.sin(bendA + 2 + t * 4) * 0.22 * t);
+  };
+  const nu = Math.round(18 * detail), nv = Math.round(46 * detail);
+  const rad = (t, th) => (0.2 + 0.42 * Math.pow(1 - t, 2.4) + 0.5 * Math.pow(Math.max(0, 1 - t * 9), 2)) * scale * (1 + 0.2 * Math.sin(th * lobesN + t * turns * TAU)) * (1 + 0.07 * Math.sin(t * 31 + seed));
+  wood.push(sweep(strata, {
+    row: ROW.WOOD, nu, nv, path: trunk, radius: rad, ref: new THREE.Vector3(1, 0, 0), amp: 0.045, erosion: E(0.02), erosionFreq: 3, seed,
+    coord: (p, i) => { const j = Math.floor(i / nu), u = (i % nu) / nu; return (j / nv) * H * 0.9 + u * 0.55 * Math.sign(turns) + seed; },
+  }));
+  env.collision.addCylinder({ x, z, r: 0.52 * scale, y1: y0 + H, walkable: false, blocksCamera: false });
+
+  // limbs
+  const tips = [];
+  trunk(1, P); tips.push([P.clone(), 1.25]);
+  const nb = r.int(3, 4);
+  for (let b = 0; b < nb; b++) {
+    const t0 = 0.5 + 0.38 * (b / nb) + r() * 0.06, a = bendA + b * TAU / nb + r() * 0.8, len = (1.5 + r() * 1.3) * scale, up = 0.5 + r() * 0.5;
+    const base = new THREE.Vector3(); trunk(t0, base);
+    const limb = (t, o) => o.set(base.x + Math.cos(a) * len * t, base.y + up * len * (t * 0.5 + t * t * 0.5), base.z + Math.sin(a) * len * t);
+    const r0 = rad(t0, 0) * 0.62, lu = Math.round(10 * detail), lv = Math.round(14 * detail);
+    wood.push(sweep(strata, {
+      row: ROW.WOOD, nu: lu, nv: lv, path: limb, radius: (t) => lerp(r0, 0.07 * scale, Math.pow(t, 0.7)), ref: new THREE.Vector3(0, 1, 0), amp: 0.025, erosion: E(0.01), seed: seed + b,
+      coord: (p, i) => Math.floor(i / lu) / lv * len + ((i % lu) / lu) * 0.4 + b * 1.7 + seed,
+    }));
+    limb(1, P); tips.push([P.clone(), 0.85 + r() * 0.3]);
+  }
+  // canopy: shelves of mineralised foliage
+  tips.forEach(([c, k], ti) => {
+    const n = r.int(3, 5);
+    let y = c.y - 0.25 * n * 0.5;
+    for (let i = 0; i < n; i++) {
+      const f = 1 - Math.abs(i / (n - 1) - 0.4) * 1.3, R = (0.7 + 1.25 * Math.max(0.15, f)) * k * scale * (0.85 + r() * 0.3);
+      const th = 0.12 + r() * 0.12, cx = c.x + (r() - 0.5) * 0.9 * k, cz = c.z + (r() - 0.5) * 0.9 * k;
+      leaf.push(butte(strata, {
+        row: ROW.LEAF, x: cx, z: cz, y0: y, height: th, radius: R, sx: 1 + r() * 0.35, yaw: r() * TAU, lobes: 0.26, lobeFreq: 1.7, lobeV: 0,
+        profile: [[0, 0.72], [0.5, 1.0], [1, 0.8]], rowH: 0.085, segs: Math.round((12 + R * 6) * detail), capRows: 2, bottomRows: 2, capRise: 0.05 + 0.04 * R,
+        amp: 0.035, erosion: E(0.02), erosionFreq: 2.4, fracture: 0, minBed: 0, seed: seed * 31 + ti * 7 + i,
+        coord: (p) => p.y * 0.9 + Math.hypot(p.x - cx, p.z - cz) * 0.2 + seed + i * 0.37,
+        mask: (p) => clamp01(Math.hypot(p.x - cx, p.z - cz) / R),
+      }));
+      y += th + 0.14 + r() * 0.2;
+    }
+  });
+}
+
+/** One clump of banded blades (local space, y up). */
+function clumpGeometry(kind, seed) {
+  const r = makeRng(seed), pos = [], sed = [], idx = [];
+  const blades = kind === 'reed' ? 5 : 6, segs = 3;
+  for (let b = 0; b < blades; b++) {
+    const a = b / blades * TAU + r() * 0.7;
+    const len = kind === 'reed' ? 0.55 + r() * 0.5 : 0.22 + r() * 0.16;
+    const lean = kind === 'reed' ? 0.12 + r() * 0.3 : 0.9 + r() * 0.35, w = kind === 'reed' ? 0.035 + r() * 0.02 : 0.07 + r() * 0.03;
+    const off = r() * 2, base = pos.length / 3, ca = Math.cos(a), sa = Math.sin(a), r0 = kind === 'reed' ? 0.05 + r() * 0.08 : 0.02;
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs, bend = lean * t * t;
+      const out = r0 + len * (kind === 'reed' ? Math.sin(bend) * 0.9 * t : t * Math.cos(0.5 - t * 0.9));
+      const up = len * (kind === 'reed' ? t * Math.cos(bend * 0.6) : 0.28 * Math.sin(t * 2.4) + 0.03);
+      const hw = w * (kind === 'reed' ? (1 - t * 0.85) : Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.12)));
+      // three verts across: a folded blade (mid rib raised/lowered)
+      for (const k of [-1, 0, 1]) {
+        pos.push(ca * out - sa * hw * k, up - (k === 0 ? hw * 0.5 : 0), sa * out + ca * hw * k);
+        sed.push(t * len * 0.9 + off, 0.72 + 0.4 * t, t * t);
+      }
+      if (s < segs) {
+        const i0 = base + s * 3;
+        idx.push(i0, i0 + 1, i0 + 3, i0 + 1, i0 + 4, i0 + 3, i0 + 1, i0 + 2, i0 + 4, i0 + 2, i0 + 5, i0 + 4);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+export function buildFlora(env) {
+  const { strata, shared, mats, group, T, detail } = env;
+  const wood = [], leaf = [];
+  for (const [x, z, s, seed] of TREES) tree(env, wood, leaf, x, z, s, seed);
+  const canopyMat = sedimentMaterial(shared, { row: ROW.LEAF, dust: 0.1, lam: 80, wobble: 0.35, sway: 0.03 });
+  const mw = new THREE.Mesh(mergeSed(wood), mats.wood); mw.castShadow = mw.receiveShadow = true; mw.name = 'trunks'; group.add(mw);
+  const ml = new THREE.Mesh(mergeSed(leaf), canopyMat); ml.castShadow = ml.receiveShadow = true; ml.name = 'canopy'; group.add(ml);
+
+  // ground plants
+  const plantMat = sedimentMaterial(shared, { row: ROW.LEAF, dust: 0, lam: 0, wobble: 0.2, sway: 0.05, side: THREE.DoubleSide, grain: 0.5 });
+  const r = makeRng(4242), dummy = new THREE.Object3D();
+  const kinds = { reed: [], rosette: [] };
+  const want = Math.round(1700 * detail);
+  for (let tries = 0, placed = 0; tries < 60000 && placed < want; tries++) {
+    const x = r.range(-40, 44), z = r.range(-56, 34), h = T(x, z);
+    if (h > 7.5 || h < WATER_Y - 0.16) continue;
+    if (pathDist(x, z) < 1.5) continue;
+    if (Math.abs(x) < 7.4 && z > 12) continue;                                    // built axis
+    if (Math.hypot(x - SITE.dais.x, z - SITE.dais.z) < 4.0 || Math.hypot(x - SITE.totem.x, z - SITE.totem.z) < 1.7) continue;
+    const slope = Math.abs(T(x + 0.4, z) - h) + Math.abs(T(x, z + 0.4) - h);
+    if (slope > 0.42) continue;
+    const sd = streamDist(x, z), wet = 1 - smoothstep(0.5, 6.5, sd - 2.5), patch = smoothstep(0.52, 0.7, fbm2(x * 0.09 + 5, z * 0.09 - 3, 3));
+    const dens = Math.max(wet * 0.95, patch * 0.5) + 0.03;
+    if (r() > dens) continue;
+    const kind = (h < WATER_Y + 0.25 || (wet > 0.5 && r() < 0.7)) ? 'reed' : (r() < 0.3 ? 'reed' : 'rosette');
+    const s = (kind === 'reed' ? 0.8 + r() * 0.9 : 0.8 + r() * 1.1) * (0.8 + 0.5 * Math.max(wet, patch));
+    kinds[kind].push([x, h - 0.03, z, s, r() * TAU]);
+    placed++;
+  }
+  const meshes = [];
+  for (const kind of ['reed', 'rosette']) {
+    const list = kinds[kind];
+    if (!list.length) continue;
+    const m = new THREE.InstancedMesh(clumpGeometry(kind, kind === 'reed' ? 3 : 8), plantMat, list.length);
+    list.forEach(([x, y, z, s, a], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+    m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.name = 'plants-' + kind;
+    group.add(m); meshes.push(m);
+  }
+  return {
+    meshes, count: kinds.reed.length + kinds.rosette.length,
+    update(dt, time, player) { if (player) shared.uPlayer.value.set(player.x, player.y, player.z, 1); },
+    setPalette() {},
+  };
+}

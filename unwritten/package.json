@@ -1,0 +1,15 @@
+{
+  "name": "the-unwritten",
+  "version": "0.1.0",
+  "private": true,
+  "description": "THE UNWRITTEN — Genesis Build 001. Third-person action-adventure vertical slice (Three.js / WebGL).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
