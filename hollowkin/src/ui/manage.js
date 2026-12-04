@@ -189,13 +189,16 @@ export class ManageView {
     if (input.keys.has('BracketLeft')) this.radius = Math.max(0.8, this.radius - dt * 1.5);
     if (input.keys.has('BracketRight')) this.radius = Math.min(3, this.radius + dt * 1.5);
     const rIn = $('m-radius'); if (rIn && +rIn.value !== this.radius) rIn.value = this.radius.toFixed(1);
-    if (input.consume('prevTool') || input.consume('nextTool')) {
-      const ks = TOOLS.filter((t) => t[0] !== 'sep').map((t) => t[0]);
-      this.setTool(ks[(ks.indexOf(this.tool) + 1) % ks.length]);
-    }
+    // controller: LB/RB or D-pad left/right step through the tools, X steps through the panel's
+    // pages, Y steps into the selected kin
+    const step = (input.consume('prevTool') || input.consume('build')) ? -1 : (input.consume('nextTool') || input.consume('designate')) ? 1 : 0;
+    if (step) { const ks = TOOLS.filter((t) => t[0] !== 'sep').map((t) => t[0]); this.setTool(ks[(ks.indexOf(this.tool) + step + ks.length) % ks.length]); g.audio.event('ui'); }
+    if (input.consume('commune')) { const T = ['inspect', 'kin', 'chronicle', 'colony']; this.tab = T[(T.indexOf(this.tab) + 1) % T.length]; this.fold(false); this.refreshBody(true); }
+    if (input.consume('swap')) { const o = this.selObj(); if (this.sel?.kind === 'kin' && o && o.alive && !o.controlled) { g.inhabit(o); return; } }
     // pointer: mouse position, or the screen centre for gamepads
     const pad = input.device === 'gamepad';
     const nx = pad ? 0 : input.mouse.nx, ny = pad ? 0 : input.mouse.ny;
+    $('m-cursor').classList.toggle('hidden', !pad);
     if (input.clicked(0) || (pad && input.consume('interact'))) this.click(nx, ny);
     if (input.consume('back') && this.tool !== 'select') this.setTool('select');
     // preview ghost

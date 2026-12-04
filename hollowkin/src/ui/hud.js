@@ -99,7 +99,7 @@ export class HUD {
     const keyName = g.input.device === 'gamepad' ? 'A' : g.input.device === 'touch' ? 'ACT' : 'E';
     let label = pc ? `<kbd>${keyName}</kbd>${pc.label}` : '';
     if (g.buildMode) label = `<kbd>${keyName}</kbd>Seed a ${STRUCT_DEFS[g.buildMode].name} here · <kbd>${g.input.device === 'gamepad' ? 'B' : 'Esc'}</kbd>cancel${g.buildValid ? '' : ` — ${g.buildWhy}`}`;
-    if (label !== this.lastCtx) { ctxEl.innerHTML = label; this.lastCtx = label; }
+    if (label !== this.lastCtx) { ctxEl.innerHTML = label; this.lastCtx = label; padGlyphs(ctxEl); }
     ctxEl.classList.toggle('show', !!label);
     $('reticle').classList.toggle('reach', !!g.aimInReach);
     // tips fade
@@ -114,7 +114,7 @@ export class HUD {
   tip(id, html, secs = 8) {
     if (this.tipShown.has(id)) return false;
     this.tipShown.add(id); try { localStorage.setItem('hollowkin.tips', JSON.stringify([...this.tipShown])); } catch (e) { /* storage unavailable */ }
-    const el = $('tip'); el.innerHTML = html; el.classList.add('show'); this.tipT = secs;
+    const el = $('tip'); el.innerHTML = html; padGlyphs(el); el.classList.add('show'); this.tipT = secs;
     return true;
   }
   resetTips() { this.tipShown.clear(); try { localStorage.removeItem('hollowkin.tips'); } catch (e) { /* storage unavailable */ } }
@@ -134,6 +134,9 @@ export class HUD {
     const x = document.createElement('button'); x.textContent = 'Cancel'; x.onclick = () => onPick(null); el.appendChild(x);
   }
 }
+
+// controller face buttons get their own coloured glyphs wherever a key is named
+export function padGlyphs(el) { for (const k of el.querySelectorAll('kbd')) if (/^[ABXY]$/.test(k.textContent)) k.className = 'pb pb-' + k.textContent; }
 
 export function describeKin(sim, c) {
   const b = beliefOf(c);

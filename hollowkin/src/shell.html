@@ -59,13 +59,14 @@
   <div id="objective"><span class="obj-k"><span class="brand-slot ico" data-brand="icon" data-icon="signal" data-size="14"></span><span id="signal-label">The Signal</span></span><span id="obj-text"></span></div>
   <div id="needs"></div>
   <div id="reticle"><i></i></div>
+  <div id="lockhint">Click to look around · <kbd>Esc</kbd> releases the mouse</div>
   <div id="context"></div>
   <div id="toasts"></div>
   <div id="tip"></div>
   <div id="hud-buttons">
-    <button data-act="manage" title="Colony view (Tab)" aria-label="Colony view"><span class="brand-slot ico" data-brand="icon" data-icon="colony" data-size="22"></span><kbd>Tab</kbd></button>
-    <button data-act="chronicle" title="Chronicle (J)" aria-label="Chronicle"><span class="brand-slot ico" data-brand="icon" data-icon="chronicle" data-size="22"></span><kbd>J</kbd></button>
-    <button data-act="menu" title="Menu (Esc)" aria-label="Menu"><span class="brand-slot ico" data-brand="icon" data-icon="menu" data-size="22"></span><kbd>Esc</kbd></button>
+    <button data-act="manage" title="Colony view (Tab)" aria-label="Colony view"><span class="brand-slot ico" data-brand="icon" data-icon="colony" data-size="22"></span><kbd class="kb">Tab</kbd><kbd class="gp">View</kbd></button>
+    <button data-act="chronicle" title="Chronicle (J)" aria-label="Chronicle"><span class="brand-slot ico" data-brand="icon" data-icon="chronicle" data-size="22"></span><kbd class="kb">J</kbd><kbd class="gp">←</kbd></button>
+    <button data-act="menu" title="Menu (Esc)" aria-label="Menu"><span class="brand-slot ico" data-brand="icon" data-icon="menu" data-size="22"></span><kbd class="kb">Esc</kbd><kbd class="gp">Menu</kbd></button>
   </div>
   <div id="build-picker" class="hidden"></div>
   <div id="touch" class="hidden">
@@ -101,8 +102,11 @@
     <span id="m-hint"></span>
   </div>
   <div id="m-labels"></div>
+  <div id="m-cursor" class="hidden"><i></i></div>
+  <div id="m-padhint" class="padonly"><kbd class="pb pb-A">A</kbd>Use tool <kbd>LB</kbd><kbd>RB</kbd>Tool <kbd class="pb pb-X">X</kbd>Panel <kbd class="pb pb-Y">Y</kbd>Inhabit <kbd class="pb pb-B">B</kbd>Back</div>
 </div>
 
+<div id="padhint" class="padonly"><kbd class="pb pb-A">A</kbd>Select <kbd class="pb pb-B">B</kbd>Back <kbd>LB</kbd><kbd>RB</kbd>Tabs</div>
 <div id="perf" class="hidden"></div>
 <script>/*@js*/</script>
 </body>

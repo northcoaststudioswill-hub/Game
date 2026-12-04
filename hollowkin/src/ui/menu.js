@@ -16,7 +16,7 @@ export function defaultQuality() {
   return mobile ? 'low' : 'medium';
 }
 export function loadSettings() {
-  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true, fov: 100, camDist: 6.2, camV: 2 };
+  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, rumble: true, perf: false, autosave: true, tips: true, fov: 100, camDist: 6.2, camV: 2 };
   try {
     const s = { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
     // older settings kept the closer camera as their saved value: move it back once
@@ -164,7 +164,8 @@ export class Menu {
         <div class="field"><label for="st-fov">Field of view</label><input type="range" id="st-fov" min="60" max="140" step="1"><span class="val" id="st-fov-v"></span><span class="hint">side to side on a wide screen; an upright phone keeps at least two thirds of it</span></div>
         <div class="field"><label for="st-dist">Camera distance</label><input type="range" id="st-dist" min="2.4" max="12" step="0.1"><span class="val" id="st-dist-v"></span><span class="hint">pinch or the wheel changes it in play</span></div>
         <div class="field"><label for="st-sens">Look sensitivity</label><input type="range" id="st-sens" min="0.3" max="2.5" step="0.05"><span class="val" id="st-sens-v"></span></div>
-        <div class="field"><label for="st-inv">Invert look Y</label><input type="checkbox" id="st-inv"></div>`,
+        <div class="field"><label for="st-inv">Invert look Y</label><input type="checkbox" id="st-inv"></div>
+        <div class="field"><label for="st-rum">Controller vibration</label><input type="checkbox" id="st-rum"><span class="hint">digging, and being bitten</span></div>`,
       audio: `
         <div class="field"><label for="st-vol">Master volume</label><input type="range" id="st-vol" min="0" max="1" step="0.05"><span class="val" id="st-vol-v"></span></div>
         <div class="field"><label for="st-mus">Music</label><input type="range" id="st-mus" min="0" max="1" step="0.05"><span class="val" id="st-mus-v"></span></div>`,
@@ -186,7 +187,7 @@ export class Menu {
     };
     bind('#st-q', 'quality'); bind('#st-vol', 'volume', Number); bind('#st-mus', 'music', Number); bind('#st-sens', 'sensitivity', Number);
     bind('#st-fov', 'fov', Number); bind('#st-dist', 'camDist', Number);
-    bind('#st-perf', 'perf', Boolean, 'checked'); bind('#st-inv', 'invertY', Boolean, 'checked'); bind('#st-auto', 'autosave', Boolean, 'checked'); bind('#st-tips', 'tips', Boolean, 'checked');
+    bind('#st-perf', 'perf', Boolean, 'checked'); bind('#st-inv', 'invertY', Boolean, 'checked'); bind('#st-rum', 'rumble', Boolean, 'checked'); bind('#st-auto', 'autosave', Boolean, 'checked'); bind('#st-tips', 'tips', Boolean, 'checked');
     const tr = body.querySelector('#st-tipreset'); if (tr) tr.onclick = () => { this.g.hud.resetTips(); this.g.hud.toast('Tips will appear again.', 'event', 2500); };
   }
   about(tab = 'kin') {
@@ -239,12 +240,14 @@ export function controlsTable() {
     ['Mark rock to dig · Shift: tunnel', 'F', 'RB', 'MARK'],
     ['Seed a structure', 'B', 'LB', 'GROW'],
     ['Sprint', 'Shift', 'Left stick click', 'Push stick fully'],
-    ['Colony view', 'Tab / M', 'View', '◎'],
-    ['Chronicle', 'J', '—', '☰'],
+    ['Colony view', 'Tab / M', 'View', 'Colony button'],
+    ['Call the chorus (nearby kin turn to you)', 'C', 'X', '—'],
+    ['Chronicle', 'J', 'D-pad ←', 'Chronicle button'],
     ['Pause · speed', 'P · .', '—', 'Colony view'],
     ['Zoom', 'Wheel', 'D-pad ↑↓', 'Pinch'],
-    ['Menu', 'Esc', 'Menu', '≡'],
+    ['Pause menu', 'Esc', 'Menu', 'Menu button'],
   ];
   return `<table class="keys"><tr><td></td><td><b>Keyboard</b></td><td><b>Controller</b></td><td><b>Touch</b></td></tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
-    <p style="color:var(--dim);font-size:12px">Colony view: left-click to use a tool, right-drag or middle-drag to orbit, wheel to zoom, WASD to pan, [ ] to resize. On a controller the screen centre is the cursor and A applies the tool.</p>`;
+    <p style="color:var(--dim);font-size:12px">Colony view: left-click to use a tool, right-drag or middle-drag to orbit, wheel to zoom, WASD to pan, [ ] to resize. </p>
+    <p style="color:var(--dim);font-size:12px">Colony view on a controller: the ring at the screen centre is the cursor. Left stick pans, right stick orbits, D-pad ↑↓ zooms, A uses the tool, LB/RB change tool, X turns the panel's pages, Y inhabits the selected kin, B steps back. In menus: D-pad or left stick to move, A to select, B to go back, LB/RB to switch tabs.</p>`;
 }

@@ -20,6 +20,8 @@ export class Input {
     this.device = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.sensitivity = 1; this.invertY = false;
     this.touch = { active: false, stick: null, lookId: null, lastLook: null, buttons: {}, pinch: null };
+    // menu navigation from a controller: edges for D-pad / left stick (with key-repeat), A, B, LB, RB
+    this.nav = new Set(); this.navHold = { dir: null, t: 0 };
     this.padPrev = []; this.panAcc = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 };
     this.enabled = true;
     this.bind();
@@ -32,6 +34,7 @@ export class Input {
       this.keys.add(e.code); this.device = 'keyboard';
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('gamepadconnected', (e) => { this.device = 'gamepad'; this.padConnected = e.gamepad.id || 'Controller'; });
     addEventListener('blur', () => { this.keys.clear(); this.mouse.buttons = 0; });
     this.canvas.addEventListener('mousedown', (e) => { this.mouse.buttons |= 1 << e.button; this.mouse.clicked[e.button] = true; this.device = 'keyboard'; });
     addEventListener('mouseup', (e) => { this.mouse.buttons &= ~(1 << e.button); });
@@ -106,6 +109,17 @@ export class Input {
       edge(8, 'manage'); edge(9, 'menu'); edge(12, 'zoomIn'); edge(13, 'zoomOut'); edge(14, 'prevTool'); edge(15, 'nextTool');
       gpDig = b(7); gpSec = b(6); gpSprint = b(10);
       if (b(0)) this.held.interactPad = true; else this.held.interactPad = false;
+      // navigation: buttons by edge, directions by edge then repeat while held
+      if (b(0) && !this.padPrev[0]) this.nav.add('accept');
+      if (b(1) && !this.padPrev[1]) this.nav.add('cancel');
+      if (b(4) && !this.padPrev[4]) this.nav.add('tabPrev');
+      if (b(5) && !this.padPrev[5]) this.nav.add('tabNext');
+      const sx = gp.axes[0] || 0, sy = gp.axes[1] || 0;
+      const dir = b(12) || sy < -0.6 ? 'up' : b(13) || sy > 0.6 ? 'down' : b(14) || sx < -0.6 ? 'left' : b(15) || sx > 0.6 ? 'right' : null;
+      const H = this.navHold, now = performance.now() / 1000;
+      if (dir !== H.dir) { H.dir = dir; if (dir) { this.nav.add(dir); H.t = now + 0.38; } }
+      else if (dir && now > H.t) { this.nav.add(dir); H.t = now + 0.11; }
+      this.gp = gp;
       for (let i = 0; i < gp.buttons.length; i++) this.padPrev[i] = b(i);
       if (Math.abs(gx) + Math.abs(gy) + Math.abs(lx) + Math.abs(ly) > 0.1 || gp.buttons.some((x) => x.pressed)) this.device = 'gamepad';
       this.gamepadName = gp.id;
@@ -134,7 +148,12 @@ export class Input {
   }
   consume(action) { if (this.pressed.has(action)) { this.pressed.delete(action); return true; } return false; }
   clicked(btn = 0) { const c = this.mouse.clicked[btn]; this.mouse.clicked[btn] = false; return c; }
-  endFrame() { this.pressed.clear(); this.mouse.clicked = [false, false, false]; }
+  // a short rumble on controllers that support it (Xbox pads in Chromium-based browsers)
+  rumble(strong = 0.4, weak = 0.4, ms = 80) {
+    const a = this.gp && this.gp.vibrationActuator; if (!a || this.device !== 'gamepad' || this.rumbleOff) return;
+    try { a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) { /* unsupported */ }
+  }
+  endFrame() { this.nav.clear(); this.pressed.clear(); this.mouse.clicked = [false, false, false]; }
   lock() { if (this.device !== 'touch' && this.canvas.requestPointerLock) { try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* ignore */ } } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 }

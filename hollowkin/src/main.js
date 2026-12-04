@@ -14,6 +14,7 @@ import { PlayerController } from './player/controller.js';
 import { Audio } from './audio/audio.js';
 import { HUD } from './ui/hud.js';
 import { ManageView } from './ui/manage.js';
+import { PadNav } from './ui/padnav.js';
 import { Menu, Saves, loadSettings, controlsTable } from './ui/menu.js';
 import { applyBrand } from './ui/brand.js';
 import { biomeAt } from './terrain/worldgen.js';
@@ -50,6 +51,7 @@ class Game {
     this.hud = new HUD(this);
     this.menu = new Menu(this);
     this.manage = new ManageView(this);
+    this.padnav = new PadNav(this);
     this.applySettings();
     this.last = performance.now();
     this.canvas.addEventListener('click', () => {
@@ -66,7 +68,7 @@ class Game {
     const s = this.settings;
     if (this.renderer.quality !== s.quality) this.renderer.setQuality(s.quality);
     this.audio.setVolume(s.volume); this.audio.setMusic(s.music);
-    this.input.sensitivity = s.sensitivity; this.input.invertY = s.invertY;
+    this.input.sensitivity = s.sensitivity; this.input.invertY = s.invertY; this.input.rumbleOff = s.rumble === false;
     CAM.fov = s.fov; if (this.tpCam && Math.abs(this.tpCam.distTarget - CAM.dist) < 0.01) this.tpCam.distTarget = s.camDist;
     CAM.dist = s.camDist;
     $('perf').classList.toggle('hidden', !s.perf);
@@ -207,6 +209,7 @@ class Game {
       this.lastBurst.set(c.id, now);
       this.bursts.emit(p, 3, matColor(mat), 1.4, 0.05, 1);
       this.audio.dig(mat, distTo(p));
+      if (c === this.player?.c && this.mode === 'third') this.input.rumble(0.12, 0.35, 45);
     });
     E.on('secrete', ({ c, p }) => { if ((this.lastBurst.get(-c.id) || 0) > sim.time - 0.15) return; this.lastBurst.set(-c.id, sim.time); this.bursts.emit(p, 2, new THREE.Color(1.2, 0.7, 0.3), 0.6, 0.04, 0.4); });
     E.on('signalPulse', (s) => {
@@ -227,7 +230,7 @@ class Game {
     E.on('storyEvent', (e) => { if (e.cat === 'hardship') this.audio.event('hardship'); if (e.cat === 'signal' || e.cat === 'mystery') { this.signalFlash = 1.5; } });
     E.on('signalSurge', ({ power }) => { this.signalFlash = 2; if (this.tpCam) this.tpCam.shake = Math.max(this.tpCam.shake, power); this.audio.signal(1); });
     E.on('communed', ({ c }) => this.audio.chirp(c.genome.freq, distTo(c.pos)));
-    E.on('hurt', ({ c, amt }) => { if (this.player?.c === c) this.hurtFlash = Math.min(1, this.hurtFlash + amt * 3 + 0.3); });
+    E.on('hurt', ({ c, amt }) => { if (this.player?.c === c) { this.hurtFlash = Math.min(1, this.hurtFlash + amt * 3 + 0.3); this.input.rumble(0.9, 0.5, 160); } });
     E.on('terrainChanged', (aabb) => this.crystals.onTerrainChange(aabb));
     E.on('ending', (e) => { if (this.inGame) setTimeout(() => this.showEnding(e), 2500); this.signalFlash = 3; this.audio.event(e.kind === 'answer' ? 'birth' : 'death'); });
     // the chronicle already announces each initiative; explain the mechanic once
@@ -252,6 +255,7 @@ class Game {
     if (a === 'menu') this.pause();
   }
   enterManage() {
+    $('lockhint').classList.remove('show');
     if (this.mode === 'manage' || !this.sim) return;
     this.mode = 'manage'; this.input.unlock(); this.cancelBuild();
     const c = this.player.c;
@@ -301,7 +305,7 @@ class Game {
     const dev = this.input.device;
     const map = {
       keyboard: { interact: 'E', dig: 'Left mouse', secrete: 'Right mouse', swap: 'Q', manage: 'Tab', designate: 'F', build: 'B', move: 'WASD', look: 'mouse' },
-      gamepad: { interact: 'A', dig: 'RT', secrete: 'LT', swap: 'Y', manage: 'View', designate: 'RB', build: 'LB', move: 'left stick', look: 'right stick' },
+      gamepad: { interact: 'A', dig: 'RT', secrete: 'LT', swap: 'Y', manage: 'View', designate: 'RB', build: 'LB', move: 'the left stick', look: 'the right stick', chronicle: 'D-pad ←', commune: 'X', menu: 'Menu' },
       touch: { interact: 'ACT', dig: 'DIG', secrete: 'RESIN', swap: 'SWAP', manage: 'the colony button', designate: 'MARK', build: 'GROW', move: 'the left thumb', look: 'drag on the right' },
     }[dev] || {};
     return map[a] || a;
@@ -314,7 +318,9 @@ class Game {
     const input = this.input;
     input.poll();
     if (input.consume('perf')) { this.settings.perf = !this.settings.perf; $('perf').classList.toggle('hidden', !this.settings.perf); }
-    if (!this.ready) { input.endFrame(); return; }
+    if (input.padConnected) { const n = input.padConnected; input.padConnected = null; if (this.hud) this.hud.toast(`Controller connected${/xbox|xinput/i.test(n) ? ' (Xbox)' : ''}. D-pad or left stick to choose, A to select, B to go back.`, 'discovery', 4500); }
+    this.padnav.update();
+    if (!this.ready || !this.sim) { input.endFrame(); return; }
     const t0 = performance.now();
     if (this.state === 'play') {
       this.playT += dt;
@@ -345,14 +351,17 @@ class Game {
   }
   handleKeys() {
     const input = this.input;
+    // a controller's Menu button always pauses (B steps back through tools and views instead)
+    if (input.device === 'gamepad' && input.consume('menu')) { this.cancelBuild(); this.pause(); return; }
     if (input.consume('menu')) { if (this.buildMode || !$('build-picker').classList.contains('hidden')) this.cancelBuild(); else if (this.mode === 'manage' && this.manage.tool !== 'select') this.manage.setTool('select'); else if (this.mode === 'manage') this.exitManage(); else this.pause(); return; }
     if (input.consume('manage')) { this.mode === 'manage' ? this.exitManage() : this.enterManage(); }
     if (input.consume('chronicle')) this.uiAction('chronicle');
     if (input.consume('pause')) this.sim.paused = !this.sim.paused;
     if (input.consume('speed')) { this.sim.paused = false; this.sim.speed = this.sim.speed >= 4 ? 1 : this.sim.speed * 2; this.hud.toast(`Time ×${this.sim.speed}`, 'event', 1200); }
     if (input.consume('help')) { this.input.unlock(); this.menu.modal('Controls', controlsTable()); this.state = 'paused'; this.menu.onClose = () => this.resume(); }
-    if (this.mode === 'manage') { if (input.consume('back') && this.manage.tool === 'select') this.exitManage(); return; }
+    if (this.mode === 'manage') { if (this.manage.tool === 'select' && input.consume('back')) this.exitManage(); return; }
     if (input.consume('swap')) this.swap();
+    if (input.consume('prevTool')) this.uiAction('chronicle'); // D-pad left on a controller
     if (input.consume('back')) this.cancelBuild();
     const c = this.player.c;
     if (!c) return;
@@ -384,6 +393,7 @@ class Game {
   updateThird(dt) {
     const input = this.input, c = this.player.c;
     input.dragLook = !input.mouse.locked;
+    $('lockhint').classList.toggle('show', input.device === 'keyboard' && !input.mouse.locked && !this.buildMode && this.playT > 1.5);
     if (!c || !c.alive) {
       if (this.deathSwapT > 0) { this.deathSwapT -= dt; if (this.deathSwapT <= 0) this.afterDeath(); }
       const v = c && this.creatureViews.get(c.id);
