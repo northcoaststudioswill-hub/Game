@@ -19,7 +19,7 @@ const XCH={
  inmate3:{n:'INMATE',col:'#f86a10',look:{skin:'#8a5a3a',hair:'buzz',hc:'#181818',top:'#f4f4f4',bot:'#f86a10',boot:'#f4f4f4',s:1.08}},
  guard:{n:'GUARD',col:'#2a3a5a',look:{skin:'#f0c8a0',hair:'buzz',hc:'#3a2414',hat:'cap',hatc:'#1c2440',top:'#2a3a5a',bot:'#1c2440',acc:['stache']}},
  trump:{n:'TRUMP',col:'#f0c040',look:{skin:'#f0a868',hair:'comb',hc:'#f0c040',top:'#1c2440',bot:'#1c2440',acc:['tie'],w:1.15}}};
-function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a:a===undefined?.36:a,unlit:true});mPop()}
+function shadow(x,z,r,a){a=a===undefined?.36:a;if(NG.shOn){a*=.5;r*=.8}mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a,unlit:true});mPop()}
 
 /* ---------- weapons: held in the right hand, pointing +z ---------- */
 function buildWeapons(){const W=(id,f)=>{const b=new MB();f(b);WM[id]=b.done()},st='#c8c8d0',wd='#7a4a28',gd='#f8d030';

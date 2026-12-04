@@ -8,6 +8,45 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.17.0 — NEXT-GEN: real shadows and a proper picture
+
+A new renderer pass on top of Rootdeep 64. It's on by default: OPTIONS > GRAPHICS > **NEXT-GEN**.
+
+**Real shadows.**
+- Every skater, goalie, goal frame and the boards now cast a real shadow on the ice, from the venue's key light.
+- They also shadow themselves (the far side of a body sits in shade).
+- Before this, everybody stood on a round dark blob. The blob stays, lighter, as a contact shadow under the skates.
+- How it works: the light draws the scene into a 2048 depth map each frame, and the ice and bodies read it back with
+  smoothed edges. It works on plain WebGL1, so no extensions are needed.
+- Each venue's light was tilted so the shadows fall long and to the side, where the camera can see them:
+  - the Pond's moon and the dome's lamps come from the right;
+  - the cage's hangs from the left.
+
+**Bloom and lamp streaks.**
+- Lamps, the bonfire, string lights, fireworks, sparks and the ice's lamp glints now glow into the air around them.
+- Bright lamps get a soft sideways broadcast-lens streak.
+- Only things that actually give off light glow. The scene marks them as it draws, so the white ice doesn't haze over.
+
+**A film grade per venue.**
+- The Pond is cool moonlight with blue shadows.
+- The lot is sodium-warm.
+- The cage is gritty, with more contrast and grain.
+- The dome is clean broadcast white.
+- A real lens vignette and a fine film grain replace the old painted-on vignette.
+
+**FXAA.** Edge smoothing now happens in the final pass, so it works through the new offscreen pipeline.
+
+**The three settings.**
+
+| Setting | What you get |
+|---|---|
+| NEXT-GEN | Everything above. |
+| SHARP | v0.16's picture: full resolution, no shadows or post. |
+| RETRO 240 | The old console look. |
+
+**On a slow phone.** If the frame rate stays low even at the lowest resolution, the game drops shadows first, then the post pass,
+by itself, and climbs back up in resolution.
+
 ## v0.16.0 — STICK SCHOOL
 
 Big Merv teaches you the sticks on the Pond, one thing at a time. Each lesson waits until you've actually done it.
@@ -276,7 +315,7 @@ inputs. Online: the guest's stickhandling and wrist shots go over the Link.
 **A sharp picture.** The 3D used to be drawn at 240 lines and stretched, which is the fuzz. It is now drawn at the
 screen's own resolution (up to 2x on a phone, capped at about 1.7 million pixels) with smoothed edges (MSAA). If the
 frame rate drops under about 42 fps for a second and a half it steps the resolution down 15 % at a time (to 45 %
-at the least) and climbs back when there is room. OPTIONS > GRAPHICS: SHARP or RETRO 240 (the old look).
+at the least) and climbs back when there is room. OPTIONS > GRAPHICS: SHARP or RETRO 240 (the old look). (v0.17 adds NEXT-GEN, now the default.)
 
 **Better light.** Lighting is worked out per pixel now, not per corner: a soft sky/ground ambient, a key light that
 wraps, a specular sheen and a rim light on everybody. The ice is glossy: it catches glints off four lamps in the roof
@@ -591,3 +630,15 @@ v0.16 rig checks:
 - The card and diagram were checked on phone layouts held tall and sideways.
 
 Not checked: a real thumb on a real phone, which is the whole point of it. Tell me which lesson fights you.
+
+v0.17 rig checks:
+- same-frame A/B screenshots, NEXT-GEN against SHARP, in all four venues, the hub, the home screen (wide and tall), the
+  roster screen and the fireworks;
+- a debug render of the shadow term alone, to confirm skaters, goals and boards cast and that bodies self-shadow;
+- zero WebGL errors in all three graphics settings, and switching between them;
+- the slow-phone fallback stepping down (shadows off, then post off);
+- portraits still captured correctly with post on;
+- the full regression set.
+
+Not checked: frame rate on a real iPhone (the rig's software GPU can't tell us that), and whether the shadows and bloom
+look as good on a real phone screen as in the rig. If it stutters, GRAPHICS > SHARP is the old picture.

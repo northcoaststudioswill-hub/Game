@@ -73,6 +73,13 @@ Finish without skipping: *NOTHING SKIPPED: MERV IS IMPRESSED. HE IS ALSO ASLEEP.
 ### Fireworks
 Every goal on the Pond sends some up. Nobody knows who buys them. Vern says it's not him, which means it's Vern.
 
+### The light (v0.17)
+Every venue has one key light, and since NEXT-GEN it throws real shadows.
+- **The Pond:** the moon, from the right and in front. The shadows run blue across the ice.
+- **The lot:** the sodium lamps. Warm, and they streak.
+- **The cage:** a single cage lamp hung on the left. More grain, harder contrast: it's that kind of place.
+- **The dome:** the TV lamps, clean and white, from the right.
+
 ### The Pond (the lobby)
 A frozen pond on Lantern Hill that you skate around. Every host has a booth with a striped awning in their door's colour. Lamp posts ring the
 bank with strings of bulbs between them, and there's a bonfire on the far side. Everybody standing on the ice is a door: skate up to them and

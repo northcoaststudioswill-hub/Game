@@ -141,6 +141,13 @@ function worldFx(o){o=o||{};const s=skyOf();if(!s)return;
  drawFireworks()}
 /* a soft vignette over the picture: the edges fall off like a broadcast camera */
 let VIG=null;
-function vignette(){if(S.set.gfx===1)return;const k=VW+'x'+VH;if(!VIG||VIG.k!==k){const g=hx.createRadialGradient(VW/2,VH*.48,Math.min(VW,VH)*.35,VW/2,VH/2,Math.hypot(VW,VH)*.62);
+function vignette(){if(S.set.gfx===1||S.set.gfx===0&&NG.ok&&NG.lvl>0)return;const k=VW+'x'+VH;if(!VIG||VIG.k!==k){const g=hx.createRadialGradient(VW/2,VH*.48,Math.min(VW,VH)*.35,VW/2,VH/2,Math.hypot(VW,VH)*.62);
   g.addColorStop(0,'rgba(4,2,12,0)');g.addColorStop(1,'rgba(4,2,12,.42)');VIG={k,g}}
  hx.fillStyle=VIG.g;hx.fillRect(0,0,VW,VH)}
+
+/* NEXT-GEN film grade per venue: saturation, contrast, shadow and highlight tints, bloom (near, wide, streak), the bloom threshold */
+const GRADE={
+ pond:Object.assign({},NGG,{sat:1.1,con:.18,sh:[.92,.96,1.08],hi:[1.02,1,.97],bk:[.45,.6,.16],stc:[.55,.7,1],th:.42,vg:.46}),
+ lot:Object.assign({},NGG,{sat:1.06,con:.2,sh:[.96,.95,1.04],hi:[1.04,1,.94],bk:[.4,.55,.12],stc:[1,.7,.45],th:.45}),
+ cage:Object.assign({},NGG,{sat:.96,con:.24,sh:[.94,.96,1.06],hi:[1.04,1.01,.98],bk:[.36,.45,.1],stc:[.7,.6,1],th:.5,vg:.5,gr:.022}),
+ dome:Object.assign({},NGG,{sat:1.14,con:.12,sh:[.97,.98,1.04],hi:[1.02,1,.98],bk:[.36,.45,.22],stc:[.6,.78,1],th:.5,vg:.34})};

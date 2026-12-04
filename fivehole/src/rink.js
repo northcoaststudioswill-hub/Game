@@ -323,7 +323,7 @@ function buildRink(){let b;const P=rinkPath(7),n=P.length;
   RK.ads=A.done();RK.posts=S.done();
   const L=new MB();for(const sx of[-1,1]){L.cyl(sx*(RX+1.5),7.6,0,.6,.6,9.5,5,'#8890a0');L.box(sx*(RX+1.5),18.4,0,2.6,2.8,2.6,'#c02020','#ff5040')}RK.lamp=L.done()}}
 const VENUE={
- pond:{fog:['#0e1630',420,1100],light:[[.3,.8,.5],[.62,.68,.9],[.4,.42,.58]],ice:[.86,.93,1.04],
+ pond:{fog:['#0e1630',420,1100],light:[[.58,.62,.42],[.62,.68,.9],[.4,.42,.58]],ice:[.86,.93,1.04],
   build(b){b.cyl(0,-2,0,620,620,2,18,'#c9d8ee','#e8f0fb');
    for(let i=0;i<26;i++){const a=i/26*TAU+.3,r=230+((i*37)%70),x=Math.cos(a)*r*1.25,z=Math.sin(a)*r*.9,h=34+((i*53)%30);if(Math.abs(z)<RZ+26&&Math.abs(x)<RX+26)continue;
     b.cyl(x,0,z,3,3,10,5,'#4a3020');b.cyl(x,8,z,15,0,h*.6,6,'#1e5a40','#3a8a60');b.cyl(x,8+h*.35,z,11,0,h*.5,6,'#28704e','#e8f0fb')}
@@ -331,7 +331,7 @@ const VENUE={
    b.sph(-40,-6,-250,150,54,70,10,5,'#9fb4d4','#e8f0fb');b.cyl(-40,44,-250,2.4,2,34,6,'#3a2a20');b.box(-40,84,-250,14,14,14,'#ffd94d','#fff3b0');b.cyl(-40,91,-250,11,0,8,4,'#3a2a20');
    b.box(210,9,-150,46,18,22,'#e88020','#f8c060');b.box(194,14,-150,12,7,23,'#bfe6ff');b.box(210,3,-150,48,6,23,'#3a3a48')},
   glow:[[-40,84,-250,70,[1,.85,.4]],[-40,84,-250,26,[1,.95,.7]]],crowd:0,glass:0},
- lot:{fog:['#141018',430,1100],light:[[.2,.85,.4],[.85,.72,.55],[.36,.34,.42]],ice:[.9,.92,1],
+ lot:{fog:['#141018',430,1100],light:[[.5,.7,.38],[.85,.72,.55],[.36,.34,.42]],ice:[.9,.92,1],
   build(b){b.box(0,-1.5,0,1300,3,1000,'#26242c','#34323c');
    b.box(0,62,-190,210,9,80,'#e8e4f5','#ffffff');b.box(0,56,-190,212,4,82,'#c83030','#e84a5f');for(const x of[-80,80])b.cyl(x,0,-190,4,4,58,6,'#c8c8d0');
    for(const x of[-50,0,50]){b.box(x,9,-190,9,18,6,'#c83030','#e84a5f');b.box(x,13,-186.5,6,5,.6,'#bfe6ff')}
@@ -341,14 +341,14 @@ const VENUE={
    for(const p of[[-200,150],[200,150],[-200,-110],[200,-110]]){b.cyl(p[0],0,p[1],2,1.6,80,5,'#5a5868');b.box(p[0],80,p[1],14,3,5,'#e8e4f5')}
    for(let i=0;i<14;i++){const a=i/14*TAU,x=Math.cos(a)*(RX+20),z=Math.sin(a)*(RZ+18);b.sph(x,0,z,18,5,13,6,4,'#8a8a98','#d8d8e4')}},
   glow:[[-200,80,-110,60,[1,.9,.6]],[200,80,-110,60,[1,.9,.6]],[-230,96,-146,50,[1,.3,.3]],[0,24,-243,60,[1,.85,.4]]],crowd:0,glass:0,ads:1},
- cage:{fog:['#0c0a14',430,1000],light:[[.1,.9,.3],[.8,.78,.9],[.34,.32,.44]],ice:[.92,.9,1.02],
+ cage:{fog:['#0c0a14',430,1000],light:[[-.45,.75,.34],[.8,.78,.9],[.34,.32,.44]],ice:[.92,.9,1.02],
   build(b){b.box(0,-1.5,0,1300,3,1000,'#1c1a24','#2a2834');
    for(let i=0;i<23;i++){const x=-RX-30+i*(RX*2+60)/22;b.cyl(x,0,-RZ-34,1.2,1.2,70,4,'#5a5868');b.cyl(x,0,RZ+34,1.2,1.2,70,4,'#5a5868')}
    for(let i=0;i<10;i++){const z=-RZ-34+i*(RZ*2+68)/9;b.cyl(-RX-30,0,z,1.2,1.2,70,4,'#5a5868');b.cyl(RX+30,0,z,1.2,1.2,70,4,'#5a5868')}
    for(const y of[22,46,70]){b.box(0,y,-RZ-34,RX*2+60,1.4,1.4,'#5a5868');b.box(-RX-30,y,0,1.4,1.4,RZ*2+68,'#5a5868');b.box(RX+30,y,0,1.4,1.4,RZ*2+68,'#5a5868')}
    b.box(0,90,-RZ-120,460,180,10,'#221e2e','#2e2a3c');b.box(-120,78,-RZ-114,90,5,2,'#ff4f8b','#ff9cc0');b.box(110,96,-RZ-114,120,5,2,'#3fd0c0','#9ff5e8');b.box(20,60,-RZ-114,60,5,2,'#ffc83d','#fff3b0')},
   glow:[[-120,78,-RZ-110,70,[1,.3,.55]],[110,96,-RZ-110,80,[.25,.82,.75]],[20,60,-RZ-110,50,[1,.78,.24]]],crowd:1,glass:1,ads:1},
- dome:{fog:['#12101e',470,1200],light:[[.15,.9,.35],[.95,.92,.88],[.4,.38,.48]],ice:[1,1,1.04],
+ dome:{fog:['#12101e',470,1200],light:[[.4,.78,.3],[.95,.92,.88],[.4,.38,.48]],ice:[1,1,1.04],
   build(b){b.box(0,-1.5,0,1300,3,1000,'#221e30','#322e44');
    for(let i=0;i<9;i++){const a=i/8*3.1416,x=Math.cos(a)*330;b.xf(x,0,0,0,0,(a-1.5708)*.55).box(0,150,-215,7,300,7,'#8a78d8','#c8c0f0').rst()}
    b.box(0,150,0,44,26,44,'#1c1826','#2a2638');b.box(0,150,22.5,38,18,1,'#ffd94d','#fff3b0');b.box(0,150,-22.5,38,18,1,'#ffd94d','#fff3b0');b.box(22.5,150,0,1,18,38,'#ffd94d');b.box(-22.5,150,0,1,18,38,'#ffd94d');
@@ -363,9 +363,10 @@ const VENUE={
   },
   glow:[[0,150,0,90,[1,.9,.5]],[-100,172,-52,70,[1,.95,.8]],[100,172,52,70,[1,.95,.8]],[-RX-108,74,0,80,[1,.85,.4]],[RX+108,74,0,80,[1,.85,.4]]],ads:1,crowd:2,glass:1}};
 function venue(id){const V=VENUE[id]||VENUE.pond;if(!V.mesh){const b=new MB();V.build(b);V.mesh=b.done()}return V}
-function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);setLight(VEN.light[0],VEN.light[1],VEN.light[2])}
+function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);setLight(VEN.light[0],VEN.light[1],VEN.light[2]);NG.g=GRADE[id]||null}
 function flat(x,z,w,d,c,a){mPush();mT(x,.22,z);mS(w,.1,d);draw(MESH.cube,{c,unlit:true});mPop()}
 function drawRink(o){o=o||{};const V=VEN;
+ {const c=o.cast||o.refl;shadowPass(()=>{for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);mPop()}draw(RK.boards);if(c)c()})}
  drawSky();
  /* the sheet and its paint first (marked for reflections), then whatever stands on it mirrored in it, then the building */
  iceAndReflections(()=>sheet(o),o.refl,S.set.refl===0?0:V.refl===undefined?.2:V.refl);
