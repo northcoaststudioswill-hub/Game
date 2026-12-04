@@ -5,7 +5,11 @@ import { DISCOVERIES } from '../world/layout.js';
 import { EQUIPMENT } from '../data/items.js';
 import { glowM } from '../render/materials.js';
 import { torus } from '../gen/geo.js';
-import { dist } from '../core/util.js';
+import { dist, inHoursSafe } from '../core/util.js';
+import { createProp } from '../gen/props.js';
+import { FISH, FISH_ZONES } from '../data/fish.js';
+import { ITEMS } from '../data/items.js';
+import { WORLD } from '../world/layout.js';
 
 const GATE = { x: -132, z: -196 };
 export class Tools {
@@ -84,7 +88,84 @@ export class Tools {
     m.position.set(p.pos.x, p.pos.y + 1, p.pos.z); this.game.scene.add(m); this.fx.push({ m, t: 0, maxR, dur: 0.9 });
   }
   flash(p) { const h = this.game.huds[p.slot]; if (!h) return; h.el.classList.remove('flash'); void h.el.offsetWidth; h.el.classList.add('flash'); }
+  // ---------------------------------------------------------------- fishing
+  /** Find open water in front of the player (3–9 m ahead). */
+  waterAhead(p) {
+    const H = this.game.world.height;
+    for (const d of [6, 8, 4.5, 9.5]) { const x = p.pos.x + Math.sin(p.yaw) * d, z = p.pos.z + Math.cos(p.yaw) * d; if (H(x, z) < WORLD.seaLevel - 0.35) return { x, z }; }
+    return null;
+  }
+  rod(p) {
+    const g = this.game, f = p.fishing;
+    if (!f) {
+      if (p.loc !== 'world' || p.mode !== 'foot') { g.toast(p, 'Find a spot by the water to fish.'); return; }
+      const w = this.waterAhead(p);
+      if (!w) { g.toast(p, 'Face open water – the pier, the beach or the coast – to cast.'); return; }
+      const bob = createProp('bobber', {}); bob.position.set(w.x, WORLD.seaLevel, w.z); g.scene.add(bob);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 10 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#F4EBD6', transparent: true, opacity: 0.85 }));
+      line.frustumCulled = false; g.scene.add(line);
+      const bait = p.hasItem('bait'), wx = g.weather, h = g.state.hour;
+      const dawnDusk = (h > 5 && h < 8) || (h > 17.5 && h < 20.5);
+      const wait = (3 + Math.random() * 6) * (bait ? 0.5 : 1) * (wx && wx.raining() ? 0.75 : 1) * (dawnDusk ? 0.75 : 1);
+      p.fishing = { phase: 'cast', t: 0, wait, bob, line, x: w.x, z: w.z, bait };
+      p.anim.play('fish', Infinity); g.audio.sfx('swing', p.pos);
+      p.toolCooldown = 0.35;
+      return;
+    }
+    if (f.phase === 'bite') return this.catchFish(p);
+    if (f.phase === 'wait' || f.phase === 'cast') { this.endFishing(p, 'You reel in. Nothing yet.'); }
+  }
+  pickFish(p) {
+    const g = this.game, f = p.fishing, h = g.state.hour, wx = g.weather;
+    const inZone = (z) => z === 'any' || (FISH_ZONES[z] && dist(f.x, f.z, FISH_ZONES[z][0], FISH_ZONES[z][1]) < FISH_ZONES[z][2]);
+    const ok = Object.entries(FISH).filter(([, d]) => inZone(d.zone) && (!d.hours || inHoursSafe(h, d.hours)) && (!d.weather || (wx && (wx.raining() || wx.foggy()))));
+    let tot = ok.reduce((a, [, d]) => a + d.weight, 0), r = Math.random() * tot;
+    for (const [id, d] of ok) { r -= d.weight; if (r <= 0) return id; }
+    return 'fish';
+  }
+  catchFish(p) {
+    const g = this.game, f = p.fishing, id = f.fish;
+    if (f.bait) p.give('bait', -1);
+    p.give(id, 1);
+    const log = g.state.fishLog || (g.state.fishLog = {}); const first = !log[id]; log[id] = (log[id] || 0) + 1;
+    g.state.stats.fish = (g.state.stats.fish || 0) + 1;
+    this.endFishing(p, null);
+    p.anim.play('celebrate', 1.0); g.audio.sfx(first ? 'discover' : 'coin', p.pos); g.input.rumble(p.source, 0.5, 140);
+    if (first) { g.banner(p, ITEMS[id].name, FISH[id].text); p.rec.journal.unshift({ day: g.state.day, text: `Caught my first ${ITEMS[id].name}.` }); p.rec.xp.explorer += 3; }
+    else g.toast(p, `🎣 ${ITEMS[id].name}! (+1)`);
+    if (id === 'moonscale') g.share(p, `${p.name} caught the legendary Moonscale!`);
+  }
+  endFishing(p, msg) {
+    const g = this.game, f = p.fishing; if (!f) return;
+    g.scene.remove(f.bob); g.scene.remove(f.line); f.line.geometry.dispose();
+    p.fishing = null; p.fishHint = null; p.anim.stopAction('fish');
+    if (msg) g.toast(p, msg);
+  }
+  updateFishing(p, dt) {
+    const g = this.game, f = p.fishing;
+    if (p.loc !== 'world' || p.mode !== 'foot' || p.menuOpen || p.dialog || Math.abs(p.input.mx) + Math.abs(p.input.my) > 0.4) return this.endFishing(p, null);
+    f.t += dt;
+    const sea = WORLD.seaLevel, tt = g.time;
+    let bobY = sea + Math.sin(tt * 2.2 + f.x) * 0.03;
+    if (f.phase === 'cast' && f.t > 0.6) { f.phase = 'wait'; f.t = 0; g.audio.sfx('splash', f.bob.position); }
+    else if (f.phase === 'wait') {
+      if (f.t > f.wait - 1.2 && Math.random() < dt * 3) f.nib = 0.25; // nibbles before the bite
+      if (f.nib > 0) { f.nib -= dt; bobY -= 0.06; }
+      if (f.t > f.wait) { f.phase = 'bite'; f.t = 0; f.fish = this.pickFish(p); f.window = FISH[f.fish].window; p.fishHint = '<b>Y</b> Bite! Reel in!'; g.audio.sfx('splash', f.bob.position); g.input.rumble(p.source, 0.6, 180); }
+    } else if (f.phase === 'bite') {
+      bobY = sea - 0.16 + Math.sin(tt * 30) * 0.04;
+      if (f.t > f.window) { this.endFishing(p, 'It got away… Press Y the moment the float dips.'); return; }
+    }
+    f.bob.position.y = bobY;
+    // line: sagging curve from the rod tip to the float
+    const tip = new THREE.Vector3(0, 1.75, 0);
+    const held = p.ch.held; if (held) held.localToWorld(tip); else tip.set(p.pos.x, p.pos.y + 2, p.pos.z);
+    const pos = f.line.geometry.attributes.position, b = f.bob.position;
+    for (let i = 0; i < 10; i++) { const k = i / 9; pos.setXYZ(i, tip.x + (b.x - tip.x) * k, tip.y + (b.y + 0.06 - tip.y) * k - Math.sin(k * Math.PI) * (f.phase === 'bite' ? 0.05 : 0.45), tip.z + (b.z - tip.z) * k); }
+    pos.needsUpdate = true;
+  }
   update(dt) {
+    for (const p of this.game.players) if (p && p.fishing) this.updateFishing(p, dt);
     for (const f of this.fx) { f.t += dt; const k = f.t / f.dur; f.m.scale.setScalar(1 + k * f.maxR); f.m.material.opacity = 1 - k; f.m.visible = k < 1; }
     for (const f of this.fx.filter((x) => x.t > x.dur)) this.game.scene.remove(f.m);
     this.fx = this.fx.filter((x) => x.t <= x.dur);

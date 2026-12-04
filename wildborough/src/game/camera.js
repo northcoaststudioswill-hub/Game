@@ -25,9 +25,9 @@ export class CameraRig {
     const want = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
     // collision: shorten the boom when something solid is in the way; never below terrain
     if (world) {
-      const t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc);
+      const t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45);
       if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
-      if (loc === 'world') { const g = world.height(want.x, want.z) + 0.6; if (want.y < g) want.y = g; }
+      if (loc === 'world') { const top = world.col.topAt(want.x, want.z, this.target.y + 2, loc); const g = Math.max(world.height(want.x, want.z), top) + 0.6; if (want.y < g) want.y = g; }
       else if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4);
     }
     this.pos.copy(want);

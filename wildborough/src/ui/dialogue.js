@@ -1,12 +1,13 @@
 // Conversations, story text and shops – one panel per player, inside that player's viewport.
 // Controller: stick/D-pad to choose, A or X to confirm, B to leave. Touch/mouse: tap an option.
+import { FISH } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
 import { SHOP } from '../data/progression.js';
 import { BUSINESSES } from '../data/progression.js';
 import { icon } from './icons.js';
 import { fmtMoney, pick } from '../core/util.js';
 
-const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['fish', 12], ['bandage', 20]] };
+const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
 const ROLE_BIZ = { mechanic: 'repair', keeper: 'sanctuary', driver: 'courier', researcher: 'lab' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -68,6 +69,11 @@ export class Dialogue {
     if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
+    if (n.id === 'rosalind') {
+      if (!p.rec.equipment.includes('rod')) o.push({ label: 'Ask about fishing', fn: () => { p.rec.equipment.push('rod'); p.give('bait', 3); g.npcs.befriend(n.id, p.slot, 1); p.dialog.text = 'Take my spare rod, and some glow bait. Face the water, Y to cast, Y again when the float dips. Bring me anything rare.'; g.toast(p, '🎣 Got a Fishing Rod and 3 Glow Bait. Swap to it with LB/RB.', 'big'); g.audio.sfx('chime'); this.npcOptions(p); } });
+      else o.push({ label: 'Ask for fishing tips', fn: () => { p.dialog.text = this.fishTip(p); } });
+      if (Object.keys(p.rec.inv).some((k) => FISH[k])) o.push({ label: 'Sell fish (full price)', fn: () => this.sell(p, (k) => !!FISH[k], 'Rosalind buys', 1) });
+    }
     const fetch = g.contracts.mine(p).find((c) => c.type === 'fetch' && c.npc === n.id && p.hasItem(c.item));
     if (fetch) o.push({ label: `Deliver ${ITEMS[fetch.item].name} (contract)`, fn: () => { p.give(fetch.item, -1); g.contracts.complete(fetch, p); this.close(p); } });
     if (def.hire) {
@@ -129,12 +135,17 @@ export class Dialogue {
     o.push({ label: 'Done', fn: () => { if (prev) { p.dialog = prev; this.npcOptions(p); } else this.close(p); } });
     p.dialog.options = o;
   }
-  sell(p) {
+  fishTip(p) {
+    const log = this.game.state.fishLog || {}, missing = Object.keys(FISH).filter((k) => !log[k]);
+    const tips = { fish: 'Silverfin bite anywhere. Start with those.', snapper: 'Coral Snappers feed off the south-west shore in daylight.', ray: 'Lantern Rays come in after dark. Bring a lamp. Or don\'t – they glow.', eel: 'Glass Eels only rise in rain or fog. Wet days are good days.', moonscale: 'The Moonscale… circles the island at night. Ride a Tidewalker over and cast from the shore.' };
+    return missing.length ? tips[missing[0]] + ` (${Object.keys(FISH).length - missing.length}/${Object.keys(FISH).length} kinds caught)` : 'You\'ve caught every fish in these waters. Even the Moonscale. I\'m… impressed.';
+  }
+  sell(p, filter, title = 'Fennel buys', rate = 0.8) {
     const g = this.game, prev = p.dialog;
-    const items = Object.keys(p.rec.inv).filter((k) => ITEMS[k] && !ITEMS[k].key && !ITEMS[k].research && !ITEMS[k].cargo && ITEMS[k].value > 0);
-    p.dialog = { kind: 'shop', title: 'Fennel buys', sub: 'Sell', text: items.length ? 'Fennel squints at your pack.' : 'Nothing Fennel wants right now.', sel: 0, prev };
-    const o = items.map((id) => ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} ×${p.rec.inv[id]} <em>${fmtMoney(Math.round(ITEMS[id].value * 0.8))}</em>`, fn: () => {
-      if (!p.hasItem(id)) return; p.give(id, -1); g.addFunds(Math.round(ITEMS[id].value * 0.8), `Sold ${ITEMS[id].name}`); this.sell(p); p.dialog.prev = prev;
+    const items = Object.keys(p.rec.inv).filter((k) => ITEMS[k] && !ITEMS[k].key && !ITEMS[k].research && !ITEMS[k].cargo && ITEMS[k].value > 0 && (!filter || filter(k)));
+    p.dialog = { kind: 'shop', title, sub: 'Sell', text: items.length ? `${title.split(' ')[0]} looks over your pack.` : 'Nothing to sell right now.', sel: 0, prev };
+    const o = items.map((id) => ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} ×${p.rec.inv[id]} <em>${fmtMoney(Math.round(ITEMS[id].value * rate))}</em>`, fn: () => {
+      if (!p.hasItem(id)) return; p.give(id, -1); g.addFunds(Math.round(ITEMS[id].value * rate), `Sold ${ITEMS[id].name}`); this.sell(p, filter, title, rate); p.dialog.prev = prev;
     } }));
     o.push({ label: 'Done', fn: () => { p.dialog = prev; this.npcOptions(p); } });
     p.dialog.options = o;

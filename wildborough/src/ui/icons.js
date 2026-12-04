@@ -17,6 +17,7 @@ const SH = {
   box: (c, a) => `<rect x="11" y="15" width="28" height="22" rx="4" fill="${c}"/><rect x="22" y="15" width="6" height="22" fill="${a}"/>`,
   wrap: (c, a) => `<rect x="10" y="18" width="30" height="14" rx="7" fill="${c}"/><path d="M18 18 v14 M26 18 v14 M34 18 v14" stroke="${a}" stroke-width="2"/>`,
   lens: (c, a) => `<rect x="9" y="16" width="32" height="20" rx="6" fill="${c}"/><circle cx="25" cy="26" r="7" fill="${a}" stroke="#C9A45A" stroke-width="2.5"/>`,
+  rod: (c, a) => `<path d="M10 42 L38 8" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M38 8 Q44 24 40 36" stroke="${a}" stroke-width="1.5" fill="none"/><circle cx="40" cy="38" r="3.5" fill="#D46A4C"/><circle cx="16" cy="34" r="4" fill="${a}"/>`,
   wrench: (c, a) => `<path d="M14 38 L30 22" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="33" cy="18" r="7" stroke="${c}" stroke-width="5" fill="none"/><path d="M12 40 L18 34" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
   scanner: (c, a) => `<rect x="13" y="12" width="24" height="18" rx="5" fill="${c}"/><circle cx="25" cy="21" r="5" fill="${a}"/><rect x="21" y="30" width="8" height="12" rx="3" fill="#2E3138"/>`,
   tuner: (c, a) => `<rect x="22" y="22" width="6" height="20" rx="3" fill="#2E3138"/><circle cx="25" cy="16" r="8" fill="${c}"/><circle cx="25" cy="16" r="12" stroke="${a}" stroke-width="2" fill="none"/>`,

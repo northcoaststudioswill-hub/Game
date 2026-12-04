@@ -43,6 +43,8 @@ export class HUD {
     let prompt = '';
     if (p.mode === 'vehicle') prompt = `<b>X</b> Exit` + (p.vehicle.seat === 0 ? ` · <b>RT</b> Gas · <b>LT</b> Brake` : '');
     else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `<b>X</b> ${pr.label}` : `<b>X</b> Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
+    else if (p.fishHint) prompt = p.fishHint;
+    else if (p.fishing) prompt = '<b>Y</b> Reel in · move to stop';
     else if (pr) prompt = `<b>X</b> ${pr.label}`;
     else if (p.mode === 'ko') prompt = 'Resting…';
     this.set('prompt', '.hud-prompt', prompt);
@@ -60,8 +62,8 @@ export class HUD {
     v.project(view.cam);
     const behind = v.z > 1, w = view.w, h = view.h, m = 34;
     let x = (v.x * 0.5 + 0.5) * w, y = (1 - (v.y * 0.5 + 0.5)) * h;
-    if (behind) { x = w - x; y = h - m; }
-    const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - m - 40, Math.max(m + 70, y));
+    if (behind) { x = w - x; y = h - 120; }
+    const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - 120, Math.max(m + 70, y));
     const off = behind || cx !== x || cy !== y;
     el.style.transform = `translate(${cx.toFixed(0)}px, ${cy.toFixed(0)}px)`;
     el.classList.add('on'); el.classList.toggle('edge', off);

@@ -2,7 +2,7 @@
 // Simulation LOD: near residents animate fully; distant ones are updated abstractly and hidden.
 import * as THREE from 'three';
 import { NPCS, NPC_BY_ID } from '../data/npcs.js';
-import { createCharacter } from '../gen/character.js';
+import { createCharacter, holdProp } from '../gen/character.js';
 import { createProp } from '../gen/props.js';
 import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
@@ -74,12 +74,11 @@ export class NPCs {
     n.dest = { x: spot.x + (Math.random() - 0.5) * 4, z: spot.z + 2 + Math.random() * 2, loc: 'world', wander: 1.5 };
   }
   umbrella(n, on) {
-    if (!on) { if (n.umb) n.umb.parent.remove(n.umb); n.umb = null; return; }
+    if (!on) { holdProp(n.ch, null); n.umb = null; return; }
     const cols = ['terracotta', 'teal', 'mustard', 'coral', 'lilac', 'moss', 'midnight', 'sky'];
     const u = n.umb = createProp('umbrella', { color: cols[[...n.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % cols.length] });
-    const d = n.ch.dims || {}, R = d.chestR || 0.22;
-    u.position.set(R * 0.75, -0.1, -R * 0.35); u.rotation.set(-0.18, 0, -0.14); u.traverse((o) => { o.castShadow = true; });
-    n.ch.J.chest.add(u);
+    u.traverse((o) => { o.castShadow = true; });
+    holdProp(n.ch, u, 'R'); u.rotation.set(2.55, 0, -0.32); // stick upright while the forearm is raised (see Animator umbrella pose)
   }
   update(dt) {
     const g = this.game, players = g.players.filter(Boolean), H = g.world.height;
@@ -151,10 +150,10 @@ export class NPCs {
       if (n.lod === 0 || (n.lod === 1 && n.acc > 0.066)) {
         const adt = n.acc; n.acc = 0;
         const sitting = n.activity === 'sit' && !moving && !n.talkingTo;
-        if (n.activity === 'work' && !moving && !n.anim.action && Math.random() < adt * 0.15) n.anim.play('gesture', 2.5);
+        if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play('gesture', 2.5);
         let lookAt;
         if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
-        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: !!n.talkingTo && n.talkLine > 0, seatY: 0.42 });
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: !!n.talkingTo && n.talkLine > 0, seatY: 0.42, umbrella: !!n.umb });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
       }

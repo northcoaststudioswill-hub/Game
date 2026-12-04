@@ -33,14 +33,14 @@ export class Player {
     this.rig.first = true; this.rig.yaw = this.yaw + Math.PI; this.anim.snap = true; this.mode = 'foot';
   }
   showHeld() {
-    const want = this.carry ? 'cargoBox' : this.mode === 'glide' ? 'glider' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
+    const want = this.carry ? 'cargoBox' : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
     if (this.heldType === want) return;
     this.heldType = want;
     if (!want) { holdProp(this.ch, null); return; }
     const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want === 'cargoBox' ? 'cargoBox' : want, {}));
     if (want === 'cargoBox') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
     else if (want === 'glider') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, this.ch.dims.torsoL * 0.58 + 0.95, 0); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
-    else holdProp(this.ch, prop, 'R');
+    else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; } // rod angled forward-up
   }
 
   update(dt) {

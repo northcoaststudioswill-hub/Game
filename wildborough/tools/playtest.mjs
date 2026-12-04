@@ -117,9 +117,16 @@ await step('contracts', async () => {
   await wait(600); await page.keyboard.press('KeyH'); await wait(600); await shot('19-carry');
   console.log('  carry', await ev(() => !!WB.players[1].carry));
 });
+await step('fishing', async () => {
+  await ev(() => { const p = WB.players[0], n = WB.npcs.byId.rosalind; WB.state.hour = 16; WB.dialogue.open(p, n); const o = p.dialog.options.find((x) => x.label === 'Ask about fishing'); if (o) o.fn(); WB.dialogue.close(p); p.rec.equip = p.rec.equipment.filter((e) => e !== 'glider').indexOf('rod'); p.teleport(30, 1.3, 128, 'world', 0); });
+  await wait(700); await ev(() => WB.tools.use(WB.players[0])); await wait(900);
+  await ev(() => { WB.players[0].fishing.wait = 0; }); await wait(300); await shot('20-fishing');
+  await ev(() => WB.tools.use(WB.players[0])); await wait(300);
+  console.log('  fish', JSON.stringify(await ev(() => WB.state.fishLog)));
+});
 await step('weather', async () => {
   await ev(() => { WB.state.hour = 13; WB.weather.force = { kind: 'rain', from: 0, to: 24 }; const p = WB.players[0]; p.teleport(6, WB.world.height(6, 2), 2, 'world', Math.PI); });
-  await wait(1500); await shot('20-rain');
+  await wait(1500); await shot('21-rain');
   console.log('  weather', JSON.stringify(await ev(() => ({ now: WB.weather.now, umbrellas: WB.npcs.list.filter((n) => n.umb).length, mood: WB.weather.mood('mossback'), rainVis: WB.rain.mesh.visible }))));
   await ev(() => { WB.weather.force = null; });
 });

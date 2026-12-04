@@ -3,6 +3,11 @@ export const ITEMS = {
   berries: { name: 'Glowberries', icon: ['berry', '#D46A4C', '#E8B84B'], value: 6, desc: 'Sweet, faintly luminous. Wildlife adores them.' },
   glowmoss: { name: 'Glowmoss', icon: ['leaf', '#789C65', '#9FF3E4'], value: 8, desc: 'Soft moss that drinks moonlight. Mossbacks spread it.' },
   fish: { name: 'Silverfin', icon: ['fish', '#8FB8C9', '#E9DFC8'], value: 10, desc: 'Fresh from the pier. Tidewalkers approve.' },
+  snapper: { name: 'Coral Snapper', icon: ['fish', '#E89A8A', '#F4EBD6'], value: 22, desc: 'Daytime fish of the south-west shore.' },
+  ray: { name: 'Lantern Ray', icon: ['fish', '#344B68', '#9FF3E4'], value: 30, desc: 'Bites after dark. Its fins glow.' },
+  eel: { name: 'Glass Eel', icon: ['fish', '#BFE3E0', '#387D78'], value: 36, desc: 'Rises only in rain or fog.' },
+  moonscale: { name: 'Moonscale', icon: ['fish', '#E9DFC8', '#A592B5'], value: 120, desc: 'A legend of the island waters at night.' },
+  bait: { name: 'Glow Bait', icon: ['berry', '#9FF3E4', '#387D78'], value: 4, desc: 'Fish bite twice as fast. Used up when something bites.' },
   honey: { name: 'Clover Honey', icon: ['jar', '#E8B84B', '#C9A45A'], value: 12, desc: 'Lanterns love it.' },
   pastry: { name: 'Honey Bun', icon: ['bun', '#E3CFA3', '#D46A4C'], value: 7, desc: 'Restores a heart. Bettina insists.' },
   tea: { name: 'Teacup Blend', icon: ['cup', '#387D78', '#E9DFC8'], value: 9, desc: 'Ilse and Agnes both drink it.' },
@@ -26,5 +31,6 @@ export const EQUIPMENT = {
   wrench: { name: 'Brass Wrench', icon: ['wrench', '#C9A45A', '#D46A4C'], desc: 'Repair breakdowns and machinery. A firm tap stuns pests.' },
   scanner: { name: 'Geo-Scanner', icon: ['scanner', '#E8B84B', '#9FF3E4'], desc: 'Pings hidden discoveries and hollow ground nearby.' },
   tuner: { name: 'Resonance Tuner', icon: ['tuner', '#9FF3E4', '#C9A45A'], desc: 'Emits a tuned pulse: wakes ancient mechanisms, stuns sentinels.' },
+  rod: { name: 'Fishing Rod', icon: ['rod', '#C9A45A', '#387D78'], desc: 'Cast near water with Y, wait for a bite, then Y again to reel in.' },
   glider: { name: 'Canopy Glider', icon: ['glider', '#F1D486', '#C9A45A'], desc: 'Hold Jump in mid-air to glide. Always equipped once owned.', passive: true },
 };

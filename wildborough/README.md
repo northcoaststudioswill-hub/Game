@@ -52,6 +52,9 @@ without pausing the other. One simulation runs the whole world.
   Rain streaks, greyer skies, rolling fog, rain audio and distant thunder. Residents open umbrellas; Mossbacks, Tidewalkers
   and Burrowlings love the rain (more active, trust grows faster), while Driftwings and Glasshorns shelter; Lanterns drift out
   in fog. Each of those species has a field note you can only record in that weather, and deliveries pay a rain bonus.
+* **Fishing**: Rosalind at the pier hands you a rod and glow bait. Face open water, Y to cast, Y again when the float
+  dips. Five fish (Silverfin, Coral Snapper, Lantern Ray, Glass Eel and the legendary Moonscale) depend on place, hour and
+  weather; sell them to Rosalind at full price, feed them to Tidewalkers, and track them in the journal.
 * **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.
 * **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →

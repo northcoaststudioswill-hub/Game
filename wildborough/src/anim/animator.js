@@ -7,7 +7,7 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish'];
 
 class Pose {
   constructor() { this.a = new Float32Array(N); }
@@ -91,6 +91,11 @@ export class Animator {
         this.cur.lerpJoints(L, smooth(w), joints);
         if (this.action === 'celebrate') { this.cur.a[OFF + 1] = lerp(this.cur.a[OFF + 1], L.a[OFF + 1], w); }
       }
+    }
+    // ---- Held umbrella: right forearm raised, overrides the arm swing (actions still win)
+    if (ctx.umbrella && !(this.action && this.actionW > 0.5)) {
+      const ab = this.minAb;
+      this.cur.set('shR', -0.6, 0, -ab - 0.12); this.cur.set('elR', -2.0, 0, 0); this.cur.set('wrR', 0, 0, 0);
     }
     // ---- Landing squash (follow-through)
     this.landT += dt;
@@ -308,6 +313,13 @@ export class Animator {
       const k = Math.min(1, at / 0.15);
       p.set('shR', -1.5 * k, 0, -ab); p.set('elR', -0.08, 0, 0); p.set('shL', -0.5, 0, ab + 0.2); p.set('elL', -1.0, 0, 0);
       p.add('spine', 0.05);
+    } else if (a === 'fish') {
+      // cast (wind up over the shoulder, flick forward), then hold the rod out with a gentle sway
+      const c = at < 0.25 ? -smooth(at / 0.25) : at < 0.5 ? -1 + smooth((at - 0.25) / 0.25) * 1.3 : 0.3 - smooth(Math.min(1, (at - 0.5) / 0.3)) * 0.3;
+      const sway = Math.sin(t * 1.3) * 0.04;
+      p.set('shR', -1.0 + c * 0.9 + sway, 0, -ab - 0.12); p.set('elR', -0.6 + Math.min(0, c) * 0.5, 0, 0); p.set('wrR', 0.1, 0, 0);
+      p.set('shL', -0.85, 0, ab + 0.1); p.set('elL', -1.1, 0, 0);
+      p.set('spine', 0.04 - c * 0.08, -0.1, 0);
     } else if (a === 'gesture') {
       const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
       p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);

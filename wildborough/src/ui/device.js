@@ -1,6 +1,7 @@
 // The Brightwater device: each player's own management/journal menu, opened with ☰ (Menu / Tab / P).
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
+import { FISH } from '../data/fish.js';
 import { BUILD, BUSINESSES, RESEARCH, BLUEPRINTS } from '../data/progression.js';
 import { ITEMS, EQUIPMENT } from '../data/items.js';
 import { SPECIES } from '../data/species.js';
@@ -90,6 +91,7 @@ export class Device {
     for (const [id, c] of Object.entries(CLUES)) rows.push({ label: `${st.clues[id] ? '🧩' : '◻'} ${st.clues[id] ? c.name : 'Unknown clue'}`, sub: st.clues[id] ? c.text : '' });
     const found = DISCOVERIES.filter((d) => st.discovered[d.id]);
     rows.push({ head: `Discoveries ${found.length}/${DISCOVERIES.length}`, label: found.map((d) => d.name).join(' · ') || 'None yet', sub: '' });
+    const fl = st.fishLog || {}; rows.push({ head: `Fish ${Object.keys(fl).length}/${Object.keys(FISH).length}`, label: Object.keys(FISH).map((k) => fl[k] ? `${ITEMS[k].name} ×${fl[k]}` : '???').join(' · '), sub: fl.moonscale ? 'Even the Moonscale. Rosalind is speechless.' : 'Ask Rosalind at the pier for a rod and tips.' });
     const obs = Object.entries(st.wildlife.observed).map(([sid, o]) => `${SPECIES[sid].name} ${Object.keys(o).length}/${SPECIES[sid].observe.length}`);
     rows.push({ label: 'Field notes', sub: obs.join(' · ') || 'Use the Field Lens (Y) on wildlife.' });
     rows.push({ head: 'Brightwater bulletin' });

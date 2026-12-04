@@ -58,3 +58,5 @@ export function segDist(px, pz, ax, az, bx, bz) {
 }
 export const fmtMoney = (n) => '◈' + Math.round(n).toLocaleString('en-US');
 export const fmtTime = (h) => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); const ap = hh < 12 ? 'am' : 'pm'; return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')}${ap}`; };
+/** Is hour h inside [a, b) – windows may wrap past midnight. */
+export const inHoursSafe = (h, [a, b]) => (a < b ? h >= a && h < b : h >= a || h < b);
