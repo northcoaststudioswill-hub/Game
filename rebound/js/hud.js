@@ -23,6 +23,13 @@ export class HUD {
     e.comboScore.textContent = `${Math.round(c.base).toLocaleString()} × ${Math.max(1, c.mult).toFixed(1).replace('.0', '')}`;
     e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
   }
+  hype(v, show) {
+    const e = this._hypeEl || (this._hypeEl = $('#hype')); if (!e) return;
+    const full = v >= 1;
+    e.classList.toggle('show', show || v > 0.02);
+    e.style.setProperty('--hype', Math.max(0, Math.min(1, v)).toFixed(3));
+    if (full !== this._hypeFull) { this._hypeFull = full; e.classList.toggle('full', full); document.body.classList.toggle('hype-full', full); }
+  }
   banked(score, names, landed = true) {
     const e = this.el.bank;
     e.textContent = landed ? `+${score.toLocaleString()}` : `BAIL −${score.toLocaleString()}`;

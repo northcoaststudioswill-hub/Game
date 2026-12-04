@@ -189,7 +189,20 @@ const CLIPS = {
     p.set('thighL', -0.15 - cr * 0.6, 0, 0.45).set('thighR', -0.15 - cr * 0.6, 0, -0.45);
     p.sym('shin', 0.3 + cr * 1.1).sym('foot', -0.2 + cr * 0.4, 0, -0.35);
     p.s('hipY', -0.08 - cr * 0.18);
-    p.set('armL', 0.2, 0, 0.75 + cr * 0.4).set('armR', -0.3, 0, -0.9 - cr * 0.3).sym('fore', -0.6);
+    // arms hang loose and sway when cruising; they come up as Kip crouches or carves
+    const sw = sin(t * 1.7) * 0.06, ln = c.lean || 0;
+    p.set('armL', 0.2 + sw, 0, -0.12 + cr * 0.7 + Math.max(0, ln) * 0.7).set('armR', -0.25 - sw, 0, 0.05 - cr * 0.7 - Math.max(0, -ln) * 0.7).sym('fore', -0.5 - cr * 0.3);
+    // carve: lean the upper body into the turn (heelside / toeside)
+    if (ln) p.add('spine', 0, 0, ln * 0.25).add('chest', ln * 0.12, 0, ln * 0.1);
+    // ollie pop: back (L) leg snaps straight on the tail, front (R) knee tucks to slide up the board
+    const po = c.pop || 0;
+    if (po > 0.001) {
+      p.add('thighL', 0.35 * po).add('shinL', -0.3 * po).add('thighR', -0.7 * po).add('shinR', 1.0 * po);
+      p.add('armL', 0, 0, 0.9 * po).add('armR', 0, 0, -0.9 * po);
+    }
+    // landing absorb: both knees bend deeper for a moment
+    const ab = c.absorb || 0;
+    if (ab > 0.001) { p.add('thighL', -0.45 * ab).add('thighR', -0.45 * ab).add('shinL', 0.8 * ab).add('shinR', 0.8 * ab).add('spine', 0.2 * ab); p.a[CH.hipY] -= 0.1 * ab; }
     if (c.push > 0.001) { // kick push with back (L) foot, blended in by push weight (no snap)
       const k = sin(c.pushPhase), w = Math.min(1, c.push);
       p.add('thighL', (-0.2 + k * 0.6 - (-0.15 - cr * 0.6)) * w, 0.6 * w, (0.6 - 0.45) * w).add('shinL', (0.6 + Math.max(0, -k) * 0.8 - (0.3 + cr * 1.1)) * w);
@@ -198,6 +211,23 @@ const CLIPS = {
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
+  },
+  // HYPE specials (board in the air): ctx.spKind = orbit | comet | varial, ctx.spT = 0..1
+  special(p, t, c) {
+    CLIPS.skate(p, t, { crouch: 0.9, push: 0 });
+    const k = Math.sin(Math.min(1, c.spT) * Math.PI); // peaks mid-trick
+    if (c.spKind === 'orbit') { // feet free, arms thrown wide while Moxie circles
+      p.set('armL', -0.2, 0, 1.9 * k + 0.3).set('armR', -0.2, 0, -1.9 * k - 0.3).sym('fore', -0.1);
+      p.add('thighL', -0.4 * k).add('thighR', -0.4 * k).add('shinL', 0.6 * k).add('shinR', 0.6 * k);
+      p.set('head', -0.35 * k, -0.85).s('mouth', 0.9).s('smile', 1);
+    } else if (c.spKind === 'comet') { // tight tuck for the flip
+      p.sym('thigh', -1.5 * k - 0.3, 0, 0.25).sym('shin', 2.0 * k + 0.3).sym('arm', -0.9, 0, 0.5).sym('fore', -1.3);
+      p.s('curlL', 1).s('curlR', 1).s('mouth', 0.7).s('brow', 0.6);
+    } else { // varial: knees up high, one arm pointing at the sky
+      p.add('thighL', -0.9 * k).add('thighR', -0.9 * k).add('shinL', 1.3 * k).add('shinR', 1.3 * k);
+      p.set('armR', -0.3, 0, -2.6 * k - 0.3).set('foreR', -0.2).set('armL', 0.3, 0, 0.8).s('curlR', 1).s('mouth', 0.8).s('smile', 1);
+    }
+    p.set('tail1', 0.9 * k, 0).set('tail2', 0.4).set('tail3', 0.4);
   },
   grind(p, t, c) {
     CLIPS.skate(p, t, { crouch: 0.55, push: 0 });

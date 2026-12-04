@@ -17,7 +17,7 @@ import { HUD } from './hud.js';
 import { UINav } from './uinav.js';
 import { CityMap } from './map.js';
 import { Goals, GOALS } from './goals.js';
-import { setGlyphDevice, setPadFaces, setPadSticks } from './glyphs.js';
+import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
 import { rimUniform } from './materials.js';
@@ -511,6 +511,8 @@ class Game {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
     this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance, p.state === 'manual');
+    this.hud.hype(p.hype || 0, p.mode === 'board');
+    if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();
     this.hud.stats(this.boltCount, counts.tapes, counts.tapesTotal, c.total + (c.active ? 0 : 0));
     if (p.mode !== this._lastMode) { this.hud.forms(p.mode, p.unlocked); this._lastMode = p.mode; }

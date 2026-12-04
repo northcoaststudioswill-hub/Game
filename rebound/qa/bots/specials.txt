@@ -1,0 +1,39 @@
+// Skate feel: ollie pop, revert, HYPE meter and the three specials (pad only).
+const g=game,P=g.player,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+// ollie: the deck tilts nose-up on the pop, then levels
+T.place(-80,-3.9,-70,Math.PI/2,'board',[8,0,0]); P.state='ground'; run(20,{ly:-1});
+T.set('A',true); run(2,{ly:-1}); T.set('A',false); fr({}); fr({});
+const q=g.moxie?.spin?.quaternion || P.mox.spin.quaternion; const nose=new q.constructor(); 
+const fwd={x:Math.sin(P.yaw),z:Math.cos(P.yaw)}; const v=new (P.pos.constructor)(0,0,1).applyQuaternion(P.mox.spin.quaternion);
+ok(v.y>0.25, `ollie pop tilts the nose up (nose dir y ${v.y.toFixed(2)})`);
+run(20,{}); const v2=new (P.pos.constructor)(0,0,1).applyQuaternion(P.mox.spin.quaternion); ok(Math.abs(v2.y)<0.1, `board levels out after the pop (y ${v2.y.toFixed(2)})`);
+for(let i=0;i<80&&P.state==='air';i++)fr({});
+// revert after a quarter-pipe landing
+T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-18]); P.state='ground'; g.combo.reset();
+let wasV=false; for(let i=0;i<200;i++){ fr({ly:-1}); if(P.vertAir) wasV=true; if(wasV && P.state==='ground'){ T.set('B',true); fr({}); T.set('B',false); run(30,{}); break; } }
+ok(g.combo.list.includes('Revert') && P.state==='ground', 'B right after a vert landing scores a Revert and rolls away');
+// HYPE fills from combos
+P.hype=0; T.place(-80,-3.9,-70,Math.PI/2,'board',[12,0,0]); P.state='ground'; g.combo.reset();
+for(let j=0;j<3;j++){ run(18,{ly:-1,rt:1}); T.set('A',true); run(6,{ly:-1}); T.set('A',false); T.set('X',true); run(3,[{},{lx:1},{ly:1}][j]); T.set('X',false); for(let i=0;i<120&&P.state==='air';i++)fr({}); fr({lt:1}); for(let i=0;i<40;i++) fr({ly:Math.max(-1,Math.min(1,P.balance*3+P.balVel*1.5))}); }
+ok(P.hype>0.25 && P.hype<1, `a 3-jump line fills part of the HYPE meter (${P.hype.toFixed(2)})`);
+// specials from vert air
+for (const [st,name] of [[{},'Moxie Orbit'],[{lx:1},'Comet Flip'],[{ly:1},'Hype Varial']]) {
+  T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-18]); P.state='ground'; g.combo.reset(); P.hype=1;
+  let fired=false, end=null;
+  for(let i=0;i<220;i++){
+    if (!fired && P.vertAir && P.vel.y<6) { T.set('X',true); T.set('Y',true); fr(st); T.set('X',false); T.set('Y',false); fired=true; continue; }
+    fr(fired?{}:{ly:-1}); if (fired && P.state!=='air') { end=P.state; break; }
+  }
+  ok(g.combo.list.includes(name) && end==='ground' && P.hype<1, `${name}: X+Y in vert air fires it, lands clean, spends HYPE`);
+}
+// too low: a special off a flat-ground ollie can't finish and bails
+T.place(-80,-3.9,-70,Math.PI/2,'board',[8,0,0]); P.state='ground'; run(10,{ly:-1}); P.hype=1;
+T.set('A',true); run(3,{ly:-1}); T.set('A',false); run(18,{}); T.set('X',true); T.set('Y',true); fr({}); T.set('X',false); T.set('Y',false);
+for(let i=0;i<80&&P.state==='air';i++)fr({}); ok(P.state==='bail', 'a special fired late in a flat-ground ollie cannot finish and bails');
+run(90,{});
+// no HYPE, no special: X+Y just does a flip
+T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-18]); P.state='ground'; g.combo.reset(); P.hype=0.5;
+let fired=false; for(let i=0;i<200;i++){ if(!fired && P.vertAir && P.vel.y<6){ T.set('X',true); T.set('Y',true); fr({}); T.set('X',false); T.set('Y',false); fired=true; continue;} fr(fired?{}:{ly:-1}); if(fired&&P.state!=='air')break; }
+ok(!g.combo.list.some(n=>/Orbit|Comet|Hype Varial/.test(n)), 'without a full meter X+Y is just a flip');
+return out;

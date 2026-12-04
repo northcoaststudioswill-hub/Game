@@ -28,7 +28,7 @@ function buildGeometry() {
     const endR = Math.sqrt(Math.max(0, 1 - Math.max(0, (az - 0.72) / 0.28) ** 2));
     const kick = 0.075 * Math.max(0, (az - 0.55) / 0.45) ** 2;
     const sharp = Math.sign(cy) * Math.pow(Math.abs(cy), 0.35); // flatten top & bottom
-    board.push(cx * 0.17 * Math.max(endR, 0.05), sharp * 0.026 + kick, Math.sign(z) * Math.min(1, az * 1.08) * 0.5);
+    board.push(cx * 0.18 * Math.max(endR, 0.05), sharp * 0.026 + kick * 1.2, Math.sign(z) * Math.min(1, az * 1.08) * 0.58);
     // iron ball: riveted bands
     const lat = Math.asin(clamp(z, -1, 1)), lon = Math.atan2(y, x);
     const band = Math.abs(Math.sin(lat * 3)) < 0.12 ? 0.035 : 0;
@@ -73,10 +73,15 @@ export class Moxie {
     this.trucks = new THREE.Group(); this.spin.add(this.trucks);
     const tm = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.8, roughness: 0.3 });
     const wm = new THREE.MeshStandardMaterial({ color: 0xfff3c4, roughness: 0.6 });
-    for (const z of [0.25, -0.25]) {
+    this.wheels = [];
+    for (const z of [0.3, -0.3]) {
       const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), tm); axle.rotation.z = Math.PI / 2; axle.position.set(0, -0.07, z); this.trucks.add(axle);
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), tm); base.position.set(0, -0.04, z); this.trucks.add(base);
-      for (const x of [0.12, -0.12]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), wm); w.rotation.z = Math.PI / 2; w.position.set(x, -0.07, z); this.trucks.add(w); }
+      for (const x of [0.12, -0.12]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.045, 12), wm); w.rotation.z = Math.PI / 2; w.position.set(x, -0.075, z); this.trucks.add(w); this.wheels.push(w);
+        // a dark hub stripe so the spin reads
+        const hub = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.047, 0.014), tm); w.add(hub);
+      }
     }
     this.trucks.scale.setScalar(0.001);
     // face
@@ -205,7 +210,12 @@ export class Moxie {
     this.mat.color.lerp(new THREE.Color(P.color), 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
     this.mat.metalness = damp(this.mat.metalness, P.metal, 10, dt);
+    // HYPE full: Moxie pulses with a warm glow
+    const glow = this.state === 'ridden' && this.hype ? 0.35 + 0.25 * Math.sin(performance.now() / 120) : 0;
+    this.glow = damp(this.glow || 0, glow, 8, dt);
+    this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
     this.trucks.scale.setScalar(Math.max(0.001, tb));
+    if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
     const sc = 1 + tr * 0.24;
     const sq = this.squash.update(dt);
     const k = clamp(sq, 0.55, 1.6);

@@ -12,7 +12,7 @@ run() { echo "== $1"; shift; timeout 600 "$@" 2>&1 | grep -v '^$' | tail -12; }
 run "floating geometry"        node "$HERE/env-floating.js"
 run "solids & collectibles"    node "$HERE/env-solids.js"
 run "camera inside walls"      env STEP=8 node "$HERE/camera.js"
-for b in story combo-goals grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
+for b in story combo-goals specials grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
   run "bot: $b" node "$HERE/run-bot.js" "$HERE/bots/$b.txt"
 done
 run "pad UI 1366x768"          env W=1366 H=768 PFX=pad node "$HERE/pad-ui.js" "$HERE/flow-pad.js"

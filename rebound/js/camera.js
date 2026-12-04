@@ -28,19 +28,21 @@ export class CamRig {
       const back = Math.abs(wrapAngle(heading - this.yaw));
       const rate = (player.mode === 'foot' ? 1.4 : 2.4) * Math.min(1, (this.idle - 0.7) * 2) * (back > 2.6 ? 0.25 : 1);
       this.yaw = dampAngle(this.yaw, heading, rate, dt);
-      const wantPitch = player.mode === 'board' ? 0.28 : 0.32;
+      const wantPitch = player.mode === 'board' ? 0.24 : 0.32;
       this.pitch = damp(this.pitch, wantPitch + (player.state === 'air' ? 0.08 : 0), 1.2, dt);
     }
     if (input.pressed('camReset', 0.01)) { input.consume('camReset'); this.yaw = player.yaw; this.pitch = 0.3; }
     // target follows player; vertical lag smooths bounces
     const ride = player.rideHeight || 0;
-    const tx = player.pos.x, tz = player.pos.z, ty = player.pos.y + 1.35 + ride * 0.7;
+    const tx = player.pos.x, tz = player.pos.z, ty = player.pos.y + (player.mode === 'board' && player.state !== 'grind' ? 1.2 : 1.35) + ride * 0.7;
     this.target.x = damp(this.target.x, tx, 22, dt);
     this.target.z = damp(this.target.z, tz, 22, dt);
     this.target.y = damp(this.target.y, ty, player.state === 'air' || player.mode === 'rubber' ? 5 : 14, dt);
     // keep target from lagging too far
     if (Math.abs(this.target.y - ty) > 4) this.target.y = ty - Math.sign(ty - this.target.y) * 4;
-    let want = this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
+    // on the board the camera sits closer and lower so the rider and the deck read; speed is sold by the FOV kick
+    const board = player.mode === 'board';
+    let want = board ? this.dist - 1.7 + Math.min(1.2, hs * 0.05) : this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
     if (player.indoor) want = Math.min(want, 5);
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
