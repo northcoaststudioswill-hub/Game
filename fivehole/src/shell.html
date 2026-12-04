@@ -54,6 +54,19 @@ body.twostick .tb[data-b=sp].hot{opacity:1;background:#9ff5ff;box-shadow:0 0 16p
 body.twostick .tb[data-b=a]{right:152px;bottom:30px;width:66px;height:66px}
 body.twostick .tb[data-b=dash]{right:158px;bottom:106px;width:58px;height:58px}
 body.twostick .tb[data-b=sup]{right:104px;bottom:168px;width:58px;height:58px}
+/* the phone: big buttons under the right thumb. SHOOT is the big one and takes swipes; DEKE only shows up as BLOCK in a fight */
+body.phone .tb[data-b=b]{right:22px;bottom:34px;width:104px;height:104px;font-size:16px}
+body.phone .tb[data-b=b]::after{content:attr(data-h);position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;font:900 9px "Arial Black",Arial,sans-serif;color:#ffe9a0;text-shadow:0 1px 2px #000;pointer-events:none}
+body.phone .tb[data-b=a]{right:140px;bottom:22px;width:80px;height:80px;font-size:14px}
+body.phone .tb[data-b=dash]{right:40px;bottom:162px;width:66px;height:66px;font-size:12px}
+body.phone .tb[data-b=sup]{right:132px;bottom:118px;width:60px;height:60px}
+body.phone:not(.fightme) .tb[data-b=sp]{display:none}
+body.phone .tb[data-b=sp]{right:200px;bottom:96px;width:62px;height:62px}
+body.portrait.phone .tb[data-b=b]{right:16px;bottom:38px;width:96px;height:96px}
+body.portrait.phone .tb[data-b=a]{right:122px;bottom:22px;width:72px;height:72px}
+body.portrait.phone .tb[data-b=dash]{right:28px;bottom:150px;width:62px;height:62px}
+body.portrait.phone .tb[data-b=sup]{right:120px;bottom:122px;width:56px;height:56px}
+body.portrait.phone .tb[data-b=sp]{right:176px;bottom:100px;width:56px;height:56px}
 /* portrait: the picture sits on top and the controls get their own deck below, like a handheld */
 body.portrait #stickzone,body.portrait #rzone{top:var(--deck,60%);height:auto;bottom:0;width:50%}
 #lhint{position:absolute;left:0;bottom:3px;width:184px;text-align:center;font:900 8.5px/1.25 "Arial Black",Arial,sans-serif;color:#ffe9a0;opacity:.7;pointer-events:none}

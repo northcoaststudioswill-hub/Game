@@ -37,7 +37,26 @@ function oneTouch(p,I,w){const t=GM.t,f=fwd(p),m=hyp(w[0],w[1]),lat=w[0]*f[1]-w[
  else if(lon<-.6&&OTD.lon>-.3&&m>.6){I.cut=p.dk||1;I.cutK='pull'}
  else if(lon>.75&&t-OTD.m<.15){I.cut=1;I.cutK='chip'}
  if(I.cut){if(IN.touch)RSG.dkArm=t+.8;OTD.c=t+.2}OTD.lat=lat;OTD.lon=lon}
-const twoStick=()=>S.set.ctl!==1;
+/* a phone plays big buttons (the move stick, SHOOT, PASS, TURBO, SUPER): two sticks belong to a pad or the keyboard */
+const twoStick=()=>S.set.ctl!==1&&!IN.touch;
+const phone=()=>IN.touch&&!twoStick();
+/* the phone's buttons, read in context. With the puck: SHOOT tap snap, hold longer for wrist then slap, swipe ◀▶ deke
+   (with TURBO at speed: spin-o-rama), swipe ▼ toe drag (a long wind then ▼ is a fake), swipe ▲ lets it go now.
+   Without it: SHOOT checks the carrier (holds for the one-timer when a mate has it), SUPER pokes, or drops the gloves after a hit */
+function phoneBtns(p,I){const pk=GM.puck,has=pk.own===p,sw=TS.sw;TS.sw=null;const F=GM.fight;if(F||GM.phase!=='live')return;
+ /* a tap is a snap, whatever the frame rate: a short wind let go goes off quick and true */
+ if(has&&p.st==='wind'&&!IN.cur.b&&!sw&&p.chg<.45&&!I.fake){I.wrist=true;p.chg=Math.max(p.chg,.4)}
+ if(has){if(!sw)return;I.bHeld=false;
+  if(sw.d==='D'&&p.st==='wind'&&p.chg>.5){I.fake=true;p.mvName='FAKE';p.mvShowT=.6;return}
+  if(p.st==='wind'){p.st='skate';p.chg=0}
+  const f=fwd(p),cr=I.mx*f[1]-I.mz*f[0],side=Math.abs(cr)>.2?sgn(cr):(p.dk||1);
+  if(sw.d==='D'){I.mv='toe';I.mvSide=side}
+  else if(IN.cur.dash&&hyp(p.vx,p.vz)>20){I.mv='spin';I.mvSide=sw.d==='L'?1:-1}
+  else{I.sp=true;I.dkDir=sw.d==='L'?1:-1}
+  return}
+ I.bDown=false;const mate=pk.own&&pk.own.team===p.team;
+ if(IN.pr.b&&!mate&&!p.land){I.sp=true;const c=pk.own&&pk.own.team!==p.team?pk.own:null;if(c&&hyp(c.x-p.x,c.z-p.z)<26){I.ckx=c.x-p.x;I.ckz=c.z-p.z}}
+ if(IN.pr.sup&&!canScrap(p)){I.sup=false;I.bDown=true}}
 /* phones: you square up on your own when a carrier is coming at you and you're between him and your net; TURBO breaks it to chase */
 function autoStrafe(p){const c=GM.puck.own;if(!c||c.team===p.team||GM.phase!=='live')return false;const d=tdir(p.team);
  return dist(p,c)<70&&p.x*d<c.x*d&&c.vx*d<-15}
@@ -81,12 +100,12 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  if(two&&has){if(IN.pr.sp&&IN.touch)RSG.dkArm=GM.t+1.1}else if(has)I.sp=I.sp||IN.pr.sp;
  /* no puck: DEKE held is the defensive strafe (face the play, shuffle sideways). On the buttons scheme a quick tap is still the body check */
  else if(!two&&!sh&&OTD.hold>0&&OTD.hold<.2)I.sp=true;
- I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&two&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
- if(has&&two&&GM.phase==='live')oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
+ I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
+ if(has&&(two||IN.touch)&&GM.phase==='live')oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
  playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
  const pad=IN.px&&IN.px.on&&twoStick();I.vision=I.protect=false;I.passK=1;
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup&&!pad)I.bDown=true;stickGesture(p,I,DT)}
- if(pad)nhlPad(p,I);
+ if(pad)nhlPad(p,I);if(phone())phoneBtns(p,I);
  if(GM.dr&&GM.dr.hold){I.mx=I.mz=0;I.turbo=false;I.bHeld=I.bDown=I.wrist=I.slap=I.roll=I.sp=I.a=I.sup=false}}
 /* NHL 14 on a pad: the buttons the manual gives, on top of the skill stick (which is the same on every scheme) */
 function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG;

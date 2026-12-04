@@ -1,7 +1,8 @@
 /* =====================================================================
    FIVE HOLE — data, the rink, the venues, skaters on the rig
    ===================================================================== */
-const RX=150,RZ=86,CR=42,GX=124,GW=13,GD=9,GH=10;
+/* v0.28 the sheet grew (150 x 86 to 185 x 98): more room to skate, less of a scramble. Lines and dots scale with it */
+const RX=185,RZ=98,CR=46,GX=RX-26,GW=13,GD=9,GH=10,BLX=Math.round(RX*.307),EFX=Math.round(RX*.573);
 /* skaters are drawn at SKS on the ice, so the same sheet plays a quarter bigger; menus and line-ups stay full size */
 const SKS=.8;let SKALE=1;
 /* ranks and tiers are GOT NEXT's (same names, same Respect thresholds, same payout multipliers) */
@@ -410,11 +411,11 @@ function iceTexture(){const N=256,c=document.createElement('canvas');c.width=c.h
  return mkTex(c)}
 function sheet(o){const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
  if(!RK.iceTex)RK.iceTex=iceTexture();mPush();mT(0,.1,0);draw(RK.ice,{tex:RK.iceTex,c:V.ice,ice:V.gloss===undefined?.8:V.gloss,spec:.26,shin:80,rim:0});mPop(); /* a hair above the floor, or the two fight from the low camera */
- if(!o.plain){for(const sz of[-1,1])flat(0,sz*(RZ+8.5)/2,2.2,RZ-10.5,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
-  for(const c of[[0,0,22,blue],[-86,-FOZ,17,red],[-86,FOZ,17,red],[86,-FOZ,17,red],[86,FOZ,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
+ if(!o.plain){for(const sz of[-1,1])flat(0,sz*(RZ+8.5)/2,2.2,RZ-10.5,red);flat(-BLX,0,2.6,RZ*2-2,blue);flat(BLX,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
+  for(const c of[[0,0,22,blue],[-EFX,-FOZ,17,red],[-EFX,FOZ,17,red],[EFX,-FOZ,17,red],[EFX,FOZ,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
   for(const s of[-1,1]){mPush();mT(s*GX,.25,0);mRY(s>0?3.1416:0);mS(15,1,17);draw(RK.half,{c:[.45,.7,1],unlit:true});mPop()}}
  if(!o.plain){for(const c of[[0,9.5,[1,.85,.3]],[0,7,[.12,.1,.2]],[0,3.2,[.25,.8,.7]]]){mPush();mT(0,.24-c[1]*.004,0);mS(c[1],1,c[1]);draw(MESH.disc,{c:c[2],unlit:true});mPop()}
-  for(const sx of[-28,28])for(const sz of[-FOZ,FOZ]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}}
+  for(const sx of[-BLX*.6,BLX*.6])for(const sz of[-FOZ,FOZ]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}}
 function rinkRest(o){const V=VEN;
  for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);drawT(RK.net,{c:[1,1,1],a:.34,nocull:true});mPop()}
  if(V.glass)drawT(RK.glass,{c:[.8,.92,1],a:.13});

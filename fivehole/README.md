@@ -8,6 +8,64 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.28.0 — a bigger sheet, and big buttons on the phone
+
+### More ice
+
+The rink grew from 150 x 86 to 185 x 98 (about 23% longer, 14% wider; the corners round a
+little wider too). Skating speed is unchanged, so there is more room between bodies and the
+play spreads out instead of piling up. The goals sit 26 back from the end boards as before;
+the blue lines, end-zone circles and neutral-zone dots scale with the sheet. The Shore moved
+with the boards: the two skaters lacing up on the bank now sit just outside the bigger rink.
+
+### The phone, rebuilt: big buttons
+
+Two sticks on a phone are gone. The left thumb skates anywhere (the floating stick); the right
+thumb has four big buttons, and everything else is a swipe across SHOOT.
+
+| Do | How |
+|---|---|
+| Snap shot | tap SHOOT |
+| Wrist, then slap shot | hold SHOOT, let go (longer = harder) |
+| Let it go now | while holding, swipe ▲ off SHOOT |
+| Deke | swipe SHOOT ◀ or ▶ (you go the way you swiped) |
+| Toe drag | swipe SHOOT ▼ |
+| Fake shot | hold SHOOT a moment, then swipe ▼ |
+| Spin-o-rama | hold TURBO at speed, swipe SHOOT ◀ or ▶ |
+| Cut / pull back | flick the move stick hard sideways / forward to back at speed |
+| Pass / saucer | tap PASS / hold PASS |
+| Pass to anyone | tap them on the picture |
+| One-timer | a mate has it: hold SHOOT as the pass comes |
+| Body check | no puck: SHOOT becomes CHECK (it lines up on a close carrier) |
+| Poke check | no puck: SUPER becomes POKE |
+| Drop the gloves | after a hit: SUPER |
+| Scrap | SHOOT jab, PASS big one, BLOCK and TURBO grab |
+
+The SHOOT button shows `◀ DEKE ▶  ▼ TOE` above it while you have the puck. A tap counts as a
+snap however slow the frame, and a swipe never fires a shot by accident. The defensive stance
+still comes on by itself. Online guests get the same buttons. A pad or the keyboard still
+plays two sticks (and the Xbox pad is still NHL 14).
+
+### Playtest checklist (iPhone, v0.28)
+
+Turn on PLAYTEST HUD. The third line now reads `SHOOT HELD / WIND n% / SWIPE ◀/▼40`.
+
+| Try | How | LAST should say |
+|---|---|---|
+| Snap | tap SHOOT | SNAP |
+| Slap | hold SHOOT about a second, let go | SLAP |
+| Deke | swipe SHOOT left, then right | DEKE (going that way) |
+| Toe drag | swipe SHOOT down | TOE DRAG |
+| Fake | hold SHOOT, swipe down | FAKE (you keep it) |
+| Spin | TURBO held, swipe SHOOT sideways | SPIN-O-RAMA |
+| Check | no puck, tap CHECK near the carrier | (they go down) |
+| Poke | no puck, tap POKE | |
+| One-timer | hold SHOOT as a pass arrives | OT PERFECT / GOOD / EARLY |
+
+Rig-checked only (all of the above in tall and wide on an emulated iPhone 13, plus the full
+regression). Nobody has played it on a real phone yet, and the rig draws at 11 to 15 fps, so
+how a swipe feels and the iPhone frame rate are unknown until you try it.
+
 ## v0.27.0 — the Xbox pad is NHL 14, button for button
 
 With TWO STICKS on, an Xbox controller on the ice is now NHL 14's default Skill Stick layout, taken from

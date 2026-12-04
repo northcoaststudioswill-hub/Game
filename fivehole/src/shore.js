@@ -189,8 +189,8 @@ const BANK=[
  {id:'hank',x:7,z:184,yaw:3.1416,st:'sit',say:'SIT DOWN. THE BOULDERS CAN WAIT.'},
  {id:'gary',x:191,z:150,yaw:-1.5708,st:'lean',say:'I DRIVE THE VAN. TODAY THE VAN IS PARKED. SO.'},
  {id:'ruby',x:-35,z:206,yaw:-2.2,st:'build',say:'HIS NAME IS ALSO RUBY.'},
- {id:'desmond',x:-94,z:99,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
- {id:'nexx',x:78,z:99,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
+ {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
+ {id:'nexx',x:78,z:RZ+13,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
  {id:'trish',x:0,z:146,yaw:1.5708,st:'shovel',walk:1,say:'UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF.'}];
 function bankPos(B){if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
 function bankNear(y){let best=null,bd=17;for(const B of BANK){if(!CHX[B.id])continue;const q=bankPos(B),d=hyp(q.x-y.x,q.z-y.z);if(d<bd){bd=d;best=B}}return best}

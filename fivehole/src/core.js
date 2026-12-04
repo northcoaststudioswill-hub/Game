@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.27.0';
+const VERSION='0.28.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -77,7 +77,7 @@ const KEYS={};
 window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;IN.any=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
-const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{},rq:[],rk:''};
+const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{},rq:[],rk:'',sw:null,bid:-1,bsw:false};
 /* the skill stick's flight recorder. A phone flick can land, move and lift between two frames; read once a frame, the game would
    never see it. Every change of zone (middle, a side, up, down, and how far) is queued, and the frames play the queue back one step
    each, the lift included, so the gesture arrives whole however quick the thumb or slow the frame */
@@ -111,7 +111,12 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  document.addEventListener('gesturestart',e=>e.preventDefault());
  for(const el of document.querySelectorAll('[data-b]')){const b=el.dataset.b;
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
-  el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}
+  el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false});
+   /* the phone's SHOOT reads a swipe across it: ◀▶ deke, ▼ toe drag, ▲ lets the shot go now. A swipe is not a shot: the hold drops quietly */
+   if(b==='b'){const sw0=e=>{const t=e.changedTouches[0];TS.bid=t.identifier;TS.bx=t.clientX;TS.by=t.clientY;TS.bsw=false};
+    const swm=e=>{if(TS.bsw)return;for(const t of e.changedTouches)if(t.identifier===TS.bid){const dx=t.clientX-TS.bx,dy=t.clientY-TS.by;if(hyp(dx,dy)<26)continue;TS.bsw=true;TS.btn.b=false;TS.lsw=(dx<0?'◀':'▶')+'/'+(dy<0?'▲':'▼')+Math.round(hyp(dx,dy));el.classList.remove('on');
+     const d=Math.abs(dx)>Math.abs(dy)*.9?(dx<0?'L':'R'):dy>0?'D':'U';if(d!=='U')TS.sw={d,t:e.timeStamp}}e.preventDefault()};
+    el.addEventListener('touchstart',sw0,{passive:false});el.addEventListener('touchmove',swm,{passive:false})}}
  /* taps and clicks on the picture: menus read them as hit boxes */
  const tap=(cx,cy)=>{const rc=stage.getBoundingClientRect();tapXY={x:(cx-rc.left)/rc.width*VW,y:(cy-rc.top)/rc.height*VH};audioWake();IN.any=true};
  stage.addEventListener('touchstart',e=>{woke();const t=e.changedTouches[0];if(t)tap(t.clientX,t.clientY);e.preventDefault()},{passive:false});

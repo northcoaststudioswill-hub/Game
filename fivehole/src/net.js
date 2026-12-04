@@ -100,6 +100,10 @@ function netGuestStep(dt){const G=GM,pk=G.puck,y=G.P[G.you];G.t+=dt;G.pt+=dt;NET
  gi.bHeld=IN.cur.b&&!MENUS.length;if(G.phase==='faceoff'&&IN.pr.b)C[6]++;
  if(y&&twoStick()&&!MENUS.length){const d0=y.drawAt;if(IN.pr.sp&&IN.touch&&pk.own===y)RSG.dkArm=GM.t+1.1;if(pk.own!==y&&IN.pr.sup)C[1]++;stickGesture(y,gi,dt);if(gi.a){C[0]++;gi.a=false}if(gi.bDown){C[1]++;gi.bDown=false}if(gi.sp){C[2]++;gi.sp=false;NET.gdk=gi.dkDir|0;NET.gck=[gi.ckx||0,gi.ckz||0];NET.gdt=.25}if(gi.wrist){C[4]++;gi.wrist=false}if(gi.fake){C[5]++;gi.fake=false}if(gi.slap){NET.gsl=.25;gi.slap=false}if(gi.roll){NET.grl=.25;gi.roll=false}if(y.drawAt!==d0){C[6]++}if(gi.mv){C[7]=(C[7]|0)+1;NET.gmv=MVC.indexOf(gi.mv)*(gi.mvSide||1);gi.mv=0}gi.dkDir=0;gi.ckx=gi.ckz=0;
   if(pk.own===y&&G.phase==='live'){gi.cut=0;oneTouch(y,gi,stickWorld());if(gi.cut){C[8]=(C[8]|0)+1;NET.gct=gi.cut*({cut:1,pull:2,chip:3}[gi.cutK]||1);gi.cut=0}}else OTD.c=GM.t}
+ /* a phone guest: SHOOT swipes go up as a deke or a toe drag (a fake first, so a wind never fires), no puck SHOOT checks and SUPER pokes */
+ if(y&&phone()&&!MENUS.length&&G.phase==='live'&&!G.fight){const sw=TS.sw;TS.sw=null;
+  if(pk.own===y){if(sw){C[5]++;if(sw.d==='D'){C[7]=(C[7]|0)+1;NET.gmv=1*(y.dk||1)}else{C[2]++;NET.gdk=sw.d==='L'?1:-1;NET.gdt=.25}}}
+  else{const mate=pk.own&&pk.own.team===y.team;if(IN.pr.b&&!mate){C[1]--;C[2]++}if(IN.pr.sup&&!canScrap(y))C[1]++}}
  if(NET.gdt>0)NET.gdt-=dt;else{NET.gdk=0;NET.gck=[0,0]}if(NET.gsl>0)NET.gsl-=dt;if(NET.grl>0)NET.grl-=dt;
  if(NET.st<=0&&NET.g){NET.st=1/15;const w=MENUS.length?[0,0]:stickWorld();try{NET.g.presence({i:[Math.round(w[0]*100),Math.round(w[1]*100),(IN.cur.dash?1:0)|(gi.bHeld?2:0)|(NET.gsl>0?4:0)|(NET.grl>0?8:0)|(IN.cur.sp&&y&&pk.own!==y?16:0),C[0],C[1],C[2],C[3],C[4],C[5],NET.gdk|0,Math.round((NET.gck?NET.gck[0]:0)*100),Math.round((NET.gck?NET.gck[1]:0)*100),C[6],C[7]|0,NET.gmv|0,Math.round(((y&&y.sh)||0)*100),C[8]|0,NET.gct|0]})}catch(e){}}
  camStep(dt);
