@@ -1468,6 +1468,11 @@ Gas Guy's line when he throws a special: *"THEY CUT ME FOR THIS?"*
 
 ---
 
+**Goalie saves** (v0.13; the goalie picks one from where the puck is going): BUTTERFLY (low, in tight) · KICK SAVE (low, wide) ·
+PAD STACK (very wide) · GLOVE (high, glove side; a glove save is shown off, puck held out to the side) · BLOCKER (high, stick
+side) · BODY (high, straight on). Anything not caught is covered in the butterfly. A goal against ends in the slump: on the
+knees, head down, stick slapped on the ice.
+
 ## 11. Words on screen
 
 - **Title**: FIVE HOLE · POCKET LANTERN VS MISTAKE BAY · ON ICE · TAP TO LACE UP · NORTH COAST STUDIOS

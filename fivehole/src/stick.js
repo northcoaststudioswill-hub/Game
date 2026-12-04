@@ -58,7 +58,7 @@ function faceoffDraw(){const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===
  let w=-1;if(C[0]&&C[1]){if(q[0]>q[1]&&q[0]>.25)w=0;else if(q[1]>q[0]&&q[1]>.25)w=1}
  for(let t=0;t<2;t++)if(C[t]&&C[t].human==='local'){if(w===t){call('WON THE DRAW','','#58d078');life('draws')}else if(q[t]<0)call('TOO EARLY','','#e84a5f')}
  if(w<0){pk.vx=rnd(-14,14);pk.vz=rnd(-10,10);return}
- const c=C[w],m=mates(c)[0];pk.last=c;pk.lastTeam=w;pk.noPick=C[1-w];pk.noT=G.t+.6;
+ const c=C[w],m=mates(c)[0];c.st='draw';c.t=0;pk.last=c;pk.lastTeam=w;pk.noPick=C[1-w];pk.noT=G.t+.6;
  if(m){const dx=m.x-pk.x,dz=m.z-pk.z,l=hyp(dx,dz)||1;pk.vx=dx/l*105;pk.vz=dz/l*105;pk.to=m;pk.toT=G.t+1.3}else{pk.vx=-tdir(w)*70;pk.vz=rnd(-20,20)}fxs('pass')}
 /* what the right stick does right now, for the label under your thumb */
 function stickHint(){const G=GM,y=G&&G.P[G.you];if(!y||SCR==='hub')return'';const F=G.fight;if(F&&(y.i===F.a||y.i===F.b))return'▲ BIG ONE  ▼ JAB  ◀▶ DUCK';

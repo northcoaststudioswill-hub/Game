@@ -8,6 +8,46 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.13.0 — goalies that move like goalies, and skaters that look alive
+
+**Goalies.**
+- **Gear on the bones.** The leg pads used to be two white blocks floating in front of the goalie. Now:
+  - leg pads strap to the shins, with knee blocks and a team-coloured stripe;
+  - thigh guards ride the thighs;
+  - the catching glove sits on the left hand, the blocker on the right.
+
+  They all move with the legs and arms.
+- **Stance and tracking.** A wide, low stance with knees in and the glove open. The goalie turns square to the
+  puck, sinks deeper as it comes closer, follows it with their head, and T-pushes along the crease when they
+  move side to side (one leg pushes, the other steps).
+- **The save fits the shot.** Before, every save was the same splits. Now the goalie reads where the puck is going:
+  - **BUTTERFLY:** low, in tight. Down on the knees, pads flared.
+  - **KICK SAVE:** low and wide. One pad shoots out to the post.
+  - **PAD STACK:** very wide. Laid out across the crease.
+  - **GLOVE:** high, glove side. The glove snaps out.
+  - **BLOCKER:** high, stick side. The blocker punches it away.
+  - **BODY:** high and straight at them. Arms in, take it in the chest.
+
+  On a goal the goalie still makes the attempt, just late, then **slumps** onto their knees, head down, and
+  slaps the stick on the ice. On the rig, one CPU game came out at 13 butterflies, 8 kicks, 7 blockers, 4 body,
+  2 stacks and 1 glove.
+- **Freezing it.** A glove save **shows you the puck in the glove**, held out to the side. Anything else gets
+  covered: down in the butterfly, glove over it on the ice.
+
+**Skaters.**
+- **Eyes on the puck.** Every skater without the puck turns their head to follow it.
+- **Starts and glides.** A hard start from slow is choppy and fast: up on the toes, leaning out, the free arm
+  pumping. Let go of the stick at speed and the skater glides on both blades, legs together, and stops striding.
+- **Leaning into turns.** The skater leans further into a turn the faster they're going.
+- **Taking a pass.** The blade goes out to meet a pass on its way to you, and your head turns to watch it in.
+- **Faceoffs.** Centers crouch over the dot with the blade down. Whoever wins the draw twists and sweeps it back
+  with a real draw stroke.
+- **The pile-in.** After a goal, the scorer's teammates skate in and grab them (arms round, everyone bouncing)
+  instead of each celebrating alone.
+
+**CLOSE FOLLOW camera** (Options > Camera): the follow camera pulled in tight so you can see the hands, the
+stick and the skates. FOLLOW YOU is still the default.
+
 ## v0.12.0 — a real skeleton, contact, and Knockout rules for the scrap
 
 **The skaters got a new skeleton.** The stick used to be a one-hand fighter weapon that never went near the puck,
@@ -411,6 +451,10 @@ follow-through), the stride, stop and backward skating, the hit reactions (stagg
 scrap pose; a contact soak (4 CPU games); a scrap soak (10 CPU scraps across the Knockout eight and two others); a
 scripted human scrap (knocked down, DROP THE GLOVES with I, jab-jab-jab, big one, block, grab, special, finisher);
 and the full regression set.
+
+v0.13 rig checks: goalie contact sheets from the shooter's view (stance, near crouch, shuffle, all six saves, glove show, cover,
+goal-against slump) with a pose-override harness to place the glove; the skater sheets (faceoff crouch, draw, receiving,
+glide against burst, hug, turn lean); a CPU game on CLOSE FOLLOW; a save-type count by soak; and the full regression set.
 
 Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
 Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.

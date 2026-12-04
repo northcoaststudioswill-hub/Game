@@ -427,6 +427,14 @@ function armIK(s,w,T,a,b){const S0=[s*5.6*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d
  const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
  const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca),pole=[s*.9,-.55,-.7];
  const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u))));return{S,E:v3.add(S,v3.add(v3.mul(u,a*ca),v3.mul(v,a*sa))),T,reach,pole}}
+/* goalie gear, hung on the bones: leg pads on the shins, thigh guards, the catching glove and the blocker */
+const GKW=[.97,.97,1];
+function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};mPush();
+ if(k==='pad'){mT(0,-1.3,1.75);mS(3.7,5.6,1.7);draw(MESH.cube,c);mPop();mPush();mT(0,.45,1.6);mS(3.5,1.9,2.2);draw(MESH.cube,c);mT(0,-1.5,.15);mS(1.03,.28,1.03);draw(MESH.cube,tc);mPop();mPush();mT(0,-2.3,1.75);mS(3.75,.5,1.75);draw(MESH.cube,tc)}
+ else if(k==='th'){mT(0,-1.7,1.55);mS(3.3,2.9,1.2);draw(MESH.cube,c)}
+ else if(k==='glove'){mT(-.4,-3.4,.6);mRZ(-.3);mS(3.4,3.6,1.9);draw(MESH.cube,tc);mT(0,.05,.5);mS(.6,.6,.15);draw(MESH.cube,c)}
+ else{mT(1.55,-3.1,.2);mS(.8,3.8,3);draw(MESH.cube,tc)}
+ mPop()}
 function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
  const rl=THIGH*Math.cos(c.lhx)+SHIN*Math.cos(c.lhx-c.lk),rr=THIGH*Math.cos(c.rhx)+SHIN*Math.cos(c.rhx-c.rk);
  const flat=Math.abs(c.rp)>.75?0:1,gy=(Math.max(rl,rr)-(THIGH+SHIN))*flat;
@@ -435,13 +443,13 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
  mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
-  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);mPop()}
+  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop()}
  mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
   if(tg){const r=armIK(s,w,xf4(_mq,tg),3,2.9);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
-  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);
+  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);if(f.goalie)gkGear(L?'glove':'blk',f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
