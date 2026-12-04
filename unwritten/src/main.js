@@ -17,7 +17,7 @@ import { PlayerState } from './gameplay/playerState.js';
 import { InteractionSystem } from './gameplay/interaction.js';
 import { MemoryFragment } from './gameplay/memoryFragment.js';
 import { StrikeStele } from './gameplay/strikeStele.js';
-import { HandTrail, ImpactRings } from './gameplay/effects.js';
+import { HandTrail, ImpactRings, ContactShadows } from './gameplay/effects.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -74,6 +74,7 @@ class Game {
     this.interactions = new InteractionSystem();
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
     this.rings = new ImpactRings(); this.scene.add(this.rings.group);
+    this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.setupGameplay();
 
     // interface
@@ -291,6 +292,7 @@ class Game {
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.stele) this.stele.update(dt);
     this.rings.update(dt);
+    this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.placeSun(c.pos);
 
     // safety net: never lose the player to a hole in the world
@@ -367,6 +369,7 @@ class Game {
     const yaw = o.camYaw ?? 1.57, d = o.camDist ?? 4.2, h = o.camH ?? 1.0;
     this.camera.fov = o.fov ?? 30; this.camera.updateProjectionMatrix();
     this.character.update(0, this.time, this.camera, this.renderer);
+    this.character.group.updateMatrixWorld(true); this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     if (o.lookBone) {   // close-up on a bone: its world position (plus an optional offset) becomes the look point
       this.character.group.updateMatrixWorld(true);
       const q = this.character.bones[o.lookBone].getWorldPosition(new THREE.Vector3()), off = o.look || [0, 0, 0];

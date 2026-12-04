@@ -74,3 +74,57 @@ export class ImpactRings {
   }
 }
 export { damp };
+
+/**
+ * Contact shadows: soft occlusion where the body meets the ground, under each foot and under the
+ * whole figure. They darken as a foot comes down and fade as it lifts, so steps and landings read
+ * as weight on the ground. Three small quads, no extra shadow pass.
+ */
+export class ContactShadows {
+  constructor() {
+    this.group = new THREE.Group(); this.group.name = 'contact-shadows';
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const make = (strength) => {
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        uniforms: { uAlpha: { value: 0 }, uColor: { value: new THREE.Color('#3a2716') }, uStrength: { value: strength } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float uAlpha; uniform vec3 uColor; uniform float uStrength; varying vec2 vUv;
+          void main() { float r = length(vUv); float a = 1.0 - smoothstep(0.10, 1.0, r); a = a * (0.6 + 0.4 * a) * uAlpha * uStrength;
+            if (a < 0.003) discard; gl_FragColor = vec4(uColor, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      });
+      const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.frustumCulled = false; this.group.add(m); return m;
+    };
+    this.feet = [make(0.70), make(0.70)];
+    this.body = make(0.42);
+    this._a = new THREE.Vector3(); this._b = new THREE.Vector3();
+  }
+
+  /** bones: { footL, toeL, footR, toeR, pelvis } (THREE.Bone); collision: ground queries. */
+  update(bones, collision, visible = true) {
+    this.group.visible = visible;
+    if (!visible) return;
+    const A = this._a, B = this._b;
+    [['footL', 'toeL'], ['footR', 'toeR']].forEach(([f, t], i) => {
+      bones[f].getWorldPosition(A); bones[t].getWorldPosition(B);
+      const cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, low = Math.min(A.y, B.y);
+      const g = collision.groundHeight(cx, cz, low + 0.4, true);
+      const lift = Math.max(0, low - g - 0.02);
+      const m = this.feet[i];
+      m.position.set(cx, g + 0.035, cz);
+      m.rotation.y = Math.atan2(B.x - A.x, B.z - A.z);
+      const s = 1 + lift * 2.2;
+      m.scale.set(0.30 * s, 1, 0.52 * s);
+      m.material.uniforms.uAlpha.value = (1 - THREE.MathUtils.smoothstep(lift, 0.0, 0.32)) * (lift > 1.5 ? 0 : 1);
+    });
+    bones.pelvis.getWorldPosition(A);
+    const g = collision.groundHeight(A.x, A.z, A.y, true), h = A.y - g;
+    this.body.position.set(A.x, g + 0.04, A.z);
+    const s = 0.7 + Math.max(0, h - 0.9) * 0.5;
+    this.body.scale.set(1.7 * s, 1, 1.5 * s);
+    this.body.material.uniforms.uAlpha.value = 1 - THREE.MathUtils.smoothstep(h, 1.1, 2.6);
+  }
+}
