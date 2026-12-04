@@ -1,0 +1,31 @@
+// YOUR REP, THE FILM ROOM (0.61): the poster on the Block, street talk from your book, the Film Board and the Career High frame at home.
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
+import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const dir = path.dirname(fileURLToPath(import.meta.url)), file = path.resolve(process.argv[2] || process.env.GN_HTML || path.join(dir, '..', 'index.html')), shots = path.join(dir, 'shots'); fs.mkdirSync(shots, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 900, height: 506 } });
+await ctx.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__now = 0; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 16.67; const f = window.__raf; window.__raf = null; if (f) f(window.__now); } }; });
+let fails = 0, errs = 0; const ok = (l, c, x) => { if (!c) fails++; console.log(l + ':', x === undefined ? '' : x, c ? 'OK' : 'FAIL'); };
+const p = await ctx.newPage(); p.on('pageerror', e => { errs++; console.log('ERR', e.message, (e.stack || '').split('\n')[1]); }); await p.goto('file://' + file); await p.evaluate(() => window.__tick(60));
+await p.click('#titleBtns .btn'); await p.evaluate(() => window.__tick(5)); await p.click('#panel .pf .btn'); await p.evaluate(() => { window.__tick(10); __pit.uiClose(); __pit.S.tut = 1; __pit.S.vc = 50000; __pit.enterWorld('hub', 0, 9, Math.PI); window.__tick(5); });
+const ev = s => p.evaluate(s); const eq = (l, a, b) => ok(l, a === b, a);
+eq('no poster without a book', await ev(`(() => { __pit.enterWorld('hub', 0, 9, Math.PI); window.__tick(5); return __pit.W.react.poster || null; })()`), null);
+eq('no rep talk without a book', await ev(`__pit.ev('wrRepLines()')`), null);
+await ev(`(() => { const P = __pit, V = P.ev('vipData()'), b = V.g; V.games = 12; P.S.rep = 3000;
+  b.z = { wingL: [20, 45], top: [12, 30], cornerR: [8, 15], paint: [20, 40] }; b.sh = { three: 90, mid: 10, close: 0, fin: 40 }; b.drv = { L: 2, R: 20 };
+  const X = P.ev('vipX()'); X.cl = [6, 10]; X.form = [1, 1, 1, 1, 0].map(w => ({ w, pts: 9, fga: 10, fgm: 5, a3: 3, m3: 1, rim: 2, gr: 1, cl: [0, 0] })); P.S.life.bestPts = 23; P.S.life.games = 40; P.S.life.wins = 25; })()`);
+eq('poster: top label', await ev(`(() => { __pit.enterWorld('hub', -2.6, 15.6, 0); window.__tick(30); __pit.uiClose(); return __pit.W.react.poster; })()`), 'SNIPER');
+const rl = await ev(`__pit.ev('wrRepLines()')`);
+ok('rep talk', rl && rl.some(l => /open/.test(l)) && rl.some(l => /one way/.test(l)) && rl.some(l => /winning/.test(l)), rl);
+await p.screenshot({ path: path.join(shots, 'rep61-poster.png') });
+// home: the film room
+for (const id of ['filmboard', 'careerframe']) ok(id + ' registered', await ev(`!!__pit.ev('HOME_ITEM').${id}`), true);
+await ev(`(() => { __pit.enterWorld('room', 0, 1, Math.PI); window.__tick(5); __pit.uiClose(); const R = __pit.ev('homeRoom()'); R.items.push({ i: 'filmboard', x: 0, z: -4.4, r: 0 }, { i: 'careerframe', x: 1.6, z: -5.2, r: 0 }); __pit.enterWorld('room', 0, 1, Math.PI); window.__tick(40); __pit.uiClose(); })()`);
+eq('film spot', await ev(`__pit.W.spots.some(s => s.label === 'WATCH FILM (your book)')`), true);
+eq('career spot', await ev(`__pit.W.spots.some(s => s.label === 'CAREER NUMBERS')`), true);
+await p.screenshot({ path: path.join(shots, 'rep61-room.png') });
+await ev(`(() => { __pit.W.spots.find(s => s.label === 'WATCH FILM (your book)').fn(); window.__tick(3); })()`);
+ok('film opens the book', /SHARPIE'S BOOK/.test(await ev(`document.getElementById('panel').textContent`)), true); await ev(`__pit.uiClose()`);
+await ev(`(() => { __pit.W.spots.find(s => s.label === 'CAREER NUMBERS').fn(); window.__tick(3); })()`);
+ok('career numbers', /Best game: 23 points/.test(await ev(`document.body.textContent`)), true);
+eq('no page errors', errs, 0);
+console.log(fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails ? 1 : 0);

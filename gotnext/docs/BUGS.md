@@ -427,6 +427,13 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.61 — your rep on the Block, the film room
+- THE POSTER: once Sharpie's book has you labelled, a wheatpaste goes up next to your tag on the back lot wall (your top label, your name, rank, and how the Block guards you).
+- STREET TALK: about a third of the Block's chatter is about you, from your labels, the scouting report and your last five games.
+- FILM BOARD (450 HC, home): a whiteboard with your shot chart and labels drawn on it; E opens Sharpie's book.
+- CAREER HIGH FRAME (150 HC, home): your best game in a frame; E shows your lifetime numbers.
+- Test: tests/rep61.mjs (12 checks).
+
 ## 0.60 — Sharpie's book, deeper (and the Block reads it)
 - New in the book (real games only): release timing (early / green / late), clutch shots, pass types, pump fakes you bit on, what your man shoots on you, and a 30-game form log.
 - WHO YOU ARE: up to three labels from your real numbers (SNIPER, SLASHER, CLOSER, STEP-BACK ARTIST, LOCKDOWN...).

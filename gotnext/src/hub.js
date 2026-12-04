@@ -297,7 +297,7 @@ function buildHub() {
   blockReact();      /* world.js: the line for the drop, the week's nights, your tag, your squad */
   guideInit();      /* guide.js: Walk-On meets a new player and takes them to Coach */
   npcSpace();
-  chatter(W.npcs, n => n.bum ? CHAT.fiend : n.talk ? CHAT[n.talk] : n.anim === 'dance' ? CHAT.dance : n.anim === 'warm' ? CHAT.fire : n.anim === 'sit' ? CHAT.oldhead : n.cage ? CHAT.cage : CHAT.block);
+  chatter(W.npcs, n => n.bum ? CHAT.fiend : n.talk ? CHAT[n.talk] : n.anim === 'dance' ? CHAT.dance : n.anim === 'warm' ? CHAT.fire : n.anim === 'sit' ? CHAT.oldhead : n.cage ? CHAT.cage : (n.squad ? null : (Math.random() < 0.35 && typeof wrRepLines === 'function' && wrRepLines())) || CHAT.block);
   { const [gx, gz] = AVE_GATE, s = sign('THE AVENUE →', 4.2, 1.0, '#f2c14e', '#0a0a0e'); s.position.set(gx, 3.3, gz + 1.0); s.rotation.y = Math.PI; scene.add(s);      /* the way to the Avenue: an alley with a sign over it */
     for (const sx of [-1, 1]) ink(M(box(0.24, 3.6, 0.24), toon('#1c1d22'), gx + sx * 2.1, 1.8, gz + 1.0, scene), 1.08); glow(gx, 2.2, gz + 0.8, 0xf2c14e, 3.4, null, 0.4);
     spot(gx, gz, 1.8, 'THE AVENUE (store, barber, rooftop)', () => enterWorld('ave', AVE.back[0], AVE.back[1] - 1.2, Math.PI)); }

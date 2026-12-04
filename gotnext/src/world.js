@@ -12,6 +12,7 @@ function blockReact() {
   try { wrEventDress(); } catch (e) { console.warn('event dress', e); }
   try { wrTag(); } catch (e) { console.warn('tag', e); }
   try { wrSquad(); } catch (e) { console.warn('squad', e); }
+  try { wrPoster(); } catch (e) { console.warn('poster', e); }
 }
 // ---------- the line for the drop ----------
 function wrDropLine() {
@@ -85,3 +86,32 @@ function wrSquad() {
   });
 }
 function wrStep(dt) { const R = W && W.react; if (!R) return; if (R.tt) for (const t of R.tt) t.rotation.y += dt * 3.5; }
+// ---------- 0.61: your rep (from Sharpie's book) ----------
+// THE POSTER   once the book has you figured out, a wheatpaste goes up next to your tag: your label, your name, and how the
+//              Block guards you ("GUARD HIM AT HALF COURT")
+// STREET TALK  people on the Block talk about how you play (your labels, the scouting report, your last five games)
+const WR_POSTER = { SNIPER: 'GUARD HIM AT HALF COURT', 'VOLUME SHOOTER': 'HE WILL SHOOT. HE WILL.', SLASHER: 'WALL UP THE PAINT', 'CORNER SPECIALIST': 'NEVER LEAVE THE CORNER', 'MIDRANGE ARTIST': 'THE ELBOW IS HIS',
+  'STEP-BACK ARTIST': 'DO NOT JUMP AT IT', 'SPOT-UP': 'STAY ATTACHED', 'HIGH FLYER': 'GET OUT THE WAY', 'FLOOR GENERAL': 'HE SEES EVERYTHING', CLOSER: 'NOT IN A CLOSE GAME', METRONOME: 'GREEN EVERY TIME', DISCIPLINED: 'HE WON\'T BITE', LOCKDOWN: 'GOOD LUCK SCORING' };
+function wrPoster() {
+  const A = typeof vipArch === 'function' ? vipArch() : []; if (!A.length) return; const a = A[0], name = String(S.name || 'YOU').toUpperCase().slice(0, 12);
+  const tex = canvasTex(320, 440, (c, w, h) => {
+    c.fillStyle = '#ece4cc'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(80,60,30,.12)'; for (let i = 0; i < 40; i++) c.fillRect(rnd(0, w), rnd(0, h), rnd(10, 60), 2);
+    c.fillStyle = '#d0283a'; c.fillRect(0, 0, w, 86); c.fillStyle = '#ece4cc'; c.textAlign = 'center'; c.font = `900 ${a.n.length > 10 ? 34 : 50}px Archivo, Impact, sans-serif`; c.fillText(a.n, w / 2, 62);
+    c.fillStyle = '#16181c'; c.font = `900 ${name.length > 8 ? 44 : 62}px Archivo, Impact, sans-serif`; c.fillText(name, w / 2, 190);
+    c.font = '700 20px "JetBrains Mono", monospace'; c.fillStyle = '#3a3c44'; c.fillText(RANKS[rankOf(S.rep)].n.toUpperCase(), w / 2, 228);
+    c.fillStyle = '#16181c'; c.fillRect(24, 262, w - 48, 3); c.font = '900 26px Archivo, Impact, sans-serif'; const t = WR_POSTER[a.n] || 'YOU KNOW WHO IT IS', ws = t.split(' '); let ln = '', y = 312;
+    for (const wd of ws) { if (c.measureText(ln + wd).width > w - 50) { c.fillText(ln.trim(), w / 2, y); y += 34; ln = ''; } ln += wd + ' '; } c.fillText(ln.trim(), w / 2, y);
+    if (A[1]) { c.font = '700 16px "JetBrains Mono", monospace'; c.fillStyle = '#6a5a48'; c.fillText('ALSO: ' + A.slice(1).map(x => x.n).join(' · '), w / 2, h - 22); }
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.3), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(-1.9, 1.75, 19.05); m.rotation.y = Math.PI; m.rotation.z = 0.04; scene.add(m); W.react.poster = a.n;
+}
+function wrRepLines() {
+  const n = S.name || 'that kid', A = typeof vipArch === 'function' ? vipArch().map(a => a.n) : [], L = [];
+  const T = { SNIPER: [`Don't EVER leave ${n} open.`, `${n} pulling from the logo now?`], 'VOLUME SHOOTER': [`${n} never met a shot he didn't take.`], SLASHER: [`${n} don't shoot. Sit in the paint.`, `${n} lives at the rim.`],
+    'STEP-BACK ARTIST': [`Whatever you do, don't jump at ${n}'s step-back.`], CLOSER: [`Close game? Ball goes to ${n}. Everybody knows.`], 'HIGH FLYER': [`${n} dunked on my cousin. He moved.`], 'FLOOR GENERAL': [`${n} passes like he hates scoring.`],
+    LOCKDOWN: [`I got zero on ${n} last week. Zero.`], 'MIDRANGE ARTIST': [`${n} out here like it's '97. Elbow jumpers all day.`], 'CORNER SPECIALIST': [`${n} parks in that corner like he pays rent.`], 'SPOT-UP': [`Swing it to ${n} and get back on D.`], METRONOME: [`${n}'s release is a clock.`], DISCIPLINED: [`Pump fake ${n}? He just stands there. Rude.`] };
+  for (const a of A) if (T[a]) L.push(...T[a]);
+  const sc = typeof vipScoutFor === 'function' ? vipScoutFor().map(s => s.k) : []; if (sc.includes('bricks')) L.push(`${n}? Let him shoot. Please.`); if (sc.includes('side')) L.push(`${n} only goes one way. Watch.`); if (sc.includes('jumper')) L.push(`${n} jumps at every pump fake. Every one.`);
+  const X = typeof vipX === 'function' && vipData() ? vipX() : null, F = X ? X.form.slice(0, 5) : []; if (F.length >= 3) { const w = F.filter(f => f.w).length; if (w >= 4) L.push(`${n} been winning a lot lately.`); else if (w <= 1) L.push(`${n} been taking Ls. Rough week.`); }
+  return L.length ? L : null;
+}

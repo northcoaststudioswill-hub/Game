@@ -45,9 +45,49 @@ function homeTitleGift() {
 }
 // ---------- what pressing E does ----------
 function homeUse3(k) {
-  if (k === 'phone') { uiPhone(); return true; }
+  if (k === 'phone') { uiPhone(); return true; } if (homeUse4(k)) return true;
   if (k === 'titles') { const T = (S.events && S.events.titles) || {}, Q = typeof squad === 'function' && squad(); uiDialog('YOUR TITLES', `THE SATURDAY CLASSIC: ${T.classic || 0}\nCONTEST NIGHT: ${T.contest || 0}${Q ? `\n${Q.n}: level ${sqLevel()}, ${Q.wins}-${Q.games - Q.wins} together` : ''}\n\nMore titles, more cups. The shelf holds eight.`, [['Nice', null]]); return true; }
   return false;
 }
 // sneaker wall: a beat-up pair looks it
 function kkShoeCol(d) { if (typeof kkCond !== 'function' || !S.owned.includes(d.id)) return [d.c, d.c2]; const c = kkCond(d.id); if (c >= 35) return [d.c, d.c2]; const dim = h => { const x = new THREE.Color(h); x.lerp(new THREE.Color('#6a5a48'), 0.45); return '#' + x.getHexString(); }; return [dim(d.c), dim(d.c2 || '#ffffff')]; }
+// ---------- 0.61: the film room ----------
+// FILM BOARD   a whiteboard on an easel with your shot chart drawn on it (from Sharpie's book) and who you are; E opens the book
+// CAREER HIGH  a frame with your best game in it, and the lifetime numbers when you look at it
+function filmTex() {
+  return canvasTex(512, 384, (c, w, h) => {
+    c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a2c34'; c.lineWidth = 4;
+    const cx = w / 2, top = 40, u = 22; c.beginPath(); c.moveTo(20, top); c.lineTo(w - 20, top); c.stroke(); c.strokeRect(cx - 2.45 * u, top, 4.9 * u, 5.8 * u);
+    c.beginPath(); c.moveTo(cx - 6.6 * u, top); c.lineTo(cx - 6.6 * u, top + 2.2 * u); c.arc(cx, top + 0.8 * u, 6.75 * u, Math.PI - 0.21, 0.21, true); c.lineTo(cx + 6.6 * u, top); c.stroke();
+    c.strokeStyle = '#ff6a3d'; c.beginPath(); c.arc(cx, top + 0.8 * u, 7, 0, 7); c.stroke();
+    const V = typeof vipData === 'function' && vipData(), b = V && V.g, pos = { paint: [0, 1.3], midL: [-3.6, 2.3], midC: [0, 4.6], midR: [3.6, 2.3], cornerL: [-7, 0.6], wingL: [-5.2, 5.2], top: [0, 7.6], wingR: [5.2, 5.2], cornerR: [7, 0.6] };
+    if (b) for (const [k, [x, z]] of Object.entries(pos)) { const a = b.z[k]; if (!a || !a[1]) continue; const pc = a[0] / a[1];
+      c.fillStyle = pc >= 0.5 ? '#1fae5a' : pc >= 0.4 ? '#d9a020' : pc >= 0.3 ? '#e07020' : '#d0283a'; c.beginPath(); c.arc(cx + x * u, top + z * u, 16, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.font = '800 15px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(Math.round(pc * 100), cx + x * u, top + z * u + 1); }
+    const A = typeof vipArch === 'function' ? vipArch() : []; c.fillStyle = '#1a3cff'; c.font = '900 34px Archivo, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillText(A.length ? A.slice(0, 2).map(a => a.n).join(' · ') : 'GO PLAY. THEN WE TALK.', cx, h - 22);
+  });
+}
+hitem('filmboard', 'show', 'Film Board', 450, 1, 1.4, 0.7, { hoops: 3 }, g => {
+  for (const sx of [-0.5, 0.5]) { const l = M(box(0.05, 1.7, 0.05), toon('#6a5a48'), sx, 0.85, 0.12, g); l.rotation.x = -0.12; }
+  const bk = M(box(0.05, 1.5, 0.05), toon('#6a5a48'), 0, 0.75, -0.22, g); bk.rotation.x = 0.25;
+  _B(g, 1.32, 1.0, 0.04, '#c8d0d8', 0, 1.15, 0.05); const sc = M(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: filmTex() }), 0, 1.15, 0.075, g); sc.rotation.x = -0.12;
+  _B(g, 1.2, 0.04, 0.1, '#8d8d99', 0, 0.62, 0.1); for (const [x, c] of [[-0.3, '#d0283a'], [-0.2, '#1a3cff'], [-0.1, '#16181c']]) M(box(0.08, 0.02, 0.02), toon(c), x, 0.65, 0.1, g);
+}, { use: 'film' });
+function careerTex() {
+  const L = S.life || {}; return canvasTex(256, 340, (c, w, h) => {
+    c.fillStyle = '#0d0e13'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c14e'; c.font = '700 22px "JetBrains Mono", monospace'; c.textAlign = 'center'; c.fillText('CAREER HIGH', w / 2, 46);
+    c.font = '900 150px Archivo, Impact, sans-serif'; c.fillStyle = '#ece9e2'; c.fillText(String(L.bestPts | 0), w / 2, 205); c.font = '700 22px "JetBrains Mono", monospace'; c.fillStyle = '#8d8d99'; c.fillText('POINTS', w / 2, 240);
+    c.fillStyle = '#ff2d78'; c.fillRect(30, 262, w - 60, 4); c.fillStyle = '#ece9e2'; c.font = '700 18px "JetBrains Mono", monospace'; c.fillText(`${L.games | 0} GAMES · ${L.wins | 0} W`, w / 2, 300);
+  });
+}
+hitem('careerframe', 'show', 'Career High Frame', 150, 0, 0.8, 0.3, { drip: 2 }, g => {
+  _B(g, 0.66, 0.86, 0.05, '#c8a840', 0, 1.45); M(new THREE.PlaneGeometry(0.56, 0.75), new THREE.MeshBasicMaterial({ map: careerTex() }), 0, 1.45, 0.03, g);
+  _B(g, 0.06, 1.0, 0.06, '#3a3c44', 0, 0.5, -0.05); _B(g, 0.4, 0.04, 0.3, '#3a3c44', 0, 0.02, -0.05);
+}, { use: 'career' });
+for (const id of ['filmboard', 'careerframe']) HOME_ITEM[id] = HOME_ITEMS.find(i => i.id === id);
+function homeUse4(k) {
+  if (k === 'film') { if (typeof uiVip === 'function') uiVip(); return true; }
+  if (k === 'career') { const L = S.life || {}, g = L.games | 0; uiDialog('CAREER', `Best game: ${L.bestPts | 0} points\n${g} games · ${L.wins | 0} wins${g ? ` (${Math.round((L.wins | 0) / g * 100)}%)` : ''}\n${L.pts | 0} points · ${L.ast | 0} assists · ${L.reb | 0} boards\n${L.dunks | 0} dunks · ${L.threes | 0} threes · ${L.ankles | 0} ankles broken · ${L.greens | 0} greens`, [['Frame it', null]]); return true; }
+  return false;
+}
