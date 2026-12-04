@@ -8,6 +8,56 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.20.0 — tips, blocks, power plays and breakaways
+
+This round is all hockey: the things that happen in front of the net and the swings in a game.
+
+**Tip-ins.**
+- A shot that goes past a teammate in front of the net can get redirected. The tip goes at a corner,
+  after the keeper has already set for the first shot, so tips are harder to save.
+- Yours: hold SHOOT (or flick the right stick up) as the shot comes through and you'll get a blade on it
+  far more often. The computer's skaters tip one now and then, more if they have good hands or GARBAGE MAN.
+- The tipper gets the goal. The shooter gets the assist.
+
+**Shot blocks.**
+- A shot that hits an opponent is a block now, not a random bounce. The puck dies and pops up off the pads.
+- The blocker drops to a knee for half a second, gets a bit of SUPER for it, and Hal calls it.
+
+**Power plays.**
+- A cheap shot still sits you for 15 seconds. Now the other side is told it's a POWER PLAY, and the
+  scoreboard shows "POWER PLAY {team} · 0:xx", flashing, until it ends.
+- A power-play goal lets the player in the box out early. A goal by the side that's a man down is SHORTHANDED.
+- If both sides have someone sitting (a scrap), nobody is a man up.
+
+**Breakaways.**
+- When the carrier gets past centre with nobody back but the keeper, it's a BREAKAWAY: a call on screen, Hal,
+  the crowd, and a short slow-motion beat if it's you.
+- The keeper comes out of the net to cut the angle while you're still far away, then backs in as you close.
+  Make him commit and go around him, or shoot early before he's set.
+- In the one-on-one Ladder there's no call (every rush would be one), but the keeper still comes out.
+
+**Rebounds.** A goal within a second and a half of a kick-out save is a rebound goal.
+
+**Game point.** At the faceoff after a goal, the scoreboard calls GAME POINT for a side that's one away. At
+deuce (win by two, so it's "next goal wins") Hal says so.
+
+**The booth** has new pairs for all of it: tips, blocks, power-play and shorthanded goals, breakaways,
+breakaway goals, rebounds, game point and next goal wins.
+
+**Records.** Blocks, power-play goals, breakaway goals, shorthanded goals and rebound/tip goals count toward
+your life stats. Five new trophies (SHIN PADS, GARBAGE COLLECTOR, MAN UP, ONE ON ONE, CHEEKY) and four new daily
+contracts. Three or more blocks in a game get a line on the results screen.
+
+**Tested on the rig, not on a phone.** A probe forces each situation in a real 3-on-3:
+- Tips: 21 tips from 40 point shots past a computer teammate, 9 of them goals.
+- Blocks: 20 from 20 shots into a defender, each one into the kneel.
+- Power play: called, the clock shows, a goal frees the boxed player.
+- Breakaway: called, the keeper comes out about 8 units, goes back home after, and the goal counts as a breakaway goal.
+- Rebound goal, game point and the win-by-two rule all check out.
+- The full regression suite passed.
+
+Not tested: how any of this feels in your hands, whether tips are too easy or too rare in real games, and fps on an iPhone.
+
 ## v0.19.0 — the Shore: walk off the ice, your crib, and skaters in real gear
 
 **Skaters wear hockey gear now.**

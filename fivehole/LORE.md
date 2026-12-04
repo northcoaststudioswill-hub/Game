@@ -159,7 +159,7 @@ Out in the cold, you can see their breath.
 
 | Mode | Where | Rules |
 |---|---|---|
-| PICK-UP 3 ON 3 | June | Pond rules. First to 5, win by 2. Cheap shots sit 15 seconds. |
+| PICK-UP 3 ON 3 | June | Pond rules. First to 5, win by 2. Cheap shots sit 15 seconds and put the other side on a power play. |
 | RUCKUS 3 ON 3 | Beef | No whistle. Power-ups on the ice. First to 7. |
 | THE LADDER | Mayor Glenn | One on one, and the goalies. Six rungs. |
 | SHOOTOUT | Merv | Five breakaways. 20 HC a goal. |
@@ -267,6 +267,63 @@ OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is
 |---|---|
 | {n} TO THE BOX. FIFTEEN SECONDS. | THE NAUGHTY STEP, HAL. PROPER. |
 
+**Power play** (v0.20): a penalty puts the other side a man up. The scoreboard shows POWER PLAY {team} · 0:xx while it lasts.
+
+**Tip-in** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| TIPPED IN BY {n}! | HE MEANT THAT, HAL. I THINK HE MEANT THAT. |
+| {n} GETS A PIECE OF IT! | SHOULDN'T THAT COUNT FOR THE OTHER BLOKE? NO? RIGHT. |
+
+**Blocked shot** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| BLOCKED BY {n}! | PUT HIS BODY ON THE LINE THERE, HAL. AND HIS SHIN. |
+| {n} EATS THAT ONE! | THAT'LL BRUISE. THAT'S BRUISED ALREADY. |
+
+**Power-play goal** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| POWER-PLAY GOAL! {n}! | THEY DID THE THING WITH THE EXTRA MAN, HAL. |
+| {n} MAKES THEM PAY! | THAT'S WHAT YOU GET FOR ELBOWS. |
+
+**Shorthanded goal** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| SHORTHANDED! {n}! | A MAN DOWN AND THEY SCORE ANYWAY. CHEEKY. |
+
+**Breakaway** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| {n} IS IN ALL ALONE! | NOBODY BEHIND HIM, HAL. LIKE A FOX IN A HENHOUSE. |
+| BREAKAWAY, {n}! | HERE WE GO. I CAN'T LOOK. I'M LOOKING. |
+
+**Breakaway goal** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| {n} BURIES THE BREAKAWAY! | ICE IN THE VEINS, HAL. LITERALLY. IT'S MINUS NINE. |
+| {n} WINS THE ONE ON ONE! | THE KEEPER CAME OUT TO SAY HELLO AND {n} WALKED RIGHT PAST HIM. |
+
+**Rebound goal** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| {n} BANGS HOME THE REBOUND! | THE KEEPER LEFT IT LYING THERE LIKE A SOCK, HAL. |
+| {n} CLEANS UP THE GARBAGE! | SOMEBODY HAS TO, HAL. |
+
+**Game point / next goal wins** (v0.20)
+
+| Hal | Nigel |
+|---|---|
+| GAME POINT. | ONE MORE AND WE CAN ALL GO HOME, HAL. |
+| NEXT GOAL WINS IT. | I'VE GONE ALL TINGLY, HAL. |
+
 **Off the post**
 
 | Hal | Nigel |
@@ -330,7 +387,7 @@ Nigel's football talk: *top bins* (top corner), *squeaky bum time* (the tense en
 line), *a yellow*, *the naughty step*, *woodwork*, *chinned him*, *six-match ban*, *shell of a keeper*.
 
 **Big calls on screen** (separate from the booth): GOAL! · THE MICHIGAN! (a lacrosse goal) · OFF THE DEKE (a goal right after a
-move) · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DROPS THE GLOVES — {A} WANTS {B} · DUCKED IT · FINISH IT! · the special, super and -ALITY names · INTO THE GLASS — {A} ON {B} · A DRAW — BOTH OF THEM SIT. ·
+move) · TIP! · BLOCKED · BREAKAWAY! {n} · POWER PLAY {team} · POWER-PLAY GOAL — {n} IS OUT · GAME POINT {team} · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DROPS THE GLOVES — {A} WANTS {B} · DUCKED IT · FINISH IT! · the special, super and -ALITY names · INTO THE GLASS — {A} ON {B} · A DRAW — BOTH OF THEM SIT. ·
 {winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3 · in P-U-C-K: YOUR SHOT, MATCH IT,
 MADE IT, NO GOOD, WRONG SHOT, OFF THE SPOT, SHOT CLOCK, TOO CLOSE — MERV DOES NOT DO TAP-INS, and the letters themselves.
 
@@ -1494,8 +1551,13 @@ Beat your rival five times for the **BAD BLOOD** trophy.
 | DANGLER | Pull off 100 moves. | 200 HC | hockey slang for a stickhandler |
 | BAD BLOOD | Beat your rival 5 times. | 300 HC | v0.11 rivalries |
 | FINISH IT | Win a scrap with a finisher. | 250 HC | North Coast Knockout's finishers |
+| SHIN PADS | Block 10 shots. | 200 HC | blocking with the pads |
+| GARBAGE COLLECTOR | Score 5 rebound or tipped goals. | 250 HC | "garbage goals", the ugly ones in front |
+| MAN UP | Score 3 power-play goals. | 200 HC | the power play |
+| ONE ON ONE | Bury 3 breakaways. | 250 HC | you and the keeper |
+| CHEEKY | Score shorthanded. | 300 HC | Nigel's word for it |
 
-**Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC)
+**Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC) · Block 2 shots (140 HC) · Score a power-play goal (170 HC) · Bury a breakaway (170 HC) · Tip one in or bang home a rebound (160 HC)
 
 **Rink Smarts badges** (GOT NEXT's street smarts; Locker Room). Tiers are BRONZE, SILVER, GOLD and ICED OUT.
 

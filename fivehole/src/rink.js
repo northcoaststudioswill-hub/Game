@@ -50,11 +50,21 @@ const ACH=[
  {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250},
  {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500},
  {id:'a25',n:'RINK RAT',d:'Run 10 drills.',k:'drills',t:10,hc:150},{id:'a26',n:'PODIUM',d:'Six medals worth at Merv\'s (bronze 1, silver 2, gold 3).',k:'drillMedals',t:6,hc:300},{id:'a27',n:'ALL GOLD',d:'Gold in every drill.',k:'drillMedals',t:12,hc:1000},{id:'a28',n:'DAY ONES',d:'Two homies on your line.',k:'homies',t:2,hc:300},
- {id:'a29',n:'THE MICHIGAN',d:'Score lacrosse style: side, over the top, other side, then flick it in.',k:'laxG',t:1,hc:400},{id:'a30',n:'OFF THE DEKE',d:'Score 5 goals within a breath of a move.',k:'mvG',t:5,hc:250},{id:'a31',n:'DANGLER',d:'Pull off 100 moves.',k:'moves',t:100,hc:200},{id:'a32',n:'BAD BLOOD',d:'Beat your rival 5 times.',k:'rivW',t:5,hc:300},{id:'a33',n:'FINISH IT',d:'Win a scrap with a finisher.',k:'fins',t:1,hc:250}];
+ {id:'a29',n:'THE MICHIGAN',d:'Score lacrosse style: side, over the top, other side, then flick it in.',k:'laxG',t:1,hc:400},{id:'a30',n:'OFF THE DEKE',d:'Score 5 goals within a breath of a move.',k:'mvG',t:5,hc:250},{id:'a31',n:'DANGLER',d:'Pull off 100 moves.',k:'moves',t:100,hc:200},{id:'a32',n:'BAD BLOOD',d:'Beat your rival 5 times.',k:'rivW',t:5,hc:300},{id:'a33',n:'FINISH IT',d:'Win a scrap with a finisher.',k:'fins',t:1,hc:250},
+ {id:'a34',n:'SHIN PADS',d:'Block 10 shots.',k:'blk',t:10,hc:200},{id:'a35',n:'GARBAGE COLLECTOR',d:'Score 5 rebound or tipped goals.',k:'dirtyG',t:5,hc:250},{id:'a36',n:'MAN UP',d:'Score 3 power-play goals.',k:'ppg',t:3,hc:200},{id:'a37',n:'ONE ON ONE',d:'Bury 3 breakaways.',k:'brkg',t:3,hc:250},{id:'a38',n:'CHEEKY',d:'Score shorthanded.',k:'shg',t:1,hc:300}];
 const CONTRACTS=[['Score 3 goals','goals',3,120],['Score 6 goals','goals',6,220],['Win 2 games','wins',2,180],['Land 6 checks','hits',6,140],['5 takeaways','stl',5,140],['4 assists','ast',4,160],
- ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170]];
+ ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170],
+ ['Block 2 shots','blk',2,140],['Score a power-play goal','ppg',1,170],['Bury a breakaway','brkg',1,170],['Tip one in or bang home a rebound','dirtyG',1,160]];
 /* the booth. Hal calls it straight; Nigel has never seen hockey before and has opinions on all of it. */
-const BOOTH={goal:[["{n} SCORES!","HE'S LEATHERED THAT, HAL. TOP BINS."],["IT'S IN! {n}!","MY NAN SAVES THAT, HAL. MY NAN'S BEEN DEAD SIX YEARS."],["{n} FINDS THE BACK OF THE NET!","LOVELY. IS IT ALWAYS THIS COLD, HAL?"],
+const BOOTH={tip:[["TIPPED IN BY {n}!","HE MEANT THAT, HAL. I THINK HE MEANT THAT."],["{n} GETS A PIECE OF IT!","SHOULDN'T THAT COUNT FOR THE OTHER BLOKE? NO? RIGHT."]],
+ blk:[["BLOCKED BY {n}!","PUT HIS BODY ON THE LINE THERE, HAL. AND HIS SHIN."],["{n} EATS THAT ONE!","THAT'LL BRUISE. THAT'S BRUISED ALREADY."]],
+ ppg:[["POWER-PLAY GOAL! {n}!","THEY DID THE THING WITH THE EXTRA MAN, HAL."],["{n} MAKES THEM PAY!","THAT'S WHAT YOU GET FOR ELBOWS."]],
+ shg:[["SHORTHANDED! {n}!","A MAN DOWN AND THEY SCORE ANYWAY. CHEEKY."]],
+ brk:[["{n} IS IN ALL ALONE!","NOBODY BEHIND HIM, HAL. LIKE A FOX IN A HENHOUSE."],["BREAKAWAY, {n}!","HERE WE GO. I CAN'T LOOK. I'M LOOKING."]],
+ brkg:[["{n} BURIES THE BREAKAWAY!","ICE IN THE VEINS, HAL. LITERALLY. IT'S MINUS NINE."],["{n} WINS THE ONE ON ONE!","THE KEEPER CAME OUT TO SAY HELLO AND {n} WALKED RIGHT PAST HIM."]],
+ reb:[["{n} BANGS HOME THE REBOUND!","THE KEEPER LEFT IT LYING THERE LIKE A SOCK, HAL."],["{n} CLEANS UP THE GARBAGE!","SOMEBODY HAS TO, HAL."]],
+ gp:[["GAME POINT.","ONE MORE AND WE CAN ALL GO HOME, HAL."]],ngw:[["NEXT GOAL WINS IT.","I'VE GONE ALL TINGLY, HAL."]],
+ goal:[["{n} SCORES!","HE'S LEATHERED THAT, HAL. TOP BINS."],["IT'S IN! {n}!","MY NAN SAVES THAT, HAL. MY NAN'S BEEN DEAD SIX YEARS."],["{n} FINDS THE BACK OF THE NET!","LOVELY. IS IT ALWAYS THIS COLD, HAL?"],
   ["GOAL, {n}!","THE KEEPER'S HAD A NIGHTMARE THERE."],["{n}! WHAT A FINISH!","SQUEAKY BUM TIME, HAL."],["{n} LIGHTS THE LAMP!","WHAT LAMP? WHERE'S THE LAMP, HAL?"]],
  five:[["FIVE HOLE! {n}!","THROUGH HIS LEGS, HAL. YOU'D BE SICK."]],onet:[["ONE-TIMER! {n}!","DIDN'T EVEN TAKE A TOUCH. FILTHY."]],sup:[["{m}! {n}!","I DON'T THINK THAT'S ALLOWED, HAL. I LOVED IT."]],
  save:[["WHAT A SAVE!","SHELL OF A KEEPER, THAT."],["ROBBED!","HE'S BEEN MUGGED, HAL. IN BROAD DAYLIGHT."]],glass:[["{m} PUTS {n} INTO THE GLASS!","YOU COULD HEAR THAT IN THE CAR PARK, HAL."],["{n} MEETS THE BOARDS!","{m} SENT HIM THROUGH THE ADVERTS."]],hit:[["{n} GETS FLATTENED!","THAT'S A YELLOW IN ANY LEAGUE, HAL."],["BIG HIT ON {n}!","HE'LL FEEL THAT IN THE MORNING. AND THE ONE AFTER."]],
@@ -194,6 +204,8 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    else if(c===3)ov(P,1,{lhx:1.5,rhx:1.5,lk:2.9,rk:2.9,lhz:.3,rhz:.3,rp:-.25,lsx:2.9,rsx:2.9,le:.2,re:.2,hx:-.4,wx:1.5});
    else if(c===4)ov(P,1,{lsx:1.6,le:2.2*b,lsy:.5,hx:-.1,rp:0,rsx:.3,cy:.3});
    else ov(P,1,{lsx:2.9,rsx:2.9,le:.2,re:.2,lsz:.3,rsz:.3,ry:b*3,hx:-.35,rp:0,wx:1.5});break}
+  /* down on a knee in the lane, glove and pads square to the shot */
+  case'block':{const k=Math.sin(clamp(T/.55,0,1)*3.14)*1.4;ov(P,Math.min(1,k),{lhx:1.4,rhx:-.1,lk:2.5,rk:1.6,ry:-2.4,rp:.25,cx:.35,lsx:.7,rsx:.7,le:1.7,re:1.7,lsz:-.35,rsz:-.35,hx:.45,lhz:.3,rhz:.35});break}
   case'sad':ov(P,1,{hx:.55,rp:.16,lsx:.1,rsx:.3,le:.1,re:.2,cx:.3});break;
   case'box':ov(P,1,{lhx:1.45,rhx:1.45,lk:1.5,rk:1.5,rp:-.05,hx:.4,lsx:.6,rsx:.6,le:.9,re:.9,ry:-1.2});break;
   /* the scrap: North Coast Knockout's moves on skates. Fists up, chin down */
@@ -237,7 +249,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    follow-through sweeps it through the puck and up across the body (snap low, wrist rolled, slap high),
    a poke is a one-handed lunge, a check brings it up across the chest. The bottom hand lets go when the
    blade is out of reach, and when you're flying without the puck. */
-const NOSTK={emote:1,bank:1,down:1,celeb:1,sad:1,box:1,stand:1,fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1,fblk:1,fgrab:1,fthr:1,fsp:1,fsup:1};
+const NOSTK={block:1,emote:1,bank:1,down:1,celeb:1,sad:1,box:1,stand:1,fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1,fblk:1,fgrab:1,fthr:1,fsp:1,fsup:1};
 const SH_END={SLAP:[-1.6,8.6,9.6],'ONE-TIMER':[-1.4,7.4,10],WRIST:[-2.4,5.6,9.6],SNAP:[-.6,2.6,9.8],MICHIGAN:[-1,6,9]};
 function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),home=[CL,0,6.8];let B,t=[.22,0,1],one=false,snap=false;
  const P=f.has&&f.px!==undefined?(()=>{const dx=f.px-f.x,dz=f.pz-f.z;return[c*dx-s*dz,f.py||0,s*dx+c*dz]})():null;
