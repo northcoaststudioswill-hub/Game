@@ -206,7 +206,7 @@
     // the square: the well, the Accord stone on the way out east, benches, fences along the lanes
     W.things.well = put(S.props.well(), 0, 0); W.circle(0, 0, 1.45, 2.5);
     W.things.stone = put(S.props.accordStone(), 21, -4.5, -Math.PI / 2 + 0.3); W.circle(21, -4.5, 0.8, 3);
-    for (const [x, z, r, l] of [[-8, 16, 0.3, 7], [20, 9, -0.9, 6], [-20, 12, 1.1, 8], [-6, -26, 0.1, 9]]) { const f = put(S.props.fence(l), x, z, r); W.box(x, z, l / 2, 0.25, -r, 1.2); }
+    for (const [x, z, r, l] of [[-8, 16, 0.3, 7], [20, 9, -0.9, 6], [-20, 12, 1.1, 8], [-6, -26, 0.1, 9]]) { put(S.props.fence(l), x, z, r); W.box(x, z, l / 2, 0.25, -r, 1.2); }
 
     // ---- the Winter Wood: pines everywhere except the road, the creek, the crater and the glade
     const pines = [];
@@ -279,7 +279,7 @@
       for (let i = 0; i < 6; i++) { const a = Math.PI * 0.6 + i * 0.55, s = 0.6 + S.rnd(i * 5) * 0.6, rk = S.props.rock(s); rk.position.set(Math.sin(a) * 5.2, 0, Math.cos(a) * 5.2); g.add(rk); W.circle(dx + Math.sin(a + W.den.r) * 5.2, dz + Math.cos(a + W.den.r) * 5.2, s * 0.9, 1); }
       W.circle(dx, dz, 4.1, 3);
       // the alpha's ground: a ring of old standing stones round the clearing, claw marks raked in the snow
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3, r = 12, h = 2.2 + S.rnd(i * 4) * 1.6, sx = dx + Math.sin(a + W.den.r) * r * 0, x = dx + Math.cos(a) * r, z = dz + 6 + Math.sin(a) * r;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3, r = 12, h = 2.2 + S.rnd(i * 4) * 1.6, x = dx + Math.cos(a) * r, z = dz + 6 + Math.sin(a) * r;
         if (Math.hypot(x - dx, z - dz) < 6) continue; const st = S.gfx.mesh(new THREE.BoxGeometry(0.8, h, 0.5), '#9a98b8', { flat: true }); st.position.set(x, W.height(x, z) + h / 2 - 0.2, z); st.rotation.set((S.rnd(i) - 0.5) * 0.2, a, (S.rnd(i * 3) - 0.5) * 0.25); scene.add(st);
         const cap = S.gfx.mesh(new THREE.BoxGeometry(0.85, 0.14, 0.55), '#f4f6ff', { ink: false }); cap.position.y = h / 2 + 0.05; st.add(cap); W.circle(x, z, 0.5, h); }
       { const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'); g2.strokeStyle = 'rgba(120,110,160,0.6)'; g2.lineWidth = 5; g2.lineCap = 'round';

@@ -89,7 +89,7 @@
 
   // ---------------------------------------------------------------- every frame
   L.tick = function (dt) {
-    const p = A().player, t = S.now || 0;
+    const p = A().player;
     if (!L.built) return;
     if (L.orrery) { L.orrery.rotation.y += dt * 0.12; L.orrery.children.forEach((c, i) => { if (c.geometry && c.geometry.type === 'TorusGeometry') c.rotation.z += dt * (0.1 + i * 0.05); }); }
     if (!S.world.inLib(p.pos.x)) return;

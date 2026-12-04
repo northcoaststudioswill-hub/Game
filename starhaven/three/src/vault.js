@@ -79,7 +79,6 @@
   };
   Vt.height = () => 0;
   Vt.camWall = (x, y, z) => y < 4.6 && Vt.blocked(x, z) && !(() => { const n = Math.round((x - X0) / DX), F = FLOORS[n]; if (!F) return false; const lx = x - fx(n); return F.gaps.some(g => inRect(g, lx, z, 0)); })();
-  Vt.floorAt = x => Math.round((x - X0) / DX);
 
   // ---------------------------------------------------------------- building a floor
   Vt.build = function (n) {
@@ -218,6 +217,15 @@
     if (n === 3) return flag('won', '3:0') ? (has('half') ? '' : 'The half of the oldest text, on the throne') : 'The throne';
     return ''; }
   Vt.goalText = goalText;
+  // where the goal is, for the marker: the room it names, or the door, or (once it is open) the stair up
+  Vt.goalPoint = function () { const n = Vt.floor, F = FLOORS[n]; if (!F) return null; const OX = fx(n);
+    const room = id => { const r = F.rooms.find(q => q.id === id); return r && { x: OX + (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }; };
+    const thing = id => S.story.things.find(q => q.id === 'v-d-' + id), stair = () => S.story.things.find(q => /^v-s-/.test(q.id) && q.z > 5);
+    if (n === 0) return has('key') || flag('opened', 'f1shell') ? (thing('f1shell') || stair()) : room('cistern');
+    if (n === 1) { const g = F.gaps.find(q => q.id === 'f2dry'); return has('tide') && g && !flag('filled', 'f2dry') && !flag('bridged', 'f2dry') ? { x: OX + (g.x0 + g.x1) / 2, z: g.z0 - 1.5 } : has('tide') ? stair() : room('exit'); }
+    if (n === 2) { if (has('seal')) return flag('opened', 'f3great') ? (stair() || room('stair')) : thing('f3great'); if (flag('opened', 'f3shell')) return room('sealvault'); return (save().keys || 0) > 0 ? thing('f3shell') : room('maptable'); }
+    if (n === 3) return flag('won', '3:0') ? S.story.things.find(q => q.id === 'v-half') || null : room('throne');
+    return null; };
   // the things she can use on this floor, in the story's list
   Vt.thingsFor = function (n) {
     const St = S.story, F = FLOORS[n], OX = fx(n); St.things = St.things.filter(t => !/^v-/.test(t.id || ''));
@@ -293,7 +301,6 @@
   Vt.clearFoes = function () { for (const w of A().wolves) if (w.vault && !w.gone) { w.dead = true; w.gone = true; S.gfx.scene.remove(w.g); if (w.shards) w.shards.forEach(s => S.gfx.scene.remove(s.m)); } Vt.foes = []; Vt.sealed = null; sealLook(0, null); };
 
   // ---------------------------------------------------------------- fights: the room shuts until they are down
-  function roomOf(n, lx, z) { return FLOORS[n].rooms.find(r => inRect(r, lx, z, 0.4)); }
   // a sealed room's ways out: curtains of seawater rising across each opening (so the wall she meets is one she can see)
   function sealLook(n, r) {
     for (const m of Vt.curtains || []) S.gfx.scene.remove(m); Vt.curtains = []; if (!r) return; const F = FLOORS[n], OX = fx(n);

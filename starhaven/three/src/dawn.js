@@ -40,7 +40,7 @@
       S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }
 
     // the walls round it all, gold along the top; the gate in the north wall
-    const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); const c = Math.cos(r), s = Math.sin(r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
+    const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
     wall(-15.5, B.z1 + 1, 23, 0); wall(15.5, B.z1 + 1, 23, 0);
     wall(B.x0 - 1, -6, 62, Math.PI / 2); wall(B.x1 + 1, -19, 36, Math.PI / 2); wall(B.x1 + 1, 15, 20, Math.PI / 2);   /* the east wall, with the arch to the Sun Garden in it */
     Dn.gate = put(S.props.gate(), 0, B.z1 + 1, 0); W.box(0, DZ + B.z1 + 1, 4, 0.5, 0, 6);

@@ -123,7 +123,7 @@
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 10, 8), earMat); e.scale.set(0.42, 1, 0.72); e.position.set(sd * r * P.w * 0.98, -r * 0.12, -r * 0.08); e.rotation.y = sd * 0.25; e.receiveShadow = false; root.add(e); }
     if (L.earring) for (const sd of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.05, r * 0.008, 6, 16), new THREE.MeshToonMaterial({ color: '#d8dce8', gradientMap: S.gfx.gmap })); ring.position.set(sd * r * P.w * 1.0, -r * 0.3, -r * 0.05); ring.rotation.y = Math.PI / 2; root.add(ring); }   // small silver hoops
     // where on the surface a point of the face is (for the eyes and the brows)
-    const surf = (x, y) => { let best = 0, bz = -9; for (let k = 0; k < n; k++) { const px = rest[k * 3] / r, py = rest[k * 3 + 1] / r, pz = rest[k * 3 + 2] / r; if (pz > 0 && Math.abs(px - x) < 0.03 && Math.abs(py - y) < 0.03 && pz > bz) { bz = pz; best = k; } } return bz > -9 ? bz : 0.8; };
+    const surf = (x, y) => { let bz = -9; for (let k = 0; k < n; k++) { const px = rest[k * 3] / r, py = rest[k * 3 + 1] / r, pz = rest[k * 3 + 2] / r; if (pz > 0 && Math.abs(px - x) < 0.03 && Math.abs(py - y) < 0.03 && pz > bz) bz = pz; } return bz > -9 ? bz : 0.8; };
     // ---- the face bones: each a region of skin with a weight per point
     const W = name => new Float32Array(n), w = { jaw: W(), cL: W(), cR: W(), kL: W(), kR: W(), bL: W(), bR: W() };
     const pivot = V(0, -0.2 * r, -0.35 * r);

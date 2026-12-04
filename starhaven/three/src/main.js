@@ -9,7 +9,7 @@
   function boot() {
     S.gfx.init(); S.input.init(); S.world.build(); S.cam.init(); S.fx.init();
     S.story.setup();
-    const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
+    S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
     if (S.studio && S.studio.wanted()) { S.mainStep = step; S.studioStart = () => { started = true; S.playing = true; }; S.studio.init(); requestAnimationFrame(loopS); return; }   // the studio: the cast, the animator, the maps

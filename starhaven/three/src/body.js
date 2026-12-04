@@ -29,7 +29,7 @@
     const P = [];   // the shapes: { f: distance function, bones: what may move it, part: what it is }
     const cone = (a, b, ra, rb, bones, part) => P.push({ f: p => sdCone(p, a, b, ra, rb), bones, part, a, b });
     const ell = (c, r, bones, part) => P.push({ f: p => sdEll(p, c, r), bones, part, a: c, b: c });
-    const sp = W('spine'), hp = W('hips'), nk = W('neck'), hd = W('head');
+    const sp = W('spine'), hp = W('hips'), hd = W('head');
     // the trunk
     ell(V(hp.x, hp.y - H * 0.012, hp.z - H * 0.004), V(hipW * 1.28, H * 0.068, hipW * 0.95), ['hips', 'spine'], 'pelvis');
     for (const sd of [-1, 1]) ell(V(hp.x + sd * hipW * 0.48, hp.y - H * 0.03, hp.z - hipW * 0.42), V(hipW * 0.66, hipW * 0.72, hipW * 0.6), ['hips'], 'pelvis');   // glutes

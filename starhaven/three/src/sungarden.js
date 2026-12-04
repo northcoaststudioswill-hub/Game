@@ -71,7 +71,7 @@
     { const ox = 50, oz = 21, g = new THREE.Group(); put(g, ox, oz, 0, LOW); const glass = new THREE.MeshBasicMaterial({ color: '#d0f0ff', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false });
       const body = new THREE.Mesh(new THREE.BoxGeometry(13, 3.6, 5), glass); body.position.y = 1.8; g.add(body);
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 13, 14, 1, true, 0, Math.PI), glass); roof.rotation.z = Math.PI / 2; roof.rotation.y = 0; roof.position.y = 3.6; g.add(roof);
-      const ribs = []; for (let i = 0; i <= 6; i++) { const x = -6.5 + i * 13 / 6; if (Math.abs(x) > 0.5 || true) ribs.push({ x: ox + x, y: LOW + 1.8, z: DZ + oz - 2.5 }); }
+      const ribs = []; for (let i = 0; i <= 6; i++) { const x = -6.5 + i * 13 / 6; ribs.push({ x: ox + x, y: LOW + 1.8, z: DZ + oz - 2.5 }); }
       D.inst(new THREE.BoxGeometry(0.14, 3.6, 0.14), '#e8c070', ribs, { ink: false, cast: false });
       for (let i = 0; i <= 6; i++) { const r = M(new THREE.TorusGeometry(2.5, 0.06, 4, 12, Math.PI), '#e8c070', { ink: false }); r.position.set(-6.5 + i * 13 / 6, 3.6, 0); r.rotation.y = Math.PI / 2; g.add(r); }
       for (const y of [0.1, 3.6]) { const b = M(new THREE.BoxGeometry(13.2, 0.16, 0.18), '#e8c070', { ink: false }); b.position.set(0, y, -2.5); g.add(b); }

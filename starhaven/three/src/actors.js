@@ -120,7 +120,7 @@
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn * (p.pivotT > 0 ? 2.2 : 1), dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && (S.world.inVault(p.pos.x) || S.world.inTide(p.pos.x))) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls: she slides along them
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz) && (S.world.inVault(p.pos.x) || S.world.inTide(p.pos.x) || S.world.inUmbra(p.pos.z))) { if (!S.world.blocked(p.pos.x, oz)) p.pos.z = oz; else if (!S.world.blocked(ox, p.pos.z)) p.pos.x = ox; else { p.pos.x = ox; p.pos.z = oz; } }   // the Vault's walls and the Umbra's island edges: she slides along them (into a narrow bridge's mouth, not stopped dead beside it)
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     if (p.climb) climbFall(p, dt);
@@ -390,8 +390,6 @@
     const legs = [];
     for (const [x, z] of [[-0.15, 0.4], [0.15, 0.4], [-0.15, -0.38], [0.15, -0.38]]) { const j = new THREE.Group(); j.position.set(x, 0.62, z); body.add(j); const l = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.62, 6), furD); l.position.y = -0.31; j.add(l); legs.push(j); }
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
-    if (o.mane) for (let i = 0; i < 9; i++) { const a = -1.6 + i * 0.4, sp = S.gfx.mesh(new THREE.SphereGeometry(0.17 - Math.abs(a) * 0.025, 8, 6), furL); sp.position.set(Math.sin(a) * 0.3, 0.74 + Math.cos(a) * 0.2, 0.34 - Math.abs(a) * 0.08); sp.scale.set(1, 0.85, 1.3); body.add(sp); }   // a thick white ruff round its neck
-    if (o.scar) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.22), S.gfx.glow('#3a2840')); sc.position.set(0.1, 0.06, 0.2); sc.rotation.set(-0.3, 0.5, 0.4); head.add(sc); }
     // fur: tufts along the spine and the hackles, a pale chest ruff, cheek fluff, a black nose, ears pink inside, a brush of a tail
     for (let i = 0; i < 6; i++) { const t = S.gfx.mesh(new THREE.ConeGeometry(0.07, 0.22, 5), furD, { ink: i % 2 === 0 }); t.position.set(0, 0.86 - i * 0.015, 0.42 - i * 0.17); t.rotation.x = -0.9; body.add(t); }
     for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45, t = S.gfx.mesh(new THREE.ConeGeometry(0.07, 0.24, 5), furL, { ink: false }); t.position.set(Math.sin(a) * 0.2, 0.55 - Math.abs(a) * 0.05, 0.52); t.rotation.set(Math.PI * 0.85, 0, a * 0.6); body.add(t); }

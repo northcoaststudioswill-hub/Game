@@ -10,7 +10,6 @@ window.SH = window.SH || {};
   S.angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
   S.dampAng = (a, b, rate, dt) => a + S.angDiff(a, b) * (1 - Math.exp(-rate * dt));
   S.smooth = k => k * k * (3 - 2 * k);
-  S.hyp = Math.hypot;
   S.rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   // seeded value noise for the ground (same idea as the kit's noise.js)
   S.noise2 = (x, y) => {

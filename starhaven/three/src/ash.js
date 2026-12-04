@@ -355,7 +355,7 @@
     const strong = o.fin || o.ctr || o.special || o.ward;
     if (o.arrow && o.fin && w.kind === 'brute' && w.state !== 'stuck') { w.state = 'stuck'; w.st = w.t + 0.7; S.cam.shake(0.25); }   // a full draw rocks a brute back on its heels: a moment to get round it
     const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw), front = -(nx * fx + nz * fz) > 0.35;
-    if (w.kind === 'brute' && w.state !== 'stuck' && w.state !== 'hurt' && front && !strong) { guardFx(w); return false; }
+    if (w.kind === 'brute' && w.state !== 'stuck' && w.state !== 'hurt' && front && !strong) { guardFx(w); if (!Ash.toldShield) { Ash.toldShield = 1; S.ui.tip('The door takes every cut from the front. Get round it, or {dodge} into its slam to throw it open.', 6500); } return false; }   // the first clang: what to do instead
     if (w.kind === 'warden') {
       if (w.armour && !o.ward) { guardFx(w, true); if (!Ash.toldArmour) { Ash.toldArmour = 1; S.ui.toast('The ash closes over every cut. Make it charge through your paint!'); } return false; }
       if (o.ward && w.armour) { w.armour = false; w.bareT = 6; armourLook(w, false); w.state = 'stuck'; w.st = w.t; S.fx.burst(V(w.pos.x, 1.6, w.pos.z), ['#ffe8a0', '#ffffff', '#ff8a3a'], 40, 6, 0.35, { life: 0.8 }); S.cam.shake(1); S.fx.slow(0.3, 0.5); S.ui.toast('The paint burns its ash away. Cut it now!'); dmg = 3; }
@@ -421,7 +421,8 @@
     if (z.boss) { const w = Ash.spawn('warden', 0, 66, { zone: 'c' }); w.yaw = Math.PI; Ash.warden = w; return; }
     spawnWave(z);
   }
-  function spawnWave(z) { z.foes = z.waves[z.wave].map(([k, x, zz]) => Ash.spawn(k, x, zz, { zone: z.id })); if (z.wave > 0) S.ui.toast(z.id === 'b' ? 'More of them, out of the ash.' : 'Another!'); }
+  function spawnWave(z) { z.foes = z.waves[z.wave].map(([k, x, zz]) => Ash.spawn(k, x, zz, { zone: z.id })); if (z.wave > 0) S.ui.toast(z.id === 'b' ? 'More of them, out of the ash.' : 'Another!');
+    else if (z.id === 'a') S.ui.tip('They spit embers. {attack} just as one reaches you to send it back, or {dodge} through it.', 7000); }   // the first wisps: what to do about them, before the first ember lands
   Ash.foeDown = function () {
     const z = Ash.zoneOn; if (!z || z.boss || !z.foes) return;
     if (z.foes.every(w => w.dead)) {
@@ -488,7 +489,7 @@
   }
   Ash.clearWards = function () { for (const wd of Ash.wards) killWard(wd); Ash.wards = []; };
   Ash.tick2 = function (dt) {
-    const p = A().player, t = S.now || 0;
+    const p = A().player;
     // the embers in the air: they burn her, a ward eats them, a cut sends them back
     for (const b of Ash.bolts) {
       if (b.dead) continue; b.life -= dt; b.pos.addScaledVector(b.vel, dt); b.g.position.copy(b.pos); if (Math.random() < dt * 30) S.fx.mote(b.pos, b.friendly ? '#9fe8ff' : '#ff8a3a', 0.1, 0.25);

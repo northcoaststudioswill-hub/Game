@@ -253,7 +253,7 @@
       else if (n.state === 'carried') { const a = t * 2.4 + n.ph; n.g.position.set(p.pos.x + Math.cos(a) * 0.7, p.pos.y + 1.3 + Math.sin(t * 3 + n.ph) * 0.15, p.pos.z + Math.sin(a) * 0.7); }
       else if (n.state === 'giving') { n.t += dt; const k = Math.min(1, n.t / 0.8), to = V(n.to.pos.x, n.to.pos.y + 1.6, n.to.pos.z); n.g.position.lerpVectors(n.from, to, S.smooth(k)); n.g.position.y += Math.sin(k * Math.PI) * 0.8;
         if (k >= 1) { n.state = 'home'; n.g.visible = false; S.fx.burst(to, ['#ffd890', '#ffffff', '#c8a8ff'], 24, 2.5, 0.22, { life: 1, up: 0.6 }); S.fx.shockwave(to, '#ffd890', 2.4, 0.8, true); S.audio.sfx('chime');
-          const lab = nameLabel(S.ui.NAMES[n.to.id] && false ? '' : ['Tamsin', 'Edmund', 'Bryn', 'Wick'][n.i]); lab.position.set(to.x, to.y + 0.9, to.z); S.gfx.scene.add(lab); n.label = lab; n.lt = 0; } }
+          const lab = nameLabel(['Tamsin', 'Edmund', 'Bryn', 'Wick'][n.i]); lab.position.set(to.x, to.y + 0.9, to.z); S.gfx.scene.add(lab); n.label = lab; n.lt = 0; } }
       if (n.label) { n.lt += dt; n.label.position.y += dt * 0.25; n.label.material.opacity = Math.max(0, 1 - Math.max(0, n.lt - 2.2) / 1.5); if (n.lt > 4) { S.gfx.scene.remove(n.label); n.label = null; } }
     }
   }
@@ -267,7 +267,7 @@
     if (fl.length) S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false });
     for (const b of St.banners || []) if (b.userData.lamp === li) { b.children[0].material.color.set('#ffffff'); b.children[0].material.color.multiplyScalar(1.25); }
     const L = St.LAMPS[li], folk = [['folk1', { top: '#6a5a9a', apron: null, beard: null }], ['folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }], ['folk4', { top: '#d8803a' }]];
-    for (let k = 0; k < 2; k++) { const [look, over] = folk[(li + k) % 3], sd = k ? 1 : -1, hz = L[1] + (k ? 4 : -3), door = SX + sd * 5.2;
+    for (let k = 0; k < 2; k++) { const [look, over] = folk[(li + k) % 3], sd = k ? 1 : -1, hz = L[1] + (k ? 4 : -3);
       const n = S.actors.addNpc('woke' + li + k, look, SX + sd * 5.2, hz, sd > 0 ? -Math.PI / 2 : Math.PI / 2, { over, talk: null }); n.walkTo = { x: SX + sd * (2.2 + k * 0.6), z: hz + 0.5 }; n.walkSpeed = 1.1; n.fig.anim.storyExpr = 'joy'; }
   };
   // the pool of light a lit lamp lays on the cobbles (tilted to the road, which climbs)

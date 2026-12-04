@@ -48,7 +48,7 @@
   function gull() { const g = new THREE.Group(), bd = S.gfx.mesh(new THREE.SphereGeometry(0.18, 8, 6), '#ffffff', { inkW: 0.4 }); bd.scale.set(0.8, 0.7, 1.6); bd.position.y = 1; g.add(bd); for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#f4f4f4', side: THREE.DoubleSide })); w.position.set(sd * 0.5, 1.02, 0); g.add(w); } const bk = S.gfx.mesh(new THREE.ConeGeometry(0.04, 0.16, 5), '#f0b040', { ink: false }); bk.rotation.x = Math.PI / 2; bk.position.set(0, 1.04, 0.32); g.add(bk); g.scale.setScalar(2); return g; }
   function tidecaller() { const g = S.vault.callerModel(); g.userData.bubble.visible = false; return g; }
   const CREATURES = [
-    ['wolf', 'Animals', 'Wolf', () => S.actors.wolfModel()], ['alpha', 'Animals', 'The Pale Alpha', () => { const g = (S.actors.alphaModel || S.actors.wolfModel)({ fur: '#c4c8da', furD: '#8a90a8', furL: '#f4f6ff', mane: true, scar: true }); g.scale.setScalar(1.6); return g; }],
+    ['wolf', 'Animals', 'Wolf', () => S.actors.wolfModel()], ['alpha', 'Animals', 'The Pale Alpha', () => { const g = S.actors.alphaModel({ fur: '#c4c8da', furD: '#8a90a8', furL: '#f4f6ff', mane: true, scar: true }); g.scale.setScalar(1.6); return g; }],
     ['crab', 'Animals', 'Crab (the bay)', crab], ['gull', 'Animals', 'Gull (the bay)', gull],
     ['wisp', 'Enemies', 'Ash wisp', () => S.ash.wispModel()], ['walker', 'Enemies', 'Ash walker', () => S.ash.bruteModel({})], ['brute', 'Enemies', 'Shielded brute', () => S.ash.bruteModel({ shield: true })],
     ['ashwarden', 'Enemies', 'The Ash Warden', () => { const g = S.ash.bruteModel({ cape: true, eye: '#ffe8a0', col: '#36303e' }); g.scale.setScalar(2.2 / 1.25); return g; }],

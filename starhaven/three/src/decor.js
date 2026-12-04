@@ -60,7 +60,6 @@
     // bunting: strings of little pastel flags sagging across the square between the cottages
     const flagCols = ['#ff8a9a', '#ffd27a', '#8ad8c0', '#9ab8ff', '#d8a0f0', '#fff4dc'];
     const flags = [], strings = [];
-    const hp = id => W.things[id] ? W.things[id].position : null;
     const spans = [[V(-15, 0, 9), V(13, 0, 12)], [V(-13, 0, -12), V(12, 0, -13)], [V(-4, 0, 21), V(0, 0, -20)]];
     spans.forEach(([a, b], si) => {
       a = a.clone(); b = b.clone(); a.y = H(a.x, a.z) + 4.6; b.y = H(b.x, b.z) + 4.6; const n = Math.floor(a.distanceTo(b) / 0.9), pts = [];

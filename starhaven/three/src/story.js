@@ -72,7 +72,7 @@
   St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen', 'hub', 'tide', 'tideNight', 'tideAfter'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
-    for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
+    for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + (S.ui.NAMES[n.id] || S.ui.NAMES[n.look] || n.name || 'them')), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
     for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0), R = Math.max(t.r, 2.0); if (d < R + (t.weak ? 0.6 : 0) && d < bd)   /* never fiddly: anything to use reaches at least two metres */ { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
@@ -80,7 +80,7 @@
 
   // ---------------------------------------------------------------- dusk in Hollowmere
   St.begin = async function () {
-    S.gfx.setHour('dusk'); const p = A().player;
+    S.gfx.setHour('dusk');
     await run(async () => {
       S.ui.cine(true);
       S.cam.orbit(v3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);
@@ -89,7 +89,6 @@
         ['narr', 'Below, in Hollowmere: the last village before the Horizon, where the sky comes down to the ground. Deep winter.'],
         ['narr', 'Low stars drift down here in the coldest winters. A star\'s heart hardens into starstone, which sells for a season of bread. And the Accord forbids anyone to touch one.'],
       ]);
-      const n = A().npcs.find(q => q.id === 'nessa');
       S.cam.move(v3(-5.2, 2.4, 13.6), v3(-10.2, 1.4, 9.2), v3(-6.6, 1.9, 12.4), v3(-10.4, 1.35, 9.3), 6, 40);
       await lines([
         ['nessa', 'You\'re going out again? There\'s nothing left out there, Wren.'],
@@ -199,6 +198,7 @@
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.', 'fierce');
   }
   St.event = async function (name, w) {
+    if (name === 'down') { St.downs = (St.downs || 0) + 1; if (St.downs === 3 && S.settings.difficulty !== 'easy' && !St.toldEasy) { St.toldEasy = 1; setTimeout(() => S.ui.toast('A hard stretch. If you want it gentler: MENU, Settings, Difficulty, Easy (half damage, slower wind-ups).'), 2500); } }   // three times down: say where the easier setting is, once
     if (name === 'fell') return St.event2(name);
     if (name === 'caught') { if (!St.busy) caught(); return; }
     if (name === 'wolfDown' || name === 'wolfFled') {
@@ -304,7 +304,7 @@
   async function sawStar() {
     F.sawStar = 1; St.step = 'star';
     await run(async () => {
-      S.ui.cine(true); const s = A().star.g.position;
+      S.ui.cine(true);
       S.cam.move(v3(98, 3.5, 6), v3(114, 2.6, 0), v3(103, 3, 4), v3(114, 2.5, 0), 5, 38);
       await lines([['narr', 'It does not run. A low star, drifting over the snow as if it had been told to wait, humming one note.'], ['wren', 'Easy. Easy. One shot, Wren. Breathe out, then let go.']]);
       S.cam.endCine(0.8); S.ui.cine(false);
@@ -465,7 +465,7 @@
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
     for (const n of a.npcs) n.hidden = true;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
-    if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false; S.world.stair = null;
+    if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false; S.world.stair = null; clearInterval(St.candleTick); clearInterval(St.stairMotes);
     let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
     Object.assign(rw, { hidden: false, fixed: false, talk: talkRowanDawn, home: Math.PI }); rw.col.off = false; rw.pos.set(1.8, 0, D - 30.5); rw.yaw = Math.PI;
     if (!a.npcs.find(n => n.id === 'maid')) { a.addNpc('maid', 'maid', -14.6, D + 3.0, 1.2, { talk: talkMaid }); a.addNpc('guard', 'guard', 2.8, D + 21.6, Math.PI, { talk: talkGuard }); }
@@ -568,7 +568,7 @@
     g.restore();
   }
   async function eclipse() {
-    St.step = 'eclipse'; const a = A(), D = DZ(), rw = a.npcs.find(n => n.id === 'rowan'), p = a.player;
+    St.step = 'eclipse'; const a = A(), D = DZ(), rw = a.npcs.find(n => n.id === 'rowan');
     await run(async () => {
       await wait(0.8);
       S.audio.discord(); S.dawn.harpStop = true;
@@ -698,8 +698,8 @@
     }
   };
   function climbTick(p) {
-    const U = S.umbra, Z = UZ();
-    for (const [i, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); }
+    const U = S.umbra;
+    for (const [, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); }
     const c = U.CELLS;   // the cells, far below the stair
     if (!St.busy && !p.air && Math.abs(p.pos.y - c.top) < 0.2 && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < c.r) {
       if (!F.sawCells) { F.sawCells = 1; cellsScene(); return; }
@@ -756,7 +756,7 @@
   // ---- the light: Vael keeps her word, and then she keeps Wren
   async function theLight() {
     await run(async () => {
-      const a = A(), p = a.player, U = S.umbra, D = U.DOOR, Z = UZ(); F.ranDark = 1; setButtons(false);
+      const a = A(), p = a.player, U = S.umbra, D = U.DOOR; F.ranDark = 1; setButtons(false);
       // through the door: a flash of white, the world slows, a ring of light, and the dark recoils
       { const fl = document.createElement('div'); fl.style.cssText = 'position:fixed;inset:0;background:#fffaf0;z-index:8;pointer-events:none;opacity:1;transition:opacity 1.4s'; document.body.appendChild(fl); setTimeout(() => fl.style.opacity = 0, 60); setTimeout(() => fl.remove(), 1600); }
       S.fx.slow(0.2, 1.0); S.fx.shockwave(v3(p.pos.x, p.pos.y + 1, p.pos.z), '#fffaf0', 12, 1.4, true); S.fx.shockwave(v3(D.x, D.top + 0.1, D.z), '#fff0c8', 18, 1.6); S.audio.sfx('stair'); S.cam.shake(0.5);
@@ -962,8 +962,7 @@
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9 })); scene.add(line);
       const done = [], starObjs = []; St.muralDone = done;   // (tests read how many are painted)
       S.cam.cine(v3(X, base + 3.4, fz - 9.5), v3(X, base + 3.0, fz), 50);
-      S.ui.tip(S.input.device === 'pad' ? 'Choose a faint mark with {aim}, and {pick} to paint it. One by one.' : S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one (or {aim} to choose, {interact} to paint).', 6000);
-      let busy = false;
+      S.ui.tip(S.input.device === 'pad' ? 'Choose a faint mark with {aim}, and {pick} to paint it. One by one.' : S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one (or {aim} to choose, {interact} to paint).', 30000);   // it stays while she paints: a player who looked away still knows what the wall wants
       const paint = async i => {
         if (done.includes(i)) return; done.push(i); const pp = pos[i];   /* every tap counts, however quick */
         ladder.position.x = pp.x; p.pos.set(pp.x + 0.05, Math.max(base, pp.y - 1.45), fz - 0.75); p.yaw = 0; p.pose = 'cheer'; p.fig.anim.storyExpr = 'smile';
@@ -997,31 +996,6 @@
         if (sel != null && !done.includes(sel)) { selRing.visible = S.input.device !== 'touch'; selRing.position.copy(pos[sel]).add(v3(0, 0, -0.1)); selRing.scale.setScalar(1.7 + Math.sin(performance.now() * 0.008) * 0.15); } else selRing.visible = false; }, 60);
     });
   }
-  function muralUI() {
-    return new Promise(res => {
-      document.body.classList.add('talking');
-      const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,4,20,.72);gap:10px;padding:12px';
-      const title = document.createElement('div'); title.textContent = 'THE FIRST MURAL'; title.style.cssText = 'font:800 15px Cinzel,Georgia,serif;letter-spacing:.3em;color:#fff6d8';
-      const hint = document.createElement('div'); hint.textContent = 'Touch the faint marks where the old stars were. Each one you touch, she paints.'; hint.style.cssText = 'font:italic 14px Georgia,serif;color:#e8dcc0;text-align:center;max-width:90vw';
-      const c = document.createElement('canvas'); c.width = 768; c.height = 384; c.style.cssText = 'width:min(92vw, calc(70vh * 2));aspect-ratio:2/1;border:3px solid #8a84a8;box-shadow:0 0 0 2px #14122a;touch-action:none;cursor:crosshair';
-      wrap.append(title, c, hint); document.body.appendChild(wrap);
-      const g = c.getContext('2d'), Wd = 768, Ht = 384, done = [];
-      const draw = (glow) => {
-        const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, '#141a4a'); gr.addColorStop(1, '#3a2a6a'); g.fillStyle = done.length ? gr : '#d8d0e4'; g.fillRect(0, 0, Wd, Ht);
-        if (!done.length) { for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(80,70,110,' + (0.05 + (k % 4) * 0.03) + ')'; g.fillRect((k * 97) % Wd, (k * 53) % Ht, 40 + (k % 5) * 30, 10); } }
-        else { g.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 140; k++) { g.beginPath(); g.arc((k * 131) % Wd, (k * 71) % Ht, (k % 3) * 0.6 + 0.4, 0, 6.3); g.fill(); } }
-        g.strokeStyle = 'rgba(255,240,200,0.75)'; g.lineWidth = 3; g.beginPath(); done.forEach((i, k) => { const [x, y] = CONST[i]; k ? g.lineTo(x * Wd, y * Ht) : g.moveTo(x * Wd, y * Ht); }); g.stroke();
-        CONST.forEach(([x, y], i) => { const on = done.includes(i); g.save(); if (on) { g.shadowColor = '#ffe8a0'; g.shadowBlur = 24; g.fillStyle = '#fff8d8'; star(g, x * Wd, y * Ht, 14, 6); } else { g.strokeStyle = done.length ? 'rgba(255,255,255,0.35)' : 'rgba(90,80,120,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(x * Wd, y * Ht, 10 + (glow || 0) * 3, 0, 6.3); g.stroke(); } g.restore(); });
-      };
-      const star = (g, x, y, R, r) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
-      const tap = i => { if (done.includes(i)) return; done.push(i); S.audio.harp(done.length + 1); draw();
-        if (done.length === CONST.length) { hint.textContent = 'There. A constellation, where there was a wall.'; S.audio.sfx('chime'); setTimeout(() => { wrap.remove(); res(done.slice()); }, S.test && S.test.auto ? 200 : 1600); } };
-      c.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        let best = -1, bd = 0.07; CONST.forEach(([cx, cy], i) => { const d = Math.hypot((cx - x) * 2, cy - y); if (d < bd) { bd = d; best = i; } }); if (best >= 0) tap(best); });
-      let ph = 0; const iv = setInterval(() => { if (!wrap.isConnected) return clearInterval(iv); ph += 0.3; draw(Math.sin(ph) * 0.5 + 0.5); }, 120);
-      draw(); if (S.test && S.test.auto) CONST.forEach((_, i) => setTimeout(() => tap(i), 60 + i * 60));
-    });
-  }
   async function paintWall(t) {
     t.done = true; const X = S.star.SX, H = S.star.height, W = S.star.WALL;
     S.ui.cine(true); S.cam.move(v3(X + 2, H(X, 44) + 2.2, 43), v3(X, H(X, 50) + 3.2, W.z), v3(X + 1, H(X, 44) + 2.4, 44.5), v3(X, H(X, 50) + 3.2, W.z), 3, 50);
@@ -1041,7 +1015,7 @@
     m.tex.needsUpdate = true; if (!St.wallGlowOn) { St.wallGlowOn = 1; S.star.wallGlow(); }
   }
   async function paintWallAfter() {
-    const X = S.star.SX, H = S.star.height, W = S.star.WALL;
+    const X = S.star.SX;
     // the people of the road come up to the square to see it
     [['dusk1', -3.2, 41.5], ['dusk2', -1.2, 40.6], ['dusk3', 1.4, 40.8], ['dusk4', 3.0, 42.2], ['mirelle', 4.4, 43.6]].forEach(([id, dx, z]) => { const n = A().npcs.find(q => q.id === id); if (n) { n.pos.set(X + dx, 0, z); n.yaw = 0; n.fixed = true; n.fig.anim.storyExpr = 'joy'; } });
     await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
@@ -1159,7 +1133,7 @@
   async function ashEvent(name, w) {
     if (name === 'ashClear') ashSave();
     if (name === 'ashClear' && w === 'a') {
-      await run(async () => { const X = AX(); const cl = moveCaelum(-2.5, -1.6, 0.5); await wait(0.6);
+      await run(async () => { const X = AX(); moveCaelum(-2.5, -1.6, 0.5); await wait(0.6);
         S.ui.cine(true); S.cam.move(v3(X + 3, 2.6, -3.5), v3(X, 0, 5), v3(X + 2.4, 2.4, -2.8), v3(X, 0, 5), 4, 44);
         await lines([['wren', 'They just... fall apart. Like ash does.'], ['caelum', 'Like ash does. Now: there was a bridge here once, over the cellars. You can still see where it was, if you look the way you looked at the wall.'],
           ['wren', 'Faint lines. Like the marks of the old stars.', 'surprise'], ['caelum', 'You painted a sky onto a wall, and it went up into the real one. Try something smaller.', 'smile']]);
@@ -1168,7 +1142,7 @@
       S.ui.tip('Stand by the faint lines and press {paint} (or {interact}).');
     }
     if (name === 'ashClear' && w === 'b') {
-      await run(async () => { const X = AX(); moveCaelum(-7.5, 30.5, 0.6); S.ash.checkpoint = 30;
+      await run(async () => { moveCaelum(-7.5, 30.5, 0.6); S.ash.checkpoint = 30;
         await lines([['caelum', 'Not bad, for a hunter. Another fall ahead, and the bridge was on the left side, by the look of it.'], ['wren', 'And past it?'], ['caelum', 'The square. Where it all started burning.', 'worry']]); });
       St.things.find(t => t.id === 'ashspot1').hidden = false; S.ui.goal('Paint a way over the second fall');
     }
@@ -1206,7 +1180,7 @@
     S.cam.move(v3(at.x + 5, 2.4, at.z - 6), v3(at.x, 1.2, at.z), v3(at.x + 4, 2.0, at.z - 5), v3(at.x, 0.6, at.z), 5, 42);
     // what it was wearing: a banner of the Dawn House, gold thread, scorched at the edges
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), S.gfx.swayMat('#c8962e', { side: THREE.DoubleSide, amp: 0.15 })); ban.position.set(at.x, 0.08, at.z); ban.rotation.x = -Math.PI / 2 + 0.08; S.gfx.scene.add(ban);
-    p.pos.set(at.x - 1.4, 0, at.z - 2.2); p.yaw = 0.5; const cl = moveCaelum(at.x - X - 2.6, at.z - 3.6, 0.4);
+    p.pos.set(at.x - 1.4, 0, at.z - 2.2); p.yaw = 0.5; moveCaelum(at.x - X - 2.6, at.z - 3.6, 0.4);
     await lines([['narr', 'The Warden comes apart all at once, like a fire that has finally run out of house. Under where it sat, something that did not burn.'],
       ['wren', 'A banner. Gold thread. The Dawn\'s sun.', 'surprise'], ['caelum', 'They marched under that when they burned this ward. Somebody must have dropped it, and the ash grew round it. Forty years of it.', 'sad'],
       ['wren', 'Then it can have some paint.', 'fierce']]);
@@ -1280,7 +1254,7 @@
       S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal(S.vault.goalText()); });
   };
   St.vaultHalf = async function () {
-    const a = A(), p = a.player, B = S.vault.built[3], sv = S.save.get().vault || {}; sv.has = sv.has || {}; sv.has.half = 1; S.save.put('vault', sv); if (B && B.half) B.half.visible = false;
+    const B = S.vault.built[3], sv = S.save.get().vault || {}; sv.has = sv.has || {}; sv.has.half = 1; S.save.put('vault', sv); if (B && B.half) B.half.visible = false;
     S.audio.sfx('word'); S.ui.area('THE HALF OF THE OLDEST TEXT', 'The Tide\'s half, two hundred years in the clouds');
     const who = (St.vaultMate && St.vaultMate.id) || St.closest();
     await lines([['narr', 'It is smaller than she thought. A sheaf of pages in a case of black pearl, and the first one, when she opens it, is written in a hand that moves.'],
@@ -1291,7 +1265,7 @@
   };
   // the way down: riding her own Tide stroke round and round the outside of the falling Vault, to the sea
   async function tideFall(who) {
-    const a = A(), p = a.player, Td = S.tide, TX = Td.TX; Td.build(); Td.active = true; S.vault.active = false; S.vault.clearFoes();
+    const a = A(), Td = S.tide, TX = Td.TX; Td.build(); Td.active = true; S.vault.active = false; S.vault.clearFoes();
     for (const n of a.npcs) n.hidden = true; St.step = 'tideFall'; St.forceHour = 'starhaven';
     const spiral = u => { const ang = u * Math.PI * 2.6 - 0.6, r = 26 + 12 * u; return new THREE.Vector3(TX + Math.cos(ang) * r, 82 - 76 * u, 10 + Math.sin(ang) * r); };
     const end = new THREE.Vector3(TX - 76, 1.4, 0), path = u => u < 0.78 ? spiral(u) : spiral(0.78).lerp(end, S.smooth((u - 0.78) / 0.22));
@@ -1334,7 +1308,7 @@
     St.spark('ch3:all'); S.ui.area('EVERYTHING IN THE TIDE', 'every chest of the Vault, every errand of the bay'); return true;
   };
   async function tideBoard() {
-    const a = A(), Td = TT(), TX = Td.TX, who = St.tideMate || 'caelum', left = S.vault.chestsLeft().length;
+    const Td = TT(), TX = Td.TX, who = St.tideMate || 'caelum', left = S.vault.chestsLeft().length;
     if (left) { await lines([[who, 'Ready? There\'s still ' + left + ' chest' + (left > 1 ? 's' : '') + ' out on the wreck. We can wait.']]); const c = await S.ui.choose(['Sail now', 'Not yet']); if (c === 1) return; }
     if (St.ch3Check() && !Td.flag('said', 'all')) { Td.setFlag('said', 'all'); await lines([['nerys', 'You went through every room of it. Every one. My cousin will be furious. I am going to tell him at dinner.', 'smile']]); }
     S.ui.cine(true); await S.ui.fade(true);
@@ -1451,7 +1425,7 @@
     if (b.id === 'b0' && !F.tideBridgeSaid) { F.tideBridgeSaid = 1; await lines([['wren', 'From one shallow to the next. If I don\'t look down, it\'s just a very long walk.']]); } }
   async function tideLamp() { const Td = TT(), s = Td.SITES.lighthouse; Td.setFlag('lit', 'lamp'); S.audio.sfx('word'); S.fx.shockwave(v3(Td.TX + s.at[0], Td.height(Td.TX + s.at[0], s.at[1] + 8) + 21, s.at[1] + 8), '#ffe8a8', 14, 1.2);
     await lines([['narr', 'She lays her hand on the cold stone and paints a line of light up the inside of the tower, round and round, to the lamp at the top. It catches.'], ['narr', 'In its light the chain shows clearly where it comes down to the rock: and where the old lock on it has rusted almost through.']]); tideThings(); }
-  async function tideBurn() { const Td = TT(), s = Td.SITES.cave, p = A().player; Td.setFlag('burned', 'anchor'); S.audio.sfx('ward'); S.fx.burst(v3(Td.TX + s.chain[0] - 1, 1.6 + Td.height(Td.TX + s.chain[0] - 1, s.chain[1]), s.chain[1]), ['#ffe8a8', '#ffffff', '#3a3048'], 40, 4, 0.3, { life: 1 });
+  async function tideBurn() { const Td = TT(), s = Td.SITES.cave; Td.setFlag('burned', 'anchor'); S.audio.sfx('ward'); S.fx.burst(v3(Td.TX + s.chain[0] - 1, 1.6 + Td.height(Td.TX + s.chain[0] - 1, s.chain[1]), s.chain[1]), ['#ffe8a8', '#ffffff', '#3a3048'], 40, 4, 0.3, { life: 1 });
     await lines([['narr', 'Black glass, grown over the anchor like ice: the Eclipse\'s glass, the kind that eats light. Her ward boils it off in a long hiss of steam.'], ['wren', 'Someone wanted this chain kept. Not the Tide. Someone with glass.', 'worry']]); tideThings(); }
   async function tideFree(k) {
     const Td = TT(), s = Td.SITES[k], TX = Td.TX, p = A().player; S.audio.sfx('crack'); Td.setFlag('freed', k); S.cam.shake(0.8); S.audio.sfx('rumble'); Td.cp(k);
@@ -1532,7 +1506,7 @@
   }
   St.tideEvent = async function (e, k) {
     const Td = TT(), s = Td.SITES[k];
-    if (e === 'fight') { S.ui.area(s.name, s.sub); const who = St.tideMate; if (!F['tideF' + k]) { F['tideF' + k] = 1; S.ui.tip({ lighthouse: 'Glass gulls dive in a line: wait for the tell, then parry or roll.', cave: 'Drowned wardens: a cut from the front rings off the shield. Get round them, or {paint} a ward in their way.', wreck: 'Knock them into the deep water and the sea keeps them.' }[k], 5500); } return; }
+    if (e === 'fight') { S.ui.area(s.name, s.sub); if (!F['tideF' + k]) { F['tideF' + k] = 1; S.ui.tip({ lighthouse: 'Glass gulls dive in a line: wait for the tell, then parry or roll.', cave: 'Drowned wardens: a cut from the front rings off the shield. Get round them, or {paint} a ward in their way.', wreck: 'Knock them into the deep water and the sea keeps them.' }[k], 5500); } return; }
     if (e === 'won') { await run(async () => { await wait(0.8);
       await lines({ lighthouse: [['narr', 'The last of the gulls breaks on the rocks. The lighthouse stands dark over her, its door open, a chain thicker than her waist coming down out of the sky beside it.']],
         cave: [['narr', 'The big warden goes down in a gush of seawater, and the cave is quiet. Where the chain goes into the rock, the anchor is grown over with black glass.']],
@@ -1756,7 +1730,6 @@
   // the Star-Watch and the city's bell, the Lantern Quay on the river Dusk, the Wishing Tree over the bridge. None of it
   // needed; all of it kept: seven paper lanterns to paint the light back into, a wish, a light set afloat, the bell.
   const lowQ = () => S.save.get().low || {}; const lowPut = (k, v) => { const q = lowQ(); q[k] = v; S.save.put('low', q); };
-  St.lowTown = () => lowQ();
   function lowSetup() {
     const L = S.low, X = S.star.SX, a = A(); L.build(); L.open = true; St.things = St.things.filter(t => !/^low/.test(t.id || ''));
     const st = i => { const s = L.STALLS[i]; return [s[0] - Math.sin(s[2]) * 1.05, s[1] - Math.cos(s[2]) * 1.05, s[2]]; };
@@ -1851,10 +1824,9 @@
   // what she will put in the letter depends on what she left them with
   const LETTER = () => F.nessaHard ? ['wren', 'The last thing I said to Nessa was that I couldn\'t carry her forever. I need to tell her I was wrong. I\'d carry her across the Umbra.', 'worry'] : F.nessaEat ? ['wren', 'I\'ll tell Nessa to eat something. She\'ll be furious. She\'ll know it\'s me.', 'smile'] : null;
   function hubFive(next) {
-    const f = FIVE[next], X = S.star.SX, a = A(); if (!f) return; const met = S.save.get().hubMet || {};
+    const f = FIVE[next], X = S.star.SX, a = A(); if (!f) return;
     let n = a.npcs.find(q => q.id === f.id); if (!n) n = a.addNpc(f.id, f.id, X + f.lx, f.z, f.yaw);
     Object.assign(n, { hidden: false, fixed: true, walkTo: null, pose: f.id === 'vesper' ? 'cross' : null, talk: () => fiveTalk(next) }); n.pos.set(X + f.lx, 0, f.z); n.yaw = f.yaw; n.home = f.yaw; n.talkR = 2.4;
-    if (!met[next]) S.star.door && 0;   // (a glint is not needed: they are someone, and she can see them)
   }
   // what she chose, coming back: a line or two in someone's mouth, later, because of it
   function echoes(next) { const q = hubQ(), pz = puzQ(), out = [];
@@ -1912,7 +1884,7 @@
   }
   // the lessons, one after another, each starting when the last is done
   async function ringLesson(n) {
-    const g = garrick(), p = A().player, X = RXp(); S.ring.phase = n;
+    const p = A().player, X = RXp(); S.ring.phase = n;
     if (n === 1) {
       await lines([['garrick', 'Rule one. When something swings at you, you don\'t run away from it. You go INTO it.', 'fierce'],
         ['garrick', 'Watch the blade. When it glints, I\'m coming. Roll at me, right as it comes, and you\'ll turn it aside. A parry.'],
@@ -1976,7 +1948,7 @@
     await lines([[who === 'vesper' ? 'vesper' : 'garrick', who === 'vesper' ? 'Up. Again. I\'ll lie slower.' : 'Up! You\'re not hurt, you\'re surprised. Again.', 'smile']]); if (lvl != null) R.spar(lvl, who);
   }
   async function ringEnd() {
-    const R = S.ring, p = A().player, X = RXp(); R.endRun(); setButtons(false); cpClear(); await wait(0.8);
+    const R = S.ring, X = RXp(); R.endRun(); setButtons(false); cpClear(); await wait(0.8);
     const g = garrick(); g.pos.set(X - 2, 0, R.BELL.z - 1); g.yaw = 0.6; g.hidden = false;
     S.ui.cine(true); S.cam.move(v3(X + 4, 2.4, R.BELL.z - 5), v3(X, 1.6, R.BELL.z), v3(X + 3, 2.2, R.BELL.z - 4), v3(X, 1.6, R.BELL.z), 5, 42);
     await lines([['narr', 'The bell rings out over the whole top of the city, and somewhere a window opens and someone shouts something rude.'],
@@ -2075,7 +2047,7 @@
           ['thane', 'I can show you. I need my globe for it, and my globe needs its books, and its books ran off when the dark came, the way books do.', 'worry'], ['thane', 'Three of them. Stars on the spines. One on each floor, I should think; they never went far. Bring them and I\'ll show you something.']]); }
       else await lines([['thane', have ? have + ' of three. The others will be sulking somewhere on the galleries. Books sulk.' : 'Stars on the spines. One on each floor. They never go far.']]);
       S.ui.goal('Find Thane\'s star-marked books, one on each gallery · ' + have + ' of 3'); return; }
-    F.libDone = 1; const p = A().player, th = A().npcs.find(n => n.id === 'thane'), X = LXp();
+    F.libDone = 1; const p = A().player, th = A().npcs.find(n => n.id === 'thane');
     S.ui.cine(true); const mid = v3((th.pos.x + p.pos.x) / 2, S.lib.LVY[2] + 1.4, (th.pos.z + p.pos.z) / 2); S.cam.move(v3(mid.x + 2.6, mid.y + 0.4, mid.z - 2.4), mid, v3(mid.x + 2.2, mid.y + 0.3, mid.z - 2), mid, 6, 38);
     // the globe: the three books back in its stand, and the Dusk sky as it was, turning over his desk
     { const gp = v3(th.pos.x, S.lib.LVY[2] + 2.2, th.pos.z + 0.6), gl = new THREE.Group(); gl.position.copy(gp); S.gfx.scene.add(gl); for (let k = 0; k < 3; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.02, 6, 32), S.gfx.glow('#e8c070', 0.9)); ring.rotation.set(k * 1.05, k * 0.7, 0); gl.add(ring); }
@@ -2141,10 +2113,11 @@
     const T = S.tether, p = A().player; St.tRound = n; p.control = false; p.vx = p.vz = 0;
     S.ui.goal(n === 1 ? 'Shield your mind: raise the wall as each spark reaches you' : n === 2 ? 'Hold the wall: he isn\'t going easy' : 'Let his gold through; shut the dark out');
     S.ui.tip(n === 3 ? 'Gold is Caelum: let it reach you. Dark, with glass in it, is the whisper: {paint} as it reaches the ring.' : '{paint} (or {attack}) just as a spark reaches the ring round you', 6000);
-    if (n === 1) T.start(4, 2.4, 2.2); else if (n === 2) T.start(8, 3.2, 1.1); else T.start(10, 2.8, 1.5, true);
+    const tries = (St.tTries = St.tTries || {})[n] || 0, ease = Math.max(0.55, Math.pow(0.82, tries));   // each time a round has to go again, the sparks come a little slower and further apart: nobody is stuck here for good
+    if (n === 1) T.start(4, 2.4 * ease, 2.2 / ease); else if (n === 2) T.start(8, 3.2 * ease, 1.1 / ease); else T.start(10, 2.8 * ease, 1.5 / ease, true);
   }
   async function tetherEvent(name, w) {
-    const T = S.tether, p = A().player;
+    const T = S.tether;
     if (name === 'tetherBlock' && !F.tBlock) { F.tBlock = 1; S.ui.toast('Blocked!'); return; }
     if (name === 'tetherEarly' && !F.tEarly) { F.tEarly = 1; S.ui.toast('Too early: wait until it reaches the ring'); return; }
     if (name === 'tetherMiss') { S.ui.toast('"' + w + '"'); return; }
@@ -2160,14 +2133,14 @@
           ['caelum', 'Thane lent me this. It\'s his: the Iron King\'s. It listens, and it talks back. I\'m going to let it whisper at you, in my voice. And I\'ll send you some real thoughts too.', 'worry'],
           ['caelum', 'Let mine through. They\'re gold. Shut the other out. If you can\'t tell us apart, nothing else I\'ve taught you will matter.', 'worry']]);
       });
-      if (!ok) { await tetherRound(r); return; }
+      if (!ok) { St.tTries = St.tTries || {}; St.tTries[r] = (St.tTries[r] || 0) + 1; await tetherRound(r); return; }
       if (r === 1) { cpPut('tether', { round: 2 }); await tetherRound(2); return; }
       if (r === 2) { cpPut('tether', { round: 3 }); await tetherRound(3); return; }
       await run(tetherEnd); return;
     }
   }
   async function tetherEnd() {
-    const T = S.tether, p = A().player, cl = A().npcs.find(n => n.id === 'caelum'), c = T.at(); T.stop(); p.control = true; cpClear();
+    const T = S.tether, p = A().player, c = T.at(); T.stop(); p.control = true; cpClear();
     const mid = v3(c.x, T.Y + 1.4, c.z - 1.7); S.ui.cine(true); S.cam.move(v3(c.x - 0.5, T.Y + 1.7, c.z + 2.4), mid, v3(c.x - 0.3, T.Y + 1.6, c.z + 2.0), mid, 6, 38);
     await lines([['caelum', 'Nothing. Not a whisper. And every one of mine got home.', 'smile'], ['narr', 'He drops the shard over the parapet. Neither of them hears it land.'], ['narr', 'And then, because it is open in both directions, she sends him one back.'],
       ['caelum', '...That was rude.', 'shy'], ['wren', 'You said push.', 'smile'],
@@ -2284,7 +2257,7 @@
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Wl.foes = []; Wl.wave = 0; Wl.active = false; Wl.hound = null;
     const place = (id, look, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: Y }); n.pos.set(X + x, Y, z); n.yaw = yaw; return n; };
     const AL = Wl.ALLY; place('garrick', 'garrick', AL.garrick.x, 0.6, 0); place('iris', 'iris', AL.iris.x, 0.6, 0); place('thane', 'thane', AL.thane.x, AL.thane.z, 0); place('vesper', 'vesper', AL.vesper.x, AL.vesper.z, 0);
-    const cl = place('caelum', 'caelum', 17.5, -1.8, -Math.PI / 2);
+    place('caelum', 'caelum', 17.5, -1.8, -Math.PI / 2);
     { const cp = cpFor('wall'); if (cp) { p.pos.set(X + 2, Y, -0.6); p.yaw = 0; S.cam.snapBehind(); S.gfx.setHour('night'); St.hourNow = 'night'; St.hourK = 1; St.seen.wall = 1; await S.ui.fade(false); S.ui.area('THE NORTH WALL', 'Back where you left off');
         Wl.active = true; if (cp.hound) await houndComes(); else { S.ui.goal('Hold the wall: the second wave'); Wl.startWave(2); } return; } }
     await S.ui.page('CHAPTER 2 · THE NORTH WALL', null, 'Two nights later. The glass comes up the north face, as Vesper said it would. Every brazier on the wall is lit, and the Five are on it.');
@@ -2320,10 +2293,10 @@
     S.cam.move(v3(X + 6, Y + 2.5, -4), v3(X + Wl.LADDERS[3], Y + 1, 3), v3(X + 8, Y + 2.2, -3), v3(X + Wl.LADDERS[3], Y + 2, 3), 4, 44);
     await lines([['vesper', 'Something bigger. On the east ladder.', 'worry'], ['narr', 'Up over the parapet comes a dog the size of a cart, made of black glass, with a light in its chest that is looking for something.'],
       ['thane', 'The Glasswright\'s Hound. He\'s sent it to find the brightest thing on the wall. Light it, Wren. It only softens in light.', 'worry']]);
-    const h = Wl.spawnHound(); await wait(1.4); S.ui.cine(false); S.cam.endCine(0.6); S.ui.goal('Lure the Hound through your wards, and cut it while it softens');
+    Wl.spawnHound(); await wait(1.4); S.ui.cine(false); S.cam.endCine(0.6); S.ui.goal('Lure the Hound through your wards, and cut it while it softens');
   }
   async function wallEnd() {
-    const Wl = S.wall, p = A().player, X = WXp(), Y = Wl.Y; await wait(1.2); Wl.active = false; cpClear();
+    const Wl = S.wall, p = A().player, Y = Wl.Y; await wait(1.2); Wl.active = false; cpClear();
     const cl = A().npcs.find(n => n.id === 'caelum'), ir = A().npcs.find(n => n.id === 'iris'); cl.pos.set(p.pos.x + 2, Y, p.pos.z - 1); ir.pos.set(p.pos.x - 2, Y, p.pos.z - 0.8);
     const mid = v3(p.pos.x, Y + 1.5, p.pos.z - 0.5); S.ui.cine(true); S.cam.move(v3(mid.x + 2, mid.y + 0.8, mid.z - 4.5), mid, v3(mid.x + 1.6, mid.y + 0.6, mid.z - 4), mid, 6, 42);
     await lines([['narr', 'The light in its chest goes out last. The north face is quiet; the ladders are melting down into the dark.'],
@@ -2501,7 +2474,7 @@
     S.ui.cine(false); S.cam.endCine(0.6); S.cam.lock = h; S.ui.goal('Break the Glass Herald: parry its sweep, or draw it through a ward');
   }
   async function siegeEnd() {
-    const Sg = S.siege, p = A().player, X = S.star.SX; await wait(1.4); Sg.active = false; Sg.clearRain(); cpClear(); St.spark('siege:herald');
+    const Sg = S.siege, p = A().player; await wait(1.4); Sg.active = false; Sg.clearRain(); cpClear(); St.spark('siege:herald');
     const cl = A().npcs.find(n => n.id === 'caelum'), th = A().npcs.find(n => n.id === 'thane');
     cl.pos.set(p.pos.x + 1.8, 0, p.pos.z + 1.6); th.pos.set(p.pos.x - 1.9, 0, p.pos.z + 2.2); cl.yaw = Math.atan2(p.pos.x - cl.pos.x, p.pos.z - cl.pos.z); th.yaw = Math.atan2(p.pos.x - th.pos.x, p.pos.z - th.pos.z); p.yaw = 0;
     const mid = v3(p.pos.x, p.pos.y + 1.5, p.pos.z + 0.9); S.ui.cine(true); S.cam.move(v3(mid.x + 3.2, mid.y + 0.7, mid.z - 3.6), mid, v3(mid.x + 2.6, mid.y + 0.5, mid.z - 3), mid, 6, 42);

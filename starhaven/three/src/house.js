@@ -35,7 +35,7 @@
     { const deco = new THREE.Group(); scene.add(deco); const put = (o, lx, z, y, r) => { o.position.set(HX + lx, y || 0, z); if (r) o.rotation.y = r; deco.add(o); return o; };
     // a lived-in room: dark wainscot round the walls, shelves of books, a mantel, the fire itself, pictures, cloaks by
     // the door, herbs drying from the beams, a wheel of candles over the table; and the furniture solid to walk into
-    { const W = S.world, pane = '#4a3020', inside = 0.06;
+    { const W = S.world, inside = 0.06;
       for (const [x, z, w, r] of [[0, -HD + inside, HW * 2, 0], [0, HD - inside, HW * 2, Math.PI], [-HW + inside, 0, HD * 2, Math.PI / 2], [HW - inside, 0, HD * 2, -Math.PI / 2]]) {
         const wa = M(new THREE.BoxGeometry(w, 1.1, 0.08), '#4a3428', { ink: false }); put(wa, x, z, 0.55, r); const rail = M(new THREE.BoxGeometry(w, 0.08, 0.14), '#6a4a34', { ink: false }); put(rail, x, z, 1.12, r); }
       // bookshelves on the west wall, either side of the Dusk House's banner
@@ -59,7 +59,7 @@
         const cv = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ color: a })); put(cv, HW - 0.09, z, 2.5, -Math.PI / 2);
         for (let k = 0; k < 6; k++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.06 + (k % 2) * 0.1, 0.06), new THREE.MeshBasicMaterial({ color: b })); put(d, HW - 0.1, z - 0.45 + k * 0.17, 2.3 + (k * 7 % 4) * 0.08, -Math.PI / 2); } }
       // cloaks on pegs by the door, and boots under them
-      for (let i = 0; i < 4; i++) { const z = 4.6 - i * 0.0 - 0, zz = 0.9 + i * 0.5, peg = M(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 5), '#c8a050', { ink: false }); peg.rotation.z = Math.PI / 2; put(peg, HW - 0.12, zz, 2.0);
+      for (let i = 0; i < 4; i++) { const zz = 0.9 + i * 0.5, peg = M(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 5), '#c8a050', { ink: false }); peg.rotation.z = Math.PI / 2; put(peg, HW - 0.12, zz, 2.0);
         const ck = M(new THREE.ConeGeometry(0.24, 1.1, 6, 1, true), ['#1a1638', '#5a2a3a', '#2a3a2a', '#3a2a5a'][i], { inkW: 0.4, side: THREE.DoubleSide }); ck.scale.set(1, 1, 0.45); put(ck, HW - 0.22, zz, 1.45, Math.PI / 2); const hood = M(new THREE.SphereGeometry(0.13, 8, 6), ['#1a1638', '#5a2a3a', '#2a3a2a', '#3a2a5a'][i], { ink: false }); hood.scale.set(1, 0.8, 0.6); put(hood, HW - 0.2, zz, 2.02); }
       for (let i = 0; i < 3; i++) { const bt = M(new THREE.BoxGeometry(0.28, 0.3, 0.12), '#2a2234', { inkW: 0.3 }); put(bt, HW - 0.3, 1.0 + i * 0.45, 0.15); }
       // herbs drying from the beams, and a wheel of candles over the table

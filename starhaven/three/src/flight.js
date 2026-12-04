@@ -74,7 +74,7 @@
         if (st.s >= LEN) end();
       };
       function end() { Fl.on = false; Fl.tick = null; p.flying = false; f.group.rotation.set(0, p.yaw, 0); S.gfx.camera.fov = S.T.camFov; S.gfx.camera.updateProjectionMatrix(); S.cam.mode = 'follow';
-        for (const q of objs) scene.remove(q); S.story.flightRings = st.rings; PATH = null; S.ui.goal(''); res(st.rings); }
+        for (const q of objs) scene.remove(q); PATH = null; S.ui.goal(''); res(st.rings); }
     });
   };
   Fl.tick = null;

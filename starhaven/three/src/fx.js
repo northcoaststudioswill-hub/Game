@@ -73,6 +73,7 @@
     return { m, who: null, t: 0, dur: 0 };
   }
   FX.warn = function (who, dur) { const r = rings.find(q => !q.who) || rings[0]; r.who = who; r.t = 0; r.dur = dur; r.m.visible = true; return r; };
+  FX.warnings = () => rings.filter(r => r.who && r.m.visible).map(r => ({ who: r.who, k: r.dur ? r.t / r.dur : 1 }));   // the warning rings on screen now (the blind test bots read these, as a player's eye does)
   FX.unwarn = function (who) { for (const r of rings) if (r.who === who) { r.who = null; r.m.visible = false; } };
 
   // ---- a white flash on whatever is struck: every lit part of it swaps to plain white for a few frames
@@ -84,7 +85,6 @@
 
   // ---- time: the world slows for a heartbeat, then eases back
   FX.slow = function (k, dur) { if (k < slowK || slowT <= 0) slowK = k; slowT = Math.max(slowT, dur); };
-  FX.timeScale = function () { return FX.scale; };
 
   // a shockwave: a ring of light flattened on the ground (or standing up, facing the camera), racing outward and fading
   const waves = []; let waveTex = null;

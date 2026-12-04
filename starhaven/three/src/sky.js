@@ -5,7 +5,6 @@
 // green and violet. Nothing here is solid; it is all scenery, tinted every frame by the hour.
 (function (S) {
   const K = S.sky = { sets: [] };
-  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   let cloudTex = null;
   function makeCloudTex() {   // a puffy cumulus: overlapping round lobes, lit from above, a soft violet underside
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');

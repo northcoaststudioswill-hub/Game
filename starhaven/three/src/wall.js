@@ -83,7 +83,7 @@
   W.ALLY = { garrick: { x: -9 }, iris: { x: 9 }, thane: { x: 2, z: -1.6 }, vesper: { x: -2, z: -1.6 } };
   const ally = id => A().npcs.find(n => n.id === id);
   W.allyTick = function (dt) {
-    const p = A().player, live = W.foes.filter(w => !w.dead && w.state !== 'shattered' && w.state !== 'climb');
+    const live = W.foes.filter(w => !w.dead && w.state !== 'shattered' && w.state !== 'climb');
     // Garrick: every few seconds, a shield-bash into the nearest one to him
     const g = ally('garrick'); W.gT = (W.gT == null ? 4 : W.gT) - dt;
     if (g && !g.hidden) { const home = V(WX + W.ALLY.garrick.x, Y, 0.6);
@@ -225,6 +225,7 @@
     if (w.state === 'climb') return; const R = w.g.userData.R; w.g.updateMatrixWorld(true); let low = Infinity;
     for (const n of ['flP', 'frP', 'blP', 'brP']) { R.P[n].getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.08 * w.g.scale.y); }
     R.J.jaw.g.getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.25 * w.g.scale.y);
+    R.J.chest.g.getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.95 * w.g.scale.y); R.J.head.g.getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.3 * w.g.scale.y);   // the bite drops the chest and head low: never into the road
     if (low < Y) R.body.position.y += (Y - low) / Math.max(0.1, w.g.scale.y);
   }
   W.onParry = function (w, p) { if (w.kind !== 'hound') return S.roofs.onParry(w, p); w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); w.parried = (w.parried || 0) + 1; S.story.event('houndParry'); };

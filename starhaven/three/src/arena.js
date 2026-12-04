@@ -98,7 +98,7 @@
   }
 
   // ---------------------------------------------------------------- starting and ending a fight
-  let where = null, againT = 0, mixedNext = 0;
+  let where = null, againT = 0;
   function setKit() { const F = S.flags, k = Ar.opts.kit; F.toldArrow = F.toldCounter = F.toldParry = 1; Object.assign(S.ash, { toldArmour: 1, toldDeflect: 1, toldGuard: 1 }); S.roofs.toldFar = 1; S.vault.toldShield = 1;   /* no lessons in the studio */
     F.armed = 1; F.canPaint = k !== 'c1' ? 1 : 0; F.dressed = k !== 'c1' ? 1 : 0; F.ranDark = k === 'full' ? 1 : 0; F.silver = k === 'full' ? 1 : 0; }
   function clearFoes() {
@@ -120,7 +120,7 @@
     p.vx = p.vz = 0; S.cam.mode = 'follow'; S.gfx.camera.up.set(0, 1, 0); S.cam.snapBehind();
   }
   Ar.start = function () {
-    hook(); const a = A(), p = a.player; Ar.on = true; ft = 0; log = []; marks = []; stats = fresh(); prev = null; chain = 0; lastHit = -9; perfect0 = a.perfect || 0; foes = []; paused = false; scale = 1; mixedNext = 0;
+    hook(); const a = A(), p = a.player; Ar.on = true; ft = 0; log = []; marks = []; stats = fresh(); prev = null; chain = 0; lastHit = -9; perfect0 = a.perfect || 0; foes = []; paused = false; scale = 1;
     clearFoes(); S.studioStart(); S.story.step = 'studio'; setKit();
     const ow = S.studio.api.wrenLook(); a.dressPlayer(ow);
     p.fig.group.visible = true; p.hidden = false; p.control = true; p.state = 'free'; p.hp = S.T.hearts; p.ink = S.T.inkMax; p.inv = 0;
@@ -130,7 +130,7 @@
   Ar.stop = function () {
     if (!Ar.on) return; clearFoes(); Ar.on = false; S.vault.active = false; S.vault.noFights = false; S.wall.active = false; A().player.fig.group.visible = false; showUI(false); S.studio.api.back();
   };
-  Ar.restart = function () { const keep = { log, marks, stats }; clearFoes(); place(); foes = []; spawn(); A().player.hp = S.T.hearts; note('start', 'Again'); };
+  Ar.restart = function () { clearFoes(); place(); foes = []; spawn(); A().player.hp = S.T.hearts; note('start', 'Again'); };
 
   // ---------------------------------------------------------------- time: slowed, stopped, stepped
   let paused = false, scale = 1, stepOne = false;

@@ -7,7 +7,7 @@
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   let aimEl = null, lockEl = null; window.addEventListener('DOMContentLoaded', () => { aimEl = document.getElementById('aim'); });
   const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
-  const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
+  const _d = v3(), _p = v3(), _l = v3(), _q = new THREE.Quaternion();
   let reticle;
   cam.init = function () {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#ffd27a'; g.lineWidth = 4;

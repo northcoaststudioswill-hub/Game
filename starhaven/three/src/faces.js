@@ -42,7 +42,7 @@
   F.draw = function (who, variant, bg) {
     const p = P[who], c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'); g0 = g;
     if (bg) bg(g, N);
-    const t = 0, cx = 62, cy = 58, jw = p.jaw, ch = p.chin, blink = variant === 'blink', talk = variant === 'talk';
+    const jw = p.jaw, ch = p.chin, blink = variant === 'blink', talk = variant === 'talk';
     // ---- the head's construction, at three-quarters, facing right (toward the words)
     const head = [[58, 18], [42, 24], [33, 40], [34, 58], [40 - (jw - 1) * 8, 72], [50 - (jw - 1) * 6, 82 * ch], [64, 89 * ch], [74, 86 * ch], [82 + (jw - 1) * 4, 76], [86, 62], [87, 46], [84, 30], [74, 20]];
     // hair behind the head
@@ -242,6 +242,5 @@
       g.strokeStyle = p.trim; g.lineWidth = 1.2; g.beginPath(); g.moveTo(46, 92); g.quadraticCurveTo(62, 112, 78, 92); g.stroke();
     },
   };
-  COSTUME.caelum = COSTUME.caelum; COSTUME.garrick = COSTUME.garrick;
   for (const id in P) if (!COSTUME[P[id].style]) COSTUME[P[id].style] = COSTUME.nessa;
 })(window.SH = window.SH || {});

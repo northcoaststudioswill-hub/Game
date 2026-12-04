@@ -5,7 +5,6 @@
   const A = S.audio = { on: true };
   let ac = null, master = null, wind = null, hum = null, sfxBus = null;
   A.setVolumes = function () { if (!ac) return; if (sfxBus) sfxBus.gain.value = S.settings.sfx; if (musGain) musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime, 0.2); };
-  A.setOn = function (on) { A.on = on; if (master) master.gain.value = on ? 0.7 : 0; };
   A.unlock = function () {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }

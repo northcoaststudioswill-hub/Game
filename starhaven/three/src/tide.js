@@ -106,7 +106,6 @@
     if (inZone(lx, z)) return false;
     return edgeOf(lx, z) > back(angOf(lx, z)) + 2;   // up the hillside only a little: then it is too steep
   };
-  Td.inBand = (x, z) => !Td.blocked(x, z);
   Td.onCurrent = (x, z) => onCurrent(x - TX, z);
   // the after: built the first time it is wanted
   Td.buildAfter = function () {
@@ -239,7 +238,7 @@
         S.world.box(TX - 120.5, z, 1.4, 1.6, 0, 2.6); }
       // bunting along the waterfront, lamp to lamp
       const pos = [], col = [], cc = new THREE.Color(), cols = ['#e86a6a', '#ffd050', '#6ab8e8', '#ffffff', '#c86ae8'];
-      for (let z = -56; z < 56; z += 14) { if (Math.abs(z) < 4 || Math.abs(z + 14) < 4) continue; const z1 = z + 14; for (let k = 0; k < 10; k++) { const u0 = k / 10, u1 = (k + 0.6) / 10, sag = u => 3.8 - Math.sin(u * Math.PI) * 0.8;
+      for (let z = -56; z < 56; z += 14) { if (Math.abs(z) < 4 || Math.abs(z + 14) < 4) continue; for (let k = 0; k < 10; k++) { const u0 = k / 10, u1 = (k + 0.6) / 10, sag = u => 3.8 - Math.sin(u * Math.PI) * 0.8;
           const a = [TX - 113.5, sag(u0), z + 14 * u0], b = [TX - 113.5, sag(u1), z + 14 * u1], c = [TX - 113.5, (sag(u0) + sag(u1)) / 2 - 0.5, z + 14 * (u0 + u1) / 2]; pos.push(...a, ...b, ...c); cc.set(cols[(k + z) % 5 < 0 ? 0 : (k + z) % 5]); for (let q = 0; q < 3; q++) col.push(cc.r, cc.g, cc.b); } }
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); scene.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
       // little boats in the canals, each with its pole
@@ -327,7 +326,7 @@
         const rows = []; for (let x = -186; x < -132; x += 2.4) rows.push([x, -82]); inst(new THREE.BoxGeometry(0.9, 0.5, 18), toon('#7aa848'), rows, ([x, z], i) => { ps.set(TX + x, 0.75, z); q.identity(); sc.set(1, 1 + (i % 3) * 0.15, 1); });
         const orch = []; for (let x = -184; x < -132; x += 6) for (const z of [72, 80, 88]) orch.push([x + (z % 3), z]); inst(new THREE.SphereGeometry(1.5, 8, 6), toon('#5e9a4a'), orch, ([x, z], i) => { ps.set(TX + x, 2.6, z); q.identity(); sc.set(1, 0.85, 1); });
         inst(new THREE.CylinderGeometry(0.16, 0.2, 1.6, 6), toon('#6a4a32'), orch, ([x, z]) => { ps.set(TX + x, 1.3, z); q.identity(); sc.set(1, 1, 1); });
-        const fru = inst(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: '#f0a040' }), orch.flatMap(([x, z]) => [[x + 0.9, z + 0.4], [x - 0.7, z - 0.6], [x + 0.2, z + 1.0]]), ([x, z]) => { ps.set(TX + x, 2.5, z); q.identity(); sc.set(1, 1, 1); }); }
+        inst(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: '#f0a040' }), orch.flatMap(([x, z]) => [[x + 0.9, z + 0.4], [x - 0.7, z - 0.6], [x + 0.2, z + 1.0]]), ([x, z]) => { ps.set(TX + x, 2.5, z); q.identity(); sc.set(1, 1, 1); }); }
       // surf: a band of foam along every shore, the bar and the shallows, breathing in and out
       { const pos = [], idx = []; const ring = (cx, cz, rf, n) => { const b0 = pos.length / 3; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, r = rf(a); for (const dr of [-0.2, -1.3]) pos.push(TX + cx + Math.cos(a) * (r + dr), WATER + 0.03, cz + Math.sin(a) * (r + dr)); if (i) { const k = b0 + i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } } };
         ring(0, 10, a => shoreR(a), 480); ring(BAR.x, BAR.z, () => BAR.r + 0.2, 60); for (const s2 of SHOALS) ring(s2[0], s2[1], () => 3.6, 24);

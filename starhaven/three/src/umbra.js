@@ -202,7 +202,7 @@
   // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
   U.glasslings = [];
   U.addGlasslings = function () {
-    const c = U.CELLS; for (let i = 0; i < 2; i++) { const g = new THREE.Group(); S.gfx.scene.add(g);
+    for (let i = 0; i < 2; i++) { const g = new THREE.Group(); S.gfx.scene.add(g);
       const body = M(new THREE.OctahedronGeometry(0.42, 0), '#140c24', { mat: glass({ flat: true }), inkCol: '#a080ff' }); body.scale.set(1, 0.6, 1.3); body.position.y = 0.4; g.add(body);
       for (let k = 0; k < 4; k++) { const l = M(new THREE.ConeGeometry(0.06, 0.6, 4), '#140c24', { mat: glass({ flat: true }), ink: false }); l.position.set((k % 2 ? 1 : -1) * 0.32, 0.2, (k < 2 ? 1 : -1) * 0.2); l.rotation.z = (k % 2 ? -1 : 1) * 2.4; g.add(l); }
       for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ff5a8a')); e.position.set(sd * 0.12, 0.5, 0.5); g.add(e); }
