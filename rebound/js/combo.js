@@ -24,7 +24,7 @@ export class Combo {
     const n = this.counts[name];
     this.list.push(n > 1 ? `${name}` : name);
     if (this.list.length > 14) this.list.splice(0, this.list.length - 14);
-    this.clock = 2.4;
+    this.clock = Math.max(this.clock, 2.4);
     this.running = null;
     this.onAdd?.(name, v);
     return v;

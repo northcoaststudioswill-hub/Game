@@ -24,6 +24,7 @@ import { School } from './school.js';
 import { Lightworks } from './lightworks.js';
 import { Grimlamp } from './boss.js';
 import { Docks } from './docks.js';
+import { HalfPipe } from './halfpipe.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -73,6 +74,7 @@ class Game {
     this.lux = new Lightworks(this); this.lux.build();
     this.boss = new Grimlamp(this); this.boss.build();
     this.docks = new Docks(this); this.docks.build();
+    this.halfpipe = new HalfPipe(this); this.halfpipe.build();
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -486,7 +488,7 @@ class Game {
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/3</b>Rivals beaten</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop

@@ -26,6 +26,7 @@ export const PIECES = {
   lamp: { name: 'Lamp Arch', r: 3.2, starter: 0 },
   container: { name: 'Container Kicker', r: 5, starter: 0 },
   neon: { name: 'Neon Rail', r: 3.4, starter: 0 },
+  spine: { name: 'Spine Ramp', r: 4.6, starter: 0 },
 };
 
 export class Playground {
@@ -172,6 +173,11 @@ export class Playground {
         // a long low rail made of glowing tube: red, green and blue sections
         addRail([V3(0, 0.55, -3.2), V3(0, 0.55, 3.2)], M.dark, 0.05);
         [0xff4050, 0x50ff70, 0x50a0ff].forEach((c, i) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2, 10), new THREE.MeshBasicMaterial({ color: c })); t.rotation.x = Math.PI / 2; t.position.set(0, 0.62, -2.1 + i * 2.1); grp.add(t); });
+        break;
+      }
+      case 'spine': {
+        // two quarter pipes back to back: their copings meet along the ridge
+        addRamp(0, -2.2, 3, 2.2, 0, 1.8, 0, 'quarter'); addRamp(0, 2.2, 3, 2.2, 0, 1.8, Math.PI, 'quarter');
         break;
       }
       case 'container': {

@@ -93,6 +93,30 @@ function gullyModel() { // seagull dock foreman: hi-vis vest, hard hat, clipboar
   return { g, head, helm };
 }
 
+function brambleModel() { // mountain goat vert skater: curled horns, knee pads, a board tucked under one arm
+  const g = new THREE.Group();
+  const fur = toon(0xe8dcc8), dark = toon(0x1a1220), horn = toon(0x8a6a4a), pad = toon(0x2f6fb8), deck = toon(0x3ad1a0), hoof = toon(0x4a3a30), pink = toon(0xf28aa8);
+  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 1.0, 0)); body.scale.set(0.95, 1.15, 1); g.add(body);
+  const head = new THREE.Group(); head.position.set(0, 1.78, 0.1); g.add(head);
+  const skull = ol(M(new THREE.SphereGeometry(0.32, 14, 10), fur, 0, 0, 0)); skull.scale.set(0.9, 1, 1.15); head.add(skull);
+  const muzzle = ol(M(new THREE.SphereGeometry(0.2, 12, 8), fur, 0, -0.12, 0.3), 0.02); muzzle.scale.set(0.9, 0.8, 1); head.add(muzzle);
+  head.add(M(new THREE.SphereGeometry(0.05, 6, 6), pink, 0, -0.06, 0.5));
+  const beard = M(new THREE.ConeGeometry(0.09, 0.3, 8), toon(0xc8bca8), 0, -0.38, 0.28); beard.rotation.x = Math.PI; head.add(beard);
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.055, 8, 6), dark, 0.15 * sx, 0.08, 0.27));
+    const h = ol(M(new THREE.TorusGeometry(0.17, 0.06, 8, 14, Math.PI * 1.3), horn, 0.2 * sx, 0.27, -0.1), 0.015); h.rotation.set(0, Math.PI / 2, 0.4 * sx); head.add(h);
+    const ear = ol(M(new THREE.SphereGeometry(0.12, 8, 6), fur, 0.36 * sx, 0.06, -0.05), 0.015); ear.scale.set(1, 0.45, 0.6); head.add(ear);
+    const arm = ol(M(new THREE.CapsuleGeometry(0.1, 0.45, 4, 8), fur, 0.55 * sx, 1.05, 0.05), 0.02); arm.rotation.z = 0.3 * sx; g.add(arm);
+    g.add(M(new THREE.CapsuleGeometry(0.11, 0.32, 4, 8), fur, 0.2 * sx, 0.32, 0));
+    g.add(M(new THREE.SphereGeometry(0.14, 10, 8), pad, 0.2 * sx, 0.45, 0.08)); // knee pads
+    g.add(M(new THREE.CylinderGeometry(0.11, 0.12, 0.1, 8), hoof, 0.2 * sx, 0.05, 0.02));
+  }
+  const board = ol(M(new THREE.BoxGeometry(0.34, 0.06, 1.2), deck, -0.66, 1.0, 0.1), 0.02); board.rotation.set(1.35, 0, 0.15); g.add(board);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head]);
+  return { g, head };
+}
+
 // a gate hoop: an orange ring with hazard-striped posts, facing east along the container line
 function gateModel() {
   const grp = new THREE.Group();
@@ -139,9 +163,25 @@ export const SESSIONS = [
     gates: [[-49, 3.4], [-35, 4.1], [-16, 6.7], [-8.5, 6.6], [8.5, 6.6], [26, 5.4], [49, 3.4]], gateZ: 114,
     reward: { bolts: 110, piece: 'container', pieceName: 'Container Kicker' },
   },
+  {
+    id: 'bramble', who: 'Bramble', name: 'Lip Service', area: 'The Big Half', at: [108.6, -2.5], probe: 2, face: Math.PI, r: 3, time: 50, lips: 4,
+    reward: { bolts: 120, piece: 'spine', pieceName: 'Spine Ramp' },
+  },
 ];
+export const LIP_NAMES = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
 
 const TALK = {
+  bramble: {
+    hi: [
+      ['Bramble', 'Maaa-hey. Up here the air is thin and the copings are thick. Welcome to The Big Half.'],
+      ['Bramble', 'Goats stand on edges. It\'s what we do. So: Lip Service. Stall on the coping, four DIFFERENT ways.'],
+      ['Bramble', 'Ride up a wall and hit LT right at the top. The stick picks the stall, A drops you back in. {t} seconds. Go.'],
+    ],
+    again: [['Bramble', 'Four different lip tricks, {t} seconds. Best so far: {best}. Maaa-ready?']],
+    win: (s) => [['Bramble', `${s.list.join(', ')}! ${s.left.toFixed(1)} seconds left. You've got hooves where your feet should be. Highest compliment.`]],
+    first: [['Bramble', 'Here: a SPINE RAMP for your lot. Two walls back to back. Air over the middle and land on the other side.']],
+    lose: (s) => [['Bramble', `${s.got} of 4. Try a different stick direction each time: centred, forward, back, left, right. Five to pick from.`]],
+  },
   dot: {
     hi: [
       ['Dot', 'Oh hey! New kid! Is that ball... riding YOU? Or are you riding IT? Don\'t answer. Mystery is cool.'],
@@ -201,7 +241,7 @@ export class Sessions {
 
   build() {
     const g = this.g, S = g.scene, W = g.world, E = g.entities;
-    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gully: gullyModel };
+    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gully: gullyModel, bramble: brambleModel };
     for (const q of SESSIONS) {
       const y = W.ground(q.at[0], q.at[1], q.probe, { normal: new THREE.Vector3() }).y;
       const m = models[q.id]();
@@ -213,6 +253,9 @@ export class Sessions {
     const dot = SESSIONS[0];
     const gq = SESSIONS.find((q) => q.gates);
     this.gates = gq.gates.map(([x, y], i) => { const m = gateModel(); m.grp.position.set(x, y, gq.gateZ); m.grp.visible = false; S.add(m.grp); return { i, x, y, z: gq.gateZ, ...m }; });
+    // lip tricks count for Lip Service
+    const prev = g.combo.onAdd;
+    g.combo.onAdd = (name, v) => { prev?.(name, v); this.onTrick(name); };
     this.letters = dot.letters.map(([ch, x, y, z]) => { const s = letterSprite(ch); s.position.set(x, y, z); s.visible = false; S.add(s); return { ch, s, p: V3(x, y, z), got: false }; });
   }
 
@@ -237,7 +280,7 @@ export class Sessions {
     if (q.letters) for (const l of this.letters) { l.got = false; l.s.visible = true; }
     if (q.gates) { this.gates.forEach((gt) => { gt.grp.visible = true; }); this.prevX = g.player.pos.x; }
     g.audio.playTrack('challenge');
-    g.hud.toast(`GO! ${q.name}: ${q.gates ? 'seven gates, west to east' : q.letters ? 'grab S-C-R-A-P' : q.gaps ? `land ${q.gaps} different gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
+    g.hud.toast(`GO! ${q.name}: ${q.lips ? `${q.lips} different lip tricks` : q.gates ? 'seven gates, west to east' : q.letters ? 'grab S-C-R-A-P' : q.gaps ? `land ${q.gaps} different gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
     if (g.player.mode === 'foot') g.player.tryForm('board');
     this.hud();
   }
@@ -245,7 +288,8 @@ export class Sessions {
     const a = this.active, g = this.g; if (!a) return;
     const q = a.q;
     let text, won;
-    if (q.gates) { text = `${a.got} / ${q.gates.length} gates`; won = a.got >= q.gates.length; }
+    if (q.lips) { text = `${a.got} / ${q.lips} lip tricks`; won = a.got >= q.lips; }
+    else if (q.gates) { text = `${a.got} / ${q.gates.length} gates`; won = a.got >= q.gates.length; }
     else if (q.letters) { text = this.letters.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= 5; }
     else if (q.gaps) { text = `${a.got} / ${q.gaps} gaps`; won = a.got >= q.gaps; }
     else { const live = Math.max(a.best, g.combo.active ? g.combo.score : 0); text = `${Math.round(live).toLocaleString()} / ${q.goal.toLocaleString()}`; won = a.best >= q.goal; }
@@ -256,6 +300,12 @@ export class Sessions {
     a.list.push(name); a.got = a.list.length;
     this.g.hud.toast(`${a.got}/${a.q.gaps}: ${name}`, 'good');
     if (a.got >= a.q.gaps) this.end(true);
+  }
+  onTrick(name) {
+    const a = this.active; if (!a || !a.q.lips || !LIP_NAMES.includes(name) || a.list.includes(name)) return;
+    a.list.push(name); a.got = a.list.length;
+    this.g.hud.toast(`${a.got}/${a.q.lips}: ${name}`, 'good');
+    if (a.got >= a.q.lips) this.end(true);
   }
   onBank(score) {
     const a = this.active; if (!a || !a.q.goal) return;
@@ -269,6 +319,7 @@ export class Sessions {
     const r = this.rivals;
     if (r.dot) { r.dot.m.tail.rotation.y = Math.sin(t * 3) * 0.4; r.dot.m.head.position.y = 1.75 + Math.abs(Math.sin(t * 5)) * 0.04; }
     if (r.vex) { r.vex.m.head.rotation.z = Math.sin(t * 1.3) > 0.7 ? 0.35 : 0; r.vex.m.tail.rotation.y = Math.sin(t * 2) * 0.2; }
+    if (r.bramble) { r.bramble.m.head.rotation.z = Math.sin(t * 1.1) * 0.12; r.bramble.m.head.rotation.x = Math.sin(t * 2.3) > 0.85 ? -0.25 : 0; }
     if (r.gully) { r.gully.m.head.rotation.y = Math.sin(t * 0.9) > 0.6 ? 0.5 : Math.sin(t * 0.7) < -0.8 ? -0.5 : 0; }
     if (r.penny) { r.penny.m.lamp.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.6 : 0.3; r.penny.g.position.y = r.penny.p.y + Math.sin(t * 2.2) * 0.04; }
     const a = this.active;

@@ -1,6 +1,7 @@
 // City Goals: skate-and-platform objectives for replay value. Each pays out
 // bolts; finishing all of them unlocks the "Goal Getter" gold hoodie.
 // Progress lives in the save. Shown in Pause → City Goals.
+const LIPS = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaster', 'Handplant'];
 const GRIND_NAMES = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
 
 export const GOALS = [
@@ -16,6 +17,8 @@ export const GOALS = [
   { id: 'boing3', name: 'Super Boing 3 times in one combo', reward: 70 },
   { id: 'crates8', name: 'Smash 8 crates', reward: 50, count: 8 },
   { id: 'crane', name: 'Goo-swing from the dock crane\'s hook while it moves', reward: 60, at: [0, 114] },
+  { id: 'lip3', name: 'Pull 3 different lip tricks in one combo', reward: 80 },
+  { id: 'plant2', name: 'Wallplant twice in one combo', reward: 60 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
 
@@ -62,6 +65,8 @@ export class Goals {
     if (GRIND_NAMES.filter((n) => c[n]).length >= 4) this.complete('grinds4');
     if ((c.Wallride || 0) >= 3) this.complete('wall3');
     if ((c['Super Boing'] || 0) >= 3) this.complete('boing3');
+    if (LIPS.filter((n) => c[n]).length >= 3) this.complete('lip3');
+    if ((c.Wallplant || 0) >= 2) this.complete('plant2');
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');

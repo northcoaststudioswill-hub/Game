@@ -1,0 +1,68 @@
+// The Big Half with the pad: a vert line builds height by pumping and grabs the tape over the east
+// coping; dropping in from a deck rides clean; Bramble's Lip Service played for real (talk, four
+// different lip tricks pulled on the copings mid-line); the Spine Ramp reward places and launches;
+// the lip-trick and wallplant City Goals; rivals counted out of five.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,S=g.sessions,C=g.combo,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.1); };
+const W=g.world, HP={x:108.6,z:-17};
+// 1. the pipe: two tall true quarters facing each other
+const walls=W.colliders.filter(c=>c.type==='ramp'&&c.profile==='quarter'&&Math.abs(c.z-HP.z)<1&&c.x>100&&c.x<117);
+ok(walls.length===2 && walls.every(c=>Math.abs(c.y1-3.6)<0.01), `two 3.6 m quarter walls (${walls.length})`);
+ok(W.rails.filter(r=>r.name==='Coping'&&r.points[0].x>101&&r.points[0].x<116&&r.points[0].z<0&&r.points[0].z>-30).length===2, 'both copings grind');
+// 2. a sprint line pumps: each clean vert landing builds speed until the airs top out above the coping
+T.place(HP.x,0.05,HP.z,Math.PI/2,'board',[10,0,0]); P.state='ground';
+const tape=g.entities.tapes.find(t=>t.name==='Big Half Air'); tape.got=false; tape.m.visible=true;
+let peaks=[], prevVy=0, bails=0;
+for (let i=0;i<60*12;i++){ T.frame({rt:1}); if(prevVy>0 && P.vel.y<=0 && P.state==='air') peaks.push(+P.pos.y.toFixed(1)); prevVy=P.vel.y; if(P.state==='bail') bails++; if(i===300) T.snap('bighalf-line'); }
+ok(peaks.length>=6 && peaks[peaks.length-1]>peaks[0]+1.2 && bails===0, `pumping builds height (${peaks.join(', ')}; bails ${bails})`);
+ok(Math.max(...peaks)>5.3 && Math.max(...peaks)<6.6, `top airs reach ${Math.max(...peaks)} m (coping 3.6)`);
+ok(tape.got, 'the Big Half Air tape is grabbed on the line');
+// 3. dropping in from the west deck rolls in clean
+T.place(101,3.65,HP.z,Math.PI/2,'board',[4,0,0]); P.state='ground';
+let din=false, dbail=false; for(let i=0;i<120;i++){ T.frame({}); if(P.state==='bail') dbail=true; if(P.pos.y<0.3 && P.state==='ground') din=true; }
+ok(din && !dbail, `drop in from the deck without bailing (state ${P.state})`);
+// 4. Bramble's Lip Service: talk, then four different lip tricks pulled from a real vert line
+S.s.bramble={done:false,best:null}; delete g.goals.done.lip3;
+ok(!!S.rivals.bramble, 'Bramble waits at the mouth of the pipe');
+T.place(108.6,0.05,-0.6,Math.PI,'foot'); P.state='ground'; T.run(0.3);
+ok(g.prompts.some(p=>p.label.includes('Bramble')), `"Talk to Bramble" prompt (${g.prompts.map(p=>p.label)})`);
+press('Y'); ok(!!g.dlg, 'Y talks to Bramble'); await finish();
+ok(S.active && S.active.q.id==='bramble', `Lip Service starts (${S.active?.q.id})`);
+T.place(HP.x,0.05,HP.z,Math.PI/2,'board',[12,0,0]); P.state='ground';
+const sticks=[{},{ly:-1},{ly:1},{lx:1},{lx:-1}]; let si=0, lips=[], lipWait=0;
+for (let i=0;i<60*48 && S.active;i++){
+  if (P.state==='lip') { lipWait++; T.frame({lx:-P.balance*1.6}); if(lipWait===18){ press('A',4); lipWait=0; } continue; }
+  const want = P.state==='air' && P.vertAir && P.vel.y>0 && P.pos.y>3.0 && peaks.length && i>200;
+  if (want) { const st=sticks[si%sticks.length]; T.set('LT',true); T.frame({...st,rt:1}); T.set('LT',false); if(P.state==='lip'){ lips.push(P.lip.name); si++; if(si===1) T.snap('bighalf-lip'); } continue; }
+  T.frame({rt:1});
+}
+ok(S.s.bramble.done && !S.active, `four different lip tricks win Lip Service (${lips.join(', ')})`);
+await finish();
+ok(g.playground.inv.spine>=1, `reward: a Spine Ramp for the Playground (${g.playground.inv.spine})`);
+ok(g.goals.done.lip3, 'City Goal: 3 different lip tricks in one combo');
+// 5. the Spine Ramp places in the Playground and launches you over the ridge
+const placed=g.playground.place('spine',-93,73,0,true);
+const sp=W.colliders.filter(c=>c.type==='ramp'&&c.profile==='quarter'&&Math.hypot(c.x+93,c.z-73)<2.5);
+ok(sp.length===2, `the spine places as two back-to-back quarters (${sp.length})`);
+T.place(-93,0.05,63,0,'board',[0,0,11]); P.state='ground';
+let over=false, sbail=false, smax=0; for(let i=0;i<150;i++){ T.frame({}); smax=Math.max(smax,P.pos.y); if(P.pos.z>76 && P.state==='ground') over=true; if(P.state==='bail') sbail=true; }
+ok(over && !sbail && smax>1.8, `rolled over the spine and down the far side (max y ${smax.toFixed(1)})`);
+// 6. two wallplants in one combo
+delete g.goals.done.plant2; C.fail?.();
+const wall=W.colliders.find(c=>c.enabled&&c.type==='box'&&c.y1-c.y0>3.5&&c.hx>3&&Math.abs(c.yaw)<0.01&&c.y0<0.2&&Math.abs(c.z+128)<1);
+for (let k=0;k<2;k++){
+  const wx=wall.x+20*k, wz=wall.z+wall.hz+2.2;
+  T.place(wx,1.3,wz,Math.PI,'board',[0,1,-9]); P.state='air';
+  for (let f=0;f<40;f++){ if(P.hit?.hits) T.set('A',true); T.frame({}); T.set('A',false); if((C.counts.Wallplant||0)>k) break; }
+  for (let f=0;f<20;f++) T.frame({});
+}
+ok(g.goals.done.plant2, `City Goal: two wallplants in one combo (${C.counts.Wallplant||0})`);
+// 7. the stats screen counts rivals out of five
+g.renderStyle?.(); const rec=document.querySelector('#records')?.textContent||'';
+ok(S.list.length===5 && !/\/3Rivals/.test(rec), `five rivals (records: "${(rec.match(/\d+\/\d+Rivals/)||[''])[0]}")`);
+return out;
+})();

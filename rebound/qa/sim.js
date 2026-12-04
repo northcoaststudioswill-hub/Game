@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
        return log;
      },
      // camera looks along yaw, so stick-up (ly=-1) moves along yaw
-     place(x,y,z,yaw,mode='foot',vel=[0,0,0]) { const P=g.player; P.setMode(mode, true); P.pos.set(x,y,z); P.yaw=yaw; P.vel.set(...vel); P.state='air'; P.normal.set(0,1,0); P.groundCol=null; P.vertAir=false; P.special=null; g.camRig.yaw=yaw; g.camRig.snap(P); g.camRig.yaw=yaw; },
+     place(x,y,z,yaw,mode='foot',vel=[0,0,0]) { const P=g.player; P.setMode(mode, true); P.pos.set(x,y,z); P.yaw=yaw; P.vel.set(...vel); P.state='air'; P.normal.set(0,1,0); P.groundCol=null; P.vertAir=false; P.special=null; P.pumpT=0; g.camRig.yaw=yaw; g.camRig.snap(P); g.camRig.yaw=yaw; },
    };
  });
  const tests = JSON.parse(process.argv[2]);

@@ -25,8 +25,8 @@ there are no asset files.
 
 ## Status (Dec 4 2026)
 
-- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus four rival sessions,
-  21 gaps, the Deep End pool, Skate School, the Playground and replay/photo mode.
+- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus five rival sessions,
+  23 gaps, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -37,6 +37,10 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: The Big Half**, a 3.6 m vert half-pipe east of the construction site, with Bramble's Lip Service
+  (the fifth rival), a ninth tape above the east coping and two new City Goals. Clean vert landings now
+  pump (build speed), and combos keep going through ramps, so a vert line chains wall to wall. Bot-tested
+  (`qa/bots/bighalf.txt`), not yet played by a person; the pump and combo-clock numbers are first guesses.
 - **New: lip tricks and the wallplant.** Five coping stalls on any quarter pipe (LT at the lip) and a
   wall kick-off (A as you hit a wall). Checked by `bots/lip.txt` only, not on a real controller.
 - **New: Sticky form** (Moxie's fourth form). Unlocks after the Galleria recovery; older saves past that
@@ -56,7 +60,7 @@ there are no asset files.
 - **New: the Container Docks** (a new district on the south edge): a line of shipping containers to skate,
   a tower to climb for the eighth tape, and a rolling gantry crane whose hook Sticky can swing from while it
   moves. Two new gaps and a new City Goal. Bot-tested (`qa/bots/docks.txt`), not yet played by a person.
-- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Skate School step 6
+- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Bramble's Lip Service (50 s), Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
@@ -86,7 +90,9 @@ there are no asset files.
    Then Grimlamp in the dirt lot south of the construction site: Heavy, Sticky and Crystal in turn.
    Any time: the Container Docks on the south edge (board the container line, swing from the moving crane).
    Then the four rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria,
-   Gully's Gate Run at the docks.
+   Gully's Gate Run at the docks, Bramble's Lip Service at The Big Half.
+   Any time: The Big Half (east of the construction site): hold RT on the flat bottom and keep landing clean
+   to pump higher; LT at the top of a wall for a lip trick.
 5. Pause → **Replay & photo** after a good line.
 
 **What we most want to hear**
@@ -214,6 +220,14 @@ and a fenced Playground lot.
   right = Handplant. Hold it on a balance meter (it gets harder the longer you stall), and press A to drop
   back in with the combo still going. Lose the balance and you bail; after 3.5 s Kip drops in on his own.
   Works on every quarter pipe and pool wall.
+- Pumping: a clean landing back into a vert wall gives a short push of speed (up to 18 m/s), so airs in a
+  half-pipe build from just over the coping to about 2.4 m above it. The push only works on ramps. On the board, the combo clock drains at
+  half speed on ramps and for 0.6 s after leaving one, and a clean vert landing tops it up, so a vert line
+  chains wall to wall. Before this, crossing the flat bottom of a half-pipe always ended the combo.
+- The Big Half: a 3.6 m half-pipe on the dirt strip east of the construction site (map: BIG HALF). Two true
+  quarter walls with grindable copings, a 6 m flat bottom, decks on both sides with a roll-up ramp and a
+  deck rail each, floodlights and a sign. Bolts run along the flat bottom and over both copings, and the
+  ninth tape, Big Half Air, floats over the east coping: you need a pumped line to reach it.
 - Wallplant: on the board in the air, press A as you hit a flat wall to kick off it (250 points, about
   an ollie's height). Pressing A a moment after contact still counts.
 
@@ -344,10 +358,13 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
   along the boxes, over both gaps and down the far side. The next hoop glows; a hoop only counts heading
   east through it, so a missed one means going back. Reward: Container Kicker, a container with a kicker
   ramp up to its roof and grindable top edges.
+- **Bramble** (mouth of The Big Half) · **Lip Service**, 50 s: a mountain-goat vert skater with knee pads.
+  Pull four different lip tricks on the copings (LT at the top of a wall; the stick picks which one).
+  Reward: Spine Ramp, two quarter pipes back to back to air over.
 
 Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
 then at The Deep End until its three gaps are found.
-Pause → City Goals lists all four with best results, and Records counts rivals beaten.
+Pause → City Goals lists all five with best results, and Records counts rivals beaten.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
@@ -391,6 +408,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
+| `halfpipe.js` | The Big Half: walls, decks, roll-up ramps, deck rails, floodlights and sign |
 | `neon.js` | The Neon Test Bench inside the Lightworks: filter wheel, coloured beam tracing, sliding mirror, tubes, LUX sign, save |
 | `lightworks.js` | LUX Lightworks: the yard and factory, Flicker, beam tracing (gem, mirror, photocells), shutter, prize, save |
 | `input.js` | Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, device detection, KBM rejection, UI navigation events |
@@ -482,6 +500,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/crystal.txt` | Crystal and LUX Lightworks with the pad: RB cycle skips Crystal while locked; Y talks to Flicker and the dialogue unlocks it; RB reaches it and the ball turns faceted; holding A glides from 14 m and lands whole, and scores; the same drop without gliding shatters; riding into the beam bends it and lights the first photocell; LT stands still and turns finely; four mirror turns light the second; aiming through the slot lights the third; the shutter rises; walking in collects the gantry; a placed gantry adds two hooks Sticky swings from, and removing it takes them away; progress survives save and load | 23 checks pass. Found and fixed while building it: the slot was 0.7 m and the true line to the far photocell clipped its edge, so it is now 1 m and centred on that line; a glide from a standing drop scored nothing because it only fed an already-running combo; the factory floor z-fought a street decal. |
 | `bots/boss.txt` | Grimlamp with the pad: asleep until the Lightworks runs, then the objective points at it and walking in wakes it; the camera pulls back; stepping out from under a stomp and jumping the shockwave takes no damage, standing still does; a ground pound clangs, two meteor slams on the stuck foot crack both feet and it kneels; Sticky climbs its back and Y yanks the fuse; Crystal facing the eye reflects the beam into three overloads; it falls apart, its colliders go, the Lamp Arch is awarded, places and grinds; the camera settles; the objective moves on; leaving mid-fight resets it; a save past the fuse resumes at round 3; an unclimbed kneel ends after 15 s | 25 checks, all passing on 7 runs in a row of the final bot (the stomp timing is partly random, so it was run repeatedly). Found and fixed while building it: Grimlamp turned to face Kip so its feet kept stepping and were rarely planted long enough to slam, so a stomped foot now sticks for 2.5 s; its second stomp used the already-cracked foot and gave no opening; the camera framed only its feet up close, so it pulls back and looks up near the boss. The bot itself takes spare hearts after the damage checks, so a stray hit doesn't reset the fight it is checking. |
 | `bots/docks.txt` | The Container Docks with the pad: the board rides up the loading ramp and tilted container onto the two-high stack, ollies the 5 m Container Gap (logged), grinds a Container Edge, takes the Stack Dive (logged); Sticky climbs the tower for the eighth tape; a Sticky swing from the crane hook follows the moving crane and completes its City Goal; the rolling crane legs push Kip aside, never through him; the tracker points at the docks once the Deep End is done | 11 checks pass. Built and checked with screenshots: the first container colours came out muddy (the metal texture darkened them), so they use a light ribbed texture now; the map's Lightworks label was moved because Flicker's name covered it. |
+| `bots/bighalf.txt` | The Big Half with the pad: two 3.6 m quarter walls with grindable copings; a sprint line pumps from 4.0 m to 6.0 m peaks with no bails and grabs the Big Half Air tape; dropping in from a deck rides clean; Bramble's prompt, talk and start; four different lip tricks pulled from a real vert line win Lip Service; the Spine Ramp is awarded, places as two back-to-back quarters and rolls over; the 3-lip-trick and two-wallplant City Goals complete; Records counts rivals out of five | 17 checks pass. Found from the bot: without pumping every air topped out at 4.3 m whatever you did, so clean vert landings now push speed. Crossing the flat bottom always ended the combo (and every combo trick reset the clock down to 2.4 s even if it was higher), so lip tricks could never chain; ramps now drain the clock at half speed and the clock is never cut. The fast riders left the walls just below vertical and lost the vert air assist, so tall quarters (2.4 m+) count as vert a little earlier. The first spine was too steep to roll over (it launched straight up and back); it is gentler now. |
 | `bots/gully.txt` | Gully's Gate Run with the pad: Gully stands by the docks sign, Y talks and starts the run, the hoops appear; standing still, the clock runs out and they go away; a board run up the line through all seven hoops in order inside 20 s; the Container Kicker is awarded; jumping ahead past a later hoop doesn't count it; the kicker carries the board onto the container roof and its edge grinds | 10 checks pass. Tuning from the bot: the run was first 32 s and the bot finished with 24 s spare, so it is 20 s (the bot leaves about 12 s, a first guess for people); the kicker first rose 2.6 m in 2.4 m and the board couldn't climb it, so it is twice as long. |
 | `bots/lip.txt` | Lip tricks and the wallplant with the pad: ride the plaza quarter pipe, LT at the coping stalls on it, the stall keeps scoring while balanced, A drops back in and rolls away without a bail, each stick direction picks its trick, shoving the balance off bails, LT away from a quarter pipe does nothing, and A against a wall in the air kicks off it | 12 checks pass. Found that the stall was being overwritten the same frame by the normal landing check (Kip landed on the deck behind the coping), so the stall now skips that step. The plaza quarter pipe rarely gives a true vert air, so lip tricks work from any air off a quarter pipe, not only vert air. `bots/pool.txt` was out of date: its objective check didn't mark the Lightworks, Grimlamp and Neon objectives done; fixed. |
 | `bots/neon.txt` | The Neon Test Bench with the pad: dark until the shutter opens; Y at the wheel cycles red, green, blue, clear; the red tube ignores a green beam; red lights from a straight shot; green from the top of the beam turning east; the crates block a direct blue shot; aiming at the sliding mirror lights blue once it lines up; the LUX sign lights; the Neon Rail is awarded and grinds; progress survives save and load | 12 checks pass. Found from the screenshots: the LUX sign read "XUL" from inside the room, so its letters were reversed. |

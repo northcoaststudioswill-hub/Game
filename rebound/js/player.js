@@ -32,6 +32,7 @@ const FLIPS = {
 };
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
+const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
 // lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
 const LIPS = {
   none: { name: 'Axle Stall', pts: 400, kind: 'axle', yaw: Math.PI / 2, tilt: 0 },
@@ -100,7 +101,7 @@ export class Player {
   }
 
   respawn() {
-    this.pos.copy(this.checkpoint); this.vel.set(0, 0, 0); this.yaw = this.checkYaw;
+    this.pos.copy(this.checkpoint); this.vel.set(0, 0, 0); this.yaw = this.checkYaw; this.pumpT = 0;
     this.state = 'air'; this.setMode('foot', true); this.hearts = this.maxHearts; this.invuln = 1.5;
     this.combo.fail();
     this.mox.state = 'follow'; this.mox.pos.copy(this.pos).add(new THREE.Vector3(1.5, 1, 0)); this.mox.vel.set(0, 0, 0);
@@ -227,7 +228,9 @@ export class Player {
     if (this.pos.y < -25) this.respawn();
     // combo clock
     let drain = 0;
-    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
+    // on the board, transitions (and the flat just past one) drain slower: a vert line can chain wall to wall
+    if (this.groundCol?.type === 'ramp') this.rampT = 0; else this.rampT = (this.rampT ?? 9) + dt;
+    if (this.state === 'ground') drain = this.mode === 'board' ? (this.rampT < 0.6 ? 2.0 : 4.2) : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
     this.combo.tick(dt, drain);
     this.animate(dt);
@@ -384,6 +387,12 @@ export class Player {
       } else this.pushing = Math.max(0, (this.pushing || 0) - dt * 3);
       // rolling resistance + slopes
       const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
+      // pump: a clean vert landing drives speed through the transition, so a vert line can build height
+      if (this.pumpT > 0) {
+        this.pumpT -= dt;
+        const v = this.vel, sp = v.length();
+        if (this.groundCol?.type === 'ramp' && sp > 1 && sp < PUMP_MAX) { const k = 1 + PUMP_ACC * dt / sp; v.x *= k; v.y *= k; v.z *= k; }
+      }
       this.applySlope(dt, 1.0);
       // fakie: if rolling backwards fast, flip heading (switch stance)
       if (along < -2 && wl < 0.2) { this.yaw = wrapAngle(this.yaw + Math.PI); }
@@ -594,7 +603,7 @@ export class Player {
     this.yaw = Math.atan2(-up.x, -up.z);
     this.state = 'air'; this.airT = 0; this.peakY = this.pos.y; this.spinAcc = 0; this.flipsThisAir = 0; this.vertAir = false;
     this.combo.add(this.lip.kind === 'rock' ? 'Rock and Roll' : 'Drop In', 80, 0);
-    this.combo.clock = Math.max(this.combo.clock, 2.4);
+    this.combo.clock = Math.max(this.combo.clock, 3.4);
     this.lipPopT = 0; this.g.audio.ollie();
   }
 
@@ -722,7 +731,9 @@ export class Player {
 
   leaveGround() {
     if (this.state === 'manual') this.endManual();
-    const wasSteep = this.normal.y < 0.45;
+    // steep enough to count as vert: true vert, or high on a tall quarter (fast riders leave those a bit early)
+    const gq = this.groundCol, tall = gq && gq.type === 'ramp' && gq.profile === 'quarter' && gq.y1 - gq.y0 >= 2.4;
+    const wasSteep = this.normal.y < (tall ? 0.6 : 0.45);
     this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
     this.vertAir = false;
@@ -823,7 +834,7 @@ export class Player {
       if (air > 1.3) this.combo.add('Big Air', Math.round(air * 120));
       if (this.combo.active && this.combo.list.length > 1) { this.combo.add('Clean Landing', 50, 0); }
       this.landT = 0; this.landK = clamp(impact / 9, 0.35, 1);
-      if (this.vertAir) this.revertWin = 0.45;
+      if (this.vertAir) { this.revertWin = 0.45; this.pumpT = 0.7; if (this.combo.active) this.combo.clock = Math.max(this.combo.clock, 3.0); }
       // buffered manual catch
       if (this.input.pressed('manual', 0.3)) { this.input.consume('manual'); this.startManual(); }
       this.g.audio.ollie();
