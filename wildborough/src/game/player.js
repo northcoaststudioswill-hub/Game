@@ -1,0 +1,197 @@
+// Player controller: responsive arcade movement with anticipation, coyote time, swimming, gliding,
+// carrying, vehicle seats, interaction prompts and per-player camera.
+import * as THREE from 'three';
+import { createCharacter, holdProp } from '../gen/character.js';
+import { createProp } from '../gen/props.js';
+import { Animator } from '../anim/animator.js';
+import { CameraRig } from './camera.js';
+import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/util.js';
+import { EQUIPMENT } from '../data/items.js';
+
+const GRAV = 22, JUMP_V = 6.4;
+export class Player {
+  constructor(game, slot, def, record, source) {
+    this.game = game; this.slot = slot; this.def = def; this.rec = record; this.source = source;
+    this.ch = createCharacter(def); this.anim = new Animator(this.ch);
+    game.scene.add(this.ch.root);
+    this.rig = new CameraRig();
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = record.yaw || 0;
+    this.loc = 'world'; this.grounded = true; this.coyote = 0; this.windup = -1; this.airT = 0; this.maxFallY = 0;
+    this.mode = 'foot'; // foot | swim | glide | vehicle | ko
+    this.vehicle = null; this.carry = null; this.prompt = null; this.menuOpen = false; this.dialog = null;
+    this.input = { mx: 0, my: 0, lx: 0, ly: 0, held: {}, pressed: {} };
+    this.koT = 0; this.invuln = 0; this.checkpoint = null; this.speed = 0; this.toolCooldown = 0;
+    this.equipProps = {};
+  }
+  get name() { return this.def.name.split(' ')[0]; }
+  focusPoint() { return new THREE.Vector3(this.pos.x, this.pos.y + (this.mode === 'vehicle' ? 1.6 : 1.45), this.pos.z); }
+  equipped() { const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive); return list[this.rec.equip % Math.max(1, list.length)] || null; }
+  hasItem(id, n = 1) { return (this.rec.inv[id] || 0) >= n; }
+  give(id, n = 1) { this.rec.inv[id] = (this.rec.inv[id] || 0) + n; if (this.rec.inv[id] <= 0) delete this.rec.inv[id]; }
+  teleport(x, y, z, loc = 'world', yaw) {
+    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.loc = loc; if (yaw !== undefined) this.yaw = yaw;
+    this.rig.first = true; this.rig.yaw = this.yaw + Math.PI; this.anim.snap = true; this.mode = 'foot';
+  }
+  showHeld() {
+    const want = this.carry ? 'cargoBox' : this.mode === 'glide' ? 'glider' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
+    if (this.heldType === want) return;
+    this.heldType = want;
+    if (!want) { holdProp(this.ch, null); return; }
+    const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want === 'cargoBox' ? 'cargoBox' : want, {}));
+    if (want === 'cargoBox') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
+    else if (want === 'glider') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, this.ch.dims.torsoL * 0.58 + 0.95, 0); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
+    else holdProp(this.ch, prop, 'R');
+  }
+
+  update(dt) {
+    const g = this.game, s = this.input, world = g.world;
+    const controlRig = g.views.controlRig(this);
+    this.toolCooldown -= dt; this.invuln -= dt;
+    this.uiGrace = (this.uiGrace || 0) - dt;
+    const frozen = this.menuOpen || !!this.dialog || g.cutscene || this.uiGrace > 0;
+    const mx = frozen ? 0 : s.mx, my = frozen ? 0 : s.my;
+    const pressed = frozen ? {} : s.pressed, held = frozen ? {} : s.held;
+
+    if (this.mode === 'vehicle') return this.updateSeated(dt, s, frozen);
+    if (this.mode === 'ko') {
+      this.koT -= dt; this.vel.set(0, 0, 0);
+      this.anim.update(dt, { state: 'ko' });
+      this.ch.face.expression = 'sleepy';
+      if (this.koT <= 0) { this.mode = 'foot'; this.rec.health = this.rec.maxHealth; this.ch.face.expression = 'neutral'; if (this.checkpoint) this.teleport(...this.checkpoint); g.toast(this, 'Back on your feet.'); }
+      this.place(); return;
+    }
+    // ---- desired horizontal velocity, camera relative
+    const f = controlRig.forward();
+    const rx = -f.z, rz = f.x;
+    let wx = rx * mx + f.x * my, wz = rz * mx + f.z * my;
+    const mag = Math.min(1, Math.hypot(wx, wz));
+    const indoor = this.loc !== 'world';
+    let top = mag < 0.55 ? lerp(0, 2.0, mag / 0.55) : lerp(2.0, 4.7, (mag - 0.55) / 0.45);
+    if (held.run && mag > 0.3 && !this.carry) top = 7.2;
+    if (this.carry) top = Math.min(top, 3.4);
+    if (indoor) top = Math.min(top, 4.0);
+    if (this.mode === 'swim') top = Math.min(top, 2.6) * (held.run ? 1.3 : 1);
+    if (this.mode === 'glide') top = 8.5;
+    const dir = mag > 0.01 ? [wx / mag, wz / mag] : [0, 0];
+    const accel = this.grounded || this.mode === 'swim' ? 16 : this.mode === 'glide' ? 3 : 5;
+    let tx = dir[0] * top * (mag > 0.01 ? 1 : 0), tz = dir[1] * top * (mag > 0.01 ? 1 : 0);
+    if (this.mode === 'glide' && mag < 0.01) { tx = Math.sin(this.yaw) * 7; tz = Math.cos(this.yaw) * 7; }
+    if (this.windup > 0) { tx *= 0.3; tz *= 0.3; }
+    this.vel.x = damp(this.vel.x, tx, accel, dt); this.vel.z = damp(this.vel.z, tz, accel, dt);
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    const prevYaw = this.yaw;
+    if (hs > 0.3 && this.mode !== 'glide') this.yaw = dampAngle(this.yaw, Math.atan2(this.vel.x, this.vel.z), this.grounded ? 12 : 5, dt);
+    else if (this.mode === 'glide' && mag > 0.01) this.yaw = dampAngle(this.yaw, Math.atan2(tx, tz), 2.5, dt);
+    const turn = wrapAngle(this.yaw - prevYaw) / Math.max(dt, 1e-4);
+
+    // ---- vertical
+    this.coyote -= dt;
+    if (this.grounded) this.coyote = 0.12;
+    if (pressed.jump && this.mode === 'foot' && this.coyote > 0 && !this.carry && this.windup < 0) { this.windup = 0.07; }
+    if (this.windup > 0) { this.windup -= dt; if (this.windup <= 0) { this.vel.y = JUMP_V; this.grounded = false; this.coyote = 0; this.windup = -1; g.audio.sfx('jump', this.pos); } }
+    const hasGlider = this.rec.equipment.includes('glider');
+    if (this.mode === 'foot' && !this.grounded && hasGlider && pressed.jump && this.vel.y < 1.5 && this.airT > 0.2) { this.mode = 'glide'; g.audio.sfx('whoosh', this.pos); }
+    if (this.mode === 'glide') { if (!held.jump || this.grounded) this.mode = 'foot'; else this.vel.y = Math.max(this.vel.y - GRAV * 0.15 * dt, -1.7); }
+    if (this.mode !== 'swim' && this.mode !== 'glide') this.vel.y -= GRAV * dt;
+    // ---- integrate & collide
+    const p = this.pos;
+    p.x += this.vel.x * dt; p.z += this.vel.z * dt; p.y += this.vel.y * dt;
+    if (this.loc === 'world') { p.x = clamp(p.x, -246, 246); p.z = clamp(p.z, -246, 246); }
+    world.col.resolve(p, 0.36, p.y, 1.7, this.loc);
+    if (g.colliderHook) g.colliderHook(this);
+    const ground = g.groundAt(p.x, p.z, p.y, this.loc);
+    const waterDepth = this.loc === 'world' ? -world.height(p.x, p.z) : 0;
+    const wasGrounded = this.grounded;
+    if (this.loc === 'world' && waterDepth > 1.15 && p.y < -0.85) {
+      if (this.mode !== 'swim') { this.mode = 'swim'; g.audio.sfx('splash', p); if (this.carry) this.dropCarry(); }
+      p.y = damp(p.y, -0.95, 6, dt); this.vel.y = 0; this.grounded = false;
+    } else {
+      if (this.mode === 'swim') this.mode = 'foot';
+      if (p.y <= ground + 0.001 && this.vel.y <= 0.01) {
+        if (!wasGrounded) { const impact = clamp((this.maxFallY - ground) / 3, 0, 1); this.anim.land(impact * 0.9 + 0.2); if (impact > 0.15) g.audio.sfx('land', p); if (this.mode === 'glide') this.mode = 'foot'; }
+        p.y = ground; this.vel.y = 0; this.grounded = true; this.airT = 0; this.maxFallY = p.y;
+      } else if (this.grounded && p.y - ground < 0.45 && this.vel.y <= 0) { p.y = ground; this.vel.y = 0; } // stick to slopes/steps
+      else { this.grounded = false; this.airT += dt; this.maxFallY = Math.max(this.maxFallY, p.y); }
+    }
+    if (p.y < g.killY(this.loc)) { g.toast(this, 'Whoops – back to safety.'); if (this.checkpoint) this.teleport(...this.checkpoint); else g.respawn(this); }
+    this.speed = hs;
+
+    // ---- interaction & tools
+    this.prompt = frozen ? null : g.interactions.nearest(this);
+    if (pressed.act) {
+      if (this.carry && (!this.prompt || !this.prompt.it.acceptsCarry)) this.dropCarry();
+      else if (this.prompt) { this.anim.play('interact', 0.5); this.prompt.it.act(this); g.audio.sfx('click', p); }
+    }
+    if (pressed.tool && this.toolCooldown <= 0 && !this.carry) g.tools.use(this);
+    if (pressed.lb) this.cycleEquip(-1);
+    if (pressed.rb) this.cycleEquip(1);
+    if (pressed.left) this.anim.play('wave', 1.6), this.ch.face.expression = 'happy', this.exprT = 1.6;
+    if (pressed.right) this.anim.play('celebrate', 1.8), this.ch.face.expression = 'laugh', this.exprT = 1.8, g.audio.sfx('cheer', p);
+    if (pressed.up) g.wildlife && g.wildlife.whistle(this);
+    if (this.exprT !== undefined) { this.exprT -= dt; if (this.exprT <= 0) { this.ch.face.expression = 'neutral'; this.exprT = undefined; } }
+    if (this.carry && !this.anim.action) this.anim.play('carry', Infinity);
+    this.showHeld();
+
+    // ---- animation context (foot IK samples)
+    const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry };
+    ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
+    if (this.grounded && this.loc === 'world' && hs < 3) {
+      const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
+      ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);
+      ctx.groundR = clamp(world.height(p.x - c * w, p.z + sn * w) - p.y, -0.3, 0.3);
+    }
+    if (this.prompt && !frozen) { const q = typeof this.prompt.it.pos === 'function' ? this.prompt.it.pos() : this.prompt.it.pos; const a = wrapAngle(Math.atan2(q.x - p.x, q.z - p.z) - this.yaw); if (Math.abs(a) < 1.3) ctx.lookAt = [a, 0]; }
+    this.anim.update(dt, ctx);
+    this.place();
+    this.updateCamera(dt);
+  }
+  updateSeated(dt, s, frozen) {
+    const v = this.vehicle.veh, seat = v.seats[this.vehicle.seat];
+    const driver = this.vehicle.seat === 0 || seat.pose === 'drive' || (v.type === 'scooter' && this.vehicle.seat === 0);
+    if (!frozen && s.pressed.act) { if (this.vehicle.veh.isMount) this.game.wildlife.dismount(this); else this.game.vehicles.exit(this); return; }
+    if (!frozen && s.pressed.tool && !driver) this.game.tools.use(this);
+    this.speed = Math.abs(v.speed);
+    this.anim.update(dt, { state: seat.pose === 'drive' ? 'drive' : seat.pose === 'ride' ? 'ride' : 'passenger', steer: driver ? v.steer : 0, speed: this.speed, seatY: seat.seatY + (v.type === 'scooter' ? 0.12 : 0.02) });
+    // follow seat
+    seat.node.updateWorldMatrix(true, false);
+    const m = seat.node.matrixWorld;
+    this.ch.root.position.setFromMatrixPosition(m);
+    this.ch.root.quaternion.setFromRotationMatrix(m);
+    this.pos.copy(this.ch.root.position); this.yaw = v.yaw;
+    this.prompt = null; this.showHeld();
+    this.updateCamera(dt);
+  }
+  place() {
+    const r = this.ch.root; r.position.copy(this.pos); r.rotation.set(0, this.yaw, 0);
+    if (this.mode === 'swim') r.position.y = this.pos.y - 0.25;
+  }
+  updateCamera(dt) {
+    const g = this.game;
+    const shared = this.viewShared;
+    const veh = this.mode === 'vehicle';
+    const interior = g.interiors && g.interiors.get(this.loc);
+    const cave = this.loc === 'dungeon' ? 6.6 : this.loc === 'grotto' ? 5 : undefined;
+    this.rig.update(dt, shared ? null : this.input, this.focusPoint(), g.world, this.loc,
+      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : interior ? 5.2 : cave ? 6 : undefined, ceiling: interior ? interior.ceiling : cave, invertY: g.state.settings.invertY });
+  }
+  cycleEquip(d) {
+    const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);
+    if (!list.length) return;
+    this.rec.equip = (this.rec.equip + d + list.length) % list.length;
+    this.game.toast(this, EQUIPMENT[this.equipped()].name, 'equip');
+    this.game.audio.sfx('tick', this.pos);
+  }
+  pickUpCarry(item) { this.carry = item; this.anim.play('carry', Infinity); }
+  dropCarry() {
+    if (!this.carry) return;
+    const c = this.carry; this.carry = null; this.anim.stopAction('carry');
+    this.game.contracts && this.game.contracts.dropCargo(this, c);
+  }
+  hurt(n = 1, from) {
+    if (this.invuln > 0 || this.mode === 'ko' || this.mode === 'vehicle') return;
+    this.rec.health -= n; this.invuln = 1.2; this.game.audio.sfx('hurt', this.pos); this.game.input.rumble(this.source, 0.7, 200);
+    this.ch.face.expression = 'surprised'; this.exprT = 0.6;
+    if (from) { const dx = this.pos.x - from.x, dz = this.pos.z - from.z, d = Math.hypot(dx, dz) || 1; this.vel.x += dx / d * 6; this.vel.z += dz / d * 6; this.vel.y = 4; this.grounded = false; }
+    if (this.rec.health <= 0) { this.mode = 'ko'; this.koT = 4; this.game.toast(this, 'Knocked out! Your partner can help you up – or rest a moment.'); if (this.carry) this.dropCarry(); }
+  }
+}

@@ -1,0 +1,100 @@
+// Third-person orbit camera with collision, plus the dynamic split-screen view manager.
+import * as THREE from 'three';
+import { clamp, damp, dampAngle, lerp, smooth, wrapAngle } from '../core/util.js';
+
+export class CameraRig {
+  constructor() {
+    this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
+    this.yaw = Math.PI * 0.75; this.pitch = 0.32; this.dist = 6.8; this.distGoal = 6.8;
+    this.target = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.look = new THREE.Vector3();
+    this.idleT = 0; this.first = true;
+  }
+  /** focus: world point to orbit; opts.dist override; opts.behindYaw: gently recentre behind a heading while moving */
+  update(dt, input, focus, world, loc, opts = {}) {
+    const lx = input ? input.lx : 0, ly = input ? input.ly : 0;
+    const invertY = opts.invertY ? -1 : 1;
+    this.yaw -= lx * dt * 2.2 * (input && input.mouseLook ? 1.6 : 1);
+    this.pitch = clamp(this.pitch + ly * dt * 1.4 * invertY, -0.25, 1.2);
+    if (Math.abs(lx) + Math.abs(ly) > 0.01) this.idleT = 0; else this.idleT += dt;
+    if (opts.behindYaw !== undefined && this.idleT > 1.2 && opts.moving) this.yaw = dampAngle(this.yaw, opts.behindYaw + Math.PI, opts.vehicle ? 2.2 : 0.8, dt);
+    const dGoal = opts.dist || this.distGoal;
+    this.dist = damp(this.dist, dGoal, 4, dt);
+    if (this.first) { this.target.copy(focus); this.first = false; }
+    this.target.x = damp(this.target.x, focus.x, 14, dt); this.target.z = damp(this.target.z, focus.z, 14, dt); this.target.y = damp(this.target.y, focus.y, 8, dt);
+    const cp = Math.cos(this.pitch);
+    const want = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
+    // collision: shorten the boom when something solid is in the way; never below terrain
+    if (world) {
+      const t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc);
+      if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
+      if (loc === 'world') { const g = world.height(want.x, want.z) + 0.6; if (want.y < g) want.y = g; }
+      else if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4);
+    }
+    this.pos.copy(want);
+    this.cam.position.copy(this.pos);
+    this.cam.lookAt(this.target.x, this.target.y + 0.35, this.target.z);
+  }
+  forward() { return { x: -Math.sin(this.yaw), z: -Math.cos(this.yaw) }; }
+}
+
+/**
+ * Dynamic split-screen. When both players are near each other (same location), a shared camera frames them both.
+ * When they separate, the screen splits with a smooth slide; cameras blend from the shared pose to each player's own.
+ */
+export class ViewManager {
+  constructor(renderer) {
+    this.renderer = renderer; this.mode = 'dynamic'; this.split = 0; this.shared = new CameraRig(); this.wasShared = false;
+    this.mergeDist = 14; this.splitDist = 20; this.views = [];
+    this.tmpCams = [new THREE.PerspectiveCamera(55, 1, 0.1, 900), new THREE.PerspectiveCamera(55, 1, 0.1, 900)];
+  }
+  wantsSplit(players) {
+    if (players.length < 2) return false;
+    if (this.mode === 'split') return true;
+    const [a, b] = players;
+    if (a.loc !== b.loc) return true;
+    if (a.menuOpen && b.menuOpen) return true;
+    const d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + Math.abs(a.pos.y - b.pos.y) * 2;
+    return this.split > 0.5 ? d > this.mergeDist : d > this.splitDist;
+  }
+  update(dt, players, world, W, H) {
+    const two = players.length === 2;
+    const target = two && this.wantsSplit(players) ? 1 : 0;
+    this.split = clamp(this.split + (target ? dt : -dt) / 0.55, 0, 1);
+    const s = smooth(this.split);
+    this.views.length = 0;
+    if (!two) { this.views.push({ player: players[0], cam: players[0].rig.cam, x: 0, y: 0, w: W, h: H }); return this.views; }
+    const portrait = H > W * 1.05;
+    // shared camera follows the midpoint
+    if (s < 1) {
+      const [a, b] = players;
+      const mid = new THREE.Vector3().addVectors(a.focusPoint(), b.focusPoint()).multiplyScalar(0.5);
+      const sep = a.pos.distanceTo(b.pos);
+      const lx = a.input.lx + b.input.lx, ly = (a.input.ly + b.input.ly);
+      this.shared.update(dt, { lx, ly }, mid, world, a.loc, { dist: clamp(7 + sep * 0.75, 7, 22) });
+      if (!this.wasShared) { this.shared.yaw = a.rig.yaw; this.shared.first = true; }
+      this.wasShared = true;
+    } else this.wasShared = false;
+    // when fully merged, keep personal rigs aligned with shared so the split starts seamlessly
+    if (s === 0) for (const p of players) { p.rig.yaw = this.shared.yaw; p.rig.pitch = this.shared.pitch; }
+    players.forEach((p, i) => {
+      const cam = this.tmpCams[i];
+      if (s === 0) cam.copy(this.shared.cam);
+      else if (s === 1) cam.copy(p.rig.cam);
+      else { cam.position.lerpVectors(this.shared.cam.position, p.rig.cam.position, s); cam.quaternion.slerpQuaternions(this.shared.cam.quaternion, p.rig.cam.quaternion, s); }
+      cam.fov = 55; p.viewShared = s === 0;
+    });
+    if (s === 0) { this.views.push({ player: null, players, cam: this.tmpCams[0], x: 0, y: 0, w: W, h: H }); return this.views; }
+    if (portrait) {
+      const h1 = Math.round(H * (1 - 0.5 * s));
+      this.views.push({ player: players[0], cam: this.tmpCams[0], x: 0, y: H - h1, w: W, h: h1 });
+      this.views.push({ player: players[1], cam: this.tmpCams[1], x: 0, y: 0, w: W, h: Math.max(1, H - h1) });
+    } else {
+      const w1 = Math.round(W * (1 - 0.5 * s));
+      this.views.push({ player: players[0], cam: this.tmpCams[0], x: 0, y: 0, w: w1, h: H });
+      this.views.push({ player: players[1], cam: this.tmpCams[1], x: w1, y: 0, w: Math.max(1, W - w1), h: H });
+    }
+    return this.views;
+  }
+  /** Camera each player steers with (for camera-relative movement). */
+  controlRig(p) { return this.split < 0.5 && this.views.length === 1 && this.views[0].players ? this.shared : p.rig; }
+}

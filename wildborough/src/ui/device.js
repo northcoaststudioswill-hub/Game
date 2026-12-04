@@ -1,0 +1,273 @@
+// The Brightwater device: each player's own management/journal menu, opened with ☰ (Menu / Tab / P).
+// It lives inside that player's viewport and never pauses the other player or the world.
+// LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
+import { BUILD, BUSINESSES, RESEARCH, BLUEPRINTS } from '../data/progression.js';
+import { ITEMS, EQUIPMENT } from '../data/items.js';
+import { SPECIES } from '../data/species.js';
+import { NPC_BY_ID } from '../data/npcs.js';
+import { DISCOVERIES, BUILDINGS, ROADS, WORLD } from '../world/layout.js';
+import { CLUES } from '../sim/story.js';
+import { PAINTS } from '../sim/vehicles.js';
+import { save } from '../core/state.js';
+import { icon } from './icons.js';
+import { navigate } from './dialogue.js';
+import { fmtMoney, fmtTime } from '../core/util.js';
+
+const TABS = [
+  ['map', 'Map'], ['journal', 'Journal'], ['pack', 'Pack'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
+  ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
+];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const PRICE_NAMES = (id) => BUSINESSES[id].prices;
+
+export class Device {
+  constructor(game) { this.game = game; this.ui = {}; }
+  el(p) {
+    let u = this.ui[p.slot];
+    if (!u) {
+      const el = document.createElement('div'); el.className = 'device interactive'; this.game.ui.appendChild(el);
+      u = this.ui[p.slot] = { el, tab: 'map', sel: 0 };
+      el.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-t]'); if (t) { u.tab = t.dataset.t; u.sel = 0; this.game.audio.sfx('tick'); return; }
+        const r = e.target.closest('[data-i]'); if (r) { u.sel = +r.dataset.i; this.activate(p); return; }
+        if (e.target.closest('.dev-close')) this.close(p);
+      });
+    }
+    return u;
+  }
+  open(p, tab) {
+    if (p.dialog) return;
+    const u = this.el(p); u.tab = tab || u.tab || 'map'; u.sel = 0; u.grace = 0.15;
+    p.menuOpen = true; this.game.audio.sfx('click');
+  }
+  close(p) { p.menuOpen = false; p.uiGrace = 0.25; const u = this.ui[p.slot]; if (u) u.el.classList.remove('on'); }
+  update(dt) {
+    const g = this.game;
+    for (const p of g.players) {
+      if (!p) continue;
+      const s = p.input;
+      if (s.pressed.view && !p.menuOpen && !p.dialog) { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; g.state.settings.split = g.views.mode; g.toast(p, g.views.mode === 'split' ? 'Split screen: always' : 'Split screen: dynamic'); }
+      if (!p.menuOpen) { if (s.pressed.menu && !p.dialog && !(p.uiGrace > 0)) this.open(p); continue; }
+      const u = this.el(p);
+      u.grace -= dt;
+      if (u.grace <= 0) {
+        if (s.pressed.menu) { this.close(p); continue; }
+        if (s.pressed.lb || s.pressed.rb || s.pressed.left || s.pressed.right) {
+          const d = (s.pressed.lb || s.pressed.left) ? -1 : 1, i = TABS.findIndex((t) => t[0] === u.tab);
+          u.tab = TABS[(i + d + TABS.length) % TABS.length][0]; u.sel = 0; g.audio.sfx('tick');
+        }
+        const rows = this.rows(p, u.tab);
+        const r = navigate(p, u, Math.max(1, rows.length), dt);
+        if (r === 'ok') this.activate(p);
+        else if (r === 'back') { this.close(p); continue; }
+      }
+      this.render(p);
+    }
+  }
+  activate(p) {
+    const u = this.ui[p.slot], rows = this.rows(p, u.tab), r = rows[u.sel];
+    if (!r || !r.fn) return;
+    if (r.disabled) { this.game.toast(p, r.disabled === true ? 'Not available.' : r.disabled); this.game.audio.sfx('tick'); return; }
+    this.game.audio.sfx('click'); r.fn();
+  }
+  // ------------------------------------------------------------------ content
+  rows(p, tab) {
+    const list = this['t_' + tab] ? this['t_' + tab](p) : [], out = []; let pend = null;
+    for (const r of list) { if (!r) continue; if (!r.label) { pend = pend ? pend + ' · ' + r.head : r.head; continue; } if (pend) { r.head = r.head ? pend + ' · ' + r.head : pend; pend = null; } out.push(r); }
+    if (pend) out.push({ head: pend, label: '—' });
+    return out;
+  }
+  t_map(p) {
+    const g = this.game, rows = [];
+    rows.push({ label: '📍 You', sub: p.loc === 'world' ? `${Math.round(p.pos.x)}, ${Math.round(p.pos.z)}` : 'Indoors' });
+    const q = g.partnerOf(p); if (q) rows.push({ label: `👥 ${q.name}`, sub: q.loc === 'world' ? `${Math.round(Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z))}m away` : `inside (${q.loc})` });
+    return rows;
+  }
+  t_journal(p) {
+    const g = this.game, st = g.state, rows = [];
+    rows.push({ head: `Chapter ${st.story}` , label: (g.objectiveFor(p) || 'Explore Wildborough').replace(/<[^>]+>/g, ''), sub: 'Current objective' });
+    for (const [id, c] of Object.entries(CLUES)) rows.push({ label: `${st.clues[id] ? '🧩' : '◻'} ${st.clues[id] ? c.name : 'Unknown clue'}`, sub: st.clues[id] ? c.text : '' });
+    const found = DISCOVERIES.filter((d) => st.discovered[d.id]);
+    rows.push({ head: `Discoveries ${found.length}/${DISCOVERIES.length}`, label: found.map((d) => d.name).join(' · ') || 'None yet', sub: '' });
+    const obs = Object.entries(st.wildlife.observed).map(([sid, o]) => `${SPECIES[sid].name} ${Object.keys(o).length}/${SPECIES[sid].observe.length}`);
+    rows.push({ label: 'Field notes', sub: obs.join(' · ') || 'Use the Field Lens (Y) on wildlife.' });
+    rows.push({ head: 'Brightwater bulletin' });
+    for (const l of st.log.slice(0, 8)) rows.push({ label: l.text, sub: `Day ${l.day} · ${fmtTime(l.hour)}${l.by !== null && l.by !== undefined ? ' · ' + (g.players[l.by] ? g.players[l.by].name : '') : ''}` });
+    rows.push({ head: 'Your notes' });
+    for (const j of p.rec.journal.slice(0, 6)) rows.push({ label: j.text, sub: `Day ${j.day}` });
+    return rows;
+  }
+  t_pack(p) {
+    const g = this.game, rows = [];
+    rows.push({ head: `Equipment · health ${p.rec.health}/${p.rec.maxHealth}` });
+    p.rec.equipment.forEach((e) => rows.push({ icon: EQUIPMENT[e].icon, label: EQUIPMENT[e].name + (p.equipped() === e ? ' · equipped' : ''), sub: EQUIPMENT[e].desc, fn: EQUIPMENT[e].passive ? null : () => { const list = p.rec.equipment.filter((x) => !EQUIPMENT[x].passive); p.rec.equip = list.indexOf(e); g.toast(p, `Equipped ${EQUIPMENT[e].name}`); } }));
+    rows.push({ head: 'Items' });
+    const inv = Object.entries(p.rec.inv).filter(([k, n]) => ITEMS[k] && n > 0);
+    if (!inv.length) rows.push({ label: 'Your pack is empty.' });
+    for (const [k, n] of inv) {
+      const it = ITEMS[k], edible = k === 'pastry' || k === 'tea';
+      rows.push({ icon: it.icon, label: `${it.name} ×${n}`, sub: it.desc + (edible ? ' (A: use)' : ''), fn: edible ? () => { if (p.rec.health >= p.rec.maxHealth) { g.toast(p, 'You feel fine already.'); return; } p.give(k, -1); p.rec.health = Math.min(p.rec.maxHealth, p.rec.health + 2); g.toast(p, 'Delicious. +♥'); } : null });
+      if (q(g, p) && !it.key) rows[rows.length - 1].alt = () => this.giveTo(p, k);
+    }
+    if (q(g, p)) rows.push({ label: `Hand items to ${g.partnerOf(p).name}`, sub: 'Stand close, then choose an item and press Y.', disabled: 'Choose an item, then press Y' });
+    return rows;
+  }
+  giveTo(p, k) { const g = this.game, o = g.partnerOf(p); if (!o || Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > 4 || o.loc !== p.loc) { g.toast(p, 'Stand next to your partner to hand things over.'); return; } p.give(k, -1); o.give(k, 1); g.toast(o, `${p.name} handed you ${ITEMS[k].name}.`); g.toast(p, `Gave ${ITEMS[k].name} to ${o.name}.`); }
+  t_contracts(p) {
+    const g = this.game, C = g.contracts, rows = [];
+    const mine = C.mine(p);
+    rows.push({ head: `Your contracts (${mine.length}/3) · completed ${g.state.contracts.completed}` });
+    for (const c of mine) rows.push({ label: c.title, sub: `${c.desc} · ${fmtMoney(c.reward)}${c.type === 'delivery' ? ` · ${c.delivered}/${c.count}` : ''}`, right: 'Abandon', fn: () => { C.abandon(c); C.rebuildWorld(); g.toast(p, 'Contract abandoned.'); } });
+    const open = g.state.contracts.list.filter((c) => c.status === 'open');
+    rows.push({ head: 'Available' });
+    if (!open.length) rows.push({ label: 'No contracts right now. New ones are posted each morning.' });
+    for (const c of open) rows.push({ label: c.title, sub: `${c.desc} · ${fmtMoney(c.reward)}`, right: 'Accept', disabled: mine.length >= 3 ? 'You already have three contracts.' : null, fn: () => C.accept(c, p) });
+    const theirs = g.state.contracts.list.filter((c) => c.status === 'active' && c.by !== p.slot);
+    if (theirs.length) { rows.push({ head: 'Partner\'s contracts' }); for (const c of theirs) rows.push({ label: c.title, sub: `${g.players[c.by] ? g.players[c.by].name : 'Partner'} · ${fmtMoney(c.reward)}` }); }
+    return rows;
+  }
+  t_build(p) {
+    const g = this.game, E = g.economy, st = g.state, rows = [];
+    rows.push({ head: `Brightwater projects · ${fmtMoney(st.funds)}` });
+    for (const [id, b] of Object.entries(BUILD)) {
+      const why = E.canBuild(id), cons = (st.property.construction || {})[id];
+      const mats = Object.entries(b.mats).map(([m, n]) => `${n}× ${ITEMS[m].name}`).join(', ');
+      rows.push({ label: `${b.name}`, sub: `${b.desc}${mats ? ' · ' + mats : ''}`, right: E.isBuilt(id) ? '✓ Built' : cons ? `⏳ ${Math.max(0, (cons.done - (st.day * 24 + st.hour))).toFixed(1)}h` : fmtMoney(b.cost), disabled: why, fn: () => E.build(id, p) });
+    }
+    return rows;
+  }
+  t_business(p) {
+    const g = this.game, E = g.economy, st = g.state, rows = [];
+    rows.push({ head: `Reputation ${Math.round(st.reputation)} · funds ${fmtMoney(st.funds)}` });
+    for (const [id, def] of Object.entries(BUSINESSES)) {
+      const b = E.biz(id), ready = E.bizReady(id);
+      if (!ready) { rows.push({ label: def.name, sub: `Build the ${BUILD[def.needs].name} to open. ${def.desc}`, right: 'Locked' }); continue; }
+      const staff = b.staff.map((n) => NPC_BY_ID[n].name.split(' ')[0]).join(', ') || 'no staff (only earns while you\'re nearby)';
+      rows.push({ head: def.name });
+      rows.push({ label: b.open ? 'Open for business' : 'Closed', sub: `Today ${fmtMoney(b.today)} · total ${fmtMoney(b.earned)} · served ${b.served} · rep ${Math.round(b.reputation)}`, right: b.open ? 'Close' : 'Open', fn: () => { b.open = !b.open; g.log(`${def.name} ${b.open ? 'opened' : 'closed'}.`, p); if (id === 'courier') E.updateCourierVan(); } });
+      rows.push({ label: `Pricing: ${PRICE_NAMES(id)[b.price]}`, sub: 'Lower prices bring more customers and reputation; higher prices earn more each.', right: 'Change', fn: () => { b.price = (b.price + 1) % 3; } });
+      rows.push({ label: `Staff: ${staff}`, sub: `Hire residents by talking to them (they need to like you). Role: ${def.roles.join(', ')}.` });
+    }
+    const lab = st.flags.labStaff; rows.push({ head: 'Research lab' }); rows.push({ label: lab ? `Assistant: ${NPC_BY_ID[lab].name}` : 'No research assistant', sub: 'An assistant speeds up research while you\'re out.' });
+    return rows;
+  }
+  t_research(p) {
+    const g = this.game, E = g.economy, st = g.state, R = st.research, rows = [];
+    if (!E.isBuilt('researchDesk')) rows.push({ label: 'No Research Desk yet', sub: 'Build one in the workshop (Build tab).' });
+    if (R.active) { const r = RESEARCH[R.active]; rows.push({ head: 'In progress', label: r.name, sub: `${R.progress.toFixed(1)} / ${r.hours} hours · assist at the desk to speed it up`, bar: R.progress / r.hours }); }
+    rows.push({ head: 'Projects' });
+    for (const [id, r] of Object.entries(RESEARCH)) {
+      const s = E.researchState(id);
+      if (s.hidden && !st.research.done[id]) { rows.push({ label: '??? Unknown sample', sub: 'Find something new out in the world.' }); continue; }
+      rows.push({ label: r.name, sub: r.desc + (s.ok ? '' : ` · ${s.why}`), right: st.research.done[id] ? '✓' : `${r.hours}h`, disabled: s.ok ? null : s.why, fn: () => E.startResearch(id, p) });
+    }
+    return rows;
+  }
+  t_fabricate(p) {
+    const g = this.game, E = g.economy, st = g.state, rows = [];
+    const here = p.loc === 'workshop';
+    rows.push({ head: E.isBuilt('fabricator') ? (here ? 'Fabricator' : 'Fabricator (go to the workshop to use it)') : 'Build a Fabricator in the workshop' });
+    for (const [id, b] of Object.entries(BLUEPRINTS)) {
+      const known = id === 'wrench' || st.flags['bp_' + id];
+      const mats = Object.entries(b.mats).map(([m, n]) => `${n}× ${ITEMS[m].name}`).join(', ');
+      const own = p.rec.equipment.includes(id);
+      rows.push({ icon: EQUIPMENT[id].icon, label: known ? b.name : '??? Unknown blueprint', sub: known ? `${EQUIPMENT[id].desc} · ${fmtMoney(b.cost)}${mats ? ' + ' + mats : ''}` : 'Research unlocks blueprints.', right: own ? '✓ Owned' : '', disabled: !known ? 'Research it first.' : own ? 'You already have one.' : !(E.isBuilt('fabricator') || id === 'wrench') ? 'Needs a Fabricator.' : !here ? 'Go to the workshop.' : null, fn: () => E.fabricate(id, p) });
+    }
+    return rows;
+  }
+  t_garage(p) {
+    const g = this.game, st = g.state, rows = [], bay = g.economy.isBuilt('bay');
+    rows.push({ head: bay ? 'Garage Bay' : 'Build the Garage Bay to customise vehicles' });
+    for (const v of g.vehicles.owned()) {
+      rows.push({ label: `${v.spec.name}${v.company ? ' (courier van)' : ''}`, sub: `Paint: ${v.paint}${v.upgrades.chrome ? ' · brass trim' : ''}${v.upgrades.turbo ? ' · Resonance Turbo' : ''}` });
+      rows.push({ label: '  ↳ Repaint', sub: 'Cycle colour · ◈30', disabled: bay ? null : 'Needs the Garage Bay', fn: () => { if (st.funds < 30) return g.toast(p, 'Needs ◈30'); g.addFunds(-30, 'Repaint'); g.vehicles.repaint(v, PAINTS[(PAINTS.indexOf(v.paint) + 1) % PAINTS.length]); } });
+      if (!v.upgrades.chrome) rows.push({ label: '  ↳ Brass trim', sub: 'Gleaming fittings · ◈80 + 1 Brass', disabled: bay ? null : 'Needs the Garage Bay', fn: () => { if (st.funds < 80 || g.economy.sharedCount('brass') < 1) return g.toast(p, 'Needs ◈80 and 1 Brass'); g.addFunds(-80, 'Brass trim'); g.economy.takeShared('brass', 1); v.upgrades.chrome = true; g.vehicles.repaint(v, v.paint); } });
+      if (st.flags.turbo && !v.upgrades.turbo) rows.push({ label: '  ↳ Fit Resonance Turbo', sub: 'Faster acceleration and top speed.', disabled: bay ? null : 'Needs the Garage Bay', fn: () => { v.upgrades.turbo = true; g.toast(p, 'Turbo fitted!'); } });
+    }
+    return rows;
+  }
+  t_sanctuary(p) {
+    const g = this.game, st = g.state, rows = [];
+    rows.push({ head: g.economy.isBuilt('habitat') ? `Sanctuary residents (${st.wildlife.residents.length})` : 'Build a Habitat Pen to give wildlife a home' });
+    for (const r of st.wildlife.residents) rows.push({ label: `${r.baby ? 'Young ' : ''}${SPECIES[r.sid].name}`, sub: SPECIES[r.sid].abilityText });
+    const friends = Object.entries(st.wildlife.friends).filter(([, f]) => f >= 3);
+    rows.push({ head: `Wild friends (${friends.length})`, label: 'Befriended wildlife may move into the sanctuary overnight, and families grow.', sub: 'Offer what they like (X), observe with the lens (Y), whistle (D-pad ↑) for your companion.' });
+    for (const [sid, sp] of Object.entries(SPECIES)) {
+      if (sp.hostile) continue;
+      const o = Object.keys(st.wildlife.observed[sid] || {}).length;
+      rows.push({ label: `${sp.name} · ${o}/${sp.observe.length} notes`, sub: o ? sp.blurb + ' Likes: ' + sp.likes.map((i) => ITEMS[i].name).join(', ') : 'Not yet observed.' });
+    }
+    return rows;
+  }
+  t_settings(p) {
+    const g = this.game, st = g.state, rows = [];
+    rows.push({ head: 'Wildborough' });
+    rows.push({ label: 'Save now', sub: 'The game also autosaves every 90 seconds and when you leave.', fn: () => g.saveNow() });
+    rows.push({ label: `Split screen: ${g.views.mode === 'split' ? 'always' : 'dynamic'}`, sub: 'Dynamic merges the screen when you\'re together (View button / M toggles).', fn: () => { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; st.settings.split = g.views.mode; } });
+    rows.push({ label: `Invert camera Y: ${st.settings.invertY ? 'on' : 'off'}`, fn: () => { st.settings.invertY = !st.settings.invertY; } });
+    rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
+    rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); try { navigator.clipboard.writeText(t); g.toast(p, 'Save code copied to clipboard.'); } catch (e) { prompt('Save code', t); } } });
+    rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => { const t = prompt('Paste a Wildborough save code'); if (!t) return; try { const s = save.importText(t); save.write(s); location.reload(); } catch (e) { g.toast(p, 'That code didn\'t work.'); } } });
+    if (g.players.length > 1 && p.slot === 1) rows.push({ label: 'Leave the game (player 2)', sub: 'Your progress is kept. Join again from the title screen.', fn: () => { g.saveNow(true); this.close(p); g.removePlayer(1); } });
+    rows.push({ label: 'Return to title', sub: 'Saves first.', fn: () => { g.saveNow(true); location.reload(); } });
+    rows.push({ head: 'Controls', label: 'Move: stick/WASD · Jump A/Space · Interact X/E · Tool Y/F · Swap tool LB RB/1 2', sub: 'Run: hold B or L-stick/Shift · Emotes: D-pad ← → · Whistle ↑ · Drive: RT gas, LT brake · Player 2 keys: IJKL, N, H, Y, P' });
+    return rows;
+  }
+  // ------------------------------------------------------------------ render
+  render(p) {
+    const u = this.ui[p.slot], g = this.game, rows = this.rows(p, u.tab);
+    u.sel = Math.min(u.sel, Math.max(0, rows.length - 1));
+    const sel = rows[u.sel];
+    const tabs = TABS.map(([id, name]) => `<span class="dev-tab ${id === u.tab ? 'on' : ''}" data-t="${id}">${name}</span>`).join('');
+    let body = '';
+    if (u.tab === 'map') body += this.mapHTML(p);
+    body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${esc(r.label)}</div>${r.sub ? `<div class="dev-sub">${esc(r.sub)}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${esc(r.right)}</span>` : ''}</div>` : ''}`).join('');
+    const html = `<div class="dev-top"><b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}</span><span class="dev-close">✕</span></div>
+      <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
+      <div class="dev-hint">${sel && sel.alt ? '<b>Y</b> give to partner · ' : ''}<b>LB/RB</b> tabs · <b>A</b> select · <b>B</b> close</div>`;
+    if (u._html !== html) { u._html = html; u.el.innerHTML = html; const s = u.el.querySelector('.dev-row.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
+    if (p.input.pressed.tool && sel && sel.alt) sel.alt();
+    u.el.classList.add('on');
+  }
+  mapHTML(p) {
+    if (!this.mapURL) this.mapURL = this.drawMap();
+    const g = this.game, S = WORLD.size, toP = (x, z) => [((x + S / 2) / S) * 100, ((z + S / 2) / S) * 100];
+    const pin = (x, z, cls, t = '') => { const [a, b] = toP(x, z); return `<i class="pin ${cls}" style="left:${a}%;top:${b}%" title="${esc(t)}">${t && cls.includes('lbl') ? `<em>${esc(t)}</em>` : ''}</i>`; };
+    let pins = '';
+    for (const b of BUILDINGS) if (['hall', 'home', 'museum', 'garage', 'cafe', 'store'].includes(b.id)) pins += pin(b.x, b.z, 'bld lbl', b.name.replace('Brightwater ', ''));
+    for (const d of DISCOVERIES) if (g.state.discovered[d.id]) pins += pin(d.x, d.z, 'disc');
+    if (g.state.flags.gateOpen || g.state.story >= 4) pins += pin(-132, -196, 'gate lbl', 'Sealed Gate');
+    for (const v of g.vehicles.owned()) pins += pin(v.x, v.z, 'veh');
+    for (const c of g.contracts.mine(p)) { const t = c.type === 'delivery' ? g.contracts.place(c.picked < c.count ? c.from : c.to) : c.type === 'survey' ? { x: g.world.zones[c.place][0], z: g.world.zones[c.place][1] } : null; if (t) pins += pin(t.x, t.z, 'job'); }
+    if (p.scanPing) pins += pin(p.scanPing.x, p.scanPing.z, 'ping');
+    for (const q of g.players) if (q && q.loc === 'world') pins += `<i class="pin me" style="left:${toP(q.pos.x, q.pos.z)[0]}%;top:${toP(q.pos.x, q.pos.z)[1]}%;--pc:${q.def.color}"></i>`;
+    return `<div class="dev-map" style="background-image:url(${this.mapURL})">${pins}</div>`;
+  }
+  drawMap() {
+    const g = this.game, N = 160, S = WORLD.size, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i / N - 0.5) * S, z = (j / N - 0.5) * S, h = g.world.height(x, z), k = (j * N + i) * 4;
+      let c;
+      if (h < -0.8) c = [70, 140, 150]; else if (h < 0.4) c = [222, 205, 160]; else if (h > 30) c = [205, 200, 210]; else { const t = Math.min(1, h / 30); c = [120 - t * 20, 156 - t * 40, 101 - t * 10]; }
+      img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.strokeStyle = '#E9DFC8'; ctx.lineWidth = 1.6;
+    for (const pts of Object.values(ROADS)) { ctx.beginPath(); pts.forEach(([x, z], i) => { const a = (x / S + 0.5) * N, b = (z / S + 0.5) * N; i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); }
+    return cv.toDataURL();
+  }
+  layout(views, H) {
+    for (const p of this.game.players) {
+      if (!p || !this.ui[p.slot]) continue;
+      const v = views.find((x) => x.player === p) || views[0], s = this.ui[p.slot].el.style;
+      const shared = !!v.players;
+      const w = Math.min(620, v.w * (shared ? 0.48 : 0.94)), h = Math.min(v.h * 0.9, 640);
+      s.width = w + 'px'; s.height = h + 'px';
+      s.left = (shared ? (p.slot === 0 ? v.x + 12 : v.x + v.w - w - 12) : v.x + (v.w - w) / 2) + 'px';
+      s.top = (H - v.y - v.h + (v.h - h) / 2) + 'px';
+      this.ui[p.slot].el.style.setProperty('--pc', p.def.color);
+    }
+  }
+}
+function q(g, p) { return !!g.partnerOf(p); }

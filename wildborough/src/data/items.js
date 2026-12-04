@@ -1,0 +1,30 @@
+// Items + equipment. icon: [shape, colour, accent] drawn by ui/icons.js as small illustrated enamel badges.
+export const ITEMS = {
+  berries: { name: 'Glowberries', icon: ['berry', '#D46A4C', '#E8B84B'], value: 6, desc: 'Sweet, faintly luminous. Wildlife adores them.' },
+  glowmoss: { name: 'Glowmoss', icon: ['leaf', '#789C65', '#9FF3E4'], value: 8, desc: 'Soft moss that drinks moonlight. Mossbacks spread it.' },
+  fish: { name: 'Silverfin', icon: ['fish', '#8FB8C9', '#E9DFC8'], value: 10, desc: 'Fresh from the pier. Tidewalkers approve.' },
+  honey: { name: 'Clover Honey', icon: ['jar', '#E8B84B', '#C9A45A'], value: 12, desc: 'Lanterns love it.' },
+  pastry: { name: 'Honey Bun', icon: ['bun', '#E3CFA3', '#D46A4C'], value: 7, desc: 'Restores a heart. Bettina insists.' },
+  tea: { name: 'Teacup Blend', icon: ['cup', '#387D78', '#E9DFC8'], value: 9, desc: 'Ilse and Agnes both drink it.' },
+  glowstone: { name: 'Glowstone Sample', icon: ['crystal', '#9FF3E4', '#387D78'], value: 40, desc: 'A crystal that hums at a frequency nobody can name.', research: true },
+  tablet_rubbing: { name: 'Tablet Rubbing', icon: ['scroll', '#E9DFC8', '#344B68'], value: 25, desc: 'Rings within rings, and a wave.', research: true },
+  prototype_engine: { name: 'Prototype Engine', icon: ['gear', '#B8754A', '#C9A45A'], value: 80, desc: 'Enamel housing, brass coils, decades of moss.', research: true },
+  horn_shard: { name: 'Glasshorn Shard', icon: ['crystal', '#C9A7FF', '#E9DFC8'], value: 30, desc: 'Shed naturally. It rings when tapped.', research: true },
+  alloy: { name: 'Ancient Alloy', icon: ['ingot', '#A592B5', '#9FF3E4'], value: 35, desc: 'Light as porcelain, hard as brass.' },
+  brass: { name: 'Brass Fittings', icon: ['gear', '#C9A45A', '#E8B84B'], value: 15, desc: 'Construction material.' },
+  heart_lens: { name: 'Heart Lens', icon: ['orb', '#9FF3E4', '#C9A45A'], value: 0, desc: 'The core of the Hollow Engine. It beats like a slow heart.', key: true },
+  decor_shell: { name: 'Spiral Shell', icon: ['shell', '#F4EBD6', '#E07F5F'], value: 20, desc: 'Decoration for your home.', decor: 'shell' },
+  decor_lamp: { name: 'Old Lantern', icon: ['lamp', '#C9A45A', '#F2A65A'], value: 25, desc: 'Decoration for your home.', decor: 'lamp' },
+  decor_cog: { name: 'Ancient Cog', icon: ['gear', '#A592B5', '#9FF3E4'], value: 30, desc: 'Decoration that turns by itself.', decor: 'cog' },
+  decor_plant: { name: 'Potted Fern', icon: ['leaf', '#5E8450', '#D46A4C'], value: 15, desc: 'Decoration for your home.', decor: 'plant' },
+  decor_painting: { name: 'Seascape Painting', icon: ['frame', '#8FB8C9', '#C9A45A'], value: 40, desc: 'Decoration for your home.', decor: 'painting' },
+  parcel: { name: 'Parcel', icon: ['box', '#E3CFA3', '#D46A4C'], value: 0, desc: 'Somebody is waiting for this.', cargo: true },
+  bandage: { name: 'Herbal Wrap', icon: ['wrap', '#E9DFC8', '#789C65'], value: 10, desc: 'Gently treats injured wildlife.' },
+};
+export const EQUIPMENT = {
+  lens: { name: 'Field Lens', icon: ['lens', '#344B68', '#8FB8C9'], desc: 'Observe and photograph wildlife. Observations become research.' },
+  wrench: { name: 'Brass Wrench', icon: ['wrench', '#C9A45A', '#D46A4C'], desc: 'Repair breakdowns and machinery. A firm tap stuns pests.' },
+  scanner: { name: 'Geo-Scanner', icon: ['scanner', '#E8B84B', '#9FF3E4'], desc: 'Pings hidden discoveries and hollow ground nearby.' },
+  tuner: { name: 'Resonance Tuner', icon: ['tuner', '#9FF3E4', '#C9A45A'], desc: 'Emits a tuned pulse: wakes ancient mechanisms, stuns sentinels.' },
+  glider: { name: 'Canopy Glider', icon: ['glider', '#F1D486', '#C9A45A'], desc: 'Hold Jump in mid-air to glide. Always equipped once owned.', passive: true },
+};

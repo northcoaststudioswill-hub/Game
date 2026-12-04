@@ -1,0 +1,135 @@
+// Builds the region from layout data: terrain, buildings, props, vegetation (instanced) and colliders.
+import * as THREE from 'three';
+import { createTerrain, ROAD_POINTS } from './terrain.js';
+import { CollisionWorld } from './collision.js';
+import { BUILDINGS, PROPS, PLACES, ZONES, WORLD, PADS, DISCOVERIES } from './layout.js';
+import { createBuilding } from '../gen/building.js';
+import { createProp } from '../gen/props.js';
+import { createTree, createShrub, createRock, createFlowers, createGrass, createCrystal } from '../gen/nature.js';
+import { bakeStatic, group } from '../gen/geo.js';
+import { rng, dist, segDist, smoothstep } from '../core/util.js';
+import { M } from '../render/materials.js';
+
+const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], board: ['box', 1.1, 0.3, 2.5], bench: ['box', 1.0, 0.35, 0.9], lamppost: ['circle', 0.25, 4], planter: ['box', 1.0, 0.5, 0.7], mailbox: ['circle', 0.3, 1.3], stall: ['box', 1.2, 0.6, 1.0], signpost: ['circle', 0.15, 2.5], crate: ['box', 0.42, 0.42, 0.72], barrel: ['circle', 0.42, 0.9], fence: ['box', 1.55, 0.1, 1.1], tablet: ['box', 0.8, 0.25, 2.3], column: ['circle', 0.55, 5], ruinArch: null, obelisk: ['box', 1.2, 1.2, 8], gate: ['box', 5.5, 1.0, 9], lighthouse: ['circle', 3.2, 20], raceFlag: ['circle', 0.1, 3], pier: null };
+
+/** Turn a prototype Group into InstancedMeshes for many transforms. */
+export function instanceProto(proto, transforms, parent) {
+  proto.updateMatrixWorld(true);
+  const list = []; proto.traverse((o) => { if (o.isMesh) list.push(o); });
+  const m = new THREE.Matrix4();
+  for (const o of list) {
+    const im = new THREE.InstancedMesh(o.geometry, o.material, transforms.length);
+    transforms.forEach((t, i) => { im.setMatrixAt(i, m.multiplyMatrices(t, o.matrixWorld)); });
+    im.castShadow = o.castShadow; im.receiveShadow = true; im.computeBoundingSphere();
+    parent.add(im);
+  }
+}
+
+export function createWorld(scene) {
+  const t0 = performance.now();
+  const terrain = createTerrain();
+  const col = new CollisionWorld();
+  const root = group(scene, { name: 'world' });
+  root.add(terrain.mesh, terrain.roads, terrain.water);
+  const H = terrain.height;
+  const occupied = []; // [x,z,r] for scatter avoidance
+
+  // ---- buildings
+  const buildings = {};
+  const staticG = group(root, { name: 'static' });
+  function placeBuilding(def, overrides = {}) {
+    const old = buildings[def.id];
+    if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); }
+    const b = createBuilding({ seed: def.id.length * 13, ...def.cfg, ...overrides });
+    const gy = Math.min(H(def.x, def.z), H(def.x + 3, def.z + 3), H(def.x - 3, def.z - 3)) - 0.1;
+    b.root.position.set(def.x, gy, def.z); b.root.rotation.y = def.rot;
+    bakeStatic(b.root);
+    (def.property ? root : staticG).add(b.root);
+    const c = Math.cos(def.rot), s = Math.sin(def.rot);
+    const toWorld = (lx, lz) => ({ x: def.x + lx * c + lz * s, z: def.z - lx * s + lz * c });
+    const entry = { def, obj: b.root, door: toWorld(b.door.x, b.door.z), doorFace: def.rot, work: toWorld(b.work.x, b.work.z), y: gy, height: b.height };
+    entry.collider = col.add({ type: 'box', x: def.x, z: def.z, hx: def.cfg.w / 2 + 0.35, hz: def.cfg.d / 2 + 0.35, rot: def.rot, y0: gy - 1, y1: gy + b.height + 4, id: def.id });
+    buildings[def.id] = entry;
+    occupied.push([def.x, def.z, Math.max(def.cfg.w, def.cfg.d) * 0.75 + 3]);
+    return entry;
+  }
+  for (const def of BUILDINGS) placeBuilding(def, def.id === 'home' ? { condition: 0.15 } : def.id === 'workshop' ? { condition: 0.3 } : {});
+
+  // ---- props (static, baked) + dynamic ones kept separately
+  const dynamicProps = {};
+  for (const [type, x, z, rot, cfg] of PROPS) {
+    const p = createProp(type, cfg);
+    const y = type === 'pier' ? 1.0 : H(x, z) - 0.05;
+    p.position.set(x, y, z); p.rotation.y = rot;
+    const keep = ['fountain', 'gate'].includes(type);
+    (keep ? root : staticG).add(p);
+    if (keep) dynamicProps[type] = p;
+    const pc = PROP_COLLIDE[type];
+    if (pc) col.add(pc[0] === 'circle' ? { type: 'circle', x, z, r: pc[1], y0: y - 1, y1: y + pc[2], walkable: type === 'fountain' } : { type: 'box', x, z, hx: pc[1], hz: pc[2], rot, y0: y - 1, y1: y + pc[3], walkable: ['crate', 'bench', 'planter', 'stall'].includes(type) });
+    if (type === 'pier') col.add({ type: 'box', x, z: z + (cfg.length || 16) / 2, hx: 1.5, hz: (cfg.length || 16) / 2 + 0.5, rot: 0, y0: -5, y1: y + 0.08, walkable: true, ghost: true });
+    occupied.push([x, z, type === 'lighthouse' ? 6 : type === 'gate' ? 8 : 2]);
+  }
+  // plaza: porcelain tile disc
+  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(15, 15.4, 0.3, 64), M('ceramic', 'cream'));
+  plaza.position.set(6, 4.0, 10); plaza.receiveShadow = true; staticG.add(plaza);
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 3.6, 0.18, 6, 64), M('ceramic', ['terracotta', 'teal', 'mustard'][i])); r.rotation.x = Math.PI / 2; r.position.set(6, 4.16, 10); staticG.add(r); }
+  col.add({ type: 'circle', x: 6, z: 10, r: 15, y0: 3, y1: 4.15, walkable: true, ghost: true });
+  // ruins plateau paving
+  const pave = new THREE.Mesh(new THREE.CylinderGeometry(20, 21, 0.4, 48), M('stone', 'bone')); pave.position.set(-132, 36.05, -184); pave.receiveShadow = true; staticG.add(pave);
+  // discovery set-pieces that are static
+  const crystal = createCrystal({ seed: 4, size: 1.3 }); crystal.position.set(-66, H(-66, -118), -118); staticG.add(crystal);
+  for (let i = 0; i < 4; i++) { const c2 = createCrystal({ seed: 9 + i, size: 0.6 }); const a = i * 1.7; c2.position.set(-66 + Math.cos(a) * 3, H(-66 + Math.cos(a) * 3, -118 + Math.sin(a) * 3), -118 + Math.sin(a) * 3); staticG.add(c2); }
+  col.add({ type: 'circle', x: -66, z: -118, r: 1.2, y0: H(-66, -118) - 1, y1: H(-66, -118) + 2 });
+  bakeStatic(staticG);
+
+  // ---- vegetation scatter (deterministic), rendered as instances
+  const r = rng(WORLD.seed);
+  const near = (x, z, pad = 0) => occupied.some(([ox, oz, or]) => dist(x, z, ox, oz) < or + pad);
+  const nearRoad = (x, z, w) => { for (const pts of Object.values(ROAD_POINTS)) for (let i = 0; i < pts.length - 1; i += 1) { if (Math.abs(pts[i][0] - x) > 40 || Math.abs(pts[i][1] - z) > 40) continue; if (segDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]).d < w) return true; } return false; };
+  const kinds = {};
+  const add = (key, make, x, z, s, rot) => { (kinds[key] || (kinds[key] = { make, list: [] })).list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, H(x, z) - 0.05, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, s, s))); };
+  const treeKinds = (x, z, h) => {
+    if (h < 2.5) return null;
+    if (z > 70 && h < 5) return 'palm';
+    if (h > 26) return r() < 0.8 ? 'cone' : null;
+    if (x > 70 && z < 30) return r() < 0.5 ? 'round' : r() < 0.6 ? 'cone' : r() < 0.6 ? 'mushroom' : 'willow';
+    if (x < -80) return r() < 0.3 ? 'blossom' : r() < 0.3 ? 'round' : null;
+    return r() < 0.5 ? 'round' : r() < 0.5 ? 'blossom' : 'cone';
+  };
+  for (let i = 0; i < 4200; i++) {
+    const x = (r() - 0.5) * (WORLD.size - 30), z = (r() - 0.5) * (WORLD.size - 30), h = H(x, z);
+    if (h < 0.8 || near(x, z, 2) || nearRoad(x, z, 6)) continue;
+    const forest = x > 70 && z < 30 && x < 240 ? 1 : 0;
+    const townDist = dist(x, z, 6, 10);
+    const density = forest ? 0.55 : townDist < 70 ? 0.05 : z < -150 ? 0.25 : x < -80 ? 0.12 : 0.18;
+    const roll = r();
+    if (roll < density * 0.45) {
+      const k = treeKinds(x, z, h); if (!k) continue;
+      if (PADS.some(([px, pz, pr]) => dist(x, z, px, pz) < pr) && k !== 'palm') { if (r() < 0.85) continue; }
+      const v = Math.floor(r() * 3);
+      add('tree_' + k + v, () => createTree({ kind: k, seed: 40 + v * 7 + k.length }), x, z, 0.8 + r() * 0.5, r() * 6.28);
+      col.add({ type: 'circle', x, z, r: 0.45, y0: h - 1, y1: h + 6, noCam: true });
+    } else if (roll < density * 0.45 + 0.08) {
+      const v = Math.floor(r() * 3);
+      add('shrub' + v, () => createShrub({ seed: 5 + v, flowers: v === 1 ? 'coral' : v === 2 ? 'butter' : null }), x, z, 0.7 + r() * 0.6, r() * 6.28);
+    } else if (roll < density * 0.45 + 0.1) {
+      const v = Math.floor(r() * 4); const s = 0.6 + r() * 1.6;
+      add('rock' + v, () => createRock({ seed: 3 + v, moss: v % 2 === 0, color: h > 25 ? 'slate' : 'stone' }), x, z, s, r() * 6.28);
+      if (s > 1.1) col.add({ type: 'circle', x, z, r: s * 0.8, y0: h - 1, y1: h + s * 0.6, walkable: true });
+    } else if (roll < density * 0.45 + 0.2 && h < 26) {
+      const v = Math.floor(r() * 5);
+      if (x < -60 || r() < 0.4) add('flowers' + v, () => createFlowers({ seed: v, color: ['coral', 'butter', 'lilac', 'white', 'sky'][v], count: 7 }), x, z, 1 + r() * 0.5, r() * 6.28);
+      else add('grass' + (v % 2), () => createGrass({ seed: v, color: v % 2 ? 'fern' : 'moss' }), x, z, 1 + r(), r() * 6.28);
+    }
+  }
+  const veg = group(root, { name: 'vegetation' });
+  for (const k of Object.values(kinds)) instanceProto(k.make(), k.list, veg);
+
+  // ---- places resolve
+  const places = {};
+  for (const [k, v] of Object.entries(PLACES)) places[k] = { x: v[0], z: v[1] };
+  for (const [id, b] of Object.entries(buildings)) places[id] = { x: b.work.x, z: b.work.z, door: b.door, building: id };
+
+  console.log('[WB] world built in', Math.round(performance.now() - t0), 'ms');
+  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES };
+}

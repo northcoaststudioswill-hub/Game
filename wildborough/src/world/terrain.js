@@ -1,0 +1,171 @@
+// Terrain: designed heightfield (pads, coast, mountains, roads) + soft painted vertex colours + stylised water.
+import * as THREE from 'three';
+import { M, col } from '../render/materials.js';
+import { fbm, noise2, smoothstep, clamp, lerp, segDist } from '../core/util.js';
+import { WORLD, ROADS, ROAD_WIDTH, PADS } from './layout.js';
+
+const S = WORLD.size, HALF = S / 2, RES = 2; // metres per grid cell
+const N = S / RES + 1;
+
+function rawHeight(x, z) {
+  let h = 5 + fbm(x * 0.012, z * 0.012, 4, 3) * 9 + fbm(x * 0.05, z * 0.05, 2, 9) * 1.2;
+  // northern mountains
+  const north = smoothstep(-60, -215, z);
+  h += north * (34 + fbm(x * 0.02, z * 0.02, 4, 21) * 22);
+  // east & west rims
+  h += smoothstep(195, 255, Math.abs(x)) * 30;
+  // coast: southern slope into the sea, wavy shoreline
+  const shore = 118 + noise2(x * 0.02, 0, 5) * 14;
+  const sea = smoothstep(shore - 25, shore + 22, z);
+  h = lerp(h, -4.5, sea);
+  // island
+  const di = Math.hypot(x - 40, z - 218);
+  h = Math.max(h, lerp(-5, 3.2, smoothstep(30, 10, di)) + noise2(x * 0.1, z * 0.1, 2) * 0.4 * smoothstep(30, 10, di));
+  return h;
+}
+function padded(x, z) {
+  let h = rawHeight(x, z);
+  for (const [px, pz, r, ph, b] of PADS) {
+    const d = Math.hypot(x - px, z - pz);
+    h = lerp(h, ph, smoothstep(r + b, r, d));
+  }
+  return h;
+}
+// Road centre heights are smoothed along the path so slopes stay drivable.
+const roadProfiles = {};
+for (const [name, pts] of Object.entries(ROADS)) {
+  const dense = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3);
+    for (let k = 0; k < n; k++) { const t = k / n; dense.push([lerp(ax, bx, t), lerp(az, bz, t)]); }
+  }
+  dense.push(pts[pts.length - 1]);
+  let hs = dense.map(([x, z]) => Math.max(0.6, padded(x, z)));
+  for (let it = 0; it < 30; it++) hs = hs.map((h, i) => (i === 0 || i === hs.length - 1 ? h : (hs[i - 1] + h * 2 + hs[i + 1]) / 4));
+  roadProfiles[name] = dense.map((p, i) => [p[0], p[1], hs[i]]);
+}
+export const ROAD_POINTS = roadProfiles;
+
+function roadInfluence(x, z) {
+  let best = null;
+  for (const pts of Object.values(roadProfiles)) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (Math.abs(x - a[0]) > 30 && Math.abs(x - b[0]) > 30) continue;
+      if (Math.abs(z - a[1]) > 30 && Math.abs(z - b[1]) > 30) continue;
+      const { d, t } = segDist(x, z, a[0], a[1], b[0], b[1]);
+      if (!best || d < best.d) best = { d, h: lerp(a[2], b[2], t) };
+    }
+  }
+  return best;
+}
+
+export function createTerrain() {
+  const heights = new Float32Array(N * N);
+  const roadMask = new Float32Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = -HALF + i * RES, z = -HALF + j * RES;
+    let h = padded(x, z);
+    const r = roadInfluence(x, z);
+    if (r && r.d < ROAD_WIDTH * 2.2) {
+      const k = smoothstep(ROAD_WIDTH * 2.2, ROAD_WIDTH * 0.6, r.d);
+      h = lerp(h, r.h - 0.05, k);
+      roadMask[j * N + i] = smoothstep(ROAD_WIDTH * 0.75, ROAD_WIDTH * 0.45, r.d);
+    }
+    heights[j * N + i] = h;
+  }
+  /** Bilinear sample of the baked heightfield (matches the rendered mesh closely). */
+  function height(x, z) {
+    const fx = clamp((x + HALF) / RES, 0, N - 1.001), fz = clamp((z + HALF) / RES, 0, N - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const a = heights[j * N + i], b = heights[j * N + i + 1], c = heights[(j + 1) * N + i], d = heights[(j + 1) * N + i + 1];
+    // match PlaneGeometry triangulation (a,c,b) / (c,d,b)
+    if (u + v < 1) return a + (b - a) * u + (c - a) * v;
+    return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
+  function normal(x, z, out = new THREE.Vector3()) {
+    const e = 1;
+    return out.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
+  }
+  const isRoad = (x, z) => { const fx = Math.round((x + HALF) / RES), fz = Math.round((z + HALF) / RES); return roadMask[clamp(fz, 0, N - 1) * N + clamp(fx, 0, N - 1)] > 0.5; };
+
+  // ---- mesh with painted vertex colours (grass / sand / rock / road / snowless peaks)
+  const geo = new THREE.PlaneGeometry(S, S, N - 1, N - 1);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+  const cGrass = col('#86A86C'), cGrass2 = col('#9DB874'), cForest = col('#5F8A56'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#A9BE78'), tmp = new THREE.Color();
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k), z = pos.getZ(k);
+    const i = Math.round((x + HALF) / RES), j = Math.round((z + HALF) / RES);
+    const h = heights[j * N + i];
+    pos.setY(k, h);
+    const n = noise2(x * 0.08, z * 0.08, 4) * 0.5 + 0.5;
+    tmp.copy(cGrass).lerp(cGrass2, n);
+    if (x > 70 && z < 30) tmp.lerp(cForest, smoothstep(70, 110, x) * 0.7);
+    if (x < -80) tmp.lerp(cMeadow, smoothstep(-80, -110, x) * 0.6);
+    // slope → rock
+    const nx = (heights[j * N + Math.min(i + 1, N - 1)] - heights[j * N + Math.max(i - 1, 0)]) / (2 * RES);
+    const nz = (heights[Math.min(j + 1, N - 1) * N + i] - heights[Math.max(j - 1, 0) * N + i]) / (2 * RES);
+    const slope = Math.hypot(nx, nz);
+    tmp.lerp(n > 0.5 ? cRock : cRock2, smoothstep(0.45, 0.85, slope));
+    tmp.lerp(cRock2, smoothstep(30, 55, h) * 0.6);
+    // beach
+    tmp.lerp(cSand, smoothstep(2.2, 0.8, h)); tmp.lerp(cWet, smoothstep(0.4, -0.6, h));
+    const rm = roadMask[j * N + i];
+    if (rm > 0) tmp.lerp(cRoad, rm * 0.92);
+    colors[k * 3] = tmp.r; colors[k * 3 + 1] = tmp.g; colors[k * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'terrain';
+
+  // ---- road edge lines (ivory enamel stripes) as thin ribbons
+  const roads = new THREE.Group();
+  const lineM = M('ceramic', 'ivory');
+  for (const pts of Object.values(roadProfiles)) {
+    for (const side of [-1, 1]) {
+      const verts = [], idx = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+        const px = -dz / L, pz = dx / L;
+        for (const w of [ROAD_WIDTH * 0.5 - 0.55, ROAD_WIDTH * 0.5 - 0.3]) {
+          const x = pts[i][0] + px * w * side, z = pts[i][1] + pz * w * side;
+          verts.push(x, height(x, z) + 0.06, z);
+        }
+        if (i > 0) { const o = (i - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); g.setIndex(side > 0 ? idx : idx.map((v, k) => idx[k - (k % 3) + [0, 2, 1][k % 3]])); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, lineM); m.receiveShadow = true; roads.add(m);
+    }
+  }
+
+  // ---- water: gentle animated waves, fresnel tint, shoreline foam from depth
+  const half = new Uint16Array(heights.length); for (let i = 0; i < heights.length; i++) half[i] = THREE.DataUtils.toHalfFloat(clamp(heights[i], -60, 60));
+  const heightTex = new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType);
+  heightTex.needsUpdate = true; heightTex.magFilter = THREE.LinearFilter; heightTex.minFilter = THREE.LinearFilter;
+  const waterU = { time: { value: 0 }, hmap: { value: heightTex }, deep: { value: col('#2F7F8C') }, shallow: { value: col('#7CC7C2') }, foam: { value: col('#F4EBD6') }, night: { value: 0 }, size: { value: S } };
+  const wmat = new THREE.MeshStandardMaterial({ color: '#4E9AA0', roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.88, envMapIntensity: 1.2 });
+  wmat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, waterU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float time; varying vec3 vW;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp = modelMatrix * vec4(position,1.0);
+        transformed.y += sin(wp.x*0.15 + time*1.1)*0.12 + cos(wp.z*0.12 + time*0.9)*0.1; vW = wp.xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float time, size, night; uniform sampler2D hmap; uniform vec3 deep, shallow, foam; varying vec3 vW;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 uv = (vW.xz + size*0.5) / size; float gh = texture2D(hmap, uv).r; float depth = clamp(-gh, 0.0, 6.0);
+        vec3 wc = mix(shallow, deep, smoothstep(0.2, 4.5, depth));
+        float band = sin(depth*5.0 - time*1.6)*0.5+0.5;
+        float f = smoothstep(0.9, 0.0, depth) * (0.55 + 0.45*band);
+        f += step(0.92, fract(sin(dot(floor(vW.xz*0.6), vec2(12.9,78.2)))*437.5 + time*0.05)) * 0.15 * smoothstep(1.5,4.0,depth);
+        diffuseColor.rgb = mix(wc, foam, clamp(f,0.0,1.0)) * mix(1.0, 0.55, night);`);
+  };
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(S * 2.4, S * 2.4, 120, 120), wmat);
+  water.rotation.x = -Math.PI / 2; water.position.y = WORLD.seaLevel; water.receiveShadow = true; water.name = 'water';
+  // distant sea floor colour so the horizon reads as ocean
+  return { mesh, roads, water, waterU, height, normal, isRoad, heights, N, RES, HALF };
+}

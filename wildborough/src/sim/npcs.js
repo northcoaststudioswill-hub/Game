@@ -1,0 +1,152 @@
+// Persistent residents: daily schedules, physical presence at work, memories, friendships, employment.
+// Simulation LOD: near residents animate fully; distant ones are updated abstractly and hidden.
+import * as THREE from 'three';
+import { NPCS, NPC_BY_ID } from '../data/npcs.js';
+import { createCharacter } from '../gen/character.js';
+import { Animator } from '../anim/animator.js';
+import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
+
+const SPEED = { energetic: 1.75, bouncy: 1.7, bold: 1.55, calm: 1.35, shy: 1.3, sly: 1.45, elderly: 1.0 };
+export class NPCs {
+  constructor(game) {
+    this.game = game; this.list = []; this.byId = {};
+    const r = rng(77);
+    for (const def of NPCS) {
+      const ch = createCharacter({ ...def.look, name: def.name });
+      const n = { def, id: def.id, ch, anim: new Animator(ch), pos: new THREE.Vector3(), yaw: r() * 6, target: null, activity: 'idle', speed: 0, visible: true, lod: 0, acc: 0, stuck: 0, wanderT: 0, greetT: 0, reactT: 0, talkingTo: null, startT: 0 };
+      game.scene.add(ch.root);
+      this.list.push(n); this.byId[def.id] = n;
+      // talk interaction
+      game.interactions.add({ id: 'npc_' + def.id, pos: () => (n.visible && n.loc === 'world' ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : n.visible && n.loc ? { x: n.pos.x, y: n.pos.y, z: n.pos.z } : null), r: 2.4, prio: 0.5,
+        get loc() { return n.loc || 'world'; }, label: () => (n.visible ? `Talk to ${def.name.replace(/".*" /, '')}` : null), act: (p) => game.dialogue.open(p, n) });
+    }
+    this.placeAll(true);
+  }
+  rec(id) { const s = this.game.state.npcs; return s[id] || (s[id] = { friendship: [0, 0], memories: [], employer: null, mood: 0.6, chatDay: [-1, -1] }); }
+  load() { for (const n of this.list) this.rec(n.id); this.placeAll(true); }
+  save() { /* state is live in game.state.npcs */ }
+  remember(id, text) { const r = this.rec(id); r.memories.unshift({ day: this.game.state.day, text }); r.memories.length = Math.min(6, r.memories.length); }
+  rememberAll(text, filter) { for (const n of this.list) if (!filter || filter(n)) this.remember(n.id, text); }
+  befriend(id, slot, amt) { const r = this.rec(id); r.friendship[slot] = clamp((r.friendship[slot] || 0) + amt, 0, 10); }
+  scheduleEntry(n) {
+    const h = this.game.state.hour, sch = n.def.schedule;
+    const emp = this.rec(n.id).employer;
+    if (emp && h >= 8 && h < 17) return [8, 'business:' + emp, 'work'];
+    let cur = sch[sch.length - 1];
+    for (const e of sch) if (h >= e[0]) cur = e;
+    if (h < sch[0][0]) cur = sch[sch.length - 1];
+    return cur;
+  }
+  destination(n, entry) {
+    const g = this.game, [, place, act] = entry;
+    if (place.startsWith('business:')) return g.economy.workSpot(place.slice(9), n);
+    const pl = g.world.places[place];
+    if (!pl) return { x: 6, z: 10, loc: 'world' };
+    if (act === 'sleep' && pl.door) return { x: pl.door.x, z: pl.door.z, loc: 'world', hide: true };
+    if (act === 'work' && pl.building) return { x: pl.x, z: pl.z, loc: 'world', face: true };
+    if (act === 'eat' && pl.building) return { x: pl.x + (n.def.id.length % 3 - 1) * 1.4, z: pl.z + 1.2, loc: 'world' };
+    return { x: pl.x, z: pl.z, loc: 'world', wander: act === 'stroll' ? 7 : 1.5, sit: act === 'sit' };
+  }
+  placeAll(snap) {
+    for (const n of this.list) {
+      const e = this.scheduleEntry(n); const d = this.destination(n, e);
+      n.entry = e; n.dest = d; n.activity = e[2];
+      const off = (n.id.charCodeAt(0) % 5 - 2) * 0.7;
+      n.pos.set(d.x + off, 0, d.z + off * 0.5); n.loc = d.loc || 'world';
+      n.pos.y = this.game.groundAt(n.pos.x, n.pos.z, 50, n.loc);
+      n.visible = !d.hide; n.ch.root.visible = n.visible;
+    }
+  }
+  knock(p, bid) {
+    const home = this.list.filter((n) => n.def.home === bid);
+    const inside = home.find((n) => !n.visible);
+    const g = this.game;
+    if (inside) { g.toast(p, `${inside.def.name.split(' ')[0]}: “${pick(Math.random, ['Coming! …oh, it\'s you. Come by tomorrow?', 'Sleeping! Mostly.', 'Not now, I\'m in my slippers.'])}”`); this.befriend(inside.id, p.slot, 0.1); }
+    else g.toast(p, home.length ? 'No answer. Whoever lives here is out.' : 'A private residence.');
+  }
+  /** Send a passer-by to a business (economy calls this when trade happens). */
+  sendVisitor(spot, bizId) {
+    if (!spot) return;
+    const c = this.list.filter((n) => n.visible && n.loc === 'world' && !this.rec(n.id).employer && !n.talkingTo && (n.activity === 'stroll' || n.activity === 'eat'));
+    if (!c.length) return;
+    const n = pick(Math.random, c);
+    n.dest = { x: spot.x + (Math.random() - 0.5) * 4, z: spot.z + 2 + Math.random() * 2, loc: 'world', wander: 1.5 };
+  }
+  update(dt) {
+    const g = this.game, players = g.players.filter(Boolean), H = g.world.height;
+    const h = g.state.hour;
+    for (const n of this.list) {
+      // schedule change?
+      const e = this.scheduleEntry(n);
+      if (e !== n.entry && (!n.entry || e[1] !== n.entry[1] || e[2] !== n.entry[2])) {
+        n.entry = e; n.dest = this.destination(n, e); n.activity = e[2];
+        if (!n.visible) { // leaving home – appear at the door
+          const homeB = g.world.buildings[n.def.home]; if (homeB) { n.pos.set(homeB.door.x, H(homeB.door.x, homeB.door.z), homeB.door.z); n.loc = 'world'; }
+          n.visible = true;
+        }
+        if (n.dest.loc && n.dest.loc !== 'world') { n.loc = n.dest.loc; n.pos.set(n.dest.x, g.groundAt(n.dest.x, n.dest.z, 10, n.loc), n.dest.z); }
+        else if (n.loc !== 'world') { const bb = g.world.buildings.workshop; n.loc = 'world'; n.pos.set(bb.door.x, H(bb.door.x, bb.door.z), bb.door.z); }
+      }
+      // LOD: distance to nearest player sharing the location
+      let near = Infinity, nearP = null;
+      for (const p of players) { if (p.loc !== n.loc) continue; const d = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z); if (d < near) { near = d; nearP = p; } }
+      if (!g.started) near = Math.hypot(n.pos.x - g.title.cam.position.x, n.pos.z - g.title.cam.position.z);
+      n.lod = near < 55 ? 0 : near < 110 ? 1 : 2;
+      n.ch.root.visible = n.visible && n.lod < 2;
+      if (!n.visible) continue;
+      // movement
+      const d = n.dest; let moving = false;
+      if (n.talkingTo) { n.speed = 0; const p = n.talkingTo; n.yaw = dampAngle(n.yaw, Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z), 6, dt); }
+      else if (d) {
+        let tx = d.x, tz = d.z;
+        if (d.wander && Math.hypot(n.pos.x - d.x, n.pos.z - d.z) < d.wander + 2) {
+          n.wanderT -= dt;
+          if (!n.wpt || n.wanderT < 0) { n.wanderT = 6 + Math.random() * 8; const a = Math.random() * 6.28, rr = Math.random() * d.wander; n.wpt = { x: d.x + Math.cos(a) * rr, z: d.z + Math.sin(a) * rr }; }
+          tx = n.wpt.x; tz = n.wpt.z;
+        }
+        const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = Math.hypot(dx, dz);
+        const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1);
+        if (dist > 0.6) {
+          moving = true;
+          n.speed = damp(n.speed, spd, 4, dt);
+          const dyaw = Math.atan2(dx, dz);
+          n.yaw = dampAngle(n.yaw, dyaw + (n.stuck > 1 ? 1.2 : 0), 6, dt);
+          const ox = n.pos.x, oz = n.pos.z;
+          n.pos.x += Math.sin(n.yaw) * n.speed * dt; n.pos.z += Math.cos(n.yaw) * n.speed * dt;
+          if (n.lod < 2) g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, n.loc);
+          for (const p of players) if (p.loc === n.loc) { const ex = n.pos.x - p.pos.x, ez = n.pos.z - p.pos.z, ed = Math.hypot(ex, ez); if (ed < 0.75 && ed > 0.01) { n.pos.x += ex / ed * (0.75 - ed); n.pos.z += ez / ed * (0.75 - ed); } }
+          const prog = Math.hypot(n.pos.x - ox, n.pos.z - oz) / Math.max(dt, 1e-4);
+          n.stuck = prog < n.speed * 0.3 ? n.stuck + dt : Math.max(0, n.stuck - dt * 2);
+          if (n.stuck > 3) { n.stuck = 0; n.pos.x += (Math.random() - 0.5) * 2; n.pos.z += (Math.random() - 0.5) * 2; }
+        } else {
+          n.speed = damp(n.speed, 0, 8, dt);
+          if (d.hide) { n.visible = false; n.ch.root.visible = false; continue; }
+          if (d.face && g.world.places[n.entry[1]]) { const b = g.world.buildings[n.entry[1]]; if (b) n.yaw = dampAngle(n.yaw, b.doorFace, 3, dt); }
+          if (d.faceYaw !== undefined) n.yaw = dampAngle(n.yaw, d.faceYaw, 3, dt);
+        }
+        n.pos.y = n.loc === 'world' ? Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world')) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
+      }
+      // reactions to players
+      n.reactT -= dt; n.greetT -= dt;
+      if (nearP && near < 6 && n.reactT < 0) {
+        if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
+        else if (nearP.anim.action === 'wave' || nearP.anim.action === 'celebrate') { n.reactT = 5; n.anim.play(nearP.anim.action === 'wave' ? 'wave' : 'celebrate', 1.4); n.ch.face.expression = 'happy'; n.exprT = 1.6; }
+        else if (n.greetT < 0 && near < 4 && this.rec(n.id).friendship[nearP.slot] >= 2 && !moving) { n.greetT = 40; n.anim.play('wave', 1.2); n.ch.face.expression = 'happy'; n.exprT = 1.4; }
+      }
+      if (n.exprT !== undefined) { n.exprT -= dt; if (n.exprT < 0) { n.ch.face.expression = 'neutral'; n.exprT = undefined; } }
+      // animate (LOD 0 every frame, LOD 1 at ~15fps)
+      n.acc += dt;
+      if (n.lod === 0 || (n.lod === 1 && n.acc > 0.066)) {
+        const adt = n.acc; n.acc = 0;
+        const sitting = n.activity === 'sit' && !moving && !n.talkingTo;
+        if (n.activity === 'work' && !moving && !n.anim.action && Math.random() < adt * 0.15) n.anim.play('gesture', 2.5);
+        let lookAt;
+        if (nearP && near < 5) { const a = wrapAngle(Math.atan2(nearP.pos.x - n.pos.x, nearP.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.4) lookAt = [a, -0.05]; }
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: !!n.talkingTo && n.talkLine > 0, seatY: 0.42 });
+        if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
+        n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
+      }
+    }
+  }
+}
+export { NPC_BY_ID };

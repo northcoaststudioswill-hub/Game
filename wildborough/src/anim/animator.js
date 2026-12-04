@@ -1,0 +1,381 @@
+// Procedural animation for articulated characters.
+// Locomotion is foot-target driven (planted feet + 2-bone leg IK) so feet never slide or sink.
+// Upper-body actions are layered on top with eased weights; every pose is clamped by joint limits.
+import { clamp, lerp, smooth, damp, TAU } from '../core/util.js';
+
+export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR', 'hipL', 'knL', 'anL', 'hipR', 'knR', 'anR'];
+const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
+const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
+export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn'];
+
+class Pose {
+  constructor() { this.a = new Float32Array(N); }
+  set(j, x, y, z) { const i = JI[j] * 3; this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = z; return this; }
+  add(j, x, y = 0, z = 0) { const i = JI[j] * 3; this.a[i] += x; this.a[i + 1] += y; this.a[i + 2] += z; return this; }
+  get(j, k) { return this.a[JI[j] * 3 + k]; }
+  off(x, y, z) { this.a[OFF] = x; this.a[OFF + 1] = y; this.a[OFF + 2] = z; return this; }
+  rig(x, y, z) { this.a[RIG] = x; this.a[RIG + 1] = y; this.a[RIG + 2] = z; return this; }
+  zero() { this.a.fill(0); return this; }
+  copy(p) { this.a.set(p.a); return this; }
+  lerp(p, t) { const a = this.a, b = p.a; for (let i = 0; i < N; i++) a[i] += (b[i] - a[i]) * t; return this; }
+  // blend only a subset of joints (upper-body layer)
+  lerpJoints(p, t, joints) { for (const j of joints) { const i = JI[j] * 3; for (let k = 0; k < 3; k++) this.a[i + k] += (p.a[i + k] - this.a[i + k]) * t; } return this; }
+}
+const UPPER = ['spine', 'chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR'];
+const ARMS = ['shL', 'elL', 'wrL', 'shR', 'elR', 'wrR'];
+
+/** Two-bone IK in the sagittal plane. Returns [hipPitchForward, kneeBend]. */
+function legIK(L1, L2, f, d) {
+  const D = clamp(Math.hypot(f, d), 0.05, (L1 + L2) * 0.9995);
+  const knee = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+  const a = Math.atan2(f, d);
+  const b = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
+  return [a + b, knee];
+}
+
+export class Animator {
+  constructor(ch) {
+    this.ch = ch; this.t = Math.random() * 10; this.phase = 0;
+    this.cur = new Pose(); this.tmp = new Pose(); this.layer = new Pose();
+    this.base = 'idle'; this.prevBase = 'idle'; this.baseBlend = 1;
+    this.action = null; this.actionT = 0; this.actionW = 0; this.actionDur = 0; this.actionOpts = {};
+    this.landT = 9; this.landImpact = 0; this.blinkT = 2; this.lookT = 0; this.look = [0, 0]; this.lookGoal = [0, 0];
+    this.speedS = 0; this.turnS = 0; this.pony = 0; this.ponyV = 0; this.talkT = 0;
+    const d = ch.dims;
+    this.L1 = d.thigh; this.L2 = d.shin;
+    const bellyR = d.chestR * 1.0 + 0.015;
+    this.minAb = Math.asin(clamp((bellyR + d.limbR * 1.25 - d.shoulderX) / (d.uArm + d.fArm), 0, 0.9)) + 0.05;
+    this.snap = true;
+  }
+  /** Start an upper-body action. dur: seconds (Infinity = hold until stopAction). */
+  play(action, dur = 1, opts = {}) {
+    if (this.action === action && dur === Infinity) return;
+    this.action = action; this.actionT = 0; this.actionDur = dur; this.actionOpts = opts;
+  }
+  stopAction(action) { if (!action || this.action === action) this.actionDur = Math.min(this.actionDur, this.actionT); }
+  land(impact) { this.landT = 0; this.landImpact = clamp(impact, 0, 1); }
+
+  update(dt, ctx) {
+    const ch = this.ch, P = ch.personality, d = ch.dims;
+    this.t += dt;
+    const t = this.t;
+    const speed = ctx.speed || 0;
+    this.speedS = damp(this.speedS, speed, 10, dt);
+    this.turnS = damp(this.turnS, ctx.turn || 0, 6, dt);
+    let base = ctx.state || 'loco';
+    if (base !== this.base) { this.prevBase = this.base; this.base = base; this.baseBlend = 0; }
+    this.baseBlend = Math.min(1, this.baseBlend + dt / 0.22);
+
+    const pose = this.tmp.zero();
+    this.computeBase(base, pose, dt, ctx);
+    if (this.baseBlend < 1 && !this.snap) {
+      this.cur.lerp(pose, smooth(this.baseBlend) * 0.5 + 0.08);
+    } else this.cur.copy(pose);
+    // fast follow so we keep crisp responsiveness after blend completes
+    if (this.baseBlend >= 1) this.cur.copy(pose);
+
+    // ---- Upper-body action layer
+    if (this.action) {
+      this.actionT += dt;
+      const fadeIn = 0.12, fadeOut = 0.2;
+      const end = this.actionDur;
+      let w = Math.min(1, this.actionT / fadeIn);
+      if (this.actionT > end) w = Math.max(0, 1 - (this.actionT - end) / fadeOut);
+      this.actionW = w;
+      if (w <= 0 && this.actionT > end) { this.action = null; }
+      else {
+        const L = this.layer.copy(this.cur);
+        this.computeAction(this.action, L, this.actionT, ctx);
+        const joints = this.action === 'celebrate' ? JOINTS : UPPER;
+        this.cur.lerpJoints(L, smooth(w), joints);
+        if (this.action === 'celebrate') { this.cur.a[OFF + 1] = lerp(this.cur.a[OFF + 1], L.a[OFF + 1], w); }
+      }
+    }
+    // ---- Landing squash (follow-through)
+    this.landT += dt;
+    if (this.landT < 0.5 && (base === 'loco')) {
+      const s = Math.exp(-this.landT * 9) * this.landImpact;
+      this.cur.a[OFF + 1] -= s * 0.16;
+      this.cur.add('spine', s * 0.25); this.cur.add('shL', -s * 0.3, 0, s * 0.3); this.cur.add('shR', -s * 0.3, 0, -s * 0.3);
+    }
+    this.snap = false;
+    this.applyLimits(this.cur);
+    this.apply(this.cur, ctx);
+    this.updateFace(dt, ctx);
+  }
+
+  computeBase(base, p, dt, ctx) {
+    const ch = this.ch, P = ch.personality, d = ch.dims, t = this.t;
+    if (base === 'loco') {
+      if (ctx.grounded === false) return this.air(p, ctx);
+      return this.locomotion(p, dt, ctx);
+    }
+    if (base === 'drive' || base === 'ride' || base === 'passenger' || base === 'sit' || base === 'bench') return this.seated(p, base, ctx);
+    if (base === 'swim') return this.swim(p, dt, ctx);
+    if (base === 'climb') return this.climb(p, dt, ctx);
+    if (base === 'glide') return this.glide(p, ctx);
+    if (base === 'ko') return this.ko(p);
+    return this.locomotion(p, dt, ctx);
+  }
+
+  locomotion(p, dt, ctx) {
+    const ch = this.ch, P = ch.personality, d = ch.dims, t = this.t;
+    const v = this.speedS * (ctx.slow ? 0.8 : 1);
+    const run = clamp((v - 2.2) / 2.8, 0, 1);
+    const moveW = clamp(v / 0.6, 0, 1);
+    const duty = lerp(0.62, 0.36, run);
+    const S = clamp((0.25 + v * 0.3) * P.stride, 0.22, 1.5) * (d.thigh + d.shin) / 0.82;
+    const rate = v > 0.05 ? (v * duty) / S : 0;
+    this.phase = (this.phase + rate * dt) % 1;
+    const ph = this.phase;
+    // hips height & bob
+    const crouch = ctx.crouch || 0;
+    const nominal = d.legLen - 0.012 - run * 0.05 * P.bounce - crouch * 0.16 - (ctx.carry ? 0.02 : 0);
+    const bobAmp = (0.018 + run * 0.045) * P.bounce * moveW;
+    const bob = Math.cos(TAU * 2 * (ph - duty / 2)) * bobAmp;
+    const gL = ctx.groundL || 0, gR = ctx.groundR || 0;
+    const drop = Math.max(0, -Math.min(gL, gR)) * 0.85;
+    // idle breathing & weight shift
+    const idleW = 1 - moveW;
+    const breathe = Math.sin(t * 1.7 * P.tempo) * 0.012;
+    const shift = Math.sin(t * 0.45) * 0.02 * P.fidget * idleW;
+    const hipsY = nominal + bob - drop + idleW * breathe * 0.3;
+    const sway = Math.sin(TAU * ph) * 0.03 * P.sway * moveW * (1 - run * 0.5);
+    p.off(shift + sway * 0.6, hipsY - d.legLen, 0);
+    // legs via foot targets
+    const hipJ = hipsY - 0.07;
+    const legs = [['L', 0, gL], ['R', 0.5, gR]];
+    const swing = {};
+    for (const [s, o, g] of legs) {
+      const q = (ph + o) % 1;
+      let z, lift = 0, pitch = 0;
+      if (q < duty) { const k = q / duty; z = S / 2 - S * k; pitch = lerp(0.18, -0.35, k) * moveW; }
+      else { const k = (q - duty) / (1 - duty); z = -S / 2 + S * smooth(k); lift = Math.sin(Math.PI * k) * (0.07 + run * 0.14 + v * 0.01); pitch = lerp(-0.5, 0.2, k) * moveW; }
+      z *= moveW; lift *= moveW;
+      if (idleW > 0.01) z += (s === 'L' ? 0.035 : -0.03) * idleW;
+      const dn = hipJ - (lift + d.ankleH + g);
+      const [hp, kn] = legIK(this.L1, this.L2, z, dn);
+      p.set('hip' + s, -hp, 0, (s === 'L' ? 1 : -1) * 0.02);
+      p.set('kn' + s, kn, 0, 0);
+      p.set('an' + s, hp - kn + pitch, 0, 0);
+      swing[s] = z / Math.max(0.2, S / 2);
+    }
+    // pelvis/torso counter rotation
+    const hy = Math.sin(TAU * ph) * 0.13 * P.sway * moveW;
+    p.set('hips', 0, hy, Math.cos(TAU * ph) * 0.035 * P.sway * moveW + shift * 0.5);
+    const lean = P.posture + v * 0.025 + run * 0.12 + (ctx.accel || 0) * 0.02;
+    p.set('spine', lean * 0.6 + breathe * 0.4, -hy * 0.6, -shift * 0.8);
+    p.set('chest', lean * 0.4 - breathe, -hy * 0.9, 0);
+    const bank = clamp(-this.turnS * v * 0.035, -0.28, 0.28);
+    p.rig(0, 0, bank);
+    // arms swing opposite to legs
+    const amp = lerp(0.32, 0.85, run) * P.arm * moveW;
+    const elb = (P.elbow + 0.1) * (1 - run) + 1.35 * run;
+    const ab = this.minAb + 0.05 + run * 0.08;
+    const armIdle = Math.sin(t * 1.7 * P.tempo + 1) * 0.03 * idleW;
+    p.set('shL', -swing.R * amp + armIdle, 0, ab + idleW * 0.04);
+    p.set('shR', -swing.L * amp + armIdle, 0, -ab - idleW * 0.04);
+    p.set('elL', -(elb + Math.max(0, swing.R) * 0.35 * moveW), 0, 0);
+    p.set('elR', -(elb + Math.max(0, swing.L) * 0.35 * moveW), 0, 0);
+    p.set('wrL', 0.1, 0, 0); p.set('wrR', 0.1, 0, 0);
+    // head stabilisation + look
+    const nod = Math.cos(TAU * 2 * ph) * 0.03 * P.headBob * moveW;
+    p.set('neck', -lean * 0.5, 0, 0);
+    p.set('head', -lean * 0.3 + nod + this.look[1], this.look[0] - p.get('chest', 1) - p.get('spine', 1), bank * -0.4);
+    if (ctx.carry) { /* handled as action */ }
+  }
+
+  air(p, ctx) {
+    const d = this.ch.dims, vy = ctx.vy || 0;
+    const up = clamp(vy / 5, -1, 1);
+    const r = up > 0 ? up : 0, f = up < 0 ? -up : 0;
+    p.off(0, -0.02 + r * 0.04, 0);
+    p.set('hipL', -0.65 * r - 0.25 * f, 0, 0.05); p.set('knL', 1.25 * r + 0.3 * f, 0, 0); p.set('anL', 0.3, 0, 0);
+    p.set('hipR', 0.1 * r - 0.05 * f, 0, -0.05); p.set('knR', 0.5 * r + 0.45 * f, 0, 0); p.set('anR', 0.4, 0, 0);
+    p.set('spine', 0.08 * r - 0.08 * f, 0, 0); p.set('chest', 0.05, 0, 0);
+    p.set('shL', -0.7 * r - 0.25 * f, 0, 0.5 * r + 1.2 * f); p.set('shR', 0.25 * r - 0.25 * f, 0, -0.5 * r - 1.2 * f);
+    p.set('elL', -0.6, 0, 0); p.set('elR', -0.5, 0, 0);
+    p.set('head', -0.1 * r + 0.12 * f, 0, 0);
+  }
+
+  seated(p, base, ctx) {
+    const d = this.ch.dims, t = this.t, steer = ctx.steer || 0;
+    const seat = ctx.seatY !== undefined ? ctx.seatY : d.shin + d.ankleH - 0.02;
+    p.off(0, seat - d.legLen, 0);
+    const thigh = base === 'ride' ? -1.05 : -1.45, knee = base === 'ride' ? 0.95 : 1.4;
+    for (const s of ['L', 'R']) { p.set('hip' + s, thigh, 0, (s === 'L' ? 1 : -1) * 0.07); p.set('kn' + s, knee, 0, 0); p.set('an' + s, -thigh - knee + 0.15, 0, 0); }
+    const bump = Math.sin(t * 13) * 0.006 * Math.min(1, ctx.speed || 0);
+    p.off(0, seat - d.legLen + bump, 0);
+    if (base === 'drive' || base === 'ride') {
+      const fw = base === 'ride' ? -1.15 : -1.0;
+      p.set('shL', fw + steer * 0.28, 0, this.minAb + 0.18); p.set('shR', fw - steer * 0.28, 0, -this.minAb - 0.18);
+      p.set('elL', -0.55, 0, 0); p.set('elR', -0.55, 0, 0);
+      p.set('spine', 0.06, steer * 0.12, 0); p.set('head', -0.05, steer * 0.25 + this.look[0] * 0.3, 0);
+      p.rig(0, 0, clamp(-steer * (ctx.speed || 0) * 0.012, -0.12, 0.12));
+    } else if (base === 'bench') {
+      p.set('shL', -0.35, 0, this.minAb + 0.1); p.set('shR', -0.35, 0, -this.minAb - 0.1); p.set('elL', -0.9, 0, 0); p.set('elR', -0.9, 0, 0);
+      p.set('spine', -0.06 + Math.sin(t * 1.6) * 0.01, 0, 0); p.set('head', this.look[1], this.look[0], 0);
+    } else {
+      p.set('shL', -0.45, 0, this.minAb + 0.12); p.set('shR', -0.45, 0, -this.minAb - 0.12);
+      p.set('elL', -1.0, 0, 0); p.set('elR', -1.0, 0, 0);
+      p.set('spine', 0.02, 0, 0); p.set('head', this.look[1], this.look[0] * 0.8, 0);
+    }
+  }
+
+  swim(p, dt, ctx) {
+    const t = this.t, v = this.speedS;
+    const mv = clamp(v / 1.5, 0, 1);
+    this.phase = (this.phase + dt * (0.6 + v * 0.35)) % 1;
+    const s = Math.sin(TAU * this.phase), c = Math.cos(TAU * this.phase);
+    p.rig(lerp(0.25, 1.25, mv), 0, 0);
+    p.off(0, -0.05, 0);
+    p.set('head', -lerp(0.2, 1.0, mv), 0, 0); p.set('neck', -0.3 * mv, 0, 0);
+    const reach = (s * 0.5 + 0.5);
+    p.set('shL', -lerp(0.4, 2.6, mv) * reach - 0.3, 0, 0.3 + 0.9 * (1 - reach)); p.set('shR', -lerp(0.4, 2.6, mv) * reach - 0.3, 0, -0.3 - 0.9 * (1 - reach));
+    p.set('elL', -0.2 - 0.8 * (1 - reach), 0, 0); p.set('elR', -0.2 - 0.8 * (1 - reach), 0, 0);
+    const k = Math.sin(t * 7) * 0.35 * (0.4 + mv);
+    p.set('hipL', k * 0.8 - 0.1, 0, 0.08); p.set('hipR', -k * 0.8 - 0.1, 0, -0.08);
+    p.set('knL', 0.3 + Math.max(0, k) * 0.5, 0, 0); p.set('knR', 0.3 + Math.max(0, -k) * 0.5, 0, 0);
+    p.set('anL', 0.6, 0, 0); p.set('anR', 0.6, 0, 0);
+  }
+
+  climb(p, dt, ctx) {
+    const v = this.speedS; this.phase = (this.phase + dt * v * 0.9) % 1;
+    const s = Math.sin(TAU * this.phase);
+    p.set('shL', -2.5 - s * 0.35, 0, this.minAb + 0.25); p.set('shR', -2.5 + s * 0.35, 0, -this.minAb - 0.25);
+    p.set('elL', -0.5 + s * 0.4, 0, 0); p.set('elR', -0.5 - s * 0.4, 0, 0);
+    p.set('hipL', -0.7 + s * 0.45, 0, 0.12); p.set('knL', 1.1 - s * 0.4, 0, 0);
+    p.set('hipR', -0.7 - s * 0.45, 0, -0.12); p.set('knR', 1.1 + s * 0.4, 0, 0);
+    p.set('head', -0.35, 0, 0); p.set('spine', 0.05, 0, 0);
+  }
+
+  glide(p, ctx) {
+    const t = this.t;
+    p.rig(0.35, 0, clamp(-this.turnS * 0.25, -0.35, 0.35));
+    p.set('shL', -2.85, 0, this.minAb + 0.38); p.set('shR', -2.85, 0, -this.minAb - 0.38);
+    p.set('elL', -0.3, 0, 0); p.set('elR', -0.3, 0, 0);
+    const k = Math.sin(t * 3) * 0.08;
+    p.set('hipL', 0.15 + k, 0, 0.06); p.set('hipR', 0.15 - k, 0, -0.06); p.set('knL', 0.5, 0, 0); p.set('knR', 0.45, 0, 0);
+    p.set('anL', 0.5, 0, 0); p.set('anR', 0.5, 0, 0); p.set('head', -0.45, 0, 0);
+  }
+
+  ko(p) {
+    const d = this.ch.dims, t = this.t;
+    p.off(0, -d.legLen + 0.13, 0);
+    p.set('hipL', -1.4, 0, 0.25); p.set('hipR', -1.35, 0, -0.25); p.set('knL', 0.25, 0, 0); p.set('knR', 0.5, 0, 0);
+    p.set('shL', 0.5, 0, 0.55); p.set('shR', 0.5, 0, -0.55); p.set('elL', -0.2, 0, 0); p.set('elR', -0.2, 0, 0);
+    p.set('spine', -0.15, 0, Math.sin(t * 2.4) * 0.08); p.set('head', 0.1, Math.sin(t * 3) * 0.3, Math.cos(t * 3) * 0.2);
+  }
+
+  computeAction(a, p, at, ctx) {
+    const t = this.t, ab = this.minAb;
+    if (a === 'wave') {
+      p.set('shR', -0.35, 0, -2.55 + Math.sin(at * 11) * 0.18); p.set('elR', -0.55, 0, 0); p.set('wrR', 0, 0, Math.sin(at * 11) * 0.35);
+      p.set('head', -0.05, 0.15, -0.12);
+    } else if (a === 'celebrate') {
+      const hop = Math.abs(Math.sin(at * 8.5)) * 0.14;
+      p.a[OFF + 1] += hop;
+      p.set('shL', -0.15, 0, 2.6 + Math.sin(at * 17) * 0.12); p.set('shR', -0.15, 0, -2.6 - Math.sin(at * 17) * 0.12);
+      p.set('elL', -0.25, 0, 0); p.set('elR', -0.25, 0, 0); p.set('head', -0.25, 0, 0); p.set('spine', -0.1, 0, 0);
+    } else if (a === 'interact') {
+      const k = Math.sin(clamp(at / Math.max(0.3, this.actionDur), 0, 1) * Math.PI);
+      p.set('shR', -1.35 * k - 0.1, 0, -ab - 0.05); p.set('elR', -0.35, 0, 0); p.set('wrR', -0.2 * k, 0, 0);
+      p.add('spine', 0.15 * k); p.add('head', 0.15 * k);
+    } else if (a === 'tool' || a === 'pulse' && false) {
+      // overhead two-handed strike: anticipation → strike → follow-through
+      const T = at / Math.max(0.3, this.actionDur);
+      let sh, el, sp;
+      if (T < 0.35) { const k = smooth(T / 0.35); sh = lerp(-0.6, -2.85, k); el = lerp(-0.5, -1.3, k); sp = lerp(0, -0.18, k); }
+      else if (T < 0.5) { const k = smooth((T - 0.35) / 0.15); sh = lerp(-2.85, -0.55, k); el = lerp(-1.3, -0.15, k); sp = lerp(-0.18, 0.38, k); }
+      else { const k = smooth((T - 0.5) / 0.5); sh = lerp(-0.55, -0.7, k); el = lerp(-0.15, -0.45, k); sp = lerp(0.38, 0.05, k); }
+      p.set('shL', sh, 0, ab + 0.05); p.set('shR', sh, 0, -ab - 0.05); p.set('elL', el, 0, 0); p.set('elR', el, 0, 0);
+      p.set('spine', sp, 0, 0); p.set('chest', sp * 0.5, 0, 0); p.set('head', -sp * 0.6, 0, 0);
+    } else if (a === 'attack') {
+      const T = at / Math.max(0.25, this.actionDur);
+      const k = T < 0.3 ? -smooth(T / 0.3) : -1 + smooth(clamp((T - 0.3) / 0.25, 0, 1)) * 2;
+      p.set('spine', 0.1, -k * 0.55, 0); p.set('chest', 0.05, -k * 0.45, 0);
+      p.set('shR', -1.45, 0, -ab - 0.35 - k * 0.3); p.set('elR', -0.25, 0, 0);
+      p.set('shL', -0.6, 0, ab + 0.35); p.set('elL', -1.2, 0, 0);
+    } else if (a === 'carry') {
+      p.set('shL', -0.95, 0, ab + 0.12); p.set('shR', -0.95, 0, -ab - 0.12);
+      p.set('elL', -0.95, 0, 0); p.set('elR', -0.95, 0, 0); p.set('wrL', 0.3, 0, -0.3); p.set('wrR', 0.3, 0, 0.3);
+      p.add('spine', -0.08);
+    } else if (a === 'lens') {
+      p.set('shL', -1.3, 0, ab + 0.12); p.set('shR', -1.3, 0, -ab - 0.12); p.set('elL', -1.9, 0, 0); p.set('elR', -1.9, 0, 0);
+      p.set('head', this.look[1], 0, 0);
+    } else if (a === 'pulse') {
+      const k = Math.min(1, at / 0.15);
+      p.set('shR', -1.5 * k, 0, -ab); p.set('elR', -0.08, 0, 0); p.set('shL', -0.5, 0, ab + 0.2); p.set('elL', -1.0, 0, 0);
+      p.add('spine', 0.05);
+    } else if (a === 'gesture') {
+      const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
+      p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);
+      p.set('shL', -0.3 - j * 0.3, 0, ab + 0.1); p.set('elL', -0.7 - j * 0.3, 0, 0);
+      p.add('head', Math.sin(at * 2) * 0.05, Math.sin(at * 1.3) * 0.1);
+    }
+  }
+
+  applyLimits(p) {
+    const a = p.a, ab = this.minAb;
+    const lim = (j, k, lo, hi) => { const i = JI[j] * 3 + k; a[i] = clamp(a[i], lo, hi); };
+    for (const s of ['L', 'R']) {
+      const sg = s === 'L' ? 1 : -1;
+      lim('el' + s, 0, -2.5, 0.02); lim('el' + s, 1, 0, 0); lim('el' + s, 2, 0, 0);
+      lim('kn' + s, 0, -0.02, 2.55); lim('kn' + s, 1, 0, 0); lim('kn' + s, 2, 0, 0);
+      lim('sh' + s, 0, -3.1, 1.1);
+      if (sg > 0) lim('sh' + s, 2, ab, 2.9); else lim('sh' + s, 2, -2.9, -ab);
+      lim('hip' + s, 0, -2.1, 0.9);
+      if (sg > 0) lim('hip' + s, 2, -0.12, 0.8); else lim('hip' + s, 2, -0.8, 0.12);
+      lim('an' + s, 0, -1.0, 1.0); lim('wr' + s, 0, -0.9, 0.9); lim('wr' + s, 2, -0.6, 0.6);
+    }
+    lim('head', 0, -0.9, 0.7); lim('head', 1, -1.2, 1.2); lim('neck', 0, -0.6, 0.6);
+    lim('spine', 0, -0.4, 0.6); lim('chest', 1, -0.7, 0.7);
+  }
+
+  apply(p, ctx) {
+    const J = this.ch.J, a = p.a, d = this.ch.dims;
+    for (let i = 0; i < JOINTS.length; i++) { const o = J[JOINTS[i]]; o.rotation.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); }
+    J.hips.position.set(a[OFF], d.legLen + a[OFF + 1], a[OFF + 2]);
+    this.ch.rig.rotation.set(a[RIG], a[RIG + 1], a[RIG + 2]);
+    if (this.ch.rig.rotation.x > 0.5) this.ch.rig.position.y = d.legLen * 0.35; else this.ch.rig.position.y = 0;
+  }
+
+  updateFace(dt, ctx) {
+    const f = this.ch.face, t = this.t, P = this.ch.personality;
+    // look target: ctx.lookAt = [yaw, pitch] relative to body, else idle glances
+    this.lookT -= dt;
+    if (ctx.lookAt) this.lookGoal = ctx.lookAt;
+    else if (this.lookT < 0) { this.lookT = 1.5 + Math.random() * 3.5 / P.fidget; this.lookGoal = Math.random() < 0.55 ? [0, 0] : [(Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.3]; }
+    this.look[0] = damp(this.look[0], clamp(this.lookGoal[0], -1.1, 1.1), 5, dt); this.look[1] = damp(this.look[1], this.lookGoal[1], 5, dt);
+    // blink
+    this.blinkT -= dt;
+    if (this.blinkT < -0.13) this.blinkT = 1.8 + Math.random() * 3.5;
+    const lid = this.blinkT < 0 ? 0.12 : 1;
+    const ex = f.expression;
+    for (const e of f.eyes) {
+      e.scale.y = ex === 'happy' || ex === 'laugh' ? Math.min(lid, 0.55) : ex === 'surprised' ? lid * 1.2 : ex === 'sleepy' ? Math.min(lid, 0.3) : lid;
+      e.scale.x = ex === 'surprised' ? 1.15 : 1;
+      e.position.x = e.userData.base.x + this.look[0] * 0.008; e.position.y = e.userData.base.y - this.look[1] * 0.01;
+    }
+    for (const b of f.brows) {
+      const up = ex === 'surprised' ? 0.022 : ex === 'happy' || ex === 'laugh' ? 0.01 : ex === 'focused' || ex === 'angry' ? -0.008 : 0;
+      b.position.y = b.userData.base.y + up;
+      b.rotation.z = Math.PI / 2 + b.userData.side * (ex === 'focused' || ex === 'angry' ? -0.3 : ex === 'sad' ? 0.35 : 0.12);
+    }
+    let talking = ex === 'talk' || ctx.talking;
+    f.mouthOpen.visible = ex === 'surprised' || ex === 'laugh' || (talking && Math.sin(t * 15) > -0.2);
+    if (f.mouthOpen.visible) { const o = ex === 'surprised' ? 0.9 : ex === 'laugh' ? 1.2 : 0.5 + 0.4 * Math.abs(Math.sin(t * 9)); f.mouthOpen.scale.set(ex === 'laugh' ? 1.3 : 0.9, o * 0.75, 0.35); }
+    f.mouth.visible = !f.mouthOpen.visible || ex === 'laugh';
+    const sm = ex === 'happy' || ex === 'laugh' ? 1.25 : ex === 'focused' ? 0.55 : ex === 'sad' ? -0.8 : 0.85;
+    f.mouth.scale.set(Math.abs(sm) > 0.6 ? 1 : 0.8, Math.abs(sm) * 0.8, 1);
+    f.mouth.rotation.z = (sm < 0 ? Math.PI / 2 : -Math.PI / 2) - Math.PI * 0.31;
+    f.mouth.position.y = sm < 0 ? -0.045 : 0;
+    // secondary motion: ponytail
+    if (f.ponytail) {
+      const target = -this.speedS * 0.09 + (this.ch.J.hips.position.y - this.ch.dims.legLen) * -2;
+      this.ponyV += (target - this.pony) * 60 * dt; this.ponyV *= Math.exp(-7 * dt); this.pony += this.ponyV * dt;
+      f.ponytail.rotation.x = clamp(-this.pony, -0.2, 1.0); f.ponytail.rotation.z = Math.sin(t * 2.2) * 0.04 + this.turnS * 0.05;
+    }
+  }
+}

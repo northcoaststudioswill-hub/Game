@@ -1,0 +1,183 @@
+// Conversations, story text and shops – one panel per player, inside that player's viewport.
+// Controller: stick/D-pad to choose, A or X to confirm, B to leave. Touch/mouse: tap an option.
+import { ITEMS } from '../data/items.js';
+import { SHOP } from '../data/progression.js';
+import { BUSINESSES } from '../data/progression.js';
+import { icon } from './icons.js';
+import { fmtMoney, pick } from '../core/util.js';
+
+const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['fish', 12], ['bandage', 20]] };
+const ROLE_BIZ = { mechanic: 'repair', keeper: 'sanctuary', driver: 'courier', researcher: 'lab' };
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** Shared list navigation for dialogue + device menus. Returns 'ok' | 'back' | null. */
+export function navigate(p, box, count, dt) {
+  const s = p.input; box.navT = (box.navT || 0) - dt;
+  let d = 0;
+  if (s.pressed.up) d = -1; else if (s.pressed.down) d = 1;
+  else if (Math.abs(s.my) > 0.55 && box.navT <= 0) d = s.my > 0 ? -1 : 1;
+  if (d) { box.navT = 0.22; box.sel = ((box.sel || 0) + d + count) % Math.max(1, count); p.game.audio.sfx('tick'); }
+  if (Math.abs(s.my) < 0.3 && !s.pressed.up && !s.pressed.down) box.navT = 0;
+  if (s.pressed.act || s.pressed.jump) return 'ok';
+  if (s.pressed.back) return 'back';
+  return null;
+}
+
+export class Dialogue {
+  constructor(game) {
+    this.game = game; this.panels = {};
+  }
+  panel(p) {
+    let el = this.panels[p.slot];
+    if (!el) {
+      el = this.panels[p.slot] = document.createElement('div'); el.className = 'dlg interactive'; this.game.ui.appendChild(el);
+      el.addEventListener('click', (e) => { const o = e.target.closest('[data-i]'); if (!o || !p.dialog) return; p.dialog.sel = +o.dataset.i; this.confirm(p); });
+    }
+    return el;
+  }
+  // ------------------------------------------------------------------ entry points
+  open(p, n) {
+    const g = this.game, rec = g.npcs.rec(n.id), st = g.state;
+    if (n.talkingTo && n.talkingTo !== p) { g.toast(p, `${n.def.name.split(' ')[0]} is talking with ${n.talkingTo.name}.`); return; }
+    n.talkingTo = p; n.talkLine = 2;
+    g.story.onTalk(p, n.id);
+    const first = !rec.met; rec.met = rec.met || {}; const metMe = rec.met[p.slot]; rec.met[p.slot] = true;
+    let line;
+    const L = n.def.lines;
+    const stage = Object.keys(L.story || {}).map(Number).filter((s) => s <= st.story).sort((a, b) => b - a)[0];
+    const key = 'story' + stage;
+    if (stage !== undefined && !rec[key]) { rec[key] = true; line = L.story[stage]; }
+    else if (rec.memories.length && rec.memories[0].day >= st.day - 1 && !rec.memories[0].said) { rec.memories[0].said = true; line = this.memoryLine(n, rec.memories[0]); }
+    else line = pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet);
+    if (!metMe) g.npcs.befriend(n.id, p.slot, 0.5);
+    p.dialog = { kind: 'npc', npc: n, title: n.def.name, sub: n.def.role + this.hearts(rec.friendship[p.slot]), text: line, sel: 0 };
+    this.npcOptions(p);
+    p.anim.play('gesture', 1); n.anim.play(Math.random() < 0.5 ? 'gesture' : 'wave', 1.2);
+    g.audio.sfx('creature');
+  }
+  memoryLine(n, m) {
+    const t = m.text;
+    return pick(Math.random, [`I heard ${t}. The whole town's talking.`, `So – ${t}? Wildborough hasn't had news like that in years.`, `Word is ${t}. Is it true?`]);
+  }
+  hearts(f = 0) { return ' · ' + '♥'.repeat(Math.floor(f / 2)) + '♡'.repeat(Math.max(0, 5 - Math.floor(f / 2))); }
+  npcOptions(p) {
+    const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
+    const o = [];
+    o.push({ label: 'Chat', fn: () => this.chat(p) });
+    const liked = def.likes.find((i) => ITEMS[i] && p.hasItem(i));
+    if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
+    if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
+    if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
+    const fetch = g.contracts.mine(p).find((c) => c.type === 'fetch' && c.npc === n.id && p.hasItem(c.item));
+    if (fetch) o.push({ label: `Deliver ${ITEMS[fetch.item].name} (contract)`, fn: () => { p.give(fetch.item, -1); g.contracts.complete(fetch, p); this.close(p); } });
+    if (def.hire) {
+      const biz = ROLE_BIZ[def.hire.role];
+      const ready = biz === 'lab' ? g.economy.isBuilt('researchDesk') : biz && g.economy.bizReady(biz);
+      if (rec.employer) o.push({ label: `Let ${def.name.split(' ')[0]} go (${rec.employer === 'lab' ? 'research' : BUSINESSES[rec.employer].name})`, fn: () => { g.economy.fire(n.id); p.dialog.text = 'Oh. Well – it was good while it lasted. Call me if you need me.'; this.npcOptions(p); } });
+      else if (ready) o.push({ label: (rec.friendship[p.slot] || 0) >= 2 ? `Offer a job: ${def.hire.role} (◈${def.hire.wage}/day)` : `Offer a job (needs ♥)`, fn: () => this.hire(p, biz) });
+    }
+    if (n.id === 'oona' && !st.flags.ownCar) o.push({ label: 'Ask about the Pebble Coupe', fn: () => { p.dialog.text = 'The teal coupe on my lot – ◈600 and she\'s yours. Walk up and press X on her.'; } });
+    if (n.id === 'ilse' || n.id === 'agnes') o.push({ label: 'Ask about the mystery', fn: () => { p.dialog.text = g.story.ilseHint(); } });
+    o.push({ label: 'Goodbye', fn: () => this.close(p) });
+    p.dialog.options = o; p.dialog.sel = Math.min(p.dialog.sel, o.length - 1);
+  }
+  chat(p) {
+    const g = this.game, n = p.dialog.npc, rec = g.npcs.rec(n.id), st = g.state;
+    const L = n.def.lines;
+    if (rec.chatDay[p.slot] !== st.day) { rec.chatDay[p.slot] = st.day; g.npcs.befriend(n.id, p.slot, 0.5); }
+    const pool = [...L.work, ...L.greet];
+    const rel = Object.entries(n.def.relations || {}); if (rel.length) { const [who, how] = pick(Math.random, rel); const other = g.npcs.byId[who]; if (other) pool.push(`${other.def.name.split(' ')[0]}? My ${how}. ${how.includes('rival') ? 'Don\'t get me started.' : 'Say hello for me.'}`); }
+    if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${st.wildlife.residents.length} residents now, I hear.`);
+    p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
+    p.dialog.sub = n.def.role + this.hearts(rec.friendship[p.slot]);
+    n.talkLine = 2; n.anim.play('gesture', 1.5);
+  }
+  gift(p, item) {
+    const g = this.game, n = p.dialog.npc;
+    p.give(item, -1); g.npcs.befriend(n.id, p.slot, 1.5); g.npcs.remember(n.id, `${p.name} gave me ${ITEMS[item].name}`);
+    p.dialog.text = pick(Math.random, ['For me? Oh, you remembered!', 'This is exactly what I needed.', 'You\'re a good neighbour, you know that?']);
+    n.ch.face.expression = 'happy'; n.exprT = 2; n.anim.play('celebrate', 1.2); g.audio.sfx('cheer', n.pos);
+    p.dialog.sub = n.def.role + this.hearts(g.npcs.rec(n.id).friendship[p.slot]);
+    this.npcOptions(p);
+  }
+  hire(p, biz) {
+    const g = this.game, n = p.dialog.npc, rec = g.npcs.rec(n.id);
+    if ((rec.friendship[p.slot] || 0) < 2) { p.dialog.text = 'I barely know you! Maybe once we\'re friendlier.'; return; }
+    g.economy.hire(n.id, biz, p);
+    p.dialog.text = 'You\'ve got yourself a deal. I\'ll start in the morning – eight sharp.';
+    this.npcOptions(p);
+  }
+  /** Simple sequential text (letters, inscriptions, hints). */
+  say(p, title, lines, onDone) {
+    if (!lines || !lines.length) return;
+    p.dialog = { kind: 'say', title, sub: '', lines, idx: 0, text: lines[0], onDone, sel: 0, options: [{ label: lines.length > 1 ? 'Next ▸' : 'Close', fn: () => this.next(p) }] };
+  }
+  next(p) {
+    const d = p.dialog; d.idx++;
+    if (d.idx >= d.lines.length) { const cb = d.onDone; this.close(p); cb && cb(); return; }
+    d.text = d.lines[d.idx]; d.options[0].label = d.idx < d.lines.length - 1 ? 'Next ▸' : 'Close';
+  }
+  shop(p, shopId, title, blurb) {
+    const g = this.game, list = Array.isArray(shopId) ? shopId : SHOP[shopId];
+    const prev = p.dialog && p.dialog.kind === 'npc' ? p.dialog : null;
+    p.dialog = { kind: 'shop', title, sub: 'Shop', text: blurb || '', sel: 0, prev };
+    const o = list.map(([id, price]) => ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} <em>${fmtMoney(price)}</em>`, hint: ITEMS[id].desc, fn: () => {
+      if (g.state.funds < price) { g.toast(p, 'Not enough glints.'); g.audio.sfx('tick'); return; }
+      g.addFunds(-price); p.give(id, 1); g.toast(p, `+1 ${ITEMS[id].name}`); p.dialog.text = `${ITEMS[id].desc} (You have ${p.rec.inv[id]}.)`;
+    } }));
+    o.push({ label: 'Done', fn: () => { if (prev) { p.dialog = prev; this.npcOptions(p); } else this.close(p); } });
+    p.dialog.options = o;
+  }
+  sell(p) {
+    const g = this.game, prev = p.dialog;
+    const items = Object.keys(p.rec.inv).filter((k) => ITEMS[k] && !ITEMS[k].key && !ITEMS[k].research && !ITEMS[k].cargo && ITEMS[k].value > 0);
+    p.dialog = { kind: 'shop', title: 'Fennel buys', sub: 'Sell', text: items.length ? 'Fennel squints at your pack.' : 'Nothing Fennel wants right now.', sel: 0, prev };
+    const o = items.map((id) => ({ label: `${icon(ITEMS[id].icon, 18)} ${ITEMS[id].name} ×${p.rec.inv[id]} <em>${fmtMoney(Math.round(ITEMS[id].value * 0.8))}</em>`, fn: () => {
+      if (!p.hasItem(id)) return; p.give(id, -1); g.addFunds(Math.round(ITEMS[id].value * 0.8), `Sold ${ITEMS[id].name}`); this.sell(p); p.dialog.prev = prev;
+    } }));
+    o.push({ label: 'Done', fn: () => { p.dialog = prev; this.npcOptions(p); } });
+    p.dialog.options = o;
+  }
+  close(p) {
+    const d = p.dialog; if (!d) return;
+    if (d.npc) { d.npc.talkingTo = null; d.npc.talkLine = 0; }
+    if (d.prev && d.prev.npc) { d.prev.npc.talkingTo = null; }
+    p.dialog = null; p.uiGrace = 0.25;
+  }
+  confirm(p) { const d = p.dialog; const o = d.options[d.sel]; if (o && !o.disabled) { this.game.audio.sfx('click'); o.fn(); } }
+  // ------------------------------------------------------------------ per frame
+  update(dt) {
+    for (const p of this.game.players) {
+      if (!p) continue;
+      const d = p.dialog;
+      if (!d) { if (this.panels[p.slot]) this.panels[p.slot].classList.remove('on'); continue; }
+      if (d.npc && (d.npc.loc !== p.loc || Math.hypot(d.npc.pos.x - p.pos.x, d.npc.pos.z - p.pos.z) > 6)) { this.close(p); continue; }
+      if (d.grace === undefined) d.grace = 0.15;
+      d.grace -= dt;
+      const r = d.grace > 0 ? null : navigate(p, d, d.options.length, dt);
+      if (r === 'ok') this.confirm(p);
+      else if (r === 'back') { if (d.kind === 'shop' && d.prev) { p.dialog = d.prev; this.npcOptions(p); } else this.close(p); }
+      if (p.dialog) this.render(p);
+    }
+  }
+  render(p) {
+    const d = p.dialog, el = this.panel(p);
+    const html = `<div class="dlg-head"><b>${esc(d.title)}</b><span>${d.sub || ''}</span></div><div class="dlg-text">${esc(d.text)}</div>
+      <div class="dlg-opts">${d.options.map((o, i) => `<div class="dlg-opt ${i === d.sel ? 'sel' : ''} ${o.disabled ? 'dis' : ''}" data-i="${i}">${o.label}</div>`).join('')}</div>
+      <div class="dlg-hint">${d.options[d.sel] && d.options[d.sel].hint ? esc(d.options[d.sel].hint) : '<b>A</b>/<b>X</b> choose · <b>B</b> back'}</div>`;
+    if (el._html !== html) { el._html = html; el.innerHTML = html; }
+    el.classList.add('on');
+  }
+  layout(views, H) {
+    for (const p of this.game.players) {
+      if (!p || !this.panels[p.slot]) continue;
+      const v = views.find((x) => x.player === p) || views[0];
+      const el = this.panels[p.slot], s = el.style;
+      const shared = !!v.players;
+      const w = Math.min(560, v.w * (shared ? 0.46 : 0.92));
+      const left = shared ? (p.slot === 0 ? v.x + 16 : v.x + v.w - w - 16) : v.x + (v.w - w) / 2;
+      s.left = left + 'px'; s.width = w + 'px'; s.bottom = (v.y + 18) + 'px';
+      el.style.setProperty('--pc', p.def.color);
+    }
+  }
+}

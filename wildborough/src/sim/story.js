@@ -1,0 +1,205 @@
+// The regional mystery + discoveries + per-player objectives.
+// Clues found independently by either player combine into shared progress.
+import * as THREE from 'three';
+import { DISCOVERIES } from '../world/layout.js';
+import { ITEMS } from '../data/items.js';
+import { createProp } from '../gen/props.js';
+import { M, glowM } from '../render/materials.js';
+import { part, group, cyl, torus, sphere } from '../gen/geo.js';
+import { dist } from '../core/util.js';
+
+export const CLUES = {
+  tablet: { name: 'The Meadow Tablet', text: 'Concentric rings – a map of buried energy – and a wave pattern like a tuning fork.' },
+  mural: { name: 'The Grotto Mural', text: 'Figures carry a glowing lens into a mountain gate. The gate is drawn with six notes.' },
+  resonance: { name: 'The Fountain Hum', text: 'Near the plaza fountain the Glasshorn\'s horns sing – the same six notes.' },
+};
+const STAGES = ['Arrival', 'New neighbours', 'Wheels', 'The hum beneath the hills', 'The Sealed Gate', 'The network wakes', 'Open roads'];
+export class Story {
+  constructor(game) {
+    this.game = game;
+    for (const d of DISCOVERIES) {
+      if (d.kind === 'landmark') continue;
+      game.interactions.add({ id: 'disc_' + d.id, pos: () => (this.visible(d) ? { x: d.x, y: game.world.height(d.x, d.z), z: d.z } : null), r: d.kind === 'mineral' ? 4 : 3, prio: 0.6,
+        label: (p) => this.discLabel(d, p), act: (p) => this.discover(d, p) });
+    }
+    game.bus.on('enterVehicle', ({ p, seat }) => { if (seat === 0 && this.st.story === 2) this.advance(3, p); });
+    game.bus.on('vehicleBought', () => { this.st.flags.ownCar = true; });
+    game.bus.on('researchDone', (id) => { if (id === 'calibrate') this.advance(4); if (id === 'cartography') this.game.banner(null, 'Network Cartography', 'Faint signals pulse beyond the mountains – more nodes are waking. (The story continues in future regions.)'); });
+    game.bus.on('enter', ({ p, id }) => { if (id === 'home' && !this.st.flags.seenHome) { this.st.flags.seenHome = true; this.game.toast(p, 'Aunt Marguerite\'s desk sits by the cabinet. There\'s a letter.', 'big'); } });
+    game.bus.on('contractDone', () => { if (this.st.contracts.completed >= 2) this.st.flags.raceUnlocked = this.st.flags.raceUnlocked || this.st.flags.metDash; });
+    const home = game.interiors.get('home');
+    game.interactions.add({ id: 'letter', loc: 'home', pos: home.spot('desk'), r: 2.2, label: () => (this.st.flags.readLetter ? 'Re-read Marguerite\'s letter' : 'Read Aunt Marguerite\'s letter'), act: (p) => this.letter(p) });
+    game.interactions.add({ id: 'ilse_finds', loc: 'museum', pos: () => game.interiors.get('museum').spot('desk'), r: 2.4, label: (p) => (this.showable(p).length ? 'Show your finds to the archive' : 'Archive desk'), act: (p) => this.showFinds(p) });
+    this.landmarkT = 0;
+  }
+  get st() { return this.game.state; }
+  load() {
+    if (this.st.flags.gateOpen) this.openGate(true);
+    if (this.st.discovered.grotto) this.grottoEntrance();
+    if (this.st.story >= 5) this.awaken(true);
+  }
+  intro() {
+    const g = this.game;
+    g.banner(null, 'Welcome to Wildborough', 'You\'ve inherited Brightwater House. It needs… love.');
+    this.st.flags.raceUnlocked = false;
+    setTimeout(() => g.toast(null, 'Press X near doors, people and things. ☰ / Start opens your Brightwater device.', 'big'), 2500);
+  }
+  advance(stage, p) {
+    if (this.st.story >= stage) return;
+    this.st.story = stage;
+    this.game.banner(null, `Chapter ${stage}: ${STAGES[stage]}`, '');
+    this.game.audio.sfx('fanfare');
+    this.game.log(`Chapter ${stage} – ${STAGES[stage]}.`);
+  }
+  letter(p) {
+    this.st.flags.readLetter = true;
+    this.game.dialogue.say(p, 'Marguerite Vale (letter)', [
+      'My dears – if you\'re reading this, Brightwater is yours. Don\'t let Hollis talk you into selling.',
+      'The valley hums. Beneath the hills runs something old: rings of stone and light that the Glasshorns sing to.',
+      'Ilse Marrow at the Archive understands more than she admits. Agnes knows the mountain. Oona will fix whatever you break.',
+      'Build something here. Let the creatures in. And when the fountain hums – follow it north.  – M.',
+    ], () => this.advance(1, p));
+  }
+  /** Called by dialogue when a player talks to someone. */
+  onTalk(p, npcId) {
+    const f = this.st.flags;
+    if (npcId === 'hollis') f.metMayor = true;
+    if (npcId === 'ilse') f.metIlse = true;
+    if (npcId === 'dash') { f.metDash = true; f.raceUnlocked = true; }
+    if (npcId === 'sable') f.metSable = true;
+    if (this.st.story === 1 && f.metMayor && f.metIlse) this.advance(2, p);
+    if (this.st.story === 0 && (f.metMayor || f.metIlse)) this.advance(1, p);
+  }
+  visible(d) { if (d.hidden && !this.st.discovered[d.id]) return false; if (d.kind === 'creature') return false; if (this.st.discovered[d.id] && d.kind !== 'mineral') return false; return true; }
+  discLabel(d, p) {
+    if (d.kind === 'mineral') return this.st.discovered[d.id] && p.hasItem(d.item) ? null : this.st.discovered[d.id] ? 'Chip another Glowstone sample' : `Inspect the ${d.name}`;
+    if (d.id === 'grotto') return null;
+    return `Inspect the ${d.name}`;
+  }
+  discover(d, p) {
+    const g = this.game, st = this.st;
+    const first = !st.discovered[d.id];
+    if (d.kind === 'mineral' && !first) { if (st.flags.chipDay === st.day) { g.toast(p, 'The vein needs time to regrow. Try tomorrow.'); return; } st.flags.chipDay = st.day; }
+    if (first) st.discovered[d.id] = { by: p.slot, day: st.day };
+    if (d.item) { p.give(d.item, 1); st.discoveredItems = st.discoveredItems || {}; st.discoveredItems[d.item] = true; }
+    p.anim.play(d.kind === 'mineral' ? 'tool' : 'interact', 1.0);
+    if (!first) { g.toast(p, `+1 ${ITEMS[d.item].name}`); return; }
+    p.rec.journal.unshift({ day: st.day, text: `Discovered: ${d.name}. ${d.text}` }); p.rec.xp.explorer += 6;
+    g.banner(p, `Discovered: ${d.name}`, d.text);
+    g.audio.sfx('discover', p.pos);
+    // Opportunity for the partner (management ↔ adventure link)
+    const hint = { glowstone: 'Glowstone can be analysed at a Research Desk.', tablet: 'The rubbing could become a Geo-Scanner blueprint.', engine: 'Research could turn it into a vehicle turbo.', shell: 'Display it at home.', lantern_lamp: 'Display it at home.', cog: 'Display it at home.' }[d.id] || '';
+    g.share(p, `${p.name} discovered the ${d.name}. ${hint}`);
+    if (d.clue) this.clue(d.clue, p);
+    if (d.id === 'glowstone' && st.story < 3) this.advance(3, p);
+    g.bus.emit('discovered', { d, p });
+  }
+  clue(id, p) {
+    const st = this.st;
+    if (st.clues[id]) return;
+    st.clues[id] = p.slot + 1;
+    this.game.banner(null, `Clue: ${CLUES[id].name}`, CLUES[id].text);
+    p.rec.journal.unshift({ day: st.day, text: `Clue – ${CLUES[id].name}: ${CLUES[id].text}` });
+    this.game.log(`${p.name} found a clue: ${CLUES[id].name}.`, p);
+    const n = Object.keys(st.clues).length;
+    if (n >= 3) { st.flags.cluesReady = true; this.game.toast(null, '🧩 All three clues found! Research “Tuner Calibration” at the workshop.', 'big'); }
+    else this.game.toast(null, `🧩 Clues: ${n}/3`);
+  }
+  revealGrotto(p) {
+    const g = this.game, d = DISCOVERIES.find((x) => x.id === 'grotto');
+    if (this.st.discovered.grotto) return;
+    this.st.discovered.grotto = { by: p.slot, day: this.st.day };
+    g.banner(p, 'The Burrowlings dug something open!', d.text); g.share(p, `${p.name}'s Burrowling dug open a hidden grotto in the forest.`);
+    this.grottoEntrance();
+  }
+  grottoEntrance() {
+    const g = this.game, d = DISCOVERIES.find((x) => x.id === 'grotto'), y = g.world.height(d.x, d.z);
+    const m = group(g.scene, { p: [d.x, y + 0.05, d.z] });
+    part(m, cyl(1.6, 1.6, 0.1, 28), M('ink', '#1A1820'));
+    part(m, torus(1.7, 0.35, 10, 28), M('stone', 'clay'), { r: [Math.PI / 2, 0, 0], s: [1, 1, 0.5] });
+    g.interactions.add({ id: 'grotto_in', pos: { x: d.x, y, z: d.z }, r: 3, label: () => 'Climb down into the grotto', act: (p) => g.dungeon.enter(p, 'grotto') });
+  }
+  showable(p) { return ['glowstone', 'tablet_rubbing', 'prototype_engine', 'horn_shard', 'heart_lens'].filter((i) => p.hasItem(i) && !this.st.flags['shown_' + i]); }
+  showFinds(p) {
+    const g = this.game, items = this.showable(p);
+    if (!items.length) { g.dialogue.say(p, 'Professor Ilse Marrow', [this.ilseHint()]); return; }
+    for (const i of items) { this.st.flags['shown_' + i] = true; }
+    g.addFunds(25 * items.length, 'Archive stipend');
+    g.dialogue.say(p, 'Professor Ilse Marrow', items.map((i) => ({ glowstone: 'Glowstone! It resonates at a frequency I\'ve only read about. Analyse it – a Research Desk at your workshop would do.', tablet_rubbing: 'The tablet\'s rings… a map. And this wave is a tuning instruction. Keep this.', prototype_engine: 'An engine built around a glowstone coil. Oona will want to see this – after you research it.', horn_shard: 'A Glasshorn shard. Their horns are tuned by the network itself.', heart_lens: 'The Heart Lens. Install it at Brightwater – the Forge was built for it.' }[i])).concat([this.ilseHint()]));
+  }
+  ilseHint() {
+    const st = this.st;
+    if (!st.discovered.glowstone) return 'Start with the glowstone vein on the north cliffs, along the mountain road.';
+    if (!st.flags.cluesReady) return 'Three things will tell us the Gate\'s frequency: the meadow tablet, something the Burrowlings guard, and the Glasshorns\' song.';
+    if (!st.flags.calibrated) return 'You have everything. Calibrate the tuner at your research desk.';
+    if (!st.flags.gateOpen) return 'The Sealed Gate is in the north ruins. Pulse it with the tuner.';
+    return 'The network is waking. I\'ll be here, reading everything you bring me.';
+  }
+  openGate(silent) {
+    const g = this.game, gate = g.world.dynamicProps.gate; this.st.flags.gateOpen = true;
+    if (gate) { const door = gate.getObjectByName('door'); if (door) { if (silent) door.position.y = -6; else this.gateAnim = { door, t: 0 }; } }
+    const col = g.world.col.all.find((c) => Math.abs(c.x + 132) < 1 && Math.abs(c.z + 198) < 1); if (col) col.enabled = false;
+    g.interactions.add({ id: 'gate_in', pos: { x: -132, y: 36, z: -194 }, r: 4, label: () => 'Enter the Hollow Engine', act: (p) => g.dungeon.enter(p, 'dungeon') });
+    if (!silent) { g.banner(null, 'The Sealed Gate opens', 'Six notes, and the stone remembers.'); g.audio.sfx('rumble'); g.log('The Sealed Gate in the north ruins opened.'); }
+  }
+  /** Finale: Heart Lens installed at Brightwater. */
+  installLens(p) {
+    const g = this.game, st = this.st;
+    p.give('heart_lens', -1); st.flags.lens = true; st.property.built.forge = true; g.interiors.setModule('forge', true);
+    this.advance(5, p); this.awaken(false);
+    g.banner(null, 'The network wakes', 'The Heart Lens settles into the forge. Across the valley, old machines begin to glow.');
+    g.addFunds(400, 'Archive grant'); st.reputation += 15;
+    g.npcs.rememberAll('the fountain started running again thanks to Brightwater');
+  }
+  awaken(silent) {
+    const g = this.game, f = g.world.dynamicProps.fountain;
+    if (f) { const core = f.getObjectByName('core'); if (core) core.material = glowM('glow', 'ancient'); }
+    this.st.flags.awake = true;
+    // a Tidewalker waits at the pier for a ride to the island obelisk
+    const tw = g.wildlife.list.find((c) => c.sid === 'tidewalker'); if (tw) { g.state.wildlife.friends[tw.id] = Math.max(3, g.state.wildlife.friends[tw.id] || 0); tw.zone = [30, 138, 4]; }
+  }
+  /** A short, personal next step for each player, based on where they are and what's open. */
+  objective(p) {
+    const st = this.st, f = st.flags, g = this.game;
+    const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
+    const steps = [];
+    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : 'Look around Brightwater House – read Marguerite\'s letter']);
+    if (st.story === 1) { if (!f.metMayor) steps.push(['a', 'Meet Mayor Hollis at the Town Hall']); if (!f.metIlse) steps.push(['a', 'Meet Professor Ilse at the Marrow Archive']); }
+    if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)']);
+    if (st.story === 3) {
+      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop (☰ → Build)']);
+      if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)']);
+      else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk']);
+      else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner']);
+      else if (!g.players.some((q) => q && q.rec.equipment.includes('tuner'))) steps.push(['m', 'Fabricate the Resonance Tuner']);
+      if (!st.clues.tablet) steps.push(['a', 'Clue: the carved tablet in the western meadow ruins']);
+      if (!st.clues.mural) steps.push(['a', st.discovered.grotto ? 'Clue: explore the Burrowling grotto' : 'Clue: befriend a Burrowling in the east forest – they dig where it\'s hollow']);
+      if (!st.clues.resonance) steps.push(['a', 'Clue: bring a befriended Glasshorn to the plaza fountain']);
+      if (f.cluesReady && !f.calibrated) steps.push(['m', st.research.active === 'calibrate' ? 'Calibration in progress at the desk' : 'Research Tuner Calibration at the workshop']);
+    }
+    if (st.story === 4) steps.push(['a', f.gateOpen ? (p.hasItem('heart_lens') ? 'Bring the Heart Lens home to the workshop' : 'Explore the Hollow Engine beneath the north ruins') : 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner']);
+    if (st.story >= 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk']); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
+    if (!steps.length) return '';
+    const pref = atHome ? 'm' : 'a';
+    const s = steps.find((x) => x[0] === pref) || steps[0];
+    return `<span class="obj-dot ${s[0]}"></span>${s[1]}`;
+  }
+  update(dt) {
+    const g = this.game;
+    if (this.gateAnim) { const a = this.gateAnim; a.t += dt; a.door.position.y = -Math.min(6, a.t * 1.5); a.door.position.x = Math.sin(a.t * 30) * 0.03 * (a.t < 4 ? 1 : 0); if (a.t > 4) this.gateAnim = null; }
+    // landmarks discovered by proximity
+    this.landmarkT -= dt;
+    if (this.landmarkT < 0) {
+      this.landmarkT = 1;
+      for (const d of DISCOVERIES) if (d.kind === 'landmark' && !this.st.discovered[d.id]) for (const p of g.players) if (p && p.loc === 'world' && dist(p.pos.x, p.pos.z, d.x, d.z) < 9) { this.st.discovered[d.id] = { by: p.slot, day: this.st.day }; g.banner(p, d.name, d.text); p.rec.journal.unshift({ day: this.st.day, text: `Visited ${d.name}.` }); g.audio.sfx('discover'); p.rec.xp.explorer += 3; }
+      // island obelisk (post-finale)
+      if (this.st.story >= 5 && !this.st.flags.island) for (const p of g.players) if (p && dist(p.pos.x, p.pos.z, 40, 218) < 10) { this.st.flags.island = true; this.advance(6, p); g.banner(null, 'The Island Obelisk', 'It points north-east, past the mountains. Another node. Another valley. Another adventure.'); p.give('alloy', 3); g.share(p, `${p.name} reached the island obelisk.`); }
+      // horn shard appears near Glasshorns sometimes
+      if (!this.st.flags.hornShard && g.wildlife.list.some((c) => c.sid === 'glasshorn' && g.players.some((p) => p && dist(p.pos.x, p.pos.z, c.pos.x, c.pos.z) < 6))) {
+        const c = g.wildlife.list.find((c2) => c2.sid === 'glasshorn' && g.players.some((p) => p && dist(p.pos.x, p.pos.z, c2.pos.x, c2.pos.z) < 6));
+        const p = g.players.find((q) => q && dist(q.pos.x, q.pos.z, c.pos.x, c.pos.z) < 6);
+        if (p && Math.random() < 0.2) { this.st.flags.hornShard = true; p.give('horn_shard'); g.toast(p, 'A Glasshorn shed a crystal shard at your feet. (+Glasshorn Shard)', 'big'); }
+      }
+    }
+  }
+}

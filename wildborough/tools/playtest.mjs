@@ -1,0 +1,132 @@
+// Automated playtest: boots the game headless, drives both players through the core loop via window.WB,
+// presses real keys for movement/menus, screenshots key moments and reports any runtime errors.
+// NODE_PATH=$(npm root -g) node tools/playtest.mjs <outDir>
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const out = process.argv[2] || '/tmp/wb-playtest'; fs.mkdirSync(out, { recursive: true });
+const only = process.argv[3] ? process.argv[3].split(',') : null;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = http.createServer((req, res) => {
+  const p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
+  const f = fs.existsSync(p) && fs.statSync(p).isDirectory() ? path.join(p, 'index.html') : p;
+  if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+}).listen(0);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !t.includes('useProgram')) errors.push(t); if (t.startsWith('[T]')) console.log(t); });
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]));
+await page.goto(`http://localhost:${server.address().port}/`);
+await page.waitForTimeout(3500);
+const ev = (fn, arg) => page.evaluate(fn, arg).catch((e) => { errors.push('eval: ' + e.message); });
+const shot = (n) => page.screenshot({ path: path.join(out, n + '.png') });
+const wait = (ms) => page.waitForTimeout(ms);
+const step = async (name, fn) => { if (only && !only.includes(name)) return; const before = errors.length; try { await fn(); } catch (e) { errors.push(`${name}: ${e.message}`); } console.log(`${errors.length > before ? '✗' : '✓'} ${name}${errors.length > before ? ' – ' + errors.slice(before).join(' | ') : ''}`); };
+
+await step('start', async () => {
+  await page.keyboard.press('Space'); await wait(300);
+  await ev(() => { WB.title.choose('new'); }); await wait(1500);
+  await page.keyboard.down('KeyW'); await wait(1200); await page.keyboard.up('KeyW');
+  await shot('01-start');
+});
+await step('player2', async () => {
+  await ev(() => { WB.title.lateJoin.call({ game: WB }); }); // no-op without input
+  await ev(() => { const p = WB.addPlayer(1, 'kb2'); p.teleport(WB.players[0].pos.x + 2, WB.players[0].pos.y, WB.players[0].pos.z + 1, 'world'); });
+  await wait(1500); await shot('02-coop-shared');
+});
+await step('home+letter', async () => {
+  await ev(() => { const p = WB.players[0]; WB.interiors.enter(p, 'home'); }); await wait(800);
+  await ev(() => { const p = WB.players[0], d = WB.interiors.get('home').spot('desk'); p.teleport(d.x, 0, d.z + 1, 'home', Math.PI); }); await wait(600);
+  const lab = await ev(() => { const n = WB.interactions.nearest(WB.players[0]); return n && n.label; }); console.log('  prompt:', lab);
+  await page.keyboard.press('KeyE'); await wait(500); await shot('03-letter');
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyE'); await wait(250); }
+  console.log('  story', await ev(() => WB.state.story));
+  await shot('04-split-inside');
+});
+await step('device', async () => {
+  await ev(() => { WB.interiors.exit(WB.players[0]); }); await wait(300);
+  await page.keyboard.press('Tab'); await wait(400);
+  for (let i = 0; i < 11; i++) { await shot('05-device-' + i); await page.keyboard.press('Digit2'); await wait(250); }
+  await page.keyboard.press('Tab'); await wait(300);
+});
+await step('npc-dialogue', async () => {
+  await ev(() => { const n = WB.npcs.byId.hollis; const p = WB.players[0]; WB.state.hour = 10; n.pos.set(0, WB.world.height(0, -20), -20); p.teleport(0, WB.world.height(0, -18), -18.5, 'world', Math.PI); WB.dialogue.open(p, n); }); await wait(600);
+  await shot('06-dialogue');
+  await page.keyboard.press('KeyS'); await wait(100); await page.keyboard.press('KeyE'); await wait(300);
+  await ev(() => { WB.dialogue.close(WB.players[0]); const n = WB.npcs.byId.ilse; WB.dialogue.open(WB.players[0], n); WB.dialogue.close(WB.players[0]); });
+  console.log('  story', await ev(() => WB.state.story));
+});
+await step('vehicle', async () => {
+  await ev(() => { const v = WB.vehicles.list.find((x) => x.type === 'scooter'); const p = WB.players[0]; p.teleport(v.x + 1, WB.world.height(v.x, v.z), v.z, 'world'); WB.vehicles.enter(v, p, 0); }); await wait(300);
+  await page.keyboard.down('KeyW'); await wait(2500); await page.keyboard.down('KeyD'); await wait(800); await page.keyboard.up('KeyD'); await wait(800); await page.keyboard.up('KeyW');
+  console.log('  story', await ev(() => WB.state.story), 'speed', await ev(() => WB.players[0].speed));
+  await shot('07-driving');
+  await ev(() => { const v = WB.vehicles.list.find((x) => x.type === 'car'); WB.state.funds = 2000; const p = WB.players[1]; p.teleport(v.x + 2, WB.world.height(v.x, v.z), v.z, 'world'); WB.vehicles.interact(v, p); WB.vehicles.interact(v, p); });
+  await wait(500); await page.keyboard.press('KeyE'); await wait(400);
+});
+await step('build+research', async () => {
+  await ev(() => { const p = WB.players[0]; WB.state.funds = 5000; p.give('brass', 6); WB.economy.build('researchDesk', p); WB.economy.build('habitat', p); WB.economy.build('bay', p); WB.economy.build('garden', p); });
+  await ev(() => { WB.economy.build('fabricator', WB.players[0]); WB.players[0].give('glowmoss', 4); WB.economy.build('courier', WB.players[0]); });
+  await ev(() => { for (let i = 0; i < 3; i++) { WB.state.hour += 1; WB.economy.hourly(); } WB.economy.build('fabricator', WB.players[0]); for (let i = 0; i < 2; i++) { WB.state.hour += 1; WB.economy.hourly(); } });
+  console.log('  built', await ev(() => Object.keys(WB.state.property.built).join(',')));
+  await ev(() => { const p = WB.players[0]; p.teleport(-66, WB.world.height(-66, -118), -116, 'world'); });
+  await wait(600);
+  const lab = await ev(() => { const n = WB.interactions.nearest(WB.players[0]); return n && n.label; }); console.log('  near glowstone prompt:', lab);
+  await page.keyboard.press('KeyE'); await wait(600); await shot('08-glowstone');
+  await ev(() => { const p = WB.players[0]; WB.economy.startResearch('glowstone', p); for (let i = 0; i < 7; i++) WB.economy.hourly(); });
+  await ev(() => { const p = WB.players[0]; const ws = WB.interiors.get('workshop'); WB.interiors.enter(p, 'workshop'); WB.economy.fabricate('tuner', p); WB.economy.fabricate('wrench', p); });
+  await wait(800); await shot('09-workshop');
+  console.log('  equipment', await ev(() => WB.players[0].rec.equipment.join(',')));
+});
+await step('wildlife', async () => {
+  await ev(() => { const p = WB.players[1]; const c = WB.wildlife.list.find((x) => x.sid === 'mossback'); p.teleport(c.pos.x + 3, c.pos.y, c.pos.z, 'world', -Math.PI / 2); p.yaw = Math.atan2(c.pos.x - p.pos.x, c.pos.z - p.pos.z); });
+  await wait(1200);
+  await ev(() => { WB.tools.lens(WB.players[1]); const p = WB.players[1]; p.give('glowmoss', 3); const c = WB.wildlife.list.find((x) => x.sid === 'mossback'); for (let i = 0; i < 3; i++) WB.wildlife.interact(c, p); WB.wildlife.interact(c, p); });
+  await wait(1500); await shot('10-wildlife');
+});
+await step('clues+gate', async () => {
+  await ev(() => { const p = WB.players[1]; WB.story.clue('tablet', p); WB.story.clue('mural', p); WB.story.clue('resonance', p); WB.economy.startResearch('calibrate', p); for (let i = 0; i < 5; i++) WB.economy.hourly(); });
+  await ev(() => { const p = WB.players[0]; WB.interiors.exit(p); p.teleport(-132, WB.world.height(-132, -188), -186, 'world', Math.PI); p.rec.equip = p.rec.equipment.filter((e) => e !== 'glider').indexOf('tuner'); });
+  await wait(600); await ev(() => WB.tools.use(WB.players[0])); await wait(3000); await shot('11-gate');
+  console.log('  gateOpen', await ev(() => WB.state.flags.gateOpen), 'story', await ev(() => WB.state.story));
+});
+await step('dungeon', async () => {
+  await ev(() => { const p = WB.players[0]; WB.dungeon.enter(p, 'dungeon'); const q = WB.players[1]; WB.dungeon.enter(q, 'dungeon'); q.teleport(1401.5, 0, 2, 'dungeon'); }); await wait(1200); await shot('12-dungeon-entry');
+  await ev(() => { const p = WB.players[0]; WB.tools.tuner(p); }); await wait(1500);
+  for (const [x, z] of [[-5, -12], [5, -12], [0, -18]]) { await ev(([x, z]) => { const p = WB.players[0]; p.teleport(1400 + x, 0, z + 2.5, 'dungeon', Math.PI); p.toolCooldown = 0; WB.tools.tuner(p); }, [x, z]); await wait(300); }
+  await wait(1500); await shot('13-pylons');
+  await ev(() => { const a = WB.players[0], b = WB.players[1]; a.teleport(1395.5, 0, -32, 'dungeon'); b.teleport(1404.5, 0, -32, 'dungeon'); }); await wait(1800); await shot('14-plates');
+  await ev(() => { const p = WB.players[0]; p.teleport(1394, 0, -40, 'dungeon'); p.give('glowmoss', 2); WB.dungeon.feed(p, 0); WB.dungeon.feed(p, 1); }); await wait(1600); await shot('15-bridge');
+  await ev(() => { const a = WB.players[0], b = WB.players[1]; a.teleport(1400, 0, -48, 'dungeon'); b.teleport(1401, 0, -48, 'dungeon'); }); await wait(800);
+  console.log('  on bridge y', await ev(() => WB.players[0].pos.y));
+  await ev(() => { const a = WB.players[0]; a.teleport(1400, 0, -61, 'dungeon', Math.PI); }); await wait(2000); await shot('16-sentinels');
+  await ev(() => { const a = WB.players[0]; for (let i = 0; i < 8; i++) { for (const s of WB.dungeon.sentinels) { s.pos.set(a.pos.x + 1, 1.4, a.pos.z - 1); } a.toolCooldown = 0; WB.tools.tuner(a); } });
+  console.log('  sentinels', await ev(() => JSON.stringify(WB.state.dungeon.sentinels)));
+  await ev(() => { const a = WB.players[0]; a.teleport(1400, 0, -69.5, 'dungeon', Math.PI); WB.dungeon.takeLens(a); }); await wait(1200); await shot('17-lens');
+  await ev(() => { const a = WB.players[0]; WB.dungeon.exit(a); WB.interiors.enter(a, 'workshop'); WB.story.installLens(a); }); await wait(2000); await shot('18-finale');
+  console.log('  story', await ev(() => WB.state.story), 'lens', await ev(() => WB.state.flags.lens));
+});
+await step('contracts', async () => {
+  await ev(() => { const p = WB.players[1]; WB.dungeon.exit(p); const list = WB.state.contracts.list.filter((c) => c.status === 'open'); for (const c of list.slice(0, 3)) WB.contracts.accept(c, p); });
+  await ev(() => { const p = WB.players[1]; const c = WB.contracts.mine(p).find((x) => x.type === 'delivery'); if (c) { const fp = WB.contracts.place(c.from); p.teleport(fp.x, WB.world.height(fp.x, fp.z), fp.z, 'world'); } });
+  await wait(600); await page.keyboard.press('KeyH'); await wait(600); await shot('19-carry');
+  console.log('  carry', await ev(() => !!WB.players[1].carry));
+});
+await step('sleep+save', async () => {
+  await ev(() => { WB.economy.sleep(WB.players[0]); WB.saveNow(); }); await wait(500);
+  console.log('  day', await ev(() => WB.state.day), 'saved bytes', await ev(() => localStorage.getItem('wildborough.save.v3').length));
+});
+await step('reload-continue', async () => {
+  await page.reload(); await wait(3500);
+  await page.keyboard.press('Space'); await wait(300);
+  await ev(() => WB.title.choose('continue')); await wait(2500); await shot('20-continue');
+  console.log('  after load story', await ev(() => WB.state.story), 'funds', await ev(() => WB.state.funds), 'gate', await ev(() => WB.state.flags.gateOpen));
+});
+await step('gallery', async () => { await page.goto(`http://localhost:${server.address().port}/?mode=anim`); await wait(3000); await shot('21-inspector'); });
+console.log(errors.length ? `\n${errors.length} errors:\n` + [...new Set(errors)].slice(0, 25).join('\n') : '\nno errors');
+await browser.close(); server.close();

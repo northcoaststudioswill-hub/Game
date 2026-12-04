@@ -1,0 +1,205 @@
+// Wildborough – game orchestrator. One authoritative simulation, any number of local views.
+import * as THREE from 'three';
+import { createRenderer, createLighting } from '../render/lighting.js';
+import { createWorld } from '../world/world.js';
+import { Interiors } from '../world/interiors.js';
+import { Input, createTouchUI } from '../input/input.js';
+import { Player } from './player.js';
+import { ViewManager } from './camera.js';
+import { Interactions } from './interact.js';
+import { HUD } from '../ui/hud.js';
+import { Device } from '../ui/device.js';
+import { Dialogue } from '../ui/dialogue.js';
+import { Title } from '../ui/title.js';
+import { createState, newPlayerRecord, save } from '../core/state.js';
+import { bus } from '../core/events.js';
+import { PLAYABLE } from '../data/characters.js';
+import { SPAWN } from '../world/layout.js';
+import { Audio } from '../audio/audio.js';
+import { Vehicles } from '../sim/vehicles.js';
+import { NPCs } from '../sim/npcs.js';
+import { Wildlife } from '../sim/wildlife.js';
+import { Economy } from '../sim/economy.js';
+import { Contracts } from '../sim/contracts.js';
+import { Story } from '../sim/story.js';
+import { WorldEvents } from '../sim/events.js';
+import { Tools } from '../sim/tools.js';
+import { Dungeon } from '../world/dungeon.js';
+import { clamp } from '../core/util.js';
+
+export function startGame(canvas, ui) {
+  const g = window.WB = new Game(canvas, ui);
+  g.boot();
+  return g;
+}
+
+class Game {
+  constructor(canvas, ui) {
+    this.canvas = canvas; this.ui = ui; this.bus = bus;
+    this.renderer = createRenderer(canvas);
+    this.scene = new THREE.Scene();
+    this.light = createLighting(this.renderer, this.scene);
+    this.input = new Input(canvas);
+    this.views = new ViewManager(this.renderer);
+    this.interactions = new Interactions();
+    this.players = []; this.huds = [];
+    this.audio = new Audio();
+    this.state = createState();
+    this.time = 0; this.started = false; this.cutscene = false;
+    this.mobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
+  }
+  boot() {
+    this.world = createWorld(this.scene);
+    this.interiors = new Interiors(this);
+    this.dungeon = new Dungeon(this);
+    this.vehicles = new Vehicles(this);
+    this.npcs = new NPCs(this);
+    this.wildlife = new Wildlife(this);
+    this.economy = new Economy(this);
+    this.contracts = new Contracts(this);
+    this.story = new Story(this);
+    this.events = new WorldEvents(this);
+    this.tools = new Tools(this);
+    this.dialogue = new Dialogue(this);
+    this.device = new Device(this);
+    if (this.mobile) this.touch = createTouchUI(this.input, this.ui);
+    this.title = new Title(this);
+    this.input.onPad = (type, idx) => this.onPad(type, idx);
+    addEventListener('resize', () => this.resize()); this.resize();
+    this.last = performance.now();
+    this.renderer.setAnimationLoop((t) => this.frame(t));
+    addEventListener('beforeunload', () => this.started && this.saveNow(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.started) this.saveNow(true); });
+  }
+  resize() { this.W = innerWidth; this.H = innerHeight; this.renderer.setSize(this.W, this.H, false); }
+
+  // ---------------------------------------------------------------- session
+  newGame() { save.clear(); this.state = createState(); this.begin(true); }
+  continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
+  begin(fresh) {
+    this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
+    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.events.load(); this.dungeon.load();
+    for (const p of this.players) this.spawnPlayer(p, fresh);
+    if (fresh) this.story.intro();
+    this.autosaveT = 0;
+    bus.emit('started');
+  }
+  /** Title screen hands us source ids for each joined slot. */
+  addPlayer(slot, source) {
+    const def = PLAYABLE[slot];
+    let rec = this.state.players[slot];
+    if (!rec) { rec = newPlayerRecord(def); this.state.players[slot] = rec; }
+    const p = new Player(this, slot, def, rec, source);
+    this.players[slot] = p;
+    this.huds[slot] = new HUD(this.ui, p);
+    if (this.started) this.spawnPlayer(p, true);
+    return p;
+  }
+  spawnPlayer(p, fresh) {
+    p.rec = this.state.players[p.slot] || (this.state.players[p.slot] = newPlayerRecord(p.def));
+    const r = p.rec;
+    if (!fresh && r.pos && r.loc === 'world') p.teleport(r.pos[0], r.pos[1] + 0.2, r.pos[2], 'world', r.yaw);
+    else if (!fresh && r.pos && this.interiors.get(r.loc)) { const it = this.interiors.get(r.loc); p.teleport(it.spawn.x, it.floorY, it.spawn.z, r.loc, Math.PI); }
+    else { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z), z, 'world', -2.3); }
+    p.checkpoint = [p.pos.x, p.pos.y + 0.5, p.pos.z, p.loc];
+  }
+  removePlayer(slot) { const p = this.players[slot]; if (!p) return; this.scene.remove(p.ch.root); this.huds[slot].destroy(); this.players.splice(slot, 1); this.huds.splice(slot, 1); }
+  onPad(type, idx) {
+    const src = 'pad' + idx;
+    const owner = this.players.find((p) => p && p.source === src);
+    if (type === 'disconnected' && owner) { owner.lostController = true; this.toast(owner, 'Controller disconnected – press A on any controller to reconnect.', 'big'); }
+  }
+  checkReconnect() {
+    const lost = this.players.find((p) => p && p.lostController);
+    if (!lost) return;
+    const assigned = new Set(this.players.filter((p) => p && !p.lostController).map((p) => p.source));
+    const src = this.input.joinPress(assigned);
+    if (src) { lost.source = src; lost.lostController = false; this.toast(lost, 'Controller connected.'); }
+  }
+
+  // ---------------------------------------------------------------- helpers used by systems
+  get hour() { return this.state.hour; }
+  isNight() { const h = this.state.hour; return h < 6 || h >= 19.5; }
+  toast(p, text, kind) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].toast(text, kind); }
+  banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].banner(title, sub); }
+  log(text, by) { this.state.log.unshift({ day: this.state.day, hour: this.state.hour, text, by: by ? by.slot : null }); this.state.log.length = Math.min(this.state.log.length, 60); }
+  /** Shared news: logs it and tells the *other* player (the finder already got a banner). */
+  share(by, text) { this.log(text, by); for (const q of this.players) if (q && q !== by) this.toast(q, '📡 ' + text); }
+  addFunds(n, reason) { this.state.funds = Math.max(0, this.state.funds + n); if (reason) this.toast(null, (n >= 0 ? '+' : '−') + '◈' + Math.abs(Math.round(n)) + ' · ' + reason, 'money'); this.audio.sfx(n >= 0 ? 'coin' : 'tick'); }
+  groundAt(x, z, y, loc) {
+    let g;
+    if (loc === 'world') g = this.world.height(x, z);
+    else g = this.interiors.baseGround(loc);
+    const top = this.world.col.topAt(x, z, y, loc);
+    return Math.max(g, top);
+  }
+  killY(loc) { return loc === 'world' ? -30 : this.interiors.baseGround(loc) - 8; }
+  respawn(p) { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z) + 0.5, z, 'world'); }
+  objectiveFor(p) { return this.story.objective(p); }
+  partnerOf(p) { return this.players.find((q) => q && q !== p); }
+  saveNow(silent) {
+    for (const p of this.players) if (p) { p.rec.pos = [p.pos.x, p.pos.y, p.pos.z]; p.rec.loc = p.mode === 'vehicle' ? 'world' : p.loc; p.rec.yaw = p.yaw; }
+    this.vehicles.save(); this.npcs.save(); this.wildlife.save();
+    const ok = save.write(this.state);
+    if (!silent) this.toast(null, ok ? 'Progress saved.' : 'Could not save.', 'save');
+  }
+
+  // ---------------------------------------------------------------- frame
+  frame(now) {
+    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.time += dt;
+    this.input.poll(dt);
+    if (!this.started) { this.title.update(dt); this.renderTitle(dt); return; }
+    // inputs → players
+    for (const p of this.players) if (p) p.input = this.input.state(p.source);
+    this.checkReconnect(); this.title.lateJoin();
+    // global time: 1 real second = 1 game minute
+    const st = this.state;
+    st.hour += dt / 60 * (this.timeScale || 1);
+    if (st.hour >= 24) { st.hour -= 24; st.day++; bus.emit('newDay', st.day); }
+    this.light.setTime(st.hour);
+    this.world.terrain.waterU.time.value = this.time; this.world.terrain.waterU.night.value = this.light.state.night;
+    // menus first (they consume their player's input)
+    this.device.update(dt); this.dialogue.update(dt);
+    for (const p of this.players) if (p) p.update(dt);
+    this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
+    this.story.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.audio.update(dt, this);
+    this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
+    this.render(dt);
+  }
+  render(dt) {
+    const ps = this.players.filter(Boolean);
+    const views = this.views.update(dt, ps, this.world, this.W, this.H);
+    const r = this.renderer;
+    const pr = r.getPixelRatio();
+    r.setScissorTest(true);
+    for (const v of views) {
+      v.cam.aspect = v.w / v.h; v.cam.updateProjectionMatrix();
+      r.setViewport(v.x, v.y, v.w, v.h); r.setScissor(v.x, v.y, v.w, v.h);
+      const focus = v.player ? v.player.pos : v.players[0].pos;
+      const loc = v.player ? v.player.loc : v.players[0].loc;
+      this.light.focus(focus.x, focus.y, focus.z);
+      this.light.setIndoor(loc !== 'world');
+      r.render(this.scene, v.cam);
+    }
+    // HUD layout
+    if (views.length === 1 && views[0].players) ps.forEach((p, i) => this.huds[p.slot].layout(views[0], i, this.H));
+    else for (const v of views) this.huds[v.player.slot].layout(v, undefined, this.H);
+    for (const p of ps) this.huds[p.slot].update(this);
+    this.device.layout(views, this.H); this.dialogue.layout(views, this.H);
+    if (this.splitLine) {
+      const on = views.length === 2;
+      this.splitLine.style.display = on ? 'block' : 'none';
+      if (on) { const v = views[1]; const portrait = v.w === this.W; Object.assign(this.splitLine.style, portrait ? { left: '0', top: (this.H - v.y - v.h + v.h) + 'px', width: '100%', height: '4px' } : { left: v.x - 2 + 'px', top: '0', width: '4px', height: '100%' }); }
+    } else { this.splitLine = document.createElement('div'); this.splitLine.className = 'split-line'; this.ui.appendChild(this.splitLine); }
+  }
+  renderTitle(dt) {
+    const r = this.renderer;
+    r.setScissorTest(false); r.setViewport(0, 0, this.W, this.H);
+    const cam = this.title.cam; cam.aspect = this.W / this.H; cam.updateProjectionMatrix();
+    this.light.setTime(this.title.hour); this.light.focus(cam.position.x, 0, cam.position.z - 20);
+    this.world.terrain.waterU.time.value = this.time;
+    this.npcs.update(dt); this.wildlife.update(dt);
+    r.render(this.scene, cam);
+  }
+}

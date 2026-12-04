@@ -1,0 +1,247 @@
+// Wildlife: independent inhabitants with habitats, daily rhythms, trust, companionship and abilities.
+// No capturing – creatures may follow you, live at the sanctuary, leave and come back with offspring.
+import * as THREE from 'three';
+import { SPECIES } from '../data/species.js';
+import { createCreature } from '../gen/creature.js';
+import { ZONES, PLOTS, DISCOVERIES } from '../world/layout.js';
+import { ITEMS } from '../data/items.js';
+import { rng, clamp, damp, dampAngle, wrapAngle, range, dist } from '../core/util.js';
+
+const inHours = (h, [a, b]) => (a < b ? h >= a && h < b : h >= a || h < b);
+export class Wildlife {
+  constructor(game) {
+    this.game = game; this.list = []; this.byId = {};
+    const r = rng(311);
+    const counts = { mossback: 2, driftwing: 2, burrowling: 2, glasshorn: 1, lantern: 2, tidewalker: 1, rustmite: 1 };
+    for (const [sid, sp] of Object.entries(SPECIES)) {
+      const zone = ZONES[sp.habitat];
+      for (let gi = 0; gi < (counts[sid] || 1); gi++) {
+        const n = Math.round(range(r, sp.groupSize[0], sp.groupSize[1]));
+        const cx = zone[0] + (r() - 0.5) * zone[2], cz = zone[1] + (r() - 0.5) * zone[2];
+        for (let i = 0; i < n; i++) this.spawn(sid, `${sid}_${gi}_${i}`, cx + (r() - 0.5) * 8, cz + (r() - 0.5) * 8, { zone: [cx, cz, zone[2] * 0.6] });
+      }
+    }
+    // the injured Glasshorn calf
+    const calf = DISCOVERIES.find((d) => d.id === 'calf');
+    this.spawn('glasshorn', 'calf', calf.x, calf.z, { zone: [calf.x, calf.z, 2], scale: 0.6, injured: true });
+    this.companions = {};
+    this.flowers = [];
+  }
+  spawn(sid, id, x, z, o = {}) {
+    const sp = SPECIES[sid], g = this.game;
+    const m = createCreature({ ...sp.look, seed: id.length * 7 + x | 0, size: (sp.look.size || 1) * (o.scale || 1) });
+    g.scene.add(m.root);
+    const c = { id, sid, sp, m, pos: new THREE.Vector3(x, g.world.height(x, z), z), yaw: Math.random() * 6.28, speed: 0, state: 'wander', t: Math.random() * 5, zone: o.zone, target: null, injured: !!o.injured, scale: o.scale || 1, baby: !!o.baby, loc: 'world', hp: 3, stun: 0, attackT: 0, visible: true };
+    if (sp.float) c.alt = range(Math.random, sp.float[0], sp.float[1]);
+    this.list.push(c); this.byId[id] = c;
+    g.interactions.add({ id: 'cr_' + id, pos: () => (c.visible ? { x: c.pos.x, y: c.pos.y, z: c.pos.z } : null), r: sp.radius + 2.2, prio: 0.2, label: (p) => this.label(c, p), act: (p) => this.interact(c, p) });
+    return c;
+  }
+  friendship(c) { return this.game.state.wildlife.friends[c.id] || 0; }
+  isFriend(c) { return this.friendship(c) >= 3; }
+  load() {
+    const st = this.game.state.wildlife;
+    for (const res of st.residents) { const c = this.byId[res.id] || (res.baby ? this.spawn(res.sid, res.id, PLOTS.habitat.x, PLOTS.habitat.z, { baby: true, scale: 0.55 }) : null); if (c) this.settle(c); }
+    const calf = this.byId.calf; if (calf && this.game.state.flags.calfTreated) calf.injured = false;
+  }
+  save() { }
+  settle(c) { const h = PLOTS.habitat; c.zone = [h.x, h.z, 6]; c.resident = true; c.injured = false; c.pos.set(h.x + (Math.random() - 0.5) * 4, this.game.world.height(h.x, h.z), h.z + (Math.random() - 0.5) * 4); }
+  label(c, p) {
+    if (!c.visible || c.sp.hostile) return null;
+    const liked = c.sp.likes.find((i) => p.hasItem(i));
+    if (c.injured) return p.hasItem('bandage') ? `Treat the calf (Herbal Wrap)` : 'Injured Glasshorn calf – needs a Herbal Wrap';
+    if (c.id === 'calf' && !c.resident) return this.game.state.property.built.habitat ? 'Lead the calf home to the Habitat Pen' : 'The calf needs a safe home (build a Habitat Pen)';
+    if (c.sp.rideable && this.isFriend(c)) return `Ride the ${c.sp.name}`;
+    if (!this.isFriend(c) && liked) return `Offer ${ITEMS[liked].name} to the ${c.sp.name}`;
+    if (this.isFriend(c)) return this.companions[p.slot] === c ? `Let the ${c.sp.name} go` : `Ask the ${c.sp.name} to come along`;
+    return null;
+  }
+  interact(c, p) {
+    const g = this.game, st = g.state.wildlife;
+    if (c.injured) {
+      if (!p.hasItem('bandage')) return;
+      p.give('bandage', -1); c.injured = false; g.state.flags.calfTreated = true; c.m.update(0, { state: 'happy' });
+      g.banner(p, 'The calf stands up', 'It\'s weak, but it trusts you now.'); g.share(p, `${p.name} treated the injured Glasshorn calf.`); g.bus.emit('calfTreated', p);
+      return;
+    }
+    if (c.id === 'calf' && !c.resident) {
+      if (!g.state.property.built.habitat) return;
+      this.companions[p.slot] = c; c.following = p; g.toast(p, 'The calf follows you. Lead it to the Habitat Pen at Brightwater.'); return;
+    }
+    if (c.sp.rideable && this.isFriend(c)) return this.mount(c, p);
+    const liked = c.sp.likes.find((i) => p.hasItem(i));
+    if (!this.isFriend(c) && liked) {
+      p.give(liked, -1); st.friends[c.id] = (st.friends[c.id] || 0) + 1; c.happyT = 2; g.audio.sfx('creature', c.pos, c.sid);
+      if (this.isFriend(c)) { g.banner(p, `A ${c.sp.name} trusts you`, c.sp.abilityText); g.share(p, `${p.name} befriended a ${c.sp.name}.`); p.rec.xp.explorer += 5; g.bus.emit('befriend', { p, c }); }
+      else g.toast(p, `The ${c.sp.name} sniffs the ${ITEMS[liked].name}… (trust ${st.friends[c.id]}/3)`);
+      return;
+    }
+    if (this.isFriend(c)) {
+      if (this.companions[p.slot] === c) { this.companions[p.slot] = null; c.following = null; g.toast(p, `The ${c.sp.name} wanders back home.`); }
+      else { const old = this.companions[p.slot]; if (old) old.following = null; this.companions[p.slot] = c; c.following = p; c.happyT = 1.5; g.toast(p, `The ${c.sp.name} comes along. (↑ on the D-pad to call it)`); g.audio.sfx('creature', c.pos, c.sid); }
+    }
+  }
+  whistle(p) {
+    const c = this.companions[p.slot]; this.game.audio.sfx('whistle', p.pos);
+    if (c) { if (c.loc !== p.loc) { c.loc = p.loc; c.pos.copy(p.pos).add(new THREE.Vector3(1.5, 0, 1.5)); } c.happyT = 1; }
+  }
+  mount(c, p) {
+    const seat = { node: c.m.parts.seat, seatY: 0.25, pose: 'ride', exit: [2.4, 0, 0] };
+    const adapter = { isMount: true, creature: c, type: 'mount', seats: [seat], occ: [p], steer: 0, speed: 0, get yaw() { return c.yaw; } };
+    c.mount = adapter; c.rider = p; p.mode = 'vehicle'; p.vehicle = { veh: adapter, seat: 0 }; p.anim.snap = true;
+    this.game.toast(p, 'Riding! Tidewalkers wade through deep water. The island lies due south of the pier.');
+  }
+  dismount(p) {
+    const c = p.vehicle.veh.creature; c.rider = null; c.mount = null; p.vehicle = null; p.mode = 'foot';
+    const x = c.pos.x + Math.cos(c.yaw) * 2.5, z = c.pos.z - Math.sin(c.yaw) * 2.5;
+    const y = this.game.world.height(x, z);
+    p.teleport(x, Math.max(y, -0.9), z, 'world', c.yaw);
+  }
+  /** Nearest creature in view of a player (for the Field Lens). */
+  inView(p, maxD = 20) {
+    let best = null, bd = Infinity; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    for (const c of this.list) { if (!c.visible || c.loc !== p.loc) continue; const dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > maxD) continue; const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.6) continue; if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+  observe(p, c) {
+    const st = this.game.state.wildlife, beh = this.behaviour(c);
+    const obs = st.observed[c.sid] || (st.observed[c.sid] = {});
+    if (obs[beh]) { this.game.toast(p, `Already noted: ${c.sp.name} ${beh}.`); return false; }
+    obs[beh] = p.slot + 1; this.game.state.stats.photos++; p.rec.xp.explorer += 3;
+    const n = Object.keys(obs).length;
+    this.game.toast(p, `📷 Field note: ${c.sp.name} – ${beh} (${n}/${c.sp.observe.length})`, 'big');
+    p.rec.journal.unshift({ day: this.game.state.day, text: `Observed a ${c.sp.name} ${beh}.` });
+    this.game.bus.emit('observe', { p, c, beh, n });
+    return true;
+  }
+  behaviour(c) {
+    const o = c.sp.observe;
+    if (c.state === 'sleep') return o[1] || o[0];
+    if (c.state === 'eat' || c.state === 'dig') return o[0];
+    if (c.happyT > 0 || c.resonating || c.state === 'gather') return o[2] || o[0];
+    return c.speed > 0.4 ? o[0] : o[1] || o[0];
+  }
+  update(dt) {
+    const g = this.game, H = g.world.height, h = g.state.hour;
+    const players = g.players.filter(Boolean);
+    for (const c of this.list) {
+      c.t += dt;
+      const active = inHours(h, c.sp.active) || c.resident || c.following;
+      // visibility rules: nocturnal species vanish by day, rustmites only at night
+      const show = (c.sid === 'lantern' || c.sid === 'rustmite') ? active && !c.calmed : true;
+      c.visible = show;
+      let near = Infinity, np = null;
+      for (const p of players) { if (p.loc !== c.loc) continue; const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (d < near) { near = d; np = p; } }
+      if (!g.started) near = 50;
+      c.m.root.visible = show && near < 140;
+      if (!show || (near > 160 && !c.following && !c.rider)) continue;
+      let goal = null, spd = 0, state = c.state;
+      c.happyT = (c.happyT || 0) - dt;
+      if (c.rider) { this.ride(c, dt); continue; }
+      if (c.injured) { state = 'sleep'; }
+      else if (c.sp.hostile) {
+        if (c.stun > 0) { c.stun -= dt; state = 'idle'; if (c.stun <= 0 && c.hp <= 0) { c.calmed = true; } }
+        else if (np && near < 14) { goal = np.pos; spd = c.sp.speed; state = 'walk'; c.attackT -= dt; if (near < 1.2 && c.attackT < 0) { c.attackT = 1.4; np.hurt(1, c.pos); } }
+        else state = 'wander';
+      } else if (c.following) {
+        const f = c.following;
+        if (c.id === 'calf' && dist(c.pos.x, c.pos.z, PLOTS.habitat.x, PLOTS.habitat.z) < 9) {
+          c.following = null; this.companions[f.slot] = null; this.settle(c); g.state.wildlife.residents.push({ id: c.id, sid: c.sid });
+          g.banner(f, 'The calf is safe', 'It joins the Brightwater sanctuary. Glasshorns ring near ancient machines…'); g.share(f, `The Glasshorn calf moved into the sanctuary.`); g.bus.emit('residentAdded', c);
+        } else if (f.loc !== c.loc) { /* waits outside */ state = 'idle'; }
+        else { const d = dist(c.pos.x, c.pos.z, f.pos.x, f.pos.z); if (d > 3.2) { goal = f.pos; spd = Math.min(c.sp.speed * 2.6, Math.max(f.speed + 0.5, c.sp.speed)); } if (d > 60) { c.pos.set(f.pos.x - 3, f.pos.y, f.pos.z - 3); } state = 'walk'; }
+        this.ability(c, f, dt);
+      } else if (!active) state = 'sleep';
+      else {
+        // flee from fast strangers
+        if (np && !this.isFriend(c) && c.sp.shy > 0 && near < 4 + c.sp.shy * 8 && np.speed > 4.2) { c.flee = 2.5; c.fleeFrom = np.pos.clone(); }
+        if (c.flee > 0) { c.flee -= dt; const ax = c.pos.x - c.fleeFrom.x, az = c.pos.z - c.fleeFrom.z, L = Math.hypot(ax, az) || 1; goal = { x: c.pos.x + ax / L * 5, z: c.pos.z + az / L * 5 }; spd = c.sp.speed * 2.2; state = 'walk'; }
+        else {
+          c.thinkT = (c.thinkT || 0) - dt;
+          if (c.thinkT < 0) { c.thinkT = 4 + Math.random() * 8; const roll = Math.random(); if (roll < 0.45) { const a = Math.random() * 6.28, r = Math.random() * c.zone[2]; c.target = { x: c.zone[0] + Math.cos(a) * r, z: c.zone[1] + Math.sin(a) * r }; c.mode = 'walk'; } else c.mode = roll < 0.8 ? 'eat' : 'idle'; if (c.sid === 'burrowling' && roll > 0.8) c.mode = 'dig'; }
+          if (c.mode === 'walk' && c.target) { goal = c.target; spd = c.sp.speed; state = 'walk'; if (dist(c.pos.x, c.pos.z, c.target.x, c.target.z) < 1) c.mode = 'eat'; }
+          else state = c.mode || 'idle';
+        }
+      }
+      if (c.happyT > 0) state = 'happy';
+      c.state = state;
+      // move
+      if (goal) {
+        const dx = goal.x - c.pos.x, dz = goal.z - c.pos.z, d = Math.hypot(dx, dz);
+        if (d > 0.3) { c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 4, dt); c.speed = damp(c.speed, spd, 3, dt); }
+        else c.speed = damp(c.speed, 0, 6, dt);
+      } else c.speed = damp(c.speed, 0, 4, dt);
+      c.pos.x += Math.sin(c.yaw) * c.speed * dt; c.pos.z += Math.cos(c.yaw) * c.speed * dt;
+      if (c.loc === 'world') {
+        if (!c.sp.float) g.world.col.resolve(c.pos, c.sp.radius * c.scale, c.pos.y, 1, 'world');
+        const gh = H(c.pos.x, c.pos.z);
+        if (!c.sp.wades && !c.sp.float && gh < 0.2 && !c.following) { c.pos.x -= Math.sin(c.yaw) * c.speed * dt * 2; c.pos.z -= Math.cos(c.yaw) * c.speed * dt * 2; c.thinkT = 0; }
+        const base = c.sp.wades ? Math.max(gh, -2.2) : Math.max(gh, c.following ? -0.9 : gh);
+        c.pos.y = c.sp.float ? damp(c.pos.y, Math.max(gh, 0) + c.alt + (c.sid === 'lantern' && c.following ? -1 : 0), 2, dt) : base;
+      } else c.pos.y = g.groundAt(c.pos.x, c.pos.z, c.pos.y + 1, c.loc) + (c.sp.float ? c.alt * 0.5 : 0);
+      if (near < 70 || c.following) c.m.update(dt, { speed: c.speed, state: state === 'walk' ? 'walk' : state, look: np && near < 8 ? wrapAngle(Math.atan2(np.pos.x - c.pos.x, np.pos.z - c.pos.z) - c.yaw) * 0.5 : 0, resonate: c.resonating });
+      c.m.root.position.copy(c.pos); c.m.root.rotation.y = c.yaw;
+    }
+    // sanctuary offspring
+    this.updateFlowers(dt);
+  }
+  ride(c, dt) {
+    const p = c.rider, s = p.input, g = this.game;
+    const steer = -s.mx, fwd = Math.max(s.my, s.gas);
+    c.yaw += steer * 1.4 * dt;
+    c.speed = damp(c.speed, fwd * 5.5, 2, dt);
+    c.mount.steer = steer; c.mount.speed = c.speed;
+    c.pos.x += Math.sin(c.yaw) * c.speed * dt; c.pos.z += Math.cos(c.yaw) * c.speed * dt;
+    g.world.col.resolve(c.pos, 1.6, c.pos.y, 2, 'world');
+    c.pos.y = Math.max(g.world.height(c.pos.x, c.pos.z), -2.0);
+    c.m.update(dt, { speed: c.speed, state: c.speed > 0.2 ? 'walk' : 'idle' });
+    c.m.root.position.copy(c.pos); c.m.root.rotation.y = c.yaw;
+  }
+  /** Companion abilities feed the other systems. */
+  ability(c, p, dt) {
+    const g = this.game;
+    c.abT = (c.abT || 0) - dt;
+    if (c.sid === 'mossback' && c.speed > 0.3 && c.abT < 0) { c.abT = 1.2; this.bloom(c.pos.x, c.pos.z); if (Math.random() < 0.08) { p.give('glowmoss'); g.toast(p, 'The Mossback left a tuft of Glowmoss for you.'); } }
+    if (c.sid === 'burrowling' && c.abT < 0) {
+      c.abT = 1;
+      const grotto = DISCOVERIES.find((d) => d.id === 'grotto');
+      if (!g.state.discovered.grotto && dist(c.pos.x, c.pos.z, grotto.x, grotto.z) < 14) {
+        if (g.state.flags.burrowKnow) { c.happyT = 3; c.state = 'dig'; g.story.revealGrotto(p); }
+        else if (!c.hinted) { c.hinted = true; g.toast(p, 'The Burrowling sniffs the ground eagerly… researching its habits might tell you why.'); }
+      }
+    }
+    if (c.sid === 'glasshorn') {
+      const fountain = { x: 6, z: 10 }, gate = { x: -132, z: -196 };
+      c.resonating = dist(c.pos.x, c.pos.z, fountain.x, fountain.z) < 16 || dist(c.pos.x, c.pos.z, gate.x, gate.z) < 18;
+      if (c.resonating && c.abT < 0) { c.abT = 3; g.audio.sfx('chime', c.pos); if (dist(c.pos.x, c.pos.z, fountain.x, fountain.z) < 16) g.story.clue('resonance', p); }
+    }
+  }
+  bloom(x, z) {
+    const g = this.game;
+    if (this.flowers.length > 60) { const o = this.flowers.shift(); g.scene.remove(o.m); }
+    const m = new THREE.Mesh(this.flowerGeo || (this.flowerGeo = new THREE.SphereGeometry(0.12, 8, 6)), g.flowerMats ? g.flowerMats[Math.floor(Math.random() * 3)] : undefined);
+    if (!g.flowerMats) { import('../render/materials.js').then(({ M }) => { g.flowerMats = [M('ceramic', 'coral'), M('ceramic', 'butter'), M('ceramic', 'lilac')]; }); }
+    m.material = g.flowerMats ? g.flowerMats[Math.floor(Math.random() * 3)] : m.material;
+    m.position.set(x + (Math.random() - 0.5) * 1.5, g.world.height(x, z) + 0.1, z + (Math.random() - 0.5) * 1.5); m.scale.setScalar(0.01);
+    g.scene.add(m); this.flowers.push({ m, t: 0 });
+  }
+  updateFlowers(dt) { for (const f of this.flowers) { f.t += dt; f.m.scale.setScalar(Math.min(1, f.t * 2)); } }
+  residentsBySpecies() { const out = {}; for (const r of this.game.state.wildlife.residents) out[r.sid] = (out[r.sid] || 0) + 1; return out; }
+  /** Daily: befriended creatures may move into the sanctuary; residents may have offspring. */
+  daily() {
+    const g = this.game, st = g.state.wildlife;
+    if (!g.state.property.built.habitat) return;
+    const cap = g.state.flags.climate ? 10 : 5;
+    for (const c of this.list) {
+      if (st.residents.length >= cap) break;
+      if (this.isFriend(c) && !c.resident && !c.following && !c.sp.hostile && !c.sp.rideable && Math.random() < 0.35 && !st.residents.find((r) => r.sid === c.sid)) {
+        st.residents.push({ id: c.id, sid: c.sid }); this.settle(c); g.log(`A ${c.sp.name} you befriended moved into the sanctuary.`); g.toast(null, `🏡 A ${c.sp.name} moved into the Brightwater sanctuary!`);
+      }
+    }
+    const by = this.residentsBySpecies();
+    for (const [sid, n] of Object.entries(by)) if (n >= 2 && Math.random() < 0.3 && st.residents.length < cap) {
+      const id = `${sid}_baby_${st.offspring++}`; const c = this.spawn(sid, id, PLOTS.habitat.x, PLOTS.habitat.z, { baby: true, scale: 0.55 }); this.settle(c);
+      st.residents.push({ id, sid, baby: true }); g.toast(null, `🥚 New arrival: a baby ${SPECIES[sid].name} at the sanctuary!`, 'big'); g.log(`A baby ${SPECIES[sid].name} was born at the sanctuary.`);
+    }
+  }
+}
