@@ -14,7 +14,7 @@ function rulerTexLong(len) {
 MINIS.rush = {
   name: 'Ruler Rush', kind: 'RACE · SPEED',
   how: 'Race to the far end of a giant ruler! Sliding erasers sweep across the track: jump over them or get bowled back. Arrow pads give you a boost. Shove, grab and toss the others on the way. Speed matters most here.',
-  controls: [['stick', 'Run'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Run'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const X0 = 0, XF = 4600, CX = 2300, CY = 400, HW = 170;
     const world = makeWorld({ bg: '#1c120a', camPos: [-44, 15, 13.5], look: [-44, 0, 0.6], shadowBox: 22, sunPos: [6, 16, 9] });
@@ -160,7 +160,7 @@ MINIS.sumo = {
 MINIS.quake = {
   name: 'Drawer Quake', kind: 'HANG ON · GRIP',
   how: 'Someone is yanking the drawer open and shut! Every few seconds it tilts hard and slides everyone toward an edge. Go over and you grab the edge: mash to climb back. Good Grip means longer hangs and fewer mashes. Last one in wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 1040, FH = 620, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 11], look: [0, 0, 0.6], shadowBox: 18, sunPos: [5, 16, 9] });

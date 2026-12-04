@@ -65,6 +65,7 @@ function koTick(g, u, dt) {
 }
 // CPUs love a knocked-out toy: go pick it up, then throw it toward the nearest edge
 function cpuClobber(g, u, c) {
+  if (u.windT > 0) return;                                              // mid-swing: the swing decides
   if (u.holding) {
     if (u.holdT > 1.4) c.grab = true;                                   // don't hold on forever: throw
     if (u.holdT > 0.7 && g.edgeDist) {

@@ -135,7 +135,7 @@ MINIS.tug = {
 MINIS.fence = {
   name: 'Pencil Fencing', kind: 'DUEL · FIGHT', duel: true,
   how: 'Fight on top of a giant pencil laid across two books. Punch, grab, dash and use your special to knock your rival off. Hang on to the edge if you slip! First to win 2 rounds.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 980, FH = 150, CX = 640, CY = 400;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 9.5, 9.5], look: [0, 0.4, 0.4], shadowBox: 14, sunPos: [4, 14, 8] });

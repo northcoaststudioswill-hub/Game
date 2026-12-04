@@ -28,7 +28,7 @@ function runnerInput(u, dt, aiFn, o) {
   }
   const i = sin(u.seat);
   const brawl = o.grab && !o.noJump;
-  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, punchHold: i.xb, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
+  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, grabHold: o.grab ? i.b : false, punch: i.xp, punchHold: i.xb, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -57,11 +57,12 @@ function stepRunners(g, dt, aiFn, o = {}) {
     }
     // held: carried in front of the grabber; mash to break free
     if (u.heldBy) {
-      const hb = u.heldBy; u.heldT += dt;
+      const hb = u.heldBy; if (!(hb.windT > 0)) u.heldT += dt;           // being swung round: no time to wriggle
       if (c.mash && !(u.ko > 0) && !(u.heldT < GS(hb).lock)) u.esc++;          // Remote pauses you, Receipt wraps you: no wriggling at first
       if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 + (hb.hold || 0) + GS(hb).esc || u.heldT > (u.ko > 0 ? 4 : 2.4 + GS(hb).lock)) { releaseHeld(hb, u, 160); continue; }
       const off = u.ko > 0 ? 10 : GS(hb).off, tx = hb.x + hb.face[0] * off, ty = hb.y + hb.face[1] * off, kk = u.heldT < 0.3 ? Math.min(1, dt * 12) : 1;
-      u.x += (tx - u.x) * kk; u.y += (ty - u.y) * kk;                 // reeled in (a lasso pull from far away), then held u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
+      u.x += (tx - u.x) * kk; u.y += (ty - u.y) * kk;                 // reeled in (a lasso pull from far away), then held
+      u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
       continue;
     }
     if (u.frozen > 0) { u.frozen -= dt; u.mvx = u.mvy = u.kx = u.ky = 0; continue; }     // PAUSEd by a remote
@@ -148,8 +149,26 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (c.special && u.spCd <= 0 && !(u.stun > 0) && !u.holding && !(u.z > 0)) { u.spCd = SPECIALS[u.char].cd; doSpecial(g, u, o); }
       else if (c.special && !SEATS[u.seat].cpu && u.spCd > 0) sfx('no');
     }
-    if (c.grab && o.grab && u.grabCd <= 0) {
-      if (u.holding) throwHeld(g, u);
+    // v4.12 wind-up throw: press B while carrying someone and keep holding it to swing them round and round; let go to throw.
+    // A tap throws straight away; the longer the swing (up to a second), the further they fly. Swing too long and you get dizzy and let go.
+    if (u.windT > 0) {
+      if (!u.holding) u.windT = 0;
+      else {
+        const hold = SEATS[u.seat].cpu ? u.windT < (u.ai.windFor || 0) : c.grabHold;
+        u.windT += dt; const k = Math.min(1, u.windT / 1.0), w = 7 + 11 * k, a = Math.atan2(u.face[1], u.face[0]) + w * dt * (u.spinDir || 1);
+        u.face = [Math.cos(a), Math.sin(a)]; u.mvx *= 0.3; u.mvy *= 0.3; if (u.toy) u.toy.root.rotation.y = -a + Math.PI / 2;
+        if (Math.random() < 0.3) fx3(g, u.holding.x, u.holding.y, 0.5, { n: 1, col: '#fff6e0', size: 0.08, spread: 0.6, up: 0.3, life: 0.4 });
+        if (!u.windSfx || u.windSfx < T) { u.windSfx = T + 0.32 - 0.18 * k; sfx('whoosh'); }
+        if (u.windT > 1.7) { u.dizzy = Math.max(u.dizzy || 0, 1.2); popText(g, u, 'WHOA... DIZZY!', '#e9e4ff', 0.8); u.face = [Math.cos(a + rand(-1, 1)), Math.sin(a + rand(-1, 1))]; throwHeld(g, u, 0.6); u.windT = 0; }
+        else if (!hold) {
+          const m = Math.hypot(c.x, c.y);
+          if (SEATS[u.seat].cpu && u.ai.throwDir) u.face = u.ai.throwDir.slice(); else if (m > 0.4) u.face = [c.x / m, c.y / m];   // aim with the stick as you let go
+          throwHeld(g, u, k); u.windT = 0;
+        }
+      }
+    }
+    else if (c.grab && o.grab && u.grabCd <= 0) {
+      if (u.holding) { u.windT = 1e-4; u.spinDir = Math.random() < 0.5 ? 1 : -1; if (SEATS[u.seat].cpu) { u.ai.windFor = Math.random() < 0.35 ? 0 : rand(0.35, 1.0); u.ai.throwDir = u.face.slice(); } }
       else {
         let best = null, bd = 80 * (u.hid ? u.hid.grab : 1) * GS(u).range;       // Charger lassos from far away, Seed vines (styles.js)
         for (const v of us) {
@@ -313,16 +332,18 @@ function releaseHeld(holder, v, push = 0) {
   holder.holding = null; v.heldBy = null; v.esc = 0; v.grabCd = 0.4; holder.grabCd = 0.5;
   v.kx += holder.face[0] * push; v.ky += holder.face[1] * push; v.stun = Math.max(v.stun, 0.3);
 }
-function throwHeld(g, u) {
+function throwHeld(g, u, wind = 0) {
   const v = u.holding; if (!v) return;
   releaseHeld(u, v, 0); v.wasThrown = 1.2;
   const tp = (u.pow || 1) / (2 - (v.kb || 1));   // strong throwers throw far, light toys fly far
-  const S = GS(u); v.kx = u.face[0] * 560 * tp * S.pow; v.ky = u.face[1] * 560 * tp * S.pow; v.z = 40; v.vz = S.vz; v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw'); throwFx(g, u, v);
+  const S = GS(u), wp = 1 + 0.9 * wind; v.kx = u.face[0] * 560 * tp * S.pow * wp; v.ky = u.face[1] * 560 * tp * S.pow * wp; v.z = 40; v.vz = S.vz * (1 + 0.3 * wind); v.thrower = u; v.throwPow = wp;
+  if (wind > 0.6) { popText(g, u, 'GIANT SWING!', '#ffcf3a', 0.9); SHAKE = Math.max(SHAKE, 6); slowmo(0.15); crowd('ooh'); } v.stun = 1.0; v.thrown = true; v.lastHit = { u, t: T }; toyAct(u.toy, 'throw'); throwFx(g, u, v);
   recU(u, 'throws'); u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
 }
 // CPU grabbing: grab someone near the edge, carry them toward where it hurts, then throw
 function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
+  if (u.windT > 0) return true;
   if (u.holding) {
     const d = dangerDir(u.x, u.y);
     u.ai.dx = d[0]; u.ai.dy = d[1]; u.face = [d[0], d[1]];
@@ -557,7 +578,7 @@ const MINIS = {};
 MINIS.fidget = {
   name: 'Spinning Fidget', kind: 'RING-OUT',
   how: 'Stay on the fidget spinner. It spins faster and faster. Shove the others, or grab one and throw them off. Last one on wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 392, HUB = 200, L = 340, HW = 85, LOBE = 125;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 13, fog: [16, 34], sunPos: [5, 14, 7] });
@@ -660,7 +681,7 @@ MINIS.fidget = {
 MINIS.vacuum = {
   name: 'Vacuum Cleaner', kind: 'SURVIVE',
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 1560, FH = 820, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 22, sunPos: [6, 18, 8] });
@@ -777,7 +798,7 @@ MINIS.vacuum = {
 MINIS.soap = {
   name: 'Soap Bar Slide', kind: 'RING-OUT',
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
-  controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX0 = 480, HY0 = 230;
     const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 15, sunPos: [4, 16, 8] });
@@ -999,7 +1020,7 @@ MINIS.dodge = {
 MINIS.avalanche = {
   name: 'Junk Avalanche', kind: 'SURVIVE',
   how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 1300, FH = 720, CX = 640, CY = 390, FX = CX - FW / 2, FY = CY - FH / 2;
     const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 21, sunPos: [6, 18, 9] });
@@ -1114,7 +1135,7 @@ function linerTexA() {
 MINIS.stapler = {
   name: 'Stapler Sumo', kind: 'RING-OUT',
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX = 470, HY = 180;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 15, fog: [16, 36], sunPos: [5, 14, 8] });
@@ -1326,7 +1347,7 @@ MINIS.sling = {
 MINIS.glue = {
   name: 'Glue Trap', kind: 'RING-OUT',
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX = 440, HY = 270;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 18, fog: [18, 40], sunPos: [5, 15, 8] });
@@ -1456,7 +1477,7 @@ function chaseNearest(g, u, extra = 0) {
 MINIS.brawl = {
   name: 'Drawer Brawl', kind: 'BRAWL',
   how: 'A free-for-all in an open drawer. Punch people dizzy, grab them and toss them out the open front. Pens, rulers and big erasers lie around: walk over one to pick it up and hit harder. Last one in the drawer wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const FW = 1260, FH = 690, CX = 640, CY = 385, FX = CX - FW / 2, FY = CY - FH / 2;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 15.5, 16.5], look: [0, -1.2, 3.4], shadowBox: 24, sunPos: [5, 16, 9] });
@@ -1546,7 +1567,7 @@ MINIS.brawl = {
 MINIS.mug = {
   name: 'King of the Mug', kind: 'BRAWL',
   how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, R = 480, HILL = 120;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
@@ -1707,7 +1728,7 @@ MINIS.joust = {
 MINIS.fan = {
   name: 'Desk Fan Gale', kind: 'BRAWL',
   how: 'A giant desk fan sweeps back and forth across the desk and blows everyone toward the edges, with big gusts now and then. Stay out of the wind, or use it: punch, grab and throw the others downwind. Last one on the desk wins.',
-  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 700, CY = 400, HX = 480, HY = 300, FANX = CX - HX - 180, FANY = CY;
     const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 19, fog: [20, 44], sunPos: [5, 16, 8] });
@@ -1783,7 +1804,7 @@ MINIS.fan = {
 MINIS.shelf = {
   name: 'Shelf Climb', kind: 'BRAWL',
   how: 'Three shelves step up toward the back. Jump to climb onto a higher shelf, walk off to drop down. Fall all the way to the floor and you are out. Punch, grab, throw and dropkick everyone else off.',
-  controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 19, fog: [20, 46], sunPos: [5, 16, 10] });

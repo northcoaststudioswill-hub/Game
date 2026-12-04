@@ -13,7 +13,10 @@ function physRunInit(g, o = {}) {
   const runMat = new CANNON.Material('runner'), arenaMat = new CANNON.Material('arena');
   W.addContactMaterial(new CANNON.ContactMaterial(runMat, arenaMat, { friction: 0, restitution: 0.12 }));
   W.addContactMaterial(new CANNON.ContactMaterial(runMat, runMat, { friction: 0, restitution: 0.55 }));    // toys bounce off each other
-  g.pr = { W, R, top, runMat, arenaMat, bumpT: new Map() };
+  const thrownMat = new CANNON.Material('thrown');                                      // a thrown toy: bouncy off walls and other toys
+  W.addContactMaterial(new CANNON.ContactMaterial(thrownMat, arenaMat, { friction: 0, restitution: 0.72 }));
+  W.addContactMaterial(new CANNON.ContactMaterial(thrownMat, runMat, { friction: 0, restitution: 0.6 }));
+  g.pr = { W, R, top, runMat, arenaMat, thrownMat, bumpT: new Map() };
   const add = (shape, x, y, z, rot) => { const b = new CANNON.Body({ mass: 0, material: arenaMat, collisionFilterGroup: ARENA_GROUP, collisionFilterMask: RUN_GROUP | PROP_GROUP }); b.addShape(shape); b.position.set(x, y, z); if (rot) b.quaternion.setFromEuler(...rot); W.addBody(b); return b; };
   g.pr.box = (cx, cy, cz, hx, hy, hz) => add(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), cx, cy, cz);
   g.pr.cyl = (x, z, r, h, y0 = top) => add(new CANNON.Cylinder(r, r, h, 16), x, y0 + h / 2, z);
@@ -35,6 +38,7 @@ function physRunRead(g, u) {
   const b = u.pb; if (!b || b.parked) return;
   if (g.pr.generic && (!g.edgeDist || g.edgeDist(u) > 0) && b.position.y < physSurf(g, u) - 0.3) { b.position.y = physSurf(g, u) + g.pr.R; b.velocity.y = 0; }   // never stuck under its own floor
   u.x = g.CX + b.position.x / S3; u.y = g.CY + b.position.z / S3;
+  if (u.syncK) { u.syncK = false; u.kx = b.velocity.x / S3; u.ky = b.velocity.z / S3; u.mvx = u.mvy = 0; }   // after a bounce: keep going the new way
   u.z = Math.max(0, (b.position.y - g.pr.R - physSurf(g, u)) / S3);
   if (u.z < 3) u.z = 0;
   u._px = u.x; u._py = u.y;
@@ -50,6 +54,7 @@ function physPlate(g, u) {
 function physRunDrive(g, u, dt) {
   const b = u.pb, P = g.pr; if (!b || b.parked) return;
   physPlate(g, u);
+  b.material = u.wasThrown > 0.15 ? P.thrownMat : P.runMat;                 // thrown: it bounces
   const ground = b.position.y - P.R - physSurf(g, u) < 0.06 && b.velocity.y < 1.5;
   if (u.glide && !ground && b.velocity.y < -2.2) b.velocity.y = -2.2;       // Moth gliding down
   if (u.slam && !ground) { b.velocity.y = Math.min(b.velocity.y, -17); b.velocity.x *= 0.8; b.velocity.z *= 0.8; }   // a ground pound drives straight down
@@ -101,7 +106,9 @@ function physRunPost(g) {
 }
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
 function physRunBump(g, b, e) {
-  const o = e.body; if (!o.u || !b.u || g.done) return;
+  const o = e.body; if (!b.u || g.done) return;
+  if (!o.u) { thrownWall(g, b.u, e); return; }
+  if (thrownHit(g, b.u, o.u, b, e) || thrownHit(g, o.u, b.u, o, e)) return;
   if (b.u.heldBy || o.u.heldBy || b.u.holding === o.u || o.u.holding === b.u) return;   // a carried toy never bumps its carrier
   if (g.onBump) { const k = Math.min(b.u.seat, o.u.seat) + '-' + Math.max(b.u.seat, o.u.seat); if ((g.pr.bumpT.get(k) || 0) > g.t) return; g.pr.bumpT.set(k, g.t + 0.3); return g.onBump(b.u, o.u, b, o); }   // a game with its own crash rules (Joust)
   const u = b.u, v = o.u, key = u.seat < v.seat ? u.seat + '-' + v.seat : v.seat + '-' + u.seat;
@@ -153,4 +160,25 @@ function duelFlop(world, t, idx, dx, secs = 1.1) {
 function duelFlopTick(t, dt) {
   if (!(t.flopT > 0)) return; t.flopT -= dt;
   if (t.flopT <= 0 && t.rag) ragState(t, { limp: false, floorY: 0 });
+}
+
+// ---- v4.12 throws: a thrown toy is a bowling ball. It bowls over whoever it hits and bounces off walls ----
+function thrownHit(g, p, v, pb, e) {
+  if (!(p.wasThrown > 0.15) || v.heldBy || v.holding === p || v === p.thrower || v.out >= 0 || !v.alive) return false;
+  const sp = Math.hypot(pb.velocity.x, pb.velocity.z); if (sp < 4) return false;
+  const key = 'T' + p.seat + '-' + v.seat; if ((g.pr.bumpT.get(key) || 0) > g.t) return true; g.pr.bumpT.set(key, g.t + 0.6);
+  const nx = pb.velocity.x / sp, ny = pb.velocity.z / sp, k = Math.min(1.6, sp / 10) * (p.throwPow || 1);
+  if (kbOf(v) !== 0) { shove(v, nx * 460 * k, ny * 460 * k, p.thrower || p); v.vz = Math.max(v.vz || 0, 220 * k); v.stun = Math.max(v.stun, 0.8); v.knock = [nx, ny]; v.lastHit = { u: p.thrower || p, t: T }; v.wasThrown = Math.max(v.wasThrown || 0, 0.5); v.thrower = p.thrower; }
+  if (v.holding) releaseHeld(v, v.holding, 100);
+  hitBurst(g, (p.x + v.x) / 2, (p.y + v.y) / 2, p.thrower ? COLORS[p.thrower.seat] : '#fff2b0', 1.3);
+  popText(g, v, pick(['BOWLED OVER!', 'STRIKE!', 'TOY BOWLING!']), '#ffcf3a', 0.9); hurtSfx(v.char); sfx('bump'); meatHit(1.2);
+  p.syncK = true; SHAKE = Math.max(SHAKE, 9); slowmo(0.15); crowd('ooh'); if (p.thrower) recU(p.thrower, 'hits'); window.__bowls = (window.__bowls || 0) + 1;
+  return true;
+}
+function thrownWall(g, u, e) {
+  if (!(u.wasThrown > 0.15)) return;
+  const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()), n = e.contact.ni; if (rel < 5 || Math.abs(n.y) > 0.7) return;   // walls, not the floor
+  if ((u.wallT || 0) > g.t) return; u.wallT = g.t + 0.3;
+  sfx('bump'); SHAKE = Math.max(SHAKE, 5); impactRing(g, u.x, u.y, '#fff2b0', 0.9); popText(g, u, pick(['BOING!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.6);
+  u.syncK = true; if (u.toy) toySquash(u.toy, 1.2); u.stun = Math.max(u.stun, 0.6); window.__walls = (window.__walls || 0) + 1;
 }
