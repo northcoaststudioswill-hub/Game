@@ -536,3 +536,13 @@ Every update for one player is made for two. See `/CLAUDE.md` for the checklist 
 - **Your buttons, your half.** Each half shows its own player's hints (PING, HOLD: CATCH UP) with that controller's glyphs. Fight turns and talks now show the acting player's own buttons (before, player two saw keyboard keys on their turn).
 - **Whose turn.** In a fight, "P2 · ERIN'S TURN" sits top-left in the player's colour, and that player's controller buzzes when their turn starts.
 - **Credit.** Finding a place says who found it ("P2 FOUND: ...").
+
+## 80_solo.js: apart at the same time
+
+Co-op used to keep everybody in one story at a time: one talk, one fight, one area. Now a player can step off into their own:
+
+- **Two talks at once.** While one player talks, another can press A on somebody else; that second talk plays in their own half. If it ends in a fight while the first talk is still going, the fight waits for the talk to finish.
+- **A fight takes only who is near.** Players more than about 30 metres from whoever started it keep exploring in a small window at the side of the fight screen ("WALK OVER TO JOIN THE FIGHT · 40M"). Walk up and press A to JOIN THE FIGHT; your people run in and take turns from then on.
+- **Go in alone.** At a door, B (GO IN ALONE) takes you inside on your own. Walk back out to rejoin, or let the others follow you in. Each half says where the others are ("P1 IS IN WILL AND ERIN'S HOUSE").
+- **Everyone for the big scenes.** A shared story talk brings anyone who is off alone back for it ("P2 IS NEEDED FOR THIS").
+- **How it works.** Each player who is off alone carries their own area, talk, mode, camera and effects; the game swaps them in to step and draw that player, then swaps back. Saves wait for the shared game. Covered by checks 7 in `tests/coop_parity.js`.

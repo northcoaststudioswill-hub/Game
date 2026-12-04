@@ -10,6 +10,7 @@ that only player one can see, reach, use or hear. When adding or changing a feat
 - **Pressing it.** Prompts any player could answer (skip, continue, result screens) accept any seat: `SEATS.some(q=>IN[q.dev].ap)`.
 - **Showing the right buttons.** Anything drawn for one player (their menu, their talk, their fight turn, their half's hints) shows that player's own button glyphs: set `LASTDEV=SEATS[s].dev` while drawing and restore it after.
 - **Owning it.** In fights, members belong to `seatFor(slot)`; in menus, each player's own controller drives their own menu.
+- **Apart is allowed.** A player can be off on their own (`SOLO[s]`, 80_solo.js): their own talk, area or exploring beside a fight. Loops over seats skip `SOLO[s]`; anything that draws or steps a solo player runs inside `__solo.within(s,fn)`.
 - **Test it.** `cd seep && python3 build.py && node tests/coop_parity.js` must print `ALL CO-OP CHECKS PASS`. Add a check there for each new feature that a player walks up to, opens or presses.
 
 ## Other standing rules

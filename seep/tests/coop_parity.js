@@ -57,5 +57,32 @@ ok('player one holds X to catch up',await ev(()=>Math.hypot(seatBody(0).x-seatBo
 await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore';startFight('wild_n1')});await p.waitForTimeout(1200);
 
 ok('fight hands members to both players',await ev(()=>CB&&[0,1].every(s=>CB.units.some(u=>u.hero&&seatFor(u.slot)===s))));
+/* 7. apart, at the same time: two talks, a fight that takes only who is near, going in alone */
+const W=t=>p.waitForTimeout(t);
+const clear=async()=>{for(let k=0;k<120;k++){const m=await ev(()=>{if(CB&&CB.phase!=='won'&&CB.phase!=='lost'){CB.q=[];endFight('won')}return MODE+'|'+!!DLG+'|'+SOLO.some(S=>S&&S.mode==='dialog')});if(m==='explore|false|false')break;
+ await ev(()=>{if(DLG){if(DLG.q)DLG.sel=0;DLG.ch=999}for(const S of SOLO)if(S&&S.dlg){if(S.dlg.q)S.dlg.sel=0;S.dlg.ch=999}});await p.keyboard.press('Enter');await ev(()=>tap(0))}
+ for(let k=0;k<20&&await ev(()=>SOLO.some(Boolean));k++){await ev(()=>{for(let s=0;s<SOLO.length;s++)if(SOLO[s]&&SOLO[s].mode==='explore')__solo.fold(s,'pos')});await W(100)}};
+await clear();await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore'});await W(600);await clear();
+await ev(()=>{const ns=NPCS.filter(n=>n.talk&&n.name),a=ns[0],c=ns.find(n=>dist(n,a)>140)||ns[1],p1=seatBody(0),p2=seatBody(1);p1.x=a.x+12;p1.z=a.z+12;p2.x=c.x+12;p2.z=c.z+12;pushOut(p1,p1.r);pushOut(p2,p2.r)});
+await W(700);await p.keyboard.press('Space');await W(600);await ev(()=>tap(0));await W(700);
+ok('two talks at once (player one and player two)',await ev(()=>MODE==='dialog'&&COOPTALK===0&&!!SOLO[1]&&SOLO[1].mode==='dialog'));
+await clear();await W(400);
+await ev(()=>{const b=seatBody(1);b.x=seatBody(0).x+420;pushOut(b,b.r)});await W(500);
+await ev(()=>{CTRL=0;startFight('wild_n1')});await W(1200);
+ok('a fight leaves a far player two exploring',await ev(()=>!!CB&&!!SOLO[1]&&!CB.units.some(u=>u.hero&&SOLO[1].ids.includes(u.hero))));
+await ev(()=>{const u=CB.units.find(u=>u.team===1),S=SOLO[1];S.pos[S.ids[0]]={x:u.x+60,z:u.z+40,f:0}});await W(500);await ev(()=>tap(0));await W(700);
+ok('player two walks over and joins the fight',await ev(()=>!!CB&&!SOLO[1]&&CB.units.some(u=>u.hero&&seatFor(u.slot)===1)));
+await clear();await W(400);
+await ev(()=>{const b=seatBody(0);b.x=seatBody(1).x+420;pushOut(b,b.r)});await W(500);
+await ev(()=>{CTRL=1;startFight('wild_n1')});await W(1200);
+ok('a fight leaves a far player one exploring',await ev(()=>!!CB&&!!SOLO[0]));
+await ev(()=>{const u=CB.units.find(u=>u.team===1),S=SOLO[0];S.pos[S.ids[0]]={x:u.x+60,z:u.z+40,f:0}});await W(500);await p.keyboard.press('Space');await W(700);
+ok('player one walks over and joins the fight',await ev(()=>!!CB&&!SOLO[0]&&CB.units.some(u=>u.hero&&seatFor(u.slot)===0)));
+await clear();await W(400);
+const dx=await ev(()=>{const x=(AREA.exits||[]).find(e=>e.to==='home'&&(!e.if||e.if()));if(!x)return null;const b=seatBody(1);b.x=x.x+300;b.z=x.z;pushOut(b,b.r);return {x:x.x,z:x.z}});
+if(dx){await ev(e=>{const a=seatBody(1);a.x=e.x;a.z=e.z;const b=seatBody(0);b.x=e.x+300;b.z=e.z;pushOut(b,b.r)},dx);await W(500);await ev(()=>tap(1));await W(800);
+ ok('player two can go in alone',await ev(()=>!!SOLO[1]&&SOLO[1].area.id==='home'&&AREA.id==='world'));
+ await ev(e=>{const a=seatBody(0);a.x=e.x;a.z=e.z},dx);await W(1200);await clear();await W(400);
+ ok('player one follows in and they are together',await ev(()=>AREA.id==='home'&&!SOLO.some(Boolean)))}else ok('found the door home',false);
 ok('no script errors',!errs.length,errs.join(' | ').slice(0,300));
 console.log(fails?fails+' FAILED':'ALL CO-OP CHECKS PASS');await b.close();process.exit(fails?1:0)})();

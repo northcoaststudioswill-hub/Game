@@ -962,7 +962,7 @@ function dlgDraw(){const D=DLG,w=Math.min(VW-24,430,Math.max(236,VW-HL-HR-6)),x=
 /* ---------- the couch: everyone has their own body, their own interactions, and, when they wander apart, their own half of the screen ----------
    CH[s] is the party member seat s is walking. CTRL is the seat that started the current talk, wheel or menu.
    While the keepers are close the picture is one shared view; past a couple of hundred paces it splits, and it joins again when they meet. */
-let CTRL=0,SPLIT=false,PV=null,coopArea=null,COOPTALK=-1,RAWCAM=false,STORY=0;const CH=[0,1,2,3],VIEWS=[],NEARS=[],HOLD={};
+let CTRL=0,SPLIT=false,PV=null,coopArea=null,COOPTALK=-1,RAWCAM=false,STORY=0,INSOLO=-1;const SOLO=[];function anySolo(){return SOLO.some(Boolean)}const CH=[0,1,2,3],VIEWS=[],NEARS=[],HOLD={};
 const CK=['style','yaw','zoom','tx','ty','tz','ex','ey','ez','fov'];
 function camLoad(v){if(v)for(const k of CK)CAM[k]=v[k]}
 function camSave(v){for(const k of CK)v[k]=CAM[k];return v}
@@ -987,10 +987,10 @@ function nearFor(L){let N=null,best=1e9;
  return N}
 function coopTake(s){CTRL=s;LEAD=CH[s];if(SPLIT)camLoad(VIEWS[s])}
 function coopExplore(dt){chFix();const n=coopN();
- if(WHEEL){wheelUpdate(dt);for(let s=0;s<n;s++){if(s===CTRL)continue;const a=seatBody(s),i=IN[SEATS[s].dev];if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i);
+ if(WHEEL){wheelUpdate(dt);for(let s=0;s<n;s++){if(s===CTRL||SOLO[s])continue;const a=seatBody(s),i=IN[SEATS[s].dev];if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i);
    if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}if(SPLIT){camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}}
   if(SPLIT)camLoad(VIEWS[CTRL<n?CTRL:0]);for(const a of PA)animActor(a,dt);return}
- if(STORY>=n)STORY=0;CTRL=0;LEAD=CH[STORY];COOPTALK=-1;
+ if(STORY>=n)STORY=0;if(SOLO[STORY]){const k=[0,1,2,3].find(k=>k<n&&!SOLO[k]);if(k!==undefined)STORY=k}CTRL=0;LEAD=CH[STORY];COOPTALK=-1;
  if(coopArea!==AREA){coopArea=AREA;SPLIT=false;VIEWS.length=0}
  for(let s=0;s<SEATS.length;s++)if(!VIEWS[s])VIEWS[s]=camSave({});
  coopGather(dt);
@@ -1000,33 +1000,33 @@ function coopExplore(dt){chFix();const n=coopN();
   if(s>0){if(i.back){HOLD[key]=(HOLD[key]||0)+dt;if(HOLD[key]>1){HOLD[key]=0;SEATS.splice(s,1);VIEWS.splice(s,1);CH.splice(s,1);CH.push(3);SPLIT=false;camLoad(VIEWS[0]);toast('P'+(s+1)+' LEFT THE COUCH',2);SFX.no();return}}else HOLD[key]=0}
   if(s>=n)continue;
   if(i.backp||i.r3p){const v=VIEWS[s];v.style=v.style==='iso'?'tp':'iso';if(!SPLIT)CAM.style='iso';toast('P'+(s+1)+': '+(v.style==='iso'?'ISOMETRIC VIEW':'THIRD PERSON VIEW'),1.4);SFX.sel()}
-  if(i.ltp){coopTake(s);wheelOpen(quickWheel().filter(w=>w.n!=='CAMERA'),'lt',0,'QUICK WHEEL');return}
+  if(SOLO[s])continue;if(i.ltp){coopTake(s);wheelOpen(quickWheel().filter(w=>w.n!=='CAMERA'),'lt',0,'QUICK WHEEL');return}
   if(i.dup)quickHeal();if(i.ddp){CTRL=s;openPause();PAUSE={k:'journal',from:'explore'};return}
   const step=i.rbp||i.drp?1:i.lbp||i.dlp?-1:0;if(step&&PA.length>n){let c=CH[s];for(let k=0;k<PA.length;k++){c=(c+step+PA.length)%PA.length;if(ownerOf(c)===s&&!CH.slice(0,n).some((x,j)=>j!==s&&x===c))break}
    if(c!==CH[s]){CH[s]=c;SFX.sel();burst(PA[c].x,16,PA[c].z,SEATCOL[s],8,30,4)}}}
  LEAD=CH[STORY];
  /* one picture or several */
- let far=0;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)far=Math.max(far,dist(seatBody(a),seatBody(b)));
- const allIso=VIEWS.slice(0,n).every(v=>v.style==='iso'),want=!allIso||far>(SPLIT?150:205);
+ let far=0;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(!SOLO[a]&&!SOLO[b])far=Math.max(far,dist(seatBody(a),seatBody(b)));
+ const allIso=VIEWS.slice(0,n).every(v=>v.style==='iso'),want=!allIso||far>(SPLIT?150:205)||anySolo();
  if(want&&!SPLIT){for(let s=0;s<n;s++){const st=VIEWS[s].style;camSave(VIEWS[s]);VIEWS[s].style=st}SFX.sel()}
  if(!want&&SPLIT){camLoad(VIEWS[0]);CAM.style='iso';SFX.sel()}
  SPLIT=want;
  /* walking, each by their own camera */
  const driven=new Set();let cx=0,cz=0,nextStory=-1;
- for(let s=0;s<n;s++){const a=seatBody(s),i=IN[SEATS[s].dev];driven.add(CH[s]);if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i),x0=a.x,z0=a.z;
+ for(let s=0;s<n;s++){const a=seatBody(s),i=IN[SEATS[s].dev];driven.add(CH[s]);if(SOLO[s])continue;if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i),x0=a.x,z0=a.z;
   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
   /* gates hold for everybody, and a place greets whoever walks into it */
   if(AREA.id==='world'){const rg=regionAt(a.x,a.z);if(a._reg===undefined||a._area!==AREA)a._reg=rg,a._area=AREA;else if(rg!==a._reg){if(GATE[rg]&&!GATE[rg][0]()){a.x=x0;a.z=z0;if(!a._gt||G.t-a._gt>3){a._gt=G.t;toast(GATE[rg][1])}}else{a._reg=rg;if(rg!==G.area)nextStory=s}}}
   cx+=a.x/n;cz+=a.z/n;if(SPLIT){camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}}
  if(!SPLIT){let ci=NOIN;for(let s=0;s<n;s++){const i=IN[SEATS[s].dev];if(Math.abs(i.rx)+Math.abs(i.ry)>.2||i.l3p){ci=i;break}}camUpdate(dt,{x:cx,z:cz},ci)}
  /* everyone else walks behind whoever they belong to */
- const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i),prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
+ const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i)||SOLO[seatFor(i)])continue;const a=PA[i],s=seatFor(i),prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
   if(dd>120){a.x=prev.x-8;a.z=prev.z+8}else if(dd>17){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
  for(const a of PA)animActor(a,dt);
- for(const q of NPCS){animActor(q,dt);if(q.still)continue;let b=null,bd=46;for(let s=0;s<n;s++){const d=dist(q,seatBody(s));if(d<bd){bd=d;b=seatBody(s)}}if(b)turnTo(q,angTo(q,b),dt*4)}
+ for(const q of NPCS){animActor(q,dt);if(q.still)continue;let b=null,bd=46;for(let s=0;s<n;s++){if(SOLO[s])continue;const d=dist(q,seatBody(s));if(d<bd){bd=d;b=seatBody(s)}}if(b)turnTo(q,angTo(q,b),dt*4)}
  /* using, doors and tripwires: anybody can */
- for(let s=0;s<n;s++)NEARS[s]=nearFor(seatBody(s));NEARS.length=n;NEAR=NEARS[0];
- for(let s=0;s<n;s++){const L=seatBody(s),i=IN[SEATS[s].dev];
+ for(let s=0;s<n;s++)NEARS[s]=SOLO[s]?null:nearFor(seatBody(s));NEARS.length=n;NEAR=NEARS[0];
+ for(let s=0;s<n;s++){const L=seatBody(s),i=IN[SEATS[s].dev];if(SOLO[s])continue;
   if(NEARS[s]&&i.ap){if(!SPLIT)for(let k=0;k<n;k++){const st=VIEWS[k].style;camSave(VIEWS[k]);VIEWS[k].style=st}coopTake(s);NEAR=NEARS[s];SFX.ok();COOPTALK=s;NEARS[s].go();return}
   for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else if(coopDoor(s,x)){coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
   for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)<t.r){if(t.once)setF(t.once);coopTake(s);t.go();return}}}
@@ -1034,13 +1034,14 @@ function coopExplore(dt){chFix();const n=coopN();
  if(SPLIT)camLoad(VIEWS[0])}
 /* a talk one player started belongs to that player: it plays in their part of the screen and everybody else carries on */
 function coopListen(){return MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()&&coopN()>1&&DLG&&!CB&&VIEWS.length>=coopN()}
-function coopRoam(dt){if(!coopListen())return;const n=coopN(),keep=camSave({}),driven=new Set();RAWCAM=true;for(let s=0;s<n;s++)driven.add(CH[s]);
- for(let s=0;s<n;s++){if(s===COOPTALK)continue;const a=seatBody(s),i=IN[SEATS[s].dev];camLoad(VIEWS[s]);const d=stickDir(i);
+function coopRoam(dt){if(!coopListen()||INSOLO>=0)return;const n=coopN(),keep=camSave({}),driven=new Set();RAWCAM=true;for(let s=0;s<n;s++)driven.add(CH[s]);
+ for(let s=0;s<n;s++){if(s===COOPTALK||SOLO[s])continue;const a=seatBody(s),i=IN[SEATS[s].dev];camLoad(VIEWS[s]);const d=stickDir(i);
   if(i.backp||i.r3p){CAM.style=CAM.style==='iso'?'tp':'iso';SFX.sel()}
   if(i.yp){LISTEN[s]=!LISTEN[s];SFX.sel()}
   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
+  NEARS[s]=nearFor(a);if(NEARS[s]&&i.ap&&typeof startSide==='function'){i.ap=false;camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s]);startSide(s,NEARS[s]);continue}
   camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}
- const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i);if(s===COOPTALK)continue;const prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
+ const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i);if(s===COOPTALK||SOLO[s])continue;const prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
   if(dd>17&&dd<=120){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
  RAWCAM=false;camLoad(keep)}
 /* the talk's own words, squeezed into the talker's picture */
@@ -1049,22 +1050,24 @@ function coopDlgDraw(){const n=coopN(),R=viewRects(n),W=VW,H=VH;
  coopHUD(s=>{if(s!==COOPTALK)exploreHUDView(s)});
  const inView=(s,fn)=>{const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{fn()}finally{VW=W;VH=H;hx.restore()}};
  {const ld=LASTDEV;LASTDEV=SEATS[COOPTALK].dev;try{inView(COOPTALK,dlgDraw)}finally{LASTDEV=ld}}
- for(let s=0;s<n;s++){if(s===COOPTALK)continue;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
+ for(let s=0;s<n;s++){if(s===COOPTALK||SOLO[s])continue;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
   inView(s,()=>{if(LISTEN[s]){const hh=hints;hints=()=>{};try{dlgDraw()}finally{hints=hh}}
    const l=LISTEN[s]?'LISTENING TO P'+(COOPTALK+1)+'  ·  ':'P'+(COOPTALK+1)+' IS TALKING  ·  ',w=tw(l,1)+tw(LISTEN[s]?'STOP':'LISTEN IN',1)+28,y=VH*.24;r('rgba(7,5,14,.78)',VW/2-w/2,y,w,13);r(SEATCOL[COOPTALK],VW/2-w/2,y,3,13);
    text(l,VW/2-w/2+7,y+2.5,1,'#fff',null);const gx=VW/2-w/2+9+tw(l,1),gw=glyph('y',gx,y+.5);text(LISTEN[s]?'STOP':'LISTEN IN',gx+gw,y+2.5,1,'#ffd94d',null)});LASTDEV=ld}}
 /* a door only takes everyone if everyone wants to go: the others are asked, in their own picture */
 let GATHER=null;const LISTEN=[];
 function coopDoor(s,x){const n=coopN();if(n<2)return true;if(GATHER&&GATHER.x===x&&GATHER.ok){GATHER=null;return true}
- const far=[];for(let k=0;k<n;k++){if(k===s)continue;const b=seatBody(k);if(b&&Math.hypot(b.x-x.x,b.z-x.z)>110)far.push(k)}
+ const far=[];for(let k=0;k<n;k++){if(k===s||SOLO[k])continue;const b=seatBody(k);if(b&&Math.hypot(b.x-x.x,b.z-x.z)>110)far.push(k)}
  if(!far.length){GATHER=null;return true}if(GATHER&&GATHER.x===x||x._no&&G.t-x._no<5)return false;
  GATHER={s,x,t:0,far,ok:false,nm:(typeof MAPN!=='undefined'&&MAPN[x.to]&&MAPN[x.to][2])||String(x.to).toUpperCase()};SFX.sel();return false}
 function coopGather(dt){const g=GATHER;if(!g)return;g.t+=dt;const b=seatBody(g.s),X=g.x;
  if(!b||g.s>=coopN()||Math.abs(b.x-X.x)>X.w/2+30||Math.abs(b.z-X.z)>X.d/2+30||g.t>20){GATHER=null;return}
+ {const i=IN[SEATS[g.s].dev];if(i.bp&&typeof goAlone==='function'){i.bp=false;GATHER=null;goAlone(g.s,X);return}}
  for(const k of g.far){const i=IN[SEATS[k].dev];if(i.ap){i.ap=false;g.ok=true;SFX.ok();return}if(i.bp){i.bp=false;toast('P'+(k+1)+': NOT YET',1.8);SFX.no();X._no=G.t;GATHER=null;return}}}
 function gatherDraw(sv){const g=GATHER;if(!g)return;const X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH,cx=X0+W0/2,y=Y0+H0*.62;
  const ask=sv<0?g.far[0]:g.far.includes(sv)?sv:-1;
  if(sv===g.s||sv<0){const l='WAITING FOR '+g.far.map(k=>'P'+(k+1)).join(', ')+' TO COME TO '+g.nm,w=tw(l,1)+14;r('rgba(7,5,14,.8)',cx-w/2,y-(sv<0?18:0),w,13);text(l,cx-w/2+7,y-(sv<0?18:0)+2.5,1,'#fff',null)}
+ if(sv===g.s){const ld=LASTDEV;LASTDEV=SEATS[g.s].dev;let gx=cx-46;gx+=glyph('b',gx,y+16);text('GO IN ALONE',gx,y+18,1,'#ffd94d',null);LASTDEV=ld}
  if(ask>=0){const ld=LASTDEV;LASTDEV=SEATS[ask].dev;const l='P'+(g.s+1)+' WANTS TO GO TO '+g.nm,w=Math.max(tw(l,1),150)+16;r('rgba(7,5,14,.85)',cx-w/2,y,w,26);r(SEATCOL[g.s],cx-w/2,y,3,26);ctext(l,y+3,1,'#fff',null,cx);
   let gx=cx-72;gx+=glyph('a',gx,y+13);text('GO TOGETHER',gx,y+15,1,'#7dff8a',null);gx=cx+12;gx+=glyph('b',gx,y+13);text('NOT YET',gx,y+15,1,'#e86a5a',null);LASTDEV=ld}}
 /* the 3D picture: once, or once per player */
@@ -1076,7 +1079,7 @@ function coopDraw(scene){const listen=coopListen();if(!splitOn()&&!listen){scene
  RN.vr=null;RN.asp=asp;gl.disable(gl.SCISSOR_TEST);camLoad(listen?keep:VIEWS[0])}
 /* the HUD that belongs to one picture */
 function coopHUD(viewHUD){const n=coopN(),R=viewRects(n);
- for(let s=0;s<n;s++){const q=R[s],v=VIEWS[s];if(!v.vp)continue;PV={x:q[0]*VW,y:q[1]*VH,w:q[2]*VW,h:q[3]*VH};RN.vp.set(v.vp);camLoad(v);
+ for(let s=0;s<n;s++){const q=R[s],v=VIEWS[s];if(!v.vp||SOLO[s])continue;PV={x:q[0]*VW,y:q[1]*VH,w:q[2]*VW,h:q[3]*VH};RN.vp.set(v.vp);camLoad(v);
   hx.save();hx.beginPath();hx.rect(PV.x,PV.y,PV.w,PV.h);hx.clip();viewHUD(s);
   const b=seatBody(s),lab='P'+(s+1)+' '+b.name,w=tw(lab,1)+10,ly=PV.y+PV.h-13,lx=PV.x+PV.w-w-4;r(SEATCOL[s],lx,ly,w,10);ctext(lab,ly+1.5,1,'#fff',null,lx+w/2);hx.restore()}
  PV=null;RN.vp.set(VIEWS[0].vp);camLoad(VIEWS[0]);
@@ -2543,7 +2546,7 @@ let barkT=0;
 exploreUpdate=function(dt){if(G.pend&&G.pend.length&&!CB&&!WHEEL){const k=G.pend.shift();if(TALK[k]){runTalk(k);return}}
  _exploreUpdate(dt);if(MODE!=='explore'||!AREA)return;const L=PA[LEAD];if(!L)return;
  /* every player finds places and hears people, not only the one the story follows */
- const bodies=SEATS.length>1&&coopN()>1?SEATS.slice(0,coopN()).map((q,s)=>seatBody(s)).filter(Boolean):[L],W0=AREA.id==='world';
+ const bodies=SEATS.length>1&&coopN()>1?SEATS.slice(0,coopN()).map((q,s)=>SOLO[s]?null:seatBody(s)).filter(Boolean):[L],W0=AREA.id==='world';
  for(const Bd of bodies){const rg=W0?regionAt(Bd.x,Bd.z):G.area,P=POI[rg];if(!P)continue;const o=W0&&O[rg]?O[rg]:[0,0];for(let i=0;i<P.length;i++)if(!poiHas(rg,i)&&Math.hypot(P[i][1]+o[0]-Bd.x,P[i][2]+o[1]-Bd.z)<22){poiFind(rg,i);break}}
  barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.min(...bodies.map(Bd=>Math.hypot(a.x-Bd.x,a.z-Bd.z)));if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
 exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL&&!splitOn())rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
@@ -3055,7 +3058,8 @@ const HOWTO=[['SEE ONE, SEND ONE','Nothing in this game is rolled. Everyone carr
  ['A FIGHT','On your turn you get GROUND to walk (left stick), one ACTION, one BONUS, and LIGHT for the bigger moves.','LB/RB pick a move, or hold RT for the MOVE WHEEL. A aims it: single targets, circles, lines and cones. A again sends it. B backs out. Y ends the turn. LT lets you LOOK at anything.','Things stay on the ground: FIRE burns, WATER soaks (soaked things take half again from ZIP), SLOP stuffs slop sprouts into your row, GARDEN heals.','Hit a thing in the back for a quarter more. Shove things into each other. A slop thing at a third of its health can be SHOWN THE LIGHT by Erin.'],
  ['THE STREET','LEFT STICK walks. A talks and uses. RIGHT STICK turns and zooms the camera. VIEW or R3 swaps ISOMETRIC and THIRD PERSON, any time.','LB/RB change who leads. LT opens the QUICK WHEEL. Hold RT to see every name. START is the pause menu: PARTY, BAG, JOURNAL, MAP, OPTIONS.','In talk, some choices ask you to SEND sprouts. You see the price first. Sent sprouts are out of your rows until you REST at the Great Lantern.','Resting heals everyone. The gold marker is always the next step of the story.'],
  ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Everyone walks their own party member, talks to who they like and starts what they like. Wander apart and the screen SPLITS; meet up and it joins. LB/RB swap to a free party member. VIEW changes your own camera.','A talk belongs to whoever started it: it plays on their part of the screen and the rest of you carry on, or press Y to LISTEN IN. Story scenes are for everyone.'],
- ['THE COUCH, TWO','START opens your own menu in your own half of the screen; the others keep playing. A door asks the others first: A to go together, B for not yet. In a fight each of you plays your own people.','Y drops a PING everyone can see. Hold X to CATCH UP: you and your own people walk straight over to the nearest other player. Arrows at the edge of your half point to the others.','PAUSE > WHO PLAYS WHOM splits the party between you. A new controller can HOLD START to join at any time; hold VIEW to leave. Progress saves in the host\'s account at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.']];
+ ['THE COUCH, TWO','START opens your own menu in your own half of the screen; the others keep playing. A door asks the others first: A to go together, B for not yet. In a fight each of you plays your own people.','Y drops a PING everyone can see. Hold X to CATCH UP: you and your own people walk straight over to the nearest other player. Arrows at the edge of your half point to the others.','PAUSE > WHO PLAYS WHOM splits the party between you. A new controller can HOLD START to join at any time; hold VIEW to leave. Progress saves in the host\'s account at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.'],
+ ['THE COUCH, APART','You do not have to wait for each other. Two of you can talk to two different people at the same time, each in your own half.','A fight takes only the players near it. Anyone too far away keeps exploring in a small window and can walk over and press A to JOIN THE FIGHT.','At a door, B means GO IN ALONE: you go inside on your own while the others stay out. Walk back out, or let them follow you in, and you are together again.','If a talk needs everybody, whoever is off alone is brought back for it.']];
 function titleUpdate(dt){const S=SCR;S.t+=dt;const d=anyDev('ap')||anyDev('startp'),inp=d?IN[d]:null;let any=NOIN;for(const k of DEVICES){const s=IN[k];if(s.u||s.dn||s.l||s.r||s.ap||s.bp)any=s}
  CAM.yaw+=dt*.07;CAM.zoom=1.05;camUpdate(dt,{x:0,z:84},null);for(const a of PA.concat(NPCS))animActor(a,dt);
  if(S.k==='title'){if(S.t>.4&&d){SFX.ok();SCR={k:'menu',sel:0,t:0}}return}
@@ -3167,7 +3171,7 @@ function viewChrome(sv){const X0=PV.x,Y0=PV.y,W0=PV.w,H0=PV.h,c=curStep(),cw=Mat
  if(typeof POI!=='undefined'&&b){const rg=AREA.id==='world'?regionAt(b.x,b.z):AREA.id,P=POI[rg];if(P)rtext('◈ '+poiCount(rg)+'/'+P.length,X0+W0-8,Y0+22,1,poiCount(rg)===P.length?'#58d078':'#f0c95a')}
  const mine=PA.map((a,i)=>i).filter(i=>ownerOf(i)===sv);mine.forEach((i,k)=>{const a=PA[i],s=G.roster[a.hero],st=heroStats(a.hero),y=Y0+H0-30-(mine.length-1-k)*15,me=CH[sv]===i;
   r('rgba(7,5,14,.6)',X0+6,y-2,96,13);r(SEATCOL[sv],X0+6,y-2,3,13);text((me?'▶ ':'')+a.name,X0+12,y-1,1,me?'#fff':'#c8c0e0',null);bar(X0+60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let q=0;q<st.mlight;q++)r(q<s.light?'#ffd94d':'#3a3350',X0+60+q*5,y,4,3)})}
-function exploreHUDView(sv){if(sv>=0&&PV)viewChrome(sv);const Lv=sv<0?PA[LEAD]:seatBody(sv),Nv=sv<0?NEAR:MODE==='dialog'?null:NEARS[sv],iv=sv<0?seatIn(0):IN[SEATS[sv].dev],X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH;
+function exploreHUDView(sv){if(sv>=0&&PV)viewChrome(sv);const Lv=sv<0?PA[LEAD]:seatBody(sv),Nv=sv<0?NEAR:MODE==='dialog'&&(sv===COOPTALK||COOPTALK<0)?null:NEARS[sv],iv=sv<0?seatIn(0):IN[SEATS[sv].dev],X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH;
  for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q&&(PV||!(q.x<150&&q.y>VH-78)&&!(q.x<215&&q.y<34)&&!(q.x>VW-70&&q.y<26)))ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
  const mk=markerPos();if(mk){const q=project(mk.x,30+Math.sin(TIME*3)*3,mk.z);if(q&&q.x>X0&&q.x<X0+W0&&q.y>Y0&&q.y<Y0+H0){ctext('▼',q.y,3,'#ffd94d',undefined,q.x)}else if(q||true){const L=Lv,a=Math.atan2(mk.x-L.x,mk.z-L.z)-CAM.yaw,ex=X0+W0/2+Math.sin(a)*(W0/2-26),ey=Y0+H0/2-Math.cos(a)*(H0/2-40);ctext('◆',clamp(ey,Y0+30,Y0+H0-40),3,'#ffd94d',undefined,clamp(ex,X0+16,X0+W0-16))}}
  if(Nv){const q=project(Nv.x,Nv.h+10,Nv.z);if(q){const w=tw(Nv.label,2)+18;let x=clamp(q.x-w/2,X0+4,X0+W0-w-4);if(Nv.name)ctext(Nv.name,q.y-12,1,'#fff',undefined,x+w/2);r('rgba(7,5,14,.75)',x-3,q.y-2,w+6,13);const gw=glyph('a',x,q.y);text(Nv.label,x+gw,q.y-.5,2,'#fff')}}
@@ -3202,12 +3206,12 @@ let lastT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;TIME+=dt;pollInput(dt);noteDev();
  try{
   for(let n=window.__speed||1;n>0;n--){
-  if(MODE==='title')titleUpdate(dt);else if(MODE==='explore'){G.t+=dt;exploreUpdate(dt)}else if(MODE==='dialog'){dlgUpdate(dt);coopRoam(dt)}else if(MODE==='combat')combatUpdate(dt);else if(MODE==='pause')pauseUpdate(dt);
+  const _sh=soloPre();if(MODE==='title')titleUpdate(dt);else if(MODE==='explore'){G.t+=dt;exploreUpdate(dt)}else if(MODE==='dialog'){dlgUpdate(dt);coopRoam(dt)}else if(MODE==='combat')combatUpdate(dt);else if(MODE==='pause')pauseUpdate(dt);
   else if(MODE==='ending'){for(const a of PA)animActor(a,dt)}
-  fxUpdate(dt);if(n>1){for(const d of DEVICES)for(const b of BTNS)IN[d][b+'p']=false}}
+  soloPost(dt,_sh);fxUpdate(dt);if(n>1){for(const d of DEVICES)for(const b of BTNS)IN[d][b+'p']=false}}
   if(AREA)coopDraw(()=>{drawWorld(TIME);if(CB&&MODE!=='title')combatDraw3D(TIME);
    if(MODE==='explore'||MODE==='dialog'){const mk=markerPos();if(mk&&!CB){sprite(mk.x,22+Math.sin(TIME*3)*3,mk.z,9,hex('#ffd94d'),.9,true);drawRing(mk.x,mk.z,9+Math.sin(TIME*3)*1.5,'#ffd94d',.7)}
-    if(coopN()>1){for(let i=0;i<coopN();i++){const q=seatBody(i);if(q)drawRing(q.x,q.z,q.r+2,SEATCOL[i],.8)}}else if(PA[LEAD])drawRing(PA[LEAD].x,PA[LEAD].z,PA[LEAD].r+2,'#ffd94d',.5)}});
+    if(coopN()>1){for(let i=0;i<coopN();i++){const q=seatBody(i);if(q&&!(q.y<-100))drawRing(q.x,q.z,q.r+2,SEATCOL[i],.8)}}else if(PA[LEAD])drawRing(PA[LEAD].x,PA[LEAD].z,PA[LEAD].r+2,'#ffd94d',.5)}});
   hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
   if(MODE==='title')titleDraw();
   else{if(CB)combatHUD(TIME);else if(MODE==='explore')exploreHUD();if(!splitOn()&&!coopListen())floatsDraw();if(MODE==='dialog'&&DLG){if(coopListen())coopDlgDraw();else dlgDraw()}if(MODE==='pause')pauseDraw();if(MODE==='ending')endingDraw(dt)}
@@ -5024,19 +5028,19 @@ const PANE=[];
  const eu=exploreUpdate;exploreUpdate=function(dt){
   if(!coop()){PANE.length=0;eu(dt);return}
   /* each open menu hears only its own player */
-  for(let s=0;s<SEATS.length;s++){if(!PANE[s])continue;const kept=hush(s);PAUSE=PANE[s];try{pauseUpdate(dt)}finally{give(kept)}
+  for(let s=0;s<SEATS.length;s++){if(!PANE[s]||SOLO[s])continue;const kept=hush(s);PAUSE=PANE[s];try{pauseUpdate(dt)}finally{give(kept)}
    const nx=PAUSE;PAUSE=null;
    if(MODE!=='explore'){PANE.length=0;if(MODE==='pause'&&nx){PAUSE=nx}return}
    if(nx&&nx.k==='couch'){PANE.length=0;PAUSE=nx;MODE='pause';return}
    if(nx)nx.mine=1;PANE[s]=nx||null;if(!nx)syncParty()}
   /* players in a menu stand still; everyone else plays */
-  const kept={};SEATS.forEach((st,s)=>{if(PANE[s]&&!kept[st.dev]){kept[st.dev]=IN[st.dev];IN[st.dev]=NOIN}});
+  const kept={};SEATS.forEach((st,s)=>{if(PANE[s]&&!SOLO[s]&&!kept[st.dev]){kept[st.dev]=IN[st.dev];IN[st.dev]=NOIN}});
   try{eu(dt)}finally{give(kept)}
   /* a menu somebody just opened becomes theirs */
   if(MODE==='pause'&&PAUSE&&PAUSE.from==='explore'&&PAUSE.k!=='couch'&&coop()){const s=Math.min(CTRL,SEATS.length-1);PANE[s]=PAUSE;PAUSE.mine=1;PAUSE=null;MODE='explore'}};
  /* drawn in that player's own part of the screen */
  const eh=exploreHUD;exploreHUD=function(){eh();if(!coop()||!PANE.some(Boolean))return;const n=coopN(),R=viewRects(n),W=VW,H=VH;
-  for(let s=0;s<n;s++){const P=PANE[s];if(!P)continue;const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;PAUSE=P;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
+  for(let s=0;s<n;s++){const P=PANE[s];if(!P||SOLO[s])continue;const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;PAUSE=P;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
    try{pauseDraw();const lab='P'+(s+1)+' MENU',w=tw(lab,1)+10;r(SEATCOL[s],4,4,w,10);text(lab,9,5.5,1,'#fff',null)}finally{LASTDEV=ld;PAUSE=null;VW=W;VH=H;hx.restore()}}};
  /* a fight or a talk that needs everyone closes the menus */
  const sf=startFight;startFight=function(){PANE.length=0;return sf.apply(this,arguments)}}
@@ -5129,22 +5133,22 @@ const PINGS=[];
 function rumbleSeat(s,str,ms){if(!OPT.rumble||!SEATS[s]||SEATS[s].dev.slice(0,3)!=='pad')return;try{const pads=navigator.getGamepads?navigator.getGamepads():[],p=pads[+SEATS[s].dev.slice(3)],v=p&&p.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:ms||120,strongMagnitude:str,weakMagnitude:Math.min(1,str*1.4)})}catch(e){}}
 {const XH=[],coopOn=()=>SEATS.length>1&&PA.length>1&&coopN()>1;
  /* finding the other player, and getting there */
- const nearestOther=s=>{const me=seatBody(s);let best=null,bd=1e9;for(let k=0;k<coopN();k++){if(k===s)continue;const b=seatBody(k);if(!b)continue;const d=Math.hypot(b.x-me.x,b.z-me.z);if(d<bd){bd=d;best=k}}return best===null?null:{k:best,d:bd}};
+ const nearestOther=s=>{const me=seatBody(s);let best=null,bd=1e9;for(let k=0;k<coopN();k++){if(k===s||SOLO[k])continue;const b=seatBody(k);if(!b)continue;const d=Math.hypot(b.x-me.x,b.z-me.z);if(d<bd){bd=d;best=k}}return best===null?null:{k:best,d:bd}};
  const goTo=s=>{const o=nearestOther(s);if(!o)return;if(o.d<150){toast('P'+(s+1)+': ALREADY CLOSE',1.4);SFX.no();return}
   const t=seatBody(o.k),me=seatBody(s),a=(t.face||0)+Math.PI;burst(me.x,12,me.z,SEATCOL[s],14,50,4);
   let k=0;for(let i=0;i<PA.length;i++){if(seatFor(i)!==s&&PA[i]!==me)continue;const b=PA[i],ang=a+(k-.5)*.7,rad=b===me?18:28+k*4;b.x=t.x+Math.sin(ang)*rad;b.z=t.z+Math.cos(ang)*rad;pushOut(b,b.r);k++}
   burst(me.x,12,me.z,SEATCOL[s],18,60,5);SFX.bloom();rumbleSeat(s,.4,160);toast('P'+(s+1)+' CAUGHT UP WITH P'+(o.k+1),1.8)};
- const ping=s=>{const me=seatBody(s),f=me.face||0,x=me.x+Math.sin(f)*34,z=me.z+Math.cos(f)*34,P={s,x,z,t:0};const i=PINGS.findIndex(q=>q.s===s);if(i>=0)PINGS.splice(i,1);PINGS.push(P);
+ const ping=s=>{const me=seatBody(s),f=me.face||0,x=me.x+Math.sin(f)*34,z=me.z+Math.cos(f)*34,P={s,x,z,t:0,area:AREA};const i=PINGS.findIndex(q=>q.s===s);if(i>=0)PINGS.splice(i,1);PINGS.push(P);
   burst(x,10,z,SEATCOL[s],14,46,4);SFX.sel();for(let k=0;k<SEATS.length;k++)if(k!==s)rumbleSeat(k,.2,80)};
  const ce=coopExplore;coopExplore=function(dt){
   for(const P of PINGS)P.t+=dt;for(let i=PINGS.length-1;i>=0;i--)if(PINGS[i].t>8)PINGS.splice(i,1);
-  if(!WHEEL&&MODE==='explore'&&coopOn())for(let s=0;s<coopN();s++){if(typeof PANE!=='undefined'&&PANE[s])continue;const i=IN[SEATS[s].dev];
+  if(!WHEEL&&MODE==='explore'&&coopOn())for(let s=0;s<coopN();s++){if(typeof PANE!=='undefined'&&PANE[s]||SOLO[s])continue;const i=IN[SEATS[s].dev];
    if(i.yp){i.yp=false;ping(s)}
    if(i.x){XH[s]=(XH[s]||0)+dt;if(XH[s]>=.8){XH[s]=-99;goTo(s)}}else XH[s]=0}
   ce(dt)};
- window.XHOLD=XH;
+ window.XHOLD=XH;window.couchPing=ping;
  /* the pings, in every picture */
- const dw=drawWorld;drawWorld=function(time){dw(time);if(MODE!=='explore'&&MODE!=='dialog')return;for(const P of PINGS){const c=SEATCOL[P.s],k=Math.max(0,1-P.t/8);
+ const dw=drawWorld;drawWorld=function(time){dw(time);if(MODE!=='explore'&&MODE!=='dialog')return;for(const P of PINGS){if(P.area!==AREA)continue;const c=SEATCOL[P.s],k=Math.max(0,1-P.t/8);
   drawRing(P.x,P.z,8+Math.sin(time*5)*1.5,c,.85*k);drawRing(P.x,P.z,(P.t*30)%26+4,c,.4*k);sprite(P.x,18+Math.sin(time*4)*2,P.z,5,hex(c),.9*k,true);sprite(P.x,8,P.z,2.4,hex('#ffffff'),.7*k,true)}};
  /* arrows at the edge of a picture, pointing where somebody is */
  const arrow=(x,y,ang,col)=>{hx.save();hx.translate(x,y);hx.rotate(ang);hx.fillStyle='#07050e';hx.beginPath();hx.moveTo(0,-8);hx.lineTo(6.5,5);hx.lineTo(-6.5,5);hx.closePath();hx.fill();hx.fillStyle=col;hx.beginPath();hx.moveTo(0,-6);hx.lineTo(4.6,3.6);hx.lineTo(-4.6,3.6);hx.closePath();hx.fill();hx.restore()};
@@ -5153,8 +5157,8 @@ function rumbleSeat(s,str,ms){if(!OPT.rumble||!SEATS[s]||SEATS[s].dev.slice(0,3)
   const a=Math.atan2(wx-from.x,wz-from.z)-CAM.yaw,ex=clamp(X0+W0/2+Math.sin(a)*(W0/2-18),X0+14,X0+W0-14),ey=clamp(Y0+H0/2-Math.cos(a)*(H0/2-24),Y0+44,Y0+H0-46);
   arrow(ex,ey,a,col);ctext(lab,ey+(Math.cos(a)>0?9:-17),1,col,undefined,clamp(ex,X0+30,X0+W0-30));return null};
  const ev=exploreHUDView;exploreHUDView=function(sv){ev(sv);if(!coopOn()||!AREA)return;const me=sv<0?PA[LEAD]:seatBody(sv);if(!me)return;
-  if(sv>=0)for(let k=0;k<coopN();k++){if(k===sv)continue;const b=seatBody(k);if(!b)continue;const d=Math.round(Math.hypot(b.x-me.x,b.z-me.z)/10);pointAt(b.x,b.z,30,SEATCOL[k],'P'+(k+1)+'  '+d+'M',me)}
-  for(const P of PINGS){const ob=seatBody(P.s);if(ob&&sv>=0&&P.s!==sv&&Math.hypot(ob.x-P.x,ob.z-P.z)<70){const q=project(P.x,26,P.z),X0=PV?PV.x:0,W0=PV?PV.w:VW;if(!q||q.x<X0||q.x>X0+W0)continue}const q=pointAt(P.x,P.z,26,SEATCOL[P.s],'P'+(P.s+1)+' PING',me);if(q&&P.t<6)ctext('P'+(P.s+1)+' HERE',q.y-14,1,'#fff',undefined,q.x)}
+  if(sv>=0)for(let k=0;k<coopN();k++){if(k===sv)continue;const b=seatBody(k);if(!b)continue;if(typeof seatArea==='function'&&seatArea(k)!==AREA){const l='P'+(k+1)+' IS IN '+seatPlace(k);r('rgba(7,5,14,.7)',PV.x+PV.w/2-tw(l,1)/2-6,PV.y+PV.h*.14+k*12,tw(l,1)+12,11);ctext(l,PV.y+PV.h*.14+k*12+2,1,SEATCOL[k],null,PV.x+PV.w/2);continue}const d=Math.round(Math.hypot(b.x-me.x,b.z-me.z)/10);pointAt(b.x,b.z,30,SEATCOL[k],'P'+(k+1)+'  '+d+'M',me)}
+  for(const P of PINGS){if(P.area!==AREA)continue;const ob=seatBody(P.s);if(ob&&sv>=0&&P.s!==sv&&Math.hypot(ob.x-P.x,ob.z-P.z)<70){const q=project(P.x,26,P.z),X0=PV?PV.x:0,W0=PV?PV.w:VW;if(!q||q.x<X0||q.x>X0+W0)continue}const q=pointAt(P.x,P.z,26,SEATCOL[P.s],'P'+(P.s+1)+' PING',me);if(q&&P.t<6)ctext('P'+(P.s+1)+' HERE',q.y-14,1,'#fff',undefined,q.x)}
   /* holding X: a little bar fills */
   const hs=sv<0?[...Array(coopN()).keys()]:[sv];for(const s of hs){const h=XH[s]||0;if(h>.12){const b=seatBody(s),q=b&&project(b.x,34,b.z);if(q){r('#07050e',q.x-15,q.y-1,30,5);r(SEATCOL[s],q.x-14,q.y,28*Math.min(1,h/.8),3)}}}
   /* this player's own buttons, along the bottom of their picture */
@@ -5170,6 +5174,165 @@ function rumbleSeat(s,str,ms){if(!OPT.rumble||!SEATS[s]||SEATS[s].dev.slice(0,3)
   if(u!==lastCur){lastCur=u;if(u&&u.hero&&alive(u)){const s=seatFor(u.slot);rumbleSeat(s,.45,140)}}
   if(!u||!u.hero||C.phase==='won'||C.phase==='lost'||C.call)return;const s=seatFor(u.slot),l='P'+(s+1)+'  ·  '+u.name+"'S TURN",w=tw(l,2)+20,x=8,y=34;
   r('rgba(7,5,14,.8)',x,y,w,16);r(SEATCOL[s],x,y,4,16);text(l,x+10,y+3,2,'#fff',null)}}
+
+/* ---------- going separate ways ----------
+   One player can be doing their own thing while the rest of the game goes on:
+   - talking to somebody while another player is in a different conversation (two talks at once);
+   - left out of a fight that started a long way off: they keep exploring in their own picture and can walk over and JOIN;
+   - inside a building on their own while the others stay outside (B at a door: GO IN ALONE).
+   A player off on their own has a SOLO context: their own area, the people in it, their own talk, their own effects and
+   camera. Each frame the game swaps that context in, runs it for that player only, and swaps it out again; the shared
+   game never sees their input. Contexts fold back in by themselves when the player and the others are in the same place
+   doing the same thing again. */
+let SOLOM=null;
+function seatArea(k){const S=SOLO[k];if(S)return S.area;return INSOLO>=0&&SOLOM?SOLOM.AREA:AREA}
+function seatPlace(k){const S=SOLO[k],A=seatArea(k);if(!A)return'';if(A.id==='world'){const g=S?S.garea:(INSOLO>=0&&SOLOM?SOLOM.garea:G.area);return(typeof RNAME!=='undefined'&&RNAME[g])||String(g).toUpperCase()}return A.name||String(A.id).toUpperCase()}
+{const ids=s=>PA.map((a,i)=>i).filter(i=>seatFor(i)===s).map(i=>PA[i].hero),
+ soloOf=h=>SOLO.findIndex(S=>S&&S.ids.includes(h)),
+ park=a=>{if(a._pk===undefined){a._pk=a.y||0;a.y=-900}},unpark=a=>{if(a._pk!==undefined){a.y=a._pk;delete a._pk}},
+ firstMain=()=>{for(let k=0;k<coopN();k++)if(!SOLO[k])return k;return 0};
+ /* where every body belongs in the shared game: away players are parked out of sight where the others are */
+ const settle=()=>{for(const a of PA){const k=soloOf(a.hero);if(k<0){unpark(a);continue}const S=SOLO[k];
+   if(S.area!==AREA){if(!S.park){const b=seatBody(firstMain());S.park={x:b?b.x:a.x,z:b?b.z:a.z}}park(a);a.x=S.park.x;a.z=S.park.z}
+   else{unpark(a);const p=S.pos[a.hero];if(p){a.x=p.x;a.z=p.z;a.face=p.f}}}};
+ function swapIn(s){const S=SOLO[s];INSOLO=s;
+  SOLOM={AREA,NPCS,garea:G.area,DLG,MODE,CB,CTRL,COOPTALK,LEAD,NEAR,WHEEL,PAUSE,pend:G.pend,cam:camSave({}),RAWCAM,fx:FXS.splice(0),fl:FLOATS.splice(0)};
+  const same=S.area===SOLOM.AREA;AREA=S.area;if(!same)NPCS=S.npcs||NPCS;G.area=S.garea||S.area.id;DLG=S.dlg;MODE=S.mode;CB=null;CTRL=s;COOPTALK=s;LEAD=CH[s];NEAR=S.near;WHEEL=null;PAUSE=null;G.pend=S.pend;
+  FXS.push(...S.fx);FLOATS.push(...S.fl);camLoad(VIEWS[s]);
+  for(const a of PA){const k=soloOf(a.hero);
+   if(k===s){unpark(a);const p=S.pos[a.hero];if(p){a.x=p.x;a.z=p.z;a.face=p.f}continue}
+   const there=k<0?SOLOM.AREA:SOLO[k].area;if(there!==S.area)park(a);else{unpark(a);if(k>=0){const p=SOLO[k].pos[a.hero];if(p){a.x=p.x;a.z=p.z}}}}}
+ function swapOut(s){const S=SOLO[s],M=SOLOM;
+  S.dlg=DLG;S.mode=MODE;S.garea=G.area;S.area=AREA;S.fx=FXS.splice(0);S.fl=FLOATS.splice(0);camSave(VIEWS[s]);
+  if(AREA!==M.AREA)S.npcs=NPCS;else M.NPCS=NPCS;
+  for(const a of PA)if(S.ids.includes(a.hero))S.pos[a.hero]={x:a.x,z:a.z,f:a.face};
+  AREA=M.AREA;NPCS=M.NPCS;G.area=M.garea;DLG=M.DLG;MODE=M.MODE;CB=M.CB;CTRL=M.CTRL;COOPTALK=M.COOPTALK;LEAD=M.LEAD;NEAR=M.NEAR;WHEEL=M.WHEEL;PAUSE=M.PAUSE;G.pend=M.pend;
+  FXS.push(...M.fx);FLOATS.push(...M.fl);camLoad(M.cam);RAWCAM=M.RAWCAM;INSOLO=-1;SOLOM=null;settle();
+  if(S.save){S.save=false;saveRun()}}
+ const within=(s,fn)=>{swapIn(s);try{return fn(SOLO[s])}finally{swapOut(s)}};
+ function make(s){const S={s,area:AREA,npcs:null,fx:[],fl:[],pend:[],dlg:null,mode:'explore',ids:ids(s),pos:{},park:null,near:null,leave:null,garea:G.area,xh:0,save:false};
+  for(const a of PA)if(S.ids.includes(a.hero))S.pos[a.hero]={x:a.x,z:a.z,f:a.face};SOLO[s]=S;
+  if(STORY===s){STORY=firstMain();LEAD=CH[STORY]}return S}
+ function fold(s,how){const S=SOLO[s];if(!S)return;SOLO[s]=undefined;
+  const t=seatBody(firstMain());let k=0;
+  for(const a of PA){if(!S.ids.includes(a.hero))continue;unpark(a);
+   if(how==='near'&&t){const ang=(t.face||0)+Math.PI+(k-.5)*.7,rad=18+k*8;a.x=t.x+Math.sin(ang)*rad;a.z=t.z+Math.cos(ang)*rad;pushOut(a,a.r)}
+   else{const p=S.pos[a.hero];if(p){a.x=p.x;a.z=p.z;a.face=p.f}}a._reg=undefined;k++}
+  NEARS[s]=null;if(how==='near'&&t){burst(seatBody(s).x,12,seatBody(s).z,SEATCOL[s],16,50,4)}}
+ /* travel on your own: the area is built (or reused) for you alone; the others stay where they are */
+ function travel(id,x,z){const S=SOLO[INSOLO],bp=buildParty,mk=musKey,bn=BANNER,xf=typeof XF!=='undefined'?XF:null,keep={};
+  for(const a of PA)if(!S.ids.includes(a.hero))keep[a.hero]=[a.x,a.z];
+  buildParty=function(x,z){let k=0;for(const a of PA)if(S.ids.includes(a.hero)){a.x=x-k*10;a.z=z+k*8;k++}};
+  try{enterArea(id,x,z,true)}finally{buildParty=bp;musKey=mk;BANNER=bn;if(xf!==null)XF=xf;for(const a of PA){const p=keep[a.hero];if(p){a.x=p[0];a.z=p[1]}}}
+  for(const a of PA)if(S.ids.includes(a.hero))unpark(a);
+  if(AREA===SOLOM.AREA){S.leave={k:'merge'};return}
+  toast('P'+(INSOLO+1)+' WENT INTO '+((AREA.id==='world'?RNAME[G.area]:AREA.name)||id),2);SFX.step()}
+ /* one player, on their own, for one frame */
+ function stepSolo(s,dt){const S=SOLO[s],i=IN[SEATS[s].dev],a=seatBody(s);if(!a)return;
+  if(MODE==='dialog'){if(DLG)dlgUpdate(dt);else MODE='explore';if(MODE==='explore'&&G.pend.length){const k=G.pend.shift();if(TALK[k])runTalk(k)}return}
+  if(MODE!=='explore')return;
+  if(typeof PANE!=='undefined'&&PANE[s]){PAUSE=PANE[s];pauseUpdate(dt);const nx=PAUSE;PAUSE=null;if(MODE!=='explore'){if(MODE==='pause'){MODE='explore';toast('WHO PLAYS WHOM: WHEN YOU ARE TOGETHER',2)}PANE[s]=null;return}
+   if(nx&&nx.k==='couch'){toast('WHO PLAYS WHOM: WHEN YOU ARE TOGETHER',2);PANE[s]=null;return}if(nx)nx.mine=1;PANE[s]=nx||null;return}
+  if(i.startp){PANE[s]={k:'top',sel:0,from:'explore',mine:1};SFX.sel();return}
+  if(i.yp&&window.couchPing)window.couchPing(s);
+  if(i.x){S.xh+=dt;if(S.xh>=.8){S.xh=-99;S.leave={k:'catchup'};return}}else S.xh=0;
+  if(window.XHOLD)window.XHOLD[s]=S.xh;
+  const d=stickDir(i),x0=a.x,z0=a.z;RAWCAM=true;
+  if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
+  if(AREA.id==='world'){const rg=regionAt(a.x,a.z);if(rg!==G.area){if(GATE[rg]&&!GATE[rg][0]()){a.x=x0;a.z=z0;if(!a._gt||G.t-a._gt>3){a._gt=G.t;toast(GATE[rg][1])}}else{G.area=rg;toast('P'+(s+1)+': '+(RNAME[rg]||rg),1.4)}}}
+  let prev=a;for(const b of PA){if(b===a||!S.ids.includes(b.hero))continue;const dd=dist(b,prev);if(dd>120){b.x=prev.x-8;b.z=prev.z+8}else if(dd>17){toward(b,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(b,b.r);turnTo(b,angTo(b,prev),dt*10);b.moving=true}prev=b}
+  if(SOLOM.MODE!=='explore')for(const b of PA)if(S.ids.includes(b.hero))animActor(b,dt);
+  if(AREA!==SOLOM.AREA)for(const q of NPCS){animActor(q,dt);if(!q.still&&dist(q,a)<46)turnTo(q,angTo(q,a),dt*4)}
+  camUpdate(dt,{x:a.x,z:a.z},i);RAWCAM=false;
+  /* places you find */
+  if(typeof POI!=='undefined'){const rg=AREA.id==='world'?regionAt(a.x,a.z):AREA.id,P=POI[rg],o=AREA.id==='world'&&O[rg]?O[rg]:[0,0];if(P)for(let k=0;k<P.length;k++)if(!poiHas(rg,k)&&Math.hypot(P[k][1]+o[0]-a.x,P[k][2]+o[1]-a.z)<22){poiFind(rg,k);break}}
+  /* talking, using, joining */
+  let N=nearFor(a);const fight=SOLOM.CB;
+  if(fight&&AREA===SOLOM.AREA){const u=fight.units.find(u=>!u.gone&&!u.dead&&dist(u,a)<230);if(u)N={label:'JOIN THE FIGHT',name:fight.enc&&fight.enc.name||'A FIGHT',x:a.x,z:a.z,h:34,go:()=>{S.leave={k:'join'}}}}
+  S.near=N;NEAR=N;NEARS[s]=N;
+  if(N&&i.ap){SFX.ok();N.go();return}
+  for(const x of AREA.exits||[]){if(Math.abs(a.x-x.x)<x.w/2&&Math.abs(a.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else{travel(x.to,x.tx,x.tz);return}}}
+  for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-a.x,t.z-a.z)<t.r){if(t.once)setF(t.once);t.go();return}}}
+ /* the hooks the frame calls: the shared game first, with solo players' hands off the controls, then each solo player */
+ window.soloPre=function(){if(!anySolo())return null;if(MODE==='title'||!G){SOLO.length=0;return null}settle();const kept={};SOLO.forEach((S,s)=>{if(S&&SEATS[s]){const d=SEATS[s].dev;kept[d]=IN[d];IN[d]=NOIN}});return kept};
+ window.soloPost=function(dt,kept){if(kept)for(const d in kept)IN[d]=kept[d];if(!anySolo())return;if(MODE==='title'||MODE==='ending'||!G){SOLO.length=0;return}if(MODE==='pause')return;
+  for(let s=0;s<SOLO.length;s++){if(!SOLO[s])continue;if(s>=coopN()){SOLO[s]=undefined;continue}within(s,S=>{stepSolo(s,dt);fxUpdate(dt)});const S=SOLO[s];
+   if(S.mode==='title'){SOLO.length=0;goTitle();return}
+   const L=S.leave;S.leave=null;
+   if(L){if(L.k==='merge')fold(s,'pos');
+    else if(L.k==='catchup'){fold(s,'near');toast('P'+(s+1)+' CAUGHT UP',1.8);SFX.bloom()}
+    else if(L.k==='join'){if(CB&&MODE==='combat'&&S.area===AREA)joinFight(s);else fold(s,'pos')}
+    else if(L.k==='fight'){const away=S.area!==AREA,a=seatBody(s),p=S.pos[a.hero],ar=S.area,ga=S.garea;
+     if(MODE==='combat'){toast('ONE FIGHT AT A TIME. HELP THE OTHERS FIRST.',2.4);continue}
+     if(MODE!=='explore'){S.leave=L;if(!S.held){S.held=1;toast('THE FIGHT STARTS WHEN THE TALK IS OVER',2.4)}continue}S.held=0;
+     fold(s,'pos');if(away){if(ar.id==='world'){enterArea(ga,p.x-O[ga][0],p.z-O[ga][1])}else enterArea(ar.id,p.x,p.z)}
+     STORY=s;CTRL=s;startFight(L.enc)}
+    continue}
+   /* folding back in */
+   if(S.mode==='explore'&&S.area===AREA&&MODE==='explore'&&!(typeof PANE!=='undefined'&&PANE[s]))fold(s,'pos');
+   else if(S.mode==='explore'&&MODE==='dialog'&&DLG&&COOPTALK<0){fold(s,S.area===AREA?'pos':'near');toast('P'+(s+1)+' IS NEEDED FOR THIS',2)}}};
+ /* a second talk while the first goes on */
+ window.startSide=function(s,N){if(!G||SOLO[s])return;make(s);within(s,()=>{MODE='explore';SFX.ok();N.go()});if(SOLO[s]&&SOLO[s].mode!=='dialog')fold(s,'pos')};
+ /* B at a door: in you go, on your own */
+ window.goAlone=function(s,x){if(SOLO[s])return;const S=make(s),b=seatBody(firstMain());S.park={x:b.x,z:b.z};within(s,()=>travel(x.to,x.tx,x.tz));
+  if(SOLO[s]&&SOLO[s].leave&&SOLO[s].leave.k==='merge'){fold(s,'pos');return}rumbleSeat(s,.3,120)};
+ /* running into a fight that is already going */
+ function joinFight(s){const S=SOLO[s];fold(s,'pos');const C=CB;
+  PA.forEach((a,i)=>{if(!S.ids.includes(a.hero)||C.units.includes(a))return;const id=a.hero,st=heroStats(id),R0=G.roster[id];
+   Object.assign(a,{team:0,slot:i,hp:Math.max(1,Math.min(R0.hp,st.mhp)),mhp:st.mhp,mv:st.mv,row:liveRow(id),light:R0.light,mlight:st.mlight,glow:0,moves:st.moves,st:{},pow:st.pow,spd:st.spd,downed:false,dead:false,h:a.model==='louie'?14:24});
+   const n=C.units.filter(t=>t.team===1&&!t.dead&&!t.gone).sort((p,q)=>dist(p,a)-dist(q,a))[0];if(n)a.face=angTo(a,n);C.units.push(a);C.order.push(a)});
+  C.call={s:'P'+(s+1)+' JOINS THE FIGHT',sub:S.ids.map(h=>HEROES[h].n).join(' AND ')+' RUN IN.',t:2.2,col:SEATCOL[s]};SFX.win();rumbleSeat(s,.5,180)}
+ /* a fight only takes the players who are near it */
+ const sf=startFight;startFight=function(enc){
+  if(INSOLO>=0){SOLO[INSOLO].leave={k:'fight',enc};return}
+  if(!G||SEATS.length<2||coopN()<2)return sf.apply(this,arguments);
+  const n=coopN(),ts=CTRL<n&&!SOLO[CTRL]?CTRL:firstMain(),tb=seatBody(ts),out=[];
+  for(let s=0;s<n;s++){if(s===ts)continue;if(SOLO[s]){out.push(s);continue}const b=seatBody(s);if(b&&tb&&dist(b,tb)>300)out.push(s)}
+  if(!out.length)return sf.apply(this,arguments);
+  const ex=new Set(),was={};for(const s of out)for(const h of(SOLO[s]?SOLO[s].ids:ids(s)))ex.add(h);
+  for(const a of PA)if(ex.has(a.hero))was[a.hero]={x:a.x,z:a.z,f:a.face};
+  const r=sf.apply(this,arguments);if(!CB)return r;
+  CB.units=CB.units.filter(u=>!(u.hero&&ex.has(u.hero)));CB.order=CB.order.filter(u=>!(u.hero&&ex.has(u.hero)));
+  for(const a of PA){const w=was[a.hero];if(w){a.x=w.x;a.z=w.z;a.face=w.f}}
+  for(const s of out)if(!SOLO[s]){make(s);toast('P'+(s+1)+' IS TOO FAR AWAY  ·  WALK OVER TO JOIN THE FIGHT',3)}
+  return r};
+ /* the pictures: where each player's is on the screen. In a fight the fighters keep the whole screen and anyone
+    off on their own gets a window at the side, so the fight's own panels keep their room. */
+ window.soloRects=function(){const n=coopN();if(!(CB&&MODE==='combat'&&anySolo()))return viewRects(n);
+  const R=[],ins=[[.655,.25,.33,.36],[.012,.25,.33,.36],[.655,.62,.33,.3]];let k=0;for(let s=0;s<n;s++)R[s]=SOLO[s]?ins[Math.min(k++,2)]:[0,0,1,1];return R};
+ coopDraw=function(scene){const listen=coopListen(),any=anySolo();if(!splitOn()&&!listen&&!any){scene();frameEnd();return}
+  const n=coopN(),R=soloRects(),asp=RN.asp,keep=camSave({}),fight=CB&&MODE==='combat';let drewMain=false;
+  const order=[...Array(n).keys()].sort((a,b)=>(SOLO[a]?1:0)-(SOLO[b]?1:0));
+  for(const s of order){const q=R[s],v=VIEWS[s];if(!v)continue;v.vp=v.vp||new Float32Array(16);
+   if(!SOLO[s]&&fight&&drewMain){continue}
+   RN.vr=[Math.round(q[0]*cv.width),Math.round((1-q[1]-q[3])*cv.height),Math.round(q[2]*cv.width),Math.round(q[3]*cv.height)];RN.asp=asp*q[2]/q[3];
+   if(SOLO[s]){swapIn(s);try{scene();frameEnd()}finally{v.vp.set(RN.vp);swapOut(s)}continue}
+   camLoad(listen&&s===COOPTALK||MODE!=='explore'&&!listen?keep:v);scene();frameEnd();v.vp.set(RN.vp);if(fight)drewMain=true}
+  if(fight){const m=VIEWS[firstMain()];for(let s=0;s<n;s++)if(!SOLO[s]&&VIEWS[s]&&VIEWS[s]!==m&&m.vp){VIEWS[s].vp=VIEWS[s].vp||new Float32Array(16);VIEWS[s].vp.set(m.vp)}}
+  RN.vr=null;RN.asp=asp;gl.disable(gl.SCISSOR_TEST);camLoad(listen||MODE!=='explore'?keep:VIEWS[firstMain()])};
+ /* the shared game's HUD keeps to the shared picture */
+ const inMain=fn=>{const n=coopN(),R=soloRects(),ms=firstMain(),q=R[ms],W=VW,H=VH,pv=PV;if(q[2]>=1&&q[3]>=1)return fn();
+  hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;PV={x:0,y:0,w:VW,h:VH};if(VIEWS[ms]&&VIEWS[ms].vp)RN.vp.set(VIEWS[ms].vp);
+  try{fn()}finally{VW=W;VH=H;PV=pv;hx.restore()}};
+ const dd=dlgDraw;dlgDraw=function(){if(INSOLO<0&&anySolo()&&!coopListen())return inMain(dd);return dd()};
+ /* each solo player's own HUD, in their own picture */
+ const ov=overlays;overlays=function(dt){if(anySolo()&&G&&MODE!=='title'&&MODE!=='pause'){const R=soloRects(),W=VW,H=VH,fight=CB&&MODE==='combat',FC=CB;
+   for(let s=0;s<coopN();s++){if(!SOLO[s]||!VIEWS[s]||!VIEWS[s].vp)continue;const q=R[s];
+    within(s,S=>{const X=q[0]*W,Y=q[1]*H,w=q[2]*W,h=q[3]*H,pv=PV,ld=LASTDEV;LASTDEV=SEATS[s].dev;hx.save();
+     if(fight){r(SEATCOL[s],X-2,Y-2,w+4,h+4);hx.clearRect(X,Y,w,h)}
+     hx.beginPath();hx.rect(X,Y,w,h);hx.clip();RN.vp.set(VIEWS[s].vp);
+     try{if(MODE==='dialog'&&DLG){hx.translate(X,Y);VW=w;VH=h;dd()}
+      else if(typeof PANE!=='undefined'&&PANE[s]){hx.translate(X,Y);VW=w;VH=h;PAUSE=PANE[s];pauseDraw();PAUSE=null}
+      else if(fight){PV={x:X,y:Y,w,h};const me=seatBody(s),f=FC.units.filter(u=>u.team===1&&!u.dead&&!u.gone).sort((p,q)=>dist(p,me)-dist(q,me))[0];
+       if(S.near){const l=S.near.label||'',gw=tw(KEYN.a||'A',1)+8,tl=gw+tw(l,2)+16,x0=X+w/2-tl/2,y0=Y+h-34;r('rgba(7,5,14,.85)',x0,y0,tl,18);const gx=x0+6+glyph('a',x0+6,y0+5);text(l,gx+2,y0+3,2,'#fff',null)}
+       else if(f&&me){const l='WALK OVER TO JOIN THE FIGHT · '+Math.round(dist(f,me)/10)+'M';r('rgba(7,5,14,.75)',X+w/2-tw(l,1)/2-6,Y+6,tw(l,1)+12,11);ctext(l,Y+8,1,'#ffd34a',null,X+w/2)}}
+      else{PV={x:X,y:Y,w,h};NEARS[s]=S.near;exploreHUDView(s)}}
+     finally{VW=W;VH=H;PV=pv;hx.restore();LASTDEV=ld}
+     const ex=!fight&&MODE==='explore'&&!(typeof PANE!=='undefined'&&PANE[s]),hb=seatBody(s),lab=ex?'P'+(s+1)+' '+(hb&&HEROES[hb.hero]?HEROES[hb.hero].n:''):'P'+(s+1)+' · '+seatPlace(s),lw=tw(lab,1)+10,lx=X+w-lw-4,ly=Y+h-13;r(SEATCOL[s],lx,ly,lw,10);ctext(lab,ly+1.5,1,'#fff',null,lx+lw/2)})}}
+  ov(dt)};
+ /* saving waits for the shared game */
+ const sr=saveRun;saveRun=function(){if(INSOLO>=0){SOLO[INSOLO].save=true;return}return sr.apply(this,arguments)};
+ window.__solo={swapIn,swapOut,make,fold,within,travel}}
 
 /* boot last, so every later file's wrappers are in place before the first map is built */
 window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};
