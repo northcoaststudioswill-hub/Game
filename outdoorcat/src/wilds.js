@@ -364,7 +364,7 @@ function denBuild(R){const L=denLv(R.id);if(L>=3)return'DONE';const c=DCOST[L];i
 let denSel=0,denMsg='',denMsgT=0;
 /* a BACK button for touch: back inside the den if that is where you came from */
 function denBack(){const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{const d=typeof denFrom!=='undefined'&&denFrom==='denin';state=d?'denin':'home';if(d)denFrom=null});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
-function denUpdate(){denSel=nav(denSel,DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
+function denUpdate(){denSel=nav(clamp(denSel|0,0,DROOMS.length-1),DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
  if(pressed('a')){const R=DROOMS[denSel],res=denBuild(R),L=denLv(R.id);if(res==='OK'){denMsg=R.n+' LEVEL '+L+': '+R.fx(L);denMsgT=3;snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
   else{denMsg=res==='DONE'?R.n+' IS ALL BUILT.':'NOT ENOUGH '+FKINDS.find(f=>f[0]===R.k)[1]+' FINDS TO SPARE.';denMsgT=2.4;snd(200,.1,0,'square',.03)}}
  if(denMsgT>0)denMsgT-=1/60}

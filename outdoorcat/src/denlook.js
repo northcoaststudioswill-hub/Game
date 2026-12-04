@@ -43,7 +43,7 @@ function buildDenLook(){const walls=[[-6,95,12,214],[246,95,12,214],[120,-6,264,
 /* the decor chest */
 const DCHEST={x:206,y:166};
 (()=>{const dt=denInTargets;denInTargets=function(){const T=dt();T.push({k:'deco',x:DCHEST.x-4,y:DCHEST.y-16,n:'THE DECOR CHEST: WALLPAPER, RUG, DECORATIONS',r:16});return T}})();
-(()=>{const du=denInUpdate;denInUpdate=function(dt){if(IN.pa&&PROMPT&&PROMPT.k==='deco'){const p=denInTargets().find(t=>t.k==='deco');if(Math.hypot(C.x-p.x,C.y-p.y)<p.r){snd(520,.05);state='dendeco';ddSel=0;dlPrev={wall:dLook().wall,rug:dLook().rug};return}}return du.apply(this,arguments)}})();
+(()=>{const du=denInUpdate;denInUpdate=function(dt){if(IN.pa&&PROMPT&&PROMPT.k==='deco'){snd(520,.05);state='dendeco';ddSel=0;dlPrev={wall:dLook().wall,rug:dLook().rug};return}return du.apply(this,arguments)}})();
 (()=>{const b=denInBuild;denInBuild=function(){b();solid(DENM,DCHEST.x-10,DCHEST.y-6,20,12);mapIndex(DENM)}})();
 (()=>{const sd=sceneDenIn;sceneDenIn=function(dt){const fe=frameEnd;frameEnd=function(){shadow(DCHEST.x,DCHEST.y,10,.25);prop(MESH.dchest,DCHEST.x,0,DCHEST.y,0);frameEnd=fe;return fe.apply(this,arguments)};try{return sd(dt)}finally{frameEnd=fe}}})();
 /* the chest's screen */

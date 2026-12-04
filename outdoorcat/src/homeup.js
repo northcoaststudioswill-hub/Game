@@ -33,7 +33,7 @@ function denInUpdate(dt){moveCat(DENM,dt,catStats().spd*(IN.sup?.5:1));C.sneak=I
   if(k==='out'){state='home';catReset(DENPT.x,DENPT.y+30);C.ay=1;CAM.init=false;return}
   if(k==='pantry'&&denLv('pantry')&&!H.dpan){H.dpan=1;SV.buff=Object.assign(SV.buff||{},{fed:1});say('A SNACK FROM YOUR OWN PANTRY. WELL FED: +15 HEALTH NEXT TRIP.',3,'#e8964a');svSave();return}
   if(k==='nest'&&denLv('nest')&&!H.dnest){H.dnest=1;C.stretch=1.5;SV.buff=Object.assign(SV.buff||{},{rested:1});say('YOU CURL UP IN THE NEST. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.2,'#e8a8d8');svSave();return}
-  denFrom='denin';denTab=k==='bench'?1:0;if(k!=='bench')denSel=DROOMS.findIndex(R=>R.id===k);state='den';return}
+  denFrom='denin';denTab=k==='bench'?1:0;if(k!=='bench'){const i=DROOMS.findIndex(R=>R.id===k);if(i<0)return;denSel=i}state='den';return}
  else if(IN.pa)meow();
  if(IN.pstart){uiSel=0;pauseFrom='denin';state='pause'}}
 /* the den screen goes back inside, if that is where you came from */

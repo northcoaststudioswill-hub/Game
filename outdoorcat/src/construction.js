@@ -100,3 +100,7 @@ function buildSite(){let b;
  b=new MB();b.box(0,3,0,9,6,6,'#3a6ac0','#5a8ae0');b.box(0,6.6,0,6,1,1.4,'#202028');PROP.lunchbox=b.done();
  b=new MB();b.box(0,3,0,12,6,6,'#c03030','#e05050');b.box(0,7,0,8,1,1.4,'#202028');PROP.toolbox=b.done();
  b=new MB();for(let i=0;i<6;i++)b.box(-6+i*2.6,1+(i%3),((i*7)%5)-2,10,1.6,2,['#8a8a90','#c8a070','#6a6a70'][i%3]);b.cyl(4,0,3,3,3,4,6,'#9a9aa2');PROP.scrap=b.done()}
+/* the skid steer warns like a car does (the red ! and the arrow, and its beep) when it is about to run into you */
+(()=>{const cw=carWarn;carWarn=function(dt){const r=cw.apply(this,arguments);if(!RUN||RUN.warn||RUN.inside||C.down||C.up)return r;const K=RUN.site&&RUN.site.skid;if(!K||!RUN.site.crew.length)return r;
+ const tx=Math.sin(K.yaw),ty=Math.cos(K.yaw),dx=C.x-K.x,dy=C.y-K.y,along=dx*tx+dy*ty,side=Math.abs(-dx*ty+dy*tx);
+ if(along>0&&along<34*1.4&&side<19){RUN.warn={x:K.x,y:K.y,tx,ty,spd:34,kind:'skid'};if(!(K.beepT>RUN.t)){K.beepT=RUN.t+2;snd(1200,.12,0,'square',.04);setTimeout(()=>snd(1200,.12,0,'square',.04),220)}}return r}})();

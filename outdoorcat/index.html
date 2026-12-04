@@ -5153,6 +5153,10 @@ function buildSite(){let b;
  b=new MB();b.box(0,3,0,9,6,6,'#3a6ac0','#5a8ae0');b.box(0,6.6,0,6,1,1.4,'#202028');PROP.lunchbox=b.done();
  b=new MB();b.box(0,3,0,12,6,6,'#c03030','#e05050');b.box(0,7,0,8,1,1.4,'#202028');PROP.toolbox=b.done();
  b=new MB();for(let i=0;i<6;i++)b.box(-6+i*2.6,1+(i%3),((i*7)%5)-2,10,1.6,2,['#8a8a90','#c8a070','#6a6a70'][i%3]);b.cyl(4,0,3,3,3,4,6,'#9a9aa2');PROP.scrap=b.done()}
+/* the skid steer warns like a car does (the red ! and the arrow, and its beep) when it is about to run into you */
+(()=>{const cw=carWarn;carWarn=function(dt){const r=cw.apply(this,arguments);if(!RUN||RUN.warn||RUN.inside||C.down||C.up)return r;const K=RUN.site&&RUN.site.skid;if(!K||!RUN.site.crew.length)return r;
+ const tx=Math.sin(K.yaw),ty=Math.cos(K.yaw),dx=C.x-K.x,dy=C.y-K.y,along=dx*tx+dy*ty,side=Math.abs(-dx*ty+dy*tx);
+ if(along>0&&along<34*1.4&&side<19){RUN.warn={x:K.x,y:K.y,tx,ty,spd:34,kind:'skid'};if(!(K.beepT>RUN.t)){K.beepT=RUN.t+2;snd(1200,.12,0,'square',.04);setTimeout(()=>snd(1200,.12,0,'square',.04),220)}}return r}})();
 /* =====================================================================
    OUTDOOR CAT — BADGES
    Little things you have done, on a badge wall at the back of the
@@ -6192,7 +6196,7 @@ function denBuild(R){const L=denLv(R.id);if(L>=3)return'DONE';const c=DCOST[L];i
 let denSel=0,denMsg='',denMsgT=0;
 /* a BACK button for touch: back inside the den if that is where you came from */
 function denBack(){const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{const d=typeof denFrom!=='undefined'&&denFrom==='denin';state=d?'denin':'home';if(d)denFrom=null});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
-function denUpdate(){denSel=nav(denSel,DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
+function denUpdate(){denSel=nav(clamp(denSel|0,0,DROOMS.length-1),DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
  if(pressed('a')){const R=DROOMS[denSel],res=denBuild(R),L=denLv(R.id);if(res==='OK'){denMsg=R.n+' LEVEL '+L+': '+R.fx(L);denMsgT=3;snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
   else{denMsg=res==='DONE'?R.n+' IS ALL BUILT.':'NOT ENOUGH '+FKINDS.find(f=>f[0]===R.k)[1]+' FINDS TO SPARE.';denMsgT=2.4;snd(200,.1,0,'square',.03)}}
  if(denMsgT>0)denMsgT-=1/60}
@@ -6727,7 +6731,7 @@ function denInUpdate(dt){moveCat(DENM,dt,catStats().spd*(IN.sup?.5:1));C.sneak=I
   if(k==='out'){state='home';catReset(DENPT.x,DENPT.y+30);C.ay=1;CAM.init=false;return}
   if(k==='pantry'&&denLv('pantry')&&!H.dpan){H.dpan=1;SV.buff=Object.assign(SV.buff||{},{fed:1});say('A SNACK FROM YOUR OWN PANTRY. WELL FED: +15 HEALTH NEXT TRIP.',3,'#e8964a');svSave();return}
   if(k==='nest'&&denLv('nest')&&!H.dnest){H.dnest=1;C.stretch=1.5;SV.buff=Object.assign(SV.buff||{},{rested:1});say('YOU CURL UP IN THE NEST. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.2,'#e8a8d8');svSave();return}
-  denFrom='denin';denTab=k==='bench'?1:0;if(k!=='bench')denSel=DROOMS.findIndex(R=>R.id===k);state='den';return}
+  denFrom='denin';denTab=k==='bench'?1:0;if(k!=='bench'){const i=DROOMS.findIndex(R=>R.id===k);if(i<0)return;denSel=i}state='den';return}
  else if(IN.pa)meow();
  if(IN.pstart){uiSel=0;pauseFrom='denin';state='pause'}}
 /* the den screen goes back inside, if that is where you came from */
@@ -6821,7 +6825,7 @@ function buildDenLook(){const walls=[[-6,95,12,214],[246,95,12,214],[120,-6,264,
 /* the decor chest */
 const DCHEST={x:206,y:166};
 (()=>{const dt=denInTargets;denInTargets=function(){const T=dt();T.push({k:'deco',x:DCHEST.x-4,y:DCHEST.y-16,n:'THE DECOR CHEST: WALLPAPER, RUG, DECORATIONS',r:16});return T}})();
-(()=>{const du=denInUpdate;denInUpdate=function(dt){if(IN.pa&&PROMPT&&PROMPT.k==='deco'){const p=denInTargets().find(t=>t.k==='deco');if(Math.hypot(C.x-p.x,C.y-p.y)<p.r){snd(520,.05);state='dendeco';ddSel=0;dlPrev={wall:dLook().wall,rug:dLook().rug};return}}return du.apply(this,arguments)}})();
+(()=>{const du=denInUpdate;denInUpdate=function(dt){if(IN.pa&&PROMPT&&PROMPT.k==='deco'){snd(520,.05);state='dendeco';ddSel=0;dlPrev={wall:dLook().wall,rug:dLook().rug};return}return du.apply(this,arguments)}})();
 (()=>{const b=denInBuild;denInBuild=function(){b();solid(DENM,DCHEST.x-10,DCHEST.y-6,20,12);mapIndex(DENM)}})();
 (()=>{const sd=sceneDenIn;sceneDenIn=function(dt){const fe=frameEnd;frameEnd=function(){shadow(DCHEST.x,DCHEST.y,10,.25);prop(MESH.dchest,DCHEST.x,0,DCHEST.y,0);frameEnd=fe;return fe.apply(this,arguments)};try{return sd(dt)}finally{frameEnd=fe}}})();
 /* the chest's screen */

@@ -48,6 +48,9 @@ const STYLES=(process.env.BOTS||'explorer,looter,fighter,sneaker,masher').split(
    const raid=(dt,L)=>{const lowT=L.t>RAID.dusk+(style==='explorer'?60:20),full=L.pack>=L.packMax,hurt=L.hp<L.max*(style==='fighter'?.25:.4);
     const leave=B.leave=lowT||full&&style!=='explorer'||hurt||(style==='masher'&&L.t>100);
     K.KeyV=style==='sneaker'&&!leave;
+    /* the red ! and its arrow: a car is coming. Step off its line, the near way, and pounce if it is close */
+    if(RUN.warn){if(!B.warnAt)B.warnAt=B.t;B.warnLast=B.t}
+    if(RUN.warn&&style!=='masher'){const v=RUN.warn,cr=(C.x-v.x)*v.ty-(C.y-v.y)*v.tx,sd=cr>=0?1:-1;if(!B.warnAt)B.warnAt=B.t;B.warnLast=B.t;go(Math.atan2(-v.tx*sd,v.ty*sd));if(Math.hypot(C.x-v.x,C.y-v.y)<70&&B.frames%20===0)tap('ShiftLeft',2);return}else if(B.t-(B.warnLast||0)>1.5)B.warnAt=0;
     /* searching: hold A until it is done */
     if(RUN.search){go(null);K.KeyZ=true;return}
     if(L.prompt&&!leave){const pk=L.prompt.k+':'+L.prompt.n;if(!B.tried[pk+Math.round(C.x/40)+','+Math.round(C.y/40)]){B.tried[pk+Math.round(C.x/40)+','+Math.round(C.y/40)]=1;go(null);tap('KeyZ',L.prompt.k==='cont'||L.prompt.k==='bowl'?40:3);return}}
@@ -99,6 +102,7 @@ const STYLES=(process.env.BOTS||'explorer,looter,fighter,sneaker,masher').split(
     if(B.cur&&state==='raid'){B.cur.far=Math.max(B.cur.far,Math.hypot(C.x-B.cur.start[0],C.y-B.cur.start[1]));B.cur.pack=RUN.pack.length;B.cur.kills=RUN.kills;B.cur.rt=RUN.t}
     if(B.cur&&state!=='raid'&&state!=='pause'&&state!=='map'&&state!=='talk'&&state!=='photo'){const R0=RUN&&RUN.result||{};
      B.trips.push({n:B.cur.n,end:state,won:!!(R0.n!==undefined&&!R0.caught&&state!=='over'),result:Object.fromEntries(Object.entries(R0).filter(([k,v])=>typeof v!=='object')),secs:Math.round(B.t-B.cur.t0),raidT:Math.round(B.cur.rt||0),far:Math.round(B.cur.far),pack:B.cur.pack,kills:B.cur.kills});
+     if(R0.cause&&typeof VNAME!=='undefined'&&VNAME[R0.cause])find('car','run over by a '+R0.cause+(B.warnAt&&B.t-B.warnLast<3?', warned '+(B.warnLast-B.warnAt+.02).toFixed(1)+'s before':' with no warning showing'));
      if(C.down||R0.caught)find('down','trip ended '+(R0.caught?'caught':'knocked out')+(R0.cause?' by '+R0.cause:''),{at:[Math.round(C.x),Math.round(C.y)]});
      B.cur=null}};
    window.BOTSTEP=n=>{for(let i=0;i<n;i++)step();return{trip:B.trip,state,t:Math.round(B.t),done:B.trips.length}}},[style,SEED+si]);
