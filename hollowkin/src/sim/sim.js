@@ -366,6 +366,8 @@ export class Sim {
         if (miss > 0) { s.have[t] = (s.have[t] || 0) + 1; n++; continue; }
         keep.push(t); continue;
       }
+      // a brood takes nectar up to what it needs, and nothing else: the rest stays carried for the stores
+      if (s.type === 'brood' && (t !== 'nectar' || (s.store.nectar || 0) >= STRUCT_DEFS.brood.storeCap)) { keep.push(t); continue; }
       if (s.type === 'heartmound' || s.type === 'maw' || s.type === 'brood') { s.store[t] = (s.store[t] || 0) + 1; n++; continue; }
       keep.push(t);
     }
@@ -565,6 +567,7 @@ export class Sim {
     this.events.emit('death', c);
   }
   birth(brood) {
+    this.lastBirth = this.time;
     const parents = (brood.parents || []).map((id) => this.byId(id)).filter(Boolean);
     const [a, b] = parents.length >= 2 ? parents : this.creatures.filter((c) => c.alive).slice(0, 2);
     if (!a || !b) return;

@@ -93,7 +93,12 @@ export function updateStructure(sim, s, dt) {
   }
   if (s.type === 'brood' && alive) {
     // a brood only conceives while the colony has food to spare: births follow the food, not the cap
-    if (!s.seeded && (s.store.nectar || 0) >= def.storeCap && sim.livingCount() < sim.popCap && sim.foodStock() >= sim.livingCount() * 1.5) s.wantsSeed = true;
+    // and only once the last child has settled in: a colony that doubles in twenty minutes starves in the next twenty
+    const n = sim.livingCount();
+    const maws = sim.structures.filter((x) => x.type === 'maw' && x.state === 'mature').length;
+    const settled = sim.time - (sim.lastBirth ?? -1e9) > 360;
+    if (!s.seeded && (s.store.nectar || 0) >= def.storeCap && n < sim.popCap && settled && maws >= Math.ceil((n + 1) / 5) && sim.foodStock() >= n * 2.5) s.wantsSeed = true;
+    else if (!s.seeded && s.wantsSeed && (sim.foodStock() < n * 1.5 || n >= sim.popCap)) s.wantsSeed = false;
     if (s.seeded) {
       s.gestation += dt / 80;
       if (s.gestation >= 1) { sim.birth(s); s.seeded = false; s.gestation = 0; s.seeders = []; s.store.nectar = 0; s.wantsSeed = false; }

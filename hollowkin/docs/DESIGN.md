@@ -386,6 +386,26 @@ Two more, measured the same way:
   Result: **6.75 alive at two hours** (7, 7, 6, 7, 7, 7, 7, 6), 1 death in the batch (a fall),
   none from hunger or thirst.
 
+Then the colony had to grow, not just hold on (it averaged one birth in two hours):
+- **A thriving colony builds a brood.** The chorus only started a Brood Membrane when a colony had
+  shrunk below six, and every colony starts with six. Now, after twenty minutes, it starts one when
+  there is food to spare (two per kin). The brood takes nectar only up to its six, and nothing else
+  (it had been swallowing whatever a kin carried).
+- **Births follow food production, not the stockpile.** With growth unlocked, one world went from 6
+  to 11 kin in twenty minutes and starved twenty minutes later. A brood now conceives only with
+  2.5 food per kin in store, a mature Maw per five kin, and six minutes since the last birth.
+- **Tremors heap rubble, they don't wall passages.** One colony died to a single tremor at 94
+  minutes: the collapse stacked stone 1.7 m high across the only passage between the Sleeper and
+  home, and carved "the fallen ceiling" through a thin roof into the floor above, so kin fell
+  through. The heap is now about a metre (climbable or quick to rasp through), and the ceiling is
+  only hollowed where the rock above is thick.
+- **The Sleeper is a long walk.** After the ending, kin kept walking 35 m to interpret the Sleeper
+  while their hunger ran down. Interpreting now fades as a kin's hunger or thirst passes half, and
+  is half as attractive once the story is told.
+  Result: **10.0 alive at two hours** (11, 10, 10, 10, 10, 10, 9, 10), about five births per
+  run, 4 deaths in the batch (1 gnawer, 1 fall, 2 starvation). The population cap is ten (the
+  Sleeper's own gift can make eleven).
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -403,8 +423,9 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends holds on through two hours in the headless runs (6.75 of about 7 alive on
-  average). Births are rare (about one per run), so the colony holds its size but does not grow. Kin still need to dig
+- A colony nobody tends grows to its cap of ten and holds it through two hours in the headless
+  runs (10.0 alive on average). Unused lumen piles up in the stores (over a hundred by two hours):
+  nothing spends it in bulk yet. Kin still need to dig
   themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where

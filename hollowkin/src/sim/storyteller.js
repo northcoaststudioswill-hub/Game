@@ -43,8 +43,10 @@ const EVENTS = {
       const n = 2 + Math.floor(sim.rng.next() * 3);
       for (let i = 0; i < n; i++) {
         const ox = p.x + sim.rng.range(-1.6, 1.6), oz = p.z + sim.rng.range(-1.6, 1.6);
-        sim.field.modifySphere(ox, floorY + 0.2, oz, sim.rng.range(0.9, 1.5), 'deposit', Infinity, MAT.STONE);
-        sim.field.modifySphere(ox, top + 0.5, oz, 0.8, 'carve', Infinity); // the ceiling that fell
+        // a heap a kin can scramble over or rasp through, not a wall that seals the passage
+        sim.field.modifySphere(ox, floorY - 0.35, oz, sim.rng.range(0.9, 1.4), 'deposit', Infinity, MAT.STONE);
+        // the ceiling that fell, unless the rock above is too thin: that would open a hole in the floor overhead
+        if (sim.field.sample(ox, top + 2.2, oz) > 0.3) sim.field.modifySphere(ox, top + 0.5, oz, 0.8, 'carve', Infinity);
       }
       const hurt = [];
       for (const c of sim.creatures) if (c.alive && dist3(c.pos, p) < 3.2) { sim.injure(c, 0.25 + sim.rng.next() * 0.2, 'collapse'); hurt.push(c); remember(sim, c, 'The ceiling came down. Stone where there was air.', 'harm', 2); }

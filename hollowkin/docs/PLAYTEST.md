@@ -31,7 +31,9 @@ switches to it, shows controller buttons in its prompts, and every menu can be d
 
 ## Known issues
 
-- A colony left alone holds its size but rarely grows: about one birth in two hours.
+- A colony left alone grows to ten kin within about an hour and stops there (the cap).
+- Tremors drop rubble in new passages. Kin climb over it or clear it; say if one ever seals a
+  colony in.
 - Kin sometimes dig themselves free of small pits: that is them escaping, not a bug, but say if a
   kin stays stuck.
 - In the colony view, names of kin standing close together collapse into a "+N" tag.

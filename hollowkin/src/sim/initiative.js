@@ -82,6 +82,8 @@ export function updateInitiative(sim) {
   st.why = null;
   // a shrinking colony with no brood grows one before anything else
   if (living.length < 6 && living.length >= 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living);
+  // a settled, well-fed colony grows one too: room to grow, food to spare, and twenty minutes of calm
+  if (sim.time > 1200 && living.length >= 2 && living.length < sim.popCap && sim.foodStock() >= living.length * 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living, true);
   // after the ending the story is told: the colony only looks after itself
   if (sim.flags.ending) { st.next = sim.time + 60; return; }
   if (!standConnected(sim)) {
@@ -151,15 +153,20 @@ function seedMaw(sim, st, living, maws) {
 }
 
 // Grow a Brood Membrane beside the Heartmound, so the colony can bear new kin.
-function seedBrood(sim, st, living) {
+function seedBrood(sim, st, living, thriving = false) {
   const spot = placeNearHome(sim, 'brood');
   if (!spot) { st.next = sim.time + 120; return; }
   const r = sim.placeStructure('brood', spot);
   if (!r.ok) { st.next = sim.time + 120; return; }
   r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
   const c = living.reduce((a, b) => (b.belief.self > a.belief.self ? a : b));
-  sim.chronicle(`There are only ${living.length} of us now. ${c.name} began a Brood Membrane beside the Heartmound.`, 'growth', [c.id], spot);
-  remember(sim, c, 'We are fewer every season. Someone has to begin again.', 'growth', 1.5);
+  if (thriving) {
+    sim.chronicle(`The stores are full and the hollow is quiet. ${c.name} began a Brood Membrane beside the Heartmound.`, 'growth', [c.id], spot);
+    remember(sim, c, 'We have enough, for once. Enough to make room for someone new.', 'growth', 1.5);
+  } else {
+    sim.chronicle(`There are only ${living.length} of us now. ${c.name} began a Brood Membrane beside the Heartmound.`, 'growth', [c.id], spot);
+    remember(sim, c, 'We are fewer every season. Someone has to begin again.', 'growth', 1.5);
+  }
   sim.events.emit('initiative', { kind: 'brood', c, s: r.s });
 }
 

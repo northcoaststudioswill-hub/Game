@@ -584,7 +584,7 @@ export function gatherOptions(sim, c) {
     }
     // a grazed patch near home and lumen in the stores: grow food instead of only taking it, whenever
     // the colony holds less than a few meals per kin
-    if ((sim.heartmound.store.lumen || 0) >= 1 && !black('cult') && sim.foodStock() < sim.livingCount() * 3) {
+    if ((sim.heartmound.store.lumen || 0) >= 1 && !black('cult') && sim.foodStock() < sim.livingCount() * ((sim.heartmound.store.lumen || 0) > 20 ? 5 : 3)) {
       let bf = null, bd = 1e9;
       for (const f of sim.flora) {
         if (f.reservedBy || f.amount > f.max - 2.5) continue;
@@ -594,7 +594,9 @@ export function gatherOptions(sim, c) {
       if (bf) opts.push({ key: 'cult' + bf.id, label: 'Cultivate', score: workMul * (0.26 + 0.1 * prio.tend) * efficiency(c, 'tend') * distF(bf) * (food < 3 ? 1.5 : 1) + workBias(c, 'tend'), run: () => cultivateTask(sim, c, bf) });
     }
     if (sim.colonyKnowledge.includes('sleeper') || c.knowledge.includes('sleeper')) {
-      opts.push({ key: 'interpret', label: 'Interpret', score: (0.18 + 0.08 * prio.interpret) * efficiency(c, 'interpret') * (c.traits.includes('deepListener') ? 1.4 : 1) * (unbound ? 2 : 1) * (beliefOf(c).key === 'warning' ? 0.3 : 1), run: () => interpretTask(sim, c) });
+      // the Sleeper is a long walk from the stores and seeps: only a kin with a full belly sets out
+      const farFromFood = Math.max(0.15, Math.min(1, (Math.min(n.charge, n.saturation) - 0.3) / 0.3));
+      opts.push({ key: 'interpret', label: 'Interpret', score: (0.18 + 0.08 * prio.interpret) * efficiency(c, 'interpret') * (c.traits.includes('deepListener') ? 1.4 : 1) * (unbound ? 2 : 1) * (beliefOf(c).key === 'warning' ? 0.3 : 1) * farFromFood * (sim.flags.ending ? 0.5 : 1), run: () => interpretTask(sim, c) });
     }
   }
   // --- the call: with a spire beside the Sleeper, linked kin are drawn to answer it together
