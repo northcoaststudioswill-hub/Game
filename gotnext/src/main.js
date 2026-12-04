@@ -115,6 +115,7 @@ function finishGame(res, m, tier, st, cfg) {
     const pl = n => (n === 1 ? '' : 's'), say = x => x[0] + ' ' + x[2] + pl(x[0]), up = parts.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), dn = parts.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0];
     const why = (up.length ? '+ ' + up.map(say).join(', ') : 'no assists, screens or boards') + (dn ? ' · − ' + say(dn) : '');
     res.gradeWhy = why; if (m.size > 1) { vc += gr[1]; notes.push(`TEAMMATE GRADE ${gr[0]}` + (gr[1] ? ` · +${gr[1]} HC` : '') + ` (${why})`); } }
+  { const ph = phoneGame(res, m, st); if (ph) { vc += ph.vc; rep += ph.rep; notes.push(ph.note); } }      /* phone.js: the run you were invited to */
   { const nx = nexxCheck(res); if (nx) { vc += nx.vc; rep += nx.rep; notes.push(nx.note); } }      /* Nexx filmed it */
   vc = Math.round(vc); rep = Math.round(rep);
   const bx = { F: 12 + s.dunks * 20 + (s.fgm - s.threes) * 7, S: 12 + s.greens * 12 + s.threes * 14, P: 12 + s.ast * 22 + s.ankles * 24, D: 12 + s.stl * 24 + s.blk * 24 + s.reb * 9 };

@@ -381,7 +381,7 @@ function uiMap() {
   if (!W || W.fc || W.build || W.cut) return; W.me.vx = W.me.vz = 0;
   openPanel(() => {
     const list = mapPlaces(), here = PLACE_NAME[W.kind] || 'HERE';
-    let h = `<div class="ph"><h2>MAP · ${esc(W.visit ? W.visit.name + "'S CRIB" : here)}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">` + mapSvg(list) + `<p class="mu" style="margin:6px 0">You are the red dot. GO walks you there with the arrow; ⚡ puts you there now.</p>`;
+    let h = `<div class="ph"><h2>MAP · ${esc(W.visit ? W.visit.name + "'S CRIB" : here)}</h2>${Btn('📱 PHONE' + (S.phone && S.phone.unread ? ' (' + S.phone.unread + ')' : ''), () => uiPhone(), 'sm')}${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">` + mapSvg(list) + `<p class="mu" style="margin:6px 0">You are the red dot. GO walks you there with the arrow; ⚡ puts you there now.</p>`;
     h += `<div class="cat">HERE</div>` + list.map(p => `<div class="card"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${esc(p.n)}</h3><p class="mu">${p.d < 2.5 ? 'right here' : Math.round(p.d) + ' m'}</p></div>`
       + Btn('GO', () => { uiClose(); W.auto = { x: p.x, z: p.z, n: p.n }; sfx('ui'); }, 'sm', p.d < 2.5) + Btn('⚡', () => { uiClose(); const a = Math.atan2(W.me.x - p.x, W.me.z - p.z); W.me.x = p.x + Math.sin(a) * 1.2; W.me.z = p.z + Math.cos(a) * 1.2; W.me.face = a + Math.PI; W.camInit = false; W.auto = null; sfx('ui'); }, 'sm alt', p.d < 2.5) + `</div></div>`).join('');
     const tr = TRAVEL.filter(t => t[0] !== W.kind || W.visit);
@@ -460,7 +460,7 @@ function goalStep(me) {
   g.firstElementChild.style.transform = here ? 'rotate(90deg)' : `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
 }
 function worldStep(dt) {
-  if (!W) return; W.t += dt; nightStep(dt); if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
+  if (!W) return; if (!W.phoneChk && !MT) { W.phoneChk = 1; phoneDaily(); phoneBadge(); } W.t += dt; nightStep(dt); if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   if (W.cut) cutStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */

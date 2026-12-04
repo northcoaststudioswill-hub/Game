@@ -45,7 +45,7 @@ function navTab(d) {
 }
 function I_PAD() { const I = IN[0]; return !!(I && I.hasPad && (I.padAt || 0) >= (window.__kbAt || 0)); }
 function paintFocus() { if (IS_TOUCH) return; const f = focusables(); f.forEach((b, i) => b.classList.toggle('focus', i === UI.focus)); }
-addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (!b) return; e.stopPropagation(); audioInit(); if (b.dataset.em === 'more') { $('emobar').classList.toggle('open'); return; } if (b.dataset.em === 'chat') chatOpen(); else if (b.dataset.em === 'map') uiMap(); else { emote(b.dataset.em); if (document.body.classList.contains('touch')) $('emobar').classList.remove('open'); } });
+addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (!b) return; e.stopPropagation(); audioInit(); if (b.dataset.em === 'more') { $('emobar').classList.toggle('open'); return; } if (b.dataset.em === 'chat') chatOpen(); else if (b.dataset.em === 'map') uiMap(); else if (b.dataset.em === 'phone') uiPhone(); else { emote(b.dataset.em); if (document.body.classList.contains('touch')) $('emobar').classList.remove('open'); } });
 function uiInit() {
   const click = e => {
     const b = e.target.closest('[data-k]'); if (!b || b.disabled || b.tagName === 'INPUT') return; audioInit();

@@ -427,6 +427,15 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.53 — your phone (src/phone.js)
+- THE PHONE: the 📱 button (next to the map), O on a keyboard, or PHONE on the map. A red badge counts unread texts. Tabs: TEXTS (threads, newest first), THIS WEEK, PEOPLE.
+- MORNING TEXTS: the first time you are out in the world each day, Trey texts the weather and the day's event, and one of the regulars invites you to a run at THE CAGES, THE ROOF or YOUR CRIB.
+- RUN INVITES: play a game at that court that day and it pays the invite on top of the game (+60 HC, +12 per heart point with whoever sent it; half if you lose; +10 / +4 Respect). Once a day. Shows in the game's notes.
+- REACTIONS: after every real game one person texts about the most notable thing in it (9+ points: Sharpie; 2+ dunks: Bottie; broke ankles: Old Head; 4+ assists or a teammate grade A: Coach; 2+ blocks: Nexx; skunked or a cold shooting loss: Coach; a skunk win: Trey; otherwise Sal, Aaron or Old Head).
+- REPLIES & HEARTS: most texts have two replies. Replying (and showing up to their runs) raises how much that person likes you (0-10, shown as five hearts). Whoever likes you most is the likeliest to send the day's invite, and their invites pay more.
+- THIS WEEK: seven days ahead, each day's event and weather (the same hash the game uses), with today's invite.
+- Tests: phone53.mjs (11 checks).
+
 ## 0.52 — pick & roll reads (src/pnr.js)
 - COVERAGE BY LOGIC, called when the screen is planted (both defenders AI): TRAP on a star handler (Handle + shot + Layup) against a smart defense with clock left; SWITCH when the two defenders are within 7 cm and the big can guard (Perimeter D); DROP when the handler can't shoot it; HEDGE when he can and the big has feet (Speed + Perimeter D); otherwise FIGHT OVER. The call shows over the screener's man when a person is in the action.
 - THE COVERAGE PLAYED: drop = the big sits in the paint between the ball and the rim, the man on the ball goes under; hedge = the big jumps out on the ball for 0.9 s then recovers; trap = both on the ball for ~2 s; over = fights over; switch = men traded on the spot (the old random trade on a screen hit is off while a coverage is live).
