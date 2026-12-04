@@ -18,7 +18,7 @@ export class Title {
     this.hasSave = save.exists();
     this.render();
   }
-  get items() { return [...(this.hasSave ? [['continue', 'Continue']] : []), ['new', this.hasSave ? 'New game' : 'Begin'], ['gallery', 'Asset gallery'], ['anim', 'Animation inspector']]; }
+  get items() { return [...(this.hasSave ? [['continue', 'Continue']] : []), ['new', this.hasSave ? (this.armedNew ? 'New game – press again to overwrite save' : 'New game') : 'Begin'], ['gallery', 'Asset gallery'], ['anim', 'Animation inspector']]; }
   join(src) {
     if (this.joined.length >= 2 || this.joined.includes(src)) return;
     if (src === 'touch' && this.joined.length) return;
@@ -26,9 +26,9 @@ export class Title {
   }
   choose(a) {
     const g = this.game;
-    if (a === 'gallery') { location.search = '?mode=gallery'; return; }
-    if (a === 'anim') { location.search = '?mode=anim'; return; }
-    if (a === 'new' && this.hasSave && !confirm('Start a new game? Your current save will be replaced.')) return;
+    if (a === 'gallery') { location.hash = 'gallery'; location.reload(); return; }
+    if (a === 'anim') { location.hash = 'anim'; location.reload(); return; }
+    if (a === 'new' && this.hasSave && !this.armedNew) { this.armedNew = true; this.render(); return; }
     if (a === 'continue') { const s = save.read(); if (s) g.state = s; }
     this.joined.forEach((src, i) => g.addPlayer(i, src));
     this.el.remove();
