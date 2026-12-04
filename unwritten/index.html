@@ -4322,7 +4322,9 @@ void main() {
   #include <fog_pars_vertex>
 
   void main() {
-    float m = morphAmount(aMorph.x, uMorph);
+    // only geometry that has a second configuration takes part in the reorganisation
+    float hasAlt = step(1e-6, distance(position, aAltPos) + abs(aMorph.z - aMorph.y));
+    float m = morphAmount(aMorph.x, uMorph) * hasAlt * step(uPass, 2.5);
     float reorg = sin(m * 3.14159);                    // 0 at rest and when settled, 1 mid-reorganisation
     vec3 p = mix(position, aAltPos, m) + aExpr * uExpr;
     vec3 t = normalize(mix(aTangent, aAltTangent, m));
@@ -4613,6 +4615,10 @@ void main() {
       float cover = max(closed, face) * 0.86 * fuse / (0.14 + 0.86 * fuse);   // keeps the lit fraction constant while the lamellae fade out
       col = mix(col, plate, cover);
       alpha = mix(alpha, 0.97, cover);
+      // the reinforced arm: between its gathered bands the body's energy shows through as luminous seams
+      vec3 charged = mix(uColAmber * 1.05, uColGold * 1.12, 0.35 + 0.35 * pulse) * (0.80 + 0.20 * lit);
+      col = mix(col, charged, vMorph * 0.62 * (1.0 - 0.5 * fres));
+      alpha = mix(alpha, 0.96, vMorph * 0.62);
       col += uColGold * pow(fres, 3.0) * 0.10 * gain;
       col += uColGold * (vWave * 0.9 + uFlash * 0.6);
       col *= mix(1.0, uLuminosity, 0.5);
