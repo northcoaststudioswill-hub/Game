@@ -32,6 +32,33 @@ All art, textures, animation and audio are generated procedurally at runtime, so
 
 Flip and grab tricks change with the stick direction. Holding left or right in the air spins the board.
 
+## Playing on a TV with an Xbox controller
+
+The game is built controller-first for couch play:
+
+- **Whole game on the pad.** Title, pause, settings, controls and style screens are all navigated with the
+  D-pad or left stick (with key-repeat), **A** to select and **B** to go back. A large focus ring shows where
+  you are, and no mouse is ever needed. The menu button pauses.
+- **Live button glyphs.** Every hint shows the device you last touched: coloured Xbox A/B/X/Y, LB/RB/LT/RT,
+  the D-pad and the sticks, or keys, or touch labels. This covers the HUD forms bar, interaction prompts,
+  dialogue, toasts, build mode, the help card and the controls table. Switching device swaps them instantly.
+- **TV display mode.** In Settings → Display, the default **Auto** switches to TV layout as soon as a
+  controller is used. TV layout keeps the HUD inside a 5% overscan-safe frame and scales it for viewing
+  distance. You can also force TV or Desktop, and adjust the HUD size.
+- **Render-resolution cap.** On 1080p and 4K screens, the renderer caps the pixels it draws (High ≈ 1440p,
+  Medium ≈ 1080p, Low ≈ 720p) so frame rate holds on big screens.
+- **Rumble.** Dual-motor rumble on landings (scaled by impact), ollies, grind buzz (stronger when off
+  balance), wallrides, boings, bails, hits, smashes and big combo banks. Every screen shake also rumbles.
+  There's a Vibration slider in Settings.
+- **Stick feel.** Radial deadzones (adjustable), a response curve on the camera stick for fine aim, and
+  optional acceleration when it's held at full tilt. Analog triggers are used for LT manual and RT push.
+- **Couch safety.** The game pauses automatically when the controller disconnects. Connecting a controller
+  shows a toast and switches every glyph to Xbox. Buttons used to close a menu don't leak into gameplay,
+  so pressing A to resume never makes Kip jump.
+- **Xbox console browser.** The page sets `navigator.gamepadInputEmulation = "gamepad"`, so Edge on Xbox
+  passes the controller to the game instead of driving a mouse cursor. The cursor is also hidden while the
+  pad is in use.
+
 ## What's in the slice
 
 **Scrap City districts:** a plaza with a dry fountain, a terraced stair set and a row of shop buildings
@@ -100,7 +127,9 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `playground.js` | Piece catalogue, build mode and serialization |
-| `combo.js` · `camera.js` · `input.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
+| `input.js` | Keyboard, Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, plus UI navigation events |
+| `uinav.js` · `glyphs.js` | Controller menu navigation and focus; device-aware button glyphs and `{action}` text tokens |
+| `combo.js` · `camera.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
 
 ## QA performed
 
@@ -114,10 +143,16 @@ of every district. Verified:
   kills; Moxie carry and throw.
 - Build-mode placement and the save round-trip.
 - A randomized input fuzz run across 8 locations, with no exceptions, NaNs or fall-throughs.
+- A simulated Xbox controller (via an overridden `navigator.getGamepads`) driving the whole flow at 1920×1080:
+  title → New Game → dialogue → play → pause → settings → back, plus build mode, with rumble calls recorded
+  and screenshots of each screen. There are also desktop (1280×720) and phone (landscape) layout checks.
 
 ## Known limitations
 
-- Touch controls are functional but only lightly tested on real devices. There is no haptic feedback.
+- Controller support is tested with a simulated pad. Real-hardware feel, especially rumble strength, may
+  need tuning. Browsers block audio until a click or key press, and some may not count a controller press
+  as one.
+- Touch controls are functional but only lightly tested on real devices.
 - Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
   with those primitives.
 - Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off.
@@ -133,4 +168,4 @@ of every district. Verified:
 - Sharing playground layouts (serialize to a code or URL), plus more pieces and a piece-unlock
   economy for bolts.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
-- Remappable controls, accessibility options (hold-to-toggle, colour-blind HUD) and gamepad rumble.
+- Remappable controller buttons, accessibility options (hold-to-toggle, colour-blind HUD) and PlayStation glyph sets.

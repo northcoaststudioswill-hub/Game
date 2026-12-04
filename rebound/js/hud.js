@@ -1,5 +1,6 @@
 // DOM HUD: combo readout, balance meter, forms, hearts, bolts, objective
 // compass, prompts, dialogue, toasts, challenge timer and build panel.
+import { glyph, rich, glyphDevice } from './glyphs.js';
 const $ = (s) => document.querySelector(s);
 
 export class HUD {
@@ -37,26 +38,30 @@ export class HUD {
     this.el.bolts.textContent = bolts; this.el.tapes.textContent = `${tapes}/${tapesTotal}`; this.el.score.textContent = score.toLocaleString();
   }
   forms(mode, unlocked) {
-    const order = [['foot', 'Foot', 'F'], ['board', 'Board', '1'], ['rubber', 'Rubber', '2'], ['heavy', 'Heavy', '3']];
-    this.el.forms.innerHTML = order.map(([k, n, key]) => `<div class="form ${k} ${mode === k ? 'on' : ''} ${k !== 'foot' && !unlocked[k] ? 'locked' : ''}"><b>${key}</b><span>${k !== 'foot' && !unlocked[k] ? '???' : n}</span></div>`).join('');
+    this._formsArgs = [mode, unlocked];
+    const order = [['foot', 'Foot', 'foot'], ['board', 'Board', 'form1'], ['rubber', 'Rubber', 'form2'], ['heavy', 'Heavy', 'form3']];
+    this.el.forms.innerHTML = order.map(([k, n, act]) => `<div class="form ${k} ${mode === k ? 'on' : ''} ${k !== 'foot' && !unlocked[k] ? 'locked' : ''}"><b>${glyph(act)}</b><span>${k !== 'foot' && !unlocked[k] ? '???' : n}</span></div>`).join('');
   }
   objective(text, angle) {
     this.el.objText.textContent = text;
     if (angle === null || angle === undefined) this.el.arrow.style.display = 'none';
     else { this.el.arrow.style.display = ''; this.el.arrow.style.transform = `rotate(${angle}rad)`; }
   }
-  prompt(text, key) {
-    if (!text) { this.el.prompt.classList.remove('on'); return; }
-    this.el.prompt.innerHTML = `<kbd>${key}</kbd> ${text}`; this.el.prompt.classList.add('on');
+  prompt(text) {
+    if (!text) { this.el.prompt.classList.remove('on'); this._prompt = null; return; }
+    const k = text + '|' + glyphDevice();
+    if (k !== this._prompt) { this.el.prompt.innerHTML = `${glyph('grab')} ${rich(text)}`; this._prompt = k; }
+    this.el.prompt.classList.add('on');
   }
   dialogue(who, text, nextLabel) {
     const d = this.el.dialog;
-    if (!who) { d.classList.remove('on'); return; }
-    d.classList.add('on'); this.el.dWho.textContent = who; this.el.dText.textContent = text; this.el.dNext.textContent = nextLabel || 'Continue ▸';
+    if (!who) { d.classList.remove('on'); this._dlgArgs = null; return; }
+    this._dlgArgs = [who, text, nextLabel];
+    d.classList.add('on'); this.el.dWho.textContent = who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
     d.dataset.who = who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
   }
   toast(text, kind = '') {
-    const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = text;
+    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = rich(text);
     this.el.toasts.appendChild(t);
     while (this.el.toasts.children.length > 3) this.el.toasts.firstChild.remove();
     setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
@@ -73,6 +78,41 @@ export class HUD {
     if (!on || !info) return;
     this.el.build.querySelector('.piece').textContent = info.piece;
     this.el.build.querySelector('.inv').textContent = info.inv.join(' · ') || 'Inventory empty';
+    this.buildKeys();
+  }
+  buildKeys() {
+    const rows = [[glyph('move'), 'move cursor'], [glyph('jump'), 'place'], [glyph('rotL') + glyph('rotR'), 'rotate'],
+      [glyph('trick'), 'next piece'], [glyph('grind'), 'remove'], [glyph('grab'), 'done']];
+    $('#buildKeys').innerHTML = rows.map(([g, t]) => `<li>${g} ${t}</li>`).join('');
+  }
+  // Re-render every control hint for the active device.
+  refreshDevice() {
+    if (this._formsArgs) this.forms(...this._formsArgs);
+    if (this._dlgArgs) this.dialogue(...this._dlgArgs);
+    this._prompt = null;
+    this.buildKeys();
+    const help = [
+      `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
+      `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
+      `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
+      `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
+      `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
+      `${glyph('manual')} manual — keeps a combo alive between tricks`,
+    ];
+    $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
+    const rows = [
+      ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
+      ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
+      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Manual (stick forward = nose manual)', 'manual'], ['Sprint · Push', 'sprint'],
+      ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Cycle forms', 'formPrev', 'formNext'],
+      ['Build (Playground)', 'build'], ['Pause', 'pause'],
+    ];
+    $('#ctlBody').innerHTML = rows.map(([n, a, b]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? ' ' + glyph(b, 'pad') : ''}</td><td class="c-kb">${glyph(a, 'keyboard')}${b ? ' ' + glyph(b, 'keyboard') : ''}</td></tr>`).join('');
+    const d = glyphDevice();
+    const nav = d === 'touch' ? '<span>Tap to choose</span>' : d === 'pad'
+      ? `<span>${glyph('dpad')} choose</span><span>${glyph('ok')} select</span><span>${glyph('back')} back</span>`
+      : `<span><kbd>↑↓</kbd> choose</span><span><kbd>Enter</kbd> select</span><span><kbd>Esc</kbd> back</span>`;
+    document.querySelectorAll('.navhint').forEach((e) => { e.innerHTML = nav; });
   }
   showHelp(on) { this.el.help.classList.toggle('on', on); if (on) clearTimeout(this._ht), this._ht = setTimeout(() => this.el.help.classList.remove('on'), 16000); }
 }

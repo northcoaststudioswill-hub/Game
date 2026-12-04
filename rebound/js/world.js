@@ -65,11 +65,30 @@ export function buildWorld(scene, cw, opts = {}) {
   B.rail(Array.from({ length: 28 }, (_, i) => V3(Math.cos(i / 28 * Math.PI * 2) * 5.85, 0.78, 4 + Math.sin(i / 28 * Math.PI * 2) * 5.85)), { loop: true, posts: false, r: 0.08, name: 'Fountain Rim' });
   // mascot head: a giant tin robot, half sunk and rusting
   const head = new THREE.Group(); head.position.set(0, 0.7, 4); scene.add(head);
-  const hm = new THREE.Mesh(new THREE.SphereGeometry(2.4, 24, 18), M.rust); hm.scale.set(1, 0.85, 1); hm.position.y = 1.6; hm.rotation.z = 0.15; head.add(hm);
-  const visor = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.35, 8, 24, Math.PI), M.dark); visor.position.set(0, 2.0, 1.8); visor.rotation.set(0.2, 0, Math.PI); head.add(visor);
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), M.neonYel); e.position.set(0.8 * sx, 2.1, 2.0); head.add(e); }
-  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5), M.pipe); ant.position.set(0.6, 4.4, -0.3); ant.rotation.z = -0.4; head.add(ant);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3), M.neonPink); bulb.position.set(1.1, 5.5, -0.3); head.add(bulb);
+  // Clanky: the city's old tin mascot. Painted tin dome, rusted chin, a cracked
+  // visor screen with the eyes still glowing, speaker ears, a stuck antenna.
+  const tin = toon(0x3fa9b8), tinDark = toon(0x2a6f7d), chrome = toon(0xd9dde3, { rim: 0.6 }), screen = toon(0x141022);
+  const glow = new THREE.MeshBasicMaterial({ color: 0xffe35a }), glowPink = new THREE.MeshBasicMaterial({ color: 0xff4fa3 });
+  const skull = new THREE.Group(); skull.position.y = 1.55; skull.rotation.set(-0.12, 0.25, 0.14); head.add(skull);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), tin); dome.scale.set(1, 0.9, 1); skull.add(dome);
+  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 1.7, 1.4, 32), M.rust); jaw.position.y = -0.9; skull.add(jaw);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.13, 8, 40), chrome); band.rotation.x = Math.PI / 2; band.position.y = -0.18; skull.add(band);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const r = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), chrome); r.position.set(Math.cos(a) * 2.36, -0.18, Math.sin(a) * 2.36); skull.add(r); }
+  // visor screen with eyes
+  const vis = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.25, 0.5), screen); vis.position.set(0, 0.75, 1.95); vis.rotation.x = -0.18; skull.add(vis);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(3.25, 1.5, 0.4), chrome); frame.position.set(0, 0.75, 1.82); frame.rotation.x = -0.18; skull.add(frame);
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.1, 18), glow); e.rotation.x = Math.PI / 2 - 0.18; e.position.set(0.72 * sx, 0.8, 2.23); skull.add(e);
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.5, 20), tinDark); ear.rotation.z = Math.PI / 2; ear.position.set(2.35 * sx, 0.2, 0); skull.add(ear);
+    const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 20), chrome); grill.rotation.z = Math.PI / 2; grill.position.set(2.62 * sx, 0.2, 0); skull.add(grill);
+  }
+  const crack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.05), chrome); crack.position.set(0.25, 0.8, 2.22); crack.rotation.set(-0.18, 0, 0.5); skull.add(crack);
+  // mouth grille on the rusted jaw
+  for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.2), chrome); t.position.set(i * 0.32, -0.75, 1.98); t.rotation.x = 0.35; skull.add(t); }
+  // bent antenna with a flickering bulb
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.4, 8), chrome); ant.position.set(0.7, 3.0, -0.3); ant.rotation.z = -0.45; skull.add(ant);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), glowPink); bulb.position.set(1.22, 4.1, -0.3); skull.add(bulb);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), tinDark); cap.position.y = 2.1; skull.add(cap);
   head.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   B.cw.add({ type: 'cyl', x: 0, z: 4, y0: 0.7, y1: 4.4, r: 2.2 });
   // benches & lamps around plaza

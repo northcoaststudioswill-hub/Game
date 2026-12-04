@@ -93,6 +93,7 @@ export class Audio {
   trick() { this.tone(NOTE(84), NOTE(88), 0.06, 'square', 0.04); }
   ui() { this.tone(NOTE(79), NOTE(79), 0.05, 'square', 0.05); }
   uiBack() { this.tone(NOTE(67), NOTE(62), 0.08, 'square', 0.05); }
+  uiMove() { this.tone(NOTE(84), NOTE(84), 0.025, "triangle", 0.035); }
   pad() { this.tone(200, 900, 0.3, 'sine', 0.25); this.noise(0.2, 1500, 0.1); }
   gate() { this.noise(1.2, 300, 0.25, 'bandpass', 0, 4); this.tone(60, 70, 1.0, 'sawtooth', 0.05); }
   plate(on) { this.tone(on ? 300 : 200, on ? 450 : 150, 0.12, 'square', 0.08); }

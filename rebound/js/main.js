@@ -14,6 +14,8 @@ import { Entities } from './entities.js';
 import { Missions } from './missions.js';
 import { Playground } from './playground.js';
 import { HUD } from './hud.js';
+import { UINav } from './uinav.js';
+import { setGlyphDevice } from './glyphs.js';
 import { setAniso } from './textures.js';
 import { rimUniform } from './materials.js';
 import { isTouch, clamp, wrapAngle } from './util.js';
@@ -29,7 +31,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1 }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true }, readSettings());
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -45,6 +47,7 @@ class Game {
     const w = buildWorld(this.scene, this.world, { low: this.low });
     this.worldMats = w.mats;
     this.fx = new FX(this.scene, this.low);
+    // every screen-shake also thumps the controller
     this.kip = new Kip(); this.scene.add(this.kip.root);
     this.moxie = new Moxie(this.scene, this.world, this.fx, this.audio);
     this.player = new Player(this);
@@ -53,17 +56,21 @@ class Game {
     this.missions = new Missions(this);
     this.playground = new Playground(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
+    this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
     this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
       this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s);
+      if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
       if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
     };
     this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
+    this.nav = new UINav(this);
     this.applySettings();
     this.bindUI();
+    this.onDevice(this.input.device);
     this.resetPlayer();
     this.toMenu();
     addEventListener('resize', () => this.resize()); this.resize();
@@ -75,7 +82,7 @@ class Game {
   initRenderer() {
     const hi = this.settings.quality === 'high';
     this.renderer = new THREE.WebGLRenderer({ antialias: this.settings.quality !== 'low', powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : this.settings.quality === 'medium' ? 1.5 : 1));
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
@@ -127,10 +134,38 @@ class Game {
     const baseLight = new THREE.PointLight(0x3ff2d6, 25, 18, 1.6); baseLight.position.set(-80, -3, 3); s.add(baseLight);
   }
 
+  // Cap the number of rendered pixels: TVs and 4K screens would otherwise render
+  // 8M+ pixels a frame. High ≈ 1440p, medium ≈ 1080p, low ≈ 720p worth of pixels.
+  pixelRatio() {
+    const q = this.settings.quality;
+    const maxPx = q === 'high' ? 2560 * 1440 : q === 'medium' ? 1920 * 1080 : 1280 * 720;
+    const want = Math.min(devicePixelRatio || 1, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
+    const fit = Math.sqrt(maxPx / Math.max(1, innerWidth * innerHeight));
+    return Math.max(0.5, Math.min(want, fit) * (this._perfScale || 1));
+  }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(innerWidth, innerHeight);
+    if (this.settings) this.applyDisplay();
   }
+  // TV mode: overscan-safe margins and a HUD sized for a couch 3 m away.
+  applyDisplay() {
+    const s = this.settings;
+    const tv = s.display === 'tv' || (s.display === 'auto' && this.input.device === 'pad');
+    document.body.classList.toggle('tv', tv);
+    const base = tv ? Math.max(1.3, innerHeight / 800) : Math.max(1, Math.min(1.4, innerHeight / 1000));
+    document.documentElement.style.setProperty('--uiz', (base * (s.hud || 1)).toFixed(3));
+  }
+  onDevice(d) {
+    setGlyphDevice(d);
+    document.body.classList.remove('dev-pad', 'dev-keyboard', 'dev-touch');
+    document.body.classList.add('dev-' + d);
+    this.hud.refreshDevice();
+    this.applyDisplay();
+    if (d === 'pad') this.nav.refresh();
+  }
+  rumble(weak, strong, ms) { this.input.rumble(weak, strong, ms); }
 
   resetPlayer() {
     const p = this.player;
@@ -150,7 +185,7 @@ class Game {
   showLine() {
     const d = this.dlg; const [who, text] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
-    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done ▸' : 'Continue ▸');
+    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
     const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
@@ -166,7 +201,7 @@ class Game {
     this.showLine();
   }
   addBolts(n, p) { this.boltCount += n; this.fx.burst(p.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd23f, 6, 4); this.audio.collect(this.boltCount); }
-  collectBolt(p) { this.boltCount++; this.fx.burst(p, 0xffd23f, 8, 3); this.audio.collect(this.boltCount); this.combo.flow('Bolt', 30, 1); }
+  collectBolt(p) { this.input.rumble(0.12, 0, 40); this.boltCount++; this.fx.burst(p, 0xffd23f, 8, 3); this.audio.collect(this.boltCount); this.combo.flow('Bolt', 30, 1); }
   collectTape(t) {
     this.tapeCount = this.entities.counts().tapes;
     this.fx.burst(t.p, [0xff4fa3, 0xfff3c4, 0x3ff2d6], 30, 5); this.audio.bigCollect(); this.celebrate();
@@ -185,8 +220,8 @@ class Game {
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = form === 'rubber' ? '2' : '3';
-    this.hud.toast(`${form.toUpperCase()} FORM unlocked! Press ${key} (or D-pad) any time — even mid-air.`, 'good');
+    const key = form === 'rubber' ? '{form2}' : '{form3}';
+    this.hud.toast(`${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
   }
@@ -225,6 +260,7 @@ class Game {
     $('#touch').classList.remove('on');
     $('#btnContinue').style.display = readSave() ? '' : 'none';
     this.audio.playTrack('menu');
+    this.nav.refresh(readSave() ? '#btnContinue' : '#btnNew');
   }
   start(fresh) {
     this.audio.init();
@@ -238,15 +274,24 @@ class Game {
     this.hud.hearts(this.player.hearts, this.player.maxHearts);
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.camRig.snap(this.player);
+    this.input.clearPresses(); this.nav.set(null);
   }
-  pause(on) {
-    if (on && this.state === 'play') { this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save(); }
-    else if (!on && this.state === 'pause') { this.state = 'play'; $('#pause').classList.remove('on'); $('#pause').querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack(); }
+  pause(on, why) {
+    if (on && this.state === 'play') {
+      this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save();
+      $('#pause h2').textContent = why || 'Paused';
+      this.nav.refresh('#pResume');
+    } else if (!on && this.state === 'pause') {
+      this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack();
+      this.input.clearPresses(); this.nav.set(null);
+    }
   }
   applySettings() {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
+    this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
+    this.applyDisplay();
     writeSettings(s);
   }
   bindUI() {
@@ -261,22 +306,42 @@ class Game {
     click('#pStyle', () => this.panel('style'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
     click('#pQuit', () => { this.save(); location.hash = ''; location.reload(); });
-    document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { b.closest('.sub').classList.remove('on'); this.audio.uiBack(); }));
+    document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
     $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
     // settings
     const bindRange = (id, key) => { const el = $(id); el.value = this.settings[key]; el.addEventListener('input', () => { this.settings[key] = +el.value; this.applySettings(); }); };
-    bindRange('#setMusic', 'music'); bindRange('#setSfx', 'sfx'); bindRange('#setSens', 'sens');
+    bindRange('#setMusic', 'music'); bindRange('#setSfx', 'sfx'); bindRange('#setSens', 'sens'); bindRange('#setHud', 'hud'); bindRange('#setDead', 'dead');
+    bindRange('#setRumble', 'rumble'); $('#setRumble').addEventListener('change', () => this.input.rumble(0.4, 0.6, 220)); $('#setRumble').addEventListener('input', () => { this.input.rumble(0.3, 0.5, 160); });
+    const acc = $('#setAccel'); acc.checked = this.settings.accel; acc.addEventListener('change', () => { this.settings.accel = acc.checked; this.applySettings(); });
+    const disp = $('#setDisplay'); disp.value = this.settings.display; disp.addEventListener('change', () => { this.settings.display = disp.value; this.applySettings(); });
+    click('#btnFull', () => {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
+      } catch (_) { this.hud.toast('Fullscreen is not available here'); }
+    });
     const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
+    this.input.onDevice((d) => this.onDevice(d));
+    this.input.onPad((on, gp) => {
+      if (on) { this.hud.toast(`Controller connected — ${/xbox|xinput|045e/i.test(gp.id) ? 'Xbox controller' : 'gamepad'} ready`, 'good'); this.input.rumble(0.3, 0.5, 200); }
+      else {
+        this.hud.toast('Controller disconnected', 'bad');
+        if (this.state === 'play' && !this.playground.building) this.pause(true, 'Controller disconnected');
+      }
+      this.updatePadStatus();
+    });
     this.input.onPress((a) => {
+      this.audio.init();
       if (this.state === 'menu') return;
       if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
       if (a === 'pause') {
         if (this.playground.building) return;
-        if (this.state === 'play' && !this.dlg) this.pause(true); else if (this.state === 'pause') this.pause(false);
+        if (this.state === 'play' && !this.dlg) this.pause(true);
+        else if (this.state === 'pause' && !document.querySelector('.sub.on')) this.pause(false);
       }
       if (a === 'build' && this.state === 'play' && !this.dlg && !this.playground.building) {
         if (this.playground.inLot(this.player.pos)) { this.input.consume('build'); this.playground.enter(); }
@@ -288,14 +353,22 @@ class Game {
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(true); });
   }
   panel(name) {
+    this._panelFrom = document.activeElement && document.activeElement.id ? '#' + document.activeElement.id : null;
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
+    if (name === 'controls') this.updatePadStatus();
+    this.nav.refresh();
+    $('#sub-' + name).scrollTop = 0;
+  }
+  updatePadStatus() {
+    const el = $('#padStatus'); if (!el) return;
+    el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
   }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${i >= n ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${i >= n ? '?' : ''}</button>`).join('');
-    $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.save(); }));
+    $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const c = this.entities.counts();
     $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
@@ -347,7 +420,7 @@ class Game {
     const pr = this.prompts[0];
     this.wantsInteract = !!pr;
     if (pr && !this.dlg && this.input.take('grab', 0.1)) { pr.fn(); }
-    if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null, this.input.device === 'pad' ? 'Y' : this.input.device === 'touch' ? '✋' : 'E');
+    if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null);
     this.prompts.length = 0;
     p.update(dt);
     this.moxie.update(dt, p, this.camera);
@@ -389,7 +462,7 @@ class Game {
       const avg = this.frames.reduce((a, b) => a + b, 0) / 120;
       if (avg > 1 / 28 && !this._perfDropped) {
         this._perfDropped = true;
-        this.renderer.setPixelRatio(Math.max(0.75, this.renderer.getPixelRatio() * 0.7));
+        this._perfScale = 0.7; this.renderer.setPixelRatio(this.pixelRatio());
         this.renderer.shadowMap.enabled = this.settings.quality === 'high';
         this.hud.toast('Lowered resolution for smoother play');
       }

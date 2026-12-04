@@ -53,7 +53,7 @@ export class Missions {
           ['Moe Grubbins', '*ding-dong* ...Oh, that\'s the stuff. That\'s the stuff right there.'],
           ['Moe Grubbins', 'A deal\'s a deal. Here — a SPRING CORE. Pulled it outta a pogo stick the size of a bus.'],
           ['Moxie', '*boing?*'],
-          ['Moe Grubbins', 'Feed it to the ball. Now it bounces like a rumor. Hold JUMP as you land to bounce sky-high.'],
+          ['Moe Grubbins', 'Feed it to the ball. Now it bounces like a rumor. Hold {jump} as you land to bounce sky-high.'],
           ['Moe Grubbins', 'And kid — something up on that construction tower east of here has been humming all week. Heavy-sounding hum. Go look.'],
         ], () => {
           s.moe = 'done'; s.tower = 'active';
@@ -106,6 +106,7 @@ export class Missions {
         ['Kip', 'Okay. Fine. You can come. Don\'t be weird.'],
         ['Moxie', '*morphs into a skateboard and slides under your feet*'],
         ['Kip', '...okay that\'s a little weird. Let\'s roll.'],
+        ['Moxie', '(Ride: {form1} board · {foot} hop off. {jump} ollie · {trick} flip · {grab} grab · {grind} grind · {manual} manual.)'],
       ], () => { g.hud.showHelp(true); g.save(); });
     }
     // reaching the playground the first time after recovering
@@ -115,7 +116,7 @@ export class Missions {
         ['Kip', 'Granddad\'s old lot. Junk everywhere.'],
         ['Moxie', '*chirp chirp!* (Moxie bounces toward the toolbox kiosk.)'],
         ['Kip', 'We could build something here. Something ridiculous.'],
-      ], () => g.hud.toast('Press B / View at the kiosk (or anywhere in the lot) to build'));
+      ], () => g.hud.toast('Press {build} at the kiosk (or anywhere in the lot) to build'));
     }
   }
   endChallenge() {
@@ -135,7 +136,7 @@ export class Missions {
         ...(newBest ? [['Coo-Coo Cal', 'New personal record, too. Framing it. On my boombox.']] : []),
       ], () => { if (first) { g.playground.give('megarail'); g.playground.give('spring'); g.hud.toast('New playground pieces: Mega Rail, Spring Pad'); } g.save(); });
     } else {
-      g.dialog([['Coo-Coo Cal', `${c.score.toLocaleString()}. Not bad, not BAD... but the canal wants ${c.goal.toLocaleString()}. Mix your tricks, keep that combo alive with manuals!`]], () => g.save());
+      g.dialog([['Coo-Coo Cal', `${c.score.toLocaleString()}. Not bad, not BAD... but the canal wants ${c.goal.toLocaleString()}. Mix your tricks, keep that combo alive with manuals ({manual})!`]], () => g.save());
     }
   }
 
@@ -152,7 +153,7 @@ export class Missions {
       g.dialog([
         ['Moxie', '*gulp* ... *CLUNK*'],
         ['Kip', 'Whoa. You\'re... heavy. Like, iron heavy.'],
-        ['Moxie', '(HEAVY FORM: roll downhill like a wrecking ball, press 3 in the air then GRIND to slam down. Smashes cracked floors.)'],
+        ['Moxie', '(HEAVY FORM: roll downhill like a wrecking ball, press {form3} in the air then {grind} to slam down. Smashes cracked floors.)'],
       ], () => { s.tower = 'done'; s.galleria = 'active'; g.unlock('heavy'); g.hud.toast('Mission: Open the Gutterglow Galleria'); });
     }
     if (name === 'slab') g.save();

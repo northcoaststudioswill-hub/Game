@@ -62,7 +62,7 @@ export class FX {
     m.rotation.x = -Math.PI / 2; m.position.copy(pos); m.position.y += 0.05;
     this.scene.add(m); this.rings.push({ m, t: 0, maxR });
   }
-  addShake(a) { this.shake = Math.min(1.2, this.shake + a); }
+  addShake(a) { this.shake = Math.min(1.2, this.shake + a); this.onShake?.(a); }
   update(dt, groundFn) {
     const m = this._m, q = this._q, s = this._s;
     let i = 0;

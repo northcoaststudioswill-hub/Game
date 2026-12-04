@@ -35,28 +35,17 @@
     <h3>BUILD MODE</h3>
     <div class="piece"></div>
     <div class="inv"></div>
-    <ul class="keys">
-      <li><kbd>WASD</kbd>/<kbd>LS</kbd> move</li><li><kbd>Space</kbd>/<kbd>A</kbd> place</li>
-      <li><kbd>Z X</kbd>/<kbd>LB RB</kbd> rotate</li><li><kbd>J 1</kbd>/<kbd>X</kbd> next piece</li>
-      <li><kbd>L</kbd>/<kbd>B</kbd> remove</li><li><kbd>E</kbd>/<kbd>Y</kbd> done</li>
-    </ul>
+    <ul class="keys" id="buildKeys"></ul>
   </div>
   <div id="help">
     <button id="helpClose" aria-label="Close tips">×</button>
     <h3>How to move</h3>
-    <ul>
-      <li><kbd>WASD</kbd> move · <kbd>Mouse drag</kbd> camera · <kbd>Shift</kbd> sprint / push</li>
-      <li><kbd>Space</kbd> jump · ollie (hold = higher, twice on foot = double jump)</li>
-      <li><kbd>1</kbd> Board · <kbd>F</kbd> hop off · forms switch any time, even mid-air</li>
-      <li><kbd>J</kbd> flip trick / spin attack · <kbd>K</kbd> grab trick / pick up &amp; throw Moxie</li>
-      <li><kbd>L</kbd> grind near rails · wallride into walls · slide / ground-pound on foot</li>
-      <li><kbd>I</kbd> manual — keeps a combo alive between tricks</li>
-    </ul>
+    <ul id="helpList"></ul>
   </div>
   <div id="saveIcon">SAVED</div>
 </div>
 
-<div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue ▸</button></div>
+<div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button></div>
 
 <!-- ======================= TOUCH ======================= -->
 <div id="touch">
@@ -89,12 +78,13 @@
     <button id="btnControls">Controls</button>
     <button id="btnSettings">Settings</button>
   </nav>
-  <div class="foot">Keyboard · Xbox controller · Touch &nbsp;|&nbsp; progress saves in this browser</div>
+  <div class="foot"><span class="navhint" id="menuHint"></span><span>Built for the Xbox controller · also keyboard &amp; touch · progress saves in this browser</span></div>
 </div>
 
 <div id="pause">
   <nav>
     <h2>Paused</h2>
+    <div class="navhint pausehint"></div>
     <button id="pResume">Resume</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
@@ -105,40 +95,37 @@
 </div>
 
 <div class="sub" id="sub-controls">
+  <div class="navhint subhint"></div>
   <button class="close" aria-label="Close">×</button>
   <h2>Controls</h2>
   <table>
-    <thead><tr><th>Action</th><th>Keyboard</th><th>Xbox</th></tr></thead>
-    <tbody>
-      <tr><td>Move / steer</td><td>WASD · arrows</td><td>Left stick</td></tr>
-      <tr><td>Camera</td><td>Mouse drag (double-click locks)</td><td>Right stick · L3/R3 recentre</td></tr>
-      <tr><td>Jump · Ollie</td><td>Space</td><td>A</td></tr>
-      <tr><td>Flip trick · Spin attack · Switch grind</td><td>J</td><td>X</td></tr>
-      <tr><td>Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)</td><td>K · E</td><td>Y</td></tr>
-      <tr><td>Grind · Wallride · Slide · Ground pound · Dive</td><td>L</td><td>B</td></tr>
-      <tr><td>Manual (tap; forward = nose manual)</td><td>I · U</td><td>LT</td></tr>
-      <tr><td>Sprint · Push</td><td>Shift</td><td>RT</td></tr>
-      <tr><td>Board · Rubber · Heavy form</td><td>1 · 2 · 3</td><td>D-pad ↑ → ←</td></tr>
-      <tr><td>Hop off (on foot) · cycle forms</td><td>F · Q/R</td><td>D-pad ↓ · LB/RB</td></tr>
-      <tr><td>Build (Playground)</td><td>B</td><td>View</td></tr>
-      <tr><td>Pause</td><td>Esc · P</td><td>Menu</td></tr>
-    </tbody>
+    <thead><tr><th>Action</th><th class="c-pad">Xbox controller</th><th class="c-kb">Keyboard</th></tr></thead>
+    <tbody id="ctlBody"></tbody>
   </table>
+  <div id="padStatus" class="note"></div>
   <p class="note">Flip &amp; grab tricks change with the stick direction. Spin in the air with left/right. Land clean (board pointing where you're going), and finish your flips. Grinds and manuals use a balance meter: steer against the needle.</p>
 </div>
 
 <div class="sub" id="sub-settings">
+  <div class="navhint subhint"></div>
   <button class="close" aria-label="Close">×</button>
   <h2>Settings</h2>
   <label>Music <input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
   <label>Effects <input id="setSfx" type="range" min="0" max="1" step="0.05"></label>
   <label>Camera speed <input id="setSens" type="range" min="0.4" max="2" step="0.05"></label>
   <label class="row"><input id="setInvert" type="checkbox"> Invert camera Y</label>
+  <label>Display <select id="setDisplay"><option value="auto">Auto (TV when a controller is used)</option><option value="tv">TV — big HUD, overscan-safe</option><option value="desk">Desktop / laptop</option></select></label>
+  <label>HUD size <input id="setHud" type="range" min="0.8" max="1.6" step="0.05"></label>
+  <label>Vibration <input id="setRumble" type="range" min="0" max="1" step="0.1"></label>
+  <label>Stick deadzone <input id="setDead" type="range" min="0.05" max="0.35" step="0.01"></label>
+  <label class="row"><input id="setAccel" type="checkbox"> Camera stick acceleration</label>
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
+  <button id="btnFull" class="wide">Toggle fullscreen</button>
 </div>
 
 <div class="sub" id="sub-style">
+  <div class="navhint subhint"></div>
   <button class="close" aria-label="Close">×</button>
   <h2>Style &amp; Records</h2>
   <p class="note">Each secret tape unlocks a hoodie color.</p>

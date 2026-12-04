@@ -87,6 +87,7 @@ export class Player {
     this.vel.set(away.x * 8, 7, away.z * 8); this.state = 'air';
     this.combo.fail();
     this.g.audio.hurt(); this.g.fx.addShake(0.5); this.kip.squash.kick(-5);
+    this.g.rumble?.(0.6, 1, 320);
     this.g.hud?.hearts(this.hearts, this.maxHearts);
     if (this.hearts <= 0) setTimeout(() => this.respawn(), 600);
     return true;
@@ -359,6 +360,7 @@ export class Player {
     this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0;
     this.combo.add('Ollie', 40, 0);
     this.g.audio.ollie(); this.kip.squash.kick(6); this.mox.squash.kick(3);
+    this.g.rumble?.(0.25, 0.1, 60);
     this.g.fx.dust(this.pos, 4);
   }
 
@@ -588,8 +590,8 @@ export class Player {
       const buffered = this.input.pressed('jump', 0.2) || this.input.held.jump;
       if (impact > 3.2 || buffered) {
         let vy = impact * 0.8;
-        if (buffered) { this.input.consume('jump'); vy = Math.max(vy * 1.18, 16.5); this.combo.add('Super Boing', 180); }
-        else if (vy > 6) this.combo.add('Boing', 70, 0.3);
+        if (buffered) { this.input.consume('jump'); vy = Math.max(vy * 1.18, 16.5); this.combo.add('Super Boing', 180); this.g.rumble?.(0.7, 0.4, 180); }
+        else if (vy > 6) { this.combo.add('Boing', 70, 0.3); this.g.rumble?.(0.3, 0.15, 90); }
         vy = Math.min(vy, 23);
         this.vel.y = vy; this.state = 'air'; this.airT = 0; this.peakY = this.pos.y;
         this.mox.squash.kick(-Math.min(9, impact * 0.6)); this.kip.squash.kick(-3);
@@ -605,6 +607,7 @@ export class Player {
     this.state = 'ground'; this.coyote = 0.12; this.doubleJumped = false;
     this.kip.squash.kick(-Math.min(7, impact * 0.45));
     this.g.audio.land(clamp(impact / 8, 0.3, 2));
+    if (impact > 4) this.g.rumble?.(clamp(impact / 30, 0.05, 0.5), clamp((impact - 4) / 22, 0, 0.8), 90 + Math.min(140, impact * 6));
     if (impact > 9) this.g.fx.dust(this.pos, 8);
     // ground pound / heavy slam
     if (this.pounding !== 0 && mode === 'foot') {
@@ -681,7 +684,7 @@ export class Player {
       if (along.lengthSq() < 0.5) along.set(-n.z, 0, n.x);
       this.wallDir = along.normalize(); this.wallSpeed = Math.max(hs * 0.95, 7);
       this.vel.y = Math.max(this.vel.y, 3.5);
-      this.combo.add('Wallride', 200); this.g.audio.noise(0.3, 1000, 0.2, 'bandpass');
+      this.combo.add('Wallride', 200); this.g.audio.noise(0.3, 1000, 0.2, 'bandpass'); this.g.rumble?.(0.4, 0.3, 160);
       this.flip = null; this.grabbing = null;
       return;
     }
@@ -744,6 +747,7 @@ export class Player {
     this.combo.add(GRINDS[this.grindType], 150);
     this.g.audio.noise(0.12, 3000, 0.3, 'bandpass', 0, 3);
     this.kip.squash.kick(-3);
+    this.g.rumble?.(0.45, 0.25, 110);
     if (rail.ref?.onGrind) rail.ref.onGrind(this);
   }
 
@@ -758,6 +762,9 @@ export class Player {
     this.railSpeed = clamp(this.railSpeed - 0.6 * dt, 2.5, 24);
     if (this.railSpeed <= 2.6 && t.y > 0.05) { this.railDir *= -1; }
     this.railS += this.railDir * this.railSpeed * dt;
+    // grind buzz: rough metal under the trucks, stronger the further off balance
+    this._buzz = (this._buzz || 0) - dt;
+    if (this._buzz <= 0) { this._buzz = 0.09; this.g.rumble?.(0.1 + Math.min(0.25, this.railSpeed * 0.012) + Math.abs(this.balance) * 0.25, 0.02, 110); }
     // balance
     const diff = 0.5 + Math.min(2.5, this.grindT * 0.25) + (this.combo.counts[GRINDS[this.grindType]] || 1) * 0.15;
     this.balVel += (this.balance * 1.4 + (Math.random() - 0.5) * 1.6 * diff) * dt;
@@ -854,6 +861,7 @@ export class Player {
     this.state = 'bail'; this.bailT = 1.1; this.flip = null; this.grabbing = null;
     this.combo.fail();
     this.g.audio.bail(); this.g.fx.addShake(0.4); this.g.fx.dust(this.pos, 10);
+    this.g.rumble?.(0.5, 0.8, 260);
     this.g.hud?.toast(reason || 'Bail!', 'bad');
     this.mox.setMood('dizzy', 1.2);
   }

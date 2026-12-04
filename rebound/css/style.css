@@ -160,6 +160,63 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
   #scoreBox span { font-size: 20px; }
   #comboScore { font-size: 24px; } #comboList { font-size: 14px; }
   #help { top: 104px; font-size: 13px; }
-  .tb.pause { display: grid; right: 14px; transform: none; top: 112px; }
+  .tb.pause { display: grid; right: 84px; transform: none; top: max(10px, env(safe-area-inset-top)); }
 }
 @media (prefers-reduced-motion: reduce) { .logo .bound, #loading .ball { animation: none; } }
+
+/* ======================= CONTROLLER GLYPHS ======================= */
+.gp { display: inline-grid; place-items: center; min-width: 1.55em; height: 1.55em; padding: 0 .3em; border-radius: 999px; border: 2px solid var(--ink); font: 900 .8em/1 var(--body); color: #fff; vertical-align: middle; box-shadow: 0 2px 0 var(--ink); text-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.gp-a.gp-a { background: #5cb82e; } .gp-b.gp-b { background: #e0403a; } .gp-x.gp-x { background: #2e7be0; } .gp-y.gp-y { background: #f0b81e; color: var(--ink); text-shadow: none; }
+.gp-bump { background: #3a3542; border-radius: 6px 6px 3px 3px; font-size: .7em; height: 1.9em; min-width: 2.6em; }
+.gp-trig { background: #3a3542; border-radius: 10px 10px 4px 4px; font-size: .7em; height: 2em; min-width: 2.3em; }
+.gp-dp { background: #3a3542; border-radius: 5px; font-size: .7em; height: 1.9em; min-width: 1.9em; }
+.gp-sys { background: #fff3dc; color: var(--ink); text-shadow: none; }
+.gp-stick { background: radial-gradient(circle at 50% 40%, #6a6474, #2a2632); font-size: .65em; height: 2.1em; min-width: 2.1em; }
+kbd.tk { font-size: .7em; }
+
+/* ======================= COUCH NAVIGATION ======================= */
+.navhint { display: none; gap: 18px; align-items: center; font-weight: 800; font-size: 15px; }
+body.dev-pad .navhint, body.dev-keyboard .navhint { display: flex; flex-wrap: wrap; }
+.navhint .gp, .navhint kbd { margin-right: 2px; }
+.subhint { position: absolute; right: 60px; top: 16px; color: var(--ink); font-size: 13px; }
+.pausehint { margin: -4px 0 6px; color: var(--cream); }
+#menu .foot { display: flex; flex-direction: column; gap: 6px; }
+nav button.nav-focus, .sub .nav-focus { outline: none; }
+nav button.nav-focus { background: var(--yellow); transform: translate(-3px, -3px) rotate(-1deg) scale(1.03); box-shadow: 7px 7px 0 var(--ink), 0 0 0 6px var(--cyan); }
+nav button.nav-focus::after { content: '◂'; float: right; color: var(--ink); animation: nudge .6s ease-in-out infinite alternate; }
+@keyframes nudge { to { transform: translateX(-5px); } }
+.sub label:has(.nav-focus) { background: #ffe39a; border-radius: 12px; box-shadow: 0 0 0 4px var(--cyan); }
+.sub label { padding: 4px 8px; margin: 6px -8px; transition: background .1s; }
+.sub select.nav-focus, .sub button.nav-focus { box-shadow: 0 0 0 4px var(--cyan); }
+.sw.nav-focus { transform: scale(1.15); box-shadow: 0 0 0 4px var(--cyan), 0 0 0 8px var(--ink); }
+.sub .wide { margin-top: 6px; min-height: 48px; padding: 8px 18px; background: var(--ink); color: var(--cream); border: 0; border-radius: 12px; font: 800 16px var(--body); }
+.sub td .gp, .sub td kbd { margin: 1px 2px; }
+body.dev-pad .c-kb, body:not(.dev-pad) .c-pad.c-pad { opacity: .55; }
+body.dev-pad .c-pad { font-size: 15px; }
+#padStatus { font-weight: 800; margin-top: 10px; }
+body.dev-pad, body.dev-pad * { cursor: none !important; }
+#dNext .gp, #prompt .gp { font-size: .95em; }
+#forms .form b .gp, #forms .form b kbd { font-size: 14px; }
+
+/* ======================= TV / 10-FOOT MODE ======================= */
+/* --uiz scales the HUD for viewing distance; TV mode also keeps everything
+   inside a 5% overscan-safe frame (TVs and some consoles crop the edges). */
+:root { --uiz: 1; --safe-x: 0px; --safe-y: 0px; }
+body.tv { --safe-x: 5vw; --safe-y: 5vh; }
+#hud { inset: var(--safe-y) var(--safe-x); }
+#hud > * { zoom: var(--uiz); }
+#dialog { zoom: var(--uiz); bottom: calc((6vh + var(--safe-y)) / var(--uiz)); width: min(720px, calc((100vw - 2 * var(--safe-x) - 24px) / var(--uiz))); }
+.sub { zoom: var(--uiz); width: min(760px, calc((100vw - 2 * var(--safe-x) - 24px) / var(--uiz))); max-height: calc((100vh - 2 * var(--safe-y) - 24px) / var(--uiz)); }
+#menu, #pause { padding: calc(4vh + var(--safe-y)) calc(6vw + var(--safe-x) * .4) calc(4vh + var(--safe-y)); }
+#menu nav, #menu .foot, #pause nav { zoom: var(--uiz); }
+body.tv .tag { font-size: 20px; }
+body.tv #objective { font-size: 17px; }
+body.tv .toast { font-size: 17px; }
+body.tv #combo .clock { height: 8px; }
+
+/* touch: the on-screen form buttons replace the HUD forms bar */
+body.dev-touch #forms { display: none; }
+@media (max-height: 420px) {
+  .pad { transform: scale(.85); transform-origin: right bottom; }
+  #objective { max-width: min(560px, 52vw); }
+}
