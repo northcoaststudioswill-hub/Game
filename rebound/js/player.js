@@ -425,7 +425,7 @@ export class Player {
     const m = this.input.move;
     const t = this.combo.counts[this.manualNose ? 'Nose Manual' : 'Manual'] || 1;
     this.balVel += (this.balance * 1.6 + (Math.random() - 0.5) * 1.2 * (0.6 + t * 0.25)) * dt;
-    this.balVel += m.y * 3.4 * dt * (this.manualNose ? -1 : 1);
+    this.balVel -= m.y * 3.4 * dt; // vertical meter: stick up raises the needle
     this.balVel *= Math.exp(-0.8 * dt);
     this.balance += this.balVel * dt;
     this.combo.flow(this.manualNose ? 'Nose Manual' : 'Manual', 150, dt);
@@ -768,7 +768,7 @@ export class Player {
     // balance
     const diff = 0.5 + Math.min(2.5, this.grindT * 0.25) + (this.combo.counts[GRINDS[this.grindType]] || 1) * 0.15;
     this.balVel += (this.balance * 1.4 + (Math.random() - 0.5) * 1.6 * diff) * dt;
-    this.balVel += this.input.move.x * 4.2 * dt * -1;
+    this.balVel += this.input.move.x * 4.2 * dt; // push the stick away from the lean: needle follows the stick
     this.balVel *= Math.exp(-0.6 * dt);
     this.balance += this.balVel * dt;
     // grind type switch for variety

@@ -86,6 +86,8 @@
     <h2>Paused</h2>
     <div class="navhint pausehint"></div>
     <button id="pResume">Resume</button>
+    <button id="pMap">City Map</button>
+    <button id="pGoals">City Goals</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
     <button id="pSettings">Settings</button>
@@ -103,7 +105,7 @@
     <tbody id="ctlBody"></tbody>
   </table>
   <div id="padStatus" class="note"></div>
-  <p class="note">Flip &amp; grab tricks change with the stick direction. Spin in the air with left/right. Land clean (board pointing where you're going), and finish your flips. Grinds and manuals use a balance meter: steer against the needle.</p>
+  <p class="note">Flip &amp; grab tricks change with the stick direction. Spin in the air with left/right. Land clean (board pointing where you're going), and finish your flips. Grinds and manuals use a balance meter: push the stick the opposite way to the lean to bring the needle back to the middle (left/right on grinds, up/down on manuals).</p>
 </div>
 
 <div class="sub" id="sub-settings">
@@ -114,6 +116,7 @@
   <label>Effects <input id="setSfx" type="range" min="0" max="1" step="0.05"></label>
   <label>Camera speed <input id="setSens" type="range" min="0.4" max="2" step="0.05"></label>
   <label class="row"><input id="setInvert" type="checkbox"> Invert camera Y</label>
+  <label>Controller layout <select id="setLayout"></select></label>
   <label>Display <select id="setDisplay"><option value="auto">Auto (TV when a controller is used)</option><option value="tv">TV — big HUD, overscan-safe</option><option value="desk">Desktop / laptop</option></select></label>
   <label>HUD size <input id="setHud" type="range" min="0.8" max="1.6" step="0.05"></label>
   <label>Vibration <input id="setRumble" type="range" min="0" max="1" step="0.1"></label>
@@ -122,6 +125,22 @@
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
+</div>
+
+<div class="sub wide-sub" id="sub-map">
+  <div class="maphint" id="mapHint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Scrap City</h2>
+  <div class="mapwrap"><canvas id="mapCanvas" aria-label="City map"></canvas></div>
+  <p class="maplegend"><i style="--c:#ffd23f"></i>Kip <i style="--c:#35d6e8"></i>Moxie <i style="--c:#ff4fa3"></i><span id="mapObj"></span> <i style="--c:#5a8af2"></i>People <i style="--c:#8be08b"></i>Checkpoint <i class="rail"></i>Rails</p>
+</div>
+
+<div class="sub" id="sub-goals">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>City Goals <small id="goalCount"></small></h2>
+  <p class="note">Finish them all to unlock the gold “Goal Getter” hoodie.</p>
+  <ul id="goalList"></ul>
 </div>
 
 <div class="sub" id="sub-style">

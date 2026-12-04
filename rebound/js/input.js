@@ -13,7 +13,14 @@ const KEYMAP = {
   KeyU: 'manual',
 };
 // Xbox standard mapping (W3C "standard" gamepad layout)
-const PADMAP = { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind', 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
+const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
+// Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
+export const PAD_LAYOUTS = {
+  standard: { name: 'Standard', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: false },
+  classic: { name: 'Classic skate (B grab · Y grind)', face: { 0: 'jump', 2: 'trick', 1: 'grab', 3: 'grind' }, swap: false },
+  southpaw: { name: 'Southpaw (sticks swapped)', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: true },
+};
+let PADMAP = { ...BASE_PAD, ...PAD_LAYOUTS.standard.face };
 // UI navigation from the pad
 const PAD_UI = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 9: 'start', 4: 'tabL', 5: 'tabR' };
 const KEY_UI = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Enter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
@@ -97,6 +104,12 @@ export class Input {
   onPad(fn) { this.padListeners.push(fn); }
   setDevice(d) { if (d === this.device) return; this.device = d; for (const l of this.deviceListeners) l(d); }
   get padConnected() { return this.padIndex >= 0; }
+  setLayout(name) {
+    const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
+    for (const a of ACTIONS) if (this.held[a]) this._release(a);
+    PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name;
+    return Object.fromEntries(Object.entries(L.face).map(([i, a]) => [a, +i]));
+  }
 
   // Buffered press: true if pressed within `window` seconds and not yet consumed.
   pressed(a, window = 0) {
@@ -179,8 +192,9 @@ export class Input {
       for (const p of pads) if (p && p.connected && p.buttons.some((b) => b.pressed)) { gp = p; this.padIndex = p.index; this.padName = p.id; for (const l of this.padListeners) l(true, p); break; }
     }
     if (!gp) return null;
-    const [mx, my, mm] = radial(gp.axes[0] || 0, gp.axes[1] || 0, this.deadzone);
-    const [rx, ry, rm] = radial(gp.axes[2] || 0, gp.axes[3] || 0, this.deadzone);
+    const L = this.swapSticks ? 2 : 0, Rr = this.swapSticks ? 0 : 2;
+    const [mx, my, mm] = radial(gp.axes[L] || 0, gp.axes[L + 1] || 0, this.deadzone);
+    const [rx, ry, rm] = radial(gp.axes[Rr] || 0, gp.axes[Rr + 1] || 0, this.deadzone);
     const btn = (i) => gp.buttons[i] || { pressed: false, value: 0 };
     this.trigL = btn(6).value || (btn(6).pressed ? 1 : 0);
     this.trigR = btn(7).value || (btn(7).pressed ? 1 : 0);
@@ -199,7 +213,7 @@ export class Input {
       this.padPrev[key] = on;
     });
     // left stick also navigates menus, with key-repeat
-    const sx = gp.axes[0] || 0, sy = gp.axes[1] || 0;
+    const sx = gp.axes[L] || 0, sy = gp.axes[L + 1] || 0;
     const sdir = Math.hypot(sx, sy) < 0.55 ? null : Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : (sy > 0 ? 'down' : 'up');
     const N = this._navHeld;
     if (!N.btn) {

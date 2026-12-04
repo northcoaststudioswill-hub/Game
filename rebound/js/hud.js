@@ -29,9 +29,13 @@ export class HUD {
     e.className = landed ? 'pop good' : 'pop bad';
     void e.offsetWidth; e.classList.add('go');
   }
-  balance(show, v) {
+  balance(show, v, vertical = false) {
     this.el.bal.classList.toggle('on', show);
-    if (show) this.el.balNeedle.style.left = `${50 + Math.max(-1, Math.min(1, v)) * 48}%`;
+    this.el.bal.classList.toggle('vert', vertical);
+    if (!show) return;
+    const k = Math.max(-1, Math.min(1, v)) * 48;
+    if (vertical) { this.el.balNeedle.style.left = ''; this.el.balNeedle.style.top = `${50 - k}%`; }
+    else { this.el.balNeedle.style.top = ''; this.el.balNeedle.style.left = `${50 + k}%`; }
   }
   hearts(n, max) { this.el.hearts.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}"></i>`).join(''); }
   stats(bolts, tapes, tapesTotal, score) {
@@ -61,7 +65,8 @@ export class HUD {
     d.dataset.who = who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
   }
   toast(text, kind = '') {
-    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = rich(text);
+    for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen
+    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = rich(text); t._text = text;
     this.el.toasts.appendChild(t);
     while (this.el.toasts.children.length > 3) this.el.toasts.firstChild.remove();
     setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);

@@ -21,6 +21,10 @@ const TOUCH = {
 };
 
 let device = 'keyboard';
+// face buttons follow the chosen controller layout
+const FACE = ['a', 'b', 'x', 'y'];
+export function setPadFaces(map) { for (const [a, i] of Object.entries(map)) PAD[a] = [FACE[i], FACE[i].toUpperCase()]; }
+export function setPadSticks(swap) { PAD.move = ['stick', swap ? 'RS' : 'LS']; PAD.look = ['stick', swap ? 'LS' : 'RS']; }
 export function setGlyphDevice(d) { device = d; }
 export function glyphDevice() { return device; }
 

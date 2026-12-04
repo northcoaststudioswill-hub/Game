@@ -77,6 +77,7 @@ const makers = {
     blotches(g, 512, 512, r, 16, 'rgba(30,24,22,A)', 90, 0.35);
     return tex(c);
   },
+  farwin() { return farWindows(); },
   facade() { return facade(14, ['#c9774a', '#b25d3d', '#8f4c3a'], '#3a2a2a'); },
   facade2() { return facade(15, ['#5e7f8c', '#4d6a78', '#6b8e93'], '#283840'); },
   facade3() { return facade(16, ['#d8b25a', '#c69a44', '#e0c070'], '#4a3a20'); },
@@ -216,6 +217,20 @@ const makers = {
     return tex(c, false);
   },
 };
+
+// Distant tower windows: 8m x 8m tile, 4x4 windows, ~third of them lit warm.
+// The top row is plain wall so roofs can sample a flat colour.
+function farWindows() {
+  const c = canvas(256), g = c.getContext('2d'), r = rng(77);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const lit = r() < 0.32, px = x * 64 + 14, py = y * 64 + 18;
+    g.fillStyle = lit ? (r() < 0.5 ? '#ffd27a' : '#ffb35c') : (r() < 0.5 ? '#4a4566' : '#3c3858');
+    g.fillRect(px, py, 36, 34);
+  }
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 14);
+  return tex(c);
+}
 
 function facade(seed, walls, trim) {
   const c = canvas(512), g = c.getContext('2d'), r = rng(seed);

@@ -50,6 +50,11 @@ The game is built controller-first for couch play:
 - **Rumble.** Dual-motor rumble on landings (scaled by impact), ollies, grind buzz (stronger when off
   balance), wallrides, boings, bails, hits, smashes and big combo banks. Every screen shake also rumbles.
   There's a Vibration slider in Settings.
+- **Controller layouts.** Settings → Controller layout offers Standard, Classic skate (B grab · Y grind)
+  and Southpaw (sticks swapped). Every on-screen glyph follows the layout you pick.
+- **City Map.** Pause → City Map shows a top-down plan drawn from the level geometry, with Kip's heading,
+  Moxie, the current objective, people, checkpoints, the toolbox and every grindable rail. Pan with the
+  stick and zoom with LB/RB.
 - **Stick feel.** Radial deadzones (adjustable), a response curve on the camera stick for fine aim, and
   optional acceleration when it's held at full tilt. Analog triggers are used for LT manual and RT push.
 - **Couch safety.** The game pauses automatically when the controller disconnects. Connecting a controller
@@ -71,7 +76,8 @@ and a fenced Playground lot.
   spin attack, ground pound. Coyote time and input buffering apply to every jump.
 - Board: pushing, carving, powerslide, ollie, flip tricks and grabs chosen by stick direction, air spins,
   and landing quality (sideways landings and unfinished flips bail; fakie landings count).
-- Grinds: 50-50, 5-0, Smith, boardslide, crooked and nosegrind, with a balance meter and grind assist. Wallrides,
+- Grinds: 50-50, 5-0, Smith, boardslide, crooked and nosegrind, with a balance meter (push left/right
+  against the lean) and grind assist. Manuals use a vertical meter (up/down). Wallrides,
   manuals with balance, vert air on quarter pipes, and transitions that keep speed through bends.
 
 **Moxie's forms**, each with its own physics:
@@ -102,6 +108,20 @@ chain and bailing loses it.
 Six hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
 
+**City Goals** (Pause → City Goals): 12 skate and platform goals:
+- combo targets of 2.5k, 10k and 25k
+- grind the Fountain Rim for 4 s
+- 4 different grinds in one combo
+- 3 wallrides in one combo
+- a 540 spin
+- 2 s of board airtime
+- a 5 s manual
+- 3 Super Boings in one combo
+- smash 8 crates
+- find 60 bolts
+
+Each pays out bolts, and finishing all of them unlocks a gold hoodie.
+
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, the recovered half-pipe, the mega rail and springs on a grid in the lot. Pieces are fully
 physical and skateable. The lot cleans up and lights up as it grows.
@@ -128,6 +148,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `input.js` | Keyboard, Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, plus UI navigation events |
+| `goals.js` · `map.js` | City Goals tracking and rewards; pause-menu city map |
 | `uinav.js` · `glyphs.js` | Controller menu navigation and focus; device-aware button glyphs and `{action}` text tokens |
 | `combo.js` · `camera.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
 

@@ -15,7 +15,10 @@ import { Missions } from './missions.js';
 import { Playground } from './playground.js';
 import { HUD } from './hud.js';
 import { UINav } from './uinav.js';
-import { setGlyphDevice } from './glyphs.js';
+import { CityMap } from './map.js';
+import { Goals, GOALS } from './goals.js';
+import { setGlyphDevice, setPadFaces, setPadSticks } from './glyphs.js';
+import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
 import { rimUniform } from './materials.js';
 import { isTouch, clamp, wrapAngle } from './util.js';
@@ -31,7 +34,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true }, readSettings());
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -55,6 +58,8 @@ class Game {
     this.entities = new Entities(this); this.entities.build();
     this.missions = new Missions(this);
     this.playground = new Playground(this);
+    this.goals = new Goals(this);
+    this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
     this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
     this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
@@ -62,6 +67,7 @@ class Game {
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
       this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s);
+      this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
       if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
@@ -205,7 +211,7 @@ class Game {
   collectTape(t) {
     this.tapeCount = this.entities.counts().tapes;
     this.fx.burst(t.p, [0xff4fa3, 0xfff3c4, 0x3ff2d6], 30, 5); this.audio.bigCollect(); this.celebrate();
-    const hoodieIdx = Math.min(HOODIES.length - 1, this.tapeCount);
+    const hoodieIdx = Math.min(5, this.tapeCount);
     this.hud.toast(`Secret tape: "${t.name}" — new hoodie color unlocked!`, 'good');
     this.unlockedHoodies = Math.max(this.unlockedHoodies || 1, hoodieIdx + 1);
     this.save();
@@ -234,7 +240,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -245,7 +251,7 @@ class Game {
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg);
+    this.playground.load(s.pg); this.goals.load(s.goals);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -290,6 +296,8 @@ class Game {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
+    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
+    this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
     this.applyDisplay();
     writeSettings(s);
@@ -304,6 +312,8 @@ class Game {
     click('#pControls', () => this.panel('controls'));
     click('#pSettings', () => this.panel('settings'));
     click('#pStyle', () => this.panel('style'));
+    click('#pMap', () => this.panel('map'));
+    click('#pGoals', () => this.panel('goals'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
     click('#pQuit', () => { this.save(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
@@ -315,6 +325,8 @@ class Game {
     bindRange('#setMusic', 'music'); bindRange('#setSfx', 'sfx'); bindRange('#setSens', 'sens'); bindRange('#setHud', 'hud'); bindRange('#setDead', 'dead');
     bindRange('#setRumble', 'rumble'); $('#setRumble').addEventListener('change', () => this.input.rumble(0.4, 0.6, 220)); $('#setRumble').addEventListener('input', () => { this.input.rumble(0.3, 0.5, 160); });
     const acc = $('#setAccel'); acc.checked = this.settings.accel; acc.addEventListener('change', () => { this.settings.accel = acc.checked; this.applySettings(); });
+    const lay = $('#setLayout'); lay.innerHTML = Object.entries(PAD_LAYOUTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+    lay.value = this.settings.padLayout; lay.addEventListener('change', () => { this.settings.padLayout = lay.value; this.applySettings(); });
     const disp = $('#setDisplay'); disp.value = this.settings.display; disp.addEventListener('change', () => { this.settings.display = disp.value; this.applySettings(); });
     click('#btnFull', () => {
       try {
@@ -357,6 +369,8 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
+    if (name === 'goals') this.goals.render();
+    if (name === 'map') requestAnimationFrame(() => this.map.open());
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
     $('#sub-' + name).scrollTop = 0;
@@ -367,7 +381,8 @@ class Game {
   }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
-    $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${i >= n ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${i >= n ? '?' : ''}</button>`).join('');
+    const locked = (i) => (i === 6 ? this.goals.count < GOALS.length : i >= n);
+    $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const c = this.entities.counts();
     $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
@@ -397,7 +412,10 @@ class Game {
       this.renderer.render(this.scene, this.camera);
       return;
     }
-    if (this.state === 'pause') { this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'pause') {
+      if ($('#sub-map').classList.contains('on')) this.map.update(dt);
+      this.renderer.render(this.scene, this.camera); return;
+    }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
     const steps = Math.ceil(dt / (1 / 70));
@@ -427,6 +445,7 @@ class Game {
     this.entities.update(dt);
     this.playground.update(dt);
     this.missions.update(dt);
+    this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
     this.camRig.update(dt, p, this.input, this.fx.shake);
     // sun & shadows follow the player
@@ -438,7 +457,7 @@ class Game {
   updateHUD() {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
-    this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance);
+    this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance, p.state === 'manual');
     const counts = this.entities.counts();
     this.hud.stats(this.boltCount, counts.tapes, counts.tapesTotal, c.total + (c.active ? 0 : 0));
     if (p.mode !== this._lastMode) { this.hud.forms(p.mode, p.unlocked); this._lastMode = p.mode; }

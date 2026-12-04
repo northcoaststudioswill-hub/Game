@@ -3,7 +3,7 @@
 // → drainage canal skatepark; west to the Gutterglow Galleria; east to the
 // construction tower; south to the Clank junkyard and the Playground lot.
 import * as THREE from 'three';
-import { Builder } from './builder.js';
+import { Builder, mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
@@ -351,14 +351,48 @@ export function buildWorld(scene, cw, opts = {}) {
   for (let i = 0; i < 10; i++) B.add(new THREE.PlaneGeometry(0.5, 2.5).rotateX(-Math.PI / 2), M.yellow, -30 - i * 4, 0.02, 40 + i * 3.2, -0.9);
 
   // ------------------------------------------------------------ skyline / far dressing (no collision)
-  const far = new THREE.Group(); scene.add(far);
-  const farMat = [new THREE.MeshLambertMaterial({ color: 0x5a4a6e }), new THREE.MeshLambertMaterial({ color: 0x6e5a7a }), new THREE.MeshLambertMaterial({ color: 0x4a4060 })];
-  for (let i = 0; i < 46; i++) {
-    const a = i / 46 * Math.PI * 2, d = 160 + r() * 40, w = 12 + r() * 18, h = 20 + r() * 50;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), farMat[i % 3]);
-    m.position.set(Math.cos(a) * d, h / 2 - 2, Math.sin(a) * d); m.rotation.y = r(); far.add(m);
-    if (r() < 0.4) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 10), farMat[0]); t.position.set(m.position.x, h + 4, m.position.z); far.add(t); }
+  // Merged into a handful of draw calls: unlit, fogged towers with lit windows,
+  // rooftop water tanks and antennas, and a few neon billboards.
+  const farTex = TX.get('farwin');
+  const farMats = [0x6a5880, 0x7c6488, 0x564a70].map((c) => new THREE.MeshBasicMaterial({ color: c, map: farTex, fog: true }));
+  const roofMat = new THREE.MeshBasicMaterial({ color: 0x3a3050, fog: true });
+  const neonCols = [0xff4fa3, 0x3ff2d6, 0xffd23f];
+  const farGeos = [[], [], []], roofGeos = [], neonGeos = [[], [], []];
+  const boxUV = (geo, w, h, d) => {
+    const uv = geo.attributes.uv; // faces: +x -x +y -y +z -z, 4 verts each
+    const dims = [[d, h], [d, h], null, null, [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      if (!dims[f]) { uv.setXY(i, 0.5, 0.985); continue; }
+      uv.setXY(i, uv.getX(i) * dims[f][0] / 8, uv.getY(i) * Math.floor(dims[f][1] / 8) + 0.0);
+    }
+  };
+  for (let i = 0; i < 52; i++) {
+    const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
+    const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
+    geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
+    const top = h - 2;
+    if (r() < 0.45) { // stepped crown
+      const w2 = w * 0.6, h2 = 8;
+      const g2 = new THREE.BoxGeometry(w2, h2, w2); boxUV(g2, w2, h2, w2); g2.rotateY(rot).translate(x, top + h2 / 2, z); farGeos[(i + 1) % 3].push(g2);
+    } else if (r() < 0.5) { // water tank
+      roofGeos.push(new THREE.CylinderGeometry(2, 2, 3.5, 10).translate(x + 2, top + 3.2, z));
+      roofGeos.push(new THREE.ConeGeometry(2.3, 1.5, 10).translate(x + 2, top + 5.6, z));
+      for (const [ox, oz] of [[-1.3, -1.3], [1.3, 1.3], [-1.3, 1.3], [1.3, -1.3]]) roofGeos.push(new THREE.BoxGeometry(0.3, 1.5, 0.3).translate(x + 2 + ox, top + 0.75, z + oz));
+    }
+    if (r() < 0.35) roofGeos.push(new THREE.CylinderGeometry(0.25, 0.4, 12, 6).translate(x - w * 0.2, top + 6, z - w * 0.2));
+    if (r() < 0.22) { // neon billboard facing the city centre
+      const bw = w * 0.8, bg = new THREE.BoxGeometry(bw, 3.2, 0.4);
+      bg.rotateY(Math.atan2(-x, -z)).translate(x - Math.cos(a) * (w / 2 + 0.3), top - 6, z - Math.sin(a) * (w / 2 + 0.3));
+      neonGeos[i % 3].push(bg);
+    }
   }
+  const farGroup = new THREE.Group(); scene.add(farGroup);
+  farGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), farMats[i])); });
+  if (roofGeos.length) farGroup.add(new THREE.Mesh(mergeGeos(roofGeos), roofMat));
+  neonGeos.forEach((l, i) => { if (l.length) farGroup.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshBasicMaterial({ color: neonCols[i], fog: false }))); });
+  farGroup.traverse((o) => { o.matrixAutoUpdate = false; });
   // edge buildings so the bounds read as city blocks
   const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 140, 130, 138], [130, 138, -130, 130], [-138, -130, -130, 130]];
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));

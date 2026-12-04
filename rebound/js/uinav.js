@@ -44,6 +44,14 @@ export class UINav {
       return;
     }
     if (!this.cur || !list.includes(this.cur)) { this.set(list[0]); return; }
+    // menus and panels are vertical lists: up/down follow reading order (never skips small items)
+    if (dir === 'up' || dir === 'down') {
+      const i = list.indexOf(this.cur);
+      const row = (e) => Math.round(e.getBoundingClientRect().top / 12);
+      let j = i;
+      do { j = (j + (dir === 'down' ? 1 : -1) + list.length) % list.length; } while (j !== i && row(list[j]) === row(this.cur) && list.length > 1 && this.cur.classList.contains('sw') && list[j].classList.contains('sw'));
+      this.set(list[j]); this.g.audio.uiMove?.(); return;
+    }
     // spatial pick: nearest item in the pressed direction, favouring straight lines
     const r0 = this.cur.getBoundingClientRect();
     const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };

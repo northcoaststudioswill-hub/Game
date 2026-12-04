@@ -220,3 +220,26 @@ body.dev-touch #forms { display: none; }
   .pad { transform: scale(.85); transform-origin: right bottom; }
   #objective { max-width: min(560px, 52vw); }
 }
+
+/* ======================= MAP & GOALS ======================= */
+#sub-map { width: min(880px, calc((100vw - 2 * var(--safe-x) - 24px) / var(--uiz))); }
+.mapwrap { width: min(100%, calc((100vh - 2 * var(--safe-y) - 190px) / var(--uiz))); margin: 0 auto; aspect-ratio: 1; border: 4px solid var(--ink); border-radius: 14px; overflow: hidden; background: #3b2f45; }
+#mapCanvas { width: 100%; height: 100%; display: block; }
+.maphint { position: absolute; right: 60px; top: 16px; display: flex; gap: 16px; font-weight: 800; font-size: 13px; }
+body.dev-touch .maphint { display: none; }
+.maplegend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 0; font-weight: 700; font-size: 13px; }
+.maplegend i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); display: inline-block; margin-right: -8px; }
+.maplegend i.rail { border-radius: 2px; height: 4px; width: 18px; background: #3ff2d6; }
+#mapObj { font-weight: 900; }
+#sub-goals h2 small { font: 18px var(--head); color: var(--orange); margin-left: 8px; }
+#goalList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+#goalList li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; background: #fff; }
+#goalList li i { width: 24px; height: 24px; border-radius: 7px; border: 3px solid var(--ink); display: grid; place-items: center; font-style: normal; font-weight: 900; }
+#goalList li.done { background: #d8f5d0; }
+#goalList li.done i { background: #6ee06e; }
+#goalList li b { font-variant-numeric: tabular-nums; color: #8a5a1a; white-space: nowrap; }
+#goalList li.done span { opacity: .7; }
+/* manual: vertical balance meter beside Kip (stick up/down) */
+#balance.vert { width: 18px; height: 150px; bottom: 26%; left: calc(50% + 90px); }
+#balance.vert .bar { height: 100%; background: linear-gradient(0deg, var(--red), var(--yellow) 30%, #6ee06e 45%, #6ee06e 55%, var(--yellow) 70%, var(--red)); }
+#balance.vert #balNeedle { left: -8px !important; width: 28px; height: 6px; margin: -3px 0 0; }

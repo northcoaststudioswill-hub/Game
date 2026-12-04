@@ -11,7 +11,7 @@ const PAL = {
   hoodie: new THREE.Color(0xf29d2a), hoodieDark: new THREE.Color(0xc76d1a), shorts: new THREE.Color(0x2e7d8c),
   sock: new THREE.Color(0xf4f1ea), sockStripe: new THREE.Color(0xe0404a), earIn: new THREE.Color(0xff8fa3),
 };
-export const HOODIES = [0xf29d2a, 0x3ad1a0, 0xe0404a, 0x4a7df2, 0xf2e13a, 0x1d1b22];
+export const HOODIES = [0xf29d2a, 0x3ad1a0, 0xe0404a, 0x4a7df2, 0xf2e13a, 0x1d1b22, 0xd9a520]; // last: gold, from City Goals
 
 // ---------- skinned tube generator ----------
 function skinnedTube({ pts, bones, radius, color, radial = 12, perUnit = 40, ref = new THREE.Vector3(0, 0, 1), blend = 0.06, capA = 1, capB = 1 }) {

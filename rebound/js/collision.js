@@ -68,7 +68,7 @@ export class Collider {
 export class Rail {
   constructor(points, opts = {}) {
     this.points = points.map((p) => p.clone());
-    this.loop = !!opts.loop;
+    this.loop = !!opts.loop; this.name = opts.name || '';
     if (this.loop) this.points.push(this.points[0].clone());
     this.segs = [];
     let s = 0;
