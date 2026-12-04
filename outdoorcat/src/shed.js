@@ -258,7 +258,7 @@ function hudShedIn(){hudLevel();const S=SH();ctext("GRANDPA'S SHED",8,1,'#ffffff
  if(PROMPT)banner((touchSeen?'':bn('a')+'  ')+PROMPT.n,VH-64,'#ffffff')}
 (()=>{const dh=drawHud;drawHud=function(){dh();hx.setTransform(hudS,0,0,hudS,0,0);if(state==='shedin')hudShedIn();if(state==='tinker')hudTinker();if(state==='pause'&&pauseFrom==='shedin'){}
  if(SHREAD&&(state==='home'||state==='shedin'||state==='house'))hudRead();
- if(state==='home'&&SV.shed&&SV.shed.quest&&!SV.shed.open)ctext(SV.shed.key?"YOU HAVE GRANDPA'S KEY: OPEN THE SHED":"GRANDPA'S SHED: THE KEY IS BY THE PLAYGROUND BENCH IN GROVE PARK",VH-14,1,SV.shed.key?'#a8f080':'#ffd94d','#120a18')}})();
+ if(state==='home'&&SV.shed&&SV.shed.quest&&!SV.shed.open)ctext(SV.shed.key?"YOU HAVE GRANDPA'S KEY: OPEN THE SHED":VW<420?"THE SHED KEY: GROVE PARK PLAYGROUND":"GRANDPA'S SHED: THE KEY IS BY THE PLAYGROUND BENCH IN GROVE PARK",VH-14,1,SV.shed.key?'#a8f080':'#ffd94d','#120a18')}})();
 /* ---------------- the models ---------------- */
 function buildShed(){let b=new MB();
  /* the shed in the yard: weathered boards, a tin roof, a door on the yard side, a window */

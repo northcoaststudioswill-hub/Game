@@ -58,8 +58,12 @@ on the keyboard, Enter works too when player one is on a pad) and their cat jump
 - **At home, split screen, everything for both.** The yard, the house, the Den and Grandpa's shed all split in two,
   each cat with its own camera, its own button prompts and its own controller: talk to the folks, give Will and Erin
   presents, use the scratching post, the stash, the toy box, the market, build the Den, fix the shed, feed and sit
-  with Sprout, plant and pick. Where one cat goes in (the cat door, the Den, the shed) the other comes along. A menu
-  belongs to whoever opened it and the picture follows their cat.
+  with Sprout, plant and pick. Where one cat goes in (the cat door, the Den, the shed) the other comes along.
+- **Menus in your own half.** A menu (the stash, the skill tree, the market, talking, the Den, the album...) opens
+  in the half of whoever opened it and only their controller drives it; the other cat keeps walking and playing in
+  its half, with a note saying where its friend is. Messages show once across the middle, not twice.
+- **Find each other.** Each cat stands on a ring in its seat color and wears its name tag in the other half. Sit
+  close together without moving for a moment and the two cats curl up and purr (+10 XP, once a day).
 - **Your own cat.** A friend who presses START at home gets their own pause menu: YOUR CAT changes *their* cat
   (name, coat, collar, girl or boy), remembered for next time, and LEAVE THE COUCH (in place of QUIT) drops them out.
 - **Out the gate together.** With a friend in, the gate sends everybody out on a trip for two (team job and all).

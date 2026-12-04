@@ -82,7 +82,19 @@ const {chromium}=require('playwright');const path=require('path');
  /* dropping out at home */
  const lv=await ev(()=>{KB.Backspace=true;__oc.step(1/60,70);KB.Backspace=false;__oc.step(1/60,3);return{sofa:SOFA.length,st:state,kb2On}});
  ok(lv.sofa===0&&lv.st==='home'&&!lv.kb2On,'holding START at home drops the friend out');
- /* a pad: START jumps in, player one's own pad still pauses */
+ /* a menu in your own half: the other player plays on */
+ const hm=await ev(()=>{if(!SOFA.length)tap('Comma',3);const q=SOFA[0];homeEnter(true);__oc.step(1/60,3);q.c.x=HOMEPT.stash.x;q.c.y=HOMEPT.stash.y+10;__oc.step(1/60,3);tap('Comma',3);const st=state;
+  const y0=C0.y;KB.KeyS=true;__oc.step(1/60,40);KB.KeyS=false;const walked=C0.y-y0;tap('KeyZ',3);const p1A=state;
+  let lead=null,other=null;const sh=sceneHome;sceneHome=function(){(C===q.c?(lead=state):(other=state));return sh.apply(this,arguments)};drawScene(1/60);drawHud();sceneHome=sh;
+  tap('Period',3);return{st,walked,p1A,lead,other,back:state,md:menuDev}});
+ ok(hm.st==='stash'&&hm.walked>20,'the friend opens the stash, and player one keeps walking ('+Math.round(hm.walked)+')');
+ ok(hm.p1A==='stash','player one\'s buttons do not drive the friend\'s menu');
+ ok(hm.lead==='stash'&&hm.other==='home','the stash is in the friend\'s half; player one\'s half is the yard');
+ ok(hm.back==='home'&&!hm.md,'the friend closes it with their own B');
+ /* curling up together */
+ const cu=await ev(()=>{const q=SOFA[0];q.c.x=C0.x+8;q.c.y=C0.y;C0.vx=C0.vy=q.c.vx=q.c.vy=0;SOCUD.block=0;const x0=SV.xp,l0=SV.lvl;__oc.step(1/60,200);return{on:SOCUD.on,xp:SV.xp!==x0||SV.lvl!==l0}});
+ ok(cu.on&&cu.xp,'two cats sitting together curl up (and it is worth a little XP, once a day)');
+
  const pd=await ev(()=>{const mk=(id)=>{const d=DEV[id]||(DEV[id]=mkDev(id,'PAD'));d.live=true;return d};const g0=mk('gp0'),g1=mk('gp1');
   /* player one puts the keyboard down and plays on pad 0 (the keyboard idle a while) */
   SOUSE.kb1=time-10;g0.cur=Object.assign({},g0.cur,{a:true});g0.pr=Object.assign({},g0.pr,{a:true});soTrack();g0.cur.a=false;g0.pr.a=false;const p1=P1DEV.id;
