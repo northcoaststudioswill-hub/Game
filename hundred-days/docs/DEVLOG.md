@@ -97,6 +97,99 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.7: Xbox controller first, then personal stories, rain and Lantern Night
+
+![A conversation driven by the controller](img/pad-dialogue.jpg)
+![One last dance](img/plaza-dance.jpg)
+
+### Controller (the priority)
+
+There is no physical pad in the build environment. Every check below used a simulated standard-mapping
+Xbox controller injected into the page (`navigator.getGamepads`), including a `vibrationActuator`.
+
+- **Mapping** (the standard mapping is what Xbox controllers report on Chrome, Edge and Firefox):
+
+  | Input | Action |
+  |---|---|
+  | Left stick | Move |
+  | Left-stick click | Toggle running (a "Running" badge shows) |
+  | RT (held) | Run |
+  | Right stick | Camera |
+  | LB / RB | Zoom |
+  | A | Interact / choose |
+  | B | Leave / back |
+  | X or View | Journal |
+  | Y (held) | Hurry time |
+  | Menu | Menu |
+  | D-pad, or the left stick pushed past 60% | Navigate |
+
+- **Feel.**
+  - Sticks use a radial dead zone (16% on the left stick, 14% on the right) with a response curve (1.2 left,
+    1.7 right) for fine aim.
+  - The camera turns at a fixed rate in radians per second (3.0 yaw, 2.0 pitch at normal speed). It used to
+    turn a fixed amount per frame, so it ran faster on fast displays.
+  - Navigation repeats: the first step is immediate, then one step every 0.13 s after 0.4 s of holding.
+- **UI.**
+  - Every sheet (menu, ending) is navigable: the d-pad moves spatially to the nearest button in that
+    direction, with a green focus ring. A presses, and B leaves the menu.
+  - In dialogue, the selected answer carries a green A glyph, and the d-pad moves up, down, left and right
+    through the answers.
+  - A hint bar shows A choose, B leave, the d-pad to move and R to scroll. The keyboard sees its own hint
+    instead.
+  - The world prompt shows a green A. The right stick scrolls the journal.
+  - In pad mode the mouse cursor is hidden and the touch controls are suppressed, even on touch-screen
+    devices.
+- **Settings** (menu → Controller, saved): invert camera, camera speed (slow / normal / fast), rumble on
+  or off.
+- **Rumble** on collapsing, handing over a parcel, lending wind, the race countdown and "Go", turning the
+  hand-winder, giving your spring, the last tick, finishing a story, and connecting a controller.
+- **Connect and disconnect.** A toast greets a newly connected controller. Losing the controller while
+  playing with it opens the menu (paused).
+- **Camera fix found while testing:** citizens standing right against the lens are now hidden for that frame
+  instead of filling the screen.
+
+### Personal stories (`src/game/stories.js`)
+
+A small chain engine with seven step types (talk, collect, visit, find, follow, meet, door). Steps that need
+the courier carry a gold star marker. Each finished story gives +3 trust, a **keepsake** (listed in the
+journal) and a line in the ending. The eight stories:
+
+| Story | Owner | Unlocks | Steps |
+|---|---|---|---|
+| The list | Casimir | day 15, trust 3 | slip his council token to the drifter; tell him |
+| First memories | a scholar | day 6, trust 3 | collect four first memories (ten written) from people who know you |
+| One last dance | an elder | day 18, trust 4 | meet by the tavern lamp 19:00–23:00 and dance |
+| Past the edge | a youth | day 10, trust 3 | they follow you to the end of any street |
+| The bell pull | the watchman | day 28, trust 3 | learn the bell at the Watch House 18:00–21:30 |
+| A clean ledger | a merchant | day 24, trust 3 | tell three debtors their debts are forgiven |
+| My mother's spanner | a worker | day 12, trust 3 | find it at the end of the north street |
+| Lantern House | the drifter | day 16, trust 4, after the key | knock at Lantern House; carry back the note |
+
+More details:
+- **The dance** is a new animation clip (`dance`): a 2.4 s waltz in closed hold, down on one and rising on two
+  and three, with a side-to-side sway. It matches the music box's 0.4 s beat. The two dancers circle their
+  midpoint while the waltz plays there, with or without the music box.
+- **Following** uses re-pathing every 0.8 s. The youth walks, or runs if more than 6 m behind.
+- **The bell pull** pays off at the very end: the bell rings during the finale.
+
+### Rain and Lantern Night (`src/game/weather.js`)
+
+- **Rain.** About one day in six (not on windings, Lantern Night or day 100), for 2.5–6.5 hours.
+  - It eases in and out over a few seconds.
+  - 1,400 recycled streaks fall around the camera in one draw call, with wind drift.
+  - The sky dome and fog go grey, and the fog draws in. The sun dims by 70%.
+  - A high-passed rain hiss plays.
+  - Elders, gentry and scholars on benches, walks or in circles go home. Anyone else who would sit on a
+    bench goes to the tavern instead.
+  - Half the citizens greet you with a rain line.
+- **Lantern Night**, day 50, 20:30–23:30.
+  - Everyone gathers at the Heartwell ring.
+  - At 21:00 the bell rings and each citizen releases a paper lantern (additive sprites that rise, drift and
+    flicker for about 85 s).
+  - The courier can release one of her own at the gauge, and then one for each citizen who has stopped.
+
+---
+
 ## Pass B.6: much more to do (content for playtesting)
 
 ![A quarrel in the plaza](img/plaza-quarrel.jpg)

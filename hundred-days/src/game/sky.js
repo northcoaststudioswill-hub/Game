@@ -71,7 +71,7 @@ export class Sky {
   }
 
   /** hour 0..24, focus: point the shadow camera centres on, dim: 0..1 extra gloom (failing reserve). */
-  update(hour, focus, dim = 0) {
+  update(hour, focus, dim = 0, rain = 0) {
     const k = sample(hour);
     // sun path: rises in the east (+x) at 5.8, sets in the west at 20.0, peaks at 52 degrees
     const u = (hour - 5.8) / (20.0 - 5.8);
@@ -81,18 +81,19 @@ export class Sky {
       ? new THREE.Vector3(Math.cos(az), Math.sin(el) + 0.04, Math.sin(az) * 0.55).normalize()
       : new THREE.Vector3(-0.3, 0.75, 0.45).normalize(); // moon
     this.sunDir.copy(dir);
-    this.uniforms.zenith.value.copy(k.zenith).multiplyScalar(1 - dim * 0.35);
-    this.uniforms.horizon.value.copy(k.horizon).multiplyScalar(1 - dim * 0.25);
+    const grey = new THREE.Color('#6f7780').multiplyScalar(0.3 + 0.7 * (1 - (this.night ?? 0)));
+    this.uniforms.zenith.value.copy(k.zenith).lerp(grey, rain * 0.75).multiplyScalar(1 - dim * 0.35);
+    this.uniforms.horizon.value.copy(k.horizon).lerp(grey, rain * 0.6).multiplyScalar(1 - dim * 0.25);
     this.uniforms.sunDir.value.copy(up ? dir : new THREE.Vector3(0, -1, 0));
     this.uniforms.sunCol.value.copy(k.sun);
     this.night = 1 - Math.min(1, Math.max(0, (k.sunI - 0.35) / 1.6));
     this.uniforms.stars.value = Math.max(0, this.night - 0.5) * 2;
     this.sun.color.copy(k.sun);
-    this.sun.intensity = k.sunI * (1 - dim * 0.3);
+    this.sun.intensity = k.sunI * (1 - dim * 0.3) * (1 - rain * 0.7);
     this.hemi.color.copy(k.hemiSky); this.hemi.groundColor.copy(k.hemiGround); this.hemi.intensity = k.hemiI * (1 - dim * 0.3);
     this.scene.environmentIntensity = k.env;
-    this.scene.fog.color.copy(k.horizon).multiplyScalar(1 - dim * 0.25);
-    this.scene.fog.near = 28 - dim * 10; this.scene.fog.far = 105 - dim * 45;
+    this.scene.fog.color.copy(this.uniforms.horizon.value);
+    this.scene.fog.near = 28 - dim * 10 - rain * 14; this.scene.fog.far = 105 - dim * 45 - rain * 40;
     // shadow camera follows the focus, snapped to texels so shadows don't shimmer
     const texel = 30 / this.sun.shadow.mapSize.x;
     const f = focus.clone(); f.x = Math.round(f.x / texel) * texel; f.z = Math.round(f.z / texel) * texel;

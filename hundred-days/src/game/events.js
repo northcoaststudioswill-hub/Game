@@ -10,8 +10,12 @@
  * Everything is deterministic per day, so a reload replays the same day.
  */
 import { makeRng } from '../core/rng.js';
+import { activityAt } from './schedule.js';
+import { LANTERN_DAY, LANTERN_START, LANTERN_END } from './weather.js';
 
 export const RITUAL_START = 11.75, RITUAL_END = 12.5, VIGIL_START = 19;
+
+const G_rain = (G) => !!G.weather?.raining;
 
 export class Events {
   constructor(game) {
@@ -33,12 +37,19 @@ export class Events {
   override(c, hour) {
     const day = this.game.day;
     if (day >= 100 && hour >= VIGIL_START) return 'ritual';
+    if (day === LANTERN_DAY && hour >= LANTERN_START && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
     if (this.isRitualDay(day) && hour >= RITUAL_START && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
       const curfew = 21 - (0.3 - R) * 15; // 21:00 falling to 16:30
       if (hour >= curfew && c.scheduleName !== 'nightwatch') return 'home';
+    }
+    // rain: the old and the comfortable go in; benches empty into the tavern
+    if (G_rain(this.game)) {
+      const a = activityAt(c.schedule, hour, c.offset);
+      if (['elder', 'aristocrat', 'scholar'].includes(c.arch) && c.home && /^(seat:bench|wander|social)/.test(a) && a !== 'social:tavern') return 'home';
+      if (a.startsWith('seat:bench')) return 'social:tavern';
     }
     return null;
   }

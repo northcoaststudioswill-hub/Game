@@ -113,6 +113,8 @@ export function memoryLine(c, day, names) {
     case 'wound': return ago === 0 ? 'I’m still ticking. Thanks to you.' : `You gave me a turn of your own spring ${when}. I haven’t forgotten. I won’t.`;
     case 'got': return `You brought me ${m.item} ${when}. From ${who}. It meant more than you’d think.`;
     case 'sent': return `Did ${who} get ${m.item}? ${ago === 0 ? 'Of course they did. Thank you.' : 'I knew you’d see to it.'}`;
+    case 'sat': return `I liked sitting with you ${when}. We should do it again. Not today, I’m busy being old.`;
+    case 'story': return ago <= 1 ? 'I keep thinking about what you did for me. I don’t know how to say it properly.' : null;
     default: return null;
   }
 }

@@ -48,6 +48,11 @@ export class Sound {
     const mf2 = ctx.createBiquadFilter(); mf2.type = 'peaking'; mf2.frequency.value = 900; mf2.gain.value = 6;
     this.murGain = ctx.createGain(); this.murGain.gain.value = 0;
     this.mur.connect(mf).connect(mf2).connect(this.murGain).connect(this.master);
+    // rain: high-passed noise
+    this.rainSrc = this._loop(); const rf = ctx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1400;
+    const rf2 = ctx.createBiquadFilter(); rf2.type = 'lowpass'; rf2.frequency.value = 7000;
+    this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
+    this.rainSrc.connect(rf).connect(rf2).connect(this.rainGain).connect(this.master);
     // music bus (panned per frame toward the tavern)
     this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0;
     this.musicPan = ctx.createStereoPanner();
@@ -118,7 +123,7 @@ export class Sound {
   }
 
   /** Called every frame. */
-  update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused, music }) {
+  update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused, music, rain = 0 }) {
     if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
     const c = this.ctx, now = c.currentTime;
     // Heartwell: the beat interval stretches and skips as the wind runs out
@@ -137,6 +142,7 @@ export class Sound {
     }
     // wind and murmur beds
     this.windGain.gain.setTargetAtTime(0.03 + 0.05 * night + 0.02 * Math.sin(now * 0.13), now, 0.5);
+    this.rainGain.gain.setTargetAtTime(paused ? 0 : rain * 0.16, now, 0.8);
     // music: volume and pan from the source position
     const mv = music && !paused ? Math.min(1, 0.6 / (1 + music.pos.distanceTo(listener) / 6)) * music.level : 0;
     this.musicGain.gain.setTargetAtTime(mv, now, 0.6);

@@ -171,6 +171,18 @@ export const CLIPS = {
       K(1.4, { 'upperArm_*': [-24, 0, 138], 'foreArm_*': [-24, 0, 0], 'clav_*': [0, 0, 12], head: [-12, 0, 0], hp: [0, 0, 0], hL: 'fist', hR: 'fist', face: 'joy' }),
     ],
   },
+  // a slow waltz in closed hold: down on one, rise on two and three, a sway from side to side
+  dance: {
+    kind: 'social', loop: true, dur: 2.4, keys: [
+      K(0, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [2, 0, 4], head: [-6, 8, 0], hp: [0.025, -0.03, 0], 'thigh_L': [-14, 0, 2], 'shin_L': [20, 0, 0], 'thigh_R': [6, 0, -2], 'shin_R': [6, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'out'),
+      K(0.4, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [0, 0, 1], head: [-8, 4, 0], hp: [0.01, 0.012, 0], 'thigh_L': [-4, 0, 2], 'shin_L': [4, 0, 0], 'thigh_R': [2, 0, -2], 'shin_R': [2, 0, 0], 'foot_*': [-10, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'inOut'),
+      K(0.8, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [0, 0, -1], head: [-8, 0, 0], hp: [-0.005, 0.012, 0], 'thigh_*': [-2, 0, 0], 'foot_*': [-8, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'in'),
+      K(1.2, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [2, 0, -4], head: [-6, -8, 0], hp: [-0.025, -0.03, 0], 'thigh_R': [-14, 0, -2], 'shin_R': [20, 0, 0], 'thigh_L': [6, 0, 2], 'shin_L': [6, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'out'),
+      K(1.6, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [0, 0, -1], head: [-8, -4, 0], hp: [-0.01, 0.012, 0], 'thigh_R': [-4, 0, -2], 'shin_R': [4, 0, 0], 'thigh_L': [2, 0, 2], 'shin_L': [2, 0, 0], 'foot_*': [-10, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'inOut'),
+      K(2.0, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [0, 0, 1], head: [-8, 0, 0], hp: [0.005, 0.012, 0], 'thigh_*': [-2, 0, 0], 'foot_*': [-8, 0, 0], hL: 'open', hR: 'open', face: 'joy' }, 'in'),
+      K(2.4, { 'upperArm_L': [-35, 0, 62], 'foreArm_L': [-70, 10, 0], 'upperArm_R': [-48, 0, 28], 'foreArm_R': [-62, -10, 0], spine1: [2, 0, 4], head: [-6, 8, 0], hp: [0.025, -0.03, 0], 'thigh_L': [-14, 0, 2], 'shin_L': [20, 0, 0], 'thigh_R': [6, 0, -2], 'shin_R': [6, 0, 0], hL: 'open', hR: 'open', face: 'joy' }),
+    ],
+  },
   embrace: {
     kind: 'social', dur: 3.2, keys: [
       K(0, {}),
@@ -350,7 +362,7 @@ CLIPS.standUp.keys[1] = { ...CLIPS.standUp.keys[1], s: { ...CLIPS.standUp.keys[1
 
 export const CLIP_GROUPS = {
   Locomotion: ['idle', 'walk', 'run', 'turnLeft', 'turnRight', 'stop', 'crouch', 'stumble', 'fall', 'getUp'],
-  Social: ['talk', 'listen', 'point', 'wave', 'bow', 'laugh', 'argue', 'whisper', 'cry', 'celebrate', 'embrace', 'fear'],
+  Social: ['talk', 'listen', 'point', 'wave', 'bow', 'laugh', 'argue', 'whisper', 'cry', 'celebrate', 'dance', 'embrace', 'fear'],
   'Daily life': ['sit', 'sitDown', 'standUp', 'sleep', 'recharge', 'read', 'carry', 'openDoor', 'work', 'repair', 'exchange'],
   Conflict: ['guard', 'push', 'strike', 'block', 'dodge', 'surrender', 'injured', 'collapse'],
 };
