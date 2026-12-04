@@ -331,6 +331,7 @@ function releaseShot(p) {
   sfxM('whoosh');
 }
 function startFake(p) {
+  const was = p.live;
   if (p.live === 'drib' && dribRules(p)) {
     // driving: the pump becomes a hesitation (the dribble stays alive). Standing: a real pump fake, and the ball is picked up
     const sp = Math.max(p.shot ? p.shot.sp : 0, Math.hypot(p.vx, p.vz));
@@ -342,8 +343,7 @@ function startFake(p) {
     p.live = 'dead'; floatTxt(p, 'PICKED UP', '#f2c14e');
   }
   p.st = 'fake'; p.t = 0; p.y = 0; p.fakeAt = MT.time; sfxM('whoosh');
-  let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
-  if (o && !o.user && Math.random() < clamp(0.3 + (1 - o.aiLvl) * 0.3 - nAtt(o, 'perd') * 0.22 + nAtt(p, 'iq') * 0.15, 0.08, 0.7) * (o.ai.bitAt && MT.time - o.ai.bitAt < 6 ? 0.3 : 1)) { o.ai.bitAt = MT.time; startJump(o); o.ai.react = 0.9; floatTxt(o, 'BIT ON IT', '#f2c14e'); addBrav(p, 0.06); }
+  fakeResolve(p, was);      /* (0.50) who bites is a read: footwork.js */
 }
 function euroOf(p) { const l = Math.hypot(p.x, p.z) || 1, lat = p.in.dx * (p.z / l) - p.in.dz * (p.x / l); return Math.abs(lat) > 0.55 ? Math.sign(lat) : 0; }
 function launch(p, make, pts, green, arc, kind) {
@@ -1009,7 +1009,7 @@ function aiThink(p, dt) {
         if (d < Math.max(2.4, fr * 0.92) && (laneOpen(p) || d < 2.3 || a.hold > 4)) { startFinish(p); return; }
         if (MT.clock < 2.5) { startShot(p, 'ai'); return; }
         if (d > 2.6 && d < 4.7 && !laneOpen(p) && a.mode === 'drive' && Math.random() < 0.3) { a.mode = ''; startShot(p, 'ai', true); return; }
-        if (!open && d < 7.6 && Math.random() < 0.05 + L * 0.05 + px(p, 'brav') * 0.4) { startFake(p); a.tick = 0.3; return; }
+        if (footAI(p, a, d, o, od, open, L)) return;      /* (0.50) pump the closeout, go by the man who bit */
         const three = nAtt(p, 'three'), mid = nAtt(p, 'mid');
         const sel = (p.fire ? 2 : 1) * (1 + a.hold * 0.35) * (MT.clock < 6 ? 2 : 1) * (MT.gamePt ? 1 + px(p, 'clutch') * 5 : 1);      /* the cold-blooded want the last one */
         // the look, read off the hands actually near him: a good shooter waits for a clean one, a bad decision-maker takes what is there
@@ -1085,7 +1085,7 @@ function aiThink(p, dt) {
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
     if (!onBall && h && h.team !== p.team && h.live === 'dead' && dist(m, h) < 8 && defRead(p) > 0.3) { gap = Math.min(gap, 1.0); shade = 0.06; }      /* (0.48) he picked it up: deny every pass */
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
-    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); } else p.stance = null;      /* (0.48) the stance: defense.js */
+    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); { const g2 = jabGap(p, gap); if (g2 !== gap) { const md = Math.hypot(m.x, m.z) || 1; tx += -m.x / md * (g2 - gap); tz += -m.z / md * (g2 - gap); gap = g2; } } } else p.stance = null;      /* (0.48) the stance: defense.js */
     // THE BOOK: the good ones have heard which hand you go to, and sit on it
     if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
@@ -1244,7 +1244,7 @@ function stepPlayer(p, dt) {
     case 'celeb': lock = 0; p.vx *= 0.85; p.vz *= 0.85; p.celebT = (p.celebT || 0) - dt; if (M_.phase === 'live' && p.celebT <= 0) p.st = 'free'; break;
   }
   // no double dribble: you can stop and keep dribbling, but a pump fake after dribbling picks the ball up for good
-  if (hasBall && dribRules(p)) { const push = Math.hypot(p.in.dx, p.in.dz); if (p.live === 'hold' && (push > 0.25 || p.st === 'move')) p.live = 'drib'; }
+  if (hasBall && dribRules(p)) { const push = Math.hypot(p.in.dx, p.in.dz); if (p.live === 'hold' && footHold(p, dt, push)) p.live = 'drib'; }      /* (0.50) a quick stab is a jab */
   else if (hasBall && p.live === 'hold') p.live = 'drib';
   // a defender can force a pickup: up in your chest, in front of you, while you are not getting anywhere
   if (hasBall && p.live === 'drib' && p.st === 'free' && M_.phase === 'live' && !M_.practice) {
@@ -1266,7 +1266,9 @@ function stepPlayer(p, dt) {
   if (p.bodyUp && B.holder && B.holder.team !== p.team && dist(p, B.holder) < 1.1) { p.bodyT = (p.bodyT || 0) + dt; if (p.bodyT > 3 && Math.random() < dt * 0.05) { if (foul(p, B.holder, 'hand check')) p.bodyT = 0; } }
   else p.bodyT = Math.max(0, (p.bodyT || 0) - dt * 2);
   if (hasBall) {
-    if (p.live === 'dead' && p.st === 'free') { lock = 0; const k = Math.pow(0.002, dt); p.vx *= k; p.vz *= k; }      /* feet stay put: pivot only */
+    if (p.live === 'dead' && p.st === 'free') { lock = 0; const k = Math.pow(0.002, dt); p.vx *= k; p.vz *= k; footDead(p, dt); }
+    else if (p.live === 'hold' && p.jabT > 0 && p.st === 'free') { lock = 0; p.vx *= 0.5; p.vz *= 0.5; }
+    if (p.live !== 'dead') p.pivotAt = null;      /* feet stay put: pivot only */
   }
   if (M_.phase !== 'live' && M_.phase !== 'check') lock = Math.min(lock, p.st === 'celeb' ? 0 : 0.5);
   if (M_.phase === 'check') lock = 0;
@@ -1621,7 +1623,7 @@ function animPlayer(p, dt) {
     case 'celeb': an = 'celeb'; o.style = p.y > 0.2 ? 'airflex' : (p.celebStyle || p.b.moves.celeb); if (p.pointT > 0 && p.pointAt && p.y < 0.05) { an = 'idle'; o.point = Math.atan2(p.pointAt.x - p.x, p.pointAt.z - p.z) - p.face; o.pointW = Math.min(1, p.pointT / 0.3, (1.6 - p.pointT) / 0.2); } break;      /* assisted: first he points at the passer, then his own celebration */      /* still in the air off a dunk: flex up there, then the celebration on the floor */
     default:
       if (hasBall && !p.user && p.rebT > 0 && p.speed < 1.5) { an = 'hold'; o.chin = 1; }
-      else if (hasBall && (p.live === 'hold' || p.live === 'dead')) { an = 'hold'; const jc = M_.time + p.i * 0.9, jt = jc % 2.8; if (jt < 0.55 && p.live === 'hold' && p.speed < 0.3) o.jab = Math.sin(Math.PI * jt / 0.55) * (Math.floor(jc / 2.8) % 2 ? 1 : -1); }
+      else if (hasBall && (p.live === 'hold' || p.live === 'dead')) { an = 'hold'; if (p.jabF && M_.time - p.jabF.at < 0.35) o.jab = Math.sin(Math.PI * (M_.time - p.jabF.at) / 0.35) * p.jabF.s; const jc = M_.time + p.i * 0.9, jt = jc % 2.8; if (!(p.jabF && M_.time - p.jabF.at < 0.35) && jt < 0.55 && p.live === 'hold' && p.speed < 0.3) o.jab = Math.sin(Math.PI * jt / 0.55) * (Math.floor(jc / 2.8) % 2 ? 1 : -1); }
       else if (hasBall) { an = 'dribble'; o.sp = spN; o.ph = p.runPh; o.dr = p.dribH === undefined ? 0.8 : p.dribH; o.hand = p.drib ? p.drib.hand : p.hand; o.protect = p.protect; if (p.post) { p.postPh = (p.postPh || 0) + dt * (1.6 + Math.min(1.6, Math.hypot(p.vx, p.vz)) * 1.4); o.postPh = p.postPh; o.post = 1; o.dr = Math.min(o.dr, 0.5); }
         // he is giving you room: show-off dribbles, a new one every few seconds (rock, between the legs, behind the back, yo-yo, size-up, waving him up)
         { const od = nearestOpp(p)[1]; p.swag = !p.post && p.st === 'free' && p.speed < 1.3 && M_.phase === 'live' && od > 2.3 && !M_.practice ? (SW_ => SW_[Math.floor((M_.time + p.i * 1.7) / 2.8) % SW_.length])(pk(p, 'swagpk').list || SWAGS) : null; o.swag = p.swag; o.swT = M_.time + p.i; if (p.swag && bt(p, 'showtime') && M_.net !== 'guest') addBrav(p, dt * 0.012 * bt(p, 'showtime')); } }

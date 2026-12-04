@@ -427,6 +427,15 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.50 — footwork & fakes (src/footwork.js)
+- WHO BITES is a read, not a coin: the defender's discipline (Perimeter D, IQ, level), how much he respects your shot from that spot (your Three / Mid / Close there; a non-shooter gets NOT BUYING IT), how hard he is running at you (a hot closeout bites more and FLEW BY carries him past), how close he is (nothing past ~2.3 m), and how many you have shown (x0.55 each; SEEN IT). Sold from triple threat x1.1, a dead-ball pump x0.8, late clock +0.15. User defenders decide for themselves.
+- UP FAKE, GONE: a man who bit, and you go by him within ~1 s (a drive from triple threat, or the AI going by), can't recover (slowed 0.75 s).
+- THE JAB: from triple threat (user, holding it), a stick tap under 0.14 s is a jab, not a dribble. A defender who fears your first step (Handle, Speed, Accel against his Speed, Perimeter D) slides back and gives ~0.4 m for a second (GAVE GROUND); repeated jabs lose it. Holding the stick, or sprint, still starts the dribble (now 0.14 s later).
+- THE PIVOT: a dead ball can move about 1.2 m/s within 0.45 m of where it was picked up (it used to be frozen, facing only).
+- STEP THROUGH: dead ball, you just faked, he bit and is still up within ~1.9 m: push toward the rim and it is a hop into a finish (inside 4.5 m) or a jumper.
+- AI: a shooter pumps a man flying at him at the arc; once one bites it drives. The old random fake is now rarer and mostly for shooters. (The AI has no triple threat, so it doesn't jab.)
+- Not in arcade for the AI pump. Tests: foot50.mjs (11 checks).
+
 ## 0.49 — rebounding depth (src/rebound.js)
 - READ THE MISS: while the shot is up, a good rebounder (Rebounding, IQ, level) reads it off the shooter's hand. Short (front rim) comes back out toward the shooter, long (back iron) goes over to the far side and low, an about-right miss spreads out in front of the rim, and all of it is longer off longer shots. The spots are fitted to 90 real misses from the wing; the read spot is about 0.6 m nearer where misses come down than the old spot. A bad rebounder just goes to the front of the rim like before.
 - THE LONG ONE: on a three, the best-reading teammate who isn't chasing hangs at the long-rebound spot (about 4.6 m out on the shooter's side).

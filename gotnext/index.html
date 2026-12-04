@@ -262,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.49.0';
+const VERSION = '0.50.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3395,6 +3395,7 @@ function releaseShot(p) {
   sfxM('whoosh');
 }
 function startFake(p) {
+  const was = p.live;
   if (p.live === 'drib' && dribRules(p)) {
     // driving: the pump becomes a hesitation (the dribble stays alive). Standing: a real pump fake, and the ball is picked up
     const sp = Math.max(p.shot ? p.shot.sp : 0, Math.hypot(p.vx, p.vz));
@@ -3406,8 +3407,7 @@ function startFake(p) {
     p.live = 'dead'; floatTxt(p, 'PICKED UP', '#f2c14e');
   }
   p.st = 'fake'; p.t = 0; p.y = 0; p.fakeAt = MT.time; sfxM('whoosh');
-  let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
-  if (o && !o.user && Math.random() < clamp(0.3 + (1 - o.aiLvl) * 0.3 - nAtt(o, 'perd') * 0.22 + nAtt(p, 'iq') * 0.15, 0.08, 0.7) * (o.ai.bitAt && MT.time - o.ai.bitAt < 6 ? 0.3 : 1)) { o.ai.bitAt = MT.time; startJump(o); o.ai.react = 0.9; floatTxt(o, 'BIT ON IT', '#f2c14e'); addBrav(p, 0.06); }
+  fakeResolve(p, was);      /* (0.50) who bites is a read: footwork.js */
 }
 function euroOf(p) { const l = Math.hypot(p.x, p.z) || 1, lat = p.in.dx * (p.z / l) - p.in.dz * (p.x / l); return Math.abs(lat) > 0.55 ? Math.sign(lat) : 0; }
 function launch(p, make, pts, green, arc, kind) {
@@ -4073,7 +4073,7 @@ function aiThink(p, dt) {
         if (d < Math.max(2.4, fr * 0.92) && (laneOpen(p) || d < 2.3 || a.hold > 4)) { startFinish(p); return; }
         if (MT.clock < 2.5) { startShot(p, 'ai'); return; }
         if (d > 2.6 && d < 4.7 && !laneOpen(p) && a.mode === 'drive' && Math.random() < 0.3) { a.mode = ''; startShot(p, 'ai', true); return; }
-        if (!open && d < 7.6 && Math.random() < 0.05 + L * 0.05 + px(p, 'brav') * 0.4) { startFake(p); a.tick = 0.3; return; }
+        if (footAI(p, a, d, o, od, open, L)) return;      /* (0.50) pump the closeout, go by the man who bit */
         const three = nAtt(p, 'three'), mid = nAtt(p, 'mid');
         const sel = (p.fire ? 2 : 1) * (1 + a.hold * 0.35) * (MT.clock < 6 ? 2 : 1) * (MT.gamePt ? 1 + px(p, 'clutch') * 5 : 1);      /* the cold-blooded want the last one */
         // the look, read off the hands actually near him: a good shooter waits for a clean one, a bad decision-maker takes what is there
@@ -4149,7 +4149,7 @@ function aiThink(p, dt) {
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
     if (!onBall && h && h.team !== p.team && h.live === 'dead' && dist(m, h) < 8 && defRead(p) > 0.3) { gap = Math.min(gap, 1.0); shade = 0.06; }      /* (0.48) he picked it up: deny every pass */
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
-    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); } else p.stance = null;      /* (0.48) the stance: defense.js */
+    if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); { const g2 = jabGap(p, gap); if (g2 !== gap) { const md = Math.hypot(m.x, m.z) || 1; tx += -m.x / md * (g2 - gap); tz += -m.z / md * (g2 - gap); gap = g2; } } } else p.stance = null;      /* (0.48) the stance: defense.js */
     // THE BOOK: the good ones have heard which hand you go to, and sit on it
     if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
@@ -4308,7 +4308,7 @@ function stepPlayer(p, dt) {
     case 'celeb': lock = 0; p.vx *= 0.85; p.vz *= 0.85; p.celebT = (p.celebT || 0) - dt; if (M_.phase === 'live' && p.celebT <= 0) p.st = 'free'; break;
   }
   // no double dribble: you can stop and keep dribbling, but a pump fake after dribbling picks the ball up for good
-  if (hasBall && dribRules(p)) { const push = Math.hypot(p.in.dx, p.in.dz); if (p.live === 'hold' && (push > 0.25 || p.st === 'move')) p.live = 'drib'; }
+  if (hasBall && dribRules(p)) { const push = Math.hypot(p.in.dx, p.in.dz); if (p.live === 'hold' && footHold(p, dt, push)) p.live = 'drib'; }      /* (0.50) a quick stab is a jab */
   else if (hasBall && p.live === 'hold') p.live = 'drib';
   // a defender can force a pickup: up in your chest, in front of you, while you are not getting anywhere
   if (hasBall && p.live === 'drib' && p.st === 'free' && M_.phase === 'live' && !M_.practice) {
@@ -4330,7 +4330,9 @@ function stepPlayer(p, dt) {
   if (p.bodyUp && B.holder && B.holder.team !== p.team && dist(p, B.holder) < 1.1) { p.bodyT = (p.bodyT || 0) + dt; if (p.bodyT > 3 && Math.random() < dt * 0.05) { if (foul(p, B.holder, 'hand check')) p.bodyT = 0; } }
   else p.bodyT = Math.max(0, (p.bodyT || 0) - dt * 2);
   if (hasBall) {
-    if (p.live === 'dead' && p.st === 'free') { lock = 0; const k = Math.pow(0.002, dt); p.vx *= k; p.vz *= k; }      /* feet stay put: pivot only */
+    if (p.live === 'dead' && p.st === 'free') { lock = 0; const k = Math.pow(0.002, dt); p.vx *= k; p.vz *= k; footDead(p, dt); }
+    else if (p.live === 'hold' && p.jabT > 0 && p.st === 'free') { lock = 0; p.vx *= 0.5; p.vz *= 0.5; }
+    if (p.live !== 'dead') p.pivotAt = null;      /* feet stay put: pivot only */
   }
   if (M_.phase !== 'live' && M_.phase !== 'check') lock = Math.min(lock, p.st === 'celeb' ? 0 : 0.5);
   if (M_.phase === 'check') lock = 0;
@@ -4685,7 +4687,7 @@ function animPlayer(p, dt) {
     case 'celeb': an = 'celeb'; o.style = p.y > 0.2 ? 'airflex' : (p.celebStyle || p.b.moves.celeb); if (p.pointT > 0 && p.pointAt && p.y < 0.05) { an = 'idle'; o.point = Math.atan2(p.pointAt.x - p.x, p.pointAt.z - p.z) - p.face; o.pointW = Math.min(1, p.pointT / 0.3, (1.6 - p.pointT) / 0.2); } break;      /* assisted: first he points at the passer, then his own celebration */      /* still in the air off a dunk: flex up there, then the celebration on the floor */
     default:
       if (hasBall && !p.user && p.rebT > 0 && p.speed < 1.5) { an = 'hold'; o.chin = 1; }
-      else if (hasBall && (p.live === 'hold' || p.live === 'dead')) { an = 'hold'; const jc = M_.time + p.i * 0.9, jt = jc % 2.8; if (jt < 0.55 && p.live === 'hold' && p.speed < 0.3) o.jab = Math.sin(Math.PI * jt / 0.55) * (Math.floor(jc / 2.8) % 2 ? 1 : -1); }
+      else if (hasBall && (p.live === 'hold' || p.live === 'dead')) { an = 'hold'; if (p.jabF && M_.time - p.jabF.at < 0.35) o.jab = Math.sin(Math.PI * (M_.time - p.jabF.at) / 0.35) * p.jabF.s; const jc = M_.time + p.i * 0.9, jt = jc % 2.8; if (!(p.jabF && M_.time - p.jabF.at < 0.35) && jt < 0.55 && p.live === 'hold' && p.speed < 0.3) o.jab = Math.sin(Math.PI * jt / 0.55) * (Math.floor(jc / 2.8) % 2 ? 1 : -1); }
       else if (hasBall) { an = 'dribble'; o.sp = spN; o.ph = p.runPh; o.dr = p.dribH === undefined ? 0.8 : p.dribH; o.hand = p.drib ? p.drib.hand : p.hand; o.protect = p.protect; if (p.post) { p.postPh = (p.postPh || 0) + dt * (1.6 + Math.min(1.6, Math.hypot(p.vx, p.vz)) * 1.4); o.postPh = p.postPh; o.post = 1; o.dr = Math.min(o.dr, 0.5); }
         // he is giving you room: show-off dribbles, a new one every few seconds (rock, between the legs, behind the back, yo-yo, size-up, waving him up)
         { const od = nearestOpp(p)[1]; p.swag = !p.post && p.st === 'free' && p.speed < 1.3 && M_.phase === 'live' && od > 2.3 && !M_.practice ? (SW_ => SW_[Math.floor((M_.time + p.i * 1.7) / 2.8) % SW_.length])(pk(p, 'swagpk').list || SWAGS) : null; o.swag = p.swag; o.swT = M_.time + p.i; if (p.swag && bt(p, 'showtime') && M_.net !== 'guest') addBrav(p, dt * 0.012 * bt(p, 'showtime')); } }
@@ -5290,6 +5292,105 @@ function rebAlive(best) {
 }
 // how well timed his jump is when he gets there: high in it beats on the way up or down
 function rebJump(p) { return p.st === 'jump' ? 0.12 + 0.3 * clamp(p.y / 0.55, 0, 1) : 0; }
+// ---------- footwork & fakes (0.50) ----------
+// Who bites on a fake is a read, not a coin: the defender's discipline, how much he respects your shot from there, how hard
+// he is running at you, how close he is, and how many times you have shown it already. Off the fake: the jab, the pivot and
+// the step-through.
+const FOOT = { jabT: 0.14, pivotR: 0.45, pivotV: 1.2 };
+function fakeRating(p) { const d = dHoop(p); return beyondArc(p.x, p.z) ? 'three' : d > 2.6 ? 'mid' : 'close'; }
+// the chance he leaves his feet. Also says why not, so the game can show it
+function fakeBite(p, o, od, was) {
+  if (!o || o.user) return { ch: 0 };
+  if (od > 2.3) return { ch: 0, why: 'far' };
+  const r = nAtt(p, fakeRating(p)), resp = clamp(0.3 + r * 1.3, 0.25, 1.25);      /* nobody jumps at a fake from a man who can't shoot it */
+  const run = ((o.vx || 0) * (p.x - o.x) + (o.vz || 0) * (p.z - o.z)) / (od || 1);
+  const disc = 0.3 + (1 - (o.aiLvl || 0.5)) * 0.3 - nAtt(o, 'perd') * 0.22 - (att(o, 'iq') - 60) * 0.004;
+  let ch = disc + nAtt(p, 'iq') * 0.15 + (run > 1.6 ? clamp((run - 1.6) * 0.14, 0, 0.3) : 0);      /* flying at you, he can't stop */
+  ch *= resp * clamp((2.3 - od) / 0.7, 0, 1);
+  ch *= Math.pow(0.55, p.fakeN || 0);      /* the second one in a row, he has seen it */
+  if (o.ai && o.ai.bitAt && MT.time - o.ai.bitAt < 6) ch *= 0.4;
+  ch *= was === 'hold' ? 1.1 : was === 'dead' ? 0.8 : 1;      /* triple threat sells it; a dead ball, he knows you can't go */
+  if (MT.clock < 3) ch += 0.15;
+  return { ch: clamp(ch, 0.02, 0.8), run, r, why: r < 0.22 ? 'nonshooter' : (p.fakeN || 0) >= 2 ? 'seen' : '' };
+}
+function fakeResolve(p, was) {
+  p.fakeN = (MT.time - (p.fakeLast || -9) < 5 ? (p.fakeN || 0) + 1 : 0); p.fakeLast = MT.time; p.fakeWas = was;
+  let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
+  if (!o || o.user) return null;
+  const b = fakeBite(p, o, od, was);
+  if (Math.random() < b.ch) {
+    o.ai.bitAt = MT.time; o.ai.bitBy = p; startJump(o); o.ai.react = 0.9;
+    floatTxt(o, b.run > 2.2 ? 'FLEW BY' : 'BIT ON IT', '#f2c14e'); addBrav(p, 0.06);
+    if (b.run > 2.2 && o.lunge) { o.lunge[0] *= 1.35; o.lunge[1] *= 1.35; }      /* the closeout carries him past */
+    return o;
+  }
+  if (p.user && od < 1.8 && b.why && b.why !== 'far') floatTxt(o, b.why === 'nonshooter' ? 'NOT BUYING IT' : 'SEEN IT', '#7de3ff');
+  return null;
+}
+// a defender who bit on p's fake, still recovering
+function fakeVictim(p, win) { for (const o of MT.P) if (o.team !== p.team && o.ai && o.ai.bitBy === p && MT.time - (o.ai.bitAt || -9) < (win || 1.0) && dist(o, p) < 2.6) return o; return null; }
+// he left his feet, you went by him: no recovering from that
+function fakeBurn(p) {
+  const o = fakeVictim(p, 1.1); if (!o || o.ai.burnt === o.ai.bitAt) return;
+  o.ai.burnt = o.ai.bitAt; o.slowT = Math.max(o.slowT || 0, 0.75); floatTxt(p, 'UP FAKE, GONE', '#3dffa0'); addBrav(p, 0.05);
+}
+// ---------- the jab step (triple threat) ----------
+// a quick stab of the stick from triple threat is a jab, not a dribble. A man who fears your first step gives ground
+function footHold(p, dt, push) {
+  if (!p.user) return push > 0.25 || p.st === 'move';
+  if (p.st === 'move' || p.in.sprint && push > 0.25) { p.jabT = 0; fakeBurn(p); return true; }
+  if (push > 0.25) { p.jabT = (p.jabT || 0) + dt; p.jabDx = p.in.dx; p.jabDz = p.in.dz; if (p.jabT > FOOT.jabT) { p.jabT = 0; fakeBurn(p); return true; } return false; }
+  if (p.jabT > 0) { const t = p.jabT; p.jabT = 0; if (t > 0.02 && p.st === 'free') doJab(p, p.jabDx, p.jabDz); }
+  return false;
+}
+function jabGive(p, o) {
+  // the threat of the drive: his first step against the defender's feet
+  const thr = (nAtt(p, 'handle') + nAtt(p, 'speed') + nAtt(p, 'accel')) / 3 - (nAtt(o, 'speed') + nAtt(o, 'perd')) / 2 * 0.8;
+  return clamp(0.45 + thr * 1.2 + (1 - (o.aiLvl || 0.5)) * 0.15, 0.05, 0.9) * Math.pow(0.6, p.jabN || 0);
+}
+function doJab(p, dx, dz) {
+  const fx = Math.sin(p.face), fz = Math.cos(p.face), l = Math.hypot(dx, dz) || 1;
+  p.jabF = { at: MT.time, s: Math.sign((dx * -fz + dz * fx) / l) || 1 }; sfxM('step');
+  p.jabN = MT.time - (p.jabLast || -9) < 4 ? (p.jabN || 0) + 1 : 0; p.jabLast = MT.time;
+  const [o, od] = nearestOpp(p); if (!o || od > 2.2 || o.st !== 'free') return;
+  if (o.user) { o.jabSeen = MT.time; return; }
+  if (Math.random() < jabGive(p, o)) {
+    const ax = o.x - p.x, az = o.z - p.z, al = Math.hypot(ax, az) || 1; o.vx += ax / al * 1.5; o.vz += az / al * 1.5;
+    o.jabGive = { t: MT.time + 1.0, g: 0.4 }; floatTxt(o, 'GAVE GROUND', '#f2c14e'); addBrav(p, 0.03);
+  } else if (p.jabN >= 1) floatTxt(o, 'NOT BUYING IT', '#7de3ff');
+}
+// on-ball gap: a man who just gave ground stays off you for a second
+function jabGap(o, gap) { return o.jabGive && MT.time < o.jabGive.t ? gap + o.jabGive.g : gap; }
+// ---------- the pivot and the step-through (dead ball) ----------
+// picked up, the pivot foot stays down but the other one can step: a little room to work, around where you stopped
+function footDead(p, dt) {
+  if (!p.pivotAt) p.pivotAt = { x: p.x, z: p.z };
+  const push = Math.hypot(p.in.dx, p.in.dz);
+  // the step-through: he bit on the fake and is still up, step past him toward the rim
+  if (push > 0.6 && p.fakeAt !== undefined && MT.time - p.fakeAt < 1.1 && p.st === 'free') {
+    const o = fakeVictim(p, 1.2), d = dHoop(p) || 1, tw = (p.in.dx * -p.x + p.in.dz * -p.z) / (push * d);
+    if (o && (o.y > 0.05 || o.st === 'jump') && dist(o, p) < 1.9 && tw > 0.4 && d < 7) {
+      p.vx = p.in.dx / push * 1.5; p.vz = p.in.dz / push * 1.5;
+      if (startHop(p, d < 4.5 ? 'finish' : 'shot', 'btn')) { floatTxt(p, 'STEP THROUGH', '#3dffa0'); o.ai.burnt = o.ai.bitAt; o.slowT = Math.max(o.slowT || 0, 0.5); return; }
+    }
+  }
+  if (!p.user || push < 0.3) return;
+  const v = FOOT.pivotV * Math.min(1, push); let nx = p.x + p.in.dx / push * v * dt, nz = p.z + p.in.dz / push * v * dt;
+  const ox = nx - p.pivotAt.x, oz = nz - p.pivotAt.z, ol = Math.hypot(ox, oz);
+  if (ol > FOOT.pivotR) { nx = p.pivotAt.x + ox / ol * FOOT.pivotR; nz = p.pivotAt.z + oz / ol * FOOT.pivotR; }
+  p.vx = (nx - p.x) / dt; p.vz = (nz - p.z) / dt;
+}
+// ---------- the AI ----------
+// a shooter pumps a man flying at him; then goes by the one who bit
+function footAI(p, a, d, o, od, open, L) {
+  const v = fakeVictim(p, 0.9);
+  if (v && p.live !== 'dead' && a.mode !== 'drive' && d > 2.4) { a.mode = 'drive'; fakeBurn(p); aiGo(p, 0, 0.6, true); a.tick = 0.4; return true; }
+  if (!o || open || d > 7.6 || MT.arcade) return false;
+  const run = ((o.vx || 0) * (p.x - o.x) + (o.vz || 0) * (p.z - o.z)) / (od || 1), r = nAtt(p, fakeRating(p));
+  if (run > 1.8 && od < 2.3 && od > 0.8 && r > 0.4 && Math.random() < (0.25 + L * 0.35) * (MT.time - (p.fakeLast || -9) < 4 ? 0.2 : 1)) { startFake(p); a.tick = 0.3; return true; }
+  if (Math.random() < (0.02 + L * 0.02 + px(p, 'brav') * 0.2) * (r > 0.3 ? 1 : 0.4)) { startFake(p); a.tick = 0.3; return true; }
+  return false;
+}
 // GOT NEXT — 0.32: trash talk, celebrations for the moment, and street smarts you earn by doing the thing.
 'use strict';
 // ---------- trash talk ----------
@@ -7918,6 +8019,7 @@ HOWTO.push(
   { t: 'Street smarts by doing', b: 'Every smart has a bar that fills from its own thing in games (Ankle Breaker: ankles; No Fly Zone: blocks; Leave Him Open: open threes...). Fill it and the next tier is yours, if the attribute backs it up. Smarts points still buy one straight away.' },
   { t: 'THE BOOK', b: 'By THE LAB. Career and averages by mode, highs, a game log, your shot chart, tendencies on both ends and a scouting report. Defenders read it: drive one way most of the time and the good ones sit on that hand.' },
   { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
+  { t: 'Fakes and footwork', b: 'Tap shoot for a pump fake. Whether he bites is a read: a man flying at you bites, a disciplined one stays down, nobody jumps at a fake from a man who cannot shoot it from there, and the second one in a row he has seen. From triple threat, a quick tap of the stick is a JAB: a man who fears your first step gives ground. He bit? Go right by him (UP FAKE, GONE). Picked up your dribble? You can still pivot a step around your spot, and if he left his feet, push toward the rim to STEP THROUGH.' },
   { t: 'Rebounding', b: 'Good rebounders read the miss off the shooter\'s hand: short comes back out, long goes over to the far side, and long shots make long rebounds. Jump so you are high when it gets there. A stronger man right on you can rip a board off your hands, and up in traffic on the offensive glass you can tap it to yourself to keep it alive. Hold LT / Q on a shot to box out.' },
   { t: 'How they guard you', b: 'Good defenders read you. Can shoot it? They get UP ON YOU. Can\'t, or you\'re quicker than them? They GIVE YOU ROOM and dare you to shoot. Pick up your dribble and it is DEAD: they swarm you and deny every pass. They also force you: on the wing to the sideline, in the middle to your weak hand. Rookie courts hardly do any of it; Kings Court does all of it.' },
   { t: 'Passes', b: 'The pass picks itself from the look: over the top to a fronted post man, a bounce under a man with his hands up, a skip side to side over the help, overhead for long ones. A man over his reach cannot pick it. Good passers throw NO LOOKs past a man sitting on the lane. A lob to a cutter has to be on time; better passers (and a cutter who called for it) get it there.' },
