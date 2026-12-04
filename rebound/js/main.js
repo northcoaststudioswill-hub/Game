@@ -18,6 +18,7 @@ import { UINav } from './uinav.js';
 import { CityMap } from './map.js';
 import { Goals, GOALS } from './goals.js';
 import { Replay } from './replay.js';
+import { Gaps } from './gaps.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
@@ -60,6 +61,7 @@ class Game {
     this.missions = new Missions(this);
     this.playground = new Playground(this);
     this.goals = new Goals(this);
+    this.gaps = new Gaps(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -300,7 +302,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -311,7 +313,7 @@ class Game {
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -441,7 +443,7 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
-    if (name === 'goals') this.goals.render();
+    if (name === 'goals') { this.goals.render(); this.gaps.render(); }
     if (name === 'map') requestAnimationFrame(() => this.map.open());
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
@@ -518,6 +520,7 @@ class Game {
     if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null);
     this.prompts.length = 0;
     p.update(dt);
+    this.gaps.update();
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);
     this.playground.update(dt);

@@ -1,0 +1,42 @@
+// Gaps: ride real approaches with the pad for the jump gaps; check rail-transfer pairing directly.
+const g=game,P=g.player,G=g.gaps,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+G.found={};
+// ride along yaw at speed, ollie when pred(pos) says so (hold A for height), then wait to land
+const attempt=(id,x,y,z,yaw,sp,popWhen,extra={})=>{
+  T.place(x,y,z,yaw,'board',[Math.sin(yaw)*sp,0,Math.cos(yaw)*sp]); P.state='ground'; g.combo.reset(); G.prev='ground'; G.take=null;
+  let popped=false, landed=null, path=[];
+  for(let i=0;i<240;i++){
+    if(!popped && popWhen(P.pos)){ T.set('A',true); popped=true; }
+    fr({ly:-1, rt: extra.push?1:0}); if (popped && P.state==='air' && i%2==0) {} 
+    if (popped && (P.vel.y<0 || extra.tap)) T.set('A',false);
+    if (i%20==0) path.push(P.state[0]+P.pos.y.toFixed(1));
+    if (popped && P.state!=='air' && P.state!=='ground' || (popped && i>10 && P.state==='ground' && G.prev==='ground' && !G.take && landed===null && P.airT>0)) {}
+    if (G.found[id]) { landed='found'; break; }
+  }
+  T.set('A',false); run(30,{});
+  ok(!!G.found[id], `${id}: ${G.found[id]?'landed':'missed'} (${path.join(' ')}) combo ${g.combo.list.join(',')}`);
+};
+attempt('stairs', 0,1.65,-31, 0, 10, p=>p.z>-26.2);
+attempt('bridge', 0,0.05,-70, Math.PI/2, 9, p=>p.x>2.8);
+attempt('plunge', 7,0.05,-55, Math.PI, 11, p=>p.z<-61.7);
+attempt('kicker', -48,-3.95,-70, Math.PI/2, 13, p=>false);
+attempt('funbox', 23,0.05,0, Math.PI/2, 7, p=>p.x>30.4, {tap:true});
+attempt('fbdeck', 23,0.05,0, Math.PI/2, 12, p=>p.x>30.2);
+attempt('deck', 46.2,2.85,0, -Math.PI/2, 9, p=>p.x<44.4);
+attempt('alley1', -34,9.4,-43, Math.PI/2, 12, p=>p.x>-26.6);
+attempt('alley3', 15,8.4,-43, Math.PI/2, 12, p=>p.x>21.6);
+attempt('mezz', -80,5.05,-23.5, 0, 8, p=>p.z>-19.9);
+// rail transfers (pairing logic): Fence Rail -> Canal Lip, wrong pairs don't count, same rail doesn't count
+const before=G.count;
+G.check({x:20,y:0.9,z:-61.4,rail:'Fence Rail'},{x:22,y:0.05,z:-62,rail:'Canal Lip'},'grind');
+ok(G.found.fence, 'Fence Rail to Canal Lip counts as Fence Hop');
+G.check({x:20,y:0.9,z:-61.4,rail:'Fence Rail'},{x:30,y:0.9,z:-61.4,rail:'Fence Rail'},'grind');
+G.check({x:0,y:1,z:-25,rail:'Handrail'},{x:-62,y:-3.3,z:-67,rail:'Ledge'},'grind');
+ok(G.count===before+1, 'same-rail hops and far-apart name matches are not gaps');
+G.check({x:0,y:2,z:-25,rail:'Handrail'},{x:-6,y:1.66,z:-26,rail:'Ledge'},'grind');
+ok(G.found.handrail, 'Handrail to terrace Ledge counts');
+out.push('robot top y '+G.robotTop);
+g.gaps.render?.();
+out.push('found '+G.count+'/'+18);
+return out;
