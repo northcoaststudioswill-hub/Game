@@ -382,3 +382,12 @@ A test now plays all 100 days like a real person would (talks to whoever's aroun
 - **Bug sweep.** A test walks every scene and uses every object at different days and hours (over 2,000 interactions per hero). No errors.
 
 The dev menu has a new THE WEEK group, and a festival with the fireworks funded.
+
+## Split-screen Q&A
+
+A dedicated two-player test drives both halves with their own keys (Will on WASD + F/Z, Erin on the arrows + L/Enter) and checks the shared experience: shared money, hearts and Street Fund; each player opening menus on their own half while the other keeps moving; weekly hosts, Sunday pancakes, Friday at the lot and Seep sightings triggered by either player; story chapters and their choices started and answered by Erin; the dev gallery restoring both players. Fixes from it:
+- **Button hints per player.** Each half now shows that player's own buttons (Erin on the arrow keys sees L / K / J / U, a controller player sees A / B / X / Y), instead of whatever device was pressed last.
+- **After a cutscene, the next thing goes to whoever started it.** A choice at the end of a story chapter Erin started used to pop up on Will's half, where Erin couldn't answer it.
+- **Place-based events check both players.** Sunday pancakes, Friday at the lot, and the Seep sightings used to only notice Will's position. The hat sighting message goes to the half of whoever saw it.
+- **Neighbors move for both players.** When Erin was in a different place from Will, the neighbors around her stood frozen.
+- Street Fund props are solid, and the big fountain is a little smaller so it doesn't block the plaza.

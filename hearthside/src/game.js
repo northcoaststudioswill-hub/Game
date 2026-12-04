@@ -199,7 +199,10 @@ function moveVec(){if(coop&&moveOverride)return moveOverride;let x=(src.kb.right
  if(stick.x||stick.y){x=stick.x;y=stick.y}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y,l:Math.min(1,l)};}
 const GLYPH={kb:{a:'Z',b:'X',x:'C',y:'V',menu:'ESC',pocket:'I',up:'UP',down:'DOWN'},pad:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'VIEW',up:'UP',down:'DOWN'},touch:{a:'A',b:'B',x:'X',y:'Y',menu:'MENU',pocket:'PHONE',up:'UP',down:'DOWN'}};
 const BCOL={a:'#3aa858',b:'#e23b5e',x:'#2f7fd0',y:'#e8b820'};
-const gl=a=>GLYPH[device][a];
+GLYPH.kb1=Object.assign({},GLYPH.kb,{pocket:'TAB'});GLYPH.kb2={a:'L',b:'K',x:'J',y:'U',menu:'P',pocket:'O',up:'UP',down:'DOWN'};
+/* split screen: each half shows its own player's buttons (the arrow-keys player is not told to press Z) */
+const glDev=()=>{if(typeof coop==='undefined'||!coop||typeof cut!=='undefined'&&cut)return device;const d=act===1?coop.d2:coop.d1;return d==='touch'?'touch':d.startsWith('pad')?'pad':d};
+const gl=a=>(GLYPH[glDev()]||GLYPH[device])[a];
 function btnTag(a,x,y){const s=gl(a),w=Math.max(9,tw(s,1)+5);r('#181020',x-1,y-1,w+2,11);r(BCOL[a]||'#3a3050',x,y,w,9);text(s,x+3,y-1,1,a==='y'?'#2a2238':'#ffffff',null);return w+3;}
 function prompt(parts,x,y){let cx=x;for(const [a,l] of parts){cx+=btnTag(a,cx,y);if(l){text(l,cx,y-1,1,'#fff8e0');cx+=tw(l,1)+8}}return cx-x;}
 function promptW(parts){let w=0;for(const [a,l] of parts)w+=Math.max(9,tw(gl(a),1)+5)+3+(l?tw(l,1)+8:0);return w;}

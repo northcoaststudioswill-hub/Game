@@ -79,7 +79,7 @@ function coopUpdate(dt){
   if(i){if(!menu)toasts.forEach(t=>t.t-=dt);toasts=toasts.filter(t=>t.t>0).slice(-3)}
   if(fadeTo){fade+=dt*6;if(fade>=1)doGo()}else{if(fade>0)fade=Math.max(0,fade-dt*3);if(menu)updateMenu(dt);else if(talk)updateTalk(dt);else playerTick(dt)}
   if(!coop||!PLAYERS||state!=='play')return;if(ko||job||cut||ft)break}
- swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);hook('tick',dt);if(cut||ft||ko||job)return;louieAway=louieLeadWho()==='ERIN';if(!louieAway){const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt);if(louieAway){louieAway=false;swapTo(1);useView(VIEWS.p2);{const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt,dogs[0]);swapTo(0);useView(VIEWS.p1)}updateBuds(dt);updateNPCs(dt);if(ball)updateBall(dt);}
+ swapTo(0);useView(VIEWS.p1);tickClips(dt);achTick(dt);zoomTick(dt);hook('tick',dt);if(cut||ft||ko||job)return;louieAway=louieLeadWho()==='ERIN';if(!louieAway){const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt);if(louieAway){louieAway=false;swapTo(1);useView(VIEWS.p2);{const L=dogs[0];if(L.scene!==P.scene&&!L.stay){L.scene=P.scene;L.x=P.x-1;L.z=P.z+.6}}updateDogs(dt,dogs[0]);swapTo(0);useView(VIEWS.p1)}updateBuds(dt);updateNPCs(dt);if(PLAYERS[1].P.scene!==P.scene){swapTo(1);updateNPCs(dt);swapTo(0)}if(ball)updateBall(dt);}
 
 /* ---------- drawing the split: each half is a whole small screen for that player ---------- */
 function drawSplit(dt){const BW=W,BH=H,vert=BH>=240;rq.half=0;

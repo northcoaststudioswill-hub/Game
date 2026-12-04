@@ -37,7 +37,7 @@ function fundIt(p){S.shek-=p.c;fundI()[p.k]=S.day;S.stats.fund=(S.stats.fund||0)
  toast('YOU FUNDED THE '+p.n+'. THE STREET WILL SEE IT TOMORROW.');later(()=>{chatPost(p.who,p.l);S.unread=(S.unread||0)+1},3200)}
 /* things are built overnight */
 const fundUp=k=>{const d=S&&S.fund&&S.fund[k];return !!d&&S.day>d};
-const FB=[[POND[0]+4.4,POND[1]-1.6],[POND[0]+4.4,POND[1]+1.6]],DOGF=[29.8,5.2],BIGF=[LANTERN[0],LANTERN[1]+7.4],BIRDS=[POND[0]+5.6,POND[1]+4.8];
+const FB=[[POND[0]+4.4,POND[1]-1.6],[POND[0]+4.4,POND[1]+1.6]],DOGF=[29.8,5.2],BIGF=[LANTERN[0],LANTERN[1]+7],BIRDS=[POND[0]+5.6,POND[1]+4.8];
 function fundBench(x,z){c3Push();c3T(x,0,z);c3RY(Math.PI/2);c3Box(-.8,.38,-.22,.8,.46,.22,'#9a6a3a','#c8945a');c3Box(-.8,.46,.16,.8,.9,.24,'#9a6a3a','#c8945a');c3Box(-.74,0,-.2,-.64,.38,.2,'#3a3a44');c3Box(.64,0,-.2,.74,.38,.2,'#3a3a44');c3Pop()}
 function fundArch(x,flip){const z0=-.6,z1=4.4;c3Box(x-.15,0,z0-.15,x+.15,3.4,z0+.15,'#6a4a30','#9a7050');c3Box(x-.15,0,z1-.15,x+.15,3.4,z1+.15,'#6a4a30','#9a7050');
  c3Box(x-.12,2.7,z0,x+.12,3.3,z1,'#2a5a3a','#3a8a5a');for(let i=0;i<10;i++){const z=z0+.5+i*.4;c3Box(x+(flip?.13:-.15),2.88,z-.12,x+(flip?.15:-.13),3.12,z+.12,'#f8f0d0')}c3Glow(x,3.4,z0,.3,'#f8c060',.5);c3Glow(x,3.4,z1,.3,'#f8c060',.5)}
@@ -45,8 +45,8 @@ function fundLights(){const L=LANTERN,n=8,nt=nightF(hour());for(let i=0;i<n;i++)
   for(let j=1;j<6;j++){const k=j/6,x=L[0]+(px-L[0])*k,z=L[1]+(pz-L[1])*k,y=3.6+(2.6-3.6)*k-Math.sin(k*Math.PI)*.5;c3Box(x-.08,y-.08,z-.08,x+.08,y+.08,z+.08,['#f8d060','#f88060','#80c8f8','#a0f080'][(i+j)%4]);if(nt>.3)c3Glow(x,y,z,.22,['#f8d060','#f88060','#80c8f8','#a0f080'][(i+j)%4],.55*nt)}}}
 function fundDogF(){const [x,z]=DOGF;c3Box(x-.5,0,z-.5,x+.5,.3,z+.5,'#9098a8','#c0c8d8');c3Box(x-.4,.25,z-.4,x+.4,.32,z+.4,'#58a8e8','#a0d8ff',.8);c3Box(x-.08,.3,z-.08,x+.08,.8,z+.08,'#9098a8');
  const b=(time*3)%1;c3Box(x-.04,.8,z-.04,x+.04,.9+b*.2,z+.04,'#a0d8ff','#ffffff',.7);c3Box(x-.3,.6,z+.45,x+.3,.75,z+.5,'#f8f0d0')}
-function fundBigF(){const [x,z]=BIGF;c3Push();c3T(x,0,z);c3Cyl(14,2,2,0,.5,'#a8a8b0','#d0d0d8');c3Cyl(14,1.8,1.8,.5,.54,'#4a98d8','#90d0ff');c3Cyl(8,.35,.3,0,1.6,'#a8a8b0','#d0d0d8');c3Cyl(10,.9,.9,1.6,1.78,'#a8a8b0','#d0d0d8');c3Cyl(10,.8,.8,1.78,1.8,'#4a98d8','#90d0ff');c3Pop();
- for(let i=0;i<6;i++){const a=i/6*6.283+time*.3,k=(time*1.2+i*.17)%1,r=.4+k*1.1,y=1.9+Math.sin(k*Math.PI)*.7-k*1.2;c3Box(x+Math.cos(a)*r-.05,Math.max(.5,y),z+Math.sin(a)*r-.05,x+Math.cos(a)*r+.05,Math.max(.5,y)+.12,z+Math.sin(a)*r+.05,'#a0d8ff','#ffffff',.7)}}
+function fundBigF(){const [x,z]=BIGF;c3Push();c3T(x,0,z);c3Cyl(14,1.45,1.45,0,.42,'#a8a8b0','#d0d0d8');c3Cyl(14,1.3,1.3,.42,.46,'#4a98d8','#90d0ff');c3Cyl(8,.26,.22,0,1.25,'#a8a8b0','#d0d0d8');c3Cyl(10,.65,.65,1.25,1.4,'#a8a8b0','#d0d0d8');c3Cyl(10,.56,.56,1.4,1.42,'#4a98d8','#90d0ff');c3Pop();
+ for(let i=0;i<6;i++){const a=i/6*6.283+time*.3,k=(time*1.2+i*.17)%1,r=.3+k*.8,y=1.5+Math.sin(k*Math.PI)*.5-k*1;c3Box(x+Math.cos(a)*r-.05,Math.max(.5,y),z+Math.sin(a)*r-.05,x+Math.cos(a)*r+.05,Math.max(.5,y)+.12,z+Math.sin(a)*r+.05,'#a0d8ff','#ffffff',.7)}}
 function fundBirds(){const [x,z]=BIRDS;c3Box(x-.08,0,z-.08,x+.08,3.4,z+.08,'#6a4a30');[[0,1.6,'#e05050'],[.5,2.3,'#50a0e0'],[-.4,2.8,'#f0c040'],[0,3.4,'#70c070']].forEach(([o,y,c])=>{c3Box(x+o-.3,y,z-.25,x+o+.3,y+.45,z+.25,c);c3Box(x+o-.36,y+.45,z-.3,x+o+.36,y+.55,z+.3,'#5a3a2a');c3Box(x+o-.07,y+.12,z+.25,x+o+.07,y+.26,z+.26,'#181410')});
  if(nightF(hour())<.5)for(let i=0;i<3;i++){const a=time*(.9+i*.2)+i*2.1,bx=x+Math.cos(a)*2.2,bz=z+Math.sin(a)*1.6,by=3.2+Math.sin(time*2+i)*.4;c3Box(bx-.1,by,bz-.02,bx+.1,by+.03,bz+.02,'#38303a')}}
 on('drawOut',near=>{if(!S)return;const [x,z]=JAR;if(near(x,z)){c3Box(x-.3,0,z-.3,x+.3,.8,z+.3,'#7a5a3a','#a07850');c3Box(x-.22,.8,z-.22,x+.22,1.3,z+.22,'#b8d8e8','#e8f8ff',.55);
@@ -58,6 +58,10 @@ on('drawOut',near=>{if(!S)return;const [x,z]=JAR;if(near(x,z)){c3Box(x-.3,0,z-.3
  if(fundUp('fountain')&&near(BIGF[0],BIGF[1]))fundBigF();
  if(fundUp('birds')&&near(BIRDS[0],BIRDS[1]))fundBirds()});
 on('world',pickM=>{COLL.push({b:[JAR[0]-.3,JAR[1]-.3,JAR[0]+.3,JAR[1]+.3]})});
+/* funded things are solid once they're built */
+const fundColl={};on('tick',()=>{if(!S||!S.fund)return;const add=(k,b)=>{if(fundUp(k)&&!fundColl[k]){fundColl[k]=1;b.forEach(x=>COLL.push({b:x,fund:1}))}};
+ add('fountain',[[BIGF[0]-1.4,BIGF[1]-1.4,BIGF[0]+1.4,BIGF[1]+1.4]]);add('dogfount',[[DOGF[0]-.5,DOGF[1]-.5,DOGF[0]+.5,DOGF[1]+.5]]);add('birds',[[BIRDS[0]-.2,BIRDS[1]-.2,BIRDS[0]+.2,BIRDS[1]+.2]])});
+on('load',()=>{for(let i=COLL.length-1;i>=0;i--)if(COLL[i].fund)COLL.splice(i,1);for(const k in fundColl)delete fundColl[k]});
 const festStageP=festStage;festStage=function(t){festStageP(t);if(!funded('fireworks'))return;const L=LANTERN;for(let i=0;i<5;i++){const k=((t*.18+i*.21)%1),cx=L[0]+Math.sin(i*2.3)*7,cz=L[1]-6+Math.cos(i*1.7)*4,cy=9+i%3*2,col=['#f86080','#60c0f8','#f8e060','#a0f080','#e080f8'][i];
  if(k<.25)c3Glow(cx,2+k*4*(cy-2),cz,.18,'#f8f0c0',.9);else for(let j=0;j<10;j++){const a=j/10*6.283,r=(k-.25)*5;c3Glow(cx+Math.cos(a)*r,cy+Math.sin(a)*r-(k-.25)*2,cz,.24,col,1.1-k)}}};
 const arcFestLinesP=arcFestLines;
@@ -101,9 +105,9 @@ function wkPancakes(){const st=t=>{const E=heroErin();c3Person(2.3,1.3,.63,Objec
  cam=t=>[4.6,1.9,4.6,2.8,1,1.6,46],L=PANC[Math.floor(S.day/7)%PANC.length];cut=mkCut(L.map(s=>({cap:['',s],sc:'in:home',cam,stage:st})),()=>{S.stats.pancakes=(S.stats.pancakes||0)+1})}
 function wkLot(){const L=LOTN[Math.floor(S.day/7)%LOTN.length];
  aCut('HANG',[['DEREK',{look:{sit:1}}],['SAV',{dz:.3}],['ME',{dz:.5}],['MARCUS',{dz:.3}],['BIBI']],L.map(s=>['',s]),{night:1,props:(t,cx,cz)=>c3Glow(cx,1.2,cz,.8,'#f8c060',.35)},()=>{S.stats.lotnights=(S.stats.lotnights||0)+1})}
-on('tick',()=>{if(!S||!P||state!=='play'||cut||modalOn()||S.day<3||(S.fin&&S.fin.st))return;const W=wkI(),h=hour(),d=S.day;
- if(wkD(d)===0&&!W.pancake&&P.scene==='in:home'&&h>=8&&h<11.5){W.pancake=1;wkPancakes();return}
- if(wkD(d)===5&&!W.lot&&P.scene==='out'&&h>=20&&h<24&&Math.hypot(P.x-APL.HANG[0],P.z-APL.HANG[1])<9){W.lot=1;wkLot()}});
+on('tick',()=>eachPl(()=>{if(!S||!P||state!=='play'||cut||modalOn()||S.day<3||(S.fin&&S.fin.st))return;const W=wkI(),h=hour(),d=S.day;
+ if(wkD(d)===0&&!W.pancake&&P.scene==='in:home'&&h>=8&&h<11.5){W.pancake=1;wkPancakes();return true}
+ if(wkD(d)===5&&!W.lot&&P.scene==='out'&&h>=20&&h<24&&Math.hypot(P.x-APL.HANG[0],P.z-APL.HANG[1])<9){W.lot=1;wkLot();return true}}));
 /* ---------- BIRTHDAYS ---------- */
 const BDAY={MARCUS:17,WILL:23,DEREK:27,SAV:37,BIBI:48,RANGER:57,MAMA:66,RUBY:74,ERIN:84};
 const bdayOf=d=>Object.keys(BDAY).find(id=>BDAY[id]===d&&(id!=='WILL'&&id!=='ERIN'||id===partnerNpc())&&(id!=='MAMA'&&id!=='RUBY'||visitDay(d)));
@@ -120,3 +124,8 @@ ACH.push(['THE STREET FUND','Fund every project in the Street Fund jar',()=>FUND
 on('talk',id=>{if(!S||!S.wk||!S.wk.host||S.wk.day!==S.day)return;const a=S.wkDays||(S.wkDays=[]);const k=wkD(S.day);if(!a.includes(k))a.push(k)});
 arcFestLines=function(){const L=arcFestLinesP();if(funded('fireworks'))L.push(['BIBI',"The fireworks the street paid for go up at nine sharp. I'm doing the countdown. I'm starting at a hundred."]);
  if(FUND.filter(p=>funded(p.k)).length>=4)L.push(['',"Under the string lights, by the fountain, everybody standing on things the street bought for itself."]);return L};
+/* ---------- split screen: what comes after a cutscene goes to the player who started it ----------
+   (choices, lines and doors after a scene used to land on Will's half even when Erin started it) */
+const mkCutOwn=mkCut;mkCut=function(shots,done){const o=typeof act==='number'?act:0;
+ const d=done&&function(){if(PLAYERS&&PLAYERS[o]&&o!==act){const a0=act;swapTo(o);try{return done.apply(this,arguments)}finally{swapTo(a0)}}return done.apply(this,arguments)};
+ return mkCutOwn(shots,d)};

@@ -37,14 +37,16 @@ on('day',()=>{if(S&&S.day===21&&oI().sprout===undefined)oI().sproutGone=1;if(S&&
 /* the hat, day 45 at dusk; the bench, day 88 at night */
 const hatOn=()=>S&&S.day===45&&hour()>=18.4&&hour()<20.2&&!oI().hat1Gone;
 const benchOn=()=>S&&S.day===88&&hour()>=20&&hour()<23.5&&!oI().benchGone;
-on('tick',()=>{if(!S||!P||state!=='play'||P.scene!=='out')return;const O=oI();
+/* split screen: run a check as each player in turn (toasts go to that player's half) */
+const eachPl=f=>{if(!PLAYERS){f();return}const a0=act;for(let i=0;i<PLAYERS.length;i++){swapTo(i);if(f())break}swapTo(a0)};
+on('tick',()=>eachPl(()=>{if(!S||!P||state!=='play'||P.scene!=='out')return;const O=oI();
  if(hatOn()){const d=Math.hypot(P.x-HATEND[0],P.z-HATEND[1]);if(!O.hat1&&d<34){O.hat1=1;toast('SOMEONE IN A BLACK HAT, AT THE EAST END OF THE STREET.')}if(d<11){O.hat1Gone=1;toast('...NOBODY THERE.')}}
  if(benchOn()){const d=Math.hypot(P.x-BENCH[0],P.z-BENCH[1]);if(!O.bench&&d<16){O.bench=1;toast('THE MAN IN THE BLACK HAT IS SITTING ON THE LANTERN BENCH.')}if(O.bench&&d<4){O.benchGone=1;toast('HE IS GONE. THERE IS A NOTE.')}}
  if(cut||modalOn())return;
  /* day 33: Louie and the sidewalk (morning, first time you're out) */
  if(om(33,'bark')&&hour()>=8&&hour()<12){O.bark=1;omenBark()}
  /* day 72: Thornback at midnight */
- if(om(72,'thorn')&&hour()>=23&&hour()<25.5&&Math.hypot(P.x-LANTERN[0],P.z-LANTERN[1])<16){O.thorn=1;omenThorn()}});
+ if(om(72,'thorn')&&hour()>=23&&hour()<25.5&&Math.hypot(P.x-LANTERN[0],P.z-LANTERN[1])<16){O.thorn=1;omenThorn()}}));
 function omenBark(){const [x,z]=CLK,cam=t=>[x+3.4,1.9,z+5.2-Math.min(t,10)*.05,x+.4,.5,z,46];
  const st=t=>{c3Dog(x+.5,z+.8,-2.6,{band:DOGS[0].band,up:.2});c3Person(x+1.7,z+1.2,-2.2,Object.assign({},myLook()))};
  cut=mkCut([{cap:['',"Louie stops dead on the sidewalk and stares at an empty patch of concrete in front of the house."],sc:'out',cam,stage:st},{cap:['',"He growls. Low. Louie doesn't growl. Louie has never growled."],sc:'out',cam,stage:st},
