@@ -23,7 +23,7 @@ const POOLS=[];
  /* ---------- the camera ---------- */
  const cur=()=>{const D=MODE==='dialog'&&DLG;if(!D||D.dark)return null;return(D.auto&&D.shotA)||D.shotX||null};
  const _cu=camUpdate;camUpdate=function(dt,tgt,inp,close){const S=RAWCAM?null:cur();if(!S){_cu(dt,tgt,inp,close);return}
-  let tx=S.x,tz=S.z;if(S.on){const a=S.on.x!==undefined?S.on:findActor(S.on==='hero'?G.hero:S.on==='other'?G.other:S.on);if(a){tx=a.x;tz=a.z}}if(tx===undefined){tx=tgt.x;tz=tgt.z}
+  let tx=S.x,tz=S.z;if(S.on){const a=S.on.x!==undefined?S.on:findActor(S.on==='hero'?heroNow():S.on==='other'?otherNow():S.on);if(a){tx=a.x;tz=a.z}}if(tx===undefined){tx=tgt.x;tz=tgt.z}
   if(S.orbit)S.yaw+=S.orbit*dt;if(S.dolly)S.d=Math.max(30,S.d+S.dolly*dt);
   const k=S.cut?1:Math.min(1,dt*S.k);S.cut=0;
   CAM.tx+=(tx-CAM.tx)*k;CAM.tz+=(tz-CAM.tz)*k;CAM.ty+=(S.ty-CAM.ty)*k;CAM.fov+=(S.fov-CAM.fov)*k;

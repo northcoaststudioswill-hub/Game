@@ -159,8 +159,10 @@ function exploreUpdate(dt){coopJoin(dt);if(SEATS.length>1&&PA.length>1){coopExpl
 let DLG=null;
 const NAMES={'':['',null],thornback:['OLD THORNBACK','#f07878'],ruby:['RUBY','#f070a8'],kp:['KP','#f0c070'],npc:['NPC','#35e0ff'],ribbert:['RIBBERT','#8ae060'],robot:['LITTLE ROBOT','#c8d0dc'],algo:['THE ALGORITHM','#ff2e88'],
  hollow:['THE HOLLOW KEEPER','#8a78c0'],sign:['SIGN','#e8d8b8'],horsehouse:['THE HORSEHOUSE','#e06060'],scout:['SCOUT','#d8c8b0'],buyer:['A BUYER','#9a9aaa'],prince:['PRINCE','#8a80a0'],bed:['THE FRONT FLOWER BED','#e03078'],unrend:['THE UNRENDERED','#ff30e0'],ebottie:['LIL BOTTIE','#aab2c0'],nursery:['THE NURSERY','#f078c0'],reporter:['REPORTER','#9a9aaa'],tv:['THE TV','#88d0f8']};
-function who(id){if(id==='hero')id=G.hero;if(id==='other')id=G.other;const H=HEROES[id];return H?{id,n:H.n,c:H.col}:{id,n:(NAMES[id]||[id.toUpperCase()])[0],c:(NAMES[id]||[0,'#e8e4f5'])[1]}}
-function pickLine(t){if(typeof t==='function')t=t();if(t&&typeof t==='object')t=G.hero==='will'?t.w:t.e;return t}
+function heroNow(){if(MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()){const b=seatBody(COOPTALK);if(b&&(b.hero==='will'||b.hero==='erin'))return b.hero}return G.hero}
+function otherNow(){return heroNow()===G.hero?G.other:G.hero}
+function who(id){if(id==='hero')id=heroNow();if(id==='other')id=otherNow();const H=HEROES[id];return H?{id,n:H.n,c:H.col}:{id,n:(NAMES[id]||[id.toUpperCase()])[0],c:(NAMES[id]||[0,'#e8e4f5'])[1]}}
+function pickLine(t){if(typeof t==='function')t=t();if(t&&typeof t==='object')t=heroNow()==='will'?t.w:t.e;return t}
 function runTalk(script,actor,done){if(typeof script==='string')script=TALK[script];if(typeof script==='function')script=script();if(!script){if(done)done();return}
  DLG={s:script,i:0,actor,done,line:null,ch:0,q:null,sel:0,prev:MODE==='dialog'?(DLG&&DLG.prev)||'explore':MODE};MODE='dialog';dlgStep()}
 function dlgJump(l){const i=DLG.s.findIndex(e=>e&&e.l===l);if(i<0){console.warn('no label',l);dlgEnd();return}DLG.i=i+1;dlgStep()}

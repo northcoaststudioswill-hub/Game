@@ -1,7 +1,7 @@
 /* ---------- the couch: everyone has their own body, their own interactions, and, when they wander apart, their own half of the screen ----------
    CH[s] is the party member seat s is walking. CTRL is the seat that started the current talk, wheel or menu.
    While the keepers are close the picture is one shared view; past a couple of hundred paces it splits, and it joins again when they meet. */
-let CTRL=0,SPLIT=false,PV=null,coopArea=null,COOPTALK=-1,RAWCAM=false;const CH=[0,1,2,3],VIEWS=[],NEARS=[],HOLD={};
+let CTRL=0,SPLIT=false,PV=null,coopArea=null,COOPTALK=-1,RAWCAM=false,STORY=0;const CH=[0,1,2,3],VIEWS=[],NEARS=[],HOLD={};
 const CK=['style','yaw','zoom','tx','ty','tz','ex','ey','ez','fov'];
 function camLoad(v){if(v)for(const k of CK)CAM[k]=v[k]}
 function camSave(v){for(const k of CK)v[k]=CAM[k];return v}
@@ -24,8 +24,10 @@ function nearFor(L){let N=null,best=1e9;
  return N}
 function coopTake(s){CTRL=s;LEAD=CH[s];if(SPLIT)camLoad(VIEWS[s])}
 function coopExplore(dt){chFix();const n=coopN();
- if(WHEEL){wheelUpdate(dt);for(const a of PA)animActor(a,dt);return}
- CTRL=0;LEAD=CH[0];COOPTALK=-1;
+ if(WHEEL){wheelUpdate(dt);for(let s=0;s<n;s++){if(s===CTRL)continue;const a=seatBody(s),i=IN[SEATS[s].dev];if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i);
+   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}if(SPLIT){camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}}
+  if(SPLIT)camLoad(VIEWS[CTRL<n?CTRL:0]);for(const a of PA)animActor(a,dt);return}
+ if(STORY>=n)STORY=0;CTRL=0;LEAD=CH[STORY];COOPTALK=-1;
  if(coopArea!==AREA){coopArea=AREA;SPLIT=false;VIEWS.length=0}
  for(let s=0;s<SEATS.length;s++)if(!VIEWS[s])VIEWS[s]=camSave({});
  /* menus, wheel, view, swapping bodies, leaving */
@@ -38,7 +40,7 @@ function coopExplore(dt){chFix();const n=coopN();
   if(i.dup)quickHeal();if(i.ddp){CTRL=s;openPause();PAUSE={k:'journal',from:'explore'};return}
   const step=i.rbp||i.drp?1:i.lbp||i.dlp?-1:0;if(step&&PA.length>n){let c=CH[s];for(let k=0;k<PA.length;k++){c=(c+step+PA.length)%PA.length;if(!CH.slice(0,n).some((x,j)=>j!==s&&x===c))break}
    if(c!==CH[s]){CH[s]=c;SFX.sel();burst(PA[c].x,16,PA[c].z,SEATCOL[s],8,30,4)}}}
- LEAD=CH[0];
+ LEAD=CH[STORY];
  /* one picture or several */
  let far=0;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)far=Math.max(far,dist(seatBody(a),seatBody(b)));
  const allIso=VIEWS.slice(0,n).every(v=>v.style==='iso'),want=!allIso||far>(SPLIT?150:205);
@@ -46,9 +48,11 @@ function coopExplore(dt){chFix();const n=coopN();
  if(!want&&SPLIT){camLoad(VIEWS[0]);CAM.style='iso';SFX.sel()}
  SPLIT=want;
  /* walking, each by their own camera */
- const driven=new Set();let cx=0,cz=0;
- for(let s=0;s<n;s++){const a=seatBody(s),i=IN[SEATS[s].dev];driven.add(CH[s]);if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i);
+ const driven=new Set();let cx=0,cz=0,nextStory=-1;
+ for(let s=0;s<n;s++){const a=seatBody(s),i=IN[SEATS[s].dev];driven.add(CH[s]);if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i),x0=a.x,z0=a.z;
   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
+  /* gates hold for everybody, and a place greets whoever walks into it */
+  if(AREA.id==='world'){const rg=regionAt(a.x,a.z);if(a._reg===undefined||a._area!==AREA)a._reg=rg,a._area=AREA;else if(rg!==a._reg){if(GATE[rg]&&!GATE[rg][0]()){a.x=x0;a.z=z0;if(!a._gt||G.t-a._gt>3){a._gt=G.t;toast(GATE[rg][1])}}else{a._reg=rg;if(rg!==G.area)nextStory=s}}}
   cx+=a.x/n;cz+=a.z/n;if(SPLIT){camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}}
  if(!SPLIT){let ci=NOIN;for(let s=0;s<n;s++){const i=IN[SEATS[s].dev];if(Math.abs(i.rx)+Math.abs(i.ry)>.2||i.l3p){ci=i;break}}camUpdate(dt,{x:cx,z:cz},ci)}
  /* everyone else walks behind whoever they belong to */
@@ -62,6 +66,7 @@ function coopExplore(dt){chFix();const n=coopN();
   if(NEARS[s]&&i.ap){if(!SPLIT)for(let k=0;k<n;k++){const st=VIEWS[k].style;camSave(VIEWS[k]);VIEWS[k].style=st}coopTake(s);NEAR=NEARS[s];SFX.ok();COOPTALK=s;NEARS[s].go();return}
   for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else{coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
   for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)<t.r){if(t.once)setF(t.once);coopTake(s);t.go();return}}}
+ if(nextStory>=0){STORY=nextStory;LEAD=CH[STORY]}
  if(SPLIT)camLoad(VIEWS[0])}
 /* a talk one player started belongs to that player: it plays in their part of the screen and everybody else carries on */
 function coopListen(){return MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()&&coopN()>1&&DLG&&!CB&&VIEWS.length>=coopN()}

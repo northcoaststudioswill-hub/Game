@@ -473,6 +473,9 @@ Co-op used to be one camera on player 1 with everyone else leashed to it, and on
 - **Split screen.** One shared picture while players are within about 200 paces; past that it splits (two halves, three columns or four quarters) and rejoins when they meet. Each view has its own camera, zoom and isometric/third-person choice (third person always splits).
 - **Own interactions.** Any player can talk, use things, walk through doors and trip encounters. Whoever starts a talk holds it (`CTRL`): their buttons advance it and make the choices, and a tag says who is talking.
 - **Talks belong to whoever starts them.** A talk a player starts plays in that player's part of the screen (`COOPTALK`, `coopDlgDraw`) while the others keep walking in theirs (`coopRoam`). Story scenes that fire on their own are full-screen for everyone, and any player can advance them.
+- **The talker is the protagonist.** If the player holding a talk is walking Will or Erin, `hero` and `other` resolve to them for that talk (`heroNow`), so player 2 gets their own keeper's lines.
+- **The world answers to whoever walks into it.** Region gates hold for every player, and the first player into a new region gets its banner and arrival scene (`STORY` is the seat the story currently follows).
+- **The quick wheel is personal.** Others keep walking while one player has it open.
 - **Fights.** Each party member is played by whoever walks them; spares are dealt round the table (`seatFor`).
 - **Drop in, drop out.** A controller that is not seated can hold START to join mid-game. Any player but the host can hold VIEW to leave.
 
