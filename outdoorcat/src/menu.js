@@ -64,7 +64,7 @@ function lobbyUpdate(){
    else if(s.row===1)L.coat=(L.coat+lr+COATS.length)%COATS.length;else if(s.row===2)L.collar=(L.collar+lr+COLLARS.length)%COLLARS.length;else if(s.row===3)L.girl=!L.girl;
    else if(s.row===4){const i=H.findIndex(h=>h.id===s.house);s.house=H[(i+lr+H.length)%H.length].id}snd(520,.04)}
   if(s.row===5&&P('a')){s.ready=true;snd(880,.08,1200,'triangle',.04);meow()}
-  if(P('b')){if(s.row>0)s.row=0;else{LOBBY.splice(LOBBY.indexOf(s),1);if(s.dev.id==='kb2')kb2On=false;snd(300,.05);break}}}
+  if(P('b')){LOBBY.splice(LOBBY.indexOf(s),1);if(s.dev.id==='kb2')kb2On=false;snd(300,.05);break}}
  const all=LOBBY.length>=2&&LOBBY.every(s=>s.ready);
  if(all&&LOBBY.some(s=>s.dev.pr.start||s.dev.pr.a)){SV.party=[];for(const s of LOBBY)SV.party[s.seat]={look:s.look,house:s.house};svSave();musStart();partyStart(LOBBY.map(s=>({seat:s.seat,dev:s.dev,look:Object.assign({},s.look),house:s.house})))}}
 /* panel rectangles, in HUD units: four across on a wide screen, two by two on a tall one */
@@ -80,7 +80,7 @@ function hudLobby(){r('rgba(8,10,18,.55)',0,0,VW,VH);logoText('PLAY TOGETHER',VW
   if(s.ready){r('rgba(40,80,40,.35)',x,y+12,w,h*.46-14);ctext('READY',y+h*.25,2,'#a8f080','#120a18',x+w/2)}}
  const n=LOBBY.length,rd=LOBBY.filter(s=>s.ready).length;
  ctext(n<2?'EVERY CONTROLLER IS A PLAYER: PRESS A TO JOIN (KEYS 1: Z · KEYS 2: , · PADS: A)':rd<n?rd+'/'+n+' READY · UP/DOWN PICK · LEFT/RIGHT CHANGE · B BACK':'EVERYBODY READY: PRESS A OR START',VH-24,1,n>=2&&rd===n?'#a8f080':'#ffe9c8','#120a18');
- if(!n)ctext('B: BACK TO THE MENU',VH-12,1,'#8d94a8','#120a18');if(SV.team&&SV.team.score)rtext('TEAM SCORE '+SV.team.score+' · JOBS '+SV.team.jobs,VW-10,12,1,'#ffd94d','#120a18')}
+ if(!n)ctext('B: BACK TO THE MENU',VH-12,1,'#8d94a8','#120a18');else if(n===1)ctext('IT TAKES TWO · B LEAVES THE SEAT, B AGAIN GOES BACK',VH-12,1,'#8d94a8','#120a18');if(SV.team&&SV.team.score)rtext('TEAM SCORE '+SV.team.score+' · JOBS '+SV.team.jobs,VW-10,12,1,'#ffd94d','#120a18')}
 /* their cats, turning, in the top of each panel */
 function sceneLobby(dt){sceneTitle(dt);const R0=lobbyRects(),W=cv.width,H=cv.height,fa=RN.asp;
  for(const s of LOBBY){const[x,y,w,h]=R0[s.seat],vx=Math.round(x/VW*W),vy=Math.round(H-(y+12+h*.46-14)/VH*H),vw=Math.round(w/VW*W),vh=Math.round((h*.46-14)/VH*H);if(vw<4||vh<4)continue;

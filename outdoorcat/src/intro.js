@@ -78,7 +78,7 @@ function introNext(){const S=ISHOTS[INT.shot],n=S.cap.length,k=Math.min(n-1,Math
 const IHOLD=.8;
 function introUpdate(dt){INT.t+=dt;
  /* hold any button to skip it all; a tap moves on a card */
- const held=!!(IN.a||IN.b||IN.start||INT.touchDown);if(INT.t>.4){if(held)INT.hold+=dt;else{if(INT.hold>0&&INT.hold<IHOLD&&INT.shot>0)introNext();INT.hold=0}if(INT.hold>=IHOLD){introEnd();return}}
+ const held=!!(IN.a||IN.b||IN.start||INT.touchDown);if(INT.t>.4){if(held)INT.hold+=dt;else{const tap=INT.hold>0&&INT.hold<IHOLD&&INT.shot>0;INT.hold=0;if(tap){introNext();if(!INT)return}}if(INT.hold>=IHOLD){introEnd();return}}
  if(!INT)return;
  /* the title card waits until the town is ready (up to eight seconds) */
  if(INT.shot===0){const t0=performance.now();while(INT.todoT.length&&performance.now()-t0<14)tileBuild(CITY,INT.todoT.shift());while(!INT.todoT.length&&INT.todoB.length&&performance.now()-t0<14)bldMesh(INT.todoB.shift());
@@ -104,7 +104,7 @@ function iCat(x,z,yaw,o,model){shadow(x,z,5.4);drawBeast(model||myCat(),'introca
 function iFace(n){const ax=n.cx-n.d[0],az=n.cy-n.d[1],l=Math.hypot(ax,az)||1;return[-ax/l,-az/l]}
 /* look at (x,z) from a clear direction v, dist away, h up */
 function iLook(x,z,v,dist,h,ty,fov){icam([x+v[0]*dist,h,z+v[1]*dist],[x,ty||8,z],fov)}
-function iFeature(k,v){const M=CITY;
+function iFeature(k,v){
  if(k==='sniff'){iLight('sniff');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,58-v*12,26,6);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1])+.8,{crouch:true,tag:'s'});
   /* a squirrel and its trail in green, something buried in gold */const sx=p[0]+V[1]*30,sz=p[1]-V[0]*30;drawBeast(ANI.squirrel,'intsq',sx,sz,0,{scale:FOES.squirrel.sc});for(let j=0;j<6;j++)sprite(sx-j*6,4,sz+j*4,9,hex('#a8f080'),.55-j*.07,true);
   const gx=p[0]-V[1]*26,gz=p[1]+V[0]*26;for(let j=0;j<4;j++){const w=((time*.5+j/4)%1);sprite(gx,2+w*30,gz,6+w*6,hex('#ffd94d'),.6*(1-w),true)}frameEnd();return}

@@ -112,7 +112,11 @@ function moveCat(M,dt,spd){if(C.vaultT>0){C.vaultT-=dt;C.mv=true;return}   /* in
  C.mv=want||Math.hypot(C.vx,C.vy)>10;
  /* pushing into something hoppable: over it */
  if(want&&state==='raid'&&RUN&&!RUN.inside&&!C.up&&!C.down&&!isDog(C)&&!C.mouth&&!C.sneak){const moved=Math.hypot(C.x-x0,C.y-y0),meant=spd*mag*dt;
-  if(moved<meant*.35){C.pushT=(C.pushT||0)+dt;if(C.pushT>=MOVE.vaultPush){C.pushT=0;tryVault(M,C.ax,C.ay)}}else C.pushT=0}else C.pushT=0}   /* sneaking, a cat fits under a parked car */
+  if(moved<meant*.35){C.pushT=(C.pushT||0)+dt;if(C.pushT>=MOVE.vaultPush){C.pushT=0;tryVault(M,C.ax,C.ay)}}else C.pushT=0}else C.pushT=0   /* sneaking, a cat fits under a parked car */
+ if(want&&!(C.vaultT>0))catSlide(M,x0,y0,IN.mx/l,IN.my/l,spd*mag*dt)}
+/* clipping the edge of a post or a trunk: ease round it instead of stopping dead (only when a step of a few pixels clears it) */
+function catSlide(M,x0,y0,fx,fy,meant){if(meant<=0||Math.hypot(C.x-x0,C.y-y0)>=meant*.35)return;const px=-fy,py=fx;
+ for(let o=2;o<=10;o+=2)for(const sd of[1,-1]){const cx=C.x+px*o*sd,cy=C.y+py*o*sd;if(!mapBlocked(M,cx,cy,5)&&!mapBlocked(M,cx+fx*6,cy+fy*6,5)){const n=Math.min(meant*.8,o);C.x+=px*sd*n;C.y+=py*sd*n;mapCollide(M,C,5,state==='raid'&&C.sneak);return}}}
 function catReset(x,y){Object.assign(C,{jA:null,stretch:0,mouth:null,yowlCd:0,bHold:0,x,y,wet:0,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */

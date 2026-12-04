@@ -29,6 +29,8 @@ function tutStart(){if(SV.tutDone||coop())return;if(!SV.tut){if(SV.stats.trips!=
 function tutSay(){const T=TUT[SV.tut.i];if(T)say('ERIN: '+T.erin,4.5,'#c0a8f0')}
 function tutNext(){SV.tut.i++;snd(659,.08,0,'triangle',.04);setTimeout(()=>snd(880,.12,0,'triangle',.04),90);if(SV.tut.i>=TUT.length){SV.tutDone=1;svSave();return}svSave();setTimeout(()=>{if(RUN&&tutOn())tutSay()},900)}
 function tutTick(dt){if(!tutOn()||!RUN||RUN.inside||C.down)return;const T=TUT[SV.tut.i];if(!T)return;
+ /* a tip nobody takes moves on after a while, so one skipped move never hides the rest (getting home always counts) */
+ if(RUN.tutAtT!==SV.tut.i){RUN.tutAtT=SV.tut.i;RUN.tutW=0}RUN.tutW+=dt;if(T.id!=='home'&&RUN.tutW>45){tutNext();return}
  if(T.id==='move'){RUN.tutD=Math.max(RUN.tutD,Math.hypot(C.x-RUN.tutX[0],C.y-RUN.tutX[1]));if(RUN.tutD>90)tutNext()}
  else if(T.id==='sneak'){if(C.sneak&&C.mv)RUN.tutS+=dt;if(RUN.tutS>1.4)tutNext()}
  else if(T.id==='search'){if((RUN.searched||0)>0||RUN.pack.length>0)tutNext()}

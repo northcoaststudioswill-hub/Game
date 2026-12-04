@@ -87,7 +87,7 @@ function yardLifeTick(dt){if(!RUN||RUN.M!==CITY||RUN.inside)return;const L=RUN.y
  if(!L.dogs){L.dogs=true;yardDogs()}
  /* the done-searching effects: watch for spots that just got looted */
  for(const c of CITY.cont)if(CONT[c.kind]&&CONT[c.kind].onDone&&RUN.looted[c.id]&&!(L.did||(L.did={}))[c.id]){L.did[c.id]=1;withNearest(c.x,c.y,()=>yardDoneSpot(c))}
- for(const c of RUN.cont||[])if(c.kind==='leaves'&&RUN.looted[c.id]&&!L.did[c.id]){L.did[c.id]=1}
+ for(const c of RUN.cont||[])if(c.kind==='leaves'&&RUN.looted[c.id]&&!(L.did||(L.did={}))[c.id]){L.did[c.id]=1}
  eachCat(()=>{if(C.zoom>0)C.zoom-=dt});
  /* someone new now and then, near one of the cats */
  L.t-=dt;if(L.t<=0){L.t=R(9,18);if(L.actors.filter(a=>!a.gone).length<5)ylSpawn()}
