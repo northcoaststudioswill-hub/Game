@@ -117,6 +117,7 @@ function finishGame(res, m, tier, st, cfg) {
     res.gradeWhy = why; if (m.size > 1) { vc += gr[1]; notes.push(`TEAMMATE GRADE ${gr[0]}` + (gr[1] ? ` · +${gr[1]} HC` : '') + ` (${why})`); } }
   { const ev = evGame(res, st, tier); if (ev) { vc = vc * (1 + ev.vcM) + ev.vc; rep = rep * (1 + ev.repM) + ev.rep; notes.push(...ev.notes); } }      /* events.js: block party, the Saturday Classic */
   { const sq = sqGame(res, st, m); if (sq) { vc = vc * (1 + sq.pct) + sq.vc; rep += sq.rep; notes.push(...sq.notes); } }      /* squad.js */
+  { const kk = kkGame(res); if (kk) notes.push(...kk.notes); }      /* kicks.js: wear, the raffle */
   { const ph = phoneGame(res, m, st); if (ph) { vc += ph.vc; rep += ph.rep; notes.push(ph.note); } }      /* phone.js: the run you were invited to */
   { const nx = nexxCheck(res); if (nx) { vc += nx.vc; rep += nx.rep; notes.push(nx.note); } }      /* Nexx filmed it */
   vc = Math.round(vc); rep = Math.round(rep);

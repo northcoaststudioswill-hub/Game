@@ -353,7 +353,7 @@ function uiShop(closet, tab, opt) {
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
     if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
-    let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed' && d.src !== 'spon')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
+    let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed' && d.src !== 'spon' && d.src !== 'drop')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();
       const bf = d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k].n}`).join(' · ') : '';

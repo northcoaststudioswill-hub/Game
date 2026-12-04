@@ -13,7 +13,7 @@ function beyondArc(x, z) { return Math.hypot(x, z) > ARC || Math.abs(x) > 6.6; }
 
 function effAttrs(b, mine) {
   const A = {}; for (const a of ATTRS) A[a.id] = b.attrs[a.id];
-  { const add = {}; for (const s in b.worn) { const d = DRIPS[b.worn[s]]; if (d && d.buff) for (const k in d.buff) add[k] = (add[k] || 0) + d.buff[k]; } for (const k in add) if (k in A) A[k] += Math.min(add[k], DRIP_CAP); }      /* drip: up to +8 a rating */
+  { const add = {}; for (const s in b.worn) { const d = DRIPS[b.worn[s]]; if (d && d.buff) for (const k in d.buff) add[k] = (add[k] || 0) + (mine && d.slot === 'shoes' && typeof kkWearMul === 'function' ? Math.floor(d.buff[k] * kkWearMul(d.id)) : d.buff[k]); } for (const k in add) if (k in A) A[k] += Math.min(add[k], DRIP_CAP); }      /* drip: up to +8 a rating */
   if (mine) {
     const all = cribFx('all'); for (const k in A) A[k] += all;
     A.stam += cribFx('stam') + cribFx('stam2'); if (cribFx('stam2')) A.str += 3;

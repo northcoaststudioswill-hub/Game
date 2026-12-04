@@ -427,6 +427,15 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.56 — sneaker collecting (src/kicks.js)
+Phone tab KICKS, run by a new contact, THE PLUG.
+- THE DROP: one drop-only pair a day (the same for everyone; six of them, EXCLUSIVE to 1 OF 1). Raffle entry 40 HC. Odds by rarity 35% / 20% / 8% (+1% per heart with THE PLUG, up to +10%). The result comes by text after your next game, or the next morning. A win holds the pair at retail until you buy it.
+- RESALE: three listings a day. Drop pairs 1.6-2.8x retail, shop pairs 1.1-1.5x. Sell your own pairs (not the ones on your feet): drops at 0.8x today's market, shop pairs at 0.45x retail, scaled by condition, deadstock (never played in) +25%.
+- CONDITION: every real game in a pair takes 3. Under 35 they are BEAT UP and give half the boost (your own player only). CLEAN (30 + 20 x rarity HC) brings them back to 85; they are not deadstock again.
+- COLLECTION: milestones at 5 / 10 / 15 / 20 / 30 pairs pay 150 x n HC and 40 x n Respect.
+- Drop pairs are hidden from the drip shop (they still show in the closet once owned).
+- Test: tests/kicks56.mjs (20 checks).
+
 ## 0.55 — block events (src/events.js)
 - THE WEEK: three nights of their own on top of the daily event, in the phone under THIS WEEK (★), with the organizer's text that morning.
 - WEDNESDAY · CONTEST NIGHT (Sharpie): one official round on the Money Rack against three shooters (names and scores seeded by the day: about 15-19, 11-15, 8-12). 1st +400 HC +80 Respect and a contest title, 2nd +200/+40, 3rd +100/+20. The rack's usual pay comes on top. Walking out of the round uses it. One a day.
