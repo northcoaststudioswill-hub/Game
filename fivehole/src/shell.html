@@ -38,6 +38,7 @@ body.touch.play #pad{display:block}
 .tb[data-b=sup]{right:100px;bottom:170px;width:60px;height:60px;background:#6a6478;font-size:10px}
 .tb[data-b=sup].hot{background:#ffd94d;opacity:1;box-shadow:0 0 18px #ffd94d}
 .tb[data-b=start]{right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:58px;height:26px;border-radius:13px;background:#e84a5f;color:#fff;font-size:10px}
+.tb[data-b=start]::after{content:"";position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px}
 /* two sticks: the right one is your stick */
 #rzone{position:absolute;right:0;bottom:0;width:44%;height:66%;pointer-events:auto;display:none}
 body.twostick #rzone{display:block}

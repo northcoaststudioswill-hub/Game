@@ -26,7 +26,7 @@ function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts
  while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}
  render(dt);requestAnimationFrame(frame)}
 function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
- glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
+ glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();try{if(/[?&#]playtest/.test(location.search+location.hash))S.set.pt=1}catch(e){}layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
 /* test hooks: only when a robot is driving */
 if(navigator.webdriver)window.__fh={CAMT,get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
  step(n,dt){for(let i=0;i<(n||1);i++){time+=dt||DT;step(dt||DT)}},render(){render(DT)},

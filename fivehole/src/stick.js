@@ -16,7 +16,7 @@
      on the draw     pull back as it drops
      gloves off      up = the big one · down = jab · left / right = duck
    ===================================================================== */
-const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9};
+const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false};
 /* NHL 14's one-touch dekes: hold DEKE (or tap it on a phone) and FLICK the left stick. Side: a hard 45-degree cut that way,
    the puck pulled across with you. Back: pull it to your heel and brake. Forward from a standstill stick: chip it past him and
    chase. No wait between them, so they chain: CUT, DOUBLE CUT, TRIPLE CUT. A flick is the stick getting there fast: a slow
@@ -36,7 +36,9 @@ const twoStick=()=>S.set.ctl!==1;
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>.08){R.path.length=0;R.fired=false}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){R.path.length=0;R.fired=false}}else R.nz=0;
+ /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
+ if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
  if(G.phase==='faceoff'){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
  if(!has){moveGestureReset();p.sh=0;R.w=0;

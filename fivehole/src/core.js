@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.24.0';
+const VERSION='0.25.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -104,7 +104,9 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  const tap=(cx,cy)=>{const rc=stage.getBoundingClientRect();tapXY={x:(cx-rc.left)/rc.width*VW,y:(cy-rc.top)/rc.height*VH};audioWake();IN.any=true};
  stage.addEventListener('touchstart',e=>{woke();const t=e.changedTouches[0];if(t)tap(t.clientX,t.clientY);e.preventDefault()},{passive:false});
  stage.addEventListener('mousedown',e=>tap(e.clientX,e.clientY));
- if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
+ if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
+ /* a phone or tablet (coarse pointer) talks touch from the first frame: hints, HUD and the fight bar say what to do with thumbs, not keys */
+ if(matchMedia&&matchMedia('(pointer:coarse)').matches)IN.touch=true}
 const axis=v=>Math.abs(v)<.2?0:v;
 function pollInput(dt){const K=KEYS;
  let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),rx=0,ry=0;const two=S.set.ctl!==1&&inPlay(),ax_=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay_=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);

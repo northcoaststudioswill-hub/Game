@@ -38,6 +38,7 @@ body.touch.play #pad{display:block}
 .tb[data-b=sup]{right:100px;bottom:170px;width:60px;height:60px;background:#6a6478;font-size:10px}
 .tb[data-b=sup].hot{background:#ffd94d;opacity:1;box-shadow:0 0 18px #ffd94d}
 .tb[data-b=start]{right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:58px;height:26px;border-radius:13px;background:#e84a5f;color:#fff;font-size:10px}
+.tb[data-b=start]::after{content:"";position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px}
 /* two sticks: the right one is your stick */
 #rzone{position:absolute;right:0;bottom:0;width:44%;height:66%;pointer-events:auto;display:none}
 body.twostick #rzone{display:block}
@@ -627,7 +628,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.24.0';
+const VERSION='0.25.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -727,7 +728,9 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  const tap=(cx,cy)=>{const rc=stage.getBoundingClientRect();tapXY={x:(cx-rc.left)/rc.width*VW,y:(cy-rc.top)/rc.height*VH};audioWake();IN.any=true};
  stage.addEventListener('touchstart',e=>{woke();const t=e.changedTouches[0];if(t)tap(t.clientX,t.clientY);e.preventDefault()},{passive:false});
  stage.addEventListener('mousedown',e=>tap(e.clientX,e.clientY));
- if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
+ if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
+ /* a phone or tablet (coarse pointer) talks touch from the first frame: hints, HUD and the fight bar say what to do with thumbs, not keys */
+ if(matchMedia&&matchMedia('(pointer:coarse)').matches)IN.touch=true}
 const axis=v=>Math.abs(v)<.2?0:v;
 function pollInput(dt){const K=KEYS;
  let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),rx=0,ry=0;const two=S.set.ctl!==1&&inPlay(),ax_=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),ay_=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
@@ -2262,7 +2265,7 @@ function take(p){const pk=GM.puck,pass_=pk.to===p&&pk.last&&pk.last!==p;
    if(g==='PERFECT'){p.acc=1;shoot(p,.97,true);pk.perf=1}else shoot(p,g==='GOOD'?.72:.5,true);otPop(p,g)}else shoot(p,.72,true)}
   else if(!p.human&&p.ai&&GM.phase==='live'&&!GM.dr&&!GM.so)aiOneTimer(p)}}
 /* NHL 25's skill one-timer: the ring closes on you as the pass comes; be on it as it lands */
-function otPop(p,g){p.otShow=.9;pop(g,p.x,15,p.z,g==='PERFECT'?'#ffd94d':g==='GOOD'?'#58d078':'#e88020');if(g==='PERFECT'){fxs('ooh');GM.shake=Math.max(GM.shake,.12)}}
+function otPop(p,g){p.otShow=.9;p.otG=g;pop(g,p.x,15,p.z,g==='PERFECT'?'#ffd94d':g==='GOOD'?'#58d078':'#e88020');if(g==='PERFECT'){fxs('ooh');GM.shake=Math.max(GM.shake,.12)}}
 function goal(team){if(GM.dr){drillGoal(team);return}if(VEN===VENUE.pond)fireworks(GM.cfg.mode==='hub'?3:2);if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
   pk.x=0;pk.z=GM.cfg.mode==='hub'?10:0;pk.y=0;pk.vx=pk.vz=pk.vy=0;pk.hot=false;pk.sup=false;pk.own=null;pk.gown=null;return}
  const pk=GM.puck,sc=pk.shooter&&pk.shooter.team===team?pk.shooter:(pk.last&&pk.last.team===team?pk.last:null);GM.score[team]++;GM.phase='goal';GM.pt=0;GM.goalT=GM.t;GM.cheer=3;GM.shake=.6;GM.hl=sc||null;GM.gEnd=tdir(team);GM.scorer=sc;for(const q of GM.P)q.hug=0;if(GM.rec)GM.rpBuf=GM.rec;
@@ -2537,7 +2540,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
      on the draw     pull back as it drops
      gloves off      up = the big one · down = jab · left / right = duck
    ===================================================================== */
-const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9};
+const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false};
 /* NHL 14's one-touch dekes: hold DEKE (or tap it on a phone) and FLICK the left stick. Side: a hard 45-degree cut that way,
    the puck pulled across with you. Back: pull it to your heel and brake. Forward from a standstill stick: chip it past him and
    chase. No wait between them, so they chain: CUT, DOUBLE CUT, TRIPLE CUT. A flick is the stick getting there fast: a slow
@@ -2557,7 +2560,9 @@ const twoStick=()=>S.set.ctl!==1;
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>.08){R.path.length=0;R.fired=false}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){R.path.length=0;R.fired=false}}else R.nz=0;
+ /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
+ if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
  if(G.phase==='faceoff'){R.w=0;if(R.armed&&down){R.armed=false;p.drawAt=G.t}return}
  if(!has){moveGestureReset();p.sh=0;R.w=0;
@@ -2895,7 +2900,14 @@ function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCri
  draw(wm2().back);draw(wm2().front);drawRegulars(y);
  mPush();mT(y.x,.3,y.z);mS(7.6,1,7.6);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
  drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),land:y.land,em:y.em,seat:y.seat});drawPuck();SKALE=1;frameEnd()}
-function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,p.y,sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
+/* the playtest readout: frames, both sticks, the DEKE state and the last few things the game recognised, so a thumb can be checked against what it meant */
+const PT={f:0,t0:0,fps:0,lo:[],sk:null,mv:null,skT:-1};
+function ptHud(G,y){const now=performance.now();PT.f++;if(now-PT.t0>500){PT.fps=Math.round(PT.f*1000/(now-PT.t0));PT.f=0;PT.t0=now}
+ if(y){const k=G.puck.sT;if(y.lastSk&&k!==PT.skT&&G.puck.shooter===y){PT.skT=k;PT.lo.unshift(y.lastSk==='ONE-TIMER'&&y.otShow>0?'OT '+(y.otG||''):y.lastSk)}if(y.mvShowT>0&&y.mvName!==PT.mv){PT.mv=y.mvName;PT.lo.unshift(y.mvName)}if(y.mvShowT<=0)PT.mv=null;PT.lo.length=Math.min(PT.lo.length,4)}
+ const R=RSG,f=n=>(n<0?'-':'+')+Math.abs(n).toFixed(1),w=stickWorld(),dk=IN.cur.sp?'HELD':GM.t<R.dkArm?'ARMED':'-',x=6,yy=VW<420?58:28;
+ panel(x,yy,128,46,'rgba(10,6,24,.82)','#7de3ff');const L=[['FPS '+PT.fps+'  '+innerWidth+'x'+innerHeight+(IN.touch?' TOUCH':' KEYS'),PT.fps<45?'#e84a5f':'#58d078'],['MOVE '+f(w[0])+' '+f(w[1])+'  STK '+f(IN.rx||0)+' '+f(IN.ry||0),'#d8d4e6'],['DEKE '+dk+'  PATH '+(R.path.join('')||'-')+(R.w?' WOUND':''),'#9ff5ff'],['LAST '+(PT.lo.join(' < ')||'-'),'#ffd94d']];
+ L.forEach((l,i)=>fitText(l[0],x+4,yy+4+i*10,1,120,l[1]))}
+function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,Math.max(p.y,34),sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
@@ -2965,7 +2977,7 @@ function optionsMenu(){const CAMN=['FOLLOW YOU','TV (SIDE ON)','HIGH UP-ICE','CL
  {t:'LINE CONTROL',r:S.set.line===1?'THE LINE':'YOUR PLAYER',adj:1,on:()=>{S.set.line=S.set.line===1?0:1;save()},d:S.set.line===1?"You're the whole line: you take over whoever gets your pass, and on defense whoever is nearest the puck. PASS without the puck, or tap a teammate, to switch. Your pay and records still follow your own skater.":'You play your own skater all game. Your linemates are the computer.'},
  {t:'CAMERA',r:CAMN[S.set.cam],adj:1,on:d=>{S.set.cam=(S.set.cam+d+4)%4;save()},d:'FOLLOW YOU: behind your skater, looking up the ice at their net. CLOSE FOLLOW: the same, pulled in tight to see the moves. TV and HIGH are the old ones.'},
  {t:'GRAPHICS',r:S.set.gfx===1?'RETRO 240':S.set.gfx===2?'SHARP':'NEXT-GEN',adj:1,on:()=>{S.set.gfx=S.set.gfx===0?2:S.set.gfx===2?1:0;RS=1;NG.lvl=2;layout();save()},d:'NEXT-GEN: real shadows, bloom, film grade and FXAA; it sheds them by itself on a slow phone. SHARP: full resolution, no post. RETRO 240: the old console look.'},{t:'ICE REFLECTIONS',r:S.set.refl!==0?'ON':'OFF',adj:1,on:()=>{S.set.refl=S.set.refl!==0?0:1;save()}},
- {t:'SCREEN SHAKE',r:S.set.shake?'ON':'OFF',adj:1,on:()=>{S.set.shake^=1;save()}},{t:'GOAL REPLAYS',r:S.set.rp!==0?'ON':'OFF',adj:1,on:()=>{S.set.rp=S.set.rp!==0?0:1;save()},d:'After a goal, the last few seconds again, slow. Tap to skip. Not online.'},{t:'HAL OUT LOUD',r:S.set.voice?'ON':'OFF',adj:1,on:()=>{S.set.voice^=1;save()},d:"The booth, in your device's own voice."},
+ {t:'SCREEN SHAKE',r:S.set.shake?'ON':'OFF',adj:1,on:()=>{S.set.shake^=1;save()}},{t:'GOAL REPLAYS',r:S.set.rp!==0?'ON':'OFF',adj:1,on:()=>{S.set.rp=S.set.rp!==0?0:1;save()},d:'After a goal, the last few seconds again, slow. Tap to skip. Not online.'},{t:'PLAYTEST HUD',r:S.set.pt?'ON':'OFF',adj:1,on:()=>{S.set.pt^=1;save()},d:'For testing on a phone: frame rate, what both sticks read, DEKE, and the last shot or move the game heard.'},{t:'HAL OUT LOUD',r:S.set.voice?'ON':'OFF',adj:1,on:()=>{S.set.voice^=1;save()},d:"The booth, in your device's own voice."},
  {sep:1},{t:'SAVE CODE',d:'Your whole save as text. Keep it somewhere.',on:()=>codeMenu()},{t:'HOW TO PLAY',on:howMenu},
  {t:'START OVER',col:'#e84a5f',on:()=>confirmMenu('START OVER?','Everything goes. HC, Respect, the lot.','WIPE IT',()=>{S=newSave();save();closeAll();SCR='title';scrT=0})}]})}
 function codeMenu(){const c=saveCode();openMenu({title:'SAVE CODE',sub:c.length+' characters. Copy it, or paste one in to load.',rows:[
@@ -3021,7 +3033,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  if(G.phase==='intro'&&G.cfg.mode!=='hub'&&!G.so&&!G.dr&&G.cfg.mode!=='fs'){const k=clamp(G.pt/.3,0,1);r('rgba(7,5,14,'+(.6*k)+')',0,VH*.3,VW,VH*.4);const A=G.P.filter(p=>p.team===0),B=G.P.filter(p=>p.team===1),ps=Math.min(34,(VW/2-30)/Math.max(1,A.length));
   A.forEach((p,i)=>portraitAt(p.ch.id,VW/2-26-(i+1)*(ps+3),VH*.5-ps/2,ps));B.forEach((p,i)=>portraitAt(p.ch.id,VW/2+26+i*(ps+3)+3,VH*.5-ps/2,ps));ctext('VS',VH*.5-11,4,'#ffd94d');ctext(G.tier.n,VH*.3+5,2,'#fff');ctext(md.n,VH*.7-15,1,'#a8a0c0')}
  if(G.phase==='faceoff'&&!G.so&&!G.dr){ctext(G.pt>1.1?'DROP!':'FACE OFF',VH*.36,4,G.pt>1.1?'#ffd94d':'#fff');if(y&&y.slot===0)ctext(twoStick()?(IN.touch?'PULL THE RIGHT STICK BACK AS IT DROPS':'DOWN ARROW AS IT DROPS'):(IN.touch?'HIT SHOOT AS IT DROPS':'J AS IT DROPS'),VH*.36+24,1,'#e8e4f5')}
- if(G.fight)drawFightHud();coachHint(G,y);
+ if(G.fight)drawFightHud();coachHint(G,y);if(S.set.pt)ptHud(G,y);
  /* calls */
  for(let i=CALLS.length-1;i>=0;i--){const c=CALLS[i];c.t+=dt;if(c.t>2.2){CALLS.splice(i,1);continue}const a=c.t<.15?c.t/.15:c.t>1.8?(2.2-c.t)/.4:1;hx.globalAlpha=a;const yy=VH*.24+i*30;if(c.g)logoText(c.a,VW/2,yy-6,Math.min(30,VW/(c.a.length*.62+2)),c.c,'#c86010');else{const sz=tw(c.a,4)>VW-16?3:4;ctext(c.a,yy,sz,c.c)}if(c.b)ctext(c.b,yy+(c.g?26:22),1,'#fff');hx.globalAlpha=1}
  if(BOOTHQ){const b=BOOTHQ;b.t+=dt;if(b.t>4.2)BOOTHQ=null;else{const a=b.t<.2?b.t/.2:b.t>3.8?(4.2-b.t)/.4:1,w=Math.min(VW-12,320),x=(VW-w)/2,yy=VH-(portrait?34:30);hx.globalAlpha=a;panel(x,yy,w,26,'rgba(12,8,20,.86)','#3a2a68');
@@ -4079,7 +4091,7 @@ function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts
  while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}
  render(dt);requestAnimationFrame(frame)}
 function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
- glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
+ glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();try{if(/[?&#]playtest/.test(location.search+location.hash))S.set.pt=1}catch(e){}layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
 /* test hooks: only when a robot is driving */
 if(navigator.webdriver)window.__fh={CAMT,get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
  step(n,dt){for(let i=0;i<(n||1);i++){time+=dt||DT;step(dt||DT)}},render(){render(DT)},

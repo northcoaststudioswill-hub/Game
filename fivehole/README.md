@@ -8,6 +8,56 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.25.0 — the phone playtest build
+
+This build is for playing on an iPhone and reporting back. Every skill-stick gesture was driven
+on emulated iPhones with real multi-touch (two fingers down at once where a move needs it),
+and the phone screens were checked on three sizes, tall and wide. What changed:
+
+- **Slap shots survive a thumb.** Pulling the right stick down and pushing it up used to lose
+  the slapper if the thumb sat in the middle for more than about 80 ms on the way through. A
+  wound slap now keeps its path until the fake would fire (0.17 s).
+- **No phantom shot after a check.** If you check or poke the puck loose and pick it up while
+  your thumb is still pushing the right stick, it no longer fires a shot. Let the stick come back first.
+- **Touch words from the first frame.** On a phone, hints, the fight bar and the HUD
+  say thumbs (RIGHT STICK, DEKE, TURBO) from the start, not keys. The drawn MENU box no longer
+  doubles up with the touch MENU button.
+- **Bigger MENU target.** It looks the same, but its touch area is now 46 px tall.
+- **Name tags stay under the scoreboard.** In a scrap close-up, ▼ YOU no longer runs into the score.
+- **PLAYTEST HUD** (Options, or add `#playtest` to the end of the link; `?playtest` also works on a local copy): frame
+  rate, screen size, what both sticks read, DEKE (HELD / ARMED), the right stick's gesture path
+  (D, L, R, U, WOUND) and the last four shots and moves the game recognised, e.g.
+  `SLAP < CUT < OT PERFECT`.
+
+### Playtest checklist (iPhone)
+
+Turn on PLAYTEST HUD, play a 3-on-3, and try each of these. Note any that don't come out
+the way your thumb meant, and what the LAST line said instead.
+
+| Try | How | LAST should say |
+|---|---|---|
+| Snap | flick the right stick up | SNAP |
+| Wrist | right stick down, round the side, up | WRIST |
+| Slap | right stick down, hold, push up | SLAP |
+| Fake | right stick down, let go | (nothing fires, you keep it) |
+| Stickhandle | hold the right stick left / right | PATH shows L / R |
+| Toe drag | tap DEKE, right stick to the side, then down | TOE DRAG |
+| Cut | hold forward, tap DEKE, flick the left stick sideways | CUT (again: DOUBLE CUT) |
+| Pull back | tap DEKE, flick the left stick back | PULL BACK |
+| Chip | tap DEKE, flick the left stick forward from still | CHIP AND CHASE |
+| One-timer | without the puck, hold the right stick down as a pass arrives | OT PERFECT / GOOD / EARLY |
+| Tap to pass | tap a teammate on the picture | (pass goes to them) |
+| Check | no puck, flick the right stick at the carrier | (they go down) |
+| Strafe | no puck, hold DEKE | (you face the play and shuffle) |
+| Scrap | in a fight: ▼ jab, ▲ big one, ◀▶ duck | |
+
+Also worth a note: the fps on your phone (it's red below 45), anything you can't read, any
+button your thumb hits by mistake, and whether tall or wide feels better.
+
+Rig-checked only, no real phone yet. The test machine draws in software at 11 to 15 fps, so
+frame rate on a real iPhone is unknown until you try it. One known cosmetic item: on the
+smallest phones (SE-size) held wide, the hint bar runs a little under the translucent PASS button.
+
 ## v0.24.0 — LINE CONTROL: play the whole line
 
 Options → **LINE CONTROL**. **YOUR PLAYER** is the default and plays exactly as before: you're your own skater all game.
