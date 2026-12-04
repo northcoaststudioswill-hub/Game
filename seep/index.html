@@ -3056,6 +3056,7 @@ function mapDraw(){ctext('MAP',8,3,'#ffd94d');const w=Math.min(460,VW-16),x=VW/2
 function goTitle(){CB=null;DLG=null;ENDING=null;SEATS=[];G=newRun('will');G.flags.won_bed=1;enterArea('hearth',0,0,true);PA=[heroActor('will',-14,104),heroActor('erin',2,108),heroActor('louie',16,100)];PA[0].face=.4;PA[1].face=-.3;PA[2].face=0;MODE='title';SCR={k:'title',sel:0,t:0};musKey='title'}
 const HOWTO=[['SEE ONE, SEND ONE','Nothing in this game is rolled. Everyone carries a ROW of sprouts and you can always SEE the one at the front.','Whatever you do next SENDS that sprout. Same type as the move, or a LUCKY: it BLOOMS (half again as strong, plus the move\'s bloom line).','A SLOP sprout FLOPS (half strength, nothing extra) and is gone. Anything else is a clean hit. The number you see while aiming is the number that happens.','X replants the front sprout to the back, once a turn. Three blooms fill your GLOW for a SUPER.'],
  ['A FIGHT','On your turn you get GROUND to walk (left stick), one ACTION, one BONUS, and LIGHT for the bigger moves.','LB/RB pick a move, or hold RT for the MOVE WHEEL. A aims it: single targets, circles, lines and cones. A again sends it. B backs out. Y ends the turn. LT lets you LOOK at anything.','Things stay on the ground: FIRE burns, WATER soaks (soaked things take half again from ZIP), SLOP stuffs slop sprouts into your row, GARDEN heals.','Hit a thing in the back for a quarter more. Shove things into each other. A slop thing at a third of its health can be SHOWN THE LIGHT by Erin.'],
+ ['A HAND IN A FIGHT','OPTIONS > AUTO TEAMMATES lets the game play your fights for you. MY TEAMMATES: you play the one you lead and the game plays the rest. EVERYONE: sit back and watch.','Any turn, open the MOVE WHEEL and pick AUTO THIS TURN to hand just that turn over.','On a turn the game is playing, B takes it back.','On the couch, each of you keeps the one you lead.'],
  ['THE STREET','LEFT STICK walks. A talks and uses. RIGHT STICK turns and zooms the camera. VIEW or R3 swaps ISOMETRIC and THIRD PERSON, any time.','LB/RB change who leads. LT opens the QUICK WHEEL. Hold RT to see every name. START is the pause menu: PARTY, BAG, JOURNAL, MAP, OPTIONS.','In talk, some choices ask you to SEND sprouts. You see the price first. Sent sprouts are out of your rows until you REST at the Great Lantern.','Resting heals everyone. The gold marker is always the next step of the story.'],
  ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Everyone walks their own party member, talks to who they like and starts what they like. Wander apart and the screen SPLITS; meet up and it joins. LB/RB swap to a free party member. VIEW changes your own camera.','A talk belongs to whoever started it: it plays on their part of the screen and the rest of you carry on, or press Y to LISTEN IN. Story scenes are for everyone.'],
  ['THE COUCH, TWO','START opens your own menu in your own half of the screen; the others keep playing. A door asks the others first: A to go together, B for not yet. In a fight each of you plays your own people.','Y drops a PING everyone can see. Hold X to CATCH UP: you and your own people walk straight over to the nearest other player. Arrows at the edge of your half point to the others.','PAUSE > WHO PLAYS WHOM splits the party between you. A new controller can HOLD START to join at any time; hold VIEW to leave. Progress saves in the host\'s account at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.'],
@@ -4557,7 +4558,7 @@ const POOLS=[];
   const hx='#'+h2.map(v=>('0'+Math.round(v*255).toString(16)).slice(-2)).join('');
   PEOPLE.nb={top:TOP[d.top][0],top2:TOP[d.top][1],pant:'#3a3a48',skin:SKIN[d.skin],head:d.hs===0?hair(hc,hx):d.hs===1?hair(hc,hx,1):d.hs===2?cap(TOP[d.top][0],TOP[d.top][1]):beard(hc)};
   delete LOOK.nb;Object.assign(HEROES.nb,{n:d.name,cls:T.n,tag:T.tag,col:TOP[d.top][1],hp:T.hp,mv:T.mv,light:T.light,spd:T.spd,row:T.row,moves:T.moves});NAMES.nb=[d.name,TOP[d.top][1]];
-  for(const a of (typeof PA!=='undefined'&&PA||[]).concat(typeof NPCS!=='undefined'&&NPCS||[]))if(a&&(a.hero==='nb'||(a.npc&&a.npc.hero==='nb')))a.name=d.name};
+  for(const a of (typeof PA!=='undefined'&&PA||[]).concat(typeof NPCS!=='undefined'&&NPCS||[]))if(a&&(a.hero==='nb'||(a.npc&&a.npc.hero==='nb')))a.name=d.name};window.__nbApply=apply;
  PEOPLE.nb={top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')};NAMES.nb=['???','#c0c0cc'];
  const setN=(k,v)=>()=>{G.nb=Object.assign({},DEF,G.nb,{[k]:v});apply();SFX.sel&&SFX.sel()};
  const H=[254,22],door=()=>[O.hearth[0]+H[0],O.hearth[1]+H[1]+36],
@@ -5334,9 +5335,110 @@ function seatPlace(k){const S=SOLO[k],A=seatArea(k);if(!A)return'';if(A.id==='wo
  const sr=saveRun;saveRun=function(){if(INSOLO>=0){SOLO[INSOLO].save=true;return}return sr.apply(this,arguments)};
  window.__solo={swapIn,swapOut,make,fold,within,travel}}
 
+/* ---------- auto teammates: a fight brain that plays a hero's turn ----------
+   OPTIONS > AUTO TEAMMATES: OFF, MY TEAMMATES (everyone but the one each player leads) or EVERYONE (watch it play).
+   In a fight the moves wheel has AUTO THIS TURN. On an auto turn, B takes the turn back.
+   The brain scores every move it can use against every target it can reach this turn: damage (with blooms, marks,
+   wet and backstabs, through the game's own calcDmg), kills, healing who is hurt, getting people up, statuses,
+   SHOW THEM THE LIGHT on the worn down, and what it costs in light and items. It walks into range, replants when that
+   turns a hit into a bloom, acts, and goes again while it has an action or bonus left. */
+if(OPT.auto==null)OPT.auto=0;
+{const i=OPTROWS.findIndex(r=>r.k==='autoEnd');OPTROWS.splice(i+1,0,{k:'auto',n:'AUTO TEAMMATES',v:['OFF','MY TEAMMATES','EVERYONE (WATCH)'],d:'The game plays your fights for you. B takes a turn back.'})}
+const AUTO={brain:null,log:null};
+{
+ const led=()=>{const L=[];if(SEATS.length>1&&typeof coopN==='function'&&coopN()>1){for(let s=0;s<coopN();s++){const b=seatBody(s);if(b)L.push(b)}}else if(PA[LEAD])L.push(PA[LEAD]);return L};
+ const isAuto=u=>{if(!u||!u.hero||u.manual)return false;if(u.autoOnce||OPT.auto===2)return true;return OPT.auto===1&&!led().includes(u)};
+ window.isAutoHero=isAuto;
+ const BAD=['burn','stun','sleep','blind','root','wet','mark','taunt','charm'];
+ /* how good is it to do m, with this result, to these targets */
+ const value=(u,m,out,tg)=>{const side=sideOf(u),e=eff(m,out);let v=0;
+  for(const t of tg){const friend=t.team===side&&!(m.ff&&t!==u&&m.who==='enemy');
+   if(!friend){if(t.foe&&t.foe.id==='valve'&&!(valvesUp&&valvesUp()))continue;
+    const d=calcDmg(u,t,e,out)*(e.hits||1),kill=d>=t.hp;v+=Math.min(d,t.hp)*(t.foe&&t.foe.boss?1.15:1)+(kill?18:0);
+    if(e.st&&!kill)v+=t.st[e.st[0]]?1:6;if((e.push||e.pull)&&!kill)v+=1.5;
+    if(m.sp==='light'){const thr=out==='bloom'?.5:1/3,left=t.hp-d;if(t.foe&&!t.foe.boss&&(t.hp<=t.mhp*thr||left>0&&left<=t.mhp*thr))v+=40}
+    if(e.sp&&!['light','dash','ratio','behind'].includes(e.sp))v+=4}
+   else{const hurtBy=m.who==='enemy'&&t!==u?calcDmg(u,t,e,out):0;if(hurtBy){v-=hurtBy*1.6;continue}
+    if(e.heal){if(t.downed)v+=50;else{const miss=t.mhp-t.hp;v+=Math.min(e.heal,miss)*(t.hp<t.mhp*.45?1.8:1.1)}}
+    if(e.sp==='cleanse'||e.sp==='cleanse1'||e.sp==='unburn'){let n=0;for(const k of BAD)if(t.st[k])n++;v+=n*5}
+    if(e.st&&m.who==='ally')v+=t.st[e.st[0]]?1:5;
+    if(e.sp==='advice'&&t!==u)v+=t.downed?0:7;if(e.sp==='extra'&&t!==u)v+=9}}
+  if(m.self){const k=m.self[0],foes=CB.units.filter(t=>alive(t)&&t.team!==side),near=foes.length?Math.min(...foes.map(t=>dist(t,u))):999;
+   if(u.st[k])v+=0;else if(k==='guard')v+=u.hp<u.mhp*.5&&near<90?14:2;else if(k==='haste')v+=near>u.mvLeft+40?11:7;else v+=4}
+  if(m.sh==='self'&&!m.self&&e.heal)v+=Math.min(e.heal,u.mhp-u.hp)*(u.hp<u.mhp*.45?1.8:1);
+  if(v<=0)return v;
+  if(out==='bloom'&&!m.sup&&!m.item)v+=3;if(out==='flop')v-=2;
+  v-=(m.l||0)*3;if(m.item)v=Math.min(v,0)+(v>0?v-12:0);if(m.sup&&v<20)v-=6;return v};
+ /* where it could stand and aim for each target */
+ const cands=(u,m)=>{const side=sideOf(u),pool=CB.units.filter(x=>!x.gone&&!x.dead),C=[],here={x:u.x,z:u.z};
+  const okT=t=>{if(t.downed&&!(m.heal||m.sp==='revive'))return false;if(m.who==='ally')return t.team===side;if(m.who==='any')return t!==u;return t.team!==side};
+  const free=(x,z)=>!isBlocked(x,z,u.r)&&!CB.units.some(a=>a!==u&&!a.gone&&!a.dead&&Math.hypot(a.x-x,a.z-z)<a.r+u.r-1);
+  /* the nearest open spot within reach of t: straight in if that is clear, otherwise round the side */
+  const from=(t,need)=>{const d=dist(u,t);if(d<=need)return here;const k=(d-need+1)/d,s={x:u.x+(t.x-u.x)*k,z:u.z+(t.z-u.z)*k};if(free(s.x,s.z))return s;
+   let b=null,bd=1e9;const a0=Math.atan2(u.x-t.x,u.z-t.z);for(const rr of[need-2,need*.7])for(let i=1;i<16;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*.39,x=t.x+Math.sin(a)*rr,z=t.z+Math.cos(a)*rr;if(!free(x,z))continue;const dd=Math.hypot(x-u.x,z-u.z);if(dd<bd){bd=dd;b={x,z}}}
+   return b||s};
+  if(m.sh==='self'||m.sh==='allies'){C.push({dest:here,aim:{x:u.x,z:u.z,dir:u.face,unit:u}});return C}
+  for(const t of pool){if(!okT(t))continue;
+   if(m.sh==='one'){const need=(m.rng||0)+t.r+u.r;C.push({dest:t===u?here:from(t,need),aim:{x:t.x,z:t.z,dir:t===u?u.face:angTo(u,t),unit:t}})}
+   else if(m.sh==='circle'&&m.rng){C.push({dest:from(t,m.rng),aim:{x:t.x,z:t.z,dir:angTo(u,t),unit:null}})}
+   else if(m.sh==='circle'){C.push({dest:t===u?here:from(t,Math.max(t.r+u.r+3,m.rad*.55)),aim:null})}
+   else{for(const f of[1,.62]){const dst=from(t,m.len*f);C.push({dest:dst,aim:{dir:Math.atan2(t.x-dst.x,t.z-dst.z),x:t.x,z:t.z,unit:null}})}}}
+  return C};
+ /* the best thing to do now */
+ const think=u=>{const ox=u.x,oz=u.z,row=u.row;let best=null;
+  const rows=[{rp:false,row}];if(!u.replanted&&row&&row.length>1&&!u.st.advice)rows.push({rp:true,row:row.slice(1).concat(row[0])});
+  try{for(const m of acts(u)){if(usable(u,m))continue;
+   for(const c of cands(u,m)){const mv=Math.hypot(c.dest.x-ox,c.dest.z-oz);if(mv>u.mvLeft+.5)continue;if(mv>1&&isBlocked(c.dest.x,c.dest.z,u.r))continue;
+    u.x=c.dest.x;u.z=c.dest.z;const aim=c.aim||{x:u.x,z:u.z,dir:u.face,unit:null};
+    for(const R of rows){u.row=R.row;const out=outcome(u,m),tg=getTargets(u,m,aim);u.row=row;if(!tg.length)continue;
+     const v=value(u,m,out,tg)-mv*.012-(R.rp?.4:0);if(AUTO.log){const k=u.name+' '+m.n;AUTO.log[k]=Math.max(AUTO.log[k]??-999,v)}if(v>.5&&(!best||v>best.v))best={v,m,dest:c.dest,aim:c.aim,rp:R.rp}}}
+    u.x=ox;u.z=oz}}finally{u.x=ox;u.z=oz;u.row=row}
+  return best};
+ AUTO.brain=think;AUTO.cands=cands;AUTO.value=value;
+ const walk=(u,x,z,dt)=>{const C=CB,dd=Math.hypot(x-u.x,z-u.z);if(dd<1.5||u.mvLeft<.5)return false;const sp=Math.min(110*dt,u.mvLeft,dd),ox=u.x,oz=u.z;
+  u.x+=(x-u.x)/dd*sp;u.z+=(z-u.z)/dd*sp;pushOut(u,u.r);
+  for(const a of C.units){if(a===u||a.gone||a.dead)continue;const d=dist(a,u),mn=a.r+u.r;if(d<mn&&d>.01){u.x=a.x+(u.x-a.x)/d*mn;u.z=a.z+(u.z-a.z)/d*mn}}
+  const moved=Math.hypot(u.x-ox,u.z-oz);u.mvLeft-=Math.max(moved,sp*.5);turnTo(u,Math.atan2(x-ox,z-oz),dt*12);u.moving=true;return moved>sp*.15};
+ const autoTurn=(u,dt)=>{const C=CB,inp=seatIn(seatFor(u.slot));
+  if(inp.startp){openPause();return}
+  if(inp.bp){u.manual=1;u.autoOnce=0;u.aplan=null;toast('YOU HAVE THIS TURN',1.4);SFX.ok();return}
+  if(C.phase==='aim'){C.phase='move';C.aim=null}
+  if((u.athink=(u.athink==null?.35:u.athink)-dt)>0)return;
+  if(!u.aplan){const p=think(u);
+   if(p){u.aplan=Object.assign(p,{t:0});if(p.rp){u.replanted=true;u.row.push(u.row.shift());floatText(u,'REPLANT','#b0f090',1);SFX.sel()}}
+   else{const foes=C.units.filter(t=>alive(t)&&t.team!==sideOf(u)).sort((a,b)=>dist(a,u)-dist(b,u)),f=foes[0];
+    const rg=Math.max(20,...acts(u).filter(m=>m.dmg&&!m.item).map(m=>m.rng||(m.len||0)*.6||16));
+    if(!u.adv&&(u.act>0||!u.did)&&f&&u.mvLeft>4&&dist(u,f)>f.r+u.r+rg){const d=dist(u,f),k=Math.min(u.mvLeft,d-f.r-u.r-rg+2)/d;u.aplan={adv:1,t:0,dest:{x:u.x+(f.x-u.x)*k,z:u.z+(f.z-u.z)*k}}}
+    else{u.athink=null;endTurn(u);return}}}
+  const P=u.aplan;P.t+=dt;
+  if(P.t<3.2&&walk(u,P.dest.x,P.dest.z,dt))return;
+  if(Math.hypot(P.dest.x-u.x,P.dest.z-u.z)>=1.5&&P.t<3.2&&u.mvLeft>=.5)return;
+  u.aplan=null;u.athink=.3;
+  if(P.adv){u.adv=1;return}
+  if(usable(u,P.m)){if(++u.fails>2)endTurn(u);return}
+  let aim=P.aim;if(!aim)aim={x:u.x,z:u.z,dir:u.face,unit:null};else if(aim.unit&&aim.unit!==u)aim=Object.assign({},aim,{x:aim.unit.x,z:aim.unit.z,dir:angTo(u,aim.unit)});
+  else if(P.m.sh==='line'||P.m.sh==='cone')aim=Object.assign({},aim,{dir:Math.atan2(aim.x-u.x,aim.z-u.z)});
+  if(!getTargets(u,P.m,aim).length){if(++u.fails>2)endTurn(u);return}
+  u.did=1;C.sel=Math.max(0,acts(u).indexOf(P.m));exec(u,P.m,aim)};
+ const hu=heroUpdate;heroUpdate=function(u,dt){if(isAuto(u)&&!WHEEL)return autoTurn(u,dt);return hu(u,dt)};
+ const bt=beginTurn;beginTurn=function(u){if(u){u.aplan=null;u.athink=null;u.adv=0;u.did=0;u.manual=0;u.autoOnce=0;u.fails=0}return bt(u)};
+ const mw=moveWheel;moveWheel=function(u){const L=mw(u);L.push({n:'AUTO THIS TURN',ic:null,col:'#6a7a8a',dis:'',d:'The game plays the rest of this turn for you.',sub:'AUTO',go:()=>{u.autoOnce=1;u.manual=0;SFX.ok()}});return L};
+ /* say plainly that it is the game playing */
+ let AH=false;const hi=hints;hints=function(L,y,x){if(AH)L=[['b','AUTO  ·  TAKE OVER']];return hi.call(this,L,y,x)};
+ const ch=combatHUD;combatHUD=function(time){const C=CB,u=C&&C.cur;AH=!!(u&&u.hero&&isAuto(u)&&!WHEEL&&C.phase!=='won'&&C.phase!=='lost');try{ch(time)}finally{AH=false}}}
+
 /* boot last, so every later file's wrappers are in place before the first map is built */
 window.SEEP={get G(){return G},get CB(){return CB},get MODE(){return MODE},get PA(){return PA},get DLG(){return DLG},get SCR(){return SCR},get AREA(){return AREA},IN,startFight,enterArea,runTalk,setF,recruit,restAll};
 boot();
+
+/* ---------- after everything is loaded ----------
+   Moves added after 20_data.js (the knacks, the backgrounds, the regulars, the neighbour's trades, the Mistake Bay
+   regulars as enemies) missed the defaults 20_data gives every move. Without `who` an attack is never hostile, so it
+   did no damage and its mark or stun never landed. Found by tests/balance_sim.js. Give every move the same defaults,
+   now and at the start of every fight in case something adds a move later. */
+function moveDefaults(){for(const id in M){const m=M[id];if(!m||typeof m!=='object')continue;if(!m.id)m.id=id;if(!m.who)m.who=m.sh==='self'||m.sh==='allies'?'ally':'enemy';if(m.l==null)m.l=0}}
+moveDefaults();
+{const sf=startFight;startFight=function(){moveDefaults();return sf.apply(this,arguments)}}
 
 </script>
 </body>

@@ -546,3 +546,10 @@ Co-op used to keep everybody in one story at a time: one talk, one fight, one ar
 - **Go in alone.** At a door, B (GO IN ALONE) takes you inside on your own. Walk back out to rejoin, or let the others follow you in. Each half says where the others are ("P1 IS IN WILL AND ERIN'S HOUSE").
 - **Everyone for the big scenes.** A shared story talk brings anyone who is off alone back for it ("P2 IS NEEDED FOR THIS").
 - **How it works.** Each player who is off alone carries their own area, talk, mode, camera and effects; the game swaps them in to step and draw that player, then swaps back. Saves wait for the shared game. Covered by checks 7 in `tests/coop_parity.js`.
+
+## 81_auto.js: auto teammates and the fight brain
+
+- **OPTIONS > AUTO TEAMMATES:** OFF, MY TEAMMATES (you play the one you lead, the game plays the rest; on the couch each player keeps their own lead) or EVERYONE (watch it play).
+- **AUTO THIS TURN** is on the move wheel for any single turn. On a turn the game is playing, the hint row reads "B AUTO · TAKE OVER" in that player's own buttons, and B hands the turn back.
+- **The brain.** For every move it can use and every target it can reach this turn (walking round obstacles to an open spot), it scores the result through the game's own `calcDmg`: damage, kills, blooms (and replanting to turn a hit into a bloom), healing who is hurt, getting the wilted up, statuses, cleansing, SHOW THEM THE LIGHT on the worn down, minus light and items spent. It walks there, acts, and goes again while it has an action or bonus. With nothing in reach it closes to its longest reach and ends the turn.
+- **Balance by auto-play.** `node tests/balance_sim.js will 8` walks the story like the sweep and, at every fight, plays that fight 8 times on EVERYONE from the same party, place and level, then puts everything back. At Bottie, the grub mother and the shades it benches every hero it can get (including the regulars and all four neighbour trades) in the fourth slot. It prints win rate, rounds, wilts, health left, and damage and healing per turn per hero.

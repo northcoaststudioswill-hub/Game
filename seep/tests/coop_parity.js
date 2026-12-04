@@ -84,5 +84,13 @@ if(dx){await ev(e=>{const a=seatBody(1);a.x=e.x;a.z=e.z;const b=seatBody(0);b.x=
  ok('player two can go in alone',await ev(()=>!!SOLO[1]&&SOLO[1].area.id==='home'&&AREA.id==='world'));
  await ev(e=>{const a=seatBody(0);a.x=e.x;a.z=e.z},dx);await W(1200);await clear();await W(400);
  ok('player one follows in and they are together',await ev(()=>AREA.id==='home'&&!SOLO.some(Boolean)))}else ok('found the door home',false);
+/* 8. auto teammates: each player keeps the one they lead; the rest play themselves */
+await clear();await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore';OPT.auto=1;OPT.bspd=2});await W(500);
+const led=await ev(()=>[0,1].map(s=>seatBody(s).hero));
+ok('auto leaves each player their own lead ('+led.join(', ')+')',await ev(()=>[0,1].every(s=>!isAutoHero(seatBody(s)))&&PA.some(a=>!a.st||true)));
+ok('auto plays the other members',await ev(()=>PA.filter(a=>![0,1].some(s=>seatBody(s)===a)).every(a=>isAutoHero(a))));
+await ev(()=>{OPT.auto=2;startFight('wild_n1')});let fin='';for(let k=0;k<200;k++){await W(300);fin=await ev(()=>CB?CB.phase:'none');if(fin==='won'||fin==='lost')break}
+ok('EVERYONE plays a whole fight with no input ('+fin+')',fin==='won'||fin==='lost');
+await ev(()=>{OPT.auto=0;OPT.bspd=0});await clear();
 ok('no script errors',!errs.length,errs.join(' | ').slice(0,300));
 console.log(fails?fails+' FAILED':'ALL CO-OP CHECKS PASS');await b.close();process.exit(fails?1:0)})();

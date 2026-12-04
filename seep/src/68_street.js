@@ -45,7 +45,7 @@
   const hx='#'+h2.map(v=>('0'+Math.round(v*255).toString(16)).slice(-2)).join('');
   PEOPLE.nb={top:TOP[d.top][0],top2:TOP[d.top][1],pant:'#3a3a48',skin:SKIN[d.skin],head:d.hs===0?hair(hc,hx):d.hs===1?hair(hc,hx,1):d.hs===2?cap(TOP[d.top][0],TOP[d.top][1]):beard(hc)};
   delete LOOK.nb;Object.assign(HEROES.nb,{n:d.name,cls:T.n,tag:T.tag,col:TOP[d.top][1],hp:T.hp,mv:T.mv,light:T.light,spd:T.spd,row:T.row,moves:T.moves});NAMES.nb=[d.name,TOP[d.top][1]];
-  for(const a of (typeof PA!=='undefined'&&PA||[]).concat(typeof NPCS!=='undefined'&&NPCS||[]))if(a&&(a.hero==='nb'||(a.npc&&a.npc.hero==='nb')))a.name=d.name};
+  for(const a of (typeof PA!=='undefined'&&PA||[]).concat(typeof NPCS!=='undefined'&&NPCS||[]))if(a&&(a.hero==='nb'||(a.npc&&a.npc.hero==='nb')))a.name=d.name};window.__nbApply=apply;
  PEOPLE.nb={top:'#8a8a96',top2:'#b0b0bc',pant:'#6a6a76',skin:'#c8c8d0',head:hair('#9a9aa6','#c0c0cc')};NAMES.nb=['???','#c0c0cc'];
  const setN=(k,v)=>()=>{G.nb=Object.assign({},DEF,G.nb,{[k]:v});apply();SFX.sel&&SFX.sel()};
  const H=[254,22],door=()=>[O.hearth[0]+H[0],O.hearth[1]+H[1]+36],
