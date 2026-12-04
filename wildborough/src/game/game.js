@@ -37,6 +37,7 @@ import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
 import { clamp } from '../core/util.js';
+import { Playtest } from '../sim/playtest.js';
 
 export function startGame(canvas, ui) {
   const g = window.WB = new Game(canvas, ui);
@@ -57,6 +58,7 @@ class Game {
     this.audio = new Audio();
     this.state = createState();
     this.time = 0; this.started = false; this.cutscene = false;
+    this.playtest = new Playtest(this);
     this.mobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
   }
   boot() {
@@ -90,6 +92,10 @@ class Game {
     this.last = performance.now();
     this.renderer.setAnimationLoop((t) => this.frame(t));
     addEventListener('beforeunload', () => this.started && !this.noSave && this.saveNow(true));
+    addEventListener('keydown', (e) => {
+      if (e.code !== 'F8' || !this.started) return; e.preventDefault();
+      const p = this.players.find((q) => q && q.source === 'kb1') || this.players.find(Boolean); if (p) this.playtest.open(p);
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.started && !this.noSave) this.saveNow(true); });
   }
   resize() { this.W = innerWidth; this.H = innerHeight; this.renderer.setSize(this.W, this.H, false); }
@@ -100,7 +106,7 @@ class Game {
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
     this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load();
-    for (const p of this.players) this.spawnPlayer(p, fresh);
+    for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
     this.autosaveT = 0;
     bus.emit('started');
@@ -143,7 +149,7 @@ class Game {
   get hour() { return this.state.hour; }
   isNight() { const h = this.state.hour; return h < 6 || h >= 19.5; }
   toast(p, text, kind) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].toast(text, kind); }
-  banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].banner(title, sub); }
+  banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (q) { this.huds[q.slot].banner(title, sub); this.input.rumble(q.source, 0.35, 220); } }
   /** Home comfort: displayed decor plus renovation. 2+ means a restful night. */
   comfort() { const pr = this.state.property; return Math.min(10, pr.decor.length) + 2 * (pr.house || 0); }
   log(text, by) { this.state.log.unshift({ day: this.state.day, hour: this.state.hour, text, by: by ? by.slot : null }); this.state.log.length = Math.min(this.state.log.length, 60); }
@@ -181,11 +187,21 @@ class Game {
     // desktop mouse: captured for camera only while the keyboard player is free to move; menus get the cursor back
     const kp = this.players.find((p) => p && p.source === 'kb1');
     const st0 = this.state.settings;
-    this.input.mouseSens = st0.mouseSens ?? 1;
+    this.input.mouseSens = st0.mouseSens ?? 1; this.input.rumbleOff = st0.rumble === false;
     this.input.wantPointer = () => !!kp && st0.mouseCapture !== false && !kp.menuOpen && !kp.dialog;
     if (document.pointerLockElement && (!kp || kp.menuOpen || kp.dialog)) this.input.releasePointer();
-    // global time: 1 real second = 1 game minute
+    // solo (or both players) in the device: the world waits
+    const live = this.players.filter(Boolean);
+    this.paused = live.length > 0 && st0.pauseMenu !== false && live.every((p) => p.menuOpen);
+    for (const p of live) this.playtest.track(p, dt);
+    this.playtest.tick(dt);
     const st = this.state;
+    if (this.paused) {
+      this.device.update(dt); this.dialogue.update(dt);
+      for (const p of this.players) if (p) p.update(dt);
+      this.render(dt); return;
+    }
+    // global time: 1 real second = 1 game minute
     st.hour += dt / 60 * (this.timeScale || 1);
     if (st.hour >= 24) { st.hour -= 24; st.day++; bus.emit('newDay', st.day); }
     this.weather.update(dt); this.rain.update(dt);

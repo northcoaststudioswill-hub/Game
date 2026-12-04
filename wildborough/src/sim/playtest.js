@@ -1,0 +1,98 @@
+// Playtest support: a first-steps controls coach per player, quick feedback notes with their context,
+// captured runtime errors, and a copyable report the tester can paste back to the team.
+import { STAGES } from './story.js';
+
+const COACH = [
+  ['move', 'Move', '[move]'],
+  ['look', 'Look around', '[look]'],
+  ['jump', 'Jump', '[jump]'],
+  ['act', 'Interact with something', '[act]'],
+  ['menu', 'Open your device', '[menu]'],
+];
+export const NOTE_TAGS = [
+  ['bug', '🐞', 'Something broke'],
+  ['confused', '🤔', 'I\'m confused / stuck here'],
+  ['fun', '😊', 'This bit is fun'],
+  ['slow', '😴', 'Too slow / boring here'],
+  ['feel', '🎮', 'Controls feel wrong'],
+];
+
+export class Playtest {
+  constructor(game) {
+    this.game = game; this.errors = []; this.session = performance.now();
+    const push = (msg) => {
+      if (this.errors.length >= 40) return;
+      const last = this.errors[this.errors.length - 1];
+      if (last && last.msg === msg) { last.n++; return; }
+      this.errors.push({ msg: String(msg).slice(0, 300), at: new Date().toISOString(), n: 1 });
+      if (this.errors.length === 1 && game.started) game.toast(null, 'Something glitched – it was logged in Settings › Playtest report.');
+    };
+    addEventListener('error', (e) => push(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`));
+    addEventListener('unhandledrejection', (e) => push('promise: ' + ((e.reason && e.reason.message) || e.reason)));
+  }
+  get P() { const st = this.game.state; return st.playtest || (st.playtest = { notes: [], time: {} }); }
+  // ---------------------------------------------------------------- coach
+  learn(p) { return p.rec.learn || (p.rec.learn = {}); }
+  coachOn(p) { const l = this.learn(p); return !l.done && this.game.state.settings.coach !== false; }
+  /** Rows for the HUD card: [label, token, done]. */
+  coachRows(p) { const l = this.learn(p); return COACH.map(([k, name, tok]) => [name, tok, !!l[k]]); }
+  track(p, dt) {
+    const l = this.learn(p); if (l.done) return;
+    const s = p.input; if (!s) return;
+    if (Math.hypot(s.mx, s.my) > 0.4) l.mt = (l.mt || 0) + dt;
+    if (l.mt > 0.6) l.move = 1;
+    if (Math.hypot(s.lx, s.ly) > 0.2) l.lt = (l.lt || 0) + dt;
+    if (l.lt > 0.3) l.look = 1;
+    if (s.pressed.jump && !p.menuOpen && !p.dialog) l.jump = 1;
+    if (p.dialog || p.mode === 'vehicle' || p.loc !== 'world') l.act = 1;
+    if (p.menuOpen) l.menu = 1;
+    if (COACH.every(([k]) => l[k])) { l.done = 1; this.game.toast(p, '✓ You\'ve got the controls. The full list lives in your device under Settings.'); this.game.audio.sfx('chime'); }
+  }
+  // ---------------------------------------------------------------- notes
+  context(p) {
+    const g = this.game, st = g.state;
+    return {
+      day: st.day, hour: +st.hour.toFixed(2), story: st.story, stage: STAGES[st.story] || '', who: p ? p.name : '', device: p ? p.source : '',
+      loc: p ? p.loc : '', pos: p ? [Math.round(p.pos.x), Math.round(p.pos.y), Math.round(p.pos.z)] : null, mode: p ? p.mode : '',
+      players: g.players.filter(Boolean).length, fps: g.quality ? Math.round(g.quality.fps || 0) : 0, objective: p ? String(g.objectiveFor(p) || '').replace(/<[^>]+>|\[\w+\]/g, '').slice(0, 120) : '',
+    };
+  }
+  note(p, tag, text = '') {
+    const n = { tag, text: String(text).slice(0, 600), at: new Date().toISOString(), ...this.context(p) };
+    this.P.notes.push(n); if (this.P.notes.length > 200) this.P.notes.shift();
+    const t = NOTE_TAGS.find((x) => x[0] === tag);
+    this.game.toast(p, `📝 Note saved${t ? ' · ' + t[2] : ''} (${this.P.notes.length} so far). Thank you!`);
+    this.game.audio.sfx('tick'); this.game.saveNow(true);
+  }
+  /** The quick-note menu (Settings › Playtest, or F8 on the keyboard). */
+  open(p) {
+    const g = this.game; if (p.dialog) return; if (p.menuOpen) g.device.close(p);
+    const o = NOTE_TAGS.map(([tag, ic, label]) => ({ label: `${ic} ${label}`, fn: () => { g.dialogue.close(p); this.note(p, tag); } }));
+    o.push({ label: '✍️ Type a note…', fn: () => { g.dialogue.close(p); this.typed(p); } });
+    o.push({ label: 'Close', fn: () => g.dialogue.close(p) });
+    p.dialog = { kind: 'shop', title: 'Playtest note', sub: `${this.P.notes.length} saved`, text: 'Mark this moment. Where you are, what you were doing and the time are saved with it.', sel: 0, options: o };
+  }
+  typed(p) {
+    this.game.device.codeBox(p, 'Playtest note', 'What happened, or what did you expect? Your place in the game is saved with it.', '', (t) => { this.note(p, 'text', t.trim()); return true; }, { ok: 'Save note', paste: false });
+  }
+  // ---------------------------------------------------------------- report
+  tick(dt) {
+    const t = this.P.time;
+    for (const p of this.game.players) if (p) { const k = p.source.startsWith('pad') ? 'controller' : p.source === 'touch' ? 'touch' : 'keyboard'; t[k] = (t[k] || 0) + dt; }
+  }
+  report() {
+    const g = this.game, st = g.state, P = this.P, min = (s) => `${Math.round((s || 0) / 60)} min`;
+    const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean).map((x) => x.id);
+    const L = [];
+    L.push('WILDBOROUGH PLAYTEST REPORT', `Generated ${new Date().toISOString()}`, '');
+    L.push(`Progress: day ${st.day}, story ${st.story}/9 (${STAGES[st.story] || ''}), funds ${st.funds}, almanac ${g.almanac ? g.almanac.overall() : 0}%`);
+    L.push(`Play time by device: ${Object.entries(P.time).map(([k, v]) => `${k} ${min(v)}`).join(', ') || 'n/a'} · this session ${min((performance.now() - this.session) / 1000)}`);
+    L.push(`Screen ${innerWidth}×${innerHeight} @${devicePixelRatio}x · fps ~${g.quality ? Math.round(g.quality.fps || 0) : '?'} · graphics ${st.settings.quality || 'auto'}`);
+    L.push(`Controllers: ${pads.join(' | ') || 'none'} · ${navigator.userAgent}`);
+    L.push('', `NOTES (${P.notes.length})`);
+    for (const n of P.notes) L.push(`- [${n.tag}] ${n.text ? '"' + n.text + '" ' : ''}· day ${n.day} ${n.hour}h · story ${n.story} ${n.stage} · ${n.who} on ${n.device} · ${n.loc} ${n.pos ? n.pos.join(',') : ''} · ${n.mode} · fps ${n.fps} · goal: ${n.objective}`);
+    L.push('', `ERRORS (${this.errors.length})`);
+    for (const e of this.errors) L.push(`- ${e.at} ×${e.n} ${e.msg}`);
+    return L.join('\n');
+  }
+}

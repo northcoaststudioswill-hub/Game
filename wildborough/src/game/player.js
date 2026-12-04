@@ -124,7 +124,7 @@ export class Player {
     } else {
       if (this.mode === 'swim') this.mode = 'foot';
       if (p.y <= ground + 0.001 && this.vel.y <= 0.01) {
-        if (!wasGrounded) { const impact = clamp((this.maxFallY - ground) / 3, 0, 1); this.anim.land(impact * 0.9 + 0.2); if (impact > 0.15) g.audio.sfx('land', p); if (this.mode === 'glide') this.mode = 'foot'; }
+        if (!wasGrounded) { const impact = clamp((this.maxFallY - ground) / 3, 0, 1); this.anim.land(impact * 0.9 + 0.2); if (impact > 0.15) { g.audio.sfx('land', p); if (impact > 0.45) g.input.rumble(this.source, 0.25 + impact * 0.4, 90 + impact * 80); } if (this.mode === 'glide') this.mode = 'foot'; }
         p.y = ground; this.vel.y = 0; this.grounded = true; this.airT = 0; this.maxFallY = p.y;
       } else if (this.grounded && p.y - ground < 0.45 && this.vel.y <= 0) { p.y = ground; this.vel.y = 0; } // stick to slopes/steps
       else { this.grounded = false; this.airT += dt; this.maxFallY = Math.max(this.maxFallY, p.y); }

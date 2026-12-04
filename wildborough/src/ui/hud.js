@@ -16,6 +16,7 @@ export class HUD {
       <div class="hud-equip"></div>
       <div class="hud-clock"><span class="hud-time"></span><span class="hud-funds"></span></div>
       <div class="hud-obj"></div>
+      <div class="hud-coach"></div>
       <div class="hud-toasts"></div>
       <div class="hud-prompt"></div>
       <div class="hud-banner"></div>
@@ -51,6 +52,8 @@ export class HUD {
     this.set('prompt', '.hud-prompt', fmt(p.source, prompt));
     this.q('.hud-prompt').classList.toggle('on', !!prompt && !p.menuOpen && !p.dialog);
     this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
+    const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko';
+    this.set('coach', '.hud-coach', coach ? `<h4>Controls</h4>${pt.coachRows(p).map(([name, tok, done]) => `<div class="${done ? 'ok' : ''}"><span>${done ? '<b class="gl gl-done">✓</b>' : fmt(p.source, tok)}</span><i>${name}</i></div>`).join('')}` : '');
   }
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
   waypoint(game, view) {

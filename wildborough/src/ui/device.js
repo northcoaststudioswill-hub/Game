@@ -35,6 +35,8 @@ export class Device {
         const r = e.target.closest('[data-i]'); if (r) { u.sel = +r.dataset.i; this.activate(p); return; }
         if (e.target.closest('.dev-close')) this.close(p);
       });
+      // desktop: the mouse highlights what it points at, like the stick does
+      el.addEventListener('mousemove', (e) => { const r = e.target.closest('[data-i]'); if (r && +r.dataset.i !== u.sel) u.sel = +r.dataset.i; });
     }
     return u;
   }
@@ -209,10 +211,10 @@ export class Device {
     return rows;
   }
   /** In-page text dialog (the artifact sandbox blocks prompt()). onOk(text) → true to close, or an error string. */
-  codeBox(p, title, blurb, text, onOk) {
+  codeBox(p, title, blurb, text, onOk, opts = {}) {
     const g = this.game; if (this.box) this.box.remove();
     const el = this.box = document.createElement('div'); el.className = 'codebox';
-    el.innerHTML = `<div class="cb-card"><h3></h3><p></p><textarea spellcheck="false"></textarea><div class="cb-err"></div><div class="cb-row">${onOk ? '<button class="cb-paste">Paste</button><button class="cb-ok">Import</button>' : '<button class="cb-copy">Copy</button>'}<button class="cb-close">Close</button></div></div>`;
+    el.innerHTML = `<div class="cb-card"><h3></h3><p></p><textarea spellcheck="false"></textarea><div class="cb-err"></div><div class="cb-row">${onOk ? `${opts.paste === false ? '' : '<button class="cb-paste">Paste</button>'}<button class="cb-ok">${opts.ok || 'Import'}</button>` : '<button class="cb-copy">Copy</button>'}<button class="cb-close">Close</button></div></div>`;
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = blurb;
     const ta = el.querySelector('textarea'); ta.value = text; ta.readOnly = !onOk;
     const done = () => { el.remove(); this.box = null; p.uiGrace = 0.3; };
@@ -220,15 +222,22 @@ export class Device {
     btn('.cb-close', done);
     btn('.cb-copy', () => { ta.select(); try { document.execCommand('copy'); } catch (e) { /* select is enough */ } try { navigator.clipboard.writeText(ta.value).catch(() => {}); } catch (e) { /* ignore */ } g.toast(p, 'Copied.'); });
     btn('.cb-paste', async () => { try { ta.value = await navigator.clipboard.readText(); } catch (e) { ta.focus(); el.querySelector('.cb-err').textContent = 'Long-press the box and choose Paste.'; } });
-    btn('.cb-ok', () => { const r = ta.value.trim() ? onOk(ta.value) : 'Paste a code first.'; if (r === true) done(); else el.querySelector('.cb-err').textContent = r; });
+    btn('.cb-ok', () => { const r = ta.value.trim() ? onOk(ta.value) : opts.ok ? 'Write something first.' : 'Paste a code first.'; if (r === true) done(); else el.querySelector('.cb-err').textContent = r; });
     for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation());
-    g.ui.appendChild(el); if (!onOk) { ta.focus(); ta.select(); }
+    g.ui.appendChild(el); if (!onOk) { ta.focus(); ta.select(); } else if (opts.ok) ta.focus();
   }
   t_settings(p) {
     const g = this.game, st = g.state, rows = [];
     rows.push({ head: 'Wildborough' });
     rows.push({ label: 'Save now', sub: 'The game also autosaves every 90 seconds and when you leave.', fn: () => g.saveNow() });
+    const pt = g.playtest, nNotes = pt.P.notes.length;
+    rows.push({ head: 'Playtest', label: '📝 Leave a playtest note', sub: `Marks this moment with where you are and what you were doing.${srcKind(p.source) === 'kb1' ? ' Shortcut: F8.' : ''} ${nNotes} saved.`, fn: () => pt.open(p) });
+    rows.push({ label: '📋 Copy playtest report', sub: `Your notes${pt.errors.length ? `, ${pt.errors.length} logged glitch${pt.errors.length > 1 ? 'es' : ''}` : ''} and play stats as text to send back.`, fn: () => { const t = pt.report(); this.codeBox(p, 'Playtest report', 'Copy this and send it to the team. Thank you for playing!', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Report copied to clipboard.'), () => {}); } catch (e) { /* the dialog shows it */ } } });
+    rows.push({ label: `Controls coach: ${pt.coachOn(p) ? 'showing' : 'hidden'}`, sub: 'The first-steps card in the corner of the screen.', fn: () => { const l = pt.learn(p); if (l.done) { for (const k of Object.keys(l)) delete l[k]; st.settings.coach = true; } else { l.done = 1; } } });
+    rows.push({ head: 'Game', label: `Pause while the device is open: ${st.settings.pauseMenu !== false ? 'on' : 'off'}`, sub: 'With two players, the world pauses only when both devices are open.', fn: () => { st.settings.pauseMenu = st.settings.pauseMenu === false; } });
+    if (!g.mobile && document.documentElement.requestFullscreen) rows.push({ label: `Full screen: ${document.fullscreenElement ? 'on' : 'off'}`, sub: 'Best for playtesting on a desktop or TV.', fn: () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); r && r.catch && r.catch(() => g.toast(p, 'Full screen isn\'t allowed here – try your browser\'s full-screen key (F11).')); } catch (e) { g.toast(p, 'Full screen isn\'t allowed here.'); } } });
     rows.push({ label: `Split screen: ${g.views.mode === 'split' ? 'always' : 'dynamic'}`, sub: 'Dynamic merges the screen when you\'re together (View button / M toggles).', fn: () => { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; st.settings.split = g.views.mode; } });
+    rows.push({ label: `Controller vibration: ${st.settings.rumble !== false ? 'on' : 'off'}`, fn: () => { st.settings.rumble = st.settings.rumble === false; if (st.settings.rumble) g.input.rumbleOff = false, g.input.rumble(p.source, 0.5, 200); } });
     rows.push({ label: `Invert camera Y: ${st.settings.invertY ? 'on' : 'off'}`, fn: () => { st.settings.invertY = !st.settings.invertY; } });
     const SENS = [0.5, 0.75, 1, 1.25, 1.5, 2], nextS = (v) => SENS[(SENS.indexOf(SENS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a)) + 1) % SENS.length];
     rows.push({ label: `Camera speed (stick): ${Math.round((st.settings.camSens ?? 1) * 100)}%`, sub: 'How fast the right stick turns the camera.', fn: () => { st.settings.camSens = nextS(st.settings.camSens ?? 1); } });
@@ -259,7 +268,7 @@ export class Device {
     let body = '';
     if (u.tab === 'map') body += this.mapHTML(p);
     body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${r.html ? r.label : fmt(p.source, esc(r.label))}</div>${r.sub ? `<div class="dev-sub">${fmt(p.source, esc(r.sub))}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${r.html ? r.right : fmt(p.source, esc(r.right))}</span>` : ''}</div>` : ''}`).join('');
-    const html = `<div class="dev-top"><b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}</span><span class="dev-close">✕</span></div>
+    const html = `<div class="dev-top"><b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}${g.paused ? '<em class="paused">PAUSED</em>' : ''}</span><span class="dev-close">✕</span></div>
       <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
       <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close`)}</div>`;
     if (u._html !== html) { u._html = html; u.el.innerHTML = html; const s = u.el.querySelector('.dev-row.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }

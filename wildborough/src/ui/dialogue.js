@@ -35,6 +35,7 @@ export class Dialogue {
     let el = this.panels[p.slot];
     if (!el) {
       el = this.panels[p.slot] = document.createElement('div'); el.className = 'dlg interactive'; this.game.ui.appendChild(el);
+      el.addEventListener('mousemove', (e) => { const o = e.target.closest('[data-i]'); if (o && p.dialog && p.dialog.sel !== +o.dataset.i) p.dialog.sel = +o.dataset.i; });
       el.addEventListener('click', (e) => { const o = e.target.closest('[data-i]'); if (!o || !p.dialog) return; p.dialog.sel = +o.dataset.i; const op = p.dialog.options[p.dialog.sel]; if (e.target.closest('.prev') && op && op.alt) { this.game.audio.sfx('click'); op.alt(); } else this.confirm(p); });
     }
     return el;

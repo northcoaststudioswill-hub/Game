@@ -13,7 +13,7 @@ export const CLUES = {
   mural: { name: 'The Grotto Mural', text: 'Figures carry a glowing lens into a mountain gate. The gate is drawn with six notes.' },
   resonance: { name: 'The Fountain Hum', text: 'Near the plaza fountain the Glasshorn\'s horns sing – the same six notes.' },
 };
-const STAGES = ['Arrival', 'New neighbours', 'Wheels', 'The hum beneath the hills', 'The Sealed Gate', 'The network wakes', 'Three notes', 'The singing spires', 'The Aerie', 'Windsong'];
+export const STAGES = ['Arrival', 'New neighbours', 'Wheels', 'The hum beneath the hills', 'The Sealed Gate', 'The network wakes', 'Three notes', 'The singing spires', 'The Aerie', 'Windsong'];
 export class Story {
   constructor(game) {
     this.game = game;

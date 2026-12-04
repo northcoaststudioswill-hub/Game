@@ -91,7 +91,7 @@ export class Input {
     return null;
   }
   rumble(id, strength = 0.4, ms = 120) {
-    if (!id || !id.startsWith('pad')) return;
+    if (!id || !id.startsWith('pad') || this.rumbleOff) return;
     const gp = navigator.getGamepads()[+id.slice(3)];
     try { gp && gp.vibrationActuator && gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }); } catch (e) { /* unsupported */ }
   }

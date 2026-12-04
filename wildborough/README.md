@@ -36,6 +36,13 @@ controller mid-game and P1 is on the pad; press a key and they're back on the ke
 LB/RB/LT/RT pills on a controller, keycaps on a keyboard (`src/ui/glyphs.js`, text uses tokens like `[act]`).
 Settings has the full controls sheet for your device, camera speed (stick), mouse sensitivity and mouse capture.
 
+**Playtesting:** a *Controls* coach card ticks off move / look / jump / interact / device for each new player.
+Opening the device pauses the world (solo, or when both devices are open). **F8** – or Settings › *Leave a playtest
+note* on any device – marks the moment with a tag (bug, confused, fun, slow, controls) or typed text, saving the
+story stage, place, device and objective with it. Runtime errors are caught and logged too. Settings › *Copy playtest
+report* gives one text block (notes, errors, play time per device, screen, fps, controller name) to send back.
+Settings also has controller vibration, full screen, and the coach toggle. Menus follow the mouse on desktop.
+
 **Two players:** on the title screen P1 presses A (or Space); P2 presses A on a second controller (or N).
 P2 joins mid-game with **Start** on another controller (or N on the keyboard). If a controller disconnects,
 pressing A on any controller – or any key – reconnects it.

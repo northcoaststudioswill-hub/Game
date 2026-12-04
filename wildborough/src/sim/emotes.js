@@ -64,6 +64,7 @@ export class Emotes {
   slap(p, other) {
     const g = this.game, mid = new THREE.Vector3().addVectors(p.pos, other).multiplyScalar(0.5); mid.y += 1.9;
     g.audio.sfx('clank', mid); g.audio.sfx('cheer', mid);
+    for (const q of g.players) if (q && q.pos.distanceTo(mid) < 4) g.input.rumble(q.source, 0.5, 110);
     g.tools.ring({ pos: mid }, '#E8B84B', 1.6);
   }
   /** Per frame: timers, and sitting/dancing ends when the player moves or acts. */

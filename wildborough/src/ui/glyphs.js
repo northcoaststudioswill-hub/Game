@@ -1,7 +1,7 @@
 // Button glyphs per input source. UI text uses tokens like [act], [tool], [swap]; fmt() swaps them for the
 // right key for that player's device: coloured Xbox buttons on a controller, keycaps on a keyboard, on-screen labels on touch.
 const PAD = { act: 'X', jump: 'A', tool: 'Y', back: 'B', menu: '☰', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', view: 'View', up: 'D-pad ↑', down: 'D-pad ↓', left: 'D-pad ←', right: 'D-pad →', move: 'L-stick', look: 'R-stick', run: 'B', ls: 'L-stick click' };
-const KB1 = { act: 'E', jump: 'Space', tool: 'F', back: 'Esc', menu: 'Tab', lb: '1', rb: '2', lt: 'S', rt: 'W', view: 'M', up: '↑', down: '↓', left: '←', right: '→', move: 'WASD', look: 'Mouse drag · Q R', run: 'Shift', ls: 'Shift' };
+const KB1 = { act: 'E', jump: 'Space', tool: 'F', back: 'Esc', menu: 'Tab', lb: '1', rb: '2', lt: 'S', rt: 'W', view: 'M', up: '↑', down: '↓', left: '←', right: '→', move: 'WASD', look: 'Mouse · Q R', run: 'Shift', ls: 'Shift' };
 const KB2 = { act: 'H', jump: 'N', tool: 'Y', back: 'B', menu: 'P', lb: '7', rb: '8', lt: 'K', rt: 'I', view: 'M', up: 'Num 8', down: 'Num 5', left: 'Num 4', right: 'Num 6', move: 'IJKL', look: 'U O', run: 'R-Shift', ls: 'R-Shift' };
 const TOUCH = { act: 'X', jump: 'A', tool: 'Y', back: 'B', menu: '☰', lb: '⟳', rb: '⟳', lt: 'Brake', rt: 'Gas', view: '', up: '', down: '☺', left: '☺', right: '☺', move: 'left thumb', look: 'right drag', run: 'push the stick fully', ls: '' };
 const FACE = { A: 'a', B: 'b', X: 'x', Y: 'y' };
