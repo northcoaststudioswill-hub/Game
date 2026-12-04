@@ -427,6 +427,16 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.57 — the Block reacts (src/world.js)
+The street shows what is going on in the week and in your life (built when you walk onto the Block).
+- THE DROP: a line of 3-5 people outside THE PLUG every day (the first one already wearing the pair), a DROP TODAY sign over the window with the day's pair on a shelf. Talk to the line: it points you to KICKS.
+- CONTEST NIGHT (Wed): the money rack goes up by Sharpie with a banner on the back wall; a spot there enters the contest.
+- BLOCK PARTY (Fri): bunting across the lot, balloons on the lamps, a DJ table with spinning decks, four more people dancing.
+- THE SATURDAY CLASSIC (Sat): a bracket board by the Cages gate with the four teams and where you stand (semis / final / out / champs); it opens THIS WEEK.
+- YOUR TAG: from rank 1, your name is sprayed on the back lot wall in your rank's colour, with your rank under it; any title (contest or Classic) adds a crown and the count.
+- YOUR SQUAD: squad mates hang out by the Cages with a plate in the squad colour (name, squad, chemistry). Talk to them: a line by chemistry and RUN ONE AT THE CAGES.
+- Test: tests/world57.mjs (16 checks).
+
 ## 0.56 — sneaker collecting (src/kicks.js)
 Phone tab KICKS, run by a new contact, THE PLUG.
 - THE DROP: one drop-only pair a day (the same for everyone; six of them, EXCLUSIVE to 1 OF 1). Raffle entry 40 HC. Odds by rarity 35% / 20% / 8% (+1% per heart with THE PLUG, up to +10%). The result comes by text after your next game, or the next morning. A win holds the pair at retail until you buy it.

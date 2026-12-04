@@ -294,6 +294,7 @@ function buildHub() {
   for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283, b = aiBuild(60); b.worn = randomWorn(1); addNpc(b, 11.4 + Math.cos(a) * 0.9, -8.6 + Math.sin(a) * 0.9, Math.atan2(-Math.cos(a), -Math.sin(a)), 'beg', { talk: 'dice' }); }
   for (let i = 0; i < 2; i++) { const d = M(box(0.07, 0.07, 0.07), toon('#ece9e2'), 11.3 + i * 0.12, 0.04, -8.6 + i * 0.05, scene); d.rotation.y = i; }
   solid(10.3, 12.5, -9.7, -7.5);
+  blockReact();      /* world.js: the line for the drop, the week's nights, your tag, your squad */
   guideInit();      /* guide.js: Walk-On meets a new player and takes them to Coach */
   npcSpace();
   chatter(W.npcs, n => n.bum ? CHAT.fiend : n.talk ? CHAT[n.talk] : n.anim === 'dance' ? CHAT.dance : n.anim === 'warm' ? CHAT.fire : n.anim === 'sit' ? CHAT.oldhead : n.cage ? CHAT.cage : CHAT.block);
@@ -461,7 +462,7 @@ function goalStep(me) {
 }
 function worldStep(dt) {
   if (!W) return; if (!W.phoneChk && !MT) { W.phoneChk = 1; phoneDaily(); phoneBadge(); } W.t += dt; nightStep(dt); if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
-  if (W.cut) cutStep(dt);
+  if (W.cut) cutStep(dt); wrStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
   if (W.auto && !busy && !building) {      // walking somewhere picked on the map: the stick is steered there until he arrives (or you push it)
