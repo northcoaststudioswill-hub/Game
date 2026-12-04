@@ -199,6 +199,28 @@ await step('emotes', async () => {
   await ev(() => { const g = WB, p = g.players[0]; g.emotes.run(p, 'dance'); g.emotes.run(g.players[1], 'sit'); });
   await wait(1200); await shot('27-dance-sit');
 });
+await step('chapter2', async () => {
+  const r = await ev(() => {
+    const g = WB, p = g.players[0], C = g.chapter2;
+    g.state.story = 6; g.state.flags.island = true;
+    const n = g.npcs.byId.ilse; n.pos.set(p.pos.x + 1, p.pos.y, p.pos.z); g.dialogue.open(p, n); g.dialogue.close(p);
+    if (g.state.story !== 7) return 'ilse did not brief';
+    C.echo.seq = [0, 1, 2, 3, 0]; C.echo.heard = true; C.echo.busy = false; for (const k of C.echo.seq) C.strike(p, k);
+    for (const c of C.crystals) { C.pickCrystal(p, c); C.socket(p); }
+    C.startWind(p); for (const i of [0, 1, 2]) C.light(p, i);
+    return 'ok';
+  });
+  if (r !== 'ok') throw new Error(r);
+  await page.waitForFunction(() => WB.state.story === 8, null, { timeout: 60000 });
+  const r2 = await ev(() => {
+    const g = WB, p = g.players[0], C = g.chapter2;
+    if (!p.rec.equipment.includes('glider')) p.rec.equipment.push('glider');
+    p.teleport(-40, 52.3, -55, 'world', Math.PI); C.meetElder(p); let k = 0; while (p.dialog && p.dialog.kind === 'say' && k++ < 10) p.dialog.options[0].fn();
+    return JSON.stringify({ story: g.state.story, spires: g.state.ch2.spires, aerie: C.aerie.visible, windsong: g.state.flags.windsong, drafts: C.drafts.length });
+  });
+  console.log('  chapter2', r2); if (!/"story":9/.test(r2) || !/"windsong":true/.test(r2)) throw new Error('chapter 2 incomplete');
+  await wait(1500); await shot('28-aerie');
+});
 await step('sleep+save', async () => {
   await ev(() => { WB.economy.sleep(WB.players[0]); WB.saveNow(); }); await wait(500);
   console.log('  day', await ev(() => WB.state.day), 'saved bytes', await ev(() => localStorage.getItem('wildborough.save.v3').length));

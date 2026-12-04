@@ -10,6 +10,7 @@ import { RECIPES } from '../data/recipes.js';
 import { NPCS } from '../data/npcs.js';
 import { WAYPOSTS } from './wayposts.js';
 import { CROPS } from './garden.js';
+import { SPIRES } from './chapter2.js';
 import { fmtMoney } from '../core/util.js';
 
 const len = (o) => Object.keys(o || {}).length;
@@ -17,6 +18,7 @@ const len = (o) => Object.keys(o || {}).length;
 export const CHAPTERS = [
   ['discover', 'Discoveries', '✦', (g) => [DISCOVERIES.filter((d) => g.state.discovered[d.id]).length, DISCOVERIES.length], 'Scan with the Resonance Tuner and explore every corner.'],
   ['clues', 'The Glowstone mystery', '🧩', (g) => [Object.keys(CLUES).filter((k) => g.state.clues[k]).length, len(CLUES)], 'Follow the story objective.'],
+  ['spires', 'The singing spires', '🗼', (g) => [Object.keys(SPIRES).filter((k) => ((g.state.ch2 || {}).spires || {})[k]).length + (g.state.flags.aerie ? 1 : 0) + (g.state.flags.windsong ? 1 : 0), len(SPIRES) + 2], 'Chapter 2: after the island obelisk, talk to Professor Ilse.'],
   ['notes', 'Field notes', '🔍', (g) => [Object.values(g.state.wildlife.observed).reduce((a, o) => a + len(o), 0), Object.values(SPECIES).reduce((a, s) => a + s.observe.length, 0)], 'Watch wildlife through the Field Lens in all weathers.'],
   ['fish', 'Fish', '🎣', (g) => [Object.keys(FISH).filter((k) => (g.state.fishLog || {})[k]).length, len(FISH)], 'Different water, hours and weather bring different fish.'],
   ['neighbours', 'Neighbours', '♥', (g) => [NPCS.filter((n) => Math.max(...((g.state.npcs[n.id] || {}).friendship || [0])) >= 6).length, NPCS.length], 'Three hearts with someone counts them as a friend.'],

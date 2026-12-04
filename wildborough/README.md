@@ -70,7 +70,7 @@ without pausing the other. One simulation runs the whole world.
   Night glow (a light of your own after dark), Steady (can't be knocked down) – and the Moonscale Feast adds a heart for good.
 * **Wayposts**: eight old travel stones around the valley. Wake one by visiting it, then travel between any you've woken
   (vehicles and cargo stay behind). Woken posts glow on the device map.
-* **Valley Almanac** (device tab): ten chapters – discoveries, the mystery, field notes, fish, neighbours, requests, garden,
+* **Valley Almanac** (device tab): eleven chapters – discoveries, the mystery, the singing spires, field notes, fish, neighbours, requests, garden,
   restoration, recipes and wayposts – each paying out at half-way and complete. Overall completion at 25/50/75/100%
   awards keepsakes for the house (Rosette, Valley Globe, Explorer's Cup, Wildborough Crest).
 * **Wardrobe + home comfort**: restyle each player at the home cabinet (outfit, three colours, hair, hair colour, hat);
@@ -80,6 +80,12 @@ without pausing the other. One simulation runs the whole world.
 * **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
   the Heart Lens powers Brightwater's forge and wakes the valley.
+* **Chapter 2 – The Singing Spires**: the island obelisk hums three notes; Professor Ilse links them to three dormant
+  spires. The **Echo Spire** (western meadow) plays a five-note phrase you repeat on its chime stones; the **Tide Spire**
+  (south beach) wants three song crystals carried back from along the shore; the **Wind Spire** (north cliffs) gives you
+  45 seconds to light three braziers – easiest if you split up. When all three sing, the **Aerie** appears: a floating
+  island above the valley. Ride its updraft with the Canopy Glider, meet the Elder Driftwing, and learn the **Windsong**
+  (updrafts beside every woken waypost, a faster glider that sinks slower).
 * Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
 * Objective waypoints: an on-screen pin with distance (edge arrow when off-screen) for each player's current goal.
 * Adaptive graphics: resolution and shadow refresh step down automatically to hold the frame rate on phones (Settings → Graphics: auto / high / low).
@@ -94,7 +100,7 @@ src/gen       procedural generators: character, creature, building, vehicle, nat
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
-              kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes
+              kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes, chapter2 (spires + Aerie)
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

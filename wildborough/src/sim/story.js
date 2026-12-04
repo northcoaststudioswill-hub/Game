@@ -13,7 +13,7 @@ export const CLUES = {
   mural: { name: 'The Grotto Mural', text: 'Figures carry a glowing lens into a mountain gate. The gate is drawn with six notes.' },
   resonance: { name: 'The Fountain Hum', text: 'Near the plaza fountain the Glasshorn\'s horns sing – the same six notes.' },
 };
-const STAGES = ['Arrival', 'New neighbours', 'Wheels', 'The hum beneath the hills', 'The Sealed Gate', 'The network wakes', 'Open roads'];
+const STAGES = ['Arrival', 'New neighbours', 'Wheels', 'The hum beneath the hills', 'The Sealed Gate', 'The network wakes', 'Three notes', 'The singing spires', 'The Aerie', 'Windsong'];
 export class Story {
   constructor(game) {
     this.game = game;
@@ -69,6 +69,7 @@ export class Story {
     if (npcId === 'sable') f.metSable = true;
     if (this.st.story === 1 && f.metMayor && f.metIlse) this.advance(2, p);
     if (this.st.story === 0 && (f.metMayor || f.metIlse)) this.advance(1, p);
+    if (npcId === 'ilse' && this.st.story === 6) { this.advance(7, p); this.game.toast(null, '🗼 Three spires to wake: the western meadow, the south beach and the north cliffs.', 'big'); }
   }
   visible(d) { if (d.hidden && !this.st.discovered[d.id]) return false; if (d.kind === 'creature') return false; if (this.st.discovered[d.id] && d.kind !== 'mineral') return false; return true; }
   discLabel(d, p) {
@@ -133,6 +134,9 @@ export class Story {
     if (!st.flags.cluesReady) return 'Three things will tell us the Gate\'s frequency: the meadow tablet, something the Burrowlings guard, and the Glasshorns\' song.';
     if (!st.flags.calibrated) return 'You have everything. Calibrate the tuner at your research desk.';
     if (!st.flags.gateOpen) return 'The Sealed Gate is in the north ruins. Pulse it with the tuner.';
+    if (st.story === 6) return 'You reached the island? Tell me everything – talk to me.';
+    if (st.story === 7) return 'Three spires: the western meadow, the south beach, the north cliffs. One echoes, one wants its crystals back, one needs fire.';
+    if (st.story === 8) return 'An island in the sky! You\'ll need a glider and that updraft north-west of the Town Hall.';
     return 'The network is waking. I\'ll be here, reading everything you bring me.';
   }
   openGate(silent) {
@@ -182,7 +186,8 @@ export class Story {
       if (f.cluesReady && !f.calibrated) steps.push(['m', st.research.active === 'calibrate' ? 'Calibration in progress at the desk' : 'Research Tuner Calibration at the workshop', W]);
     }
     if (st.story === 4) steps.push(f.gateOpen ? (p.hasItem('heart_lens') ? ['a', 'Bring the Heart Lens home to the workshop', W] : ['a', 'Explore the Hollow Engine beneath the north ruins', [-132, -196]]) : ['a', 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner', [-132, -196]]);
-    if (st.story >= 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk', st.flags.island ? null : (p.vehicle && p.vehicle.veh.isMount) || dist(p.pos.x, p.pos.z, 30, 116) < 20 ? [40, 218] : [30, 112]]); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
+    if (st.story >= 6 && g.chapter2) steps.push(...g.chapter2.steps(p));
+    if (st.story === 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk', st.flags.island ? null : (p.vehicle && p.vehicle.veh.isMount) || dist(p.pos.x, p.pos.z, 30, 116) < 20 ? [40, 218] : [30, 112]]); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
     if (!steps.length) return '';
     const pref = atHome ? 'm' : 'a';
     const s = steps.find((x) => x[0] === pref) || steps[0];
@@ -198,7 +203,7 @@ export class Story {
       this.landmarkT = 1;
       for (const d of DISCOVERIES) if (d.kind === 'landmark' && !this.st.discovered[d.id]) for (const p of g.players) if (p && p.loc === 'world' && dist(p.pos.x, p.pos.z, d.x, d.z) < 9) { this.st.discovered[d.id] = { by: p.slot, day: this.st.day }; g.banner(p, d.name, d.text); p.rec.journal.unshift({ day: this.st.day, text: `Visited ${d.name}.` }); g.audio.sfx('discover'); p.rec.xp.explorer += 3; }
       // island obelisk (post-finale)
-      if (this.st.story >= 5 && !this.st.flags.island) for (const p of g.players) if (p && dist(p.pos.x, p.pos.z, 40, 218) < 10) { this.st.flags.island = true; this.advance(6, p); g.banner(null, 'The Island Obelisk', 'It points north-east, past the mountains. Another node. Another valley. Another adventure.'); p.give('alloy', 3); g.share(p, `${p.name} reached the island obelisk.`); }
+      if (this.st.story >= 5 && !this.st.flags.island) for (const p of g.players) if (p && dist(p.pos.x, p.pos.z, 40, 218) < 10) { this.st.flags.island = true; this.advance(6, p); g.banner(null, 'The Island Obelisk', 'It hums three notes, each pointing somewhere in the valley. Professor Ilse will want to hear this.'); p.give('alloy', 3); g.share(p, `${p.name} reached the island obelisk.`); }
       // horn shard appears near Glasshorns sometimes
       if (!this.st.flags.hornShard && g.wildlife.list.some((c) => c.sid === 'glasshorn' && g.players.some((p) => p && dist(p.pos.x, p.pos.z, c.pos.x, c.pos.z) < 6))) {
         const c = g.wildlife.list.find((c2) => c2.sid === 'glasshorn' && g.players.some((p) => p && dist(p.pos.x, p.pos.z, c2.pos.x, c2.pos.z) < 6));

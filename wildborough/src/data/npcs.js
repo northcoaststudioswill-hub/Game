@@ -35,7 +35,7 @@ export const NPCS = [
     lines: {
       greet: ['Marguerite\'s heirs. She sent me letters about a "pulse beneath the hills". Did she leave notes?', 'Every stone in this valley was cut by someone.'],
       work: ['Bring me what you find. Samples, rubbings, odd readings – the archive pays in knowledge, and occasionally glints.'],
-      story: { 1: 'There is a vein of glowstone on the north cliffs. If you can bring me a sample, we can start real research.', 3: 'Three clues… the tablet, the mural, the resonance. They point to the Sealed Gate in the north ruins.', 5: 'The network is waking. And Wildborough is only one node of it.' },
+      story: { 1: 'There is a vein of glowstone on the north cliffs. If you can bring me a sample, we can start real research.', 3: 'Three clues… the tablet, the mural, the resonance. They point to the Sealed Gate in the north ruins.', 5: 'The network is waking. And Wildborough is only one node of it.' , 7: 'Three notes… they match the old spires! The Echo Spire in the western meadow, the Tide Spire on the south beach, the Wind Spire up on the north cliffs. One echoes, one wants its crystals back, one needs fire. Wake them – I think something above us will answer.', 8: 'Look UP. There is an island in the sky. Get a glider and ride that updraft north-west of the Town Hall – carefully!', 9: 'An Elder Driftwing. Talking. I am rewriting three books at once.' },
     },
   },
   {

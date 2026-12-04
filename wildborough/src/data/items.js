@@ -27,6 +27,7 @@ export const ITEMS = {
   decor_globe: { name: 'Valley Globe', icon: ['orb', '#8FB8C9', '#C9A45A'], value: 0, desc: 'Awarded at 50% of the Valley Almanac.', decor: 'globe' },
   decor_trophy: { name: 'Brass Explorer\'s Cup', icon: ['cup', '#C9A45A', '#E8B84B'], value: 0, desc: 'Awarded at 75% of the Valley Almanac.', decor: 'trophy' },
   decor_crest: { name: 'Wildborough Crest', icon: ['gear', '#344B68', '#9FF3E4'], value: 0, desc: 'The whole valley, known and loved.', decor: 'crest' },
+  decor_feather: { name: 'Elder\'s Feather', icon: ['leaf', '#E9DFC8', '#A592B5'], value: 0, desc: 'A fin-feather from the Elder Driftwing. It drifts gently, even indoors.', decor: 'feather' },
   decor_painting: { name: 'Seascape Painting', icon: ['frame', '#8FB8C9', '#C9A45A'], value: 40, desc: 'Decoration for your home.', decor: 'painting' },
   parcel: { name: 'Parcel', icon: ['box', '#E3CFA3', '#D46A4C'], value: 0, desc: 'Somebody is waiting for this.', cargo: true },
   lost_parcel: { name: 'Lost Parcel', icon: ['box', '#C9B98F', '#387D78'], value: 0, key: true, desc: 'Addressed to Marlo Venn, Driftwood Inn. A little muddy.' },

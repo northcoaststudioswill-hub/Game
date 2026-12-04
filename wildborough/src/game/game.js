@@ -30,6 +30,7 @@ import { Wayposts } from '../sim/wayposts.js';
 import { Almanac } from '../sim/almanac.js';
 import { Garden } from '../sim/garden.js';
 import { Emotes } from '../sim/emotes.js';
+import { Chapter2 } from '../sim/chapter2.js';
 import { Wardrobe } from '../sim/wardrobe.js';
 import { createRain } from '../render/rain.js';
 import { WorldEvents } from '../sim/events.js';
@@ -74,6 +75,7 @@ class Game {
     this.almanac = new Almanac(this);
     this.garden = new Garden(this);
     this.emotes = new Emotes(this);
+    this.chapter2 = new Chapter2(this);
     this.wardrobe = new Wardrobe(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
@@ -97,7 +99,7 @@ class Game {
   continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
-    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.events.load(); this.dungeon.load();
+    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load();
     for (const p of this.players) this.spawnPlayer(p, fresh);
     if (fresh) this.story.intro();
     this.autosaveT = 0;
@@ -187,7 +189,7 @@ class Game {
     this.device.update(dt); this.dialogue.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
-    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);

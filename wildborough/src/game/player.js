@@ -42,12 +42,12 @@ export class Player {
     this.rig.first = true; this.rig.yaw = this.yaw + Math.PI; this.anim.snap = true; this.mode = 'foot';
   }
   showHeld() {
-    const want = this.carry ? 'cargoBox' : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
+    const want = this.carry ? (this.carry.prop || 'cargoBox') : this.mode === 'glide' ? 'glider' : this.fishing ? 'rod' : (this.anim.action === 'tool' || this.anim.action === 'pulse' || this.anim.action === 'lens' || this.anim.action === 'attack') ? (this.equipped() || 'wrench') : null;
     if (this.heldType === want) return;
     this.heldType = want;
     if (!want) { holdProp(this.ch, null); return; }
-    const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want === 'cargoBox' ? 'cargoBox' : want, {}));
-    if (want === 'cargoBox') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
+    const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want, {}));
+    if (this.carry) { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
     else if (want === 'glider') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, this.ch.dims.torsoL * 0.58 + 0.95, 0); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
     else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; } // rod angled forward-up
   }
@@ -81,7 +81,7 @@ export class Player {
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
     if (this.mode === 'swim') top = Math.min(top, 2.6) * (held.run ? 1.3 : 1);
-    if (this.mode === 'glide') top = 8.5;
+    if (this.mode === 'glide') top = g.state.flags.windsong ? 10.5 : 8.5;
     const dir = mag > 0.01 ? [wx / mag, wz / mag] : [0, 0];
     const accel = this.grounded || this.mode === 'swim' ? 16 : this.mode === 'glide' ? 3 : 5;
     let tx = dir[0] * top * (mag > 0.01 ? 1 : 0), tz = dir[1] * top * (mag > 0.01 ? 1 : 0);
@@ -106,7 +106,8 @@ export class Player {
     if (this.windup > 0) { this.windup -= dt; if (this.windup <= 0) { this.vel.y = JUMP_V; this.grounded = false; this.coyote = 0; this.windup = -1; g.audio.sfx('jump', this.pos); } }
     const hasGlider = this.rec.equipment.includes('glider');
     if (this.mode === 'foot' && !this.grounded && hasGlider && pressed.jump && this.vel.y < 1.5 && this.airT > 0.2) { this.mode = 'glide'; g.audio.sfx('whoosh', this.pos); }
-    if (this.mode === 'glide') { if (!held.jump || this.grounded) this.mode = 'foot'; else this.vel.y = Math.max(this.vel.y - GRAV * 0.15 * dt, -1.7); }
+    if (this.mode === 'glide') { if (!held.jump || this.grounded) this.mode = 'foot'; else this.vel.y = Math.max(this.vel.y - GRAV * 0.15 * dt, g.state.flags.windsong ? -1.15 : -1.7); }
+    if (!this.grounded && g.chapter2) g.chapter2.lift(this, dt);
     if (this.mode !== 'swim' && this.mode !== 'glide') this.vel.y -= GRAV * dt;
     // ---- integrate & collide
     const p = this.pos;
@@ -224,7 +225,7 @@ export class Player {
   dropCarry() {
     if (!this.carry) return;
     const c = this.carry; this.carry = null; this.anim.stopAction('carry');
-    this.game.contracts && this.game.contracts.dropCargo(this, c);
+    if (c.drop) c.drop(this); else this.game.contracts && this.game.contracts.dropCargo(this, c);
   }
   hurt(n = 1, from) {
     if (this.invuln > 0 || this.mode === 'ko' || this.mode === 'vehicle') return;

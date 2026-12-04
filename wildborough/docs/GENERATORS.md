@@ -75,6 +75,7 @@ lighting takes `setWeather({ cloud, rain, fog })`. For testing, set `WB.weather.
   is registered automatically. Buff effects are read with `game.kitchen.has(p, id)`.
 * **Waypost:** add `{ name, x, z }` to `WAYPOSTS` in `src/sim/wayposts.js` (pick dry ground; the post builds itself).
 * **Garden crop:** `CROPS` in `src/sim/garden.js` (`item`, `days`, `yield`, planting `cost`, `look`: berry/moss/clover/bloom).
+* **Chapter 2 layout:** `SPIRES`, `AERIE`, `CRYSTALS`, `BRAZIERS` in `src/sim/chapter2.js`; `makeDraft(x, z, y0, top, r)` adds an updraft column.
 * **Almanac chapter:** add `[id, name, icon, (game) => [have, total], hint]` to `CHAPTERS` in `src/sim/almanac.js`.
 * **Wardrobe choices:** the `ROWS` lists in `src/sim/wardrobe.js` (outfits come from `OUTFITS` in `gen/character.js`).
 
