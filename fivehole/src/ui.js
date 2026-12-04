@@ -214,10 +214,13 @@ function howMenu(){const B=[['MOVE','LEFT STICK · WASD'],['TURBO (HOLD)','TURBO
 /* ---------------- in the game ---------------- */
 const CALLS=[];let BOOTHQ=null,evSeen=0;
 function playEv(o){if(o.k==='s')sfx(o.s);else if(o.k==='c'){CALLS.push({a:o.a,b:o.b,c:o.c,g:o.g,t:0});if(CALLS.length>2)CALLS.shift()}
- else if(o.k==='b'){BOOTHQ={a:o.a,b:o.b,t:0};say(o.a)}else if(o.k==='y'){const p=GM.P[o.i];if(p){p.sayS=o.s;p.sayT=2.2}}}
+ else if(o.k==='b'){BOOTHQ={a:o.a,b:o.b,t:0};say(o.a)}else if(o.k==='y'){const p=GM.P[o.i];if(p){p.sayS=o.s;p.sayT=2.2}}else if(o.k==='w'){POPS.push({s:o.s,x:o.x,y:o.y,z:o.z,c:o.c,t:0});if(POPS.length>4)POPS.shift()}}
+const POPS=[];
+/* POW! the comic-book word over a big hit, the way Knockout does it */
+function drawPops(dt){for(let i=POPS.length-1;i>=0;i--){const o=POPS[i];o.t+=dt;if(o.t>.85){POPS.splice(i,1);continue}const q=project(o.x,o.y+o.t*10,o.z);if(!q)continue;hx.globalAlpha=Math.min(1,(.85-o.t)*4);const sz=o.t<.08?4:3;ctext(o.s,q.y-8,sz,o.c,undefined,clamp(q.x,40,VW-40));hx.globalAlpha=1}}
 function padLabels(){const L=padLabels,y=GM&&GM.P[GM.you];let a='PASS',b='SHOOT',sp='DEKE',hot=false;
- const F=GM&&GM.fight;if(F&&y&&(y.i===F.a||y.i===F.b)){a='BIG ONE';b='JAB';sp='DUCK'}else if(SCR==='hub'&&HUBN)a='GO';else if(y&&GM.puck.own!==y){a='CALL';b='POKE';sp='CHECK'}if(y)hot=y.juice>=100;
- const two=twoStick(),su=two&&y&&SCR!=='hub'&&GM.puck.own!==y?(F&&(y.i===F.a||y.i===F.b)?'JAB':'POKE'):'SUPER',rh=two?stickHint():'';document.body.classList.toggle('twostick',two);
+ const F=GM&&GM.fight;if(F&&y&&(y.i===F.a||y.i===F.b)){a='BIG ONE';b='JAB';sp='BLOCK'}else if(SCR==='hub'&&HUBN)a='GO';else if(y&&GM.puck.own!==y){a='CALL';b='POKE';sp='CHECK'}if(y)hot=y.juice>=100;
+ const two=twoStick(),su=two&&y&&SCR!=='hub'&&GM.puck.own!==y?(F&&(y.i===F.a||y.i===F.b)?'SPECIAL':'POKE'):F&&(y.i===F.a||y.i===F.b)?(F.mt&&F.mt[F.a===y.i?0:1]>=100?'SUPER':'SPECIAL'):'SUPER',rh=two?stickHint():'';document.body.classList.toggle('twostick',two);
  const dk=two&&y&&SCR==='match'&&GM.puck.own===y&&dekeMod();const k=a+b+sp+hot+su+rh+dk;if(k===L.k)return;L.k=k;const q=n=>document.querySelector('.tb[data-b='+n+']');q('sp').classList.toggle('hot',!!dk);q('a').textContent=a;q('b').textContent=b;q('sp').textContent=sp;q('sup').textContent=su;q('sup').classList.toggle('hot',hot&&su==='SUPER');document.getElementById('rhint').textContent=rh}
 function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==='replay'){rpHud();return}playChip();
  /* the bug */
@@ -233,9 +236,11 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  /* names */
  for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me&&p.mvShowT>0){const a=Math.min(1,p.mvShowT*3);hx.globalAlpha=a;tag(p.mvName,p.x,h+10+(1-p.mvShowT)*6,p.z,'#7de3ff',2);hx.globalAlpha=1}
+  if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
   if(me)tag('▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
   if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');
+ drawPops(dt);
  /* puck off the picture: point at it */
  const pp=project(pk.x,2,pk.z);if(pp&&(pp.x<4||pp.x>VW-4||pp.y<4||pp.y>VH-4)){text('●',clamp(pp.x,6,VW-14),clamp(pp.y,30,VH-16),2,'#ffd94d')}
  if(G.phase==='intro'&&G.cfg.mode!=='hub'&&!G.so&&!G.dr&&G.cfg.mode!=='fs'){const k=clamp(G.pt/.3,0,1);r('rgba(7,5,14,'+(.6*k)+')',0,VH*.3,VW,VH*.4);const A=G.P.filter(p=>p.team===0),B=G.P.filter(p=>p.team===1),ps=Math.min(34,(VW/2-30)/Math.max(1,A.length));

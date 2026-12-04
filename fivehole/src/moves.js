@@ -35,17 +35,21 @@ function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)retur
  mvShow(p,k);fxs2('stop');if(p.human==='local'){life('moves');p.stats.mv++}return true}
 function mvShow(p,k){if(p.i===GM.you){p.mvName=MV[k].n;p.mvShowT=.9}}
 /* where the puck sits on the stick: [forward, side, height] in the carrier's frame */
+/* where the puck rides: CL out on the forehand side, so the camera behind you sees it past your body.
+   LAT maps a -1..1 hand position to a lateral spot: the forehand goes 4.6 wider, the backhand crosses all the way
+   over to the far side of the body (-4.6), so a dangle swings the puck out of your shadow on both sides. */
+const CL=4.4,LAT=u=>u>=0?CL+u*4.6:CL+u*9;
 function carryOff(p){const T=p.t,s=p.dk||1;
  switch(p.st){
-  case'toe':{const k=clamp(T/MV.toe.dur,0,1),e=k*k*(3-2*k);return[6.8-3.2*Math.sin(e*3.14),s*(3.2-6.6*e),0]}
-  case'btl':{const k=clamp(T/MV.btl.dur,0,1);return[6.8-8.6*Math.sin(k*3.14),s*(2.6-5.2*k),0]}
-  case'spin':{const k=clamp(T/MV.spin.dur,0,1),a=s*6.283*(k*k*(3-2*k));return[Math.cos(a)*6.4,Math.sin(a)*6.4,0]}
-  case'deke':{const k=Math.sin(clamp(T/.32,0,1)*3.14);return[6.6,1.3+s*4.2*k,0]}
-  case'laxup':{const k=clamp(T/.3,0,1);return[6.8-2.4*k,1.3+s*2.2*k,6.4*k]}}
- if(p.lax>0)return[4.4,1.3+(p.dk||1)*2.2,6.4+Math.sin(GM.t*9)*.4];
- if(p.sh&&p.st==='skate'){const a=Math.abs(p.sh);return[6.8-1.9*a*a,1.3+p.sh*4.8,0]}   /* the skill stick: the puck where the stick is */
- if(p.reach)return[5.6,1.3+p.reach*4.6,0];
- return[6.8,1.3,0]}
+  case'toe':{const k=clamp(T/MV.toe.dur,0,1),e=k*k*(3-2*k);return[7-3.4*Math.sin(e*3.14),LAT(s*(1-2*e)),0]}            /* out wide, then pulled back across with the toe */
+  case'btl':{const k=clamp(T/MV.btl.dur,0,1);return[6.8-9*Math.sin(k*3.14),LAT(s*(.6-1.6*k)),0]}                       /* back through the skates and out the other side */
+  case'spin':{const k=clamp(T/MV.spin.dur,0,1);return[5.2-1.4*Math.sin(k*3.14),CL*.8,0]}                                 /* the body turns; the puck stays on the blade */
+  case'deke':{const k=Math.sin(clamp(T/.32,0,1)*3.14);return[6.8,LAT(s*k),0]}
+  case'laxup':{const k=clamp(T/.3,0,1);return[6.8-2.4*k,CL+s*2.2*k-1.6*k,6.4*k]}}
+ if(p.lax>0)return[4.4,CL-1.6+(p.dk||1)*2.2,6.4+Math.sin(GM.t*9)*.4];
+ if(p.sh&&p.st==='skate'){const a=Math.abs(p.sh);return[7.2-1.2*a*a,LAT(p.sh),0]}   /* the skill stick: the puck where the stick is */
+ if(p.reach)return[5.8,LAT(p.reach*1.1),0];
+ return[7,CL,0]}
 /* the spin turns the whole skater round; drawn, not simulated */
 function spinYaw(p){if(p.st!=='spin')return 0;const k=clamp(p.t/MV.spin.dur,0,1);return(p.dk||1)*6.283*(k*k*(3-2*k))}
 /* poke and stick-lift odds against a carrier */

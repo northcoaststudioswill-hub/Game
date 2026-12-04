@@ -417,7 +417,17 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
   else if(st!=='super')ov(P,1,{hx:.12+.05*Math.sin(t*1.3),cx:.12})}
  if(f.selfT>FT.clk)ov(P,1,{lsx:2.2,le:2.55,lsy:-.5,lsz:-.2,hx:-.55,hz:.35,cx:-.25,tw:.2,hy:-.2});
  return P}
-function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
+/* a limb aimed from A to C: the mesh hangs down -Y for len units; it is stretched to fit and turned so its front faces the pole */
+const _mroot=m4(),_minv=m4(),_mq=m4();
+function limbSeg(A,C,len,mesh,dr,pole){const d=v3.sub(C,A),L=v3.len(d)||1e-4,Yn=v3.mul(d,-1/L);let X=v3.cross(Yn,pole);if(v3.len(X)<1e-3)X=v3.cross(Yn,[0,0,1]);X=v3.norm(X);const Z=v3.cross(X,Yn);
+ mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);mPop()}
+/* two-bone arm IK with a clavicle: the shoulder slides up to 1.5 toward a hand it can't reach, and the arm stretches up to 25% before it gives up */
+function armIK(s,w,T,a,b){const S0=[s*5.6*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
+ const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
+ const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
+ const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca),pole=[s*.9,-.55,-.7];
+ const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u))));return{S,E:v3.add(S,v3.add(v3.mul(u,a*ca),v3.mul(v,a*sa))),T,reach,pole}}
+function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
  const rl=THIGH*Math.cos(c.lhx)+SHIN*Math.cos(c.lhx-c.lk),rr=THIGH*Math.cos(c.rhx)+SHIN*Math.cos(c.rhx-c.rk);
  const flat=Math.abs(c.rp)>.75?0:1,gy=(Math.max(rl,rr)-(THIGH+SHIN))*flat;
  mT(0,c.ry+gy,0);mRY(c.tw+(f._spin||0));
@@ -427,9 +437,12 @@ function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
   mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);mPop()}
  mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);
- for(const s of[-1,1]){const L=s<0,ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
+ if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
+ for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
+  if(tg){const r=armIK(s,w,xf4(_mq,tg),3,2.9);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole);continue}f.ik.free[1]=1}
+  if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
   mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);
-  if(!L){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
+  if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
  mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr);drawFace(M,S,f,dr)}

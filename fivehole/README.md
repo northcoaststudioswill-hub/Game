@@ -8,6 +8,69 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.12.0 — a real skeleton, contact, and Knockout rules for the scrap
+
+**The skaters got a new skeleton.** The stick used to be a one-hand fighter weapon that never went near the puck,
+so a deke looked like nothing. Now it's a real hockey stick:
+- **The blade is locked to the puck.** Wherever the puck is (pulled across on a toe drag, behind you on a
+  between-the-legs, round you on a spin-o-rama), the blade is on it.
+- **Both hands hold the stick, solved every frame with arm IK.** Top hand at the knob, bottom hand down the shaft.
+  The shoulders slide toward the stick like a real clavicle.
+- **Wind-ups and follow-throughs per shot.** A slapper raises the blade over your shoulder and finishes high; a
+  snap is a short wrist roll; a wrister drags and rolls the blade over. Passes sweep, pokes lunge one-handed, and
+  a fast skater without the puck carries the stick one-handed.
+- **The puck rides out wide** (at the blade, not under you), and the dangles carry it right across the body, so the
+  follow cam behind you can see it move. The puck and your stick also show as a faint silhouette when your own
+  big head is in the way.
+
+**Skating.** A real stride: the push leg opens and drives back, the knee tucks on the way back, the free arm swings,
+and the shoulders counter-rotate. **Crossovers** on hard turns (the outside leg steps over), a **hockey stop**
+(body swings sideways, knees deep) when you brake hard, and **backward C-cuts** when you skate backwards. The
+crouch is deeper the faster you go, and deeper again on turbo.
+
+**Contact.** Skaters have weight now. Before, they slid through each other with a soft shove. Now:
+- **Collisions carry momentum.** Weight comes from size and the CHECK rating. Skate into someone hard and someone gives:
+  - **SHAKEN UP:** off balance. You can't shoot or pass for a moment, and you might cough up the puck.
+  - **Down:** flat on the ice. Hit from behind and you go face first; hit from the front and you land on your back
+    with your skates in the air. Either way you slide and spin.
+- **The boards are a weapon.** Go down into the boards and it's a CRUNCH: the camera shakes and the booth calls
+  *INTO THE GLASS* ("{m} PUTS {n} INTO THE GLASS!" / "YOU COULD HEAR THAT IN THE CAR PARK, HAL.").
+- **Hit-stop.** Big hits freeze the frame for a few hundredths of a second, the way the fighter does, and a comic-book
+  word (POW! WHAM! CRUNCH! OOF!) pops over the hit.
+- **Body checks** now have a middle result: a near miss staggers instead of flattening.
+- On the rig, 4 CPU-vs-CPU games (15 minutes of play) had 154 staggers, 39 knockdowns and 4 board crashes.
+
+**The scrap is North Coast Knockout now.** Same cast, same move names, on skates:
+- **JAB, JAB, UPPERCUT:** tap SHOOT (J) three times. The third is the big one.
+- **BIG ONE:** PASS (K). A haymaker: slow, and it knocks them back.
+- **BLOCK:** hold DEKE (L). You take a scratch instead of a hit, and it builds meter.
+- **DUCK:** flick the right stick to a side. A heavy blow whiffs over you.
+- **GRAB:** TURBO (Shift). Grabs the sweater and pulls it over their head, then you go to work underneath.
+  It beats a block and loses to a punch.
+- **SPECIAL:** SUPER (I). Push the stick as you press it for the second special. The eight Knockout fighters bring
+  their own specials:
+  - Will: SELFIE FLASH, MAZEL TOV LASER
+  - Erin: TOWEL WHIP, LEASH LASSO
+  - Louie: ZOOM ZOOM ZOOM, TURBO ZOOM
+  - Lil Bottie: CLANKER GUNS, CHAIN STUN
+  - Gas Guy: THUMBS DOWN, TIRE PRESSURE. He still knows them. They cut him anyway.
+  - Corbin: CAN I GET A KISS, SNEAKY KISS
+  - Marcus: DAB CLOUD, DOUBLE OR NOTHING
+  - Mama: BOTTLE TOSS, MOM VOICE
+
+  Everyone else swings their own weapon once (Zeke's MECHANICAL KEYBOARD, Brick's PLUNGER, Desmond's FORK...) or throws a GLOVE FLURRY.
+- **SUPER:** when the meter glows, SUPER (I) throws your Knockout super, with its name: BIKE LANE, SPROUT STAMPEDE,
+  JUDGEMENT, AIR SUPPORT, FREE AIR, 007, HYDRO JET, BEAN ON THE MOVE. The camera moves in.
+- **FINISH IT.** Empty their bar and you get a moment to press SUPER for your **-ALITY** finisher (SELFIE-ALITY,
+  GARDEN-ALITY, BORK-ALITY...; everyone else gets their own name plus -ALITY). New trophy: **FINISH IT** (250 HC).
+- **Health and super bars**, Knockout-style, and a 22-second clock. If time runs out, the higher bar wins.
+- **Hit-stun decays** if you keep landing the same combo, and after five hits in a row they shrug it off,
+  so nobody gets jab-locked.
+- **Drop the gloves yourself.** For four seconds after someone flattens you, press SUPER without the puck
+  (*I: DROP THE GLOVES* flashes over you) and you go after whoever did it. Up to three scraps a game.
+- On the rig, 10 CPU-vs-CPU scraps all ended in a KO and a finisher, at 17 to 25 seconds each. A test with a robot
+  mashing the buttons against a tier-3 CPU stayed close (81 to 85 at the halfway mark).
+
 ## v0.11.0 — the computer gets hands, rivals talk, and P-U-C-K
 
 **The computer stickhandles.** CPU carriers now use the same analog stickhandling you do: the puck rides on the
@@ -342,6 +405,12 @@ v0.2.0 rig checks: a scrap played by touch on the iPhone-13 layout, AI soak with
 v0.11 rig checks: CPU stickhandling and shot mix by CPU-vs-CPU soak, rivalry calls and burns in a Will-vs-Zeke game, the
 rivalry record and BAD BLOOD trophy through a Cup run, P-U-C-K played to the end by a scripted shooter (both outcomes), and the
 button shot types (tap / short / full wind) by keyboard.
+
+v0.12 rig checks: posed contact sheets of the stick rig (carry, every deke and move, every shot's wind-up and
+follow-through), the stride, stop and backward skating, the hit reactions (stagger, face-first and back falls), and every
+scrap pose; a contact soak (4 CPU games); a scrap soak (10 CPU scraps across the Knockout eight and two others); a
+scripted human scrap (knocked down, DROP THE GLOVES with I, jab-jab-jab, big one, block, grab, special, finisher);
+and the full regression set.
 
 Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
 Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.

@@ -9,7 +9,7 @@ const NET={room:null,user:null,db:null,uid:null,me:null,peers:[],err:'',lag:0,w:
  inv:null,seenInv:{},g:null,gin:null,ginAt:0,cnt:[0,0,0,0,0,0,0,0],last:[0,0,0,0,0,0,0,0],gi:{},evSeen:0,snap:null,snapAt:0,q:0,st:0,ready:false,
  hubPeers(){if(!NET.room||SCR!=='hub')return[];const out=[];for(const p of NET.peers){const h=NET.hp[p.peer];if(h&&p.w==='hub')out.push(h)}return out}};
 const PH=['intro','faceoff','live','goal','over','fight'];
-const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup'];
+const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup','stag','fblk','fgrab','fthr','fsp','fsup','fko'];
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const clean=(s,n)=>String(s||'').toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').slice(0,n||10);
 function netCard(){const me=myCh(),a=myAttr();return{c:S.ch==='custom'?'custom':me.id,L:S.ch==='custom'?S.look:0,sd:S.side,n:clean(S.name||me.n),a:ATTR.map(k=>a[k]),s:S.stick,y:Math.max(0,CELLYS.findIndex(c=>c.id===S.celly))}}
@@ -72,7 +72,7 @@ function netSnap(){const G=GM,pk=G.puck;return{q:++NET.q,ph:PH.indexOf(G.phase),
  G:G.G.map(g=>g?[r1(g.x),r1(g.z),STS.indexOf(g.st),r2(Math.min(g.t,9))]:0),
  k:[r1(pk.x),r1(pk.y),r1(pk.z),Math.round(pk.vx),Math.round(pk.vz),pk.own?pk.own.i:pk.gown?10+pk.gown.team:-1,(pk.sup?1:0)|(pk.hot?2:0)],
  w:G.pw.map(w=>[w.k,Math.round(w.x),Math.round(w.z)]),e:G.ev.slice(-5),
- o:G.over?{w:G.over.win,st:G.P.map(p=>[p.stats.g,p.stats.a,p.stats.h,p.stats.stl,p.stats.sup,p.stats.onet,p.stats.pen,p.stats.fw|0])}:0,f:G.fight?[G.fight.a,G.fight.b,G.fight.hp[0],G.fight.hp[1],G.fight.end>0?1:0]:0}}
+ o:G.over?{w:G.over.win,st:G.P.map(p=>[p.stats.g,p.stats.a,p.stats.h,p.stats.stl,p.stats.sup,p.stats.onet,p.stats.pen,p.stats.fw|0])}:0,f:G.fight?[G.fight.a,G.fight.b,G.fight.hp[0],G.fight.hp[1],G.fight.end>0?1:0,G.fight.mt[0]|0,G.fight.mt[1]|0,r1(G.fight.t),G.fight.fin?1:0]:0}}
 function netHostTick(dt){if(!NET.g)return;NET.st-=dt;if(NET.st>0)return;NET.st=1/15;let s=netSnap();try{if(JSON.stringify(s).length>3600)s.e=s.e.slice(-2);NET.g.presence({s})}catch(e){}}
 /* ---- guest: the sheet arrives; lean the picture toward it ---- */
 function netApply(s){const G=GM;if(!G||!s||!Array.isArray(s.P))return;G.phase=PH[s.ph]||'live';if(Math.abs(G.pt-s.pt)>.25)G.pt=+s.pt||0;G.score=[s.sc[0]|0,s.sc[1]|0];if(s.ch)G.cheer=.4;G.shake=+s.sh||0;
@@ -82,7 +82,7 @@ function netApply(s){const G=GM;if(!G||!s||!Array.isArray(s.P))return;G.phase=PH
  const k=s.k,pk=G.puck;pk.tx=k[0];pk.ty=k[1];pk.tz_=k[2];pk.vx=k[3];pk.vz=k[4];pk.own=k[5]>=0&&k[5]<10?G.P[k[5]]:null;pk.gown=k[5]>=10?G.G[k[5]-10]:null;pk.sup=!!(k[6]&1);pk.hot=!!(k[6]&2);
  if(hyp(pk.x-pk.tx,pk.z-pk.tz_)>50){pk.x=pk.tx;pk.z=pk.tz_;pk.y=pk.ty}
  G.pw=(s.w||[]).map(w=>({k:PWR[w[0]]?w[0]:'turbo',x:w[1],z:w[2],t:time}));
- G.fight=s.f?{a:s.f[0],b:s.f[1],hp:[s.f[2],s.f[3]],end:s.f[4]}:null;
+ G.fight=s.f?{a:s.f[0],b:s.f[1],hp:[s.f[2],s.f[3]],end:s.f[4],mt:[s.f[5]|0,s.f[6]|0],t:s.f[7],fin:s.f[8]?{s:s.f[2]<=0?1:0,done:0}:null,sx:[],pj:[]}:null;
  for(const e of s.e||[]){if(e&&e.n>NET.evSeen){NET.evSeen=e.n;try{playEv(e)}catch(_){}}}
  if(s.o&&!G.over){G.over={win:s.o.w};G.pt=0;(s.o.st||[]).forEach((a,i)=>{const p=G.P[i];if(p)p.stats={g:a[0]|0,a:a[1]|0,h:a[2]|0,stl:a[3]|0,sup:a[4]|0,onet:a[5]|0,pen:a[6]|0,fw:a[7]|0,sog:0}})}}
 function netGuestStep(dt){const G=GM,pk=G.puck,y=G.P[G.you];G.t+=dt;G.pt+=dt;NET.lag=(performance.now()-NET.snapAt)/1000;

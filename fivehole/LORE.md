@@ -198,6 +198,13 @@ OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is
 | {n} TAKES THE DECISION! | HE'S CHINNED HIM, HAL. |
 | {n} WINS IT! | AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT. |
 
+**Into the glass** (v0.12: a skater goes into the boards off a hit)
+
+| Hal | Nigel |
+|---|---|
+| {m} PUTS {n} INTO THE GLASS! | YOU COULD HEAR THAT IN THE CAR PARK, HAL. |
+| {n} MEETS THE BOARDS! | {m} SENT HIM THROUGH THE ADVERTS. |
+
 **Rivals on the same sheet (opens the game instead of the line below, {n} and {m} are the two)**
 
 | Hal | Nigel |
@@ -234,7 +241,7 @@ Nigel's football talk: *top bins* (top corner), *squeaky bum time* (the tense en
 line), *a yellow*, *the naughty step*, *woodwork*, *chinned him*, *six-match ban*, *shell of a keeper*.
 
 **Big calls on screen** (separate from the booth): GOAL! · THE MICHIGAN! (a lacrosse goal) · OFF THE DEKE (a goal right after a
-move) · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DUCKED IT · A DRAW — BOTH OF THEM SIT. ·
+move) · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DROPS THE GLOVES — {A} WANTS {B} · DUCKED IT · FINISH IT! · the special, super and -ALITY names · INTO THE GLASS — {A} ON {B} · A DRAW — BOTH OF THEM SIT. ·
 {winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3 · in P-U-C-K: YOUR SHOT, MATCH IT,
 MADE IT, NO GOOD, WRONG SHOT, OFF THE SPOT, SHOT CLOCK, TOO CLOSE — MERV DOES NOT DO TAP-INS, and the letters themselves.
 
@@ -1397,6 +1404,7 @@ Beat your rival five times for the **BAD BLOOD** trophy.
 | OFF THE DEKE | Score 5 goals within a breath of a move. | 250 HC |  |
 | DANGLER | Pull off 100 moves. | 200 HC | hockey slang for a stickhandler |
 | BAD BLOOD | Beat your rival 5 times. | 300 HC | v0.11 rivalries |
+| FINISH IT | Win a scrap with a finisher. | 250 HC | North Coast Knockout's finishers |
 
 **Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC)
 
@@ -1439,7 +1447,24 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | STICK LIFT | A poke from behind. Better odds than from the front. |
 | SLAPPER / WRISTER / FAKE / ONE-TIMER | The shots. |
 | SUPER | The meter fills as you play. When it glows, your super is ready: a big shot with your super's name called. |
-| SCRAP | JAB, BIG ONE, DUCK. Four hits each. The winner gets a full SUPER and the loser sits twenty seconds. |
+| SCRAP | North Coast Knockout's rules (v0.12): JAB ×3 (the third is an uppercut), BIG ONE, hold to BLOCK, DUCK, GRAB (sweater over the head), two SPECIALS, a SUPER when the meter glows, and a FINISHER when their bar is empty. The winner gets a full SUPER and the loser sits twenty seconds. |
+| DROP THE GLOVES | For four seconds after someone flattens you, press SUPER without the puck to go after them. |
+
+**Knockout specials, supers and finishers** (the same names as the fighter cartridge):
+
+| Skater | Special 1 | Special 2 | Super | Finisher |
+|---|---|---|---|---|
+| Will | SELFIE FLASH (dazes) | MAZEL TOV LASER (thrown) | BIKE LANE | SELFIE-ALITY |
+| Erin | TOWEL WHIP (rush) | LEASH LASSO (pulls you in) | SPROUT STAMPEDE | GARDEN-ALITY |
+| Louie | ZOOM ZOOM ZOOM (flurry) | TURBO ZOOM (rush) | JUDGEMENT | BORK-ALITY |
+| Lil Bottie | CLANKER GUNS (thrown) | CHAIN STUN (pulls you in) | AIR SUPPORT | LATTE-ALITY |
+| Gas Guy | THUMBS DOWN (dazes) | TIRE PRESSURE (rush) | FREE AIR | DISLIKE-ALITY |
+| Corbin | CAN I GET A KISS (dazes) | SNEAKY KISS (rush) | 007 | SMOOCH-ALITY |
+| Marcus | DAB CLOUD (dazes) | DOUBLE OR NOTHING (flurry) | HYDRO JET | FLUSH-ALITY |
+| Mama | BOTTLE TOSS (thrown) | MOM VOICE (dazes) | BEAN ON THE MOVE | NAPTIME-ALITY |
+| Everyone else | their own weapon, one swing | GLOVE FLURRY | {FIRST NAME} UNLEASHED | {FIRST NAME}-ALITY |
+
+Gas Guy's line when he throws a special: *"THEY CUT ME FOR THIS?"*
 
 ---
 
@@ -1455,6 +1480,8 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
   STICK AIMS. · GET OPEN. HOLD THE RIGHT STICK UP FOR A ONE-TIMER. · NO PUCK: FLICK THE RIGHT STICK AT THEM TO HIT. POKE
   UP CLOSE. · GET THE PUCK: POKE UP CLOSE, OR CHECK THEM. · Stick line: ▲ SHOT ▼▲ SLAP ◀▶ DEKE ◀▼ DRAG / HOLD ▲ ONE-TIMER /
   FLICK AT THEM: CHECK / ▲ THROW IT IN
+- **Hits** (v0.12, over the skater): POW! · BONK! · OOF! · WHAM! · THWACK! · CRUNCH! · THUD! · SHAKEN UP (over you) · I: DROP THE GLOVES
+- **Scrap** (v0.12): BAP! · POP! · YIKES! · BLOCK · WHIFF · DUCKED IT · DIZZY · SWEATER! · GET OVER HERE · SHRUGS IT OFF · NOT YET · K.O.! · FINISH IT! PRESS SUPER
 - **Pause**: MENU (THE GAME GOES ON) · BACK TO THE POND (*Forfeit. No pay, and Brick keeps the bet.*)
 - **Results**: THE WIN / SHOWING UP · YOUR LINE GRADES YOU · CHEMISTRY · BRICK PAYS UP / BRICK KEEPS IT · RUNG CLEARED · NEW RECORD · RINK SMARTS · TROPHY · CONTRACT · RANK UP · NEW RINK · PUCK OF THE GAME · BOX SCORE (G · A · HIT · TAKE) · RUN IT BACK · BACK TO THE POND
 - **Replay**: ● REPLAY · {NAME} SCORES · TAP TO SKIP
@@ -1501,7 +1528,7 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 
 ### The fighter (Pocket Lantern vs Mistake Bay)
 - The whole cast, their looks, lines, rivals and supers.
-- The scrap system: JAB / BIG ONE / DUCK.
+- The scrap system. Since v0.12 it is North Coast Knockout's: the A-A-A combo, the heavy, block, the throw (here a sweater pull), two specials each, the super meter and the -ALITY finishers, with the same names.
 - The engine (Rootdeep 64).
 - Mistake Bay's line book.
 - Gas Guy's tag, *CUT FROM KNOCKOUT. STILL MAD.*, is about **North Coast Knockout**, the 2D fighter cartridge on the Pocket Lantern console, which he didn't make it into.
