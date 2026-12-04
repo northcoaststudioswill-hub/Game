@@ -242,6 +242,8 @@ const CLIMBERS={alleycat:1,raccoon:1};
 function climbUp(t){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.3,h:6};C.up=t;C.upT=0;C.x=t.x;C.y=t.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(500,.1,900,'triangle',.04);noise(.12,.15,2200);
  if(!SV.climbed){SV.climbed=1;say('UP A TREE. DOGS CANNOT CLIMB. RACCOONS CAN.',3.5,'#a8f080')}}
 function climbDown(){const t=C.up;C.jA={x0:t.x,y0:t.y,z0:C.z||0,t:0,d:.36,h:7};C.up=null;C.z=0;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}C.x=t.x+C.ax*10;C.y=t.y+C.ay*10;C.dashT=.16;C.inv=Math.max(C.inv,.3);snd(360,.12,200,'triangle',.04)}
+/* hop down the side you are leaning to, landing clear of what you were on */
+function hopOff(M){const t=C.up;climbDown();for(let d=10;d<=70;d+=4){const x=t.x+C.ax*d,y=t.y+C.ay*d;if(!mapBlocked(M,x,y,5)){C.x=x;C.y=y;break}}}
 function pounce(){const s=catStats();if(C.charges<=0||C.dashT>0)return;C.charges--;if(C.dashCd<=0)C.dashCd=s.pounceCd;C.dashT=.2;C.inv=Math.max(C.inv,.3);C.swing=0;C.hitAt=-1;RUN.search=null;
  if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}snd(300,.14,700,'triangle',.04);noise(.06,.12,1200)}
 function pounceLand(){if(!has('pstrike'))return;let any=false;for(const e of RUN.foes){if(e.dead||e.z>12)continue;const dx=e.x-C.x,dy=e.y-C.y,d=Math.hypot(dx,dy);if(d>20+e.r)continue;hurtFoe(e,14,'pounce');any=true;
@@ -395,7 +397,10 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
  if(catPushed(dt)){C.mv=false}
  else if(C.dashT>0){C.dashT-=dt;C.x+=C.ax*300*dt;C.y+=C.ay*300*dt;mapCollide(M,C,5);C.mv=true;if(C.dashT<=0)pounceLand()}
  else{
-  if(C.up){C.upT+=dt;C.z=Math.min(C.up.h!==undefined?C.up.h:C.up.s*(C.up.pine?40:44),C.upT*110);C.mv=false;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}if(IN.pdash&&C.upT>.25)climbDown();else if(IN.pb)hiss()}
+  if(C.up){C.upT+=dt;RUN.search=null;   /* up on something, the bin below is not being searched */
+   C.z=Math.min(C.up.h!==undefined?C.up.h:C.up.s*(C.up.pine?40:44),C.upT*110);C.mv=false;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}if(IN.pdash&&C.upT>.25)climbDown();else if(IN.pb)hiss();
+   /* on a car or a bin (not a tree, not a fence top): lean one way a moment and you hop off that side */
+   else if(C.up&&C.up.perch&&C.up.perch!=='fence'&&C.upT>.5&&Math.hypot(IN.mx,IN.my)>.5){C.upHold=(C.upHold||0)+dt;if(C.upHold>.4){C.upHold=0;hopOff(M)}}else C.upHold=0}
   else{
   if(IN.pdash){if(C.mouth)ftxt(C.x,C.y,'TOO HEAVY TO POUNCE','#ff8a7a');else{const t=treeNear(M,C.x,C.y,17);if(t&&!RUN.search)climbUp(t);else{const p=perchNear(M,C);if(p&&!RUN.search)jumpUp(p);else pounce()}}}
   if(IN.pb)hiss();

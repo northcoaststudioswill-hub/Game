@@ -64,6 +64,8 @@ const STYLES=(process.env.BOTS||'explorer,looter,fighter,sneaker,masher').split(
    const yard=(dt,L)=>{/* at home: try every prompt once, otherwise look around; after a while, anything that says out/go */
     if(L.prompt){const pk=state+':'+L.prompt.k+':'+L.prompt.n;const n=B.tried[pk]||0;const out=/OUT|GATE|LEAVE|TRIP|GO/.test(L.prompt.n);
      if(n<1||out&&B.stT>20){B.tried[pk]=n+1;go(null);tap('KeyZ',3);return}}
+    /* the way-out pointer, once it shows: after a good look round, follow it */
+    const w=typeof wayOn==='function'?wayOn():null;if(w&&B.stT>25){steer(Math.atan2(w.y-C.y,w.x-C.x),dt);return}
     wander(dt)};
    const step=()=>{const dt=1/60;B.frames++;B.t+=dt;
     for(const k in B.hold){B.hold[k]--;if(B.hold[k]<0)delete B.hold[k]}

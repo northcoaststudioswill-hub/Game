@@ -1905,6 +1905,8 @@ const CLIMBERS={alleycat:1,raccoon:1};
 function climbUp(t){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.3,h:6};C.up=t;C.upT=0;C.x=t.x;C.y=t.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(500,.1,900,'triangle',.04);noise(.12,.15,2200);
  if(!SV.climbed){SV.climbed=1;say('UP A TREE. DOGS CANNOT CLIMB. RACCOONS CAN.',3.5,'#a8f080')}}
 function climbDown(){const t=C.up;C.jA={x0:t.x,y0:t.y,z0:C.z||0,t:0,d:.36,h:7};C.up=null;C.z=0;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}C.x=t.x+C.ax*10;C.y=t.y+C.ay*10;C.dashT=.16;C.inv=Math.max(C.inv,.3);snd(360,.12,200,'triangle',.04)}
+/* hop down the side you are leaning to, landing clear of what you were on */
+function hopOff(M){const t=C.up;climbDown();for(let d=10;d<=70;d+=4){const x=t.x+C.ax*d,y=t.y+C.ay*d;if(!mapBlocked(M,x,y,5)){C.x=x;C.y=y;break}}}
 function pounce(){const s=catStats();if(C.charges<=0||C.dashT>0)return;C.charges--;if(C.dashCd<=0)C.dashCd=s.pounceCd;C.dashT=.2;C.inv=Math.max(C.inv,.3);C.swing=0;C.hitAt=-1;RUN.search=null;
  if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}snd(300,.14,700,'triangle',.04);noise(.06,.12,1200)}
 function pounceLand(){if(!has('pstrike'))return;let any=false;for(const e of RUN.foes){if(e.dead||e.z>12)continue;const dx=e.x-C.x,dy=e.y-C.y,d=Math.hypot(dx,dy);if(d>20+e.r)continue;hurtFoe(e,14,'pounce');any=true;
@@ -2058,7 +2060,10 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
  if(catPushed(dt)){C.mv=false}
  else if(C.dashT>0){C.dashT-=dt;C.x+=C.ax*300*dt;C.y+=C.ay*300*dt;mapCollide(M,C,5);C.mv=true;if(C.dashT<=0)pounceLand()}
  else{
-  if(C.up){C.upT+=dt;C.z=Math.min(C.up.h!==undefined?C.up.h:C.up.s*(C.up.pine?40:44),C.upT*110);C.mv=false;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}if(IN.pdash&&C.upT>.25)climbDown();else if(IN.pb)hiss()}
+  if(C.up){C.upT+=dt;RUN.search=null;   /* up on something, the bin below is not being searched */
+   C.z=Math.min(C.up.h!==undefined?C.up.h:C.up.s*(C.up.pine?40:44),C.upT*110);C.mv=false;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}if(IN.pdash&&C.upT>.25)climbDown();else if(IN.pb)hiss();
+   /* on a car or a bin (not a tree, not a fence top): lean one way a moment and you hop off that side */
+   else if(C.up&&C.up.perch&&C.up.perch!=='fence'&&C.upT>.5&&Math.hypot(IN.mx,IN.my)>.5){C.upHold=(C.upHold||0)+dt;if(C.upHold>.4){C.upHold=0;hopOff(M)}}else C.upHold=0}
   else{
   if(IN.pdash){if(C.mouth)ftxt(C.x,C.y,'TOO HEAVY TO POUNCE','#ff8a7a');else{const t=treeNear(M,C.x,C.y,17);if(t&&!RUN.search)climbUp(t);else{const p=perchNear(M,C);if(p&&!RUN.search)jumpUp(p);else pounce()}}}
   if(IN.pb)hiss();
@@ -7782,6 +7787,32 @@ function bark(big){const n=big?3:1;for(let k=0;k<n;k++)setTimeout(()=>snd(big?24
 (()=>{const ls=louStart;louStart=function(){if(state==='lobby'&&LOBBY.some(s=>s.look&&s.look.louie)){RUN.lou=null;return}return ls.apply(this,arguments)}})();
 /* a cutscene together: one picture across the whole screen, not one in each player's view */
 (()=>{const ps=partyScene;partyScene=function(dt){if(typeof CINE!=='undefined'&&CINE){RN.view=null;sceneRaid(dt);return}return ps.apply(this,arguments)}})();
+/* =====================================================================
+   OUTDOOR CAT — THE WAY OUT
+   At home, in the house and in the den, a cat who has been poking about for a while
+   (fifteen seconds without leaving) gets the way out shown: a soft ring on the gate or
+   the door, and an arrow at the edge of the screen when it is off screen. It goes
+   away once the cat is near it, and starts over every time you come in.
+   ===================================================================== */
+const WAYOUT={t:0,st:null,wait:15};
+function wayTarget(){if(state==='home')return{x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'THE GATE: OUT ON A TRIP',r:18};
+ if(state==='house')return{x:HPT.door.x,y:HPT.door.y,n:'OUT TO THE YARD',r:18};
+ if(state==='denin')return{x:DIN.door.x,y:DIN.door.y,n:'OUT TO THE YARD',r:16};return null}
+/* shown: been here long enough, not standing on it already, nobody talking */
+function wayOn(){const t=wayTarget();if(!t||WAYOUT.t<WAYOUT.wait||coop())return null;if(Math.hypot(C.x-t.x,C.y-t.y)<t.r+14)return null;return t}
+(()=>{const gu=gameUpdate;gameUpdate=function(dt){const r=gu.apply(this,arguments);
+ if(state!==WAYOUT.st){/* menus opened from the yard (the stash, the tree) keep the clock; going somewhere new resets it */
+  if(state==='home'||state==='house'||state==='denin'){if(!(WAYOUT.st&&/^(tree|stash|decor|talk|place|pause|map|dendeco|denplace)$/.test(WAYOUT.st)&&WAYOUT.at===state))WAYOUT.t=0;WAYOUT.at=state}
+  WAYOUT.st=state}
+ if(state==='home'||state==='house'||state==='denin')WAYOUT.t+=dt;return r}})();
+(()=>{const fe=frameEnd;frameEnd=function(){const t=wayOn();if(t)ringAt(t.x,t.y,t.r,'#a8f080',.35+.25*Math.sin(time*4),true);return fe.apply(this,arguments)}})();
+(()=>{const dh=drawHud;drawHud=function(){const r=dh.apply(this,arguments);const t=wayOn();if(!t)return r;
+ hx.setTransform(hudS,0,0,hudS,0,0);let p=null;try{p=project(t.x,4,t.y)}catch(e){}
+ if(p&&p.x>20&&p.x<VW-20&&p.y>20&&p.y<VH-20)return r;   /* in view: the ring says it */
+ const a=Math.atan2(t.y-C.y,t.x-C.x),ax=VW/2+Math.cos(a)*VW*.36,ay=VH/2+Math.sin(a)*VH*.34;
+ hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
+ /* the name on the side away from the prompt banner at the bottom */
+ ctext(t.n,ay>VH*.6?ay-20:ay+9,1,'#a8f080','#120a18',clamp(ax,60,VW-60));return r}})();
 /* =====================================================================
    OUTDOOR CAT — THE CONTROLLER, OUT IN THE WORLD
    Menus keep the pad as every menu has it: A OK, B BACK, d-pad or stick to

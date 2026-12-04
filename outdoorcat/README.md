@@ -88,6 +88,8 @@ out, he is out with you instead.
   grey tabby, tuxedo, calico, white, siamese, brown tabby), one of seven collars, boy or girl. YOUR CAT in the
   pause menu at home changes it. What people say uses the name and the right words ("There she goes").
 
+- **The way out.** Poke about the yard, the house or the den for fifteen seconds without leaving and the way out is
+  shown: a soft green ring on the gate (or the door), and an arrow at the screen edge when it is off screen.
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
   three missions (the Crow has four: the last is BIG TOM). The first time you make it home after dark, OPIE the opossum moves in under the porch with
   three of its own (21 total; it plays dead if you run at it). Once someone's own missions are done they keep
@@ -464,7 +466,8 @@ out, he is out with you instead.
   so they come around houses and fences instead of pushing into them.
 - **What a cat can do.** HIGH JUMP: POUNCE facing a parked car, a fence or a dumpster right beside you and you jump up
   on top (dogs and coyotes cannot reach you there; raccoons and alley cats can follow, as up a tree); POUNCE again to
-  jump off any way you like, and over a fence is how you get into the next yard. SQUEEZE: sneaking, a cat fits under
+  jump off any way you like, or just lean one way for a moment and hop off that side; over a fence is how you get into
+  the next yard. Walking into the edge of a trunk or a post, the cat eases round it instead of stopping dead. SQUEEZE: sneaking, a cat fits under
   fences (and parked cars). YOWL: hold B for a long awful yowl; every animal near you runs or freezes and the birds go
   up, but people hear it too (once every 20 seconds). THE MOUTH: some prizes are too big for the collar (a rotisserie
   chicken from the kitchen fridge, a whole baguette from a picnic basket, a giant plush from the thrift store or a
@@ -810,7 +813,7 @@ node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blow
 node test/desktopui.js every menu at 1366x768, 1080p and 1440p: text inside its panel, no line on another; the small HUD only out walking
 node test/tails.js     the cat's tail shows (no pose ever goes NaN), Louie's tail curls up and forward over his back
 node test/pad.js       the pad out walking (A jumps, X claws, LT sneaks, right stick looks, d-pad map), menus still A/B, the desktop HUD clear of the cat
-node test/botfixes.js  what the blind bots found, fixed: the intro's last card, easing round tree trunks, leaving the lobby alone, tips that move on, a leaf pile first
+node test/botfixes.js  what the blind bots found, fixed: the intro's last card, easing round tree trunks, leaving the lobby alone, tips that move on, a leaf pile first, the way out shown, no search hanging on a fence, hopping off a car by leaning
 node test/bots.js [trips] [seed]   five blind bots (explorer, looter, fighter, sneaker, masher) play from a fresh save and list what goes wrong
 node test/mainroad.js  junctions designed, no lumps, a crossing each way in, curbs round corners, lots, driveways, store backs
 node test/stores.js    every store designed: named bays with awnings or roll-up doors, a way out on foot, up an awning, up to the roof
