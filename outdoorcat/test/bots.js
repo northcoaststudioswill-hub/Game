@@ -78,6 +78,7 @@ const STYLES=(process.env.BOTS||'explorer,looter,fighter,sneaker,masher').split(
     B.stTime[state]=(B.stTime[state]||0)+dt;
     if(B.frames%300===0&&B.trace)B.trace.push([Math.round(B.t),state,Math.round(C.x),Math.round(C.y),B.leave?1:0,RUN&&RUN.inside?'in:'+(RUN.inside.n||''):RUN&&RUN.M?(RUN.M===CITY?'city':'map:'+(RUN.M.name||RUN.M.id||RUN.M.w+'x'+RUN.M.h)):'',RUN?Math.round(RUN.t):0,RUN&&RUN.M&&typeof areaName==='function'?areaName(RUN.M,C.x,C.y):'']);
     if(PLAY.has(state)&&L){
+     if(typeof SHREAD!=='undefined'&&SHREAD){go(null);if(B.frames%20===0)tap('KeyZ',2)}else
      if(state==='raid'&&RUN&&!RUN.nbTalk)raid(dt,L);else if(RUN&&RUN.nbTalk){go(null);if(B.frames%20===0)tap('KeyZ',2)}else yard(dt,L);
      /* stuck: trying to move, not getting anywhere */
      const mv=K.KeyW||K.KeyA||K.KeyS||K.KeyD;

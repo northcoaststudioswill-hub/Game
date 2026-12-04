@@ -9,14 +9,15 @@
 const WAYOUT={t:0,st:null,wait:15};
 function wayTarget(){if(state==='home')return{x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'THE GATE: OUT ON A TRIP',r:18};
  if(state==='house')return{x:HPT.door.x,y:HPT.door.y,n:'OUT TO THE YARD',r:18};
- if(state==='denin')return{x:DIN.door.x,y:DIN.door.y,n:'OUT TO THE YARD',r:16};return null}
+ if(state==='denin')return{x:DIN.door.x,y:DIN.door.y,n:'OUT TO THE YARD',r:16};
+ if(state==='shedin')return{x:SHD.door.x,y:SHD.door.y-6,n:'OUT TO THE YARD',r:14};return null}
 /* shown: been here long enough, not standing on it already, nobody talking */
 function wayOn(){const t=wayTarget();if(!t||WAYOUT.t<WAYOUT.wait||coop())return null;if(Math.hypot(C.x-t.x,C.y-t.y)<t.r+14)return null;return t}
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){const r=gu.apply(this,arguments);
  if(state!==WAYOUT.st){/* menus opened from the yard (the stash, the tree) keep the clock; going somewhere new resets it */
-  if(state==='home'||state==='house'||state==='denin'){if(!(WAYOUT.st&&/^(tree|stash|decor|talk|place|pause|map|dendeco|denplace)$/.test(WAYOUT.st)&&WAYOUT.at===state))WAYOUT.t=0;WAYOUT.at=state}
+  if(state==='home'||state==='house'||state==='denin'||state==='shedin'){if(!(WAYOUT.st&&/^(tree|stash|decor|talk|place|pause|map|dendeco|denplace|tinker)$/.test(WAYOUT.st)&&WAYOUT.at===state))WAYOUT.t=0;WAYOUT.at=state}
   WAYOUT.st=state}
- if(state==='home'||state==='house'||state==='denin')WAYOUT.t+=dt;return r}})();
+ if(state==='home'||state==='house'||state==='denin'||state==='shedin')WAYOUT.t+=dt;return r}})();
 (()=>{const fe=frameEnd;frameEnd=function(){const t=wayOn();if(t)ringAt(t.x,t.y,t.r,'#a8f080',.35+.25*Math.sin(time*4),true);return fe.apply(this,arguments)}})();
 (()=>{const dh=drawHud;drawHud=function(){const r=dh.apply(this,arguments);const t=wayOn();if(!t)return r;
  hx.setTransform(hudS,0,0,hudS,0,0);let p=null;try{p=project(t.x,4,t.y)}catch(e){}
