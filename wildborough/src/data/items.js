@@ -8,6 +8,7 @@ export const ITEMS = {
   eel: { name: 'Glass Eel', icon: ['fish', '#BFE3E0', '#387D78'], value: 36, desc: 'Rises only in rain or fog.' },
   moonscale: { name: 'Moonscale', icon: ['fish', '#E9DFC8', '#A592B5'], value: 120, desc: 'A legend of the island waters at night.' },
   bait: { name: 'Glow Bait', icon: ['berry', '#9FF3E4', '#387D78'], value: 4, desc: 'Fish bite twice as fast. Used up when something bites.' },
+  lanternbloom: { name: 'Lanternbloom', icon: ['orb', '#9FF3E4', '#A592B5'], value: 30, desc: 'A garden flower that glows like a lantern. Juno and Marlo adore them.' },
   honey: { name: 'Clover Honey', icon: ['jar', '#E8B84B', '#C9A45A'], value: 12, desc: 'Lanterns love it.' },
   pastry: { name: 'Honey Bun', icon: ['bun', '#E3CFA3', '#D46A4C'], value: 7, desc: 'Restores a heart. Bettina insists.' },
   tea: { name: 'Teacup Blend', icon: ['cup', '#387D78', '#E9DFC8'], value: 9, desc: 'Ilse and Agnes both drink it.' },

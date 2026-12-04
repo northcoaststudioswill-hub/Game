@@ -1,0 +1,124 @@
+// Brightwater Glow Garden: three beds you plant, water (or let the rain water) and harvest.
+// A watered bed grows one day each morning at 6; ripe crops wait for you.
+import * as THREE from 'three';
+import { M, glowM } from '../render/materials.js';
+import { part, group, sphere, cyl, roundedBox } from '../gen/geo.js';
+import { createShrub } from '../gen/nature.js';
+import { PLOTS } from '../world/layout.js';
+import { ITEMS } from '../data/items.js';
+import { icon } from '../ui/icons.js';
+
+export const CROPS = {
+  berries: { name: 'Glowberries', item: 'berries', days: 1, yield: 4, cost: { berries: 1 }, look: 'berry' },
+  glowmoss: { name: 'Glowmoss', item: 'glowmoss', days: 1, yield: 3, cost: { glowmoss: 1 }, look: 'moss' },
+  clover: { name: 'Honeyclover', item: 'honey', days: 2, yield: 2, cost: {}, look: 'clover', note: 'Bees do the rest: yields Clover Honey.' },
+  bloom: { name: 'Lanternbloom', item: 'lanternbloom', days: 3, yield: 2, cost: { glowmoss: 1, berries: 1 }, look: 'bloom', note: 'Slow, rare, adored by Juno and Marlo.' },
+};
+const SOIL = { dry: '#7A5E48', wet: '#4A3428' };
+export class Garden {
+  constructor(game) {
+    this.game = game; this.vis = [];
+    const pl = PLOTS.garden;
+    for (let i = 0; i < 3; i++) {
+      const lx = (i - 1) * 2.6, x = pl.x + lx * Math.cos(pl.rot), z = pl.z - lx * Math.sin(pl.rot);
+      game.interactions.add({ id: 'gbed' + i, pos: () => ({ x, y: game.world.height(x, z) + 0.6, z }), r: 1.9, prio: 0.6,
+        label: () => this.label(i), act: (p) => this.act(p, i) });
+    }
+  }
+  get st() { return this.game.state; }
+  built() { return this.game.economy.isBuilt('garden'); }
+  get beds() {
+    const st = this.st;
+    if (!st.garden) st.garden = { beds: [{ crop: 'berries', grown: 1, water: false }, { crop: 'glowmoss', grown: 1, water: false }, { crop: null, grown: 0, water: false }] };
+    return st.garden.beds;
+  }
+  ripe(b) { return b.crop && b.grown >= CROPS[b.crop].days; }
+  label(i) {
+    if (!this.built()) return null;
+    const b = this.beds[i];
+    if (!b.crop) return 'Plant something in this bed';
+    const c = CROPS[b.crop];
+    if (this.ripe(b)) return `Harvest the ${c.name}`;
+    return b.water ? `${c.name}: watered, growing (${b.grown}/${c.days} days)` : `Water the ${c.name}`;
+  }
+  act(p, i) {
+    const g = this.game, b = this.beds[i];
+    if (!b.crop) return this.menu(p, i);
+    const c = CROPS[b.crop];
+    if (this.ripe(b)) {
+      const n = c.yield + (g.weather.raining() ? 1 : 0), cropId = b.crop;
+      p.give(c.item, n); b.crop = null; b.grown = 0; b.water = false;
+      g.state.stats.harvests = (g.state.stats.harvests || 0) + 1;
+      const hv = g.state.garden.harvested || (g.state.garden.harvested = {}); hv[cropId] = (hv[cropId] || 0) + 1;
+      p.anim.play('interact', 0.6); g.audio.sfx('coin', p.pos);
+      g.toast(p, `🌱 Harvested ${n} ${ITEMS[c.item].name}.`);
+    } else if (!b.water) {
+      b.water = true; p.anim.play('interact', 0.8); g.audio.sfx('splash', p.pos);
+      g.tools.ring(p, '#8FB8C9', 2.5);
+      g.toast(p, `💧 Watered. The ${c.name} will grow overnight.`);
+    } else g.toast(p, `The ${c.name} ${c.days - b.grown > 1 ? `needs ${c.days - b.grown} more mornings` : 'will be ripe tomorrow morning'}.`);
+    this.refresh();
+  }
+  menu(p, i) {
+    const g = this.game;
+    const o = Object.entries(CROPS).map(([id, c]) => {
+      const ok = Object.entries(c.cost).every(([k, n]) => p.hasItem(k, n));
+      const cost = Object.entries(c.cost).map(([k, n]) => `${n}× ${ITEMS[k].name}`).join(', ') || 'free';
+      return { label: `${icon(ITEMS[c.item].icon, 18)} ${c.name} <em>${c.days} day${c.days > 1 ? 's' : ''} · ${cost}</em>`, disabled: !ok, fn: () => this.plant(p, i, id) };
+    });
+    o.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
+    p.dialog = { kind: 'shop', title: 'Glow Garden', sub: `Bed ${i + 1}`, text: 'What shall we plant? Water it each day – rain does it for you.', sel: 0, options: o };
+  }
+  plant(p, i, id) {
+    const g = this.game, c = CROPS[id], b = this.beds[i];
+    for (const [k, n] of Object.entries(c.cost)) p.give(k, -n);
+    Object.assign(b, { crop: id, grown: 0, water: g.weather.raining() });
+    g.dialogue.close(p); p.anim.play('interact', 0.8); g.audio.sfx('thunk', p.pos);
+    g.toast(p, `Planted ${c.name}.${c.note ? ' ' + c.note : ''}${b.water ? ' The rain waters it.' : ' Give it some water.'}`);
+    this.refresh();
+  }
+  /** Called each in-game hour by the economy. */
+  hourly(h) {
+    if (!this.built()) return;
+    const rain = this.game.weather.raining();
+    for (const b of this.beds) {
+      if (!b.crop) continue;
+      if (rain) b.water = true;
+      if (h === 6) { if (b.water && !this.ripe(b)) b.grown++; b.water = false; if (rain) b.water = true; }
+    }
+    this.refresh();
+  }
+  /** Rebuild crop meshes for beds whose state changed. */
+  refresh() {
+    const root = this.game.economy.structures.garden; if (!root || !root.userData.beds) return;
+    this.beds.forEach((b, i) => {
+      const stage = !b.crop ? 0 : this.ripe(b) ? 3 : b.grown > 0 ? 2 : 1;
+      const key = `${b.crop}:${stage}:${b.water}`;
+      const bed = root.userData.beds[i];
+      if (bed.userData.key === key) return;
+      bed.userData.key = key;
+      bed.userData.soil.material = M('stone', b.water ? SOIL.wet : SOIL.dry);
+      if (bed.userData.crop) bed.remove(bed.userData.crop);
+      const cg = bed.userData.crop = group(bed);
+      if (!b.crop) return;
+      const s = [0, 0.35, 0.7, 1][stage], look = CROPS[b.crop].look, ripe = stage === 3;
+      for (let k = 0; k < 4; k++) {
+        const z = -1.4 + k * 0.95, seed = i * 7 + k;
+        if (look === 'berry' || look === 'clover') {
+          const sh = createShrub({ seed, leaf: look === 'berry' ? 'fern' : 'sage', flowers: ripe ? (look === 'berry' ? 'coral' : 'butter') : null, size: 0.45 * s });
+          sh.position.set(0, 0.55, z); cg.add(sh);
+        } else if (look === 'moss') {
+          for (let m = 0; m < 3; m++) part(cg, sphere(0.22 * s, 10, 8), M('vegetation', 'mint'), { p: [(m - 1) * 0.3, 0.57, z + (m % 2) * 0.2], s: [1, 0.5, 1] });
+          if (ripe) part(cg, sphere(0.06, 8, 6), glowM('glow', 'moss'), { p: [0, 0.72, z] });
+        } else if (look === 'bloom') {
+          const h = 0.7 * s;
+          part(cg, cyl(0.025, 0.03, h, 6), M('vegetation', 'fern'), { p: [0, 0.55 + h / 2, z] });
+          for (const sx of [-1, 1]) part(cg, sphere(0.1 * s, 8, 6), M('vegetation', 'fern'), { p: [sx * 0.1, 0.6 + h * 0.3, z], s: [1.4, 0.4, 0.8] });
+          part(cg, sphere(ripe ? 0.16 : 0.08 * s + 0.02, 12, 10), ripe ? glowM('glow', 'bloom') : M('ceramic', 'lilac'), { p: [0, 0.55 + h + 0.06, z], s: [1, 1.2, 1] });
+        }
+      }
+      cg.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    });
+  }
+  update() { const r = this.game.economy.structures.garden; if (r !== this.root) { this.root = r; this.refresh(); } }
+}

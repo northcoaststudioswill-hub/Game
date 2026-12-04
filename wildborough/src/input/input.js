@@ -101,7 +101,7 @@ export function createTouchUI(input, ui) {
       <button data-b="tool" class="tb tb-y">Y<small>Tool</small></button>
       <button data-b="back" class="tb tb-b">B<small>Run</small></button>
     </div>
-    <div class="ttop"><button data-b="menu" class="tb tb-menu">☰</button><button data-b="rb" class="tb tb-sm">⟳</button></div>
+    <div class="ttop"><button data-b="menu" class="tb tb-menu">☰</button><button data-b="rb" class="tb tb-sm">⟳</button><button data-b="down" class="tb tb-sm" title="Emote">☺</button></div>
     <div class="tdrive"><button data-b="lt" class="tb tb-brake">◀ Brake</button><button data-b="rt" class="tb tb-gas">Gas ▶</button></div>`;
   const stick = wrap.querySelector('.tstick'), knob = wrap.querySelector('.tknob');
   for (const b of wrap.querySelectorAll('[data-b]')) {

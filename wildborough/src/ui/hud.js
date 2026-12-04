@@ -78,7 +78,7 @@ export class HUD {
     setTimeout(() => t.classList.add('out'), kind === 'big' ? 4200 : 2800); setTimeout(() => t.remove(), kind === 'big' ? 4800 : 3400);
   }
   banner(title, sub) {
-    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${sub || ''}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${sub || ''}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering'); clearTimeout(this.bannerT); this.bannerT = setTimeout(() => this.el.classList.remove('bannering'), 4600);
   }
   destroy() { this.el.remove(); }
 }

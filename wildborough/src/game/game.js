@@ -28,6 +28,8 @@ import { Quests } from '../sim/quests.js';
 import { Kitchen } from '../sim/kitchen.js';
 import { Wayposts } from '../sim/wayposts.js';
 import { Almanac } from '../sim/almanac.js';
+import { Garden } from '../sim/garden.js';
+import { Emotes } from '../sim/emotes.js';
 import { Wardrobe } from '../sim/wardrobe.js';
 import { createRain } from '../render/rain.js';
 import { WorldEvents } from '../sim/events.js';
@@ -70,6 +72,8 @@ class Game {
     this.kitchen = new Kitchen(this);
     this.wayposts = new Wayposts(this);
     this.almanac = new Almanac(this);
+    this.garden = new Garden(this);
+    this.emotes = new Emotes(this);
     this.wardrobe = new Wardrobe(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
@@ -183,7 +187,7 @@ class Game {
     this.device.update(dt); this.dialogue.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
-    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);

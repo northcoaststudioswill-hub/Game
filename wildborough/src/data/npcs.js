@@ -100,7 +100,7 @@ export const NPCS = [
   {
     id: 'marlo', name: 'Marlo Venn', role: 'Innkeeper', home: 'inn', work: 'inn',
     look: { bodyType: 'slender', faceType: 'long', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'plum', outfit: 'merchant', primaryColor: 'midnight', secondaryColor: 'sand', accentColor: 'mustard', animationPersonality: 'shy', seed: 109 },
-    traits: ['shy', 'poetic'], likes: ['decor', 'tea'], interests: ['stories', 'stars'],
+    traits: ['shy', 'poetic'], likes: ['lanternbloom', 'decor', 'tea'], interests: ['stories', 'stars'],
     schedule: [[9, 'inn', 'work'], [15, 'pier', 'stroll'], [17, 'inn', 'work'], [24, 'inn', 'sleep']],
     relations: { teddy: 'cousin' },
     hire: { role: 'host', skill: 3, wage: 35 },
@@ -143,7 +143,7 @@ export const NPCS = [
   {
     id: 'juno', name: 'Juno Ferreira', role: 'Gardener', home: 'res3', work: 'park',
     look: { bodyType: 'slender', faceType: 'oval', skinTone: 'cocoa', hairStyle: 'bob', hairColor: 'moss', outfit: 'worker', primaryColor: 'butter', secondaryColor: 'fern', accentColor: 'coral', hat: 'sunhat', hatColor: 'coral', animationPersonality: 'energetic', seed: 114 },
-    traits: ['sunny', 'busy'], likes: ['glowmoss', 'seeds'], interests: ['plants', 'mossbacks'],
+    traits: ['sunny', 'busy'], likes: ['lanternbloom', 'glowmoss'], interests: ['plants', 'mossbacks'],
     schedule: [[6, 'park', 'work'], [11, 'meadow', 'work'], [14, 'cafe', 'eat'], [15, 'park', 'work'], [19, 'res3', 'sleep']],
     relations: { sable: 'friend' },
     hire: { role: 'keeper', skill: 3, wage: 35 },

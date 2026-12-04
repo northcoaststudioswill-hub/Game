@@ -143,6 +143,7 @@ export class Player {
     if (pressed.left) this.anim.play('wave', 1.6), this.ch.face.expression = 'happy', this.exprT = 1.6;
     if (pressed.right) this.anim.play('celebrate', 1.8), this.ch.face.expression = 'laugh', this.exprT = 1.8, g.audio.sfx('cheer', p);
     if (pressed.up) g.wildlife && g.wildlife.whistle(this);
+    if (pressed.down && g.emotes) g.emotes.open(this);
     if (this.exprT !== undefined) { this.exprT -= dt; if (this.exprT <= 0) { this.ch.face.expression = 'neutral'; this.exprT = undefined; } }
     if (this.carry && !this.anim.action) this.anim.play('carry', Infinity);
     this.showHeld();
@@ -150,6 +151,7 @@ export class Player {
     // ---- animation context (foot IK samples)
     const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry };
     ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
+    if (this.emote === 'sit') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
       ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);

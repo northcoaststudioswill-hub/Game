@@ -182,3 +182,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .pin.wp.on { background: #9FF3E4; box-shadow: 0 0 6px #9FF3E4; }
 .pin.goal { width: 14px; height: 14px; background: #E8B23A; border: 2px solid #FFF6E2; border-radius: 50% 50% 50% 2px; transform: translate(-50%, -100%) rotate(-45deg); z-index: 3; }
 .dlg-opt em.prev, .dlg-opt em.prev + em { padding: 2px 10px; border-radius: 10px; background: rgba(56,125,120,.12); margin-left: 6px; } .dlg-opt em.prev { margin-left: auto; }
+.hud-toasts { transition: top .35s ease; }
+.hud.bannering .hud-toasts { top: calc(22% + 118px) !important; }

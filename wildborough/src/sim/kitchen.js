@@ -40,6 +40,7 @@ export class Kitchen {
   isEdible(k) { return !!(ITEMS[k] && (ITEMS[k].meal || k === 'pastry' || k === 'tea')); }
   eat(p, k) {
     const g = this.game, r = RECIPES[k];
+    if (!p.hasItem(k)) return false;
     const heal = r ? r.heal : 2;
     if (!r && p.rec.health >= p.rec.maxHealth) { g.toast(p, 'You feel fine already.'); return false; }
     p.give(k, -1);

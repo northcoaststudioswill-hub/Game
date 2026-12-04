@@ -6,8 +6,8 @@ import { clamp, lerp, smooth, damp, TAU } from '../core/util.js';
 export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'wrL', 'shR', 'elR', 'wrR', 'hipL', 'knL', 'anL', 'hipR', 'knR', 'anR'];
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
-export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish'];
+export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive'];
 
 class Pose {
   constructor() { this.a = new Float32Array(N); }
@@ -87,9 +87,10 @@ export class Animator {
       else {
         const L = this.layer.copy(this.cur);
         this.computeAction(this.action, L, this.actionT, ctx);
-        const joints = this.action === 'celebrate' ? JOINTS : UPPER;
+        const full = this.action === 'celebrate' || this.action === 'dance';
+        const joints = full ? JOINTS : UPPER;
         this.cur.lerpJoints(L, smooth(w), joints);
-        if (this.action === 'celebrate') { this.cur.a[OFF + 1] = lerp(this.cur.a[OFF + 1], L.a[OFF + 1], w); }
+        if (full) { this.cur.a[OFF + 1] = lerp(this.cur.a[OFF + 1], L.a[OFF + 1], w); }
       }
     }
     // ---- Held umbrella: right forearm raised, overrides the arm swing (actions still win)
@@ -116,7 +117,7 @@ export class Animator {
       if (ctx.grounded === false) return this.air(p, ctx);
       return this.locomotion(p, dt, ctx);
     }
-    if (base === 'drive' || base === 'ride' || base === 'passenger' || base === 'sit' || base === 'bench') return this.seated(p, base, ctx);
+    if (base === 'drive' || base === 'ride' || base === 'passenger' || base === 'sit' || base === 'bench' || base === 'groundsit') return this.seated(p, base, ctx);
     if (base === 'swim') return this.swim(p, dt, ctx);
     if (base === 'climb') return this.climb(p, dt, ctx);
     if (base === 'glide') return this.glide(p, ctx);
@@ -218,6 +219,12 @@ export class Animator {
       p.set('elL', -0.55, 0, 0); p.set('elR', -0.55, 0, 0);
       p.set('spine', 0.06, steer * 0.12, 0); p.set('head', -0.05, steer * 0.25 + this.look[0] * 0.3, 0);
       p.rig(0, 0, clamp(-steer * (ctx.speed || 0) * 0.012, -0.12, 0.12));
+    } else if (base === 'groundsit') {
+      // sitting on the grass: legs out in front, leaning back on both hands
+      for (const s of ['L', 'R']) { p.set('hip' + s, -1.45, 0, (s === 'L' ? 1 : -1) * 0.12); p.set('kn' + s, 0.35, 0, 0); p.set('an' + s, 0.1, 0, 0); }
+      p.set('spine', -0.22 + Math.sin(t * 1.2) * 0.015, 0, 0); p.set('chest', -0.05, 0, 0);
+      p.set('shL', 0.55, 0, this.minAb + 0.25); p.set('shR', 0.55, 0, -this.minAb - 0.25); p.set('elL', -0.1, 0, 0); p.set('elR', -0.1, 0, 0);
+      p.set('head', 0.1 + this.look[1], this.look[0], 0);
     } else if (base === 'bench') {
       p.set('shL', -0.35, 0, this.minAb + 0.1); p.set('shR', -0.35, 0, -this.minAb - 0.1); p.set('elL', -0.9, 0, 0); p.set('elR', -0.9, 0, 0);
       p.set('spine', -0.06 + Math.sin(t * 1.6) * 0.01, 0, 0); p.set('head', this.look[1], this.look[0], 0);
@@ -320,6 +327,17 @@ export class Animator {
       p.set('shR', -1.0 + c * 0.9 + sway, 0, -ab - 0.12); p.set('elR', -0.6 + Math.min(0, c) * 0.5, 0, 0); p.set('wrR', 0.1, 0, 0);
       p.set('shL', -0.85, 0, ab + 0.1); p.set('elL', -1.1, 0, 0);
       p.set('spine', 0.04 - c * 0.08, -0.1, 0);
+    } else if (a === 'dance') {
+      const b = at * 6.2, u = Math.sin(b), v = Math.sin(b * 0.5);
+      p.a[OFF + 1] += Math.abs(u) * 0.06;
+      p.set('hipL', -0.35 * Math.max(0, u), 0, 0.08); p.set('knL', 0.7 * Math.max(0, u), 0, 0);
+      p.set('hipR', -0.35 * Math.max(0, -u), 0, -0.08); p.set('knR', 0.7 * Math.max(0, -u), 0, 0);
+      p.set('shL', -0.3, 0, 1.6 + v * 0.7); p.set('shR', -0.3, 0, -1.6 + v * 0.7); p.set('elL', -0.9 - u * 0.3, 0, 0); p.set('elR', -0.9 + u * 0.3, 0, 0);
+      p.set('spine', 0.02, v * 0.3, u * 0.06); p.set('head', -0.05, -v * 0.25, u * 0.12);
+    } else if (a === 'highfive') {
+      const T = at / Math.max(0.4, this.actionDur), k = T < 0.45 ? smooth(T / 0.45) : 1, hit = T > 0.45 && T < 0.6 ? 1 : 0;
+      p.set('shR', -1.2 - k * 1.25, 0, -ab - 0.25 - hit * 0.1); p.set('elR', -0.6 + k * 0.35, 0, 0); p.set('wrR', -0.3 * k, 0, 0);
+      p.set('spine', 0.05 + hit * 0.08, -0.15 * k, 0); p.set('head', -0.15 * k, 0.1, 0);
     } else if (a === 'gesture') {
       const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
       p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);

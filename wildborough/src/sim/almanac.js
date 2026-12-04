@@ -9,6 +9,7 @@ import { BUILD } from '../data/progression.js';
 import { RECIPES } from '../data/recipes.js';
 import { NPCS } from '../data/npcs.js';
 import { WAYPOSTS } from './wayposts.js';
+import { CROPS } from './garden.js';
 import { fmtMoney } from '../core/util.js';
 
 const len = (o) => Object.keys(o || {}).length;
@@ -22,6 +23,7 @@ export const CHAPTERS = [
   ['requests', 'Requests', '📜', (g) => [Object.keys(QUESTS).filter((k) => (g.state.quests || {})[k] && g.state.quests[k].done).length, len(QUESTS)], 'Residents ask for help once they like you.'],
   ['build', 'Brightwater restored', '🔨', (g) => [Object.keys(BUILD).filter((k) => g.state.property.built[k]).length, len(BUILD)], 'Build projects from the device.'],
   ['recipes', 'Recipes', '🍳', (g) => [Object.keys(RECIPES).filter((k) => (g.state.recipes || {})[k]).length, len(RECIPES)], 'Cook at the Brightwater stove.'],
+  ['garden', 'Garden', '🌱', (g) => [Object.keys(CROPS).filter((k) => ((g.state.garden || {}).harvested || {})[k]).length, len(CROPS)], 'Grow and harvest every crop in the Glow Garden.'],
   ['wayposts', 'Wayposts', '◆', (g) => [Object.keys(WAYPOSTS).filter((k) => (g.state.wayposts || {})[k]).length, len(WAYPOSTS)], 'Wake the old travel stones.'],
 ];
 const OVERALL = [

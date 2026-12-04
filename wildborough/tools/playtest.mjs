@@ -173,6 +173,32 @@ await step('almanac', async () => {
   console.log('  almanac', r); await wait(900); await shot('24-almanac');
   await ev(() => WB.device.close(WB.players[0]));
 });
+await step('garden', async () => {
+  const r = await ev(() => {
+    const g = WB, p = g.players[0], G = g.garden;
+    if (!g.economy.isBuilt('garden')) { g.state.property.built.garden = true; g.economy.applyBuilt('garden', false); }
+    G.update(); G.beds[2] = { crop: null, grown: 0, water: false };
+    G.act(p, 2); const o = p.dialog.options.find((x) => /Honeyclover/.test(x.label)); o.fn(); G.act(p, 2);
+    const watered = G.beds[2].water; G.hourly(6); G.beds[2].water = true; G.hourly(6);
+    const before = p.rec.inv.honey || 0; G.act(p, 2);
+    return JSON.stringify({ watered, harvested: (p.rec.inv.honey || 0) - before, bed: G.beds[2] });
+  });
+  console.log('  garden', r); if (!/"harvested":[23]/.test(r)) throw new Error('garden harvest failed');
+  await ev(() => { const pl = WB.economy.structures.garden.position, p = WB.players[0]; p.teleport(pl.x + 5, WB.world.height(pl.x + 5, pl.z + 3) + 0.3, pl.z + 3, 'world', -2.2); });
+  await wait(1500); await shot('25-garden');
+});
+await step('emotes', async () => {
+  const r = await ev(() => {
+    const g = WB, [p, q] = g.players; q.teleport(p.pos.x + 1.5, p.pos.y, p.pos.z, 'world');
+    g.emotes.open(p); const labels = p.dialog.options.map((o) => o.label).join('|');
+    p.dialog.options[0].fn(); const hf = p.anim.action;
+    return JSON.stringify({ labels, hf, qa: q.anim.action });
+  });
+  console.log('  emotes', r); if (!/High five/.test(r) || !/"hf":"highfive"/.test(r)) throw new Error('high five failed');
+  await wait(400); await shot('26-highfive');
+  await ev(() => { const g = WB, p = g.players[0]; g.emotes.run(p, 'dance'); g.emotes.run(g.players[1], 'sit'); });
+  await wait(1200); await shot('27-dance-sit');
+});
 await step('sleep+save', async () => {
   await ev(() => { WB.economy.sleep(WB.players[0]); WB.saveNow(); }); await wait(500);
   console.log('  day', await ev(() => WB.state.day), 'saved bytes', await ev(() => localStorage.getItem('wildborough.save.v3').length));

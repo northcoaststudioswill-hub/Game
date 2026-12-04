@@ -4,7 +4,7 @@ import { M, glowM } from '../render/materials.js';
 import { part, roundedBox, cyl, sphere, torus, lathe } from '../gen/geo.js';
 
 export const WAYPOSTS = {
-  brightwater: { name: 'Brightwater', x: 110, z: 34 },
+  brightwater: { name: 'Brightwater', x: 100, z: 44 },
   plaza: { name: 'Town plaza', x: 18, z: 2 },
   pier: { name: 'Harbour pier', x: 22, z: 100 },
   meadow: { name: 'Western meadow', x: -110, z: 36 },

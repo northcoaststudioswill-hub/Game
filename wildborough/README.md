@@ -25,7 +25,8 @@ Modes: `?mode=gallery` (asset gallery for every generator) · `?mode=anim` (anim
 | Swap equipment | LB / RB | 1 / 2 | 7 / 8 | ⟳ |
 | Run | hold B or click L-stick | Shift | R-Shift | push stick fully |
 | Device (menu) | Menu ☰ | Tab | P | ☰ |
-| Emotes / whistle | D-pad ← → / ↑ | | | |
+| Wave / cheer / whistle | D-pad ← → / ↑ | ← → / ↑ | Num 4 6 / 8 | |
+| Emote menu (dance, sit, high five) | D-pad ↓ | ↓ | Num 5 | ☺ |
 | Drive | RT gas, LT brake | W / S | I / K | Gas / Brake |
 | Split mode | View | M | | |
 
@@ -41,6 +42,11 @@ without pausing the other. One simulation runs the whole world.
 * Two playable characters (June Vale – explorer, Otis Marlowe – builder) who share one world, money and property.
 * **Brightwater** – the inherited house and expandable workshop: research desk, fabricator, forge, garage bay,
   habitat pen, courier office, glow garden and two house renovations, all visibly built on the property.
+* **Glow Garden**: three beds to plant (Glowberries, Glowmoss, Honeyclover → honey, slow Lanternblooms), water once a
+  day – rain does it for you – and harvest. Crops visibly sprout, grow and ripen each morning; soil darkens when watered.
+  Lanternblooms brew Lanternbloom Tea (Charm: friendship grows twice as fast) and are Juno's and Marlo's favourite gift.
+* **Emotes**: wave, cheer, dance, sit on the grass, and high five your partner (+♥ once a day) or any resident who likes
+  you (a little friendship).
 * **Wildborough town** – 13 buildings (5 enterable interiors), 14 residents with daily schedules, memories,
   friendships, gifts, shops and jobs.
 * **Wildlife** (no capturing): Mossbacks, Driftwings, Burrowlings, Glasshorns, Lanterns, Tidewalkers (+ hostile Rustmites).
@@ -64,7 +70,7 @@ without pausing the other. One simulation runs the whole world.
   Night glow (a light of your own after dark), Steady (can't be knocked down) – and the Moonscale Feast adds a heart for good.
 * **Wayposts**: eight old travel stones around the valley. Wake one by visiting it, then travel between any you've woken
   (vehicles and cargo stay behind). Woken posts glow on the device map.
-* **Valley Almanac** (device tab): nine chapters – discoveries, the mystery, field notes, fish, neighbours, requests,
+* **Valley Almanac** (device tab): ten chapters – discoveries, the mystery, field notes, fish, neighbours, requests, garden,
   restoration, recipes and wayposts – each paying out at half-way and complete. Overall completion at 25/50/75/100%
   awards keepsakes for the house (Rosette, Valley Globe, Explorer's Cup, Wildborough Crest).
 * **Wardrobe + home comfort**: restyle each player at the home cabinet (outfit, three colours, hair, hair colour, hat);
@@ -88,7 +94,7 @@ src/gen       procedural generators: character, creature, building, vehicle, nat
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
 src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
-              kitchen (meals + buffs), wayposts, almanac, wardrobe
+              kitchen (meals + buffs), wayposts, almanac, wardrobe, garden, emotes
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

@@ -5,7 +5,7 @@ export const BUILD = {
   bay: { name: 'Garage Bay', cost: 400, mats: { brass: 2 }, where: 'plot', plot: 'bay', desc: 'Repair & customise vehicles at home. Opens the Repair Workshop business.' },
   habitat: { name: 'Habitat Pen', cost: 300, mats: {}, where: 'plot', plot: 'habitat', desc: 'A home for wildlife in need. Opens the Wildlife Sanctuary business.' },
   courier: { name: 'Courier Office', cost: 450, mats: { brass: 1 }, where: 'plot', plot: 'courier', desc: 'Dispatch office + delivery van. Opens the Courier Company business.' },
-  garden: { name: 'Glow Garden', cost: 150, mats: { glowmoss: 2 }, where: 'plot', plot: 'garden', desc: 'Grows glowberries and glowmoss every day.' },
+  garden: { name: 'Glow Garden', cost: 150, mats: { glowmoss: 2 }, where: 'plot', plot: 'garden', desc: 'Three beds to plant, water and harvest: glowberries, glowmoss, honeyclover, lanternblooms.' },
   renovate1: { name: 'Restore Brightwater House', cost: 500, mats: {}, where: 'house', desc: 'Fresh glaze, mended shutters, warm windows. +Reputation.' },
   renovate2: { name: 'Brightwater Grand Renovation', cost: 1400, mats: { alloy: 2, brass: 2 }, where: 'house', requires: 'renovate1', desc: 'A second storey of brass and glass. Attracts visitors.' },
 };

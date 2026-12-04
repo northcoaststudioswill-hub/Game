@@ -111,7 +111,8 @@ export class Economy {
       g.world.col.add({ type: 'box', x: pl.x + Math.cos(pl.rot) * 4.4, z: pl.z - Math.sin(pl.rot) * 4.4, hx: 0.3, hz: 3.5, rot: pl.rot, y0: H - 1, y1: H + 4.4 });
       g.world.col.add({ type: 'box', x: pl.x - Math.cos(pl.rot) * 4.4, z: pl.z + Math.sin(pl.rot) * 4.4, hx: 0.3, hz: 3.5, rot: pl.rot, y0: H - 1, y1: H + 4.4 });
     } else if (id === 'garden') {
-      for (let i = 0; i < 3; i++) { const bed = group(root, { p: [(i - 1) * 2.6, 0, 0] }); part(bed, roundedBox(2, 0.5, 4, 0.15), M('wood', 'clay'), { p: [0, 0.25, 0] }); part(bed, roundedBox(1.8, 0.1, 3.8, 0.05), M('stone', '#6A5040'), { p: [0, 0.52, 0] }); for (let k = 0; k < 4; k++) { const s = createShrub({ seed: i * 4 + k, leaf: i === 1 ? 'mint' : 'fern', flowers: i === 0 ? 'coral' : i === 2 ? 'glow' : null, size: 0.45 }); s.position.set(0, 0.5, -1.4 + k * 0.95); bed.add(s); } }
+      root.userData.beds = []; for (let i = 0; i < 3; i++) { const bed = group(root, { p: [(i - 1) * 2.6, 0, 0] }); part(bed, roundedBox(2, 0.5, 4, 0.15), M('wood', 'clay'), { p: [0, 0.25, 0] }); bed.userData.soil = part(bed, roundedBox(1.8, 0.1, 3.8, 0.05), M('stone', '#7A5E48'), { p: [0, 0.52, 0] }); root.userData.beds.push(bed); }
+      const can = group(root, { p: [3.9, 0, -1.4] }); part(can, cyl(0.2, 0.24, 0.42, 14), M('enamel', 'teal'), { p: [0, 0.21, 0] }); part(can, cyl(0.03, 0.05, 0.5, 8), M('enamel', 'teal'), { p: [0.3, 0.38, 0], r: [0, 0, -0.9] }); part(can, cyl(0.07, 0.04, 0.06, 10), M('brass'), { p: [0.5, 0.55, 0], r: [0, 0, -0.9] });
     }
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.structures[id] = root;
@@ -185,8 +186,7 @@ export class Economy {
       R.progress += 1 + staff;
       if (R.progress >= RESEARCH[R.active].hours) this.finishResearch();
     }
-    // garden yield
-    if (this.isBuilt('garden') && h === 9) { st.gardenStock = Math.min(12, (st.gardenStock || 0) + 3); }
+    if (g.garden) g.garden.hourly(h);
   }
   daily() {
     const g = this.game, st = this.st;
@@ -257,8 +257,7 @@ export class Economy {
     g.interactions.add({ id: 'bay', pos: () => ({ x: bay.x, y: g.world.height(bay.x, bay.z), z: bay.z }), r: 5, label: () => (this.isBuilt('bay') ? 'Garage Bay – customise vehicle' : null), act: (p) => g.device.open(p, 'garage') });
     g.interactions.add({ id: 'habitat', pos: () => ({ x: hab.x, y: g.world.height(hab.x, hab.z), z: hab.z + 7 }), r: 3.5, label: () => (this.isBuilt('habitat') ? 'Sanctuary gate – residents' : null), act: (p) => g.device.open(p, 'sanctuary') });
     g.interactions.add({ id: 'courier_desk', pos: () => ({ x: cour.x, y: g.world.height(cour.x, cour.z), z: cour.z + 4 }), r: 3.5, label: () => (this.isBuilt('courier') ? 'Dispatch desk – courier contracts' : null), act: (p) => g.device.open(p, 'contracts') });
-    g.interactions.add({ id: 'garden', pos: () => ({ x: gar.x, y: g.world.height(gar.x, gar.z), z: gar.z }), r: 4, label: () => (this.isBuilt('garden') ? `Glow Garden – harvest (${this.st.gardenStock || 0})` : null), act: (p) => { const n = this.st.gardenStock || 0; if (!n) { g.toast(p, 'Nothing ripe yet – the garden yields each morning.'); return; } this.st.gardenStock = 0; p.give('berries', Math.ceil(n / 2)); p.give('glowmoss', Math.floor(n / 2)); p.anim.play('interact', 0.6); g.toast(p, `Harvested ${Math.ceil(n / 2)} Glowberries and ${Math.floor(n / 2)} Glowmoss.`); } });
-    const home = g.interiors.get('home');
+        const home = g.interiors.get('home');
     g.interactions.add({ id: 'home_bed', loc: 'home', pos: home.spot('bed'), r: 2.2, label: () => (this.st.hour > 19 || this.st.hour < 5 ? 'Sleep until morning' : 'Take a nap (skip 3 hours)'), act: (p) => this.sleep(p) });
     g.interactions.add({ id: 'home_mantel', loc: 'home', pos: home.spot('mantel'), r: 2.2, label: (p) => (Object.keys(p.rec.inv).some((k) => ITEMS[k] && ITEMS[k].decor) ? 'Display your decor' : null), act: (p) => { for (const k of Object.keys(p.rec.inv)) if (ITEMS[k] && ITEMS[k].decor) { this.st.property.decor.push(ITEMS[k].decor); p.give(k, -p.rec.inv[k]); } g.interiors.setDecor(this.st.property.decor); this.st.reputation += 1; g.toast(p, 'Brightwater looks a little more like home.'); } });
   }

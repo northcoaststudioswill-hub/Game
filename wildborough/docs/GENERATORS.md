@@ -28,8 +28,8 @@ and computes a minimum arm abduction from chest width to prevent arm/torso clipp
 ## Animation – `src/anim/animator.js`
 
 `new Animator(character).update(dt, ctx)` – ctx `{ state, speed, grounded, vy, turn, crouch, carry, groundL, groundR, lookAt, talking, steer, seatY }`.
-States: loco (idle/walk/run/sprint by speed), jump/fall/land, drive, ride, passenger, bench/sit, swim, climb, glide, ko.
-Actions (`play(name, dur)`): interact, wave, celebrate, tool, attack, carry, lens, pulse, gesture.
+States: loco (idle/walk/run/sprint by speed), jump/fall/land, drive, ride, passenger, bench/sit, groundsit, swim, climb, glide, ko.
+Actions (`play(name, dur)`): interact, wave, celebrate, tool, attack, carry, lens, pulse, gesture, fish, dance, highfive (dance and celebrate drive the whole body).
 Feet are planted with 2-bone IK and follow terrain offsets. Personalities (`energetic`, `calm`, `shy`, `bold`, `elderly`, `sly`, `bouncy`)
 scale tempo, bounce, sway, arm swing, posture, stride and fidgets.
 
@@ -74,6 +74,7 @@ lighting takes `setWeather({ cloud, rain, fog })`. For testing, set `WB.weather.
 * **Recipe:** `src/data/recipes.js` (`needs`, `heal`, optional `buff: { id, hours }` from `BUFFS`, `maxHeart`); the meal item
   is registered automatically. Buff effects are read with `game.kitchen.has(p, id)`.
 * **Waypost:** add `{ name, x, z }` to `WAYPOSTS` in `src/sim/wayposts.js` (pick dry ground; the post builds itself).
+* **Garden crop:** `CROPS` in `src/sim/garden.js` (`item`, `days`, `yield`, planting `cost`, `look`: berry/moss/clover/bloom).
 * **Almanac chapter:** add `[id, name, icon, (game) => [have, total], hint]` to `CHAPTERS` in `src/sim/almanac.js`.
 * **Wardrobe choices:** the `ROWS` lists in `src/sim/wardrobe.js` (outfits come from `OUTFITS` in `gen/character.js`).
 
