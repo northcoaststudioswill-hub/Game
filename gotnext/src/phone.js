@@ -44,7 +44,7 @@ function phoneDaily() {
   const place = ['pit', 'pit', 'roof', 'crib'][h % 4], vc = 60 + phoneRel(by) * 12;
   P.inv = { by, place, vc, day: k, used: false };
   phoneText(by, `Run at ${PHONE_PLACES[place]} today. Pull up and play one there: +${vc} HC on me if you win it, half if you don't.`, [['I\'m there', 'I\'m there.', 2], ['Maybe', 'Maybe. We\'ll see.', 0]], true);
-  save(); if (!MT) setTimeout(() => toast('📱 ' + P.unread + ' NEW TEXTS', 'Open your phone: the 📱 button, O, or the map.'), 900);
+  evMorning(); save(); if (!MT) setTimeout(() => toast('📱 ' + P.unread + ' NEW TEXTS', 'Open your phone: the 📱 button, O, or the map.'), 900);
 }
 // ---------- after a game ----------
 function phonePlaceOf(st) { return st && st.roof ? 'roof' : st && st.crib ? 'crib' : 'pit'; }
@@ -115,7 +115,7 @@ function phoneWeek(P) {
   for (let i = 0; i < 7; i++) {
     const D = phoneDayKey(i), { ev, wx } = phoneDayOf(D.k), I = P.inv && P.inv.day === D.k ? P.inv : null;
     h += `<div class="card${i === 0 ? ' sel' : ''}"><h3>${i === 0 ? 'TODAY' : PHONE_DAYS[D.wd] + ' ' + D.d} · ${esc(ev.n)}</h3><p class="mu">${esc(ev.d)} · ${esc(wx)}</p>`
-      + (I ? `<p class="cy">${esc(I.by)}'s run at ${PHONE_PLACES[I.place]}: +${I.vc} HC${I.used ? ' · played ✓' : ''}</p>` : '') + `</div>`;
+      + (I ? `<p class="cy">${esc(I.by)}'s run at ${PHONE_PLACES[I.place]}: +${I.vc} HC${I.used ? ' · played ✓' : ''}</p>` : '') + evCard(i === 0 ? evWeekday() : D.wd, i === 0) + `</div>`;
   }
   return h;
 }

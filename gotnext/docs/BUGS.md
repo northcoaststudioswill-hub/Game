@@ -427,6 +427,14 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.55 — block events (src/events.js)
+- THE WEEK: three nights of their own on top of the daily event, in the phone under THIS WEEK (★), with the organizer's text that morning.
+- WEDNESDAY · CONTEST NIGHT (Sharpie): one official round on the Money Rack against three shooters (names and scores seeded by the day: about 15-19, 11-15, 8-12). 1st +400 HC +80 Respect and a contest title, 2nd +200/+40, 3rd +100/+20. The rack's usual pay comes on top. Walking out of the round uses it. One a day.
+- FRIDAY · BLOCK PARTY (Sal): every real game pays +30% Respect and +10% HC all day.
+- SATURDAY · THE SATURDAY CLASSIC (Coach): a four-team bracket against three named teams. Street 3v3 if your squad has two mates, otherwise 2v2, on your best court. Semifinal win: +120 HC +30 Respect, into the final (tougher: +4 OVR, +0.08 AI). Final win: +600 HC × the court's multiplier, +150 Respect, a Classic title. Lose and you're out until next Saturday. A Classic game's results screen has no RUN IT BACK (the next round comes from the phone).
+- Titles are kept in S.events.titles.
+- Tests: events55.mjs (10 checks).
+
 ## 0.54 — your squad (src/squad.js)
 - NAMING: in-game it is the SQUAD, because "crew" already means the online party (real people following you). The squad is your set of homies.
 - START ONE: phone → SQUAD tab. Needs at least one homie (beat somebody on the ladder, beat Brennick, or meet people online). Name (18 characters) and a color. Up to two homies on it; drop and add any time (chemistry is kept if they come back).

@@ -36,6 +36,6 @@ const r3 = await p.evaluate(() => { const P = __pit, S = P.S, I = S.phone.inv, s
 ok('a game at the invited court pays the invite (once)', r3.out && r3.out.vc === r3.vc && !r3.again, JSON.stringify(r3));
 const r4 = await p.evaluate(() => { const re = __pit.ev('phoneReact'); const s = { pts: 10, ast: 0, reb: 0, stl: 0, blk: 0, ankles: 0, dunks: 0, greens: 0, threes: 0, fga: 9, fgm: 5 }; const a = re({ win: true, score: [11, 4] }, s), b2 = re({ win: false, score: [0, 11] }, Object.assign({}, s, { pts: 0, fgm: 0 })); return [a[0], b2[0], b2[1]]; });
 ok('the reaction fits the game: 10 points → Sharpie, a skunk → Coach', r4[0] === 'SHARPIE' && r4[1] === 'COACH OVERTIME', JSON.stringify(r4));
-const r5 = await p.evaluate(() => { const S = __pit.S; S.phone.day = 'x'; const n = Object.values(S.phone.th).flat().length; __pit.ev('phoneDaily')(); const n2 = Object.values(S.phone.th).flat().length; __pit.ev('phoneDaily')(); return [n2 - n, Object.values(S.phone.th).flat().length - n2]; });
-ok('a new day brings new morning texts, once', r5[0] === 2 && r5[1] === 0, JSON.stringify(r5));
+const r5 = await p.evaluate(() => { const S = __pit.S; S.phone.day = 'x'; const n = Object.values(S.phone.th).flat().length; __pit.ev('phoneDaily')(); const n2 = Object.values(S.phone.th).flat().length; __pit.ev('phoneDaily')(); return [n2 - n, Object.values(S.phone.th).flat().length - n2, __pit.ev('evWeekly')() ? 1 : 0]; });
+ok('a new day brings new morning texts, once (plus the organizer on an event night)', r5[0] === 2 + r5[2] && r5[1] === 0, JSON.stringify(r5));
 console.log(errs ? 'PAGE ERRORS ' + errs : 'NO PAGE ERRORS', fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails || errs ? 1 : 0);

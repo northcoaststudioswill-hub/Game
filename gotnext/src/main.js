@@ -115,6 +115,7 @@ function finishGame(res, m, tier, st, cfg) {
     const pl = n => (n === 1 ? '' : 's'), say = x => x[0] + ' ' + x[2] + pl(x[0]), up = parts.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), dn = parts.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0];
     const why = (up.length ? '+ ' + up.map(say).join(', ') : 'no assists, screens or boards') + (dn ? ' · − ' + say(dn) : '');
     res.gradeWhy = why; if (m.size > 1) { vc += gr[1]; notes.push(`TEAMMATE GRADE ${gr[0]}` + (gr[1] ? ` · +${gr[1]} HC` : '') + ` (${why})`); } }
+  { const ev = evGame(res, st, tier); if (ev) { vc = vc * (1 + ev.vcM) + ev.vc; rep = rep * (1 + ev.repM) + ev.rep; notes.push(...ev.notes); } }      /* events.js: block party, the Saturday Classic */
   { const sq = sqGame(res, st, m); if (sq) { vc = vc * (1 + sq.pct) + sq.vc; rep += sq.rep; notes.push(...sq.notes); } }      /* squad.js */
   { const ph = phoneGame(res, m, st); if (ph) { vc += ph.vc; rep += ph.rep; notes.push(ph.note); } }      /* phone.js: the run you were invited to */
   { const nx = nexxCheck(res); if (nx) { vc += nx.vc; rep += nx.rep; notes.push(nx.note); } }      /* Nexx filmed it */
@@ -133,13 +134,15 @@ function finishGame(res, m, tier, st, cfg) {
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   if (Object.values(S.bprog || {}).some(v => v > 0)) setTimeout(() => jitTip('smarts'), 5200);
   setTimeout(() => weekCheck(), 4200);      /* onboard.js */
-  uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);
+  uiResults(res, { vc, rep, bxp: bx, pts, notes }, st && !st.classic ? () => launchGame(m, tier, st) : null);
 }
 function afterPractice(res, back, lot) {
   if (back === 'lot') { const at = lot && lot.at, [x, z] = at ? lotToWorld(at[0], at[1]) : [LOT.hx - 5.6, LOT.hz - 0.6]; enterWorld('hub', clamp(x, -14, 14), clamp(z, 3.5, 18.4), at ? at[2] - Math.PI : Math.PI); return; }      /* off the lot: where you stood, facing the way you faced */
   if (back === 'hub') enterWorld('hub', 6.4, 7.4, 0.7); else enterWorld('crib', 0, 9, Math.PI);
+  if (res.practice === 'rack' && res.quit) evContestDone(0);      /* (0.55) walking out of the official round still uses it */
   if (res.practice === 'rack' && !res.quit) {
     const pay = res.rack * 5; S.vc += pay; S.life.bestRack = Math.max(S.life.bestRack || 0, res.rack); save(); checkAch();
+    const cd = evContestDone(res.rack); if (cd) { uiDialog('CONTEST NIGHT', cd.text + ` · rack pays ${pay} HC too.`, [['Take the bag', null]]); sfx(cd.place === 1 ? 'rank' : 'buy'); return; }
     uiDialog('SHARPIE THE HUSTLER', res.rack >= 20 ? `${res.rack}?! Who ARE you. Take your ${pay} HC and stop embarrassing me.` : res.rack >= 8 ? `${res.rack} points. ${pay} HC. Respectable. Barely.` : `${res.rack} points. Here's ${pay} HC. Buy a jumpshot with it.`, [['Take the bag', null]]); sfx('buy');
   }
 }
