@@ -1,4 +1,4 @@
-# GOT NEXT · playtest sheet (v0.62)
+# GOT NEXT · playtest sheet (v0.63)
 
 The build to play: the standalone page (claude.ai artifact H8vdgvqM2cZtZ3LXhFQ4a6), or `gotnext/index.html` from the branch.
 A fresh save plays the onboarding. To keep your save, just open it again: it lives in the browser.
@@ -23,6 +23,7 @@ A fresh save plays the onboarding. To keep your save, just open it again: it liv
 - 0.59: phone-size UI sweep.
 - 0.61: your poster on the back lot wall, street talk about your game, the Film Board and the Career High frame at home.
 - 0.62: people comment on your kicks; your room's windows follow the time of day.
+- 0.63: Sharpie's read on your opponents at tip-off, and your record against the regulars (SCOUTED page).
 
 ## A 30–45 minute run
 

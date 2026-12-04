@@ -1,0 +1,24 @@
+// SCOUT THEM BACK (0.63): Sharpie's read on the other side before tip-off, and your record against the regulars.
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
+import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const dir = path.dirname(fileURLToPath(import.meta.url)), file = path.resolve(process.argv[2] || process.env.GN_HTML || path.join(dir, '..', 'index.html')), shots = path.join(dir, 'shots'); fs.mkdirSync(shots, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 900, height: 506 } });
+await ctx.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; window.__now = 0; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 16.67; const f = window.__raf; window.__raf = null; if (f) f(window.__now); } }; });
+let fails = 0, errs = 0; const ok = (l, c, x) => { if (!c) fails++; console.log(l + ':', x === undefined ? '' : x, c ? 'OK' : 'FAIL'); };
+const p = await ctx.newPage(); p.on('pageerror', e => { errs++; console.log('ERR', e.message, (e.stack || '').split('\n')[1]); }); await p.goto('file://' + file); await p.evaluate(() => window.__tick(60));
+await p.click('#titleBtns .btn'); await p.evaluate(() => window.__tick(5)); await p.click('#panel .pf .btn'); await p.evaluate(() => { window.__tick(10); __pit.uiClose(); __pit.S.tut = 1; __pit.S.vc = 50000; __pit.enterWorld('hub', 0, 9, Math.PI); window.__tick(5); });
+const ev = s => p.evaluate(s); const eq = (l, a, b) => ok(l, a === b, a);
+await ev(`(() => { const P = __pit; P.ev('renderer.render = function () { }'); P.uiClose(); P.launchGame(P.MODES.find(m => m.id === 's2'), P.TIERS_COURT[1], { tier: 1, mates: [-1], rival: -1, p2: 'off', ct: {} }); window.__tick(3); for (let i = 0; i < 30; i++) window.__step(1 / 60); })()`);
+const R = await ev(`__pit.MT.oppRead`);
+ok('a read on each opponent', R && R.length === 2 && R.every(r => r.n), JSON.stringify(R));
+const tg = await ev(`(() => { const q = __pit.MT.P.find(x => x.team !== __pit.MT.me.team); q.A.three = 90; q.A.perd = 40; return __pit.ev('oppTag')(q).map(t => t[0]).join(','); })()`);
+ok('shooter + weak defender tags', /shooter/.test(tg) && /weak/.test(tg), tg);
+await p.waitForTimeout(900); await ev(`window.__tick(2)`);
+ok('read toast', /READ ON THEM/.test(await ev(`document.body.textContent`)), true);
+const rec = await ev(`(() => { const M = __pit.MT, me = M.me, o = M.P.filter(q => q.team !== me.team); o[0].stats.pts = 5; M.score[me.team] = 7; M.score[1 - me.team] = 3; __pit.ev('vipGame2')(); const O = __pit.ev('vipOpp()'); return O[o[0].b.name]; })()`);
+ok('record kept', rec && rec.g === 1 && rec.w === 1 && rec.pts === 5, JSON.stringify(rec));
+const rl = await ev(`__pit.ev('oppRead()').find(r => r.rec)`);
+ok('record in the next read', rl && /1-0 vs him, 5.0 a game/.test(rl.rec), JSON.stringify(rl));
+ok('regulars on the SCOUTED page', /THE REGULARS/.test(await ev(`__pit.ev('vipScoutPage()')`)), true);
+eq('no page errors', errs, 0);
+console.log(fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails ? 1 : 0);

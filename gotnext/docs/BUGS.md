@@ -427,6 +427,12 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.63 — scout them back
+- SHARPIE'S READ ON THEM: before a real game (not RUCKUS, online, practice or drills), a toast with each opponent's weapon and how to guard him (shooter, finisher, quick handle, passer, weak defender, lockdown).
+- THE REGULARS: the book keeps your record against everybody you play (games, your wins, what he scores on you); it shows in the next read and on the SCOUTED page.
+- docs/HANDOFF.md for whoever picks this up next.
+- Test: tests/opp63.mjs (7 checks).
+
 ## 0.62 — the Block notices
 - Street talk about your kicks: drop pairs get asked about, beat-up pairs get roasted, a big collection gets a mention.
 - Your room's windows follow your clock: a day sky with clouds and sunlight on the floor, dusk, dawn, or the city at night.

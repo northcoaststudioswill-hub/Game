@@ -39,7 +39,7 @@ function vipJumped(p) { if (!p.user || !vipLive(p) || p.fakeBit || MT.time - (p.
 function vipGame2(res) {
   if (!MT || MT.practice || MT.drill || MT.replay || MT.spectate || !MT.me) return; const X = vipX(), s = MT.me.stats, G = MT.vipG || { a3: 0, m3: 0, rim: 0, gr: 0, cl: [0, 0] };
   X.form.unshift({ t: Date.now(), w: MT.score[MT.me.team] > MT.score[1 - MT.me.team] ? 1 : 0, pts: s.pts | 0, ast: s.ast | 0, fga: s.fga | 0, fgm: s.fgm | 0, a3: G.a3, m3: G.m3, rim: G.rim, gr: G.gr, cl: G.cl });
-  if (X.form.length > 30) X.form.length = 30;
+  if (X.form.length > 30) X.form.length = 30; oppGame();
 }
 // ---------- who you are ----------
 function vipArch() {
@@ -79,7 +79,7 @@ function vipScoutFor() {
 function vipScout() { if (!MT) return null; if (MT.scout === undefined) { const L = Math.max(0, ...MT.P.filter(q => MT.me && q.team !== MT.me.team).map(q => q.aiLvl || 0)); MT.scout = MT.arcade || MT.spectate || MT.net || MT.practice || MT.drill || L < 0.45 ? {} : vipScoutFor().reduce((o, s) => (o[s.k] = s, o), {}); } return MT.scout; }
 const vipHas = k => { const s = vipScout(); return !!(s && s[k]); };
 function vipPregame() {
-  const s = vipScout(); if (!s) return; const L = Object.values(s); if (!L.length) return;
+  if (typeof oppPregame === 'function') oppPregame(); const s = vipScout(); if (!s) return; const L = Object.values(s); if (!L.length) return;
   setTimeout(() => { if (MT) toast('THEY READ YOUR BOOK', L.slice(0, 2).map(x => x.n + ': ' + x.txt).join(' '), 'rank'); }, 2600);
 }
 // the effects (each a small nudge, read by the AI where it already decides)
@@ -133,9 +133,43 @@ function vipMorePage() {
 function vipScoutPage() {
   const L = vipScoutFor(), A = vipArch();
   let h = `<div class="card sel"><h3>WHO YOU ARE</h3>${A.length ? A.map(a => `<p><b style="color:var(--gold)">${a.n}</b> <span class="mu">· ${esc(a.d)}</span></p>`).join('') : '<p class="mu">Twenty shots in real games and he\'ll tell you.</p>'}</div>`;
+  h += vipRegularsPage();
   h += `<div class="cat">HOW THE BLOCK GUARDS YOU NOW <span class="mu">· MAIN COURT and up</span></div>`;
   h += L.length ? L.map(s => `<div class="card"><h3>${s.n}</h3><p>${esc(s.txt)}</p><p class="mu">BEAT IT: ${esc(s.beat)}</p></div>`).join('') : `<p class="mu">Nothing on you yet. Either you're balanced or nobody's watching. Keep playing.</p>`;
   h += `<div class="card"><h3>EXPORT THE BOOK</h3><p class="mu">Copies the whole book as one line of text, to send somebody (or to send to whoever's tuning the game).</p><div style="margin-top:6px">${Btn('COPY IT', () => { const t = vipExport(); try { navigator.clipboard.writeText(t).then(() => toast('COPIED', 'The book is on your clipboard.'), () => vipShowExport(t)); } catch (e) { vipShowExport(t); } }, 'sm')} ${Btn('SHOW IT', () => vipShowExport(vipExport()), 'sm alt')}</div><div id="vipExp"></div></div>`;
   return h;
 }
 function vipShowExport(t) { const el = document.getElementById('vipExp'); if (el) el.innerHTML = `<textarea readonly style="width:100%;height:120px;margin-top:6px;background:#121218;color:#ece9e2;border:1px solid var(--line);font:500 10px monospace" onfocus="this.select()">${esc(t)}</textarea>`; }
+// ---------- 0.63: scout them back ----------
+// YOUR READ    before a game (any real game but RUCKUS / online), Sharpie's read on the other side: each man's weapon and how
+//              to guard him, and the weak link to attack. A toast at tip-off.
+// THE REGULARS the book keeps your record against everybody you have played: games, your wins, what he scores on you.
+function oppTag(q) {
+  const a = id => att(q, id), out = [];
+  if (a('three') >= 74) out.push(['shooter', 'shooter: stay up on him']); else if (a('three') <= 50) out.push(['nojumper', 'no jumper: go under screens, give him space']);
+  if (a('dunk') >= 78 || a('layup') >= 80) out.push(['finisher', 'finisher: wall up the rim']);
+  if (a('handle') >= 78 && a('speed') >= 70) out.push(['driver', 'quick handle: give him a step']);
+  if (a('pass') >= 78) out.push(['passer', 'passer: watch the cutters']);
+  if (a('perd') <= 52) out.push(['weak', 'weak defender: attack him']); else if (a('perd') >= 80) out.push(['lock', 'lockdown: get the ball out of your hands']);
+  return out;
+}
+function oppRead() {
+  if (!MT || !MT.me || MT.arcade || MT.net || MT.practice || MT.drill || MT.spectate) return [];
+  return MT.P.filter(q => q.team !== MT.me.team).map(q => { const t = oppTag(q), r = vipOpp()[q.b.name]; return { n: q.b.name, t, rec: r && r.g ? `${r.w}-${r.g - r.w} vs him, ${(r.pts / r.g).toFixed(1)} a game on you` : '' }; });
+}
+function vipOpp() { const V = vipData(); return V ? (V.opp || (V.opp = {})) : {}; }
+function oppPregame() {
+  const R = oppRead(); if (!R.length) return; MT.oppRead = R;
+  const txt = R.map(r => `${r.n}: ${r.t.length ? r.t.slice(0, 2).map(x => x[1]).join('; ') : 'no clear weapon'}${r.rec ? ' (' + r.rec + ')' : ''}.`).join(' ');
+  setTimeout(() => { if (MT) toast('SHARPIE\'S READ ON THEM', txt); }, 600);
+}
+function oppGame() {
+  if (!MT || !MT.me || MT.arcade || MT.net || MT.practice || MT.drill || MT.replay || MT.spectate) return; const O = vipOpp(), won = MT.score[MT.me.team] > MT.score[1 - MT.me.team];
+  for (const q of MT.P) if (q.team !== MT.me.team && q.b && q.b.name) { const r = O[q.b.name] || (O[q.b.name] = { g: 0, w: 0, pts: 0 }); r.g++; if (won) r.w++; r.pts += (q.stats && q.stats.pts) | 0; }
+  const ks = Object.keys(O); if (ks.length > 60) { ks.sort((a, b) => O[a].g - O[b].g); for (const k of ks.slice(0, ks.length - 60)) delete O[k]; }
+}
+function vipRegularsPage() {
+  const O = vipOpp(), L = Object.entries(O).sort((a, b) => b[1].g - a[1].g).slice(0, 15);
+  if (!L.length) return '';
+  return `<div class="card"><h3>THE REGULARS <span class="mu">· your record against them</span></h3><table><tr class="mu"><td></td><td>GP</td><td>YOU</td><td>HE SCORES</td></tr>${L.map(([n, r]) => `<tr><td>${esc(n)}</td><td>${r.g}</td><td style="color:${r.w * 2 >= r.g ? 'var(--ok,#3dffa0)' : 'var(--heat)'}">${r.w}-${r.g - r.w}</td><td>${(r.pts / r.g).toFixed(1)}</td></tr>`).join('')}</table></div>`;
+}
