@@ -88,6 +88,7 @@ export function buildAnatomy(def) {
     { u: uy(M.neckY + 0.012), th: 0.62, su: 0.050, sth: 0.27, q: 2.4, amp: 0.0040, sym: true, shear: 13 },                 // sternocleidomastoid
     { u: uy(M.neckY + 0.032), th: PI - 0.50, su: 0.036, sth: 0.40, q: 2.4, amp: 0.0030, sym: true },                       // nape (trapezius insertion)
     { u: uy(M.neckY + 0.030), th: 0, su: 0.012, sth: 0.16, q: 2.2, amp: 0.0040, plate: 0 },                                // larynx
+    { u: uy(M.neckY + 0.080), th: PI, su: 0.042, sth: 0.95, q: 2.4, amp: 0.0015, plate: 0.92 },                           // splenius / semispinalis: back of the upper neck
     // ---- back
     { u: uy(yShoulder + 0.012), th: PI - 0.62, su: 0.036, sth: 0.50, q: 2.4, amp: 0.0060 * k, sym: true, shear: -6 },      // upper trapezius
     { u: uy(yChest + 0.058), th: PI - 0.50, su: 0.070, sth: 0.42, q: 2.5, amp: 0.0075 * k, sym: true, shear: 2.5, bw: 0.7 }, // scapula / mid trapezius
@@ -140,7 +141,7 @@ export function buildAnatomy(def) {
   const torsoPlate = plateField(torsoMuscles);
   regions.push({
     name: 'torso', id: REGION.TORSO, loft: torso, weights: torsoW,
-    u0: uy(yCrotch - 0.006), u1: uy(M.headY - 0.045), shellU0: uy(yCrotch - 0.018), shellU1: uy(M.headY + 0.02),
+    u0: uy(yCrotch - 0.006), u1: uy(M.headY + 0.012), shellU0: uy(yCrotch - 0.018), shellU1: uy(M.headY + 0.02),   // rings run up under the skull at the back
     segs: 104, shellDu: 0.008,
     spacing: (u) => {
       const y = u + yBottom;
@@ -263,9 +264,14 @@ export function buildAnatomy(def) {
     tilt: (u, th) => { const v = u / Hh; return -0.010 * hs * (1 - Math.cos(th)) * 0.5 * smoothstep(0.75, 0.35, v); }, // rings dip toward the nape
     primaryEvery: 5,
     flow: (u) => (0.36 + 0.4 * u) / FLOW,
-    plate: faceMask,
+    // face, plus the occiput and nape under the hairline (muscle over bone, not a hollow)
+    plate: (u, th) => {
+      const a = Math.abs(angleDiff(0, th)), v = u / Hh;
+      const nape = smoothstep(1.78, 2.15, a) * smoothstep(0.02, 0.10, v) * 0.95 * (1 - hairMask(u, th));
+      return Math.max(faceMask(u, th), nape);
+    },
     ringMask: (u, th) => 1 - hairMask(u, th),
-    hair: { front: [0.665, 0.081 * hs], knot: [0.535, -0.086 * hs], count: 104, spread: 2.75, duty: 0.78 },
+    hair: { front: [0.665, 0.081 * hs], knot: [0.535, -0.086 * hs], count: 124, spread: 3.09, duty: 0.78 },
     sections: [],
     longs: [],
     features: [

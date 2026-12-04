@@ -354,23 +354,27 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       // skull so the strands also cover the back of the head and converge on the knot from every side.
       const count = H.count, dphi = (H.spread * 2) / (count - 1), NA = 38, NP = 16, NS = NA + NP, PSI = 1.30;
       const O = K.clone().addScaledVector(ax, -0.028), lenO = len - 0.028, ray = new THREE.Vector3();
+      // surface point of strand direction d at (fractional) sample f, or null off the hair
+      const cast = (d, f) => {
+        if (f <= NA) { const sN = f / NA; P.copy(F).addScaledVector(ax, lenO * (1 - (1 - sN) * (1 - sN) * 0.985)); ray.copy(d); }
+        else { const psi = PSI * (f - NA) / NP; P.copy(O); ray.copy(d).multiplyScalar(Math.cos(psi)).addScaledVector(ax, Math.sin(psi)); }
+        if (!inside(P)) return null;
+        let lo = 0, hi = 0.24;
+        for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; q.copy(P).addScaledVector(ray, mid); if (inside(q.clone())) lo = mid; else hi = mid; }
+        const [uu, th] = param(P.clone().addScaledVector(ray, lo));
+        return lo > 0.004 && (R.ringMask ? 1 - R.ringMask(uu, th) : 1) > 0.5 ? samplePoint(R, uu, th, 0.0016) : null;
+      };
+      // exact end of a strand between a sample on the hair (a) and one off it (b)
+      const edgeAt = (d, a, b) => { let pt = null; for (let it = 0; it < 7; it++) { const m = (a + b) / 2, h = cast(d, m); if (h) { a = m; pt = h; } else b = m; } return pt; };
       const strands = [];
       for (let k = 0; k < count; k++) {
         const phi = -H.spread + k * dphi;
         d.copy(e1).multiplyScalar(Math.cos(phi)).addScaledVector(e2, Math.sin(phi));
         const hits = new Array(NS + 1).fill(null);
-        for (let i = 0; i <= NS; i++) {
-          if (i <= NA) { const sN = i / NA; P.copy(F).addScaledVector(ax, lenO * (1 - (1 - sN) * (1 - sN) * 0.985)); ray.copy(d); }
-          else { const psi = PSI * (i - NA) / NP; P.copy(O); ray.copy(d).multiplyScalar(Math.cos(psi)).addScaledVector(ax, Math.sin(psi)); }
-          if (!inside(P)) continue;
-          let lo = 0, hi = 0.24;
-          for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; q.copy(P).addScaledVector(ray, mid); if (inside(q.clone())) lo = mid; else hi = mid; }
-          const [uu, th] = param(P.clone().addScaledVector(ray, lo));
-          if (lo > 0.004 && (R.ringMask ? 1 - R.ringMask(uu, th) : 1) > 0.5) hits[i] = samplePoint(R, uu, th, 0.0016);
-        }
-        strands.push(hits);
+        for (let i = 0; i <= NS; i++) hits[i] = cast(d, i);
+        strands.push({ hits, d: d.clone() });
       }
-      strands.forEach((hits, k) => {
+      strands.forEach(({ hits, d: dk }, k) => {
         // longest unbroken run above the hairline
         let best = [0, -1], start = -1;
         for (let i = 0; i <= NS + 1; i++) {
@@ -384,12 +388,15 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
           const pt = hits[i];
           // width from the real gap to the neighbouring strands, so the hair closes evenly everywhere
           let gap = 0, n = 0;
-          for (const kk of [k - 1, k + 1]) { const o = strands[kk] && strands[kk][i]; if (o) { gap += o.p.distanceTo(pt.p); n++; } }
+          for (const kk of [k - 1, k + 1]) { const o = strands[kk] && strands[kk].hits[i]; if (o) { gap += o.p.distanceTo(pt.p); n++; } }
           gap = n ? gap / n : 0.003;
           pt.pl = 1;
           pt.wm = Math.max(gap * H.duty, 0.0007) * (0.35 + 0.65 * smoothstep(0, 3, i - best[0]));
           pts.push(pt);
         }
+        // finish each end exactly on the hairline instead of at the last whole sample (no staircase)
+        if (best[1] < NS) { const e = edgeAt(dk, best[1], best[1] + 1); if (e) { e.pl = 1; e.wm = pts[pts.length - 1].wm * 0.6; pts.push(e); } }
+        if (best[0] > 0) { const e = edgeAt(dk, best[0], best[0] - 1); if (e) { e.pl = 1; e.wm = pts[0].wm * 0.6; pts.unshift(e); } }
         contour.addLine(pts, { region: R.id, aligned: true, width: 1, bright: k % 5 === 0 ? 0.95 : 0.8, tone: 1.25 + 0.5 * ((k * 0.618) % 1) });   // every fifth strand stays drawn at distance
       });
       // the clasp that gathers them
