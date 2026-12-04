@@ -25,7 +25,7 @@ export class CharacterController {
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.yaw = 0;
-    this.speed = 0; this.turnRate = 0; this.accelFwd = 0;
+    this.speed = 0; this.turnRate = 0; this.accelFwd = 0; this.braking = 0;
     this.state = 'ground'; this.stateT = 0; this.stateTime = 0;
     this.grounded = true; this.airTime = 0;
     this.crouching = false; this.crouchAmt = 0;
@@ -43,7 +43,7 @@ export class CharacterController {
   }
 
   teleport(x, y, z, yaw = 0) {
-    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.state = 'ground'; this.stateT = 0;
+    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.state = 'ground'; this.stateT = 0; this.braking = 0;
   }
 
   setState(s) { this.state = s; this.stateT = 0; this.stateTime = 0; }
@@ -168,8 +168,20 @@ export class CharacterController {
     else if (this.walkToggle) target = P.walk * mag;
     else target = mag < 0.55 ? P.walk * (mag / 0.55) : lerp(P.walk, P.run, (mag - 0.55) / 0.45);
     if (this.hardLand > 0) target *= 0.35;
-    const turnSpeed = lerp(15, 8.5, clamp01(this.speed / P.sprint));
-    this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), turnSpeed);
+    let turnSpeed = lerp(15, 8.5, clamp01(this.speed / P.sprint));
+    // reversing at speed: plant, brake and turn as the body slows, rather than spinning on the spot
+    const rev = Math.abs(angleDiff(this.yaw, wishYaw));
+    if (mag > 0.3 && rev > 2.0 && this.speed > P.run * 0.75) this.braking = Math.max(this.braking, 0.32);
+    if (this.braking > 0) {
+      this.braking -= dt;
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), sf = Math.max(0, this.vel.x * fx + this.vel.z * fz);
+      const ns = Math.max(0, sf - P.decel * 1.25 * dt);                 // a hard stop along the old heading
+      this.vel.x = fx * ns; this.vel.z = fz * ns;
+      if (mag > 0.05) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -3.2 * dt, 3.2 * dt);
+      if (ns < P.walk || mag < 0.05) this.braking = 0;
+    } else {
+      this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), turnSpeed);
+    }
     this._moveHorizontal(dt, P.stepUp);
 
     // stay glued to the ground over slopes and stairs
