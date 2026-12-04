@@ -1593,6 +1593,8 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | SPIN-O-RAMA | A full turn with the puck shielded. Checks mostly miss you. The name is the old broadcast word for Denis Savard's spin. |
 | LACROSSE | Puck up on the blade for a second and a half; flick it in. From beside the net it is **THE MICHIGAN**. |
 | ONE-HANDED REACH | Puck out wide, away from a checker. |
+| ONE-TOUCH DEKES (v0.21) | From NHL 14: hold DEKE and *flick* the left (move) stick. Side is a **CUT**, a hard 45 with the puck dragged across; chain them into a **DOUBLE CUT** and **TRIPLE CUT** (shaky hands lose it on the third). Back is a **PULL BACK** to the heel. Forward from a still stick is **CHIP AND CHASE**. Whoever is in front has to guess: get it right and it pops **BEAT HIM**. |
+| DEFENSIVE STRAFE (v0.21) | From NHL 14's True Performance Skating: hold DEKE without the puck to square up to the play and shuffle any way you push. Your stick is in the lane. |
 | SAUCER PASS | Over their sticks. Only your man can take it in the air. |
 | DROP PASS | Leaves it for whoever is behind you. |
 | STICK LIFT | A poke from behind. Better odds than from the front. |

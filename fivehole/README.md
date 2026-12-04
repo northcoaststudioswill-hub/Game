@@ -8,6 +8,54 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.21.0 — NHL 14 controls: one-touch dekes, explosive skating, the defensive strafe
+
+You asked for the best hockey controls ever, then pointed at NHL 14. NHL 14 shipped one-touch dekes, a second year of True
+Performance Skating (explosive first strides, quicker pivots, lateral strafing for defense), momentum-based Collision
+Physics and the Enforcer fighting engine. Momentum hits (closing speed times body size) and fights were already in this
+game, so this round brings over the other three, done in FIVE HOLE's own way.
+
+**One-touch dekes.** Hold DEKE (pad LB, key L; on a phone tap DEKE and you have about a second) and *flick* the **left**
+(move) stick. The right-stick moves still work exactly as before.
+- **Flick to a side: CUT.** A hard 45-degree cut that way with the puck dragged across. There's no wait between cuts, so
+  they chain: CUT, DOUBLE CUT, TRIPLE CUT. Third and fourth cuts can get away from you if your hands aren't good.
+- **Flick back: PULL BACK.** The puck goes to your heel and you brake, so a defender who lunged goes past.
+- **Flick forward from a still stick: CHIP AND CHASE.** You chip it past him, he can't touch it for a moment, and you go
+  and get it.
+- It has to be a flick. A slow steer with DEKE held never fires one, so you can still skate normally.
+- Whoever is in front of you has to guess. If they guess wrong they're wrong-footed for half a second (no poke, no check)
+  and it pops BEAT HIM. Better hands make them guess wrong more.
+- A shot right after a cut counts as off a move, so it beats goalies more often (same as the right-stick moves).
+- The computer's skaters with good hands cut too.
+
+**Explosive first strides.** From a standstill or slow glide your first few pushes are much harder. You reach 62% of top
+speed in the first sixth of a second (it was 46%). Top speed is unchanged.
+
+**Quicker pivots.** Your body turns faster at low and medium speed, so changing direction in tight reads right.
+
+**The defensive strafe.** Hold DEKE *without* the puck: you square up to the play, always facing the puck (or the
+carrier), and shuffle any way you push. You give up a fifth of your top speed, and your stick is in the lane, so passes get
+picked off from further away. Let go to turn and skate.
+- Two-stick scheme: checks were already on the right stick, so DEKE without the puck is now only the strafe.
+- Buttons scheme: a quick tap of DEKE without the puck is still the body check (it fires when you let go). Hold it
+  and you strafe.
+
+**Online:** the strafe and the one-touch dekes go over the Link too.
+
+The moves list (MENU, THE MOVES) has the new entries.
+
+**Tested on the rig, not on a phone.** A probe holds the real keys:
+- L + a side flick cuts 52 degrees, and the chain reads CUT, DOUBLE CUT, TRIPLE CUT with the puck kept.
+- Pull back takes 67 down to 32. The chip goes 76 and you skate onto it inside 1.3 seconds.
+- Holding L and skating straight fires nothing.
+- The strafe faces the puck within 1 degree while sliding sideways at 58 (cap 59).
+- The defender bit on 3 to 7 cuts in 30 tries, depending on the run.
+- The full regression suite passed.
+
+**Found while testing:** on a phone, if the camera is still swinging round behind you (straight after a faceoff, say), a
+sideways flick can read as forward and give you a chip instead of a cut. Not tested: how the flick timing feels with a
+thumb on a real iPhone, and whether cuts are too strong.
+
 ## v0.20.0 — tips, blocks, power plays and breakaways
 
 This round is all hockey: the things that happen in front of the net and the swings in a game.
@@ -686,7 +734,7 @@ Two sticks (the default, Options → CONTROLS):
 |---|---|---|---|
 | Move | left stick | WASD | left stick |
 | The stick: stickhandle / shots / checks | right stick | arrow keys | right stick |
-| Deke modifier | tap DEKE, then the move | hold L | hold LB |
+| Deke modifier (+ right stick: moves; + flick left stick: one-touch dekes) / defensive strafe without the puck | tap DEKE, then the move | hold L | hold LB |
 | Turbo (hold) | TURBO | Shift | LT / L3 |
 | Pass / call for it (hold = saucer) | PASS | K | RT |
 | Poke check | POKE | J | RB |
@@ -701,7 +749,7 @@ Buttons scheme:
 | Turbo (hold) | TURBO | Shift | RB / RT |
 | Pass / call for it | PASS | K | A |
 | Shoot (hold, let go) / poke check | SHOOT | J | X |
-| Deke / body check | DEKE | L | Y |
+| Deke / body check (tap) / defensive strafe (hold, no puck) | DEKE | L | Y |
 | Super (meter full) | SUPER | I | LB / LT |
 | Menu | MENU | Enter | Start |
 

@@ -115,9 +115,14 @@ function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two?[
  ['  SPIN-O-RAMA','DEKE + ◀ ▼ ▶','#ffd94d','Round the bottom. A full turn with the puck shielded. Checks mostly miss you. Needs some speed.'],
  ['  LACROSSE','DEKE + ◀ ▲ ▶','#ffd94d','Over the top. Puck up on the blade for a second and a half. Flick ▲ to throw it in. From beside the net it is the Michigan.'],
  ['  ONE-HANDED REACH','DEKE + hold ◀ or ▶','#ffd94d','Puck right out wide, away from a checker on the other side.'],
+ ['ONE-TOUCH DEKES','DEKE + flick the LEFT stick','#ffd94d','No waiting between them, so they chain. A slow steer never fires one: it has to be a flick.'],
+ ['  CUT','DEKE + flick ◀ or ▶ (move stick)','#ffd94d','A hard 45 that way with the puck dragged across. Twice is a DOUBLE CUT. Shaky hands lose it on the third.'],
+ ['  PULL BACK','DEKE + flick ▼ (move stick)','#ffd94d','Puck to your heel, brake. Whoever lunged at you goes by.'],
+ ['  CHIP AND CHASE','DEKE + flick ▲ from a still stick','#ffd94d','Chip it past him and go and get it. He can\'t touch it for a moment.'],
  ['SAUCER PASS','hold PASS, let go','#7de3ff','Over their sticks. Only your man can take it in the air.'],
  ['DROP PASS','PASS pulling back','#7de3ff','Leaves it for whoever is behind you.'],
- ['STICK LIFT','POKE from behind','#58d078','Better odds than a poke from the front. A carrier with their back to you is protecting it: worse odds.']]:[
+ ['STICK LIFT','POKE from behind','#58d078','Better odds than a poke from the front. A carrier with their back to you is protecting it: worse odds.'],
+ ['DEFENSIVE STRAFE','hold DEKE without the puck','#58d078','Square to the play: you face the puck and shuffle any way you push. Your stick is in the lane, so passes get picked off more. Let go to turn and skate.']]:[
  ['DEKE','DEKE','#ffd94d','A quick stickhandle the way you are steering.'],
  ['TOE DRAG','DEKE, pulling back','#ffd94d','Pulls the puck back across you and out of a poke.'],
  ['BETWEEN THE LEGS','DEKE twice fast','#ffd94d','Nobody can poke it while it is there.'],
@@ -125,7 +130,9 @@ function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two?[
  ['LACROSSE','hold DEKE','#ffd94d','Puck up on the blade. SHOOT throws it in.'],
  ['SAUCER PASS','hold PASS, let go','#7de3ff','Over their sticks.'],
  ['DROP PASS','PASS pulling back','#7de3ff','Leaves it for whoever is behind you.'],
- ['STICK LIFT','POKE from behind','#58d078','Better odds than from the front.']])}
+ ['STICK LIFT','POKE from behind','#58d078','Better odds than from the front.'],
+ ['BODY CHECK','tap DEKE without the puck','#58d078','A quick tap. Hold it instead and you strafe.'],
+ ['DEFENSIVE STRAFE','hold DEKE without the puck','#58d078','Face the puck and shuffle any way you push. Passes get picked off more.']])}
 /* the computer's carriers use them too */
 function aiMove(p,I,no){if(!no||p.cdM>0)return false;const sk=p.attr.hnd/100*(.5+GM.ai*.5);if(Math.random()>sk)return false;
  const f=fwd(p),dx=no.x-p.x,dz=no.z-p.z,side=(dx*f[1]-dz*f[0])>0?-1:1,ahead=dx*f[0]+dz*f[1],r=Math.random();
