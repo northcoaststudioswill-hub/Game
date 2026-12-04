@@ -24,6 +24,12 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 8. **Loose ends.** Talk to each of the ten at their jobs after their fight. Do the choices feel like they matter?
 9. **The ending.** The lines should reflect what you chose. Tell me any that contradict what happened.
 
+## New since the last sheet
+
+- **THE LOST HOUR.** From act two there is a stopped clock in each of five places, all at 7:02. Wind it or smash it. Does the choice feel real? Is David's running commentary too much? In the final fight, smashing takes clocks away and winding gives you glow: tell me if either is too strong.
+- **LOST AND FOUND.** A box behind the diner. Carry things to whoever you think owns them. Try giving one to the wrong person.
+- **The porch.** If you promised to say it "after" at the porch rail, an evening at home now brings it back.
+
 ## Co-op (rebuilt)
 
 Start with two or more in the lobby, or have a second controller hold START mid-game. Walk apart: the screen should split, and join again when you meet. Each of you should be able to talk to people, open doors and start fights on your own. PAUSE > WHO PLAYS WHOM is where you divide the party between you: each of you claims members with your own cursor, and LB/RB swap between your own while walking. Things to tell me: does the split happen too early or too late? When one of you talks to somebody, that talk should play on their side only while the other keeps walking. Should a door take only the player who walked through it rather than the whole party?
@@ -72,6 +78,9 @@ Everything here is new lore I added and have not had approved:
 - All ten loose-end resolutions.
 - Number 9 and a neighbour the street fills in from a form.
 - The street lamp lighting itself for Bottie.
+- THE LOST HOUR: David's stopped clocks are hours taken from specific people (Derek's van time, Mama's morning, the Ranger's daylight, Channel Six's airtime).
+- LOST AND FOUND: Derek's spare van key, Mama's order pad with your order on every page, the Ranger's TRAIL CREW whistle, Bottie's crown (king of the server for nine minutes), Marcus's wrench engraved BRO, and Sav's unused SOLD sticker saved for a house he actually wants.
+- Louie has been "holding the ten" for four hundred mornings and gives it out on the porch.
 - The opening dream: the hero has seen the whole game before it starts and says "again" without knowing why. This leans on David's rewinding; it implies the dream is a leak from a previous loop.
 
 ## How to report

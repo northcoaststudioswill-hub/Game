@@ -30,7 +30,7 @@ Object.assign(NAMES,{leaf:['THE HEARTHSIDE LEAF','#7ed070'],ownnote:['IN YOUR OW
   [()=>Object.keys(G.flags).filter(k=>/^bond_/.test(k)).length>=3,'BENCH SEES RECORD USE','A bench by the Great Lantern is "warm on one side", sources confirm. A rock calls it "based".'],
   [()=>F('morn_all'),'COUPLE FIND OWN HANDWRITING ALL OVER VALLEY','"We have been here before," say keepers, "four hundred and eleven times." This paper checked its own back issues. There are four hundred and eleven of this one.'],
   [()=>F('note_said'),'IT WAS SAID','On the porch. This paper was not present and will not be speculating. (It was "I love you." The dog told us.)']];
- const paper=()=>{const ok=H.filter(h=>{try{return h[0]()}catch(e){return false}}),top=ok.slice(-3).reverse(),n=411+(F('act4')?1:0);
+ window.LEAFH=H;const paper=()=>{const ok=H.filter(h=>{try{return h[0]()}catch(e){return false}}),top=ok.slice(-3).reverse(),n=411+(F('act4')?1:0);
   return[['','THE HEARTHSIDE LEAF. One sheet, both sides. Issue '+n+'. STAFF: ONE SPROUT. PRICE: A NOD.']].concat(top.map(h=>['leaf',h[1]+'\n'+h[2]]),[['',ok.length>3?'Below the fold: '+(ok.length-3)+' older stories, all of them about you.':'The back page is a drawing of a sun. It is quite good.'],['louie',ok.length>6?'WOOF. (He is in most of these. Circulation: 10/10.)':'SNIFF. (Paper: 6/10. Smells of leaf.)'],{end:1},{l:'x'}])};
  const oh=AREAS.hearth;AREAS.hearth=B=>{const A=oh(B),p=spot(B,-150,-30),v=spot(B,96,-20);
   B.b.rst();B.b.box(p[0],5,p[1],5,10,4,'#3fb35a','#7ed070');B.b.box(p[0],8,p[1]+2.1,4,4,.3,'#f8f0d8','#ffffff');B.round(p[0],p[1],3);

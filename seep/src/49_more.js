@@ -61,7 +61,7 @@ TALK.bed_pre.unshift(C.on,C.cam(0,100,1.5),['','Hearthside Street. The Great Lan
  const eu=exploreUpdate;exploreUpdate=function(dt){eu(dt);if(MODE==='explore'&&AREA&&AREA.id==='world'&&!CB&&TALK['arrive_'+G.area]&&!F('arr_'+G.area)){setF('arr_'+G.area);runTalk('arrive_'+G.area)}}}
 /* what you dreamt comes back at the end */
 {const s=TALK.oracle_pre,i=s.findIndex(e=>Array.isArray(e)&&e[0]==='oracle'&&typeof e[1]==='string'&&e[1].startsWith('There they are'));
- s.splice(i+1,0,['oracle',()=>F('dream_road')?'You dreamt of the road again. You always do, at 6:58. You never reach the top. I see to that.':F('dream_porch')?'You dreamt of the porch again. You always do, at 6:58. I wake you before the sentence ends. Every time. It is my favourite part.':'"Nothing. I never remember." You say that every morning, pet. Exactly like that. I should know. I wrote it.'])}
+ s.splice(i+1,0,['oracle',()=>F('dream_road')?'You dreamt of the road again. You always do, at 6:58. You never reach the top. I see to that.':F('dream_porch')?'You dreamt of the porch again. You always do, at 6:58. I wake you before the sentence ends. Every time. It is my favourite part.':'"Nothing. I never remember." You say that every morning, meat. Exactly like that. I should know. I wrote it.'])}
 
 /* ---------- beats: what people say while it is happening ---------- */
 const BEATS={

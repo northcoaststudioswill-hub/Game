@@ -107,13 +107,9 @@ AREAS.garden=B=>{B.ground(520,760,'#58b048','#68c058',24);
   trigs:[{x:0,z:330,r:60,once:'t_cellar',go:()=>runTalk('cellar_in')},{x:0,z:140,r:50,once:'t_shades',go:()=>runTalk('shades_pre')},{x:0,z:-110,r:60,once:'t_third',if:()=>F('won_shades'),go:()=>runTalk('oracle_pre')}],
   draw:t=>{for(let i=0;i<40;i++){const x=((i*97)%500)-250,z=((i*61)%560)-380,y=90-((t*16+i*23)%90);sprite(x+Math.sin(t+i)*6,y,z,2.2,hex(i%3?'#ffd0e8':'#ffffff'),.9,true)}
    for(const a of NPCS)if(a.npc&&a.npc.id==='oracle')a.tint=[1.35,1.2,.8]}}};
-delete AREAS.shelf;delete MAPN.shelf;MAPL.splice(MAPL.findIndex(l=>l[1]==='shelf'),1);
 Object.assign(MAPN,{tunnels:[.5,.93,"THE ORACLE'S TUNNELS",'#8a6a40'],garden:[.86,.86,'THE HOUR GARDEN','#f0c95a']});
 for(const id in HATCH){MAPL.push([id,'tunnels']);EXITPOS[id+'>tunnels']=[HATCH[id][0],HATCH[id][1]+8];EXITPOS['tunnels>'+id]=HUB[id]}
 MAPL.push(['tunnels','garden']);EXITPOS['tunnels>garden']=[0,-396];EXITPOS['garden>tunnels']=[0,372];
-function markerPos(){const c=curStep();if(!c||!c.s.at)return null;const[a,x,z]=c.s.at;if(a===G.area)return{x,z};const open=l=>F('act4')||(l[0]!=='tunnels'&&l[1]!=='tunnels');
- const prev={},q=[G.area];prev[G.area]=1;while(q.length){const n=q.shift();if(n===a)break;for(const l of MAPL){if(!open(l))continue;const o=l[0]===n?l[1]:l[1]===n?l[0]:null;if(o&&!prev[o]){prev[o]=n;q.push(o)}}}
- if(!prev[a])return null;let n=a;while(prev[n]!==G.area&&prev[n]!==1)n=prev[n];const p=EXITPOS[G.area+'>'+n];return p?{x:p[0],z:p[1],exit:1}:null}
 
 /* ---------- the journal ---------- */
 {const q=QUESTS.find(q=>q.n==='TWO LIGHTS');q.n='YOUR HOUR IS UP';q.steps=[
@@ -125,7 +121,6 @@ function markerPos(){const c=curStep();if(!c||!c.s.at)return null;const[a,x,z]=c
  QUESTS.find(q=>q.n==='OTHER CARTRIDGES').steps.push({t:"THE FALLEN TUNNEL: the Oracle's collectors are down there, keeping the count.",done:()=>F('won_collect'),at:['tunnels',0,190]})}
 
 /* ---------- fights ---------- */
-delete FIGHTS.swarm;
 Object.assign(FIGHTS,{
  collect:{name:'THE ORACLE COLLECTS',tier:4,at:[0,290],foes:[['halloran',-40,170],['vey',50,150],['ossian',0,140],['clerk',-70,130],['dunmore',70,180]],music:'slop',win:()=>runTalk('collect_post')},
  shades:{name:'TEN SOULS',tier:6,at:[0,170],foes:[['shade0',-60,60],['shade1',60,60],['shade2',0,30],['shade3',-90,20],['shade4',90,20]],
@@ -136,7 +131,7 @@ Object.assign(FIGHTS,{
 BOSSX.third=(u,foes,fl,x)=>{const clocks=CB.units.filter(t=>t.foe&&t.foe.id==='savepoint'&&alive(t)).length,say=(s,sub,col)=>{CB.call={s,who:'',col:col||'#f0c95a',sub,t:2.6}};
  if(x.hf<.5&&clocks>0&&(fl.back||0)<2&&fl.n%2===0){fl.back=(fl.back||0)+1;const n=Math.round(u.mhp*.07*clocks);u.hp=Math.min(u.mhp,u.hp+n);floatText(u,'YESTERDAY, AGAIN  +'+n,'#ffd94d',3);say('HE TURNS THE CLOCK BACK',clocks+' STOPPED CLOCK'+(clocks>1?'S':'')+' STILL STANDING. BREAK THEM.');SFX.cast();CAM.shake=3;return null}
  const ph=x.hf>.8?0:x.hf>.6?1:x.hf>.4?2:x.hf>.2?3:4;
- if(fl.ph!==ph){fl.ph=ph;if(ph>0){const P=[0,['DAY 101, 7:02 AM','y_bed',['bloom','bloom'],'"That was one for free."'],['DAY 101, NOON','y_horse',['hand','clog'],'"I could watch this all day. I have. I own the day."'],['DAY 101, DUSK','y_unrend',['halluc','reply'],'"You are wearing thin, pet. Like a rag."'],['DAY 101, MIDNIGHT','y_algo',['clanker','reply','reply'],'"UP. I did not drag this day back so you could win it."']][ph];
+ if(fl.ph!==ph){fl.ph=ph;if(ph>0){const P=[0,['DAY 101, 7:02 AM','y_bed',['bloom','bloom'],'"That was one for free."'],['DAY 101, NOON','y_horse',['hand','clog'],'"I could watch this all day. I have. I own the day."'],['DAY 101, DUSK','y_unrend',['halluc','reply'],'"You are wearing thin, meat. Like a rag."'],['DAY 101, MIDNIGHT','y_algo',['clanker','reply','reply'],'"UP. I did not drag this day back so you could win it."']][ph];
    say('YESTERDAY, AGAIN',P[0]);summon(u,[P[1]].concat(P[2]),P[3]);if(ph===3&&!fl.up){fl.up=1;u.mv=90;floatText(u,'HE GETS UP','#fff',2)}CAM.shake=3;return null}}
  if(fl.n%4===3)return{m:M.e_midnight};const mv=[M.e_stolen,M.e_called,M.e_sand];return{m:mv[fl.n%3],tgt:fl.n%2?x.far:x.weak}};
 
@@ -148,12 +143,12 @@ BOSSX.third=(u,foes,fl,x)=>{const clocks=CB.units.filter(t=>t.foe&&t.foe.id==='s
   {do:()=>{setF('act4');setF('seep',4);restAll();const had=!!G.roster.david;if(had){delete G.roster.david;G.party=G.party.filter(p=>p!=='david');setF('david_was_ours')}enterArea('hearth',0,128);runTalk('sky')}}],
  sky:[['','Hearthside Street. The Great Lantern. The sky over it is doing the thing it did on the first morning, and this time it does not stop.'],
   ['','Seven cartridges, each the size of a barn, are hanging over the valley. Standing under them, by the Lantern, with his hands behind his back, is the wizard from the woods.'],
-  ['oracle','Still alive. How tedious.'],{if:()=>!F('david_was_ours'),go:'b'},['oracle','Thank you for the loan of your little war, pets. I walked with you. I learned where every one of you keeps your hours. My hours, now. Back. With the interest.'],
+  ['oracle','Still alive. How tedious.'],{if:()=>!F('david_was_ours'),go:'b'},['oracle','Thank you for the loan of your little war, meat. I walked with you. I learned where every one of you keeps your hours. My hours, now. Back. With the interest.'],
   {l:'b'},['oracle','David. Oracle of Time. I turn clocks back for a living. Yours too. I have turned this one back four hundred times.'],
   ['hero',{w:'Day 101. It has been Day 101 for...',e:'The file says Day 101. The file has said Day 101 for... the file is very thick.'}],
   ['oracle','It has been Day 101 since I arrived. I LIKE Day 101. The toast. The dog. The two of you nearly saying something on the porch and then not. I could watch it all day. I have. I own the day.'],
   ['other',{w:'The slop. That is not the Algorithm. That is...',e:'And the slop is what, your handwriting?'}],
-  ['oracle','That is WEAR, pet. Use a day four hundred times and it goes soft. It runs. It gets teeth in the flower beds. I do not make the slop. I merely do not mind it.'],
+  ['oracle','That is WEAR, meat. Use a day four hundred times and it goes soft. It runs. It gets teeth in the flower beds. I do not make the slop. I merely do not mind it.'],
   ['marcus','Bro. He is J-lighting the whole CALENDAR.',1],['louie','GRRRRR. (He has never liked the hat.)'],
   ['oracle','Now I am calling it all in. Every world on your little shelf. Every hour anyone ever spent in them. Everything is on account. Do not do the sum, it will only upset you.'],
   ['oracle','You may keep the lantern. I will keep you. That was always the arrangement. Take your time. I have all of it.'],
@@ -201,10 +196,10 @@ BOSSX.third=(u,foes,fl,x)=>{const clocks=CB.units.filter(t=>t.foe&&t.foe.id==='s
  oracle_sit:[['oracle','Take your time, meat. I have all of it.']],
  oracle_pre:[['','He is on his throne at the end of the path, under the blossom, with four stopped clocks around him. He does not get up.'],
   ['oracle','There they are. My favourite morning. Do sit. No? Your choice. I adore a choice.'],
-  ['oracle',{w:'"THIS IS ME. THIS IS THE CODE AGAIN. I BROKE SOMETHING." Every Day 101, at 7:04. I never tire of it. I did not put it in your head, pet. I merely never let the day end in which you thought it.',e:'"EVERYTHING I PLANT DIES IF I LOOK AWAY." Every Day 101, at the front bed. You never say it out loud. I did not put it there, pet. I merely never let the day end in which you thought it.'}],
+  ['oracle',{w:'"THIS IS ME. THIS IS THE CODE AGAIN. I BROKE SOMETHING." Every Day 101, at 7:04. I never tire of it. I did not put it in your head, meat. I merely never let the day end in which you thought it.',e:'"EVERYTHING I PLANT DIES IF I LOOK AWAY." Every Day 101, at the front bed. You never say it out loud. I did not put it there, meat. I merely never let the day end in which you thought it.'}],
   ['hero',{w:'Four hundred mornings of thinking I broke the sky. And you watched.',e:'Four hundred mornings of counting what I kept alive. And you watched.'}],
   ['other',{w:'He did not break anything. He makes things and then he is afraid of them, and you kept him on the afraid part. On a loop.',e:'She does not keep things alive by staring at them. She keeps them by going to bed and getting up on a NEW day. You took the new day.'}],
-  ['oracle','I am supreme, pet. The valley simply has not been told yet. You wear the lantern. I wear you. Nobody dies, nobody leaves, nothing is ever over, and there is toast. You are WELCOME.'],
+  ['oracle','I am supreme, meat. The valley simply has not been told yet. You wear the lantern. I wear you. Nobody dies, nobody leaves, nothing is ever over, and there is toast. You are WELCOME.'],
   ['thornback','A day is not a thing you keep, little clock-man. I kept one too tight once. Ask them.',1],['marcus','I supervise. And I am supervising you getting dunked on, bro.',1],['bibi','I said the dome was temporary. HE says the day is permanent. Even I think that is a bit much.',1],
   ['louie','WOOF. (Actual final boss: 3/10. Bad hat. Will bite.)'],['oracle','That is one. I am keeping count. I am always keeping count.'],
   ['','FOUR STOPPED CLOCKS. While one stands, he can turn the fight back. Everyone you did not bring is on the stair: the North Light is calling.'],{do:()=>startFight('third')}],
@@ -218,7 +213,7 @@ BOSSX.third=(u,foes,fl,x)=>{const clocks=CB.units.filter(t=>t.foe&&t.foe.id==='s
 };
  for(const id of ROADERS)T2['road_'+id]=[[id,ROADLINE[id]]];
  for(const k in T2){const s=T2[k];if(!s.some(e=>e&&e.l==='x'))s.push({end:1},{l:'x'});T2[k]=s.map(e=>Array.isArray(e)&&e.length===3?[e[0],()=>G.roster[e[0]]?e[1]:null]:e)}
- Object.assign(TALK,T2);for(const k of['swarm_pre','swarm_post','third_pre','third_post'])delete TALK[k]}
+ Object.assign(TALK,T2);}
 
 /* ---------- the cast shows up everywhere: heroes you are not walking with, where they would be ---------- */
 {const CAMEO={
@@ -234,7 +229,7 @@ BOSSX.third=(u,foes,fl,x)=>{const clocks=CB.units.filter(t=>t.foe&&t.foe.id==='s
 {const s=TALK.northlight,i=s.findIndex(e=>e&&e.l==='c');s.splice(i+1,s.length-i-1,
   ['','Down on the street, they can see it. And past the street, and past the valley, in every world he is pulling out of the sky.'],['','Under your feet, very faintly, four hundred clocks miss a tick.'],
   ['oracle','...Tiresome.'],['','Everyone is coming. The hatches are open. The door at the bottom of the Long Stair has never had this many people knock.'],
-  {do:()=>{setF('act5');setF('c4');restAll();toast('TWO LIGHTS  ·  EVERYONE IS RESTED  ·  GO DOWN A HATCH',3.4);saveRun()}},{end:1},
+  {do:()=>{setF('act5');restAll();toast('TWO LIGHTS  ·  EVERYONE IS RESTED  ·  GO DOWN A HATCH',3.4);saveRun()}},{end:1},
   {l:'down'},['','The North Light is lit. It is calling. There is a clock over a hatch just down the beach.'],{end:1},{l:'x'})}
 
 /* ---------- the end ---------- */

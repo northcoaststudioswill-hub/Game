@@ -69,7 +69,7 @@ Object.assign(NAMES,{grock:['A ROCK, FALLING','#8d867c'],gbook:['A BOOK, MID-SEN
  for(const k in CS)TALK['cart_'+k]=CS[k].concat([{end:1},{l:'x'}]);
  const ea=enterArea;enterArea=function(id,x,z,q){ea(id,x,z,q);if(CS[id]&&G&&!F('cart_'+id)){setF('cart_'+id);later('cart_'+id)}};
  /* the Long Stair goes round once */
- TALK.stair_loop=[C.on,C.glitch(3,'STEP 451.  STEP 451.  STEP 451.',1.4),{do:()=>{PA.forEach((a,i)=>{a.x=(i-1)*12;a.z=52+i*4});CAM.shake=3}},['','You are at the top of the Long Stair. You have been walking down it for some time.'],['note','You do it so WELL, pet. Again.  — D.'],
+ TALK.stair_loop=[C.on,C.glitch(3,'STEP 451.  STEP 451.  STEP 451.',1.4),{do:()=>{PA.forEach((a,i)=>{a.x=(i-1)*12;a.z=52+i*4});CAM.shake=3}},['','You are at the top of the Long Stair. You have been walking down it for some time.'],['note','You do it so WELL, meat. Again.  — D.'],
   ['astra',()=>G.roster.astra?'he looped it. i can see thirty seconds ahead and it is this step. walk when i blink. now.':null],['grok',()=>G.roster.grok?'ROCK FACT: LOOP ONLY WORKS IF YOU COUNT. GROK DOES NOT COUNT. GROK GO FIRST.':null],
   ['other',{w:'Hold on to me. Louie, heel. We go down it like it is the first time, because it is.',e:'Hand. Give me your hand. If he turns it back, he turns us both back.'}],['','The stair lets you by. It did not want to.'],{end:1},{l:'x'}];
  const ot=AREAS.tunnels;AREAS.tunnels=B=>{const A=ot(B);A.trigs.push({x:0,z:-120,r:46,once:'t_stairloop',go:()=>runTalk('stair_loop')});return A}}

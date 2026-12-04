@@ -51,7 +51,7 @@ Object.assign(NAMES,{ledger:["THE ORACLE'S LEDGER",'#f0c95a']});
    const od=A.draw;A.draw=t=>{od&&od(t);if(vis()&&!have(i))sprite(x,13+Math.sin(t*2+i)*1.5,z,3.6,hex('#f0c95a'),.85,true)};return A}});
  /* calling it in */
  if(TALK.oracle_pre){const i=TALK.oracle_pre.findIndex(e=>e&&e.do&&/startFight\('third'\)/.test(String(e.do))),L=()=>F('ledger_all');
-  if(i>0)TALK.oracle_pre.splice(i-1,0,['other',()=>L()?(G.hero==='will'?'I read your ledger, David. All ten pages. You granted my wish.':'We read the ledger. Ten pages. You granted the wish.'):null],['oracle',()=>L()?'I did. Generously. Repeatedly. You are WELCOME, pet.':null],
+  if(i>0)TALK.oracle_pre.splice(i-1,0,['other',()=>L()?(G.hero==='will'?'I read your ledger, David. All ten pages. You granted my wish.':'We read the ledger. Ten pages. You granted the wish.'):null],['oracle',()=>L()?'I did. Generously. Repeatedly. You are WELCOME, meat.':null],
    ['other',()=>L()?'One more ordinary day. One. You have drawn four hundred and eleven against it. I am the creditor. I have been the creditor the whole time.':null],['oracle',()=>L()?'...That is not how I... the small print is MINE to...':null],['other',()=>L()?'Your hour is up.':null],['',()=>L()?'It is his line. It has always been his line. He has never once heard it from this side, and for a moment he has nothing in the ledger to answer it with.':null])}
  const sf=startFight;startFight=function(enc){const id=typeof enc==='string'?enc:enc.id,r=sf(enc);if(id==='third'&&CB&&F('ledger_all')){const b=CB.units.find(u=>u.foe&&u.foe.id==='third');if(b){b.st.blind=Math.max(b.st.blind||0,1);b.pow=(b.pow||1)*.9;floatText(b,'IN ARREARS','#f0c95a',3)}}return r}}
 

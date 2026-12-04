@@ -484,3 +484,23 @@ Rendering: `coopDraw` draws the scene once per view with a scissored viewport; `
 ## 72_couch.js: who plays whom
 
 The party is shared out between the players (`G.own`, saved with the run). By default members are dealt round the table, so two players with four members get two each. PAUSE > WHO PLAYS WHOM lets each player move their own cursor: A claims the member under it, X walks them now. Nobody can be left with no one. While walking, LB/RB swap between your own members; the ones you are not walking follow you; in a fight you play all of yours.
+
+## Cleanup pass
+
+Removed code that could never run, about 22 KB of the build:
+
+- The original "Third Light" finale that the David arc replaced: its four scenes (deleted at load time), eight scenes the David arc overwrote, the old final fight, the swarm fight, the old boss and save-point enemies, the Shelf area, its map entry and links, and the old door-to-the-Shelf branch. The runtime deletes that cleaned up after them are gone too. The swarmlings and the old boss AI stay, because David's fight uses them.
+- Two dead copies of `finish`, three of `markerPos`, one of `curStep` (only the last declaration of a function ever runs in one script), and two helpers nothing called (`ribbon`, `knower`).
+- David says "meat", never "pet", everywhere now (18 lines).
+
+## 73_threads.js: choices that come back
+
+Four choices used to set a flag that nothing ever read. Now: asking about Erin's file (or Erin asking what this place is) gets an ending line; "Nothing. I never remember" gets one; promising to say it "after" at the porch rail brings an evening scene on the porch where you say it or promise the real after; sending the sprout home gets an ending line. The breakfast question no longer asks about a dream the hero told a minute earlier.
+
+## 74_hours.js: THE LOST HOUR
+
+Five stopped clocks, one per region (Hearthside, the town, the meadow's sundial, the woods' cuckoo clock, the coast's tide clock), all at 7:02, from act two. At each: WIND it (the hour goes back to somebody, +12 shek) or SMASH it (one less stopped clock behind David's throne). David reacts to every one. In the final fight each smash removes a stopped clock (all five also takes 40 off his health) and three or more wound clocks start everyone with glow. His throne scene, the Leaf and the ending all change with the count.
+
+## 75_lost.js: LOST AND FOUND
+
+A box behind the diner with six things found in the slop. Carry one at a time and hand it to whoever you think owns it, by talking to them or straight from the box if they are in your party. The right owner gets it back (+15 shek and a scene). The wrong one may want to keep it; let them, and the ending says who still has whose things.

@@ -107,8 +107,8 @@ const M={
  /* DAVID, Oracle of Time */
  hourglass_shot:{n:'HOURGLASS SHOT',t:'LUCKY',k:'a',rng:90,sh:'one',dmg:8,st:['root',1],d:'Slow one down to nothing.',lv:1},
  midnight:{n:'MIDNIGHT',t:'ZIP',k:'b',l:1,rng:80,sh:'one',who:'ally',st:['haste',2],d:'A friend is fast for two turns.',lv:1},
- borrowed_time:{n:'BORROWED TIME',t:'LUCKY',k:'b',rng:80,sh:'one',who:'ally',sp:'extra',cost:6,d:'A friend acts once more. David pays 6 health. At 67% a minute, pet.',lv:2},
- sand_runs_out:{n:'THE SAND RUNS OUT',t:'LUCKY',k:'a',sup:1,rng:100,sh:'one',dmg:38,d:'SUPER. Your hour is up, pet.',lv:3},
+ borrowed_time:{n:'BORROWED TIME',t:'LUCKY',k:'b',rng:80,sh:'one',who:'ally',sp:'extra',cost:6,d:'A friend acts once more. David pays 6 health. At 67% a minute, meat.',lv:2},
+ sand_runs_out:{n:'THE SAND RUNS OUT',t:'LUCKY',k:'a',sup:1,rng:100,sh:'one',dmg:38,d:'SUPER. Your hour is up, meat.',lv:3},
  /* GROK, FABLE, ASTRA */
  rock_fact:{n:'ROCK FACT',t:'PEB',k:'a',rng:85,sh:'one',dmg:12,d:'GROK IS ROCK. THAT IS THE FACT.',bd:'stuns',bl:{st:['stun',1]},lv:1},
  ratio:{n:'RATIO',t:'PEB',k:'a',rng:85,sh:'one',dmg:6,sp:'ratio',st:['mark',2],d:'Plus 4 for every friend standing near the target.',lv:1},

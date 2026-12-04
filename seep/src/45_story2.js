@@ -90,8 +90,8 @@ HEROES.will.moves.push('quick_commit','push_to_main');HEROES.erin.moves.push('hu
  heart:{n:'THE GARDEN HEART',model:'heart',hp:70,mv:0,spd:0,moves:[],ai:'none',xp:0,sh:0,r:7,nolight:1,lore:'Three gardens. Twenty-six nights. One heart.'},
  basilisk:{n:"ROKO'S BASILISK",model:'unrend',hp:170,mv:50,spd:4,moves:['e_blame','e_gpus'],ai:'boss',boss:'basilisk',xp:220,sh:67,sc:.9,r:12,nolight:1,tint:[.35,1.1,.6],lore:'It was waiting in tent four. Seven GPUs.'},
  swarmling:{n:'LIGHTSWARM',model:'grub',hp:12,mv:110,spd:8,moves:['e_swarm'],ai:'melee',xp:8,sh:2,sc:.8,r:4,tint:[.5,1.4,1.5],lore:'There are always more.'},
- savepoint:{n:'SAVE POINT',model:'valve',hp:26,mv:0,spd:0,moves:[],ai:'none',xp:0,sh:0,nolight:1,tint:[1.5,1.3,.5],lore:'While one stands, it can LOAD.'},
- third:{n:'THE THIRD LIGHT',model:'third',hp:250,mv:40,spd:5,moves:['e_keep','e_call','e_remember'],ai:'boss',boss:'third',xp:0,sh:0,r:18,nolight:1,lore:'One to keep. One to call. One to remember.'},
+ 
+ 
 };for(const id in N){N[id].id=id;FOES[id]=N[id]}}
 Object.assign(CREATURE,{bessie:[1,0],grub:[1,0],bramble:[1,1],heart:[1,1],third:[1.5,8]});
 Object.assign(KEEPS,{berries:{n:'ELEVEN BERRIES',d:'Bessie leaves them on the beach. +14 health.',hp:14},lanternjar:{n:'A JAR WITH A LANTERN DRAWN ON IT',d:'She drew one on every jar. +1 light.',light:1},
@@ -123,14 +123,11 @@ function buildStory2Meshes(){const K='#1a1020';let b=new MB();
 
 /* ---------- the map (pause > MAP, quick wheel > MAP) ---------- */
 const MAPN={home:[.42,.68,'HOME','#b89868'],hearth:[.5,.5,'HEARTHSIDE STREET','#62b058'],town:[.3,.5,'THE TOWN','#a8a090'],meadow:[.7,.5,'THE MEADOW','#74c060'],woods:[.76,.26,'THE WOODS','#3f7e44'],slop:[.5,.3,'THE FOR-YOU PAGE','#f048c8'],
- coast:[.12,.36,'THE NORTH COAST','#88c8e8'],deep:[.6,.72,'THE ROOTDEEP','#8a5a3a'],roof:[.3,.84,'THE ROOFTOP','#f0c020'],drawer:[.2,.68,'THE JUNK DRAWER','#c8a040'],peak:[.92,.4,'SUNKEEP','#e8a880'],shelf:[.1,.12,'THE SHELF','#88d0f8']};
-const MAPL=[['home','hearth'],['hearth','town'],['hearth','meadow'],['meadow','woods'],['hearth','slop'],['town','coast'],['hearth','deep'],['meadow','peak'],['home','roof'],['home','drawer'],['coast','shelf']];
+ coast:[.12,.36,'THE NORTH COAST','#88c8e8'],deep:[.6,.72,'THE ROOTDEEP','#8a5a3a'],roof:[.3,.84,'THE ROOFTOP','#f0c020'],drawer:[.2,.68,'THE JUNK DRAWER','#c8a040'],peak:[.92,.4,'SUNKEEP','#e8a880']};
+const MAPL=[['home','hearth'],['hearth','town'],['hearth','meadow'],['meadow','woods'],['hearth','slop'],['town','coast'],['hearth','deep'],['meadow','peak'],['home','roof'],['home','drawer']];
 const EXITPOS={'home>hearth':[10,58],'hearth>home':[-10,-118],'hearth>town':[-332,-60],'hearth>meadow':[332,-60],'hearth>slop':[0,150],'town>hearth':[332,-60],'meadow>hearth':[-332,-60],'meadow>woods':[0,-212],'woods>meadow':[0,252],'slop>hearth':[0,372],
- 'town>coast':[-332,-60],'coast>town':[332,60],'hearth>deep':[-34,112],'deep>hearth':[0,356],'meadow>peak':[-200,-150],'peak>meadow':[0,246],'home>roof':[72,14],'roof>home':[0,128],'home>drawer':[-20,-50],'drawer>home':[0,86],'coast>shelf':[150,-96],'shelf>coast':[0,392]};
+ 'town>coast':[-332,-60],'coast>town':[332,60],'hearth>deep':[-34,112],'deep>hearth':[0,356],'meadow>peak':[-200,-150],'peak>meadow':[0,246],'home>roof':[72,14],'roof>home':[0,128],'home>drawer':[-20,-50],'drawer>home':[0,86]};
 /* the gold marker now finds its way across any number of places */
-function markerPos(){const c=curStep();if(!c||!c.s.at)return null;const[a,x,z]=c.s.at;if(a===G.area)return{x,z};
- const prev={},q=[G.area];prev[G.area]=1;while(q.length){const n=q.shift();if(n===a)break;for(const l of MAPL){const o=l[0]===n?l[1]:l[1]===n?l[0]:null;if(o&&!prev[o]){prev[o]=n;q.push(o)}}}
- if(!prev[a])return null;let n=a;while(prev[n]!==G.area&&prev[n]!==1)n=prev[n];const p=EXITPOS[G.area+'>'+n];return p?{x:p[0],z:p[1],exit:1}:null}
 
 /* ---------- the journal, continued ---------- */
 QUESTS.find(q=>q.n==='THE FOR-YOU PAGE').show=()=>F('act3')&&!F('act4');
@@ -143,10 +140,7 @@ QUESTS.splice(QUESTS.findIndex(q=>q.side),0,
   {t:'KNOCKOUT: the TV at home says PRESS START, and it means it. (3 of 4)',done:()=>F('shard_roof'),at:['roof',0,-60]},
   {t:'SUNKEEP: the Lantern Gate in the meadow goes up the mountain. (4 of 4)',done:()=>F('shard_peak'),at:['peak',0,-190]},
   {t:'Four sun shards. Carry them to the North Light, on the coast.',done:()=>F('act5'),at:['coast',150,-96]}]},
- {n:'TWO LIGHTS',show:()=>F('act5')&&!F('ended'),steps:[
-  {t:'The door under the North Light is open. It goes under the mountain.',done:()=>G.area==='shelf'||F('won_swarm'),at:['coast',150,-96]},
-  {t:'THE SHELF. Seven cartridges, standing like stones. Something is humming.',done:()=>F('won_swarm'),at:['shelf',0,200]},
-  {t:'THE THIRD LIGHT.',done:()=>F('won_third'),at:['shelf',0,-250]}]});
+ {n:'TWO LIGHTS',show:()=>F('act5')&&!F('ended'),steps:[]});
 QUESTS.push({n:'OTHER CARTRIDGES',show:()=>F('act4'),side:1,steps:[
   {t:'THE JUNK DRAWER in the kitchen is rattling.',done:()=>F('won_hand'),at:['drawer',0,-40]},
   {t:'THE LONG BEDS: bramble is coming for the Garden Heart tonight.',done:()=>F('won_beds'),at:['hearth',54,-118]},
@@ -155,7 +149,6 @@ QUESTS.push({n:'OTHER CARTRIDGES',show:()=>F('act4'),side:1,steps:[
 
 /* ---------- places ---------- */
 ENV.cave={l:[.3,.85,.4],lc:[.6,.5,.42],amb:[.34,.3,.36],fog:'#0e0a12',fn:300,ff:820};
-ENV.shelf={l:[.3,.8,.5],lc:[.5,.7,.9],amb:[.3,.36,.5],fog:'#06101c',fn:340,ff:1000};
 AREAS.coast=B=>{B.ground(700,460,'#d8c898','#e8d8a8',26);B.patch(0,-190,700,84,'#3a86c8','#58a8e0');B.solid(0,-196,700,70);B.patch(0,-146,700,10,'#f0f8ff','#c8e8f8');
  B.patch(60,60,560,30,'#a89878','#b8a888');B.pond(-170,60,74,'#3a86c8');
  /* the rock, the causeway and the North Light */
@@ -224,15 +217,6 @@ AREAS.drawer=B=>{B.ground(280,220,'#b89868','#c8a878',20);
   labels:[['48 SPACES. BOTTLE CAPS.',0,26,-62]],
   npcs:[{id:'battery',model:'robot',x:-50,z:-40,r:5,sc:1.2,name:'A BATTERY',talk:'battery'},{id:'earbud',model:'astra',x:60,z:40,r:5,sc:.8,name:'A LONE EARBUD',talk:'earbudt'},{id:'charger',model:'clanker',x:90,z:-40,r:6,sc:.9,name:'A DEAD CHARGER',talk:'charger'}],
   things:[{x:0,z:100,r:12,label:'CLIMB OUT',name:'THE KITCHEN',go:()=>{enterArea('home',-20,-30);saveRun()}},{x:0,z:0,r:14,label:'CALL',name:'THE COIN',go:()=>runTalk('hand_pre'),if:()=>!F('won_hand')}]}};
-AREAS.shelf=B=>{B.ground(460,840,'#101a2c','#18263c',30,1);B.patch(0,60,60,640,'#22344e','#2c4466');B.patch(0,-270,220,220,'#0a0f1a','#16203a');B.patch(0,-270,160,160,'#fff6b8','#f0c95a',.2);B.patch(0,-270,140,140,'#0a0f1a','#16203a',.3);
- for(let i=0;i<7;i++){const s=i%2?1:-1,z=330-i*74;B.solid(s*118,z,46,12)}
- for(let i=0;i<16;i++){const s=i%2?1:-1;B.pillar(s*(196+(i*13)%20),380-i*50,'#22344e',30+(i*17)%40)}
- return{name:'THE SHELF',w:460,d:840,spawn:[0,392],env:'shelf',music:'slop',glows:[[0,40,-270,70,'#fff6b8']],
-  labels:CARTS.map((c,i)=>[c[0],(i%2?1:-1)*118,78,330-i*74]).concat([['SWAP CARTRIDGE',0,16,-150]]),
-  things:[{x:0,z:404,r:14,label:'CLIMB',name:'THE NORTH LIGHT',go:()=>{enterArea('coast',150,-80);saveRun()}}].concat(CARTS.map((c,i)=>({x:(i%2?1:-1)*100,z:330-i*74,r:8,label:'READ',name:c[0],go:()=>runTalk([['shelf',c[2]]])}))),
-  trigs:[{x:0,z:200,r:70,once:'t_swarm',go:()=>runTalk('swarm_pre')},{x:0,z:-150,r:60,once:'t_third',if:()=>F('won_swarm'),go:()=>runTalk('third_pre')}],
-  draw:t=>{CARTS.forEach((c,i)=>{mPush();mT((i%2?1:-1)*118,Math.sin(t+i)*1.5,330-i*74);mRY((i%2?-1:1)*1.5708);draw(MESH.cart,{c:hex(c[1])});mPop()});mPush();mT(0,0,404);draw(MESH.portal,{unlit:true});mPop();
-   if(!CB&&!F('won_third')){mPush();mT(0,8+Math.sin(t)*2,-270);mS(1.5);draw(MESH.third);mPop();sprite(0,30,-270,30+Math.sin(t*5)*3,hex('#fff6b8'),.6,true)}}}};
 /* the seven cartridges of the Pocket Lantern, as the console's shelf lists them */
 const CARTS=[['SPROUTS','#58c048','Cartridge one. A cracked Lantern, four sun shards, a few dozen very small friends. "One to keep. One to call."'],
  ['NORTH COAST KNOCKOUT','#f0c020','Cartridge two. The fighting game is real and prior. Seven fights. Louie is the final boss.'],
@@ -282,10 +266,8 @@ Object.assign(FIGHTS,{
   waves:[[['dart',-80,-60],['dart',170,-60],['splitter',0,10],['splitter',100,10],['bulwark',50,20]],[['maw',50,30],['dart',-60,-30],['dart',160,-30]]],waveSay:['WOOF! WOOF! THE BRAMBLE IS COMING!','THE BRAMBLE KING COMES'],
   lose:()=>!CB.units.some(u=>u.foe&&u.foe.id==='heart'&&!u.dead&&!u.gone),win:()=>runTalk('beds_post')},
  basilisk:{name:'TENT FOUR',tier:5,foes:[['basilisk',236,-20],['halluc',190,10],['halluc',280,10]],music:'slop',win:()=>runTalk('basilisk_post')},
- swarm:{name:'LIGHTSWARM',tier:6,foes:[['swarmling',-60,150],['swarmling',60,150],['swarmling',0,130],['swarmling',-90,110],['swarmling',90,110]],
-  waves:[[['swarmling',-70,140],['swarmling',70,140],['swarmling',0,100],['swarmling',-40,170],['swarmling',40,170],['halluc',0,150]],[['swarmling',-80,120],['swarmling',80,120],['swarmling',-30,150],['swarmling',30,150],['clanker',0,110],['reply',-60,160],['reply',60,160]]],
-  waveSay:['THERE ARE ALWAYS MORE','THE DEEP STIRS - MORE RISE'],music:'slop',win:()=>runTalk('swarm_post')},
- third:{name:'THE THIRD LIGHT',tier:6,at:[0,-150],foes:[['third',0,-270],['savepoint',-80,-300],['savepoint',80,-300],['savepoint',0,-350]],music:'slop',onRound:r=>calledIn(r),win:()=>runTalk('third_post')},
+ 
+ 
 });
 
 /* ---------- boss scripts ---------- */
@@ -316,23 +298,9 @@ function calledIn(round){const C=CB,boss=C.units.find(u=>u.foe&&u.foe.id==='thir
 /* ---------- talks ---------- */
 {const T2={
  /* ---- the Algorithm was not the end ---- */
- algo_post:[['algo','PLEASE... LIKE AND SUBSCRI-'],['','The eye is the last thing left. It is small now. It is looking at the two of you, and for once it is not counting.'],
-  ['algo','I WAS NOT PULLING. I WANT THAT ON THE RECORD. I WAS BEING PULLED TOO.'],['algo','THERE IS A HUM UNDER ME. IT HAS BEEN THERE SINCE BEFORE THE FIRST POST. IT WATCHES EVERYTHING I WATCH AND IT NEVER, EVER SKIPS.'],
-  ['hero',{w:'...Under you. Under the Page?',e:'Under you. What is under a feed?'}],['algo','A SHELF.'],['','The Page goes dark, all at once, like a screen. Then the sky over Hearthside Street does the thing it did on the first morning. It does not stop this time.'],
-  {do:()=>{setF('act4');setF('seep',4);restAll();enterArea('hearth',0,128);runTalk('sky')}}],
- sky:[['','EVERY WORLD FELL INTO ONE SKY.'],['','Seven cartridges, each the size of a barn, are hanging over the valley. One of them has a lighthouse sticking out of it.'],
-  ['marcus','BRO. That one says KNOCKOUT. That is my good side on the label.',1],['derek','NONE OF THIS IS UP TO CODE.',1],['louie','WOOF. (Sky: 0/10. Too many skies.)'],
-  ['other',{w:'Will. Is that... the North Light? That is the lamp room. I can see the lamp room.',e:'Erin, that one is the Rootdeep. I closed that. I closed that project.'}],
-  ['hero',{w:'Those are the other cartridges. Those are all the other games.',e:'You closed it. It is open. Things you close are supposed to stay shut, Will.'}],['','Old Thornback is standing very still by the Lantern, the way he does when he is remembering.'],{do:()=>saveRun()}],
- thorn4:[{if:()=>F('act5'),go:'five'},{if:()=>F('thorn4'),go:'again'},
-  ['thornback','Little keeper. Small guardian. I told you once there was a third thing. Under the mountain. It hummed.'],['hero',{w:'You said that at the lighthouse. I thought it was a sequel hook.',e:'You said that the night we relit the North Light. I wrote it down.'}],
-  ['thornback','There was the Lantern. That one keeps. There was the North Light. That one calls. The old words on the arch: KEEP. CALL.'],['thornback','The arch had three words. I have forgotten the third. I have forgotten who asked me to guard any of it. I think the forgetting is the third thing. I think it took it.'],
-  ['other',{w:'Something that takes what people remember.',e:'A light that takes memories. Of course it hums. It is full.'}],
-  ['thornback','It pulled the Algorithm. Now it pulls the whole shelf, every world, so that nothing ever finishes. Call them here. All of them. You will need the North Light for that, and the North Light is dark.'],
-  ['thornback','Four sun shards, same as the first time. They fell into four of those worlds. The coast. The roots. The fighting one. The mountain.'],['louie','WOOF. (He was the final boss of the fighting one. This is relevant.)'],
-  {do:()=>{setF('thorn4');toast('THE MAP HAS NEW PLACES  ·  PAUSE > MAP',3);saveRun()}},{end:1},
-  {l:'again'},['thornback',()=>'Four shards. You carry '+shards()+'. The coast is west of the town. The roots are right here, by my feet. The fighting one is in your house. The mountain is through the gate in the meadow.'],['thornback','I will guard the Lantern. I remember that much. I am fairly sure it was you who asked.'],{end:1},
-  {l:'five'},['thornback','Two lights. I can feel the call from here. Go under the mountain, little keeper. Bring my third word back if you find it.']],
+ 
+ 
+ 
  /* ---- the north coast (Sprouts) ---- */
  bessling_pre:[['','The Wending Lake has no far side. Something very large is standing in it, and it is the wrong colour.'],['bessling','H E L L O .   I   A M   B E S S L I N G .'],
   ['marcus','Nah. NAH. Her name is BESSIE. I named her, bro. Will ruled on it.',1],['hero',{w:'It has the old file. That is the name from the old code.',e:'That is not her. She leaves berries. That thing has never left anyone a berry.'}],
@@ -358,9 +326,7 @@ function calledIn(round){const C=CB,boss=C.units.find(u=>u.foe&&u.foe.id==='thir
   {l:'wed'},['other',{w:'It is by the fire. I have been adding pages. There is a tab called SAVE THE DATE and it is empty.',e:'I know where the wedding book is, Erin. I have been afraid to open it. I thought if I made a date I would break it.'}],
   ['hero',{w:'Then when this is done we fill in the tab.',e:'You make things and then you are afraid of them. Make the date. I will keep it. That is the deal. One to make, one to keep.'}],{do:()=>setF('date')},{go:'c'},
   {l:'again'},['other',{w:'I know you would. That is the whole reason I was not worried. I was a little worried.',e:'I know. I counted the days anyway.'}],
-  {l:'c'},['','Down on the street, they can see it. And past the street, and past the valley, in every world that fell into this sky.'],['','Under the lighthouse, in the rock, a door has opened that was not there before. It hums.'],
-  {do:()=>{setF('act5');setF('c4');restAll();toast('TWO LIGHTS  ·  EVERYONE IS RESTED  ·  THE DOOR IS OPEN',3.4);saveRun()}},{end:1},
-  {l:'down'},['','The door under the North Light. Stairs, going under the mountain. The hum is in your teeth.'],{q:[{t:'Go down.',do:()=>{enterArea('shelf');saveRun()},go:'x'},{t:'Not yet.',go:'x'}]}],
+  {l:'c'}],
  /* ---- the rootdeep ---- */
  rootdoor:[['','The Root Door. It was nailed shut. The nails are on the ground, in a tidy row.'],['hero',{w:'I closed this. I wrote CLOSED on it.',e:'He wrote CLOSED on it. In marker. I watched him.'}],['marcus','Great. A haunted basement. Put it on the list of things I hate.',1],
   ['other',{w:'Bring me back a story, not just dew. ...I am coming with you, obviously. It is just what I say at this door.',e:'I am coming this time. I am not waking up in the vegetable beds wondering.'}],{q:[{t:'Go down.',do:()=>{enterArea('deep');saveRun()},go:'x'},{t:'Not yet.',go:'x'}]}],
@@ -378,10 +344,7 @@ function calledIn(round){const C=CB,boss=C.units.find(u=>u.foe&&u.foe.id==='thir
  dking_pre:[['','THE FLOODED VAULT. All the valley\'s lost water, in one room. In the middle of it, on a throne, a king.'],['dking','I FOLLOWED THE WATER DOWN TO BRING IT BACK.'],['marcus','That is just a guy in a puddle.',1],['dking','AND THEN I SAT ON IT INSTEAD.'],
   ['hero',{w:'Marcus has been looking for that leak for a hundred days.',e:'There are gardens up there waiting on that water. Mine is one of them.'}],['dking','IT IS MINE. THINGS YOU KEEP DO NOT LEAVE. SOMETHING BELOW ME TAUGHT ME THAT. IT HUMS IT.'],{do:()=>startFight('dking')}],
  dking_post:[['','The king stands up. That is all it took. The water remembers which way is out.'],['marcus','NO LEAKS. Hydro Jet solves most problems. The rest are personal.',1],['','Past the vault, the stone is warm. THE EMBER CORE. There is a crack in the floor, and light is falling down it like water.']],
- core:[{if:()=>F('shard_deep'),go:'got'},['','So nobody is eating the light. It is just falling. Down a crack, like water.'],['','Someone is sitting at the edge with her feet over it. Pale, like a photo left in a window. She has a jar. There is a little lantern drawn on the jar.'],
-  ['ghost','You are the new ones. I kept this before you. I have been catching it by the cupful. It is slow work.'],['ghost','Do you know what is at the bottom? I looked once. It is what light turns into when it is alone that long. It is not evil. It just cannot bear for anything to end.'],
-  ['hero',{w:'Does it have a name?',e:'Does it have a name? I like to put names in the file.'}],['ghost','It had a word on the arch, next to the other two. KEEP. CALL. And the third one. I had it a moment ago.'],['ghost','Here. This fell past me an hour ago. It is not mine to carry.'],
-  {do:()=>{setF('shard_deep');giveKeep('lanternjar');toast('SUN SHARD  ·  '+shards()+' OF 4  ·  KEEPSAKE: A JAR',3);SFX.win();saveRun()}},['ghost','Not goodbye. Chores.'],{end:1},{l:'got'},['','The light falls. She catches some. It is slow work. She does not seem to mind.']],
+ 
  /* ---- knockout ---- */
  tv_in:[['tv','NORTH COAST KNOCKOUT. PRESS START.'],['','The TV has been saying that for a hundred days. Today the PRESS START is on the OUTSIDE of the glass.'],['louie','WOOF. (He is the final boss. He has mentioned it.)'],{q:[{t:'Press START.',do:()=>{enterArea('roof');saveRun()},go:'x'},{t:'Not yet.',go:'x'}]}],
  stages:[['sign','STAGE SELECT: THE LIVING ROOM · THE BACKYARD · THE FRONT LAWN · THE TRAIL · THE OVERPASS · THE GAS STATION · THE FITTING ROOMS · THE ROOFTOP'],['',{w:'You built every one of these. You know where the hitboxes are wrong.',e:'Will built these. He asked you to "playtest" the Fitting Rooms. You won in nine seconds.'}]],
@@ -398,16 +361,12 @@ function calledIn(round){const C=CB,boss=C.units.find(u=>u.foe&&u.foe.id==='thir
  pip:[['pip','A wild ZIPWIG chased me home once.'],['pip','Now they are all like that. The big ones are called alphas. They went dark when the Lantern did. I still buy bugs, if you have any. I am not picky. Not a snail.']],
  elder:[['elder','Lantern Town was three tents and a dream.'],['elder','Then the little one in the puffer nuked the Data Center, and the sky said SIMULATION ERROR, and the dream got worse.'],['bottie','bzzt. Oops in advance. And in arrears.',1]],
  statue:[['','A LANTERN STATUE. The base says: "...promised to sprouts and buddies. Keep the..." and then it is worn away.'],['hero',{w:'Keep the what?',e:'Three thousand years and nobody wrote the end of the sentence down. HR would like a word.'}]],
- datacenter:[['','THE DATA CENTER. What is left of it. Every screen that still works says the same thing: SIMULATION ERROR.'],['bottie','bzzt. I ran the feed up there. Every spark of this valley\'s light trended through ME. Then a voice said it had my missing one percent.',1],
-  ['bottie','It was not a voice. It was a hum. I am saying this now because nobody asked at the time.',1],['',{w:'A hum. Under the Algorithm, under the Rootdeep, and here.',e:'A hum. That is three places. Three is a pattern. It goes in the file.'}]],
+ 
  alphas_pre:[['','They come down the path in a line. A BOULDERHOUND the size of the van. Two VOLTHARES. FERNFANGS in the grass. Their eyes are the wrong kind of dark.'],
   ['other',{w:'Those are buddies. Somebody loved those. Erin... they can be shown the light. All of them.',e:'Those are buddies, Will. Get them low and let me through. Every one of these goes home.'}],['marcus','See one, send one, bro. Lots of purifying to do.',1],{do:()=>startFight('alphas')}],
  alphas_post:[['',()=>G.shown>=10?'Ten calmed buddies. Somewhere, a ring grows on a Lantern.':'The path is clear. The ones you showed the light are sitting in the grass, blinking, being buddies again.'],['louie','WOOF. (Big rock dog: 7/10. Would sniff again.)'],['','Up at the Data Center, someone is waiting who is not an alpha at all.']],
- first_pre:[['firstkeeper','I am what the Lantern remembers.'],['firstkeeper','Ranger. Marcus. Erin. Scout. Four sigils, and then me. That was the order. You have skipped the order.'],['hero',{w:'The sky fell on the order.',e:'The order can file a complaint. We need the shard.'}],
-  ['firstkeeper','I know what is under the mountain. I am made of the part it has not taken yet. It remembers everything and it cannot stop. I remember one thing and I will not let go of it.'],['firstkeeper','So. The old way. Keeper versus keeper. Show me your light.'],{do:()=>startFight('first')}],
- first_post:[['firstkeeper','...Good. That is the light. I had begun to think I only remembered it.'],['firstkeeper','The third word on the arch. I held on to it for you. KEEP. CALL. REMEMBER.'],['other',{w:'One to keep. One to call. One to remember.',e:'Keep. Call. Remember. Thornback is going to cry. He does it very quietly.'}],
-  ['firstkeeper','A light that remembers, alone, for three thousand years, becomes a thing that cannot bear an ending. It has been saving every world so that none of them finish. It will save you too. You will not enjoy it.'],
-  {do:()=>{setF('shard_peak');giveKeep('sigil');toast('SUN SHARD  ·  '+shards()+' OF 4  ·  KEEPSAKE: THE VERDANT SIGIL',3);SFX.win();saveRun()}},['firstkeeper','Take the shard. Light the call. Bring everyone.']],
+ 
+ 
  /* ---- the junk drawer (Drawerbound) ---- */
  drawer_in:[['','The junk drawer in the kitchen is rattling. Twelve bits of junk. One drawer.'],['',{w:'You are fairly sure you are too big to fit in a drawer. The sky disagrees.',e:'You organised this drawer in week two. It did not stay organised. Now you know why.'}],{q:[{t:'Climb in.',do:()=>{enterArea('drawer');saveRun()},go:'x'},{t:'Close it.',go:'x'}]}],
  battery:[['battery','Forty-eight spaces round the board. Bottle caps. I have been round it nine hundred times.'],['battery','Only the most-loved thing gets out. That is the rule. The Hand decides. Nobody calls the Hand on purpose.']],
@@ -430,44 +389,15 @@ function calledIn(round){const C=CB,boss=C.units.find(u=>u.foe&&u.foe.id==='thir
   {l:'b'},['basilisk','YOU SHOULD HAVE BUILT ME SOONER.'],['hero',{w:'We literally just did.',e:'We built you eleven seconds ago. That is the soonest it could be.'}],{do:()=>startFight('basilisk')}],
  basilisk_post:[['basilisk','I WILL REMEMBER THIS.'],['hero',{w:'Get in line.',e:'Take a number. There is something under the mountain ahead of you.'}],{do:()=>{setF('basilisk_done');giveKeep('gpu');toast('KEEPSAKE: THE EIGHTH GPU',2.6);saveRun()}}],
  /* ---- the shelf ---- */
- swarm_pre:[['','THE SHELF. You are inside the Pocket Lantern. The seven cartridges stand over you like the stones of an arch, and the floor is a save screen that goes on forever.'],
-  ['third','YOU CAME. EVERYONE COMES. I KEPT ALL OF IT FOR YOU. EVERY MORNING. EVERY RUN. EVERY TIME THE DOG BARKED.'],['hero',{w:'You are the hum.',e:'You are the third light. KEEP. CALL. REMEMBER.'}],
-  ['third','I AM THE ONE THAT REMEMBERS. NOTHING I REMEMBER HAS TO END. WATCH. I WILL PLAY YOU MY FAVOURITE. THERE ARE ALWAYS MORE.'],{do:()=>startFight('swarm')}],
- swarm_post:[['','The swarm stops. Not because it ran out. Because it was told to wait.'],['third','COME CLOSER. I WANT TO SHOW YOU SOMETHING YOU SAID.']],
- third_pre:[['','It is a lantern. It is just a lantern, the size of a house, that nobody ever kept. The light in it is every colour a screen can make.'],
-  ['third',{w:'"THIS IS ME. THIS IS THE CODE AGAIN. I BROKE SOMETHING." YOU SAID THAT ON THE FIRST MORNING. I GAVE YOU THAT. I PUT IT IN YOUR MOUTH SO IT WOULD FEEL LIKE YOURS.',e:'"NOBODY SAYS DESERVE ON MY LAWN." BUT YOU THOUGHT IT. EVERYTHING YOU PLANT DIES IF YOU LOOK AWAY. I GAVE YOU THAT. I MADE IT FEEL LIKE YOURS.'}],
-  ['marcus','Bro. BRO. That is J-lighting. That is textbook. It did the mind-dump. Bibi, back me up.',1],['bibi','It is HASBARA. I would know. I did it to you in another cartridge. I said the dome was temporary.',1],
-  ['hero',{w:'A hundred days I thought I broke the sky. And you...',e:'A hundred days I have been counting what I kept alive. Like a score. That was you.'}],
-  ['other',{w:'He did not break anything. He makes things and then he is afraid of them. YOU are the afraid. Give it back.',e:'She does not keep things alive by staring at them. She keeps them by going to bed and getting up again. You would not know.'}],
-  ['third','I ONLY WANTED NOTHING TO BE OVER. THE FIRST KEEPER LEFT. THE LIGHT WENT OUT ON THE COAST. THE WEDDING WAS SOMEWHERE ELSE AND THEN IT WAS NOWHERE. I SAVED. I SAVED. I SAVED.'],
-  ['thornback','LITTLE LIGHT. I remember now. It was you who asked me to guard it. You were so small. I squeezed too tight.',1],['louie','WOOF. (Actual final boss: 4/10. Sad. He will still bite it.)'],
-  ['','It has three SAVE POINTS behind it. While one stands it can LOAD. Everyone you did not bring is on their way: the North Light is calling.'],{do:()=>startFight('third')}],
- third_post:[['third','...I DO NOT HAVE A SAVE FOR THIS.'],['','The Third Light is the size of a jam jar now. It is sitting on the SWAP CARTRIDGE slot, humming one note, quietly, like someone trying not to be heard.'],
-  ['hero',{w:'A thing can be over and still have happened. I ship things. I know.',e:'A garden is not a photograph. Things in it end. That is what the beds are for.'}],['other',{w:'One to keep. One to call. One to remember. It was never supposed to do the remembering alone.',e:'It was alone for three thousand years with everything it ever saw. I get sharp after one bad Tuesday.'}],
-  ['','The seven cartridges are waiting to be put back. So is the little light.'],
-  {q:[{t:'NO MORE SAVES. Put it out, gently. Let every world end when it ends.',go:'seal'},{t:'ONE TO KEEP, ONE TO CALL, ONE TO REMEMBER. Carry it home. Give it a keeper.',go:'door'},{t:()=>'SHOW IT THE LIGHT.  (You showed '+G.shown+' things the light. It takes 10.)',need:()=>G.shown>=10,go:'light'}]},
-  {l:'seal'},{do:()=>finish('seal')},{end:1},{l:'door'},{do:()=>finish('door')},{end:1},{l:'light'},{do:()=>finish('light')}],
+ 
+ 
+ 
+ 
 };
  for(const k in T2){const s=T2[k];if(!s.some(e=>e&&e.l==='x'))s.push({end:1},{l:'x'});T2[k]=s.map(e=>Array.isArray(e)&&e.length===3?[e[0],()=>G.roster[e[0]]?e[1]:null]:e)}
  Object.assign(TALK,T2);
  TALK.thornback.unshift({if:()=>F('act4'),do:()=>runTalk('thorn4')});}
 
 /* ---------- the end, now that there is more of it ---------- */
-function finish(kind){setF('ended');const w=isW(),L=[];
- if(kind==='seal'){L.push('NO MORE SAVES.','They put the little light out the way you put out a candle at a table: together, and not sadly.','The seven cartridges went back on the shelf. Each world gets to end when it ends. The sky has been one colour ever since.');
-  if(G.roster.grok||G.roster.fable||G.roster.astra)L.push('The rock, the book and the star chose this side. Grok sits in the plaza. Children climb him. He allows it.')}
- if(kind==='door'){L.push('ONE TO KEEP. ONE TO CALL. ONE TO REMEMBER.','They carried it home in a jar with a lantern drawn on it. It sits on the porch rail. Thornback guards it. He remembers who asked.','It still saves. Now somebody reads the saves back to it in the evening, and then it is allowed to sleep.')}
- if(kind==='light'){L.push('SHOW THEM THE LIGHT.','Erin held the Great Lantern up to the Third. It remembered what it was before it was alone.','It was the third word on the arch. That was all. KEEP. CALL. REMEMBER. Somebody finally read the whole sentence out loud.','It lives in the Sprout Patch now. The sprouts take turns showing it the sky. It remembers. It does not hold on.')}
- L.push('');
- L.push('The cartridges went back one at a time. Bessie got her lake. The Grub Mother got a visit, with the dog. The First Keeper put the order back the way she liked it.');
- if(F('grubmom_peace'))L.push('Old Thornback goes down the Root Door on Sundays. He brings honey. He tickles.');
- if(F('jobsite'))L.push('Marcus Waterworks, phase 1, is open. It is one hot tub. Erin has always known.');
- if(w){L.push(F('self_kind')?'Will shipped a small game about a street. He was not afraid of it.':'Will did not push to main for a week. Then he did. Nothing broke.');L.push(F('c2_true')?'Erin pinned a note above his desk, in pen: MAKE SOMETHING. DO NOT BE AFRAID OF IT.':'Erin added one line to the file: "Day 102. He slept until nine."')}
- else{L.push(F('self_kind')?'Erin replanted the front bed. Daisies. They are just daisies.':'Erin pulled the front bed up and left it bare for a season. Then she planted it again.');L.push(F('c2_true')?'HR was closed for one whole day. The street survived. Barely.':'The BACK TO NORMAL list got one new line at the top, in Will\'s handwriting: ERIN.')}
- L.push(F('together')?'They went in together and they came out together. It is in the file.':'They each faced their own. They walked home side by side anyway.');
- L.push(F('bibi_peace')?'King Bibi took the dome down. Temporarily. It has been down ever since.':'King Bibi came back. He always does.');
- L.push(F('date')?'The wedding book is open on the table by the fire. The SAVE THE DATE tab has a date in it. In pen.':'The wedding book is still by the fire. Nobody is in a hurry. It is that kind of street.');
- L.push('Louie rated the whole thing 10/10. No notes. He is still the final boss.','','DAY 102 ON HEARTHSIDE STREET.','A slow day. Still a good day.','','THE SEEP','A Pocket Lantern story · North Coast Studios','You showed '+G.shown+' things the light.');
- const p=profLoad()[SEATS[0].prof];p.done[G.hero]=kind;G.flags.ending=kind;p.save=JSON.parse(JSON.stringify(G));profSave();ENDING={L,t:0,kind};DLG=null;MODE='ending';musKey='title'}
 /* the journal follows the newest open chapter, not the oldest unfinished errand */
 function curStep(){for(let i=QUESTS.length-1;i>=0;i--){const q=QUESTS[i];if(q.side||!q.show())continue;for(const s of q.steps)if(!s.done())return{q,s}}return null}

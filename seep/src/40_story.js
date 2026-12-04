@@ -47,11 +47,9 @@ const QUESTS=[
   {t:'The man at the gas station is unimpressed.',done:()=>G.roster.gas,at:['town',240,-104]},
   {t:'Someone at the theater keeps asking the same question.',done:()=>G.roster.corbin,at:['town',30,-108]}]},
 ];
-function curStep(){for(const q of QUESTS){if(q.side||!q.show())continue;for(const s of q.steps)if(!s.done())return{q,s}}return null}
 /* the way from one place to another, for the gold marker */
 const ROUTE={home:{hearth:[0,58]},hearth:{home:[-10,-118],town:[-332,-60],meadow:[332,-60],woods:[332,-60],slop:[0,150]},town:{hearth:[332,-60],home:[332,-60],meadow:[332,-60],woods:[332,-60],slop:[332,-60]},
  meadow:{hearth:[-332,-60],home:[-332,-60],town:[-332,-60],woods:[0,-212],slop:[-332,-60]},woods:{meadow:[0,252],hearth:[0,252],home:[0,252],town:[0,252],slop:[0,252]},slop:{}};
-function markerPos(){const c=curStep();if(!c||!c.s.at)return null;const[a,x,z]=c.s.at;if(a===G.area)return{x,z};const rt=ROUTE[G.area]&&ROUTE[G.area][a];return rt?{x:rt[0],z:rt[1],exit:1}:null}
 
 /* ---------- places ---------- */
 function scatter(B,n,x0,z0,x1,z1,keep,kinds,seed){let s=seed||7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
@@ -303,9 +301,9 @@ Object.assign(TALK,{
   ['ranger','Advice: when a tree melts, do not stand under it. I worked that out early.'],{q:[{t:'"Let\'s get you home."',go:'f'},{t:'"Hold on a bit longer."',go:'x'}]},{l:'f'},{do:()=>{recruit('ranger');startFight('trees')}}],
  scoutdog:[['scout','(Scout has catalogued everything in these woods. Most of it wants to eat you.)']],
  ranger_post:[['ranger','Appreciate it. The marks keep going north. Whatever made them is not finished. It looks like it is still loading.'],['ranger','More advice: bring someone who can heal. It hits wide.']],
- david:[['david','Ah. Pets. Every clock in my garden is right. They simply disagree about what.'],['david','I am David, Oracle of Time, of a different game entirely. The staple caught my hat. I will lend you my hours. At 67% a minute.'],
+ david:[['david','Ah. Meat. Every clock in my garden is right. They simply disagree about what.'],['david','I am David, Oracle of Time, of a different game entirely. The staple caught my hat. I will lend you my hours. At 67% a minute.'],
   {q:[{t:'Pay him 20 shekels up front.',if:()=>G.shek>=20,do:()=>{G.shek-=20},go:'j'},{t:'Wind his clocks for him.',send:['LUCKY',2],go:'j'},{t:'"Not right now."',go:'x'}]},
-  {l:'j'},['david','A pleasure, pet. Your hour is not up. I looked.'],{do:()=>recruit('david')}],
+  {l:'j'},['david','A pleasure, meat. Your hour is not up. I looked.'],{do:()=>recruit('david')}],
  kael:[['kael','Kael Brennick. Valve tech, Crew Three. I was on a job. Now I am in a forest with a wizard.'],['kael','That valve came through with me. There are three more like it in your town, feeding a dome. Somebody will tell you to smash the robot inside. Do not. Turn the valves first.'],
   {q:[{t:'"Come and turn them yourself."',go:'j'},{t:'"How many valves did you say?"',go:'n'}]},{l:'n'},['kael','Three. I counted. I always count. Eleven is my best number, but three is what there is.'],
   {l:'j'},['kael','I do not stop the pressure. I turn it. Lead on.'],{do:()=>recruit('kael')}],
@@ -376,15 +374,3 @@ for(const k in TALK)TALK[k]=TALK[k].map(e=>Array.isArray(e)&&e.length===3?[e[0],
 
 /* ---------- the end ---------- */
 let ENDING=null;
-function finish(kind){setF('ended');const w=isW(),L=[];
- if(kind==='seal'){L.push('NO PORTALS.','Marcus, Derek, Sav and Ranger took an end each. The staple came out of the meadow like a splinter.','The wall closed. The sky has been one colour ever since.');
-  if(G.roster.grok||G.roster.fable||G.roster.astra)L.push('The rock, the book and the star chose this side. Grok sits in the plaza. Children climb him. He allows it.')}
- if(kind==='door'){L.push('ONE TO KEEP. ONE TO CALL.','The staple stayed. Ranger fenced it. Sav wrote the listing: "1 door, 0 bath. Portals: one, supervised."','Marcus supervises it on Tuesdays. Things come through sometimes. They are asked to wipe their feet.')}
- if(kind==='light'){L.push('SHOW THEM THE LIGHT.','Erin held the Lantern up to the eye. It remembered what it was before it wanted more.','It was a post. The first one. It said "first". Everything else had been a reply.','It lives in the Sprout Patch now. The sprouts take turns showing it the sky. It watches. It does not count.')}
- L.push('');
- if(w){L.push(F('self_kind')?'Will shipped a small game about a street. He was not afraid of it.':'Will did not push to main for a week. Then he did. Nothing broke.');L.push(F('c2_true')?'Erin pinned a note above his desk, in pen: MAKE SOMETHING. DO NOT BE AFRAID OF IT.':'Erin added one line to the file: "Day 102. He slept until nine."')}
- else{L.push(F('self_kind')?'Erin replanted the front bed. Daisies. They are just daisies.':'Erin pulled the front bed up and left it bare for a season. Then she planted it again.');L.push(F('c2_true')?'HR was closed for one whole day. The street survived. Barely.':'The BACK TO NORMAL list got one new line at the top, in Will\'s handwriting: ERIN.')}
- L.push(F('together')?'They went in together and they came out together. It is in the file.':'They each faced their own. They walked home side by side anyway.');
- L.push(F('bibi_peace')?'King Bibi took the dome down. Temporarily. It has been down ever since.':'King Bibi came back. He always does.');
- L.push('Louie rated the whole thing 10/10. No notes.','','DAY 102 ON HEARTHSIDE STREET.','A slow day. Still a good day.','','THE SEEP','A Pocket Lantern story · North Coast Studios','You showed '+G.shown+' slop things the light.');
- const p=profLoad()[SEATS[0].prof];p.done[G.hero]=kind;G.flags.ending=kind;p.save=JSON.parse(JSON.stringify(G));profSave();ENDING={L,t:0,kind};DLG=null;MODE='ending';musKey='title'}
