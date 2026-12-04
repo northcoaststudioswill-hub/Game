@@ -22,8 +22,8 @@ const r = await p.evaluate(() => { const P = __pit, M = P.MT, ev = P.ev, me = M.
   me.A.close = 95; me.A.str = 95; o.A.intd = 40; o.A.str = 40; const IN = ev('IN')[me.ctrl]; IN.lt = true; o2.man = mate; o.man = me;
   for (let i = 0; i < 130; i++) { me.live = 'drib'; window.__step(1 / 60); } IN.lt = false; out.dblGame = { d: +ev('dist')(o2, me).toFixed(2), post: me.post, said: !!o2.ai.dbl };
   // the AI kicks out of the double
-  M.off = o.team; M.B.holder = o; o.live = 'drib'; o.st = 'free'; o.x = 1.6; o.z = 2.6; o.post = true; o.ai.postT = 1.5; o.ai.kickSeen = false; o.aiLvl = 1; me.x = 1.2; me.z = 1.8; me.st = 'free'; mate.x = 2.4; mate.z = 2.0; mate.st = 'free'; o2.x = -6; o2.z = 5; o2.st = 'free';
-  let kicked = 0; for (let k = 0; k < 10; k++) { o.ai.kickSeen = false; M.B.holder = o; M.B.state = 'held'; o.st = 'free'; o.post = true; o.ai.postT = 1.5; o.x = 1.6; o.z = 2.6; ev('aiThink')(o, 1 / 60); if (M.B.holder !== o) kicked++; } out.kick = kicked;
+  M.phase = "live"; M.needClear = false; M.off = o.team; M.B.holder = o; o.live = "drib"; o.st = 'free'; o.x = 1.6; o.z = 2.6; o.post = true; o.ai.postT = 1.5; o.ai.kickSeen = false; o.aiLvl = 1; me.x = 1.2; me.z = 1.8; me.st = 'free'; mate.x = 2.4; mate.z = 2.0; mate.st = 'free'; o2.x = -6; o2.z = 5; o2.st = 'free';
+  let kicked = 0; for (let k = 0; k < 10; k++) { o.ai.kickSeen = false; M.B.holder = o; M.B.state = 'held'; o.st = 'free'; o.post = true; o.ai.postT = 1.5; o.x = 1.6; o.z = 2.6; ev('aiThink')(o, 1 / 60); if (M.B.holder !== o) kicked++; } out.kick = kicked; out.kdbg = { kt: !!ev("postKickTarget")(o), near: M.P.filter(q => q.team !== o.team && ev("dist")(q, o) < 1.9).length, o2: [o2.x, o2.z, o2.st, ev("nearestOpp")(o2)[1].toFixed(2)], ph: M.phase, pnr: !!M.pnr };
   // the face-up: a slower man gets beat
   M.off = me.team; M.B.holder = me; M.B.state = 'held'; set(1.0); me.A.speed = 90; me.A.handle = 90; me.A.accel = 90; o.A.speed = 40; o.A.perd = 40; ev('postFaceUp')(me); me.vx = -3; me.vz = -1; ev('postStep')(me); out.faceUp = o.slowT;
   return out; });
@@ -34,6 +34,6 @@ ok('turnaround on a man giving room: easier', r.turnOff < 0.8, r.turnOff);
 ok('hook over a shorter man easier, into a taller one harder', r.hookShort < 0.8 && r.hookTall > 1.1, JSON.stringify([r.hookShort, r.hookTall]));
 ok('a dominant post gets doubled off a non-shooter, not off a shooter, a weak post not at all', r.dblYes && !r.dblShooter && !r.dblWeak, JSON.stringify([r.dblYes, r.dblShooter, r.dblWeak]));
 ok('in a game the help man comes to double', r.dblGame.d < 1.9 && r.dblGame.said, JSON.stringify(r.dblGame));
-ok('the AI post man kicks it out of the double (mostly)', r.kick >= 7, r.kick + '/10');
+ok('the AI post man kicks it out of the double (mostly)', r.kick >= 7, r.kick + '/10 ' + JSON.stringify(r.kdbg));
 ok('facing up a slower man: FACE UP, GONE', r.faceUp > 0.3, f2(r.faceUp));
 console.log(errs ? 'PAGE ERRORS ' + errs : 'NO PAGE ERRORS', fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails || errs ? 1 : 0);
