@@ -19,6 +19,7 @@ function* goTo(sim, c, target, arrive = 0.8, label) {
   let path = sim.nav.findPath(c.pos, target);
   if (!path) { c.stuck++; return false; }
   let i = 0, stuckT = 0, repaths = 0, lastD = 1e9, climbT = 0, climbStuck = 0, lastCD = 1e9, elapsed = 0;
+  let bestProg = -1e9, noProg = 0; // progress along the path over a window, which jitter can't fake
   const budget = () => 8 + path.length * 1.2;
   if (label) c.taskLabel = label;
   while (true) {
@@ -67,6 +68,13 @@ function* goTo(sim, c, target, arrive = 0.8, label) {
     const d = Math.hypot(c.pos.x - tx, c.pos.z - tz);
     if (d > lastD - 0.02 * dt * 30) stuckT += dt; else stuckT = Math.max(0, stuckT - dt);
     lastD = d;
+    const prog = i * 4 - dist2(c.pos, path[i]);
+    if (prog > bestProg + 0.25) { bestProg = prog; noProg = 0; } else noProg += dt;
+    if (noProg > 3 && !(i === last && dist2(c.pos, path[last]) < 1.4)) {
+      // pacing on the spot (a lip, a crowd, a rut the steering can't leave): scramble to the waypoint
+      noProg = 0; bestProg = prog; climbT = 1.4; stuckT = 0;
+      yield; continue;
+    }
     if (stuckT > 1.2 && i === last && dist2(c.pos, path[last]) < 1.4) return true; // close enough: wall or crowd in the way
     if (stuckT > 2.2) {
       stuckT = 0; lastD = 1e9;

@@ -6,14 +6,26 @@ import { clamp, damp } from '../core/util.js';
 // Field of view is set as the horizontal angle on a 16:9 screen ("Hor+"): the vertical angle stays
 // the same on every screen shape, so wide phones see more to the sides instead of less above.
 export const fovFor = (h16x9) => 2 * Math.atan(Math.tan((h16x9 * Math.PI) / 360) / (16 / 9)) * (180 / Math.PI);
-export const CAM = { fov: 100, dist: 4.4 };
+// Vertical angle for an actual screen. Tall (portrait) screens would get a very narrow side-to-side
+// view from Hor+ alone, so the horizontal angle never drops below two thirds of the chosen one;
+// the vertical angle grows to make up for it (capped, to keep distortion in check).
+const R = Math.PI / 180;
+export function vfov(h16x9, aspect, cap = 125) {
+  let v = fovFor(h16x9);
+  const hMin = Math.min(h16x9 * 0.66, 100);
+  const hNow = 2 * Math.atan(Math.tan((v * R) / 2) * aspect) / R;
+  if (hNow < hMin) v = 2 * Math.atan(Math.tan((hMin * R) / 2) / aspect) / R;
+  return Math.min(cap, v);
+}
+export const portrait = (aspect) => aspect < 1;
+export const CAM = { fov: 100, dist: 6.2 };
 
 export class ThirdPersonCamera {
   constructor(camera, field) {
     this.camera = camera; this.field = field;
     this.yaw = 0; this.pitch = 0.32; this.dist = CAM.dist; this.distTarget = CAM.dist;
     this.target = new THREE.Vector3(); this.pos = new THREE.Vector3();
-    this.actualDist = CAM.dist; this.tight = 0; this.fov = fovFor(CAM.fov);
+    this.actualDist = CAM.dist; this.tight = 0; this.fov = vfov(CAM.fov, camera.aspect);
     this.transition = 0; this.from = new THREE.Vector3();
     this.shake = 0;
   }
@@ -21,7 +33,7 @@ export class ThirdPersonCamera {
   beginTransition() { this.from.copy(this.target); this.transition = 1; }
   update(dt, focus, look, zoom, creatureScale = 1) {
     this.yaw -= look.x; this.pitch = clamp(this.pitch + look.y, -0.85, 1.25);
-    if (zoom) this.distTarget = clamp(this.distTarget + zoom * 0.45, 1.6, 9);
+    if (zoom) this.distTarget = clamp(this.distTarget + zoom * 0.45, 1.6, 12);
     const want = new THREE.Vector3(focus.x, focus.y + 0.85 * creatureScale, focus.z);
     if (this.transition > 0) {
       // seamless creature switching: glide between bodies
@@ -32,7 +44,8 @@ export class ThirdPersonCamera {
     // tunnel awareness: how much open space surrounds the creature?
     const space = -this.field.sdf(this.target.x, this.target.y + 0.3, this.target.z);
     this.tight = damp(this.tight, clamp(1 - (space - 0.6) / 1.6, 0, 1), 3, dt);
-    this.dist = this.distTarget * (1 - this.tight * 0.45);
+    // on a tall screen the kin needs a little more room around it
+    this.dist = this.distTarget * (portrait(this.camera.aspect) ? 1.15 : 1) * (1 - this.tight * 0.45);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(-1);
     dir.y *= -1;
     // shoulder offset (to the right), smaller in tight spaces
@@ -49,7 +62,7 @@ export class ThirdPersonCamera {
     // aim above the kin so it sits in the lower third and the way ahead fills the frame
     this.camera.lookAt(origin.x, origin.y + 0.1 + 0.3 * (1 - this.tight), origin.z);
     // tunnels widen the view a little more, so close walls don't swallow the screen
-    this.fov = damp(this.fov, Math.min(95, fovFor(CAM.fov) + this.tight * 8), 3, dt);
+    this.fov = damp(this.fov, Math.min(125, vfov(CAM.fov, this.camera.aspect) + this.tight * 8), 3, dt);
     if (Math.abs(this.camera.fov - this.fov) > 0.05) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
   }
   forward() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -83,7 +96,7 @@ export class ManageCamera {
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     this.camera.position.copy(this.focus).addScaledVector(dir, this.dist);
     this.camera.lookAt(this.focus);
-    const mf = Math.min(80, fovFor(CAM.fov) - 6);
+    const mf = Math.min(this.camera.aspect < 1 ? 100 : 80, vfov(CAM.fov, this.camera.aspect) - 6);
     if (Math.abs(this.camera.fov - mf) > 0.01) { this.camera.fov = mf; this.camera.updateProjectionMatrix(); }
   }
   // world ray through a screen point, marched against the field (respecting the depth slice)

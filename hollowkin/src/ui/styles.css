@@ -263,3 +263,23 @@ input[type=text]:focus, input[type=number]:focus, select:focus { outline: none; 
 @media (max-width: 640px) {
   .newciv-fields { grid-template-columns: 1fr 1fr; } .newciv-fields > div:first-child { grid-column: 1 / -1; } .menu-quote { display: none; }
 }
+/* phone held upright: the touch controls own the bottom right, so the needs move up under the
+   identity, the Signal arc moves to the top right corner, and messages sit bottom left. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #objective { max-width: 70vw; }
+  #needs { top: 122px; bottom: auto; left: 8px; transform: scale(0.78); transform-origin: left top; }
+  #signal-arc { left: auto; right: 10px; transform: none; width: 112px; }
+  #signal-label { font-size: 8px; letter-spacing: 0.3em; }
+  #toasts { top: auto; bottom: 64px; right: auto; left: 10px; width: 54vw; align-items: flex-start; flex-direction: column-reverse; }
+  #cargo { bottom: 36px; }
+  #tip { top: 182px; bottom: auto; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 88vw; transform: none; }
+  #context { top: 38%; }
+  #build-picker { bottom: auto; top: 46%; flex-wrap: wrap; justify-content: center; width: 92vw; }
+}
+/* narrow screens: each setting gets its own row, its hint underneath */
+@media (max-width: 520px) {
+  .field { flex-wrap: wrap; gap: 6px 12px; }
+  .field > label:first-child { width: 100%; }
+  .field input[type=range] { flex: 1; }
+  .field .hint { flex-basis: 100%; }
+}

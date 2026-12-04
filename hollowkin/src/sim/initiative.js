@@ -65,9 +65,10 @@ export function updateInitiative(sim) {
   // a struggling colony has other things on its mind
   const living = sim.creatures.filter((c) => c.alive);
   // a gnawer loose near home comes first (one boring through distant rock doesn't count)
-  if (!living.length || sim.threats.some((t) => t.alive && !t.docile && dist3(t.pos, sim.heartmound) < 12 && sim.field.sample(t.pos.x, t.pos.y, t.pos.z) < 0.4)) return;
+  if (!living.length || sim.threats.some((t) => t.alive && !t.docile && dist3(t.pos, sim.heartmound) < 12 && sim.field.sample(t.pos.x, t.pos.y, t.pos.z) < 0.4)) { st.why = 'gnawer'; return; }
   const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
-  if (fed < 0.5 || sim.alert > sim.time) { st.next = sim.time + 30; return; }
+  if (fed < 0.5 || sim.alert > sim.time) { st.why = fed < 0.5 ? 'hungry' : 'alert'; st.next = sim.time + 30; return; }
+  st.why = null;
   if (!standConnected(sim)) {
     // after a ramp has failed, try digging along the Signal's bearing before another ramp
     const gap = st.tryTunnel ? null : closestGap(sim, st.badGaps || []);
@@ -159,7 +160,7 @@ function leader(sim, key) {
 function tunnelTowardSignal(sim, st) {
   const c = leader(sim, 'call');
   // curiosity outweighs mild unease; only a chorus clearly afraid of the Signal stops looking for it
-  if (!c || c.belief.warning - c.belief.call > 0.25) { st.next = sim.time + 60; return; }
+  if (!c || c.belief.warning - c.belief.call > 0.25) { st.why = c ? 'afraid' : 'no chorus'; st.next = sim.time + 60; return; }
   const sig = sim.flags.sleeper ? sim.signalStand : sim.layout.signal;
   // reachable footings closest to where we're heading; a ledge that already led nowhere is skipped
   const bad = st.badStarts || [], cands = [];

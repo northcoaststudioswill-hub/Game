@@ -234,10 +234,16 @@ what each kin did.
   device was used last; phones start in touch mode, so the first tips name the touch controls.
 - **Camera.** Third-person with a shoulder offset, terrain collision and tunnel awareness (it
   pulls in and widens a little in tight spaces). Field of view is set as the horizontal angle on a
-  16:9 screen (Hor+, default 100°, 75–120° in Settings) and converted to the vertical angle Three.js
-  uses, so every screen shape gets the same vertical view and wider screens see more to the sides.
-  The kin sits in the lower third with the way ahead filling the frame. Distance is adjustable
-  (2.4–8 m, and the wheel or pinch zooms within 1.6–9 m).
+  16:9 screen (Hor+, default 100°, 60–140° in Settings) and converted to the vertical angle Three.js
+  uses, so landscape screens share one vertical view and wider ones see more to the sides. Hor+
+  alone would leave an upright phone with a sliver of a view, so the horizontal angle never drops
+  below two thirds of the setting; the vertical angle grows instead (capped at 125°) and the camera
+  sits 15% further back. The kin sits in the lower third with the way ahead filling the frame.
+  Distance is adjustable (default 6.2 m, 2.4–12 m; the wheel or pinch zooms within 1.6–12 m).
+  Older saved settings are moved back to the new default distance once.
+- **Portrait layout.** On an upright phone the touch controls own the bottom right, so the need
+  pods move up under the identity, the Signal arc moves to the top right, tips sit under the
+  pods, messages sit bottom left, and settings stack one per row.
 - **Identity** (`src/ui/brand.js`). Drawn in code, with no image or font downloads. The emblem is a
   carved hexagonal chamber holding a six-legged kin seen from above, nine beads that light in turn
   (the Signal's nine-beat pulse) and a violet Signal point. The wordmark is an engraved serif whose
@@ -281,8 +287,11 @@ Maw, finds the Sleeper by its own initiative and that no gnawer sinks under the 
 
 **Story pacing without a player** (headless, one Maw placed at the start, nothing else). Finding
 the Sleeper, over 20 AI random streams on world 1234: 19 of 20 found it, 16 within 15 minutes and
-the rest at 19–21 minutes. In the 20th, gnawer raids from minute 14 wiped out the colony first. The
-test allows 30 minutes. Earlier six-run sample over two worlds: Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
+the rest at 19–21 minutes. In the 20th, gnawer raids from minute 14 wiped out the colony first.
+Inside the test suite (whose random stream differs) about one colony in eight misses 30 minutes:
+some go hungry for ten minutes on a single Maw, some keep hitting dead ends. The test therefore gives
+a second fresh colony a chance. Runs aren't exactly reproducible even with a fixed random seed,
+because nav relabelling is throttled by wall-clock time. Earlier six-run sample over two worlds: Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
 of the six. In the other two, gnawer raids thinned the colony first. Unattended colonies decline
 over the second hour (raids, a single Maw), which is where a player is expected to step in.
 
@@ -309,6 +318,10 @@ controls, with no page errors. **No human has played it yet.**
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.
 - Population is capped at 10 for performance.
+- On world 1234 there is a ledge about 20 m west of the Heartmound (around x 29–31, z 30–31)
+  that the nav graph treats as walkable but the body physics struggle with. Kin pacing on the spot
+  now scramble to the next waypoint after 3 s without progress, but they still get stuck there more
+  than anywhere else, and the colony's ramps across it tend to fail.
 
 ## 13. Roadmap
 

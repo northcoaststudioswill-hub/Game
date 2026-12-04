@@ -34,9 +34,10 @@ Source lives in `src/`. `index.html` is generated, so don't edit it by hand.
 | Chronicle · pause · speed | J · P · . | | |
 | Perf overlay | F3 | | Settings |
 
-Field of view and camera distance are in Settings → Camera. The field of view is the horizontal
-angle on a 16:9 screen (default 100°), so the vertical view is the same on any screen shape and a
-wide phone sees more to the sides.
+Field of view (60–140°, default 100°) and camera distance (2.4–12 m, default 6.2 m) are in
+Settings → Camera. The field of view is the side-to-side angle on a 16:9 screen, so a wide phone sees
+more to the sides. Held upright, a phone keeps at least two thirds of that angle side to side and
+gets a taller view instead, and the HUD rearranges itself around the touch controls.
 
 In the colony view, left-click uses the selected tool. Orbit with right-drag or middle-drag, zoom
 with the wheel (pinch on touch), pan with WASD (two-finger drag on touch), and resize marks with `[` `]`. On a controller the screen centre is

@@ -9,7 +9,7 @@ import { CreatureView } from './render/creatureView.js';
 import { FloraView, buildCrystals, buildSleeper, buildPools, Spores, Bursts } from './render/env.js';
 import { ItemsView, StructuresView, DesignationsView, NetworkView, ThreatsView, GhostsView } from './render/entities.js';
 import { Input } from './player/input.js';
-import { ThirdPersonCamera, ManageCamera, CAM, fovFor } from './player/camera.js';
+import { ThirdPersonCamera, ManageCamera, CAM, vfov } from './player/camera.js';
 import { PlayerController } from './player/controller.js';
 import { Audio } from './audio/audio.js';
 import { HUD } from './ui/hud.js';
@@ -490,7 +490,7 @@ class Game {
     this.bdPos.lerp(p, 1 - Math.exp(-2 * dt));
     cam.position.copy(this.bdPos);
     cam.lookAt(hm.x + Math.cos(a + 2.2) * 3, hm.y + 1.2, hm.z + Math.sin(a + 2.2) * 3);
-    const bf = Math.min(80, fovFor(CAM.fov) - 4);
+    const bf = Math.min(cam.aspect < 1 ? 100 : 80, vfov(CAM.fov, cam.aspect) - 4);
     if (Math.abs(cam.fov - bf) > 0.01) { cam.fov = bf; cam.updateProjectionMatrix(); }
   }
   updateViews(dt) {

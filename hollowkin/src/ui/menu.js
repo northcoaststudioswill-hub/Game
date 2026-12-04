@@ -15,8 +15,13 @@ export function defaultQuality() {
   return mobile ? 'low' : 'medium';
 }
 export function loadSettings() {
-  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true, fov: 100, camDist: 4.4 };
-  try { return { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch (e) { return d; }
+  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true, fov: 100, camDist: 6.2, camV: 2 };
+  try {
+    const s = { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    // older settings kept the closer camera as their saved value: move it back once
+    if ((s.camV || 1) < 2) { s.camDist = Math.max(s.camDist, d.camDist); s.camV = 2; }
+    return s;
+  } catch (e) { return d; }
 }
 export function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
 
@@ -136,8 +141,8 @@ export class Menu {
         <div class="field"><label for="st-q">Quality</label><select id="st-q"><option value="low">Low · phones, fewer lights</option><option value="medium">Medium · bloom, more lights</option><option value="high">High · soft shadows</option></select></div>
         <div class="field"><label for="st-perf">Performance overlay</label><input type="checkbox" id="st-perf"><span class="hint">F3</span></div>`,
       camera: `
-        <div class="field"><label for="st-fov">Field of view</label><input type="range" id="st-fov" min="75" max="120" step="1"><span class="val" id="st-fov-v"></span><span class="hint">horizontal, on a 16:9 screen</span></div>
-        <div class="field"><label for="st-dist">Camera distance</label><input type="range" id="st-dist" min="2.4" max="8" step="0.1"><span class="val" id="st-dist-v"></span><span class="hint">zoom changes it in play</span></div>
+        <div class="field"><label for="st-fov">Field of view</label><input type="range" id="st-fov" min="60" max="140" step="1"><span class="val" id="st-fov-v"></span><span class="hint">side to side on a wide screen; an upright phone keeps at least two thirds of it</span></div>
+        <div class="field"><label for="st-dist">Camera distance</label><input type="range" id="st-dist" min="2.4" max="12" step="0.1"><span class="val" id="st-dist-v"></span><span class="hint">pinch or the wheel changes it in play</span></div>
         <div class="field"><label for="st-sens">Look sensitivity</label><input type="range" id="st-sens" min="0.3" max="2.5" step="0.05"><span class="val" id="st-sens-v"></span></div>
         <div class="field"><label for="st-inv">Invert look Y</label><input type="checkbox" id="st-inv"></div>`,
       audio: `
