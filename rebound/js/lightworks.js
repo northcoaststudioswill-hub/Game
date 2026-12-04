@@ -259,6 +259,7 @@ export class Lightworks {
       ['Flicker', 'The Lightworks hums again! Every neon sign in the city just blinked. Did you see? Did you SEE?'],
       ['Flicker', 'That crate is a GOO HOOK GANTRY. We built them for hanging signs. You... hang yourself from them, I suppose. Gooily.'],
       ['Kip', 'Gooily.'],
+      ['Flicker', 'One more thing. Even with the Lightworks running, the street lamps keep dimming. Something in the dirt lot south of the construction site is drinking the power. Something BIG.'],
     ], () => { g.hud.toast('New playground piece: Goo Hook Gantry (+25 bolts)'); g.save(); });
   }
   onShatter() { if (!this.shatterHint && this.s.met) { this.shatterHint = true; this.g.hud.toast('Moxie reforms as a ball. Cycle back to Crystal any time.'); } }

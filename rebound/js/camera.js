@@ -10,6 +10,7 @@ export class CamRig {
     this.target = new THREE.Vector3(); this.idle = 0; this.fov = 62;
     this.shake = 0; this.sens = 1; this.invertY = false;
     this._d = new THREE.Vector3(); this._p = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0); this._look = new THREE.Vector3();
+    this.boss = 0; // 0..1: pull back and look up while a big boss is close
     this.override = null; // {pos, look} for cutscene-ish framing
   }
   snap(player) { this.yaw = player.yaw; this.target.copy(player.pos).add(new THREE.Vector3(0, 1.4, 0)); this.curDist = this.dist; }
@@ -43,6 +44,7 @@ export class CamRig {
     // on the board the camera sits closer and lower so the rider and the deck read; speed is sold by the FOV kick
     const board = player.mode === 'board';
     let want = board ? this.dist - 1.7 + Math.min(1.2, hs * 0.05) : this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
+    want += this.boss * 3.5;
     if (player.indoor) want = Math.min(want, 5);
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
@@ -54,7 +56,7 @@ export class CamRig {
     this._p.copy(this.target).addScaledVector(this._d, this.curDist);
     // cramped against a wall: rise a little over the shoulder and look past Kip, not down on him
     const cramp = clamp((2.2 - this.curDist) / 1.6, 0, 1);
-    this._look.copy(this.target);
+    this._look.copy(this.target); this._look.y += this.boss * 2.2;
     if (cramp > 0) {
       const lift = cramp * 0.75;
       const up = this.world.raycast(this._p, this._up, lift + 0.4, false);

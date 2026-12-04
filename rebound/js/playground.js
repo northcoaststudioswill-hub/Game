@@ -23,6 +23,7 @@ export const PIECES = {
   megarail: { name: 'Mega Rail', r: 6.8, starter: 0 },
   spring: { name: 'Spring Pad', r: 1.4, starter: 0, cost: 50 },
   hook: { name: 'Goo Hook Gantry', r: 3.4, starter: 0 },
+  lamp: { name: 'Lamp Arch', r: 3.2, starter: 0 },
 };
 
 export class Playground {
@@ -163,6 +164,13 @@ export class Playground {
           if (!ghost) { const [wx, wz] = W(0, lz); const a = V3(wx, 5.4, wz); this.cw.anchors.push(a); anchors.push(a); }
         }
         if (!ghost) { const [wx, wz] = W(0, 0); cols.push(this.cw.add({ type: 'box', x: wx, z: wz, y0: 5.8, y1: 6.2, hx: 0.25, hz: 3.4, yaw })); rails.push(this.cw.addRail(W2([V3(0, 6.22, -3.3), V3(0, 6.22, 3.3)]), { name: 'Gantry Beam' })); }
+        break;
+      }
+      case 'lamp': {
+        // one of Grimlamp's spines, bent into a grindable arch, its bulb still glowing
+        addRail([V3(0, 1.6, -2.8), V3(0, 2.3, -0.9), V3(0, 2.3, 0.9), V3(0, 1.6, 2.8)], M.dark, 0.08);
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x2f5a4a)); hood.position.set(0, 1.8, 0); grp.add(hood);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a })); bulb.position.set(0, 1.73, 0); grp.add(bulb);
         break;
       }
       case 'spring': {
