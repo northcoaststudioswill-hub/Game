@@ -116,17 +116,48 @@
 
   // ---------------------------------------------------------------- the Glasswright's Hound
   W.houndModel = () => houndModel();   // (the studio shows it on its own)
+  // ---- the Glasswright's Hound: a hound of black glass the size of a cart horse, on a real four-legged skeleton.
+  // Shoulders, elbows, wrists; a jaw full of shard teeth that opens; spines down its back that bristle when it means
+  // it; a tail of shards that never stops; claws. The core in its chest is what the light softens.
   function houndModel() {
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const gm = S.gfx.mat('#160e2a', { emissive: '#2a1450', ei: 0.7 });
-    const torso = M(new THREE.IcosahedronGeometry(0.9, 0), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 1.4 }); torso.scale.set(0.8, 0.75, 1.6); torso.position.y = 1.4; body.add(torso);
-    const head = M(new THREE.OctahedronGeometry(0.5, 0), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 1.2 }); head.scale.set(0.8, 0.8, 1.4); head.position.set(0, 1.9, 1.5); body.add(head);
-    for (const sd of [-1, 1]) { const ear = M(new THREE.ConeGeometry(0.16, 0.5, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff' }); ear.position.set(sd * 0.25, 2.35, 1.3); body.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), S.gfx.glow('#ffffff')); eye.position.set(sd * 0.2, 2.0, 1.95); body.add(eye); }
-    const legs = []; for (const [x, z] of [[-0.45, 0.9], [0.45, 0.9], [-0.45, -0.9], [0.45, -0.9]]) { const l = M(new THREE.ConeGeometry(0.18, 1.2, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff' }); l.rotation.x = Math.PI; l.position.set(x, 0.6, z); body.add(l); legs.push(l); }
-    for (let i = 0; i < 6; i++) { const sp = M(new THREE.ConeGeometry(0.12, 0.7, 4), '#160e2a', { mat: gm, inkCol: '#c8a8ff', inkW: 0.8 }); sp.position.set(0, 2.0, 0.8 - i * 0.35); sp.rotation.x = -0.4; body.add(sp); }   // the spines along its back
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), S.gfx.glow('#c8a8ff')); core.position.set(0, 1.45, 0.6); body.add(core);
-    const soft = new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 10), new THREE.MeshBasicMaterial({ color: '#ffe8a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); soft.position.y = 1.4; g.add(soft);   // the glow when the light has softened it
-    g.userData = { body, legs, core, soft }; return g;
+    const B = S.brig, gm = () => S.gfx.mat('#160e2a', { emissive: '#2a1450', ei: 0.7 }), mo = w => ({ mat: gm(), inkCol: '#c8a8ff', inkW: w || 1.1 });
+    const facet = (geo, sx, sy, sz, w) => { const m = M(geo, '#160e2a', mo(w)); m.scale.set(sx, sy, sz); return m; };
+    const R = B.quad({ h: 1.55, len: 1.75, neck: 0.75, w: 0.42, leg: [0.82, 0.74, 0.34], r: 0.13, col: '#160e2a', colD: '#160e2a', mo: mo(1), sides: 5 });
+    const J = R.J, g = R.g;
+    // the deep chest and the narrow hips, joined by a ribbed waist; the core, glowing through the ribs
+    { const ch = facet(new THREE.IcosahedronGeometry(0.72, 0), 0.95, 1.0, 1.15, 1.4); ch.position.set(0, -0.05, 0.05); J.chest.g.add(ch); R.chestMesh = ch; R.chestS = ch.scale.clone();
+      const hp = facet(new THREE.IcosahedronGeometry(0.55, 0), 0.95, 0.85, 1.05); hp.position.set(0, 0.02, -0.05); J.hips.g.add(hp);
+      const waist = facet(new THREE.OctahedronGeometry(0.45, 0), 0.75, 0.65, 1.9); waist.position.set(0, -0.02, -0.82); J.chest.g.add(waist);
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const rb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.55, 0.03), S.gfx.glow('#b48aff')); rb.position.set(sd * 0.5, -0.1, 0.35 - i * 0.22); rb.rotation.z = sd * 0.35; J.chest.g.add(rb); R.glow(rb, { pulse: 0.3 }); }
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), S.gfx.glow('#c8a8ff')); core.position.set(0, -0.15, 0.62); J.chest.g.add(core); R.glow(core, { hot: '#ffffff', scale: 0.5, pulse: 0.4 }); R.core = core;
+      const cg = S.gfx.glowSprite('#b48aff', 1.8, 0.5); core.add(cg); R.glow(cg, { scale: 0.5, pulse: 0.5 });
+      // a ruff of shards round the neck
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6, sp = facet(new THREE.ConeGeometry(0.1, 0.6, 4), 1, 1, 0.6, 0.7); sp.position.set(Math.sin(a) * 0.5, 0.3 + Math.cos(a) * 0.12, 0.45 + Math.cos(a) * 0.05); sp.rotation.set(-0.9, 0, -a * 0.6); J.chest.g.add(sp); } }
+    // the spines down its back, half on the chest, half on the hips; they stand up when it bristles
+    R.spines = []; for (let i = 0; i < 8; i++) { const par = i < 5 ? J.chest.g : J.hips.g, z = i < 5 ? 0.35 - i * 0.28 : 0.3 - (i - 5) * 0.3, hgt = 0.75 - Math.abs(i - 3) * 0.07;
+      const pv = new THREE.Group(); pv.position.set(0, i < 5 ? 0.62 : 0.42, z); par.add(pv); const sp = facet(new THREE.ConeGeometry(0.1, hgt, 4), 1, 1, 0.5, 0.8); sp.position.y = hgt / 2; pv.add(sp); pv.rotation.x = -0.9; R.spines.push(pv); }
+    // the head: a long faceted skull, a muzzle, ears laid back, eyes of light, and a jaw of teeth that opens
+    { const sk = facet(new THREE.OctahedronGeometry(0.36, 0), 0.85, 0.75, 1.15); sk.position.set(0, 0.08, 0.1); J.head.g.add(sk);
+      const mz = facet(new THREE.ConeGeometry(0.24, 0.75, 5), 1, 1, 0.75); mz.rotation.x = Math.PI / 2; mz.position.set(0, 0.0, 0.55); J.head.g.add(mz);
+      for (const sd of [-1, 1]) { const ear = facet(new THREE.ConeGeometry(0.11, 0.5, 4), 1, 1, 0.6, 0.8); ear.position.set(sd * 0.2, 0.32, -0.05); ear.rotation.set(-0.7, 0, -sd * 0.3); J.head.g.add(ear);
+        const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), S.gfx.glow('#ffffff')); eye.position.set(sd * 0.17, 0.12, 0.38); J.head.g.add(eye); const es = S.gfx.glowSprite('#e8d8ff', 0.45, 0.8); eye.add(es); R.glow(es, { scale: 1.2 }); }
+      J.jaw.g.position.set(0, -0.1, 0.15);
+      const jw = facet(new THREE.ConeGeometry(0.2, 0.7, 5), 1, 1, 0.5); jw.rotation.x = Math.PI / 2; jw.position.set(0, -0.06, 0.38); J.jaw.g.add(jw);
+      for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.13, 3), S.gfx.glow('#e8d8ff')); t.position.set((i - 2) * 0.06, 0.04, 0.3 + Math.abs(i - 2) * -0.04 + 0.12); J.jaw.g.add(t); }
+      for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.13, 3), S.gfx.glow('#e8d8ff')); t.rotation.x = Math.PI; t.position.set((i - 2) * 0.06, -0.12, 0.62 + Math.abs(i - 2) * -0.05); J.head.g.add(t); }
+      const mouth = S.gfx.glowSprite('#c05aff', 0.9, 0); mouth.position.set(0, -0.08, 0.5); J.head.g.add(mouth); R.mouth = mouth;
+      const nk = facet(new THREE.OctahedronGeometry(0.3, 0), 0.9, 0.9, 1.5); nk.position.set(0, 0.25, 0.25); nk.rotation.x = -0.75; J.neck.g.add(nk); }
+    // claws on every paw, and plates on the forelegs
+    for (const n of ['fl', 'fr', 'bl', 'br']) { for (let i = 0; i < 3; i++) { const c = facet(new THREE.ConeGeometry(0.035, 0.18, 3), 1, 1, 1, 0.5); c.rotation.x = Math.PI / 2 + 0.4; c.position.set((i - 1) * 0.07, -0.08, 0.27); J[n + '3'].g.add(c); }
+      const pl = facet(new THREE.OctahedronGeometry(0.16, 0), 0.9, 1.6, 0.8); pl.position.set(0, -0.3, 0.08); J[n + '1'].g.add(pl); }
+    // the tail: six shards, each swinging off the last
+    { const links = B.chain(J.tail1.g, 6, 0.32, i => { const c = facet(new THREE.ConeGeometry(0.11 - i * 0.012, 0.42, 4), 1, 1, 0.6, 0.6); c.rotation.x = Math.PI; c.position.y = -0.16; return c; }, 0, 0, 0);
+      R.tail = R.dangle(J.hips.g, links, { gain: 0.05, k: 30, c: 4, max: 0.8, lag: 0.8, sway: 0.08 }); }
+    const soft = new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 10), new THREE.MeshBasicMaterial({ color: '#ffe8a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); soft.position.y = 1.4; g.add(soft);
+    const sh = S.gfx.blob(1.4); sh.position.y = 0.03; g.add(sh);
+    R.rest('neck', -0.35, 0, 0).rest('head', 0.45, 0, 0);
+    R.begin(); R.update(0.016, { gait: 'quad' });
+    g.userData = { body: R.body, core: R.core, soft, R }; return g;
   }
   W.spawnHound = function () {
     const g = houndModel(); S.gfx.scene.add(g); W.growLadder(3, true); W.call(3);
@@ -134,26 +165,68 @@
     A().wolves.push(w); W.foes.push(w); W.hound = w; return w;
   };
   W.updateFoe = function (w, dt) {
-    const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
+    const p = A().player, g = w.g, U = g.userData, R = U.R, B = S.brig; w.t += dt; const el = w.t - w.st; w.parryWin = false;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), wind = 0.9 * S.diff().windup;
     w.softT = Math.max(0, (w.softT || 0) - dt); w.soft = S.damp(w.soft, S.ash.wardNear(V(w.pos.x, Y, w.pos.z), 2.8) || w.softT > 0 ? 1 : 0, 5, dt); U.soft.material.opacity = w.soft * 0.28; U.core.material.color.set(w.soft > 0.5 ? '#ffe8a0' : '#c8a8ff');
-    if (w.state === 'climb') { g.position.y = Y - 3 + Math.min(1, el / 1.4) * 3; if (el > 1.4) { w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.6); S.ui.boss(w); } }
-    else if (w.state === 'roar') { if (el > 1.2) { w.state = 'prowl'; w.st = w.t; } }
-    else if (w.state === 'prowl') {   // along the wall toward her, then a crouch to pounce
-      w.yaw = S.dampAng(w.yaw, face, 5, dt); if (d > 4.5) { w.pos.x += dx / d * 4.2 * dt; w.pos.z += dz / d * 4.2 * dt; }
-      if (el > 1.6 && d < 8) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('growl'); } }
-    else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); U.body.position.y = -0.3 * Math.min(1, el / wind); if (el > wind - 0.3) w.parryWin = true;
-      if (el > wind) { w.state = 'pounce'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; w.hitDone = false; S.fx.unwarn(w); U.body.position.y = 0; S.audio.sfx('swing'); } }
-    else if (w.state === 'pounce') { if (el < 0.12) w.parryWin = true; const sp = 13; w.pos.x += w.ldx * sp * dt; w.pos.z += w.ldz * sp * dt; U.body.position.y = Math.sin(Math.min(1, el / 0.45) * Math.PI) * 1.2;
+    let speed = 0, tell = 0, bristle = 0.15, jaw = 0.05, breath = 0.3, lift = 0, pitch = 0, roll = 0; R.begin();
+    const go = st => { w.state = st; w.st = w.t; };
+    if (w.state === 'climb') {   // up over the parapet: forelegs hooked over the stones, hauling the rest after
+      const k = Math.min(1, el / 1.4); g.position.y = Y - 3 + k * 3; pitch = -0.7 * (1 - k); R.set('fl1', -1.3 * (1 - k), 0, 0).set('fr1', -1.1 * (1 - k), 0, 0).set('fl2', 0.6 * (1 - k), 0, 0).set('fr2', 0.8 * (1 - k), 0, 0); jaw = 0.3;
+      if (el > 1.4) { go('roar'); S.audio.sfx('howl'); S.cam.shake(0.6); S.ui.boss(w); R.squash(0.3); } }
+    else if (w.state === 'roar') {   // reared up on its forelegs braced, head flung up, jaws wide, every spine up
+      const k = B.ease.snap(el / 0.35); pitch = -0.25 * k; R.set('neck', -0.9 * k, 0, 0).set('head', -0.2 * k, 0, 0).set('fl1', -0.4 * k, 0, 0.15 * k).set('fr1', -0.4 * k, 0, -0.15 * k); jaw = 0.75 * k; bristle = 1; tell = 0.5 + Math.sin(el * 30) * 0.3; breath = 1;
+      if (el > 1.2) go('prowl'); }
+    else if (w.state === 'prowl') {   // along the wall toward her, low, shoulders rolling; stopped, it stares and shows its teeth
+      w.yaw = S.dampAng(w.yaw, face, 5, dt); if (d > 4.5) { w.pos.x += dx / d * 4.2 * dt; w.pos.z += dz / d * 4.2 * dt; speed = 4.2; } else { jaw = 0.2 + Math.sin(w.t * 3) * 0.05; bristle = 0.5; R.set('neck', -0.15, 0, 0).set('head', 0.6, 0, 0); }
+      lift = -0.08;
+      if (el > 1.6 && d < 3.0 && (w.bites || 0) < 2 && Math.random() < dt * 2) { go('bite'); w.bites = (w.bites || 0) + 1; w.hitDone = false; S.fx.warn(w, 0.5 * S.diff().windup); S.audio.sfx('growl'); }
+      else if (el > 1.6 && d < 8) { go('crouch'); w.bites = 0; S.fx.warn(w, wind); S.audio.sfx('growl'); } }
+    else if (w.state === 'crouch') {   // coiled: the haunches down, the head low and forward, everything along its back stood up
+      w.yaw = S.dampAng(w.yaw, face, 8, dt); const k = B.ease.anticip(el / wind); tell = k * (el > wind - 0.3 ? 1 : 0.6); bristle = 0.3 + 0.7 * k; jaw = 0.15 + 0.3 * k;
+      lift = -0.35 * k; pitch = -0.12 * k; R.set('bl1', 0.35 + 0.55 * k, 0, 0).set('br1', 0.35 + 0.55 * k, 0, 0).set('bl2', -0.7 - 0.75 * k, 0, 0).set('br2', -0.7 - 0.75 * k, 0, 0).set('bl3', 0.35 + 0.35 * k, 0, 0).set('br3', 0.35 + 0.35 * k, 0, 0)
+        .set('fl1', -0.15 - 0.3 * k, 0, 0).set('fr1', -0.15 - 0.3 * k, 0, 0).set('fl2', 0.25 + 0.55 * k, 0, 0).set('fr2', 0.25 + 0.55 * k, 0, 0).set('neck', 0.05 * k, 0, 0).set('head', 0.5, 0, 0);
+      if (R.tail) R.tail.back = -0.6 * k;   // the tail goes out straight behind
+      if (el > wind - 0.3) w.parryWin = true;
+      if (el > wind) { go('pounce'); w.ldx = dx / d; w.ldz = dz / d; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); R.squash(-0.35); } }
+    else if (w.state === 'pounce') {   // all of it in the air: forelegs reaching, hind legs thrown out behind, jaws open
+      if (el < 0.12) w.parryWin = true; const sp = 13, k = Math.min(1, el / 0.45); w.pos.x += w.ldx * sp * dt; w.pos.z += w.ldz * sp * dt; lift = Math.sin(k * Math.PI) * 1.2; pitch = -0.35 + 0.7 * k; jaw = 0.85; bristle = 1;
+      R.set('fl1', -1.5, 0, 0).set('fr1', -1.4, 0, 0).set('fl2', 0.2, 0, 0).set('fr2', 0.3, 0, 0).set('bl1', 1.1, 0, 0).set('br1', 1.0, 0, 0).set('bl2', 0.1, 0, 0).set('br2', 0.1, 0, 0).set('neck', 0.1, 0, 0).set('head', 0.3, 0, 0);
       if (!w.hitDone && Math.hypot(p.pos.x - w.pos.x, p.pos.z - w.pos.z) < 1.9 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') { w.hitDone = true; A().hurtPlayer(w.ldx, w.ldz); }
-      if (el > 0.45) { w.state = 'land'; w.st = w.t; U.body.position.y = 0; S.cam.shake(0.4); S.audio.sfx('slam'); } }
-    else if (w.state === 'land') { if (el > 1.0) { w.state = 'prowl'; w.st = w.t; } }   // a moment after landing: open
-    else if (w.state === 'stagger' || w.state === 'bound') { U.body.rotation.z = Math.sin(w.t * 25) * 0.08; if (el > (w.state === 'bound' ? 2.0 : 1.5)) { w.state = 'prowl'; w.st = w.t; U.body.rotation.z = 0; } }
-    else if (w.state === 'dead') { const k = Math.min(1, el / 1.2); g.scale.setScalar(1 - k * 0.9); if (el > 1.2 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+      if (el > 0.45) { go('land'); S.cam.shake(0.4); S.audio.sfx('slam'); R.squash(0.4); S.fx.burst(V(w.pos.x, Y + 0.2, w.pos.z), ['#c8a8ff', '#ffffff', '#8a84a8'], 18, 4, 0.2, { up: 2, life: 0.6, grav: 8 }); S.fx.shockwave && S.fx.shockwave(V(w.pos.x, Y + 0.05, w.pos.z), '#c8a8ff', 2.6, 0.5); } }
+    else if (w.state === 'land') {   // a moment after landing, open: forelegs buckled, head down, shaking it off
+      const k = 1 - B.ease.anticip(el / 0.9); lift = -0.35 * k; pitch = 0.2 * k; R.set('fl2', 0.25 + 0.9 * k, 0, 0).set('fr2', 0.25 + 0.9 * k, 0, 0).set('fl1', -0.15 - 0.4 * k, 0, 0).set('fr1', -0.15 - 0.4 * k, 0, 0).set('head', 0.5 + 0.3 * k, Math.sin(el * 26) * 0.35 * k, 0); breath = 1; jaw = 0.3;
+      if (el > 1.0) go('prowl'); }
+    else if (w.state === 'bite') {   // close in: the head drawn back, the jaws wide; then a snap and a lunge
+      w.yaw = S.dampAng(w.yaw, face, 9, dt); const W2 = 0.5 * S.diff().windup;
+      if (el < W2) { const k = B.ease.anticip(el / W2); tell = k; jaw = 0.9 * k; bristle = 0.6; lift = -0.1 * k; R.set('neck', -0.45 * k, 0, 0).set('head', 0.2, 0, 0); R.rootZ = -0.3 * k; if (el > W2 - 0.25) w.parryWin = true; }
+      else { const k = B.ease.snap((el - W2) / 0.12); jaw = 0.9 * (1 - k); R.set('neck', 0.35 * k, 0, 0).set('head', 0.55, 0, 0); R.rootZ = 0.55 * k; if (el - W2 < 0.08) w.parryWin = true;
+        if (!w.hitDone && el - W2 > 0.06) { w.hitDone = true; S.fx.unwarn(w); S.audio.sfx('swing'); const fwd = (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d; if (d < 3.0 && fwd > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(dx / d, dz / d); } }
+      if (el > W2 + 0.55) go('prowl'); }
+    else if (w.state === 'stagger' || w.state === 'bound') {   // reeling: legs splayed, its head swinging, the glass shivering
+      const sh = Math.sin(w.t * 25) * (w.state === 'bound' ? 0.05 : 0.09); roll = sh; lift = -0.2; jaw = 0.4; breath = 1; R.set('head', 0.7, Math.sin(w.t * 7) * 0.4, 0.2).set('fl1', -0.1, 0, 0.3).set('fr1', -0.1, 0, -0.3).set('bl1', 0.35, 0, 0.25).set('br1', 0.35, 0, -0.25);
+      if (el > (w.state === 'bound' ? 2.0 : 1.5)) go('prowl'); }
+    else if (w.state === 'dead') {   // the legs go out from under it, it sinks flat on the stones, its head down, and then it is glass
+      const k = B.ease.anticip(el / 0.6), k2 = S.clamp((el - 0.6) / 0.6, 0, 1); roll = 0.3 * k; lift = -0.95 * k; jaw = 0.5; R.set('neck', 0.45 * k, 0, 0).set('head', 0.35, 0.3 * k, 0)
+        .set('fl1', -1.35 * k, 0, 0.25 * k).set('fr1', -1.35 * k, 0, -0.25 * k).set('fl2', 0.1, 0, 0).set('fr2', 0.1, 0, 0).set('bl1', 1.4 * k, 0, 0.3 * k).set('br1', 1.4 * k, 0, -0.3 * k).set('bl2', -0.1, 0, 0).set('br2', -0.1, 0, 0);
+      g.scale.setScalar(1 - k2 * 0.9); R.body.rotation.set(0, 0, roll); R.tell(0); R.update(dt, { gait: 'quad', breath: 0 }); R.body.position.y += lift; g.position.set(w.pos.x, Y, w.pos.z); g.rotation.y = w.yaw; houndPlant(w);
+      if (el > 1.2 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
     const c = W.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1];
     if (w.state !== 'climb') g.position.set(w.pos.x, Y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
-    g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.z = w.state === 'prowl' && d > 4.5 ? Math.sin(w.t * 12 + i * 1.6) * 0.35 : 0; });
+    g.rotation.y = w.yaw; if (w.soft > 0.4) tell = Math.max(tell, 0.3);
+    R.set('jaw', jaw, 0, 0); for (const sp of R.spines) sp.rotation.x = S.damp(sp.rotation.x, -0.9 + bristle * 0.75, 10, dt); if (R.mouth) R.mouth.material.opacity = jaw * 0.7;
+    if (R.tail && w.state !== 'crouch') R.tail.back = S.damp(R.tail.back, w.state === 'prowl' && speed ? -0.2 : 0.25, 4, dt);
+    R.body.rotation.x = S.damp(R.body.rotation.x, pitch, 10, dt); R.body.rotation.z = S.damp(R.body.rotation.z, roll, 12, dt);
+    R.tell(tell); R.update(dt, { speed, stride: 1.4, full: 4, look: V(p.pos.x, p.pos.y + 1, p.pos.z), lookMax: 0.8, breath, gait: 'quad' }); R.body.position.y += lift;
+    houndPlant(w);
   };
+  // whatever the pose, its paws and jaw stay on the stones: if any would go under, the body rides up instead
+  const _hv = new THREE.Vector3();
+  function houndPlant(w) {
+    if (w.state === 'climb') return; const R = w.g.userData.R; w.g.updateMatrixWorld(true); let low = Infinity;
+    for (const n of ['flP', 'frP', 'blP', 'brP']) { R.P[n].getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.08 * w.g.scale.y); }
+    R.J.jaw.g.getWorldPosition(_hv); low = Math.min(low, _hv.y - 0.25 * w.g.scale.y);
+    if (low < Y) R.body.position.y += (Y - low) / Math.max(0.1, w.g.scale.y);
+  }
   W.onParry = function (w, p) { if (w.kind !== 'hound') return S.roofs.onParry(w, p); w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); w.parried = (w.parried || 0) + 1; S.story.event('houndParry'); };
   W.hurt = function (w, dmg, nx, nz, o) {
     if (w.kind !== 'hound') return S.roofs.hurt(w, dmg, nx, nz, o);
@@ -161,7 +234,7 @@
     if (o.ward) { w.softT = 3.5; w.soft = 1; w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); S.story.event('houndWard'); return true; }   // it crossed her ward: the light gets into its glass, and it reels
     if (w.soft < 0.5) {   // out of the light, every cut rings off it
       const p = A().player, at = V((w.pos.x + p.pos.x) / 2, Y + 1.3, (w.pos.z + p.pos.z) / 2); S.fx.burst(at, ['#ffffff', '#c8a8ff'], 12, 3, 0.18, { life: 0.3 }); S.audio.sfx('clang'); A().hitstop = 0.04; S.story.event('houndHard'); return false; }
-    w.hp -= dmg * (w.state === 'stagger' || w.state === 'land' || w.state === 'bound' ? 1.5 : 1); S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.ui.boss(w);
+    w.hp -= dmg * (w.state === 'stagger' || w.state === 'land' || w.state === 'bound' ? 1.5 : 1); S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.ui.boss(w); if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, 0.7);
     S.fx.burst(V(w.pos.x, Y + 1.4, w.pos.z), ['#ffe8a0', '#c8a8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
     if (w.hp <= 0) { w.hp = 0; w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.audio.sfx('crumble'); S.audio.sfx('howl');
       S.fx.burst(V(w.pos.x, Y + 1.4, w.pos.z), ['#c8a8ff', '#ffe8a0', '#1a1230', '#ffffff'], 80, 7, 0.35, { life: 1.2 }); S.story.event('houndDown', w); }

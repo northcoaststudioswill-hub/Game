@@ -19,6 +19,7 @@ ORDER = [
     'body.js',       # the skinned body: anatomical shapes blended into one skin, weighted to the joints
     'head.js',       # the sculpted head: skull, jaw, cheekbones, nose, lips; real eyes and lids; the face bones; the neck
     'rig.js',        # the cast: one walking figure, built and dressed per person, animated in code
+    'brig.js',       # the bosses' rig: a real skeleton, poses on springs, a walk with weight, breath, things that hang
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
     'northwood.js',  # the north of the wood: Father's hut, the Frozen Tarn, deer, the ridge
