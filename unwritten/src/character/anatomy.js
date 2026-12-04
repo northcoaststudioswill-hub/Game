@@ -420,10 +420,12 @@ export function buildAnatomy(def) {
         [0.040 * hsz, 0.0145, 0.038, 0.035, 2.15, 0.002, 0.002],
         [0.070 * hsz, 0.0135, 0.042, 0.038, 2.15, 0.002, 0.001],
         [0.086 * hsz, 0.0125, 0.042, 0.036, 2.1, 0.001, 0.001],
-        [0.093 * hsz, 0.0110, 0.039, 0.031, 2.0, 0, 0],
-        [0.099 * hsz, 0.0084, 0.032, 0.023, 1.95, 0, 0],
-        [0.104 * hsz, 0.0050, 0.022, 0.013, 1.9, 0, 0],
-        [0.107 * hsz, 0.0015, 0.010, 0.005, 1.9, 0, 0],
+        // the knuckle line is an arc that falls back toward the little finger, not a straight cut
+        // and on the back of the hand it ends at the knuckles: what runs on past them is the web on the palm side
+        [0.093 * hsz, 0.0110, 0.040, 0.029, 2.0, -0.001, 0.002],
+        [0.099 * hsz, 0.0080, 0.034, 0.019, 1.95, -0.003, 0.004],
+        [0.104 * hsz, 0.0046, 0.025, 0.010, 1.9, -0.005, 0.006],
+        [0.107 * hsz, 0.0015, 0.013, 0.004, 1.9, -0.006, 0.007],
       ],
       bumps: [
         { u: 0.030 * hsz, th: -0.75, su: 0.026, sth: 0.55, amp: 0.0085 },  // thenar
