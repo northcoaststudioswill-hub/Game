@@ -1,0 +1,203 @@
+// All sound is synthesised: sfx, Moxie's voice, NPC babble and an adaptive
+// skate-punk / funk-breaks soundtrack whose layers react to combos.
+import { clamp } from './util.js';
+
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+export class Audio {
+  constructor() {
+    this.ctx = null; this.enabled = true; this.musicVol = 0.5; this.sfxVol = 0.8;
+    this.loops = {}; this.intensity = 0; this.track = null; this.step = 0; this.nextT = 0;
+  }
+  init() {
+    if (this.ctx) { this.ctx.resume?.(); return; }
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { this.enabled = false; return; }
+    const c = this.ctx;
+    this.master = c.createGain(); this.master.gain.value = 0.8;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    this.master.connect(comp); comp.connect(c.destination);
+    this.sfx = c.createGain(); this.sfx.gain.value = this.sfxVol; this.sfx.connect(this.master);
+    this.music = c.createGain(); this.music.gain.value = this.musicVol * 0.55; this.music.connect(this.master);
+    // music buses
+    this.bus = {};
+    for (const n of ['drums', 'bass', 'gtr', 'lead']) { const g = c.createGain(); g.gain.value = n === 'gtr' ? 0 : 1; g.connect(this.music); this.bus[n] = g; }
+    // distortion for guitars
+    this.dist = c.createWaveShaper(); const k = 30, curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x)); }
+    this.dist.curve = curve;
+    const gl = c.createBiquadFilter(); gl.type = 'lowpass'; gl.frequency.value = 2600;
+    this.dist.connect(gl); gl.connect(this.bus.gtr);
+    // noise buffer
+    const nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = nb;
+    // continuous loops: rolling wheels, grind scrape
+    this.loops.roll = this._noiseLoop('bandpass', 700, 0.8);
+    this.loops.grind = this._noiseLoop('bandpass', 2400, 6);
+    this.loops.wind = this._noiseLoop('lowpass', 500, 0.5);
+    this.loops.rollHeavy = this._noiseLoop('lowpass', 160, 1);
+  }
+  _noiseLoop(type, freq, q) {
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.value = 0;
+    s.connect(f); f.connect(g); g.connect(this.sfx); s.start();
+    return { g, f };
+  }
+  setLoop(name, vol, freq) {
+    if (!this.ctx) return;
+    const l = this.loops[name]; if (!l) return;
+    l.g.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.05);
+    if (freq) l.f.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+  }
+  setVolumes(m, s) { this.musicVol = m; this.sfxVol = s; if (this.ctx) { this.music.gain.value = m * 0.55; this.sfx.gain.value = s; } }
+
+  // ---------- primitive voices ----------
+  tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, dest) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || this.sfx); o.start(t); o.stop(t + dur + 0.05);
+  }
+  noise(dur, freq, vol = 0.3, type = 'bandpass', delay = 0, q = 1, dest, t0) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = t0 ?? c.currentTime + delay;
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.playbackRate.value = 0.5 + Math.random();
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest || this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+
+  // ---------- sfx ----------
+  jump() { this.tone(300, 620, 0.12, 'triangle', 0.18); }
+  doubleJump() { this.tone(500, 1100, 0.14, 'triangle', 0.16); this.noise(0.12, 3000, 0.06, 'highpass'); }
+  ollie() { this.noise(0.05, 1800, 0.35, 'bandpass', 0, 2); this.tone(140, 60, 0.08, 'sine', 0.25); }
+  land(h = 1) { this.noise(0.08, 400, clamp(0.12 * h, 0.05, 0.4), 'lowpass'); this.tone(110, 50, 0.1, 'sine', clamp(0.15 * h, 0.05, 0.35)); }
+  flip() { this.noise(0.15, 900, 0.12, 'bandpass', 0, 3); }
+  footstep() { this.noise(0.04, 600 + Math.random() * 300, 0.05, 'bandpass', 0, 2); }
+  bounce(form, v = 6) {
+    if (form === 'heavy') { this.tone(90, 40, 0.3, 'sine', 0.4); this.noise(0.2, 200, 0.3, 'lowpass'); return; }
+    const base = form === 'rubber' ? 180 : 260;
+    this.tone(base, base * 2.6, 0.22, 'sine', clamp(v * 0.03, 0.08, 0.3));
+    this.tone(base * 1.5, base * 3.4, 0.18, 'triangle', 0.06, 0.02);
+  }
+  smash() { this.noise(0.5, 300, 0.6, 'lowpass'); this.noise(0.3, 2400, 0.25, 'bandpass', 0.02, 1); this.tone(80, 30, 0.4, 'sine', 0.5); }
+  clank() { this.tone(900, 700, 0.15, 'square', 0.08); this.tone(1340, 1200, 0.2, 'triangle', 0.1); this.noise(0.1, 4000, 0.15, 'highpass'); }
+  hurt() { this.tone(420, 120, 0.3, 'sawtooth', 0.15); }
+  bail() { this.noise(0.4, 500, 0.4, 'lowpass'); this.tone(300, 80, 0.4, 'sawtooth', 0.12); this.tone(200, 90, 0.35, 'square', 0.06, 0.08); }
+  collect(i = 0) { const n = 76 + (i % 5) * 2; this.tone(NOTE(n), NOTE(n), 0.12, 'triangle', 0.14); this.tone(NOTE(n + 7), NOTE(n + 7), 0.18, 'triangle', 0.1, 0.06); }
+  bigCollect() { [72, 76, 79, 84, 88].forEach((n, i) => this.tone(NOTE(n), NOTE(n), 0.25, 'triangle', 0.15, i * 0.07)); }
+  bank(score) { const k = clamp(Math.log10(Math.max(10, score)) - 1, 0, 4); [60, 64, 67, 72].forEach((n, i) => this.tone(NOTE(n + k * 2), NOTE(n + k * 2), 0.2, 'square', 0.06, i * 0.05)); }
+  trick() { this.tone(NOTE(84), NOTE(88), 0.06, 'square', 0.04); }
+  ui() { this.tone(NOTE(79), NOTE(79), 0.05, 'square', 0.05); }
+  uiBack() { this.tone(NOTE(67), NOTE(62), 0.08, 'square', 0.05); }
+  pad() { this.tone(200, 900, 0.3, 'sine', 0.25); this.noise(0.2, 1500, 0.1); }
+  gate() { this.noise(1.2, 300, 0.25, 'bandpass', 0, 4); this.tone(60, 70, 1.0, 'sawtooth', 0.05); }
+  plate(on) { this.tone(on ? 300 : 200, on ? 450 : 150, 0.12, 'square', 0.08); }
+  chirp(p = 1) { this.tone(700 * p, 1100 * p, 0.08, 'sine', 0.1); this.tone(1100 * p, 800 * p, 0.08, 'sine', 0.08, 0.08); }
+  transform(form) {
+    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], ball: [800, 600] };
+    const [a, b] = map[form] || map.ball;
+    this.tone(a, b, 0.22, 'sine', 0.2); this.tone(a * 1.5, b * 1.5, 0.18, 'triangle', 0.08, 0.04);
+    this.noise(0.18, 3000, 0.08, 'highpass');
+  }
+  babble(seed = 1, n = 8, pitch = 1) {
+    for (let i = 0; i < n; i++) {
+      const f = (180 + ((seed * (i + 3) * 37) % 140)) * pitch;
+      this.tone(f, f * (0.8 + ((i * 13) % 5) / 10), 0.07, 'square', 0.035, i * 0.075);
+    }
+  }
+
+  // ---------- music ----------
+  playTrack(name) {
+    if (!this.ctx || this.track === name) return;
+    this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + 0.1;
+  }
+  setIntensity(x) { this.intensity = clamp(x, 0, 1); }
+  tick() {
+    if (!this.ctx || !this.track) return;
+    const c = this.ctx;
+    const T = TRACKS[this.track];
+    const spb = 60 / T.bpm / 4; // 16th notes
+    const gtrTarget = T.gtrAlways ? 0.5 : this.intensity * 0.55;
+    this.bus.gtr.gain.setTargetAtTime(gtrTarget, c.currentTime, 0.3);
+    this.bus.lead.gain.setTargetAtTime(0.35 + this.intensity * 0.5, c.currentTime, 0.3);
+    while (this.nextT < c.currentTime + 0.15) {
+      this._step(T, this.step, this.nextT, spb);
+      this.step++;
+      const swing = T.swing && this.step % 2 ? spb * T.swing : 0;
+      this.nextT += spb + (T.swing ? (this.step % 2 ? swing : -spb * T.swing) : 0);
+    }
+  }
+  _step(T, s, t, spb) {
+    const c = this.ctx, bar = Math.floor(s / 16) % T.prog.length, i = s % 16;
+    const root = T.key + T.prog[bar];
+    const d = T.drums;
+    if (d.k[i] === 'x') this._kick(t);
+    if (d.s[i] === 'x') this._snare(t, 0.35); else if (d.s[i] === 'o') this._snare(t, 0.08);
+    if (d.h[i] === 'x') this.noise(0.04, 8000, 0.06, 'highpass', 0, 1, this.bus.drums, t); else if (d.h[i] === 'o') this.noise(0.18, 7000, 0.06, 'highpass', 0, 1, this.bus.drums, t);
+    const b = T.bass[i];
+    if (b !== '.') this._bass(t, NOTE(root - 24 + (b === 'x' ? 0 : +b)), spb * (T.bassLen || 1.6));
+    if (T.gtr[i] === 'x') this._chord(t, root, spb * 3.6);
+    const ln = T.lead[(s % (T.lead.length))];
+    if (ln !== null && ln !== undefined && (s >> 4) % 2 === 1) this._lead(t, NOTE(root + 12 + ln), spb * 1.8, T.leadType);
+  }
+  _kick(t) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(this.bus.drums); o.start(t); o.stop(t + 0.25);
+  }
+  _snare(t, v) {
+    this.noise(0.15, 1800, v, 'bandpass', 0, 0.8, this.bus.drums, t);
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(220, t); g.gain.setValueAtTime(v * 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    o.connect(g); g.connect(this.bus.drums); o.start(t); o.stop(t + 0.1);
+  }
+  _bass(t, f, dur) {
+    const c = this.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(200, t + dur); fl.Q.value = 6;
+    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(this.bus.bass); o.start(t); o.stop(t + dur + 0.02);
+  }
+  _chord(t, root, dur) {
+    const c = this.ctx;
+    for (const iv of [0, 7, 12]) for (const det of [-6, 6]) {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = NOTE(root - 12 + iv); o.detune.value = det;
+      g.gain.setValueAtTime(0.06, t); g.gain.setTargetAtTime(0.0001, t + dur * 0.7, 0.05);
+      o.connect(g); g.connect(this.dist); o.start(t); o.stop(t + dur + 0.2);
+    }
+  }
+  _lead(t, f, dur, type = 'square') {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f;
+    const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 6; vg.gain.value = 4; v.connect(vg); vg.connect(o.detune);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.bus.lead); o.start(t); v.start(t); o.stop(t + dur + 0.05); v.stop(t + dur + 0.05);
+  }
+}
+
+// patterns: 16 steps. bass digits are semitone offsets from root.
+const TRACKS = {
+  city: { // skate punk with a funky bass
+    bpm: 168, key: 52, prog: [0, 0, 5, 3, 0, 0, 7, 5],
+    drums: { k: 'x...x.x...x.x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    bass: 'x.x.x.x.x.x.7.5.', gtr: 'x.....x...x.....', lead: [0, null, 3, null, 5, 7, null, 5, 3, null, 0, null, -2, null, 0, null], leadType: 'square',
+  },
+  park: { // breakbeat funk for the playground
+    bpm: 96, key: 50, swing: 0.12, prog: [0, 0, 5, 7], bassLen: 1.2,
+    drums: { k: 'x.....x...x..x..', s: '....x..o.o..x..o', h: 'x.xox.x.x.xox.x.' },
+    bass: 'x..x..x.3.x..5.7', gtr: '....x.......x...', lead: [12, null, 10, 7, null, 5, 7, null, 3, null, 5, null, 0, null, null, null], leadType: 'triangle',
+  },
+  menu: {
+    bpm: 84, key: 48, prog: [0, 8, 5, 7], swing: 0.1, bassLen: 2.5,
+    drums: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xo' },
+    bass: 'x.......x...5...', gtr: '................', lead: [7, null, null, 5, null, null, 3, null, 2, null, null, 0, null, null, null, null], leadType: 'triangle',
+  },
+  challenge: {
+    bpm: 180, key: 53, prog: [0, 3, 5, 3], gtrAlways: true,
+    drums: { k: 'x.x.x.x.x.x.x.x.', s: '....x..x....x.x.', h: 'xxxxxxxxxxxxxxxx' },
+    bass: 'xxxxxxxx5555x3xx', gtr: 'x.x.x.x.x.x.x.x.', lead: [0, 3, 5, 7, 10, 7, 5, 3, 0, 3, 5, 7, 12, 10, 7, 5], leadType: 'sawtooth',
+  },
+};

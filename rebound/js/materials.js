@@ -1,0 +1,55 @@
+// Shared stylised materials: a toon ramp with a soft rim light (the
+// "lost GameCube game" look), plus an inverted-hull outline material.
+import * as THREE from 'three';
+import { gradientMap } from './textures.js';
+
+export const rimUniform = { value: new THREE.Color(0xffd6a8) };
+export const rimPower = { value: 0.35 };
+
+function addRim(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.rimColor = rimUniform;
+    sh.uniforms.rimStrength = rimPower;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 rimColor; uniform float rimStrength;')
+      .replace('#include <opaque_fragment>', `
+        {
+          vec3 vdir = normalize(vViewPosition);
+          float rim = pow(1.0 - clamp(dot(normal, vdir), 0.0, 1.0), 3.0);
+          outgoingLight += rimColor * rim * rimStrength * (0.4 + 0.6 * diffuseColor.rgb);
+        }
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'rim';
+  return mat;
+}
+
+const toonCache = new Map();
+export function toon(color, opts = {}) {
+  const key = opts.cache !== false && !opts.map && !opts.emissiveMap ? `${color}|${opts.vc ? 1 : 0}|${opts.emissive || 0}` : null;
+  if (key && toonCache.has(key)) return toonCache.get(key);
+  const m = new THREE.MeshToonMaterial({
+    color, gradientMap: gradientMap(), vertexColors: !!opts.vc,
+    map: opts.map || null, emissive: opts.emissive || 0, emissiveMap: opts.emissiveMap || null,
+    emissiveIntensity: opts.ei ?? 1, transparent: !!opts.transparent, opacity: opts.opacity ?? 1,
+    side: opts.side ?? THREE.FrontSide,
+  });
+  addRim(m);
+  if (key) toonCache.set(key, m);
+  return m;
+}
+
+// Lambert-ish world material with texture; cheaper and softer than toon on big surfaces.
+export function world(map, color = 0xffffff, opts = {}) {
+  const m = new THREE.MeshLambertMaterial({ map, color, vertexColors: !!opts.vc, emissive: opts.emissive || 0, emissiveMap: opts.emissiveMap || null, transparent: !!opts.transparent, side: opts.side ?? THREE.FrontSide, alphaTest: opts.alphaTest || 0 });
+  return m;
+}
+
+export function outline(width = 0.012, color = 0x1a1220) {
+  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${width.toFixed(4)};`);
+  };
+  m.customProgramCacheKey = () => 'outline' + width;
+  return m;
+}

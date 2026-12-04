@@ -1,0 +1,989 @@
+// The unified movement system. One body, four ways of moving (on foot, board,
+// rubber, heavy) that hand momentum to each other with no animation locks.
+import * as THREE from 'three';
+import { clamp, lerp, damp, dampAngle, wrapAngle, approach } from './util.js';
+import { makeGroundInfo, makeHitInfo } from './collision.js';
+import { FORMS } from './sphere.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const MODE = {
+  foot:   { r: 0.34, h: 1.45, step: 0.45, ride: 0 },
+  board:  { r: 0.36, h: 1.6,  step: 0.32, ride: 0.13 },
+  rubber: { r: 0.48, h: 2.4,  step: 0.5,  ride: 1.04 },
+  heavy:  { r: 0.55, h: 2.5,  step: 0.5,  ride: 1.16 },
+};
+const FLIPS = {
+  none: { name: 'Kickflip', pts: 300, roll: 1, yaw: 0 },
+  left: { name: 'Heelflip', pts: 300, roll: -1, yaw: 0 },
+  right: { name: 'Varial Flip', pts: 450, roll: 1, yaw: 1 },
+  back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
+  fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
+};
+const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
+const GRINDS = ['50-50', 'Boardslide', 'Nosegrind', 'Crooked', '5-0', 'Smith'];
+
+export class Player {
+  constructor(game) {
+    this.g = game;
+    this.pos = new THREE.Vector3(0, 0, 8);
+    this.vel = new THREE.Vector3();
+    this.yaw = Math.PI;
+    this.mode = 'foot'; this.state = 'air';
+    this.ground = makeGroundInfo(); this.hit = makeHitInfo();
+    this.normal = new THREE.Vector3(0, 1, 0);
+    this.coyote = 0; this.airT = 0; this.jumpHeld = false; this.doubleJumped = false;
+    this.flip = null; this.flipsThisAir = 0; this.grabbing = null; this.grabT = 0;
+    this.spinAcc = 0; this.vertAir = false; this.launchCol = null;
+    this.rail = null; this.railS = 0; this.railDir = 1; this.railSpeed = 0; this.grindType = 0; this.balance = 0; this.balVel = 0; this.grindT = 0;
+    this.wallN = new THREE.Vector3(); this.wallT = 0; this.wallCD = 0;
+    this.hangTop = 0; this.slideT = 0; this.spinT = 0; this.spinCD = 0; this.pounding = 0; this.bailT = 0;
+    this.throwT = 0; this.carrying = false;
+    this.hearts = 3; this.maxHearts = 3; this.invuln = 0;
+    this.checkpoint = new THREE.Vector3(0, 0, 8); this.checkYaw = Math.PI;
+    this.pushPhase = 0; this.runPhase = 0; this.rollPhase = 0;
+    this.unlocked = { board: true, rubber: false, heavy: false };
+    this.manualNose = false; this.lastGroundY = 0; this.peakY = 0;
+    this.lastWallCol = null;
+    this.indoor = false; this.rideHeight = 0;
+    this.stepT = 0; this.landBuffer = 0;
+    this.trickRot = { roll: 0, yaw: 0, pitch: 0 };
+    this.bounceCount = 0; this.locked = false; this.turnRate = 0; this.flipAnim = 0; this.pushing = 0; this.braking = false;
+  }
+
+  get kip() { return this.g.kip; }
+  get mox() { return this.g.moxie; }
+  get input() { return this.g.input; }
+  get combo() { return this.g.combo; }
+  get cfg() { return MODE[this.mode]; }
+  get speedH() { return Math.hypot(this.vel.x, this.vel.z); }
+  get grounded() { return this.state === 'ground' || this.state === 'manual' || this.state === 'slide'; }
+
+  // stick direction relative to the camera (x,z, magnitude 0..1)
+  wish() {
+    const m = this.input.move, cam = this.g.camRig;
+    const f = cam.forward(), r = cam.right();
+    return new THREE.Vector3(f.x * -m.y + r.x * m.x, 0, f.z * -m.y + r.z * m.x);
+  }
+  stickDir() { // relative to facing for trick selection
+    const m = this.input.move;
+    if (Math.hypot(m.x, m.y) < 0.4) return 'none';
+    if (Math.abs(m.x) > Math.abs(m.y)) return m.x < 0 ? 'left' : 'right';
+    return m.y < 0 ? 'fwd' : 'back';
+  }
+
+  respawn() {
+    this.pos.copy(this.checkpoint); this.vel.set(0, 0, 0); this.yaw = this.checkYaw;
+    this.state = 'air'; this.setMode('foot', true); this.hearts = this.maxHearts; this.invuln = 1.5;
+    this.combo.fail();
+    this.mox.state = 'follow'; this.mox.pos.copy(this.pos).add(new THREE.Vector3(1.5, 1, 0)); this.mox.vel.set(0, 0, 0);
+    this.g.camRig.snap(this);
+    this.g.hud?.toast('Back on your feet!');
+  }
+
+  hurt(from, dmg = 1) {
+    if (this.invuln > 0 || this.state === 'bail') return false;
+    this.hearts -= dmg; this.invuln = 1.6;
+    const away = this.pos.clone().sub(from); away.y = 0; away.normalize();
+    this.vel.set(away.x * 8, 7, away.z * 8); this.state = 'air';
+    this.combo.fail();
+    this.g.audio.hurt(); this.g.fx.addShake(0.5); this.kip.squash.kick(-5);
+    this.g.hud?.hearts(this.hearts, this.maxHearts);
+    if (this.hearts <= 0) setTimeout(() => this.respawn(), 600);
+    return true;
+  }
+
+  setMode(m, quiet) {
+    const prev = this.mode;
+    if (prev === m) return;
+    this.mode = m;
+    const mox = this.mox;
+    if (m === 'foot') {
+      mox.state = 'follow';
+      mox.setForm(mox.form === 'board' ? 'ball' : mox.form, true);
+      mox.pos.copy(this.pos).add(new THREE.Vector3(0, mox.radius + 0.1, 0));
+      mox.vel.copy(this.vel).multiplyScalar(0.6); mox.vel.y = Math.max(mox.vel.y, 3);
+      if (this.state === 'grind' || this.state === 'wallride' || this.state === 'manual') this.state = 'air';
+      this.flip = null; this.grabbing = null;
+    } else {
+      if (this.carrying) this.carrying = false;
+      mox.state = 'ridden';
+      mox.setForm(m, quiet);
+      if (prev === 'foot' && !quiet) { this.g.fx.burst(this.pos, FORMS[m].color, 14, 3); }
+    }
+    // keep the body above ground when the ride height grows
+    if (this.state !== 'air' && MODE[m].ride > MODE[prev].ride) this.pos.y += 0.01;
+    this.kip.squash.kick(4);
+    if (this.state === 'air' && prev !== 'foot' && m !== 'foot' && !quiet) {
+      this.combo.add('Shapeshift', 150);
+      this.g.audio.trick();
+    }
+    if (this.state === 'manual' && m !== 'board') this.state = 'ground';
+    if (this.state === 'slide') this.state = 'ground';
+  }
+
+  tryForm(f) {
+    if (f !== 'foot' && !this.unlocked[f]) { this.g.hud?.toast(`${FORMS[f].name} form not found yet`); return; }
+    if (this.carrying) { // reshape the held sphere instead of mounting
+      if (f === 'foot') return;
+      this.mox.setForm(f); return;
+    }
+    if (f === this.mode) f = 'foot';
+    if (f !== 'foot' && this.mode === 'foot') {
+      const d = this.mox.pos.distanceTo(this.pos);
+      if (d > 4) { this.g.fx.burst(this.mox.pos, 0x35d6e8, 10, 3); this.g.fx.burst(this.pos, 0x35d6e8, 10, 3); }
+      this.g.audio.chirp(1.4);
+    }
+    if (f === 'foot' && this.mode !== 'foot') {
+      // hop off: a little vertical pop keeps it flowing
+      if (this.grounded) { this.vel.y = 5; this.state = 'air'; }
+    }
+    this.setMode(f);
+  }
+
+  update(dt) {
+    const inp = this.input;
+    if (this.locked) { this.vel.set(0, 0, 0); this.animate(dt); return; }
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.wallCD = Math.max(0, this.wallCD - dt);
+    this.railCD = Math.max(0, (this.railCD || 0) - dt);
+    this.spinCD = Math.max(0, this.spinCD - dt);
+    // form switching – any time, any state
+    if (inp.take('form1', 0)) this.tryForm('board');
+    if (inp.take('form2', 0)) this.tryForm('rubber');
+    if (inp.take('form3', 0)) this.tryForm('heavy');
+    if (inp.take('foot', 0)) this.tryForm('foot');
+    if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
+      const order = ['foot', 'board', 'rubber', 'heavy'].filter((f) => f === 'foot' || this.unlocked[f]);
+      const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
+      const i = order.indexOf(this.mode);
+      this.tryForm(order[(i + dir + order.length) % order.length] === this.mode ? 'foot' : order[(i + dir + order.length) % order.length]);
+    }
+
+    // grind entry from anywhere (context-sensitive): falls onto rails, or press grind near one
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang') this.checkGrind();
+
+    switch (this.state) {
+      case 'bail': this.updateBail(dt); break;
+      case 'grind': this.updateGrind(dt); break;
+      case 'wallride': this.updateWallride(dt); break;
+      case 'hang': this.updateHang(dt); break;
+      default:
+        if (this.mode === 'foot') this.updateFoot(dt);
+        else if (this.mode === 'board') this.updateBoard(dt);
+        else if (this.mode === 'rubber') this.updateRubber(dt);
+        else this.updateHeavy(dt);
+        this.integrate(dt);
+    }
+    if (this.pos.y < -25) this.respawn();
+    // combo clock
+    let drain = 0;
+    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : this.mode === 'foot' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
+    if (this.state === 'slide') drain = 0.8;
+    this.combo.tick(dt, drain);
+    this.animate(dt);
+  }
+
+  // ---------------------------------------------------------------- foot
+  updateFoot(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    const ground = this.state === 'ground' || this.state === 'slide';
+    const sprint = inp.held.sprint || wl > 0.98 && inp.device === 'touch';
+    const max = this.carrying ? 6.2 : sprint ? 10.5 : 7.4;
+    if (this.state === 'slide') {
+      this.slideT -= dt;
+      const f = Math.exp(-1.6 * dt); this.vel.x *= f; this.vel.z *= f;
+      this.applySlope(dt, 0.6);
+      if (inp.take('jump', 0.15)) { // long jump out of a slide
+        this.vel.x *= 1.15; this.vel.z *= 1.15; this.vel.y = 8.2; this.state = 'air'; this.jumpHeld = true;
+        this.combo.add('Long Jump', 120); this.g.audio.jump(); this.kip.squash.kick(5); return;
+      }
+      if (this.slideT <= 0 || this.speedH < 2.5) this.state = 'ground';
+      return;
+    }
+    // acceleration toward wish
+    const tx = w.x * max, tz = w.z * max;
+    const acc = ground ? (wl > 0.1 ? 62 : 46) : 24;
+    const hs = this.speedH;
+    if (!ground && hs > max && wl > 0.1) {
+      // preserve momentum carried in from boards/bounces; only steer
+      const k = Math.min(1, 3 * dt);
+      const dir = new THREE.Vector3(w.x, 0, w.z).normalize();
+      this.vel.x = lerp(this.vel.x, dir.x * hs, k); this.vel.z = lerp(this.vel.z, dir.z * hs, k);
+    } else {
+      this.vel.x = approach(this.vel.x, tx, acc * dt * Math.max(0.3, Math.abs(tx - this.vel.x) / (max + 0.01)) + (ground ? 0 : 0));
+      this.vel.z = approach(this.vel.z, tz, acc * dt * Math.max(0.3, Math.abs(tz - this.vel.z) / (max + 0.01)));
+      if (ground && hs > max) { const f = Math.exp(-6 * dt); this.vel.x *= f; this.vel.z *= f; }
+    }
+    if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), ground ? 16 : 7, dt);
+    // jumping
+    const canJump = ground || this.coyote > 0;
+    if (canJump && inp.take('jump', 0.15)) {
+      this.vel.y = this.carrying ? 8.6 : 9.6; this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.doubleJumped = false;
+      this.g.audio.jump(); this.kip.squash.kick(6); this.g.fx.dust(this.pos, 4);
+      return;
+    }
+    if (!ground) {
+      if (!this.doubleJumped && !this.carrying && inp.take('jump', 0.1)) {
+        this.vel.y = 8.8; this.doubleJumped = true; this.jumpHeld = true;
+        this.g.audio.doubleJump(); this.kip.squash.kick(5); this.flipAnim = 1;
+        this.combo.add('Double Jump', 60, 0.5);
+        if (wl > 0.1) { const d = new THREE.Vector3(w.x, 0, w.z).normalize(); const hs2 = Math.max(this.speedH, 6); this.vel.x = d.x * hs2; this.vel.z = d.z * hs2; }
+      }
+      // ground pound
+      if (inp.take('grind', 0.1) && this.pounding === 0 && !this.carrying) {
+        this.pounding = 0.14; this.vel.set(0, 3, 0); this.g.audio.tone(600, 200, 0.2, 'square', 0.06);
+      }
+    }
+    if (this.pounding > 0) {
+      this.pounding -= dt;
+      if (this.pounding <= 0) { this.pounding = -1; this.vel.y = -28; }
+      else this.vel.set(0, Math.max(0, this.vel.y), 0);
+    }
+    // slide
+    if (ground && hs > 5.2 && inp.take('grind', 0.1) && !this.carrying) {
+      this.state = 'slide'; this.slideT = 0.7; const d = new THREE.Vector3(this.vel.x, 0, this.vel.z).normalize();
+      this.vel.x = d.x * (hs + 2.5); this.vel.z = d.z * (hs + 2.5);
+      this.combo.add('Slide', 60, 0.5); this.g.fx.dust(this.pos, 8); this.g.audio.noise(0.4, 800, 0.15, 'bandpass');
+    }
+    // spin attack
+    if (inp.take('trick', 0.1) && this.spinCD <= 0 && !this.carrying) {
+      this.spinT = 0.45; this.spinCD = 0.55;
+      if (!ground && this.vel.y < 2) this.vel.y = 3.5;
+      this.g.audio.noise(0.35, 1200, 0.15, 'bandpass', 0, 2); this.g.audio.tone(300, 700, 0.3, 'triangle', 0.06);
+    }
+    if (this.spinT > 0) this.spinT -= dt;
+    // carrying / throwing / picking up
+    this.handleCarry(dt);
+  }
+
+  handleCarry(dt) {
+    const inp = this.input, mox = this.mox;
+    if (this.throwT > 0) this.throwT -= dt;
+    if (this.carrying) {
+      if (inp.take('grab', 0.1) || inp.take('trick', 0.1)) {
+        const bowl = inp.pressT.trick > inp.pressT.grab;
+        const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        this.carrying = false; mox.state = 'thrown';
+        mox.pos.copy(this.pos).add(f.clone().multiplyScalar(0.7)).add(new THREE.Vector3(0, bowl ? 0.8 : 2.2, 0));
+        const power = mox.form === 'heavy' ? 0.75 : 1;
+        mox.vel.copy(f).multiplyScalar((bowl ? 15 : 13) * power).add(new THREE.Vector3(this.vel.x * 0.5, bowl ? 1 : 6 * power, this.vel.z * 0.5));
+        this.throwT = 0.4; this.g.audio.tone(400, 200, 0.15, 'triangle', 0.15);
+        this.combo.add(bowl ? 'Bowl' : 'Throw', 40, 0.5);
+      }
+      return;
+    }
+    const d = mox.pos.distanceTo(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)));
+    if (mox.state !== 'ridden' && d < 1.7 && inp.pressed('grab', 0.1) && !this.g.wantsInteract) {
+      inp.consume('grab');
+      this.carrying = true; mox.state = 'carried'; mox.vel.set(0, 0, 0);
+      this.g.audio.chirp(1.1); mox.setMood('happy', 1);
+    } else if (mox.state !== 'ridden' && d > 1.7 && inp.heldFor('grab') > 0.45 && !this.g.wantsInteract) {
+      // recall: Moxie zooms back
+      mox.state = 'follow';
+      const to = this.pos.clone().sub(mox.pos); to.y = 0; const len = to.length();
+      if (len > 1) { mox.vel.x = to.x / len * Math.min(22, len * 3); mox.vel.z = to.z / len * Math.min(22, len * 3); mox.vel.y = 6; }
+    }
+    // kicking Moxie by running into it
+    if (mox.state === 'follow' || mox.state === 'rest' || mox.state === 'thrown') {
+      const hs = this.speedH;
+      const dx = mox.pos.x - this.pos.x, dz = mox.pos.z - this.pos.z, dd = Math.hypot(dx, dz);
+      if (dd < mox.radius + 0.4 && Math.abs(mox.pos.y - mox.radius - this.pos.y) < 0.8 && hs > 3 && mox.form !== 'heavy') {
+        mox.vel.x = dx / dd * hs * 1.4; mox.vel.z = dz / dd * hs * 1.4; mox.vel.y = 4; mox.state = 'thrown';
+        this.g.audio.bounce(mox.form, 5); mox.setMood('wow', 0.5);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- board
+  updateBoard(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    const hs = this.speedH;
+    if (this.state === 'ground' || this.state === 'manual') {
+      const n = this.normal;
+      // steering: carve the velocity with the board heading
+      if (wl > 0.2) {
+        const want = Math.atan2(w.x, w.z);
+        const diff = wrapAngle(want - this.yaw);
+        if (Math.abs(diff) > 2.5 && hs > 2) {
+          // pulling back: powerslide brake
+          const k = Math.max(0, hs - 11 * dt); this.vel.x *= k / hs; this.vel.z *= k / hs;
+          if (Math.random() < 0.5) this.g.fx.sparks(this.pos, this.vel.clone().normalize(), 1);
+          this.braking = true;
+        } else {
+          this.braking = false;
+          const rate = lerp(4.2, 2.6, clamp(hs / 16, 0, 1));
+          this.yaw += clamp(diff, -rate * dt, rate * dt);
+        }
+      } else this.braking = false;
+      // velocity follows the board (with a bit of slip)
+      const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      const along = this.vel.x * f.x + this.vel.z * f.z;
+      const sp = Math.abs(along) > 0.5 || hs < 0.5 ? along : hs;
+      const dirSign = sp >= 0 ? 1 : -1;
+      const tx = f.x * Math.abs(sp) * dirSign, tz = f.z * Math.abs(sp) * dirSign;
+      const grip = 1 - Math.exp(-10 * dt);
+      this.vel.x = lerp(this.vel.x, tx, grip); this.vel.z = lerp(this.vel.z, tz, grip);
+      // pushing
+      const pushing = (wl > 0.3 && !this.braking) || inp.held.sprint;
+      const cruise = inp.held.sprint ? 13 : 10;
+      if (pushing && this.state !== 'manual' && Math.abs(along) < cruise) {
+        const a = (inp.held.sprint ? 13 : 9) * dt;
+        this.vel.x += f.x * a * (dirSign); this.vel.z += f.z * a * (dirSign);
+        this.pushPhase += dt * 9; this.pushing = 1;
+      } else this.pushing = Math.max(0, (this.pushing || 0) - dt * 3);
+      // rolling resistance + slopes
+      const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
+      this.applySlope(dt, 1.0);
+      // fakie: if rolling backwards fast, flip heading (switch stance)
+      if (along < -2 && wl < 0.2) { this.yaw = wrapAngle(this.yaw + Math.PI); }
+      // manual
+      if (this.state === 'ground' && inp.take('manual', 0.12)) this.startManual();
+      if (this.state === 'manual') this.updateManual(dt);
+      // ollie
+      if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
+        this.ollie(9.2);
+        return;
+      }
+    } else { // air
+      this.airControl(dt, 5, 0);
+      this.updateAirTricks(dt);
+    }
+  }
+
+  ollie(power) {
+    const n = this.normal;
+    const pop = power;
+    if (n.y < 0.95) { this.vel.addScaledVector(n, pop * 0.55); this.vel.y += pop * 0.5; }
+    else this.vel.y = Math.max(this.vel.y, 0) + pop;
+    if (this.state === 'manual') this.endManual();
+    this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0;
+    this.combo.add('Ollie', 40, 0);
+    this.g.audio.ollie(); this.kip.squash.kick(6); this.mox.squash.kick(3);
+    this.g.fx.dust(this.pos, 4);
+  }
+
+  airControl(dt, acc, maxBoost) {
+    const w = this.wish();
+    // spins: stick left/right rotates the body; trajectory unchanged
+    const m = this.input.move;
+    if (Math.abs(m.x) > 0.3 && this.mode === 'board') {
+      const r = -m.x * 7.5 * dt;
+      this.yaw += r; this.spinAcc += r;
+    }
+    // drift
+    if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
+      this.vel.x += w.x * acc * dt; this.vel.z += w.z * acc * dt;
+    }
+    if (this.vertAir) {
+      // vert assist: carry the rider back into the ramp, turning to face down it
+      this.yaw = dampAngle(this.yaw, this.vertYaw + this.spinAccExtra(), 5, dt);
+    }
+  }
+  spinAccExtra() { return 0; }
+
+  updateAirTricks(dt) {
+    const inp = this.input;
+    // flip tricks
+    if (this.flip) {
+      this.flip.t += dt / this.flip.dur;
+      if (this.flip.t >= 1) { this.flip = null; }
+    }
+    if (!this.flip && inp.take('trick', 0.12)) {
+      const dir = this.stickDir(); const F = FLIPS[dir];
+      let name = F.name;
+      if (this.flipsThisAir > 0) name = (this.flipsThisAir === 1 ? 'Double ' : 'Triple ') + name;
+      this.flip = { t: 0, dur: 0.42, F };
+      this.flipsThisAir++;
+      this.combo.add(name, F.pts * (1 + this.flipsThisAir * 0.3));
+      this.g.audio.flip(); this.mox.setMood('wow', 0.5);
+    }
+    // grabs
+    if (inp.held.grab && !this.flip) {
+      if (!this.grabbing) {
+        const dir = this.stickDir();
+        this.grabbing = GRABS[dir]; this.grabT = 0;
+        this.combo.add(this.grabbing, 200);
+        this.grabSide = dir === 'left' ? 1 : dir === 'right' ? -1 : 0;
+        this.g.audio.trick();
+      }
+      this.grabT += dt;
+      this.combo.flow(this.grabbing, 380, dt);
+    } else if (this.grabbing) this.grabbing = null;
+  }
+
+  // ---------------------------------------------------------------- manual
+  startManual() {
+    if (this.mode !== 'board') return;
+    this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0;
+    this.manualNose = this.input.move.y < -0.5;
+    this.combo.add(this.manualNose ? 'Nose Manual' : 'Manual', 100);
+    this.g.audio.trick();
+  }
+  updateManual(dt) {
+    const m = this.input.move;
+    const t = this.combo.counts[this.manualNose ? 'Nose Manual' : 'Manual'] || 1;
+    this.balVel += (this.balance * 1.6 + (Math.random() - 0.5) * 1.2 * (0.6 + t * 0.25)) * dt;
+    this.balVel += m.y * 3.4 * dt * (this.manualNose ? -1 : 1);
+    this.balVel *= Math.exp(-0.8 * dt);
+    this.balance += this.balVel * dt;
+    this.combo.flow(this.manualNose ? 'Nose Manual' : 'Manual', 150, dt);
+    if (Math.abs(this.balance) > 1) this.doBail('Slammed the manual');
+    if (this.speedH < 1.2) this.endManual();
+  }
+  endManual() { if (this.state === 'manual') this.state = 'ground'; }
+
+  // ---------------------------------------------------------------- rubber
+  updateRubber(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    if (this.state === 'ground') {
+      // rolling on the ball
+      const max = 9.5;
+      this.vel.x = approach(this.vel.x, w.x * max, 20 * dt); this.vel.z = approach(this.vel.z, w.z * max, 20 * dt);
+      this.applySlope(dt, 0.8);
+      if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), 10, dt);
+      if (inp.take('jump', 0.15) || this.coyote > 0 && inp.take('jump', 0.15)) {
+        this.vel.y = 12; this.state = 'air'; this.jumpHeld = true; this.g.audio.bounce('rubber', 10); this.mox.squash.kick(-6);
+      }
+    } else {
+      const hs = this.speedH, max = Math.max(9, hs);
+      this.vel.x = approach(this.vel.x, w.x * max, 16 * dt * (wl > 0.1 ? 1 : 0.2));
+      this.vel.z = approach(this.vel.z, w.z * max, 16 * dt * (wl > 0.1 ? 1 : 0.2));
+      if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), 6, dt);
+      if (inp.take('grind', 0.1) && this.vel.y > -18) { this.vel.y = -22; this.combo.add('Dive', 80, 0.5); this.g.audio.tone(900, 300, 0.2, 'sine', 0.1); }
+      if (inp.take('trick', 0.1)) { this.spinT = 0.45; this.combo.add('Spin Bounce', 120); this.g.audio.flip(); }
+    }
+    if (this.spinT > 0) this.spinT -= dt;
+  }
+
+  // ---------------------------------------------------------------- heavy
+  updateHeavy(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    if (this.state === 'ground') {
+      const hs = this.speedH;
+      // heavy: slow to start, hard to stop
+      const max = Math.max(8.5, hs);
+      const acc = wl > 0.1 ? 11 : 2.5;
+      this.vel.x = approach(this.vel.x, w.x * max, acc * dt); this.vel.z = approach(this.vel.z, w.z * max, acc * dt);
+      const fr = Math.exp(-0.25 * dt); this.vel.x *= fr; this.vel.z *= fr;
+      this.applySlope(dt, 1.5);
+      if (hs > 0.5) this.yaw = dampAngle(this.yaw, Math.atan2(this.vel.x, this.vel.z), 6, dt);
+      if (inp.take('jump', 0.15)) { this.vel.y = 7.4; this.state = 'air'; this.jumpHeld = true; this.g.audio.land(2); }
+      if (hs > 9) this.combo.flow('Juggernaut', 60, dt);
+    } else {
+      this.vel.x += w.x * 6 * dt; this.vel.z += w.z * 6 * dt;
+      if (inp.take('grind', 0.12) && !this.pounding) {
+        this.pounding = 1; this.vel.y = -34; this.vel.x *= 0.3; this.vel.z *= 0.3;
+        this.g.audio.tone(200, 60, 0.3, 'sawtooth', 0.12);
+      }
+      if (inp.take('trick', 0.1)) { this.spinT = 0.45; }
+    }
+    if (this.spinT > 0) this.spinT -= dt;
+  }
+
+  // ---------------------------------------------------------------- shared physics
+  applySlope(dt, k) {
+    const n = this.normal;
+    if (n.y > 0.995) return;
+    const g = -26 * k;
+    // gravity tangent to the surface
+    const gx = -n.x * n.y * g, gy = g - n.y * n.y * g, gz = -n.z * n.y * g;
+    this.vel.x += gx * dt; this.vel.z += gz * dt; this.vel.y += gy * dt;
+  }
+
+  gravity() {
+    const m = this.mode;
+    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : 32;
+    if (this.vel.y > 0 && this.jumpHeld && this.input.held.jump) g *= 0.62;
+    else if (this.vel.y < 0 && m === 'foot') g *= 1.18;
+    if (!this.input.held.jump) this.jumpHeld = false;
+    return g;
+  }
+
+  integrate(dt) {
+    const c = this.cfg;
+    const wasGround = this.grounded;
+    if (!wasGround) {
+      this.vel.y -= this.gravity() * dt;
+      if (this.vel.y < -40) this.vel.y = -40;
+      this.airT += dt; this.coyote -= dt;
+      this.peakY = Math.max(this.peakY, this.pos.y);
+    } else {
+      // stick to slopes: velocity lives in the ground plane
+      const vn = this.vel.dot(this.normal);
+      this.vel.addScaledVector(this.normal, -vn);
+    }
+    const prevY = this.pos.y;
+    this.pos.addScaledVector(this.vel, dt);
+    // walls
+    const hitV = this.vel.clone();
+    const hits = this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    if (hits) this.onWall(dt, hitV);
+    // ground
+    const reach = wasGround ? c.step + 0.05 : Math.max(0.05, prevY - this.pos.y + 0.05);
+    const gi = this.g.world.ground(this.pos.x, this.pos.z, this.pos.y + reach, this.ground);
+    if (wasGround) {
+      const drop = this.pos.y - gi.y;
+      const snap = 0.3 + this.speedH * dt * 1.2;
+      const away = this.vel.dot(gi.normal);
+      const launch = this.vel.y > 1.0 && away > (this.mode === 'foot' ? 3.5 : 1.5);
+      if (drop <= snap && drop >= -c.step - 0.05 && !launch) {
+        this.pos.y = gi.y;
+        if (!gi.normal.equals(this.normal)) {
+          // transition between surfaces: keep speed through concave bends (skating!)
+          const sp = this.vel.length();
+          this.normal.copy(gi.normal);
+          const vn2 = this.vel.dot(this.normal);
+          if (vn2 < 0) { this.vel.addScaledVector(this.normal, -vn2); if (this.mode !== 'foot') this.vel.setLength(sp); }
+        }
+        if (gi.col && gi.col.vel.lengthSq() > 0) this.pos.addScaledVector(gi.col.vel, dt);
+        this.groundCol = gi.col;
+        this.onGroundFrame(dt);
+      } else {
+        this.leaveGround();
+      }
+    } else if (this.vel.y <= 0.5 && this.pos.y <= gi.y + 0.02 && prevY >= gi.y - 0.6) {
+      this.pos.y = gi.y;
+      this.normal.copy(gi.normal);
+      this.groundCol = gi.col;
+      this.land(gi);
+    }
+  }
+
+  leaveGround() {
+    if (this.state === 'manual') this.endManual();
+    const wasSteep = this.normal.y < 0.45;
+    this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y;
+    this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
+    this.vertAir = false;
+    if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && this.mode !== 'foot') {
+      // vert launch: send the rider straight up so they come back into the ramp
+      const up = this.groundCol.upDir(new THREE.Vector3());
+      const along = this.vel.x * up.x + this.vel.z * up.z;
+      this.vel.y += Math.max(0, along) * 0.8;
+      this.vel.x -= up.x * (along + 0.6); this.vel.z -= up.z * (along + 0.6);
+      this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z);
+      this.combo.add('Vert Air', 150);
+    }
+    this.normal.set(0, 1, 0);
+  }
+
+  onGroundFrame(dt) {
+    const hs = this.speedH;
+    if (this.state === 'air') this.state = 'ground';
+    this.coyote = 0.12; this.doubleJumped = false;
+    if (this.mode === 'foot' && hs > 1) {
+      this.stepT -= dt * hs * 0.32;
+      if (this.stepT <= 0) { this.stepT = 1; this.g.audio.footstep(); }
+    }
+    // landing on a pressure plate etc. is read by entities from groundCol
+  }
+
+  land(gi) {
+    const impact = -this.vel.y;
+    const fall = this.peakY - this.pos.y;
+    const air = this.airT;
+    const mode = this.mode;
+    // rubber: bounce instead of landing
+    if (mode === 'rubber') {
+      const buffered = this.input.pressed('jump', 0.2) || this.input.held.jump;
+      if (impact > 3.2 || buffered) {
+        let vy = impact * 0.8;
+        if (buffered) { this.input.consume('jump'); vy = Math.max(vy * 1.18, 16.5); this.combo.add('Super Boing', 180); }
+        else if (vy > 6) this.combo.add('Boing', 70, 0.3);
+        vy = Math.min(vy, 23);
+        this.vel.y = vy; this.state = 'air'; this.airT = 0; this.peakY = this.pos.y;
+        this.mox.squash.kick(-Math.min(9, impact * 0.6)); this.kip.squash.kick(-3);
+        this.g.audio.bounce('rubber', impact); this.g.fx.dust(this.pos, 5, 0xff8ab8);
+        this.bounceCount++;
+        this.g.entities?.impact(this.pos, 'bounce', 1.0, impact);
+        if (this.normal.y < 0.95) { this.vel.addScaledVector(this.normal, impact * 0.3); }
+        this.normal.set(0, 1, 0);
+        return;
+      }
+    }
+    this.bounceCount = 0;
+    this.state = 'ground'; this.coyote = 0.12; this.doubleJumped = false;
+    this.kip.squash.kick(-Math.min(7, impact * 0.45));
+    this.g.audio.land(clamp(impact / 8, 0.3, 2));
+    if (impact > 9) this.g.fx.dust(this.pos, 8);
+    // ground pound / heavy slam
+    if (this.pounding !== 0 && mode === 'foot') {
+      this.pounding = 0;
+      this.g.entities?.impact(this.pos, 'pound', 2.4, impact);
+      this.g.fx.ring(this.pos, 0xffffff, 3); this.g.fx.addShake(0.35); this.g.audio.smash();
+      this.combo.add('Ground Pound', 120);
+    }
+    if (mode === 'heavy') {
+      const hard = this.pounding || impact > 14;
+      this.pounding = 0;
+      if (hard) {
+        this.g.entities?.impact(this.pos, 'meteor', 3.2, impact);
+        this.g.fx.ring(this.pos, 0xd0702a, 4.5); this.g.fx.addShake(0.8); this.g.audio.bounce('heavy');
+        this.g.fx.dust(this.pos, 14, 0x9a8a78);
+        this.combo.add('Meteor', 250);
+      } else if (impact > 6) { this.g.fx.addShake(0.2); this.g.audio.bounce('heavy'); }
+    }
+    // board landing quality
+    if (mode === 'board') {
+      if (this.flip && this.flip.t < 0.78) { this.doBail('Didn\'t finish the flip'); return; }
+      this.flip = null;
+      if (this.grabbing) { this.doBail('Still grabbing!'); this.grabbing = null; return; }
+      const hs = this.speedH;
+      if (hs > 2.5) {
+        const vyaw = Math.atan2(this.vel.x, this.vel.z);
+        const diff = Math.abs(wrapAngle(vyaw - this.yaw));
+        if (diff > 1.15 && diff < 2.0) { this.doBail('Landed sideways'); return; }
+        if (diff >= 2.0) { this.yaw = vyaw; this.combo.add('Fakie', 50, 0); }
+        else this.yaw = vyaw;
+      }
+      // spins
+      const spins = Math.floor((Math.abs(this.spinAcc) + 0.5) / Math.PI);
+      if (spins >= 1 && !this.vertAir) this.combo.add(`${spins * 180} Spin`, 160 * spins);
+      if (this.vertAir && spins >= 2) this.combo.add(`${(spins - 1) * 180} Vert Spin`, 200 * spins);
+      if (air > 1.3) this.combo.add('Big Air', Math.round(air * 120));
+      if (this.combo.active && this.combo.list.length > 1) { this.combo.add('Clean Landing', 50, 0); }
+      // buffered manual catch
+      if (this.input.pressed('manual', 0.3)) { this.input.consume('manual'); this.startManual(); }
+      this.g.audio.ollie();
+      this.mox.squash.kick(-3);
+    }
+    if (mode === 'foot' && fall > 6) this.g.fx.dust(this.pos, 10);
+    this.vertAir = false; this.spinAcc = 0; this.flipsThisAir = 0;
+    if (this.state === 'ground' && this.input.pressed('jump', 0.15) && mode !== 'rubber') {
+      // buffered jump on landing
+    }
+  }
+
+  onWall(dt, v) {
+    const n = this.hit.normal, col = this.hit.col;
+    const hs = Math.hypot(v.x, v.z);
+    const into = -(v.x * n.x + v.z * n.z);
+    this.lastWallCol = col;
+    this.g.entities?.wallHit(col, this, into);
+    if (this.mode === 'rubber' && into > 3) {
+      // ricochet
+      this.vel.x = v.x + n.x * into * 1.85; this.vel.z = v.z + n.z * into * 1.85;
+      if (this.state === 'air') this.vel.y = Math.max(this.vel.y, 5);
+      this.combo.add('Ricochet', 140); this.g.audio.bounce('rubber', into); this.mox.squash.kick(-5);
+      this.yaw = Math.atan2(this.vel.x, this.vel.z);
+      return;
+    }
+    if (this.mode === 'heavy' && into > 6) {
+      this.g.fx.addShake(0.3); this.g.audio.bounce('heavy', into);
+    }
+    if (this.state !== 'air') return;
+    const inp = this.input;
+    // wallride (board)
+    if (this.mode === 'board' && this.wallCD <= 0 && hs > 4 && (inp.held.grind || inp.pressed('grind', 0.25)) && !col?.tags.noWallride) {
+      inp.consume('grind');
+      this.state = 'wallride'; this.wallN.copy(n); this.wallT = 0;
+      const along = new THREE.Vector3(v.x, 0, v.z); along.addScaledVector(n, -along.dot(n));
+      if (along.lengthSq() < 0.5) along.set(-n.z, 0, n.x);
+      this.wallDir = along.normalize(); this.wallSpeed = Math.max(hs * 0.95, 7);
+      this.vel.y = Math.max(this.vel.y, 3.5);
+      this.combo.add('Wallride', 200); this.g.audio.noise(0.3, 1000, 0.2, 'bandpass');
+      this.flip = null; this.grabbing = null;
+      return;
+    }
+    if (this.mode === 'foot') {
+      // ledge grab
+      const top = this.hit.top;
+      if (this.vel.y < 2 && !this.carrying && top - this.pos.y > 0.9 && top - this.pos.y < 2.1 && col && col.type !== 'ramp') {
+        const above = this.g.world.ground(this.pos.x - n.x * 0.5, this.pos.z - n.z * 0.5, top + 0.05, this.ground).y;
+        if (Math.abs(above - top) < 0.05) {
+          this.state = 'hang'; this.hangTop = top; this.wallN.copy(n); this.vel.set(0, 0, 0);
+          this.pos.y = top - 1.5; this.yaw = Math.atan2(-n.x, -n.z);
+          this.g.audio.tone(300, 400, 0.08, 'triangle', 0.1);
+          return;
+        }
+      }
+      // wall jump
+      if (inp.take('jump', 0.12) && this.wallCD <= 0) {
+        this.vel.set(n.x * 7.5, 10, n.z * 7.5); this.yaw = Math.atan2(n.x, n.z); this.wallCD = 0.2; this.doubleJumped = false;
+        this.combo.add('Wall Jump', 150); this.g.audio.jump(); this.kip.squash.kick(5); this.g.fx.dust(this.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), 5);
+        return;
+      }
+      if (this.vel.y < -4 && into > 0.5) this.vel.y = Math.max(this.vel.y, -5); // wall slide
+    }
+  }
+
+  // ---------------------------------------------------------------- grind
+  checkGrind() {
+    const inp = this.input;
+    const want = inp.pressed('grind', 0.3) || inp.held.grind;
+    if (!want) return;
+    if (this.state !== 'air' && this.mode !== 'foot' && this.mode !== 'board') return;
+    if (this.pounding) return;
+    const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
+    const probe = this.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
+    const rail = this.g.world.nearestRail(probe, 1.0, near, (r) => !(r === this.lastRail && this.railCD > 0));
+    if (!rail) return;
+    const dy = this.pos.y - near.point.y;
+    if (dy < -0.6 || dy > 1.6) return;
+    if (this.state === 'air' && this.vel.y > 4 && dy < 0) return; // still rising through it
+    if (this.grounded && dy < -0.3) return;
+    inp.consume('grind');
+    if (this.mode !== 'board') { this.setMode('board'); this.combo.add('Snap-On', 120); }
+    this.startGrind(rail, near);
+  }
+
+  startGrind(rail, near) {
+    const seg = near.seg;
+    const t = seg.dir;
+    const along = this.vel.dot(t);
+    this.rail = rail; this.railS = near.s;
+    this.railDir = along >= 0 ? 1 : -1;
+    if (Math.abs(along) < 1 && rail.loop === false) this.railDir = (Math.sin(this.yaw) * t.x + Math.cos(this.yaw) * t.z) >= 0 ? 1 : -1;
+    this.railSpeed = Math.max(Math.abs(along), Math.min(this.speedH, 9), 6);
+    // pick a grind by approach angle and stick
+    const headingDiff = Math.abs(wrapAngle(Math.atan2(this.vel.x, this.vel.z) - Math.atan2(t.x * this.railDir, t.z * this.railDir)));
+    const dir = this.stickDir();
+    this.grindType = headingDiff > 0.7 && headingDiff < 2.4 ? 1 : dir === 'fwd' ? 2 : dir === 'back' ? 4 : dir === 'left' ? 3 : dir === 'right' ? 5 : 0;
+    this.state = 'grind'; this.grindT = 0; this.balance = (Math.random() - 0.5) * 0.3; this.balVel = 0;
+    this.flip = null; this.grabbing = null; this.vertAir = false;
+    this.combo.add(GRINDS[this.grindType], 150);
+    this.g.audio.noise(0.12, 3000, 0.3, 'bandpass', 0, 3);
+    this.kip.squash.kick(-3);
+    if (rail.ref?.onGrind) rail.ref.onGrind(this);
+  }
+
+  updateGrind(dt) {
+    const inp = this.input, r = this.rail;
+    if (!r || !r.enabled) { this.state = 'air'; return; }
+    this.lastRail = r; this.railCD = 0.4;
+    this.grindT += dt;
+    const sg = r.segAt(this.railS);
+    const t = sg.dir.clone().multiplyScalar(this.railDir);
+    this.railSpeed += -26 * t.y * dt * 0.85;
+    this.railSpeed = clamp(this.railSpeed - 0.6 * dt, 2.5, 24);
+    if (this.railSpeed <= 2.6 && t.y > 0.05) { this.railDir *= -1; }
+    this.railS += this.railDir * this.railSpeed * dt;
+    // balance
+    const diff = 0.5 + Math.min(2.5, this.grindT * 0.25) + (this.combo.counts[GRINDS[this.grindType]] || 1) * 0.15;
+    this.balVel += (this.balance * 1.4 + (Math.random() - 0.5) * 1.6 * diff) * dt;
+    this.balVel += this.input.move.x * 4.2 * dt * -1;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    // grind type switch for variety
+    if (inp.take('trick', 0.1)) {
+      this.grindType = (this.grindType + 1 + Math.floor(Math.random() * 3)) % GRINDS.length;
+      this.combo.add(GRINDS[this.grindType], 150); this.g.audio.trick(); this.kip.squash.kick(3);
+    }
+    this.combo.flow(GRINDS[this.grindType], 160, dt);
+    const p = r.pointAt(this.railS, new THREE.Vector3());
+    this.pos.set(p.x, p.y + 0.02, p.z);
+    this.vel.copy(t).multiplyScalar(this.railSpeed);
+    this.yaw = Math.atan2(t.x, t.z);
+    if (Math.random() < 0.6) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.08, 0)), t, 1);
+    if (r.ref?.onGrindTick) r.ref.onGrindTick(this, dt);
+    // exits
+    const end = !r.loop && (this.railS < 0 || this.railS > r.length);
+    if (Math.abs(this.balance) > 1) {
+      this.doBail('Lost balance');
+      return;
+    }
+    if (inp.take('jump', 0.14)) {
+      const m = this.input.move;
+      this.state = 'air'; this.vel.y = 8.8; this.jumpHeld = true; this.airT = 0; this.peakY = this.pos.y;
+      // hop to the side if the stick says so
+      const side = new THREE.Vector3(-t.z, 0, t.x);
+      const camR = this.g.camRig.right();
+      const s = Math.sign(side.dot(camR)) * m.x;
+      this.vel.addScaledVector(side, s * 4);
+      this.flipsThisAir = 0; this.spinAcc = 0;
+      this.g.audio.ollie(); this.kip.squash.kick(5);
+      this.combo.add('Ollie', 40, 0);
+      this.wallCD = 0.1;
+      this.input.consume('grind');
+      this.grindExitT = 0.25;
+      return;
+    }
+    if (end) {
+      this.state = 'air'; this.vel.y = Math.max(this.vel.y, 2.5); this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0; this.spinAcc = 0;
+      this.input.consume('grind');
+    }
+  }
+
+  // ---------------------------------------------------------------- wallride
+  updateWallride(dt) {
+    const inp = this.input;
+    this.wallT += dt;
+    this.vel.x = this.wallDir.x * this.wallSpeed; this.vel.z = this.wallDir.z * this.wallSpeed;
+    this.vel.y -= 9 * dt;
+    this.yaw = Math.atan2(this.wallDir.x, this.wallDir.z);
+    this.combo.flow('Wallride', 220, dt);
+    this.pos.addScaledVector(this.vel, dt);
+    // stay pressed against the wall
+    this.pos.addScaledVector(this.wallN, -0.06);
+    const c = this.cfg;
+    const hits = this.g.world.collide(this.pos, new THREE.Vector3(), c.r, c.h, c.step, this.hit);
+    const gi = this.g.world.ground(this.pos.x, this.pos.z, this.pos.y + 0.05, this.ground);
+    if (Math.random() < 0.5) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), this.wallDir, 1);
+    if (inp.take('jump', 0.14)) {
+      this.state = 'air'; this.vel.set(this.wallDir.x * this.wallSpeed + this.wallN.x * 6, 9.5, this.wallDir.z * this.wallSpeed + this.wallN.z * 6);
+      this.yaw = Math.atan2(this.vel.x, this.vel.z); this.wallCD = 0.35; this.jumpHeld = true;
+      this.combo.add('Wallie', 250); this.g.audio.ollie(); this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0;
+      return;
+    }
+    if (!hits || this.wallT > 1.25 || this.pos.y <= gi.y + 0.05) {
+      this.state = 'air'; this.wallCD = 0.35; this.pos.addScaledVector(this.wallN, 0.1);
+      if (this.pos.y <= gi.y + 0.05) { this.pos.y = gi.y; this.land(gi); }
+    } else this.wallN.copy(this.hit.normal);
+  }
+
+  // ---------------------------------------------------------------- ledge hang
+  updateHang(dt) {
+    const inp = this.input;
+    this.vel.set(0, 0, 0);
+    if (inp.take('jump', 0.14)) {
+      // climb up and over
+      this.pos.y = this.hangTop; this.pos.addScaledVector(this.wallN, -0.7);
+      this.vel.set(-this.wallN.x * 2, 4, -this.wallN.z * 2);
+      this.state = 'air'; this.kip.squash.kick(5); this.g.audio.jump();
+      this.combo.add('Ledge Climb', 80, 0.5);
+      return;
+    }
+    if (inp.take('grind', 0.14) || this.input.move.y > 0.7) {
+      this.state = 'air'; this.pos.addScaledVector(this.wallN, 0.3); this.wallCD = 0.4;
+    }
+    this.combo.hold();
+  }
+
+  // ---------------------------------------------------------------- bail
+  doBail(reason) {
+    this.state = 'bail'; this.bailT = 1.1; this.flip = null; this.grabbing = null;
+    this.combo.fail();
+    this.g.audio.bail(); this.g.fx.addShake(0.4); this.g.fx.dust(this.pos, 10);
+    this.g.hud?.toast(reason || 'Bail!', 'bad');
+    this.mox.setMood('dizzy', 1.2);
+  }
+  updateBail(dt) {
+    this.bailT -= dt;
+    this.vel.y -= 26 * dt;
+    const f = Math.exp(-3 * dt); this.vel.x *= f; this.vel.z *= f;
+    this.pos.addScaledVector(this.vel, dt);
+    const c = this.cfg;
+    this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    const gi = this.g.world.ground(this.pos.x, this.pos.z, this.pos.y + 0.4, this.ground);
+    if (this.pos.y <= gi.y) { this.pos.y = gi.y; this.vel.y = 0; this.normal.copy(gi.normal); }
+    if (this.bailT <= 0) {
+      this.state = this.pos.y <= gi.y + 0.05 ? 'ground' : 'air';
+      this.invuln = 0.5;
+    }
+  }
+
+  // ---------------------------------------------------------------- attacks (read by entities)
+  attack() {
+    const hs = this.speedH;
+    if (this.state === 'bail') return null;
+    if (this.spinT > 0) return { kind: 'spin', r: this.mode === 'foot' ? 1.5 : 1.9, power: 1 };
+    if (this.mode === 'heavy') return hs > 4 || this.vel.y < -8 ? { kind: 'heavy', r: 1.4, power: 3 } : null;
+    if (this.state === 'slide') return { kind: 'slide', r: 1.1, power: 1 };
+    if (this.mode === 'board' && hs > 9 && this.grounded) return { kind: 'board', r: 1.0, power: 1 };
+    if (this.state === 'grind') return { kind: 'grind', r: 1.0, power: 1 };
+    if (this.pounding) return { kind: 'pound', r: 1.2, power: 2 };
+    return null;
+  }
+
+  // ---------------------------------------------------------------- visuals
+  animate(dt) {
+    const k = this.kip, mox = this.mox;
+    const mode = this.mode, st = this.state;
+    const c = this.cfg;
+    let ride = c.ride;
+    if (mode === 'rubber') ride = mox.radius * 2 * (0.75 + 0.25 * Math.min(1.3, mox.squash.x));
+    this.rideHeight = damp(this.rideHeight, ride, 20, dt);
+    k.root.position.copy(this.pos); k.root.position.y += this.rideHeight;
+    // orientation: tilt with the ground on boards
+    const up = (mode === 'board' && st !== 'air') ? this.normal : UP;
+    const qUp = new THREE.Quaternion().setFromUnitVectors(UP, up);
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(UP, this.yaw);
+    const target = qUp.multiply(qYaw);
+    k.root.quaternion.slerp(target, 1 - Math.exp(-18 * dt));
+    if (st === 'hang') k.root.position.addScaledVector(this.wallN, 0.25);
+    // invulnerability flicker
+    k.root.visible = !(this.invuln > 0 && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
+    const hs = this.speedH;
+    k.ctx.speed = hs; k.ctx.vy = this.vel.y;
+    this.runPhase += dt * (hs * 1.45 + 0.01);
+    k.ctx.phase = this.runPhase;
+    k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? 0.35 : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
+    k.ctx.push = this.pushing || 0; k.ctx.pushPhase = this.pushPhase;
+    k.ctx.balance = this.balance; k.ctx.nose = this.manualNose;
+    k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
+    k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);
+    this.rollPhase += dt * hs * 2.2; k.ctx.rollPhase = this.rollPhase;
+    let clip = 'idle';
+    if (st === 'bail') clip = 'bail';
+    else if (st === 'hang') clip = 'hang';
+    else if (mode === 'foot') {
+      if (this.carrying) clip = 'carry';
+      else if (this.throwT > 0) clip = 'throw';
+      else if (st === 'slide') clip = 'slide';
+      else if (this.spinT > 0) clip = 'spin';
+      else if (this.pounding) clip = 'pound';
+      else if (st === 'air') clip = this.vel.y > 0 ? 'jump' : 'fall';
+      else if (hs > 0.6) clip = 'run';
+      else if (this.g.celebrateT > 0) clip = 'celebrate';
+      else if (this.g.talking) clip = 'talk';
+    } else if (mode === 'board') {
+      clip = st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+    } else if (mode === 'rubber') clip = 'rubber';
+    else clip = 'heavy';
+    k.play(clip, clip === 'bail' ? 0.05 : 0.12);
+    k.ctx.side = st === 'wallride' ? 1 : 0;
+    // body rotations: flips, spins, leans
+    let flipX = 0, spinY = 0, rollZ = 0;
+    if (mode === 'foot' && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }
+    if (this.spinT > 0) spinY = (1 - this.spinT / 0.45) * Math.PI * 4;
+    if (mode === 'board' && st === 'ground') rollZ = clamp(-this.turnRate * 0.06, -0.35, 0.35);
+    k.flipX = flipX; k.spinY = spinY; k.rollZ = damp(k.rollZ, rollZ, 10, dt);
+    // turn rate for lean
+    const yawPrev = this._yawPrev ?? this.yaw;
+    this.turnRate = damp(this.turnRate || 0, wrapAngle(this.yaw - yawPrev) / Math.max(dt, 1e-3) * Math.min(1, hs / 6), 8, dt);
+    this._yawPrev = this.yaw;
+    k.tuck = damp(k.tuck, this.flip ? 1 : 0, 16, dt);
+    k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0;
+    k.update(dt, this.vel);
+    // Moxie placement while ridden / carried
+    if (mox.state === 'ridden') {
+      mox.heading = this.yaw;
+      if (mode === 'board') {
+        mox.pos.copy(this.pos).addScaledVector(up, 0.11);
+        // trick rotations on the deck
+        let roll = 0, yawT = 0, pitch = 0;
+        if (this.flip) {
+          const t = this.flip.t, F = this.flip.F;
+          roll = F.roll * t * Math.PI * 2; yawT = F.yaw * t * Math.PI; pitch = (F.pitch || 0) * t * Math.PI;
+        }
+        const q = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.yaw + yawT));
+        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + (this.state === 'manual' ? (this.manualNose ? 0.25 : -0.25) : 0), 0, roll)));
+        if (this.state === 'grind' && (this.grindType === 1 || this.grindType === 3)) q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 * (this.grindType === 1 ? 1 : 0.4)));
+        if (this.state === 'wallride') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.1));
+        mox.spin.quaternion.slerp(q, this.flip ? 1 : 1 - Math.exp(-30 * dt));
+        mox.trickRot.set(pitch, 0, roll);
+        if (this.flip || this.grabbing) mox.pos.y += 0.1 + k.tuck * 0.15;
+        mox.setMood(st === 'grind' ? 'effort' : mox.mood, 0.1);
+      } else {
+        const r = mox.radius;
+        mox.pos.copy(this.pos); mox.pos.y += r * (mode === 'rubber' ? Math.min(1.3, mox.squash.x) : 1);
+        if (hs > 0.05) {
+          const axis = new THREE.Vector3(this.vel.z, 0, -this.vel.x).normalize();
+          mox.rollQ.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, hs * dt / r));
+        }
+        mox.spin.quaternion.copy(mox.rollQ);
+      }
+      mox.vel.copy(this.vel);
+    } else if (mox.state === 'carried') {
+      const hp = new THREE.Vector3(0, 1.75 + mox.radius, 0.1).applyQuaternion(k.root.quaternion).add(k.root.position);
+      mox.pos.lerp(hp, 1 - Math.exp(-30 * dt)); mox.vel.set(0, 0, 0);
+    }
+    // loops
+    const a = this.g.audio;
+    const onBoardGround = mode === 'board' && (st === 'ground' || st === 'manual');
+    a.setLoop('roll', onBoardGround ? clamp(hs / 14, 0, 1) * 0.25 : 0, 400 + hs * 60);
+    a.setLoop('grind', st === 'grind' ? 0.18 + clamp(this.railSpeed / 20, 0, 0.2) : st === 'wallride' ? 0.12 : 0, 1800 + this.railSpeed * 80);
+    a.setLoop('rollHeavy', mode === 'heavy' && st === 'ground' ? clamp(hs / 10, 0, 1) * 0.5 : 0);
+    a.setLoop('wind', st === 'air' ? clamp((Math.abs(this.vel.y) + hs) / 40, 0, 0.2) : 0);
+  }
+}

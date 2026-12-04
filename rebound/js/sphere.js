@@ -1,0 +1,259 @@
+// MOXIE — the living sphere. One mesh, one body, many physical natures.
+// The geometry morphs between ball, deck and iron forms so it never "swaps"
+// objects; physics properties change with the form.
+import * as THREE from 'three';
+import { outline, rimUniform } from './materials.js';
+import { clamp, lerp, damp, Spring } from './util.js';
+import { makeGroundInfo, makeHitInfo } from './collision.js';
+
+export const FORMS = {
+  ball:   { name: 'Ball',   r: 0.42, rest: 0.45, roll: 1.6, grav: 1.0,  mass: 1, color: 0x35d6e8, accent: 0xffffff, rough: 0.35, metal: 0.0 },
+  board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
+  rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
+  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
+};
+
+function buildGeometry() {
+  const g = new THREE.SphereGeometry(1, 40, 28);
+  g.rotateX(Math.PI / 2); // poles on the z axis so the deck runs along z
+  const p = g.attributes.position;
+  const base = [], board = [], heavy = [], col = [];
+  const accent = new THREE.Color(), main = new THREE.Color(1, 1, 1);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    base.push(x * 0.42, y * 0.42, z * 0.42);
+    const rr = Math.hypot(x, y);
+    const cx = rr > 1e-5 ? x / rr : 0, cy = rr > 1e-5 ? y / rr : 0;
+    const az = Math.abs(z);
+    const endR = Math.sqrt(Math.max(0, 1 - Math.max(0, (az - 0.72) / 0.28) ** 2));
+    const kick = 0.075 * Math.max(0, (az - 0.55) / 0.45) ** 2;
+    const sharp = Math.sign(cy) * Math.pow(Math.abs(cy), 0.35); // flatten top & bottom
+    board.push(cx * 0.17 * Math.max(endR, 0.05), sharp * 0.026 + kick, Math.sign(z) * Math.min(1, az * 1.08) * 0.5);
+    // iron ball: riveted bands
+    const lat = Math.asin(clamp(z, -1, 1)), lon = Math.atan2(y, x);
+    const band = Math.abs(Math.sin(lat * 3)) < 0.12 ? 0.035 : 0;
+    const rivet = Math.abs(Math.sin(lat * 3)) < 0.18 && Math.abs(Math.sin(lon * 6)) > 0.93 ? 0.05 : 0;
+    const hr = 0.58 * (1 + band + rivet);
+    heavy.push(x * hr, y * hr, z * hr);
+    const stripe = Math.abs(cy) < 0.22 || (rr < 0.2);
+    if (stripe) col.push(0.15, 0.12, 0.18); else col.push(1, 1, 1);
+  }
+  p.array.set(base); p.needsUpdate = true;
+  g.morphAttributes.position = [new THREE.Float32BufferAttribute(board, 3), new THREE.Float32BufferAttribute(heavy, 3)];
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  // morph normals so lighting follows the shape
+  const nrm = (arr) => {
+    const t = g.clone(); t.morphAttributes = {}; t.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); t.computeVertexNormals();
+    return t.attributes.normal;
+  };
+  g.morphAttributes.normal = [nrm(board), nrm(heavy)];
+  g.morphTargetsRelative = false;
+  return g;
+}
+
+export class Moxie {
+  constructor(scene, world, fx, audio) {
+    this.world = world; this.fx = fx; this.audio = audio;
+    this.group = new THREE.Group(); // positioned at sphere center (or board centre)
+    this.spin = new THREE.Group(); this.group.add(this.spin);
+    this.geo = buildGeometry();
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true });
+    this.mat.onBeforeCompile = (sh) => {
+      sh.uniforms.rimColor = rimUniform;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor;')
+        .replace('#include <opaque_fragment>', 'outgoingLight += rimColor * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)),0.0,1.0), 3.0) * 0.5;\n#include <opaque_fragment>');
+    };
+    this.mesh = new THREE.Mesh(this.geo, this.mat);
+    this.mesh.castShadow = true;
+    this.mesh.morphTargetInfluences = [0, 0];
+    this.spin.add(this.mesh);
+    const ol = new THREE.Mesh(this.geo, outline(0.02)); ol.morphTargetInfluences = this.mesh.morphTargetInfluences; this.mesh.add(ol);
+    // trucks & wheels for board form
+    this.trucks = new THREE.Group(); this.spin.add(this.trucks);
+    const tm = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.8, roughness: 0.3 });
+    const wm = new THREE.MeshStandardMaterial({ color: 0xfff3c4, roughness: 0.6 });
+    for (const z of [0.25, -0.25]) {
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), tm); axle.rotation.z = Math.PI / 2; axle.position.set(0, -0.07, z); this.trucks.add(axle);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), tm); base.position.set(0, -0.04, z); this.trucks.add(base);
+      for (const x of [0.12, -0.12]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), wm); w.rotation.z = Math.PI / 2; w.position.set(x, -0.07, z); this.trucks.add(w); }
+    }
+    this.trucks.scale.setScalar(0.001);
+    // face
+    this.face = new THREE.Group(); this.group.add(this.face);
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x15101c });
+    this.eyes = [];
+    for (const sx of [1, -1]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), white); e.scale.set(1, 1.25, 0.45); e.position.set(0.1 * sx, 0.06, 0);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), black); p.position.z = 0.045; p.scale.set(1, 1.2, 0.6); e.add(p);
+      this.face.add(e); this.eyes.push({ e, p });
+    }
+    this.mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), black); this.mouth.rotation.z = Math.PI; this.mouth.position.set(0, -0.06, 0);
+    this.face.add(this.mouth);
+    scene.add(this.group);
+
+    this.pos = new THREE.Vector3(2, 1, 4);
+    this.vel = new THREE.Vector3();
+    this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0 };
+    this.state = 'follow'; // follow | ridden | carried | thrown | rest
+    this.grounded = false; this.gInfo = makeGroundInfo(); this.hInfo = makeHitInfo();
+    this.squash = new Spring(260, 10, 1);
+    this.rollQ = new THREE.Quaternion();
+    this.blink = 1; this.mood = 'happy'; this.moodT = 0;
+    this.lookTarget = new THREE.Vector3();
+    this.heading = 0; // board yaw while ridden
+    this.trickRot = new THREE.Euler();
+    this.thrownBy = 0; this.airT = 0;
+    this.lastImpact = 0;
+  }
+
+  get props() { return FORMS[this.form]; }
+  get radius() { return FORMS[this.form].r; }
+
+  setForm(f, quiet) {
+    if (this.form === f) return false;
+    this.form = f;
+    if (!quiet) {
+      this.squash.kick(f === 'heavy' ? -4 : 6);
+      this.audio?.transform(f);
+      this.fx?.burst(this.pos, FORMS[f].color, 18, 4);
+      this.setMood('wow', 0.6);
+    }
+    return true;
+  }
+  setMood(m, t = 1) { this.mood = m; this.moodT = t; }
+
+  // independent physics when not ridden/carried
+  simulate(dt, player) {
+    const P = this.props, r = this.radius;
+    const g = 26 * P.grav;
+    const feet = this.pos.y - r;
+    // follow behaviour
+    if (this.state === 'follow' && player) {
+      const to = new THREE.Vector3().subVectors(player.pos, this.pos); to.y = 0;
+      const d = to.length();
+      if (d > 40) { // lost: pop back beside the player
+        this.pos.copy(player.pos).add(new THREE.Vector3(1.5, 2, 1.5)); this.vel.set(0, 0, 0);
+        this.fx?.burst(this.pos, 0x35d6e8, 12, 3);
+      } else if (d > 2.6) {
+        to.normalize();
+        const want = Math.min(14, (d - 2) * 2.5);
+        const ax = to.x * want - this.vel.x, az = to.z * want - this.vel.z;
+        const acc = this.grounded ? 22 : 8;
+        this.vel.x += clamp(ax, -acc * dt * 2, acc * dt * 2) * 0.9 * (this.form === 'heavy' ? 0.5 : 1);
+        this.vel.z += clamp(az, -acc * dt * 2, acc * dt * 2) * 0.9 * (this.form === 'heavy' ? 0.5 : 1);
+        // hop up to the player when they're above us
+        if (this.grounded && (player.pos.y - feet > 1.2 || this.blocked > 0.25)) { this.vel.y = Math.min(15, 7 + Math.max(0, player.pos.y - feet) * 2.2); this.grounded = false; this.blocked = 0; this.audio?.chirp(1.2); }
+      } else if (this.grounded) { this.vel.x *= Math.exp(-4 * dt); this.vel.z *= Math.exp(-4 * dt); }
+    }
+    this.vel.y -= g * dt;
+    this.pos.addScaledVector(this.vel, dt);
+    // walls (feet at pos.y - r)
+    const feetP = new THREE.Vector3(this.pos.x, this.pos.y - r, this.pos.z);
+    const before = this.vel.clone();
+    const hits = this.world.collide(feetP, this.vel, r * 0.9, r * 2, 0.25, this.hInfo);
+    if (hits) {
+      this.pos.x = feetP.x; this.pos.z = feetP.z; this.pos.y = feetP.y + r;
+      // bounce off walls with restitution
+      const n = this.hInfo.normal; const vn = before.x * n.x + before.z * n.z;
+      if (vn < -1) {
+        this.vel.x = before.x - n.x * vn * (1 + P.rest); this.vel.z = before.z - n.z * vn * (1 + P.rest);
+        this.onImpact(-vn, this.hInfo.col, n);
+      }
+      this.blocked = (this.blocked || 0) + dt;
+    } else this.blocked = 0;
+    // ground
+    this.world.ground(this.pos.x, this.pos.z, this.pos.y - r + 0.35, this.gInfo);
+    const gy = this.gInfo.y;
+    if (this.pos.y - r <= gy) {
+      this.pos.y = gy + r;
+      const n = this.gInfo.normal;
+      const vn = this.vel.dot(n);
+      if (vn < 0) {
+        if (vn < -2.5) {
+          this.vel.addScaledVector(n, -vn * (1 + P.rest));
+          this.squash.kick(-Math.min(8, -vn * 0.5));
+          this.onImpact(-vn, this.gInfo.col, n);
+          if (-vn > 4) this.audio?.bounce(this.form, -vn);
+        } else this.vel.addScaledVector(n, -vn);
+      }
+      this.grounded = true;
+      // slope rolling
+      const gt = new THREE.Vector3(0, -g, 0); gt.addScaledVector(n, -gt.dot(n));
+      this.vel.addScaledVector(gt, dt * 0.9);
+      const f = Math.exp(-P.roll * dt);
+      this.vel.x *= f; this.vel.z *= f;
+      if (this.state === 'thrown' && this.vel.length() < 1.2) this.state = 'rest';
+      if (this.gInfo.col && this.gInfo.col.vel) this.pos.addScaledVector(this.gInfo.col.vel, dt);
+    } else this.grounded = false;
+    if (this.pos.y < -30) { this.pos.copy(player.pos).add(new THREE.Vector3(0, 3, 0)); this.vel.set(0, 0, 0); }
+  }
+
+  onImpact(speed, col, n) {
+    this.lastImpact = speed;
+    if (this.onHit) this.onHit(speed, col, n);
+    if (speed > 6) this.setMood('dizzy', 0.8);
+  }
+
+  update(dt, player, camera) {
+    const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0 };
+    for (const k in this.formT) this.formT[k] = damp(this.formT[k], target[k], 14, dt);
+    const tb = this.formT.board, th = this.formT.heavy, tr = this.formT.rubber;
+    this.mesh.morphTargetInfluences[0] = tb;
+    this.mesh.morphTargetInfluences[1] = th;
+    const P = this.props;
+    this.mat.color.lerp(new THREE.Color(P.color), 1 - Math.exp(-10 * dt));
+    this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
+    this.mat.metalness = damp(this.mat.metalness, P.metal, 10, dt);
+    this.trucks.scale.setScalar(Math.max(0.001, tb));
+    const sc = 1 + tr * 0.24;
+    const sq = this.squash.update(dt);
+    const k = clamp(sq, 0.55, 1.6);
+    if (this.state !== 'ridden' && this.state !== 'carried') {
+      this.simulate(dt, player);
+      // rolling rotation
+      const v = this.vel; const sp = Math.hypot(v.x, v.z);
+      if (sp > 0.05 && this.grounded) {
+        const axis = new THREE.Vector3(v.z, 0, -v.x).normalize();
+        this.rollQ.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, sp * dt / this.radius));
+      }
+      this.group.position.copy(this.pos);
+      this.spin.quaternion.copy(this.rollQ);
+      this.heading = Math.atan2(v.x, v.z) || this.heading;
+    } else {
+      this.group.position.copy(this.pos);
+    }
+    this.spin.scale.set(sc / Math.sqrt(k), sc * k, sc / Math.sqrt(k));
+    // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
+    const look = new THREE.Vector3();
+    if (player) look.copy(this.state === 'ridden' ? camera.position : player.pos).sub(this.pos); look.y = 0;
+    const faceYaw = this.state === 'ridden' ? this.heading : Math.atan2(look.x, look.z);
+    const r = this.radius * sc;
+    this.face.rotation.set(-tb * 1.45 + (this.state === 'carried' ? 0.3 : 0), faceYaw, 0, 'YXZ');
+    const fwd = new THREE.Vector3(Math.sin(faceYaw), 0, Math.cos(faceYaw));
+    this.face.position.copy(fwd).multiplyScalar(lerp(r * 0.93, 0.24, tb));
+    this.face.position.y = lerp(0.06 * (1 - th) + r * 0.08, 0.045, tb) + (this.state === 'ridden' ? 0 : 0);
+    if (this.state === 'ridden') {
+      this.face.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0);
+      this.face.position.applyEuler(new THREE.Euler(this.trickRot.x, 0, this.trickRot.z));
+    }
+    this.face.scale.setScalar(lerp(1, 0.75, tb) * (1 + th * 0.15));
+    // expressions
+    this.moodT -= dt; if (this.moodT < 0) this.mood = 'happy';
+    this.blink -= dt; const lid = this.blink < 0 ? 0.1 : 1; if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 3;
+    for (const e of this.eyes) {
+      let sy = 1.25 * lid;
+      if (this.mood === 'happy') sy *= 0.9;
+      if (this.mood === 'wow') sy *= 1.35;
+      if (this.mood === 'dizzy') { e.p.position.x = Math.sin(performance.now() * 0.02) * 0.02; e.p.position.y = Math.cos(performance.now() * 0.02) * 0.02; }
+      else { e.p.position.x = 0; e.p.position.y = 0; }
+      if (this.mood === 'effort') sy *= 0.55;
+      e.e.scale.y = damp(e.e.scale.y, sy, 20, dt);
+    }
+    const m = this.mood;
+    this.mouth.rotation.z = m === 'dizzy' || m === 'effort' ? 0 : Math.PI;
+    this.mouth.scale.set(m === 'wow' ? 0.7 : 1, m === 'wow' ? 1.6 : 1, 1);
+    // heavy form glows faintly at the seams
+    this.mat.emissive.setRGB(th * 0.25, th * 0.08, 0);
+  }
+}

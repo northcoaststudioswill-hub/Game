@@ -1,0 +1,408 @@
+// REBOUND: Concrete Kingdom — boot, loop, game state, menus, saving.
+import * as THREE from 'three';
+import { CollisionWorld } from './collision.js';
+import { buildWorld } from './world.js';
+import { FX } from './fx.js';
+import { Audio } from './audio.js';
+import { Input } from './input.js';
+import { Kip, HOODIES } from './character.js';
+import { Moxie } from './sphere.js';
+import { Player } from './player.js';
+import { Combo } from './combo.js';
+import { CamRig } from './camera.js';
+import { Entities } from './entities.js';
+import { Missions } from './missions.js';
+import { Playground } from './playground.js';
+import { HUD } from './hud.js';
+import { setAniso } from './textures.js';
+import { rimUniform } from './materials.js';
+import { isTouch, clamp, wrapAngle } from './util.js';
+
+const SAVE_KEY = 'rebound-concrete-kingdom-v1';
+const $ = (s) => document.querySelector(s);
+
+function readSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (_) { return null; } }
+function writeSave(o) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return true; } catch (_) { return false; } }
+function readSettings() { try { return JSON.parse(localStorage.getItem(SAVE_KEY + '-settings')) || {}; } catch (_) { return {}; } }
+function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', JSON.stringify(o)); } catch (_) { /* storage unavailable */ } }
+
+class Game {
+  constructor() {
+    this.touch = isTouch();
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1 }, readSettings());
+    this.state = 'boot';
+    this.initRenderer();
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 600);
+    this.world = new CollisionWorld();
+    this.input = new Input(this.renderer.domElement);
+    this.audio = new Audio();
+    this.audio.setVolumes(this.settings.music, this.settings.sfx);
+    this.hud = new HUD();
+    this.combo = new Combo();
+    this.low = this.settings.quality === 'low';
+    this.setupAtmosphere();
+    const w = buildWorld(this.scene, this.world, { low: this.low });
+    this.worldMats = w.mats;
+    this.fx = new FX(this.scene, this.low);
+    this.kip = new Kip(); this.scene.add(this.kip.root);
+    this.moxie = new Moxie(this.scene, this.world, this.fx, this.audio);
+    this.player = new Player(this);
+    this.camRig = new CamRig(this.camera, this.world);
+    this.entities = new Entities(this); this.entities.build();
+    this.missions = new Missions(this);
+    this.playground = new Playground(this);
+    this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
+    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
+    this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
+    this.dlg = null;
+    this.combo.onBank = (s, names, m) => {
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s);
+      if (s >= 2000) this.moxie.setMood('wow', 1);
+      if (s > (this.bestCombo || 0)) { this.bestCombo = s; if (s > 3000) this.hud.toast(`New best combo: ${s.toLocaleString()}!`, 'good'); }
+    };
+    this.combo.onFail = (s) => { this.hud.banked(s, [], false); };
+    this.applySettings();
+    this.bindUI();
+    this.resetPlayer();
+    this.toMenu();
+    addEventListener('resize', () => this.resize()); this.resize();
+    this.last = performance.now(); this.acc = 0; this.frames = []; this.autoQ = true;
+    this.renderer.setAnimationLoop(() => this.frame());
+    $('#loading').classList.add('done');
+  }
+
+  initRenderer() {
+    const hi = this.settings.quality === 'high';
+    this.renderer = new THREE.WebGLRenderer({ antialias: this.settings.quality !== 'low', powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : this.settings.quality === 'medium' ? 1.5 : 1));
+    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = this.settings.quality !== 'low';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+    $('#game').appendChild(this.renderer.domElement);
+  }
+
+  setupAtmosphere() {
+    const s = this.scene;
+    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xd99a8a);
+    s.fog = new THREE.Fog(fogC, 60, 260);
+    s.background = fogC;
+    // sky dome: late-afternoon gradient with a hazy sun and drifting cloud bands
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { t: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.6, 0.28, -0.5).normalize() } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform float t; uniform vec3 sunDir; varying vec3 vP;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5); }
+        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+        void main(){
+          float y = vP.y;
+          vec3 zen = vec3(0.24,0.22,0.5), mid = vec3(0.55,0.45,0.72), hor = vec3(0.98,0.66,0.48), low = vec3(0.85,0.6,0.55);
+          vec3 c = y > 0.0 ? mix(hor, mix(mid, zen, smoothstep(0.25,0.8,y)), smoothstep(0.0,0.3,y)) : low;
+          float sd = max(dot(vP, sunDir), 0.0);
+          c += vec3(1.0,0.75,0.45) * pow(sd, 16.0) * 0.6 + vec3(1.0,0.9,0.7) * pow(sd, 400.0) * 2.0;
+          vec2 uv = vP.xz / max(0.12, y + 0.18) * 1.6 + vec2(t*0.01, 0.0);
+          float cl = smoothstep(0.55, 0.85, n(uv) * 0.6 + n(uv*2.3) * 0.3 + n(uv*5.0)*0.1) * smoothstep(0.02, 0.25, y);
+          c = mix(c, mix(vec3(1.0,0.82,0.75), vec3(0.95,0.6,0.6), 1.0 - sd), cl * 0.75);
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    sky.renderOrder = -1; s.add(sky); this.sky = sky;
+    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffd2a0, 2.4);
+    sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
+    const sz = this.settings.quality === 'high' ? 2048 : 1024;
+    sun.shadow.mapSize.set(sz, sz);
+    const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 200;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    s.add(sun); s.add(sun.target); this.sun = sun; this.sunOff = new THREE.Vector3(-60, 50, -50);
+    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill);
+    rimUniform.value.set(0xffc89a);
+    // mall interior + basement glow
+    const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight);
+    const baseLight = new THREE.PointLight(0x3ff2d6, 25, 18, 1.6); baseLight.position.set(-80, -3, 3); s.add(baseLight);
+  }
+
+  resize() {
+    this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(innerWidth, innerHeight);
+  }
+
+  resetPlayer() {
+    const p = this.player;
+    p.pos.set(0, 0, 14); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.state = 'air';
+    p.checkpoint.set(0, 0, 14); p.checkYaw = Math.PI;
+    this.moxie.pos.set(2, 1, 12);
+    this.camRig.snap(p); this.camRig.yaw = Math.PI;
+  }
+
+  // ---------------------------------------------------------------- game services
+  prompt(cond, label, fn) { if (cond) this.prompts.push({ label, fn }); }
+  dialog(lines, onDone, lastLabel) {
+    this.dlg = { lines, i: 0, onDone, lastLabel };
+    this.talking = true; this.player.locked = true;
+    this.showLine();
+  }
+  showLine() {
+    const d = this.dlg; const [who, text] = d.lines[d.i];
+    const last = d.i === d.lines.length - 1;
+    this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done ▸' : 'Continue ▸');
+    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
+    this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
+  }
+  advanceDialog() {
+    const d = this.dlg; if (!d) return;
+    d.i++;
+    if (d.i >= d.lines.length) {
+      this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
+      this.input.consume('jump'); this.input.consume('grab');
+      d.onDone?.();
+      return;
+    }
+    this.showLine();
+  }
+  addBolts(n, p) { this.boltCount += n; this.fx.burst(p.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd23f, 6, 4); this.audio.collect(this.boltCount); }
+  collectBolt(p) { this.boltCount++; this.fx.burst(p, 0xffd23f, 8, 3); this.audio.collect(this.boltCount); this.combo.flow('Bolt', 30, 1); }
+  collectTape(t) {
+    this.tapeCount = this.entities.counts().tapes;
+    this.fx.burst(t.p, [0xff4fa3, 0xfff3c4, 0x3ff2d6], 30, 5); this.audio.bigCollect(); this.celebrate();
+    const hoodieIdx = Math.min(HOODIES.length - 1, this.tapeCount);
+    this.hud.toast(`Secret tape: "${t.name}" — new hoodie color unlocked!`, 'good');
+    this.unlockedHoodies = Math.max(this.unlockedHoodies || 1, hoodieIdx + 1);
+    this.save();
+  }
+  recoverPiece(piece, name) {
+    this.playground.give(piece);
+    this.celebrate(); this.audio.bigCollect(); this.fx.burst(this.player.pos.clone().add(new THREE.Vector3(0, 1, 0)), [0x3ff2d6, 0xffd23f], 40, 6);
+    this.dialog([
+      ['Kip', `The ${name}! Still glowing!`],
+      ['Moxie', '*chirp!* (Moxie swallows it whole. It\'ll be waiting at The Playground.)'],
+    ], () => { this.missions.s.galleria = 'done'; this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); this.save(); });
+  }
+  unlock(form) {
+    this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
+    const key = form === 'rubber' ? '2' : '3';
+    this.hud.toast(`${form.toUpperCase()} FORM unlocked! Press ${key} (or D-pad) any time — even mid-air.`, 'good');
+    this.hud.forms(this.player.mode, this.player.unlocked);
+    this.save();
+  }
+  celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
+  districtTrack() { return this.playground.inLot(this.player.pos) ? 'park' : 'city'; }
+
+  // ---------------------------------------------------------------- save
+  save() {
+    if (this.state === 'menu') return;
+    const p = this.player;
+    const ok = writeSave({
+      v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(),
+      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
+    });
+    const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  }
+  load(s) {
+    const p = this.player;
+    if (s.cp) { p.checkpoint.set(s.cp[0], s.cp[1], s.cp[2]); p.checkYaw = s.cp[3]; }
+    Object.assign(p.unlocked, s.unlocked || {});
+    this.missions.load(s.missions);
+    this.entities.applySave(s.ents);
+    this.playground.load(s.pg);
+    this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
+    this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
+    this.playTime = s.time || 0;
+    p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
+    this.camRig.snap(p);
+  }
+
+  // ---------------------------------------------------------------- menus
+  toMenu() {
+    this.state = 'menu';
+    $('#menu').classList.add('on'); $('#pause').classList.remove('on'); this.hud.show(false);
+    $('#touch').classList.remove('on');
+    $('#btnContinue').style.display = readSave() ? '' : 'none';
+    this.audio.playTrack('menu');
+  }
+  start(fresh) {
+    this.audio.init();
+    if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* ignore */ } location.hash = 'new'; location.reload(); return; }
+    const s = readSave();
+    if (s) this.load(s);
+    $('#menu').classList.remove('on'); this.hud.show(true);
+    if (this.touch) $('#touch').classList.add('on');
+    this.state = 'play';
+    this.audio.playTrack(this.districtTrack());
+    this.hud.hearts(this.player.hearts, this.player.maxHearts);
+    this.hud.forms(this.player.mode, this.player.unlocked);
+    this.camRig.snap(this.player);
+  }
+  pause(on) {
+    if (on && this.state === 'play') { this.state = 'pause'; $('#pause').classList.add('on'); this.audio.ui(); this.save(); }
+    else if (!on && this.state === 'pause') { this.state = 'play'; $('#pause').classList.remove('on'); $('#pause').querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack(); }
+  }
+  applySettings() {
+    const s = this.settings;
+    this.audio.setVolumes(s.music, s.sfx);
+    this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
+    writeSettings(s);
+  }
+  bindUI() {
+    const click = (id, fn) => $(id)?.addEventListener('click', () => { this.audio.init(); this.audio.ui(); fn(); });
+    click('#btnContinue', () => this.start(false));
+    click('#btnNew', () => { if (readSave() && !this._confirmNew) { this._confirmNew = true; $('#btnNew').textContent = 'Erase save & start over?'; return; } this.start(true); });
+    click('#btnControls', () => this.panel('controls'));
+    click('#btnSettings', () => this.panel('settings'));
+    click('#pResume', () => this.pause(false));
+    click('#pControls', () => this.panel('controls'));
+    click('#pSettings', () => this.panel('settings'));
+    click('#pStyle', () => this.panel('style'));
+    click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
+    click('#pQuit', () => { this.save(); location.hash = ''; location.reload(); });
+    document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { b.closest('.sub').classList.remove('on'); this.audio.uiBack(); }));
+    $('#dialog').addEventListener('click', () => this.advanceDialog());
+    $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
+    $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
+    // settings
+    const bindRange = (id, key) => { const el = $(id); el.value = this.settings[key]; el.addEventListener('input', () => { this.settings[key] = +el.value; this.applySettings(); }); };
+    bindRange('#setMusic', 'music'); bindRange('#setSfx', 'sfx'); bindRange('#setSens', 'sens');
+    const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
+    const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
+    this.input.bindTouch($('#touch'));
+    this.input.onPress((a) => {
+      if (this.state === 'menu') return;
+      if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
+      if (a === 'pause') {
+        if (this.playground.building) return;
+        if (this.state === 'play' && !this.dlg) this.pause(true); else if (this.state === 'pause') this.pause(false);
+      }
+      if (a === 'build' && this.state === 'play' && !this.dlg && !this.playground.building) {
+        if (this.playground.inLot(this.player.pos)) { this.input.consume('build'); this.playground.enter(); }
+        else this.hud.toast('Build mode works inside The Playground lot (south-west)');
+      }
+    });
+    const wake = () => this.audio.init();
+    addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('touchstart', wake);
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(true); });
+  }
+  panel(name) {
+    document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
+    $('#sub-' + name).classList.add('on');
+    if (name === 'style') this.renderStyle();
+  }
+  renderStyle() {
+    const n = this.unlockedHoodies || 1;
+    $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${i >= n ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${i >= n ? '?' : ''}</button>`).join('');
+    $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.save(); }));
+    const c = this.entities.counts();
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+  }
+
+  // ---------------------------------------------------------------- loop
+  frame() {
+    const now = performance.now();
+    let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+    this.input.update(dt);
+    this.audio.tick();
+    this.sky.material.uniforms.t.value += dt;
+    if (this.state === 'menu') {
+      if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
+      // attract mode: slow orbit over the plaza
+      const t = now * 0.00006;
+      this.camera.position.set(Math.sin(t) * 26, 9 + Math.sin(t * 3) * 1.5, 4 + Math.cos(t) * 26);
+      this.camera.lookAt(0, 3, 0);
+      this.kip.play('idle'); this.kip.update(dt, new THREE.Vector3());
+      this.kip.root.position.set(0, 0.7, 10.5); this.kip.root.rotation.set(0, Math.atan2(this.camera.position.x, this.camera.position.z - 10.5), 0);
+      this.moxie.state = 'rest'; this.moxie.pos.set(1.3, 0.42 + 0.7 + Math.abs(Math.sin(now * 0.004)) * 0.6, 10.2); this.moxie.vel.set(0, 0, 0);
+      this.moxie.group.position.copy(this.moxie.pos);
+      this.moxie.update(0, null, this.camera); this.moxie.group.position.copy(this.moxie.pos);
+      this.entities.update(dt * 0.5);
+      this.fx.update(dt, (p) => this.world.baseGround(p.x, p.z));
+      this.prompts.length = 0;
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    if (this.state === 'pause') { this.renderer.render(this.scene, this.camera); return; }
+    this.playTime += dt;
+    // fixed-ish substeps keep collisions honest on slow devices
+    const steps = Math.ceil(dt / (1 / 70));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
+    this.renderer.render(this.scene, this.camera);
+    this.perf(dt);
+  }
+
+  step(dt, last) {
+    const p = this.player;
+    this.celebrateT = Math.max(0, this.celebrateT - dt);
+    if (this.playground.building) {
+      this.playground.updateBuild(dt);
+      p.animate(dt); this.moxie.update(dt, p, this.camera);
+      this.fx.update(dt, (q) => this.world.baseGround(q.x, q.z));
+      return;
+    }
+    // prompts are collected during entity update; interaction resolves next step
+    const pr = this.prompts[0];
+    this.wantsInteract = !!pr;
+    if (pr && !this.dlg && this.input.take('grab', 0.1)) { pr.fn(); }
+    if (last) this.hud.prompt(pr && !this.dlg ? pr.label : null, this.input.device === 'pad' ? 'Y' : this.input.device === 'touch' ? '✋' : 'E');
+    this.prompts.length = 0;
+    p.update(dt);
+    this.moxie.update(dt, p, this.camera);
+    this.entities.update(dt);
+    this.playground.update(dt);
+    this.missions.update(dt);
+    this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
+    this.camRig.update(dt, p, this.input, this.fx.shake);
+    // sun & shadows follow the player
+    this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
+    if (last) this.updateHUD();
+  }
+
+  updateHUD() {
+    const p = this.player, c = this.combo;
+    this.hud.combo(c);
+    this.hud.balance(p.state === 'grind' || p.state === 'manual', p.balance);
+    const counts = this.entities.counts();
+    this.hud.stats(this.boltCount, counts.tapes, counts.tapesTotal, c.total + (c.active ? 0 : 0));
+    if (p.mode !== this._lastMode) { this.hud.forms(p.mode, p.unlocked); this._lastMode = p.mode; }
+    const o = this.missions.objective();
+    let ang = null;
+    if (o.at) {
+      const to = o.at.clone().sub(p.pos);
+      const a = Math.atan2(to.x, to.z);
+      ang = wrapAngle(this.camRig.yaw - a);
+    }
+    this.hud.objective(o.text, ang);
+    this.audio.setIntensity(c.active ? clamp(c.mult / 8, 0.2, 1) : 0);
+    // district music
+    if (!this.missions.challenge) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
+    this.hud.hearts(p.hearts, p.maxHearts);
+  }
+
+  perf(dt) {
+    this.frames.push(dt); if (this.frames.length > 120) this.frames.shift();
+    if (this.frames.length === 120 && this.settings.quality !== 'low') {
+      const avg = this.frames.reduce((a, b) => a + b, 0) / 120;
+      if (avg > 1 / 28 && !this._perfDropped) {
+        this._perfDropped = true;
+        this.renderer.setPixelRatio(Math.max(0.75, this.renderer.getPixelRatio() * 0.7));
+        this.renderer.shadowMap.enabled = this.settings.quality === 'high';
+        this.hud.toast('Lowered resolution for smoother play');
+      }
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    window.game = new Game();
+    if (location.hash === '#new') { history.replaceState(null, '', location.pathname); window.game.start(false); }
+  } catch (e) {
+    console.error(e);
+    const l = $('#loading'); if (l) { l.classList.remove('done'); l.querySelector('p').textContent = 'Could not start: ' + e.message; }
+  }
+});

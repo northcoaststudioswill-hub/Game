@@ -1,0 +1,136 @@
+# REBOUND: Concrete Kingdom — playable slice
+
+A third-person action-platformer about **Kip**, a gangly alley imp, and **Moxie**, a living sphere that
+morphs into whatever Kip needs: a skateboard, a rubber bounce-ball or an iron wrecking ball.
+Skate lines, platforming and physical object play share one movement system and one world.
+
+Open `index.html` through any static web server (ES modules need http, not `file://`):
+
+```
+cd rebound && python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+There is no build step. Three.js r170 is vendored in `vendor/` (MIT, see `vendor/THREE_LICENSE`).
+All art, textures, animation and audio are generated procedurally at runtime, so there are no asset files.
+
+## Controls
+
+| Action | Keyboard / mouse | Xbox controller | Touch |
+| --- | --- | --- | --- |
+| Move / steer | WASD · arrows | Left stick | Left-side floating stick |
+| Camera | Mouse drag (double-click = pointer lock) | Right stick, L3/R3 recentre | Drag right side |
+| Jump / ollie (hold = higher) | Space | A | JUMP |
+| Flip trick · spin attack · switch grind | J | X | TRICK |
+| Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | K · E | Y | GRAB |
+| Grind · wallride · slide · ground pound · rubber dive | L | B | GRIND |
+| Manual (stick forward = nose manual) | I · U | LT | MANUAL |
+| Sprint · push | Shift | RT | PUSH |
+| Board / Rubber / Heavy form | 1 / 2 / 3 | D-pad ↑ → ← | 1 2 3 |
+| Hop off (on foot) · cycle forms | F · Q/R | D-pad ↓ · LB/RB | F |
+| Build mode (in the Playground lot) | B | View | BUILD |
+| Pause | Esc · P | Menu | II |
+
+Flip and grab tricks change with the stick direction. Holding left or right in the air spins the board.
+
+## What's in the slice
+
+**Scrap City districts:** a plaza with a dry fountain, a terraced stair set and a row of shop buildings
+with alleys and rooftop rails. There is also a drained canal with quarter banks and a bridge, a
+mini skatepark, the Construction Tower climb, an abandoned galleria (mall) with a basement, a junkyard,
+and a fenced Playground lot.
+
+**Moving and skating**
+- On foot: run, sprint, variable jump, double jump, ledge grab and climb, wall jump, wall slide, slide,
+  spin attack, ground pound. Coyote time and input buffering apply to every jump.
+- Board: pushing, carving, powerslide, ollie, flip tricks and grabs chosen by stick direction, air spins,
+  and landing quality (sideways landings and unfinished flips bail; fakie landings count).
+- Grinds: 50-50, 5-0, Smith, boardslide, crooked and nosegrind, with a balance meter and grind assist. Wallrides,
+  manuals with balance, vert air on quarter pipes, and transitions that keep speed through bends.
+
+**Moxie's forms**, each with its own physics:
+- Board: speed and tricks.
+- Rubber: bouncy landings, hold jump on landing for a Super Boing, wall ricochets, dive.
+- Heavy: rolls downhill hard, pushes the junk crate, meteor slam breaks weak floors, holds pressure plates
+  down.
+- On foot, Moxie follows Kip as a ball. Kip can carry, throw, bowl and kick it, and Moxie reacts with
+  facial moods.
+
+**Combos:** every move scores into one chain. Repeating a trick decays its value (−28% per repeat,
+floor 15%), and a timer drains between moves; manuals and grinds keep it alive. Landing banks the
+chain and bailing loses it.
+
+**Missions and encounters**
+1. Intro, then **Moe's "Doorbell Heist"** (NPC mission): fight through the Scrapper gang and beat the
+   **Bulwark** (stun it into walls, then grind its spine). Returning the Golden Doorbell unlocks the
+   Rubber form.
+2. **Construction Tower** (platforming challenge): a rubber-only first ledge, moving platforms,
+   girders and a pillar climb lead to the Heavy Core, which unlocks the Heavy form. Ride the Girder
+   Slide back down.
+3. **Galleria puzzle** (physics puzzle): push the junk crate onto the pressure plate in Heavy form to
+   hold the shutter open, then meteor-slam the cracked floor to drop into the basement.
+4. **Recover the Gutterglow Half-Pipe** from the basement (the recoverable playground structure).
+5. **Cal's Canal Session** (trick challenge): score 15,000 in 60 seconds to win the Mega Rail and Spring
+   pieces.
+
+Six hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
+currency. Checkpoints and health hearts are part of the slice too.
+
+**Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
+funboxes, the recovered half-pipe, the mega rail and springs on a grid in the lot. Pieces are fully
+physical and skateable. The lot cleans up and lights up as it grows.
+
+**Saving:** progress, unlocks, the playground layout, records and settings save to `localStorage`
+automatically at checkpoints, milestones and quit. The menu's **Continue** resumes, and **New Game**
+wipes the save.
+
+**Presentation:** toon shading with rim light and outlines, canvas-generated textures, particles, camera
+shake and FOV kick, an adaptive synthesized soundtrack (city, park, challenge and menu tracks whose
+intensity follows the combo), synthesized SFX and creature babble for dialogue.
+
+## Code map (`js/`)
+
+| File | Role |
+| --- | --- |
+| `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
+| `player.js` | Unified movement state machine: foot, board, rubber, heavy, grinds, wallride, hang, combos and animation |
+| `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash |
+| `sphere.js` | Moxie: morph-target forms, independent physics, face and moods |
+| `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, camera raycasts |
+| `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
+| `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
+| `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
+| `playground.js` | Piece catalogue, build mode and serialization |
+| `combo.js` · `camera.js` · `input.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
+
+## QA performed
+
+The QA used a headless Chromium harness. It steps `game.step()` with scripted inputs, plus screenshots
+of every district. Verified:
+- Walk and jump heights, wall blocking, and the double jump.
+- Ledge grab and climb (L1 of the tower).
+- Board push, ollie and flips; combo banking; quarter-pipe vert air.
+- Flat-bar and handrail grinds, wallrides in the alleys, and the canal roll-in.
+- Rubber Boing and Super Boing (about 5.5 m); Heavy pound breaking the galleria slab; Scrapper stomp
+  kills; Moxie carry and throw.
+- Build-mode placement and the save round-trip.
+- A randomized input fuzz run across 8 locations, with no exceptions, NaNs or fall-throughs.
+
+## Known limitations
+
+- Touch controls are functional but only lightly tested on real devices. There is no haptic feedback.
+- Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
+  with those primitives.
+- Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off.
+- Enemy AI is simple: chase, windup, lunge, and a charge pattern for the boss.
+- Audio is fully synthesized, with no recorded voice or samples.
+- There is a single save slot, and saves live in the browser's localStorage only.
+
+## Future opportunities
+
+- The Crystal (light refraction, fragile glide) and Sticky (wall and ceiling crawling) forms are stubbed
+  in the design.
+- More districts, a second boss, and photo/replay mode for combos.
+- Sharing playground layouts (serialize to a code or URL), plus more pieces and a piece-unlock
+  economy for bolts.
+- Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
+- Remappable controls, accessibility options (hold-to-toggle, colour-blind HUD) and gamepad rumble.

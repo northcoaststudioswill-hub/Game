@@ -1,0 +1,262 @@
+// The Playground: a neglected lot that becomes your own park. Recovered and
+// starter pieces are placed, rotated and removed on a grid; every piece is
+// fully physical (colliders + grind rails) the moment it lands.
+import * as THREE from 'three';
+import { rampGeo, boxGeo } from './builder.js';
+import { toon, world as wmat, outline } from './materials.js';
+import * as TX from './textures.js';
+import { clamp, damp, rng } from './util.js';
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const LOT = { x0: -116, x1: -70, z0: 50, z1: 96 };
+
+export const PIECES = {
+  kicker: { name: 'Kicker', r: 2.0, starter: 2 },
+  rail: { name: 'Flat Rail', r: 3.2, starter: 2 },
+  quarter: { name: 'Quarter Pipe', r: 3.4, starter: 1 },
+  funbox: { name: 'Funbox', r: 2.6, starter: 1 },
+  halfpipe: { name: 'Gutterglow Half-Pipe', r: 6.5, starter: 0 },
+  megarail: { name: 'Mega Rail', r: 6.8, starter: 0 },
+  spring: { name: 'Spring Pad', r: 1.4, starter: 0 },
+};
+
+export class Playground {
+  constructor(game) {
+    this.g = game; this.cw = game.world; this.scene = game.scene;
+    this.inv = {}; for (const k in PIECES) this.inv[k] = PIECES[k].starter;
+    this.placed = []; // {type,x,z,yaw, obj}
+    this.mats = { ply: wmat(TX.get('plywood')), metal: toon(0x9aa3ad), neon: new THREE.MeshBasicMaterial({ color: 0x3ff2d6 }), pink: toon(0xff4fa3), dark: toon(0x2a2530), y: toon(0xf2c230) };
+    this.building = false; this.cursor = V3(-90, 0, 72); this.yaw = 0; this.sel = 0;
+    this.ghost = null; this.junk = []; this.lights = []; this.springs = [];
+    this.buildDecor();
+  }
+  inLot(p) { return p.x > LOT.x0 && p.x < LOT.x1 && p.z > LOT.z0 && p.z < LOT.z1; }
+
+  buildDecor() {
+    const r = rng(5);
+    // junk piles that get cleared as the park grows
+    const jm = [toon(0x6a5a4a), toon(0x8a4a2a), toon(0x5a6a78)];
+    for (let i = 0; i < 14; i++) {
+      const g = new THREE.Group();
+      const x = LOT.x0 + 4 + r() * (LOT.x1 - LOT.x0 - 8), z = LOT.z0 + 4 + r() * (LOT.z1 - LOT.z0 - 8);
+      for (let k = 0; k < 5; k++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.5 + r(), 0.3 + r() * 0.6, 0.5 + r()), jm[k % 3]);
+        m.position.set((r() - 0.5) * 1.6, 0.2 + k * 0.15, (r() - 0.5) * 1.6); m.rotation.set(r(), r() * 3, r()); g.add(m);
+      }
+      g.position.set(x, 0, z); this.scene.add(g);
+      this.junk.push({ g, order: r() });
+    }
+    this.junk.sort((a, b) => a.order - b.order);
+    // string lights & flags that appear with progress
+    const posts = [[-114, 52], [-72, 52], [-72, 94], [-114, 94]];
+    for (let i = 0; i < 4; i++) {
+      const [ax, az] = posts[i], [bx, bz] = posts[(i + 1) % 4];
+      const g = new THREE.Group(); this.scene.add(g);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6), this.mats.dark); pole.position.set(ax, 3, az); g.add(pole);
+      for (let k = 0; k < 16; k++) {
+        const t = k / 16, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = 5.6 - Math.sin(t * Math.PI) * 1.2;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: [0xff4fa3, 0xffd23f, 0x3ff2d6, 0xb6ff3f][k % 4] }));
+        b.position.set(x, y, z); g.add(b);
+      }
+      g.visible = false; this.lights.push(g);
+    }
+    // toolbox kiosk
+    const kiosk = new THREE.Group(); kiosk.position.set(-74, 0, 70); this.scene.add(kiosk);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.9), toon(0xd84040)); box.position.y = 0.55; kiosk.add(box);
+    box.add(new THREE.Mesh(box.geometry, outline(0.03)));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 12, Math.PI), this.mats.metal); handle.position.y = 1.1; kiosk.add(handle);
+    this.kiosk = kiosk;
+    this.cw.add({ type: 'box', x: -74, z: 70, y0: 0, y1: 1.1, hx: 0.8, hz: 0.45 });
+  }
+
+  give(type, n = 1) { this.inv[type] = (this.inv[type] || 0) + n; }
+  available() { return Object.keys(PIECES).filter((k) => (this.inv[k] || 0) > 0); }
+
+  progress() { return this.placed.length + (this.g.entities?.recover.got ? 2 : 0) + (this.inv.megarail || this.placed.some((p) => p.type === 'megarail') ? 2 : 0); }
+  refreshDecor() {
+    const p = this.progress();
+    this.junk.forEach((j, i) => { j.g.visible = i >= p * 2; });
+    this.lights.forEach((l, i) => { l.visible = p >= 2 + i * 2; });
+  }
+
+  // ---------------------------------------------------------------- pieces
+  makePiece(type, x, z, yaw, ghost = false) {
+    const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = yaw;
+    const cols = [], rails = [];
+    const M = this.mats;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const addRamp = (lx, lz, hx, hz, y0, y1, lyaw, profile, mat = M.ply) => {
+      const m = new THREE.Mesh(rampGeo(hx, hz, y0, y1, profile, 16, 3), mat); m.position.set(lx, 0, lz); m.rotation.y = lyaw; m.castShadow = m.receiveShadow = true; grp.add(m);
+      if (!ghost) {
+        const [wx, wz] = W(lx, lz);
+        const col = this.cw.add({ type: 'ramp', x: wx, z: wz, y0, y1, hx, hz, yaw: yaw + lyaw, profile });
+        cols.push(col);
+        if (profile === 'quarter') {
+          const [ax, az] = col.dirToWorld(-hx + 0.2, hz), [bx, bz] = col.dirToWorld(hx - 0.2, hz);
+          rails.push(this.cw.addRail([V3(wx + ax, y1 + 0.04, wz + az), V3(wx + bx, y1 + 0.04, wz + bz)], { name: 'Coping' }));
+          const cop = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, hx * 2 - 0.4, 8), M.metal); cop.rotation.z = Math.PI / 2;
+          const holder = new THREE.Group(); holder.position.set(lx, 0, lz); holder.rotation.y = lyaw; cop.position.set(0, y1 + 0.04, hz); holder.add(cop); grp.add(holder);
+        }
+      }
+    };
+    const addBox = (lx, lz, w, h, d, mat = M.ply, y0 = 0) => {
+      const m = new THREE.Mesh(boxGeo(w, h, d, 2), mat); m.position.set(lx, y0 + h / 2, lz); m.castShadow = m.receiveShadow = true; grp.add(m);
+      if (!ghost) { const [wx, wz] = W(lx, lz); cols.push(this.cw.add({ type: 'box', x: wx, z: wz, y0, y1: y0 + h, hx: w / 2, hz: d / 2, yaw })); }
+    };
+    const addRail = (pts, mat = M.metal, r = 0.06) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()); grp.add(m);
+        for (const p of [a, b]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, p.y), M.dark); post.position.set(p.x, p.y / 2, p.z); grp.add(post); }
+      }
+      if (!ghost) rails.push(this.cw.addRail(pts.map((p) => { const [wx, wz] = W(p.x, p.z); return V3(wx, p.y, wz); }), { name: 'Park Rail' }));
+    };
+    switch (type) {
+      case 'kicker': addRamp(0, 0, 1.4, 1.2, 0, 1.0, 0, 'quarter'); break;
+      case 'quarter': addRamp(0, 0, 3, 1.8, 0, 2.6, 0, 'quarter'); addBox(0, 2.4, 6, 2.6, 1.2); break;
+      case 'rail': addRail([V3(0, 0.6, -3), V3(0, 0.6, 3)]); break;
+      case 'funbox': addBox(0, 0, 3, 0.7, 2.2); addRamp(0, -1.9, 1.5, 0.8, 0, 0.7, Math.PI); addRamp(0, 1.9, 1.5, 0.8, 0, 0.7, 0); addRail([V3(0, 1.05, -1.0), V3(0, 1.05, 1.0)]); break;
+      case 'halfpipe': {
+        addRamp(0, -3.6, 3, 2, 0, 2.8, Math.PI, 'quarter', M.ply); addRamp(0, 3.6, 3, 2, 0, 2.8, 0, 'quarter', M.ply);
+        addBox(0, -6.2, 6, 2.8, 1.2); addBox(0, 6.2, 6, 2.8, 1.2);
+        for (const sx of [-1, 1]) { const n = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 13), M.neon); n.position.set(3.05 * sx, 0.15, 0); grp.add(n); }
+        break;
+      }
+      case 'megarail': addRail([V3(0, 2.6, -6.5), V3(0, 1.4, -1), V3(0, 1.4, 6.5)], M.y, 0.09); addRamp(0, -8.0, 1.2, 1.5, 0, 2.4, Math.PI, 'linear'); break;
+      case 'spring': {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.25, 18), M.dark); base.position.y = 0.12; grp.add(base);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.15, 18), M.pink); top.position.y = 0.45; grp.add(top);
+        if (!ghost) this.springs.push({ p: V3(x, 0, z), top, k: 0, grp });
+        break;
+      }
+    }
+    if (ghost) grp.traverse((o) => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
+    this.scene.add(grp);
+    return { grp, cols, rails };
+  }
+  destroyPiece(p) {
+    this.scene.remove(p.obj.grp);
+    for (const c of p.obj.cols) this.cw.remove(c);
+    for (const r of p.obj.rails) this.cw.removeRail(r);
+    this.springs = this.springs.filter((s) => s.grp !== p.obj.grp);
+  }
+  place(type, x, z, yaw, fromSave) {
+    const obj = this.makePiece(type, x, z, yaw);
+    const p = { type, x, z, yaw, obj };
+    this.placed.push(p);
+    if (!fromSave) this.inv[type]--;
+    this.refreshDecor();
+    return p;
+  }
+
+  // ---------------------------------------------------------------- build mode
+  ghostMat = new THREE.MeshBasicMaterial({ color: 0x3ff2d6, transparent: true, opacity: 0.45, depthWrite: false });
+  enter() {
+    if (this.building) return;
+    this.building = true; this.sel = 0;
+    const pp = this.g.player.pos;
+    this.cursor.set(clamp(pp.x, LOT.x0 + 3, LOT.x1 - 3), 0, clamp(pp.z, LOT.z0 + 3, LOT.z1 - 3));
+    this.camYaw = this.g.camRig.yaw;
+    this.makeGhost();
+    this.g.hud.build(true, this.buildInfo());
+    this.g.audio.ui();
+  }
+  exit() {
+    if (!this.building) return;
+    this.building = false;
+    if (this.ghost) { this.scene.remove(this.ghost.grp); this.ghost = null; }
+    if (this.ring) this.ring.visible = false;
+    this.g.hud.build(false);
+    this.g.save();
+    this.g.audio.uiBack();
+  }
+  curType() { const a = this.available(); return a.length ? a[this.sel % a.length] : null; }
+  makeGhost() {
+    if (this.ghost) this.scene.remove(this.ghost.grp);
+    const t = this.curType();
+    this.ghost = t ? this.makePiece(t, this.cursor.x, this.cursor.z, this.yaw, true) : null;
+    if (!this.ring) {
+      this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+      this.ring.rotation.x = -Math.PI / 2; this.scene.add(this.ring);
+    }
+    this.ring.visible = true;
+  }
+  buildInfo() {
+    const t = this.curType();
+    return { piece: t ? PIECES[t].name : 'No pieces left — remove one to move it', count: t ? this.inv[t] : 0, inv: this.available().map((k) => `${PIECES[k].name} ×${this.inv[k]}`), placed: this.placed.length };
+  }
+  valid(type, x, z) {
+    const r = PIECES[type].r;
+    if (x - r * 0.6 < LOT.x0 || x + r * 0.6 > LOT.x1 || z - r * 0.6 < LOT.z0 || z + r * 0.6 > LOT.z1) return false;
+    if (Math.hypot(x + 74, z - 70) < r + 1.5) return false; // kiosk
+    for (const p of this.placed) if (Math.hypot(p.x - x, p.z - z) < (r + PIECES[p.type].r) * 0.75) return false;
+    return true;
+  }
+  updateBuild(dt) {
+    const inp = this.g.input, cam = this.g.camRig;
+    // move cursor relative to camera
+    const f = cam.forward(), rt = cam.right();
+    const m = inp.move;
+    const sp = 14 * dt;
+    this.cursor.x += (f.x * -m.y + rt.x * m.x) * sp; this.cursor.z += (f.z * -m.y + rt.z * m.x) * sp;
+    this.cursor.x = clamp(this.cursor.x, LOT.x0 + 1, LOT.x1 - 1); this.cursor.z = clamp(this.cursor.z, LOT.z0 + 1, LOT.z1 - 1);
+    const gx = Math.round(this.cursor.x), gz = Math.round(this.cursor.z);
+    if (inp.take('rotL', 0) || inp.take('formPrev', 0)) { this.yaw += Math.PI / 4; this.makeGhost(); this.g.audio.ui(); }
+    if (inp.take('rotR', 0) || inp.take('formNext', 0)) { this.yaw -= Math.PI / 4; this.makeGhost(); this.g.audio.ui(); }
+    if (inp.take('trick', 0) || inp.take('form1', 0)) { this.sel++; this.makeGhost(); this.g.audio.ui(); this.g.hud.build(true, this.buildInfo()); }
+    if (inp.take('form3', 0)) { this.sel = Math.max(0, this.sel - 1 + this.available().length); this.makeGhost(); this.g.hud.build(true, this.buildInfo()); }
+    const t = this.curType();
+    const ok = t && this.valid(t, gx, gz);
+    if (this.ghost) { this.ghost.grp.position.set(gx, 0.02, gz); this.ghostMat.color.set(ok ? 0x3ff2d6 : 0xff3d5a); }
+    this.ring.position.set(gx, 0.06, gz); this.ring.scale.setScalar(t ? PIECES[t].r : 1);
+    if ((inp.take('jump', 0) || inp.take('confirm', 0)) && t) {
+      if (ok) {
+        this.place(t, gx, gz, this.yaw);
+        this.g.fx.burst(V3(gx, 0.5, gz), [0x3ff2d6, 0xffd23f, 0xff4fa3], 26, 5); this.g.audio.bigCollect(); this.g.fx.addShake(0.15);
+        this.makeGhost(); this.g.hud.build(true, this.buildInfo());
+      } else { this.g.audio.uiBack(); this.g.hud.toast('Can\'t place there'); }
+    }
+    if (inp.take('grind', 0) || inp.take('back', 0)) {
+      // remove nearest piece under cursor
+      let best = null, bd = 3;
+      for (const p of this.placed) { const d = Math.hypot(p.x - gx, p.z - gz); if (d < bd) { bd = d; best = p; } }
+      if (best) {
+        this.destroyPiece(best); this.placed.splice(this.placed.indexOf(best), 1); this.inv[best.type]++;
+        this.g.audio.uiBack(); this.makeGhost(); this.g.hud.build(true, this.buildInfo()); this.refreshDecor();
+      }
+    }
+    if (inp.take('build', 0) || inp.take('pause', 0) || inp.take('grab', 0)) this.exit();
+    // camera orbits the cursor
+    const look = inp.look; this.camYaw -= look.x; cam.yaw = this.camYaw;
+    const target = V3(gx, 1, gz);
+    cam.cam.position.set(gx - Math.sin(this.camYaw) * 14, 15, gz - Math.cos(this.camYaw) * 14);
+    cam.cam.lookAt(target);
+  }
+
+  update(dt) {
+    // springs placed in the park
+    const pl = this.g.player, pp = pl.pos;
+    for (const s of this.springs) {
+      s.k = damp(s.k, 0, 8, dt); s.top.position.y = 0.45 + s.k * 0.4;
+      if (Math.hypot(pp.x - s.p.x, pp.z - s.p.z) < 1.1 && pp.y < 0.8 && pl.vel.y <= 1 && pl.state !== 'grind') {
+        pl.vel.y = pl.mode === 'rubber' ? 22 : 18; pl.state = 'air'; pl.airT = 0; pl.peakY = pp.y; pl.pos.y = 0.5; s.k = 1;
+        this.g.audio.pad(); this.g.combo.add('Spring', 80, 0.5);
+      }
+    }
+    // kiosk prompt
+    if (!this.building && this.inLot(pp)) {
+      const d = Math.hypot(pp.x + 74, pp.z - 70);
+      if (d < 3) this.g.prompt(true, 'Build at the toolbox', () => this.enter());
+    }
+  }
+
+  serialize() { return { inv: this.inv, placed: this.placed.map(({ type, x, z, yaw }) => ({ type, x, z, yaw })) }; }
+  load(s) {
+    if (!s) { this.refreshDecor(); return; }
+    if (s.inv) this.inv = Object.assign({}, this.inv, s.inv);
+    for (const p of s.placed || []) if (PIECES[p.type]) this.place(p.type, p.x, p.z, p.yaw, true);
+    this.refreshDecor();
+  }
+}
