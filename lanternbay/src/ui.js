@@ -59,7 +59,7 @@ function menuBg(){const a=rndCh('PL'),SP=STG.filter(x=>!x.ppl);G.bg={a,b:CHX[a.o
 const ARCM=[['CLASSIC ARCADE','Six fights. The last one is your opposite.','arcade'],['SURVIVAL','One health bar. How many can you beat?','surv'],['TIME ATTACK','Six fights. One round each. Against the clock.','ta'],['PAY-PER-LIMB','Random fighters, one round each, first to five. Limbs come off.','ppl'],['NO PARTS RETURNED','Pick a fighter. Locked in the Rib Cage. Hits bust limbs off.','cage']];
 const SOLO={arcade:1,gc:1,tour:1,surv:1,ta:1};
 const MENU=[['VERSUS','Two players. One couch.','vs'],['VS CPU','You against the machine.','cpu'],['PARTY','Random fighters, random games, first to five.','party'],['ARCADE','Classic, Survival, Time Attack, Pay-Per-Limb, the cage.','arcade'],['GAME NIGHT','Eight new party games. Same couch.','night'],['GUTTERCROWN','Nine gates. A debt. The crown at the top is brass.','gc'],['TEAM BATTLE','Three each. One round a fight. The winner stays on.','team'],['TOURNAMENT','Eight fighters, one bracket. One to eight people.','tour'],['TRAINING','A dummy, no clock, a full meter.','train'],['HOW TO PLAY','','how'],['RECORDS','Who you play, and how it has gone.','rec'],['OPTIONS','','opt']];
-const OPTS=[['SOUND','sfx',0,10],['MUSIC','music',0,10],['ANNOUNCER VOICE','voice',0,1],['RUMBLE','rumble',0,1],['SCREEN SHAKE','shake',0,1],['ROUNDS TO WIN','rounds',1,3],['ROUND TIMER','timer',[0,30,45,60,99]],['CPU LEVEL','cpu',1,5],['STAGE HAZARDS','hazard',0,1],['BLOOD','blood',[2,1,0]],['LIMBS COME OFF','limbs',0,1],['KO REPLAY','replay',0,1],['BUTTON PROMPTS','prompts',0,1],['PLAYER 1 HEALTH','hc1',[50,75,100,125,150]],['PLAYER 2 / CPU HEALTH','hc2',[50,75,100,125,150]]];
+const OPTS=[['SOUND','sfx',0,10],['MUSIC','music',0,10],['ANNOUNCER VOICE','voice',0,1],['RUMBLE','rumble',0,1],['SCREEN SHAKE','shake',0,1],['ROUNDS TO WIN','rounds',1,3],['ROUND TIMER','timer',[0,30,45,60,99]],['CPU LEVEL','cpu',1,5],['STAGE HAZARDS','hazard',0,1],['BLOOD','blood',[2,1,0]],['LIMBS COME OFF','limbs',0,1],['KO REPLAY','replay',0,1],['BUTTON PROMPTS','prompts',0,1],['PLAYER 1 HEALTH','hc1',[50,75,100,125,150]],['PLAYER 2 / CPU HEALTH','hc2',[50,75,100,125,150]],['COLOUR-BLIND HUD','cb',0,1],['KEYBOARD KEYS','keys','go']];
 const CPUN=['','ASLEEP','EASY','FAIR','MEAN','NO MERCY'];
 function devsHuman(){return G.p.map(p=>p.dev).filter(Boolean)}
 function startMatch(){const a=G.p[0],b=G.p[1],m=G.mode;FT.f=[];
@@ -79,9 +79,11 @@ function uiUpdate(dt){G.t+=dt;const any=mIn(),S=G.scr;if(any.dev)G.lastDev=any.d
  else if(S==='how'){if(any.left||any.right){G.howP=((G.howP||0)+(any.right?1:3))%4;sfx('move')}if(any.ok||any.back||any.start){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='how')}}
  else if(S==='opt'){if(any.up){G.sel=(G.sel+OPTS.length-1)%OPTS.length;sfx('move')}if(any.down){G.sel=(G.sel+1)%OPTS.length;sfx('move')}
   const o=OPTS[G.sel],d=(any.right||any.ok?1:0)-(any.left?1:0);
+  if(d&&o[2]==='go'){sfx('ok');go('keys');G.kret=G.sel;return}
   if(d){if(Array.isArray(o[2])){const L=o[2];SET[o[1]]=L[(L.indexOf(SET[o[1]])+d+L.length)%L.length]}else{const n=o[3]-o[2]+1;SET[o[1]]=o[2]+((SET[o[1]]-o[2]+d)%n+n)%n}saveSet();sfx('move');if(o[1]==='voice'&&SET.voice)say('fight')}
   if(any.back||any.start){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='opt')}}
  else if(S==='rec')recUpdate(any);
+ else if(S==='keys')keysUpdate(any);
  else if(S==='select')selUpdate();
  else if(S==='party'||S==='pwheel'||S==='pscore')partyUpdate(any,dt);
  else if(S==='gcgate'||S==='gcres'||S==='gcend')gcUpdate(any,dt);
@@ -163,8 +165,9 @@ function drawHud(){hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);co
  else if(S==='who')drawWho();
  else if(S==='how')drawHow();
  else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',10,5,'#ffd94d');const OS=Math.min(16.6,234/OPTS.length);OPTS.forEach((o,i)=>{const on=i===G.sel,y=42+i*OS,v=SET[o[1]];if(on)panel(cx-170,y-2,340,OS-.6,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
-   const s=o[1]==='cpu'?v+'  '+CPUN[v]:o[1]==='timer'?(v?v+' SECONDS':'OFF'):o[1]==='hc1'||o[1]==='hc2'?v+'%':o[1]==='prompts'?(v?'MATCH THE DEVICE':'XBOX'):o[1]==='blood'?['OFF','SOME','LOTS'][v]:o[3]===1?(v?'ON':'OFF'):o[3]===10?(v?'|'.repeat(v):'OFF'):String(v);rtext(s,cx+160,y,2,on?'#ffd94d':'#e8e4f5')});ctext(gp('LEFT / RIGHT CHANGE · {b} BACK'),284,1,'#a8a0c0')}
+   const s=o[2]==='go'?'CHANGE  >':o[1]==='cpu'?v+'  '+CPUN[v]:o[1]==='timer'?(v?v+' SECONDS':'OFF'):o[1]==='hc1'||o[1]==='hc2'?v+'%':o[1]==='prompts'?(v?'MATCH THE DEVICE':'XBOX'):o[1]==='blood'?['OFF','SOME','LOTS'][v]:o[3]===1?(v?'ON':'OFF'):o[3]===10?(v?'|'.repeat(v):'OFF'):String(v);rtext(s,cx+160,y,2,on?'#ffd94d':'#e8e4f5')});ctext(gp('LEFT / RIGHT CHANGE · {b} BACK'),284,1,'#a8a0c0')}
  else if(S==='rec')drawRec();
+ else if(S==='keys')keysDraw();
  else if(S==='select')drawSelect();
  else if(S==='party'||S==='pwheel'||S==='pscore')drawParty();
  else if(S==='gcgate'||S==='gcres'||S==='gcend')drawGc();
@@ -190,7 +193,7 @@ const HOWMODES=[['VERSUS / VS CPU','One couch, or you against the machine. Pick,
  ['PARTY','Random fighters, one round, one rule bent. First to five. Game Night is eight more games.'],
  ['PAY-PER-LIMB','Party on the Chopping Block. Limbs come off at 70, 45 and 20 percent. Saws take one each.'],
  ['NO PARTS RETURNED','The Rib Cage. Triple health. Hits wear a limb down until it comes off; throws tear one off.'],
- ['THE KILL','Nobody dies with a limb on. Take all four, then one hit kills. Then NO REFUNDS: X TEAR, Y SPIN, B STOMP.'],
+ ['THE KILL','Nobody dies with a limb on. Take all four, then one hit kills. Then NO REFUNDS: X TEAR, Y SPIN, B STOMP, A SIGNATURE.'],
  ['NO LEGS','You crawl. Pick a limb off the floor with THROW when nobody is close, and throw it at them.'],
  ['GUTTERCROWN','Nine gates, one fighter, a debt. Bet on yourself between gates. The Pale Queen waits at the top.'],
  ['TEAM / TOURNAMENT','Three each, the winner stays on. Or eight fighters in a bracket, one to eight people.'],
@@ -199,7 +202,7 @@ const HOWMODES=[['VERSUS / VS CPU','One couch, or you against the machine. Pick,
 function drawHow(){r('rgba(8,4,16,.78)',0,0,VW,VH);const cx=VW/2,pg=G.howP||0,L=b=>pg===1||pg===2?BL[pg===1?'kb1':'kb2'][b]:GK[b];text('HOW TO PLAY',Math.max(8,cx-250),8,3,'#ffd94d');
  /* the Xbox controller is the page you land on; the two keyboard layouts are a press away */
  ['PAD','KEYBOARD','NUMPAD','THE MODES'].forEach((n,i)=>{const w=Math.min(80,(VW-170)/4-4),x=Math.min(VW-8,cx+250)-(4-i)*(w+4)+4,on=i===pg;panel(x,7,w,15,on?'#3a2a68':'#1d1530',on?'#ffd94d':'#0c0814');fitText(n,x+w/2,10,1,w-6,on?'#ffffff':'#a8a0c0','center')});
- const rows=pg===3?HOWMODES:[[pg===1?'W A S D':pg===2?'ARROW KEYS':'STICK / D-PAD','8-WAY RUN. Toward, away, and into or out of the screen. Tap sideways to step.'],[L('x')+'  HORIZONTAL','Wide swings. They catch people who step.'],[L('y')+'  VERTICAL','Heavier. Launchers live here. A sidestep makes them miss.'],[L('b')+'  KICK','Fast. Low kicks hit people who are standing and guarding.'],
+ const rows=pg===3?HOWMODES:[[pg===1?['up','left','down','right'].map(k=>keyName(kc(k))).join(' '):pg===2?'ARROW KEYS':'STICK / D-PAD','8-WAY RUN. Toward, away, and into or out of the screen. Tap sideways to step.'],[L('x')+'  HORIZONTAL','Wide swings. They catch people who step.'],[L('y')+'  VERTICAL','Heavier. Launchers live here. A sidestep makes them miss.'],[L('b')+'  KICK','Fast. Low kicks hit people who are standing and guarding.'],
   [L('a')+'  GUARD','Hold it. Standing stops highs and mids. Hold DOWN too and it stops lows.'],['TOWARD + '+L('a'),'GUARD IMPACT. Time it and their weapon bounces off. They are yours.'],[L('rb')+'  THROW','Beats guard. Hold AWAY for the back throw. Press '+L('rb')+' fast to break one.'],
   [L('lb')+' / '+L('lt')+'  SPECIALS','Two each. Every one is theirs from the games or the show. They recharge.'],[L('rt')+'  SUPER','When the meter is full.'],['RING OUT','Open edges are open. Hit them off and the round is yours. Walls hurt instead.'],
   ['STRINGS',L('x')+' '+L('x')+' '+L('x')+' · '+L('y')+' '+L('y')+' · '+L('b')+' '+L('b')+'. Add a direction to any button for a different move. '+L('start')+' shows the list.'],
@@ -226,7 +229,7 @@ function drawSelect(){const cx=VW/2,m=G.mode,cs=Math.min(29,(VW-12)/GCOLS),x0=cx
   if(p.ch){if(RN.asp>1.5)text('READY',cx+(i?.76:-.76)*cx,214,3,PCOL[i],undefined,'center');else text('READY',x,y0-38,2,PCOL[i],undefined,al)}}
  ctext(gp('{a} PICK · {b} BACK · {x} RANDOM · {y} FLIP TO THEIR OPPOSITE'),VH-13,1,'#a8a0c0');ctext('EVERY MISTAKE BAY OPPOSITE SITS RIGHT BELOW THEIR POCKET LANTERN ONE',y0-12,1,'#ffd94d')}
 function bar(x,y,w,h,v,red,col,flip){r('#0c0814',x-1,y-1,w+2,h+2);r('#3a1420',x,y,w,h);const rw=w*clamp(red,0,1),vw=w*clamp(v,0,1);r('#ffffff',flip?x+w-rw:x,y,rw,h);r(col,flip?x+w-vw:x,y,vw,h);r('rgba(255,255,255,.3)',flip?x+w-vw:x,y,vw,2)}
-function drawFightHud(){if(!FT.f.length)return;const cx=VW/2,bw=cx-30,train=FT.cfg.mode==='train';
+function drawFightHudCore(){if(!FT.f.length)return;const cx=VW/2,bw=cx-30,train=FT.cfg.mode==='train';
  for(const f of FT.f){const i=f.ix,x=i?cx+20:10,hp=f.hp/f.max,c=f.ch,al=i?'left':'right',ex=i?x:x+bw,ox=i?x+bw:x,oal=i?'right':'left';
   bar(x,10,bw,10,hp,f.red/f.max,hp>.5?'#ffd94d':hp>.22?'#ff9a3c':'#ff4a4a',!i);
   r('#0c0814',x-1,22,bw+2,4);const gw=bw*f.gg/100;r(f.gg<35?((time*10|0)%2?'#ff4a4a':'#ffb0a0'):'#58a8f8',i?x:x+bw-gw,23,gw,2);
@@ -284,7 +287,7 @@ function drawPause(){const P=G.pause,cx=VW/2;r(P.list?'rgba(8,4,16,.94)':'rgba(8
   text(bl(d,'rb'),lx,y+48,2,'#ffd94d');text('THROW · AWAY + '+bl(d,'rb')+' BACK THROW',lx+50,y+48,2,'#fff');text('TOWARD + '+bl(d,'a'),lx,y+64,1,'#ffd94d');text('GUARD IMPACT',lx+kw,y+64,1,'#fff');text('HOLD '+bl(d,'a')+' + '+bl(d,'y'),rx,y+64,1,'#ffd94d');sqText('TAUNT (BUILDS METER)',rx+kw,y+64,1,cwd-kw-4,'#fff');text('DOWN + '+bl(d,'a'),lx,y+76,1,'#ffd94d');text('CROUCH GUARD (STOPS LOWS, HIGHS MISS)',lx+kw,y+76,1,'#fff');
   ctext('{a} / {b} BACK  ·  '+bl(d,'x')+' FRAME DATA '+(P.fd?'OFF':'ON'),VH-13,1,'#a8a0c0');return}
  const L=pauseItems();ctext('PAUSED',40,5,'#ffd94d');L.forEach((m,i)=>{const on=i===P.sel,y=96+i*26;if(on)panel(cx-130,y-4,260,23,'#3a2a68','#ffd94d');ctext(m[0],y,3,on?'#fff':'#a8a0c0')})}
-function drawResult(){const cx=VW/2,L=resItems(),w=G.win,y0=VH-40-L.length*24;r('rgba(8,4,16,.55)',0,y0-40,VW,VH);
+function drawResultCore(){const cx=VW/2,L=resItems(),w=G.win,y0=VH-40-L.length*24;r('rgba(8,4,16,.55)',0,y0-40,VW,VH);
  ctext(G.mode==='vs'||(G.mode==='cage'&&G.p[1].dev)?'PLAYER '+(w+1)+' WINS':w===0?'YOU WIN':'YOU LOSE',y0-34,4,PCOL[w]);
  L.forEach((m,i)=>{const on=i===G.res,y=y0+i*24;if(on)panel(cx-110,y-4,220,22,'#3a2a68','#ffd94d');ctext(m[0],y,3,on?'#fff':'#a8a0c0')})}
 

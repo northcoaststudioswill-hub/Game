@@ -47,5 +47,5 @@ function limbDraw(){if(!FT.lim)return;for(const L of FT.lim){if(L.y<-250)continu
   if(L.bit<4){mT(0,0,0);draw(M.uarm);mT(0,-3,0);draw(M.farm);if(L.wpn&&WM[L.wpn]){mT(0,-2.9,0);mRX(.2);draw(WM[L.wpn])}}
   else{draw(M.thigh);mT(0,-THIGH,0);draw(M.shin)}mPop()}}
 /* hooks: the round starts whole; the limbs move with the fight */
-const roundReset9=roundReset;roundReset=function(){roundReset9();FT.limbs=limbsWanted(FT.cfg);FT.lim=[];FT.firstOff=0;const st=FT.cfg.party&&FT.cfg.party.start||0;for(const f of FT.f){f.lost=st;f.bleedT=0;f.koLimb=0;f.nowpn=false}};
-const fightUpdate9=fightUpdate;fightUpdate=function(dt){fightUpdate9(dt);if(FT.phase!=='replay')limbTick(Math.min(dt,.05))};
+HK.reset.push(function(){FT.limbs=limbsWanted(FT.cfg);FT.lim=[];FT.firstOff=0;const st=FT.cfg.party&&FT.cfg.party.start||0;for(const f of FT.f){f.lost=st;f.bleedT=0;f.koLimb=0;f.nowpn=false}});
+HK.update.push(function(dt){if(FT.phase!=='replay')limbTick(Math.min(dt,.05))});

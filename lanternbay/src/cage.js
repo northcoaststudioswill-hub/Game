@@ -16,7 +16,7 @@ const BUSTW=['BUSTED','SNAPPED CLEAN OFF','THAT WAS LOAD BEARING','IT CAME OFF I
 const LIMBHIT=['RETURN TO SENDER','CATCH','ARM MAIL','IT IS YOURS ACTUALLY','SPECIAL DELIVERY'];
 const limbsWantedC=limbsWanted;limbsWanted=function(cfg){return cfg.mode==='cage'||limbsWantedC(cfg)};
 /* take one particular limb off */
-function severBit(v,att,bit,word){if(!bit||(v.lost&bit))return;v.lost|=bit;v.bleedT=0;const[x,y,z]=limbAt(v,bit),dx=v.x-(att?att.x:v.x-1),dz=v.z-(att?att.z:v.z),l=Math.hypot(dx,dz)||1;
+function severBit(v,att,bit,word){if(!bit||(v.lost&bit))return;v.lost|=bit;if(isRip()&&G.cage){const k=1-v.ix;if(bit===16)G.cage.heads[k]++;else G.cage.limbs[k]++}v.bleedT=0;const[x,y,z]=limbAt(v,bit),dx=v.x-(att?att.x:v.x-1),dz=v.z-(att?att.z:v.z),l=Math.hypot(dx,dz)||1;
  FT.lim.push({bit,ch:v.ch,sc:v.sc,x,y,z,vx:dx/l*R(40,85)+R(-20,20),vy:R(100,160),vz:dz/l*R(40,85)+R(-20,20),rx:0,ry:v.yaw,sx:R(6,12)*(Math.random()<.5?-1:1),sy:R(-4,4),rest:0,spl:0,wpn:bit===2?v.ch.wpn:null});
  if(bit===2)v.nowpn=true;
  gore(v,x,y,z,dx/l,dz/l,30,true);gore(v,x,y,z,-dx/l,-dz/l,14,true);gore(v,x,y,z,0,0,10,false);FT.hstop=Math.max(FT.hstop,.1);FT.shake=Math.max(FT.shake||0,9);
@@ -41,7 +41,7 @@ const endRoundC=endRound;endRound=function(win,text){if(isRip()){if(text==='K.O.
   else if(text==='TIME UP'){const[a,b]=FT.f,la=nLost(a.lost),lb=nLost(b.lost);win=la!==lb?(la<lb?0:1):(Math.abs(a.hp/a.max-b.hp/b.max)<.001?-1:a.hp/a.max>b.hp/b.max?0:1)}}endRoundC(win,text)};
 /* more of everything in the cage */
 const goreC=gore;gore=function(vic,x,y,z,dx,dz,n,big){goreC(vic,x,y,z,dx,dz,isRip()?Math.round(n*1.6):n,big)};
-const roundResetC=roundReset;roundReset=function(){roundResetC();if(isRip()){for(const f of FT.f){if(!f.cageX){f.cageX=1;f.max*=3}f.hp=f.red=f.max}if(FT.timer>0)FT.timer=Math.max(FT.timer,180)}FT.fin=null;FT.finChk=0;FT.finDone=0;for(const f of FT.f){f.ld=[0,0,0,0];f.crk=null;f.supRip=0;f.holdL=null;f.finCrawl=0;f.finY=0;f._spin=0}};
+HK.reset.push(function(){if(isRip()){for(const f of FT.f){if(!f.cageX){f.cageX=1;f.max*=3}f.hp=f.red=f.max}if(FT.timer>0)FT.timer=Math.max(FT.timer,180)}FT.fin=null;FT.finChk=0;FT.finDone=0;for(const f of FT.f){f.ld=[0,0,0,0];f.crk=null;f.supRip=0;f.holdL=null;f.finCrawl=0;f.finY=0;f._spin=0}});
 /* a landed throw: tear one off, arms first */
 function limbThrow(f,o){if(!isRip()||o.hp<=0)return;const b=leftOf(o,[1,2]);if(!b){o.hp=Math.max(0,o.hp-6);pop('NOTHING LEFT TO TAKE',o.x,40*o.sc,o.z,'#ffd94d',1.1);return}
  severBit(o,f,b,pick(RIPW));if((o.lost&12)===12)later(.5,()=>pop('NOW CRAWL',o.x,34*o.sc,o.z,'#ffd94d',1.2))}
@@ -85,7 +85,7 @@ function rigW(f,k,arm){const v=Math.min(1,f.ld[k]/LHP);if(v<.25)return;const s=.
 function rigC(f){if(!f.max)return;const v=1-f.hp/f.max;if(v<.22)return;const s=1+2.2*v;wound(f,1.9,2.6,2.75,s,s*.8,.3);if(v>.45)wound(f,-2.2,3.5,2.75,s*.8,s*.7,.3);if(v>.65){wound(f,-.4,1.2,2.75,s*1.2,s*.5,.3);wound(f,1.2,2.5,-2.75,s,s,.3)}if(v>.85)wound(f,0,4.6,2.75,s*1.4,.6,.3)}
 
 /* ---------- NO REFUNDS: the finisher at match point ---------- */
-const FINW={tear:'PARTED OUT',spin:'CLEARANCE SALE',stomp:'EVERYTHING MUST GO'};
+const FINW={tear:'PARTED OUT',spin:'CLEARANCE SALE',stomp:'EVERYTHING MUST GO',sig:''};
 function fountain(v,n){const x=v.x,z=v.z,y=(v.y||0)+8*v.sc;for(let i=0;i<n;i++){const a=R(0,6.28);gore(v,x,y,z,Math.sin(a),Math.cos(a),6,true)}
  const G=GORE(v.ch);if(SET.blood!==0)for(let i=0;i<40;i++)FT.fx.push({k:'b',x,y,z,vx:R(-40,40),vy:R(90,200),vz:R(-40,40),t:1.4,t0:1.4,c:G[0],s:R(2,4),dec:G[2]})}
 function finStart(k){const F=FT.fin;F.k=k;FT.finK=k;F.st='go';F.t=0;FT.slow=0;const W=FT.f[F.w],L=FT.f[1-F.w];announce('NO REFUNDS',1.2);sfx('sup');snd(55,.8,30,'sawtooth',.12);
@@ -97,12 +97,16 @@ function finStart(k){const F=FT.fin;F.k=k;FT.finK=k;F.st='go';F.t=0;FT.slow=0;co
   for(const b of[1,2])if(!(L.lost&b)){go(T,()=>{F.walk=0;W.finY=FT.clk;severBit(L,W,b,b===1?'AN ARM':'THE WEAPON ARM')});T+=.4}
   go(T,()=>{F.walk=0;W.finY=FT.clk;severBit(L,W,16,'AND THE HEAD')});T+=.5}
  else if(k==='spin'){go(T,()=>{F.walk=0;F.spin=1});T+=1.3;go(T,()=>{F.spin=0;W._spin=0;for(const b of[1,2,4,8,16])if(!(L.lost&b))severBit(L,W,b,null);pop('ALL OF IT',L.x,40*L.sc,L.z,'#ff4a4a',1.4)});T+=.3}
+ else if(k==='sig'){const armed=!(W.lost&2)&&HITX[W.ch.wpn],WD=armed?HITX[W.ch.wpn]:(typeof HITW!=='undefined'&&HITW.length?HITW:['WHAM','THUD','BOOT']);FINW.sig=pick(WD)+'!';
+  for(let i=0;i<2;i++){go(T,()=>{F.walk=0;W.finY=FT.clk;gore(L,L.x,10*L.sc,L.z,R(-1,1),R(-1,1),8,true);pop(pick(WD),L.x+R(-6,6),36*L.sc,L.z,'#ffd94d',1);snd(140,.15,60,'square',.1);FT.shake=8});T+=.42}
+  go(T,()=>{W.finY=FT.clk;severBit(L,W,16,null);const H=FT.lim[FT.lim.length-1],dx=L.x-W.x,dz=L.z-W.z,l=Math.hypot(dx,dz)||1;if(H&&H.bit===16){H.vx=dx/l*170;H.vz=dz/l*170;H.vy=300;H.sx=14}pop(FINW.sig,L.x,48*L.sc,L.z,'#ff4a4a',1.6);FT.shake=16;snd(60,.6,30,'sawtooth',.14)});T+=.6;
+  go(T,()=>{const q=W.ch.q&&W.ch.q.length>1?pick(W.ch.q.slice(1)):null;if(q)pop(q,W.x,58*W.sc,W.z,'#ffffff',2.4)});T+=.2}
  else{go(T,()=>{F.walk=0;F.jump=FT.clk;F.jx=W.x;F.jz=W.z;snd(300,.3,900,'triangle',.08)});T+=.6;go(T,()=>{F.jump=0;W.y=0;FT.shake=16;snd(50,.5,30,'square',.16);for(const b of[1,2,4,8,16])if(!(L.lost&b))severBit(L,W,b,null);pop('FLATTENED',L.x,40*L.sc,L.z,'#ff4a4a',1.4);fountain(L,8)});T+=.3}
  go(T,()=>{fountain(L,6);FT.shake=12;announce(FINW[k],2.2);pop(W.ch.n+' TOOK EVERYTHING',W.x,50*W.sc,W.z,'#ffd94d',2);if(typeof crowdHit==='function')crowdHit(1);snd(40,1,20,'sawtooth',.14)});T+=2;
  go(T,()=>{L.finCrawl=0;L.st='ko';FT.fin=null;FT.finDone=1;FT.pt=1.4;W.st='win';W.t=0});F.near=near}
 function finTick(dt){const F=FT.fin;F.t+=dt;FT.pt=0;const W=FT.f[F.w],L=FT.f[1-F.w];
  {const S=FT.stage,m=16*L.sc,tx=clamp(L.x,-S.hx+m,S.hx-m),tz=clamp(L.z,-S.hz+m,S.hz-m),k=Math.min(1,dt*3);if(!F.crawl){L.x+=(tx-L.x)*k;L.z+=(tz-L.z)*k}}
- if(F.st==='wait'){const c=W.ctl;let k=null;if(c.type==='dev'&&c.dev){const p=c.dev.pr;k=p.x?'tear':p.y?'spin':p.b?'stomp':p.a||p.rb?pick(['tear','spin','stomp']):null}else if(F.t>1)k=c.pick||pick(['tear','spin','stomp']);
+ if(F.st==='wait'){const c=W.ctl;let k=null;if(c.type==='dev'&&c.dev){const p=c.dev.pr;k=p.x?'tear':p.y?'spin':p.b?'stomp':p.a||p.rb?'sig':null}else if(F.t>1)k=c.pick||pick(['tear','spin','stomp','sig']);
   if(k)finStart(k);else if(F.t>4){FT.fin=null;FT.finDone=1;FT.pt=1.2;pop('SPARED. FOR NOW.',L.x,40*L.sc,L.z,'#a8f0ff',1.4)}return}
  const[ux,uz,l]=F.near();if(F.walk&&l>9*W.sc){W.x+=ux*70*dt;W.z+=uz*70*dt;W.st='walk'}else if(W.st==='walk')W.st='idle';
  if(F.crawl){const a=Math.atan2(L.x-W.x,L.z-W.z);L.yaw=a;L.x+=Math.sin(a)*12*dt;L.z+=Math.cos(a)*12*dt;const S=FT.stage;L.x=clamp(L.x,-S.hx+14,S.hx-14);L.z=clamp(L.z,-S.hz+14,S.hz-14);if(Math.random()<dt*6)gore(L,L.x,2,L.z,0,0,2,false)}
@@ -110,19 +114,19 @@ function finTick(dt){const F=FT.fin;F.t+=dt;FT.pt=0;const W=FT.f[F.w],L=FT.f[1-F
  {const S=FT.stage;W.x=clamp(W.x,-S.hx+6,S.hx-6);W.z=clamp(W.z,-S.hz+6,S.hz-6)}
  if(F.jump){const u=clamp((FT.clk-F.jump)/.6,0,1);W.y=Math.sin(u*Math.PI)*34;const S=FT.stage;W.x=clamp(lerp(F.jx,L.x-Math.sin(W.yaw)*5,u),-S.hx+6,S.hx-6);W.z=clamp(lerp(F.jz,L.z-Math.cos(W.yaw)*5,u),-S.hz+6,S.hz-6)}
  while(F.steps.length&&F.t>=F.steps[0][0])F.steps.shift()[1]()}
-const fightUpdateC=fightUpdate;fightUpdate=function(dt){
- if(FT.on&&isRip()&&FT.phase==='ko'&&!FT.finChk){FT.finChk=1;const w=FT.winner,L=w>=0&&FT.f[1-w];if(L&&(FT.koText==='KILLED'||FT.koText==='BLED OUT')){FT.fin={w,t:0,st:'wait'};if(w===0&&FT.f[0].ctl.type==='dev'){SET.cageKills=(SET.cageKills||0)+1;saveSet()}}}
- fightUpdateC(dt);if(FT.on&&isRip()&&FT.phase==='fight')for(const f of FT.f)if((f.lost&15)===15&&f.hp>0){f.hp=Math.max(0,f.hp-f.max*.045*Math.min(dt,.05));if(f.hp<=0){f.st='ko';endRound(1-f.ix,'BLED OUT')}}
- if(FT.on&&FT.fin&&FT.phase==='ko'&&!FT.cine&&!(FT.hstop>0)&&!(FT.freeze>0))finTick(Math.min(dt,.05))};
+HK.preUpdate.push(function(dt){
+ if(FT.on&&isRip()&&FT.phase==='ko'&&!FT.finChk){FT.finChk=1;const w=FT.winner,L=w>=0&&FT.f[1-w];if(L&&(FT.koText==='KILLED'||FT.koText==='BLED OUT')){FT.fin={w,t:0,st:'wait'};if(w===0&&FT.f[0].ctl.type==='dev'){SET.cageKills=(SET.cageKills||0)+1;saveSet()}}}});
+HK.update.push(function(dt){if(FT.on&&isRip()&&FT.phase==='fight')for(const f of FT.f)if((f.lost&15)===15&&f.hp>0){f.hp=Math.max(0,f.hp-f.max*.045*Math.min(dt,.05));if(f.hp<=0){f.st='ko';endRound(1-f.ix,'BLED OUT')}}
+ if(FT.on&&FT.fin&&FT.phase==='ko'&&!FT.cine&&!(FT.hstop>0)&&!(FT.freeze>0))finTick(Math.min(dt,.05))});
 const rpWantedC=rpWanted;rpWanted=function(w){return FT.finDone?false:rpWantedC(w)};
 /* the HUD: the rule, a body chart for each fighter, the finisher prompt */
-const drawFightHudC=drawFightHud;drawFightHud=function(){drawFightHudC();if(!isRip()||FT.phase==='replay')return;
+HK.hud.push(function(){if(!isRip()||FT.phase==='replay')return;
  if(FT.phase==='intro'||FT.phase==='fight'&&FT.clk<4)ctext('TAKE ALL FOUR LIMBS. THEN THE KILL.',52,1,'#e8e0cc','#0c0814');
- for(const f of FT.f){if(!f.ld)continue;const x0=f.ix?VW-30:12,y0=VH-104,col=k=>{const b=[1,2,4,8][k];if(f.lost&b)return'#3a0a0a';const v=f.ld[k]/LHP;return v<.3?'#e8e0cc':v<.65?'#ffb060':'#ff4030'};
-  r('rgba(8,4,16,.7)',x0-3,y0-3,24,36);r(f.lost&16?'#3a0a0a':'#e8e0cc',x0+7,y0,5,5);r(f.hp/f.max<.4?'#ff4030':'#e8e0cc',x0+5,y0+6,9,11);r(col(0),x0+1,y0+6,3,10);r(col(1),x0+15,y0+6,3,10);r(col(2),x0+5,y0+18,4,11);r(col(3),x0+10,y0+18,4,11);
+ for(const f of FT.f){if(!f.ld)continue;const x0=f.ix?VW-30:12,y0=VH-104,cb=SET.cb,col=k=>{const b=[1,2,4,8][k];if(f.lost&b)return cb?'#000000':'#3a0a0a';const v=f.ld[k]/LHP;return v<.3?'#e8e0cc':v<.65?(cb?'#ffd94d':'#ffb060'):(cb?'#4a6cff':'#ff4030')};
+  r('rgba(8,4,16,.7)',x0-3,y0-3,24,36);r(f.lost&16?'#3a0a0a':'#e8e0cc',x0+7,y0,5,5);r(f.hp/f.max<.4?(cb?'#4a6cff':'#ff4030'):'#e8e0cc',x0+5,y0+6,9,11);r(col(0),x0+1,y0+6,3,10);r(col(1),x0+15,y0+6,3,10);r(col(2),x0+5,y0+18,4,11);r(col(3),x0+10,y0+18,4,11);
   if(f.holdL)(f.ix?rtext:text)('HOLDING A LIMB',f.ix?VW-36:36,y0+12,1,'#ffd94d','#0c0814')}
- const F=FT.fin;if(F&&F.st==='wait'){const W=FT.f[F.w],a=(FT.clk*4|0)%2?1:.7;hx.globalAlpha=a;r('rgba(40,0,0,.85)',VW/2-150,VH/2+24,300,40);hx.globalAlpha=1;ctext('NO REFUNDS',VH/2+28,2,'#ff4a4a','#0c0814');
-  ctext(W.ctl.type==='dev'?gp('{x} TEAR   {y} SPIN   {b} STOMP',W.ctl.dev):W.ch.n+' IS CHOOSING',VH/2+48,1,'#ffffff','#0c0814')}};
+ const F=FT.fin;if(F&&F.st==='wait'){const W=FT.f[F.w],a=(FT.clk*4|0)%2?1:.7;hx.globalAlpha=a;r('rgba(40,0,0,.85)',VW/2-170,VH/2+24,340,40);hx.globalAlpha=1;ctext('NO REFUNDS',VH/2+28,2,'#ff4a4a','#0c0814');
+  ctext(W.ctl.type==='dev'?gp('{x} TEAR  {y} SPIN  {b} STOMP  {a} SIGNATURE',W.ctl.dev):W.ch.n+' IS CHOOSING',VH/2+48,1,'#ffffff','#0c0814')}});
 /* ---------- THE RIB CAGE ---------- */
 {const S={id:'ribcage',t:'RIB CAGE',n:'THE RIB CAGE',side:'PL',sub:'A steel cage built like a giant rib cage, with a lid. One door. It is locked from outside.',hx:54,hz:46,edge:[1,1,1,1],out:'RING OUT',ppl:1};S.ix=STG.length;STG.push(S);STX.ribcage=S}
 Object.assign(SLOOK,{ribcage:{tex:'metal',fc:[.86,.8,.78],skirt:'#2a2426',gnd:'#0a0808',gy:4,wall:['#3a3236','#8a8088',6,2],L:[[.25,.95,.3],[1,.88,.8],[.36,.3,.34]],fog:['#120a0c',260,900]}});
@@ -152,3 +156,12 @@ Object.assign(LIFE,{
   H.sign(['NO PARTS RETURNED'],'#401010','#f0e8d4',0,44,-s.hz-40,60,10,0,0,512,64);H.sign(['EXIT'],'#1a6a2a','#ffffff',0,50,s.hz+3,12,4,3.1416,0,128,48);
   H.who('mort',0,0,s.hz+12,3.1416,'idle');H.who('marcus',-30,10,s.hz+27,3.1416,'idle');H.who('trish',24,10,s.hz+27,3.1416,'idle');H.who('vexa',0,17,-s.hz-36,0,'idle');H.who('beef',-20,10,-s.hz-27,0,'idle');H.who('glenn',30,10,-s.hz-27,0,'idle')}});
 Object.assign(SHZ,{ribcage:['THE CAGE RATTLES',()=>hzDrops('rock',5,{d:6})]});
+
+/* ---------- the result: who walked out, and what they took ---------- */
+HK.reset.push(function(){if(isRip()&&FT.round===1)G.cage={limbs:[0,0],heads:[0,0],fin:[]}});
+HK.preUpdate.push(function(){if(isRip()&&G.cage&&FT.fin&&FT.fin.k&&!FT.fin.logged){FT.fin.logged=1;G.cage.fin.push(FT.fin.k==='sig'?'SIGNATURE':FT.fin.k.toUpperCase())}});
+HK.result.push(function(){if(G.mode!=='cage'||!G.cage||G.scr!=='result')return;const C=G.cage,w=G.win,cx=VW/2;if(w<0)return;const W=G.p[w].ch,a=Math.min(1,G.t*2);hx.globalAlpha=a;
+ r('rgba(40,0,0,.82)',0,40,VW,22);fitText(W.n+' WALKS OUT OF THE CAGE',cx,44,2,VW-20,'#ffd94d','center');
+ const pw=Math.min(220,VW*.42),x=VW-pw-10,y=70;r('rgba(8,4,16,.8)',x,y,pw,56);text('NO PARTS RETURNED',x+6,y+4,1,'#a8a0c0');
+ for(let i=0;i<2;i++){const yy=y+17+i*12,c=G.p[i].ch;fitText(c.n,x+6,yy,1,pw*.45,PCOL[i]);rtext(C.limbs[i]+(C.limbs[i]===1?' LIMB  ':' LIMBS  ')+C.heads[i]+(C.heads[i]===1?' HEAD':' HEADS'),x+pw-6,yy,1,'#ffffff')}
+ if(C.fin.length)fitText('FINISHERS: '+C.fin.join(', '),x+6,y+43,1,pw-12,'#ff7a6b');hx.globalAlpha=1});

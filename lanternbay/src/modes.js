@@ -31,17 +31,18 @@ function modeRes(){const w=G.win;
  return w===0?[['NEXT FIGHT','tanext'],['MAIN MENU','menu']]:[['RETRY (THE CLOCK KEEPS RUNNING)','again'],['MAIN MENU','menu']]}
 
 /* hooks: health carried in, the clock, the HUD, the result screen */
-const roundReset0=roundReset;roundReset=function(){roundReset0();if(FT.cfg.mode==='surv'&&G.sv)svReset()};
-const fightUpdate0=fightUpdate;fightUpdate=function(dt){fightUpdate0(dt);if(G.mode==='ta'&&G.ta&&G.scr==='fight'&&FT.phase==='fight')G.ta.t+=dt};
-const drawFightHud0=drawFightHud;drawFightHud=function(){drawFightHud0();if(FT.cine||FT.phase==='replay')return;
+HK.reset.push(function(){if(FT.cfg.mode==='surv'&&G.sv)svReset()});
+HK.update.push(function(dt){if(G.mode==='ta'&&G.ta&&G.scr==='fight'&&FT.phase==='fight')G.ta.t+=dt});
+HK.hud.push(function(){if(FT.cine||FT.phase==='replay')return;
  if(G.mode==='ta'&&G.ta)ctext('TIME '+fmtT(G.ta.t)+'   ·   FIGHT '+Math.min(G.arc.i+1,G.arc.list.length)+' OF '+G.arc.list.length,40,1,'#a8f0ff','#0c0814');
- else if(G.mode==='surv'&&G.sv)ctext('SURVIVAL  ·  WINS '+G.sv.n+(G.sv.champ?'  ·  CHAMPION':''),40,1,G.sv.champ?'#ffd94d':'#a8f0ff','#0c0814')};
-const drawResult0=drawResult;drawResult=function(){if(G.mode!=='surv'&&G.mode!=='ta'){drawResult0();return}const cx=VW/2,L=resItems(),w=G.win,y0=VH-40-L.length*24,a=G.p[0].ch;r('rgba(8,4,16,.6)',0,y0-76,VW,VH);
+ else if(G.mode==='surv'&&G.sv)ctext('SURVIVAL  ·  WINS '+G.sv.n+(G.sv.champ?'  ·  CHAMPION':''),40,1,G.sv.champ?'#ffd94d':'#a8f0ff','#0c0814')});
+/* Survival and Time Attack draw their own result screen instead of the usual one */
+HK.resultOwn.push(function(){if(G.mode!=='surv'&&G.mode!=='ta')return false;const cx=VW/2,L=resItems(),w=G.win,y0=VH-40-L.length*24,a=G.p[0].ch;r('rgba(8,4,16,.6)',0,y0-76,VW,VH);
  if(G.mode==='surv'){const S=G.sv;if(w===0){ctext('WIN '+S.n,y0-70,4,PCOL[0]);ctext('YOU GO ON WITH '+Math.round(S.hp*100)+'% HEALTH'+((S.n+1)%5===0?'  ·  NEXT IS A CHAMPION':''),y0-36,2,'#e8e4f5')}
   else{ctext(S.n===1?'ONE WIN':S.n+' WINS',y0-70,4,'#ffd94d');ctext(S.best&&S.n?'NEW BEST FOR '+a.n:'BEST WITH '+a.n+': '+(SET.svBest&&SET.svBest[a.id]||0),y0-44,2,S.best&&S.n?((G.t*3|0)%2?'#ffd94d':'#ffffff'):'#e8e4f5');ctext('MOST EVER: '+(SET.svTop||0)+(SET.svTopBy?' ('+SET.svTopBy+')':''),y0-26,1,'#a8a0c0')}}
  else{const T=G.ta;if(T.done){ctext('CLEAR  '+fmtT(T.t),y0-70,4,'#ffd94d');ctext(T.best?'NEW BEST FOR '+a.n+(T.prev?' (WAS '+fmtT(T.prev)+')':''):'BEST WITH '+a.n+': '+fmtT(SET.taBest[a.id]),y0-44,2,T.best?((G.t*3|0)%2?'#ffd94d':'#ffffff'):'#e8e4f5');ctext('FASTEST EVER: '+fmtT(SET.taTop)+' ('+SET.taTopBy+')'+(T.fails?'  ·  RETRIES '+T.fails:''),y0-26,1,'#a8a0c0')}
   else{ctext(w===0?'YOU WIN':'YOU LOSE',y0-70,4,PCOL[w===0?0:1]);ctext('TIME SO FAR '+fmtT(T.t),y0-40,2,'#a8f0ff')}}
- L.forEach((m,i)=>{const on=i===G.res,y=y0+i*24;if(on)panel(cx-130,y-4,260,22,'#3a2a68','#ffd94d');fitText(m[0],cx,y,3,250,on?'#fff':'#a8a0c0','center')})};
+ L.forEach((m,i)=>{const on=i===G.res,y=y0+i*24;if(on)panel(cx-130,y-4,260,22,'#3a2a68','#ffd94d');fitText(m[0],cx,y,3,250,on?'#fff':'#a8a0c0','center')});return true});
 
 /* ---------- GAME NIGHT: Party's flow, eight games of its own ---------- */
 const ROUNDST=['core','lantern','debate','thornhollow','hourgdn','dataset','cellar','pit'];
@@ -89,7 +90,7 @@ const partyHud0=partyHud;partyHud=function(){partyHud0();const id=gnId(),cx=VW/2
  else if(id==='supon')ctext('ONLY SUPERS HURT',52,1,'#ffd94d','#0c0814');
  else if(id==='glass')ctext('TRIPLE DAMAGE',52,1,'#ff7a6b','#0c0814')};
 /* the power cut darkens the 3D picture; the overlay code clears filters every frame, so this runs after it */
-const drawOv8=drawOv;drawOv=function(){drawOv8();if(gnId()==='dark'&&FT.phase==='fight'&&!FT.ov&&GNS.lit<=0)glFilter('brightness(.2) saturate(.4)')};
+HK.ov.push(function(){if(gnId()==='dark'&&FT.phase==='fight'&&!FT.ov&&GNS.lit<=0)glFilter('brightness(.2) saturate(.4)')});
 
 /* ---------- the Party skins ---------- */
 const SKIN_GN={t:'GAME NIGHT',sub:'EIGHT NEW GAMES. SAME RULES: ONE ROUND EACH.',win:' WINS GAME NIGHT',m:'night',c:['#ffd94d','#e05a10']};

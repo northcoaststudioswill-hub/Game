@@ -41,7 +41,7 @@ SUPERS.algo=function(f,o){f.suEnd=3.1;ovSet('feed',f,o,3.1,{n:0});callout(f,'NOB
 
 /* the screen over the fight */
 function glFilter(v){if(cv.style.filter!==v)cv.style.filter=v}
-function drawOv(){const L=FT.ov;glFilter(L&&L.k==='film'&&FT.phase!=='replay'&&FT.clk-L.t0<=L.T?'sepia(.9) contrast(1.15) brightness('+(.92+.08*Math.sin(FT.clk*47))+')':'');if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.phase==='replay'){FT.ov=null;return}const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
+function drawOvCore(){const L=FT.ov;glFilter(L&&L.k==='film'&&FT.phase!=='replay'&&FT.clk-L.t0<=L.T?'sepia(.9) contrast(1.15) brightness('+(.92+.08*Math.sin(FT.clk*47))+')':'');if(!L)return;const e=FT.clk-L.t0;if(e>L.T||FT.phase==='replay'){FT.ov=null;return}const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
  if(L.k==='dark'){const c=ovCanvas(),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.fillStyle='rgba(4,3,10,'+(.9*fin)+')';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-out';
   const hole=(x,y,r)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.8)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,6.2832);g.fill()};
   const p=project(L.f.x,18*L.f.sc,L.f.z);if(p)hole(p.x,p.y,34+6*Math.sin(e*5));

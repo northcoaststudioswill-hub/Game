@@ -6,6 +6,14 @@
    blob shadows. No libraries; everything is drawn from code.
    ===================================================================== */
 'use strict';
+/* hooks: modes add to these instead of wrapping the core functions. They run in
+   the order the files are included, after the core (preUpdate runs before it). */
+const HK={reset:[],preUpdate:[],update:[],hud:[],ov:[],result:[],resultOwn:[]};
+function roundReset(){roundResetCore();for(const f of HK.reset)f()}
+function fightUpdate(dt){for(const f of HK.preUpdate)f(dt);fightUpdateCore(dt);for(const f of HK.update)f(dt)}
+function drawFightHud(){drawFightHudCore();for(const f of HK.hud)f()}
+function drawOv(){drawOvCore();for(const f of HK.ov)f()}
+function drawResult(){if(!HK.resultOwn.some(f=>f()))drawResultCore();for(const f of HK.result)f()}
 const cv=document.getElementById('gl'),hudCv=document.getElementById('hud'),stage=document.getElementById('stage');
 const gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true,preserveDrawingBuffer:false})||cv.getContext('experimental-webgl');
 const hx=hudCv.getContext('2d');

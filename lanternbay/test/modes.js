@@ -26,7 +26,7 @@ if(want('night'))for(const id of await p.evaluate(()=>GNG.map(g=>g.id))){
   return{ph:L.FT.phase,win:L.FT.winner,txt:L.FT.koText,t:Math.round(n/30)+6,hp:L.FT.f.map(f=>Math.round(f.hp)),ct:s.ct.map(x=>+x.toFixed(1)),hits:s.hits,rad:Math.round(s.rad),filt:document.querySelector('canvas').style.filter}},id);
  console.log('  '+id.padEnd(7),JSON.stringify(r),JSON.stringify(e));
  ok(e.ph!=='fight','GAME NIGHT '+id+': the round ends ('+e.txt+' after about '+e.t+'s)');
- if(id==='five')ok(e.win<0||e.hits[e.win]>=5||e.txt==='TIME UP','five: the winner landed five, or the clock ran out');
+ if(id==='five')ok(e.win<0||e.hits[e.win]>=5||e.txt==='TIME UP'||e.txt===e.out,'five: the winner landed five, the clock ran out, or a ring out');
  if(id==='crown')ok(e.win<0||e.txt!=='LONG LIVE THE KING'||e.ct[e.win]>=10,'crown: ten seconds wearing it');
  await p.evaluate(()=>{const L=__lb;L.step(1/30,120)});ok(await p.evaluate(()=>{const c=document.querySelector('canvas');return !c.style.filter||c.style.filter==='none'}),id+': no dark filter left after the round')}
 if(want('surv')){

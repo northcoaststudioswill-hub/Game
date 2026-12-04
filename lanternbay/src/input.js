@@ -15,7 +15,7 @@ const BTN=['a','b','x','y','lb','rb','lt','rt','start','sel','left','right','up'
 function mkDev(id,label){const d={id,label,mx:0,my:0,cur:{},prev:{},pr:{},live:true,rep:0,repDir:'',rp:''};for(const b of BTN){d.cur[b]=false;d.prev[b]=false;d.pr[b]=false}return d}
 const DEV={kb1:mkDev('kb1','KEYS'),kb2:mkDev('kb2','NUMPAD'),touch:mkDev('touch','TOUCH')};
 const KEYS={};let kb2On=false,touchSeen=false;
-window.addEventListener('keydown',e=>{KEYS[e.code]=true;if(e.code.startsWith('Arrow')||e.code.startsWith('Numpad')||['Space','Slash','Enter'].includes(e.code))e.preventDefault();audioWake()});
+window.addEventListener('keydown',e=>{if(typeof keysCapture==='function'&&keysCapture(e))return;KEYS[e.code]=true;if(e.code.startsWith('Arrow')||e.code.startsWith('Numpad')||['Space','Slash','Enter'].includes(e.code))e.preventDefault();audioWake()});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 
@@ -35,12 +35,15 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
  document.addEventListener('touchstart',e=>{if(e.target.closest&&(e.target.closest('.tb')||e.target.closest('#stickzone')))return;if(G.scr==='fight')return;woke();TS.latch.a=true},{capture:true,passive:true});
  if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch')}
 
+/* keyboard 1's keys: these defaults, unless OPTIONS > KEYBOARD KEYS changed them (SET.keys) */
+const KB1D={up:'KeyW',left:'KeyA',down:'KeyS',right:'KeyD',x:'KeyJ',y:'KeyI',b:'KeyL',a:'KeyK',rb:'KeyO',lb:'KeyU',lt:'KeyN',rt:'KeyM',start:'Enter'};
+const kc=k=>(SET.keys&&SET.keys[k])||KB1D[k];
 function axis(v){return Math.abs(v)<.24?0:v}
 function pollInput(dt){
  const K=KEYS,k1=DEV.kb1,k2=DEV.kb2,two=kb2On;
- let l=K.KeyA||(!two&&K.ArrowLeft),r=K.KeyD||(!two&&K.ArrowRight),u=K.KeyW||(!two&&K.ArrowUp),d=K.KeyS||(!two&&K.ArrowDown);
+ let l=K[kc('left')]||(!two&&K.ArrowLeft),r=K[kc('right')]||(!two&&K.ArrowRight),u=K[kc('up')]||(!two&&K.ArrowUp),d=K[kc('down')]||(!two&&K.ArrowDown);
  k1.mx=(r?1:0)-(l?1:0);k1.my=(d?1:0)-(u?1:0);
- k1.cur={a:!!(K.KeyK||K.Space),b:!!K.KeyL,x:!!K.KeyJ,y:!!K.KeyI,lb:!!K.KeyU,rb:!!K.KeyO,lt:!!K.KeyN,rt:!!K.KeyM,start:!!(K.Enter||K.KeyP),sel:!!(K.Escape||K.Backspace),left:!!l,right:!!r,up:!!u,down:!!d};
+ k1.cur={a:!!(K[kc('a')]||K.Space),b:!!K[kc('b')],x:!!K[kc('x')],y:!!K[kc('y')],lb:!!K[kc('lb')],rb:!!K[kc('rb')],lt:!!K[kc('lt')],rt:!!K[kc('rt')],start:!!(K[kc('start')]||(!SET.keys&&K.KeyP)),sel:!!(K.Escape||K.Backspace),left:!!l,right:!!r,up:!!u,down:!!d};
  l=K.ArrowLeft;r=K.ArrowRight;u=K.ArrowUp;d=K.ArrowDown;
  k2.mx=two?(r?1:0)-(l?1:0):0;k2.my=two?(d?1:0)-(u?1:0):0;
  k2.cur={a:!!(K.Numpad5||K.Numpad2||K.Numpad0),b:!!K.Numpad6,x:!!K.Numpad4,y:!!K.Numpad8,lb:!!K.Numpad7,rb:!!K.Numpad9,lt:!!K.Numpad1,rt:!!K.Numpad3,start:!!K.NumpadEnter,sel:!!K.NumpadDecimal,left:!!(two&&l),right:!!(two&&r),up:!!(two&&u),down:!!(two&&d)};

@@ -37,7 +37,7 @@ SUPERS.cache=function(f,o){f.suEnd=2.3;FT.fx.push({k:'o',fx:'button',sc:1,x:f.x+
  sDrop(f,f.x,f.z,1.25,{r:62,mc:[1,.2,.2],boom:'nuke',pop:'I PRESSED IT.',m:{d:34,push:190,chip:.35}})};
 
 /* the cards for the six above */
-const drawOv5=drawOv;drawOv=function(){drawOv5();const L=FT.ov;if(!L||FT.phase==='replay')return;const e=FT.clk-L.t0;if(e>L.T)return;const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
+HK.ov.push(function(){const L=FT.ov;if(!L||FT.phase==='replay')return;const e=FT.clk-L.t0;if(e>L.T)return;const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
  if(L.k==='packet'){const w=Math.min(200,VW*.4),x=12,y=46,h=128;hx.globalAlpha=fin;r('#f4ecd4',x,y,w,h);r('#9070d0',x,y,w,30);text("ERIN'S GARDEN",x+w/2,y+3,2,'#ffffff',null,'center');text('SPROUTS  ·  HEIRLOOM',x+w/2,y+19,1,'#e8dcff',null,'center');
   for(let i=0;i<3;i++){const g=Math.min(1,L.n/11);r('#5a3a26',x+16+i*(w-32)/2-6,y+70,12,4);r('#58a048',x+16+i*(w-32)/2-1,y+70-22*g,2,22*g);if(g>.3){r('#78c858',x+16+i*(w-32)/2-6,y+66-22*g,6,4);r('#78c858',x+16+i*(w-32)/2+1,y+63-22*g,6,4)}}
   text('PLANT: NOW.',x+8,y+80,1,'#5a4a38',null);text('WATER: NICE AND STEADY.',x+8,y+92,1,'#5a4a38',null);text('SPROUTED: '+Math.min(11,L.n)+' / 11',x+8,y+104,1,'#3a7a30',null);
@@ -68,4 +68,4 @@ const drawOv5=drawOv;drawOv=function(){drawOv5();const L=FT.ov;if(!L||FT.phase==
   const bw=w*.36,b1=x+w*.1,b2=x+w*.54,by=y+h-24,pr=L.cl&&FT.clk-L.cl<.15;r(pr?'#1c8a60':'#58d8b0',b1,by,bw,16);text('YES',b1+bw/2,by+4,1,'#10241c',null,'center');r('#58d8b0',b2,by,bw,16);text('ALSO YES',b2+bw/2,by+4,1,'#10241c',null,'center');
   const k=Math.min(1,e/.45),px=lerp(x+w*.9,b1+bw*.5,k),py=lerp(y+h+30,by+8,k);hx.fillStyle='#ffffff';hx.strokeStyle='#000';hx.lineWidth=1;hx.beginPath();hx.moveTo(px,py);hx.lineTo(px,py+14);hx.lineTo(px+4,py+10);hx.lineTo(px+9,py+10);hx.closePath();hx.fill();hx.stroke();
   if(L.cl){const t=FT.clk-L.cl,n=3-Math.floor((t-.17)/.21);if(t>.17&&n>=1){hx.globalAlpha=fin;ctext(String(n),y+h+16,4,'#ff3030','#000')}else if(t>.8)ctext('I PRESSED IT.',y+h+16,3,'#ffd94d','#000')}
-  hx.globalAlpha=1;return}};
+  hx.globalAlpha=1;return}});
