@@ -37,10 +37,10 @@ const drawOv6=drawOv;drawOv=function(){drawOv6();const L=FT.ov;if(!L||FT.phase==
   text('THE SHOW  ·  P. 47',x+w-8,y+5,1,'#8a8a80',null,'right');Ls.forEach((s,i)=>{const on=i===0||(i<=2&&L.n>=2)||(i===3&&L.n>=3);if(!on)return;const yy=y+20+i*lh;if(i===2||i===1&&L.n===2||i===3){r(i===3&&L.st?'#ffe878':'#fff2a8',x+6,yy-2,w-12,lh)}text(s,x+(i===2?40:10),yy,1,i===0?'#1a1a1a':'#2a2a2a',null)});
   if(L.st){const u=Math.min(1,(FT.clk-L.st)*6);hx.save();hx.translate(x+w/2,y+h+12);hx.rotate(-.06);hx.globalAlpha=fin*u;r('#c83030',-84,-9,168,18);text('THAT IS HIS WHOLE PART.',0,-5,1,'#ffffff',null,'center');hx.restore()}hx.globalAlpha=1;return}
  if(L.k==='pate'){const w=Math.min(190,VW*.38),x=12,y=46,h=104;hx.globalAlpha=fin;r('#c8ccd4',x,y,w,h);r('#a8acb4',x,y,w,6);r('#a8acb4',x,y+h-6,w,6);r('#d8a070',x,y+14,w,h-28);
-  text("BEEF'S PATE",x+w/2,y+20,2,'#5a2a14',null,'center');text('GRAIN FREE · GOOD BOY APPROVED',x+w/2,y+40,1,'#7a4a24',null,'center');text('CANS: '+Math.min(12,L.n)+' / 12',x+w/2,y+56,1,'#3a1a08',null,'center');
+  text("BEEF'S PATE",x+w/2,y+20,2,'#5a2a14',null,'center');text('GOOD BOY APPROVED',x+w/2,y+40,1,'#7a4a24',null,'center');text('CANS: '+Math.min(12,L.n)+' / 12',x+w/2,y+56,1,'#3a1a08',null,'center');
   text(L.big?'IT IS PATE TIME.':'IS IT PATE TIME?',x+w/2,y+70,1,L.big?'#c83030':'#5a2a14',null,'center');hx.globalAlpha=1;return}
  if(L.k==='signs'){hx.globalAlpha=fin*.3;r('#06081a',0,0,VW,VH);hx.globalAlpha=fin;const S=['FALLING ROCKS','ROCKS STILL FALLING','TOLD YOU.'];
-  for(let i=0;i<L.n;i++){const sz=Math.min(30,VW*.04),x=VW/2+(i-1)*sz*3.2,y=64+sz,u=Math.min(1,(e-i*.5)*5);hx.save();hx.translate(x,y);hx.rotate(Math.PI/4);hx.scale(u,u);r('#000',-sz-3,-sz-3,sz*2+6,sz*2+6);r('#f8d030',-sz,-sz,sz*2,sz*2);hx.restore();
+  for(let i=0;i<L.n;i++){const sz=30,x=VW/2+(i-1)*sz*3.2,y=64+sz,u=Math.min(1,(e-i*.5)*5);hx.save();hx.translate(x,y);hx.rotate(Math.PI/4);hx.scale(u,u);r('#000',-sz-3,-sz-3,sz*2+6,sz*2+6);r('#f8d030',-sz,-sz,sz*2,sz*2);hx.restore();
    hx.globalAlpha=fin*u;const wds=S[i].split(' ');wds.forEach((wd,j)=>text(wd,x,y-wds.length*5+j*10,1,'#000',null,'center'));hx.globalAlpha=fin}hx.globalAlpha=1;return}
  if(L.k==='therm'){const x=VW-44,y=104,h=Math.min(150,VH*.32),k=L.land?1:Math.min(.92,e/1.15),bulb=13;hx.globalAlpha=fin;r('#f4f4f4',x-7,y,14,h);hx.fillStyle='#f4f4f4';hx.beginPath();hx.arc(x,y+h+bulb-4,bulb+3,0,6.2832);hx.fill();
   const col=k>.7?'#ff3020':k>.4?'#ff9020':'#40a0ff';r(col,x-4,y+h*(1-k),8,h*k);hx.fillStyle=col;hx.beginPath();hx.arc(x,y+h+bulb-4,bulb,0,6.2832);hx.fill();for(let i=0;i<=6;i++)r('#888',x+7,y+i*h/6,5,1.5);
@@ -73,7 +73,7 @@ const drawOv7=drawOv;drawOv=function(){drawOv7();const L=FT.ov;if(!L||FT.phase==
   if(L.hit){r('#e03030',x+6,y+92,w-12,16);text('RATE LIMIT REACHED. FOR YOU.',x+w/2,y+95,1,'#ffffff',null,'center');text('PLEASE RATE THIS RESPONSE.',x+10,y+118,1,'#6a7080',null);
    for(let i=0;i<2;i++){hx.strokeStyle='#6a7080';hx.lineWidth=1;hx.strokeRect(x+w-50+i*22,y+114,16,14);text(i?'-':'+',x+w-42+i*22,y+116,1,'#6a7080',null,'center')}}hx.globalAlpha=1;return}
  if(L.k==='form'){const w=Math.min(210,VW*.42),x=12,y=46,h=126,F=['NAME: '+L.o.ch.n,'REASON FOR FIGHTING:','STILL STANDING?'];hx.globalAlpha=fin;r('#efe6cc',x,y,w,h);r('#a83028',x,y,w,3);
-  text('FORM 11 · CONTINUANCE',x+8,y+8,1,'#4a2a20',null);text('PAGE '+Math.max(8,8+L.n)+' OF 11',x+w-8,y+8,1,'#8a6a50',null,'right');
+  text('FORM 11 · CONTINUANCE',x+8,y+8,1,'#4a2a20',null);text(Math.max(8,8+L.n)+' / 11',x+w-8,y+8,1,'#8a6a50',null,'right');
   F.forEach((s,i)=>{const yy=y+30+i*20;text(s,x+8,yy,1,'#4a3a2a',null);r('#b8a888',x+8,yy+12,w-16,1)});text(['NINE.','TEN.','ELEVEN.'].slice(0,L.n).join(' '),x+8,y+92,1,'#8a6a50',null);
   if(L.st){const u=Math.min(1,(FT.clk-L.st)*7);hx.save();hx.translate(x+w/2,y+70);hx.rotate(-.18);hx.scale(2.4-1.4*u,2.4-1.4*u);hx.globalAlpha=fin*u*.9;hx.strokeStyle='#c82820';hx.lineWidth=3;hx.strokeRect(-56,-14,112,28);text('DENIED.',0,-9,2,'#c82820',null,'center');hx.restore();
    hx.globalAlpha=fin*u;text('NEXT.',x+w-10,y+h-14,1,'#4a2a20',null,'right')}hx.globalAlpha=1;return}};

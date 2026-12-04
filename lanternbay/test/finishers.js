@@ -1,7 +1,7 @@
 /* The restaged supers (AIR IS FREE, FIRST LIGHT, GOING LIVE, THERE IS ALWAYS ONE MORE, PATCH NOTES, LAZY RIVER, FOUR HUNDRED UNREAD) and the 23 shout and flash
    specials that each do their own thing now.  node test/finishers.js [shot dir] */
 const {chromium}=require('playwright');const path=require('path');
-(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:960,height:540}});
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:process.env.VP?{width:+process.env.VP.split('x')[0],height:+process.env.VP.split('x')[1]}:{width:960,height:540}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(900);
 const out=process.argv[2]||'/tmp/lanternbay-fin';require('fs').mkdirSync(out,{recursive:true});
