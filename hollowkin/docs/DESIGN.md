@@ -232,6 +232,7 @@ what each kin did.
   carried goods, the Signal's bearing (a violet mark that brightens with proximity and flashes on
   each pulse), contextual prompts, toasts, and one-time tutorial tips. Key names follow whichever
   device was used last; phones start in touch mode, so the first tips name the touch controls.
+  The kin's name and current activity use the brand's engraved serif.
 - **Camera.** Third-person with a shoulder offset, terrain collision and tunnel awareness (it
   pulls in and widens a little in tight spaces). Field of view is set as the horizontal angle on a
   16:9 screen (Hor+, default 100°, 60–140° in Settings) and converted to the vertical angle Three.js
@@ -256,7 +257,9 @@ what each kin did.
   card naming the latest colony and how long ago it was saved, and a menu list with one-line
   descriptions. New civilization: name, seed (with reroll), graphics, and storyteller cards
   (keyboard-selectable). Saved choruses: four slots (autosave every 3 min, plus slots 1–3) showing
-  each colony's name, with export and import as a file or pasted text. Settings in tabs: display,
+  each colony's name, with export and import as a file or pasted text. Inside the Claude artifact
+  viewer, which blocks ordinary downloads, export goes through the viewer's file-save capability
+  (it asks the player to confirm); elsewhere it is a plain browser download. Settings in tabs: display,
   camera (field of view, distance), audio, controls, keys. A field guide in tabs: kin, lineages,
   needs, growing, materials, temper. The pause menu shows the colony's status.
 
@@ -294,6 +297,13 @@ a second fresh colony a chance. Runs aren't exactly reproducible even with a fix
 because nav relabelling is throttled by wall-clock time. Earlier six-run sample over two worlds: Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
 of the six. In the other two, gnawer raids thinned the colony first. Unattended colonies decline
 over the second hour (raids, a single Maw), which is where a player is expected to step in.
+
+**Raid pacing** (eight unattended 60-minute runs, one Maw). Raids now leave a breather of at least
+six minutes (scaled by the storyteller's pace) and are sized to the colony: one gnawer against
+three kin or fewer. Their likelihood scales with how well the colony could weather one (numbers,
+wounds and hunger). Before: 3.9 of 6 kin alive at 60 minutes on average, one colony wiped out,
+16 of 26 deaths by gnawer. After: 5.25 alive, none wiped out, 10 of 14 deaths by gnawer, still
+about three raids an hour. The Answer was reached in six of eight runs both times.
 
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch

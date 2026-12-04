@@ -7,6 +7,14 @@ import { makeGnawer } from './threats.js';
 import { learn } from './collective.js';
 import { dist3 } from '../core/util.js';
 
+// How well the colony could weather a raid now (0.3–1): fewer, wounded or hungry kin draw fewer.
+function colonyStrength(sim) {
+  const living = sim.creatures.filter((c) => c.alive);
+  if (!living.length) return 0.3;
+  const health = living.reduce((a, c) => a + Math.min(c.needs.integrity, c.needs.charge + 0.3), 0) / living.length;
+  return Math.max(0.3, Math.min(1, (living.length / 6) * 0.6 + health * 0.6));
+}
+
 export const STORYTELLERS = {
   deep:       { name: 'The Deep', desc: 'Slow. Environmental mysteries, ancient discoveries, long quiet stretches.', pace: 1.25, w: { mystery: 1.6, hardship: 0.7, signal: 1.0, social: 0.9, growth: 1.0 } },
   hunger:     { name: 'The Hunger', desc: 'Predators, scarcity and collapse. Survival first.', pace: 0.85, w: { mystery: 0.6, hardship: 1.8, signal: 0.6, social: 0.8, growth: 0.7 } },
@@ -66,11 +74,14 @@ const EVENTS = {
   },
   gnawers: {
     cat: 'hardship', name: 'Gnawers',
-    can: (sim) => sim.time > 420 && sim.threats.filter((t) => t.alive && !t.docile).length === 0,
-    weight: (sim) => 0.6 + sim.storeTotal() / 25 + (sim.tension < 0.25 ? 0.8 : 0),
+    // a breather after each raid (longer under the gentler storytellers), so raids don't chain
+    can: (sim) => sim.time > 420 && sim.time - (sim.flags.lastRaid || -1e9) > 360 * (sim.storyteller.def?.pace || 1) && sim.threats.filter((t) => t.alive && !t.docile).length === 0,
+    weight: (sim) => (0.6 + sim.storeTotal() / 25 + (sim.tension < 0.25 ? 0.8 : 0)) * colonyStrength(sim),
     fire(sim) {
       const hm = sim.heartmound;
-      const n = sim.livingCount() > 6 ? 3 : 2;
+      sim.flags.lastRaid = sim.time;
+      // the raid is sized to the colony: a remnant of three faces one gnawer, not two
+      const living = sim.livingCount(), n = living > 6 ? 3 : living <= 3 ? 1 : 2;
       for (let i = 0; i < n; i++) {
         const a = sim.rng.next() * Math.PI * 2;
         // emerge from inside the rock wall, 14–18 units out, and bore inward

@@ -25,6 +25,14 @@ export function loadSettings() {
 }
 export function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
 
+// The Claude artifact viewer's file-save capability, if the game is running inside it (null elsewhere).
+let DL = null;
+export function hostDownloads() {
+  if (!DL) DL = typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function' ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+  return DL;
+}
+if (typeof window !== 'undefined') setTimeout(hostDownloads, 0); // start asking early: the answer arrives asynchronously
+
 // ---------------------------------------------------------------- save slots
 export const Saves = {
   key: (slot) => 'hollowkin.save.' + slot,
@@ -108,7 +116,7 @@ export class Menu {
         <div>${this.g.inGame && slot !== 'auto' ? `<button data-save="${slot}"${m ? '' : ' class="primary"'}>${m ? 'Overwrite' : 'Save here'}</button>` : ''}${m ? `<button data-load="${slot}">Load</button><button data-del="${slot}" class="ghost danger" title="Delete" aria-label="Delete">✕</button>` : ''}</div></div>`;
     }).join('');
     const body = this.modal(this.g.inGame ? 'Save and load' : 'Saved choruses', `${rows}
-      <h3>Move a save between devices</h3><div class="row-btns" style="margin-top:4px">${this.g.inGame ? (window.self === window.top ? '<button id="sv-export">Export to file</button>' : '') + '<button id="sv-copy">Copy save</button>' : ''}<button id="sv-import">Import from file</button><button id="sv-paste">Paste save</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
+      <h3>Move a save between devices</h3><div class="row-btns" style="margin-top:4px">${this.g.inGame ? (window.self === window.top || window.claude ? '<button id="sv-export">Export to file</button>' : '') + '<button id="sv-copy">Copy save</button>' : ''}<button id="sv-import">Import from file</button><button id="sv-paste">Paste save</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
       <div id="sv-pastebox" class="hidden"><textarea id="sv-text" rows="4" style="width:100%;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid rgba(255,179,107,.3);border-radius:8px;font-size:12px" placeholder="Paste a copied save here"></textarea><div class="row-btns"><button id="sv-pasteload">Load pasted save</button></div></div>
       <div id="sv-msg" style="color:var(--amber);font-size:12px"></div>
       <p style="color:var(--dim);font-size:12px">Saves record the terrain you changed, every kin with their memories and bonds, structures, designations, the chronicle and the storyteller's state. They live in this browser; export a file to keep one safe.</p>`);
@@ -116,9 +124,20 @@ export class Menu {
     body.querySelectorAll('[data-load]').forEach((b) => { b.onclick = () => { this.closeModal(); this.g.loadSlot(b.dataset.load); }; });
     body.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { if (b.dataset.sure) { Saves.remove(b.dataset.del); this.loadScreen(); } else { b.dataset.sure = 1; b.textContent = 'Delete?'; } }; });
     const ex = body.querySelector('#sv-export');
-    if (ex) ex.onclick = () => {
+    if (ex) ex.onclick = async () => {
+      const name = `hollowkin-${this.g.sim.colonyName.replace(/\W+/g, '-')}-${Math.floor(this.g.sim.time)}.json`;
       const blob = new Blob([JSON.stringify(this.g.sim.serialize())], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hollowkin-${this.g.sim.colonyName.replace(/\W+/g, '-')}-${Math.floor(this.g.sim.time)}.json`; a.click();
+      // inside the Claude artifact viewer, files go through its downloads capability (plain links do nothing there)
+      const dl = await hostDownloads();
+      if (dl) {
+        try { await dl.save({ filename: name, data: blob }); this.g.hud.toast('Save file exported.', 'discovery', 3000); }
+        catch (e) {
+          const why = { declined: 'Export cancelled.', rate_limited: 'An export is already waiting for you to confirm.', host_unavailable: 'This app cannot save files. Open the game in a browser, or use Copy save.' }[e && e.code];
+          this.g.hud.toast(why || 'Saving files is not available here. Use Copy save instead.', 'hardship', 4500);
+        }
+        return;
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
     const msg = (t) => { body.querySelector('#sv-msg').textContent = t; };
