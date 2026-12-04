@@ -1,5 +1,105 @@
 # The Last Hundred Days: Development Log
 
+## Phase B: the first district, Heartwell Plaza
+
+**Status: playable vertical slice.** `dist/game.html` is a single self-contained file (about 940 KiB) that runs from
+file:// or an artifact viewer, on desktop, phone and controller.
+
+![Heartwell Plaza at morning, evening and night](img/plaza-daycycle.jpg)
+![A conversation](img/plaza-conversation.jpg)
+![On a phone: floating stick, contextual action button, run toggle](img/plaza-touch.jpg)
+
+### What is in it
+
+- **The district** (`src/game/world.js`). A round plaza around the Heartwell: plinth, brass ribs, a breathing core
+  behind glass, three gimbal rings, copper pipes feeding the inner lamps, and a gauge counting the days of wind.
+  Twelve buildings face the plaza (six homes, Gearwright Hall, The Slack Spring, The Mender, Hall of Records,
+  Watch House), with canvas-drawn facades, emissive windows, real doorways and hinged doors. Four streets lead
+  out, lined with more buildings. Benches, lamps, four market stalls, two workbenches, a repair pit, a lectern,
+  watch posts, trees, crates and a notice board complete it. Static geometry is merged per material, for about
+  200 draw calls and 0.5 M triangles with all citizens awake.
+- **Gameplay data, not meshes.** `stations` (seats, standing work spots, with approach points and occupants),
+  `gatherings` (conversation circles), `doors` (hinge, handle target, stand/inside/outside points), circular
+  `obstacles`, an analytic walkable area (plaza disc plus street rectangles), and a waypoint graph with
+  line-of-sight edges, A* and string pulling.
+- **Day and night** (`src/game/sky.js`). Keyframed sky dome, sun and moon, fog and ambient light. The sun's
+  shadow camera follows the player, snapped to texels. Lamps light at dusk as emissive bulbs and additive
+  light pools, which is cheaper than about 40 point lights. Windows light per building type and hour.
+- **The hundred days.** One game hour is 25 s, so a day lasts about 10 minutes (×4 and ×12 in the menu, hold T or Y to hurry).
+  The Heartwell reserve drains linearly to zero at the end of day 100. As it falls, the core dims and stutters,
+  the rings slow, lamps dim and flicker, fog closes in, citizens walk more tiredly (gait is driven by energy),
+  and the player's spring can only be wound to 35% + 65% of the reserve.
+- **Citizens** (`src/game/citizens.js`, `schedule.js`). Eighteen residents, including Brann and Casimir, across
+  eight archetypes plus a night watch. Each follows an archetype schedule shifted by a personal offset. They
+  walk the nav graph, open their front door with the openDoor clip (handle IK) and go inside, sit down on
+  benches, crates and recharge stools (sitDown → sit/recharge → standUp), work at stations (work, repair,
+  read, idle), and gather in circles where the word passes around (talk/listen overlays, eyes on the
+  speaker). They keep personal distance and sidestep, look at the player when near, and stop to talk.
+  When time is hurried, they are simply placed where their schedule says.
+- **The player** (`src/game/player.js`, `input.js`). Ilse, as the courier. Camera-relative walking and
+  running, an orbit follow-camera that swings behind on its own and avoids walls and the Heartwell, energy
+  drain and refill, sitting, and collapse when the spring runs down (you wake at home, weaker). Prompts are
+  contextual: talk, sit, draw wind, read the gauge or the notice board, go home and rest. Conversations
+  switch to a side-on two-shot. A citizen's name is learned by talking to them. Progress is saved in
+  localStorage. There is an ending screen at the end of day 100.
+- **Input:** keyboard and mouse; gamepad (sticks, A/B, right trigger to run, Y to hurry, Start for the menu,
+  d-pad for dialogue); touch (a floating stick on the left, drag to look on the right, pinch to zoom, action
+  and run buttons). The UI uses 44 px targets and safe-area insets.
+
+### How to run
+
+```
+npm run build        # -> dist/game.html (district) and dist/lab.html (Character Laboratory)
+tools/gb.sh          # dev bundle for game.html (loads dist/game.bundle.js)
+```
+
+URL parameters: `?new` (ignore the save), `?h=19.5` (start hour), `?day=60`, `?debug` (fps, draws, tris, sim ms).
+Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for a touch phone viewport.
+
+### Fixed in this pass
+
+- **Ilse's arms were held out in an A-pose** in every clip (visible in the Phase A screenshots). Cause: torso
+  cloth thickness, measured from her waistcoat flanks, made the chest capsule wider than the gap her resting arm
+  leaves, so the collision correction rotated her arms out every frame. Fix: an invariant in
+  `_measureTorsoCloth`. No torso capsule's cloth may exceed the gap the bind-pose arm leaves, and cloth below
+  the hip joint is not measured (soft skirts). Cloth under a resting arm is now soft: the garment pushout
+  dents it. Validator after the fix: Ilse 39/2/0, Brann 40/1/0, Casimir 39/2/0. Casimir's cloth warning
+  in walk is gone. The remaining warnings are 3 to 4 mm foot dips in fall and collapse.
+- Shadows now use a depth material that runs the same garment pushout, so cast shadows match the pushed cloth.
+
+### Measured
+
+- Headless Chromium with software GL, 1280×800: 6.5 s to load (all 18 heroes are pre-built behind the loading
+  screen, so LOD swaps never hitch during play). The simulation (all citizens, nav, player) costs 2 to 8 ms per
+  frame. Render submission takes about 6 ms. The headless frame rate (2 to 65 fps) is bounded by the software
+  rasteriser, so it is not a meaningful number. Real-device frame rates are **not measured yet**.
+- 18 citizens plus the player: about 200 draw calls and 0.35 to 0.5 M triangles (far LOD is one merged mesh per citizen, and at most four heroes are near at once).
+
+### Known limitations (Phase B)
+
+1. Buildings are facades with a doorway alcove. There are no interiors yet.
+2. Conversations are short archetype lines with context (the reserve tier, the current activity, a greeting
+   or farewell). There are no quests, memory of what was said, or relationships beyond "known" and a trust
+   counter.
+3. Citizens' local avoidance is a simple personal-space push. In crowded corners they can still brush each other.
+4. Pre-building every hero costs memory (18 full builds). On low-end phones, amortised building in idle
+   time with a smaller hero cap would be better.
+5. The back of Ilse's head (copper skull plate under the bob fringe) reads oddly from the follow camera. The
+   bob style needs a back section.
+6. No audio yet.
+7. Real-device performance is unmeasured, on desktop GPU, phone and controller hardware alike.
+
+### Next priorities
+
+1. Measure on real hardware. Add a quality switch (shadow size, pixel ratio, hero cap).
+2. Give the courier a purpose: deliveries between citizens (the role in the brief), which also shows
+   relationships and memory.
+3. Interiors for the player's home and the tavern, and the Heartwell winding ritual as an event.
+4. Ambient audio: the Heartwell tick, footsteps, crowd murmur, evening bell.
+5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
+
+---
+
 ## Phase A: Character Laboratory and the three foundational citizens
 
 **Status: rig-verified and validator-clean, awaiting art-direction verdict.** The Laboratory runs, and all three
@@ -101,8 +201,8 @@ A 24-citizen plaza = 587 draws, 1.56 M triangles, 4.6 ms animation. That is too 
 
 ## Known limitations (honest list)
 
-1. ~~Cloth vs limb at large joint angles~~: solved by the pushout in A.2. Still open: shadows use the un-pushed
-   garment (a custom depth material is needed), and 16 skirt columns would smooth the hem silhouette in wide strides.
+1. ~~Cloth vs limb at large joint angles~~: solved by the pushout in A.2, and shadows follow it since Phase B. Still open:
+   16 skirt columns would smooth the hem silhouette in wide strides.
 2. **Torso garment silhouettes** are still tube-like. Real tailoring needs waist suppression, darts and lapels. The shrink-wrap system supports them through shape and post hooks; they are not authored yet.
 3. Hands are fuller since A.2 but still simple capsules; knuckle and nail detail is next.
 4. Faces: the eyes and fringe are fixed in A.2. The far LOD drops face paint (a 64 px paint atlas would restore it cheaply).
@@ -117,7 +217,7 @@ A 24-citizen plaza = 587 draws, 1.56 M triangles, 4.6 ms animation. That is too 
 2. Tailoring pass: waist suppression, lapels, collar shapes, cuffs.
 3. Art-verify the remaining clips in the Lab, frame by frame, using the validator's click-to-frame.
 4. ~~Mesh LOD~~ (done). Next: amortised hero builds and impostors, then measure on a real phone.
-5. Only then Phase B: the first district slice, with the Heartwell plaza, day/energy cycle hooks and citizen schedules.
+5. ~~Phase B: the first district slice~~ (done, see the top of this log).
 
 ## Files
 
@@ -136,6 +236,7 @@ src/physics/capsules.js         contacts and corrections
 src/physics/secondary.js        skirt and coat-tail chains
 src/physics/pushout.js          GPU garment pushout + CPU mirror
 src/lab/{lab,environments,props,validator}.js
-tools/build.mjs                 single-file build
+src/game/{game,world,sky,citizens,schedule,player,input}.js   the district (Phase B)
+tools/build.mjs                 single-file builds (game + lab)
 tools/drive.cjs, v.sh, trio.sh, val.sh   headless screenshot and validation drivers (dev only)
 ```
