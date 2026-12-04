@@ -8,6 +8,38 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.31.0 — team shape: the computer plays the bigger sheet like hockey
+
+The positions the computer skaters (your linemates and the other team) take were tuned for
+the old 150 x 86 rink. They now read the zones of the 185 x 98 sheet:
+
+- **On the rush** the winger takes the far lane, wide, and holds at their blue line until the
+  puck crosses it, so an entry has a man coming late; the D trails as the outlet.
+- **In their zone** the D holds the point, one forward goes backdoor (or up to the high slot
+  when the carrier is low behind the net), and nobody parks on top of the puck. Support
+  hustles in once the puck is over the line.
+- **The cycle:** a carrier pinned low with a stick on him and nothing on curls back up the wall
+  and comes again, instead of forcing it into bodies.
+- **The set-up:** in their zone, a mate alone in the slot with a clear lane gets the pass, for
+  the one-timer.
+- **Shot choice:** from mid-range they shoot when the lane to the net is clear and hold it
+  when it's blocked.
+- **Defence:** the first man pressures on an angle (shading him to the outside), the others
+  mark goal-side of their man, and the last man protects the slot when the puck is deep.
+
+Measured over 6 all-computer 3-on-3 games each (per minute of live play):
+
+| | v0.27 (old rink) | v0.28 (bigger rink) | v0.31 |
+|---|---|---|---|
+| Goals | 1.46 | 1.24 | 1.11 |
+| Shots | 4.8 | 5.3 | 4.3 |
+| Passes | 11.5 | 11.4 | 12.6 |
+| Average possession | 3.6 s | 4.5 s | 4.2 s |
+| Skaters within 30 of the puck | 1.84 | 1.65 | 1.76 |
+
+Calmer than the old rink, with more passing. Games run longer than they used to (to 5 goals
+takes about 7 to 8 minutes of play against 5), which is the point, but say if it drags.
+
 ## v0.30.0 — snowball fights, ice fishing, gifts from the bank
 
 ### Snowball fights

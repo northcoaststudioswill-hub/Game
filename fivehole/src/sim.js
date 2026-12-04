@@ -327,29 +327,34 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
   else if(own===p){const[no,nd]=near(p,opp);aiLax(p,I);if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
    const ahead=opp.some(q=>(q.x-p.x)*d>0&&(q.x-p.x)*d<46&&Math.abs(q.z-p.z)<11);
    if(p.lax>0){}else if(GM.t-p.mvT<.45&&dg<80&&(gx-p.x)*d>8&&Math.random()<.7*ai){p.aimZ=aimZ(p);I.wrist=true}else if(p.juice>=100&&dg<115&&(gx-p.x)*d>10){I.sup=true}
-   else if(dg<100&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:.22)*(.5+.5*ai)){const r=Math.random(),far=dg>70;
+   else if(dg<104&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:laneClear(p,{x:gx,z:clamp(p.z*.2,-6,6)},opp.filter(q=>!q.goalie))?.42:.14)*(.5+.5*ai)){const r=Math.random(),far=dg>70;
     if(!far&&r<.22){p.aimZ=aimZ(p);I.wrist=true}                                      /* snap it off the rush */
     else if(far&&nd>20&&r<.45){A.sk=2;A.shootT=rnd(.5,.75);I.bHeld=true;p.autoAim=true}  /* time and room: load up the slapper */
     else{A.sk=r<.75?1:0;A.shootT=rnd(.12,.5)*(dg<50?.6:1);I.bHeld=true;p.autoAim=true}}
    else{const caller=ms.find(m=>GM.t-m.callT<.9);let open=null;
 
-    if(caller)open=caller;else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0);if(md>17&&sc>bs+18){bs=sc;open=m}}}
+    if(caller)open=caller;
+    /* v0.31 the set-up: in their zone, a mate alone in the slot with a clear lane gets it, for the one-timer */
+    else if((p.x*d>=BLX)&&Math.random()<.3+.3*ai){for(const m of ms){const[,md]=near(m,opp),mg=hyp(gx-m.x,m.z);if(md>14&&mg<52&&mg<dg-8&&(gx-m.x)*d>6&&laneClear(p,m,opp)){open=m;break}}}
+    if(open){}else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0);if(md>17&&sc>bs+18){bs=sc;open=m}}}
     if(open&&(caller||Math.random()<.35+.5*ai)){p.passTo=open;I.a=true}
     else if(no&&nd<20&&(no.x-p.x)*d>-2&&(p.cdD<=0||p.cdM<=0)&&Math.random()<.65*ai){if(!aiMove(p,I,no)){const f=fwd(p),sd=sgn((no.x-p.x)*f[1]-(no.z-p.z)*f[0])||1;if(p.attr.hnd>55&&Math.random()<.4){I.cut=-sd;I.cutK=Math.random()<.18?'pull':'cut'}else if(p.cdD<=0)I.sp=true}}
     let tz=clamp(p.z+(no&&nd<30?sgn(p.z-no.z||A.lat)*24:0),-RZ+16,RZ-16);if(dg<110)tz=clamp(tz*.5,-26,26);
-    A.tx=d*(GX-30);A.tz=tz;if((gx-p.x)*d<24){A.tx=d*(GX-60);A.tz=sgn(p.z||1)*8}A.turbo=!ahead&&p.stam>35&&dg>70}}
+    A.tx=d*(GX-30);A.tz=tz;if((gx-p.x)*d<24){A.tx=d*(GX-60);A.tz=sgn(p.z||1)*8}A.turbo=!ahead&&p.stam>35&&dg>70;
+    /* v0.31 the cycle: pinned low with a stick on you and nothing on, curl back up the wall and come again */
+    if(A.cyc>GM.t||(gx-p.x)*d<34&&no&&nd<13&&(no.x-p.x)*d>-4&&!I.a&&!(A.cycCd>GM.t)&&Math.random()<.3*ai+.15){if(!(A.cyc>GM.t)){A.cyc=GM.t+rnd(.6,.95);A.cycCd=GM.t+3.5}A.tx=d*(GX-66);A.tz=sgn(p.z||A.lat)*(RZ-18);A.turbo=false}}}
   else if(own&&own.team===p.team){ /* support */
    if(pk.to===p){A.tx=pk.x+pk.vx*.3;A.tz=pk.z+pk.vz*.3;}
-   else{const r=p.slot,c=own;if(r===2&&GM.md.size>1){A.tx=c.x-d*55;A.tz=c.z*.35}else if(r===1||own.slot===0&&r===0){A.tx=clamp(c.x+d*42,-GX+26,GX-26);A.tz=-sgn(c.z||A.lat)*(c.x*d>40?17:34)}else{A.tx=d*(GX-36);A.tz=sgn(c.z||A.lat)*-15}
-    A.turbo=dist(p,{x:A.tx,z:A.tz})>60&&p.stam>50;playAI(p,A,c,d);
+   else{const r=p.slot,c=own;supportSpot(p,A,c,d,r)
+    A.turbo=dist(p,{x:A.tx,z:A.tz})>(c.x*d>=BLX?34:60)&&p.stam>(c.x*d>=BLX?30:50);playAI(p,A,c,d);
     /* open in a good spot: shout for it, so the carrier (you) knows. It also makes PASS pick me */
     {const[,od]=near(p,opp),lane=laneClear(c,p,opp);if(c.human&&od>20&&lane&&dg<90&&(gx-p.x)*d>6&&GM.t-(p.callT||-9)>2.6&&Math.random()<.5){p.callT=GM.t;sayP(p,pick(['HEY!','YEAH YEAH!','HERE!','TAPE!','I\'M OPEN!']))}}}}
   else if(own){ /* they have it */
    const mine=GM.P.filter(q=>q.team===p.team&&q.box<=0&&q.st!=='down').sort((a,b)=>dist(a,own)-dist(b,own));
-   if(mine[0]===p||(mine[1]===p&&mine[0].human)){A.tx=own.x+own.vx*.22;A.tz=own.z+own.vz*.22;const dd=dist(p,own);A.turbo=dd>30&&p.stam>30;
+   if(mine[0]===p||(mine[1]===p&&mine[0].human)){const gxo=-d*GX;A.tx=own.x+own.vx*.22+(gxo-own.x)*.07;A.tz=own.z+own.vz*.22-own.z*.07;const dd=dist(p,own);A.turbo=dd>30&&p.stam>30;
     if(dd<15){const r=Math.random();if(r<.5*ai+.12&&p.cdP<=0)I.bDown=true;else if(r>.72&&dd<12&&p.cdC<=0&&(GM.ruckus||ai>.5))I.sp=true}}
-   else{const gxo=-d*GX;if(p.slot===2||mine.length<3){A.tx=gxo+(own.x-gxo)*.45;A.tz=own.z*.45}
-    else{const o=opp.filter(q=>q!==own).sort((a,b)=>dist(a,{x:gxo,z:0})-dist(b,{x:gxo,z:0}))[0];if(o){A.tx=o.x*.72+own.x*.28-d*5;A.tz=o.z*.72+own.z*.28}else{A.tx=gxo+d*50;A.tz=0}}}}
+   else{const gxo=-d*GX,deep=own.x*-d>BLX;if(p.slot===2||mine.length<3){const k=deep?.32:.45;A.tx=gxo+(own.x-gxo)*k;A.tz=own.z*(deep?.3:.45)}
+    else{const o=opp.filter(q=>q!==own).sort((a,b)=>dist(a,{x:gxo,z:0})-dist(b,{x:gxo,z:0}))[0];if(o){A.tx=o.x+(gxo-o.x)*.22;A.tz=o.z*.8+own.z*.08;A.turbo=dist(p,{x:A.tx,z:A.tz})>45&&p.stam>40}else{A.tx=gxo+d*50;A.tz=0}}}}
   else{ /* loose */
    const mine=GM.P.filter(q=>q.team===p.team&&q.box<=0&&q.st!=='down').sort((a,b)=>hyp(a.x-pk.x,a.z-pk.z)-hyp(b.x-pk.x,b.z-pk.z));
    if(pk.gown){A.tx=p.x*.6+(pk.gown.team===p.team?d*-60:d*-30)*.4;A.tz=p.z*.8+(p.slot-1)*10}
@@ -359,6 +364,20 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(own!==p)p.autoAim=false;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
  I.turbo=A.turbo&&!p.lock;if(own===p&&p.lax<=0)aiHands(p,dt,ai)}
+/* v0.31 team shape on the big sheet. On the rush: the D trails as the outlet, the winger takes the far lane and stays
+   onside till the puck crosses the blue line. In their zone: the D holds the point, a forward goes backdoor or, with the
+   carrier low, up to the high slot. Nobody parks on top of the carrier */
+function supportSpot(p,A,c,d,r){const ax=c.x*d,side=sgn(c.z||A.lat||1),dman=r===2&&GM.md.size>1;
+ if(ax<BLX){ /* the rush */
+  if(dman){A.tx=c.x-d*32;A.tz=clamp(c.z*.3,-RZ*.3,RZ*.3)}
+  else{const lead=Math.min(ax+46,BLX-3);A.tx=d*Math.max(lead,ax+18);A.tz=-side*RZ*.58;if(ax>BLX-30){A.tx=d*(BLX+30);A.tz=-side*RZ*.42}}}
+ else{ /* set up in their zone */
+  const low=ax>GX-36;
+  if(dman){A.tx=d*(BLX+9);A.tz=clamp(c.z*.45,-RZ*.45,RZ*.45)}
+  else if(r===1||c.slot===0&&r===0||GM.md.size<2){if(low){A.tx=d*(GX-58);A.tz=-side*10}else{A.tx=d*(GX-24);A.tz=-side*16}}
+  else{A.tx=d*(GX-40);A.tz=side*RZ*.5}}
+ A.tx=clamp(A.tx,-GX+20,GX-14);A.tz=clamp(A.tz,-RZ+12,RZ-12);
+ const dx=A.tx-c.x,dz=A.tz-c.z,l=hyp(dx,dz);if(l<28){const k=28/(l||1);A.tx=c.x+(dx||1)*k;A.tz=c.z+dz*k}}
 /* give-and-go: you gave it to me and you're breaking for the net with room. It goes straight back */
 function aiGiveGo(p,A,I,opp,d,gx,ai,near){if(p.rcvT!==A.ggR){A.ggR=p.rcvT;A.gg=0}const g=p.from,t=GM.t-(p.rcvT||-9);
  if(A.gg||!g||!g.human||g.team!==p.team||g.box>0||t<.3||t>2.6)return false;const[,gd]=near(g,opp),adv=(g.x-p.x)*d;
