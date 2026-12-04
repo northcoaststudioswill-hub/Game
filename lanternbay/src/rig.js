@@ -442,7 +442,7 @@ function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math
   if(!L){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,5,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr);drawFace(M,S,f,dr)}
+ mT(0,5,0);if(f.lost&16){stumpDraw(f,1.6);return}mRY(c.hy);mRX(c.hx);mRZ(c.hz);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head,dr);drawFace(M,S,f,dr)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;

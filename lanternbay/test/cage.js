@@ -28,8 +28,8 @@ const h=await p.evaluate(`(()=>{const L=(${setup})('brick','vern'),[a,o]=L.FT.f;
  for(let i=0;i<30&&!(o.lost&3);i++){FT.curM={lv:'H'};limbHit(a,o,{},6)}return{n,legs,after:o.lost,ld:o.ld.map(Math.round)}})()`);
 console.log('  hits',JSON.stringify(h));ok(h.legs&12&&!(h.legs&3)&&h.n>=3,'low hits bust a leg off after a few ('+h.n+')');ok(h.after&3,'high hits go for the arms');
 /* both legs gone: they crawl, slowly */
-const c=await p.evaluate(`(()=>{const R=[];for(const legs of [12,0]){const L=(${setup})('marcus','louie'),[a,o]=L.FT.f;a.ctl={type:'dummy',mode:0};L.step(1/30,30);if(legs){severBit(o,a,4);severBit(o,a,8)}L.step(1/30,20);
- a.x=-40;o.x=30;a.z=o.z=0;o.st='idle';o.ctl={type:'script',fn:()=>{const I=NOIN();I.wx=-1;return I}};const x0=o.x;L.step(1/30,20);R.push(x0-o.x)}return{crawl:R[0],walk:R[1]}})()`);
+const c=await p.evaluate(`(()=>{const R=[];__lb.SET.hz0=__lb.SET.hazard;__lb.SET.hazard=0;for(const legs of [12,0]){const L=(${setup})('marcus','louie'),L0=L,[a,o]=L.FT.f;a.ctl={type:'dummy',mode:0};L.step(1/30,30);if(legs){severBit(o,a,4);severBit(o,a,8)}L.step(1/30,20);
+ a.x=-40;o.x=30;a.z=o.z=0;o.st='idle';o.ctl={type:'script',fn:()=>{const I=NOIN();I.wx=-1;return I}};const x0=o.x;L.step(1/30,20);R.push(x0-o.x)}__lb.SET.hazard=__lb.SET.hz0;return{crawl:R[0],walk:R[1]}})()`);
 console.log('  crawl',JSON.stringify(c));ok(c.crawl>2&&c.crawl<c.walk*.6,'with no legs they still move, at under half speed');
 await p.evaluate(`(()=>{const L=(${setup})('marcus','louie'),[a,o]=L.FT.f;a.ctl=o.ctl={type:'dummy',mode:0};a.x=-12;o.x=12;a.z=o.z=0;o.ld=[18,8,14,10];o.hp=o.max*.25;severBit(o,a,4);severBit(o,a,8);L.step(1/30,30)})()`);await shot('crawl');
 /* a landed throw tears a limb off; health alone does not */
@@ -46,26 +46,34 @@ console.log('  pickup',JSON.stringify(k));ok(k.held&&k.thrown&&k.dmg>=6,'the thr
 /* CAGE SLAM */
 const sl=await p.evaluate(`(()=>{const L=(${setup})('will','zeke'),[a,o]=L.FT.f;a.ctl=o.ctl={type:'dummy',mode:0};const S=L.FT.stage;o.x=S.hx-2;o.st='air';o.kx=300;o.kz=0;o.y=4;o.vy=0;const h0=o.hp;L.step(1/60,6);return{dmg:Math.round(h0-o.hp),x:Math.round(o.x),hx:S.hx}})()`);
 ok(sl.dmg>=5&&sl.x<=sl.hx+1,'a hard landing against the bars is a CAGE SLAM and they stay in');
-/* NO REFUNDS: each finisher at match point */
-for(const f of['tear','spin','stomp']){const q=await p.evaluate(`(()=>{const L=(${setup})('brick','zeke'),[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'cpu',lvl:5,pick:'${f}'};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.hp=0;
+/* health: three times; nobody dies with a limb on; no limbs: helpless, one hit kills, or they bleed out */
+const hp=await p.evaluate(`(()=>{const L=(${setup})('brick','vern'),[a,o]=L.FT.f;a.ctl=o.ctl={type:'dummy',mode:0};L.step(1/60,2);const r={max:o.max,base:o.ch.hp,hp:Math.round(o.hp)};
+ o.hp=0;L.step(1/60,2);r.floor=[L.FT.phase,Math.round(o.hp),o.lost];o.lost=15;const I=readCtl(o,a,1/60);r.idle=!(I.x||I.y||I.b||I.th);
+ a.x=-4;o.x=4;a.z=o.z=0;a.yaw=Math.PI/2;o.st='idle';resolveHit(a,o,a.ch.MV.x1||Object.values(a.ch.MV)[0],{x:a.x,z:a.z,melee:true,rem:0,dmgK:1});L.step(1/60,20);r.kill=[L.FT.phase,L.FT.koText];
+ const L2=(${setup})('brick','vern'),[a2,o2]=L2.FT.f;a2.ctl=o2.ctl={type:'dummy',mode:0};L2.step(1/60,2);const hz=L2.SET.hazard;L2.SET.hazard=0;a2.x=-40;o2.x=40;o2.lost=15;let n=0;while(L2.FT.phase==='fight'&&n<30*40){L2.step(1/30,1);n++}L2.SET.hazard=hz;r.bleed=[L2.FT.koText,Math.round(n/30)];return r})()`);
+console.log('  health',JSON.stringify(hp));ok(hp.max===hp.base*3&&hp.hp===hp.max,'cage health is three times the usual ('+hp.max+')');
+ok(hp.floor[0]==='fight'&&hp.floor[1]>=1&&hp.floor[2]>0,'at zero health with limbs on they live, and a limb comes off instead');
+ok(hp.idle,'with no limbs left they cannot attack');ok(hp.kill[1]==='KILLED','with no limbs left one hit kills');ok(hp.bleed[0]==='BLED OUT'&&hp.bleed[1]<30,'left alone with no limbs they bleed out ('+hp.bleed[1]+'s)');
+/* NO REFUNDS: each finisher */
+for(const f of['tear','spin','stomp']){const q=await p.evaluate(`(()=>{const L=(${setup})('brick','zeke'),[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'cpu',lvl:5,pick:'${f}'};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.lost=15;o.hp=0;
  let n=0,fin=0,crawl=0,k=null;while(L.FT.phase!=='done'&&n<30*30){L.step(1/30,1);n++;if(L.FT.fin){fin=1;k=L.FT.fin.k||k;if(o.finCrawl)crawl=1}if(n===Math.round(30*${f==='tear'?3.3:2.6})){window.__snap=1}}
  return{fin,k,crawl,lost:o.lost,ph:L.FT.phase,done:L.FT.finDone,t:Math.round(n/30)}})()`);
- console.log('  '+f.padEnd(6),JSON.stringify(q));ok(q.fin&&q.k===f&&q.lost===15&&q.ph==='done','NO REFUNDS: '+f.toUpperCase()+' takes every limb and the match ends');if(f==='tear')ok(q.crawl,'  TEAR makes them crawl before the arms go')}
+ console.log('  '+f.padEnd(6),JSON.stringify(q));ok(q.fin&&q.k===f&&q.lost===31&&q.ph==='done','NO REFUNDS: '+f.toUpperCase()+' takes the head and the match ends');if(f==='tear')ok(q.crawl,'  TEAR makes them crawl before the arms go')}
 /* shots mid-finisher */
-for(const [f,s] of [['tear',3.1],['spin',1.9],['stomp',1.3]]){await p.evaluate(`(()=>{const L=(${setup})('marcus','glenn'),[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'cpu',lvl:5,pick:'${f}'};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.hp=0;
+for(const [f,s] of [['tear',3.1],['spin',1.9],['stomp',1.3]]){await p.evaluate(`(()=>{const L=(${setup})('marcus','glenn'),[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'cpu',lvl:5,pick:'${f}'};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.lost=15;o.hp=0;
  let n=0;while(!L.FT.fin&&n<200){L.step(1/30,1);n++}n=0;while(L.FT.fin&&n<30*${s}){L.step(1/30,1);n++}})()`);await shot('fin_'+f)}
 /* a person picks: the prompt, then X */
-const pr=await p.evaluate(`(()=>{const L=(${setup})('will','zeke');const[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'dev',dev:L.DEV.kb1};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.hp=0;let n=0;while(!L.FT.fin&&n<200){L.step(1/30,1);n++}L.step(1/30,10);return !!(L.FT.fin&&L.FT.fin.st==='wait')})()`);
+const pr=await p.evaluate(`(()=>{const L=(${setup})('will','zeke');const[a,o]=L.FT.f;L.FT.cfg.rounds=1;a.ctl={type:'dev',dev:L.DEV.kb1};o.ctl={type:'dummy',mode:0};a.x=-10;o.x=10;L.step(1/60,2);o.lost=15;o.hp=0;let n=0;while(!L.FT.fin&&n<200){L.step(1/30,1);n++}L.step(1/30,10);return !!(L.FT.fin&&L.FT.fin.st==='wait')})()`);
 ok(pr,'at match point a person gets the NO REFUNDS prompt');await shot('prompt');
-await p.keyboard.down('KeyJ');await p.evaluate(()=>{window.__hold=0});await p.waitForTimeout(300);await p.keyboard.up('KeyJ');await p.evaluate(()=>{window.__hold=1});
-const px=await p.evaluate(()=>__lb.FT.fin&&__lb.FT.fin.k);ok(px==='tear','pressing X picks TEAR ('+px+')');
+await p.evaluate(()=>{__lb.FT.finK=null;__lb.FT.fin.t=0;window.__hold=0});await p.keyboard.down('KeyJ');await p.waitForTimeout(500);await p.keyboard.up('KeyJ');await p.evaluate(()=>{window.__hold=1});
+const px=await p.evaluate(()=>__lb.FT.finK);ok(px==='tear','pressing X picks TEAR ('+px+')');
 /* not the deciding round: no finisher */
-const nf=await p.evaluate(`(()=>{const L=(${setup})('will','zeke');const[a,o]=L.FT.f;L.FT.cfg.rounds=2;a.ctl={type:'cpu',lvl:5};o.ctl={type:'dummy',mode:0};L.step(1/60,2);o.hp=0;let n=0,fin=0;while(L.FT.round===1&&n<30*20){L.step(1/30,1);n++;if(L.FT.fin)fin=1}return{fin,round:L.FT.round}})()`);
-ok(!nf.fin&&nf.round===2,'round one ends without a finisher');
+const nf=await p.evaluate(`(()=>{const L=(${setup})('will','zeke');const[a,o]=L.FT.f;L.FT.cfg.rounds=2;a.ctl={type:'cpu',lvl:5};o.ctl={type:'dummy',mode:0};L.step(1/60,2);o.lost=15;o.hp=0;let n=0,fin=0;while(L.FT.round===1&&n<30*20){L.step(1/30,1);n++;if(L.FT.fin)fin=1}return{fin,round:L.FT.round}})()`);
+ok(nf.fin&&nf.round===2,'every round that ends in a kill gets a finisher, not just the last');
 /* CPU against CPU, whole matches */
 for(const [x,y] of [['marcus','brick'],['june','vexa']]){const q=await p.evaluate(`(()=>{const L=(${setup})('${x}','${y}',{cpu0:5,lvl:5});let n=0,mx=0;while(L.FT.phase!=='done'&&n<30*240){L.step(1/30,1);n++;mx=Math.max(mx,...L.FT.f.map(f=>nLost(f.lost)))}
  return{ph:L.FT.phase,t:Math.round(n/30),win:L.FT.matchWin,fd:L.FT.finDone,mx,lim:L.FT.lim.length}})()`);
- console.log('  '+x+' v '+y,JSON.stringify(q));ok(q.ph==='done'&&q.fd,'CPU v CPU '+x+' v '+y+' finishes, with a finisher ('+q.t+'s, up to '+q.mx+' limbs off in a round)')}
+ console.log('  '+x+' v '+y,JSON.stringify(q));ok(q.ph==='done'&&q.fd,'CPU v CPU '+x+' v '+y+' finishes by kills, with finishers ('+q.t+'s, up to '+q.mx+' limbs off in a round)')}
 await p.evaluate(()=>{__lb.step(1/30,10)});await shot('end');
 /* outside the cage nothing changes */
 const v=await p.evaluate(()=>{window.__hold=1;const L=__lb;L.SET.limbs=1;L.fight('will','zeke','hall',{mode:'cpu',skip:1});const[a,o]=L.FT.f;a.ctl=o.ctl={type:'dummy',mode:0};limbThrow(a,o);const r={lost:o.lost,ld:o.ld};L.SET.limbs=0;return r});

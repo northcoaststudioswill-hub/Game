@@ -15,7 +15,7 @@ const nLost=v=>(v&1)+(v>>1&1)+(v>>2&1)+(v>>3&1);
 function limbsWanted(cfg){return !!((cfg.party&&cfg.party.limbs)||(SET.limbs&&cfg.mode!=='train'))}
 function stumpDraw(f,s){const G=GORE(f.ch);mPush();mS(s*1.3,s*.9,s*1.3);mT(0,-.4,0);draw(MESH.cube,{c:hex(G[0])});mPop()}
 /* where on the body a limb starts, in the world */
-function limbAt(v,bit){const sc=v.sc,arm=bit<4,sd=bit===1||bit===4?-1:1,w=(FM[v.ch.id].w||1),off=(arm?5.6:2.1)*w*sc*sd,y=(v.y||0)+(arm?HIP+2.4+4.2:HIP)*sc,
+function limbAt(v,bit){if(bit===16){const ly=v.st==='ko'||v.st==='lose'||v.finCrawl,b=v.yaw+(v.finCrawl?0:3.1416);return ly?[v.x+Math.sin(b)*13*v.sc,(v.y||0)+2*v.sc,v.z+Math.cos(b)*13*v.sc]:[v.x,(v.y||0)+(HIP+2.4+7)*v.sc,v.z]}const sc=v.sc,arm=bit<4,sd=bit===1||bit===4?-1:1,w=(FM[v.ch.id].w||1),off=(arm?5.6:2.1)*w*sc*sd,y=(v.y||0)+(arm?HIP+2.4+4.2:HIP)*sc,
  cx=Math.cos(v.yaw),cz=-Math.sin(v.yaw);return[v.x+cx*off,y,v.z+cz*off]}
 function sever(v,att,ko){let C=[1,2,4,8].filter(b=>!(v.lost&b));if(!ko&&(v.lost&12))C=C.filter(b=>b<4);if(!C.length)return;
  /* the first one is usually an arm */
@@ -39,9 +39,10 @@ function limbTick(dt){if(!FT.limbs||!FT.lim)return;const S=FT.stage;
   if(L.y<-260)L.rest=1}
  if(FT.phase!=='fight'&&FT.phase!=='ko')return;
  for(const f of FT.f){if(!f.lost)continue;f.bleedT=(f.bleedT||0)-dt;if(f.bleedT<=0){f.bleedT=.38;const n=nLost(f.lost);
-   for(const b of[1,2,4,8])if(f.lost&b){const[x,y,z]=limbAt(f,b);if(f.st!=='ko'||Math.random()<.4)gore(f,x,y,z,R(-1,1),R(-1,1),2,false)}
+   for(const b of[1,2,4,8,16])if(f.lost&b){const[x,y,z]=limbAt(f,b);if(f.st!=='ko'||Math.random()<.4)gore(f,x,y,z,R(-1,1),R(-1,1),2,false)}
    if(FT.phase==='fight'&&f.hp>1)f.hp=Math.max(1,f.hp-.15*n)}}}
 function limbDraw(){if(!FT.lim)return;for(const L of FT.lim){if(L.y<-250)continue;const M=FM[L.ch.id],w=M.w||1;mPush();mT(L.x,L.y,L.z);mRY(L.ry);mRX(L.rx);mS(L.sc);
+  if(L.bit===16){mT(0,-1,0);if(M.hs&&M.hs!==1)mS(M.hs);draw(M.head);mPop();continue}
   stumpDraw({ch:L.ch},L.bit<4?1.2:1.5);
   if(L.bit<4){mT(0,0,0);draw(M.uarm);mT(0,-3,0);draw(M.farm);if(L.wpn&&WM[L.wpn]){mT(0,-2.9,0);mRX(.2);draw(WM[L.wpn])}}
   else{draw(M.thigh);mT(0,-THIGH,0);draw(M.shin)}mPop()}}
