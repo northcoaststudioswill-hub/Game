@@ -36,7 +36,7 @@ const STICKS=[
  {id:'st6',n:'THE GOLD MIC',c:'#f8d030',c2:'#fff3b0',cost:1500,rank:4,buff:{sht:5}},
  {id:'st7',n:"THE MAYOR'S SCISSORS",c:'#8a78d8',c2:'#f8d030',cost:2500,rank:5,buff:{sht:4,pas:4}},
  {id:'st8',n:'LANTERN LIGHT',c:'#ffd94d',c2:'#ffffff',cost:4000,rank:6,buff:{spd:3,sht:3,hnd:3,pas:3,chk:3,sta:3},glow:1}];
-const CELLYS=[{id:'ce0',n:'HANDS UP',cost:0,rank:0},{id:'ce1',n:'RIP A DAB',cost:200,rank:0},{id:'ce2',n:'ZOOM ZOOM ZOOM',cost:350,rank:1},{id:'ce3',n:'KNEE SLIDE',cost:500,rank:2},{id:'ce4',n:'CAN I GET A KISS',cost:800,rank:3}];
+const CELLYS=[{id:'ce0',n:'HANDS UP',cost:0,rank:0},{id:'ce1',n:'RIP A DAB',cost:200,rank:0},{id:'ce2',n:'ZOOM ZOOM ZOOM',cost:350,rank:1},{id:'ce3',n:'KNEE SLIDE',cost:500,rank:2},{id:'ce4',n:'CAN I GET A KISS',cost:800,rank:3},{id:'ce5',n:'THE SALUTE',cost:300,rank:1},{id:'ce6',n:'BOW AND ARROW',cost:600,rank:2},{id:'ce7',n:'AIR GUITAR',cost:900,rank:3}];
 const BOOSTS=[{id:'bo0',n:'SOY DOG',d:'+10 stamina for one game. From Tofu Tony.',cost:25,k:'sta',v:10},{id:'bo1',n:'A COLD ONE',d:"+8 checking for one game. Gary's cooler.",cost:40,k:'chk',v:8},
  {id:'bo2',n:'GOJI WRAP',d:'+8 speed for one game. Link in bio.',cost:40,k:'spd',v:8},{id:'bo3',n:'BLUE SLUSH',d:'Start the game with half a SUPER.',cost:60,k:'juice',v:50}];
 const ITEM={};for(const a of[STICKS,CELLYS,BOOSTS])for(const i of a)ITEM[i.id]=i;
@@ -132,6 +132,10 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
  if(mv>.05){const ph=Math.sin(Sx.gph*6.2832),push=Math.max(0,ph),L=dir<0;
   P[L?'rhz':'lhz']+=.35*push*mv;P[L?'lhz':'rhz']+=.12*mv;P[L?'lk':'rk']+=.25*mv*Math.max(0,-ph);P.rr+=-.08*dir*mv;P.ry=.25*mv*Math.abs(ph)}
  else{P.cx+=Math.sin(t*2+sd)*.025;P.wx+=Math.sin(t*1.3+sd)*.06}
+ /* the puck's down the other end: stand up a bit, rest the glove, and every few seconds stretch a leg out */
+ {const far=st==='skate'&&!f.hold?clamp(((f.gd||0)-210)/60,0,1):0;if(far>0){ov(P,far*.8,{lhx:.28,rhx:.28,lk:.55,rk:.55,rp:.06,cx:.12,hx:-.08,lsx:.35,lsz:.55,le:.9,rsx:.45,rsz:.2});
+  const u=(t+sd*9)%6,side=Math.floor((t+sd*9)/6)%2?'l':'r',o=side==='l'?'r':'l';if(u<1.8){const k=far*Math.sin(u/1.8*3.14);ov(P,k,{[side+'hz']:1.05,[side+'k']:.25,[side+'hx']:.2,[o+'k']:1.7,[o+'hx']:.9,rr:side==='l'?.18:-.18,rp:.2})}
+  else if(u>3.4&&u<4.4){const k=far*Math.sin((u-3.4)*3.14);P.hy+=Math.sin((u-3.4)*12)*.5*k;P.ry=Math.max(P.ry,.4*k)}}}
  const sv=f.sv||'fly',s=f.sd||1,G=s<0;
  const save=(k)=>{switch(sv){
    /* butterfly: drop to the knees, pads flared, hands out wide */
@@ -184,7 +188,9 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    ov(P,1,{tw:-.3*k*big,cy:-.75*k*big,cx:.38,rp:.3,rhx:.95,rk:.6,lhx:-.25,lk:.3,rhz:.12,lhz:.4*k,rr:-.12*k,hy:.35*k});break}
   case'pass':{const k=eOut(clamp(T/.12,0,1));ov(P,1,{cy:-.4*k,rsx:1.25,re:.2,wx:.6,lsx:1.2,le:.4});break}
   case'poke':{const k=Math.sin(clamp(T/.24,0,1)*3.14);ov(P,k,{rp:.42,cx:.35,rhx:.95,rk:.4,lhx:-.3,cy:-.45,tw:-.25,rsx:.3,rsz:.6});break}
-  case'check':ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});break;
+  case'check':{const ld=1-ss(.02,.08,T),dv=ss(.04,.12,T)*(1-ss(.22,.3,T));
+   if(f.hip){ov(P,1,{lhx:1.1,rhx:1.1,lk:2.2,rk:2.2,lhz:.55,rhz:.55,rp:.18,cx:.3,hx:-.25,lsx:.65,lsz:.75,le:.5,rsx:.55,rsz:.75,re:.5});ov(P,dv,{rr:.45,tw:.45,lhz:.8,rk:1.6})}
+   else{ov(P,1,{rp:.6,lsx:.3,rsx:.3,le:1.7,re:1.7,lsz:-.2,rsz:-.2,cy:.5,hx:.3,lhx:.9,rhx:-.2,lk:.8});ov(P,ld*.8,{lk:2,rk:2,lhx:1.1,rhx:1.1,rp:.36,cy:.2,hx:.1});ov(P,dv,{rp:.48,cy:.75,tw:.25,rhx:-.4,rk:.2,ry:.4,hx:.15,cx:.3})}break}
   case'deke':{const d=f.dk||1,k=Math.sin(clamp(T/.32,0,1)*3.14);ov(P,k,{rr:-.32*d,tw:.3*d,cy:.35*d,cx:.35,lhz:.55,rhz:.55,lk:1.4,rk:1.4,lhx:.7,rhx:.7});break}
   /* the moves (moves.js): toe drag pulls the blade back across, between the legs bends to reach under, lacrosse lifts it */
   case'toe':{const d=f.dk||1,k=Math.sin(clamp(T/.42,0,1)*3.14);ov(P,k,{rr:-.3*d,tw:-.35*d,cy:.55*d,cx:.38,rp:.3,lhx:.8,rhx:.8,lk:1.5,rk:1.5,lhz:.5*(d>0?1:0)+.1,rhz:.5*(d<0?1:0)+.1});break}
@@ -207,10 +213,21 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    else if(c===2)ov(P,1,{tw:T*11,lsx:2.9,rsx:2.9,le:.2,re:.2,rp:0,wx:1.5});
    else if(c===3)ov(P,1,{lhx:1.5,rhx:1.5,lk:2.9,rk:2.9,lhz:.3,rhz:.3,rp:-.25,lsx:2.9,rsx:2.9,le:.2,re:.2,hx:-.4,wx:1.5});
    else if(c===4)ov(P,1,{lsx:1.6,le:2.2*b,lsy:.5,hx:-.1,rp:0,rsx:.3,cy:.3});
+   /* the salute: stand tall, glove to the brow, then one finger to the rafters */
+   else if(c===5){const up=ss(1.3,1.55,T);ov(P,1,{lhx:.1,rhx:.1,lk:.2,rk:.2,rp:-.04,cx:.05,hx:-.12,rsx:.2,re:.2,rsz:.15,lsx:1.95,lsz:.55,le:2.35,lsy:0,wx:1});ov(P,up,{lsx:2.95,lsz:.15,le:.05,hx:-.45})}
+   /* bow and arrow: the glove out front, draw the string back to the cheek, let it fly */
+   else if(c===6){const dr=ss(.1,.55,T),rl=ss(1.15,1.25,T);ov(P,1,{cy:.85,tw:.2,rp:-.03,cx:.1,hx:-.2,hy:-.5,lhx:.45,rhx:.2,lk:.9,rk:.4,lhz:.35,rhz:.2,lsx:1.57,lsz:.05,le:0,lsy:0,wx:1});
+    ov(P,dr*(1-rl),{rsx:1.5,rsz:-.25,re:2.5});ov(P,rl,{rsx:1.3,rsz:1.1,re:.2,hy:-.3})}
+   /* air guitar: stick across the body for a neck, the glove strums, the head goes */
+   else if(c===7){const s=Math.sin(T*24),hb=Math.sin(T*8);ov(P,1,{rsx:.55,rsz:-.35,re:1.45,wx:-.2,lsx:.75+.18*s,lsz:-.25,le:1.55,lk:1.45,rk:1.45,lhx:.75,rhx:.75,lhz:.4,rhz:.4,rp:-.22,cx:-.1,hx:-.25+.35*hb,ry:Math.abs(hb)*.4})}
    else ov(P,1,{lsx:2.9,rsx:2.9,le:.2,re:.2,lsz:.3,rsz:.3,ry:b*3,hx:-.35,rp:0,wx:1.5});break}
   /* down on a knee in the lane, glove and pads square to the shot */
   case'block':{const k=Math.sin(clamp(T/.55,0,1)*3.14)*1.4;ov(P,Math.min(1,k),{lhx:1.4,rhx:-.1,lk:2.5,rk:1.6,ry:-2.4,rp:.25,cx:.35,lsx:.7,rsx:.7,le:1.7,re:1.7,lsz:-.35,rsz:-.35,hx:.45,lhz:.3,rhz:.35});break}
-  case'sad':ov(P,1,{hx:.55,rp:.16,lsx:.1,rsx:.3,le:.1,re:.2,cx:.3});break;
+  /* scored on: slam the stick and hang the head, hands on the knees, or stare at the roof */
+  case'sad':{const v=Math.floor(sd*100)%3;ov(P,1,{hx:.55,rp:.16,lsx:.1,rsx:.3,le:.1,re:.2,cx:.3});
+   if(v===0){const u=ss(0,.22,T)*(1-ss(.32,.4,T));ov(P,u,{rsx:2.5,re:.6,rsz:.3,hx:-.2,cy:.3,rp:.05})}
+   else if(v===1)ov(P,ss(.1,.6,T),{rp:.38,cx:.42,lhx:.95,rhx:.95,lk:1.5,rk:1.5,lsx:.7,rsx:.7,le:.35,re:.35,lsz:-.1,rsz:-.1,hx:.1,ry:Math.abs(Math.sin(T*3.2))*.35});
+   else ov(P,ss(.1,.5,T),{hx:-.7,hy:Math.sin(T*2.2)*.5,rp:-.06,lsx:.5,lsz:.4,le:1.9,rsx:.25,cx:.05});break}
   case'box':ov(P,1,{lhx:1.45,rhx:1.45,lk:1.5,rk:1.5,rp:-.05,hx:.4,lsx:.6,rsx:.6,le:.9,re:.9,ry:-1.2});break;
   /* the scrap: North Coast Knockout's moves on skates. Fists up, chin down */
   case'fidle':case'fjab':case'fhay':case'fduck':case'fhurt':case'fblk':case'fgrab':case'fthr':case'fsp':case'fsup':{const bob=Math.sin(t*7+sd);
@@ -242,6 +259,13 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     else ov(P,1-ss(1.35,1.55,T),{rsx:2.9,re:.4,lsx:2.4,le:.8,cy:-.6,rp:-.25,ry:1.6*Math.sin(clamp((T-1.1)/.3,0,1)*3.14),lk:.2,rk:.2,hx:-.4})}
    break}
   case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);break}
+ if(!f.land&&(st==='skate'||st==='reach')){
+  /* A held: protect it. Low, shoulders turned away, the free arm out as a bar */
+  if(f.prot&&f.has)ov(P,1,{lhx:1,rhx:1,lk:2,rk:2,lhz:.4,rhz:.4,rp:.42,cx:.5,cy:-.55,tw:-.25,hx:-.45,rsx:1,rsz:1.05,re:.45,rsy:0});
+  /* the keeper had it: head back, then down. The stick does the swearing (stickPlan) */
+  if(f.frA>=0&&f.frA<1.3&&!f.has){const a=f.frA,k=Math.sin(clamp(a/1.3,0,1)*3.14);ov(P,k,a<.5?{hx:-.75,rp:.02,cx:.15}:{hx:.5,rp:.22,cx:.3,hy:Math.sin(a*9)*.35})}
+  /* a pass arrives: knees give, the hands go soft */
+  if(f.has&&!Sx.hh)Sx.cT=Sx.t;Sx.hh=!!f.has;const ca=Sx.t-(Sx.cT===undefined?-9:Sx.cT);if(ca<.32){const k=Math.sin(ca/.32*3.14);P.lk+=.5*k;P.rk+=.5*k;P.lhx+=.25*k;P.rhx+=.25*k;P.rp+=.12*k;P.hx+=.15*k}}
  if(st==='emote')emotePose(P,f,T,t);else if(st==='bank')bankPose(P,f,Sx);else if(f.land&&(st==='skate'||st==='stand'))walkPose(P,f,Sx);
  /* eyes on the puck */
  if(f.look!==undefined&&LOOKS[st])P.hy=lerp(P.hy,clamp(wrapA(f.look-(Sx.yaw||0)),-1.2,1.2)*.85,f.has?0:1);
@@ -262,13 +286,17 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
   case'follow':{const u=eOut(clamp(T/.24,0,1)),e=SH_END[f.sk]||SH_END.WRIST;B=v3.lerp(home,e,u);t=f.sk==='WRIST'?[.2-.9*u,.5*u,1]:[.2,.3*u,1];break}
   case'pass':{const u=eOut(clamp(T/.18,0,1));B=v3.lerp(home,[-.8,.9,9.6],u);break}
   case'poke':{const u=Math.sin(clamp(T/.24,0,1)*3.1416);B=v3.lerp([1.2,0,7],[.3,0,13.8],u);one=u>.15;break}
-  case'check':B=[6.4,8.2,3.6];t=[0,1,.3];break;
+  case'check':if(f.hip){B=[8.5,1.5,-1];t=[0,.3,1];one=true}else{B=[6.4,8.2,3.6];t=[0,1,.3]}break;
   case'draw':{const u=eOut(clamp(T/.22,0,1));B=v3.lerp([.6,0,9.5],[4.6,0,-1.2],u);t=[.35,0,1];break}
   case'stag':{const w=Math.sin(T*22);B=[CL+2.6,3.2+1.6*w,5.2];t=[.5,.6,1];one=true;break}
   case'laxup':case'laxhold':B=P||[2,6,6];t=[-.15,1,.25];snap=true;break;
-  default:if(P){B=P;snap=true;if(st==='toe')t=[-1,0,.3];else if(st==='btl')t=[-.6,0,.8];else if(P[0]<-.4)t=[-.25,0,1]}
+  default:if(P&&f.prot&&st==='skate'){B=P;snap=true;one=true;t=[-.3,0,1];break}
+   if(!P&&st==='skate'&&!f.land&&f.frA>=0&&f.frA<.75){const a=f.frA;if(a<.42){const u=ss(.05,.42,a);B=v3.lerp([CL+.8,0,7.2],[4,10,3],u);t=[.2,.8,.6]}else{B=[CL+1.4,0,8.4];t=[.2,0,1];snap=true}break}
+   if(P){B=P;snap=true;if(st==='toe')t=[-1,0,.3];else if(st==='btl')t=[-.6,0,.8];else if(P[0]<-.4)t=[-.25,0,1]}
    else if(f.land){B=[2.6,15,-7];t=[.2,.35,-1];one=true}
    else{one=Sx.sp>38&&st==='skate';B=one?[CL+.4,.7,8.6]:[CL+.8,0,7.2];
+    /* calling for it: two hands on, tap tap tap on the ice */
+    if(st==='skate'&&f.callA<.8){one=false;B=[CL+.8,Math.max(0,Math.sin(f.callA*25))*2.4,8];snap=true}
     /* a pass on the way: the blade goes out to meet it. A faceoff: the blade on the dot */
     if((f.rcv||f.fo)&&st==='skate'&&f.qx!==undefined){const dx=f.qx-f.x,dz=f.qz-f.z,lx=c*dx-s*dz,lz=s*dx+c*dz;one=false;
      B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,10.5)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}

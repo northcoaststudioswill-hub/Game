@@ -8,6 +8,22 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.32.0 — more hockey on the bodies
+
+New animations, all on the rig the skaters already had:
+
+- **Protect the puck** (hold A on a pad): low, shoulders turned away, the free arm out as a bar, the stick one-handed on the far side.
+- **Body checks** load up, drive through with the shoulder and finish. **Hip checks** (click the right stick, and about a quarter of the computer's checks) go in low and sideways, hip first, stick out wide.
+- **Calling for the puck**: two hands on, tap-tap-tap on the ice.
+- **Robbed**: when the keeper stops a good shot, the shooter throws the head back, then slams the stick on the ice.
+- **Taking a pass**: the knees give and the hands go soft on the catch.
+- **Scored on**: three ways to take it. Slam the stick, hands on the knees, or stare at the roof.
+- **Goalies with nothing to do**: with the puck down the other end they stand up, rest the glove, stretch a leg out to each side in turn and shake the head loose.
+- **Three new cellys in the Pro Shop**: THE SALUTE (300 HC), BOW AND ARROW (600), AIR GUITAR (900).
+- The computer's skaters each have their own celly now, not all HANDS UP.
+
+Checked on the rig with close-up stills of every pose and a full auto-played game (21 checks, 10 of them hip, shooters reacting to saves, a pass call, three different cellys, all three goal-against reactions). Not yet seen on a real screen.
+
 ## v0.31.1 — an Xbox pad on a desktop, every screen speaks pad
 
 The game now notices which you used last, keys or a pad, and every piece of text follows it. Touch a key and it reads keys again.

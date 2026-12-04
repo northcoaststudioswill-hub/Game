@@ -47,7 +47,7 @@ function wireSpec(card,h){return{c:card.c,L:card.L||0,sd:card.sd,n:card.n,a:card
 function aiWire(c,add){const a=tAttr(c,add);return{c:c.id,n:c.n,a:ATTR.map(k=>a[k]),s:aiStick(c),y:hashS(c.id)%5,h:0}}
 function netBuild(w,host){const cfg={mode:w.m==='r3'?'r3':'s3',tier:clamp(w.tier|0,0,3),teams:[[],[]],goalies:w.g,net:host?'host':'guest',vs:w.k==='vs',wire:w};
  w.T.forEach((T,t)=>T.forEach((s,i)=>{const ch=netCh(s,'n'+t+i),attr={};ATTR.forEach((k,j)=>attr[k]=clamp((s.a&&s.a[j])|0||60,30,99));
-  cfg.teams[t].push({ch,attr,stick:ITEM[s.s]&&ITEM[s.s].buff!==undefined||STICKS.some(x=>x.id===s.s)?s.s:'st0',celly:clamp(s.y|0,0,4),name:clean(s.n,14)||ch.n,human:s.h===0?null:(s.h===1)===host?'local':(host?'net':null)})}));return cfg}
+  cfg.teams[t].push({ch,attr,stick:ITEM[s.s]&&ITEM[s.s].buff!==undefined||STICKS.some(x=>x.id===s.s)?s.s:'st0',celly:clamp(s.y|0,0,CELLYS.length-1),name:clean(s.n,14)||ch.n,human:s.h===0?null:(s.h===1)===host?'local':(host?'net':null)})}));return cfg}
 async function netJoin(id){try{NET.g=await NET.room.join('g-'+id)}catch(e){NET.g=null}if(!NET.g){toast('THE LINK DROPPED','#e84a5f');return false}
  NET.gin=null;NET.ginAt=performance.now();NET.cnt=[0,0,0,0,0,0,0,0,0];NET.last=[0,0,0,0,0,0,0,0,0];NET.evSeen=0;NET.snap=null;NET.snapAt=performance.now();NET.q=0;NET.st=0;NET.lag=0;
  NET.g.onPeers(ch=>{for(const p of ch.peers){if(p.sameTab)continue;const q=p.presence;if(!q)continue;

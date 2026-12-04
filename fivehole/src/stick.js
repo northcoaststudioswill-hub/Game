@@ -134,7 +134,7 @@ function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG
   if(X.rb&&IN.cur.sp&&(X.rbPr||IN.pr.sp)){if(p.st==='skate'){const f=fwd(p);p.st='block';p.t=0;p.vx+=f[0]*30;p.vz+=f[1]*30;if(p.i===G.you){p.mvName='DIVE';p.mvShowT=.6}}}  /* LB + RB: dive to block */
   else if(X.rbPr||X.aPr)I.bDown=true;                                      /* RB poke check · A stick lift */
   if(X.lt)I.strafe=true;                                                    /* LT held: skate backwards, face the play */
-  if(X.r3Pr){const m=hyp(I.mx,I.mz),f=fwd(p);I.sp=true;I.ckx=m>.3?I.mx/m:f[0];I.ckz=m>.3?I.mz/m:f[1]}   /* click RS: hip check */
+  if(X.r3Pr){const m=hyp(I.mx,I.mz),f=fwd(p);I.sp=true;p.hipNext=1;I.ckx=m>.3?I.mx/m:f[0];I.ckz=m>.3?I.mz/m:f[1]}   /* click RS: hip check */
  }}
 /* a dump: high and hard into the far end, nobody's in particular */
 function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0?-1:1)*30-p.z),sp=165;loose(Math.sin(a)*sp,Math.cos(a)*sp,p,p);pk.vy=34;pk.y=2;pk.last=p;pk.lastTeam=p.team;pk.rel=GM.t;pk.relK='pass';p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DUMP';p.mvShowT=.7}}
