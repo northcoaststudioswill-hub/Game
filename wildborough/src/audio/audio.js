@@ -1,12 +1,21 @@
 // Procedural audio: every sound is synthesised with WebAudio (no files, no paid services).
 // sfx(name, pos) · engine(on) · engineLevel(speed01, gas) · mood music that follows time of day and place.
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16]; // major pentatonic-ish
+// Music moods: town (bright, plucky), wild (open, slow, birds), home (warm), night (sparse), deep (caves), danger (minor pulse).
+const MOODS = {
+  town: { tempo: 0.36, root: 392, scale: NOTES, prog: [0, 5, 3, 4], wave: 'triangle', density: 0.85, len: 2.4, attack: 0.02, vol: 1 },
+  wild: { tempo: 0.52, root: 330, scale: [0, 2, 4, 7, 9, 12, 14, 19], prog: [0, 3, 5, 3], wave: 'sine', density: 0.6, len: 4, attack: 0.08, vol: 1.1 },
+  home: { tempo: 0.55, root: 349, scale: NOTES, prog: [0, 3, 4, 3], wave: 'triangle', density: 0.75, len: 3, attack: 0.04, vol: 0.9 },
+  night: { tempo: 0.75, root: 293, scale: NOTES, prog: [0, 5, 3, 4], wave: 'triangle', density: 0.7, len: 3, attack: 0.05, vol: 0.85 },
+  deep: { tempo: 1.1, root: 196, scale: [0, 3, 5, 7, 10, 12, 15], prog: [0, 2, 4, 2], wave: 'sine', density: 0.5, len: 3, attack: 0.1, vol: 1 },
+  danger: { tempo: 0.22, root: 220, scale: [0, 3, 5, 6, 7, 10, 12], prog: [0, 0, 4, 3], wave: 'sawtooth', density: 0.55, len: 1.2, attack: 0.005, vol: 0.55 },
+};
 export class Audio {
   constructor() {
     this.ctx = null; this.enabled = true; this.listeners = [];
     const unlock = () => this.init();
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, unlock, { once: false, passive: true });
-    this.musicT = 0; this.mood = 'day';
+    this.musicT = 0; this.mood = 'town'; this.wantMood = 'town'; this.moodHold = 0;
   }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -38,11 +47,11 @@ export class Audio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     o.connect(g); g.connect(bus || this.sfxBus); o.start(t); o.stop(t + dur + 0.05);
   }
-  burst(dur, { vol = 0.3, freq = 1200, q = 1, type = 'bandpass', slide = 0, delay = 0 } = {}) {
+  burst(dur, { vol = 0.3, freq = 1200, q = 1, type = 'bandpass', slide = 0, delay = 0, bus } = {}) {
     const c = this.ctx; if (!c) return; const t = c.currentTime + delay;
     const s = c.createBufferSource(); s.buffer = this.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; if (slide) f.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
     const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+    s.connect(f); f.connect(g); g.connect(bus || this.sfxBus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
   }
   /** pos: optional world position; attenuated by distance to the nearest player. */
   sfx(name, pos) {
@@ -92,21 +101,47 @@ export class Audio {
     this.game = game; if (!this.ctx) return;
     const anyDriving = game.players.some((p) => p && p.mode === 'vehicle' && p.vehicle && p.vehicle.seat === 0 && !p.vehicle.veh.isMount);
     if (!anyDriving && this.engineOn) this.engine(false);
-    const st = game.state, loc = game.players[0] ? game.players[0].loc : 'world';
-    const mood = loc === 'dungeon' || loc === 'grotto' ? 'deep' : loc !== 'world' ? 'home' : (st.hour < 6 || st.hour > 20) ? 'night' : 'day';
-    this.mood = mood;
+    const st = game.state, p0 = game.players.find(Boolean), loc = p0 ? p0.loc : 'world';
+    // mood: danger beats everything; otherwise where player 1 is and the hour. Changes need to hold for a moment.
+    const want = this.pickMood(game, p0, loc, st);
+    const now = performance.now() / 1000;
+    if (want !== this.wantMood) { this.wantMood = want; this.moodAt = now + (want === 'danger' ? 0.3 : 2.5); }
+    if (now >= (this.moodAt || 0) && this.mood !== this.wantMood) { this.mood = this.wantMood; this.step = 0; }
+    const mood = this.mood;
     this.ambF.frequency.value = mood === 'deep' ? 160 : 420;
     const rain = game.weather ? game.weather.now.rain : 0, indoors = loc !== 'world';
     this.rainG.gain.setTargetAtTime(rain * (indoors ? (mood === 'deep' ? 0 : 0.25) : 1) * 0.16, this.ctx.currentTime, 0.4);
     if (rain > 0.8 && !indoors && Math.random() < dt * 0.025) { this.burst(2.6, { vol: 0.22, freq: 90, q: 0.7, type: 'lowpass', slide: 0.6 }); this.burst(1.2, { vol: 0.1, freq: 240, q: 0.5, type: 'lowpass', delay: 0.15 }); }
     this.musicT -= dt; if (this.musicT > 0) return;
-    const tempo = { day: 0.42, home: 0.55, night: 0.75, deep: 1.1 }[mood];
+    const M = MOODS[mood] || MOODS.town, tempo = M.tempo;
     this.musicT = tempo;
     this.step = (this.step || 0) + 1;
-    const root = { day: 392, home: 349, night: 293, deep: 196 }[mood];
-    const chord = [0, 5, 3, 4][Math.floor(this.step / 8) % 4];
-    const n = NOTES[(chord + (this.step * 3) % 5) % NOTES.length];
-    if (Math.random() < (mood === 'deep' ? 0.5 : 0.8)) this.tone(root * 2 ** (n / 12), tempo * 3, { type: mood === 'deep' ? 'sine' : 'triangle', vol: 0.11, attack: 0.02, bus: this.musicBus });
-    if (this.step % 8 === 0) this.tone(root / 2 * 2 ** (NOTES[chord] / 12), tempo * 8, { type: 'sine', vol: 0.14, attack: 0.3, bus: this.musicBus });
+    const scale = M.scale, root = M.root, bus = this.musicBus;
+    const chord = M.prog[Math.floor(this.step / 8) % M.prog.length];
+    const n = scale[(chord + (this.step * 3) % 5) % scale.length];
+    if (Math.random() < M.density) this.tone(root * 2 ** (n / 12), tempo * M.len, { type: M.wave, vol: 0.11 * M.vol, attack: M.attack, bus });
+    if (this.step % 8 === 0) this.tone(root / 2 * 2 ** (scale[chord % scale.length] / 12), tempo * 8, { type: 'sine', vol: 0.14 * M.vol, attack: 0.3, bus });
+    // per-mood colour
+    if (mood === 'town' && this.step % 2 === 0 && Math.random() < 0.6) this.tone(root * 2 * 2 ** (scale[(this.step * 2 + chord) % scale.length] / 12), tempo * 0.8, { type: 'square', vol: 0.025, attack: 0.005, bus }); // light pluck
+    if (mood === 'town' && this.step % 4 === 2) this.burst(0.05, { vol: 0.035, freq: 5200, q: 2, bus }); // soft shaker
+    if (mood === 'wild' && Math.random() < 0.06) { const f = 1800 + Math.random() * 900; this.tone(f, 0.12, { vol: 0.03, slide: 1.25 }); this.tone(f * 1.1, 0.1, { vol: 0.025, slide: 0.85, delay: 0.14 }); } // a bird, somewhere
+    if (mood === 'danger' && this.step % 2 === 0) this.tone(root / 2, tempo * 0.9, { type: 'square', vol: 0.05, attack: 0.005, slide: 0.92, bus }); // pulse
+    if (mood === 'danger' && this.step % 8 === 4) this.burst(0.18, { vol: 0.08, freq: 110, type: 'lowpass', bus }); // drum
+    if (mood === 'night' && Math.random() < 0.04) this.tone(3400 + Math.random() * 600, 0.05, { vol: 0.012 }); // crickets
+  }
+  pickMood(game, p0, loc, st) {
+    for (const p of game.players) {
+      if (!p) continue;
+      if (p.rec && p.rec.health <= 1 && p.mode !== 'ko') return 'danger';
+      if (game.wildlife && game.wildlife.list.some((c) => c.sp.hostile && !c.calmed && c.visible && c.loc === p.loc && c.pos.distanceTo(p.pos) < 14)) return 'danger';
+      if (p.loc === 'dungeon' && game.dungeon && game.dungeon.sentinels.some((s) => (game.dungeon.D.sentinels[s.i] || 0) > 0 && s.pos.distanceTo(p.pos) < 14)) return 'danger';
+    }
+    if (loc === 'dungeon' || loc === 'grotto') return 'deep';
+    if (loc !== 'world') return 'home';
+    if (st.hour < 6 || st.hour > 20.5) return 'night';
+    const x = p0 ? p0.pos.x : 0, z = p0 ? p0.pos.z : 0;
+    if (Math.hypot(x - 124, z - 44) < 45) return 'home';
+    if (Math.hypot(x - 6, z - 10) < 85) return 'town';
+    return 'wild';
   }
 }

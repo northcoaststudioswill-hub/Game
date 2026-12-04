@@ -223,6 +223,7 @@ class Game {
   }
   render(dt) {
     const ps = this.players.filter(Boolean);
+    { const pts = ps.filter((p) => p.loc === 'world').map((p) => p.pos); if (pts.length) this.world.vegCull.update(pts); }
     const views = this.views.update(dt, ps, this.world, this.W, this.H);
     const r = this.renderer;
     const pr = r.getPixelRatio();
@@ -256,6 +257,7 @@ class Game {
     this.light.setTime(this.title.hour); this.light.focus(cam.position.x, 0, cam.position.z - 20);
     this.world.terrain.waterU.time.value = this.time;
     this.npcs.update(dt); this.wildlife.update(dt);
+    this.world.vegCull.update([{ x: 10, z: 10 }]);
     r.render(this.scene, cam);
   }
 }

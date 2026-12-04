@@ -14,14 +14,55 @@ const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], board: ['box', 1.1, 0.3, 
 
 /** Turn a prototype Group into InstancedMeshes for many transforms. */
 export function instanceProto(proto, transforms, parent) {
-  proto.updateMatrixWorld(true);
+  proto.updateMatrixWorld(true); const ims = [];
   const list = []; proto.traverse((o) => { if (o.isMesh) list.push(o); });
   const m = new THREE.Matrix4();
   for (const o of list) {
     const im = new THREE.InstancedMesh(o.geometry, o.material, transforms.length);
     transforms.forEach((t, i) => { im.setMatrixAt(i, m.multiplyMatrices(t, o.matrixWorld)); });
     im.castShadow = o.castShadow; im.receiveShadow = true; im.computeBoundingSphere();
-    parent.add(im);
+    im.userData.local = o.matrixWorld.clone();
+    // the shadow pass draws only the nearest instances (see VegetationCull: instances are sorted by distance)
+    im.onBeforeShadow = function () { if (this.userData.shadowCount !== undefined) { this.userData.mainCount = this.count; this.count = this.userData.shadowCount; } };
+    im.onAfterShadow = function () { if (this.userData.mainCount !== undefined) { this.count = this.userData.mainCount; this.userData.mainCount = undefined; } };
+    parent.add(im); ims.push(im);
+  }
+  return ims;
+}
+/** Distance culling for scattered vegetation: each kind keeps only the instances within its radius of a viewer.
+ *  Instanced meshes can't be frustum-culled per instance, so without this every tree in the valley is drawn
+ *  in every view and every shadow pass. */
+const SHADOW_R2 = 64 * 64;
+export class VegetationCull {
+  constructor() { this.sets = []; this.last = []; this.m = new THREE.Matrix4(); }
+  add(ims, transforms, R) {
+    const xz = new Float32Array(transforms.length * 2);
+    transforms.forEach((t, i) => { xz[i * 2] = t.elements[12]; xz[i * 2 + 1] = t.elements[14]; });
+    this.sets.push({ ims, transforms, xz, R2: R * R, n: transforms.length, key: '' });
+  }
+  /** points: [{x, z}] of viewers in the world. Cheap enough to run a few times a second. */
+  update(points, force) {
+    const moved = force || points.length !== this.last.length || points.some((p, i) => Math.hypot(p.x - this.last[i].x, p.z - this.last[i].z) > 6);
+    if (!moved) return false;
+    this.last = points.map((p) => ({ x: p.x, z: p.z }));
+    for (const s of this.sets) {
+      // nearest first, so the shadow pass can draw just the first few (shadows only exist near the players)
+      const keep = [], d2s = [];
+      for (let i = 0; i < s.n; i++) {
+        const x = s.xz[i * 2], z = s.xz[i * 2 + 1]; let best = Infinity;
+        for (const p of points) { const dx = x - p.x, dz = z - p.z, d = dx * dx + dz * dz; if (d < best) best = d; }
+        if (best < s.R2) { keep.push(i); d2s[i] = best; }
+      }
+      keep.sort((a, b) => d2s[a] - d2s[b]);
+      let near = 0; while (near < keep.length && d2s[keep[near]] < SHADOW_R2) near++;
+      for (const im of s.ims) {
+        keep.forEach((i, j) => im.setMatrixAt(j, this.m.multiplyMatrices(s.transforms[i], im.userData.local)));
+        im.count = keep.length; im.visible = keep.length > 0; im.instanceMatrix.needsUpdate = true;
+        im.userData.shadowCount = near;
+        if (keep.length) im.computeBoundingSphere();
+      }
+    }
+    return true;
   }
 }
 
@@ -123,7 +164,9 @@ export function createWorld(scene) {
     }
   }
   const veg = group(root, { name: 'vegetation' });
-  for (const k of Object.values(kinds)) instanceProto(k.make(), k.list, veg);
+  const cull = new VegetationCull();
+  const RANGE = { tree: 330, rock: 230, shrub: 170, flowers: 95, grass: 85 };
+  for (const [key, k] of Object.entries(kinds)) cull.add(instanceProto(k.make(), k.list, veg), k.list, RANGE[Object.keys(RANGE).find((r) => key.startsWith(r))] || 200);
 
   // ---- places resolve
   const places = {};
@@ -131,5 +174,5 @@ export function createWorld(scene) {
   for (const [id, b] of Object.entries(buildings)) places[id] = { x: b.work.x, z: b.work.z, door: b.door, building: id };
 
   console.log('[WB] world built in', Math.round(performance.now() - t0), 'ms');
-  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES };
+  return { root, terrain, col, buildings, places, height: H, placeBuilding, dynamicProps, zones: ZONES, vegCull: cull };
 }

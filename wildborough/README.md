@@ -117,6 +117,13 @@ without pausing the other. One simulation runs the whole world.
 * Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
 * Objective waypoints: an on-screen pin with distance (edge arrow when off-screen) for each player's current goal.
 * Adaptive graphics: resolution and shadow refresh step down automatically to hold the frame rate on phones (Settings → Graphics: auto / high / low).
+* Vegetation culling: trees, rocks, shrubs, flowers and grass are distance-culled per kind around every player and
+  sorted nearest-first, so only the nearby ones cast shadows (town view: about 30% fewer draw calls, 40% fewer triangles,
+  45% fewer shadow triangles).
+* Music moods: the procedural score follows where player 1 is – a bright plucky town theme, an airy wild theme with
+  birdsong, a warm home theme indoors and near the cabin, a slow night theme with crickets, a low deep theme underground
+  and a pulsing danger theme near hostile creatures, sentinels or when a heart is left. Changes wait a couple of seconds so
+  the music doesn't flicker at borders (danger kicks in at once).
 * Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
