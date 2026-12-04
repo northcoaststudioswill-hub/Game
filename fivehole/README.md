@@ -8,6 +8,42 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.27.0 — the Xbox pad is NHL 14, button for button
+
+With TWO STICKS on, an Xbox controller on the ice is now NHL 14's default Skill Stick layout, taken from
+the official Xbox 360 manual's Complete Controls (not from memory). The phone keeps its own touch scheme;
+the keyboard is unchanged. In menus and on the pond, A still confirms and B goes back.
+
+| | NHL 14 (Xbox 360, Skill Stick) |
+|---|---|
+| Skate · hustle | LS · click LS (hold) |
+| Deke / stickhandle | RS ◀ ▶ |
+| Wind up · shoot / slap · wrist | RS ▼ · RS ▲ · RS quarter-circle up |
+| Fake shot (leg kick) | click RS |
+| Pass (tap soft, hold hard) | RT |
+| Saucer pass · drop pass · dump | RB · RB tap with LS let go · RB hold + RS ▲ |
+| Slap pass | RS ▼ then RT |
+| One-touch dekes | LB + flick LS |
+| Jump-defender deke · drop to skate | LB + RS ▲ · LB + RS ▼ |
+| Loose-puck / modifier dekes | LB + RS |
+| Spin · vision control / skate backwards | LT tap · LT hold |
+| Protect puck | A (hold) |
+| Quick plays | D-pad |
+| **Defense:** switch | RT (with LINE CONTROL; otherwise it calls for the puck) |
+| Body check · hip check | RS at him · click RS |
+| Poke check · stick lift | RB · A |
+| Block pass · dive/block | LB · LB + RB |
+| Instigate fight | Y (also our SUPER with the puck) |
+| Faceoff | RS ▼ as it drops (go for puck) |
+| **Fighting:** grab · overhand · uppercut · block · dodge | LT · RS ▲ · RS ▼ · RT hold · RT tap |
+
+B and X do nothing on the ice, as in NHL 14. The D-pad no longer skates. Not in this game (no system for
+them yet): boardplay (Y near the boards), pin to boards, chop/sweep with RB + RS, last man back, goalie
+controls, net battles, celebrations on buttons. The Moves screen shows this layout whenever a pad is plugged in.
+
+Rig check: a virtual Xbox pad pressed every input above through real frames, and each did its job
+(including a poke pressed without the puck not turning into a drop pass if you win it meanwhile).
+
 ## v0.26.2 — dekes on the stick alone
 
 On a phone the dekes had no way in once the DEKE button went. Now, the NHL way:

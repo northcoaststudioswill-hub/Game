@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.26.2';
+const VERSION='0.27.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -128,12 +128,23 @@ function pollInput(dt){const K=KEYS;
  if(TS.id>=0||TS.x||TS.y){mx=axis(TS.x);my=axis(TS.y)}
  const L=TS.latch;for(const b of['a','b','sp','sup','dash','start'])if(TS.btn[b]||L[b])c[b]=true;TS.latch={};
  const pads=navigator.getGamepads?navigator.getGamepads():[];
+ /* on the ice with two sticks, a pad is NHL 14's Skill Stick layout button for button (the manual's Complete Controls):
+    RT pass/switch · RB saucer, drop pass (tap with the move stick let go), dump (hold + RS up), poke · LB deke modifier, one-touch
+    dekes, block pass · LT tap spin, hold vision/skate backwards · A hold protect puck, stick lift · Y instigate (and our SUPER)
+    click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB dive/block · fights: LT grab, RT hold block, RT tap dodge */
+ const nhl=two&&SCR==='match',F=GM&&GM.fight,fme=!!(F&&GM.P&&(GM.you===F.a||GM.you===F.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
  for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
   const ax=axis(p.axes[0]||0),ay=axis(p.axes[1]||0);if(ax||ay){mx=ax;my=ay}
+  if(nhl){if(B(0)||B(9))IN.any=true;{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}
+   const lt=B(6)||!!(p.buttons[6]&&p.buttons[6].value>.3);PX.on=1;PX.rb|=B(5);PX.lt|=lt;PX.a|=B(0);PX.r3|=B(11);PX.rt|=B(7);PX.du|=B(12);PX.dd|=B(13);PX.dl|=B(14);PX.dr|=B(15);
+   if(fme){if(B(7))c.sp=true;if(lt)c.dash=true;if(B(3))c.sup=true}
+   else{if(B(7))c.a=true;if(B(10))c.dash=true;if(B(4))c.sp=true;if(B(3))c.sup=true}
+   if(B(9))c.start=true;continue}
   if(B(14)||B(15))mx=(B(15)?1:0)-(B(14)?1:0);if(B(12)||B(13))my=(B(13)?1:0)-(B(12)?1:0);
   if(B(0))c.a=true;if(B(2))c.b=true;if(B(3)){if(two)c.sup=true;else c.sp=true}if(B(1)){c.back=true;if(inPlay())c.sp=true}{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}
   if(two){if(B(7))c.a=true;if(B(5))c.b=true;if(B(6)||B(10))c.dash=true;if(B(4))c.sp=true}else{if(B(5)||B(7))c.dash=true;if(B(4)||B(6))c.sup=true}if(B(9))c.start=true;if(B(8))c.back=true;
   if(B(0)||B(9))IN.any=true}
+ {const O=IN.px||{},X=IN.px={on:PX.on};for(const k of['rb','lt','a','r3','rt','du','dd','dl','dr']){const n=!!PX[k],o=!!O[k];X[k]=n;X[k+'Pr']=n&&!o;X[k+'Rel']=!n&&o;X[k+'T']=n?(o?(O[k+'T']||0)+dt:0):(O[k+'T']||0)}X.rbUsed=X.rbPr?false:!!O.rbUsed;X.ltUsed=X.ltPr?false:!!O.ltUsed}
  const l=hyp(mx,my);if(l>1){mx/=l;my/=l}IN.mx=mx;IN.my=my;{const rl=hyp(rx,ry);if(rl>1){rx/=rl;ry/=rl}IN.rx=rx;IN.ry=ry}
  c.left=mx<-.5;c.right=mx>.5;c.up=my<-.5;c.down=my>.5;
  for(const b of BTN){IN.cur[b]=!!c[b];IN.pr[b]=IN.cur[b]&&!IN.prev[b];IN.rl[b]=!IN.cur[b]&&IN.prev[b];IN.prev[b]=IN.cur[b]}

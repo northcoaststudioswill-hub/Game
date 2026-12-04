@@ -264,7 +264,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  /* names */
  for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me&&p.mvShowT>0){const a=Math.min(1,p.mvShowT*3);hx.globalAlpha=a;tag(p.mvName,p.x,h+10+(1-p.mvShowT)*6,p.z,'#7de3ff',2);hx.globalAlpha=1}
-  if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
+  if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':IN.px&&IN.px.on?'Y':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
   if(me)tag('▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
   if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');

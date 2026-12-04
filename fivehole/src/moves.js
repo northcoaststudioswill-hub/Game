@@ -53,7 +53,7 @@ function carryOff(p){const T=p.t,s=p.dk||1;
 /* the spin turns the whole skater round; drawn, not simulated */
 function spinYaw(p){if(p.st!=='spin')return 0;const k=clamp(p.t/MV.spin.dur,0,1);return(p.dk||1)*6.283*(k*k*(3-2*k))}
 /* poke and stick-lift odds against a carrier */
-function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;
+function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;if(c.in&&c.in.protect)ch*=.45;      /* protecting the puck (pad A) */
  if(c.lax>0||c.st==='laxup')return-1;
  if(c.dgT>0)ch*=.6;                                  /* dangling: the puck is never where you poke */
  const f=fwd(c),dx=p.x-c.x,dz=p.z-c.z,l=hyp(dx,dz)||1,fr=(dx*f[0]+dz*f[1])/l,sd=(dx*f[1]-dz*f[0])/l;
@@ -103,7 +103,26 @@ function passInput(p,I){const has=GM.puck.own===p;
 function isDrop(p){const sp=hyp(p.vx,p.vz),m=hyp(p.in.mx,p.in.mz);return sp>25&&m>.5&&(p.in.mx*p.vx+p.in.mz*p.vz)/(sp*m)<-.6}
 function dropPass(p){const pk=GM.puck,f=fwd(p),ms=mates(p).filter(m=>((m.x-p.x)*f[0]+(m.z-p.z)*f[1])<0).sort((a,b)=>dist(a,p)-dist(b,p));
  loose(p.vx*.12,p.vz*.12,p,p);pk.x=p.x-f[0]*2;pk.z=p.z-f[1]*2;pk.last=p;pk.lastTeam=p.team;if(ms[0]){pk.to=ms[0];pk.toT=GM.t+1.6}p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DROP PASS';p.mvShowT=.8}}
-function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two&&IN.touch?[
+function movesMenu(){const two=twoStick();if(two&&IN.px&&IN.px.on){infoMenu('PAD · NHL 14 SKILL STICK',[
+ ['SKATE · HUSTLE','LS · click LS (hold)','#ffffff','The left stick skates. Click and hold it to hustle.'],
+ ['DEKE · STICKHANDLE','RS ◀ ▶','#7de3ff','Flick it and let it come back to deke; hold it to carry the puck there.'],
+ ['WIND UP · SHOOT','RS ▼ · RS ▲','#7de3ff','Flick up to snap it. Down then up is the slapper. Down, round a side, up: wrist shot.'],
+ ['FAKE SHOT','click RS','#7de3ff','A wind-up and a leg kick. Keepers bite.'],
+ ['PASS','RT (tap soft, hold hard)','#7de3ff','Where the left stick points. RT while winding up is the slap pass.'],
+ ['SAUCER · DROP · DUMP','RB · RB with LS let go · RB hold + RS ▲','#7de3ff',''],
+ ['ONE-TOUCH DEKES','LB + flick LS','#ffd94d','Side is a cut, back is a pull back.'],
+ ['DEKE MOVES','LB + RS','#ffd94d','LB + RS ▲ jumps the defender (chip it past him). LB + RS ▼ drops it to your skates. LB + RS side, back, round: toe drag, between the legs, spin, lacrosse.'],
+ ['SPIN · VISION','LT tap · LT hold','#ffd94d','Hold LT to face up ice and skate backwards with it.'],
+ ['PROTECT PUCK','A (hold)','#ffd94d','Slower, but pokes mostly miss.'],
+ ['SWITCH','RT (no puck)','#58d078','With LINE CONTROL on. Otherwise it calls for the puck.'],
+ ['BODY CHECK · HIP CHECK','RS at him · click RS','#58d078',''],
+ ['POKE · STICK LIFT','RB · A','#58d078','From behind, a poke is a stick lift: better odds.'],
+ ['BLOCK PASS · BACKWARDS','LB (hold) · LT (hold)','#58d078','Square to the play with your stick in the lane.'],
+ ['DIVE / BLOCK','LB + RB','#58d078','Lay out in front of a shot.'],
+ ['QUICK PLAYS','D-pad','#58d078','Up: SPREAD. Left: CRASH the net. Right: stay HOME.'],
+ ['DROP THE GLOVES','Y','#e84a5f','Fights: LT grab, RS ▲ overhand, RS ▼ uppercut, RT hold block, RT tap dodge.'],
+ ['FACEOFF','RS ▼ as it drops','#ffffff','']]);return}
+ infoMenu('THE MOVES',two&&IN.touch?[
  ['THE PHONE: TWO STICKS, NO DEKE BUTTON','left stick skates, right stick is your stick','#ffffff','Same as NHL on a pad: everything is on the sticks. PASS, TURBO and SUPER / POKE are the only buttons.'],
  ['STICKHANDLE','hold ◀ or ▶','#7de3ff','The puck goes where the right stick is. Swing it fast side to side and pokes mostly miss (a dangle).'],
  ['SNAP SHOT','flick ▲','#7de3ff','Quick, from wherever the puck is. Straight after a dangle or a toe drag it is OFF THE DEKE.'],

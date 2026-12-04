@@ -56,6 +56,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
   else if(R.armed&&m>.7){R.armed=false;const w=camDir(rx,ry),l=hyp(w[0],w[1])||1;I.sp=true;I.ckx=w[0]/l;I.ckz=w[1]/l}
   return}
  /* DEKE held or armed: the move grammar */
+ if(dekeMod()&&!R.w&&p.lax<=0&&!RMV.path.length&&(up||down)&&R.armed&&m>.7&&!R.fired){R.armed=false;R.fired=true;I.cut=up?1:p.dk||1;I.cutK=up?'chip':'pull';stickhandle(p,0,dt);return}
  if(dekeMod()&&!R.w){if(moveGesture(p,I,dt,rx,ry)){R.armed=m<.3;if(!IN.cur.sp)R.dkUsed=1}stickhandle(p,0,dt);return}
  moveGestureReset();
  /* the stick itself */
@@ -83,8 +84,41 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&two&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
  if(has&&two&&GM.phase==='live')oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
  playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
- if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup)I.bDown=true;stickGesture(p,I,DT)}
+ const pad=IN.px&&IN.px.on&&twoStick();I.vision=I.protect=false;I.passK=1;
+ if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup&&!pad)I.bDown=true;stickGesture(p,I,DT)}
+ if(pad)nhlPad(p,I);
  if(GM.dr&&GM.dr.hold){I.mx=I.mz=0;I.turbo=false;I.bHeld=I.bDown=I.wrist=I.slap=I.roll=I.sp=I.a=I.sup=false}}
+/* NHL 14 on a pad: the buttons the manual gives, on top of the skill stick (which is the same on every scheme) */
+function nhlPad(p,I){const X=IN.px,G=GM,pk=G.puck,has=pk.own===p,F=G.fight,R=RSG;
+ if(!has){if(X.rbPr)X.rbUsed=true;if(X.ltPr)X.ltUsed=true}    /* pressed without the puck: its release does nothing, even if you win it meanwhile */
+ if(F&&(p.i===F.a||p.i===F.b)){if(X.rtRel&&X.rtT<.2)I.duck=true;return}       /* fights: RT tap dodges (RT held is block, LT grab: core.js) */
+ if(I.a&&has){if(I.sauce){I.sauce=false;I.passK=1.22}else I.passK=.9}       /* RT: a tap is short and soft, held is long and hard */
+ if(G.phase!=='live')return;
+ if(X.duPr)playSet(0);else if(X.dlPr)playSet(1);else if(X.drPr)playSet(2);  /* D-pad: quick plays */
+ if(has){
+  /* RB held + right stick up: dump it in */
+  if(X.rb&&(I.wrist||I.slap||I.roll)&&p.st!=='wind'){I.wrist=I.slap=I.roll=false;X.rbUsed=true;padDump(p);return}
+  if(X.rb&&(I.wrist||I.slap||I.roll)){X.rbUsed=true}
+  /* RB tapped: saucer pass; with the move stick let go, a drop pass */
+  if(X.rbRel&&!X.rbUsed&&X.rbT<.35&&p.st!=='wind'){if(hyp(I.mx,I.mz)<.3){if(mates(p).length)dropPass(p)}else{I.a=true;I.sauce=true;I.passK=1}}
+  /* RT while winding: the slap pass */
+  if(p.st==='wind'&&IN.pr.a){p.st='skate';p.chg=0;R.w=0;R.fired=true;I.bHeld=false;I.a=true;I.passK=1.32;if(p.i===G.you){p.mvName='SLAP PASS';p.mvShowT=.8}}
+  /* LT: tapped is the spin-o-rama, held is vision control (face up ice, skate backwards) */
+  if(X.ltRel&&X.ltT<.25&&!X.ltUsed){const f=fwd(p),cr=I.mx*f[1]-I.mz*f[0];I.mv='spin';I.mvSide=Math.abs(cr)>.2?sgn(cr):p.dk||1}
+  if(X.lt&&X.ltT>=.25){I.vision=true;I.strafe=true}
+  /* A held: protect the puck */
+  if(X.a)I.protect=true;
+  /* click RS: fake shot with a leg kick */
+  if(X.r3Pr&&p.st!=='follow'){p.fakeAt=G.t+.16}
+  if(p.fakeAt){if(G.t<p.fakeAt)I.bHeld=true;else{p.fakeAt=0;I.bHeld=false;I.fake=true;if(p.i===G.you){p.mvName='FAKE';p.mvShowT=.6}}}
+ }else{p.fakeAt=0;
+  if(X.rb&&IN.cur.sp&&(X.rbPr||IN.pr.sp)){if(p.st==='skate'){const f=fwd(p);p.st='block';p.t=0;p.vx+=f[0]*30;p.vz+=f[1]*30;if(p.i===G.you){p.mvName='DIVE';p.mvShowT=.6}}}  /* LB + RB: dive to block */
+  else if(X.rbPr||X.aPr)I.bDown=true;                                      /* RB poke check · A stick lift */
+  if(X.lt)I.strafe=true;                                                    /* LT held: skate backwards, face the play */
+  if(X.r3Pr){const m=hyp(I.mx,I.mz),f=fwd(p);I.sp=true;I.ckx=m>.3?I.mx/m:f[0];I.ckz=m>.3?I.mz/m:f[1]}   /* click RS: hip check */
+ }}
+/* a dump: high and hard into the far end, nobody's in particular */
+function padDump(p){const pk=GM.puck,d=tdir(p.team),a=Math.atan2(d*GX-p.x,(p.z>0?-1:1)*30-p.z),sp=165;loose(Math.sin(a)*sp,Math.cos(a)*sp,p,p);pk.vy=34;pk.y=2;pk.last=p;pk.lastTeam=p.team;pk.rel=GM.t;pk.relK='pass';p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DUMP';p.mvShowT=.7}}
 /* the draw: pull back just as it drops and it goes to your line */
 function faceoffDraw(){const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===t&&p.slot===0&&p.box<=0)),q=[0,0];
  C.forEach((c,t)=>{if(!c)return;if(c.human){const d=G.t-(c.drawAt===undefined?-9:c.drawAt);q[t]=d>=0&&d<.45?1.25-d:d<1.4?-1:0}else q[t]=rnd(0,.5+G.ai*.5)*(t===0&&!G.cfg.vs?.8:1);if(c)c.drawAt=undefined});

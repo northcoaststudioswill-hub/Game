@@ -1609,6 +1609,7 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | ONE-TOUCH DEKES (v0.21) | From NHL 14: hold DEKE and *flick* the left (move) stick. Side is a **CUT**, a hard 45 with the puck dragged across; chain them into a **DOUBLE CUT** and **TRIPLE CUT** (shaky hands lose it on the third). Back is a **PULL BACK** to the heel. Forward from a still stick is **CHIP AND CHASE**. Whoever is in front has to guess: get it right and it pops **BEAT HIM**. |
 | DEFENSIVE STRAFE (v0.21) | From NHL 14's True Performance Skating: hold DEKE without the puck to square up to the play and shuffle any way you push. Your stick is in the lane. |
 | PHONE CONTROLS (v0.26) | No DEKE button on a phone, as on an NHL pad: toe drag = right stick side then back, spin = side, down, other side; cut and pull back = hard flicks of the left stick at speed; the defensive stance is automatic when a carrier comes at you (TURBO breaks it). BLOCK appears only in a scrap. |
+| XBOX = NHL 14 (v0.27) | With two sticks, the pad on the ice follows NHL 14's default Skill Stick layout from the official Xbox 360 manual: RT pass/switch, RB saucer/drop/dump/poke, LB modifier and one-touch dekes, LT spin/vision, A protect/stick lift, Y instigate, click LS hustle, click RS fake/hip check, D-pad plays. Fights: LT grab, RS punches, RT block/dodge. |
 | SAUCER PASS | Over their sticks. Only your man can take it in the air. |
 | DROP PASS | Leaves it for whoever is behind you. |
 | STICK LIFT | A poke from behind. Better odds than from the front. |
