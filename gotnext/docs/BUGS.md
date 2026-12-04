@@ -427,6 +427,15 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.52 — pick & roll reads (src/pnr.js)
+- COVERAGE BY LOGIC, called when the screen is planted (both defenders AI): TRAP on a star handler (Handle + shot + Layup) against a smart defense with clock left; SWITCH when the two defenders are within 7 cm and the big can guard (Perimeter D); DROP when the handler can't shoot it; HEDGE when he can and the big has feet (Speed + Perimeter D); otherwise FIGHT OVER. The call shows over the screener's man when a person is in the action.
+- THE COVERAGE PLAYED: drop = the big sits in the paint between the ball and the rim, the man on the ball goes under; hedge = the big jumps out on the ball for 0.9 s then recovers; trap = both on the ball for ~2 s; over = fights over; switch = men traded on the spot (the old random trade on a screen hit is off while a coverage is live).
+- POP OR ROLL: a screener with Three 60+ (nAtt 0.45) pops to the arc against a drop, against fight-over if he really shoots it, or on a switch when he isn't bigger; otherwise he rolls (or short-rolls out of a trap, as before).
+- THE AI HANDLER READS IT: the pocket pass BEHIND THE HEDGE / OUT OF THE TRAP to the free roller; against the drop, hit the popper or PULL UP vs DROP in the space; off a switch, drive the big (BIG ON AN ISLAND) or feed the screener posting a small (SMALL ON ME, into the 0.51 post game).
+- THE REJECT: his man jumps the screen side before it is set: the handler goes the other way, the screen is waved off, his man is slowed 0.3 s (REJECTED IT). AI and user.
+- THE SPLIT: driving through the gap between the hedge and his man (0.9-2.4 m apart) at speed: Handle against their Steal and the gap. Made it, both slowed 0.4 s (SPLIT IT); didn't, one of them reaches.
+- Not in arcade. Tests: pnr52.mjs (10 checks).
+
 ## 0.51 — the post game (src/post.js)
 - THE READ: when a post move starts, the man on your back is read. LEANING (you backed into him and he held: his weight is on you), OFF (more than ~1 m off you), SHORT (you are 7+ cm taller), or TIGHT.
 - THE MOVE AGAINST IT (contest multiplier, kept for the shot or finish that follows): drop step / spin on a leaner x0.55 and he is slowed 0.35 s (HE WAS LEANING); drop step into a man waiting off you x1.2 (HE WAS WAITING); turnaround / fade with room x0.65 (ALL THE ROOM), on a tight man x1.1; hook over a shorter man x0.65 (OVER THE TOP), into a taller man x1.25 (INTO HIS LENGTH).

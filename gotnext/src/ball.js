@@ -856,6 +856,8 @@ function aiScreen(p, dt) {
   const a = p.ai, s = a.scr, h = s.h, B = MT.B; s.t += dt;
   if (s.ph === 2) {      // the roll: straight to the rim with a hand up (or, if they trapped the ball, the short roll to the line)
     if (s.short === undefined) { s.short = !MT.arcade && MT.P.filter(o => o.team !== p.team && dist(o, h) < 2.1).length >= 2; if (s.short && h.user) floatTxt(p, 'SHORT ROLL', '#fff'); }
+    if (s.pop === undefined) { s.pop = pnrPop(p); if (s.pop) { [s.popX, s.popZ] = pnrPopSpot(p); a.popAt = MT.time; if (h.user || Math.random() < 0.5) floatTxt(p, 'POPPING', '#fff'); } }      /* (0.52) a shooter pops */
+    if (s.pop) { p.screen = false; aiGo(p, s.popX, s.popZ, true); p.callT = 0.4; if (s.t > 2.6 || B.holder !== h) { a.scr = null; return false; } return true; }
     p.screen = false; if (s.short) { aiGo(p, clamp(h.x * 0.15, -1, 1), 4.6, true); p.callT = 0.6; a.shortT = 2.2; } else { aiGo(p, clamp(p.x * 0.25, -1.2, 1.2), 1.3, true); p.callT = 0.3; }
     if (s.t > 2.6 || B.holder !== h) { a.scr = null; return false; } return true;
   }
@@ -864,7 +866,7 @@ function aiScreen(p, dt) {
     const d = MT.P.find(o => o.team !== p.team && o.man === h) || nearestOpp(h)[0]; if (!d || s.t > 4) { a.scr = null; return false; }
     if (!s.side) { const l = dHoop(h) || 1; s.lx = -h.z / l; s.lz = h.x / l; const st = (h.in.dx || 0) * s.lx + (h.in.dz || 0) * s.lz; s.side = Math.abs(st) > 0.3 ? Math.sign(st) : ((p.x - h.x) * s.lx + (p.z - h.z) * s.lz > 0 ? 1 : -1); }
     const tx = d.x + s.lx * s.side * 0.75, tz = d.z + s.lz * s.side * 0.75; aiGo(p, tx, tz, true);
-    if (Math.hypot(tx - p.x, tz - p.z) < 0.45) { s.ph = 1; s.t = 0; s.px = p.x; s.pz = p.z; s.hx = h.x; s.hz = h.z; p.screen = true; p.face = Math.atan2(d.x - p.x, d.z - p.z); }
+    if (Math.hypot(tx - p.x, tz - p.z) < 0.45) { s.ph = 1; s.t = 0; s.px = p.x; s.pz = p.z; s.hx = h.x; s.hz = h.z; p.screen = true; p.face = Math.atan2(d.x - p.x, d.z - p.z); pnrSet(p, h); }      /* (0.52) the defense makes its call: pnr.js */
     return true;
   }
   aiGo(p, s.px, s.pz, false); p.screen = true;      // planted: feet set, arms in
@@ -877,7 +879,7 @@ function screenHit(s, o) {
   const M_ = MT, sc = s.ai.scr, k = (sc && sc.kind) || 'set', hh = (sc && sc.h) || (M_.B.holder && M_.B.holder.team === s.team ? M_.B.holder : null), spd = Math.hypot(o.vx, o.vz);
   const ds = nAtt(s, 'str') - nAtt(o, 'str') + (k === 'hard' ? 0.15 : k === 'soft' ? -0.2 : 0) + px(s, 'screen');
   o.scrHit = M_.time; if (sc) sc.hit = true; sfxM('bump'); { const dx0 = o.x - s.x, dz0 = o.z - s.z, l0 = Math.hypot(dx0, dz0) || 1, fx = Math.sin(o.face), fz = Math.cos(o.face), jx = dx0 / l0, jz = dz0 / l0; o.jolt = { tw: jx * fz - jz * fx, fb: jx * fx + jz * fz, pw: 1, t: 0 }; } if (s.user) s.stats.scr = (s.stats.scr || 0) + 1; const dx = o.x - s.x, dz = o.z - s.z, l = Math.hypot(dx, dz) || 1;
-  const fight = o.user ? !!o.ltHeld : Math.random() < 0.2 + nAtt(o, 'str') * 0.5;
+  const pf = pnrFight(o), fight = o.user ? !!o.ltHeld : pf !== null ? pf : Math.random() < 0.2 + nAtt(o, 'str') * 0.5;      /* (0.52) the coverage decides */
   if (k === 'hard' && spd > 2.0 && Math.random() < clamp(0.1 + ds * 0.5, 0.03, 0.4)) {      // laid out
     o.st = 'stagger'; o.t = 0; o.stg = { dur: 1.3, fall: true, side: Math.random() < 0.5 ? 1 : -1, dir: [dx / l, dz / l], push: 1.8, kind: pick(['flat', 'sit', 'spin']) };
     floatTxt(o, 'LAID OUT', '#ff5a3c'); M_.shake = Math.max(M_.shake || 0, 0.25); crowdReact('hit', s.team); say(s, 'd'); if (hh) addBrav(hh, 0.08); return 'down';
@@ -890,7 +892,7 @@ function screenHit(s, o) {
   o.slowT = Math.max(o.slowT || 0, (k === 'soft' ? 0.18 : 0.3) + nAtt(s, 'str') * 0.25 + (k === 'hard' ? 0.15 : 0)); o.scrR = { k: fight ? 'stuck' : 'under', t: 0.65 };
   floatTxt(o, 'SCREENED', '#f2c14e'); if (hh) addBrav(hh, 0.03);
   // caught on it: if the screener's man is right there, good defenders just trade
-  { const sd = M_.P.find(q => q.team === o.team && q !== o && q.man === s); if (sd && o.man === hh && !o.user && !sd.user && dist(sd, s) < 3.2 && Math.random() < 0.2 + (o.aiLvl + sd.aiLvl) * 0.3) swapMen(o, sd); }
+  { const sd = M_.P.find(q => q.team === o.team && q !== o && q.man === s); if (sd && o.man === hh && !o.user && !sd.user && !(MT.pnr && MT.pnr.d === o && MT.time - MT.pnr.at < 3) && dist(sd, s) < 3.2 && Math.random() < 0.2 + (o.aiLvl + sd.aiLvl) * 0.3) swapMen(o, sd); }
   return 'caught';
 }
 // ---------- defense: switches and charges ----------
@@ -996,6 +998,8 @@ function aiThink(p, dt) {
           if (P_ && P_.k === 'cut' && P_.cutter && P_.cutter !== p && P_.went && P_.cutter.st === 'free' && dHoop(P_.cutter) < 4.2 && nearestOpp(P_.cutter)[1] > 0.85 && passLane(p, P_.cutter) && Math.random() < 0.8) { doPass(p, P_.cutter); return; } }
         // drive and kick: the help came, somebody is open
         if (a.mode === 'drive' && !laneOpen(p) && d < 5.5 && Math.random() < 0.25 + L * 0.35 && tryPass(q => nearestOpp(q)[1] > 1.8)) { a.mode = ''; return; }
+        if (pnrAI(p, a, o, L)) return;      /* (0.52) read the coverage */
+        { const s0 = mates.find(q => q.ai.scr && q.ai.scr.h === p && q.ai.scr.ph === 0); const rj = s0 && pnrReject(p, s0); if (rj) { a.mode = 'drive'; aiGo(p, rj.x, rj.z, true); a.tick = 0.5; return; } }
         { const ms = mates.find(q => q.ai.scr && q.ai.scr.h === p && q.ai.scr.ph === 1 && !q.ai.scr.used && dist(q, p) < 5);      /* the screen he called is set: brush past its far shoulder, then turn the corner */
           if (ms && o) { ms.ai.scr.used = true; const ex = ms.x - o.x, ez = ms.z - o.z, el = Math.hypot(ex, ez) || 1; aiGo(p, ms.x + ex / el * 0.85, ms.z + ez / el * 0.85, true); a.mode = ''; a.viaT = 0.55; a.tick = 0.55; return; }
           if (a.viaT > 0) { a.viaT = 0; a.mode = 'drive'; aiGo(p, 0, 0.6, true); return; } }
@@ -1100,6 +1104,7 @@ function aiThink(p, dt) {
       if (hp) { const w = dHoop(hp.man) < dHoop(m) ? 0.6 : 0.4; tx = m.x + (hp.man.x - m.x) * w; tz = m.z + (hp.man.z - m.z) * w; const tl = Math.hypot(tx, tz) || 1; tx -= tx / tl * 0.9; tz -= tz / tl * 0.9; } }
     // a driver coming straight at him from a few steps away: a smart defender plants and takes it (outside the circle)
     if (h && h.team !== p.team && h.sprinting && !MT.arcade && dHoop(p) > 1.4 && dHoop(p) < 4.6) { const hv = Math.hypot(h.vx, h.vz) || 1, rx = p.x - h.x, rz = p.z - h.z, rd = Math.hypot(rx, rz) || 1; if (rd < 3.2 && rd > 0.9 && (rx * h.vx + rz * h.vz) / (rd * hv) > 0.9) { if (a.setFor !== h.turboAt + ':' + Math.floor(MT.time / 2)) { a.setFor = h.turboAt + ':' + Math.floor(MT.time / 2); a.setOn = Math.random() < 0.15 + L * 0.45; } if (a.setOn) { tx = p.x; tz = p.z; p.face = Math.atan2(-rx, -rz); } } }
+    { const pv = pnrDef(p, m, h); if (pv) { tx = pv[0]; tz = pv[1]; } }      /* (0.52) the screener's man plays the coverage */
     aiGo(p, tx, tz, Math.hypot(tx - p.x, tz - p.z) > 2.2 || (onBall && h && h.sprinting && Math.random() < 0.1 + L * 0.9) || (!onBall && h && h.sprinting && dHoop(h) < 6 && L > 0.45));      /* he runs, you run: a defender who only jogs gets circled */
     if (h && h.team !== p.team) {
       const dh = dist(h, p);
@@ -1259,6 +1264,7 @@ function stepPlayer(p, dt) {
   }
   // backing down in the post: moving toward the rim with a defender on your back moves him, by strength (less if he is bodying up)
   if (hasBall && p.faceUp) postStep(p);
+  if (hasBall && p.user && p.st === 'free' && M_.phase === 'live') pnrUser(p);
   if (hasBall && p.post && p.st === 'free' && M_.phase === 'live') {
     const dh = dHoop(p) || 1, hx = -p.x / dh, hz = -p.z / dh, va = p.vx * hx + p.vz * hz;
     for (const o of M_.P) { if (o.team === p.team || o.st === 'jump') continue; const rx = o.x - p.x, rz = o.z - p.z, rl = Math.hypot(rx, rz); if (rl > 1.05 || (rx * hx + rz * hz) < rl * 0.4) continue;
