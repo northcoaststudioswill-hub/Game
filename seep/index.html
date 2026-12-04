@@ -5334,7 +5334,17 @@ function seatPlace(k){const S=SOLO[k],A=seatArea(k);if(!A)return'';if(A.id==='wo
      const ex=!fight&&MODE==='explore'&&!(typeof PANE!=='undefined'&&PANE[s]),hb=seatBody(s),lab=ex?'P'+(s+1)+' '+(hb&&HEROES[hb.hero]?HEROES[hb.hero].n:''):'P'+(s+1)+' · '+seatPlace(s),lw=tw(lab,1)+10,lx=X+w-lw-4,ly=Y+h-13;r(SEATCOL[s],lx,ly,lw,10);ctext(lab,ly+1.5,1,'#fff',null,lx+lw/2)})}}
   ov(dt)};
  /* saving waits for the shared game */
- const sr=saveRun;saveRun=function(){if(INSOLO>=0){SOLO[INSOLO].save=true;return}return sr.apply(this,arguments)};
+ /* saving: anyone off alone in another place is written down, and put back there when the story is continued */
+ const sr=saveRun;saveRun=function(){if(INSOLO>=0){SOLO[INSOLO].save=true;return}
+  const ap=[];if(G)for(let s=0;s<SOLO.length;s++){const S=SOLO[s];if(!S||S.area===AREA)continue;const h=S.ids[0],p=S.pos[h];if(!p)continue;
+   const w=S.area.id==='world',o=w&&O[S.garea]?O[S.garea]:[0,0];ap.push({s,id:w?S.garea:S.area.id,x:p.x-o[0],z:p.z-o[1]})}
+  if(G){if(ap.length)G.apart=ap;else delete G.apart}
+  try{return sr.apply(this,arguments)}finally{if(G)delete G.apart}};
+ const putBack=()=>{const A=G.apart;delete G.apart;if(SEATS.length<2||coopN()<2)return;
+  for(const e of A){const s=e.s;if(s>=coopN()||SOLO[s]||!SEATS[s]||!AREAS[e.id]&&!(O&&O[e.id]))continue;
+   const S=make(s),b=seatBody(firstMain());S.park={x:b.x,z:b.z};within(s,()=>travel(e.id,e.x,e.z));
+   if(SOLO[s]&&SOLO[s].leave&&SOLO[s].leave.k==='merge')fold(s,'pos');else if(SOLO[s])toast('P'+(s+1)+' IS STILL IN '+seatPlace(s),2.6)}};
+ const spre=window.soloPre;window.soloPre=function(){if(G&&G.apart&&MODE==='explore'&&INSOLO<0)putBack();return spre.apply(this,arguments)};
  window.__solo={swapIn,swapOut,make,fold,within,travel}}
 
 /* ---------- auto teammates: a fight brain that plays a hero's turn ----------

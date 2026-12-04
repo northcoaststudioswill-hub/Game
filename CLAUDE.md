@@ -1,5 +1,7 @@
 # Working on THE SEEP (seep/)
 
+New here? Read `seep/HANDOFF.md` first: build, every check, how the newer systems work, and what is open.
+
 ## Standing rule: two players get everything one player gets
 
 Will's rule: any update to the game for one player must also be made for two players (and up to four). Nothing ships

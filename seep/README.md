@@ -545,7 +545,8 @@ Co-op used to keep everybody in one story at a time: one talk, one fight, one ar
 - **A fight takes only who is near.** Players more than about 30 metres from whoever started it keep exploring in a small window at the side of the fight screen ("WALK OVER TO JOIN THE FIGHT · 40M"). Walk up and press A to JOIN THE FIGHT; your people run in and take turns from then on.
 - **Go in alone.** At a door, B (GO IN ALONE) takes you inside on your own. Walk back out to rejoin, or let the others follow you in. Each half says where the others are ("P1 IS IN WILL AND ERIN'S HOUSE").
 - **Everyone for the big scenes.** A shared story talk brings anyone who is off alone back for it ("P2 IS NEEDED FOR THIS").
-- **How it works.** Each player who is off alone carries their own area, talk, mode, camera and effects; the game swaps them in to step and draw that player, then swaps back. Saves wait for the shared game. Covered by checks 7 in `tests/coop_parity.js`.
+- **How it works.** Each player who is off alone carries their own area, talk, mode, camera and effects; the game swaps them in to step and draw that player, then swaps back. Covered by checks 7 in `tests/coop_parity.js`.
+- **Saving while apart.** A save made while someone is off alone writes down where each of them is (`G.apart`: seat, place, spot). Loading it puts them back there apart; if that spot is in the same place as the others, they simply rejoin. A save asked for by the player who is apart waits until the shared game saves. Covered by checks 9.
 
 ## 81_auto.js: auto teammates and the fight brain
 

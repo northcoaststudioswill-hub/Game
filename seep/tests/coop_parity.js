@@ -92,5 +92,14 @@ ok('auto plays the other members',await ev(()=>PA.filter(a=>![0,1].some(s=>seatB
 await ev(()=>{OPT.auto=2;startFight('wild_n1')});let fin='';for(let k=0;k<200;k++){await W(300);fin=await ev(()=>CB?CB.phase:'none');if(fin==='won'||fin==='lost')break}
 ok('EVERYONE plays a whole fight with no input ('+fin+')',fin==='won'||fin==='lost');
 await ev(()=>{OPT.auto=0;OPT.bspd=0});await clear();
+/* 9. saving while apart: continuing puts the player who was off alone back where they were */
+await clear();await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore'});await W(500);
+const sx=await ev(()=>{const x=(AREA.exits||[]).find(e=>e.to==='home'&&(!e.if||e.if()));if(!x)return null;const a=seatBody(0);a.x=x.x+300;a.z=x.z;pushOut(a,a.r);return{x:x.x,z:x.z}});
+if(sx){await ev(e=>{const b=seatBody(1);b.x=e.x;b.z=e.z},sx);await W(500);await ev(()=>tap(1));await W(800);
+ const ok1=await ev(()=>SOLO.some(S=>S&&S.area!==AREA));
+ await ev(()=>{saveRun();const sv=profLoad()[SEATS[0].prof].save;window.__sv=sv;for(let s=0;s<SOLO.length;s++)SOLO[s]=undefined;G=JSON.parse(JSON.stringify(sv));MODE='explore';enterArea(G.area,G.px,G.pz)});await W(1200);
+ ok('saving while apart puts whoever was apart back there on continue',ok1&&await ev(()=>{const a=__sv.apart&&__sv.apart[0];if(!a)return false;const S=SOLO[a.s];return !!S&&(S.area.id===a.id||S.garea===a.id)&&S.area!==AREA}),await ev(()=>JSON.stringify({apart:__sv.apart,solo:SOLO.map(S=>S&&S.area.id),area:AREA.id})));
+ ok('a save made together has no one apart',await ev(()=>{for(let s=0;s<SOLO.length;s++)if(SOLO[s])__solo.fold(s,'pos');saveRun();return !profLoad()[SEATS[0].prof].save.apart}))}
+else ok('found the door home for the save check',false);
 ok('no script errors',!errs.length,errs.join(' | ').slice(0,300));
 console.log(fails?fails+' FAILED':'ALL CO-OP CHECKS PASS');await b.close();process.exit(fails?1:0)})();
