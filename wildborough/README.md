@@ -55,6 +55,10 @@ without pausing the other. One simulation runs the whole world.
 * **Fishing**: Rosalind at the pier hands you a rod and glow bait. Face open water, Y to cast, Y again when the float
   dips. Five fish (Silverfin, Coral Snapper, Lantern Ray, Glass Eel and the legendary Moonscale) depend on place, hour and
   weather; sell them to Rosalind at full price, feed them to Tidewalkers, and track them in the journal.
+* **Resident requests**: once you're friends, six residents ask for help with a personal storyline – Rosalind's Lantern
+  Ray, Agnes's old survey markers, Juno's rain garden, Pim's lost parcel, Kit's sky lantern and Bettina's festival buns.
+  Requests are data (`src/data/quests.js`), tracked from the journal with an objective + waypoint, and some leave
+  lasting changes in the world (glow beds in the park, a kite over the cliffs, survey markers).
 * **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.
 * **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
@@ -72,7 +76,7 @@ src/render    material library (enamel/ceramic/brass/glass/…), lighting + sky 
 src/gen       procedural generators: character, creature, building, vehicle, nature, props, geo kit, registry
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
-src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, world events, weather, equipment
+src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

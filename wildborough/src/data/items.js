@@ -24,6 +24,7 @@ export const ITEMS = {
   decor_plant: { name: 'Potted Fern', icon: ['leaf', '#5E8450', '#D46A4C'], value: 15, desc: 'Decoration for your home.', decor: 'plant' },
   decor_painting: { name: 'Seascape Painting', icon: ['frame', '#8FB8C9', '#C9A45A'], value: 40, desc: 'Decoration for your home.', decor: 'painting' },
   parcel: { name: 'Parcel', icon: ['box', '#E3CFA3', '#D46A4C'], value: 0, desc: 'Somebody is waiting for this.', cargo: true },
+  lost_parcel: { name: 'Lost Parcel', icon: ['box', '#C9B98F', '#387D78'], value: 0, key: true, desc: 'Addressed to Marlo Venn, Driftwood Inn. A little muddy.' },
   bandage: { name: 'Herbal Wrap', icon: ['wrap', '#E9DFC8', '#789C65'], value: 10, desc: 'Gently treats injured wildlife.' },
 };
 export const EQUIPMENT = {

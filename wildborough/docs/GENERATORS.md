@@ -67,6 +67,8 @@ lighting takes `setWeather({ cloud, rain, fog })`. For testing, set `WB.weather.
 * **Building:** add to `BUILDINGS` in `src/world/layout.js`; give it an `interior` id and an entry in `src/world/interiors.js` to make it enterable.
 * **Discovery:** add to `DISCOVERIES` (kinds: mineral, artifact, part, landmark, decor, secret).
 * **Research / construction / business:** `src/data/progression.js`.
+* **Request (side quest):** add an entry to `src/data/quests.js` – giver, hearts needed, intro/outro lines and steps
+  (`bring`, `give`, `fish`, `observe`, `visit` with optional hours/weather/find, `talk`), each with a waypoint.
 * **Fish:** `src/data/fish.js` (weight, zone, hours, weather, bite window) + an item in `src/data/items.js`.
 * **Species:** `src/data/species.js` + a creature `look`.
 

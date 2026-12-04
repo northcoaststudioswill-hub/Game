@@ -54,9 +54,9 @@ export class HUD {
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
   waypoint(game, view) {
     const p = this.p, el = this.q('.hud-way');
-    const t = p.loc === 'world' && !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.story.target(p) : null;
+    const t = p.loc === 'world' && !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.targetFor(p) : null;
     const d = t ? Math.hypot(t[0] - p.pos.x, t[1] - p.pos.z) : 0;
-    const shareOther = t && view.players && p.slot === 1 && (() => { const o = view.players[0], t0 = o && game.story.target(o); return t0 && t0[0] === t[0] && t0[1] === t[1]; })();
+    const shareOther = t && view.players && p.slot === 1 && (() => { const o = view.players[0], t0 = o && game.targetFor(o); return t0 && t0[0] === t[0] && t0[1] === t[1]; })();
     if (!t || d < 6 || shareOther) { el.classList.remove('on'); return; }
     const v = _v.set(t[0], game.world.height(t[0], t[1]) + 3, t[1]);
     v.project(view.cam);

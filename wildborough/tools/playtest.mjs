@@ -124,6 +124,19 @@ await step('fishing', async () => {
   await ev(() => WB.tools.use(WB.players[0])); await wait(300);
   console.log('  fish', JSON.stringify(await ev(() => WB.state.fishLog)));
 });
+await step('requests', async () => {
+  const r = await ev(() => {
+    const g = WB, p = g.players[0], n = g.npcs.byId.bettina; g.npcs.rec('bettina').friendship[0] = 4;
+    n.pos.set(p.pos.x + 1, p.pos.y, p.pos.z); g.dialogue.open(p, n);
+    const o = p.dialog.options.find((x) => /need a hand/.test(x.label)); if (!o) return 'no offer';
+    o.fn(); let k = 0; while (p.dialog && p.dialog.kind === 'say' && k++ < 10) p.dialog.options[0].fn(); if (p.dialog) g.dialogue.close(p);
+    p.give('honey', 1); p.give('berries', 3); g.dialogue.open(p, n);
+    const h = p.dialog.options.find((x) => /Hand over/.test(x.label)); if (!h) return 'no hand-over'; h.fn();
+    k = 0; while (p.dialog && p.dialog.kind === 'say' && k++ < 10) p.dialog.options[0].fn(); if (p.dialog) g.dialogue.close(p);
+    return JSON.stringify(g.state.quests.bettina_buns);
+  });
+  console.log('  request', r); if (!/"done":true/.test(r)) throw new Error('request did not complete');
+});
 await step('weather', async () => {
   await ev(() => { WB.state.hour = 13; WB.weather.force = { kind: 'rain', from: 0, to: 24 }; const p = WB.players[0]; p.teleport(6, WB.world.height(6, 2), 2, 'world', Math.PI); });
   await wait(1500); await shot('21-rain');

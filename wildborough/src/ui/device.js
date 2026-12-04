@@ -89,6 +89,9 @@ export class Device {
     const g = this.game, st = g.state, rows = [];
     rows.push({ head: `Chapter ${st.story}` , label: (g.objectiveFor(p) || 'Explore Wildborough').replace(/<[^>]+>/g, ''), sub: 'Current objective' });
     for (const [id, c] of Object.entries(CLUES)) rows.push({ label: `${st.clues[id] ? '🧩' : '◻'} ${st.clues[id] ? c.name : 'Unknown clue'}`, sub: st.clues[id] ? c.text : '' });
+    const act = g.quests.active(), doneQ = Object.entries(st.quests || {}).filter(([, q]) => q.done).map(([id]) => g.quests.def(id).title);
+    act.forEach(({ id, d, step }, i) => rows.push({ head: i === 0 ? `Requests${doneQ.length ? ` · ${doneQ.length} done` : ''}` : undefined, label: `📜 ${d.title}${p.rec.track === id ? ' · tracking' : ''}`, sub: `${NPC_BY_ID[d.npc].name}: ${step ? step.text : ''}`, right: p.rec.track === id ? 'Untrack' : 'Track', fn: () => g.quests.track(p, id) }));
+    if (!act.length) rows.push({ head: `Requests${doneQ.length ? ` · ${doneQ.length} done` : ''}`, label: doneQ.length ? doneQ.join(' · ') : 'No requests yet', sub: 'Residents ask for help once you\'re friends (♥). Talk to them often.' });
     const found = DISCOVERIES.filter((d) => st.discovered[d.id]);
     rows.push({ head: `Discoveries ${found.length}/${DISCOVERIES.length}`, label: found.map((d) => d.name).join(' · ') || 'None yet', sub: '' });
     const fl = st.fishLog || {}; rows.push({ head: `Fish ${Object.keys(fl).length}/${Object.keys(FISH).length}`, label: Object.keys(FISH).map((k) => fl[k] ? `${ITEMS[k].name} ×${fl[k]}` : '???').join(' · '), sub: fl.moonscale ? 'Even the Moonscale. Rosalind is speechless.' : 'Ask Rosalind at the pier for a rod and tips.' });

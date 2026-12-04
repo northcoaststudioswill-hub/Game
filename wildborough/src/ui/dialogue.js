@@ -65,6 +65,11 @@ export class Dialogue {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
+    const ts = g.quests.talkStep(n, p);
+    if (ts) o.push({ label: `📜 ${ts.label}`, disabled: ts.kind === 'bring' && !ts.ok, fn: () => { if (ts.kind === 'bring' && !ts.ok) { p.dialog.text = 'Come back when you have everything – no rush.'; return; } const id = ts.id, last = g.quests.Q[id].step === g.quests.def(id).steps.length - 1; g.quests.doTalkStep(ts, p); const d = g.quests.def(id); if (last && d.npc === n.id) this.say(p, def.name, d.outro); else { p.dialog.text = 'Thank you! That\'s exactly it.'; this.npcOptions(p); } } });
+    const offer = g.quests.offerFor(n, p);
+    if (offer && !offer.locked) o.push({ label: '📜 Ask if they need a hand', fn: () => this.say(p, def.name, [...offer.d.intro, `“${offer.d.title}” – will you help?`], () => { g.quests.start(offer.id, p); }) });
+    else if (offer && offer.locked === true && (rec.friendship[p.slot] || 0) >= 1) o.push({ label: '📜 (Become better friends to hear their request)', fn: () => { p.dialog.text = 'Maybe one day I\'ll ask you a favour. Not yet.'; } });
     const liked = def.likes.find((i) => ITEMS[i] && p.hasItem(i));
     if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
@@ -117,7 +122,8 @@ export class Dialogue {
   /** Simple sequential text (letters, inscriptions, hints). */
   say(p, title, lines, onDone) {
     if (!lines || !lines.length) return;
-    p.dialog = { kind: 'say', title, sub: '', lines, idx: 0, text: lines[0], onDone, sel: 0, options: [{ label: lines.length > 1 ? 'Next ▸' : 'Close', fn: () => this.next(p) }] };
+    const npc = p.dialog && p.dialog.npc; // keep the resident attached so closing releases them
+    p.dialog = { kind: 'say', npc, title, sub: '', lines, idx: 0, text: lines[0], onDone, sel: 0, options: [{ label: lines.length > 1 ? 'Next ▸' : 'Close', fn: () => this.next(p) }] };
   }
   next(p) {
     const d = p.dialog; d.idx++;

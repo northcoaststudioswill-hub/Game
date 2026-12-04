@@ -133,6 +133,7 @@ export class Tools {
     p.anim.play('celebrate', 1.0); g.audio.sfx(first ? 'discover' : 'coin', p.pos); g.input.rumble(p.source, 0.5, 140);
     if (first) { g.banner(p, ITEMS[id].name, FISH[id].text); p.rec.journal.unshift({ day: g.state.day, text: `Caught my first ${ITEMS[id].name}.` }); p.rec.xp.explorer += 3; }
     else g.toast(p, `🎣 ${ITEMS[id].name}! (+1)`);
+    g.bus.emit('fishCaught', { p, id });
     if (id === 'moonscale') g.share(p, `${p.name} caught the legendary Moonscale!`);
   }
   endFishing(p, msg) {

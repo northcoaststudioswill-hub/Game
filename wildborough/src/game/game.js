@@ -24,6 +24,7 @@ import { Economy } from '../sim/economy.js';
 import { Contracts } from '../sim/contracts.js';
 import { Story } from '../sim/story.js';
 import { Weather } from '../sim/weather.js';
+import { Quests } from '../sim/quests.js';
 import { createRain } from '../render/rain.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
@@ -61,6 +62,7 @@ class Game {
     this.economy = new Economy(this);
     this.contracts = new Contracts(this);
     this.story = new Story(this);
+    this.quests = new Quests(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
@@ -83,7 +85,7 @@ class Game {
   continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
-    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.events.load(); this.dungeon.load();
+    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.events.load(); this.dungeon.load();
     for (const p of this.players) this.spawnPlayer(p, fresh);
     if (fresh) this.story.intro();
     this.autosaveT = 0;
@@ -140,7 +142,8 @@ class Game {
   }
   killY(loc) { return loc === 'world' ? -30 : this.interiors.baseGround(loc) - 8; }
   respawn(p) { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z) + 0.5, z, 'world'); }
-  objectiveFor(p) { return this.story.objective(p); }
+  objectiveFor(p) { const q = this.quests.tracked(p); return q ? `<span class="obj-dot q"></span>${q.text}` : this.story.objective(p); }
+  targetFor(p) { const q = this.quests.tracked(p); return q ? q.at || null : this.story.target(p); }
   partnerOf(p) { return this.players.find((q) => q && q !== p); }
   saveNow(silent) {
     for (const p of this.players) if (p) { p.rec.pos = [p.pos.x, p.pos.y, p.pos.z]; p.rec.loc = p.mode === 'vehicle' ? 'world' : p.loc; p.rec.yaw = p.yaw; }
@@ -169,7 +172,7 @@ class Game {
     this.device.update(dt); this.dialogue.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
-    this.story.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.story.update(dt); this.quests.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);

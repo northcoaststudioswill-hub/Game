@@ -42,7 +42,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud-obj { position: absolute; left: 14px; top: 56px; max-width: min(380px, 70%); padding: 6px 12px; border-radius: 12px; background: rgba(35, 48, 62, .72); color: var(--cream); font: 600 13px var(--sans); line-height: 1.35; }
 .hud-obj:empty { display: none; }
 .obj-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.obj-dot.m { background: var(--mustard); } .obj-dot.a { background: #9FF3E4; }
+.obj-dot.m { background: var(--mustard); } .obj-dot.q { background: #E89A8A; } .obj-dot.a { background: #9FF3E4; }
 .hud-toasts { position: absolute; right: 14px; top: 76px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(420px, 80%); }
 .toast { padding: 7px 13px; border-radius: 12px; background: rgba(251, 246, 234, .95); box-shadow: 0 0 0 1.5px var(--brass), 0 6px 14px var(--shadow); font: 600 13px var(--sans); line-height: 1.3; animation: tin .25s ease-out; transition: opacity .5s, transform .5s; }
 .toast.big { background: var(--midnight); color: var(--cream); box-shadow: 0 0 0 2px var(--mustard), 0 8px 18px var(--shadow); font-size: 14px; }
