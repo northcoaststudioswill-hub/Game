@@ -374,13 +374,13 @@ class Game {
     }
     if (input.consume('build')) {
       if (input.device === 'gamepad') {
-        const order = [null, 'maw', 'cocoon', 'spire', 'brood'];
+        const order = [null, 'maw', 'cocoon', 'spire', 'brood', 'buttress'];
         this.buildMode = order[(order.indexOf(this.buildMode) + 1) % order.length];
         if (!this.buildMode) this.cancelBuild();
       } else this.openBuild();
     }
     if (!$('build-picker').classList.contains('hidden')) {
-      for (let i = 1; i <= 4; i++) if (input.keys.has('Digit' + i)) { this.hud.buildPicker(false); this.buildMode = ['maw', 'cocoon', 'spire', 'brood'][i - 1]; if (input.device === 'keyboard') input.lock(); }
+      for (let i = 1; i <= 5; i++) if (input.keys.has('Digit' + i)) { this.hud.buildPicker(false); this.buildMode = ['maw', 'cocoon', 'spire', 'brood', 'buttress'][i - 1]; if (input.device === 'keyboard') input.lock(); }
     }
     if (input.consume('commune')) {
       // a call through the chorus: nearby kin turn toward the caller, and contact steadies both

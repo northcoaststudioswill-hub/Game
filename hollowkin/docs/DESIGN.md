@@ -124,6 +124,11 @@ The chorus is not a perfect hive mind (`src/sim/collective.js`).
   - short of a material for a site it started, it digs for it: a quarry beside the Heartmound for
     grit, or the nearest reachable vein (by walking distance) for lumen, marrow or lantern mat;
   - with fewer than six kin and no brood, it grows a Brood Membrane beside the Heartmound first;
+    after twenty minutes it also grows one when the colony has food to spare (two per kin);
+  - at its population cap, with 30 lumen in store, it feeds the lumen to the Heartmound, which
+    swells and holds two more kin (up to 16);
+  - with 25 grit in store and food to spare, it grows a Resin Buttress under the newest excavation that no buttress
+    covers yet (at most eight);
   - after ten minutes, once every Maw is grown, it adds another whenever there are more than four
     kin per Maw and the stores hold less than two food per kin. This one is allowed even while
     the colony is hungry, because that is when it matters;
@@ -207,9 +212,10 @@ lathe-like shell segments, plates, a head with pits, stalks, veil, rasps and sac
 | Mending Cocoon | 5 grit, 3 lantern mat | rapid integrity regeneration for one occupant |
 | Neural Spire | 5 grit, 4 lumen | extends the chorus (range 17) |
 | Brood Membrane | 6 grit, 2 lumen, 3 marrow | reproduction (see §2) |
+| Resin Buttress | 8 grit | a resin pillar from floor to roof; tremors cannot strike within 6 m of it. Inert: it needs no tending |
 
-Structures can mutate. A Maw that is well fed for long enough may start *weeping lumen*; a spire
-may begin *singing*.
+Structures can mutate. A Maw that is well fed for long enough may start *weeping lumen*, a spire
+may run *fevered*, and a buttress may *root* itself into the rock (its reach grows by 70%).
 
 ## 8. Storyteller
 
@@ -418,6 +424,15 @@ Then the cap itself, and what a bigger colony needs:
   are that empty.
   Result over eight **150-minute** runs: 7–14 kin at 140 minutes (10.1 on average), six of eight
   colonies swelled at least once, **1 death in the batch**.
+- **Resin Buttress** (a grit sink tied to geology). Tremors strike the newest wide excavation; a
+  buttress shores everything within 6 m, so tremors pass it by. The chorus grows one under the
+  newest unpropped excavation once the stores hold 25 grit and food to spare. Gating it on that
+  surplus mattered: at 20 grit and no food check, colonies spent their grit to zero and deaths in
+  a batch rose from 1 to 8. With the gate, over eight 150-minute runs, colonies grew zero to five
+  buttresses and ended at 4–14 kin (9.5 on average). The deaths (8) fell in two worlds that built
+  no buttress at all: world 3 went hungry after 100 minutes with its three Maws unfed and about 50
+  food standing in its flora, and two of its weakened kin then died in a tremor. Batch-to-batch
+  spread is wide: the same code has given 1 death and 8.
 
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
@@ -432,18 +447,23 @@ controls, with no page errors. **No human has played it yet.**
 - Shadows exist only on the high preset, and only from the inhabited kin's light.
 - In the colony view on touch screens: one finger rotates or taps; two fingers pinch to zoom and
   drag to pan.
-- Gamepad support uses the standard mapping (tested in code paths only, not on hardware).
+- Gamepad support uses the standard mapping. It is tested end to end with an emulated Xbox pad in
+  Chromium (menus, settings tabs, the colony view, inhabiting), not yet on real hardware.
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
 - A colony nobody tends grows in the headless runs to 7–14 kin by 140 minutes. Growth is uneven:
-  two of eight stayed near seven, with a single birth. Grit piles up in the stores (fifty or more
-  by two hours): nothing spends it in bulk yet. Kin still need to dig
+  two of eight stayed near seven, with a single birth. One world (3) goes hungry late in its second
+  hour in most batches, with unfed Maws and food still standing in its flora; the cause is not yet
+  pinned down. Kin still need to dig
   themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.
-- Population is capped at 10 for performance.
+- The population starts capped at 10 and grows to at most 16 as the Heartmound swells. The cap
+  keeps per-frame animation cost bounded; no phone has been measured at 16 kin.
+- Kin do not age past adulthood (a newborn matures over about 2.5 minutes). There is no old age
+  or natural death yet.
 - On world 1234 there is a ledge about 20 m west of the Heartmound (around x 29–31, z 30–31)
   that the nav graph treats as walkable but the body physics struggle with. Kin pacing on the spot
   now scramble to the next waypoint after 3 s without progress, but they still get stuck there more
@@ -459,3 +479,33 @@ controls, with no page errors. **No human has played it yet.**
 6. Generational play over longer sessions: aging, inherited callings, cultural drift between
    isolated groups.
 7. Larger worlds via chunk streaming, with nav and simulation level of detail for distant kin.
+
+## 14. Status against the original brief
+
+**Vertical slice (brief §22).** Every listed item exists in the running game: one species, six
+starting kin, three lineages, articulated procedural bodies, third-person control, inhabiting any
+kin, deformable smooth terrain with collision and navigation that follow every change, three
+biomes plus deep rock, digging, gathering, hauling and growing, six living structures (four built
+by the colony and the Heartmound, plus the Buttress), four needs, the chorus, a colony view, five
+storytellers, chronicle and memories, save and load, and keyboard, touch and controller input.
+
+**Acceptance criteria (brief §24).**
+
+| # | Criterion | State |
+|---|---|---|
+| 1–9 | dig and walk a new passage; kin path through it; designated chamber dug by kin; hauling through tunnels; structures grow and function; switching keeps autonomy; needs drive behaviour; an event changes the sim; save/load keeps terrain, kin and construction | asserted by `npm test`, headless |
+| 10 | organic, grounded movement | IK gait, weight shift and activity layers are built; needs a human eye |
+| 11 | playable mainly in third person | yes; the colony view is optional |
+| 12 | cohesive visual identity | yes (amber/violet biolume, engraved serif, one icon family) |
+| 13 | acceptable on intended hardware, incl. reduced mobile | **not measured**: SwiftShader and emulated devices only |
+
+**Beyond the slice: partly there.** Collective consciousness (links, beliefs, severance, surges),
+alien relationships (resonance, tether, echoes of the dead), inheritance with mutation and
+environmental adaptation, structure mutation, geological events (tremors, buttresses), an ending
+arc, colony initiative and growth past the starting cap.
+
+**Not yet built.** Wall and ceiling traversal; old age; distinct castes or competing evolutionary
+branches; the other three needs the brief suggests (sensory resonance, genetic integrity,
+cognitive differentiation; individuation partly covers the last); flooding, pressure and
+ventilation; structure disease; web workers; world streaming; more biomes (the brief lists ten
+kinds, there are three plus deep rock).

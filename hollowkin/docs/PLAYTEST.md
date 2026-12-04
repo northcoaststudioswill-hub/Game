@@ -33,6 +33,8 @@ switches to it, shows controller buttons in its prompts, and every menu can be d
 
 - A colony left alone grows to ten kin in about an hour. After that it grows only when it has
   spare lumen to feed the Heartmound (the colony view shows kin / room, e.g. 10/12).
+- The colony grows Resin Buttresses (amber pillars) under new excavations once it has grit to
+  spare. Tremors cannot strike near one; say if a tremor ever lands right beside one.
 - Tremors drop rubble in new passages. Kin climb over it or clear it; say if one ever seals a
   colony in.
 - Kin sometimes dig themselves free of small pits: that is them escaping, not a bug, but say if a

@@ -21,12 +21,12 @@ const TOOLS = [
   ['tunnel', 'Tunnel', 'Click a start point, then an end point, to mark a passage.'],
   ['fill', 'Seal', 'Click open space to have it filled with secreted resin.'],
   ['sep'],
-  ['maw', 'Digesting Maw'], ['cocoon', 'Mending Cocoon'], ['spire', 'Neural Spire'], ['brood', 'Brood Membrane'],
+  ['maw', 'Digesting Maw'], ['cocoon', 'Mending Cocoon'], ['spire', 'Neural Spire'], ['brood', 'Brood Membrane'], ['buttress', 'Resin Buttress'],
   ['sep'],
   ['cancel', 'Cancel', 'Click a designation or unfinished site to cancel it.'],
 ];
-const TOOL_ICON = { select: 'cursor', dig: 'dig', tunnel: 'tunnel', fill: 'secrete', maw: 'maw', cocoon: 'cocoon', spire: 'spire', brood: 'brood', cancel: 'cancel' };
-const TOOL_SHORT = { maw: 'Maw', cocoon: 'Cocoon', spire: 'Spire', brood: 'Brood' };
+const TOOL_ICON = { select: 'cursor', dig: 'dig', tunnel: 'tunnel', fill: 'secrete', maw: 'maw', cocoon: 'cocoon', spire: 'spire', brood: 'brood', buttress: 'buttress', cancel: 'cancel' };
+const TOOL_SHORT = { maw: 'Maw', cocoon: 'Cocoon', spire: 'Spire', brood: 'Brood', buttress: 'Buttress' };
 const PRIO_NAMES = { dig: 'Excavation', haul: 'Hauling', build: 'Cultivating', tend: 'Tending', gather: 'Harvesting', guard: 'Defence', interpret: 'Interpreting' };
 
 export class ManageView {
@@ -346,6 +346,7 @@ export class ManageView {
         const st = Object.entries(o.store || {}).filter(([, n]) => n > 0);
         if (st.length) h += `<h4>Holding</h4><div>${st.map(([k, n]) => `${n} ${RES[k].name}`).join(' · ')}</div>`;
         if (o.type === 'maw') h += `<div>Digesting: ${Math.round((o.digest || 0) * 100)}%</div>`;
+        if (o.type === 'buttress' && o.state === 'mature') h += `<div>Holding up the roof: tremors pass by within ${STRUCT_DEFS.buttress.guard} spans.</div>`;
         if (o.type === 'brood') h += `<div>${o.seeded ? `Gestating — ${Math.round((o.gestation || 0) * 100)}%` : `Holding ${o.store.nectar || 0}/${STRUCT_DEFS.brood.storeCap} nectar${o.wantsSeed ? ' — waiting for two kin to exchange material' : ''}`}</div>`;
         if (o.type === 'cocoon') h += `<div>${o.occupant ? `Occupied by ${sim.byId(o.occupant)?.name}` : 'Empty'}</div>`;
       }

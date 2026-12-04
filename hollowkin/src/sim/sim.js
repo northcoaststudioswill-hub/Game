@@ -163,6 +163,8 @@ export class Sim {
   get heartmound() { return this.structures[0]; }
   byId(id) { return this.creatures.find((c) => c.id === id); }
   // ten kin to begin with; each time the Heartmound swells (fed on surplus lumen) it can hold two more
+  // a passage within a grown buttress's reach is held up: tremors pass it by
+  shored(p) { return this.structures.some((s) => s.type === 'buttress' && s.state === 'mature' && dist3(s, p) < STRUCT_DEFS.buttress.guard * (s.mutation === 'rooted' ? 1.7 : 1)); }
   get popCap() { return 10 + 2 * (this.flags.swell || 0); }
   livingCount() { return this.creatures.filter((c) => c.alive).length; }
   storeTotal() { return Object.values(this.heartmound.store).reduce((a, b) => a + (b || 0), 0); }
@@ -411,12 +413,19 @@ export class Sim {
     if (this.field.sample(p.x, g + 1.4, p.z) > -0.2) return { ok: false, why: 'Too cramped — excavate more room' };
     for (const s of this.structures) if (dist3(s, { x: p.x, y: g, z: p.z }) < def.radius + STRUCT_DEFS[s.type].radius + 0.8) return { ok: false, why: `Too close to the ${STRUCT_DEFS[s.type].name}` };
     if (this.nav.nearest(p.x, g + 0.2, p.z, 2) < 0) return { ok: false, why: 'Unreachable by the kin' };
+    // a buttress is a pillar: it needs a roof to hold up
+    if (type === 'buttress') {
+      const roof = this.field.raycast(p.x, g + 0.6, p.z, 0, 1, 0, 6);
+      if (!roof) return { ok: false, why: 'No roof within reach to hold up' };
+      return { ok: true, y: g, h: roof.y - g };
+    }
     return { ok: true, y: g };
   }
   placeStructure(type, p) {
     const chk = this.canPlace(type, p);
     if (!chk.ok) return chk;
     const s = makeStructure(type, { x: p.x, y: chk.y, z: p.z }, { time: this.time });
+    if (chk.h) s.h = chk.h;
     this.structures.push(s);
     this.events.emit('structurePlaced', s);
     for (const c of this.creatures) if (c.alive && !c.controlled) c.nextThink = Math.min(c.nextThink, this.time + 0.5 + this.rng.next());

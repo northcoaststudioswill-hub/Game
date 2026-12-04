@@ -124,7 +124,7 @@ export class HUD {
     if (!on) return;
     el.className = 'panel';
     el.innerHTML = '';
-    for (const k of ['maw', 'cocoon', 'spire', 'brood']) {
+    for (const k of ['maw', 'cocoon', 'spire', 'brood', 'buttress']) {
       const d = STRUCT_DEFS[k];
       const b = document.createElement('button');
       b.innerHTML = `${d.name}<small>${Object.entries(d.cost).map(([r, n]) => `${n} ${RES[r].name}`).join(' · ')}</small>`;

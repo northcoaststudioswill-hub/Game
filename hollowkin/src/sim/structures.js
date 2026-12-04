@@ -27,6 +27,10 @@ export const STRUCT_DEFS = {
     name: 'Brood Membrane', desc: 'An incubation membrane. Two kin exchange genetic material into it; fed nectar, it gestates a new kin.',
     cost: { grit: 6, lumen: 2, marrow: 3 }, growWork: 30, radius: 1.3, storeCap: 6,
   },
+  buttress: {
+    name: 'Resin Buttress', desc: 'A pillar of secreted resin grown from floor to roof. It holds the rock: tremors cannot bring down a passage within six spans of it.',
+    cost: { grit: 8 }, growWork: 14, radius: 0.6, guard: 6, inert: true,
+  },
 };
 
 export function makeStructure(type, pos, opts = {}) {
@@ -65,7 +69,7 @@ export function materialsComplete(s) { return Object.keys(missingMaterial(s)).le
 export function updateStructure(sim, s, dt) {
   if (s.state !== 'mature') return;
   const def = STRUCT_DEFS[s.type];
-  if (s.type !== 'heartmound') s.vitality = Math.max(0, s.vitality - dt / (s.type === 'maw' ? 260 : 420));
+  if (s.type !== 'heartmound' && !def.inert) s.vitality = Math.max(0, s.vitality - dt / (s.type === 'maw' ? 260 : 420));
   const alive = s.vitality > 0.02 || s.type === 'heartmound';
   if (s.type === 'maw' && alive) {
     const fuel = (s.store.marrow || 0) + (s.store.fungus || 0);

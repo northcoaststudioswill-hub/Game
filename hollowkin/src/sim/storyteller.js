@@ -23,6 +23,15 @@ export const STORYTELLERS = {
   unknowable: { name: 'The Unknowable', desc: 'Any of the above, in any order.', pace: 0.95, w: { mystery: 1, hardship: 1, signal: 1, social: 1, growth: 1 }, chaos: true },
 };
 
+// what each living structure can turn into (structures without an entry never mutate)
+const MUTATIONS = {
+  maw: ['lumenWeeping', 'The Digesting Maw has begun weeping lumen crystal from its seams. Nobody fed it lumen.'],
+  cocoon: ['singing', 'The Mending Cocoon has started to hum. Kin near it feel more connected to the chorus.'],
+  spire: ['fevered', 'The Neural Spire is running hot: its reach has grown, but kin near it dream of the Signal.'],
+  brood: ['ancestral', 'The Brood Membrane has darkened. Whatever grows in it next will remember something.'],
+  buttress: ['rooted', 'A Resin Buttress has sent threads of resin deep into the rock around it. The stone it holds reaches further than it should.'],
+};
+
 const EVENTS = {
   tremor: {
     cat: 'hardship', name: 'Tremor',
@@ -30,7 +39,7 @@ const EVENTS = {
     weight: (sim) => 1 + Math.min(2, sim.stats.voxelsDug / 4000) + (sim.tension < 0.3 ? 0.5 : 0),
     fire(sim) {
       // the newest wide excavation is the least supported
-      const pts = sim.recentDigs.slice(-60);
+      const pts = sim.recentDigs.slice(-60).filter((q) => !sim.shored(q));
       if (!pts.length) return false;
       let p = null, floorY = NaN;
       for (let k = 0; k < 8 && isNaN(floorY); k++) { // pick a dig site that still has a floor under it
@@ -171,16 +180,12 @@ const EVENTS = {
   },
   mutation: {
     cat: 'growth', name: 'Structural Mutation',
-    can: (sim) => sim.structures.some((s) => s.state === 'mature' && s.type !== 'heartmound' && !s.mutation && sim.time - s.matureAt > 120),
+    can: (sim) => sim.structures.some((s) => s.state === 'mature' && MUTATIONS[s.type] && !s.mutation && sim.time - s.matureAt > 120),
     weight: () => 0.9,
     fire(sim) {
-      const s = sim.structures.find((x) => x.state === 'mature' && x.type !== 'heartmound' && !x.mutation && sim.time - x.matureAt > 120);
+      const s = sim.structures.find((x) => x.state === 'mature' && MUTATIONS[x.type] && !x.mutation && sim.time - x.matureAt > 120);
       if (!s) return false;
-      const table = { maw: ['lumenWeeping', 'The Digesting Maw has begun weeping lumen crystal from its seams. Nobody fed it lumen.'],
-        cocoon: ['singing', 'The Mending Cocoon has started to hum. Kin near it feel more connected to the chorus.'],
-        spire: ['fevered', 'The Neural Spire is running hot: its reach has grown, but kin near it dream of the Signal.'],
-        brood: ['ancestral', 'The Brood Membrane has darkened. Whatever grows in it next will remember something.'] };
-      const [m, text] = table[s.type];
+      const [m, text] = MUTATIONS[s.type];
       s.mutation = m;
       sim.chronicle(text, 'mystery', [], s);
       sim.events.emit('structurePulse', { s, kind: 'mutate' });

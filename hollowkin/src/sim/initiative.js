@@ -86,6 +86,9 @@ export function updateInitiative(sim) {
   if (sim.time > 1200 && living.length >= 2 && living.length < sim.popCap && sim.foodStock() >= living.length * 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living, true);
   // a full colony with lumen to spare feeds it to the Heartmound, which swells to hold more kin
   if (living.length >= sim.popCap && (sim.flags.swell || 0) < 3 && (sim.heartmound.store.lumen || 0) >= SWELL_COST && sim.foodStock() >= living.length * 2) return swell(sim, st, living);
+  // stone to spare and fresh, unpropped excavations: grow a buttress where the next tremor would land
+  // (only from a surplus: grit for the next Maw or brood comes first, and a hungry colony has other work)
+  if (sim.time > 900 && (sim.heartmound.store.grit || 0) >= 25 && sim.foodStock() >= living.length * 2) { const spot = buttressSpot(sim); if (spot) return seedButtress(sim, st, spot); }
   // after the ending the story is told: the colony only looks after itself
   if (sim.flags.ending) { st.next = sim.time + 60; return; }
   if (!standConnected(sim)) {
@@ -152,6 +155,29 @@ function seedMaw(sim, st, living, maws) {
   r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
   sim.chronicle(maws ? `${living.length} mouths and ${maws === 1 ? 'one Maw' : maws + ' Maws'}: the chorus began growing another.` : 'The chorus began growing a Digesting Maw beside the Heartmound.', 'growth', [], spot);
   sim.events.emit('initiative', { kind: 'maw', s: r.s });
+}
+
+// The newest wide excavations are where tremors strike: find one no buttress (grown or growing) covers yet.
+function buttressSpot(sim) {
+  const all = sim.structures.filter((s) => s.type === 'buttress');
+  if (all.length >= 8 || all.some((s) => s.state === 'site')) return null;
+  const guard = STRUCT_DEFS.buttress.guard;
+  const digs = sim.recentDigs.slice(-60).filter((q) => !all.some((s) => dist3(s, q) < guard));
+  if (digs.length < 6) return null;
+  // the excavation with the most unpropped digs around it
+  let best = null, bn = 0;
+  for (const q of digs) { const n = digs.reduce((a, o) => a + (dist3(o, q) < guard ? 1 : 0), 0); if (n > bn) { bn = n; best = q; } }
+  if (!best || bn < 4) return null;
+  let spot = null;
+  sim.nav.search(best, (id, p) => { if (dist3(p, best) > 4) return false; if (sim.canPlace('buttress', p).ok) { spot = p; return true; } return false; }, 1500);
+  return spot;
+}
+function seedButtress(sim, st, spot) {
+  const r = sim.placeStructure('buttress', spot);
+  if (!r.ok) { st.next = sim.time + 60; return; }
+  r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
+  if (!sim.flags.toldButtress) { sim.flags.toldButtress = true; sim.chronicle('The chorus remembered the tremors. It began to grow a resin buttress under the newest roof.', 'growth', [], spot); }
+  sim.events.emit('initiative', { kind: 'buttress', s: r.s });
 }
 
 const SWELL_COST = 30;

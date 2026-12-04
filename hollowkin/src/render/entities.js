@@ -52,7 +52,7 @@ function lumpy(geo, amt, freq, seed = 0) {
 }
 function fleshMat(color, emissive, ei = 0.3) { return new THREE.MeshPhysicalMaterial({ color, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.3, emissive, emissiveIntensity: ei, sheen: 0.5, sheenColor: new THREE.Color(emissive) }); }
 
-function buildStructureMesh(type) {
+function buildStructureMesh(type, s = {}) {
   const g = new THREE.Group();
   const parts = { glow: [], petals: [], bubbles: [], grow: [] };
   if (type === 'heartmound') {
@@ -110,6 +110,21 @@ function buildStructureMesh(type) {
     }
     const embryo = new THREE.Mesh(blobGeometry(0.16, 2, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd0a0).multiplyScalar(1.8) }));
     embryo.position.set(0, 0.8, 0); g.add(embryo); parts.core = embryo;
+  } else if (type === 'buttress') {
+    // a twisted pillar of amber resin, flared where it grips floor and roof, with grit settled in it
+    const h = Math.max(1.6, s.h || 3);
+    const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; const flare = Math.pow(Math.abs(t - 0.5) * 2, 3) * 0.42; pts.push(new THREE.Vector2(0.3 + flare + Math.sin(t * 11) * 0.025, t * (h + 0.3) - 0.15)); }
+    const geo = lumpy(new THREE.LatheGeometry(pts, 16), 0.05, 2.6, 11);
+    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = y * 0.7, x = p.getX(i), z = p.getZ(i); p.setX(i, x * Math.cos(a) - z * Math.sin(a)); p.setZ(i, x * Math.sin(a) + z * Math.cos(a)); }
+    geo.computeVertexNormals();
+    const col = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xa86a2a, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, transmission: 0.25, thickness: 0.6, emissive: 0x6a3008, emissiveIntensity: 0.55 }));
+    g.add(col); parts.grow.push(col);
+    const veinMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb050).multiplyScalar(1.3) });
+    for (let k = 0; k < 3; k++) {
+      const vp = []; for (let i = 0; i <= 14; i++) { const t = i / 14, a = k * 2.1 + t * (h + 0.3) * 0.7; const r = 0.31 + Math.pow(Math.abs(t - 0.5) * 2, 3) * 0.42; vp.push(new THREE.Vector3(Math.cos(a) * r, t * (h + 0.3) - 0.15, Math.sin(a) * r)); }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 30, 0.025, 4), veinMat));
+    }
+    parts.glow.push(veinMat);
   }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return { group: g, parts };
@@ -131,12 +146,12 @@ export class StructuresView {
     for (const s of this.sim.structures) {
       if (this.views.has(s.id)) continue;
       const root = new THREE.Group(); root.position.set(s.x, s.y, s.z);
-      const { group, parts } = buildStructureMesh(s.type);
+      const { group, parts } = buildStructureMesh(s.type, s);
       root.add(group);
       const ring = new THREE.Mesh(this.siteRingGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(1.5), transparent: true, opacity: 0.8 }));
       ring.scale.setScalar(STRUCT_DEFS[s.type].radius); ring.position.y = 0.04; root.add(ring);
       const piles = new THREE.Group(); root.add(piles);
-      const color = { heartmound: 0xff9070, maw: 0xff7040, cocoon: 0xffc060, spire: 0x40e0ff, brood: 0xff60a0 }[s.type];
+      const color = { heartmound: 0xff9070, maw: 0xff7040, cocoon: 0xffc060, spire: 0x40e0ff, brood: 0xff60a0, buttress: 0xffa040 }[s.type];
       const anchor = this.r.addAnchor({ x: s.x, y: s.y + 1.6, z: s.z }, color, s.type === 'heartmound' ? 8 : 4, s.type === 'heartmound' ? 14 : 9, 0.05);
       this.scene.add(root);
       this.views.set(s.id, { root, group, parts, ring, piles, anchor, pulse: 0, lastPile: '' });
