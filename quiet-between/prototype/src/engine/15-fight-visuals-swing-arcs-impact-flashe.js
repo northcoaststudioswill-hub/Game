@@ -20,7 +20,7 @@ function hitFlash(x, y, z, k) {
   f.on = true; f.t = 0; f.k = clamp(k, .4, 1.6); f.s.position.set(x, y, z); f.s.visible = true;
 }
 function fightFxTick(rdt) {
-  for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8); a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
+  for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = (u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8)) * clamp((camera.position.distanceTo(a.m.position) - 1.5) / 1.2, 0, 1); /* with the camera pushed in close the arc would sweep through the lens and white the frame out */ a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
   for (const f of FFX.flashes) if (f.on) { f.t += rdt; const u = f.t / .12; f.s.scale.setScalar((.4 + u * 1.1) * f.k); f.s.material.opacity = Math.max(0, 1 - u); if (u >= 1) { f.on = false; f.s.visible = false; } }
 }
 // the last of them goes down: time drags for a moment so you see it land

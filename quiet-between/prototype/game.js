@@ -2542,7 +2542,7 @@ function hitFlash(x, y, z, k) {
   f.on = true; f.t = 0; f.k = clamp(k, .4, 1.6); f.s.position.set(x, y, z); f.s.visible = true;
 }
 function fightFxTick(rdt) {
-  for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8); a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
+  for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = (u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8)) * clamp((camera.position.distanceTo(a.m.position) - 1.5) / 1.2, 0, 1); /* with the camera pushed in close the arc would sweep through the lens and white the frame out */ a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
   for (const f of FFX.flashes) if (f.on) { f.t += rdt; const u = f.t / .12; f.s.scale.setScalar((.4 + u * 1.1) * f.k); f.s.material.opacity = Math.max(0, 1 - u); if (u >= 1) { f.on = false; f.s.visible = false; } }
 }
 // the last of them goes down: time drags for a moment so you see it land
@@ -5180,7 +5180,17 @@ function camOk(x, z, y) {
   if (inWalk(x, z, .4)) return y < ceilingAt(x, z) - .25;
   return !CLOSED.some(r => x > r.x0 - .6 && x < r.x1 + .6 && z > r.z0 - .6 && z < r.z1 + .6) && Object.values(ROOMS).some(r => r.open && !r.wallH);
 }
-function updateCamera(dt) {
+function updateCamera(dt) { camStep(dt); camClear(); }
+// Nobody's back fills the lens: when the camera is pushed into a corner and ends up inside someone, that figure's body is not drawn
+// (its ground ring and warning ring stay). Only the body group is touched: root.visible is game state and other code reads it.
+function camClear() {
+  const c = camera.position, off = G.photo || G.phase !== 'play';
+  for (const f of FACES) { const h = f.h; if (!h || h === player.h || !h.root || !h.root.children[0]) continue;
+    const r = h.root.position, sc = h.root.scale.y, d = Math.hypot(r.x - c.x, r.z - c.z), inY = c.y > r.y - .2 && c.y < r.y + 2.05 * sc;
+    if (h.camHid) { if (off || d > 1.02 * sc || !inY) { h.camHid = false; h.root.children[0].visible = true; } }
+    else if (!off && inY && d < .86 * sc && h.root.visible) { h.camHid = true; h.root.children[0].visible = false; } }
+}
+function camStep(dt) {
   if (HB && HBS.skiff && ((HBS.dropT !== undefined && !HBS.landed) || HBS.liftT > .5)) {
     // the skiff coming down or going up: pull back and watch it
     const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);

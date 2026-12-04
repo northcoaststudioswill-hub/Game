@@ -6,7 +6,17 @@ function camOk(x, z, y) {
   if (inWalk(x, z, .4)) return y < ceilingAt(x, z) - .25;
   return !CLOSED.some(r => x > r.x0 - .6 && x < r.x1 + .6 && z > r.z0 - .6 && z < r.z1 + .6) && Object.values(ROOMS).some(r => r.open && !r.wallH);
 }
-function updateCamera(dt) {
+function updateCamera(dt) { camStep(dt); camClear(); }
+// Nobody's back fills the lens: when the camera is pushed into a corner and ends up inside someone, that figure's body is not drawn
+// (its ground ring and warning ring stay). Only the body group is touched: root.visible is game state and other code reads it.
+function camClear() {
+  const c = camera.position, off = G.photo || G.phase !== 'play';
+  for (const f of FACES) { const h = f.h; if (!h || h === player.h || !h.root || !h.root.children[0]) continue;
+    const r = h.root.position, sc = h.root.scale.y, d = Math.hypot(r.x - c.x, r.z - c.z), inY = c.y > r.y - .2 && c.y < r.y + 2.05 * sc;
+    if (h.camHid) { if (off || d > 1.02 * sc || !inY) { h.camHid = false; h.root.children[0].visible = true; } }
+    else if (!off && inY && d < .86 * sc && h.root.visible) { h.camHid = true; h.root.children[0].visible = false; } }
+}
+function camStep(dt) {
   if (HB && HBS.skiff && ((HBS.dropT !== undefined && !HBS.landed) || HBS.liftT > .5)) {
     // the skiff coming down or going up: pull back and watch it
     const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
