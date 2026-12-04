@@ -38,7 +38,7 @@ MINIS.draw = {
     startRound();
     const endRound = (w, why) => {
       g.wins[w]++; g.phase = 'show'; g.timer = 1.6; g.msg = why;
-      const l = seats.find(s => s !== w); toyAct(toys[w], 'punch'); emote(toys[w], 'cheer', 1.4); knockDown(toys[l], toys[w].root.position.x < 0 ? 1 : -1, 0, 1.0);
+      const l = seats.find(s => s !== w); toyAct(toys[w], 'punch'); emote(toys[w], 'cheer', 1.4); duelFlop(world, toys[l], seats.indexOf(l), toys[w].root.position.x < 0 ? 1 : -1, 1.0);   // the loser goes floppy and tumbles (physrun.js)
       sfx(why === 'TOO SOON!' ? 'no' : 'kick'); SHAKE = 8;
       world.puffs.add(toys[l].root.position.clone().setY(1), { n: 14, col: '#fff2b0', glow: '#ffd04a', size: 0.1, spread: 2, up: 2 });
     };
@@ -61,7 +61,7 @@ MINIS.draw = {
     };
     world.tick = dt => {
       tw.position.x += dt * 1.6; tw.rotation.z -= dt * 4; tw.position.y = 0.35 + Math.abs(Math.sin(T * 5)) * 0.3; if (tw.position.x > 8) tw.position.x = -8;
-      for (const s of seats) { const t = toys[s]; toyTick(t, dt, { face: t.yaw, carry: g.phase === 'draw' || (g.phase === 'show' && g.wins[s] > 0), cheer: g.done && g.ranks && g.ranks[s] === 0 }); if (g.phase === 'wait' && !t.emote) setMood(t, 'grit'); }
+      for (const s of seats) { const t = toys[s]; duelFlopTick(t, dt); toyTick(t, dt, { face: t.yaw, carry: g.phase === 'draw' || (g.phase === 'show' && g.wins[s] > 0), cheer: g.done && g.ranks && g.ranks[s] === 0 }); if (g.phase === 'wait' && !t.emote) setMood(t, 'grit'); }
     };
     g.draw = () => {
       scorePips(g, seats, g.wins, 2);
@@ -106,7 +106,7 @@ MINIS.tug = {
       const lose = g.r <= -1.6 ? seats[1] : g.r >= 1.6 ? seats[0] : null;
       if (lose != null || g.t >= g.limit) {
         const l = lose != null ? lose : (g.r < 0 ? seats[1] : seats[0]), w = seats.find(s => s !== l);
-        knockDown(toys[l], -side(l), 0, 2); toys[l].stuck = true; emote(toys[w], 'cheer', 2); sfx('fall'); SHAKE = 10;
+        duelFlop(world, toys[l], seats.indexOf(l), -side(l), 2.5); toys[l].stuck = true; emote(toys[w], 'cheer', 2); sfx('fall'); SHAKE = 10;
         duelRanks(g, w, seats);
       }
     };
@@ -114,7 +114,7 @@ MINIS.tug = {
       for (const s of seats) {
         const t = toys[s], x = side(s) * 3.2 + g.r;
         t.root.position.x = lerp(t.root.position.x, t.stuck ? side(s) * 0.6 + g.r * 0.2 : x, 0.2);
-        toyTick(t, dt, { face: t.yaw, carry: true, moving: g.heave > 0, speed: 0.6 });
+        duelFlopTick(t, dt); toyTick(t, dt, { face: t.yaw, carry: true, moving: g.heave > 0, speed: 0.6 });
         if (!t.stuck) t.wob.rotation.x -= 0.35 + (g.heave > 0 ? 0.15 : 0);
         setMood(t, t.stuck ? 'shock' : 'grit');
       }

@@ -5,7 +5,7 @@
 // them, and anything the rules move themselves (holds, ledges, respawns, walls) is written back into the body.
 const RUN_GROUP = 1024;
 // the games that use physics bodies (Drawer Brawl builds its own colliders; the rest get a floor plate under each toy)
-const PHYS_GAMES = new Set(['fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche', 'shelf', 'rush', 'dodge', 'potato']);
+const PHYS_GAMES = new Set(['joust', 'sling', 'fidget', 'soap', 'stapler', 'glue', 'mug', 'fan', 'sumo', 'quake', 'fence', 'vacuum', 'avalanche', 'shelf', 'rush', 'dodge', 'potato']);
 const PRUN = { GZ: Math.sqrt(PH.GRAV / 34) };      // old jumps were in pixels with 1700 px/s² gravity: scale launches to match
 
 function physRunInit(g, o = {}) {
@@ -58,7 +58,7 @@ function physRunDrive(g, u, dt) {
   const wx = (u.mvx + u.kx) * S3, wz = (u.mvy + u.ky) * S3;
   const vx = b.velocity.x, vz = b.velocity.z, sp = Math.hypot(wx, wz), cur = Math.hypot(vx, vz);
   // momentum: speed up over a moment, skid to a stop, turn with a little drift; in the air, barely any control
-  const acc = ground ? (sp < cur * 0.6 ? 7 : 11) : 1.4;
+  const acc = (ground ? (sp < cur * 0.6 ? 7 : 11) : 1.4) * (g.prGrip ?? 1);   // prGrip < 1: slidey (a tape roll keeps rolling)
   b.velocity.x += (wx - vx) * Math.min(1, acc * dt); b.velocity.z += (wz - vz) * Math.min(1, acc * dt);
   if (ground && cur > 4 && sp < 1) u.skidT = 0.25;
   // landing (the same effects the old jump code had)
@@ -103,6 +103,7 @@ function physRunPost(g) {
 function physRunBump(g, b, e) {
   const o = e.body; if (!o.u || !b.u || g.done) return;
   if (b.u.heldBy || o.u.heldBy || b.u.holding === o.u || o.u.holding === b.u) return;   // a carried toy never bumps its carrier
+  if (g.onBump) { const k = Math.min(b.u.seat, o.u.seat) + '-' + Math.max(b.u.seat, o.u.seat); if ((g.pr.bumpT.get(k) || 0) > g.t) return; g.pr.bumpT.set(k, g.t + 0.3); return g.onBump(b.u, o.u, b, o); }   // a game with its own crash rules (Joust)
   const u = b.u, v = o.u, key = u.seat < v.seat ? u.seat + '-' + v.seat : v.seat + '-' + u.seat;
   if ((g.pr.bumpT.get(key) || 0) > g.t) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (rel < 4) return;
@@ -137,4 +138,19 @@ function flashDraw(g) {
     ctx.save(); const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.5, 'rgba(255,255,240,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = Math.min(1, u.flashT / 0.06); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.restore();
   }
+}
+
+// set a toy's body flying right now (slingshot launches): horizontal speed in px/s, the height comes from u.vz as usual
+function physLaunch(g, u, vx, vy) { if (u.pb && !u.pb.parked) { u.pb.velocity.x = vx * S3; u.pb.velocity.z = vy * S3; } }
+
+// ---- v4.12: physics in the duels: the loser of a round goes floppy and tumbles (a real ragdoll), then gets back up ----
+function duelFlop(world, t, idx, dx, secs = 1.1) {
+  if (!window.CANNON) { knockDown(t, dx, 0, secs); return; }
+  if (!t.rag) { toyTick(t, 1 / 60, {}); physToy(world, t, idx); }
+  ragState(t, { limp: true, floorY: 0 }); t.rag.knock = [dx * 2.2, 0]; t.flopT = secs; t.down = secs;
+  const tb = t.rag.torso; if (tb && tb.type === CANNON.Body.DYNAMIC) tb.velocity.set(dx * 4, 3, 0);
+}
+function duelFlopTick(t, dt) {
+  if (!(t.flopT > 0)) return; t.flopT -= dt;
+  if (t.flopT <= 0 && t.rag) ragState(t, { limp: false, floorY: 0 });
 }

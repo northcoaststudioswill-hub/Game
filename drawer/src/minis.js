@@ -1214,11 +1214,13 @@ MINIS.sling = {
     addToys(g);
     const onIsland = (x, y) => g.isl.some(is => is.alive && Math.hypot(x - is.x, y - is.y) < is.r + 4);
     const islandOf = (x, y) => g.isl.find(is => is.alive && Math.hypot(x - is.x, y - is.y) < is.r + 4);
+    g.edgeDist = u => Math.max(-999, ...g.isl.filter(is => is.alive).map(is => is.r - Math.hypot(u.x - is.x, u.y - is.y)));   // physics: the floor under a toy ends at the eraser's rim
     const reach = c => { const v = 420 + 720 * c, t = (2 * (320 + 380 * c) + 2) / 1700; return v * t * (1 - 0.15 * t); };
     const launch = u => {
       const c = u.charge; u.charge = 0;
       const d = u.aim || u.face;
       u.kx = d[0] * (420 + 720 * c); u.ky = d[1] * (420 + 720 * c); u.z = 2; u.vz = 320 + 380 * c; u.flying = true;
+      if (g.pr) { u.kx *= 0.69; u.ky *= 0.69; physLaunch(g, u, u.kx, u.ky); }   // a real body keeps its speed in the air: scaled so a pull lands where the aim line shows
       sfx('whoosh'); if (u.toy) toySquash(u.toy, -1.2);
       world.puffs.add(new THREE.Vector3((u.x - CX) * S3, 0.3, (u.y - CY) * S3), { n: 8, col: '#fff6e0', size: 0.1, spread: 2, up: 1 });
     };
@@ -1271,8 +1273,11 @@ MINIS.sling = {
           if (b === a || !b.alive || b.out >= 0 || b.falling) continue;
           const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
           if (d < a.r + b.r + 6 && !(a.lastSmash === b && T - a.lastSmashT < 0.4)) {
-            const sp = Math.hypot(a.kx, a.ky) || 1, nx = dx / (d || 1), ny = dy / (d || 1);
+            const sp = (Math.hypot(a.kx, a.ky) || 1) / (g.pr ? 0.69 : 1), nx = dx / (d || 1), ny = dy / (d || 1);
             b.kx += nx * sp * 0.42; b.ky += ny * sp * 0.42; b.stun = 0.7; b.knock = [nx, ny]; b.hit = [nx, ny, 2];
+            if (b.pb && !b.pb.parked) { b.pb.velocity.x += nx * sp * 0.42 * S3; b.pb.velocity.z += ny * sp * 0.42 * S3; b.pb.velocity.y += 3; }   // the smash shoves the real body
+            if (a.pb && !a.pb.parked) { a.pb.velocity.x *= 0.35; a.pb.velocity.z *= 0.35; }
+            hitBurst(g, (a.x + b.x) / 2, (a.y + b.y) / 2, COLORS[a.seat], 1.4); popText(g, b, pick(['SMASH!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.8);
             a.kx *= 0.35; a.ky *= 0.35; a.lastSmash = b; a.lastSmashT = T;
             SHAKE = 14; slowmo(0.35); sfx('bump');
             world.puffs.add(new THREE.Vector3((a.x + b.x) / 2 - CX, 0, 0).multiplyScalar(S3).setY(0.8).setZ(((a.y + b.y) / 2 - CY) * S3), { n: 14, col: '#ffe9b0', glow: '#ffcc55', size: 0.12, spread: 3.5, up: 2 });
@@ -1283,10 +1288,10 @@ MINIS.sling = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; if (u.falling > 1.1) u.alive = false; continue; }
         if (u.heldBy || u.z > 0) continue;
-        if (flyingBefore[g.us.indexOf(u)] && u.landAt) { u.x = u.landAt[0]; u.y = u.landAt[1]; }
+        if (!g.pr && flyingBefore[g.us.indexOf(u)] && u.landAt) { u.x = u.landAt[0]; u.y = u.landAt[1]; }
         if (!onIsland(u.x, u.y)) { knockOut(g, u); sfx('fall'); slowmo(0.4); continue; }
         const is = islandOf(u.x, u.y); if (is && Math.hypot(u.x - is.x, u.y - is.y) > is.r - 8) { const d = Math.hypot(u.x - is.x, u.y - is.y); u.x = is.x + (u.x - is.x) / d * (is.r - 8); u.y = is.y + (u.y - is.y) / d * (is.r - 8); }
-        if (flyingBefore[g.us.indexOf(u)]) { u.kx = 0; u.ky = 0; }
+        if (flyingBefore[g.us.indexOf(u)]) { u.kx = 0; u.ky = 0; if (u.pb) { u.pb.velocity.x *= 0.3; u.pb.velocity.z *= 0.3; } }   // a landing sticks (erasers are grippy)
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1620,6 +1625,27 @@ MINIS.joust = {
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 320, CY + Math.sin(a) * 320); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.edgeDist = u => R - Math.hypot(u.x - CX, u.y - CY);
     g.us.forEach(u => u.dashCd = 1.5);
+    g.prGrip = 0.28;                                   // physics (physrun.js): a tape roll keeps rolling, turns wide and skids
+    const crash = (a, b, va, vb, nx, ny) => {          // n points from a to b; va/vb: each one's closing speed (px/s)
+      const close = va + vb;
+      if (close > 330 && Math.abs(va - vb) > 140) {
+        const loser = va > vb ? b : a, win = loser === a ? b : a, sx = loser === b ? nx : -nx, sy = loser === b ? ny : -ny;
+        knockOut(g, loser); loser.kx = sx * 420; loser.ky = sy * 420; loser.dismount = true; loser.hit = [sx, sy, 2];
+        win.kx *= 0.5; win.ky *= 0.5; win.mvx *= 0.5; win.mvy *= 0.5;
+        hitBurst(g, (a.x + b.x) / 2, (a.y + b.y) / 2, COLORS[win.seat], 1.6); popText(g, win, pick(['JOUSTED!', 'UNSEATED!', 'KNOCKED OFF!']), COLORS[win.seat], 1);
+        SHAKE = 16; slowmo(0.5); sfx('bump'); sfx('fall'); crowd('ooh');
+        world.puffs.add(new THREE.Vector3((a.x + b.x) / 2 - CX, 0, 0).multiplyScalar(S3).setY(1).setZ(((a.y + b.y) / 2 - CY) * S3), { n: 18, col: '#ffe9b0', glow: '#ffcc55', size: 0.14, spread: 4, up: 2.5 });
+      } else {
+        const p = 120 + close * 0.6;
+        a.kx -= nx * p; a.ky -= ny * p; b.kx += nx * p; b.ky += ny * p; a.hit = [-nx, -ny, 0.8]; b.hit = [nx, ny, 0.8]; sfx('bump');
+        if (close > 200) hitBurst(g, (a.x + b.x) / 2, (a.y + b.y) / 2, '#fff2b0', 0.7);
+      }
+    };
+    g.onBump = (a, b, ba, bb) => {                     // the real collision: speeds from the bodies, before they bounce
+      if (a.out >= 0 || b.out >= 0 || !a.alive || !b.alive) return;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
+      crash(a, b, (ba.velocity.x * nx + ba.velocity.z * ny) / S3, -(bb.velocity.x * nx + bb.velocity.z * ny) / S3, nx, ny);
+    };
     world.scene.add(floorPlane(90, 90, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [9, 9]), -4));
     mk(planarUV(roundCyl(R * S3, 0.5, 0.18, 72), R * S3 * 2), mat('#c58a50', { r: 0.4, cc: 0.6, map: woodTex('#c58a50', 'rgba(80,40,15,0.3)', [1, 1]) }), 0, -0.25, 0, world.scene);
     addToys(g, 1.15);
@@ -1640,26 +1666,15 @@ MINIS.joust = {
       g.t += dt;
       stepRunners(g, dt, ai, { grip: 1.6, maxV: 380, dash: 420, kdecay: 1.2, noBump: true });
       for (const u of g.us) { if (u.dashCd > 0.5 && u.dashT > 0) u.dashCd = Math.max(u.dashCd, 1.4); }
-      // crashes: the harder hitter stays on
-      for (let i = 0; i < g.us.length; i++) for (let j = i + 1; j < g.us.length; j++) {
+      // crashes: the harder hitter stays on (with physics bodies this happens in g.onBump instead)
+      if (!g.pr) for (let i = 0; i < g.us.length; i++) for (let j = i + 1; j < g.us.length; j++) {
         const a = g.us[i], b = g.us[j];
         if (a.out >= 0 || b.out >= 0 || !a.alive || !b.alive) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
         if (d >= min || d < 0.01) continue;
         const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
         a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-        const va = (a.mvx + a.kx) * nx + (a.mvy + a.ky) * ny, vb = -((b.mvx + b.kx) * nx + (b.mvy + b.ky) * ny);
-        const close = va + vb;
-        if (close > 330 && Math.abs(va - vb) > 140) {
-          const loser = va > vb ? b : a, win = loser === a ? b : a, sx = loser === b ? nx : -nx, sy = loser === b ? ny : -ny;
-          knockOut(g, loser); loser.kx = sx * 420; loser.ky = sy * 420; loser.dismount = true; loser.hit = [sx, sy, 2];
-          win.kx *= 0.5; win.ky *= 0.5; win.mvx *= 0.5; win.mvy *= 0.5;
-          SHAKE = 16; slowmo(0.5); sfx('bump'); sfx('fall');
-          world.puffs.add(new THREE.Vector3((a.x + b.x) / 2 - CX, 0, 0).multiplyScalar(S3).setY(1).setZ(((a.y + b.y) / 2 - CY) * S3), { n: 18, col: '#ffe9b0', glow: '#ffcc55', size: 0.14, spread: 4, up: 2.5 });
-        } else {
-          const p = 120 + close * 0.6;
-          a.kx -= nx * p; a.ky -= ny * p; b.kx += nx * p; b.ky += ny * p; a.hit = [-nx, -ny, 0.8]; b.hit = [nx, ny, 0.8]; sfx('bump');
-        }
+        crash(a, b, (a.mvx + a.kx) * nx + (a.mvy + a.ky) * ny, -((b.mvx + b.kx) * nx + (b.mvy + b.ky) * ny), nx, ny);
       }
       for (const u of g.us) {
         if (!u.alive) continue;

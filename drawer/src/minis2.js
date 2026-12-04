@@ -240,6 +240,19 @@ MINIS.homer = {
     });
     const outfield = mk(new THREE.PlaneGeometry(40, 40), mat('#5fa04a', { r: 0.9, cc: 0 }), 0, 0.01, -31, world.scene, false); outfield.rotation.x = -Math.PI / 2;
     for (let k = 1; k <= 5; k++) { const m = mk(new THREE.PlaneGeometry(40, 0.12), new THREE.MeshBasicMaterial({ color: '#e8f4d8' }), 0, 0.02, -(PX + 2 + k * 4), world.scene, false); m.rotation.x = -Math.PI / 2; }
+    // v4.12: a hit cap is a real physics body: it flies, bounces and rolls down its lane, and scores where it stops
+    const W3 = window.CANNON ? physWorld(world) : null;
+    if (W3) { const fl = new CANNON.Body({ mass: 0 }); fl.addShape(new CANNON.Plane()); fl.quaternion.setFromEuler(-Math.PI / 2, 0, 0); W3.addBody(fl); }
+    const CM = 8.7;                                       // centimetres per world unit past the strike zone
+    const capBody = (L, vx, vy) => {
+      if (!W3) return null;
+      if (L.body) W3.removeBody(L.body);
+      const b = new CANNON.Body({ mass: 0.2, linearDamping: 0.3, angularDamping: 0.6 });
+      b.addShape(new CANNON.Cylinder(0.32, 0.32, 0.18, 12)); b.position.set(L.lx, 0.7, -L.cx);
+      b.velocity.set(0, vy, -vx); b.angularVelocity.set(0, 14, 0);   // flies flat and spinning, like a flicked bottle cap: lands and skids, no lucky rolls
+      b.linearFactor = new CANNON.Vec3(0, 1, 1);   // stays in its lane
+      W3.addBody(b); L.body = b; L.restT = 0; return b;
+    };
     const newPitch = () => {
       g.pitch++; const speed = rand(9, 15);
       for (const L of lanes) { L.state = 'wait'; L.delay = rand(0, 0.6); L.cv = speed; L.cx = PX; L.cap.visible = false; L.swung = false; L.cpuAt = ZX + rand(-0.6, 0.6); }
@@ -251,7 +264,8 @@ MINIS.homer = {
       const dist = Math.round((40 + 120 * q * q) * L.pow);
       L.total += dist; L.best = Math.max(L.best, dist); L.last = dist + ' cm' + (q > 0.85 ? '  PERFECT!' : ''); L.state = 'fly';
       L.fx = L.cx; L.fy = 0.7; L.vx = 6 + dist * 0.12; L.vy = 5 + q * 6; L.cap.visible = true;
-      sfx(q > 0.85 ? 'kick' : 'punch'); if (q > 0.85) { SHAKE = 8; slowmo(0.2); }
+      if (capBody(L, L.vx * 0.92, L.vy)) { L.total -= dist; L.pend = dist; L.last = '...'; }   // scored when it stops rolling
+      L.hitT = g.t; L.perfect = q > 0.85; L.bounced = true; sfx(q > 0.85 ? 'kick' : 'punch'); if (q > 0.85) { SHAKE = 8; slowmo(0.2); }
       world.puffs.add(new THREE.Vector3(L.lx, 0.8, -L.cx), { n: 10, col: '#fff2b0', glow: '#ffd04a', size: 0.1, spread: 2, up: 2 });
       emote(L.toy, q > 0.6 ? 'cheer' : 'wave', 1);
     };
@@ -268,6 +282,16 @@ MINIS.homer = {
           if (press && !L.swung) { L.swung = true; L.swing = 0.3; toyAct(L.toy, 'punch'); hit(L); if (L.state === 'pitch') L.state = 'miss'; }
           if (L.cx < ZX - 2.2) { if (!L.swung) { L.last = 'STRIKE'; sfx('no'); } L.state = 'done'; L.cap.visible = false; }
         } else if (L.state === 'miss') { busy = true; L.cx -= L.cv * dt; if (L.cx < ZX - 2.2) { L.state = 'done'; L.cap.visible = false; } }
+        else if (L.state === 'fly' && L.body) {
+          busy = true; const b = L.body; L.fx = -b.position.z; L.fy = b.position.y;
+          const v = Math.hypot(b.velocity.y, b.velocity.z); if (b.position.y < 0.6 && v < 0.6) L.restT += dt; else L.restT = 0;
+          if (!L.bounced && b.position.y < 0.3 && b.velocity.y > 0.5) { L.bounced = true; sfx('bump'); world.puffs.add(new THREE.Vector3(L.lx, 0.2, -L.fx), { n: 6, col: '#e8f4d8', size: 0.1, spread: 1.2, up: 0.8 }); }
+          if (b.position.y > 0.3) L.bounced = false;
+          if (L.restT > 0.35 || g.t - (L.hitT || g.t) > 6) {                 // it stopped: measure from the strike zone
+            const dist = Math.max(1, Math.round((L.fx - ZX) * CM)); L.total += dist; L.best = Math.max(L.best, dist); L.last = dist + ' cm' + (L.perfect ? '  PERFECT!' : ''); L.state = 'done'; L.perfect = false;
+            world.puffs.add(new THREE.Vector3(L.lx, 0.3, -L.fx), { n: 10, col: COLORS[L.seat], glow: COLORS[L.seat], size: 0.1, spread: 1.5, up: 1.5 }); sfx('coin');
+          }
+        }
         else if (L.state === 'fly') {
           busy = true; L.vy -= 14 * dt; L.fx += L.vx * dt; L.fy += L.vy * dt;
           if (L.fy <= 0.1) { L.fy = 0.1; L.state = 'done'; world.puffs.add(new THREE.Vector3(L.lx, 0.2, -L.fx), { n: 8, col: '#e8f4d8', size: 0.12, spread: 1.5, up: 1 }); }
@@ -281,7 +305,7 @@ MINIS.homer = {
         L.swing = Math.max(0, L.swing - dt);
         L.bat.rotation.set(0, 0, L.swing > 0 ? -1.6 + (0.3 - L.swing) / 0.3 * 3.2 : -0.5);
         if (L.state === 'pitch' || L.state === 'miss') { L.cap.position.set(L.lx, 0.7 + Math.sin(L.cx) * 0.05, -L.cx); L.cap.rotation.z += dt * 12; }
-        if (L.state === 'fly' || L.state === 'done') { if (L.cap.visible) { L.cap.position.set(L.lx, L.fy, -L.fx); L.cap.rotation.x += dt * 15; } }
+        if (L.state === 'fly' || L.state === 'done') { if (L.cap.visible) { if (L.body) { L.cap.position.copy(L.body.position); L.cap.quaternion.copy(L.body.quaternion); } else { L.cap.position.set(L.lx, L.fy, -L.fx); L.cap.rotation.x += dt * 15; } } }
         L.zone.material.emissiveIntensity = L.state === 'pitch' && Math.abs(L.cx - ZX) < 0.9 ? 2 : 0.6;
         L.toy.yaw = Math.PI; toyTick(L.toy, dt, { face: Math.PI, carry: L.swing > 0, cheer: g.done && g.ranks && g.ranks[L.seat] === 0, dance: g.done && g.ranks && g.ranks[L.seat] === 0 ? DANCE[L.toy.id] : null });
       }
