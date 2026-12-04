@@ -12,7 +12,7 @@ const GRAV = 22, JUMP_V = 6.4;
 export class Player {
   constructor(game, slot, def, record, source) {
     this.game = game; this.slot = slot; this.def = def; this.rec = record; this.source = source;
-    this.ch = createCharacter(def); this.anim = new Animator(this.ch);
+    this.ch = createCharacter(Object.assign({}, def, record.look)); this.anim = new Animator(this.ch); this.lookKey = JSON.stringify(record.look || {});
     game.scene.add(this.ch.root);
     this.rig = new CameraRig();
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = record.yaw || 0;
@@ -22,6 +22,15 @@ export class Player {
     this.input = { mx: 0, my: 0, lx: 0, ly: 0, held: {}, pressed: {} };
     this.koT = 0; this.invuln = 0; this.checkpoint = null; this.speed = 0; this.toolCooldown = 0;
     this.equipProps = {};
+  }
+  /** Rebuild the character from def + rec.look (wardrobe). Keeps pose/position; drops cached held props. */
+  restyle() {
+    const old = this.ch, sc = this.game.scene;
+    holdProp(old, null); sc.remove(old.root);
+    this.ch = createCharacter(Object.assign({}, this.def, this.rec.look)); this.anim = new Animator(this.ch);
+    this.ch.root.position.copy(old.root.position); this.ch.root.quaternion.copy(old.root.quaternion);
+    if (old.root.parent && old.root.parent !== sc) old.root.parent.add(this.ch.root); else sc.add(this.ch.root);
+    this.heldType = undefined; this.equipProps = {}; this.lookKey = JSON.stringify(this.rec.look || {});
   }
   get name() { return this.def.name.split(' ')[0]; }
   focusPoint() { return new THREE.Vector3(this.pos.x, this.pos.y + (this.mode === 'vehicle' ? 1.6 : 1.45), this.pos.z); }
@@ -68,6 +77,7 @@ export class Player {
     const indoor = this.loc !== 'world';
     let top = mag < 0.55 ? lerp(0, 2.0, mag / 0.55) : lerp(2.0, 4.7, (mag - 0.55) / 0.45);
     if (held.run && mag > 0.3 && !this.carry) top = 7.2;
+    if (this.game.kitchen && this.game.kitchen.has(this, 'sealegs')) top *= 1.2;
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
     if (this.mode === 'swim') top = Math.min(top, 2.6) * (held.run ? 1.3 : 1);
@@ -216,6 +226,7 @@ export class Player {
   }
   hurt(n = 1, from) {
     if (this.invuln > 0 || this.mode === 'ko' || this.mode === 'vehicle') return;
+    if (this.game.kitchen && this.game.kitchen.has(this, 'steady')) { this.invuln = 0.8; this.game.audio.sfx('bonk', this.pos); return; }
     this.rec.health -= n; this.invuln = 1.2; this.game.audio.sfx('hurt', this.pos); this.game.input.rumble(this.source, 0.7, 200);
     this.ch.face.expression = 'surprised'; this.exprT = 0.6;
     if (from) { const dx = this.pos.x - from.x, dz = this.pos.z - from.z, d = Math.hypot(dx, dz) || 1; this.vel.x += dx / d * 6; this.vel.z += dz / d * 6; this.vel.y = 4; this.grounded = false; }

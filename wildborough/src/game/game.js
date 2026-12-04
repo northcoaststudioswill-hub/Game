@@ -25,6 +25,10 @@ import { Contracts } from '../sim/contracts.js';
 import { Story } from '../sim/story.js';
 import { Weather } from '../sim/weather.js';
 import { Quests } from '../sim/quests.js';
+import { Kitchen } from '../sim/kitchen.js';
+import { Wayposts } from '../sim/wayposts.js';
+import { Almanac } from '../sim/almanac.js';
+import { Wardrobe } from '../sim/wardrobe.js';
 import { createRain } from '../render/rain.js';
 import { WorldEvents } from '../sim/events.js';
 import { Tools } from '../sim/tools.js';
@@ -63,6 +67,10 @@ class Game {
     this.contracts = new Contracts(this);
     this.story = new Story(this);
     this.quests = new Quests(this);
+    this.kitchen = new Kitchen(this);
+    this.wayposts = new Wayposts(this);
+    this.almanac = new Almanac(this);
+    this.wardrobe = new Wardrobe(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
@@ -85,7 +93,7 @@ class Game {
   continueGame() { const s = save.read(); if (!s) return this.newGame(); this.state = s; this.begin(false); }
   begin(fresh) {
     this.started = true; this.views.mode = this.state.settings.split === 'split' ? 'split' : 'dynamic';
-    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.events.load(); this.dungeon.load();
+    this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.events.load(); this.dungeon.load();
     for (const p of this.players) this.spawnPlayer(p, fresh);
     if (fresh) this.story.intro();
     this.autosaveT = 0;
@@ -105,6 +113,7 @@ class Game {
   spawnPlayer(p, fresh) {
     p.rec = this.state.players[p.slot] || (this.state.players[p.slot] = newPlayerRecord(p.def));
     const r = p.rec;
+    if (JSON.stringify(r.look || {}) !== p.lookKey) p.restyle();
     if (!fresh && r.pos && r.loc === 'world') p.teleport(r.pos[0], r.pos[1] + 0.2, r.pos[2], 'world', r.yaw);
     else if (!fresh && r.pos && this.interiors.get(r.loc)) { const it = this.interiors.get(r.loc); p.teleport(it.spawn.x, it.floorY, it.spawn.z, r.loc, Math.PI); }
     else { const [x, z] = SPAWN.players[p.slot] || SPAWN.players[0]; p.teleport(x, this.world.height(x, z), z, 'world', -2.3); }
@@ -129,6 +138,8 @@ class Game {
   isNight() { const h = this.state.hour; return h < 6 || h >= 19.5; }
   toast(p, text, kind) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].toast(text, kind); }
   banner(p, title, sub) { const targets = p ? [p] : this.players; for (const q of targets) if (q) this.huds[q.slot].banner(title, sub); }
+  /** Home comfort: displayed decor plus renovation. 2+ means a restful night. */
+  comfort() { const pr = this.state.property; return Math.min(10, pr.decor.length) + 2 * (pr.house || 0); }
   log(text, by) { this.state.log.unshift({ day: this.state.day, hour: this.state.hour, text, by: by ? by.slot : null }); this.state.log.length = Math.min(this.state.log.length, 60); }
   /** Shared news: logs it and tells the *other* player (the finder already got a banner). */
   share(by, text) { this.log(text, by); for (const q of this.players) if (q && q !== by) this.toast(q, '📡 ' + text); }
@@ -172,7 +183,7 @@ class Game {
     this.device.update(dt); this.dialogue.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
-    this.story.update(dt); this.quests.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);

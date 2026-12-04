@@ -171,3 +171,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .cb-row { display: flex; gap: 8px; justify-content: flex-end; }
 .cb-row button { border: 0; border-radius: 999px; padding: 9px 16px; font: 700 14px Inter, system-ui, sans-serif; background: #2E6E6A; color: #FFF8EA; cursor: pointer; }
 .cb-row .cb-close { background: #C9BFA8; color: #1C223A; }
+
+/* meal buffs */
+.hud-buffs { display: inline-flex; gap: 3px; margin-left: 4px; }
+.hud-buffs .buff { font-style: normal; font-size: 13px; display: inline-flex; align-items: center; gap: 1px; }
+.hud-buffs .buff small { font: 700 9px var(--sans); opacity: .75; }
+.dlg-opt s { opacity: .55; }
+
+.pin.wp { width: 9px; height: 9px; background: #8A8FA0; border: 2px solid #F4EBD6; transform: translate(-50%, -50%) rotate(45deg); border-radius: 2px; }
+.pin.wp.on { background: #9FF3E4; box-shadow: 0 0 6px #9FF3E4; }
+.pin.goal { width: 14px; height: 14px; background: #E8B23A; border: 2px solid #FFF6E2; border-radius: 50% 50% 50% 2px; transform: translate(-50%, -100%) rotate(-45deg); z-index: 3; }
+.dlg-opt em.prev, .dlg-opt em.prev + em { padding: 2px 10px; border-radius: 10px; background: rgba(56,125,120,.12); margin-left: 6px; } .dlg-opt em.prev { margin-left: auto; }

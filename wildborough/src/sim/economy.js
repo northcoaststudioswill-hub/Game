@@ -270,7 +270,9 @@ export class Economy {
     for (let i = 0; i < Math.floor(adv); i++) { st.hour += 1; if (st.hour >= 24) { st.hour -= 24; st.day++; g.bus.emit('newDay', st.day); } this.hourly(); }
     st.hour = night ? 7 : (st.hour + (adv % 1)) % 24;
     for (const q of g.players) if (q) q.rec.health = q.rec.maxHealth;
-    g.banner(null, night ? `Day ${st.day}` : 'Refreshed', night ? 'Morning at Brightwater.' : 'A good nap.'); g.saveNow(true);
+    const cf = g.comfort(), rested = night && cf >= 2;
+    if (rested) for (const q of g.players) if (q) g.kitchen.buff(q, 'rested', Math.min(12, 4 + cf));
+    g.banner(null, night ? `Day ${st.day}` : 'Refreshed', night ? (rested ? `Morning at Brightwater. ☾ Well rested (${Math.min(12, 4 + cf)}h): hearts mend as you go.` : 'Morning at Brightwater.') : 'A good nap.'); g.saveNow(true);
   }
   update(dt) {
     const h = Math.floor(this.st.hour);

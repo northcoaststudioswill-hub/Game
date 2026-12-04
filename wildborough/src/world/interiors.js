@@ -2,16 +2,16 @@
 // the other player keeps playing outdoors with their own split view.
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, torus, bakeStatic } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, bakeStatic, lathe } from '../gen/geo.js';
 import { createProp } from '../gen/props.js';
 import { INTERIOR_ORIGIN, BUILDINGS } from './layout.js';
 
 // Interior definitions: size, palette and furniture [type, x, z, rot, cfg]. Slots are filled by construction/decor.
 export const INTERIORS = {
   home: { name: 'Brightwater House', w: 14, d: 11, h: 4.4, wall: 'cream', floor: 'clay', trim: 'teal',
-    furniture: [['bed', -5, -3.6, 0, { color: 'teal' }], ['bed', -2.6, -3.6, 0, { color: 'terracotta' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'mustard' }], ['rug', 3.5, 0, 0, {}], ['table', 3.5, -1.2, 0, {}], ['shelf', 6.2, -4.6, 0, {}], ['stove', -6, 2.6, Math.PI / 2, {}], ['lamp', 6, 2.8, 0, {}], ['plant', -6.2, 4.4, 0, {}], ['cabinet', 0.5, -4.9, 0, { color: 'midnight' }], ['chair', 2.6, -1.8, 0.5, {}], ['chair', 4.4, -1.8, -0.5, {}], ['painting', -4, -5.35, 0, { color: 'sky' }]],
-    decorSlots: [[6.2, 1.85, -4.5], [5.7, 1.35, -4.5], [6.6, 0.85, -4.5], [-6.6, 1.2, 0], [0.9, 1.9, -4.8], [-0.2, 1.9, -4.8]],
-    spots: { desk: [0.5, -3.8], bed: [-3.8, -2.2], mantel: [6, -3.4] } },
+    furniture: [['bed', -5, -3.6, 0, { color: 'teal' }], ['bed', -2.6, -3.6, 0, { color: 'terracotta' }], ['sofa', 3.5, 1.5, Math.PI, { color: 'mustard' }], ['rug', 3.5, 0, 0, {}], ['table', 3.5, -1.2, 0, {}], ['shelf', 6.2, -4.6, 0, {}], ['stove', -6, 2.6, Math.PI / 2, {}], ['lamp', 6, 2.8, 0, {}], ['plant', -6.2, 4.4, 0, {}], ['cabinet', 0.5, -4.9, 0, { color: 'midnight' }], ['chair', 2.6, -1.8, 0.5, {}], ['chair', 4.4, -1.8, -0.5, {}], ['painting', -4, -5.35, 0, { color: 'sky' }], ['cabinet', -6.3, -1.0, Math.PI / 2, { color: 'teal' }]],
+    decorSlots: [[6.2, 1.85, -4.5], [5.7, 1.35, -4.5], [6.6, 0.85, -4.5], [-6.6, 1.2, 0], [0.9, 1.9, -4.8], [-0.2, 1.9, -4.8], [3.2, 0.84, -1.2], [3.8, 0.84, -1.2], [-6.3, 1.82, -1.35], [-6.3, 1.82, -0.65]],
+    spots: { desk: [0.5, -3.8], bed: [-3.8, -2.2], mantel: [6, -3.4], stove: [-4.8, 2.6], wardrobe: [-5.2, -1.0] } },
   workshop: { name: 'Brightwater Workshop', w: 16, d: 12, h: 5, wall: 'butter', floor: 'slate', trim: 'midnight',
     furniture: [['workbench', -4.5, -4.8, 0, {}], ['shelf', 6.5, -5.2, 0, {}], ['crate', 6.8, 4.2, 0.3, {}], ['crate', 6.2, 4.9, 0, { label: 'mustard' }], ['barrel', -7, 4.8, 0, {}], ['board', 0, -5.4, 0, {}]],
     slots: { researchDesk: [4, -1.5, 0], fabricator: [-5.5, 1.5, Math.PI / 2], forge: [0, 2, 0] },
@@ -112,6 +112,10 @@ export class Interiors {
       if (type === 'shell') { o = new THREE.Group(); part(o, sphere(0.16, 14, 10), M('ceramic', 'cream'), { s: [1, 0.8, 1.3] }); part(o, torus(0.1, 0.04, 6, 14), M('ceramic', 'coral'), { p: [0, 0.08, 0] }); }
       else if (type === 'cog') { o = new THREE.Group(); const cg = part(o, torus(0.16, 0.06, 8, 20), M('brass'), { r: [0, 0, 0] }); cg.userData.spin = true; part(o, sphere(0.07), glowM('glow', 'ancient')); }
       else if (type === 'lamp') { o = new THREE.Group(); part(o, cyl(0.12, 0.14, 0.3, 12), M('brass')); part(o, sphere(0.1), glowM('ember', 'lamp'), { p: [0, 0.05, 0] }); }
+      else if (d === 'rosette') { o = new THREE.Group(); part(o, cyl(0.16, 0.16, 0.04, 16), M('enamel', 'terracotta'), { p: [0, 0.2, 0], r: [Math.PI / 2, 0, 0] }); part(o, cyl(0.09, 0.09, 0.05, 14), M('brass'), { p: [0, 0.2, 0.01], r: [Math.PI / 2, 0, 0] }); for (const sx of [-1, 1]) part(o, roundedBox(0.07, 0.2, 0.02, 0.01), M('enamel', 'teal'), { p: [sx * 0.05, 0.05, 0], r: [0, 0, sx * 0.25] }); }
+      else if (d === 'globe') { o = new THREE.Group(); part(o, cyl(0.1, 0.13, 0.05, 14), M('brass')); part(o, sphere(0.17, 18, 14), M('ceramic', 'sky'), { p: [0, 0.24, 0] }); part(o, torus(0.2, 0.012, 6, 28), M('brass'), { p: [0, 0.24, 0], r: [0.4, 0, 0] }).userData.spin = true; part(o, sphere(0.06, 10, 8), M('ceramic', 'moss'), { p: [0.1, 0.32, 0.08] }); }
+      else if (d === 'trophy') { o = new THREE.Group(); part(o, lathe([[0.12, 0], [0.12, 0.05], [0.04, 0.08], [0.03, 0.2], [0.14, 0.32], [0.16, 0.42], [0.001, 0.42]], 18, 'trophy'), M('brass')); for (const sx of [-1, 1]) part(o, torus(0.06, 0.014, 6, 12), M('brass'), { p: [sx * 0.16, 0.34, 0], r: [0, Math.PI / 2, 0] }); }
+      else if (d === 'crest') { o = new THREE.Group(); part(o, roundedBox(0.36, 0.42, 0.05, 0.08), M('enamel', 'midnight'), { p: [0, 0.24, 0] }); part(o, torus(0.11, 0.025, 8, 20), M('brass'), { p: [0, 0.27, 0.03] }); part(o, sphere(0.05, 10, 8), glowM('glow', 'ancient'), { p: [0, 0.27, 0.04] }); }
       else o = createProp(type, {}), o.scale.setScalar(type === 'painting' ? 0.7 : 0.6);
       o.position.set(x, y, z); it.decorG.add(o);
     });

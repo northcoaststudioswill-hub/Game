@@ -59,6 +59,17 @@ without pausing the other. One simulation runs the whole world.
   Ray, Agnes's old survey markers, Juno's rain garden, Pim's lost parcel, Kit's sky lantern and Bettina's festival buns.
   Requests are data (`src/data/quests.js`), tracked from the journal with an objective + waypoint, and some leave
   lasting changes in the world (glow beds in the park, a kite over the cliffs, survey markers).
+* **Cooking**: the Brightwater stove turns catches and forage into six meals (`src/data/recipes.js`). Meals heal and
+  carry timed buffs shown beside your hearts: Wild friend (wildlife trusts twice as fast), Sea legs (+20% speed),
+  Night glow (a light of your own after dark), Steady (can't be knocked down) – and the Moonscale Feast adds a heart for good.
+* **Wayposts**: eight old travel stones around the valley. Wake one by visiting it, then travel between any you've woken
+  (vehicles and cargo stay behind). Woken posts glow on the device map.
+* **Valley Almanac** (device tab): nine chapters – discoveries, the mystery, field notes, fish, neighbours, requests,
+  restoration, recipes and wayposts – each paying out at half-way and complete. Overall completion at 25/50/75/100%
+  awards keepsakes for the house (Rosette, Valley Globe, Explorer's Cup, Wildborough Crest).
+* **Wardrobe + home comfort**: restyle each player at the home cabinet (outfit, three colours, hair, hair colour, hat);
+  the look persists. Decor on the shelves and renovations raise comfort; a comfortable night's sleep makes you Well
+  rested, mending a heart every in-game hour.
 * **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.
 * **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
@@ -76,7 +87,8 @@ src/render    material library (enamel/ceramic/brass/glass/…), lighting + sky 
 src/gen       procedural generators: character, creature, building, vehicle, nature, props, geo kit, registry
 src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
 src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
-src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment
+src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, requests, world events, weather, equipment,
+              kitchen (meals + buffs), wayposts, almanac, wardrobe
 src/game      orchestrator, player controller, camera rig + split-screen, interactions
 src/ui        HUD, device, dialogue/shops, title, icons, CSS
 src/data      characters, NPCs, species, items, progression – content as data

@@ -72,7 +72,7 @@ export class Wildlife {
     if (c.sp.rideable && this.isFriend(c)) return this.mount(c, p);
     const liked = c.sp.likes.find((i) => p.hasItem(i));
     if (!this.isFriend(c) && liked) {
-      p.give(liked, -1); const wl = g.weather.mood(c.sid) === 'loves'; st.friends[c.id] = Math.min(3, (st.friends[c.id] || 0) + (wl ? 2 : 1)); if (wl) g.toast(p, `The ${c.sp.name} is in a wonderful mood in this weather.`); c.happyT = 2; g.audio.sfx('creature', c.pos, c.sid);
+      p.give(liked, -1); const wl = g.weather.mood(c.sid) === 'loves' || g.kitchen.has(p, 'wildfriend'); st.friends[c.id] = Math.min(3, (st.friends[c.id] || 0) + (wl ? 2 : 1)); if (wl) g.toast(p, `The ${c.sp.name} is in a wonderful mood in this weather.`); c.happyT = 2; g.audio.sfx('creature', c.pos, c.sid);
       if (this.isFriend(c)) { g.banner(p, `A ${c.sp.name} trusts you`, c.sp.abilityText); g.share(p, `${p.name} befriended a ${c.sp.name}.`); p.rec.xp.explorer += 5; g.bus.emit('befriend', { p, c }); }
       else g.toast(p, `The ${c.sp.name} sniffs the ${ITEMS[liked].name}… (trust ${st.friends[c.id]}/3)`);
       return;

@@ -2,6 +2,7 @@
 // It lives inside that player's viewport and never pauses the other player or the world.
 // LB/RB (or Q/R, or tap) switch tabs; stick/D-pad choose; A/X confirm; B or ☰ close.
 import { FISH } from '../data/fish.js';
+import { WAYPOSTS } from '../sim/wayposts.js';
 import { BUILD, BUSINESSES, RESEARCH, BLUEPRINTS } from '../data/progression.js';
 import { ITEMS, EQUIPMENT } from '../data/items.js';
 import { SPECIES } from '../data/species.js';
@@ -15,7 +16,7 @@ import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
 const TABS = [
-  ['map', 'Map'], ['journal', 'Journal'], ['pack', 'Pack'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
+  ['map', 'Map'], ['journal', 'Journal'], ['almanac', 'Almanac'], ['pack', 'Pack'], ['contracts', 'Contracts'], ['build', 'Build'], ['business', 'Business'],
   ['research', 'Research'], ['fabricate', 'Fabricate'], ['garage', 'Garage'], ['sanctuary', 'Sanctuary'], ['settings', 'Settings'],
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -103,6 +104,7 @@ export class Device {
     for (const j of p.rec.journal.slice(0, 6)) rows.push({ label: j.text, sub: `Day ${j.day}` });
     return rows;
   }
+  t_almanac() { return this.game.almanac.rows(); }
   t_pack(p) {
     const g = this.game, rows = [];
     rows.push({ head: `Equipment · health ${p.rec.health}/${p.rec.maxHealth}` });
@@ -111,8 +113,8 @@ export class Device {
     const inv = Object.entries(p.rec.inv).filter(([k, n]) => ITEMS[k] && n > 0);
     if (!inv.length) rows.push({ label: 'Your pack is empty.' });
     for (const [k, n] of inv) {
-      const it = ITEMS[k], edible = k === 'pastry' || k === 'tea';
-      rows.push({ icon: it.icon, label: `${it.name} ×${n}`, sub: it.desc + (edible ? ' (A: use)' : ''), fn: edible ? () => { if (p.rec.health >= p.rec.maxHealth) { g.toast(p, 'You feel fine already.'); return; } p.give(k, -1); p.rec.health = Math.min(p.rec.maxHealth, p.rec.health + 2); g.toast(p, 'Delicious. +♥'); } : null });
+      const it = ITEMS[k], edible = g.kitchen.isEdible(k);
+      rows.push({ icon: it.icon, label: `${it.name} ×${n}`, sub: it.desc + (edible ? ' (A: eat)' : ''), fn: edible ? () => g.kitchen.eat(p, k) : null });
       if (q(g, p) && !it.key) rows[rows.length - 1].alt = () => this.giveTo(p, k);
     }
     if (q(g, p)) rows.push({ label: `Hand items to ${g.partnerOf(p).name}`, sub: 'Stand close, then choose an item and press Y.', disabled: 'Choose an item, then press Y' });
@@ -264,6 +266,8 @@ export class Device {
     for (const v of g.vehicles.owned()) pins += pin(v.x, v.z, 'veh');
     for (const c of g.contracts.mine(p)) { const t = c.type === 'delivery' ? g.contracts.place(c.picked < c.count ? c.from : c.to) : c.type === 'survey' ? { x: g.world.zones[c.place][0], z: g.world.zones[c.place][1] } : null; if (t) pins += pin(t.x, t.z, 'job'); }
     if (p.scanPing) pins += pin(p.scanPing.x, p.scanPing.z, 'ping');
+    for (const [id, w] of Object.entries(WAYPOSTS)) pins += pin(w.x, w.z, g.wayposts.on(id) ? 'wp on' : 'wp', w.name);
+    { const t = g.targetFor(p); if (t) pins += pin(t[0], t[1], 'goal'); }
     for (const q of g.players) if (q && q.loc === 'world') pins += `<i class="pin me" style="left:${toP(q.pos.x, q.pos.z)[0]}%;top:${toP(q.pos.x, q.pos.z)[1]}%;--pc:${q.def.color}"></i>`;
     return `<div class="dev-map" style="background-image:url(${this.mapURL})">${pins}</div>`;
   }

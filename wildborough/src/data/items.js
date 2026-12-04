@@ -22,11 +22,17 @@ export const ITEMS = {
   decor_lamp: { name: 'Old Lantern', icon: ['lamp', '#C9A45A', '#F2A65A'], value: 25, desc: 'Decoration for your home.', decor: 'lamp' },
   decor_cog: { name: 'Ancient Cog', icon: ['gear', '#A592B5', '#9FF3E4'], value: 30, desc: 'Decoration that turns by itself.', decor: 'cog' },
   decor_plant: { name: 'Potted Fern', icon: ['leaf', '#5E8450', '#D46A4C'], value: 15, desc: 'Decoration for your home.', decor: 'plant' },
+  decor_rosette: { name: 'Almanac Rosette', icon: ['star', '#D46A4C', '#C9A45A'], value: 0, desc: 'Awarded at 25% of the Valley Almanac.', decor: 'rosette' },
+  decor_globe: { name: 'Valley Globe', icon: ['orb', '#8FB8C9', '#C9A45A'], value: 0, desc: 'Awarded at 50% of the Valley Almanac.', decor: 'globe' },
+  decor_trophy: { name: 'Brass Explorer\'s Cup', icon: ['cup', '#C9A45A', '#E8B84B'], value: 0, desc: 'Awarded at 75% of the Valley Almanac.', decor: 'trophy' },
+  decor_crest: { name: 'Wildborough Crest', icon: ['gear', '#344B68', '#9FF3E4'], value: 0, desc: 'The whole valley, known and loved.', decor: 'crest' },
   decor_painting: { name: 'Seascape Painting', icon: ['frame', '#8FB8C9', '#C9A45A'], value: 40, desc: 'Decoration for your home.', decor: 'painting' },
   parcel: { name: 'Parcel', icon: ['box', '#E3CFA3', '#D46A4C'], value: 0, desc: 'Somebody is waiting for this.', cargo: true },
   lost_parcel: { name: 'Lost Parcel', icon: ['box', '#C9B98F', '#387D78'], value: 0, key: true, desc: 'Addressed to Marlo Venn, Driftwood Inn. A little muddy.' },
   bandage: { name: 'Herbal Wrap', icon: ['wrap', '#E9DFC8', '#789C65'], value: 10, desc: 'Gently treats injured wildlife.' },
 };
+import { RECIPES } from './recipes.js';
+for (const [id, r] of Object.entries(RECIPES)) ITEMS[id] = { name: r.name, icon: r.icon, value: r.value, desc: r.desc, meal: true };
 export const EQUIPMENT = {
   lens: { name: 'Field Lens', icon: ['lens', '#344B68', '#8FB8C9'], desc: 'Observe and photograph wildlife. Observations become research.' },
   wrench: { name: 'Brass Wrench', icon: ['wrench', '#C9A45A', '#D46A4C'], desc: 'Repair breakdowns and machinery. A firm tap stuns pests.' },

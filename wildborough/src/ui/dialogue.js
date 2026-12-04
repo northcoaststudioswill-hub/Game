@@ -21,6 +21,8 @@ export function navigate(p, box, count, dt) {
   if (Math.abs(s.my) < 0.3 && !s.pressed.up && !s.pressed.down) box.navT = 0;
   if (s.pressed.act || s.pressed.jump) return 'ok';
   if (s.pressed.back) return 'back';
+  if (s.pressed.left) return 'left';
+  if (s.pressed.right) return 'right';
   return null;
 }
 
@@ -32,7 +34,7 @@ export class Dialogue {
     let el = this.panels[p.slot];
     if (!el) {
       el = this.panels[p.slot] = document.createElement('div'); el.className = 'dlg interactive'; this.game.ui.appendChild(el);
-      el.addEventListener('click', (e) => { const o = e.target.closest('[data-i]'); if (!o || !p.dialog) return; p.dialog.sel = +o.dataset.i; this.confirm(p); });
+      el.addEventListener('click', (e) => { const o = e.target.closest('[data-i]'); if (!o || !p.dialog) return; p.dialog.sel = +o.dataset.i; const op = p.dialog.options[p.dialog.sel]; if (e.target.closest('.prev') && op && op.alt) { this.game.audio.sfx('click'); op.alt(); } else this.confirm(p); });
     }
     return el;
   }
@@ -72,6 +74,8 @@ export class Dialogue {
     else if (offer && offer.locked === true && (rec.friendship[p.slot] || 0) >= 1) o.push({ label: '📜 (Become better friends to hear their request)', fn: () => { p.dialog.text = 'Maybe one day I\'ll ask you a favour. Not yet.'; } });
     const liked = def.likes.find((i) => ITEMS[i] && p.hasItem(i));
     if (liked) o.push({ label: `Give ${ITEMS[liked].name} ${icon(ITEMS[liked].icon, 18)}`, fn: () => this.gift(p, liked) });
+    const meal = Object.keys(p.rec.inv).find((k) => ITEMS[k] && ITEMS[k].meal && p.rec.inv[k] > 0);
+    if (meal) o.push({ label: `Share a meal: ${ITEMS[meal].name} ${icon(ITEMS[meal].icon, 18)}`, fn: () => { this.gift(p, meal); g.npcs.befriend(n.id, p.slot, 0.5); } });
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
     if (n.id === 'rosalind') {
@@ -174,6 +178,7 @@ export class Dialogue {
       d.grace -= dt;
       const r = d.grace > 0 ? null : navigate(p, d, d.options.length, dt);
       if (r === 'ok') this.confirm(p);
+      else if ((r === 'left' || r === 'right') && d.options[d.sel] && d.options[d.sel].alt) (r === 'left' ? d.options[d.sel].alt : d.options[d.sel].fn)();
       else if (r === 'back') { if (d.kind === 'shop' && d.prev) { p.dialog = d.prev; this.npcOptions(p); } else this.close(p); }
       if (p.dialog) this.render(p);
     }

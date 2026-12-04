@@ -143,6 +143,36 @@ await step('weather', async () => {
   console.log('  weather', JSON.stringify(await ev(() => ({ now: WB.weather.now, umbrellas: WB.npcs.list.filter((n) => n.umb).length, mood: WB.weather.mood('mossback'), rainVis: WB.rain.mesh.visible }))));
   await ev(() => { WB.weather.force = null; });
 });
+await step('cooking+wardrobe', async () => {
+  const r = await ev(() => {
+    const g = WB, p = g.players[0], home = g.interiors.get('home');
+    g.interiors.enter(p, 'home'); const s = home.spot('stove'); p.teleport(s.x + 0.8, s.y, s.z + 0.6, 'home', -Math.PI / 2);
+    p.give('fish', 1); p.give('ray', 1); p.give('berries', 1); g.kitchen.open(p);
+    const o = p.dialog.options.find((x) => /Lantern Supper/.test(x.label)); if (!o || o.disabled) return 'cannot cook'; o.fn(); g.dialogue.close(p);
+    const ate = g.kitchen.eat(p, 'lantern_supper');
+    const w = home.spot('wardrobe'); p.teleport(w.x + 0.5, w.y, w.z, 'home', -Math.PI / 2);
+    g.wardrobe.open(p); p.dialog.options[1].fn(); p.dialog.options[6].fn(); g.dialogue.close(p);
+    g.state.property.decor.push('rosette', 'globe'); g.interiors.setDecor(g.state.property.decor);
+    return JSON.stringify({ ate, glow: g.kitchen.has(p, 'nighteyes'), look: p.rec.look, comfort: g.comfort(), recipes: g.state.recipes });
+  });
+  console.log('  home', r); if (!/"glow":true/.test(r) || !/"hat"/.test(r)) throw new Error('cooking/wardrobe failed');
+  await wait(1500); await shot('22-wardrobe');
+  await ev(() => { const p = WB.players[0]; WB.interiors.exit(p); });
+});
+await step('wayposts', async () => {
+  const r = await ev(() => {
+    const g = WB, p = g.players[0]; g.wayposts.wake(p, 'plaza'); g.wayposts.wake(p, 'cliffs'); g.wayposts.menu(p, 'plaza');
+    const o = p.dialog.options.find((x) => /North cliffs/.test(x.label)); if (!o || o.disabled) return 'no option'; o.fn();
+    return JSON.stringify({ at: [Math.round(p.pos.x), Math.round(p.pos.z)], loc: p.loc, woken: g.state.wayposts });
+  });
+  console.log('  waypost', r); if (!/"at":\[-38,-120\]/.test(r)) throw new Error('waypost travel failed');
+  await wait(1800); await shot('23-waypost');
+});
+await step('almanac', async () => {
+  const r = await ev(() => { const g = WB; g.almanac.check(false); const p = g.players[0]; g.device.open(p, 'almanac'); return g.almanac.overall() + '% paid ' + JSON.stringify(g.state.almanac.paid); });
+  console.log('  almanac', r); await wait(900); await shot('24-almanac');
+  await ev(() => WB.device.close(WB.players[0]));
+});
 await step('sleep+save', async () => {
   await ev(() => { WB.economy.sleep(WB.players[0]); WB.saveNow(); }); await wait(500);
   console.log('  day', await ev(() => WB.state.day), 'saved bytes', await ev(() => localStorage.getItem('wildborough.save.v3').length));

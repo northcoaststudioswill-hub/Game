@@ -71,6 +71,11 @@ lighting takes `setWeather({ cloud, rain, fog })`. For testing, set `WB.weather.
   (`bring`, `give`, `fish`, `observe`, `visit` with optional hours/weather/find, `talk`), each with a waypoint.
 * **Fish:** `src/data/fish.js` (weight, zone, hours, weather, bite window) + an item in `src/data/items.js`.
 * **Species:** `src/data/species.js` + a creature `look`.
+* **Recipe:** `src/data/recipes.js` (`needs`, `heal`, optional `buff: { id, hours }` from `BUFFS`, `maxHeart`); the meal item
+  is registered automatically. Buff effects are read with `game.kitchen.has(p, id)`.
+* **Waypost:** add `{ name, x, z }` to `WAYPOSTS` in `src/sim/wayposts.js` (pick dry ground; the post builds itself).
+* **Almanac chapter:** add `[id, name, icon, (game) => [have, total], hint]` to `CHAPTERS` in `src/sim/almanac.js`.
+* **Wardrobe choices:** the `ROWS` lists in `src/sim/wardrobe.js` (outfits come from `OUTFITS` in `gen/character.js`).
 
 ## Dev tools
 

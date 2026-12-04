@@ -12,7 +12,7 @@ export class HUD {
     this.p = player;
     this.el = document.createElement('div'); this.el.className = 'hud slot' + player.slot; root.appendChild(this.el);
     this.el.innerHTML = `
-      <div class="hud-badge" style="--pc:${player.def.color}"><span class="hud-name">${player.name}</span><span class="hud-hearts"></span></div>
+      <div class="hud-badge" style="--pc:${player.def.color}"><span class="hud-name">${player.name}</span><span class="hud-hearts"></span><span class="hud-buffs"></span></div>
       <div class="hud-equip"></div>
       <div class="hud-clock"><span class="hud-time"></span><span class="hud-funds"></span></div>
       <div class="hud-obj"></div>
@@ -34,6 +34,7 @@ export class HUD {
     const p = this.p, st = game.state;
     const h = p.rec.health;
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));
+    this.set('buffs', '.hud-buffs', game.kitchen ? game.kitchen.buffIcons(p) : '');
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>Y use · LB/RB swap</small></span>` : '');
     const wk = game.weather ? game.weather.kindNow() : 'clear';
