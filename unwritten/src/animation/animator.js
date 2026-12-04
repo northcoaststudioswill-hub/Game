@@ -108,11 +108,26 @@ export class Animator {
 
     // look toward where the camera looks when calm
     const calm = W[0] * (1 - smoothstep(2.5, 5.5, speed));
-    this.lookYaw = damp(this.lookYaw, clamp(c.lookYaw, -1.15, 1.15) * calm, 5, dt);
-    this.lookPitch = damp(this.lookPitch, clamp(c.lookPitch, -0.5, 0.5) * calm, 5, dt);
+    // ...or toward something worth attention nearby; the eyes get there first and the head follows
+    let wantYaw = clamp(c.lookYaw, -1.15, 1.15), wantPitch = clamp(c.lookPitch, -0.5, 0.5);
+    if (c.focus && c.focusAmt > 0) {
+      const dx = c.focus.x - c.pos.x, dz = c.focus.z - c.pos.z, dy = c.focus.y - (c.pos.y + 1.6);
+      const fy = clamp(Math.atan2(Math.sin(Math.atan2(dx, dz) - c.yaw), Math.cos(Math.atan2(dx, dz) - c.yaw)), -1.15, 1.15);
+      const fp = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.6);
+      wantYaw = wantYaw + (fy - wantYaw) * c.focusAmt; wantPitch = wantPitch + (fp - wantPitch) * c.focusAmt;
+    }
+    this.lookYaw = damp(this.lookYaw, wantYaw * calm, 4, dt);
+    this.lookPitch = damp(this.lookPitch, wantPitch * calm, 4, dt);
     v[O.head + 1] += this.lookYaw * 0.55; v[O.spine + 1] += this.lookYaw * 0.16;
     v[O.head] += this.lookPitch * 0.5;
-    ch.eye.gaze.set(clamp(this.lookYaw * 0.5, -1, 1), clamp(-this.lookPitch * 0.8, -1, 1));
+    // small saccades: the eyes settle on one point, then another, as eyes do
+    const sac = this.saccade || (this.saccade = { t: 1, x: 0, y: 0, gx: 0, gy: 0 });
+    sac.t -= dt;
+    if (sac.t <= 0) { sac.t = 0.5 + Math.random() * 2.2; sac.x = (Math.random() - 0.5) * 0.30; sac.y = (Math.random() - 0.5) * 0.14; }
+    sac.gx = damp(sac.gx, sac.x * calm, 28, dt); sac.gy = damp(sac.gy, sac.y * calm, 28, dt);
+    const lead = calm * 0.9;   // the eyes run ahead of the head toward where it is turning
+    ch.eye.gaze.set(clamp(this.lookYaw * 0.5 + (wantYaw * calm - this.lookYaw) * lead + sac.gx, -1, 1),
+      clamp(-this.lookPitch * 0.8 - (wantPitch * calm - this.lookPitch) * lead * 0.8 + sac.gy, -1, 1));
     ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : 0, 10, dt);
     // face: effort draws the brows down and together and sets the mouth
     // the same strokes run the other way for alarm and wonder: brows lift and part, the mouth opens

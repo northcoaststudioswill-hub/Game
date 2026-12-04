@@ -36,7 +36,7 @@ export class CharacterController {
     this.attackPower = 1;                    // gameplay hook (reinforced arm etc.)
     this.climb = { ledgeYLocal: 0, handsLocal: [new THREE.Vector3(), new THREE.Vector3()], from: new THREE.Vector3(), hang: new THREE.Vector3(), mid: new THREE.Vector3(), to: new THREE.Vector3(), handsWorld: [new THREE.Vector3(), new THREE.Vector3()], duration: 1 };
     this.interactLocal = new THREE.Vector3(); this.interactWorld = new THREE.Vector3(); this.interactDuration = 1.4; this.onInteractPeak = null;
-    this.lookYaw = 0; this.lookPitch = 0;
+    this.lookYaw = 0; this.lookPitch = 0; this.focus = null; this.focusAmt = 0;
     this.invulnerable = false;
     this.events = [];
     this.hardLand = 0;

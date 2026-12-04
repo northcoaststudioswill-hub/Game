@@ -271,6 +271,18 @@ class Game {
     this.character.group.rotation.y = c.yaw;
     this.character.group.updateMatrixWorld(true);
     this.combat(dt);
+    // attention: what is worth a look nearby (the head and eyes turn toward it when he is calm)
+    {
+      let best = null, bestS = 0;
+      for (const it of this.interactions.items) {
+        if (!it.enabled || !(it.onInteract || it.attention)) continue;
+        const dx = it.position.x - c.pos.x, dz = it.position.z - c.pos.z, d = Math.hypot(dx, dz);
+        const ahead = d > 0.01 ? (dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) / d : 1;
+        const sc = (1 - THREE.MathUtils.smoothstep(d, 3.0, 8.0)) * THREE.MathUtils.smoothstep(ahead, -0.35, 0.2);
+        if (sc > bestS) { bestS = sc; best = it; }
+      }
+      c.focus = best ? best.position : null; c.focusAmt = bestS;
+    }
     this.animator.update(dt, c, this.world.collision);
     this.cam.update(dt, input, c);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
@@ -343,7 +355,7 @@ class Game {
     A.weights = layers.map((l) => (l === (o.layer || 'ground') ? 1 : 0));
     c.state = o.layer || 'ground'; c.speed = o.speed || 0; c.stateT = o.t || 0; c.attackIndex = o.index || 0;
     c.crouchAmt = o.crouch || 0; c.vel.set(0, o.vy || 0, c.speed); c.airTime = 0.3; c.anticip = o.anticip || 0;
-    c.turnRate = 0; c.accelFwd = 0; c.lookYaw = 0; c.lookPitch = 0; c.events.length = 0;
+    c.turnRate = 0; c.accelFwd = 0; c.lookYaw = 0; c.lookPitch = 0; c.focus = null; c.focusAmt = 0; c.events.length = 0;
     const base = o.at || [0, 0, 0];
     c.pos.set(base[0], base[1], base[2]); c.yaw = 0;
     if (o.layer === 'climb') { c.climb.ledgeYLocal = o.ledgeY ?? 1.2; c.climb.handsLocal[0].set(0.2, (o.ledgeY ?? 1.2), 0.36); c.climb.handsLocal[1].set(-0.2, (o.ledgeY ?? 1.2), 0.36); }
