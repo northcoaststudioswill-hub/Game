@@ -76,6 +76,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; border: 2px so
 .form.rubber.on { background: var(--pink); color: var(--ink); }
 .form.heavy.on { background: #4a4e58; }
 .form.sticky.on { background: #9be22d; color: var(--ink); }
+.form.crystal.on { background: #c4f1ff; color: var(--ink); }
 .form.locked { opacity: .35; }
 #prompt { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-weight: 700; opacity: 0; transition: opacity .12s; box-shadow: 3px 3px 0 var(--ink); pointer-events: auto; }
 #prompt.on { opacity: 1; }
@@ -172,8 +173,8 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .pad .s { right: 0; bottom: 140px; width: 56px; height: 56px; font-size: 10px; }
 .pad .sp { right: 62px; bottom: 186px; width: 92px; height: 40px; border-radius: 14px; font-size: 11px; background: var(--yellow); display: none; box-shadow: 0 0 12px 3px var(--yellow), 3px 3px 0 var(--ink); }
 body.hype-full:not(.building) .pad .sp { display: grid; }
-.forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; }
-.forms .tb { position: static; width: 48px; height: 48px; border-radius: 12px; font: 16px var(--head); }
+.forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
+.forms .tb { position: static; width: min(48px, calc((100vw - 64px) / 6)); height: 48px; border-radius: 12px; font: 16px var(--head); }
 .tb.pause { top: max(10px, env(safe-area-inset-top)); right: 84px; width: 44px; height: 44px; font-size: 14px; }
 .tb.build { top: max(60px, env(safe-area-inset-top)); right: 14px; width: 60px; height: 44px; border-radius: 12px; font-size: 11px; }
 #touch.on ~ #hud #forms, body.touching #forms { bottom: 80px; }
@@ -569,7 +570,7 @@ body.portrait #school, body.portrait.dev-touch #school { top: 168px; bottom: aut
   <div class="tb pause" data-act="pause">II</div>
   <div class="tb build" data-act="build">BUILD</div>
   <div class="forms">
-    <div class="tb f" data-act="foot">F</div><div class="tb f" data-act="form1">1</div><div class="tb f" data-act="form2">2</div><div class="tb f" data-act="form3">3</div><div class="tb f" data-act="form4">S</div>
+    <div class="tb f" data-act="foot">F</div><div class="tb f" data-act="form1">1</div><div class="tb f" data-act="form2">2</div><div class="tb f" data-act="form3">3</div><div class="tb f" data-act="form4">S</div><div class="tb f" data-act="form5">C</div>
   </div>
   <div class="pad">
     <div class="tb a" data-act="jump">JUMP</div>
@@ -2314,6 +2315,8 @@ class Audio {
   }
   // Sticky: a wet splat when the goo grabs something, a stretchy twang for the swing rope
   squelch(v = 1) { this.noise(0.12, 700 * v, 0.22, 'lowpass', 0, 2); this.tone(160 * v, 70 * v, 0.14, 'sine', 0.16); }
+  shatter() { for (let i = 0; i < 6; i++) this.tone(2200 + Math.random() * 2400, 1400 + Math.random() * 800, 0.18, 'triangle', 0.06, i * 0.025); this.noise(0.4, 5000, 0.25, 'highpass'); }
+  beam(on) { this.tone(on ? 330 : 660, on ? 660 : 330, 0.3, 'sine', 0.12); this.tone(on ? 495 : 990, on ? 990 : 495, 0.25, 'triangle', 0.06, 0.05); }
   stretch() { this.tone(140, 260, 0.25, 'triangle', 0.1); this.noise(0.15, 900, 0.08, 'bandpass', 0.02, 4); }
   smash() { this.noise(0.5, 300, 0.6, 'lowpass'); this.noise(0.3, 2400, 0.25, 'bandpass', 0.02, 1); this.tone(80, 30, 0.4, 'sine', 0.5); }
   clank() { this.tone(900, 700, 0.15, 'square', 0.08); this.tone(1340, 1200, 0.2, 'triangle', 0.1); this.noise(0.1, 4000, 0.15, 'highpass'); }
@@ -2331,7 +2334,7 @@ class Audio {
   plate(on) { this.tone(on ? 300 : 200, on ? 450 : 150, 0.12, 'square', 0.08); }
   chirp(p = 1) { this.tone(700 * p, 1100 * p, 0.08, 'sine', 0.1); this.tone(1100 * p, 800 * p, 0.08, 'sine', 0.08, 0.08); }
   transform(form) {
-    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], sticky: [220, 520], ball: [800, 600] };
+    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], sticky: [220, 520], crystal: [1500, 2600], ball: [800, 600] };
     const [a, b] = map[form] || map.ball;
     this.tone(a, b, 0.22, 'sine', 0.2); this.tone(a * 1.5, b * 1.5, 0.18, 'triangle', 0.08, 0.04);
     this.noise(0.18, 3000, 0.08, 'highpass');
@@ -2448,7 +2451,7 @@ const __m_input = (function () {
 // and drives rumble.
 const { clamp } = __m_util;
 
-const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special'];
+const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special'];
 
 // Xbox standard mapping (W3C "standard" gamepad layout)
 const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
@@ -3014,6 +3017,14 @@ const CLIPS = {
     p.set('shinL', 1.1 - sin(ph) * 0.4).set('shinR', 1.1 + sin(ph) * 0.4);
     p.s('curlL', 0.4).s('curlR', 0.4).s('hipY', -0.25).s('brow', 0.7).s('mouth', 0.3);
   },
+  crystal(p, t, c) { // tiptoe on the glass gem: careful, arms out; arms up like a kite when gliding
+    basePose(p);
+    const g = c.glide || 0, f = c.focus || 0, wob = sin(t * 5) * 0.08 * (1 - f);
+    p.sym('thigh', -0.2, 0, 0.12).sym('shin', 0.35).sym('foot', 0.25);
+    p.set('armL', -0.2, 0, 1.25 + wob + g * 1.1).set('armR', -0.2, 0, -1.25 + wob - g * 1.1).sym('fore', -0.25 + g * 0.2);
+    p.set('spine', 0.05 + f * 0.15).set('head', -0.1 + f * 0.2).s('hipY', -0.04);
+    p.s('brow', 0.4 + f * 0.6).s('smile', 0.6 - f * 0.4).s('mouth', g * 0.7).s('lid', f * 0.35);
+  },
   rubber(p, t, c) { // balancing on top of the rubber ball
     basePose(p);
     const sq = c.squash;
@@ -3406,6 +3417,8 @@ const FORMS = {
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
   heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
   // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
+  // glass: light and floaty, precise, refracts the Lightworks beam; shatters on a hard landing
+  crystal: { name: 'Crystal', r: 0.5,  rest: 0.25, roll: 2.5, grav: 0.75, mass: 1, color: 0xc4f1ff, accent: 0x7fd8ff, rough: 0.03, metal: 0.25 },
   sticky: { name: 'Sticky', r: 0.4,  rest: 0.04, roll: 4.5, grav: 1.0,  mass: 1, color: 0x9be22d, accent: 0x2f6a12, rough: 0.08, metal: 0.0 },
 };
 
@@ -3413,7 +3426,13 @@ function buildGeometry() {
   const g = new THREE.SphereGeometry(1, 40, 28);
   g.rotateX(Math.PI / 2); // poles on the z axis so the deck runs along z
   const p = g.attributes.position;
-  const base = [], board = [], heavy = [], col = [];
+  const base = [], board = [], heavy = [], gem = [], col = [];
+  // crystal: the sphere pressed onto an icosahedron's faces, so it reads as a cut gem
+  const ico = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), ip = ico.attributes.position, faces = [];
+  for (let i = 0; i < ip.count; i += 3) {
+    const a = new THREE.Vector3().fromBufferAttribute(ip, i), b = new THREE.Vector3().fromBufferAttribute(ip, i + 1), c = new THREE.Vector3().fromBufferAttribute(ip, i + 2);
+    faces.push(a.add(b).add(c).normalize());
+  }
   const accent = new THREE.Color(), main = new THREE.Color(1, 1, 1);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -3431,11 +3450,14 @@ function buildGeometry() {
     const rivet = Math.abs(Math.sin(lat * 3)) < 0.18 && Math.abs(Math.sin(lon * 6)) > 0.93 ? 0.05 : 0;
     const hr = 0.58 * (1 + band + rivet);
     heavy.push(x * hr, y * hr, z * hr);
+    let best = 0; for (const f of faces) best = Math.max(best, x * f.x + y * f.y + z * f.z);
+    const gr = 0.43 / Math.max(0.5, best);
+    gem.push(x * gr, y * gr, z * gr);
     const stripe = Math.abs(cy) < 0.22 || (rr < 0.2);
     if (stripe) col.push(0.15, 0.12, 0.18); else col.push(1, 1, 1);
   }
   p.array.set(base); p.needsUpdate = true;
-  g.morphAttributes.position = [new THREE.Float32BufferAttribute(board, 3), new THREE.Float32BufferAttribute(heavy, 3)];
+  g.morphAttributes.position = [new THREE.Float32BufferAttribute(board, 3), new THREE.Float32BufferAttribute(heavy, 3), new THREE.Float32BufferAttribute(gem, 3)];
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   // morph normals so lighting follows the shape
@@ -3443,7 +3465,7 @@ function buildGeometry() {
     const t = g.clone(); t.morphAttributes = {}; t.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); t.computeVertexNormals();
     return t.attributes.normal;
   };
-  g.morphAttributes.normal = [nrm(board), nrm(heavy)];
+  g.morphAttributes.normal = [nrm(board), nrm(heavy), nrm(gem)];
   g.morphTargetsRelative = false;
   return g;
 }
@@ -3454,7 +3476,7 @@ class Moxie {
     this.group = new THREE.Group(); // positioned at sphere center (or board centre)
     this.spin = new THREE.Group(); this.group.add(this.spin);
     this.geo = buildGeometry();
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, roughness: 0.35, metalness: 0, vertexColors: true, transparent: true });
     this.mat.onBeforeCompile = (sh) => {
       sh.uniforms.rimColor = rimUniform;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimColor;')
@@ -3462,9 +3484,9 @@ class Moxie {
     };
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.castShadow = true;
-    this.mesh.morphTargetInfluences = [0, 0];
+    this.mesh.morphTargetInfluences = [0, 0, 0];
     this.spin.add(this.mesh);
-    const ol = new THREE.Mesh(this.geo, outline(0.02)); ol.morphTargetInfluences = this.mesh.morphTargetInfluences; this.mesh.add(ol);
+    const ol = new THREE.Mesh(this.geo, outline(0.02)); ol.morphTargetInfluences = this.mesh.morphTargetInfluences; this.mesh.add(ol); this.ol = ol;
     // trucks & wheels for board form
     this.trucks = new THREE.Group(); this.spin.add(this.trucks);
     const tm = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.8, roughness: 0.3 });
@@ -3495,7 +3517,7 @@ class Moxie {
 
     this.pos = new THREE.Vector3(2, 1, 4);
     this.vel = new THREE.Vector3();
-    this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0 };
+    this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0, crystal: 0 };
     this.state = 'follow'; // follow | ridden | carried | thrown | rest | stuck (Sticky: placed by the player)
     this.grounded = false; this.gInfo = makeGroundInfo(); this.hInfo = makeHitInfo();
     this.squash = new Spring(260, 10, 1);
@@ -3597,11 +3619,15 @@ class Moxie {
   }
 
   update(dt, player, camera) {
-    const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0 };
+    const target = { board: this.form === 'board' ? 1 : 0, heavy: this.form === 'heavy' ? 1 : 0, rubber: this.form === 'rubber' ? 1 : 0, crystal: this.form === 'crystal' ? 1 : 0 };
     for (const k in this.formT) this.formT[k] = damp(this.formT[k], target[k], 14, dt);
     const tb = this.formT.board, th = this.formT.heavy, tr = this.formT.rubber;
     this.mesh.morphTargetInfluences[0] = tb;
     this.mesh.morphTargetInfluences[1] = th;
+    const tc = this.formT.crystal;
+    this.mesh.morphTargetInfluences[2] = tc;
+    // glass: see-through, no ink outline (it would show through), a cold glint that drifts over it
+    this.mat.opacity = 1 - tc * 0.45; this.ol.visible = tc < 0.5; this.mat.depthWrite = tc < 0.5;
     const P = this.props;
     const want = new THREE.Color(P.color);
     if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
@@ -3665,7 +3691,8 @@ class Moxie {
     this.mouth.rotation.z = m === 'dizzy' || m === 'effort' ? 0 : Math.PI;
     this.mouth.scale.set(m === 'wow' ? 0.7 : 1, m === 'wow' ? 1.6 : 1, 1);
     // heavy form glows faintly at the seams
-    this.mat.emissive.setRGB(th * 0.25, th * 0.08, 0);
+    const glint = tc * (0.12 + 0.1 * Math.sin(performance.now() / 260));
+    this.mat.emissive.setRGB(th * 0.25 + glint * 0.6, th * 0.08 + glint * 0.9, glint);
   }
 }
 return { FORMS, Moxie };
@@ -3675,7 +3702,9 @@ return { FORMS, Moxie };
 const __m_player = (function () {
 "use strict";
 // The unified movement system. One body, five ways of moving (on foot, board,
-// rubber, heavy, sticky) that hand momentum to each other with no animation locks.
+// rubber, heavy, sticky, crystal) that hand momentum to each other with no animation locks.
+// Crystal: Kip balances on a glass gem. Precise and floaty (hold jump to glide), LT stands
+// still to aim, and the gem bends the Lightworks beam the way Kip faces. Land hard and it shatters.
 // Sticky: Kip is on foot with gooey Moxie on his back. Walls and ceilings grab,
 // and B in the air swings from a rail or goo hook overhead. Goo runs out while
 // clinging and refills on the ground.
@@ -3691,6 +3720,7 @@ const MODE = {
   rubber: { r: 0.48, h: 2.4,  step: 0.5,  ride: 1.04 },
   heavy:  { r: 0.55, h: 2.5,  step: 0.5,  ride: 1.16 },
   sticky: { r: 0.34, h: 1.45, step: 0.45, ride: 0 },
+  crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
 const GOO_SECS = 5;      // seconds of clinging per refill
@@ -3733,7 +3763,7 @@ class Player {
     this.hearts = 3; this.maxHearts = 3; this.invuln = 0;
     this.checkpoint = new THREE.Vector3(0, 0, 8); this.checkYaw = Math.PI;
     this.pushPhase = 0; this.runPhase = 0; this.rollPhase = 0;
-    this.unlocked = { board: true, rubber: false, heavy: false, sticky: false };
+    this.unlocked = { board: true, rubber: false, heavy: false, sticky: false, crystal: false };
     this.goo = 1; this.anchor = new THREE.Vector3(); this.ropeL = 3; this.swingCD = 0; this.clingCol = null;
     this.manualNose = false; this.lastGroundY = 0; this.peakY = 0;
     this.lastWallCol = null;
@@ -3857,8 +3887,9 @@ class Player {
     // D-pad down: hop off; on foot it reaches for Sticky (press again to put the goo away)
     if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
+    if (inp.take('form5', 0)) this.tryForm('crystal');
     if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
-      const order = ['foot', 'board', 'rubber', 'heavy', 'sticky'].filter((f) => f === 'foot' || this.unlocked[f]);
+      const order = ['foot', 'board', 'rubber', 'heavy', 'sticky', 'crystal'].filter((f) => f === 'foot' || this.unlocked[f]);
       const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
       const i = order.indexOf(this.mode);
       this.tryForm(order[(i + dir + order.length) % order.length] === this.mode ? 'foot' : order[(i + dir + order.length) % order.length]);
@@ -3882,13 +3913,14 @@ class Player {
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
+        else if (this.mode === 'crystal') this.updateCrystal(dt);
         else this.updateHeavy(dt);
         this.integrate(dt);
     }
     if (this.pos.y < -25) this.respawn();
     // combo clock
     let drain = 0;
-    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
+    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
     this.combo.tick(dt, drain);
     this.animate(dt);
@@ -4248,7 +4280,7 @@ class Player {
 
   gravity() {
     const m = this.mode;
-    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : 32;
+    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : m === 'crystal' ? 20 : 32;
     if (this.vel.y > 0 && this.jumpHeld && this.input.held.jump) g *= 0.62;
     else if (this.vel.y < 0 && ON_FOOT(m)) g *= 1.18;
     if (!this.input.held.jump) this.jumpHeld = false;
@@ -4363,6 +4395,12 @@ class Player {
       }
     }
     this.bounceCount = 0;
+    if (mode === 'crystal') {
+      const glided = this.gliding; this.gliding = false;
+      if (impact > 15.5) { this.shatter(); return; }
+      if (glided && air > 1) this.combo.add('Featherfall', 150);
+      if (impact > 6) { this.g.audio.tone(1800, 2400, 0.12, 'triangle', 0.08); this.mox.squash.kick(-3); }
+    }
     this.state = 'ground'; this.coyote = 0.12; this.doubleJumped = false;
     this.kip.squash.kick(-Math.min(7, impact * 0.45));
     this.g.audio.land(clamp(impact / 8, 0.3, 2));
@@ -4437,6 +4475,7 @@ class Player {
     if (this.mode === 'heavy' && into > 6) {
       this.g.fx.addShake(0.3); this.g.audio.bounce('heavy', into);
     }
+    if (this.mode === 'crystal' && into > 9.5) { this.shatter(); return; }
     if (this.mode === 'sticky' && this.canCling(col, n)) {
       const w = this.wish(), push = -(w.x * n.x + w.z * n.z);
       if (this.state === 'air' ? (push > -0.2 && this.vel.y < 6) : push > 0.6) { this.startCling(col, n); return; }
@@ -4611,6 +4650,46 @@ class Player {
       this.state = 'air'; this.wallCD = 0.35; this.pos.addScaledVector(this.wallN, 0.1);
       if (this.pos.y <= gi.y + 0.05) { this.pos.y = gi.y; this.land(gi); }
     } else this.wallN.copy(this.hit.normal);
+  }
+
+  // ---------------------------------------------------------------- crystal
+  updateCrystal(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    const ground = this.state === 'ground';
+    // LT: stand still and turn slowly to aim the beam
+    this.focusing = ground && inp.held.manual;
+    if (this.focusing) {
+      this.vel.x = approach(this.vel.x, 0, 30 * dt); this.vel.z = approach(this.vel.z, 0, 30 * dt);
+      this.yaw -= inp.move.x * 1.15 * dt;
+    } else {
+      const max = 7.5, acc = ground ? (wl > 0.1 ? 34 : 30) : 13;
+      this.vel.x = approach(this.vel.x, w.x * max, acc * dt); this.vel.z = approach(this.vel.z, w.z * max, acc * dt);
+      if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), ground ? 11 : 6, dt);
+    }
+    if ((ground || this.coyote > 0) && inp.take('jump', 0.15)) {
+      this.vel.y = 9.5; this.state = 'air'; this.coyote = 0; this.jumpHeld = true;
+      this.g.audio.tone(1400, 2100, 0.1, 'triangle', 0.08); this.kip.squash.kick(5); this.mox.squash.kick(4);
+      return;
+    }
+    // hold jump on the way down: the gem catches the air and glides
+    const was = this.gliding;
+    this.gliding = this.state === 'air' && inp.held.jump && (this.vel.y < -2.4 || (was && this.vel.y < 0));
+    if (this.gliding && !was && !this.glidedThisAir) { this.glidedThisAir = true; this.combo.add('Prism Glide', 80, 0.5); }
+    if (this.state !== 'air') this.glidedThisAir = false;
+    if (this.gliding) {
+      this.vel.y = Math.max(this.vel.y, -2.4);
+      this.combo.flow('Prism Glide', 70, dt);
+      if (Math.random() < 0.3) this.g.fx.sparks(this.mox.pos, new THREE.Vector3(0, -1, 0), 1);
+    }
+    if (ground) this.applySlope(dt, 0.4);
+  }
+  shatter() {
+    const p = this.mox.pos.clone();
+    this.g.fx.burst(p, [0xc4f1ff, 0xffffff, 0x7fd8ff], 36, 7); this.g.fx.addShake(0.4);
+    this.g.audio.shatter?.();
+    this.doBail('Crystal shattered! Land softer (hold {jump} to glide)');
+    this.setMode('foot', true); this.mox.setForm('ball', true); this.mox.pos.copy(p); this.mox.vel.set(0, 5, 0);
+    this.g.lux?.onShatter?.();
   }
 
   // ---------------------------------------------------------------- sticky
@@ -4855,6 +4934,7 @@ class Player {
     const c = this.cfg;
     let ride = c.ride;
     if (mode === 'rubber') ride = mox.radius * 2 * (0.75 + 0.25 * Math.min(1.3, mox.squash.x));
+    if (mode === 'crystal') ride = mox.radius * 2 * 0.96;
     this.rideHeight = damp(this.rideHeight, ride, 12, dt);
     this.visOff.multiplyScalar(Math.exp(-16 * dt));
     k.root.position.copy(this.pos).add(this.visOff); k.root.position.y += this.rideHeight;
@@ -4907,6 +4987,7 @@ class Player {
       clip = this.special ? 'special' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
+    else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
@@ -4963,6 +5044,7 @@ class Player {
       } else {
         const r = mox.radius;
         mox.pos.copy(this.pos); mox.pos.y += r * (mode === 'rubber' ? Math.min(1.3, mox.squash.x) : 1);
+        if (mode === 'crystal') mox.heading = this.yaw; // the gem bends light the way Kip faces
         if (hs > 0.05) {
           const axis = new THREE.Vector3(this.vel.z, 0, -this.vel.x).normalize();
           mox.rollQ.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, hs * dt / r));
@@ -5767,6 +5849,7 @@ class Missions {
       return { text: 'Recover the glowing thing in the basement', at: V3(-80, -5, 5) };
     }
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
+    if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
     const ss = this.g.sessions;
     if (ss) {
@@ -5787,6 +5870,7 @@ class Missions {
   talk(id) {
     const s = this.s, g = this.g;
     if (g.sessions?.talk(id)) return;
+    if (g.lux?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
         g.dialog([
@@ -5942,6 +6026,7 @@ const PIECES = {
   halfpipe: { name: 'Gutterglow Half-Pipe', r: 6.5, starter: 0 },
   megarail: { name: 'Mega Rail', r: 6.8, starter: 0 },
   spring: { name: 'Spring Pad', r: 1.4, starter: 0, cost: 50 },
+  hook: { name: 'Goo Hook Gantry', r: 3.4, starter: 0 },
 };
 
 class Playground {
@@ -6010,7 +6095,7 @@ class Playground {
   // ---------------------------------------------------------------- pieces
   makePiece(type, x, z, yaw, ghost = false) {
     const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = yaw;
-    const cols = [], rails = [];
+    const cols = [], rails = [], anchors = [];
     const M = this.mats;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
@@ -6072,6 +6157,18 @@ class Playground {
         if (!ghost) { this.statues.push({ ball, t: Math.random() * 6 }); for (const [a, b] of [[[-1.3, -1.3], [1.3, -1.3]], [[1.3, -1.3], [1.3, 1.3]], [[1.3, 1.3], [-1.3, 1.3]], [[-1.3, 1.3], [-1.3, -1.3]]]) rails.push(this.cw.addRail(W2([V3(a[0], 0.79, a[1]), V3(b[0], 0.79, b[1])]), { name: 'Monument Ledge' })); }
         break;
       }
+      case 'hook': {
+        // two posts and a beam with two goo hooks under it: Sticky swings, everyone else grinds the beam
+        for (const lz of [-3, 3]) addBox(0, lz, 0.4, 5.8, 0.4, M.metal);
+        const beam = new THREE.Mesh(boxGeo(0.5, 0.4, 6.8, 2), M.y); beam.position.y = 6; beam.castShadow = true; grp.add(beam);
+        for (const lz of [-1.4, 1.4]) {
+          const k = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), M.pink); k.position.set(0, 5.5, lz); k.rotation.y = Math.PI / 2; grp.add(k);
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3), M.dark); st.position.set(0, 5.75, lz); grp.add(st);
+          if (!ghost) { const [wx, wz] = W(0, lz); const a = V3(wx, 5.4, wz); this.cw.anchors.push(a); anchors.push(a); }
+        }
+        if (!ghost) { const [wx, wz] = W(0, 0); cols.push(this.cw.add({ type: 'box', x: wx, z: wz, y0: 5.8, y1: 6.2, hx: 0.25, hz: 3.4, yaw })); rails.push(this.cw.addRail(W2([V3(0, 6.22, -3.3), V3(0, 6.22, 3.3)]), { name: 'Gantry Beam' })); }
+        break;
+      }
       case 'spring': {
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.25, 18), M.dark); base.position.y = 0.12; grp.add(base);
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.15, 18), M.pink); top.position.y = 0.45; grp.add(top);
@@ -6081,12 +6178,13 @@ class Playground {
     }
     if (ghost) grp.traverse((o) => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
     this.scene.add(grp);
-    return { grp, cols, rails };
+    return { grp, cols, rails, anchors };
   }
   destroyPiece(p) {
     this.scene.remove(p.obj.grp);
     for (const c of p.obj.cols) this.cw.remove(c);
     for (const r of p.obj.rails) this.cw.removeRail(r);
+    for (const a of p.obj.anchors || []) { const i = this.cw.anchors.indexOf(a); if (i >= 0) this.cw.anchors.splice(i, 1); }
     this.springs = this.springs.filter((s) => s.grp !== p.obj.grp);
     this.statues = this.statues.filter((s) => s.ball.parent !== p.obj.grp);
   }
@@ -6234,14 +6332,14 @@ const __m_glyphs = (function () {
 const PAD = {
   jump: ['a', 'A'], trick: ['x', 'X'], grab: ['y', 'Y'], grind: ['b', 'B'],
   manual: ['trig', 'LT'], sprint: ['trig', 'RT'], formPrev: ['bump', 'LB'], formNext: ['bump', 'RB'],
-  form1: ['dp', '▲'], form2: ['dp', '▶'], form3: ['dp', '◀'], foot: ['dp', '▼'], form4: ['dp', '▼'],
+  form1: ['dp', '▲'], form2: ['dp', '▶'], form3: ['dp', '◀'], foot: ['dp', '▼'], form4: ['dp', '▼'], form5: ['bump', 'RB'],
   pause: ['sys', '☰'], build: ['sys', '⧉'], camReset: ['stick', 'R3'], move: ['stick', 'LS'], look: ['stick', 'RS'],
   rotL: ['bump', 'LB'], rotR: ['bump', 'RB'], confirm: ['a', 'A'], back: ['b', 'B'], ok: ['a', 'A'], dpad: ['dp', '✚'],
 };
 // Touch: chips that look like the on-screen buttons they refer to.
 const TOUCH = {
   jump: ['a', 'JUMP'], trick: ['x', 'TRICK'], grab: ['y', 'GRAB'], grind: ['b', 'GRIND'], manual: ['n', 'MANUAL'], sprint: ['n', 'PUSH'],
-  formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], form4: ['f', 'S'], foot: ['f', 'F'],
+  formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], form4: ['f', 'S'], form5: ['f', 'C'], foot: ['f', 'F'],
   pause: ['n', 'II'], build: ['n', 'BUILD'], camReset: ['n', '⟲'], move: ['s', 'left thumb'], look: ['s', 'right-side drag'],
   special: ['n', 'SPECIAL'],
   rotL: ['n', '⟲'], rotR: ['n', '⟳'], confirm: ['n', 'tap'], back: ['n', '×'], ok: ['n', 'tap'], dpad: ['n', 'tap'],
@@ -6325,7 +6423,7 @@ class HUD {
   }
   forms(mode, unlocked) {
     this._formsArgs = [mode, unlocked];
-    const order = [['foot', 'Foot', 'foot'], ['board', 'Board', 'form1'], ['rubber', 'Rubber', 'form2'], ['heavy', 'Heavy', 'form3'], ['sticky', 'Sticky', 'form4']];
+    const order = [['foot', 'Foot', 'foot'], ['board', 'Board', 'form1'], ['rubber', 'Rubber', 'form2'], ['heavy', 'Heavy', 'form3'], ['sticky', 'Sticky', 'form4'], ['crystal', 'Crystal', 'form5']];
     this.el.forms.innerHTML = order.map(([k, n, act]) => `<div class="form ${k} ${mode === k ? 'on' : ''} ${k !== 'foot' && !unlocked[k] ? 'locked' : ''}"><b>${glyph(act)}</b><span>${k !== 'foot' && !unlocked[k] ? '???' : n}</span></div>`).join('');
   }
   objective(text, angle) {
@@ -6395,12 +6493,13 @@ class HUD {
       `Left thumb: move · drag on the right: camera`,
       `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
       `${glyph('grind')} grind & wallride · ${glyph('manual')} manual · ${glyph('sprint')} push`,
-      `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('foot')} hop off — switch any time`,
+      `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
       `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
+      `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
@@ -6413,7 +6512,7 @@ class HUD {
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
-      ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Cycle forms', 'formPrev', 'formNext'],
+      ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],
     ];
     $('#ctlBody').innerHTML = rows.map(([n, a, b, tch]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? (tch ? ' + ' : ' ') + glyph(b, 'pad') : ''}</td><td class="c-touch">${tch ? glyph(tch, 'touch') : glyph(a, 'touch') + (b ? ' ' + glyph(b, 'touch') : '')}</td></tr>`).join('');
@@ -6567,7 +6666,7 @@ const { glyph, glyphDevice } = __m_glyphs;
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 88, -46],
 ];
 
 class CityMap {
@@ -7496,6 +7595,326 @@ class School {
 return { STEPS, School };
 })();
 
+// ---- js/lightworks.js
+const __m_lightworks = (function () {
+"use strict";
+// LUX LIGHTWORKS: the north-east lot. An old searchlight throws a beam along the canal fence.
+// Crystal Moxie, ridden into it, bends the beam the way Kip faces; spinning mirrors bounce it.
+// Three photocells, each lit by a different kind of shot (straight, by mirror, through a slot),
+// power the factory shutter. Flicker, the moth who ran the place, gives you the Crystal form.
+//   R1 straight: stand in the beam row and turn to face the photocell past the wall gap.
+//   R2 mirror:   turn the mirror (Y) until it bounces the beam west behind the shed.
+//   R3 slot:     a 1 m slot in the long wall; hold LT and aim through it at the far photocell.
+const THREE = __three;
+const { Builder, bakeGroup } = __m_builder;
+const { toon, world: wmat, outline } = __m_materials;
+const TX = __m_textures;
+const { damp, clamp } = __m_util;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const BEAM_Y = 0.55;
+const EMIT = V3(56.6, BEAM_Y, -55);
+const RECV = [V3(70, BEAM_Y, -36), V3(58, BEAM_Y, -42), V3(97, BEAM_Y, -36)];
+const MIRRORS = [{ p: V3(72, 0, -42), a0: Math.PI / 4 }];
+const PEDESTAL = V3(111, 0, -43.5);
+const FLICKER = V3(64, 0, -37.5);
+const UP = V3(0, 1, 0);
+function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
+const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+
+// Flicker: a moth in overalls with a hard-hat lamp that won't stay lit
+function flickerModel() {
+  const g = new THREE.Group();
+  const fuzz = toon(0xeadcc0), wing = toon(0xb9a6d8), dark = toon(0x1a1220), overall = toon(0x3a6fb0), hat = toon(0xf2c230);
+  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), fuzz, 0, 0.95, 0)); body.scale.set(1, 1.25, 0.95); g.add(body);
+  const bib = M(new THREE.CylinderGeometry(0.47, 0.5, 0.6, 16), overall, 0, 0.7, 0); g.add(bib);
+  const head = ol(M(new THREE.SphereGeometry(0.4, 16, 12), fuzz, 0, 1.75, 0.05)); g.add(head);
+  for (const sx of [-1, 1]) {
+    const eye = M(new THREE.SphereGeometry(0.17, 12, 10), dark, 0.19 * sx, 1.78, 0.3); eye.scale.set(1, 1.15, 0.7); g.add(eye);
+    g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xffffff), 0.23 * sx, 1.85, 0.42));
+    const ant = M(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 5), dark, 0.13 * sx, 2.25, 0.05); ant.rotation.z = -0.35 * sx; g.add(ant);
+    g.add(ol(M(new THREE.SphereGeometry(0.07, 8, 6), fuzz, 0.24 * sx, 2.5, 0.05), 0.015));
+    const w = ol(M(new THREE.SphereGeometry(0.55, 14, 10), wing, 0.5 * sx, 1.3, -0.35), 0.02); w.scale.set(0.9, 1.25, 0.12); w.rotation.y = 0.5 * sx; g.add(w);
+    const arm = ol(M(new THREE.CapsuleGeometry(0.08, 0.42, 4, 8), fuzz, 0.52 * sx, 1.0, 0.1), 0.02); arm.rotation.z = 0.35 * sx; g.add(arm);
+    g.add(M(new THREE.CapsuleGeometry(0.1, 0.28, 4, 8), overall, 0.18 * sx, 0.28, 0));
+  }
+  const helm = ol(M(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 1.92, 0.04), 0.02); g.add(helm);
+  const lamp = M(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12), toon(0xfff3c4, { emissive: 0x806020 }), 0, 2.08, 0.38); lamp.rotation.x = Math.PI / 2; g.add(lamp);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [lamp]);
+  return { g, lamp };
+}
+
+class Lightworks {
+  constructor(game) {
+    this.g = game;
+    this.s = { met: false, lit: [false, false, false], mirrors: MIRRORS.map((m) => m.a0), open: false, got: false };
+    this.charge = [0, 0, 0]; this.t = 0;
+  }
+  load(s) { if (s) { Object.assign(this.s, s); this.s.lit = (s.lit || [false, false, false]).slice(); this.s.mirrors = (s.mirrors || MIRRORS.map((m) => m.a0)).slice(); } this.apply(); }
+  serialize() { return this.s; }
+  get litCount() { return this.s.lit.filter(Boolean).length; }
+
+  build() {
+    const g = this.g, S = g.scene, cw = g.world;
+    const B = new Builder(S, cw); B.railMat = toon(0x9aa3ad);
+    const brick = wmat(TX.get('brick')), conc = wmat(TX.get('concrete')), metal = wmat(TX.get('metal')), roof = wmat(TX.get('asphalt'), 0x8a8088);
+    const hazard = wmat(TX.get('hazard')), dark = toon(0x2a2530);
+    // the factory: walls around a hollow floor, a doorway in the west face (z -46..-41)
+    const fx0 = 100, fx1 = 122, fz0 = -58, fz1 = -36, fh = 10;
+    B.aabb(fx0, fx0 + 1, 0, fh, fz0, -46, brick, { uv: 4 }); B.aabb(fx0, fx0 + 1, 0, fh, -41, fz1, brick, { uv: 4 });
+    B.aabb(fx0, fx0 + 1, 4.5, fh, -46, -41, brick, { uv: 2 });
+    B.aabb(fx1 - 1, fx1, 0, fh, fz0, fz1, brick, { uv: 4 });
+    B.aabb(fx0 + 1, fx1 - 1, 0, fh, fz0, fz0 + 1, brick, { uv: 4 }); B.aabb(fx0 + 1, fx1 - 1, 0, fh, fz1 - 1, fz1, brick, { uv: 4 });
+    B.aabb(fx0, fx1, fh, fh + 0.5, fz0, fz1, roof);
+    B.add(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), conc, 111, 0.045, -47);
+    B.add(new THREE.PlaneGeometry(46, 22).rotateX(-Math.PI / 2), wmat(TX.get('concrete'), 0xb0a898), 77, 0.025, -47); // the yard
+    // yard walls: the long wall with its slot, the short west wall, the shed screen
+    const wh = 2.4;
+    B.aabb(74, 87.6, 0, wh, -48.3, -47.7, conc, { uv: 3 }); B.aabb(88.6, fx0, 0, wh, -48.3, -47.7, conc, { uv: 3 });
+    B.aabb(54, 69, 0, wh, -48.3, -47.7, conc, { uv: 3 });
+    B.aabb(60, 68, 0, wh, -45.3, -44.7, metal, { uv: 2 });
+    for (const x of [87.6, 88.7]) B.aabb(x - 0.1, x, wh - 0.02, wh + 0.03, -48.35, -47.65, hazard, { uv: 1, collide: false }); // marks the slot
+    // searchlight: drum lamp on a yoke on a plinth, aimed east along the beam row
+    B.box(55.2, 0, -55, 1.6, 0.5, 1.6, conc, { uv: 1, tags: { noCam: true } });
+    B.add(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 8), dark, 54.9, 0.95, -55.55); B.add(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 8), dark, 54.9, 0.95, -54.45);
+    B.add(new THREE.CylinderGeometry(0.5, 0.42, 1.1, 16).rotateZ(Math.PI / 2), metal, 55.6, BEAM_Y + 0.05, -55);
+    B.add(new THREE.CircleGeometry(0.44, 18).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d0 }), 56.16, BEAM_Y + 0.05, -55);
+    // photocells: glass domes on short posts, each with a lamp that latches on
+    this.cells = RECV.map((p, i) => {
+      B.cyl(p.x, 0, p.z, 0.22, BEAM_Y - 0.2, dark, { seg: 10, collide: false });
+      cw.add({ type: 'cyl', x: p.x, z: p.z, y0: 0, y1: BEAM_Y + 0.5, r: 0.5, tags: { noCam: true }, ref: { cell: i } });
+      const dome = M(new THREE.SphereGeometry(0.5, 18, 12), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }), p.x, BEAM_Y, p.z);
+      S.add(ol(dome, 0.02));
+      return { p, dome, i };
+    });
+    // the mirror: a round mirror on a turntable post; Y turns it 45°
+    this.mirrors = MIRRORS.map((m, i) => {
+      const grp = new THREE.Group(); grp.position.copy(m.p); S.add(grp);
+      grp.add(ol(M(new THREE.CylinderGeometry(0.55, 0.65, 0.2, 16), dark, 0, 0.1, 0), 0.02));
+      grp.add(M(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 8), toon(0x9aa3ad), 0, 0.55, 0));
+      const head = new THREE.Group(); head.position.y = BEAM_Y; grp.add(head);
+      const frame = ol(M(new THREE.TorusGeometry(0.55, 0.07, 8, 24), toon(0xf2c230), 0, 0, 0), 0.015); head.add(frame);
+      const glass = M(new THREE.CircleGeometry(0.52, 24), new THREE.MeshStandardMaterial({ color: 0xdff6ff, roughness: 0.05, metalness: 0.9 }), 0, 0, 0.01); head.add(glass);
+      const back = M(new THREE.CircleGeometry(0.52, 24).rotateY(Math.PI), dark, 0, 0, -0.01); head.add(back);
+      const col = cw.add({ type: 'cyl', x: m.p.x, z: m.p.z, y0: 0, y1: 1.2, r: 0.4, tags: { noCam: true }, ref: { mirror: i } });
+      return { i, grp, head, col, p: m.p, a: this.s.mirrors[i], shown: this.s.mirrors[i] };
+    });
+    // sign and the three indicator bulbs over the door
+    const t = TX.signTexture('LUX LIGHTWORKS', '#1a1030', '#fff3c4', 512, 74);
+    this.signMat = new THREE.MeshBasicMaterial({ map: t, color: 0x555555 });
+    const sign = M(new THREE.PlaneGeometry(14, 2), this.signMat, fx0 - 0.05, 7.4, -47); sign.rotation.y = -Math.PI / 2; S.add(sign);
+    this.bulbs = [-45, -43.5, -42].map((z) => { const b = M(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3a3440 }), fx0 - 0.25, 5.3, z); S.add(b); return b; });
+    // the shutter (slides up when all three photocells are lit)
+    this.shutterM = M(new THREE.BoxGeometry(0.4, 4.5, 5), wmat(TX.get('shutter')), fx0 + 0.5, 2.25, -43.5); this.shutterM.castShadow = true; S.add(this.shutterM);
+    this.shutter = cw.add({ type: 'box', x: fx0 + 0.5, z: -43.5, y0: 0, y1: 4.5, hx: 0.2, hz: 2.5, ref: { shutter: true } });
+    this.open = 0;
+    // the prize: a crate with a goo hook painted on it, glowing on a pallet
+    const prize = new THREE.Group(); prize.position.copy(PEDESTAL); S.add(prize);
+    prize.add(ol(M(new THREE.BoxGeometry(1.6, 0.25, 1.6), toon(0x8a5a3a), 0, 0.12, 0), 0.02));
+    prize.add(ol(M(new THREE.BoxGeometry(1.1, 1.1, 1.1), toon(0x9be22d, { emissive: 0x1f4a08 }), 0, 0.8, 0), 0.03));
+    prize.add(M(new THREE.TorusGeometry(0.3, 0.07, 8, 18), toon(0x2a2530), 0, 0.85, 0.56));
+    this.prize = prize;
+    // Flicker
+    const fm = flickerModel(); fm.g.position.copy(FLICKER); fm.g.rotation.y = -Math.PI / 2; S.add(fm.g); this.fm = fm;
+    g.entities.npcs.push({ id: 'flicker', name: 'Flicker', g: fm.g, p: FLICKER.clone(), r: 3, pitch: 2.2 });
+    B.finish(true);
+    // the beam: a bright core and a soft glow per segment, plus a flare where it ends
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); geo.translate(0, 0.5, 0);
+    const core = new THREE.MeshBasicMaterial({ color: 0xffe680, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glow = new THREE.MeshBasicMaterial({ color: 0xffb838, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.segs = [];
+    for (let i = 0; i < 8; i++) {
+      const a = new THREE.Mesh(geo, core), b = new THREE.Mesh(geo, glow); a.frustumCulled = b.frustumCulled = false; a.visible = b.visible = false;
+      S.add(a); S.add(b); this.segs.push([a, b]);
+    }
+    this.flare = M(new THREE.SphereGeometry(0.35, 12, 8), glow.clone(), 0, 0, 0); this.flare.material.opacity = 0.6; S.add(this.flare);
+    this.apply();
+  }
+
+  // reflect save state in the world (bulbs, mirror angle, shutter, prize)
+  apply() {
+    if (!this.cells) return;
+    this.cells.forEach((c, i) => { c.dome.material.emissive.setHex(this.s.lit[i] ? 0xffd060 : 0x000000); this.bulbs[i].material.color.setHex(this.s.lit[i] ? 0xffe14a : 0x3a3440); });
+    this.mirrors.forEach((m, i) => { m.a = this.s.mirrors[i]; });
+    if (this.s.open) this.open = 1;
+    this.prize.visible = !this.s.got;
+    this.signMat.color.setHex(this.s.open ? 0xffffff : 0x555555);
+  }
+
+  // ------------------------------------------------------------ beam tracing
+  trace() {
+    const g = this.g, W = g.world, mox = g.moxie, pl = g.player;
+    const o = EMIT.clone(), d = V3(1, 0, 0), segs = [], hits = new Set();
+    let last = null, prism = false;
+    const tmp = new THREE.Vector3();
+    for (let n = 0; n < 8; n++) {
+      let best = W.raycast(o, d, 140, false), kind = 'wall', obj = null;
+      // Moxie (any form blocks it; crystal bends or passes it)
+      if (last !== mox) {
+        const t = raySphere(o, d, mox.pos, mox.radius * 0.95);
+        if (t !== null && t < best) { best = t; kind = 'mox'; obj = mox; }
+      }
+      for (const m of this.mirrors) if (last !== m && Math.abs(o.y - BEAM_Y) < 0.6) { const t = rayCyl(o, d, m.p, 0.5); if (t !== null && t < best) { best = t; kind = 'mirror'; obj = m; } }
+      for (const c of this.cells) if (Math.abs(o.y - c.p.y) < 0.55) { const t = rayCyl(o, d, c.p, 0.6); if (t !== null && t < best) { best = t; kind = 'cell'; obj = c; } }
+      const end = tmp.copy(o).addScaledVector(d, best);
+      segs.push([o.clone(), end.clone()]);
+      if (kind === 'mox') {
+        if (mox.form !== 'crystal') break;
+        last = mox;
+        if (mox.state === 'ridden' && pl.mode === 'crystal') { // bend it the way Kip faces
+          o.copy(mox.pos); d.set(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)); prism = true;
+        } else o.copy(end); // loose crystal: light passes straight through
+        continue;
+      }
+      if (kind === 'mirror') {
+        const nrm = V3(Math.sin(obj.shown), 0, Math.cos(obj.shown)), dn = d.dot(nrm);
+        if (dn >= 0) break; // the painted back
+        d.addScaledVector(nrm, -2 * dn); d.y = 0; d.normalize(); o.copy(end); last = obj;
+        continue;
+      }
+      if (kind === 'cell') hits.add(obj.i);
+      break;
+    }
+    return { segs, hits, prism };
+  }
+
+  update(dt) {
+    if (!this.cells) return;
+    const g = this.g, pl = g.player;
+    this.t += dt;
+    const near = Math.hypot(pl.pos.x - 85, pl.pos.z + 46) < 80;
+    // mirrors: Y beside one turns it 45°, and it swings round smoothly
+    for (const m of this.mirrors) {
+      m.shown = m.shown + clamp(m.a - m.shown, -dt * 5, dt * 5);
+      m.head.rotation.y = m.shown;
+      if (Math.hypot(pl.pos.x - m.p.x, pl.pos.z - m.p.z) < 2.2 && Math.abs(pl.pos.y) < 1.5 && Math.abs(m.a - m.shown) < 0.01) {
+        g.prompt(true, 'Turn the mirror', () => {
+          m.a += Math.PI / 4; this.s.mirrors[m.i] = m.a; g.audio.clank(); g.save();
+          if (!this.mirrorHint) { this.mirrorHint = true; g.hud.toast('The mirror turns 45°. Light bounces off the shiny side.'); }
+        });
+      }
+    }
+    // the beam
+    const tr = near ? this.trace() : { segs: [], hits: new Set(), prism: false };
+    this.segs.forEach(([a, b], i) => {
+      const s = tr.segs[i];
+      a.visible = b.visible = !!s;
+      if (!s) return;
+      const dir = s[1].clone().sub(s[0]), len = dir.length();
+      for (const [m, r] of [[a, 0.08], [b, 0.3 + Math.sin(this.t * 9 + i) * 0.03]]) {
+        m.position.copy(s[0]); m.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); m.scale.set(r, len, r);
+      }
+    });
+    const lastSeg = tr.segs[tr.segs.length - 1];
+    this.flare.visible = !!lastSeg; if (lastSeg) { this.flare.position.copy(lastSeg[1]); this.flare.scale.setScalar(1 + Math.sin(this.t * 20) * 0.15); }
+    // a prism shot scores once per combo; the first time also explains itself
+    if (tr.prism && !this._prismCombo && g.combo) {
+      g.combo.add('Prism', 120, 0.5); this._prismCombo = true;
+      if (!this.prismHint) { this.prismHint = true; g.hud.toast('The gem bends the beam! Turn to aim it. Hold {manual} to stand still and aim finely.'); }
+    }
+    if (!g.combo.active) this._prismCombo = false;
+    // photocells: a second and a half in the beam lights one for good
+    for (const c of this.cells) {
+      const i = c.i;
+      if (this.s.lit[i]) continue;
+      if (tr.hits.has(i)) {
+        this.charge[i] += dt;
+        c.dome.material.emissive.setRGB(this.charge[i] * 0.6, this.charge[i] * 0.45, 0);
+        if (this.charge[i] >= 1.2) this.light(i);
+      } else if (this.charge[i] > 0) { this.charge[i] = Math.max(0, this.charge[i] - dt * 2); c.dome.material.emissive.setRGB(this.charge[i] * 0.6, this.charge[i] * 0.45, 0); }
+    }
+    // shutter and prize
+    const want = this.s.open ? 1 : 0;
+    this.open = damp(this.open, want, 2.5, dt);
+    this.shutterM.position.y = 2.25 + this.open * 4.2;
+    this.shutter.enabled = this.open < 0.6;
+    if (this.s.open && !this.s.got) {
+      this.prize.rotation.y += dt;
+      this.prize.position.y = PEDESTAL.y + Math.abs(Math.sin(this.t * 2)) * 0.08;
+      if (Math.hypot(pl.pos.x - PEDESTAL.x, pl.pos.z - PEDESTAL.z) < 1.9 && pl.pos.y < 2) this.claim();
+    }
+    // Flicker's hard-hat lamp: flickers until the Lightworks runs again
+    const on = this.s.open || (Math.sin(this.t * 13) > -0.2 && Math.sin(this.t * 3.1) > -0.6);
+    this.fm.lamp.material.emissive.setHex(on ? 0xffe08a : 0x201808);
+    this.fm.g.position.y = FLICKER.y + Math.sin(this.t * 2.4) * 0.05;
+  }
+
+  light(i) {
+    const g = this.g, c = this.cells[i];
+    this.s.lit[i] = true; this.charge[i] = 0;
+    g.audio.beam(true); g.fx.burst(c.p, [0xffe14a, 0xfff6d0], 24, 4); g.combo.add('Photocell', 400);
+    this.apply();
+    const n = this.litCount;
+    if (n < 3) g.hud.toast(`Photocell ${n}/3 lit!`, 'good');
+    else { this.s.open = true; this.apply(); g.audio.bigCollect(); g.celebrate(); g.hud.toast('All three lit! The Lightworks shutter is rising!', 'good'); }
+    g.save();
+  }
+  claim() {
+    const g = this.g;
+    this.s.got = true; this.apply();
+    g.playground.give('hook'); g.addBolts(25, PEDESTAL);
+    g.celebrate(); g.audio.bigCollect(); g.fx.burst(PEDESTAL.clone().setY(1), [0x9be22d, 0xffe14a], 36, 6);
+    g.dialog([
+      ['Flicker', 'The Lightworks hums again! Every neon sign in the city just blinked. Did you see? Did you SEE?'],
+      ['Flicker', 'That crate is a GOO HOOK GANTRY. We built them for hanging signs. You... hang yourself from them, I suppose. Gooily.'],
+      ['Kip', 'Gooily.'],
+    ], () => { g.hud.toast('New playground piece: Goo Hook Gantry (+25 bolts)'); g.save(); });
+  }
+  onShatter() { if (!this.shatterHint && this.s.met) { this.shatterHint = true; this.g.hud.toast('Moxie reforms as a ball. Cycle back to Crystal any time.'); } }
+
+  objective() {
+    const s = this.s;
+    if (!s.met) return { text: 'Optional: meet Flicker at LUX Lightworks (north-east lot)', at: FLICKER.clone().setY(2) };
+    if (!s.open) {
+      const i = s.lit.findIndex((x) => !x);
+      return { text: `Relight LUX Lightworks: photocells ${this.litCount}/3 (ride Crystal into the searchlight beam)`, at: RECV[i].clone().setY(2) };
+    }
+    return { text: 'Grab the prize inside LUX Lightworks', at: PEDESTAL.clone().setY(2) };
+  }
+
+  talk(id) {
+    if (id !== 'flicker') return false;
+    const g = this.g, s = this.s;
+    if (!s.met) {
+      g.dialog([
+        ['Flicker', 'Eep! A visitor. Sorry, I startle. Moth thing. Also the dark. Mostly the dark.'],
+        ['Flicker', 'This is LUX Lightworks. We made every neon sign in Scrap City. Then the power died and the shutter locked with the good stuff inside.'],
+        ['Flicker', 'The old searchlight by the canal fence still burns. Bend that beam into the three photocells and the doors open.'],
+        ['Kip', 'Bend light. With what?'],
+        ['Flicker', 'With THIS: the prism lens from the lighthouse lamp. Cracked, but... oh. Oh no. Your ball ate it.'],
+        ['Moxie', '*tink!* (Moxie goes clear and glassy. Light wobbles through it.)'],
+        ['Flicker', 'Ride it into the beam and the beam goes where you face. Hold {manual} to stand still and aim. Mirrors turn with {grab}. And please don\'t drop it from anywhere high.'],
+      ], () => { s.met = true; g.unlock('crystal'); });
+      return true;
+    }
+    if (!s.open) {
+      g.dialog([['Flicker', `${this.litCount} of 3 photocells. One you can see straight from the beam, one needs the mirror to look behind the shed, and one hides past the slot in the long wall. Aim with {manual}, gently.`]]);
+      return true;
+    }
+    g.dialog([['Flicker', s.got ? 'Every sign in the city, glowing. I may cry. Moths cry. Look it up.' : 'Go in, go in! The crate on the pallet is yours.']]);
+    return true;
+  }
+}
+
+// ray helpers (direction normalised; horizontal cylinder test ignores y)
+function raySphere(o, d, c, r) {
+  const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
+  const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r;
+  const disc = b * b - cc; if (disc < 0) return null;
+  const t = -b - Math.sqrt(disc);
+  return t > 0.05 ? t : null;
+}
+function rayCyl(o, d, c, r) {
+  const ox = o.x - c.x, oz = o.z - c.z, a = d.x * d.x + d.z * d.z; if (a < 1e-6) return null;
+  const b = ox * d.x + oz * d.z, cc = ox * ox + oz * oz - r * r;
+  const disc = b * b - a * cc; if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / a;
+  return t > 0.05 ? t : null;
+}
+return { Lightworks };
+})();
+
 // ---- js/main.js
 const __m_main = (function () {
 "use strict";
@@ -7522,6 +7941,7 @@ const { Replay } = __m_replay;
 const { Gaps } = __m_gaps;
 const { Sessions } = __m_sessions;
 const { School } = __m_school;
+const { Lightworks } = __m_lightworks;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
 const { PAD_LAYOUTS } = __m_input;
 const { setAniso } = __m_textures;
@@ -7567,6 +7987,7 @@ class Game {
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
     this.school = new School(this);
+    this.lux = new Lightworks(this); this.lux.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -7759,7 +8180,7 @@ class Game {
     const d = this.dlg; const [who, text] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
     this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
-    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Vex: 0.9, Penny: 1.6 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
+    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
   advanceDialog() {
@@ -7795,8 +8216,9 @@ class Game {
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = form === 'rubber' ? '{form2}' : form === 'heavy' ? '{form3}' : '{form4}';
+    const key = { rubber: '{form2}', heavy: '{form3}', sticky: '{form4}', crystal: '{form5}' }[form];
     this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
+      : form === 'crystal' ? `CRYSTAL FORM unlocked! Press ${key} to ride the gem: hold {jump} to glide, {manual} to stand and aim. Land soft!`
       : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
@@ -7810,7 +8232,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -7822,7 +8244,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -8041,6 +8463,7 @@ class Game {
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);
     this.playground.update(dt);
+    this.lux.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);

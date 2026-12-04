@@ -29,6 +29,7 @@ export class Missions {
       return { text: 'Recover the glowing thing in the basement', at: V3(-80, -5, 5) };
     }
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
+    if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
     const ss = this.g.sessions;
     if (ss) {
@@ -49,6 +50,7 @@ export class Missions {
   talk(id) {
     const s = this.s, g = this.g;
     if (g.sessions?.talk(id)) return;
+    if (g.lux?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
         g.dialog([

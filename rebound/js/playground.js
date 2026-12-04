@@ -22,6 +22,7 @@ export const PIECES = {
   halfpipe: { name: 'Gutterglow Half-Pipe', r: 6.5, starter: 0 },
   megarail: { name: 'Mega Rail', r: 6.8, starter: 0 },
   spring: { name: 'Spring Pad', r: 1.4, starter: 0, cost: 50 },
+  hook: { name: 'Goo Hook Gantry', r: 3.4, starter: 0 },
 };
 
 export class Playground {
@@ -90,7 +91,7 @@ export class Playground {
   // ---------------------------------------------------------------- pieces
   makePiece(type, x, z, yaw, ghost = false) {
     const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = yaw;
-    const cols = [], rails = [];
+    const cols = [], rails = [], anchors = [];
     const M = this.mats;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
@@ -152,6 +153,18 @@ export class Playground {
         if (!ghost) { this.statues.push({ ball, t: Math.random() * 6 }); for (const [a, b] of [[[-1.3, -1.3], [1.3, -1.3]], [[1.3, -1.3], [1.3, 1.3]], [[1.3, 1.3], [-1.3, 1.3]], [[-1.3, 1.3], [-1.3, -1.3]]]) rails.push(this.cw.addRail(W2([V3(a[0], 0.79, a[1]), V3(b[0], 0.79, b[1])]), { name: 'Monument Ledge' })); }
         break;
       }
+      case 'hook': {
+        // two posts and a beam with two goo hooks under it: Sticky swings, everyone else grinds the beam
+        for (const lz of [-3, 3]) addBox(0, lz, 0.4, 5.8, 0.4, M.metal);
+        const beam = new THREE.Mesh(boxGeo(0.5, 0.4, 6.8, 2), M.y); beam.position.y = 6; beam.castShadow = true; grp.add(beam);
+        for (const lz of [-1.4, 1.4]) {
+          const k = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), M.pink); k.position.set(0, 5.5, lz); k.rotation.y = Math.PI / 2; grp.add(k);
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3), M.dark); st.position.set(0, 5.75, lz); grp.add(st);
+          if (!ghost) { const [wx, wz] = W(0, lz); const a = V3(wx, 5.4, wz); this.cw.anchors.push(a); anchors.push(a); }
+        }
+        if (!ghost) { const [wx, wz] = W(0, 0); cols.push(this.cw.add({ type: 'box', x: wx, z: wz, y0: 5.8, y1: 6.2, hx: 0.25, hz: 3.4, yaw })); rails.push(this.cw.addRail(W2([V3(0, 6.22, -3.3), V3(0, 6.22, 3.3)]), { name: 'Gantry Beam' })); }
+        break;
+      }
       case 'spring': {
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.25, 18), M.dark); base.position.y = 0.12; grp.add(base);
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.15, 18), M.pink); top.position.y = 0.45; grp.add(top);
@@ -161,12 +174,13 @@ export class Playground {
     }
     if (ghost) grp.traverse((o) => { if (o.isMesh) { o.material = this.ghostMat; o.castShadow = false; } });
     this.scene.add(grp);
-    return { grp, cols, rails };
+    return { grp, cols, rails, anchors };
   }
   destroyPiece(p) {
     this.scene.remove(p.obj.grp);
     for (const c of p.obj.cols) this.cw.remove(c);
     for (const r of p.obj.rails) this.cw.removeRail(r);
+    for (const a of p.obj.anchors || []) { const i = this.cw.anchors.indexOf(a); if (i >= 0) this.cw.anchors.splice(i, 1); }
     this.springs = this.springs.filter((s) => s.grp !== p.obj.grp);
     this.statues = this.statues.filter((s) => s.ball.parent !== p.obj.grp);
   }

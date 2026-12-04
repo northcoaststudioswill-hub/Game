@@ -85,6 +85,8 @@ export class Audio {
   }
   // Sticky: a wet splat when the goo grabs something, a stretchy twang for the swing rope
   squelch(v = 1) { this.noise(0.12, 700 * v, 0.22, 'lowpass', 0, 2); this.tone(160 * v, 70 * v, 0.14, 'sine', 0.16); }
+  shatter() { for (let i = 0; i < 6; i++) this.tone(2200 + Math.random() * 2400, 1400 + Math.random() * 800, 0.18, 'triangle', 0.06, i * 0.025); this.noise(0.4, 5000, 0.25, 'highpass'); }
+  beam(on) { this.tone(on ? 330 : 660, on ? 660 : 330, 0.3, 'sine', 0.12); this.tone(on ? 495 : 990, on ? 990 : 495, 0.25, 'triangle', 0.06, 0.05); }
   stretch() { this.tone(140, 260, 0.25, 'triangle', 0.1); this.noise(0.15, 900, 0.08, 'bandpass', 0.02, 4); }
   smash() { this.noise(0.5, 300, 0.6, 'lowpass'); this.noise(0.3, 2400, 0.25, 'bandpass', 0.02, 1); this.tone(80, 30, 0.4, 'sine', 0.5); }
   clank() { this.tone(900, 700, 0.15, 'square', 0.08); this.tone(1340, 1200, 0.2, 'triangle', 0.1); this.noise(0.1, 4000, 0.15, 'highpass'); }
@@ -102,7 +104,7 @@ export class Audio {
   plate(on) { this.tone(on ? 300 : 200, on ? 450 : 150, 0.12, 'square', 0.08); }
   chirp(p = 1) { this.tone(700 * p, 1100 * p, 0.08, 'sine', 0.1); this.tone(1100 * p, 800 * p, 0.08, 'sine', 0.08, 0.08); }
   transform(form) {
-    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], sticky: [220, 520], ball: [800, 600] };
+    const map = { board: [600, 900], rubber: [300, 1400], heavy: [500, 90], sticky: [220, 520], crystal: [1500, 2600], ball: [800, 600] };
     const [a, b] = map[form] || map.ball;
     this.tone(a, b, 0.22, 'sine', 0.2); this.tone(a * 1.5, b * 1.5, 0.18, 'triangle', 0.08, 0.04);
     this.noise(0.18, 3000, 0.08, 'highpass');

@@ -21,6 +21,7 @@ import { Replay } from './replay.js';
 import { Gaps } from './gaps.js';
 import { Sessions } from './sessions.js';
 import { School } from './school.js';
+import { Lightworks } from './lightworks.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
@@ -66,6 +67,7 @@ class Game {
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
     this.school = new School(this);
+    this.lux = new Lightworks(this); this.lux.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -258,7 +260,7 @@ class Game {
     const d = this.dlg; const [who, text] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
     this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
-    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Vex: 0.9, Penny: 1.6 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
+    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
   advanceDialog() {
@@ -294,8 +296,9 @@ class Game {
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = form === 'rubber' ? '{form2}' : form === 'heavy' ? '{form3}' : '{form4}';
+    const key = { rubber: '{form2}', heavy: '{form3}', sticky: '{form4}', crystal: '{form5}' }[form];
     this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
+      : form === 'crystal' ? `CRYSTAL FORM unlocked! Press ${key} to ride the gem: hold {jump} to glide, {manual} to stand and aim. Land soft!`
       : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
@@ -309,7 +312,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -321,7 +324,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -540,6 +543,7 @@ class Game {
     this.moxie.update(dt, p, this.camera);
     this.entities.update(dt);
     this.playground.update(dt);
+    this.lux.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);

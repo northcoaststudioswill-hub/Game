@@ -50,7 +50,7 @@ export class HUD {
   }
   forms(mode, unlocked) {
     this._formsArgs = [mode, unlocked];
-    const order = [['foot', 'Foot', 'foot'], ['board', 'Board', 'form1'], ['rubber', 'Rubber', 'form2'], ['heavy', 'Heavy', 'form3'], ['sticky', 'Sticky', 'form4']];
+    const order = [['foot', 'Foot', 'foot'], ['board', 'Board', 'form1'], ['rubber', 'Rubber', 'form2'], ['heavy', 'Heavy', 'form3'], ['sticky', 'Sticky', 'form4'], ['crystal', 'Crystal', 'form5']];
     this.el.forms.innerHTML = order.map(([k, n, act]) => `<div class="form ${k} ${mode === k ? 'on' : ''} ${k !== 'foot' && !unlocked[k] ? 'locked' : ''}"><b>${glyph(act)}</b><span>${k !== 'foot' && !unlocked[k] ? '???' : n}</span></div>`).join('');
   }
   objective(text, angle) {
@@ -120,12 +120,13 @@ export class HUD {
       `Left thumb: move · drag on the right: camera`,
       `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
       `${glyph('grind')} grind & wallride · ${glyph('manual')} manual · ${glyph('sprint')} push`,
-      `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('foot')} hop off — switch any time`,
+      `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
       `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
+      `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
@@ -138,7 +139,7 @@ export class HUD {
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
-      ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Cycle forms', 'formPrev', 'formNext'],
+      ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],
     ];
     $('#ctlBody').innerHTML = rows.map(([n, a, b, tch]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? (tch ? ' + ' : ' ') + glyph(b, 'pad') : ''}</td><td class="c-touch">${tch ? glyph(tch, 'touch') : glyph(a, 'touch') + (b ? ' ' + glyph(b, 'touch') : '')}</td></tr>`).join('');

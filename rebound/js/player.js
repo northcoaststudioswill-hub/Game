@@ -1,5 +1,7 @@
 // The unified movement system. One body, five ways of moving (on foot, board,
-// rubber, heavy, sticky) that hand momentum to each other with no animation locks.
+// rubber, heavy, sticky, crystal) that hand momentum to each other with no animation locks.
+// Crystal: Kip balances on a glass gem. Precise and floaty (hold jump to glide), LT stands
+// still to aim, and the gem bends the Lightworks beam the way Kip faces. Land hard and it shatters.
 // Sticky: Kip is on foot with gooey Moxie on his back. Walls and ceilings grab,
 // and B in the air swings from a rail or goo hook overhead. Goo runs out while
 // clinging and refills on the ground.
@@ -15,6 +17,7 @@ const MODE = {
   rubber: { r: 0.48, h: 2.4,  step: 0.5,  ride: 1.04 },
   heavy:  { r: 0.55, h: 2.5,  step: 0.5,  ride: 1.16 },
   sticky: { r: 0.34, h: 1.45, step: 0.45, ride: 0 },
+  crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
 const GOO_SECS = 5;      // seconds of clinging per refill
@@ -57,7 +60,7 @@ export class Player {
     this.hearts = 3; this.maxHearts = 3; this.invuln = 0;
     this.checkpoint = new THREE.Vector3(0, 0, 8); this.checkYaw = Math.PI;
     this.pushPhase = 0; this.runPhase = 0; this.rollPhase = 0;
-    this.unlocked = { board: true, rubber: false, heavy: false, sticky: false };
+    this.unlocked = { board: true, rubber: false, heavy: false, sticky: false, crystal: false };
     this.goo = 1; this.anchor = new THREE.Vector3(); this.ropeL = 3; this.swingCD = 0; this.clingCol = null;
     this.manualNose = false; this.lastGroundY = 0; this.peakY = 0;
     this.lastWallCol = null;
@@ -181,8 +184,9 @@ export class Player {
     // D-pad down: hop off; on foot it reaches for Sticky (press again to put the goo away)
     if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
+    if (inp.take('form5', 0)) this.tryForm('crystal');
     if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
-      const order = ['foot', 'board', 'rubber', 'heavy', 'sticky'].filter((f) => f === 'foot' || this.unlocked[f]);
+      const order = ['foot', 'board', 'rubber', 'heavy', 'sticky', 'crystal'].filter((f) => f === 'foot' || this.unlocked[f]);
       const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
       const i = order.indexOf(this.mode);
       this.tryForm(order[(i + dir + order.length) % order.length] === this.mode ? 'foot' : order[(i + dir + order.length) % order.length]);
@@ -206,13 +210,14 @@ export class Player {
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
+        else if (this.mode === 'crystal') this.updateCrystal(dt);
         else this.updateHeavy(dt);
         this.integrate(dt);
     }
     if (this.pos.y < -25) this.respawn();
     // combo clock
     let drain = 0;
-    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
+    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
     this.combo.tick(dt, drain);
     this.animate(dt);
@@ -572,7 +577,7 @@ export class Player {
 
   gravity() {
     const m = this.mode;
-    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : 32;
+    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : m === 'crystal' ? 20 : 32;
     if (this.vel.y > 0 && this.jumpHeld && this.input.held.jump) g *= 0.62;
     else if (this.vel.y < 0 && ON_FOOT(m)) g *= 1.18;
     if (!this.input.held.jump) this.jumpHeld = false;
@@ -687,6 +692,12 @@ export class Player {
       }
     }
     this.bounceCount = 0;
+    if (mode === 'crystal') {
+      const glided = this.gliding; this.gliding = false;
+      if (impact > 15.5) { this.shatter(); return; }
+      if (glided && air > 1) this.combo.add('Featherfall', 150);
+      if (impact > 6) { this.g.audio.tone(1800, 2400, 0.12, 'triangle', 0.08); this.mox.squash.kick(-3); }
+    }
     this.state = 'ground'; this.coyote = 0.12; this.doubleJumped = false;
     this.kip.squash.kick(-Math.min(7, impact * 0.45));
     this.g.audio.land(clamp(impact / 8, 0.3, 2));
@@ -761,6 +772,7 @@ export class Player {
     if (this.mode === 'heavy' && into > 6) {
       this.g.fx.addShake(0.3); this.g.audio.bounce('heavy', into);
     }
+    if (this.mode === 'crystal' && into > 9.5) { this.shatter(); return; }
     if (this.mode === 'sticky' && this.canCling(col, n)) {
       const w = this.wish(), push = -(w.x * n.x + w.z * n.z);
       if (this.state === 'air' ? (push > -0.2 && this.vel.y < 6) : push > 0.6) { this.startCling(col, n); return; }
@@ -935,6 +947,46 @@ export class Player {
       this.state = 'air'; this.wallCD = 0.35; this.pos.addScaledVector(this.wallN, 0.1);
       if (this.pos.y <= gi.y + 0.05) { this.pos.y = gi.y; this.land(gi); }
     } else this.wallN.copy(this.hit.normal);
+  }
+
+  // ---------------------------------------------------------------- crystal
+  updateCrystal(dt) {
+    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    const ground = this.state === 'ground';
+    // LT: stand still and turn slowly to aim the beam
+    this.focusing = ground && inp.held.manual;
+    if (this.focusing) {
+      this.vel.x = approach(this.vel.x, 0, 30 * dt); this.vel.z = approach(this.vel.z, 0, 30 * dt);
+      this.yaw -= inp.move.x * 1.15 * dt;
+    } else {
+      const max = 7.5, acc = ground ? (wl > 0.1 ? 34 : 30) : 13;
+      this.vel.x = approach(this.vel.x, w.x * max, acc * dt); this.vel.z = approach(this.vel.z, w.z * max, acc * dt);
+      if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), ground ? 11 : 6, dt);
+    }
+    if ((ground || this.coyote > 0) && inp.take('jump', 0.15)) {
+      this.vel.y = 9.5; this.state = 'air'; this.coyote = 0; this.jumpHeld = true;
+      this.g.audio.tone(1400, 2100, 0.1, 'triangle', 0.08); this.kip.squash.kick(5); this.mox.squash.kick(4);
+      return;
+    }
+    // hold jump on the way down: the gem catches the air and glides
+    const was = this.gliding;
+    this.gliding = this.state === 'air' && inp.held.jump && (this.vel.y < -2.4 || (was && this.vel.y < 0));
+    if (this.gliding && !was && !this.glidedThisAir) { this.glidedThisAir = true; this.combo.add('Prism Glide', 80, 0.5); }
+    if (this.state !== 'air') this.glidedThisAir = false;
+    if (this.gliding) {
+      this.vel.y = Math.max(this.vel.y, -2.4);
+      this.combo.flow('Prism Glide', 70, dt);
+      if (Math.random() < 0.3) this.g.fx.sparks(this.mox.pos, new THREE.Vector3(0, -1, 0), 1);
+    }
+    if (ground) this.applySlope(dt, 0.4);
+  }
+  shatter() {
+    const p = this.mox.pos.clone();
+    this.g.fx.burst(p, [0xc4f1ff, 0xffffff, 0x7fd8ff], 36, 7); this.g.fx.addShake(0.4);
+    this.g.audio.shatter?.();
+    this.doBail('Crystal shattered! Land softer (hold {jump} to glide)');
+    this.setMode('foot', true); this.mox.setForm('ball', true); this.mox.pos.copy(p); this.mox.vel.set(0, 5, 0);
+    this.g.lux?.onShatter?.();
   }
 
   // ---------------------------------------------------------------- sticky
@@ -1179,6 +1231,7 @@ export class Player {
     const c = this.cfg;
     let ride = c.ride;
     if (mode === 'rubber') ride = mox.radius * 2 * (0.75 + 0.25 * Math.min(1.3, mox.squash.x));
+    if (mode === 'crystal') ride = mox.radius * 2 * 0.96;
     this.rideHeight = damp(this.rideHeight, ride, 12, dt);
     this.visOff.multiplyScalar(Math.exp(-16 * dt));
     k.root.position.copy(this.pos).add(this.visOff); k.root.position.y += this.rideHeight;
@@ -1231,6 +1284,7 @@ export class Player {
       clip = this.special ? 'special' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
+    else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;
@@ -1287,6 +1341,7 @@ export class Player {
       } else {
         const r = mox.radius;
         mox.pos.copy(this.pos); mox.pos.y += r * (mode === 'rubber' ? Math.min(1.3, mox.squash.x) : 1);
+        if (mode === 'crystal') mox.heading = this.yaw; // the gem bends light the way Kip faces
         if (hs > 0.05) {
           const axis = new THREE.Vector3(this.vel.z, 0, -this.vel.x).normalize();
           mox.rollQ.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, hs * dt / r));

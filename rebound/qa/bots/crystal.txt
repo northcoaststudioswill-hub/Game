@@ -1,0 +1,84 @@
+// Crystal form and LUX Lightworks, played with the pad: Flicker hands over the gem; it glides
+// with A held and shatters on a hard landing; riding it into the searchlight beam bends the beam
+// the way Kip faces; the mirror turns with Y; three photocells open the shutter; the prize inside
+// is a Goo Hook Gantry for The Playground, and its hooks swing.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,M=g.moxie,L=g.lux,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { press('A',8); await sleep(0); } T.run(0.2); return !g.dlg; };
+const ms=JSON.parse(JSON.stringify(g.missions.s)); Object.assign(g.missions.s,{moe:'done',tower:'done',galleria:'done',playgroundHint:2});
+L.load({met:false,lit:[false,false,false],mirrors:[Math.PI/4],open:false,got:false}); L.charge=[0,0,0];
+P.unlocked.crystal=false; P.unlocked.sticky=true; P.unlocked.rubber=P.unlocked.heavy=true;
+// 1. locked: cycling with RB never reaches Crystal
+T.place(64,0.05,-41,0,'board'); P.state='ground'; T.run(0.3);
+const seen=new Set(); for(let i=0;i<7;i++){ press('RB'); seen.add(P.mode); }
+ok(!seen.has('crystal'), `locked: RB cycle skips Crystal (${[...seen].join(',')})`);
+// 2. Flicker: walk up, Y to talk, the dialogue unlocks Crystal
+P.setMode('foot',true); T.place(64,0.05,-40,Math.PI,'foot'); P.state='ground'; T.run(0.3);
+ok(g.missions.objective().text.includes('Flicker'), `once the Galleria is done the objective points at Flicker (${g.missions.objective().text})`);
+press('Y'); ok(!!g.dlg, 'Y talks to Flicker'); await finish();
+ok(L.s.met && P.unlocked.crystal, `Flicker's dialogue unlocks Crystal (${L.s.met}/${P.unlocked.crystal})`);
+// 3. now RB reaches it, and the ball looks like a gem
+for(let i=0;i<7 && P.mode!=='crystal';i++) press('RB');
+T.run(0.6);
+ok(P.mode==='crystal' && M.form==='crystal' && M.state==='ridden', `RB cycles to Crystal: riding the gem (${P.mode}/${M.form}/${M.state})`);
+ok(M.mesh.morphTargetInfluences[2]>0.8, `the ball turns faceted (gem morph ${M.mesh.morphTargetInfluences[2].toFixed(2)})`);
+// 4. glide: from 14 m up, hold A on the way down and land in one piece
+g.combo.reset();
+T.place(30,14,-30,0,'crystal'); T.run(0.1);
+let minVy=0, glided=false; T.set('A',true); for(let i=0;i<60*6 && P.state!=='ground';i++){ T.frame({}); minVy=Math.min(minVy,P.vel.y); if(g.combo.list.includes('Prism Glide')) glided=true; } T.set('A',false); T.run(0.3);
+ok(P.mode==='crystal' && minVy>-3, `holding A glides down and lands whole (fall speed ${(-minVy).toFixed(1)} m/s, ${P.mode})`);
+ok(glided, 'gliding scores Prism Glide');
+// 5. shatter: the same drop without gliding
+T.place(30,14,-30,0,'crystal'); T.run(2.5);
+ok(P.mode==='foot' && M.form==='ball', `a hard landing shatters the gem: back on foot, ball form (${P.mode}/${M.form})`);
+// 6. photocell 1: ride into the beam row and face north through the wall gap
+T.place(70,0.05,-55,0,'crystal'); P.state='ground'; T.run(0.3);
+let prism=false; for(let i=0;i<60*2.5;i++){ T.frame({lt:1}); if(L.trace().prism) prism=true; }
+ok(prism, 'riding the gem into the beam bends it');
+T.snap('crystal-beam');
+ok(L.s.lit[0], `facing north lights the photocell past the wall gap (lit ${L.s.lit})`);
+// 7. aim: holding LT stands still and turns slowly with the stick
+const y0=P.yaw, x0=P.pos.x; T.run(0.5,{lt:1,lx:1});
+ok(Math.abs(P.yaw-y0)>0.3 && Math.abs(P.yaw-y0)<0.8 && Math.abs(P.pos.x-x0)<0.2, `LT holds still and turns finely (${(P.yaw-y0).toFixed(2)} rad, moved ${Math.abs(P.pos.x-x0).toFixed(2)} m)`);
+// 8. photocell 2: the mirror turns 45° per Y; four turns bounce the beam west behind the shed
+P.setMode('foot',true); T.place(73.5,0.05,-42,-Math.PI/2,'foot'); P.state='ground'; T.run(0.3);
+for(let i=0;i<4;i++){ press('Y'); T.run(0.5); }
+ok(Math.abs(L.s.mirrors[0]-Math.PI*5/4)<0.01, `four turns of the mirror (${(L.s.mirrors[0]*180/Math.PI).toFixed(0)}°)`);
+T.place(72,0.05,-55,0,'crystal'); P.state='ground'; T.run(2.5,{lt:1});
+T.snap('crystal-mirror');
+ok(L.s.lit[1], `the mirror bounces the beam into the hidden photocell (lit ${L.s.lit})`);
+// 9. photocell 3: through the slot in the long wall, at the far photocell
+T.place(83,0.05,-55,Math.atan2(97-83,-36+55)+0.08,'crystal'); P.state='ground'; T.run(0.3,{lt:1});
+const aim=Math.atan2(97-M.pos.x,-36-M.pos.z);
+for(let i=0;i<60*4 && !L.s.lit[2];i++){ const e=P.yaw-aim; T.frame({lt:1,lx:Math.abs(e)>0.004?Math.sign(e)*0.25:0}); }
+T.snap('crystal-slot');
+ok(L.s.lit[2], `aiming finely through the slot lights the far photocell (lit ${L.s.lit})`);
+ok(L.s.open, 'all three lit: the shutter opens');
+T.run(2);
+ok(!L.shutter.enabled && L.shutterM.position.y>5, `the shutter rises out of the way (y ${L.shutterM.position.y.toFixed(1)})`);
+// 10. the prize: walk through the door to the crate
+P.setMode('foot',true); T.place(97,0.05,-43.5,Math.PI/2,'foot'); P.state='ground'; T.run(0.2);
+const inv0=g.playground.inv.hook||0;
+for(let i=0;i<60*4 && !L.s.got;i++) T.frame({ly:-1});
+ok(L.s.got && (g.playground.inv.hook||0)===inv0+1, `the crate inside is a Goo Hook Gantry (got ${L.s.got}, have ${g.playground.inv.hook})`);
+await finish();
+ok(!g.missions.objective().text.includes('Lightworks'), `the objective moves on (${g.missions.objective().text})`);
+// 11. the gantry at The Playground: placing it adds two hooks, removing it takes them away
+const a0=g.world.anchors.length; const pc=g.playground.place('hook',-93,104,0);
+ok(g.world.anchors.length===a0+2, `a placed gantry adds two goo hooks (${g.world.anchors.length-a0})`);
+T.place(-93,0.05,98,0,'sticky'); P.state='ground'; T.run(0.2);
+let swung=false; for(let i=0;i<60*3;i++){ T.set('A',i>=4&&i<16); T.set('B',i===24||i===30); T.frame({ly:-0.6}); if(P.state==='swing') { swung=true; break; } }
+T.set('A',false); T.set('B',false);
+ok(swung, `Sticky swings from the gantry hooks (${P.state})`);
+T.run(1.5,{});
+g.playground.destroyPiece(pc); g.playground.placed.splice(g.playground.placed.indexOf(pc),1); g.playground.inv.hook++;
+ok(g.world.anchors.length===a0, 'removing it takes its hooks away');
+// 12. save round trip
+const saved=JSON.parse(JSON.stringify(L.serialize())); L.load({met:false,lit:[false,false,false],mirrors:[0],open:false,got:false}); L.load(saved);
+ok(L.s.got && L.s.open && L.s.lit.every(Boolean) && L.prize.visible===false, 'Lightworks progress survives a save and load');
+P.setMode('foot',true); Object.assign(g.missions.s,ms);
+return out;
+})();

@@ -65,6 +65,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; border: 2px so
 .form.rubber.on { background: var(--pink); color: var(--ink); }
 .form.heavy.on { background: #4a4e58; }
 .form.sticky.on { background: #9be22d; color: var(--ink); }
+.form.crystal.on { background: #c4f1ff; color: var(--ink); }
 .form.locked { opacity: .35; }
 #prompt { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-weight: 700; opacity: 0; transition: opacity .12s; box-shadow: 3px 3px 0 var(--ink); pointer-events: auto; }
 #prompt.on { opacity: 1; }
@@ -161,8 +162,8 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .pad .s { right: 0; bottom: 140px; width: 56px; height: 56px; font-size: 10px; }
 .pad .sp { right: 62px; bottom: 186px; width: 92px; height: 40px; border-radius: 14px; font-size: 11px; background: var(--yellow); display: none; box-shadow: 0 0 12px 3px var(--yellow), 3px 3px 0 var(--ink); }
 body.hype-full:not(.building) .pad .sp { display: grid; }
-.forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; }
-.forms .tb { position: static; width: 48px; height: 48px; border-radius: 12px; font: 16px var(--head); }
+.forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
+.forms .tb { position: static; width: min(48px, calc((100vw - 64px) / 6)); height: 48px; border-radius: 12px; font: 16px var(--head); }
 .tb.pause { top: max(10px, env(safe-area-inset-top)); right: 84px; width: 44px; height: 44px; font-size: 14px; }
 .tb.build { top: max(60px, env(safe-area-inset-top)); right: 14px; width: 60px; height: 44px; border-radius: 12px; font-size: 11px; }
 #touch.on ~ #hud #forms, body.touching #forms { bottom: 80px; }

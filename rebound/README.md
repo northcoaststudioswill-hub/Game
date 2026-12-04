@@ -41,6 +41,11 @@ there are no asset files.
   point get it on load. Wall cling and climb, ceiling crawl, goo swings from hooks and rails overhead,
   riding moving machinery. Bot-tested (`qa/bots/sticky.txt`), not yet played by a person. The goo meter
   (5 s), climb speed and swing strength are first guesses.
+- **New: Crystal form and LUX Lightworks** (Moxie's fifth form, plus a light-beam puzzle). Flicker, a moth
+  in the north-east lot, gives you the form once the Galleria is done. Bend the searchlight beam into three
+  photocells to open the factory. The prize is the Goo Hook Gantry, a new Playground piece. Bot-tested
+  (`qa/bots/crystal.txt`), not yet played by a person. Glide fall speed, the shatter thresholds and the
+  aiming turn rate are first guesses.
 - **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
@@ -67,6 +72,7 @@ there are no asset files.
 4. Construction Tower (Heavy unlocks), the Galleria puzzle, the Half-Pipe recovery, then Cal's Canal Session.
 5. After the Half-Pipe recovery, Sticky unlocks: on foot press D-pad ↓, then climb a warehouse north of the
    canal, swing the hook gantry over the canal (B in the air under a hook, A to fling), and crawl under the bridge.
+   Then meet Flicker at LUX Lightworks (north-east lot) for Crystal and the beam puzzle.
    Then the three rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria.
 5. Pause → **Replay & photo** after a good line.
 
@@ -98,6 +104,8 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Sticky form (on foot) | D-pad ↓ again | S |
 | Sticky: swing from a hook or rail overhead · let go | B in the air · A flings, B drops | GRIND · JUMP / GRIND |
 | Sticky: on a wall or ceiling: crawl · leap off · let go | Left stick · A · B | stick · JUMP · GRIND |
+| Crystal form | LB/RB (cycle) | C |
+| Crystal: glide · stand still and aim · turn a mirror | Hold A while falling · hold LT + stick · Y | hold JUMP · hold MANUAL + stick · GRAB |
 | Build mode (in the Playground lot) | View | BUILD |
 | Pause | Menu | II (top right) |
 | Replay & photo mode (from Pause) | A play/pause · X camera · Y hide UI · B back · RS orbit · LS zoom · LT/RT lens | on-screen buttons · drag to orbit · pinch to zoom |
@@ -202,6 +210,11 @@ and a fenced Playground lot.
   the city edge aren't sticky. Goo-hook routes: the sign gantry over the canal (west of the bridge),
   and three hooks over the Galleria atrium. A seventh tape sits on the tallest warehouse roof, north of
   the canal, and only climbing gets there.
+- Crystal (from Flicker, after the Galleria): Moxie turns into a clear, faceted gem that Kip rides. It
+  steers tightly but tops out slower than the board, and holding A on the way down glides. Land hard
+  (or hit a wall fast) and it shatters: Kip drops on foot, Moxie reforms as a ball, and the chain is lost.
+  Ridden into a beam of light, the gem bends the beam the way Kip faces; hold LT to stop and turn slowly
+  to aim it. A loose crystal lets light straight through; every other form blocks it.
 - On foot, Moxie follows Kip as a ball. Kip can carry, throw, bowl and kick it, and Moxie reacts with
   facial moods.
 
@@ -223,6 +236,12 @@ between moves; manuals and grinds keep it alive. Landing banks the chain and bai
    Moxie swallows it and turns gooey: the **Sticky** form unlocks.
 5. **Cal's Canal Session** (trick challenge): score 15,000 in 60 seconds to win the Mega Rail and Spring
    pieces.
+6. **LUX Lightworks** (optional light puzzle, north-east lot): Flicker, the Lightworks' last technician,
+   hands over the Crystal form. A searchlight throws a beam along the yard. Each of three photocells takes a
+   different shot: one is straight through a gap in the wall, one needs the mirror turned (Y, 45° a turn)
+   to bounce the beam behind the shed, and one is through a 1 m slot in the long wall. All three lit raise
+   the factory shutter; the crate inside is a **Goo Hook Gantry** for The Playground (two hooks Sticky can
+   swing from, and a grindable beam) plus 25 bolts.
 
 Seven hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
@@ -302,7 +321,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | --- | --- |
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
-| `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), grinds, wallride, hang, combos and animation |
+| `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), crystal (glide, aim, shatter), grinds, wallride, hang, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash |
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods |
 | `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, goo-hook anchors, camera raycasts |
@@ -312,6 +331,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `school.js` | Skate School first-time guide (steps, detection, card) |
 | `sessions.js` · `gaps.js` | Rival skaters and their timed runs (letters, gap run, one-combo clinic); named gap detection |
 | `playground.js` | Piece catalogue, build mode and serialization |
+| `lightworks.js` | LUX Lightworks: the yard and factory, Flicker, beam tracing (gem, mirror, photocells), shutter, prize, save |
 | `input.js` | Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, device detection, KBM rejection, UI navigation events |
 | `goals.js` · `map.js` | City Goals tracking and rewards; pause-menu city map |
 | `qa/` | Automated QA bots (controller and touch only, see below) |
@@ -398,6 +418,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
 | `bots/sticky.txt` | Sticky form with the pad: locked until unlocked; D-pad down on foot toggles it; climbs the 18 m warehouse and takes the roof tape; goo runs out and slides back down, refills on the ground; swings and flings across the canal gantry hooks; swings out over the Galleria atrium; sticks to the bridge underside, crawls, and hands over to a wall; Goo Leap; switching form on a wall drops onto the board; the city edge isn't sticky | 19 checks pass. Found and fixed while building it: Kip's hang pose raised his arms with the wrong channel, so his hands stopped at 0.94 m. That also affected the ledge hang. Atrium hooks were moved 1 m in and 1 m up so swings reach them and clear the floor. |
+| `bots/crystal.txt` | Crystal and LUX Lightworks with the pad: RB cycle skips Crystal while locked; Y talks to Flicker and the dialogue unlocks it; RB reaches it and the ball turns faceted; holding A glides from 14 m and lands whole, and scores; the same drop without gliding shatters; riding into the beam bends it and lights the first photocell; LT stands still and turns finely; four mirror turns light the second; aiming through the slot lights the third; the shutter rises; walking in collects the gantry; a placed gantry adds two hooks Sticky swings from, and removing it takes them away; progress survives save and load | 23 checks pass. Found and fixed while building it: the slot was 0.7 m and the true line to the far photocell clipped its edge, so it is now 1 m and centred on that line; a glide from a standing drop scored nothing because it only fed an already-running combo; the factory floor z-fought a street decal. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim time, frame submit time and GPU-synced frame time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.4 ms. An earlier version timed only frame submission and flagged the canal (≈ 250 ms) and Galleria (≈ 360 ms). That was the software GPU's queue stalling, not those areas: waiting for each frame to finish, all 8 spots cost 106–249 ms in SwiftShader, with the plaza the heaviest. Shadows are about a third of that and resolution about half. Both are what the automatic quality drop lowers. These are software-renderer numbers for comparing spots; phone frame rates are unmeasured. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
@@ -411,6 +432,8 @@ The bots never use keyboard or mouse. Results from this build:
   (details unknown, see Status).
 - The rival and Skate School numbers above are first guesses tuned by bots.
 - Keyboard and mouse are deliberately unsupported. A desktop without a controller cannot play.
+- The Lightworks beam only bends while it stays at photocell height: a crystal in the air sends it off
+  level and it won't light anything.
 - Sticky clings to box and cylinder sides and box undersides; ramps are never sticky. A strong fling
   in the Galleria can carry Kip up through the skylight onto the roof. That's allowed, but nobody
   designed it.
@@ -423,7 +446,7 @@ The bots never use keyboard or mouse. Results from this build:
 
 ## Future opportunities
 
-- The Crystal form (light refraction, fragile glide) is still design-only.
+- More light puzzles for Crystal (coloured filters, moving mirrors, beams that power moving platforms).
 - More districts and a second boss. (Photo/replay mode for combos is done.)
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.

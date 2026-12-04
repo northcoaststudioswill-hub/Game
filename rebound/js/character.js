@@ -302,6 +302,14 @@ const CLIPS = {
     p.set('shinL', 1.1 - sin(ph) * 0.4).set('shinR', 1.1 + sin(ph) * 0.4);
     p.s('curlL', 0.4).s('curlR', 0.4).s('hipY', -0.25).s('brow', 0.7).s('mouth', 0.3);
   },
+  crystal(p, t, c) { // tiptoe on the glass gem: careful, arms out; arms up like a kite when gliding
+    basePose(p);
+    const g = c.glide || 0, f = c.focus || 0, wob = sin(t * 5) * 0.08 * (1 - f);
+    p.sym('thigh', -0.2, 0, 0.12).sym('shin', 0.35).sym('foot', 0.25);
+    p.set('armL', -0.2, 0, 1.25 + wob + g * 1.1).set('armR', -0.2, 0, -1.25 + wob - g * 1.1).sym('fore', -0.25 + g * 0.2);
+    p.set('spine', 0.05 + f * 0.15).set('head', -0.1 + f * 0.2).s('hipY', -0.04);
+    p.s('brow', 0.4 + f * 0.6).s('smile', 0.6 - f * 0.4).s('mouth', g * 0.7).s('lid', f * 0.35);
+  },
   rubber(p, t, c) { // balancing on top of the rubber ball
     basePose(p);
     const sq = c.squash;
