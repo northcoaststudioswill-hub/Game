@@ -520,6 +520,13 @@ Everyone now stands on the figure Tender was built on. The old rounded body is n
 - **Tender's hair.** Rounder crown (a ridge at the very top is gone), the heavy lock on her right stops at the jaw, one thin strand
   each side runs long, and the knot sits lower with loose ends spraying out of it. `docs/reference/tender/In-game-head-compare.png`
   is the current head beside the sheet.
-- **Civilians wear things.** About two in three now have one of: a scarf, a work apron, a satchel on a strap, a knit cap (short hair
+- **Civilians wear things.** About half now have one of: a scarf, a work apron, a satchel on a strap, a knit cap (short hair
   only), in one of eight muted colours. Hall coats take a scarf or nothing. A named person always gets the same one. Pass `kit: ''`
   to leave someone plain, or `kit: 'apron'` and `kitCol` to choose.
+- **Tender fights like she's trained.** In a fight she stands bladed (left side forward, hips turned), knees soft, fists at the jaw,
+  chin down, with a small bounce; walking in a fight keeps the guard but squares the hips up. Every strike starts at the hips and
+  comes back to that stance: the jab steps in on the lead hand, the cross turns the hips over and brings the lead fist home, the knee
+  pulls the head down onto it, the heavy loads back over the rear leg and comes over the top, the takedown drops her level and
+  reaches for the legs, the counter slips and parries with the lead forearm and fires the rear hand straight, the shove is two
+  hands off a step, and the throw turns the hips through. The layer is `FSTANCE`, `FMOVES` and `tenderFight` in
+  `engine/08-characters.js`, and it runs only for her. When each strike lands is unchanged.

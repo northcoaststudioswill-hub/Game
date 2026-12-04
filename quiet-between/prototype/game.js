@@ -940,7 +940,7 @@ if (TG) { harbor.position.set(260, -520, -620); }
 //   lFore/rFore: x<0 bends the forearm forward. lLeg/rLeg x<0 thigh forward; lKnee/rKnee x>0 bends.
 //   spine [x,y,z]: x>0 leans forward, y>0 brings right shoulder forward. head likewise. crouch: metres.
 const ZERO = () => ({ lArm: [0, 0, 0], rArm: [0, 0, 0], lFore: [0, 0, 0], rFore: [0, 0, 0], lLeg: [0, 0, 0], rLeg: [0, 0, 0], lKnee: [0, 0, 0], rKnee: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], crouch: 0,
-  chest: [0, 0, 0], neck: [0, 0, 0], lClav: [0, 0, 0], rClav: [0, 0, 0], lWrist: [0, 0, 0], rWrist: [0, 0, 0], lAnkle: [0, 0, 0], rAnkle: [0, 0, 0], lToe: [0, 0, 0], rToe: [0, 0, 0], lGrip: [.35, .1, .4], rGrip: [.35, .1, .4] });
+  chest: [0, 0, 0], neck: [0, 0, 0], lClav: [0, 0, 0], rClav: [0, 0, 0], lWrist: [0, 0, 0], rWrist: [0, 0, 0], lAnkle: [0, 0, 0], rAnkle: [0, 0, 0], lToe: [0, 0, 0], rToe: [0, 0, 0], lGrip: [.35, .1, .4], rGrip: [.35, .1, .4], hips: [0, 0, 0] });
 function blendPose(cur, tgt, k, dt) { const t = 1 - Math.exp(-k * dt); for (const key in tgt) { if (key === 'crouch') cur.crouch = lerp(cur.crouch, tgt.crouch, t); else for (let i = 0; i < 3; i++) cur[key][i] = lerp(cur[key][i], tgt[key][i], t); } }
 
 // feet that stay planted: the walk cycle advances by distance covered, at the stride the leg swing produces
@@ -1138,7 +1138,77 @@ const _grimeCol = new THREE.Color(0x5c4a26);
 // ---- the rest of the skeleton, worked out from the big joints: hands that make fists and open to talk, wrists that
 // follow through, a chest that breathes and counter-turns against the hips, collarbones that lift with the arms,
 // ankles that keep the feet under her and roll through a step, toes that push off
-function poseFor(s) { return poseDetail(poseBase(s), s); }
+function poseFor(s) { const own = s.tender && FMOVES[s.state], p = poseDetail(poseBase(own ? { ...s, state: 'idle', speed: 0 } : s), s); return s.tender ? tenderFight(p, s) : p; }
+// ---- Tender fights like someone who was taught: a bladed stance (left side forward, hips turned away), fists at the jaw,
+// chin down, weight on the balls of her feet. Every strike starts from there and goes back there, and the hips drive it:
+// they turn through a cross, through the heavy, through the throw. Only she uses this; everyone else keeps the plain guard.
+// The out-stroke is blow() (a small wind-back, a snap to contact, a beat held); after the beat she recovers to the stance.
+const FSTANCE = { hips: -.42, spine: [.12, .2, 0], head: [.14, .26, 0], lArm: [-1.0, 0, .02], lFore: -1.94, rArm: [-.76, 0, -.12], rFore: -2.18,
+  lLeg: [-.24, 0, .1], rLeg: [.22, 0, -.12], lKnee: .32, rKnee: .38, crouch: .09 };
+const fmix = (a, b, t) => a + (b - a) * t;
+function fStance(p, s, amt) { const F = FSTANCE, t = s.t || 0, bob = Math.sin(t * 4.6) * .012;
+  p.hips[1] = F.hips * amt; p.spine[0] = fmix(p.spine[0], F.spine[0], amt); p.spine[1] = fmix(p.spine[1], F.spine[1], amt);
+  p.head[0] = fmix(p.head[0], F.head[0], amt); p.head[1] = fmix(p.head[1], F.head[1], amt);
+  for (const k of ['lArm', 'rArm']) for (let i = 0; i < 3; i++) p[k][i] = fmix(p[k][i], F[k][i], amt);
+  p.lFore[0] = fmix(p.lFore[0], F.lFore, amt); p.rFore[0] = fmix(p.rFore[0], F.rFore, amt); }
+// a strike's shape at e (-.22 wound back, 0 stance, 1 contact); pieces it doesn't name stay in the stance
+const FMOVES = {
+  jab: (p, e) => { p.hips[1] = -.42 - .14 * e; p.spine[1] = .2 - .4 * e; p.spine[0] = .12 + .08 * e; p.head[1] = .26 + .3 * e; p.head[0] = .18;
+    p.lArm = [-.98 - .6 * e, 0, .02 - .06 * e]; p.lFore[0] = -2.02 + 1.97 * e; p.lClav[2] = .12 * Math.max(0, e); // the lead shoulder comes up to cover her chin
+    p.rArm = [-.86, 0, -.06]; p.rFore[0] = -2.4; p.lLeg[0] = -.24 - .16 * e; p.lKnee[0] = .32 + .08 * e; p.crouch = .09 + .03 * e; },
+  cross: (p, e) => { p.hips[1] = -.42 + .7 * e; p.spine[1] = .2 + .22 * e; p.spine[0] = .12 + .14 * e; p.head[1] = .26 - .62 * e; p.head[0] = .18;
+    p.rArm = [-.82 - .74 * e, 0, -.1 + .16 * e]; p.rFore[0] = -2.32 + 2.27 * e; p.rClav[2] = -.12 * Math.max(0, e);
+    p.lArm = [-1.02, 0, .1]; p.lFore[0] = -2.35; // the lead hand comes home to her face
+    p.rLeg[0] = .22 - .1 * e; p.rKnee[0] = .38 + .14 * e; p.lKnee[0] = .32 + .1 * e; p.crouch = .09 + .05 * e; p.rHeel = Math.max(0, e); },
+  knee: (p, e) => { const g = Math.max(0, e); p.hips[1] = -.42 + .42 * g; p.hips[0] = -.22 * g; p.spine[0] = .12 + .1 * g; p.spine[1] = .2 * (1 - g); p.head[0] = .2; p.head[1] = .26 * (1 - g);
+    // both hands reach for the back of his head, then haul it down onto the knee
+    const reach = e < 0 ? 1 : 1 - g; p.lArm = [-1.15 - .5 * reach + .1 * g, 0, -.05]; p.rArm = [-1.15 - .5 * reach + .1 * g, 0, .05]; p.lFore[0] = -1.05 - .5 * g; p.rFore[0] = -1.05 - .5 * g;
+    p.rLeg = [.22 - 1.95 * g, 0, -.02]; p.rKnee[0] = .38 + 1.75 * g; p.lLeg[0] = -.24 + .2 * g; p.lKnee[0] = .32 - .22 * g; p.crouch = .09 - .07 * g; p.lHeel = g; p.rPoint = g; },
+  shove: (p, e) => { const g = Math.max(0, e); p.hips[1] = -.42 + .42 * g; p.spine[0] = .12 + .26 * g; p.spine[1] = .2 * (1 - g); p.head[1] = .26 * (1 - g); p.head[0] = .1;
+    for (const [A, F, z] of [['lArm', 'lFore', .06], ['rArm', 'rFore', -.06]]) { p[A] = [-.95 - .55 * e, 0, z]; p[F][0] = -2.1 + 2 * g; }
+    p.lLeg[0] = -.24 - .32 * g; p.lKnee[0] = .32 + .2 * g; p.rLeg[0] = .22 + .24 * g; p.rKnee[0] = .2; p.crouch = .09 + .07 * g; p.rHeel = g; },
+  throw: (p, e) => { p.hips[1] = -.42 + 1.3 * e; p.spine[1] = .2 + .3 * e; p.spine[0] = .16 + .14 * Math.max(0, e); p.head[1] = .26 - .9 * e; p.head[0] = .1;
+    p.lArm = [-1.35 + .65 * e, 0, .12 + .3 * e]; p.lFore[0] = -.9 - .9 * e; // the lead hand hauls him in to her hip
+    p.rArm = [-1.3 - .2 * e, 0, -.15 + .65 * e]; p.rFore[0] = -.7 + .5 * e; // the rear arm drives him across her
+    p.lLeg[0] = -.24 + .1 * e; p.rLeg[0] = .22 - .38 * e; p.lKnee[0] = .45; p.rKnee[0] = .45 + .1 * e; p.crouch = .13 + .06 * e; p.rHeel = Math.max(0, e); },
+  counter: (p, e) => { const g = Math.max(0, e); p.hips[1] = -.42 + .5 * e; p.spine[2] = -.18; p.head[2] = .14; p.spine[1] = -.1 + .55 * e; p.spine[0] = .2; p.head[1] = .2 - .5 * e; // slipped off the line
+    p.lArm = [-1.35, 0, .32]; p.lFore[0] = -1.55; // the lead forearm out, turning his arm away
+    p.rArm = [-.6 - .9 * e, 0, -.08 + .1 * e]; p.rFore[0] = -1.8 + 1.45 * e; // and the rear hand comes up the middle
+    p.lLeg[0] = -.2; p.rLeg[0] = .3; p.lKnee[0] = .5; p.rKnee[0] = .45; p.crouch = .17 + .03 * g; p.rHeel = g; },
+  charging: (p, e, s) => { const w = Math.sin((s.t || 0) * 30) * .025; // loaded: turned away over the back foot, the rear fist cocked by her ear
+    p.hips[1] = -.72; p.spine = [.04, -.32, .08]; p.head = [.12, .78, 0]; p.rArm = [-.55 + w, 0, -1.2]; p.rFore[0] = -2.05; p.lArm = [-1.25 - w, 0, .16]; p.lFore[0] = -1.3;
+    if (!s.moving) { p.lLeg[0] = -.32; p.rLeg[0] = .3; p.lKnee[0] = .22; p.rKnee[0] = .6; } p.crouch = .16; },
+  heavy: (p, e) => { const g = Math.max(0, e), u = e < 0 ? -e / .22 : 0; // from loaded, over the top and through: the hips, then the shoulder, then the fist
+    p.hips[1] = -.72 - .12 * u + .98 * g; p.spine = [.04 + .36 * g, -.32 - .1 * u + .62 * g, .08 - .2 * g]; p.head = [.12 + .1 * g, .78 + .1 * u - 1.1 * g, 0];
+    p.rArm = [-.55 - 1.45 * g, 0, -1.2 - .15 * u + 1.3 * g]; p.rFore[0] = -2.05 + 1.92 * g; p.rClav[2] = -.18 * g;
+    p.lArm = [-1.25 + .3 * g, 0, .16]; p.lFore[0] = -1.3 - .95 * g;
+    p.lLeg[0] = -.32 - .3 * g; p.lKnee[0] = .22 + .38 * g; p.rLeg[0] = .3 - .12 * g; p.rKnee[0] = .6 - .1 * g; p.crouch = .16 + .08 * g; p.rHeel = g; },
+  takedown: (p, e) => { const g = Math.max(0, e); // a level change and a shot: low, in on the lead knee, arms round his middle
+    p.hips[1] = -.42 + .42 * g; p.spine = [.12 + .63 * g, .2 * (1 - g), 0]; p.head = [.14 - .5 * g, .26 * (1 - g), 0];
+    p.lArm = [-1.0 + .2 * g, 0, .02 - .3 * g]; p.rArm = [-.76 - .04 * g, 0, -.12 + .4 * g]; p.lFore[0] = -2.02 + 1.12 * g; p.rFore[0] = -2.32 + 1.42 * g;
+    p.lLeg[0] = -.24 - .8 * g; p.lKnee[0] = .32 + 1.1 * g; p.rLeg[0] = .22 + .38 * g; p.rKnee[0] = .38 + .22 * g; p.crouch = .09 + .3 * g; p.rHeel = g; },
+};
+FMOVES.grapple = FMOVES.shove;
+const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, throw: .44, counter: .24, heavy: .36, takedown: .48 };
+function tenderFight(p, s) { const st = s.state, k = s.k || 0, sp = clamp((s.speed || 0) / 5, 0, 1), fight = !!(s.guard || FMOVES[st]);
+  if (!fight || ['dodge', 'hit', 'down', 'getup', 'ragdoll', 'vault', 'skid', 'pant', 'use', 'talk', 'float', 'brace'].includes(st)) return p;
+  const still = 1 - clamp(sp * 2.5, 0, 1); // the blade is a standing thing: on the move it mostly squares up, so the legs don't crab
+  fStance(p, s, 1); p.hips[1] *= .3 + .7 * still;
+  if (still > .5 || FMOVES[st]) { const F = FSTANCE, b = Math.sin((s.t || 0) * 4.6); p.lLeg[0] = F.lLeg[0]; p.rLeg[0] = F.rLeg[0]; p.lLeg[2] = F.lLeg[2]; p.rLeg[2] = F.rLeg[2];
+    p.lKnee[0] = F.lKnee + b * .02; p.rKnee[0] = F.rKnee - b * .02; p.crouch = F.crouch + Math.abs(b) * .012; }
+  const M = FMOVES[st]; if (M) { s.moving = sp > .1; const c = FCONTACT[st] || .35;
+    if (st === 'charging') M(p, 0, s);
+    else { const e = blow(Math.min(k, c + .1), c), base = JSON.parse(JSON.stringify(p)); M(p, e, s);
+      if (k > c + .1) { const r = (k - c - .1) / (1 - c - .1), q = r * r * (3 - 2 * r), hit = JSON.parse(JSON.stringify(p)); // after the beat, home to the stance
+        for (const key in base) { if (key === 'crouch') p.crouch = fmix(hit.crouch, base.crouch, q); else if (Array.isArray(base[key])) for (let i = 0; i < 3; i++) p[key][i] = fmix(hit[key][i], base[key][i], q); }
+        for (const h of ['lHeel', 'rHeel', 'rPoint']) if (p[h]) p[h] *= 1 - q; } } }
+  // feet: keep the soles level under the new leg angles; a heel that comes up rolls onto the ball of the foot
+  for (const [L, K, A, T, H] of [['lLeg', 'lKnee', 'lAnkle', 'lToe', 'lHeel'], ['rLeg', 'rKnee', 'rAnkle', 'rToe', 'rHeel']]) { const flat = -(p[L][0] + p[K][0]) * .85, hl = p[H] || 0;
+    p[A] = [flat + .55 * hl, 0, -p[L][2] * .6]; p[T] = [Math.max(0, -flat) * .4 + .5 * hl, 0, 0]; }
+  if (p.rPoint) { p.rAnkle[0] = .55 * p.rPoint + p.rAnkle[0] * (1 - p.rPoint); p.rToe[0] = 0; }
+  // the chest follows the spine's turn, the neck carries some of the head's
+  p.chest[1] = p.spine[1] * .3; p.neck = [p.head[0] * .35, p.head[1] * .35, p.head[2] * .3];
+  delete p.lHeel; delete p.rHeel; delete p.rPoint; return p; }
 function poseDetail(p, s) {
   const st = s.state, ph = s.phase || 0, sp = s.speed || 0, t = s.t || 0, run = Math.min(1, sp / 4), moving = sp > .2 && (st === 'idle' || st === 'run');
   const fist = ['jab', 'cross', 'heavy', 'charging', 'takedown', 'counter', 'strike', 'windup', 'brace', 'knee'].includes(st) || s.guard;
@@ -2208,7 +2278,7 @@ function figHumanoid(o, kind) {
   root.scale.setScalar(SC); scene.add(root); caster(root);
   if (lite) { for (const m of handMeshes) m.castShadow = false; for (const c of animeParts) c.traverse(m => { if (m.isMesh && (m.geometry.type === 'ConeGeometry' || m.userData.small)) m.castShadow = false; }); } // a crowd's fingers and loose locks don't need shadows of their own sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
-  const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1] }, cur = ZERO();
+  const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1], hips }, cur = ZERO();
   const H_ = {
     bare: false, anime: AN, fig: style, cls: o.cls, faceMat: faceM, hairMat: null,
     reg, visGeo: () => new THREE.SphereGeometry(.155, 24, 10, -1.0, 2.0, 1.22, .42).rotateY(Math.PI / 2), root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: SC,
@@ -4903,7 +4973,7 @@ function updatePlayer(dt) {
   // pose
   const guard = inCombat;
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
-  const tgt = poseFor({ state: st, t: G.t, phase: p.phase, speed: free ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
+  const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
   if (p.sprinting) { tgt.spine[0] += .22 * clamp(p.sprintT / 2, 0, 1); tgt.lArm[0] *= 1.4; tgt.rArm[0] *= 1.4; tgt.lKnee[0] *= 1.3; tgt.rKnee[0] *= 1.3; }
   const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
   tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns

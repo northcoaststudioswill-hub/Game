@@ -178,7 +178,7 @@ function updatePlayer(dt) {
   // pose
   const guard = inCombat;
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
-  const tgt = poseFor({ state: st, t: G.t, phase: p.phase, speed: free ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
+  const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0 });
   if (p.sprinting) { tgt.spine[0] += .22 * clamp(p.sprintT / 2, 0, 1); tgt.lArm[0] *= 1.4; tgt.rArm[0] *= 1.4; tgt.lKnee[0] *= 1.3; tgt.rKnee[0] *= 1.3; }
   const turn = angDiff(p.lastYaw === undefined ? p.yaw : p.lastYaw, p.yaw) / Math.max(dt, 1e-3); p.lastYaw = p.yaw;
   tgt.spine[2] += clamp(turn * .05 * clamp(p.speed / 5, 0, 1), -.3, .3); // lean into turns
