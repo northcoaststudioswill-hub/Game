@@ -67,7 +67,7 @@ function ribbon(){const R2=S.rt;R2.rib=1;const [tx,tz]=TH;
   sh(hp?'ERIN':'WILL',hp?"I helped with the brush. I didn't expect to get emotional about brush.":"I knocked in four stakes. They're the best four stakes I've ever done."),
   sh(hp?'WILL':'ERIN',hp?"Don't say it, Erin. You're proud. You're allowed to be proud of brush.":"I'll be proud of this for a while. And then I'll want to hike it every weekend."),
   sh('MARCUS',"That's a TRAIL, bro. I'm gonna run it. At speed. With a dog. Wait. A DOG GOT THERE FIRST.",{run:1,cheer:1}),
-  {cap:['RANGER',"Louie. Louie, that was fast. That's a hero's first lap. Scout, you're next. ...Scout. Next. ...Scout, I said next."],sc:'out',env:'gold',cam:t=>[tx+5,1.5,tz-3,tx+3.5,.7,tz-1,46],stage:stage({who:'RANGER',cut:1,cheer:1,run:1})}],
+  {cap:['RANGER',"Louie. Louie, that was fast. That's a hero's first lap. River, you're next. ...River. Next. ...River, I said next."],sc:'out',env:'gold',cam:t=>[tx+5,1.5,tz-3,tx+3.5,.7,tz-1,46],stage:stage({who:'RANGER',cut:1,cheer:1,run:1})}],
   ()=>{R2.st=5;S.shek+=40;give('pack');addHeart('RANGER',2);addHeart('MARCUS',1);addHeart('SAV',1);addHeart('MAMA',1);addHeart('BIBI',1);addHeart('ERIN',1);S.stats.trailOpen=1;toast("THE TRAIL IS OPEN. +₪40, A CARD PACK. HIKE IT FROM THE TRAILHEAD SIGN.");
    (S.postcards||(S.postcards=[])).push({k:'trail',n:"RANGER'S TRAIL",t:'Opened. The ribbon is in a drawer somewhere.',d:S.day})})}
 /* ---- trail menu and hikes ---- */
@@ -95,7 +95,7 @@ const HK={
   [['RANGER',"People ask why I like the trail. It's honest. Takes you from here to there. No notes. No comments. Just there."],['WILL',"I think I need that."],['RANGER',"I know. That's why I asked you."]]],
   ERIN:[[['RANGER',"You walk like someone who writes things down."],['ERIN',"I do. I wrote down the bench. And the wind."],['RANGER',"Put that in. 'Wind: present. Ranger: also present.'"]],
   [['RANGER',"You and your mom ought to bring Mom out here. Saturday. Thermos. Books."],['ERIN',"She'd love it. She'd also correct your trail map. Lovingly."],['RANGER',"I look forward to the notes."]]]}};
-const FINDS=[['A feather.','seed'],['A smooth rock shaped like a sprout.','berry'],['A forgotten sandwich. (Gone before you notice. Louie.)',null],['A coin under the bench.','shek'],['A paw print that is not Louie\'s. Not Scout\'s.',null],['A tiny wildflower on the trail, trying its best.','seed']];
+const FINDS=[['A feather.','seed'],['A smooth rock shaped like a sprout.','berry'],['A forgotten sandwich. (Gone before you notice. Louie.)',null],['A coin under the bench.','shek'],['A paw print that is not Louie\'s. Not River\'s.',null],['A tiny wildflower on the trail, trying its best.','seed']];
 function hike(kind){const R2=S.rt;if(S.talked.rtHike){say(null,'You already hiked today. The trail will keep.');return}
  S.talked.rtHike=1;R2.hikes=(R2.hikes||0)+1;S.stats.hikes=(S.stats.hikes||0)+1;
  const me=rtP(),pool=kind==='partner'&&coop?HK.partner.WILL.concat(HK.partner.ERIN):HK[kind][me],S1=bagPick('hk'+kind+me,pool);

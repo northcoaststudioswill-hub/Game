@@ -5147,7 +5147,7 @@ const scratch0=scratch;scratch=function(){if(S.lucky===S.day&&Math.random()<.5){
 ACH.push(['SPROUT GARDEN','Bring home one of every kind of sprout',()=>Object.keys(S.gsprouts||{}).length>=6,30]);
 /* =====================================================================
    RANGER, A NORMAL GUY. Goes to work every morning, home by five, a fire
-   after dark. He has one dog, Scout, who came through the portal with him,
+   after dark. He has one dog, River, who came through the portal with him,
    and he's glad. Talk to him and he drops advice. He's not a tutorial guy;
    his little scenes just happen to teach you how things work here, the way
    a neighbor would mention it over the fence.
@@ -5158,18 +5158,18 @@ ACH.push(['SPROUT GARDEN','Bring home one of every kind of sprout',()=>Object.ke
 const weekend=d=>d%7===6||d%7===0;
 SCHED.RANGER=(h,d)=>{if(h<7)return['in:ranger',9.7,1.3];if(weekend(d))return h<10?['out',-22,-3.4]:h<16?['out',31,-8]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3];
  return h<8.6?['out',-22.4,-3.6]:h<17.2?null:h<17.8?['out',-22.4,-3.6]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3]};
-Object.assign(LINES.RANGER,{m:["Off to work. Same as every day. Scout, stay. ...Scout, I said stay.","Morning. Coffee in the truck. Back by five.","Work. Eight to five. It's boring. I love it.","Scout walked me to the end of the street again. He does that."],
- d:["Weekend. No work. I'm going to sit in that meadow and do nothing on purpose.","Scout found a stick. He's very proud. Let him have this.","Nice day. Don't waste it on chores. Or do. Up to you."],
- e:["Home. Long day. Fire's going in a bit.","Scout came through the portal with me. Didn't have to. Glad he did.","Work was fine. Work's always fine. That's the point of it."],
- n:["Stars are out. Good night to sit by a fire and not think about anything.","Scout's asleep on my boots. I'm not moving till he does."],
- c:["...You're staring at the fire like it owes you money.","Drink some water. Sit down. Scout will supervise."]});
+Object.assign(LINES.RANGER,{m:["Off to work. Same as every day. River, stay. ...River, I said stay.","Morning. Coffee in the truck. Back by five.","Work. Eight to five. It's boring. I love it.","River walked me to the end of the street again. He does that."],
+ d:["Weekend. No work. I'm going to sit in that meadow and do nothing on purpose.","River found a stick. He's very proud. Let him have this.","Nice day. Don't waste it on chores. Or do. Up to you."],
+ e:["Home. Long day. Fire's going in a bit.","River came through the portal with me. Didn't have to. Glad he did.","Work was fine. Work's always fine. That's the point of it."],
+ n:["Stars are out. Good night to sit by a fire and not think about anything.","River's asleep on my boots. I'm not moving till he does."],
+ c:["...You're staring at the fire like it owes you money.","Drink some water. Sit down. River will supervise."]});
 MEET.RANGER={sub:'WORKS 8 TO 5. HAS A DOG. GIVES ADVICE.',mem:"The slopverse? ...Yeah. I was there. Out past the melting trees. Don't talk about it much. I grabbed the last sprout and held on.",
- want:["Normal, for me: work. Home by five. A fire after dark.","And Scout. My dog. He came through the portal with me. Didn't have to. I'm real glad he did."],end:"If you ever need to know how something works around here, just ask. I've been here a week longer than you."};
-/* Scout, always somewhere near Ranger */
-const SCOUT={col:'#6a5a48',col2:'#d8c8b0',band:'#3a8a3a',s:1.05};
-on('drawActors',sc=>{const n=npc.RANGER;if(!n||n.sc!==sc||asleep('RANGER',hour()))return;const a=(n.ang||0)+2.2,x=(n.seat?n.seat[0]:n.x)+Math.sin(a)*.9,z=(n.seat?n.seat[1]:n.z)+Math.cos(a)*.9;c3Dog(x,z,n.ang||0,Object.assign({},SCOUT,{walk:n.mv?n.walk:0,sit:!n.mv,up:.2,y:sc==='out'?undefined:0}))});
-on('objsOut',out=>{const n=npc.RANGER;if(n&&n.sc==='out'&&!travelling(n)){const a=(n.ang||0)+2.2;out.push({k:'scout',x:n.x+Math.sin(a)*.9,z:n.z+Math.cos(a)*.9,r:.9,label:'PET SCOUT'})}});
-on('use',o=>{if(o.k!=='scout')return false;SFX.heart();S.stats.scout=(S.stats.scout||0)+1;if(!S.talked.scout){S.talked.scout=1;addHeart('RANGER',1)}say(null,pick(["Scout leans his whole weight on your leg. That's a hug, in dog.","Scout sniffs you. He can smell Louie. He forgives you.","Scout rolls over. Ranger says he never does that for anyone. He does it for everyone."]));return true});
+ want:["Normal, for me: work. Home by five. A fire after dark.","And River. My dog. He came through the portal with me. Didn't have to. I'm real glad he did."],end:"If you ever need to know how something works around here, just ask. I've been here a week longer than you."};
+/* River, always somewhere near Ranger */
+const RIVER={col:'#6a5a48',col2:'#d8c8b0',band:'#3a8a3a',s:1.05};
+on('drawActors',sc=>{const n=npc.RANGER;if(!n||n.sc!==sc||asleep('RANGER',hour()))return;const a=(n.ang||0)+2.2,x=(n.seat?n.seat[0]:n.x)+Math.sin(a)*.9,z=(n.seat?n.seat[1]:n.z)+Math.cos(a)*.9;c3Dog(x,z,n.ang||0,Object.assign({},RIVER,{walk:n.mv?n.walk:0,sit:!n.mv,up:.2,y:sc==='out'?undefined:0}))});
+on('objsOut',out=>{const n=npc.RANGER;if(n&&n.sc==='out'&&!travelling(n)){const a=(n.ang||0)+2.2;out.push({k:'scout',x:n.x+Math.sin(a)*.9,z:n.z+Math.cos(a)*.9,r:.9,label:'PET RIVER'})}});
+on('use',o=>{if(o.k!=='scout')return false;SFX.heart();S.stats.scout=(S.stats.scout||0)+1;if(!S.talked.scout){S.talked.scout=1;addHeart('RANGER',1)}say(null,pick(["River leans his whole weight on your leg. That's a hug, in dog.","River sniffs you. He can smell Louie. He forgives you.","River rolls over. Ranger says he never does that for anyone. He does it for everyone."]));return true});
 /* Ranger's advice: little scenes, in his own words */
 const RADV=[
  ['normal',()=>!S.seen.rNormal,["You got a phone? Course you do. There's a thing on there, NORMAL. Shows what everybody's after.","I check it with my coffee. Saves me from guessing what people want. I'm bad at guessing."]],
@@ -5184,7 +5184,7 @@ const RADV=[
  ['bots',()=>!Object.keys(S.bots||{}).length,["Found a little robot behind my woodpile this morning. Beeped at me. Then it just... sat there.","Pretty sure there's more of 'em around. Ten, maybe. Don't know where they came from. Don't love that I don't know."]]];
 function rangerAdvice(){const L=RADV.filter(([k,ok])=>!(S.radv||{})[k]&&ok());if(!L.length)return false;const [k,,lines]=L[0];(S.radv||(S.radv={}))[k]=1;if(k==='normal')S.seen.rNormal=1;S.stats.advice=(S.stats.advice||0)+1;
  const n=npc.RANGER,x=n?(n.seat?n.seat[0]:n.x):P.x,z=n?(n.seat?n.seat[1]:n.z):P.z,sc=n?n.sc:P.scene,a=Math.atan2(P.x-x,P.z-z)+.9,cam=t=>[x+Math.sin(a)*2.6,1.5,z+Math.cos(a)*2.6,x,1.1,z,44];
- if(n&&!n.seat){n.ang=a;n.route=[];n.mv=0}cut=mkCut([{cap:['',pick(["Ranger leans on the fence like he's been waiting to mention something.","Ranger nods at you. Scout wags."])],sc,cam},...lines.map(s=>({cap:['RANGER',s],sc,cam})),{cap:['RANGER',pick(["Anyway. That's all I got.","Anyway. Scout says hi.","Anyway. Don't tell Marcus I'm helpful. He'll want a cut."])],sc,cam}]);return true;}
+ if(n&&!n.seat){n.ang=a;n.route=[];n.mv=0}cut=mkCut([{cap:['',pick(["Ranger leans on the fence like he's been waiting to mention something.","Ranger nods at you. River wags."])],sc,cam},...lines.map(s=>({cap:['RANGER',s],sc,cam})),{cap:['RANGER',pick(["Anyway. That's all I got.","Anyway. River says hi.","Anyway. Don't tell Marcus I'm helpful. He'll want a cut."])],sc,cam}]);return true;}
 const talkTo4=talkTo;talkTo=function(id){if(id==='RANGER'&&(S.met||{}).RANGER&&!asleep(id,hour())&&(!S.talked.radvToday||Math.random()<.35)){S.talked.radvToday=1;hook('talk',id);if(!S.talked[id]){S.talked[id]=1;addHeart(id,1)}if(rangerAdvice())return}talkTo4(id)};
 ACH.push(['GOOD NEIGHBOR ADVICE',"Hear 5 of Ranger's tips",()=>(S.stats.advice||0)>=5,15]);
 
@@ -5215,7 +5215,7 @@ const callTick0=callTick;callTick=function(){const m=npc.MARCUS;if(m&&S.callAt&&
    Karaoke night (Thursdays at the hangout): everyone does their signature
    song. Sav's banger, Marcus's Flow Pros jingle, Erin's power ballad,
    Derek's one note from the van, and then it's Will's turn.
-   Dog park day (Sundays at the meadow): all seven dogs plus Scout. Throw
+   Dog park day (Sundays at the meadow): all seven dogs plus River. Throw
    the ball; whoever gets it brings it back. Diesel never gets it.
    Ruby playdates on visit days: hide and seek, and "Louie is the bad guy."
    Mama: more of the roommate saga, Ruby updates, Ruby grabbing the phone,
@@ -5235,7 +5235,7 @@ function karaoke(){S.talked.karaoke=1;S.min+=120;S.stats.karaoke=(S.stats.karaok
   crowd.filter(c=>c!==who).forEach((id,i)=>c3Person(mx-1.8+i*.9,mz+2.8,Math.PI,Object.assign({},LOOK[id],{arm:Math.abs(Math.sin(t*3+i))*(o&&o.cheer?1.4:.3)})));c3Dog(mx+2,mz+3.2,Math.PI,{sit:1,up:.3,band:DOGS[0].band});for(let i=0;i<4;i++)c3Glow(mx-1.2+i*.8,2.4,mz-.8,.3,['#f85888','#f8e060','#60d8a8','#60b8f8'][i],.5)};
  const wide=t=>[mx+.6,3,mz+6.4,mx,1.2,mz,50],close=t=>[mx+1.3,1.5,mz+2.2,mx,1.6,mz,42],sh=(w,s,st,cam,track)=>({cap:[w,s],env:'night',cam:cam||wide,stage:st,track});
  cut=mkCut([sh('',"KARAOKE NIGHT at the hangout. One mic. A speaker Marcus swears is professional. The whole street on the grass.",stg(null)),
-  sh('SAV',"Alright. This is my banger. Not the slop version. The real one.",stg('SAV'),close,"SAV'S TAPE"),sh('',"Sav does 'Closing Costs' like it's a stadium. Ranger nods along. Scout howls on the chorus.",stg('SAV',{fast:1,cheer:1}),wide,"SAV'S TAPE"),
+  sh('SAV',"Alright. This is my banger. Not the slop version. The real one.",stg('SAV'),close,"SAV'S TAPE"),sh('',"Sav does 'Closing Costs' like it's a stadium. Ranger nods along. River howls on the chorus.",stg('SAV',{fast:1,cheer:1}),wide,"SAV'S TAPE"),
   sh('MARCUS',"This one's an original. Ladies and gentlemen. Flow Pros.",stg('MARCUS'),close,'FLOW PROS JINGLE'),sh('MARCUS',"🎵 FLOW PROS. WE SEND IT. FLOW PROS. WE MEND IT. FLOW PROS. YOUR PIPES ARE, A CRIME SCENE 🎵",stg('MARCUS',{fast:1}),close,'FLOW PROS JINGLE'),
   sh('ERIN',"Okay. Okay. Nobody look at me. Everybody look at me.",stg('ERIN'),close,"ERIN'S POWER BALLAD"),sh('',"Erin goes for the big note. She gets the big note. Marcus stands up. Marcus cries a little. He says it's allergies. It isn't.",stg('ERIN',{up:1,cheer:1}),wide,"ERIN'S POWER BALLAD"),
   {cap:['DEREK',"...One note."],env:'night',cam:t=>[VAN[0]+2.2,1.4,VAN[1]+4.4,VAN[0]-.8,1.3,VAN[1]+1,40],van:2,track:'VAN RADIO'},{cap:['',"Derek sings one note from the van door. He holds it for eleven seconds. The whole street can hear it. It's beautiful. He goes back inside."],env:'night',cam:t=>[VAN[0]+3.4,1.8,VAN[1]+6,VAN[0]-.6,1.1,VAN[1]+.6,44],van:2},
@@ -5250,19 +5250,19 @@ on('tick',dt=>{if(dogParkDay(S.day)&&hour()>=12.5&&!S.talked.dpChat){S.talked.dp
  DOGS.forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.leash||d.lost||(i===0&&(P.scene!=='out'||d.stay)))return;if(i===0&&Math.hypot(P.x-DPARK[0],P.z-DPARK[1])>9)return;d.dpark=1;d.scene='out';
   if(d.fetchT>0)return;const a=time*(.5+i*.07)+i*.9,r2=2.2+(i%3)*.9,tx=DPARK[0]+Math.cos(a)*r2,tz=DPARK[1]+Math.sin(a)*r2*.7,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);
   if(l>10){d.x=tx;d.z=tz}else if(l>.15){const s=Math.min(l,(dd.id==='diesel'?1.2:3.2)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}});});
-on('drawOut',near=>{if(!dogParkNow()||!near(DPARK[0],DPARK[1]))return;const n=npc.RANGER;if(n&&n.sc==='out')return;/* Scout is drawn with Ranger */});
+on('drawOut',near=>{if(!dogParkNow()||!near(DPARK[0],DPARK[1]))return;const n=npc.RANGER;if(n&&n.sc==='out')return;/* River is drawn with Ranger */});
 on('objsOut',out=>{if(dogParkNow())out.push({k:'dpball',x:DPARK[0],z:DPARK[1]+2.6,r:1.4,label:'THROW THE BALL'})});
 on('use',o=>{if(o.k!=='dpball')return false;dogParkFetch();return true});
 function dogParkFetch(){S.stats.dogpark=(S.stats.dogpark||0)+1;const r2=Math.random(),win=r2<.12?'diesel':r2<.45?'prince':pick(['biscuit','nova','cheech','peanut','louie','scout']),bx=DPARK[0]+R(-1,3),bz=DPARK[1]-3.2;
- const pack=[...DOGS.map(d=>({id:d.id,col:d.col,col2:d.col2,band:d.band,s:d.s})),{id:'scout',col:SCOUT.col,col2:SCOUT.col2,band:SCOUT.band,s:SCOUT.s}],spd={diesel:.25,cheech:.55,peanut:.8,prince:1,louie:.85,scout:.95,biscuit:.9,nova:.92};
+ const pack=[...DOGS.map(d=>({id:d.id,col:d.col,col2:d.col2,band:d.band,s:d.s})),{id:'scout',col:RIVER.col,col2:RIVER.col2,band:RIVER.band,s:RIVER.s}],spd={diesel:.25,cheech:.55,peanut:.8,prince:1,louie:.85,scout:.95,biscuit:.9,nova:.92};
  const st=t=>{c3Person(DPARK[0],DPARK[1]+2,Math.PI,Object.assign({},WILL_LOOK,{arm:t<.6?2.6-t*3:.2}));const k=t<.6?0:Math.min(1,(t-.6)/1.4);c3Push();c3T(lerp(DPARK[0],bx,k),.15+Math.sin(k*Math.PI)*3,lerp(DPARK[1]+1.6,bz,k));c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3);c3Pop();
   pack.forEach((d,i)=>{const kk=Math.min(1,Math.max(0,(t-.8)/2.2)*(d.id===win?1:spd[d.id]*.85)),x0=DPARK[0]-3+i*.8,z0=DPARK[1]+1;c3Dog(lerp(x0,bx+(i-4)*.2,kk),lerp(z0,bz+.3,kk),Math.atan2(bx-x0,bz-z0),{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:kk<1?t*1.6:0,sit:kk>=1&&d.id!==win})})};
- const cam=t=>[DPARK[0]+5,2.6,DPARK[1]+4,DPARK[0],.6,DPARK[1]-1,52],nm=win==='scout'?'SCOUT':DOGS.find(d=>d.id===win).name;
- cut=mkCut([{cap:['',"Dog park day. Seven dogs, plus Scout. You throw the ball. Eight dogs leave at once."],env:'day',cam,stage:st},
+ const cam=t=>[DPARK[0]+5,2.6,DPARK[1]+4,DPARK[0],.6,DPARK[1]-1,52],nm=win==='scout'?'RIVER':DOGS.find(d=>d.id===win).name;
+ cut=mkCut([{cap:['',"Dog park day. Seven dogs, plus River. You throw the ball. Eight dogs leave at once."],env:'day',cam,stage:st},
   {cap:['',win==='diesel'?"...DIESEL gets it. Diesel. Prince stopped. Prince let him have it. Prince will never speak of this.":nm+" gets it."+(win==='louie'?" Louie brings it back to you. Then lies on it.":win==='prince'?" Of course Prince gets it. Prince always gets it. Diesel arrives a minute later, proud of the effort.":" Diesel is still on his way. He'll get there.")],env:'day',cam:t=>[bx+2.6,1.4,bz+2.6,bx,.4,bz,44],stage:t=>st(t+3)},
-  {cap:[pick(['MARCUS','RANGER']),win==='diesel'?"BRO. DIESEL. DIESEL GOT IT. I'm calling everybody.":pick(["Again. Throw it again. They're not even tired.","Scout and Louie are inseparable now. Look at 'em.","Best day of the week. Every week."])],env:'day',cam,stage:t=>st(t+4)}],()=>{for(const d of dogs)if(d.id===win||Math.random()<.4)bumpDog(d,1);addHeart('MARCUS',1);addHeart('RANGER',1);if(win==='diesel')toast('DIESEL GOT THE BALL. HISTORY.')});}
-/* Louie and Scout are best friends now */
-on('tick',()=>{if(!dogParkNow())return;const L=dogs[0],n=npc.RANGER;if(L.scene==='out'&&n&&n.sc==='out'&&Math.hypot(L.x-n.x,L.z-n.z)<3&&!L.say&&Math.random()<.004)L.say={s:'*plays with Scout*',t:2}});
+  {cap:[pick(['MARCUS','RANGER']),win==='diesel'?"BRO. DIESEL. DIESEL GOT IT. I'm calling everybody.":pick(["Again. Throw it again. They're not even tired.","River and Louie are inseparable now. Look at 'em.","Best day of the week. Every week."])],env:'day',cam,stage:t=>st(t+4)}],()=>{for(const d of dogs)if(d.id===win||Math.random()<.4)bumpDog(d,1);addHeart('MARCUS',1);addHeart('RANGER',1);if(win==='diesel')toast('DIESEL GOT THE BALL. HISTORY.')});}
+/* Louie and River are best friends now */
+on('tick',()=>{if(!dogParkNow())return;const L=dogs[0],n=npc.RANGER;if(L.scene==='out'&&n&&n.sc==='out'&&Math.hypot(L.x-n.x,L.z-n.z)<3&&!L.say&&Math.random()<.004)L.say={s:'*plays with River*',t:2}});
 /* ---------- Ruby playdates ---------- */
 const HIDES=[['in:home',3.9,4.6,'behind the couch'],['in:home',9.7,2.7,'next to the bed'],['in:home',1.5,.9,'behind the fridge'],['out',5.9,-17.9,'under the hammock'],['out',-2.5,-12,'behind the grow tent'],['out',6.3,-14.2,'by the shed']];
 on('talk',id=>{});
@@ -5372,7 +5372,7 @@ on('tick',()=>{const m=S.stats.mows||0;if(m!==S._mowSeen){if(S._mowSeen!==undefi
 on('load',()=>{S._mowSeen=S.stats.mows||0;if(S.lastMowDay===undefined)S.lastMowDay=S.day});
 RADV.unshift(['mow',()=>(S.stats.mows||0)<1,["Grass grows. Once a week, you mow it. That's the deal with grass.","Mower's out back by your gate. Push it over every patch. Erin notices. Erin always notices."]]);
 addWant('RANGER','Mow your lawn once a week',()=>(S.stats.mows||0)>0&&S.day-(S.lastMowDay||0)<7,"THE MOWER'S OUT BACK, BY THE GATE");
-const talkTo7=talkTo;talkTo=function(id){if(id==='RANGER'&&(S.met||{}).RANGER&&!asleep(id,hour())&&S.day-(S.lastMowDay||0)>=7&&!S.talked.mowNag){S.talked.mowNag=1;hook('talk',id);say('RANGER',pick(["Lawn's getting long, Will. Once a week. That's the rule. Not my rule. The lawn's rule.","Scout got lost in your grass this morning. Found him. Mow it. Once a week."]));return}talkTo7(id)};
+const talkTo7=talkTo;talkTo=function(id){if(id==='RANGER'&&(S.met||{}).RANGER&&!asleep(id,hour())&&S.day-(S.lastMowDay||0)>=7&&!S.talked.mowNag){S.talked.mowNag=1;hook('talk',id);say('RANGER',pick(["Lawn's getting long, Will. Once a week. That's the rule. Not my rule. The lawn's rule.","River got lost in your grass this morning. Found him. Mow it. Once a week."]));return}talkTo7(id)};
 /* =====================================================================
    ERIN'S ANGLE. Erin is playable in single player (pick her for a save,
    or switch from the pause menu) as well as player 2. When you play as
@@ -5410,10 +5410,10 @@ on('tick',()=>{if(!heroErin()||!S.seen.opening||(S.met||{}).WILL||cut||modalOn()
 /* the crew, talking to Erin */
 const LINES_E={MARCUS:["Erin! I wasn't doing anything. I was supervising.","Erin. Real talk. Is Will a J? Blink twice.","Don't tell Will, but I parked on your tulips. A little. Like, one tire.","Erin, you're the only one on this street with a business mind. Lazy river. Thoughts? ...That's a no face."],
  SAV:["Erin. Your garden's the realest thing on this street. I'd list it.","You good? For real? ...You're always good. Respect.","My mom wants your pasta recipe. She's never met you. She's heard."],
- DEREK:["...Hi, Erin. Van's clean. I cleaned it. For no reason.","...Will said you'd roast me. Go ahead. I'm ready."],RANGER:["Erin. Saw a fox by your beds this morning. Scout chased it off. He'd like credit.","Your flowers out front are the first thing I see coming home. Nice."],
+ DEREK:["...Hi, Erin. Van's clean. I cleaned it. For no reason.","...Will said you'd roast me. Go ahead. I'm ready."],RANGER:["Erin. Saw a fox by your beds this morning. River chased it off. He'd like credit.","Your flowers out front are the first thing I see coming home. Nice."],
  MAMA:["Erin, sweetie. Is there coffee. Tell me there's coffee.","You're the only adult on this street. Besides me. And I'm barely one. Since four."],RUBY:["ERIN! Can I see the flowers. Can I EAT the flowers.","ERIN IS MY BEST FRIEND. Louie is second. Will is... a horse."],THORNBACK:["...The flower keeper. Hello. You smell like lavender and coffee. Good."]};
 const ROASTS={MARCUS:[["ERIN","Marcus. Babe. That shirt is a cry for help. I hear it. I'm not helping."],["MARCUS","...It's a business shirt. ...It's a cry for help."]],SAV:[["ERIN","Sav, you said 'hydrate' nine times today. I counted. HR counted."],["SAV","...Hydrate. Ten."]],
- DEREK:[["ERIN","Derek. When's the last time you moved the van more than forty feet."],["DEREK","...I plead the van."]],RANGER:[["ERIN","Ranger, you've worn that hat every day since we landed. Is it a hat or a personality."],["RANGER","...Both. Scout likes it."]]};
+ DEREK:[["ERIN","Derek. When's the last time you moved the van more than forty feet."],["DEREK","...I plead the van."]],RANGER:[["ERIN","Ranger, you've worn that hat every day since we landed. Is it a hat or a personality."],["RANGER","...Both. River likes it."]]};
 const talkTo8=talkTo;talkTo=function(id){const E=P&&P.who==='ERIN';if(E&&(S.met||{})[id]&&!asleep(id,hour())&&S.talked[id]){if(ROASTS[id]&&Math.random()<.25){hook('talk',id);const L=ROASTS[id];say(L[0][0],L[0][1]);talk.then=()=>{say(L[1][0],L[1][1])};S.stats.roasts=(S.stats.roasts||0)+1;return}
   if(LINES_E[id]&&Math.random()<.5){hook('talk',id);say(id,bagPick(id+'E',LINES_E[id]));return}}
  if(id==='WILL'&&!(S.met||{}).WILL&&heroErin()){(S.met||(S.met={})).WILL=1}talkTo8(id)};
@@ -5687,7 +5687,7 @@ const ISSUES=[
    {l:'SOFT AFTER MIDNIGHT',res:[['SAV',"Mood lighting. Respect."],['BIBI',"A dim Lantern. A compromise. I'm calling it centrist."]],fx:fxs(['SAV',1]),news:['LANTERN WILL DIM AT MIDNIGHT','Mayor calls the move "centrist." No one knows what that means.']},
    {l:'ONLY WHEN SOMEONE IS UP',res:[['RANGER',"...That's how I'd do it. Somebody's always up."],['MARCUS',"I'm always up. I'm the somebody."]],fx:fxs(['MARCUS',1]),news:['LANTERN: "ONLY WHEN SOMEONE IS UP"','Marcus declares himself "the somebody."']}]},
  {k:'dogs',t:'THE DOGS',open:["Fifth item. Dogs. Six of them. Plus Louie. Plus the one who's a bit of a mystery."],
-  deb:[['MARCUS',"My dogs are free spirits. They're my coworkers."],['RANGER',"Scout wears a leash. Scout's fine with it. Scout has opinions."],['ERIN',"Louie doesn't need a leash. He needs a lawyer."],['BIBI',"A leash is a metaphor. For me, a very short one."]],
+  deb:[['MARCUS',"My dogs are free spirits. They're my coworkers."],['RANGER',"River wears a leash. River's fine with it. River has opinions."],['ERIN',"Louie doesn't need a leash. He needs a lawyer."],['BIBI',"A leash is a metaphor. For me, a very short one."]],
   opts:[{l:'LEASHES ALWAYS',res:[['RANGER',"Fair. Predictable."],['MARCUS',"My dogs are staring at me. They're taking notes."]],fx:fxs(['RANGER',1],['MARCUS',-1]),news:['LEASH LAW PASSES','Marcus says his dogs "stared at him." Sources confirm.']},
    {l:'OFF-LEASH AT THE PARK',res:[['MARCUS',"YES. THE PARK. DOG PARK DAY. FOREVER."],['ERIN',"Reasonable. Fenced. Respectful."]],fx:fxs(['MARCUS',1],['ERIN',1]),news:['OFF-LEASH AT THE PARK, LEASHES OUT','A rare unanimous cheer. Several dogs also cheered.']},
    {l:'NO RULES',res:[['BIBI',"No rules! A free dog street. A bold vision."],['RANGER',"...That's chaos."],['MARCUS',"That's FREEDOM, bro."]],fx:fxs(['MARCUS',2],['RANGER',-1]),news:['NO DOG RULES. ANARCHY (SMALL)','Dogs observed "doing whatever." Residents "okay with it."']}]},
@@ -5777,7 +5777,7 @@ const showPlace0=showPlace;showPlace=function(){showPlace0();if(placeName==='HEA
    - A telescope at the plaza: eight constellations to find, alone, with
      Erin (blanket, Louie on her feet) or with Ranger (he names them).
    - Night-shift neighbors: after midnight Derek is still tinkering on the
-     van, Ranger does his rounds with Scout, and Marcus is out on
+     van, Ranger does his rounds with River, and Marcus is out on
      "a normal late-night thing" carrying nothing.
    ===================================================================== */
 const TEL=[LANTERN[0]+3.4,LANTERN[1]-2.6];
@@ -5798,15 +5798,15 @@ function starAlone(){S.min+=25;const c=findStar();if(!c){say(null,"You've found 
 function starsDone(){if(S.talked.starsDone||S.starsDone)return;S.starsDone=1;S.shek+=80;toast('ALL EIGHT CONSTELLATIONS FOUND. +₪80. THE LOADING SCREEN BLINKS AT YOU.')}
 const starStage=(o)=>t=>{const [x,z]=[TEL[0]-1.4,TEL[1]+1.8];c3Box(x-.9,0,z-.7,x+.9,.04,z+.7,'#c06048','#e88868');
  c3Person(x-.4,z,Math.PI/2,Object.assign({},WILL_LOOK,{y:.05,lie:1,eyes:'happy'}));c3Person(x+.4,z,Math.PI/2,Object.assign({},o.ranger?LOOK.RANGER:C3ERIN,{y:.05,lie:1,eyes:'happy',arm:o.t>1?.9:0}));
- if(o.ranger)c3Dog(x+1.2,z+.2,-1.2,{sit:1,band:SCOUT.band,col:SCOUT.col,col2:SCOUT.col2,s:SCOUT.s});c3Dog(x-1.2,z-.1,1.2,{sit:1,up:-.4,eyes:'sleepy',band:DOGS[0].band})};
+ if(o.ranger)c3Dog(x+1.2,z+.2,-1.2,{sit:1,band:RIVER.band,col:RIVER.col,col2:RIVER.col2,s:RIVER.s});c3Dog(x-1.2,z-.1,1.2,{sit:1,up:-.4,eyes:'sleepy',band:DOGS[0].band})};
 function starScene(who,lines,after){const x=TEL[0]-1.4,z=TEL[1]+1.8,sh=(w,s)=>({cap:[w,s],sc:'out',env:'night',night:1,cam:t=>[x+.2,.9,z-2.8+t*.03,x,.5,z+.1,52],stage:starStage({ranger:who==='RANGER',t:1})});cut=mkCut(lines.map(([w,s])=>sh(w,s)),after)}
 function starsErin(){S.talked.starsE=1;S.min+=60;const c=findStar();const L=[['',"Erin brings a blanket. A thermos. A second thermos, for Louie, who gets water in it. They lie down by the telescope."],['ERIN',pick(["Okay. Which one's the good one?","I read a book about this. I'm going to be wrong about all of it."])]];
  if(c)L.push(['ERIN',"Look. That one. "+c[0]+". See it?"],['',c[1]],['WILL',"I see it. ...I see it now."]);else L.push(['WILL',"We found them all, you know."],['ERIN',"I know. I'm just looking at the rest of them. For fun."]);
  L.push(['ERIN',pick(["It's weird. It looks like somebody put them there on purpose.","I like how small we are. It makes the pasta thing feel smaller."])],['',"Louie sleeps on Erin's feet. The stars do their thing. Nobody checks the time."]);
  starScene('ERIN',L,()=>{addHeart('ERIN',1);S.stats.starDates=(S.stats.starDates||0)+1;toast('STARGAZING WITH ERIN. +1 HEART.'+(c?' STARS FOUND: '+S.stars.length+' / '+CONS.length:''));if(c&&!starsLeft().length)starsDone()})}
-function starsRanger(){S.talked.starsR=1;S.min+=50;const c=findStar();const L=[['',"Ranger turns up with Scout and a flask of something warm. He doesn't say why. He doesn't have to."],['RANGER',pick(["Out here you get the whole sky. No walls. I like that.","You look up long enough, it starts to look back. In a friendly way."])]];
+function starsRanger(){S.talked.starsR=1;S.min+=50;const c=findStar();const L=[['',"Ranger turns up with River and a flask of something warm. He doesn't say why. He doesn't have to."],['RANGER',pick(["Out here you get the whole sky. No walls. I like that.","You look up long enough, it starts to look back. In a friendly way."])]];
  if(c)L.push(['RANGER',"There. "+c[0]+". Took me a month to see it. Then I couldn't unsee it."],['',c[1]]);else L.push(['RANGER',"Found them all, huh. Good. Now you can just look."]);
- L.push(['RANGER',pick(["I was in a lot of weird places before this one. The stars were the same in all of them. That was nice.","Don't tell Scout. He thinks the Dog constellation is named after him."])],['',"Scout looks up. Scout also looks very proud. He's just a dog. He's an excellent dog."]);
+ L.push(['RANGER',pick(["I was in a lot of weird places before this one. The stars were the same in all of them. That was nice.","Don't tell River. He thinks the Dog constellation is named after him."])],['',"River looks up. River also looks very proud. He's just a dog. He's an excellent dog."]);
  starScene('RANGER',L,()=>{addHeart('RANGER',1);toast('STARGAZING WITH RANGER. +1 HEART.'+(c?' STARS FOUND: '+S.stars.length+' / '+CONS.length:''));if(c&&!starsLeft().length)starsDone()})}
 /* ---------- the night shift ---------- */
 NIGHT.DEREK=h=>h<25.6;NIGHT.RANGER=h=>h<25.4;NIGHT.MARCUS=h=>h>=24.1&&h<25.2;
@@ -5815,7 +5815,7 @@ const SRn=SCHED.RANGER,SMn=SCHED.MARCUS;
 SCHED.RANGER=(h,d)=>h>=24&&h<25.4?PATROL[Math.floor((h-24)*2.6)%PATROL.length]:SRn(h,d);
 SCHED.MARCUS=(h,d)=>h>=24.1&&h<25.2?(h<24.6?['out',VAN[0]+3.2,VAN[1]+3.6]:['out',LANTERN[0]+4.4,LANTERN[1]-3.2]):SMn(h,d);
 const NLINES={DEREK:["...Can't sleep. The engine's humming. It's a good hum.","...I do my best work at two. It's quiet. The van talks to me.","...Don't tell Marcus I'm up. He'll want to be up too. Loudly.","...Come look. Under the hood. That's a pipe. Look at it. It's so clean."],
- RANGER:["Rounds. Somebody has to. Foxes don't check themselves.","Quiet tonight. Scout's got his ears up. He hears something. It's probably nothing.","Look up. See that one? The Dog. Don't tell Louie he's in the sky. It'll go to his head.","Couldn't sleep either. It's a good street. I like walking it when nobody's looking."],
+ RANGER:["Rounds. Somebody has to. Foxes don't check themselves.","Quiet tonight. River's got his ears up. He hears something. It's probably nothing.","Look up. See that one? The Dog. Don't tell Louie he's in the sky. It'll go to his head.","Couldn't sleep either. It's a good street. I like walking it when nobody's looking."],
  MARCUS:["Bro. Bro. Shh. I'm not doing anything. I'm doing a normal late-night thing.","I'm taking out the trash. ...I don't have a bag. It's a metaphor.","Don't tell Erin I'm out here. She'll write me up. She writes me up in her sleep.","I found a business idea at the bottom of the fridge. It's a pickle. ...It's just a pickle."]};
 const talkTo11=talkTo;talkTo=function(id){if(hour()>=24&&NLINES[id]&&NIGHT[id]&&NIGHT[id](hour())){hook('talk',id);say(id,bagPick('NL'+id,NLINES[id]));const nm=S.nightMet||(S.nightMet={});if(!nm[id]){nm[id]=1;addHeart(id,1);S.stats.nightTalks=(S.stats.nightTalks||0)+1;later(()=>toast('A NIGHT-SHIFT NEIGHBOR: '+id+'. +1 HEART. ('+Object.keys(nm).length+' / 3)'),500)}return}talkTo11(id)};
 ACH.push(['STAR CHARTS','Find all 8 constellations',()=>(S.stars||[]).length>=CONS.length,25],['BLANKET AND LOUIE','Stargaze with Erin 3 times',()=>(S.stats.starDates||0)>=3,15],['NIGHT SHIFT','Meet Derek, Ranger and Marcus after midnight',()=>Object.keys(S.nightMet||{}).length>=3,20]);
@@ -5867,7 +5867,7 @@ function duel(opp){const L=cardList(),mine=[];const hand=()=>L.filter(c=>cOwn(c.
   choose('PICK CARD '+(mine.length+1)+' OF 3',H.map(c=>({l:c.n,r:c.a+'/'+c.d,f:()=>{mine.push(c);if(mine.length>=3||hand().filter(q=>!mine.includes(q)).length===0)finish();else pickOne()}})))};
  const finish=()=>{S.talked.duels=(S.talked.duels||0)+1;const them=[];const pool=L.filter(c=>opp==='RUBY'?c.rar===1:opp==='LOUIE'||opp==='MARCUS'?true:c.rar<3);while(them.length<mine.length)them.push(pool[RI(0,pool.length-1)]);let w=0,l=0;const out=['You and '+opp+' lay it out. '+mine.length+' cards each. No take-backs.'];
   mine.forEach((c,i)=>{const t=them[i],pm=cPow(c,cFoil(c.k)>0&&Math.random()<.5),pt=cPow(t,Math.random()<.08);const win=pm>pt||(pm===pt&&Math.random()<.5);if(win)w++;else l++;out.push(c.n+' ('+Math.min(pm,99)+') vs '+t.n+' ('+Math.min(pt,99)+'): '+(c.k==='tHASBARA'?'HASBARA. IT SIMPLY WINS. ':'')+(win?'YOU WIN THE ROUND.':opp+' TAKES IT.'))});
-  const won=w>l,tie=w===l,rew=won?RI(8,16):tie?4:0,RX={MARCUS:[["BRO. I LOST. TO YOU. THIS IS A J MOVE. I LOVE IT.","Run it back. Run it back. I'll win the next one. I will."],["BRO. THE VAN BEATS EVERYTHING. I'M SURE OF IT. I'M TOTALLY SURE.","Ha! J! You got JAPED!"]],SAV:[["Good game. Hydrate.","I'd list that as a W. Charming."],["That was close. It was a vibe. You still lost.","GG. Drink some water."]],ERIN:[["Okay. Okay! You earned that. I'm filing it.","You play like a person who reads the rules. I respect that."],["I won. I'm sorry. I'm not sorry. I'm a little sorry.","Gentle loss. I'll write it up."]],RUBY:[["NO! MINE!","...Again. AGAIN."],["I WIN! I WIN! SIT DOWN!","...You can play again. If you want. If you're nice."]],RANGER:[["Good hand. Scout's impressed. Scout doesn't know the rules.","Fair play. Scout says: again."],["Not bad. Better luck. Scout's still proud of you.","Close. I'd bet you win next time."]],DEREK:[["...Good game.","...The van would have won."],["...I won. ...Thank you.","...It was close. It was a nice game."]],KP:[["Oh, you got me! You're so smart!","I'm not mad. I'm a little mad. I'll make cookies."],["Mama wins! Mama always wins at cards!","Practice. Practice and butter."]],BIBI:[["A fair loss. For the record, I demand a recount.","I accept the results. I'll be contesting them."],["I win. The people have spoken.","Next question."]],LOUIE:[["Louie sniffs your card. He barks once. It's a good bark. It means: again.","Louie sits on the card. That's a forfeit. It's also a concession speech."],["Louie wins. Louie did not play. Louie wins anyway.","Louie eats the card. A forfeit. A tasty one."]]};
+  const won=w>l,tie=w===l,rew=won?RI(8,16):tie?4:0,RX={MARCUS:[["BRO. I LOST. TO YOU. THIS IS A J MOVE. I LOVE IT.","Run it back. Run it back. I'll win the next one. I will."],["BRO. THE VAN BEATS EVERYTHING. I'M SURE OF IT. I'M TOTALLY SURE.","Ha! J! You got JAPED!"]],SAV:[["Good game. Hydrate.","I'd list that as a W. Charming."],["That was close. It was a vibe. You still lost.","GG. Drink some water."]],ERIN:[["Okay. Okay! You earned that. I'm filing it.","You play like a person who reads the rules. I respect that."],["I won. I'm sorry. I'm not sorry. I'm a little sorry.","Gentle loss. I'll write it up."]],RUBY:[["NO! MINE!","...Again. AGAIN."],["I WIN! I WIN! SIT DOWN!","...You can play again. If you want. If you're nice."]],RANGER:[["Good hand. River's impressed. River doesn't know the rules.","Fair play. River says: again."],["Not bad. Better luck. River's still proud of you.","Close. I'd bet you win next time."]],DEREK:[["...Good game.","...The van would have won."],["...I won. ...Thank you.","...It was close. It was a nice game."]],KP:[["Oh, you got me! You're so smart!","I'm not mad. I'm a little mad. I'll make cookies."],["Mama wins! Mama always wins at cards!","Practice. Practice and butter."]],BIBI:[["A fair loss. For the record, I demand a recount.","I accept the results. I'll be contesting them."],["I win. The people have spoken.","Next question."]],LOUIE:[["Louie sniffs your card. He barks once. It's a good bark. It means: again.","Louie sits on the card. That's a forfeit. It's also a concession speech."],["Louie wins. Louie did not play. Louie wins anyway.","Louie eats the card. A forfeit. A tasty one."]]};
   const R2=(RX[opp]||RX.LOUIE)[won?0:1];out.push(won?'YOU WIN '+w+' TO '+l+'. +₪'+rew+'.':tie?'A TIE. +₪'+rew+'.':'YOU LOSE '+w+' TO '+l+'.');out.push(opp+': "'+pick(R2)+'"');
   S.shek+=rew;S.stats.duels=(S.stats.duels||0)+1;if(won){S.stats.duelWins=(S.stats.duelWins||0)+1;if(opp!=='LOUIE'&&!S.talked['duel'+opp]){S.talked['duel'+opp]=1;addHeart(opp,1)}if(Math.random()<.35){const c=pick(L.filter(c=>c.rar===1));cardGet(c,false);out.push('THEY SLIDE YOU A CARD: '+c.n+'. (NEW CARD)')}}
   say(null,out)};
@@ -6163,7 +6163,7 @@ function ribbon(){const R2=S.rt;R2.rib=1;const [tx,tz]=TH;
   sh(hp?'ERIN':'WILL',hp?"I helped with the brush. I didn't expect to get emotional about brush.":"I knocked in four stakes. They're the best four stakes I've ever done."),
   sh(hp?'WILL':'ERIN',hp?"Don't say it, Erin. You're proud. You're allowed to be proud of brush.":"I'll be proud of this for a while. And then I'll want to hike it every weekend."),
   sh('MARCUS',"That's a TRAIL, bro. I'm gonna run it. At speed. With a dog. Wait. A DOG GOT THERE FIRST.",{run:1,cheer:1}),
-  {cap:['RANGER',"Louie. Louie, that was fast. That's a hero's first lap. Scout, you're next. ...Scout. Next. ...Scout, I said next."],sc:'out',env:'gold',cam:t=>[tx+5,1.5,tz-3,tx+3.5,.7,tz-1,46],stage:stage({who:'RANGER',cut:1,cheer:1,run:1})}],
+  {cap:['RANGER',"Louie. Louie, that was fast. That's a hero's first lap. River, you're next. ...River. Next. ...River, I said next."],sc:'out',env:'gold',cam:t=>[tx+5,1.5,tz-3,tx+3.5,.7,tz-1,46],stage:stage({who:'RANGER',cut:1,cheer:1,run:1})}],
   ()=>{R2.st=5;S.shek+=40;give('pack');addHeart('RANGER',2);addHeart('MARCUS',1);addHeart('SAV',1);addHeart('MAMA',1);addHeart('BIBI',1);addHeart('ERIN',1);S.stats.trailOpen=1;toast("THE TRAIL IS OPEN. +₪40, A CARD PACK. HIKE IT FROM THE TRAILHEAD SIGN.");
    (S.postcards||(S.postcards=[])).push({k:'trail',n:"RANGER'S TRAIL",t:'Opened. The ribbon is in a drawer somewhere.',d:S.day})})}
 /* ---- trail menu and hikes ---- */
@@ -6191,7 +6191,7 @@ const HK={
   [['RANGER',"People ask why I like the trail. It's honest. Takes you from here to there. No notes. No comments. Just there."],['WILL',"I think I need that."],['RANGER',"I know. That's why I asked you."]]],
   ERIN:[[['RANGER',"You walk like someone who writes things down."],['ERIN',"I do. I wrote down the bench. And the wind."],['RANGER',"Put that in. 'Wind: present. Ranger: also present.'"]],
   [['RANGER',"You and your mom ought to bring Mom out here. Saturday. Thermos. Books."],['ERIN',"She'd love it. She'd also correct your trail map. Lovingly."],['RANGER',"I look forward to the notes."]]]}};
-const FINDS=[['A feather.','seed'],['A smooth rock shaped like a sprout.','berry'],['A forgotten sandwich. (Gone before you notice. Louie.)',null],['A coin under the bench.','shek'],['A paw print that is not Louie\'s. Not Scout\'s.',null],['A tiny wildflower on the trail, trying its best.','seed']];
+const FINDS=[['A feather.','seed'],['A smooth rock shaped like a sprout.','berry'],['A forgotten sandwich. (Gone before you notice. Louie.)',null],['A coin under the bench.','shek'],['A paw print that is not Louie\'s. Not River\'s.',null],['A tiny wildflower on the trail, trying its best.','seed']];
 function hike(kind){const R2=S.rt;if(S.talked.rtHike){say(null,'You already hiked today. The trail will keep.');return}
  S.talked.rtHike=1;R2.hikes=(R2.hikes||0)+1;S.stats.hikes=(S.stats.hikes||0)+1;
  const me=rtP(),pool=kind==='partner'&&coop?HK.partner.WILL.concat(HK.partner.ERIN):HK[kind][me],S1=bagPick('hk'+kind+me,pool);
@@ -6288,7 +6288,7 @@ const SEC=[
   S:[['',"12:40 AM. Louie's bed is empty. A trail of small pawprints leads out the door and down the street. You put on shoes. You follow."],['',"He goes straight to Derek's van. He doesn't look back. He knows where he's going."],['DEREK',"Evening, Louie. Or morning. I never know with you."],{WILL:['WILL',"...He knows Derek's schedule. My dog has a schedule with Derek."],ERIN:['ERIN',"Hold on. He's sitting down. He sits like he has a reservation."]},['DEREK',"Half a sandwich. Same as last night. Same as the night before. Don't tell Will. He thinks you eat once a day."],{WILL:['WILL',"(Louie ate the sandwich in two bites. I noticed. I'm not saying anything.)"],ERIN:['ERIN',"(I'm writing 'Louie: not a one-meal dog' in my notes.)"]},['',"Louie trots off. Derek watches him go, like a man finishing a long shift. You decide to follow again tomorrow."]],
   rw:()=>{addHeart('DEREK',1)}},
  {n:'THE BENCH',T:[32.4,-12.8],from:[26,-6],env:'night',ex:(t,T)=>{c3Dog(T[0]+1,T[1]-.2,-1.57,{sit:1,band:'#4a9a40',eyes:t>2?'side':undefined});c3Person(T[0]+1.9,T[1]-.2,-1.57,Object.assign({},LOOK.RANGER,{sit:1}))},
-  S:[['',"Night two. The pawprints go the other way. Out to the meadow. The grass is wet. The stars are a little too even. Louie doesn't care."],['RANGER',"There he is. Scout, move over. Louie. Sit. Right there."],['',"Louie sits next to Scout. Both dogs face the same way. Ranger sits at the other end. Nobody says anything for a long time."],{WILL:['WILL',"They're not doing anything. They're just... being. Together. That's his night job?"],ERIN:['ERIN',"That's what I'd do if I could. Be quiet with someone and call it a shift."]},['RANGER',"Every night. Something about the stars. Louie looks up. Scout looks up. Neither of them has ever said what they see."],['RANGER',"...You two can come out of the bushes. I've known since the second dog yawn."],['',"You step out. It's awkward and also nice. The four of you look up for a while."]],
+  S:[['',"Night two. The pawprints go the other way. Out to the meadow. The grass is wet. The stars are a little too even. Louie doesn't care."],['RANGER',"There he is. River, move over. Louie. Sit. Right there."],['',"Louie sits next to River. Both dogs face the same way. Ranger sits at the other end. Nobody says anything for a long time."],{WILL:['WILL',"They're not doing anything. They're just... being. Together. That's his night job?"],ERIN:['ERIN',"That's what I'd do if I could. Be quiet with someone and call it a shift."]},['RANGER',"Every night. Something about the stars. Louie looks up. River looks up. Neither of them has ever said what they see."],['RANGER',"...You two can come out of the bushes. I've known since the second dog yawn."],['',"You step out. It's awkward and also nice. The four of you look up for a while."]],
   rw:()=>{addHeart('RANGER',1)}},
  {n:'THE PODIUM',T:[PODIUM[0]+.6,PODIUM[1]],from:[PODIUM[0]+6,PODIUM[1]+4],env:'night',ex:(t,T)=>{for(let i=0;i<5;i++)c3Box(T[0]+1.2+i*.5,0,T[1]-1.4,T[0]+1.6+i*.5,.45,T[1]-1,'#a87848','#d8a868');c3Person(OFF[0]+1.6,OFF[1]+1.6,Math.PI*.5,Object.assign({},LOOK.BIBI,{sit:0,arm:.2}));c3Glow(LANTERN[0],2.4,LANTERN[1],2.6+Math.sin(t*3)*.3,'#ffd070',.35)},
   S:[['',"Night three. Louie walks to the plaza. He climbs onto the podium step. He faces five empty chairs and a lantern."],['LOUIE',"WOOF. (Roll call.)"],{WILL:['WILL',"He's... giving a speech. To chairs. Oh my god. That's the Bowl Party."],ERIN:['ERIN',"He's campaigning. At night. For a crowd that's furniture. This is the most Louie thing I've ever seen."]},['LOUIE',"WOOF. WOOF WOOF. (A full bowl in every home.)"],['BIBI',"...Excellent cadence. Needs a rebuttal. I'll be back with a better chair."],['',"From behind the office, Bibi, in a robe, takes notes. He's also here every night. They've never spoken. It has been the best debate on the street."]],
@@ -6348,7 +6348,7 @@ function podium(done){const [px,pz]=[29.8,13.2];const stage=t=>{c3Box(px-.6,0,pz
   c3Dog(px,pz,-1.57,{y:.7,sit:1,band:DOGS[0].band,eyes:'happy'});const d2=DOGS[1]||DOGS[0],d3=DOGS[2]||DOGS[0];c3Dog(px-1.3,pz,-1.57,{y:.45,sit:1,band:d2.band,col:d2.col,col2:d2.col2});c3Dog(px+1.3,pz,-1.57,{y:.3,sit:1,band:d3.band,col:d3.col,col2:d3.col2});
   c3Box(px-.1,1.0,pz-.1,px+.1,1.2,pz+.1,'#f8c020','#fff0a0');for(const [id,dx,dz] of [['MARCUS',-2.6,-1.6],['RANGER',2.6,-1.6],['ERIN',-1.6,1.6],['WILL',1.6,1.6]])c3Person(px+dx,pz+dz,Math.atan2(-dx,-dz),Object.assign({},lookOf(id),{arm:Math.abs(Math.sin(t*4+dx))*1.2}))},
   cam=t=>[px+4,1.5,pz-.5+Math.sin(t*.5),px,.9,pz,48],sh=(w,s)=>({cap:[w,s],sc:'out',env:'gold',cam,stage});
- cut=mkCut([sh('',"First place goes to... LOUIE. Time: a very good number. Second: PRINCE, who was distracted by a leaf. Third: SCOUT, who took the course very seriously and was not fast."),sh('MARCUS',"BRO. LOUIE. You're a LEGEND. A tiny orange legend. I'm going to cry. In a manly way. Into my hat."),sh('RANGER',"Scout, you did fine. Don't look at Louie's ribbon. It's just a ribbon. ...It's a very good ribbon."),sh(heroErin()?'ERIN':'WILL',heroErin()?"I didn't think I'd ever be a dog-sport person. Now I'm a dog-sport person with a stopwatch.":"That's my dog. That's MY dog. On a podium. I'm so proud I could do a lap."),sh('LOUIE',"WOOF. (Thank you. I would like to thank the hoop.)")],()=>{addHeart('MARCUS',1);addHeart('RANGER',1);give('pack');done()})}
+ cut=mkCut([sh('',"First place goes to... LOUIE. Time: a very good number. Second: PRINCE, who was distracted by a leaf. Third: RIVER, who took the course very seriously and was not fast."),sh('MARCUS',"BRO. LOUIE. You're a LEGEND. A tiny orange legend. I'm going to cry. In a manly way. Into my hat."),sh('RANGER',"River, you did fine. Don't look at Louie's ribbon. It's just a ribbon. ...It's a very good ribbon."),sh(heroErin()?'ERIN':'WILL',heroErin()?"I didn't think I'd ever be a dog-sport person. Now I'm a dog-sport person with a stopwatch.":"That's my dog. That's MY dog. On a podium. I'm so proud I could do a lap."),sh('LOUIE',"WOOF. (Thank you. I would like to thank the hoop.)")],()=>{addHeart('MARCUS',1);addHeart('RANGER',1);give('pack');done()})}
 on('use',o=>{if(o.k==='agsign'){const A=agI(),O=[];if(S.agr&&S.agr.on)O.push({l:'CANCEL THE RUN',f:()=>{S.agr=null;toast('RUN CANCELED.')}});else O.push({l:'RUN THE COURSE',r:(3-(A.day===S.day?A.today:0))+' RUNS LEFT TODAY',f:agStart});
   O.push({l:'RIBBONS & BEST TIME',f:()=>say(null,['BEST TIME: '+(A.best?A.best+' SECONDS':'NONE YET')+'. RUNS: '+A.runs,'GOLD '+A.gold+'  SILVER '+A.silver+'  BRONZE '+A.bronze+'  PARTICIPATION '+A.part,'GOLD: 13 SECONDS OR LESS. SILVER: 19. BRONZE: 30. (ONLY THE FIRST TWO RUNS OF THE DAY PAY. THE THIRD IS FOR GLORY.)']),off:0});
   O.push({l:'HOW IT WORKS',f:()=>say(null,['Press the glowing obstacle in order: HOOP, JUMP, TUNNEL, WEAVE POLES, PAUSE TABLE. The clock starts when you say go.','Louie does the actual running. You do the pointing. It is a partnership.'])});choose("LOUIE'S AGILITY COURSE",O);return true}
@@ -6521,7 +6521,7 @@ function vgDraw(V,cx,cz,t){const me=vgMe(),pa=vgPa();
  for(const m of V.cast){const [id0,dx,dz,o0]=m,o=o0||{},id=id0==='ME'?me:id0==='PA'?pa:id0,vx=o.vx||0,x=cx+dx+vx*Math.min(t,o.tmax||99),z=cz+dz+(o.vz||0)*Math.min(t,o.tmax||99);
   const ang=o.ang!==undefined?o.ang:vx||o.vz?Math.atan2(vx,o.vz||0):Math.atan2(-dx,-(dz-2.5));
   if(id==='LOUIE'){c3Dog(x,z,ang,{band:DOGS[0].band,s:.9,walk:vx||o.vz?t:0,sit:o.sit,up:o.up});continue}
-  if(id==='SCOUT'){c3Dog(x,z,ang,Object.assign({},SCOUT,{walk:vx||o.vz?t:0,sit:o.sit}));continue}
+  if(id==='RIVER'){c3Dog(x,z,ang,Object.assign({},RIVER,{walk:vx||o.vz?t:0,sit:o.sit}));continue}
   if(id==='DOGS'){DOGS.slice(1).forEach((d,i)=>{const k=i*.9;c3Dog(x-k*Math.sign(vx||1),z+Math.sin(i*1.7)*.6,ang+Math.sin(t*3+i)*.3,{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:t+i})});continue}
   if(id==='SPROUTS'){for(let i=0;i<8;i++)c3Sprout(x-i*.55*Math.sign(vx||1),z+(i%2)*.3,i,{stage:2,hop:Math.abs(Math.sin(t*7+i))*.18,ang});continue}
   const arm=o.arm==='wave'?.6+Math.sin(t*6+dx)*.5:o.arm==='cheer'?1.4+Math.sin(t*8)*.2:o.arm!==undefined?o.arm:Math.abs(Math.sin(t*2.2+dx))*.35;
@@ -6533,7 +6533,7 @@ const VG=[
   L:(me,pa)=>[[['',"A tinny little jingle drifts down the street. It is not an ice cream truck. It is Marcus, pulling a red wagon, playing a song off his phone."],['MARCUS',"POPSICLES. ONE SHEKEL. FLOW PROS COLD DIVISION. Bro, I'm diversified."],['RUBY',"I WANT THE BLUE ONE. I WANT ALL THE BLUE ONES."],['MAMA',"One. She gets one. Marcus, do not let her negotiate you."],[me,"Ruby got three. Marcus is very bad at this. Louie got the stick."]],
    [['',"The jingle again. Marcus has added a second speaker to the wagon. The jingle is now in stereo."],['MARCUS',"New flavor today. It's called 'Orange.' It's orange."],[me,"What's the purple one?"],['MARCUS',"That's a secret menu item, bro. ...It's grape. But you have to ask nicely."],['RUBY',"PLEASE GIVE ME THE SECRET GRAPE."]],
    [['',"Marcus and the wagon, again. This time there's a hand-painted sign: NO REFUNDS. NO PROBLEMS. NO RUBY CREDIT."],['RUBY',"What's credit?"],['MAMA',"It's how you got three popsicles last week."],['MARCUS',"I'm a small business, Ruby. I have a margin. ...Fine. One for the road. Don't tell the books."],[me,"Somewhere, a shoebox full of receipts gets one receipt heavier."]]]},
- {k:'balloon',n:'THE BALLOON',c:[-4,.8],when:h=>h>=10&&h<18.5&&!rainNow(),cast:[['RUBY',0,0,{arm:'cheer',up:.4}],['MAMA',-1.1,.4,{up:.3}],['RANGER',1.6,-.2,{up:.35}],['ME',.6,1.5,{up:.3}],['SCOUT',2.4,.5,{sit:1}]],
+ {k:'balloon',n:'THE BALLOON',c:[-4,.8],when:h=>h>=10&&h<18.5&&!rainNow(),cast:[['RUBY',0,0,{arm:'cheer',up:.4}],['MAMA',-1.1,.4,{up:.3}],['RANGER',1.6,-.2,{up:.35}],['ME',.6,1.5,{up:.3}],['RIVER',2.4,.5,{sit:1}]],
   prop:(t,x,z)=>{const y=1.5+Math.min(t,8)*.55;c3Push();c3T(x+.3+Math.sin(t*1.3)*.4,y,z-.2);c3Ball(.28,.34,.28,'#e83850','#ff7088');c3Pop();c3Box(x+.28+Math.sin(t*1.3)*.4,y-.8,z-.21,x+.3+Math.sin(t*1.3)*.4,y-.33,z-.19,'#f8f0e0')},
   L:(me,pa)=>[[['',"Ruby has a red balloon from somewhere. Ruby has a red balloon from somewhere for about four seconds."],['RUBY',"NO. NO. COME BACK. BALLOON. I AM YOUR MOTHER."],['RANGER',"Wind's from the west. She'll clear the trees in a minute. ...Sorry, kid. She's going to see the whole valley."],['RUBY',"...Will she write?"],['MAMA',"Every day, baby. Every single day."]],
    [['',"Another balloon. Same Ruby. Mama has tied this one to her wrist with a double knot."],['MAMA',"Double knot. Navy knot. That's not going anywhere."],['',"Ruby slips her whole hand out of the knot. Like a magician. The balloon goes up."],['RANGER',"That's a better escape than most raccoons I've met."],[me,"We all just watch it go. It feels important, somehow."]],
@@ -6579,11 +6579,11 @@ const VG=[
   L:(me,pa)=>[[['',"Golden hour. Sav's on the steps with a guitar. Marcus is next to him with a bucket, upside down, and two spoons."],['SAV',"This one's called 'Closing Costs.' It's about love."],['MARCUS',"*bonk bonk bonk* ...Bro, what time signature is this. *bonk*"],[me,"It's beautiful. It is genuinely beautiful. The bucket is not helping, and it's still beautiful."]],
    [['',"The porch band is back. They have a name now: SAV & THE BUCKET."],['MARCUS',"I'm the Bucket."],['SAV',"He's the Bucket. New one. 'Open House Blues.' One, two—"],['RUBY',"PLAY THE SPROUT SONG. PLAY THE SPROUT SONG."],['SAV',"...There's no sprout song. ...There is now. *strums* Little sprout, little sprout—"]],
    [['',"Sav & the Bucket, reunion tour. Mama brought a lawn chair. Ruby brought a tambourine. The Bucket is threatened."],['MARCUS',"Bro, she's taking my sound."],['MAMA',"Let her play, Marcus."],['MARCUS',"...She's actually got rhythm. Ruby, you're hired. Flow Pros Records."],[me,"Sav plays one quiet one at the end. Nobody talks. Even Ruby."]]]},
- {k:'fog',n:'MORNING FOG',c:[30,.6],env:'dawn',when:h=>h>=6&&h<9,cast:[['RANGER',-1,0,{vx:.3,tmax:6}],['SCOUT',-.2,.6,{vx:.3,tmax:6}],['ME',2.6,1.6,{arm:'wave'}]],
+ {k:'fog',n:'MORNING FOG',c:[30,.6],env:'dawn',when:h=>h>=6&&h<9,cast:[['RANGER',-1,0,{vx:.3,tmax:6}],['RIVER',-.2,.6,{vx:.3,tmax:6}],['ME',2.6,1.6,{arm:'wave'}]],
   prop:(t,x,z)=>{for(let i=0;i<10;i++)c3Puff(x-6+i*1.3,.3+(i%3)*.15,z-1.5+(i%4)*.9,.9,.35)},
   L:(me,pa)=>[[['',"Fog on the street. Thick enough that the Lantern is just a warm smudge. Two shapes come walking out of it."],['RANGER',"Morning. Did a loop. Saw an owl. Owl saw me. We agreed not to talk about it."],[me,"Is it always like this, this early?"],['RANGER',"Spring and fall. Fog sits in the low spots. Same as people."]],
-   [['',"Fog again. Scout comes out of it first, wet nose, then Ranger, then a very confused bird."],['RANGER',"She's following us. Third day. Scout doesn't mind."],[me,"Does the bird have a name?"],['RANGER',"Not yet. Don't name things you can't feed, my mother said. ...Her name's Doris."]],
-   [['',"The morning fog has a hole in it, right where the Lantern is. Like the light pushed it back."],['RANGER',"Never noticed that till you two moved in. Might always have been there. Might not."],[me,"Is that good?"],['RANGER',"Most things are, out here. Scout. Come. Breakfast."]]]},
+   [['',"Fog again. River comes out of it first, wet nose, then Ranger, then a very confused bird."],['RANGER',"She's following us. Third day. River doesn't mind."],[me,"Does the bird have a name?"],['RANGER',"Not yet. Don't name things you can't feed, my mother said. ...Her name's Doris."]],
+   [['',"The morning fog has a hole in it, right where the Lantern is. Like the light pushed it back."],['RANGER',"Never noticed that till you two moved in. Might always have been there. Might not."],[me,"Is that good?"],['RANGER',"Most things are, out here. River. Come. Breakfast."]]]},
  {k:'lemon',n:'LEMONADE STAND',c:[-16,-3.6],when:h=>h>=11&&h<17.5&&!rainNow(),cast:[['RUBY',0,-.3,{arm:'wave'}],['MAMA',-1.4,-.6,{sit:1}],['ME',.6,1.6],['BIBI',2,1.1]],
   prop:(t,x,z)=>{c3Box(x-.7,0,z+.1,x+.7,.7,z+.5,'#f8f0e0','#f8e060');c3Box(x-.7,.7,z+.1,x+.7,.74,z+.5,'#f8d048')},
   L:(me,pa)=>[[['',"Ruby has a lemonade stand. It's a cardboard box. The sign says LEMNADE 1. Under that: 2. Under that: 5."],['RUBY',"Lemonade is five."],[me,"The sign says one."],['RUBY',"That was the old price. There's inflation."],['MAMA',"She heard that on the radio. She's been waiting all week to say it."]],
@@ -6627,13 +6627,13 @@ const capSwap=(L,idx,V)=>{V.forEach((c,j)=>{const s=L[idx[j]];if(s&&c)s.cap=Arra
   ["Way too late. You sit down 'for one second.' The second wins.","Erin finds you, sighs the sigh of a person who knew this would happen, and gets the good blanket."],
   ["Two in the morning. You're explaining something important to Louie. Louie is already asleep. Then so are you.","Somebody puts a pillow under your head. Somebody else, with four legs, lies on your feet."],
   ["The street's quiet. The Lantern's humming. You close your eyes to listen. That's the last thing.","Erin draws a tiny mustache on you. Then a blanket. In that order. She's very fair."]]);if(v)capSwap(L,[0,1],v);if(heroErin())L.forEach(x=>{x.cap=[x.cap[0],x.cap[1].replace(/Erin/g,'Will').replace(/She's/g,"He's").replace(/ she /g,' he ')]});return L}}
-{const sl=CUTS.sleep;CUTS.sleep=()=>{const L=sl();const a=vRot('sleep0',[null,"Lights out. Louie walks a full circle on the bed, then a second circle, then lies down exactly where he started.","Bedtime. Erin reads two pages. Will reads the same page twice. Louie snores at a book he hasn't read.","Will and Erin get in bed. Louie waits until they're comfy, then decides he'd like to be in the exact middle."]),b=vRot('sleep2',[null,"Across the road, Thornback shifts once in his sleep and the Lantern hums a little brighter.","Outside, the Lantern ticks over to its night glow. Thornback's tail curls around the base like a cat.","Somewhere out by the trail, Scout barks once. Thornback lifts his head, decides it's fine, and sleeps."]);
+{const sl=CUTS.sleep;CUTS.sleep=()=>{const L=sl();const a=vRot('sleep0',[null,"Lights out. Louie walks a full circle on the bed, then a second circle, then lies down exactly where he started.","Bedtime. Erin reads two pages. Will reads the same page twice. Louie snores at a book he hasn't read.","Will and Erin get in bed. Louie waits until they're comfy, then decides he'd like to be in the exact middle."]),b=vRot('sleep2',[null,"Across the road, Thornback shifts once in his sleep and the Lantern hums a little brighter.","Outside, the Lantern ticks over to its night glow. Thornback's tail curls around the base like a cat.","Somewhere out by the trail, River barks once. Thornback lifts his head, decides it's fine, and sleeps."]);
  if(a)L[0].cap=['',a];const k=L.findIndex(s=>s.thornUp);if(b&&k>=0)L[k].cap=['',b];return L}}
 {const so=CUTS.solo;CUTS.solo=()=>{const L=so();const v=vRot('solo',[null,
   [["","A few rounds of Knockout. Louie lies on the controller cord. This is a skill check."],["WILL","...Lost to the computer. On easy. Louie, we don't talk about this."]],
   [["","Solo night. Knockout, a bag of chips, a dog who wants exactly one chip."],["WILL","New high score. Nobody saw. That's okay. I saw. Louie saw. Louie, tell people."]],
   [["","You load up the arcade mode. Louie watches the first fight very seriously, then falls asleep for the rest."],["WILL","Beat the boss on one hit. ONE HIT. ...Okay. Bed. Probably. One more."]]]);if(v)capSwap(L,[0,1],v);if(heroErin()&&L[1])L[1].cap=['ERIN',L[1].cap[1]];return L}}
-{const gm=CUTS.games;CUTS.games=f=>{const L=gm(f);for(const s of L){if(s.cap[0]==='DEREK')s.cap=['DEREK',pick(["...I just pressed everything. Did I win?","Is my guy the one on fire? He looks happy.","I don't know the buttons. I know the vibe.","Hold on. Hold on. ...Why am I upside down."])];if(s.cap[0]==='RANGER')s.cap=['RANGER',pick(["Never played one of these. ...How did I win?","Back in my day the games were outside. This is still fine.","Scout's better at this than me. Scout isn't even playing."])]}return L}}
+{const gm=CUTS.games;CUTS.games=f=>{const L=gm(f);for(const s of L){if(s.cap[0]==='DEREK')s.cap=['DEREK',pick(["...I just pressed everything. Did I win?","Is my guy the one on fire? He looks happy.","I don't know the buttons. I know the vibe.","Hold on. Hold on. ...Why am I upside down."])];if(s.cap[0]==='RANGER')s.cap=['RANGER',pick(["Never played one of these. ...How did I win?","Back in my day the games were outside. This is still fine.","River's better at this than me. River isn't even playing."])]}return L}}
 
 /* ---------- Flow Pros job scenes: three versions of every job ---------- */
 const JV={
@@ -6980,6 +6980,130 @@ const talkToF=talkTo;talkTo=function(id){const F=S.fish;if(id==='RANGER'&&F&&F.n
 /* fish tacos with Erin */
 const cookExtraF=cookExtra;cookExtra=function(){return cookExtraF().concat([{l:'FISH TACOS',r:'1 FISH',off:!S.inv.fish?'NEED A FISH (THE POND)':0,f:()=>cook('fishtaco',{fish:1},2,"Fish tacos. Erin insists on the lime. Louie insists on a taco.")}])};
 ACH.push(['FIRST CAST','Catch your first fish',()=>((S.fish||{}).n||0)>=1,5],['ANGLER','Fill 8 pages of the fish journal',()=>Object.keys((S.fish||{}).got||{}).length>=8,20],['THE PROFESSOR','Catch the legend of the pond',()=>!!((S.fish||{}).got||{}).prof,40],['CATCH AND RELEASE','Let 10 fish go',()=>((S.fish||{}).rel||0)>=10,10]);
+/* =====================================================================
+   RANGER'S DAYS: tree work, the evening smoke, and walking River.
+   - Ranger works for the valley's tree crew. When he's off, he'll take
+     you along to drop a dead tree (notch it, aim it, back cut, TIMBER)
+     and buck it with the big two-man saw. His woodpile always needs
+     SPLITTING. Pay in shekels and firewood.
+   - After dark at his fire, he rolls one. Sit and smoke with him.
+   - Every evening after work (and weekend mornings) he walks his dog
+     River around the block, leash and all. Walk with them.
+   ===================================================================== */
+const myLook=()=>P&&P.who==='ERIN'?C3ERIN:WILL_LOOK;
+ITEMS.firewood={n:'FIREWOOD',c:'#a87040',gift:1,love:['RANGER','MAMA','DEREK'],desc:'Split it yourself. Smells like a good winter.'};
+Object.assign(PRICE,{firewood:2});
+const rI=()=>S.rgr||(S.rgr={trees:0,split:0,best:0,smokes:0,walks:0,workDay:-1,splitDay:-1,smokeDay:-1,walkDay:-1,stumps:[]});
+
+/* ---------------- River's walk ---------------- */
+const RWALK=[[-22.4,-3.6],[-8,-3.4],[6,-2.8],[20,-3.4],[28.5,-1],[28.5,3.4],[14,3.4],[0,3.6],[-14,3.4],[-23.5,.6]];
+const walkTime=(h,d)=>weekend(d)?(h>=8&&h<10):(h>=17.8&&h<19);
+const SCHEDR0=SCHED.RANGER;SCHED.RANGER=(h,d)=>{if(walkTime(h,d)){const t0=weekend(d)?8:17.8,k=Math.floor((h-t0)*60/7)%RWALK.length;return['out',...RWALK[k]]}return SCHEDR0(h,d)};
+const rangerWalking=()=>{const n=npc.RANGER;return!!(n&&S&&walkTime(hour(),S.day)&&n.sc==='out')};
+/* the leash */
+on('drawActors',sc=>{if(sc!=='out'||!rangerWalking())return;const n=npc.RANGER,a=(n.ang||0)+2.2,dx=n.x+Math.sin(a)*.9,dz=n.z+Math.cos(a)*.9,hx=n.x+Math.sin((n.ang||0)+1.2)*.28,hz=n.z+Math.cos((n.ang||0)+1.2)*.28;
+ for(let i=0;i<=8;i++){const k=i/8,x=lerp(hx,dx,k),z=lerp(hz,dz,k),y=lerp(.95,.42,k)-Math.sin(k*3.14)*.18;c3Push();c3T(x,y,z);c3Box(-.025,-.025,-.025,.025,.025,.025,'#c83828');c3Pop()}});
+const talkToR3=talkTo;talkTo=function(id){
+ if(id==='RANGER'&&rangerWalking()&&rI().walkDay!==S.day){hook('talk',id);say('RANGER',pick(["Walking River. He walks me, really.","Evening loop. River's got a schedule. I just hold the leash.","Want to come? River likes a crowd. Well. He likes you."]));
+  talk.then=()=>choose('WALK WITH THEM?',[{l:'WALK WITH RANGER AND RIVER',f:walkRiver},{l:'NOT TONIGHT',f:()=>say('RANGER',"Next time. River will remember. He remembers everything except where he left his ball.")}]);return}
+ if(id==='RANGER'&&!asleep('RANGER',hour())&&npc.RANGER&&npc.RANGER.sc==='out'&&!rangerWalking()&&hour()>=9&&hour()<18&&!(hour()>=8.6&&hour()<17.2&&!weekend(S.day))&&rI().workDay!==S.day&&Math.random()<.7){hook('talk',id);
+  say('RANGER',pick(["Got a dead pine out past the meadow. Leaning wrong. Want to learn something?","Day off. So naturally I'm going to cut down a tree. You in?","Tree work, if you want it. Pays. Gloves are in the truck."]));
+  talk.then=()=>choose('TREE WORK?',[{l:'HELP WITH TREE WORK',r:'~₪8 + WOOD',f:treeWork},{l:'MAYBE LATER',f:()=>say('RANGER',"Tree's not going anywhere. That's kind of the problem.")}]);return}
+ return talkToR3(id)};
+function walkRiver(){const R=rI();R.walkDay=S.day;R.walks++;const n=npc.RANGER,x0=n?n.x:0,z0=n?n.z:-3.4,me=myLook();
+ const stage=(off)=>t=>{const p=t*.55+off,x=x0+p,z=z0+.2,w=t*1.4;c3Person(x,z,1.5708,Object.assign({},C3RANG,{walk:w}));c3Person(x-1.1,z+.15,1.5708,Object.assign({},me,{walk:w}));
+  const dx=x+1.3+Math.sin(t*2)*.3,dz=z-.4;c3Dog(dx,dz,1.5708,Object.assign({},RIVER,{walk:t*1.8}));for(let i=0;i<=8;i++){const k=i/8;c3Push();c3T(lerp(x+.25,dx,k),lerp(.95,.42,k)-Math.sin(k*3.14)*.15,lerp(z-.2,dz,k));c3Box(-.025,-.025,-.025,.025,.025,.025,'#c83828');c3Pop()}
+  const L=dogs[0];if(L&&!(coop))c3Dog(x-1.9,z+.9,1.5708,{band:DOGS[0].band,walk:t*1.8,y:0})};
+ const cam=off=>t=>[x0+t*.55+off+1.6,2.1,z0+5.6,x0+t*.55+off+.6,.75,z0,46],sh=(w,c,off,o)=>Object.assign({cap:[w,c],sc:'out',cam:cam(off),stage:stage(off)},o||{});
+ const mid=pick([["RANGER","River was a stray in the slopverse. Found me, not the other way around. Walked out of the melting trees and sat on my foot."],["RANGER","He stops at every mailbox. Reads the news. That's how he knows everything."],["RANGER","He's scared of exactly one thing. The flamingo in your yard. Don't tell him I told you."]]);
+ const ev=pick([["","River finds a stick roughly the size of River. He carries it the whole block with enormous dignity."],["","River stops. Sniffs one blade of grass for a full minute. Ranger waits. This is clearly normal."],["","A squirrel. River does not chase it. River simply informs the squirrel that he has seen it."],["","River sees Louie and does a little hop. Louie does a little hop back. They are friends now. It's decided."]]);
+ const end=pick([["RANGER","Good loop. Same time tomorrow. River's already planning it."],["RANGER","Thanks for walking. He walks better when there's somebody to show off for."],["RANGER","That's the best part of my day. Don't tell work."]]);
+ cut=mkCut([sh('',"You fall in next to Ranger. River looks back at you, decides you're on the team, and keeps trotting.",0),sh(mid[0],mid[1],1.2),sh(ev[0],ev[1],2.4),sh('',"Around the Lantern, down the other side. The street goes gold, then blue.",3.6,{night:hour()>=18.6?1:undefined}),sh(end[0],end[1],4.8)],
+  ()=>{S.min+=40;addHeart('RANGER',1);chill=Math.min(240,(chill||0)+30);heartFx(P.x,1.6,P.z,2);toast(R.walks===1?'WALKED RIVER. RANGER WALKS HIM EVERY EVENING.':'A GOOD LOOP WITH RIVER.')})}
+
+/* ---------------- the evening smoke ---------------- */
+const RSTRAIN=['MELTING TREE','OLD GROWTH','RIVER BEND','PORTAL PINE','SLOW SUNDAY'];
+on('use',o=>{if(o.k!=='fire'||!o.h||o.h.id!=='ranger'||hour()<19)return false;const here=people('out').some(p=>p.id==='RANGER')&&!rangerWalking();if(!here)return false;
+ const R=rI();const O=[{l:'SIT BY THE FIRE',f:()=>{S.min+=30;say('RANGER',pick(["Fire's good tonight. Dry wood. You split some of that, I think.","Listen. That pop? Pine sap. Means it was a good tree.","River's asleep. He sleeps like he's been working all day. He has not."]))}}];
+ O.push({l:'SMOKE WITH RANGER',r:R.smokeDay===S.day?'DONE TONIGHT':'',off:R.smokeDay===S.day?"ONE'S PLENTY. RANGER SAYS SO.":0,f:()=>rangerSmoke()});
+ choose("RANGER'S FIRE",O);return true});
+function rangerSmoke(){const R=rI();R.smokeDay=S.day;R.smokes++;S.stats.seshes=(S.stats.seshes||0)+1;const strain=pick(RSTRAIN),mine=!!S.inv.bud;
+ const F=[-21,-14.5],s1=[-22.6,-13],s2=[-19.4,-13.2],me=myLook();
+ const stage=t=>{c3Person(s1[0],s1[1],2.4,Object.assign({},C3RANG,{y:.06,sit:1,arms:.4+Math.sin(t*.8)*.2}));c3Person(s2[0],s2[1],-2.4,Object.assign({},me,{y:.06,sit:1,arms:.3}));c3Dog(F[0]-.1,F[1]+1.6,3.1,Object.assign({},RIVER,{sit:1,y:0,eyes:'sleepy'}));
+  for(let i=0;i<5;i++){const q=((t*.25+i/5)%1);c3Puff(lerp(s1[0],s2[0],((t*.1)|0)%2?.85:.15)+Math.sin(i+t)*.1,1.3+q*1.4,s1[1]+.1,.06+q*.22,.4*(1-q))}c3Glow(F[0],.4,F[1],.7+Math.sin(t*7)*.05,'#ff9040',.9)};
+ const cam=t=>[F[0]+.3+Math.sin(t*.12)*.4,1.55,F[1]-3.3,F[0],.75,F[1]+1.1,50],sh=(w,c)=>({cap:[w,c],sc:'out',night:1,cam,stage});
+ const topics={SLOP:[["RANGER","The slopverse had trees that melted. Slow. Like candles. You'd come back to a spot and the forest was a puddle."],["RANGER","Here the trees stay put. I check on 'em every day. That's the job. Making sure the trees stay put."],["RANGER","...That's a weird job, now that I say it out loud."]],
+  RIVER:[["RANGER","You ever think about how River doesn't know he's a dog? He thinks he's a guy. A short guy."],["RANGER","He's got opinions. Bad ones. Strong ones. About the mailman, specifically."],["","River, asleep, wags exactly once. As if to say: correct."]],
+  STARS:[["RANGER","See that one? Blinks green. I named it. Not telling you what. It's personal."],["RANGER","When I first got here I'd sit out every night and count 'em. Making sure they were all still there."],["RANGER","They always were. Took me a while to believe it."]]};
+ const pickTopic=k=>{const L=topics[k];cut=mkCut([sh('',mine?"You hand Ranger some of your own. He sniffs it, approves with one eyebrow.":"Ranger pulls a tin out of his jacket. Rolls one, slow and neat, like he's tying a fly."),sh('RANGER',mine?"Home grown. Good. You're learning.":"This is "+strain+". Grows out past the trail. Don't go looking. It's well hidden. On purpose."),
+   sh('',"He lights it off a twig from the fire. Passes it. The smoke goes straight up. No wind tonight."),...L.map(([w,c])=>sh(w,c)),sh('',pick(["The fire pops. Nobody says anything for a while, and it's great.","River snores. Ranger laughs, quietly, for the first time all week.","You both watch the embers float up and go out, one at a time."]))],
+  ()=>{if(mine)take('bud');S.min+=60;chill=Math.min(240,(chill||0)+200);addHeart('RANGER',mine?2:1);SFX.hit();toast('SMOKED WITH RANGER. '+(mine?'YOUR STASH':strain)+'.')})};
+ choose('WHAT ARE WE TALKING ABOUT?',[{l:'THE SLOPVERSE',f:()=>pickTopic('SLOP')},{l:'RIVER',f:()=>pickTopic('RIVER')},{l:'THE STARS',f:()=>pickTopic('STARS')}])}
+
+/* ---------------- tree work ---------------- */
+const TSPOT=[[36.5,-14.5],[38.5,-12.2],[34.5,-17],[40,-16],[37.8,-18.4],[33,-15.2]];
+on('drawOut',near=>{const R=S&&S.rgr;if(!R)return;R.stumps.forEach(i=>{const [x,z]=TSPOT[i%TSPOT.length];if(!near(x,z))return;c3Push();c3T(x,0,z);c3Cyl(7,.28,.24,0,.35,'#7a5030','#a87040');c3T(0,.35,0);c3Cyl(7,.24,.24,0,.02,'#d8b880','#e8c890');c3Pop()})});
+function woodPanel(title){const w=220,h=100,x=Math.round(W/2-w/2),y=H-h-6;r('#0c0a14',x-2,y-2,w+4,h+4);r('#1c2418',x,y,w,h);r('#a87040',x,y,w,12);text(title,x+5,y+2,1,'#181020',null);return[x,y,w,h]}
+function treeWork(){const R=rI();R.workDay=S.day;const n=npc.RANGER,x=n?n.x:33,z=n?n.z:-8;
+ cut=mkCut([{cap:['',"Ranger hands you gloves, goggles, and an axe with a handle worn smooth. The dead pine leans out over the meadow."],sc:'out',cam:t=>[x+3,1.8,z+3.5,x,1.2,z-2,48]},{cap:['RANGER',"Notch low, on the side you want it to fall. Pick your line. Then the back cut. And if I say MOVE, you move."],sc:'out',cam:t=>[x+2.5-t*.1,1.6,z+2.8,x,1.1,z,44]}],
+  ()=>{menu={k:'wood',g:'fell',ph:'notch',t:0,cy:0,cd:1,hits:0,miss:0,zone:R0z(),aim:0,back:0,bt:5,msg:''}})}
+const R0z=()=>R(-.55,.55);
+function startBuck(m){menu={k:'wood',g:'buck',t:0,s:0,cut:0,ok:0,bad:0,last:-1,msg:'',score:m.score}}
+function startSplit(){menu={k:'wood',g:'split',t:0,tl:30,x:0,xd:1,sp:.9,crack:R(.2,.8),half:false,n:0,streak:0,best:0,msg:'',fly:0}}
+on('use',o=>{if(o.k!=='logs'||!o.h||o.h.id!=='ranger')return false;const R=rI();choose("RANGER'S WOODPILE",[{l:'SPLIT FIREWOOD',r:R.splitDay===S.day?'FOR FUN':'PAYS',f:()=>{startSplit();if(!S.seen.splitTip){S.seen.splitTip=1;later(()=>toast('PRESS '+gl('a')+' WHEN THE AXE LINES UP WITH THE CRACK.'),300)}}},{l:'LOOK',f:()=>say(null,pick(["A tidy woodpile. Every log faces the same way.","Ranger's woodpile. A sign on it says SPLIT ME. Somebody added: PLEASE.","Rounds waiting to be split. The axe is stuck in the block, waiting for you."]))}]);return true});
+on('menu',m=>{if(m.k!=='wood')return;const dt=1/60;m.t+=dt;if(m.g==='fell')fellU(m,dt);else if(m.g==='buck')buckU(m,dt);else splitU(m,dt)});
+function fellU(m,dt){
+ if(m.ph==='notch'){m.cy+=m.cd*dt*(1.1+m.hits*.25);if(m.cy>1){m.cy=1;m.cd=-1}if(m.cy<0){m.cy=0;m.cd=1}if(pressed('a')){if(m.cy>=.12&&m.cy<=.3){m.hits++;SFX.hit();m.msg='CHUNK.';if(m.hits>=3){m.ph='aim';m.t=0;m.msg='NOTCH IS CUT. NOW PICK YOUR LINE.'}}else{m.miss++;SFX.back();m.msg=pick(['GLANCED OFF. LOWER.','TOO HIGH. KNEE HEIGHT.','THE AXE BOUNCES. RANGER WINCES.'])}}return}
+ if(m.ph==='aim'){m.aim=Math.sin(m.t*1.7);if(pressed('a')){m.good=Math.abs(m.aim-m.zone)<.2;m.ph='back';m.t=0;m.back=0;SFX.blip();m.msg=m.good?'GOOD LINE. RANGER NODS.':'HMM. RANGER SQUINTS AT THE TRUCK.'}return}
+ if(m.ph==='back'){m.bt-=dt;if(pressed('a')){m.back+=.075;SFX.pluck()}m.back=Math.max(0,m.back-dt*.05);if(m.back>=1||m.bt<=0){m.ph='fall';m.t=0;m.fast=m.back>=1;SFX.hit();m.msg='TIMBER!'}return}
+ if(m.ph==='fall'){if(m.t>1.6){m.ph='done';m.t=0;m.score=(m.good?2:0)+(m.fast?1:0)+(m.miss<=1?1:0);const R=rI();R.trees++;R.stumps.push(R.trees-1);SFX.ok()}return}
+ if(m.ph==='done'&&(pressed('a')||pressed('b')))startBuck(m)}
+function buckU(m,dt){const per=Math.max(.7,1.15-m.cut*.35);const ph=(m.t%per)/per;m.s=ph<.5?ph*2:2-ph*2;/* s=0 is your end */
+ const near=m.s<.16;const cyc=Math.floor(m.t/per);
+ if(pressed('a')){if(near&&m.last!==cyc){m.last=cyc;m.ok++;m.cut+=1/14;SFX.pluck();m.msg=pick(['ZZZT.','ZZZT.','NICE PULL.','ZZZT.'])}else{m.bad++;m.cut=Math.max(0,m.cut-.03);SFX.back();m.msg=pick(["SAW BINDS. RANGER: 'LET IT DO THE WORK.'","EARLY. FOLLOW HIS PULL.","CLUNK."])}}
+ if(m.cut>=1&&m.ph!=='done'){m.ph='done';m.t=0;SFX.ok()}
+ if(m.ph==='done'){if(pressed('a')||pressed('b'))treeDone(m)}}
+function treeDone(m){const R=rI(),score=(m.score||0)+(m.bad<=3?1:0),pay=5+score;S.shek+=pay;give('firewood',3);S.min+=90;addHeart('RANGER',1);menu=null;
+ say('RANGER',[score>=4?"Clean as I've ever seen. You've done this before. You haven't? Huh.":score>=2?"Good work. Tree's down, nobody's hurt, truck's fine. That's a great day in this job.":"Tree's down. That's what counts. We'll work on the aiming.","Here. ₪"+pay+" and some of the wood. Split it at my pile sometime. River will supervise."]);toast('+₪'+pay+'  +3 FIREWOOD')}
+function splitU(m,dt){if(m.ph==='done'){if(pressed('a')||pressed('b'))splitDone(m);return}
+ m.tl-=dt;if(m.fly>0)m.fly-=dt;m.x+=m.xd*dt*m.sp;if(m.x>1){m.x=1;m.xd=-1}if(m.x<0){m.x=0;m.xd=1}
+ if(pressed('b')){m.tl=0}
+ if(pressed('a')){const d=Math.abs(m.x-m.crack);if(d<.06||(m.half&&d<.12)){m.n++;m.streak++;m.best=Math.max(m.best,m.streak);m.fly=.4;SFX.hit();m.msg=m.streak>=5?'ON FIRE. (NOT LITERALLY.)':m.streak>=3?'CLEAN!':'SPLIT.';m.crack=R(.2,.8);m.half=false;m.sp=Math.min(2.2,.9+m.streak*.12);
+   if(Math.random()<.12&&m.n>2){m.msg='RIVER STEALS A PIECE AND RUNS OFF. WORTH IT.'}}
+  else if(d<.16){m.half=true;SFX.pluck();m.msg='HALFWAY. HIT IT AGAIN.';m.streak=0;m.sp=.9}else{m.streak=0;m.sp=.9;SFX.back();m.msg=pick(['WHIFF.','THE AXE STICKS. YANK.','MISSED THE CRACK.'])}}
+ if(m.tl<=0){m.ph='done';SFX.ok()}}
+function splitDone(m){const R=rI(),wood=Math.min(8,Math.floor(m.n/2));R.split+=m.n;R.best=Math.max(R.best,m.n);if(wood)give('firewood',wood);S.min+=30;menu=null;
+ if(R.splitDay!==S.day&&m.n>0){R.splitDay=S.day;const pay=Math.min(8,1+Math.floor(m.n/3));S.shek+=pay;toast(m.n+' SPLIT. +₪'+pay+(wood?'  +'+wood+' FIREWOOD':''));if(people(P.scene).some(p=>p.id==='RANGER'))say('RANGER',pick(["That's a winter's worth. Okay, a week's worth. Thanks.","Good swing. Let the axe fall, don't push it. You got it.","River approves. River stole one. That's approval."]))}
+ else toast(m.n+' SPLIT'+(wood?'. +'+wood+' FIREWOOD':'. FOR FUN.'))}
+/* drawing */
+on('drawMenu',m=>{if(m.k!=='wood')return false;if(m.g==='fell')fellD(m);else if(m.g==='buck')buckD(m);else splitD(m);return true});
+function fellD(m){const [x,y,w,h]=woodPanel('TREE WORK: DROP THE DEAD PINE');const tx=x+70,ty=y+h-8;r('#2c4a24',x,ty,w,8);
+ let ang=0;if(m.ph==='fall'||m.ph==='done')ang=(m.aim>0?1:-1)*Math.min(1.45,(m.ph==='done'?1.45:m.t*m.t*1.2));
+ const L=70;for(let i=0;i<L;i+=2){const px=Math.round(tx+Math.sin(ang)*i),py=Math.round(ty-Math.cos(ang)*i);r(i<4&&m.hits?'#d8b880':'#6a5038',px-3,py-2,7,3);if(i>40&&i%8===0){r('#5a4830',px-8,py,5,1);r('#5a4830',px+4,py-1,5,1)}}
+ r('#7a5030',tx-4,ty-3,9,3);for(let k=0;k<m.hits;k++)r('#d8b880',tx+(m.zone>0?3:-5),ty-14+k*2,3,2);
+ if(m.ph==='notch'){const yy=ty-Math.round(m.cy*60);r('#58d878',tx+10,ty-Math.round(.3*60),3,Math.round(.18*60));r('#f8e060',tx+8,yy,10,2);text('NOTCH '+m.hits+'/3',x+120,y+18,1,'#fff8e0',null);text(gl('a')+': SWING LOW',x+120,y+30,1,'#a098b0',null)}
+ if(m.ph==='aim'||m.ph==='back'||m.ph==='fall'||m.ph==='done'){const ax=x+120,aw=90,zy=y+50;r('#382828',ax,zy,aw,8);const zc=ax+Math.round((m.zone+1)/2*aw);r('#3a8a48',zc-Math.round(.2/2*aw),zy,Math.round(.2*aw),8);text('CLEAR',zc-10,zy+10,1,'#58d878',null);text('TRUCK',ax,zy-9,1,'#c87070',null);rtext('CABIN',ax+aw,zy-9,1,'#c87070',null);
+  if(m.ph==='aim'){const px=ax+Math.round((m.aim+1)/2*aw);r('#f8e060',px-1,zy-2,3,12);text('PICK YOUR LINE: '+gl('a'),ax,y+18,1,'#fff8e0',null)}}
+ if(m.ph==='back'){text('BACK CUT! TAP '+gl('a'),x+120,y+18,1,'#f8e060',null);r('#2c2440',x+120,y+30,90,5);r('#f8a030',x+120,y+30,Math.round(90*Math.min(1,m.back)),5);rtext(Math.ceil(m.bt)+'s',x+w-6,y+2,1,'#181020',null)}
+ if(m.ph==='fall')ctext('TIMBER!',y+24,2,'#f8e060');
+ if(m.ph==='done'){text(m.good?'RIGHT ON THE LINE.':'IT LANDS NEAR THE TRUCK.',x+120,y+18,1,m.good?'#58d878':'#f8a0a0',null);text('NEXT: BUCK IT',x+120,y+30,1,'#fff8e0',null);text(gl('a')+': GRAB THE SAW',x+120,y+h-12,1,'#a098b0',null)}
+ if(m.msg&&m.ph!=='done'&&m.ph!=='fall')text(m.msg.slice(0,30),x+6,y+h-20,1,'#f8e060',null)}
+function buckD(m){const [x,y,w,h]=woodPanel('TREE WORK: THE TWO-MAN SAW');const lx=x+30,ly=y+52,lw=160;r('#6a5038',lx,ly,lw,22);r('#8a6848',lx,ly,lw,4);for(let i=0;i<4;i++)r('#d8b880',lx+lw-4,ly+4+i*5,4,3);
+ const cx=lx+lw/2;r('#2c2018',cx-1,ly,3,Math.round(22*m.cut));const sx=Math.round(lerp(lx-26,lx+lw-110,m.s));r('#c8c8d0',sx,ly-4,136,3);for(let i=0;i<136;i+=4)r('#888898',sx+i,ly-1,2,2);r('#a86838',sx-10,ly-8,10,10);r('#a86838',sx+136,ly-8,10,10);
+ text('YOU',x+6,ly-6,1,m.s<.16?'#58d878':'#a098b0',null);rtext('RANGER',x+w-6,ly-6,1,'#c8e070',null);if(m.s<.16&&Math.sin(m.t*20)>0)r('#58d878',x+6,ly+4,14,2);
+ r('#2c2440',x+6,y+18,w-12,4);r('#f8a030',x+6,y+18,Math.round((w-12)*Math.min(1,m.cut)),4);text(m.ph==='done'?'CUT THROUGH! '+gl('a')+': DONE':'PULL ('+gl('a')+') WHEN THE SAW REACHES YOU',x+6,y+26,1,m.ph==='done'?'#58d878':'#fff8e0',null);
+ if(m.msg)text(m.msg.slice(0,36),x+6,y+h-12,1,'#f8e060',null)}
+function splitD(m){const [x,y,w,h]=woodPanel('SPLIT FIREWOOD');rtext(Math.max(0,Math.ceil(m.tl))+'s',x+w-5,y+2,1,'#181020',null);
+ const bx=x+40,by=y+52,bw=140;r('#5a4028',bx+40,by+22,60,24);r('#7a5838',bx+40,by+22,60,3);
+ if(m.fly>0){const k=1-m.fly/.4;r('#c8a070',bx+40-k*30,by+4+k*10,26,18);r('#c8a070',bx+74+k*30,by+4+k*10,26,18)}else{r('#c8a070',bx+40,by,60,22);r('#e0c090',bx+40,by,60,3);for(let i=0;i<3;i++)r('#a88050',bx+46+i*16,by+8,10,1);const cx=bx+Math.round(m.crack*bw);r(m.half?'#181010':'#583818',cx-1,by,m.half?3:2,22)}
+ const ax=bx+Math.round(m.x*bw);r('#c8c8d8',ax-6,by-16,12,6);r('#a86838',ax-1,by-30,3,16);r('#f8e060',ax,by-6,1,4);
+ text('SPLIT '+m.n,x+6,y+18,1,'#fff8e0',null);rtext('STREAK '+m.streak,x+w-6,y+18,1,m.streak>=3?'#f8e060':'#a098b0',null);
+ if(m.ph==='done'){r('rgba(12,8,20,.9)',x+30,y+30,w-60,44);ctext("TIME'S UP",y+36,2,'#f8e060');ctext(m.n+' SPLIT   BEST STREAK '+m.best,y+54,1,'#d8d4e8',null);ctext(gl('a')+': DONE',y+64,1,'#a098b0',null)}
+ else{if(m.msg)text(m.msg.slice(0,36),x+6,y+h-11,1,'#f8e060',null);else text(gl('a')+': SWING   '+gl('b')+': STOP',x+6,y+h-11,1,'#a098b0',null)}}
+/* more Ranger lines */
+LINES.RANGER.e.push("Gonna walk River, then light the fire. In that order. River has rules.","Dropped a big oak today. Leaned perfect. Best feeling there is, almost.");
+LINES.RANGER.n.push("Fire's lit. There's a stump with your name on it. Not literally. ...I could, though.","River's out cold. Walk wore him out. Wore me out too.");
+ACH.push(['TIMBER','Drop a tree with Ranger',()=>((S.rgr||{}).trees||0)>=1,10],['LUMBERJACK','Split 50 rounds of firewood',()=>((S.rgr||{}).split||0)>=50,15],['FIRESIDE','Smoke with Ranger 3 times',()=>((S.rgr||{}).smokes||0)>=3,10],['GOOD BOY','Walk River with Ranger 5 times',()=>((S.rgr||{}).walks||0)>=5,15]);
 /* =====================================================================
    SEE ONE, SEND ONE: THE OPENING.
    A cold open in the slopverse: everything glitchy and melting. Will, Erin

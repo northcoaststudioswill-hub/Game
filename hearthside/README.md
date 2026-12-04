@@ -303,3 +303,14 @@ She loves them: a daily login bonus with a streak, ₪ for each new level, chill
 - **First-week pointers.** Blind playtesters rarely found the community garden, the Flow Pros job board, Ranger's trail, the hangout or the telescope. From day 2 to day 9, if you haven't found one yet, a neighbor texts you about it (one a day, late morning) and a soft gold beacon marks the spot for the rest of the day.
 - **Fresher object lines.** About twenty things you check often (picked berry bushes, grills, the hammock, the woodpile, the moonbloom bed, fish tank, bird bath and more) now rotate through new lines without repeating.
 - Checked the reported indoor snag near the front door: the collision map is clean there.
+
+## Round 12: Ranger's days (tree work, the evening smoke, River)
+Ranger's dog is now **River** (was Scout) everywhere in the game. New in `src/ranger3.js`:
+- **Walking River.** Every weekday evening after work (about 5:50 to 7 PM) and weekend mornings (8 to 10), Ranger walks River around the block on a red leash. Talk to him on the walk and pick WALK WITH RANGER AND RIVER for a short walk cutscene (River stories, a stick, a squirrel, Louie). +Ranger heart, chill. Once a day.
+- **Smoking with Ranger.** After 7 PM, when he's at his fire, use the fire: SIT BY THE FIRE or SMOKE WITH RANGER. He rolls one of his own strains (or you share yours if you have bud, and he likes that more). Pick what to talk about: the slopverse, River, or the stars. Big chill, +Ranger heart. Once a night.
+- **Tree work (three minigames).** When Ranger's off work and outside (weekends in the meadow, or right after work), he'll offer tree work once a day:
+  1. **Fell:** swing three times low to cut the notch, pick your line so the tree falls into the clear (not on the truck or the cabin), then tap fast for the back cut. TIMBER. A stump stays out past the meadow.
+  2. **Buck:** the two-person crosscut saw. Pull when the saw reaches your end, in rhythm with Ranger. Pull early and it binds.
+  3. Pays about ₪5 to ₪10 depending on how clean it was, plus 3 firewood.
+- **Splitting firewood** at Ranger's woodpile, any time: 30 seconds, hit the crack as the axe sweeps. Clean hits build a streak and speed it up. Half hits need a second swing. River sometimes steals a piece. First round each day pays, plus up to 8 firewood.
+- **Firewood** sells for ₪2 and is a nice gift for Ranger, Mama and Derek. Four new achievements (TIMBER, LUMBERJACK, FIRESIDE, GOOD BOY), new Ranger lines.

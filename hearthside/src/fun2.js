@@ -3,7 +3,7 @@
    Karaoke night (Thursdays at the hangout): everyone does their signature
    song. Sav's banger, Marcus's Flow Pros jingle, Erin's power ballad,
    Derek's one note from the van, and then it's Will's turn.
-   Dog park day (Sundays at the meadow): all seven dogs plus Scout. Throw
+   Dog park day (Sundays at the meadow): all seven dogs plus River. Throw
    the ball; whoever gets it brings it back. Diesel never gets it.
    Ruby playdates on visit days: hide and seek, and "Louie is the bad guy."
    Mama: more of the roommate saga, Ruby updates, Ruby grabbing the phone,
@@ -23,7 +23,7 @@ function karaoke(){S.talked.karaoke=1;S.min+=120;S.stats.karaoke=(S.stats.karaok
   crowd.filter(c=>c!==who).forEach((id,i)=>c3Person(mx-1.8+i*.9,mz+2.8,Math.PI,Object.assign({},LOOK[id],{arm:Math.abs(Math.sin(t*3+i))*(o&&o.cheer?1.4:.3)})));c3Dog(mx+2,mz+3.2,Math.PI,{sit:1,up:.3,band:DOGS[0].band});for(let i=0;i<4;i++)c3Glow(mx-1.2+i*.8,2.4,mz-.8,.3,['#f85888','#f8e060','#60d8a8','#60b8f8'][i],.5)};
  const wide=t=>[mx+.6,3,mz+6.4,mx,1.2,mz,50],close=t=>[mx+1.3,1.5,mz+2.2,mx,1.6,mz,42],sh=(w,s,st,cam,track)=>({cap:[w,s],env:'night',cam:cam||wide,stage:st,track});
  cut=mkCut([sh('',"KARAOKE NIGHT at the hangout. One mic. A speaker Marcus swears is professional. The whole street on the grass.",stg(null)),
-  sh('SAV',"Alright. This is my banger. Not the slop version. The real one.",stg('SAV'),close,"SAV'S TAPE"),sh('',"Sav does 'Closing Costs' like it's a stadium. Ranger nods along. Scout howls on the chorus.",stg('SAV',{fast:1,cheer:1}),wide,"SAV'S TAPE"),
+  sh('SAV',"Alright. This is my banger. Not the slop version. The real one.",stg('SAV'),close,"SAV'S TAPE"),sh('',"Sav does 'Closing Costs' like it's a stadium. Ranger nods along. River howls on the chorus.",stg('SAV',{fast:1,cheer:1}),wide,"SAV'S TAPE"),
   sh('MARCUS',"This one's an original. Ladies and gentlemen. Flow Pros.",stg('MARCUS'),close,'FLOW PROS JINGLE'),sh('MARCUS',"🎵 FLOW PROS. WE SEND IT. FLOW PROS. WE MEND IT. FLOW PROS. YOUR PIPES ARE, A CRIME SCENE 🎵",stg('MARCUS',{fast:1}),close,'FLOW PROS JINGLE'),
   sh('ERIN',"Okay. Okay. Nobody look at me. Everybody look at me.",stg('ERIN'),close,"ERIN'S POWER BALLAD"),sh('',"Erin goes for the big note. She gets the big note. Marcus stands up. Marcus cries a little. He says it's allergies. It isn't.",stg('ERIN',{up:1,cheer:1}),wide,"ERIN'S POWER BALLAD"),
   {cap:['DEREK',"...One note."],env:'night',cam:t=>[VAN[0]+2.2,1.4,VAN[1]+4.4,VAN[0]-.8,1.3,VAN[1]+1,40],van:2,track:'VAN RADIO'},{cap:['',"Derek sings one note from the van door. He holds it for eleven seconds. The whole street can hear it. It's beautiful. He goes back inside."],env:'night',cam:t=>[VAN[0]+3.4,1.8,VAN[1]+6,VAN[0]-.6,1.1,VAN[1]+.6,44],van:2},
@@ -38,19 +38,19 @@ on('tick',dt=>{if(dogParkDay(S.day)&&hour()>=12.5&&!S.talked.dpChat){S.talked.dp
  DOGS.forEach((dd,i)=>{const d=dogs.find(q=>q.id===dd.id);if(!d||d.leash||d.lost||(i===0&&(P.scene!=='out'||d.stay)))return;if(i===0&&Math.hypot(P.x-DPARK[0],P.z-DPARK[1])>9)return;d.dpark=1;d.scene='out';
   if(d.fetchT>0)return;const a=time*(.5+i*.07)+i*.9,r2=2.2+(i%3)*.9,tx=DPARK[0]+Math.cos(a)*r2,tz=DPARK[1]+Math.sin(a)*r2*.7,dx=tx-d.x,dz=tz-d.z,l=Math.hypot(dx,dz);
   if(l>10){d.x=tx;d.z=tz}else if(l>.15){const s=Math.min(l,(dd.id==='diesel'?1.2:3.2)*dt);d.x+=dx/l*s;d.z+=dz/l*s;d.ang=Math.atan2(dx,dz);d.mv=1;d.walk+=dt}});});
-on('drawOut',near=>{if(!dogParkNow()||!near(DPARK[0],DPARK[1]))return;const n=npc.RANGER;if(n&&n.sc==='out')return;/* Scout is drawn with Ranger */});
+on('drawOut',near=>{if(!dogParkNow()||!near(DPARK[0],DPARK[1]))return;const n=npc.RANGER;if(n&&n.sc==='out')return;/* River is drawn with Ranger */});
 on('objsOut',out=>{if(dogParkNow())out.push({k:'dpball',x:DPARK[0],z:DPARK[1]+2.6,r:1.4,label:'THROW THE BALL'})});
 on('use',o=>{if(o.k!=='dpball')return false;dogParkFetch();return true});
 function dogParkFetch(){S.stats.dogpark=(S.stats.dogpark||0)+1;const r2=Math.random(),win=r2<.12?'diesel':r2<.45?'prince':pick(['biscuit','nova','cheech','peanut','louie','scout']),bx=DPARK[0]+R(-1,3),bz=DPARK[1]-3.2;
- const pack=[...DOGS.map(d=>({id:d.id,col:d.col,col2:d.col2,band:d.band,s:d.s})),{id:'scout',col:SCOUT.col,col2:SCOUT.col2,band:SCOUT.band,s:SCOUT.s}],spd={diesel:.25,cheech:.55,peanut:.8,prince:1,louie:.85,scout:.95,biscuit:.9,nova:.92};
+ const pack=[...DOGS.map(d=>({id:d.id,col:d.col,col2:d.col2,band:d.band,s:d.s})),{id:'scout',col:RIVER.col,col2:RIVER.col2,band:RIVER.band,s:RIVER.s}],spd={diesel:.25,cheech:.55,peanut:.8,prince:1,louie:.85,scout:.95,biscuit:.9,nova:.92};
  const st=t=>{c3Person(DPARK[0],DPARK[1]+2,Math.PI,Object.assign({},WILL_LOOK,{arm:t<.6?2.6-t*3:.2}));const k=t<.6?0:Math.min(1,(t-.6)/1.4);c3Push();c3T(lerp(DPARK[0],bx,k),.15+Math.sin(k*Math.PI)*3,lerp(DPARK[1]+1.6,bz,k));c3Ball(.12,.12,.12,'#a0c020','#e8f060',6,3);c3Pop();
   pack.forEach((d,i)=>{const kk=Math.min(1,Math.max(0,(t-.8)/2.2)*(d.id===win?1:spd[d.id]*.85)),x0=DPARK[0]-3+i*.8,z0=DPARK[1]+1;c3Dog(lerp(x0,bx+(i-4)*.2,kk),lerp(z0,bz+.3,kk),Math.atan2(bx-x0,bz-z0),{col:d.col,col2:d.col2,band:d.band,s:d.s,walk:kk<1?t*1.6:0,sit:kk>=1&&d.id!==win})})};
- const cam=t=>[DPARK[0]+5,2.6,DPARK[1]+4,DPARK[0],.6,DPARK[1]-1,52],nm=win==='scout'?'SCOUT':DOGS.find(d=>d.id===win).name;
- cut=mkCut([{cap:['',"Dog park day. Seven dogs, plus Scout. You throw the ball. Eight dogs leave at once."],env:'day',cam,stage:st},
+ const cam=t=>[DPARK[0]+5,2.6,DPARK[1]+4,DPARK[0],.6,DPARK[1]-1,52],nm=win==='scout'?'RIVER':DOGS.find(d=>d.id===win).name;
+ cut=mkCut([{cap:['',"Dog park day. Seven dogs, plus River. You throw the ball. Eight dogs leave at once."],env:'day',cam,stage:st},
   {cap:['',win==='diesel'?"...DIESEL gets it. Diesel. Prince stopped. Prince let him have it. Prince will never speak of this.":nm+" gets it."+(win==='louie'?" Louie brings it back to you. Then lies on it.":win==='prince'?" Of course Prince gets it. Prince always gets it. Diesel arrives a minute later, proud of the effort.":" Diesel is still on his way. He'll get there.")],env:'day',cam:t=>[bx+2.6,1.4,bz+2.6,bx,.4,bz,44],stage:t=>st(t+3)},
-  {cap:[pick(['MARCUS','RANGER']),win==='diesel'?"BRO. DIESEL. DIESEL GOT IT. I'm calling everybody.":pick(["Again. Throw it again. They're not even tired.","Scout and Louie are inseparable now. Look at 'em.","Best day of the week. Every week."])],env:'day',cam,stage:t=>st(t+4)}],()=>{for(const d of dogs)if(d.id===win||Math.random()<.4)bumpDog(d,1);addHeart('MARCUS',1);addHeart('RANGER',1);if(win==='diesel')toast('DIESEL GOT THE BALL. HISTORY.')});}
-/* Louie and Scout are best friends now */
-on('tick',()=>{if(!dogParkNow())return;const L=dogs[0],n=npc.RANGER;if(L.scene==='out'&&n&&n.sc==='out'&&Math.hypot(L.x-n.x,L.z-n.z)<3&&!L.say&&Math.random()<.004)L.say={s:'*plays with Scout*',t:2}});
+  {cap:[pick(['MARCUS','RANGER']),win==='diesel'?"BRO. DIESEL. DIESEL GOT IT. I'm calling everybody.":pick(["Again. Throw it again. They're not even tired.","River and Louie are inseparable now. Look at 'em.","Best day of the week. Every week."])],env:'day',cam,stage:t=>st(t+4)}],()=>{for(const d of dogs)if(d.id===win||Math.random()<.4)bumpDog(d,1);addHeart('MARCUS',1);addHeart('RANGER',1);if(win==='diesel')toast('DIESEL GOT THE BALL. HISTORY.')});}
+/* Louie and River are best friends now */
+on('tick',()=>{if(!dogParkNow())return;const L=dogs[0],n=npc.RANGER;if(L.scene==='out'&&n&&n.sc==='out'&&Math.hypot(L.x-n.x,L.z-n.z)<3&&!L.say&&Math.random()<.004)L.say={s:'*plays with River*',t:2}});
 /* ---------- Ruby playdates ---------- */
 const HIDES=[['in:home',3.9,4.6,'behind the couch'],['in:home',9.7,2.7,'next to the bed'],['in:home',1.5,.9,'behind the fridge'],['out',5.9,-17.9,'under the hammock'],['out',-2.5,-12,'behind the grow tent'],['out',6.3,-14.2,'by the shed']];
 on('talk',id=>{});
