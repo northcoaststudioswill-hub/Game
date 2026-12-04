@@ -1612,6 +1612,8 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | XBOX = NHL 14 (v0.27) | With two sticks, the pad on the ice follows NHL 14's default Skill Stick layout from the official Xbox 360 manual: RT pass/switch, RB saucer/drop/dump/poke, LB modifier and one-touch dekes, LT spin/vision, A protect/stick lift, Y instigate, click LS hustle, click RS fake/hip check, D-pad plays. Fights: LT grab, RS punches, RT block/dodge. |
 | BIG BUTTONS (v0.28) | The phone drops two sticks: move stick plus SHOOT, PASS, TURBO, SUPER. Tap SHOOT snap, hold for wrist and slap, swipe it ◀▶ deke, ▼ toe drag (after a wind-up: fake), ▲ let it go; TURBO + swipe spin. No puck: CHECK and POKE. |
 | THE BIGGER SHEET (v0.28) | The rink grew to 185 x 98 from 150 x 86 so the 3-on-3 has room to breathe. Lines and dots scale with it; Desmond and Nexx moved their lacing spot back to the new boards. |
+| ODD JOBS (v0.29) | The bank's people ask for help, four a day: Trish's snowed-in path, coal buttons for Ruby the snowman (also Ruby), Gary's keys (the van is still running), Hank's firewood, Desmond's laces (which one is the left skate), Nexx's content (four views, one is his mum), Edric's tin cans. Do the lot: THE WHOLE BANK THANKS YOU. |
+| SNOWBALLS (v0.29) | Thrown on the bank. Everyone has a line for getting hit: Hank has been hit by worse (a boulder), Edric says THAT IS NOT FOR SALE, Nexx wants another take. |
 | SAUCER PASS | Over their sticks. Only your man can take it in the air. |
 | DROP PASS | Leaves it for whoever is behind you. |
 | STICK LIFT | A poke from behind. Better odds than from the front. |

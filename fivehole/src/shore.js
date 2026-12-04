@@ -210,7 +210,7 @@ Object.assign(HOSTSAY,{edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',han
 function openSpot(id){sfx('ok');HUBD=id;shoreSave();
  if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu()}
 function storeMenu(){shoreSave();const rk=()=>rankOf(S.rep),pr=it=>price(it);
- openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=[{sep:1,t:'FOR THE CRIB'}];
+ openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric').concat([{sep:1,t:'FOR THE CRIB'}]);
   for(const it of CRIB){const own=cribHas(it.id),lock=(it.rank||0)>rk();R.push({t:it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d,
    on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}})}
   R.push({sep:1,t:'FOR THE CLOSET'});for(const d of DRIP){if(!d.cost)continue;const own=dripOwned(d.id),lock=(d.rank||0)>rk();
@@ -223,7 +223,7 @@ const STORIES=['BEFORE THE POND WAS THE POND, IT WAS A PUDDLE WITH AMBITION.','P
 function benchMenu(){shoreSave();const k=dayKey(),fresh=S.crib.hung!==k,st=STORIES[(hashS('st'+k)>>>3)%STORIES.length];
  if(fresh){S.crib.hung=k;S.rep+=15;life('hung');save();toast('HUNG OUT WITH HANK · +15 RESPECT','#7de3ff')}
  const y=GM&&GM.P[0];if(y){y.x=-6;y.z=185;y.yaw=3.1416;y.vx=y.vz=0;GM.cam.yaw=3.1416;emote(y,'sit',1)}
- openMenu({title:'THE BENCH',sub:'HANK: '+st,low:1,rows:[{t:fresh?'+15 RESPECT. COME BACK TOMORROW.':'HANK HAS TOLD YOU TODAY\'S ONE.',dis:1,why:''},{t:'GET UP',on:closeMenu}]})}
+ openMenu({title:'THE BENCH',sub:'HANK: '+st,low:1,rows:()=>[{t:fresh?'+15 RESPECT. COME BACK TOMORROW.':'HANK HAS TOLD YOU TODAY\'S ONE.',dis:1,why:''}].concat(jobRows('hank'),[{t:'GET UP',on:closeMenu}])})}
 function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.z=205;y.yaw=0;y.vx=y.vz=0;GM.cam.yaw=0;emote(y,'sit',1)}
  if(S.crib.sat!==k){S.crib.sat=k;S.rep+=15;save();toast('PUT YOUR FEET UP · +15 RESPECT','#7de3ff')}else toast('THE HIGHLIGHTS. AGAIN.','#a8a0c0')}
 function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'}))})}
@@ -234,10 +234,11 @@ function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{cons
 function kitClear(){for(const k in KIT)delete KIT[k]}
 
 /* ---------------- emotes ---------------- */
-const EMOTES=[{id:'wave',n:'WAVE',dur:1.6},{id:'tap',n:'STICK TAP',dur:1.2},{id:'shrug',n:'SHRUG',dur:1.2},{id:'flex',n:'FLEX',dur:1.6},{id:'sit',n:'SIT',dur:99},{id:'angel',n:'SNOW ANGEL',dur:99,land:1},{id:'dance',n:'DANCE',dur:99}];
+const EMOTES=[{id:'wave',n:'WAVE',dur:1.6},{id:'tap',n:'STICK TAP',dur:1.2},{id:'shrug',n:'SHRUG',dur:1.2},{id:'flex',n:'FLEX',dur:1.6},{id:'sit',n:'SIT',dur:99},{id:'angel',n:'SNOW ANGEL',dur:99,land:1},{id:'dance',n:'DANCE',dur:99},{id:'throw',n:'THROW',dur:.45,hide:1}];
+const EMOTEM=EMOTES.filter(e=>!e.hide);
 function emote(p,id,seat){const E=EMOTES.find(e=>e.id===id);if(!E)return;if(E.land&&!p.land){toast('ON THE SNOW, NOT THE ICE','#e84a5f');return}p.st='emote';p.em=id;p.t=0;p.seat=seat?1:0;p.vx*=.2;p.vz*=.2;SHORE.emT=0}
 function goHome(){const y=GM&&GM.P[0];if(!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=-130;y.z=182;y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;SHORE.ic=1;GM.cam.yaw=0;GM.cam.init=0;sfx('ok')}
-function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:EMOTES.map((e,i)=>({t:(IN.touch?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}}))})}
+function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:EMOTEM.map((e,i)=>({t:(IN.touch?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}}))})}
 function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  if(em==='wave')ov(P,k,{rsx:2.7,rsz:.5,re:.6+.5*Math.sin(t*12),hy:.2,lsx:.2,le:.3});
  else if(em==='tap'){const u=Math.abs(Math.sin(t*9));ov(P,k,{rsx:.9+.5*u,re:.4,lsx:.9+.5*u,le:.4,rp:.15,hx:.2})}
@@ -245,6 +246,7 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  else if(em==='flex')ov(P,k,{lsx:1.6,rsx:1.6,lsz:1.2,rsz:1.2,le:2.2,re:2.2,lsy:.6,rsy:-.6,cx:-.1,ry:Math.abs(b)*.2});
  else if(em==='sit')ov(P,k,{lhx:1.5,rhx:1.5,lk:1.5,rk:1.5,ry:f.seat?1.4:-3.7,rp:-.08,lsx:.5,rsx:.5,le:.6,re:.6,lsz:.2,rsz:.2,hx:Math.sin(t*.7)*.08});
  else if(em==='angel'){const fl=Math.sin(t*4);ov(P,k,{rp:-1.5,ry:-5.6,lsz:1.2+.9*fl,rsz:1.2+.9*fl,lsx:0,rsx:0,le:.1,re:.1,lhz:.3+.25*fl,rhz:.3+.25*fl,lhx:0,rhx:0,lk:0,rk:0,hx:.2})}
+ else if(em==='throw'){const u=clamp(T/.45,0,1),w=u<.4?u/.4:1-(u-.4)/.6;ov(P,1,{rsx:.6+2.4*w-1.4*(1-w)*(u>.4?1:0),rsz:.3,re:1.6-1.2*w,tw:-.4*w+.3*(u>.4?1-w:0),lsx:.8,le:.5})}
  else if(em==='dance')ov(P,k,{tw:Math.sin(t*5)*.5,ry:Math.abs(b)*.9,lsx:1.4+.9*b,rsx:1.4-.9*b,le:1.2,re:1.2,lhx:.4+.3*b,rhx:.4-.3*b,lk:.6,rk:.6,hz:.2*b,cy:.3*b});
  return P}
 
@@ -252,7 +254,7 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
 function shoreStep(dt,y){shoreBuild();if(!FOOTS)FOOTS=decalNew(600,140);
  y.land=y.land||0;const ic=inCribAt(y.x,y.z);SHORE.inCrib=ic;SHORE.ic+=((ic?1:0)-SHORE.ic)*Math.min(1,dt*4);
  if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur){y.st='skate';y.t=0;y.seat=0}}
- if(!MENUS.length){for(let i=0;i<EMOTES.length;i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,EMOTES[i].id)}}
+ if(!MENUS.length){for(let i=0;i<EMOTEM.length;i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,EMOTEM[i].id)}}
  /* the pup: trots after you on the bank, sits at the gate while you skate */
  if(cribHas('cr_pup')){const P=SHORE.pup||(SHORE.pup={x:-130,z:160,yaw:0,vx:0,vz:0,sit:0,t:0});let tx=y.x,tz=y.z;
   if(!y.land){const g=GATES.reduce((a,c)=>Math.abs(c-y.x)<Math.abs(a-y.x)?c:a);tx=g+6;tz=RZ+10}

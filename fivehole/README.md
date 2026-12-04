@@ -8,6 +8,32 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.29.0 — odd jobs on the bank, and snowballs
+
+Off the ice, the Shore has work. Each day four of the bank's people need a hand (a yellow
+**!** over them). Walk up, take the job, do it, come back (a green **?**) and hand it in.
+
+| Who | Job | What you do | Pays |
+|---|---|---|---|
+| Trish | DIG OUT THE PATH | kick through six snow drifts on the shovelled path | 50 HC · 10 |
+| Ruby | COAL FOR RUBY | find three bits of coal (glinting) on the bank | 45 HC · 10 |
+| Gary | GARY'S KEYS | find his keys (a gold glint) | 60 HC · 10 |
+| Hank | FIREWOOD | three logs, one at a time, from the stack by your crib to the fire barrel | 55 HC · 12 |
+| Desmond | LACES | get laces from Edric at the corner store, bring them back | 40 HC · 10 |
+| Nexx | CONTENT | DANCE or FLEX in his pink ring by the boards | 50 HC · 15 |
+| Edric | TIN CANS | knock five cans off the fence behind the store with snowballs | 50 HC · 12 |
+
+(The second number is Respect.) Finish all of the day's jobs for a 100 HC bonus. Where the coal
+and the keys are hidden changes every day. Hank's and Edric's jobs come up in the bench and
+store menus. Your jobs and how far along they are show under TODAY.
+
+**Snowballs:** on the snow, SHOOT throws one (J on a keyboard; the phone button reads THROW).
+They lob, aim themselves at a can or a person in front of you, and everybody on the bank has
+something to say about being hit. Knocked-down cans go back up after a bit.
+
+Rig-checked: every job end to end, the bonus, the cans, hits, the phone's TALK and THROW. New
+file: `src/bank.js`.
+
 ## v0.28.0 — a bigger sheet, and big buttons on the phone
 
 ### More ice
