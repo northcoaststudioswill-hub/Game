@@ -1,5 +1,24 @@
 # Sprouts TV 2 changelog
 
+## The ending matches Grok Fable Astra (Dec 4 2026)
+
+Will: "Do it." (after Grok Fable Astra was found on branch `claude/sweet-bohr-htcdk5`). That game opens with three AIs'
+answers "stapled" together, and "the staple also went through the wall of the game next door... It had a lantern."
+Marcus with his van, Erin, Louie, lil Bottie and Derek's van doors are all in it, and its data center under the peak
+"hums at 67 hertz". The ending now hands over to that. All new lines are mine.
+
+- **The blast is the hole in the wall.** New shot: "The blast does not stop at the mountain. It goes straight through
+  a wall nobody knew was there."
+- **Everyone from the meadow goes**, Marcus, Derek and the van included. Morning: "Morning. The Lantern still burns,
+  and the valley is still here. The van is not." Scout (not Marcus, who is gone): "Will? Erin? Louie? ...Marcus?
+  Derek? I'm writing this down. Somebody has to." Last shot: "Through the wall, three AIs are arguing about a game.
+  Everyone from the meadow wakes up in it."
+- **67 hertz.** Scout at the hum: "I measured it. Sixty-seven hertz. Same note as Marcus's van when it idles."
+- THE END: "WILL, ERIN, LOUIE, MARCUS AND DEREK WOKE UP SOMEWHERE ELSE. TO BE CONTINUED IN GROK FABLE ASTRA."
+  Scout's last notebook page names all five and the van.
+- 9 shots in the nuke scene now (179 in all). Tested: every suite passes (tv 34, tv2 65, pocket 16, scenes 48, music
+  20, projects 34, coast 188, valley 50, story 17, saves 25); the bot reached THE END from a new game.
+
 ## The other game's name (Dec 4 2026)
 
 The end screen said GROK ASTRA FABLE. Found in this repo (branch `claude/sweet-bohr-htcdk5`, folder `grok-fable-astra`),

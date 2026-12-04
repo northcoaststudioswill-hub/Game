@@ -23,7 +23,7 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
 
   /* ---- the list ---- */
   const cnt = JSON.parse(await E(`JSON.stringify([Object.keys(C3SCN).length,Object.values(C3SCN).reduce((a,S)=>a+S.length,0),C3LIST.length,C3LIST.length-C3HID,C3LIST.every(q=>!!C3SCN[q[0]]),Object.keys(C3SCN).filter(k=>!C3LIST.some(q=>q[0]===k))])`));
-  ok('37 scenes and 178 shots; every one is in the Collection, 12 of them hidden', cnt[0] === 37 && cnt[1] === 178 && cnt[2] === 37 && cnt[3] === 12 && cnt[4] && cnt[5].length === 0, cnt);
+  ok('37 scenes and 179 shots; every one is in the Collection, 12 of them hidden', cnt[0] === 37 && cnt[1] === 179 && cnt[2] === 37 && cnt[3] === 12 && cnt[4] && cnt[5].length === 0, cnt);
   ok('the nine new scenes are there: six in the story, three hidden', await E(`${JSON.stringify(NEW)}.every(k=>!!C3SCN[k])&&['ranger','scout','road','lens','watch','rest'].every(k=>C3LIST.findIndex(q=>q[0]===k)<C3HID)&&['fog','munch','knock'].every(k=>C3LIST.findIndex(q=>q[0]===k)>=C3HID)`));
   const long = JSON.parse(await E(`JSON.stringify(Object.entries(C3SCN).flatMap(([k,S])=>S.map((s,i)=>[k,i+1,wrapPx(s.cap[1],228).length])).filter(q=>q[2]>3))`));
   ok('every caption in the game fits its three lines', long.length === 0, long);

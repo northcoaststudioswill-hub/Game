@@ -630,7 +630,7 @@ const NOTES=[
  ['THERE SHE IS',()=>!!run.lit,"She stepped into the lens and the North Light opened its eye. She was its last flame. The light that calls keepers had gone dark, so she walked the roads and called them herself. Three of them came."],
  ['BESSIE',()=>!!run.lit,"Something very old lives in the lake. Marcus named her before anyone could stop him. She only wanted to say hello."],
  ['AT REST',()=>!!run.rest,"Three nights, then the North Light banked down to an ember. Ranger says that is what it does once it has been answered. It is not out. It is waiting until it is needed."],
- ['DATA CENTER',()=>!!run.end,"Under the mountain was a building full of black towers, and every one of them was writing us down. Then it was gone. So were Will, Erin and Louie. I'm keeping their page open."],
+ ['DATA CENTER',()=>!!run.end,"Under the mountain was a building full of black towers, and every one of them was writing us down. Then it was gone. So were Will, Erin, Louie, Marcus, Derek and the van. I'm keeping their page open."],
  ['THE MOUNTAIN',()=>!!run.fin,"Thornback says there was a third thing. Under the mountain. It hummed. That is all he will say. New notebook. I am going to need boots."]];
 let notePg=0;const noteHas=i=>{try{return !!NOTES[i][1]()}catch(e){return false}},notesHave=()=>NOTES.filter((q,i)=>noteHas(i)).length;
 function talk(n,met){if(n.name==='ERIN'&&gard.open&&inGarden(P.x,P.y)&&dayT/DAYLEN>.66&&!inHome&&!msDone(n)&&egg('moon'))return;if(n.name==='ERIN'&&n.st==='active'&&n.ms[n.mi].id==='e6'&&n.ms[n.mi].get()>=n.ms[n.mi].goal&&!run.keyScn&&!inHome){run.keyScn=1;c3Play('key',()=>talk(n));return}if(n.name==='MARCUS'&&n.st==='new'&&!met&&!inHome){c3Play('van',()=>talk(n,1));return}if((n.name==='RANGER'||n.name==='SCOUT')&&n.st==='new'&&!met&&!inHome){c3Play(n.name==='RANGER'?'ranger':'scout',()=>talk(n,1));return}const wasNew=n.st==='new',L=[],M=n.ms,offer=m=>{if(m.bet)run.bet={d:day,b:tod.berries};L.push(m.late&&m.get()>=m.goal?m.late:m.say);if(m.key||m.garden)run.meet=0; /* a story step keeps the arrow */if(m.wake)wakeGrubs();if(m.garden)openGarden(true);if(m.key)keySpawn()};
@@ -856,7 +856,7 @@ function drawCredits(){r('#0c0a18',0,-10,W,H+20);for(let i=0;i<40;i++){const tw2
  if(crT>2&&((time*2)|0)%2)rtext('A: SKIP',W-4,H-18,1,'#585070',null)}
 function drawEnd(){r('#04030a',0,-10,W,H+20);for(let i=0;i<60;i++){const tw2=.5+.5*Math.sin(time*1.3+i*1.7);r('rgba(248,240,200,'+(.12+.4*tw2).toFixed(2)+')',(i*83)%W,(i*47+((i*i)%31))%H,1,1)}
  const a=Math.min(1,endT/1.2);g.globalAlpha=a;ctext('THE END',H*.12|0,5,'#f8e060','#783010');ctext('OF SPROUTS',(H*.12|0)+34,2,'#c8c0d8',null);
- ctext('WILL, ERIN AND LOUIE',(H*.42|0),2,'#ffffff',null);ctext('WOKE UP SOMEWHERE ELSE.',(H*.42|0)+14,2,'#ffffff',null);ctext('TO BE CONTINUED IN',(H*.42|0)+34,2,'#a8f080',null);ctext('GROK FABLE ASTRA',(H*.42|0)+50,3,'#60c8ff','#102040');
+ ctext('WILL, ERIN, LOUIE,',(H*.4|0),2,'#ffffff',null);ctext('MARCUS AND DEREK',(H*.4|0)+13,2,'#ffffff',null);ctext('WOKE UP SOMEWHERE ELSE.',(H*.4|0)+26,2,'#ffffff',null);ctext('TO BE CONTINUED IN',(H*.4|0)+43,2,'#a8f080',null);ctext('GROK FABLE ASTRA',(H*.4|0)+58,3,'#60c8ff','#102040');
  g.globalAlpha=1;if(endT>1.2&&((time*2)|0)%2)ctext('A: THE VALLEY IS STILL HERE. KEEP PLAYING',H-22,1,'#a098b0',null)}
 function drawMtnDoor(){const X=26*16-ox,Y=0*16-oy;if(X<-110||X>VW+20||Y>VH+10)return;const op=run.hum&&!run.end,k='#383048';
  r(k,X,Y,96,32);r('#6c7084',X+1,Y+1,94,30);r('#8a8ea0',X+1,Y+1,94,3);[[6,10],[70,6],[14,22],[78,20],[40,4]].forEach(([a,b])=>r('#585c70',X+a,Y+b,12,2));

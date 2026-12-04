@@ -224,6 +224,14 @@ them was writing us down. Then it was gone. So were Will, Erin and Louie. I'm ke
 Louie are taken). After THE END the valley is still playable, because the game has always let you keep playing; the
 door in the meadow stays shut and smoking. The wedding is still planned and not held.
 
+## The ending, matched to Grok Fable Astra (Dec 4) — Claude's lines
+
+Grok Fable Astra (branch `claude/sweet-bohr-htcdk5`) says the three AIs' "staple" went through the wall into this
+game, and has Marcus, his van, Erin, Louie, lil Bottie and Derek's doors in it. So: the nuke's blast is what goes
+through the wall; Marcus, Derek and the van go too; Scout is the one left asking where everyone went; the data center
+hums at 67 hertz, as it does there. Lines: see the Dec 4 changelog entry. The earlier version (only Will, Erin and
+Louie taken, Marcus left saying "...Will? Bro?") is replaced.
+
 ## Left alone
 
 - The van jokes. The review asks what they are for; that is Will's call, and he asked for them.
