@@ -68,10 +68,11 @@ function vipChart(b) {
   return s + '</svg>';
 }
 function uiVip() {
-  const V = vipData(); const st = { which: 'g' };
+  const V = vipData(); const st = { which: 'g', tab: 'read' };
   openPanel(() => {
     const b = V[st.which], name = esc(S.name || 'YOU'), jumpers = (b.sh.three || 0) + (b.sh.mid || 0), tot = jumpers + (b.sh.fin || 0);
-    let h = `<div class="ph"><h2>SHARPIE'S BOOK · ${name}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">${Btn('IN GAMES (' + V.games + ')', () => { st.which = 'g'; rerender(true); }, st.which === 'g' ? 'sel' : 'alt')}${Btn('THE BACK LOT', () => { st.which = 'p'; rerender(true); }, st.which === 'p' ? 'sel' : 'alt')}</div><div class="pb">`;
+    let h = `<div class="ph"><h2>SHARPIE'S BOOK · ${name}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">${Btn('IN GAMES (' + V.games + ')', () => { st.which = 'g'; rerender(true); }, st.which === 'g' ? 'sel' : 'alt')}${Btn('THE BACK LOT', () => { st.which = 'p'; rerender(true); }, st.which === 'p' ? 'sel' : 'alt')}</div><div class="tabs tight">${[['read', 'THE READ'], ['more', 'MORE'], ['form', 'FORM'], ['scout', 'SCOUTED']].map(([k, n]) => Btn(n, () => { st.tab = k; rerender(true); }, st.tab === k ? 'sel' : 'alt')).join('')}</div><div class="pb">`;
+    if (st.tab !== 'read' && typeof vipMorePage === 'function') return h + (st.tab === 'more' ? vipMorePage() : st.tab === 'form' ? vipFormPage() : vipScoutPage()) + `<p class="mu">MORE, FORM and SCOUTED come from real games only.</p></div>`;
     h += `<div class="card sel"><h3>THE READ</h3>${vipLines(b, name).map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`;
     h += `<div class="card"><h3>SHOT CHART <span class="mu">· ${tot} shots · green hot, red cold</span></h3>${vipChart(b)}</div>`;
     const row = (n, a, extra) => `<tr><td>${n}</td><td>${a[1] ? a[0] + '/' + a[1] : '—'}</td><td>${a[1] ? pctOf(a) + '%' : ''}</td><td class="mu">${extra || ''}</td></tr>`;

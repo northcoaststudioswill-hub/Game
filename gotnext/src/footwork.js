@@ -22,7 +22,7 @@ function fakeBite(p, o, od, was) {
 function fakeResolve(p, was) {
   p.fakeN = (MT.time - (p.fakeLast || -9) < 5 ? (p.fakeN || 0) + 1 : 0); p.fakeLast = MT.time; p.fakeWas = was;
   let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
-  if (!o || o.user) return null;
+  if (o && o.user && typeof vipFakeSeen === 'function') vipFakeSeen(o, p); if (!o || o.user) return null;
   const b = fakeBite(p, o, od, was);
   if (Math.random() < b.ch) {
     o.ai.bitAt = MT.time; o.ai.bitBy = p; startJump(o); o.ai.react = 0.9;
@@ -93,7 +93,7 @@ function footAI(p, a, d, o, od, open, L) {
   if (v && p.live !== 'dead' && a.mode !== 'drive' && d > 2.4) { a.mode = 'drive'; fakeBurn(p); aiGo(p, 0, 0.6, true); a.tick = 0.4; return true; }
   if (!o || open || d > 7.6 || MT.arcade) return false;
   const run = ((o.vx || 0) * (p.x - o.x) + (o.vz || 0) * (p.z - o.z)) / (od || 1), r = nAtt(p, fakeRating(p));
-  if (run > 1.8 && od < 2.3 && od > 0.8 && r > 0.4 && Math.random() < (0.25 + L * 0.35) * (MT.time - (p.fakeLast || -9) < 4 ? 0.2 : 1)) { startFake(p); a.tick = 0.3; return true; }
-  if (Math.random() < (0.02 + L * 0.02 + px(p, 'brav') * 0.2) * (r > 0.3 ? 1 : 0.4)) { startFake(p); a.tick = 0.3; return true; }
+  if (run > 1.8 && od < 2.3 && od > 0.8 && r > 0.4 && Math.random() < (0.25 + L * 0.35) * (typeof vipFakeMul === 'function' ? vipFakeMul(o) : 1) * (MT.time - (p.fakeLast || -9) < 4 ? 0.2 : 1)) { startFake(p); a.tick = 0.3; return true; }
+  if (Math.random() < (0.02 + L * 0.02 + px(p, 'brav') * 0.2) * (r > 0.3 ? 1 : 0.4) * (typeof vipFakeMul === 'function' ? vipFakeMul(o) : 1)) { startFake(p); a.tick = 0.3; return true; }
   return false;
 }

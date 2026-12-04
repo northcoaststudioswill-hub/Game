@@ -427,6 +427,13 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.60 — Sharpie's book, deeper (and the Block reads it)
+- New in the book (real games only): release timing (early / green / late), clutch shots, pass types, pump fakes you bit on, what your man shoots on you, and a 30-game form log.
+- WHO YOU ARE: up to three labels from your real numbers (SNIPER, SLASHER, CLOSER, STEP-BACK ARTIST, LOCKDOWN...).
+- THE SCOUTING REPORT (MAIN COURT and up, not arcade/online): defenses press real shooters at the arc, sag off bricklayers, crowd a money step-back, read a go-to move, stay attached to spot-up shooters, pump fake you more if you jump at fakes, and switch their best defender onto a closer at game point. "THEY READ YOUR BOOK" toast before tip-off; every item says how to beat it.
+- Book tabs: THE READ / MORE / FORM / SCOUTED. EXPORT copies the whole book as one line of JSON (paste it back for tuning).
+- Test: tests/vip60.mjs (25 checks).
+
 ## 0.59 — polish (phone-size sweep)
 - Toasts no longer sit on top of what you are reading on a phone: with a side panel open (phone, shop, player) they go bottom left, off the panel; with a dialog open they stay up top, off its text; in a game they sit under the stamina bars on the left, off the scoreboard and the buttons.
 - The phone's tabs fit one row on a phone (THIS WEEK is WEEK, tighter tabs).

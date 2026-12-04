@@ -265,7 +265,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.59.0';
+const VERSION = '0.60.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3343,7 +3343,7 @@ function releaseShot(p) {
   if (p.user && !s.auto && held < Math.min(0.11, s.rel * 0.3)) { s.released = false; return startFake(p); }      // a tap (under ~0.11 s, the same for every jumper) = pump fake; any real press is a shot (slow releases used to fake up to 0.24 s in)
   const err = (held - s.rel) / s.rel, kind = s.kind, d = dHoop(p); s.err = err;
   (p.tend || (p.tend = { three: 0, mid: 0, close: 0, drive: 0 }))[kind]++;
-  let c = contestOn(p) * postC(p); if (s.j.id === 'moon') c *= 0.8; if (s.sky) c *= 0.45;      /* released way up: hard to get a hand on */ if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08;
+  let c = contestOn(p) * postC(p); if (s.j.id === 'moon') c *= 0.8; if (s.sky) c *= 0.45;      /* released way up: hard to get a hand on */ if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08; if (typeof vipContest === 'function') c = Math.min(1, c + vipContest(p, s));
   const rating = kind === 'three' ? 'three' : kind === 'mid' ? 'mid' : 'close', n = nAtt(p, rating);
   let base = kind === 'three' ? 0.20 + n * 0.33 : kind === 'mid' ? 0.32 + n * 0.31 : 0.42 + n * 0.30;
   if (s.floater) base -= Math.max(0, d - (s.sky ? 3.6 : 2.2)) * 0.045;      /* the sky hook carries further */
@@ -3385,7 +3385,7 @@ function releaseShot(p) {
   if (autoT && !green) prob = Math.min(prob, base);
   if (heave) { prob = Math.min(prob, 0.03 + nAtt(p, 'three') * 0.06 + (green ? 0.06 : 0)); floatTxt(p, 'HEAVE', '#ffc531'); }
   const make = Math.random() < prob; p.stats.fga++;
-  if (typeof vipShot === 'function') vipShot(p, { kind, c, make, green, step: !!p.stepJ, fade: !!s.fade, flo: !!s.floater, cs: p.catchT !== undefined && MT.time - p.catchT < 1.2 });      /* Sharpie's book (vip.js) */
+  if (typeof vipShot === 'function') vipShot(p, { kind, c, make, green, step: !!p.stepJ, fade: !!s.fade, flo: !!s.floater, cs: p.catchT !== undefined && MT.time - p.catchT < 1.2 }); if (typeof vipShot2 === 'function') { vipShot2(p, { kind, make, green, err }); vipAllowed(p, make); }      /* Sharpie's book (vip.js) */
   const pts = MT.arcade ? (kind === 'three' ? 3 : 2) : (kind === 'three' ? 2 : 1);
   handPos(p.rig, 'R', B.pos); B.pos.y += 0.12;
   launch(p, make, pts, green && make && c < 0.4, heave ? 1.35 : s.floater ? 1.5 : s.j.arc, kind); if (heave) MT.B.heave = true; if (s.bank && !heave) bankPath(); MT.B.cx = c; MT.B.auto = !!autoT;
@@ -3569,7 +3569,7 @@ function resolveFinish(p) {
   if (f.type === 'dunk') {
     const ds = DUNK[f.style] || DUNKS[0];
     const prob = 0.66 + nAtt(p, 'dunk') * 0.32 + ds.bonus + 0.04 * bt(p, 'gravity') + put - c * 0.5 + (MT.arcade ? 0.15 : 0) + (p.fire ? 0.3 : 0);
-    const dk = Math.random() < prob; if (typeof vipFin === 'function') vipFin(p, 'dunk', dk, c);
+    const dk = Math.random() < prob; if (typeof vipFin === 'function') { vipFin(p, 'dunk', dk, c); vipFin2(p, dk); vipAllowed(p, dk); }
     if (dk) {
       B.state = 'through'; B.holder = null; B.pos.set(0, HOOP_Y - 0.05, 0); B.vel.set(0, -5, 0); B.t = 0; B.scored = true;
       p.stats.dunks++; sfxM('dunk'); fxDunk(p, !!f.logo || !!f.oop); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
@@ -3585,7 +3585,7 @@ function resolveFinish(p) {
   const kAdj = { under: -0.04, over: -0.03, quick: -0.03, spin: -0.05, finger: -0.03, scoop: -0.03, reverse: -0.02, power: -0.04 + nAtt(p, 'str') * 0.1, euro: 0, lay: 0.02, hang: -0.02, switch: -0.01 }[f.kind] || 0;
   const prob = 0.46 + nAtt(p, 'layup') * 0.44 + 0.03 * bt(p, 'softmoney') + put + kAdj + px(p, 'fin') + px(p, 'close') + (f.postFin || 0) - c * (f.kind === 'power' ? 0.45 : 0.6) + (p.fire ? 0.3 : 0);
   const glass = finishGlass(p, f);      /* (0.46) from the angles it kisses off the glass, a touch more reliable */
-  const lk = Math.random() < prob + (glass ? 0.025 : 0); if (typeof vipFin === 'function') vipFin(p, f.kind || 'lay', lk, c);
+  const lk = Math.random() < prob + (glass ? 0.025 : 0); if (typeof vipFin === 'function') { vipFin(p, f.kind || 'lay', lk, c); vipFin2(p, lk); vipAllowed(p, lk); }
   handPos(p.rig, f.bh || 'R', B.pos); launch(p, lk, pts, false, 1, 'close'); B.cx = c; if (f.foulBy) B.foulBy = f.foulBy; B.T = 0.32; B.vel.set(-B.pos.x / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, -B.pos.z / B.T);
   if (glass) bankPath(); else if (!B.make) { B.vel.x += rnd(-0.6, 0.6); B.vel.z += rnd(0.2, 0.8); }
 }
@@ -3611,7 +3611,7 @@ function startMove(p, slot, dx, dz) {
   if (!o) return;
   let ch = 0.05 + (att(p, 'handle') - att(o, 'perd')) * 0.006 + mv.ank + 0.035 * bt(p, 'ankletax') - 0.035 * bt(o, 'ground') + p.combo * 0.035 + (MT.arcade ? 0.08 : 0);
   if (o.vx * dx + o.vz * dz < -1.2) ch += 0.13;
-  ch += (fresh ? 0.04 : 0) - rep * 0.07; const readIt = rep >= 2 && Math.random() < 0.5 + nAtt(o, 'perd') * 0.4;
+  const scR = typeof vipMoveRead === 'function' ? vipMoveRead(p, mv) : 0; ch += (fresh ? 0.04 : 0) - rep * 0.07 - scR; const readIt = (rep >= 2 || (scR && Math.random() < 0.3)) && Math.random() < 0.5 + nAtt(o, 'perd') * 0.4;
   if (Math.random() < clamp(ch, 0.02, 0.6)) {
     const fall = Math.random() < 0.4 + p.combo * 0.1; o.st = 'stagger'; o.t = 0;
     // he bit on the fake: his weight goes the opposite way to where the ball handler really went
@@ -3629,7 +3629,7 @@ function doPass(p, to) {
   if (!p.user && p.ai && MT.off === p.team && MT.phase === 'live' && !MT.needClear && !(MT.play && MT.play.team === p.team && MT.play.k === 'iso') && dHoop(p) > 3.2 && dHoop(p) < 8.2 && laneOpen(p) && Math.random() < 0.22 + (p.aiLvl || 0.5) * 0.3) p.ai.gng = 1.5;      /* give and go: pass, then go to the rim for it back */
   B.state = 'pass'; B.holder = null; B.target = to; B.from = p; B.t = 0; B.tried = {}; B.passAt = MT.time; B.lastTeam = p.team; B.bounced = false;
   if (B.pos.y < 0.7) B.pos.y = 0.7;     /* a pass leaves from the hands, wherever the dribble had the ball */ B.speed = (11 + nAtt(p, 'pass') * 7) * (1 + px(p, 'pass')); sfxM('whoosh');
-  B.pk = passKind(p, to, oop); p.pk = B.pk; B.nolook = !oop && !p.flashy && passNoLook(p, to);      /* (0.47) the pass fits the look: see passKind */
+  B.pk = passKind(p, to, oop); p.pk = B.pk; if (typeof vipPass === 'function') vipPass(p, B.pk, oop); B.nolook = !oop && !p.flashy && passNoLook(p, to);      /* (0.47) the pass fits the look: see passKind */
   if (B.pk === 'skip') B.speed *= 0.92; else if (B.pk === 'entry') B.speed *= 0.72;
   B.y0 = B.pos.y; B.h0 = Math.max(0.5, Math.hypot(to.x - B.pos.x, to.z - B.pos.z));
   // give and go: the passer does not stand and admire it. With a lane he cuts behind the pass, hand up
@@ -3747,7 +3747,7 @@ function resolveSteal(p) {
   }
 }
 function startJump(p) {
-  if (p.st !== 'free' || p.y > 0) return; p.st = 'jump'; p.t = 0; p.jv = poolNext(p, 'jv', 4); p.jumpH = (0.38 + nAtt(p, 'vert') * 0.42) * (MT.arcade ? 1.8 : 1); p.lunge = null;
+  if (p.st !== 'free' || p.y > 0) return; if (typeof vipJumped === 'function') vipJumped(p); p.st = 'jump'; p.t = 0; p.jv = poolNext(p, 'jv', 4); p.jumpH = (0.38 + nAtt(p, 'vert') * 0.42) * (MT.arcade ? 1.8 : 1); p.lunge = null;
   // contesting a shooter: close out at him as you go up (not all the way: you stop a step short)
   let s = null, sd = 3.2; for (const q of MT.P) if (q.team !== p.team && (q.st === 'shoot' || q.st === 'fake') && dist(q, p) < sd) { sd = dist(q, p); s = q; }
   if (s && sd > 0.75) { const k = Math.min(3.2, (sd - 0.7) / 0.3); p.lunge = [(s.x - p.x) / sd * k, (s.z - p.z) / sd * k, 0.3]; p.face = Math.atan2(s.x - p.x, s.z - p.z); }
@@ -4000,7 +4000,7 @@ function dropStep(p, side) {
 // one bucket from the win: everybody tightens up
 function gamePoint(p) {
   const M_ = MT; if (M_.practice || M_.drill || M_.phase === 'over' || M_.score[p.team] < M_.cfg.mode.to - 2 || !gamePtFor(M_, p.team) || (M_.gpSaid || (M_.gpSaid = [0, 0]))[p.team]) return;
-  M_.gpSaid[p.team] = 1; M_.gamePt = true; M_.gpCall = 1.5; M_.gpTeam = p.team; if (typeof crowdHeat === 'function' && M_.crowd) crowdHeat(1.2);
+  M_.gpSaid[p.team] = 1; if (typeof vipGamePoint === 'function') vipGamePoint(p.team); M_.gamePt = true; M_.gpCall = 1.5; M_.gpTeam = p.team; if (typeof crowdHeat === 'function' && M_.crowd) crowdHeat(1.2);
 }
 function aiGo(p, x, z, sprint) { p.ai.tx = x; p.ai.tz = z; p.ai.spr = !!sprint; }
 function aiThink(p, dt) {
@@ -4154,7 +4154,7 @@ function aiThink(p, dt) {
     let shade = 0.22; a.helping = false;
     if (!onBall && h && h.team !== p.team && !MT.arcade) { const far = dist(m, h), iq = clamp((L - 0.3) * 1.8, 0, 1), shooter = beyondArc(m.x, m.z) ? nAtt(m, 'three') : 0.3;
       if (far < 7) { gap += (1.25 - gap) * iq; shade += (0.14 - shade) * iq; } else { gap += (2.7 - shooter * 0.9 - gap) * iq; shade += (0.40 - shade) * iq; }
-      if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
+      if (m.fire) gap = Math.min(gap, 1.2); if (typeof vipOffGap === 'function') gap = vipOffGap(m, gap); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
     if (!onBall && h && h.team !== p.team && h.live === 'dead' && dist(m, h) < 8 && defRead(p) > 0.3) { gap = Math.min(gap, 1.0); shade = 0.06; }      /* (0.48) he picked it up: deny every pass */
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
     if (onBall) { p.stance = defStance(p, m); [gap, tx, tz] = defApply(p, m, p.stance, gap, tx, tz); { const g2 = jabGap(p, gap); if (g2 !== gap) { const md = Math.hypot(m.x, m.z) || 1; tx += -m.x / md * (g2 - gap); tz += -m.z / md * (g2 - gap); gap = g2; } } } else p.stance = null;      /* (0.48) the stance: defense.js */
@@ -4843,7 +4843,7 @@ function matchCam(dt) {
 }
 
 function endMatch() {
-  if (MT && !MT.practice && !MT.drill && typeof vipGame === 'function') vipGame();
+  if (MT && !MT.practice && !MT.drill && typeof vipGame === 'function') { vipGame2(); vipGame(); }
   const M_ = MT, me = M_.me, cfg = M_.cfg; hlEnd(); bubClear();
   hudShow(false);
   const res = { practice: M_.practice, drill: M_.drill ? { id: M_.drill.id, score: M_.drill.score } : null, rack: M_.rackScore, win: M_.score[0] > M_.score[1], score: M_.score.slice(), stats: me.stats, mode: cfg.mode, tier: cfg.tier, bonusRep: M_.bonusRep || 0, shutout: M_.score[1] === 0 && M_.score[0] > 0, box: M_.P.map(p => ({ n: p.b.name, team: p.team, user: p.user, s: p.stats })) };
@@ -5249,6 +5249,7 @@ function defStance(p, m) {
   else if (M_.clock > 0 && M_.clock < 4) k = 'press';
   else if (att(m, 'handle') <= 48 && d > 4) k = 'press';
   else if ((arc && shot <= 52) || (quick >= 10 && shot < 68 && d > 3.5)) k = 'sag';
+  if (typeof vipStance === 'function' && !(M_.clock > 0 && M_.clock < 4)) k = vipStance(p, m, k, arc || d > 6.2);      /* (0.60) the scouting report: vip2.js */
   // the force: which way you send him (+ = to his left as he faces the rim)
   let fk = '', fs = 0;
   if (k !== 'dead' && d > 3.2) {
@@ -5328,7 +5329,7 @@ function fakeBite(p, o, od, was) {
 function fakeResolve(p, was) {
   p.fakeN = (MT.time - (p.fakeLast || -9) < 5 ? (p.fakeN || 0) + 1 : 0); p.fakeLast = MT.time; p.fakeWas = was;
   let o = null, od = 2.4; for (const q of MT.P) { if (q.team === p.team || q.st !== 'free') continue; const d = dist(q, p); if (d < od) { od = d; o = q; } }
-  if (!o || o.user) return null;
+  if (o && o.user && typeof vipFakeSeen === 'function') vipFakeSeen(o, p); if (!o || o.user) return null;
   const b = fakeBite(p, o, od, was);
   if (Math.random() < b.ch) {
     o.ai.bitAt = MT.time; o.ai.bitBy = p; startJump(o); o.ai.react = 0.9;
@@ -5399,8 +5400,8 @@ function footAI(p, a, d, o, od, open, L) {
   if (v && p.live !== 'dead' && a.mode !== 'drive' && d > 2.4) { a.mode = 'drive'; fakeBurn(p); aiGo(p, 0, 0.6, true); a.tick = 0.4; return true; }
   if (!o || open || d > 7.6 || MT.arcade) return false;
   const run = ((o.vx || 0) * (p.x - o.x) + (o.vz || 0) * (p.z - o.z)) / (od || 1), r = nAtt(p, fakeRating(p));
-  if (run > 1.8 && od < 2.3 && od > 0.8 && r > 0.4 && Math.random() < (0.25 + L * 0.35) * (MT.time - (p.fakeLast || -9) < 4 ? 0.2 : 1)) { startFake(p); a.tick = 0.3; return true; }
-  if (Math.random() < (0.02 + L * 0.02 + px(p, 'brav') * 0.2) * (r > 0.3 ? 1 : 0.4)) { startFake(p); a.tick = 0.3; return true; }
+  if (run > 1.8 && od < 2.3 && od > 0.8 && r > 0.4 && Math.random() < (0.25 + L * 0.35) * (typeof vipFakeMul === 'function' ? vipFakeMul(o) : 1) * (MT.time - (p.fakeLast || -9) < 4 ? 0.2 : 1)) { startFake(p); a.tick = 0.3; return true; }
+  if (Math.random() < (0.02 + L * 0.02 + px(p, 'brav') * 0.2) * (r > 0.3 ? 1 : 0.4) * (typeof vipFakeMul === 'function' ? vipFakeMul(o) : 1)) { startFake(p); a.tick = 0.3; return true; }
   return false;
 }
 // ---------- the post game (0.51) ----------
@@ -10076,10 +10077,11 @@ function vipChart(b) {
   return s + '</svg>';
 }
 function uiVip() {
-  const V = vipData(); const st = { which: 'g' };
+  const V = vipData(); const st = { which: 'g', tab: 'read' };
   openPanel(() => {
     const b = V[st.which], name = esc(S.name || 'YOU'), jumpers = (b.sh.three || 0) + (b.sh.mid || 0), tot = jumpers + (b.sh.fin || 0);
-    let h = `<div class="ph"><h2>SHARPIE'S BOOK · ${name}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">${Btn('IN GAMES (' + V.games + ')', () => { st.which = 'g'; rerender(true); }, st.which === 'g' ? 'sel' : 'alt')}${Btn('THE BACK LOT', () => { st.which = 'p'; rerender(true); }, st.which === 'p' ? 'sel' : 'alt')}</div><div class="pb">`;
+    let h = `<div class="ph"><h2>SHARPIE'S BOOK · ${name}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">${Btn('IN GAMES (' + V.games + ')', () => { st.which = 'g'; rerender(true); }, st.which === 'g' ? 'sel' : 'alt')}${Btn('THE BACK LOT', () => { st.which = 'p'; rerender(true); }, st.which === 'p' ? 'sel' : 'alt')}</div><div class="tabs tight">${[['read', 'THE READ'], ['more', 'MORE'], ['form', 'FORM'], ['scout', 'SCOUTED']].map(([k, n]) => Btn(n, () => { st.tab = k; rerender(true); }, st.tab === k ? 'sel' : 'alt')).join('')}</div><div class="pb">`;
+    if (st.tab !== 'read' && typeof vipMorePage === 'function') return h + (st.tab === 'more' ? vipMorePage() : st.tab === 'form' ? vipFormPage() : vipScoutPage()) + `<p class="mu">MORE, FORM and SCOUTED come from real games only.</p></div>`;
     h += `<div class="card sel"><h3>THE READ</h3>${vipLines(b, name).map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`;
     h += `<div class="card"><h3>SHOT CHART <span class="mu">· ${tot} shots · green hot, red cold</span></h3>${vipChart(b)}</div>`;
     const row = (n, a, extra) => `<tr><td>${n}</td><td>${a[1] ? a[0] + '/' + a[1] : '—'}</td><td>${a[1] ? pctOf(a) + '%' : ''}</td><td class="mu">${extra || ''}</td></tr>`;
@@ -10091,6 +10093,147 @@ function uiVip() {
     return h + `</div>`;
   });
 }
+// GOT NEXT — 0.60: the book goes deeper, and the Block plays you off it.
+// MORE IN THE BOOK (real games only): your release timing (early / green / late), clutch shots (when somebody is one score from
+// winning), how you pass (bounce, lob, skip, no-look, entry, oops), how you defend (do you leave your feet on pump fakes, what
+// the men you guard shoot on you), and your form game by game (the last 30 games).
+// WHO YOU ARE: the book gives you up to three labels from what you actually do (SLASHER, SNIPER, STEP-BACK ARTIST, CLOSER...).
+// THE SCOUTING REPORT: from MAIN COURT up, defenses have read it and adjust to you, and say so before the game:
+//   SHOOTER     you hit from deep (25+ threes, 38%+): up on you at the arc, whatever your rating says
+//   BRICKS      you don't (25+, 28% or less): they go under and dare you, until you get hot
+//   STEP-BACK   10+ step-backs at 40%+: they crowd it (a bigger contest on the step-back)
+//   GO-TO MOVE  one move is 45%+ of what you do (15+ times): it breaks ankles less and they READ IT more
+//   SPOT-UP     you shoot much better off the catch: off the ball they stay attached to you
+//   JUMPER      you leave your feet on 40%+ of pump fakes: they pump fake you more
+//   CLOSER      clutch shooter (8+ clutch shots, 50%+): at game point their best defender switches onto you
+//   (and the old one: drive one way 65%+ of the time and they sit on that hand)
+// Every item says how to beat it. Break the habit and the report changes. EXPORT copies the whole book as text to share.
+'use strict';
+function vipX() { const V = vipData(); if (!V) return null; const X = V.x || (V.x = {}); X.tm = X.tm || { e: 0, g: 0, l: 0 }; X.cl = X.cl || [0, 0]; X.ps = X.ps || {}; X.fk = X.fk || [0, 0]; X.al = X.al || [0, 0]; X.form = X.form || []; return X; }
+const vipLive = p => vipOn(p) && !MT.practice && !MT.spectate;
+// ---------- recording ----------
+function vipClutch() { const M_ = MT; return !!(M_ && M_.cfg && M_.cfg.mode && Math.max(M_.score[0], M_.score[1]) >= M_.cfg.mode.to - 2); }
+function vipShot2(p, s) {
+  if (!vipLive(p)) return; const X = vipX(), G = MT.vipG || (MT.vipG = { a3: 0, m3: 0, rim: 0, gr: 0, cl: [0, 0] });
+  X.tm[s.green ? 'g' : (s.err || 0) < 0 ? 'e' : 'l']++; if (s.green) G.gr++;
+  if (vipClutch()) { vipAdd(X.cl, s.make); vipAdd(G.cl, s.make); }
+  if (s.kind === 'three') { G.a3++; if (s.make) G.m3++; }
+}
+function vipFin2(p, made) { if (!vipLive(p)) return; const G = MT.vipG || (MT.vipG = { a3: 0, m3: 0, rim: 0, gr: 0, cl: [0, 0] }); G.rim++; if (vipClutch()) { vipAdd(vipX().cl, made); vipAdd(G.cl, made); } }
+function vipPass(p, kind, oop) { if (!vipLive(p)) return; const X = vipX(), k = oop ? 'oop' : (kind || 'chest'); X.ps[k] = (X.ps[k] || 0) + 1; }
+// you were the man on the shooter (the nearest of your team, within 2.5 m)
+function vipAllowed(sh, make) {
+  const u = MT && MT.me; if (!u || sh.team === u.team || sh.user || !vipLive(u)) return;
+  let best = null, bd = 2.5; for (const q of MT.P) if (q.team === u.team) { const d = dist(q, sh); if (d < bd) { bd = d; best = q; } }
+  if (best === u) vipAdd(vipX().al, make);
+}
+// pump fakes against you: seen when one is thrown within 2.4 m of you; bit if you leave your feet in the next 0.7 s
+function vipFakeSeen(o, by) { if (!o || !o.user || !vipLive(o)) return; vipX().fk[1]++; o.fakeSeenAt = MT.time; o.fakeBit = false; }
+function vipJumped(p) { if (!p.user || !vipLive(p) || p.fakeBit || MT.time - (p.fakeSeenAt || -9) > 0.7) return; p.fakeBit = true; vipX().fk[0]++; }
+// after a real game: a line in the form log
+function vipGame2(res) {
+  if (!MT || MT.practice || MT.drill || MT.replay || MT.spectate || !MT.me) return; const X = vipX(), s = MT.me.stats, G = MT.vipG || { a3: 0, m3: 0, rim: 0, gr: 0, cl: [0, 0] };
+  X.form.unshift({ t: Date.now(), w: MT.score[MT.me.team] > MT.score[1 - MT.me.team] ? 1 : 0, pts: s.pts | 0, ast: s.ast | 0, fga: s.fga | 0, fgm: s.fgm | 0, a3: G.a3, m3: G.m3, rim: G.rim, gr: G.gr, cl: G.cl });
+  if (X.form.length > 30) X.form.length = 30;
+}
+// ---------- who you are ----------
+function vipArch() {
+  const V = vipData(), b = V.g, X = vipX(), j = (b.sh.three || 0) + (b.sh.mid || 0), tot = j + (b.sh.fin || 0); if (tot < 20) return [];
+  const p3 = sumZ(b, ['cornerL', 'cornerR', 'wingL', 'wingR', 'top']), cor = sumZ(b, ['cornerL', 'cornerR']), L = [];
+  const add = (n, sc, d) => L.push({ n, sc, d });
+  if ((b.sh.fin || 0) / tot >= 0.5) add('SLASHER', (b.sh.fin || 0) / tot, 'Lives at the rim.');
+  if (p3[1] >= 20 && p3[1] / tot >= 0.4) { const pc = p3[0] / p3[1]; add(pc >= 0.36 ? 'SNIPER' : 'VOLUME SHOOTER', p3[1] / tot + (pc >= 0.36 ? 0.2 : 0), pc >= 0.36 ? 'Lets it fly and hits.' : 'Lets it fly.'); }
+  if (cor[1] >= 12 && p3[1] && cor[1] / p3[1] >= 0.4) add('CORNER SPECIALIST', 0.6, 'Parks in the corner.');
+  if ((b.sh.mid || 0) / tot >= 0.4) add('MIDRANGE ARTIST', (b.sh.mid || 0) / tot, 'A lost art. Not lost on you.');
+  if (b.sb[1] >= 10) add('STEP-BACK ARTIST', 0.5 + b.sb[1] / tot, 'Makes his own space.');
+  if (b.cs[1] >= 15 && pctOf(b.cs) - (pctOf(b.pu) || 0) >= 10) add('SPOT-UP', 0.55, 'Better off the catch.');
+  if (b.dunk[1] >= 10) add('HIGH FLYER', 0.5 + b.dunk[1] / tot, 'Above the rim.');
+  const ps = Object.values(X.ps).reduce((a, c) => a + c, 0); if (V.games >= 5 && ps / V.games >= 12) add('FLOOR GENERAL', 0.55, 'Moves it.');
+  if (X.cl[1] >= 8 && X.cl[0] / X.cl[1] >= 0.5) add('CLOSER', 0.75, 'Wants the last shot. Makes it.');
+  const tms = X.tm.e + X.tm.g + X.tm.l; if (tms >= 30 && X.tm.g / tms >= 0.35) add('METRONOME', 0.65, 'Green on repeat.');
+  if (X.fk[1] >= 10 && X.fk[0] / X.fk[1] <= 0.2) add('DISCIPLINED', 0.5, 'Stays down on fakes.');
+  if (X.al[1] >= 15 && X.al[0] / X.al[1] <= 0.35) add('LOCKDOWN', 0.7, 'Nothing easy on him.');
+  return L.sort((a, c) => c.sc - a.sc).slice(0, 3);
+}
+// ---------- the scouting report ----------
+function vipScoutFor() {
+  const V = vipData(); if (!V) return []; const b = V.g, X = vipX(), out = [];
+  const p3 = sumZ(b, ['cornerL', 'cornerR', 'wingL', 'wingR', 'top']), pc3 = p3[1] ? p3[0] / p3[1] : 0;
+  if (p3[1] >= 25 && pc3 >= 0.38) out.push({ k: 'shooter', n: 'SHOOTER', txt: `They know you hit ${Math.round(pc3 * 100)}% from deep: up on you at the arc.`, beat: 'Pump fake and go by. They are closing out hard.' });
+  else if (p3[1] >= 25 && pc3 <= 0.28) out.push({ k: 'bricks', n: 'BRICKS', txt: `You hit ${Math.round(pc3 * 100)}% from deep: they go under and dare you to shoot.`, beat: 'Hit two and they have to come out. Or drive into the space.' });
+  if (b.sb[1] >= 10 && pctOf(b.sb) >= 40) out.push({ k: 'step', n: 'STEP-BACK', txt: 'Your step-back is on tape: they crowd it.', beat: 'They jump at it now: go by them on the step.' });
+  const mv = Object.entries(b.mv).sort((a, c) => c[1] - a[1]), mvT = mv.reduce((a, c) => a + c[1], 0);
+  if (mv.length && mv[0][1] >= 15 && mv[0][1] / mvT >= 0.45) { const m = MOVE[mv[0][0]]; out.push({ k: 'move', id: mv[0][0], n: 'GO-TO MOVE', txt: `${Math.round(mv[0][1] / mvT * 100)}% of your moves are the ${m ? m.n : mv[0][0]}. They're waiting for it.`, beat: 'Mix it up. TAPE DECK has more.' }); }
+  if (b.cs[1] >= 15 && b.pu[1] >= 10 && pctOf(b.cs) - pctOf(b.pu) >= 10) out.push({ k: 'cs', n: 'SPOT-UP', txt: 'You shoot better off the catch: off the ball they stay on you.', beat: 'They are attached: cut backdoor, or put it on the floor.' });
+  if (X.fk[1] >= 10 && X.fk[0] / X.fk[1] >= 0.4) out.push({ k: 'jumper', n: 'LEAVES HIS FEET', txt: `You jump at ${Math.round(X.fk[0] / X.fk[1] * 100)}% of pump fakes: expect more of them.`, beat: 'Hands up, feet down. Jump when the ball goes up, not the head.' });
+  if (X.cl[1] >= 8 && X.cl[0] / X.cl[1] >= 0.5) out.push({ k: 'closer', n: 'CLOSER', txt: 'At game point their best defender comes to you.', beat: 'Use the attention: the open man is yours to find.' });
+  const sd = typeof bookSide === 'function' ? bookSide() : 0; if (sd) out.push({ k: 'side', n: 'ONE HAND', txt: `You go ${sd > 0 ? 'right' : 'left'} most of the time: they sit on it.`, beat: `Go ${sd > 0 ? 'left' : 'right'}. Even a few times changes it.` });
+  return out;
+}
+// what the defense in this game has read (MAIN COURT and up, not in RUCKUS)
+function vipScout() { if (!MT) return null; if (MT.scout === undefined) { const L = Math.max(0, ...MT.P.filter(q => MT.me && q.team !== MT.me.team).map(q => q.aiLvl || 0)); MT.scout = MT.arcade || MT.spectate || MT.net || MT.practice || MT.drill || L < 0.45 ? {} : vipScoutFor().reduce((o, s) => (o[s.k] = s, o), {}); } return MT.scout; }
+const vipHas = k => { const s = vipScout(); return !!(s && s[k]); };
+function vipPregame() {
+  const s = vipScout(); if (!s) return; const L = Object.values(s); if (!L.length) return;
+  setTimeout(() => { if (MT) toast('THEY READ YOUR BOOK', L.slice(0, 2).map(x => x.n + ': ' + x.txt).join(' '), 'rank'); }, 2600);
+}
+// the effects (each a small nudge, read by the AI where it already decides)
+function vipStance(p, m, k, arc) {      /* defense.js defStance */
+  if (!m || !m.user) return k; if (k === 'dead') return k;
+  if (arc && vipHas('shooter')) return 'press';
+  if (arc && vipHas('bricks') && (m.hot || 0) < 2 && !m.fire) return 'sag';
+  return k;
+}
+function vipContest(p, s) { return p.user && s && p.stepJ && vipHas('step') ? 0.08 : 0; }      /* releaseShot: a bigger hand on a scouted step-back */
+function vipMoveRead(p, mv) { if (!p.user) return 0; const s = vipScout(); return s && s.move && s.move.id === mv.id ? 0.06 : 0; }      /* startMove: less chance to break him */
+function vipOffGap(m, gap) { return m && m.user && vipHas('cs') ? Math.min(gap, 1.1) : gap; }      /* off the ball: attached to a spot-up shooter */
+function vipFakeMul(o) { return o && o.user && vipHas('jumper') ? 1.8 : 1; }
+function vipGamePoint(team) {
+  const u = MT && MT.me; if (!u || team !== u.team || !vipHas('closer') || MT.closerDone) return; MT.closerDone = true;
+  const mine = MT.P.find(q => q.team !== u.team && q.man === u), best = MT.P.filter(q => q.team !== u.team && !q.user).sort((a, c) => att(c, 'perd') - att(a, 'perd'))[0];
+  if (mine && best && best !== mine) { swapMen(mine, best); floatTxt(best, 'I GOT HIM', '#ff8a1f'); }
+}
+// ---------- export: the whole book as text ----------
+function vipExport() {
+  const V = vipData(), b = V.g, X = vipX(), r = a => a && a[1] ? [a[0], a[1]] : [0, 0];
+  const o = { game: 'GOT NEXT', ver: VERSION, games: V.games, rank: typeof rankOf === 'function' ? RANKS[rankOf(S.rep)].n : '', ovr: typeof ovrOf === 'function' ? ovrOf(S.attrs || {}) : 0,
+    labels: vipArch().map(a => a.n), zones: Object.fromEntries(Object.entries(b.z).map(([k, a]) => [k, r(a)])), shots: b.sh,
+    split: { cs: r(b.cs), pu: r(b.pu), step: r(b.sb), fade: r(b.fd), float: r(b.fl), open: r(b.op), cont: r(b.ct), dunk: r(b.dunk), lay: Object.values(b.fin).reduce((t, a) => [t[0] + a[0], t[1] + a[1]], [0, 0]) },
+    drives: b.drv, blocked: b.blk, moves: Object.entries(b.mv).sort((a, c) => c[1] - a[1]).slice(0, 8), timing: X.tm, clutch: X.cl, passes: X.ps, fakes: X.fk, allowed: X.al,
+    form: X.form.slice(0, 15).map(f => [f.w, f.pts, f.fgm + '/' + f.fga, f.m3 + '/' + f.a3, f.rim, f.gr]), scout: vipScoutFor().map(s => s.k), lot: { shots: V.p.sh, zones: Object.fromEntries(Object.entries(V.p.z).map(([k, a]) => [k, r(a)])) } };
+  return JSON.stringify(o);
+}
+// ---------- the pages ----------
+function vipFormPage() {
+  const X = vipX(), F = X.form; if (F.length < 2) return `<p class="mu">Play a few games. He keeps a line for every one.</p>`;
+  const pts = F.slice(0, 20).reverse(), mx = Math.max(10, ...pts.map(f => f.pts)), Wd = 300, Hd = 90, step = Wd / Math.max(1, pts.length - 1);
+  const line = pts.map((f, i) => `${(i * step).toFixed(1)},${(Hd - 8 - f.pts / mx * (Hd - 20)).toFixed(1)}`).join(' ');
+  const dots = pts.map((f, i) => `<circle cx="${(i * step).toFixed(1)}" cy="${(Hd - 8 - f.pts / mx * (Hd - 20)).toFixed(1)}" r="3.5" fill="${f.w ? '#3dffa0' : '#ff4a5a'}"/>`).join('');
+  const sum = (A, k) => A.reduce((t, f) => t + (f[k] || 0), 0), l5 = F.slice(0, 5), pr = F.slice(5, 15), fg = A => { const a = sum(A, 'fga'); return a ? Math.round(sum(A, 'fgm') / a * 100) : null; };
+  const f5 = fg(l5), fp = fg(pr), ppg5 = (sum(l5, 'pts') / l5.length).toFixed(1), ppgP = pr.length ? (sum(pr, 'pts') / pr.length).toFixed(1) : null;
+  let h = `<div class="card"><h3>POINTS, LAST ${pts.length} <span class="mu">· green a W, red an L</span></h3><svg viewBox="-6 0 ${Wd + 12} ${Hd}" width="100%" style="max-width:420px;display:block;margin:6px auto;background:#1c1d22;border-radius:6px"><polyline points="${line}" fill="none" stroke="#f2c14e" stroke-width="2"/>${dots}</svg></div>`;
+  h += `<div class="card"><h3>LAST 5 vs THE 10 BEFORE</h3><p>${ppg5} points a game${ppgP ? ` (was ${ppgP})` : ''} · ${f5 !== null ? f5 + '% FG' : '—'}${fp !== null ? ` (was ${fp}%)` : ''} · ${sum(l5, 'w')}-${l5.length - sum(l5, 'w')}</p><p class="mu">${f5 !== null && fp !== null ? (f5 - fp >= 6 ? '"You\'re cooking. Don\'t change a thing."' : fp - f5 >= 6 ? '"You\'re in a slump. Get to the rim, get an easy one."' : '"Steady."') : ''}</p></div>`;
+  h += `<div class="card"><h3>GAME LOG</h3><table><tr class="mu"><td></td><td>PTS</td><td>FG</td><td>3s</td><td>RIM</td><td>GREEN</td></tr>${F.slice(0, 10).map(f => `<tr><td style="color:${f.w ? 'var(--ok,#3dffa0)' : 'var(--heat)'}">${f.w ? 'W' : 'L'}</td><td>${f.pts}</td><td>${f.fgm}/${f.fga}</td><td>${f.m3}/${f.a3}</td><td>${f.rim}</td><td>${f.gr}</td></tr>`).join('')}</table></div>`;
+  return h;
+}
+function vipMorePage() {
+  const X = vipX(), tms = X.tm.e + X.tm.g + X.tm.l, ps = Object.entries(X.ps).sort((a, c) => c[1] - a[1]), pst = ps.reduce((t, c) => t + c[1], 0);
+  const PN = { chest: 'Chest', bounce: 'Bounce', lob: 'Lob', skip: 'Skip', nolook: 'No-look', entry: 'Post entry', oop: 'Alley-oop', touch: 'Touch' };
+  let h = `<div class="card"><h3>YOUR RELEASE</h3>${tms ? bar('Early', X.tm.e, tms, '#ff9a3c') + bar('Green', X.tm.g, tms, '#3dffa0') + bar('Late', X.tm.l, tms, '#7de3ff') : '<p class="mu">No jumpers yet.</p>'}<p class="mu" style="margin-top:6px">${tms >= 15 ? (X.tm.e > X.tm.l * 1.6 ? '"You let go early. Wait for the top."' : X.tm.l > X.tm.e * 1.6 ? '"You hold it too long. Let it go."' : '"Your misses are even. That\'s a real shooter\'s problem."') : ''}</p></div>`;
+  h += `<div class="card"><h3>CLUTCH <span class="mu">· when somebody is one score from winning</span></h3><p>${X.cl[1] ? `${X.cl[0]}/${X.cl[1]} · <b>${pctOf(X.cl)}%</b>` : 'No clutch shots yet.'}</p></div>`;
+  h += `<div class="card"><h3>HOW YOU PASS</h3>${pst ? ps.map(([k, n]) => bar(PN[k] || k, n, pst, '#a78bff')).join('') : '<p class="mu">No passes yet.</p>'}</div>`;
+  h += `<div class="card"><h3>YOUR DEFENSE</h3><p>Pump fakes thrown at you: <b>${X.fk[1]}</b> · you left your feet on <b>${X.fk[1] ? Math.round(X.fk[0] / X.fk[1] * 100) + '%' : '—'}</b></p><p>The man you guard shoots <b>${X.al[1] ? pctOf(X.al) + '%' : '—'}</b> on you (${X.al[0]}/${X.al[1]})</p></div>`;
+  return h;
+}
+function vipScoutPage() {
+  const L = vipScoutFor(), A = vipArch();
+  let h = `<div class="card sel"><h3>WHO YOU ARE</h3>${A.length ? A.map(a => `<p><b style="color:var(--gold)">${a.n}</b> <span class="mu">· ${esc(a.d)}</span></p>`).join('') : '<p class="mu">Twenty shots in real games and he\'ll tell you.</p>'}</div>`;
+  h += `<div class="cat">HOW THE BLOCK GUARDS YOU NOW <span class="mu">· MAIN COURT and up</span></div>`;
+  h += L.length ? L.map(s => `<div class="card"><h3>${s.n}</h3><p>${esc(s.txt)}</p><p class="mu">BEAT IT: ${esc(s.beat)}</p></div>`).join('') : `<p class="mu">Nothing on you yet. Either you're balanced or nobody's watching. Keep playing.</p>`;
+  h += `<div class="card"><h3>EXPORT THE BOOK</h3><p class="mu">Copies the whole book as one line of text, to send somebody (or to send to whoever's tuning the game).</p><div style="margin-top:6px">${Btn('COPY IT', () => { const t = vipExport(); try { navigator.clipboard.writeText(t).then(() => toast('COPIED', 'The book is on your clipboard.'), () => vipShowExport(t)); } catch (e) { vipShowExport(t); } }, 'sm')} ${Btn('SHOW IT', () => vipShowExport(vipExport()), 'sm alt')}</div><div id="vipExp"></div></div>`;
+  return h;
+}
+function vipShowExport(t) { const el = document.getElementById('vipExp'); if (el) el.innerHTML = `<textarea readonly style="width:100%;height:120px;margin-top:6px;background:#121218;color:#ece9e2;border:1px solid var(--line);font:500 10px monospace" onfocus="this.select()">${esc(t)}</textarea>`; }
 // GOT NEXT — online for the hosted web build.
 // On the claude.ai link the page is handed a live "room" (window.claude). Anywhere else (a Netlify address, say) there is
 // no window.claude, so this file builds the same room out of a Firebase Realtime Database and anonymous sign-in. net.js
@@ -11618,7 +11761,7 @@ function launchGame(m, tier, st) {
   const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
   if (st.crib) { cfg.court = HOME_STYLES[cribTier('floor')] || 'drive'; cfg.hoopTier = cribTier('hoop'); cfg.crib = { lt: cribTier('lights'), bd: cribTier('board') }; }      /* a run at your crib (homecourt.js) */
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
-  uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
+  uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud(); if (typeof vipPregame === 'function') vipPregame();
 }
 function finishGame(res, m, tier, st, cfg) {
   twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);

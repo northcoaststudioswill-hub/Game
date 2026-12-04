@@ -84,7 +84,7 @@ function launchGame(m, tier, st) {
   const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
   if (st.crib) { cfg.court = HOME_STYLES[cribTier('floor')] || 'drive'; cfg.hoopTier = cribTier('hoop'); cfg.crib = { lt: cribTier('lights'), bd: cribTier('board') }; }      /* a run at your crib (homecourt.js) */
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
-  uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
+  uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud(); if (typeof vipPregame === 'function') vipPregame();
 }
 function finishGame(res, m, tier, st, cfg) {
   twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);

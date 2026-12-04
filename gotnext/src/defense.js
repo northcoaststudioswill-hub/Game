@@ -16,6 +16,7 @@ function defStance(p, m) {
   else if (M_.clock > 0 && M_.clock < 4) k = 'press';
   else if (att(m, 'handle') <= 48 && d > 4) k = 'press';
   else if ((arc && shot <= 52) || (quick >= 10 && shot < 68 && d > 3.5)) k = 'sag';
+  if (typeof vipStance === 'function' && !(M_.clock > 0 && M_.clock < 4)) k = vipStance(p, m, k, arc || d > 6.2);      /* (0.60) the scouting report: vip2.js */
   // the force: which way you send him (+ = to his left as he faces the rim)
   let fk = '', fs = 0;
   if (k !== 'dead' && d > 3.2) {
