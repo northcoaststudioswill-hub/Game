@@ -10,7 +10,7 @@
    ===================================================================== */
 'use strict';
 const isRip=()=>!!(FT.cfg&&FT.cfg.mode==='cage');
-const LHP=24,BI={1:0,2:1,4:2,8:3};
+const LHP=34,BI={1:0,2:1,4:2,8:3};
 const RIPW=['RIPPED OFF','TORN LOOSE','THAT IS MINE NOW','NO PARTS RETURNED','KEEP THE RECEIPT'];
 const BUSTW=['BUSTED','SNAPPED CLEAN OFF','THAT WAS LOAD BEARING','IT CAME OFF IN MY HAND','OUT OF WARRANTY','DETACHED','LEG DAY IS OVER','PUT IT ON MY TAB'];
 const LIMBHIT=['RETURN TO SENDER','CATCH','ARM MAIL','IT IS YOURS ACTUALLY','SPECIAL DELIVERY'];
@@ -111,7 +111,7 @@ function finTick(dt){const F=FT.fin;F.t+=dt;FT.pt=0;const W=FT.f[F.w],L=FT.f[1-F
  if(F.jump){const u=clamp((FT.clk-F.jump)/.6,0,1);W.y=Math.sin(u*Math.PI)*34;const S=FT.stage;W.x=clamp(lerp(F.jx,L.x-Math.sin(W.yaw)*5,u),-S.hx+6,S.hx-6);W.z=clamp(lerp(F.jz,L.z-Math.cos(W.yaw)*5,u),-S.hz+6,S.hz-6)}
  while(F.steps.length&&F.t>=F.steps[0][0])F.steps.shift()[1]()}
 const fightUpdateC=fightUpdate;fightUpdate=function(dt){
- if(FT.on&&isRip()&&FT.phase==='ko'&&!FT.finChk){FT.finChk=1;const w=FT.winner,L=w>=0&&FT.f[1-w];if(L&&(FT.koText==='KILLED'||FT.koText==='BLED OUT'))FT.fin={w,t:0,st:'wait'}}
+ if(FT.on&&isRip()&&FT.phase==='ko'&&!FT.finChk){FT.finChk=1;const w=FT.winner,L=w>=0&&FT.f[1-w];if(L&&(FT.koText==='KILLED'||FT.koText==='BLED OUT')){FT.fin={w,t:0,st:'wait'};if(w===0&&FT.f[0].ctl.type==='dev'){SET.cageKills=(SET.cageKills||0)+1;saveSet()}}}
  fightUpdateC(dt);if(FT.on&&isRip()&&FT.phase==='fight')for(const f of FT.f)if((f.lost&15)===15&&f.hp>0){f.hp=Math.max(0,f.hp-f.max*.045*Math.min(dt,.05));if(f.hp<=0){f.st='ko';endRound(1-f.ix,'BLED OUT')}}
  if(FT.on&&FT.fin&&FT.phase==='ko'&&!FT.cine&&!(FT.hstop>0)&&!(FT.freeze>0))finTick(Math.min(dt,.05))};
 const rpWantedC=rpWanted;rpWanted=function(w){return FT.finDone?false:rpWantedC(w)};

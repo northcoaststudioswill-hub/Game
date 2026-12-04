@@ -7,7 +7,7 @@
    a profile (or GUEST, which keeps nothing).
    ===================================================================== */
 'use strict';
-const PKEYS=['st','games','arcWins','tourWins','gcCrowns','gcBest','tr','svBest','svTop','svTopBy','taBest','taTop','taTopBy','gnWins','pplBelts','taSplit'],ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const PKEYS=['st','games','arcWins','tourWins','gcCrowns','gcBest','tr','svBest','svTop','svTopBy','taBest','taTop','taTopBy','gnWins','pplBelts','taSplit','cageKills'],ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 let PFA=null,UID=null,UNAME='';
 G.seat=[{dev:null,pf:null},{dev:null,pf:null}];
 function pfLoad(p){PFA=p||null;for(const k of PKEYS){if(p&&p[k]!==undefined)SET[k]=p[k];else delete SET[k]}}

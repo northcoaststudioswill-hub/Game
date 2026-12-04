@@ -30,5 +30,13 @@ for(const [tag,w,h] of SIZES){const p=await b.newPage({viewport:{width:w,height:
  await ev(()=>{__lb.SET.rounds=1;__lb.fight('kael','edric','cinder',{cpu0:5,lvl:1,skip:1})});await p.waitForTimeout(600);await ev(()=>{__lb.FT.f[1].hp=1});await p.waitForTimeout(12000);await shot('20result');
  await ev(()=>{__lb.fight('gvir','todd','prison',{mode:'arcade',cpu0:5,lvl:1,skip:1});__lb.FT.f[1].hp=1});await p.waitForTimeout(9000);await shot('21result_arcade');
  await ev(()=>{__lb.go('ending')});await p.waitForTimeout(1200);await shot('22ending');
+ /* the newer screens */
+ await ev(()=>{__lb.go('arcmenu');__lb.G.sel=4});await p.waitForTimeout(400);await shot('23arcmenu');
+ await ev(()=>{__lb.go('how');__lb.G.howP=3});await p.waitForTimeout(300);await shot('24how_modes');
+ await ev(()=>{__lb.go('rec')});await p.waitForTimeout(300);await shot('25records');
+ await ev(()=>{const G=__lb.G;G.mode='cage';G.p[0]={dev:__lb.DEV.kb1,ch:null,cur:0};G.p[1]={dev:null,ch:null,cur:5};__lb.go('select')});await p.waitForTimeout(500);await shot('26sel_cage');
+ await ev(()=>{window.__hold=1;const L=__lb;L.SET.rounds=1;L.fight('marcus','louie','ribcage',{mode:'cage',skip:1});const[a,o]=L.FT.f;a.ctl={type:'dev',dev:L.DEV.kb1};o.ctl={type:'dummy',mode:0};o.ld=[20,8,14,0];a.ld=[10,0,0,22];L.step(1/60,4);window.__hold=0});await p.waitForTimeout(600);await shot('27cage_hud');
+ await ev(()=>{window.__hold=1;const L=__lb,[a,o]=L.FT.f;o.lost=15;o.hp=0;let n=0;while(!L.FT.fin&&n<200){L.step(1/30,1);n++}L.step(1/30,8);window.__hold=0});await p.waitForTimeout(250);await shot('28cage_prompt');
+ await ev(()=>{window.__hold=1});
  console.log(tag,await ev(()=>__lb.G.scr));await p.close()}
 console.log('ERR',errs.slice(0,8).join('\n'));await b.close()})();
