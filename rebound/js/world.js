@@ -19,6 +19,7 @@ export function buildWorld(scene, cw, opts = {}) {
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
     grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('asphalt'), 0x8a8088),
+    pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
     pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: new THREE.MeshBasicMaterial({ color: 0xff4fa3 }),
     neonTeal: new THREE.MeshBasicMaterial({ color: 0x3ff2d6 }), neonYel: new THREE.MeshBasicMaterial({ color: 0xffd23f }),
@@ -46,7 +47,9 @@ export function buildWorld(scene, cw, opts = {}) {
     const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (x1 - x0) / s, u.getY(i) * (z1 - z0) / s);
     B.add(g, mat, (x0 + x1) / 2, y, (z0 + z1) / 2);
   };
-  ground(-150, 150, -62, 150, M.asphalt);
+  // the main street patch, carved around the Deep End pool (x 82..102, z 70..94)
+  ground(-150, 82, -62, 150, M.asphalt); ground(102, 150, -62, 150, M.asphalt);
+  ground(82, 102, -62, 70, M.asphalt); ground(82, 102, 94, 150, M.asphalt);
   ground(-150, 150, -150, -78, M.asphalt);
   ground(-150, -90, -78, -62, M.asphalt); ground(90, 150, -78, -62, M.asphalt);
   // plaza paving
@@ -340,6 +343,48 @@ export function buildWorld(scene, cw, opts = {}) {
   // the crusher (tape on top)
   B.aabb(24, 30, 0, 4.5, 74, 80, M.hazard, { uv: 3 }); B.aabb(23, 31, 4.5, 5.5, 73, 81, M.metal, { uv: 2 });
   B.rail([V3(-2, 0.8, 66), V3(12, 0.8, 66)], { name: 'Bumper Rail' });
+
+
+  // ------------------------------------------------------------ The Deep End (drained pool, east lot)
+  // A pool sunk into the ground: coping at street level, a 3.2 m deep bowl with quarter walls all
+  // round (their copings grind), a low spine across the middle and a diving board over the deep end.
+  {
+    const x0 = 82, x1 = 102, z0 = 70, z1 = 94, fy = -3.2, w = 1.6; // w = depth/2: a true quarter circle, vertical at the coping
+    cw.pits.push({ x0, x1, z0, z1, y: fy });
+    ground(x0, x1, z0, z1, M.poolDeep, fy, 4);
+    // all four walls run the full length; where they overlap the higher surface wins: square-pool corners
+    B.ramp((x0 + x1) / 2, z0 + w, (x1 - x0) / 2, w, fy, 0, Math.PI, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp((x0 + x1) / 2, z1 - w, (x1 - x0) / 2, w, fy, 0, 0, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp(x0 + w, (z0 + z1) / 2, (z1 - z0) / 2, w, fy, 0, -Math.PI / 2, M.pool, { profile: 'quarter', uv: 3 });
+    B.ramp(x1 - w, (z0 + z1) / 2, (z1 - z0) / 2, w, fy, 0, Math.PI / 2, M.pool, { profile: 'quarter', uv: 3 });
+    // a tile band just under the coping, like a real pool
+    for (const [x, z, ww, yaw] of [[(x0 + x1) / 2, z0 + 0.02, x1 - x0, 0], [(x0 + x1) / 2, z1 - 0.02, x1 - x0, Math.PI], [x0 + 0.02, (z0 + z1) / 2, z1 - z0, Math.PI / 2], [x1 - 0.02, (z0 + z1) / 2, z1 - z0, -Math.PI / 2]]) {
+      B.add(new THREE.PlaneGeometry(ww, 0.35), M.trimTeal, x, -0.2, z, yaw);
+    }
+    // spine across the middle (back-to-back quarters), with its own grindable top
+    const sz = (z0 + z1) / 2, sh = fy + 1.3;
+    B.ramp((x0 + x1) / 2, sz - 1.1, 6, 1.1, fy, sh, 0, M.pool, { profile: 'quarter', uv: 2, coping: false });
+    B.ramp((x0 + x1) / 2, sz + 1.1, 6, 1.1, fy, sh, Math.PI, M.pool, { profile: 'quarter', uv: 2, coping: false });
+    B.rail([V3((x0 + x1) / 2 - 5.8, sh + 0.04, sz), V3((x0 + x1) / 2 + 5.8, sh + 0.04, sz)], { posts: false, r: 0.07, name: 'Spine' });
+    // deep-end drain and a puddle
+    B.add(new THREE.CircleGeometry(0.5, 16).rotateX(-Math.PI / 2), M.dark, 92, fy + 0.02, 90);
+    const pud = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), new THREE.MeshLambertMaterial({ color: 0x3d7c8c, transparent: true, opacity: 0.55, emissive: 0x0a2a30 }));
+    pud.rotation.x = -Math.PI / 2; pud.position.set(90.5, fy + 0.03, 88.5); scene.add(pud);
+    // diving board at the deep (north) end: a springy plank to ride off, over the bowl
+    B.box(92, 0.45, 93.6, 1.0, 0.12, 5.4, M.white, { uv: 1 });
+    B.ramp(92, 97.65, 0.7, 1.35, 0, 0.57, Math.PI, M.concrete, { uv: 1 }); // one smooth run-up onto the plank
+    // pool deck paving (four strips round the hole), loungers, a lifeguard chair, a fence and the sign
+    ground(76, 108, 64, z0, M.concrete, 0.01, 4); ground(76, 108, z1, 102, M.concrete, 0.01, 4);
+    ground(76, x0, z0, z1, M.concrete, 0.01, 4); ground(x1, 108, z0, z1, M.concrete, 0.01, 4);
+    for (const z of [74, 79, 84]) { B.box(105, 0, z, 1.0, 0.4, 2.2, M.white, { uv: 1 }); B.box(105, 0.4, z - 0.9, 1.0, 0.5, 0.25, M.trimTeal, { uv: 1, collide: false }); }
+    B.aabb(77.4, 78.2, 0, 2.4, 80.5, 81.3, M.white, { uv: 1 }); B.aabb(76.8, 78.8, 2.4, 2.6, 79.9, 81.9, M.trimRed, { uv: 1 });
+    for (const [a, b, c, d] of [[75, 109, 63, 63.4], [75, 109, 102.6, 103], [108.6, 109, 63, 103]]) B.aabb(a, b, 0, 1.3, c, d, M.metal, { uv: 2 });
+    B.aabb(75, 75.4, 0, 1.3, 63, 76, M.metal, { uv: 2 }); B.aabb(75, 75.4, 0, 1.3, 88, 103, M.metal, { uv: 2 }); // gate gap on the city side
+    B.rail([V3(75.2, 1.35, 63.2), V3(75.2, 1.35, 76)], { posts: false, name: 'Pool Fence' });
+    B.rail([V3(75.2, 1.35, 88), V3(75.2, 1.35, 102.8)], { posts: false, name: 'Pool Fence' });
+    sign('THE DEEP END', '#2f8a8a', '#fff3dc', 75.0, 3.2, 82, 8, 1.4, -Math.PI / 2, true);
+    B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 78.3); B.add(new THREE.BoxGeometry(0.3, 3.2, 0.3), M.dark, 75.1, 1.6, 85.7);
+  }
 
   // ------------------------------------------------------------ the Playground lot
   const px0 = -118, px1 = -68, pz0 = 48, pz1 = 98;

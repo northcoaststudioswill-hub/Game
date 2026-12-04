@@ -26,6 +26,9 @@ export const GAPS = [
   { id: 'piperoof', name: 'Pipe to Roof', pts: 400, area: 'shop rooftops', rails: ['Steam Pipe', 'Roof Ledge'] },
   { id: 'escal', name: 'Escalator Transfer', pts: 350, area: 'Galleria', rails: ['Mall Railing', 'Escalator Rail'] },
   { id: 'handrail', name: 'Handrail to Ledge', pts: 300, area: 'plaza terrace', rails: ['Handrail', 'Ledge'], near: [0, -25] },
+  { id: 'spine', name: 'Spine Transfer', pts: 500, area: 'the Deep End', pair: either(box(82.5, 101.5, -3.3, -0.1, 70.2, 81.0), box(82.5, 101.5, -3.3, -0.1, 83.0, 93.8)) }, // spine faces, floor and walls on each side
+  { id: 'dive', name: 'Diving Board', pts: 400, area: 'the Deep End', from: box(91.2, 92.8, 0.3, 1.3, 90.9, 96.3), to: box(82, 102, -3.4, 0.2, 70, 93.5) },
+  { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -69,7 +72,7 @@ export class Gaps {
       else if (q.rails) {
         const [a, b] = q.rails;
         hit = s === 'grind' && t.rail && l.rail && ((t.rail === a && l.rail === b) || (t.rail === b && l.rail === a));
-        if (hit && q.near) hit = Math.hypot(t.x - q.near[0], t.z - q.near[1]) < 12 && Math.hypot(l.x - q.near[0], l.z - q.near[1]) < 12;
+        if (hit && q.near) hit = Math.hypot(t.x - q.near[0], t.z - q.near[1]) < (q.nearR || 12) && Math.hypot(l.x - q.near[0], l.z - q.near[1]) < (q.nearR || 12);
       } else if (s !== 'grind') {
         if (q.pair) hit = q.pair[0](t, l);
         else hit = q.from(t) && q.to(l) && (!q.minDist || Math.hypot(l.x - t.x, l.z - t.z) >= q.minDist);

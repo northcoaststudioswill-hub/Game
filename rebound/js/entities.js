@@ -126,6 +126,7 @@ export class Entities {
     line(V3(-70, 6.2, -22), V3(-90, 6.2, -22), 4); line(V3(-88, 6.2, 22), V3(-70, 6.2, 22), 4); // mall mezzanine
     line(V3(0, 1, 55), V3(16, 1, 55), 4); line(V3(-2, 1.8, 66), V3(12, 1.8, 66), 4); // junkyard
     line(V3(-110, 1, 60), V3(-80, 1, 60), 4); // playground
+    line(V3(87.5, -1.1, 82), V3(96.5, -1.1, 82), 4); line(V3(92, 1.6, 95.5), V3(92, 0.2, 88.5), 3); line(V3(84, 1.1, 70.6), V3(100, 1.1, 70.6), 4); // the Deep End
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
