@@ -242,17 +242,17 @@ export class ManageView {
   updateLabels() {
     const g = this.g, sim = g.sim, cam = g.renderer.camera, box = $('m-labels');
     const W = innerWidth, H = innerHeight, v = new THREE.Vector3();
-    const live = new Set();
-    const put = (key, p, y, html, cls = '') => {
+    const live = new Set(), placed = [];
+    const put = (key, p, y, html, cls = '', pri = 0) => {
       if (p.y > this.slice + 0.5) return;
       v.set(p.x, p.y + y, p.z).project(cam);
       if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
       live.add(key);
       let el = this.labels.get(key);
       if (!el) { el = document.createElement('div'); el.className = 'mlabel'; box.appendChild(el); this.labels.set(key, el); }
-      if (el._h !== html) { el.innerHTML = html; el._h = html; }
+      if (el._h !== html) { el.innerHTML = html; el._h = html; el._w = 0; }
       el.className = 'mlabel ' + cls;
-      el.style.left = ((v.x + 1) / 2 * W).toFixed(0) + 'px'; el.style.top = ((1 - v.y) / 2 * H).toFixed(0) + 'px';
+      placed.push({ el, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, pri, z: v.z });
     };
     const COL = { charge: '#ffb36b', saturation: '#6fd0ff', coherence: '#9ef0e0', integrity: '#ff8aa8' };
     for (const c of sim.creatures) {
@@ -261,14 +261,38 @@ export class ManageView {
       let html = `${c.controlled ? '◆ ' : ''}${c.name}`;
       if (this.overlays.needs || sel) html += `<div class="bars">${Object.keys(NEEDS).map((k) => `<i style="background:linear-gradient(90deg,${COL[k]} ${Math.round(c.needs[k] * 100)}%,#333 0)"></i>`).join('')}</div>`;
       else if (c.task) html += `<div style="font-size:9px;color:var(--dim)">${c.taskLabel}</div>`;
-      put('c' + c.id, c.pos, 1.3 * c.scale, html, sel ? 'sel' : '');
+      put('c' + c.id, c.pos, 1.3 * c.scale, html, sel ? 'sel' : '', sel ? 4 : c.controlled ? 3 : 0);
     }
     for (const s of sim.structures) {
       const prog = s.state === 'mature' ? '' : ` ${Math.round(structureProgress(s) * 100)}%`;
-      put('s' + s.id, s, 2.6, `<span style="color:var(--amber)">${STRUCT_DEFS[s.type].name}${prog}</span>`);
+      put('s' + s.id, s, 2.6, `<span style="color:var(--amber)">${STRUCT_DEFS[s.type].name}${prog}</span>`, '', 2);
     }
-    for (const t of sim.threats) if (t.alive) put('t' + t.id, t.pos, 1, `<span style="color:#ff7a5a">${t.docile ? 'Tamed gnawer' : 'Gnawer'}</span>`);
+    for (const t of sim.threats) if (t.alive) put('t' + t.id, t.pos, 1, `<span style="color:#ff7a5a">${t.docile ? 'Tamed gnawer' : 'Gnawer'}</span>`, '', t.docile ? 1 : 3);
     for (const [k, el] of this.labels) if (!live.has(k)) { el.remove(); this.labels.delete(k); }
+    this.declutter(placed);
+  }
+  // Labels that would overlap are stacked upward a step or two; any that still collide hide, and
+  // the label that kept the spot counts them (+2). Important labels (selected, your kin,
+  // structures, gnawers) claim their spots first, then nearer ones.
+  declutter(placed) {
+    placed.sort((a, b) => b.pri - a.pri || a.z - b.z);
+    const boxes = [];
+    const hit = (r) => boxes.find((b) => r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0);
+    for (const L of placed) {
+      const el = L.el;
+      if (!el._w) { el._w = el.offsetWidth || 60; el._hgt = el.offsetHeight || 14; }
+      const w = el._w, h = el._hgt;
+      let y = L.y, r = null, ok = false;
+      for (let k = 0; k < 3; k++) {
+        r = { x0: L.x - w / 2 - 2, x1: L.x + w / 2 + 2, y0: y - h - 1, y1: y + 1 };
+        const b = hit(r); if (!b) { ok = true; break; }
+        y = b.y0 - 1; // stack above the label in the way
+      }
+      if (!ok) { el.style.display = 'none'; const b = hit(r); if (b) b.more = (b.more || 0) + 1; continue; }
+      el.style.display = ''; el.style.left = L.x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
+      const box = { ...r, el, more: 0 }; boxes.push(box);
+    }
+    for (const b of boxes) { let m = b.el.querySelector(':scope > .more'); if (b.more) { if (!m) { m = document.createElement('span'); m.className = 'more'; b.el.appendChild(m); } m.textContent = '+' + b.more; } else if (m) m.remove(); }
   }
   refreshBody(force = false) {
     this.bodyT = 0.5;
