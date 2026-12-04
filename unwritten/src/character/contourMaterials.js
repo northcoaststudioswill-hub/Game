@@ -290,7 +290,8 @@ const RIBBON_FRAG = /* glsl */`
         alpha *= 0.9;
       }
       if (uPass > 2.5) {
-        col = mix(uColIvory, uColAmber, smoothstep(0.1, 0.9, vTip)) * (1.0 + 0.2 * tide);
+        // coloured like the hair it grows from, paling to luminous ends
+        col = mix(mix(uColGold, uColAmber * 1.12, 0.30), mix(uColGold, uColIvory, 0.55), smoothstep(0.35, 0.95, vTip)) * (1.0 + 0.2 * tide);
         alpha = vAlpha * aa * (1.0 - smoothstep(0.6, 1.0, vTip));
       }
     }

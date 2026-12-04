@@ -424,12 +424,13 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       const ang = h1 * Math.PI * 2, rr = Math.sqrt(h2);
       const sx = Math.cos(ang) * rr, sy = Math.sin(ang) * rr;
       const L = C.length * (0.55 + 0.6 * h3) * (1 - 0.25 * rr);
-      const back = new THREE.Vector3(sx * 0.30, 0.04 + sy * 0.24, -1).normalize();
-      const root = kp.clone().add(new THREE.Vector3(sx * 0.006, sy * 0.006, 0));
+      // gathered at the clasp into one lock, loosening toward the ends
+      const back = new THREE.Vector3(sx * 0.13, 0.02 + sy * 0.10, -1).normalize();
+      const root = kp.clone().add(new THREE.Vector3(sx * 0.005, sy * 0.005, 0));
       const pts = [], N = 16;
       for (let i = 0; i <= N; i++) {
         const t = i / N;
-        const p = root.clone().addScaledVector(back, L * (0.62 * t - 0.14 * t * t)).add(new THREE.Vector3(sx * 0.035 * t * t, -L * (0.74 + 0.2 * h1) * t * t, 0));
+        const p = root.clone().addScaledVector(back, L * (0.62 * t - 0.14 * t * t)).add(new THREE.Vector3(sx * 0.045 * t * t * t, -L * ((0.62 + 0.2 * h1) * t * t + 0.16 * t), 0));
         pts.push({ p, n: null, w, flow: R.flow(vK * Hh), st: t, wm: 1.15 - 0.85 * t });
       }
       crest.addLine(pts, { region: R.id, width: W_PRIMARY * (0.75 + 0.7 * h2), bright: 0.95 - 0.3 * rr });
@@ -597,7 +598,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
   const sh = { pos: [], nor: [], att: [], si: [], sw: [], apos: [], anor: [], mor: [], index: [], count: 0 };
   for (const R of anatomy.regions) {
     const nu = Math.max(3, Math.ceil((R.shellU1 - R.shellU0) / R.shellDu));
-    const nth = R.isFinger ? R.segs : Math.max(12, Math.round(R.segs * 0.8));
+    const nth = R.shellSegs ?? (R.isFinger ? R.segs : Math.max(12, Math.round(R.segs * 0.8)));
     const base = sh.count;
     for (let i = 0; i <= nu; i++) {
       const u = lerp(R.shellU0, R.shellU1, i / nu);

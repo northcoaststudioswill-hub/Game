@@ -258,7 +258,7 @@ export function buildAnatomy(def) {
   regions.push({
     name: 'head', id: REGION.HEAD, loft: head, weights: headW,
     u0: hv(0.012), u1: hv(0.992), shellU0: hv(0.0), shellU1: hv(1.0),
-    segs: 104, thetaWarp: 0.6, shellDu: 0.0042 * hs,
+    segs: 104, shellSegs: 168, thetaWarp: 0.6, shellDu: 0.0042 * hs,   // a fine shell: the hairline crosses it at a slant behind the ear
     spacing: (u) => { const v = u / Hh; return (0.0028 + 0.0030 * smoothstep(0.66, 0.95, v)) * hs; },   // finer over the face
     lamella: 0.92,
     tilt: (u, th) => { const v = u / Hh; return -0.010 * hs * (1 - Math.cos(th)) * 0.5 * smoothstep(0.75, 0.35, v); }, // rings dip toward the nape
@@ -296,7 +296,7 @@ export function buildAnatomy(def) {
       outline: [[1.46, 0.585], [1.43, 0.520], [1.445, 0.440], [1.49, 0.385], [1.545, 0.350], [1.60, 0.358], [1.645, 0.400], [1.72, 0.455], [1.785, 0.530], [1.775, 0.600], [1.69, 0.640], [1.56, 0.628]],
       center: [1.60, 0.500],
     },
-    crest: { count: 30, length: 0.40 },
+    crest: { count: 40, length: 0.40 },
     eye: { th: 0.40, v: 0.505 },
     headDims: { chinY, Hh },
   });
@@ -485,7 +485,7 @@ export function buildAnatomy(def) {
         name: name + S, id: s > 0 ? REGION.ARM_L : REGION.ARM_R, loft,
         weights: chainWeights([[idx('hand' + S), 0, 0], [b1.index, 0.001, 0.006], [b2.index, L1, 0.006], [b3.index, L1 + L2, 0.005]]),
         u0: thumb ? -0.012 : 0.004, u1: Lt - 0.002, shellU0: thumb ? -0.022 : -0.008, shellU1: Lt,
-        segs: 10, shellDu: 0.006,
+        segs: 14, shellDu: 0.006,
         spacing: () => 0.0046, tilt: () => 0, primaryEvery: 3,
         flow: (u) => handFlow(0.09 + u),
         // phalanges closed, knuckles open and glowing
@@ -582,42 +582,42 @@ export function buildAnatomy(def) {
         [0.038, 0.029, 0.060, 0.027, 2.2, 0, 0.028],
         [0.066, 0.031, 0.070, 0.027, 2.1, 0, 0.028],
         [0.100, 0.031, 0.052, 0.024, 2.2, -0.001, 0.027],
-        [0.140, 0.035, 0.034, 0.019, 2.3, -0.001, 0.023],
-        [0.178, 0.041, 0.022, 0.017, 2.5, 0.000, 0.019],
-        [0.200, 0.042, 0.016, 0.015, 2.6, 0.000, 0.016],
-        [0.214, 0.038, 0.011, 0.011, 2.6, 0.000, 0.012],
-        [0.222, 0.020, 0.005, 0.005, 2.2, 0, 0.010],
+        [0.140, 0.036, 0.034, 0.019, 2.3, -0.001, 0.023],
+        [0.172, 0.042, 0.024, 0.017, 2.5, 0.000, 0.019],
+        [0.190, 0.042, 0.018, 0.015, 2.6, 0.000, 0.016],
+        [0.201, 0.037, 0.012, 0.011, 2.5, 0.000, 0.013],
+        [0.207, 0.020, 0.005, 0.005, 2.2, 0, 0.011],
       ],
       bumps: [
         { u: 0.118, th: -1.25, su: 0.045, sth: 0.5, amp: -0.006 },      // medial arch
-        { u: 0.186, th: -1.20, su: 0.020, sth: 0.5, amp: 0.004 },       // ball of the foot
+        { u: 0.176, th: -1.20, su: 0.020, sth: 0.5, amp: 0.004 },       // ball of the foot
         { u: 0.105, th: 0, su: 0.05, sth: 0.35, amp: 0.003 },           // instep ridge
       ],
     });
-    const footW = chainWeights([[idx('foot' + S), 0, 0], [idx('toe' + S), 0.192, 0.02]]);
+    const footW = chainWeights([[idx('foot' + S), 0, 0], [idx('toe' + S), 0.180, 0.02]]);
     const footFlow = (u) => (heartY - M.hipY + Ll + u) / FLOW;
     regions.push({
       name: 'foot' + S, id: s > 0 ? REGION.LEG_L : REGION.LEG_R, loft: foot, weights: footW,
-      u0: 0.008, u1: 0.214, shellU0: 0, shellU1: 0.222,
+      u0: 0.008, u1: 0.200, shellU0: 0, shellU1: 0.207,
       segs: 32, shellDu: 0.007,
       spacing: () => 0.0058, tilt: (u, th) => 0.010 * Math.cos(th) * smoothstep(0.03, 0.10, u), primaryEvery: 4,
       flow: footFlow,
       // instep and heel closed; the ankle joint and the toe roots stay open
       plate: (u, th) => Math.max(
-        0.95 * smoothstep(0.094, 0.120, u) * smoothstep(0.204, 0.188, u),
+        0.95 * smoothstep(0.094, 0.120, u) * (1 - 0.3 * smoothstep(0.182, 0.200, u)),
         0.95 * smoothstep(0.050, 0.030, u) * smoothstep(0.9, 1.5, Math.abs(angleDiff(0, th)) + 0.6 * smoothstep(0.03, 0.0, u))),
       sections: [],
-      longs: [-0.75, -0.3, 0.12, 0.5].map((th) => ({ th: th * 0.5, drift: th * 0.55, u0: 0.085, u1: 0.200, bright: 0.75, width: 0.55 })),  // extensor tendons
+      longs: [-0.75, -0.3, 0.12, 0.5].map((th) => ({ th: th * 0.5, drift: th * 0.55, u0: 0.085, u1: 0.190, bright: 0.75, width: 0.55 })),  // extensor tendons
     });
 
     // ---- toes
     const toeSpec = [
       // across (+ lateral), along, length, radius
-      [-0.0275, 0.2050, 0.052, 0.0128],
-      [-0.0075, 0.2085, 0.046, 0.0092],
-      [0.0075, 0.2040, 0.041, 0.0087],
-      [0.0205, 0.1970, 0.035, 0.0082],
-      [0.0320, 0.1880, 0.029, 0.0078],
+      [-0.0265, 0.1880, 0.060, 0.0130],
+      [-0.0068, 0.1920, 0.052, 0.0094],
+      [0.0080, 0.1880, 0.046, 0.0088],
+      [0.0212, 0.1860, 0.040, 0.0084],
+      [0.0330, 0.1800, 0.035, 0.0080],
     ];
     toeSpec.forEach(([across, along, len, r], ti) => {
       const base = heel.clone().addScaledVector(fdir, along).addScaledVector(lat, across);
@@ -630,15 +630,17 @@ export function buildAnatomy(def) {
           [0.0, r * 0.96, r * 1.0, r * 0.92, 2.2, 0, r * 1.12],
           [len * 0.45, r * 0.84, r * 0.82, r * 0.80, 2.2, 0, r * 0.92],
           [len * 0.80, r * 0.96, r * 0.86, r * 0.84, 2.3, 0, r * 0.88],
-          [len - 0.004, r * 0.74, r * 0.66, r * 0.64, 2.2, 0, r * 0.84],
-          [len, r * 0.2, r * 0.2, r * 0.2, 2.0, 0, r * 0.8],
+          [len - 0.0065, r * 0.84, r * 0.74, r * 0.72, 2.2, 0, r * 0.85],
+          [len - 0.0035, r * 0.66, r * 0.58, r * 0.56, 2.1, 0, r * 0.83],
+          [len - 0.0012, r * 0.38, r * 0.34, r * 0.32, 2.0, 0, r * 0.81],
+          [len, r * 0.06, r * 0.06, r * 0.06, 2.0, 0, r * 0.8],
         ],
       });
       regions.push({
         name: 'toe' + ti + S, id: s > 0 ? REGION.LEG_L : REGION.LEG_R, loft,
         weights: () => [[idx('toe' + S), 1]],
-        u0: 0.003, u1: len - 0.002, shellU0: -0.012, shellU1: len,
-        segs: 10, shellDu: 0.006,
+        u0: 0.003, u1: len - 0.0009, shellU0: -0.012, shellU1: len,
+        segs: 14, shellDu: 0.006,
         spacing: () => 0.0046, tilt: () => 0, primaryEvery: 3,
         flow: (u) => footFlow(0.2 + u),
         plate: (u) => 0.95 * smoothstep(0.002, 0.009, u) * (1 - 0.9 * gauss((u - len * 0.45) / 0.004)),
