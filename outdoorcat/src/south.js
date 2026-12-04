@@ -20,7 +20,7 @@
    THE GAS STATION  rats in the dumpster out back.
    ===================================================================== */
 'use strict';
-const DECKZ=24,RECESS=[[40,100],[190,250]];
+const RECESS=[[40,100],[190,250]];
 /* ---------------- where things are ---------------- */
 function southPlaces(M){const out={},W=(x,y)=>nbWalkable(M,x,y),pl=n=>(XNAMES.places||[]).find(p=>p[0]===n),mid=p=>[(p[1]+p[3])/2*MU,(p[2]+p[4])/2*MU];
  if(typeof MAPEXT==='undefined')return out;const y0=MAPEXT.y0*MU;
@@ -107,7 +107,7 @@ function drawTurtle(n,talk){const dc=Math.hypot(n.x-C.x,n.y-C.y),awake=talk||dc<
  shadow(n.x,n.y,13,.35);mPush();mT(n.x,0,n.y);mRY(n.yaw);draw(MESH.turtle);
  mPush();mT(0,4+(awake?Math.sin(t*1.3)*.4:0),7+n.hd*4);if(talk)mRX(Math.sin(t*6)*.12);draw(MESH.turtleH);mPop();mPop();
  if(!awake){const u=(t*.4)%1;sprite(n.x+4+u*6,16+u*14,n.y,3+u*3,hex('#c8e8b8'),1-u,true)}}
-function drawSouth(){if(RUN.inside)return;const M=RUN.M;
+function drawSouth(){if(RUN.inside)return;
  /* the highway runs in its cut and the streets go over on bridges (src/highway.js): nothing to draw over it here */
  const bl=RUN.ball;if(bl&&seen(bl.x,bl.y)){shadow(bl.x,bl.y,3);mPush();mT(bl.x,3+bl.z,bl.y);mS(6);draw(MESH.sph,{c:hex('#e84a3a')});mPop()}}
 function southMini(mx,my,k){const P=RUN&&RUN.M&&RUN.M.nbP;if(!P||!RUN.recess||RUN.recess.end||!P.school)return;r('#120a18',mx+P.school[0]*k-3,my+P.school[1]*k-3,6,6);r('#ffd94d',mx+P.school[0]*k-2,my+P.school[1]*k-2,4,4)}

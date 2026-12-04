@@ -66,7 +66,7 @@ function runOver(v){if(C.down)return;RUN.shake=22;noise(.35,.6,200,'lowpass');sn
  if(has('nine')&&!RUN.nine){RUN.nine=true;C.hp=Math.max(1,Math.round(catStats().hp*.2));C.inv=2.5;C.daze=1.2;C.kx=-v.ty*220;C.ky=v.tx*220;say('NINE LIVES. THAT WAS ONE OF THEM.',3,'#ffd94d');RUN.rings.push({x:C.x,y:C.y,r:50,t:.5,c:'#ffd94d'});return}
  C.hp=0;C.kx=v.tx*v.spd*.5;C.ky=v.ty*v.spd*.5;RUN.hitBy=null;knockedOut(v.kind)}
 const LETHAL=40;   /* faster than this (about a third of town speed) and nothing on four paws walks away */
-function vehicleHit(v,q){const K=VK[v.kind],f=Math.min(1,v.spd/v.vmax),sg=Math.sign(q[1])||1;SV.stats.cars=(SV.stats.cars||0)+1;
+function vehicleHit(v,q){const f=Math.min(1,v.spd/v.vmax),sg=Math.sign(q[1])||1;SV.stats.cars=(SV.stats.cars||0)+1;
  if(v.kind!=='bike'&&v.spd>LETHAL){runOver(v);if(!v.att&&Math.random()<.5)v.stopT=4;return}
  const dmg=v.kind==='bike'?Math.round(10+16*f):Math.round(catStats().hp*(.3+.5*v.spd/LETHAL));RUN.hitBy=v.kind;
  C.kx=v.tx*v.spd*1.3-v.ty*sg*150;C.ky=v.ty*v.spd*1.3+v.tx*sg*150;C.daze=.9;hurtCat(dmg);RUN.shake=14;noise(.2,.5,280,'lowpass');snd(110,.25,60,'sawtooth',.06);

@@ -25,12 +25,9 @@ CONT.fridge.table.push(['chicken',.5]);CONT.basket.table.push(['baguette',.6]);C
 
 /* ---------------- high jump ---------------- */
 const PERCH_H={car:16,dump:20,fence:12};
-function perchNear(M,c){const fx=c.ax,fy=c.ay,ok=(x,y,d)=>{const dx=x-c.x,dy=y-c.y,l=Math.hypot(dx,dy);return l<d&&(l<3||(dx*fx+dy*fy)/l>.3)};let b=null,bd=1e9;
- for(const r of M.cars||[]){if(Math.abs(r.x+r.w/2-c.x)>60||Math.abs(r.y+r.h/2-c.y)>60)continue;const x=clamp(c.x,r.x+5,r.x+r.w-5),y=clamp(c.y,r.y+5,r.y+r.h-5),d=Math.hypot(x-c.x,y-c.y);if(d<bd&&ok(x,y,16)){bd=d;b={x,y,h:PERCH_H.car,perch:'car'}}}
- for(const p of M.dumps||[]){const x=clamp(c.x,p[0]-16,p[0]+16),y=clamp(c.y,p[1]-6,p[1]+6),d=Math.hypot(x-c.x,y-c.y);if(d<bd&&ok(x,y,18)){bd=d;b={x,y,h:PERCH_H.dump,perch:'dump'}}}
- for(const f of M.fences||[]){if(c.x<Math.min(f.x0,f.x1)-20||c.x>Math.max(f.x0,f.x1)+20||c.y<Math.min(f.y0,f.y1)-20||c.y>Math.max(f.y0,f.y1)+20)continue;const x=clamp(c.x,Math.min(f.x0,f.x1),Math.max(f.x0,f.x1)),y=clamp(c.y,Math.min(f.y0,f.y1),Math.max(f.y0,f.y1)),d=Math.hypot(x-c.x,y-c.y);
-  if(d<bd&&ok(x,y,12)){bd=d;b={x,y,h:f.ht||12,perch:'fence'}}}
- return b}
+/* the nearest place to jump up to, a little ahead of the cat */
+function perchNear(M,c){const fx=c.ax,fy=c.ay;let b=null,bd=1e9;
+ for(const P of TRAV.perches)for(const p of P(M,c)){const dx=p.x-c.x,dy=p.y-c.y,l=Math.hypot(dx,dy);if(l>=(p.reach||14)||!(l<3||(dx*fx+dy*fy)/l>.3))continue;if(l<bd){bd=l;b=p}}return b}
 function jumpUp(p){C.jA={x0:C.x,y0:C.y,z0:0,t:0,d:.34,h:10};C.up=p;C.upT=0;C.x=p.x;C.y=p.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(600,.08,1100,'triangle',.04);noise(.06,.12,3000);
  if(!SV.perched){SV.perched=1;say(p.perch==='fence'?'UP ON THE FENCE. WALK ALONG THE TOP, OR PUSH OFF EITHER SIDE TO HOP DOWN.':'UP ON TOP. DOGS CANNOT REACH YOU UP HERE.',3.5,'#a8f080')}}
 

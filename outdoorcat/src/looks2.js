@@ -39,19 +39,3 @@ const fhash=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;re
   const h=sleep||blink?M.headK:happy&&M.headH?M.headH:null;if(h)M=Object.assign({},M,{head:h})}return db.call(this,M,id,x,z,yaw,o)}})();
 (()=>{const dc=drawCast;drawCast=function(kind,x,z,yaw,o){const m=CAST[kind];if(m&&m.headK){const id=(o&&o.id)||kind,k=fhash(id),blink=((time+k*13)%4.3)<.13,happy=o&&(o.happy||o.talk)&&Math.sin(time*.6+k*7)>.2;
   const h=blink?m.headK:happy?m.headH:null;if(h){const h0=m.head;m.head=h;try{return dc.apply(this,arguments)}finally{m.head=h0}}}return dc.apply(this,arguments)}})();
-/* ---------------- the title ---------------- */
-(()=>{const st=sceneTitle;sceneTitle=function(dt){setLight([.6,.42,.3],[1,.66,.42],[.5,.4,.46]);setFog('#f0a070',300,820);const a=time*.07;
- CAM.init=false;setCam([160+Math.sin(a)*80,46+Math.sin(a*.7)*6,206+Math.cos(a)*36],[160,12,122],.72);frameBegin();drawYard();if(typeof drawFolks==='function'&&typeof LOU!=='undefined'){const lx=LOU.x,ly=LOU.y;LOU.x=-9999;LOU.y=-9999;try{drawFolks()}finally{LOU.x=lx;LOU.y=ly}}
- shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});
- sprite(250,70,-40,90,hex('#ffd090'),.35,true);sprite(250,70,-40,34,hex('#fff0c0'),.5,true);
- for(let i=0;i<26;i++){const px=60+((i*53.7+time*4)%220),pz=60+((i*31.3)%150),py=8+((i*17.1+time*3)%40);sprite(px,py,pz,.9+(i%3)*.3,hex('#fff0c8'),.35+.25*Math.sin(time*2+i),true)}frameEnd()}})();
-hudTitle=function(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(30,14,8,.55)');g.addColorStop(.45,'rgba(30,14,8,0)');g.addColorStop(1,'rgba(20,10,8,.72)');hx.fillStyle=g;hx.fillRect(0,0,VW,VH);
- const lk=Math.min(1,VW/400),px=44*lk,y=VH*.1+Math.sin(time*1.4)*1.5;hx.font=FONT(px);const w=hx.measureText('OUTDOOR CAT').width,ow=hx.measureText('O').width,x0=VW/2-w/2;
- /* cat ears on the O */for(const[ex,dir]of[[x0+ow*.18,-1],[x0+ow*.82,1]]){const ey=y+px*.1;hx.fillStyle='#3a1c0c';hx.beginPath();hx.moveTo(ex-px*.17,ey+2);hx.lineTo(ex+dir*px*.05,ey-px*.34);hx.lineTo(ex+px*.17,ey+2);hx.closePath();hx.fill();
-  hx.fillStyle='#ffc050';hx.beginPath();hx.moveTo(ex-px*.12,ey);hx.lineTo(ex+dir*px*.05,ey-px*.27);hx.lineTo(ex+px*.12,ey);hx.closePath();hx.fill();hx.fillStyle='#f08aa0';hx.beginPath();hx.moveTo(ex-px*.05,ey-1);hx.lineTo(ex+dir*px*.04,ey-px*.17);hx.lineTo(ex+px*.06,ey-1);hx.closePath();hx.fill()}
- logoText('OUTDOOR CAT',VW/2,y,px);
- /* a paw print after the T */{const pxp=x0+w+px*.28,pyp=y+px*.55,s=px*.11;hx.fillStyle='#ffc050';hx.strokeStyle='#3a1c0c';hx.lineWidth=2;for(const[dx,dy,r]of[[0,0,s*1.25],[-s*1.4,-s*1.3,s*.55],[-s*.5,-s*2,s*.55],[s*.5,-s*2,s*.55],[s*1.4,-s*1.3,s*.55]]){hx.beginPath();hx.arc(pxp+dx,pyp+dy,r,0,6.283);hx.fill();hx.stroke()}}
- ctext("WILL  AND  ERIN'S  CAT  ·  OUT  THE  GATE,  HOME  BY  DARK",VH*.1+56*lk,1,'#ffe9c8','#120a18');
- if(SV.cat)ctext(SV.cat.name,VH*.1+70*lk,3,'#ffffff','#120a18');
- if(SV.stats.trips)ctext('LEVEL '+SV.lvl+'  ·  TRIPS '+SV.stats.trips+'  ·  MADE IT HOME '+SV.stats.home,VH-62,1,'#e8d8c0','#120a18');
- hx.globalAlpha=.55+.45*Math.sin(time*3.2);ctext(touchSeen?'TAP  TO  START':'PRESS  '+bn('a'),VH-46,3,'#ffffff');hx.globalAlpha=1};

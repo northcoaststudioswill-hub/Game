@@ -10,12 +10,12 @@
      PARKS      fallen leaves and little wildflowers
    ===================================================================== */
 'use strict';
-(()=>{const M=CITY,S=MCELL,cg=M.cg,cols=M.cols,rows=M.rows,at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];
+(()=>{const M=CITY,S=MCELL,cg=M.cg,cols=M.cols,rows=M.rows;
  const uv=(p)=>[p[0]/40,p[2]/40];
  const tri=(b,p1,p2,p3,col)=>{if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}b.quad(p1,p2,p3,p3,col,col,col,col,[...uv(p1),...uv(p2),...uv(p3),...uv(p3)])};
  const flat=(b,x0,z0,x1,z1,y,col)=>b.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],col,col,col,col,[x0/40,z1/40,x1/40,z1/40,x1/40,z0/40,x0/40,z0/40]);
  const blob=(b,x,z,r,y,col,k)=>{const n=5,P=[];for(let i=0;i<n;i++){const a=i/n*6.283+hh(x,z,k+i)*.5,rr=r*(.7+hh(z,x,k+i)*.5);P.push([x+Math.cos(a)*rr,y,z+Math.sin(a)*rr])}const c0=[x,y,z];for(let i=0;i<n;i++)tri(b,c0,P[i],P[(i+1)%n],col)};
- const G1=shade(GRASS,1.07),G2=shade(GRASS,.93),DI='#8a7450',CURB='#d4d0c6',JOINT=shade(WALK,.82),PATCH=shade(ROAD,1.12),CRACK=shade(ROAD,.7),LEAF=['#c8782a','#d89a3a','#a85a28','#e8b848'],WF=['#f8e070','#ffffff','#f070c8','#b090f0'];
+ const G1=shade(GRASS,1.07),G2=shade(GRASS,.93),DI='#8a7450',PATCH=shade(ROAD,1.12),CRACK=shade(ROAD,.7),LEAF=['#c8782a','#d89a3a','#a85a28','#e8b848'],WF=['#f8e070','#ffffff','#f070c8','#b090f0'];
  M.detailTile=(t,g,m)=>{if(M.ribbonTile)M.ribbonTile(t,g);const c0=Math.max(0,Math.floor(t.kx*MAPCH/S)),c1=Math.min(cols,Math.floor((t.kx+1)*MAPCH/S)),r0=Math.max(0,Math.floor(t.ky*MAPCH/S)),r1=Math.min(rows,Math.floor((t.ky+1)*MAPCH/S));
   for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const k=cg[r*cols+c];if(k!==0&&k!==1&&k!==3)continue;let q=(c*374761393+r*668265263)|0;q=Math.imul(q^(q>>>13),1274126177);const h=((q^(q>>>16))>>>0)/4294967296,x=c*S,z=r*S;
    if(k===0){

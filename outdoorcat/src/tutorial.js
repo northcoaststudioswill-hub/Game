@@ -40,8 +40,11 @@ function tutTarget(){if(!tutOn()||!RUN)return null;const T=TUT[SV.tut.i];if(!T)r
  if(T.id==='home'){const x=M.ext.find(e=>e.n==='HOME')||M.ext[0];if(x)b=[x.x,x.y,26]}return b}
 function drawTut(){const t=tutTarget();if(!t||!seen(t[0],t[1]))return;ringAt(t[0],t[1],t[2],'#c0a8f0',.5+.3*Math.sin(time*5),true);sprite(t[0],t[2]+10+Math.sin(time*4)*3,t[1],6,hex('#c0a8f0'),.95,true)}
 /* the tip box */
-function hudTut(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;const s=T.hint(),w=Math.max(tw(s,2),tw('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,1))+24,x=VW/2-w/2,y=VH-(touchSeen?118:92);
- r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,2,'#ffffff',null);}
+/* ---------------- the screen ---------------- */
+function hudTut(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;if(RUN.tutAt!==SV.tut.i){RUN.tutAt=SV.tut.i;RUN.tutT0=time}
+ const big=time-RUN.tutT0<6,s=T.hint(),hd='TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n;
+ if(big){const w=Math.min(VW-280,Math.max(tw(s,2),tw(hd,1))+24),x=VW/2-w/2,y=112;r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text(hd,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,tw(s,2)<w-20?2:1,'#ffffff',null)}
+ else{const t=hd+' · '+s,w=Math.min(VW-40,tw(t,1)+16),x=VW/2-w/2,y=VH-18;r('rgba(20,14,30,.78)',x,y,w,14);r('#c0a8f0',x,y,2,14);text(t,x+8,y+2,1,'#e8e0f8',null)}}
 /* in the yard, before the first trip: the gate */
 function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())return;const s='ERIN: THE GATE IS DOWN AT THE BOTTOM OF THE YARD. GO ON, HAVE A LOOK OUTSIDE.',w=Math.min(VW-20,tw(s,1)+24),x=VW/2-w/2,y=VH-(touchSeen?118:66);
  r('rgba(20,14,30,.86)',x,y,w,18);r('#c0a8f0',x,y,3,18);text(s,x+12,y+5,1,'#ffffff',null)}

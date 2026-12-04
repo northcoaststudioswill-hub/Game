@@ -117,14 +117,14 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
  /* responding: if the other way along this street is shorter, turn round right here */
  const TG=v.resp&&!v.resp.done?v.resp:v.hunt&&v.tgt&&v.goal!==undefined?v.tgt:null;
  if(TG&&(v.uturnT=(v.uturnT||0)-ADTsim)<=0){v.uturnT=1;const Ee=NETW.edges[v.e],D=netDistTo(v.goal),nx=v.dir>0?Ee.b:Ee.a,fr=v.dir>0?Ee.a:Ee.b;
-  const onIt=v.e===TG.e,da=v.dir>0?v.s:Ee.len-v.s,ad=onIt?(()=>{let k=0,bd=1e9;for(let t=0;t<Ee.len;t+=10){const q=edgeAt(Ee,t),d=Math.hypot(q[0]-TG.x,q[1]-TG.y);if(d<bd){bd=d;k=t}}return k})():0;
+  const onIt=v.e===TG.e,ad=onIt?(()=>{let k=0,bd=1e9;for(let t=0;t<Ee.len;t+=10){const q=edgeAt(Ee,t),d=Math.hypot(q[0]-TG.x,q[1]-TG.y);if(d<bd){bd=d;k=t}}return k})():0;
   const ahead=onIt?(v.dir>0?ad-v.s:(Ee.len-ad)-v.s):(Ee.len-v.s)+D[nx],behind=onIt?(ahead<0?-ahead:1e9):v.s+D[fr];
   if(behind<ahead-40||(onIt&&ahead<-20)){v.dir=-v.dir;v.s=Ee.len-v.s;v.spd*=.3;if(Math.hypot(v.x-C.x,v.y-C.y)<500)snd(260,.2,200,'square',.02)}}
  if(v.resp){const a=v.resp;if(a.done){v.resp=null;delete v.goal}else if(Math.hypot(a.x-v.x,a.y-v.y)<80){v.stopT=999;v.parked=a;if(!a.cop){a.cop=pedSpawnAt('cop',v.x-v.ty*16,v.y+v.tx*16,{acc:a})}}}
  if(v.spd>14)hits(v)}
 /* hits: the cat, and anything else on four legs */
 function inRect(v,x,y,m){const rx=x-v.x,ry=y-v.y,ah=rx*v.tx+ry*v.ty,lat=-rx*v.ty+ry*v.tx;return Math.abs(ah)<v.len/2+m&&Math.abs(lat)<v.wid/2+m?[ah,lat]:null}
-function hits(v){const K=VK[v.kind];
+function hits(v){
  if(!C.up&&!C.down&&!(deckZ(v)>4||deckZ(v)<-4)&&(C.inv<=0||v.spd>LETHAL&&v.kind!=='bike'&&C.dashT<=0)&&inRect(v,C.x,C.y,4)){vehicleHit(v,inRect(v,C.x,C.y,4));if(!v.att&&v.kind!=='bike'){v.att=true;vhonk(v)}}
  for(const e of RUN.foes){if(e.dead||(e.z||0)>12||Math.abs(e.x-v.x)>80||Math.abs(e.y-v.y)>80)continue;const q=inRect(v,e.x,e.y,e.r*.6);if(!q)continue;
   const sg=Math.sign(q[1])||1;e.kx=-v.ty*sg*170+v.tx*v.spd;e.ky=v.tx*sg*170+v.ty*v.spd;e.stun=1.3;e.flee=2.5;e.hp=Math.max(1,e.hp-18);e.flash=.2;noise(.15,.4,300,'lowpass');

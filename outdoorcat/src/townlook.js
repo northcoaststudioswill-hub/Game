@@ -113,7 +113,7 @@ function townShops(M,H,BL,BG,rnd){if(typeof STREETMAP==='undefined')return;M.sho
    ribbons along its own (smoothed) centre line: the asphalt, a raised curb, and the sidewalk each side; the painted
    lines run as continuous strips and stop short of every junction; a street that runs off the side of the map runs on
    out of sight instead of stopping dead at the edge. */
-function streetPaint(M,D,cell){const U=MU,deg=M.cdeg||{},C=M.chains||[];
+function streetPaint(M,D,cell){const deg=M.cdeg||{},C=M.chains||[];
  const RIB=M.ribs=new Map(),tk=(x,z)=>Math.floor(x/700)+','+Math.floor(z/700)/* the tiles are 700 across (MAPCH, set later) */,ribAdd=(x,z,q)=>{const k=tk(x,z);let L=RIB.get(k);if(!L)RIB.set(k,L=[]);L.push(q);if(x<0||z<0||x>M.w||z>M.h)opAt(M,x,z,()=>{})};
  const SIDE=shade(WALK,1.06),CURB='#c8c4ba',YEL='#e8c040',WHT='#ecece4',RY={1:.02,2:.026,3:.032},APRON=shade(WALK,.94);
  /* each dead end's turnaround: how far the street reaches round its end (the ground decides), for a curb and sidewalk all round */

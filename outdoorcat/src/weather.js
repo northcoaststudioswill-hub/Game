@@ -46,7 +46,7 @@ function wxSky(S){if(!RUN)return S;if(RUN.today==='snow')return[S[0],[Math.min(1
  if(RUN.today==='fog')return[S[0],[S[1][0]*.8,S[1][1]*.8,S[1][2]*.82],[S[2][0]+.1,S[2][1]+.1,S[2][2]+.1],mix3(S[3],'#b8bcc4',.8)];return S}
 const wxFog=()=>fogDay()?[70,300]:snowDay()?[260,760]:[330,900];
 /* white over the yards: one translucent sheet per tile, built the first snowy day */
-function snowBuild(M){if(M.snowT)return M.snowT;const CH=700,T=new Map(),D=groundRects(M),S=MCELL,col=hex('#f4f8ff');
+function snowBuild(M){if(M.snowT)return M.snowT;const CH=700,T=new Map(),D=groundRects(M),S=MCELL;
  for(const k of['grass','park','wood','dirt','trail']){const L=D[k];for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S,kx=Math.floor((x+X)/2/CH),ky=Math.floor((z+Z)/2/CH),key=kx+','+ky;
   let t=T.get(key);if(!t){t={b:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH};T.set(key,t)}t.b.quad([x,.18,Z],[X,.18,Z],[X,.18,z],[x,.18,z],'#f4f8ff','#f4f8ff','#f4f8ff','#f4f8ff')}}
  M.snowT=[...T.values()].map(t=>({x:t.x,y:t.y,m:t.b.done()}));return M.snowT}

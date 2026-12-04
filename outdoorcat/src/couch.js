@@ -89,7 +89,7 @@ function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.fo
  p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
  say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
 function partyEnd(){if(state==='pend')return;spaceUse('city');RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;RUN.teamScore=teamEnd();svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
-function partyQuit(){const was=CUR;for(const p of PARTY)if(!p.out){p.out='quit';p.lost=(p===CUR?RUN.pack:p.s.pack).length}partyEnd()}
+function partyQuit(){for(const p of PARTY)if(!p.out){p.out='quit';p.lost=(p===CUR?RUN.pack:p.s.pack).length}partyEnd()}
 function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house','seat','col'])delete C0[k];CUR=null;PARTY=[];layout();for(const s of LOBBY)s.ready=false;state='lobby';holdRepeat()}
 
 /* ---------------- the picture: one view each ---------------- */

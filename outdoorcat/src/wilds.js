@@ -324,22 +324,12 @@ for(const fn of['extractNow','partyHome']){const f=window[fn]||eval(fn);const w=
 
 /* ---------------- the stash, with four pages ---------------- */
 let stScroll=0,fSel=0;
-stashTabs=function(){['STASH','NOTES','TREASURES','FINDS'].forEach((t,i)=>{const x=PX+8+i*71,on=i===stashPage;hitbox(x,12,68,20,false,()=>{stashPage=i});r(on?'#ffd94d':'#1a2230',x,12,68,20);ctext(t,17,1,on?'#120a18':'#c8d0e0',null,x+34)})};
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='stash'){time+=dt;IN=readIn();if(banT>0)banT-=dt;stashUpdate4();return}gu(dt)}})();
 function stashUpdate4(){if(stashPage===2)treasureUpdate();
  if(stashPage===0){if(pressed('down'))stScroll++;if(pressed('up'))stScroll=Math.max(0,stScroll-1)}
  if(stashPage===3){const n=fCatalog().length;if(pressed('down')){fSel=(fSel+1)%n;snd(520,.03)}if(pressed('up')){fSel=(fSel+n-1)%n;snd(520,.03)}}
  if(pressed('left')||pressed('right')){stashPage=(stashPage+(pressed('left')?3:1))%4;snd(520,.04)}else if(pressed('a')||pressed('b')||pressed('start'))state='home'}
 function fPts(k){let n=0;for(const id in SV.stash)if(SV.stash[id]>0&&fListed(id)&&fCat(id)===k)n+=SV.stash[id];return n}
-hudStash=function(){if(stashPage===1)return hudNotes();if(stashPage===2)return hudTreasure();if(stashPage===3)return hudFinds();shell('','');stashTabs();hitbox(0,0,VW,VH,true,null);
- FKINDS.forEach(([k,n,c],i)=>{const x=PX+8+i*48;r('#0c0814',x,36,46,14);r(c,x+1,37,3,12);text(n+' '+fPts(k),x+7,39,1,'#e8e4f5',null)});
- const ids=Object.keys(SV.stash).filter(id=>SV.stash[id]>0&&fListed(id)).sort((a,b)=>FKINDS.findIndex(f=>f[0]===fCat(a))-FKINDS.findIndex(f=>f[0]===fCat(b))||ITEMS[b].v-ITEMS[a].v);
- const cols=2,rh=13,rows=Math.max(1,Math.floor((VH-112)/rh)),pages=Math.max(1,Math.ceil(ids.length/cols)-rows+1);stScroll=Math.min(stScroll,pages-1);
- if(!ids.length)ctext('NOTHING HOME YET. GO FIND SOME THINGS.',80,1,'#8d94a8',null);
- ids.slice(stScroll*cols,(stScroll+rows)*cols).forEach((id,i)=>{const I=ITEMS[id],x=PX+10+(i%cols)*142,y=56+((i/cols)|0)*rh;r('#1e2836',x,y,136,rh-2);r(I.c,x+3,y+2,7,7);r((FKINDS.find(f=>f[0]===fCat(id))||[])[2]||'#888',x,y,2,rh-2);
-  text(I.n,x+13,y+1,1,'#f0f0f8',null);rtext('x'+SV.stash[id],x+132,y+1,1,'#ffd94d',null)});
- if(pages>1)rtext((stScroll+1)+'/'+pages+' UP/DOWN',PX+290,VH-56,1,'#8d94a8',null);
- ctext('LEVEL '+SV.lvl+' · TRIPS '+SV.stats.trips+' · HOME '+SV.stats.home+' · KNOCKED OUT '+SV.stats.ko,VH-42,1,'#8d94a8',null);backRow(VH-28)};
 function hudFinds(){shell('','');stashTabs();const L=fCatalog().sort((a,b)=>FKINDS.findIndex(f=>f[0]===fCat(a))-FKINDS.findIndex(f=>f[0]===fCat(b))||ITEMS[a].v-ITEMS[b].v);fSel=Math.min(fSel,L.length-1);
  const got=L.filter(fHave).length,rows=Math.floor((VH-106)/11),top=clamp(fSel-(rows>>1),0,Math.max(0,L.length-rows));text('RESEARCHED '+got+'/'+L.length,PX+10,38,1,'#ffd94d',null);
  L.slice(top,top+rows).forEach((id,j)=>{const i=top+j,I=ITEMS[id],h=fHave(id),y=50+j*11,on=i===fSel,kc=(FKINDS.find(f=>f[0]===fCat(id))||[])[2];hitbox(PX+8,y-1,140,11,on,()=>{fSel=i});if(on)r('rgba(255,217,77,.2)',PX+8,y-1,140,11);

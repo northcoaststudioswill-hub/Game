@@ -77,7 +77,7 @@ function juncBuild(M,D){const U=MU,C=streetChains(M,D),deg=M.cdeg,J=M.juncs=[];
  /* a street that stops against the side of another (the trace never joined them): a T, not a dead end */
  for(const c of C)for(const end of[0,1]){const n=end?c.b:c.a;if(deg[n]!==1||c.cut[end])continue;const E=end?c.P[c.P.length-1]:c.P[0];if(E[0]<40||E[1]<40||E[0]>M.w-40||E[1]>M.h-40)continue;
   let best=null,bd=1e9;for(const o of C){if(o===c)continue;const[d,s]=plNear(o.P,E[0],E[1],1e9);if(d<o.hw+12&&d<bd){const L=plLen(o.P);if(s>o.hw+20&&s<L-o.hw-20){bd=d;best=[o,s,L]}}}
-  if(!best)continue;const[o,sQ,L]=best,Q=plAt(o.P,sQ);
+  if(!best)continue;const[o,sQ]=best,Q=plAt(o.P,sQ);
   const fw=[Q],bw=[Q];{let acc=0;for(let i=0;i+1<o.P.length;i++){const l=Math.hypot(o.P[i+1][0]-o.P[i][0],o.P[i+1][1]-o.P[i][1]);if(acc+l>sQ)fw.push(o.P[i+1]);acc+=l}
    acc=0;const back=[];for(let i=0;i+1<o.P.length;i++){const l=Math.hypot(o.P[i+1][0]-o.P[i][0],o.P[i+1][1]-o.P[i][1]);if(acc+l<=sQ)back.push(o.P[i+1]);acc+=l}back.unshift(o.P[0]);bw.push(...back.reverse().filter(p=>p!==Q))}
   const stubP=[Q].concat(end?c.P.slice().reverse():c.P);

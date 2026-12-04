@@ -157,7 +157,7 @@ function doorUse(P){if(P.special){const k=P.special.k,I=RUN.inside;I.used[k]=1;
  if(P.out)goOutside();else if(!P.shut)goInside(P.d);else snd(200,.05)}
 
 /* ---------------- the people who work there ---------------- */
-function staffUpdate(p,dt){const dc=Math.hypot(C.x-p.x,C.y-p.y),hid=C.sneak&&hideSpot(RUN.M,C.x,C.y);
+function staffUpdate(p,dt){const dc=Math.hypot(C.x-p.x,C.y-p.y);
  const sees=p.see&&!C.down&&dc<p.see&&!(C.sneak&&dc>60)&&mapLOS(RUN.M,p.x,p.y,C.x,C.y);
  if(p.friendly){p.wait-=dt;p.talkCd=(p.talkCd||0)-dt;if(sees&&p.talkCd<=0){p.talkCd=R(6,10);pedSay(p,p.lines[(Math.random()*p.lines.length)|0],'#f8c060')}if(p.wait>0)return;const q=p.route[p.ri];if(walkTo(p,q[0],q[1],28,dt)<5){p.ri=(p.ri+1)%p.route.length;p.wait=R(2,5)}return}
  if(p.st==='idle'){if(sees){p.st='shoo';p.t=0;pedSay(p,p.staff==='cook'?'HEY! NO CATS IN MY KITCHEN!':p.staff==='tech'?'THE CAT IS LOOSE! GET IT!':'HEY! NO CATS IN THE STORE!','#ff8a7a');return}

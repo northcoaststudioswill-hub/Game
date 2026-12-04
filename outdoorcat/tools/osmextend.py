@@ -3,11 +3,11 @@
 Writes src/mapext.js, which adds itself to MAPDATA when the game loads (so re-tracing the screenshot with mapgen.py
 never loses it).
 
-    python3 tools/osmextend.py south.json fit.json [lat_cut]
+    python3 tools/osmextend.py south.json fit.json lat_cut
 
 south.json: the OSM API's /api/0.6/map.json for the strip south of the screenshot. fit.json: the same fit osmgen.py
-uses (latitude/longitude to screenshot pixels). lat_cut: how far south to go (default 41.4212, just past the
-highway). Then run osmgen.py with both area files so the creek, woods and paths reach the new part too.
+uses (latitude/longitude to screenshot pixels). lat_cut: the latitude to stop at (just past the
+highway; kept out of the repo). Then run osmgen.py with both area files so the creek, woods and paths reach the new part too.
 
 What comes from OSM: the streets (widths by kind), the highway, parking and shop lots, parks, the buildings that are
 mapped. Most houses here are not mapped in OSM, so houses are put along the real residential streets at a house's
@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 src, fitf = sys.argv[1], sys.argv[2]
-LAT_CUT = float(sys.argv[3]) if len(sys.argv) > 3 else 41.4212
+LAT_CUT = float(sys.argv[3])
 F = json.load(open(fitf)); root = pathlib.Path(__file__).parent.parent
 s = (root / 'src/mapdata.js').read_text(); D = json.loads(s[s.index('{'):s.rindex('}') + 1]); W, H0 = D['w'], D['h']
 d = json.load(open(src)); N = {e['id']: (e['lat'], e['lon']) for e in d['elements'] if e['type'] == 'node'}

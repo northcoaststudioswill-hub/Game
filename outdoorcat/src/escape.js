@@ -65,7 +65,7 @@ function movStart(){const M=RUN.M,taken=new Set(Object.values(nbHomes(M)).map(o=
  const H=(M.H||[]).filter(h=>h.kind==='house'&&!taken.has(h)&&Math.hypot(h.x-M.home.x,h.y-M.home.y)>350&&Math.hypot(h.x-M.home.x,h.y-M.home.y)<1300);if(!H.length)return;
  /* a house whose front door is close to its street, so the truck parks right out front */
  let h,d,door,en,q;for(let k=0;k<30;k++){h=H[(Math.random()*H.length)|0];d=[[0,1],[0,-1],[1,0],[-1,0]][h.face||0];const fd=(h.face||0)<2?h.h:h.w;door=nbWalkable(M,h.x+h.w/2+d[0]*(fd/2+10),h.y+h.h/2+d[1]*(fd/2+10));
-  en=nbEdgeNear(door[0]+d[0]*40,door[1]+d[1]*40);if(!en||en.E.fast)continue;q=edgeAt(en.E,en.s);if(Math.hypot(q[0]-door[0],q[1]-door[1])<110)break}if(!en)return;const q2=q,side=Math.sign((door[0]-q[0])*-q[3]+(door[1]-q[1])*q[2])||1,tx=q[0]-q[3]*side*(en.E.hw-12),ty=q[1]+q[2]*side*(en.E.hw-12);
+  en=nbEdgeNear(door[0]+d[0]*40,door[1]+d[1]*40);if(!en||en.E.fast)continue;q=edgeAt(en.E,en.s);if(Math.hypot(q[0]-door[0],q[1]-door[1])<110)break}if(!en)return;const side=Math.sign((door[0]-q[0])*-q[3]+(door[1]-q[1])*q[2])||1,tx=q[0]-q[3]*side*(en.E.hw-12),ty=q[1]+q[2]*side*(en.E.hw-12);
  const yaw=Math.atan2(q[2],q[3]),back=[tx-q[2]*26,ty-q[3]*26];
  const T=RUN.mov={h,door,truck:{x:tx,y:ty,yaw,back},movers:[],left:false,boxes:[]};
  for(let k=0;k<6;k++){const u=(k+1)/7,x=lerp(door[0],back[0],u)+R(-14,14),y=lerp(door[1],back[1],u)+R(-14,14);const c={kind:'mbox',x,y,ry:R(0,3),id:'mv'+k,onLoot:movLooted};RUN.cont.push(c);T.boxes.push(c)}

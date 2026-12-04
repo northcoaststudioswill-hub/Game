@@ -99,7 +99,20 @@ let IN={mx:0,my:0};
 function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+b]=false}
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}o.mx=mx;o.my=my;return o}
-function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5,state==='raid'&&C.sneak)}   /* sneaking, a cat fits under a parked car */
+function moveCat(M,dt,spd){if(C.vaultT>0){C.vaultT-=dt;C.mv=true;return}   /* in the air over something (its own clock, not the picture's) */
+ const l=Math.hypot(IN.mx,IN.my),want=l>.12,mag=Math.min(1,l);const tx=want?IN.mx/l*spd*mag:0,ty=want?IN.my/l*spd*mag:0;
+ C.vx=C.vx||0;C.vy=C.vy||0;
+ /* turning hard: most of the speed comes round with you (a cat pivots), the rest bleeds off */
+ const k=Math.min(1,dt*(want?(C.vx*tx+C.vy*ty<0?MOVE.turn:MOVE.acc):MOVE.dec));C.vx+=(tx-C.vx)*k;C.vy+=(ty-C.vy)*k;
+ if(!want&&Math.hypot(C.vx,C.vy)<4){C.vx=0;C.vy=0}
+ if(want){C.ax=IN.mx/l;C.ay=IN.my/l}
+ const x0=C.x,y0=C.y;C.x+=C.vx*dt;C.y+=C.vy*dt;mapCollide(M,C,5,state==='raid'&&C.sneak);
+ /* what the wall took away, the cat does not keep pushing into */
+ if(dt>0){const ax=(C.x-x0)/dt,ay=(C.y-y0)/dt;if(Math.abs(ax)<Math.abs(C.vx)*.5)C.vx=ax;if(Math.abs(ay)<Math.abs(C.vy)*.5)C.vy=ay}
+ C.mv=want||Math.hypot(C.vx,C.vy)>10;
+ /* pushing into something hoppable: over it */
+ if(want&&state==='raid'&&RUN&&!RUN.inside&&!C.up&&!C.down&&!isDog(C)&&!C.mouth&&!C.sneak){const moved=Math.hypot(C.x-x0,C.y-y0),meant=spd*mag*dt;
+  if(moved<meant*.35){C.pushT=(C.pushT||0)+dt;if(C.pushT>=MOVE.vaultPush){C.pushT=0;tryVault(M,C.ax,C.ay)}}else C.pushT=0}else C.pushT=0}   /* sneaking, a cat fits under a parked car */
 function catReset(x,y){Object.assign(C,{jA:null,stretch:0,mouth:null,yowlCd:0,bHold:0,x,y,wet:0,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */
@@ -133,7 +146,7 @@ function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
  if(pressed('a')&&talkT>.15){talkIx++;talkT=0;snd(440,.03);if(talkIx>=talkPages.length){state='home';if(talkEnd){talkEnd();svSave()}}}}
 
 /* ---------------- menus at home ---------------- */
-let stashPage=0,uiSel=0,treeC=0,treeR=0,pauseFrom='home',placing=null,deployT=0;
+let stashPage=0,uiSel=0,treeC=0,treeR=0,pauseFrom='home',placing=null;
 function treeCan(n,br,ri){if(has(n.id))return'OWNED';if(ri>0&&!has(br.nodes[ri-1].id))return'LOCKED';if(ptsLeft()<n.cost)return'NEED '+n.cost+' POINT'+(n.cost>1?'S':'');if(n.need&&stashN(n.need[0])<n.need[1])return'NEED '+n.need[1]+' '+ITEMS[n.need[0]].n;return''}
 function treeUpdate(){if(pressed('left'))treeC=(treeC+2)%3;if(pressed('right'))treeC=(treeC+1)%3;treeR=nav(treeR,5);
  if(pressed('a')){const br=TREE[treeC],n=br.nodes[treeR],why=treeCan(n,br,treeR);
@@ -164,7 +177,7 @@ const DAYS={quiet:{n:'AN ORDINARY DAY',d:''},
  early:{n:'SHORT DAY',d:'Dark comes early. People leave better things out when they rush home.'}};
 let TODAY='quiet';const RAINY={rain:1,storm:1};
 function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early','rain'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}
-function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.rope-=tr;SV.stats.trips++;
+function raidStart(){const M=CITY,tr=trapsToBring();if(tr)SV.stash.rope-=tr;SV.stats.trips++;
  RUN={M,t:0,phase:0,pack:[],foes:M.spawns.map(sp=>mkFoe(sp.kind,sp.x,sp.y)),looted:{},bowls:{},drops:[],projs:[],traps:[],parts:[],txt:[],rings:[],
   clouds:[],traps0:tr,trapN:tr,xp:0,kills:0,nine:false,extT:0,ext:null,search:null,shake:0,spawnT:8,fullT:0,was:{lvl:SV.lvl},leftHome:false,kingAdds:false};
  for(const who in MISSIONS){const m=mis(who);if(m&&SV.m[who].given&&m.k==='find'&&SV.m[who].prog<1&&M.quest[m.it])RUN.drops.push({it:m.it,x:M.quest[m.it].x,y:M.quest[m.it].y,t:9,q:1})}
@@ -206,11 +219,11 @@ function hurtCat(n,e){const by=RUN.hitBy;RUN.hitBy=null;if(C.inv>0||C.down)retur
 function knockedOut(by){if(coop())return partyDown(by);C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,cause:by||null,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
 function extractNow(){if(coop())return partyHome();const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});const trL=[];val+=mouthBank();for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}const trNew=trBank(trL);
- misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);if((RUN.heatPeak||0)<2){SV.clean=(SV.clean||0)+1;if(SV.strikes>0&&SV.clean>=3){SV.strikes--;SV.clean=0;RUN.cleared=1}}else SV.clean=0;const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;const up=addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
+ misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);if((RUN.heatPeak||0)<2){SV.clean=(SV.clean||0)+1;if(SV.strikes>0&&SV.clean>=3){SV.strikes--;SV.clean=0;RUN.cleared=1}}else SV.clean=0;const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,trNew,val,hb,peak:RUN.heatPeak||0,xp:RUN.xp+val+hb,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
 
-function clawSwing(){const s=catStats();C.combo=C.comboT>0?(C.combo+1)%3:0;C.comboT=.55;C.swing=C.swingD=C.combo===2?.34:.24;C.hitAt=C.swing-.08;C.sneakHit=C.sneak;
+function clawSwing(){C.combo=C.comboT>0?(C.combo+1)%3:0;C.comboT=.55;C.swing=C.swingD=C.combo===2?.34:.24;C.hitAt=C.swing-.08;C.sneakHit=C.sneak;
  /* face whatever is closest and in reach, so a thumb on glass doesn't have to aim */
  let b=null,bd=CATBASE.range*1.9;for(const e of RUN.foes){if(e.dead||e.z>12)continue;const d=Math.hypot(e.x-C.x,e.y-C.y)-e.r;if(d<bd){bd=d;b=e}}
  if(b){const dx=b.x-C.x,dy=b.y-C.y,l=Math.hypot(dx,dy)||1;C.ax=dx/l;C.ay=dy/l}

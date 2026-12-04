@@ -59,7 +59,7 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
  if(C.dashT>0)sprite(C.x-C.ax*8,6,C.y-C.ay*8,16,[1,.9,.6],.4,true)}
 
 /* ---------- the sky: day, dusk, night ---------- */
-function skyNow(){const S=skyClear();if(!RUN||!RAINY[RUN.today])return wxSky(S);const g=[.55,.58,.62];return[S[0],[S[1][0]*.45,S[1][1]*.48,S[1][2]*.56],[S[2][0]*.78,S[2][1]*.8,S[2][2]*.9],mix3(S[3],'#4a5460',.7)]}
+function skyNow(){const S=skyClear();if(!RUN||!RAINY[RUN.today])return wxSky(S);return[S[0],[S[1][0]*.45,S[1][1]*.48,S[1][2]*.56],[S[2][0]*.78,S[2][1]*.8,S[2][2]*.9],mix3(S[3],'#4a5460',.7)]}
 function skyClear(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
  const mixS=(a,b,u)=>[[lerp(a[0][0],b[0][0],u),lerp(a[0][1],b[0][1],u),lerp(a[0][2],b[0][2],u)],mix3(a[1],b[1],u),mix3(a[2],b[2],u),mix3(a[3],b[3],u)];
  if(t<RAID.dusk-30)return mixS(D,D,0);if(t<RAID.dusk)return mixS(D,K,(t-(RAID.dusk-30))/30);if(t<RAID.night-30)return mixS(K,K,0);if(t<RAID.night)return mixS(K,N,(t-(RAID.night-30))/30);return mixS(N,N,0)}
@@ -112,9 +112,14 @@ function bldsNear(M,x0,x1,z0,z1){if(!M.bldG){M.bldG=new Map();for(const B of M.b
  const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
  for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bldG.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
 /* houses far behind the camera give back their memory, and are built again on the way back */
-let BLDGC=0;function bldGC(M){if(++BLDGC%90)return;let n=0;for(const B of M.blds){if(!B.mesh||Math.abs(B.x-CAM.x)<1600&&Math.abs(B.y-CAM.z)<1600)continue;gl.deleteBuffer(B.mesh.buf);B.mesh=null;if(++n>60)break}}
-function drawBlds(M){if(!window.__cam&&M.gen)bldGC(M);for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
-  if(!B.mesh&&!window.__cam&&!buildOK(Math.abs(B.x+B.w/2-CAM.x)<110&&Math.abs(B.y+B.h/2-CAM.z)<110))continue;const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
+let BLDGC=0;/* memory: only free buildings well outside any view */
+function bldGC(M){if(++BLDGC%90)return;let n=0;for(const B of M.blds){if(!B.mesh||Math.abs(B.x+B.w/2-CAM.x)<2000&&Math.abs(B.y+B.h/2-CAM.z)<2000)continue;gl.deleteBuffer(B.mesh.buf);B.mesh=null;if(++n>60)break}}
+function drawBlds(M){if(!window.__cam&&M.gen)bldGC(M);const V=window.__cam?null:viewBox()||[CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180];
+ const L=V?bldsNear(M,V[0],V[1],V[2],V[3]):M.blds;
+ for(const B of L){if(V&&(B.x>V[1]||B.x+B.w<V[0]||B.y>V[3]||B.y+B.h<V[2]))continue;
+  /* close by: built now; further out in view: a few each frame, nearest first (and the spare-time builder has usually done them already) */
+  if(!B.mesh&&V&&!buildOK(Math.abs(B.x+B.w/2-CAM.x)<500&&Math.abs(B.y+B.h/2-CAM.z)<500))continue;
+  draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
  /* the look-ahead: less on a phone (less swing), far out through the collar cam */
@@ -173,10 +178,12 @@ function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFo
  if(state==='place'){const m=DM[placing],ok=placeOK(),x=C.x+C.ax*12,y=C.y+C.ay*12;if(m){mPush();mT(x,0,y);mRY(Math.atan2(-C.ax,-C.ay));drawT(m,{c:ok?[.7,1.2,.7]:[1.3,.5,.5],a:.7})
    ;mPop()}ringAt(x,y,10,ok?'#a8f080':'#ff6a5a',.8,true)}
  frameEnd()}
-function sceneTitle(dt){setLight([.6,.5,.3],[.95,.6,.4],[.46,.4,.46]);setFog('#e09868',300,800);const a=time*.1;
- CAM.init=false;setCam([160+Math.sin(a)*90,54,210+Math.cos(a)*40],[160,12,120],.72);frameBegin();drawYard();
- shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});
- shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});frameEnd()}
+/* ---------------- the title ---------------- */
+function sceneTitle(dt){setLight([.6,.42,.3],[1,.66,.42],[.5,.4,.46]);setFog('#f0a070',300,820);const a=time*.07;
+ CAM.init=false;setCam([160+Math.sin(a)*80,46+Math.sin(a*.7)*6,206+Math.cos(a)*36],[160,12,122],.72);frameBegin();drawYard();if(typeof drawFolks==='function'&&typeof LOU!=='undefined'){const lx=LOU.x,ly=LOU.y;LOU.x=-9999;LOU.y=-9999;try{drawFolks()}finally{LOU.x=lx;LOU.y=ly}}
+ shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});
+ sprite(250,70,-40,90,hex('#ffd090'),.35,true);sprite(250,70,-40,34,hex('#fff0c0'),.5,true);
+ for(let i=0;i<26;i++){const px=60+((i*53.7+time*4)%220),pz=60+((i*31.3)%150),py=8+((i*17.1+time*3)%40);sprite(px,py,pz,.9+(i%3)*.3,hex('#fff0c8'),.35+.25*Math.sin(time*2+i),true)}frameEnd()}
 /* the cat screen: the cat on the porch, turning slowly so you see the whole coat */
 function sceneCat(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);CAM.init=false;
  const cx=150,cz=100,tall=VH>VW*.9;if(tall)setCam([cx,40,cz+118],[cx,-8,cz+24],.62);else setCam([cx+25,30,cz+64],[cx+17,7,cz],.62);frameBegin();drawYard();

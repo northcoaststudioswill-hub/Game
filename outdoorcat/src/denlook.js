@@ -61,7 +61,7 @@ function ddUpdate(){const n=ddRows();ddSel=nav(ddSel,n);const L=dLook();
   const D=ddDecor();if(ddSel===n-1){SV.denDeco=[];svSave();ddMsg='EVERYTHING IN THE DEN PUT AWAY';ddMsgT=2;snd(300,.1,200);return}
   const d=D[ddSel-2];if(d){dPlacing=d.id;dlPrev=null;state='denplace';C.x=120;C.y=140;snd(520,.05)}}
  if(ddMsgT>0)ddMsgT-=1/60}
-function hudDenDeco(){shell('THE DECOR CHEST','');const L=dLook(),D=ddDecor(),n=ddRows();
+function hudDenDeco(){shell('THE DECOR CHEST','');const L=dLook(),D=ddDecor();
  [['WALLPAPER',DWALLS,'wall',DWCOST],['RUG',DRUGS,'rug',DRCOST]].forEach(([lab,T,key,cost],i)=>{const y=40+i*26,on=ddSel===i,j=dlPrev?dlPrev[key]:L[key],X=T[j],own=dOwn(T,j),cur=L[key]===j;
   hitbox(PX+8,y,284,24,on,()=>{ddSel=i});r(on?'#ffd94d':'#0c0814',PX+7,y-1,286,26);r(on?'#2a3242':'#1a2230',PX+8,y,284,24);r(X.c,PX+12,y+4,16,16);
   text(lab,PX+34,y+3,1,'#8d94a8',null);text('< '+X.n+' >',PX+34,y+13,1,'#ffffff',null);

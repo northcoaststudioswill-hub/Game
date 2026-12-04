@@ -14,7 +14,7 @@
 const W=320,H=260; /* the yard; also what the shared input layer calls the play area */
 function seeded(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mkMap(w,h,base){return{w,h,base,cars:[],trees:[],blds:[],solids:[],bushes:[],cont:[],spawns:[],ext:[],lamps:[],bowls:[],paint:[],ops:[],quest:{},names:[]}}
-const GRASS='#5c9a3e',WALK='#a8a498',ROAD='#484850',LOT='#5a5a62',ALLEY='#3e3c44',DIRT='#8a7450',PARK='#3aa05a',PATH='#c8b080',WATER='#3a88c8',STONE='#b0a8a0',SOIL='#5a3c24';
+const GRASS='#5c9a3e',WALK='#a8a498',ROAD='#484850',LOT='#5a5a62',PARK='#3aa05a',PATH='#c8b080',STONE='#b0a8a0',SOIL='#5a3c24';
 function paint(M,x,y,w,h,c){M.paint.push({x,y,w,h,c})}
 /* a drawing step that knows where it is, so the map can be baked in tiles and only nearby tiles drawn */
 function opAt(M,x,y,fn){fn.at=[x,y];M.ops.push(fn)}
@@ -25,15 +25,6 @@ function spawn(M,kind,x,y){M.spawns.push({kind,x,y})}
 /* ---- pieces ---- */
 /* a building is its own mesh, so it can turn to glass when the cat walks behind it */
 function bld(M,x,y,w,h,ht,fn){M.blds.push({x,y,w,h,ht,fn,roof:M._roof||null,poly:M._poly||null});M._roof=null;M._poly=null}
-function house(M,x,y,w,h,wall,roof,trim,ht){ht=ht||34;solid(M,x,y,w,h);
- /* where the windows are, so they can light up after dark */
- const win=w>=44?[[x+w*.2,ht*.56,y+h+1.4],[x+w*.8,ht*.56,y+h+1.4]]:[[x+w/2,9,y+h+1.4]];
- bld(M,x,y,w,h,ht+18,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.8),wall);
-  b.box(cx,ht+2.5,cz,w+6,5,h+6,shade(roof,.75),roof);b.box(cx,ht+8,cz,w*.72,6,h*.66,shade(roof,.9),shade(roof,1.15));b.box(cx,ht+13,cz,w*.4,5,h*.3,roof,shade(roof,1.25));
-  /* the side you can see: door, windows, a step */
-  const z=y+h+.5;b.box(cx,8,z,8,16,1.2,shade(trim,.7),trim);b.box(cx+2.4,8,z+.7,1,1,.6,'#ffd94d');b.box(cx,1,z+3,12,2,6,STONE);
-  if(w>=44)for(const wx of[x+w*.2,x+w*.8]){b.box(wx,ht*.56,z,12,10,1,'#fff8e0');b.box(wx,ht*.56,z+.4,9.6,7.6,.6,'#8ac8e8','#d8f0ff');b.box(wx,ht*.56,z+.8,.8,7.6,.4,'#fff8e0')}
-  b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')});M.blds[M.blds.length-1].win=win}
 /* ---------- a house as the map has it: its real footprint, turned to face the street it is on ----------
    face: 0 south, 1 north, 2 east, 3 west (which way the front door looks, on the map). kind: house, garage, shed.
    Front walk, driveway and mailbox run from the front to the street. */
@@ -98,11 +89,6 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
    if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#589339',.06)}
    /* a mailbox where the walk meets the street */
    const m=wp(dx+6,F2+L3-6);opAt(M,m[0],m[1],b=>{b.box(m[0],4,m[1],1,8,1,'#5a4a3a');b.box(m[0],8.6,m[1],3,2.6,4.4,'#3a3a40','#5a5a62');b.box(m[0]+1.7,9.4,m[1],.3,2.6,.8,'#e84a4a')})}}}
-function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
- bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.5;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.75),wall);b.box(cx,ht+1.5,cz,w+3,3,h+3,shade(wall,.55));
-  b.box(cx,13,z,w*.74,18,1,'#2a3a4a','#8ac8e8');b.box(cx-w*.3,10,z+.3,8,20,1,shade(awn,.6));
-  b.xf(cx,26,z+5,.5,0,0).box(0,0,0,w*.86,1.4,12,shade(awn,.8),awn).rst();
-  for(let i=0;i<4;i++)b.box(x+w*(.2+i*.2),ht-8,z,8,7,.8,'#1c2430','#506070')})}
 function fenceH(M,x0,x1,y,gaps,col,ht){gaps=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]);let x=x0;const seg=[];
  for(const g of gaps){if(g[0]>x)seg.push([x,g[0]]);x=g[1]}if(x<x1)seg.push([x,x1]);
  for(const s of seg){solid(M,s[0],y-1.5,s[1]-s[0],3);M.solids[M.solids.length-1].fence=1;(M.fences||(M.fences=[])).push({x0:s[0],y0:y,x1:s[1],y1:y,ht:ht||12});M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box((s[0]+s[1])/2,h2*.55,y,s[1]-s[0],h2*.7,1.2,shade(c,.8),c);
@@ -135,24 +121,6 @@ function junk(M,x,y,w,h,rnd){solid(M,x,y,w,h);opAt(M,x,y,b=>{for(let i=0;i<5;i++
 function table(M,x,y){solid(M,x-13,y-7,26,14,true);opAt(M,x,y,b=>{b.box(x,9,y,28,1.6,13,'#8a5a38','#b07848');b.box(x,5,y-10,28,1.4,5,'#7a4a28');b.box(x,5,y+10,28,1.4,5,'#7a4a28');
   for(const sx of[-10,10]){b.box(x+sx,4.5,y,2,9,22,'#6a4028')}})}
 
-/* a house on its lot: front on the street, fenced yard behind with a gap, and a few things worth a look */
-function lot(M,x,y,w,h,face,rnd,o){o=o||{};const hw=w-44,hh=66,hx=x+22,hy=face==='N'?y+18:y+h-hh-18;
- const pal=o.pal||[['#e8d8b8','#8a4a3a','#3a6a8a'],['#c8d8e0','#4a5a6a','#a03a3a'],['#e0c8a0','#5a6a3a','#6a4a2a'],['#d8c0d0','#5a4a6a','#2a6a5a'],['#f0e8d0','#a85a30','#2a4a6a']][(rnd()*5)|0];
- house(M,hx,hy,hw,hh,pal[0],pal[1],pal[2]);
- const yb=face==='N'?y+h-4:y+4,ys=face==='N'?hy+hh:hy,y0=Math.min(yb,ys),y1=Math.max(yb,ys);
- const gx=x+20+rnd()*(w-70);fenceH(M,x+3,x+w-3,yb,o.nogap?[]:[[gx,gx+28]]);fenceV(M,x+3,y0,y1);fenceV(M,x+w-3,y0,y1);
- const yardY=a=>face==='N'?lerp(hy+hh+14,y+h-16,a):lerp(y+16,hy-14,a),front=face==='N'?hy-8:hy+hh+8;
- if(!o.bare){
-  cont(M,'can',hx-9,face==='N'?hy+10:hy+hh-10);
-  if(rnd()<.55)cont(M,'pkg',hx+hw/2+14,face==='N'?hy-7:hy+hh+10);
-  if(rnd()<.45)cont(M,'bin',hx+hw+9,face==='N'?hy+12:hy+hh-12);
-  if(rnd()<.6)cont(M,'feeder',x+20+rnd()*(w-40),yardY(.3+rnd()*.5));
-  if(rnd()<.35)M.bowls.push({x:hx+hw*.3,y:face==='N'?hy+hh+8:hy-8});
-  tree(M,x+18+rnd()*(w-36),yardY(.25+rnd()*.6),.8+rnd()*.3,rnd()<.3);
-  if(rnd()<.5)tree(M,x+18+rnd()*(w-36),yardY(.5+rnd()*.4),.7+rnd()*.3);
-  bush(M,x+16+rnd()*(w-32),yardY(rnd()),10+rnd()*4);if(rnd()<.6)bush(M,x+14,front,9);
-  if(rnd()<.5)spawn(M,'squirrel',x+w/2,yardY(.5))}
- return{hx,hy,hw,hh,front}}
 
 /* ---------------- THE NEIGHBORHOOD ---------------- */
 /* Traced from Will's own map screenshot by tools/mapgen.py into MAPDATA: every street, sidewalk, park and
@@ -217,9 +185,6 @@ function playset(M,x,y,w,h,rnd){const cx=x+w/2,cz=y+h/2,big=w*h>4500;
   b.xf(lx,4.6,lz+4,-.6,0,0).box(0,0,0,6,1,15,'#58a8f8','#8ad0ff').rst();for(let k=0;k<4;k++)b.box(lx,1+k*2,lz-11,6,.6,.8,'#58a8f8');
   if(big){const kx=x+w*.25,kz=y+h*.75;for(let k=0;k<3;k++)b.box(kx+k*6-6,5,kz,1,10,1,'#3aa858');b.box(kx,10,kz,14,1,1,'#3aa858');b.box(kx,5,kz,14,1,1,'#3aa858')}});
  solid(M,x+w*(big?.68:.5)-5,y+h*(big?.62:.5)-11,10,10,true)}
-function playground(M,x,y){paint(M,x,y,130,100,'#d8c090');solid(M,x+28,y+22,34,10,true);solid(M,x+101,y+30,8,44,true);
- opAt(M,x+60,y+50,b=>{b.box(x+65,.3,y+50,130,.6,100,'#c8b080','#d8c090');b.box(x+20,13,y+27,4,26,4,'#e84a5f');b.box(x+36,13,y+27,4,26,4,'#e84a5f');b.box(x+28,26,y+27,22,2,10,'#ffd94d');b.xf(x+52,13,y+27,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
-  b.box(x+105,22,y+32,3,44,3,'#58a8f8');b.box(x+105,22,y+72,3,44,3,'#58a8f8');b.box(x+105,43,y+52,3,3,44,'#58a8f8');for(const z of[y+44,y+60]){b.box(x+105,26,z,.6,34,.6,'#c8c8d0');b.box(x+105,9,z,8,1.4,5,'#e84a5f')}})}
 /* a whole shop building from the strips the trace gives: its outline traced round the strips and straightened (no pixel
    steps on a slanted wall), walls stood up on it, a flat roof with a parapet */
 function bldShape(M,o){const S=MCELL,x0=o.x,y0=o.y,cw=Math.round((o.X-o.x)/S)+2,ch=Math.round((o.Y-o.y)/S)+2,g=new Uint8Array(cw*ch);let ht=0,col=(o.S.find(b=>b.wallCol)||o.S[0]).wallCol||o.S[0].col;
@@ -253,7 +218,7 @@ function bldShape(M,o){const S=MCELL,x0=o.x,y0=o.y,cw=Math.round((o.X-o.x)/S)+2,
  const roofR=[];{const seen=new Uint8Array(cw*ch);for(let r=0;r<ch;r++)for(let c=0;c<cw;c++){const i=r*cw+c;if(!g[i]||seen[i])continue;let w=1;while(c+w<cw&&g[i+w]&&!seen[i+w])w++;let h=1;out:while(r+h<ch){for(let k=0;k<w;k++){const j=(r+h)*cw+c+k;if(!g[j]||seen[j])break out}h++}
   for(let y=0;y<h;y++)seen.fill(1,(r+y)*cw+c,(r+y)*cw+c+w);roofR.push([c,r,w,h])}}
  (M.shapeDbg||(M.shapeDbg=[])).push([sh.pa,sh.ok?sh.ta:roofR.reduce((a,q)=>a+q[2]*q[3]*S*S,0),poly.length,o.x,o.y]);
- M._poly=poly;bld(M,o.x,o.y,o.X-o.x,o.Y-o.y,ht+4,b=>{const wc=shade(col,.72);
+ M._poly=poly;bld(M,o.x,o.y,o.X-o.x,o.Y-o.y,ht+4,b=>{
   for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,ex=q[0]-p[0],ez=q[1]-p[1],l=Math.hypot(ex,ez)||1,nx=ez/l,nz=-ex/l;
    const outw=!inside(mx+nx*2,mz+nz*2),A=[p[0],0,p[1]],B=[q[0],0,q[1]],Cq=[q[0],ht,q[1]],Dp=[p[0],ht,p[1]],A2=[p[0],ht,p[1]],B2=[q[0],ht,q[1]],C2=[q[0],ht+2.4,q[1]],D2=[p[0],ht+2.4,p[1]];
    const k=1-Math.abs(nx)*.12;if(outw){b.quad(A,B,Cq,Dp,shade(col,.6*k),shade(col,.6*k),shade(col,k),shade(col,k));b.quad(A2,B2,C2,D2,shade(col,.5),shade(col,.5),shade(col,.55),shade(col,.55))}
@@ -263,8 +228,6 @@ function bldShape(M,o){const S=MCELL,x0=o.x,y0=o.y,cw=Math.round((o.X-o.x)/S)+2,
   /* the roof from the building's own cells, merged into rectangles: covers the footprint exactly once, whatever its shape */
   if(sh.ok)for(const t of tris){let[a,c2,d]=t;const up=(c2[0]-a[0])*(d[1]-a[1])-(c2[1]-a[1])*(d[0]-a[0]);if(up>0){const s=c2;c2=d;d=s}b.quad([a[0],ht+.2,a[1]],[c2[0],ht+.2,c2[1]],[d[0],ht+.2,d[1]],[d[0],ht+.2,d[1]],RC,RC2,RC2,RC2)}
   else for(const q of roofR){const X0=x0+(q[0]-1)*S,Z0=y0+(q[1]-1)*S,X1=X0+q[2]*S,Z1=Z0+q[3]*S;b.quad([X0,ht+.2,Z1],[X1,ht+.2,Z1],[X1,ht+.2,Z0],[X0,ht+.2,Z0],RC,RC2,RC2,RC)}})}
-function block(M,x,y,w,h,wall,ht){solid(M,x,y,w,h);bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.4;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.72),wall);b.box(cx,ht+2.5,cz,w-1.6,.3,h-1.6,'#707276','#8c8e92');b.box(cx,ht+1.2,cz,w+2,2.4,h+2,shade(wall,.5));
-  if(w>36){b.box(cx,9,z,Math.min(w*.7,90),12,.8,'#2a3a4a','#8ac8e8');b.box(cx,19,z,Math.min(w*.8,110),3,1,shade(wall,.5))}})}
 function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11),P=v=>v*MU;M.gen=true;
  /* what the ground is, cell by cell: 0 grass 1 street 2 sidewalk 3 park 4 shop lot */
  const cols=M.cols=D.w/D.cell|0,rows=M.rows=D.h/D.cell|0,cg=M.cg=new Uint8Array(cols*rows);
@@ -292,7 +255,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const dumpAt=(x,y)=>{solid(M,x-20,y-10,40,20);M.dumps.push([x,y]);return cont(M,'dump',x,y)};M.dumps=[];
 
  /* --- every building on the map --- */
- const PAL=[['#e8d8b8','#8a4a3a','#3a6a8a'],['#c8d8e0','#4a5a6a','#a03a3a'],['#e0c8a0','#5a6a3a','#6a4a2a'],['#d8c0d0','#5a4a6a','#2a6a5a'],['#f0e8d0','#a85a30','#2a4a6a'],['#d0d8c0','#6a3a3a','#3a3a5a']];
+ 
  const H=[];for(let i=0;i<D.houses.length;i+=4)H.push({x:P(D.houses[i])+1,y:P(D.houses[i+1])+1,w:P(D.houses[i+2])-2,h:P(D.houses[i+3])-2});
  const hpx=P(D.home[0]),hpy=P(D.home[1]);let home=H[0],bd=1e9;for(const h of H){const d=Math.hypot(h.x+h.w/2-hpx,h.y+h.h/2-hpy);if(d<bd){bd=d;home=h}}
  let mar=null;bd=1e9;for(const h of H){const dx=h.x-home.x,dy=Math.abs(h.y+h.h/2-home.y-home.h/2);if(dx>20&&dx<P(42)&&dy<P(10)&&dx<bd){bd=dx;mar=h}}

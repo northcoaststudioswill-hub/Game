@@ -33,26 +33,9 @@ TRAV.perches.push((M,c)=>{const L=[];for(const r of M.cars||[]){if(Math.abs(r.x+
 TRAV.perches.push((M,c)=>{const L=[];for(const p of M.dumps||[]){if(Math.abs(p[0]-c.x)>60||Math.abs(p[1]-c.y)>60)continue;L.push({x:clamp(c.x,p[0]-16,p[0]+16),y:clamp(c.y,p[1]-6,p[1]+6),h:PERCH_H.dump,perch:'dump',surf:{rect:[p[0]-16,p[1]-7,p[0]+16,p[1]+7]},reach:18})}return L});
 TRAV.perches.push((M,c)=>{const L=[];for(const f of M.fences||[]){if(c.x<Math.min(f.x0,f.x1)-20||c.x>Math.max(f.x0,f.x1)+20||c.y<Math.min(f.y0,f.y1)-20||c.y>Math.max(f.y0,f.y1)+20)continue;
   L.push({x:clamp(c.x,Math.min(f.x0,f.x1),Math.max(f.x0,f.x1)),y:clamp(c.y,Math.min(f.y0,f.y1),Math.max(f.y0,f.y1)),h:f.ht||12,perch:'fence',surf:{line:[[f.x0,f.y0],[f.x1,f.y1]],f},reach:12})}return L});
-/* the nearest place to jump up to, a little ahead of the cat */
-perchNear=function(M,c){const fx=c.ax,fy=c.ay;let b=null,bd=1e9;
- for(const P of TRAV.perches)for(const p of P(M,c)){const dx=p.x-c.x,dy=p.y-c.y,l=Math.hypot(dx,dy);if(l>=(p.reach||14)||!(l<3||(dx*fx+dy*fy)/l>.3))continue;if(l<bd){bd=l;b=p}}return b};
 (()=>{const ju=jumpUp;jumpUp=function(p){if(isDog(C))return;const r0=ju.apply(this,arguments);for(const f of TRAV.onPerch)f(p);return r0}})();
 /* ---------------- moving: a run-up and a slide ---------------- */
 const MOVE={acc:16,dec:20,turn:26,vaultPush:.12,vaultMax:22};
-moveCat=function(M,dt,spd){if(C.vaultT>0){C.vaultT-=dt;C.mv=true;return}   /* in the air over something (its own clock, not the picture's) */
- const l=Math.hypot(IN.mx,IN.my),want=l>.12,mag=Math.min(1,l);const tx=want?IN.mx/l*spd*mag:0,ty=want?IN.my/l*spd*mag:0;
- C.vx=C.vx||0;C.vy=C.vy||0;
- /* turning hard: most of the speed comes round with you (a cat pivots), the rest bleeds off */
- const k=Math.min(1,dt*(want?(C.vx*tx+C.vy*ty<0?MOVE.turn:MOVE.acc):MOVE.dec));C.vx+=(tx-C.vx)*k;C.vy+=(ty-C.vy)*k;
- if(!want&&Math.hypot(C.vx,C.vy)<4){C.vx=0;C.vy=0}
- if(want){C.ax=IN.mx/l;C.ay=IN.my/l}
- const x0=C.x,y0=C.y;C.x+=C.vx*dt;C.y+=C.vy*dt;mapCollide(M,C,5,state==='raid'&&C.sneak);
- /* what the wall took away, the cat does not keep pushing into */
- if(dt>0){const ax=(C.x-x0)/dt,ay=(C.y-y0)/dt;if(Math.abs(ax)<Math.abs(C.vx)*.5)C.vx=ax;if(Math.abs(ay)<Math.abs(C.vy)*.5)C.vy=ay}
- C.mv=want||Math.hypot(C.vx,C.vy)>10;
- /* pushing into something hoppable: over it */
- if(want&&state==='raid'&&RUN&&!RUN.inside&&!C.up&&!C.down&&!isDog(C)&&!C.mouth&&!C.sneak){const moved=Math.hypot(C.x-x0,C.y-y0),meant=spd*mag*dt;
-  if(moved<meant*.35){C.pushT=(C.pushT||0)+dt;if(C.pushT>=MOVE.vaultPush){C.pushT=0;tryVault(M,C.ax,C.ay)}}else C.pushT=0}else C.pushT=0};
 function tryVault(M,dx,dy){/* what is right in front, and is it hoppable */
  const L=solidsNear(M,C.x+dx*10-8,C.y+dy*10-8,C.x+dx*10+8,C.y+dy*10+8);let hit=null;
  for(let t=3;t<=12&&!hit;t+=1.5){const x=C.x+dx*t,y=C.y+dy*t;for(const s of L)if(x>s.x-1&&x<s.x+s.w+1&&y>s.y-1&&y<s.y+s.h+1){hit=s;break}}

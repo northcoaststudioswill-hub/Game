@@ -41,7 +41,7 @@ const isLouie=c=>!!(c&&c.look&&c.look.louie);
  for(const s of LOBBY){if(s.look.louie)continue;const[x,y,w,h]=R0[s.seat],top=y+h*.46,rh=Math.min(15,(y+h-top-4)/6),yy=top+3*rh,on=3===s.row&&!s.ready;
   r(on?'rgba(255,217,77,.18)':'rgba(10,14,22,.95)',x+3,yy,w-6,rh-1);text(LROWS[3],x+6,yy+(rh-9)/2,1,on?'#ffd94d':'#8d94a8',null);const v=(s.look.girl?'GIRL':'BOY')+' CAT';rtext(on?'< '+v+' >':v,x+w-6,yy+(rh-9)/2,1,'#ffffff',null)}}})();
 /* two cats from one house do not start in one spot */
-(()=>{const ps=partyStart;partyStart=function(seats){ps.apply(this,arguments);const seen={};for(const p of PARTY){const k=p.house;seen[k]=(seen[k]||0)+1;if(seen[k]>1){useP(p);C.x+=(seen[k]-1)*16;C.homeX=C.homeX;useP(PARTY[0])}}}})();
+(()=>{const ps=partyStart;partyStart=function(seats){ps.apply(this,arguments);const seen={};for(const p of PARTY){const k=p.house;seen[k]=(seen[k]||0)+1;if(seen[k]>1){useP(p);C.x+=(seen[k]-1)*16;useP(PARTY[0])}}}})();
 /* ---------------- Louie ---------------- */
 (()=>{const dc=drawCat;drawCat=function(run){if(!isLouie(C))return dc.apply(this,arguments);
  const yaw=Math.atan2(C.ax,C.ay),J=jumpArc(C);let px=C.x,pz=C.y;const o={happy:!run||C.cheer>0,hurt:C.hurt>0?1-C.hurt/.25:-1,down:C.down,atk:C.swing>0?1-C.swing/C.swingD:-1,dash:C.dashT>0,talk:C.hissA>0,

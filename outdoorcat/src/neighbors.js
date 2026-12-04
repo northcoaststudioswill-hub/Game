@@ -190,7 +190,7 @@ function nbPath(x0,y0,x1,y1){const a=nbEdgeNear(x0,y0),b=nbEdgeNear(x1,y1),pts=[
 
 /* ---------------- the day ---------------- */
 function nbStart(){const M=RUN.M;RUN.npcs=[];RUN.nbTalk=null;RUN.nbChat=0;RUN.nbMk=[];if(!M.gen||!NETW.edges.length)return;nbUnlocks();
- const P=nbPlaces(M),Hs=nbHomes(M),day=(SV.stats.trips||0)%2;
+ nbPlaces(M);const Hs=nbHomes(M),day=(SV.stats.trips||0)%2;
  for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:RUN.today==='pool'?[[0,'ww','party']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
   RUN.npcs.push(n);nbPlan(n,true)}
  /* quest things waiting out there */
@@ -287,7 +287,7 @@ function nbReady(id){const q=nbQ(id),s=nbS(id);if(!q||!s.given)return false;
  return s.prog>=q.num}
 function nbProg(id){const q=nbQ(id),s=nbS(id);if(q.k==='give'){const n=RUN&&RUN.pack?RUN.pack.filter(i=>i===q.it).length:0;return Math.min(n,q.num)+'/'+q.num+' ON YOU'}
  if(q.k==='find')return nbReady(id)?'GOT IT':'NOT YET';if(q.k==='heat')return(RUN&&RUN.heatPeak||0)+'/'+q.num+' PAWS';if(q.k==='quiet')return Math.floor(s.prog)+'/'+q.num+'S';return Math.floor(s.prog)+'/'+q.num}
-function nbHint(q){const P=NBS;switch(q.k){case'give':return'Bring '+q.num+' '+plural(ITEMS[q.it].n,q.num)+' out to them';case'find':return'Find '+ITEMS[q.it].n;case'kill':return'Chase off '+(q.num>1?q.num+' '+plural(FOES[q.foe].n,q.num):FOES[q.foe].n)+(q.near==='gas'?' at the gas station':q.near==='river'?' on the riverbank':'');
+function nbHint(q){switch(q.k){case'give':return'Bring '+q.num+' '+plural(ITEMS[q.it].n,q.num)+' out to them';case'find':return'Find '+ITEMS[q.it].n;case'kill':return'Chase off '+(q.num>1?q.num+' '+plural(FOES[q.foe].n,q.num):FOES[q.foe].n)+(q.near==='gas'?' at the gas station':q.near==='river'?' on the riverbank':'');
  case'quiet':return'Walk by the stroller, quietly';case'study':return'Chase off '+q.num+' animals where Scout can see';case'film':return'Chase off '+q.num+' animals near Bottie';case'heat':return'Get to '+q.num+' paws, then find Bottie';case'visit':return'Touch the 3 orange trail markers';case'tag':return'Let Pip catch you';case'recess':return'Let '+q.num+' kids pet you at the school, at recess';case'litter':return'Push the '+q.num+' bits of litter out of the river';default:return''}}
 /* talking: A near one of them */
 function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lines.length){RUN.nbTalk=null;if(T.after)T.after()}else nbVoice(n,T.lines[T.ix]);return}const id=n.id,B=n.B,s=nbS(id),q=nbQ(id);let lines,after=null;

@@ -13,16 +13,14 @@
    things are, so each yard is the same every time.
    ===================================================================== */
 'use strict';
-function backyards(M){const S=MCELL,G=6,gw=Math.ceil(M.w/G),gh=Math.ceil(M.h/G),claim=new Uint8Array(gw*gh);
+function backyards(M){const G=6,gw=Math.ceil(M.w/G),gh=Math.ceil(M.h/G),claim=new Uint8Array(gw*gh);
  /* where buildings stand (coarse), to find the house behind */
  const bg=new Uint8Array(gw*gh);for(const B of M.blds)for(let y=Math.floor(B.y/G);y<=Math.floor((B.y+B.h)/G);y++)for(let x=Math.floor(B.x/G);x<=Math.floor((B.x+B.w)/G);x++)if(x>=0&&y>=0&&x<gw&&y<gh)bg[y*gw+x]=1;
  const inB=(x,y)=>{const c=Math.floor(x/G),r=Math.floor(y/G);return c>=0&&r>=0&&c<gw&&r<gh&&bg[r*gw+c]};
  const grass=(x,y)=>x>0&&y>0&&x<M.w&&y<M.h&&M.cell(x,y)===0;
  const nearWild=(x,y)=>(M.wilds||[]).some(W=>Math.hypot(W.x-x,W.y-y)<W.R+50)||(M.site&&x>M.site.x-40&&x<M.site.x+M.site.w+40&&y>M.site.y-40&&y<M.site.y+M.site.h+40);
  /* a fence is already there only if one runs right along it (within 4) for nearly all its length; otherwise build it */
- const FN=[];const dupFence=(a,b)=>FN.some(f=>{const hz=a[1]===b[1];if((f[1]===f[3])!==hz)return false;const L=hz?Math.abs(b[0]-a[0]):Math.abs(b[1]-a[1]);
-  if(hz){if(Math.abs(f[1]-a[1])>4)return false;const o=Math.min(Math.max(f[0],f[2]),Math.max(a[0],b[0]))-Math.max(Math.min(f[0],f[2]),Math.min(a[0],b[0]));return o>=L*.92}
-  if(Math.abs(f[0]-a[0])>4)return false;const o=Math.min(Math.max(f[1],f[3]),Math.max(a[1],b[1]))-Math.max(Math.min(f[1],f[3]),Math.min(a[1],b[1]));return o>=L*.92});
+ const FN=[];
  const STY=[['privacy','#9a7048',16],['picket','#f2efe6',10],['chain','#9aa0a6',12],['privacy','#7a5a3a',16],['picket','#f2efe6',10]];
  /* a stretch of fence: solid, a perch, and its look (in pieces so each sits in its own piece of town) */
  let CURY=null;

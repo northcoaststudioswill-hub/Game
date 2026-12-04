@@ -41,7 +41,7 @@ let denTab=0,crSel=0;
 function denTabs(){['ROOMS','WORKSHOP'].forEach((t,i)=>{const x=PX+150+i*72,on=i===denTab;hitbox(x,12,70,16,false,()=>{denTab=i});r(on?'#ffd94d':'#1a2230',x,12,70,16);ctext(t,15,1,on?'#120a18':'#c8d0e0',null,x+35)})}
 (()=>{const hd=hudDen;hudDen=function(){if(!denTab){hd();denTabs();return}shell('THE DEN','');denTabs();
  text('MAKE THINGS FROM WHAT YOU BRING HOME.',PX+12,36,1,'#c8c8d8',null);const rh=Math.min(22,Math.floor((VH-118)/RECIPES.length));
- RECIPES.forEach((R,i)=>{const y=48+i*rh,on=i===crSel,st=crState(R),can=crCan(R);hitbox(PX+8,y,284,rh-1,on,()=>{crSel=i});
+ RECIPES.forEach((R,i)=>{const y=48+i*rh,on=i===crSel,st=crState(R);hitbox(PX+8,y,284,rh-1,on,()=>{crSel=i});
   r(on?'#ffd94d':'#0c0814',PX+7,y-1,286,rh+1);r(on?'#2a3242':'#1a2230',PX+8,y,284,rh-1);r(R.trip?'#58c8f8':R.deco?'#a8f080':'#ffd94d',PX+8,y,3,rh-1);
   text(R.n,PX+15,y+2,1,st?'#a8f080':'#ffffff',null);rtext(st==='packed'?'PACKED':st==='own'?'MADE':R.trip?'NEXT TRIP':'FOR GOOD',PX+286,y+2,1,st?'#a8f080':'#8d94a8',null);
   const lab=sh=>R.need.map(([it,n])=>n+' '+(sh?ITEMS[it].n.split(' ').pop():ITEMS[it].n)),full=lab(0),L=full.reduce((a,s)=>a+hudW(s)+14,0)>270?lab(1):full;

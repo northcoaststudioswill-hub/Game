@@ -22,7 +22,7 @@ Object.assign(CONT,{lunchbox:{n:'LUNCHBOX',t:1.2,n0:1,n1:2,table:[['wing',4],['t
  scrap:{n:'SCRAP PILE',t:1.4,n0:1,n1:3,table:[['screw',4],['cap',3],['coin',2],['marble',1],['button',1],['spoon',.5]]}});
 Object.assign(VNAME,{skid:'THE SKID STEER'});
 /* the lot: found once when the town is built, the same every time. A free patch of grass by a street, a fair walk from home */
-function siteBuild(M){const W=132,H=110,cell=M.cell||(()=>0),hx=M.home.x,hy=M.home.y,B=new Map(),bk=(x,y)=>Math.floor(x/120)+','+Math.floor(y/120);
+function siteBuild(M){const W=132,H=110,cell=M.cell||(()=>0),hx=M.home.x,hy=M.home.y,B=new Map();
  for(const s of M.solids){for(let x=Math.floor(s.x/120);x<=Math.floor((s.x+s.w)/120);x++)for(let y=Math.floor(s.y/120);y<=Math.floor((s.y+s.h)/120);y++){const k=x+','+y;let L=B.get(k);if(!L)B.set(k,L=[]);L.push(s)}}
  const clear=(x,y,w,h)=>{for(let bx=Math.floor(x/120);bx<=Math.floor((x+w)/120);bx++)for(let by=Math.floor(y/120);by<=Math.floor((y+h)/120);by++)for(const s of B.get(bx+','+by)||[])if(s.x<x+w&&s.x+s.w>x&&s.y<y+h&&s.y+s.h>y)return false;return true};
  let best=null;for(let y=200;y<Math.min(M.h,hy+2200)-H;y+=24)for(let x=60;x<M.w-W-60;x+=24){const d=Math.hypot(x+W/2-hx,y+H/2-hy);if(d<500||d>1800)continue;
