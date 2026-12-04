@@ -12,10 +12,12 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.waitForFunction(() => String(DRAWER.scene.draw).includes('party board game'), null, { timeout: 60000 });
   await pg.waitForTimeout(1000); await key('Space');
   await pg.waitForFunction(() => String(DRAWER.scene.draw).includes('Who is playing'), null, { timeout: 60000 });
-  await key('Space'); await key('Space');                       // join, lock in
+  await key('Space'); await key('Space'); await key('Space');   // join, confirm the account, lock in
   await key('KeyS', 6000);                                     // hold Down a long time
   const turnsText = await pg.evaluate(() => { const c = document.getElementById('c'); return null; });
   await key('Enter');
+  // the three how-to-play pages come first: A on each
+  for (let k = 0; k < 12 && !(await pg.evaluate(() => !!(DRAWER.G && DRAWER.G.turns))); k++) { await pg.waitForTimeout(1500); await key('Space'); }
   await pg.waitForFunction(() => window.DRAWER && DRAWER.G && DRAWER.G.turns, null, { timeout: 60000 });
   const turns = await pg.evaluate(() => DRAWER.G.turns);
   await pg.waitForTimeout(3000);
@@ -24,11 +26,11 @@ const { chromium } = require('playwright'); const path = require('path');
   const paused = await pg.evaluate(() => !!PAUSE);
   await pg.screenshot({ path: out + '/pause.png' });
   await pg.waitForTimeout(2000); const t1 = await pg.evaluate(() => T);
-  await key('KeyS'); await key('Space');                       // How to play
+  await key('KeyS', 250); await key('Space', 250);             // How to play (short taps: a long hold auto-repeats past it)
   const help = await pg.evaluate(() => PAUSE && PAUSE.help);
   await pg.screenshot({ path: out + '/pausehelp.png' });
   await key('Space');                                          // back
-  await key('KeyW'); await key('Space');                       // Resume
+  await key('KeyW', 250); await key('Space', 250);             // Resume
   const resumed = await pg.evaluate(() => !PAUSE);
   await pg.waitForTimeout(2000); const t2 = await pg.evaluate(() => T);
   console.log(JSON.stringify({ turns, paused, frozen: Math.abs(t1 - t0) < 1.0 && t1 >= t0, help, resumed, runsAgain: t2 > t1, errs }));

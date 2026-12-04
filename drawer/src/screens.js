@@ -458,7 +458,7 @@ function howToPlay(turns) {
     ] },
     { title: 'EVERY ROUND', sub: 'After everyone moves, a minigame!', rows: [
       ['★', '#ffe680', 'Minigames pay out.', 'Your place earns coins and fans. Fans also make you stronger in minigames.'],
-      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing them round, let go to throw) · X while carrying: headbutt · Y dodge roll (nothing can hit you mid-roll) · RB special. Rolling, haymakers and carrying tire you out: watch the ring at your feet. New to fighting? Try FIGHT SCHOOL: B on the title screen.'],
+      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing, let go to throw) · X while carrying: headbutt · Y dodge roll · RB special. Rolls, haymakers and carrying tire you out (the ring at your feet). New to fighting? FIGHT SCHOOL: B on the title.'],
       ['↓', '#ff9a8a', 'Edges are danger.', 'Fall off a stage and you\'re out of that minigame. Grab the edge and mash to climb back.'],
       ['👑', '#ffd84d', 'Remember the goal:', `${goalN} fans, then a gate, then WAY OUT. First one out wins.`],
     ] },

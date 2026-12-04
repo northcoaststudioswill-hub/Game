@@ -15,8 +15,8 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.waitForFunction(() => String(DRAWER.scene.draw).includes('party board game'), null, { timeout: 60000 });
   await pg.waitForTimeout(1500);
   await key('Space');                                   // title
-  await key('Space'); await key('KeyS'); await key('KeyF'); await key('Space');   // P1 joins, hat, colour, ready
-  await pad(0); await pad(15); await pad(13); await pad(3); await pad(0);         // P2 joins, next toy, hat, colour, ready
+  await key('Space'); await key('Space'); await key('KeyS'); await key('KeyF'); await key('Space');   // P1 joins, confirms the account, hat, colour, ready
+  await pad(0); await pad(0); await pad(15); await pad(13); await pad(3); await pad(0);         // P2 joins, confirms the account, next toy, hat, colour, ready
   await key('KeyS');                                    // 10 turns
   await key('Enter');
   const seen = {}, t0 = Date.now(); let phase = 'start', lastLog = 0, sawWinner = false, backToTitle = false, minis = new Set();

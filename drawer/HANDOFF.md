@@ -103,13 +103,14 @@ core → touch → music → three3d → toys → traits → acting → acting2 
 
 1. **Never put a `//` comment in the middle of a line of code.** Several files pack a lot onto one line, and an edit that adds `// note` in the middle swallows the rest of the line. The game then fails to load, and the only symptom is a test timing out. Put comments on their own line, or at the very end of the line.
 2. **Rebuild before testing.** The tests load `drawer/index.html`, not `src/`.
-3. **Headless tests run slowly** (swiftshader software rendering). The game caps a frame at 0.05 s, so the game clock runs slower than real time. Hold keys for 150–250 ms (`down`, wait, `up`): a 60 ms tap can fall between two frames and never register. Timing-sensitive checks (like the dodge window) need slack.
-4. **Each round starts with a short dash cooldown** (1.5 s in Brawl). A roll pressed in the first second does nothing; that's expected.
-5. **Teleporting a runner in a test** needs the physics body moved too (gotcha in section 3).
-6. **Apostrophes in single-quoted JS strings** break the build's parse. Write "it is" or use `\'`.
-7. **The ragdoll test** very rarely reports a joint gap of 0.3–0.45 for a single frame. A re-run gives 0.001, and the drawn gap stays 0. It is a known physics blip that you can't see on screen.
-8. **`profSave()` does nothing in `?test`**, so tests never write over real accounts.
-9. **Shared CPU code:** a CPU change in `combat.js` or `refine.js` affects every fighting minigame. Run a few CPU games after any change there.
+3. **`page.waitForFunction` with an argument didn't work reliably here.** Poll with `page.evaluate` in a loop instead (see `tests/pad.js`). Menu presses should be short taps (about 250 ms), because holding a direction auto-repeats.
+4. **Headless tests run slowly** (swiftshader software rendering). The game caps a frame at 0.05 s, so the game clock runs slower than real time. Hold keys for 150–250 ms (`down`, wait, `up`): a 60 ms tap can fall between two frames and never register. Timing-sensitive checks (like the dodge window) need slack.
+5. **Each round starts with a short dash cooldown** (1.5 s in Brawl). A roll pressed in the first second does nothing; that's expected.
+6. **Teleporting a runner in a test** needs the physics body moved too (see section 3).
+7. **Apostrophes in single-quoted JS strings** break the build's parse. Write "it is" or use `\'`.
+8. **The ragdoll test** very rarely reports a joint gap of 0.3–0.45 for a single frame. A re-run gives 0.001, and the drawn gap stays 0. It is a known physics blip that you can't see on screen.
+9. **`profSave()` does nothing in `?test`**, so tests never write over real accounts.
+10. **Shared CPU code:** a CPU change in `combat.js` or `refine.js` affects every fighting minigame. Run a few CPU games after any change there.
 
 ## 5. Test runbook
 
@@ -126,7 +127,7 @@ All tests are in `drawer/tests/`. Run them with `node tests/<name>.js` from `dra
 | `school.js` | Fight School: all 9 lessons with real key presses, graduation, respawn | 9 × `passed`, `graduated: true`, `no page errors` |
 | `stress.js` | Carrying and limbs under stress | Worst stretch ≤ 2.5×, no breaks over 0.05 |
 | `limbs.js` | Every toy in every animation | All 12 toys gap 0 |
-| `ragdoll.js` | Joints in 18 physics minigames | Worst gap about 0.001 (see gotcha 7) |
+| `ragdoll.js` | Joints in 18 physics minigames | Worst gap about 0.001 (see gotcha 8) |
 | `perks.js`, `exit-rules.js`, `landmarks.js` | Board rules | All pass |
 | `ledge-fight.js` | Ankle pulls and finger stomps on ledges | Both work |
 | `mini-stats.js` | How long minigames last, CPUs using specials | No errors |

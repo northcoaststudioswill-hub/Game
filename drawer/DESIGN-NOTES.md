@@ -1162,6 +1162,8 @@ Will picked, for the last update before handing the game to another agent: a pol
   - Outfits: Gold medal (60), Fairy wings (140, they flutter), Jetpack (200, the flames grow when you run).
   - Paints: Mint (45), Bronze (120, metal), Gold Leaf (250, metal). Metal paints are a little less mirror-like than Chrome, so their colour still reads.
 - **Bug sweep:**
-  - `tests/pad.js` had gone stale: it predated the account-picking step on the join screen, so it never started a game. It now confirms the account and passes.
+  - Three tests had gone stale and failed on v4.15 too: `pad.js`, `pause.js` and `playthrough.js` predated the account-picking step on the join screen and the how-to-play pages, so they never started a game. They now confirm the account and press through the pages.
+  - `pad.js` also used fixed waits, which were flaky under load. It now waits for each screen before pressing. `pause.js` held Down long enough to auto-repeat past "How to play" onto "Quit to title"; it now taps.
+  - The how-to-play fight controls row was cut off after two lines. It now fits in three.
   - Tidied a misplaced comment in `profiles.js`.
-- **Tests:** the new `tests/school.js` plays all nine lessons with real key presses and checks graduation and respawning: all pass. The full suite was re-run (see HANDOFF.md for the runbook).
+- **Tests:** the new `tests/school.js` plays all nine lessons with real key presses and checks graduation and respawning: all pass. The full suite was re-run and every test passes: cpu-game (3 games), playthrough (title to winner and back, 13 minigames, 0 errors), pad, pause, records, perks, exit-rules, landmarks, ledge-fight, stress, limbs, ragdoll, mini-stats, phone and school.
