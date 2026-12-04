@@ -33,6 +33,14 @@ function gore(vic,x,y,z,dx,dz,n,big){const G=GORE(vic.ch),a0=Math.atan2(dx,dz);
  for(let i=0;i<n;i++){const a=a0+R(-.9,.9),v=R(30,150)*(big?1.4:1);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(20,150),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[0],s:R(2.2,4.6),dec:G[2]})}
  if(big)for(let i=0;i<3;i++){const a=a0+R(-.7,.7),v=R(60,160);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(90,190),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[1],s:1.8,dec:0,tooth:1})}}
 function splat(x,z,r,c){if(!inFloor(FT.stage,x,z,1))return;FT.dec.push({x,z,r,c,a:R(0,6)});if(FT.dec.length>90)FT.dec.shift()}
+/* what each weapon sounds like when it lands big (ours); kicks and body moves use HITW */
+const HITX={stick:['CLICK','SELFIE','SNAP'],keyboard:['CLACK','CTRL+Z','ALT+F4','CLACKETY'],rake:['SCRITCH','RAKED','SKRITCH'],skillet:['CLANG','BONK','SIZZLE'],wrench:['CLONK','TORQUE','KLANG'],plunger:['SHLOOP','PLORP','SHLUCK'],
+ fangs:['CHOMP','NOM','GRRR'],mic:['FEEDBACK','MIC CHECK','BOOM'],micstand:['FWEEEE','ONE TWO','THUNK'],scepter:['DECREE','BONK','KLANG'],scissors:['SNIP','RIBBON CUT','SHNK'],bag:['WHUMP','DIAPER','THWUMP'],carseat:['CLICK-CLACK','BUCKLED','THUD'],
+ rose:['THORNY','SWOON','FWIP'],fork:['STAB','TINK','PRONG'],tireiron:['CLANK','LUG NUT','TONK'],cooler:['SLOSH','KA-CHUNK','ICE COLD'],nozzle:['PSSSH','FILL UP','GLUG'],squeegee:['SQUEAK','STREAK','SKREE'],tripod:['CLACK','TAKE TWO','THWACK'],
+ ringlight:['FLASH','BRIGHT','POP'],axe:['THUNK','CHOP','TIMBER'],stopsign:['STOP','SCRAPE','SPANG'],spyglass:['SPOTTED','TONK','LOOKIT'],net:['NETTED','SWISH','FWUMP'],claws:['RAKE','SCRAPE','SKRRT'],trident:['STAB','SPLOOSH','TRIPLE'],
+ noodle:['FWAP','BLOOP','SPLOOSH'],halberd:['SHUNK','CHOP','HALT'],baton:['CLICK','BONK','LIGHTS OUT'],club:['THWACK','CRACK','WHUD'],sock:['FWUMP','STINKY','THWAP'],ram:['KA-BLAM','BREACH','BOOM'],gram:['DONG','BRONZE','KLONG'],
+ screwdriver:['SCREWED','TWIST','PLINK'],boom:['DOINK','ON AIR','THUMP'],toycar:['VROOM','BEEP BEEP','CRASH'],bell:['DING','DING DING','99+'],stamp:['DENIED','KA-CHUNK','FILED'],ratchet:['CLICK-CLICK','RATCHET','SCREWED'],table:['TABLED','WHAM','THUD'],
+ thumb:['LIKED','THUMBS DOWN','SQUISH'],cane:['TAP','RAP','HMPH'],walker:['CLANK','SCOOTCH','THUNK'],fins:['FLAP','SLAP','SPLOOSH'],purse:['WHUMP','CLASP','THWAP'],hourglass:['TICK','SHHHH','GRAINS'],watch:['TICK','TOCK','LATE']};
 const HITW=['CRUNCH','CRACK','SPLAT','OOF','WHAM','SNAP','THWACK','POW'];
 function ringFx(x,y,z,r,c,t){FT.fx.push({k:'r',x,y,z,r,t:t||.4,t0:t||.4,c:c||'#ffffff'})}
 function glowFx(x,y,z,s,c,t){FT.fx.push({k:'g',x,y,z,s,t:t||.3,t0:t||.3,c:c||'#ffffff'})}
@@ -97,7 +105,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  else if(m.eff==='stag'){vic.st='stag';vic.stun=m.stun||.7}
  else{vic.st='hit';vic.stun=m.stun||Math.max(.16,(src.rem||.15)+(m.ah===undefined?.08:m.ah));vic.kx=dx*(m.push||40)*1.3;vic.kz=dz*(m.push||40)*1.3}
  spark(hx,hy,hz,dx,dz,big?18:9,null,big?1.5:1.1);ringFx(hx,hy,hz,big?26:13,'#fff3b0',.25);if(big)ringFx(hx,hy,hz,40,'#ffffff',.18);glowFx(hx,hy,hz,big?56:26,'#ffffff',big?.16:.12);
- gore(vic,hx,hy,hz,dx,dz,Math.min(26,3+(dmg*.9|0))+(vic.hp<=0?16:0),big);if(big&&!counter&&vic.hp>0&&Math.random()<.6)pop(pick(HITW),hx,hy+10,hz,'#ffffff');
+ gore(vic,hx,hy,hz,dx,dz,Math.min(26,3+(dmg*.9|0))+(vic.hp<=0?16:0),big);if(big&&!counter&&vic.hp>0&&Math.random()<.6)pop(pick((!m.body&&!m.kick&&HITX[att.ch.wpn])||HITW),hx,hy+10,hz,'#ffffff');if(big)spark(hx,hy,hz,dx,dz,7,att.ch.col,1.2);
  if(vic.hp<=0){FT.flash=.22;if(GORE(vic.ch)[2])for(let i=0;i<5;i++)splat(vic.x+R(-9,9),vic.z+R(-9,9),R(4,8),GORE(vic.ch)[0])}else if(big)FT.flash=.09;
  if(counter)pop('COUNTER',vic.x,26*vic.sc,vic.z,'#ff7a6b');
  sfx(big?'big':'hit');if(counter)sfx('crk');FT.hstop=(big?.16:.085)+(counter?.05:0);FT.shake=Math.max(FT.shake,big?7:2.8);FT.zoom=Math.max(FT.zoom||0,big?1:.45);rumble(vic.ctl.dev,big?1:.5,big?220:110);rumble(att.ctl.dev,.3,80);

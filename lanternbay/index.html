@@ -377,7 +377,7 @@ const CH=[
  look:{k:'dog',c:'#e89040',c2:'#fff0d8',ear:'up',s:.86},
  sp:[{n:'ZOOM ZOOM ZOOM',k:'rush'},{n:'TURBO ZOOM',k:'blink'}],su:{n:'JUDGEMENT',k:'pillar',fx:'light'},
  q:['WOOF.','IS IT PATE TIME?','MUCH VICTORY. VERY GOOD BOY.','*ZOOM ZOOM ZOOM*'],hurt:['BORK!','AROO?']},
-{id:'bottie',n:'LIL BOTTIE',side:'PL',opp:'cache',tag:'CLANKER GUNS. CHAIN STUN.',col:'#40a0ff',wpn:'mic',pow:1.08,spd:.92,hp:106,home:'core',
+{id:'bottie',n:'LIL BOTTIE',side:'PL',opp:'cache',tag:'CLANKER GUNS. CHAIN STUN.',col:'#40a0ff',wpn:'mic',pow:1.04,spd:.92,hp:104,home:'core',
  look:{k:'robot',c:'#b8c0cc',c2:'#3a4050',glow:'#40a0ff'},
  sp:[{n:'CLANKER GUNS',k:'shot3',fx:'bullet',d:5},{n:'CHAIN STUN',k:'pull',fx:'chain'}],su:{n:'NUKE THE DATA CENTER',k:'nuke'},
  q:['HELLO. I AM HERE TO HELP. MOSTLY WITH PUNCHING.','CLANK CLANK.','SMILE.EXE COMPLETE.','YOU JUST GOT CHAINED.','RATE LIMIT REACHED. FOR YOU.'],hurt:['ERROR 404: DIGNITY','PLEASE RATE THIS RESPONSE.']},
@@ -389,7 +389,7 @@ const CH=[
  look:{skin:'#e8b890',hair:'bun',hc:'#2e1e1a',top:'#7a2434',bot:'#34486c',acc:['baby','bags','lash'],babyc:'#f8d030',brow:'sad',mouth:'smile'},
  sp:[{n:'BOTTLE TOSS',k:'shot',fx:'bottle',v:170,d:10},{n:'MOM VOICE',k:'burst',fx:'voice'}],su:{n:'RUBY TEMPER TANTRUM',k:'rushx',alt:'YUKON'},
  q:["DON'T MAKE ME TURN THIS YUKON AROUND.",'SHHH. NAP TIME.','I HAVE BEEN UP SINCE 4.','USE YOUR INSIDE FISTS.'],hurt:["RUBY. MOMMY'S BUSY.",'INSIDE VOICE.']},
-{id:'corbin',n:'CORBIN',side:'PL',opp:'desmond',tag:'CAN I GET A KISS MAN',col:'#f078a8',wpn:'rose',pow:0.96,spd:1.04,hp:100,home:'slop',
+{id:'corbin',n:'CORBIN',side:'PL',opp:'desmond',tag:'CAN I GET A KISS MAN',col:'#f078a8',wpn:'rose',pow:0.94,spd:1.02,hp:100,home:'slop',
  look:{skin:'#b07850',hair:'buzz',hc:'#1c1410',top:'#d83c8c',bot:'#d83c8c',boot:'#c02030',acc:['stripe','zip'],mouth:'grin',brow:'up'},
  sp:[{n:'CAN I GET A KISS',k:'shot',fx:'heart',v:150,d:8,stun:.7},{n:'SNEAKY KISS',k:'blink'}],su:{n:'007',k:'rushx'},
  q:['CAN I GET A KISS?','CAN I GET A KISS?','...CAN I GET A KISS?'],hurt:['CAN I GET A KISS?']},
@@ -409,7 +409,7 @@ const CH=[
  look:{head:'ranger',skin:'#e8c098',top:'#506838',top2:'#88a060',bot:'#583828',belt:'#282038',acc:['badge']},
  sp:[{n:'TRAIL MARKER',k:'shot',fx:'arrow',v:240,d:9},{n:'PATROL',k:'rush'}],su:{n:'OLD STONES',k:'pillar',fx:'rock'},
  q:['ROADS ARE QUIET.','OLD STONES HUM AT NIGHT.','STAY ON THE PATH.'],hurt:['HM.','ROADS ARE NOT QUIET.']},
-{id:'thorn',n:'OLD THORNBACK',side:'PL',opp:'merv',tag:"THE GRUB MOTHER'S BOY",col:'#8858c8',wpn:'claws',pow:1.06,spd:.82,hp:106,home:'hearth',
+{id:'thorn',n:'OLD THORNBACK',side:'PL',opp:'merv',tag:"THE GRUB MOTHER'S BOY",col:'#8858c8',wpn:'claws',pow:.98,spd:.82,hp:100,home:'hearth',
  look:{k:'shell',c:'#7a52a8',c2:'#4a3517',spike:1,s:1.26,mouth:'smirk'},
  sp:[{n:'THORN VOLLEY',k:'shot3',fx:'thorn',d:5},{n:'SHELL UP',k:'dome'}],su:{n:'OLD ROOTS',k:'geyser',fx:'root'},
  q:['...OH. HELLO, SMALL ONES.','THE ROOTS REMEMBER.','GO HOME, SMALL ONE.'],hurt:['...OW.','MOTHER?']},
@@ -417,7 +417,7 @@ const CH=[
  look:{skin:'#e8b890',hair:'buzz',hc:'#2a2220',top:'#f4f4f4',bot:'#1c1c28',acc:['glasses','kippah','holster','pocket'],w:1.15,brow:'mad',mouth:'open'},
  sp:[{n:'WE ARE IN CHARGE HERE',k:'burst',fx:'voice'},{n:'REMEMBER THAT',k:'dome'}],su:{n:'THE LANDLORDS',k:'pillar',fx:'bar'},
  q:["WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'WE ARE IN CHARGE HERE.',"WE'RE THE LANDLORDS HERE. REMEMBER THAT."]},
-{id:'elder',n:'THE ELDER',side:'PL',opp:'pappy',tag:'REMEMBERS THE FIRST LIGHT',col:'#a0a0c8',wpn:'cane',pow:.98,spd:.9,hp:98,home:'lantern',
+{id:'elder',n:'THE ELDER',side:'PL',opp:'pappy',tag:'REMEMBERS THE FIRST LIGHT',col:'#a0a0c8',wpn:'cane',pow:1.02,spd:.92,hp:102,home:'lantern',
  look:{skin:'#e0b898',hair:'bald',hc:'#f0f0f0',dress:1,top:'#6868a0',top2:'#a0a0d8',bot:'#e0b898',acc:['longbeard'],cord:'#d8b040'},
  sp:[{n:'OLD STORY',k:'cloud',fx:'sleep'},{n:'BACK IN MY DAY',k:'burst',fx:'voice'}],su:{n:'FIRST LIGHT',k:'beam',fx:'light'},
  q:['WHEN I WAS YOUR SIZE THIS WAS ALL DARK.','SIT DOWN, LITTLE ONE.','THE LIGHT REMEMBERS.'],hurt:['MY HIP.','SPEAK UP.']},
@@ -2577,6 +2577,14 @@ function gore(vic,x,y,z,dx,dz,n,big){const G=GORE(vic.ch),a0=Math.atan2(dx,dz);
  for(let i=0;i<n;i++){const a=a0+R(-.9,.9),v=R(30,150)*(big?1.4:1);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(20,150),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[0],s:R(2.2,4.6),dec:G[2]})}
  if(big)for(let i=0;i<3;i++){const a=a0+R(-.7,.7),v=R(60,160);FT.fx.push({k:'b',x,y,z,vx:Math.sin(a)*v,vy:R(90,190),vz:Math.cos(a)*v,t:1.6,t0:1.6,c:G[1],s:1.8,dec:0,tooth:1})}}
 function splat(x,z,r,c){if(!inFloor(FT.stage,x,z,1))return;FT.dec.push({x,z,r,c,a:R(0,6)});if(FT.dec.length>90)FT.dec.shift()}
+/* what each weapon sounds like when it lands big (ours); kicks and body moves use HITW */
+const HITX={stick:['CLICK','SELFIE','SNAP'],keyboard:['CLACK','CTRL+Z','ALT+F4','CLACKETY'],rake:['SCRITCH','RAKED','SKRITCH'],skillet:['CLANG','BONK','SIZZLE'],wrench:['CLONK','TORQUE','KLANG'],plunger:['SHLOOP','PLORP','SHLUCK'],
+ fangs:['CHOMP','NOM','GRRR'],mic:['FEEDBACK','MIC CHECK','BOOM'],micstand:['FWEEEE','ONE TWO','THUNK'],scepter:['DECREE','BONK','KLANG'],scissors:['SNIP','RIBBON CUT','SHNK'],bag:['WHUMP','DIAPER','THWUMP'],carseat:['CLICK-CLACK','BUCKLED','THUD'],
+ rose:['THORNY','SWOON','FWIP'],fork:['STAB','TINK','PRONG'],tireiron:['CLANK','LUG NUT','TONK'],cooler:['SLOSH','KA-CHUNK','ICE COLD'],nozzle:['PSSSH','FILL UP','GLUG'],squeegee:['SQUEAK','STREAK','SKREE'],tripod:['CLACK','TAKE TWO','THWACK'],
+ ringlight:['FLASH','BRIGHT','POP'],axe:['THUNK','CHOP','TIMBER'],stopsign:['STOP','SCRAPE','SPANG'],spyglass:['SPOTTED','TONK','LOOKIT'],net:['NETTED','SWISH','FWUMP'],claws:['RAKE','SCRAPE','SKRRT'],trident:['STAB','SPLOOSH','TRIPLE'],
+ noodle:['FWAP','BLOOP','SPLOOSH'],halberd:['SHUNK','CHOP','HALT'],baton:['CLICK','BONK','LIGHTS OUT'],club:['THWACK','CRACK','WHUD'],sock:['FWUMP','STINKY','THWAP'],ram:['KA-BLAM','BREACH','BOOM'],gram:['DONG','BRONZE','KLONG'],
+ screwdriver:['SCREWED','TWIST','PLINK'],boom:['DOINK','ON AIR','THUMP'],toycar:['VROOM','BEEP BEEP','CRASH'],bell:['DING','DING DING','99+'],stamp:['DENIED','KA-CHUNK','FILED'],ratchet:['CLICK-CLICK','RATCHET','SCREWED'],table:['TABLED','WHAM','THUD'],
+ thumb:['LIKED','THUMBS DOWN','SQUISH'],cane:['TAP','RAP','HMPH'],walker:['CLANK','SCOOTCH','THUNK'],fins:['FLAP','SLAP','SPLOOSH'],purse:['WHUMP','CLASP','THWAP'],hourglass:['TICK','SHHHH','GRAINS'],watch:['TICK','TOCK','LATE']};
 const HITW=['CRUNCH','CRACK','SPLAT','OOF','WHAM','SNAP','THWACK','POW'];
 function ringFx(x,y,z,r,c,t){FT.fx.push({k:'r',x,y,z,r,t:t||.4,t0:t||.4,c:c||'#ffffff'})}
 function glowFx(x,y,z,s,c,t){FT.fx.push({k:'g',x,y,z,s,t:t||.3,t0:t||.3,c:c||'#ffffff'})}
@@ -2641,7 +2649,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  else if(m.eff==='stag'){vic.st='stag';vic.stun=m.stun||.7}
  else{vic.st='hit';vic.stun=m.stun||Math.max(.16,(src.rem||.15)+(m.ah===undefined?.08:m.ah));vic.kx=dx*(m.push||40)*1.3;vic.kz=dz*(m.push||40)*1.3}
  spark(hx,hy,hz,dx,dz,big?18:9,null,big?1.5:1.1);ringFx(hx,hy,hz,big?26:13,'#fff3b0',.25);if(big)ringFx(hx,hy,hz,40,'#ffffff',.18);glowFx(hx,hy,hz,big?56:26,'#ffffff',big?.16:.12);
- gore(vic,hx,hy,hz,dx,dz,Math.min(26,3+(dmg*.9|0))+(vic.hp<=0?16:0),big);if(big&&!counter&&vic.hp>0&&Math.random()<.6)pop(pick(HITW),hx,hy+10,hz,'#ffffff');
+ gore(vic,hx,hy,hz,dx,dz,Math.min(26,3+(dmg*.9|0))+(vic.hp<=0?16:0),big);if(big&&!counter&&vic.hp>0&&Math.random()<.6)pop(pick((!m.body&&!m.kick&&HITX[att.ch.wpn])||HITW),hx,hy+10,hz,'#ffffff');if(big)spark(hx,hy,hz,dx,dz,7,att.ch.col,1.2);
  if(vic.hp<=0){FT.flash=.22;if(GORE(vic.ch)[2])for(let i=0;i<5;i++)splat(vic.x+R(-9,9),vic.z+R(-9,9),R(4,8),GORE(vic.ch)[0])}else if(big)FT.flash=.09;
  if(counter)pop('COUNTER',vic.x,26*vic.sc,vic.z,'#ff7a6b');
  sfx(big?'big':'hit');if(counter)sfx('crk');FT.hstop=(big?.16:.085)+(counter?.05:0);FT.shake=Math.max(FT.shake,big?7:2.8);FT.zoom=Math.max(FT.zoom||0,big?1:.45);rumble(vic.ctl.dev,big?1:.5,big?220:110);rumble(att.ctl.dev,.3,80);
@@ -3539,6 +3547,76 @@ SUPERS.todd=function(f,o){f.suEnd=2.4;callout(f,'HALT.');ovSet('ticket',f,o,2.9,
   sDrop(f,X,Z,1.05,{r:14,fall:{fx:'cone',sc:2,t:.3},rest:{t:1},onLand:ovN('ticket',L=>{L.n=4;L.st=FT.clk;sfx('hit')}),m:{d:24,push:50}});later(1.3,()=>FT.fx.push({k:'o',fx:'cone',sc:.5,x:f.x,z:f.z,y:22*f.sc,t:1.2,t0:1.2}))})};
 SUPERS.mama=function(f,o){f.suEnd=2.4;callout(f,"RUBY. MOMMY'S BUSY.");ovSet('monitor',f,o,2.5,{lv:0});
  for(let i=0;i<4;i++){later(.1+i*.38,ovN('monitor',L=>{L.lv=i+1;snd(500+i*180,.18,900+i*200,'sawtooth',.03)}));sWave(f,.1+i*.38,{col:'#ff90b0',follow:1,pop:i===3?'WAAAAH!':'',m:i===3?{d:13,push:160,eff:'launch'}:{d:7,push:45}})}};
+/* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — sixth batch of restaged supers
+   SPROUT STAMPEDE (Erin), OLD STONES (Ranger), OLD ROOTS (Old Thornback),
+   DEREK PULLS UP (Derek), COUNTY ZUCCHINI (June), THE BIG RED BUTTON
+   (Lil Cache). They were a run or a drop with a word on it; each now has
+   its own scene over the fight, like the batches in finishers.js.
+   Lines already theirs: NICE AND STEADY., OLD STONES HUM AT NIGHT.,
+   STAY ON THE PATH., THE ROOTS REMEMBER., GO HOME, SMALL ONE., YEP.,
+   GROWS IT. COOKS IT. ENDS IT., DO NOT PRESS., I PRESSED IT.
+   The van's top speed being eleven is from The Seep.
+   The cards, dials, dialog boxes and the other words on them are ours.
+   ===================================================================== */
+SUPERS.erin=function(f,o){const[s,c]=V(f);f.suEnd=2.4;callout(f,'NICE AND STEADY.');ovSet('packet',f,o,2.8,{n:0,big:0});
+ for(let i=0;i<11;i++){const off=(i-5)*4+R(-2,2),back=44+(i*37%5)*26;sRun(f,f.x-s*back-c*off,f.z-c*back+s*off,f.yaw,205,{obj:'sprout',r:6.5,hopy:1,onHit:ovN('packet',L=>{L.n++;snd(700+L.n*60,.05,0,'triangle',.04)}),m:{d:3.4,push:50,eff:null,stun:.4}})}
+ sDrop(f,o.x,o.z,1.6,{track:1,lock:.2,r:15,rise:1,rest:{fx:'sprout',sc:5,t:1},col:[.6,1,.5],pop:'HARVEST.',onLand:ovN('packet',L=>{L.big=FT.clk;sfx('big')}),m:{d:15,push:130}})};
+
+SUPERS.ranger=function(f,o){f.suEnd=2.4;callout(f,'OLD STONES HUM AT NIGHT.');ovSet('trail',f,o,2.7,{n:0,big:0});
+ later(.4,()=>{const X=o.x,Z=o.z;for(let i=0;i<6;i++){const a=i/6*6.2832;sDrop(f,X+Math.cos(a)*20,Z+Math.sin(a)*20,.1+i*.09,{r:9,rise:1,rest:{fx:'rock',sc:2.6,t:1.6},onLand:ovN('trail',L=>{L.n=i+1;snd(110+i*8,.4,105+i*8,'sine',.06)}),m:{d:5,push:40,eff:null,stun:.5}})}
+  sDrop(f,X,Z,1,{r:17,rise:1,rest:{fx:'rock',sc:4,t:1},pop:'OLD STONES.',onLand:ovN('trail',L=>{L.big=FT.clk;snd(70,.8,55,'sine',.12)}),m:{d:22,push:60}})})};
+
+SUPERS.thorn=function(f,o){f.suEnd=2.6;callout(f,'...OH. HELLO, SMALL ONES.');ovSet('roots',f,o,2.9,{n:0});
+ for(let i=0;i<6;i++)sDrop(f,o.x,o.z,.45+i*.3,{track:1,lock:.22,r:11,rise:1,rest:{fx:'root',sc:1.3,t:.8},mc:[.6,.4,.9],pop:i===5?'GO HOME, SMALL ONE.':'',onLand:ovN('roots',L=>{L.n=i+1;snd(90-i*6,.25,50,'sawtooth',.04)}),m:{d:6.5,push:20,eff:i===5?'launch':null,stun:.42}})};
+
+SUPERS.derek=function(f,o){const[s,c]=V(f);f.suEnd=2;callout(f,'YEP.');ovSet('speedo',f,o,2.4,{hit:0,cans:0});
+ for(let i=0;i<8;i++)later(i*.06,()=>snd(60+i*14,.07,0,'sawtooth',.04));
+ sRun(f,f.x-s*90,f.z-c*90,f.yaw,300,{obj:'van',sc:1.45,r:14,onHit:ovN('speedo',L=>{if(!L.hit)L.hit=FT.clk}),m:{d:20,push:170}});
+ for(let i=0;i<8;i++){const l=R(-9,9);sDrop(f,f.x+s*(14+i*17)+c*l,f.z+c*(14+i*17)-s*l,.45+i*.09,{r:8,fall:{fx:'can',sc:2,t:.2},rest:{t:1.5},boom:'soft',onLand:ovN('speedo',L=>{L.cans++}),m:{d:3,eff:null,stun:.3,push:10}})}};
+
+SUPERS.june=function(f,o){const[s,c]=V(f);f.suEnd=2.2;ovSet('fair',f,o,2.9,{n:0,rib:0});
+ later(.05,ovN('fair',L=>{L.n=1}));for(let i=0;i<3;i++)sDrop(f,o.x,o.z,.25+i*.18,{track:1,ox:R(-5,5),oz:R(-5,5),lock:.1,r:11,fall:{fx:'water',sc:2,t:.2},boom:'soft',col:[.5,.8,1],m:{d:3,eff:'stag',stun:i===2?1.1:.5,push:0}});
+ later(.7,()=>{const L=FT.ov;if(L&&L.k==='fair')L.n=2;glowFx(o.x,6,o.z,40,'#ff9030',.4);spark(o.x,8,o.z,0,1,16,'#ffb040',1.2);snd(220,.3,160,'sawtooth',.04)});
+ later(.85,()=>{const L=FT.ov;if(L&&L.k==='fair')L.n=3;sRun(f,f.x-s*80,f.z-c*80,f.yaw,230,{obj:'zuke',sc:3,r:17,roll:1,onHit:ovN('fair',L=>{L.rib=FT.clk;sfx('big')}),m:{d:26,push:160}})})};
+
+SUPERS.cache=function(f,o){f.suEnd=2.3;FT.fx.push({k:'o',fx:'button',sc:1,x:f.x+Math.sin(f.yaw)*7,z:f.z+Math.cos(f.yaw)*7,y:3,t:1.6,t0:1.6});callout(f,'DO NOT PRESS.');ovSet('confirm',f,o,2.2,{cl:0});
+ later(.45,ovN('confirm',L=>{L.cl=FT.clk;snd(1400,.03,0,'square',.05)}));[.62,.83,1.04].forEach((t,i)=>later(t,()=>snd(880,.08,0,'square',.05)));
+ sDrop(f,f.x,f.z,1.25,{r:62,mc:[1,.2,.2],boom:'nuke',pop:'I PRESSED IT.',m:{d:34,push:190,chip:.35}})};
+
+/* the cards for the six above */
+const drawOv5=drawOv;drawOv=function(){drawOv5();const L=FT.ov;if(!L||FT.phase==='replay')return;const e=FT.clk-L.t0;if(e>L.T)return;const fin=Math.min(1,e*4,(L.T-e)*3),cx=VW/2;
+ if(L.k==='packet'){const w=Math.min(200,VW*.4),x=12,y=46,h=128;hx.globalAlpha=fin;r('#f4ecd4',x,y,w,h);r('#9070d0',x,y,w,30);text("ERIN'S GARDEN",x+w/2,y+3,2,'#ffffff',null,'center');text('SPROUTS  ·  HEIRLOOM',x+w/2,y+19,1,'#e8dcff',null,'center');
+  for(let i=0;i<3;i++){const g=Math.min(1,L.n/11);r('#5a3a26',x+16+i*(w-32)/2-6,y+70,12,4);r('#58a048',x+16+i*(w-32)/2-1,y+70-22*g,2,22*g);if(g>.3){r('#78c858',x+16+i*(w-32)/2-6,y+66-22*g,6,4);r('#78c858',x+16+i*(w-32)/2+1,y+63-22*g,6,4)}}
+  text('PLANT: NOW.',x+8,y+80,1,'#5a4a38',null);text('WATER: NICE AND STEADY.',x+8,y+92,1,'#5a4a38',null);text('SPROUTED: '+Math.min(11,L.n)+' / 11',x+8,y+104,1,'#3a7a30',null);
+  if(L.big){const u=Math.min(1,(FT.clk-L.big)*6);hx.save();hx.translate(x+w-44,y+h-14);hx.rotate(-.18);hx.scale(2-u,2-u);hx.globalAlpha=fin*u;hx.strokeStyle='#c83030';hx.lineWidth=2;hx.strokeRect(-36,-9,72,17);text('HARVEST',0,-6,1,'#c83030',null,'center');hx.restore()}
+  hx.globalAlpha=1;return}
+ if(L.k==='trail'){hx.globalAlpha=fin*.32;r('#0a1430',0,0,VW,VH);const w=Math.min(190,VW*.38),x=12,y=46,h=140;hx.globalAlpha=fin;r('#e8dcb8',x,y,w,h);r('#506838',x,y,w,16);text('TRAIL MAP  ·  HEARTHSIDE',x+5,y+4,1,'#ffffff',null);
+  hx.strokeStyle='#8a6a48';hx.lineWidth=2;hx.setLineDash([4,4]);hx.beginPath();hx.moveTo(x+10,y+h-12);hx.bezierCurveTo(x+w*.2,y+40,x+w*.7,y+h-10,x+w/2,y+74);hx.stroke();hx.setLineDash([]);
+  const mx=x+w/2,my=y+74;for(let i=0;i<6;i++){const a=i/6*6.2832,on=i<L.n;hx.fillStyle=on?'#6a6a70':'#c8bc98';hx.beginPath();hx.arc(mx+Math.cos(a)*26,my+Math.sin(a)*22,on?5:3,0,6.2832);hx.fill();if(on){hx.globalAlpha=fin*(.4+.3*Math.sin(FT.clk*9+i));hx.fillStyle='#9ad8ff';hx.beginPath();hx.arc(mx+Math.cos(a)*26,my+Math.sin(a)*22,8,0,6.2832);hx.fill();hx.globalAlpha=fin}}
+  text('X',mx,my-6,2,'#c83030',null,'center');text('YOU ARE HERE',mx,my+10,1,'#c83030',null,'center');
+  text(L.big?'OLD STONES.':'ROADS ARE QUIET.',x+w/2,y+h-26,1,'#3a3020',null,'center');if(L.big&&FT.clk-L.big>.3){hx.globalAlpha=fin;text('STAY ON THE PATH.',x+w/2,y+h+6,2,'#e8f0ff',null,'center')}hx.globalAlpha=1;return}
+ if(L.k==='roots'){const g=Math.min(1,(L.n+Math.min(1,e*2))/7);hx.globalAlpha=fin;hx.lineCap='round';
+  for(let i=0;i<10;i++){const side=i%4,t0=i*.37,x0=side===0?0:side===1?VW:(i*97)%VW,y0=side<2?(i*53)%VH:side===2?0:VH,ax=(cx-x0),ay=(VH/2-y0),len=g*(.38+(i%3)*.06);
+   hx.strokeStyle=i%2?'#4a3424':'#6a4a30';hx.lineWidth=(16-i%3*3)*Math.min(1,VH/400);hx.beginPath();hx.moveTo(x0,y0);for(let k=1;k<=12;k++){const u=k/12*len,w=Math.sin(u*14+t0)*30*u;hx.lineTo(x0+ax*u-ay/VH*w,y0+ay*u+ax/VW*w)}hx.stroke()}
+  hx.globalAlpha=fin*.25*g;r('#1c0c28',0,0,VW,VH);hx.globalAlpha=fin;if(L.n>=2)ctext('THE ROOTS REMEMBER.',22,3,'#d8b8ff','#1c0c28');hx.globalAlpha=1;return}
+ if(L.k==='speedo'){const R0=Math.min(54,VH*.12),x=VW-R0-18,y=VH*.52,v=L.hit?11:Math.min(10.4,e*9),a=-3.6+v/11*4.0;hx.globalAlpha=fin;
+  hx.fillStyle='#14161c';hx.beginPath();hx.arc(x,y,R0+6,0,6.2832);hx.fill();hx.fillStyle='#262a34';hx.beginPath();hx.arc(x,y,R0,0,6.2832);hx.fill();
+  for(let i=0;i<=11;i++){const b=-3.6+i/11*4,red=i>=10;hx.strokeStyle=red?'#ff4040':'#e8e8f0';hx.lineWidth=red?3:2;hx.beginPath();hx.moveTo(x+Math.cos(b)*(R0-4),y+Math.sin(b)*(R0-4));hx.lineTo(x+Math.cos(b)*(R0-12),y+Math.sin(b)*(R0-12));hx.stroke();
+   if(i%2===1||i===11||i===0)text(String(i),x+Math.cos(b)*(R0-22),y+Math.sin(b)*(R0-22)-5,1,red?'#ff6060':'#c8c8d0',null,'center')}
+  const sh=L.hit?Math.sin(FT.clk*60)*.04:0;hx.strokeStyle='#ff8020';hx.lineWidth=3;hx.beginPath();hx.moveTo(x,y);hx.lineTo(x+Math.cos(a+sh)*(R0-8),y+Math.sin(a+sh)*(R0-8));hx.stroke();r('#e88020',x-4,y-4,8,8);
+  text('VAN',x,y+R0*.35,1,'#e88020',null,'center');if(L.hit){text('TOP SPEED: ELEVEN.',x,y+R0+10,2,'#ffd94d',null,'center')}if(L.cans)text('FELL OUT THE BACK: '+L.cans,x,y-R0-20,1,'#c8c8d0',null,'center');hx.globalAlpha=1;return}
+ if(L.k==='fair'){const w=Math.min(210,VW*.42),x=12,y=46,h=116,W=['GROWS IT.','COOKS IT.','ENDS IT.'];hx.globalAlpha=fin;r('#fffaf0',x,y,w,h);r('#e86a5a',x,y,w,18);text('COUNTY FAIR  ·  PRODUCE',x+w/2,y+4,1,'#ffffff',null,'center');
+  text('CLASS 4: LARGEST ZUCCHINI',x+8,y+24,1,'#7a5a48',null);r('#e8d8c8',x+8,y+36,w-16,1);W.forEach((s,i)=>{if(i<L.n)text(s,x+12,y+42+i*16,2,i===2?'#c83020':'#4a3a30',null)});
+  text('ENTRANT: JUNE',x+8,y+h-14,1,'#7a5a48',null);
+  if(L.rib){const u=Math.min(1,(FT.clk-L.rib)*5),rx=x+w-34,ry=y+52-(1-u)*40;hx.globalAlpha=fin*u;r('#2848c8',rx-6,ry+10,5,26);r('#2848c8',rx+2,ry+10,5,26);hx.fillStyle='#3058e0';hx.beginPath();hx.arc(rx,ry+8,15,0,6.2832);hx.fill();hx.fillStyle='#f8d030';hx.beginPath();hx.arc(rx,ry+8,10,0,6.2832);hx.fill();text('1ST',rx,ry+3,1,'#2848c8',null,'center')}
+  hx.globalAlpha=1;return}
+ if(L.k==='confirm'){const w=Math.min(260,VW*.5),h=86,x=cx-w/2,y=56;hx.globalAlpha=fin;r('rgba(0,0,0,.5)',x+4,y+4,w,h);r('#e8eaf0',x,y,w,h);r('#7048b8',x,y,w,16);text('CLANKAWATCH  ·  CONFIRM',x+5,y+4,1,'#ffffff',null);
+  text('LIL CACHE WANTS TO:',x+w/2,y+22,1,'#3a3a48',null,'center');text('PRESS THE BIG RED BUTTON',x+w/2,y+34,2,'#c82020',null,'center');
+  const bw=w*.36,b1=x+w*.1,b2=x+w*.54,by=y+h-24,pr=L.cl&&FT.clk-L.cl<.15;r(pr?'#1c8a60':'#58d8b0',b1,by,bw,16);text('YES',b1+bw/2,by+4,1,'#10241c',null,'center');r('#58d8b0',b2,by,bw,16);text('ALSO YES',b2+bw/2,by+4,1,'#10241c',null,'center');
+  const k=Math.min(1,e/.45),px=lerp(x+w*.9,b1+bw*.5,k),py=lerp(y+h+30,by+8,k);hx.fillStyle='#ffffff';hx.strokeStyle='#000';hx.lineWidth=1;hx.beginPath();hx.moveTo(px,py);hx.lineTo(px,py+14);hx.lineTo(px+4,py+10);hx.lineTo(px+9,py+10);hx.closePath();hx.fill();hx.stroke();
+  if(L.cl){const t=FT.clk-L.cl,n=3-Math.floor((t-.17)/.21);if(t>.17&&n>=1){hx.globalAlpha=fin;ctext(String(n),y+h+16,4,'#ff3030','#000')}else if(t>.8)ctext('I PRESSED IT.',y+h+16,3,'#ffd94d','#000')}
+  hx.globalAlpha=1;return}};
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */

@@ -1,5 +1,18 @@
 # Balance: the patch, and the data after it
 
+## Patch 4: four outliers
+
+The run after Patch 3 had The Elder winning 20% of matches and Lil Bottie, Corbin and Old Thornback 72% each. The Elder was under par on all three numbers.
+
+| Fighter | Change | Quick check after (`node test/one.js <id> 2`: 82 matches against everyone, CPU level 4) |
+|---|---|---|
+| THE ELDER | power .98 to 1.02, speed .9 to .92, health 98 to 102 | 34% before (41 matches), 50% after |
+| LIL BOTTIE | power 1.08 to 1.04, health 106 to 104 | 52% |
+| CORBIN | power .96 to .94, speed 1.04 to 1.02 | 56% |
+| OLD THORNBACK | power 1.06 to .98, health 106 to 100 | 72% after a first, smaller cut; 51% after this one |
+
+82 matches is good to about ±11 points, so these say "no longer an outlier", not an exact rate. The full table below is from before this patch; a full run (`node test/balance.js 60 4`) was not redone.
+
 ## Patch 3: long weapons
 
 The long weapons (Will, Erin, Gas Guy, Nexx, The Oracle, Bobby Screwdriver, Brick, Lil Cache, Vern) out-reached everything by a lot. A thrust reached 41 units against a fist's 26, and nothing made you pay for being inside it. The CPU never noticed, because it does not play spacing (they won 48% in Patch 2's data), but a person would poke from the tip all day.
