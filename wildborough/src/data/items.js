@@ -40,6 +40,6 @@ export const EQUIPMENT = {
   wrench: { name: 'Brass Wrench', icon: ['wrench', '#C9A45A', '#D46A4C'], desc: 'Repair breakdowns and machinery. A firm tap stuns pests.' },
   scanner: { name: 'Geo-Scanner', icon: ['scanner', '#E8B84B', '#9FF3E4'], desc: 'Pings hidden discoveries and hollow ground nearby.' },
   tuner: { name: 'Resonance Tuner', icon: ['tuner', '#9FF3E4', '#C9A45A'], desc: 'Emits a tuned pulse: wakes ancient mechanisms, stuns sentinels.' },
-  rod: { name: 'Fishing Rod', icon: ['rod', '#C9A45A', '#387D78'], desc: 'Cast near water with Y, wait for a bite, then Y again to reel in.' },
-  glider: { name: 'Canopy Glider', icon: ['glider', '#F1D486', '#C9A45A'], desc: 'Hold Jump in mid-air to glide. Always equipped once owned.', passive: true },
+  rod: { name: 'Fishing Rod', icon: ['rod', '#C9A45A', '#387D78'], desc: 'Cast near water with [tool], wait for a bite, then [tool] again to reel in.' },
+  glider: { name: 'Canopy Glider', icon: ['glider', '#F1D486', '#C9A45A'], desc: 'Hold [jump] in mid-air to glide. Always equipped once owned.', passive: true },
 };

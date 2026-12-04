@@ -18,7 +18,7 @@ export function createState() {
     players: [],             // per-player records (inventory, equipment, position, journal)
     log: [],                 // shared bulletin feed
     reputation: 10,
-    settings: { split: 'dynamic', music: 0.6, sfx: 0.8, invertY: false },
+    settings: { split: 'dynamic', music: 0.6, sfx: 0.8, invertY: false, camSens: 1, mouseSens: 1, mouseCapture: true },
     stats: { deliveries: 0, races: 0, photos: 0 },
   };
 }

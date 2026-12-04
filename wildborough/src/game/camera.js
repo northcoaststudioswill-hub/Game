@@ -12,9 +12,9 @@ export class CameraRig {
   /** focus: world point to orbit; opts.dist override; opts.behindYaw: gently recentre behind a heading while moving */
   update(dt, input, focus, world, loc, opts = {}) {
     const lx = input ? input.lx : 0, ly = input ? input.ly : 0;
-    const invertY = opts.invertY ? -1 : 1;
-    this.yaw -= lx * dt * 2.2 * (input && input.mouseLook ? 1.6 : 1);
-    this.pitch = clamp(this.pitch + ly * dt * 1.4 * invertY, opts.minPitch ?? -0.25, 1.2);
+    const invertY = opts.invertY ? -1 : 1, sens = input && input.mouseLook ? 1 : opts.sens ?? 1;
+    this.yaw -= lx * dt * 2.2 * sens * (input && input.mouseLook ? 1.6 : 1);
+    this.pitch = clamp(this.pitch + ly * dt * 1.4 * sens * invertY, opts.minPitch ?? -0.25, 1.2);
     if (Math.abs(lx) + Math.abs(ly) > 0.01) this.idleT = 0; else this.idleT += dt;
     if (opts.behindYaw !== undefined && this.idleT > 1.2 && opts.moving) this.yaw = dampAngle(this.yaw, opts.behindYaw + Math.PI, opts.vehicle ? 2.2 : 0.8, dt);
     const dGoal = opts.dist || this.distGoal;

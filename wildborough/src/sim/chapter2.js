@@ -246,7 +246,7 @@ export class Chapter2 {
         if (p.pos.y < d.top - 3) { const k = 1 - Math.exp(-6 * dt); p.vel.x += (dx * 1.6 - p.vel.x) * k; p.vel.z += (dz * 1.6 - p.vel.z) * k; }
       } else if (p.mode === 'foot' && !p.rec.equipment.includes('glider') && !p.draftHint) {
         p.draftHint = true; this.game.toast(p, 'The wind roars upward here. With a glider you could ride it.', 'big');
-      } else if (p.mode === 'foot' && p.grounded && !p.draftTip) { p.draftTip = true; this.game.toast(p, 'Jump, then hold Jump to glide into the updraft.'); }
+      } else if (p.mode === 'foot' && p.grounded && !p.draftTip) { p.draftTip = true; this.game.toast(p, '[jump] then hold [jump] in the air to glide into the updraft.'); }
       return;
     }
   }

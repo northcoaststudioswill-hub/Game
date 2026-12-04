@@ -53,7 +53,7 @@ export class Vehicles {
     if (!v.owned) {
       if (g.state.funds < v.forSale) { g.toast(p, `Not enough glints (◈${v.forSale}). Try the contract board.`); return; }
       g.addFunds(-v.forSale, `Bought the ${v.spec.name}`); v.owned = true; v.forSale = 0;
-      g.banner(p, 'New wheels!', `The ${v.spec.name} is yours. Press X near it to drive.`); g.share(p, `${p.name} bought the ${v.spec.name}.`);
+      g.banner(p, 'New wheels!', `The ${v.spec.name} is yours. Press [act] near it to drive.`); g.share(p, `${p.name} bought the ${v.spec.name}.`);
       g.bus.emit('vehicleBought', { p, v }); return;
     }
     if (v.auto) return;

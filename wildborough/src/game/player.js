@@ -212,7 +212,7 @@ export class Player {
     const veh = this.mode === 'vehicle';
     const lim = this.camLimits();
     this.rig.update(dt, shared ? null : this.input, this.focusPoint(), g.world, this.loc,
-      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY });
+      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
   }
   cycleEquip(d) {
     const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);

@@ -152,10 +152,10 @@ export class Tools {
     else if (f.phase === 'wait') {
       if (f.t > f.wait - 1.2 && Math.random() < dt * 3) f.nib = 0.25; // nibbles before the bite
       if (f.nib > 0) { f.nib -= dt; bobY -= 0.06; }
-      if (f.t > f.wait) { f.phase = 'bite'; f.t = 0; f.fish = this.pickFish(p); f.window = FISH[f.fish].window; p.fishHint = '<b>Y</b> Bite! Reel in!'; g.audio.sfx('splash', f.bob.position); g.input.rumble(p.source, 0.6, 180); }
+      if (f.t > f.wait) { f.phase = 'bite'; f.t = 0; f.fish = this.pickFish(p); f.window = FISH[f.fish].window; p.fishHint = '[tool] Bite! Reel in!'; g.audio.sfx('splash', f.bob.position); g.input.rumble(p.source, 0.6, 180); }
     } else if (f.phase === 'bite') {
       bobY = sea - 0.16 + Math.sin(tt * 30) * 0.04;
-      if (f.t > f.window) { this.endFishing(p, 'It got away… Press Y the moment the float dips.'); return; }
+      if (f.t > f.window) { this.endFishing(p, 'It got away… Press [tool] the moment the float dips.'); return; }
     }
     f.bob.position.y = bobY;
     // line: sagging curve from the rod tip to the float

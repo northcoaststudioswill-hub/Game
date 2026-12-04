@@ -52,7 +52,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud-prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%) scale(.9); opacity: 0; transition: opacity .15s, transform .15s; padding: 8px 16px; border-radius: 999px; white-space: nowrap;
   background: rgba(251, 246, 234, .96); box-shadow: 0 0 0 2px var(--pc), 0 8px 18px var(--shadow); font: 700 15px var(--sans); }
 .hud-prompt.on { opacity: 1; transform: translateX(-50%) scale(1); }
-.hud-prompt b { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; margin: 0 4px 0 2px; background: #3B78C3; color: #fff; font-size: 13px; }
+.hud-prompt b:not(.gl) { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; margin: 0 4px 0 2px; background: #3B78C3; color: #fff; font-size: 13px; }
+/* button glyphs: Xbox face buttons in their colours, other pad buttons as pills, keyboard keys as keycaps */
+.gl { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 1.6em; height: 1.6em; padding: 0 .35em; margin: 0 .2em; box-sizing: border-box;
+  font: 800 .82em/1 var(--sans); letter-spacing: 0; white-space: nowrap; color: #fff; border-radius: .45em; position: relative; top: -.05em; }
+.gl + .gl { margin-left: 0; }
+.gl-face { border-radius: 50%; padding: 0; width: 1.6em; color: #fff; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.3); text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.gl-a { background: #3F9B3A; } .gl-b { background: #C8352E; } .gl-x { background: #2A6FCF; } .gl-y { background: #D9A400; }
+.gl-pad { background: #2D3440; border-radius: .8em; font-size: .72em; height: 1.85em; padding: 0 .6em; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35); }
+.gl-key { background: #FBF6EA; color: #2A2620; border: 1px solid #A89574; border-bottom-width: 3px; font-size: .75em; height: 1.95em; min-width: 1.95em; padding: 0 .5em; border-radius: .4em; }
+.dev-right .gl, .dlg-hint .gl, .dev-hint .gl { font-size: .95em; }
 .hud-banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; opacity: 0; pointer-events: none; width: 90%; }
 .hud-banner.on { animation: banner 5s ease-out forwards; }
 .hud-banner h2 { margin: 0; font: 700 clamp(22px, 4vw, 40px) var(--serif); color: var(--cream); text-shadow: 0 3px 0 var(--midnight), 0 6px 20px rgba(0, 0, 0, .4); letter-spacing: .02em; }

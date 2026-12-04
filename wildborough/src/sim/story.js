@@ -42,7 +42,7 @@ export class Story {
     const g = this.game;
     g.banner(null, 'Welcome to Wildborough', 'You\'ve inherited Brightwater House. It needs… love.');
     this.st.flags.raceUnlocked = false;
-    setTimeout(() => g.toast(null, 'Press X near doors, people and things. ☰ / Start opens your Brightwater device.', 'big'), 2500);
+    setTimeout(() => g.toast(null, 'Press [act] near doors, people and things. [menu] opens your Brightwater device.', 'big'), 2500);
   }
   advance(stage, p) {
     if (this.st.story >= stage) return;

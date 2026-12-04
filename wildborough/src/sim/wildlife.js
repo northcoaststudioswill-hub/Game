@@ -79,7 +79,7 @@ export class Wildlife {
     }
     if (this.isFriend(c)) {
       if (this.companions[p.slot] === c) { this.companions[p.slot] = null; c.following = null; g.toast(p, `The ${c.sp.name} wanders back home.`); }
-      else { const old = this.companions[p.slot]; if (old) old.following = null; this.companions[p.slot] = c; c.following = p; c.happyT = 1.5; g.toast(p, `The ${c.sp.name} comes along. (↑ on the D-pad to call it)`); g.audio.sfx('creature', c.pos, c.sid); }
+      else { const old = this.companions[p.slot]; if (old) old.following = null; this.companions[p.slot] = c; c.following = p; c.happyT = 1.5; g.toast(p, `The ${c.sp.name} comes along. ([up] to call it)`); g.audio.sfx('creature', c.pos, c.sid); }
     }
   }
   whistle(p) {

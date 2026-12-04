@@ -19,12 +19,17 @@ export class Input {
     this.keys = new Set(); this.sources = {}; this.mouse = { dx: 0, dy: 0, down: false };
     this.touch = { enabled: false, stick: { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look: { id: null, x: 0, y: 0 }, buttons: {}, dx: 0, dy: 0 };
     for (const k of ['kb1', 'kb2', 'touch', 'pad0', 'pad1', 'pad2', 'pad3']) this.sources[k] = emptyState();
-    addEventListener('keydown', (e) => { if (e.target && e.target.tagName === 'INPUT') return; this.keys.add(e.code); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); this.lastKb = performance.now(); });
+    addEventListener('keydown', (e) => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; this.keys.add(e.code); if (!e.repeat) this.lastKb = performance.now(); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
-    canvas.addEventListener('mousedown', (e) => { if (e.pointerType === 'touch') return; this.mouse.down = true; });
+    this.canvas = canvas; this.mouseSens = 1; this.lastKb = 0;
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.pointerType === 'touch') return; this.mouse.down = true; this.lastKb = performance.now();
+      // desktop: a click on the view captures the mouse so it steers the camera (Esc releases it)
+      if (this.wantPointer && this.wantPointer() && !document.pointerLockElement && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); r && r.catch && r.catch(() => {}); } catch (err) { /* not allowed here */ } }
+    });
     addEventListener('mouseup', () => (this.mouse.down = false));
-    addEventListener('mousemove', (e) => { if (this.mouse.down || document.pointerLockElement) { this.mouse.dx += e.movementX; this.mouse.dy += e.movementY; } });
+    addEventListener('mousemove', (e) => { if (this.mouse.down || document.pointerLockElement) { this.mouse.dx += e.movementX; this.mouse.dy += e.movementY; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.mouseMoved = true; } });
     this.padConnected = new Set();
     addEventListener('gamepadconnected', (e) => { this.padConnected.add(e.gamepad.index); this.onPad && this.onPad('connected', e.gamepad.index); });
     addEventListener('gamepaddisconnected', (e) => { this.padConnected.delete(e.gamepad.index); this.onPad && this.onPad('disconnected', e.gamepad.index); });
@@ -38,7 +43,7 @@ export class Input {
       s.mx = (k([m.move[3]]) ? 1 : 0) - (k([m.move[2]]) ? 1 : 0); s.my = (k([m.move[0]]) ? 1 : 0) - (k([m.move[1]]) ? 1 : 0);
       if (s.mx && s.my) { s.mx *= 0.7071; s.my *= 0.7071; }
       s.lx = (k([m.look[1]]) ? 1 : 0) - (k([m.look[0]]) ? 1 : 0); s.ly = 0;
-      if (id === 'kb1') { s.lx += this.mouse.dx * 0.12; s.ly += this.mouse.dy * 0.12; this.mouse.dx = 0; this.mouse.dy = 0; s.mouseLook = true; }
+      if (id === 'kb1') { const ms = 0.12 * this.mouseSens; s.lx += this.mouse.dx * ms; s.ly += this.mouse.dy * ms; this.mouse.dx = 0; this.mouse.dy = 0; s.mouseLook = true; }
       for (const b of BUTTONS) s.held[b] = k(m[b] || []);
       s.gas = s.my > 0 ? 1 : 0; s.brake = s.my < 0 ? 1 : 0;
       s.held.rt = s.gas > 0; s.held.lt = s.held.lt || s.brake > 0;
@@ -76,6 +81,8 @@ export class Input {
   edges(s, prev) { for (const b of BUTTONS) { s.pressed[b] = s.held[b] && !prev[b]; s.released[b] = !s.held[b] && prev[b]; } }
   state(id) { return this.sources[id] || emptyState(); }
   /** Which unassigned source just pressed "join" (A / Space / Enter / tap)? */
+  kbUsedSince(t) { return this.lastKb > t; }
+  releasePointer() { if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { /* ignore */ } }
   joinPress(assigned) {
     for (const [id, s] of Object.entries(this.sources)) {
       if (assigned.has(id)) continue;

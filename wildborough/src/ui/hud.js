@@ -5,8 +5,8 @@ import { WEATHER } from '../sim/weather.js';
 const _v = new THREE.Vector3();
 import { EQUIPMENT, ITEMS } from '../data/items.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
+import { fmt } from './glyphs.js';
 
-const BTN = { act: 'X', jump: 'A', tool: 'Y', back: 'B', menu: '☰' };
 export class HUD {
   constructor(root, player) {
     this.p = player;
@@ -36,21 +36,21 @@ export class HUD {
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));
     this.set('buffs', '.hud-buffs', game.kitchen ? game.kitchen.buffIcons(p) : '');
     const eq = p.equipped();
-    this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>Y use · LB/RB swap</small></span>` : '');
+    this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>${fmt(p.source, '[tool] use · [swap] swap')}</small></span>` : '');
     const wk = game.weather ? game.weather.kindNow() : 'clear';
     this.set('time', '.hud-time', `${wk !== 'clear' ? `<i class="wx" title="${WEATHER[wk].name}">${WEATHER[wk].icon}</i> ` : ''}Day ${st.day} · ${fmtTime(st.hour)}`);
     this.set('funds', '.hud-funds', fmtMoney(st.funds));
     const pr = p.prompt;
     let prompt = '';
-    if (p.mode === 'vehicle') prompt = `<b>X</b> Exit` + (p.vehicle.seat === 0 ? ` · <b>RT</b> Gas · <b>LT</b> Brake` : '');
-    else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `<b>X</b> ${pr.label}` : `<b>X</b> Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
+    if (p.mode === 'vehicle') prompt = `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake` : '');
+    else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `[act] ${pr.label}` : `[act] Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
     else if (p.fishHint) prompt = p.fishHint;
-    else if (p.fishing) prompt = '<b>Y</b> Reel in · move to stop';
-    else if (pr) prompt = `<b>X</b> ${pr.label}`;
+    else if (p.fishing) prompt = '[tool] Reel in · move to stop';
+    else if (pr) prompt = `[act] ${pr.label}`;
     else if (p.mode === 'ko') prompt = 'Resting…';
-    this.set('prompt', '.hud-prompt', prompt);
+    this.set('prompt', '.hud-prompt', fmt(p.source, prompt));
     this.q('.hud-prompt').classList.toggle('on', !!prompt && !p.menuOpen && !p.dialog);
-    this.set('obj', '.hud-obj', game.objectiveFor(p) || '');
+    this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
   }
   /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
   waypoint(game, view) {
@@ -72,13 +72,13 @@ export class HUD {
     this.set('way', '.hud-way span', d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m');
   }
   toast(text, kind = '') {
-    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = text;
+    const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = fmt(this.p.source, text);
     const box = this.q('.hud-toasts'); box.appendChild(t);
     while (box.children.length > 4) box.firstChild.remove();
     setTimeout(() => t.classList.add('out'), kind === 'big' ? 4200 : 2800); setTimeout(() => t.remove(), kind === 'big' ? 4800 : 3400);
   }
   banner(title, sub) {
-    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${sub || ''}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering'); clearTimeout(this.bannerT); this.bannerT = setTimeout(() => this.el.classList.remove('bannering'), 4600);
+    const b = this.q('.hud-banner'); b.innerHTML = `<h2>${title}</h2><p>${fmt(this.p.source, sub || '')}</p>`; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.el.classList.add('bannering'); clearTimeout(this.bannerT); this.bannerT = setTimeout(() => this.el.classList.remove('bannering'), 4600);
   }
   destroy() { this.el.remove(); }
 }

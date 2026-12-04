@@ -12,6 +12,7 @@ import { CLUES } from '../sim/story.js';
 import { PAINTS } from '../sim/vehicles.js';
 import { save } from '../core/state.js';
 import { icon } from './icons.js';
+import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyphs.js';
 import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
@@ -97,7 +98,7 @@ export class Device {
     rows.push({ head: `Discoveries ${found.length}/${DISCOVERIES.length}`, label: found.map((d) => d.name).join(' · ') || 'None yet', sub: '' });
     const fl = st.fishLog || {}; rows.push({ head: `Fish ${Object.keys(fl).length}/${Object.keys(FISH).length}`, label: Object.keys(FISH).map((k) => fl[k] ? `${ITEMS[k].name} ×${fl[k]}` : '???').join(' · '), sub: fl.moonscale ? 'Even the Moonscale. Rosalind is speechless.' : 'Ask Rosalind at the pier for a rod and tips.' });
     const obs = Object.entries(st.wildlife.observed).map(([sid, o]) => `${SPECIES[sid].name} ${Object.keys(o).length}/${SPECIES[sid].observe.length}`);
-    rows.push({ label: 'Field notes', sub: obs.join(' · ') || 'Use the Field Lens (Y) on wildlife.' });
+    rows.push({ label: 'Field notes', sub: obs.join(' · ') || 'Use the Field Lens ([tool]) on wildlife.' });
     rows.push({ head: 'Brightwater bulletin' });
     for (const l of st.log.slice(0, 8)) rows.push({ label: l.text, sub: `Day ${l.day} · ${fmtTime(l.hour)}${l.by !== null && l.by !== undefined ? ' · ' + (g.players[l.by] ? g.players[l.by].name : '') : ''}` });
     rows.push({ head: 'Your notes' });
@@ -114,10 +115,10 @@ export class Device {
     if (!inv.length) rows.push({ label: 'Your pack is empty.' });
     for (const [k, n] of inv) {
       const it = ITEMS[k], edible = g.kitchen.isEdible(k);
-      rows.push({ icon: it.icon, label: `${it.name} ×${n}`, sub: it.desc + (edible ? ' (A: eat)' : ''), fn: edible ? () => g.kitchen.eat(p, k) : null });
+      rows.push({ icon: it.icon, label: `${it.name} ×${n}`, sub: it.desc + (edible ? ' ([jump] eat)' : ''), fn: edible ? () => g.kitchen.eat(p, k) : null });
       if (q(g, p) && !it.key) rows[rows.length - 1].alt = () => this.giveTo(p, k);
     }
-    if (q(g, p)) rows.push({ label: `Hand items to ${g.partnerOf(p).name}`, sub: 'Stand close, then choose an item and press Y.', disabled: 'Choose an item, then press Y' });
+    if (q(g, p)) rows.push({ label: `Hand items to ${g.partnerOf(p).name}`, sub: 'Stand close, then choose an item and press [tool].', disabled: 'Choose an item, then press [tool]' });
     return rows;
   }
   giveTo(p, k) { const g = this.game, o = g.partnerOf(p); if (!o || Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > 4 || o.loc !== p.loc) { g.toast(p, 'Stand next to your partner to hand things over.'); return; } p.give(k, -1); o.give(k, 1); g.toast(o, `${p.name} handed you ${ITEMS[k].name}.`); g.toast(p, `Gave ${ITEMS[k].name} to ${o.name}.`); }
@@ -199,7 +200,7 @@ export class Device {
     rows.push({ head: g.economy.isBuilt('habitat') ? `Sanctuary residents (${st.wildlife.residents.length})` : 'Build a Habitat Pen to give wildlife a home' });
     for (const r of st.wildlife.residents) rows.push({ label: `${r.baby ? 'Young ' : ''}${SPECIES[r.sid].name}`, sub: SPECIES[r.sid].abilityText });
     const friends = Object.entries(st.wildlife.friends).filter(([, f]) => f >= 3);
-    rows.push({ head: `Wild friends (${friends.length})`, label: 'Befriended wildlife may move into the sanctuary overnight, and families grow.', sub: 'Offer what they like (X), observe with the lens (Y), whistle (D-pad ↑) for your companion.' });
+    rows.push({ head: `Wild friends (${friends.length})`, label: 'Befriended wildlife may move into the sanctuary overnight, and families grow.', sub: 'Offer what they like ([act]), observe with the lens ([tool]), whistle ([up]) for your companion.' });
     for (const [sid, sp] of Object.entries(SPECIES)) {
       if (sp.hostile) continue;
       const o = Object.keys(st.wildlife.observed[sid] || {}).length;
@@ -229,6 +230,10 @@ export class Device {
     rows.push({ label: 'Save now', sub: 'The game also autosaves every 90 seconds and when you leave.', fn: () => g.saveNow() });
     rows.push({ label: `Split screen: ${g.views.mode === 'split' ? 'always' : 'dynamic'}`, sub: 'Dynamic merges the screen when you\'re together (View button / M toggles).', fn: () => { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; st.settings.split = g.views.mode; } });
     rows.push({ label: `Invert camera Y: ${st.settings.invertY ? 'on' : 'off'}`, fn: () => { st.settings.invertY = !st.settings.invertY; } });
+    const SENS = [0.5, 0.75, 1, 1.25, 1.5, 2], nextS = (v) => SENS[(SENS.indexOf(SENS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a)) + 1) % SENS.length];
+    rows.push({ label: `Camera speed (stick): ${Math.round((st.settings.camSens ?? 1) * 100)}%`, sub: 'How fast the right stick turns the camera.', fn: () => { st.settings.camSens = nextS(st.settings.camSens ?? 1); } });
+    rows.push({ label: `Mouse sensitivity: ${Math.round((st.settings.mouseSens ?? 1) * 100)}%`, fn: () => { st.settings.mouseSens = nextS(st.settings.mouseSens ?? 1); } });
+    rows.push({ label: `Mouse capture: ${st.settings.mouseCapture !== false ? 'click the view to look around' : 'off (drag to look)'}`, sub: 'Esc releases the mouse. Menus always give the cursor back.', fn: () => { st.settings.mouseCapture = st.settings.mouseCapture === false; if (st.settings.mouseCapture === false) g.input.releasePointer(); } });
     rows.push({ label: `Graphics: ${g.quality.label()}`, fn: () => { const o = ['auto', 'high', 'low']; st.settings.quality = o[(o.indexOf(st.settings.quality || 'auto') + 1) % 3]; g.quality.apply(); } });
     rows.push({ label: `Objective waypoint: ${st.settings.waypoints === false ? 'off' : 'on'}`, fn: () => { st.settings.waypoints = st.settings.waypoints === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
@@ -236,7 +241,13 @@ export class Device {
     rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => this.codeBox(p, 'Import a save code', 'Paste a Wildborough save code below. This replaces the current world.', '', (t) => { try { const s = save.importText(t.trim()); g.noSave = true; save.write(s); location.reload(); return true; } catch (e) { return 'That code didn\'t work – check it was copied completely.'; } }) });
     if (g.players.length > 1 && p.slot === 1) rows.push({ label: 'Leave the game (player 2)', sub: 'Your progress is kept. Join again from the title screen.', fn: () => { g.saveNow(true); this.close(p); g.removePlayer(1); } });
     rows.push({ label: 'Return to title', sub: 'Saves first.', fn: () => { g.saveNow(true); location.reload(); } });
-    rows.push({ head: 'Controls', label: 'Move: stick/WASD · Jump A/Space · Interact X/E · Tool Y/F · Swap tool LB RB/1 2', sub: 'Run: hold B or L-stick/Shift · Emotes: D-pad ← → · Whistle ↑ · Drive: RT gas, LT brake · Player 2 keys: IJKL, N, H, Y, P' });
+    rows.push({ head: 'Controls', label: `Showing ${srcKind(p.source) === 'pad' ? 'Xbox controller' : srcKind(p.source) === 'touch' ? 'touch' : 'keyboard'} controls`, sub: srcKind(p.source) === 'kb1' ? 'Pick up a controller and press any button to switch to it.' : srcKind(p.source) === 'pad' ? 'Press any key to switch to keyboard and mouse (when playing solo).' : '' });
+    for (const [what, tok] of CONTROLS) {
+      if (srcKind(p.source) === 'touch' && (tok === 'view' || tok === 'up')) continue;
+      const r = tok === 'rt' ? '[rt] · [lt]' : tok === 'left' ? '[left] · [right]' : `[${tok}]`;
+      rows.push({ label: what, right: r });
+    }
+    if (srcKind(p.source) === 'kb1') rows.push({ label: 'Player 2 on this keyboard', sub: 'IJKL move · N jump · H interact · Y tool · 7 8 swap · P device · U O camera · press N to join' });
     return rows;
   }
   // ------------------------------------------------------------------ render
@@ -247,10 +258,10 @@ export class Device {
     const tabs = TABS.map(([id, name]) => `<span class="dev-tab ${id === u.tab ? 'on' : ''}" data-t="${id}">${name}</span>`).join('');
     let body = '';
     if (u.tab === 'map') body += this.mapHTML(p);
-    body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${esc(r.label)}</div>${r.sub ? `<div class="dev-sub">${esc(r.sub)}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${esc(r.right)}</span>` : ''}</div>` : ''}`).join('');
+    body += rows.map((r, i) => `${r.head ? `<div class="dev-head">${esc(r.head)}</div>` : ''}${r.label ? `<div class="dev-row ${i === u.sel ? 'sel' : ''} ${r.disabled ? 'dis' : ''} ${r.fn ? 'act' : ''}" data-i="${i}">${r.icon ? icon(r.icon, 26) : ''}<div class="dev-main"><div class="dev-label">${r.html ? r.label : fmt(p.source, esc(r.label))}</div>${r.sub ? `<div class="dev-sub">${fmt(p.source, esc(r.sub))}</div>` : ''}${r.bar !== undefined ? `<div class="dev-bar"><i style="width:${Math.min(100, r.bar * 100)}%"></i></div>` : ''}</div>${r.right ? `<span class="dev-right">${r.html ? r.right : fmt(p.source, esc(r.right))}</span>` : ''}</div>` : ''}`).join('');
     const html = `<div class="dev-top"><b>Brightwater</b><span>Day ${g.state.day} · ${fmtTime(g.state.hour)} · ${fmtMoney(g.state.funds)}</span><span class="dev-close">✕</span></div>
       <div class="dev-tabs">${tabs}</div><div class="dev-body">${body}</div>
-      <div class="dev-hint">${sel && sel.alt ? '<b>Y</b> give to partner · ' : ''}<b>LB/RB</b> tabs · <b>A</b> select · <b>B</b> close</div>`;
+      <div class="dev-hint">${fmt(p.source, `${sel && sel.alt ? '[tool] give to partner · ' : ''}[swap] tabs · [jump] select · [back] close`)}</div>`;
     if (u._html !== html) { u._html = html; u.el.innerHTML = html; const s = u.el.querySelector('.dev-row.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }
     if (p.input.pressed.tool && sel && sel.alt) sel.alt();
     u.el.classList.add('on');

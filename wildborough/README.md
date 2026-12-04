@@ -18,7 +18,7 @@ Modes: `?mode=gallery` (asset gallery for every generator) · `?mode=anim` (anim
 
 | | Xbox controller | Keyboard P1 | Keyboard P2 | Touch |
 |---|---|---|---|---|
-| Move / look | L-stick / R-stick | WASD / mouse-drag, Q R | IJKL / U O | left thumb / right drag |
+| Move / look | L-stick / R-stick | WASD / mouse (click the view to capture it; Esc frees it), Q R | IJKL / U O | left thumb / right drag |
 | Jump (hold in air to glide) | A | Space | N | A |
 | Interact / enter / talk | X | E | H | X |
 | Use equipment | Y | F | Y | Y |
@@ -30,8 +30,15 @@ Modes: `?mode=gallery` (asset gallery for every generator) · `?mode=anim` (anim
 | Drive | RT gas, LT brake | W / S | I / K | Gas / Brake |
 | Split mode | View | M | | |
 
+**Solo, any device:** P1 switches between keyboard & mouse and an Xbox controller just by using it – press A on a
+controller mid-game and P1 is on the pad; press a key and they're back on the keyboard. Every on-screen prompt
+(HUD, device, dialogs, tips) is drawn in the glyphs of the device that player is holding: coloured A/B/X/Y and
+LB/RB/LT/RT pills on a controller, keycaps on a keyboard (`src/ui/glyphs.js`, text uses tokens like `[act]`).
+Settings has the full controls sheet for your device, camera speed (stick), mouse sensitivity and mouse capture.
+
 **Two players:** on the title screen P1 presses A (or Space); P2 presses A on a second controller (or N).
-P2 can also join at any time by pressing Start. If a controller disconnects, pressing A on any controller reconnects it.
+P2 joins mid-game with **Start** on another controller (or N on the keyboard). If a controller disconnects,
+pressing A on any controller – or any key – reconnects it.
 
 The camera shares one view while you're together and slides into split-screen as you separate
 (portrait screens stack vertically). Either player can enter buildings, drive, open their device or talk to people

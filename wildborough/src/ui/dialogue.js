@@ -5,6 +5,7 @@ import { ITEMS } from '../data/items.js';
 import { SHOP } from '../data/progression.js';
 import { BUSINESSES } from '../data/progression.js';
 import { icon } from './icons.js';
+import { fmt } from './glyphs.js';
 import { fmtMoney, pick } from '../core/util.js';
 
 const NPC_SHOP = { teddy: 'cafe', bettina: 'cafe', fennel: 'store', rosalind: [['bait', 4], ['fish', 12], ['bandage', 20]] };
@@ -79,7 +80,7 @@ export class Dialogue {
     if (NPC_SHOP[n.id]) o.push({ label: 'Browse wares', fn: () => this.shop(p, NPC_SHOP[n.id], def.name, def.lines.work[0]) });
     if (n.id === 'fennel') o.push({ label: 'Sell curiosities', fn: () => this.sell(p) });
     if (n.id === 'rosalind') {
-      if (!p.rec.equipment.includes('rod')) o.push({ label: 'Ask about fishing', fn: () => { p.rec.equipment.push('rod'); p.give('bait', 3); g.npcs.befriend(n.id, p.slot, 1); p.dialog.text = 'Take my spare rod, and some glow bait. Face the water, Y to cast, Y again when the float dips. Bring me anything rare.'; g.toast(p, '🎣 Got a Fishing Rod and 3 Glow Bait. Swap to it with LB/RB.', 'big'); g.audio.sfx('chime'); this.npcOptions(p); } });
+      if (!p.rec.equipment.includes('rod')) o.push({ label: 'Ask about fishing', fn: () => { p.rec.equipment.push('rod'); p.give('bait', 3); g.npcs.befriend(n.id, p.slot, 1); p.dialog.text = 'Take my spare rod, and some glow bait. Face the water, [tool] to cast, [tool] again when the float dips. Bring me anything rare.'; g.toast(p, '🎣 Got a Fishing Rod and 3 Glow Bait. Swap to it with [swap].', 'big'); g.audio.sfx('chime'); this.npcOptions(p); } });
       else o.push({ label: 'Ask for fishing tips', fn: () => { p.dialog.text = this.fishTip(p); } });
       if (Object.keys(p.rec.inv).some((k) => FISH[k])) o.push({ label: 'Sell fish (full price)', fn: () => this.sell(p, (k) => !!FISH[k], 'Rosalind buys', 1) });
     }
@@ -91,7 +92,7 @@ export class Dialogue {
       if (rec.employer) o.push({ label: `Let ${def.name.split(' ')[0]} go (${rec.employer === 'lab' ? 'research' : BUSINESSES[rec.employer].name})`, fn: () => { g.economy.fire(n.id); p.dialog.text = 'Oh. Well – it was good while it lasted. Call me if you need me.'; this.npcOptions(p); } });
       else if (ready) o.push({ label: (rec.friendship[p.slot] || 0) >= 2 ? `Offer a job: ${def.hire.role} (◈${def.hire.wage}/day)` : `Offer a job (needs ♥)`, fn: () => this.hire(p, biz) });
     }
-    if (n.id === 'oona' && !st.flags.ownCar) o.push({ label: 'Ask about the Pebble Coupe', fn: () => { p.dialog.text = 'The teal coupe on my lot – ◈600 and she\'s yours. Walk up and press X on her.'; } });
+    if (n.id === 'oona' && !st.flags.ownCar) o.push({ label: 'Ask about the Pebble Coupe', fn: () => { p.dialog.text = 'The teal coupe on my lot – ◈600 and she\'s yours. Walk up and press [act] on her.'; } });
     if (n.id === 'ilse' || n.id === 'agnes') o.push({ label: 'Ask about the mystery', fn: () => { p.dialog.text = g.story.ilseHint(); } });
     o.push({ label: 'Goodbye', fn: () => this.close(p) });
     p.dialog.options = o; p.dialog.sel = Math.min(p.dialog.sel, o.length - 1);
@@ -185,9 +186,9 @@ export class Dialogue {
   }
   render(p) {
     const d = p.dialog, el = this.panel(p);
-    const html = `<div class="dlg-head"><b>${esc(d.title)}</b><span>${d.sub || ''}</span></div><div class="dlg-text">${esc(d.text)}</div>
-      <div class="dlg-opts">${d.options.map((o, i) => `<div class="dlg-opt ${i === d.sel ? 'sel' : ''} ${o.disabled ? 'dis' : ''}" data-i="${i}">${o.label}</div>`).join('')}</div>
-      <div class="dlg-hint">${d.options[d.sel] && d.options[d.sel].hint ? esc(d.options[d.sel].hint) : '<b>A</b>/<b>X</b> choose · <b>B</b> back'}</div>`;
+    const html = `<div class="dlg-head"><b>${esc(d.title)}</b><span>${d.sub || ''}</span></div><div class="dlg-text">${fmt(p.source, esc(d.text))}</div>
+      <div class="dlg-opts">${d.options.map((o, i) => `<div class="dlg-opt ${i === d.sel ? 'sel' : ''} ${o.disabled ? 'dis' : ''}" data-i="${i}">${fmt(p.source, o.label)}</div>`).join('')}</div>
+      <div class="dlg-hint">${d.options[d.sel] && d.options[d.sel].hint ? fmt(p.source, esc(d.options[d.sel].hint)) : fmt(p.source, '[jump] choose · [back] back' + (d.options.some((o) => o.alt) ? ' · [left] [right] change' : ''))}</div>`;
     if (el._html !== html) { el._html = html; el.innerHTML = html; }
     el.classList.add('on');
   }

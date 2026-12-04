@@ -36,19 +36,34 @@ export class Title {
     if (a === 'continue') g.continueGame(); else g.newGame();
   }
   /** During play: a second controller (or kb2) pressing Start/A joins as player 2. */
+  /** In game: Player 2 joins with Start on a free controller (or A on a second controller, or N on the keyboard).
+   *  Playing solo, P1 hot-swaps between keyboard/mouse and a controller just by using it – no accidental split screen. */
   lateJoin() {
-    const g = this.game;
-    if (g.players.filter(Boolean).length >= 2) return;
-    const assigned = new Set(g.players.filter(Boolean).map((p) => p.source)); assigned.add('touch');
-    for (const [id, s] of Object.entries(g.input.sources)) {
-      if (assigned.has(id)) continue;
-      if (s.pressed.menu || (id.startsWith('pad') && s.pressed.jump) || (id === 'kb2' && s.pressed.jump)) {
-        const p = g.addPlayer(1, id); const p1 = g.players[0];
-        if (p1) { const x = p1.pos.x + 1.5, z = p1.pos.z + 1.5; p.teleport(x, g.groundAt(x, z, p1.pos.y + 2, p1.loc), z, p1.loc, p1.yaw); }
-        g.toast(null, `${p.def.name} joined! (${SRC_NAME(id)})`, 'big'); g.audio.sfx('chime');
+    const g = this.game, inp = g.input, list = g.players.filter(Boolean);
+    if (list.length >= 2) return;
+    const p1 = list[0]; if (!p1) return;
+    const used = (s) => s && (Object.values(s.pressed).some(Boolean) || Math.hypot(s.mx, s.my) > 0.5 || Math.hypot(s.lx, s.ly) > 0.6);
+    for (const [id, s] of Object.entries(inp.sources)) {
+      if (id === p1.source || id === 'touch') continue;
+      const pad = id.startsWith('pad');
+      // join as Player 2
+      if ((pad && s.pressed.menu) || (pad && s.pressed.jump && p1.source.startsWith('pad') && !p1.lostController) || (id === 'kb2' && s.pressed.jump)) {
+        const p = g.addPlayer(1, id);
+        const x = p1.pos.x + 1.5, z = p1.pos.z + 1.5; p.teleport(x, g.groundAt(x, z, p1.pos.y + 2, p1.loc), z, p1.loc, p1.yaw);
+        g.toast(null, `${p.def.name} joined! (${SRC_NAME(id)}) · Leave from Settings`, 'big'); g.audio.sfx('chime');
+        return;
+      }
+      // solo hot-swap: keyboard/mouse <-> controller
+      if (id === 'kb2' || (!pad && !inp.kbUsedSince(this.swapT || 0))) continue;
+      if (pad ? used(s) : used(s) || inp.mouseMoved) {
+        if (!pad && p1.source === 'touch') continue;
+        p1.source = id; p1.lostController = false; this.swapT = performance.now();
+        g.toast(p1, pad ? 'Using controller · Start lets Player 2 join' : 'Using keyboard & mouse · click the view to steer the camera with the mouse');
+        if (pad) inp.releasePointer(); else inp.mouseMoved = false;
         return;
       }
     }
+    inp.mouseMoved = false;
   }
   update(dt) {
     const g = this.game, inp = g.input;
@@ -86,6 +101,6 @@ export class Title {
     this.el.innerHTML = `<div class="tlogo"><h1>WILDBOROUGH</h1><p>Two lives. One waking valley.</p></div>
       <div class="tslots">${slot(0)}${slot(1)}</div>
       <div class="tmenu ${j.length ? 'on' : ''}">${items.map(([id, name], i) => `<button data-a="${id}" class="${i === this.sel ? 'sel' : ''}">${name}</button>`).join('')}</div>
-      <div class="thint">${j.length ? 'Choose with the stick or arrows · A to start · Player 2 can also join later by pressing Start' : 'A cooperative adventure for one or two players · Xbox controllers, keyboard or touch'}</div>`;
+      <div class="thint">${j.length ? 'Choose with the stick or arrows · A to start · Player 2 can also join later by pressing Start' : 'A cooperative adventure for one or two players · best with an Xbox controller · keyboard & mouse and touch work too'}</div>`;
   }
 }

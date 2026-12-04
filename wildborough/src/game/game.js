@@ -129,7 +129,7 @@ class Game {
   onPad(type, idx) {
     const src = 'pad' + idx;
     const owner = this.players.find((p) => p && p.source === src);
-    if (type === 'disconnected' && owner) { owner.lostController = true; this.toast(owner, 'Controller disconnected – press A on any controller to reconnect.', 'big'); }
+    if (type === 'disconnected' && owner) { owner.lostController = true; this.toast(owner, 'Controller disconnected – press A on any controller (or any key) to reconnect.', 'big'); }
   }
   checkReconnect() {
     const lost = this.players.find((p) => p && p.lostController);
@@ -178,6 +178,12 @@ class Game {
     // inputs → players
     for (const p of this.players) if (p) p.input = this.input.state(p.source);
     this.checkReconnect(); this.title.lateJoin();
+    // desktop mouse: captured for camera only while the keyboard player is free to move; menus get the cursor back
+    const kp = this.players.find((p) => p && p.source === 'kb1');
+    const st0 = this.state.settings;
+    this.input.mouseSens = st0.mouseSens ?? 1;
+    this.input.wantPointer = () => !!kp && st0.mouseCapture !== false && !kp.menuOpen && !kp.dialog;
+    if (document.pointerLockElement && (!kp || kp.menuOpen || kp.dialog)) this.input.releasePointer();
     // global time: 1 real second = 1 game minute
     const st = this.state;
     st.hour += dt / 60 * (this.timeScale || 1);
