@@ -1602,6 +1602,7 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | LACROSSE | Puck up on the blade for a second and a half; flick it in. From beside the net it is **THE MICHIGAN**. |
 | ONE-HANDED REACH | Puck out wide, away from a checker. |
 | TIMED ONE-TIMER (v0.22) | From NHL 25: a ring closes on you as the pass comes. On the shot as it lands is **PERFECT**; a little before is **GOOD**; long before is **EARLY**; after it lands is **LATE**. |
+| GIVE-AND-GO (v0.23) | Pass it, drive the net. Your linemate gives it straight back if you're open. They shout HEY! / HERE! / TAPE! / I'M OPEN! / YEAH YEAH! when they're open, and GO! / GIVE AND GO! / BACK TO YOU! when they return it. |
 | TAP TO PASS (v0.22) | Vision passing: a ▲ over who PASS goes to, and tap any teammate on the picture to pass to him. |
 | ONE-TOUCH DEKES (v0.21) | From NHL 14: hold DEKE and *flick* the left (move) stick. Side is a **CUT**, a hard 45 with the puck dragged across; chain them into a **DOUBLE CUT** and **TRIPLE CUT** (shaky hands lose it on the third). Back is a **PULL BACK** to the heel. Forward from a still stick is **CHIP AND CHASE**. Whoever is in front has to guess: get it right and it pops **BEAT HIM**. |
 | DEFENSIVE STRAFE (v0.21) | From NHL 14's True Performance Skating: hold DEKE without the puck to square up to the play and shuffle any way you push. Your stick is in the lane. |

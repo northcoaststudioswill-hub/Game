@@ -8,6 +8,30 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.23.0 — linemates who play with you
+
+The computer skaters on your line now do the things a good linemate does.
+
+**They call for it.** When you're carrying and one of them is in a good spot (in range of the net, nobody near, and a clean
+lane from you), he shouts: HEY! / HERE! / TAPE! / I'M OPEN! / YEAH YEAH!
+- Calling also moves the ▲ pass marker onto him, so PASS goes to the open man.
+- Each one shouts at most every couple of seconds.
+
+**They one-time your passes.** Pass to a linemate in shooting range with nobody on him and he'll often hit it first time
+instead of stopping it. Better shooters do it more. On the rig it was 13 to 14 one-timers from 20 feeds into the slot.
+The other side does this too, off their own passes.
+
+**Give-and-go.** Pass, then drive the net. If you're open and closer to the goal than him (or level and flying at it), he
+gives it straight back ("GO!", "GIVE AND GO!"). On the rig it came back 9 times out of 12.
+
+**Tested and dropped:** I also tried support players hunting for open ice around their spot. Paired all-computer games
+showed no measurable extra room (about 30 units either way), so I took it out.
+
+All-computer games score about as before: 7 goals over three 90-second games, against 10 on the old build.
+
+**Not tested:** whether the shouting gets annoying over a full session, and how often the give-and-go feels right with
+real thumbs.
+
 ## v0.22.0 — timed one-timers, see-and-tap passing, keepers that tire
 
 Three ideas from the hockey-controls research I set aside last round for NHL 14.

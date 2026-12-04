@@ -261,7 +261,8 @@ function take(p){const pk=GM.puck,pass_=pk.to===p&&pk.last&&pk.last!==p;
  pk.own=p;pk.to=null;pk.hot=false;pk.sup=false;pk.tested=false;pk.tip=0;pk.perf=0;pk.laxS=false;pk.offMv=false;pk.sauce=false;pk.y=0;pk.vy=0;
  if(pk.last&&pk.last.team===p.team&&pk.last!==p)p.from=pk.last;else if(!pk.last||pk.last.team!==p.team)p.from=null;
  if(pass_){p.recvAt=GM.t;if(p.in.bHeld&&GM.phase==='live'){p.aimZ=aimZ(p);if(p.human){const lead=GM.t-(p.bhT||GM.t),g=lead<=.3?'PERFECT':lead<=.65?'GOOD':'EARLY';p.otG=g;
-   if(g==='PERFECT'){p.acc=1;shoot(p,.97,true);pk.perf=1}else shoot(p,g==='GOOD'?.72:.5,true);otPop(p,g)}else shoot(p,.72,true)}}}
+   if(g==='PERFECT'){p.acc=1;shoot(p,.97,true);pk.perf=1}else shoot(p,g==='GOOD'?.72:.5,true);otPop(p,g)}else shoot(p,.72,true)}
+  else if(!p.human&&p.ai&&GM.phase==='live'&&!GM.dr&&!GM.so)aiOneTimer(p)}}
 /* NHL 25's skill one-timer: the ring closes on you as the pass comes; be on it as it lands */
 function otPop(p,g){p.otShow=.9;pop(g,p.x,15,p.z,g==='PERFECT'?'#ffd94d':g==='GOOD'?'#58d078':'#e88020');if(g==='PERFECT'){fxs('ooh');GM.shake=Math.max(GM.shake,.12)}}
 function goal(team){if(GM.dr){drillGoal(team);return}if(VEN===VENUE.pond)fireworks(GM.cfg.mode==='hub'?3:2);if(GM.cfg.mode==='hub'||GM.cfg.mode==='fs'){const pk=GM.puck;GM.cheer=1.5;fxs('horn');call('GOAL!','','#58d078',1);if(GM.cfg.mode==='fs'){life('fsGoals')}
@@ -320,7 +321,8 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(A.t<=0){A.t=.3-.17*ai+rnd(0,.08);A.turbo=false;
   const gx=d*GX,dg=hyp(gx-p.x,p.z),ms=mates(p),opp=GM.P.filter(q=>q.team!==p.team&&q.box<=0&&q.st!=='down');
   const near=(o,L)=>{let b=null,bd=1e9;for(const q of L){const dd=dist(o,q);if(dd<bd){bd=dd;b=q}}return[b,bd]};
-  if(own===p){const[no,nd]=near(p,opp);aiLax(p,I);if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
+  if(own===p&&aiGiveGo(p,A,I,opp,d,gx,ai,near)){}
+  else if(own===p){const[no,nd]=near(p,opp);aiLax(p,I);if(p.lax>0){A.tx=d*(GX-16);A.tz=clamp(p.z*.4,-10,10);A.turbo=false}
    const ahead=opp.some(q=>(q.x-p.x)*d>0&&(q.x-p.x)*d<46&&Math.abs(q.z-p.z)<11);
    if(p.lax>0){}else if(GM.t-p.mvT<.45&&dg<80&&(gx-p.x)*d>8&&Math.random()<.7*ai){p.aimZ=aimZ(p);I.wrist=true}else if(p.juice>=100&&dg<115&&(gx-p.x)*d>10){I.sup=true}
    else if(dg<100&&(gx-p.x)*d>12&&A.shootT<=0&&Math.random()<(dg<58?.85:nd<16?.55:.22)*(.5+.5*ai)){const r=Math.random(),far=dg>70;
@@ -328,15 +330,18 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
     else if(far&&nd>20&&r<.45){A.sk=2;A.shootT=rnd(.5,.75);I.bHeld=true;p.autoAim=true}  /* time and room: load up the slapper */
     else{A.sk=r<.75?1:0;A.shootT=rnd(.12,.5)*(dg<50?.6:1);I.bHeld=true;p.autoAim=true}}
    else{const caller=ms.find(m=>GM.t-m.callT<.9);let open=null;
+
     if(caller)open=caller;else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0);if(md>17&&sc>bs+18){bs=sc;open=m}}}
     if(open&&(caller||Math.random()<.35+.5*ai)){p.passTo=open;I.a=true}
     else if(no&&nd<20&&(no.x-p.x)*d>-2&&(p.cdD<=0||p.cdM<=0)&&Math.random()<.65*ai){if(!aiMove(p,I,no)){const f=fwd(p),sd=sgn((no.x-p.x)*f[1]-(no.z-p.z)*f[0])||1;if(p.attr.hnd>55&&Math.random()<.4){I.cut=-sd;I.cutK=Math.random()<.18?'pull':'cut'}else if(p.cdD<=0)I.sp=true}}
     let tz=clamp(p.z+(no&&nd<30?sgn(p.z-no.z||A.lat)*24:0),-RZ+16,RZ-16);if(dg<110)tz=clamp(tz*.5,-26,26);
     A.tx=d*(GX-30);A.tz=tz;if((gx-p.x)*d<24){A.tx=d*(GX-60);A.tz=sgn(p.z||1)*8}A.turbo=!ahead&&p.stam>35&&dg>70}}
   else if(own&&own.team===p.team){ /* support */
-   if(pk.to===p){A.tx=pk.x+pk.vx*.3;A.tz=pk.z+pk.vz*.3}
+   if(pk.to===p){A.tx=pk.x+pk.vx*.3;A.tz=pk.z+pk.vz*.3;}
    else{const r=p.slot,c=own;if(r===2&&GM.md.size>1){A.tx=c.x-d*55;A.tz=c.z*.35}else if(r===1||own.slot===0&&r===0){A.tx=clamp(c.x+d*42,-GX+26,GX-26);A.tz=-sgn(c.z||A.lat)*(c.x*d>40?17:34)}else{A.tx=d*(GX-36);A.tz=sgn(c.z||A.lat)*-15}
-    A.turbo=dist(p,{x:A.tx,z:A.tz})>60&&p.stam>50;playAI(p,A,c,d)}}
+    A.turbo=dist(p,{x:A.tx,z:A.tz})>60&&p.stam>50;playAI(p,A,c,d);
+    /* open in a good spot: shout for it, so the carrier (you) knows. It also makes PASS pick me */
+    {const[,od]=near(p,opp),lane=laneClear(c,p,opp);if(c.human&&od>20&&lane&&dg<90&&(gx-p.x)*d>6&&GM.t-(p.callT||-9)>2.6&&Math.random()<.5){p.callT=GM.t;sayP(p,pick(['HEY!','YEAH YEAH!','HERE!','TAPE!','I\'M OPEN!']))}}}}
   else if(own){ /* they have it */
    const mine=GM.P.filter(q=>q.team===p.team&&q.box<=0&&q.st!=='down').sort((a,b)=>dist(a,own)-dist(b,own));
    if(mine[0]===p||(mine[1]===p&&mine[0].human)){A.tx=own.x+own.vx*.22;A.tz=own.z+own.vz*.22;const dd=dist(p,own);A.turbo=dd>30&&p.stam>30;
@@ -352,6 +357,15 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(own!==p)p.autoAim=false;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
  I.turbo=A.turbo&&!p.lock;if(own===p&&p.lax<=0)aiHands(p,dt,ai)}
+/* give-and-go: you gave it to me and you're breaking for the net with room. It goes straight back */
+function aiGiveGo(p,A,I,opp,d,gx,ai,near){if(p.rcvT!==A.ggR){A.ggR=p.rcvT;A.gg=0}const g=p.from,t=GM.t-(p.rcvT||-9);
+ if(A.gg||!g||!g.human||g.team!==p.team||g.box>0||t<.3||t>2.6)return false;const[,gd]=near(g,opp),adv=(g.x-p.x)*d;
+ const dG=hyp(gx-g.x,g.z),dP=hyp(gx-p.x,p.z);if(gd>15&&(dG<dP-6||dG<dP+20&&g.vx*d>30&&dP>45)&&dG<105&&laneClear(p,g,opp)&&Math.random()<.6+.35*ai){A.gg=1;pass(p,g);if(Math.random()<.5)sayP(p,pick(['GO!','GIVE AND GO!','BACK TO YOU!']));return true}return false}
+/* a computer skater taking your pass in shooting range with nobody on him one-times it: better shooters more often */
+function aiOneTimer(p){const d=tdir(p.team),gx=d*GX,dg=hyp(gx-p.x,p.z);if(dg>85||(gx-p.x)*d<8||Math.abs(p.z)>34)return;let od=1e9;for(const q of GM.P)if(q.team!==p.team&&q.box<=0)od=Math.min(od,dist(p,q));
+ const ai=p.team===0&&!GM.cfg.vs?Math.max(GM.ai,.7):GM.ai;if(od<9||Math.random()>(.3+.4*ai)*(.6+p.attr.sht*.006))return;p.aimZ=aimZ(p);shoot(p,.72,true)}
+/* is the line from a to b free of the other side's sticks? */
+function laneClear(a,b,opp){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1;for(const q of opp){const t=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/L,0,1),ex=a.x+dx*t-q.x,ez=a.z+dz*t-q.z;if(t>.08&&t<.95&&ex*ex+ez*ez<81)return false}return true}
 /* the computer's hands: the puck rides away from the nearest stick, and good hands dangle when one closes in */
 function aiHands(p,dt,ai){const A=p.ai;let no=null,nd=1e9;for(const q of GM.P)if(q.team!==p.team&&q.box<=0&&q.st!=='down'){const dd=dist(p,q);if(dd<nd){nd=dd;no=q}}
  const f=fwd(p),hk=p.attr.hnd/100*(.45+.55*ai);let t=Math.sin(GM.t*2.3+p.id)*.35;
