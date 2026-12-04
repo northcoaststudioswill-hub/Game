@@ -353,6 +353,10 @@ export class Animator {
     this.rootAdvance = rootAdvance;
     this.lastRecord = A;
     B.root.updateMatrixWorld(true);
+    this._floorClamp();
+    ch.group.updateMatrixWorld(true);
+    updateProxies(ch);
+    ch.pushout?.update();
   }
 
   /** Persona and condition: posture, breathing, tremble, damage. Degrees, applied multiplicatively. */
@@ -406,6 +410,14 @@ export class Animator {
   }
 
   /** Sole contact points of a foot in world space. */
+  /** Hard floor: whatever the blend between standing, seated and lying, no sole goes below ground. */
+  _floorClamp() {
+    const B = this.char.rig.bones;
+    let under = 0;
+    for (const sd of ['L', 'R']) for (const p of this._sole(sd)) under = Math.max(under, this.env.ground(p.x, p.z).y - p.y);
+    if (under > 0) { B.hips.position.y += under; this.shift += under; B.root.updateMatrixWorld(true); }
+  }
+
   _sole(side, out = []) {
     const ch = this.char, M = ch.M, f = ch.rig.bones['foot_' + side];
     const heel = new THREE.Vector3(0, -M.ankleH, -M.heel * 0.7).applyMatrix4(f.matrixWorld);
@@ -454,6 +466,7 @@ export class Animator {
     else this.shift = target;
     B.hips.position.y += this.shift;
     B.root.updateMatrixWorld(true);
+    this._floorClamp();
     if (this.ik && lie < 0.99) this._footIK(A, P, fw, 1 - lie, false);
   }
 
@@ -584,6 +597,7 @@ export class Animator {
     this.update(0);
     // let secondary motion (skirts) settle at this frame
     for (let i = 0; i < settle; i++) this.skirt.update(1 / 30);
+    if (settle) { this.char.group.updateMatrixWorld(true); updateProxies(this.char); this.char.pushout?.update(); }
   }
 }
 

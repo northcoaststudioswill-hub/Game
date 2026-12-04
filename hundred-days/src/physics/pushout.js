@@ -1,0 +1,146 @@
+/**
+ * Garment pushout: the last line of the anti-clipping stack.
+ * Limb garments (sleeves, trouser legs) are also kept outside the four torso capsules.
+ *
+ * After skinning, every garment vertex is pushed out of the ten limb capsules
+ * (upper arm, forearm, hand, thigh, shin per side), so a coat dents around an
+ * arm pressed against it, and a skirt wraps over a thigh instead of the thigh
+ * breaking through. Runs in the vertex shader (cost: 16 capsule tests per
+ * garment vertex), with an identical CPU version the validator uses, so the
+ * numbers measure what is actually drawn.
+ *
+ * Per-vertex mask (attribute `pushMask`, 16 bits): a vertex ignores
+ *   - capsules of its own limb (a sleeve hugs its own arm by design), and
+ *   - capsules it already sits inside at bind time (fitted overlaps such as the
+ *     trouser seat around the top of the thigh), which would otherwise balloon.
+ */
+import * as THREE from 'three';
+
+export const PUSH_CAPS = ['upperArm_L', 'foreArm_L', 'hand_L', 'upperArm_R', 'foreArm_R', 'hand_R', 'thigh_L', 'shin_L', 'thigh_R', 'shin_R', 'pelvis', 'waist', 'chest', 'ribs', 'foot_L', 'foot_R'];
+const N = PUSH_CAPS.length;
+const TORSO = 0b11110000000000;
+// limb garments (sleeves, trouser legs) are also kept outside the torso; torso garments and skirts are not
+const GROUP_BITS = { armL: 0b111, armR: 0b111000, legL: 0b11000000 | (1 << 14), legR: 0b1100000000 | (1 << 15), torso: TORSO, skirt: TORSO };
+const MARGIN = 0.003;
+
+export function ownGroup(boneName) {
+  if (/_L$/.test(boneName)) return /Arm|hand|clav|f\d|t\d/.test(boneName) ? 'armL' : 'legL';
+  if (/_R$/.test(boneName)) return /Arm|hand|clav|f\d|t\d/.test(boneName) ? 'armR' : 'legR';
+  if (/^sk/.test(boneName)) return 'skirt';
+  return 'torso';
+}
+
+const tmp = new THREE.Vector3(), ab = new THREE.Vector3(), cc = new THREE.Vector3();
+function pushPoint(v, a, b, R) {
+  ab.subVectors(b, a);
+  const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / Math.max(1e-10, ab.lengthSq())));
+  cc.copy(a).addScaledVector(ab, t);
+  const l = v.distanceTo(cc);
+  if (l < R && l > 1e-6) v.sub(cc).multiplyScalar(R / l).add(cc);
+}
+
+/**
+ * Per-vertex data at bind time (bones in bind pose):
+ *   pushMask: capsules this vertex ignores (its own limb; torso capsules for torso cloth)
+ *   pushRest: (capsule index, rest distance) for the one capsule it already sits inside at
+ *             rest (fitted overlaps such as the coat flank beside the upper arm). For that
+ *             capsule the vertex is only pushed back to its rest distance, never further.
+ *             Other rest overlaps are masked.
+ */
+export function buildPushMasks(char, geo) {
+  const caps = PUSH_CAPS.map((n) => char.proxies.find((p) => p.name === n));
+  const ends = caps.map((p) => {
+    const m = char.rig.bones[p.bone].matrixWorld;
+    return [p.a.clone().applyMatrix4(m), p.b.clone().applyMatrix4(m), p];
+  });
+  const pos = geo.attributes.position, si = geo.attributes.skinIndex;
+  const mask = new Float32Array(pos.count), rest = new Float32Array(pos.count * 2).fill(-1);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    let m = GROUP_BITS[ownGroup(char.rig.list[si.getX(i)].name)];
+    v.fromBufferAttribute(pos, i);
+    let deepest = -1, deepD = Infinity;
+    ends.forEach(([a, b, p], k) => {
+      if ((m >> k) & 1) return;
+      ab.subVectors(b, a);
+      const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / ab.lengthSq()));
+      const d = v.distanceTo(cc.copy(a).addScaledVector(ab, t));
+      if (d < p.r + p.cloth + MARGIN) {
+        if (d < deepD) { if (deepest >= 0) m |= 1 << deepest; deepest = k; deepD = d; }
+        else m |= 1 << k;
+      }
+    });
+    mask[i] = m;
+    if (deepest >= 0) { rest[i * 2] = deepest; rest[i * 2 + 1] = deepD; }
+  }
+  geo.setAttribute('pushMask', new THREE.BufferAttribute(mask, 1));
+  geo.setAttribute('pushRest', new THREE.BufferAttribute(rest, 2));
+}
+
+/** Make a per-character garment material that runs the pushout after skinning. */
+export function pushoutMaterial(base, uniforms) {
+  const m = base.clone();
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float pushMask;
+attribute vec2 pushRest;
+uniform vec3 uCapA[${N}];
+uniform vec3 uCapB[${N}];
+uniform float uCapR[${N}];`)
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+{
+  int pm = int(pushMask + 0.5);
+  int ri = int(pushRest.x + 0.5);
+  for (int i = 0; i < ${N}; i++) {
+    if (((pm >> i) & 1) == 1) continue;
+    float R = (pushRest.x >= 0.0 && i == ri) ? min(uCapR[i], pushRest.y) : uCapR[i];
+    vec3 a = uCapA[i];
+    vec3 ab = uCapB[i] - a;
+    float t = clamp(dot(transformed - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
+    vec3 c = a + ab * t;
+    vec3 d = transformed - c;
+    float l = length(d);
+    if (l < R && l > 1e-6) transformed = c + d * (R / l);
+  }
+}`);
+  };
+  m.customProgramCacheKey = () => 'garment-pushout';
+  return m;
+}
+
+/** Per-character uniform block, refreshed each frame from the posed proxies (group-local space). */
+export class Pushout {
+  constructor(char) {
+    this.char = char;
+    this.uniforms = {
+      uCapA: { value: PUSH_CAPS.map(() => new THREE.Vector3()) },
+      uCapB: { value: PUSH_CAPS.map(() => new THREE.Vector3()) },
+      uCapR: { value: PUSH_CAPS.map(() => 0) },
+    };
+    this.caps = PUSH_CAPS.map((n) => char.proxies.find((p) => p.name === n));
+    this.inv = new THREE.Matrix4();
+    this.enabled = true;
+  }
+  /** Call after the final pose (proxies' wa/wb up to date). */
+  update() {
+    const u = this.uniforms;
+    this.inv.copy(this.char.group.matrixWorld).invert();
+    this.caps.forEach((p, i) => {
+      u.uCapA.value[i].copy(p.wa).applyMatrix4(this.inv);
+      u.uCapB.value[i].copy(p.wb).applyMatrix4(this.inv);
+      u.uCapR.value[i] = this.enabled ? p.r + p.cloth + MARGIN : 0;
+    });
+  }
+  /** CPU mirror of the shader, in world space (validator). */
+  apply(v, mask, ri = -1, rd = 0) {
+    if (!this.enabled) return v;
+    this.caps.forEach((p, i) => {
+      if ((mask >> i) & 1) return;
+      const R = p.r + p.cloth + MARGIN;
+      pushPoint(v, p.wa, p.wb, ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : R);
+    });
+    return v;
+  }
+}

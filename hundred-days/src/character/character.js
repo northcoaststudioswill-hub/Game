@@ -6,6 +6,8 @@
  * represents lives in the simulation and pushes DNA/condition changes here.
  */
 import * as THREE from 'three';
+import { Pushout, buildPushMasks, pushoutMaterial } from '../physics/pushout.js';
+import { updateProxies } from '../physics/capsules.js';
 import { buildSkeleton, buildProxies } from './rig.js';
 import { PartBuilder, sphere, cyl, xf } from './geom.js';
 import { buildBody } from './body.js';
@@ -86,6 +88,18 @@ export class Character {
     this.proxies = buildProxies(M);
     for (const p of this.proxies) p.cloth = cloth.cloth[p.bone] || 0;
     this._measureTorsoCloth();
+
+    // garment pushout (GPU): per-vertex masks at bind time, per-character material clones
+    this.pushout = new Pushout(this);
+    const pmats = {};
+    for (const m of meshes) {
+      if (!m.name.startsWith('garment')) continue;
+      buildPushMasks(this, m.geometry);
+      m.material = pmats[m.name] ||= pushoutMaterial(m.material, this.pushout.uniforms);
+    }
+    this._pushMats = Object.values(pmats);
+    updateProxies(this);
+    this.pushout.update();
     this.clothThickness = cloth.cloth;
     this.skirt = cloth.skirt ? this._skirtColumns(cloth.skirt) : null;
 
@@ -199,6 +213,7 @@ export class Character {
     this.faceMaterial?.dispose();
     this.eyeMaterial?.dispose();
     this.coreMat?.dispose();
+    for (const m of this._pushMats || []) m.dispose();
     this.rig.skeleton.dispose();
     while (this.group.children.length) this.group.remove(this.group.children[0]);
     this.meshes = null;

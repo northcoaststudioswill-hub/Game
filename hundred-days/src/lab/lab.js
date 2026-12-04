@@ -110,6 +110,7 @@ function applyAnimFlags(a) {
   a.anim.ik = f.ik ?? true;
   a.anim.secondaryOn = f.secondary ?? true;
   a.anim.faceOverride = S.face || null;
+  if (a.char.pushout) a.char.pushout.enabled = f.pushout ?? true;
 }
 
 function envFor(actor, station) {
@@ -417,6 +418,7 @@ function tick() {
     if (S.playing) S.B.anim.update(dt);
     S.B.props.sync(S.B.anim.props);
     separate(S.A, S.B);
+    for (const x of [S.A, S.B]) { x.char.group.updateMatrixWorld(true); updateProxies(x.char); x.char.pushout.update(); }
   }
   if (S.crowd.length) updateCrowd(dt);
   S.animMs = S.animMs * 0.9 + (performance.now() - t0) * 0.1;
@@ -626,6 +628,7 @@ function renderPanel() {
         check('Overlapping action (distal lag)', S.flags?.overlap ?? true, (v) => { (S.flags ||= {}).overlap = v; applyAnimFlags(S.A); }),
         check('Collision correction', S.flags?.correct ?? true, (v) => { (S.flags ||= {}).correct = v; applyAnimFlags(S.A); }),
         check('Foot and hand IK', S.flags?.ik ?? true, (v) => { (S.flags ||= {}).ik = v; applyAnimFlags(S.A); }),
+        check('Garment pushout (cloth yields to limbs)', S.flags?.pushout ?? true, (v) => { (S.flags ||= {}).pushout = v; applyAnimFlags(S.A); }),
         check('Skirt and coat-tail dynamics', S.flags?.secondary ?? true, (v) => { (S.flags ||= {}).secondary = v; applyAnimFlags(S.A); })),
       section('Transition tester',
         el('div', { class: 'two' },

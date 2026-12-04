@@ -75,10 +75,12 @@ function garmentCheck(char, stride = 3) {
   char.meshes.forEach((mesh, mi) => {
     const rd = R.meshes[mi];
     if (!rd) return;
+    const mask = char.pushout && mesh.geometry.attributes.pushMask;
     const n = rd.own.length;
     for (let k = 0; k < n; k++) {
       mesh.getVertexPosition(k * stride, v);
       v.applyMatrix4(mesh.matrixWorld);
+      if (mask) { const pr = mesh.geometry.attributes.pushRest; char.pushout.apply(v, mask.getX(k * stride), pr.getX(k * stride), pr.getY(k * stride)); }
       const own = rd.own[k];
       for (let j = 0; j < NP; j++) {
         const p = char.proxies[j];

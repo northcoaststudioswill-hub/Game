@@ -263,7 +263,7 @@ export const CLIPS = {
   },
   exchange: {
     kind: 'daily', dur: 2.6, keys: [
-      K(0, { prop: { R: 'parcel' } }),
+      K(0, { prop: { R: 'parcel' }, 'upperArm_R': [-16, 0, -12], 'foreArm_R': [-58, 0, 0], hR: 'grip' }),
       K(0.7, { prop: { R: 'parcel' }, ik: { R: 'partner' }, spine1: [8, 0, 0], 'upperArm_R': [-58, 0, -10], 'foreArm_R': [-30, -70, 0], hR: 'grip', head: [10, 0, 0], face: 'content' }),
       K(1.4, { prop: { R: null }, ik: { R: 'partner' }, spine1: [8, 0, 0], 'upperArm_R': [-58, 0, -10], 'foreArm_R': [-30, -70, 0], hR: 'open', head: [8, 0, 0], face: 'joy' }),
       K(2.6, { prop: { R: null }, face: 'content' }),
