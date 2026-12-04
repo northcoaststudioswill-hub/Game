@@ -17,7 +17,7 @@ function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
  cutsReset();for(const k in SPV)delete SPV[k];GM={cfg,md,tier:T,ruckus:!!md.ruckus,to:md.to,P:[],G:[],score:[0,0],phase:'intro',pt:0,t:0,ev:[],evn:0,pw:[],pwT:6,streak:{id:-1,n:0},slow:0,shake:0,you:-1,
   puck:{x:0,z:0,y:0,vx:0,vz:0,vy:0,own:null,gown:null,last:null,lastTeam:-1,to:null,toT:0,hot:false,sup:false,low:false,onet:false,noPick:null,noT:0,tested:false,shooter:null,px:0,pz:0,trail:[]},
   so:cfg.mode==='so'?{n:0,goals:0,t:0,done:false}:null,dr:cfg.mode==='dr'?drillNew(cfg):null,playc:0,cam:{x:0,z:0,k:0,ldx:0,ldz:0,drv:0,hz:0,hq:null,init:0,fs:0,rear:0},gkq:[clamp(T.ai,.6,1),T.ai],over:null,goalT:0,net:cfg.net||null,ai:T.ai,cheer:0};
- let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);GM.P.push(p);if(sp.human==='local')GM.you=p.i});
+ let i=0;for(let t=0;t<2;t++)cfg.teams[t].forEach((sp,s)=>{const p=mkSkater(i++,t,sp,s);GM.P.push(p);if(sp.human==='local')GM.you=p.i});GM.me=GM.you;
  for(let t=0;t<2;t++)GM.G.push(cfg.goalies[t]?mkGoalie(t,CHX[cfg.goalies[t]]||CHX.merv):null);
  if(cfg.lad!==undefined)GM.ai=clamp(.4+cfg.lad*.11,.3,1.05),GM.gkq=[.9,clamp(.6+cfg.lad*.07,.5,1)];
  useVenue(T.id);ANIM.clear();faceoffSpots(true);
@@ -84,7 +84,9 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
     if(I.sup&&p.human&&canScrap(p)){GM.fq={a:p.i,b:p.hitBy.i,t:GM.t+.05};I.sup=false;I.bDown=false;call('DROPS THE GLOVES',p.name+' WANTS '+p.hitBy.name,'#e84a5f')}
     if(I.bDown&&p.cdP<=0&&p.st==='skate'){p.st='poke';p.t=0;p.cdP=.55;p.pk=false}
     else if(I.sp&&p.cdC<=0&&p.st==='skate'&&p.stam>10){if(I.ckx||I.ckz)p.yaw=Math.atan2(I.ckx,I.ckz);p.st='check';p.t=0;p.cdC=1.15;p.stam-=13;p.hitDone=false;fxs2('stop')}
-    else if(I.a){p.callT=GM.t;if(pk.own&&pk.own.team===p.team&&p.sayT<=0){sayP(p,'HEY!')}}}}
+    else if(I.a&&GM.swT===GM.t){}
+    else if(I.a){if(p.human==='local'&&lineOn()&&!(pk.own&&pk.own.team===p.team)){let b=null,bd=1e9;for(const q of GM.P)if(q.team===p.team&&q!==p&&q.box<=0&&q.st!=='down'){const d=hyp(q.x-pk.x,q.z-pk.z);if(d<bd){bd=d;b=q}}if(b)switchTo(b)}
+     else{p.callT=GM.t;if(pk.own&&pk.own.team===p.team&&p.sayT<=0){sayP(p,'HEY!')}}}}}
   if(p.st==='poke'&&!p.pk&&p.t>.07){p.pk=true;doPoke(p)}
   if(p.st==='check'&&!p.hitDone)doCheck(p)}
  p.x+=p.vx*dt;p.z+=p.vz*dt;if(has)p.hadT=GM.t;
@@ -364,6 +366,19 @@ function aiGiveGo(p,A,I,opp,d,gx,ai,near){if(p.rcvT!==A.ggR){A.ggR=p.rcvT;A.gg=0
 /* a computer skater taking your pass in shooting range with nobody on him one-times it: better shooters more often */
 function aiOneTimer(p){const d=tdir(p.team),gx=d*GX,dg=hyp(gx-p.x,p.z);if(dg>85||(gx-p.x)*d<8||Math.abs(p.z)>34)return;let od=1e9;for(const q of GM.P)if(q.team!==p.team&&q.box<=0)od=Math.min(od,dist(p,q));
  const ai=p.team===0&&!GM.cfg.vs?Math.max(GM.ai,.7):GM.ai;if(od<9||Math.random()>(.3+.4*ai)*(.6+p.attr.sht*.006))return;p.aimZ=aimZ(p);shoot(p,.72,true)}
+/* LINE CONTROL (Options): you're the whole line, NHL '94 style. You take over whoever gets your pass, and on defense
+   whoever is nearest the puck. YOUR PLAYER (the default) keeps you on your own skater all game */
+const lineOn=()=>{const G=GM;return S.set.line===1&&G&&!G.net&&!G.dr&&!G.so&&G.cfg.mode!=='hub'&&G.cfg.mode!=='fs'&&G.you>=0&&G.md.size>1};
+function switchTo(q,why){const G=GM,y=G.P[G.you];if(!y||!q||q===y||q.team!==y.team||q.box>0||q.human)return false;
+ y.human=null;y.ai.t=0;y.ai.shootT=0;y.passTo=null;y.in.bHeld=false;q.human='local';G.you=q.i;q.ai.shootT=0;q.in.bHeld=false;q.mvName='▼';q.mvShowT=.5;G.swT=G.t;RSG.w=0;RSG.path.length=0;return true}
+function lineStep(){const G=GM;if(!lineOn()||G.phase!=='live')return;const y=G.P[G.you],pk=G.puck;if(!y)return;
+ /* the pass landed on a linemate: he's you now */
+ if(pk.own&&pk.own.team===y.team&&pk.own!==y&&!pk.own.goalie){switchTo(pk.own);return}
+ /* and the moment it leaves your stick for him: you're on the receiving end, ring and all */
+ if(!pk.own&&pk.to&&pk.to.team===y.team&&pk.to!==y&&pk.last===y){switchTo(pk.to);return}
+ /* they have it, or nobody does: take the man nearest the puck, with a bit of stickiness so it doesn't flicker */
+ if((!pk.own||pk.own.team!==y.team)&&!(pk.to&&pk.to.team===y.team)&&G.t-(G.swT||-9)>.7){let b=null,bd=1e9;for(const q of G.P)if(q.team===y.team&&q.box<=0&&q.st!=='down'){const d=hyp(q.x-pk.x,q.z-pk.z);if(d<bd){bd=d;b=q}}
+  if(b&&b!==y&&hyp(y.x-pk.x,y.z-pk.z)>bd+28)switchTo(b)}}
 /* is the line from a to b free of the other side's sticks? */
 function laneClear(a,b,opp){const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1;for(const q of opp){const t=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/L,0,1),ex=a.x+dx*t-q.x,ez=a.z+dz*t-q.z;if(t>.08&&t<.95&&ex*ex+ez*ez<81)return false}return true}
 /* the computer's hands: the puck rides away from the nearest stick, and good hands dangle when one closes in */
@@ -390,6 +405,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.so&&G.phase==='live'){G.so.t-=dt;const y=G.P[0];if(G.so.t<=0||(!pk.own&&!pk.gown&&!pk.hot&&hyp(pk.vx,pk.vz)<25&&pk.noT<G.t)||(!pk.own&&!pk.gown&&(Math.abs(pk.x)>GX+2||pk.vx<-20&&pk.x<y.x-10))){fxs('whistle');soNext();return}}
  if(G.phase==='fight'){stepFight(dt);return}
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
+ lineStep();
  for(const p of G.P){if(p.human===null)aiStep(p,dt);else if(p.human==='local')localInput(p);else netInput(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
  const B=G.P.filter(p=>p.box<=0);for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz);if(l<8.2&&l>.01){

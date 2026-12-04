@@ -208,6 +208,7 @@ function boardMenu(){ensureDaily();openMenu({title:'THE BOARD',sub:()=>pct()+'% 
 function optionsMenu(){const CAMN=['FOLLOW YOU','TV (SIDE ON)','HIGH UP-ICE','CLOSE FOLLOW'];openMenu({title:'OPTIONS',rows:()=>[
  {t:'SOUND',r:String(S.set.sfx),adj:1,on:d=>{S.set.sfx=clamp(S.set.sfx+d,0,10);save()}},{t:'MUSIC',r:String(S.set.music),adj:1,on:d=>{S.set.music=clamp(S.set.music+d,0,10);save()}},
  {t:'CONTROLS',r:S.set.ctl===1?'BUTTONS':'TWO STICKS',adj:1,on:()=>{S.set.ctl=S.set.ctl===1?0:1;save()},d:S.set.ctl===1?'SHOOT, PASS and DEKE buttons.':'The right stick is your stick: flick up to shoot, pull back then push up for a slapper, side to side to deke, flick at somebody to hit them.'},
+ {t:'LINE CONTROL',r:S.set.line===1?'THE LINE':'YOUR PLAYER',adj:1,on:()=>{S.set.line=S.set.line===1?0:1;save()},d:S.set.line===1?"You're the whole line: you take over whoever gets your pass, and on defense whoever is nearest the puck. PASS without the puck, or tap a teammate, to switch. Your pay and records still follow your own skater.":'You play your own skater all game. Your linemates are the computer.'},
  {t:'CAMERA',r:CAMN[S.set.cam],adj:1,on:d=>{S.set.cam=(S.set.cam+d+4)%4;save()},d:'FOLLOW YOU: behind your skater, looking up the ice at their net. CLOSE FOLLOW: the same, pulled in tight to see the moves. TV and HIGH are the old ones.'},
  {t:'GRAPHICS',r:S.set.gfx===1?'RETRO 240':S.set.gfx===2?'SHARP':'NEXT-GEN',adj:1,on:()=>{S.set.gfx=S.set.gfx===0?2:S.set.gfx===2?1:0;RS=1;NG.lvl=2;layout();save()},d:'NEXT-GEN: real shadows, bloom, film grade and FXAA; it sheds them by itself on a slow phone. SHARP: full resolution, no post. RETRO 240: the old console look.'},{t:'ICE REFLECTIONS',r:S.set.refl!==0?'ON':'OFF',adj:1,on:()=>{S.set.refl=S.set.refl!==0?0:1;save()}},
  {t:'SCREEN SHAKE',r:S.set.shake?'ON':'OFF',adj:1,on:()=>{S.set.shake^=1;save()}},{t:'GOAL REPLAYS',r:S.set.rp!==0?'ON':'OFF',adj:1,on:()=>{S.set.rp=S.set.rp!==0?0:1;save()},d:'After a goal, the last few seconds again, slow. Tap to skip. Not online.'},{t:'HAL OUT LOUD',r:S.set.voice?'ON':'OFF',adj:1,on:()=>{S.set.voice^=1;save()},d:"The booth, in your device's own voice."},
@@ -247,6 +248,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  /* passing: a chevron over who PASS goes to; tap any teammate to pass straight to them (vision passing) */
  if(y&&pk.own===y&&G.phase==='live'&&!G.fight&&!y.land){const tg=passPick(y);for(const m of mates(y)){const h=26*SKS*(FM[m.ch.id]?FM[m.ch.id].s:1),q=project(m.x,h*.5,m.z);if(!q)continue;
    hit(q.x-26,q.y-40,52,64,()=>{const Y=GM&&GM.P[GM.you];if(Y&&GM.puck.own===Y)Y.passTo=m});if(m===tg)tag('▲',m.x,h+12,m.z,'#9ff5e8',1)}}
+ if(y&&pk.own!==y&&lineOn()&&G.phase==='live'&&!G.fight){for(const m of mates(y)){const h=26*SKS*(FM[m.ch.id]?FM[m.ch.id].s:1),q=project(m.x,h*.5,m.z);if(q)hit(q.x-26,q.y-40,52,64,()=>switchTo(m))}}
  /* a pass on its way to you: the ring closes as it comes. Be on the shot as it shrinks to nothing */
  if(y&&pk.to===y&&!pk.own&&pk.last&&pk.last.team===y.team&&G.phase==='live'){const sp=hyp(pk.vx,pk.vz)||1,tta=hyp(pk.x-y.x,pk.z-y.z)/sp,q=project(y.x,1,y.z);
    if(q&&tta<1.3){const rr=5+tta*46,ok=y.in.bHeld&&GM.t-(y.bhT||GM.t)<.3;hx.strokeStyle=tta<.4?(ok?'#ffd94d':'#9ff5e8'):'rgba(232,228,245,.75)';hx.lineWidth=2;hx.beginPath();hx.arc(q.x,q.y,rr,0,6.283);hx.stroke();hx.lineWidth=1}}
@@ -279,7 +281,7 @@ function pauseMenu(){const on=!!GM.net;openMenu({title:on?'MENU (THE GAME GOES O
 function rivalLine(G,y,win,L){const r=rivOf(y);if(!r)return;S.rv=S.rv||{};const k=r.ch.id,s=S.rv[k]=S.rv[k]||[0,0];s[win?0:1]++;if(win)life('rivW');
  const pl=(n,w)=>n+' '+w+(n>1?'S':''),extra=(y.stats.rg?' · '+pl(y.stats.rg,'GOAL')+' ON '+r.name:'')+(y.stats.rh?' · '+pl(y.stats.rh,'HIT')+' ON '+r.name:'');
  L.push(['RIVALRY vs '+r.name+': '+s[0]+'-'+s[1]+extra,win?'BRAGGING RIGHTS':r.name+' WON\'T SHUT UP',win?'#f878a8':'#a8a0c0'])}
-function matchDone(){const G=GM,y=G.P[G.you];if(!y){enterHub();return}const st=y.stats,cfg=G.cfg,md=G.md,T=G.tier,L=[];let hc=0,rep=0,title='';
+function matchDone(){const G=GM,y=G.P[G.me>=0&&G.me!==undefined?G.me:G.you];if(!y){enterHub();return}const st=y.stats,cfg=G.cfg,md=G.md,T=G.tier,L=[];let hc=0,rep=0,title='';
  const oldRank=rankOf(S.rep);
  const EV=dayEv();if(G.dr){const r=drillResult(G,L);hc=r.hc;rep=r.rep;title=r.title}else if(G.so){hc=G.so.goals*20*(EV.so||1);rep=G.so.goals*3;{const m=G.so.goals>=5?['GOLD',150]:G.so.goals>=4?['SILVER',75]:G.so.goals>=3?['BRONZE',30]:null;if(m){hc+=m[1];L.push([m[0]+' MEDAL','+'+m[1],'#ffd94d']);lifeMax('soMedal',m[1])}}life('soGoals',G.so.goals);lifeMax('soBest',G.so.goals);if(G.so.goals>S.soBest)S.soBest=G.so.goals;title=G.so.goals+' FOR 5';L.unshift(['GOALS',G.so.goals+' x '+20*(EV.so||1)+' HC'])}
  else{const win=G.over.win===y.team,ms=G.score[y.team],ts=G.score[1-y.team];title=(win?'YOU WIN  ':'YOU LOSE  ')+ms+' - '+ts;

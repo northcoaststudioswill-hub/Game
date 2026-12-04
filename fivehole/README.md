@@ -8,6 +8,25 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.24.0 — LINE CONTROL: play the whole line
+
+Options → **LINE CONTROL**. **YOUR PLAYER** is the default and plays exactly as before: you're your own skater all game.
+**THE LINE** is NHL '94-style control, built for 3-on-3 where you'd otherwise be stuck out of the play:
+- **You go with the puck.** The moment your pass leaves the stick you're on the receiving end, so you take the one-timer
+  ring yourself. A linemate who picks up a loose puck becomes you.
+- **On defense you're the man nearest the puck.** It's sticky (it waits until another linemate is clearly closer, and never
+  flips more than once in 0.7 s), so it doesn't flicker. In a minute of hands-off play control changed 7 times.
+- **Switch by hand:** press PASS without the puck to jump to whoever is nearest it, or tap a teammate on the picture.
+- The ▼ YOU marker and the camera follow whoever you're on, with a quick ▼ over the new man when you switch.
+- **Pay and records follow your own skater:** his goals, assists and hits, whoever was steering him at the time. The box
+  score still marks him with ▸.
+- Not used in online games, drills, the shootout, Stick School, free skate or one-on-one.
+
+**Found and fixed while testing:** a single PASS press could switch twice in the same instant (to the nearest man, then
+straight back), because the newly controlled skater read the same press. A switch now uses up the press.
+
+**Not tested:** how it feels to play a whole game on THE LINE with real thumbs.
+
 ## v0.23.0 — linemates who play with you
 
 The computer skaters on your line now do the things a good linemate does.
