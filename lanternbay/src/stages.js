@@ -129,5 +129,5 @@ function stageDyn(id,s,K2){const gy=K2.gy,t=time;
  else if(id==='vault'){for(let i=0;i<14;i++){const a=i*2.1,r=70+((i*41)%160),u=(t*.5+i*.31)%1;sprite(Math.cos(a)*r,90-u*100,Math.sin(a)*r,2.4,[.8,.95,1],.7*(1-u),true)}}
  else if(id==='core'){}
 }
-function drawStage(id,camA){const S=buildStage(id),s=STX[id],K2=S.K;draw(S.deco);S.sec.forEach((m,i)=>{if(m&&!(camA!==undefined&&Math.abs(wrapA(i/8*6.2832-camA))<1.2))draw(m)});draw(S.floor,{tex:S.tex,c:K2.fc});stageDyn(id,s,K2);stageLife(id,s,K2,camA)}
+function drawStage(id,camA){const S=buildStage(id),s=STX[id],K2=S.K;draw(S.deco);S.sec.forEach((m,i)=>{if(!m)return;const a=camA===undefined?1:clamp((Math.abs(wrapA(i/8*6.2832-camA))-.95)/.4,0,1);if(a>=1)draw(m);else if(a>.02)drawT(m,{a})});draw(S.floor,{tex:S.tex,c:K2.fc});stageDyn(id,s,K2);stageLife(id,s,K2,camA);stageAir(id,s,K2)}
 function stageLight(id){const K2=SLOOK[id];setLight(K2.L[0],K2.L[1],K2.L[2]);setFog(K2.fog[0],K2.fog[1],K2.fog[2])}

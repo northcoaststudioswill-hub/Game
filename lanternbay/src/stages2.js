@@ -319,13 +319,13 @@ const DECOX={
   for(let i=0;i<5;i++){b.cyl(-s.hx-9.4,52+((i*3)%2),-70+i*8,1.2,2,5,6,'#f8d030','#fff0a0')}}};
 
 /* ---------------- the life in them ---------------- */
-function stageLife(id,s,K2,camA){const fn=LIFE[id];if(!fn)return;const f3=LIFE3[id];const gy=K2.gy,t=time;
- const hid=(x,z)=>camA!==undefined&&Math.hypot(x,z)>20&&Math.abs(wrapA(Math.atan2(x,z)-camA))<1.2;
+function stageLife(id,s,K2,camA){CROWD.length=0;const fn=LIFE[id];if(!fn)return;const f3=LIFE3[id];const gy=K2.gy,t=time;
+ const ed=RN.eye?Math.hypot(RN.eye[0],RN.eye[2])+12:1e9,fa=(x,z)=>{const d=Math.hypot(x,z);return camA===undefined||d<=20||d>ed?1:clamp((Math.abs(wrapA(Math.atan2(x,z)-camA))-.95)/.4,0,1)},hid=(x,z)=>fa(x,z)<.5;
  const busy=c=>(FT.on&&FT.f&&FT.f.some(f=>f.ch.id===c))||G.p.some(p=>p.ch&&p.ch.id===c&&(G.scr==='vs'||G.scr==='stage'));
  const H={s,gy,t,hid,
   sign(lines,bg,fg,x,y,z,w,h,yaw,add,tw,th){yaw=yaw||0;if(hid(x,z)||(RN.eye[0]-x)*Math.sin(yaw)+(RN.eye[2]-z)*Math.cos(yaw)<0)return;const k=id+'|'+[].concat(lines).join('|')+bg;drawSign(SIGN[k]||(SIGN[k]=signTex(lines,bg,fg,tw||256,th||64)),x,y,z,w,h,yaw||0,add)},
   /* somebody watching. Nobody watches a fight they are in. */
-  who(c,x,y,z,yaw,st,sc,tint,key){if(hid(x,z)||(!tint&&busy(c)))return;const ch=CHX[c]||XCH[c];if(!ch)return;drawFighter({id:'bg'+(key||c),ch,x,y,z,yaw:yaw||0,st:st||'idle',t:t%4,vis:1},{noshadow:true,scale:sc||1,c:tint})},
+  who(c,x,y,z,yaw,st,sc,tint,key){const va=fa(x,z);if(va<.03||(!tint&&busy(c)))return;const ch=CHX[c]||XCH[c];if(!ch)return;const w=crowdAct(c,x,y,z,yaw||0,st||'idle',tint,sc||1);drawFighter({id:'bg'+(key||c),ch,x,y,z,yaw:w[0],st:w[1],t:t%4,vis:va<1?.35+.65*va:1},{noshadow:true,scale:sc||1,c:tint})},
   ob(k,x,y,z,yaw,sc){if(hid(x,z))return;mPush();mT(x,y,z);mRY(yaw||0);mS(sc||1);draw(OBJ[k]);mPop()},
   cube(x,y,z,w,h,d,c,yaw,rz){if(hid(x,z))return;mPush();mT(x,y,z);mRY(yaw||0);if(rz)mRZ(rz);mS(w,h,d);draw(MESH.cube,{c:hex(c)});mPop()},
   ball(x,y,z,r,c,ry){if(hid(x,z))return;mPush();mT(x,y,z);mS(r,ry||r,r);draw(MESH.sph,{c:hex(c)});mPop()},
