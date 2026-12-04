@@ -36,6 +36,8 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 
 **New this round:** player two gets everything player one gets. Each half of a split screen has its own quest tracker, money and party. Press Y while the other player is talking to LISTEN IN. Walking through a door asks the other player first (A go together, B not yet). Both players find places and hear people. Also new: Y pings a spot for everyone, holding X catches you up to the other player, arrows at the edge of your half point to the others, and fights say whose turn it is. Tell me: is the door question welcome, or would you rather doors just take everyone?
 
+**Auto teammates.** OPTIONS > AUTO TEAMMATES: the game plays everyone but you, or everyone. AUTO THIS TURN on the move wheel; B takes a turn back. On the couch each player keeps their own lead. Does it play well enough to trust with your teammates?
+
 **Newer still: apart at the same time.** Two of you can talk to two different people at once. A fight only takes the players near it; anyone far off keeps exploring in a small window and can walk over and press A to JOIN THE FIGHT. At a door, B now means GO IN ALONE: you go inside on your own, and walking back out (or the others following you in) puts you together again. Tell me: is about 30 metres the right distance for being left out of a fight? Is the side window big enough to steer by?
 
 Start with two or more in the lobby, or have a second controller hold START mid-game. Walk apart: the screen should split, and join again when you meet. Each of you should be able to talk to people, open doors and start fights on your own. PAUSE > WHO PLAYS WHOM is where you divide the party between you: each of you claims members with your own cursor, and LB/RB swap between your own while walking. Things to tell me: does the split happen too early or too late? When one of you talks to somebody, that talk should play on their side only while the other keeps walking. Should a door take only the player who walked through it rather than the whole party?
@@ -63,13 +65,26 @@ Checked by script with a faked second controller: joining mid-game, the split an
 | All twelve chance scenes | Played by script |
 | Neighbour builder: every step, typed name, all four trades in a fight | Played by script |
 
+## Balance by auto-play (new)
+
+`tests/balance_sim.js` walks the story and plays every story fight 6 times with the new fight brain on every hero, from the same party, place and level. It also benches every hero in the fourth slot at the Bottie fight and the shades fight. These are numbers from a sensible auto-player, not from people.
+
+- **A bug it found, now fixed:** 39 moves had no target side set, so their attacks never landed. That covered NUDGE (everyone has it), DOOMSCROLL, GO VIRAL, every attack of the four regulars and the four neighbour trades, and the Mistake Bay regulars' own attacks when you fight them. All of them hit now, so Mistake Bay will be harder than before.
+- **On KEEPER the main story looks easy with sensible play.** Both Will's and Erin's runs won every story fight in all 6 tries, mostly in 2 to 3 rounds (the longest about 5), with no wilts and usually over 80% health left. The party reaches level 10 by the Burrows, about halfway through.
+- **Who carries the fights:** Will about 55 damage a turn and Louie about 45; Erin about 26 plus about 10 healing; Marcus about 27.
+- **Bench, the same three plus one:** nobody loses. The weakest picks by health left are Bottie at her own fight (wilts twice, 48% left), and the Roofer, Gas and Grok at the shades (64 to 69%). The Baker and the Beekeeper keep the party highest at the shades.
+- **Not covered:** Mistake Bay and the loose-end fights are not on the sweep's path, and these are KEEPER only.
+
+**Your call:** do you want the slop harder? Options: raise KEEPER foe health and damage, slow levelling so level 10 comes later, or leave KEEPER gentle and make SLOPCORE the real fight. I have not changed any numbers.
+
 ## Known rough edges
 
 Fixed since the first version of this sheet: the Lantern no longer gets crowded late in the game (people waiting there spread out round it); phone dialog text is larger; sign labels stay off the HUD; the fight tutorial names the right keys; each of the ten says plainly that they have a job when they throw in with you; the chance roll was verified with a mocked clock; the bible doc is up to date.
 
 Still open:
 
-- **Balance is by numbers, not by play.** The four regulars and the four neighbour trades were compared stat by stat against the main six and their supers and top moves were raised to match. An attempt to measure it by auto-playing fights was too slow and too noisy to use (the auto-player picks moves at random), so nobody has confirmed how they feel in a real fight.
+- **Balance is now measured by auto-play** (see above), but not by people.
+- **Old note: balance was by numbers, not by play.** The four regulars and the four neighbour trades were compared stat by stat against the main six and their supers and top moves were raised to match. An attempt to measure it by auto-playing fights was too slow and too noisy to use (the auto-player picks moves at random), so nobody has confirmed how they feel in a real fight.
 - **The Mistake Bay fight has not been played turn by turn** with tactics in mind.
 - **Play time is an estimate**, and has not been re-estimated with the newer content in.
 
