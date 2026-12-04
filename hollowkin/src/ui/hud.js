@@ -21,7 +21,7 @@ export class HUD {
       needs.appendChild(d); this.needEls[k] = d;
     }
     this.toastBox = $('toasts');
-    this.tipShown = new Set(JSON.parse(localStorage.getItem('hollowkin.tips') || '[]'));
+    this.tipShown = new Set(); try { JSON.parse(localStorage.getItem('hollowkin.tips') || '[]').forEach((t) => this.tipShown.add(t)); } catch (e) { /* storage unavailable */ }
     this.tipT = 0;
     this.bindButtons();
     this.lastCtx = '';
@@ -104,11 +104,11 @@ export class HUD {
   }
   tip(id, html, secs = 8) {
     if (this.tipShown.has(id)) return false;
-    this.tipShown.add(id); localStorage.setItem('hollowkin.tips', JSON.stringify([...this.tipShown]));
+    this.tipShown.add(id); try { localStorage.setItem('hollowkin.tips', JSON.stringify([...this.tipShown])); } catch (e) { /* storage unavailable */ }
     const el = $('tip'); el.innerHTML = html; el.classList.add('show'); this.tipT = secs;
     return true;
   }
-  resetTips() { this.tipShown.clear(); localStorage.removeItem('hollowkin.tips'); }
+  resetTips() { this.tipShown.clear(); try { localStorage.removeItem('hollowkin.tips'); } catch (e) { /* storage unavailable */ } }
   buildPicker(on, onPick) {
     const el = $('build-picker');
     el.classList.toggle('hidden', !on);

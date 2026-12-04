@@ -18,13 +18,13 @@ export function loadSettings() {
   const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true };
   try { return { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch (e) { return d; }
 }
-export function saveSettings(s) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
+export function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
 
 // ---------------------------------------------------------------- save slots
 export const Saves = {
   key: (slot) => 'hollowkin.save.' + slot,
   meta(slot) { try { return JSON.parse(localStorage.getItem(this.key(slot) + '.meta') || 'null'); } catch (e) { return null; } },
-  read(slot) { const s = localStorage.getItem(this.key(slot)); return s ? JSON.parse(s) : null; },
+  read(slot) { try { const s = localStorage.getItem(this.key(slot)); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   write(slot, sim) {
     const data = sim.serialize();
     const json = JSON.stringify(data);
@@ -32,9 +32,9 @@ export const Saves = {
       localStorage.setItem(this.key(slot), json);
       localStorage.setItem(this.key(slot) + '.meta', JSON.stringify({ name: sim.colonyName, t: sim.time, pop: sim.livingCount(), at: Date.now(), story: sim.storyteller.key, kb: Math.round(json.length / 1024) }));
       return { ok: true, kb: Math.round(json.length / 1024) };
-    } catch (e) { return { ok: false, why: 'Storage is full — export the save to a file instead.' }; }
+    } catch (e) { return { ok: false, why: 'Saving is unavailable here — use Copy save and keep the text somewhere safe.' }; }
   },
-  remove(slot) { localStorage.removeItem(this.key(slot)); localStorage.removeItem(this.key(slot) + '.meta'); },
+  remove(slot) { try { localStorage.removeItem(this.key(slot)); localStorage.removeItem(this.key(slot) + '.meta'); } catch (e) { /* storage unavailable */ } },
   latest() { let best = null; for (const s of SLOTS) { const m = this.meta(s); if (m && (!best || m.at > best.m.at)) best = { slot: s, m }; } return best; },
 };
 
@@ -95,22 +95,29 @@ export class Menu {
         <div>${this.g.inGame && slot !== 'auto' ? `<button data-save="${slot}">Save</button> ` : ''}${m ? `<button data-load="${slot}">Load</button> <button data-del="${slot}" title="Delete">✕</button>` : ''}</div></div>`;
     }).join('');
     const body = this.modal(this.g.inGame ? 'Save / Load' : 'Load', `${rows}
-      <div class="row-btns">${this.g.inGame ? '<button id="sv-export">Export to file</button>' : ''}<button id="sv-import">Import from file</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
+      <div class="row-btns">${this.g.inGame ? (window.self === window.top ? '<button id="sv-export">Export to file</button>' : '') + '<button id="sv-copy">Copy save</button>' : ''}<button id="sv-import">Import from file</button><button id="sv-paste">Paste save</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
+      <div id="sv-pastebox" class="hidden"><textarea id="sv-text" rows="4" style="width:100%;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid rgba(255,179,107,.3);border-radius:8px;font-size:12px" placeholder="Paste a copied save here"></textarea><div class="row-btns"><button id="sv-pasteload">Load pasted save</button></div></div>
+      <div id="sv-msg" style="color:var(--amber);font-size:12px"></div>
       <p style="color:var(--dim);font-size:12px">Saves record the terrain you changed, every kin with their memories and bonds, structures, designations, the chronicle and the storyteller's state. They live in this browser; export a file to keep one safe.</p>`);
     body.querySelectorAll('[data-save]').forEach((b) => { b.onclick = () => { const r = Saves.write(b.dataset.save, this.g.sim); this.g.hud.toast(r.ok ? `Saved (${r.kb} KB).` : r.why, r.ok ? 'discovery' : 'hardship', 3500); this.loadScreen(); }; });
     body.querySelectorAll('[data-load]').forEach((b) => { b.onclick = () => { this.closeModal(); this.g.loadSlot(b.dataset.load); }; });
-    body.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { if (confirm('Delete this save?')) { Saves.remove(b.dataset.del); this.loadScreen(); } }; });
+    body.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { if (b.dataset.sure) { Saves.remove(b.dataset.del); this.loadScreen(); } else { b.dataset.sure = 1; b.textContent = 'Delete?'; } }; });
     const ex = body.querySelector('#sv-export');
     if (ex) ex.onclick = () => {
       const blob = new Blob([JSON.stringify(this.g.sim.serialize())], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hollowkin-${this.g.sim.colonyName.replace(/\W+/g, '-')}-${Math.floor(this.g.sim.time)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
+    const msg = (t) => { body.querySelector('#sv-msg').textContent = t; };
+    const cp = body.querySelector('#sv-copy');
+    if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(this.g.sim.serialize())); msg('Save copied. Keep it in a note; paste it back with Paste save.'); } catch (e) { msg('Copying was refused by the browser.'); } };
+    body.querySelector('#sv-paste').onclick = () => body.querySelector('#sv-pastebox').classList.toggle('hidden');
+    body.querySelector('#sv-pasteload').onclick = () => { try { const data = JSON.parse(body.querySelector('#sv-text').value); if (!data.terrain) throw 0; this.closeModal(); this.g.loadData(data); } catch (e) { msg('That text is not a Hollowkin save.'); } };
     const file = body.querySelector('#sv-file');
     body.querySelector('#sv-import').onclick = () => file.click();
     file.onchange = async () => {
       const f = file.files[0]; if (!f) return;
-      try { const data = JSON.parse(await f.text()); this.closeModal(); this.g.loadData(data); } catch (e) { alert('That file is not a Hollowkin save.'); }
+      try { const data = JSON.parse(await f.text()); this.closeModal(); this.g.loadData(data); } catch (e) { msg('That file is not a Hollowkin save.'); }
     };
   }
   settings() {
