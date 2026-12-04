@@ -200,24 +200,60 @@ input[type=text]:focus, input[type=number]:focus, select:focus { outline: none; 
 
 /* management */
 #manage { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); pointer-events: none; z-index: 6; }
-#manage .panel { pointer-events: auto; position: absolute; }
-#m-top { top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 18px; padding: 8px 14px; }
-#m-colony { font-size: 16px; letter-spacing: 0.2em; color: #ffe2c4; text-transform: uppercase; white-space: nowrap; }
-#m-stats { flex: 1; display: flex; gap: 16px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
-#m-stats b { color: var(--ink); font-weight: 400; }
-#m-speed button { padding: 4px 9px; font-size: 11px; border-radius: 10px 3px 10px 3px; }
-#m-tools { top: 70px; left: 10px; display: flex; flex-direction: column; gap: 6px; padding: 10px; width: 150px; }
-#m-tools button { font-size: 12px; text-align: left; padding: 7px 10px; }
-#m-tools .sep { height: 1px; background: rgba(255, 179, 107, 0.2); margin: 4px 0; }
-#m-tools label { font-size: 11px; color: var(--dim); }
-#m-side { top: 70px; right: 10px; bottom: 70px; width: min(360px, 40vw); display: flex; flex-direction: column; }
-#m-tabs { display: flex; gap: 4px; padding: 10px 10px 0; flex-wrap: wrap; }
-#m-tabs button { font-size: 11px; padding: 5px 9px; border-radius: 12px 3px 12px 3px; }
+#manage .panel { pointer-events: auto; position: absolute; z-index: 2; }
+#m-top { top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 18px; padding: 8px 10px 8px 12px; }
+#m-colony { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 17px; letter-spacing: 0.18em; color: #ffe2c4; text-transform: uppercase; white-space: nowrap; }
+#m-colony .emblem { filter: none; }
+#m-stats { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--dim); overflow-x: auto; scrollbar-width: none; }
+#m-stats::-webkit-scrollbar { display: none; }
+#m-stats .st { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+#m-stats .st small { font-size: 8.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); }
+#m-stats .st b { color: var(--ink-hi); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+#m-stats .st em { font-style: normal; color: var(--teal); font-size: 11px; margin-left: 5px; }
+#m-stats .st:has(em) { flex-direction: row; flex-wrap: wrap; align-items: baseline; max-width: 110px; } #m-stats .st:has(em) small { width: 100%; }
+#m-stats .res { display: flex; gap: 6px; padding-left: 14px; border-left: 1px solid var(--line); }
+.rc { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.06); white-space: nowrap; font-size: 11px; color: var(--dim); }
+.rc i { width: 8px; height: 8px; border-radius: 50%; background: var(--rc); box-shadow: 0 0 6px var(--rc); }
+.rc b { color: var(--ink-hi); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rc.zero { opacity: 0.5; } .rc.zero i { box-shadow: none; }
+#m-speed { display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); }
+#m-speed button { width: 34px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 9px; background: none; color: var(--dim); }
+#m-speed button.on { background: linear-gradient(180deg, rgba(111, 230, 238, 0.22), rgba(111, 230, 238, 0.08)); color: #dffcff; box-shadow: inset 0 0 0 1px rgba(111, 230, 238, 0.5); }
+#m-exit { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#m-tools { top: 74px; left: 10px; display: flex; flex-direction: column; gap: 4px; padding: 8px; width: 168px; max-height: calc(100% - 160px); overflow-y: auto; }
+#m-tools button { display: grid; grid-template-columns: 22px 1fr; column-gap: 9px; align-items: center; font-size: 12.5px; text-align: left; padding: 7px 9px; border-color: transparent; background: none; }
+#m-tools button .ic { color: var(--dim); }
+#m-tools button:hover { background: rgba(255, 160, 90, 0.08); }
+#m-tools button.on { background: linear-gradient(90deg, rgba(111, 230, 238, 0.16), rgba(111, 230, 238, 0.03)); border-color: rgba(111, 230, 238, 0.45); box-shadow: none; }
+#m-tools button.on .ic { color: var(--teal); }
+#m-tools .t-short { display: none; }
+#m-tools button small { grid-column: 2; display: flex; gap: 4px; margin-top: 3px; }
+#m-tools button small i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 10px; color: var(--dim); }
+#m-tools button small i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--rc); }
+#m-tools .sep { height: 1px; background: var(--line); margin: 4px 2px; }
+#m-tools label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); padding: 4px 4px 0; }
+#m-side { top: 74px; right: 10px; bottom: 74px; width: min(360px, 40vw); display: flex; flex-direction: column; overflow: hidden; }
+#m-side.folded { bottom: auto; }
+#m-side.folded #m-body { display: none; }
+#m-tabs { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
+#m-tabs button { flex: 1; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; padding: 9px 4px 8px; border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); }
+#m-tabs button:hover { box-shadow: none; color: var(--ink); }
+#m-tabs button.on { color: var(--ink-hi); border-bottom-color: var(--amber); box-shadow: none; }
+#m-side.folded #m-tabs button.on { border-bottom-color: transparent; color: var(--dim); }
+#m-tabs #m-fold { flex: none; width: 34px; padding: 6px 0; display: flex; align-items: center; justify-content: center; }
+#m-side.folded #m-fold .ic { transform: rotate(180deg); }
 #m-body { flex: 1; overflow: auto; padding: 10px 14px; font-size: 13px; line-height: 1.5; user-select: text; -webkit-user-select: text; }
 #m-body h4 { margin: 12px 0 4px; font-weight: 400; color: var(--amber); letter-spacing: 0.15em; text-transform: uppercase; font-size: 11px; }
-#m-bottom { left: 10px; right: calc(min(360px, 40vw) + 20px); bottom: 10px; display: flex; gap: 16px; align-items: center; padding: 8px 14px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
-#m-hint { color: var(--amber); font-style: italic; }
-#m-labels { position: fixed; inset: 0; pointer-events: none; }
+#m-bottom { left: 10px; right: calc(min(360px, 40vw) + 20px); bottom: 10px; display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
+#m-bottom .slice { display: flex; align-items: center; gap: 8px; margin-right: 6px; }
+#m-bottom .slice input { width: 140px; }
+.tog { position: relative; cursor: pointer; }
+.tog input { position: absolute; opacity: 0; pointer-events: none; }
+.tog span { display: inline-block; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--dim); font-size: 11.5px; letter-spacing: 0.04em; white-space: nowrap; transition: all .18s; }
+.tog input:checked + span { color: #dffcff; border-color: rgba(111, 230, 238, 0.55); background: rgba(111, 230, 238, 0.12); box-shadow: 0 0 10px rgba(111, 230, 238, 0.18); }
+.tog input:focus-visible + span { outline: 1px solid var(--amber); }
+#m-hint { color: var(--amber); font-style: italic; flex-basis: 100%; font-size: 11.5px; }
+#m-labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
 .mlabel { position: absolute; transform: translate(-50%, -100%); font-size: 11px; letter-spacing: 0.08em; white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 2px #000; color: #ffe2c4; }
 .mlabel.sel { color: var(--teal); }
 .mlabel .bars { display: flex; gap: 2px; justify-content: center; margin-top: 2px; }
@@ -254,20 +290,19 @@ input[type=text]:focus, input[type=number]:focus, select:focus { outline: none; 
   #tb-swap { right: 92px; bottom: 128px; } #tb-mark { right: 160px; bottom: 96px; } #tb-build { right: 160px; bottom: 36px; }
   #build-picker { bottom: 50px; padding: 6px; } #build-picker button { width: 96px; font-size: 11px; padding: 6px; }
 
-  #m-top { top: 6px; left: 6px; right: 6px; padding: 4px 10px; gap: 10px; }
-  #m-colony { font-size: 12px; }
-  #m-stats { font-size: 10px; gap: 8px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-  #m-stats span:nth-child(n+4) { display: none; }
-  #m-speed button { padding: 3px 6px; }
-  #m-exit { padding: 4px 8px; font-size: 11px; }
-  #m-tools { top: 46px; left: 6px; right: auto; bottom: 52px; width: 116px; flex-direction: column; flex-wrap: nowrap; overflow-y: auto; padding: 6px; gap: 4px; }
-  #m-tools button { font-size: 10px; padding: 5px 7px; }
-  #m-tools button small { display: none; } #m-tools br { display: none; }
-  #m-side { top: 46px; right: 6px; left: auto; bottom: 52px; height: auto; width: min(300px, 36vw); }
-  #m-tabs { padding: 6px 6px 0; } #m-tabs button { font-size: 9px; padding: 4px 6px; }
+  #m-top { top: 6px; left: 6px; right: 6px; padding: 4px 6px 4px 8px; gap: 10px; }
+  #m-colony { font-size: 12px; gap: 6px; } #m-colony .emblem { width: 20px; height: 20px; }
+  #m-stats { gap: 10px; } #m-stats .st b { font-size: 12px; } #m-stats .res { padding-left: 8px; gap: 4px; } .rc { font-size: 10px; padding: 2px 7px 2px 5px; }
+  #m-speed button { width: 28px; height: 26px; }
+  #m-exit { padding: 6px 9px; font-size: 11px; } #m-exit > span:last-child { display: none; }
+  #m-tools { top: 46px; left: 6px; bottom: 52px; max-height: none; width: 122px; padding: 5px; gap: 2px; }
+  #m-tools button { font-size: 10.5px; padding: 5px 6px; column-gap: 6px; grid-template-columns: 18px 1fr; } #m-tools button .ic { width: 16px; height: 16px; }
+  #m-tools button small { display: none; } #m-tools .t-long { display: none; } #m-tools .t-short { display: inline; }
+  #m-side { top: 46px; right: 6px; left: auto; bottom: 52px; width: min(300px, 36vw); }
+  #m-tabs { padding: 2px 2px 0; } #m-tabs button { font-size: 9px; padding: 7px 2px 6px; letter-spacing: 0.08em; }
   #m-body { font-size: 11px; padding: 6px 10px; }
-  #m-bottom { left: 6px; right: 6px; bottom: 6px; padding: 4px 10px; gap: 10px; font-size: 10px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
-  #m-slice { width: 90px; } #m-hint { display: none; }
+  #m-bottom { left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; gap: 6px; font-size: 10px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+  #m-bottom .slice input { width: 90px; } .tog span { font-size: 10px; padding: 3px 8px; } #m-hint { display: none; }
   .mlabel { font-size: 9px; } .mlabel div[style] { display: none; }
   .modal-panel { max-height: 94vh; width: min(760px, 96vw); } #modal-body { font-size: 12.5px; padding: 10px 16px 16px; } .panel-head { padding: 8px 14px; } #modal-title { font-size: 17px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; } .card { padding: 8px 10px; } .card b { font-size: 14px; } .card span { font-size: 11px; }
@@ -313,4 +348,17 @@ input[type=text]:focus, input[type=number]:focus, select:focus { outline: none; 
   .brand .emblem { width: 58px; height: 58px; }
   .wordmark { font-size: 40px; }
   .menu-foot { flex-wrap: wrap; gap: 6px 14px; }
+}
+/* colony view on an upright phone: tools become a strip above the overlay bar, and the info
+   panel drops down from the top bar, folded to its tabs until you open one */
+@media (orientation: portrait) and (max-width: 700px) {
+  #m-top { flex-wrap: wrap; row-gap: 4px; }
+  #m-colony { flex: 1; }
+  #m-stats { order: 3; flex-basis: 100%; }
+  #m-side { top: 86px; left: 6px; right: 6px; width: auto; bottom: 120px; }
+  #m-side.folded { bottom: auto; }
+  #m-tools { top: auto; bottom: 50px; left: 6px; right: 6px; width: auto; height: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px; }
+  #m-tools button { flex: none; grid-template-columns: 1fr; justify-items: center; row-gap: 2px; width: 54px; padding: 5px 2px; font-size: 9.5px; text-align: center; }
+  #m-tools .sep { width: 1px; height: auto; margin: 4px 2px; flex: none; }
+  #m-tools label { display: none; }
 }

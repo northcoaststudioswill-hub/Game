@@ -12,6 +12,7 @@ import { STORYTELLERS } from '../sim/storyteller.js';
 import { RES } from '../config.js';
 import { fmtTime } from '../core/util.js';
 import { describeKin } from './hud.js';
+import { icon } from './brand.js';
 
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
@@ -24,6 +25,8 @@ const TOOLS = [
   ['sep'],
   ['cancel', 'Cancel', 'Click a designation or unfinished site to cancel it.'],
 ];
+const TOOL_ICON = { select: 'cursor', dig: 'dig', tunnel: 'tunnel', fill: 'secrete', maw: 'maw', cocoon: 'cocoon', spire: 'spire', brood: 'brood', cancel: 'cancel' };
+const TOOL_SHORT = { maw: 'Maw', cocoon: 'Cocoon', spire: 'Spire', brood: 'Brood' };
 const PRIO_NAMES = { dig: 'Excavation', haul: 'Hauling', build: 'Cultivating', tend: 'Tending', gather: 'Harvesting', guard: 'Defence', interpret: 'Interpreting' };
 
 export class ManageView {
@@ -49,7 +52,10 @@ export class ManageView {
     for (const [k, name, hint] of TOOLS) {
       if (k === 'sep') { const s = document.createElement('div'); s.className = 'sep'; el.appendChild(s); continue; }
       const b = document.createElement('button'); b.dataset.tool = k;
-      b.innerHTML = STRUCT_DEFS[k] ? `${name}<br><small style="color:var(--dim)">${Object.entries(STRUCT_DEFS[k].cost).map(([r, n]) => `${n} ${RES[r].name}`).join(' · ')}</small>` : name;
+      // icon, name (a short one for narrow strips) and, for structures, the cost as coloured pips
+      const cost = STRUCT_DEFS[k] ? `<small>${Object.entries(STRUCT_DEFS[k].cost).map(([r, n]) => `<i style="--rc:#${RES[r].color.toString(16).padStart(6, '0')}" title="${RES[r].name}">${n}</i>`).join('')}</small>` : '';
+      b.innerHTML = `${icon(TOOL_ICON[k], 18)}<span class="t-name"><span class="t-long">${name}</span><span class="t-short">${TOOL_SHORT[k] || name}</span></span>${cost}`;
+      if (STRUCT_DEFS[k]) b.classList.add('struct');
       b.title = hint || STRUCT_DEFS[k]?.desc || '';
       b.onclick = () => this.setTool(k);
       el.appendChild(b);
@@ -61,7 +67,9 @@ export class ManageView {
     this.setTool('select');
   }
   bindPanels() {
-    $('m-tabs').querySelectorAll('button').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.refreshBody(true); }; });
+    // a tab opens the panel on that page; the open tab, or the fold button, folds it away
+    $('m-tabs').querySelectorAll('button[data-tab]').forEach((b) => { b.onclick = () => { if (!this.folded && this.tab === b.dataset.tab) this.fold(true); else { this.tab = b.dataset.tab; this.fold(false); this.refreshBody(true); } }; });
+    $('m-fold').onclick = () => this.fold(!this.folded);
     $('m-speed').querySelectorAll('button').forEach((b) => { b.onclick = () => this.g.setSpeed(+b.dataset.speed); });
     $('m-exit').onclick = () => this.g.uiAction('third');
     $('m-slice').oninput = (e) => { this.slice = +e.target.value; };
@@ -82,6 +90,7 @@ export class ManageView {
       if (d.do === 'goto') { const ch = this.g.sim.chron[+d.i]; if (ch?.at) this.g.manageCam.focusTarget.set(ch.at.x, ch.at.y, ch.at.z); }
     });
   }
+  fold(on) { this.folded = on; $('m-side').classList.toggle('folded', on); }
   setTool(k) {
     this.tool = k; this.tunnelA = null;
     $('m-tools').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tool === k));
@@ -91,7 +100,9 @@ export class ManageView {
   enter() {
     this.el.classList.remove('hidden');
     this.g.input.touchManage = true; this.g.input.dragLook = false;
-    $('m-colony').textContent = this.g.sim.colonyName;
+    $('m-name').textContent = this.g.sim.colonyName;
+    // an upright phone has no room beside the map: the panel starts folded to its tabs
+    if (this.folded == null || this.wasPortrait !== (innerHeight > innerWidth)) { this.wasPortrait = innerHeight > innerWidth; this.fold(this.wasPortrait); }
     const pc = this.g.player.c;
     if (pc && this.slice >= 40) this.slice = Math.min(40, Math.round(pc.pos.y + 4.5));
     $('m-slice').value = this.slice; $('m-xray').checked = this.overlays.xray;
@@ -135,7 +146,7 @@ export class ManageView {
     }
     const hit = g.manageCam.pick(sim.field, nx, ny, this.slice);
     if (this.tool === 'select') {
-      if (best) { this.select(best); this.tab = 'inspect'; this.refreshBody(true); g.audio.event('ui'); return; }
+      if (best) { this.select(best); this.tab = 'inspect'; this.fold(false); this.refreshBody(true); g.audio.event('ui'); return; }
       if (hit.x != null) { const d = sim.designations.find((d) => !d.done && shapeDist(d, hit.x, hit.y, hit.z) < 0.6); if (d) { this.select({ kind: 'des', id: d.id }); this.refreshBody(true); return; } }
       this.sel = null; this.refreshBody(true); return;
     }
@@ -217,8 +228,9 @@ export class ManageView {
     // top bar
     const pop = sim.livingCount();
     const st = sim.heartmound.store;
-    $('m-stats').innerHTML = `<span>Day-cycle <b>${fmtTime(sim.time)}</b></span><span>Kin <b>${pop}</b></span><span>Chorus <b>${sim.collective.members}/${sim.collective.total}</b> · sync <b>${Math.round(sim.collective.sync * 100)}%</b></span>` +
-      Object.keys(RES).map((k) => `<span style="color:#${RES[k].color.toString(16).padStart(6, '0')}">${RES[k].name} <b>${st[k] || 0}</b></span>`).join('');
+    const stats = `<span class="st"><small>Awake</small><b>${fmtTime(sim.time)}</b></span><span class="st"><small>Kin</small><b>${pop}</b></span><span class="st"><small>Chorus</small><b>${sim.collective.members}/${sim.collective.total}</b><em>${Math.round(sim.collective.sync * 100)}%</em></span><span class="res">` +
+      Object.keys(RES).map((k) => `<span class="rc${st[k] ? '' : ' zero'}" style="--rc:#${RES[k].color.toString(16).padStart(6, '0')}" title="${RES[k].name}"><i></i>${RES[k].name.split(' ')[0]} <b>${st[k] || 0}</b></span>`).join('') + '</span>';
+    const ms = $('m-stats'); if (ms._h !== stats) { ms.innerHTML = stats; ms._h = stats; }
     $('m-speed').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (sim.paused ? 0 : sim.speed) === +b.dataset.speed));
     $('m-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.tab));
     this.bodyT -= dt; if (this.bodyT <= 0) this.refreshBody();

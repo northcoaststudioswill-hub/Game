@@ -82,22 +82,22 @@
 <!-- management view -->
 <div id="manage" class="hidden">
   <div id="m-top" class="panel">
-    <div id="m-colony"></div>
+    <div id="m-colony"><span class="brand-slot" data-brand="emblem" data-size="26" data-still="1"></span><span id="m-name"></span></div>
     <div id="m-stats"></div>
-    <div id="m-speed"><button data-speed="0">❚❚</button><button data-speed="1">▶</button><button data-speed="2">▶▶</button><button data-speed="4">▶▶▶</button></div>
-    <button id="m-exit" data-act="third">Return to body ↩</button>
+    <div id="m-speed" role="group" aria-label="Speed"><button data-speed="0" title="Pause" aria-label="Pause"><span class="brand-slot ico" data-brand="icon" data-icon="pause" data-size="16"></span></button><button data-speed="1" title="Normal speed" aria-label="Normal speed"><span class="brand-slot ico" data-brand="icon" data-icon="play" data-size="16"></span></button><button data-speed="2" title="Fast" aria-label="Fast"><span class="brand-slot ico" data-brand="icon" data-icon="ff" data-size="16"></span></button><button data-speed="4" title="Fastest" aria-label="Fastest"><span class="brand-slot ico" data-brand="icon" data-icon="fff" data-size="16"></span></button></div>
+    <button id="m-exit" data-act="third" title="Return to your kin (Tab)"><span class="brand-slot ico" data-brand="icon" data-icon="back" data-size="16"></span><span>Return to body</span></button>
   </div>
   <div id="m-tools" class="panel"></div>
   <div id="m-side" class="panel">
-    <div id="m-tabs"><button data-tab="inspect">Inspect</button><button data-tab="kin">Kin</button><button data-tab="chronicle">Chronicle</button><button data-tab="colony">Colony</button></div>
+    <div id="m-tabs"><button data-tab="inspect">Inspect</button><button data-tab="kin">Kin</button><button data-tab="chronicle">Chronicle</button><button data-tab="colony">Colony</button><button id="m-fold" title="Fold the panel away" aria-label="Fold panel"><span class="brand-slot ico" data-brand="icon" data-icon="fold" data-size="16"></span></button></div>
     <div id="m-body"></div>
   </div>
   <div id="m-bottom" class="panel">
-    <label>Depth cut <input type="range" id="m-slice" min="2" max="40" step="0.5" value="40"></label>
-    <label><input type="checkbox" id="m-xray"> Transparent rock</label>
-    <label><input type="checkbox" id="m-net" checked> Chorus</label>
-    <label><input type="checkbox" id="m-res"> Deposits</label>
-    <label><input type="checkbox" id="m-needs"> Needs</label>
+    <label class="slice">Depth cut <input type="range" id="m-slice" min="2" max="40" step="0.5" value="40"></label>
+    <label class="tog"><input type="checkbox" id="m-xray"><span>X-ray rock</span></label>
+    <label class="tog"><input type="checkbox" id="m-net" checked><span>Chorus links</span></label>
+    <label class="tog"><input type="checkbox" id="m-res"><span>Deposits</span></label>
+    <label class="tog"><input type="checkbox" id="m-needs"><span>Needs</span></label>
     <span id="m-hint"></span>
   </div>
   <div id="m-labels"></div>

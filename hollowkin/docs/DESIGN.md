@@ -262,6 +262,12 @@ what each kin did.
   right, tips sit under the pods, the action prompt sits below the reticle, messages sit bottom
   left, and settings stack one per row. The title screen rests the logo and menu on a dark ground
   at the bottom, and its backdrop camera aims low so the colony shows in the top half.
+- **Colony view** (v0.8). A top bar with the emblem and colony name, awake time, kin and chorus
+  sync, resources as coloured chips (dimmed at zero), and an icon speed control. Tools carry icons,
+  and structures show their cost as coloured pips. The info panel (Inspect, Kin, Chronicle,
+  Colony) folds away to its tabs; picking a kin or structure on the map opens it. Overlays are pill
+  toggles. On an upright phone the panel drops down from the top bar and starts folded, the tools
+  become a scrolling strip above the overlay bar, and map labels stay beneath the panels.
 - **Identity** (`src/ui/brand.js`). Drawn in code, with no image or font downloads. The emblem is
   the Hollow: an arched chamber mouth on a floor line, with a six-legged kin (seen from above)
   inside, nine beads riding the arch that light in turn (the Signal's nine-beat pulse), and the
