@@ -86,16 +86,16 @@ const HIT=[];let tapXY=null; /* menu hit boxes in virtual HUD space, rebuilt eve
 function touchInit(){const zone=document.getElementById('stickzone'),nub=document.getElementById('nub'),base=document.getElementById('stickbase');
  const woke=()=>{IN.touch=true;IN.any=true;document.body.classList.add('touch');audioWake()};
  const mv=t=>{let dx=t.clientX-TS.ox,dy=t.clientY-TS.oy;TS.mvd=Math.max(TS.mvd||0,hyp(dx,dy));const l=hyp(dx,dy),mx=44;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.x=dx/mx;TS.y=dy/mx;nub.style.transform='translate('+dx+'px,'+dy+'px)'};
- const st=e=>{woke();for(const t of e.changedTouches){if(TS.id<0){TS.id=t.identifier;TS.ox=t.clientX;TS.oy=t.clientY;TS.t0=performance.now();TS.mvd=0;const rc=zone.getBoundingClientRect();base.style.left=(t.clientX-rc.left)+'px';base.style.top=(t.clientY-rc.top)+'px';base.classList.add('on');mv(t)}}e.preventDefault()};
+ const st=e=>{woke();for(const t of e.changedTouches){if(TS.id<0){TS.id=t.identifier;TS.ox=t.clientX;TS.oy=t.clientY;TS.t0=e.timeStamp;TS.mvd=0;const rc=zone.getBoundingClientRect();base.style.left=(t.clientX-rc.left)+'px';base.style.top=(t.clientY-rc.top)+'px';base.classList.add('on');mv(t)}}e.preventDefault()};
  const move=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)mv(t);e.preventDefault()};
- /* a quick tap that never moved is not a stick: it goes to the picture, so you can tap a teammate under your thumb's zone */
- const end=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id){if(performance.now()-TS.t0<220&&TS.mvd<9)tap(t.clientX,t.clientY);touchDrop(1)}e.preventDefault()};
+ /* a quick tap that never moved is not a stick: it goes to the picture, so you can tap a teammate under your thumb's zone. Timed by the touches' own timestamps, so a slow frame can't turn a tap into a hold */
+ const end=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id){if(e.timeStamp-TS.t0<260&&TS.mvd<9)tap(t.clientX,t.clientY);touchDrop(1)}e.preventDefault()};
  zone.addEventListener('touchstart',st,{passive:false});zone.addEventListener('touchmove',move,{passive:false});zone.addEventListener('touchend',end,{passive:false});zone.addEventListener('touchcancel',end,{passive:false});
  {const rz=document.getElementById('rzone'),rb=document.getElementById('rbase'),rn=document.getElementById('rnub');
   /* the right stick floats too: wherever your thumb lands is the middle, so a flick from anywhere reads true */
   const rmv=t=>{let dx=t.clientX-TS.rox,dy=t.clientY-TS.roy;TS.rmvd=Math.max(TS.rmvd||0,hyp(dx,dy));const l=hyp(dx,dy),mx=38;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.rx=dx/mx;TS.ry=dy/mx;rn.style.transform='translate('+dx+'px,'+dy+'px)'};
-  const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;TS.rox=t.clientX;TS.roy=t.clientY;TS.rt0=performance.now();TS.rmvd=0;const rc=rz.getBoundingClientRect();rb.style.left=(t.clientX-rc.left)+'px';rb.style.top=(t.clientY-rc.top)+'px';rb.classList.add('on');rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
-   re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid){if(performance.now()-TS.rt0<220&&TS.rmvd<9)tap(t.clientX,t.clientY);touchDrop(2)}e.preventDefault()};
+  const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;TS.rox=t.clientX;TS.roy=t.clientY;TS.rt0=e.timeStamp;TS.rmvd=0;const rc=rz.getBoundingClientRect();rb.style.left=(t.clientX-rc.left)+'px';rb.style.top=(t.clientY-rc.top)+'px';rb.classList.add('on');rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
+   re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid){if(e.timeStamp-TS.rt0<260&&TS.rmvd<9)tap(t.clientX,t.clientY);touchDrop(2)}e.preventDefault()};
   rz.addEventListener('touchstart',rs,{passive:false});rz.addEventListener('touchmove',rm,{passive:false});rz.addEventListener('touchend',re,{passive:false});rz.addEventListener('touchcancel',re,{passive:false})}
  for(const el of document.querySelectorAll('[data-b]')){const b=el.dataset.b;
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};

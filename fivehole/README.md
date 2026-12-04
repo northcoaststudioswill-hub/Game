@@ -22,6 +22,8 @@ and the phone screens were checked on three sizes, tall and wide. What changed:
 - **Touch words from the first frame.** On a phone, hints, the fight bar and the HUD
   say thumbs (RIGHT STICK, DEKE, TURBO) from the start, not keys. The drawn MENU box no longer
   doubles up with the touch MENU button.
+- **Taps under a stick zone survive a slow frame.** A quick tap on a teammate inside a stick zone
+  (wide screen) is now timed by the touch's own timestamps, with 260 ms allowed, so a frame hitch can't turn it into a stick hold.
 - **Bigger MENU target.** It looks the same, but its touch area is now 46 px tall.
 - **Name tags stay under the scoreboard.** In a scrap close-up, ▼ YOU no longer runs into the score.
 - **PLAYTEST HUD** (Options, or add `#playtest` to the end of the link; `?playtest` also works on a local copy): frame
