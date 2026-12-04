@@ -8,6 +8,55 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.10.0 — the real skill stick, a sharp picture, wider ice
+
+**The skill stick, done the way EA's NHL games do it** (NHL 25's own control list: snap shot = right stick up,
+wrist shot = down then roll up, slap shot = down then up; the deke modifier on LB). The right stick is now the
+stick itself, not a set of gestures:
+
+| | Right stick |
+|---|---|
+| Stickhandle | hold it left / right: the puck goes there, out wide at full tilt (pokes from the far side mostly miss) |
+| Dangle | whip it across the middle twice inside 0.6 s: pokes work about 40 % less for a moment (46 % → 28 % measured) and a shot straight after is OFF THE DEKE |
+| Snap shot | flick up: quick, from wherever the puck is |
+| Wrist shot | down, round a side, up: a third tighter on target (measured scatter 1.09 → 0.72) |
+| Slap shot | down, then straight up; hold down longer for more |
+| Fake | down, let go |
+| One-timer | hold down or up before the pass gets there |
+| Body check (no puck) | flick at them |
+
+The named moves (deke, toe drag, between the legs, spin-o-rama, lacrosse, one-handed reach) now need the **DEKE
+modifier**, the way NHL keeps them on LB, so ordinary stickhandling never sets one off by accident. Pad: hold LB
+(SUPER moved to Y). Keys: hold L. Phone: your right thumb is already on the stick, so DEKE is a tap: tap it (it
+lights up), then do the move within a second. The DEKE button now shows in two-stick mode, above the right stick
+(it is CHECK when you do not have the puck). The line under the stick, HOW TO PLAY and THE MOVES all say the new
+inputs. Online: the guest's stickhandling and wrist shots go over the Link.
+
+**A sharp picture.** The 3D used to be drawn at 240 lines and stretched, which is the fuzz. It is now drawn at the
+screen's own resolution (up to 2x on a phone, capped at about 1.7 million pixels) with smoothed edges (MSAA). If the
+frame rate drops under about 42 fps for a second and a half it steps the resolution down 15 % at a time (to 45 %
+at the least) and climbs back when there is room. OPTIONS > GRAPHICS: SHARP or RETRO 240 (the old look).
+
+**Better light.** Lighting is worked out per pixel now, not per corner: a soft sky/ground ambient, a key light that
+wraps, a specular sheen and a rim light on everybody. The ice is glossy: it catches glints off four lamps in the roof
+and gets a sheen at low angles.
+
+**Reflections in the ice.** Skaters, goalies and the puck are mirrored in the sheet (drawn only where the ice
+is, faded as they get further from it, 20 % strong), on every rink and on the Pond. OPTIONS > ICE REFLECTIONS.
+
+**Wider ice.** The sheet is 172 wide instead of 144 (about NHL-to-Olympic proportions), same length; corners a
+touch rounder, faceoff circles moved out with it. Everything built off the rink's size (boards, glass, crowds,
+the Dome's walls, the Cage's fence, the Pond's snow banks) follows.
+
+Also: the PLAY chip no longer overprints itself on sharp screens.
+
+Rig: every right-stick motion driven frame by frame (stickhandle both ways, slow swing, dangle, snap, snap from the
+side, wrist both ways round, short / long / through-the-middle slap, fake, all six modifier moves held, the phone
+tap-then-move, a late tap that has run out); poke odds against a dangle; wrist vs snap scatter; landscape and
+portrait phones (iPhone 13 emulated) on the Pond, Lot and Dome; the whole regression set (flows, AI soak in every
+mode, online two-tab, fights, Cup, drills, replays, badges). Not tested: a real phone's GPU and frame rate with the
+new resolution, and how the stick feels under a real thumb.
+
 ## v0.9.0 — rink smarts and replays
 
 Two more from GOT NEXT, done for hockey.
@@ -200,6 +249,21 @@ draft against the other captain -> game -> pay, grade, box score, RUN IT BACK ->
 - **Save**: on the device, to the cloud when the page allows it, and as a text save code (Options).
 
 ## Controls
+
+Two sticks (the default, Options → CONTROLS):
+
+| | Touch | Keys | Pad |
+|---|---|---|---|
+| Move | left stick | WASD | left stick |
+| The stick: stickhandle / shots / checks | right stick | arrow keys | right stick |
+| Deke modifier | tap DEKE, then the move | hold L | hold LB |
+| Turbo (hold) | TURBO | Shift | LT / L3 |
+| Pass / call for it (hold = saucer) | PASS | K | RT |
+| Poke check | POKE | J | RB |
+| Super (meter full) | SUPER | I | Y |
+| Menu | MENU | Enter | Start |
+
+Buttons scheme:
 
 | | Touch | Keys | Pad |
 |---|---|---|---|

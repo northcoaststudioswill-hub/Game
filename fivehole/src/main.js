@@ -19,14 +19,14 @@ function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&G
  if(top)drawMenu(top,true);
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
  padLabels();document.body.classList.toggle('play',inPlay())}
-function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;
+function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;if(S.set.gfx!==1&&!document.hidden)rsTick(dt);
  pollInput(dt);for(const b of BTN)if(IN.pr[b])PEND[b]=true;
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}
  stepAcc=Math.min(stepAcc+dt,DT*4);let n=0;
  while(stepAcc>=DT-1e-6){stepAcc-=DT;for(const b of BTN){IN.pr[b]=n===0&&!!PEND[b];PEND[b]=false}if(n>0)for(const b of BTN)IN.rl[b]=false;step(DT);n++}
  render(dt);requestAnimationFrame(frame)}
 function boot(){layout();if(!RN.ok){document.getElementById('nogl').hidden=false;return}
- glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();useVenue('dome');netInit();requestAnimationFrame(frame)}
+ glInit();buildBase();for(const id of['bibi','gvir'])if(CHX[id])CHX[id].cut=1;buildSticks();buildRink();touchInit();loadSave();layout();useVenue('dome');netInit();requestAnimationFrame(frame)}
 /* test hooks: only when a robot is driving */
 if(navigator.webdriver)window.__fh={CAMT,get S(){return S},get GM(){return GM},get SCR(){return SCR},MENUS,NET,KEYS,IN,CHX,HIT,TOAST,
  step(n,dt){for(let i=0;i<(n||1);i++){time+=dt||DT;step(dt||DT)}},render(){render(DT)},

@@ -72,5 +72,5 @@ function playSet(n){const G=GM;if(!G||G.playc===n)return;G.playc=n;sfx('ok');cal
 function playInput(){const G=GM;if(!G||G.dr||G.so||G.md.size<2||G.net==='guest')return;if(KEYS.Digit1)playSet(0);else if(KEYS.Digit2)playSet(1);else if(KEYS.Digit3)playSet(2)}
 function playAI(p,A,c,d){const k=GM.playc;if(!k||GM.you<0||p.team!==GM.P[GM.you].team)return;const s=p.slot===1?-1:1;
  if(k===1){A.tx=d*(GX-20);A.tz=s*11;A.turbo=p.stam>30}else{A.tx=clamp(c.x-d*52,-GX+30,GX-30);A.tz=s*24;A.turbo=false}}
-function playChip(){const G=GM;if(G.dr||G.so||G.md.size<2||G.cfg.mode==='hub'||G.net==='guest'||G.phase==='over')return;const w=58,x=VW-w-6,y=portrait?52:30,k=G.playc|0;
+function playChip(){const G=GM;if(G.dr||G.so||G.md.size<2||G.cfg.mode==='hub'||G.net==='guest'||G.phase==='over')return;const k=G.playc|0,w=Math.max(58,tw('PLAY',1)+tw('SPREAD',1)+16),x=VW-w-6,y=portrait?52:30;
  panel(x,y,w,13,'rgba(29,21,48,.85)',k?'#7de3ff':undefined);text('PLAY',x+4,y+3,1,'#a8a0c0');rtext(PLAYS[k][0],x+w-4,y+3,1,k?'#7de3ff':'#fff');HIT.push({x:x-4,y:y-4,w:w+8,h:21,fn:()=>playSet((k+1)%3)})}

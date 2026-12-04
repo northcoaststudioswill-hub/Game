@@ -1,6 +1,6 @@
 # FIVE HOLE — the book of everything
 
-Everything named in FIVE HOLE v0.9.0: the world, the places, the people and every line they say, the booth, the gear,
+Everything named in FIVE HOLE v0.10.0: the world, the places, the people and every line they say, the booth, the gear,
 the trophies, and what each thing is a reference to. The tables and lines are pulled straight out of the game's
 data, so they match the build word for word. The hand-written notes say where things come from.
 
@@ -1300,11 +1300,13 @@ Every Pocket Lantern face has a Mistake Bay mirror, the same as in the fighter.
 
 ## 10. Moves
 
-Modelled on the skill-stick moves in EA's NHL games, done in this game's own style.
+Modelled on the skill stick in EA's NHL games, done in this game's own style. The named moves need the DEKE modifier.
 
 | Move | What |
 |---|---|
-| DEKE | Right stick to a side. A quick stickhandle that way. |
+| STICKHANDLE | Hold the right stick left or right: the puck goes there. Whip it across twice fast for a DANGLE. |
+| SNAP / WRIST / SLAP | Flick up / down, round a side, up / down then straight up (NHL 25's inputs). Down and let go is a fake. |
+| DEKE | With the DEKE modifier (hold LB or L, or tap DEKE on a phone): right stick to a side. A quick step round them. |
 | TOE DRAG | Pulls the puck back across you and out of a poke. Shoot right after it: OFF THE DEKE. |
 | BETWEEN THE LEGS | Through your own skates. Nobody can poke it while it is there. |
 | SPIN-O-RAMA | A full turn with the puck shielded. Checks mostly miss you. The name is the old broadcast word for Denis Savard's spin. |

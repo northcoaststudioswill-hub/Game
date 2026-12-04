@@ -1,7 +1,7 @@
 /* =====================================================================
    FIVE HOLE — data, the rink, the venues, skaters on the rig
    ===================================================================== */
-const RX=150,RZ=72,CR=40,GX=124,GW=13,GD=9,GH=10;
+const RX=150,RZ=86,CR=42,GX=124,GW=13,GD=9,GH=10;
 /* skaters are drawn at SKS on the ice, so the same sheet plays a quarter bigger; menus and line-ups stay full size */
 const SKS=.8;let SKALE=1;
 /* ranks and tiers are GOT NEXT's (same names, same Respect thresholds, same payout multipliers) */
@@ -145,7 +145,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);return Sx}
 
 /* ---------------- the sheet ---------------- */
-const RK={};let VEN=null;
+const RK={};let VEN=null;const FOZ=Math.round(RZ*.53); /* the faceoff circles sit at the same share of the width as before */
 function rinkPath(n){const P=[],ix=RX-CR,iz=RZ-CR,C=[[ix,iz,0],[-ix,iz,1.5708],[-ix,-iz,3.1416],[ix,-iz,4.7124]];
  for(const c of C)for(let i=0;i<=n;i++){const a=c[2]+i/n*1.5708;P.push([c[0]+Math.cos(a)*CR,c[1]+Math.sin(a)*CR])}return P}
 function buildRink(){let b;const P=rinkPath(7),n=P.length;
@@ -225,15 +225,20 @@ const VENUE={
 function venue(id){const V=VENUE[id]||VENUE.pond;if(!V.mesh){const b=new MB();V.build(b);V.mesh=b.done()}return V}
 function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);setLight(VEN.light[0],VEN.light[1],VEN.light[2])}
 function flat(x,z,w,d,c,a){mPush();mT(x,.22,z);mS(w,.1,d);draw(MESH.cube,{c,unlit:true});mPop()}
-function drawRink(o){o=o||{};const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
+function drawRink(o){o=o||{};const V=VEN;
+ /* the sheet and its paint first (marked for reflections), then whatever stands on it mirrored in it, then the building */
+ iceAndReflections(()=>sheet(o),o.refl,S.set.refl===0?0:V.refl===undefined?.2:V.refl);
  draw(V.mesh);
- mPush();mT(0,.1,0);draw(RK.ice,{c:V.ice});mPop(); /* a hair above the floor, or the two fight from the low camera */
+ draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
+ rinkRest(o)}
+function sheet(o){const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
+ mPush();mT(0,.1,0);draw(RK.ice,{c:V.ice,ice:V.gloss===undefined?.8:V.gloss,spec:.26,shin:80,rim:0});mPop(); /* a hair above the floor, or the two fight from the low camera */
  if(!o.plain){for(const sz of[-1,1])flat(0,sz*(RZ+8.5)/2,2.2,RZ-10.5,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
-  for(const c of[[0,0,22,blue],[-86,-38,17,red],[-86,38,17,red],[86,-38,17,red],[86,38,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
+  for(const c of[[0,0,22,blue],[-86,-FOZ,17,red],[-86,FOZ,17,red],[86,-FOZ,17,red],[86,FOZ,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
   for(const s of[-1,1]){mPush();mT(s*GX,.25,0);mRY(s>0?3.1416:0);mS(15,1,17);draw(RK.half,{c:[.45,.7,1],unlit:true});mPop()}}
  if(!o.plain){for(const c of[[0,9.5,[1,.85,.3]],[0,7,[.12,.1,.2]],[0,3.2,[.25,.8,.7]]]){mPush();mT(0,.24-c[1]*.004,0);mS(c[1],1,c[1]);draw(MESH.disc,{c:c[2],unlit:true});mPop()}
-  for(const sx of[-28,28])for(const sz of[-38,38]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}
- draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
+  for(const sx of[-28,28])for(const sz of[-FOZ,FOZ]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}}
+function rinkRest(o){const V=VEN;
  for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);drawT(RK.net,{c:[1,1,1],a:.34,nocull:true});mPop()}
  if(V.glass)drawT(RK.glass,{c:[.8,.92,1],a:.13});
  if(V.crowd){const j=o.cheer?Math.abs(Math.sin(time*11))*1.6:0,j2=o.cheer?Math.abs(Math.sin(time*11+1))*1.6:0,ex=RX+(V.crowd>1?30:40);

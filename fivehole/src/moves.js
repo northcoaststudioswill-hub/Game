@@ -43,6 +43,7 @@ function carryOff(p){const T=p.t,s=p.dk||1;
   case'deke':{const k=Math.sin(clamp(T/.32,0,1)*3.14);return[6.6,1.3+s*4.2*k,0]}
   case'laxup':{const k=clamp(T/.3,0,1);return[6.8-2.4*k,1.3+s*2.2*k,6.4*k]}}
  if(p.lax>0)return[4.4,1.3+(p.dk||1)*2.2,6.4+Math.sin(GM.t*9)*.4];
+ if(p.sh&&p.st==='skate'){const a=Math.abs(p.sh);return[6.8-1.9*a*a,1.3+p.sh*4.8,0]}   /* the skill stick: the puck where the stick is */
  if(p.reach)return[5.6,1.3+p.reach*4.6,0];
  return[6.8,1.3,0]}
 /* the spin turns the whole skater round; drawn, not simulated */
@@ -50,13 +51,14 @@ function spinYaw(p){if(p.st!=='spin')return 0;const k=clamp(p.t/MV.spin.dur,0,1)
 /* poke and stick-lift odds against a carrier */
 function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;
  if(c.lax>0||c.st==='laxup')return-1;
+ if(c.dgT>0)ch*=.6;                                  /* dangling: the puck is never where you poke */
  const f=fwd(c),dx=p.x-c.x,dz=p.z-c.z,l=hyp(dx,dz)||1,fr=(dx*f[0]+dz*f[1])/l,sd=(dx*f[1]-dz*f[0])/l;
  if(c.reach&&sd*c.reach<-.2)ch*=.35;               /* reaching away from you */
  if(fr<-.45){ch+=.12;if(p.human==='local'&&p.sayT<=0)call('STICK LIFT','','#7de3ff')}   /* from behind */
  else if(fr<.2&&!c.reach&&hyp(c.vx,c.vz)<45)ch*=.7;  /* back half turned: protecting */
  return ch}
 /* how often a body check misses a skater in a move */
-function evadeOf(t){const M=MV[t.st];return M?M.ev:0}
+function evadeOf(t){const M=MV[t.st];return Math.max(M?M.ev:0,t.dgT>0?.3:0)}
 /* the gesture grammar on the right stick, with the puck. Returns true if it handled the stick. */
 const RMV={path:[],t0:0,rs:0,hold:0,done:false};
 function zoneOf(rx,ry){const m=hyp(rx,ry);if(m<.5)return'';if(Math.abs(rx)>=Math.abs(ry)*1.05)return rx<0?'L':'R';return ry<0?'U':'D'}
@@ -98,13 +100,17 @@ function isDrop(p){const sp=hyp(p.vx,p.vz),m=hyp(p.in.mx,p.in.mz);return sp>25&&
 function dropPass(p){const pk=GM.puck,f=fwd(p),ms=mates(p).filter(m=>((m.x-p.x)*f[0]+(m.z-p.z)*f[1])<0).sort((a,b)=>dist(a,p)-dist(b,p));
  loose(p.vx*.12,p.vz*.12,p,p);pk.x=p.x-f[0]*2;pk.z=p.z-f[1]*2;pk.last=p;pk.lastTeam=p.team;if(ms[0]){pk.to=ms[0];pk.toT=GM.t+1.6}p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DROP PASS';p.mvShowT=.8}}
 function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two?[
- ['DEKE','◀ or ▶','#ffd94d','Right stick to a side. A quick stickhandle that way.'],
- ['TOE DRAG','◀ then ▼','#ffd94d','Pulls the puck back across you and out of a poke. Shoot right after it: OFF THE DEKE beats goalies.'],
- ['BETWEEN THE LEGS','◀ then ▶','#ffd94d','Through your own skates. Nobody can poke it while it is there.'],
- ['SPIN-O-RAMA','◀ ▼ ▶ (round the bottom)','#ffd94d','A full turn with the puck shielded. Checks mostly miss you. Needs some speed.'],
- ['LACROSSE','◀ ▲ ▶ (over the top)','#ffd94d','Puck up on the blade for a second and a half. Flick ▲ to throw it in. From beside the net it is the Michigan.'],
- ['ONE-HANDED REACH','hold ◀ or ▶','#ffd94d','Puck out wide, away from a checker on the other side.'],
- ['SHOT OFF A DEKE','◀ then ▲','#ffd94d','Deke and shoot in one motion.'],
+ ['STICKHANDLE','hold ◀ or ▶','#7de3ff','The puck goes where the right stick is. Swing it fast side to side and pokes mostly miss (a dangle). Hold it out wide to keep it off a checker.'],
+ ['SNAP SHOT','flick ▲','#7de3ff','Quick, from wherever the puck is. Straight after a dangle it is OFF THE DEKE.'],
+ ['WRIST SHOT','▼, round a side, ▲','#7de3ff','Pull back, roll the stick round, push up. Slower to get off, a third tighter on target.'],
+ ['SLAP SHOT','▼ then straight ▲','#7de3ff','Hold it back longer for more. Let go without pushing up and it is a fake.'],
+ ['DEKE MOVES','hold DEKE (or tap it)','#ffd94d','On a phone tap DEKE and do the move within a second. Pad LB, key L: hold it.'],
+ ['  DEKE','DEKE + ◀ or ▶','#ffd94d','A quick step round them with the puck.'],
+ ['  TOE DRAG','DEKE + ◀ then ▼','#ffd94d','Pulls the puck back across you and out of a poke. Shoot right after it: OFF THE DEKE beats goalies.'],
+ ['  BETWEEN THE LEGS','DEKE + ◀ then ▶','#ffd94d','Through your own skates. Nobody can poke it while it is there.'],
+ ['  SPIN-O-RAMA','DEKE + ◀ ▼ ▶','#ffd94d','Round the bottom. A full turn with the puck shielded. Checks mostly miss you. Needs some speed.'],
+ ['  LACROSSE','DEKE + ◀ ▲ ▶','#ffd94d','Over the top. Puck up on the blade for a second and a half. Flick ▲ to throw it in. From beside the net it is the Michigan.'],
+ ['  ONE-HANDED REACH','DEKE + hold ◀ or ▶','#ffd94d','Puck right out wide, away from a checker on the other side.'],
  ['SAUCER PASS','hold PASS, let go','#7de3ff','Over their sticks. Only your man can take it in the air.'],
  ['DROP PASS','PASS pulling back','#7de3ff','Leaves it for whoever is behind you.'],
  ['STICK LIFT','POKE from behind','#58d078','Better odds than a poke from the front. A carrier with their back to you is protecting it: worse odds.']]:[
