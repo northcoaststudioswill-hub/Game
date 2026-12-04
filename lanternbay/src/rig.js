@@ -434,11 +434,11 @@ function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math
  mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
   if(f.lost&(s<0?4:8)){mPush();mT(s*2.1*w,-.5,0);mRZ(s*hz2);mRX(-hx2);stumpDraw(f,1.5);mPop();continue}
-  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);
+  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);if(f.ld)rigW(f,s<0?2:3,0);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);mPop()}
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);if(f.ld)rigC(f);
  for(const s of[-1,1]){const L=s<0,ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
   if(f.lost&(L?1:2)){mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);stumpDraw(f,1.2);mPop();continue}
-  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);
+  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);if(f.ld)rigW(f,L?0:1,1);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);
   if(!L){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}

@@ -1,32 +1,48 @@
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — NO PARTS RETURNED, in THE RIB CAGE
-   All new for this game. Party's flow (random fighters, one round a bout,
-   first to N), locked in a cage built like a giant rib cage, with a roof.
-   Here limbs come off when you take them: a throw that lands tears one off
-   (a supers or a knockout can too). A limb on the floor can be picked up
-   with the throw button when nobody is in reach, and thrown at them.
-   Throw them into the bars for a CAGE SLAM.
+   All new for this game. Pick your fighter (a second player can join),
+   then a normal match locked in a cage built like a giant rib cage.
+   Every limb has its own health: hits wear it down (low hits the legs,
+   high hits the arms) and when it runs out it comes off. Landed throws
+   tear one off. Both legs gone and you crawl. Limbs on the floor can be
+   picked up and thrown. Knock them hard into the bars for a CAGE SLAM.
+   At match point the winner gets NO REFUNDS: a finisher, three to pick.
    ===================================================================== */
 'use strict';
-const SKIN_CAGE={t:'NO PARTS RETURNED',sub:'LOCKED IN THE RIB CAGE. THROWS TEAR LIMBS OFF. PICK THEM UP.',win:' WALKS OUT OF THE CAGE',m:'cage',c:['#f0e8d4','#501010']};
-const CAGEG=[
- {id:'cage_main',n:'LOCKED IN',sub:'Throw them and an arm comes with you. Throw it back.',timer:75,st:['ribcage'],limbs:1,rip:1},
- {id:'cage_grudge',n:'GRUDGE IN THE CAGE',sub:'You and your opposite. One door. It is locked.',timer:75,st:['ribcage'],limbs:1,rip:1,pair:1},
- {id:'cage_three',n:'THREE PARTS',sub:'Tear three limbs off them and the door opens.',timer:90,st:['ribcage'],limbs:1,rip:1}];
-for(const g of CAGEG)PGX[g.id]=g;
-const isRip=()=>!!(FT.cfg&&FT.cfg.party&&FT.cfg.party.rip);
+const isRip=()=>!!(FT.cfg&&FT.cfg.mode==='cage');
+const LHP=24,BI={1:0,2:1,4:2,8:3};
 const RIPW=['RIPPED OFF','TORN LOOSE','THAT IS MINE NOW','NO PARTS RETURNED','KEEP THE RECEIPT'];
+const BUSTW=['BUSTED','SNAPPED CLEAN OFF','THAT WAS LOAD BEARING','IT CAME OFF IN MY HAND','OUT OF WARRANTY','DETACHED','LEG DAY IS OVER','PUT IT ON MY TAB'];
 const LIMBHIT=['RETURN TO SENDER','CATCH','ARM MAIL','IT IS YOURS ACTUALLY','SPECIAL DELIVERY'];
-/* a landed throw: tear one off */
-function limbThrow(f,o){if(!isRip()||o.hp<=0)return;const n=o.lost;sever(o,f,false);
- if(o.lost===n){o.hp=Math.max(0,o.hp-6);pop('NOTHING LEFT TO TAKE',o.x,40*o.sc,o.z,'#ffd94d',1.1);return}
- pop(pick(RIPW),f.x,46*f.sc,f.z,'#ffd94d',1.2);if(FT.cfg.party.id==='cage_three'&&nLost(o.lost)>=3)later(.7,()=>{if(FT.phase==='fight')endRound(f.ix,'THREE PARTS')})}
-/* in the cage, health thresholds do not take limbs; you do. The knockout still takes one. */
-const limbHitC=limbHit;limbHit=function(att,vic,src,dmg){if(!isRip())return limbHitC(att,vic,src,dmg);if(!vic||vic.lost===undefined)return;
- if(vic.hp<=0&&!vic.koLimb){vic.koLimb=1;sever(vic,att,true);return}
- if(src&&src.super&&!vic.supRip&&att!==vic&&dmg>=8){vic.supRip=1;sever(vic,att,false)}};
+const limbsWantedC=limbsWanted;limbsWanted=function(cfg){return cfg.mode==='cage'||limbsWantedC(cfg)};
+/* take one particular limb off */
+function severBit(v,att,bit,word){if(!bit||(v.lost&bit))return;v.lost|=bit;v.bleedT=0;const[x,y,z]=limbAt(v,bit),dx=v.x-(att?att.x:v.x-1),dz=v.z-(att?att.z:v.z),l=Math.hypot(dx,dz)||1;
+ FT.lim.push({bit,ch:v.ch,sc:v.sc,x,y,z,vx:dx/l*R(40,85)+R(-20,20),vy:R(100,160),vz:dz/l*R(40,85)+R(-20,20),rx:0,ry:v.yaw,sx:R(6,12)*(Math.random()<.5?-1:1),sy:R(-4,4),rest:0,spl:0,wpn:bit===2?v.ch.wpn:null});
+ if(bit===2)v.nowpn=true;
+ gore(v,x,y,z,dx/l,dz/l,30,true);gore(v,x,y,z,-dx/l,-dz/l,14,true);gore(v,x,y,z,0,0,10,false);FT.hstop=Math.max(FT.hstop,.1);FT.shake=Math.max(FT.shake||0,9);
+ snd(160,.25,60,'sawtooth',.12);snd(900,.06,0,'square',.05);snd(70,.3,40,'square',.1);
+ if(word!==null)pop(word||pick(BUSTW),v.x,42*v.sc,v.z,'#ff4a4a',1.3);if(typeof crowdHit==='function'&&!FT.fin)crowdHit(0)}
+const leftOf=(v,pref)=>{const C=[1,2,4,8].filter(b=>!(v.lost&b));if(!C.length)return 0;const P=pref?C.filter(b=>pref.includes(b)):[];return pick(P.length?P:C)};
+/* the cage's limb rules: every limb has health; the KO takes one; no thresholds, no saws */
+const limbHitC=limbHit;limbHit=function(att,vic,src,dmg){if(!isRip())return limbHitC(att,vic,src,dmg);if(!vic||vic.lost===undefined||att===vic)return;
+ const m=FT.curM||{},dx=vic.x-att.x,dz=vic.z-att.z,l=Math.hypot(dx,dz)||1;
+ /* more blood on every hit */
+ gore(vic,vic.x,(m.lv==='L'?5:m.lv==='H'?17:12)*vic.sc+(vic.y||0),vic.z,dx/l,dz/l,4+Math.round(dmg*.8),dmg>=10);
+ if(vic.hp<=0){if(!vic.koLimb){vic.koLimb=1;severBit(vic,att,leftOf(vic),pick(['SOME ASSEMBLY REQUIRED','EVERYTHING MUST GO','THAT ONE WAS FREE']))}return}
+ const legs=m.lv==='L'?.85:m.lv==='H'?.12:m.kick?.6:.35,want=Math.random()<legs?[4,8]:[1,2];let C=want.filter(b=>!(vic.lost&b));if(!C.length)C=[1,2,4,8].filter(b=>!(vic.lost&b));if(!C.length)return;
+ C.sort((a,b)=>vic.ld[BI[b]]-vic.ld[BI[a]]);const bit=Math.random()<.7?C[0]:pick(C),k=BI[bit];vic.ld[k]+=dmg*(src&&src.super?1.6:1);
+ if(vic.ld[k]>=LHP){severBit(vic,att,bit);if((vic.lost&12)===12)later(.5,()=>pop('NOW CRAWL',vic.x,34*vic.sc,vic.z,'#ffd94d',1.2))}
+ else if(vic.ld[k]>=LHP*.55){const[x,y,z]=limbAt(vic,bit);gore(vic,x,y,z,dx/l,dz/l,6,false);if(!vic.crk||vic.crk[k]!==1){vic.crk=vic.crk||[];vic.crk[k]=1;pop('CRACK',x,y+10,z,'#ffb0a0',.7);snd(1200,.05,300,'square',.06)}}};
+/* which move hit: limbHit wants to know high, mid or low */
+const resolveHitC=resolveHit;resolveHit=function(att,vic,m,src){FT.curM=m;return resolveHitC(att,vic,m,src)};
+/* more of everything in the cage */
+const goreC=gore;gore=function(vic,x,y,z,dx,dz,n,big){goreC(vic,x,y,z,dx,dz,isRip()?Math.round(n*1.6):n,big)};
+const roundResetC=roundReset;roundReset=function(){roundResetC();FT.fin=null;FT.finChk=0;FT.finDone=0;for(const f of FT.f){f.ld=[0,0,0,0];f.crk=null;f.supRip=0;f.holdL=null;f.finCrawl=0;f.finY=0;f._spin=0}};
+/* a landed throw: tear one off, arms first */
+function limbThrow(f,o){if(!isRip()||o.hp<=0)return;const b=leftOf(o,[1,2]);if(!b){o.hp=Math.max(0,o.hp-6);pop('NOTHING LEFT TO TAKE',o.x,40*o.sc,o.z,'#ffd94d',1.1);return}
+ severBit(o,f,b,pick(RIPW));if((o.lost&12)===12)later(.5,()=>pop('NOW CRAWL',o.x,34*o.sc,o.z,'#ffd94d',1.2))}
 /* picking a limb up, throwing it */
-const fThinkC=fThink;fThink=function(f,o,I,dt){if(isRip()&&FT.phase==='fight'&&I.th&&!f.holdL&&FT.lim&&(f.st==='idle'||f.st==='walk'||f.st==='run'||f.st==='block')&&Math.hypot(o.x-f.x,o.z-f.z)>15*Math.max(1,o.sc)){
+const fThinkC=fThink;fThink=function(f,o,I,dt){if(isRip()&&FT.phase==='fight'&&I.th&&!f.holdL&&FT.lim&&(f.lost&3)!==3&&(f.st==='idle'||f.st==='walk'||f.st==='run'||f.st==='block')&&Math.hypot(o.x-f.x,o.z-f.z)>15*Math.max(1,o.sc)){
   let best=null,bd=12*Math.max(1,f.sc);for(const L of FT.lim){if(L.rest<1||L.held||L.thrown||L.y<-5)continue;const d=Math.hypot(L.x-f.x,L.z-f.z);if(d<bd){bd=d;best=L}}
   if(best){I.th=false;best.held=f;f.holdL=best;sfx('grab');pop('PICKED UP',f.x,40*f.sc,f.z,'#e8e0cc',.8);
    later(.28,()=>{const L=f.holdL;if(!L)return;f.holdL=null;L.held=null;const t=FT.f[1-f.ix],dx=t.x-f.x,dz=t.z-f.z,l=Math.hypot(dx,dz)||1;
@@ -46,17 +62,59 @@ const limbTickC=limbTick;limbTick=function(dt){if(!FT.lim){limbTickC(dt);return}
 /* the bars: a hard landing against them is a CAGE SLAM */
 const edgesC=edges;edges=function(f,S){const x0=f.x,z0=f.z,sp=Math.hypot(f.kx||0,f.kz||0);edgesC(f,S);
  if(S.id==='ribcage'&&FT.phase==='fight'&&(f.st==='air'||f.st==='hit'||f.st==='stag')&&sp>110&&(Math.abs(f.x-x0)>.3||Math.abs(f.z-z0)>.3)&&!(f.slamT>FT.clk)){f.slamT=FT.clk+.8;
-  f.hp=Math.max(0,f.hp-5);f.flash=.12;FT.shake=Math.max(FT.shake||0,9);spark(f.x,14*f.sc,f.z,0,1,16,'#ffe9a0',1.2);pop('CAGE SLAM',f.x,40*f.sc,f.z,'#ffffff',1.2);snd(90,.4,50,'square',.12);snd(1600,.08,800,'sawtooth',.04);
+  f.hp=Math.max(0,f.hp-5);f.flash=.12;FT.shake=Math.max(FT.shake||0,9);spark(f.x,14*f.sc,f.z,0,1,16,'#ffe9a0',1.2);gore(f,f.x,14*f.sc,f.z,-Math.sign(f.x),0,10,true);pop('CAGE SLAM',f.x,40*f.sc,f.z,'#ffffff',1.2);snd(90,.4,50,'square',.12);snd(1600,.08,800,'sawtooth',.04);
   if(typeof crowdHit==='function')crowdHit(1)}};
-/* the CPU knows the cage, roughly: it throws more and goes for the limbs */
-const partyAiC=partyAi;partyAi=function(f,o,I){I=partyAiC(f,o,I);if(!isRip()||f.holdL)return I;const d=Math.hypot(o.x-f.x,o.z-f.z),busy=I.x||I.y||I.b||I.s1||I.s2||I.su||I.g||I.cmb;
- if(d<13*Math.max(1,o.sc)&&!busy&&Math.random()<.03){I.th=true;return I}
- if(d>24&&FT.lim&&!busy){let best=null,bd=40;for(const L of FT.lim){if(L.rest<1||L.held||L.thrown)continue;const k=Math.hypot(L.x-f.x,L.z-f.z);if(k<bd){bd=k;best=L}}
+/* the CPU knows the cage, roughly: it throws more, sweeps the legs, goes for limbs on the floor */
+const readCtlC=readCtl;readCtl=function(f,o,dt){const I=readCtlC(f,o,dt);if(!isRip()||f.ctl.type!=='cpu'||FT.phase!=='fight'||f.holdL)return I;const d=Math.hypot(o.x-f.x,o.z-f.z),busy=I.x||I.y||I.b||I.s1||I.s2||I.su||I.g||I.cmb||I.th;
+ if(d<13*Math.max(1,o.sc)&&!busy&&Math.random()<.04){I.th=true;return I}
+ if(d>24&&FT.lim&&!busy&&(f.lost&3)!==3){let best=null,bd=40;for(const L of FT.lim){if(L.rest<1||L.held||L.thrown)continue;const k=Math.hypot(L.x-f.x,L.z-f.z);if(k<bd){bd=k;best=L}}
   if(best){const dx=best.x-f.x,dz=best.z-f.z,l=Math.hypot(dx,dz)||1;I.wx=dx/l;I.wz=dz/l;if(l<9)I.th=true}}return I};
-const partyHudC=partyHud;partyHud=function(){partyHudC();if(!isRip())return;const id=FT.cfg.party.id,cx=VW/2;
- ctext(id==='cage_three'?'TEAR THREE OFF THEM':'THROWS TEAR LIMBS OFF',52,1,'#e8e0cc','#0c0814');
- for(const f of FT.f)if(f.holdL)(f.ix?rtext:text)('HOLDING A LIMB',f.ix?VW-12:12,VH-74,1,'#ffd94d','#0c0814')};
+/* crawling with no legs; the finisher's poses */
+const fPoseC=fPose;fPose=function(f,S){const P=fPoseC(f,S);if(!f.lost&&!f.finY&&!f.finCrawl)return P;const t=S.t;
+ if(((f.lost&12)===12&&(f.st==='idle'||f.st==='walk'||f.st==='run'||f.st==='block'||f.st==='win'||f.st==='lose'||f.st==='hit'||f.st==='stag'||f.st==='throw'||f.st==='atk'))||f.finCrawl){const g=Math.sin(t*9);
+  ov(P,1,{rp:1.3,cx:.15,hx:-.9,tw:0,hy:0,rsx:2.6+.6*g,lsx:2.6-.6*g,re:.3+.3*Math.max(0,-g),le:.3+.3*Math.max(0,g),rsz:.25,lsz:.25,sq:0})}
+ if(f.finY){const u=clamp((FT.clk-f.finY)/.35,0,1),k=u<.4?u/.4:1-(u-.4)/.6;ov(P,1,{rsx:1.6-1.9*k,lsx:1.6-1.9*k,re:.3,le:.3,cx:-.35*k,hx:-.3*k,rsz:.3,lsz:.3})}
+ return P};
+/* wounds: the more a limb or the body has taken, the more it shows */
+function wound(f,x,y,z,a,b,c){if(SET.blood===0)return;const G=GORE(f.ch);mPush();mT(x,y,z);mS(a,b,c);draw(MESH.cube,{c:hex(G[0])});mPop()}
+function rigW(f,k,arm){const v=Math.min(1,f.ld[k]/LHP);if(v<.25)return;const s=.9+1.5*v;wound(f,0,-1.5,arm?1.38:1.68,s*.9,s,.3);if(v>.55)wound(f,arm?1.32:1.52,-2,0,.3,s*.8,s*.8);if(v>.8)wound(f,0,-2.6,arm?-1.38:-1.68,s*.8,s*.6,.3)}
+function rigC(f){if(!f.max)return;const v=1-f.hp/f.max;if(v<.22)return;const s=1+2.2*v;wound(f,1.9,2.6,2.75,s,s*.8,.3);if(v>.45)wound(f,-2.2,3.5,2.75,s*.8,s*.7,.3);if(v>.65){wound(f,-.4,1.2,2.75,s*1.2,s*.5,.3);wound(f,1.2,2.5,-2.75,s,s,.3)}if(v>.85)wound(f,0,4.6,2.75,s*1.4,.6,.3)}
 
+/* ---------- NO REFUNDS: the finisher at match point ---------- */
+const FINW={tear:'PARTED OUT',spin:'CLEARANCE SALE',stomp:'EVERYTHING MUST GO'};
+function fountain(v,n){const x=v.x,z=v.z,y=(v.y||0)+8*v.sc;for(let i=0;i<n;i++){const a=R(0,6.28);gore(v,x,y,z,Math.sin(a),Math.cos(a),6,true)}
+ const G=GORE(v.ch);if(SET.blood!==0)for(let i=0;i<40;i++)FT.fx.push({k:'b',x,y,z,vx:R(-40,40),vy:R(90,200),vz:R(-40,40),t:1.4,t0:1.4,c:G[0],s:R(2,4),dec:G[2]})}
+function finStart(k){const F=FT.fin;F.k=k;F.st='go';F.t=0;FT.slow=0;const W=FT.f[F.w],L=FT.f[1-F.w];announce('NO REFUNDS',1.2);sfx('sup');snd(55,.8,30,'sawtooth',.12);
+ W.st='idle';W.t=0;L.lost=L.lost||0;F.steps=[];const go=(t,fn)=>F.steps.push([t,fn]);let T=.55;
+ const near=()=>{const dx=L.x-W.x,dz=L.z-W.z,l=Math.hypot(dx,dz)||1;W.yaw=Math.atan2(dx,dz);return[dx/l,dz/l,l]};
+ F.walk=1;
+ if(k==='tear'){for(const b of[4,8])if(!(L.lost&b)){go(T,()=>{F.walk=0;W.finY=FT.clk;severBit(L,W,b,b===4?'ONE LEG':'THE OTHER LEG')});T+=.4}
+  go(T,()=>{L.finCrawl=1;L.st='lose';L.t=0;pop('CRAWL',L.x,30*L.sc,L.z,'#ffd94d',1.4);F.crawl=1});T+=1.5;go(T,()=>{F.crawl=0;F.walk=1});T+=.5;
+  for(const b of[1,2])if(!(L.lost&b)){go(T,()=>{F.walk=0;W.finY=FT.clk;severBit(L,W,b,b===1?'AN ARM':'THE WEAPON ARM')});T+=.4}}
+ else if(k==='spin'){go(T,()=>{F.walk=0;F.spin=1});T+=1.3;go(T,()=>{F.spin=0;W._spin=0;for(const b of[1,2,4,8])if(!(L.lost&b))severBit(L,W,b,null);pop('ALL OF IT',L.x,40*L.sc,L.z,'#ff4a4a',1.4)});T+=.3}
+ else{go(T,()=>{F.walk=0;F.jump=FT.clk;F.jx=W.x;F.jz=W.z;snd(300,.3,900,'triangle',.08)});T+=.6;go(T,()=>{F.jump=0;W.y=0;W.x=L.x-Math.sin(W.yaw)*5;W.z=L.z-Math.cos(W.yaw)*5;FT.shake=16;snd(50,.5,30,'square',.16);for(const b of[1,2,4,8])if(!(L.lost&b))severBit(L,W,b,null);fountain(L,8)});T+=.3}
+ go(T,()=>{fountain(L,6);FT.shake=12;announce(FINW[k],2.2);pop(W.ch.n+' TAKES EVERYTHING',W.x,50*W.sc,W.z,'#ffd94d',2);if(typeof crowdHit==='function')crowdHit(1);snd(40,1,20,'sawtooth',.14)});T+=2;
+ go(T,()=>{L.finCrawl=0;L.st='ko';FT.fin=null;FT.finDone=1;FT.pt=1.4;W.st='win';W.t=0});F.near=near}
+function finTick(dt){const F=FT.fin;F.t+=dt;FT.pt=0;const W=FT.f[F.w],L=FT.f[1-F.w];
+ if(F.st==='wait'){const c=W.ctl;let k=null;if(c.type==='dev'&&c.dev){const p=c.dev.pr;k=p.x?'tear':p.y?'spin':p.b?'stomp':p.a||p.rb?pick(['tear','spin','stomp']):null}else if(F.t>1)k=c.pick||pick(['tear','spin','stomp']);
+  if(k)finStart(k);else if(F.t>4){FT.fin=null;FT.finDone=1;FT.pt=1.2;pop('SPARED. FOR NOW.',L.x,40*L.sc,L.z,'#a8f0ff',1.4)}return}
+ const[ux,uz,l]=F.near();if(F.walk&&l>9*W.sc){W.x+=ux*70*dt;W.z+=uz*70*dt;W.st='walk'}else if(W.st==='walk')W.st='idle';
+ if(F.crawl){const a=Math.atan2(L.x-W.x,L.z-W.z);L.yaw=a;L.x+=Math.sin(a)*12*dt;L.z+=Math.cos(a)*12*dt;const S=FT.stage;L.x=clamp(L.x,-S.hx+14,S.hx-14);L.z=clamp(L.z,-S.hz+14,S.hz-14);if(Math.random()<dt*6)gore(L,L.x,2,L.z,0,0,2,false)}
+ if(F.spin){W._spin=(W._spin||0)+dt*28;if(Math.random()<dt*20)gore(L,L.x,12*L.sc,L.z,R(-1,1),R(-1,1),3,false)}
+ if(F.jump){const u=clamp((FT.clk-F.jump)/.6,0,1);W.y=Math.sin(u*Math.PI)*34;W.x=lerp(F.jx,L.x-Math.sin(W.yaw)*5,u);W.z=lerp(F.jz,L.z-Math.cos(W.yaw)*5,u)}
+ while(F.steps.length&&F.t>=F.steps[0][0])F.steps.shift()[1]()}
+const fightUpdateC=fightUpdate;fightUpdate=function(dt){
+ if(FT.on&&isRip()&&FT.phase==='ko'&&!FT.finChk){FT.finChk=1;const w=FT.winner,L=w>=0&&FT.f[1-w];if(L&&FT.f[w].wins+1>=FT.cfg.rounds&&L.st!=='out')FT.fin={w,t:0,st:'wait'}}
+ fightUpdateC(dt);if(FT.on&&FT.fin&&FT.phase==='ko'&&!FT.cine&&!(FT.hstop>0)&&!(FT.freeze>0))finTick(Math.min(dt,.05))};
+const rpWantedC=rpWanted;rpWanted=function(w){return FT.finDone?false:rpWantedC(w)};
+/* the HUD: the rule, a body chart for each fighter, the finisher prompt */
+const drawFightHudC=drawFightHud;drawFightHud=function(){drawFightHudC();if(!isRip()||FT.phase==='replay')return;
+ if(FT.phase==='intro'||FT.phase==='fight'&&FT.clk<4)ctext('HITS BUST LIMBS  ·  THROWS TEAR THEM OFF',52,1,'#e8e0cc','#0c0814');
+ for(const f of FT.f){if(!f.ld)continue;const x0=f.ix?VW-30:12,y0=VH-104,col=k=>{const b=[1,2,4,8][k];if(f.lost&b)return'#3a0a0a';const v=f.ld[k]/LHP;return v<.3?'#e8e0cc':v<.65?'#ffb060':'#ff4030'};
+  r('rgba(8,4,16,.7)',x0-3,y0-3,24,36);r('#e8e0cc',x0+7,y0,5,5);r(f.hp/f.max<.4?'#ff4030':'#e8e0cc',x0+5,y0+6,9,11);r(col(0),x0+1,y0+6,3,10);r(col(1),x0+15,y0+6,3,10);r(col(2),x0+5,y0+18,4,11);r(col(3),x0+10,y0+18,4,11);
+  if(f.holdL)(f.ix?rtext:text)('HOLDING A LIMB',f.ix?VW-36:36,y0+12,1,'#ffd94d','#0c0814')}
+ const F=FT.fin;if(F&&F.st==='wait'){const W=FT.f[F.w],a=(FT.clk*4|0)%2?1:.7;hx.globalAlpha=a;r('rgba(40,0,0,.85)',VW/2-150,VH/2+24,300,40);hx.globalAlpha=1;ctext('NO REFUNDS',VH/2+28,2,'#ff4a4a','#0c0814');
+  ctext(W.ctl.type==='dev'?gp('{x} TEAR   {y} SPIN   {b} STOMP',W.ctl.dev):W.ch.n+' IS CHOOSING',VH/2+48,1,'#ffffff','#0c0814')}};
 /* ---------- THE RIB CAGE ---------- */
 {const S={id:'ribcage',t:'RIB CAGE',n:'THE RIB CAGE',side:'PL',sub:'A steel cage built like a giant rib cage, with a lid. One door. It is locked from outside.',hx:54,hz:46,edge:[1,1,1,1],out:'RING OUT',ppl:1};S.ix=STG.length;STG.push(S);STX.ribcage=S}
 Object.assign(SLOOK,{ribcage:{tex:'metal',fc:[.86,.8,.78],skirt:'#2a2426',gnd:'#0a0808',gy:4,wall:['#3a3236','#8a8088',6,2],L:[[.25,.95,.3],[1,.88,.8],[.36,.3,.34]],fog:['#120a0c',260,900]}});
