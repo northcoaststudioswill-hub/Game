@@ -453,5 +453,6 @@ body.portrait #replay .btns button { padding: 10px 12px; font-size: 13px; }
 #school .dots i.done { background: #6ee06e; } #school .dots i.cur { background: var(--cyan); }
 #school .off { display: block; margin-top: 4px; font-size: 11px; opacity: .55; }
 body.tv #school { right: var(--safe-x); top: calc(var(--safe-y) + 150px); width: 460px; font-size: 19px; } body.tv #school h3 { font-size: 19px; }
-body.dev-touch #school { left: max(14px, env(safe-area-inset-left)); right: auto; top: auto; bottom: 46%; width: min(320px, 44vw); font-size: 13px; padding: 6px 10px; }
-body.portrait #school, body.portrait.dev-touch #school { top: 104px; bottom: auto; left: 10px; right: 10px; width: auto; font-size: 13px; padding: 6px 10px; }
+body.dev-touch #school { left: max(14px, env(safe-area-inset-left)); right: auto; top: 112px; bottom: auto; width: min(300px, 40vw); font-size: 12px; padding: 5px 10px; }
+body.dev-touch #school .off { display: none; } body.dev-touch #school h3 { font-size: 13px; margin-bottom: 2px; } body.dev-touch #school p { margin-bottom: 4px; }
+body.portrait #school, body.portrait.dev-touch #school { top: 168px; bottom: auto; left: 10px; right: 10px; width: auto; font-size: 13px; padding: 6px 10px; }

@@ -4,7 +4,7 @@
 # Usage: qa/run-all.sh            (serves the game on :8123 itself)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(dirname "$HERE")"
-OUT="${OUT:-$(mktemp -d)}"; cd "$OUT"
+OUT="${OUT:-$(mktemp -d)}"; mkdir -p "$OUT"; cd "$OUT"
 if ! curl -s -o /dev/null http://localhost:8123/index.html; then
   (cd "$ROOT" && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 1
 fi
