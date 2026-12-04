@@ -8,6 +8,41 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.22.0 — timed one-timers, see-and-tap passing, keepers that tire
+
+Three ideas from the hockey-controls research I set aside last round for NHL 14.
+
+**Timed one-timers (from NHL 25's skill one-timer).** When a teammate passes to you, a ring appears round your feet and
+shrinks as the puck gets closer. It turns blue in the last moments and gold if you're already on the shot.
+- Hold SHOOT into it (or flick the right stick up/down before it arrives, as before) and you're graded when it lands:
+  - **PERFECT**: you got on it in the last 0.3 s. Hardest shot in the game short of a SUPER, tighter aim, and the keeper's
+    save chance drops.
+  - **GOOD**: you got on it up to 0.65 s before, or snapped it the instant it landed.
+  - **EARLY**: you'd been holding it a while. A weaker, looser shot.
+  - **LATE**: you took it then shot a beat after. Still counts as a one-timer, but most of the extra pace is gone.
+- Rig numbers from the same pass: PERFECT 339, GOOD 315, EARLY 294, LATE 224.
+- A PERFECT one-timer goal gets its own call. There's a new trophy, ON THE TAPE (5 of them), and a daily contract.
+
+**See-and-tap passing (vision / icon passing).**
+- While you carry, a small ▲ floats over the teammate your PASS button would go to right now, so you know before you press.
+- On a phone, or with a mouse, **tap a teammate on the picture to pass straight to him**, wherever you're facing.
+  Taps go through the stick zones too: a quick touch that doesn't move isn't a stick input, so it counts as a tap on the
+  picture. Only the actual buttons (PASS, TURBO and the rest) keep their own taps.
+
+**Goalie fatigue (from NHL 24's Exhaust engine).**
+- Every shot a keeper faces tires him, and shots within a few seconds of each other tire him twice as fast. A tired keeper
+  saves less, up to 20% less when he's spent.
+- At about 70% he's **GASSED**: it flashes over him and Hal and Nigel notice.
+- He gets his breath back slowly while play goes on and quickly at any stoppage.
+- Keep the pressure on and keep shooting.
+- Five quick saves on the rig took a keeper from 0 to 0.82.
+
+**Tested** with real touch taps in a phone-sized landscape page: above the sticks, under the left stick zone and under
+the right one all passed to the tapped teammate.
+
+**Not tested:** the ring's timing with a thumb on a real iPhone, or whether the windows are generous enough at phone frame
+rates.
+
 ## v0.21.0 — NHL 14 controls: one-touch dekes, explosive skating, the defensive strafe
 
 You asked for the best hockey controls ever, then pointed at NHL 14. NHL 14 shipped one-touch dekes, a second year of True

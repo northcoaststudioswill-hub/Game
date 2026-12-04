@@ -244,6 +244,14 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  if(y&&!G.fight&&!(G.dr&&G.dr.D.id==='school')){const bx=6,by=VH-(IN.touch&&!portrait?0:0)-22;if(!portrait||true){const my=VW<420?36:6;text('LEGS',bx,my,1,'#d8d4e6');bar(bx+30,my+2,56,5,y.stam/100,y.lock?'#e84a5f':'#e8e4f5');text('SUPER',bx,my+10,1,y.juice>=100?'#ffd94d':'#d8d4e6');bar(bx+30,my+12,56,5,y.juice/100,y.juice>=100?(Math.sin(time*14)>0?'#fff':'#ffd94d'):'#e88020')}
   if(y.st==='wind'){const p=project(y.x,26,y.z);if(p){bar(p.x-14,p.y-4,28,4,y.chg,y.chg>.9?'#e84a5f':'#58d078')}}
   if(y.box>0){ctext('IN THE BOX  '+Math.ceil(y.box),VH*.4,3,'#e84a5f')}}
+ /* passing: a chevron over who PASS goes to; tap any teammate to pass straight to them (vision passing) */
+ if(y&&pk.own===y&&G.phase==='live'&&!G.fight&&!y.land){const tg=passPick(y);for(const m of mates(y)){const h=26*SKS*(FM[m.ch.id]?FM[m.ch.id].s:1),q=project(m.x,h*.5,m.z);if(!q)continue;
+   hit(q.x-26,q.y-40,52,64,()=>{const Y=GM&&GM.P[GM.you];if(Y&&GM.puck.own===Y)Y.passTo=m});if(m===tg)tag('▲',m.x,h+12,m.z,'#9ff5e8',1)}}
+ /* a pass on its way to you: the ring closes as it comes. Be on the shot as it shrinks to nothing */
+ if(y&&pk.to===y&&!pk.own&&pk.last&&pk.last.team===y.team&&G.phase==='live'){const sp=hyp(pk.vx,pk.vz)||1,tta=hyp(pk.x-y.x,pk.z-y.z)/sp,q=project(y.x,1,y.z);
+   if(q&&tta<1.3){const rr=5+tta*46,ok=y.in.bHeld&&GM.t-(y.bhT||GM.t)<.3;hx.strokeStyle=tta<.4?(ok?'#ffd94d':'#9ff5e8'):'rgba(232,228,245,.75)';hx.lineWidth=2;hx.beginPath();hx.arc(q.x,q.y,rr,0,6.283);hx.stroke();hx.lineWidth=1}}
+ /* a tired keeper */
+ for(const g of G.G)if(g&&g.gassed&&Math.sin(time*6)>-.2)tag('GASSED',g.x,30,g.z,'#e88020',1);
  /* names */
  for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me&&p.mvShowT>0){const a=Math.min(1,p.mvShowT*3);hx.globalAlpha=a;tag(p.mvName,p.x,h+10+(1-p.mvShowT)*6,p.z,'#7de3ff',2);hx.globalAlpha=1}

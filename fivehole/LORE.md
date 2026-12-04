@@ -317,6 +317,13 @@ OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is
 | {n} BANGS HOME THE REBOUND! | THE KEEPER LEFT IT LYING THERE LIKE A SOCK, HAL. |
 | {n} CLEANS UP THE GARBAGE! | SOMEBODY HAS TO, HAL. |
 
+**Keeper gassed** (v0.22: goalie fatigue from shots in a row)
+
+| Hal | Nigel |
+|---|---|
+| THE KEEPER IS GASSED, HAL. | HE'S BLOWING LIKE MY NAN ON THE STAIRS. |
+| THEY'VE GOT HIM ON THE ROPES! | SHOT AFTER SHOT. SOMEBODY GET THAT MAN A SQUASH. |
+
 **Game point / next goal wins** (v0.20)
 
 | Hal | Nigel |
@@ -1556,8 +1563,9 @@ Beat your rival five times for the **BAD BLOOD** trophy.
 | MAN UP | Score 3 power-play goals. | 200 HC | the power play |
 | ONE ON ONE | Bury 3 breakaways. | 250 HC | you and the keeper |
 | CHEEKY | Score shorthanded. | 300 HC | Nigel's word for it |
+| ON THE TAPE | Score 5 PERFECT one-timers. | 300 HC | a pass right on the stick's tape |
 
-**Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC) · Block 2 shots (140 HC) · Score a power-play goal (170 HC) · Bury a breakaway (170 HC) · Tip one in or bang home a rebound (160 HC)
+**Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC) · Block 2 shots (140 HC) · Score a power-play goal (170 HC) · Bury a breakaway (170 HC) · Tip one in or bang home a rebound (160 HC) · Score a PERFECT one-timer (180 HC)
 
 **Rink Smarts badges** (GOT NEXT's street smarts; Locker Room). Tiers are BRONZE, SILVER, GOLD and ICED OUT.
 
@@ -1593,6 +1601,8 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | SPIN-O-RAMA | A full turn with the puck shielded. Checks mostly miss you. The name is the old broadcast word for Denis Savard's spin. |
 | LACROSSE | Puck up on the blade for a second and a half; flick it in. From beside the net it is **THE MICHIGAN**. |
 | ONE-HANDED REACH | Puck out wide, away from a checker. |
+| TIMED ONE-TIMER (v0.22) | From NHL 25: a ring closes on you as the pass comes. On the shot as it lands is **PERFECT**; a little before is **GOOD**; long before is **EARLY**; after it lands is **LATE**. |
+| TAP TO PASS (v0.22) | Vision passing: a ▲ over who PASS goes to, and tap any teammate on the picture to pass to him. |
 | ONE-TOUCH DEKES (v0.21) | From NHL 14: hold DEKE and *flick* the left (move) stick. Side is a **CUT**, a hard 45 with the puck dragged across; chain them into a **DOUBLE CUT** and **TRIPLE CUT** (shaky hands lose it on the third). Back is a **PULL BACK** to the heel. Forward from a still stick is **CHIP AND CHASE**. Whoever is in front has to guess: get it right and it pops **BEAT HIM**. |
 | DEFENSIVE STRAFE (v0.21) | From NHL 14's True Performance Skating: hold DEKE without the puck to square up to the play and shuffle any way you push. Your stick is in the lane. |
 | SAUCER PASS | Over their sticks. Only your man can take it in the air. |
