@@ -487,11 +487,21 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
     }
     energy.addLine(pts, { closed: true, width: W_PRIMARY * 1.0, bright, region: 0 });
   };
-  ringAt(heart, 0.040, new THREE.Vector3(0.2, 1, 0.3), chestW, 0, 1.0);
-  ringAt(heart, 0.031, new THREE.Vector3(1, 0.2, 0.4), chestW, 0.01, 1.1);
-  ringAt(heart, 0.022, new THREE.Vector3(0.3, 0.4, 1), chestW, 0.02, 1.2);
-  ringAt(heart, 0.013, new THREE.Vector3(-0.6, 0.5, 1), chestW, 0.02, 1.4);
-  ringAt(heart, 0.027, new THREE.Vector3(0, 0, 1), chestW, 0.01, 1.2);
+  // the heart, drawn like everything else: contour slices along its axis (base up and right, apex down,
+  // forward and to the character's left), with the arch of the great vessel rising from its base
+  const hAxis = new THREE.Vector3(0.45, -0.75, 0.38).normalize(), HL = 0.080, HR = 0.031;
+  for (let i = 0; i <= 7; i++) {
+    const t = i / 7, r = HR * Math.max(0.10, Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), 0.55) * (1.05 - 0.15 * t));
+    ringAt(heart.clone().addScaledVector(hAxis, (t - 0.38) * HL), r, hAxis, chestW, 0.004 * i, 0.75 + 0.5 * Math.sin(Math.PI * t));
+  }
+  {
+    const base = heart.clone().addScaledVector(hAxis, -0.38 * HL), pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = (i / 16) * Math.PI * 1.15;   // up, over and down behind the heart
+      pts.push({ p: base.clone().add(new THREE.Vector3(-0.012 * Math.sin(a * 0.5), 0.034 * Math.sin(a) + 0.012 * (i / 16), -0.030 * (1 - Math.cos(a)) * 0.5)), n: null, w: chestW, flow: 0.01 });
+    }
+    energy.addLine(pts, { width: W_PRIMARY * 1.3, bright: 1.1, region: 0 });
+  }
   // memory core in the skull
   const headR = regionByName.head, headW = [[idx('head'), 1]];
   const brain = new THREE.Vector3(0, headR.headDims.chinY + 0.63 * headR.headDims.Hh, -0.006);
@@ -523,8 +533,15 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
     const arm = regionByName['arm' + S], palm = regionByName['palm' + S];
     const Lw = M.upperLen + M.foreLen;
     for (const ph of [0, Math.PI]) {
-      const pts = [heartPt(), ...axisLine(arm, -0.02, Lw, 0.008, { helixR: 0.0065, helixK: 58, phase: ph })];
-      filament(pts, 1, 0.8);
+      // heart -> under the collarbone -> into the shoulder, as a curve rather than a straight wire
+      const end = arm.loft.axis(-0.02, new THREE.Vector3());
+      const ctrl = new THREE.Vector3(end.x * 0.45, end.y + 0.035, heart.z + 0.03 + (ph ? 0.006 : -0.006));
+      const lead = [];
+      for (let i = 0; i < 10; i++) {
+        const t = i / 10, m = 1 - t;
+        lead.push({ p: new THREE.Vector3().addScaledVector(heart, m * m).addScaledVector(ctrl, 2 * m * t).addScaledVector(end, t * t), n: null, w: chestW, flow: 0.02 * t });
+      }
+      filament([...lead, ...axisLine(arm, -0.02, Lw, 0.008, { helixR: 0.0065, helixK: 58, phase: ph })], 1, 0.8);
     }
     const palmPt = { p: palm.loft.axis(0.045, new THREE.Vector3()), n: null, w: palm.weights(0.045), flow: palm.flow(0.045) };
     const wristPt = { p: arm.loft.axis(Lw, new THREE.Vector3()), n: null, w: arm.weights(Lw), flow: arm.flow(Lw) };
