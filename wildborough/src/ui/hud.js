@@ -1,5 +1,7 @@
 // Per-player HUD, anchored to that player's viewport (works in shared view, split view and single player).
+import * as THREE from 'three';
 import { icon } from './icons.js';
+const _v = new THREE.Vector3();
 import { EQUIPMENT, ITEMS } from '../data/items.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
 
@@ -15,7 +17,8 @@ export class HUD {
       <div class="hud-obj"></div>
       <div class="hud-toasts"></div>
       <div class="hud-prompt"></div>
-      <div class="hud-banner"></div>`;
+      <div class="hud-banner"></div>
+      <div class="hud-way"><i></i><span></span></div>`;
     this.q = (s) => this.el.querySelector(s);
     this.cache = {};
   }
@@ -43,6 +46,25 @@ export class HUD {
     this.set('prompt', '.hud-prompt', prompt);
     this.q('.hud-prompt').classList.toggle('on', !!prompt && !p.menuOpen && !p.dialog);
     this.set('obj', '.hud-obj', game.objectiveFor(p) || '');
+  }
+  /** Objective waypoint: projects the target into this player's view, clamps to the edge with an arrow when off-screen. */
+  waypoint(game, view) {
+    const p = this.p, el = this.q('.hud-way');
+    const t = p.loc === 'world' && !p.menuOpen && !p.dialog && game.state.settings.waypoints !== false ? game.story.target(p) : null;
+    const d = t ? Math.hypot(t[0] - p.pos.x, t[1] - p.pos.z) : 0;
+    const shareOther = t && view.players && p.slot === 1 && (() => { const o = view.players[0], t0 = o && game.story.target(o); return t0 && t0[0] === t[0] && t0[1] === t[1]; })();
+    if (!t || d < 6 || shareOther) { el.classList.remove('on'); return; }
+    const v = _v.set(t[0], game.world.height(t[0], t[1]) + 3, t[1]);
+    v.project(view.cam);
+    const behind = v.z > 1, w = view.w, h = view.h, m = 34;
+    let x = (v.x * 0.5 + 0.5) * w, y = (1 - (v.y * 0.5 + 0.5)) * h;
+    if (behind) { x = w - x; y = h - m; }
+    const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - m - 40, Math.max(m + 70, y));
+    const off = behind || cx !== x || cy !== y;
+    el.style.transform = `translate(${cx.toFixed(0)}px, ${cy.toFixed(0)}px)`;
+    el.classList.add('on'); el.classList.toggle('edge', off);
+    if (off) el.querySelector('i').style.transform = `rotate(${Math.atan2(cy - h / 2, cx - w / 2) + Math.PI / 4}rad)`;
+    this.set('way', '.hud-way span', d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m');
   }
   toast(text, kind = '') {
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = text;

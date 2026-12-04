@@ -8,8 +8,8 @@ const KEYS = [
   { h: 0, top: '#101A33', hor: '#2A3557', sun: '#5D6FA8', sunI: 0.0, hemi: 0.32, amb: '#5A6CA0', fog: '#1E2A47' },
   { h: 5, top: '#24305A', hor: '#7C6A8A', sun: '#E89A7A', sunI: 0.1, hemi: 0.4, amb: '#8B7FA8', fog: '#5C5878' },
   { h: 6.5, top: '#6F9CC4', hor: '#F2C8A0', sun: '#FFC58F', sunI: 1.3, hemi: 0.62, amb: '#F0C9A8', fog: '#E8CDB0' },
-  { h: 9, top: '#5E9CCB', hor: '#D9E6E3', sun: '#FFF0D6', sunI: 2.3, hemi: 0.85, amb: '#DDE6E0', fog: '#CFDDD8' },
-  { h: 15, top: '#5899C9', hor: '#DDE7DF', sun: '#FFF2DC', sunI: 2.4, hemi: 0.85, amb: '#E2E8DE', fog: '#D3DFD6' },
+  { h: 9, top: '#5E9CCB', hor: '#D9E6E3', sun: '#FFF0D6', sunI: 2.3, hemi: 0.72, amb: '#DDE6E0', fog: '#CFDDD8' },
+  { h: 15, top: '#5899C9', hor: '#DDE7DF', sun: '#FFF2DC', sunI: 2.4, hemi: 0.72, amb: '#E2E8DE', fog: '#D3DFD6' },
   { h: 18, top: '#5878B0', hor: '#F4B98C', sun: '#FFAE70', sunI: 1.5, hemi: 0.62, amb: '#F2C2A0', fog: '#E9BE9C' },
   { h: 19.5, top: '#2E3C6E', hor: '#C9788A', sun: '#E07A6A', sunI: 0.35, hemi: 0.45, amb: '#A88CAA', fog: '#7E6680' },
   { h: 21, top: '#14203E', hor: '#3A4470', sun: '#6C7CB8', sunI: 0.0, hemi: 0.34, amb: '#5E6EA4', fog: '#26314F' },
@@ -123,8 +123,8 @@ export function createRenderer(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, /Mobi|iPhone|Android/.test(navigator.userAgent) ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.92;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setScissorTest(true);
   return renderer;

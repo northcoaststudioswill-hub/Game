@@ -94,7 +94,7 @@ export function createTerrain() {
   const geo = new THREE.PlaneGeometry(S, S, N - 1, N - 1);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
-  const cGrass = col('#86A86C'), cGrass2 = col('#9DB874'), cForest = col('#5F8A56'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#A9BE78'), tmp = new THREE.Color();
+  const cGrass = col('#6E9A58'), cGrass2 = col('#8AAE5E'), cForest = col('#4E7A48'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#9DB466'), tmp = new THREE.Color();
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k), z = pos.getZ(k);
     const i = Math.round((x + HALF) / RES), j = Math.round((z + HALF) / RES);

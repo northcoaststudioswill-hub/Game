@@ -199,15 +199,33 @@ export class Device {
     }
     return rows;
   }
+  /** In-page text dialog (the artifact sandbox blocks prompt()). onOk(text) → true to close, or an error string. */
+  codeBox(p, title, blurb, text, onOk) {
+    const g = this.game; if (this.box) this.box.remove();
+    const el = this.box = document.createElement('div'); el.className = 'codebox';
+    el.innerHTML = `<div class="cb-card"><h3></h3><p></p><textarea spellcheck="false"></textarea><div class="cb-err"></div><div class="cb-row">${onOk ? '<button class="cb-paste">Paste</button><button class="cb-ok">Import</button>' : '<button class="cb-copy">Copy</button>'}<button class="cb-close">Close</button></div></div>`;
+    el.querySelector('h3').textContent = title; el.querySelector('p').textContent = blurb;
+    const ta = el.querySelector('textarea'); ta.value = text; ta.readOnly = !onOk;
+    const done = () => { el.remove(); this.box = null; p.uiGrace = 0.3; };
+    const btn = (c, fn) => { const b = el.querySelector(c); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); };
+    btn('.cb-close', done);
+    btn('.cb-copy', () => { ta.select(); try { document.execCommand('copy'); } catch (e) { /* select is enough */ } try { navigator.clipboard.writeText(ta.value).catch(() => {}); } catch (e) { /* ignore */ } g.toast(p, 'Copied.'); });
+    btn('.cb-paste', async () => { try { ta.value = await navigator.clipboard.readText(); } catch (e) { ta.focus(); el.querySelector('.cb-err').textContent = 'Long-press the box and choose Paste.'; } });
+    btn('.cb-ok', () => { const r = ta.value.trim() ? onOk(ta.value) : 'Paste a code first.'; if (r === true) done(); else el.querySelector('.cb-err').textContent = r; });
+    for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation());
+    g.ui.appendChild(el); if (!onOk) { ta.focus(); ta.select(); }
+  }
   t_settings(p) {
     const g = this.game, st = g.state, rows = [];
     rows.push({ head: 'Wildborough' });
     rows.push({ label: 'Save now', sub: 'The game also autosaves every 90 seconds and when you leave.', fn: () => g.saveNow() });
     rows.push({ label: `Split screen: ${g.views.mode === 'split' ? 'always' : 'dynamic'}`, sub: 'Dynamic merges the screen when you\'re together (View button / M toggles).', fn: () => { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; st.settings.split = g.views.mode; } });
     rows.push({ label: `Invert camera Y: ${st.settings.invertY ? 'on' : 'off'}`, fn: () => { st.settings.invertY = !st.settings.invertY; } });
+    rows.push({ label: `Graphics: ${g.quality.label()}`, fn: () => { const o = ['auto', 'high', 'low']; st.settings.quality = o[(o.indexOf(st.settings.quality || 'auto') + 1) % 3]; g.quality.apply(); } });
+    rows.push({ label: `Objective waypoint: ${st.settings.waypoints === false ? 'off' : 'on'}`, fn: () => { st.settings.waypoints = st.settings.waypoints === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });
-    rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); try { navigator.clipboard.writeText(t); g.toast(p, 'Save code copied to clipboard.'); } catch (e) { prompt('Save code', t); } } });
-    rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => { const t = prompt('Paste a Wildborough save code'); if (!t) return; try { const s = save.importText(t); save.write(s); location.reload(); } catch (e) { g.toast(p, 'That code didn\'t work.'); } } });
+    rows.push({ label: 'Export save code', sub: 'Copies a text code you can keep or move to another device.', fn: () => { const t = save.exportText(st); this.codeBox(p, 'Your save code', 'Copy this text and keep it somewhere safe. Paste it into “Import save code” on any device.', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Save code copied to clipboard.'), () => {}); } catch (e) { /* clipboard unavailable: the dialog shows the code */ } } });
+    rows.push({ label: 'Import save code', sub: 'Replaces the current world.', fn: () => this.codeBox(p, 'Import a save code', 'Paste a Wildborough save code below. This replaces the current world.', '', (t) => { try { const s = save.importText(t.trim()); g.noSave = true; save.write(s); location.reload(); return true; } catch (e) { return 'That code didn\'t work – check it was copied completely.'; } }) });
     if (g.players.length > 1 && p.slot === 1) rows.push({ label: 'Leave the game (player 2)', sub: 'Your progress is kept. Join again from the title screen.', fn: () => { g.saveNow(true); this.close(p); g.removePlayer(1); } });
     rows.push({ label: 'Return to title', sub: 'Saves first.', fn: () => { g.saveNow(true); location.reload(); } });
     rows.push({ head: 'Controls', label: 'Move: stick/WASD · Jump A/Space · Interact X/E · Tool Y/F · Swap tool LB RB/1 2', sub: 'Run: hold B or L-stick/Shift · Emotes: D-pad ← → · Whistle ↑ · Drive: RT gas, LT brake · Player 2 keys: IJKL, N, H, Y, P' });

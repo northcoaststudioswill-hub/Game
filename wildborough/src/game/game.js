@@ -8,6 +8,7 @@ import { Player } from './player.js';
 import { ViewManager } from './camera.js';
 import { Interactions } from './interact.js';
 import { HUD } from '../ui/hud.js';
+import { Quality } from '../render/quality.js';
 import { Device } from '../ui/device.js';
 import { Dialogue } from '../ui/dialogue.js';
 import { Title } from '../ui/title.js';
@@ -66,10 +67,11 @@ class Game {
     this.title = new Title(this);
     this.input.onPad = (type, idx) => this.onPad(type, idx);
     addEventListener('resize', () => this.resize()); this.resize();
+    this.quality = new Quality(this);
     this.last = performance.now();
     this.renderer.setAnimationLoop((t) => this.frame(t));
-    addEventListener('beforeunload', () => this.started && this.saveNow(true));
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.started) this.saveNow(true); });
+    addEventListener('beforeunload', () => this.started && !this.noSave && this.saveNow(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.started && !this.noSave) this.saveNow(true); });
   }
   resize() { this.W = innerWidth; this.H = innerHeight; this.renderer.setSize(this.W, this.H, false); }
 
@@ -146,7 +148,8 @@ class Game {
 
   // ---------------------------------------------------------------- frame
   frame(now) {
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.time += dt;
+    const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw); this.last = now; this.time += dt;
+    this.quality.update(raw);
     this.input.poll(dt);
     if (!this.started) { this.title.update(dt); this.renderTitle(dt); return; }
     // inputs → players
@@ -185,7 +188,7 @@ class Game {
     // HUD layout
     if (views.length === 1 && views[0].players) ps.forEach((p, i) => this.huds[p.slot].layout(views[0], i, this.H));
     else for (const v of views) this.huds[v.player.slot].layout(v, undefined, this.H);
-    for (const p of ps) this.huds[p.slot].update(this);
+    for (const p of ps) { this.huds[p.slot].update(this); this.huds[p.slot].waypoint(this, views.find((v) => v.player === p) || views[0]); }
     this.device.layout(views, this.H); this.dialogue.layout(views, this.H);
     if (this.splitLine) {
       const on = views.length === 2;

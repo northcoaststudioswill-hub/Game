@@ -53,7 +53,9 @@ without pausing the other. One simulation runs the whole world.
   the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
   the Heart Lens powers Brightwater's forge and wakes the valley.
 * Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
-* Save/load (autosave + export/import codes), desktop, controllers and touch.
+* Objective waypoints: an on-screen pin with distance (edge arrow when off-screen) for each player's current goal.
+* Adaptive graphics: resolution and shadow refresh step down automatically to hold the frame rate on phones (Settings → Graphics: auto / high / low).
+* Save/load (autosave + export/import save codes through an in-page dialog), desktop, controllers and touch.
 
 ## Code map
 

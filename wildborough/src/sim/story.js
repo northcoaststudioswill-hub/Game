@@ -159,31 +159,36 @@ export class Story {
     const tw = g.wildlife.list.find((c) => c.sid === 'tidewalker'); if (tw) { g.state.wildlife.friends[tw.id] = Math.max(3, g.state.wildlife.friends[tw.id] || 0); tw.zone = [30, 138, 4]; }
   }
   /** A short, personal next step for each player, based on where they are and what's open. */
-  objective(p) {
+  objective(p) { const s = this.pick(p); return s ? `<span class="obj-dot ${s[0]}"></span>${s[1]}` : ''; }
+  /** World-space waypoint for the player's current objective (null when there's nothing to point at). */
+  target(p) { const s = this.pick(p); return s && s[2] ? s[2] : null; }
+  pick(p) {
     const st = this.st, f = st.flags, g = this.game;
+    const W = [140, 30], HOME = [124, 44], PLAZA = [6, 10];
     const atHome = p.loc === 'home' || p.loc === 'workshop' || dist(p.pos.x, p.pos.z, 128, 44) < 40;
     const steps = [];
-    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : 'Look around Brightwater House – read Marguerite\'s letter']);
-    if (st.story === 1) { if (!f.metMayor) steps.push(['a', 'Meet Mayor Hollis at the Town Hall']); if (!f.metIlse) steps.push(['a', 'Meet Professor Ilse at the Marrow Archive']); }
-    if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)']);
+    if (st.story === 0) steps.push(['m', f.readLetter ? 'Head into town and meet the residents' : 'Look around Brightwater House – read Marguerite\'s letter', f.readLetter ? PLAZA : HOME]);
+    if (st.story === 1) { if (!f.metMayor) steps.push(['a', 'Meet Mayor Hollis at the Town Hall', [0, -34]]); if (!f.metIlse) steps.push(['a', 'Meet Professor Ilse at the Marrow Archive', [-40, 14]]); }
+    if (st.story === 2) steps.push(['a', 'Get moving: ride the Skylark scooter by the house (or buy Oona\'s Pebble Coupe)', this.scooterPos()]);
     if (st.story === 3) {
-      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop (☰ → Build)']);
-      if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)']);
-      else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk']);
-      else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner']);
-      else if (!g.players.some((q) => q && q.rec.equipment.includes('tuner'))) steps.push(['m', 'Fabricate the Resonance Tuner']);
-      if (!st.clues.tablet) steps.push(['a', 'Clue: the carved tablet in the western meadow ruins']);
-      if (!st.clues.mural) steps.push(['a', st.discovered.grotto ? 'Clue: explore the Burrowling grotto' : 'Clue: befriend a Burrowling in the east forest – they dig where it\'s hollow']);
-      if (!st.clues.resonance) steps.push(['a', 'Clue: bring a befriended Glasshorn to the plaza fountain']);
-      if (f.cluesReady && !f.calibrated) steps.push(['m', st.research.active === 'calibrate' ? 'Calibration in progress at the desk' : 'Research Tuner Calibration at the workshop']);
+      if (!st.property.built.researchDesk) steps.push(['m', 'Build a Research Desk in the workshop (☰ → Build)', W]);
+      if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)', [-66, -118]]);
+      else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk', W]);
+      else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner', W]);
+      else if (!g.players.some((q) => q && q.rec.equipment.includes('tuner'))) steps.push(['m', 'Fabricate the Resonance Tuner', W]);
+      if (!st.clues.tablet) steps.push(['a', 'Clue: the carved tablet in the western meadow ruins', [-150, 36]]);
+      if (!st.clues.mural) steps.push(['a', st.discovered.grotto ? 'Clue: explore the Burrowling grotto' : 'Clue: befriend a Burrowling in the east forest – they dig where it\'s hollow', st.discovered.grotto ? [176, -40] : [150, -50]]);
+      if (!st.clues.resonance) steps.push(['a', 'Clue: bring a befriended Glasshorn to the plaza fountain', PLAZA]);
+      if (f.cluesReady && !f.calibrated) steps.push(['m', st.research.active === 'calibrate' ? 'Calibration in progress at the desk' : 'Research Tuner Calibration at the workshop', W]);
     }
-    if (st.story === 4) steps.push(['a', f.gateOpen ? (p.hasItem('heart_lens') ? 'Bring the Heart Lens home to the workshop' : 'Explore the Hollow Engine beneath the north ruins') : 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner']);
-    if (st.story >= 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk']); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
+    if (st.story === 4) steps.push(f.gateOpen ? (p.hasItem('heart_lens') ? ['a', 'Bring the Heart Lens home to the workshop', W] : ['a', 'Explore the Hollow Engine beneath the north ruins', [-132, -196]]) : ['a', 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner', [-132, -196]]);
+    if (st.story >= 5) { steps.push(['a', 'Ride a Tidewalker from the pier to the glowing island obelisk', st.flags.island ? null : (p.vehicle && p.vehicle.veh.isMount) || dist(p.pos.x, p.pos.z, 30, 116) < 20 ? [40, 218] : [30, 112]]); steps.push(['m', 'Grow Brightwater: businesses, sanctuary, Network Cartography research']); }
     if (!steps.length) return '';
     const pref = atHome ? 'm' : 'a';
     const s = steps.find((x) => x[0] === pref) || steps[0];
-    return `<span class="obj-dot ${s[0]}"></span>${s[1]}`;
+    return s;
   }
+  scooterPos() { const v = this.game.vehicles && this.game.vehicles.list.find((x) => x.type === 'scooter'); return v ? [v.x, v.z] : null; }
   update(dt) {
     const g = this.game;
     if (this.gateAnim) { const a = this.gateAnim; a.t += dt; a.door.position.y = -Math.min(6, a.t * 1.5); a.door.position.x = Math.sin(a.t * 30) * 0.03 * (a.t < 4 ? 1 : 0); if (a.t > 4) this.gateAnim = null; }
