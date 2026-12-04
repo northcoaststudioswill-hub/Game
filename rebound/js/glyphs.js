@@ -1,5 +1,5 @@
 // Button glyphs: every on-screen control hint renders for the device the
-// player is actually holding (Xbox pad, keyboard or touch) and swaps live.
+// player is actually holding (Xbox controller or touch) and swaps live.
 // Text can carry tokens like "{jump}" which become glyphs.
 
 const PAD = {
@@ -9,18 +9,15 @@ const PAD = {
   pause: ['sys', '☰'], build: ['sys', '⧉'], camReset: ['stick', 'R3'], move: ['stick', 'LS'], look: ['stick', 'RS'],
   rotL: ['bump', 'LB'], rotR: ['bump', 'RB'], confirm: ['a', 'A'], back: ['b', 'B'], ok: ['a', 'A'], dpad: ['dp', '✚'],
 };
-const KB = {
-  jump: 'Space', trick: 'J', grab: 'E', grind: 'L', manual: 'I', sprint: 'Shift', formPrev: 'Q', formNext: 'R',
-  form1: '1', form2: '2', form3: '3', foot: 'F', pause: 'Esc', build: 'B', camReset: 'C', move: 'WASD', look: 'Mouse',
-  rotL: 'Z', rotR: 'X', confirm: 'Enter', back: 'Esc', ok: 'Enter', dpad: '↑↓',
-};
+// Touch: chips that look like the on-screen buttons they refer to.
 const TOUCH = {
-  jump: 'JUMP', trick: 'TRICK', grab: 'GRAB', grind: 'GRIND', manual: 'MANUAL', sprint: 'PUSH', formPrev: '◀', formNext: '▶',
-  form1: '1', form2: '2', form3: '3', foot: 'F', pause: 'II', build: 'BUILD', camReset: '⟲', move: 'stick', look: 'drag',
-  rotL: 'TRICK', rotR: 'MANUAL', confirm: 'tap', back: '×', ok: 'tap', dpad: 'tap',
+  jump: ['a', 'JUMP'], trick: ['x', 'TRICK'], grab: ['y', 'GRAB'], grind: ['b', 'GRIND'], manual: ['n', 'MANUAL'], sprint: ['n', 'PUSH'],
+  formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], foot: ['f', 'F'],
+  pause: ['n', 'II'], build: ['n', 'BUILD'], camReset: ['n', '⟲'], move: ['s', 'left thumb'], look: ['s', 'right-side drag'],
+  rotL: ['n', '⟲'], rotR: ['n', '⟳'], confirm: ['n', 'tap'], back: ['n', '×'], ok: ['n', 'tap'], dpad: ['n', 'tap'],
 };
 
-let device = 'keyboard';
+let device = 'pad';
 // face buttons follow the chosen controller layout
 const FACE = ['a', 'b', 'x', 'y'];
 export function setPadFaces(map) { for (const [a, i] of Object.entries(map)) PAD[a] = [FACE[i], FACE[i].toUpperCase()]; }
@@ -33,8 +30,8 @@ export function glyph(action, dev = device) {
     const g = PAD[action]; if (!g) return '';
     return `<span class="gp gp-${g[0]} gp-${g[1].toLowerCase()}">${g[1]}</span>`;
   }
-  if (dev === 'touch') return `<kbd class="tk">${TOUCH[action] || action}</kbd>`;
-  return `<kbd>${KB[action] || action}</kbd>`;
+  const t = TOUCH[action]; if (!t) return '';
+  return `<span class="tk tk-${t[0]}">${t[1]}</span>`;
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

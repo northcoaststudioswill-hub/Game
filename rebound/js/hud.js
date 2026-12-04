@@ -59,6 +59,7 @@ export class HUD {
   }
   dialogue(who, text, nextLabel) {
     const d = this.el.dialog;
+    document.body.classList.toggle('dlg-open', !!who);
     if (!who) { d.classList.remove('on'); this._dlgArgs = null; return; }
     this._dlgArgs = [who, text, nextLabel];
     d.classList.add('on'); this.el.dWho.textContent = who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
@@ -96,7 +97,12 @@ export class HUD {
     if (this._dlgArgs) this.dialogue(...this._dlgArgs);
     this._prompt = null;
     this.buildKeys();
-    const help = [
+    const help = glyphDevice() === 'touch' ? [
+      `Left thumb: move · drag on the right: camera`,
+      `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
+      `${glyph('grind')} grind & wallride · ${glyph('manual')} manual · ${glyph('sprint')} push`,
+      `${glyph('form1')} board · ${glyph('foot')} hop off — switch any time`,
+    ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
       `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
@@ -112,11 +118,10 @@ export class HUD {
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause', 'pause'],
     ];
-    $('#ctlBody').innerHTML = rows.map(([n, a, b]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? ' ' + glyph(b, 'pad') : ''}</td><td class="c-kb">${glyph(a, 'keyboard')}${b ? ' ' + glyph(b, 'keyboard') : ''}</td></tr>`).join('');
+    $('#ctlBody').innerHTML = rows.map(([n, a, b]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? ' ' + glyph(b, 'pad') : ''}</td><td class="c-touch">${glyph(a, 'touch')}${b ? ' ' + glyph(b, 'touch') : ''}</td></tr>`).join('');
     const d = glyphDevice();
-    const nav = d === 'touch' ? '<span>Tap to choose</span>' : d === 'pad'
-      ? `<span>${glyph('dpad')} choose</span><span>${glyph('ok')} select</span><span>${glyph('back')} back</span>`
-      : `<span><kbd>↑↓</kbd> choose</span><span><kbd>Enter</kbd> select</span><span><kbd>Esc</kbd> back</span>`;
+    const nav = d === 'touch' ? '<span>Tap to choose</span>'
+      : `<span>${glyph('dpad')} choose</span><span>${glyph('ok')} select</span><span>${glyph('back')} back</span>`;
     document.querySelectorAll('.navhint').forEach((e) => { e.innerHTML = nav; });
   }
   showHelp(on) { this.el.help.classList.toggle('on', on); if (on) clearTimeout(this._ht), this._ht = setTimeout(() => this.el.help.classList.remove('on'), 16000); }

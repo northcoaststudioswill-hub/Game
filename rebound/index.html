@@ -13,6 +13,33 @@
 <body>
 <div id="game"></div>
 
+<!-- ======================= INPUT GATE ======================= -->
+<div id="gate">
+  <div class="gate-card">
+    <svg class="pad-art" viewBox="0 0 320 200" aria-hidden="true">
+      <path d="M70 40 Q160 22 250 40 Q300 50 312 120 Q320 182 278 186 Q250 188 226 150 Q214 132 160 132 Q106 132 94 150 Q70 188 42 186 Q0 182 8 120 Q20 50 70 40Z" fill="#fff3dc" stroke="#1a1220" stroke-width="8" stroke-linejoin="round"/>
+      <circle cx="98" cy="84" r="24" fill="#3a3542" stroke="#1a1220" stroke-width="6"/><circle cx="98" cy="84" r="11" fill="#6a6474"/>
+      <circle cx="196" cy="122" r="20" fill="#3a3542" stroke="#1a1220" stroke-width="6"/><circle cx="196" cy="122" r="9" fill="#6a6474"/>
+      <path d="M118 112h14v-14h14v14h14v14h-14v14h-14v-14h-14z" fill="#3a3542" stroke="#1a1220" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="240" cy="98" r="11" fill="#5cb82e" stroke="#1a1220" stroke-width="4"/><circle cx="262" cy="76" r="11" fill="#e0403a" stroke="#1a1220" stroke-width="4"/>
+      <circle cx="218" cy="76" r="11" fill="#2e7be0" stroke="#1a1220" stroke-width="4"/><circle cx="240" cy="54" r="11" fill="#f0b81e" stroke="#1a1220" stroke-width="4"/>
+      <circle cx="160" cy="64" r="12" fill="#35d6e8" stroke="#1a1220" stroke-width="4" class="pad-led"/>
+    </svg>
+    <h1>Grab a controller</h1>
+    <p class="gate-big" id="gateStatus">Connect an Xbox controller (USB or Bluetooth), then press any button.</p>
+    <p>REBOUND is built for <b>controllers</b> and <b>touch screens</b>. Keyboard and mouse aren't supported — skating with WASD just isn't it.</p>
+    <p class="gate-touch" id="gateTouch">Got a touch screen? <b>Tap here</b> to play with touch controls.</p>
+  </div>
+</div>
+
+<!-- keyboard / mouse warning -->
+<div id="kbmNag" role="status"><b>Keyboard &amp; mouse don't work here.</b> <span id="kbmText">Pick up a controller — REBOUND is made for a pad or a touch screen.</span></div>
+
+<!-- phones held upright -->
+<div id="rotate"><div class="phone"></div><p>Turn your phone sideways</p><small>REBOUND plays in landscape</small></div>
+
+<div id="soundHint">🔇 Your browser is holding the sound back — tap or click once anywhere to turn it on.</div>
+
 <div id="loading"><div class="ball"></div><p>Inflating Moxie…</p></div>
 
 <!-- ======================= HUD ======================= -->
@@ -78,7 +105,7 @@
     <button id="btnControls">Controls</button>
     <button id="btnSettings">Settings</button>
   </nav>
-  <div class="foot"><span class="navhint" id="menuHint"></span><span>Built for the Xbox controller · also keyboard &amp; touch · progress saves in this browser</span></div>
+  <div class="foot"><span class="navhint" id="menuHint"></span><span>Made for controllers &amp; touch screens · keyboard &amp; mouse not supported · progress saves in this browser</span></div>
 </div>
 
 <div id="pause">
@@ -101,7 +128,7 @@
   <button class="close" aria-label="Close">×</button>
   <h2>Controls</h2>
   <table>
-    <thead><tr><th>Action</th><th class="c-pad">Xbox controller</th><th class="c-kb">Keyboard</th></tr></thead>
+    <thead><tr><th>Action</th><th class="c-pad">Xbox controller</th><th class="c-touch">Touch</th></tr></thead>
     <tbody id="ctlBody"></tbody>
   </table>
   <div id="padStatus" class="note"></div>

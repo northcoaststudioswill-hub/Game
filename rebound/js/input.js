@@ -1,17 +1,13 @@
-// Unified input: Xbox-layout gamepads first, plus keyboard/mouse and touch.
-// Every action keeps a press timestamp so gameplay can buffer inputs.
-// Also produces UI navigation events (D-pad / stick with key-repeat, A, B)
-// so every menu works from the couch, and drives controller rumble.
+// Input: Xbox-layout controllers and touch screens ONLY. Keyboard and mouse are
+// deliberately unsupported: key presses and mouse clicks are swallowed and
+// reported (onKbm) so the game can tell the player to grab a controller.
+// Every action keeps a press timestamp so gameplay can buffer inputs. The pad
+// also produces UI navigation events (D-pad / stick with key-repeat, A, B)
+// and drives rumble.
 import { clamp } from './util.js';
 
 const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset'];
 
-const KEYMAP = {
-  Space: 'jump', KeyJ: 'trick', KeyK: 'grab', KeyE: 'grab', KeyL: 'grind', KeyI: 'manual', ShiftLeft: 'sprint', ShiftRight: 'sprint',
-  Digit1: 'form1', Digit2: 'form2', Digit3: 'form3', KeyQ: 'formPrev', KeyR: 'formNext', KeyF: 'foot', Digit0: 'foot',
-  Escape: 'pause', KeyP: 'pause', KeyB: 'build', KeyZ: 'rotL', KeyX: 'rotR', Enter: 'confirm', Backspace: 'back', KeyC: 'camReset',
-  KeyU: 'manual',
-};
 // Xbox standard mapping (W3C "standard" gamepad layout)
 const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
 // Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
@@ -23,7 +19,6 @@ export const PAD_LAYOUTS = {
 let PADMAP = { ...BASE_PAD, ...PAD_LAYOUTS.standard.face };
 // UI navigation from the pad
 const PAD_UI = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 9: 'start', 4: 'tabL', 5: 'tabR' };
-const KEY_UI = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Enter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 const REPEAT_DELAY = 0.36, REPEAT_RATE = 0.1;
 
 // Radial deadzone with a rescaled live zone, so small stick drift never moves
@@ -40,12 +35,16 @@ export class Input {
     this.dom = dom;
     this.held = {}; this.pressT = {}; this.releaseT = {}; this.consumed = {};
     for (const a of ACTIONS) { this.held[a] = false; this.pressT[a] = -99; this.releaseT[a] = -99; }
-    this.keys = {};
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 };
     this.trigL = 0; this.trigR = 0; // analog triggers 0..1
-    this.mouseDX = 0; this.mouseDY = 0;
     this.time = 0; this.lastDt = 0;
-    this.device = 'keyboard';
+    // What can this machine do? Phones/tablets start in touch mode; everything
+    // else waits for a controller.
+    const coarse = matchMedia?.('(pointer: coarse)').matches, fine = matchMedia?.('(any-pointer: fine)').matches;
+    this.touchCapable = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+    this.touchFirst = this.touchCapable && (coarse || !fine);
+    this.device = this.touchFirst ? 'touch' : 'pad';
+    this.kbmListeners = []; this._lastPointer = '';
     this.touch = { stick: null, look: null, stickV: { x: 0, y: 0 }, lookD: { x: 0, y: 0 } };
     this.padPrev = {};
     this.padIndex = -1; this.padName = '';
@@ -58,31 +57,25 @@ export class Input {
     // Xbox console Edge: hand the controller to the page, not to the mouse-cursor emulation.
     try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch (_) { /* read-only elsewhere */ }
 
+    // ---- keyboard & mouse: not supported. Swallow them and say so. ----
     addEventListener('keydown', (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
-      this.keys[e.code] = true; this.setDevice('keyboard');
-      const a = KEYMAP[e.code];
-      if (a) { if (!e.repeat) this._press(a); e.preventDefault(); }
-      const u = KEY_UI[e.code];
-      if (u) this._ui(u, e.repeat);
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
-    });
-    addEventListener('keyup', (e) => {
-      this.keys[e.code] = false;
-      const a = KEYMAP[e.code];
-      if (a) this._release(a);
-    });
-    addEventListener('blur', () => { this.keys = {}; for (const a of ACTIONS) this.held[a] = false; });
-    // mouse look: drag or pointer lock
-    this.dragging = false;
-    dom.addEventListener('mousedown', (e) => { if (e.button === 0 || e.button === 2) { this.dragging = true; this.setDevice('keyboard'); } });
-    addEventListener('mouseup', () => { this.dragging = false; });
-    addEventListener('mousemove', (e) => {
-      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2 && this.device === 'pad') this.setDevice('keyboard');
-      if (document.pointerLockElement === dom || this.dragging) { this.mouseDX += e.movementX; this.mouseDY += e.movementY; }
-    });
+      if (['F11', 'F12', 'F5'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
+      e.preventDefault();
+      if (!e.repeat) this._kbm('keyboard');
+    }, true);
+    addEventListener('pointerdown', (e) => {
+      this._lastPointer = e.pointerType;
+      if (e.pointerType === 'mouse') { e.preventDefault(); this._kbm('mouse'); }
+    }, true);
+    addEventListener('mousedown', (e) => { if (this._lastPointer === 'mouse' || !this._lastPointer) e.preventDefault(); }, true);
+    // trusted mouse clicks never reach the UI (the controller navigator clicks programmatically)
+    addEventListener('click', (e) => {
+      if (e.isTrusted && (e.pointerType === 'mouse' || (!e.pointerType && this._lastPointer === 'mouse'))) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    addEventListener('wheel', (e) => { e.preventDefault(); }, { passive: false, capture: true });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('dblclick', () => { try { dom.requestPointerLock?.(); } catch (_) { /* refused */ } });
+    // any finger on the glass switches to touch controls
+    addEventListener('touchstart', () => this.setDevice('touch'), { capture: true, passive: true });
     addEventListener('gamepadconnected', (e) => {
       if (this.padIndex < 0 || this.padIndex === e.gamepad.index) { this.padIndex = e.gamepad.index; this.padName = e.gamepad.id; }
       this.setDevice('pad');
@@ -98,6 +91,8 @@ export class Input {
   _press(a) { if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
   _release(a) { if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
   _ui(u, repeat = false) { for (const l of this.uiListeners) l(u, repeat); }
+  _kbm(kind) { const now = performance.now(); if (now - (this._kbmT || 0) < 400) return; this._kbmT = now; for (const l of this.kbmListeners) l(kind); }
+  onKbm(fn) { this.kbmListeners.push(fn); }
   onPress(fn) { this.listeners.push(fn); }
   onUI(fn) { this.uiListeners.push(fn); }
   onDevice(fn) { this.deviceListeners.push(fn); }
@@ -238,13 +233,7 @@ export class Input {
 
   update(dt) {
     this.time += dt; this.lastDt = dt;
-    // keyboard move
-    let mx = 0, my = 0;
-    const k = this.keys;
-    if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1;
-    if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1;
-    let lx = this.mouseDX * 0.0035, ly = this.mouseDY * 0.0035;
-    this.mouseDX = this.mouseDY = 0;
+    let mx = 0, my = 0, lx = 0, ly = 0;
     // gamepad
     const p = this._pollPad(dt);
     if (p) {

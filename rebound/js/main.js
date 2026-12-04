@@ -158,18 +158,51 @@ class Game {
   // TV mode: overscan-safe margins and a HUD sized for a couch 3 m away.
   applyDisplay() {
     const s = this.settings;
-    const tv = s.display === 'tv' || (s.display === 'auto' && this.input.device === 'pad');
+    // Auto: TV layout for a controller on a big screen (1080p and up); laptops keep the desk layout.
+    const tv = s.display === 'tv' || (s.display === 'auto' && this.input.device === 'pad' && innerHeight >= 1000);
     document.body.classList.toggle('tv', tv);
-    const base = tv ? Math.max(1.3, innerHeight / 800) : Math.max(1, Math.min(1.4, innerHeight / 1000));
+    const touch = this.input.device === 'touch';
+    const base = tv ? Math.max(1.3, innerHeight / 800) : touch ? Math.max(0.78, Math.min(1, innerHeight / 470)) : Math.max(0.9, Math.min(1.4, innerHeight / 900));
     document.documentElement.style.setProperty('--uiz', (base * (s.hud || 1)).toFixed(3));
   }
   onDevice(d) {
     setGlyphDevice(d);
-    document.body.classList.remove('dev-pad', 'dev-keyboard', 'dev-touch');
+    document.body.classList.remove('dev-pad', 'dev-touch');
     document.body.classList.add('dev-' + d);
     this.hud.refreshDevice();
     this.applyDisplay();
-    if (d === 'pad') this.nav.refresh();
+    if (d === 'pad') this.nav.refresh(); else this.nav.set(null);
+    this.updateTouchUI(); this.updateGate();
+  }
+  // ---------------------------------------------------------------- input gate
+  // Controller or touch only. A desktop with no controller gets a "grab a
+  // controller" screen; keyboard/mouse attempts get a clear message.
+  updateGate() {
+    const need = !this.input.padConnected && this.input.device !== 'touch';
+    document.body.classList.toggle('gated', need);
+    $('#gateTouch').style.display = this.input.touchCapable ? '' : 'none';
+    if (need && this.state === 'play' && !this.playground.building) this.pause(true, 'Controller disconnected');
+  }
+  updateTouchUI() {
+    const on = this.input.device === 'touch' && (this.state === 'play');
+    $('#touch').classList.toggle('on', on);
+    document.body.classList.toggle('touching', on);
+  }
+  kbmNag(kind) {
+    const el = $('#kbmNag');
+    $('#kbmText').textContent = kind === 'mouse'
+      ? 'Clicking does nothing in REBOUND. Pick up a controller (or tap, on a touch screen).'
+      : 'Put the keyboard down — REBOUND is made for a controller or a touch screen.';
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); document.body.classList.add('kbm-nag');
+    clearTimeout(this._nagT); this._nagT = setTimeout(() => { el.classList.remove('go'); document.body.classList.remove('kbm-nag'); }, 4200);
+  }
+  // Build mode on touch: MANUAL / PUSH become rotate buttons, labels follow.
+  setBuildTouch(on) {
+    document.body.classList.toggle('building', on);
+    const m = $('#touch .tb.m'), s = $('#touch .tb.s');
+    m.dataset.act = on ? 'rotL' : 'manual'; s.dataset.act = on ? 'rotR' : 'sprint';
+    const L = on ? { a: 'PLACE', x: 'NEXT', y: 'DONE', b: 'REMOVE', m: '⟲ ROT', s: 'ROT ⟳' } : { a: 'JUMP', x: 'TRICK', y: 'GRAB', b: 'GRIND', m: 'MANUAL', s: 'PUSH' };
+    for (const k in L) $('#touch .tb.' + k).textContent = L[k];
   }
   rumble(weak, strong, ms) { this.input.rumble(weak, strong, ms); }
 
@@ -263,7 +296,7 @@ class Game {
   toMenu() {
     this.state = 'menu';
     $('#menu').classList.add('on'); $('#pause').classList.remove('on'); this.hud.show(false);
-    $('#touch').classList.remove('on');
+    this.updateTouchUI();
     $('#btnContinue').style.display = readSave() ? '' : 'none';
     this.audio.playTrack('menu');
     this.nav.refresh(readSave() ? '#btnContinue' : '#btnNew');
@@ -274,8 +307,8 @@ class Game {
     const s = readSave();
     if (s) this.load(s);
     $('#menu').classList.remove('on'); this.hud.show(true);
-    if (this.touch) $('#touch').classList.add('on');
     this.state = 'play';
+    this.updateTouchUI();
     this.audio.playTrack(this.districtTrack());
     this.hud.hearts(this.player.hearts, this.player.maxHearts);
     this.hud.forms(this.player.mode, this.player.unlocked);
@@ -291,6 +324,7 @@ class Game {
       this.state = 'play'; $('#pause').classList.remove('on'); document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on')); this.audio.uiBack();
       this.input.clearPresses(); this.nav.set(null);
     }
+    this.updateTouchUI();
   }
   applySettings() {
     const s = this.settings;
@@ -338,13 +372,21 @@ class Game {
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
     this.input.onDevice((d) => this.onDevice(d));
+    this.input.onKbm((k) => this.kbmNag(k));
+    $('#gateTouch').addEventListener('click', () => this.input.setDevice('touch'));
+    // phones: go fullscreen + landscape on the first touch of a session (Android; iOS ignores it)
+    addEventListener('touchend', () => {
+      if (this._fsTried || !this.input.touchFirst) return; this._fsTried = true;
+      try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch (_) { /* unsupported */ }
+    }, { passive: true });
+    setInterval(() => { const a = this.audio.ctx; $('#soundHint').classList.toggle('on', this.state !== 'boot' && (!a || a.state !== 'running') && this.settings.music + this.settings.sfx > 0); }, 1000);
     this.input.onPad((on, gp) => {
       if (on) { this.hud.toast(`Controller connected — ${/xbox|xinput|045e/i.test(gp.id) ? 'Xbox controller' : 'gamepad'} ready`, 'good'); this.input.rumble(0.3, 0.5, 200); }
       else {
         this.hud.toast('Controller disconnected', 'bad');
         if (this.state === 'play' && !this.playground.building) this.pause(true, 'Controller disconnected');
       }
-      this.updatePadStatus();
+      this.updatePadStatus(); this.updateGate();
     });
     this.input.onPress((a) => {
       this.audio.init();
@@ -473,6 +515,8 @@ class Game {
     // district music
     if (!this.missions.challenge) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
     this.hud.hearts(p.hearts, p.maxHearts);
+    const lot = this.playground.inLot(p.pos);
+    if (lot !== this._inLot) { this._inLot = lot; document.body.classList.toggle('in-lot', lot); }
   }
 
   perf(dt) {

@@ -15,22 +15,44 @@ All art, textures, animation and audio are generated procedurally at runtime, so
 
 ## Controls
 
-| Action | Keyboard / mouse | Xbox controller | Touch |
-| --- | --- | --- | --- |
-| Move / steer | WASD · arrows | Left stick | Left-side floating stick |
-| Camera | Mouse drag (double-click = pointer lock) | Right stick, L3/R3 recentre | Drag right side |
-| Jump / ollie (hold = higher) | Space | A | JUMP |
-| Flip trick · spin attack · switch grind | J | X | TRICK |
-| Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | K · E | Y | GRAB |
-| Grind · wallride · slide · ground pound · rubber dive | L | B | GRIND |
-| Manual (stick forward = nose manual) | I · U | LT | MANUAL |
-| Sprint · push | Shift | RT | PUSH |
-| Board / Rubber / Heavy form | 1 / 2 / 3 | D-pad ↑ → ← | 1 2 3 |
-| Hop off (on foot) · cycle forms | F · Q/R | D-pad ↓ · LB/RB | F |
-| Build mode (in the Playground lot) | B | View | BUILD |
-| Pause | Esc · P | Menu | II |
+REBOUND is played with a **controller or a touch screen. Keyboard and mouse are not supported**, by
+design. Skating, balance and camera are tuned for analog sticks and thumbs.
+
+| Action | Xbox controller | Touch |
+| --- | --- | --- |
+| Move / steer | Left stick | Floating stick (left side of the screen) |
+| Camera | Right stick, R3 recentre | Drag on the right side |
+| Jump / ollie (hold = higher) | A | JUMP |
+| Flip trick · spin attack · switch grind | X | TRICK |
+| Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | Y | GRAB |
+| Grind · wallride · slide · ground pound · rubber dive | B | GRIND |
+| Manual (stick forward = nose manual) | LT | MANUAL |
+| Sprint · push | RT | PUSH |
+| Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
+| Hop off (on foot) · cycle forms | D-pad ↓ · LB/RB | F |
+| Build mode (in the Playground lot) | View | BUILD |
+| Pause | Menu | II (top right) |
 
 Flip and grab tricks change with the stick direction. Holding left or right in the air spins the board.
+
+### Device detection and the no-KBM rule
+
+- **Auto-detect.** Phones and tablets (coarse pointer with no fine pointer) start in touch mode. Everything
+  else starts in controller mode. The first touch switches to touch, and the first pad button switches to
+  controller, live, mid-game. Every glyph, hint, the controls table and the build bar follow the switch.
+- **Controller gate.** On a desktop with no controller (and not a touch screen), a "Grab a controller"
+  screen covers the game until a pad button is pressed. Unplugging the pad mid-game pauses and brings the
+  gate back.
+- **Keyboard and mouse do nothing.** Key presses and mouse clicks are swallowed everywhere, menus
+  included. A red banner says so ("Keyboard & mouse don't work here"), and the title screen and gate repeat
+  it. Browser keys still work: F5, F11, F12 and Ctrl/Cmd/Alt shortcuts.
+- **Phones.** Portrait shows a "turn your phone sideways" card. Landscape phones get two-column title and
+  pause menus, compact panels you scroll with a finger, a side-by-side map, and dialogue that hides the
+  touch pad while it's open. The first tap goes fullscreen and locks to landscape where the browser
+  allows it. Tablets get larger touch buttons.
+- **Sound.** Browsers keep audio muted until a tap or click, and a controller press may not count. A small
+  hint at the top asks for one tap or click. That click is only used to unlock audio and does nothing
+  in-game.
 
 ## Playing on a TV with an Xbox controller
 
@@ -40,7 +62,7 @@ The game is built controller-first for couch play:
   D-pad or left stick (with key-repeat), **A** to select and **B** to go back. A large focus ring shows where
   you are, and no mouse is ever needed. The menu button pauses.
 - **Live button glyphs.** Every hint shows the device you last touched: coloured Xbox A/B/X/Y, LB/RB/LT/RT,
-  the D-pad and the sticks, or keys, or touch labels. This covers the HUD forms bar, interaction prompts,
+  the D-pad and the sticks, or touch-button labels. This covers the HUD forms bar, interaction prompts,
   dialogue, toasts, build mode, the help card and the controls table. Switching device swaps them instantly.
 - **TV display mode.** In Settings → Display, the default **Auto** switches to TV layout as soon as a
   controller is used. TV layout keeps the HUD inside a 5% overscan-safe frame and scales it for viewing
@@ -147,15 +169,17 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `playground.js` | Piece catalogue, build mode and serialization |
-| `input.js` | Keyboard, Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, plus UI navigation events |
+| `input.js` | Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, device detection, KBM rejection, UI navigation events |
 | `goals.js` · `map.js` | City Goals tracking and rewards; pause-menu city map |
 | `uinav.js` · `glyphs.js` | Controller menu navigation and focus; device-aware button glyphs and `{action}` text tokens |
 | `combo.js` · `camera.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
 
 ## QA performed
 
-The QA used a headless Chromium harness. It steps `game.step()` with scripted inputs, plus screenshots
-of every district. Verified:
+The test bots follow the same rule as players: **no keyboard or mouse**. The physics bot drives a
+simulated Xbox controller (an overridden `navigator.getGamepads`) and steps `game.step()` frame by frame.
+UI flows press simulated pad buttons. Mobile flows send real touch events (Playwright touchscreen plus CDP
+`Input.dispatchTouchEvent`) on emulated phones and tablets. Verified:
 - Walk and jump heights, wall blocking, and the double jump.
 - Ledge grab and climb (L1 of the tower).
 - Board push, ollie and flips; combo banking; quarter-pipe vert air.
@@ -164,16 +188,21 @@ of every district. Verified:
   kills; Moxie carry and throw.
 - Build-mode placement and the save round-trip.
 - A randomized input fuzz run across 8 locations, with no exceptions, NaNs or fall-throughs.
-- A simulated Xbox controller (via an overridden `navigator.getGamepads`) driving the whole flow at 1920×1080:
-  title → New Game → dialogue → play → pause → settings → back, plus build mode, with rumble calls recorded
-  and screenshots of each screen. There are also desktop (1280×720) and phone (landscape) layout checks.
+- Pad-driven UI flow (title → New Game → dialogue → play → pause → City Map → back) at 1366×768,
+  1920×1080, 2560×1440 and 3440×1440, with rumble calls recorded and screenshots of each screen.
+- Touch-driven flow on iPhone 13 landscape and iPad Pro 11 landscape: menu, settings, dialogue, thumb
+  stick movement, jump, pause, map, goals, resume. No controller glyphs appear on touch. Portrait shows the
+  rotate card.
+- Keyboard events don't move Kip and raise the banner. Mouse clicks on menus do nothing and raise the
+  banner. Desktop with no pad shows the controller gate.
 
 ## Known limitations
 
 - Controller support is tested with a simulated pad. Real-hardware feel, especially rumble strength, may
-  need tuning. Browsers block audio until a click or key press, and some may not count a controller press
-  as one.
-- Touch controls are functional but only lightly tested on real devices.
+  need tuning. Browsers block audio until a tap or click, and some don't count a controller press as one,
+  so a hint asks for one tap or click.
+- Touch is tested with emulated devices, not real phones yet.
+- Keyboard and mouse are deliberately unsupported. A desktop without a controller cannot play.
 - Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
   with those primitives.
 - Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off.

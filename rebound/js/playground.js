@@ -162,6 +162,7 @@ export class Playground {
     this.makeGhost();
     this.g.hud.build(true, this.buildInfo());
     this.g.audio.ui();
+    this.g.setBuildTouch?.(true);
   }
   exit() {
     if (!this.building) return;
@@ -169,6 +170,7 @@ export class Playground {
     if (this.ghost) { this.scene.remove(this.ghost.grp); this.ghost = null; }
     if (this.ring) this.ring.visible = false;
     this.g.hud.build(false);
+    this.g.setBuildTouch?.(false);
     this.g.save();
     this.g.audio.uiBack();
   }

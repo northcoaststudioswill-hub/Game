@@ -10,8 +10,6 @@ export class UINav {
     this.g = game;
     this.cur = null;
     game.input.onUI((u, repeat) => this.on(u, repeat));
-    // mouse users get normal hover behaviour; the ring returns on the next pad/key nav
-    addEventListener('mousemove', () => { if (this.cur && this.g.input.device !== 'pad') this.cur.classList.remove('nav-focus'); });
   }
   layer() {
     const subs = [...document.querySelectorAll('.sub.on')];

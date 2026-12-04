@@ -2,7 +2,7 @@
 // world (rooftops get lighter with height, ramps and pits stand out); the
 // live layer adds Kip, Moxie, the objective, NPCs, checkpoints and goals.
 // Sized for reading from the couch.
-import { glyph } from './glyphs.js';
+import { glyph, glyphDevice } from './glyphs.js';
 
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
@@ -16,6 +16,25 @@ export class CityMap {
     this.canvas = document.querySelector('#mapCanvas');
     this.base = document.createElement('canvas');
     this.zoom = 1; this.cx = 0; this.cz = 0;
+    // touch: drag to pan, buttons to zoom
+    let last = null;
+    this.canvas.addEventListener('touchstart', (e) => { const t = e.touches[0]; last = { x: t.clientX, y: t.clientY }; e.stopPropagation(); }, { passive: true });
+    this.canvas.addEventListener('touchmove', (e) => {
+      const t = e.touches[0]; if (!last) return;
+      const k = (EXT * 2 / this.zoom) / (this.canvas.clientWidth || 1);
+      this.cx -= (t.clientX - last.x) * k; this.cz -= (t.clientY - last.y) * k; last = { x: t.clientX, y: t.clientY };
+      this.clampView(); this.draw(); e.preventDefault();
+    }, { passive: false });
+    this.canvas.addEventListener('touchend', () => { last = null; });
+    document.querySelector('#mapHint').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-zoom]'); if (!b) return;
+      this.setZoom(+b.dataset.zoom > 0);
+    });
+  }
+  setZoom(zin) {
+    this.zoom = Math.max(1, Math.min(3, this.zoom * (zin ? 1.5 : 1 / 1.5)));
+    if (this.zoom > 1 && this.cx === 0 && this.cz === 0) { const p = this.g.player.pos; this.cx = p.x; this.cz = p.z; }
+    this.clampView(); this.draw(); this.g.audio.uiMove();
   }
   // world -> base-canvas pixels (north/-z is up, like the compass)
   px(x, z, S) { return [(x + EXT) / (EXT * 2) * S, (z + EXT) / (EXT * 2) * S]; }
@@ -65,7 +84,9 @@ export class CityMap {
     const p = this.g.player.pos;
     this.cx = p.x; this.cz = p.z; this.zoom = 1;
     this.draw();
-    document.querySelector('#mapHint').innerHTML = `<span>${glyph('move')} pan</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
+    document.querySelector('#mapHint').innerHTML = glyphDevice() === 'touch'
+      ? '<span>Drag to pan</span><button class="zb" data-zoom="1" aria-label="Zoom in">＋</button><button class="zb" data-zoom="-1" aria-label="Zoom out">－</button>'
+      : `<span>${glyph('move')} pan</span><span>${glyph('formPrev')}${glyph('formNext')} zoom</span><span>${glyph('back')} close</span>`;
   }
   // called each frame while the map is open (pause loop)
   update(dt) {
@@ -73,13 +94,14 @@ export class CityMap {
     const m = inp.move, sp = 90 / this.zoom * dt;
     if (m.x || m.y) { this.cx += m.x * sp; this.cz += m.y * sp; this.clampView(); this.draw(); }
     const zin = inp.take('formNext', 0) || inp.take('rotR', 0), zout = inp.take('formPrev', 0) || inp.take('rotL', 0);
-    if (zin || zout) { this.zoom = Math.max(1, Math.min(3, this.zoom * (zin ? 1.5 : 1 / 1.5))); this.clampView(); this.draw(); this.g.audio.uiMove(); }
+    if (zin || zout) this.setZoom(zin);
   }
   clampView() {
     const half = EXT / this.zoom;
     this.cx = Math.max(-EXT + half, Math.min(EXT - half, this.cx));
     this.cz = Math.max(-EXT + half, Math.min(EXT - half, this.cz));
     if (this.zoom === 1) { this.cx = 0; this.cz = 0; }
+    this.cx = this.cx || 0; this.cz = this.cz || 0;
   }
   draw() {
     const cv = this.canvas, D = cv.clientWidth || 600, dpr = Math.min(2, devicePixelRatio || 1);
