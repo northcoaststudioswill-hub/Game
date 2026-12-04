@@ -114,7 +114,7 @@ export class Missions {
         ['Moxie', '*morphs into a skateboard and slides under your feet*'],
         ['Kip', '...okay that\'s a little weird. Let\'s roll.'],
         ['Moxie', '(Ride: {form1} board · {foot} hop off. {jump} ollie · {trick} flip · {grab} grab · {grind} grind · {manual} manual.)'],
-      ], () => { g.hud.showHelp(true); g.save(); });
+      ], () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); });
     }
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {

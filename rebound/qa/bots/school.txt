@@ -1,0 +1,62 @@
+// Skate School: a fresh player clears every step with the pad alone, in order, and the card
+// shows, updates, hides during dialogue / timed runs, respects the Settings toggle and pays out.
+return (async()=>{
+const g=game,P=g.player,K=g.school,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const card=()=>document.querySelector('#school'); const shown=()=>card().classList.contains('on');
+const cardText=()=>card().textContent.replace(/\s+/g,' ').trim();
+K.s={i:0,done:false}; g.hud.showHelp(false); g.settings.school=true;
+const bolts0=g.boltCount;
+// off the board: the card tells you to hop on
+T.place(-60,-3.9,-70,Math.PI/2,'foot'); run(20,{});
+ok(shown() && /hop on Moxie/.test(cardText()), 'on foot: card says hop on Moxie ('+cardText().slice(0,60)+')');
+T.set('UP',true); run(3,{}); T.set('UP',false); run(20,{});
+ok(P.mode==='board' && /push/i.test(cardText()), 'D-pad up boards; step 1 is push ('+cardText().slice(0,40)+')');
+T.snap('school_push');
+const at=(id)=>K.step?.id===id;
+// 1 push
+run(120,{ly:-1,rt:1}); ok(!at('push') && at('ollie'), 'push: holding RT completes step 1');
+// 2 ollie
+T.set('A',true); run(8,{ly:-1}); T.set('A',false); for(let i=0;i<90 && P.state==='air';i++) fr({ly:-1});
+ok(at('flip'), 'ollie: A completes step 2');
+// 3 flip
+run(20,{ly:-1}); T.set('A',true); run(8,{ly:-1}); T.set('A',false); T.set('X',true); run(3,{}); T.set('X',false);
+for(let i=0;i<90 && P.state==='air';i++) fr({ly:-1});
+ok(at('grab'), 'flip: X in the air completes step 3');
+// 4 grab
+run(30,{ly:-1,rt:1}); T.set('A',true); run(10,{ly:-1}); T.set('A',false); T.set('Y',true); run(30,{}); T.set('Y',false);
+for(let i=0;i<120 && P.state==='air';i++) fr({ly:-1});
+ok(at('grind'), `grab: holding Y completes step 4 (state ${P.state})`);
+T.snap('school_grind');
+// 5 grind: the skatepark flat bar
+run(30,{});
+T.place(26,0.05,11.2,Math.PI/2,'board',[8,0,0]); P.state='ground';
+for(let i=0;i<120 && at('grind');i++){ if(P.pos.x>27.3 && P.pos.x<27.6) T.set('A',true); if(P.vel.y<0) T.set('A',false); if(P.pos.x>27.8) T.set('B',true); fr({ly:-1}); }
+T.set('A',false); T.set('B',false); run(40,{});
+ok(at('manual'), 'grind: B on the flat bar completes step 5');
+// 6 manual (balanced like a player would)
+T.place(-60,-3.9,-70,Math.PI/2,'board',[9,0,0]); P.state='ground'; run(20,{});
+for(let i=0;i<120 && at('manual');i++) fr(i<3 ? {lt:1} : {ly: Math.max(-1,Math.min(1, P.balance*3 + P.balVel*1.5))});
+ok(at('link'), 'manual: LT held balanced for a second completes step 6');
+fr({lt:1}); fr({lt:1}); run(200,{});
+// 7 link: ollie-flip-manual chain banked
+const dirs=[{},{lx:-1},{lx:1},{ly:1}];
+T.place(-80,-3.9,-70,Math.PI/2,'board',[12,0,0]); P.state='ground'; run(20,{ly:-1,rt:1}); g.combo.reset();
+for(let j=0;j<4 && at('link');j++){
+  run(18,{ly:-1,rt:1}); T.set('A',true); run(6,{ly:-1}); T.set('A',false); T.set('X',true); run(3,dirs[j]); T.set('X',false);
+  for(let i=0;i<120 && P.state==='air';i++) fr({ly:-1});
+  for(let i=0;i<40;i++) fr(i<3 ? {lt:1} : {ly: Math.max(-1,Math.min(1, P.balance*3 + P.balVel*1.5))});
+}
+fr({lt:1}); fr({lt:1}); for(let i=0;i<300 && g.combo.active;i++) fr({});
+ok(K.s.done && !shown(), `link: a banked 1,000+ combo finishes the school (done=${K.s.done})`);
+ok(g.boltCount-bolts0>=40, `pays 40 bolts (+${g.boltCount-bolts0} incl. City Goals hit on the way)`);
+// card hides for dialogue, timed runs and when switched off
+K.s={i:2,done:false}; run(3,{}); const vis=shown();
+g.dialog([['Kip','...']]); run(2,{}); const inDlg=shown(); g.dlg=null; g.talking=false; P.locked=false; g.hud.dialogue(null); run(2,{});
+g.sessions.start(g.sessions.list[0]); run(2,{}); const inRun=shown(); g.sessions.active=null; g.hud.challenge(false); for(const l of g.sessions.letters) l.s.visible=false; run(2,{});
+g.settings.school=false; run(2,{}); const off=shown(); g.settings.school=true; run(2,{});
+ok(vis && !inDlg && !inRun && !off && shown(), `hidden in dialogue (${inDlg}), timed run (${inRun}), when off (${off}); back after`);
+// saves before the school existed skip it
+K.load(undefined, true); ok(K.s.done===true, 'old saves with story progress skip the school');
+return out;
+})();

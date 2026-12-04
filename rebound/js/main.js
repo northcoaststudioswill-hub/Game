@@ -20,6 +20,7 @@ import { Goals, GOALS } from './goals.js';
 import { Replay } from './replay.js';
 import { Gaps } from './gaps.js';
 import { Sessions } from './sessions.js';
+import { School } from './school.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
@@ -37,7 +38,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true }, readSettings());
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -64,6 +65,7 @@ class Game {
     this.goals = new Goals(this);
     this.gaps = new Gaps(this);
     this.sessions = new Sessions(this); this.sessions.build();
+    this.school = new School(this);
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -72,7 +74,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.school?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -304,7 +306,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -315,7 +317,7 @@ class Game {
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -400,6 +402,7 @@ class Game {
         else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
+    const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
     const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
@@ -528,6 +531,7 @@ class Game {
     this.playground.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
+    this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
     this.camRig.update(dt, p, this.input, this.fx.shake);
