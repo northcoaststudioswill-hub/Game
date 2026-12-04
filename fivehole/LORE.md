@@ -1614,6 +1614,9 @@ Modelled on the skill stick in EA's NHL games, done in this game's own style. Th
 | THE BIGGER SHEET (v0.28) | The rink grew to 185 x 98 from 150 x 86 so the 3-on-3 has room to breathe. Lines and dots scale with it; Desmond and Nexx moved their lacing spot back to the new boards. |
 | ODD JOBS (v0.29) | The bank's people ask for help, four a day: Trish's snowed-in path, coal buttons for Ruby the snowman (also Ruby), Gary's keys (the van is still running), Hank's firewood, Desmond's laces (which one is the left skate), Nexx's content (four views, one is his mum), Edric's tin cans. Do the lot: THE WHOLE BANK THANKS YOU. |
 | SNOWBALLS (v0.29) | Thrown on the bank. Everyone has a line for getting hit: Hank has been hit by worse (a boulder), Edric says THAT IS NOT FOR SALE, Nexx wants another take. |
+| SNOWBALL FIGHTS (v0.30) | Two hits and it's on. Ruby (the snowman) is also Ruby, so Ruby and Ruby win together. Nexx clips it. Gary let you win (he didn't, he wanted to say it). Hank doesn't throw: he has thrown. It was a whole thing. |
+| ICE FISHING (v0.30) | A hole west of the crib. Perch, pike, a walleye that looks at everyone funny, the burbot (Hank's favourite, he won't say why), lake trout, a mitten (still warm), a puck from 1987, Merv's whistle (he hasn't noticed), and THE GOLDEN PERCH. Pappy says it's a myth. Pappy is wrong. |
+| GIFTS FROM THE BANK (v0.30) | Ruby Jr., the thank-you card (Gary signed it twice), Hank's other stool (he has a third), the Golden Perch mounted over the tube, the fighting mitten frozen on a nail. |
 | SAUCER PASS | Over their sticks. Only your man can take it in the air. |
 | DROP PASS | Leaves it for whoever is behind you. |
 | STICK LIFT | A poke from behind. Better odds than from the front. |

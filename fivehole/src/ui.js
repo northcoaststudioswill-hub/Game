@@ -153,17 +153,18 @@ function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
 function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}const yy0=GM.P[0];drawBankHud(yy0);if(!SHORE.inCrib)for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
- for(const s of BANKSPOT){if(!!s.crib!==SHORE.inCrib||s.need&&!cribHas(s.need)||s.id==='mirror'&&s!==HUBN)continue;tag(s.n,s.x,s.crib?18:25,s.z+(s.crib?4:0),s===HUBN?'#ffffff':s.c,s===HUBN?2:1)}
+ for(const s of BANKSPOT){if(s.id==='fish'&&FSH.on||!!s.crib!==SHORE.inCrib||s.need&&!cribHas(s.need)||s.id==='mirror'&&s!==HUBN)continue;tag(s.n,s.x,s.crib?18:25,s.z+(s.crib?4:0),s===HUBN?'#ffffff':s.c,s===HUBN?2:1)}
  if(!SHORE.inCrib){tag((S.name||myCh().n)+'\'S CRIB',-130,45,168,'#ffd94d',1);if(!yy0.land)for(const g of GATES)tag('GATE',g,12,RZ,'#a8c8ff',1)}if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
  for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
-  if(HUBN){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
+  if(HUBN&&!FSH.on){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':'A / K',yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
   else if(HUBR){const R=HUBR.R,c=CHX[R.id],rc=regRec(R.id),w=Math.min(VW-20,270),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)','#58d078');
    fitText(c.n+(rc[0]+rc[1]?'  '+rc[0]+'-'+rc[1]:''),x+8,yy+4,3,w-76,'#fff');fitText(c.n+': '+R.say,x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-64,yy+4,58,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP: GO':'A / K',yy+8,1,'#fff',null,x+w-35);hit(x,yy,w,38,()=>regChallenge(HUBR.i))}
   else if(SHORE.near){const B=SHORE.near,c=CHX[B.id],L=jobLine(B.id),w=Math.min(VW-20,290),x=(VW-w)/2,yy=VH-44;panel(x,yy,w,32,'rgba(29,21,48,.85)',L.b?'#ffd94d':'#a8c8ff');fitText(c.n,x+8,yy+4,2,w-(L.b?80:16),'#fff');fitText(L.s,x+8,yy+19,1,w-16,'#a8a0c0');
    if(L.b){panel(x+w-74,yy+3,68,14,'#1e6a3a','#58d078');ctext(L.b+(IN.touch?'':' · K'),yy+6,1,'#fff',null,x+w-40);hit(x,yy,w,32,()=>jobTalk(B.id))}}
+  else if(FSH.on){}
   else if(yy0.st==='emote')ctext('MOVE TO STOP',VH-22,1,'#e8e4f5');
   else if(scrT<9)ctext(yy0.land?(IN.touch?'A ! MEANS THEY NEED A HAND. THROW: SNOWBALLS. GATES: BACK TO THE ICE.':'A ! MEANS THEY NEED A HAND. J THROWS SNOWBALLS. THE GATES GO BACK ON THE ICE.'):'SKATE UP TO SOMEBODY. OR HIT MENU. THE GATES LEAD OFF THE ICE.',VH-22,1,'#e8e4f5')}}
 
@@ -240,7 +241,7 @@ const POPS=[];
 /* POW! the comic-book word over a big hit, the way Knockout does it */
 function drawPops(dt){for(let i=POPS.length-1;i>=0;i--){const o=POPS[i];o.t+=dt;if(o.t>.85){POPS.splice(i,1);continue}const q=project(o.x,o.y+o.t*10,o.z);if(!q)continue;hx.globalAlpha=Math.min(1,(.85-o.t)*4);const sz=o.t<.08?4:3;ctext(o.s,q.y-8,sz,o.c,undefined,clamp(q.x,40,VW-40));hx.globalAlpha=1}}
 function padLabels(){const L=padLabels,y=GM&&GM.P[GM.you];let a='PASS',b='SHOOT',sp='DEKE',hot=false;
- const F=GM&&GM.fight;if(F&&y&&(y.i===F.a||y.i===F.b)){a='BIG ONE';b='JAB';sp='BLOCK'}else if(SCR==='hub'&&HUBN)a='GO';else if(SCR==='hub'&&y&&y.land){a=SHORE.near?'TALK':'PASS';b=SHORE.inCrib?'SHOOT':'THROW'}else if(y&&GM.puck.own!==y){a='CALL';b='POKE';sp='CHECK';if(phone()&&SCR==='match')b=GM.puck.own&&GM.puck.own.team===y.team?'SHOOT':'CHECK'}if(y)hot=y.juice>=100;
+ const F=GM&&GM.fight;if(F&&y&&(y.i===F.a||y.i===F.b)){a='BIG ONE';b='JAB';sp='BLOCK'}else if(SCR==='hub'&&HUBN)a='GO';else if(SCR==='hub'&&y&&y.land){a=FSH.on?'REEL':SHORE.near?'TALK':'PASS';b=SHORE.inCrib?'SHOOT':'THROW'}else if(y&&GM.puck.own!==y){a='CALL';b='POKE';sp='CHECK';if(phone()&&SCR==='match')b=GM.puck.own&&GM.puck.own.team===y.team?'SHOOT':'CHECK'}if(y)hot=y.juice>=100;
  const ph=phone()&&SCR==='match'&&!(F&&y&&(y.i===F.a||y.i===F.b)),bh=ph&&y&&GM.puck.own===y?'◀ DEKE ▶  ▼ TOE':'';
  const two=twoStick(),su=(two||ph&&!(y&&canScrap(y)))&&y&&SCR!=='hub'&&GM.puck.own!==y?(F&&(y.i===F.a||y.i===F.b)?'SPECIAL':'POKE'):F&&(y.i===F.a||y.i===F.b)?(F.mt&&F.mt[F.a===y.i?0:1]>=100?'SUPER':'SPECIAL'):'SUPER',rh=two?stickHint():'';document.body.classList.toggle('twostick',two);document.body.classList.toggle('phone',phone());document.body.classList.toggle('fightme',!!(F&&y&&(y.i===F.a||y.i===F.b)));
  const dk=two&&y&&SCR==='match'&&GM.puck.own===y&&dekeMod();const k=a+b+sp+hot+su+rh+dk+bh;if(k===L.k)return;L.k=k;const q=n=>document.querySelector('.tb[data-b='+n+']');q('sp').classList.toggle('hot',!!dk);q('a').textContent=a;q('b').textContent=b;q('b').dataset.h=bh;q('sp').textContent=sp;q('sup').textContent=su;q('sup').classList.toggle('hot',hot&&su==='SUPER');document.getElementById('rhint').textContent=rh}

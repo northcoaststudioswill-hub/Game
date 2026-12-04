@@ -8,6 +8,34 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.30.0 — snowball fights, ice fishing, gifts from the bank
+
+### Snowball fights
+
+Hit Trish, Ruby, Gary, Desmond or Nexx twice inside a few seconds and they throw back: a
+25-second SNOWBALL FIGHT, most hits wins (the score and clock are up top). They lead you, so keep
+moving. A win pays 30 HC and some Respect, once per person per day. Hank and Edric won't fight
+(Hank has thrown before. It was a whole thing). Getting hit puts snow on the screen.
+
+### Ice fishing
+
+Out west of your crib there's a patch of open ice with a hole in it. Walk up, open THE BUCKET,
+FISH. Sit, wait, and when it bites (**!**) press PASS (K). Then press again each time the closing
+ring lands on the line: once for a perch, three times for a lake trout. Two misses and it's gone.
+Move to get up. Nine things live down there, from a mitten to THE GOLDEN PERCH (Pappy says it's a
+myth). Edric buys the first six catches a day at full price; after that his freezer is full.
+The bucket keeps your catalogue.
+
+### Gifts and trophies
+
+Help the bank and things turn up at your crib (see MY CRIB > GIFTS FROM THE BANK):
+RUBY JR. on your porch (3 jobs), the THANK-YOU CARD (a whole day of jobs), HANK'S OTHER STOOL
+(10 jobs), THE GOLDEN PERCH, MOUNTED over the tube, and THE FIGHTING MITTEN (3 fight wins).
+Five new trophies: GOOD NEIGHBOUR, THE WHOLE BANK, SNOW DAY, GONE FISHING, PAPPY WAS WRONG.
+
+Rig-checked: a fight start to finish, four catches with the reel timing, getting up, all gifts
+and trophies, plus the v0.29 jobs again.
+
 ## v0.29.0 — odd jobs on the bank, and snowballs
 
 Off the ice, the Shore has work. Each day four of the bank's people need a hand (a yellow

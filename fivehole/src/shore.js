@@ -192,7 +192,7 @@ const BANK=[
  {id:'desmond',x:-94,z:RZ+13,yaw:3.1416,st:'lace',say:'QUICK QUESTION. WHICH ONE IS THE LEFT SKATE.'},
  {id:'nexx',x:78,z:RZ+13,yaw:3.1416,st:'film',say:'STAY THERE. NO, THERE. OK, NOW DO SOMETHING.'},
  {id:'trish',x:0,z:146,yaw:1.5708,st:'shovel',walk:1,say:'UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF.'}];
-function bankPos(B){if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
+function bankPos(B){if(typeof SBF!=='undefined'&&SBF.on&&SBF.B===B){const y=GM&&GM.P[0];return{x:SBF.pos[0],z:SBF.pos[1],yaw:y?Math.atan2(y.x-SBF.pos[0],y.z-SBF.pos[1]):B.yaw,spd:0}}if(!B.walk)return B;const t=time*.09,x=Math.sin(t)*140,vx=Math.cos(t);return{x,z:146,yaw:vx>0?1.5708:-1.5708,spd:Math.abs(vx)*12}}
 function bankNear(y){let best=null,bd=17;for(const B of BANK){if(!CHX[B.id])continue;const q=bankPos(B),d=hyp(q.x-y.x,q.z-y.z);if(d<bd){bd=d;best=B}}return best}
 
 /* walk-up spots off the ice, the way the booths work on it */
@@ -201,13 +201,14 @@ const BANKSPOT=[
  {id:'bench',n:'THE BENCH',host:'hank',x:0,z:172,c:'#e88020',r:14},
  {id:'closet',n:'THE CLOSET',x:-151,z:205,c:'#f078a8',r:11,say:'GLOVES, GUARDS, SCARVES. YOUR NUMBER.',crib:1},
  {id:'couch',n:'THE COUCH',x:-130,z:195,c:'#58a8f8',r:10,say:'THE HIGHLIGHTS ARE ON. THEY ARE ALWAYS ON.',crib:1,need:'cr_couch'},
+ {id:'fish',n:'ICE FISHING',x:-212,z:203,c:'#7de3ff',r:11,say:'A HOLE, A LINE, A BUCKET. MOSTLY PATIENCE.'},
  {id:'mirror',n:'MY CRIB',x:-130,z:178,c:'#ffd94d',r:9,say:'HOME. WHAT YOU HAVE, AND WHAT IT DOES.',crib:1}];
 function spotNear(y){let best=null,bd=1e9;for(const s of BANKSPOT){if(s.need&&!cribHas(s.need))continue;const d=hyp(y.x-s.x,y.z-s.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
 function spotSay(s){if(s.say)return s.say;const c=CHX[s.host];return c?c.n+': '+HOSTSAY[s.host]:''}
 Object.assign(HOSTSAY,{edric:'I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK.',hank:'THE BOULDERS ARE MOVING. NOBODY LISTENS.'});
 
 /* ---------------- the menus ---------------- */
-function openSpot(id){sfx('ok');HUBD=id;shoreSave();
+function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
  if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu()}
 function storeMenu(){shoreSave();const rk=()=>rankOf(S.rep),pr=it=>price(it);
  openMenu({title:'CORNER STORE',sub:()=>'EDRIC SORREL, CLERK · '+S.hc+' HC',rows:()=>{const R=jobRows('edric').concat([{sep:1,t:'FOR THE CRIB'}]);
@@ -226,7 +227,7 @@ function benchMenu(){shoreSave();const k=dayKey(),fresh=S.crib.hung!==k,st=STORI
  openMenu({title:'THE BENCH',sub:'HANK: '+st,low:1,rows:()=>[{t:fresh?'+15 RESPECT. COME BACK TOMORROW.':'HANK HAS TOLD YOU TODAY\'S ONE.',dis:1,why:''}].concat(jobRows('hank'),[{t:'GET UP',on:closeMenu}])})}
 function couchSit(){shoreSave();const k=dayKey(),y=GM&&GM.P[0];if(y){y.x=-130;y.z=205;y.yaw=0;y.vx=y.vz=0;GM.cam.yaw=0;emote(y,'sit',1)}
  if(S.crib.sat!==k){S.crib.sat=k;S.rep+=15;save();toast('PUT YOUR FEET UP · +15 RESPECT','#7de3ff')}else toast('THE HIGHLIGHTS. AGAIN.','#a8a0c0')}
-function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'}))})}
+function cribMenu(){shoreSave();openMenu({title:(S.name||myCh().n)+'\'S CRIB',sub:()=>S.crib.own.length+' OF '+CRIB.length+' THINGS · EDRIC SELLS THE REST',rows:()=>CRIB.map(it=>({t:it.n,r:cribHas(it.id)?'HERE':'NOT YET',rc:cribHas(it.id)?'#58d078':'#8d84a8',d:it.d,dis:!cribHas(it.id),why:'THE CORNER STORE HAS ONE'})).concat([{sep:1,t:'GIFTS FROM THE BANK'}],GIFTS.map(g=>({t:g.n,r:giftHas(g.id)?'HERE':'NOT YET',rc:giftHas(g.id)?'#f078a8':'#8d84a8',d:g.d,dis:!giftHas(g.id),why:'EARN IT ON THE BANK'})))})}
 function closetMenu(){shoreSave();SHOW={id:myCh().id};const slot=(sl,lab)=>{const L=DRIP.filter(d=>d.slot===sl&&dripOwned(d.id)),cur=dripOn(sl),i=Math.max(0,L.indexOf(cur));
   return{t:lab,r:cur.n,adj:1,d:L.length>1?'Left and right to change. More at the corner store.':'Only the one so far. Edric has more.',on:dd=>{const n=L[(i+(dd||1)+L.length)%L.length];S.drip[sl]=n.id;kitClear();save()}}};
  openMenu({title:'THE CLOSET',sub:'WHAT YOU WEAR ON THE ICE',low:1,onClose:()=>{SHOW=null},rows:()=>[slot('glove','GLOVES'),slot('guard','BLADE GUARDS'),slot('scarf','SCARF'),
@@ -253,7 +254,7 @@ function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
 /* ---------------- the hub's half of it: called from hubStep / drawHub ---------------- */
 function shoreStep(dt,y){shoreBuild();if(!FOOTS)FOOTS=decalNew(600,140);
  y.land=y.land||0;const ic=inCribAt(y.x,y.z);SHORE.inCrib=ic;SHORE.ic+=((ic?1:0)-SHORE.ic)*Math.min(1,dt*4);
- if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur){y.st='skate';y.t=0;y.seat=0}}
+ if(y.st==='emote'){SHORE.emT+=dt;const E=EMOTES.find(e=>e.id===y.em)||EMOTES[0];if(!(typeof FSH!=='undefined'&&FSH.on)&&((SHORE.emT>.35&&(hyp(y.in.mx,y.in.mz)>.3||y.in.a||y.in.turbo))||y.t>E.dur)){y.st='skate';y.t=0;y.seat=0}}
  if(!MENUS.length){for(let i=0;i<EMOTEM.length;i++)if(KEYS['Digit'+(i+1)]){KEYS['Digit'+(i+1)]=false;emote(y,EMOTEM[i].id)}}
  /* the pup: trots after you on the bank, sits at the gate while you skate */
  if(cribHas('cr_pup')){const P=SHORE.pup||(SHORE.pup={x:-130,z:160,yaw:0,vx:0,vz:0,sit:0,t:0});let tx=y.x,tz=y.z;
