@@ -1,0 +1,16 @@
+{
+  "name": "hollowkin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HOLLOWKIN — third-person alien civilization simulator (Three.js vertical slice)",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
+    "test": "node test/sim.test.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

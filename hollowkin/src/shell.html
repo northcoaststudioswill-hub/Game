@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0908">
+<title>HOLLOWKIN</title>
+<style>/*@css*/</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+<div id="pulse"></div>
+
+<!-- loading -->
+<div id="loading" class="screen show">
+  <div class="load-inner">
+    <div class="sigil"><i></i><i></i><i></i></div>
+    <div class="load-title">HOLLOWKIN</div>
+    <div class="load-bar"><div id="load-fill"></div></div>
+    <div id="load-text">Gathering stone…</div>
+  </div>
+</div>
+
+<!-- main menu -->
+<div id="menu" class="screen">
+  <div class="menu-col">
+    <div class="title">HOLLOWKIN</div>
+    <div class="subtitle">You are not building a colony for the creatures.<br>You are one of the creatures building a civilization.</div>
+    <div class="menu-buttons">
+      <button data-act="continue" id="btn-continue">Continue</button>
+      <button data-act="new">New Civilization</button>
+      <button data-act="load">Load</button>
+      <button data-act="settings">Settings</button>
+      <button data-act="about">About the Kin</button>
+    </div>
+    <div class="menu-foot">Keyboard · Controller · Touch</div>
+  </div>
+</div>
+
+<!-- generic modal panel -->
+<div id="modal" class="screen"><div class="panel modal-panel"><div class="panel-head"><span id="modal-title"></span><button class="x" data-act="close">✕</button></div><div id="modal-body"></div></div></div>
+
+<!-- third-person HUD -->
+<div id="hud" class="hidden">
+  <div id="signal-arc"><div id="signal-dot"></div><div id="signal-label">THE SIGNAL</div></div>
+  <div id="identity">
+    <div id="id-name"></div>
+    <div id="id-sub"></div>
+    <div id="id-act"></div>
+  </div>
+  <div id="needs"></div>
+  <div id="chorus-chip"></div>
+  <div id="objective"></div>
+  <div id="cargo"></div>
+  <div id="reticle"><i></i></div>
+  <div id="context"></div>
+  <div id="toasts"></div>
+  <div id="tip"></div>
+  <div id="hud-buttons">
+    <button data-act="manage" title="Colony view (Tab)">◎</button>
+    <button data-act="chronicle" title="Chronicle (J)">☰</button>
+    <button data-act="menu" title="Menu (Esc)">≡</button>
+  </div>
+  <div id="build-picker" class="hidden"></div>
+  <div id="touch" class="hidden">
+    <div id="stick-zone"></div>
+    <button class="tb" id="tb-dig" data-b="dig">DIG</button>
+    <button class="tb" id="tb-sec" data-b="secrete">SECRETE</button>
+    <button class="tb" id="tb-act" data-b="interact">ACT</button>
+    <button class="tb small" id="tb-swap" data-b="swap">SWAP</button>
+    <button class="tb small" id="tb-mark" data-b="designate">MARK</button>
+    <button class="tb small" id="tb-build" data-b="build">GROW</button>
+  </div>
+</div>
+
+<!-- management view -->
+<div id="manage" class="hidden">
+  <div id="m-top" class="panel">
+    <div id="m-colony"></div>
+    <div id="m-stats"></div>
+    <div id="m-speed"><button data-speed="0">❚❚</button><button data-speed="1">▶</button><button data-speed="2">▶▶</button><button data-speed="4">▶▶▶</button></div>
+    <button id="m-exit" data-act="third">Return to body ↩</button>
+  </div>
+  <div id="m-tools" class="panel"></div>
+  <div id="m-side" class="panel">
+    <div id="m-tabs"><button data-tab="inspect">Inspect</button><button data-tab="kin">Kin</button><button data-tab="chronicle">Chronicle</button><button data-tab="colony">Colony</button></div>
+    <div id="m-body"></div>
+  </div>
+  <div id="m-bottom" class="panel">
+    <label>Depth cut <input type="range" id="m-slice" min="2" max="40" step="0.5" value="40"></label>
+    <label><input type="checkbox" id="m-xray"> Transparent rock</label>
+    <label><input type="checkbox" id="m-net" checked> Chorus</label>
+    <label><input type="checkbox" id="m-res"> Deposits</label>
+    <label><input type="checkbox" id="m-needs"> Needs</label>
+    <span id="m-hint"></span>
+  </div>
+  <div id="m-labels"></div>
+</div>
+
+<div id="perf" class="hidden"></div>
+<script>/*@js*/</script>
+</body>
+</html>

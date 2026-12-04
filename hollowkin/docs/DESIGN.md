@@ -1,0 +1,255 @@
+# HOLLOWKIN: design and technical notes
+
+This document covers the vertical slice: what exists, how it works, and where it falls short.
+Everything listed under "Implemented" runs in the real game. Nothing in it is a mock-up.
+
+## 1. World
+
+Players wake in **The Wakening Hollow**, a warm basin of sediment and basalt around the
+**Heartmound**, the organ that kept six dormant kin alive. A **Seep** of mineral fluid lies on the
+hollow floor, and lantern mat (luminous fungus) grows along its banks. Beyond the walls are three
+regions the kin cannot reach until they dig:
+
+| Region | Character | Gives |
+|---|---|---|
+| The Wakening Hollow (biome 0) | amber light, sediment, lantern mat | grit, fungus, water |
+| The Glasswood (biome 1) | a cavern of conductive lumen-crystal pillars, cold blue light, a second seep | lumen |
+| The Marrow Vaults (biome 2) | the fossil ribs of something huge, bone-coloured marrow | marrow (digestible) |
+| Deep rock | basalt, memory-crystal veins near the Signal | memory crystal |
+
+**The Signal** is a nine-beat pulse that every kin feels. Its source is **the Sleeper**, a living
+body buried in the rock. The Sleeper is made of a material the kin cannot dig (hardness 99). Once
+the colony reaches it, kin can stand in front of it and listen. Each round of listening raises
+colony insight and unlocks the next step of the mystery (`Sim.onInsight`).
+
+## 2. Species
+
+The Hollowkin are hexapod lithovores: plated, cool-blooded, and slow to tire.
+
+- **Anatomy.** A segmented thorax with overlapping dorsal plates that breathe. Six legs, each
+  with a coxa, femur and tibia. The front pair double as rasps for excavation. A translucent
+  **lumen-sac** on the back carries goods and glows with charge. Sensory stalks taste the air, and
+  a membrane **veil** flares when they communicate. There is no face in the mammalian sense:
+  sensory pits glow where eyes would be.
+- **Lineages** (`MORPHS`, `src/sim/genome.js`). **Delvers** are heavy, carry rasps and are good
+  diggers. **Bearers** are long-legged, with a large sac, and are good haulers. **Weavers** are
+  slender secretors and sensors, good at growing, tending and interpreting. Each lineage has an
+  affinity for each skill.
+- **Genome.** Each kin has a genome of size, leg length, sac size, crown, plate count, rasp,
+  girth, two hues, pattern, glow hue, voice frequency, gait timing, nervousness, and adaptation to
+  lumen and to the Signal. These genes drive both the procedurally generated body and its behaviour.
+- **Temperaments** (`TRAITS`): deep-listener, restless, steadfast, voracious, thin-shelled,
+  resonant, hoarder, tunnel-born, skittish, echo-born.
+- **Needs** (`NEEDS`). *Charge* is metabolic energy, from nectar, lantern mat or marrow.
+  *Saturation* is membrane fluid, from seeps. *Coherence* is connection to the chorus.
+  *Integrity* is regenerative stability, restored by rest and by cocoons. A kin dies when charge,
+  saturation or integrity runs out.
+- **Reproduction** (Brood Membrane). Two kin exchange genetic material into a seeded brood. Once
+  the brood is fed nectar, it gestates for about 80 s and a child is born. The child's genome
+  blends both parents with Gaussian drift and possible mutations (extra plates, pale shell, long
+  crown, double sac). It also adapts to the environment: children born near lumen inherit
+  lumen-adaptation. Children are tethered to both parents through relationships.
+
+## 3. Collective consciousness
+
+The chorus is not a perfect hive mind (`src/sim/collective.js`).
+
+- Every slow update, kin within 7.5 units link to each other, and to Heartmounds and Neural Spires
+  (whose range is 11–17 units). Rock between two kin weakens a link. The chorus is the linked
+  component that contains the Heartmound.
+- **Inside the chorus:** coherence rises, and what one kin learns (`learn()`) spreads to everyone
+  linked. Beliefs converge and skills slowly rub off on others.
+- **Outside the chorus:** coherence decays (slowly for the steadfast) and *individuation* (`drift`)
+  grows. Isolated kin keep their own knowledge and form beliefs of their own about the Signal and
+  about themselves (`beliefOf`).
+- **Sync** (0–1) is the share of the colony that is linked. High sync spreads knowledge fast but
+  makes the colony fragile: a Signal Surge shocks every linked mind at once, and its strength
+  scales with sync. Isolated kin escape the shock, and may receive a warning that the others miss.
+  *Severance* events can cut a kin loose for a while.
+
+## 4. Simulation architecture
+
+- **Separation of concerns.** `src/sim/` knows nothing about rendering or input. Views subscribe
+  to `sim.events` and read state. The headless tests (`npm test`) run the whole simulation in Node.
+- **Fixed step.** `Sim.update(realDt)` accumulates time and steps at 1/30 s, up to 12 steps per
+  frame. Speed can be ×1, ×2 or ×4, or paused. Every 30 steps a slow update runs the chorus,
+  storyteller, flora regrowth, designation refresh and discovery checks.
+- **Utility AI** (`src/sim/ai.js`). Every 1.5–2.7 s each kin scores all its options:
+  threat (fight or flee), each need, commune or rejoin, dig, seal, haul, supply sites, cultivate,
+  tend, fuel the maw, feed or seed the brood, harvest, interpret, explore, idle. Scores weigh needs,
+  skills and lineage affinity, traits, the colony's priorities, distance, crowding, relationships
+  and chorus membership. A hysteresis of 0.28 stops a kin from dithering between options. The top
+  four options are kept in `c.decision` and shown in the inspector.
+- **Tasks are generators.** Each task physically walks, digs, carries and grows, one frame at a
+  time. Reservations (item, work point, site) are released in `finally`, so interruptions and
+  emergency reassignments (a threat, a starving kin, possession) are always clean.
+- **Failure recovery.** Unreachable targets fail fast: the nav grid rejects searches between
+  disconnected regions, and a failed task key is blacklisted for 10–15 s. A kin standing off the
+  walk graph scrambles to the nearest footing. A kin walled off from the Heartmound (by a tremor,
+  by sealing, or by someone else's digging) **digs itself free** toward home. Long paths have a
+  time budget, and ledges the graph allows but the body physics refuse are climbed in a scramble
+  mode.
+- **Possession** (`src/player/controller.js`). The controlled kin's AI is replaced by
+  `controlFn`. Its body, needs, memories and relationships stay as they are. On release its task is
+  cleared and it re-plans immediately. When the inhabited kin dies, the player moves to the nearest
+  living kin. Death is permanent.
+- **Memory and relationships.** Each kin keeps a bounded list of memories with salience: waking,
+  births, deaths of friends, discoveries, hardship, being inhabited. Relationships carry
+  *resonance* (−1…1, nudged by communing in proportion to the pair's genetic voice compatibility)
+  and *tether* (parent and child). The dead leave **echoes**: a Dead Echo event can pass a dead
+  kin's memories and part of its skill to a living one, and a ghost shimmer marks the spot.
+
+## 5. Terrain
+
+- **Density field** (`src/terrain/field.js`). The world is 96×40×64 units at a 0.5-unit voxel
+  size, so 193×81×129 samples. It holds a clamped signed distance (positive is rock) and a material
+  id per sample. Carving and depositing use smooth sphere operators that respect hardness: the
+  Sleeper cannot be dug. Each change reports which materials were removed, and that spoil becomes
+  real items (grit, lumen, marrow, fungus, memory). Each change also marks chunks dirty and
+  notifies listeners with the world-space bounding box that changed.
+- **Generation** (`worldgen.js`). Signed distance fields for the caverns (ellipsoids, capsules,
+  smooth-min), fbm noise near fissures, and solids for pillars and ribs. Materials are laid out in
+  strata. Generation takes about 1.1 s on desktop.
+- **Meshing** (`mesher.js`). Surface Nets per 16³ chunk, with gradient normals, baked ambient
+  occlusion from the signed distance, and per-vertex material colour, glow and roughness. The
+  whole world meshes in about 140 ms. At runtime, only dirty chunks are rebuilt, nearest to the
+  player first, inside a 5–8 ms frame budget.
+- **Navigation** (`src/nav/navgrid.js`). A 1-unit column grid of floor heights with geometric
+  clearance checks, 8-way moves, steps up to 1.15 units (1.35 diagonally) and drops down to 1.7.
+  It is updated incrementally inside the changed bounding box. Pathing uses A*, and work spots are
+  found with a Dijkstra flood. Connected components (union-find) are relabelled lazily, at most
+  every 150 ms while terrain is changing, and let impossible searches fail with no expansions.
+- **Persistence.** Saves keep only the samples that differ from the generated world, as quantized,
+  run-length-encoded base64. A save is about 220–270 KB, including all kin, memories, structures,
+  designations, the chronicle and the storyteller state.
+
+## 6. Anatomy and animation
+
+`src/render/creatureView.js` and `creatureGeom.js` build every kin procedurally from its genome:
+lathe-like shell segments, plates, a head with pits, stalks, veil, rasps and sac.
+
+- **Locomotion.** Each leg uses two-bone IK onto the real terrain. Feet are planted by raycasts,
+  and a leg steps when its foot drifts too far from its rest position. Legs move in alternating
+  tripod gait groups, with per-leg timing jitter and a rule that a leg never swings while its
+  neighbour is swinging. The body height, pitch and roll are fitted to the planted feet. The body
+  leans into acceleration and banks into turns, and the stride lengthens with speed.
+- **Secondary motion.** Breathing plates, a spring-swayed sac, independent sensory stalks that
+  turn toward the Signal on each pulse, and a veil that flares when the kin speaks.
+- **Activity layers**, blended by weight: walk/run, dig (rasp strikes with impact particles),
+  build/knead, gather, feed, drink, regenerate (crouched, plates closed), commune (veil flare and
+  facing), interpret (rearing toward the Signal), fight, climb, hurt flinch, and death (a slow
+  curl). Missing a leg changes the gait.
+- **LOD.** Beyond `ikRange` the legs skip full foot planting, and beyond `viewDist` the kin is
+  hidden. Both distances are set per graphics preset.
+
+## 7. Jobs, designations and structures
+
+- **Designations** are spheres or capsules (dig, seal). Work points are sampled inside the shape
+  and rechecked against the density field, so progress is always the real terrain state. Kin
+  reserve points so they don't crowd each other. In third person, F marks rock and Shift+F marks a
+  passage. The colony view adds tools for excavating, tunnelling and sealing, with size and
+  priority controls.
+- **Living structures** (`src/sim/structures.js`) are grown, not built. A site is seeded, haulers
+  bring materials, and weavers cultivate it through visible growth stages until it matures. Mature
+  structures have *vitality*, which decays and must be tended.
+
+| Structure | Cost | Function |
+|---|---|---|
+| Heartmound | built in | stores goods, feeds, anchors the chorus |
+| Digesting Maw | 6 grit, 2 marrow | digests marrow → 2 nectar, fungus → 1 |
+| Mending Cocoon | 5 grit, 3 lantern mat | rapid integrity regeneration for one occupant |
+| Neural Spire | 5 grit, 4 lumen | extends the chorus (range 17) |
+| Brood Membrane | 6 grit, 2 lumen, 3 marrow | reproduction (see §2) |
+
+Structures can mutate. A Maw that is well fed for long enough may start *weeping lumen*; a spire
+may begin *singing*.
+
+## 8. Storyteller
+
+Five personalities (`STORYTELLERS`) change the pacing and how events are weighted across five
+categories: mystery, hardship, signal, social and growth. Tension rises with hardship and falls
+over time. Event eligibility and weight come from the simulation state. A **tremor** collapses the
+newest wide excavation, depositing real rubble, injuring kin, and automatically marking the rubble
+for clearing. Other events: **seep bloom** (new flora), **gnawers** (burrowing worms that carve
+through rock and steal stores; fed rather than fought, they turn docile), **signal surge**,
+**severance**, **dead echo**, **mutation**, **the Sleeper stirs** (memory crystal grows; the next
+birth carries an echo), and **breakthrough**. The first event comes at about 3.5 minutes.
+Everything is written to the persistent **chronicle**, which includes deaths with an epitaph of
+what each kin did.
+
+## 9. Presentation
+
+- **Rendering.** Custom terrain shader with procedural bump, wet streaks, glowing veins, x-ray and
+  depth-slice uniforms. ACES tone mapping, Unreal bloom, and biome-tinted exponential fog. A pool of
+  12 point lights is reassigned each frame to the nearest light anchors (structures, flora, crystals,
+  the Sleeper), plus a key light carried by the inhabited kin. That kin's light casts soft shadows
+  on the high preset only.
+- **Colony view.** A rotatable cross-section camera, a depth cut (clipping by world height),
+  transparent rock, chorus links, a deposit highlight, need bars, labels, selection, an inspector
+  showing what each kin is weighing, kin list, chronicle (click an entry to fly to it), colony
+  priorities, insight, and time controls.
+- **HUD.** Four need pods, identity and current activity, chorus status, the current objective,
+  carried goods, the Signal's bearing (a violet mark that brightens with proximity and flashes on
+  each pulse), contextual prompts, toasts, and one-time tutorial tips. Key names follow whichever
+  device was used last.
+- **Audio.** Procedural Web Audio with no samples: a biome-tinted drone, drips and geological
+  groans through a feedback-delay "cavern", material-specific dig sounds, footsteps, chirps keyed to
+  each kin's voice gene, the nine-beat Signal, and sparse generative modal music.
+- **Menus.** Title screen over a live world (the latest save, or a fixed seed). New civilization
+  setup (name, seed, graphics, storyteller). Four save slots: autosave every 3 min, plus slots 1–3,
+  with export and import as a file. Settings for quality, volume, music, sensitivity, invert Y,
+  autosave, tips and the perf overlay. A species codex and a controls reference.
+
+## 10. Performance
+
+| Preset | Pixel ratio | Bloom | Shadows | Lights | Spores | IK range | View dist |
+|---|---|---|---|---|---|---|---|
+| low (phones, default on touch devices) | 0.7 | off | off | 4 | 250 | 18 | 38 |
+| medium | 1.0 | on | off | 8 | 700 | 30 | 55 |
+| high | 1.5 (+MSAA) | on | soft | 12 | 1400 | 45 | 70 |
+
+Measured headless (Node, desktop CPU): 600 s of simulation for six kin takes 0.35–0.6 s of CPU, so
+logic costs about 0.03 ms per frame. Terrain: about 77k triangles, around 107 chunks, and a chunk
+rebuild takes about 1–2 ms. In a software-rendered (SwiftShader) browser, logic plus views cost
+about 1–3 ms per frame. Frame rate in that environment says nothing about real GPUs.
+**Not yet measured on a real phone.** The overlay (F3, or Settings) shows FPS, logic, view and
+render time, draw calls, triangles, lights, heap, terrain and nav statistics.
+
+## 11. Verification
+
+`npm test` asserts, with no browser involved: a passage dug by hand becomes pathable; a designated
+chamber is really excavated by the colony and the spoil is turned into items and hauled; a Maw is
+supplied, grown and produces nectar; a starving kin chooses to feed and recovers; a released kin
+resumes autonomy; storyteller events change the terrain and population; a save/load round trip
+restores the terrain exactly (zero mismatched samples), plus population, construction and
+chronicle; and 10 minutes of stability.
+
+The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
+new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
+controls, with no page errors. **No human has played it yet.**
+
+## 12. Known issues and limitations
+
+- In-progress tasks are not saved. After loading, each kin re-plans within a couple of seconds.
+- Kin walk on floors only. There is no wall or ceiling traversal: the nav grid is a 1-unit
+  floor-column grid, and steep shafts need ramps.
+- The world has a fixed size (96×40×64). There is no streaming.
+- Shadows exist only on the high preset, and only from the inhabited kin's light.
+- In the colony view on touch screens, panning is limited: select a kin or a chronicle entry to fly
+  to it. Pinch zoom and drag-rotate work.
+- Gamepad support uses the standard mapping (tested in code paths only, not on hardware).
+  Controls cannot be rebound in the UI.
+- Pointer lock can't be used on iOS, where the touch scheme applies instead.
+- The Sleeper storyline has a few insight steps but no ending yet.
+- Population is capped at 10 for performance.
+
+## 13. Roadmap
+
+1. Play-test on iPhone and tune the low preset, touch layout and difficulty from real feedback.
+2. Wall and ceiling climbing: a surface-normal nav layer over the existing floor grid.
+3. More structures (lumen lantern, storage bladder, membrane door) and a seal/door network.
+4. Serialize task intent so kin resume their exact job after loading.
+5. Deeper Sleeper arc: an ending, consequences of waking it, and a second Signal.
+6. Generational play over longer sessions: aging, inherited callings, cultural drift between
+   isolated groups.
+7. Larger worlds via chunk streaming, with nav and simulation level of detail for distant kin.

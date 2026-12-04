@@ -1,0 +1,41 @@
+# HOLLOWKIN
+
+A third-person alien civilization simulator, built in Three.js with no game engine. You live as one
+member of a hive-minded underground species. You can step into any other kin at any moment, and the
+one you leave carries on with its own life.
+
+**Play:** open `index.html`. It is one self-contained file that works offline and runs on desktop
+and phones (iPhone: open it in Safari, or add it to the Home Screen).
+
+## Build
+
+```
+cd hollowkin
+npm install          # three, esbuild
+npm run build        # → index.html (single file, ~830 KB, minified)
+npm run dev          # rebuild on change
+npm test             # headless simulation acceptance tests (no browser)
+```
+
+Source lives in `src/`. `index.html` is generated, so don't edit it by hand.
+
+## Controls
+
+| | Keyboard / mouse | Xbox controller | Touch |
+|---|---|---|---|
+| Move / look | WASD · mouse (click to capture) | sticks | left thumb · drag right side |
+| Dig (hold) | left mouse | RT | DIG |
+| Secrete resin (hold) | right mouse / R | LT | SECRETE |
+| Interact (hold) | E | A | ACT |
+| Inhabit another kin | Q | Y | SWAP |
+| Mark rock / tunnel | F / Shift+F | RB | MARK |
+| Seed a structure | B (then 1–4) | LB (cycles) | GROW |
+| Colony view | Tab / M | View | ◎ |
+| Chronicle · pause · speed | J · P · . | | |
+| Perf overlay | F3 | | Settings |
+
+In the colony view, left-click uses the selected tool. Orbit with right-drag or middle-drag, zoom
+with the wheel, pan with WASD, and resize marks with `[` `]`. On a controller the screen centre is
+the cursor and A applies the tool.
+
+Design and architecture are in [`docs/DESIGN.md`](docs/DESIGN.md).

@@ -1,0 +1,92 @@
+// Headless acceptance tests for the simulation (no rendering). Run: npm test
+import { Sim } from '../src/sim/sim.js';
+import { findFloor } from '../src/terrain/worldgen.js';
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) failures++; };
+const T0 = Date.now();
+const sim = new Sim({ seed: 1234, storyteller: 'deep' });
+await sim.init();
+console.log(`world ready in ${Date.now() - T0}ms (gen ${sim.genMs | 0}ms), walkable nodes ${sim.nav.countWalkable()}`);
+const run = (seconds) => { const n = Math.round(seconds / sim.dt); for (let i = 0; i < n; i++) sim.step(); };
+
+console.log('1. excavate a new passage, then path through it');
+const hm = sim.heartmound;
+const glass = { x: 79, y: findFloor(sim.field, 79, 20, 28), z: 28 };
+ok(!sim.nav.findPath(hm, glass), 'Glasswood initially unreachable');
+const pts = [[57, 11.6, 31], [60, 12.2, 30.8], [63, 12.6, 30.5], [66, 13, 30], [69, 13.2, 29.5], [71, 13.2, 29]];
+const digger = sim.creatures[0];
+for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s <= 1; s += 0.1) {
+  const a = pts[i], b = pts[i + 1];
+  sim.dig(digger, { x: a[0] + (b[0] - a[0]) * s, y: a[1] + (b[1] - a[1]) * s + 0.4, z: a[2] + (b[2] - a[2]) * s }, 1.25, Infinity);
+}
+ok(!!sim.nav.findPath(hm, glass), 'path exists through the new passage');
+ok(sim.items.length > 0, `excavation produced ${sim.items.length} physical items`);
+
+console.log('2. designate a chamber and let the colony dig it');
+const target = { x: 46, y: 12.5, z: 19.5 };
+const solidBefore = sim.field.countSolid(target.x, target.y, target.z, 2.2);
+const d = sim.designate('dig', target, null, 2.2, 4);
+ok(!!d && d.remaining > 0, `designation has ${d?.remaining} work points`);
+run(150);
+const solidAfter = sim.field.countSolid(target.x, target.y, target.z, 2.2);
+ok(solidAfter < solidBefore * 0.6, `colony excavated the chamber (${solidBefore} → ${solidAfter} solid voxels)`);
+const stored = sim.storeTotal();
+ok(sim.stats.itemsMade > 0, `items made ${sim.stats.itemsMade}, heartmound store total ${stored}`);
+
+console.log('3. structures are supplied, grown and function');
+const mawPos = { x: hm.x + 4, y: hm.y, z: hm.z + 3 };
+let r = sim.placeStructure('maw', mawPos);
+if (!r.ok) { r = sim.placeStructure('maw', { x: hm.x - 4, y: hm.y, z: hm.z + 2 }); }
+ok(r.ok, 'placed a Maw site ' + (r.why || ''));
+hm.store.grit = (hm.store.grit || 0) + 8; hm.store.marrow = (hm.store.marrow || 0) + 4;
+run(200);
+const maw = sim.structures.find((s) => s.type === 'maw');
+ok(maw && maw.state === 'mature', `Maw state=${maw?.state} have=${JSON.stringify(maw?.have)} growth=${maw?.growth.toFixed(2)}`);
+run(60);
+ok(sim.stats.nectarMade > 0 || (maw.store.nectar || 0) > 0, `Maw digested fuel into nectar (made ${sim.stats.nectarMade})`);
+
+console.log('4. needs drive behaviour');
+const c = sim.creatures.find((x) => x.alive && !x.controlled);
+c.needs.charge = 0.05; c.nextThink = 0;
+run(1.2);
+ok(c.decision && c.decision[0][0] === 'Feed', `starving creature chose: ${c.decision?.[0]?.[0]}`);
+run(25);
+ok(c.needs.charge > 0.2, `charge restored to ${c.needs.charge.toFixed(2)}`);
+
+console.log('5. control hand-off');
+const p = sim.creatures[1];
+p.controlled = true; run(2); p.controlled = false; p.nextThink = 0; run(2);
+ok(!!p.task, `released creature resumed autonomy: ${p.task?.label}`);
+
+console.log('6. storyteller events change state');
+const before = sim.field.version;
+sim.time = Math.max(sim.time, 600); sim.stats.voxelsDug = Math.max(sim.stats.voxelsDug, 2000);
+const fired = sim.storyteller.forceEvent('tremor');
+ok(fired && sim.field.version > before, 'tremor deposited real rubble into the terrain');
+ok(sim.designations.some((x) => !x.done), 'tremor created a clearing designation');
+sim.storyteller.forceEvent('gnawers'); // may already have come on their own
+ok(sim.threats.length > 0, `gnawers emerged (${sim.threats.length})`);
+run(40);
+
+console.log('7. save / load round-trip');
+const save = JSON.parse(JSON.stringify(sim.serialize()));
+const size = JSON.stringify(save).length;
+const sim2 = new Sim({ seed: save.seed });
+await sim2.init(() => {}, save);
+let diff = 0;
+for (let i = 0; i < sim.field.d.length; i += 7) if (Math.abs(sim.field.d[i] - sim2.field.d[i]) > 0.05) diff++;
+ok(diff === 0, `terrain restored (save ${(size / 1024).toFixed(0)} KB, mismatched samples ${diff})`);
+ok(sim2.creatures.length === sim.creatures.length && sim2.creatures[0].name === sim.creatures[0].name, 'population restored');
+const maw2 = sim2.structures.find((s) => s.type === 'maw');
+ok(maw2 && maw2.state === maw.state, 'construction progress restored');
+ok(sim2.chron.length === sim.chron.length, `chronicle restored (${sim2.chron.length} entries)`);
+sim2.step();
+
+console.log('8. long run stability (10 minutes)');
+const t1 = Date.now();
+run(600);
+const alive = sim.creatures.filter((x) => x.alive).length;
+ok(alive >= 3, `${alive}/${sim.creatures.length} alive after long run; decisions ${sim.stats.decisions}; dig-free ${sim.stats.escapes || 0}; nav rejected ${sim.nav.stats.rejected || 0}/${sim.nav.stats.paths}; sim ${(Date.now() - t1)}ms for 600s`);
+console.log('chronicle:'); for (const e of sim.chron.slice(-14)) console.log(`   [${(e.t / 60).toFixed(1)}m] ${e.text}`);
+console.log(failures ? `\n${failures} FAILED` : '\nall passed');
+process.exit(failures ? 1 : 0);
