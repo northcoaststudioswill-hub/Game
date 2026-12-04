@@ -65,7 +65,8 @@ export class CamRig {
     this.cam.position.copy(this._p);
     if (shake > 0) this.cam.position.add(new THREE.Vector3((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4));
     this.cam.lookAt(this._look);
-    const fov = 62 + clamp((hs - 8) * 0.9, 0, 12);
+    // portrait screens are narrow: a taller vertical FOV keeps the sides of the street in view
+    const fov = (this.portrait ? 78 : 62) + clamp((hs - 8) * 0.9, 0, 12);
     this.fov = damp(this.fov, fov, 3, dt);
     if (Math.abs(this.cam.fov - this.fov) > 0.05) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
   }

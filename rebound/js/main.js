@@ -162,7 +162,16 @@ class Game {
     const tv = s.display === 'tv' || (s.display === 'auto' && this.input.device === 'pad' && innerHeight >= 1000);
     document.body.classList.toggle('tv', tv);
     const touch = this.input.device === 'touch';
-    const base = tv ? Math.max(1.3, innerHeight / 800) : touch ? Math.max(0.78, Math.min(1, innerHeight / 470)) : Math.max(0.9, Math.min(1.4, innerHeight / 900));
+    // Portrait (phones held upright): its own layout, a controls deck under the view.
+    const portrait = innerHeight > innerWidth * 1.1;
+    document.body.classList.toggle('portrait', portrait);
+    this.camRig.portrait = portrait;
+    // with touch controls on screen, centre the picture in the area above the deck
+    if (portrait && touch) this.camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.13, innerWidth, innerHeight);
+    else if (this.camera.view) this.camera.clearViewOffset();
+    const base = tv ? Math.max(1.3, innerHeight / 800)
+      : touch ? (portrait ? Math.max(0.8, Math.min(1.1, innerWidth / 410)) : Math.max(0.78, Math.min(1, innerHeight / 470)))
+        : Math.max(0.9, Math.min(1.4, innerHeight / 900));
     document.documentElement.style.setProperty('--uiz', (base * (s.hud || 1)).toFixed(3));
   }
   onDevice(d) {
@@ -374,10 +383,11 @@ class Game {
     this.input.onDevice((d) => this.onDevice(d));
     this.input.onKbm((k) => this.kbmNag(k));
     $('#gateTouch').addEventListener('click', () => this.input.setDevice('touch'));
-    // phones: go fullscreen + landscape on the first touch of a session (Android; iOS ignores it)
+    // phones: go fullscreen on the first touch of a session (Android; iOS ignores it).
+    // Either orientation is fine: portrait has its own layout.
     addEventListener('touchend', () => {
       if (this._fsTried || !this.input.touchFirst) return; this._fsTried = true;
-      try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch (_) { /* unsupported */ }
+      try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); } catch (_) { /* unsupported */ }
     }, { passive: true });
     setInterval(() => { const a = this.audio.ctx; $('#soundHint').classList.toggle('on', this.state !== 'boot' && (!a || a.state !== 'running') && this.settings.music + this.settings.sfx > 0); }, 1000);
     this.input.onPad((on, gp) => {

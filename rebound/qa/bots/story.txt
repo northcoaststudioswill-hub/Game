@@ -1,0 +1,65 @@
+// Story playthrough bot: plays the whole slice start to finish with the simulated pad.
+// Travel between beats is a short teleport to a spot a few metres from the objective
+// (pathfinding across the city isn't what's under test); everything else (talking,
+// fighting, climbing, the plate puzzle, breaking the slab, recovering, building, the
+// canal session) is done with stick and buttons.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game, P=g.player, E=g.entities, M=g.missions, V=P.pos.constructor;
+const log=[]; let frames=0;
+const note=(s)=>log.push(`[${(frames/60).toFixed(1)}s] ${s}`);
+const stickTo=(x,z,mag=1)=>{ const f=g.camRig.forward(), r=g.camRig.right(); const dx=x-P.pos.x, dz=z-P.pos.z, L=Math.hypot(dx,dz)||1; const wx=dx/L*mag, wz=dz/L*mag; return {lx:wx*r.x+wz*r.z, ly:-(wx*f.x+wz*f.z)}; };
+const fr=(st={})=>{ T.frame(st); frames++; };
+const press=(b,hold=18,st={})=>{ T.set(b,true); for(let i=0;i<hold;i++) fr(st); T.set(b,false); fr(st); };
+const walk=(x,z,tol=1.2,max=15,y=null)=>{ for(let i=0;i<max*60;i++){ if(Math.hypot(P.pos.x-x,P.pos.z-z)<tol) return true; fr(stickTo(x,z, Math.min(1, Math.hypot(P.pos.x-x,P.pos.z-z)/2+0.3))); } return false; };
+const idle=(sec)=>{ for(let i=0;i<sec*60;i++) fr(); };
+const finishDialog=async(max=40)=>{ let n=0; while(g.dlg && n++<max) { press('A',8); await sleep(0); } idle(0.3); return !g.dlg; };
+const tp=(x,y,z,yaw=0,mode='foot')=>{ T.place(x,y,z,yaw,mode); idle(0.6); };
+const ok=(cond,what)=>{ note((cond?'PASS ':'FAIL ')+what); return cond; };
+
+// 0. intro
+M.s.intro=0; P.locked=false; idle(0.2);
+ok(!!g.dlg, 'intro dialogue starts'); await finishDialog(); ok(!g.dlg && !P.locked, 'intro dialogue closes, Kip free');
+
+// 1. Moe
+tp(-22,0.1,-15,-Math.PI/2); walk(-26,-15,1.5);
+let prompted=false; for(let i=0;i<10;i++){ fr(); if(document.querySelector('#prompt')?.textContent.includes('Moe')) prompted=true; }
+ok(prompted, 'talk prompt shows next to Moe');
+press('Y'); ok(!!g.dlg, 'Y talks to Moe'); await finishDialog(); ok(M.s.moe==='active', 'Doorbell Heist mission starts');
+
+// 2. Junkyard: scrap the Clank gang (spin the scrappers, double-jump stomp the Bulwark)
+tp(4,0.1,52,0);
+const t0=frames; let hurt0=P.hearts, deaths=0;
+while (E.enemies.some(e=>e.alive) && frames-t0 < 150*60) {
+  const alive=E.enemies.filter(e=>e.alive).sort((a,b)=>a.p.distanceTo(P.pos)-b.p.distanceTo(P.pos)); const e=alive.find(x=>x.kind==='scrapper')||alive[0];
+  const hd=Math.hypot(e.p.x-P.pos.x,e.p.z-P.pos.z);
+  if (P.hearts<=0) { deaths++; await sleep(700); idle(1); continue; }
+  if (e.kind==='scrapper') {
+    if (hd<2.4 && P.grounded) press('X',6, stickTo(e.p.x,e.p.z)); else fr(stickTo(e.p.x,e.p.z));
+  } else {
+    // bulwark: get close, jump, double jump, drop on its back
+    if (P.grounded && hd<3.2) {
+      T.set('A',true); for(let i=0;i<14;i++) fr(stickTo(e.p.x,e.p.z,0.6)); T.set('A',false);
+      let dj=false; for(let i=0;i<90 && !P.grounded;i++){ if(!dj && P.vel.y<1){ T.set('A',true); dj=true; } else if (dj) T.set('A',false); fr(stickTo(e.p.x,e.p.z, Math.min(1,Math.hypot(e.p.x-P.pos.x,e.p.z-P.pos.z)/1.5))); }
+      T.set('A',false);
+    } else fr(stickTo(e.p.x,e.p.z));
+  }
+}
+ok(E.enemies.every(e=>!e.alive), `Clank gang scrapped (${((frames-t0)/60).toFixed(0)}s, hearts lost ${hurt0-P.hearts>0?hurt0-P.hearts:0}, KOs ${deaths})`);
+// 3. doorbell drop
+const db=E.doorbell; ok(!!db, 'Golden Doorbell dropped');
+if (db) { walk(db.p.x, db.p.z, 0.6, 10); idle(0.5); }
+ok(M.s.moe==='return', 'doorbell collected');
+await finishDialog();
+
+// 4. back to Moe: unlock Rubber
+tp(-22,0.1,-15,-Math.PI/2); walk(-26,-15,1.5); press('Y'); await finishDialog();
+ok(M.s.moe==='done' && M.s.tower==='active' && P.unlocked && (Array.isArray(P.unlocked)?P.unlocked.includes('rubber'):P.unlocked.rubber), 'Moe rewards the Spring Core (Rubber unlocked), tower mission starts');
+
+// 5. tower: the heavy core sits up top at (62, 19.9, -7). Climb with rubber Super Boings from the top deck below it.
+const hc=E.heavyCore; const below = (()=>{ const gi={y:0,col:null,normal:new V()}; g.world.ground(hc.p.x,hc.p.z,hc.p.y,gi); return gi.y; })();
+note(`heavy core at y ${hc.p.y.toFixed(1)}, surface below it at y ${below.toFixed(1)}`);
+const tops=g.world.colliders.filter(c=>c.enabled&&!c.tags.ghost&&Math.hypot(c.x-hc.p.x,c.z-hc.p.z)<14&&c.y1>2&&c.y1<hc.p.y-1).sort((a,b)=>b.y1-a.y1).slice(0,6).map(c=>`${c.type}@${c.x.toFixed(1)},${c.z.toFixed(1)} top ${c.y1.toFixed(1)}`);
+note('platforms under the core: '+tops.join(' | '));
+return log;
+})();

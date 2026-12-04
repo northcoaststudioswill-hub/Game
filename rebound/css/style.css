@@ -268,12 +268,7 @@ body.gated #gate { display: grid; }
 #kbmNag.go { transform: translate(-50%, 0); animation: nagshake .5s .25s; }
 @keyframes nagshake { 20%, 60% { margin-left: -10px; } 40%, 80% { margin-left: 10px; } }
 
-/* ======================= ROTATE / SOUND ======================= */
-#rotate { display: none; position: fixed; inset: 0; z-index: 90; background: #1a1220; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
-#rotate p { font: 22px var(--head); color: var(--yellow); margin: 10px 0 0; }
-#rotate .phone { width: 60px; height: 104px; border: 5px solid var(--cream); border-radius: 12px; animation: turn 1.8s ease-in-out infinite; }
-@keyframes turn { 40%, 70% { transform: rotate(-90deg); } }
-@media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) { #rotate { display: flex; } }
+/* ======================= SOUND HINT ======================= */
 #soundHint { display: none; position: fixed; z-index: 55; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 14px; background: rgba(26,18,32,.88); border: 2px solid var(--yellow); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--yellow); pointer-events: none; white-space: nowrap; }
 #soundHint.on { display: block; }
 body.touching #soundHint { bottom: auto; top: max(8px, env(safe-area-inset-top)); }
@@ -338,3 +333,74 @@ body.dev-touch #buildPanel .keys { display: none; }
 /* Sound hint lives at the top so it never covers menus or the touch pad. */
 #soundHint { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 body.kbm-nag #soundHint { display: none; }
+
+/* ======================= PORTRAIT (phones held upright) =======================
+   Its own layout, not the landscape one squeezed: the 3D view fills the top, a
+   controls deck sits under it in thumb reach (stick left, face buttons right,
+   forms across the top of the deck), and the HUD stacks down the top edge. */
+body.portrait #hud { --deck: 228px; }
+body.portrait.touching #touch::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--deck, 228px) + 64px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(26,18,32,.7), rgba(26,18,32,.45) 75%, transparent); pointer-events: none; }
+body.portrait #touch .pad { right: max(10px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); transform: scale(.92); transform-origin: 100% 100%; }
+body.portrait #stick { left: 26px; top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 40px); width: 130px; height: 130px; }
+body.portrait #knob { left: 37px; top: 37px; width: 50px; height: 50px; }
+body.portrait #touch .forms { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px); transform: translateX(-50%); }
+body.portrait #touch .tb.build { top: auto; right: auto; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px); transform: none; }
+body.portrait #touch .tb.pause { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); transform: none; }
+/* HUD: one compact row of stats, objective as a full-width bar under it */
+body.portrait #topLeft { top: 10px; left: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw / var(--uiz) - 150px); }
+body.portrait #hearts i { width: 20px; height: 20px; border-width: 2px; }
+body.portrait .stat { font-size: 14px; padding: 0 8px 0 4px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
+body.portrait .ico { width: 14px; height: 14px; }
+body.portrait #scoreBox { top: 8px; right: 10px; }
+body.portrait.touching #scoreBox { right: 62px; }
+body.portrait #scoreBox small { font-size: 10px; } body.portrait #scoreBox span { font-size: 20px; }
+body.portrait #objective { top: 50px; left: 10px; right: 10px; transform: none; max-width: none; font-size: 13px; padding: 4px 12px 4px 5px; border-radius: 14px; }
+body.portrait #objText { white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.portrait #arrow { width: 24px; height: 24px; font-size: 13px; }
+body.portrait #toasts { top: 104px; width: calc(100vw / var(--uiz) - 20px); }
+body.portrait .toast { font-size: 13px; padding: 5px 10px; }
+body.portrait #challenge { top: 104px; right: 10px; padding: 4px 10px; } body.portrait #challenge b { font-size: 28px; }
+body.portrait #help, body.portrait.dev-touch #help { top: 104px; bottom: auto; left: 10px; right: 10px; width: auto; font-size: 12px; padding: 8px 12px; }
+body.portrait #buildPanel, body.portrait.dev-touch #buildPanel { top: 104px; bottom: auto; left: 10px; right: 10px; width: auto; padding: 8px 12px; }
+/* action feedback sits just above the deck, where the eye already is */
+body.portrait.touching #combo { bottom: calc(var(--deck) + 76px); }
+body.portrait.touching #bank { bottom: calc(var(--deck) + 150px); font-size: 30px; }
+body.portrait.touching #prompt { bottom: calc(var(--deck) + 130px); }
+body.portrait.touching #balance { bottom: calc(var(--deck) + 60px); width: 200px; }
+body.portrait.touching #balance.vert { width: 18px; height: 120px; bottom: calc(var(--deck) + 90px); left: calc(50% + 70px); }
+body.portrait #comboList { font-size: 14px; } body.portrait #comboScore { font-size: 24px; }
+body.portrait #forms { bottom: 14px; }
+/* dialogue: full width at the bottom, over the deck (the deck hides while talking) */
+body.portrait #dialog { width: calc(100vw / var(--uiz) - 16px); bottom: calc((max(10px, env(safe-area-inset-bottom)) + 10px) / var(--uiz)); padding: 12px 14px 10px; }
+body.portrait #dialog .text { font-size: 16px; }
+/* menus: one column, logo on top, big full-width buttons */
+body.portrait #menu.on { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; align-items: start; row-gap: 18px; background: linear-gradient(180deg, rgba(26,18,32,.85), rgba(26,18,32,.35) 45%, rgba(26,18,32,.85)); padding: max(5vh, env(safe-area-inset-top)) 6vw max(3vh, env(safe-area-inset-bottom)); }
+body.portrait .logo { font-size: clamp(48px, 19vw, 110px); }
+body.portrait .sub-title { font-size: clamp(16px, 5.4vw, 28px); }
+body.portrait .tag { font-size: 15px; }
+body.portrait #menu nav { width: 100%; align-self: end; zoom: 1; }
+body.portrait nav button { min-height: 52px; font-size: 18px; }
+body.portrait #menu .foot { zoom: 1; font-size: 12px; margin-top: 0; }
+body.portrait #pause nav { width: min(420px, 88vw); zoom: 1; }
+body.portrait .sub { zoom: 1; width: calc(100vw - 16px); max-height: calc(100vh - 2 * max(12px, env(safe-area-inset-top))); padding: 14px 14px; touch-action: pan-y; }
+body.portrait .sub label { grid-template-columns: 1fr; gap: 4px; }
+body.portrait .sub label.row { grid-template-columns: auto 1fr; }
+body.portrait .sub table { font-size: 12px; }
+body.portrait #sub-map .mapwrap { width: 100%; }
+body.portrait .gate-card p { font-size: 15px; }
+body.portrait #soundHint { white-space: normal; width: min(92vw, 360px); text-align: center; }
+body.portrait #menu.on { padding-top: max(9vh, env(safe-area-inset-top)); }
+body.portrait.touching #saveIcon { right: auto; left: 50%; bottom: auto; top: 96px; transform: translateX(-50%); }
+body.portrait #soundHint { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
+body.portrait.touching #soundHint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 300px); }
+/* tablets held upright: bigger thumb targets, deck grows with them */
+@media (min-width: 600px) {
+  body.portrait #touch .pad { transform: scale(1.35); }
+  body.portrait #stick { transform: scale(1.35); transform-origin: 0 100%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px); }
+  body.portrait #touch .forms { transform: translateX(-50%) scale(1.3); transform-origin: 50% 100%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 320px); }
+  body.portrait #touch .tb.build { transform: scale(1.3); transform-origin: 0 100%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 320px); }
+  body.portrait #touch .tb.pause { transform: scale(1.2); transform-origin: 100% 0; }
+  body.portrait #hud { --deck: 330px; }
+  body.portrait.touching #touch::before { height: calc(330px + 90px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 600px) { body.portrait.touching #scoreBox { right: 76px; } }

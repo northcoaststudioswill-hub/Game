@@ -148,7 +148,10 @@ export class Input {
       for (const t of e.changedTouches) {
         const btn = t.target.closest?.('[data-act]');
         if (btn) { const a = btn.dataset.act; this._press(a); btn.classList.add('on'); btn._tid = t.identifier; continue; }
-        if (t.clientX < innerWidth * 0.42 && !T.stick) {
+        // landscape: left 42% is the stick zone; portrait: the lower-left of the controls deck
+        const portrait = innerHeight > innerWidth * 1.1;
+        const inStick = portrait ? t.clientX < innerWidth * 0.5 && t.clientY > innerHeight * 0.55 : t.clientX < innerWidth * 0.42;
+        if (inStick && !T.stick) {
           T.stick = { id: t.identifier, o: pos(t) };
           stickEl.style.left = (t.clientX - 60) + 'px'; stickEl.style.top = (t.clientY - 60) + 'px'; stickEl.classList.add('on');
         } else if (!T.look) T.look = { id: t.identifier, p: pos(t) };

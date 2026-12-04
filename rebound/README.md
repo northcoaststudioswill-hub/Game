@@ -46,10 +46,19 @@ Flip and grab tricks change with the stick direction. Holding left or right in t
 - **Keyboard and mouse do nothing.** Key presses and mouse clicks are swallowed everywhere, menus
   included. A red banner says so ("Keyboard & mouse don't work here"), and the title screen and gate repeat
   it. Browser keys still work: F5, F11, F12 and Ctrl/Cmd/Alt shortcuts.
-- **Phones.** Portrait shows a "turn your phone sideways" card. Landscape phones get two-column title and
-  pause menus, compact panels you scroll with a finger, a side-by-side map, and dialogue that hides the
-  touch pad while it's open. The first tap goes fullscreen and locks to landscape where the browser
-  allows it. Tablets get larger touch buttons.
+- **Phones, upright or sideways.** Nothing forces landscape. Held upright, the game uses its own
+  portrait layout rather than a squeezed landscape one:
+  - The 3D view fills the top. A controls deck sits underneath in thumb reach: stick lower left, face
+    buttons lower right, form buttons across the top of the deck.
+  - Touching the deck's lower left moves Kip; dragging anywhere above it turns the camera.
+  - The picture is re-centred above the deck, with a wider field of view for the narrow screen.
+  - The HUD stacks down the top edge (stats row, full-width objective, toasts). Combo and prompts sit
+    just above the deck.
+  - Menus become one column of large buttons, and panels and dialogue go full width.
+
+  Turned sideways, phones get two-column title and pause menus, compact panels you scroll with a finger,
+  and a side-by-side map. Dialogue hides the touch pad while it's open in both orientations. The first
+  tap goes fullscreen where the browser allows it. Tablets get larger touch buttons either way.
 - **Sound.** Browsers keep audio muted until a tap or click, and a controller press may not count. A small
   hint at the top asks for one tap or click. That click is only used to unlock audio and does nothing
   in-game.
@@ -198,9 +207,8 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
 - A randomized input fuzz run across 8 locations, with no exceptions, NaNs or fall-throughs.
 - Pad-driven UI flow (title → New Game → dialogue → play → pause → City Map → back) at 1366×768,
   1920×1080, 2560×1440 and 3440×1440, with rumble calls recorded and screenshots of each screen.
-- Touch-driven flow on iPhone 13 landscape and iPad Pro 11 landscape: menu, settings, dialogue, thumb
-  stick movement, jump, pause, map, goals, resume. No controller glyphs appear on touch. Portrait shows the
-  rotate card.
+- Touch-driven flow on iPhone 13, iPhone SE and iPad Pro 11, held upright and sideways: menu, settings,
+  dialogue, thumb stick movement, jump, pause, map, goals, resume. No controller glyphs appear on touch.
 - Keyboard events don't move Kip and raise the banner. Mouse clicks on menus do nothing and raise the
   banner. Desktop with no pad shows the controller gate.
 
@@ -236,7 +244,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.3 ms. |
-| `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone, tablet) | Pass |
+| `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright) | Pass |
 
 ## Known limitations
 

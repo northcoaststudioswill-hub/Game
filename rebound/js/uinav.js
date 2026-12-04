@@ -30,7 +30,7 @@ export class UINav {
     if (this.cur && this.cur !== el) this.cur.classList.remove('nav-focus');
     this.cur = el;
     if (!el) return;
-    el.classList.add('nav-focus');
+    if (this.g.input.device !== 'touch') el.classList.add('nav-focus'); // the focus ring is a controller thing
     try { el.focus({ preventScroll: true }); } catch (_) { /* not focusable */ }
     el.scrollIntoView?.({ block: 'nearest' });
   }
