@@ -201,7 +201,7 @@ function heroUpdate(u,dt){const C=CB,seat=seatFor(u.slot),inp=seatIn(seat),A=act
 function combatUpdate(dt){const C=CB;dt*=[1,1.5,2][OPT.bspd]||1;
  for(const u of C.units)animActor(u,dt);for(const n of NPCS)animActor(n,dt);
  if(C.call&&(C.call.t-=dt)<=0)C.call=null;
- if(C.phase==='won'||C.phase==='lost'){const inp=seatIn(0);if(inp.ap){SFX.ok();closeFight()}camUpdate(dt,C.cur||PA[0],null,false);return}
+ if(C.phase==='won'||C.phase==='lost'){if(SEATS.some(q=>IN[q.dev].ap)){SFX.ok();closeFight()}camUpdate(dt,C.cur||PA[0],null,false);return}
  if(C.q.length){const s=C.q[0];if(!s.go){s.go=1;if(s.on)s.on()}if(CB!==C||MODE!=='combat')return;s.t+=dt;if(s.t>=s.dur)C.q.shift()}
  else if(C.phase==='ai')aiUpdate(C.cur,dt);
  else if(C.phase==='move'||C.phase==='aim')heroUpdate(C.cur,dt);

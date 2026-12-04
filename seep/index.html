@@ -993,6 +993,7 @@ function coopExplore(dt){chFix();const n=coopN();
  if(STORY>=n)STORY=0;CTRL=0;LEAD=CH[STORY];COOPTALK=-1;
  if(coopArea!==AREA){coopArea=AREA;SPLIT=false;VIEWS.length=0}
  for(let s=0;s<SEATS.length;s++)if(!VIEWS[s])VIEWS[s]=camSave({});
+ coopGather(dt);
  /* menus, wheel, view, swapping bodies, leaving */
  for(let s=0;s<SEATS.length;s++){const i=IN[SEATS[s].dev],key='leave'+s;
   if(i.startp){CTRL=s;openPause();return}
@@ -1027,7 +1028,7 @@ function coopExplore(dt){chFix();const n=coopN();
  for(let s=0;s<n;s++)NEARS[s]=nearFor(seatBody(s));NEARS.length=n;NEAR=NEARS[0];
  for(let s=0;s<n;s++){const L=seatBody(s),i=IN[SEATS[s].dev];
   if(NEARS[s]&&i.ap){if(!SPLIT)for(let k=0;k<n;k++){const st=VIEWS[k].style;camSave(VIEWS[k]);VIEWS[k].style=st}coopTake(s);NEAR=NEARS[s];SFX.ok();COOPTALK=s;NEARS[s].go();return}
-  for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else{coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
+  for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else if(coopDoor(s,x)){coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
   for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)<t.r){if(t.once)setF(t.once);coopTake(s);t.go();return}}}
  if(nextStory>=0){STORY=nextStory;LEAD=CH[STORY]}
  if(SPLIT)camLoad(VIEWS[0])}
@@ -1036,16 +1037,36 @@ function coopListen(){return MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()&&coo
 function coopRoam(dt){if(!coopListen())return;const n=coopN(),keep=camSave({}),driven=new Set();RAWCAM=true;for(let s=0;s<n;s++)driven.add(CH[s]);
  for(let s=0;s<n;s++){if(s===COOPTALK)continue;const a=seatBody(s),i=IN[SEATS[s].dev];camLoad(VIEWS[s]);const d=stickDir(i);
   if(i.backp||i.r3p){CAM.style=CAM.style==='iso'?'tp':'iso';SFX.sel()}
+  if(i.yp){LISTEN[s]=!LISTEN[s];SFX.sel()}
   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
   camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}
  const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i);if(s===COOPTALK)continue;const prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
   if(dd>17&&dd<=120){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
  RAWCAM=false;camLoad(keep)}
 /* the talk's own words, squeezed into the talker's picture */
-function coopDlgDraw(){const n=coopN(),R=viewRects(n),q=R[COOPTALK],W=VW,H=VH;
- hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{dlgDraw()}finally{VW=W;VH=H;hx.restore()}
- for(let s=0;s<n;s++){if(s===COOPTALK)continue;const v=R[s],b=seatBody(s),lab='P'+(s+1)+' '+b.name,w=tw(lab,1)+10,lx=(v[0]+v[2])*W-w-4,ly=(v[1]+v[3])*H-13;r(SEATCOL[s],lx,ly,w,10);ctext(lab,ly+1.5,1,'#fff',null,lx+w/2)}
- if(n===3){r('#07050e',W/3-1,0,2,H);r('#07050e',W*2/3-1,0,2,H)}else r('#07050e',W/2-1,0,2,H);if(n===4)r('#07050e',0,H/2-1,W,2)}
+/* the others keep their own HUD, and can listen in (Y), like at a table: the talk shows in their picture too, without the buttons */
+function coopDlgDraw(){const n=coopN(),R=viewRects(n),W=VW,H=VH;
+ coopHUD(s=>{if(s!==COOPTALK)exploreHUDView(s)});
+ const inView=(s,fn)=>{const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{fn()}finally{VW=W;VH=H;hx.restore()}};
+ inView(COOPTALK,dlgDraw);
+ for(let s=0;s<n;s++){if(s===COOPTALK)continue;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
+  inView(s,()=>{if(LISTEN[s]){const hh=hints;hints=()=>{};try{dlgDraw()}finally{hints=hh}}
+   const l=LISTEN[s]?'LISTENING TO P'+(COOPTALK+1)+'  ·  ':'P'+(COOPTALK+1)+' IS TALKING  ·  ',w=tw(l,1)+tw(LISTEN[s]?'STOP':'LISTEN IN',1)+28,y=VH*.24;r('rgba(7,5,14,.78)',VW/2-w/2,y,w,13);r(SEATCOL[COOPTALK],VW/2-w/2,y,3,13);
+   text(l,VW/2-w/2+7,y+2.5,1,'#fff',null);const gx=VW/2-w/2+9+tw(l,1),gw=glyph('y',gx,y+.5);text(LISTEN[s]?'STOP':'LISTEN IN',gx+gw,y+2.5,1,'#ffd94d',null)});LASTDEV=ld}}
+/* a door only takes everyone if everyone wants to go: the others are asked, in their own picture */
+let GATHER=null;const LISTEN=[];
+function coopDoor(s,x){const n=coopN();if(n<2)return true;if(GATHER&&GATHER.x===x&&GATHER.ok){GATHER=null;return true}
+ const far=[];for(let k=0;k<n;k++){if(k===s)continue;const b=seatBody(k);if(b&&Math.hypot(b.x-x.x,b.z-x.z)>110)far.push(k)}
+ if(!far.length){GATHER=null;return true}if(GATHER&&GATHER.x===x||x._no&&G.t-x._no<5)return false;
+ GATHER={s,x,t:0,far,ok:false,nm:(typeof MAPN!=='undefined'&&MAPN[x.to]&&MAPN[x.to][2])||String(x.to).toUpperCase()};SFX.sel();return false}
+function coopGather(dt){const g=GATHER;if(!g)return;g.t+=dt;const b=seatBody(g.s),X=g.x;
+ if(!b||g.s>=coopN()||Math.abs(b.x-X.x)>X.w/2+30||Math.abs(b.z-X.z)>X.d/2+30||g.t>20){GATHER=null;return}
+ for(const k of g.far){const i=IN[SEATS[k].dev];if(i.ap){i.ap=false;g.ok=true;SFX.ok();return}if(i.bp){i.bp=false;toast('P'+(k+1)+': NOT YET',1.8);SFX.no();X._no=G.t;GATHER=null;return}}}
+function gatherDraw(sv){const g=GATHER;if(!g)return;const X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH,cx=X0+W0/2,y=Y0+H0*.62;
+ const ask=sv<0?g.far[0]:g.far.includes(sv)?sv:-1;
+ if(sv===g.s||sv<0){const l='WAITING FOR '+g.far.map(k=>'P'+(k+1)).join(', ')+' TO COME TO '+g.nm,w=tw(l,1)+14;r('rgba(7,5,14,.8)',cx-w/2,y-(sv<0?18:0),w,13);text(l,cx-w/2+7,y-(sv<0?18:0)+2.5,1,'#fff',null)}
+ if(ask>=0){const ld=LASTDEV;LASTDEV=SEATS[ask].dev;const l='P'+(g.s+1)+' WANTS TO GO TO '+g.nm,w=Math.max(tw(l,1),150)+16;r('rgba(7,5,14,.85)',cx-w/2,y,w,26);r(SEATCOL[g.s],cx-w/2,y,3,26);ctext(l,y+3,1,'#fff',null,cx);
+  let gx=cx-72;gx+=glyph('a',gx,y+13);text('GO TOGETHER',gx,y+15,1,'#7dff8a',null);gx=cx+12;gx+=glyph('b',gx,y+13);text('NOT YET',gx,y+15,1,'#e86a5a',null);LASTDEV=ld}}
 /* the 3D picture: once, or once per player */
 function coopDraw(scene){const listen=coopListen();if(!splitOn()&&!listen){scene();frameEnd();return}
  const n=coopN(),R=viewRects(n),asp=RN.asp,keep=camSave({});
@@ -1292,7 +1313,7 @@ function heroUpdate(u,dt){const C=CB,seat=seatFor(u.slot),inp=seatIn(seat),A=act
 function combatUpdate(dt){const C=CB;dt*=[1,1.5,2][OPT.bspd]||1;
  for(const u of C.units)animActor(u,dt);for(const n of NPCS)animActor(n,dt);
  if(C.call&&(C.call.t-=dt)<=0)C.call=null;
- if(C.phase==='won'||C.phase==='lost'){const inp=seatIn(0);if(inp.ap){SFX.ok();closeFight()}camUpdate(dt,C.cur||PA[0],null,false);return}
+ if(C.phase==='won'||C.phase==='lost'){if(SEATS.some(q=>IN[q.dev].ap)){SFX.ok();closeFight()}camUpdate(dt,C.cur||PA[0],null,false);return}
  if(C.q.length){const s=C.q[0];if(!s.go){s.go=1;if(s.on)s.on()}if(CB!==C||MODE!=='combat')return;s.t+=dt;if(s.t>=s.dur)C.q.shift()}
  else if(C.phase==='ai')aiUpdate(C.cur,dt);
  else if(C.phase==='move'||C.phase==='aim')heroUpdate(C.cur,dt);
@@ -2521,9 +2542,11 @@ const BARK={marcus:['Dap me up.','Flow Pros, baby.','I supervise.'],derek:['NOT 
 let barkT=0;
 exploreUpdate=function(dt){if(G.pend&&G.pend.length&&!CB&&!WHEEL){const k=G.pend.shift();if(TALK[k]){runTalk(k);return}}
  _exploreUpdate(dt);if(MODE!=='explore'||!AREA)return;const L=PA[LEAD];if(!L)return;
- const P=POI[G.area];if(P)for(let i=0;i<P.length;i++)if(!poiHas(G.area,i)&&Math.hypot(WP(P[i][1],P[i][2])[0]-L.x,WP(P[i][1],P[i][2])[1]-L.z)<22){poiFind(G.area,i);break}
- barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.hypot(a.x-L.x,a.z-L.z);if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
-exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL)rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
+ /* every player finds places and hears people, not only the one the story follows */
+ const bodies=SEATS.length>1&&coopN()>1?SEATS.slice(0,coopN()).map((q,s)=>seatBody(s)).filter(Boolean):[L],W0=AREA.id==='world';
+ for(const Bd of bodies){const rg=W0?regionAt(Bd.x,Bd.z):G.area,P=POI[rg];if(!P)continue;const o=W0&&O[rg]?O[rg]:[0,0];for(let i=0;i<P.length;i++)if(!poiHas(rg,i)&&Math.hypot(P[i][1]+o[0]-Bd.x,P[i][2]+o[1]-Bd.z)<22){poiFind(rg,i);break}}
+ barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.min(...bodies.map(Bd=>Math.hypot(a.x-Bd.x,a.z-Bd.z)));if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
+exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL&&!splitOn())rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
 mapDraw=function(){_mapDraw();const w=Math.min(460,VW-16),x=VW/2-w/2,h=VH-52,seen=G.seen||{};for(const id in MAPN){if(!seen[id]||!POI[id])continue;const n=MAPN[id],c=poiCount(id);ctext('◈ '+c+'/'+POI[id].length,28+h*n[1]+17,1,c===POI[id].length?'#58d078':'#f0c95a',undefined,x+w*n[0])}
  rtext('PLACES FOUND  '+poiAll()+' / '+POIN,x+w-6,32,1,'#f0c95a')};
 
@@ -3031,7 +3054,8 @@ function goTitle(){CB=null;DLG=null;ENDING=null;SEATS=[];G=newRun('will');G.flag
 const HOWTO=[['SEE ONE, SEND ONE','Nothing in this game is rolled. Everyone carries a ROW of sprouts and you can always SEE the one at the front.','Whatever you do next SENDS that sprout. Same type as the move, or a LUCKY: it BLOOMS (half again as strong, plus the move\'s bloom line).','A SLOP sprout FLOPS (half strength, nothing extra) and is gone. Anything else is a clean hit. The number you see while aiming is the number that happens.','X replants the front sprout to the back, once a turn. Three blooms fill your GLOW for a SUPER.'],
  ['A FIGHT','On your turn you get GROUND to walk (left stick), one ACTION, one BONUS, and LIGHT for the bigger moves.','LB/RB pick a move, or hold RT for the MOVE WHEEL. A aims it: single targets, circles, lines and cones. A again sends it. B backs out. Y ends the turn. LT lets you LOOK at anything.','Things stay on the ground: FIRE burns, WATER soaks (soaked things take half again from ZIP), SLOP stuffs slop sprouts into your row, GARDEN heals.','Hit a thing in the back for a quarter more. Shove things into each other. A slop thing at a third of its health can be SHOWN THE LIGHT by Erin.'],
  ['THE STREET','LEFT STICK walks. A talks and uses. RIGHT STICK turns and zooms the camera. VIEW or R3 swaps ISOMETRIC and THIRD PERSON, any time.','LB/RB change who leads. LT opens the QUICK WHEEL. Hold RT to see every name. START is the pause menu: PARTY, BAG, JOURNAL, MAP, OPTIONS.','In talk, some choices ask you to SEND sprouts. You see the price first. Sent sprouts are out of your rows until you REST at the Great Lantern.','Resting heals everyone. The gold marker is always the next step of the story.'],
- ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Everyone walks their own party member, talks to who they like and starts what they like. Wander apart and the screen SPLITS; meet up and it joins. LB/RB swap to a free party member. VIEW changes your own camera.','A talk belongs to whoever started it: it plays on their part of the screen and the rest of you carry on. Story scenes are for everyone. In a fight each of you plays your own people. A new controller can HOLD START to join at any time; hold VIEW to leave.','Progress is saved in this browser, in the host\'s account, at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.']];
+ ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Everyone walks their own party member, talks to who they like and starts what they like. Wander apart and the screen SPLITS; meet up and it joins. LB/RB swap to a free party member. VIEW changes your own camera.','A talk belongs to whoever started it: it plays on their part of the screen and the rest of you carry on, or press Y to LISTEN IN. Story scenes are for everyone.'],
+ ['THE COUCH, TWO','START opens your own menu in your own half of the screen; the others keep playing. A door asks the others first: A to go together, B for not yet. In a fight each of you plays your own people.','PAUSE > WHO PLAYS WHOM splits the party between you. A new controller can HOLD START to join at any time; hold VIEW to leave.','Progress is saved in this browser, in the host\'s account, at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.']];
 function titleUpdate(dt){const S=SCR;S.t+=dt;const d=anyDev('ap')||anyDev('startp'),inp=d?IN[d]:null;let any=NOIN;for(const k of DEVICES){const s=IN[k];if(s.u||s.dn||s.l||s.r||s.ap||s.bp)any=s}
  CAM.yaw+=dt*.07;CAM.zoom=1.05;camUpdate(dt,{x:0,z:84},null);for(const a of PA.concat(NPCS))animActor(a,dt);
  if(S.k==='title'){if(S.t>.4&&d){SFX.ok();SCR={k:'menu',sel:0,t:0}}return}
@@ -3129,19 +3153,27 @@ function pauseDraw(){const S=PAUSE;r('rgba(7,5,14,.78)',0,0,VW,VH);
  if(S.k==='journal'){ctext('JOURNAL',8,3,'#ffd94d');const w=Math.min(440,VW-16),x=VW/2-w/2;panel(x,28,w,VH-52,'#1d1530');let y=34;for(const q of QUESTS){if(!q.show())continue;text(q.n,x+8,y,2,'#ffd94d');y+=13;let shown=0;for(const s of q.steps){const d=s.done();if(!q.side&&!d&&shown)break;if(!d)shown++;for(const l of wrapPx((d?'✓ ':'• ')+pickLine(s.t),w-24,1)){if(y<VH-34)text(l,x+14,y,1,d?'#7dff8a':'#f8f0d8',null);y+=9}}y+=5}hints([['b','BACK']],VH-14)}}
 
 /* ---------- HUD while walking ---------- */
-function exploreHUD(){const c=curStep();
- if(c){const L=wrapPx(pickLine(c.s.t),Math.min(250,VW*.5),1);r('rgba(7,5,14,.6)',6,6,Math.min(258,VW*.5+8),13+L.length*9);text(c.q.n,10,8,1,'#ffd94d');L.forEach((l,i)=>text(l,10,18+i*9,1,'#f8f0d8',null))}
- rtext(G.shek+' ₪',VW-8-HT,8,2,'#f0c95a');const T=HL>0;
- PA.forEach((a,i)=>{const s=G.roster[a.hero],st=heroStats(a.hero),y=T?50+i*15:VH-14-(PA.length-1-i)*15;r('rgba(7,5,14,.6)',6,y-2,96,13);r(HEROES[a.hero].col,6,y-2,3,13);if(coopN()>1){const st=CH.slice(0,coopN()).indexOf(i);r(st>=0?SEATCOL[st]:SEATCOL[seatFor(i)],6,y-2,3,13);text((st>=0?'P'+(st+1)+' ':'')+a.name,12,y-1,1,st>=0?'#fff':'#c8c0e0',null)}else text((i===LEAD?'▶ ':'')+a.name,12,y-1,1,i===LEAD?'#fff':'#c8c0e0',null);bar(60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let k=0;k<st.mlight;k++)r(k<s.light?'#ffd94d':'#3a3350',60+k*5,y,4,3)});
+function exploreHUD(){const c=curStep(),SP=splitOn();
+ if(c&&!SP){const L=wrapPx(pickLine(c.s.t),Math.min(250,VW*.5),1);r('rgba(7,5,14,.6)',6,6,Math.min(258,VW*.5+8),13+L.length*9);text(c.q.n,10,8,1,'#ffd94d');L.forEach((l,i)=>text(l,10,18+i*9,1,'#f8f0d8',null))}
+ if(!SP)rtext(G.shek+' ₪',VW-8-HT,8,2,'#f0c95a');const T=HL>0;
+ if(!SP)PA.forEach((a,i)=>{const s=G.roster[a.hero],st=heroStats(a.hero),y=T?50+i*15:VH-14-(PA.length-1-i)*15;r('rgba(7,5,14,.6)',6,y-2,96,13);r(HEROES[a.hero].col,6,y-2,3,13);if(coopN()>1){const st=CH.slice(0,coopN()).indexOf(i);r(st>=0?SEATCOL[st]:SEATCOL[seatFor(i)],6,y-2,3,13);text((st>=0?'P'+(st+1)+' ':'')+a.name,12,y-1,1,st>=0?'#fff':'#c8c0e0',null)}else text((i===LEAD?'▶ ':'')+a.name,12,y-1,1,i===LEAD?'#fff':'#c8c0e0',null);bar(60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let k=0;k<st.mlight;k++)r(k<s.light?'#ffd94d':'#3a3350',60+k*5,y,4,3)});
  if(splitOn())coopHUD(exploreHUDView);else exploreHUDView(-1);
  if(WHEEL){wheelDraw();return}
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
-function exploreHUDView(sv){const Lv=sv<0?PA[LEAD]:seatBody(sv),Nv=sv<0?NEAR:NEARS[sv],iv=sv<0?seatIn(0):IN[SEATS[sv].dev],X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH;
+/* in split screen every player gets the whole HUD in their own picture: the quest, the money, the places found, and their own people */
+function viewChrome(sv){const X0=PV.x,Y0=PV.y,W0=PV.w,H0=PV.h,c=curStep(),cw=Math.min(250,W0*.6);
+ if(c){const L=wrapPx(pickLine(c.s.t),cw,1);r('rgba(7,5,14,.6)',X0+6,Y0+6,cw+8,13+L.length*9);text(c.q.n,X0+10,Y0+8,1,'#ffd94d');L.forEach((l,i)=>text(l,X0+10,Y0+18+i*9,1,'#f8f0d8',null))}
+ rtext(G.shek+' ₪',X0+W0-8,Y0+8,2,'#f0c95a');const b=seatBody(sv);
+ if(typeof POI!=='undefined'&&b){const rg=AREA.id==='world'?regionAt(b.x,b.z):AREA.id,P=POI[rg];if(P)rtext('◈ '+poiCount(rg)+'/'+P.length,X0+W0-8,Y0+22,1,poiCount(rg)===P.length?'#58d078':'#f0c95a')}
+ const mine=PA.map((a,i)=>i).filter(i=>ownerOf(i)===sv);mine.forEach((i,k)=>{const a=PA[i],s=G.roster[a.hero],st=heroStats(a.hero),y=Y0+H0-30-(mine.length-1-k)*15,me=CH[sv]===i;
+  r('rgba(7,5,14,.6)',X0+6,y-2,96,13);r(SEATCOL[sv],X0+6,y-2,3,13);text((me?'▶ ':'')+a.name,X0+12,y-1,1,me?'#fff':'#c8c0e0',null);bar(X0+60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let q=0;q<st.mlight;q++)r(q<s.light?'#ffd94d':'#3a3350',X0+60+q*5,y,4,3)})}
+function exploreHUDView(sv){if(sv>=0&&PV)viewChrome(sv);const Lv=sv<0?PA[LEAD]:seatBody(sv),Nv=sv<0?NEAR:MODE==='dialog'?null:NEARS[sv],iv=sv<0?seatIn(0):IN[SEATS[sv].dev],X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH;
  for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q&&(PV||!(q.x<150&&q.y>VH-78)&&!(q.x<215&&q.y<34)&&!(q.x>VW-70&&q.y<26)))ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
  const mk=markerPos();if(mk){const q=project(mk.x,30+Math.sin(TIME*3)*3,mk.z);if(q&&q.x>X0&&q.x<X0+W0&&q.y>Y0&&q.y<Y0+H0){ctext('▼',q.y,3,'#ffd94d',undefined,q.x)}else if(q||true){const L=Lv,a=Math.atan2(mk.x-L.x,mk.z-L.z)-CAM.yaw,ex=X0+W0/2+Math.sin(a)*(W0/2-26),ey=Y0+H0/2-Math.cos(a)*(H0/2-40);ctext('◆',clamp(ey,Y0+30,Y0+H0-40),3,'#ffd94d',undefined,clamp(ex,X0+16,X0+W0-16))}}
  if(Nv){const q=project(Nv.x,Nv.h+10,Nv.z);if(q){const w=tw(Nv.label,2)+18;let x=clamp(q.x-w/2,X0+4,X0+W0-w-4);if(Nv.name)ctext(Nv.name,q.y-12,1,'#fff',undefined,x+w/2);r('rgba(7,5,14,.75)',x-3,q.y-2,w+6,13);const gw=glyph('a',x,q.y);text(Nv.label,x+gw,q.y-.5,2,'#fff')}}
  const tags=OPT.hl||iv.rt;if(tags&&!Nv||iv.rt){const L=Lv,lim=iv.rt?260:70;for(const n of NPCS){if(!n.talk||dist(n,L)>lim||(Nv&&Nv.x===n.x&&Nv.z===n.z))continue;const q=project(n.x,26*(n.sc||1)+6,n.z);if(q)ctext(n.name,q.y,1,'#fff',undefined,q.x)}
-  for(const t of AREA.things||[]){if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)>lim||(NEAR&&NEAR.x===t.x&&NEAR.z===t.z))continue;const q=project(t.x,(t.h||14)+8,t.z);if(q)ctext(t.name,q.y,1,'#fff6b8',undefined,q.x)}}}
+  for(const t of AREA.things||[]){if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)>lim||(NEAR&&NEAR.x===t.x&&NEAR.z===t.z))continue;const q=project(t.x,(t.h||14)+8,t.z);if(q)ctext(t.name,q.y,1,'#fff6b8',undefined,q.x)}}
+ if(typeof GATHER!=='undefined'&&GATHER&&coopN()>1)gatherDraw(sv)}
 function overlays(dt){if(SEATS.length>1&&MODE==='dialog'&&DLG&&!CB&&!coopListen()){const l='P'+(CTRL+1)+' IS TALKING',w=tw(l,1)+10;r(SEATCOL[CTRL]||'#444',6,VH-16,w,10);text(l,11,VH-14.5,1,'#fff',null)}
 if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
  if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?(CB&&(CB.phase==='won'||CB.phase==='lost')?VH-40:66):MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
@@ -4669,7 +4701,7 @@ const POOLS=[];
    C.q.push({t:0,dur:1,on:null},{t:0,dur:0,on:()=>{C.fin=null;C.rig=null;_ef('won')}});return}
   return _ef.apply(this,arguments)};
  const _cu=combatUpdate;combatUpdate=function(dt){const C=CB;if(!C)return _cu(dt);
-  if(C.reveal){C.reveal.t+=dt;const i=seatIn(0);if(i.ap&&C.reveal.t>.4&&C.q[0]){C.q[0].t=C.q[0].dur}}
+  if(C.reveal){C.reveal.t+=dt;const i={ap:SEATS.some(q=>IN[q.dev].ap)};if(i.ap&&C.reveal.t>.4&&C.q[0]){C.q[0].t=C.q[0].dur}}
   if(C.fin)C.fin.t+=dt;
   _cu(C.phase==='fin'?dt*.4:dt);
   if(CB!==C)return;const v=C.reveal,f=C.fin;
@@ -4767,7 +4799,7 @@ const POOLS=[];
   C.dark,clear(),['louie','WOOF.'],['louie','WOOF. WOOF. WOOF.'],{end:1}];
  const wrap=()=>{for(let i=POOLS.length-1;i>=0;i--)if(POOLS[i].mv)POOLS.splice(i,1);for(let i=NPCS.length-1;i>=0;i--)if(NPCS[i].mv)NPCS.splice(i,1)};
  /* START skips */
- const _du=dlgUpdate;dlgUpdate=function(dt){const D=DLG;if(D&&D.movie){const i=seatIn(0);if(i.startp){SFX.ok();const done=D.done;DLG=null;MODE='explore';if(done)done();return}}return _du(dt)};
+ const _du=dlgUpdate;dlgUpdate=function(dt){const D=DLG;if(D&&D.movie){const i={startp:SEATS.some(q=>IN[q.dev].startp)};if(i.startp){SFX.ok();const done=D.done;DLG=null;MODE='explore';if(done)done();return}}return _du(dt)};
  const _dd=dlgDraw;dlgDraw=function(){_dd();if(DLG&&DLG.movie)text(LASTDEV==='kb'?'P  SKIP':'START  SKIP',VW-62,6,1,'rgba(255,255,255,.5)')};
  /* a new story opens on the dream */
  const _home=AREAS.home;AREAS.home=B=>{const A=_home(B),oe=A.onEnter;A.onEnter=()=>{if(!F('intro')&&!F('movie')){setF('movie');playMovie(()=>{wrap();enterArea('home')});return}oe&&oe()};return A};

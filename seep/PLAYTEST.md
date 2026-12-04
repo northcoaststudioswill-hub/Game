@@ -34,6 +34,8 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 
 ## Co-op (rebuilt)
 
+**New this round:** player two gets everything player one gets. Each half of a split screen has its own quest tracker, money and party. Press Y while the other player is talking to LISTEN IN. Walking through a door asks the other player first (A go together, B not yet). Both players find places and hear people. Tell me: is the door question welcome, or would you rather doors just take everyone?
+
 Start with two or more in the lobby, or have a second controller hold START mid-game. Walk apart: the screen should split, and join again when you meet. Each of you should be able to talk to people, open doors and start fights on your own. PAUSE > WHO PLAYS WHOM is where you divide the party between you: each of you claims members with your own cursor, and LB/RB swap between your own while walking. Things to tell me: does the split happen too early or too late? When one of you talks to somebody, that talk should play on their side only while the other keeps walking. Should a door take only the player who walked through it rather than the whole party?
 
 Checked by script with a faked second controller: joining mid-game, the split and the rejoin, each player's own camera and third-person view, swapping party members, player 2 holding a talk on their own side while player 1 keeps walking, any player advancing a shared story scene, who plays whom in a fight, and three- and four-player layouts. Also checked: one player in the bag, party, journal or map while the other walks, both players in menus at once, and WHO PLAYS WHOM still stopping everyone. Not checked: real controllers, and a full co-op playthrough.

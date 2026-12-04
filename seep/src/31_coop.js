@@ -32,6 +32,7 @@ function coopExplore(dt){chFix();const n=coopN();
  if(STORY>=n)STORY=0;CTRL=0;LEAD=CH[STORY];COOPTALK=-1;
  if(coopArea!==AREA){coopArea=AREA;SPLIT=false;VIEWS.length=0}
  for(let s=0;s<SEATS.length;s++)if(!VIEWS[s])VIEWS[s]=camSave({});
+ coopGather(dt);
  /* menus, wheel, view, swapping bodies, leaving */
  for(let s=0;s<SEATS.length;s++){const i=IN[SEATS[s].dev],key='leave'+s;
   if(i.startp){CTRL=s;openPause();return}
@@ -66,7 +67,7 @@ function coopExplore(dt){chFix();const n=coopN();
  for(let s=0;s<n;s++)NEARS[s]=nearFor(seatBody(s));NEARS.length=n;NEAR=NEARS[0];
  for(let s=0;s<n;s++){const L=seatBody(s),i=IN[SEATS[s].dev];
   if(NEARS[s]&&i.ap){if(!SPLIT)for(let k=0;k<n;k++){const st=VIEWS[k].style;camSave(VIEWS[k]);VIEWS[k].style=st}coopTake(s);NEAR=NEARS[s];SFX.ok();COOPTALK=s;NEARS[s].go();return}
-  for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else{coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
+  for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else if(coopDoor(s,x)){coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
   for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)<t.r){if(t.once)setF(t.once);coopTake(s);t.go();return}}}
  if(nextStory>=0){STORY=nextStory;LEAD=CH[STORY]}
  if(SPLIT)camLoad(VIEWS[0])}
@@ -75,16 +76,36 @@ function coopListen(){return MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()&&coo
 function coopRoam(dt){if(!coopListen())return;const n=coopN(),keep=camSave({}),driven=new Set();RAWCAM=true;for(let s=0;s<n;s++)driven.add(CH[s]);
  for(let s=0;s<n;s++){if(s===COOPTALK)continue;const a=seatBody(s),i=IN[SEATS[s].dev];camLoad(VIEWS[s]);const d=stickDir(i);
   if(i.backp||i.r3p){CAM.style=CAM.style==='iso'?'tp':'iso';SFX.sel()}
+  if(i.yp){LISTEN[s]=!LISTEN[s];SFX.sel()}
   if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
   camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}
  const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i);if(s===COOPTALK)continue;const prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
   if(dd>17&&dd<=120){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
  RAWCAM=false;camLoad(keep)}
 /* the talk's own words, squeezed into the talker's picture */
-function coopDlgDraw(){const n=coopN(),R=viewRects(n),q=R[COOPTALK],W=VW,H=VH;
- hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{dlgDraw()}finally{VW=W;VH=H;hx.restore()}
- for(let s=0;s<n;s++){if(s===COOPTALK)continue;const v=R[s],b=seatBody(s),lab='P'+(s+1)+' '+b.name,w=tw(lab,1)+10,lx=(v[0]+v[2])*W-w-4,ly=(v[1]+v[3])*H-13;r(SEATCOL[s],lx,ly,w,10);ctext(lab,ly+1.5,1,'#fff',null,lx+w/2)}
- if(n===3){r('#07050e',W/3-1,0,2,H);r('#07050e',W*2/3-1,0,2,H)}else r('#07050e',W/2-1,0,2,H);if(n===4)r('#07050e',0,H/2-1,W,2)}
+/* the others keep their own HUD, and can listen in (Y), like at a table: the talk shows in their picture too, without the buttons */
+function coopDlgDraw(){const n=coopN(),R=viewRects(n),W=VW,H=VH;
+ coopHUD(s=>{if(s!==COOPTALK)exploreHUDView(s)});
+ const inView=(s,fn)=>{const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{fn()}finally{VW=W;VH=H;hx.restore()}};
+ inView(COOPTALK,dlgDraw);
+ for(let s=0;s<n;s++){if(s===COOPTALK)continue;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
+  inView(s,()=>{if(LISTEN[s]){const hh=hints;hints=()=>{};try{dlgDraw()}finally{hints=hh}}
+   const l=LISTEN[s]?'LISTENING TO P'+(COOPTALK+1)+'  ·  ':'P'+(COOPTALK+1)+' IS TALKING  ·  ',w=tw(l,1)+tw(LISTEN[s]?'STOP':'LISTEN IN',1)+28,y=VH*.24;r('rgba(7,5,14,.78)',VW/2-w/2,y,w,13);r(SEATCOL[COOPTALK],VW/2-w/2,y,3,13);
+   text(l,VW/2-w/2+7,y+2.5,1,'#fff',null);const gx=VW/2-w/2+9+tw(l,1),gw=glyph('y',gx,y+.5);text(LISTEN[s]?'STOP':'LISTEN IN',gx+gw,y+2.5,1,'#ffd94d',null)});LASTDEV=ld}}
+/* a door only takes everyone if everyone wants to go: the others are asked, in their own picture */
+let GATHER=null;const LISTEN=[];
+function coopDoor(s,x){const n=coopN();if(n<2)return true;if(GATHER&&GATHER.x===x&&GATHER.ok){GATHER=null;return true}
+ const far=[];for(let k=0;k<n;k++){if(k===s)continue;const b=seatBody(k);if(b&&Math.hypot(b.x-x.x,b.z-x.z)>110)far.push(k)}
+ if(!far.length){GATHER=null;return true}if(GATHER&&GATHER.x===x||x._no&&G.t-x._no<5)return false;
+ GATHER={s,x,t:0,far,ok:false,nm:(typeof MAPN!=='undefined'&&MAPN[x.to]&&MAPN[x.to][2])||String(x.to).toUpperCase()};SFX.sel();return false}
+function coopGather(dt){const g=GATHER;if(!g)return;g.t+=dt;const b=seatBody(g.s),X=g.x;
+ if(!b||g.s>=coopN()||Math.abs(b.x-X.x)>X.w/2+30||Math.abs(b.z-X.z)>X.d/2+30||g.t>20){GATHER=null;return}
+ for(const k of g.far){const i=IN[SEATS[k].dev];if(i.ap){i.ap=false;g.ok=true;SFX.ok();return}if(i.bp){i.bp=false;toast('P'+(k+1)+': NOT YET',1.8);SFX.no();X._no=G.t;GATHER=null;return}}}
+function gatherDraw(sv){const g=GATHER;if(!g)return;const X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH,cx=X0+W0/2,y=Y0+H0*.62;
+ const ask=sv<0?g.far[0]:g.far.includes(sv)?sv:-1;
+ if(sv===g.s||sv<0){const l='WAITING FOR '+g.far.map(k=>'P'+(k+1)).join(', ')+' TO COME TO '+g.nm,w=tw(l,1)+14;r('rgba(7,5,14,.8)',cx-w/2,y-(sv<0?18:0),w,13);text(l,cx-w/2+7,y-(sv<0?18:0)+2.5,1,'#fff',null)}
+ if(ask>=0){const ld=LASTDEV;LASTDEV=SEATS[ask].dev;const l='P'+(g.s+1)+' WANTS TO GO TO '+g.nm,w=Math.max(tw(l,1),150)+16;r('rgba(7,5,14,.85)',cx-w/2,y,w,26);r(SEATCOL[g.s],cx-w/2,y,3,26);ctext(l,y+3,1,'#fff',null,cx);
+  let gx=cx-72;gx+=glyph('a',gx,y+13);text('GO TOGETHER',gx,y+15,1,'#7dff8a',null);gx=cx+12;gx+=glyph('b',gx,y+13);text('NOT YET',gx,y+15,1,'#e86a5a',null);LASTDEV=ld}}
 /* the 3D picture: once, or once per player */
 function coopDraw(scene){const listen=coopListen();if(!splitOn()&&!listen){scene();frameEnd();return}
  const n=coopN(),R=viewRects(n),asp=RN.asp,keep=camSave({});

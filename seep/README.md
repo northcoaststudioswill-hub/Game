@@ -516,3 +516,14 @@ Derek's undelivered lamp (from his bench talk) becomes a side quest once he has 
 ## 68_street.js: the Lantern ring
 
 Party members waiting at the Lantern late in the game are now laid out evenly on a wide arc around it, clear of the benches and the flower bed, instead of in fixed slots that clumped together.
+
+## Two players get everything (the standing rule)
+
+Every update for one player is made for two. See `/CLAUDE.md` for the checklist and `tests/coop_parity.js` for the check that must pass. This round brought player two level with player one:
+
+- **The whole HUD in each half.** In split screen each player's picture has its own quest tracker, money, places-found count, and their own party members with health and light (`viewChrome` in 50_screens.js). Before, only player one's half had the quest and the party.
+- **Listen in.** While one player talks, the others keep their HUD and see "P2 IS TALKING · Y LISTEN IN". Y shows the conversation in their own picture too, without the buttons; Y again stops.
+- **Doors ask.** A door no longer drags a far-away player along. The others get "P1 WANTS TO GO TO HOME · A GO TOGETHER · B NOT YET" in their own picture; the one at the door sees who they are waiting for. Anyone within reach of the door goes without being asked. A "not yet" holds that door shut for five seconds.
+- **Everyone finds places and hears people.** Points of interest and the street's passing remarks now respond to every player's character, not only the one the story follows.
+- **Any player can press on.** The fight result screen, the boss reveal and the intro movie skip take anyone's button.
+- **HOW TO PLAY** has a second couch page covering menus, doors and listening in.

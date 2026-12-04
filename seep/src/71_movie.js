@@ -52,7 +52,7 @@
   C.dark,clear(),['louie','WOOF.'],['louie','WOOF. WOOF. WOOF.'],{end:1}];
  const wrap=()=>{for(let i=POOLS.length-1;i>=0;i--)if(POOLS[i].mv)POOLS.splice(i,1);for(let i=NPCS.length-1;i>=0;i--)if(NPCS[i].mv)NPCS.splice(i,1)};
  /* START skips */
- const _du=dlgUpdate;dlgUpdate=function(dt){const D=DLG;if(D&&D.movie){const i=seatIn(0);if(i.startp){SFX.ok();const done=D.done;DLG=null;MODE='explore';if(done)done();return}}return _du(dt)};
+ const _du=dlgUpdate;dlgUpdate=function(dt){const D=DLG;if(D&&D.movie){const i={startp:SEATS.some(q=>IN[q.dev].startp)};if(i.startp){SFX.ok();const done=D.done;DLG=null;MODE='explore';if(done)done();return}}return _du(dt)};
  const _dd=dlgDraw;dlgDraw=function(){_dd();if(DLG&&DLG.movie)text(LASTDEV==='kb'?'P  SKIP':'START  SKIP',VW-62,6,1,'rgba(255,255,255,.5)')};
  /* a new story opens on the dream */
  const _home=AREAS.home;AREAS.home=B=>{const A=_home(B),oe=A.onEnter;A.onEnter=()=>{if(!F('intro')&&!F('movie')){setF('movie');playMovie(()=>{wrap();enterArea('home')});return}oe&&oe()};return A};

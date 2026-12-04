@@ -1,0 +1,47 @@
+/* THE SEEP: co-op parity check. Standing rule: anything one player can do or see, every player can.
+   Run after any change:  cd seep && python3 build.py && node tests/coop_parity.js
+   Needs Playwright with Chromium. Fakes a second controller as pad 0; player one is the keyboard. Prints PASS/FAIL per check. */
+const {chromium}=require('playwright'),path=require('path');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(1200);
+await p.evaluate(()=>{const mk=()=>({connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))});window.__pads=[mk()];
+ window.tap=async i=>{__pads[0].buttons[i].pressed=true;await new Promise(r=>setTimeout(r,120));__pads[0].buttons[i].pressed=false;await new Promise(r=>setTimeout(r,120))};
+ SEATS=[{dev:'kb',prof:0},{dev:'pad0',prof:1}];SCR=null;newRun('will');setF('movie');G.flags.won_bed=1;G.flags.t_bed=1;recruit('marcus');G.party=['will','erin','louie','marcus'];syncParty();MODE='explore';enterArea('hearth',0,104,true)});
+for(let i=0;i<300;i++){const m=await p.evaluate(()=>{G.pend=[];if(CB){CB=null;MODE='explore'}if(MODE==='dialog'&&DLG){if(DLG.q)DLG.sel=0;DLG.ch=999}return MODE});if(m==='explore'){await p.waitForTimeout(300);if(await p.evaluate(()=>MODE)==='explore')break}await p.keyboard.press('Enter');await p.waitForTimeout(90)}
+let fails=0;const ok=(n,c,d)=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+(d||'')));if(!c)fails++};
+const ev=(f,a)=>p.evaluate(f,a);
+/* 1. split screen: both views get the whole HUD */
+await ev(()=>{const b=seatBody(1);b.x+=260;pushOut(b,b.r)});await p.waitForTimeout(1200);
+ok('screen splits when apart',await ev(()=>splitOn()));
+ok('each player owns members',await ev(()=>[0,1].every(s=>PA.some((a,i)=>ownerOf(i)===s))));
+/* 2. a player two finds a place alone */
+const found=await ev(()=>{const b=seatBody(1),rg=regionAt(b.x,b.z),P=POI[rg],o=O[rg];if(!P)return 'no places in '+rg;const i=P.findIndex((q,k)=>!poiHas(rg,k));b.x=P[i][1]+o[0]+6;b.z=P[i][2]+o[1];return rg+':'+i});
+await p.waitForTimeout(700);ok('player two finds places',await ev(k=>!!(G.poi&&G.poi[k]),found),found);
+/* 3. personal menus */
+await ev(()=>{const b=seatBody(1);b.x+=200;pushOut(b,b.r)});await p.waitForTimeout(500);
+await ev(()=>tap(9));await p.waitForTimeout(400);
+const p1a=await ev(()=>seatBody(0).x);await p.keyboard.down('KeyD');await p.waitForTimeout(600);await p.keyboard.up('KeyD');
+ok('player two menu is personal',await ev(()=>MODE==='explore'&&!!PANE[1]));
+ok('player one walks while it is open',(await ev(()=>seatBody(0).x))!==p1a);
+await ev(()=>tap(1));await p.waitForTimeout(300);ok('player two closes it',await ev(()=>!PANE[1]));
+/* 4. a talk by player two; player one listens in */
+await ev(()=>{const n=NPCS.find(n=>n.talk&&n.name);const b=seatBody(1);b.x=n.x+12;b.z=n.z+12;pushOut(b,b.r)});await p.waitForTimeout(600);
+await ev(()=>tap(0));await p.waitForTimeout(800);ok('player two can start a talk',await ev(()=>MODE==='dialog'&&COOPTALK===1));
+await p.keyboard.press('r');await p.waitForTimeout(300);ok('player one can listen in',await ev(()=>LISTEN[0]===true));
+await p.keyboard.press('r');
+for(let k=0;k<60;k++){if(await ev(()=>MODE)==='explore')break;await ev(()=>{if(DLG){if(DLG.q)DLG.sel=0;DLG.ch=999}});await ev(()=>tap(0))}
+ok('the talk ends',await ev(()=>MODE==='explore'));
+/* 4b. player two uses a thing in the world (a sign, a box, a clock) */
+const th=await ev(()=>{const b=seatBody(1);const t=(AREA.things||[]).find(t=>(!t.if||t.if())&&t.go);if(!t)return null;b.x=t.x+(t.r||10)*.6;b.z=t.z+(t.r||10)*.6;return t.name});
+await p.waitForTimeout(500);await ev(()=>tap(0));await p.waitForTimeout(700);ok('player two can use things ('+th+')',await ev(()=>MODE==='dialog'||!!TOAST),'mode '+await ev(()=>MODE));
+for(let k=0;k<60;k++){if(await ev(()=>MODE)==='explore')break;await ev(()=>{if(DLG){if(DLG.q)DLG.sel=0;DLG.ch=999}});await ev(()=>tap(0))}
+/* 5. a door asks the other player */
+const ex=await ev(()=>{const x=(AREA.exits||[]).find(e=>!e.if||e.if());if(!x)return null;const b=seatBody(1);b.x=x.x+300;b.z=x.z;pushOut(b,b.r);return {x:x.x,z:x.z}});
+if(ex){await ev(e=>{const a=seatBody(0);a.x=e.x;a.z=e.z},ex);await p.waitForTimeout(500);ok('door asks player two',await ev(()=>!!GATHER&&GATHER.far.includes(1)));
+ await ev(()=>tap(0));await p.waitForTimeout(800);ok('player two says yes and everyone goes',await ev(()=>AREA.id!=='world'))}else ok('found a door',false);
+/* 6. a fight: both players get turns */
+await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore';startFight('wild_n1')});await p.waitForTimeout(1200);
+ok('fight hands members to both players',await ev(()=>CB&&[0,1].every(s=>CB.units.some(u=>u.hero&&seatFor(u.slot)===s))));
+ok('no script errors',!errs.length,errs.join(' | ').slice(0,300));
+console.log(fails?fails+' FAILED':'ALL CO-OP CHECKS PASS');await b.close();process.exit(fails?1:0)})();

@@ -106,8 +106,10 @@ const BARK={marcus:['Dap me up.','Flow Pros, baby.','I supervise.'],derek:['NOT 
 let barkT=0;
 exploreUpdate=function(dt){if(G.pend&&G.pend.length&&!CB&&!WHEEL){const k=G.pend.shift();if(TALK[k]){runTalk(k);return}}
  _exploreUpdate(dt);if(MODE!=='explore'||!AREA)return;const L=PA[LEAD];if(!L)return;
- const P=POI[G.area];if(P)for(let i=0;i<P.length;i++)if(!poiHas(G.area,i)&&Math.hypot(WP(P[i][1],P[i][2])[0]-L.x,WP(P[i][1],P[i][2])[1]-L.z)<22){poiFind(G.area,i);break}
- barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.hypot(a.x-L.x,a.z-L.z);if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
-exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL)rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
+ /* every player finds places and hears people, not only the one the story follows */
+ const bodies=SEATS.length>1&&coopN()>1?SEATS.slice(0,coopN()).map((q,s)=>seatBody(s)).filter(Boolean):[L],W0=AREA.id==='world';
+ for(const Bd of bodies){const rg=W0?regionAt(Bd.x,Bd.z):G.area,P=POI[rg];if(!P)continue;const o=W0&&O[rg]?O[rg]:[0,0];for(let i=0;i<P.length;i++)if(!poiHas(rg,i)&&Math.hypot(P[i][1]+o[0]-Bd.x,P[i][2]+o[1]-Bd.z)<22){poiFind(rg,i);break}}
+ barkT-=dt;if(barkT<0){barkT=1.2;for(const a of NPCS){const B=BARK[a.model];if(!B||(a._bk&&G.t-a._bk<16))continue;const d=Math.min(...bodies.map(Bd=>Math.hypot(a.x-Bd.x,a.z-Bd.z)));if(d<52&&d>14){a._bk=G.t;FLOATS.push({x:a.x,y:(a.h||22)*(a.sc||1)+6,z:a.z,s:B[(Math.random()*B.length)|0],col:'#f8f0d8',life:2.6,sz:2});break}}}};
+exploreHUD=function(){_exploreHUD();const P=POI[G.area];if(P&&!WHEEL&&!splitOn())rtext('◈ '+poiCount(G.area)+'/'+P.length,VW-8-HT,22,1,poiCount(G.area)===P.length?'#58d078':'#f0c95a')};
 mapDraw=function(){_mapDraw();const w=Math.min(460,VW-16),x=VW/2-w/2,h=VH-52,seen=G.seen||{};for(const id in MAPN){if(!seen[id]||!POI[id])continue;const n=MAPN[id],c=poiCount(id);ctext('◈ '+c+'/'+POI[id].length,28+h*n[1]+17,1,c===POI[id].length?'#58d078':'#f0c95a',undefined,x+w*n[0])}
  rtext('PLACES FOUND  '+poiAll()+' / '+POIN,x+w-6,32,1,'#f0c95a')};

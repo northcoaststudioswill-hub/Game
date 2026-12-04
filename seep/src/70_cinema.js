@@ -31,7 +31,7 @@
    C.q.push({t:0,dur:1,on:null},{t:0,dur:0,on:()=>{C.fin=null;C.rig=null;_ef('won')}});return}
   return _ef.apply(this,arguments)};
  const _cu=combatUpdate;combatUpdate=function(dt){const C=CB;if(!C)return _cu(dt);
-  if(C.reveal){C.reveal.t+=dt;const i=seatIn(0);if(i.ap&&C.reveal.t>.4&&C.q[0]){C.q[0].t=C.q[0].dur}}
+  if(C.reveal){C.reveal.t+=dt;const i={ap:SEATS.some(q=>IN[q.dev].ap)};if(i.ap&&C.reveal.t>.4&&C.q[0]){C.q[0].t=C.q[0].dur}}
   if(C.fin)C.fin.t+=dt;
   _cu(C.phase==='fin'?dt*.4:dt);
   if(CB!==C)return;const v=C.reveal,f=C.fin;
