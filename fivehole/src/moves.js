@@ -103,7 +103,7 @@ function passInput(p,I){const has=GM.puck.own===p;
 function isDrop(p){const sp=hyp(p.vx,p.vz),m=hyp(p.in.mx,p.in.mz);return sp>25&&m>.5&&(p.in.mx*p.vx+p.in.mz*p.vz)/(sp*m)<-.6}
 function dropPass(p){const pk=GM.puck,f=fwd(p),ms=mates(p).filter(m=>((m.x-p.x)*f[0]+(m.z-p.z)*f[1])<0).sort((a,b)=>dist(a,p)-dist(b,p));
  loose(p.vx*.12,p.vz*.12,p,p);pk.x=p.x-f[0]*2;pk.z=p.z-f[1]*2;pk.last=p;pk.lastTeam=p.team;if(ms[0]){pk.to=ms[0];pk.toT=GM.t+1.6}p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DROP PASS';p.mvShowT=.8}}
-function movesMenu(){const two=twoStick();if(two&&IN.px&&IN.px.on){infoMenu('PAD · NHL 14 SKILL STICK',[
+function movesMenu(){const two=twoStick();if(two&&(IN.px&&IN.px.on||PAD())){infoMenu('PAD · NHL 14 SKILL STICK',[
  ['SKATE · HUSTLE','LS · click LS (hold)','#ffffff','The left stick skates. Click and hold it to hustle.'],
  ['DEKE · STICKHANDLE','RS ◀ ▶','#7de3ff','Flick it and let it come back to deke; hold it to carry the puck there.'],
  ['WIND UP · SHOOT','RS ▼ · RS ▲','#7de3ff','Flick up to snap it. Down then up is the slapper. Down, round a side, up: wrist shot.'],

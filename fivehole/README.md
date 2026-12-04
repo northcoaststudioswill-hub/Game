@@ -8,6 +8,19 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.31.1 — an Xbox pad on a desktop, every screen speaks pad
+
+The game now notices which you used last, keys or a pad, and every piece of text follows it. Touch a key and it reads keys again.
+
+- Title: **PRESS A**. Hub tags, the talk panel, the fishing hole and the fight bar all name pad buttons (A, X, Y, RT, LT, the sticks).
+- Coach hints in a match: *RIGHT STICK ▲ SHOOTS. ▼ THEN ▲ FOR A SLAPPER. RT PASSES.* and so on. On the buttons scheme they say X, A and B.
+- Faceoffs: *RIGHT STICK ▼ AS IT DROPS*. Dropping the gloves: *Y*.
+- Stick School lessons are written for the pad.
+- HOW TO PLAY on a pad opens the NHL 14 pad list. The emote menu drops its number keys.
+- The perf HUD says PAD.
+
+Checked on the rig with a virtual Xbox pad at 1280×720: title, character pick, hub menu (Start or Back opens it, D-pad and left stick move, A picks, B backs out), stations, fishing (A reels, left stick gets up), snowballs on X, talking, pause menu and controls page, and every NHL 14 input in a match. No keyboard words showed on any pad screen. Not yet tried on a real controller.
+
 ## v0.31.0 — team shape: the computer plays the bigger sheet like hockey
 
 The positions the computer skaters (your linemates and the other team) take were tuned for

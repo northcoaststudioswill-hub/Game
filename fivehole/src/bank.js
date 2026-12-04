@@ -203,8 +203,8 @@ function drawBankHud2(y){if(BJ.splat>0){hx.globalAlpha=BJ.splat*.7;hx.fillStyle=
  if(SBF.on){const c=CHX[SBF.who],s='SNOWBALL FIGHT · YOU '+SBF.me+' - '+SBF.them+' '+(c?c.n:'')+' · '+Math.max(0,Math.ceil(25-SBF.t)),w=Math.min(VW-20,tw(s,1)+16);panel((VW-w)/2,30,w,14,'rgba(12,8,20,.85)','#a8c8ff');ctext(s,33,1,'#fff')}
  if(FSH.on){const cy=VH*.62,cx=VW/2;
   if(FSH.ph==='wait'||FSH.ph==='early')ctext(FSH.ph==='early'?'SHH. WAIT FOR IT.':'WAITING FOR A BITE...',cy,2,'#a8c8ff');
-  else if(FSH.ph==='bite')ctext('!  BITE  !  '+(IN.touch?'TAP REEL':'PRESS K'),cy,3,Math.sin(time*30)>0?'#ffd94d':'#ffffff');
+  else if(FSH.ph==='bite')ctext('!  BITE  !  '+(IN.touch?'TAP REEL':KP('PRESS K','PRESS A')),cy,3,Math.sin(time*30)>0?'#ffd94d':'#ffffff');
   else if(FSH.ph==='reel'){const u=Math.min(1.12,FSH.rt/FSH.rl),R0=34,r=R0*(1.9-u*.9);hx.lineWidth=3;hx.strokeStyle='#7de3ff';hx.beginPath();hx.arc(cx,cy,R0,0,6.3);hx.stroke();hx.strokeStyle=u>.72&&u<1.06?'#58d078':'#ffd94d';hx.beginPath();hx.arc(cx,cy,r,0,6.3);hx.stroke();
    ctext('REEL '+FSH.hit+'/'+FSH.f.hard,cy-6,2,'#fff');ctext('ON THE RING',cy+8,1,'#a8c8ff')}
   else if(FSH.ph==='got')ctext(FSH.f.n,cy,3,'#58d078');
-  hit(0,VH*.3,VW,VH*.55,()=>{TS.latch.a=true});ctext(IN.touch?'MOVE TO GET UP':'MOVE TO GET UP · K TO REEL',VH-22,1,'#e8e4f5')}}
+  hit(0,VH*.3,VW,VH*.55,()=>{TS.latch.a=true});ctext(IN.touch?'MOVE TO GET UP':KP('MOVE TO GET UP · K TO REEL','LEFT STICK TO GET UP · A TO REEL'),VH-22,1,'#e8e4f5')}}

@@ -239,7 +239,7 @@ const EMOTES=[{id:'wave',n:'WAVE',dur:1.6},{id:'tap',n:'STICK TAP',dur:1.2},{id:
 const EMOTEM=EMOTES.filter(e=>!e.hide);
 function emote(p,id,seat){const E=EMOTES.find(e=>e.id===id);if(!E)return;if(E.land&&!p.land){toast('ON THE SNOW, NOT THE ICE','#e84a5f');return}p.st='emote';p.em=id;p.t=0;p.seat=seat?1:0;p.vx*=.2;p.vz*=.2;SHORE.emT=0}
 function goHome(){const y=GM&&GM.P[0];if(!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=-130;y.z=182;y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;SHORE.ic=1;GM.cam.yaw=0;GM.cam.init=0;sfx('ok')}
-function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:EMOTEM.map((e,i)=>({t:(IN.touch?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}}))})}
+function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:EMOTEM.map((e,i)=>({t:(IN.touch||PAD()?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}}))})}
 function emotePose(P,f,T,t){const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  if(em==='wave')ov(P,k,{rsx:2.7,rsz:.5,re:.6+.5*Math.sin(t*12),hy:.2,lsx:.2,le:.3});
  else if(em==='tap'){const u=Math.abs(Math.sin(t*9));ov(P,k,{rsx:.9+.5*u,re:.4,lsx:.9+.5*u,le:.4,rp:.15,hx:.2})}

@@ -146,7 +146,7 @@ const PT={f:0,t0:0,fps:0,lo:[],sk:null,mv:null,skT:-1};
 function ptHud(G,y){const now=performance.now();PT.f++;if(now-PT.t0>500){PT.fps=Math.round(PT.f*1000/(now-PT.t0));PT.f=0;PT.t0=now}
  if(y){const k=G.puck.sT;if(y.lastSk&&k!==PT.skT&&G.puck.shooter===y){PT.skT=k;PT.lo.unshift(y.lastSk==='ONE-TIMER'&&y.otShow>0?'OT '+(y.otG||''):y.lastSk)}if(y.mvShowT>0&&y.mvName!==PT.mv){PT.mv=y.mvName;PT.lo.unshift(y.mvName)}if(y.mvShowT<=0)PT.mv=null;PT.lo.length=Math.min(PT.lo.length,4)}
  const R=RSG,f=n=>(n<0?'-':'+')+Math.abs(n).toFixed(1),w=stickWorld(),dk=IN.cur.sp?'HELD':GM.t<R.dkArm?'ARMED':'-',x=6,yy=VW<420?58:28;
- panel(x,yy,128,46,'rgba(10,6,24,.82)','#7de3ff');const L=[['FPS '+PT.fps+'  '+innerWidth+'x'+innerHeight+(IN.touch?' TOUCH':' KEYS'),PT.fps<45?'#e84a5f':'#58d078'],['MOVE '+f(w[0])+' '+f(w[1])+'  STK '+f(IN.rx||0)+' '+f(IN.ry||0),'#d8d4e6'],phone()?['SHOOT '+(IN.cur.b?'HELD':'-')+(y&&y.st==='wind'?' WIND '+Math.round(y.chg*100)+'%':'')+'  SWIPE '+(TS.lsw||'-'),'#9ff5ff']:['DEKE '+dk+'  PATH '+(R.path.join('')||'-')+(R.w?' WOUND':''),'#9ff5ff'],['LAST '+(PT.lo.join(' < ')||'-'),'#ffd94d']];
+ panel(x,yy,128,46,'rgba(10,6,24,.82)','#7de3ff');const L=[['FPS '+PT.fps+'  '+innerWidth+'x'+innerHeight+(IN.touch?' TOUCH':KP(' KEYS',' PAD')),PT.fps<45?'#e84a5f':'#58d078'],['MOVE '+f(w[0])+' '+f(w[1])+'  STK '+f(IN.rx||0)+' '+f(IN.ry||0),'#d8d4e6'],phone()?['SHOOT '+(IN.cur.b?'HELD':'-')+(y&&y.st==='wind'?' WIND '+Math.round(y.chg*100)+'%':'')+'  SWIPE '+(TS.lsw||'-'),'#9ff5ff']:['DEKE '+dk+'  PATH '+(R.path.join('')||'-')+(R.w?' WOUND':''),'#9ff5ff'],['LAST '+(PT.lo.join(' < ')||'-'),'#ffd94d']];
  L.forEach((l,i)=>fitText(l[0],x+4,yy+4+i*10,1,120,l[1]))}
 function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,Math.max(p.y,34),sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
@@ -158,15 +158,15 @@ function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3
  for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
   if(HUBN&&!FSH.on){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
-   panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':'A / K',yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
+   panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':KP('A / K','A'),yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
   else if(HUBR){const R=HUBR.R,c=CHX[R.id],rc=regRec(R.id),w=Math.min(VW-20,270),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)','#58d078');
    fitText(c.n+(rc[0]+rc[1]?'  '+rc[0]+'-'+rc[1]:''),x+8,yy+4,3,w-76,'#fff');fitText(c.n+': '+R.say,x+8,yy+24,1,w-16,'#a8a0c0');
-   panel(x+w-64,yy+4,58,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP: GO':'A / K',yy+8,1,'#fff',null,x+w-35);hit(x,yy,w,38,()=>regChallenge(HUBR.i))}
+   panel(x+w-64,yy+4,58,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP: GO':KP('A / K','A'),yy+8,1,'#fff',null,x+w-35);hit(x,yy,w,38,()=>regChallenge(HUBR.i))}
   else if(SHORE.near){const B=SHORE.near,c=CHX[B.id],L=jobLine(B.id),w=Math.min(VW-20,290),x=(VW-w)/2,yy=VH-44;panel(x,yy,w,32,'rgba(29,21,48,.85)',L.b?'#ffd94d':'#a8c8ff');fitText(c.n,x+8,yy+4,2,w-(L.b?80:16),'#fff');fitText(L.s,x+8,yy+19,1,w-16,'#a8a0c0');
-   if(L.b){panel(x+w-74,yy+3,68,14,'#1e6a3a','#58d078');ctext(L.b+(IN.touch?'':' · K'),yy+6,1,'#fff',null,x+w-40);hit(x,yy,w,32,()=>jobTalk(B.id))}}
+   if(L.b){panel(x+w-74,yy+3,68,14,'#1e6a3a','#58d078');ctext(L.b+(IN.touch?'':KP(' · K',' · A')),yy+6,1,'#fff',null,x+w-40);hit(x,yy,w,32,()=>jobTalk(B.id))}}
   else if(FSH.on){}
   else if(yy0.st==='emote')ctext('MOVE TO STOP',VH-22,1,'#e8e4f5');
-  else if(scrT<9)ctext(yy0.land?(IN.touch?'A ! MEANS THEY NEED A HAND. THROW: SNOWBALLS. GATES: BACK TO THE ICE.':'A ! MEANS THEY NEED A HAND. J THROWS SNOWBALLS. THE GATES GO BACK ON THE ICE.'):'SKATE UP TO SOMEBODY. OR HIT MENU. THE GATES LEAD OFF THE ICE.',VH-22,1,'#e8e4f5')}}
+  else if(scrT<9)ctext(yy0.land?(IN.touch?'A ! MEANS THEY NEED A HAND. THROW: SNOWBALLS. GATES: BACK TO THE ICE.':KP('A ! MEANS THEY NEED A HAND. J THROWS SNOWBALLS. THE GATES GO BACK ON THE ICE.','A ! MEANS THEY NEED A HAND. X THROWS SNOWBALLS. THE GATES GO BACK ON THE ICE.')):'SKATE UP TO SOMEBODY. OR HIT MENU. THE GATES LEAD OFF THE ICE.',VH-22,1,'#e8e4f5')}}
 
 /* ---------------- setting up a game ---------------- */
 const BETS=[0,50,100,250,500];
@@ -227,7 +227,7 @@ function codeMenu(){const c=saveCode();openMenu({title:'SAVE CODE',sub:c.length+
  {t:'COPY MY CODE',on:()=>{try{navigator.clipboard.writeText(c).then(()=>toast('COPIED','#58d078'),()=>toast('COPY BLOCKED HERE','#e84a5f'))}catch(e){toast('COPY BLOCKED HERE','#e84a5f')}}},
  {t:'LOAD A CODE',d:'Paste it in the box, then press Enter.',on:()=>{const el=document.getElementById('nameIn');el.value='';el.maxLength=99999;el.placeholder='PASTE CODE';el.style.display='block';el.style.textTransform='none';try{el.focus()}catch(e){}
    const fin=()=>{el.style.display='none';el.maxLength=10;el.style.textTransform='';el.onkeydown=null};el.onkeydown=e=>{if(e.key==='Enter'){const ok=loadCode(el.value);fin();toast(ok?'SAVE LOADED':'THAT CODE IS NO GOOD',ok?'#58d078':'#e84a5f');if(ok){closeAll();enterHub()}}else if(e.key==='Escape')fin()}}}]})}
-function howMenu(){const B=[['MOVE','LEFT STICK · WASD'],['TURBO (HOLD)','TURBO · SHIFT'],['PASS / CALL FOR IT','PASS · K'],['SUPER, WHEN IT GLOWS','SUPER · I'],['CALL A PLAY FOR YOUR LINE','TAP PLAY · 1 2 3']];
+function howMenu(){if(PAD()&&twoStick()){movesMenu();return}const B=[['MOVE','LEFT STICK · WASD'],['TURBO (HOLD)','TURBO · SHIFT'],['PASS / CALL FOR IT','PASS · K'],['SUPER, WHEN IT GLOWS','SUPER · I'],['CALL A PLAY FOR YOUR LINE','TAP PLAY · 1 2 3']];
  if(twoStick())infoMenu('HOW TO PLAY · TWO STICKS',B.concat([['THE RIGHT STICK IS YOUR STICK','ARROW KEYS'],['  STICKHANDLE','HOLD IT LEFT / RIGHT'],['  SNAP SHOT','FLICK UP'],['  WRIST SHOT','DOWN, ROUND A SIDE, UP'],['  SLAP SHOT','DOWN, THEN STRAIGHT UP'],['  FAKE IT','DOWN, LET GO'],['DEKE MOVES','HOLD DEKE (L / LB) OR TAP IT'],['  DEKE / TOE DRAG','SIDE / SIDE THEN DOWN'],['  BETWEEN THE LEGS','SIDE TO SIDE'],['  SPIN / LACROSSE','ROUND THE BOTTOM / TOP'],['  ALL OF THEM','DRILLS > THE MOVES'],['  ONE-TIMER','HOLD DOWN OR UP BEFORE THE PASS'],
    ['  BODY CHECK','FLICK AT THEM'],['  POKE CHECK','POKE BUTTON · J'],['  WIN THE DRAW','PULL BACK AS IT DROPS'],['AIM','LEFT STICK AT A CORNER'],['BUTTONS INSTEAD','OPTIONS > CONTROLS']]));
  else if(phone())infoMenu('HOW TO PLAY · PHONE',B.concat([['SNAP SHOT','TAP SHOOT'],['WRIST / SLAP SHOT','HOLD SHOOT, LET GO'],['DEKE','SWIPE SHOOT ◀ OR ▶'],['TOE DRAG','SWIPE SHOOT ▼'],['FAKE SHOT','HOLD SHOOT, SWIPE ▼'],['SPIN-O-RAMA','TURBO + SWIPE ◀▶'],['PASS TO ANYONE','TAP THEM'],['SAUCER PASS','HOLD PASS'],['BODY CHECK (NO PUCK)','CHECK'],['POKE CHECK (NO PUCK)','POKE'],['ONE-TIMER','HOLD SHOOT BEFORE THE PASS'],['WIN THE DRAW','SHOOT AS IT DROPS'],['AIM','PUSH THE STICK AT A CORNER'],['ALL THE MOVES','DRILLS > THE MOVES']]));
@@ -268,7 +268,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  /* names */
  for(const p of G.P){if(p.box>0||(G.fight&&p.i!==G.fight.a&&p.i!==G.fight.b))continue;const me=p.i===G.you,h=26*SKS*(FM[p.ch.id]?FM[p.ch.id].s:1);
   if(me&&p.mvShowT>0){const a=Math.min(1,p.mvShowT*3);hx.globalAlpha=a;tag(p.mvName,p.x,h+10+(1-p.mvShowT)*6,p.z,'#7de3ff',2);hx.globalAlpha=1}
-  if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':IN.px&&IN.px.on?'Y':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
+  if(me&&!G.fight&&p.hitBy&&G.t-p.hitT<4&&G.t-p.hitT>.4&&G.net!=='guest'&&canScrap(p)&&Math.sin(time*10)>-.3)tag((IN.touch?'SUPER':PAD()?'Y':'I')+': DROP THE GLOVES',p.x,h+16,p.z,'#e84a5f',1);
   if(me)tag('▼ YOU',p.x,h+4,p.z,'#ffd94d',1);else if(G.cfg.mode!=='hub')tag(p.name,p.x,h+3,p.z,p.team===(y?y.team:0)?'#9ff5e8':'#ffc080',1);
   if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');
@@ -277,7 +277,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
  const pp=project(pk.x,2,pk.z);if(pp&&(pp.x<4||pp.x>VW-4||pp.y<4||pp.y>VH-4)){text('●',clamp(pp.x,6,VW-14),clamp(pp.y,30,VH-16),2,'#ffd94d')}
  if(G.phase==='intro'&&G.cfg.mode!=='hub'&&!G.so&&!G.dr&&G.cfg.mode!=='fs'){const k=clamp(G.pt/.3,0,1);r('rgba(7,5,14,'+(.6*k)+')',0,VH*.3,VW,VH*.4);const A=G.P.filter(p=>p.team===0),B=G.P.filter(p=>p.team===1),ps=Math.min(34,(VW/2-30)/Math.max(1,A.length));
   A.forEach((p,i)=>portraitAt(p.ch.id,VW/2-26-(i+1)*(ps+3),VH*.5-ps/2,ps));B.forEach((p,i)=>portraitAt(p.ch.id,VW/2+26+i*(ps+3)+3,VH*.5-ps/2,ps));ctext('VS',VH*.5-11,4,'#ffd94d');ctext(G.tier.n,VH*.3+5,2,'#fff');ctext(md.n,VH*.7-15,1,'#a8a0c0')}
- if(G.phase==='faceoff'&&!G.so&&!G.dr){ctext(G.pt>1.1?'DROP!':'FACE OFF',VH*.36,4,G.pt>1.1?'#ffd94d':'#fff');if(y&&y.slot===0)ctext(twoStick()?(IN.touch?'PULL THE RIGHT STICK BACK AS IT DROPS':'DOWN ARROW AS IT DROPS'):(IN.touch?'HIT SHOOT AS IT DROPS':'J AS IT DROPS'),VH*.36+24,1,'#e8e4f5')}
+ if(G.phase==='faceoff'&&!G.so&&!G.dr){ctext(G.pt>1.1?'DROP!':'FACE OFF',VH*.36,4,G.pt>1.1?'#ffd94d':'#fff');if(y&&y.slot===0)ctext(twoStick()?(IN.touch?'PULL THE RIGHT STICK BACK AS IT DROPS':KP('DOWN ARROW AS IT DROPS','RIGHT STICK ▼ AS IT DROPS')):(IN.touch?'HIT SHOOT AS IT DROPS':'J AS IT DROPS'),VH*.36+24,1,'#e8e4f5')}
  if(G.fight)drawFightHud();coachHint(G,y);if(S.set.pt)ptHud(G,y);
  /* calls */
  for(let i=CALLS.length-1;i>=0;i--){const c=CALLS[i];c.t+=dt;if(c.t>2.2){CALLS.splice(i,1);continue}const a=c.t<.15?c.t/.15:c.t>1.8?(2.2-c.t)/.4:1;hx.globalAlpha=a;const yy=VH*.24+i*30;if(c.g)logoText(c.a,VW/2,yy-6,Math.min(30,VW/(c.a.length*.62+2)),c.c,'#c86010');else{const sz=tw(c.a,4)>VW-16?3:4;ctext(c.a,yy,sz,c.c)}if(c.b)ctext(c.b,yy+(c.g?26:22),1,'#fff');hx.globalAlpha=1}
@@ -338,7 +338,7 @@ function drawTitle3D(){if(VEN!==VENUE.pond)useVenue('pond');const a=time*.11,P=p
  mPush();mT(8,.2,HZ+6);draw(RK.puck);mPop();SKALE=1;frameEnd()}
 function drawTitle(){const sv=hasSave(),px=Math.min(sv?52:64,VW/(sv?7.6:7.2)),ly=VH*(sv?(portrait?.05:.04):.16);
  logoText('FIVE HOLE',VW/2,ly,px);ctext('POCKET LANTERN VS MISTAKE BAY · ON ICE',ly+px+6,1,'#cfe8ff');
- if(!sv){if(Math.sin(time*4)>-.3)ctext(IN.touch?'TAP TO LACE UP':'PRESS ENTER OR TAP',VH*.74,2,'#ffd94d');ctext('v'+VERSION+' · NORTH COAST STUDIOS',VH-14,1,'rgba(232,228,245,.5)');hit(0,0,VW,VH,titleGo);return}
+ if(!sv){if(Math.sin(time*4)>-.3)ctext(IN.touch?'TAP TO LACE UP':KP('PRESS ENTER OR TAP','PRESS A'),VH*.74,2,'#ffd94d');ctext('v'+VERSION+' · NORTH COAST STUDIOS',VH-14,1,'rgba(232,228,245,.5)');hit(0,0,VW,VH,titleGo);return}
  homeHud()}
 function homeHud(){const P=portrait,me=myCh(),rk=rankOf(S.rep),nx=RANKS[rk+1],e=dayEv(),W=Math.min(VW-16,P?290:620),x0=(VW-W)/2,n=HOME.length;
  let ch,cw,cy,tx,ty,tw_,th;

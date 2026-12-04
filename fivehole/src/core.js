@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.31.0';
+const VERSION='0.31.1';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -71,10 +71,13 @@ function music(key){if(!key)return;musKey=key;if(!musT)musT=setInterval(musTick,
 
 /* ---------------- input: keys, any gamepad, and the touch deck, merged into one player ---------------- */
 const BTN=['a','b','sp','sup','dash','start','back','up','down','left','right'];
-const IN={rx:0,ry:0,mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false};
+const IN={rx:0,ry:0,mx:0,my:0,cur:{},prev:{},pr:{},rl:{},rep:0,repDir:'',rp:'',touch:false,any:false,dev:'key'};
+/* what you last played with: every hint names that device's buttons (Xbox names on a pad) */
+const PAD=()=>IN.dev==='pad'&&!IN.touch;
+const KP=(k,p)=>PAD()?p:k;
 for(const b of BTN){IN.cur[b]=false;IN.prev[b]=false;IN.pr[b]=false;IN.rl[b]=false}
 const KEYS={};
-window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;IN.any=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
+window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.code]=true;IN.any=true;IN.dev='key';if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Tab'].includes(e.code))e.preventDefault();audioWake()});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{},rq:[],rk:'',sw:null,bid:-1,bsw:false};
@@ -139,6 +142,7 @@ function pollInput(dt){const K=KEYS;
     click LS hustle · click RS fake shot, hip check · D-pad quick plays · LB + RB dive/block · fights: LT grab, RT hold block, RT tap dodge */
  const nhl=two&&SCR==='match',F=GM&&GM.fight,fme=!!(F&&GM.P&&(GM.you===F.a||GM.you===F.b)),PX={on:0,rb:0,lt:0,a:0,r3:0,rt:0,du:0,dd:0,dl:0,dr:0};
  for(let i=0;i<pads.length&&i<4;i++){const p=pads[i];if(!p||!p.connected)continue;const B=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
+   if(p.buttons.some(b=>b&&(b.pressed||b.value>.5))||p.axes.some(a=>Math.abs(a)>.5))IN.dev='pad';
   const ax=axis(p.axes[0]||0),ay=axis(p.axes[1]||0);if(ax||ay){mx=ax;my=ay}
   if(nhl){if(B(0)||B(9))IN.any=true;{const qx=axis(p.axes[2]||0),qy=axis(p.axes[3]||0);if(qx||qy){rx=qx;ry=qy}}
    const lt=B(6)||!!(p.buttons[6]&&p.buttons[6].value>.3);PX.on=1;PX.rb|=B(5);PX.lt|=lt;PX.a|=B(0);PX.r3|=B(11);PX.rt|=B(7);PX.du|=B(12);PX.dd|=B(13);PX.dl|=B(14);PX.dr|=B(15);

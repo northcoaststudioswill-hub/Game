@@ -55,7 +55,7 @@ function fLand(F,P,s,m,d,kind){const G=GM,p=P[s],o=P[1-s],o2=1-s;
  pop(m.big?pick(FWORD):dm>5?'BAP!':'POP!',o.x,17,o.z,m.big?'#ffd94d':'#fff');if(o.ch.hurt&&Math.random()<.25)sayP(o,pick(o.ch.hurt));
  if(F.hp[o2]<=0)fightKO(F,P,s);return 1}
 function fightKO(F,P,s){const G=GM;F.hp[1-s]=0;if(F.fin)return;const l=P[1-s];F.act=[null,null];l.st='fhurt';l.t=0;l.hk='dizzy';F.stun[1-s]=9;F.fin={s,t:1.9,done:0};G.slow=.45;P[s].st='fidle';P[s].t=0;
- call('FINISH IT!',P[s].human?(IN.touch?'PRESS SUPER':'PRESS I'):'','#e84a5f',1);fxs('crowd')}
+ call('FINISH IT!',P[s].human?(IN.touch?'PRESS SUPER':KP('PRESS I','PRESS Y')):'','#e84a5f',1);fxs('crowd')}
 function fightAI(F,s,p,o){const I=p.in;I.mx=0;const oa=F.act[1-s],sk=clamp((p.team===0&&!GM.cfg.vs?.7:GM.ai)*(p.attr.chk/68),.25,1.15),g=fGap(F),ko=koOf(p.ch);
  if(F.fin){if(F.fin.s===s&&F.fin.t<1.5&&Math.random()<.05)I.sup=true;return}
  /* see it coming */
@@ -149,8 +149,8 @@ function drawFightHud(){const G=GM,F=G.fight,y=G.P[G.you],P=[G.P[F.a],G.P[F.b]],
   const m=mt[s]/100,full=m>=1;r('#2a2238',bx,yy+24,bl,4);r(full?(Math.sin(time*14)>0?'#fff':'#ffd94d'):'#e88020',i?bx+bl*(1-m):bx,yy+24,bl*m,4)});
  if(F.t!==undefined&&!F.fin)ctext(String(Math.max(0,Math.ceil(22-F.t))),yy+4,3,F.t>17?'#e84a5f':'#fff');
  const me=y&&(y.i===F.a||y.i===F.b);
- if(F.fin&&!F.fin.done){if(me&&P[F.fin.s]===y)ctext(IN.touch?'FINISH IT! PRESS SUPER':'FINISH IT! PRESS I',VH*.3,3,Math.sin(time*16)>0?'#e84a5f':'#ffd94d')}
- else if(me&&F.end<=0){const s=twoStick()?(IN.touch?'STICK: ▼ JAB ▲ BIG ONE ◀▶ DUCK · HOLD DEKE BLOCK · TURBO GRAB · SUPER SPECIAL':'ARROWS: ▼ JAB ▲ BIG ONE ◀▶ DUCK · HOLD L BLOCK · SHIFT GRAB · I SPECIAL'):IN.touch?'SHOOT JAB · PASS BIG ONE · HOLD DEKE BLOCK · TURBO GRAB · SUPER SPECIAL':'J JAB ×3 · K BIG ONE · HOLD L BLOCK · SHIFT GRAB · I SPECIAL';
+ if(F.fin&&!F.fin.done){if(me&&P[F.fin.s]===y)ctext(IN.touch?'FINISH IT! PRESS SUPER':KP('FINISH IT! PRESS I','FINISH IT! PRESS Y'),VH*.3,3,Math.sin(time*16)>0?'#e84a5f':'#ffd94d')}
+ else if(me&&F.end<=0){const s=twoStick()&&PAD()?'RS: ▲ OVERHAND ▼ UPPERCUT · RT HOLD BLOCK · RT TAP DODGE · LT GRAB · Y SPECIAL':twoStick()?(IN.touch?'STICK: ▼ JAB ▲ BIG ONE ◀▶ DUCK · HOLD DEKE BLOCK · TURBO GRAB · SUPER SPECIAL':'ARROWS: ▼ JAB ▲ BIG ONE ◀▶ DUCK · HOLD L BLOCK · SHIFT GRAB · I SPECIAL'):IN.touch?'SHOOT JAB · PASS BIG ONE · HOLD DEKE BLOCK · TURBO GRAB · SUPER SPECIAL':'J JAB ×3 · K BIG ONE · HOLD L BLOCK · SHIFT GRAB · I SPECIAL';
   if(G.pt<1.2)ctext('GET READY',VH-(portrait?64:46),3,'#ffd94d');else fitText(s,VW/2,VH-(portrait?64:46),1,VW-16,'#ffd94d','center')}}
 function mugAt(p,x,y,s){portraitAt(p.ch.id,x,y,s)}
 
