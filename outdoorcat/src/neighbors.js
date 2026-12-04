@@ -380,7 +380,7 @@ function nbHud(){if(!RUN.npcs)return;
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
  const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-62;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
   r(B.c,x+8,y-9,tw(B.n,1)+14,13);text(B.n,x+15,y-7,1,'#120a18',null);wrapPx(T.lines[T.ix],W0-24,1).slice(0,3).forEach((l,i)=>text(l,x+12,y+10+i*12,1,'#f0f0f8',null));
-  if(((time*3)|0)%2)rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null)}}
+  {hx.globalAlpha=.55+.45*Math.sin(time*5);rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null);hx.globalAlpha=1}}}
 /* on the minimap: their houses once you have met them, and them when they are near */
 function nbMini(mx,my,k){if(!RUN||!RUN.npcs)return;for(const n of RUN.npcs){const s=nbS(n.id);if(!s.met)continue;const h=n.h;hx.strokeStyle=n.B.c;hx.lineWidth=1;hx.strokeRect(mx+h.h.x*k,my+h.h.y*k,Math.max(2,h.h.w*k),Math.max(2,h.h.h*k));
   if(!n.hidden&&Math.hypot(n.x-C.x,n.y-C.y)<700)r(n.B.c,mx+n.x*k-1.5,my+n.y*k-1.5,3,3)}

@@ -3675,7 +3675,7 @@ function nbHud(){if(!RUN.npcs)return;
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
  const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-62;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);
   r(B.c,x+8,y-9,tw(B.n,1)+14,13);text(B.n,x+15,y-7,1,'#120a18',null);wrapPx(T.lines[T.ix],W0-24,1).slice(0,3).forEach((l,i)=>text(l,x+12,y+10+i*12,1,'#f0f0f8',null));
-  if(((time*3)|0)%2)rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null)}}
+  {hx.globalAlpha=.55+.45*Math.sin(time*5);rtext(touchSeen?'TAP A >':bn('a')+' >',x+W0-10,y+44,1,'#ffd94d',null);hx.globalAlpha=1}}}
 /* on the minimap: their houses once you have met them, and them when they are near */
 function nbMini(mx,my,k){if(!RUN||!RUN.npcs)return;for(const n of RUN.npcs){const s=nbS(n.id);if(!s.met)continue;const h=n.h;hx.strokeStyle=n.B.c;hx.lineWidth=1;hx.strokeRect(mx+h.h.x*k,my+h.h.y*k,Math.max(2,h.h.w*k),Math.max(2,h.h.h*k));
   if(!n.hidden&&Math.hypot(n.x-C.x,n.y-C.y)<700)r(n.B.c,mx+n.x*k-1.5,my+n.y*k-1.5,3,3)}
@@ -4442,7 +4442,7 @@ function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);c
   rtext(T,x+W0-10,y+11,1,p.out==='home'?'#a8f080':'#ff8a7a',null);y+=36}
  if(RUN.team)ctext('TEAM JOB: '+RUN.team.J.n+(RUN.team.done?' · DONE':' · NOT THIS TIME')+'   ·   TEAM SCORE +'+(RUN.teamScore||0)+'  (ALL TIME '+((SV.team||{}).score||0)+')',y-2,1,RUN.team.done?'#a8f080':'#ffd94d','#120a18'),y+=12;
  ctext('LEVEL '+SV.lvl+' · THE STREET STASH: '+Object.values(SV.stash).reduce((a,b)=>a+b,0)+' THINGS',y+10,1,'#c8d0e0','#120a18');
- if((RUN.endT||0)>.8&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff')}
+ if((RUN.endT||0)>.8){hx.globalAlpha=Math.min(1,(RUN.endT-.8)*3)*(.6+.4*Math.sin(time*4));ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff');hx.globalAlpha=1}}
 function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('a')||pressed('start')))partyLeave()}
 /* =====================================================================
    OUTDOOR CAT — TEAM JOBS (Play Together)
@@ -7546,7 +7546,7 @@ function hudHome(){hudLevel();
 function hudTalk(){const W0=Math.min(VW-16,380),x=(VW-W0)/2,y=VH-78,who=WHO[talkWho];panel(x,y,W0,68,'rgba(12,16,26,.92)',who.c);
  r(who.c,x+8,y-9,tw(who.n,2)+14,16);text(who.n,x+15,y-8,2,'#120a18',null);
  wrapPx(talkPages[talkIx]||'',W0-24,2).slice(0,3).forEach((l,i)=>text(l,x+12,y+14+i*16,2,'#f0f0f8',null));
- if(((time*3)|0)%2)rtext(touchSeen?(talkIx<talkPages.length-1?'TAP >':'TAP'):talkIx<talkPages.length-1?bn('a')+' >':bn('a')+' OK',x+W0-10,y+54,1,'#ffd94d',null)}
+ {hx.globalAlpha=.55+.45*Math.sin(time*5);rtext(touchSeen?(talkIx<talkPages.length-1?'TAP >':'TAP'):talkIx<talkPages.length-1?bn('a')+' >':bn('a')+' OK',x+W0-10,y+54,1,'#ffd94d',null);hx.globalAlpha=1}}
 function hudTree(){shell('SCRATCHING POST',ptsLeft()+' POINT'+(ptsLeft()===1?'':'S'));const cw=94,x0=PX+9,y0=42,rh=26;
  TREE.forEach((br,ci)=>{const x=x0+ci*cw;ctext(br.id,y0-6,2,br.c,null,x+cw/2-2);
   br.nodes.forEach((n,ri)=>{const y=y0+12+ri*rh,own=has(n.id),why=treeCan(n,br,ri),on=ci===treeC&&ri===treeR;
@@ -7581,7 +7581,7 @@ function hudDecor(){shell('THE TOY BOX','FOR THE YARD');const rows=DECOR.length+
   text(st==='lock'?'? ? ?':d.n,PX+14,y+2,1,st==='own'?'#ffffff':st==='make'?'#a8f080':'#6a7284',null);
   rtext(st==='own'?(out?'IN THE YARD · MOVE':'PLACE'):st==='lock'?'SOMEBODY AT HOME HAS THIS':d.cost.map(c=>c[1]+' '+ITEMS[c[0]].n).join(' + '),PX+286,y+2,1,st==='own'?'#ffd94d':st==='make'?'#a8f080':'#6a7284',null)}
  ctext(SV.deco.placed.length+' OUT IN THE YARD · COMFORT +'+comfort()+' HEALTH · '+Object.keys(SV.deco.owned).length+'/'+DECOR.length+' OWNED',VH-42,1,'#8d94a8',null);backRow(VH-28)}
-function misRows(x,y,w){const L=misList();if(!L.length){text('Nobody has asked for anything yet. Talk to them.',x,y,1,'#8d94a8',null);return y+14}
+function misRows(x,y,w){const L=misList();if(!L.length){const ls=wrapPx('Nobody has asked for anything yet. Anyone at home with a ! over them has something to ask: walk up and talk.',w,1);ls.forEach((l,i)=>text(l,x,y+i*11,1,'#8d94a8',null));return y+ls.length*11+3}
  for(const m of L.slice(0,7)){r(WHO[m.who].c,x,y+1,3,20);text(m.n,x+8,y,1,m.ok?'#a8f080':'#ffffff',null);rtext(m.ok?'DONE - GO TELL '+WHO[m.who].n:m.p,x+w,y,1,m.ok?'#a8f080':'#ffd94d',null);text(WHO[m.who].n+': '+m.hint,x+8,y+11,1,'#8d94a8',null);y+=26}return y}
 function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let y=44;
  if(DAYS[TODAY].d){for(const l of wrapPx(DAYS[TODAY].d,272,1).slice(0,3)){text(l,PX+14,y,1,'#ffd94d',null);y+=11}y+=4}
@@ -7654,7 +7654,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  if(has('trap'))rtext('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),128,36,1,'#e0c080','#120a18');
  {const cd=[['POUNCE'+(s.charges>1?' '+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a'],['YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30']];
   if(has('hiss'))cd.push(['HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50']);
-  const w=(116-(cd.length-1)*3)/cd.length;cd.forEach(([l,f,c],i)=>{const x=12+i*(w+3);r('#0c0814',x-1,45,w+2,10);r('#1a2230',x,46,w,8);r(c,x,46,w*clamp(f,0,1),8);ctext(l,46,1,'#ffffff','#120a18',x+w/2)})}
+  const w=(116-(cd.length-1)*3)/cd.length;cd.forEach(([l,f,c],i)=>{const x=12+i*(w+3);r('#0c0814',x-1,45,w+2,10);r('#1a2230',x,46,w,8);r(c,x,46,w*clamp(f,0,1),8);ctext(l,46,1,f>=1?'#ffffff':'#c8d0e0',null,x+w/2)})}
  /* what is going on with you: a short column under it, down the left edge */
  {let y=64;const chip=lbl=>c=>{const w=tw(lbl,1)+10;r('#0c0814',6,y-1,w+2,14);r(c,7,y,w,12);text(lbl,12,y+1,1,'#ffffff','#120a18');y+=16},st=[];
   if(C.mouth)st.push(['CARRYING '+ITEMS[C.mouth].n,'#8a6a30']);if(C.up&&C.up.perch)st.push(['ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),'#3a7a3a']);else if(C.up)st.push(['UP A TREE','#3a7a3a']);
@@ -7682,7 +7682,7 @@ function heatHud(){const lv=heatLv();if(!lv&&!(RUN.heat>.05))return;const s=10,x
  if(lv)ctext((hunt?HEATN[lv]+' - SEARCHING':HEATN[lv])+(SV.strikes?'  ·  RECORD '+SV.strikes+'/3':''),34,1,hunt?'#ffb0a0':'#ff6a5a','#120a18')}
 function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'OUTSIDE':'HOME');
  if(pauseFrom==='raid'){if(!MINI)miniBuild();const k=178/CITY.h,mw=CITY.w*k;miniDraw(PX+10,36,k,true);
-  let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
+  let y=40;const x=PX+18+mw,w=300-28-mw;if(!misList().length)y=misRows(x,y,w);for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
   text('CARRYING '+RUN.pack.length+'/'+catStats().pack+(heatLv()?' · HEAT '+heatLv():''),x,VH-24-pauseItems().length*21,1,'#c8d0e0',null)}
  else misRows(PX+14,44,270);
  const LB={go:'KEEP GOING',map:'THE TOWN MAP',tut:'SKIP THE TIPS',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
@@ -7696,11 +7696,11 @@ function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30
   for(const t of R0.trNew||[])line('ON THE SHELF',ITEMS[t].n,ITEMS[t].c);
   const ids=Object.keys(R0.got||{});ids.slice(0,6-(R0.trNew||[]).length).forEach(id=>line((RUN.fNew&&RUN.fNew.includes(id)?'NEW! ':'')+ITEMS[id].n,'x'+R0.got[id],ITEMS[id].c));if(ids.length>6)line('...and more','+'+(ids.length-6));
   line('WORTH','+'+(R0.val||0)+' XP','#58c8f8');if(R0.hb)line('MOST WANTED','+'+R0.hb+' XP','#ff6a5a')}
- else{ctext(R0.standing?'Animal control knows you. The whole street vouched for you. Just a warning (good standing used up).':R0.putdown?'Animal control kept '+((SV.cat&&SV.cat.name)||'the cat')+' this time. For good.':R0.strike===2?'Final warning. Will paid the fine: half of the stash. One more and they keep you.':R0.strike===1?'It is on your record now. Will picked you up. Three strikes and they keep you.':R0.caught?'Animal control. Will picked you up from the shelter. Just a warning this time.':rv?VNAME[R0.cause].replace(/^THE /,'The ').replace(/^A /,'A ').toLowerCase().replace(/^./,c=>c.toUpperCase())+' never saw you. Will rushed you to the emergency vet.':R0.cause==='bike'?'A bike. You never heard it coming. Erin carried you home.':R0.cause==='broom'||R0.cause==='shoe'?'Somebody had had enough of you. Erin found you under a hedge.':R0.cause==='dog'?'A dog on a leash. Louie would never.':'You wake up in the yard. Louie is licking your face.',62,1,'#f0d8d8','#120a18');if(R0.putdown){line('WILL AND ERIN','DID EVERYTHING','#c8c8d0');line('THE YARD','REMEMBERS','#c8c8d0')}else{line('LEFT OUT THERE',R0.lost+' THING'+(R0.lost===1?'':'S'),'#ff8a7a');if(R0.fine)line('THE FINE','-'+R0.fine+' FROM THE STASH','#ff8a7a');if(R0.caught)line('RECORD',(SV.strikes||0)+'/3 STRIKES',(SV.strikes||0)>=2?'#ff5a4a':'#ffb060')}if(R0.kept&&R0.kept.length)line('KEPT (PACK RAT)',String(R0.kept.length),'#a8f080')}
+ else{ctext(R0.standing?'Animal control knows you. The whole street vouched for you. Just a warning (good standing used up).':R0.putdown?'Animal control kept '+((SV.cat&&SV.cat.name)||'the cat')+' this time. For good.':R0.strike===2?'Final warning. Will paid the fine: half of the stash. One more and they keep you.':R0.strike===1?'It is on your record now. Will picked you up. Three strikes and they keep you.':R0.caught?'Animal control. Will picked you up from the shelter. Just a warning this time.':rv?VNAME[R0.cause].replace(/^THE /,'The ').replace(/^A /,'A ').toLowerCase().replace(/^./,c=>c.toUpperCase())+' never saw you. Will rushed you to the emergency vet.':R0.cause==='bike'?'A bike. You never heard it coming. Erin carried you home.':R0.cause==='broom'||R0.cause==='shoe'?'Somebody had had enough of you. Erin found you under a hedge.':R0.cause==='dog'?'A dog on a leash. Louie would never.':'You wake up in the yard. Louie is licking your face.',62,1,'#f0d8d8','#120a18');if(R0.putdown){line('WILL AND ERIN','DID EVERYTHING','#c8c8d0');line('THE YARD','REMEMBERS','#c8c8d0')}else{line('LEFT OUT THERE',R0.lost?R0.lost+' THING'+(R0.lost===1?'':'S'):'NOTHING',R0.lost?'#ff8a7a':'#c8d0e0');if(R0.fine)line('THE FINE','-'+R0.fine+' FROM THE STASH','#ff8a7a');if(R0.caught)line('RECORD',(SV.strikes||0)+'/3 STRIKES',(SV.strikes||0)>=2?'#ff5a4a':'#ffb060')}if(R0.kept&&R0.kept.length)line('KEPT (PACK RAT)',String(R0.kept.length),'#a8f080')}
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(win&&RUN.cleared)line('RECORD','ONE STRIKE OFF','#a8f080');
  if(RUN.repGain&&Math.abs(RUN.repGain)>=1)line('GOOD CAT',(RUN.repGain>0?'+':'')+Math.round(RUN.repGain)+' ('+repName()+')',RUN.repGain>0?'#a8f080':'#ff8a7a');
- if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP TO GO ON':bn('a')+'  GO ON',VH-36,3,'#ffffff')}
+ if(RUN.endT>.6){hx.globalAlpha=Math.min(1,(RUN.endT-.6)*3)*(.6+.4*Math.sin(time*4));ctext(touchSeen?'TAP TO GO ON':bn('a')+'  GO ON',VH-36,3,'#ffffff');hx.globalAlpha=1}}
 
 /* the cat screen. The name is a real text box laid over the canvas, so a phone shows its own keyboard */
 let NB=null;

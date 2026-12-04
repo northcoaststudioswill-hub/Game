@@ -130,5 +130,5 @@ function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);c
   rtext(T,x+W0-10,y+11,1,p.out==='home'?'#a8f080':'#ff8a7a',null);y+=36}
  if(RUN.team)ctext('TEAM JOB: '+RUN.team.J.n+(RUN.team.done?' · DONE':' · NOT THIS TIME')+'   ·   TEAM SCORE +'+(RUN.teamScore||0)+'  (ALL TIME '+((SV.team||{}).score||0)+')',y-2,1,RUN.team.done?'#a8f080':'#ffd94d','#120a18'),y+=12;
  ctext('LEVEL '+SV.lvl+' · THE STREET STASH: '+Object.values(SV.stash).reduce((a,b)=>a+b,0)+' THINGS',y+10,1,'#c8d0e0','#120a18');
- if((RUN.endT||0)>.8&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff')}
+ if((RUN.endT||0)>.8){hx.globalAlpha=Math.min(1,(RUN.endT-.8)*3)*(.6+.4*Math.sin(time*4));ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff');hx.globalAlpha=1}}
 function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('a')||pressed('start')))partyLeave()}
