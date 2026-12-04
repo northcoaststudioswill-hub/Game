@@ -109,6 +109,8 @@ function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two&&IN.touch?[
  ['SNAP SHOT','flick ▲','#7de3ff','Quick, from wherever the puck is. Straight after a dangle or a toe drag it is OFF THE DEKE.'],
  ['WRIST SHOT','▼, round a side, ▲','#7de3ff','Pull back, roll the stick round, push up. Slower, tighter on target.'],
  ['SLAP SHOT','▼ then straight ▲','#7de3ff','Hold it back longer for more. Let go without pushing up and it is a fake.'],
+ ['DEKE','flick the right stick ◀ or ▶ and let it snap back','#ffd94d','A quick step round them with the puck. Hold it there instead and it is just stickhandling.'],
+ ['DANGLE','swing the right stick ◀ ▶ ◀ fast','#ffd94d','The puck whipped side to side. Pokes mostly miss while you dangle.'],
  ['TOE DRAG','◀ then ▼ (right stick)','#ffd94d','To a side, then pull back. Out of a poke. Flick ▲ right after it to shoot off the deke.'],
  ['SPIN-O-RAMA','◀ ▼ ▶ (right stick)','#ffd94d','Round the bottom to the other side. A full turn with the puck shielded. Needs some speed.'],
  ['CUT','flick the LEFT stick ◀ or ▶ at speed','#ffd94d','A hard 45 with the puck dragged across. Twice is a DOUBLE CUT. A steady steer never fires it: it has to be a flick.'],

@@ -7,7 +7,7 @@
                      pull down, roll round a side, then up = WRIST SHOT (truer)
                      pull down, then straight up = SLAP SHOT (hold down longer, harder)
                      pull down and let go = FAKE
-     no modifier     to a side, then pull back = TOE DRAG; on round the bottom
+     no modifier     a quick flick to a side and back = DEKE; to a side, then pull back = TOE DRAG; on round the bottom
                      to the other side = SPIN-O-RAMA (NHL: the stick alone)
      DEKE (hold it on a pad or keys; phones have no DEKE button) turns the next motion into a move: side = deke, side
      then back = toe drag, side to side = between the legs, round the bottom
@@ -45,7 +45,7 @@ function autoStrafe(p){const c=GM.puck.own;if(!c||c.team===p.team||GM.phase!=='l
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){R.path.length=0;R.fired=false;R.toe=0}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){if(has&&!R.fired&&!R.toe&&!R.w&&R.path.length===1&&(R.path[0]==='L'||R.path[0]==='R')&&(R.pk||0)>.7&&G.t-R.p0<.4&&!dekeMod()){I.sp=true;I.dkDir=R.path[0]==='L'?1:-1}R.path.length=0;R.fired=false;R.toe=0;R.pk=0}}else R.nz=0;
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
@@ -59,7 +59,7 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  if(dekeMod()&&!R.w){if(moveGesture(p,I,dt,rx,ry)){R.armed=m<.3;if(!IN.cur.sp)R.dkUsed=1}stickhandle(p,0,dt);return}
  moveGestureReset();
  /* the stick itself */
- const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z){P.push(z);if(P.length===1)R.p0=G.t}
+ const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z){P.push(z);if(P.length===1)R.p0=G.t}if(P.length)R.pk=Math.max(R.pk||0,m);
  if(!R.w&&!R.fired&&P[0]!=='D'){const sd=P[0]==='L'?1:P[0]==='R'?-1:0,el=G.t-R.p0;
   /* the stick alone, NHL style: to a side then back is the toe drag; carry on round to the other side for the spin */
   if(sd&&P[1]==='D'&&!R.toe&&el<.45){R.toe=1;I.mv='toe';I.mvSide=sd}
@@ -73,7 +73,7 @@ function sideOf(p,rx,ry){const w=camDir(rx,ry),f=fwd(p);return clamp(w[0]*f[1]-w
 /* the puck follows the stick, a bit slower with worse hands; a fast swing is a dangle */
 function stickhandle(p,t,dt){const k=Math.min(1,(9+p.attr.hnd*.09)*dt),o=p.sh||0;p.sh=o+(t-o)*k;const v=(p.sh-o)/Math.max(dt,1e-3);
  /* a dangle: the puck whipped across the middle twice inside 0.6 s */
- if(Math.abs(v)>4.5&&sgn(p.sh)!==sgn(o)&&o!==0){if(GM.t-(p.shX||-9)<.6){if(!(p.dgT>0))p.mvT=GM.t-.25;p.dgT=.45}p.shX=GM.t}
+ if(Math.abs(v)>4.5&&sgn(p.sh)!==sgn(o)&&o!==0){if(GM.t-(p.shX||-9)<.6){if(!(p.dgT>0)){p.mvT=GM.t-.25;if(p.human==='local'&&!(p.mvShowT>0)){p.mvName='DANGLE';p.mvShowT=.55}}p.dgT=.45}p.shX=GM.t}
  p.in.reach=Math.abs(p.sh)>.72?sgn(p.sh):0}
 function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.own===p;I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;passInput(p,I);
  const sh=IN.cur.sp;if(sh)OTD.hold+=DT;
@@ -95,5 +95,5 @@ function faceoffDraw(){const G=GM,pk=G.puck,C=[0,1].map(t=>G.P.find(p=>p.team===
  if(m){const dx=m.x-pk.x,dz=m.z-pk.z,l=hyp(dx,dz)||1;pk.vx=dx/l*105;pk.vz=dz/l*105;pk.to=m;pk.toT=G.t+1.3}else{pk.vx=-tdir(w)*70;pk.vz=rnd(-20,20)}fxs('pass')}
 /* what the right stick does right now, for the label under your thumb */
 function stickHint(){const G=GM,y=G&&G.P[G.you];if(!y||SCR==='hub')return'';const F=G.fight;if(F&&(y.i===F.a||y.i===F.b))return'▲ BIG ONE  ▼ JAB  ◀▶ DUCK';
- if(G.phase==='faceoff')return'▼ AS IT DROPS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':dekeMod()?'DEKE: ◀ ▶  ◀▼  ◀▶◀  ◀▼▶  ◀▲▶':'◀▶ STICKHANDLE  ▲ SNAP  ▼↻▲ WRIST  ▼▲ SLAP';
+ if(G.phase==='faceoff')return'▼ AS IT DROPS';const pk=G.puck;if(pk.own===y)return y.lax>0?'▲ THROW IT IN':dekeMod()?'DEKE: ◀ ▶  ◀▼  ◀▶◀  ◀▼▶  ◀▲▶':(IN.touch?'FLICK ◀ DEKE  ◀▼ TOE DRAG  ◀▶◀ DANGLE  ▲ SNAP  ▼▲ SLAP':'◀▶ STICKHANDLE  ▲ SNAP  ▼↻▲ WRIST  ▼▲ SLAP');
  if(pk.own&&pk.own.team===y.team)return'HOLD ▼ OR ▲: ONE-TIMER';return'FLICK AT THEM: CHECK'}

@@ -8,6 +8,20 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.26.2 — dekes on the stick alone
+
+On a phone the dekes had no way in once the DEKE button went. Now, the NHL way:
+
+- **Flick the right stick to a side and let it snap back = DEKE**, a quick step round them with the
+  puck. Hold it there instead and it is plain stickhandling.
+- **Swing it fast side to side = DANGLE**, and the word now shows over you so you know it took.
+- **Side, then pull back = TOE DRAG** (unchanged); **side, down, round = SPIN-O-RAMA**.
+- DEKE and DANGLE now pop their names over your skater like the other moves.
+- The stick hint under the right stick on a phone reads: FLICK ◀ DEKE · ◀▼ TOE DRAG · ◀▶◀ DANGLE · ▲ SNAP · ▼▲ SLAP.
+
+Rig check: a flick either way is a DEKE (also when the whole flick lands inside one frame), a held side is not,
+side-to-side is DANGLE, and toe drag, spin and snap still come out.
+
 ## v0.26.1 — the skill stick sees a quick flick
 
 The skill stick did nothing on a real phone because the game read the right stick once per frame
@@ -81,6 +95,8 @@ the way your thumb meant, and what the LAST line said instead.
 | Wrist | right stick down, round the side, up | WRIST |
 | Slap | right stick down, hold, push up | SLAP |
 | Fake | right stick down, let go | (nothing fires, you keep it) |
+| Deke | flick the right stick to a side and let it snap back | DEKE |
+| Dangle | swing the right stick side to side fast | DANGLE |
 | Stickhandle | hold the right stick left / right | PATH shows L / R |
 | Toe drag | right stick to a side, then pull back | TOE DRAG |
 | Spin | right stick side, down, round to the other side | SPIN-O-RAMA |
