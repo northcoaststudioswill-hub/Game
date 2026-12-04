@@ -70,7 +70,7 @@ export class ManageCamera {
     const f = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     this.focusTarget.addScaledVector(f, -input.move.y * sp).addScaledVector(r, input.move.x * sp);
-    if (panning) { this.focusTarget.addScaledVector(r, -panning.x * this.dist * 0.002).addScaledVector(f, -panning.y * this.dist * 0.002); }
+    if (panning) { this.focusTarget.addScaledVector(r, -panning.x * this.dist * 0.0028).addScaledVector(f, -panning.y * this.dist * 0.0028); }
     this.focusTarget.x = clamp(this.focusTarget.x, 0, 96); this.focusTarget.z = clamp(this.focusTarget.z, 0, 64); this.focusTarget.y = clamp(this.focusTarget.y, 0, 40);
     this.focus.lerp(this.focusTarget, 1 - Math.exp(-10 * dt));
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));

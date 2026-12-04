@@ -10,6 +10,7 @@ import { resonanceCompat } from './genome.js';
 import { learn, beliefOf } from './collective.js';
 import { dist3, dist2 } from '../core/util.js';
 import { RES } from '../config.js';
+import { callOpen, GATHER_RANGE } from './ending.js';
 
 const EDIBLE = { nectar: 0.55, fungus: 0.3, marrow: 0.18 };
 
@@ -371,6 +372,22 @@ function* interpretTask(sim, c) {
   sim.onInsight(c);
 }
 
+function* answerTask(sim, c) {
+  const sp = sim.signalStand;
+  const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 3;
+  const spot = { x: sp.x + Math.cos(a) * r, y: sp.y, z: sp.z + Math.sin(a) * r };
+  let ok = yield* goTo(sim, c, spot, 1.2, 'Gathering before the Sleeper');
+  if (!ok) ok = yield* goTo(sim, c, sp, 3, 'Gathering before the Sleeper');
+  if (!ok) return;
+  c.taskLabel = 'Answering the Sleeper';
+  // hold the vigil until the body truly needs something
+  yield* act(sim, c, 'commune', 70, sim.layout.signal, (dt) => {
+    c.lookPoint = sim.layout.signal; c.emote = 'commune'; c.emoteT = 0.3;
+    c.needs.coherence = Math.min(1, c.needs.coherence + dt * 0.01);
+    return c.needs.charge > 0.18 && c.needs.saturation > 0.18 && c.needs.integrity > 0.25;
+  });
+}
+
 function* exploreTask(sim, c, purpose = 'explore') {
   const target = sim.pickExploreTarget(c, purpose);
   if (!target) { yield* wait(sim, c, 3); return; }
@@ -521,6 +538,14 @@ export function gatherOptions(sim, c) {
     if (sim.colonyKnowledge.includes('sleeper') || c.knowledge.includes('sleeper')) {
       opts.push({ key: 'interpret', label: 'Interpret', score: (0.18 + 0.08 * prio.interpret) * efficiency(c, 'interpret') * (c.traits.includes('deepListener') ? 1.4 : 1) * (unbound ? 2 : 1) * (beliefOf(c).key === 'warning' ? 0.3 : 1), run: () => interpretTask(sim, c) });
     }
+  }
+  // --- the call: with a spire beside the Sleeper, linked kin are drawn to answer it together
+  if (c.unboundUntil <= sim.time && callOpen(sim) && (c.knowledge.includes('sleeper') || sim.colonyKnowledge.includes('sleeper'))) {
+    const near = dist3(c.pos, sim.signalStand) < GATHER_RANGE;
+    const bel = beliefOf(c);
+    // the call grows stronger with every voice already answering it
+    const voices = sim.creatures.filter((o) => o !== c && o.alive && o.task?.key === 'answer').length;
+    opts.push({ key: 'answer', label: 'Answer the Sleeper', score: (0.55 + c.needs.coherence * 0.35 + voices * 0.18 + (bel.key === 'call' ? 0.2 : bel.key === 'warning' ? -0.3 : 0)) * (near ? 1.3 : 1) * (sim.priorities.interpret + 1) / 3, run: () => answerTask(sim, c) });
   }
   // --- curiosity, independence, the Signal
   const b = beliefOf(c);

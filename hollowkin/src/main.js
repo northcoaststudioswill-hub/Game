@@ -18,7 +18,8 @@ import { Menu, Saves, loadSettings, controlsTable } from './ui/menu.js';
 import { biomeAt } from './terrain/worldgen.js';
 import { STRUCT_DEFS } from './sim/structures.js';
 import { MAT_INFO, RES } from './config.js';
-import { dist3 } from './core/util.js';
+import { dist3, fmtTime } from './core/util.js';
+import { spireNearSleeper, ANSWER_SECONDS } from './sim/ending.js';
 
 const $ = (id) => document.getElementById(id);
 const matColor = (m) => { const c = MAT_INFO[m]?.color || [0.5, 0.4, 0.3]; return new THREE.Color(c[0] * 1.6, c[1] * 1.6, c[2] * 1.6); };
@@ -29,7 +30,8 @@ const OBJECTIVES = [
   { id: 'dig', text: 'Dig toward the Signal.', done: (g) => g.sim.colonyKnowledge.includes('glasswood') || g.sim.colonyKnowledge.includes('marrow') || g.sim.colonyKnowledge.includes('sleeper') },
   { id: 'find', text: 'Find what is calling.', done: (g) => g.sim.colonyKnowledge.includes('sleeper') },
   { id: 'heed', text: 'Listen to the Sleeper (stand before it and hold interact).', done: (g) => (g.sim.insightStep || 0) >= 1 },
-  { id: 'endure', text: 'The chorus endures. Grow, breed, and learn what the Sleeper is.', done: () => false },
+  { id: 'resolve', text: 'The Sleeper is listening. Grow a Neural Spire beside it and gather the kin there to answer — or seal its chamber away.', done: (g) => !!g.sim.flags.ending },
+  { id: 'endure', text: 'The chorus endures. Grow, breed, and see what the colony becomes.', done: () => false },
 ];
 
 class Game {
@@ -224,6 +226,7 @@ class Game {
     E.on('communed', ({ c }) => this.audio.chirp(c.genome.freq, distTo(c.pos)));
     E.on('hurt', ({ c, amt }) => { if (this.player?.c === c) this.hurtFlash = Math.min(1, this.hurtFlash + amt * 3 + 0.3); });
     E.on('terrainChanged', (aabb) => this.crystals.onTerrainChange(aabb));
+    E.on('ending', (e) => { if (this.inGame) setTimeout(() => this.showEnding(e), 2500); this.signalFlash = 3; this.audio.event(e.kind === 'answer' ? 'birth' : 'death'); });
     E.on('designated', () => { if (this.inGame) this.hud.tip('designated', 'Marked. Kin who are free will come and excavate it. Excavation is real: the hollow you mark becomes walkable space.', 7); });
   }
   syncCreatureViews() {
@@ -313,7 +316,7 @@ class Game {
       this.handleKeys();
       if (this.mode === 'third') this.updateThird(dt);
       else {
-        const panning = null;
+        const panning = input.pan.x || input.pan.y ? input.pan : null;
         this.manageCam.update(dt, input, input.look, input.zoom, panning);
         this.manage.update(dt);
       }
@@ -412,6 +415,21 @@ class Game {
       }
     } else if (this.buildGhost) this.buildGhost.visible = false;
   }
+  showEnding(e) {
+    const sim = this.sim; if (!sim || this.state !== 'play') return;
+    this.state = 'paused'; this.input.unlock();
+    const answer = e.kind === 'answer';
+    const lines = answer
+      ? [`${e.names.join(', ')} stood before the Sleeper and called to it in one voice, through the lumen of the spire.`, 'It answered. The nine-beat pulse that had pressed on every kin since waking turned into something slower and warmer: a conversation, full of names.', `From a fold of its body uncurled ${e.child.name}, a kin no brood made, who already knows every one of you.`, 'The Sleeper now carries the chorus through the deep rock around it. Whatever it is, it is not alone any more — and neither are you.']
+      : ['The kin closed resin and stone over the last passage to the Sleeper.', 'The Signal stopped. For the first time since waking, every mind in the colony was quiet — and in that quiet, each one began to sound a little more like itself.', 'Beliefs will drift now. The chorus is looser, freer, and on its own.'];
+    const body = this.menu.modal(answer ? 'The Answer' : 'The Silence', `${lines.map((l) => `<p>${l}</p>`).join('')}
+      <h3>${sim.colonyName}</h3><p>${fmtTime(sim.time)} since waking · ${sim.livingCount()} living kin · ${sim.stats.births} born · ${sim.stats.deaths} returned to stone · ${Math.round(sim.stats.voxelsDug * 0.125)} m³ of rock opened</p>
+      <p style="color:var(--dim)">This is one ending of the Sleeper's story. The colony lives on — the world keeps going for as long as you do.</p>
+      <div class="row-btns"><button id="end-go">Keep living</button><button id="end-save">Save</button></div>`);
+    this.menu.onClose = () => this.resume();
+    body.querySelector('#end-go').onclick = () => this.menu.closeModal();
+    body.querySelector('#end-save').onclick = () => { this.menu.onClose = () => this.resume(); this.menu.loadScreen(); };
+  }
   afterDeath() {
     const living = this.sim.creatures.filter((c) => c.alive);
     if (!living.length) {
@@ -435,7 +453,11 @@ class Game {
       this.objective++;
       if (this.objective > 0) this.hud.toast('◈ ' + OBJECTIVES[this.objective].text, 'signal', 9000);
     }
-    const ob = $('objective'); const txt = '◈ ' + OBJECTIVES[this.objective].text;
+    const ob = $('objective'); let txt = '◈ ' + OBJECTIVES[this.objective].text;
+    const O = OBJECTIVES[this.objective];
+    if (O.id === 'resolve' && spireNearSleeper(sim)) txt = `◈ The spire stands beside the Sleeper. Kin gathered: ${sim.arc?.gathered || 0}/${sim.arc?.need || 4}${sim.arc?.answer > 0 ? ` · answering ${Math.round(sim.arc.answer / ANSWER_SECONDS * 100)}%` : ''}`;
+    if (O.id === 'resolve' && sim.arc?.sealed > 0) txt = `◈ The Sleeper is sealed away. The Signal fades… (${Math.max(0, 45 - Math.round(sim.arc.sealed))}s)`;
+    if (O.id === 'endure') txt = sim.flags.ending === 'answer' ? '◈ The Sleeper answers. The chorus endures, larger than before.' : sim.flags.ending === 'silence' ? '◈ The Signal is gone. The kin must find their own way now.' : txt;
     if (ob.textContent !== txt) ob.textContent = txt;
     // contextual guidance
     if (this.settings.tips && c && this.mode === 'third') {

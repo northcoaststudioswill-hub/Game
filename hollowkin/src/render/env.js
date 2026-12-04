@@ -173,6 +173,10 @@ export function buildSleeper(scene, sim, renderer) {
   return {
     group: g, heart, veinMat, pitMat,
     update(t, pulse) {
+      // answered: awake and bright, breathing faster; silenced: almost dark
+      const end = sim.flags.ending;
+      if (end === 'silence') { veinMat.color.setRGB(0.25, 0.06, 0.14); pitMat.color.setRGB(0.2, 0.08, 0.14); heart.mult = 0.12; return; }
+      if (end === 'answer') pulse = Math.max(pulse, 0.5 + 0.5 * Math.sin(t * 1.3));
       const k = 1.4 + Math.sin(t * 0.7) * 0.4 + pulse * 2.5;
       veinMat.color.setRGB(1, 0.23, 0.54).multiplyScalar(k);
       pitMat.color.setRGB(1, 0.42, 0.7).multiplyScalar(1 + pulse * 2.5);

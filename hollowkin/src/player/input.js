@@ -19,7 +19,7 @@ export class Input {
     this.device = 'keyboard';
     this.sensitivity = 1; this.invertY = false;
     this.touch = { active: false, stick: null, lookId: null, lastLook: null, buttons: {}, pinch: null };
-    this.padPrev = [];
+    this.padPrev = []; this.panAcc = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 };
     this.enabled = true;
     this.bind();
   }
@@ -55,15 +55,13 @@ export class Input {
       if (kind === 'start') {
         if (t.clientX < innerWidth * 0.42 && !this.touch.stick && !this.touchManage) this.touch.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY };
         else if (this.touch.lookId == null) { this.touch.lookId = t.identifier; this.touch.lastLook = { x: t.clientX, y: t.clientY, t0: performance.now(), sx: t.clientX, sy: t.clientY }; }
-        else if (!this.touch.pinch) { this.touch.pinch = { id: t.identifier, d: 0 }; }
+        else if (!this.touch.pinch) { this.touch.pinch = { id: t.identifier, d: 0 }; this.touch.lastLook.t0 = -1e9; }
       } else if (kind === 'move') {
         if (this.touch.stick && t.identifier === this.touch.stick.id) { this.touch.stick.x = t.clientX; this.touch.stick.y = t.clientY; }
         else if (t.identifier === this.touch.lookId) {
-          this.mouse.dx += (t.clientX - this.touch.lastLook.x) * 1.6; this.mouse.dy += (t.clientY - this.touch.lastLook.y) * 1.6;
+          // with two fingers down the gesture is pinch/pan, not look
+          if (!this.touch.pinch) { this.mouse.dx += (t.clientX - this.touch.lastLook.x) * 1.6; this.mouse.dy += (t.clientY - this.touch.lastLook.y) * 1.6; }
           this.touch.lastLook.x = t.clientX; this.touch.lastLook.y = t.clientY;
-        }
-        if (this.touch.pinch) {
-          const all = [...e.touches]; if (all.length >= 2) { const d = Math.hypot(all[0].clientX - all[1].clientX, all[0].clientY - all[1].clientY); if (this.touch.pinch.d) this.zoomAcc = (this.zoomAcc || 0) + (this.touch.pinch.d - d) * 0.02; this.touch.pinch.d = d; }
         }
       } else {
         if (this.touch.stick && t.identifier === this.touch.stick.id) this.touch.stick = null;
@@ -76,6 +74,16 @@ export class Input {
         if (this.touch.pinch && t.identifier === this.touch.pinch.id) this.touch.pinch = null;
         if (e.touches.length < 2) this.touch.pinch = null;
       }
+    }
+    // two fingers: spread to zoom, drag the midpoint to pan
+    if (kind === 'move' && this.touch.pinch && e.touches.length >= 2) {
+      const a = e.touches[0], b = e.touches[1];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+      const P = this.touch.pinch;
+      if (P.d) this.zoomAcc = (this.zoomAcc || 0) + (P.d - d) * 0.02;
+      if (P.mx != null) { this.panAcc.x += mx - P.mx; this.panAcc.y += my - P.my; }
+      P.d = d; P.mx = mx; P.my = my;
     }
   }
   // HUD touch buttons call these
@@ -116,6 +124,7 @@ export class Input {
     this.mouse.dx = 0; this.mouse.dy = 0;
     this.zoom = this.mouse.wheel + (this.zoomAcc || 0) + (this.pressed.has('zoomIn') ? -2 : 0) + (this.pressed.has('zoomOut') ? 2 : 0);
     this.mouse.wheel = 0; this.zoomAcc = 0;
+    this.pan.x = this.panAcc.x; this.pan.y = this.panAcc.y; this.panAcc.x = this.panAcc.y = 0;
     const tb = this.touch.buttons;
     this.held.dig = !!(this.mouse.buttons & 1) && this.mouse.locked || gpDig || !!tb.dig;
     this.held.secrete = (!!(this.mouse.buttons & 2) && this.mouse.locked) || gpSec || !!tb.secrete || this.is('secreteKey');

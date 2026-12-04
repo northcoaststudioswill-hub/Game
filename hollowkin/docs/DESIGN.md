@@ -22,6 +22,23 @@ body buried in the rock. The Sleeper is made of a material the kin cannot dig (h
 the colony reaches it, kin can stand in front of it and listen. Each round of listening raises
 colony insight and unlocks the next step of the mystery (`Sim.onInsight`).
 
+**The ending arc** (`src/sim/ending.js`). Once insight reaches step 4 ("the Sleeper is listening"),
+the simulation decides how the story closes. Nothing is picked from a menu:
+
+- **The Answer.** Grow a mature Neural Spire within 12 m of the Sleeper's standing ground. Kin who
+  know of the Sleeper then gain an *answer the Sleeper* job, a vigil beside it. When enough
+  un-severed kin stand within 8 m together for 15 s (4 kin, or 2 in a tiny colony), the Sleeper
+  answers. It gives the colony a sleeperborn child, and from then on it acts as a chorus hub
+  (16 m range) through the deep rock.
+- **The Silence.** If the colony has reached the Sleeper and then seals its way to it shut (more
+  than 40 voxels filled since the arc began, and the nav graph keeps the Sleeper's ground cut off
+  from the Heartmound for 45 s), the Signal stops for good. Beliefs swing toward warning and kin
+  drift toward individuality.
+
+Either ending opens a modal with an epilogue and the colony's stats. Play then continues. The
+Sleeper's standing ground (`Sim.findSignalStand`) is a walkable nav node 4.5–10 m from the Signal,
+chosen to be in the largest connected component, so kin can actually walk there.
+
 ## 2. Species
 
 The Hollowkin are hexapod lithovores: plated, cool-blooded, and slow to tire.
@@ -235,12 +252,12 @@ controls, with no page errors. **No human has played it yet.**
   floor-column grid, and steep shafts need ramps.
 - The world has a fixed size (96×40×64). There is no streaming.
 - Shadows exist only on the high preset, and only from the inhabited kin's light.
-- In the colony view on touch screens, panning is limited: select a kin or a chronicle entry to fly
-  to it. Pinch zoom and drag-rotate work.
+- In the colony view on touch screens: one finger rotates or taps; two fingers pinch to zoom and
+  drag to pan.
 - Gamepad support uses the standard mapping (tested in code paths only, not on hardware).
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
-- The Sleeper storyline has a few insight steps but no ending yet.
+- The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
 - Population is capped at 10 for performance.
 
 ## 13. Roadmap
@@ -249,7 +266,7 @@ controls, with no page errors. **No human has played it yet.**
 2. Wall and ceiling climbing: a surface-normal nav layer over the existing floor grid.
 3. More structures (lumen lantern, storage bladder, membrane door) and a seal/door network.
 4. Serialize task intent so kin resume their exact job after loading.
-5. Deeper Sleeper arc: an ending, consequences of waking it, and a second Signal.
+5. After the ending: longer consequences of the Answer and the Silence, and a second Signal.
 6. Generational play over longer sessions: aging, inherited callings, cultural drift between
    isolated groups.
 7. Larger worlds via chunk streaming, with nav and simulation level of detail for distant kin.

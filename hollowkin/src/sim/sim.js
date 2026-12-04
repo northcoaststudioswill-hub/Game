@@ -14,6 +14,7 @@ import { makeStructure, updateStructure, STRUCT_DEFS, missingMaterial, materials
 import { updateCollective, learn } from './collective.js';
 import { updateAI, releaseTask } from './ai.js';
 import { Storyteller } from './storyteller.js';
+import { updateEnding } from './ending.js';
 import { updateThreat, damageThreat, makeGnawer, setNextThreatId, getNextThreatId } from './threats.js';
 
 export const SAVE_VERSION = 1;
@@ -55,11 +56,31 @@ export class Sim {
     ];
     for (const p of this.pools) { p.center = { x: p.x, y: p.y, z: p.z }; p.edge = this.poolEdge(p); }
     const sig = L.signal;
-    this.signalStand = this.standNear(sig.x + 4.6, sig.y + 1, sig.z + 1.5) || { x: sig.x + 4.6, y: sig.y, z: sig.z };
+    this.signalStand = this.findSignalStand() || this.standNear(sig.x + 4.6, sig.y + 1, sig.z + 1.5) || { x: sig.x + 4.6, y: sig.y, z: sig.z };
     onProgress(0.9, 'Waking the kin');
     if (save) this.load(save);
     else this.populate();
     onProgress(1, 'Ready');
+  }
+  // Where kin stand to listen to the Sleeper: open floor beside it (never on its body), in the
+  // largest walkable region around it so the colony can actually reach the spot once it digs in.
+  findSignalStand() {
+    const nav = this.nav, sig = this.layout.signal;
+    nav.labelComponents();
+    const sizes = new Map();
+    for (let i = 0; i < nav.comp.length; i++) if (nav.comp[i] >= 0) sizes.set(nav.comp[i], (sizes.get(nav.comp[i]) || 0) + 1);
+    let best = null, bs = -1e9;
+    for (let z = Math.floor(sig.z - 10); z <= sig.z + 10; z++) for (let x = Math.floor(sig.x - 10); x <= sig.x + 10; x++) for (let y = 1; y < nav.H - 1; y++) {
+      if (x < 0 || z < 0 || x >= nav.W || z >= nav.D) continue;
+      const id = nav.id(x, y, z), h = nav.h[id];
+      if (Number.isNaN(h)) continue;
+      if (this.field.materialAt(x + 0.5, h - 0.3, z + 0.5) === MAT.SLEEPER) continue;
+      const d = Math.hypot(x + 0.5 - sig.x, (h - sig.y) * 0.7, z + 0.5 - sig.z);
+      if (d < 4.5 || d > 10) continue;
+      const score = Math.min(400, sizes.get(nav.comp[id]) || 0) - d * 8;
+      if (score > bs) { bs = score; best = { x: x + 0.5, y: h, z: z + 0.5 }; }
+    }
+    return best;
   }
   standNear(x, y, z) {
     const id = this.nav.nearest(x, y, z, 4);
@@ -153,7 +174,8 @@ export class Sim {
     for (const t of this.threats) updateThreat(this, t, dt);
     this.threats = this.threats.filter((t) => t.alive || t.deathT < 20);
     this.signalT += dt;
-    if (this.signalT > 9) { this.signalT = 0; this.events.emit('signalPulse', this.layout.signal); }
+    // after the Silence the Signal stops; after the Answer it quickens slightly, like a conversation
+    if (this.signalT > (this.flags.ending === 'answer' ? 7 : 9)) { this.signalT = 0; if (this.flags.ending !== 'silence') this.events.emit('signalPulse', this.layout.signal); }
     this.stepCount = (this.stepCount || 0) + 1;
     if (this.stepCount % 30 === 0) this.slowUpdate(1);
   }
@@ -164,6 +186,7 @@ export class Sim {
     for (const d of this.designations) if (!d.done) { refreshDesignation(d, this.field); if (d.done) this.onDesignationDone(d); }
     this.designations = this.designations.filter((d) => !d.done || this.time - (d.doneAt || this.time) < 3);
     this.checkDiscoveries();
+    updateEnding(this, dt);
     this.ghosts = this.ghosts.filter((g) => this.time - g.t < 240);
   }
 

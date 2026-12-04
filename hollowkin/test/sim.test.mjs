@@ -1,6 +1,7 @@
 // Headless acceptance tests for the simulation (no rendering). Run: npm test
 import { Sim } from '../src/sim/sim.js';
 import { findFloor } from '../src/terrain/worldgen.js';
+import { makeStructure } from '../src/sim/structures.js';
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) failures++; };
 const T0 = Date.now();
@@ -87,6 +88,31 @@ const t1 = Date.now();
 run(600);
 const alive = sim.creatures.filter((x) => x.alive).length;
 ok(alive >= 3, `${alive}/${sim.creatures.length} alive after long run; decisions ${sim.stats.decisions}; dig-free ${sim.stats.escapes || 0}; nav rejected ${sim.nav.stats.rejected || 0}/${sim.nav.stats.paths}; sim ${(Date.now() - t1)}ms for 600s`);
+console.log('9. the Sleeper arc resolves both ways');
+for (const kind of ['answer', 'silence']) {
+  const w = new Sim({ seed: 1234 }); await w.init();
+  const ends = []; w.events.on('ending', (e) => ends.push(e.kind));
+  const H = w.heartmound, S = w.signalStand;
+  for (let i = 0; i <= 90; i++) { const t = i / 90; w.field.modifySphere(H.x + (S.x - H.x) * t, H.y + (S.y - H.y) * t + 0.9, H.z + (S.z - H.z) * t, 1.7, 'carve', Infinity); }
+  const runW = (s) => { for (let i = 0; i < s * 30; i++) w.step(); };
+  runW(3);
+  ok(!!w.nav.findPath(H, S), `${kind}: the listening ground beside the Sleeper is reachable once dug to`);
+  w.colonyKnowledge.push('sleeper'); w.flags.sleeper = true; w.insight = 7; w.insightStep = 4;
+  for (const c of w.creatures) { c.knowledge.push('sleeper'); c.needs.charge = c.needs.saturation = 1; c.nextThink = 0; }
+  runW(2);
+  if (kind === 'answer') {
+    const f = 0.85, p = { x: H.x + (S.x - H.x) * f, y: H.y + (S.y - H.y) * f, z: H.z + (S.z - H.z) * f };
+    const sp = makeStructure('spire', { x: p.x, y: p.y, z: p.z }, { time: 0 }); sp.state = 'mature'; sp.vitality = 1; w.structures.push(sp);
+    for (let k = 0; k < 10 && !ends.length; k++) runW(20);
+    ok(ends[0] === 'answer' && w.creatures.some((c) => c.genome.mutation === 'sleeperborn'), `the gathered chorus answered the Sleeper (${ends[0] || 'no ending'}) and it gave a child`);
+  } else {
+    w.stats.voxelsFilled += 100;
+    for (let k = -3; k <= 3; k++) { const t = 0.5 + k * 0.025; w.field.modifySphere(H.x + (S.x - H.x) * t, H.y + (S.y - H.y) * t + 0.9, H.z + (S.z - H.z) * t, 3.2, 'deposit', Infinity, 7); }
+    runW(60);
+    let pulses = 0; w.events.on('signalPulse', () => pulses++); runW(30);
+    ok(ends[0] === 'silence' && pulses === 0, `sealing the Sleeper away silenced the Signal (${ends[0] || 'no ending'}, ${pulses} pulses after)`);
+  }
+}
 console.log('chronicle:'); for (const e of sim.chron.slice(-14)) console.log(`   [${(e.t / 60).toFixed(1)}m] ${e.text}`);
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

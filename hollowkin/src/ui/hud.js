@@ -83,7 +83,8 @@ export class HUD {
     const pulse = g.signalFlash;
     dot.style.opacity = (0.3 + strength * 0.5 + pulse * 0.5).toFixed(2);
     dot.style.transform = `scale(${0.7 + strength * 0.6 + pulse * 0.8})`;
-    $('signal-label').textContent = sim.colonyKnowledge.includes('sleeper') ? 'THE SLEEPER' : dist < 14 ? 'THE SIGNAL · VERY CLOSE' : 'THE SIGNAL';
+    $('signal-label').textContent = sim.flags.ending === 'silence' ? 'THE SIGNAL · SILENT' : sim.flags.ending === 'answer' ? 'THE SLEEPER · ANSWERING' : sim.colonyKnowledge.includes('sleeper') ? 'THE SLEEPER' : dist < 14 ? 'THE SIGNAL · VERY CLOSE' : 'THE SIGNAL';
+    if (sim.flags.ending === 'silence') dot.style.opacity = '0.12';
     // context
     const ctxEl = $('context');
     const pc = g.player.context;

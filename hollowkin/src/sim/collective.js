@@ -12,6 +12,8 @@ export function updateCollective(sim, dt) {
   const hubs = sim.structures.filter((s) => s.state === 'mature' && STRUCT_DEFS[s.type].hubRange && (s.type === 'heartmound' || s.vitality > 0.02));
   const nodes = [...kin.map((c) => ({ kind: 'c', ref: c, x: c.pos.x, y: c.pos.y, z: c.pos.z, r: LINK_RANGE * (c.unboundUntil > sim.time ? 0 : 1) })),
                  ...hubs.map((s) => ({ kind: 's', ref: s, x: s.x, y: s.y, z: s.z, r: STRUCT_DEFS[s.type].hubRange * (0.5 + 0.5 * s.vitality) }))];
+  // once answered, the Sleeper itself carries the chorus through the deep rock around it
+  if (sim.flags.ending === 'answer') nodes.push({ kind: 's', ref: { type: 'sleeper' }, x: sim.signalStand.x, y: sim.signalStand.y, z: sim.signalStand.z, r: 16 });
   const N = nodes.length;
   const parent = nodes.map((_, i) => i);
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
@@ -34,6 +36,7 @@ export function updateCollective(sim, dt) {
   const degree = new Map();
   for (const [a, b] of links) { degree.set(a.ref, (degree.get(a.ref) || 0) + 1); degree.set(b.ref, (degree.get(b.ref) || 0) + 1); }
   const groups = new Map();
+  for (let i = 0; i < N; i++) if (nodes[i].kind === 's') nodes[i].ref.linked = root >= 0 && find(i) === root;
   for (let i = 0; i < N; i++) {
     if (nodes[i].kind !== 'c') continue;
     const c = nodes[i].ref;

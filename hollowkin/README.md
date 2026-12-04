@@ -35,7 +35,7 @@ Source lives in `src/`. `index.html` is generated, so don't edit it by hand.
 | Perf overlay | F3 | | Settings |
 
 In the colony view, left-click uses the selected tool. Orbit with right-drag or middle-drag, zoom
-with the wheel, pan with WASD, and resize marks with `[` `]`. On a controller the screen centre is
+with the wheel (pinch on touch), pan with WASD (two-finger drag on touch), and resize marks with `[` `]`. On a controller the screen centre is
 the cursor and A applies the tool.
 
 Design and architecture are in [`docs/DESIGN.md`](docs/DESIGN.md).
