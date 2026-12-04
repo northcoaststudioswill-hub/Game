@@ -8,6 +8,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.26.1 — the skill stick sees a quick flick
+
+The skill stick did nothing on a real phone because the game read the right stick once per frame
+and zeroed it the moment the thumb lifted. A quick flick can land, move and lift between two frames,
+and more easily when the phone runs below 60 fps, so the game never saw it. The buttons already had a
+latch for this; the stick didn't. Now every change of the right stick's position (middle, a side, up,
+down, and how far) is recorded, and the following frames play it back one step each, the lift
+included. Rig check: a snap delivered entirely inside one frame did nothing before and shoots now;
+fast slap, wrist, toe drag and check the same.
+
 ## v0.26.0 — phone controls like NHL: two sticks, no DEKE button
 
 On a phone everything is on the sticks now, the way NHL plays on a pad. The DEKE button is gone
