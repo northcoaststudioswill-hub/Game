@@ -342,7 +342,8 @@ export class Player {
       // fakie: if rolling backwards fast, flip heading (switch stance)
       if (along < -2 && wl < 0.2) { this.yaw = wrapAngle(this.yaw + Math.PI); }
       // manual
-      if (this.state === 'ground' && inp.take('manual', 0.12)) this.startManual();
+      if (this.state === 'manual' && this.manualT > 0.3 && inp.take('manual', 0.12)) { this.endManual(); this.g.audio.land?.(0.3); }
+      else if (this.state === 'ground' && inp.take('manual', 0.12)) this.startManual();
       if (this.state === 'manual') this.updateManual(dt);
       // ollie
       if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
@@ -425,13 +426,13 @@ export class Player {
   // ---------------------------------------------------------------- manual
   startManual() {
     if (this.mode !== 'board') return;
-    this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0;
+    this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0; this.manualT = 0;
     this.manualNose = this.input.move.y < -0.5;
     this.combo.add(this.manualNose ? 'Nose Manual' : 'Manual', 100);
     this.g.audio.trick();
   }
   updateManual(dt) {
-    const m = this.input.move;
+    const m = this.input.move; this.manualT += dt;
     const t = this.combo.counts[this.manualNose ? 'Nose Manual' : 'Manual'] || 1;
     this.balVel += (this.balance * 1.6 + (Math.random() - 0.5) * 1.2 * (0.6 + t * 0.25)) * dt;
     this.balVel -= m.y * 3.4 * dt; // vertical meter: stick up raises the needle

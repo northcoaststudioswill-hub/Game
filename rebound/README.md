@@ -26,7 +26,7 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Flip trick · spin attack · switch grind | X | TRICK |
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | Y | GRAB |
 | Grind · wallride · slide · ground pound · rubber dive | B | GRIND |
-| Manual (stick forward = nose manual) | LT | MANUAL |
+| Manual (stick forward = nose manual; press again to step off) | LT | MANUAL |
 | Sprint · push | RT | PUSH |
 | Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
 | Hop off (on foot) · cycle forms | D-pad ↓ · LB/RB | F |
@@ -242,6 +242,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
+| `bots/combo-goals.txt` | Board lines down the dry canal: 3, 5 and 7 jumps, each with a different flip (stick direction), a mid-air shapeshift and a manual or nose manual linking to the next, then a press of LT to step off and bank. | 3 jumps bank about 16k, 5 jumps about 33k, 7 jumps about 44k, so the 2.5k / 10k / 25k City Goals are all reachable with taught moves and there's no runaway. Found a trap: the only ways out of a manual were jumping, stopping or bailing, so a long combo couldn't be banked on purpose. Pressing manual again now steps off cleanly. |
 | `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind (pipes spanning an alley are approached along their line) | 74 / 74 (was 53, then 66). Rail choice now weighs heading and stick, not just distance. Seven catches are of a different rail lying across the approach line first (fence before the canal lip, funbox rail before its ledge), which the bot accepts as fair. |
 | `bots/roof-pipes.txt` | Roof-to-roof steam pipe lines | 4 / 4 |
 | `bots/vert-air.txt` | Canal quarter at 10, 16 and 24 m/s | Vert air lands back in the canal (it used to drift out onto the street) |

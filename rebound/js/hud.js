@@ -110,7 +110,7 @@ export class HUD {
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
-      `${glyph('manual')} manual — keeps a combo alive between tricks`,
+      `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [

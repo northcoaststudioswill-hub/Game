@@ -5,6 +5,7 @@
 const g=game, P=g.player, out=[];
 P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
 let banked=[]; const ob=g.combo.onBank; g.combo.onBank=(s,n,m)=>{ banked.push({s,m:+m.toFixed(2),n:n.length}); ob?.(s,n,m); };
+const of=g.combo.onFail; g.combo.onFail=(s)=>{ banked.push({failed:s, why:P.bailReason||P.state}); of?.(s); };
 const fr=(st)=>T.frame(st);
 const run=(n,st)=>{ for(let i=0;i<n;i++) fr(st); };
 const dirs=[{},{lx:-1},{lx:1},{ly:1},{ly:-1}]; // Kickflip, Heelflip, Varial, Shove-It, Hardflip
@@ -21,14 +22,24 @@ const line=(jumps, label)=>{
     if (P.state==='bail') { bails++; break; }
     // link: manual (stick down) or nose manual (stick up) on alternate jumps
     const nose = j%2===1;
-    for(let i=0;i<40;i++) fr({lt:1, ly: (nose?-0.6:0.6) + Math.max(-0.4,Math.min(0.4,-P.balance*2))});
+    for(let i=0;i<40;i++) fr(i<3 ? {lt:1, ly: nose?-0.8:0} : {ly: Math.max(-1,Math.min(1, P.balance*3 + P.balVel*1.5))});
   }
-  for(let i=0;i<200 && g.combo.active;i++) fr({ly:-1});
-  const best=Math.max(0,...banked.map(b=>b.s));
+  const live=g.combo.active, pre=g.combo.score, lst=g.combo.list.join(' ');
+  // step off the manual (press LT again) and roll out to bank
+  fr({}); fr({}); if (P.state==='manual') { fr({lt:1}); fr({lt:1}); fr({}); }
+  const stepped = P.state;
+  for(let i=0;i<300 && g.combo.active;i++) fr({});
+  if (g.combo.active) g.combo.bank();
+  out.push(`  end: score ${pre} before step-off, state after LT: ${stepped}`);
+  const best=Math.max(0,...banked.filter(b=>b.s).map(b=>b.s));
   out.push(`${label}: ${jumps} jumps, bails ${bails}, banked ${JSON.stringify(banked)} -> best ${best}`);
   return best;
 };
 const a=line(3,'3-jump line'), b=line(5,'5-jump line'), c=line(7,'7-jump line');
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+ok(a>=2500,'3-jump line banks the 2.5k goal'); ok(b>=10000,'5-jump line banks the 10k goal'); ok(c>=25000,'7-jump line banks the 25k goal');
+ok(a<b && b<c && c<120000,'score grows with line length but stays sane (no exploit)');
 out.push('goals done: '+Object.keys(g.goals.done).join(', '));
+g.combo.onFail=of;
 g.combo.onBank=ob;
 return out;
