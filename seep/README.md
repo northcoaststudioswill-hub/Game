@@ -464,3 +464,16 @@ The hero wakes at 7:02 and tells the other one the dream before the first mornin
 - `TALK.movie` is the script. It plays once per save (flag `movie`) from `AREAS.home.onEnter`, in the real world map, with the party parked out of sight.
 - START or P skips it. Everything it spawns is tagged `mv` and removed when it ends or is skipped.
 - `window.__movie()` replays it from the console.
+
+## 31_coop.js: the couch, properly
+
+Co-op used to be one camera on player 1 with everyone else leashed to it, and only player 1 could talk, open doors or trip anything. Now:
+
+- **Own bodies.** Each seat walks one party member (`CH[seat]`). LB/RB swap to a party member nobody else is walking. Spare members follow the player they are dealt to.
+- **Split screen.** One shared picture while players are within about 200 paces; past that it splits (two halves, three columns or four quarters) and rejoins when they meet. Each view has its own camera, zoom and isometric/third-person choice (third person always splits).
+- **Own interactions.** Any player can talk, use things, walk through doors and trip encounters. Whoever starts a talk holds it (`CTRL`): their buttons advance it and make the choices, and a tag says who is talking.
+- **Talks belong to whoever starts them.** A talk a player starts plays in that player's part of the screen (`COOPTALK`, `coopDlgDraw`) while the others keep walking in theirs (`coopRoam`). Story scenes that fire on their own are full-screen for everyone, and any player can advance them.
+- **Fights.** Each party member is played by whoever walks them; spares are dealt round the table (`seatFor`).
+- **Drop in, drop out.** A controller that is not seated can hold START to join mid-game. Any player but the host can hold VIEW to leave.
+
+Rendering: `coopDraw` draws the scene once per view with a scissored viewport; `coopHUD` projects markers and prompts into each view's rectangle (`PV`).

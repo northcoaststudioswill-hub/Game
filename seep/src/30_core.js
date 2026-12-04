@@ -9,7 +9,8 @@ function profLoad(){if(PROFILES)return PROFILES;let p=null;try{p=JSON.parse(loca
 function profSave(){try{localStorage.setItem(PROF_KEY,JSON.stringify(PROFILES))}catch(e){STORE_OK=false}}
 /* seats: who is on the couch. SEATS[0] hosts the story. */
 let SEATS=[];
-function seatIn(i){const s=SEATS[i]||SEATS[0];return s?IN[s.dev]:NOIN}
+function seatIn(i){if(i===0&&!CB&&MODE==='dialog'&&SEATS.length>1&&COOPTALK<0){const h=IN[(SEATS[CTRL]||SEATS[0]).dev];if(h.ap)return h;for(const q of SEATS)if(IN[q.dev].ap){const m=Object.assign({},h);m.ap=true;m.a=true;return m}return h}
+ const s=SEATS[i===0&&!CB?CTRL:i]||SEATS[0];return s?IN[s.dev]:NOIN}
 function stat(k,n,seat){const s=SEATS[seat||0];if(!s)return;const q=profLoad()[s.prof].stats;q[k]=(q[k]||0)+(n||1)}
 
 /* ---------- the run ---------- */
@@ -126,7 +127,7 @@ function quickWheel(){const sub=k=>()=>{openPause();PAUSE={k,sel:0,p:0,from:'exp
   {n:'OPTIONS',col:'#8a78c0',d:'Camera, text, difficulty, touch buttons, sound.',go:sub('opt')},{n:'CONTROLS',col:'#555c66',d:'Every button, on one page.',go:sub('ctl')}]}
 function quickHeal(){if((G.bag.pate||0)<1){toast('NO PATE LEFT.',1.2);SFX.no();return}const t=G.party.map(p=>[p,G.roster[p].hp/heroStats(p).mhp]).sort((a,b)=>a[1]-b[1])[0];if(t[1]>=1){toast('NOBODY IS HURT.',1.2);SFX.no();return}
  G.bag.pate--;G.roster[t[0]].hp=Math.min(heroStats(t[0]).mhp,G.roster[t[0]].hp+ITEMS.pate.heal);toast(HEROES[t[0]].n+' FEELS BETTER.',1.4);SFX.heal()}
-function exploreUpdate(dt){const inp0=seatIn(0);
+function exploreUpdate(dt){coopJoin(dt);if(SEATS.length>1&&PA.length>1){coopExplore(dt);return}CTRL=0;SPLIT=false;const inp0=seatIn(0);
  if(WHEEL){wheelUpdate(dt);for(const a of PA)animActor(a,dt);return}
  if(inp0.backp||inp0.r3p)camToggle();
  if(inp0.startp){openPause();return}

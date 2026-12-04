@@ -177,7 +177,7 @@ function drawRibbons(){if(!RN.rib.length)return;if(!ribBuf)ribBuf=gl.createBuffe
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=null;
  mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uA,1);if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.uniform3f(U.uFogC,0,0,0);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,RN.rib.length/11);gl.enable(gl.CULL_FACE)}
-function frameBegin(){RN.rib=[];gl.viewport(0,0,cv.width,cv.height);gl.clearColor(RN.fogC[0],RN.fogC[1],RN.fogC[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function frameBegin(){RN.rib=[];if(RN.vr){const q=RN.vr;gl.enable(gl.SCISSOR_TEST);gl.viewport(q[0],q[1],q[2],q[3]);gl.scissor(q[0],q[1],q[2],q[3])}else gl.viewport(0,0,cv.width,cv.height);gl.clearColor(RN.fogC[0],RN.fogC[1],RN.fogC[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(prog);gl.uniformMatrix4fv(U.uVP,false,RN.vp);gl.uniform3fv(U.uL,lightDir);gl.uniform3fv(U.uAmb,ambCol);gl.uniform3fv(U.uLc,lightCol);
  gl.uniform3fv(U.uFogC,RN.fogC);gl.uniform2f(U.uFog,RN.fog[0],RN.fog[1]);gl.disable(gl.BLEND);gl.depthMask(true);RN.tq.length=0;mId();RN.stack.length=0;curMesh=null}
 let curMesh=null;
@@ -207,7 +207,8 @@ function sprite(x,y,z,s,c,a,glow,sy){const r=RN.right,u=RN.up,f=RN.fwd,h=sy||s;
  RN.tq.push({mesh:MESH.quad,M:new Float32Array(_bb),o:{c:c,a:a===undefined?1:a,unlit:true,glow:!!glow,nocull:true,tex:TEXGLOW}})}
 /* world -> HUD (virtual) coordinates */
 function project(x,y,z){const m=RN.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=0.01)return null;
- return{x:((m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*VW,y:(1-((m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5))*VH,w}}
+ const nx=(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,ny=1-((m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5);if(typeof PV!=='undefined'&&PV)return{x:PV.x+nx*PV.w,y:PV.y+ny*PV.h,w};
+ return{x:nx*VW,y:ny*VH,w}}
 
 /* ---------- layout: 3D canvas at cartridge resolution, HUD crisp on top ---------- */
 let VW=400,VH=300,hudS=1,portrait=false,HL=0,HR=0,HT=0;
@@ -770,7 +771,8 @@ function profLoad(){if(PROFILES)return PROFILES;let p=null;try{p=JSON.parse(loca
 function profSave(){try{localStorage.setItem(PROF_KEY,JSON.stringify(PROFILES))}catch(e){STORE_OK=false}}
 /* seats: who is on the couch. SEATS[0] hosts the story. */
 let SEATS=[];
-function seatIn(i){const s=SEATS[i]||SEATS[0];return s?IN[s.dev]:NOIN}
+function seatIn(i){if(i===0&&!CB&&MODE==='dialog'&&SEATS.length>1&&COOPTALK<0){const h=IN[(SEATS[CTRL]||SEATS[0]).dev];if(h.ap)return h;for(const q of SEATS)if(IN[q.dev].ap){const m=Object.assign({},h);m.ap=true;m.a=true;return m}return h}
+ const s=SEATS[i===0&&!CB?CTRL:i]||SEATS[0];return s?IN[s.dev]:NOIN}
 function stat(k,n,seat){const s=SEATS[seat||0];if(!s)return;const q=profLoad()[s.prof].stats;q[k]=(q[k]||0)+(n||1)}
 
 /* ---------- the run ---------- */
@@ -887,7 +889,7 @@ function quickWheel(){const sub=k=>()=>{openPause();PAUSE={k,sel:0,p:0,from:'exp
   {n:'OPTIONS',col:'#8a78c0',d:'Camera, text, difficulty, touch buttons, sound.',go:sub('opt')},{n:'CONTROLS',col:'#555c66',d:'Every button, on one page.',go:sub('ctl')}]}
 function quickHeal(){if((G.bag.pate||0)<1){toast('NO PATE LEFT.',1.2);SFX.no();return}const t=G.party.map(p=>[p,G.roster[p].hp/heroStats(p).mhp]).sort((a,b)=>a[1]-b[1])[0];if(t[1]>=1){toast('NOBODY IS HURT.',1.2);SFX.no();return}
  G.bag.pate--;G.roster[t[0]].hp=Math.min(heroStats(t[0]).mhp,G.roster[t[0]].hp+ITEMS.pate.heal);toast(HEROES[t[0]].n+' FEELS BETTER.',1.4);SFX.heal()}
-function exploreUpdate(dt){const inp0=seatIn(0);
+function exploreUpdate(dt){coopJoin(dt);if(SEATS.length>1&&PA.length>1){coopExplore(dt);return}CTRL=0;SPLIT=false;const inp0=seatIn(0);
  if(WHEEL){wheelUpdate(dt);for(const a of PA)animActor(a,dt);return}
  if(inp0.backp||inp0.r3p)camToggle();
  if(inp0.startp){openPause();return}
@@ -955,6 +957,102 @@ function dlgDraw(){const D=DLG,w=Math.min(VW-24,430,Math.max(236,VW-HL-HR-6)),x=
  if(D.line.w.n){const nw=tw(D.line.w.n,2)+14;panel(x+8,y-9,nw,14,D.line.w.c||'#3a3350');text(D.line.w.n,x+15,y-7,2,'#fff')}
  L.forEach((l,i)=>text(l,x+11,y+11+i*ll,fs,D.line.w.n?'#f8f0d8':'#c8c0e0'));
  if(D.ch>=D.line.t.length&&((performance.now()/400)|0)%2)text('▼',x+w-16,y+hgt-13,1,'#ffd94d')}
+
+/* ---------- the couch: everyone has their own body, their own interactions, and, when they wander apart, their own half of the screen ----------
+   CH[s] is the party member seat s is walking. CTRL is the seat that started the current talk, wheel or menu.
+   While the keepers are close the picture is one shared view; past a couple of hundred paces it splits, and it joins again when they meet. */
+let CTRL=0,SPLIT=false,PV=null,coopArea=null,COOPTALK=-1,RAWCAM=false;const CH=[0,1,2,3],VIEWS=[],NEARS=[],HOLD={};
+const CK=['style','yaw','zoom','tx','ty','tz','ex','ey','ez','fov'];
+function camLoad(v){if(v)for(const k of CK)CAM[k]=v[k]}
+function camSave(v){for(const k of CK)v[k]=CAM[k];return v}
+function coopN(){return Math.min(SEATS.length,PA.length)}
+function chFix(){const n=coopN(),used=new Set();for(let s=0;s<n;s++){let c=CH[s];if(c===undefined||c>=PA.length||used.has(c)){c=0;while(used.has(c))c++}CH[s]=c;used.add(c)}}
+/* who plays party member i: whoever is walking them, else they are dealt round the table */
+function seatFor(i){const n=coopN();if(n<2)return 0;for(let s=0;s<n;s++)if(CH[s]===i)return s;return i%n}
+function seatBody(s){return PA[CH[s]]}
+function viewRects(n){return n===2?[[0,0,.5,1],[.5,0,.5,1]]:n===3?[[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,1]]:[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]}
+function splitOn(){return SPLIT&&MODE==='explore'&&coopN()>1&&VIEWS.length>=coopN()}
+/* an unseated controller can sit down at any time: tap START to be told how, hold it to join */
+function coopJoin(dt){if(MODE!=='explore'||SEATS.length>=4||!SEATS.length)return;
+ for(const d of DEVICES){if(d==='touch'||SEATS.some(s=>s.dev===d))continue;const i=IN[d];
+  if(i.start){HOLD[d]=(HOLD[d]||0)+dt;if(HOLD[d]>.7){HOLD[d]=-9;const used=SEATS.map(s=>s.prof),prof=[0,1,2,3].find(p=>!used.includes(p));SEATS.push({dev:d,prof:prof===undefined?0:prof});chFix();
+    const b=seatBody(SEATS.length-1);toast('P'+SEATS.length+' JOINED'+(b&&SEATS.length<=PA.length?' AS '+b.name:'. NOBODY FREE TO WALK YET.'),2.4);SFX.win()}}
+  else{if(HOLD[d]>0&&HOLD[d]<.7)toast('HOLD START TO JOIN AS P'+(SEATS.length+1),1.8);HOLD[d]=0}}}
+function nearFor(L){let N=null,best=1e9;
+ for(const n of NPCS){if(!n.talk)continue;const d=dist(n,L)-(n.r||6);if(d<20&&d<best){best=d;N={label:'TALK',name:n.name,x:n.x,z:n.z,h:24*(n.sc||1),go:()=>runTalk(n.talk,n)}}}
+ for(const t of AREA.things||[]){if(t.if&&!t.if())continue;const d=Math.hypot(t.x-L.x,t.z-L.z)-(t.r||0);if(d<16&&d<best){best=d;N={label:t.label,name:t.name,x:t.x,z:t.z,h:t.h||14,go:t.go}}}
+ return N}
+function coopTake(s){CTRL=s;LEAD=CH[s];if(SPLIT)camLoad(VIEWS[s])}
+function coopExplore(dt){chFix();const n=coopN();
+ if(WHEEL){wheelUpdate(dt);for(const a of PA)animActor(a,dt);return}
+ CTRL=0;LEAD=CH[0];COOPTALK=-1;
+ if(coopArea!==AREA){coopArea=AREA;SPLIT=false;VIEWS.length=0}
+ for(let s=0;s<SEATS.length;s++)if(!VIEWS[s])VIEWS[s]=camSave({});
+ /* menus, wheel, view, swapping bodies, leaving */
+ for(let s=0;s<SEATS.length;s++){const i=IN[SEATS[s].dev],key='leave'+s;
+  if(i.startp){CTRL=s;openPause();return}
+  if(s>0){if(i.back){HOLD[key]=(HOLD[key]||0)+dt;if(HOLD[key]>1){HOLD[key]=0;SEATS.splice(s,1);VIEWS.splice(s,1);CH.splice(s,1);CH.push(3);SPLIT=false;camLoad(VIEWS[0]);toast('P'+(s+1)+' LEFT THE COUCH',2);SFX.no();return}}else HOLD[key]=0}
+  if(s>=n)continue;
+  if(i.backp||i.r3p){const v=VIEWS[s];v.style=v.style==='iso'?'tp':'iso';if(!SPLIT)CAM.style='iso';toast('P'+(s+1)+': '+(v.style==='iso'?'ISOMETRIC VIEW':'THIRD PERSON VIEW'),1.4);SFX.sel()}
+  if(i.ltp){coopTake(s);wheelOpen(quickWheel().filter(w=>w.n!=='CAMERA'),'lt',0,'QUICK WHEEL');return}
+  if(i.dup)quickHeal();if(i.ddp){CTRL=s;openPause();PAUSE={k:'journal',from:'explore'};return}
+  const step=i.rbp||i.drp?1:i.lbp||i.dlp?-1:0;if(step&&PA.length>n){let c=CH[s];for(let k=0;k<PA.length;k++){c=(c+step+PA.length)%PA.length;if(!CH.slice(0,n).some((x,j)=>j!==s&&x===c))break}
+   if(c!==CH[s]){CH[s]=c;SFX.sel();burst(PA[c].x,16,PA[c].z,SEATCOL[s],8,30,4)}}}
+ LEAD=CH[0];
+ /* one picture or several */
+ let far=0;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)far=Math.max(far,dist(seatBody(a),seatBody(b)));
+ const allIso=VIEWS.slice(0,n).every(v=>v.style==='iso'),want=!allIso||far>(SPLIT?150:205);
+ if(want&&!SPLIT){for(let s=0;s<n;s++){const st=VIEWS[s].style;camSave(VIEWS[s]);VIEWS[s].style=st}SFX.sel()}
+ if(!want&&SPLIT){camLoad(VIEWS[0]);CAM.style='iso';SFX.sel()}
+ SPLIT=want;
+ /* walking, each by their own camera */
+ const driven=new Set();let cx=0,cz=0;
+ for(let s=0;s<n;s++){const a=seatBody(s),i=IN[SEATS[s].dev];driven.add(CH[s]);if(SPLIT)camLoad(VIEWS[s]);const d=stickDir(i);
+  if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
+  cx+=a.x/n;cz+=a.z/n;if(SPLIT){camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}}
+ if(!SPLIT){let ci=NOIN;for(let s=0;s<n;s++){const i=IN[SEATS[s].dev];if(Math.abs(i.rx)+Math.abs(i.ry)>.2||i.l3p){ci=i;break}}camUpdate(dt,{x:cx,z:cz},ci)}
+ /* everyone else walks behind whoever they belong to */
+ const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i),prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
+  if(dd>120){a.x=prev.x-8;a.z=prev.z+8}else if(dd>17){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
+ for(const a of PA)animActor(a,dt);
+ for(const q of NPCS){animActor(q,dt);if(q.still)continue;let b=null,bd=46;for(let s=0;s<n;s++){const d=dist(q,seatBody(s));if(d<bd){bd=d;b=seatBody(s)}}if(b)turnTo(q,angTo(q,b),dt*4)}
+ /* using, doors and tripwires: anybody can */
+ for(let s=0;s<n;s++)NEARS[s]=nearFor(seatBody(s));NEARS.length=n;NEAR=NEARS[0];
+ for(let s=0;s<n;s++){const L=seatBody(s),i=IN[SEATS[s].dev];
+  if(NEARS[s]&&i.ap){if(!SPLIT)for(let k=0;k<n;k++){const st=VIEWS[k].style;camSave(VIEWS[k]);VIEWS[k].style=st}coopTake(s);NEAR=NEARS[s];SFX.ok();COOPTALK=s;NEARS[s].go();return}
+  for(const x of AREA.exits||[]){if(Math.abs(L.x-x.x)<x.w/2&&Math.abs(L.z-x.z)<x.d/2){if(x.if&&!x.if()){if(!x._t||G.t-x._t>3){x._t=G.t;toast(x.no||'NOT YET.')}}else{coopTake(s);SFX.step();enterArea(x.to,x.tx,x.tz);saveRun();return}}}
+  for(const t of AREA.trigs||[]){if(t.once&&F(t.once))continue;if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)<t.r){if(t.once)setF(t.once);coopTake(s);t.go();return}}}
+ if(SPLIT)camLoad(VIEWS[0])}
+/* a talk one player started belongs to that player: it plays in their part of the screen and everybody else carries on */
+function coopListen(){return MODE==='dialog'&&COOPTALK>=0&&COOPTALK<coopN()&&coopN()>1&&DLG&&!CB&&VIEWS.length>=coopN()}
+function coopRoam(dt){if(!coopListen())return;const n=coopN(),keep=camSave({}),driven=new Set();RAWCAM=true;for(let s=0;s<n;s++)driven.add(CH[s]);
+ for(let s=0;s<n;s++){if(s===COOPTALK)continue;const a=seatBody(s),i=IN[SEATS[s].dev];camLoad(VIEWS[s]);const d=stickDir(i);
+  if(i.backp||i.r3p){CAM.style=CAM.style==='iso'?'tp':'iso';SFX.sel()}
+  if(d){const sp=82*d.m*dt;a.x+=d.x/Math.max(d.m,.01)*sp;a.z+=d.z/Math.max(d.m,.01)*sp;pushOut(a,a.r);turnTo(a,Math.atan2(d.x,d.z),dt*14);a.moving=true}
+  camUpdate(dt,{x:a.x,z:a.z},i);camSave(VIEWS[s])}
+ const tail={};for(let i=0;i<PA.length;i++){if(driven.has(i))continue;const a=PA[i],s=seatFor(i);if(s===COOPTALK)continue;const prev=tail[s]||seatBody(s),dd=dist(a,prev);tail[s]=a;
+  if(dd>17&&dd<=120){toward(a,prev.x,prev.z,Math.min(dd-16,(dd>40?110:76)*dt));pushOut(a,a.r);turnTo(a,angTo(a,prev),dt*10);a.moving=true}}
+ RAWCAM=false;camLoad(keep)}
+/* the talk's own words, squeezed into the talker's picture */
+function coopDlgDraw(){const n=coopN(),R=viewRects(n),q=R[COOPTALK],W=VW,H=VH;
+ hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{dlgDraw()}finally{VW=W;VH=H;hx.restore()}
+ for(let s=0;s<n;s++){if(s===COOPTALK)continue;const v=R[s],b=seatBody(s),lab='P'+(s+1)+' '+b.name,w=tw(lab,1)+10,lx=(v[0]+v[2])*W-w-4,ly=(v[1]+v[3])*H-13;r(SEATCOL[s],lx,ly,w,10);ctext(lab,ly+1.5,1,'#fff',null,lx+w/2)}
+ if(n===3){r('#07050e',W/3-1,0,2,H);r('#07050e',W*2/3-1,0,2,H)}else r('#07050e',W/2-1,0,2,H);if(n===4)r('#07050e',0,H/2-1,W,2)}
+/* the 3D picture: once, or once per player */
+function coopDraw(scene){const listen=coopListen();if(!splitOn()&&!listen){scene();frameEnd();return}
+ const n=coopN(),R=viewRects(n),asp=RN.asp,keep=camSave({});
+ for(let s=0;s<n;s++){const q=R[s],v=VIEWS[s];camLoad(listen&&s===COOPTALK?keep:v);
+  RN.vr=[Math.round(q[0]*cv.width),Math.round((1-q[1]-q[3])*cv.height),Math.round(q[2]*cv.width),Math.round(q[3]*cv.height)];RN.asp=asp*q[2]/q[3];
+  scene();frameEnd();v.vp=v.vp||new Float32Array(16);v.vp.set(RN.vp)}
+ RN.vr=null;RN.asp=asp;gl.disable(gl.SCISSOR_TEST);camLoad(listen?keep:VIEWS[0])}
+/* the HUD that belongs to one picture */
+function coopHUD(viewHUD){const n=coopN(),R=viewRects(n);
+ for(let s=0;s<n;s++){const q=R[s],v=VIEWS[s];if(!v.vp)continue;PV={x:q[0]*VW,y:q[1]*VH,w:q[2]*VW,h:q[3]*VH};RN.vp.set(v.vp);camLoad(v);
+  hx.save();hx.beginPath();hx.rect(PV.x,PV.y,PV.w,PV.h);hx.clip();viewHUD(s);
+  const b=seatBody(s),lab='P'+(s+1)+' '+b.name,w=tw(lab,1)+10,ly=PV.y+PV.h-13,lx=PV.x+PV.w-w-4;r(SEATCOL[s],lx,ly,w,10);ctext(lab,ly+1.5,1,'#fff',null,lx+w/2);hx.restore()}
+ PV=null;RN.vp.set(VIEWS[0].vp);camLoad(VIEWS[0]);
+ /* the seams */
+ if(n===3){r('#07050e',VW/3-1,0,2,VH);r('#07050e',VW*2/3-1,0,2,VH)}else r('#07050e',VW/2-1,0,2,VH);if(n===4)r('#07050e',0,VH/2-1,VW,2)}
 
 /* =====================================================================
    THE SEEP: the wheel. Hold a trigger, point the left stick, let go.
@@ -1155,7 +1253,7 @@ function startAim(u,m){const C=CB,side=sideOf(u),pool=CB.units.filter(x=>!x.gone
  C.aim=a;C.phase='aim';SFX.sel()}
 function moveWheel(u){const C=CB;return acts(u).map((m,i)=>{const why=usable(u,m),out=outcome(u,m);return{n:m.n,ic:m.t,col:m.t?TYPES[m.t][1]:'#555c66',dis:why,d:m.d,sub:why?'':m.item?'×'+G.bag[m.item]:out==='bloom'?'BLOOM!':out==='flop'?'FLOP':m.sup?'SUPER':m.k==='b'?'BONUS':'',go:()=>{C.sel=i;startAim(u,m)}}})}
 function lookList(){return CB.units.filter(t=>!t.gone&&!t.dead)}
-function heroUpdate(u,dt){const C=CB,seat=SEATS.length>u.slot?u.slot:0,inp=seatIn(seat),A=acts(u);
+function heroUpdate(u,dt){const C=CB,seat=seatFor(u.slot),inp=seatIn(seat),A=acts(u);
  if(WHEEL){wheelUpdate(dt);return}
  if(inp.backp||inp.r3p)camToggle();if(inp.startp){openPause();return}
  if(C.look){const L=lookList();if(inp.bp||inp.ltp||!L.length){C.look=null;SFX.no();return}let i=Math.max(0,L.indexOf(C.look.u));if(inp.rbp||inp.r||inp.dn){i=(i+1)%L.length;SFX.sel()}if(inp.lbp||inp.l||inp.u){i=(i+L.length-1)%L.length;SFX.sel()}C.look.u=L[i];return}
@@ -1193,7 +1291,7 @@ function combatUpdate(dt){const C=CB;dt*=[1,1.5,2][OPT.bspd]||1;
  if(MODE!=='combat'||!CB)return;
  const u=(C.look&&C.look.u)||C.cur||PA[0],a=C.look?null:C.aim;let fx=u.x,fz=u.z;if(a&&(a.m.sh==='one'||a.m.sh==='circle')&&a.m.rng){fx=(u.x+a.x)/2;fz=(u.z+a.z)/2}
  {const lo=CAM.style==='iso'?34*CAM.zoom:0;fx+=Math.sin(CAM.yaw)*lo;fz+=Math.cos(CAM.yaw)*lo}
- camUpdate(dt,{x:fx,z:fz},u.hero?seatIn(SEATS.length>u.slot?u.slot:0):seatIn(0),false)}
+ camUpdate(dt,{x:fx,z:fz},u.hero?seatIn(seatFor(u.slot)):seatIn(0),false)}
 function endFight(res){const C=CB;C.phase=res;C.q.length=0;C.aim=null;
  if(res==='won'){SFX.win();let xp=0,sh=0;for(const u of C.units)if(u.foe){xp+=u.foe.xp;sh+=u.foe.sh}
   for(const a of PA){const s=G.roster[a.hero];s.hp=Math.max(1,a.hp);s.light=Math.min(a.mlight,a.light+1)}
@@ -1247,7 +1345,7 @@ function combatHUD(time){const C=CB,u=C.cur;
  if(!u||!u.hero||(C.phase!=='move'&&C.phase!=='aim')){if(u&&!u.hero&&alive(u))ctext(u.name+' IS UP',VH-22,2,'#ffc0c0');return}
  /* the active keeper's panel */
  const A=acts(u),m=C.phase==='aim'?C.aim.m:A[C.sel],H=HEROES[u.hero],px=8,T=HL>0,pm=VH-60-(T?2:0),py=T?20:pm;
- panel(px,py,132,54,'#1d1530',H.col);text(u.name,px+6,py+3,3,'#fff');if(SEATS.length>1)rtext('P'+((SEATS.length>u.slot?u.slot:0)+1),px+126,py+4,1,'#ffd94d');
+ panel(px,py,132,54,'#1d1530',H.col);text(u.name,px+6,py+3,3,'#fff');if(SEATS.length>1)rtext('P'+(seatFor(u.slot)+1),px+126,py+4,1,SEATCOL[seatFor(u.slot)]);
  bar(px+6,py+20,120,6,u.hp/u.mhp,'#58d078');text(u.hp+'/'+u.mhp,px+8,py+19,1,'#fff');
  for(let i=0;i<u.mlight;i++){r('#0d0a14',px+6+i*7,py+30,6,6);r(i<u.light?'#ffd94d':'#3a3350',px+7+i*7,py+31,4,4)}
  for(let i=0;i<3;i++){r('#0d0a14',px+104+i*7,py+30,6,6);r(i<u.glow?'#f078c0':'#3a3350',px+105+i*7,py+31,4,4)}if(u.glow>=3)rtext('SUPER!',px+101,py+29,1,'#ffc8e8');
@@ -3014,7 +3112,7 @@ function goTitle(){CB=null;DLG=null;ENDING=null;SEATS=[];G=newRun('will');G.flag
 const HOWTO=[['SEE ONE, SEND ONE','Nothing in this game is rolled. Everyone carries a ROW of sprouts and you can always SEE the one at the front.','Whatever you do next SENDS that sprout. Same type as the move, or a LUCKY: it BLOOMS (half again as strong, plus the move\'s bloom line).','A SLOP sprout FLOPS (half strength, nothing extra) and is gone. Anything else is a clean hit. The number you see while aiming is the number that happens.','X replants the front sprout to the back, once a turn. Three blooms fill your GLOW for a SUPER.'],
  ['A FIGHT','On your turn you get GROUND to walk (left stick), one ACTION, one BONUS, and LIGHT for the bigger moves.','LB/RB pick a move, or hold RT for the MOVE WHEEL. A aims it: single targets, circles, lines and cones. A again sends it. B backs out. Y ends the turn. LT lets you LOOK at anything.','Things stay on the ground: FIRE burns, WATER soaks (soaked things take half again from ZIP), SLOP stuffs slop sprouts into your row, GARDEN heals.','Hit a thing in the back for a quarter more. Shove things into each other. A slop thing at a third of its health can be SHOWN THE LIGHT by Erin.'],
  ['THE STREET','LEFT STICK walks. A talks and uses. RIGHT STICK turns and zooms the camera. VIEW or R3 swaps ISOMETRIC and THIRD PERSON, any time.','LB/RB change who leads. LT opens the QUICK WHEEL. Hold RT to see every name. START is the pause menu: PARTY, BAG, JOURNAL, MAP, OPTIONS.','In talk, some choices ask you to SEND sprouts. You see the price first. Sent sprouts are out of your rows until you REST at the Great Lantern.','Resting heals everyone. The gold marker is always the next step of the story.'],
- ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Player 2 walks and fights as the other keeper (Will or Erin). Players 3 and 4 take the next party members. In a fight, each of you takes your own turn.','Progress is saved in this browser, in the host\'s account, at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.']];
+ ['THE COUCH','Up to four can play. Each presses A to join, picks account 1 to 4, and readies up. The first to join hosts the story.','Everyone walks their own party member, talks to who they like and starts what they like. Wander apart and the screen SPLITS; meet up and it joins. LB/RB swap to a free party member. VIEW changes your own camera.','A talk belongs to whoever started it: it plays on their part of the screen and the rest of you carry on. Story scenes are for everyone. In a fight each of you plays your own people. A new controller can HOLD START to join at any time; hold VIEW to leave.','Progress is saved in this browser, in the host\'s account, at every door, fight and rest.','On a phone the whole pad is on the glass: drag the picture to turn the camera, pinch to zoom. Keyboard keys are on the CONTROLS page.']];
 function titleUpdate(dt){const S=SCR;S.t+=dt;const d=anyDev('ap')||anyDev('startp'),inp=d?IN[d]:null;let any=NOIN;for(const k of DEVICES){const s=IN[k];if(s.u||s.dn||s.l||s.r||s.ap||s.bp)any=s}
  CAM.yaw+=dt*.07;CAM.zoom=1.05;camUpdate(dt,{x:0,z:84},null);for(const a of PA.concat(NPCS))animActor(a,dt);
  if(S.k==='title'){if(S.t>.4&&d){SFX.ok();SCR={k:'menu',sel:0,t:0}}return}
@@ -3115,15 +3213,18 @@ function pauseDraw(){const S=PAUSE;r('rgba(7,5,14,.78)',0,0,VW,VH);
 function exploreHUD(){const c=curStep();
  if(c){const L=wrapPx(pickLine(c.s.t),Math.min(250,VW*.5),1);r('rgba(7,5,14,.6)',6,6,Math.min(258,VW*.5+8),13+L.length*9);text(c.q.n,10,8,1,'#ffd94d');L.forEach((l,i)=>text(l,10,18+i*9,1,'#f8f0d8',null))}
  rtext(G.shek+' ₪',VW-8-HT,8,2,'#f0c95a');const T=HL>0;
- PA.forEach((a,i)=>{const s=G.roster[a.hero],st=heroStats(a.hero),y=T?50+i*15:VH-14-(PA.length-1-i)*15;r('rgba(7,5,14,.6)',6,y-2,96,13);r(HEROES[a.hero].col,6,y-2,3,13);text((i===LEAD?'▶ ':'')+a.name,12,y-1,1,i===LEAD?'#fff':'#c8c0e0',null);bar(60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let k=0;k<st.mlight;k++)r(k<s.light?'#ffd94d':'#3a3350',60+k*5,y,4,3)});
- for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q&&!(q.x<150&&q.y>VH-78)&&!(q.x<215&&q.y<34)&&!(q.x>VW-70&&q.y<26))ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
- const mk=markerPos();if(mk){const q=project(mk.x,30+Math.sin(TIME*3)*3,mk.z);if(q&&q.x>0&&q.x<VW&&q.y>0&&q.y<VH){ctext('▼',q.y,3,'#ffd94d',undefined,q.x)}else if(q||true){const L=PA[LEAD],a=Math.atan2(mk.x-L.x,mk.z-L.z)-CAM.yaw,ex=VW/2+Math.sin(a)*(VW/2-26),ey=VH/2-Math.cos(a)*(VH/2-40);ctext('◆',clamp(ey,30,VH-40),3,'#ffd94d',undefined,clamp(ex,16,VW-16))}}
- if(NEAR){const q=project(NEAR.x,NEAR.h+10,NEAR.z);if(q){const w=tw(NEAR.label,2)+18;let x=clamp(q.x-w/2,4,VW-w-4);if(NEAR.name)ctext(NEAR.name,q.y-12,1,'#fff',undefined,x+w/2);r('rgba(7,5,14,.75)',x-3,q.y-2,w+6,13);const gw=glyph('a',x,q.y);text(NEAR.label,x+gw,q.y-.5,2,'#fff')}}
- const tags=OPT.hl||seatIn(0).rt;if(tags&&!NEAR||seatIn(0).rt){const L=PA[LEAD],lim=seatIn(0).rt?260:70;for(const n of NPCS){if(!n.talk||dist(n,L)>lim||(NEAR&&NEAR.x===n.x&&NEAR.z===n.z))continue;const q=project(n.x,26*(n.sc||1)+6,n.z);if(q)ctext(n.name,q.y,1,'#fff',undefined,q.x)}
-  for(const t of AREA.things||[]){if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)>lim||(NEAR&&NEAR.x===t.x&&NEAR.z===t.z))continue;const q=project(t.x,(t.h||14)+8,t.z);if(q)ctext(t.name,q.y,1,'#fff6b8',undefined,q.x)}}
+ PA.forEach((a,i)=>{const s=G.roster[a.hero],st=heroStats(a.hero),y=T?50+i*15:VH-14-(PA.length-1-i)*15;r('rgba(7,5,14,.6)',6,y-2,96,13);r(HEROES[a.hero].col,6,y-2,3,13);if(coopN()>1){const st=CH.slice(0,coopN()).indexOf(i);r(st>=0?SEATCOL[st]:SEATCOL[seatFor(i)],6,y-2,3,13);text((st>=0?'P'+(st+1)+' ':'')+a.name,12,y-1,1,st>=0?'#fff':'#c8c0e0',null)}else text((i===LEAD?'▶ ':'')+a.name,12,y-1,1,i===LEAD?'#fff':'#c8c0e0',null);bar(60,y+6,38,3,s.hp/st.mhp,'#58d078');for(let k=0;k<st.mlight;k++)r(k<s.light?'#ffd94d':'#3a3350',60+k*5,y,4,3)});
+ if(splitOn())coopHUD(exploreHUDView);else exploreHUDView(-1);
  if(WHEEL){wheelDraw();return}
  if(SEATS.length<2&&!T)hints([['lt','WHEEL'],['rb','LEADER'],['back','VIEW'],['start','MENU']],VH-12,VW-(LASTDEV==='kb'?190:170))}
-function overlays(dt){if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
+function exploreHUDView(sv){const Lv=sv<0?PA[LEAD]:seatBody(sv),Nv=sv<0?NEAR:NEARS[sv],iv=sv<0?seatIn(0):IN[SEATS[sv].dev],X0=PV?PV.x:0,Y0=PV?PV.y:0,W0=PV?PV.w:VW,H0=PV?PV.h:VH;
+ for(const l of AREA.labels||[]){if(Math.hypot(l[1]-CAM.tx,l[3]-CAM.tz)>240)continue;const q=project(l[1],l[2],l[3]);if(q&&(PV||!(q.x<150&&q.y>VH-78)&&!(q.x<215&&q.y<34)&&!(q.x>VW-70&&q.y<26)))ctext(l[0],q.y,1,'#fff6b8',undefined,q.x)}
+ const mk=markerPos();if(mk){const q=project(mk.x,30+Math.sin(TIME*3)*3,mk.z);if(q&&q.x>X0&&q.x<X0+W0&&q.y>Y0&&q.y<Y0+H0){ctext('▼',q.y,3,'#ffd94d',undefined,q.x)}else if(q||true){const L=Lv,a=Math.atan2(mk.x-L.x,mk.z-L.z)-CAM.yaw,ex=X0+W0/2+Math.sin(a)*(W0/2-26),ey=Y0+H0/2-Math.cos(a)*(H0/2-40);ctext('◆',clamp(ey,Y0+30,Y0+H0-40),3,'#ffd94d',undefined,clamp(ex,X0+16,X0+W0-16))}}
+ if(Nv){const q=project(Nv.x,Nv.h+10,Nv.z);if(q){const w=tw(Nv.label,2)+18;let x=clamp(q.x-w/2,X0+4,X0+W0-w-4);if(Nv.name)ctext(Nv.name,q.y-12,1,'#fff',undefined,x+w/2);r('rgba(7,5,14,.75)',x-3,q.y-2,w+6,13);const gw=glyph('a',x,q.y);text(Nv.label,x+gw,q.y-.5,2,'#fff')}}
+ const tags=OPT.hl||iv.rt;if(tags&&!Nv||iv.rt){const L=Lv,lim=iv.rt?260:70;for(const n of NPCS){if(!n.talk||dist(n,L)>lim||(Nv&&Nv.x===n.x&&Nv.z===n.z))continue;const q=project(n.x,26*(n.sc||1)+6,n.z);if(q)ctext(n.name,q.y,1,'#fff',undefined,q.x)}
+  for(const t of AREA.things||[]){if(t.if&&!t.if())continue;if(Math.hypot(t.x-L.x,t.z-L.z)>lim||(NEAR&&NEAR.x===t.x&&NEAR.z===t.z))continue;const q=project(t.x,(t.h||14)+8,t.z);if(q)ctext(t.name,q.y,1,'#fff6b8',undefined,q.x)}}}
+function overlays(dt){if(SEATS.length>1&&MODE==='dialog'&&DLG&&!CB&&!coopListen()){const l='P'+(CTRL+1)+' IS TALKING',w=tw(l,1)+10;r(SEATCOL[CTRL]||'#444',6,VH-16,w,10);text(l,11,VH-14.5,1,'#fff',null)}
+if(BANNER){BANNER.t-=dt;if(BANNER.t>0&&MODE!=='pause'&&MODE!=='combat'){hx.globalAlpha=Math.min(1,BANNER.t);logoText(BANNER.s,VW/2,52,22);hx.globalAlpha=1}else BANNER=null}
  if(TOAST){TOAST.t-=dt;if(TOAST.t>0){const w=tw(TOAST.s,2)+20,y=MODE==='combat'?(CB&&(CB.phase==='won'||CB.phase==='lost')?VH-40:66):MODE==='pause'?VH-30:MODE==='dialog'?(DLG&&DLG.cine?VH*(portrait?.035:.1)+6:8):36;r('rgba(10,6,16,.86)',VW/2-w/2,y,w,16);ctext(TOAST.s,y+3,2,'#a8f080',null)}else TOAST=null}}
 function endingDraw(dt){const E=ENDING;E.t+=dt;r('rgba(7,5,14,'+Math.min(.9,E.t*.5)+')',0,0,VW,VH);let y=VH-E.t*16;E.L.forEach((l,i)=>{const big=/^[A-Z0-9 .,·]+$/.test(l)&&l.length<34;const L=wrapPx(l,VW-60,big?3:2),h=Math.max(22,L.length*13+9);if(y>-h-20&&y<VH)L.forEach((ll,k)=>ctext(ll,y+k*13,big?3:2,big?'#ffd94d':'#f8f0d8'));y+=h});E.bot=y;
  const done=E.bot<VH*.45;if(done){hints([['a','BACK TO THE TITLE']],VH-14);if(seatIn(0).ap){goTitle()}}else if(seatIn(0).ap)E.t+=1.2}
@@ -3150,16 +3251,15 @@ let lastT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;TIME+=dt;pollInput(dt);noteDev();
  try{
   for(let n=window.__speed||1;n>0;n--){
-  if(MODE==='title')titleUpdate(dt);else if(MODE==='explore'){G.t+=dt;exploreUpdate(dt)}else if(MODE==='dialog')dlgUpdate(dt);else if(MODE==='combat')combatUpdate(dt);else if(MODE==='pause')pauseUpdate(dt);
+  if(MODE==='title')titleUpdate(dt);else if(MODE==='explore'){G.t+=dt;exploreUpdate(dt)}else if(MODE==='dialog'){dlgUpdate(dt);coopRoam(dt)}else if(MODE==='combat')combatUpdate(dt);else if(MODE==='pause')pauseUpdate(dt);
   else if(MODE==='ending'){for(const a of PA)animActor(a,dt)}
   fxUpdate(dt);if(n>1){for(const d of DEVICES)for(const b of BTNS)IN[d][b+'p']=false}}
-  if(AREA){drawWorld(TIME);if(CB&&MODE!=='title')combatDraw3D(TIME);
+  if(AREA)coopDraw(()=>{drawWorld(TIME);if(CB&&MODE!=='title')combatDraw3D(TIME);
    if(MODE==='explore'||MODE==='dialog'){const mk=markerPos();if(mk&&!CB){sprite(mk.x,22+Math.sin(TIME*3)*3,mk.z,9,hex('#ffd94d'),.9,true);drawRing(mk.x,mk.z,9+Math.sin(TIME*3)*1.5,'#ffd94d',.7)}
-    if(SEATS.length>1)PA.forEach((a,i)=>{if(i<SEATS.length)drawRing(a.x,a.z,a.r+2,SEATCOL[i],.8)});else if(PA[LEAD])drawRing(PA[LEAD].x,PA[LEAD].z,PA[LEAD].r+2,'#ffd94d',.5)}
-   frameEnd()}
+    if(coopN()>1){for(let i=0;i<coopN();i++){const q=seatBody(i);if(q)drawRing(q.x,q.z,q.r+2,SEATCOL[i],.8)}}else if(PA[LEAD])drawRing(PA[LEAD].x,PA[LEAD].z,PA[LEAD].r+2,'#ffd94d',.5)}});
   hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
   if(MODE==='title')titleDraw();
-  else{if(CB)combatHUD(TIME);else if(MODE==='explore')exploreHUD();floatsDraw();if(MODE==='dialog'&&DLG)dlgDraw();if(MODE==='pause')pauseDraw();if(MODE==='ending')endingDraw(dt)}
+  else{if(CB)combatHUD(TIME);else if(MODE==='explore')exploreHUD();if(!splitOn()&&!coopListen())floatsDraw();if(MODE==='dialog'&&DLG){if(coopListen())coopDlgDraw();else dlgDraw()}if(MODE==='pause')pauseDraw();if(MODE==='ending')endingDraw(dt)}
   overlays(dt);if(TOUCHUI)document.body.classList.toggle('menu',MODE==='pause'||MODE==='title'&&SCR&&SCR.k!=='title');
  }catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
  requestAnimationFrame(frame)}
@@ -4086,7 +4186,7 @@ const POOLS=[];
 
  /* ---------- the camera ---------- */
  const cur=()=>{const D=MODE==='dialog'&&DLG;if(!D||D.dark)return null;return(D.auto&&D.shotA)||D.shotX||null};
- const _cu=camUpdate;camUpdate=function(dt,tgt,inp,close){const S=cur();if(!S){_cu(dt,tgt,inp,close);return}
+ const _cu=camUpdate;camUpdate=function(dt,tgt,inp,close){const S=RAWCAM?null:cur();if(!S){_cu(dt,tgt,inp,close);return}
   let tx=S.x,tz=S.z;if(S.on){const a=S.on.x!==undefined?S.on:findActor(S.on==='hero'?G.hero:S.on==='other'?G.other:S.on);if(a){tx=a.x;tz=a.z}}if(tx===undefined){tx=tgt.x;tz=tgt.z}
   if(S.orbit)S.yaw+=S.orbit*dt;if(S.dolly)S.d=Math.max(30,S.d+S.dolly*dt);
   const k=S.cut?1:Math.min(1,dt*S.k);S.cut=0;
