@@ -237,6 +237,8 @@ export class District {
       glass: S({ color: '#ffd9a0', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false }),
       core: S({ color: '#3a2008', emissive: '#ff8a26', emissiveIntensity: 1.5 }),
       bulb: S({ color: '#fff1d0', emissive: '#ffc070', emissiveIntensity: 0 }),
+      bulbDim: S({ color: '#e8dcc0', emissive: '#ffc070', emissiveIntensity: 0 }),
+      bulbDead: S({ color: '#6d665a', roughness: 0.3 }),
       gauge: S({ map: this.tex.gauge, roughness: 0.6 }),
       goods: [S({ color: '#b04a2e', roughness: 0.7 }), S({ color: '#d8a040', roughness: 0.6 }), S({ color: '#5a7a3a', roughness: 0.7 }), S({ color: '#e6dccb', roughness: 0.9 })],
     };
@@ -356,7 +358,9 @@ export class District {
       for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; B.add(new THREE.BoxGeometry(0.02, 0.5, 0.02), m.iron, M4(x + Math.cos(a) * 0.17, h + 0.3, z + Math.sin(a) * 0.17)); }
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), m.bulb);
       bulb.position.set(x, h + 0.3, z); this.group.add(bulb);
-      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10 });
+      // the lamp goes out for good when the reserve falls below `death`: street lamps first, the Heartwell's own last
+      const death = fed ? 0.01 + this.rng.next() * 0.09 : 0.12 + this.rng.next() * 0.33;
+      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, death, lit: 1 });
       this.obstacles.push({ x, z, r: 0.2 });
     };
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; lamp(Math.cos(a) * 7.45, Math.sin(a) * 7.45, 3.4, true); }
@@ -377,7 +381,12 @@ export class District {
     });
     this.poolMat = new THREE.MeshBasicMaterial({ map: pool, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
     const geos = this.lamps.map((l) => { const p = new THREE.PlaneGeometry(6, 6); p.rotateX(-Math.PI / 2); p.translate(l.x, 0.02, l.z); return p; });
-    const pools = new THREE.Mesh(mergeGeometries(geos), this.poolMat);
+    const merged = mergeGeometries(geos);
+    merged.setAttribute('color', new THREE.BufferAttribute(new Float32Array(merged.attributes.position.count * 3).fill(1), 3));
+    this.poolMat.vertexColors = true;
+    this.poolColors = merged.attributes.color;
+    this.poolVerts = merged.attributes.position.count / this.lamps.length;
+    const pools = new THREE.Mesh(merged, this.poolMat);
     pools.renderOrder = 1; this.group.add(pools);
   }
 
@@ -770,11 +779,13 @@ export class District {
   update(dt, { reserve, night, hour }) {
     this.time += dt;
     const h = this.heart;
-    const strength = 0.25 + 0.75 * reserve;
+    // on the last day the remaining glow drains with the last hundredth of the reserve
+    const strength = 0.25 * Math.min(1, reserve * 100) + 0.75 * reserve;
     // the core breathes; spin slows as the reserve drains
     const beat = 0.85 + 0.15 * Math.sin(this.time * (1.2 + reserve)) + (reserve < 0.25 && Math.random() < 0.02 ? -0.5 : 0);
     this.flare = this.flare || 0;
-    this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat + this.flare * 2.5;
+    const last = Math.min(1, reserve * 100); // the final day: the ember goes out
+    this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat * last + this.flare * 2.5;
     h.light.intensity = (8 + 60 * night) * strength * beat + this.flare * 40;
     h.rings[0].rotation.y += dt * (0.35 * strength + this.flare * 1.5);
     h.rings[1].rotation.x += dt * 0.5 * strength;
@@ -785,6 +796,22 @@ export class District {
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
     this.mat.bulb.emissiveIntensity = lampOn * (0.6 + 2.4 * strength) * flick;
     this.poolMat.opacity = lampOn * 0.55 * strength * flick;
+    // individual lamps failing: a few seconds of stutter near their threshold, then dark
+    this.lampsOut = 0;
+    let dirty = false;
+    for (let i = 0; i < this.lamps.length; i++) {
+      const l = this.lamps[i];
+      const margin = reserve - l.death;
+      const lit = margin < 0 ? 0 : margin < 0.012 ? (Math.sin(this.time * 9 + l.phase * 7) > 0.3 ? 1 : 0.15) : 1;
+      if (!lit) this.lampsOut++;
+      if (lit !== l.lit) {
+        l.lit = lit; dirty = true;
+        l.bulb.material = lit === 1 ? this.mat.bulb : lit > 0 ? this.mat.bulbDim : this.mat.bulbDead;
+        for (let v = 0; v < this.poolVerts; v++) this.poolColors.setXYZ(i * this.poolVerts + v, lit, lit, lit);
+      }
+    }
+    if (dirty) this.poolColors.needsUpdate = true;
+    this.mat.bulbDim.emissiveIntensity = this.mat.bulb.emissiveIntensity * 0.25;
     // windows: lit in the evening and early morning, dark in the small hours
     for (const w of this.windowMats) {
       let on = 0;

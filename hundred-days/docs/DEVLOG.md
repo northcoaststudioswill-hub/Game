@@ -91,11 +91,38 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 ### Next priorities
 
 1. Measure on real hardware (the quality switch exists since B.2).
-2. ~~Deliveries~~ (B.2). ~~Relationships that matter~~ (B.3). Next: requests that change the district (the
-   Mender's supply runs, rationing at the stools), and the late days (fewer citizens out, lamps failing).
+2. ~~Deliveries~~ (B.2). ~~Relationships that matter~~ (B.3). ~~The late days~~ (B.4). Next: requests that change
+   the district (the Mender's supply runs), and a choice for the last days.
 3. Interiors for the player's home and the tavern. ~~The winding ritual~~ (B.3).
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
+
+## Pass B.4: the last weeks
+
+![The vigil on the last night](img/plaza-vigil.jpg)
+
+- **Lamps fail one by one.** Each of the 32 lamps has its own threshold. Street and outer-ring lamps go out
+  between 45% and 12% reserve, and the eight lamps the Heartwell feeds go out last (below 10%). A lamp
+  stutters for a moment near its threshold and then stays dark: the bulb gets a dead material, and its light
+  pool's vertex colour drops to zero, so the shared pool mesh stays a single draw call. A toast notes the first
+  lamp to fail and then the count, at most once a game day. The gauge panel reports it.
+- **People conserve their wind.** Below 30% reserve everyone with a home goes in earlier (the curfew moves
+  from 21:00 towards 16:30). Below 20%, more and more citizens stay home all day (deterministic per citizen
+  and day, up to 45%; the Watch keeps working). Measured at 11:00: day 70 has 17 citizens out, day 85 has 15,
+  day 95 has 14.
+- **Rationed stools.** Below 40% reserve the Watch rations the stools to a share of 0.2 + R of a full winding
+  per day. When Ilse reaches it, a watchman taps the stool, she stands, and the stools stop offering
+  themselves until morning. The gauge panel states the ration.
+- **The last day.** On day 100 the core's remaining glow drains with the last hundredth of the reserve, down to
+  a dark ember by night. From 19:00 every citizen comes to the Heartwell for the vigil, and Ilse can't go
+  home to sleep through it. At midnight the clock stops, a slow four-second fade plays, and the ending
+  follows. The ending adds "You were there, standing among them, when it stopped" if Ilse was at the vigil.
+- **Tested headlessly:**
+  - lamp counts at day 70, 88, 95 and 100;
+  - the vigil (18 of 18 citizens), the finale and the ending text;
+  - the ration cut-off and the toast.
+
+---
 
 ## Pass B.3: relationships that matter
 

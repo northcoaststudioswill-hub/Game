@@ -11,7 +11,7 @@
  */
 import { makeRng } from '../core/rng.js';
 
-export const RITUAL_START = 11.75, RITUAL_END = 12.5;
+export const RITUAL_START = 11.75, RITUAL_END = 12.5, VIGIL_START = 19;
 
 export class Events {
   constructor(game) {
@@ -23,11 +23,30 @@ export class Events {
 
   isRitualDay(day) { return day % 10 === 0 && day < 100; }
 
-  /** Schedule override: during the winding everyone who's awake and able comes to the Heartwell. */
+  /**
+   * Schedule overrides, most important first:
+   *   the vigil      the last evening, everyone comes to the Heartwell and stays
+   *   the winding    every tenth day at noon
+   *   conserving     in the last weeks some citizens stay in all day, and everyone goes home earlier
+   */
   override(c, hour) {
-    if (!this.isRitualDay(this.game.day) || hour < RITUAL_START || hour >= RITUAL_END) return null;
-    if (c.scheduleName === 'nightwatch' && c.state === 'inside') return null; // asleep after the night shift
-    return 'ritual';
+    const day = this.game.day;
+    if (day >= 100 && hour >= VIGIL_START) return 'ritual';
+    if (this.isRitualDay(day) && hour >= RITUAL_START && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
+    const R = this.game.reserveNow();
+    if (R < 0.3 && c.home) {
+      if (this.staysIn(c, day, R)) return 'home';
+      const curfew = 21 - (0.3 - R) * 15; // 21:00 falling to 16:30
+      if (hour >= curfew && c.scheduleName !== 'nightwatch') return 'home';
+    }
+    return null;
+  }
+
+  /** Deterministic per citizen and day: in the last weeks, more and more people keep their wind at home. */
+  staysIn(c, day, R) {
+    if (R >= 0.2 || c.scheduleName === 'soldier' || c.scheduleName === 'nightwatch') return false;
+    const h = ((day * 2654435761) ^ (c.offset * 1e4 | 0) ^ (c.dna.seed * 40503)) >>> 0;
+    return (h % 1000) / 1000 < Math.min(0.45, (0.2 - R) * 2.5);
   }
 
   newDay(day, reserve) {
@@ -56,7 +75,7 @@ export class Events {
       if (c.pos.distanceTo(G.player.pos) < 25) G.toast?.(`${c.trust ? c.name.split(' ')[0] : 'Someone'} has run down by ${placeName(c.pos)}.`);
     }
     // eight in the evening: the Watch carries the run-down home
-    if (h >= 20 && h < 21) for (const c of G.citizens) if (c.state === 'rundown') { c.revive(); c.placeForHour(h); }
+    if (h >= 20 && h < 21 && ctx.day < 100) for (const c of G.citizens) if (c.state === 'rundown') { c.revive(); c.placeForHour(h); }
     // the winding
     const ritual = this.isRitualDay(ctx.day) && h >= RITUAL_START && h < RITUAL_END;
     if (ritual && this.ritualDay !== ctx.day) {
@@ -67,6 +86,17 @@ export class Events {
     const target = ritual && h >= 12 ? Math.max(0, 1 - (h - 12) / 0.5) : 0;
     w.flare += (target - w.flare) * Math.min(1, ctx.dt * 2);
     if (ritual && this._bell !== ctx.day && h >= 12) { this._bell = ctx.day; G.sound?.bell(5); }
+    // the last evening
+    if (ctx.day >= 100 && h >= VIGIL_START && !this.vigilSaid) {
+      this.vigilSaid = true;
+      G.toast?.('The last evening. One by one, the citizens come to stand with the Heartwell.');
+    }
+    // lamps going out for good
+    const out = w.lampsOut || 0;
+    if (out > (this._out ?? out)) {
+      if (!this._lampToast || ctx.absHour - this._lampToast > 20) { this._lampToast = ctx.absHour; G.toast?.(out === 1 ? 'A street lamp gutters and goes out. It doesn’t come back.' : `${out} of the district’s lamps have gone dark.`); }
+    }
+    this._out = out;
   }
 
   save() { return { helped: this.helped }; }

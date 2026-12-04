@@ -58,6 +58,7 @@ const G = {
 };
 window.__game = G;
 G.toast = (t) => toast(t);
+G.reserveNow = () => reserve();
 
 function reserve() { return Math.max(0, 1 - ((G.day - 1) + G.hour / 24) / 100); }
 
@@ -129,6 +130,7 @@ function startDay(wake) {
     P.energy = wake ? P.cap(reserve()) * (G.collapsed ? 0.6 : 1) : Math.min(P.energy, P.cap(reserve()));
   }
   P.state = 'free'; P.body.play('idle', { fade: 0 });
+  P.drawn = 0; P.rationed = false; G._rationSaid = false;
   G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null; G.cam.curDist = undefined;
   G.collapsed = false;
 }
@@ -163,7 +165,8 @@ function load() {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.day = 1; G.hour = 7.2; G.ended = false; G.loadedPos = false;
+  G.day = 1; G.hour = 7.2; G.ended = false; G.finale = false; G.atVigil = false; G.loadedPos = false;
+  G.events.vigilSaid = false; G.events._out = undefined;
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; }
   G.events.helped = 0;
   G.player.energy = 1;
@@ -195,6 +198,7 @@ function findInteractable() {
   }
   for (const s of G.world.stations) {
     if (s.kind !== 'seat' || s.occupant) continue;
+    if (s.group === 'stool' && P.rationed) continue;
     offer(score(s.approach, 1.3), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
@@ -231,7 +235,7 @@ function remember(c, e) { (c.memory ||= []).push({ day: G.day, ...e }); if (c.me
 function readGauge() {
   const R = reserve();
   const days = Math.ceil(R * 100);
-  openPanel('The Heartwell', 'Gauge, south face', `The needle rests near <b>${days}</b>. ${days > 70 ? 'The core hums steadily; the rings turn with a confident tick.' : days > 40 ? 'The rings turn a little slower than you remember. The hum has a waver in it.' : days > 15 ? 'The core stutters between beats. People glance at it as they pass, then look away.' : 'The light comes and goes. Every pause feels like it might be the last.'}<br><br>Your own spring can only be wound to <b>${Math.round(G.player.cap(R) * 100)}%</b> now.`);
+  openPanel('The Heartwell', 'Gauge, south face', `The needle rests near <b>${days}</b>. ${days > 70 ? 'The core hums steadily; the rings turn with a confident tick.' : days > 40 ? 'The rings turn a little slower than you remember. The hum has a waver in it.' : days > 15 ? 'The core stutters between beats. People glance at it as they pass, then look away.' : 'The light comes and goes. Every pause feels like it might be the last.'}<br><br>Your own spring can only be wound to <b>${Math.round(G.player.cap(R) * 100)}%</b> now.${R_ration() ? `<br><br>By order of the Watch, the stools are rationed: <b>${Math.round(R_ration() * 100)}%</b> of a winding per citizen per day.` : ''}${G.world.lampsOut ? `<br><br>${G.world.lampsOut} of the district’s ${G.world.lamps.length} lamps have gone dark.` : ''}`);
 }
 function readNotices() {
   const n = [
@@ -244,6 +248,7 @@ function readNotices() {
   openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
 }
 function tryRest() {
+  if (G.day >= 100 && G.hour > 17) { toast('Not tonight. Tonight you stay with them.'); return; }
   if (G.hour > 5 && G.hour < 17.5 && G.player.energy > 0.3) { toast('It’s too early to rest. The day still needs you.'); return; }
   sleepUntilMorning(false);
 }
@@ -373,11 +378,24 @@ function toast(t) {
   clearTimeout(G.toastT); G.toastT = setTimeout(() => el.classList.remove('on'), 4200);
 }
 function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); setTimeout(() => { then(); G.fadeTo = null; setTimeout(() => $('#fade').classList.remove('on'), 300); }, 900); }
+/** From reserve 40% the Watch rations the stools; the share shrinks with the reserve. */
+function R_ration() { const R = reserve(); return R < 0.4 ? 0.2 + R : 0; }
+
+/** Midnight on the hundredth day: the last tick, silence, then the ending. */
+function finale() {
+  if (G.ended || G.finale) return;
+  G.finale = true; G.ended = true;
+  closeDialog();
+  G.atVigil = G.player.pos.length() < 11;
+  toast('The rings slow. The last tick hangs in the air…');
+  const f = $('#fade'); f.style.transition = 'opacity 4s'; f.classList.add('on');
+  setTimeout(() => { endGame(); f.classList.remove('on'); f.style.transition = ''; }, 4500);
+}
 function endGame() {
   G.ended = true;
   const met = G.citizens.filter((c) => c.trust).length;
   $('#ending').hidden = false;
-  $('#endText').textContent = `The Heartwell turned its last ring at midnight. You knew ${met} of the ${G.citizens.length} citizens of the plaza by name, carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}`;
+  $('#endText').textContent = `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}`;
 }
 function openMenu() { $('#menu').hidden = false; G.paused = true; }
 function closeMenu() { $('#menu').hidden = true; G.paused = false; }
@@ -423,10 +441,13 @@ function tick(now) {
   const gameDt = paused || G.dialog ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
     G.hour += gameDt;
-    if (G.hour >= 24) { G.hour -= 24; G.day++; if (G.day > 100) endGame(); else { G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); } }
+    if (G.hour >= 24) {
+      if (G.day >= 100) { G.hour = 23.999; finale(); }
+      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); }
+    }
   }
   const R = reserve();
-  const ctx = { hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: [G.player, ...G.citizens] };
+  const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: [G.player, ...G.citizens] };
   if (!paused) G.events.update(ctx);
 
   // dialogue input
@@ -450,6 +471,7 @@ function tick(now) {
   const P = G.player;
   if (!paused) {
     P.update(dt, G.dialog ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
+    if (P.rationed && P.state === 'seated' && !G._rationSaid) { G._rationSaid = true; toast('A watchman taps the stool. “That’s your share for today, courier.”'); P.standUp(); }
     if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
       P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 });
       toast('Your spring runs down…');

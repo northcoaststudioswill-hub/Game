@@ -16,6 +16,7 @@ export class Player {
     this.body = new Body(game.scene, dna, this.env);
     this.state = 'free';
     this.energy = 1;
+    this.drawn = 0; // wind drawn at the stools today
     this.vel = new THREE.Vector3();
     this.radius = 0.28;
     this.seat = null;
@@ -88,7 +89,13 @@ export class Player {
     }
     // energy: walking costs, running costs more, stools refill up to the Heartwell's cap
     const cap = this.cap(ctx.reserve);
-    if (this.state === 'seated' && this.seat?.group === 'stool') this.energy = Math.min(cap, this.energy + hoursDt * 0.45);
+    if (this.state === 'seated' && this.seat?.group === 'stool') {
+      // in the last weeks the Watch rations the stools: a fixed share of wind per citizen per day
+      let gain = Math.max(0, Math.min(cap - this.energy, hoursDt * 0.45));
+      if (ctx.ration) gain = Math.min(gain, Math.max(0, ctx.ration - this.drawn));
+      this.energy += gain; this.drawn += gain;
+      this.rationed = ctx.ration && this.drawn >= ctx.ration - 1e-4;
+    }
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
     else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0)));
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
