@@ -427,6 +427,15 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.51 — the post game (src/post.js)
+- THE READ: when a post move starts, the man on your back is read. LEANING (you backed into him and he held: his weight is on you), OFF (more than ~1 m off you), SHORT (you are 7+ cm taller), or TIGHT.
+- THE MOVE AGAINST IT (contest multiplier, kept for the shot or finish that follows): drop step / spin on a leaner x0.55 and he is slowed 0.35 s (HE WAS LEANING); drop step into a man waiting off you x1.2 (HE WAS WAITING); turnaround / fade with room x0.65 (ALL THE ROOM), on a tight man x1.1; hook over a shorter man x0.65 (OVER THE TOP), into a taller man x1.25 (INTO HIS LENGTH).
+- THE DOUBLE by logic: a help man leaves his man to double a post-up only on a real threat (Close + Strength against the post defender's Interior D + Strength, deeper is scarier) and only if his own man can't punish it (a shooter is not left: STAY HOME). He comes from the blind side, hands up (DOUBLE TEAM). A post-up that isn't worth doubling no longer pulls the old help-at-the-rim collapse.
+- KICK OUT: the AI post man reads the double once and kicks it to whoever it left open (45-95% by level).
+- AI MOVE CHOICE: at the end of a back-down, the AI picks the move the read calls for (turnaround on a man off him, drop step close in, hook over a smaller man or from further out).
+- FACE UP: flicking sideways from outside drop-step range now squares up to the rim (it used to shove you sideways). Put it on the floor within ~1 s against a slower man (Speed, Handle, Accel against Speed, Perimeter D) and he is slowed 0.45 s (FACE UP, GONE).
+- Not in arcade. Tests: post51.mjs (8 checks).
+
 ## 0.50 — footwork & fakes (src/footwork.js)
 - WHO BITES is a read, not a coin: the defender's discipline (Perimeter D, IQ, level), how much he respects your shot from that spot (your Three / Mid / Close there; a non-shooter gets NOT BUYING IT), how hard he is running at you (a hot closeout bites more and FLEW BY carries him past), how close he is (nothing past ~2.3 m), and how many you have shown (x0.55 each; SEEN IT). Sold from triple threat x1.1, a dead-ball pump x0.8, late clock +0.15. User defenders decide for themselves.
 - UP FAKE, GONE: a man who bit, and you go by him within ~1 s (a drive from triple threat, or the AI going by), can't recover (slowed 0.75 s).
