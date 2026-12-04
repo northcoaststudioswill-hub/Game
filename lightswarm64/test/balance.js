@@ -8,7 +8,12 @@ const KS=arg(2,'will,erin,marcus,fenty'),PS=arg(3,'hollow'),DS=arg(4,'1').map(Nu
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:430,height:932}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(1200);
-await p.evaluate(()=>{window.__hold=1});/* stop the real loop; the bot drives update() itself */
+await p.evaluate(()=>{window.__hold=1;
+ /* who did the damage: the nearest buddy, or a shot if one is touching */
+ window.__by={};const _h=hurt;hurt=function(d){const N=RN,P=N.P,hp0=N.hp;_h(d);const lost=hp0-N.hp;if(lost<=0)return;let who='?',bd=1e9;
+  for(const q of N.ep){const dd=Math.hypot(q.x-P.x,q.y-P.y);if(dd<bd&&dd<24){bd=dd;who='shot'}}
+  if(who==='?')for(const e of N.en){if(e.gone)continue;const dd=Math.hypot(e.x-P.x,e.y-P.y)-(e.D.r||8);if(dd<bd){bd=dd;who=e.id}}
+  const k=N.pl;(__by[k]=__by[k]||{})[who]=((__by[k]||{})[who]||0)+lost}});/* stop the real loop; the bot drives update() itself */
 const out=[];
 for(const pl of PS)for(const d of DS)for(const k of KS)for(let r=0;r<RUNS;r++){
  const res=await p.evaluate(([k,pl,d,NEAR])=>{setOpt('diff',d);const S=__ls.SV();S.seen=1;__ls.newRun(k,pl);__ls.G.s='play';
@@ -35,4 +40,5 @@ for(const pl of PS)for(const d of DS)for(const k of KS)for(let r=0;r<RUNS;r++){
 console.log('--- summary (wins / runs, average time survived)');
 const g={};for(const o of out){const key=o.pl+' diff'+o.d;g[key]=g[key]||{w:0,n:0,t:0};g[key].n++;g[key].t+=o.t;if(o.won)g[key].w++}
 for(const k in g)console.log(k,g[k].w+'/'+g[k].n,'avg',Math.round(g[k].t/g[k].n)+'s');
+const by=await p.evaluate(()=>__by);for(const k in by){const t=Object.entries(by[k]).sort((a,b)=>b[1]-a[1]).slice(0,8);const T=t.reduce((a,x)=>a+x[1],0);console.log('DMG',k,t.map(([a,b])=>a+' '+Math.round(100*b/T)+'%').join(', '))}
 console.log('ERRORS',errs.length,errs.slice(0,4));await b.close()})();

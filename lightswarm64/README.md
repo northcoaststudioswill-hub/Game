@@ -187,6 +187,8 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/places.js` (the new places, their buddies and Guardians, the new keepers and trail goals) and
   `src/models2.js` (their models, ground and props): new.
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
+- `test/balance.js` (a bot plays whole expeditions; `node balance.js will,fenty hollow,yard 0,1,2 2` for keepers,
+  places, difficulties and runs each; prints who did the damage in each place).
 - `test/menus.js` (first launch, making, switching, renaming and deleting profiles, every settings tab, settings
   surviving a reload, collection, records, credits, settings from pause; phone, desktop and landscape) and `test/ui.js`
   (every main screen at desktop and phone sizes).
@@ -227,7 +229,30 @@ the frame rate counter, all of that surviving a reload, collection, records, cre
 with no script errors. Not checked: how the difficulty and swarm settings feel in a real run, and sound (mute and volume
 were only checked as saved values).
 
-Not checked yet: whether the new keepers and places are fair or fun (numbers are first guesses), a full five-minute expedition start to finish, winning against Pythorn, every keeper's move and both
+Balance pass (`test/balance.js`, same setup): a simple bot plays whole expeditions with no rendering, steering away
+from buddies and shots, picking up motes when it is safe, and using its move and super when ready. About 450
+expeditions across all 18 places and four keepers (Will, Erin, Fenty, Ranger). The bot plays worse than a person, so
+the numbers are only used to compare places with each other, with Crooked Hollow (the cartridge's own, not changed) as
+the yardstick. What it found and what changed:
+- **Bug: two different foes were both called LOADER.** The Harbor's 900-health big one replaced the Clanker Yard's small
+  Loader, so after 2:30 the Yard spawned big ones as ordinary buddies and no run ever reached Bottie Prime. The Harbor's
+  one is now `DOCKLOADER` inside the code (still called LOADER on screen). The Yard went from 0 of 24 runs reaching the
+  Guardian to 5 of 12 won.
+- Several newer places opened with foes much stronger than the cartridge's first buddy, and a few fast zigzaggers did
+  most of the damage. Made gentler: Pit Fodder, Pit Bat and Guild Thug (Blood Pit), Crew Bruiser and Poacher
+  (Harbor), Hooper and Loose Ball (Cages), Wolf (Winter Wood), Knifer and Runner (Halloran Alley). Pit Bats, Loose Balls
+  and Runners now arrive a little later; Gunners from 1:00 instead of 0:30.
+- Shots from shooting buddies fly a little slower and come every 4.5 seconds instead of every 3.
+- Average time survived by the bot (seconds), before and after: Harbor 155 to about 290, Blood Pit 153 to about 225,
+  Winter Wood 217 to 296, Cages 221 to 262, Halloran Alley 192 to 218. Crooked Hollow is about 280 to 320.
+- Difficulty works in the right order: on CHILL the bot won every run in Hollow, the Block and the Yard; on CHAOS it
+  won fewer than on NORMAL.
+- Not changed: the Block is the easiest place by far (the bot won 19 of 24 there, against about 6 of 24 in Hollow).
+  Erin dies earliest of the four keepers, but she starts with Leaf Patch, which heals you while you stand in it, and
+  the bot never stands still; a person probably does better with her. She and the levelling curve are the cartridge's
+  own, so they were left alone.
+
+Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in
 software). With up to 240 buddies, flying chunks and splats on screen, frame rate on a phone is the biggest
 unknown. Winning against any of the fourteen newest Guardians has not been tried.
@@ -241,6 +266,7 @@ Known rough edges:
 - The map's region labels at the edge of the screen are cut off until the camera pans over.
 - The auto weapons are first guesses: some (auras, beams) are likely much stronger than others.
 - The newest foes are static figures that slide; they do not walk or swing.
+- The Block is much easier than the other places (see the balance pass).
 - Nothing on the map is locked: the eight newest places are open from the start.
 - Zephyr Peak's snow is very bright.
 - Zipwig's paper wings are single-sided and vanish from some angles.

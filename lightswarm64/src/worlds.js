@@ -14,10 +14,10 @@
 'use strict';
 Object.assign(EN,{
  /* THE BLOOD PIT (Guttercrown) */
- PITFODDER:{hp:16,spd:38,dmg:9,r:7,sz:18,xp:1,n:'PIT FODDER',c:'#7a5a3a'},
- PITBAT:{hp:6,spd:70,dmg:5,r:5,sz:12,xp:1,ai:'zig',n:'PIT BAT',c:'#2a2028'},
+ PITFODDER:{hp:12,spd:30,dmg:8,r:7,sz:18,xp:1,n:'PIT FODDER',c:'#7a5a3a'},
+ PITBAT:{hp:6,spd:52,dmg:5,r:5,sz:12,xp:1,ai:'zig',n:'PIT BAT',c:'#2a2028'},
  CROSSBOW:{hp:14,spd:26,dmg:8,r:7,sz:18,xp:2,spit:1,n:'GUILD CROSSBOW',c:'#5a1f3a'},
- GUILDTHUG:{hp:30,spd:42,dmg:12,r:8,sz:20,xp:2,ai:'charge',n:'GUILD THUG',c:'#3b4048'},
+ GUILDTHUG:{hp:30,spd:34,dmg:12,r:8,sz:20,xp:2,ai:'charge',n:'GUILD THUG',c:'#3b4048'},
  GRUBB:{hp:560,spd:40,dmg:15,r:13,sz:38,xp:0,elite:1,spit:1,n:'GRUBB, THE RAT-CATCHER',c:'#5b4a2a',ln:'FRESH MEAT. I GET PAID BY THE TAIL, YOU KNOW.'},
  DOLLY:{hp:720,spd:36,dmg:17,r:13,sz:34,xp:0,elite:1,ai:'charge',n:'DOLLY TWO-TEETH',c:'#c8a24a',ln:'I BUILT THIS ARMOUR OUT OF PEOPLE WHO THOUGHT I WAS SHORT.'},
  SISTERMAUL:{hp:620,spd:30,dmg:15,r:13,sz:36,xp:0,elite:1,heal:1,n:'SISTER MAUL',c:'#5a2a2a',ln:'KNEEL NOW AND I WILL MAKE THE SERMON SHORT.'},
@@ -26,16 +26,16 @@ Object.assign(EN,{
  VEXA:{hp:5000,spd:30,dmg:19,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'PITFODDER',shot:'#c79bff',blink:5,n:'VEXA, THE PALE QUEEN',c:'#d8d2e6',ln:'YOU CLIMBED ALL THIS WAY TO BLEED ON MY FLOOR. HOW THOUGHTFUL.'},
  /* HALLORAN ALLEY (Second Chance) */
  HOLLOW2:{hp:14,spd:36,dmg:9,r:7,sz:18,xp:1,n:'HOLLOW',c:'#56608a'},
- KNIFER:{hp:12,spd:50,dmg:10,r:7,sz:18,xp:1,ai:'charge',n:'KNIFER',c:'#9c2f3f'},
+ KNIFER:{hp:12,spd:44,dmg:8,r:7,sz:18,xp:1,ai:'charge',n:'KNIFER',c:'#9c2f3f'},
  CALLER:{hp:14,spd:24,dmg:8,r:7,sz:18,xp:2,spit:1,n:'CALLER',c:'#5b3f78'},
- RUNNER:{hp:8,spd:66,dmg:6,r:6,sz:16,xp:1,ai:'zig',n:'RUNNER',c:'#b5613a'},
+ RUNNER:{hp:8,spd:54,dmg:6,r:6,sz:16,xp:1,ai:'zig',n:'RUNNER',c:'#b5613a'},
  GREYMAN:{hp:26,spd:34,dmg:11,r:8,sz:20,xp:2,n:'GREY MAN',c:'#6f7690',bk:['THAT IS NOT A THREAT. IT IS BOOKKEEPING.']},
  ALLEYBRUISER:{hp:640,spd:32,dmg:17,r:15,sz:42,xp:0,elite:1,ai:'charge',n:'BRUISER',c:'#3f6b55'},
  USHER:{hp:600,spd:30,dmg:15,r:13,sz:38,xp:0,elite:1,creep:1,n:'USHER',c:'#3a3a42'},
  MOTHERMERCY:{hp:820,spd:26,dmg:16,r:14,sz:40,xp:0,elite:1,heal:1,n:'MOTHER MERCY',c:'#15151f',ln:'UP, MY LAMBS!'},
  DEACONVOSS:{hp:5200,spd:30,dmg:19,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'HOLLOW2',shot:'#b3202a',blink:6,n:'DEACON VOSS',c:'#efe9da',ln:'CALLOWAY. I PUT THREE IN YOU MYSELF. I COUNTED.'},
  /* THE WINTER WOOD (Starhaven 3D) */
- WOLF:{hp:20,spd:52,dmg:10,r:8,sz:18,xp:2,ai:'charge',n:'WOLF',c:'#8a8a98'},
+ WOLF:{hp:16,spd:42,dmg:9,r:8,sz:18,xp:2,ai:'charge',n:'WOLF',c:'#8a8a98'},
  ASHWISP:{hp:10,spd:40,dmg:7,r:6,sz:16,xp:1,ai:'zig',spit:1,n:'ASH WISP',c:'#ffa040'},
  GLASSLING:{hp:18,spd:34,dmg:9,r:7,sz:16,xp:2,split:'GLASSMITE',n:'GLASSLING',c:'#a080ff'},
  BRUTE:{hp:60,spd:22,dmg:14,r:10,sz:24,xp:3,n:'BRUTE',c:'#3e3844'},
@@ -52,12 +52,12 @@ Object.assign(EN,{
  SEVERIN:{hp:720,spd:34,dmg:17,r:13,sz:38,xp:0,elite:1,blink:3,n:'SEVERIN CADE',c:'#e8e0d0'},
  CELESTINE:{hp:5400,spd:28,dmg:20,r:22,sz:64,xp:0,boss:1,ai:'boss',summon:'CADET',shot:'#e8c25a',blink:7,n:'HIGH AUDITOR CELESTINE AUREL',c:'#f4f2ec',ln:'GRIEF IS A LUXURY ITEM. YOU WILL BE INVOICED.'},
  /* HARBOR (The Quiet Between) */
- CREWBRUISER:{hp:22,spd:36,dmg:11,r:8,sz:20,xp:2,n:'CREW BRUISER',c:'#8a4a22'},
+ CREWBRUISER:{hp:16,spd:30,dmg:9,r:8,sz:20,xp:2,n:'CREW BRUISER',c:'#8a4a22'},
  GUNNER:{hp:14,spd:24,dmg:9,r:7,sz:18,xp:2,spit:1,n:'GUNNER',c:'#6d5a2a'},
- POACHER:{hp:12,spd:62,dmg:9,r:7,sz:18,xp:1,ai:'zig',n:'POACHER',c:'#3a2a4a'},
+ POACHER:{hp:10,spd:50,dmg:7,r:7,sz:18,xp:1,ai:'zig',n:'POACHER',c:'#3a2a4a'},
  SENTRY:{hp:30,spd:16,dmg:10,r:8,sz:20,xp:2,spit:1,n:'SENTRY',c:'#8a8f94'},
  QBHEAVY:{hp:720,spd:30,dmg:18,r:15,sz:44,xp:0,elite:1,n:'HEAVY',c:'#5a3220'},
- LOADER:{hp:900,spd:22,dmg:19,r:16,sz:48,xp:0,elite:1,ai:'charge',n:'LOADER',c:'#c9a227'},
+ DOCKLOADER:{hp:900,spd:22,dmg:19,r:16,sz:48,xp:0,elite:1,ai:'charge',n:'LOADER',c:'#c9a227'},
  QBFOREMAN:{hp:760,spd:36,dmg:17,r:14,sz:40,xp:0,elite:1,ai:'charge',n:'THE LEAGUE FOREMAN',c:'#5a3a1e',ln:"THAT CORE IS LEAGUE SALVAGE, CONVICT. KARACA'S WORD ON IT."},
  POACHERCHIEF:{hp:700,spd:44,dmg:16,r:13,sz:38,xp:0,elite:1,ai:'zig',n:'POACHER CHIEF',c:'#3a2a4a',ln:"WE TAKE WHAT THE COUNCIL FORGOT. TONIGHT THAT'S YOU."},
  FLETCHER:{hp:5400,spd:30,dmg:21,r:24,sz:66,xp:0,boss:1,ai:'boss',summon:'CREWBRUISER',shot:'#ff5030',n:'FLETCHER',c:'#8a4a22'},
@@ -70,9 +70,9 @@ Object.assign(EN,{
  MUG:{hp:760,spd:22,dmg:16,r:14,sz:36,xp:0,elite:1,gas:1,n:'THE COFFEE MUG',c:'#e8e4dc'},
  THEHAND:{hp:5600,spd:26,dmg:21,r:26,sz:64,xp:0,boss:1,ai:'boss',summon:'WINDUP',shot:'#f0c8a0',n:'THE HAND',c:'#f0c8a0'},
  /* THE CAGES (GOT NEXT) */
- HOOPER:{hp:18,spd:44,dmg:10,r:7,sz:20,xp:2,n:'HOOPER',c:'#ff2d78'},
+ HOOPER:{hp:14,spd:36,dmg:8,r:7,sz:20,xp:2,n:'HOOPER',c:'#ff2d78'},
  HECKLER:{hp:12,spd:30,dmg:8,r:7,sz:18,xp:1,spit:1,n:'HECKLER',c:'#8a8090',bk:['BRICK!','AIRBALL!','YOU GOT NEXT? YOU GOT NOTHING.']},
- BBALL:{hp:6,spd:72,dmg:7,r:5,sz:10,xp:1,ai:'zig',n:'LOOSE BALL',c:'#f08030'},
+ BBALL:{hp:6,spd:50,dmg:6,r:5,sz:10,xp:1,ai:'zig',n:'LOOSE BALL',c:'#f08030'},
  KICKSTAND:{hp:560,spd:44,dmg:15,r:13,sz:36,xp:0,elite:1,ai:'zig',n:'LIL KICKSTAND',c:'#2a2a30',ln:"FIRST ONE'S FREE. AFTER THAT I CHARGE."},
  TWOPLY:{hp:620,spd:46,dmg:16,r:13,sz:38,xp:0,elite:1,ai:'charge',n:'TWO-PLY',c:'#f2c14e',ln:'I GO TO THE RIM LIKE IT OWES ME MONEY. BECAUSE IT DOES.'},
  DEACONGAINS:{hp:760,spd:36,dmg:17,r:15,sz:42,xp:0,elite:1,ai:'charge',n:'DEACON GAINS',c:'#c02030',ln:'EVERY REBOUND IS A SERMON. YOU ARE ABOUT TO BE PREACHED AT.'},
@@ -95,12 +95,12 @@ const MAPEDGE=[['hollow','woods'],['hollow','yard'],['woods','badlands'],['yard'
  ['woods','pit'],['pit','alley'],['pit','winter'],['winter','peak'],['block','alley'],['wastes','cinderwell'],['cinderwell','harbor'],['tower','cinderwell'],['gloom','drawer'],['alley','drawer'],['drawer','cages'],['gloom','cages'],['thornback','mall'],['mall','harbor'],['cages','mall']];
 PLACES.push(
  {id:'pit',n:'THE BLOOD PIT',g:'VEXA',sig:'GUILD SIGIL',goal:null,d:"Guttercrown's arena. Gibbets, a guild box, eyes behind the bars. The crowd pays to watch you lose.",
-  pick:t=>W8(t,[['PITFODDER',0,8],['PITBAT',0,6],['CROSSBOW',30,4],['GUILDTHUG',60,4],['RAT',90,3]]),
+  pick:t=>W8(t,[['PITFODDER',0,8],['PITBAT',30,6],['CROSSBOW',30,4],['GUILDTHUG',60,4],['RAT',90,3]]),
   pack:'PITBAT',pack2:'GUILDTHUG',ringD:'PITFODDER',e1:'GRUBB',e2:'BRAKK',el:['GRUBB','DOLLY','SISTERMAUL','KESSA','BRAKK'],bossQ:'THE PALE QUEEN HAS COME DOWN TO THE SAND.',
   rw:['Vexa folds herself back into the shadows of the guild box. The Guild Sigil is home.','Vexa is lit again. The crowd is quiet for once.'],
   radio:[[30,'marc','will','I HAVE YOU AT NINE TO ONE IN THE PIT. NO OFFENCE.'],[150,'scout','erin','NOTE: THE BARS HAVE EYES BEHIND THEM. THE EYES HAVE BETS.'],[270,'marc','will','THE QUEEN IS UP. I HAVE STOPPED TAKING BETS.']]},
  {id:'alley',n:'HALLORAN ALLEY',g:'DEACONVOSS',sig:'COURIER SIGIL',goal:null,d:"Second Chance's alley. Nearly black and white. Masked men, a red coat somewhere, and a man with a hook who counts.",
-  pick:t=>W8(t,[['HOLLOW2',0,8],['KNIFER',0,5],['RUNNER',20,5],['CALLER',50,4],['GREYMAN',90,4]]),
+  pick:t=>W8(t,[['HOLLOW2',0,8],['KNIFER',0,5],['RUNNER',40,5],['CALLER',50,4],['GREYMAN',90,4]]),
   pack:'RUNNER',pack2:'KNIFER',ringD:'HOLLOW2',e1:'ALLEYBRUISER',e2:'MOTHERMERCY',el:['ALLEYBRUISER','USHER','MOTHERMERCY'],bossQ:'A HOOK SCRAPES THE BRICK. HE IS COUNTING.',
   rw:['Deacon Voss walks back into the fog and does not count anything. The Courier Sigil is home.','Deacon Voss is lit again. He lost count.'],
   radio:[[30,'slopez','scout','THIS ALLEY. I HAVE A HUNCH ABOUT THIS ALLEY.'],[150,'carl','slopez','THE GREY MEN ARE BOOKKEEPERS. CARL KNEW.'],[270,'slopez','carl','THE DEACON. I KNEW IT WAS THE DEACON. I DID NOT KNOW.']]},
@@ -115,8 +115,8 @@ PLACES.push(
   rw:['The High Auditor closes her ledger. The Soot Sigil is home.','The High Auditor is lit again. Your ration is restored.'],
   radio:[[30,'kael','derek','I KNOW THESE PIPES. I DO NOT LIKE THESE PIPES.'],[150,'derek','kael','THEY DOCKED MY RATION. I HAVE THE RECEIPT.'],[270,'kael','derek','SHE IS COMING DOWN. THE WHOLE WELL CAN HEAR IT.']]},
  {id:'harbor',n:'HARBOR AT 1.1 G',g:'FLETCHER',sig:'SALVAGE SIGIL',goal:null,d:"The Quiet Between's harbor: a yellow-grey sky, a storm wall on the sea, acid rain and a salvage crew that wants your core.",
-  pick:t=>W8(t,[['CREWBRUISER',0,7],['POACHER',0,5],['GUNNER',30,5],['SENTRY',80,3]]),
-  pack:'POACHER',pack2:'CREWBRUISER',ringD:'GUNNER',e1:'QBHEAVY',e2:'LOADER',el:['QBHEAVY','LOADER','QBFOREMAN','POACHERCHIEF'],bossQ:'FLETCHER IS COMING DOWN THE LANE. THE LANE IS RED.',
+  pick:t=>W8(t,[['CREWBRUISER',0,7],['POACHER',0,5],['GUNNER',60,4],['SENTRY',80,3]]),
+  pack:'POACHER',pack2:'CREWBRUISER',ringD:'GUNNER',e1:'QBHEAVY',e2:'DOCKLOADER',el:['QBHEAVY','DOCKLOADER','QBFOREMAN','POACHERCHIEF'],bossQ:'FLETCHER IS COMING DOWN THE LANE. THE LANE IS RED.',
   rw:['Fletcher drops his maul and sits on a crate. The Salvage Sigil is home.','Fletcher is lit again. He says it was a fair fight. It was not.'],
   radio:[[30,'bottie','erin','BZZT. THE RAIN IS ACID. MY WARRANTY IS VOID.'],[150,'grindset','bottie','1.1 G. FREE RESISTANCE TRAINING.'],[270,'erin','will','STAY OUT OF THE RED LANE.']]},
  {id:'drawer',n:'THE JUNK DRAWER',g:'THEHAND',sig:'DRAWER SIGIL',goal:null,d:"Drawerbound's drawer, wide open. Pencils roll, the phone buzzes, the wind-up robot marches in circles. A hand is reaching in.",
@@ -125,7 +125,7 @@ PLACES.push(
   rw:['The Hand lets go and the drawer slides shut. The Drawer Sigil is home.','The Hand is lit again. It waves.'],
   radio:[[30,'pip','will','THERE IS A WHOLE BATTERY IN HERE. I AM TAKING IT.'],[150,'gasguy','pip','THIS DRAWER. TWO STARS. THE PENCIL IS ONE.'],[270,'pip','will','THE HAND. DO NOT LET IT PICK YOU UP.']]},
  {id:'cages',n:'THE CAGES',g:'COMMISSIONER',sig:'KINGS COURT SIGIL',goal:null,d:"GOT NEXT's floodlit chain-link cage. The ladder is here: side court, main court, the cage, Kings Court. Everyone talks.",
-  pick:t=>W8(t,[['HOOPER',0,7],['BBALL',0,6],['HECKLER',30,5]]),
+  pick:t=>W8(t,[['HOOPER',0,7],['BBALL',30,5],['HECKLER',30,5]]),
   pack:'BBALL',pack2:'HOOPER',ringD:'HECKLER',e1:'TWOPLY',e2:'DEACONGAINS',el:['KICKSTAND','TWOPLY','DEACONGAINS','MINIMORTGAGE','STATIC'],bossQ:'THE COMMISSIONER HAS ARRIVED TO REVIEW YOU.',
   rw:['The Commissioner signs your card and leaves the cage. The Kings Court Sigil is home.','The Commissioner is lit again. Review: passing.'],
   radio:[[30,'triston','bigeth','CAGE BALL. +5000 AURA PER BUCKET.'],[150,'bigeth','triston','THE HECKLERS ARE CANCELLING ME. GOOD.'],[270,'triston','bigeth','THE COMMISSIONER. -9000 AURA JUST LOOKING AT HIM.']]},
@@ -223,7 +223,7 @@ function buildWorlds(){let b,h;const M=f=>{const b=new MB();f(b);return b.done()
  bld('POACHER',suit('#3a2a4a','#ff50ff',{s:hs('POACHER'),wpn:'knife'}));
  bld('SENTRY',suit('#8a8f94','#ff2a10',{s:hs('SENTRY'),wpn:'gun',hat:'antenna'}));
  bld('QBHEAVY',suit('#5a3220','#ff2a10',{s:hs('QBHEAVY'),wpn:'maul'}));
- bld('LOADER',suit('#c9a227','#ff2a10',{s:hs('LOADER'),wpn:'maul',extra2:(b,s)=>{b.box(0,9*s,-3.4*s,8*s,10*s,3*s,'#8a7020')}}));
+ bld('DOCKLOADER',suit('#c9a227','#ff2a10',{s:hs('DOCKLOADER'),wpn:'maul',extra2:(b,s)=>{b.box(0,9*s,-3.4*s,8*s,10*s,3*s,'#8a7020')}}));
  bld('QBFOREMAN',suit('#5a3a1e','#ffc040',{s:hs('QBFOREMAN'),wpn:'maul'}));
  bld('POACHERCHIEF',suit('#3a2a4a','#ff50ff',{s:hs('POACHERCHIEF'),wpn:'gun',cape:'#2a1a38'}));
  boss('FLETCHER',suit('#8a4a22','#ffa030',{wpn:'maul',extra2:(b,s)=>b.box(0,13*s,2.5*s,6*s,2*s,.4*s,'#ff2a10')}));

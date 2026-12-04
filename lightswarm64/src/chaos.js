@@ -65,8 +65,8 @@ director=function(dt){const N=RN;chaosInit(N);_director(dt);if(N.won)return;cons
 const _enemies=enemies;
 enemies=function(dt){const N=RN,P=N.P;
  for(const e of N.en){if(e.gone||e.stun>0)continue;const D=e.D;
-  if(D.spit||D.spawns||D.heal){e.sx=(e.sx===undefined?R(1,3):e.sx)-dt;if(e.sx<=0){e.sx=D.spawns?4:D.heal?2:3;
-   if(D.spit){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;if(d<150)N.ep.push({x:e.x,y:e.y-6,vx:dx/d*90,vy:dy/d*90,l:2.2,c:D.c})}
+  if(D.spit||D.spawns||D.heal){e.sx=(e.sx===undefined?R(1,3):e.sx)-dt;if(e.sx<=0){e.sx=D.spawns?4:D.heal?2:4.5;
+   if(D.spit){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;if(d<150)N.ep.push({x:e.x,y:e.y-6,vx:dx/d*75,vy:dy/d*75,l:2.2,c:D.c})}
    else if(D.spawns){for(let i=0;i<3;i++)spawn('BIT',e.x+R(-16,16),e.y+R(-16,16));dnum(N,e.x,D.sz+12,e.y,'SPAWNS GOT SPAWNS','#40a0ff',1)}
    else for(const o of N.en)if(!o.gone&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<50)o.hp=Math.min(o.max,o.hp+6)}}}
  _enemies(dt)};
