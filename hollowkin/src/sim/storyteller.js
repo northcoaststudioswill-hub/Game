@@ -76,12 +76,13 @@ const EVENTS = {
     cat: 'hardship', name: 'Gnawers',
     // a breather after each raid (longer under the gentler storytellers), so raids don't chain
     can: (sim) => sim.time > 420 && sim.time - (sim.flags.lastRaid || -1e9) > 360 * (sim.storyteller.def?.pace || 1) && sim.threats.filter((t) => t.alive && !t.docile).length === 0,
-    weight: (sim) => (0.6 + sim.storeTotal() / 25 + (sim.tension < 0.25 ? 0.8 : 0)) * colonyStrength(sim),
+    // full stores draw gnawers, but only up to a point: a thriving colony isn't punished without end
+    weight: (sim) => (0.6 + Math.min(1.2, sim.storeTotal() / 25) + (sim.tension < 0.25 ? 0.8 : 0)) * colonyStrength(sim),
     fire(sim) {
       const hm = sim.heartmound;
       sim.flags.lastRaid = sim.time;
       // the raid is sized to the colony: a remnant of three faces one gnawer, not two
-      const living = sim.livingCount(), n = living > 6 ? 3 : living <= 3 ? 1 : 2;
+      const living = sim.livingCount(), n = living >= 9 ? 3 : living <= 3 ? 1 : 2;
       for (let i = 0; i < n; i++) {
         const a = sim.rng.next() * Math.PI * 2;
         // emerge from inside the rock wall, 14–18 units out, and bore inward

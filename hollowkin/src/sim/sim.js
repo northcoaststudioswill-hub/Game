@@ -421,10 +421,15 @@ export class Sim {
 
   // ------------------------------------------------------------ queries used by the AI
   findFood(c) {
-    let best = null, bd = 1e9;
+    let best = null, bd = 1e9, any = null, ad = 1e9;
+    // only food this kin can walk to (connectivity is cheap once labelled; 1 = not sure yet, allowed)
+    const from = this.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2); // the same footing the walled-in check uses
     const consider = (pos, value, take, reach) => {
       const d = dist3(pos, c.pos) / (0.4 + value);
-      if (d < bd) { bd = d; best = { pos, take, reach }; }
+      if (d < ad) { ad = d; any = { pos, take, reach }; }
+      if (d >= bd) return;
+      if (from >= 0) { const to = this.nav.nearest(pos.x, pos.y + 0.3, pos.z, 2); if (to >= 0 && this.nav.connectivity(from, to) === 0) return; }
+      bd = d; best = { pos, take, reach };
     };
     for (const s of this.structures) {
       if (s.state !== 'mature') continue;
@@ -438,12 +443,22 @@ export class Sim {
     }
     for (const fl of this.flora) if (fl.amount >= 1 && !fl.reservedBy) consider(fl, 0.25, () => (fl.amount >= 1 ? (fl.amount--, fl.regrow = 0, 0.28) : 0), 1.5);
     for (const it of this.items) if (!it.reservedBy && (it.type === 'fungus' || it.type === 'nectar')) consider(it, it.type === 'nectar' ? 0.55 : 0.3, () => { if (!this.items.includes(it)) return 0; this.removeItem(it); return it.type === 'nectar' ? 0.55 : 0.3; }, 1.1);
-    return best;
+    // nothing reachable by the labels: try the nearest anyway (a failed trip triggers stuck handling)
+    return best || any;
   }
   nearestPool(c) {
-    let best = null, bd = 1e9;
-    for (const p of this.pools) { const d = dist3(p.edge, c.pos); if (d < bd && this.nav.nearest(p.edge.x, p.edge.y, p.edge.z, 1) >= 0) { bd = d; best = p; } }
-    return best;
+    let best = null, bd = 1e9, any = null, ad = 1e9;
+    // the closest seep this kin can actually walk to, skipping ones it recently failed to reach
+    const from = this.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2); // the same footing the walled-in check uses
+    this.pools.forEach((p, i) => {
+      const d = dist3(p.edge, c.pos);
+      if (d < ad) { ad = d; any = p; any._i = i; }
+      if (d >= bd || (c.blacklist['pool' + i] || 0) > this.time) return;
+      const to = this.nav.nearest(p.edge.x, p.edge.y, p.edge.z, 1);
+      if (to < 0 || (from >= 0 && this.nav.connectivity(from, to) === 0)) return;
+      bd = d; best = p; best._i = i;
+    });
+    return best || any;
   }
   nearestFlora(c) {
     let best = null, bd = 1e9;
@@ -500,6 +515,7 @@ export class Sim {
     c.needs.integrity = Math.max(0, c.needs.integrity - amt * mult);
     if (!silent) {
       c.hurtT = 0.6;
+      if (cause === 'gnawer' && !c.controlled) c.nextThink = Math.min(c.nextThink, this.time); // being bitten: decide again now
       const parts = ['foreleg', 'midleg', 'hindleg', 'crown stalk', 'dorsal plate', 'lumen-sac'];
       const part = parts[Math.floor(this.rng.next() * parts.length)];
       c.injuries.push({ part, severity: amt, t: this.time, cause });

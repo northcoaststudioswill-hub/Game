@@ -9,7 +9,7 @@ import { STRUCT_DEFS, missingMaterial, materialsComplete } from './structures.js
 import { resonanceCompat } from './genome.js';
 import { learn, beliefOf } from './collective.js';
 import { dist3, dist2 } from '../core/util.js';
-import { RES } from '../config.js';
+import { RES, MAT } from '../config.js';
 import { callOpen, GATHER_RANGE } from './ending.js';
 
 const EDIBLE = { nectar: 0.55, fungus: 0.3, marrow: 0.18 };
@@ -118,7 +118,7 @@ function* eatTask(sim, c, src) {
 
 function* drinkTask(sim, c, pool) {
   const ok = yield* goTo(sim, c, pool.edge, 1.2, 'Seeking a seep');
-  if (!ok) return;
+  if (!ok) { c.blacklist['pool' + pool._i] = sim.time + 40; return; } // try another seep next time
   yield* act(sim, c, 'drink', 4.5, pool.center, (dt) => { c.needs.saturation = Math.min(1, c.needs.saturation + dt * 0.22); return c.needs.saturation < 0.99; });
 }
 
@@ -423,6 +423,8 @@ function* fightTask(sim, c, threat) {
   try {
     let best = 1e9, sinceCloser = 0;
     for (let t = 0; t < 30 && threat.alive; ) {
+      // badly hurt: break off and let the next decision choose to flee or mend
+      if (c.needs.integrity < 0.3) { c.blacklist['fight' + threat.id] = sim.time + 15; c.nextThink = sim.time; return; }
       const d = dist3(c.pos, threat.pos);
       // charging straight at it: if it stops getting closer (a wall, or it's in the rock), give up
       if (d < best - 0.25) { best = d; sinceCloser = 0; } else if (d > 2.0) sinceCloser += sim.dt;
@@ -653,7 +655,13 @@ function isWalledIn(sim, c) {
   if (s < 0 || t < 0) return false; // mid-climb or off the graph: ordinary stuck handling covers it
   let conn = nav.connectivity(s, t);
   // labels are stale while terrain changes; a kin that keeps failing to find paths earns a fresh look
-  if (conn === 1 && c.stuck >= (c.stuckChecked || 0) + 3) { nav.labelComponents(); conn = nav.connectivity(s, t); c.stuckChecked = c.stuck; }
+  if (c.stuck >= (c.stuckChecked || 0) + 3) {
+    c.stuckChecked = c.stuck;
+    if (conn === 1) { nav.labelComponents(); conn = nav.connectivity(s, t); }
+    // the labels treat every edge as two-way, but a few (diagonals past a corner) only work one way;
+    // a kin that keeps failing asks the pathfinder itself whether it can still get home
+    if (conn !== 0 && !nav.pathBetween(s, t, 12000)) return true;
+  }
   return conn === 0;
 }
 // Nearest walkable footing (within `range`) whose component contains the Heartmound.
@@ -686,6 +694,7 @@ function* escapeTask(sim, c) {
   if (foot) {
     remember(sim, c, 'I fell where the others could not follow. I climbed back to them on my own.', 'hardship', 0.8);
     c.taskLabel = 'Scaling the rock toward home';
+    const from = { x: c.pos.x, y: c.pos.y, z: c.pos.z };
     let t = 0;
     while (t < 25) {
       t += sim.dt;
@@ -702,6 +711,7 @@ function* escapeTask(sim, c) {
       yield;
     }
     c.stuck = 0; c.actPoint = null;
+    if (dist3(c.pos, foot) < 0.6) resinRamp(sim, c, from, foot);
     return;
   }
   remember(sim, c, 'The way home was gone. I opened a new one with my rasps.', 'hardship', 0.8);
@@ -720,6 +730,25 @@ function* escapeTask(sim, c) {
     stepBody(sim, c, dx, dz, moveSpeed(c) * 0.45, sim.dt, 0.26);
     yield;
   }
+}
+
+// Having climbed out of a hollow the walk graph couldn't leave, the kin secretes a resin ramp
+// behind it from its own body, so nobody else is trapped there. The ramp runs back into the hollow
+// far enough to stay climbable, and fills only below the walking surface.
+function resinRamp(sim, c, low, high) {
+  const dh = high.y - low.y;
+  if (dh < 0.7 || dh > 6) return;
+  if ((sim.flags.lastRamp || {})[Math.round(high.x) + ',' + Math.round(high.z)] > sim.time - 120) return;
+  const hx = low.x - high.x, hz = low.z - high.z, hl = Math.hypot(hx, hz);
+  const ux = hl > 0.2 ? hx / hl : Math.cos(c.yaw || 0), uz = hl > 0.2 ? hz / hl : Math.sin(c.yaw || 0);
+  const run = Math.max(hl, dh / 0.6);
+  for (let d = 0; d <= run; d += 0.35) {
+    const y = high.y - dh * (d / run);
+    sim.field.modifySphere(high.x + ux * d, y - 0.6, high.z + uz * d, 0.75, 'deposit', Infinity, MAT.RESIN);
+  }
+  (sim.flags.lastRamp || (sim.flags.lastRamp = {}))[Math.round(high.x) + ',' + Math.round(high.z)] = sim.time;
+  sim.stats.rescueRamps = (sim.stats.rescueRamps || 0) + 1;
+  if (sim.stats.rescueRamps === 1) sim.chronicle(`${c.name} climbed out of a hollow nobody could leave, and secreted a ramp of resin behind it so no one else would be trapped there.`, 'growth', [c.id], high);
 }
 
 // Off the walk graph (wedged on a ledge or in a freshly cut, uneven hollow): scramble to the

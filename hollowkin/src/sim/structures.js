@@ -92,7 +92,8 @@ export function updateStructure(sim, s, dt) {
     for (const c of sim.creatures) if (c.alive && Math.hypot(c.pos.x - s.x, c.pos.z - s.z) < 7) c.needs.coherence = Math.min(1, c.needs.coherence + dt * 0.01);
   }
   if (s.type === 'brood' && alive) {
-    if (!s.seeded && (s.store.nectar || 0) >= def.storeCap && sim.livingCount() < sim.popCap) s.wantsSeed = true;
+    // a brood only conceives while the colony has food to spare: births follow the food, not the cap
+    if (!s.seeded && (s.store.nectar || 0) >= def.storeCap && sim.livingCount() < sim.popCap && sim.foodStock() >= sim.livingCount() * 1.5) s.wantsSeed = true;
     if (s.seeded) {
       s.gestation += dt / 80;
       if (s.gestation >= 1) { sim.birth(s); s.seeded = false; s.gestation = 0; s.seeders = []; s.store.nectar = 0; s.wantsSeed = false; }

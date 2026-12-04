@@ -75,6 +75,8 @@ export function updateInitiative(sim) {
   // too many mouths for the Maws: grow another (hunger is exactly when this matters, so it comes first)
   const allMaws = sim.structures.filter((x) => x.type === 'maw'), maws = allMaws.length;
   if (sim.time > 600 && living.length >= 4 && allMaws.every((x) => x.state === 'mature') && maws < Math.ceil(living.length / 4) && sim.foodStock() < living.length * 2) return seedMaw(sim, st, living, maws);
+  // stores running dry with Maws to fill: cut marrow (Maw fuel, and food in a pinch)
+  if (maws && sim.foodStock() < living.length && (sim.heartmound.store.marrow || 0) < 4 && sim.time - (st.noVein_marrow ?? -1e9) > 600) return mine(sim, st, 'marrow');
   const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
   if (fed < 0.5 || sim.alert > sim.time) { st.why = fed < 0.5 ? 'hungry' : 'alert'; st.next = sim.time + 30; return; }
   st.why = null;
@@ -118,7 +120,8 @@ function mine(sim, st, type) {
     return !!spot;
   }, 20000);
   if (!spot) {
-    if (!st['noVein_' + type]) { st['noVein_' + type] = true; sim.chronicle(`The chorus needs ${type === 'lumen' ? 'lumen crystal' : type} and knows of no vein it can reach.`, 'growth'); }
+    if (!st['toldNoVein_' + type]) sim.chronicle(`The chorus needs ${type === 'lumen' ? 'lumen crystal' : type} and knows of no vein it can reach.`, 'growth');
+    st['noVein_' + type] = st['toldNoVein_' + type] = sim.time;
     st.next = sim.time + 120; return;
   }
   const d = sim.designate('dig', spot, null, 1.6, 3, true);

@@ -104,6 +104,9 @@ export function updateThreat(sim, t, dt) {
         if (t.docile) return;
         sim.injure(c, 0.12, 'gnawer');
         remember(sim, c, 'A gnawer\'s ring of teeth closed on my leg.', 'harm', 1.5);
+        // gnawers come for the stores, not for kills: after a few bites it lets this kin go
+        t.bites = t.biteId === c.id ? (t.bites || 0) + 1 : 1; t.biteId = c.id;
+        if (t.bites >= 5) { t.bites = 0; t.ignore = { ref: c, until: sim.time + 40 }; t.target = null; }
       } else if (t.target.kind === 'item') {
         sim.removeItem(t.target.ref); t.fed++; t.target = null;
       } else if (t.target.kind === 'store') {

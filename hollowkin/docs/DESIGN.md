@@ -280,8 +280,8 @@ what each kin did.
 | medium | 1.0 | on | off | 8 | 700 | 30 | 55 |
 | high | 1.5 (+MSAA) | on | soft | 12 | 1400 | 45 | 70 |
 
-Measured headless (Node, desktop CPU): 600 s of simulation for six kin takes 0.35–0.6 s of CPU, so
-logic costs about 0.03 ms per frame. Terrain: about 77k triangles, around 107 chunks, and a chunk
+Measured headless (Node, desktop CPU): 600 s of simulation for six kin takes 1.0–1.5 s of CPU, so
+logic costs about 0.05–0.08 ms per frame. Terrain: about 77k triangles, around 107 chunks, and a chunk
 rebuild takes about 1–2 ms. In a software-rendered (SwiftShader) browser, logic plus views cost
 about 1–3 ms per frame. Frame rate in that environment says nothing about real GPUs.
 **Not yet measured on a real phone.** The overlay (F3, or Settings) shows FPS, logic, view and
@@ -320,6 +320,25 @@ initiatives: 3.25 on average (0, 0, 1, 2, 2, 4, 8, 9), with up to 16 births in a
 got a brood early thrived; the rest still dwindled, mostly to raids (bigger colonies draw bigger
 raids). Unattended long play is still not balanced; this is where a player steps in.
 
+Tracing the deaths found the colony mostly dying of traps, not of raids:
+- **Labels vs pathfinder.** The component labels treat every walk edge as two-way, but a few
+  (diagonals past a corner) only work one way. Kin in such a spot were "connected" by the labels
+  but had no path home, so they were never treated as trapped; they sat resting at zero food and
+  water beside full stores. A kin that keeps failing now asks the pathfinder itself, and escapes.
+- **Rescue ramps.** A kin that scales out of such a hollow secretes a resin ramp behind it (filling
+  only below the walking surface, at a climbable slope), so the hollow stops trapping others.
+- **Reachable food and water.** Kin pick the nearest food and seep they can actually walk to (falling
+  back to the nearest at all, so a failed trip still triggers stuck handling) and remember a seep
+  they failed to reach.
+- **Fights.** A kin below 30% integrity breaks off a fight, a bitten kin re-decides at once, and a
+  gnawer lets a kin go after five bites and goes back to the stores it came for.
+- **Food-gated breeding.** A brood only conceives while the stores hold 1.5 food per kin; when food
+  runs short with Maws to fill, the colony cuts marrow.
+
+Eight two-hour runs after these: 3.6–4.0 kin alive on average at two hours across two batches
+(from 1.75), hunger and thirst deaths down from about 20 to about 8 per batch. The spread is still
+wide (one to nine), and a starving colony can still be finished off by a single raid.
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -337,8 +356,10 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends often still declines over its second hour, mostly to raids. It now
-  grows its own brood and extra Maws, which saves some colonies, not all. In the headless runs the chorus always leaned toward *a call*, so the Silence has
+- A colony nobody tends often still declines over its second hour. It now grows its own brood and
+  extra Maws, mines for food and escapes traps, which saves some colonies, not all. Kin still need
+  to dig themselves free hundreds of times in a two-hour run, mostly around the colony's own
+  half-finished ramps; that terrain churn is the next thing to fix. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.
