@@ -38,7 +38,7 @@ await key('KeyK',900);ok(await ev(()=>__lb.G.scr==='menu'&&!__lb.G.seat[0].pf&&_
 await key('KeyL',300);ok(await ev(()=>__lb.G.scr==='who'),'B on the menu returns to WHO IS PLAYING');await key('KeyW');await key('KeyK',900);
 ok(await ev(()=>__lb.SET.games===8&&__lb.SET.gcCrowns===1),'back on PLAYER 1: records and the Vexa unlock are back');
 // how to play: Xbox first, keyboard pages; options prompt toggle
-await ev(()=>{__lb.G.sel=8});await key('KeyK',300);await shot('how0');await key('KeyD',300);await shot('how1');await key('KeyL');
+await ev(()=>{__lb.G.sel=MENU.findIndex(m=>m[2]==='how')});await key('KeyK',300);await shot('how0');await key('KeyD',300);await shot('how1');await key('KeyL');
 await ev(()=>{__lb.go('opt')});await p.waitForTimeout(200);await shot('opt');
 ok(await ev(()=>__lb.SET.prompts===0),'Xbox prompts are the default');
 await ev(()=>{__lb.fight('bibi','glenn','sunkeep',{mode:'train',skip:1})});await p.waitForTimeout(400);await key('Enter',300);await key('KeyS');await key('KeyK',300);await shot('list');

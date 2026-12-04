@@ -6,7 +6,7 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message+'\n'+(e.stack||'').split('
 await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(800);
 const K=async(k,w)=>{await p.keyboard.down(k);await p.waitForTimeout(90);await p.keyboard.up(k);await p.waitForTimeout(w||300)};
 const shot=n=>p.screenshot({path:out+'/team_'+n+'.png'});
-await K('k');await K('k',800);for(let i=0;i<5;i++)await K('s');await shot('menu');await K('k',500);
+await K('k');await K('k',800);await p.evaluate(()=>{G.sel=MENU.findIndex(m=>m[2]==='team')});await shot('menu');await K('k',500);
 await K('k',400);await K('d');await K('k',400);await K('l',400);console.log('after B:',await p.evaluate(()=>G.scr+' team '+G.p[0].team.map(c=>c.id)));
 await K('d');await K('k',400);await shot('pick');await K('d');await K('k',1500);
 console.log('after picks:',await p.evaluate(()=>G.scr+' '+G.tm.team.map(t=>t.map(c=>c.id).join(',')).join(' v ')));await K('k',900);await shot('vs');

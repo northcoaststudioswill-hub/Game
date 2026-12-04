@@ -94,7 +94,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
- let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg);
+ let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
  vic.hp-=dmg;att.fxL=time;vic.fxH=time;vic.fxC=vic.combo;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
@@ -317,7 +317,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  for(const f of(rp?rpFrame():FT.f)){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
   if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.glT>FT.clk&&((time*24)|0)%3===0){o.add=.5;o.c=[R(.4,1.4),R(.4,1.4),R(.4,1.4)]}if(f.goldA!==undefined){const g=time-f.goldA;if(g<1.5)o.gold=g<.5?1:1-(g-.5)}if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
-  if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
+  if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;if(f.tint&&!o.c)o.c=f.tint;
   drawFighter(f,o)}
  if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
 

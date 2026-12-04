@@ -56,14 +56,14 @@ function recMatch(w){if(FT.cfg.mode==='train'||FT.cfg.mode==='party')return;let 
  const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.form||f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
  if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.form||f1.ch.id]||(S[f1.ch.form||f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
  if(any){seatLast();saveSet()}}
-function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
+function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr','svBest','svTop','svTopBy','taBest','taTop','taTopBy'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
  if(any.back||any.start||any.ok){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='rec')}}
 function drawRec(){const cx=VW/2,S=SET.st||{};r('rgba(8,4,16,.7)',0,0,VW,VH);ctext('RECORDS',10,5,'#ffd94d');
  const L=Object.keys(S).filter(k=>CHX[k]&&S[k][0]).map(k=>[CHX[k],S[k][0],S[k][1]]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,10),w=Math.min(250,cx-14),x=cx-w-6;
  text('WHO YOU PLAY',x,52,1,'#a8a0c0');rtext('PLAYED   WON   RATE',x+w,52,1,'#a8a0c0');
  if(!L.length)text('NOBODY YET. GO AND HIT SOMEONE.',x,70,2,'#e8e4f5');
  L.forEach((e,i)=>{const y=64+i*19;r(i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)',x,y,w,18);hx.drawImage(PORT[e[0].id],x+1,y+1,16,16);fitText(e[0].n,x+21,y+3,2,w-140,'#ffffff');rtext(String(e[1]),x+w-88,y+3,2,'#e8e4f5');rtext(String(e[2]),x+w-48,y+3,2,'#7ff0d8');rtext(Math.round(e[2]/e[1]*100)+'%',x+w-4,y+3,2,'#ffd94d')});
- const T=SET.tr||{},done=Object.keys(T).reduce((n,k)=>n+T[k].filter(Boolean).length,0),all=typeof trialCount==='function'?trialCount():0,rx=cx+6,rows=[['MATCHES PLAYED',SET.games||0],['ARCADE CLEARED',SET.arcWins||0],['TOURNAMENTS WON',SET.tourWins||0],['BRASS CROWNS TAKEN',SET.gcCrowns||0],
+ const T=SET.tr||{},done=Object.keys(T).reduce((n,k)=>n+T[k].filter(Boolean).length,0),all=typeof trialCount==='function'?trialCount():0,rx=cx+6,rows=[['MATCHES PLAYED',SET.games||0],['ARCADE CLEARED',SET.arcWins||0],['BEST SURVIVAL RUN',SET.svTop?SET.svTop+' ('+SET.svTopBy+')':'-'],['FASTEST TIME ATTACK',SET.taTop?fmtT(SET.taTop)+' ('+SET.taTopBy+')':'-'],['TOURNAMENTS WON',SET.tourWins||0],['BRASS CROWNS TAKEN',SET.gcCrowns||0],
   ['BEST GUTTERCROWN LEDGER',SET.gcBest===undefined?'-':(SET.gcBest<0?'-':'+')+Math.abs(SET.gcBest)],['COMBO TRIALS CLEARED',done+' OF '+all],['FIGHTERS PLAYED',Object.keys(S).filter(k=>S[k][0]).length+' OF '+(CH.length+(SET.gcCrowns?1:0))]];
  text('ON THIS MACHINE',rx,52,1,'#a8a0c0');rows.forEach((e,i)=>{const y=64+i*19;r(i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)',rx,y,w,18);text(e[0],rx+5,y+3,2,'#e8e4f5');rtext(String(e[1]),rx+w-5,y+3,2,'#ffd94d')});
  const arm=G.wipe&&G.t-G.wipe<2;ctext(arm?'PRESS {y} AGAIN TO WIPE EVERYTHING':'{b} BACK · {y} WIPE THE RECORDS',VH-13,1,arm?'#ff7a6b':'#a8a0c0')}

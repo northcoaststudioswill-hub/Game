@@ -84,6 +84,27 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | OPPOSITE DAY | You get a fighter and their opposite, and every seven seconds the two of you swap bodies. The point goes to whoever is driving the winner at the end. | anywhere |
 
 - **Arcade**: six fights. The last one is your opposite, on their home stage. Win and you get that fighter's own ending: a title and a short paragraph, typed out over them standing on their opposite's stage with the opposite on the floor. There are 43, one each and one for Vexa.
+- **Survival**: new for this game. Pick a fighter and fight until you lose. Each fight is one round against a random fighter on their home stage.
+  - The health you finish with comes into the next fight, plus a quarter of your bar.
+  - The CPU starts a level under your Options setting and steps up every three wins.
+  - Every fifth fight is a CHAMPION: a level higher with 30% more health, and your own opposite if you have not just met them.
+  - Your best run with each fighter and the best run on the machine (and who did it) are kept, and shown on Records.
+- **Time Attack**: new for this game. Arcade's six fights (the last is your opposite, a level harder), one round each, against a clock that only runs while the fight is live, not on the versus screen or the round intro.
+  - Lose and you retry the same fight, but the clock keeps going.
+  - Your best time with each fighter and the fastest on the machine are kept, and shown on Records.
+- **Game Night**: new for this game. Party's flow (random fighters, one round each, first to 3, 5, 7 or 10, a second player joins with A) with eight games of its own. Party itself still deals only its fourteen.
+
+| Game | The rule | Where |
+|---|---|---|
+| THE BRASS CROWN | One of you starts with a crown. Hit whoever wears it to take it. Ten seconds wearing it in total wins. Damage is halved. | anywhere |
+| FIVE CLEAN HITS | No damage. Every time you open a combo it counts; the hits after it in the same combo do not. First to five. | anywhere |
+| GLASS JAW | Everything does three times the damage. | anywhere |
+| MIRROR MATCH | You are both the same fighter. Player 2's is tinted blue: the copy. | anywhere |
+| CLOSING TIME | A ring of light shrinks over 32 seconds to a small circle in the middle. Outside it you lose health fast. No clock. | the round arenas |
+| HAZARD PAY | The arena's hazard comes every four seconds instead of every twelve to seventeen. | anywhere |
+| SUPERS ONLY | Only supers do damage (a quarter more than usual). The meter starts half full and fills by itself in about seven seconds. | anywhere |
+| POWER CUT | The arena is dark. Every landed hit turns the lights on for half a second, and they flicker on now and then. | anywhere |
+
 - **Guttercrown**: one fighter, nine gates, one arena. The Guild lends you a door and a debt and writes both in the Blood Ledger.
   - Every gate is one round against whoever is behind it, on a clock (36 seconds at gate one, 84 at gate nine). Gate eight is Kael Brennick. Gate nine is Vexa, the Pale Queen.
   - The health you have left comes through the gate with you, plus a fifth of your bar. The fighters behind the gates get tougher as you climb, and the CPU steps up a level every three gates.
@@ -310,6 +331,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - The eight supers in `src/finishers3.js` (Louie, Gary, Beef, Hank, Big Merv, Marcus, Lil Bottie, Edric) are in `test/finishers.js`: 24 to 41 damage, no card left behind. Two frames of each were looked at against Marcus; Louie's floating words, Hank's signs and Merv's thermometer were moved after the first look because they covered the card, Hank and the health bar.
 - The review fixes: the BLOOD option and the PATCH NOTES window were looked at in screenshots. BLOOD set to SOME or OFF was not watched through a whole fight, and the pop-up nudging was only checked in a few busy frames.
 - 4:3: the eight `finishers3.js` supers were run at 640x480 (`VP=640x480 node test/finishers.js ...`) and looked at. Beef's label, Hank's signs and Edric's form header were tightened to fit. Training's bottom hint (START: MOVE LIST, COMBO TRIALS, DUMMY SETTINGS) ran over the special names in the corners on 4:3; on narrow screens it now reads START: TRAINING MENU.
+- The new modes (`test/modes.js`): the menu and the Game Night lobby open with the right list, and Party still deals only its own games. Each of the eight Game Night games was played CPU against CPU to the end of the round (by the crown, by five hits, by K.O. or ring out) with no dark filter left behind, and a frame of each was looked at; the crown's height was fixed after the first look (it sat inside The Feed's head), and the dark filter was found being cleared every frame and fixed. Survival: three wins in a row with the health carried in, a CHAMPION fifth fight, a loss that ends the run and keeps the best. Time Attack: six fights to the end, the last against the opposite, the clock kept as the best and not running on the versus screen or round intro. The result screens and Records were looked at.
+- Not tested in the new modes: a whole Survival run or Time Attack played by hand on a pad, two people in Game Night, and whether the CPU plays THE BRASS CROWN and FIVE CLEAN HITS well (it runs with the crown and goes for supers in SUPERS ONLY; otherwise it fights as normal).
 - Weapon words (`test/hitwords.js`): three CPU matches; the skillet, the wrench and the rake each popped their own words. Not every weapon's words were seen.
 - Ring outs (`test/ringout.js`): a fighter was knocked over an open edge on eight stages (the pier's lake, the furnace, Bottie's Tower, the roof of City Hall, the garage driveway, the Slop Verse, Derek's lot, the Lamp Market). Each went out, landed, and the round ended with that stage's caption, with no errors. Six were looked at frame by frame.
 - The watchers and the moving air were looked at on six stages in a CPU fight; a script checked the watchers register, cheer and shout without errors. The scenery fade was not looked at while the camera turned.

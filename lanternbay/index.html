@@ -2638,7 +2638,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
- let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg);
+ let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
  vic.hp-=dmg;att.fxL=time;vic.fxH=time;vic.fxC=vic.combo;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
@@ -2861,7 +2861,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
  for(const f of(rp?rpFrame():FT.f)){const o={};if(f.flash>0)o.add=f.flash>.06?.55:.25;if(mir&&f.ix)o.c=[.72,.78,1.3];
   if(FT.frz&&FT.frz!==f)o.c=[.4,.4,.5];if(f.glT>FT.clk&&((time*24)|0)%3===0){o.add=.5;o.c=[R(.4,1.4),R(.4,1.4),R(.4,1.4)]}if(f.goldA!==undefined){const g=time-f.goldA;if(g<1.5)o.gold=g<.5?1:1-(g-.5)}if(f.st==='getup'&&((time*20)|0)%2)o.add=.2;
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
-  if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;
+  if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;if(f.tint&&!o.c)o.c=f.tint;
   drawFighter(f,o)}
  if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
 /* =====================================================================
@@ -3816,7 +3816,7 @@ const gp=(s,d)=>s.replace(/\{(\w+)\}/g,(m,k)=>bl(d===undefined?G.lastDev:d,k)||m
 
 const sgc=()=>VW<470?8:11;
 const G={scr:'title',t:0,sel:0,mode:'',p:[{dev:null,ch:null,cur:0},{dev:null,ch:null,cur:10}],stage:'garden',stCur:0,pause:null,res:0,arc:null,bg:null,lastDev:null,
- matchEnd(w){if(G.mode==='team'&&teamEnd(w))return;if(G.mode==='party'){partyEnd(w);return}if(G.mode==='gc'){gcEnd(w);return}G.scr='result';G.t=0;G.res=0;G.win=w;if(G.mode==='arcade'&&w===0){G.arc.i++}}};
+ matchEnd(w){if(G.mode==='team'&&teamEnd(w))return;if(G.mode==='party'){partyEnd(w);return}if(G.mode==='gc'){gcEnd(w);return}if(G.mode==='surv'||G.mode==='ta')modeEnd(w);G.scr='result';G.t=0;G.res=0;G.win=w;if(G.mode==='arcade'&&w===0){G.arc.i++}}};
 function go(s){glFilter('');G.scr=s;G.t=0;G.sel=0;if(s!=='fight'&&s!=='result'&&s!=='vs'){FT.on=false;music('menu')}}
 /* ---- portraits: every fighter photographed once at boot, off the 3D canvas ---- */
 const PORT={};
@@ -3832,13 +3832,14 @@ function cellOf(c){if(c.id==='vexa')return VXC();const mb=c.side==='MB',k=(mb?MB
 const flipCell=i=>((i/GCOLS)|0)%2?i-GCOLS:i+GCOLS;
 function rndCh(side){const L=side?CH.filter(c=>c.side===side):CH;return L[(Math.random()*L.length)|0]}
 function menuBg(){const a=rndCh('PL');G.bg={a,b:CHX[a.opp],stage:STG[(Math.random()*STG.length)|0].id};ANIM.delete('BG0');ANIM.delete('BG1')}
-const MENU=[['VERSUS','Two players. One couch.','vs'],['VS CPU','You against the machine.','cpu'],['PARTY','Random fighters, random games, first to five.','party'],['ARCADE','Six fights. The last one is your opposite.','arcade'],['GUTTERCROWN','Nine gates. A debt. The crown at the top is brass.','gc'],['TEAM BATTLE','Three each. One round a fight. The winner stays on.','team'],['TOURNAMENT','Eight fighters, one bracket. One to eight people.','tour'],['TRAINING','A dummy, no clock, a full meter.','train'],['HOW TO PLAY','','how'],['RECORDS','Who you play, and how it has gone.','rec'],['OPTIONS','','opt']];
+const SOLO={arcade:1,gc:1,tour:1,surv:1,ta:1};
+const MENU=[['VERSUS','Two players. One couch.','vs'],['VS CPU','You against the machine.','cpu'],['PARTY','Random fighters, random games, first to five.','party'],['ARCADE','Six fights. The last one is your opposite.','arcade'],['SURVIVAL','One health bar. How many can you beat?','surv'],['TIME ATTACK','Six fights. One round each. Against the clock.','ta'],['GAME NIGHT','Eight new party games. Same couch.','night'],['GUTTERCROWN','Nine gates. A debt. The crown at the top is brass.','gc'],['TEAM BATTLE','Three each. One round a fight. The winner stays on.','team'],['TOURNAMENT','Eight fighters, one bracket. One to eight people.','tour'],['TRAINING','A dummy, no clock, a full meter.','train'],['HOW TO PLAY','','how'],['RECORDS','Who you play, and how it has gone.','rec'],['OPTIONS','','opt']];
 const OPTS=[['SOUND','sfx',0,10],['MUSIC','music',0,10],['ANNOUNCER VOICE','voice',0,1],['RUMBLE','rumble',0,1],['SCREEN SHAKE','shake',0,1],['ROUNDS TO WIN','rounds',1,3],['ROUND TIMER','timer',[0,30,45,60,99]],['CPU LEVEL','cpu',1,5],['STAGE HAZARDS','hazard',0,1],['BLOOD','blood',[2,1,0]],['KO REPLAY','replay',0,1],['BUTTON PROMPTS','prompts',0,1],['PLAYER 1 HEALTH','hc1',[50,75,100,125,150]],['PLAYER 2 / CPU HEALTH','hc2',[50,75,100,125,150]]];
 const CPUN=['','ASLEEP','EASY','FAIR','MEAN','NO MERCY'];
 function devsHuman(){return G.p.map(p=>p.dev).filter(Boolean)}
 function startMatch(){const a=G.p[0],b=G.p[1],m=G.mode;FT.f=[];
- const pty=m==='party'?G.pty.game:null,gc=m==='gc'?G.gc:null,c2=(m==='vs'||((pty||gc||m==='tour'||m==='team')&&b.dev))?{type:'dev',dev:b.dev}:m==='train'?{type:'dummy',mode:0,lvl:SET.cpu}:{type:'cpu',lvl:m==='arcade'?G.arc.lvl:gc?gc.lvl:SET.cpu};
- startFight({ch:[a.ch,b.ch],ctl:[{type:'dev',dev:a.dev},c2],stage:G.stage,rounds:pty||gc||m==='team'?1:m==='train'?99:SET.rounds,timer:pty?pty.timer:gc?30+gc.gate*6:m==='train'?0:SET.timer,mode:m,party:pty,gc:!!gc,team:m==='team'});G.scr='fight';G.t=0;G.pause=null}
+ const pty=m==='party'?G.pty.game:null,gc=m==='gc'?G.gc:null,c2=(m==='vs'||((pty||gc||m==='tour'||m==='team')&&b.dev))?{type:'dev',dev:b.dev}:m==='train'?{type:'dummy',mode:0,lvl:SET.cpu}:{type:'cpu',lvl:m==='arcade'||m==='surv'||m==='ta'?G.arc.lvl:gc?gc.lvl:SET.cpu};
+ startFight({ch:[a.ch,b.ch],ctl:[{type:'dev',dev:a.dev},c2],stage:G.stage,rounds:pty||gc||m==='team'||m==='surv'||m==='ta'?1:m==='train'?99:SET.rounds,timer:pty?pty.timer:gc?30+gc.gate*6:m==='train'?0:SET.timer,mode:m,party:pty,gc:!!gc,team:m==='team'});G.scr='fight';G.t=0;G.pause=null}
 function arcadeNext(){const A=G.arc;if(A.i>=A.list.length){SET.arcWins=(SET.arcWins||0)+1;saveSet();go('ending');menuBg();return}const last=A.i===A.list.length-1;G.p[1].ch=CHX[A.list[A.i]];G.stage=G.p[1].ch.home;A.lvl=clamp(last?SET.cpu+1:SET.cpu-1+((A.i+1)/2|0),1,5);toVs()}
 function toVs(){G.scr='vs';G.t=0;FT.on=false;buildStage(G.stage);ANIM.delete('V0');ANIM.delete('V1');music(STX[G.stage].side);sfx('sup');
  const a=G.p[0].ch,b=G.p[1].ch;let la=a.q[0],lb=b.q[0];if(a.opp===b.id){const M=MIRROR[a.side==='PL'?a.id:b.id];if(M){la=a.side==='PL'?M[0]:M[1];lb=a.side==='PL'?M[1]:M[0]}}G.vsL=[la,lb];say(a.n+' versus '+b.n)}
@@ -3848,7 +3849,7 @@ function uiUpdate(dt){G.t+=dt;const any=mIn(),S=G.scr;if(any.dev)G.lastDev=any.d
  else if(S==='who')whoUpdate(dt);
  else if(S==='menu'){if(any.up){G.sel=(G.sel+MENU.length-1)%MENU.length;sfx('move')}if(any.down){G.sel=(G.sel+1)%MENU.length;sfx('move')}
   if(any.back){sfx('back');whoOpen(null);return}
-  if(any.ok||any.start){sfx('ok');const m=MENU[G.sel][2];if(m==='how'||m==='opt'||m==='rec'){const k=G.sel;G.howP=0;go(m);G.ret=k}else if(m==='tour'){tourLobby(seatDev(0)||any.dev)}else if(m==='party'){G.mode=m;G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:0};G.p[1]={dev:seatDev(1,m),ch:null,cur:10};kb2On=seatKb2();G.pty={score:[0,0],goal:5,n:0,last:[]};go('party')}else{G.mode=m;G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:seatCur(0),team:[]};G.p[1]={dev:seatDev(1,m),ch:null,cur:seatCur(1),team:[]};kb2On=seatKb2();go('select')}}}
+  if(any.ok||any.start){sfx('ok');const m=MENU[G.sel][2];if(m==='how'||m==='opt'||m==='rec'){const k=G.sel;G.howP=0;go(m);G.ret=k}else if(m==='tour'){tourLobby(seatDev(0)||any.dev)}else if(m==='party'||m==='night'){G.mode='party';G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:0};G.p[1]={dev:seatDev(1,'party'),ch:null,cur:10};kb2On=seatKb2();G.pty={score:[0,0],goal:5,n:0,last:[],list:m==='night'?GNG:null,night:m==='night'};go('party')}else{G.mode=m;G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:seatCur(0),team:[]};G.p[1]={dev:seatDev(1,m),ch:null,cur:seatCur(1),team:[]};kb2On=seatKb2();go('select')}}}
  else if(S==='how'){if(any.left||any.right){G.howP=((G.howP||0)+(any.right?1:2))%3;sfx('move')}if(any.ok||any.back||any.start){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='how')}}
  else if(S==='opt'){if(any.up){G.sel=(G.sel+OPTS.length-1)%OPTS.length;sfx('move')}if(any.down){G.sel=(G.sel+1)%OPTS.length;sfx('move')}
   const o=OPTS[G.sel],d=(any.right||any.ok?1:0)-(any.left?1:0);
@@ -3877,14 +3878,14 @@ function uiUpdate(dt){G.t+=dt;const any=mIn(),S=G.scr;if(any.dev)G.lastDev=any.d
   if(any.start&&!devsHuman().includes(any.dev)&&FT.phase!=='done'){G.pause={dev:null,ix:0,sel:0,list:false};return}
   if(!window.__hold)fightUpdate(dt)}
  else if(S==='result'){fightUpdate(dt);if(G.t<1)return;const L=resItems();if(any.up){G.res=(G.res+L.length-1)%L.length;sfx('move')}if(any.down){G.res=(G.res+1)%L.length;sfx('move')}
-  if(any.ok||any.start){sfx('ok');const k=L[G.res][1];if(k==='again'){if(G.mode==='team'){teamRe();toVs()}else startMatch()}else if(k==='next')arcadeNext();else if(k==='tbr')tourAfter();else if(k==='sel')backToSelect();else go('menu')}}
+  if(any.ok||any.start){sfx('ok');const k=L[G.res][1];if(k==='again'){if(G.mode==='team'){teamRe();toVs()}else startMatch()}else if(k==='next')arcadeNext();else if(k==='svnext')svNext();else if(k==='svagain')svStart();else if(k==='tanext')taNext();else if(k==='taagain')taStart();else if(k==='tbr')tourAfter();else if(k==='sel')backToSelect();else go('menu')}}
  else if(S==='ending'){if(G.t>1.5&&(any.ok||any.start)){if(G.t<9){G.t=99;sfx('move')}else{sfx('ok');go('menu')}}}}
 function backToSelect(){G.p.forEach(p=>p.team=[]);G.p[0].ch=null;G.p[1].ch=null;go('select')}
 function pauseItems(){const L=[['RESUME','res'],['MOVE LIST','list']];if(G.mode==='train'){L.push(['DUMMY: '+['STANDS THERE','GUARDS','CROUCH GUARDS','FIGHTS BACK','PLAYS YOUR RECORDING','RECORDING'][FT.f[1].ctl.mode||0],'dummy'],['RECORD THE DUMMY ('+TR_REC+' SECONDS)','tape']);const k0=FT.f[0].ch;if(k0.id==='kael'||k0.id==='kaelg')L.push(['KAEL: '+(k0.id==='kaelg'?'GILDED':'VALVE TECH'),'gild']);const n=trialsOf(FT.f[0].ch).length;if(n)L.push(['COMBO TRIAL: '+(FT.trial?(FT.trial.i+1)+' OF '+n:'OFF'),'trial'])}if(G.mode==='party'){L.push(['SKIP THIS GAME','pskip'],['MAIN MENU','menu']);return L}if(G.mode==='gc'){L.push(['WALK OUT (THE DEBT STAYS)','menu']);return L}if(G.mode==='tour'){L.push(['QUIT THE TOURNAMENT','menu']);return L}L.push(['RESTART','again'],['CHARACTER SELECT','sel'],['MAIN MENU','menu']);return L}
-function resItems(){if(G.mode==='tour')return G.win<0?[['PLAY IT AGAIN','tbr']]:[['BACK TO THE BRACKET','tbr']];if(G.mode==='arcade')return G.win===0?[[G.arc.i>=G.arc.list.length?'THE END':'NEXT FIGHT','next'],['MAIN MENU','menu']]:[['CONTINUE','again'],['MAIN MENU','menu']];return[['REMATCH','again'],['CHARACTER SELECT','sel'],['MAIN MENU','menu']]}
+function resItems(){if(G.mode==='surv'||G.mode==='ta')return modeRes();if(G.mode==='tour')return G.win<0?[['PLAY IT AGAIN','tbr']]:[['BACK TO THE BRACKET','tbr']];if(G.mode==='arcade')return G.win===0?[[G.arc.i>=G.arc.list.length?'THE END':'NEXT FIGHT','next'],['MAIN MENU','menu']]:[['CONTINUE','again'],['MAIN MENU','menu']];return[['REMATCH','again'],['CHARACTER SELECT','sel'],['MAIN MENU','menu']]}
 /* who is choosing right now: [slot, device] */
 function selTurns(){const[a,b]=G.p,m=G.mode;if(m==='vs'||m==='team'){const T=[];if(!a.ch)T.push([0,a.dev]);if(b.dev&&!b.ch)T.push([1,b.dev]);return T}
- if(!a.ch)return[[0,a.dev]];if(m!=='arcade'&&m!=='gc'&&m!=='tour'&&!b.ch)return[[1,a.dev]];return[]}
+ if(!a.ch)return[[0,a.dev]];if(!SOLO[m]&&!b.ch)return[[1,a.dev]];return[]}
 function selUpdate(){const[a,b]=G.p,m=G.mode;
  if((m==='vs'||m==='team')&&!b.dev){for(const id in DEV){const d=DEV[id];if(d!==a.dev&&d.live&&(d.pr.a||d.pr.start)){b.dev=d;if(d===DEV.kb2)kb2On=true;sfx('ok');d.pr.a=false;return}}
   /* one keyboard, no pad: the numpad side joins with numpad 5 */ }
@@ -3894,13 +3895,13 @@ function selUpdate(){const[a,b]=G.p,m=G.mode;
   if(c!==p.cur){p.cur=c;sfx('move')}
   if(I.ok){const ch=cellCh(p.cur)||rndCh(((p.cur/GCOLS)|0)%2?'MB':'PL');p.ch=ch;p.cur=cellOf(ch);sfx('ok');callSel(ch);ANIM.delete('S'+i);
    if(m==='team'){p.team.push(ch);if(p.team.length<3){p.ch=null;return}}
-   if(i===0&&ch.opp&&m!=='vs'&&m!=='team'&&m!=='arcade'&&m!=='gc'&&m!=='tour'){b.cur=cellOf(CHX[ch.opp])}return}
+   if(i===0&&ch.opp&&m!=='vs'&&m!=='team'&&!SOLO[m]){b.cur=cellOf(CHX[ch.opp])}return}
   if(I.back&&m==='team'&&p.team.length){p.team.pop();sfx('back');return}
   if(I.back){sfx('back');if(i===1&&m!=='vs'&&m!=='team'&&a.ch){a.ch=null;return}if((m==='vs'||m==='team')&&i===1){b.dev=null;if(!a.ch)return;return}go('menu');return}}
  if(m==='vs'||m==='team'){for(let i=0;i<2;i++){const p=G.p[i];if(p.ch&&p.dev&&mIn(p.dev).back){p.ch=null;if(m==='team')p.team.pop();sfx('back')}}}
  else if(a.ch&&!selTurns().length===false){}
- const done=m==='arcade'||m==='gc'||m==='tour'||(m==='team'&&!b.dev)?!!a.ch:!!(a.ch&&b.ch);
- if(done){if(!G.selT)G.selT=G.t;if(G.t-G.selT>.7){G.selT=0;if(m==='team')teamBegin();if(m==='gc'){gcStart()}else if(m==='tour'){tourPicked()}else if(m==='arcade'){const pool=CH.filter(c=>c!==a.ch&&c.id!==a.ch.opp).sort(()=>Math.random()-.5).slice(0,5).map(c=>c.id);pool.push(a.ch.opp||'kael');G.arc={list:pool,i:0,lvl:1};G.p[1].ch=null;arcadeNext()}
+ const done=SOLO[m]||(m==='team'&&!b.dev)?!!a.ch:!!(a.ch&&b.ch);
+ if(done){if(!G.selT)G.selT=G.t;if(G.t-G.selT>.7){G.selT=0;if(m==='team')teamBegin();if(m==='gc'){gcStart()}else if(m==='tour'){tourPicked()}else if(m==='surv'){svStart()}else if(m==='ta'){taStart()}else if(m==='arcade'){const pool=CH.filter(c=>c!==a.ch&&c.id!==a.ch.opp).sort(()=>Math.random()-.5).slice(0,5).map(c=>c.id);pool.push(a.ch.opp||'kael');G.arc={list:pool,i:0,lvl:1};G.p[1].ch=null;arcadeNext()}
    else{G.scr='stage';G.t=0;G.stCur=STX[(Math.random()<.5?a.ch:b.ch).home].ix;buildStage(STG[G.stCur].id)}}}else G.selT=0}
 function callSel(ch){say(ch.n)}
 
@@ -3930,7 +3931,7 @@ function drawHud(){hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);co
  if(S==='title'){r('rgba(8,4,16,.35)',0,0,VW,VH);const k=Math.min(1,VW/480);logoText('POCKET LANTERN',cx,52,40*k,'#7ff0d8','#1a8a78');logoText('VS',cx,104,34*k,'#ffffff','#b0b0c8');logoText('MISTAKE BAY',cx,146,40*k,'#ffd94d','#e05a10');
   ctext('EVERYONE. AND THEIR OPPOSITE. WITH WEAPONS.',200,2,'#e8e4f5');if((t*2|0)%2)ctext(gp('PRESS  {a}',null),232,4,'#ffffff');ctext('XBOX CONTROLLER · OR K ON THE KEYBOARD',270,1,'#a8a0c0');ctext('BUILT ON THE ROOTDEEP 64 ENGINE',284,1,'#6a6488')}
  else if(S==='menu'){r('rgba(8,4,16,.45)',0,0,VW,VH);logoText('POCKET LANTERN VS MISTAKE BAY',cx,18,Math.min(22,VW/24),'#ffd94d','#e05a10');
-  MENU.forEach((m,i)=>{const on=i===G.sel,y=42+i*19.5;if(on){panel(cx-120,y-1,240,18,'#3a2a68','#ffd94d')}ctext(m[0],y,3,on?'#ffffff':'#a8a0c0')});ctext(MENU[G.sel][1],262,2,'#ffd94d');ctext(gp('{a} CHOOSE · {b} PLAYERS AND PROFILES'),282,1,'#a8a0c0');for(let i=0;i<2;i++){const s=G.seat[i];if(s.dev)text((i?'P2  ':'P1  ')+pfName(s.pf)+'  ·  '+s.dev.label,i?VW-6:6,4,1,PCOL[i],undefined,i?'right':'left')}}
+  const MS=Math.min(19.5,210/MENU.length),MZ=MS<17?2:3;MENU.forEach((m,i)=>{const on=i===G.sel,y=44+i*MS;if(on){panel(cx-110,y-2,220,MS-1.5,'#3a2a68','#ffd94d')}ctext(m[0],y,MZ,on?'#ffffff':'#a8a0c0')});ctext(MENU[G.sel][1],262,2,'#ffd94d');ctext(gp('{a} CHOOSE · {b} PLAYERS AND PROFILES'),282,1,'#a8a0c0');for(let i=0;i<2;i++){const s=G.seat[i];if(s.dev)text((i?'P2  ':'P1  ')+pfName(s.pf)+'  ·  '+s.dev.label,i?VW-6:6,4,1,PCOL[i],undefined,i?'right':'left')}}
  else if(S==='who')drawWho();
  else if(S==='how')drawHow();
  else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',10,5,'#ffd94d');OPTS.forEach((o,i)=>{const on=i===G.sel,y=44+i*16.6,v=SET[o[1]];if(on)panel(cx-170,y-2,340,16,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
@@ -3950,7 +3951,7 @@ function drawHud(){hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);co
   if(a.opp===b.id&&t>.6)ctext('· OPPOSITES ·',VH-98,2,'#ffd94d');
   if(t>.9)wrapPx('"'+G.vsL[0]+'"',w-8,2).slice(0,4).forEach((l,i)=>text(l,12,VH-70+i*14,2,'#ffffff'));
   if(t>1.7)wrapPx('"'+G.vsL[1]+'"',w-8,2).slice(0,4).forEach((l,i)=>rtext(l,VW-12,VH-70+i*14,2,'#ffffff'));
-  ctext(STX[G.stage].n+(G.mode==='arcade'?'   ·   FIGHT '+(G.arc.i+1)+' OF '+G.arc.list.length:''),VH-13,1,'#a8a0c0')}
+  ctext(STX[G.stage].n+(G.mode==='arcade'||G.mode==='ta'?'   ·   FIGHT '+(G.arc.i+1)+' OF '+G.arc.list.length:G.mode==='surv'?'   ·   SURVIVAL  ·  FIGHT '+(G.sv.n+1)+(G.sv.champ?'  ·  CHAMPION':''):''),VH-13,1,'#a8a0c0')}
  else if(S==='fight'||S==='result'){drawFightHud();if(G.pause)drawPause();if(S==='result'&&t>1)drawResult()}
  else if(S==='ending'){const c=G.p[0].ch,o=CHX[c.opp||'kael'],E=END[c.id]||['',pickStable(c.q,1)],L=wrapPx(E[1],VW-56,2),h=L.length*13+46,y=VH-h-6;r('rgba(8,4,16,.35)',0,0,VW,50);logoText(c.n+' WINS IT ALL',cx,10,Math.min(30,VW/(c.n.length+13)*1.5));
   panel(18,y,VW-36,h,'#1d1530',SIDEC[c.side]);ctext(E[0],y+6,3,SIDEC[c.side]);const n=Math.max(0,Math.floor((t-.6)*46));let k=0;L.forEach((l,i)=>{const s=l.slice(0,Math.max(0,n-k));k+=l.length+1;if(s)ctext(s,y+27+i*13,2,'#ffffff')});
@@ -3966,7 +3967,7 @@ function drawHow(){r('rgba(8,4,16,.78)',0,0,VW,VH);const cx=VW/2,pg=G.howP||0,L=
   ['TWO BUTTONS',L('x')+'+'+L('y')+', '+L('y')+'+'+L('b')+' and '+L('x')+'+'+L('b')+' are three more moves. Run in and press '+L('x')+'. Hold '+L('a')+' and press '+L('y')+' to taunt.']];
  const lx=Math.max(8,cx-250),w=Math.min(VW-16,500);rows.forEach((o,i)=>{const y=36+i*20.5;text(o[0],lx,y,2,'#7ff0d8');wrapPx(o[1],w-150,1).slice(0,2).forEach((l,j)=>text(l,lx+150,y+j*10,1,'#e8e4f5'))});ctext('LEFT / RIGHT: '+(pg?'XBOX CONTROLLER OR THE OTHER KEYS':'KEYBOARD LAYOUTS')+'  ·  {a} / {b} BACK',VH-13,1,'#a8a0c0')}
 function drawSelect(){const cx=VW/2,m=G.mode,cs=Math.min(29,(VW-12)/GCOLS),x0=cx-cs*GCOLS/2,y0=VH-cs*4-17,T=selTurns();
- r('rgba(8,4,16,.72)',0,y0-6,VW,VH);r('rgba(8,4,16,.55)',0,0,VW,20);ctext(m==='vs'?'VERSUS':m==='cpu'?'VS CPU':m==='arcade'?'ARCADE':m==='team'?'TEAM BATTLE  ·  PICK THREE EACH':m==='gc'?'GUTTERCROWN':m==='tour'?'TOURNAMENT  ·  PLAYER '+(G.tr.pick+1)+' OF '+G.tr.n+' PICKS':'TRAINING',3,2,'#ffd94d');
+ r('rgba(8,4,16,.72)',0,y0-6,VW,VH);r('rgba(8,4,16,.55)',0,0,VW,20);ctext(m==='vs'?'VERSUS':m==='cpu'?'VS CPU':m==='arcade'?'ARCADE':m==='surv'?'SURVIVAL':m==='ta'?'TIME ATTACK':m==='team'?'TEAM BATTLE  ·  PICK THREE EACH':m==='gc'?'GUTTERCROWN':m==='tour'?'TOURNAMENT  ·  PLAYER '+(G.tr.pick+1)+' OF '+G.tr.n+' PICKS':'TRAINING',3,2,'#ffd94d');
  for(let row=0;row<4;row++){const mb=row%2;r(mb?'rgba(240,160,48,.16)':'rgba(64,200,176,.16)',x0-3,y0+row*cs,cs*10+6,cs);
 }
  for(let i=0;i<4*GCOLS;i++){const c=cellCh(i),x=x0+(i%GCOLS)*cs,y=y0+((i/GCOLS)|0)*cs;r('#0c0814',x+1,y+1,cs-2,cs-2);
@@ -4138,9 +4139,9 @@ function partyHud(){const g=FT.cfg.party,cx=VW/2,id=g.id,[a,b]=FT.f;
  else if(id==='bleed')ctext('HITS HEAL',52,1,'#ff7a6b','#0c0814')}
 
 /* ---------- the session ---------- */
-function partyStart(){G.pty={score:[0,0],goal:G.pty?G.pty.goal:5,n:0,last:[],done:false};partyNext()}
-function partyNext(){const P=G.pty;let g;do{g=PGAMES[(Math.random()*PGAMES.length)|0]}while(P.last.includes(g.id));P.last.push(g.id);if(P.last.length>5)P.last.shift();P.game=g;P.n++;
- let a,b;if(g.ch){a=CHX[g.ch[0]];b=CHX[g.ch[1]];if(Math.random()<.5){const c=a;a=b;b=c}}else{a=rndCh();if(g.pair)b=CHX[a.opp];else do{b=rndCh()}while(b===a)}
+function partyStart(){const o=G.pty||{};G.pty={score:[0,0],goal:o.goal||5,n:0,last:[],done:false,list:o.list,night:o.night};partyNext()}
+function partyNext(){const P=G.pty,GL=P.list||PGAMES,keep=Math.min(5,GL.length-2);let g;do{g=GL[(Math.random()*GL.length)|0]}while(P.last.includes(g.id));P.last.push(g.id);if(P.last.length>keep)P.last.shift();P.game=g;P.n++;
+ let a,b;if(g.same){a=rndCh();b=a}else if(g.ch){a=CHX[g.ch[0]];b=CHX[g.ch[1]];if(Math.random()<.5){const c=a;a=b;b=c}}else{a=rndCh();if(g.pair)b=CHX[a.opp];else do{b=rndCh()}while(b===a)}
  G.p[0].ch=a;G.p[1].ch=b;G.stage=g.st?g.st[(Math.random()*g.st.length)|0]:STG[(Math.random()*STG.length)|0].id;
  G.scr='pwheel';G.t=0;G.pause=null;FT.on=false;buildStage(G.stage);ANIM.delete('V0');ANIM.delete('V1');music(STX[G.stage].side);sfx('sup')}
 function partyEnd(w){const P=G.pty;if(w>=0){const pl=PT.swap?1-w:w;P.score[pl]++;P.lastWin=pl;if(P.score[pl]>=P.goal)P.done=true}G.scr='pscore';G.t=0}
@@ -4148,24 +4149,24 @@ function partyUpdate(any,dt){const S=G.scr,P=G.pty,a=G.p[0],b=G.p[1];
  if(S==='party'){if(!b.dev){for(const id in DEV){const d=DEV[id];if(d!==a.dev&&d.live&&(d.pr.a||d.pr.start)){b.dev=d;if(d===DEV.kb2)kb2On=true;sfx('ok');d.pr.a=false;return}}}
   else if(mIn(b.dev).back){b.dev=null;sfx('back');return}
   const I=mIn(a.dev);if(I.left||I.right){const L=[3,5,7,10];P.goal=L[(L.indexOf(P.goal)+(I.right?1:L.length-1))%L.length];sfx('move')}
-  if(I.back){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='party');return}
+  if(I.back){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]===(P.night?'night':'party'));return}
   if(I.ok||I.start){sfx('ok');partyStart()}}
  else if(S==='pwheel'){if(G.t>4.2||(G.t>1.3&&(any.ok||any.start)))startMatch()}
  else if(S==='pscore'){fightUpdate(dt);if(G.t<1.2)return;if(any.ok||any.start){sfx('ok');if(P.done)partyStart();else partyNext()}else if(any.back&&P.done){sfx('back');go('menu')}}}
 function drawParty(){const S=G.scr,P=G.pty,cx=VW/2,t=G.t,a=G.p[0],b=G.p[1];
  const names=()=>[a.dev?a.dev.label:'P1',b.dev?b.dev.label:'CPU'];
- if(S==='party'){r('rgba(8,4,16,.62)',0,0,VW,VH);logoText('PARTY',cx,14,34,'#ffd94d','#e05a10');ctext('RANDOM FIGHTERS. RANDOM GAMES. ONE ROUND EACH.',56,2,'#e8e4f5');
+ if(S==='party'){r('rgba(8,4,16,.62)',0,0,VW,VH);logoText(P.night?'GAME NIGHT':'PARTY',cx,14,34,'#ffd94d','#e05a10');ctext(P.night?'EIGHT NEW GAMES. SAME RULES: ONE ROUND EACH.':'RANDOM FIGHTERS. RANDOM GAMES. ONE ROUND EACH.',56,2,'#e8e4f5');
   panel(cx-190,80,170,60,'#1d2a48',PCOL[0]);ctext('PLAYER 1',86,3,PCOL[0],undefined,cx-105);ctext(names()[0],110,2,'#ffffff',undefined,cx-105);
   panel(cx+20,80,170,60,'#481d2a',PCOL[1]);ctext(b.dev?'PLAYER 2':'CPU ('+CPUN[SET.cpu]+')',86,3,PCOL[1],undefined,cx+105);ctext(b.dev?names()[1]:((t*2|0)%2?'PRESS {a} TO JOIN':''),110,2,'#ffffff',undefined,cx+105);
   panel(cx-120,156,240,26,'#3a2a68','#ffd94d');ctext('‹  FIRST TO '+P.goal+'  ›',161,3,'#ffffff');
-  const per=Math.ceil(PGAMES.length/2);PGAMES.forEach((g,i)=>{const col=i<per?0:1;fitText(g.n,cx+(col?8:-8),196+(i%per)*11,1,cx-20,'#a8a0c0',col?'left':'right')});
+  const GL=P.list||PGAMES,per=Math.ceil(GL.length/2);GL.forEach((g,i)=>{const col=i<per?0:1;fitText(g.n,cx+(col?8:-8),196+(i%per)*11,1,cx-20,'#a8a0c0',col?'left':'right')});
   ctext('{a} START · LEFT / RIGHT POINTS · {b} BACK',VH-13,1,'#a8a0c0')}
- else if(S==='pwheel'){const g=P.game,spin=t<1,nm=spin?PGAMES[((t*14)|0)%PGAMES.length].n:g.n;r('rgba(8,4,16,.7)',0,0,VW,96);r('rgba(8,4,16,.7)',0,VH-58,VW,58);
+ else if(S==='pwheel'){const g=P.game,spin=t<1,nm=spin?(P.list||PGAMES)[((t*14)|0)%(P.list||PGAMES).length].n:g.n;r('rgba(8,4,16,.7)',0,0,VW,96);r('rgba(8,4,16,.7)',0,VH-58,VW,58);
   ctext('GAME '+P.n+'   ·   '+P.score[0]+' - '+P.score[1]+'   ·   FIRST TO '+P.goal,8,2,'#a8a0c0');
   logoText(nm,cx,26,Math.min(34,VW/(nm.length*.7)),spin?'#ffffff':'#ffd94d',spin?'#8888a0':'#e05a10');if(!spin)ctext(g.sub,70,3,'#ffffff');
   if(!spin){const w=cx-20;fitText(a.ch.n,12,VH-50,4,w,PCOL[0]);fitText(b.ch.n,VW-12,VH-50,4,w,PCOL[1],'right');text(names()[0],12,VH-26,2,'#e8e4f5');rtext(names()[1],VW-12,VH-26,2,'#e8e4f5');ctext(STX[G.stage].n,VH-13,1,'#a8a0c0')}}
  else if(S==='pscore'){drawFightHud();if(t<1)return;r('rgba(8,4,16,.72)',0,90,VW,130);const w=P.lastWin;
-  if(P.done){logoText((w?(b.dev?'PLAYER 2':'THE CPU'):'PLAYER 1')+' WINS THE PARTY',cx,98,Math.min(28,VW/18),PCOL[w],'#ffffff')}else ctext(FT.winner<0?'NOBODY GETS THAT ONE':(w?(b.dev?'PLAYER 2':'CPU'):'PLAYER 1')+' TAKES '+P.game.n,102,3,FT.winner<0?'#a8a0c0':PCOL[w]);
+  if(P.done){logoText((w?(b.dev?'PLAYER 2':'THE CPU'):'PLAYER 1')+(P.night?' WINS GAME NIGHT':' WINS THE PARTY'),cx,98,Math.min(28,VW/18),PCOL[w],'#ffffff')}else ctext(FT.winner<0?'NOBODY GETS THAT ONE':(w?(b.dev?'PLAYER 2':'CPU'):'PLAYER 1')+' TAKES '+P.game.n,102,3,FT.winner<0?'#a8a0c0':PCOL[w]);
   for(let i=0;i<2;i++){const x=i?cx+30:cx-30;hx.textAlign='center';text(String(P.score[i]),x+(i?24:-24),134,5,PCOL[i],'#0c0814','center');for(let k=0;k<P.goal;k++){const px=i?cx+60+k*11:cx-60-k*11-8;r('#0c0814',px-1,177,10,10);r(k<P.score[i]?PCOL[i]:'#2a2040',px,178,8,8)}}
   ctext('-',138,5,'#ffffff');ctext(P.done?'{a} PLAY AGAIN · {b} MAIN MENU':'{a} NEXT GAME',200,2,(t*2|0)%2?'#ffffff':'#ffd94d')}}
 /* =====================================================================
@@ -4399,14 +4400,14 @@ function recMatch(w){if(FT.cfg.mode==='train'||FT.cfg.mode==='party')return;let 
  const f0=FT.f[0],f1=FT.f[1],p2=G.seat[1].pf;if(f0.ctl.type==='dev'){const s=recOf(f0.ch.form||f0.ch.id);s[0]++;if(w===0)s[1]++;SET.games=(SET.games||0)+1;any=true}
  if(f1.ctl.type==='dev'&&p2&&p2!==PFA&&f1.ctl.dev===G.seat[1].dev){const S=p2.st||(p2.st={}),s=S[f1.ch.form||f1.ch.id]||(S[f1.ch.form||f1.ch.id]=[0,0]);s[0]++;if(w===1)s[1]++;p2.games=(p2.games||0)+1;any=true}
  if(any){seatLast();saveSet()}}
-function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
+function recUpdate(any){if(any.y){if(G.wipe&&G.t-G.wipe<2){for(const k of['st','games','arcWins','tourWins','gcCrowns','gcBest','tr','svBest','svTop','svTopBy','taBest','taTop','taTopBy'])delete SET[k];saveSet();G.wipe=0;sfx('boom')}else{G.wipe=G.t;sfx('move')}}
  if(any.back||any.start||any.ok){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='rec')}}
 function drawRec(){const cx=VW/2,S=SET.st||{};r('rgba(8,4,16,.7)',0,0,VW,VH);ctext('RECORDS',10,5,'#ffd94d');
  const L=Object.keys(S).filter(k=>CHX[k]&&S[k][0]).map(k=>[CHX[k],S[k][0],S[k][1]]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,10),w=Math.min(250,cx-14),x=cx-w-6;
  text('WHO YOU PLAY',x,52,1,'#a8a0c0');rtext('PLAYED   WON   RATE',x+w,52,1,'#a8a0c0');
  if(!L.length)text('NOBODY YET. GO AND HIT SOMEONE.',x,70,2,'#e8e4f5');
  L.forEach((e,i)=>{const y=64+i*19;r(i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)',x,y,w,18);hx.drawImage(PORT[e[0].id],x+1,y+1,16,16);fitText(e[0].n,x+21,y+3,2,w-140,'#ffffff');rtext(String(e[1]),x+w-88,y+3,2,'#e8e4f5');rtext(String(e[2]),x+w-48,y+3,2,'#7ff0d8');rtext(Math.round(e[2]/e[1]*100)+'%',x+w-4,y+3,2,'#ffd94d')});
- const T=SET.tr||{},done=Object.keys(T).reduce((n,k)=>n+T[k].filter(Boolean).length,0),all=typeof trialCount==='function'?trialCount():0,rx=cx+6,rows=[['MATCHES PLAYED',SET.games||0],['ARCADE CLEARED',SET.arcWins||0],['TOURNAMENTS WON',SET.tourWins||0],['BRASS CROWNS TAKEN',SET.gcCrowns||0],
+ const T=SET.tr||{},done=Object.keys(T).reduce((n,k)=>n+T[k].filter(Boolean).length,0),all=typeof trialCount==='function'?trialCount():0,rx=cx+6,rows=[['MATCHES PLAYED',SET.games||0],['ARCADE CLEARED',SET.arcWins||0],['BEST SURVIVAL RUN',SET.svTop?SET.svTop+' ('+SET.svTopBy+')':'-'],['FASTEST TIME ATTACK',SET.taTop?fmtT(SET.taTop)+' ('+SET.taTopBy+')':'-'],['TOURNAMENTS WON',SET.tourWins||0],['BRASS CROWNS TAKEN',SET.gcCrowns||0],
   ['BEST GUTTERCROWN LEDGER',SET.gcBest===undefined?'-':(SET.gcBest<0?'-':'+')+Math.abs(SET.gcBest)],['COMBO TRIALS CLEARED',done+' OF '+all],['FIGHTERS PLAYED',Object.keys(S).filter(k=>S[k][0]).length+' OF '+(CH.length+(SET.gcCrowns?1:0))]];
  text('ON THIS MACHINE',rx,52,1,'#a8a0c0');rows.forEach((e,i)=>{const y=64+i*19;r(i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)',rx,y,w,18);text(e[0],rx+5,y+3,2,'#e8e4f5');rtext(String(e[1]),rx+w-5,y+3,2,'#ffd94d')});
  const arm=G.wipe&&G.t-G.wipe<2;ctext(arm?'PRESS {y} AGAIN TO WIPE EVERYTHING':'{b} BACK · {y} WIPE THE RECORDS',VH-13,1,arm?'#ff7a6b':'#a8a0c0')}
@@ -4742,7 +4743,7 @@ function stageBirds(R0,t,K2){if(K2.fog&&K2.fog[0]<'#5')return;for(let i=0;i<3;i+
    Seats: each controller sits down as player 1 or player 2 and picks
    a profile (or GUEST, which keeps nothing).
    ===================================================================== */
-const PKEYS=['st','games','arcWins','tourWins','gcCrowns','gcBest','tr'],ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const PKEYS=['st','games','arcWins','tourWins','gcCrowns','gcBest','tr','svBest','svTop','svTopBy','taBest','taTop','taTopBy'],ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 let PFA=null,UID=null,UNAME='';
 G.seat=[{dev:null,pf:null},{dev:null,pf:null}];
 function pfLoad(p){PFA=p||null;for(const k of PKEYS){if(p&&p[k]!==undefined)SET[k]=p[k];else delete SET[k]}}
@@ -4893,6 +4894,97 @@ kyron:['STALE & UNFIT',"Kyron Strains recorded a three hour episode about the wi
 saphhy:['THE OTHER MOOD',"Saphhy won, said \"Hi,\" and went very quiet, which is the mood everybody is afraid of. She put Brick's visor on backwards and pointed at the door. \"Gramma. Yukon. Go.\" They went. There was no discussion and there is no trophy any more."],
 feed:['A TWIST AND AN AD',"The Feed won and immediately ran an ad over it. Then a twist. Then the ad again. It is a spreadsheet with anxiety and it is always in your pocket, and it would like you to know that you looked away for four seconds during the final and it noticed."],
 vexa:['UNDEFEATED. STILL.',"Vexa left gate nine for the first time anyone can remember, beat everyone above ground as well, and went back down. \"Next.\" There was no next. She sat on the sand with the brass crown in her lap and waited to be surprised. She is still waiting."]};
+/* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — more modes, all new for this game
+   SURVIVAL: one health bar, fights until it runs out.
+   TIME ATTACK: Arcade's six fights, one round each, on a clock.
+   GAME NIGHT: Party's flow with eight games of its own. Party, Arcade and
+   everything else are left exactly as they were; these sit beside them.
+   ===================================================================== */
+const fmtT=t=>{const m=(t/60)|0,s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+
+/* ---------- SURVIVAL ---------- */
+function svStart(){const a=G.p[0].ch;G.sv={n:0,hp:1,seen:[a.id],champ:false,best:false,lost:false};svNext()}
+function svNext(){const S=G.sv,a=G.p[0].ch;S.champ=(S.n+1)%5===0;let id;
+ if(S.champ&&a.opp&&!S.seen.slice(-2).includes(a.opp))id=a.opp;else{const L=CH.filter(c=>c!==a&&!S.seen.slice(-8).includes(c.id));id=(L.length?L:CH.filter(c=>c!==a))[(Math.random()*(L.length||1))|0].id}
+ S.seen.push(id);G.arc={list:[id],i:0,lvl:clamp(SET.cpu-1+((S.n/3)|0)+(S.champ?1:0),1,5)};G.p[1].ch=CHX[id];G.stage=CHX[id].home;toVs()}
+function svReset(){const S=G.sv,[a,b]=FT.f;a.hp=a.red=Math.max(1,Math.round(a.max*S.hp));if(S.champ){b.max=Math.round(b.max*1.3);b.hp=b.red=b.max;announce('CHAMPION',1.4,b.ch.n)}}
+
+/* ---------- TIME ATTACK ---------- */
+function taStart(){const a=G.p[0].ch,pool=CH.filter(c=>c!==a&&c.id!==a.opp).sort(()=>Math.random()-.5).slice(0,5).map(c=>c.id);pool.push(a.opp||'kael');
+ G.ta={t:0,fails:0,done:false,best:false};G.arc={list:pool,i:0,lvl:SET.cpu};taNext()}
+function taNext(){const A=G.arc;G.p[1].ch=CHX[A.list[A.i]];G.stage=G.p[1].ch.home;A.lvl=clamp(A.i===A.list.length-1?SET.cpu+1:SET.cpu,1,5);toVs()}
+
+/* the end of a fight in either mode (the result screen follows) */
+function modeEnd(w){const a=G.p[0].ch;
+ if(G.mode==='surv'){const S=G.sv;if(w===0){S.n++;S.hp=Math.min(1,FT.f[0].hp/FT.f[0].max+.25)}else{S.lost=true;SET.svBest=SET.svBest||{};const o=SET.svBest[a.id]||0;S.prev=o;if(S.n>o){SET.svBest[a.id]=S.n;S.best=true}
+   if(S.n>(SET.svTop||0)){SET.svTop=S.n;SET.svTopBy=a.n}saveSet()}}
+ else{const T=G.ta;if(w===0){G.arc.i++;if(G.arc.i>=G.arc.list.length){T.done=true;SET.taBest=SET.taBest||{};const o=SET.taBest[a.id];T.prev=o;if(!o||T.t<o){SET.taBest[a.id]=T.t;T.best=true}if(!SET.taTop||T.t<SET.taTop){SET.taTop=T.t;SET.taTopBy=a.n}saveSet()}}else T.fails++}}
+function modeRes(){const w=G.win;
+ if(G.mode==='surv')return w===0?[['NEXT FIGHT','svnext'],['MAIN MENU','menu']]:[['TRY AGAIN','svagain'],['CHARACTER SELECT','sel'],['MAIN MENU','menu']];
+ if(G.ta.done)return[['RUN IT AGAIN','taagain'],['CHARACTER SELECT','sel'],['MAIN MENU','menu']];
+ return w===0?[['NEXT FIGHT','tanext'],['MAIN MENU','menu']]:[['RETRY (THE CLOCK KEEPS RUNNING)','again'],['MAIN MENU','menu']]}
+
+/* hooks: health carried in, the clock, the HUD, the result screen */
+const roundReset0=roundReset;roundReset=function(){roundReset0();if(FT.cfg.mode==='surv'&&G.sv)svReset()};
+const fightUpdate0=fightUpdate;fightUpdate=function(dt){fightUpdate0(dt);if(G.mode==='ta'&&G.ta&&G.scr==='fight'&&FT.phase==='fight')G.ta.t+=dt};
+const drawFightHud0=drawFightHud;drawFightHud=function(){drawFightHud0();if(FT.cine||FT.phase==='replay')return;
+ if(G.mode==='ta'&&G.ta)ctext('TIME '+fmtT(G.ta.t)+'   ·   FIGHT '+Math.min(G.arc.i+1,G.arc.list.length)+' OF '+G.arc.list.length,40,1,'#a8f0ff','#0c0814');
+ else if(G.mode==='surv'&&G.sv)ctext('SURVIVAL  ·  WINS '+G.sv.n+(G.sv.champ?'  ·  CHAMPION':''),40,1,G.sv.champ?'#ffd94d':'#a8f0ff','#0c0814')};
+const drawResult0=drawResult;drawResult=function(){if(G.mode!=='surv'&&G.mode!=='ta'){drawResult0();return}const cx=VW/2,L=resItems(),w=G.win,y0=VH-40-L.length*24,a=G.p[0].ch;r('rgba(8,4,16,.6)',0,y0-76,VW,VH);
+ if(G.mode==='surv'){const S=G.sv;if(w===0){ctext('WIN '+S.n,y0-70,4,PCOL[0]);ctext('YOU GO ON WITH '+Math.round(S.hp*100)+'% HEALTH'+((S.n+1)%5===0?'  ·  NEXT IS A CHAMPION':''),y0-36,2,'#e8e4f5')}
+  else{ctext(S.n===1?'ONE WIN':S.n+' WINS',y0-70,4,'#ffd94d');ctext(S.best&&S.n?'NEW BEST FOR '+a.n:'BEST WITH '+a.n+': '+(SET.svBest&&SET.svBest[a.id]||0),y0-44,2,S.best&&S.n?((G.t*3|0)%2?'#ffd94d':'#ffffff'):'#e8e4f5');ctext('MOST EVER: '+(SET.svTop||0)+(SET.svTopBy?' ('+SET.svTopBy+')':''),y0-26,1,'#a8a0c0')}}
+ else{const T=G.ta;if(T.done){ctext('CLEAR  '+fmtT(T.t),y0-70,4,'#ffd94d');ctext(T.best?'NEW BEST FOR '+a.n+(T.prev?' (WAS '+fmtT(T.prev)+')':''):'BEST WITH '+a.n+': '+fmtT(SET.taBest[a.id]),y0-44,2,T.best?((G.t*3|0)%2?'#ffd94d':'#ffffff'):'#e8e4f5');ctext('FASTEST EVER: '+fmtT(SET.taTop)+' ('+SET.taTopBy+')'+(T.fails?'  ·  RETRIES '+T.fails:''),y0-26,1,'#a8a0c0')}
+  else{ctext(w===0?'YOU WIN':'YOU LOSE',y0-70,4,PCOL[w===0?0:1]);ctext('TIME SO FAR '+fmtT(T.t),y0-40,2,'#a8f0ff')}}
+ L.forEach((m,i)=>{const on=i===G.res,y=y0+i*24;if(on)panel(cx-130,y-4,260,22,'#3a2a68','#ffd94d');fitText(m[0],cx,y,3,250,on?'#fff':'#a8a0c0','center')})};
+
+/* ---------- GAME NIGHT: Party's flow, eight games of its own ---------- */
+const ROUNDST=['core','lantern','debate','thornhollow','hourgdn','dataset','cellar','pit'];
+const GNG=[
+ {id:'crown',n:'THE BRASS CROWN',sub:'Wear it ten seconds. Hit the one wearing it to take it.',timer:60},
+ {id:'five',n:'FIVE CLEAN HITS',sub:'Nobody gets hurt. Open a combo five times.',timer:50},
+ {id:'glass',n:'GLASS JAW',sub:'Everything hits three times as hard.',timer:40},
+ {id:'mirror',n:'MIRROR MATCH',sub:'Same fighter. Same moves. One of you is the copy.',timer:45,same:1},
+ {id:'storm',n:'CLOSING TIME',sub:'The light is shrinking. Outside it, you hurt.',timer:0,st:ROUNDST},
+ {id:'chaos',n:'HAZARD PAY',sub:'The arena joins in every four seconds.',timer:45},
+ {id:'supon',n:'SUPERS ONLY',sub:'Only supers hurt. The meter fills by itself.',timer:55},
+ {id:'dark',n:'POWER CUT',sub:'The lights are out. Every hit turns them on.',timer:45}];
+for(const g of GNG)PGX[g.id]=g;
+const GNS={crown:0,ct:[0,0],imm:0,hits:[0,0],t:0,rad:0,r0:0,hz:2,lit:0,fl:3};
+const gnId=()=>FT.cfg&&FT.cfg.party?FT.cfg.party.id:'';
+const partyReset0=partyReset;partyReset=function(){partyReset0();const id=gnId(),S=FT.stage;Object.assign(GNS,{crown:Math.random()<.5?0:1,ct:[0,0],imm:0,hits:[0,0],t:0,hz:2.5,lit:0,fl:3});GNS.r0=GNS.rad=(S.r||Math.min(S.hx,S.hz))-4;
+ if(id==='supon')for(const f of FT.f)f.meter=50;for(const f of FT.f)f.tint=null;if(id==='mirror')FT.f[1].tint=[.45,.65,1.5]};
+const partyDmg0=partyDmg;partyDmg=function(att,vic,dmg,src){const id=gnId();
+ if(id==='five')return 0;if(id==='glass')return dmg*3;if(id==='crown')return dmg*.5;if(id==='supon')return src&&src.super?dmg*1.25:0;return partyDmg0(att,vic,dmg,src)};
+const partyHit0=partyHit;partyHit=function(att,vic){const id=gnId();partyHit0(att,vic);
+ if(id==='crown'&&GNS.crown===vic.ix&&GNS.imm<=0&&att.ix!==undefined&&att!==vic){GNS.crown=att.ix;GNS.imm=.8;pop('THE CROWN IS YOURS',att.x,32*att.sc,att.z,'#ffd94d',1);sfx('gi')}
+ else if(id==='five'&&vic.combo===1&&att.ix!==undefined&&att!==vic){GNS.hits[att.ix]++;pop(['ONE','TWO','THREE','FOUR','FIVE'][Math.min(4,GNS.hits[att.ix]-1)],vic.x,32*vic.sc,vic.z,PCOL[att.ix],1)}
+ else if(id==='dark')GNS.lit=.55};
+const partyTick0=partyTick;partyTick=function(dt){partyTick0(dt);const id=gnId();if(FT.phase!=='fight')return;GNS.t+=dt;if(GNS.imm>0)GNS.imm-=dt;
+ if(id==='crown'){const h=FT.f[GNS.crown];if(h.st!=='ko'&&h.st!=='out'){GNS.ct[GNS.crown]+=dt;if(GNS.ct[GNS.crown]>=10)endRound(GNS.crown,'LONG LIVE THE KING')}}
+ else if(id==='five'){for(let i=0;i<2;i++)if(GNS.hits[i]>=5){endRound(i,'FIVE CLEAN HITS');break}}
+ else if(id==='storm'){GNS.rad=Math.max(11,GNS.r0-(GNS.r0-11)*Math.min(1,GNS.t/32));for(const f of FT.f)if(f.hp>0&&f.st!=='out'&&Math.hypot(f.x,f.z)>GNS.rad){f.hp=Math.max(0,f.hp-dt*11);f.red=Math.max(f.hp,f.red);if(Math.random()<dt*4)spark(f.x,10*f.sc,f.z,0,1,4,'#ff6040',.7)}}
+ else if(id==='chaos'){GNS.hz-=dt;if(GNS.hz<=0){GNS.hz=4;const H=SHZ[FT.stage.id];if(H){H[1]();FT.hzL={txt:H[0],t:2};sfx('sup')}}}
+ else if(id==='supon'){for(const f of FT.f)if(f.st!=='super')f.meter=Math.min(100,f.meter+dt*15)}
+ else if(id==='dark'){GNS.lit-=dt;GNS.fl-=dt;if(GNS.fl<=0){GNS.fl=R(3,5);GNS.lit=Math.max(GNS.lit,.18)}}};
+const partyScore0=partyScore;partyScore=function(f){const id=gnId();return id==='crown'?GNS.ct[f.ix]:id==='five'?GNS.hits[f.ix]+f.hp/f.max*.01:partyScore0(f)};
+const partyAi0=partyAi;partyAi=function(f,o,I){I=partyAi0(f,o,I);const id=gnId(),busy=I.x||I.y||I.b||I.th||I.s1||I.s2||I.su||I.g||I.cmb;const to=(x,z)=>{const dx=x-f.x,dz=z-f.z,l=Math.hypot(dx,dz)||1;I.wx=dx/l;I.wz=dz/l};
+ if(id==='crown'&&GNS.crown===f.ix&&!busy){const dx=f.x-o.x,dz=f.z-o.z,l=Math.hypot(dx,dz)||1,S=FT.stage;if(l<55){let x=f.x+dx/l*30-dz/l*18,z=f.z+dz/l*30+dx/l*18;const lim=(S.r||Math.min(S.hx,S.hz))-12;const k=Math.hypot(x,z);if(k>lim){x*=lim/k;z*=lim/k}to(x,z)}}
+ else if(id==='storm'&&!busy&&Math.hypot(f.x,f.z)>GNS.rad-8)to(0,0);
+ else if(id==='supon'&&f.meter>=100&&Math.hypot(o.x-f.x,o.z-f.z)<60)I.su=true;
+ return I};
+const partyDraw0=partyDraw;partyDraw=function(){partyDraw0();const id=gnId(),t=time;
+ if(id==='crown'){const f=FT.f[GNS.crown],M=FM[f.ch.id],k=f.ch.look.k||'h',y=(f.y||0)+((k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?8:9)+5.5*(M.hs||1)+4)*f.sc/M.s*M.s+Math.sin(t*4)*.6;mPush();mT(f.x,y,f.z);mRY(t*1.5);mS(6,2.2,6);draw(MESH.cyl,{c:hex('#d8a838')});mPop();
+  for(let i=0;i<5;i++){const a=i*1.2566+t*1.5;mPush();mT(f.x+Math.sin(a)*5,y+2.6,f.z+Math.cos(a)*5);mS(1.4,3,1.4);draw(MESH.cube,{c:hex('#f0c850')});mPop()}sprite(f.x,y+1,f.z,10,hex('#ffe9a0'),.4,true)}
+ else if(id==='storm'){mPush();mT(0,.6,0);mS(GNS.rad,1,GNS.rad);drawT(MESH.ring,{c:hex('#ff6040'),a:.9,unlit:true,glow:true});mPop();mPush();mT(0,.5,0);mS(GNS.rad,1,GNS.rad);drawT(MESH.disc,{c:hex('#ffe9a0'),a:.07,unlit:true});mPop()}};
+const partyHud0=partyHud;partyHud=function(){partyHud0();const id=gnId(),cx=VW/2;
+ if(id==='crown'){for(let i=0;i<2;i++){const w=70,x=i?cx+24:cx-24-w;r('#0c0814',x-1,51,w+2,7);r('#2a2040',x,52,w,5);const v=w*Math.min(1,GNS.ct[i]/10);r(PCOL[i],i?x:x+w-v,52,v,5)}ctext(FT.f[GNS.crown].ch.n+' HAS THE CROWN',60,1,'#ffd94d','#0c0814')}
+ else if(id==='five'){for(let i=0;i<2;i++)for(let k=0;k<5;k++){const px=i?cx+24+k*12:cx-32-k*12;r('#0c0814',px-1,51,10,10);r(k<GNS.hits[i]?PCOL[i]:'#2a2040',px,52,8,8)}ctext('NO DAMAGE',64,1,'#a8f0ff','#0c0814')}
+ else if(id==='storm')ctext('THE LIGHT IS CLOSING',52,1,'#ff9070','#0c0814');
+ else if(id==='supon')ctext('ONLY SUPERS HURT',52,1,'#ffd94d','#0c0814');
+ else if(id==='glass')ctext('TRIPLE DAMAGE',52,1,'#ff7a6b','#0c0814')};
+/* the power cut darkens the 3D picture; the overlay code clears filters every frame, so this runs after it */
+const drawOv8=drawOv;drawOv=function(){drawOv8();if(gnId()==='dark'&&FT.phase==='fight'&&!FT.ov&&GNS.lit<=0)glFilter('brightness(.2) saturate(.4)')};
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — boot, loop, test hooks
    ===================================================================== */
