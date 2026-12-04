@@ -25,6 +25,7 @@ export const PIECES = {
   hook: { name: 'Goo Hook Gantry', r: 3.4, starter: 0 },
   lamp: { name: 'Lamp Arch', r: 3.2, starter: 0 },
   container: { name: 'Container Kicker', r: 5, starter: 0 },
+  neon: { name: 'Neon Rail', r: 3.4, starter: 0 },
 };
 
 export class Playground {
@@ -165,6 +166,12 @@ export class Playground {
           if (!ghost) { const [wx, wz] = W(0, lz); const a = V3(wx, 5.4, wz); this.cw.anchors.push(a); anchors.push(a); }
         }
         if (!ghost) { const [wx, wz] = W(0, 0); cols.push(this.cw.add({ type: 'box', x: wx, z: wz, y0: 5.8, y1: 6.2, hx: 0.25, hz: 3.4, yaw })); rails.push(this.cw.addRail(W2([V3(0, 6.22, -3.3), V3(0, 6.22, 3.3)]), { name: 'Gantry Beam' })); }
+        break;
+      }
+      case 'neon': {
+        // a long low rail made of glowing tube: red, green and blue sections
+        addRail([V3(0, 0.55, -3.2), V3(0, 0.55, 3.2)], M.dark, 0.05);
+        [0xff4050, 0x50ff70, 0x50a0ff].forEach((c, i) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2, 10), new THREE.MeshBasicMaterial({ color: c })); t.rotation.x = Math.PI / 2; t.position.set(0, 0.62, -2.1 + i * 2.1); grp.add(t); });
         break;
       }
       case 'container': {

@@ -31,7 +31,7 @@ export class Missions {
     }
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
-    { const b = this.g.boss?.objective(); if (b) return b; }
+    { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
     const ss = this.g.sessions;
     if (ss) {
