@@ -1,13 +1,13 @@
 const g=game, P=game.player, W=g.world, V=P.pos.constructor, gi={y:0,col:null,normal:new V()};
-P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
+P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy','sticky']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
 let seed=+(globalThis.SEED||7); const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
 const inside=(q)=>W.colliders.find(c=>c.enabled&&!c.tags.ghost&&c.type!=='ramp'&&(()=>{ const [lx,lz]=c.toLocal(q.x,q.z); const m=c.type==='cyl'? c.r-Math.hypot(lx,lz) : Math.min(c.hx-Math.abs(lx), c.hz-Math.abs(lz)); return m>0.25 && q.y+0.5>c.y0+0.1 && q.y+0.5<c.y1-0.1; })());
-const bad=[], modes=['foot','board','rubber','heavy'], btn=['A','B','X','Y','LT','RT'];
+const bad=[], modes=['foot','board','rubber','heavy','sticky'], btn=['A','B','X','Y','LT','RT'];
 let frames=0, nan=0, through=0;
 for (let run=0; run<(+globalThis.RUNS||70); run++) {
   const x=(rnd()-0.5)*220, z=(rnd()-0.5)*220; W.ground(x,z,30,gi);
   if (inside(new V(x,gi.y,z))) continue;
-  const mode=modes[run%4], yaw=rnd()*Math.PI*2, sp=8+rnd()*18;
+  const mode=modes[run%modes.length], yaw=rnd()*Math.PI*2, sp=8+rnd()*18;
   T.place(x,gi.y+0.3,z,yaw,mode,[Math.sin(yaw)*sp,0,Math.cos(yaw)*sp]);
   const held={};
   for (let i=0;i<150;i++) {

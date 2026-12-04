@@ -5,14 +5,14 @@
 const PAD = {
   jump: ['a', 'A'], trick: ['x', 'X'], grab: ['y', 'Y'], grind: ['b', 'B'],
   manual: ['trig', 'LT'], sprint: ['trig', 'RT'], formPrev: ['bump', 'LB'], formNext: ['bump', 'RB'],
-  form1: ['dp', '▲'], form2: ['dp', '▶'], form3: ['dp', '◀'], foot: ['dp', '▼'],
+  form1: ['dp', '▲'], form2: ['dp', '▶'], form3: ['dp', '◀'], foot: ['dp', '▼'], form4: ['dp', '▼'],
   pause: ['sys', '☰'], build: ['sys', '⧉'], camReset: ['stick', 'R3'], move: ['stick', 'LS'], look: ['stick', 'RS'],
   rotL: ['bump', 'LB'], rotR: ['bump', 'RB'], confirm: ['a', 'A'], back: ['b', 'B'], ok: ['a', 'A'], dpad: ['dp', '✚'],
 };
 // Touch: chips that look like the on-screen buttons they refer to.
 const TOUCH = {
   jump: ['a', 'JUMP'], trick: ['x', 'TRICK'], grab: ['y', 'GRAB'], grind: ['b', 'GRIND'], manual: ['n', 'MANUAL'], sprint: ['n', 'PUSH'],
-  formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], foot: ['f', 'F'],
+  formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], form4: ['f', 'S'], foot: ['f', 'F'],
   pause: ['n', 'II'], build: ['n', 'BUILD'], camReset: ['n', '⟲'], move: ['s', 'left thumb'], look: ['s', 'right-side drag'],
   special: ['n', 'SPECIAL'],
   rotL: ['n', '⟲'], rotR: ['n', '⟳'], confirm: ['n', 'tap'], back: ['n', '×'], ok: ['n', 'tap'], dpad: ['n', 'tap'],

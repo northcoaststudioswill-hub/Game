@@ -11,6 +11,8 @@ export const FORMS = {
   board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
   heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x4a4e58, accent: 0xd0702a, rough: 0.4,  metal: 0.8 },
+  // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
+  sticky: { name: 'Sticky', r: 0.4,  rest: 0.04, roll: 4.5, grav: 1.0,  mass: 1, color: 0x9be22d, accent: 0x2f6a12, rough: 0.08, metal: 0.0 },
 };
 
 function buildGeometry() {
@@ -100,7 +102,7 @@ export class Moxie {
     this.pos = new THREE.Vector3(2, 1, 4);
     this.vel = new THREE.Vector3();
     this.form = 'ball'; this.formT = { board: 0, heavy: 0, rubber: 0 };
-    this.state = 'follow'; // follow | ridden | carried | thrown | rest
+    this.state = 'follow'; // follow | ridden | carried | thrown | rest | stuck (Sticky: placed by the player)
     this.grounded = false; this.gInfo = makeGroundInfo(); this.hInfo = makeHitInfo();
     this.squash = new Spring(260, 10, 1);
     this.rollQ = new THREE.Quaternion();
@@ -207,7 +209,9 @@ export class Moxie {
     this.mesh.morphTargetInfluences[0] = tb;
     this.mesh.morphTargetInfluences[1] = th;
     const P = this.props;
-    this.mat.color.lerp(new THREE.Color(P.color), 1 - Math.exp(-10 * dt));
+    const want = new THREE.Color(P.color);
+    if (this.form === 'sticky' && (this.goo ?? 1) < 0.3 && Math.floor(performance.now() / 160) % 2) want.set(0xe8d84a);
+    this.mat.color.lerp(want, 1 - Math.exp(-10 * dt));
     this.mat.roughness = damp(this.mat.roughness, P.rough, 10, dt);
     this.mat.metalness = damp(this.mat.metalness, P.metal, 10, dt);
     // HYPE full: Moxie pulses with a warm glow
@@ -216,10 +220,12 @@ export class Moxie {
     this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
     this.trucks.scale.setScalar(Math.max(0.001, tb));
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
-    const sc = 1 + tr * 0.24;
+    this.stickyT = damp(this.stickyT || 0, this.form === 'sticky' ? 1 : 0, 14, dt);
+    const ts = this.stickyT, goo = this.goo ?? 1;
+    const sc = (1 + tr * 0.24) * (1 - ts * (1 - goo) * 0.3);
     const sq = this.squash.update(dt);
     const k = clamp(sq, 0.55, 1.6);
-    if (this.state !== 'ridden' && this.state !== 'carried') {
+    if (this.state !== 'ridden' && this.state !== 'carried' && this.state !== 'stuck') {
       this.simulate(dt, player);
       // rolling rotation
       const v = this.vel; const sp = Math.hypot(v.x, v.z);
@@ -233,7 +239,8 @@ export class Moxie {
     } else {
       this.group.position.copy(this.pos);
     }
-    this.spin.scale.set(sc / Math.sqrt(k), sc * k, sc / Math.sqrt(k));
+    const wob = ts * Math.sin(performance.now() / 90) * 0.06;
+    this.spin.scale.set(sc / Math.sqrt(k) * (1 + wob), sc * k * (1 - wob - ts * 0.12), sc / Math.sqrt(k) * (1 + wob));
     // face placement: on a ball it floats on the front facing its look target; on a board it lies on the deck
     const look = new THREE.Vector3();
     if (player) look.copy(this.state === 'ridden' ? camera.position : player.pos).sub(this.pos); look.y = 0;

@@ -288,12 +288,15 @@ class Game {
     this.dialog([
       ['Kip', `The ${name}! Still glowing!`],
       ['Moxie', '*chirp!* (Moxie swallows it whole. It\'ll be waiting at The Playground.)'],
-    ], () => { this.missions.s.galleria = 'done'; this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); this.save(); });
+      ['Moxie', '*hic!* (Moxie goes green and gloopy. It sticks to Kip\'s hand... then to the wall... then to the ceiling.)'],
+      ['Kip', 'Gross. Amazing. Gross-amazing. Hey, that sign gantry over the canal has hooks on it...'],
+    ], () => { this.missions.s.galleria = 'done'; this.player.unlocked.sticky = true; this.hud.forms(this.player.mode, this.player.unlocked); this.hud.toast('Recovered! Build it at The Playground (south-west lot)'); setTimeout(() => this.unlock('sticky'), 2500); this.save(); });
   }
   unlock(form) {
     this.player.unlocked[form] = true; this.celebrate(); this.audio.bigCollect();
-    const key = form === 'rubber' ? '{form2}' : '{form3}';
-    this.hud.toast(`${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
+    const key = form === 'rubber' ? '{form2}' : form === 'heavy' ? '{form3}' : '{form4}';
+    this.hud.toast(form === 'sticky' ? `STICKY FORM unlocked! On foot press ${key}: grab walls and ceilings, {grind} in the air to swing.`
+      : `${form.toUpperCase()} FORM unlocked! Press ${key} any time — even mid-air.`, 'good');
     this.hud.forms(this.player.mode, this.player.unlocked);
     this.save();
   }
@@ -316,6 +319,7 @@ class Game {
     if (s.cp) { p.checkpoint.set(s.cp[0], s.cp[1], s.cp[2]); p.checkYaw = s.cp[3]; }
     Object.assign(p.unlocked, s.unlocked || {});
     this.missions.load(s.missions);
+    if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
     this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen');
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;

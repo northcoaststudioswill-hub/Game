@@ -37,6 +37,10 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: Sticky form** (Moxie's fourth form). Unlocks after the Galleria recovery; older saves past that
+  point get it on load. Wall cling and climb, ceiling crawl, goo swings from hooks and rails overhead,
+  riding moving machinery. Bot-tested (`qa/bots/sticky.txt`), not yet played by a person. The goo meter
+  (5 s), climb speed and swing strength are first guesses.
 - **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
@@ -61,6 +65,8 @@ there are no asset files.
    a rail), manuals (LT), quarter-pipe air in the canal, reverts (B on landing).
 3. Fill the HYPE meter and try a special (X + Y in the air).
 4. Construction Tower (Heavy unlocks), the Galleria puzzle, the Half-Pipe recovery, then Cal's Canal Session.
+5. After the Half-Pipe recovery, Sticky unlocks: on foot press D-pad ↓, then climb a warehouse north of the
+   canal, swing the hook gantry over the canal (B in the air under a hook, A to fling), and crawl under the bridge.
    Then the three rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria.
 5. Pause → **Replay & photo** after a good line.
 
@@ -89,6 +95,9 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Special trick (board in the air, HYPE meter full) | X + Y together | SPECIAL (appears when full) |
 | Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
 | Hop off (on foot) · cycle forms | D-pad ↓ · LB/RB | F |
+| Sticky form (on foot) | D-pad ↓ again | S |
+| Sticky: swing from a hook or rail overhead · let go | B in the air · A flings, B drops | GRIND · JUMP / GRIND |
+| Sticky: on a wall or ceiling: crawl · leap off · let go | Left stick · A · B | stick · JUMP · GRIND |
 | Build mode (in the Playground lot) | View | BUILD |
 | Pause | Menu | II (top right) |
 | Replay & photo mode (from Pause) | A play/pause · X camera · Y hide UI · B back · RS orbit · LS zoom · LT/RT lens | on-screen buttons · drag to orbit · pinch to zoom |
@@ -183,6 +192,16 @@ and a fenced Playground lot.
 - Rubber: bouncy landings, hold jump on landing for a Super Boing, wall ricochets, dive.
 - Heavy: rolls downhill hard, pushes the junk crate, meteor slam breaks weak floors, holds pressure plates
   down.
+- Sticky (unlocks after the Galleria): Moxie rides on Kip's back as a ball of goo. Jump or walk into a wall
+  and Kip sticks to it, then climbs or crawls along it with the stick and climbs over the top. A leaps
+  off; B lets go. Jump up into the underside of something (the bridge deck, the mezzanine) and he hangs
+  from it and crawls along, carrying on up any wall he crawls into. B in the air throws a goo rope at the
+  nearest goo hook or rail overhead. Pump with the stick, A flings off with a boost, B just lets go.
+  Clinging uses goo: Moxie sags and flashes yellow when it's low, and an empty meter slides Kip back
+  down. It refills on the ground. Clinging to something that moves carries Kip with it. Ramps and
+  the city edge aren't sticky. Goo-hook routes: the sign gantry over the canal (west of the bridge),
+  and three hooks over the Galleria atrium. A seventh tape sits on the tallest warehouse roof, north of
+  the canal, and only climbing gets there.
 - On foot, Moxie follows Kip as a ball. Kip can carry, throw, bowl and kick it, and Moxie reacts with
   facial moods.
 
@@ -201,10 +220,11 @@ between moves; manuals and grinds keep it alive. Landing banks the chain and bai
 3. **Galleria puzzle** (physics puzzle): push the junk crate onto the pressure plate in Heavy form to
    hold the shutter open, then meteor-slam the cracked floor to drop into the basement.
 4. **Recover the Gutterglow Half-Pipe** from the basement (the recoverable playground structure).
+   Moxie swallows it and turns gooey: the **Sticky** form unlocks.
 5. **Cal's Canal Session** (trick challenge): score 15,000 in 60 seconds to win the Mega Rail and Spring
    pieces.
 
-Six hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
+Seven hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
 
 **City Goals** (Pause → City Goals): 12 skate and platform goals:
@@ -282,10 +302,10 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | --- | --- |
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
-| `player.js` | Unified movement state machine: foot, board, rubber, heavy, grinds, wallride, hang, combos and animation |
+| `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), grinds, wallride, hang, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash |
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods |
-| `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, camera raycasts |
+| `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, goo-hook anchors, camera raycasts |
 | `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
@@ -377,6 +397,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/clip-fuzz.txt` | 80 random runs × 150 frames of random buttons at 8–26 m/s per seed | 0 clips, NaNs or fall-throughs over 36,000 frames (fixed fast entries tunnelling through quarter pipes) |
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
+| `bots/sticky.txt` | Sticky form with the pad: locked until unlocked; D-pad down on foot toggles it; climbs the 18 m warehouse and takes the roof tape; goo runs out and slides back down, refills on the ground; swings and flings across the canal gantry hooks; swings out over the Galleria atrium; sticks to the bridge underside, crawls, and hands over to a wall; Goo Leap; switching form on a wall drops onto the board; the city edge isn't sticky | 19 checks pass. Found and fixed while building it: Kip's hang pose raised his arms with the wrong channel, so his hands stopped at 0.94 m. That also affected the ledge hang. Atrium hooks were moved 1 m in and 1 m up so swings reach them and clear the floor. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim time, frame submit time and GPU-synced frame time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.4 ms. An earlier version timed only frame submission and flagged the canal (≈ 250 ms) and Galleria (≈ 360 ms). That was the software GPU's queue stalling, not those areas: waiting for each frame to finish, all 8 spots cost 106–249 ms in SwiftShader, with the plaza the heaviest. Shadows are about a third of that and resolution about half. Both are what the automatic quality drop lowers. These are software-renderer numbers for comparing spots; phone frame rates are unmeasured. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
@@ -390,6 +411,9 @@ The bots never use keyboard or mouse. Results from this build:
   (details unknown, see Status).
 - The rival and Skate School numbers above are first guesses tuned by bots.
 - Keyboard and mouse are deliberately unsupported. A desktop without a controller cannot play.
+- Sticky clings to box and cylinder sides and box undersides; ramps are never sticky. A strong fling
+  in the Galleria can carry Kip up through the skylight onto the roof. That's allowed, but nobody
+  designed it.
 - Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
   with those primitives.
 - Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off.
@@ -399,8 +423,7 @@ The bots never use keyboard or mouse. Results from this build:
 
 ## Future opportunities
 
-- The Crystal (light refraction, fragile glide) and Sticky (wall and ceiling crawling) forms are stubbed
-  in the design.
+- The Crystal form (light refraction, fragile glide) is still design-only.
 - More districts and a second boss. (Photo/replay mode for combos is done.)
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.

@@ -1,5 +1,8 @@
-// The unified movement system. One body, four ways of moving (on foot, board,
-// rubber, heavy) that hand momentum to each other with no animation locks.
+// The unified movement system. One body, five ways of moving (on foot, board,
+// rubber, heavy, sticky) that hand momentum to each other with no animation locks.
+// Sticky: Kip is on foot with gooey Moxie on his back. Walls and ceilings grab,
+// and B in the air swings from a rail or goo hook overhead. Goo runs out while
+// clinging and refills on the ground.
 import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, wrapAngle, approach, smooth } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';
@@ -11,7 +14,12 @@ const MODE = {
   board:  { r: 0.36, h: 1.6,  step: 0.32, ride: 0.13 },
   rubber: { r: 0.48, h: 2.4,  step: 0.5,  ride: 1.04 },
   heavy:  { r: 0.55, h: 2.5,  step: 0.5,  ride: 1.16 },
+  sticky: { r: 0.34, h: 1.45, step: 0.45, ride: 0 },
 };
+const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
+const GOO_SECS = 5;      // seconds of clinging per refill
+const HAND_Y = 1.5;      // hands above the feet when hanging (the hang pose, measured)
+const _swingA = new THREE.Vector3(), _swingD = new THREE.Vector3();
 const FLIPS = {
   none: { name: 'Kickflip', pts: 300, roll: 1, yaw: 0 },
   left: { name: 'Heelflip', pts: 300, roll: -1, yaw: 0 },
@@ -49,7 +57,8 @@ export class Player {
     this.hearts = 3; this.maxHearts = 3; this.invuln = 0;
     this.checkpoint = new THREE.Vector3(0, 0, 8); this.checkYaw = Math.PI;
     this.pushPhase = 0; this.runPhase = 0; this.rollPhase = 0;
-    this.unlocked = { board: true, rubber: false, heavy: false };
+    this.unlocked = { board: true, rubber: false, heavy: false, sticky: false };
+    this.goo = 1; this.anchor = new THREE.Vector3(); this.ropeL = 3; this.swingCD = 0; this.clingCol = null;
     this.manualNose = false; this.lastGroundY = 0; this.peakY = 0;
     this.lastWallCol = null;
     this.indoor = false; this.rideHeight = 0;
@@ -106,6 +115,7 @@ export class Player {
     if (prev === m) return;
     this.mode = m;
     const mox = this.mox;
+    if (prev === 'sticky' && (this.state === 'cling' || this.state === 'ceil' || this.state === 'swing')) { this.state = 'air'; this.clingCol = null; }
     if (m === 'foot') {
       mox.state = 'follow';
       mox.setForm(mox.form === 'board' ? 'ball' : mox.form, true);
@@ -115,7 +125,7 @@ export class Player {
       this.flip = null; this.grabbing = null;
     } else {
       if (this.carrying) this.carrying = false;
-      mox.state = 'ridden';
+      mox.state = m === 'sticky' ? 'stuck' : 'ridden';
       mox.setForm(m, quiet);
       if (prev === 'foot' && !quiet) { this.g.fx.burst(this.pos, FORMS[m].color, 14, 3); }
     }
@@ -128,7 +138,7 @@ export class Player {
       this.g.audio.trick();
     }
     if (this.state === 'manual' && m !== 'board') this.state = 'ground';
-    if (this.state === 'slide') this.state = 'ground';
+    if (this.state === 'slide' && !ON_FOOT(m)) this.state = 'ground';
   }
 
   tryForm(f) {
@@ -168,24 +178,32 @@ export class Player {
     if (inp.take('form1', 0)) this.tryForm('board');
     if (inp.take('form2', 0)) this.tryForm('rubber');
     if (inp.take('form3', 0)) this.tryForm('heavy');
-    if (inp.take('foot', 0)) this.tryForm('foot');
+    // D-pad down: hop off; on foot it reaches for Sticky (press again to put the goo away)
+    if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
+    if (inp.take('form4', 0)) this.tryForm('sticky');
     if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
-      const order = ['foot', 'board', 'rubber', 'heavy'].filter((f) => f === 'foot' || this.unlocked[f]);
+      const order = ['foot', 'board', 'rubber', 'heavy', 'sticky'].filter((f) => f === 'foot' || this.unlocked[f]);
       const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
       const i = order.indexOf(this.mode);
       this.tryForm(order[(i + dir + order.length) % order.length] === this.mode ? 'foot' : order[(i + dir + order.length) % order.length]);
     }
 
     // grind entry from anywhere (context-sensitive): falls onto rails, or press grind near one
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang') this.checkGrind();
+    this.swingCD = Math.max(0, this.swingCD - dt);
+    if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
+    this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing') this.checkGrind();
 
     switch (this.state) {
       case 'bail': this.updateBail(dt); break;
       case 'grind': this.updateGrind(dt); break;
       case 'wallride': this.updateWallride(dt); break;
       case 'hang': this.updateHang(dt); break;
+      case 'cling': this.updateCling(dt); break;
+      case 'ceil': this.updateCeil(dt); break;
+      case 'swing': this.updateSwing(dt); break;
       default:
-        if (this.mode === 'foot') this.updateFoot(dt);
+        if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
         else this.updateHeavy(dt);
@@ -194,7 +212,7 @@ export class Player {
     if (this.pos.y < -25) this.respawn();
     // combo clock
     let drain = 0;
-    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : this.mode === 'foot' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
+    if (this.state === 'ground') drain = this.mode === 'board' ? 4.2 : ON_FOOT(this.mode) ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
     this.combo.tick(dt, drain);
     this.animate(dt);
@@ -248,6 +266,7 @@ export class Player {
       }
       // ground pound
       if (inp.take('grind', 0.1) && this.pounding === 0 && !this.carrying) {
+        if (this.mode === 'sticky' && this.trySwing()) return;
         this.pounding = 0.14; this.vel.set(0, 3, 0); this.g.audio.tone(600, 200, 0.2, 'square', 0.06);
       }
     }
@@ -269,8 +288,8 @@ export class Player {
       this.g.audio.noise(0.35, 1200, 0.15, 'bandpass', 0, 2); this.g.audio.tone(300, 700, 0.3, 'triangle', 0.06);
     }
     if (this.spinT > 0) this.spinT -= dt;
-    // carrying / throwing / picking up
-    this.handleCarry(dt);
+    // carrying / throwing / picking up (Sticky Moxie rides on Kip's back instead)
+    if (this.mode === 'foot') this.handleCarry(dt);
   }
 
   handleCarry(dt) {
@@ -555,7 +574,7 @@ export class Player {
     const m = this.mode;
     let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : 32;
     if (this.vel.y > 0 && this.jumpHeld && this.input.held.jump) g *= 0.62;
-    else if (this.vel.y < 0 && m === 'foot') g *= 1.18;
+    else if (this.vel.y < 0 && ON_FOOT(m)) g *= 1.18;
     if (!this.input.held.jump) this.jumpHeld = false;
     return g;
   }
@@ -578,7 +597,12 @@ export class Player {
     // walls
     const hitV = this.vel.clone();
     const hits = this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    if (this.hit.ceiling && this.mode === 'sticky' && this.state === 'air' && this.goo > 0.15) {
+      const cc = this.hit.ceilCol;
+      if (cc && cc.type !== 'ramp' && !cc.tags.noCling) { this.startCeil(cc); return; }
+    }
     if (hits) this.onWall(dt, hitV);
+    if (this.state === 'cling') return;
     // ground
     const reach = wasGround ? c.step + 0.05 : Math.max(0.05, prevY - this.pos.y + 0.05);
     const gi = this.g.world.ground(this.pos.x, this.pos.z, this.pos.y + reach, this.ground);
@@ -586,7 +610,7 @@ export class Player {
       const drop = this.pos.y - gi.y;
       const snap = 0.3 + this.speedH * dt * 1.2;
       const away = this.vel.dot(gi.normal);
-      const launch = this.vel.y > 1.0 && away > (this.mode === 'foot' ? 3.5 : 1.5);
+      const launch = this.vel.y > 1.0 && away > (ON_FOOT(this.mode) ? 3.5 : 1.5);
       if (drop <= snap && drop >= -c.step - 0.05 && !launch) {
         this.pos.y = gi.y;
         if (!gi.normal.equals(this.normal)) {
@@ -632,7 +656,7 @@ export class Player {
     const hs = this.speedH;
     if (this.state === 'air') this.state = 'ground';
     this.coyote = 0.12; this.doubleJumped = false;
-    if (this.mode === 'foot' && hs > 1) {
+    if (ON_FOOT(this.mode) && hs > 1) {
       this.stepT -= dt * hs * 0.32;
       if (this.stepT <= 0) { this.stepT = 1; this.g.audio.footstep(); }
     }
@@ -669,7 +693,7 @@ export class Player {
     if (impact > 4) this.g.rumble?.(clamp(impact / 30, 0.05, 0.5), clamp((impact - 4) / 22, 0, 0.8), 90 + Math.min(140, impact * 6));
     if (impact > 9) this.g.fx.dust(this.pos, 8);
     // ground pound / heavy slam
-    if (this.pounding !== 0 && mode === 'foot') {
+    if (this.pounding !== 0 && ON_FOOT(mode)) {
       this.pounding = 0;
       this.g.entities?.impact(this.pos, 'pound', 2.4, impact);
       this.g.fx.ring(this.pos, 0xffffff, 3); this.g.fx.addShake(0.35); this.g.audio.smash();
@@ -712,7 +736,8 @@ export class Player {
       this.g.audio.ollie();
       this.mox.squash.kick(-3);
     }
-    if (mode === 'foot' && fall > 6) this.g.fx.dust(this.pos, 10);
+    if (ON_FOOT(mode) && fall > 6) this.g.fx.dust(this.pos, 10);
+    if (mode === 'sticky' && impact > 5) { this.g.audio.squelch(0.8); this.mox.squash.kick(-4); }
     this.vertAir = false; this.spinAcc = 0; this.flipsThisAir = 0;
     if (this.state === 'ground' && this.input.pressed('jump', 0.15) && mode !== 'rubber') {
       // buffered jump on landing
@@ -736,6 +761,10 @@ export class Player {
     if (this.mode === 'heavy' && into > 6) {
       this.g.fx.addShake(0.3); this.g.audio.bounce('heavy', into);
     }
+    if (this.mode === 'sticky' && this.canCling(col, n)) {
+      const w = this.wish(), push = -(w.x * n.x + w.z * n.z);
+      if (this.state === 'air' ? (push > -0.2 && this.vel.y < 6) : push > 0.6) { this.startCling(col, n); return; }
+    }
     if (this.state !== 'air') return;
     const inp = this.input;
     // wallride (board)
@@ -750,7 +779,7 @@ export class Player {
       this.flip = null; this.grabbing = null;
       return;
     }
-    if (this.mode === 'foot') {
+    if (ON_FOOT(this.mode)) {
       // ledge grab
       const top = this.hit.top;
       if (this.vel.y < 2 && !this.carrying && top - this.pos.y > 0.9 && top - this.pos.y < 2.1 && col && col.type !== 'ramp') {
@@ -777,7 +806,8 @@ export class Player {
     const inp = this.input;
     const want = inp.pressed('grind', 0.3) || inp.held.grind;
     if (!want) return;
-    if (this.state !== 'air' && this.mode !== 'foot' && this.mode !== 'board') return;
+    if (this.mode === 'sticky' && this.state === 'air' && this.trySwing()) return;
+    if (this.state !== 'air' && !ON_FOOT(this.mode) && this.mode !== 'board') return;
     if (this.pounding) return;
     const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
     const probe = this.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
@@ -907,6 +937,167 @@ export class Player {
     } else this.wallN.copy(this.hit.normal);
   }
 
+  // ---------------------------------------------------------------- sticky
+  // Walls: anything solid and taller than a step, except ramps (skate them) and the city edge.
+  canCling(col, n) {
+    if (!col || col.type === 'ramp' || col.tags.noCling || !col.enabled) return false;
+    if (this.goo < 0.12 || this.wallCD > 0) return false;
+    return this.hit.top - this.pos.y > 1.2 && Math.abs(n.y) < 0.5;
+  }
+  startCling(col, n) {
+    this.state = 'cling'; this.clingCol = col; this.wallN.set(n.x, 0, n.z).normalize(); this.clingTop = this.hit.top;
+    this.vel.set(0, 0, 0); this.yaw = Math.atan2(-n.x, -n.z); this.doubleJumped = false; this.pounding = 0;
+    this.combo.add('Goo Grab', 90, 0.5);
+    this.g.audio.squelch(1); this.mox.squash.kick(-6); this.kip.squash.kick(-3); this.mox.setMood('effort', 0.4);
+    this.g.rumble?.(0.3, 0.2, 90);
+    this.g.fx.dust(this.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 5, 0x9be22d);
+  }
+  // shared by the wall and ceiling crawls: clinging uses goo, crawling scores
+  clingTick(dt, moving, name) {
+    this.goo = Math.max(0, this.goo - dt / GOO_SECS);
+    if (moving) this.combo.flow(name, 70, dt); else this.combo.hold();
+    this.crawlT = (this.crawlT || 0) + (moving ? dt : 0);
+    if (moving && this.crawlT > 0.32) { this.crawlT = 0; this.g.audio.squelch(1.3 + Math.random() * 0.3); }
+  }
+  // leaving a wall or ceiling: a short grace so it doesn't grab straight back
+  unstick(cd = 0.35) { this.state = 'air'; this.clingCol = null; this.wallCD = cd; this.airT = 0; this.peakY = this.pos.y; this.coyote = 0; }
+
+  updateCling(dt) {
+    const inp = this.input, n = this.wallN, m = inp.move, c = this.cfg;
+    const t = _swingD.set(-n.z, 0, n.x); // along the wall
+    const side = Math.sign(t.dot(this.g.camRig.right()) || 1) * m.x;
+    const up = -m.y;
+    let vy = this.goo > 0 ? up * 4.4 : -3; // out of goo: slide down
+    if (this.goo > 0 && Math.abs(up) < 0.2) vy = -0.25; // a slow sag when holding still
+    this.vel.set(t.x * side * 4.6, vy, t.z * side * 4.6);
+    const moving = Math.abs(up) > 0.2 || Math.abs(side) > 0.2;
+    this.clingTick(dt, moving, 'Wall Crawl');
+    // jump: leap off the wall, steering with the stick
+    if (inp.take('jump', 0.14)) {
+      this.unstick(0.25);
+      this.vel.set(n.x * 7 + t.x * side * 4, 10.2, n.z * 7 + t.z * side * 4);
+      this.yaw = Math.atan2(this.vel.x, this.vel.z); this.jumpHeld = true;
+      this.combo.add('Goo Leap', 160); this.g.audio.jump(); this.kip.squash.kick(6); this.mox.squash.kick(5);
+      return;
+    }
+    if (inp.take('grind', 0.14)) { this.unstick(0.45); this.pos.addScaledVector(n, 0.15); return; }
+    const p = this.pos.addScaledVector(this.vel, dt);
+    if (this.clingCol?.vel.lengthSq() > 0) p.addScaledVector(this.clingCol.vel, dt); // ride moving machinery
+    p.addScaledVector(n, -0.06); // stay pressed in
+    const hits = this.g.world.collide(p, new THREE.Vector3(), c.r, c.h, c.step, this.hit);
+    if (hits && this.hit.col && this.canCling(this.hit.col, this.hit.normal) || hits && this.hit.col === this.clingCol) {
+      this.clingCol = this.hit.col; this.wallN.set(this.hit.normal.x, 0, this.hit.normal.z).normalize(); this.clingTop = this.hit.top;
+      this.yaw = Math.atan2(-this.wallN.x, -this.wallN.z);
+    }
+    // over the top: climb onto it
+    const top = this.clingTop;
+    if (up > 0.3 && top - p.y < 1.15) {
+      const gi = this.g.world.ground(p.x - n.x * 0.7, p.z - n.z * 0.7, top + 0.1, this.ground);
+      if (Math.abs(gi.y - top) < 0.1) {
+        p.set(p.x - n.x * 0.7, top, p.z - n.z * 0.7);
+        this.unstick(0.2); this.vel.set(-n.x * 2, 3.5, -n.z * 2);
+        this.combo.add('Goo Climb', 120, 0.5); this.kip.squash.kick(5); this.g.audio.jump();
+        return;
+      }
+    }
+    if (!hits) { this.unstick(0.3); this.vel.addScaledVector(n, 1.5); return; } // off the edge
+    // feet back on the ground
+    const gi = this.g.world.ground(p.x, p.z, p.y + 0.05, this.ground);
+    if (p.y <= gi.y && vy <= 0) { p.y = gi.y; this.state = 'ground'; this.clingCol = null; this.wallCD = 0.3; this.normal.copy(gi.normal); }
+  }
+
+  startCeil(col) {
+    this.state = 'ceil'; this.clingCol = col; this.vel.set(0, 0, 0); this.pounding = 0; this.doubleJumped = false;
+    this.pos.y = col.y0 - HAND_Y - 0.72; // Moxie squashed between hands and ceiling
+    this.combo.add('Ceiling Grab', 140, 0.5);
+    this.g.audio.squelch(0.9); this.mox.squash.kick(-6); this.kip.squash.kick(-4);
+    this.g.rumble?.(0.3, 0.2, 90);
+  }
+  updateCeil(dt) {
+    const inp = this.input, col = this.clingCol, c = this.cfg;
+    if (!col || !col.enabled) { this.unstick(); return; }
+    const w = this.wish(), wl = Math.min(1, w.length());
+    this.vel.set(w.x * 3.8, 0, w.z * 3.8);
+    if (wl > 0.1) this.yaw = dampAngle(this.yaw, Math.atan2(w.x, w.z), 10, dt);
+    this.clingTick(dt, wl > 0.2, 'Ceiling Crawl');
+    if (inp.take('jump', 0.14) || inp.take('grind', 0.14) || this.goo <= 0) { this.unstick(0.4); this.vel.y = -1; return; }
+    const p = this.pos.addScaledVector(this.vel, dt);
+    if (col.vel.lengthSq() > 0) p.addScaledVector(col.vel, dt);
+    p.y = col.y0 - HAND_Y - 0.72;
+    if (this.g.world.collide(p, this.vel, c.r, c.h, c.step, this.hit) && wl > 0.2 && this.canCling(this.hit.col, this.hit.normal)) {
+      this.startCling(this.hit.col, this.hit.normal); return; // crawled into a wall: carry on up (or down) it
+    }
+    // crawled out from under it: drop (or grab the wall it ends on)
+    if (col.heightAt(p.x, p.z) === null) { this.unstick(0.15); return; }
+    const gi = this.g.world.ground(p.x, p.z, p.y + 0.05, this.ground);
+    if (p.y <= gi.y) { p.y = gi.y; this.state = 'ground'; this.clingCol = null; }
+  }
+
+  // B in the air: fling a goo rope at the nearest rail or goo hook overhead
+  trySwing() {
+    if (this.swingCD > 0) return false;
+    const hand = _swingA.copy(this.pos); hand.y += HAND_Y;
+    let best = null, bestD = 8;
+    for (const a of this.g.world.anchors) {
+      const d = a.distanceTo(hand);
+      if (a.y - hand.y > 0.8 && d < bestD) { bestD = d; best = a; }
+    }
+    if (!best) {
+      const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
+      const probe = hand.clone(); probe.y += 2.4;
+      const r = this.g.world.nearestRail(probe, 3.4, near, (rl) => rl.enabled);
+      if (r && near.point.y - hand.y > 1.0) { best = near.point; bestD = near.point.distanceTo(hand); }
+    }
+    if (!best) return false;
+    this.anchor.copy(best); this.ropeL = clamp(bestD, 1.6, 8);
+    this.state = 'swing'; this.swingT = 0; this.pounding = 0; this.doubleJumped = false;
+    this.input.consume('grind');
+    this.combo.add('Goo Swing', 180);
+    this.g.audio.stretch(); this.g.audio.squelch(1.1); this.mox.setMood('effort', 0.6);
+    this.g.rumble?.(0.25, 0.35, 120);
+    return true;
+  }
+  updateSwing(dt) {
+    const inp = this.input, c = this.cfg, a = this.anchor;
+    this.swingT += dt;
+    this.vel.y -= 26 * dt;
+    // pump with the stick, like kicking your legs on a swing
+    const w = this.wish(); this.vel.x += w.x * 9 * dt; this.vel.z += w.z * 9 * dt;
+    const hand = _swingA.copy(this.pos); hand.y += HAND_Y;
+    hand.addScaledVector(this.vel, dt);
+    const d = _swingD.subVectors(hand, a), len = d.length();
+    if (len > this.ropeL) { // rope taut: stay on the circle, keep only tangential speed
+      d.multiplyScalar(1 / len); hand.copy(a).addScaledVector(d, this.ropeL);
+      const vr = this.vel.dot(d); if (vr > 0) this.vel.addScaledVector(d, -vr);
+    }
+    this.pos.set(hand.x, hand.y - HAND_Y, hand.z);
+    const hs = this.speedH;
+    if (hs > 1) this.yaw = dampAngle(this.yaw, Math.atan2(this.vel.x, this.vel.z), 8, dt);
+    this.combo.flow('Goo Swing', 90 + hs * 12, dt);
+    // let go: jump flings, B just drops
+    if (inp.take('jump', 0.14) || inp.take('grind', 0.14)) {
+      const fling = inp.pressT.jump >= inp.pressT.grind;
+      this.unstick(0.2); this.swingCD = 0.25;
+      if (fling) {
+        this.vel.y = Math.max(this.vel.y + 4, 6); this.jumpHeld = true;
+        const sp = Math.round(this.vel.length());
+        this.combo.add('Goo Fling', 120 + sp * 15); this.g.audio.jump(); this.kip.squash.kick(6); this.flipAnim = 1;
+      }
+      this.g.audio.squelch(1.4);
+      return;
+    }
+    // bumped into something or touched down: the goo lets go
+    const hitV = this.vel.clone();
+    const hits = this.g.world.collide(this.pos, this.vel, c.r, c.h, c.step, this.hit);
+    if (hits) {
+      this.unstick(0); this.swingCD = 0.3;
+      this.onWall(dt, hitV);
+      return;
+    }
+    const gi = this.g.world.ground(this.pos.x, this.pos.z, this.pos.y + 0.3, this.ground);
+    if (this.pos.y <= gi.y) { this.pos.y = gi.y; this.unstick(0); this.swingCD = 0.3; this.normal.copy(gi.normal); this.land(gi); }
+  }
+
   // ---------------------------------------------------------------- ledge hang
   updateHang(dt) {
     const inp = this.input;
@@ -954,7 +1145,7 @@ export class Player {
   attack() {
     const hs = this.speedH;
     if (this.state === 'bail') return null;
-    if (this.spinT > 0) return { kind: 'spin', r: this.mode === 'foot' ? 1.5 : 1.9, power: 1 };
+    if (this.spinT > 0) return { kind: 'spin', r: ON_FOOT(this.mode) ? 1.5 : 1.9, power: 1 };
     if (this.mode === 'heavy') return hs > 4 || this.vel.y < -8 ? { kind: 'heavy', r: 1.4, power: 3 } : null;
     if (this.state === 'slide') return { kind: 'slide', r: 1.1, power: 1 };
     if (this.mode === 'board' && hs > 9 && this.grounded) return { kind: 'board', r: 1.0, power: 1 };
@@ -964,6 +1155,24 @@ export class Player {
   }
 
   // ---------------------------------------------------------------- visuals
+  // the goo rope: a stretched strand from Moxie (stuck to the anchor) down to Kip's hands
+  updateRope(on) {
+    if (!this.rope) {
+      if (!on) return;
+      const geo = new THREE.CylinderGeometry(0.05, 0.08, 1, 8, 1, true); geo.translate(0, 0.5, 0);
+      this.rope = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x9be22d, roughness: 0.1, emissive: 0x1a3a05 }));
+      this.rope.frustumCulled = false; this.g.scene.add(this.rope);
+    }
+    this.rope.visible = on;
+    if (!on) return;
+    const hand = new THREE.Vector3(0, HAND_Y, 0).add(this.kip.root.position);
+    const d = new THREE.Vector3().subVectors(this.mox.pos, hand), len = d.length();
+    this.rope.position.copy(hand);
+    this.rope.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / (len || 1)));
+    const thin = clamp(this.ropeL / Math.max(len, 0.1), 0.6, 1.2);
+    this.rope.scale.set(thin, len, thin);
+  }
+
   animate(dt) {
     const k = this.kip, mox = this.mox;
     const mode = this.mode, st = this.state;
@@ -977,9 +1186,14 @@ export class Player {
     const up = (mode === 'board' && st !== 'air') ? this.normal : UP;
     const qUp = new THREE.Quaternion().setFromUnitVectors(UP, up);
     const qYaw = new THREE.Quaternion().setFromAxisAngle(UP, this.yaw);
-    const target = qUp.multiply(qYaw);
+    let target = qUp.multiply(qYaw);
+    if (st === 'swing') { // hang along the rope
+      const rope = new THREE.Vector3(this.anchor.x - this.pos.x, this.anchor.y - this.pos.y - HAND_Y, this.anchor.z - this.pos.z).normalize();
+      target = new THREE.Quaternion().setFromUnitVectors(UP, rope).multiply(qYaw);
+    }
     k.root.quaternion.slerp(target, 1 - Math.exp(-18 * dt));
     if (st === 'hang') k.root.position.addScaledVector(this.wallN, 0.25);
+    if (st === 'cling') k.root.position.addScaledVector(this.wallN, 0.16);
     // invulnerability flicker
     k.root.visible = !(this.invuln > 0 && st !== 'bail' && Math.floor(this.invuln * 14) % 2 === 0);
     const hs = this.speedH;
@@ -1001,8 +1215,9 @@ export class Player {
     this.rollPhase += dt * hs * 2.2; k.ctx.rollPhase = this.rollPhase;
     let clip = 'idle';
     if (st === 'bail') clip = 'bail';
-    else if (st === 'hang') clip = 'hang';
-    else if (mode === 'foot') {
+    else if (st === 'hang' || st === 'ceil' || st === 'swing') clip = 'hang';
+    else if (st === 'cling') clip = 'cling';
+    else if (ON_FOOT(mode)) {
       if (this.carrying) clip = 'carry';
       else if (this.throwT > 0) clip = 'throw';
       else if (st === 'slide') clip = 'slide';
@@ -1021,7 +1236,7 @@ export class Player {
     k.ctx.side = st === 'wallride' ? 1 : 0;
     // body rotations: flips, spins, leans
     let flipX = 0, spinY = 0, rollZ = 0;
-    if (mode === 'foot' && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }
+    if (ON_FOOT(mode) && this.flipAnim > 0) { this.flipAnim = Math.max(0, this.flipAnim - dt * 2.4); flipX = (1 - this.flipAnim) * Math.PI * 2; if (this.flipAnim === 0) flipX = 0; }
     if (this.spinT > 0) spinY = (1 - this.spinT / 0.45) * Math.PI * 4;
     if (mode === 'board' && st === 'ground') rollZ = clamp(-this.turnRate * 0.06, -0.35, 0.35);
     const sp = this.special, spE = sp ? smooth(Math.min(1, sp.t)) : 0;
@@ -1079,10 +1294,22 @@ export class Player {
         mox.spin.quaternion.copy(mox.rollQ);
       }
       mox.vel.copy(this.vel);
+    } else if (mox.state === 'stuck') {
+      // Sticky: on Kip's back; squashed between his hands and the wall or ceiling; or stuck to the anchor
+      if (st === 'swing') mox.pos.copy(this.anchor).add(new THREE.Vector3(0, -0.12, 0));
+      else if (st === 'cling') mox.pos.copy(this.pos).addScaledVector(this.wallN, 0.02).add(new THREE.Vector3(0, HAND_Y - 0.1, 0));
+      else if (st === 'ceil') mox.pos.copy(this.pos).add(new THREE.Vector3(0, HAND_Y + 0.36, 0));
+      else {
+        const hp = new THREE.Vector3(0, 1.0, -0.36).applyQuaternion(k.root.quaternion).add(k.root.position);
+        mox.pos.lerp(hp, 1 - Math.exp(-25 * dt));
+      }
+      mox.heading = this.yaw; mox.vel.copy(this.vel);
+      if (st === 'cling' || st === 'ceil') mox.setMood('effort', 0.1);
     } else if (mox.state === 'carried') {
       const hp = new THREE.Vector3(0, 1.75 + mox.radius, 0.1).applyQuaternion(k.root.quaternion).add(k.root.position);
       mox.pos.lerp(hp, 1 - Math.exp(-30 * dt)); mox.vel.set(0, 0, 0);
     }
+    this.updateRope(st === 'swing');
     // loops
     const a = this.g.audio;
     const onBoardGround = mode === 'board' && (st === 'ground' || st === 'manual');

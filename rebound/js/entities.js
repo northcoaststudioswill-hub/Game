@@ -131,7 +131,7 @@ export class Entities {
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
     // ------------------------------------------- tapes (secrets)
-    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top']];
+    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top'], [-17, 18.95, -96, 'Warehouse Roof']];
     this.tapes = tapePos.map(([x, y, z, name], i) => {
       const m = cassette(); m.position.set(x, y, z); S.add(m);
       return { id: 't' + i, name, m, got: false, p: V3(x, y, z) };

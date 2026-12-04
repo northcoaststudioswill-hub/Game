@@ -289,9 +289,18 @@ const CLIPS = {
   },
   hang(p, t, c) {
     basePose(p);
-    p.sym('arm', -2.9, 0, 0.25).sym('fore', -0.1).sym('thigh', -0.2, 0, 0.1).sym('shin', 0.3).set('head', -0.3);
+    p.sym('arm', -0.25, 0, 2.75).sym('fore', -0.1).sym('thigh', -0.2, 0, 0.1).sym('shin', 0.3).set('head', -0.3); // arms straight up
     p.set('thighL', -0.2 + sin(t * 3) * 0.15).set('thighR', -0.2 - sin(t * 3) * 0.15);
-    p.s('curlL', 0.9).s('curlR', 0.9).s('hipY', -0.55).s('brow', 0.5);
+    p.s('curlL', 0.9).s('curlR', 0.9).s('brow', 0.5);
+  },
+  cling(p, t, c) { // flat against a wall, Moxie squashed under both hands
+    basePose(p);
+    const ph = t * 7 * Math.min(1, Math.abs(c.vy) + c.speed * 0.4);
+    p.set('spine', -0.15).set('head', -0.35).sym('fore', -0.45);
+    p.set('armL', -0.5, 0, 2.3 + sin(ph) * 0.35).set('armR', -0.5, 0, -2.3 + sin(ph) * 0.35);
+    p.set('thighL', -0.7 + sin(ph) * 0.5, 0, 0.25).set('thighR', -0.7 - sin(ph) * 0.5, 0, -0.25);
+    p.set('shinL', 1.1 - sin(ph) * 0.4).set('shinR', 1.1 + sin(ph) * 0.4);
+    p.s('curlL', 0.4).s('curlR', 0.4).s('hipY', -0.25).s('brow', 0.7).s('mouth', 0.3);
   },
   rubber(p, t, c) { // balancing on top of the rubber ball
     basePose(p);

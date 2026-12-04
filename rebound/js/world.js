@@ -59,7 +59,7 @@ export function buildWorld(scene, cw, opts = {}) {
   for (let x = -120; x < 120; x += 8) B.add(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), M.white, x, 0.015, -56);
   cw.pits.push({ x0: -90, x1: 90, z0: -78, z1: -62, y: -4 });
   // world bounds
-  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260], [128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true } });
+  for (const [x, z, w, d] of [[0, -128, 260, 4], [0, 128, 260, 4], [-128, 0, 4, 260], [128, 0, 4, 260]]) B.box(x, -5, z, w, 40, d, null, { tags: { noCam: true, noCling: true } });
 
   // ------------------------------------------------------------ plaza
   // dry fountain with the fallen mascot head
@@ -207,6 +207,20 @@ export function buildWorld(scene, cw, opts = {}) {
   // canal-side street fence (grindable)
   B.rail([V3(-88, 0.9, -61.4), V3(-10, 0.9, -61.4)], { name: 'Fence Rail', postStep: 3 });
   B.rail([V3(10, 0.9, -61.4), V3(88, 0.9, -61.4)], { name: 'Fence Rail', postStep: 3 });
+  // goo-hook gantry: an old sign gantry across the canal. Sticky Moxie swings from its hooks
+  // (and crawls along under the beam). Hooks hang at y 6.45.
+  const gooKnob = toon(0x9be22d, { emissive: 0x1f4a08 });
+  const hook = (x, y, z, top) => {
+    B.add(new THREE.CylinderGeometry(0.035, 0.035, top - y - 0.15, 6), M.dark, x, (top + y + 0.15) / 2, z);
+    B.add(new THREE.TorusGeometry(0.2, 0.05, 6, 14), M.pipe, x, y + 0.05, z);
+    B.add(new THREE.SphereGeometry(0.17, 12, 8), gooKnob, x, y - 0.12, z);
+    cw.anchors.push(V3(x, y, z));
+  };
+  for (const z of [-59.6, -80.4]) B.box(-20, 0, z, 0.6, 7.2, 0.6, M.hazard, { uv: 1 });
+  B.aabb(-20.35, -19.65, 7.2, 7.7, -80.7, -59.3, M.metal, { uv: 2 });
+  for (const z of [-64, -70, -76]) hook(-20, 6.45, z, 7.2);
+  sign('GOO-WAY · SWING AT OWN RISK', '#f2c230', '#1a1030', -20, 7.45, -59.25, 4.2, 0.45, 0);
+
   // north of the canal: warehouses form the skyline wall
   for (let i = 0; i < 6; i++) {
     const x0 = -110 + i * 38; const h = 10 + (i % 3) * 4;
@@ -258,6 +272,9 @@ export function buildWorld(scene, cw, opts = {}) {
   B.aabb(mx0, mx1, mh, mh + 0.6, mz0, -6, M.roof); B.aabb(mx0, mx1, mh, mh + 0.6, 6, mz1, M.roof);
   B.aabb(mx0, -86, mh, mh + 0.6, -6, 6, M.roof); B.aabb(-74, mx1, mh, mh + 0.6, -6, 6, M.roof);
   sign('GUTTERGLOW GALLERIA', '#1a1030', '#3ff2d6', mx1 + 0.05, 9, 0, 14, 2, Math.PI / 2, true);
+  // a crossbeam over the skylight and three goo hooks on chains: swing the atrium mezzanine to mezzanine
+  B.aabb(-80.25, -79.75, mh - 0.4, mh, -6, 6, M.metal, { uv: 1, collide: false });
+  for (const z of [-11, 0, 11]) hook(-80, 10.6, z, z === 0 ? mh - 0.4 : mh);
   // interior: ring mezzanine at y=5, escalators, railings
   const fy = 5;
   B.aabb(-98, -60, fy - 0.5, fy, -26, -19, M.tile, { uv: 4 });
