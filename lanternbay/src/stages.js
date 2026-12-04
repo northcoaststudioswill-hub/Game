@@ -58,8 +58,13 @@ function buildStage(id){if(SM[id])return SM[id];const s=STX[id],K2=SLOOK[id],f=n
  const sec=[],used=[];for(let i=0;i<8;i++)sec.push(new MB());const pb={};
  let xfm=null;pb.xf=(...a)=>{xfm=a;return pb};pb.rst=()=>{xfm=null;return pb};
  for(const k of['box','cyl','sph'])pb[k]=(...a)=>{let t=b;const X=xfm?xfm[0]:a[0],Z=xfm?xfm[2]:a[2],d=Math.hypot(X,Z),top=xfm?xfm[1]+12:k==='box'?a[1]+a[4]/2:k==='cyl'?a[1]+a[5]:a[1]+a[4];if(d>20&&d<235&&top>11.5){const i=((Math.atan2(X,Z)/6.2832*8+8.5)|0)%8;t=sec[i];used[i]=1}if(xfm)t.xf(...xfm);t[k](...a);if(xfm)t.rst();return pb};
- DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);if(DECO3[id])DECO3[id](pb,s,gy,far,tree);
- return SM[id]={sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
+ /* anything solid standing on the fighting floor at body height becomes something you bump into (see propPush in fight.js) */
+ const props=[],PR=['box','cyl','sph'].map(k=>[k,MB.prototype[k]]);PR.forEach(([k,o])=>{MB.prototype[k]=function(...a){const n0=this.v.length,r=o.apply(this,a),v=this.v;if(v.length===n0)return r;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+   for(let i=n0;i<v.length;i+=11){x0=Math.min(x0,v[i]);x1=Math.max(x1,v[i]);y0=Math.min(y0,v[i+1]);y1=Math.max(y1,v[i+1]);z0=Math.min(z0,v[i+2]);z1=Math.max(z1,v[i+2])}
+   const cx=(x0+x1)/2,cz=(z0+z1)/2,hw=(x1-x0)/2,hd=(z1-z0)/2;
+   if(y1>2.5&&y0<10&&hw<40&&hd<40&&(s.r?Math.hypot(cx,cz)<s.r-3&&Math.hypot(cx,cz)-Math.max(hw,hd)<s.r-1:(x1>-s.hx+1&&x0<s.hx-1&&z1>-s.hz+1&&z0<s.hz-1&&Math.abs(cx)<s.hx&&Math.abs(cz)<s.hz)))props.push([cx,cz,Math.max(hw,.8),Math.max(hd,.8),y1]);return r}});
+ try{DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);if(DECO3[id])DECO3[id](pb,s,gy,far,tree)}finally{PR.forEach(([k,o])=>{MB.prototype[k]=o})}
+ return SM[id]={props,sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
 const TT={},SIGN={};
 const DECO={
  garden(b,s,gy,far,tree){far(22,270,360,(x,z,r)=>tree(x,z,70+r()*50,'#3c8840','#78c870'));

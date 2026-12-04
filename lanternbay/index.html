@@ -1443,8 +1443,13 @@ function buildStage(id){if(SM[id])return SM[id];const s=STX[id],K2=SLOOK[id],f=n
  const sec=[],used=[];for(let i=0;i<8;i++)sec.push(new MB());const pb={};
  let xfm=null;pb.xf=(...a)=>{xfm=a;return pb};pb.rst=()=>{xfm=null;return pb};
  for(const k of['box','cyl','sph'])pb[k]=(...a)=>{let t=b;const X=xfm?xfm[0]:a[0],Z=xfm?xfm[2]:a[2],d=Math.hypot(X,Z),top=xfm?xfm[1]+12:k==='box'?a[1]+a[4]/2:k==='cyl'?a[1]+a[5]:a[1]+a[4];if(d>20&&d<235&&top>11.5){const i=((Math.atan2(X,Z)/6.2832*8+8.5)|0)%8;t=sec[i];used[i]=1}if(xfm)t.xf(...xfm);t[k](...a);if(xfm)t.rst();return pb};
- DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);if(DECO3[id])DECO3[id](pb,s,gy,far,tree);
- return SM[id]={sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
+ /* anything solid standing on the fighting floor at body height becomes something you bump into (see propPush in fight.js) */
+ const props=[],PR=['box','cyl','sph'].map(k=>[k,MB.prototype[k]]);PR.forEach(([k,o])=>{MB.prototype[k]=function(...a){const n0=this.v.length,r=o.apply(this,a),v=this.v;if(v.length===n0)return r;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+   for(let i=n0;i<v.length;i+=11){x0=Math.min(x0,v[i]);x1=Math.max(x1,v[i]);y0=Math.min(y0,v[i+1]);y1=Math.max(y1,v[i+1]);z0=Math.min(z0,v[i+2]);z1=Math.max(z1,v[i+2])}
+   const cx=(x0+x1)/2,cz=(z0+z1)/2,hw=(x1-x0)/2,hd=(z1-z0)/2;
+   if(y1>2.5&&y0<10&&hw<40&&hd<40&&(s.r?Math.hypot(cx,cz)<s.r-3&&Math.hypot(cx,cz)-Math.max(hw,hd)<s.r-1:(x1>-s.hx+1&&x0<s.hx-1&&z1>-s.hz+1&&z0<s.hz-1&&Math.abs(cx)<s.hx&&Math.abs(cz)<s.hz)))props.push([cx,cz,Math.max(hw,.8),Math.max(hd,.8),y1]);return r}});
+ try{DECO[id](pb,s,gy,far,tree);if(DECOX[id])DECOX[id](pb,s,gy,far,tree);if(DECO3[id])DECO3[id](pb,s,gy,far,tree)}finally{PR.forEach(([k,o])=>{MB.prototype[k]=o})}
+ return SM[id]={props,sec:sec.map((m,i)=>used[i]?m.done():null),floor:f.done(),deco:b.done(),tex:TT[K2.tex]||(TT[K2.tex]=tileTex(K2.tex)),K:K2}}
 const TT={},SIGN={};
 const DECO={
  garden(b,s,gy,far,tree){far(22,270,360,(x,z,r)=>tree(x,z,70+r()*50,'#3c8840','#78c870'));
@@ -2699,6 +2704,12 @@ function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);if(f.slowT>FT.clk){f.vx*=.5;f.
 /* walls stop you; open edges only let you through when a hit is still carrying you outward hard.
    A light hit, or one that has run out of push, leaves you teetering on the edge instead. */
 const EDGE_V={hit:115,stag:115,air:62,ko:25};
+/* set dressing on the floor (a bench, a planter, the crates on the pier) is solid: you are pushed out of it, and a hit that drives you into it stops there */
+function propPush(f,S){if(f.st==='out'||f.st==='thrown'||f.vis<=.5)return;const P=(SM[S.id]||buildStage(S.id)).props;if(!P||!P.length)return;const rr=RAD*f.sc*.85;
+ for(const q of P){if(f.y>q[4])continue;const nx=clamp(f.x,q[0]-q[2],q[0]+q[2]),nz=clamp(f.z,q[1]-q[3],q[1]+q[3]);let dx=f.x-nx,dz=f.z-nz,d=Math.hypot(dx,dz);if(d>=rr)continue;
+  if(d<.01){const ex=q[2]-Math.abs(f.x-q[0]),ez=q[3]-Math.abs(f.z-q[1]);if(ex<ez){dx=Math.sign(f.x-q[0])||1;dz=0}else{dx=0;dz=Math.sign(f.z-q[1])||1}d=0;f.x=dx?q[0]+dx*(q[2]+rr):f.x;f.z=dz?q[1]+dz*(q[3]+rr):f.z}
+  else{const ux=dx/d,uz=dz/d;f.x=nx+ux*rr;f.z=nz+uz*rr;dx=ux;dz=uz}
+  const k=f.kx*dx+f.kz*dz;if(k<0){f.kx-=dx*k;f.kz-=dz*k}const v=f.vx*dx+f.vz*dz;if(v<0){f.vx-=dx*v;f.vz-=dz*v}}}
 function edges(f,S){if(f.st==='out'||f.st==='thrown')return;const pushed=f.st==='hit'||f.st==='air'||f.st==='stag'||f.st==='ko',m=RAD;
  const goes=(nx,nz)=>{const v=(f.kx+f.vx)*nx+(f.kz+f.vz)*nz;if(v>=EDGE_V[f.st])return true;
   const k=f.kx*nx+f.kz*nz;if(k>0){f.kx-=nx*k;f.kz-=nz*k}if(!(f.teetT>FT.clk)){f.teetT=FT.clk+.9;pop('TEETER',f.x,26*f.sc,f.z,'#ffd94d');narrEdge(f)}return false};
@@ -2786,7 +2797,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  fMove(a,dt,S);fMove(b,dt,S);checkHit(a,b);checkHit(b,a);hazUpdate(dt);fxUpdate(dt);
  /* bodies do not overlap */
  if(a.y<6&&b.y<6&&a.st!=='thrown'&&b.st!=='thrown'&&a.st!=='out'&&b.st!=='out'&&a.vis>.5&&b.vis>.5){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),mn=RAD*(a.sc+b.sc);if(d<mn){const ux=d>.01?dx/d:1,uz=d>.01?dz/d:0,p=(mn-d)/2;a.x-=ux*p;a.z-=uz*p;b.x+=ux*p;b.z+=uz*p}}
- edges(a,S);edges(b,S);if(FT.phase==='fight'||FT.phase==='ko')rpRecord();
+ propPush(a,S);propPush(b,S);edges(a,S);edges(b,S);if(FT.phase==='fight'||FT.phase==='ko')rpRecord();
  if(FT.phase==='fight'){narrTick();if(FT.cfg.party)partyTick(dt);else if(SET.hazard&&!train)hzTick(dt);if(FT.phase!=='fight'){}else if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=FT.cfg.party?partyScore(a):a.hp/a.max,pb=FT.cfg.party?partyScore(b):b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
   const oa=a.st==='out',ob=b.st==='out',da=a.hp<=0,db=b.hp<=0;
   if(train){trialTick(dt);tapeTick(dt);for(const f of FT.f){if(f.st==='out'||(f.hp<=0&&(f.st==='ko'))){f.resetT=(f.resetT||0)+dt;if(f.resetT>1){f.resetT=0;f.hp=f.max;f.red=f.max;f.st='idle';f.y=0;f.kx=f.kz=0;if(!inFloor(S,f.x,f.z,6)){f.x=f.ix?20:-20;f.z=0}}}else if(f.st==='idle'&&f.hp<f.max&&f.combo===0)f.hp=Math.min(f.max,f.hp+dt*40);if(f.ctl.type!=='dev'||f.hp<=0){}f.meter=Math.min(100,f.meter+dt*12)}}
@@ -3504,7 +3515,7 @@ SUPERS.todd=function(f,o){f.suEnd=2.4;callout(f,'HALT.');ovSet('ticket',f,o,2.9,
  later(.3,()=>{const X=o.x,Z=o.z;for(let i=0;i<8;i++){const a=i/8*6.2832;sDrop(f,X+Math.cos(a)*17,Z+Math.sin(a)*17,.05+i*.07,{r:7,fall:{fx:'cone',sc:.6,t:.2},rest:{t:1.9},boom:'soft',onLand:i%2?ovN('ticket',L=>{L.n=(i+1)/2;snd(2400,.02,1800,'triangle',.03)}):null,m:{d:3.5,eff:null,stun:.35,push:25}})}
   sDrop(f,X,Z,1.05,{r:14,fall:{fx:'cone',sc:2,t:.3},rest:{t:1},onLand:ovN('ticket',L=>{L.n=4;L.st=FT.clk;sfx('hit')}),m:{d:24,push:50}});later(1.3,()=>FT.fx.push({k:'o',fx:'cone',sc:.5,x:f.x,z:f.z,y:22*f.sc,t:1.2,t0:1.2}))})};
 SUPERS.mama=function(f,o){f.suEnd=2.4;callout(f,"RUBY. MOMMY'S BUSY.");ovSet('monitor',f,o,2.5,{lv:0});
- for(let i=0;i<4;i++){later(.1+i*.38,ovN('monitor',L=>{L.lv=i+1;snd(500+i*180,.18,900+i*200,'sawtooth',.03)}));sWave(f,.1+i*.38,{col:'#ff90b0',follow:1,pop:i===3?'WAAAAH!':'',m:i===3?{d:13,push:160,eff:'launch'}:{d:7,push:110}})}};
+ for(let i=0;i<4;i++){later(.1+i*.38,ovN('monitor',L=>{L.lv=i+1;snd(500+i*180,.18,900+i*200,'sawtooth',.03)}));sWave(f,.1+i*.38,{col:'#ff90b0',follow:1,pop:i===3?'WAAAAH!':'',m:i===3?{d:13,push:160,eff:'launch'}:{d:7,push:45}})}};
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */

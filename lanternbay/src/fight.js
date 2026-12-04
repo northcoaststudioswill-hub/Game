@@ -179,6 +179,12 @@ function fMove(f,dt,S){const k=Math.exp(-FRIC*dt);if(f.slowT>FT.clk){f.vx*=.5;f.
 /* walls stop you; open edges only let you through when a hit is still carrying you outward hard.
    A light hit, or one that has run out of push, leaves you teetering on the edge instead. */
 const EDGE_V={hit:115,stag:115,air:62,ko:25};
+/* set dressing on the floor (a bench, a planter, the crates on the pier) is solid: you are pushed out of it, and a hit that drives you into it stops there */
+function propPush(f,S){if(f.st==='out'||f.st==='thrown'||f.vis<=.5)return;const P=(SM[S.id]||buildStage(S.id)).props;if(!P||!P.length)return;const rr=RAD*f.sc*.85;
+ for(const q of P){if(f.y>q[4])continue;const nx=clamp(f.x,q[0]-q[2],q[0]+q[2]),nz=clamp(f.z,q[1]-q[3],q[1]+q[3]);let dx=f.x-nx,dz=f.z-nz,d=Math.hypot(dx,dz);if(d>=rr)continue;
+  if(d<.01){const ex=q[2]-Math.abs(f.x-q[0]),ez=q[3]-Math.abs(f.z-q[1]);if(ex<ez){dx=Math.sign(f.x-q[0])||1;dz=0}else{dx=0;dz=Math.sign(f.z-q[1])||1}d=0;f.x=dx?q[0]+dx*(q[2]+rr):f.x;f.z=dz?q[1]+dz*(q[3]+rr):f.z}
+  else{const ux=dx/d,uz=dz/d;f.x=nx+ux*rr;f.z=nz+uz*rr;dx=ux;dz=uz}
+  const k=f.kx*dx+f.kz*dz;if(k<0){f.kx-=dx*k;f.kz-=dz*k}const v=f.vx*dx+f.vz*dz;if(v<0){f.vx-=dx*v;f.vz-=dz*v}}}
 function edges(f,S){if(f.st==='out'||f.st==='thrown')return;const pushed=f.st==='hit'||f.st==='air'||f.st==='stag'||f.st==='ko',m=RAD;
  const goes=(nx,nz)=>{const v=(f.kx+f.vx)*nx+(f.kz+f.vz)*nz;if(v>=EDGE_V[f.st])return true;
   const k=f.kx*nx+f.kz*nz;if(k>0){f.kx-=nx*k;f.kz-=nz*k}if(!(f.teetT>FT.clk)){f.teetT=FT.clk+.9;pop('TEETER',f.x,26*f.sc,f.z,'#ffd94d');narrEdge(f)}return false};
@@ -266,7 +272,7 @@ function fightUpdate(dt){if(!FT.on)return;const[a,b]=FT.f,S=FT.stage,train=FT.cf
  fMove(a,dt,S);fMove(b,dt,S);checkHit(a,b);checkHit(b,a);hazUpdate(dt);fxUpdate(dt);
  /* bodies do not overlap */
  if(a.y<6&&b.y<6&&a.st!=='thrown'&&b.st!=='thrown'&&a.st!=='out'&&b.st!=='out'&&a.vis>.5&&b.vis>.5){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),mn=RAD*(a.sc+b.sc);if(d<mn){const ux=d>.01?dx/d:1,uz=d>.01?dz/d:0,p=(mn-d)/2;a.x-=ux*p;a.z-=uz*p;b.x+=ux*p;b.z+=uz*p}}
- edges(a,S);edges(b,S);if(FT.phase==='fight'||FT.phase==='ko')rpRecord();
+ propPush(a,S);propPush(b,S);edges(a,S);edges(b,S);if(FT.phase==='fight'||FT.phase==='ko')rpRecord();
  if(FT.phase==='fight'){narrTick();if(FT.cfg.party)partyTick(dt);else if(SET.hazard&&!train)hzTick(dt);if(FT.phase!=='fight'){}else if(FT.timer>0&&!train){FT.timer-=dt;if(FT.timer<=0){FT.timer=0;const pa=FT.cfg.party?partyScore(a):a.hp/a.max,pb=FT.cfg.party?partyScore(b):b.hp/b.max;endRound(pa===pb?-1:pa>pb?0:1,'TIME UP')}}
   const oa=a.st==='out',ob=b.st==='out',da=a.hp<=0,db=b.hp<=0;
   if(train){trialTick(dt);tapeTick(dt);for(const f of FT.f){if(f.st==='out'||(f.hp<=0&&(f.st==='ko'))){f.resetT=(f.resetT||0)+dt;if(f.resetT>1){f.resetT=0;f.hp=f.max;f.red=f.max;f.st='idle';f.y=0;f.kx=f.kz=0;if(!inFloor(S,f.x,f.z,6)){f.x=f.ix?20:-20;f.z=0}}}else if(f.st==='idle'&&f.hp<f.max&&f.combo===0)f.hp=Math.min(f.max,f.hp+dt*40);if(f.ctl.type!=='dev'||f.hp<=0){}f.meter=Math.min(100,f.meter+dt*12)}}
