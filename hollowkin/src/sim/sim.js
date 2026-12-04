@@ -679,7 +679,7 @@ export class Sim {
       designations: this.designations.filter((d) => !d.done).map((d) => ({ id: d.id, kind: d.kind, a: d.a, b: d.b, radius: d.radius, priority: d.priority, owner: d.owner || null, total: d.total, initiative: !!d.initiative, ramp: d.ramp || null })),
       flora: this.flora, threats: this.threats.filter((t) => t.alive), ghosts: this.ghosts, deaths: this.deaths, chron: this.chron,
       colonyKnowledge: this.colonyKnowledge, flags: this.flags, priorities: this.priorities, stats: this.stats,
-      insight: this.insight, insightStep: this.insightStep || 0, tension: this.tension, recentDigs: this.recentDigs.slice(-60),
+      insight: this.insight, insightStep: this.insightStep || 0, tension: this.tension, recentDigs: this.recentDigs.slice(-60), lastBirth: this.lastBirth ?? null,
       storyteller: this.storyteller.serialize(),
       ids: { creature: getNextCreatureId(), des: getNextDesId(), struct: getNextStructId(), threat: getNextThreatId(), item: this.nextItemId, flora: this.nextFloraId },
     };
@@ -690,7 +690,7 @@ export class Sim {
     this.items = o.items; this.structures = o.structures; this.flora = o.flora; this.threats = o.threats || [];
     this.ghosts = o.ghosts || []; this.deaths = o.deaths || []; this.chron = o.chron || [];
     this.colonyKnowledge = o.colonyKnowledge; this.flags = o.flags; this.priorities = o.priorities; this.stats = o.stats;
-    this.insight = o.insight; this.insightStep = o.insightStep; this.tension = o.tension; this.recentDigs = o.recentDigs || [];
+    this.insight = o.insight; this.insightStep = o.insightStep; this.tension = o.tension; this.recentDigs = o.recentDigs || []; this.lastBirth = o.lastBirth ?? undefined;
     this.storyteller.load(o.storyteller);
     setNextCreatureId(o.ids.creature); setNextDesId(o.ids.des); setNextStructId(o.ids.struct); setNextThreatId(o.ids.threat);
     this.nextItemId = o.ids.item; this.nextFloraId = o.ids.flora;

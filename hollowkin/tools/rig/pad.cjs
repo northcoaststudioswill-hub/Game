@@ -1,0 +1,52 @@
+// Emulated Xbox pad (standard mapping) driving the built index.html end to end. node pad.cjs  (needs playwright)
+const { chromium } = require('playwright');
+require('fs').mkdirSync(require('path').join(__dirname, 'shots'), { recursive: true });
+const S = require('path').join(__dirname, 'shots') + '/pad-';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const errs = []; p.on('pageerror', (e) => { if (errs.length < 3) errs.push(e.message + '\n' + (e.stack||'').split('\n').slice(0,4).join('\n')); });
+  await p.addInitScript(() => {
+    const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', connected: true, index: 0, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: () => { window.__rumbles = (window.__rumbles || 0) + 1; return Promise.resolve(); } } };
+    window.__pad = pad; navigator.getGamepads = () => [pad];
+  });
+  const tap = async (i, hold = 120) => { await p.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await p.waitForTimeout(hold); await p.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await p.waitForTimeout(250); };
+  const focused = () => p.evaluate(() => { const e = document.querySelector('.padfocus'); return e ? (e.textContent || e.id || e.tagName).trim().slice(0, 40) : 'none'; });
+  const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, RT = 7, VIEW = 8, MENU = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
+  await p.goto('file://' + require('path').resolve(__dirname, '../../index.html'));
+  await p.waitForSelector('#menu.show', { timeout: 120000 }); await p.waitForTimeout(800);
+  await tap(DOWN); await tap(UP);
+  console.log('title focus:', await focused()); await p.screenshot({ path: S + '1title.png' });
+  await tap(DOWN); console.log('after down:', await focused()); await tap(UP);
+  await tap(A); await p.waitForTimeout(400);
+  console.log('new civ focus:', await focused()); await p.screenshot({ path: S + '2new.png' });
+  await tap(UP); console.log('up from awaken:', await focused());
+  await tap(RIGHT); console.log('right:', await focused());
+  // back to Awaken and start
+  await p.evaluate(() => { document.querySelector('.padfocus')?.classList.remove('padfocus'); });
+  await p.evaluate(() => { const g = document.getElementById('nc-go'); g.classList.add('padfocus'); });
+  const nav = await p.evaluate(() => 1);
+  await tap(B); console.log('B closed modal:', !(await p.evaluate(() => document.getElementById('modal').classList.contains('show'))));
+  await tap(A); await p.waitForTimeout(300);
+  for (let i = 0; i < 12 && !(await p.evaluate(() => document.querySelector('.padfocus')?.id === 'nc-go')); i++) await tap(DOWN);
+  console.log('on awaken:', await focused());
+  await tap(A);
+  await p.waitForSelector('#hud:not(.hidden)', { timeout: 120000 }); await p.waitForTimeout(2000);
+  await p.evaluate(() => { __pad.axes[1] = -1; }); await p.waitForTimeout(1500); await p.evaluate(() => { __pad.axes[1] = 0; });
+  await p.evaluate(() => { __pad.axes[2] = 0.7; }); await p.waitForTimeout(800); await p.evaluate(() => { __pad.axes[2] = 0; });
+  await tap(RT, 1500);
+  console.log('rumbles so far:', await p.evaluate(() => window.__rumbles || 0));
+  await p.screenshot({ path: S + '3play.png' });
+  await tap(VIEW); await p.waitForTimeout(1500);
+  await tap(RB); await tap(RB); console.log('tool after RB×2:', await p.evaluate(() => document.querySelector('#m-tools button.on')?.dataset.tool));
+  await tap(LB); console.log('tool after LB:', await p.evaluate(() => document.querySelector('#m-tools button.on')?.dataset.tool));
+  await tap(X); console.log('panel tab after X:', await p.evaluate(() => document.querySelector('#m-tabs button.on')?.dataset.tab));
+  await p.screenshot({ path: S + '4manage.png' });
+  await tap(B); await tap(B); console.log('mode after B B:', await p.evaluate(() => document.getElementById('manage').classList.contains('hidden') ? 'third' : 'manage'));
+  await tap(MENU); await p.waitForTimeout(400); console.log('pause focus:', await focused()); await p.screenshot({ path: S + '5pause.png' });
+  await tap(DOWN); await tap(DOWN); await tap(A); await p.waitForTimeout(400); console.log('settings open:', await p.evaluate(() => document.getElementById('modal-title').textContent), 'focus', await focused());
+  await tap(RB); console.log('tab after RB:', await p.evaluate(() => document.querySelector('.tabs button.sel')?.textContent));
+  await p.screenshot({ path: S + '6settings.png' });
+  await tap(B); await p.waitForTimeout(300); console.log('state after B:', await p.evaluate(() => document.getElementById('modal').classList.contains('show') ? 'modal' : 'closed'));
+  console.log(errs.join('\n') || 'no errors'); await b.close();
+})();

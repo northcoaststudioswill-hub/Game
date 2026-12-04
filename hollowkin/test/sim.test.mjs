@@ -132,6 +132,44 @@ console.log('10. left alone, the colony pursues the Signal itself');
   ok(w.flags.sleeper && (st.tunnels || 0) > 0, `colony initiative found the Sleeper unaided by ${(w.time / 60).toFixed(1)}m (${st.tunnels || 0} tunnels urged${tries > 1 ? ', second colony' : ''})`);
   ok(deep === 0, `no gnawer sank under the world (${deep} below the floor)`);
 }
+console.log('11. growth, buttresses and water survive a save, and do their jobs');
+{
+  const w = new Sim({ seed: 1234, storyteller: 'deep' }); await w.init();
+  const H = w.heartmound;
+  for (let i = 0; i < 30 * 30; i++) w.step();
+  // the Heartmound swells: cap 10 -> 12
+  const cap0 = w.popCap; w.flags.swell = 1;
+  ok(cap0 === 10 && w.popCap === 12, `a swollen Heartmound holds more kin (${cap0} -> ${w.popCap})`);
+  // a buttress somewhere with a roof in reach, grown
+  let b = null;
+  w.nav.search(H, (id, q) => { if (Math.hypot(q.x - H.x, q.z - H.z) < 8) return false; const r = w.placeStructure('buttress', q); if (r.ok) { b = r.s; return true; } return false; }, 20000);
+  ok(!!b && b.h > 1, `a resin buttress takes root under a roof (${b ? b.h.toFixed(1) + ' m tall' : 'no spot found'})`);
+  if (b) {
+    b.state = 'mature'; b.growth = 1; b.matureAt = w.time;
+    const near = { x: b.x + 2, y: b.y + 1, z: b.z }, far = { x: b.x + 15, y: b.y + 1, z: b.z };
+    ok(w.shored(near) && !w.shored(far), 'it shores rock within its reach and nowhere else');
+    // a tremor offered only shored digs has nowhere to strike
+    w.recentDigs = [near, { x: b.x - 2, y: b.y + 1, z: b.z }];
+    const before = w.chron.length;
+    w.storyteller.forceEvent('tremor');
+    ok(!w.chron.slice(before).some((e) => /tremor/i.test(e.text)), 'a tremor passes a buttressed passage by');
+  }
+  w.lastBirth = w.time - 10;
+  // round trip
+  const sv = JSON.parse(JSON.stringify(w.serialize()));
+  const w2 = new Sim({ seed: sv.seed }); await w2.init(() => {}, sv);
+  const b2 = b && w2.structures.find((x) => x.id === b.id);
+  ok(w2.popCap === 12 && (!b || (b2 && b2.state === 'mature' && Math.abs(b2.h - b.h) < 1e-6)) && Math.abs((w2.lastBirth ?? -1) - w.lastBirth) < 1e-6,
+    'save / load keeps the swelling, the buttress (grown, same height) and the birth cooldown');
+  // wall in every seep: the chorus marks a passage back to water within seconds
+  for (const p of w2.pools) {
+    for (let a = 0; a < 6.28; a += 0.35) for (const r of [3.2, 4.4]) w2.field.modifySphere(p.edge.x + Math.cos(a) * r, p.edge.y + 0.6, p.edge.z + Math.sin(a) * r, 1.5, 'deposit', Infinity, 7);
+    w2.field.modifySphere(p.edge.x, p.edge.y + 1, p.edge.z, 1.4, 'carve', Infinity);
+  }
+  for (let i = 0; i < 30 * 30; i++) w2.step();
+  const wd = (w2.flags.init || {}).waterDes;
+  ok(wd != null, `cut off from every seep, the chorus marks a passage to water (${wd != null ? 'marked' : 'nothing'} after 30 s)`);
+}
 console.log('chronicle:'); for (const e of sim.chron.slice(-14)) console.log(`   [${(e.t / 60).toFixed(1)}m] ${e.text}`);
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

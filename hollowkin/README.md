@@ -12,7 +12,7 @@ and phones (iPhone: open it in Safari, or add it to the Home Screen).
 ```
 cd hollowkin
 npm install          # three, esbuild
-npm run build        # → index.html (single file, ~850 KB, minified)
+npm run build        # → index.html (single file, ~910 KB, minified)
 npm run dev          # rebuild on change
 npm test             # headless simulation acceptance tests (no browser)
 ```
@@ -29,7 +29,7 @@ Source lives in `src/`. `index.html` is generated, so don't edit it by hand.
 | Interact (hold) | E | A | ACT |
 | Inhabit another kin | Q | Y | SWAP |
 | Mark rock / tunnel | F / Shift+F | RB | MARK |
-| Seed a structure | B (then 1–4) | LB (cycles) | GROW |
+| Seed a structure | B (then 1–5) | LB (cycles) | GROW |
 | Call the chorus | C | X | |
 | Colony view | Tab / M | View | Colony button |
 | Chronicle | J | D-pad ← | Chronicle button |
@@ -54,3 +54,8 @@ digging and bites (Settings → Camera → Controller vibration).
 Playtesting? See [`docs/PLAYTEST.md`](docs/PLAYTEST.md).
 
 Design and architecture are in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+**Picking this project up (another developer or agent)?** Start with
+[`docs/HANDOFF.md`](docs/HANDOFF.md). The original brief is kept verbatim in
+[`docs/BRIEF.md`](docs/BRIEF.md), and every later instruction from the project owner, in order, is in
+[`docs/PROMPTS.md`](docs/PROMPTS.md).
