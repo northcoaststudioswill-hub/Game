@@ -30,6 +30,13 @@ export function chorusLean(sim) {
 // called once per simulated second from Sim.slowUpdate
 export function updateInitiative(sim) {
   const st = state(sim);
+  // the way to water is gone (rubble, a seal, a collapse): this runs alongside whatever else the
+  // chorus is doing, and ahead of it, because thirst kills a whole colony within minutes
+  if (sim.time - (st.waterCheck ?? -1e9) > 15 && sim.creatures.some((c) => c.alive)) {
+    st.waterCheck = sim.time;
+    const open = st.waterDes && sim.designations.some((d) => d.id === st.waterDes && !d.done);
+    if (!open) { const plan = waterCut(sim); if (plan) reopenWater(sim, st, plan); }
+  }
   if (st.cancelled) { st.cancelled = false; st.next = Math.max(st.next, sim.time + CANCEL_DELAY); }
   // one initiative at a time: wait for the current one to be finished
   if (st.desId != null) {
@@ -178,6 +185,28 @@ function seedButtress(sim, st, spot) {
   r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
   if (!sim.flags.toldButtress) { sim.flags.toldButtress = true; sim.chronicle('The chorus remembered the tremors. It began to grow a resin buttress under the newest roof.', 'growth', [], spot); }
   sim.events.emit('initiative', { kind: 'buttress', s: r.s });
+}
+
+// No seep can be walked to from the Heartmound: the nearest one, and the footing on the home side
+// closest to it (where a passage should start). Null while some seep is still reachable.
+function waterCut(sim) {
+  const nav = sim.nav, hm = sim.heartmound;
+  const t = nav.nearest(hm.x, hm.y + 0.3, hm.z, 3);
+  if (t < 0 || !sim.pools.length) return null;
+  for (const p of sim.pools) { const e = nav.nearest(p.edge.x, p.edge.y, p.edge.z, 1); if (e >= 0 && nav.pathBetween(t, e, 12000)) return null; }
+  const pool = sim.pools.reduce((a, p) => (dist3(p.edge, hm) < dist3(a.edge, hm) ? p : a));
+  let from = null, bd = 1e9;
+  nav.search(hm, (id, q) => { const d = dist3(q, pool.edge); if (d < bd) { bd = d; from = q; } return false; }, 6000);
+  if (!from || bd > 30) return null;
+  return { pool, from };
+}
+function reopenWater(sim, st, { pool, from }) {
+  const a = { x: from.x, y: from.y + 1.1, z: from.z }, b = { x: pool.edge.x, y: pool.edge.y + 1.0, z: pool.edge.z };
+  const d = sim.designate('dig', a, b, 1.25, 5, true);
+  if (!d) return;
+  d.initiative = true; st.waterDes = d.id;
+  sim.chronicle('The way to the seep was closed. The chorus felt the thirst coming and began to cut a new passage to the water.', 'hardship', [], b);
+  sim.events.emit('initiative', { kind: 'water', d });
 }
 
 const SWELL_COST = 30;

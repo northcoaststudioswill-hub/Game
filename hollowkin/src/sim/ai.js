@@ -236,7 +236,15 @@ function* haulTask(sim, c, item) {
   item.reservedBy = c.id;
   const extra = [];
   try {
+    // spoil lying in a hollow with no walk home is a trap, not a chore: a kin that drops in for it
+    // can't carry it (or itself) back out
+    const nav = sim.nav, from = nav.nearest(item.x, item.y + 0.3, item.z, 2), home = nav.nearest(sim.heartmound.x, sim.heartmound.y + 0.3, sim.heartmound.z, 3);
+    if (from >= 0 && home >= 0 && nav.connectivity(from, home) !== 0 && !nav.pathBetween(from, home, 6000)) { item.shunUntil = sim.time + 300; return; }
+    if (from >= 0 && home >= 0 && nav.connectivity(from, home) === 0) { item.shunUntil = sim.time + 300; return; }
     const ok = yield* goTo(sim, c, item, 1.0, `Collecting ${RES[item.type].name.toLowerCase()}`);
+    // an item one kin couldn't reach, the rest of the colony leaves alone for a while (spoil dug out
+    // beyond a drop can number in the dozens, and failing at each in turn starves the haulers)
+    if (!ok && sim.items.includes(item)) item.shunUntil = sim.time + 240;
     if (!ok || !sim.items.includes(item)) return;
     yield* act(sim, c, 'gather', 0.7, item);
     sim.pickUp(c, item);
@@ -510,7 +518,7 @@ export function gatherOptions(sim, c) {
   // --- needs
   const hungerT = c.traits.includes('voracious') ? 0.15 : 0;
   const eat = sim.findFood(c);
-  if (eat) opts.push({ key: 'eat', label: 'Feed', score: Math.pow(1 - n.charge + hungerT, 2) * 1.7 + (n.charge < 0.25 ? 0.9 : 0) - 0.05, run: () => eatTask(sim, c, eat) });
+  if (eat) opts.push({ key: 'eat', label: 'Feed', score: Math.pow(1 - n.charge + hungerT, 2) * 1.7 + (n.charge < 0.25 ? 0.9 : n.charge < 0.38 ? 0.45 : 0) - 0.05, run: () => eatTask(sim, c, eat) });
   const pool = sim.nearestPool(c);
   if (pool) opts.push({ key: 'drink', label: 'Saturate', score: Math.pow(1 - n.saturation, 2) * 1.5 + (n.saturation < 0.22 ? 0.8 : 0) - 0.05, run: () => drinkTask(sim, c, pool) });
   const cocoon = sim.structures.find((s) => s.type === 'cocoon' && s.state === 'mature' && (s.occupant == null || s.occupant === c.id));
@@ -539,7 +547,9 @@ export function gatherOptions(sim, c) {
     }
     // hauling loose items
     let bestItem = null, bd = 1e9;
-    for (const it of sim.items) { if (it.reservedBy || black('item' + it.id)) continue; const d = dist3(c.pos, it); if (d < bd && knowsAbout(sim, c, it)) { bd = d; bestItem = it; } }
+    // grit is only worth fetching while the stores or an open site are short of it
+    const gritWanted = (sim.heartmound.store.grit || 0) < 30 || sim.structures.some((st) => st.state === 'site' && (missingMaterial(st).grit || 0) > 0);
+    for (const it of sim.items) { if (it.reservedBy || black('item' + it.id) || (it.shunUntil || 0) > sim.time || (it.type === 'grit' && !gritWanted)) continue; const d = dist3(c.pos, it); if (d < bd && knowsAbout(sim, c, it)) { bd = d; bestItem = it; } }
     // hauling stone while the stores are empty is how a colony starves with flora all around it
     const famine = sim.foodStock() < sim.livingCount() * 0.5 && bestItem && !/^(fungus|nectar|marrow)$/.test(bestItem.type) ? 0.45 : 1;
     if (bestItem) opts.push({ key: 'haul' + bestItem.id, label: 'Haul', score: workMul * (0.32 + 0.12 * prio.haul) * efficiency(c, 'haul') * famine * (1 / (1 + bd / 25)) + (c.traits.includes('hoarder') ? 0.15 : 0) + workBias(c, 'haul'), run: () => haulTask(sim, c, bestItem) });

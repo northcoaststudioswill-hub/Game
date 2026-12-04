@@ -39,7 +39,10 @@ const EVENTS = {
     weight: (sim) => 1 + Math.min(2, sim.stats.voxelsDug / 4000) + (sim.tension < 0.3 ? 0.5 : 0),
     fire(sim) {
       // the newest wide excavation is the least supported
-      const pts = sim.recentDigs.slice(-60).filter((q) => !sim.shored(q));
+      // the old rock around the seeps and the Heartmound is settled (and a collapse there would cut a
+      // whole colony off its water or its stores at once): tremors strike the colony's newer reaches
+      const lifeline = (q) => dist3(q, sim.heartmound) < 7 || sim.pools.some((pl) => dist3(q, pl.edge || pl) < 8);
+      const pts = sim.recentDigs.slice(-60).filter((q) => !sim.shored(q) && !lifeline(q));
       if (!pts.length) return false;
       let p = null, floorY = NaN;
       for (let k = 0; k < 8 && isNaN(floorY); k++) { // pick a dig site that still has a floor under it

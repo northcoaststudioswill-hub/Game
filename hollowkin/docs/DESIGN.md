@@ -127,6 +127,8 @@ The chorus is not a perfect hive mind (`src/sim/collective.js`).
     after twenty minutes it also grows one when the colony has food to spare (two per kin);
   - at its population cap, with 30 lumen in store, it feeds the lumen to the Heartmound, which
     swells and holds two more kin (up to 16);
+  - every 15 s, whatever else it is doing: if no seep can be walked to from the Heartmound, it marks
+    a passage to the nearest one;
   - with 25 grit in store and food to spare, it grows a Resin Buttress under the newest excavation that no buttress
     covers yet (at most eight);
   - after ten minutes, once every Maw is grown, it adds another whenever there are more than four
@@ -434,6 +436,23 @@ Then the cap itself, and what a bigger colony needs:
   food standing in its flora, and two of its weakened kin then died in a tremor. Batch-to-batch
   spread is wide: the same code has given 1 death and 8.
 
+Then the late-game die-offs: colonies of 10–16 that lost several kin, or all of them, in minutes:
+- **Hauling that leads nowhere.** World 3 had about 85 grit lying beyond a drop with no walk home,
+  and fifty more in the stores. Kin tried those items one after another (each failure blacklisted
+  only that item, for that kin), and hauling outscored eating for a kin at a quarter charge. Now:
+  an item a kin fails to reach is left alone by the whole colony for four minutes; before setting
+  out, a hauler checks there is a walk from the item back to the Heartmound; grit is only fetched
+  while the stores hold under 30 or a site needs it; and hunger outranks work from 38% charge.
+- **Thirst from one collapse.** A colony whose only reachable seep sat beyond one passage lost all
+  ten kin to thirst within five minutes. Tremors strike the newest digs, and kin dig most around
+  their seep and Heartmound. Tremors now leave the rock within 8 m of a seep and 7 m of the
+  Heartmound alone. And every 15 s the chorus checks that some seep can still be walked to from
+  the Heartmound. If none can, it marks a passage from the nearest home footing to the nearest
+  seep at once, alongside whatever else it is doing. With both seeps in a test world walled in,
+  the passage was marked within seconds and open within two minutes; saturation never fell.
+  Result over eight 150-minute runs: **no colony collapsed** (at most two deaths in any one), 9
+  deaths in all (from 21 in the batch before), 8–16 kin at 140 minutes (10.5 on average).
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -453,9 +472,8 @@ controls, with no page errors. **No human has played it yet.**
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
 - A colony nobody tends grows in the headless runs to 7–14 kin by 140 minutes. Growth is uneven:
-  two of eight stayed near seven, with a single birth. One world (3) goes hungry late in its second
-  hour in most batches, with unfed Maws and food still standing in its flora; the cause is not yet
-  pinned down. Kin still need to dig
+  two of eight stayed near seven, with a single birth. Late in the second hour a colony still loses
+  one or two kin to hunger or thirst now and then. Kin still need to dig
   themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
