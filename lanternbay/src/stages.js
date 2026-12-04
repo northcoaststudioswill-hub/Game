@@ -17,10 +17,9 @@ function tileTex(kind){const c=document.createElement('canvas');c.width=c.height
  else if(kind==='metal'){fill('#b0b8c8');for(const sy of[0,32])for(const sx of[0,32]){x.fillStyle='rgba(0,0,0,.3)';x.fillRect(sx,sy,32,1);x.fillRect(sx,sy,1,32);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(sx+3,sy+3,2,2);x.fillRect(sx+27,sy+27,2,2)}}
  else if(kind==='carpet'){fill('#8a6890');dots(420,['#7a5880','#9a78a0','#84628a'],2,2);for(let i=0;i<64;i+=32){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}}
  else if(kind==='slop'){fill('#f0e0c0');dots(26,['rgba(255,46,136,.28)','rgba(182,255,0,.26)','rgba(25,227,255,.24)','rgba(200,168,255,.3)'],9,6);dots(60,['rgba(255,255,255,.3)','rgba(0,0,0,.06)'],4,3);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'rgba(255,0,255,.5)':'rgba(16,16,16,.5)';x.fillRect(54+i*3,54+j*3,3,3)}}
- else if(kind==='ice'){fill('#d8ecf8');dots(30,['rgba(255,255,255,.5)','rgba(120,170,210,.25)'],12,2);x.strokeStyle='rgba(90,140,190,.35)';x.lineWidth=1;x.beginPath();x.moveTo(4,10);x.lineTo(30,26);x.lineTo(44,20);x.moveTo(30,26);x.lineTo(36,58);x.stroke()}
- else if(kind==='sand'){fill('#d8b880');dots(240,['#c8a870','#e8c890','#b89860'],2,2)}
- else if(kind==='tile'){fill('#e8f4f8');x.fillStyle='rgba(40,140,190,.35)';for(let i=0;i<64;i+=16){x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}dots(20,['rgba(56,176,232,.25)'],16,16)}
- else if(kind==='road'){fill('#c8b088');dots(200,['#b8a078','#d8c098','#a89068'],2,2);x.fillStyle='rgba(0,0,0,.06)';x.fillRect(0,28,64,8)}
+ else if(kind==='dirt'){fill('#7a5638');dots(220,['#6a4a30','#8a6644','#5a3e28','#94704a'],2,2)}
+ else if(kind==='store'){fill('#b8b4ac');x.fillStyle='rgba(0,0,0,.14)';for(let i=0;i<64;i+=32){x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,1,64,3);dots(30,['rgba(0,0,0,.05)'],3,3)}
+ else if(kind==='roof'){fill('#4a4854');dots(300,['#3e3c48','#56545e','#44424e'],2,2);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,31,64,1)}
  else{fill('#c8c8c8');dots(80,['rgba(0,0,0,.08)'],3,3)}
  return mkTex(c)}
 /* a sign with real words on it */

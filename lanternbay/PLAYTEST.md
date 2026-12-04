@@ -30,7 +30,7 @@ Pocket Lantern vs Mistake Bay, first hand-off build. Everything below was checke
 
 ## What was checked before hand-off
 
-- All 18 test suites pass on this build: boot, every menu flow, the UI at six window sizes, Party (all 14 games), Guttercrown, Tournament, Team Battle, hazards on all 31 stages, Training, all 150 combo trials, all 42 supers open and guarded, 15 restaged finishers, Bobby's podcast against all 44 opponents, profiles, the roster, faces and poses.
+- All 18 test suites pass on this build: boot, every menu flow, the UI at six window sizes, Party (all 14 games), Guttercrown, Tournament, Team Battle, hazards on all 32 stages, Training, all 150 combo trials, all 42 supers open and guarded, 15 restaged finishers, Bobby's podcast against all 44 opponents, profiles, the roster, faces and poses.
 - All 44 fighters were rendered standing from the front, side and back, and mid-swing in five attacks. The standing sheets were all looked at; three of the eight mid-swing groups were looked at. Hair and headband clipping found on four fighters was fixed. Legs coming out of robes on low kicks is left as it is.
 - Desktop: every screen was captured at 1920x1080, 1366x768 (small laptop) and 2560x1080 (ultrawide), as well as the three smaller sizes. Sixteen screens were looked at at 1080p and six each at the other two: title, WHO IS PLAYING, menu, How to Play, Options, character select, stage select, VS, the fight HUD, pause, move list, results and an ending. Nothing was cut off or overlapping except the OPTIONS title touching the first row, which is fixed. Resizing the window mid-fight keeps working, and the keyboard was used to get from the title into a fight and to attack.
 
