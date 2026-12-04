@@ -9,7 +9,7 @@ different techniques, so you can tell them apart from the graphics alone:
 
 | | Technique | Built from |
 |---|---|---|
-| The character | **Contour Anatomy** | Anatomical cross-section lines, internal energy filaments and selective glass surfaces, all generated from lofted guide surfaces on a full skeleton |
+| The character | **Contour Anatomy** | A hollow body drawn entirely with lines: closely spaced anatomical contours that widen into ivory lamellae over muscle and bone and thin to luminous threads in the grooves between, over an amber interior with energy pathways and joint cross-sections. Generated from lofted guide surfaces on a full skeleton |
 | The world | **Sedimentary Reality** | Stratigraphic columns that drive both the geometry (ledges, recesses, joints, erosion) and the shading of every rock, wall, tree and floor |
 
 ## Play
@@ -50,6 +50,34 @@ Headless checks (Playwright + Chromium): `tools/play.mjs` (scripted input), `too
 (phone viewport with real touch events). Screenshots land in `shots/` (git-ignored).
 `?world=test` loads a grey-box world for controller work; `?lab` opens the laboratory at start.
 
+## How the character is built
+
+Nothing on the character is a textured mesh; `anatomy.js` is the only place its form is described.
+
+- **Guide surfaces.** Each region (torso, head, arms, palms, fingers, legs, feet, toes) is a loft
+  through authored cross-sections along a bone chain.
+- **Muscles drive both form and line.** A region lists its muscles and bony landmarks once
+  (`{u, th, su, sth, shear, taper, amp}`). The same list raises the guide surface (the sculpt) and
+  defines a 0..1 *plate field* (where the surface is closed).
+- **Contours.** Rings are cut through the guide surface at a spacing and tilt that follow the
+  anatomy (pectoral fibres, the abdominal chevron, the forearm's twist). Each ring is a ribbon lying
+  in the surface whose width follows the plate field: nearly touching its neighbours over a muscle,
+  a hair-thin luminous thread in a groove, joint or hollow. Plate outlines are traced from the same
+  field by marching squares; ribs, tendons, the navel, ears and facial features are drawn as lines.
+- **Inside.** Back faces form an amber inner wall; the far-side contours, energy filaments from a
+  heart to every extremity, and cross-section discs at the joints are drawn in front of it and seen
+  through the open grooves under a thin glass shell.
+- **Hair and tail.** Hair is strands cut from the skull by planes hinged on a brow-to-knot axis; a
+  tail of filaments leaves the knot with follow-through.
+- **Distance.** Once neighbouring contours are closer than about two pixels they cannot be drawn as
+  lines without shimmering, so the in-between ones dissolve into the surface colour they average to
+  and every fifth carries on as the visible contour (`FUSE_FN` in `contourMaterials.js`).
+- **Reinforcement.** The right arm has a second loft and contour arrangement baked as a morph
+  target; recovering the memory sweeps its contours across.
+
+`node tools/studio.mjs out.png '<json>'` renders the character alone on plain backgrounds (any yaw,
+distance, pose, construction view); `tools/mobilecmp.mjs` compares densities at phone scale.
+
 ## Structure
 
 ```
@@ -60,9 +88,9 @@ src/
   character/
     skeletonDef.js        proportions -> joint hierarchy (53 bones, fingers included)
     guideSurface.js       lofted guide surfaces + shared smooth skin weights
-    anatomy.js            the anatomy definition: regions, contours, relief, features, the reinforced arm
+    anatomy.js            the anatomy definition: regions, muscles (form + plate field), features, hair, the reinforced arm
     contourBuilder.js     turns anatomy into batched ribbon / shell geometry (with morph targets)
-    contourMaterials.js   shaders for contours, energy, sections, shell, eyes
+    contourMaterials.js   shaders for lamellae / threads, inner wall, energy, sections, glass shell, eyes
     character.js          assembly, construction views, energy events, reinforcement
   animation/
     pose.js  rig.js       flat pose format; FK trunk + analytic two-bone IK

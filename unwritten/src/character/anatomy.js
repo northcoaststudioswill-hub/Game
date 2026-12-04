@@ -85,7 +85,8 @@ export function buildAnatomy(def) {
     { u: uy(yShoulder - 0.006), th: 0.70, su: 0.0095, sth: 0.56, q: 2.4, amp: 0.0045, sym: true, shear: 22 },              // clavicle
     { u: uy(yIliac - 0.012), th: 1.32, su: 0.022, sth: 0.42, q: 2.4, amp: 0.0045, sym: true, shear: -7 },                  // iliac crest
     // ---- neck
-    { u: uy(M.neckY + 0.012), th: 0.60, su: 0.046, sth: 0.20, q: 2.4, amp: 0.0040, sym: true, shear: 13 },                 // sternocleidomastoid
+    { u: uy(M.neckY + 0.012), th: 0.62, su: 0.050, sth: 0.27, q: 2.4, amp: 0.0040, sym: true, shear: 13 },                 // sternocleidomastoid
+    { u: uy(M.neckY + 0.032), th: PI - 0.50, su: 0.036, sth: 0.40, q: 2.4, amp: 0.0030, sym: true },                       // nape (trapezius insertion)
     { u: uy(M.neckY + 0.030), th: 0, su: 0.012, sth: 0.16, q: 2.2, amp: 0.0040, plate: 0 },                                // larynx
     // ---- back
     { u: uy(yShoulder + 0.012), th: PI - 0.62, su: 0.036, sth: 0.50, q: 2.4, amp: 0.0060 * k, sym: true, shear: -6 },      // upper trapezius

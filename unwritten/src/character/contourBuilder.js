@@ -430,11 +430,13 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       const a = (j / 28) * Math.PI * 2;
       pts.push({ p: new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r).applyQuaternion(q).add(c), n: null, w, flow });
     }
-    energy.addLine(pts, { closed: true, width: W_PRIMARY * 0.8, bright, region: 0 });
+    energy.addLine(pts, { closed: true, width: W_PRIMARY * 1.0, bright, region: 0 });
   };
-  ringAt(heart, 0.034, new THREE.Vector3(0.2, 1, 0.3), chestW, 0, 1.0);
-  ringAt(heart, 0.025, new THREE.Vector3(1, 0.2, 0.4), chestW, 0.01, 1.0);
-  ringAt(heart, 0.016, new THREE.Vector3(0.3, 0.4, 1), chestW, 0.02, 1.0);
+  ringAt(heart, 0.040, new THREE.Vector3(0.2, 1, 0.3), chestW, 0, 1.0);
+  ringAt(heart, 0.031, new THREE.Vector3(1, 0.2, 0.4), chestW, 0.01, 1.1);
+  ringAt(heart, 0.022, new THREE.Vector3(0.3, 0.4, 1), chestW, 0.02, 1.2);
+  ringAt(heart, 0.013, new THREE.Vector3(-0.6, 0.5, 1), chestW, 0.02, 1.4);
+  ringAt(heart, 0.027, new THREE.Vector3(0, 0, 1), chestW, 0.01, 1.2);
   // memory core in the skull
   const headR = regionByName.head, headW = [[idx('head'), 1]];
   const brain = new THREE.Vector3(0, headR.headDims.chinY + 0.63 * headR.headDims.Hh, -0.006);

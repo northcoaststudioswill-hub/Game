@@ -19,6 +19,7 @@ export function createContourUniforms() {
     uTime: { value: 0 },
     uPixelScale: { value: 0.001 },          // world units per pixel at unit view depth
     uThickness: { value: 1 },
+    uRingGap: { value: 0.0074 },             // body contour spacing in metres (set from the build density)
     uLuminosity: { value: 1 },
     uEnergyVis: { value: 1 },
     uMorph: { value: 0 },                    // right-arm reinforcement 0..1
@@ -55,6 +56,17 @@ const SKIN_FN = /* glsl */`
   float morphAmount(float stagger, float m) { return smoothstep(stagger * 0.6, stagger * 0.6 + 0.4, m); }
 `;
 
+// Distance blend. When neighbouring contours come closer than a couple of pixels they can no
+// longer be drawn as lines (they would shimmer), so the in-between contours dissolve into the
+// surface they describe and every fifth one carries on as the visible line.
+const FUSE_FN = /* glsl */`
+  uniform float uRingGap;
+  float fuseAmount(float pxWorld, float region, float every) {
+    float gap = uRingGap * (abs(region - 1.0) < 0.5 ? 0.55 : 1.0) * every;
+    return smoothstep(0.36, 0.66, pxWorld / gap);
+  }
+`;
+
 const ENERGY_FN = /* glsl */`
   uniform float uTime;
   uniform float uRegionGain[6];
@@ -84,6 +96,7 @@ const ENERGY_FN = /* glsl */`
 const RIBBON_VERT = /* glsl */`
   ${SKIN_FN}
   ${ENERGY_FN}
+  ${FUSE_FN}
   attribute vec3 aTangent;
   attribute vec3 aNormal;
   attribute vec4 aParams;   // side, width, brightness, phase
@@ -109,6 +122,7 @@ const RIBBON_VERT = /* glsl */`
   varying float vMorph;
   varying vec3 vSurf;
   varying float vRim;
+  varying float vFuse;
   uniform vec3 uSunDir;
   #include <fog_pars_vertex>
 
@@ -155,6 +169,15 @@ const RIBBON_VERT = /* glsl */`
     float pxWorld = max(-mv.z, 0.05) * uPixelScale;
     float w = aParams.y * uThickness * mix(aMorph.y, aMorph.z, m);
     float exists = step(1e-6, w);
+    // level of detail: in-between lamellae dissolve first, the primary contours much later
+    float lamella = aSurf.y * step(uPass, 1.5);
+    float primary = step(0.9, aParams.z) * step(aSurf.z, 1.0);
+    // the reinforced arm's bands are coarse enough to stay drawn at any distance
+    float banded = m * step(0.001, abs(aMorph.z - 1.0) + distance(position, aAltPos));
+    lamella *= 1.0 - banded;
+    float fuse = fuseAmount(pxWorld, aFlow.z, mix(1.0, 5.0, primary)) * lamella * (1.0 - reorg);
+    vFuse = fuseAmount(pxWorld, aFlow.z, 1.0) * lamella * primary;
+    w *= step(fuse, 0.995) * mix(1.0, 0.55, vFuse);
     // lamellae lie in the surface (extruded along its bitangent); threads and filaments face the camera
     float aligned = aSurf.y * hasN * (1.0 - reorg);
     vec3 bv = cross(tv, nv);
@@ -173,7 +196,8 @@ const RIBBON_VERT = /* glsl */`
 
     vSide = aParams.x;
     vWidthPx = max(wpx, MIN_PX);
-    vAlpha = passAlpha * mix(0.35, 1.0, thin) * exists;
+    // far away, plate lamellae merge into a solid surface instead of fading like threads do
+    vAlpha = passAlpha * mix(mix(0.35, 1.0, thin), 1.0, aligned * aSurf.x * (1.0 - vFuse)) * exists * (1.0 - fuse);
     vSurf = vec3(aSurf.x * (1.0 - 0.6 * reorg), aligned, aSurf.z);
     float rim = 1.0 - abs(facing);
     vRim = rim * hasN;
@@ -212,6 +236,7 @@ const RIBBON_FRAG = /* glsl */`
   varying float vTip;
   varying vec3 vSurf;
   varying float vRim;
+  varying float vFuse;
   #include <common>
   #include <fog_pars_fragment>
 
@@ -244,10 +269,11 @@ const RIBBON_FRAG = /* glsl */`
       vec3 ivory = mix(uColIvory, uColGold, clamp(vSurf.z, 0.0, 1.0) * 0.55);
       ivory = mix(ivory, uColAmber * 1.12, clamp(vSurf.z - 1.0, 0.0, 1.0) * 0.8);       // hair runs gold to amber
       vec3 shade = mix(uColShade, uColAmber * 0.62, clamp(vSurf.z - 0.25, 0.0, 1.0));
-      vec3 plate = mix(shade, ivory, wrap) + uSkyColor * 0.05;
-      plate = mix(plate, uColGold * 0.92, vRim * vRim * 0.75);              // thin edges glow amber-gold
+      vec3 plate = mix(shade, ivory, 0.26 + 0.74 * wrap) * 1.08 + uSkyColor * 0.04;   // partly self-lit: never falls to grey
+      plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, vRim) * 0.9);        // seen edge-on the body deepens to amber: its own outline
       plate *= 0.955 + 0.045 * vSide + 0.05 * tide * (bright - 0.6);
       plate += uColIvory * clamp(bright - 1.0, 0.0, 2.0) * 0.35;
+      plate = mix(plate, mix(uColAmber * 0.85, uColGold, 0.35 * wrap), 0.62 * vFuse);    // the contour that remains at distance is drawn, like the gaps it stands for
       vec3 engraved = mix(uColDeep * 1.5, uColAmber * 0.8, 0.35 + 0.3 * vRim);
       vec3 solid = mix(engraved, plate, vSurf.y);
       col = mix(thread, solid, vSurf.x);
@@ -328,6 +354,8 @@ const SHELL_FRAG = /* glsl */`
   uniform vec3 uColAmber;
   uniform vec3 uColDeep;
   uniform vec3 uColShade;
+  uniform float uPixelScale;
+  ${FUSE_FN}
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vWN;
@@ -358,15 +386,30 @@ const SHELL_FRAG = /* glsl */`
     } else {
       float closed = clamp(vShell.x + vMorph * 0.4, 0.0, 1.0);
       // open grooves: clear amber glass over the interior
-      vec3 glass = mix(uColDeep * 1.2, uColAmber, 0.12 + 0.88 * fres) * (0.50 + 0.30 * light);
+      vec3 glass = mix(uColDeep * 1.2, uColAmber * 0.8, 0.12 + 0.6 * fres) * (0.50 + 0.30 * light);
       float aGlass = mix(0.20, 0.92, fres);
       // under the lamellae: warm resin, so the hairline gaps between them read as engraved lines
-      vec3 resin = mix(uColAmber * 0.72, uColShade, 0.45) * (0.42 + 0.46 * light);
+      vec3 resin = mix(uColDeep * 2.0, uColAmber * 0.85, 0.5) * (0.50 + 0.40 * light);
       resin = mix(resin, uColDeep * 1.6, vShell.y * 0.7);                   // darker under the hair
-      resin = mix(resin, uColGold, fres * 0.6);
+      resin = mix(resin, uColDeep * 1.7, fres * 0.7);
       col = mix(glass, resin, closed);
       alpha = mix(aGlass, 0.93, closed);
-      col += uColGold * pow(fres, 3.0) * 0.45 * gain;
+      // at distance the lamellae are finer than a pixel: the surface takes their averaged colour
+      float fuse = fuseAmount(max(vV.z, 0.05) * uPixelScale, vShell.w, 1.0) * (1.0 - vMorph);
+      float lit = smoothstep(0.08, 0.92, wrap);
+      vec3 ivory = mix(mix(uColIvory, uColGold, 0.10), mix(uColGold, uColAmber * 1.12, 0.45), vShell.y);
+      vec3 shade = mix(uColShade, uColAmber * 0.62, vShell.y);
+      vec3 plate = mix(shade, ivory, 0.26 + 0.74 * lit) * 1.08 + uSkyColor * 0.04;
+      plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, 1.0 - ndv) * 0.9);
+      // ...and the grooves take the glow of the threads and pathways that run in them
+      vec3 seam = mix(uColAmber * 0.80, uColGold * 0.92, 0.25 + 0.30 * pulse * gain) * (0.72 + 0.28 * lit);
+      float glow = fuse * (1.0 - closed) * 0.62;
+      col = mix(col, seam, glow);
+      alpha = mix(alpha, 0.95, glow);
+      float cover = closed * 0.86 * fuse / (0.14 + 0.86 * fuse);   // keeps the lit fraction constant while the lamellae fade out
+      col = mix(col, plate, cover);
+      alpha = mix(alpha, 0.97, cover);
+      col += uColGold * pow(fres, 3.0) * 0.10 * gain;
       col += uColGold * (vWave * 0.9 + uFlash * 0.6);
       col *= mix(1.0, uLuminosity, 0.5);
       alpha *= uShellAlpha;

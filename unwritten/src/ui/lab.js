@@ -22,7 +22,7 @@ export class Lab {
 
     const fc = gui.addFolder('Contour Anatomy');
     fc.add(cfg.character, 'density', 0.5, 1.8, 0.05).name('Contour density').onFinishChange(rebuildChar);
-    fc.add(cfg.character, 'thickness', 0.4, 2.5, 0.01).name('Contour thickness').onChange(live);
+    fc.add(cfg.character, 'thickness', 0.3, 1.4, 0.01).name('Contour thickness').onChange(live);
     fc.add(cfg.character, 'luminosity', 0.3, 2, 0.01).name('Luminosity').onChange(live);
     fc.add(cfg.character, 'energy', 0, 2, 0.01).name('Internal energy').onChange(live);
     fc.add(cfg.character, 'shell', 0, 1, 0.01).name('Surface opacity').onChange(live);

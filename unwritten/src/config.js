@@ -5,7 +5,7 @@ import { DEFAULT_PROPORTIONS } from './character/skeletonDef.js';
 export function defaultConfig(mobile = false) {
   return {
     version: 1,
-    character: { density: 1, thickness: 1, luminosity: 1, energy: 1, shell: 1, proportions: { ...DEFAULT_PROPORTIONS } },
+    character: { density: mobile ? 0.75 : 1, thickness: 1, luminosity: 1, energy: 1, shell: 1, proportions: { ...DEFAULT_PROPORTIONS } },
     world: { palette: 'First Stratum', layerDensity: 1, layerThickness: 1, erosion: 1, wobble: 1, laminations: 1, glow: 1 },
     light: { sun: 2.5, ambient: 1.75, azimuth: -60, elevation: 42, fog: 0.0017, shadows: mobile ? 'medium' : 'high' },
     render: { quality: mobile ? 'mobile' : 'high', resolution: 1, adaptive: true },

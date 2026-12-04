@@ -44,6 +44,7 @@ export class ContourCharacter {
     this.def = buildSkeletonDef(this.options.proportions);
     this.anatomy = buildAnatomy(this.def);
     const geo = buildContourGeometry(this.def, this.anatomy, { density: this.options.density });
+    this.uniforms.uRingGap.value = 0.0074 / this.options.density;
     this.stats = { ...geo.stats, buildMs: performance.now() - t0 };
 
     const b = createBones(this.def);
