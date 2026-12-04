@@ -127,7 +127,8 @@ export class NavGrid {
         if (Number.isNaN(hh)) continue;
         const dh = hh - h0;
         const maxUp = diag ? 1.35 : 1.15; // six-limbed climbers manage steep steps
-        if (dh > maxUp || dh < -1.7) continue;
+        // symmetric: never step down a ledge you couldn't climb back up (no one-way traps)
+        if (dh > maxUp || dh < -maxUp) continue;
         if (Math.abs(dh) < Math.abs(bestDh)) { bestDh = dh; bestId = nid; }
       }
       if (bestId < 0) continue;

@@ -227,6 +227,8 @@ class Game {
     E.on('hurt', ({ c, amt }) => { if (this.player?.c === c) this.hurtFlash = Math.min(1, this.hurtFlash + amt * 3 + 0.3); });
     E.on('terrainChanged', (aabb) => this.crystals.onTerrainChange(aabb));
     E.on('ending', (e) => { if (this.inGame) setTimeout(() => this.showEnding(e), 2500); this.signalFlash = 3; this.audio.event(e.kind === 'answer' ? 'birth' : 'death'); });
+    // the chronicle already announces each initiative; explain the mechanic once
+    E.on('initiative', () => { if (this.inGame) this.hud.tip('initiative', `The chorus acts on its own when nobody leads it. Its own marks show in the colony view (<kbd>${this.keyName('manage')}</kbd>), where you can cancel them.`, 10); });
     E.on('designated', () => { if (this.inGame) this.hud.tip('designated', 'Marked. Kin who are free will come and excavate it. Excavation is real: the hollow you mark becomes walkable space.', 7); });
   }
   syncCreatureViews() {

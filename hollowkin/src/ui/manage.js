@@ -317,7 +317,7 @@ export class ManageView {
       const done = o.total ? 1 - o.remaining / o.total : 0;
       const workers = sim.creatures.filter((c) => c.alive && c.task && c.task.key === 'dig' + o.id).map((c) => c.name);
       const mats = '';
-      return `<h4>${o.kind === 'dig' ? (o.b ? 'Passage' : 'Hollow') : 'Sealing'}${o.owner ? ' (self-directed)' : ''}</h4>
+      return `<h4>${o.kind === 'dig' ? (o.b ? 'Passage' : 'Hollow') : 'Sealing'}${o.owner ? ' (self-directed)' : o.initiative ? ' (the chorus\'s own idea)' : ''}</h4>${o.initiative ? '<div style="color:var(--dim)">The colony marked this itself. Cancel it and the chorus will hold back for a while.</div>' : ''}
         <div class="bar"><i style="width:${Math.round(done * 100)}%"></i></div><div>${Math.round(done * 100)}% · ${o.remaining} points remain</div>${mats}
         <div>Working: ${workers.join(', ') || 'nobody yet'}</div>
         <div class="prio"><span>Priority</span><button data-do="des-prio" data-id="${o.id}" data-v="-1">−</button><b>${o.priority}</b><button data-do="des-prio" data-id="${o.id}" data-v="1">+</button></div>

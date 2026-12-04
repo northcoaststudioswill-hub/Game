@@ -113,6 +113,16 @@ for (const kind of ['answer', 'silence']) {
     ok(ends[0] === 'silence' && pulses === 0, `sealing the Sleeper away silenced the Signal (${ends[0] || 'no ending'}, ${pulses} pulses after)`);
   }
 }
+console.log('10. left alone, the colony pursues the Signal itself');
+{
+  const w = new Sim({ seed: 1234, storyteller: 'deep' }); await w.init();
+  const H = w.heartmound; if (!w.placeStructure('maw', { x: H.x + 4, y: H.y, z: H.z + 3 }).ok) w.placeStructure('maw', { x: H.x - 4, y: H.y, z: H.z + 2 });
+  const steps = 20 * 60 * 30; for (let i = 0; i < steps && !w.flags.sleeper; i++) w.step();
+  const st = w.flags.init || {};
+  ok(w.flags.sleeper && (st.tunnels || 0) > 0, `colony initiative found the Sleeper unaided by ${(w.time / 60).toFixed(1)}m (${st.tunnels || 0} tunnels urged)`);
+  const deep = w.threats.filter((t) => t.alive && t.pos.y < 2.5).length;
+  ok(deep === 0, `no gnawer sank under the world (${deep} below the floor)`);
+}
 console.log('chronicle:'); for (const e of sim.chron.slice(-14)) console.log(`   [${(e.t / 60).toFixed(1)}m] ${e.text}`);
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

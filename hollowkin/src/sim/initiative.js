@@ -1,0 +1,237 @@
+// Colony initiative: the chorus pushes its own story forward when nobody else does.
+// Everything it decides is an ordinary designation or structure site, so it shows up in the
+// colony view, is worked by the same jobs, and can be cancelled by the player like any other.
+//
+//   Before the Sleeper is found: the kin most drawn to the Signal urges a tunnel toward it,
+//                                one segment at a time.
+//   Once the Sleeper is listening (insight step 4): the chorus's shared belief decides.
+//       mostly "a call"    → it seeds a Neural Spire beside the Sleeper (toward the Answer)
+//       mostly "a warning" → it starts sealing the passage to the Sleeper (toward the Silence)
+//       divided            → it waits, and says so in the chronicle.
+// A cancelled initiative makes the colony hold back for longer before trying again.
+import { arcOpen, spireNearSleeper, ANSWER_RANGE } from './ending.js';
+import { remember } from './creature.js';
+import { STRUCT_DEFS } from './structures.js';
+import { dist3, dist2 } from '../core/util.js';
+
+export const FIRST_DELAY = 360, NEXT_DELAY = 240, CANCEL_DELAY = 600, STALL = 90;
+
+const state = (sim) => sim.flags.init || (sim.flags.init = { next: FIRST_DELAY, desId: null, siteId: null, cancelled: false, divided: false, tunnels: 0, seals: 0 });
+
+export function chorusLean(sim) {
+  const chorus = sim.creatures.filter((c) => c.alive && c.inChorus);
+  if (!chorus.length) return { lean: 0, n: 0 };
+  let call = 0, warn = 0;
+  for (const c of chorus) { call += c.belief.call; warn += c.belief.warning; }
+  return { lean: (call - warn) / chorus.length, n: chorus.length };
+}
+
+// called once per simulated second from Sim.slowUpdate
+export function updateInitiative(sim) {
+  if (sim.flags.ending) return;
+  const st = state(sim);
+  if (st.cancelled) { st.cancelled = false; st.next = Math.max(st.next, sim.time + CANCEL_DELAY); }
+  // one initiative at a time: wait for the current one to be finished
+  if (st.desId != null) {
+    const d = sim.designations.find((x) => x.id === st.desId && !x.done);
+    if (d) {
+      // a stalled initiative (unreachable remainder, lumpy floor) is dropped and re-planned
+      // from wherever the colony can reach now, which is usually further along
+      if (st.rem == null || d.remaining < st.rem) { st.rem = d.remaining; st.progressAt = sim.time; }
+      if (sim.time - st.progressAt < STALL) return;
+      st.desId = null; sim.cancelDesignation(d.id);
+      if (d.ramp) (st.badGaps || (st.badGaps = [])).push(d.ramp);
+      st.stalls = (st.stalls || 0) + 1;
+      // three dead ends in a row: the chorus rests before trying again
+      st.next = sim.time + (st.stalls % 3 === 0 ? 600 : 5);
+      if (st.stalls % 3 === 0) sim.chronicle('The chorus has worn itself out on dead ends. It rests, and listens, before trying again.', 'chorus');
+    } else { st.desId = null; st.stalls = 0; st.next = Math.max(st.next, sim.time + 30); }
+    st.rem = null;
+  }
+  if (st.siteId != null) {
+    const s = sim.structures.find((x) => x.id === st.siteId);
+    if (s && s.state !== 'mature') {
+      // a site short of grit with an empty store would wait forever: quarry some
+      const short = (STRUCT_DEFS[s.type].cost.grit || 0) - (s.have.grit || 0);
+      if (short > 0 && (sim.heartmound.store.grit || 0) < short && sim.time >= st.next) quarry(sim, st);
+      return;
+    }
+    st.siteId = null;
+  }
+  if (sim.time < st.next) return;
+  // a struggling colony has other things on its mind
+  const living = sim.creatures.filter((c) => c.alive);
+  // a gnawer loose near home comes first (one boring through distant rock doesn't count)
+  if (!living.length || sim.threats.some((t) => t.alive && !t.docile && dist3(t.pos, sim.heartmound) < 12 && sim.field.sample(t.pos.x, t.pos.y, t.pos.z) < 0.4)) return;
+  const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
+  if (fed < 0.5 || sim.alert > sim.time) { st.next = sim.time + 30; return; }
+  if (!standConnected(sim)) {
+    const gap = closestGap(sim, st.badGaps || []);
+    if (gap) return bridge(sim, st, gap);
+    return tunnelTowardSignal(sim, st);
+  }
+  if (arcOpen(sim)) return decide(sim, st);
+}
+
+// Grit comes only from digging: open a small chamber off the Heartmound's hollow to quarry it.
+function quarry(sim, st) {
+  const hm = sim.heartmound;
+  const spots = [];
+  sim.nav.search(hm, (id, p) => { const d = dist3(p, hm); if (d > 4 && d < 10) spots.push(p); return spots.length > 60; }, 3000);
+  for (let k = 0; k < 8 && spots.length; k++) {
+    const p = spots[Math.floor(sim.rng.next() * spots.length)];
+    const dx = p.x - hm.x, dz = p.z - hm.z, l = Math.hypot(dx, dz) || 1;
+    const ctr = { x: p.x + dx / l * 1.6, y: p.y + 0.9, z: p.z + dz / l * 1.6 };
+    const d = sim.designate('dig', ctr, null, 1.8, 3, true);
+    if (!d || d.remaining < 25) { if (d) sim.cancelDesignation(d.id); continue; }
+    d.initiative = true; st.desId = d.id; st.rem = null; st.next = sim.time + 30;
+    if (!st.quarried) { st.quarried = true; sim.chronicle('The chorus opened a quarry beside the Heartmound. Its secretion glands were running dry of grit.', 'growth', [], ctr); }
+    sim.events.emit('initiative', { kind: 'quarry', d });
+    return;
+  }
+  st.next = sim.time + 60;
+}
+
+// Is the Sleeper's standing ground walkable from the Heartmound? (fresh labels: this runs rarely)
+function standConnected(sim) {
+  const nav = sim.nav, hm = sim.heartmound, sp = sim.signalStand;
+  const s = nav.nearest(hm.x, hm.y + 0.3, hm.z, 3), t = nav.nearest(sp.x, sp.y + 0.3, sp.z, 3);
+  if (s < 0 || t < 0) return false;
+  if (nav.compVersion !== nav.version) nav.labelComponents();
+  return nav.connectivity(s, t) === 2;
+}
+
+// The closest pair of footings (≤ 6 m apart) between home ground and the Sleeper's ground.
+function closestGap(sim, bad) {
+  const nav = sim.nav, hm = sim.heartmound, sp = sim.signalStand;
+  const s = nav.nearest(hm.x, hm.y + 0.3, hm.z, 3), t = nav.nearest(sp.x, sp.y + 0.3, sp.z, 3);
+  if (s < 0 || t < 0) return null;
+  const home = nav.comp[s], deep = nav.comp[t];
+  let best = null, bd = 6;
+  for (let i = 0; i < nav.h.length; i++) {
+    if (nav.comp[i] !== deep || Number.isNaN(nav.h[i])) continue;
+    const [x, y, z] = nav.xyz(i), hi = nav.h[i];
+    for (let dz = -5; dz <= 5; dz++) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const X = x + dx, Y = y + dy, Z = z + dz;
+      if (X < 0 || Y < 0 || Z < 0 || X >= nav.W || Y >= nav.H || Z >= nav.D) continue;
+      const j = nav.id(X, Y, Z);
+      if (nav.comp[j] !== home || Number.isNaN(nav.h[j])) continue;
+      const d = Math.hypot(dx, nav.h[j] - hi, dz);
+      if (d >= bd) continue;
+      const pd = nav.pos(i);
+      if (bad.some((b) => dist3(b, pd) < 2.5)) continue; // a ramp here already failed
+      bd = d; best = { home: nav.pos(j), deep: pd };
+    }
+  }
+  return best;
+}
+
+// Cut a walkable ramp across a short gap: start far enough back on the higher side that the slope
+// stays climbable for six limbs (≤ ~0.7).
+function bridge(sim, st, gap) {
+  const hi = gap.home.y >= gap.deep.y ? gap.home : gap.deep, lo = hi === gap.home ? gap.deep : gap.home;
+  const h = Math.hypot(hi.x - lo.x, hi.z - lo.z) || 1, dh = hi.y - lo.y;
+  const ux = (hi.x - lo.x) / h, uz = (hi.z - lo.z) / h;
+  const back = Math.max(0, dh / 0.7 - h);
+  const a = { x: hi.x + ux * back, y: hi.y + 0.6, z: hi.z + uz * back };
+  const b = { x: lo.x - ux * 0.5, y: lo.y + 0.6, z: lo.z - uz * 0.5 };
+  const d = sim.designate('dig', a, b, 1.2, 4, true);
+  if (!d) { st.next = sim.time + 60; return; }
+  const c = leader(sim, 'call');
+  d.initiative = true; d.ramp = { x: gap.deep.x, y: gap.deep.y, z: gap.deep.z }; st.desId = d.id; st.rem = null; st.next = sim.time + 30;
+  sim.chronicle(sim.flags.sleeper
+    ? `${c ? c.name : 'The chorus'} marked a ramp down into the Sleeper's chamber, so that every kin could walk to it.`
+    : `${c ? c.name : 'The chorus'} marked a ramp toward the Signal across a broken ledge.`, 'signal', c ? [c.id] : [], b);
+  sim.events.emit('initiative', { kind: 'ramp', c, d });
+}
+
+function leader(sim, key) {
+  let best = null, bv = -1e9;
+  for (const c of sim.creatures) if (c.alive && c.inChorus && !c.controlled && c.belief[key] > bv) { bv = c.belief[key]; best = c; }
+  return best;
+}
+
+function tunnelTowardSignal(sim, st) {
+  const c = leader(sim, 'call');
+  if (!c || c.belief.call < c.belief.warning) { st.next = sim.time + 60; return; }
+  const sig = sim.flags.sleeper ? sim.signalStand : sim.layout.signal;
+  // the reachable footing closest to where we're heading
+  let start = null, bd = 1e9;
+  sim.nav.search(sim.heartmound, (id, p) => { const dd = dist3(p, sig); if (dd < bd) { bd = dd; start = p; } return false; }, 20000);
+  if (!start) { st.next = sim.time + 60; return; }
+  const h = dist2(start, sig);
+  if (h < 5) { st.next = sim.time + 60; return; } // nearly there: the discovery is a walk away
+  const len = Math.min(8, h - 3.5);
+  const dx = (sig.x - start.x) / h, dz = (sig.z - start.z) / h;
+  // follow the Signal down or up, but never steeper than a walkable ramp
+  const slope = Math.max(-0.45, Math.min(0.45, (sig.y - start.y) / h));
+  const a = { x: start.x + dx * 0.6, y: start.y + 0.75, z: start.z + dz * 0.6 };
+  const b = { x: start.x + dx * len, y: start.y + 0.75 + slope * len, z: start.z + dz * len };
+  const d = sim.designate('dig', a, b, 1.4, 2, true);
+  if (!d) { st.next = sim.time + 60; return; }
+  d.initiative = true; st.desId = d.id; st.rem = null; st.tunnels++; st.next = sim.time + NEXT_DELAY;
+  sim.chronicle(st.tunnels === 1
+    ? `${c.name} could not stop listening. It urged the chorus to dig toward the Signal, and the chorus agreed.`
+    : `${c.name} urged the chorus deeper along the Signal's bearing.`, 'signal', [c.id], b);
+  remember(sim, c, 'I asked the others to dig toward the Signal with me. They said yes.', 'signal', 1.2);
+  sim.events.emit('initiative', { kind: 'tunnel', c, d });
+}
+
+function decide(sim, st) {
+  const { lean } = chorusLean(sim);
+  if (Math.abs(lean) < 0.12) {
+    if (!st.divided) { st.divided = true; sim.chronicle('The chorus is divided about the Sleeper: some hear a call, some a warning. Nobody acts.', 'chorus'); }
+    st.next = sim.time + 90; return;
+  }
+  st.divided = false;
+  // once committed, only a clear change of heart switches course
+  let way = lean > 0 ? 'answer' : 'silence';
+  if (st.way && st.way !== way && Math.abs(lean) < 0.35) way = st.way;
+  if (st.way && st.way !== way) sim.chronicle(way === 'answer' ? 'The chorus changed its mind: it will answer the Sleeper after all.' : 'The chorus changed its mind: the Sleeper must be sealed away.', 'chorus');
+  st.way = way;
+  return way === 'answer' ? seedSpire(sim, st) : sealSleeper(sim, st);
+}
+
+function seedSpire(sim, st) {
+  if (spireNearSleeper(sim)) { st.next = sim.time + NEXT_DELAY; return; }
+  // a spire already growing there counts too
+  if (sim.structures.some((s) => s.type === 'spire' && s.state !== 'mature' && dist3(s, sim.signalStand) < ANSWER_RANGE)) { st.next = sim.time + 60; return; }
+  const c = leader(sim, 'call');
+  let spot = null;
+  sim.nav.search(sim.signalStand, (id, p) => {
+    const d = dist3(p, sim.signalStand);
+    if (d < 2.5 || d > ANSWER_RANGE - 3) return false;
+    if (sim.canPlace('spire', p).ok) { spot = p; return true; }
+    return false;
+  }, 4000);
+  if (!spot) { st.next = sim.time + 120; return; }
+  const r = sim.placeStructure('spire', spot);
+  if (!r.ok) { st.next = sim.time + 120; return; }
+  r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + NEXT_DELAY;
+  sim.chronicle(`${c ? c.name : 'The chorus'} began a Neural Spire beside the Sleeper, so that every voice could carry to it.`, 'mystery', c ? [c.id] : [], spot);
+  if (c) remember(sim, c, 'If we grow a spire beside it, the Sleeper will hear all of us at once.', 'mystery', 1.5);
+  sim.events.emit('initiative', { kind: 'spire', c, s: r.s });
+}
+
+function sealSleeper(sim, st) {
+  if ((sim.heartmound.store.grit || 0) < 3) return quarry(sim, st);
+  const path = sim.nav.findPath(sim.heartmound, sim.signalStand);
+  if (!path || path.length < 4) { st.next = sim.time + NEXT_DELAY; return; } // already cut off
+  // seal a narrow point some way back from the Sleeper along the way there
+  let acc = 0, pick = path[path.length - 1];
+  for (let i = path.length - 1; i > 0; i--) {
+    acc += dist3(path[i], path[i - 1]);
+    pick = path[i - 1];
+    if (acc > 7 && dist3(pick, sim.heartmound) > 6) break;
+  }
+  if (dist3(pick, sim.heartmound) < 6) { st.next = sim.time + NEXT_DELAY; return; }
+  const c = leader(sim, 'warning');
+  const d = sim.designate('fill', { x: pick.x, y: pick.y + 1.0, z: pick.z }, null, 1.7, 4, true);
+  if (!d) { st.next = sim.time + 60; return; }
+  d.initiative = true; st.desId = d.id; st.rem = null; st.seals++; st.next = sim.time + 60;
+  sim.chronicle(st.seals === 1
+    ? `${c ? c.name : 'The chorus'} could not bear the Sleeper's listening. The chorus began to seal the way to it.`
+    : 'The chorus sealed another passage toward the Sleeper.', 'mystery', c ? [c.id] : [], pick);
+  if (c) remember(sim, c, 'It is listening to us. We must close the stone over it.', 'mystery', 1.5);
+  sim.events.emit('initiative', { kind: 'seal', c, d });
+}

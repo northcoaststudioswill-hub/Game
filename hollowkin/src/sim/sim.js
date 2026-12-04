@@ -15,6 +15,7 @@ import { updateCollective, learn } from './collective.js';
 import { updateAI, releaseTask } from './ai.js';
 import { Storyteller } from './storyteller.js';
 import { updateEnding } from './ending.js';
+import { updateInitiative } from './initiative.js';
 import { updateThreat, damageThreat, makeGnawer, setNextThreatId, getNextThreatId } from './threats.js';
 
 export const SAVE_VERSION = 1;
@@ -183,10 +184,14 @@ export class Sim {
     updateCollective(this, dt);
     this.storyteller.update(dt);
     for (const fl of this.flora) if (fl.amount < fl.max) { fl.regrow += dt; if (fl.regrow > 70) { fl.regrow = 0; fl.amount++; } }
-    for (const d of this.designations) if (!d.done) { refreshDesignation(d, this.field); if (d.done) this.onDesignationDone(d); }
+    for (const d of this.designations) {
+      if (!d.done) { refreshDesignation(d, this.field); if (d.done) this.onDesignationDone(d); }
+      else if (d.doneAt == null) this.onDesignationDone(d); // finished from inside a job
+    }
     this.designations = this.designations.filter((d) => !d.done || this.time - (d.doneAt || this.time) < 3);
     this.checkDiscoveries();
     updateEnding(this, dt);
+    updateInitiative(this);
     this.ghosts = this.ghosts.filter((g) => this.time - g.t < 240);
   }
 
@@ -371,6 +376,7 @@ export class Sim {
     const d = this.designations.find((x) => x.id === id);
     if (!d) return;
     d.done = true; d.doneAt = this.time - 10;
+    if (this.flags.init && this.flags.init.desId === id) this.flags.init.cancelled = true;
     for (const c of this.creatures) if (c.task && c.task.key === 'dig' + id) releaseTask(c);
   }
   onDesignationDone(d) {
@@ -400,6 +406,7 @@ export class Sim {
     if (!s || s.type === 'heartmound' || s.state !== 'site') return;
     for (const k in s.have) for (let i = 0; i < s.have[k]; i++) this.spawnItem(k, s);
     this.structures.splice(this.structures.indexOf(s), 1);
+    if (this.flags.init && this.flags.init.siteId === id) { this.flags.init.siteId = null; this.flags.init.cancelled = true; }
     this.events.emit('structureRemoved', s);
   }
   matureStructure(s) {
@@ -584,10 +591,10 @@ export class Sim {
   }
   onInsight(c) {
     const steps = [
-      [1, 'The Signal repeats with a period of nine heartbeats. It is not random.'],
-      [2.5, 'The Sleeper\'s pulse matches the Heartmound\'s, slowed down a hundredfold.'],
-      [4, 'The Signal contains our own call-patterns. Some are names. One of them is the name of a kin who has not been born.'],
-      [6, 'The Sleeper is not asleep. It is listening — to us.'],
+      [2, 'The Signal repeats with a period of nine heartbeats. It is not random.'],
+      [6, 'The Sleeper\'s pulse matches the Heartmound\'s, slowed down a hundredfold.'],
+      [12, 'The Signal contains our own call-patterns. Some are names. One of them is the name of a kin who has not been born.'],
+      [20, 'The Sleeper is not asleep. It is listening — to us.'],
     ];
     this.insightStep = this.insightStep || 0;
     while (this.insightStep < steps.length && this.insight >= steps[this.insightStep][0]) {
@@ -622,7 +629,7 @@ export class Sim {
       creatures: this.creatures.map(strip),
       items: this.items.map((i) => ({ ...i, reservedBy: null })),
       structures: this.structures.map((s) => ({ ...s, occupant: null, growers: {}, incoming: {}, seeders: s.seeded ? s.seeders : [] })),
-      designations: this.designations.filter((d) => !d.done).map((d) => ({ id: d.id, kind: d.kind, a: d.a, b: d.b, radius: d.radius, priority: d.priority, owner: d.owner || null, total: d.total })),
+      designations: this.designations.filter((d) => !d.done).map((d) => ({ id: d.id, kind: d.kind, a: d.a, b: d.b, radius: d.radius, priority: d.priority, owner: d.owner || null, total: d.total, initiative: !!d.initiative, ramp: d.ramp || null })),
       flora: this.flora, threats: this.threats.filter((t) => t.alive), ghosts: this.ghosts, deaths: this.deaths, chron: this.chron,
       colonyKnowledge: this.colonyKnowledge, flags: this.flags, priorities: this.priorities, stats: this.stats,
       insight: this.insight, insightStep: this.insightStep || 0, tension: this.tension, recentDigs: this.recentDigs.slice(-60),
@@ -643,7 +650,7 @@ export class Sim {
     this.designations = [];
     for (const d of o.designations) {
       const nd = makeDesignation(d.kind, d.a, d.b, d.radius, d.priority);
-      nd.id = d.id; nd.owner = d.owner; nd.total = d.total; nd.created = this.time;
+      nd.id = d.id; nd.owner = d.owner; nd.total = d.total; nd.created = this.time; nd.initiative = !!d.initiative; nd.ramp = d.ramp || null;
       refreshDesignation(nd, this.field);
       this.designations.push(nd);
     }

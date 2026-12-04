@@ -363,7 +363,10 @@ function* interpretTask(sim, c) {
   if (!ok) return;
   yield* act(sim, c, 'interpret', 14, sim.layout.signal, (dt) => {
     const e = efficiency(c, 'interpret') * (c.traits.includes('deepListener') ? 1.5 : 1);
-    sim.insight += dt * 0.08 * e;
+    // many listeners hear more, but not proportionally more: they mostly hear the same thing
+    const listeners = sim.creatures.reduce((n, o) => n + (o.alive && o.activity === 'interpret' ? 1 : 0), 0) || 1;
+    sim.insight += dt * 0.025 * e / Math.sqrt(listeners);
+    sim.onInsight(c); // a listener interrupted mid-session still counts what it understood
     gainXp(c, 'interpret', dt * 0.2);
     c.exposure.signal += dt * 0.01;
     c.belief.call += dt * 0.004; c.belief.self += dt * 0.006;
@@ -410,9 +413,13 @@ function* idleTask(sim, c) {
 function* fightTask(sim, c, threat) {
   c.urgent = true;
   try {
+    let best = 1e9, sinceCloser = 0;
     for (let t = 0; t < 30 && threat.alive; ) {
       const d = dist3(c.pos, threat.pos);
-      if (d > 1.6) {
+      // charging straight at it: if it stops getting closer (a wall, or it's in the rock), give up
+      if (d < best - 0.25) { best = d; sinceCloser = 0; } else if (d > 2.0) sinceCloser += sim.dt;
+      if (sinceCloser > 3) { c.blacklist['fight' + threat.id] = sim.time + 20; return; }
+      if (d > 2.0) {
         c.taskLabel = 'Confronting a gnawer';
         c.activity = 'run';
         stepBody(sim, c, threat.pos.x - c.pos.x, threat.pos.z - c.pos.z, moveSpeed(c) * 1.3, sim.dt);
@@ -454,7 +461,11 @@ export function gatherOptions(sim, c) {
   const maturityF = maturity(c, sim);
 
   // --- threats: emergency reassignment
-  const threat = sim.nearestThreat(c.pos, 14);
+  const threat0 = sim.nearestThreat(c.pos, 14);
+  // a gnawer boring through distant rock can't be reached and isn't biting anyone yet —
+  // but one at the mouth of its bore, close by or biting, always counts
+  const close = threat0 && (dist3(threat0.pos, c.pos) < 3 || threat0.state === 'attack');
+  const threat = threat0 && (close || (sim.field.sample(threat0.pos.x, threat0.pos.y, threat0.pos.z) < 0.4 && !black('fight' + threat0.id))) ? threat0 : null;
   if (threat) {
     const brave = (c.genome.morph === 'delver' ? 1.3 : 0.8) * (c.traits.includes('skittish') ? 0.3 : 1) * (c.needs.integrity > 0.4 ? 1 : 0.3) * maturityF;
     opts.push({ key: 'fight' + threat.id, label: 'Defend', score: 1.1 * brave + prio.guard * 0.1, run: () => fightTask(sim, c, threat) });
@@ -467,7 +478,7 @@ export function gatherOptions(sim, c) {
   const pool = sim.nearestPool(c);
   if (pool) opts.push({ key: 'drink', label: 'Saturate', score: Math.pow(1 - n.saturation, 2) * 1.5 + (n.saturation < 0.22 ? 0.8 : 0) - 0.05, run: () => drinkTask(sim, c, pool) });
   const cocoon = sim.structures.find((s) => s.type === 'cocoon' && s.state === 'mature' && (s.occupant == null || s.occupant === c.id));
-  opts.push({ key: 'mend', label: 'Regenerate', score: Math.pow(1 - n.integrity, 2) * 1.6 + (n.integrity < 0.35 ? 0.7 : 0) + (cocoon ? 0.1 : -0.1), run: () => mendTask(sim, c, cocoon) });
+  opts.push({ key: 'mend', label: 'Regenerate', score: (Math.pow(1 - n.integrity, 2) * 1.6 + (n.integrity < 0.35 ? 0.7 : 0) + (cocoon ? 0.1 : -0.1)) * (close ? 0.2 : 1), run: () => mendTask(sim, c, cocoon) }); // no regenerating mid-bite
   // --- social: seek a resonant mind, or the chorus
   const partner = sim.bestCommunePartner(c);
   const cohNeed = Math.pow(1 - n.coherence, 2) * 1.3 + (n.coherence < 0.3 ? 0.4 : 0);
@@ -632,18 +643,68 @@ function isWalledIn(sim, c) {
   const nav = sim.nav, hm = sim.heartmound;
   const s = nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2), t = nav.nearest(hm.x, hm.y + 0.3, hm.z, 3);
   if (s < 0 || t < 0) return false; // mid-climb or off the graph: ordinary stuck handling covers it
-  return !nav.mayConnect(s, t);
+  let conn = nav.connectivity(s, t);
+  // labels are stale while terrain changes; a kin that keeps failing to find paths earns a fresh look
+  if (conn === 1 && c.stuck >= (c.stuckChecked || 0) + 3) { nav.labelComponents(); conn = nav.connectivity(s, t); c.stuckChecked = c.stuck; }
+  return conn === 0;
 }
+// Nearest walkable footing (within `range`) whose component contains the Heartmound.
+function homeFooting(sim, c, range = 12) {
+  const nav = sim.nav, hm = sim.heartmound;
+  const t = nav.nearest(hm.x, hm.y + 0.3, hm.z, 3);
+  if (t < 0) return null;
+  if (nav.compVersion !== nav.version) nav.labelComponents();
+  const bx = Math.floor(c.pos.x), by = Math.floor(c.pos.y), bz = Math.floor(c.pos.z);
+  let best = null, bd = range;
+  for (let dz = -range; dz <= range; dz++) for (let dy = -3; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) {
+    const x = bx + dx, y = by + dy, z = bz + dz;
+    if (x < 0 || y < 0 || z < 0 || x >= nav.W || y >= nav.H || z >= nav.D) continue;
+    const id = nav.id(x, y, z);
+    if (Number.isNaN(nav.h[id])) continue;
+    const d = Math.hypot(x + 0.5 - c.pos.x, nav.h[id] - c.pos.y, z + 0.5 - c.pos.z);
+    if (d >= bd || nav.connectivity(id, t) !== 2) continue;
+    bd = d; best = nav.pos(id);
+  }
+  return best;
+}
+
+// Walled in, or fallen somewhere the walk graph can't lead out of. Six limbs and a pair of rasps:
+// scale the rock to the nearest footing that leads home, cutting through whatever is in the way.
+// Too far for that, dig toward it (or toward the Heartmound) and try again.
 function* escapeTask(sim, c) {
   const hm = sim.heartmound;
   sim.stats.escapes = (sim.stats.escapes || 0) + 1;
+  const foot = homeFooting(sim, c);
+  if (foot) {
+    remember(sim, c, 'I fell where the others could not follow. I climbed back to them on my own.', 'hardship', 0.8);
+    c.taskLabel = 'Scaling the rock toward home';
+    let t = 0;
+    while (t < 25) {
+      t += sim.dt;
+      const dx = foot.x - c.pos.x, dy = foot.y - c.pos.y, dz = foot.z - c.pos.z, l = Math.hypot(dx, dy, dz);
+      if (l < 0.3) break;
+      const p = { x: c.pos.x + dx / l * 0.7, y: c.pos.y + 0.45 + dy / l * 0.7, z: c.pos.z + dz / l * 0.7 };
+      // clear the way ahead of the body if the climb runs into rock
+      if (sim.field.sample(p.x, p.y, p.z) > -0.1) { c.activity = 'dig'; c.actPoint = p; sim.dig(c, p, 0.75, sim.dt * 3 * efficiency(c, 'dig')); }
+      else c.activity = 'climb';
+      const st = Math.min(l, moveSpeed(c) * 0.5 * sim.dt);
+      c.pos.x += dx / l * st; c.pos.y += dy / l * st; c.pos.z += dz / l * st;
+      c.vel.x = c.vel.z = 0;
+      faceToward(c, foot.x, foot.z, sim.dt, 4);
+      yield;
+    }
+    c.stuck = 0; c.actPoint = null;
+    return;
+  }
   remember(sim, c, 'The way home was gone. I opened a new one with my rasps.', 'hardship', 0.8);
+  c.taskLabel = 'Digging its way home';
+  const goal = homeFooting(sim, c, 20) || hm;
   let t = 0;
   while (t < 30) {
     t += sim.dt;
     if (Math.floor(t * 2) !== Math.floor((t - sim.dt) * 2) && !isWalledIn(sim, c)) return;
-    const dx = hm.x - c.pos.x, dz = hm.z - c.pos.z, l = Math.hypot(dx, dz) || 1;
-    const rise = Math.max(-0.35, Math.min(0.55, (hm.y - c.pos.y) * 0.25));
+    const dx = goal.x - c.pos.x, dz = goal.z - c.pos.z, l = Math.hypot(dx, dz) || 1;
+    const rise = Math.max(-0.35, Math.min(0.55, (goal.y - c.pos.y) * 0.25));
     const p = { x: c.pos.x + dx / l * 0.95, y: c.pos.y + 0.5 + rise, z: c.pos.z + dz / l * 0.95 };
     c.activity = 'dig'; c.actPoint = p;
     faceToward(c, p.x, p.z, sim.dt, 4);

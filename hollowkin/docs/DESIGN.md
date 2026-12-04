@@ -102,10 +102,26 @@ The chorus is not a perfect hive mind (`src/sim/collective.js`).
   emergency reassignments (a threat, a starving kin, possession) are always clean.
 - **Failure recovery.** Unreachable targets fail fast: the nav grid rejects searches between
   disconnected regions, and a failed task key is blacklisted for 10–15 s. A kin standing off the
-  walk graph scrambles to the nearest footing. A kin walled off from the Heartmound (by a tremor,
-  by sealing, or by someone else's digging) **digs itself free** toward home. Long paths have a
-  time budget, and ledges the graph allows but the body physics refuse are climbed in a scramble
-  mode.
+  walk graph scrambles to the nearest footing. A kin cut off from the Heartmound (by a tremor, by
+  sealing, by someone else's digging, or by falling into a pit) first looks for footing within
+  12 m that does lead home and **scales the rock** to it, cutting through what is in the way. If
+  there is none, it **digs its way** toward the nearest such footing. Walk-graph edges are
+  symmetric (a kin never steps down a ledge it could not climb back up), so the graph itself has
+  no one-way traps. Long paths have a time budget, and ledges the graph allows but the body
+  physics refuse are climbed in a scramble mode.
+- **Colony initiative** (`src/sim/initiative.js`). When nobody leads, the chorus pushes the story
+  on by itself, one initiative at a time, through ordinary designations and structure sites that
+  the player sees in the colony view and can cancel:
+  - before the Sleeper's ground is reachable: the kin most drawn to the Signal urges a tunnel
+    toward it, or, where two walkable areas are within 6 m, a climbable ramp between them;
+  - once the Sleeper is listening, the chorus's average belief decides: mostly *a call* → seed a
+    Neural Spire beside the Sleeper; mostly *a warning* → seal the way to it; split → wait. Once
+    committed, it changes course only on a clear reversal;
+  - short of grit, it opens a quarry beside the Heartmound.
+
+  It waits while the colony is hungry or under attack. An initiative that makes no progress for
+  90 s is dropped and re-planned from wherever the colony can now reach; after three dead ends in
+  a row the chorus rests for ten minutes. Cancelling one makes it hold back for ten minutes.
 - **Possession** (`src/player/controller.js`). The controlled kin's AI is replaced by
   `controlFn`. Its body, needs, memories and relationships stay as they are. On release its task is
   cleared and it re-plans immediately. When the inhabited kin dies, the player moves to the nearest
@@ -188,7 +204,9 @@ categories: mystery, hardship, signal, social and growth. Tension rises with har
 over time. Event eligibility and weight come from the simulation state. A **tremor** collapses the
 newest wide excavation, depositing real rubble, injuring kin, and automatically marking the rubble
 for clearing. Other events: **seep bloom** (new flora), **gnawers** (burrowing worms that carve
-through rock and steal stores; fed rather than fought, they turn docile), **signal surge**,
+through rock and steal stores; fed rather than fought, they turn docile; their bores slump shut a
+few seconds after they pass, unless a kin is in them, so raids don't leave permanent tunnel
+networks under the colony), **signal surge**,
 **severance**, **dead echo**, **mutation**, **the Sleeper stirs** (memory crystal grows; the next
 birth carries an echo), and **breakthrough**. The first event comes at about 3.5 minutes.
 Everything is written to the persistent **chronicle**, which includes deaths with an epitaph of
@@ -239,7 +257,14 @@ chamber is really excavated by the colony and the spoil is turned into items and
 supplied, grown and produces nectar; a starving kin chooses to feed and recovers; a released kin
 resumes autonomy; storyteller events change the terrain and population; a save/load round trip
 restores the terrain exactly (zero mismatched samples), plus population, construction and
-chronicle; and 10 minutes of stability.
+chronicle; 10 minutes of stability; both Sleeper endings; and that a colony left alone, with one
+Maw, finds the Sleeper by its own initiative and that no gnawer sinks under the world.
+
+**Story pacing without a player** (headless, one Maw placed at the start, nothing else; six runs
+over two worlds and three AI random streams): the colony found the Sleeper at 8–13 minutes in all
+six. Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
+of the six. In the other two, gnawer raids thinned the colony first. Unattended colonies decline
+over the second hour (raids, a single Maw), which is where a player is expected to step in.
 
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
@@ -258,6 +283,11 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
+- A colony nobody tends declines over its second hour: raids keep coming and one Maw is not
+  enough food. In the headless runs the chorus always leaned toward *a call*, so the Silence has
+  only been reached through the player's sealing (and the test), not by the colony's own choice.
+- Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
+  the line runs into it). It's a recovery move, not general wall-climbing.
 - Population is capped at 10 for performance.
 
 ## 13. Roadmap

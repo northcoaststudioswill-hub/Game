@@ -2,6 +2,7 @@
 // carve new tunnels (real terrain changes), steal stored material and bite kin.
 // A gnawer that is fed instead of fought can become docile — the hostile organism that cooperates.
 import { dist3 } from '../core/util.js';
+import { MAT } from '../config.js';
 import { remember } from './creature.js';
 
 let NEXT_T = 1;
@@ -12,7 +13,27 @@ export function makeGnawer(pos, heading = 0) {
   return { id: NEXT_T++, kind: 'gnawer', pos: { ...pos }, heading, hp: 1, alive: true, target: null, biteT: 0, state: 'burrow', burrowT: 0, fed: 0, docile: false, deathT: 0, carrying: null };
 }
 
+// The loose rock a gnawer bores through settles back behind it, so raids don't leave permanent
+// tunnel networks under the colony. The bore stays open while the gnawer (or a kin) is in it.
+const SLUMP_AFTER = 6;
+function slumpTrail(sim, t) {
+  if (!t.trail || !t.trail.length) return;
+  while (t.trail.length) {
+    const p = t.trail[0];
+    if (sim.time - p.t < SLUMP_AFTER && t.alive) break;
+    if (dist3(p, t.pos) < 2.2 && t.alive) break;
+    t.trail.shift();
+    if (sim.creatures.some((c) => c.alive && dist3(c.pos, p) < 1.8)) continue; // someone is in it: it stays open
+    // don't seal a bore mouth onto a cavern floor the kin already use
+    if (sim.field.sample(p.x, p.y + 1.6, p.z) < -0.8 && sim.field.sample(p.x, p.y - 1.6, p.z) < -0.8) continue;
+    sim.field.modifySphere(p.x, p.y, p.z, 0.8, 'deposit', Infinity, MAT.STONE);
+  }
+}
+
+const ignored = (sim, t, ref) => t.ignore && t.ignore.ref === ref && t.ignore.until > sim.time;
+
 export function updateThreat(sim, t, dt) {
+  slumpTrail(sim, t);
   if (!t.alive) { t.deathT += dt; return; }
   const f = sim.field;
   // choose target: docile gnawers wander the fungus; hostile ones hunt stores then kin
@@ -22,10 +43,10 @@ export function updateThreat(sim, t, dt) {
       t.target = fl ? { pos: { x: fl.x, y: fl.y, z: fl.z }, kind: 'flora', ref: fl } : null;
     } else {
       let best = null, bd = 1e9;
-      for (const it of sim.items) { const d = dist3(it, t.pos); if (d < bd && d < 18) { bd = d; best = { pos: it, kind: 'item', ref: it }; } }
-      for (const c of sim.creatures) { if (!c.alive) continue; const d = dist3(c.pos, t.pos) * 1.2; if (d < bd) { bd = d; best = { pos: c.pos, kind: 'kin', ref: c }; } }
+      for (const it of sim.items) { if (ignored(sim, t, it)) continue; const d = dist3(it, t.pos); if (d < bd && d < 18) { bd = d; best = { pos: it, kind: 'item', ref: it }; } }
+      for (const c of sim.creatures) { if (!c.alive || ignored(sim, t, c)) continue; const d = dist3(c.pos, t.pos) * 1.2; if (d < bd) { bd = d; best = { pos: c.pos, kind: 'kin', ref: c }; } }
       const hm = sim.heartmound; const dh = dist3(hm, t.pos) * 1.4;
-      if (dh < bd && Object.values(hm.store).some((v) => v > 0)) best = { pos: hm, kind: 'store', ref: hm };
+      if (dh < bd && !ignored(sim, t, hm) && Object.values(hm.store).some((v) => v > 0)) best = { pos: hm, kind: 'store', ref: hm };
       t.target = best;
     }
   }
@@ -34,15 +55,39 @@ export function updateThreat(sim, t, dt) {
   const dx = tp.x - t.pos.x, dy = (tp.y + 0.4) - t.pos.y, dz = tp.z - t.pos.z;
   const d = Math.hypot(dx, dy, dz);
   t.heading = Math.atan2(dx, dz);
-  const inRock = f.sample(t.pos.x, t.pos.y, t.pos.z) > -0.5;
+  // hysteresis: a burrowing gnawer stays in its bore until it is well out into open space.
+  // (Without it, each fresh bore read as open space, crawling snapped it to the floor of its own
+  // tunnel, and it sank a little with every cycle — eventually through the bottom of the world.)
+  const here = f.sample(t.pos.x, t.pos.y, t.pos.z);
+  // crawling but getting no closer (target up a ledge, across a gap): give up on it for a while
+  if (t.lastTarget !== t.target) { t.lastTarget = t.target; t.bestD = 1e9; t.noGain = 0; }
+  if (d < t.bestD - 0.2) { t.bestD = d; t.noGain = 0; } else t.noGain += dt;
+  // stuck below its target (a pit, a ledge): bore up to it, since the bore slumps shut behind it.
+  // Otherwise it can't get there: give up on that target for a while.
+  if (t.noGain > 5 && d > 1.1) {
+    t.noGain = 0; t.bestD = d;
+    if (dy > 1.2) t.boreT = 6;
+    else { t.ignore = { ref: t.target.ref, until: sim.time + 30 }; t.target = null; return; }
+  }
+  if (t.boreT > 0) t.boreT -= dt;
+  const inRock = here > (t.state === 'burrow' ? -1.1 : -0.5) || t.pos.y < 2 || t.boreT > 0;
   const sp = inRock ? 1.1 : 2.6;
   if (d > 1.1) {
     const nx = t.pos.x + (dx / d) * sp * dt, ny = t.pos.y + (dy / d) * sp * dt, nz = t.pos.z + (dz / d) * sp * dt;
     if (inRock) {
       // bore: genuinely carve the passage it travels through
       t.burrowT += dt;
-      if (t.burrowT > 0.15) { t.burrowT = 0; sim.field.modifySphere(nx, ny, nz, 0.85, 'carve', Infinity, 0, { maxHardness: 5 }); }
-      t.pos.x = nx; t.pos.y = ny; t.pos.z = nz;
+      if (t.burrowT > 0.15) {
+        t.burrowT = 0;
+        // only rock that was solid before is "its" bore; it slumps shut once the gnawer has passed
+        // carve only where the bore's leading edge is rock: moving through open space digs nothing
+        const wasRock = f.sample(nx + (dx / d) * 0.7, ny + (dy / d) * 0.7, nz + (dz / d) * 0.7) > 0.3;
+        if (wasRock) {
+          sim.field.modifySphere(nx, ny, nz, 0.85, 'carve', Infinity, 0, { maxHardness: 5 });
+          (t.trail || (t.trail = [])).push({ x: nx, y: ny, z: nz, t: sim.time });
+        }
+      }
+      t.pos.x = nx; t.pos.y = Math.max(2, ny); t.pos.z = nz;
     } else {
       t.pos.x = nx; t.pos.z = nz;
       const g = f.groundBelow(nx, t.pos.y + 1.2, nz, 3);
