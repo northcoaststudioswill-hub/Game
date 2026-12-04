@@ -76,7 +76,7 @@ export function updateInitiative(sim) {
   const allMaws = sim.structures.filter((x) => x.type === 'maw'), maws = allMaws.length;
   if (sim.time > 600 && living.length >= 4 && allMaws.every((x) => x.state === 'mature') && maws < Math.ceil(living.length / 4) && sim.foodStock() < living.length * 2) return seedMaw(sim, st, living, maws);
   // stores running dry with Maws to fill: cut marrow (Maw fuel, and food in a pinch)
-  if (maws && sim.foodStock() < living.length && (sim.heartmound.store.marrow || 0) < 4 && sim.time - (st.noVein_marrow ?? -1e9) > 600) return mine(sim, st, 'marrow');
+  if (maws && sim.foodStock() < living.length && (sim.heartmound.store.marrow || 0) < 4 && sim.time - (st.noVein_marrow ?? -1e9) > 600 && sim.time - (st.lastMine ?? -1e9) > 90) return mine(sim, st, 'marrow');
   const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
   if (fed < 0.5 || sim.alert > sim.time) { st.why = fed < 0.5 ? 'hungry' : 'alert'; st.next = sim.time + 30; return; }
   st.why = null;
@@ -113,9 +113,10 @@ function mine(sim, st, type) {
   const mat = MINE[type], f = sim.field;
   let spot = null;
   sim.nav.search(sim.heartmound, (id, p) => {
-    for (let a = 0; a < 8 && !spot; a++) for (const h of [0.5, 1.2]) {
+    for (let a = 0; a < 8 && !spot; a++) for (const h of [0.5, 1.2, 1.9]) {
       const q = { x: p.x + Math.cos(a * Math.PI / 4) * 1.1, y: p.y + h, z: p.z + Math.sin(a * Math.PI / 4) * 1.1 };
-      if (f.sample(q.x, q.y, q.z) > 0 && f.materialAt(q.x, q.y, q.z) === mat) { spot = q; break; }
+      // cut into the wall beside the footing, never below it (mining downward digs pits that trap kin)
+      if (f.sample(q.x, q.y, q.z) > 0 && f.materialAt(q.x, q.y, q.z) === mat) { spot = { x: q.x, y: p.y + 1.2, z: q.z }; break; }
     }
     return !!spot;
   }, 20000);
@@ -124,9 +125,9 @@ function mine(sim, st, type) {
     st['noVein_' + type] = st['toldNoVein_' + type] = sim.time;
     st.next = sim.time + 120; return;
   }
-  const d = sim.designate('dig', spot, null, 1.6, 3, true);
+  const d = sim.designate('dig', spot, null, 1.2, 3, true);
   if (!d) { st.next = sim.time + 60; return; }
-  d.initiative = true; st.desId = d.id; st.rem = null; st.next = sim.time + 30;
+  d.initiative = true; st.desId = d.id; st.rem = null; st.next = sim.time + 30; st.lastMine = sim.time;
   if (!st['mined_' + type]) { st['mined_' + type] = true; sim.chronicle(`The chorus went looking for ${type === 'lumen' ? 'lumen crystal' : type} and began to cut it from the vein.`, 'growth', [], spot); }
   sim.events.emit('initiative', { kind: 'mine', d });
 }
@@ -170,8 +171,9 @@ function quarry(sim, st) {
   for (let k = 0; k < 8 && spots.length; k++) {
     const p = spots[Math.floor(sim.rng.next() * spots.length)];
     const dx = p.x - hm.x, dz = p.z - hm.z, l = Math.hypot(dx, dz) || 1;
-    const ctr = { x: p.x + dx / l * 1.6, y: p.y + 0.9, z: p.z + dz / l * 1.6 };
-    const d = sim.designate('dig', ctr, null, 1.8, 3, true);
+    // centred well above the floor so the bowl's bottom stays level with it: a quarry, not a pit
+    const ctr = { x: p.x + dx / l * 1.6, y: p.y + 1.5, z: p.z + dz / l * 1.6 };
+    const d = sim.designate('dig', ctr, null, 1.6, 3, true);
     if (!d || d.remaining < 25) { if (d) sim.cancelDesignation(d.id); continue; }
     d.initiative = true; st.desId = d.id; st.rem = null; st.next = sim.time + 30;
     if (!st.quarried) { st.quarried = true; sim.chronicle('The chorus opened a quarry beside the Heartmound. Its secretion glands were running dry of grit.', 'growth', [], ctr); }
@@ -222,8 +224,8 @@ function bridge(sim, st, gap) {
   const h = Math.hypot(hi.x - lo.x, hi.z - lo.z) || 1, dh = hi.y - lo.y;
   const ux = (hi.x - lo.x) / h, uz = (hi.z - lo.z) / h;
   const back = Math.max(0, dh / 0.7 - h);
-  const a = { x: hi.x + ux * back, y: hi.y + 0.6, z: hi.z + uz * back };
-  const b = { x: lo.x - ux * 0.5, y: lo.y + 0.6, z: lo.z - uz * 0.5 };
+  const a = { x: hi.x + ux * back, y: hi.y + 1.0, z: hi.z + uz * back };
+  const b = { x: lo.x - ux * 0.5, y: lo.y + 1.0, z: lo.z - uz * 0.5 };
   const d = sim.designate('dig', a, b, 1.2, 4, true);
   if (!d) { st.next = sim.time + 60; return; }
   const c = leader(sim, 'call');
@@ -279,17 +281,18 @@ function tunnelFrom(sim, start, sig) {
     const l3 = dist3(start, sig);
     if (l3 < 4.5) return null;
     const k = (l3 - 3.2) / l3;
-    a = { x: start.x, y: start.y + 0.75, z: start.z };
-    b = { x: start.x + (sig.x - start.x) * k, y: start.y + 0.75 + (sig.y - start.y - 0.75) * k, z: start.z + (sig.z - start.z) * k };
+    a = { x: start.x, y: start.y + 1.15, z: start.z };
+    b = { x: start.x + (sig.x - start.x) * k, y: start.y + 1.15 + (sig.y - start.y - 1.15) * k, z: start.z + (sig.z - start.z) * k };
   } else {
     const len = Math.min(8, h - 3.5);
     const dx = (sig.x - start.x) / h, dz = (sig.z - start.z) / h;
     // follow the Signal down or up, but never steeper than a walkable ramp
     const slope = Math.max(-0.45, Math.min(0.45, (sig.y - start.y) / h));
-    a = { x: start.x + dx * 0.6, y: start.y + 0.75, z: start.z + dz * 0.6 };
-    b = { x: start.x + dx * len, y: start.y + 0.75 + slope * len, z: start.z + dz * len };
+    // the bore's floor runs at the walking floor (centre 1.15 up, radius 1.2), not a trench below it
+    a = { x: start.x + dx * 0.6, y: start.y + 1.15, z: start.z + dz * 0.6 };
+    b = { x: start.x + dx * len, y: start.y + 1.15 + slope * len, z: start.z + dz * len };
   }
-  return sim.designate('dig', a, b, 1.4, 2, true);
+  return sim.designate('dig', a, b, 1.2, 2, true);
 }
 
 function decide(sim, st) {
