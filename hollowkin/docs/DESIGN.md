@@ -251,14 +251,24 @@ what each kin did.
   sits 15% further back. The kin sits in the lower third with the way ahead filling the frame.
   Distance is adjustable (default 6.2 m, 2.4–12 m; the wheel or pinch zooms within 1.6–12 m).
   Older saved settings are moved back to the new default distance once.
-- **Portrait layout.** On an upright phone the touch controls own the bottom right, so the need
-  pods move up under the identity, the Signal arc moves to the top right, tips sit under the
-  pods, messages sit bottom left, and settings stack one per row.
-- **Identity** (`src/ui/brand.js`). Drawn in code, with no image or font downloads. The emblem is a
-  carved hexagonal chamber holding a six-legged kin seen from above, nine beads that light in turn
-  (the Signal's nine-beat pulse) and a violet Signal point. The wordmark is an engraved serif whose
-  two O's are linked rings (amber for the body, teal for the chorus). The same emblem is the
-  favicon and Home Screen icon. The loading screen rotates short lines of lore.
+- **HUD** (v0.8). Built from a few consistent pieces: an identity plate (name, an activity pill
+  coloured by what the kin is doing, lineage and calling, and a chorus sync bar), the current goal
+  under the Signal arc (labelled with the Signal's state: very close, the Sleeper, silent), four
+  need pods (ring = level, glyph = which need, pulsing red when low), and icon buttons for the
+  colony view, chronicle and menu with their keys shown on desktop. Touch buttons carry an icon and
+  a label; the small ones drop the label on short screens.
+- **Portrait layout.** On an upright phone the touch controls own the bottom right, so the goal
+  and the need pods (glyphs only) stack under the identity plate, the Signal arc moves to the top
+  right, tips sit under the pods, the action prompt sits below the reticle, messages sit bottom
+  left, and settings stack one per row. The title screen rests the logo and menu on a dark ground
+  at the bottom, and its backdrop camera aims low so the colony shows in the top half.
+- **Identity** (`src/ui/brand.js`). Drawn in code, with no image or font downloads. The emblem is
+  the Hollow: an arched chamber mouth on a floor line, with a six-legged kin (seen from above)
+  inside, nine beads riding the arch that light in turn (the Signal's nine-beat pulse), and the
+  violet Signal point above the keystone. The wordmark is an engraved serif in bone and ember over
+  the pulse rule: nine beads on a hairline, the first violet, lighting in the same rhythm. One icon
+  family (24-unit grid, one stroke weight) covers the needs, touch actions, HUD buttons and menus.
+  The emblem is also the favicon and Home Screen icon. The loading screen rotates short lines of lore.
 - **Audio.** Procedural Web Audio with no samples: a biome-tinted drone, drips and geological
   groans through a feedback-delay "cavern", material-specific dig sounds, footsteps, chirps keyed to
   each kin's voice gene, the nine-beat Signal, and sparse generative modal music.

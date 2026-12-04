@@ -5,6 +5,7 @@ import { MORPHS, TRAITS } from '../sim/genome.js';
 import { RES } from '../config.js';
 import { STRUCT_DEFS } from '../sim/structures.js';
 import { beliefOf } from '../sim/collective.js';
+import { icon } from './brand.js';
 
 const $ = (id) => document.getElementById(id);
 const NEED_COL = { charge: '#ffb36b', saturation: '#6fd0ff', coherence: '#9ef0e0', integrity: '#ff8aa8' };
@@ -17,7 +18,9 @@ export class HUD {
     const needs = $('needs');
     for (const k of Object.keys(NEEDS)) {
       const d = document.createElement('div'); d.className = 'need';
-      d.innerHTML = `<svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="rgba(10,6,6,0.55)" stroke="rgba(255,255,255,0.08)" stroke-width="5"/><path d="" fill="none" stroke="${NEED_COL[k]}" stroke-width="5" stroke-linecap="round"/><circle cx="23" cy="23" r="7" fill="${NEED_COL[k]}" opacity="0.5"/></svg>${NEEDS[k].short}`;
+      d.style.setProperty('--c', NEED_COL[k]); d.title = NEEDS[k].name;
+      // a pod: the ring is the level, the glyph says which need, the label is for learning them
+      d.innerHTML = `<div class="pod"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="rgba(12,7,6,0.62)" stroke="rgba(255,255,255,0.09)" stroke-width="3.2"/><path d="" fill="none" stroke="${NEED_COL[k]}" stroke-width="3.2" stroke-linecap="round"/></svg>${icon(k, 18)}</div><span>${NEEDS[k].short}</span>`;
       needs.appendChild(d); this.needEls[k] = d;
     }
     this.toastBox = $('toasts');
@@ -42,8 +45,8 @@ export class HUD {
   arc(frac) {
     const f = Math.max(0.001, Math.min(0.999, frac));
     const a0 = -Math.PI / 2, a1 = a0 + f * Math.PI * 2;
-    const x0 = 23 + 18 * Math.cos(a0), y0 = 23 + 18 * Math.sin(a0), x1 = 23 + 18 * Math.cos(a1), y1 = 23 + 18 * Math.sin(a1);
-    return `M ${x0} ${y0} A 18 18 0 ${f > 0.5 ? 1 : 0} 1 ${x1} ${y1}`;
+    const x0 = 23 + 19 * Math.cos(a0), y0 = 23 + 19 * Math.sin(a0), x1 = 23 + 19 * Math.cos(a1), y1 = 23 + 19 * Math.sin(a1);
+    return `M ${x0} ${y0} A 19 19 0 ${f > 0.5 ? 1 : 0} 1 ${x1} ${y1}`;
   }
   update(dt) {
     const g = this.g, c = g.player.c, sim = g.sim;
@@ -56,18 +59,23 @@ export class HUD {
     $('id-name').textContent = c.name;
     const calling = Object.entries(c.skills).sort((a, b) => b[1] - a[1])[0][0];
     const callName = { dig: 'Excavator', haul: 'Carrier', weave: 'Weaver', tend: 'Cultivator', guard: 'Sentinel', interpret: 'Interpreter' }[calling];
-    $('id-sub').textContent = `${MORPHS[c.genome.morph].name} · ${callName} · gen ${c.generation}${c.lostLeg >= 0 ? ' · five-legged' : ''}`;
+    const sub = `${MORPHS[c.genome.morph].name} · ${callName} · gen ${c.generation}${c.lostLeg >= 0 ? ' · five-legged' : ''}`;
+    if ($('id-sub').textContent !== sub) $('id-sub').textContent = sub;
     const act = { dig: 'Excavating', build: 'Working', gather: 'Gathering', feed: 'Feeding', drink: 'Saturating', regen: 'Regenerating', commune: 'Communing', interpret: 'Listening', walk: 'Moving', carry: 'Carrying', idle: 'Still', climb: 'Climbing', fight: 'Fighting' }[c.activity] || '';
-    $('id-act').textContent = c.alive ? act : 'Dead';
+    const actT = c.alive ? act : 'Dead';
+    const ia = $('id-act'); if (ia.textContent !== actT) { ia.textContent = actT; ia.dataset.a = c.alive ? c.activity : 'dead'; }
     for (const k in this.needEls) {
       const v = c.needs[k];
       const el = this.needEls[k];
       el.querySelector('path').setAttribute('d', this.arc(v));
       el.classList.toggle('low', v < 0.22);
+      el.classList.toggle('full', v > 0.97);
     }
     const chip = $('chorus-chip');
     const sync = Math.round((sim.collective.sync || 0) * 100);
-    chip.textContent = c.inChorus ? `◉ In the chorus · ${sim.collective.members}/${sim.collective.total} linked · sync ${sync}%` : `○ Cut off from the chorus${c.unboundUntil > sim.time ? ' (severed)' : ''}`;
+    const ct = c.inChorus ? `Chorus ${sim.collective.members}/${sim.collective.total} · sync ${sync}%` : `Cut off from the chorus${c.unboundUntil > sim.time ? ' · severed' : ''}`;
+    if ($('chorus-text').textContent !== ct) $('chorus-text').textContent = ct;
+    $('sync-fill').style.width = (c.inChorus ? sync : 0) + '%';
     chip.classList.toggle('out', !c.inChorus);
     const cargo = $('cargo');
     const key = c.carrying.join(',');
@@ -83,7 +91,7 @@ export class HUD {
     const pulse = g.signalFlash;
     dot.style.opacity = (0.3 + strength * 0.5 + pulse * 0.5).toFixed(2);
     dot.style.transform = `scale(${0.7 + strength * 0.6 + pulse * 0.8})`;
-    $('signal-label').textContent = sim.flags.ending === 'silence' ? 'THE SIGNAL · SILENT' : sim.flags.ending === 'answer' ? 'THE SLEEPER · ANSWERING' : sim.colonyKnowledge.includes('sleeper') ? 'THE SLEEPER' : dist < 14 ? 'THE SIGNAL · VERY CLOSE' : 'THE SIGNAL';
+    $('signal-label').textContent = sim.flags.ending === 'silence' ? 'The Signal · silent' : sim.flags.ending === 'answer' ? 'The Sleeper · answering' : sim.colonyKnowledge.includes('sleeper') ? 'The Sleeper' : dist < 14 ? 'The Signal · very close' : 'The Signal';
     if (sim.flags.ending === 'silence') dot.style.opacity = '0.12';
     // context
     const ctxEl = $('context');

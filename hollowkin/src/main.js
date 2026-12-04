@@ -302,7 +302,7 @@ class Game {
     const map = {
       keyboard: { interact: 'E', dig: 'Left mouse', secrete: 'Right mouse', swap: 'Q', manage: 'Tab', designate: 'F', build: 'B', move: 'WASD', look: 'mouse' },
       gamepad: { interact: 'A', dig: 'RT', secrete: 'LT', swap: 'Y', manage: 'View', designate: 'RB', build: 'LB', move: 'left stick', look: 'right stick' },
-      touch: { interact: 'ACT', dig: 'DIG', secrete: 'SECRETE', swap: 'SWAP', manage: '◎', designate: 'MARK', build: 'GROW', move: 'the left thumb', look: 'drag on the right' },
+      touch: { interact: 'ACT', dig: 'DIG', secrete: 'RESIN', swap: 'SWAP', manage: 'the colony button', designate: 'MARK', build: 'GROW', move: 'the left thumb', look: 'drag on the right' },
     }[dev] || {};
     return map[a] || a;
   }
@@ -458,11 +458,11 @@ class Game {
       this.objective++;
       if (this.objective > 0) this.hud.toast('◈ ' + OBJECTIVES[this.objective].text, 'signal', 9000);
     }
-    const ob = $('objective'); let txt = '◈ ' + OBJECTIVES[this.objective].text;
+    const ob = $('obj-text'); let txt = OBJECTIVES[this.objective].text;
     const O = OBJECTIVES[this.objective];
-    if (O.id === 'resolve' && spireNearSleeper(sim)) txt = `◈ The spire stands beside the Sleeper. Kin gathered: ${sim.arc?.gathered || 0}/${sim.arc?.need || 4}${sim.arc?.answer > 0 ? ` · answering ${Math.round(sim.arc.answer / ANSWER_SECONDS * 100)}%` : ''}`;
-    if (O.id === 'resolve' && sim.arc?.sealed > 0) txt = `◈ The Sleeper is sealed away. The Signal fades… (${Math.max(0, 45 - Math.round(sim.arc.sealed))}s)`;
-    if (O.id === 'endure') txt = sim.flags.ending === 'answer' ? '◈ The Sleeper answers. The chorus endures, larger than before.' : sim.flags.ending === 'silence' ? '◈ The Signal is gone. The kin must find their own way now.' : txt;
+    if (O.id === 'resolve' && spireNearSleeper(sim)) txt = `The spire stands beside the Sleeper. Kin gathered: ${sim.arc?.gathered || 0}/${sim.arc?.need || 4}${sim.arc?.answer > 0 ? ` · answering ${Math.round(sim.arc.answer / ANSWER_SECONDS * 100)}%` : ''}`;
+    if (O.id === 'resolve' && sim.arc?.sealed > 0) txt = `The Sleeper is sealed away. The Signal fades… (${Math.max(0, 45 - Math.round(sim.arc.sealed))}s)`;
+    if (O.id === 'endure') txt = sim.flags.ending === 'answer' ? 'The Sleeper answers. The chorus endures, larger than before.' : sim.flags.ending === 'silence' ? 'The Signal is gone. The kin must find their own way now.' : txt;
     if (ob.textContent !== txt) ob.textContent = txt;
     // contextual guidance
     if (this.settings.tips && c && this.mode === 'third') {
@@ -489,7 +489,8 @@ class Game {
     if (!this.bdPos) this.bdPos = p.clone();
     this.bdPos.lerp(p, 1 - Math.exp(-2 * dt));
     cam.position.copy(this.bdPos);
-    cam.lookAt(hm.x + Math.cos(a + 2.2) * 3, hm.y + 1.2, hm.z + Math.sin(a + 2.2) * 3);
+    // upright phones: aim low so the Heartmound sits in the top half, above the title and menu
+    cam.lookAt(hm.x + Math.cos(a + 2.2) * 3, hm.y + (cam.aspect < 1 ? -3.4 : 1.2), hm.z + Math.sin(a + 2.2) * 3);
     const bf = Math.min(cam.aspect < 1 ? 100 : 80, vfov(CAM.fov, cam.aspect) - 4);
     if (Math.abs(cam.fov - bf) > 0.01) { cam.fov = bf; cam.updateProjectionMatrix(); }
   }

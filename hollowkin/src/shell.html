@@ -34,10 +34,10 @@
     <div class="tagline brand-slot" data-brand="tagline"></div>
     <button id="btn-continue" class="continue hidden" data-act="continue"><span class="c-k">Continue</span><span class="c-name" id="c-name"></span><span class="c-meta" id="c-meta"></span></button>
     <nav class="menu-list">
-      <button data-act="new"><b>New civilization</b><small>Six kin wake beside the Heartmound</small></button>
-      <button data-act="load"><b>Saved choruses</b><small>Load, import or paste a save</small></button>
-      <button data-act="settings"><b>Settings</b><small>Display, camera, sound, controls</small></button>
-      <button data-act="about"><b>Field guide</b><small>Who the kin are and how they live</small></button>
+      <button data-act="new"><span class="brand-slot ico" data-brand="icon" data-icon="grow" data-size="22"></span><b>New civilization</b><small>Six kin wake beside the Heartmound</small></button>
+      <button data-act="load"><span class="brand-slot ico" data-brand="icon" data-icon="chronicle" data-size="22"></span><b>Saved choruses</b><small>Load, import or paste a save</small></button>
+      <button data-act="settings"><span class="brand-slot ico" data-brand="icon" data-icon="menu" data-size="22"></span><b>Settings</b><small>Display, camera, sound, controls</small></button>
+      <button data-act="about"><span class="brand-slot ico" data-brand="icon" data-icon="colony" data-size="22"></span><b>Field guide</b><small>Who the kin are and how they live</small></button>
     </nav>
     <div class="menu-foot"><span class="brand-slot" data-brand="version"></span><span>Keyboard · Controller · Touch</span></div>
   </div>
@@ -49,34 +49,33 @@
 
 <!-- third-person HUD -->
 <div id="hud" class="hidden">
-  <div id="signal-arc"><div id="signal-dot"></div><div id="signal-label">THE SIGNAL</div></div>
-  <div id="identity">
-    <div id="id-name"></div>
+  <div id="signal-arc"><div id="signal-dot"></div></div>
+  <div id="identity" class="plate">
+    <div class="id-row"><div id="id-name"></div><div id="id-act"></div></div>
     <div id="id-sub"></div>
-    <div id="id-act"></div>
+    <div id="chorus-chip"><span id="chorus-text"></span><span class="sync"><i id="sync-fill"></i></span></div>
+    <div id="cargo"></div>
   </div>
+  <div id="objective"><span class="obj-k"><span class="brand-slot ico" data-brand="icon" data-icon="signal" data-size="14"></span><span id="signal-label">The Signal</span></span><span id="obj-text"></span></div>
   <div id="needs"></div>
-  <div id="chorus-chip"></div>
-  <div id="objective"></div>
-  <div id="cargo"></div>
   <div id="reticle"><i></i></div>
   <div id="context"></div>
   <div id="toasts"></div>
   <div id="tip"></div>
   <div id="hud-buttons">
-    <button data-act="manage" title="Colony view (Tab)">◎</button>
-    <button data-act="chronicle" title="Chronicle (J)">☰</button>
-    <button data-act="menu" title="Menu (Esc)">≡</button>
+    <button data-act="manage" title="Colony view (Tab)" aria-label="Colony view"><span class="brand-slot ico" data-brand="icon" data-icon="colony" data-size="22"></span><kbd>Tab</kbd></button>
+    <button data-act="chronicle" title="Chronicle (J)" aria-label="Chronicle"><span class="brand-slot ico" data-brand="icon" data-icon="chronicle" data-size="22"></span><kbd>J</kbd></button>
+    <button data-act="menu" title="Menu (Esc)" aria-label="Menu"><span class="brand-slot ico" data-brand="icon" data-icon="menu" data-size="22"></span><kbd>Esc</kbd></button>
   </div>
   <div id="build-picker" class="hidden"></div>
   <div id="touch" class="hidden">
     <div id="stick-zone"></div>
-    <button class="tb" id="tb-dig" data-b="dig">DIG</button>
-    <button class="tb" id="tb-sec" data-b="secrete">SECRETE</button>
-    <button class="tb" id="tb-act" data-b="interact">ACT</button>
-    <button class="tb small" id="tb-swap" data-b="swap">SWAP</button>
-    <button class="tb small" id="tb-mark" data-b="designate">MARK</button>
-    <button class="tb small" id="tb-build" data-b="build">GROW</button>
+    <button class="tb" id="tb-dig" data-b="dig"><span class="brand-slot ico" data-brand="icon" data-icon="dig" data-size="26"></span><b>Dig</b></button>
+    <button class="tb" id="tb-sec" data-b="secrete"><span class="brand-slot ico" data-brand="icon" data-icon="secrete" data-size="22"></span><b>Resin</b></button>
+    <button class="tb" id="tb-act" data-b="interact"><span class="brand-slot ico" data-brand="icon" data-icon="act" data-size="24"></span><b>Act</b></button>
+    <button class="tb small" id="tb-swap" data-b="swap"><span class="brand-slot ico" data-brand="icon" data-icon="swap" data-size="18"></span><b>Swap</b></button>
+    <button class="tb small" id="tb-mark" data-b="designate"><span class="brand-slot ico" data-brand="icon" data-icon="mark" data-size="18"></span><b>Mark</b></button>
+    <button class="tb small" id="tb-build" data-b="build"><span class="brand-slot ico" data-brand="icon" data-icon="grow" data-size="18"></span><b>Grow</b></button>
   </div>
 </div>
 

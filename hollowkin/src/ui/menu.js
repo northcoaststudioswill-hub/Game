@@ -5,6 +5,7 @@ import { STRUCT_DEFS } from '../sim/structures.js';
 import { NEEDS } from '../sim/creature.js';
 import { RES } from '../config.js';
 import { fmtTime } from '../core/util.js';
+import { icon } from './brand.js';
 
 const $ = (id) => document.getElementById(id);
 const SLOTS = ['auto', '1', '2', '3'];
@@ -208,11 +209,11 @@ export class Menu {
     const body = this.modal('Paused', `
       <div class="pause-status"><span><b>${sim.colonyName}</b></span><span>${fmtTime(sim.time)} awake</span><span>${sim.livingCount()} kin</span><span>Chorus ${sim.collective.members}/${sim.collective.total}</span><span>${STORYTELLERS[sim.storyteller.key]?.name || ''}</span></div>
       <nav class="menu-list" style="width:100%">
-        <button data-p="resume"><b>Resume</b><small>Back to ${this.g.player?.c?.name || 'your kin'}</small></button>
-        <button data-p="save"><b>Save and load</b><small>Four slots, or move a save between devices</small></button>
-        <button data-p="settings"><b>Settings</b><small>Display, camera, sound, controls</small></button>
-        <button data-p="about"><b>Field guide</b><small>Who the kin are and how they live</small></button>
-        <button data-p="quit"><b>Return to title</b><small>${this.g.settings.autosave ? 'The colony is autosaved first' : 'Autosave is off: save first'}</small></button>
+        <button data-p="resume"><span class="ico">${icon('play')}</span><b>Resume</b><small>Back to ${this.g.player?.c?.name || 'your kin'}</small></button>
+        <button data-p="save"><span class="ico">${icon('chronicle')}</span><b>Save and load</b><small>Four slots, or move a save between devices</small></button>
+        <button data-p="settings"><span class="ico">${icon('menu')}</span><b>Settings</b><small>Display, camera, sound, controls</small></button>
+        <button data-p="about"><span class="ico">${icon('colony')}</span><b>Field guide</b><small>Who the kin are and how they live</small></button>
+        <button data-p="quit"><span class="ico">${icon('exit')}</span><b>Return to title</b><small>${this.g.settings.autosave ? 'The colony is autosaved first' : 'Autosave is off: save first'}</small></button>
       </nav>`);
     this.onClose = () => this.g.resume();
     body.querySelectorAll('[data-p]').forEach((b) => {
@@ -232,7 +233,7 @@ export function controlsTable() {
     ['Move', 'WASD / arrows', 'Left stick', 'Left thumb'],
     ['Look', 'Mouse (click to capture)', 'Right stick', 'Drag right side'],
     ['Dig (hold)', 'Left mouse', 'RT', 'DIG'],
-    ['Secrete resin (hold)', 'Right mouse / R', 'LT', 'SECRETE'],
+    ['Secrete resin (hold)', 'Right mouse / R', 'LT', 'RESIN'],
     ['Interact (hold)', 'E', 'A', 'ACT'],
     ['Inhabit another kin', 'Q', 'Y', 'SWAP'],
     ['Mark rock to dig · Shift: tunnel', 'F', 'RB', 'MARK'],
