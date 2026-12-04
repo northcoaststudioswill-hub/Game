@@ -1,0 +1,20 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({...devices['iPhone 13']});const p=await ctx.newPage();const errs=[];
+p.on('pageerror',e=>errs.push('PE '+e.message+'\n'+(e.stack||'').split('\n').slice(0,5).join('\n')));p.on('console',m=>{if(m.type()==='error')errs.push('CE '+m.text())});
+await p.goto(GAME+'');await p.waitForTimeout(800);
+const st=async l=>console.log(l,await p.evaluate(()=>JSON.stringify(__fh.state())));
+const tapH=async(pred)=>{const r=await p.evaluate((pr)=>{const st=document.getElementById('stage').getBoundingClientRect();return{l:st.left,t:st.top,w:st.width,h:st.height,VW:VW,VH:VH}},0);return r};
+const tapV=async(vx,vy)=>{const r=await tapH();await p.touchscreen.tap(r.l+vx/r.VW*r.w,r.t+vy/r.VH*r.h);await p.waitForTimeout(250)};
+await p.screenshot({path:'p_title.png'});
+const r=await tapH();console.log(JSON.stringify(r));
+await tapV(r.VW/2,r.VH/2);await st('who');
+// tap first row
+let h=await p.evaluate(()=>__fh.HIT.map(h=>[h.x|0,h.y|0,h.w|0,h.h|0]));console.log(JSON.stringify(h));
+await tapV(h[h.length-1][0]+20,h[h.length-1][1]+5);await st('creator');await p.waitForTimeout(400);await p.screenshot({path:'p_creator.png'});
+h=await p.evaluate(()=>__fh.HIT.map(h=>[h.x|0,h.y|0,h.w|0,h.h|0]));
+await p.evaluate(()=>{const m=__fh.MENUS[__fh.MENUS.length-1];const R=m.rows();R[3].on(1);R[4].on(1);R[6].on(1);R[6].on(1);R[R.length-1].on()});await p.waitForTimeout(700);await st('hub');await p.screenshot({path:'p_hub.png'});
+await p.evaluate(()=>__fh.start({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1}));await p.waitForTimeout(5000);await p.screenshot({path:'p_m1.png'});
+await p.evaluate(()=>__fh.start({mode:'so',tier:0}));await p.waitForTimeout(4500);await p.screenshot({path:'p_so.png'});await st('so');
+console.log(errs.slice(0,8).join('\n'));await b.close()})();

@@ -1,0 +1,26 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
+const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n')[1]));
+await p.goto(GAME+'');await p.waitForTimeout(600);await p.keyboard.press('Enter');await p.waitForTimeout(300);
+console.log('poke vs move',await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.life.games=3;const R={};
+ for(const st of ['skate','deke','toe','btl','spin','lax','back']){let lost=0,N=200;for(let k=0;k<N;k++){__fh.start({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1});const G=__fh.GM;G.phase='live';G.pt=1;const y=G.P[G.you],o=G.P.find(q=>q.team===1);
+   for(const q of G.P)if(q!==y&&q!==o){q.x=200;q.box=99}y.x=0;y.z=0;y.vx=y.vz=0;y.yaw=1.5708;G.puck.own=y;
+   if(st==='back'){o.x=-9;o.z=0;o.yaw=1.5708}else{o.x=10;o.z=0;o.yaw=-1.5708}y.st=st==='lax'||st==='back'?'skate':st;y.t=.05;y.dk=1;if(st==='lax')y.lax=1.5;
+   o.human='x';o.cdP=0;o.st='skate';o.in.bDown=true;
+   doPoke(o);if(G.puck.own!==y)lost++}R[st]=Math.round(lost/N*100)+'%'}
+ return JSON.stringify(R)}));
+console.log('saucer',await p.evaluate(()=>{__fh.start({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1});const G=__fh.GM;__fh.step(300);G.phase='live';const y=G.P[G.you],m=G.P[1],IN=__fh.IN;y.x=0;y.z=0;m.x=60;m.z=0;y.yaw=1.5708;G.puck.own=y;
+ IN.pr.a=true;IN.cur.a=true;__fh.step(1);IN.pr.a=false;for(let i=0;i<20;i++)__fh.step(1);IN.cur.a=false;__fh.step(1);const s1=G.puck.sauce,y1=G.puck.y;let maxy=0;for(let i=0;i<40;i++){__fh.step(1);maxy=Math.max(maxy,G.puck.y)}return JSON.stringify({sauce:s1,maxY:maxy.toFixed(1),own:G.puck.own&&G.puck.own.name})}));
+console.log('quick tap pass',await p.evaluate(()=>{__fh.start({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1});const G=__fh.GM;__fh.step(300);G.phase='live';const y=G.P[G.you],m=G.P[1],IN=__fh.IN;y.x=0;y.z=0;m.x=60;m.z=0;y.yaw=1.5708;G.puck.own=y;
+ IN.pr.a=true;IN.cur.a=false;__fh.step(1);IN.pr.a=false;return JSON.stringify({passed:G.puck.own!==y,sauce:!!G.puck.sauce,to:G.puck.to&&G.puck.to.name})}));
+console.log('drop',await p.evaluate(()=>{__fh.start({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1});const G=__fh.GM;__fh.step(300);G.phase='live';const y=G.P[G.you],m=G.P[1],IN=__fh.IN;y.x=0;y.z=0;y.vx=60;y.vz=0;m.x=-40;m.z=5;y.yaw=1.5708;G.puck.own=y;
+ IN.mx=0;IN.my=1;/* pull back: camera up-ice, down on stick = back */ IN.pr.a=true;IN.cur.a=false;__fh.step(1);IN.pr.a=false;IN.my=0;const r={st:y.st,own:!!G.puck.own,to:G.puck.to&&G.puck.to.name,pvx:Math.round(G.puck.vx)};for(let i=0;i<60;i++)__fh.step(1);r.later=G.puck.own&&G.puck.own.name;return JSON.stringify(r)}));
+console.log('buttons',await p.evaluate(()=>{__fh.S.set.ctl=1;const out=[];const IN=__fh.IN;
+ const setup=()=>{__fh.start({mode:'fs',tier:2});const G=__fh.GM;__fh.step(240);G.phase='live';const y=G.P[G.you];y.x=0;y.z=0;y.vx=40;y.vz=0;y.yaw=1.5708;y.cdM=0;y.cdD=0;G.puck.own=y;return [G,y]};
+ let [G,y]=setup();IN.pr.sp=true;IN.cur.sp=true;__fh.step(1);IN.pr.sp=false;IN.cur.sp=false;__fh.step(8);IN.pr.sp=true;IN.cur.sp=true;__fh.step(1);IN.pr.sp=false;IN.cur.sp=false;out.push('double:'+y.st);
+ [G,y]=setup();IN.cur.dash=true;IN.mx=0;IN.my=-1;__fh.step(3);IN.pr.sp=true;IN.cur.sp=true;__fh.step(1);IN.pr.sp=false;IN.cur.sp=false;IN.cur.dash=false;out.push('turbo:'+y.st);IN.my=0;
+ [G,y]=setup();__fh.step(80);IN.mx=0;IN.my=1;IN.pr.sp=true;IN.cur.sp=true;__fh.step(1);IN.pr.sp=false;IN.cur.sp=false;IN.my=0;out.push('back:'+y.st);
+ [G,y]=setup();IN.pr.sp=true;IN.cur.sp=true;__fh.step(1);IN.pr.sp=false;for(let i=0;i<32;i++)__fh.step(1);IN.cur.sp=false;out.push('hold:'+y.st+' lax '+y.lax.toFixed(1));
+ __fh.S.set.ctl=0;return out.join(' ')}));
+console.log(errs.join('\n')||'no errors');await b.close()})();

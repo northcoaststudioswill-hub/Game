@@ -1,0 +1,16 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});const p=await ctx.newPage();const errs=[];
+p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CE '+m.text())});
+await p.goto(GAME+'');await p.waitForTimeout(600);await p.touchscreen.tap(400,200);
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.life.games=1;__fh.start({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1,diff:0})});
+await p.waitForTimeout(4600);
+const give=()=>p.evaluate(()=>{const G=__fh.GM,y=G.P[G.you];G.phase='live';y.x=40;y.z=0;y.st='skate';y.cdD=0;G.puck.own=y;G.puck.gown=null});
+const sog=()=>p.evaluate(()=>__fh.GM.P[__fh.GM.you].stats.sog);
+await give();await p.waitForTimeout(120);await p.screenshot({path:'s_land.png'});
+await p.keyboard.down('ArrowUp');await p.waitForTimeout(80);await p.keyboard.up('ArrowUp');await p.waitForTimeout(200);console.log('wrist via arrow, sog',await sog());
+await give();await p.waitForTimeout(120);await p.keyboard.down('ArrowDown');await p.waitForTimeout(400);await p.keyboard.up('ArrowDown');await p.keyboard.down('ArrowUp');await p.waitForTimeout(120);await p.keyboard.up('ArrowUp');await p.waitForTimeout(100);console.log('slap via arrows, sog',await sog());
+await give();await p.waitForTimeout(120);await p.keyboard.down('KeyJ');await p.waitForTimeout(300);await p.keyboard.up('KeyJ');await p.waitForTimeout(100);console.log('J still shoots, sog',await sog());
+await p.evaluate(()=>{__fh.S.set.ctl=1});await p.waitForTimeout(200);await p.screenshot({path:'s_land_btn.png'});
+console.log(errs.join('\n'));await b.close()})();

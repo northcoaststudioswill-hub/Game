@@ -1,0 +1,10 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>errs.push(e.message));
+await p.goto(GAME+'');await p.waitForTimeout(900);
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.gfx=1;RS=1;closeAll();startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1});layout()});
+await p.waitForFunction(()=>GM.phase==='live',null,{timeout:20000});await p.waitForTimeout(3000);await p.screenshot({path:OUT+'/big_match.png'});
+const info=await p.evaluate(()=>({RX,RZ,GX,BLX,EFX,goals:GM.G.map(g=>g&&[Math.round(g.x),Math.round(g.z)]),pl:GM.P.map(q=>[Math.round(q.x),Math.round(q.z)])}));
+await p.evaluate(()=>{closeAll();enterHub()});await p.waitForTimeout(2500);await p.screenshot({path:OUT+'/big_hub.png'});
+await p.evaluate(()=>{const y=GM.P[0];y.land=1;y.x=-60;y.z=RZ+20;y.yaw=0});await p.waitForTimeout(2500);await p.screenshot({path:OUT+'/big_shore.png'});
+console.log(JSON.stringify(info));console.log(errs.join('\n')||'no errors');await b.close()})();

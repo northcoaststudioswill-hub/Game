@@ -6,6 +6,8 @@ the systems from GOT NEXT and ON TWO.
 
 `index.html` is the whole game: one file, no network, no build tools needed to play.
 
+`HANDOFF.md` is for whoever works on it next: layout, build, tests, conventions.
+
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
 ## v0.32.0 — more hockey on the bodies

@@ -1,0 +1,10 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
+const ctx=await b.newContext({viewport:{width:844,height:390}});const p=await ctx.newPage();
+p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n')[1]));
+await p.goto(GAME+'');await p.waitForTimeout(600);await p.keyboard.press('Enter');await p.waitForTimeout(400);
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.life.games=3});
+console.log(await p.evaluate(()=>{__fh.start({mode:'keep'==='x'?'':'dr',drill:'keep',tier:3});const out=[];for(let i=0;i<60*20;i++){__fh.step(1);if(i%150===0){const G=__fh.GM,y=G.P[G.you];out.push([G.phase,G.pt.toFixed(1),G.dr.t.toFixed(1),G.dr.pts.toFixed(1),G.dr.set,G.puck.own?G.puck.own.i:-1,Math.round(y.x)].join(' '))}}return out.join(' | ')}));
+console.log(await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.start({mode:'dr',drill:'tgt',tier:3});const out=[];for(let i=0;i<60*12;i++){const G=__fh.GM,y=G.P[G.you],IN=__fh.IN;IN.cur.b=(i%60)>20&&(i%60)<40;__fh.step(1);if(i%45===0){out.push([G.phase,G.dr.t.toFixed(1),G.dr.pts,y.st,G.puck.own?G.puck.own.i:-1,Math.round(G.puck.x),Math.round(G.puck.z),y.stats.sog,y.yaw.toFixed(2)].join(' '))}}return out.join(' | ')}));
+console.log(errs.join('\n')||'no errors');await b.close()})();

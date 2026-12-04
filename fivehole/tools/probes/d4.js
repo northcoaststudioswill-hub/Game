@@ -1,0 +1,15 @@
+const __P=require('path'),GAME='file://'+__P.resolve(__dirname,'../../index.html'),OUT=__P.resolve(__dirname,'out');require('fs').mkdirSync(OUT,{recursive:true});
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
+const ctx=await b.newContext({viewport:{width:844,height:390}});const p=await ctx.newPage();
+p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n')[1]));
+await p.goto(GAME+'');await p.waitForTimeout(600);await p.keyboard.press('Enter');await p.waitForTimeout(400);
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.life.games=3});
+for(const mode of ['hold','catch'])console.log('ONE',mode,await p.evaluate((mode)=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.start({mode:'dr',drill:'one',tier:3});let h=0;for(let i=0;i<60*62&&__fh.GM.phase!=='over';i++){const G=__fh.GM,y=G.P[G.you],IN=__fh.IN,pk=G.puck;const side=(Math.floor(i/200)%2?1:-1),ax=124-y.x,az=side*9-y.z,l=Math.hypot(ax,az);IN.mx=az/l*.3;IN.my=-ax/l*.3;IN.cur.dash=false;IN.pr.a=i%90===0&&pk.own!==y;
+  if(mode==='hold')IN.cur.b=pk.own!==y;else{if(pk.own===y){h++;IN.cur.b=h>4&&h<22}else{h=0;IN.cur.b=false}}__fh.step(1);IN.pr.a=false}return __fh.GM.dr.pts+' goals, sog '+__fh.GM.P[0].stats.sog+' gkq '+__fh.GM.gkq},mode));
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.start({mode:'dr',drill:'tgt',tier:3});__fh.step(200)});await p.waitForTimeout(300);await p.screenshot({path:'d_tgt.png'});
+await p.evaluate(()=>{__fh.start({mode:'dr',drill:'gate',tier:3});__fh.step(130)});await p.waitForTimeout(300);await p.screenshot({path:'d_gate.png'});
+await p.evaluate(()=>{__fh.start({mode:'s3',tier:3,mates:['erin','june'],bet:0,boost:-1,diff:0});__fh.step(330)});await p.waitForTimeout(200);await p.keyboard.down('Digit2');await p.waitForTimeout(150);await p.keyboard.up('Digit2');await p.waitForTimeout(300);await p.screenshot({path:'d_play.png'});
+console.log('playc',await p.evaluate(()=>__fh.GM.playc));
+await p.evaluate(()=>{__fh.hub()});await p.waitForTimeout(300);await p.evaluate(()=>{drillsMenu()});await p.waitForTimeout(300);await p.screenshot({path:'d_menu.png'});
+console.log(errs.join('\n')||'no errors');await b.close()})();

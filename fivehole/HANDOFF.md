@@ -1,0 +1,155 @@
+# FIVE HOLE — handoff for the next agent
+
+You are picking up FIVE HOLE at **v0.32.0**. Read this first, then `README.md` (what each version added, newest first) and `LORE.md` (every name, line and item in the game). This file is about how to work on it.
+
+## What it is
+
+Arcade 3-on-3 hockey by North Coast Studios. It is set in the Pocket Lantern / Mistake Bay universe and runs on the Rootdeep 64 WebGL engine. It is a single self-contained `index.html`: no network, no libraries, no assets outside the file.
+
+What's in the game:
+- **On the ice:**
+  - 3-on-3 and 1-on-1 games, a ladder, the Cup, a shootout, and online games between two players (the Link).
+  - Fights, and a skill stick modelled on NHL 14's controls.
+  - Merv's drills and STICK SCHOOL, the tutorial.
+- **The pond hub:** walk off the ice onto the Shore, a cabin called the crib, a store, a bench and townspeople.
+- **On the Shore:** odd jobs, snowball fights, ice fishing and gifts.
+
+The player plays on an **iPhone** (touch, big-button phone layout) and on a **desktop PC with an Xbox pad**. Every change has to work on both.
+
+## Where things are
+
+- **The game:** `Game/fivehole/`. The root of the repo (`Game/`) also holds the older Pocket Lantern console and other projects. The root `README.md` has a note from the owner saying not to trust it for decisions. Work in `fivehole/`.
+- **Branch:** `claude/clever-cannon-txl7q3`. All FIVE HOLE work is here. Don't open PRs unless asked.
+- **Live build:** a public Claude artifact titled "FIVE HOLE", made from `fivehole/index.html`. The owner says when to publish ("artifact" / "push it"). Don't publish otherwise. A new session needs the owner to point it at the artifact; this repo doesn't hold its id.
+
+```
+fivehole/
+  build.py        concatenates src/*.js into shell.html -> index.html (the order is fixed in build.py)
+  index.html      the built game; commit it with every change
+  src/            the source (see the map below)
+  tools/probes/   Playwright test scripts (see Testing)
+  README.md       per-version changelog, newest first
+  LORE.md         names, lines, places, references
+  thumb.png       artifact thumbnail (tools/probes/th.js regenerates it)
+```
+
+### Source map (`src/`, in build order)
+
+| file | what lives there |
+|---|---|
+| engine.js | Rootdeep 64 renderer: GL setup, `setCam`, `draw`, shadows, reflections, fog. Shared with the fighter; leave alone unless needed. |
+| roster.js | the cast (`CHX`), looks and lines, shared with the fighter |
+| core.js | `VERSION`, save (`S`, localStorage key `fivehole_v1`), sound, **input** (`pollInput`: keys, touch, gamepad, `IN.dev` last device, `PAD()` / `KP(keyText,padText)` for device-aware text) |
+| models.js | meshes, the skater rig, animation springs, `ov()` pose blending, `ss()` smoothstep, `armIK` |
+| rink.js | data tables (sticks, `CELLYS`, boosts, `ACH` trophies), rink dimensions (`RX,RZ,GX,BLX,EFX`), venues, **`hockeyPose` / `goaliePose` / `stickPlan` / `drawSkater`** (all skater animation) |
+| world.js | sky and surroundings |
+| sim.js | the game on the ice: phases, physics, checks, goalies, scoring, **AI** (`aiStep`, `supportSpot`), camera, `skF()` (what each skater hands the renderer) |
+| stick.js | the skill stick: two-stick, buttons and phone schemes, NHL 14 pad layout (`IN.px`) |
+| moves.js | dekes and moves, the moves list (`movesMenu`) |
+| ui.js | menus, HUD, title, hub (`hubStep`, `drawHub`), shop, faceoff text |
+| shore.js | the Shore: walking, gates, the crib, NPCs, emotes |
+| bank.js | odd jobs, snowballs, snowball fights (`SBF`), ice fishing (`FSH`), gifts |
+| scrap.js | fights, the Cup, completion % |
+| loop.js | game setup flow, coach hints |
+| drills.js | Merv's drills |
+| school.js | STICK SCHOOL lessons |
+| smarts.js | RINK SMARTS badges, replays |
+| net.js | the Link: online lobby and host/guest games over artifact room presence |
+| main.js | boot, frame loop, `window.__fh` test hooks |
+
+## Build and check
+
+```
+cd fivehole
+python3 build.py                       # writes index.html
+cd src && for f in *.js; do node -e "new Function(require('fs').readFileSync('$f','utf8'))" || echo BAD $f; done
+```
+
+Gotchas:
+- All files share one global scope once concatenated. A new top-level `const` can collide with an engine name. This already happened: `FS` is a shader in engine.js, which is why fishing is `FSH`.
+- `BTN` is a game global. Don't reuse the name in probes.
+- Bump `VERSION` in core.js and add a README section for each release.
+
+## Testing
+
+Chromium and Playwright are preinstalled in the cloud container. Use `require('playwright')` and launch with `--use-gl=swiftshader --enable-unsafe-swiftshader`. All the probes live in `tools/probes/`. Each one loads `../../index.html` and writes images to `tools/probes/out/` (gitignored). Run them from anywhere, e.g. `node fivehole/tools/probes/x14.js`.
+
+**Test hooks.** They exist only when `navigator.webdriver` is set, i.e. under Playwright. They hang off `window.__fh`:
+- **State:** `S`, `GM`, `SCR`, `MENUS`, `IN`, `KEYS`, `CHX`, `TOAST`.
+- **Control:** `step(n,dt)`, `start(o)`, `hub()`, `pick(id)`, `auto()` (computer takes over your skater), `state()`.
+
+The usual way to start a game:
+
+```js
+await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');__fh.S.set.ctl=0;closeAll();
+  startGame({mode:'s3',tier:0,mates:['erin','june'],bet:0,boost:-1})});
+await p.waitForFunction(()=>GM.phase==='live');
+```
+
+**Faking an Xbox pad.** Override `navigator.getGamepads` in `addInitScript`, as x14.js / xui.js / xhub.js do. Standard button indices: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 10 LS, 11 RS, 12–15 D-pad. Axes: [lx, ly, rx, ry].
+
+**Faking phone touch.** Use the CDP `Input.dispatchTouchEvent` on an emulated iPhone 13 (ph*.js).
+
+**Probes worth knowing:**
+
+| probe | checks |
+|---|---|
+| `x14.js` | every NHL 14 pad input in a match, fights included |
+| `xui.js`, `xhub.js` | desktop + Xbox pad: title, menus, hub, stations, fishing, snowballs, talk, pause; asserts no keyboard words on pad screens |
+| `ph1.js` … `ph9.js` | iPhone touch controls, portrait and landscape |
+| `g2.js` | gameplay meter: goals, shots, passes per minute, possession |
+| `g3.js` + `plot.py` | team shape heatmap (`out/shape.png`) |
+| `an1.js` | close-up stills of the v0.32 animations (contact sheet: stitch `out/an_*.png`) |
+| `an4.js` | auto-played game counting checks, hip checks, save reactions, cellys |
+| `j1.js`, `j3.js` | odd jobs, snowball fights, fishing, gifts |
+| `t1`…`t12` | broad flow runs: they print state/results, not "no errors"; read them for crashes |
+
+**Regression set used for each release** (each should end with `no errors`, except the t-series):
+
+```
+cd fivehole/tools/probes
+for s in t1 t3 t4 t7 t8 t9b t10 t11 t12 d3 m1 m3 m8 v1 v2 v5 v6 k1 k2 a1 r1 p1 h1 h3 f3 g1 mb1 mb2 pr1 n2 s1 s2 v20 v21 v22 v23 v24 x14 j1 j3 xui xhub; do
+  echo "== $s"; timeout 240 node $s.js 2>&1 | tail -4; done > out/reg.txt
+grep -c "no errors" out/reg.txt     # 33 of 42 at v0.32.0; the other 9 are the t-series
+```
+
+The full run takes about 15–20 minutes under swiftshader. Run it in the background.
+
+**Honesty rule the owner cares about:** everything so far has been checked only in the test rig: headless Chromium, a faked pad and emulated touch. Say so when you report. Nothing has been tried on the real iPhone or a real Xbox pad by an agent.
+
+## Conventions
+
+- **Commits:** a short subject (`vX.Y.Z: what changed`) and a plain body. Commit the rebuilt `index.html` with the source. No model names in repo content.
+- **Copy:** UI text is UPPER CASE, short and dry. New text must work for keys, pad and touch:
+  - use `KP('KEY TEXT','PAD TEXT')` for keys vs pad;
+  - check `IN.touch` for the phone.
+- **Originality:** don't recreate a commercial game's names, characters, art or levels. The NHL 14 control layout is modelled on the manual's controls, and that's fine. Celebrations are generic, not copies of a real player's.
+- **Canon:** keep cast names and lore consistent with LORE.md, and add new names and lines there.
+- **Privacy:** keep the owner's personal details out of the repo, commits and the public artifact.
+
+## State at v0.32.0
+
+**Recent releases**
+- **0.28:** a bigger rink; big-button phone controls.
+- **0.29:** odd jobs and snowballs.
+- **0.30:** snowball fights, ice fishing, gifts.
+- **0.31:** computer teammates and opponents play with proper team shape on the bigger rink.
+- **0.31.1:** every screen follows the last device used, so an Xbox pad shows pad buttons throughout.
+- **0.32:** more hockey animations:
+  - protecting the puck, timed body checks and hip checks;
+  - a stick tap calling for the puck, and the shooter reacting to a save;
+  - cushioning a pass, three goal-against reactions, goalie habits with the puck far away;
+  - three new celebrations.
+
+**Gameplay numbers at 0.31** (from `g2.js`): about 1.1 goals/min, 4.25 shots/min, 12.6 passes/min, 4.2 s average possession. A game to 5 goals runs about 7–8 minutes of live play.
+
+**Known loose ends**
+- In the v0.32 sample, the computer threw about 10 hip checks in 21 checks, though the code asks for a quarter. Check it over a bigger sample.
+- The "X THROWS SNOWBALLS" land hint didn't show during the pad probe. It may only appear at certain moments; check it.
+- AI celebrations are picked by hashing the character id, so a character always does the same one.
+
+**Ideas the owner has liked** (they steer by short asks like "more off the ice" or "keep working on hockey gameplay"):
+- on the ice: more animation, more AI hockey sense, board battles, line changes;
+- off the ice: more Shore life and activities.
+
+Ask the owner before big direction changes. Small polish is fine to just do.
