@@ -22,6 +22,6 @@ export function fmt(src, text) {
 /** A controls cheat-sheet for one source: [[action, token], ...]. */
 export const CONTROLS = [
   ['Move', 'move'], ['Camera', 'look'], ['Jump · hold in the air to glide', 'jump'], ['Interact · talk · enter', 'act'], ['Use equipment', 'tool'], ['Swap equipment', 'swap'],
-  ['Run', 'run'], ['Device (map, journal, build…)', 'menu'], ['Back / close', 'back'], ['Wave · cheer', 'left'], ['Whistle for companion', 'up'], ['Emotes: dance, sit, high five', 'down'],
+  ['Run', 'run'], ['Device (map, journal, build…)', 'menu'], ['Back / close', 'back'], ['Wave · cheer', 'left'], ['Whistle for companion', 'up'], ['Emotes · high five · photo mode', 'down'],
   ['Drive: gas · brake', 'rt'], ['Split screen: dynamic / always', 'view'],
 ];

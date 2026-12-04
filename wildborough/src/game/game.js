@@ -38,6 +38,7 @@ import { Tools } from '../sim/tools.js';
 import { Dungeon } from '../world/dungeon.js';
 import { clamp } from '../core/util.js';
 import { Playtest } from '../sim/playtest.js';
+import { Photo } from '../sim/photo.js';
 
 export function startGame(canvas, ui) {
   const g = window.WB = new Game(canvas, ui);
@@ -79,6 +80,7 @@ class Game {
     this.emotes = new Emotes(this);
     this.chapter2 = new Chapter2(this);
     this.wardrobe = new Wardrobe(this);
+    this.photo = new Photo(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
@@ -98,6 +100,7 @@ class Game {
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.started && !this.noSave) this.saveNow(true); });
   }
+  applyUiScale() { document.documentElement.style.setProperty('--ui-scale', String(this.state.settings.uiScale ?? 1)); }
   resize() { this.W = innerWidth; this.H = innerHeight; this.renderer.setSize(this.W, this.H, false); }
 
   // ---------------------------------------------------------------- session
@@ -108,7 +111,7 @@ class Game {
     this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load();
     for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
-    this.autosaveT = 0;
+    this.autosaveT = 0; this.applyUiScale();
     bus.emit('started');
   }
   /** Title screen hands us source ids for each joined slot. */
@@ -208,7 +211,7 @@ class Game {
     this.light.setTime(st.hour);
     this.world.terrain.waterU.time.value = this.time; this.world.terrain.waterU.night.value = this.light.state.night;
     // menus first (they consume their player's input)
-    this.device.update(dt); this.dialogue.update(dt);
+    this.device.update(dt); this.dialogue.update(dt); this.photo.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
     this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
@@ -232,6 +235,7 @@ class Game {
       this.rain.place(v.cam, this.weather.now.rain, loc === 'world', this.light.state.night);
       r.render(this.scene, v.cam);
     }
+    this.photo.capture(views);
     // HUD layout
     if (views.length === 1 && views[0].players) ps.forEach((p, i) => this.huds[p.slot].layout(views[0], i, this.H));
     else for (const v of views) this.huds[v.player.slot].layout(v, undefined, this.H);

@@ -207,3 +207,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 .hud.narrow .hud-coach { top: 116px; font-size: 11px; min-width: 0; }
 .hud.shared.shared-right .hud-coach { left: auto; right: 14px; top: 132px; }
 .dev-top .paused { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--brass); color: var(--midnight); font: 700 11px var(--sans); letter-spacing: .08em; }
+
+/* photo mode */
+.hud-photo { display: none; }
+.hud.photo > *:not(.hud-photo):not(.photo-shot):not(.photo-flash) { display: none !important; }
+.hud.photo .hud-photo { display: block; position: absolute; inset: 0; pointer-events: none; }
+.pf-grid { position: absolute; inset: 0; background:
+  linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.22) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.22) 66.66%, transparent calc(66.66% + .5px)),
+  linear-gradient(0deg, transparent calc(33.33% - .5px), rgba(255,255,255,.22) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.22) 66.66%, transparent calc(66.66% + .5px)); }
+.pf-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 94%; padding: 7px 14px; border-radius: 999px; background: rgba(35, 48, 62, .78); color: var(--cream);
+  font: 600 12px var(--sans); text-align: center; line-height: 1.9; }
+.photo-flash { position: absolute; inset: 0; background: #fff; animation: pflash .45s ease-out forwards; pointer-events: none; }
+@keyframes pflash { from { opacity: .85; } to { opacity: 0; } }
+.photo-shot { position: absolute; right: 16px; top: 16px; width: min(260px, 40%); padding: 8px 8px 6px; background: #FBF6EA; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  transform: rotate(2deg); animation: pshot .35s ease-out; transition: opacity .5s; text-align: center; }
+.photo-shot.out { opacity: 0; }
+.photo-shot img { display: block; width: 100%; border-radius: 2px; }
+.photo-shot a { display: inline-block; margin-top: 5px; font: 700 12px var(--sans); color: var(--teal, #2F7E79); }
+@keyframes pshot { from { transform: rotate(8deg) scale(.6); opacity: 0; } }
+
+/* text & menu size (Settings): scales HUD pieces, dialogs and the device's contents */
+.hud > *:not(.hud-photo):not(.photo-flash):not(.hud-way), .dlg > *, .device > *, .codebox .cb-card { zoom: var(--ui-scale, 1); }

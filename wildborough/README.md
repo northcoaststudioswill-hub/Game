@@ -43,6 +43,11 @@ story stage, place, device and objective with it. Runtime errors are caught and 
 report* gives one text block (notes, errors, play time per device, screen, fps, controller name) to send back.
 Settings also has controller vibration, full screen, and the coach toggle. Menus follow the mouse on desktop.
 
+**Photo mode** (emote menu, D-pad ↓): the HUD hides and the camera floats free – move it, orbit, raise/lower,
+zoom with LB/RB, nudge the time of day (solo), pose with X, hide yourself with Y, A takes a clean shot of your own
+view with a *Save image* link. Settings › *Text & menu size* (90–150%) is there for TV / couch play. Finishing the
+Windsong shows a *Thank you for playing* card with your stats and a shortcut to the playtest report.
+
 **Two players:** on the title screen P1 presses A (or Space); P2 presses A on a second controller (or N).
 P2 joins mid-game with **Start** on another controller (or N on the keyboard). If a controller disconnects,
 pressing A on any controller – or any key – reconnects it.

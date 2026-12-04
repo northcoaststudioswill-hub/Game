@@ -27,6 +27,7 @@ export class Emotes {
     if (q) o.unshift({ label: `✋ High five ${q.name}`, fn: () => { g.dialogue.close(p); this.highFive(p, q); } });
     else if (n) o.unshift({ label: `✋ High five ${n.def.name.split(' ')[0]}`, fn: () => { g.dialogue.close(p); this.highFiveNpc(p, n); } });
     if (g.wildlife.companions && g.wildlife.companions[p.slot]) o.push({ label: '🎶 Whistle for your companion', fn: () => { g.dialogue.close(p); g.wildlife.whistle(p); } });
+    o.push({ label: '📷 Photo mode', fn: () => { g.dialogue.close(p); g.photo.open(p); } });
     o.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'Emote', sub: p.name, text: q ? `${q.name} is right here.` : 'Express yourself.', sel: 0, options: o };
   }
@@ -72,7 +73,7 @@ export class Emotes {
     for (const t of this.timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
     this.timers = this.timers.filter((t) => t.t > 0);
     for (const p of this.game.players) {
-      if (!p || !p.emote) continue;
+      if (!p || !p.emote || p.photo) continue;
       const s = p.input;
       if (Math.hypot(s.mx, s.my) > 0.25 || s.pressed.jump || s.pressed.act || s.pressed.tool || p.mode !== 'foot' || p.carry || p.menuOpen) this.stop(p);
     }

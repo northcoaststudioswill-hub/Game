@@ -58,6 +58,7 @@ export class ViewManager {
   wantsSplit(players) {
     if (players.length < 2) return false;
     if (this.mode === 'split') return true;
+    if (players.some((p) => p.photo)) return true;
     const [a, b] = players;
     if (a.loc !== b.loc) return true;
     if (a.menuOpen && b.menuOpen) return true;

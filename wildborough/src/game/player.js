@@ -57,7 +57,7 @@ export class Player {
     const controlRig = g.views.controlRig(this);
     this.toolCooldown -= dt; this.invuln -= dt;
     this.uiGrace = (this.uiGrace || 0) - dt;
-    const frozen = this.menuOpen || !!this.dialog || g.cutscene || this.uiGrace > 0;
+    const frozen = this.menuOpen || !!this.dialog || !!this.photo || g.cutscene || this.uiGrace > 0;
     const mx = frozen ? 0 : s.mx, my = frozen ? 0 : s.my;
     const pressed = frozen ? {} : s.pressed, held = frozen ? {} : s.held;
 
@@ -211,8 +211,9 @@ export class Player {
     const shared = this.viewShared;
     const veh = this.mode === 'vehicle';
     const lim = this.camLimits();
-    this.rig.update(dt, shared ? null : this.input, this.focusPoint(), g.world, this.loc,
-      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
+    const ph = this.photo, focus = this.focusPoint(); if (ph) focus.add(ph.off);
+    this.rig.update(dt, shared ? null : this.input, focus, g.world, this.loc,
+      { behindYaw: this.yaw, moving: !ph && this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY, sens: g.state.settings.camSens ?? 1 });
   }
   cycleEquip(d) {
     const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);

@@ -77,8 +77,32 @@ export class Playtest {
   }
   // ---------------------------------------------------------------- report
   tick(dt) {
+    const st = this.game.state;
+    if (st.story >= 9 && !st.flags.finale) {
+      this.finT = (this.finT || 0) + dt;
+      const p = this.game.players.find((q) => q && !q.dialog && !q.menuOpen && !q.photo && q.mode !== 'vehicle');
+      if (this.finT > 9 && p) { st.flags.finale = true; this.finale(p); }
+    }
     const t = this.P.time;
     for (const p of this.game.players) if (p) { const k = p.source.startsWith('pad') ? 'controller' : p.source === 'touch' ? 'touch' : 'keyboard'; t[k] = (t[k] || 0) + dt; }
+  }
+  stats() {
+    const g = this.game, st = g.state;
+    const fish = Object.keys(st.fishLog || {}).length, friends = g.npcs.list.filter((n) => Math.max(...((st.npcs[n.id] || {}).friendship || [0])) >= 6).length;
+    const mins = Math.round(Object.values(this.P.time).reduce((a, b) => a + b, 0) / Math.max(1, g.players.filter(Boolean).length) / 60);
+    return { days: st.day, mins, almanac: g.almanac.overall(), fish, friends, notes: this.P.notes.length };
+  }
+  /** End of the vertical slice: thank the players, show what they did, and point at the report. */
+  finale(p) {
+    const g = this.game, s = this.stats();
+    g.audio.sfx('fanfare');
+    const o = [
+      { label: '🌄 Keep exploring', fn: () => { g.dialogue.close(p); g.toast(null, 'The valley is yours. Fill the Almanac, befriend everyone, ride every updraft.', 'big'); } },
+      { label: '📝 Leave a note about the whole thing', fn: () => { g.dialogue.close(p); this.typed(p); } },
+      { label: '📋 Copy the playtest report', fn: () => { g.dialogue.close(p); const t = this.report(); g.device.codeBox(p, 'Playtest report', 'Copy this and send it back. Thank you so much for playing!', t, null); } },
+    ];
+    p.dialog = { kind: 'shop', title: 'Thank you for playing', sub: 'Wildborough · vertical slice', sel: 0, options: o,
+      text: `You woke the valley's old network, found the Aerie and learned the Windsong. ${s.days} day${s.days > 1 ? 's' : ''} · ${s.mins >= 1 ? `about ${s.mins} min` : 'a few minutes'} · Almanac ${s.almanac}% · ${s.fish} kinds of fish · ${s.friends} close friend${s.friends === 1 ? '' : 's'}. The world keeps running – stay as long as you like.` };
   }
   report() {
     const g = this.game, st = g.state, P = this.P, min = (s) => `${Math.round((s || 0) / 60)} min`;

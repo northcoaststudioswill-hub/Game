@@ -20,7 +20,8 @@ export class HUD {
       <div class="hud-toasts"></div>
       <div class="hud-prompt"></div>
       <div class="hud-banner"></div>
-      <div class="hud-way"><i></i><span></span></div>`;
+      <div class="hud-way"><i></i><span></span></div>
+      <div class="hud-photo"><i class="pf-grid"></i><div class="pf-hint"></div></div>`;
     this.q = (s) => this.el.querySelector(s);
     this.cache = {};
   }
@@ -51,6 +52,7 @@ export class HUD {
     else if (p.mode === 'ko') prompt = 'Resting…';
     this.set('prompt', '.hud-prompt', fmt(p.source, prompt));
     this.q('.hud-prompt').classList.toggle('on', !!prompt && !p.menuOpen && !p.dialog);
+    if (p.photo) this.set('photo', '.pf-hint', fmt(p.source, `📷 [jump] take photo · [move] move · [look] orbit · [up][down] raise · [lb][rb] zoom${game.players.filter(Boolean).length === 1 ? ' · [left][right] time of day' : ''} · [act] pose · [tool] ${p.photo.hidden ? 'show' : 'hide'} yourself · [back] done`));
     this.set('obj', '.hud-obj', fmt(p.source, game.objectiveFor(p) || ''));
     const pt = game.playtest, coach = pt && pt.coachOn(p) && !p.menuOpen && !p.dialog && p.mode !== 'ko';
     this.set('coach', '.hud-coach', coach ? `<h4>Controls</h4>${pt.coachRows(p).map(([name, tok, done]) => `<div class="${done ? 'ok' : ''}"><span>${done ? '<b class="gl gl-done">✓</b>' : fmt(p.source, tok)}</span><i>${name}</i></div>`).join('')}` : '');
