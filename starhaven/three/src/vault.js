@@ -317,18 +317,103 @@
 
   // ---------------------------------------------------------------- the drowned wardens (and their captain): armour full of seawater
   Vt.wardenModel = big => wardenModel(big);   // (the studio shows them on their own)
+  // ---- a drowned warden: plate armour with the sea still inside it. A cuirass with a window of seawater where the heart
+  // was, a bucket helm with a slit of light, a round shield always up, a sword, barnacles, weed trailing off it. The
+  // captain wears a crest of fins, a torn tabard and a cape, and is half as big again.
   function wardenModel(big) {
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const metal = '#4a6a7a', dark = '#24343e';
-    const torso = M(new THREE.CylinderGeometry(0.42, 0.36, 0.9, 10), metal, { inkW: 0.8 }); torso.position.y = 1.15; body.add(torso);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), S.gfx.glow('#4ab8d8', 0.55)); belly.position.set(0, 1.1, 0.22); belly.scale.set(1, 1, 0.5); body.add(belly);
-    const helm = M(new THREE.CylinderGeometry(0.24, 0.28, 0.42, 10), metal, { inkW: 0.8 }); helm.position.y = 1.85; body.add(helm);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.05), S.gfx.glow('#9fe8ff')); visor.position.set(0, 1.88, 0.27); body.add(visor);
-    const shield = M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 14), '#6a8aa8', { inkW: 0.9 }); shield.rotation.x = Math.PI / 2; shield.position.set(-0.15, 1.15, 0.5); body.add(shield);
-    const arm = M(new THREE.BoxGeometry(0.16, 0.8, 0.16), dark, { inkW: 0.6 }); arm.position.set(0.5, 1.2, 0); body.add(arm);
-    const blade = M(new THREE.BoxGeometry(0.08, 1.0, 0.18), '#a8b8c8', { inkW: 0.5 }); blade.position.set(0, -0.6, 0.1); arm.add(blade);
-    const legs = [-1, 1].map(sd => { const l = M(new THREE.BoxGeometry(0.2, 0.7, 0.24), dark, { inkW: 0.6 }); l.position.set(sd * 0.18, 0.35, 0); body.add(l); return l; });
-    if (big) g.scale.setScalar(1.45); g.userData = { body, arm, shield, legs, visor, belly }; return g;
+    const B = S.brig, metal = big ? '#56788a' : '#4a6a7a', dark = '#24343e', weed = '#2e5a48', mo = (w, c) => ({ inkW: w || 0.8, inkCol: c });
+    const R = B.humanoid({ h: 0.88, thigh: 0.44, shin: 0.42, foot: 0.34, spine: 0.26, chest: 0.5, neck: 0.1, shoulder: 0.4, upper: 0.4, fore: 0.38, hipW: 0.16, r: 0.1, col: dark, colD: metal, mo: mo(0.6), sides: 6 });
+    const J = R.J, g = R.g, plate = (geo, col, w) => M(geo, col || metal, mo(w));
+    // the cuirass, and the sea in it
+    const cu = plate(new THREE.CylinderGeometry(0.38, 0.3, 0.56, 10)); cu.position.y = 0.24; J.chest.g.add(cu); R.chestMesh = cu; R.chestS = cu.scale.clone();
+    const ab = plate(new THREE.CylinderGeometry(0.29, 0.31, 0.3, 10), dark); ab.position.y = 0.1; J.spine.g.add(ab);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), S.gfx.glow('#4ab8d8', 0.7)); belly.position.set(0, 0.22, 0.27); belly.scale.set(1, 1.1, 0.45); J.chest.g.add(belly); R.glow(belly, { hot: '#ffffff', pulse: 0.25 });
+    const rim = plate(new THREE.TorusGeometry(0.21, 0.035, 5, 14), '#8aa4b2', 0.5); rim.position.set(0, 0.22, 0.3); rim.scale.y = 1.1; J.chest.g.add(rim);
+    const bs = S.gfx.glowSprite('#4ab8d8', 0.9, 0.35); belly.add(bs);
+    for (let i = 0; i < 6; i++) { const b = plate(new THREE.DodecahedronGeometry(0.035 + (i % 3) * 0.012, 0), '#c8c0a8', 0.3); const a = i * 1.7; b.position.set(Math.sin(a) * 0.36, 0.05 + (i % 3) * 0.16, Math.cos(a) * 0.3); J.chest.g.add(b); }   // barnacles
+    // faulds: plates hanging off the hips that swing as it walks
+    for (const [x, z, ry] of [[-0.2, 0.2, -0.4], [0.2, 0.2, 0.4], [-0.3, -0.1, -1.4], [0.3, -0.1, 1.4], [0, -0.26, Math.PI]]) { const lk = B.chain(J.hips.g, 1, 0, () => { const t = plate(new THREE.BoxGeometry(0.22, 0.34, 0.04), metal, 0.5); t.position.y = -0.17; return t; }, x, 0, z); lk[0].rotation.y = ry; R.dangle(J.hips.g, lk, { gain: 0.05, k: 70, c: 8, max: 0.6, sway: 0.01 }); }
+    // pauldrons, knee cops, gauntlets, sabatons
+    for (const sd of [-1, 1]) { const n = sd < 0 ? 'L' : 'R', pa = plate(new THREE.SphereGeometry(big ? 0.22 : 0.18, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2)); pa.scale.set(1.15, 0.9, 1.1); pa.position.set(sd * 0.03, 0.02, 0); pa.rotation.z = -sd * 0.35; J['sh' + n].g.add(pa);
+      const kc = plate(new THREE.SphereGeometry(0.1, 6, 5)); kc.position.set(0, 0, 0.07); kc.scale.set(1, 1, 0.7); J['kn' + n].g.add(kc);
+      const gr = plate(new THREE.CylinderGeometry(0.1, 0.08, 0.3, 6)); gr.position.y = -0.22; J['kn' + n].g.add(gr);
+      const gt = plate(new THREE.BoxGeometry(0.14, 0.14, 0.14), dark); gt.position.y = -0.4; J['el' + n].g.add(gt);
+      if (big) { const sp = plate(new THREE.ConeGeometry(0.06, 0.28, 5), '#c88a7a', 0.4); sp.position.set(sd * 0.1, 0.14, 0); sp.rotation.z = -sd * 0.6; J['sh' + n].g.add(sp); } }   // coral grown through the plate
+    // the bucket helm, its slit of light, and (the captain) a crest of fins
+    const helm = plate(new THREE.CylinderGeometry(0.2, 0.23, 0.38, 10)); helm.position.y = 0.17; J.head.g.add(helm);
+    const top = plate(new THREE.CylinderGeometry(0.04, 0.2, 0.08, 10)); top.position.y = 0.4; J.head.g.add(top);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), S.gfx.glow('#9fe8ff')); visor.position.set(0, 0.2, 0.21); J.head.g.add(visor); R.glow(visor, { hot: '#ffffff' });
+    const vs = S.gfx.glowSprite('#9fe8ff', 0.5, 0.6); vs.position.copy(visor.position); J.head.g.add(vs); R.glow(vs, { scale: 0.8 });
+    if (big) for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.34 - Math.abs(i - 2) * 0.05, 3), S.gfx.glow('#6ac8e8', 0.85)); f.position.set(0, 0.48, 0.14 - i * 0.09); f.rotation.x = -0.4 - i * 0.12; J.head.g.add(f); }
+    // weed: trailing off the helm and the back
+    for (const [par, x, y, z, n] of [[J.head.g, 0.12, 0.1, -0.18, 3], [J.chest.g, -0.2, 0.4, -0.28, 4], [J.chest.g, 0.15, 0.3, -0.3, 3]]) { const links = B.chain(par, n, 0.16, () => { const s = M(new THREE.BoxGeometry(0.05, 0.18, 0.02), weed, { inkW: 0.3 }); s.position.y = -0.09; return s; }, x, y, z); R.dangle(par, links, { gain: 0.06, k: 22, c: 3, max: 0.9, lag: 0.7, sway: 0.12, back: 0.15 }); }
+    // the sword in the right hand
+    { const grip = plate(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 5), dark); grip.position.y = -0.06; J.wrR.g.add(grip);
+      const guard = plate(new THREE.BoxGeometry(0.06, 0.04, 0.3), '#8aa4b2', 0.5); guard.position.y = -0.15; J.wrR.g.add(guard);
+      const blade = plate(new THREE.BoxGeometry(0.04, big ? 1.15 : 0.95, 0.12), '#a8b8c8', 0.5); blade.position.y = -0.17 - (big ? 0.58 : 0.48); J.wrR.g.add(blade); R.blade = blade;
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.015, big ? 1.1 : 0.9, 0.02), S.gfx.glow('#9fe8ff', 0.6)); edge.position.set(0, blade.position.y, 0.065); J.wrR.g.add(edge); R.glow(edge, { hot: '#ffffff' }); }
+    // the round shield, held up on the left fist
+    const shield = plate(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 14), '#6a8aa8', 0.9); shield.position.y = -0.1; J.wrL.g.add(shield);
+    const boss = plate(new THREE.SphereGeometry(0.1, 8, 6), '#8aa4b2', 0.5); boss.position.y = -0.14; J.wrL.g.add(boss);
+    const sr = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.02, 4, 20), S.gfx.glow('#4ab8d8', 0.6)); sr.rotation.x = Math.PI / 2; sr.position.y = -0.14; J.wrL.g.add(sr);
+    // the captain: a torn tabard and a cape
+    if (big) { const tab = (z, ry) => { const lk = B.chain(J.hips.g, 2, 0.26, () => { const t = M(new THREE.BoxGeometry(0.28, 0.28, 0.02), '#2a4a6a', { inkW: 0.4 }); t.position.y = -0.14; return t; }, 0, 0.05, z); lk[0].rotation.y = ry; R.dangle(J.hips.g, lk, { gain: 0.05, k: 40, c: 5, max: 0.7, lag: 0.8, sway: 0.03 }); }; tab(0.3, 0); tab(-0.3, Math.PI);
+      for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.13, links = B.chain(J.chest.g, 3, 0.32, () => { const c = M(new THREE.BoxGeometry(0.15, 0.34, 0.02), '#1e3a54', { inkW: 0.4 }); c.position.y = -0.17; return c; }, x, 0.48, -0.3); R.dangle(J.chest.g, links, { gain: 0.04, k: 32, c: 4.5, max: 0.7, lag: 0.85, sway: 0.03, back: 0.12 }); } }
+    const sh = S.gfx.blob(0.6); sh.position.y = 0.03; g.add(sh);
+    // its guard: the shield up before it, the sword held low and ready
+    R.rest('shL', -0.5, 0.2, -0.15).rest('elL', -1.25, 0, 0).rest('wrL', -0.25, 0, 0).rest('shR', -0.25, 0, 0.18).rest('elR', -0.55, 0, 0).rest('wrR', -0.75, 0, 0).rest('chest', 0.06, 0, 0);
+    R.begin(); R.update(0.016, {}); if (big) g.scale.setScalar(1.45);
+    g.userData = { body: R.body, arm: J.shR.g, shield, legs: [J.thL.g, J.thR.g], visor, belly, R }; return g;
   }
+  // ---- the Tidecaller: the first Lord of the Tide, two hundred years drowned. Tall and gaunt in the rags of a court robe,
+  // a breastplate gone green, a heart of seawater, a beard and hair of weed that float as if he were still under, the
+  // crown with its three lights, and a trident.
+  function callerModel() {
+    const B = S.brig, gold = '#8a7a48', sea = '#1e3a54', weed = '#2e5a48', bone = '#9aa8a8', mo = w => ({ inkW: w || 0.6 });
+    const R = B.humanoid({ h: 0.96, thigh: 0.48, shin: 0.46, foot: 0.3, spine: 0.3, chest: 0.55, neck: 0.12, shoulder: 0.42, upper: 0.5, fore: 0.46, hipW: 0.15, r: 0.085, col: '#2a3a44', colD: '#2a3a44', mo: mo(0.5), sides: 6 });
+    const J = R.J, g = R.g, part = (geo, col, w) => M(geo, col, mo(w));
+    // the robe: long strips from the hips to the floor, with a hem that glows like surf
+    R.robe = [];
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, links = B.chain(J.hips.g, 3, 0.3, k => { const s = part(new THREE.BoxGeometry(0.2, 0.32, 0.03), k === 2 ? '#24506a' : sea, 0.4); s.position.y = -0.16; if (k === 2) { const hem = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.035), S.gfx.glow('#6ac8e8', 0.7)); hem.position.y = -0.16; s.add(hem); } return s; }, Math.sin(a) * 0.24, 0.05, Math.cos(a) * 0.22);
+      links[0].rotation.y = a; R.robe.push(R.dangle(J.hips.g, links, { gain: 0.04, k: 30, c: 4, max: 1.2, lag: 0.85, sway: 0.05, back: 0.06 })); }
+    // the breastplate and the heart of sea in it
+    const cu = part(new THREE.CylinderGeometry(0.34, 0.26, 0.58, 10), '#3a5a5a', 0.7); cu.position.y = 0.26; J.chest.g.add(cu); R.chestMesh = cu; R.chestS = cu.scale.clone();
+    const trim = part(new THREE.TorusGeometry(0.34, 0.03, 4, 16), gold, 0.3); trim.rotation.x = Math.PI / 2; trim.position.y = 0.54; J.chest.g.add(trim);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), S.gfx.glow('#4ab8d8', 0.8)); belly.position.set(0, 0.28, 0.27); belly.scale.z = 0.5; J.chest.g.add(belly); R.glow(belly, { hot: '#ffffff', pulse: 0.4 });
+    const hs = S.gfx.glowSprite('#6ac8e8', 1.1, 0.5); belly.add(hs); R.glow(hs, { scale: 0.6, pulse: 0.5 });
+    const waist = part(new THREE.CylinderGeometry(0.24, 0.28, 0.34, 8), sea, 0.4); waist.position.y = 0.1; J.spine.g.add(waist);
+    // a mantle of shell over the shoulders
+    for (const sd of [-1, 1]) { const n = sd < 0 ? 'L' : 'R';
+      for (let i = 0; i < 3; i++) { const s = part(new THREE.ConeGeometry(0.15 - i * 0.03, 0.34, 6), i ? '#c8b89a' : '#a89878', 0.4); s.position.set(sd * (0.02 + i * 0.06), 0.06 + i * 0.07, -0.03); s.rotation.z = -sd * (1.1 + i * 0.25); J['sh' + n].g.add(s); }
+      const cuff = part(new THREE.CylinderGeometry(0.09, 0.12, 0.16, 6), gold, 0.3); cuff.position.y = -0.36; J['el' + n].g.add(cuff);
+      const hand = part(new THREE.BoxGeometry(0.1, 0.16, 0.06), bone, 0.3); hand.position.y = -0.08; J['wr' + n].g.add(hand); }
+    const mantle = part(new THREE.CylinderGeometry(0.22, 0.48, 0.22, 10, 1, true), sea, 0.6); mantle.position.y = 0.5; J.chest.g.add(mantle);
+    // the head: a long gaunt face, eyes of light, hair and beard of weed floating, and the crown
+    const face = part(new THREE.CylinderGeometry(0.15, 0.1, 0.34, 7), bone, 0.6); face.position.y = 0.16; J.head.g.add(face);
+    const brow = part(new THREE.BoxGeometry(0.3, 0.06, 0.2), bone, 0.4); brow.position.set(0, 0.26, 0.04); J.head.g.add(brow);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), S.gfx.glow('#9fe8ff')); visor.position.set(0, 0.2, 0.15); J.head.g.add(visor); R.glow(visor, { hot: '#ffffff' });
+    for (const sd of [-1, 1]) { const e = S.gfx.glowSprite('#9fe8ff', 0.28, 0.9); e.position.set(sd * 0.06, 0.2, 0.17); J.head.g.add(e); R.glow(e, { scale: 1 }); }
+    for (const [x, z, n, y] of [[0, 0.1, 4, 0.02], [-0.06, 0.08, 3, 0.04], [0.06, 0.08, 3, 0.04], [-0.12, -0.08, 5, 0.3], [0.12, -0.08, 5, 0.3], [0, -0.14, 5, 0.32]]) {
+      const links = B.chain(J.head.g, n, 0.13, () => { const s = M(new THREE.BoxGeometry(0.05, 0.15, 0.02), weed, { inkW: 0.3 }); s.position.y = -0.07; return s; }, x, y, z); R.dangle(J.head.g, links, { gain: 0.07, k: 14, c: 2.2, max: 1.0, lag: 0.7, sway: 0.18, back: z < 0 ? 0.25 : -0.05 }); }
+    const crown = new THREE.Group(); crown.position.set(0, 0.36, 0); J.head.g.add(crown);
+    const band = part(new THREE.TorusGeometry(0.19, 0.035, 6, 16), '#c8a050', 0.3); band.rotation.x = Math.PI / 2; crown.add(band);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, t = part(new THREE.ConeGeometry(0.03, 0.18, 4), '#c8a050', 0.2); t.position.set(Math.sin(a) * 0.19, 0.08, Math.cos(a) * 0.19); crown.add(t); }
+    const gems = [0, 1, 2].map(i => { const a = (i - 1) * 0.9, gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), S.gfx.glow('#9fe8ff')); gm.position.set(Math.sin(a) * 0.2, 0.05, Math.cos(a) * 0.2); crown.add(gm); const gs = S.gfx.glowSprite('#9fe8ff', 0.4, 0.7); gm.add(gs); return gm; });
+    // the trident: a staff when he walks, a hammer of sea when he brings it down
+    const tri = new THREE.Group(); tri.position.y = -0.08; J.wrR.g.add(tri);
+    { const shaft = part(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 6), gold, 0.4); shaft.position.y = 0.35; tri.add(shaft);
+      for (const x of [-0.13, 0, 0.13]) { const pr = new THREE.Mesh(new THREE.ConeGeometry(0.035, x ? 0.34 : 0.44, 4), S.gfx.glow('#9fe8ff', 0.9)); pr.position.set(x, 1.62 + (x ? 0 : 0.05), 0); tri.add(pr); R.glow(pr, { hot: '#ffffff' }); }
+      const bar = part(new THREE.BoxGeometry(0.32, 0.05, 0.05), gold, 0.3); bar.position.y = 1.47; tri.add(bar);
+      const tg = S.gfx.glowSprite('#6ac8e8', 0.9, 0.4); tg.position.y = 1.62; tri.add(tg); R.glow(tg, { scale: 0.7, pulse: 0.6 }); }
+    // the sea he gathers in the left hand before he throws it
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), S.gfx.glow('#6ab8e8', 0.85)); orb.position.y = -0.2; J.wrL.g.add(orb); orb.scale.setScalar(0.01);
+    const bub = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14), new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0.3, depthWrite: false, fog: false })); bub.position.y = 1.1; g.add(bub); bub.visible = false;
+    const sh = S.gfx.blob(0.6); sh.position.y = 0.03; g.add(sh);
+    R.rest('shR', -0.3, 0, 0.12).rest('elR', -1.0, 0, 0).rest('wrR', 0.95, 0, 0).rest('shL', 0.05, 0, -0.2).rest('elL', -0.4, 0, 0).rest('chest', 0.1, 0, 0).rest('head', 0.12, 0, 0);
+    R.begin(); R.update(0.016, {}); g.scale.setScalar(2.0);
+    g.userData = { body: R.body, arm: J.shR.g, legs: [J.thL.g, J.thR.g], visor, belly, gems, bubble: bub, orb, trident: tri, R }; return g;
+  }
+  Vt.callerModel = callerModel;
   function spawn(kind, x, z) {
     if (kind === 'gull') { const w = S.roofs.spawn(0, z, { y: () => 0, clamp: (xx, zz) => Vt.blocked(xx, zz) ? [x, z] : [xx, zz], foes: () => Vt.foes }, x); w.vault = true; return w; }
     if (kind === 'tidecaller') return callerSpawn(x, z);
@@ -340,22 +425,41 @@
   Vt.spawn = spawn;
   Vt.updateFoe = function (w, dt) {
     if (w.kind === 'tidecaller') return callerUpdate(w, dt);
-    const p = A().player, g = w.g, U = g.userData; w.t += dt; const el = w.t - w.st; w.parryWin = false;
-    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9;
-    if (w.state === 'dead') { const k = Math.min(1, el / 0.8); g.scale.setScalar((big ? 1.45 : 1) * (1 - k * 0.8)); g.position.y = (w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0) - k * 0.8; if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 0.5, w.pos.z), '#9fe8ff', 0.3, 0.6); if (el > 0.8 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
-    if (w.state === 'fall') { g.position.y -= dt * 9; g.rotation.x += dt * 2; if (el > 0.8) { w.dead = true; w.gone = true; S.gfx.scene.remove(g); S.audio.sfx('thud'); } return; }   // washed off into the sea
+    const p = A().player, g = w.g, U = g.userData, R = U.R, B = S.brig; w.t += dt; const el = w.t - w.st; w.parryWin = false;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9, sc = big ? 1.45 : 1;
+    const ground = () => w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0;
+    let tell = 0, breath = 0.4; R.begin();
+    if (w.state === 'dead') {   // the sea goes out of it: to its knees, forward, and down into the floor
+      const k = B.ease.anticip(Math.min(1, el / 0.45)), k2 = S.clamp((el - 0.4) / 0.4, 0, 1); R.rootY = -0.42 * k; R.set('thL', -0.15 * k, 0, 0).set('knL', 1.6 * k, 0, 0).set('thR', -0.1 * k, 0, 0).set('knR', 1.6 * k, 0, 0).set('anL', 1.3 * k, 0, 0).set('anR', 1.3 * k, 0, 0).set('chest', 0.6 * k, 0, 0.1 * k).set('head', 0.5 * k, 0, 0.3 * k).set('shL', -0.2 * k, 0, -0.4 * k).set('elL', -0.5 * k, 0, 0).set('shR', -0.35 * k, 0, 0.35 * k).set('elR', -0.3 * k, 0, 0).set('wrR', -0.75 - 0.85 * k, 0, 0);
+      g.scale.setScalar(sc * (1 - k2 * 0.8)); g.position.y = ground() - k2 * 0.8; R.tell(0); R.update(dt, { breath: 0 }); if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 0.5, w.pos.z), '#9fe8ff', 0.3, 0.6); if (el > 0.8 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    if (w.state === 'fall') {   // washed off into the sea, arms thrown up
+      g.position.y -= dt * 9; g.rotation.x += dt * 2; R.set('shL', -2.8, 0, -0.4).set('shR', -2.6, 0, 0.5).set('elL', -0.3, 0, 0).set('elR', -0.3, 0, 0).set('chest', -0.3, 0, 0).set('head', -0.5, 0, 0).set('thL', -0.6, 0, 0).set('knL', 1.0, 0, 0); R.update(dt, {});
+      if (el > 0.8) { w.dead = true; w.gone = true; S.gfx.scene.remove(g); S.audio.sfx('thud'); } return; }
     let sp = 0;
-    if (w.state === 'rise') { g.position.y = (w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0) - 1.6 + Math.min(1, el / 0.8) * 1.6; if (el > 0.8) { w.state = 'stalk'; w.st = w.t; } }
+    if (w.state === 'rise') {   // up out of the floor like something surfacing: slumped, then it lifts its head
+      const k = Math.min(1, el / 0.8); g.position.y = ground() - 1.6 + k * 1.6; R.set('chest', 0.5 * (1 - k), 0, 0).set('head', 0.6 * (1 - k), 0, 0).set('shL', 0.1, 0, -0.1).set('elL', -0.3, 0, 0).set('shR', 0.1, 0, 0.1).set('elR', -0.2, 0, 0).set('wrR', -0.2, 0, 0);
+      if (el > 0.8) { w.state = 'stalk'; w.st = w.t; R.squash(0.2); } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 4, dt); if (d > reach - 0.3) sp = big ? 2.0 : 2.3;
       if (d < reach + 0.3 && el > 0.8 && !A().wolves.some(q => q !== w && q.vault && !q.dead && (q.state === 'windup' || q.state === 'swing'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, big ? 0.9 : 0.75); S.audio.sfx('growl'); } }
-    else if (w.state === 'windup') { const wu = (big ? 0.9 : 0.75) * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 8, dt); U.arm.rotation.x = -Math.min(1, el / wu) * 2.4; if (el > wu - 0.25) w.parryWin = true;
-      if (el > wu) { w.state = 'swing'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
-    else if (w.state === 'swing') { if (el < 0.1) w.parryWin = true; U.arm.rotation.x = -2.4 + Math.min(1, el / 0.18) * 3.4; if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 5 * dt; w.pos.z += Math.cos(w.yaw) * 5 * dt; }
-      if (!w.hitDone && el > 0.12) { w.hitDone = true; if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
-      if (el > 0.6) { w.state = 'stalk'; w.st = w.t; U.arm.rotation.x = 0; } }
-    else if (w.state === 'stuck' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88; U.body.rotation.z = Math.sin(w.t * 26) * (w.state === 'stuck' ? 0.12 : 0.06);
-      if (w.state === 'stuck' && Math.random() < 0.5) S.fx.mote(V(w.pos.x, 1.6 * w.size, w.pos.z), '#ffffff', 0.4, 0.8);   // steam: the ward has boiled it
-      if (el > (w.state === 'stuck' ? 1.6 : 0.3)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; } }
+    else if (w.state === 'windup') {   // the sword back over its shoulder, the shield thrust out, its weight down on the back foot
+      const wu = (big ? 0.9 : 0.75) * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 8, dt); const k = B.ease.anticip(el / wu); tell = k;
+      R.rootY = -0.12 * k; R.rootZ = -0.08 * k; R.set('chest', -0.18 * k, 0.45 * k, 0).set('spine', 0, 0.2 * k, 0).set('shR', -2.6 * k - 0.25 * (1 - k), 0.2 * k, 0.45 * k + 0.18).set('elR', -0.55 - 0.5 * k, 0, 0).set('wrR', -0.75 + 0.5 * k, 0, 0)
+        .set('shL', -0.5 - 0.5 * k, 0.2, -0.15).set('elL', -1.25 + 0.5 * k, 0, 0).set('head', 0.1 * k, -0.3 * k, 0); R.addTo('thR', 0.3 * k, 0, 0); R.addTo('thL', -0.25 * k, 0, 0);
+      if (el > wu - 0.25) w.parryWin = true;
+      if (el > wu) { w.state = 'swing'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); S.fx.slash(V(w.pos.x, g.position.y, w.pos.z), w.yaw, { a0: 0.9, a1: -0.9, tilt: 1.2, r0: 0.4 * sc, r1: reach * 1.05, y: 1.2 * sc, dur: 0.2, col: '#9fe8ff' }); } }
+    else if (w.state === 'swing') {   // down and across, a step in behind it; then the long follow-through, and back to guard
+      if (el < 0.1) w.parryWin = true; const s = B.ease.snap(Math.min(1, el / 0.18)), back = B.ease.anticip(S.clamp((el - 0.3) / 0.3, 0, 1)), k = s * (1 - back);
+      R.rootY = -0.18 * k; R.rootZ = 0.25 * k; R.set('chest', 0.35 * k, -0.35 * k, 0).set('spine', 0, -0.15 * k, 0).set('shR', -2.85 + 2.65 * s + 0.0 * back, -0.25 * k, 0.63 - 0.9 * k).set('elR', -1.05 + 0.85 * s, 0, 0).set('wrR', -0.25 - 0.3 * k, 0, 0)
+        .set('shL', -0.5, 0.2, -0.15 - 0.2 * k).set('elL', -1.25, 0, 0).set('head', 0.15 * k, 0.15 * k, 0); R.addTo('thR', -0.45 * k, 0, 0); R.addTo('knR', 0.3 * k, 0, 0); R.addTo('thL', 0.25 * k, 0, 0);
+      if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 5 * dt; w.pos.z += Math.cos(w.yaw) * 5 * dt; }
+      if (!w.hitDone && el > 0.12) { w.hitDone = true; R.squash(-0.15); if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
+      if (el > 0.6) { w.state = 'stalk'; w.st = w.t; } }
+    else if (w.state === 'stuck' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88;
+      if (w.state === 'stuck') {   // boiled by the ward: the guard drops, it staggers with its arms out and the steam pouring off it
+        const sh = Math.sin(w.t * 26) * 0.1; breath = 1; R.rootY = -0.12; R.set('chest', -0.3, sh, sh).set('head', -0.45, sh * 2, 0).set('shL', -0.4, 0, -1.0).set('elL', -0.4, 0, 0).set('shR', -0.4, 0, 1.0).set('elR', -0.4, 0, 0).set('wrR', 0.2, 0, 0); R.addTo('thL', -0.2, 0, 0); tell = 0.5 + sh * 3;
+        if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 1.6 * w.size, w.pos.z), '#ffffff', 0.4, 0.8); }
+      else { const k = 1 - B.ease.anticip(el / 0.3); R.set('chest', -0.3 * k, 0, 0).set('head', -0.3 * k, 0, 0).set('shL', -0.2, 0.2, -0.5 * k).set('elL', -1.0, 0, 0); }
+      if (el > (w.state === 'stuck' ? 1.6 : 0.3)) { w.state = 'stalk'; w.st = w.t; } }
     if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
     // the tide carries it; past an edge, it is gone into the sea
     for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
@@ -363,8 +467,9 @@
         const back = S.world.resolve(w.pos.x - (w.kx || 0) * dt * 2, w.pos.z - (w.kz || 0) * dt * 2, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; if (S.tide.blocked(w.pos.x, w.pos.z)) { w.pos.x -= Math.sin(w.yaw) * sp * dt * 2; w.pos.z -= Math.cos(w.yaw) * sp * dt * 2; } } }   /* the bay: knocked into the sea, it is gone; otherwise the shore holds it */
     else if (!w.free && Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
       const back = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; }
-    if (w.tide && w.state !== 'rise') g.position.y = S.tide.height(w.pos.x, w.pos.z); g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 9 + i * Math.PI) * 0.5 : 0; });
-    U.visor.material.color.set(w.state === 'windup' ? '#ffffff' : '#9fe8ff');
+    if (w.tide && w.state !== 'rise') g.position.y = S.tide.height(w.pos.x, w.pos.z); g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw;
+    if (Math.random() < dt * 1.5) S.fx.mote(V(w.pos.x + (Math.random() - 0.5) * 0.5 * sc, g.position.y + 0.9 * sc, w.pos.z + (Math.random() - 0.5) * 0.5 * sc), '#9fe8ff', 0.15, 0.7);   // it drips
+    R.tell(tell); R.update(dt, { speed: sp, stride: 1.1, full: 2.4, look: w.state === 'stalk' || w.state === 'windup' ? V(p.pos.x, p.pos.y + 1.2, p.pos.z) : null, lookMax: 0.6, breath, heavy: 1.3, armSwing: 0.1 });
   };
 
   // ---------------------------------------------------------------- the Tidecaller: the first Lord of the Tide, two hundred years drowned in his own house
@@ -372,10 +477,7 @@
   // throws the sea at her (a ring where it will land). 3: he kneels at the throne in a shell of water no blade reaches,
   // three lights in his crown for her bow; when the last goes out, the one beside her ends it.
   function callerSpawn(x, z) {
-    const g = wardenModel(true); g.scale.setScalar(2.0); S.gfx.scene.add(g); const U = g.userData;
-    const crown = new THREE.Group(); crown.position.set(0, 2.2, 0); U.body.add(crown); const band = M(new THREE.TorusGeometry(0.3, 0.05, 6, 16), '#c8a050', { inkW: 0.3 }); band.rotation.x = Math.PI / 2; crown.add(band);
-    U.gems = [0, 1, 2].map(i => { const a = (i - 1) * 0.9, gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), S.gfx.glow('#9fe8ff')); gm.position.set(Math.sin(a) * 0.3, 0.12, Math.cos(a) * 0.3); crown.add(gm); return gm; });
-    const bub = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14), new THREE.MeshBasicMaterial({ color: '#6ab8e8', transparent: true, opacity: 0.3, depthWrite: false, fog: false })); bub.position.y = 1.1; g.add(bub); U.bubble = bub; bub.visible = false;
+    const g = callerModel(); S.gfx.scene.add(g);
     const w = { id: 'w' + A().wolves.length, kind: 'tidecaller', mod: Vt, g, pos: V(x, 0, z), yaw: Math.PI, hp: 30, maxHp: 30, state: 'rise', t: 0, st: 0, aggro: true, aimY: 3.6, size: 2, h: 4.4, vault: true, boss: true, name: 'THE TIDECALLER', stage: 1, orbs: [], gems: 3, shield: false, orbT: 2 };
     S.fx.burst(V(x, 0.3, z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 60, 5, 0.4, { up: 4, life: 1.2, grav: 4 }); S.audio.sfx('ashRise'); S.cam.shake(0.8); S.ui.boss(w); A().wolves.push(w);
     S.ui.area('THE TIDECALLER', 'Once the first Lord of the Tide'); return w;
@@ -388,44 +490,71 @@
     else { S.ui.tip('Nothing cuts through his shell of sea. Three lights in his crown: the bow.', 6000); }
   }
   function callerUpdate(w, dt) {
-    const p = A().player, g = w.g, U = g.userData, X = fx(Vt.floor); w.t += dt; const el = w.t - w.st; w.parryWin = false;
+    const p = A().player, g = w.g, U = g.userData, R = U.R, B = S.brig, X = fx(Vt.floor); w.t += dt; const el = w.t - w.st; w.parryWin = false;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), reach = 3.4;
     const minions = Vt.foes.filter(q => q !== w && !q.dead);
     w.shield = w.state === 'kneel' || (w.stage === 1 && minions.length > 0) || w.state === 'call';
-    U.bubble.visible = w.shield && !w.dead; U.bubble.material.opacity = 0.22 + 0.08 * Math.sin(w.t * 4);
+    U.bubble.visible = w.shield && !w.dead; U.bubble.material.opacity = 0.22 + 0.08 * Math.sin(w.t * 4); U.bubble.scale.setScalar(1 + Math.sin(w.t * 2.3) * 0.03);
     U.gems.forEach((gm, i) => { gm.visible = i < w.gems; gm.material.color.set(w.stage === 3 ? '#ffffff' : '#9fe8ff'); });
     // the sea he throws
     for (const o of w.orbs) { o.t += dt; const k = Math.min(1, o.t / o.dur); o.m.position.set(S.lerp(o.x0, o.x, k), S.lerp(o.y0, 0.4, k) + Math.sin(k * Math.PI) * 5, S.lerp(o.z0, o.z, k)); o.ring.scale.setScalar(0.3 + k * 0.7); o.ring.material.opacity = 0.3 + k * 0.5;
-      if (k >= 1 && !o.done) { o.done = true; S.fx.burst(V(o.x, 0.4, o.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 30, 4, 0.3, { up: 3, life: 0.7, grav: 6 }); S.audio.sfx('thud'); S.gfx.scene.remove(o.m); S.gfx.scene.remove(o.ring);
+      if (k >= 1 && !o.done) { o.done = true; S.fx.burst(V(o.x, 0.4, o.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 30, 4, 0.3, { up: 3, life: 0.7, grav: 6 }); S.fx.shockwave && S.fx.shockwave(V(o.x, 0.05, o.z), '#9fe8ff', 2.0, 0.4); S.audio.sfx('thud'); S.gfx.scene.remove(o.m); S.gfx.scene.remove(o.ring);
         const pd = Math.hypot(p.pos.x - o.x, p.pos.z - o.z); if (pd < 1.8 && p.inv <= 0 && p.state !== 'roll') A().hurtPlayer((p.pos.x - o.x) / (pd || 1), (p.pos.z - o.z) / (pd || 1)); } }
     w.orbs = w.orbs.filter(o => !o.done);
-    if (w.state === 'dead') { const k = Math.min(1, el / 1.6); g.scale.setScalar(2.0 * (1 - k * 0.85)); g.position.y = -k * 1.2; if (Math.random() < 0.8) S.fx.mote(V(w.pos.x, 1 + Math.random() * 3, w.pos.z), '#9fe8ff', 0.4, 0.8); if (el > 1.6 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
-    if (w.state === 'end') { U.body.rotation.x = S.damp(U.body.rotation.x, 0.5, 3, dt); return; }
+    let tell = 0, breath = 0.5, look = V(p.pos.x, p.pos.y + 1.4, p.pos.z), busy = false; R.begin();
+    const low = w.state === 'kneel' || w.state === 'end' || w.state === 'dead' ? 1 : 0; for (const d of R.robe) d.back = S.damp(d.back, 0.06 + 0.95 * low, 5, dt);   // kneeling, the robe pools round him
+    const kneel = k => { R.rootY = -0.45 * k; R.set('thL', -1.25 * k, 0, 0).set('knL', 1.45 * k, 0, 0).set('anL', -0.2 * k, 0, 0).set('thR', 0.15 * k, 0, 0).set('knR', 1.55 * k, 0, 0).set('anR', 1.2 * k, 0, 0); };
+    if (w.state === 'dead') {   // down on his knees, the trident gone from his hand, bowed over, and the sea runs out of him
+      const k = B.ease.anticip(Math.min(1, el / 0.6)); kneel(k); R.set('chest', 0.7 * k, 0, 0).set('head', 0.5 * k, 0, 0).set('shL', -0.55 * k, 0, -0.3).set('shR', -0.55 * k, 0, 0.3).set('elL', -0.7 * k, 0, 0).set('elR', -0.7 * k, 0, 0).set('wrR', 0, 0, 0); U.trident.visible = el < 0.3;
+      const k2 = Math.min(1, el / 1.6); g.scale.setScalar(2.0 * (1 - k2 * 0.85)); g.position.y = -k2 * 1.2; R.tell(0); R.update(dt, { breath: 0 }); if (Math.random() < 0.8) S.fx.mote(V(w.pos.x, 1 + Math.random() * 3, w.pos.z), '#9fe8ff', 0.4, 0.8); if (el > 1.6 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return; }
+    if (w.state === 'end') {   // the last light out: he sags on his knees, the trident across them, and lifts his face once
+      const k = B.ease.anticip(Math.min(1, el / 1.2)); kneel(1); R.set('chest', 0.45 + 0.1 * k, 0, 0).set('head', 0.55 - 0.7 * B.ease.anticip(S.clamp((el - 1.4) / 1.2, 0, 1)), 0, 0).set('shR', -0.5, 0, 0.2).set('elR', -1.2, 0, 0).set('wrR', 0.2, 0, 1.4).set('shL', -0.4, 0, -0.2).set('elL', -1.2, 0, 0);
+      R.tell(0); R.update(dt, { breath: 0.3 }); return; }
     let sp = 0;
     if ((w.stage >= 2) && w.state !== 'call' && w.state !== 'rise') { w.orbT -= dt; if (w.orbT <= 0) { w.orbT = w.stage === 3 ? 2.2 : 3.0; throwOrb(w, p); } }
-    if (w.state === 'rise') { g.position.y = -4 + Math.min(1, el / 1.4) * 4; if (el > 1.4) { g.position.y = 0; w.state = 'call'; w.st = w.t; } }
-    else if (w.state === 'call') { w.yaw = S.dampAng(w.yaw, face, 3, dt); U.arm.rotation.x = -2.8; U.body.rotation.x = -0.2; if (!w.called) { w.called = w.stage; callerSummon(w); S.audio.sfx('howl'); }
-      if (el > 1.4) { U.arm.rotation.x = 0; U.body.rotation.x = 0; w.state = w.stage === 3 ? 'kneel' : 'stalk'; w.st = w.t; } }
-    else if (w.state === 'kneel') { const tx = X, tz = 29; w.pos.x = S.damp(w.pos.x, tx, 2, dt); w.pos.z = S.damp(w.pos.z, tz, 2, dt); w.yaw = S.dampAng(w.yaw, face, 2, dt); U.body.rotation.x = S.damp(U.body.rotation.x, 0.35, 3, dt); U.legs.forEach(l => { l.rotation.x = -0.9; }); }
+    if (w.state === 'rise') {   // up out of the sea floor: bowed, arms hanging, then the head lifting and the arms opening
+      const k = Math.min(1, el / 1.4); g.position.y = -4 + k * 4; const o = B.ease.anticip(S.clamp((el - 0.8) / 0.6, 0, 1)); R.set('chest', 0.6 * (1 - o), 0, 0).set('head', 0.6 - 1.0 * o, 0, 0).set('shL', -0.3 * o, 0, -0.2 - 0.9 * o).set('shR', -0.3 * o, 0, 0.2 + 0.4 * o).set('elL', -0.3, 0, 0);
+      if (el > 1.4) { g.position.y = 0; w.state = 'call'; w.st = w.t; } }
+    else if (w.state === 'call') {   // both arms up, the trident high, his head back: the sea answers
+      w.yaw = S.dampAng(w.yaw, face, 3, dt); const k = B.ease.over(Math.min(1, el / 0.5)), dn = B.ease.anticip(S.clamp((el - 1.1) / 0.3, 0, 1)), u = k * (1 - dn); busy = true; tell = u * (0.6 + Math.sin(w.t * 20) * 0.3); breath = 1; look = null;
+      R.rootY = 0.05 * u; R.set('chest', -0.3 * u, 0, 0).set('head', -0.5 * u, 0, 0).set('shR', -2.9 * u - 0.3 * (1 - u), 0, 0.3 * u).set('elR', -1.0 + 0.85 * u, 0, 0).set('wrR', 0.95 - 0.8 * u, 0, 0).set('shL', -2.7 * u, 0, -0.5 * u).set('elL', -0.4 + 0.2 * u, 0, 0);
+      if (!w.called) { w.called = w.stage; callerSummon(w); S.audio.sfx('howl'); }
+      if (el > 1.4) { w.state = w.stage === 3 ? 'kneel' : 'stalk'; w.st = w.t; } }
+    else if (w.state === 'kneel') {   // he kneels at the throne in his shell of sea, the trident planted, head bowed: the crown is all that shows
+      const tx = X, tz = 29; w.pos.x = S.damp(w.pos.x, tx, 2, dt); w.pos.z = S.damp(w.pos.z, tz, 2, dt); w.yaw = S.dampAng(w.yaw, face, 2, dt); const k = B.ease.anticip(Math.min(1, el / 0.8)); kneel(k);
+      R.set('chest', 0.35 * k, 0, 0).set('head', 0.25 * k, 0, 0).set('shR', -0.7 * k - 0.3 * (1 - k), 0, 0.15).set('elR', -1.0 + 0.2 * k, 0, 0).set('wrR', 0.95, 0, 0).set('shL', -0.5 * k, 0, -0.1).set('elL', -1.3 * k, 0, 0); breath = 0.8; look = V(p.pos.x, p.pos.y + 4, p.pos.z); }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 3, dt); if (!w.shield && d > reach - 0.4) sp = 2.2; if (w.shield && d < 6) sp = -1.2;
       if (!w.shield && d < reach + 0.3 && el > 1.0) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, 1.0); S.audio.sfx('growl'); } }
-    else if (w.state === 'windup') { const wu = 1.0 * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 6, dt); U.arm.rotation.x = -Math.min(1, el / wu) * 2.6; if (el > wu - 0.25) w.parryWin = true;
+    else if (w.state === 'windup') {   // the trident up in both hands, high over his head, his whole height stretched behind it
+      const wu = 1.0 * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 6, dt); const k = B.ease.anticip(el / wu); tell = k; busy = true;
+      R.rootY = 0.06 * k; R.set('chest', -0.32 * k + 0.1 * (1 - k), 0, 0).set('head', -0.15 * k, 0, 0).set('shR', -0.3 - 2.55 * k, 0, 0.12).set('elR', -1.0 + 0.4 * k, 0, 0).set('wrR', 0.95 + 0.6 * k, 0, 0).set('shL', -2.75 * k, 0, 0.1 * k).set('elL', -0.4 - 0.4 * k, 0, 0); R.addTo('thL', -0.2 * k, 0, 0); R.addTo('thR', 0.2 * k, 0, 0);
+      if (el > wu - 0.25) w.parryWin = true;
       if (el > wu) { w.state = 'swing'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
-    else if (w.state === 'swing') { if (el < 0.1) w.parryWin = true; U.arm.rotation.x = -2.6 + Math.min(1, el / 0.2) * 3.6;
-      if (!w.hitDone && el > 0.14) { w.hitDone = true; S.cam.shake(0.4); if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.2 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
-      if (el > 0.8) { w.state = 'stalk'; w.st = w.t; U.arm.rotation.x = 0; } }
-    else if (w.state === 'stuck' || w.state === 'hurt') { U.body.rotation.z = Math.sin(w.t * 24) * 0.08; w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.85; w.kz = (w.kz || 0) * 0.85;
-      if (w.state === 'stuck' && Math.random() < 0.5) S.fx.mote(V(w.pos.x, 3.4, w.pos.z), '#ffffff', 0.5, 0.8); if (el > (w.state === 'stuck' ? 1.8 : 0.35)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; } }
+    else if (w.state === 'swing') {   // brought down like a hammer; the sea bursts out of the floor where it lands
+      if (el < 0.1) w.parryWin = true; const s = B.ease.snap(Math.min(1, el / 0.2)), back = B.ease.anticip(S.clamp((el - 0.4) / 0.4, 0, 1)), k = s * (1 - back); busy = true;
+      R.rootY = -0.28 * k; R.rootZ = 0.3 * k; R.set('chest', -0.32 + 0.95 * s - 0.6 * back, 0, 0).set('head', 0.2 * k, 0, 0).set('shR', -2.85 + 2.0 * s + 0.0 * back, 0, 0.12).set('elR', -0.6 + 0.3 * s, 0, 0).set('wrR', 1.55 - 0.5 * s, 0, 0).set('shL', -2.75 + 1.9 * s, 0, 0.1).set('elL', -0.8, 0, 0); R.addTo('thL', -0.5 * k, 0, 0); R.addTo('knL', 0.3 * k, 0, 0); R.addTo('thR', 0.3 * k, 0, 0);
+      if (!w.hitDone && el > 0.14) { w.hitDone = true; S.cam.shake(0.4); R.squash(-0.2); const hx = w.pos.x + Math.sin(w.yaw) * 2.6, hz = w.pos.z + Math.cos(w.yaw) * 2.6; S.fx.burst(V(hx, 0.3, hz), ['#4ab8d8', '#9fe8ff', '#ffffff'], 26, 4, 0.3, { up: 4, life: 0.7, grav: 7 }); S.fx.shockwave && S.fx.shockwave(V(hx, 0.05, hz), '#9fe8ff', 2.4, 0.45);
+        if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.2 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
+      if (el > 0.8) { w.state = 'stalk'; w.st = w.t; } }
+    else if (w.state === 'stuck' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.85; w.kz = (w.kz || 0) * 0.85;
+      if (w.state === 'stuck') { const sh = Math.sin(w.t * 24) * 0.08; breath = 1; tell = 0.4; R.rootY = -0.15; R.set('chest', -0.35, sh, sh).set('head', -0.5, sh * 2, 0).set('shL', -0.6, 0, -1.1).set('elL', -0.5, 0, 0).set('shR', -0.5, 0, 0.6).set('elR', -0.6, 0, 0); R.addTo('thR', -0.25, 0, 0);
+        if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 3.4, w.pos.z), '#ffffff', 0.5, 0.8); }
+      else { const k = 1 - B.ease.anticip(el / 0.35); R.set('chest', -0.3 * k, 0, 0).set('head', -0.3 * k, 0, 0); }
+      if (el > (w.state === 'stuck' ? 1.8 : 0.35)) { w.state = 'stalk'; w.st = w.t; } }
+    // the sea in his left hand: gathered, wound back, thrown
+    if (w.throwT > 0) { w.throwT -= dt; const k = 1 - w.throwT / 0.7; if (!busy) { const up = B.ease.anticip(S.clamp(k / 0.55, 0, 1)), out = B.ease.snap(S.clamp((k - 0.55) / 0.2, 0, 1)), dn = S.clamp((k - 0.8) / 0.2, 0, 1);
+        R.set('shL', -1.2 * up - 1.6 * out * (1 - dn), 0, -0.9 * up + 0.7 * out).set('elL', -1.4 * up + 1.2 * out, 0, 0).set('chest', R.J.chest.tgt.x, 0.35 * up - 0.6 * out * (1 - dn), 0); }
+      U.orb.scale.setScalar(Math.max(0.01, k < 0.75 ? k * 1.8 : 0)); } else U.orb.scale.setScalar(0.01);
     if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
     if (Vt.blocked(w.pos.x, w.pos.z)) { const back = S.world.resolve(w.pos.x, w.pos.z, 0.9); w.pos.x = S.clamp(back[0], X - 11.5, X + 11.5); w.pos.z = S.clamp(back[1], 10, 32); }
-    g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw; if (w.state !== 'kneel') U.legs.forEach((l, i) => { l.rotation.x = sp ? Math.sin(w.t * 6 + i * Math.PI) * 0.5 : 0; });
-    U.visor.material.color.set(w.state === 'windup' ? '#ffffff' : '#9fe8ff');
+    g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw;
+    R.tell(tell); R.update(dt, { speed: Math.abs(sp), stride: 1.2, full: 2.6, look, lookMax: 0.6, breath, heavy: 1.5, armSwing: 0.2 });
   }
   function throwOrb(w, p) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), S.gfx.glow('#6ab8e8', 0.85)); S.gfx.scene.add(m);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.8, 28), new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, fog: false })); ring.rotation.x = -Math.PI / 2;
     const x = p.pos.x + (p.vx || 0) * 0.4, z = p.pos.z + (p.vz || 0) * 0.4; ring.position.set(x, 0.05, z); S.gfx.scene.add(ring);
-    w.orbs.push({ m, ring, x, z, x0: w.pos.x, y0: 4, z0: w.pos.z, t: 0, dur: 1.3 }); S.audio.sfx('swing');
+    w.orbs.push({ m, ring, x, z, x0: w.pos.x, y0: 4, z0: w.pos.z, t: 0, dur: 1.3 }); S.audio.sfx('swing'); w.throwT = 0.7;
   }
   function callerHurt(w, dmg, nx, nz, o) {
     if (w.dead || w.state === 'rise' || w.state === 'end') return false;
@@ -436,6 +565,7 @@
       S.audio.sfx('clang'); S.fx.burst(V(w.pos.x - nx * 1.2, 1.6, w.pos.z - nz * 1.2), ['#9fe8ff', '#ffffff'], 10, 3, 0.15, { life: 0.3 }); return false; }
     if (w.shield) { S.audio.sfx('clang'); S.fx.burst(V(w.pos.x - nx * 1.3, 1.6, w.pos.z - nz * 1.3), ['#9fe8ff', '#ffffff'], 10, 3, 0.15, { life: 0.3 }); return false; }
     if (o.ward) { w.state = 'stuck'; w.st = w.t; dmg = Math.max(dmg, 2); }
+    w.g.userData.R.flinch(nx, nz, 0.6);
     w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, 2.4, w.pos.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 14, 3, 0.25, { life: 0.4 }); S.ui.boss(w);
     if (w.stage === 1 && w.hp <= 20) { w.hp = 20; w.stage = 2; w.state = 'call'; w.st = w.t; w.called = 0; S.fx.unwarn(w); S.ui.boss(w); return true; }
     if (w.stage === 2 && w.hp <= 10) { w.hp = 10; w.stage = 3; w.state = 'call'; w.st = w.t; w.called = 0; S.fx.unwarn(w); S.ui.boss(w); return true; }
@@ -451,6 +581,7 @@
       S.audio.sfx('clang'); S.fx.burst(V(w.pos.x + Math.sin(w.yaw) * 0.6, 1.2 * w.size, w.pos.z + Math.cos(w.yaw) * 0.6), ['#9fe8ff', '#ffffff'], 10, 3, 0.15, { life: 0.3 });
       if (!Vt.toldShield) { Vt.toldShield = 1; S.ui.tip('Its shield takes cuts from the front. Get round it, or {paint} a ward in its way to boil it.', 5500); } return false; }
     if (o.ward) { w.state = 'stuck'; w.st = w.t; dmg = Math.max(dmg, 2); }
+    if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, 0.8);
     w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, 1.1 * w.size, w.pos.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
     if (w.boss) S.ui.boss(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('crumble'); if (S.cam.lock === w) S.cam.lock = null; if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 0.8); S.cam.shake(1); } return true; }

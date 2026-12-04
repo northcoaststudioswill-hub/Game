@@ -189,30 +189,48 @@
     const sh = S.gfx.blob(0.35); sh.position.y = 0.02; g.add(sh);
     g.userData = { body, core, halo, eyes, flakes, shadow: sh }; return g;
   }
+  // ---- a brute of the ash: a hunched thing of fused rubble, all shoulders and fists, with the fire showing through its
+  // seams. A short neck sunk between the shoulders, long arms, short thick legs. A brute carries a burnt door for a
+  // shield; the Warden wears a crown of black spines and a gold cape gone to rags, with a sun on it.
   function bruteModel(o) {
-    o = o || {}; const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const rock = o.col || '#3e3844';
-    const torso = M(new THREE.IcosahedronGeometry(0.75, 1), rock); torso.position.y = 1.15; torso.scale.set(1, 0.92, 0.82); body.add(torso);
-    const head = new THREE.Group(); head.position.set(0, 1.92, 0.22); body.add(head);
-    head.add(M(new THREE.IcosahedronGeometry(0.32, 0), rock));
-    const eyes = []; for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), S.gfx.glow(o.eye || '#ff7a2a')); e.position.set(sd * 0.13, 0.03, 0.27); head.add(e); eyes.push(e); const s = S.gfx.glowSprite(o.eye || '#ff7a2a', 0.4, 0.7); e.add(s); }
-    const cracks = []; for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.04), S.gfx.glow('#ff6a20')); const a = -1.2 + i * 0.5; c.position.set(Math.sin(a) * 0.62, 1.05 + (i % 3) * 0.18, Math.cos(a) * 0.5); c.rotation.set(0.2, a, 0.4 - (i % 2) * 0.8); body.add(c); cracks.push(c); }
-    const arm = sd => { const j = new THREE.Group(); j.position.set(sd * 0.78, 1.5, 0.05); body.add(j);
-      const up = M(new THREE.IcosahedronGeometry(0.3, 0), rock); up.position.y = -0.3; j.add(up); const fist = M(new THREE.IcosahedronGeometry(0.34, 0), rock); fist.position.y = -0.85; j.add(fist); return j; };
-    const armL = arm(1), armR = arm(-1);
-    const legs = []; for (const sd of [-1, 1]) { const j = new THREE.Group(); j.position.set(sd * 0.36, 0.6, 0); body.add(j); const l = M(new THREE.CylinderGeometry(0.24, 0.3, 0.62, 8), rock); l.position.y = -0.3; j.add(l); legs.push(j); }
+    o = o || {}; const B = S.brig, rock = o.col || '#3e3844', rockD = '#2a2430', mo = { inkW: 1.0 };
+    const R = B.humanoid({ h: 0.64, thigh: 0.33, shin: 0.31, foot: 0.4, spine: 0.32, chest: 0.72, neck: 0.06, neckZ: 0.22, shoulder: 0.7, upper: 0.6, fore: 0.58, hipW: 0.3, r: 0.17, col: rock, colD: rockD, mo, sides: 5 });
+    const J = R.J, g = R.g, lump = (r, col, det) => M(new THREE.IcosahedronGeometry(r, det || 0), col || rock, mo);
+    // the chest: one great slab hunched forward, the belly under it, and the fire inside showing through the seams
+    const ch = lump(0.74, rock, 1); ch.position.set(0, 0.34, 0.06); ch.scale.set(1.08, 0.85, 0.8); J.chest.g.add(ch); R.chestMesh = ch; R.chestS = ch.scale.clone();
+    const bl = lump(0.48); bl.position.set(0, 0.12, 0.02); bl.scale.set(1.1, 0.9, 0.9); J.spine.g.add(bl);
+    const hp = lump(0.42); hp.scale.set(1.3, 0.7, 0.9); J.hips.g.add(hp);
+    const fire = S.gfx.glowSprite('#ff7a2a', 1.6, 0.35); fire.position.set(0, 0.3, 0.3); J.chest.g.add(fire); R.glow(fire, { scale: 0.4, pulse: 0.5 });
+    const cracks = []; for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.04), S.gfx.glow('#ff6a20')); const a = -1.2 + i * 0.5; c.position.set(Math.sin(a) * 0.66, 0.2 + (i % 3) * 0.17, Math.cos(a) * 0.5 + 0.06); c.rotation.set(0.2, a, 0.4 - (i % 2) * 0.8); J.chest.g.add(c); cracks.push(c); R.glow(c, { hot: '#ffe8a0', pulse: 0.3 }); }
+    // a ridge of broken stone down its back
+    for (let i = 0; i < 5; i++) { const r = lump(0.16 - i * 0.015, rockD); r.position.set((i % 2 - 0.5) * 0.12, 0.62 - i * 0.16, -0.5 + i * 0.02); r.scale.set(1, 1.5, 0.8); r.rotation.x = -0.6; J.chest.g.add(r); }
+    // the head, sunk between the shoulders: a heavy brow, a jaw of rubble, two eyes of fire
+    const head = J.head.g; { const sk = lump(0.3); sk.position.set(0, 0.06, 0.04); sk.scale.set(1.05, 0.85, 1); head.add(sk); const br = lump(0.2, rockD); br.position.set(0, 0.16, 0.18); br.scale.set(1.6, 0.5, 0.8); head.add(br); const jw = lump(0.2, rockD); jw.position.set(0, -0.13, 0.12); jw.scale.set(1.3, 0.6, 1.0); head.add(jw); }
+    const eyes = []; for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), S.gfx.glow(o.eye || '#ff7a2a')); e.position.set(sd * 0.12, 0.07, 0.27); head.add(e); eyes.push(e); const s = S.gfx.glowSprite(o.eye || '#ff7a2a', 0.4, 0.7); e.add(s); R.glow(s, { scale: 1.2 }); }
+    // boulders for shoulders, rock round the arms, and fists like millstones
+    for (const sd of [-1, 1]) { const n = sd < 0 ? 'L' : 'R';
+      const sh = lump(0.34, rock, 0); sh.position.set(sd * 0.06, 0.04, 0); sh.scale.set(1.1, 0.9, 1); J['sh' + n].g.add(sh);
+      const up = lump(0.24); up.position.y = -0.3; up.scale.set(1, 1.3, 1); J['sh' + n].g.add(up);
+      const fa = lump(0.22); fa.position.y = -0.3; fa.scale.set(1, 1.4, 1); J['el' + n].g.add(fa);
+      const fist = lump(0.33, rock, 0); fist.position.y = -0.16; J['wr' + n].g.add(fist);
+      for (let k = 0; k < 3; k++) { const kn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), S.gfx.glow('#ff6a20')); kn.position.set((k - 1) * 0.13, -0.38, 0.16); J['wr' + n].g.add(kn); }
+      const th = lump(0.25); th.position.y = -0.14; th.scale.set(1, 1.2, 1); J['th' + n].g.add(th); }
+    // the brute's burnt door
     let shield = null;
-    if (o.shield) { shield = new THREE.Group(); shield.position.set(0.1, -0.6, 0.42); armL.add(shield);
-      const door = M(new THREE.BoxGeometry(1.05, 1.45, 0.12), '#2a1c16'); shield.add(door);
-      for (const y of [-0.45, 0.45]) { const band = M(new THREE.BoxGeometry(1.1, 0.1, 0.15), '#5a5262', { ink: false }); band.position.y = y; shield.add(band); }
-      const scorch = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), S.gfx.glow('#ff5a1a', 0.45)); scorch.position.set(0.15, 0.1, 0.07); shield.add(scorch); }
+    if (o.shield) { shield = new THREE.Group(); shield.position.set(0.08, -0.62, 0.02); J.elL.g.add(shield);
+      const door = M(new THREE.BoxGeometry(1.05, 0.12, 1.45), '#2a1c16'); shield.add(door);
+      for (const z of [-0.45, 0.45]) { const band = M(new THREE.BoxGeometry(1.1, 0.15, 0.1), '#5a5262', { ink: false }); band.position.z = z; shield.add(band); }
+      const scorch = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), S.gfx.glow('#ff5a1a', 0.45)); scorch.rotation.x = Math.PI / 2; scorch.position.set(0.15, -0.07, 0.1); shield.add(scorch); }
+    // the Warden: a crown of black spines and a gold cape in rags, with its sun
     let cape = null;
-    if (o.cape) { const cg = new THREE.PlaneGeometry(1.6, 2.2, 8, 8), cp = cg.attributes.position;
-      for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), k = (1.1 - y) / 2.2; cp.setX(i, x * (0.45 + 0.55 * k)); cp.setZ(i, -k * k * 0.5); if (y < -1.0) cp.setY(i, y + (Math.sin(x * 23) * 0.5 + 0.5) * 0.35); }   /* narrow at the shoulders, torn at the hem */
-      cg.computeVertexNormals(); cape = new THREE.Mesh(cg, S.gfx.swayMat('#a8782a', { side: THREE.DoubleSide, amp: 0.25 })); cape.position.set(0, 1.25, -0.62); cape.rotation.x = 0.1; body.add(cape);
-      const sun = new THREE.Mesh(new THREE.CircleGeometry(0.26, 12), S.gfx.glow('#ffd890', 0.55)); sun.position.set(0, 0.1, -0.12); sun.rotation.y = Math.PI; cape.add(sun);
-      for (let i = 0; i < 5; i++) { const sp = M(new THREE.ConeGeometry(0.07, 0.45, 5), '#241c22'); const a = -0.9 + i * 0.45; sp.position.set(Math.sin(a) * 0.24, 0.3, Math.cos(a) * 0.12 - 0.05); sp.rotation.z = -a * 0.5; head.add(sp); } }
+    if (o.cape) { cape = []; for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.2, links = B.chain(J.chest.g, 3, 0.42, k => { const c = M(new THREE.BoxGeometry(0.2, 0.44, 0.03), k === 2 && i % 2 ? '#8a6020' : '#a8782a', { inkW: 0.5 }); c.position.y = -0.22; if (i === 2 && k === 0) { const sun = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), S.gfx.glow('#ffd890', 0.55)); sun.position.set(0.1, -0.05, -0.02); sun.rotation.y = Math.PI; c.add(sun); } return c; }, x, 0.66, -0.52);
+        cape.push(R.dangle(J.chest.g, links, { gain: 0.035, k: 26, c: 4, max: 0.9, lag: 0.85, sway: 0.04, back: 0.18 })); }
+      for (let i = 0; i < 5; i++) { const sp = M(new THREE.ConeGeometry(0.07, 0.5, 5), '#241c22'); const a = -0.9 + i * 0.45; sp.position.set(Math.sin(a) * 0.24, 0.3, Math.cos(a) * 0.12 - 0.05); sp.rotation.z = -a * 0.5; head.add(sp); } }
     const sh = S.gfx.blob(1.0); sh.position.y = 0.02; g.add(sh);
-    g.userData = { body, head, eyes, cracks, armL, armR, legs, shield, cape }; return g;
+    R.rest('chest', 0.22, 0, 0).rest('head', -0.2, 0, 0).rest('shL', -0.1, 0, -0.25).rest('shR', -0.1, 0, 0.25).rest('elL', -0.35, 0, 0).rest('elR', -0.35, 0, 0);
+    R.stiff('shL', 60, 10).stiff('shR', 60, 10).stiff('elL', 60, 10).stiff('elR', 60, 10);
+    R.begin(); R.update(0.016, {});
+    g.userData = { body: R.body, head, eyes, cracks, armL: J.shL.g, armR: J.shR.g, legs: [J.thL.g, J.thR.g], shield, cape, R, shellAt: J.chest.g }; return g;
   }
   // a foe out of the ash: it rises out of the ground where it stood
   Ash.spawn = function (kind, lx, z, o) {
@@ -231,8 +249,8 @@
   Ash.updateFoe = function (w, dt) {
     const p = A().player, g = w.g, U = g.userData; w.t += dt;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), el = w.t - w.st;
-    if (w.state === 'dead') {   // it falls back into ash
-      const k = S.clamp(el / 0.9, 0, 1); g.scale.setScalar((w.kind === 'wisp' ? 1 : w.size / 1.25) * (1 - k * 0.85)); g.position.y = w.pos.y - k * (w.kind === 'wisp' ? 1 : 0.6);
+    if (w.state === 'dead') {   // it falls back into ash: forward onto its fists, and then it is a heap
+      const k = S.clamp(el / 0.9, 0, 1); if (U.R) { const R = U.R, q = S.brig.ease.anticip(el / 0.5); R.begin(); R.rootY = -0.45 * q; R.rootZ = 0.3 * q; R.set('chest', 0.22 + 0.7 * q, 0, 0.15 * q).set('head', 0.4 * q, 0, 0).set('shL', -0.9 * q, 0, -0.3).set('shR', -0.9 * q, 0, 0.3).set('elL', -0.2, 0, 0).set('elR', -0.2, 0, 0); R.tell(0); R.update(dt, { breath: 0 }); } g.scale.setScalar((w.kind === 'wisp' ? 1 : w.size / 1.25) * (1 - k * 0.85)); g.position.y = w.pos.y - k * (w.kind === 'wisp' ? 1 : 0.6);
       if (el > 0.9 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return;
     }
     let sp = 0;
@@ -283,22 +301,31 @@
     else if (w.zone === 'b') { w.pos.z = S.clamp(w.pos.z, 10.5, 33.8); }
     // the body: a heavy walk, the fists up over its head, down with the whole weight
     { const before = Math.sin(w.ph); w.ph += dt * sp * 1.8; if (sp && Math.sign(before) !== Math.sign(Math.sin(w.ph)) && d < 16) S.audio.sfx('stomp'); }
-    const sn = Math.sin(w.ph), rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.8, 0, 1)) : 1;
-    U.legs.forEach((l, i) => { l.rotation.x = (i ? sn : -sn) * Math.min(0.5, sp * 0.2); });
-    let armX = Math.sin(w.ph) * 0.25 * Math.min(1, sp), lean = 0, bodyY = Math.abs(Math.cos(w.ph)) * 0.06 * Math.min(1, sp);
-    if (w.state === 'raise') { const k = S.smooth(S.clamp(el / 0.5, 0, 1)); armX = -2.6 * k; lean = -0.2 * k; bodyY += 0.1 * k; }
-    else if (w.state === 'slam') { const k = S.smooth(S.clamp(el / 0.12, 0, 1)); armX = -2.6 + k * 3.4; lean = 0.35 * k; bodyY -= 0.18 * k; }
-    else if (w.state === 'stuck') { armX = 0.8; lean = 0.42 - Math.min(0.2, el * 0.1); bodyY = -0.22 + Math.sin(w.t * 9) * 0.02; }
-    else if (w.state === 'roar' || w.state === 'call') { armX = -1.4; lean = -0.3; }
-    else if (w.state === 'crouch') { armX = 0.6; lean = 0.45; bodyY = -0.25; }
-    else if (w.state === 'charge') { armX = 1.0; lean = 0.55; }
-    else if (w.state === 'sleep') { armX = 0.4; lean = 0.5; bodyY = -0.35; }
-    U.armR.rotation.x = S.damp(U.armR.rotation.x, armX, 14, dt); U.armL.rotation.x = S.damp(U.armL.rotation.x, w.kind === 'brute' && w.state === 'walk' ? -0.5 : armX, 14, dt);   // the shield arm stays up while it walks
-    U.body.rotation.x = S.damp(U.body.rotation.x, lean, 10, dt); U.body.position.y = S.damp(U.body.position.y, bodyY, 12, dt);
-    { const hk = w.state === 'hurt' ? Math.max(0, 1 - el / 0.3) : 0; U.body.rotation.z = Math.sin(el * 30) * 0.12 * hk; }
+    const rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.8, 0, 1)) : 1, R = U.R, B = S.brig, brute = w.kind === 'brute'; let tell = 0, breath = 0.4, speed = sp, look = V(p.pos.x, p.pos.y + 1.2, p.pos.z); R.begin();
+    const guard = () => { if (brute) R.set('shL', -0.6, 0.15, -0.1).set('elL', -0.95, 0, 0); };   // the door up before it
+    if (w.state === 'rise') { const k = 1 - rise; R.set('chest', 0.22 + 0.5 * k, 0, 0).set('shL', -1.6 * k, 0, -0.3).set('shR', -1.9 * k, 0, 0.3).set('elL', -0.6 * k, 0, 0).set('elR', -0.4 * k, 0, 0); }   // clawing up out of the ash
+    else if (w.state === 'sleep') { R.rootY = -0.3; R.set('chest', 0.6, 0, 0).set('head', 0.35, 0, 0).set('shL', 0.15, 0, -0.1).set('shR', 0.15, 0, 0.1).set('elL', -0.2, 0, 0).set('elR', -0.2, 0, 0); breath = 1; look = null; }   // slumped on its heap, breathing
+    else if (w.state === 'roar' || w.state === 'call') {   // up to its full height, head back; then it beats its chest
+      const k = B.ease.over(Math.min(1, el / 0.4)), beat = w.state === 'roar' && el > 0.55, bt = Math.sin(el * 14); tell = 0.5 + Math.sin(el * 25) * 0.3; breath = 1; look = null;
+      R.rootY = 0.05 * k; R.set('chest', -0.3 * k, 0, 0).set('head', -0.55 * k, 0, 0);
+      if (beat) { R.set('shL', -1.3 - 0.35 * Math.max(0, bt), 0.6, -0.15).set('elL', -1.9, 0, 0).set('shR', -1.3 - 0.35 * Math.max(0, -bt), -0.6, 0.15).set('elR', -1.9, 0, 0); if (Math.abs(bt) > 0.97 && Math.random() < 0.5) S.cam.shake(0.15); }
+      else R.set('shL', -2.3 * k, 0, -0.9 * k).set('elL', -0.4, 0, 0).set('shR', -2.3 * k, 0, 0.9 * k).set('elR', -0.4, 0, 0); }
+    else if (w.state === 'raise') {   // both fists up over its head, up on its toes, the fire in it showing
+      const k = B.ease.anticip(el / ((boss ? 0.8 : 0.75) * S.diff().windup * 0.7)); tell = k; R.rootY = 0.08 * k; R.set('chest', 0.22 - 0.55 * k, 0, 0).set('head', -0.2 - 0.25 * k, 0, 0).set('shL', -2.85 * k, 0, -0.2 * k).set('shR', -2.85 * k, 0, 0.2 * k).set('elL', -0.35 - 0.5 * k, 0, 0).set('elR', -0.35 - 0.5 * k, 0, 0); }
+    else if (w.state === 'slam') {   // down with the whole weight: the fists into the ground, the body after them
+      const s = B.ease.snap(Math.min(1, el / 0.12)); R.rootY = -0.15 * s; R.rootZ = 0.15 * s; R.set('chest', -0.33 + 1.15 * s, 0, 0).set('head', -0.45 + 0.6 * s, 0, 0).set('shL', -2.85 + 2.35 * s, 0, -0.2).set('shR', -2.85 + 2.35 * s, 0, 0.2).set('elL', -0.85 + 0.6 * s, 0, 0).set('elR', -0.85 + 0.6 * s, 0, 0);
+      if (el < dt * 1.5) R.squash(-0.3); }
+    else if (w.state === 'stuck') {   // its fists caught in the ground: hauling, its back open
+      const pull = Math.max(0, Math.sin(w.t * 5)) * 0.15; R.rootY = -0.3 + pull * 0.4; R.rootZ = 0.25; R.set('chest', 0.82 - pull, 0, Math.sin(w.t * 9) * 0.04).set('head', 0.15, 0, 0).set('shL', -0.5 + pull, 0, -0.25).set('shR', -0.5 + pull, 0, 0.25).set('elL', -0.25, 0, 0).set('elR', -0.25, 0, 0); breath = 1; look = null; }
+    else if (w.state === 'crouch') {   // down low with its arms flung back, the head down like a bull
+      const k = B.ease.anticip(el / (0.8 * S.diff().windup)); tell = k; R.rootY = -0.3 * k; R.set('chest', 0.22 + 0.55 * k, 0, 0).set('head', -0.2 - 0.3 * k, 0, 0).set('shL', 0.8 * k, 0, -0.3).set('shR', 0.8 * k, 0, 0.3).set('elL', -0.3, 0, 0).set('elR', -0.3, 0, 0); R.addTo('thL', -0.3 * k, 0, 0); }
+    else if (w.state === 'charge') { speed = 9; R.set('chest', 0.75, 0, 0).set('head', -0.4, 0, 0).set('shL', 0.9, 0, -0.4).set('shR', 0.9, 0, 0.4).set('elL', -0.4, 0, 0).set('elR', -0.4, 0, 0); tell = 0.4; }
+    else if (w.state === 'hurt') { const k = Math.max(0, 1 - el / 0.3); R.set('chest', 0.22 - 0.35 * k, 0, Math.sin(el * 30) * 0.12 * k); guard(); }
+    else guard();
+    if (U.cape) for (const c of U.cape) c.back = S.damp(c.back, w.state === 'charge' ? -0.9 : w.state === 'sleep' ? 0.5 : 0.18, 4, dt);
     U.cracks.forEach((c, i) => c.material.opacity = w.state === 'stuck' ? 0.6 + Math.sin(w.t * 12 + i) * 0.4 : 1);
-    if (U.cape) U.cape.rotation.x = 0.12 + (w.state === 'charge' ? 0.6 : 0);
     g.position.set(w.pos.x, -(1 - rise) * 2.2 * (s / 1.25), w.pos.z); g.rotation.y = w.yaw;
+    R.tell(tell); R.update(dt, { speed, stride: 1.2, full: 2.2, look, lookMax: 0.5, breath, heavy: 1.7, armSwing: 0.5 });
     if (w.warned && w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge') { w.warned = false; }
     if (w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge' && w.state !== 'walk') S.fx.unwarn(w);
   };
@@ -318,7 +345,7 @@
   }
   function armourLook(w, on) {
     const U = w.g.userData; U.cracks.forEach(c => c.visible = !on); U.eyes.forEach(e => e.material = S.gfx.glow(on ? '#9a90a8' : '#ffe8a0'));
-    if (!w.shellM) { w.shellM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.86, 1), new THREE.MeshBasicMaterial({ map: ashTex(), color: '#a8a0b0', transparent: true, opacity: 0.7, depthWrite: false })); w.shellM.position.y = 1.15; U.body.add(w.shellM); }
+    if (!w.shellM) { w.shellM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.86, 1), new THREE.MeshBasicMaterial({ map: ashTex(), color: '#a8a0b0', transparent: true, opacity: 0.7, depthWrite: false })); w.shellM.position.set(0, 0.3, 0.05); w.shellM.scale.set(1.1, 0.95, 0.95); (U.shellAt || U.body).add(w.shellM); }
     w.shellM.visible = on;
   }
 
@@ -334,7 +361,7 @@
       if (o.ward && w.armour) { w.armour = false; w.bareT = 6; armourLook(w, false); w.state = 'stuck'; w.st = w.t; S.fx.burst(V(w.pos.x, 1.6, w.pos.z), ['#ffe8a0', '#ffffff', '#ff8a3a'], 40, 6, 0.35, { life: 0.8 }); S.cam.shake(1); S.fx.slow(0.3, 0.5); S.ui.toast('The paint burns its ash away. Cut it now!'); dmg = 3; }
       if (w.state === 'stuck') dmg = Math.ceil(dmg * 1.5);
     }
-    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.fx.unwarn(w); if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, w.boss ? 0.5 : 0.8);
     S.fx.burst(V(w.pos.x, w.kind === 'wisp' ? w.g.position.y : 1.0 * w.size, w.pos.z), ['#8a8494', '#c8c0d0', '#ff8a3a'], 12, 3, 0.24, { up: 1.2, life: 0.55, grav: 4 });
     if (w.boss) S.ui.boss(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('crumble'); if (w.boss) S.audio.sfx('howl'); S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#8a8494', '#5a5464', '#ffb060'], w.boss ? 80 : 26, w.boss ? 8 : 4, 0.3, { up: 2, life: 1.2, grav: 2 });

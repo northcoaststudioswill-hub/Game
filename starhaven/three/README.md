@@ -250,6 +250,35 @@ aside, and a tap anywhere (the words included) goes on.
   face goes fierce, squints down the arrow when she aims, and screws shut when she is hit.
 - **Wren's kit.** A red scarf knotted at her throat, a quiver of grey-goose arrows on her back, a pouch at her belt.
 
+## How the bosses are made
+
+Every boss stands on a real skeleton (`src/brig.js`): hips, spine, chest, neck, head, shoulders, elbows, wrists, hips,
+knees and ankles for the upright ones; shoulders, elbows, wrists and a jaw on four legs for the hounds. Joints are
+springs, so every move has an anticipation, a snap and a follow-through. They breathe, turn their heads to her, flinch
+from the side a blow lands on, squash when they land, and the glow in them flares as a warning before they strike.
+Cloaks, tassets, robes, tails, weed and manes hang in chains that swing with the body.
+
+- **The Glass Herald.** Faceted black glass: a crown of shards, a visor slit, glowing rib seams, a cloak of shards,
+  a blade. Coils and sweeps, rains glass, summons, and a new overhead slam down a pink line on the road.
+- **The Glasswright's Hound.** A glass hound with a jaw of teeth that opens, spines that bristle, a shard tail. It
+  rears to roar, coils and pounces, and now has a close bite with its own parry window. Its paws stay on the stones.
+- **The drowned wardens and their captain.** Plate armour with the sea still in it: a window of seawater in the
+  cuirass, a bucket helm, a round shield always up, barnacles, weed. The captain has a crest of fins, coral through
+  his pauldrons, a tabard and a cape. The overhead cut has a step and a long follow-through; boiled by a ward they
+  drop their guard and stagger with the steam pouring off them.
+- **The Tidecaller.** No longer a big warden: a gaunt drowned lord in a court robe that pools round him when he
+  kneels, a breastplate gone green, a heart of seawater, a beard and hair of weed floating as if still under, the
+  crown with its three lights, and a trident he brings down like a hammer. He gathers the sea in his hand to throw it.
+- **The Ash Warden and its brutes.** Hunched rubble with the fire showing through the seams, boulder shoulders and
+  fists like millstones. The Warden beats its chest when it wakes, raises both fists and brings them down, gets them
+  stuck in the ground, and charges head-down with its rag cape streaming.
+- **The Pale Alpha.** Its own wolf on four real legs: a pale mane that moves, hackles that rise, a jaw on its teeth,
+  the scar, ears that turn, a brush of a tail. It sleeps chin on paws, howls, coils, springs, pants with its tongue
+  out when winded, and lies down on its side when it is beaten.
+
+`tests/bosses.js` puts each boss through each of its moves, photographs every pose from the side and from where she
+would stand, and checks the skeleton moved and nothing went through the floor that should not.
+
 ## Where it came from (the North Coast Kit)
 
 - **three.js r160**, as bundled by Second Chance and Erin and the Hidden Kingdom.
@@ -307,6 +336,7 @@ node starhaven/three/tests/desktop.js OUT_DIR    # desktop: four window sizes, e
 node starhaven/three/tests/wren.js OUT_DIR       # Wren: a thought on arriving, SKETCH offered, the page drawn and kept, the journal's book, idle moments
 node starhaven/three/tests/walk.js OUT_DIR [part ...]   # walk audit: a bot wanders each map; odd stops, falls, bare colliders, a top-down map per part (SEG=n walks)
 node starhaven/three/tests/views.js OUT_DIR [part ...]  # four eye-level views and one from above per map, for judging detail
+node starhaven/three/tests/bosses.js OUT_DIR [boss]  # every boss in every move, photographed; herald, hound, captain, tidecaller, ashwarden, alpha
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 

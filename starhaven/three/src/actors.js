@@ -403,8 +403,72 @@
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
     g.userData = { body, head, legs, tail, eyes, ears }; return g;
   }
+  // ---- the Pale Alpha: the old white wolf of the wood, on a real skeleton. A deep chest under a mane that moves, a
+  // hackle-line down its back that rises when it means it, a jaw that opens on its teeth, the scar across one eye, ears
+  // that turn, a brush of a tail that never quite stops.
+  function alphaModel(o) {
+    o = o || {}; const B = S.brig, fur = o.fur || '#c4c8da', furD = o.furD || '#8a90a8', furL = o.furL || '#f4f6ff', mesh = (geo, col, op) => S.gfx.mesh(geo, col, op || {});
+    const R = B.quad({ h: 0.66, len: 0.78, neck: 0.36, w: 0.15, leg: [0.34, 0.32, 0.16], r: 0.055, col: furD, colD: furD, sides: 6 }), J = R.J, g = R.g, eyes = [];
+    // the body: a deep chest, a tucked waist, the haunches
+    { const ch = mesh(new THREE.SphereGeometry(0.3, 12, 9), fur); ch.scale.set(0.9, 1.05, 1.25); ch.position.set(0, -0.02, 0); J.chest.g.add(ch); R.chestMesh = ch; R.chestS = ch.scale.clone();
+      const wa = mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), fur); wa.rotation.x = Math.PI / 2; wa.position.set(0, 0.02, -0.38); J.chest.g.add(wa);
+      const hp = mesh(new THREE.SphereGeometry(0.25, 10, 8), fur); hp.scale.set(0.95, 1, 1.1); hp.position.set(0, 0.02, -0.02); J.hips.g.add(hp);
+      for (const n of ['fl', 'fr', 'bl', 'br']) { const m = mesh(new THREE.SphereGeometry(n[0] === 'b' ? 0.11 : 0.09, 8, 6), fur); m.scale.set(0.9, 1.6, 1.1); m.position.y = -0.12; J[n + '1'].g.add(m); }
+      // the pale chest ruff and belly fur
+      for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45, t = mesh(new THREE.ConeGeometry(0.07, 0.26, 5), furL, { ink: false }); t.position.set(Math.sin(a) * 0.2, -0.2 - Math.abs(a) * 0.04, 0.22); t.rotation.set(Math.PI * 0.85, 0, a * 0.6); J.chest.g.add(t); } }
+    // the mane: a great collar of pale fur round the neck and shoulders, its long tufts swinging
+    { const ruff = mesh(new THREE.SphereGeometry(0.24, 10, 8), furL); ruff.position.set(0, 0.06, 0.16); ruff.scale.set(1.05, 1.05, 0.9); J.chest.g.add(ruff);
+      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 3.6, t = mesh(new THREE.ConeGeometry(0.08 - ring * 0.015, 0.3 - ring * 0.06, 5), ring ? fur : furL, { ink: (i + ring) % 2 === 0 }); t.position.set(Math.sin(a) * (0.2 - ring * 0.03), 0.12 + Math.cos(a) * 0.14 + ring * 0.06, 0.08 - ring * 0.12); t.rotation.set(-2.0 + Math.cos(a) * 0.3, 0, -a * 0.55); J.chest.g.add(t); }
+      R.mane = []; for (const [x, z] of [[-0.18, 0.05], [0, -0.02], [0.18, 0.05]]) { const links = B.chain(J.neck.g, 3, 0.11, i => { const t = mesh(new THREE.ConeGeometry(0.075 - i * 0.012, 0.16, 5), furL, { ink: i === 0 }); t.rotation.x = Math.PI; t.position.y = -0.07; return t; }, x, 0.18, z); R.mane.push(R.dangle(J.neck.g, links, { gain: 0.05, k: 30, c: 4, max: 0.8, lag: 0.8, sway: 0.06, back: 0.9 })); }
+      const nk = mesh(new THREE.CapsuleGeometry(0.15, 0.22, 4, 8), fur); nk.position.set(0, 0.17, 0.12); nk.rotation.x = 0.8; J.neck.g.add(nk); }
+    // the hackles: a line of dark tufts from the neck to the tail that stands up when it bristles
+    R.hackles = []; for (let i = 0; i < 7; i++) { const par = i < 4 ? J.chest.g : J.hips.g, pv = new THREE.Group(); pv.position.set(0, i < 4 ? 0.28 : 0.23, i < 4 ? 0.1 - i * 0.18 : 0.1 - (i - 4) * 0.14); par.add(pv); const t = mesh(new THREE.ConeGeometry(0.045, 0.15, 5), furD, { ink: false }); t.position.y = 0.06; pv.add(t); pv.rotation.x = -1.35; R.hackles.push(pv); }
+    // the head: a long skull, the snout, black nose, ears with pink inside, eyes of gold, the scar; the jaw and its teeth
+    { const hd = J.head.g, sk = mesh(new THREE.SphereGeometry(0.17, 10, 8), fur); sk.scale.set(0.95, 0.85, 1.1); hd.add(sk);
+      const sn = mesh(new THREE.ConeGeometry(0.095, 0.3, 8), fur); sn.rotation.x = Math.PI / 2; sn.position.set(0, -0.02, 0.24); sn.scale.set(1, 1, 0.75); hd.add(sn);
+      const nose = mesh(new THREE.SphereGeometry(0.032, 8, 6), '#141018', { ink: false }); nose.position.set(0, 0.0, 0.39); hd.add(nose);
+      R.ears = []; for (const sd of [-1, 1]) { const ep = new THREE.Group(); ep.position.set(sd * 0.09, 0.14, -0.04); hd.add(ep); const ear = mesh(new THREE.ConeGeometry(0.055, 0.16, 4), furD); ear.position.y = 0.07; ep.add(ear); const inner = mesh(new THREE.ConeGeometry(0.03, 0.1, 4), '#d89aa8', { ink: false }); inner.position.set(0, 0.06, 0.02); inner.scale.z = 0.4; ep.add(inner); R.ears.push(ep);
+        const ch = mesh(new THREE.ConeGeometry(0.055, 0.16, 5), furL, { ink: false }); ch.position.set(sd * 0.14, -0.06, 0.0); ch.rotation.set(0, 0, sd * 1.9); hd.add(ch);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), S.gfx.glow('#ffd27a')); eye.position.set(sd * 0.075, 0.04, 0.14); hd.add(eye); eyes.push(eye); const eg = S.gfx.glowSprite('#ffd27a', 0.18, 0.7); eye.add(eg); eyes.push(eg); }
+      if (o.scar !== false) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.2), S.gfx.glow('#3a2840')); sc.position.set(0.085, 0.06, 0.15); sc.rotation.set(-0.3, 0.5, 0.4); hd.add(sc); }
+      J.jaw.g.position.set(0, -0.07, 0.08); const jw = mesh(new THREE.ConeGeometry(0.07, 0.26, 7), furL); jw.rotation.x = Math.PI / 2; jw.position.set(0, -0.015, 0.14); jw.scale.set(1, 1, 0.5); J.jaw.g.add(jw);
+      for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.05, 4), new THREE.MeshBasicMaterial({ color: '#fffaf0' })); f.position.set(sd * 0.045, 0.02, 0.2); J.jaw.g.add(f); const f2 = f.clone(); f2.rotation.x = Math.PI; f2.position.set(sd * 0.05, -0.06, 0.3); hd.add(f2); }
+      const tongue = mesh(new THREE.BoxGeometry(0.06, 0.012, 0.16), '#c86a7a', { ink: false }); tongue.position.set(0, 0.012, 0.16); J.jaw.g.add(tongue); R.tongue = tongue; }
+    // the tail: a brush of fur, four links
+    { const links = B.chain(J.tail1.g, 4, 0.14, i => { const t = mesh(new THREE.ConeGeometry(0.09 - i * 0.012, 0.2, 6), i === 3 ? furL : fur, { ink: i % 2 === 0 }); t.rotation.x = Math.PI; t.position.y = -0.08; return t; }, 0, 0, 0); R.tail = R.dangle(J.hips.g, links, { gain: 0.05, k: 26, c: 3.5, max: 0.7, lag: 0.85, sway: 0.1 }); }
+    const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
+    R.rest('neck', -0.25, 0, 0).rest('head', 0.35, 0, 0);
+    R.begin(); R.update(0.016, { gait: 'quad' });
+    g.userData = { body: R.body, head: J.head.g, legs: [J.fl1.g, J.fr1.g, J.bl1.g, J.br1.g], tail: J.tail1.g, eyes, ears: R.ears, R }; return g;
+  }
+  A.alphaModel = o => alphaModel(o);
+  // the Alpha's body through its fight
+  function alphaPose(w, dt, sp, p) {
+    const U = w.g.userData, R = U.R, B = S.brig, el = w.t - w.st; let lift = 0, pitch = 0, roll = 0, jaw = 0.05, bristle = 0.2, tell = 0, breath = 0.3, speed = sp, look = v3(p.pos.x, p.pos.y + 0.8, p.pos.z), tailBack = 0; R.begin();
+    if (w.state === 'sleep') {   // curled at the den: down on its belly, the forelegs out, the chin on them; one ear flicks
+      lift = -0.42; R.set('fl1', -1.3, 0, 0).set('fr1', -1.3, 0, 0).set('fl2', 0.15, 0, 0).set('fr2', 0.15, 0, 0).set('bl1', 1.25, 0, 0.25).set('br1', 1.25, 0, -0.25).set('bl2', -0.35, 0, 0).set('br2', -0.35, 0, 0).set('neck', 0.45, 0, 0).set('head', 0.35, 0.25, 0); breath = 1; look = null; tailBack = 0.9; }
+    else if (w.state === 'roar') {   // up on stiff forelegs, the head flung back, the howl
+      const k = B.ease.over(Math.min(1, el / 0.4)); pitch = -0.18 * k; R.set('neck', -0.95 * k, 0, 0).set('head', -0.1 * k, 0, 0).set('fl1', -0.3 * k, 0, 0.1).set('fr1', -0.3 * k, 0, -0.1); jaw = 0.6 * k; bristle = 1; breath = 1; look = null; }
+    else if (w.state === 'circle') { R.set('neck', -0.05, 0, 0).set('head', 0.5, 0, 0); bristle = 0.55; jaw = 0.12; lift = -0.05; }   // low and stalking, head level with its back
+    else if (w.state === 'crouch') {   // coiled: haunches down, head low, hackles up, lips back
+      const k = B.ease.anticip(el / (w.cr || 0.7)); tell = k; bristle = 0.5 + 0.5 * k; jaw = 0.15 + 0.35 * k; lift = -0.2 * k; pitch = -0.1 * k; tailBack = -0.5 * k;
+      R.set('bl1', 0.35 + 0.55 * k, 0, 0).set('br1', 0.35 + 0.55 * k, 0, 0).set('bl2', -0.7 - 0.7 * k, 0, 0).set('br2', -0.7 - 0.7 * k, 0, 0).set('bl3', 0.35 + 0.3 * k, 0, 0).set('br3', 0.35 + 0.3 * k, 0, 0).set('fl1', -0.15 - 0.25 * k, 0, 0).set('fr1', -0.15 - 0.25 * k, 0, 0).set('fl2', 0.25 + 0.5 * k, 0, 0).set('fr2', 0.25 + 0.5 * k, 0, 0).set('neck', 0.1 * k, 0, 0).set('head', 0.45, 0, 0); }
+    else if (w.state === 'lunge') {   // the spring: stretched long in the air, forelegs reaching, jaws wide
+      const k = S.clamp(el / 0.42, 0, 1); lift = Math.sin(k * Math.PI) * 0.4; pitch = -0.3 + 0.6 * k; jaw = 0.8; bristle = 1; speed = 0; tailBack = -0.6;
+      R.set('fl1', -1.45, 0, 0).set('fr1', -1.35, 0, 0).set('fl2', 0.2, 0, 0).set('fr2', 0.3, 0, 0).set('bl1', 1.05, 0, 0).set('br1', 0.95, 0, 0).set('bl2', 0.05, 0, 0).set('br2', 0.05, 0, 0).set('neck', 0.15, 0, 0).set('head', 0.3, 0, 0); }
+    else if (w.state === 'pant') {   // winded: head hung low, sides heaving, tongue out
+      lift = -0.08; R.set('neck', 0.35, 0, 0).set('head', 0.4, 0, 0).set('fl1', -0.05, 0, 0.12).set('fr1', -0.05, 0, -0.12); jaw = 0.45 + Math.sin(w.t * 14) * 0.08; breath = 1; R.chestS && R.chestMesh.scale.set(R.chestS.x * (1 + Math.sin(w.t * 14) * 0.05), R.chestS.y, R.chestS.z * (1 + Math.sin(w.t * 14) * 0.04)); bristle = 0.1; tailBack = 0.5; }
+    else if (w.state === 'hurt') { const k = Math.max(0, 1 - el / 0.25); roll = Math.sin(el * 32) * 0.2 * k; jaw = 0.5 * k; R.set('head', 0.2, 0.4 * k, 0); }
+    R.set('jaw', jaw, 0, 0); if (R.tongue) R.tongue.visible = w.state === 'pant';
+    for (const h of R.hackles) h.rotation.x = S.damp(h.rotation.x, -1.4 + bristle * 0.75, 10, dt);
+    for (const m of R.mane) m.back = S.damp(m.back, w.state === 'lunge' ? 1.4 : 0.9, 5, dt); R.tail.back = S.damp(R.tail.back, tailBack, 5, dt);
+    w.earT = (w.earT || 0) - dt; if (w.earT < 0) { w.earT = 0.8 + Math.random() * 2.5; w.earK = 1; } w.earK = Math.max(0, (w.earK || 0) - dt * 6);
+    R.ears.forEach((e, i) => { e.rotation.x = S.damp(e.rotation.x, w.state === 'crouch' || w.state === 'lunge' ? -0.9 : w.state === 'sleep' ? -0.5 : 0, 8, dt); e.rotation.z = (i ? -1 : 1) * Math.sin(w.earK * 12) * 0.25; });
+    R.body.rotation.x = S.damp(R.body.rotation.x, pitch, 10, dt); R.body.rotation.z = S.damp(R.body.rotation.z, roll, 14, dt);
+    R.tell(tell); R.update(dt, { speed, stride: 0.9, full: 5, look, lookMax: 0.9, breath, gait: 'quad' }); R.body.position.y += lift;
+  }
   A.addWolf = function (x, z, o) {
-    o = o || {}; const g = wolfModel(o); S.gfx.scene.add(g); if (o.size) g.scale.setScalar(o.size);
+    o = o || {}; const g = o.boss && o.mane && S.brig ? alphaModel(o) : wolfModel(o); S.gfx.scene.add(g); if (o.size) g.scale.setScalar(o.size);
     const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: o.yaw || 0, hp: o.hp || 4, maxHp: o.hp || 4, state: o.boss ? 'sleep' : 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6 * (o.size || 1), h: o.size || 1, size: o.size || 1, boss: !!o.boss, name: o.name, home: v3(x, 0, z) };
     A.wolves.push(w); return w;
   };
@@ -413,7 +477,7 @@
     if (w.kind) return (w.mod || S.ash).hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
     if (w.dead) return;
     if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
-      if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w);
+      if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w); if (w.g.userData.R && w.state !== 'lunge') w.g.userData.R.flinch(nx, nz, 0.7);
       if (!w.aggro) wakeBoss(w);
       if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('howl'); S.fx.slow(0.25, 0.8); S.cam.shake(1); S.ui.boss(null); S.story.event('bossDown', w); }
       else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2; w.kz = nz * 2; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
@@ -445,7 +509,10 @@
       w.t += dt; const g = w.g, U = g.userData;
       const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
       let sp = 0;
-      if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
+      if (w.state === 'dead' && U.R) {   // the Alpha: its legs go, it lies down on its side, and the breath goes out of it
+        const R = U.R, k = S.brig.ease.anticip((w.t - w.st) / 0.7); R.begin(); R.rootY = 0.12 * k; R.rootX = 0.6 * k; R.set('fl1', -0.5 * k, 0, 0).set('fr1', -0.7 * k, 0, 0).set('fl2', 0.6 * k, 0, 0).set('fr2', 0.4 * k, 0, 0).set('bl1', 0.9 * k, 0, 0).set('br1', 0.6 * k, 0, 0).set('bl2', -0.9 * k, 0, 0).set('br2', -0.6 * k, 0, 0).set('neck', 0.3 * k, 0, 0.3 * k).set('head', 0.2, 0, 0).set('jaw', 0.25 * k, 0, 0);
+        R.tell(0); R.update(dt, { gait: 'quad', breath: Math.max(0, 1 - k) }); R.body.rotation.z = S.damp(R.body.rotation.z, 1.3 * k, 6, dt); R.body.rotation.x = S.damp(R.body.rotation.x, 0, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
+      else if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
       else {
         if (w.boss) { const s = w.size;   // the alpha: asleep at the den until she comes close, then a chain of springs, then winded
           if (w.state === 'sleep') { U.body.position.y = -0.22; U.head.rotation.x = 0.5; U.body.rotation.x = 0.1; if (d < 11 && p.control) wakeBoss(w); }
@@ -461,9 +528,11 @@
           if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
           const r = S.world.resolve(w.pos.x, w.pos.z, 0.5 * s); w.pos.x = r[0]; w.pos.z = r[1];
           w.ph += dt * (sp + (w.state === 'lunge' ? 12 : 0)) * 1.6; const sn = Math.sin(w.ph);
+          if (U.R) alphaPose(w, dt, sp, p); else {
           U.legs.forEach((l, i) => { l.rotation.x = w.state === 'sleep' ? 1.3 : (i === 0 || i === 3 ? sn : -sn) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
           if (w.state !== 'sleep' && w.state !== 'roar') { U.body.position.y = w.state === 'crouch' ? -0.2 : w.state === 'pant' ? -0.12 + Math.sin(w.t * 14) * 0.03 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.15 : 0; U.head.rotation.x = w.state === 'crouch' ? 0.35 : w.state === 'pant' ? 0.45 : 0; }
           U.tail.rotation.x = Math.sin(w.t * 2) * 0.15;
+          }
         } else {
         if (!w.aggro && d < 13 && S.flags.wolvesAwake) { w.aggro = true; w.state = 'circle'; w.st = w.t; S.audio.sfx('growl'); }
         if (w.state === 'prowl') { const a = w.t * 0.3; const tx = w.home.x + Math.cos(a) * 4, tz = w.home.z + Math.sin(a) * 4; w.yaw = S.dampAng(w.yaw, Math.atan2(tx - w.pos.x, tz - w.pos.z), 3, dt); sp = 1.2; }
