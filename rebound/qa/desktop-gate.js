@@ -25,5 +25,13 @@ const { chromium } = require('playwright');
  ok(!s.g && s.dlg && !/Jump/.test(s.combo), `the waking press neither jumps nor skips the intro (dialogue open ${s.dlg}, combo "${s.combo}")`);
  await press(0); await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.querySelector('#dText').textContent.length>0), 'the next A press advances the intro dialogue');
+ // a viewer or in-app browser that ignores the reload: New Game must still start, in place
+ await p.goto('about:blank'); await p.goto('http://localhost:8123/index.html'); await p.waitForTimeout(1500);
+ await p.evaluate(()=>{ localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await p.waitForTimeout(3000); // title screen, no save
+ await plug(); await press(0); await p.evaluate(()=>{ game._reload=()=>{}; });
+ await press(0); await p.waitForTimeout(1500); const early=await p.evaluate(()=>game.state);
+ await p.waitForTimeout(3200);
+ const f=await p.evaluate(()=>({st:game.state, dlg:document.body.classList.contains('dlg-open'), menu:document.querySelector('#menu').classList.contains('on')}));
+ ok(early==='menu' && f.st==='play' && f.dlg && !f.menu, `New Game with the reload ignored still starts after a moment (state ${early} -> ${f.st}, intro open ${f.dlg})`);
  await b.close();
 })();

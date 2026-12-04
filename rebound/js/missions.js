@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const POOL_GAPS = ['spine', 'dive', 'poolrail'];
 
 export class Missions {
   constructor(game) {
@@ -33,6 +34,12 @@ export class Missions {
     if (ss) {
       const r = ss.nextRival();
       if (r) return { text: `Optional: beat ${r.who}'s ${r.name} (${r.area})`, at: ss.rivals[r.id].p.clone().setY(ss.rivals[r.id].p.y + 2) };
+    }
+    // The Deep End has no NPC to send the player there, so the tracker points at it until its three gaps are found
+    const gp = this.g.gaps;
+    if (gp) {
+      const n = POOL_GAPS.filter((id) => gp.found[id]).length;
+      if (n < POOL_GAPS.length) return { text: `Optional: skate The Deep End pool (east lot) and find its gaps (${n}/${POOL_GAPS.length})`, at: V3(92, 2, 82) };
     }
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };

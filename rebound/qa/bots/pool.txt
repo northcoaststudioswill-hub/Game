@@ -42,4 +42,12 @@ for (const [cx,cz,yaw] of corners) {
 T.place(92,-3.15,78,Math.PI,'foot'); let out1=false; const tw=[];
 for(let i=0;i<360 && !out1;i++){ if(i%40==0) T.set('A',true); if(i%40==6) T.set('A',false); fr({ly:-1}); if(P.pos.z<69.5 && P.pos.y>-0.2) out1=true; if(i%30==0) tw.push(P.state[0]+P.pos.y.toFixed(1)+'@'+P.pos.z.toFixed(1)); }
 ok(out1, `on foot: can get out of the pool (${tw.join(' ')})`);
+// 8. the objective tracker points at the pool once the story and rivals are done, until its three gaps are found
+{ const M=g.missions, keep=JSON.stringify(M.s), S=g.sessions, keepS=JSON.stringify(S.s), keepF=JSON.stringify(g.gaps.found);
+  Object.assign(M.s,{moe:'done',tower:'done',galleria:'done',cal:'done',playgroundHint:2}); for(const k in S.s) S.s[k].done=true;
+  g.gaps.found={}; const o1=M.objective();
+  ok(/Deep End/.test(o1.text) && /0\/3/.test(o1.text) && o1.at && Math.abs(o1.at.x-92)<1 && Math.abs(o1.at.z-82)<1, `tracker points at the pool: "${o1.text}"`);
+  g.gaps.found={spine:true,dive:true}; ok(/2\/3/.test(M.objective().text), 'tracker counts pool gaps found (2/3)');
+  g.gaps.found={spine:true,dive:true,poolrail:true}; ok(!/Deep End/.test(M.objective().text), `all three found: tracker moves on ("${M.objective().text}")`);
+  Object.assign(M.s,JSON.parse(keep)); Object.assign(S.s,JSON.parse(keepS)); g.gaps.found=JSON.parse(keepF); }
 return out;
