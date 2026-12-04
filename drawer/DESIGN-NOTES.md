@@ -1017,3 +1017,40 @@ Will: "The arms really need to visibly grab and hits need to look good like part
   - Rubber Band Slingshot: you fling yourself between islands.
   - Cap Crusher: batting, no running.
   - Quick Draw and Hair Tie Tug: reflex and mashing duels, no running.
+
+## v4.12: physics everywhere, giant swings, bigger arenas, the ending show and the toy shop
+
+Will: "Keep developing the game." Picked: physics for the rest, bigger arenas for 4, a balance pass, better throws, an ending show, cosmetics.
+
+- **Physics for the last holdouts:**
+  - Tape Roll Joust: the rolls are physics bodies now. They slide (low grip), crash into each other, and a hard enough crash unseats the rider.
+  - Rubber Band Slingshot: the fling is a real launch, calibrated so it lands where the aim arc says. Smashing into someone shoves their body.
+  - Cap Crusher: a hit cap is a spinning physics disc that slides down its lane. The distance is where it actually stops.
+  - Quick Draw and Hair Tie Tug: the loser goes floppy and tumbles.
+  - Fixed: minigame music never started (the line was swallowed by a comment).
+- **Better throws:**
+  - Hold B to spin a grabbed toy round (a giant swing), let go to throw. The longer the wind-up, the harder the throw, up to almost double.
+  - Hold it too long and you get dizzy and let go anyway.
+  - A thrown toy bowls over anyone it hits ("BOWLED OVER!", two or more is a "STRIKE!") and bounces off walls ("BOING!").
+  - CPUs wind up too.
+- **Bigger arenas for 4:** Stapler, Soap, Glue, Mug, Fan, Sumo and Quake are 15% bigger with 3 or 4 players, and the camera pulls back to match.
+- **Bookshelf Scramble:** deeper shelves, a gentler pencil, and CPUs that know where the edges are. Rounds last 15 to 30 seconds instead of ending almost at once.
+- **CPUs and edges:** in every physics game, CPUs stop steering outward when they're near an edge and lean back in.
+- **Balance pass (CPU games, about 40 rounds per toy):**
+  - Paperclip (49% wins) and Seed (47%) were well ahead of the field (24 to 38%).
+  - Seed's ROOT cooldown goes from 8s to 11s, and its plant shrugs off less knockback.
+  - Paperclip's pogo bounces drop from 3 to 2, and its grab escape is slower.
+- **The ending show** (finale.js): before the results screen,
+  1. The escape: the drawer slides open, light pours in, and the winner springs up and out onto the desk with confetti while the others cheer or sulk.
+  2. The awards: up to four cards with the number that earned each one. Candidates are Minigame Champ, Knockout King, Heavy Hitter, Toy Tosser, Landlord, High Roller, Duel Master, Coin Hoarder and Most Loved. Ties don't count, and no one gets more than two.
+  3. The best bits: the best knock-offs of the whole game, replayed.
+  - A skips each part.
+- **The toy shop** (shop.js): press X on the title screen.
+  - Leftover coins banked by each account now buy cosmetics. Bought items stay with that account.
+  - New hats: Cowboy, Pirate, Propeller cap (it spins), Viking helmet, Wizard hat, Halo (it floats).
+  - Outfits, a new slot: Scarf (free), Bow tie, Backpack, Hero cape (it flaps, more when running). Each outfit is fitted to the toy's own shape.
+  - Paints: Ruby, Midnight, Chrome (metallic).
+  - Prices run from 30 to 120 coins.
+  - On the character screen, up/down picks a hat, Y a colour and X an outfit, from the free ones plus what that account owns.
+  - CPUs wear anything, as a shop window.
+- **Test hooks:** `?shop=200` opens the shop with 200 coins in account 1. `?test&findemo` jumps straight to the ending show. `?toys&looks=N` shows the cast in hats and outfits.

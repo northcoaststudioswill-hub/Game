@@ -1,13 +1,13 @@
 // ---- player accounts: four couch profiles that keep progress and detailed records (saved in this browser) ----
 // After joining, each player picks account 1-4 (and can rename it on screen). Everything they do is recorded:
 // games, wins, placements, history, minigames, how they fight, how they bet and play the board.
-// At the end of a game, leftover coins go into the account's bank (saved for the toy shop, coming later)
+// At the end of a game, leftover coins go into the account's bank (spent in the toy shop, shop.js)
 // and leftover fans become fame, which levels the account up.
 const PROF_KEY = 'drawerbound.profiles.v1';
 const RECALL = Q.has('recall');          // tests only: CPU seats get accounts too, so recording can be checked
 function blankProfile(i) {
   return { name: 'PLAYER ' + (i + 1), created: Date.now(), bank: 0, fame: 0, games: 0, wins: 0, places: [0, 0, 0, 0], streak: 0, bestStreak: 0,
-    history: [], chars: {}, minis: {},
+    history: [], chars: {}, minis: {}, owned: [],
     fight: { hits: 0, haymakers: 0, grabs: 0, throws: 0, knockoffs: 0, falls: 0, kos: 0, kod: 0, pickups: 0, climbs: 0, ankles: 0 },
     board: { bought: 0, rentPaid: 0, rentEarned: 0, duelsWon: 0, duelsLost: 0, bets: 0, betsWon: 0, betsLost: 0, betNet: 0, callHand: 0, gates: 0, coinsEarned: 0, fansEarned: 0 } };
 }
@@ -24,6 +24,7 @@ function profLevel(q) { return 1 + Math.floor(Math.sqrt(q.fame / 12)); }
 function profNext(q) { const l = profLevel(q); return 12 * l * l; }               // fame needed for the next level
 // record something for whoever sits in a seat (only people with an account)
 function rec(seat, group, key, n = 1) {
+  if (typeof gameTally === 'function') gameTally(seat, key, n);          // this game's awards (finale.js), CPUs too
   const s = SEATS[seat]; if (!s || (s.cpu && !RECALL) || s.prof == null) return;
   const q = profLoad()[s.prof]; if (group) q[group][key] = (q[group][key] || 0) + n; else q[key] = (q[key] || 0) + n;
 }
@@ -149,7 +150,7 @@ function recordsScreen() {
           txt(q.name, X, Y, 34, COLORS[who], 'left', 0); txt(`LEVEL ${profLevel(q)}  ·  ${q.fame} fame (next level at ${profNext(q)})`, X, Y + 34, 16, '#5a4636', 'left');
           L('Games played', q.games, X, Y + 80); L('Wins', `${q.wins}  (${q.games ? Math.round(100 * q.wins / q.games) : 0}%)`, X, Y + 108); L('Average place', avg, X, Y + 136);
           L('Placements', q.places.map((n, k) => `${ORD[k]} ×${n}`).join('   '), X, Y + 164); L('Win streak', `${q.streak} now · best ${q.bestStreak}`, X, Y + 192);
-          L('Coins in the bank', q.bank + '  (saved for the toy shop)', X, Y + 236, '#b07a00'); L('Favourite toy', fav ? CASTI[fav].name + ` (${q.chars[fav].games} games, ${q.chars[fav].wins} wins)` : '-', X, Y + 264);
+          L('Coins in the bank', q.bank + '  (spend it in the Toy Shop)', X, Y + 236, '#b07a00'); L('Favourite toy', fav ? CASTI[fav].name + ` (${q.chars[fav].games} games, ${q.chars[fav].wins} wins)` : '-', X, Y + 264);
           L('Most played minigame', favMini ? MINIS[favMini].name : '-', X, Y + 292); L('Best minigame', bestMini ? `${MINIS[bestMini].name} (${q.minis[bestMini].wins} wins)` : '-', X, Y + 320);
           panel(X - 10, Y + 352, 600, 64, '#ffe9b8', INK, 12, 2); txt('PLAYS LIKE: ' + st[0], X + 4, Y + 372, 20, '#b03a5b', 'left'); txt(st[1], X + 4, Y + 398, 15, INK, 'left');
         } else if (page === 1) {

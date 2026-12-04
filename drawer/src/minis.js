@@ -11,6 +11,9 @@ function makeRunner(seat, x, y) {
     face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
     z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
+// v4.12: three or four toys get a bigger arena (and the camera pulls back to match)
+const AK = seats => (seats.length >= 3 ? 1.15 : 1);
+const camK = (v, k) => v.map(x => x * k);
 function addToys(g, scale = 1.35) {
   for (const u of g.us) {
     u.toy = makeToy(u.char, SEATS[u.seat].look); u.toy.root.scale.setScalar(scale);
@@ -30,6 +33,17 @@ function runnerInput(u, dt, aiFn, o) {
   const brawl = o.grab && !o.noJump;
   return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, grabHold: o.grab ? i.b : false, punch: i.xp, punchHold: i.xb, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp, special: i.rbp, emote: i.emoP || '', dashHold: brawl ? i.yb : o.dashBtn === 'b' ? i.b : i.a, jumpHold: brawl ? i.a : false };
 }
+// v4.12 balance: CPUs don't walk off edges by themselves. Near an edge, the part of their steering that points out is
+// dropped and they lean back in (they still get knocked off by others, and they still carry victims to the edge)
+function cpuEdgeSense(g, u, c) {
+  if (!g.edgeDist || u.z > 0 || u.holding || g.noEdgeSense) return;
+  const e = g.edgeDist(u); if (e > 80 || e < -10) return;
+  const P = (dx, dy) => g.edgeDist({ x: u.x + dx, y: u.y + dy, r: u.r, z: 0, seat: u.seat, char: u.char });
+  let nx = P(6, 0) - P(-6, 0), ny = P(0, 6) - P(0, -6); const nl = Math.hypot(nx, ny); if (!(nl > 1e-6)) return; nx /= nl; ny /= nl;   // points inward
+  const d = c.x * nx + c.y * ny;
+  if (d < 0) { c.x -= d * nx; c.y -= d * ny; if (c.dash && e < 50) c.dash = false; }
+  const k = (80 - e) / 80 * 0.7; c.x += nx * k; c.y += ny * k;
+}
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
   if (o.grab) g.grabGame = true;
@@ -39,7 +53,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     if (g.pr) physRunRead(g, u);
     const c = runnerInput(u, dt, aiFn, o);
-    if (SEATS[u.seat].cpu) cpuStyle(g, u, c, o); else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
+    if (SEATS[u.seat].cpu) { cpuStyle(g, u, c, o); cpuEdgeSense(g, u, c); } else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
     dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
     if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); goofTick(g, u, c, o, dt); }
     u.spCd -= dt;
@@ -800,8 +814,8 @@ MINIS.soap = {
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
   controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX0 = 480, HY0 = 230;
-    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 15, sunPos: [4, 16, 8] });
+    const K = AK(seats), CX = 640, CY = 400, HX0 = 480 * K, HY0 = 230 * K;
+    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: camK([0, 11.5, 10], K), look: camK([0, 0, 0.4], K), shadowBox: 15 * K, sunPos: [4, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 190, CY + (i % 2 ? 70 : -70))));
@@ -919,7 +933,7 @@ MINIS.dodge = {
       for (const f of fs) { let da = Math.abs(Math.atan2(f.y - u.y, f.x - u.x) - fa); if (da > Math.PI) da = 2 * Math.PI - da; const d = Math.hypot(f.x - u.x, f.y - u.y) + da * 300; if (d < bd) { bd = d; tgt = f; } }
       const b = u.ball, tx = tgt.x + (tgt.mvx + tgt.kx) * 0.12, ty = tgt.y + (tgt.mvy + tgt.ky) * 0.12;
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1, sp = 760;
-      b.held = null; b.flying = true; b.team = u.team; b.x = u.x + dx / d * 30; b.y = u.y + dy / d * 30; b.vx = dx / d * sp; b.vy = dy / d * sp; b.z = 1.1; b.vz = 1.5;
+      b.held = null; b.flying = true; b.team = u.team; b.by = u; b.x = u.x + dx / d * 30; b.y = u.y + dy / d * 30; b.vx = dx / d * sp; b.vy = dy / d * sp; b.z = 1.1; b.vz = 1.5;
       u.ball = null; u.face = [dx / d, dy / d]; sfx('whoosh'); toySquash(u.toy, -0.6);
     };
     const ai = u => {
@@ -966,7 +980,7 @@ MINIS.dodge = {
             if (u.team === b.team || u.out >= 0 || u.inv > 0) continue;
             if (Math.hypot(u.x - b.x, u.y - b.y) < u.r + 18) {
               const sp = Math.hypot(b.vx, b.vy) || 1;
-              u.kx += b.vx / sp * 420; u.ky += b.vy / sp * 420; u.hit = [b.vx / sp, b.vy / sp, 1.6]; u.hp--; u.inv = 0.8;
+              u.kx += b.vx / sp * 420; u.ky += b.vy / sp * 420; u.hit = [b.vx / sp, b.vy / sp, 1.6]; u.hp--; u.inv = 0.8; if (b.by) { u.lastHit = { u: b.by, t: T }; recU(b.by, 'hits'); }
               world.puffs.add(new THREE.Vector3((b.x - CX) * S3, 0.8, (b.y - CY) * S3), { n: 14, col: '#cfc6bb', size: 0.13, spread: 3, up: 2 });
               SHAKE = 8; sfx('bump');
               if (u.hp <= 0) { knockOut(g, u); if (u.ball) { u.ball.held = null; u.ball = null; } slowmo(0.6); sfx('fall'); }
@@ -1137,8 +1151,8 @@ MINIS.stapler = {
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 470, HY = 180;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 15, fog: [16, 36], sunPos: [5, 14, 8] });
+    const K = AK(seats), CX = 640, CY = 400, HX = 470 * K, HY = 180 * K;
+    const world = makeWorld({ bg: '#1c120a', camPos: camK([0, 10.5, 9.5], K), look: camK([0, 0.2, 0.3], K), shadowBox: 15 * K, fog: [16, 36], sunPos: [5, 14, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 200, CY + (i % 2 ? 50 : -50))));
@@ -1270,7 +1284,8 @@ MINIS.sling = {
         const dx = tx - u.x, dy = ty - u.y, D = Math.hypot(dx, dy);
         let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (reach(mid) < D) lo = mid; else hi = mid; }
         const c = clamp((lo + hi) / 2 + rand(-0.025, 0.025), 0.05, 1), d = [dx / (D || 1), dy / (D || 1)];
-        if (onIsland(u.x + d[0] * reach(c), u.y + d[1] * reach(c)) || tgt.r) { u.ai.plan = { c, d }; u.aim = d; u.ai.hold = true; return; }
+        const lx = u.x + d[0] * reach(c), ly = u.y + d[1] * reach(c), li = g.isl.find(is => is.alive && is.sink === 0 && Math.hypot(lx - is.x, ly - is.y) < is.r - 40);   // only a landing well inside a solid eraser
+        if (li) { u.ai.plan = { c, d }; u.aim = d; u.ai.hold = true; return; }
       }
       if (mine) { const dx = mine.x - u.x, dy = mine.y - u.y, d = Math.hypot(dx, dy); u.ai.dx = d > 30 ? dx / d : 0; u.ai.dy = d > 30 ? dy / d : 0; }
     };
@@ -1295,7 +1310,7 @@ MINIS.sling = {
           const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
           if (d < a.r + b.r + 6 && !(a.lastSmash === b && T - a.lastSmashT < 0.4)) {
             const sp = (Math.hypot(a.kx, a.ky) || 1) / (g.pr ? 0.69 : 1), nx = dx / (d || 1), ny = dy / (d || 1);
-            b.kx += nx * sp * 0.42; b.ky += ny * sp * 0.42; b.stun = 0.7; b.knock = [nx, ny]; b.hit = [nx, ny, 2];
+            b.kx += nx * sp * 0.42; b.ky += ny * sp * 0.42; b.stun = 0.7; b.knock = [nx, ny]; b.hit = [nx, ny, 2]; b.lastHit = { u: a, t: T };
             if (b.pb && !b.pb.parked) { b.pb.velocity.x += nx * sp * 0.42 * S3; b.pb.velocity.z += ny * sp * 0.42 * S3; b.pb.velocity.y += 3; }   // the smash shoves the real body
             if (a.pb && !a.pb.parked) { a.pb.velocity.x *= 0.35; a.pb.velocity.z *= 0.35; }
             hitBurst(g, (a.x + b.x) / 2, (a.y + b.y) / 2, COLORS[a.seat], 1.4); popText(g, b, pick(['SMASH!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.8);
@@ -1349,8 +1364,8 @@ MINIS.glue = {
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, HX = 440, HY = 270;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 18, fog: [18, 40], sunPos: [5, 15, 8] });
+    const K = AK(seats), CX = 640, CY = 400, HX = 440 * K, HY = 270 * K;
+    const world = makeWorld({ bg: '#1c120a', camPos: camK([0, 13, 10.5], K), look: camK([0, 0, 0.5], K), shadowBox: 18 * K, fog: [18, 40], sunPos: [5, 15, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 210, CY + Math.sin(a) * 130)); });
@@ -1569,8 +1584,8 @@ MINIS.mug = {
   how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 640, CY = 400, R = 480, HILL = 120;
-    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
+    const K = AK(seats), CX = 640, CY = 400, R = 480 * K, HILL = 120;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: camK([0, 13, 10.5], K), look: camK([0, 0, 0.4], K), shadowBox: 16 * K, sunPos: [5, 15, 8] });
     const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], score: {}, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 350, CY + Math.sin(a) * 350); g.us.push(u); g.score[s] = 0; });
@@ -1649,9 +1664,9 @@ MINIS.joust = {
     g.prGrip = 0.28;                                   // physics (physrun.js): a tape roll keeps rolling, turns wide and skids
     const crash = (a, b, va, vb, nx, ny) => {          // n points from a to b; va/vb: each one's closing speed (px/s)
       const close = va + vb;
-      if (close > 330 && Math.abs(va - vb) > 140) {
+      if (close > 400 && Math.abs(va - vb) > 170) {      // v4.12: a real full-speed hit unseats (was knocking riders off too easily)
         const loser = va > vb ? b : a, win = loser === a ? b : a, sx = loser === b ? nx : -nx, sy = loser === b ? ny : -ny;
-        knockOut(g, loser); loser.kx = sx * 420; loser.ky = sy * 420; loser.dismount = true; loser.hit = [sx, sy, 2];
+        loser.lastHit = { u: win, t: T }; knockOut(g, loser); loser.kx = sx * 420; loser.ky = sy * 420; loser.dismount = true; loser.hit = [sx, sy, 2];
         win.kx *= 0.5; win.ky *= 0.5; win.mvx *= 0.5; win.mvy *= 0.5;
         hitBurst(g, (a.x + b.x) / 2, (a.y + b.y) / 2, COLORS[win.seat], 1.6); popText(g, win, pick(['JOUSTED!', 'UNSEATED!', 'KNOCKED OFF!']), COLORS[win.seat], 1);
         SHAKE = 16; slowmo(0.5); sfx('bump'); sfx('fall'); crowd('ooh');
@@ -1730,8 +1745,8 @@ MINIS.fan = {
   how: 'A giant desk fan sweeps back and forth across the desk and blows everyone toward the edges, with big gusts now and then. Stay out of the wind, or use it: punch, grab and throw the others downwind. Last one on the desk wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const CX = 700, CY = 400, HX = 480, HY = 300, FANX = CX - HX - 180, FANY = CY;
-    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 19, fog: [20, 44], sunPos: [5, 16, 8] });
+    const K = AK(seats), CX = 700, CY = 400, HX = 480 * K, HY = 300 * K, FANX = CX - HX - 180, FANY = CY;
+    const world = makeWorld({ bg: '#1c120a', camPos: camK([-1, 13, 10.5], K), look: camK([-1, 0, 0.4], K), shadowBox: 19 * K, fog: [20, 44], sunPos: [5, 16, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], gust: 0, nextGust: 6, ang: 0, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 150)); });
@@ -1807,17 +1822,18 @@ MINIS.shelf = {
   controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 19, fog: [20, 46], sunPos: [5, 16, 10] });
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 14.5], look: [0, 0.6, 0.5], shadowBox: 22, fog: [20, 46], sunPos: [5, 16, 10] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null };
     const SH = [
       { x0: 230, x1: 1050, y0: 425, y1: 650, h: 0, col: '#b5793f' },
       { x0: 320, x1: 960, y0: 265, y1: 445, h: 62, col: '#a86c35' },
       { x0: 470, x1: 810, y0: 140, y1: 285, h: 124, col: '#9a612f' },
-    ].map(sh => ({ ...sh, x0: CX + (sh.x0 - CX) * 1.45, x1: CX + (sh.x1 - CX) * 1.45, y0: CY + (sh.y0 - CY) * 1.45, y1: CY + (sh.y1 - CY) * 1.45 }));
+    ].map(sh => ({ ...sh, x0: CX + (sh.x0 - CX) * 1.5, x1: CX + (sh.x1 - CX) * 1.5, y0: CY + (sh.y0 - CY) * 1.85, y1: CY + (sh.y1 - CY) * 1.85 }));   // v4.12: deeper shelves (rounds were over in seconds)
+    g.edgeDist = u => Math.max(...SH.map(sh => Math.min(u.x - sh.x0, sh.x1 - u.x, u.y - sh.y0, sh.y1 - u.y)));   // how far from falling to the floor (the shelves' outline)
     g.hz = { kind: 'pencil', sh: SH };                                       // a pencil rolls across a shelf (pergame.js)
     const shelfAt = (x, y) => { let best = null; for (const sh of SH) if (x >= sh.x0 && x <= sh.x1 && y >= sh.y0 && y <= sh.y1 && (!best || sh.h > best.h)) best = sh; return best; };
     const n = seats.length;
-    seats.forEach((s, i) => { const u = makeRunner(s, CX + (i - 1.5) * 300, CY + 200); u.gh = 0; g.us.push(u); });
+    seats.forEach((s, i) => { const u = makeRunner(s, CX + (i - 1.5) * 300, CY + 250); u.gh = 0; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3));
     for (const sh of SH) {

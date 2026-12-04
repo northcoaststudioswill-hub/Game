@@ -14,7 +14,7 @@ const GRABSTYLE = {
   moth: { name: 'Fluffy Hug', grab: 'HUG!', range: 1, off: 26, lift: 1.6, esc: -2, lock: 0, pow: 0.8, vz: 320, fx: 'dizzy', throw: 'BYE BYE!' },
   seed: { name: 'Vine Sling', grab: 'VINED!', range: 1.6, off: 32, lift: 0.85, esc: 1, lock: 0, pow: 1.1, vz: 420, fx: null, throw: 'SLING!' },
   coin: { name: 'Coin Flip Toss', grab: 'HEADS OR TAILS?', range: 1, off: 30, lift: 0.95, esc: 0, lock: 0, pow: 0.9, vz: 680, fx: 'spin', throw: 'FLIP!' },
-  clip: { name: 'Clip On', grab: 'CLIPPED!', range: 1.1, off: 24, lift: 0.8, esc: 4, lock: 0, pow: 1.3, vz: 300, fx: null, throw: 'TWANG!' },
+  clip: { name: 'Clip On', grab: 'CLIPPED!', range: 1.1, off: 24, lift: 0.8, esc: 2, lock: 0, pow: 1.3, vz: 300, fx: null, throw: 'TWANG!' },
 };
 const GS = u => GRABSTYLE[u.char] || GRABSTYLE.remote;
 

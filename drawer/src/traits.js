@@ -24,7 +24,7 @@ const SPECIALS = {
   receipt: { name: 'PAPERCUT', desc: 'spin and slice all around', cd: 6 },
   bug: { name: 'ROLL UP', desc: 'armored roll, bowls toys over', cd: 7 },
   moth: { name: 'FLUTTER', desc: 'float up out of reach', cd: 6 },
-  seed: { name: 'ROOT', desc: "plant yourself, can't be moved", cd: 8 },
+  seed: { name: 'ROOT', desc: "plant yourself, can't be moved", cd: 11 },   // v4.12 balance: was 8 (Seed won 47% of CPU rounds)
   coin: { name: 'COIN TOSS', desc: 'flip the toy in front sky-high', cd: 7 },
   clip: { name: 'SPRING', desc: 'big bounce, lands with a boom', cd: 6 },
 };

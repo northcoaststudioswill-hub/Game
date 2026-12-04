@@ -333,6 +333,7 @@ function toyTick(t, dt, s = {}) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
   const sp = s.speed ?? (s.moving ? 1 : 0);
+  t.spd = s.moving ? sp : 0;                  // for outfits that react (the cape)
   if (s.face != null) { let d = s.face - t.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); t.yaw += d * Math.min(1, dt * 16); }   // snappier turning
   t.root.rotation.y = t.yaw + t.spin;
   // how the toy itself is moving in the world (for inertia on the limbs)
@@ -479,14 +480,21 @@ function toyTick(t, dt, s = {}) {
 }
 
 // ---- looks: colour variants, hats, victory dances ----
-const TINTS = [null, '#3fb3a6', '#ff7fae', '#9b7bff', '#f2c230', '#5fa8ff', '#6fd157'];
-const TINTNAME = ['Classic', 'Teal', 'Pink', 'Purple', 'Gold', 'Blue', 'Lime'];
+const TINTS = [null, '#3fb3a6', '#ff7fae', '#9b7bff', '#f2c230', '#5fa8ff', '#6fd157', '#d42a48', '#2a2f66', '#dfe5ee'];
+const TINTNAME = ['Classic', 'Teal', 'Pink', 'Purple', 'Gold', 'Blue', 'Lime', 'Ruby', 'Midnight', 'Chrome'];
+const FREE_TINTS = 7;                    // the rest are sold in the toy shop (shop.js)
 const MAINCOL = { battery: '1c1c22', charger: 'f4f3ee', remote: '353a44', earbud: 'fbfbf9', doodle: '2a55d0', crayon: 'f07a20', receipt: 'f4efe0', bug: '3aa64a', moth: 'c3bccf', seed: 'b07a42', coin: 'd98c43', clip: 'd3dae2' };
-const HATS = ['none', 'party', 'bow', 'crown', 'chef', 'tophat', 'beanie', 'flower', 'cap'];
-const HATNAME = { none: 'No hat', party: 'Party hat', bow: 'Bow', crown: 'Crown', chef: 'Chef hat', tophat: 'Top hat', beanie: 'Beanie', flower: 'Flower', cap: 'Cap' };
+const HATS = ['none', 'party', 'bow', 'crown', 'chef', 'tophat', 'beanie', 'flower', 'cap', 'cowboy', 'pirate', 'propeller', 'viking', 'wizard', 'halo'];
+const HATNAME = { none: 'No hat', party: 'Party hat', bow: 'Bow', crown: 'Crown', chef: 'Chef hat', tophat: 'Top hat', beanie: 'Beanie', flower: 'Flower', cap: 'Cap',
+  cowboy: 'Cowboy hat', pirate: 'Pirate hat', propeller: 'Propeller cap', viking: 'Viking helmet', wizard: 'Wizard hat', halo: 'Halo' };
+const FREE_HATS = 9;
+// v4.12 outfits: a second slot, worn on the body
+const FITS = ['none', 'scarf', 'bowtie', 'backpack', 'cape'];
+const FITNAME = { none: 'No outfit', scarf: 'Scarf', bowtie: 'Bow tie', backpack: 'Backpack', cape: 'Hero cape' };
+const FREE_FITS = 2;
 const HEADTOP = { battery: 1.29, charger: 1.1, remote: 1.4, earbud: 1.38, doodle: 1.55, crayon: 1.34, receipt: 1.44, bug: 1.14, moth: 1.25, seed: 1.22, coin: 1.33, clip: 1.42 };
 const DANCE = { battery: 'hop', charger: 'wiggle', remote: 'spin', earbud: 'flip', doodle: 'twirl', crayon: 'hop', receipt: 'wiggle', bug: 'spin', moth: 'twirl', seed: 'flip', coin: 'spin', clip: 'wiggle' };
-function randomLook() { return { hat: Math.random() < 0.5 ? 'none' : pick(HATS.slice(1)), tint: Math.random() < 0.6 ? 0 : randi(1, TINTS.length - 1) }; }
+function randomLook() { return { hat: Math.random() < 0.5 ? 'none' : pick(HATS.slice(1)), tint: Math.random() < 0.6 ? 0 : randi(1, TINTS.length - 1), fit: Math.random() < 0.6 ? 'none' : pick(FITS.slice(1)) }; }
 function applyLook(t, look) {
   const tint = TINTS[look.tint || 0];
   if (tint) {
@@ -496,11 +504,60 @@ function applyLook(t, look) {
       if (!o.isMesh) return;
       const mc = new THREE.Color('#' + main), lc = limb ? new THREE.Color('#' + limb) : null;
       const near = (a, b) => b && Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.02;
-      const swap = m => { if (!m.color) return m; if (near(m.color, mc)) { m = m.clone(); m.color.set(tint); } else if (near(m.color, lc)) { m = m.clone(); m.color.copy(dark); } return m; };
+      const swap = m => { if (!m.color) return m; if (near(m.color, mc)) { m = m.clone(); m.color.set(tint); if (TINTNAME[look.tint] === 'Chrome') { m.metalness = 1; m.roughness = 0.18; } } else if (near(m.color, lc)) { m = m.clone(); m.color.copy(dark); } return m; };
       o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
     });
   }
   if (look.hat && look.hat !== 'none') { const h = makeHat(look.hat); h.position.y = HEADTOP[t.id] || 1.3; if (t.id === 'seed') h.position.z = 0.12; t.body.add(h); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+  if (look.fit && look.fit !== 'none') { const f = makeFit(t, look.fit); if (f) { t.body.add(f); f.traverse(o => { if (o.isMesh) o.castShadow = true; }); } }
+}
+// an outfit, fitted to this toy's body: rays find the body's surface at the right heights
+function makeFit(t, kind) {
+  t.root.updateMatrixWorld(true);
+  const skip = new Set(); for (const L of t.limbs) for (const o of [L.s1, L.s2, L.end]) o && o.traverse && o.traverse(m => skip.add(m));   // arms and legs don't count
+  (t.extraLegs || []).forEach(o => o && o.traverse && o.traverse(m => skip.add(m)));
+  const meshes = []; t.body.traverse(o => { if (o.isMesh && !skip.has(o) && !(o.material && o.material.transparent)) meshes.push(o); });
+  const inv = new THREE.Matrix4().copy(t.body.matrixWorld).invert(), bb = new THREE.Box3();
+  for (const o of meshes) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); }
+  const top = HEADTOP[t.id] || 1.3, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, rc = new THREE.Raycaster();
+  // distance from the body's middle to its skin at height y, looking along (dx, dz)
+  const skin = (y, dx, dz) => {
+    const o = new THREE.Vector3(cx + dx * 4, y, cz + dz * 4).applyMatrix4(t.body.matrixWorld), d = new THREE.Vector3(-dx, 0, -dz).transformDirection(t.body.matrixWorld);
+    rc.set(o, d); const h = rc.intersectObjects(meshes, false)[0];
+    if (!h) return dx ? (bb.max.x - bb.min.x) / 2 : (bb.max.z - bb.min.z) / 2;
+    const p = h.point.applyMatrix4(inv); return Math.hypot(p.x - cx, p.z - cz);
+  };
+  const g = new THREE.Group(); g.position.set(cx, 0, cz);
+  if (kind === 'scarf') {
+    const y = top * 0.66, rx = Math.min(skin(y, 1, 0), skin(y, -1, 0)) + 0.03, rz = Math.max(skin(y, 0, 1), skin(y, 0, -1)) + 0.03;
+    const red = mat('#e8473f', { r: 0.85, sheen: 1, sheenColor: '#ffb0a0' }), wht = mat('#f4f1e8', { r: 0.9, sheen: 1 });
+    const ring = mk(new THREE.TorusGeometry(1, 0.075, 10, 32), red, 0, y, 0, g); ring.rotation.x = Math.PI / 2; ring.scale.set(rx, rz, 1.4);
+    for (const [k, c] of [[0, red], [1, wht], [2, red]]) { const tail = mk(roundedBox(0.14, 0.12, 0.05, 0.02), c, rx * 0.45 + k * 0.01, y - 0.1 - k * 0.11, rz + 0.02, g); tail.rotation.z = 0.12; }
+  }
+  if (kind === 'bowtie') {
+    const y = top * 0.6, z = skin(y, 0, 1) + 0.03, red = mat('#e8473f', { r: 0.35, cc: 0.9 });
+    for (const sx of [-1, 1]) { const w = mk(new THREE.ConeGeometry(0.09, 0.16, 4), red, sx * 0.08, y, z, g); w.rotation.z = sx * Math.PI / 2; w.scale.set(1, 1, 0.45); }
+    mk(GEO.sphere, mat('#b8302a', { cc: 0.9 }), 0, y, z + 0.01, g).scale.setScalar(0.045);
+  }
+  if (kind === 'backpack') {
+    const y = top * 0.48, z = skin(y, 0, -1), w = clamp((bb.max.x - bb.min.x) * 0.55, 0.32, 0.55), h = top * 0.38;
+    const bag = mat('#3d7be0', { r: 0.7, sheen: 0.6 }), trim = mat('#f2c230', { r: 0.5 });
+    mk(roundedBox(w, h, 0.22, 0.07), bag, 0, y, -z - 0.1, g);
+    mk(roundedBox(w * 0.75, h * 0.42, 0.08, 0.04), bag, 0, y - h * 0.18, -z - 0.24, g);            // the front pocket
+    mk(roundedBox(w * 0.8, 0.03, 0.05, 0.01), trim, 0, y - h * 0.02, -z - 0.27, g);                 // its zip
+    mk(roundedBox(w * 1.02, h * 0.28, 0.24, 0.06), mat('#2c5fb8', { r: 0.7, sheen: 0.6 }), 0, y + h * 0.4, -z - 0.1, g);   // the flap
+  }
+  if (kind === 'cape') {
+    const yt = top * 0.72, z = skin(yt, 0, -1), w = clamp((bb.max.x - bb.min.x) * 0.95, 0.45, 0.9), len = Math.max(0.5, yt - 0.12);
+    const geo = new THREE.PlaneGeometry(1, 1, 6, 8), pos = geo.attributes.position;
+    for (let k = 0; k < pos.count; k++) { const u = pos.getX(k), v = pos.getY(k) + 0.5; pos.setX(k, u * (0.75 + 0.5 * (1 - v))); pos.setZ(k, -Math.cos(u * Math.PI) * 0.12 - (1 - v) * 0.18); }   // flared at the bottom, curved round the back
+    geo.computeVertexNormals();
+    const cape = new THREE.Group(); cape.position.set(0, yt, -z - 0.03); g.add(cape);
+    const c = mk(geo, mat('#c8243a', { r: 0.6, sheen: 1, sheenColor: '#ff8090', double: true }), 0, -len / 2, 0, cape); c.scale.set(w, len, 1);
+    mk(new THREE.TorusGeometry(Math.max(skin(yt, 1, 0), 0.15) + 0.02, 0.035, 8, 24), mat('#f2c230', { m: 0.8, r: 0.3 }), 0, 0, z + 0.03, cape).rotation.x = Math.PI / 2;   // the collar
+    c.onBeforeRender = () => { cape.rotation.x = 0.18 + Math.sin(T * 3 + t.seed) * 0.06 + Math.min(0.5, (t.spd || 0) * 0.35); };   // flaps, more when running
+  }
+  return g;
 }
 function makeHat(kind) {
   const g = new THREE.Group();
@@ -512,6 +569,16 @@ function makeHat(kind) {
   if (kind === 'beanie') { const b = mk(GEO.sphere, mat('#3d7be0', { r: 0.9, sheen: 1 }), 0, 0, 0, g); b.scale.set(0.27, 0.2, 0.27); mk(new THREE.TorusGeometry(0.25, 0.05, 8, 24), mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.01, 0, g).rotation.x = Math.PI / 2; mk(GEO.sphere, mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.22, 0, g).scale.setScalar(0.08); }
   if (kind === 'flower') { mk(GEO.sphere, mat('#ffd23f', { cc: 1 }), 0, 0.05, 0, g).scale.setScalar(0.06); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, pt = mk(GEO.sphere, mat('#ff8fb3', { r: 0.4 }), Math.cos(a) * 0.09, 0.05, Math.sin(a) * 0.09, g); pt.scale.set(0.07, 0.03, 0.07); } g.position.x = 0.15; g.rotation.z = -0.4; }
   if (kind === 'cap') { const c = mk(GEO.sphere, mat('#e8473f', { r: 0.5, cc: 0.4 }), 0, 0, 0, g); c.scale.set(0.24, 0.17, 0.24); mk(roundedBox(0.3, 0.03, 0.22, 0.01), mat('#e8473f', { r: 0.5 }), 0, 0.0, 0.25, g); }
+  if (kind === 'cowboy') { const br = mat('#9a6232', { r: 0.6 }); const b = mk(new THREE.CylinderGeometry(0.36, 0.36, 0.025, 28), br, 0, 0.01, 0, g); b.scale.set(1, 1, 0.8); for (const sx of [-1, 1]) { const e = mk(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI), br, sx * 0.33, 0.07, 0, g); e.rotation.y = Math.PI / 2; e.rotation.z = sx > 0 ? -0.2 : Math.PI + 0.2; } mk(new THREE.CylinderGeometry(0.15, 0.19, 0.26, 20), br, 0, 0.14, 0, g).scale.set(1, 1, 0.8); mk(new THREE.CylinderGeometry(0.192, 0.192, 0.05, 20), mat('#3a2414'), 0, 0.05, 0, g).scale.set(1, 1, 0.8); }
+  if (kind === 'pirate') { const bk = mat('#1c1c22', { r: 0.5, cc: 0.4 }); mk(GEO.sphere, bk, 0, 0.02, 0, g).scale.set(0.24, 0.17, 0.22); const b = mk(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 3), bk, 0, 0.04, 0, g); b.rotation.y = Math.PI / 6; for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + Math.PI / 2; const f = mk(roundedBox(0.3, 0.12, 0.025, 0.01), bk, Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19, g); f.rotation.y = -a + Math.PI / 2; f.rotation.x = 0.35; } mk(GEO.sphere, mat('#f4f1e8'), 0, 0.12, 0.25, g).scale.set(0.05, 0.05, 0.02); mk(roundedBox(0.12, 0.02, 0.01, 0.005), mat('#f4f1e8'), 0, 0.07, 0.255, g).rotation.z = 0.5; mk(roundedBox(0.12, 0.02, 0.01, 0.005), mat('#f4f1e8'), 0, 0.07, 0.255, g).rotation.z = -0.5; }
+  if (kind === 'propeller') { const cp = mk(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#3d7be0', { r: 0.5, cc: 0.6 }), 0, -0.02, 0, g); cp.scale.set(0.23, 0.17, 0.23); for (let k = 0; k < 4; k++) { const s2 = mk(new THREE.SphereGeometry(1.01, 8, 10, k * Math.PI / 2, Math.PI / 4, 0, Math.PI / 2), mat(k % 2 ? '#f2c230' : '#e8473f', { r: 0.5, cc: 0.6 }), 0, -0.02, 0, g); s2.scale.set(0.23, 0.17, 0.23); }
+    mk(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6), mat('#c9ccd1', { m: 0.9, r: 0.3 }), 0, 0.2, 0, g); const pr = new THREE.Group(); pr.position.y = 0.26; g.add(pr); for (const [sx, c] of [[1, '#e8473f'], [-1, '#3fb35a']]) { const bl = mk(roundedBox(0.2, 0.012, 0.06, 0.006), mat(c, { cc: 0.8 }), sx * 0.11, 0, 0, pr); bl.rotation.x = sx * 0.3; }
+    mk(GEO.sphere, mat('#f2c230'), 0, 0.26, 0, g).scale.setScalar(0.025); pr.children[0].onBeforeRender = () => { pr.rotation.y = T * 14; }; }
+  if (kind === 'viking') { const mt = mat('#aab2bd', { m: 0.85, r: 0.3 }); const d = mk(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), mt, 0, -0.03, 0, g); d.scale.set(0.25, 0.22, 0.25); mk(new THREE.TorusGeometry(0.25, 0.025, 6, 28), mat('#c89a3a', { m: 0.8, r: 0.35 }), 0, -0.02, 0, g).rotation.x = Math.PI / 2; mk(roundedBox(0.03, 0.2, 0.03, 0.01), mat('#c89a3a', { m: 0.8, r: 0.35 }), 0, 0.07, 0.22, g).rotation.x = -0.5;
+    for (const sx of [-1, 1]) { const h = new THREE.Group(); h.position.set(sx * 0.22, 0.06, 0); h.rotation.z = -sx * 0.9; g.add(h); mk(new THREE.ConeGeometry(0.06, 0.26, 12), mat('#f4ecd8', { r: 0.4, cc: 0.5 }), 0, 0.13, 0, h).rotation.z = sx * 0.35; } }
+  if (kind === 'wizard') { const pu = mat('#5b3db0', { r: 0.55, sheen: 0.6, sheenColor: '#b9a2ff' }); mk(new THREE.CylinderGeometry(0.34, 0.34, 0.025, 28), pu, 0, 0.01, 0, g); const c = mk(new THREE.ConeGeometry(0.2, 0.55, 24), pu, 0, 0.28, 0, g); c.rotation.z = 0.12;
+    for (let k = 0; k < 6; k++) { const a = k * 2.4, yy = 0.08 + (k % 3) * 0.12; mk(GEO.sphere, mat('#ffe066', { em: '#ffd23f', ei: 0.6 }), Math.cos(a) * (0.19 - yy * 0.3), yy + 0.02, Math.sin(a) * (0.19 - yy * 0.3), g).scale.setScalar(0.025); } mk(GEO.sphere, mat('#ffe066', { em: '#ffd23f', ei: 0.8 }), 0.035, 0.56, 0, g).scale.setScalar(0.04); }
+  if (kind === 'halo') { const h = mk(new THREE.TorusGeometry(0.2, 0.03, 10, 32), mat('#ffe680', { m: 0.6, r: 0.25, em: '#ffd23f', ei: 0.9 }), 0, 0.26, 0, g); h.rotation.x = Math.PI / 2; h.onBeforeRender = () => { h.position.y = 0.26 + Math.sin(T * 2.5) * 0.03; }; }
   return g;
 }
 // a little celebration; call after toyTick
@@ -529,7 +596,7 @@ function danceTick(t, style) {
 const PORTRAIT = {};
 let PR = null;
 function portraitFor(id, look) {
-  const key = id + '|' + (look ? (look.hat || 'none') + '|' + (look.tint || 0) : 'none|0');
+  const key = id + '|' + (look ? (look.hat || 'none') + '|' + (look.tint || 0) + '|' + (look.fit || 'none') : 'none|0|none');
   if (PORTRAIT[key]) return PORTRAIT[key];
   if (!PR) {
     const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });

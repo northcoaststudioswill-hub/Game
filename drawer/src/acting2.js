@@ -46,7 +46,7 @@ function techTick(g, u, c, dt) {
       break;
     case 'bug': if (u.stillT > 0.4) u.techKb = 0.6; if (moving && u.moveT < 0.35) u.techSpd = 0.75; else if (moving && u.moveT > 0.6) { u.techSpd = 1.18; if (u.toy) u.toy.wob.position.y -= 0.05; } break;   // slow start, then a fast low scuttle
     case 'moth': u.glide = u.z > 0 && c.jumpHold; if (u.z > 0 && c.jumpHold && u.vz < 0) { u.vz = Math.max(u.vz, -160); u.techSpd = 0.7; } else if (u.glide) u.techSpd = 0.7; break;
-    case 'seed': if (u.stillT > 0 && u.stillT < 0.8) u.techKb = 0.55; u.techGrip = 0.75; break;
+    case 'seed': if (u.stillT > 0 && u.stillT < 0.8) u.techKb = 0.7; u.techGrip = 0.75; break;
     case 'coin':
       if (c.dashHold && moving && !u.holding) { u.edgeT = Math.min(1.2, (u.edgeT || 0) + dt); u.techSpd = 1 + u.edgeT * 0.35; u.techGrip = 0.35; c.dash = false; }
       else if (u.edgeT > 0.3) { u.edgeT = 0; u.wobbleT = 0.45; popText(g, u, 'WOBBLE', '#ffd23f', 0.6); }
@@ -54,7 +54,7 @@ function techTick(g, u, c, dt) {
       if (u.wobbleT > 0) { u.wobbleT -= dt; u.techSpd = 0.3; }
       break;
     case 'clip':
-      if (c.jumpHold && !(u.z > 0) && !u.holding && u.stun <= 0) { u.pogo = Math.min(3, (u.pogo || 0) + 1); u.z = 2; u.vz = 420 + u.pogo * 90; u.jumping = true; u.kicked = true; sfx('hop'); }
+      if (c.jumpHold && !(u.z > 0) && !u.holding && u.stun <= 0) { u.pogo = Math.min(2, (u.pogo || 0) + 1); u.z = 2; u.vz = 420 + u.pogo * 90; u.jumping = true; u.kicked = true; sfx('hop'); }
       if (!c.jumpHold && !(u.z > 0)) u.pogo = 0;
       if (u.pogo) c.punch = false;
       break;

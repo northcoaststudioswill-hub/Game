@@ -161,7 +161,8 @@ function hazardTick(g, dt) {
       for (const u of g.us) {
         if (!u.alive || u.out >= 0 || u.heldBy || u.hang > 0 || u.z > 40 || R.hit.has(u) || u.gh !== R.sh.h) continue;
         if (u.y < R.sh.y0 - 10 || u.y > R.sh.y1 + 10 || Math.abs(u.x - R.x) > 34) continue;
-        R.hit.add(u); shove(u, R.dir * 260, 520); u.vz = Math.max(u.vz || 0, 300); u.stun = Math.max(u.stun, 0.6); u.knock = [R.dir * 0.4, 1];
+        R.hit.add(u); shove(u, R.dir * 260, 280); u.vz = Math.max(u.vz || 0, 300);   // v4.12: knocks you flat, rarely off (it swept whole shelves off before)
+        u.stun = Math.max(u.stun, 0.6); u.knock = [R.dir * 0.4, 1];
         popText(g, u, pick(['BOWLED!', 'STRIKE!', 'ROLLED!']), '#f2c230', 0.8); sfx('bump'); SHAKE = Math.max(SHAKE, 5);
       }
       if ((R.dir > 0 && R.x > R.sh.x1 + 60) || (R.dir < 0 && R.x < R.sh.x0 - 60)) { g.world.scene.remove(R.m); H.roll = null; H.next = rand(8, 12); }

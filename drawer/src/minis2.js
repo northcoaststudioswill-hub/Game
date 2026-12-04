@@ -111,8 +111,8 @@ MINIS.sumo = {
   how: 'No punches, no grabs: just bellies. Belly-bump (A) into the others to shove them off a cork coaster. After 15 seconds the coaster starts to shrink. Heavy toys barely budge; light ones go flying. Last one on wins.',
   controls: [['stick', 'Move'], ['A', 'Belly bump (dash)']],
   create(seats) {
-    const CX = 640, CY = 400, R0 = 430;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 10.5], look: [0, 0, 0.4], shadowBox: 16, sunPos: [5, 15, 8] });
+    const K = AK(seats), CX = 640, CY = 400, R0 = 430 * K;
+    const world = makeWorld({ bg: '#1c120a', camPos: camK([0, 12.5, 10.5], K), look: camK([0, 0, 0.4], K), shadowBox: 16 * K, sunPos: [5, 15, 8] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], R: R0 };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 230, CY + Math.sin(a) * 230)); });
@@ -162,8 +162,8 @@ MINIS.quake = {
   how: 'Someone is yanking the drawer open and shut! Every few seconds it tilts hard and slides everyone toward an edge. Go over and you grab the edge: mash to climb back. Good Grip means longer hangs and fewer mashes. Last one in wins.',
   controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch'], ['B', 'Grab · hold B to swing, let go to throw'], ['Y', 'Dash']],
   create(seats) {
-    const FW = 1040, FH = 620, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
-    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 11], look: [0, 0, 0.6], shadowBox: 18, sunPos: [5, 16, 9] });
+    const K = AK(seats), FW = 1040 * K, FH = 620 * K, CX = 640, CY = 400, FX = CX - FW / 2, FY = CY - FH / 2;
+    const world = makeWorld({ bg: '#1c120a', camPos: camK([0, 13.5, 11], K), look: camK([0, 0, 0.6], K), shadowBox: 18 * K, sunPos: [5, 16, 9] });
     const g = { hangOK: true, CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], quake: 0, next: 5, dir: [0, 0], warn: 0 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 170, CY)));

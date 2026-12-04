@@ -577,6 +577,7 @@ async function playGame(turns) {
     G.round++;
   }
   sfx('win'); playMusic(null); PAUSE_OK = false;
+  await finaleShow(G.winner);                     // the escape, the awards, the best bits (finale.js)
   await winnerScreen(G.winner);
 }
 

@@ -100,7 +100,7 @@ function runMinigame(id, seats, label) {
           }
           end += dt;
           const endLen = TEST ? 0.2 : 2.6 + reelDuration(g);                 // the photo, then the highlight reel (A skips)
-          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; MUS.rate = 1; scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
+          if (end > endLen || (!TEST && end > 1.2 && anyHumanPressed('ap'))) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); IN_MINI = false; MUS.rate = 1; finaleKeepClips(g, M.name); scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -252,11 +252,13 @@ function titleScreen() {
         t += dt;
         if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); }
         else if (t > 0.3 && anyDevPressed('yp')) { sfx('ok'); res('records'); }
+        else if (t > 0.3 && anyDevPressed('xp')) { sfx('ok'); res('shop'); }
       },
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap A to start' : 'Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
         panel(W - 250, 18, 232, 40, 'rgba(255,244,224,0.9)', INK, 12, 3); txt('Y: THE TOY BOX (records)', W - 134, 38, 15, INK);
+        panel(W - 250, 64, 232, 40, 'rgba(255,230,140,0.95)', INK, 12, 3); txt('X: THE TOY SHOP', W - 134, 84, 15, INK);
         txt(TOUCHUI ? 'The ❚❚ button pauses during a game' : AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
@@ -278,7 +280,7 @@ function traitInfo(id, x, y) {
 }
 function joinScreen() {
   return new Promise(res => {
-    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
+    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0, fit: 0 }));
     let turnsI = 1, t = 0;
     const takenBy = (ci, except) => slots.some(s => s !== except && s.dev && s.ready && s.char === ci);
     const acctTaken = (a, except) => slots.some(s => s !== except && s.dev && s.stage !== 'acct' && s.stage !== 'name' && s.acct === a);
@@ -296,7 +298,8 @@ function joinScreen() {
             const cyc = k => { let a = slot.acct; for (let n = 0; n < 4; n++) { a = (a + k + 4) % 4; if (!acctTaken(a, slot)) break; } slot.acct = a; sfx('sel'); };
             if (i.u) cyc(-1); if (i.dn) cyc(1);
             if (i.yp) { slot.stage = 'name'; slot.kb = { text: profLoad()[slot.acct].name, r: 0, c: 0 }; sfx('ok'); }
-            else if (i.ap && !acctTaken(slot.acct, slot)) { slot.stage = 'char'; sfx('ok'); }
+            else if (i.ap && !acctTaken(slot.acct, slot)) { slot.stage = 'char'; sfx('ok');
+              if (!owns(slot.acct, 'hat', HATS[slot.hat])) slot.hat = 0; if (!owns(slot.acct, 'tint', slot.tint)) slot.tint = 0; if (!owns(slot.acct, 'fit', FITS[slot.fit])) slot.fit = 0; }   // another account's shop items stay with it
             else if (i.bp) { slot.dev = null; slot.stage = null; sfx('no'); }
             continue;
           }
@@ -304,8 +307,10 @@ function joinScreen() {
           if (!slot.ready) {
             const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); slot.say = { text: pick(CATCH[CAST[slot.char].id]), t: 0 }; babble(CAST[slot.char].id, 4); };
             if (i.l) step(-1); if (i.r) step(1);
-            if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
-            if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
+            // looks: free ones plus whatever this account bought in the toy shop (shop.js)
+            if (i.u || i.dn) { slot.hat = stepOwned(slot.hat, HATS.length, i.u ? -1 : 1, k => owns(slot.acct, 'hat', HATS[k])); sfx('sel'); }
+            if (i.yp) { slot.tint = stepOwned(slot.tint, TINTS.length, 1, k => owns(slot.acct, 'tint', k)); sfx('sel'); }
+            if (i.xp) { slot.fit = stepOwned(slot.fit, FITS.length, 1, k => owns(slot.acct, 'fit', FITS[k])); sfx('sel'); }
             if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); slot.say = { text: WINLINE[CAST[slot.char].id], t: 0 }; babble(CAST[slot.char].id, 6); }
             if (i.bp) { slot.stage = 'acct'; sfx('no'); }               // back to the account
           } else {
@@ -316,7 +321,7 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev && s.stage === 'char').map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev && s.stage === 'char').map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint, fit: FITS[s.fit] }, dance: s.ready, sx: sx(i), sy: 440, scale: 1.25, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
@@ -343,7 +348,7 @@ function joinScreen() {
           txt(CAST[s.char].name, x, y + 88, 22, '#fff', 'center', 5);
           traitInfo(CAST[s.char].id, x, y + 110);
           if (!s.ready) {
-            txtFit(`▲▼ ${HATNAME[HATS[s.hat]]}   Y/X: ${TINTNAME[s.tint]}   A: lock in`, x, y + 184, 13, '#ffe680', 244, 'center', 3);
+            txtFit(`▲▼ ${HATNAME[HATS[s.hat]]} · Y ${TINTNAME[s.tint]} · X ${FITNAME[FITS[s.fit]]} · A lock in`, x, y + 184, 13, '#ffe680', 244, 'center', 3);
             txt('<', x - 112, y - 10, 44, '#fff', 'center', 6); txt('>', x + 112, y - 10, 44, '#fff', 'center', 6);
           } else txt('READY!', x, y + 184, 22, '#7dff8a', 'center', 5);
           if (s.say && (s.say.t += 1 / 60) < 2.6) bubbleDraw(x, y - 88, s.say.text, COLORS[i]);
@@ -358,7 +363,7 @@ function joinScreen() {
       sfx('ok');
       const used = slots.filter(s => s.dev).map(s => s.char);
       const free = shuffle(CAST.map((c, i) => i).filter(i => !used.includes(i)));
-      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, prof: s.acct, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
+      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, prof: s.acct, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint, fit: FITS[s.fit] } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
       res(TURN_CHOICES[turnsI]);
     }
   });
@@ -388,7 +393,8 @@ function soundSplash() {
 }
 async function main() {
   makePortraits();
-  if (!TEST && !Q.get('mini') && !Q.has('toys')) await soundSplash();
+  if (!TEST && !Q.get('mini') && !Q.has('toys') && !Q.has('shop')) await soundSplash();
+  if (Q.has('shop')) { profLoad()[0].bank = Math.max(profLoad()[0].bank, +Q.get('shop') || 0); await shopScreen(); }   // ?shop=200 : straight to the shop, for checking it
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = Q.get('cast') ? Q.get('cast').split(',').concat(shuffle(CAST.map(c => c.id))) : shuffle(CAST.map(c => c.id));   // ?cast=coin,moth,... picks the toys (tests)
@@ -396,8 +402,14 @@ async function main() {
     scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, MINIS[practice].duel ? [0, 1] : [0, 1, 2, 3], 'Practice');
   }
+  if (Q.has('findemo')) {                   // ?findemo : straight to the ending show with a made-up game, for checking it
+    const ids = shuffle(CAST.map(c => c.id)); SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook() }));
+    newGame(5); G.players.forEach((p, i) => { p.fans = 20 - i * 4; p.coins = 10 + i * 7; p.stats.won = 3 - i; });
+    G.tally = { 0: { kos: 4, hits: 9 }, 1: { throws: 5, duelsWon: 2 }, 2: { rentEarned: 14 }, 3: { betsWon: 2 } };
+    await finaleShow(G.winner = G.players[0]); return;
+  }
   if (Q.has('toys')) {                      // ?toys : the whole cast on the stage, for checking the models
-    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, look: Q.has('looks') ? { hat: HATS[1 + i % 8], tint: i % TINTS.length } : null, dance: Q.has('dance'), sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
+    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, look: Q.has('looks') ? { hat: HATS[1 + (i + (+Q.get('looks') || 0)) % (HATS.length - 1)], tint: i % TINTS.length, fit: FITS[i % FITS.length] } : null, dance: Q.has('dance'), sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
     return;
   }
   while (true) {
@@ -407,7 +419,9 @@ async function main() {
       SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook(), prof: RECALL ? i : null }));
       turns = +(Q.get('turns') || 10);
     } else {
-      if ((await titleScreen()) === 'records') { await recordsScreen(); continue; }   // the records suite, then back to the title
+      const pickT = await titleScreen();
+      if (pickT === 'records') { await recordsScreen(); continue; }   // the records suite, then back to the title
+      if (pickT === 'shop') { await shopScreen(); continue; }         // the toy shop (shop.js)
       turns = await joinScreen();
       await howToPlay(turns);                      // the rules, every game: three pages, everyone confirms each one
     }
@@ -429,7 +443,7 @@ function howToPlay(turns) {
       ['2', '#ffd84d', 'Get on the WAY OUT path.', 'With the fans, step onto a gate: the CRACK, the GATE or the ASH CHUTE. Or pay 20 coins to CALL THE HAND.'],
       ['3', '#7dff8a', 'Reach WAY OUT first.', 'Walk the way-out path to the opening. The first toy through it WINS THE GAME.'],
       ['!', '#ff9a8a', `After ${turns} turns: OVERTIME.`, 'Nobody leaves without the fans. Anyone who has them is put straight on the way out.'],
-      ['💰', '#ffd24a', 'Leftovers are kept.', 'At the end, your leftover coins go into your account\'s bank (saved for the toy shop, coming soon) and your fans become fame that levels your account up.'],
+      ['💰', '#ffd24a', 'Leftovers are kept.', 'At the end, your leftover coins go into your account\'s bank (spend it in the Toy Shop: X on the title screen) and your fans become fame that levels your account up.'],
     ] },
     { title: 'YOUR TURN', sub: 'Move, then see where you land.', rows: [
       ['1-6', '#efe2c8', 'Pick a MOVE CARD.', 'Each number once, then your hand refills. Everyone can see what you have left.'],
