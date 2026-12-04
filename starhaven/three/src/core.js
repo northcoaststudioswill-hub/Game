@@ -20,7 +20,7 @@ window.SH = window.SH || {};
   // the colour helper the portraits use
   // ---- settings, kept in this browser: picture, effects, text, sound, camera, accessibility
   S.settings = Object.assign({ quality: 'auto', graphics: 'auto', rumble: true, bloom: true, dof: true, textSpeed: 'normal', autoAdvance: false, music: 0.7, sfx: 0.85, sens: 1, invert: false, fps: false,
-    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true, difficulty: 'normal', aimAssist: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
+    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true, difficulty: 'normal', aimAssist: true, mouseLock: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
   if (S.settings.quality === 'smooth' && S.settings.graphics === 'auto') S.settings.graphics = 1;   // the old Picture setting, carried over
   // how hard the fights are: what a hit costs her, how much her cuts take off them, how long they wind up, how often
   // wisps spit. Read at the moment of each hit or wind-up, so a change in the menu applies at once.

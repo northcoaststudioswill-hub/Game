@@ -108,7 +108,7 @@
   // ---- onboarding: the first time a move matters, a card with the button; it goes when she does it
   const done = (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.hints') || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem('starhaven3d.hints', JSON.stringify(done)); } catch (e) {} };
-  const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B', paint: 'Q' };
+  const KEYS = { move: 'W A S D', look: 'move the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B / right mouse', lock: 'Tab', jump: 'K / Space, twice', dash: 'B', paint: 'Q' };
   const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH', paint: 'PAINT' };
   const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap', paint: 'Paint a ward of light across your path' };
   const PAD = { move: 'Left stick', look: 'Right stick', interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: 'hold <k class="py">Y</k> (or LT), let go to loose', lock: '<k>RB</k>', jump: '<k class="pb">B</k>, then again in the air', dash: '<k class="py">Y</k>', paint: '<k>LB</k>' };

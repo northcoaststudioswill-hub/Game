@@ -29,6 +29,7 @@
       if (S.ui.navActive && S.ui.navActive() && NAVKEY[e.code]) { e.preventDefault(); S.ui.key(NAVKEY[e.code]); return; }   // menus, choices and the title: arrows (or WASD) move, Enter picks, Backspace goes back
       if (HOLD[e.code]) I.held[HOLD[e.code]] = true;
       if (/^paint\d$/.test(KEY[e.code] || '')) { const i = +KEY[e.code].slice(5) - 1; if (S.paint && S.paint.list[i]) { S.paint.i = i; S.paint.show(); S.audio.sfx('ui'); } return; }   // 1, 2, 3: choose a paint
+      if (e.code === 'Escape' && I.noteEsc) I.noteEsc();
       if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else S.ui.key('any');
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
@@ -50,7 +51,9 @@
           stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
           el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.style.bottom = 'auto'; el.style.translate = '-50% -50%'; el.classList.add('on');
         } else if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.mouse = false; }
-      } else if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0; drag.t = now(); drag.mouse = true; try { stage.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } }
+      } else if (lockOn()) { mouseBtn(e.button, true); }   // the mouse is captured: left strikes, right draws the bow
+      else if (canLock()) { want = true; try { const r = stage.requestPointerLock(); if (r && r.catch) r.catch(() => { I.noLock = true; }); } catch (er) { I.noLock = true; } }   // desktop: the first click captures the mouse for looking
+      else if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0; drag.t = now(); drag.mouse = true; try { stage.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } }
       e.preventDefault();
     });
     stage.addEventListener('pointermove', e => {
@@ -67,7 +70,27 @@
       if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; nub.style.translate = '0 0'; el.classList.remove('on'); el.style.left = el.style.top = el.style.bottom = el.style.translate = ''; }
       if (e.pointerId === drag.id) { if (drag.mouse && drag.moved < 7 && now() - drag.t < 0.3 && !S.ui.blocking()) I.press('attack'); drag.id = null; }
     };
-    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+    stage.addEventListener('pointerup', e => { if (lockOn() && e.pointerType === 'mouse') { mouseBtn(e.button, false); return; } end(e); }); stage.addEventListener('pointercancel', end);
+    // ---- desktop mouse look: the pointer is captured while she plays and freed for menus and choices
+    const lockOn = () => document.pointerLockElement === stage;
+    const canLock = () => S.settings.mouseLock !== false && !I.noLock && !I.touch && !!stage.requestPointerLock && !S.ui.blocking() && document.getElementById('title').hidden && !(S.test && S.test.fast);
+    let want = false, freeing = false, escT = 0;
+    function mouseBtn(b, down) {
+      if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
+      else if (b === 2) { I.held.bow = I.mBow = down; if (down && !S.ui.blocking()) I.press('bow'); }
+    }
+    document.addEventListener('mousemove', e => { if (!lockOn()) return; const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
+    document.addEventListener('pointerlockchange', () => {
+      if (lockOn()) { want = false; document.body.classList.add('mlock'); if (!I.toldLock) { I.toldLock = true; S.ui.toast('The mouse turns the camera. Left click strikes, hold right to aim the bow. Esc frees the mouse.'); } return; }
+      document.body.classList.remove('mlock'); I.held.attack = I.held.bow = I.mAtk = I.mBow = false;
+      if (freeing) { freeing = false; return; }
+      // Esc frees the mouse (the browser takes that key): treat it as Esc, and pause
+      const pause = () => { if (!lockOn() && performance.now() - escT > 400 && document.getElementById('title').hidden && !document.getElementById('menu').classList.contains('show')) S.ui.menu(true); };
+      setTimeout(pause, 60); setTimeout(pause, 350);   // once more, in case a slow frame swallowed the first
+    });
+    document.addEventListener('pointerlockerror', () => { if (want) I.noLock = true; want = false; });
+    I.freeMouse = () => { if (lockOn()) { freeing = true; document.exitPointerLock(); } };
+    I.noteEsc = () => { escT = performance.now(); };
     stage.addEventListener('contextmenu', e => e.preventDefault());
   };
 
@@ -76,17 +99,20 @@
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    if (I.freeMouse && S.ui.navActive && S.ui.navActive()) I.freeMouse();   // a menu, a choice or the title: the cursor comes back
+    // the controller: an Xbox pad reports the standard layout. Some other device (a headset, a wheel, a virtual pad)
+    // can sit first in the list on Windows, so take a standard pad first, and the one pressed most recently
+    const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected), std = all.filter(g => g.mapping === 'standard');
+    const pads = (std.length ? std : all).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     for (const gp of pads) {
-      if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
       mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7); lx += cv(dz(gp.axes[2] || 0)) * 2.9 * rdt; ly += cv(dz(gp.axes[3] || 0)) * 1.6 * rdt;   /* a curve: fine aim near the middle of the stick */
       I.pad = gp; const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 8: S.dev && S.dev.on ? 'dev' : 'pause', 7: 'attack', 6: 'bow', 11: 'lock', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };   /* R3 locks on too */
       // in a menu, a choice or the title the pad navigates: A picks, B goes back, LB and RB change tabs
       const nav = S.ui.navActive && S.ui.navActive(), navMap = { 0: 'interact', 1: 'back', 2: 'interact', 4: 'tabL', 5: 'tabR', 9: 'pause', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       const bowHeld = !!((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.3));   // Y or the left trigger, either one held
-      I.held.bow = !nav && (bowHeld || !!keys.KeyB);
-      I.held.attack = !nav && (!!(gp.buttons[2] && gp.buttons[2].pressed) || !!(gp.buttons[7] && gp.buttons[7].pressed) || !!keys.KeyJ);   // held: the charged cut
+      I.held.bow = !nav && (bowHeld || !!keys.KeyB || !!I.mBow);
+      I.held.attack = !nav && (!!(gp.buttons[2] && gp.buttons[2].pressed) || !!(gp.buttons[7] && gp.buttons[7].pressed) || !!keys.KeyJ || !!I.mAtk);   // held: the charged cut
       gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav) { if (!/^(up|down|left|right)$/.test(a)) I.press(a); else if (a === 'up') S.ui.tipAgain(); else if ((a === 'left' || a === 'right') && !(S.paint && S.paint.cycle(a === 'left' ? -1 : 1)) && S.cam.lock) S.cam.switchLock(a === 'left' ? -1 : 1); } } }   /* in play the d-pad: up repeats the last tip, left and right move the lock */ padPrev[i] = b.pressed; });
       { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
         if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat

@@ -211,16 +211,21 @@ and Chapter 1 in Starhaven, each startable directly; the ones you have reached a
 
 ## Controls
 
-| | Phone | Keyboard and mouse | Gamepad |
+| | Xbox controller | Keyboard and mouse | Phone |
 |---|---|---|---|
-| Walk / run | Left thumb, anywhere on the left side | `W A S D` | Left stick |
-| Look round | Drag on the right side | Drag the mouse, or the arrow keys | Right stick |
-| Strike (three-cut combo) | STRIKE | `J` or click | X |
-| Roll | ROLL | `K` or Space | B |
-| Bow (hold to draw, release to loose) | BOW | hold `B` | Y or LT |
-| Talk / look | TALK | `E` | A |
-| Lock on | LOCK | `Tab` | LB / RB |
-| Pause menu (picture, sound, frame rate, restart) | MENU | `Esc` | Start |
+| Walk / run | Left stick | `W A S D` | Left thumb, anywhere on the left side |
+| Look round | Right stick | Move the mouse (click the game to capture it, `Esc` frees it), or the arrow keys | Drag on the right side |
+| Strike (three-cut combo) | X or RT | `J` or left click | STRIKE |
+| Roll | B | `K` or Space | ROLL |
+| Bow (hold to draw, release to loose) | Y or LT | hold `B` or the right mouse button | BOW |
+| Paint | LB | `Q` | PAINT |
+| Talk / look | A | `E` | TALK |
+| Lock on | RB, or click the right stick | `Tab` | LOCK |
+| Pause menu (picture, sound, frame rate, restart) | Start | `Esc` | MENU |
+
+Mouse look can be switched back to drag-to-look in Settings ("Mouse look"). If the page can't capture the mouse
+(some embeds don't allow it), dragging is used automatically. The game reads a standard-layout controller (an Xbox
+pad) first, even when Windows lists another device ahead of it.
 
 Held upright, the buttons gather into one thumb cluster at the bottom right; while anyone is talking they step
 aside, and a tap anywhere (the words included) goes on.

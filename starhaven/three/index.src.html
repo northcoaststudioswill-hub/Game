@@ -332,7 +332,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
 .c-tab td { padding: 5px 6px; border-bottom: 1px solid rgba(255,246,216,.12); } .c-tab td:first-child { color: #d8d0f0; width: 44%; }
 .c-tip { font: italic 12.5px/1.45 Georgia, serif; opacity: .85; margin: 10px 0 0; }
 .m-ctrl { padding-top: 4px; }
-#title-pad { display: none; margin-top: 8px; font: italic 13px Georgia, serif; color: #e8dcc0; } body.dev-pad #title-pad { display: block; }
+#title-pad { display: none; margin-top: 8px; font: italic 13px Georgia, serif; color: #e8dcc0; } body.dev-pad #title-pad { display: block; } #title-keys { margin-top: 8px; font: italic 13px Georgia, serif; color: #e8dcc0; opacity: .8; } body.dev-pad #title-keys, body.touch #title-keys { display: none; }
 .wing.half { opacity: .55; clip-path: inset(0 50% 0 0); }   /* half a wing: Easy takes half a heart */
 #lockinfo { position: absolute; left: 50%; bottom: 96px; translate: -50% 0; min-width: 130px; padding: 4px 10px 6px; border-radius: 8px; background: rgba(10,8,24,.62); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge); text-align: center; opacity: 0; transition: opacity .15s; pointer-events: none; }
 #lockinfo.on { opacity: 1; } #lockinfo b { display: block; font: 700 11px Cinzel, Georgia, serif; letter-spacing: .16em; color: var(--cream); text-transform: uppercase; }
@@ -378,6 +378,7 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1 class="logo"><span class="star">&#10022;</span>STARHAVEN<span class="star">&#10022;</span></h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
   <div id="chapters" hidden></div>
+  <p id="title-keys">Playing with an Xbox controller? Press any button on it.</p>
   <p id="title-pad"><k class="pa">A</k> choose &middot; stick or d-pad to move &middot; <k class="pb">B</k> back</p>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
 <div id="howto"><div class="h-card"><h3>HOW TO PLAY</h3><div class="h-body"></div></div></div>

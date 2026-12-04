@@ -70,7 +70,7 @@
  + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
         + row('rumble', 'Controller rumble', onoff(s.rumble), 'A buzz when she is hit, parries, or lands a heavy cut') + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
         + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
-        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps))
+        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('mouseLock', 'Mouse look', s.mouseLock ? 'Capture' : 'Drag', 'Capture: click the game and the mouse turns the camera (Esc frees it). Drag: hold a button and drag') + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps))
         + row('devOn', 'Developer options', onoff(S.dev && S.dev.on), 'Adds a DEV tab: warps, god mode, fly, game speed, time of day, enemies, wireframe. Also the ` key, or View on a controller');
     }
     return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
