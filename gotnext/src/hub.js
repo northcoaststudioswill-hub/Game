@@ -558,7 +558,7 @@ function worldStep(dt) {
     return;
   }
   _v.set(cx, up + lift, cz); if (!W.camInit) { camera.position.copy(_v); W.camInit = true; } else camera.position.lerp(_v, 1 - Math.exp(-7 * dt));
-  fadeStep(camera.position, me, dt);
+  fadeStep(camera.position, me, dt); if (W.camHide) for (const h of W.camHide) h.m.visible = Math.hypot(camera.position.x - h.x, camera.position.z - h.z) > h.r;      /* (0.59) a sign the camera is inside of filled the screen */
   { const k = clamp(-lift / 1.1, 0, 1) * 0.6; camera.lookAt(cm.x + fx * 2 * (1 - k), 1.7 - 0.6 * k, cm.z + fz * 2 * (1 - k)); }      /* pulled in close past something: look at him, not over his head */
 }
 

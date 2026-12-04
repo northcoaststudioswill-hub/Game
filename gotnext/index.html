@@ -156,7 +156,7 @@ body[data-state=world]:not(.busy):not(.building) #emobar{display:flex}
 .btn.sm{font-size:10px;padding:8px 16px 8px 11px;--cut:7px}
 .btn:disabled,.btn[disabled]{opacity:.3;cursor:default}.btn.focus{background:var(--heat);color:#fff}.btn:active:not(:disabled){transform:translateY(1px);background:var(--heat);color:#fff}
 body.touch .btn{min-height:42px}body.touch .btn.sm{min-height:38px;padding:10px 16px 10px 12px;font-size:10.5px}body.touch .ph .btn.sm{min-width:44px;min-height:40px}body.touch select{min-height:40px;font-size:16px}body.touch input[type=text],body.touch textarea{font-size:16px}body.touch input[type=range]{height:36px}
-body.touch .tabs{flex-wrap:wrap;overflow-x:visible}body.touch .tabs .btn{min-height:38px;padding:10px 12px}body.touch .card .btn.sm{margin:2px 0}
+body.touch .tabs{flex-wrap:wrap;overflow-x:visible}body.touch .tabs.tight .btn{padding:10px 7px;letter-spacing:0}body.touch .tabs .btn{min-height:38px;padding:10px 12px}body.touch .card .btn.sm{margin:2px 0}
 .dicon{border-radius:8px;background:radial-gradient(circle at 50% 40%,#2a2b33,#141519);flex:none;image-rendering:auto}.ico{vertical-align:-2px;display:inline-block}
 @keyframes popin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes tchg{from{opacity:.35}to{opacity:1}}
 #panel.popin .ph,#panel.popin .hdr,#panel.popin .tabs,#panel.popin .grps{animation:popin .2s ease-out both}#panel.popin .pb{animation:popin .26s .04s ease-out both}#panel .pb.tchg{animation:tchg .16s ease-out}
@@ -198,6 +198,9 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:
 #ticker span{display:inline-block;padding-left:100%;animation:tick 38s linear infinite}#ticker b{color:var(--heat);font-weight:500}
 @keyframes tick{to{transform:translateX(-100%)}}
 /* ---- toasts ---- */
+@media (max-width:700px){body.busy:has(#panel.clear) #toasts{top:calc(10px + var(--sat));bottom:auto;flex-direction:column}}      /* (0.59) a dialog sits low: toasts stay up top, off its text */
+body.busy:has(#panel.side) #toasts{right:auto;left:max(12px,var(--sal,0px));top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse;align-items:flex-start;width:min(calc(41vw - max(12px,var(--sal,0px)) - 8px),320px)}      /* (0.59) a side panel open: toasts bottom left, off the panel */
+@media (max-width:820px){body[data-state=match]:not(.busy) #toasts{top:calc(64px + var(--sat));right:auto;left:max(10px,var(--sal,0px));align-items:flex-start;width:min(34vw,260px)}}      /* (0.59) in a game on a phone: under the stamina bars on the left, off the scoreboard and the buttons */
 #toasts{position:fixed;right:max(12px,var(--sar));top:calc(10px + var(--sat));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;width:min(88vw,340px)}
 @media (max-width:700px){body.busy #toasts{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse;opacity:.96}}      /* a phone with a menu open: toasts at the bottom, off the panel's title */
 .toast{background:rgba(17,17,20,.96);border:1px solid var(--line);border-left:3px solid var(--gold);padding:9px 12px;font:900 12px/1.2 var(--d);font-stretch:125%;text-transform:uppercase;animation:tin 3.4s forwards;width:100%}
@@ -262,7 +265,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.58.0';
+const VERSION = '0.59.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -5651,8 +5654,8 @@ function uiPhone(tab, who) {
   openPanel(() => {
     const P = phone(); if (st.who) { const th = P.th[st.who] || []; th.forEach(m => m.seen = true); }
     P.unread = Object.values(P.th).reduce((a, th) => a + th.filter(m => m.from !== 'me' && !m.seen).length, 0); phoneBadge();
-    const tabs = [['texts', 'TEXTS'], ['week', 'THIS WEEK'], ['people', 'PEOPLE'], ['squad', 'SQUAD'], ['kicks', 'KICKS']];
-    let h = `<div class="ph"><h2>📱 PHONE</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + tabs.map(([k, n]) => Btn(n, () => { st.tab = k; st.who = null; rerender(); }, st.tab === k ? 'sel' : '')).join('') + `</div><div class="pb">`;
+    const tabs = [['texts', 'TEXTS'], ['week', 'WEEK'], ['people', 'PEOPLE'], ['squad', 'SQUAD'], ['kicks', 'KICKS']];
+    let h = `<div class="ph"><h2>📱 PHONE</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs tight">` + tabs.map(([k, n]) => Btn(n, () => { st.tab = k; st.who = null; rerender(); }, st.tab === k ? 'sel' : '')).join('') + `</div><div class="pb">`;
     if (st.tab === 'texts' && st.who) h += phoneThread(st, P);
     else if (st.tab === 'texts') h += phoneInbox(st, P);
     else if (st.tab === 'week') h += phoneWeek(P);
@@ -6699,7 +6702,7 @@ function ambientStep(dt, cam, me) {
     pa.needsUpdate = true;
     for (const s of AMB.splash) { s.t -= dt; if (s.t <= 0) { s.t = rnd(0.3, 0.7); s.m.position.set(cx + rnd(-9, 9), 0.02, cz + rnd(-12, 2)); } const k = 1 - s.t / 0.5; s.m.scale.setScalar(0.5 + k * 2); s.m.material.opacity = Math.max(0, 0.5 * (1 - k)); }
   }
-  if (AMB.bubs) AMB.bubs = AMB.bubs.filter(b => { b.t -= dt; const p = b.obj.position; _v.set(p.x, p.y + b.h, p.z).project(camera); if (b.t <= 0 || !b.obj.parent) { b.el.remove(); return false; } const [sx, sy] = project(p.x, p.y + b.h, p.z), far = me ? Math.hypot(p.x - me.x, p.z - me.z) > 11 : false; b.el.style.display = _v.z > 1 || far || sy < 30 || sx < -40 || sx > innerWidth + 40 ? 'none' : ''; b.el.style.left = clamp(sx, 118, innerWidth - 118) + 'px'; b.el.style.top = Math.max(60, sy) + 'px';      /* kept on screen; nobody is heard from across the Block */ b.el.style.opacity = b.t > 0.3 ? 1 : b.t / 0.3; return true; });
+  if (AMB.bubs) AMB.bubs = AMB.bubs.filter(b => { b.t -= dt; const p = b.obj.position; _v.set(p.x, p.y + b.h, p.z).project(camera); if (b.t <= 0 || !b.obj.parent) { b.el.remove(); return false; } const [sx, sy] = project(p.x, p.y + b.h, p.z), far = me ? Math.hypot(p.x - me.x, p.z - me.z) > 11 : false; b.el.style.display = _v.z > 1 || far || sy < 30 || sx < -40 || sx > innerWidth + 40 ? 'none' : ''; b.el.style.left = clamp(sx, 118, MT && IS_TOUCH ? innerWidth * 0.66 - 110 : innerWidth - 118) + 'px';      /* (0.59) in a game on a phone, off the buttons on the right */ b.el.style.top = Math.max(60, sy) + 'px';      /* kept on screen; nobody is heard from across the Block */ b.el.style.opacity = b.t > 0.3 ? 1 : b.t / 0.3; return true; });
   // speech bubbles
   if (AMB.npcs && AMB.lines && me) {
     AMB.talkT -= dt;
@@ -7270,7 +7273,7 @@ function worldStep(dt) {
     return;
   }
   _v.set(cx, up + lift, cz); if (!W.camInit) { camera.position.copy(_v); W.camInit = true; } else camera.position.lerp(_v, 1 - Math.exp(-7 * dt));
-  fadeStep(camera.position, me, dt);
+  fadeStep(camera.position, me, dt); if (W.camHide) for (const h of W.camHide) h.m.visible = Math.hypot(camera.position.x - h.x, camera.position.z - h.z) > h.r;      /* (0.59) a sign the camera is inside of filled the screen */
   { const k = clamp(-lift / 1.1, 0, 1) * 0.6; camera.lookAt(cm.x + fx * 2 * (1 - k), 1.7 - 0.6 * k, cm.z + fz * 2 * (1 - k)); }      /* pulled in close past something: look at him, not over his head */
 }
 
@@ -9082,7 +9085,7 @@ function lotFence(style, owner, likes) {
   for (const sx of [-1, 1]) ink(M(box(0.3, 3.4, 0.3), toon('#16181c'), sx * 1.9, 1.7, 23.6, scene), 1.06);
   ink(M(box(4.1, 0.75, 0.2), toon('#16181c'), 0, 3.6, 23.6, scene), 1.03);
   if (likes) { const lk = sign('♥ ' + likes, 1.1, 0.4, '#ff2d78', '#0a0a0e', { border: false }); lk.position.set(0, 2.9, 23.48); lk.rotation.y = Math.PI; scene.add(lk); }
-  for (const sd of [1, -1]) { const s = sign(owner + "'S", 3.4, 0.6, '#7de3ff', '#0a0a0e'); s.position.set(0, 3.6, 23.6 + sd * 0.11); s.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(s); glow(0, 3.6, 23.6 + sd * 0.45, 0x7de3ff, 3, null, 0.45); }
+  for (const sd of [1, -1]) { const s = sign(owner + "'S", 3.4, 0.6, '#7de3ff', '#0a0a0e'); s.position.set(0, 3.6, 23.6 + sd * 0.11); s.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(s); (W.camHide || (W.camHide = [])).push({ m: s, x: 0, z: 23.6, r: 2.6 }); glow(0, 3.6, 23.6 + sd * 0.45, 0x7de3ff, 3, null, 0.45); }
 }
 function buildCrib() {
   const V = W.visit, ct = id => V ? (V.crib[id] || 0) : cribTier(id), H = V ? V.home : home(), look = H.look, owner = V ? V.name : S.name; W.hd = H;

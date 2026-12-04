@@ -82,8 +82,8 @@ function uiPhone(tab, who) {
   openPanel(() => {
     const P = phone(); if (st.who) { const th = P.th[st.who] || []; th.forEach(m => m.seen = true); }
     P.unread = Object.values(P.th).reduce((a, th) => a + th.filter(m => m.from !== 'me' && !m.seen).length, 0); phoneBadge();
-    const tabs = [['texts', 'TEXTS'], ['week', 'THIS WEEK'], ['people', 'PEOPLE'], ['squad', 'SQUAD'], ['kicks', 'KICKS']];
-    let h = `<div class="ph"><h2>📱 PHONE</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + tabs.map(([k, n]) => Btn(n, () => { st.tab = k; st.who = null; rerender(); }, st.tab === k ? 'sel' : '')).join('') + `</div><div class="pb">`;
+    const tabs = [['texts', 'TEXTS'], ['week', 'WEEK'], ['people', 'PEOPLE'], ['squad', 'SQUAD'], ['kicks', 'KICKS']];
+    let h = `<div class="ph"><h2>📱 PHONE</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs tight">` + tabs.map(([k, n]) => Btn(n, () => { st.tab = k; st.who = null; rerender(); }, st.tab === k ? 'sel' : '')).join('') + `</div><div class="pb">`;
     if (st.tab === 'texts' && st.who) h += phoneThread(st, P);
     else if (st.tab === 'texts') h += phoneInbox(st, P);
     else if (st.tab === 'week') h += phoneWeek(P);

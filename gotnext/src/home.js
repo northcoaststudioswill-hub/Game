@@ -289,7 +289,7 @@ function lotFence(style, owner, likes) {
   for (const sx of [-1, 1]) ink(M(box(0.3, 3.4, 0.3), toon('#16181c'), sx * 1.9, 1.7, 23.6, scene), 1.06);
   ink(M(box(4.1, 0.75, 0.2), toon('#16181c'), 0, 3.6, 23.6, scene), 1.03);
   if (likes) { const lk = sign('♥ ' + likes, 1.1, 0.4, '#ff2d78', '#0a0a0e', { border: false }); lk.position.set(0, 2.9, 23.48); lk.rotation.y = Math.PI; scene.add(lk); }
-  for (const sd of [1, -1]) { const s = sign(owner + "'S", 3.4, 0.6, '#7de3ff', '#0a0a0e'); s.position.set(0, 3.6, 23.6 + sd * 0.11); s.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(s); glow(0, 3.6, 23.6 + sd * 0.45, 0x7de3ff, 3, null, 0.45); }
+  for (const sd of [1, -1]) { const s = sign(owner + "'S", 3.4, 0.6, '#7de3ff', '#0a0a0e'); s.position.set(0, 3.6, 23.6 + sd * 0.11); s.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(s); (W.camHide || (W.camHide = [])).push({ m: s, x: 0, z: 23.6, r: 2.6 }); glow(0, 3.6, 23.6 + sd * 0.45, 0x7de3ff, 3, null, 0.45); }
 }
 function buildCrib() {
   const V = W.visit, ct = id => V ? (V.crib[id] || 0) : cribTier(id), H = V ? V.home : home(), look = H.look, owner = V ? V.name : S.name; W.hd = H;

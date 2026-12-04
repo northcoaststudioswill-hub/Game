@@ -427,6 +427,13 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.59 — polish (phone-size sweep)
+- Toasts no longer sit on top of what you are reading on a phone: with a side panel open (phone, shop, player) they go bottom left, off the panel; with a dialog open they stay up top, off its text; in a game they sit under the stamina bars on the left, off the scoreboard and the buttons.
+- The phone's tabs fit one row on a phone (THIS WEEK is WEEK, tighter tabs).
+- Walking into your crib, the camera sat inside the gate's name sign, so a giant "ROOKIE'S" filled the top of the screen. The sign hides while the camera is in it.
+- In a game on a phone, crowd speech bubbles are kept left of the buttons on the right (they showed through JUMP).
+- Test: tests/polish59.mjs (6 checks).
+
 ## 0.58 — home, lived in (src/home2.js)
 - STARTER ROOM: a room that has never been set up gets a floor mattress (NAP, daily), a milk crate with your phone charging on it (its screen blinks when you have unread texts; E opens the phone), a duffel bag and a boombox. Real pieces: move, store or sell them. Placed once; empty it and it stays empty.
 - STARTER YARD: the same for an empty yard: two milk crates, a cooler, cones.
