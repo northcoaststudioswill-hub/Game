@@ -21,7 +21,7 @@ await p.evaluate(({hero,RUNS,SMART,DIFF})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;n
   const heroes=C.units.filter(u=>u.hero);return{res:C.phase==='won'||C.phase==='lost'?C.phase:'stuck',rounds:C.round,wilts:tally.wilts,hp:heroes.reduce((a,u)=>a+Math.max(0,u.hp)/u.mhp,0)/heroes.length,
    party:heroes.map(u=>u.hero),dmg:Object.assign({},tally.dmg),heal:Object.assign({},tally.heal),turns:Object.assign({},tally.turns)}};
  const runSet=(enc,party)=>{const g=snapG(),pos=PA.map(a=>({h:a.hero,x:a.x,z:a.z,f:a.face})),mode=MODE,dlg=DLG,near=NEAR,mk=musKey,au=OPT.auto,bs=OPT.bspd;const out=[];
-  const sm=OPT.smart,df=OPT.diff;busy=true;OPT.auto=2;OPT.bspd=0;OPT.smart=SMART;OPT.diff=DIFF;
+  if(window.__DK)Object.assign(DIFFK,window.__DK);const sm=OPT.smart,df=OPT.diff;busy=true;OPT.auto=2;OPT.bspd=0;OPT.smart=SMART;OPT.diff=DIFF;
   try{for(let i=0;i<RUNS;i++){putG(g);if(party){G.party=party.slice();syncParty()}
     for(const a of PA){const q=pos.find(q=>q.h===a.hero)||pos[0];a.x=q.x+(q.h===a.hero?0:8);a.z=q.z;a.face=q.f;pushOut(a,a.r)}
     out.push(once(enc));CB=null}}
@@ -48,10 +48,16 @@ await p.evaluate(({hero,RUNS,SMART,DIFF})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;n
   for(const id of Object.keys(FIGHTS)){if(done.has(id))continue;const E=FIGHTS[id];let spot=null;
    const tryArea=aid=>{try{enterArea(aid,undefined,undefined,true)}catch(e){return null}
     for(const t of AREA.trigs||[])if(t.go&&String(t.go).includes("'"+id+"'"))return{aid,x:t.x,z:t.z,how:'trigger'};
+    for(const k of keys){for(const n of NPCS)if(n.talk===k||(n.npc&&n.npc.talk===k))return{aid,x:n.x,z:n.z,how:'talk '+k};
+     for(const t of AREA.trigs||[])if(t.go&&String(t.go).includes("'"+k+"'"))return{aid,x:t.x,z:t.z,how:'talk '+k}}
     const f0=E.foes[0],o=off(),fx=f0[1]+o[0],fz=f0[2]+o[1];
     if(NPCS.some(n=>(n.model===f0[0]||n.id===f0[0]||(n.npc&&n.npc.model===f0[0]))&&Math.hypot(n.x-fx,n.z-fz)<60))return{aid,x:fx,z:fz,how:'npc'};return null};
+   /* which talks start this fight: look inside every talk script's functions */
+   const has=(v,d)=>{if(d>6||v==null)return false;if(typeof v==='function')return String(v).includes("startFight('"+id+"'");if(typeof v==='object'){for(const k in v)if(has(v[k],d+1))return true}return false};
+   const keys=Object.keys(TALK).filter(k=>has(TALK[k],0));
    for(const aid of Object.keys(AREAS)){spot=tryArea(aid);if(spot)break}
    if(!spot){out.push({id,tier:E.tier,skip:'could not find where it happens'});continue}
+   if(AREA.id==='world'&&typeof regionAt==='function'){const rg=regionAt(spot.x,spot.z);if(rg)G.area=rg}
    const g=snapG();try{const lv=LVT[E.tier]||10;for(const h of G.party){G.roster[h].lv=lv;const st=heroStats(h);G.roster[h].hp=st.mhp;G.roster[h].light=st.mlight}
     const o=off(),cx=E.foes.reduce((a,f)=>a+f[1],0)/E.foes.length+o[0],cz=E.foes.reduce((a,f)=>a+f[2],0)/E.foes.length+o[1];
     let px=spot.x,pz=spot.z;if(spot.how!=='trigger'||Math.hypot(px-cx,pz-cz)<40){for(let k=0;k<16;k++){const a=k*.39,x=cx+Math.sin(a)*120,z=cz+Math.cos(a)*120;if(!isBlocked(x,z,8)){px=x;pz=z;break}}}
@@ -65,6 +71,7 @@ await p.evaluate(({hero,RUNS,SMART,DIFF})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;n
   if(MODE==='dialog'&&DLG){IN.kb.a=false;if(DLG.q&&DLG.q[DLG.sel]&&!DLG.q[DLG.sel].ok)DLG.sel=(DLG.sel+1)%DLG.q.length}
   if(!busy)OPT.auto=MODE==='combat'?2:0;
  }catch(e){window.__err='AUTO '+e.stack}},60)},{hero:HERO,RUNS,SMART,DIFF});
+if(process.env.DIFFK)await p.evaluate(k=>{window.__DK=JSON.parse(k)},process.env.DIFFK);
 const mash=async(ms)=>{const t0=Date.now();while(Date.now()-t0<ms){const ph=await p.evaluate(()=>MODE==='combat'&&CB?CB.phase:'');if(ph&&ph!=='won'&&ph!=='lost'){await p.waitForTimeout(80);const e=await p.evaluate(()=>window.__err||'');if(e){console.log('ERR',e);return false}continue}
   await p.keyboard.down('Space');await p.waitForTimeout(30);await p.keyboard.up('Space');await p.waitForTimeout(40);
   const st=await p.evaluate(()=>({m:MODE,e:window.__err||''}));if(st.e){console.log('ERR',st.e);return false}if(st.m==='ending')return true;if(st.m==='explore'){await p.waitForTimeout(150);const m2=await p.evaluate(()=>MODE);if(m2==='explore')return true}}
@@ -82,6 +89,7 @@ const steps=[['intro',()=>{}],['bed',()=>{enterArea('hearth',0,70)}],['hatch0',(
  ['tent',()=>{enterArea('meadow');runTalk('tent4')}],['nl2',()=>{enterArea('coast');runTalk('northlight')}],['bessie',()=>runTalk('bessie')],
  ['tun',()=>{enterArea('tunnels');runTalk('tunnels_in')}],['hatch',()=>runTalk(hatchTalk('coast'))],['eye',()=>runTalk('eye')],['collect',()=>{enterArea('tunnels');runTalk('collect_pre')}],['road',()=>runTalk('road_marcus')],['door',()=>runTalk('clockdoor')],['cellar',()=>runTalk('cellar_in')],['shades',()=>runTalk('shades_pre')],['oracle',()=>runTalk('oracle_pre')]];
 await p.evaluate(()=>{OPT.bspd=2});
+if(process.argv[6]==='extras'){await p.evaluate(()=>{recruit('marcus');G.party=[G.hero,G.other,'louie','marcus'];syncParty();setF('movie')});steps.length=0;steps.push(['oracle',()=>{}])}
 let extras=[];for(const [n,f] of steps){if(n==='oracle'){extras=await p.evaluate(()=>{return simExtras()});process.stderr.write('extras\n')}await p.evaluate(f);const ok=await mash(300000);process.stderr.write(n+(ok?' ':' FAIL ')+'\n');if(!ok)break}
 const S=await p.evaluate(()=>window.SIM),story=await p.evaluate(()=>window.__L);
 /* ---- the report ---- */

@@ -75,7 +75,11 @@ Checked by script with a faked second controller: joining mid-game, the split an
 - **Bench, the same three plus one:** nobody loses. The weakest picks by health left are Bottie at her own fight (wilts twice, 48% left), and the Roofer, Gas and Grok at the shades (64 to 69%). The Baker and the Beekeeper keep the party highest at the shades.
 - **Not covered:** Mistake Bay and the loose-end fights are not on the sweep's path, and these are KEEPER only.
 
-**Your call:** do you want the slop harder? Options: raise KEEPER foe health and damage, slow levelling so level 10 comes later, or leave KEEPER gentle and make SLOPCORE the real fight. I have not changed any numbers.
+- **Fights off the story path** (wild fights, Mistake Bay, Pages, Bibi, the Grub Mother, and more: 28 found and played, with the level set from the fight's tier) are just as easy on KEEPER. Mistake Bay, now that the regulars' attacks land, is won every time in about 4 rounds.
+- **SMART SLOP** (new option, off by default) lets the fight brain play the slop. It barely changes the numbers, so the ease comes from the numbers, not from slop tactics.
+- **SLOPCORE was not hard.** Even SLOPCORE with SMART SLOP won every fight with 80 to 100% health left. **I changed SLOPCORE only:** the slop now has 2× health and hits 2.2× (was 1.3× and 1.3×). On auto-play the regular fights are still won, Bottie is won about 2 times in 3, the shades leave about a third of your health, and the last fight is won about 1 time in 3. KEEPER and PORCH are untouched. The numbers are in `DIFFK` at the top of `35_combat.js` if you want them moved.
+
+**Still your call:** do you want KEEPER, the default, harder? Options: raise KEEPER foe health and damage, slow levelling so level 10 comes later, or leave KEEPER gentle and make SLOPCORE the real fight. I have not changed any numbers.
 
 ## Known rough edges
 

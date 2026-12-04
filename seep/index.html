@@ -1120,7 +1120,9 @@ function wheelDraw(){const W=WHEEL,n=W.items.length,cx=(HL+VW-HR)/2,cy=VH/2-6,R0
    number that happens.
    ===================================================================== */
 let CB=null;
-function mkFoe(id,x,z,tier,o){const D=FOES[id],k=(1+.22*(tier||0))*[.8,1,1.3][OPT.diff];
+/* how much more health and hit the slop has at PORCH, KEEPER, SLOPCORE */
+const DIFFK={hp:[.8,1,2.0],dmg:[.75,1,2.2]};
+function mkFoe(id,x,z,tier,o){const D=FOES[id],k=(1+.22*(tier||0))*DIFFK.hp[OPT.diff];
  const u=mkActor(D.model,x,z,Object.assign({foe:D,name:id==='halluc'?HALLUC_NAMES[(Math.random()*HALLUC_NAMES.length)|0]:D.n,team:1,hp:Math.round(D.hp*k),mhp:Math.round(D.hp*k),mv:D.mv,moves:D.moves,st:{},
   pow:1+.16*(tier||0),spd:D.spd,r:D.r||6,sc:D.sc||1,tint:D.tint,h:D.model==='horsehouse'||D.model==='unrend'?44:D.model==='algo'?52:(22*(D.sc||1)),face:3.14,fl:{}},o||{}));pushOut(u,u.r);return u}
 function startFight(enc){if(typeof enc==='string')enc=Object.assign({id:enc},FIGHTS[enc]);
@@ -1174,7 +1176,7 @@ function calcDmg(u,t,e,out){let d=e.dmg||0;if(e.sp==='ratio')d+=4*CB.units.filte
  d*=u.pow||1;if(out==='bloom'&&!(e._bl&&M[e.id]&&M[e.id].bl&&(M[e.id].bl.dmg||M[e.id].bl.hits)))d*=1.5;if(out==='flop')d*=.5;
  if(u.st.blind)d*=.5;if(t.st.guard)d*=.5;if(t.st.mark)d*=1.25;if(t.st.wet&&e.t==='ZIP')d*=1.5;if(t.st.wet&&e.t==='EMBER')d*=.75;
  if((e.rng||0)<=30&&e.sh==='one'&&backside(u,t))d*=1.25;
- if(t.foe&&t.foe.boss==='bottie'&&valvesUp())return 0;if(!u.hero&&u.team===1)d*=[.75,1,1.3][OPT.diff];return Math.max(1,Math.round(d))}
+ if(t.foe&&t.foe.boss==='bottie'&&valvesUp())return 0;if(!u.hero&&u.team===1)d*=DIFFK.dmg[OPT.diff];return Math.max(1,Math.round(d))}
 function backside(u,t){const fx=Math.sin(t.face),fz=Math.cos(t.face),dx=u.x-t.x,dz=u.z-t.z,d=Math.hypot(dx,dz)||1;return(fx*dx+fz*dz)/d<-.35}
 function reach(u,t,m){return dist(u,t)-t.r-u.r<=(m.rng||0)+2}
 function getTargets(u,m,aim){const side=sideOf(u),pool=CB.units.filter(x=>!x.gone&&!x.dead);
