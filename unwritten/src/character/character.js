@@ -27,6 +27,7 @@ export class ContourCharacter {
     this.reinforce = 0; this.reinforceTarget = 0;
     this.flash = 0;
     this.eye = { open: 1, lid: 0, gaze: new THREE.Vector2(), blinkT: 2.5, blinking: -1 };
+    this.expr = 0;   // facial effort, set by the animator
     this.constructionView = 0;
     this.skeletonHelper = null;
     this.build();
@@ -154,6 +155,7 @@ export class ContourCharacter {
     const dir = Math.sign(this.reinforceTarget - this.reinforce);
     this.reinforce = clamp01(this.reinforce + dir * dt / 1.6);
     u.uMorph.value = this.reinforce;
+    u.uExpr.value = this.expr;
     this.flash = damp(this.flash, 0, 3.5, dt);
     u.uFlash.value = this.flash;
 

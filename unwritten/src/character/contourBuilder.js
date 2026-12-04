@@ -21,7 +21,7 @@ const _T = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3
 class RibbonBatch {
   constructor() {
     this.pos = []; this.tan = []; this.nor = []; this.par = []; this.flo = [];
-    this.si = []; this.sw = []; this.apos = []; this.atan = []; this.anor = []; this.mor = []; this.srf = [];
+    this.si = []; this.sw = []; this.apos = []; this.atan = []; this.anor = []; this.mor = []; this.srf = []; this.exp = [];
     this.index = []; this.count = 0; this.lines = 0;
   }
 
@@ -58,6 +58,7 @@ class RibbonBatch {
         if (an) this.anor.push(an.x, an.y, an.z); else this.anor.push(0, 0, 0);
         this.mor.push(pt.st ?? 0, o.w0 ?? 1, o.w1 ?? 1);
         this.srf.push(pt.pl ?? 0, o.aligned ? 1 : 0, o.tone ?? 0);
+        if (pt.ex) this.exp.push(pt.ex.x, pt.ex.y, pt.ex.z); else this.exp.push(0, 0, 0);
       }
     }
     const segs = closed ? n : n - 1;
@@ -83,6 +84,7 @@ class RibbonBatch {
     g.setAttribute('aAltNormal', new THREE.Float32BufferAttribute(this.anor, 3));
     g.setAttribute('aMorph', new THREE.Float32BufferAttribute(this.mor, 3));
     g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.srf, 3));
+    g.setAttribute('aExpr', new THREE.Float32BufferAttribute(this.exp, 3));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.index, 1) : new THREE.Uint16BufferAttribute(this.index, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.5);
     return g;
@@ -198,7 +200,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const uu = u + R.tilt(u, th);
         const pt = samplePoint(R, uu, th, 0, u);
         const mask = R.ringMask ? R.ringMask(uu, th) : 1;
-        pt.wm = Math.max(sp * lerp(primary ? 0.17 : 0.105, 0.87, pt.pl), primary ? 0.0017 : 0.0011) * mask;
+        pt.wm = Math.max(sp * lerp(primary ? 0.17 : 0.105, R.lamella ?? 0.87, pt.pl), primary ? 0.0017 : 0.0011) * mask;
         pts.push(pt);
       }
       contour.addLine(pts, {
@@ -259,10 +261,18 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
         const pts = [], steps = Fd.pts.length * 7;
         for (let i = 0; i <= steps; i++) {
-          const c = curve.getPoint(i / steps);
-          pts.push(samplePoint(R, c.y, c.x, 0.0010));
+          const t = i / steps, c = curve.getPoint(t);
+          const pt = samplePoint(R, c.y, c.x, 0.0010);
+          if (Fd.ex) {   // expression: where this point of the stroke goes under effort, as an offset in rest space
+            const [dth, dv] = Fd.ex(t);
+            pt.ex = samplePoint(R, c.y + dv * vs, c.x + dth * mirror, 0.0010).p.sub(pt.p);
+          }
+          // drawn like a fine pen stroke: tapered ends; between engraved (on the surface) and luminous (a thread)
+          pt.pl = Fd.pl ?? 0.45;
+          if (Fd.taper !== false) pt.wm = 0.25 + 0.75 * Math.pow(Math.sin(Math.PI * t), 0.6);
+          pts.push(pt);
         }
-        contour.addLine(pts, { region: R.id, width: W_PRIMARY * (Fd.width ?? 1) * 0.8, bright: Fd.bright ?? 1 });
+        contour.addLine(pts, { region: R.id, width: W_PRIMARY * (Fd.width ?? 1) * 1.35, bright: Fd.bright ?? 1 });
       }
     }
 

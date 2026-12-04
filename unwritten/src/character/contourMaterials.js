@@ -23,6 +23,7 @@ export function createContourUniforms() {
     uLuminosity: { value: 1 },
     uEnergyVis: { value: 1 },
     uMorph: { value: 0 },                    // right-arm reinforcement 0..1
+    uExpr: { value: 0 },                     // facial effort 0..1 (brows draw down, mouth sets)
     uRegionGain: { value: [1, 1, 1, 1, 1, 1] },
     uWave: { value: new THREE.Vector4(-100, 0, 0, 0) },   // landing compression wave: (startTime, strength)
     uSurge: { value: new THREE.Vector4(-100, 0, 0, 0) },  // energy surge along a limb: (startTime, strength, region, speed)
@@ -62,7 +63,7 @@ const SKIN_FN = /* glsl */`
 const FUSE_FN = /* glsl */`
   uniform float uRingGap;
   float ringRatio(float pxWorld, float region, float every) {
-    return pxWorld / (uRingGap * (abs(region - 1.0) < 0.5 ? 0.55 : 1.0) * every);
+    return pxWorld / (uRingGap * (abs(region - 1.0) < 0.5 ? 0.40 : 1.0) * every);
   }
   float fuseAmount(float pxWorld, float region, float every) {
     return smoothstep(0.36, 0.66, ringRatio(pxWorld, region, every));
@@ -108,6 +109,8 @@ const RIBBON_VERT = /* glsl */`
   attribute vec3 aAltNormal;
   attribute vec3 aMorph;    // stagger, width multiplier at morph 0 / 1
   attribute vec3 aSurf;     // plate (0 groove .. 1 closed surface), lies in the surface, tone
+  attribute vec3 aExpr;     // facial strokes: offset under effort
+  uniform float uExpr;
   uniform float uPixelScale;
   uniform float uThickness;
   uniform float uMorph;
@@ -131,7 +134,7 @@ const RIBBON_VERT = /* glsl */`
   void main() {
     float m = morphAmount(aMorph.x, uMorph);
     float reorg = sin(m * 3.14159);                    // 0 at rest and when settled, 1 mid-reorganisation
-    vec3 p = mix(position, aAltPos, m);
+    vec3 p = mix(position, aAltPos, m) + aExpr * uExpr;
     vec3 t = normalize(mix(aTangent, aAltTangent, m));
     vec3 n = mix(aNormal, aAltNormal, m);
     float hasN = step(0.25, dot(n, n));
@@ -276,10 +279,10 @@ const RIBBON_FRAG = /* glsl */`
       plate *= 0.955 + 0.045 * vSide + 0.05 * tide * (bright - 0.6);
       plate += uColIvory * clamp(bright - 1.0, 0.0, 2.0) * 0.35;
       plate = mix(plate, mix(uColAmber * 0.85, uColGold, 0.35 * wrap), 0.62 * vFuse);    // the contour that remains at distance is drawn, like the gaps it stands for
-      vec3 engraved = mix(uColDeep * 1.5, uColAmber * 0.8, 0.35 + 0.3 * vRim);
+      vec3 engraved = mix(uColDeep * 1.25, uColAmber * 0.80, 0.34 + 0.3 * vRim);   // a cut into the surface: dark, warm
       vec3 solid = mix(engraved, plate, vSurf.y);
       col = mix(thread, solid, vSurf.x);
-      alpha *= mix(tAlpha, mix(0.82, 0.97, vSurf.y), vSurf.x);
+      alpha *= mix(tAlpha, mix(0.96, 0.97, vSurf.y), vSurf.x);
       col = mix(col, uColIvory * 1.25, vMorph * 0.45);
       if (uPass < 0.5) {
         // far side, seen from inside the body: dim, warm
@@ -394,6 +397,9 @@ const SHELL_FRAG = /* glsl */`
       vec3 resin = mix(uColDeep * 2.0, uColAmber * 0.85, 0.5) * (0.50 + 0.40 * light);
       resin = mix(resin, uColDeep * 1.6, vShell.y * 0.45);                  // a little darker under the hair
       resin = mix(resin, uColDeep * 1.7, fres * 0.7);
+      // under the face the gaps are fine engraved lines, not dark bands
+      float face = step(abs(vShell.w - 1.0), 0.5) * (1.0 - vShell.y);
+      resin = mix(resin, mix(uColAmber, uColGold, 0.35) * (0.62 + 0.38 * wrap), face * 0.55 * (1.0 - fres));
       col = mix(glass, resin, closed);
       alpha = mix(aGlass, 0.93, closed);
       // at distance the lamellae are finer than a pixel: the surface takes their averaged colour

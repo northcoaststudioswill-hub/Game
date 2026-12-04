@@ -258,7 +258,8 @@ export function buildAnatomy(def) {
     name: 'head', id: REGION.HEAD, loft: head, weights: headW,
     u0: hv(0.012), u1: hv(0.992), shellU0: hv(0.0), shellU1: hv(1.0),
     segs: 104, thetaWarp: 0.6, shellDu: 0.0042 * hs,
-    spacing: (u) => { const v = u / Hh; return (0.0037 + 0.0022 * smoothstep(0.66, 0.95, v)) * hs; },
+    spacing: (u) => { const v = u / Hh; return (0.0028 + 0.0030 * smoothstep(0.66, 0.95, v)) * hs; },   // finer over the face
+    lamella: 0.92,
     tilt: (u, th) => { const v = u / Hh; return -0.010 * hs * (1 - Math.cos(th)) * 0.5 * smoothstep(0.75, 0.35, v); }, // rings dip toward the nape
     primaryEvery: 5,
     flow: (u) => (0.36 + 0.4 * u) / FLOW,
@@ -268,14 +269,21 @@ export function buildAnatomy(def) {
     sections: [],
     longs: [],
     features: [
-      // facial contours: [th, v] polylines on the surface (mirrored when sym)
-      { pts: [[0.13, 0.575], [0.26, 0.598], [0.44, 0.603], [0.62, 0.588], [0.76, 0.562]], sym: true, bright: 1, width: 1.25 }, // brow
-      { pts: [[0.0, 0.55], [0.0, 0.48], [0.0, 0.41], [0.0, 0.355]], bright: 0.9, width: 0.8 },                                // nose bridge
-      { pts: [[0.10, 0.335], [0.17, 0.322], [0.20, 0.345], [0.17, 0.372]], sym: true, bright: 0.8, width: 0.7 },              // nostril wing
-      { pts: [[-0.27, 0.228], [-0.14, 0.221], [0, 0.224], [0.14, 0.221], [0.27, 0.228]], bright: 1, width: 0.9 },             // mouth
-      { pts: [[-0.22, 0.238], [-0.09, 0.262], [0, 0.254], [0.09, 0.262], [0.22, 0.238]], bright: 0.6, width: 0.6 },           // upper lip
-      { pts: [[-0.19, 0.212], [-0.08, 0.182], [0.08, 0.182], [0.19, 0.212]], bright: 0.6, width: 0.6 },                       // lower lip
-      { pts: [[1.50, 0.36], [1.32, 0.22], [1.02, 0.12], [0.62, 0.055], [0.22, 0.03], [0, 0.026]], sym: true, bright: 0.9, width: 1.0 }, // jaw line
+      // facial contours: [th, v] polylines on the surface (mirrored when sym); fine tapered strokes
+      // brows: a few strands, full at the inner end, thinning toward the temple
+      { pts: [[0.12, 0.568], [0.26, 0.590], [0.44, 0.596], [0.62, 0.582], [0.74, 0.560]], sym: true, bright: 0.9, width: 0.70, pl: 0.85, ex: (t) => [-0.036 * (1 - t), -0.024 * (1 - t) - 0.005 * t] },
+      { pts: [[0.12, 0.578], [0.25, 0.600], [0.42, 0.606], [0.58, 0.594]], sym: true, bright: 0.8, width: 0.55, pl: 0.85, ex: (t) => [-0.036 * (1 - t), -0.024 * (1 - t) - 0.005 * t] },
+      { pts: [[0.14, 0.560], [0.30, 0.579], [0.50, 0.582], [0.66, 0.568]], sym: true, bright: 0.8, width: 0.50, pl: 0.85, ex: (t) => [-0.036 * (1 - t), -0.024 * (1 - t) - 0.005 * t] },
+      { pts: [[0.10, 0.586], [0.20, 0.608], [0.34, 0.614]], sym: true, bright: 0.7, width: 0.45, pl: 0.85, ex: (t) => [-0.036 * (1 - t), -0.024 * (1 - t) - 0.005 * t] },
+      // eyelid crease and lower lid: the eye sits in a socket, not on a flat face
+      { pts: [[0.25, 0.536], [0.34, 0.551], [0.45, 0.553], [0.55, 0.541]], sym: true, bright: 0.7, width: 0.42, pl: 0.75, ex: (t) => [0, -0.010 + 0.004 * t] },
+      { pts: [[0.29, 0.484], [0.40, 0.478], [0.51, 0.486]], sym: true, bright: 0.6, width: 0.32, pl: 0.6 },
+      { pts: [[0.10, 0.335], [0.17, 0.322], [0.20, 0.345], [0.17, 0.372]], sym: true, bright: 0.8, width: 0.55, pl: 0.8 },      // nostril wing
+      { pts: [[0.21, 0.36], [0.29, 0.315], [0.34, 0.26]], sym: true, bright: 0.6, width: 0.28, pl: 0.55, ex: (t) => [-0.01 * t, 0.006 * (1 - t)] },                        // nasolabial fold
+      { pts: [[-0.27, 0.228], [-0.14, 0.221], [0, 0.224], [0.14, 0.221], [0.27, 0.228]], bright: 1, width: 0.80, pl: 0.92, ex: (t) => { const e = Math.abs(t * 2 - 1); return [-(t * 2 - 1) * 0.035 * e, -0.007 * e * e + 0.002 * (1 - e)]; } },     // mouth
+      { pts: [[-0.21, 0.240], [-0.09, 0.262], [0, 0.255], [0.09, 0.262], [0.21, 0.240]], bright: 0.6, width: 0.45, pl: 0.7, ex: (t) => { const e = Math.abs(t * 2 - 1); return [-(t * 2 - 1) * 0.025 * e, -0.004]; } },   // upper lip
+      { pts: [[-0.16, 0.207], [-0.07, 0.186], [0.07, 0.186], [0.16, 0.207]], bright: 0.55, width: 0.40, pl: 0.65, ex: (t) => { const e = Math.abs(t * 2 - 1); return [-(t * 2 - 1) * 0.02 * e, 0.005 * (1 - e)]; } },              // lower lip
+      { pts: [[1.50, 0.36], [1.32, 0.22], [1.02, 0.12], [0.62, 0.055], [0.22, 0.03], [0, 0.026]], sym: true, bright: 0.85, width: 0.7, pl: 0.15, taper: false }, // jaw line
     ],
     // the ear: a stack of nested contours rising from the head into the helix rim and falling into the bowl
     ear: {

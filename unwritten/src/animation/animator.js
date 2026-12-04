@@ -114,6 +114,9 @@ export class Animator {
     v[O.head] += this.lookPitch * 0.5;
     ch.eye.gaze.set(clamp(this.lookYaw * 0.5, -1, 1), clamp(-this.lookPitch * 0.8, -1, 1));
     ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : 0, 10, dt);
+    // face: effort draws the brows down and together and sets the mouth
+    const effort = Math.max(W[5], W[3] * 0.8, W[2] * 0.6, smoothstep(5.0, 7.5, speed) * 0.55);
+    ch.expr = damp(ch.expr, effort, effort > ch.expr ? 14 : 4, dt);
 
     // ---- foot planting on collision ground
     if (world) {

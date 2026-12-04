@@ -21,6 +21,7 @@ for (let i = 0; i < specs.length; i++) {
     if (g.scene.fog) g.scene.fog.density = 0;
     g.scene.background.set(s.bg || '#d9cdb2');
     g.character.setConstructionView(s.view || 0);
+    g.character.expr = s.expr ?? 0;
     if (s.reinforced !== undefined) g.character.reinforce = g.character.reinforceTarget = s.reinforced ? 1 : 0;
     g.debugPose({ camYaw: 3.14, camDist: 3.3, camH: 0.92, fov: 34, ...s });
   }, specs[i]);
