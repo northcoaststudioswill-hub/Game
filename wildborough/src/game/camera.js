@@ -25,7 +25,15 @@ export class CameraRig {
     const want = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cp * this.dist, this.target.y + Math.sin(this.pitch) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cp * this.dist);
     // collision: shorten the boom when something solid is in the way; never below terrain
     if (world) {
-      const t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45);
+      let t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45);
+      // boxed in (wall right behind): try swinging the boom higher over the obstacle before pulling it in
+      if (t < 0.6 && loc === 'world') {
+        const hp = Math.min(1.15, this.pitch + 0.65), cq = Math.cos(hp);
+        const alt = new THREE.Vector3(this.target.x + Math.sin(this.yaw) * cq * this.dist, this.target.y + Math.sin(hp) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cq * this.dist);
+        const ta = world.col.raycast(this.target.x, this.target.y, this.target.z, alt.x, alt.y, alt.z, loc, 0.45);
+        if (ta > t + 0.15) { this.liftK = damp(this.liftK || 0, 1, 5, dt); } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
+        if (this.liftK > 0.01) { want.lerp(alt, this.liftK); t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45); }
+      } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
       if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
       if (loc === 'world') { const top = world.col.topAt(want.x, want.z, this.target.y + 2, loc); const g = Math.max(world.height(want.x, want.z), top) + 0.6; if (want.y < g) want.y = g; }
       else if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4);

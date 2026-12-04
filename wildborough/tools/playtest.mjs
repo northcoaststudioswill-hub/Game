@@ -120,7 +120,7 @@ await step('contracts', async () => {
 await step('fishing', async () => {
   await ev(() => { const p = WB.players[0], n = WB.npcs.byId.rosalind; WB.state.hour = 16; WB.dialogue.open(p, n); const o = p.dialog.options.find((x) => x.label === 'Ask about fishing'); if (o) o.fn(); WB.dialogue.close(p); p.rec.equip = p.rec.equipment.filter((e) => e !== 'glider').indexOf('rod'); p.teleport(30, 1.3, 128, 'world', 0); });
   await wait(700); await ev(() => WB.tools.use(WB.players[0])); await wait(900);
-  await ev(() => { WB.players[0].fishing.wait = 0; }); await wait(300); await shot('20-fishing');
+  await ev(() => { WB.players[0].fishing.wait = 0; WB.players[0].fishing.window = 30; }); await page.waitForFunction(() => WB.players[0].fishing && WB.players[0].fishing.phase === 'bite', null, { timeout: 15000 }); await shot('20-fishing');
   await ev(() => WB.tools.use(WB.players[0])); await wait(300);
   console.log('  fish', JSON.stringify(await ev(() => WB.state.fishLog)));
 });

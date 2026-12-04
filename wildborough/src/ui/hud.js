@@ -63,7 +63,7 @@ export class HUD {
     const behind = v.z > 1, w = view.w, h = view.h, m = 34;
     let x = (v.x * 0.5 + 0.5) * w, y = (1 - (v.y * 0.5 + 0.5)) * h;
     if (behind) { x = w - x; y = h - 120; }
-    const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - 120, Math.max(m + 70, y));
+    const cx = Math.min(w - m, Math.max(m, x)), cy = Math.min(h - 120, Math.max(150, y));
     const off = behind || cx !== x || cy !== y;
     el.style.transform = `translate(${cx.toFixed(0)}px, ${cy.toFixed(0)}px)`;
     el.classList.add('on'); el.classList.toggle('edge', off);
