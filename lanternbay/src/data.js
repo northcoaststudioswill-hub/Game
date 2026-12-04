@@ -16,7 +16,7 @@
    ===================================================================== */
 'use strict';
 /* weapon classes: reach, speed (multiplies startup and recovery), damage, drawn length */
-const WCLS={sword:{rch:1,spd:1,dmg:1,len:11},heavy:{rch:1.04,spd:1.17,dmg:1.22,len:12},long:{rch:1.28,spd:1.1,dmg:.95,len:17},short:{rch:.82,spd:.86,dmg:.9,len:6.5},fist:{rch:.74,spd:.8,dmg:.92,len:0}};
+const WCLS={sword:{rch:1,spd:1,dmg:1,len:11},heavy:{rch:1.04,spd:1.17,dmg:1.22,len:12},long:{rch:1.22,spd:1.1,dmg:.95,len:17},short:{rch:.82,spd:.86,dmg:.9,len:6.5},fist:{rch:.74,spd:.8,dmg:.92,len:0}};
 /* weapon -> [class, display name] */
 const WPN={stick:['long','SELFIE STICK'],keyboard:['sword','MECHANICAL KEYBOARD'],rake:['long','GARDEN RAKE'],skillet:['sword','CAST IRON SKILLET'],wrench:['heavy','PIPE WRENCH'],plunger:['long','THE PLUNGER'],
  fangs:['fist','TEETH'],mic:['short','GOLD MIC'],micstand:['long','MIC STAND'],scepter:['sword','SCEPTER'],scissors:['heavy','RIBBON SCISSORS'],bag:['heavy','DIAPER BAG'],carseat:['heavy','CAR SEAT'],
@@ -258,6 +258,10 @@ const STG=[
  {id:'slop',t:'SLOP',n:'THE SLOP VERSE',side:'PL',sub:'100% real platform (source: trust me). The floor is slop.',hx:70,hz:50,edge:[0,0,0,0],out:'SLOPPED'},
  {id:'cinder',t:'CINDER',n:'CINDERWELL, TIER SIX',side:'PL',sub:'Six tiers under the rock. A gantry over the furnace.',hx:96,hz:30,edge:[1,1,0,0],out:'INTO THE FURNACE'},
  {id:'debate',t:'DEBATE',n:'THE IDIOT DEBATE',side:'PL',sub:'Day 400. Nobody has won.',r:58,edge:[0,0,0,0],out:'RATIOED'},
+ {id:'hourgdn',t:'HOUR GDN',n:'THE HOUR GARDEN',side:'PL',sub:"David's garden on its column of rock. Every flower is a minute. Do not pick any.",r:56,edge:[0,0,0,0],out:'OUT OF TIME'},
+ {id:'liftzero',orb:74,t:'LIFT ZERO',n:'LIFT ZERO',side:'PL',sub:'The cage between the tiers. It only goes down. Grating on every side.',hx:50,hz:50,edge:[1,1,1,1],out:'RING OUT'},
+ {id:'dataset',t:'DATASET',n:'MOUNT DATASET',side:'PL',sub:'The top of everything anybody ever posted. Scraped.',r:52,edge:[0,0,0,0],out:'SCRAPED'},
+ {id:'roads',t:'ROADS',n:'THE CROSSROADS',side:'PL',sub:'Four roads. Ranger watches all of them. Hank has opinions about the boulders.',hx:90,hz:44,edge:[1,1,0,0],out:'WRONG TURN'},
  {id:'stand',t:'STAND',n:"JUNE'S FARM STAND",side:'MB',sub:'The stand at the back. The road everywhere else.',hx:76,hz:52,edge:[1,0,1,0],out:'INTO THE ROAD'},
  {id:'gas',t:'GAS',n:'GAS-N-GO',side:'MB',sub:'The pump island, at night. Mind the kerb.',hx:80,hz:44,edge:[1,0,0,0],out:'TWO STARS'},
  {id:'hall',t:'HALL',n:'CITY HALL, UNDER THE DOME',side:'MB',sub:'The roof. Temporarily.',hx:64,hz:64,edge:[0,0,0,0],out:'OFF THE ROOF'},
@@ -268,5 +272,11 @@ const STG=[
  {id:'cellar',t:'CELLAR',n:"MORT'S CELLAR OF GOLD",side:'MB',sub:'The fighting pit under the cellar. By appointment.',r:56,edge:[0,0,0,0],out:'THE HOUSE WINS'},
  {id:'dogpark',t:'DOG PARK',n:'THE DOG PARK',side:'MB',sub:'No Mayors. Beef runs it.',hx:80,hz:56,edge:[1,1,1,1],out:'RING OUT'},
  {id:'tribunal',t:'TRIBUNAL',n:'THE H.O.A. TRIBUNAL',side:'MB',sub:'The people versus the Mayor. Postponed.',hx:72,hz:46,edge:[1,0,1,1],out:'HELD IN CONTEMPT'},
+ {id:'river',t:'RIVER',n:'THE LAZY RIVER',side:'MB',sub:"Brick's idea. Brick's river. Brick is not a lifeguard.",hx:70,hz:44,edge:[0,0,0,0],out:'FLOATED OFF'},
+ {id:'icelake',t:'ICE',n:'THE LAKE, FROZEN',side:'MB',sub:'Big Merv just wants to be warm. He is out here anyway.',r:58,edge:[0,0,0,0],out:'THROUGH THE ICE'},
+ {id:'domewall',t:'DOME',n:'THE DOME WALL',side:'MB',sub:"The edge of town. Todd's post. The Dome behind, the ditch in front.",hx:86,hz:36,edge:[1,0,0,0],out:'OUTSIDE THE DOME'},
+ {id:'tents',t:'TENTS',n:'THREE TENTS',side:'MB',sub:'Mistake Bay, the way Pappy tells it. Three tents and a dream.',hx:76,hz:48,edge:[0,0,0,0],out:'RUN OUT OF TOWN'},
+ {id:'van',t:'VAN',n:'THE VAN, MOVING',side:'MB',sub:'On the roof, on the highway. Gary has not noticed.',hx:62,hz:22,edge:[0,0,0,0],out:'MISSED YOUR EXIT'},
+ {id:'lampmkt',t:'LAMP MKT',n:'THE LAMP MARKET',side:'MB',sub:'Stalls under the lanterns. The street runs off the front. No refunds.',hx:84,hz:40,edge:[1,0,0,0],out:'SOLD'},
  {id:'pit',t:'THE PIT',n:'THE PIT, GUTTERCROWN',side:'MB',sub:'Nine gates round the sand. The crown at the top is brass.',r:58,edge:[1,1,1,1],out:'RING OUT'}];
 const STX={};STG.forEach((s,i)=>{s.ix=i;STX[s.id]=s});

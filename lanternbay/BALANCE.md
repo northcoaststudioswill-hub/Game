@@ -1,5 +1,20 @@
 # Balance: the patch, and the data after it
 
+## Patch 3: long weapons
+
+The long weapons (Will, Erin, Gas Guy, Nexx, The Oracle, Bobby Screwdriver, Brick, Lil Cache, Vern) out-reached everything by a lot. A thrust reached 41 units against a fist's 26, and nothing made you pay for being inside it. The CPU never noticed, because it does not play spacing (they won 48% in Patch 2's data), but a person would poke from the tip all day.
+
+| Change | What it does |
+|---|---|
+| Reach 1.28 to 1.22 of a sword | A thrust now reaches about 39, not 41. |
+| **The tip and the shaft** | A long weapon hit from closer than 42% of its reach is the shaft: 86% damage, and if it is blocked the attacker recovers a little later (the blocker is free 0.05s sooner). A hit from past 78% of its reach is the tip: 112% damage and a gold spark. Kicks, specials and supers are not affected. |
+| A long swing that misses recovers 0.07s slower | Whiffing a poke now costs something. |
+| The CPU steps back out to the tip with a long weapon | At level 2 and up, inside half its reach, it backs off, kicks or throws instead of swinging the shaft. |
+
+**Measured** (60 matches a fighter, 1,260 matches, CPU level 4, hazards off, the 31 stages in rotation): long weapons average **44.8%** wins (48.4% in Patch 2). Other classes: fist 62.2, short 56.1, heavy 51.0, sword 46.0. At 60 a fighter a class average is good to about ±4 points, so long is now a little under even or at it. A first try (reach 1.2, shaft 78%, tip 110%, no CPU spacing) took long weapons to 42.4% and was softened. `balance.json` holds this run's full table. Not measured: how it feels to a person, which is the point of the change.
+
+---
+
 ## Patch 2 (with the ring-out change and gilded Kael)
 
 **Measured with 4,200 matches** (200 a fighter, CPU level 4 against itself, hazards and replays off), so a win rate is good to about plus or minus 7 points. Two smaller runs of 60 a fighter were also made between the steps; they swung by as much as 27 points for fighters nobody had touched, so they were used only to spot the ends, not to tune.

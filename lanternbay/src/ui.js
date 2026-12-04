@@ -38,7 +38,7 @@ const BL={pad:{a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',start:'ST
 const bl=(dv,b)=>SET.prompts&&dv&&BL[dv.id]?BL[dv.id][b]:GK[b];
 const gp=(s,d)=>s.replace(/\{(\w+)\}/g,(m,k)=>bl(d===undefined?G.lastDev:d,k)||m);
 
-const sgc=()=>VW<470?5:10;
+const sgc=()=>VW<470?8:11;
 const G={scr:'title',t:0,sel:0,mode:'',p:[{dev:null,ch:null,cur:0},{dev:null,ch:null,cur:10}],stage:'garden',stCur:0,pause:null,res:0,arc:null,bg:null,lastDev:null,
  matchEnd(w){if(G.mode==='team'&&teamEnd(w))return;if(G.mode==='party'){partyEnd(w);return}if(G.mode==='gc'){gcEnd(w);return}G.scr='result';G.t=0;G.res=0;G.win=w;if(G.mode==='arcade'&&w===0){G.arc.i++}}};
 function go(s){glFilter('');G.scr=s;G.t=0;G.sel=0;if(s!=='fight'&&s!=='result'&&s!=='vs'){FT.on=false;music('menu')}}

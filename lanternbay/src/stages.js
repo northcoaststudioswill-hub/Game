@@ -17,6 +17,10 @@ function tileTex(kind){const c=document.createElement('canvas');c.width=c.height
  else if(kind==='metal'){fill('#b0b8c8');for(const sy of[0,32])for(const sx of[0,32]){x.fillStyle='rgba(0,0,0,.3)';x.fillRect(sx,sy,32,1);x.fillRect(sx,sy,1,32);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(sx+3,sy+3,2,2);x.fillRect(sx+27,sy+27,2,2)}}
  else if(kind==='carpet'){fill('#8a6890');dots(420,['#7a5880','#9a78a0','#84628a'],2,2);for(let i=0;i<64;i+=32){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}}
  else if(kind==='slop'){fill('#f0e0c0');dots(26,['rgba(255,46,136,.28)','rgba(182,255,0,.26)','rgba(25,227,255,.24)','rgba(200,168,255,.3)'],9,6);dots(60,['rgba(255,255,255,.3)','rgba(0,0,0,.06)'],4,3);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'rgba(255,0,255,.5)':'rgba(16,16,16,.5)';x.fillRect(54+i*3,54+j*3,3,3)}}
+ else if(kind==='ice'){fill('#d8ecf8');dots(30,['rgba(255,255,255,.5)','rgba(120,170,210,.25)'],12,2);x.strokeStyle='rgba(90,140,190,.35)';x.lineWidth=1;x.beginPath();x.moveTo(4,10);x.lineTo(30,26);x.lineTo(44,20);x.moveTo(30,26);x.lineTo(36,58);x.stroke()}
+ else if(kind==='sand'){fill('#d8b880');dots(240,['#c8a870','#e8c890','#b89860'],2,2)}
+ else if(kind==='tile'){fill('#e8f4f8');x.fillStyle='rgba(40,140,190,.35)';for(let i=0;i<64;i+=16){x.fillRect(i,0,1,64);x.fillRect(0,i,64,1)}dots(20,['rgba(56,176,232,.25)'],16,16)}
+ else if(kind==='road'){fill('#c8b088');dots(200,['#b8a078','#d8c098','#a89068'],2,2);x.fillStyle='rgba(0,0,0,.06)';x.fillRect(0,28,64,8)}
  else{fill('#c8c8c8');dots(80,['rgba(0,0,0,.08)'],3,3)}
  return mkTex(c)}
 /* a sign with real words on it */
@@ -43,12 +47,12 @@ function buildStage(id){if(SM[id])return SM[id];const s=STX[id],K2=SLOOK[id],f=n
  if(s.r){const n=28;for(let i=0;i<n;i++){const a0=i/n*6.2832,a1=(i+1)/n*6.2832;for(let j=0;j<3;j++){const r0=s.r*j/3,r1=s.r*(j+1)/3,P=(r,a)=>[Math.cos(a)*r,0,Math.sin(a)*r],U=p=>[p[0]/32,p[2]/32];
     const A=P(r0,a0),B=P(r0,a1),C=P(r1,a1),D=P(r1,a0);f.quad(A,B,C,D,lum(A[0],A[2]),lum(B[0],B[2]),lum(C[0],C[2]),lum(D[0],D[2]),[...U(A),...U(B),...U(C),...U(D)])}}
   b.cyl(0,-gy,0,s.r*.9,s.r,gy,28,shade(K2.skirt,.6),K2.skirt,true);
-  for(let i=0;i<28;i++){const a=i/28*6.2832;b.box(Math.cos(a)*(s.r-1.2),.3,Math.sin(a)*(s.r-1.2),3,.5,3,shade(K2.skirt,1.5))}}
+  for(let i=0;i<28;i++){const a=i/28*6.2832;b.box(Math.cos(a)*(s.r-1.2),.3,Math.sin(a)*(s.r-1.2),3,.5,3,s.edge[0]?shade(K2.skirt,1.5):i%2?shade(K2.skirt,1.9):'#f4e8c8')}}
  else{for(let z=-s.hz;z<s.hz;z+=G)for(let x=-s.hx;x<s.hx;x+=G){const X=Math.min(x+G,s.hx),Z=Math.min(z+G,s.hz);
    f.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],lum(x,Z),lum(X,Z),lum(X,z),lum(x,z),[x/32,Z/32,X/32,Z/32,X/32,z/32,x/32,z/32])}
   b.box(0,-gy/2-.05,0,s.hx*2,gy,s.hz*2,shade(K2.skirt,.55),K2.skirt);
   /* walls on closed edges, a painted lip on open ones */
-  const W=K2.wall||['#888','#aaa',8,4],E=s.edge,wl=(x,z,w,d,on)=>{if(on)b.box(x,W[2]/2,z,w,W[2],d,W[0],W[1]);else b.box(x,.25,z,w,.5,d,shade(K2.skirt,1.6))};
+  const W=K2.wall||['#888','#aaa',8,4],E=s.edge,wl=(x,z,w,d,on)=>{if(on)b.box(x,W[2]/2,z,w,W[2],d,W[0],W[1]);else{/* an open edge: a striped lip, so the ring out line reads from across the room */const n=Math.max(1,Math.round(Math.max(w,d)/8)),al=w>d;for(let i=0;i<n;i++){const u=-.5+(i+.5)/n;b.box(x+(al?u*w:0),.3,z+(al?0:u*d),al?w/n:w+.4,.6,al?d+.4:d/n,i%2?shade(K2.skirt,1.9):'#f4e8c8')}}};
   wl(0,-s.hz-W[3]/2,s.hx*2+W[3]*2,W[3],E[0]);wl(0,s.hz+W[3]/2,s.hx*2+W[3]*2,W[3],E[1]);wl(-s.hx-W[3]/2,0,W[3],s.hz*2,E[2]);wl(s.hx+W[3]/2,0,W[3],s.hz*2,E[3])}
  /* the ground below */
  b.quad([-900,-gy,900],[900,-gy,900],[900,-gy,-900],[-900,-gy,-900],K2.gnd);
@@ -103,6 +107,11 @@ const DECO={
   b.box(0,90,0,500,4,560,'#181020','#281838')}};
 /* things that move or glow, drawn every frame */
 function stageDyn(id,s,K2){const gy=K2.gy,t=time;
+ /* a fighter near an open edge lights it up under them: the closer, the brighter */
+ if(FT.on&&FT.f&&G.scr==='fight')for(const f of FT.f){if(f.st==='out')continue;
+  if(s.r){if(s.edge[0])continue;const l=Math.hypot(f.x,f.z)||1,dd=s.r-l;if(dd<20){const k=1-dd/20;for(let j=-3;j<=3;j++){const a=Math.atan2(f.z,f.x)+j*.07;sprite(Math.cos(a)*(s.r-.6),1.2,Math.sin(a)*(s.r-.6),7+k*5,[1,.3+.3*(1-k),.15],Math.min(1,k*1.7)*(1-Math.abs(j)/4.5),true)}}}
+  else for(const[e,dd,ex,ez]of[[0,s.hz+f.z,f.x,-s.hz],[1,s.hz-f.z,f.x,s.hz],[2,s.hx+f.x,-s.hx,f.z],[3,s.hx-f.x,s.hx,f.z]]){if(s.edge[e]||dd>=20)continue;const k=1-dd/20;
+   for(let j=-3;j<=3;j++){const along=e<2;sprite(ex+(along?j*5:0),1.2,ez+(along?0:j*5),7+k*5,[1,.3+.3*(1-k),.15],Math.min(1,k*1.7)*(1-Math.abs(j)/4.5),true)}}}
  if(K2.water){mPush();mT(0,-gy+1.4+Math.sin(t)*.4,0);mS(900,1,900);drawT(MESH.disc,{c:hex(K2.water),a:.55,unlit:true});mPop();for(let i=0;i<10;i++){const a=i*2.4+t*.05,r=120+i*23;sprite(Math.cos(a)*r,-gy+2,Math.sin(a)*r,18+6*Math.sin(t*2+i),[.8,.95,1],.25,true)}}
  if(K2.lava){for(let i=0;i<16;i++){const a=i*1.7,r=80+((i*53)%170),u=(t*.3+i*.37)%1;sprite(Math.cos(a)*r,-gy+u*70,Math.sin(a)*r,5*(1-u)+2,[1,.6,.2],.9*(1-u),true)}sprite(0,-gy,0,330,[1,.4,.1],.35,true)}
  const sg=(k,l,bg,fg,w,h)=>SIGN[k]||(SIGN[k]=signTex(l,bg,fg,w,h));

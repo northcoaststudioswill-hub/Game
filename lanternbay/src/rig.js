@@ -110,6 +110,9 @@ function buildObjs(){const O=(id,f)=>{const b=new MB();f(b);OBJ[id]=b.done()};
  O('bello',b=>{b.cyl(0,-.6,0,1,.4,1.3,8,'#c8a020','#f8d030');b.sph(0,-.7,0,.3,.3,.3,5,3,'#ff3030');b.box(0,.8,0,.3,.3,.3,'#f8d030')});
  O('yukon',b=>{b.box(0,7,0,13,8,30,'#f0f0f4','#ffffff');b.box(0,14.5,-2,12,7,22,'#f0f0f4','#ffffff');b.box(0,14.5,9.2,11,5,.6,'#88c8f0');for(const x of[-6.5,6.5])for(const z of[-10,10])b.xf(x,3.4,z,0,0,1.5708).cyl(0,-.9,0,3.4,3.4,1.8,8,'#18141c','#3a3442').rst();b.box(-4.4,7,15.2,2.2,1.8,.5,'#fff8a0');b.box(4.4,7,15.2,2.2,1.8,.5,'#fff8a0')});
  O('rock',b=>b.sph(0,0,0,1,.85,.95,6,4,'#585060','#989098'));
+ /* the crossroads' boulder and the three tents' tumbleweed, both sitting on their base so they can roll */
+ O('boulder',b=>{b.sph(0,5,0,5,4.6,5,7,5,'#787070','#a8a0a0');b.sph(1.6,7,2.6,2,1.6,2,5,3,'#686060')});
+ O('weed',b=>{for(let i=0;i<7;i++)b.xf(0,5,0,i*.9,i*1.3,i*.4).box(0,0,0,9,.5,.5,i%2?'#a88850':'#c8a868').rst();b.sph(0,5,0,3.4,3.4,3.4,5,4,'#8a6a38')});
  O('page',b=>{b.box(0,0,0,1.5,.08,2,'#e8e8f0','#ffffff');b.box(0,.06,-.3,1,.04,.12,K);b.box(0,.06,.2,1,.04,.12,K)});
  O('star',b=>{for(let i=0;i<5;i++){const a=i/5*6.2832;b.xf(0,0,0,0,0,a).cyl(0,.2,0,.42,0,1,3,'#f8a020','#fff3b0').rst()}b.sph(0,0,0,.5,.5,.3,5,3,'#f8d030')});
  O('crown',b=>{b.cyl(0,-.4,0,1,1.06,.6,10,'#c8a020','#f8d030');for(let i=0;i<5;i++){const a=i/5*6.2832;b.cyl(Math.cos(a)*.9,.2,Math.sin(a)*.9,.25,0,.8,4,'#f8d030','#fff3b0')}});

@@ -1,6 +1,6 @@
 # Pocket Lantern vs Mistake Bay
 
-A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters and one boss, 21 stages, two players on one screen.
+A 3D weapon fighter for the couch, built on the Rootdeep 64 engine. Everyone from Pocket Lantern, and their opposite from the show, on stages from both universes. 42 fighters and one boss, 31 stages, two players on one screen.
 
 Open `index.html`. It is one file with no downloads and no server.
 
@@ -105,7 +105,7 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
   - CPU against CPU is settled off screen, weighted a little by power and health.
   - Matches use the rounds and timer from Options, on the home stage of one of the two fighters.
 - **Training**: no clock, the meter refills, and the dummy can stand, guard, crouch guard or fight back (Start). Also on Start:
-  - **Combo trials.** Each fighter has two to five, 148 in all (gilded Kael has four of his own). A trial is a list of that fighter's own moves that have to land as one real combo: the hit counter must not drop. The steps are shown with your buttons and tick off as they land. Cleared trials are remembered. Every one of them was found by a script that plays the strings against a standing dummy, so each is known to be possible.
+  - **Combo trials.** Each fighter has two to five, 150 in all (gilded Kael has four of his own). A trial is a list of that fighter's own moves that have to land as one real combo: the hit counter must not drop. The steps are shown with your buttons and tick off as they land. Cleared trials are remembered. Every one of them was found by a script that plays the strings against a standing dummy, so each is known to be possible.
   - **Frame data.** On the move list, X switches to startup, active and recovery in sixtieths of a second, and damage, for all twenty moves of the fighter you are playing.
   - **Record the dummy.** Pick it and for six seconds your pad plays the dummy while your own fighter stands still. After that the dummy plays the recording back in a loop, so you can practise against the exact thing that keeps hitting you.
 - **Records**: who you have played, how often and how often you won (top ten), matches played, Arcade clears, tournaments won, brass crowns, your best Guttercrown ledger and combo trials cleared. Kept on the machine. Y twice wipes it.
@@ -169,7 +169,7 @@ Pick two opposites and the VS screen says so, and they have something to say to 
 
 ## Stages
 
-Twenty-one: ten from the Pocket Lantern side (which now takes in Grok Fable Astra, Sootborn and Knockout), ten from Mistake Bay, and the pit from Guttercrown. Every stage has signs with its world's own words on them, things that move, and people watching who are not in the fight.
+Thirty-one: fourteen from the Pocket Lantern side (which now takes in Grok Fable Astra, Sootborn and Knockout), fifteen from Mistake Bay, and the pit and the Lamp Market from Guttercrown. Every stage has signs with its world's own words on them, things that move, and people watching who are not in the fight.
 
 | Stage | From | Edges | What is there |
 |---|---|---|---|
@@ -194,6 +194,16 @@ Twenty-one: ten from the Pocket Lantern side (which now takes in Grok Fable Astr
 | THE DOG PARK | Mistake Bay | Walled all round, no ring outs | DOG PARK, no Mayors. Dogs sitting in a row, the kid side, agility hoops, a ball nobody is fetching |
 | THE H.O.A. TRIBUNAL | Mistake Bay | Part walled: "HELD IN CONTEMPT" | The bench, THE PEOPLE and THE MAYOR (absent), HEARING POSTPONED, Exhibit A: cigars and champagne |
 | THE PIT, GUTTERCROWN | Guttercrown | Walled all round, no ring outs | Nine barred gates along the back, numbered (in the Guttercrown mode the ones you have cleared turn gold and yours glows red). Three tiers of crowd that will not sit down during a fight and shout LOAF, BLEED FOR COIN, TEN ON THE NPC. The brass crown turning on its pedestal ("it is brass"). Marc of the Long Odds under the red awning, the Blood Ledger on its stand, the Lamp Market stalls, torches, and the pillars and pipes of the sewers overhead. |
+| THE HOUR GARDEN | Grok Fable Astra | No walls: "OUT OF TIME" | A round lawn on a column of rock, a clock ring round the edge with its hand turning, five hourglasses the size of houses with the sand running, the two pale blue rings going round, the Oracle and Mort watching |
+| LIFT ZERO | Sootborn | Walled all round, no ring outs | A cage going down the shaft: tiers going by overhead (TIER SEVEN, SIX...), the cable sparking, a swinging lamp, THE AUTHORITY PROVIDES |
+| MOUNT DATASET | Grok Fable Astra | No walls: "SCRAPED" | The flat top of a mountain made of old posts, in coloured layers, screens and cards and slop ducks on the slopes, a SUMMIT flag, ads turning in the sky |
+| THE CROSSROADS | Pocket Lantern | Fenced front and back: "WRONG TURN" | Four roads meeting, a signpost (GARDEN, LANTERN HILL, GAS-N-GO), waystones, Hank's boulders, traffic, a hawk; Ranger and Hank each watching a road |
+| THE LAZY RIVER | Mistake Bay | No walls: "FLOATED OFF" | An island in a waterpark river: inner tubes going round with Brick, Zeke and Volt in them, the slide, loungers and umbrellas, NO RUNNING, an empty lifeguard chair |
+| THE LAKE, FROZEN | Mistake Bay | No walls: "THROUGH THE ICE" | Ice fishing huts, holes, a truck that should not be out there, snow falling, snowy pines; Big Merv at his hole, and a sign: WARM? NO |
+| THE DOME WALL | Mistake Bay | Walled at the back (the Dome): "OUTSIDE THE DOME" | The glass of the Dome curving up, Todd's booth and barrier, cars waiting, YOU ARE NOW LEAVING MISTAKE BAY (you are not) |
+| THREE TENTS | Mistake Bay | No walls: "RUN OUT OF TOWN" | The town as Pappy tells it: three tents, a campfire, a covered wagon, a well, MISTAKE BAY POP. 3, a tumbleweed |
+| THE VAN, MOVING | Mistake Bay | No walls: "MISSED YOUR EXIT" | The roof of the van on the highway: the road, trees and overhead signs going by, cars passing, exhaust, Gary in the cab |
+| THE LAMP MARKET | Guttercrown | Walled at the back: "SOLD" | Stalls with coloured awnings under three strings of swinging lanterns, NO REFUNDS NO HAGGLING (HAGGLING), shoppers walking the street |
 
 ## How hard it hits
 
@@ -243,6 +253,8 @@ The fight was sped up and made nastier in the last pass:
 - **Faces that react, and temperaments** (`src/faces.js`). Eyes, brows and mouths are drawn live now instead of being part of the head, so fighters wince when hit, see stars when staggered, go wide-eyed in the air and when a super starts, yell on heavy swings, grit their teeth on guard, get X eyes on a KO, sweat under a quarter health, grin or smirk after landing one, glare after taking one, and blink. The dogs, robots, turtles, Big Merv, the Algorithm and the Feed do the same with eyelids. Each fighter also has one of eleven temperaments that changes how they stand between exchanges and which face they pull: Marcus, Brick, Volt and the dogs bounce; Bibi, Byron, Mort and Vexa keep a hand behind their back and their chin up; Mama, Gary, Vern and Pappy slump, nod off and yawn; Todd, Edric and the Feed hunch and keep glancing sideways; Corbin, Nexx, Zeke, the two Bobbys and others lean back, cock an eyebrow and wave you in; Gas Guy, Trish and Hank shake their heads and get a red vein when comboed; Ruby hops; the Algorithm and Saphhy stare without blinking. **All of the temperaments are our read of the characters**, like the endings: none is stated in a game or the show, and any can be reassigned in the `PERS` table at the top of the file.
 - **Winning, taunting, losing and walking in also follow temperament now** (same file). Before, the win pose and taunt were dealt out by roster position. Now: the proud ones (Bibi, Byron, Mort, Vexa) win without looking at you, shoo you away as a taunt, and turn their back with folded arms when they lose, as do the grumps and the stoics; the tired ones stretch when they win and check the time as a taunt; Todd, Edric and the Feed look round to check the win counted, give a small wave and flinch, and cover their heads when they lose; Ruby jumps, puts her hands by her ears, and stamps; the Algorithm and Saphhy wave slowly and put their head on one side. Walking in: the bouncy ones shadow-box, the tired ones stretch, the cocky ones wave you in, the grumps stand with folded arms. Fighters whose temperament has no pose of its own for a moment keep the shared ones. These are our choices like the temperaments themselves.
 - **The third pass over the arenas** (`src/stages3.js`) is set dressing of ours: the Great Lantern itself on the ridge behind Lantern Hill, the vault's round door and the drowned king's head, the Dome's ribs over City Hall, the forge and bones at the Ember Core, the town under Sunkeep, and small moving things everywhere (birds, fish, rats, chickens, a robot vacuum, a window cleaner, moths, drips). The only quoted words in it are the Slop Verse's four ads, which are Grok Fable Astra's. The blimp's "RE-ELECT GLENN (AGAIN)" and the debate's "DAY 400 NOBODY HAS WON" are ours, built from the tags.
+- **Long weapons, collisions and edges** (ours). Long weapons reach a little less, hit softer with the shaft up close and harder with the tip, and pay more for a whiff; the CPU now backs out to its tip. See `BALANCE.md`, Patch 3. Props standing on a fighting floor (City Hall's planters and bench, the data center's pedestal, the pier crates, the tribunal's table) are solid. Every open edge has a striped lip now, and it glows orange under a fighter who gets near it.
+- **The ten newest stages** (`src/stages4.js`). Four names come from the sources: the Hour Garden and Mount Dataset (Grok Fable Astra), Lift Zero (Sootborn), the Lamp Market (Guttercrown). The other six are ours, each built from a fighter's own tag: the Crossroads from Ranger's and Hank's WATCHES THE ROADS (and Hank's boulders), the Lazy River from Brick's super, the frozen lake from Big Merv's JUST WANTS TO BE WARM, the Dome Wall from Todd's DOME GUARD, Three Tents from Pappy's REMEMBERS WHEN THIS WAS THREE TENTS, the van from Gary's DRIVES THE VAN (the DRAIN DADDIES on its side is Brick's company, put on the van by us). Every layout, ring out caption, hazard and sign on the ten is ours, and so is what the four named places look like.
 - **Cut in the last update:** Scout, Piper, Bessie, Linda, the Drowned King and King Soggy. Their stages stayed.
 - The heads and the engine are Rootdeep 64's, unchanged.
 
@@ -253,11 +265,11 @@ First playable. Rig-verified, awaiting a human verdict.
 **Tested (headless browser, driven by scripts in `test/`):**
 - Boots with no errors; every menu, character select, stage select, VS screen, pause, move list, options and result screen was opened and looked at.
 - Party: the menu entry, the lobby, the wheel and the score screen were looked at, and all fourteen games were run CPU against CPU to a finish with no errors (`test/party.js`). Each ended the way its rule says it should.
-- Stage hazards: fired by script on all 21 arenas against two standing fighters with no errors; each spawned, landed, hurt who it reached and cleared away (`test/extras.js`). Six were looked at.
+- Stage hazards: fired by script on all 31 arenas against two standing fighters with no errors; each spawned, landed, hurt who it reached and cleared away (`test/extras.js`). Six were looked at.
 - KO replay: a deciding knockout went into the replay, the replay was looked at, and the match went on to the result screen after it.
 - Handicap: 50% and 150% gave fighters half and one and a half times their health in VS CPU, and Arcade ignored it.
 - Records and the longer Options screen were looked at with made-up numbers.
-- Combo trials: all 148 are completed by the script that found them, and `node test/trials.js` re-checks every one. The trial panel, the pause menu and the frame data page were looked at.
+- Combo trials: all 150 are completed by the script that found them, and `node test/trials.js` re-checks every one. The trial panel, the pause menu and the frame data page were looked at.
 - Recording the dummy: six seconds were recorded from the keyboard (360 frames, six presses) and the dummy was seen attacking on playback (`test/train.js`).
 - Endings: all 43 were drawn with no errors and none overflows its panel; six were looked at.
 - Guttercrown: reached from the menu through character select; the gate, bet, VS, result and both ending screens were looked at. Two whole runs were played by script with no errors (`test/gc.js`): one where the player stands still and dies three times at gate one (the contract ending), and one where a strong CPU plays Old Thornback through all nine gates to the crown, dying twice to Kael on the way. The ledger added up in both.

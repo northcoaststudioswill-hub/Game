@@ -35,6 +35,8 @@ function aiThink(f,o,dt){const A=f.ai,P=AIP[f.ctl.lvl||3],I=NOIN(),S=FT.stage;
   if(eD<14&&f.ctl.lvl>=2)A.plan='center';
   else if(d>reach+26)A.plan=r<.22&&ranged(0)?'s1':r<.44&&ranged(1)?'s2':r<.9?'approach':'strafe';
   else if(d>reach+1)A.plan=r<.12&&ranged(0)?'s1':r<.22&&ranged(1)?'s2':r<.22+P.aggr*.45?pick(['fy','fx','fx','fb','c1','c3']):r<.8?'approach':'strafe';
+  /* a long weapon is weak up close (the shaft): step back out to the tip, or kick and throw instead of swinging */
+  else if(f.ch.W===WCLS.long&&d<reach*.5&&f.ctl.lvl>=2&&r<.75){A.plan=r<.3?'back':r<.3+P.aggr*.4?pick(['b1','b2','fb','db','thr','fb']):'guard'}
   else{const og=o.guard?1:0;A.plan=r<.08&&close(0)?'s1':r<.14&&close(1)?'s2':r<.14+P.aggr*.7?(Math.random()<.14+og*.3?'thr':og&&Math.random()<.4?pick(['dx','db','by']):pick(['x1','x1','y1','b1','b1','db','dx','fb','dy','bx','fy','bb','c1','c2','c3'])):r<.8?'guard':r<.9?'strafe':'back'}
   A.fresh=true}
  const p=A.plan;

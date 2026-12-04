@@ -62,7 +62,7 @@ function misCall(att,vic,force){if(!isMis(att,vic)||(!force&&(att.jT||0)>FT.clk)
 function jCall(att,vic){if((att.jT||0)>FT.clk)return;const l=jLine(att,vic);if(!l)return;att.jT=FT.clk+5;callout(att,l);const B=att.ch.id==='brick'&&JL.back[vic.ch.id];if(B)later(1.5,()=>{if(FT.phase==='fight')callout(vic,pick(B).toUpperCase())})}
 
 /* ---------- starting things ---------- */
-function startMove(f,key,o){const m=f.ch.MV[key]||MV[key],k=(m.kick||m.sp)?1:f.ch.W.spd;f.st='atk';f.t=0;f.mv=m;f.mvk=key;f.su=m.su*k*.84;f.ac=m.ac;f.rc=m.rc*k*.78;f.hitDone=false;f.quaked=0;f.mvId=++FT.mvSeq;f.guard=false;f.crouch=!!m.tc;f.buf=null;f.run=false;
+function startMove(f,key,o){const m=f.ch.MV[key]||MV[key],k=(m.kick||m.sp)?1:f.ch.W.spd;f.st='atk';f.t=0;f.mv=m;f.mvk=key;f.su=m.su*k*.84;f.ac=m.ac;f.rc=m.rc*k*.78;f.hitDone=false;f.whf=0;f.quaked=0;f.mvId=++FT.mvSeq;f.guard=false;f.crouch=!!m.tc;f.buf=null;f.run=false;
  if(o)f.yaw=dirTo(f,o);sfx(m.kick?'kick':m.t==='t'?'grab':'swing')}
 function startSp(f,slot,o){const sp=f.ch.sp[slot];f.cd[slot]=sp.k==='dome'?7:5;f.sp=sp;f.spDone=0;f.guard=false;f.crouch=false;f.yaw=dirTo(f,o);callout(f,sp.n);sfx('sp');f.mvId=++FT.mvSeq;
  if(sp.k==='rush'){startMove(f,'rush',o);return}
@@ -80,7 +80,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  if(vic.st==='gi'&&vic.t<.17&&src.melee){pop('GUARD IMPACT',vic.x,24*vic.sc,vic.z,'#80ff90');ringFx(hx,hy,hz,22,'#80ff90',.3);spark(hx,hy,hz,-dx,-dz,12,'#80ff90');sfx('gi');att.st='stag';att.stun=.55;att.t=0;att.mv=null;att._spin=0;att._flip=0;att.kx=-dx*70;att.kz=-dz*70;vic.st='idle';vic.meter=Math.min(100,vic.meter+10);FT.hstop=.13;rumble(vic.ctl.dev,.6,120);return 'gi'}
  const faceOK=Math.abs(wrapA(Math.atan2(src.x-vic.x,src.z-vic.z)-vic.yaw))<1.9||src.any,guarding=vic.guard&&(vic.st==='idle'||vic.st==='block')&&faceOK&&vic.y<1;
  const blocked=guarding&&!m.ub&&(vic.crouch?m.lv==='L':m.lv!=='L'),dk=(src.dmgK||1)*(progd(att)?.7:1);
- if(blocked){vic.st='block';vic.t=0;vic.stun=Math.max(.14,(src.rem||.2)+(m.ab===undefined?-.15:m.ab));const p=(m.push||40)*.5;vic.kx=dx*p;vic.kz=dz*p;if(src.melee){att.kx-=dx*18;att.kz-=dz*18}
+ if(blocked){vic.st='block';vic.t=0;vic.stun=Math.max(.14,(src.rem||.2)+(m.ab===undefined?-.15:m.ab)-(src.shaft?.05:0));const p=(m.push||40)*.5;vic.kx=dx*p;vic.kz=dz*p;if(src.melee){att.kx-=dx*18;att.kz-=dz*18}
   vic.gg-=m.gd||m.d*1.1;if(m.chip)vic.hp=Math.max(1,vic.hp-m.d*m.chip*dk);att.meter=Math.min(100,att.meter+m.d*.3);vic.meter=Math.min(100,vic.meter+m.d*.25);
   spark(hx,hy,hz,-dx,-dz,6,'#a0d8ff',.7);sfx('block');FT.hstop=.05;att.fxB=time;
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
@@ -109,13 +109,16 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  return 'hit'}
 const pick=a=>a[(Math.random()*a.length)|0];
 function checkHit(f,o){if(f.st!=='atk'||f.hitDone)return;const m=f.mv,T=f.t;if(T<f.su||T>f.su+f.ac)return;if(!vuln(o))return;
- const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz);if(d>reachOf(f,m)+(o.sc-1)*3)return;
+ const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz),R=reachOf(f,m);if(d>R+(o.sc-1)*3)return;
  if(d>3&&Math.abs(wrapA(Math.atan2(dx,dz)-f.yaw))>m.arc/2)return;
  if(m.t==='t'){if(o.y>1||o.crouch||o.st==='air')return;f.hitDone=true;
   if(o.dome>0){resolveHit(f,o,m,{x:f.x,z:f.z,melee:true});return}
   f.st='throw';f.t=0;f.mv=null;f.backT=f.wantBack;o.st='thrown';o.t=0;o.by=f;o.guard=false;o.mv=null;o._spin=0;o._flip=0;o.kx=o.kz=0;sfx('grab');return}
  if(o.y>3&&m.lv==='L')return;if(m.lv==='H'&&o.crouch&&o.y<1)return;
- f.hitDone=true;resolveHit(f,o,m,{x:f.x,z:f.z,melee:true,rem:f.su+f.ac+f.rc-T,dmgK:(m.kick?1:f.ch.W.dmg)*f.ch.pow})}
+ /* long weapons: the tip is the weapon, the shaft is a stick. Close in, a long hit lands soft; at the end of its reach it lands a little harder */
+ const lw=f.ch.W===WCLS.long&&!m.kick&&!m.sp,zone=!lw?0:d<R*.42?-1:d>R*.78?1:0;
+ f.hitDone=true;const res=resolveHit(f,o,m,{x:f.x,z:f.z,melee:true,rem:f.su+f.ac+f.rc-T,dmgK:(m.kick?1:f.ch.W.dmg)*f.ch.pow*(zone<0?.86:zone>0?1.12:1),shaft:zone<0});
+ if(zone>0&&res==='hit')spark(o.x,(m.lv==='H'?17:m.lv==='L'?4:11)*o.sc+o.y,o.z,dx/(d||1),dz/(d||1),7,'#ffe08a',.6)}
 
 /* ---------- one fighter, one frame ---------- */
 function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=dt;if(f.chainT>0){f.chainT-=dt;if(f.chainT<=0)f.chain=0}
@@ -146,6 +149,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
   f._spin=m.spin?-ss(f.su*.25,f.su+f.ac,T)*6.2832*m.spin:0;f._flip=m.flip?-ss(f.su*.4,f.su+f.ac+f.rc*.5,T)*6.2832*m.flip:0;
   if(m.quake&&!f.quaked&&T>=f.su){f.quaked=1;ringFx(f.x+s*8,.6,f.z+c*8,24,'#e8d8c0',.35);FT.shake=Math.max(FT.shake,3);sfx('thud')}
   if(m.nx&&f.buf===(m.btn||BTN_OF[m.t])&&T>=f.su+f.ac+f.rc*.2&&T<f.su+f.ac+f.rc*.9){startMove(f,m.nx,o);return}
+  if(f.ch.W===WCLS.long&&!f.hitDone&&!m.kick&&!m.sp&&!f.whf&&T>f.su+f.ac){f.whf=1;f.rc+=.07}
   if(T>=f.su+f.ac+f.rc){f.st='idle';f.mv=null;f._spin=0;f._flip=0}}
  else if(st==='hit'||st==='block'||st==='stag'){f.vx=f.vz=0;f.stun-=dt;if(f.stun<=0){f.st=f.seat&&FT.pod?'seat':'idle';f.guard=I.g}}
  else if(st==='seat'){f.vx=f.vz=0;f.kx=f.kz=0;if(!f.seat||!FT.pod){f.seat=0;f.st='idle'}}
