@@ -1642,7 +1642,7 @@ function tenderFaceTex(FR) { const K = TENDER_LOOK, S = FR / 720;
     for (let f = 0; f < 8; f++) one((f % 4) * FR, (f < 4 ? 0 : 1) * FR, f === 7 ? 0 : f); }, false); }
 // ---- hair: a sculpted cap for the mass, ribbons along curves for the locks, all in one geometry
 function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 20261203; const rn = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .086, -.158), BR = V(.064, .074, .052);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), CEN = V(0, .01, -.005), TIE = V(0, .102, -.108), BC = V(0, .074, -.162), BR = V(.064, .074, .052);
   // a lock: `pts` root to tip, `r` half width, o: { flat, tp (tip sharpness), root (taper the root too), tint, seg, cen }
   const lock = (pts, r, o = {}) => { const cv = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .5), L = o.seg || 16, R = 7, base = P.length / 3, tint = (o.tint || 1) * (.9 + rn() * .2), u0 = rn(), cen = o.cen || CEN, flat = o.flat || .42;
     for (let i = 0; i <= L; i++) { const s = i / L, p = cv.getPoint(s), tan = cv.getTangent(s); let n = p.clone().sub(cen); n.addScaledVector(tan, -n.dot(tan)); if (n.lengthSq() < 1e-8) n.set(0, 1, 0); n.normalize(); const b = tan.clone().cross(n).normalize();
@@ -1655,8 +1655,8 @@ function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 202612
   const hairline = deg => deg >= 12 ? lineL(deg) : lineR(-deg);
   const dirOf = v => v.clone().sub(CEN).normalize(), solve = dir => { const deg = Math.atan2(dir.x, dir.z) * 180 / Math.PI; let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2, p = thP(deg, m).sub(CEN); if (p.y / p.length() < dir.y) lo = m; else hi = m; } return [deg, (lo + hi) / 2]; }, onSkull = (dir, off) => { const [deg, t] = solve(dir); return thP(deg, t, off); };
   // how far the hair stands off her head: e runs from the hairline (0) to the tie (1)
-  const vol = (deg, t, e) => { const ad = Math.abs(deg), ramp = Math.pow(thS(0, .16, e), .7), side = Math.pow(Math.abs(Math.sin(deg * Math.PI / 180)), 1.5) * thS(.5, .66, t), top = thS(.78, .97, t), backness = thS(115, 150, ad) * (1 - thS(.8, .95, t));
-    let off = .004 + ramp * (.014 + .028 * side + .027 * top) * (1 - .55 * backness); if (ad > 104 && t < .5) off = .004 + (off - .004) * thS(.42, .5, t); return off + (.016 - off) * thS(.8, 1, e); };
+  const vol = (deg, t, e) => { const ad = Math.abs(deg), ramp = Math.pow(thS(0, .16, e), .7), side = Math.pow(Math.abs(Math.sin(deg * Math.PI / 180)), 1.5) * thS(.5, .66, t) * (1 - thS(.84, .97, t)), top = thS(.78, .97, t), /* no side volume at the very crown: the angle means nothing there and it stood up in a ridge */ backness = thS(115, 150, ad) * (1 - thS(.8, .95, t));
+    let off = .004 + ramp * (.014 + .028 * side + .021 * top) * (1 - .55 * backness); if (ad > 104 && t < .5) off = .004 + (off - .004) * thS(.42, .5, t); return off + (.016 - off) * thS(.8, 1, e); };
   // the cap: every line of it runs from the hairline back to the tie, so its ridges are her hair pulled back
   { const a = dirOf(TIE), u = V(1, 0, 0), w = a.clone().cross(u).normalize(), NA = 112, NB = 15, B0 = .2, base = P.length / 3;
     const dir = (al, be) => a.clone().multiplyScalar(Math.cos(be)).addScaledVector(u, Math.cos(al) * Math.sin(be)).addScaledVector(w, Math.sin(al) * Math.sin(be));
@@ -1680,27 +1680,27 @@ function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 202612
   lock([V(.02, .108, .086), V(.004, .13, .104), V(-.03, .088, .116), V(-.055, .046, .108), V(-.072, .012, .093), V(-.08, -.022, .08)], .022, { tp: 2.3, seg: 20 });
   lock([V(.022, .124, .07), V(-.005, .15, .088), V(-.052, .116, .102), V(-.092, .06, .087), V(-.11, .008, .062), V(-.114, -.034, .046)], .025, { tp: 2.4, seg: 20 });
   lock([V(.024, .116, .078), V(.0, .14, .097), V(-.042, .102, .11), V(-.074, .054, .098), V(-.092, .012, .078), V(-.098, -.026, .064)], .02, { tp: 2.3, seg: 20 });
-  lock([V(.015, .136, .045), V(-.02, .164, .052), V(-.076, .142, .052), V(-.126, .086, .036), V(-.149, .03, .02), V(-.152, -.02, .015), V(-.171, -.046, .02)], .026, { tp: 2.1, seg: 22 });
-  lock([V(.018, .13, .058), V(-.012, .158, .07), V(-.064, .13, .078), V(-.11, .074, .062), V(-.132, .02, .04), V(-.136, -.03, .03)], .023, { tp: 2.3, seg: 20 }); // the one that kicks out sideways
-  lock([V(-.02, .152, .0), V(-.07, .15, .004), V(-.118, .11, .0), V(-.14, .045, -.01), V(-.132, -.035, -.006), V(-.116, -.105, .0), V(-.106, -.165, .006)], .024, { tp: 2.6, seg: 22 }); // down the side of her face, past her jaw
-  lock([thP(14, 1.0, .03), thP(-28, .97, .036), thP(-58, .84, .03), thP(-77, .64, .024), V(-.096, -.02, .016), V(-.098, -.07, .024), V(-.09, -.125, .04), V(-.078, -.172, .048)], .0125, { tp: 2.6, seg: 22 });
-  lock([V(-.11, .06, .04), V(-.119, 0, .035), V(-.109, -.07, .035), V(-.098, -.135, .04)], .009, { tp: 2, seg: 14 });
-  lock([V(-.1, .09, -.03), V(-.128, .03, -.04), V(-.122, -.05, -.036), V(-.112, -.118, -.03)], .014, { tp: 2.4 });
+  lock([V(.015, .136, .045), V(-.02, .156, .052), V(-.076, .138, .052), V(-.126, .086, .036), V(-.149, .03, .02), V(-.152, -.02, .015), V(-.171, -.046, .02)], .026, { tp: 2.1, seg: 22 });
+  lock([V(.018, .13, .058), V(-.012, .151, .07), V(-.064, .13, .078), V(-.11, .074, .062), V(-.132, .02, .04), V(-.136, -.03, .03)], .023, { tp: 2.3, seg: 20 }); // the one that kicks out sideways
+  lock([V(-.02, .152, .0), V(-.07, .15, .004), V(-.118, .11, .0), V(-.144, .045, -.01), V(-.15, -.018, -.006), V(-.142, -.06, .0), V(-.15, -.086, .004)], .022, { tp: 2.2, seg: 22 }); // down the side of her face, past her jaw
+  lock([thP(14, 1.0, .03), thP(-28, .97, .036), thP(-58, .84, .03), thP(-77, .64, .024), V(-.1, -.02, .016), V(-.108, -.07, .024), V(-.1, -.125, .038), V(-.086, -.17, .044)], .0085, { tp: 2.6, seg: 22 });
+  lock([V(-.11, .06, .04), V(-.124, 0, .035), V(-.12, -.066, .035), V(-.104, -.122, .042)], .008, { tp: 2, seg: 14 });
+  lock([V(-.1, .09, -.03), V(-.13, .03, -.04), V(-.132, -.03, -.036), V(-.122, -.076, -.03), V(-.13, -.094, -.028)], .012, { tp: 2.4 });
   lock([thP(8, .92, .012), thP(-6, .86, .015), thP(-18, .78, .012), thP(-24, .7, .009)], .0085, { tp: 2 }); // a short one loose over her brow
   lock([thP(-30, .9, .03), thP(-52, .7, .034), V(-.096, .012, .074), V(-.104, -.03, .07)], .0045, { tp: 1.6, flat: .8 }); // a wisp
   // her left: rolled back off her face, with long strands left out in front of the ear
   lock([V(.03, .104, .088), V(.056, .137, .07), V(.096, .122, .03), V(.12, .084, -.02), V(.106, .075, -.07), V(.05, .1, -.106)], .03, { tp: 5, seg: 20, flat: .2 });
   lock([thP(50, .85, .01), V(.106, .086, .04), V(.132, .05, 0), V(.123, .046, -.05), V(.08, .082, -.1)], .028, { tp: 5, seg: 20, flat: .2 });
-  lock([thP(44, .9, .014), thP(64, .79, .022), thP(79, .62, .021), V(.092, -.02, .012), V(.094, -.07, .02), V(.086, -.13, .034), V(.074, -.178, .042)], .013, { tp: 2.6, seg: 22 });
+  lock([thP(44, .9, .014), thP(64, .79, .022), thP(79, .62, .021), V(.094, -.02, .012), V(.1, -.07, .02), V(.092, -.13, .034), V(.076, -.178, .04)], .0085, { tp: 2.6, seg: 22 });
   lock([thP(70, .86, .02), V(.118, .062, .012), V(.135, -.008, .008), V(.128, -.058, .014), V(.113, -.086, .02)], .0105, { tp: 2.2, seg: 18 }); // bowing out past the ear
   lock([thP(60, .8, .022), thP(78, .56, .024), V(.094, -.062, .05), V(.086, -.108, .054)], .0048, { tp: 1.6, flat: .8 });
-  lock([thP(96, .7, .026), thP(110, .5, .026), V(.094, -.07, -.03), V(.1, -.13, -.022)], .011, { tp: 2.4 });
+  lock([thP(96, .7, .026), thP(110, .5, .026), V(.104, -.04, -.03), V(.11, -.082, -.024)], .01, { tp: 2.4 });
   // the top: three broad locks from the part, up over her crown and down into the tie
-  lock([V(.02, .118, .072), V(.016, .168, .03), V(.01, .174, -.03), V(.004, .135, -.1)], .031, { tp: 6, flat: .22 });
-  lock([V(-.012, .128, .06), V(-.034, .168, .02), V(-.034, .168, -.04), V(-.016, .13, -.102)], .03, { tp: 6, flat: .22 });
-  lock([V(.046, .114, .06), V(.062, .156, .02), V(.056, .16, -.04), V(.03, .128, -.102)], .029, { tp: 6, flat: .22 });
-  lock([V(-.018, .17, .0), V(-.004, .196, -.03), V(.018, .192, -.062), V(.02, .158, -.092)], .004, { tp: 1.4, flat: .8, root: true }); // loose loops that never lay flat
-  lock([V(.026, .166, .01), V(.046, .188, -.024), V(.05, .178, -.064), V(.034, .15, -.094)], .0038, { tp: 1.4, flat: .8, root: true });
+  lock([V(.02, .118, .072), V(.016, .147, .03), V(.01, .15, -.03), V(.004, .135, -.1)], .031, { tp: 6, flat: .22 });
+  lock([V(-.012, .128, .06), V(-.034, .147, .02), V(-.034, .147, -.04), V(-.016, .13, -.102)], .03, { tp: 6, flat: .22 });
+  lock([V(.046, .114, .06), V(.062, .139, .02), V(.056, .141, -.04), V(.03, .128, -.102)], .029, { tp: 6, flat: .22 });
+  lock([V(-.018, .16, .0), V(-.004, .186, -.03), V(.018, .182, -.062), V(.02, .158, -.092)], .004, { tp: 1.4, flat: .8, root: true }); // loose loops that never lay flat
+  lock([V(.026, .156, .01), V(.046, .178, -.024), V(.05, .17, -.064), V(.034, .15, -.094)], .0038, { tp: 1.4, flat: .8, root: true });
   // the tie, and the knot behind it: loose, heavy, falling back off the crown
   { const base = P.length / 3, g = new THREE.TorusGeometry(.03, .008, 6, 16), gp = g.attributes.position, gi = g.index, q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), BC.clone().sub(TIE).normalize()); for (let i = 0; i < gp.count; i++) { const p = V(gp.getX(i), gp.getY(i), gp.getZ(i)).applyQuaternion(q).add(TIE).add(V(0, -.004, -.012)); P.push(p.x, p.y, p.z); U.push(.02, .5); C.push(.4, .4, .4); } for (let i = 0; i < gi.count; i++) I.push(base + gi.getX(i)); }
   { const base = P.length / 3, g = new THREE.SphereGeometry(1, 16, 12), gp = g.attributes.position, gi = g.index; for (let i = 0; i < gp.count; i++) { P.push(gp.getX(i) * BR.x * .84 + BC.x, gp.getY(i) * BR.y * .84 + BC.y, gp.getZ(i) * BR.z * .84 + BC.z); U.push(i * .13, i * .07); C.push(.46, .46, .46); } for (let i = 0; i < gi.count; i++) I.push(base + gi.getX(i)); }
@@ -1712,12 +1712,17 @@ function tenderHairGeo() { const P = [], U = [], C = [], I = []; let sd = 202612
   for (let k = 0; k < 16; k++) { const d = V((rn() - .5) * 2, rn() * 1.75 - .9, -rn() * .8 + .1).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), turn = .3 + rn() * .16, lift = .2 + rn() * .26, pts = [];
     for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, turn * i), .96 + .08 * s + lift * s * s * s)); }
     lock(pts, .011 + rn() * .007, { flat: .5, tp: 2.2, cen: BC, seg: 14 }); }
+  // the ends of it: the knot is a tail doubled over, and the ends spray out of it, up off the top, straight back, and hanging under
+  for (const [x, y, z, r] of [[-.034, -.082, -.15, .015], [.028, -.07, -.172, .014], [-.052, -.04, -.214, .014], [.046, -.03, -.222, .013], [0, -.048, -.232, .012], [-.04, .03, -.24, .012], [.05, .042, -.234, .013],
+    [-.03, .15, -.192, .011], [.03, .154, -.186, .012], [.004, .166, -.168, .009], [-.094, .0, -.172, .012], [.092, .012, -.166, .012], [-.086, .096, -.156, .011], [.088, .1, -.152, .011]]) {
+    const tip = V(x, y, z), d = tip.clone().sub(BC), dn = d.clone().normalize(), root = onBun(dn, .55), sw = V(rn() - .5, rn() - .5, rn() - .5).cross(dn).normalize().multiplyScalar(.024 + rn() * .014);
+    lock([root, onBun(dn, 1).addScaledVector(sw, .7), BC.clone().addScaledVector(d, .8).add(sw), tip], r * 1.25, { flat: .34, tp: 1.9, root: true, cen: BC, seg: 14 }); }
   // and a few fine flyaways arcing off the top of it
   for (let k = 0; k < 5; k++) { const d = V((rn() - .5) * 1.4, .5 + rn() * .5, -rn() * .5).normalize(), ax = V(rn() - .5, rn() - .5, rn() - .5).cross(d).normalize(), pts = [];
     for (let i = 0; i <= 4; i++) { const s = i / 4; pts.push(onBun(d.clone().applyAxisAngle(ax, .34 * i), .95 + .34 * Math.sin(s * 2.4))); }
     lock(pts, .0032 + rn() * .0012, { flat: .8, tp: 1.5, cen: BC, seg: 12 }); }
   // thin strands that slipped the knot, down the back of her neck
-  for (const sx of [-1, 1]) { lock([thP(sx * 138, .42, .014), thP(sx * 140, .3, .016), V(sx * .064, -.11, -.058), V(sx * .07, -.17, -.05)], .0048, { tp: 1.6, flat: .8 }); lock([thP(sx * 122, .46, .014), V(sx * .082, -.05, -.05), V(sx * .086, -.115, -.044)], .004, { tp: 1.6, flat: .8 }); }
+  for (const sx of [-1, 1]) { lock([thP(sx * 138, .42, .014), thP(sx * 140, .3, .016), V(sx * .068, -.095, -.06), V(sx * .084, -.132, -.056)], .0048, { tp: 1.6, flat: .8 }); lock([thP(sx * 122, .46, .014), V(sx * .09, -.04, -.05), V(sx * .104, -.088, -.046)], .004, { tp: 1.6, flat: .8 }); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 // strands painted along the length of every lock: mostly mid brown, dark lines between, a few lit ones
 const tenderHairTex = () => canvasTex(256, 64, (g, w, h) => { const K = TENDER_LOOK; g.fillStyle = K.hairCss; g.fillRect(0, 0, w, h); let sd = 11; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
