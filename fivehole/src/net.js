@@ -9,6 +9,8 @@ const NET={room:null,user:null,db:null,uid:null,me:null,peers:[],err:'',lag:0,w:
  inv:null,seenInv:{},g:null,gin:null,ginAt:0,cnt:[0,0,0,0,0,0,0,0],last:[0,0,0,0,0,0,0,0],gi:{},evSeen:0,snap:null,snapAt:0,q:0,st:0,ready:false,
  hubPeers(){if(!NET.room||SCR!=='hub')return[];const out=[];for(const p of NET.peers){const h=NET.hp[p.peer];if(h&&p.w==='hub')out.push(h)}return out}};
 const PH=['intro','faceoff','live','goal','over','fight'];
+/* the goalie's save kind, so a guest sees the same glove, kick or stack the host does */
+const SVK=['fly','glove','blk','body','kick','stack','cover'];
 const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup','stag','fblk','fgrab','fthr','fsp','fsup','fko','draw'];
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const clean=(s,n)=>String(s||'').toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').slice(0,n||10);
@@ -69,7 +71,7 @@ function netInput(p){const I=p.in,g=NET.gin;if(!g||performance.now()-NET.ginAt>5
  if(g.length>12){if(g[7]!==L[4]){L[4]=g[7];I.wrist=true}if(g[8]!==L[5]){L[5]=g[8];I.fake=true}if(g[2]&4)I.slap=true;if(g[2]&8)I.roll=true;if(g.length>15)p.sh=clamp((g[15]|0)/100,-1,1);I.dkDir=clamp(g[9]|0,-1,1);I.ckx=clamp((g[10]|0)/100,-1,1);I.ckz=clamp((g[11]|0)/100,-1,1);if(g[12]!==L[6]){L[6]=g[12];p.drawAt=GM.t}if(g.length>14&&g[13]!==L[7]){L[7]=g[13];const c=g[14]|0;I.mv=MVC[Math.abs(c)]||0;I.mvSide=sgn(c)||1}}}
 function netSnap(){const G=GM,pk=G.puck;return{q:++NET.q,ph:PH.indexOf(G.phase),pt:r2(G.pt),sc:G.score,ch:G.cheer>0?1:0,sh:G.shake>0?r1(G.shake):0,
  P:G.P.map(p=>[r1(p.x),r1(p.z),r2(p.yaw),STS.indexOf(p.st),r2(p.t),r2(p.dur||0),r2(p.chg),Math.round(p.stam),Math.round(p.juice),r1(Math.max(0,p.box)),(p.fire?1:0)|(p.fx.turbo>0?2:0)|(p.fx.frozen>0?4:0)|(p.fx.giant>0?8:0)|(p.lock?16:0)|(p.lax>0?32:0)|(p.reach?64:0),p.dk,Math.round(p.vx),Math.round(p.vz)]),
- G:G.G.map(g=>g?[r1(g.x),r1(g.z),STS.indexOf(g.st),r2(Math.min(g.t,9))]:0),
+ G:G.G.map(g=>g?[r1(g.x),r1(g.z),STS.indexOf(g.st),r2(Math.min(g.t,9)),SVK.indexOf(g.sv)+1,g.sd||1,g.miss?1:0]:0),
  k:[r1(pk.x),r1(pk.y),r1(pk.z),Math.round(pk.vx),Math.round(pk.vz),pk.own?pk.own.i:pk.gown?10+pk.gown.team:-1,(pk.sup?1:0)|(pk.hot?2:0)],
  w:G.pw.map(w=>[w.k,Math.round(w.x),Math.round(w.z)]),e:G.ev.slice(-5),
  o:G.over?{w:G.over.win,st:G.P.map(p=>[p.stats.g,p.stats.a,p.stats.h,p.stats.stl,p.stats.sup,p.stats.onet,p.stats.pen,p.stats.fw|0])}:0,f:G.fight?[G.fight.a,G.fight.b,G.fight.hp[0],G.fight.hp[1],G.fight.end>0?1:0,G.fight.mt[0]|0,G.fight.mt[1]|0,r1(G.fight.t),G.fight.fin?1:0]:0}}
@@ -78,7 +80,7 @@ function netHostTick(dt){if(!NET.g)return;NET.st-=dt;if(NET.st>0)return;NET.st=1
 function netApply(s){const G=GM;if(!G||!s||!Array.isArray(s.P))return;G.phase=PH[s.ph]||'live';if(Math.abs(G.pt-s.pt)>.25)G.pt=+s.pt||0;G.score=[s.sc[0]|0,s.sc[1]|0];if(s.ch)G.cheer=.4;G.shake=+s.sh||0;
  s.P.forEach((a,i)=>{const p=G.P[i];if(!p)return;p.tx=a[0];p.tz=a[1];p.tyaw=a[2];const st=STS[a[3]]||'skate';if(st!==p.st||Math.abs(p.t-a[4])>.3)p.t=a[4];p.st=st;p.dur=a[5];p.chg=a[6];p.stam=a[7];p.juice=a[8];p.box=a[9];
   p.fire=!!(a[10]&1);p.fx.turbo=a[10]&2?1:0;p.fx.frozen=a[10]&4?1:0;p.fx.giant=a[10]&8?1:0;p.lock=!!(a[10]&16);p.lax=a[10]&32?1:0;p.reach=a[10]&64?(a[11]||1):0;p.dk=a[11];p.vx=a[12];p.vz=a[13];if(p.tele===undefined||hyp(p.x-p.tx,p.z-p.tz)>40){p.x=p.tx;p.z=p.tz;p.yaw=p.tyaw;p.tele=1}});
- (s.G||[]).forEach((a,i)=>{const g=G.G[i];if(!g||!a)return;g.x=a[0];g.tz2=a[1];const st=STS[a[2]]||'skate';if(st!==g.st)g.t=a[3];g.st=st});
+ (s.G||[]).forEach((a,i)=>{const g=G.G[i];if(!g||!a)return;g.x=a[0];g.tz2=a[1];const st=STS[a[2]]||'skate';if(st!==g.st)g.t=a[3];g.st=st;if(a.length>4){g.sv=SVK[a[4]-1];g.sd=a[5];g.miss=a[6]}});
  const k=s.k,pk=G.puck;pk.tx=k[0];pk.ty=k[1];pk.tz_=k[2];pk.vx=k[3];pk.vz=k[4];pk.own=k[5]>=0&&k[5]<10?G.P[k[5]]:null;pk.gown=k[5]>=10?G.G[k[5]-10]:null;pk.sup=!!(k[6]&1);pk.hot=!!(k[6]&2);
  if(hyp(pk.x-pk.tx,pk.z-pk.tz_)>50){pk.x=pk.tx;pk.z=pk.tz_;pk.y=pk.ty}
  G.pw=(s.w||[]).map(w=>({k:PWR[w[0]]?w[0]:'turbo',x:w[1],z:w[2],t:time}));

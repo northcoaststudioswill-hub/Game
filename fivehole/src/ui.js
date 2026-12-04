@@ -124,7 +124,8 @@ function enterHub(){SCR='hub';scrT=0;closeAll();if(S.cup&&S.cup.live){S.cup=null
  GM.phase='live';GM.ev.length=0;CALLS.length=0;BOOTHQ=null;music('menu');const y=GM.P[0];y.x=0;y.z=30;GM.puck.x=10;GM.puck.z=20;{const d=STN.find(s=>s.id===HUBD);if(d){y.x=d.x*.8;y.z=d.z*.62;y.yaw=Math.atan2(-y.x,-y.z);GM.cam.x=y.x;GM.cam.z=y.z;GM.cam.yaw=y.yaw;GM.cam.init=0}}
  const rk=rankOf(S.rep);if(rk>S.seenRank){S.seenRank=rk;save()}netWhere('hub')}
 function hubStep(dt){matchStep(dt);const y=GM.P[0];HUBN=null;let bd=19;for(const s of STN){const d=hyp(y.x-s.x,y.z-s.z);if(d<bd){bd=d;HUBN=s}}
- if(!MENUS.length){if(HUBN&&IN.pr.a){openStation(HUBN.id)}else if(IN.pr.start||IN.pr.back)hubMenu()}
+ if(HUBN||MENUS.length)regRelease();else regNear(y);
+ if(!MENUS.length){if(HUBR&&IN.pr.a){regChallenge(HUBR.i)}else if(HUBN&&IN.pr.a){openStation(HUBN.id)}else if(IN.pr.start||IN.pr.back)hubMenu()}
  netHub(dt)}
 function openStation(id){sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu()}
@@ -142,11 +143,14 @@ function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)re
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
-function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
+function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
  for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
   if(HUBN){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(CHX[HUBN.host].n+': '+HOSTSAY[HUBN.host],x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':'A / K',yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
+  else if(HUBR){const R=HUBR.R,c=CHX[R.id],rc=regRec(R.id),w=Math.min(VW-20,270),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)','#58d078');
+   fitText(c.n+(rc[0]+rc[1]?'  '+rc[0]+'-'+rc[1]:''),x+8,yy+4,3,w-76,'#fff');fitText(c.n+': '+R.say,x+8,yy+24,1,w-16,'#a8a0c0');
+   panel(x+w-64,yy+4,58,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP: GO':'A / K',yy+8,1,'#fff',null,x+w-35);hit(x,yy,w,38,()=>regChallenge(HUBR.i))}
   else if(scrT<9)ctext('SKATE UP TO SOMEBODY. OR HIT MENU.',VH-22,1,'#e8e4f5')}}
 
 /* ---------------- setting up a game ---------------- */
@@ -169,7 +173,7 @@ function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.s
   while(B.length<md.size){const c=P.pop();B.push({ch:c,attr:tAttr(c,ov),stick:aiStick(c),celly:hashS(c.id)%5})}
   gl=[goalieFor(S.side,A.map(s=>s.ch.id)),goalieFor(os,B.map(s=>s.ch.id))]}
  closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=o;
- startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,bet:o.bet||0,lad:o.lad,cup:o.cup,diff:o.diff,drill:o.drill,mates:o.mates});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
+ startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,bet:o.bet||0,lad:o.lad,cup:o.cup,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes)GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
 let LASTCFG=null;
 function ladderMenu(){const L=LADDER[S.side],i=Math.min(S.ladder,5),done=S.ladder>=6;
  openMenu({title:'THE LADDER',sub:'One on one, and the goalies. First to 3, win by 2.',rows:L.map((id,k)=>({t:(k+1)+'. '+CHX[id].n,r:k<S.ladder?'BEATEN':k===i&&!done?'NEXT':'',dis:k>i,rc:k<S.ladder?'#58d078':'#ffd94d',d:CHX[id].tag,why:'BEAT THE RUNG BELOW FIRST',on:()=>{closeAll();startGame({mode:'l1',tier:Math.min(3,(k/2)|0),lad:k})}})),sel:i})}
@@ -269,7 +273,7 @@ function matchDone(){const G=GM,y=G.P[G.you];if(!y){enterHub();return}const st=y
   L.push([win?'THE WIN':'SHOWING UP',Math.round((win?70:30)*T.mult)+' HC'],['GOALS '+st.g+' · ASSISTS '+st.a,'+'+(st.g*12+st.a*8)],['CHECKS '+st.h+' · TAKEAWAYS '+st.stl,'+'+(st.h*4+st.stl*5)]);
   if(cfg.bet){if(win){const w=Math.round(cfg.bet*BETX[cfg.bet]);hc+=w;life('betsWon');L.push(['BRICK PAYS UP x'+BETX[cfg.bet],'+'+w,'#58d078'])}else L.push(['BRICK KEEPS IT','-'+cfg.bet,'#e84a5f'])}
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
-  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
+  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push(['TROPHY: '+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}
@@ -292,7 +296,7 @@ function homeInput(){if(MENUS.length)return;if(!hasSave()){if(IN.pr.a||IN.pr.sta
  if(d==='left'||d==='up'){HSEL=(HSEL+HOME.length-1)%HOME.length;sfx('move')}else if(d==='right'||d==='down'){HSEL=(HSEL+1)%HOME.length;sfx('move')}
  if(IN.pr.a||IN.pr.start||IN.pr.b)homeGo(HSEL)}
 function homeRefl(){SKALE=SKS;const me=hasSave()?myCh():null;if(me)drawSkater({id:'home',ch:skCh(me,S.stick),x:0,z:HZ,yaw:Math.sin(time*.5)*.5,st:'stand',t:time,spd:0,nowpn:1},{noshadow:1});
- for(let i=0;i<LAPS.length;i++){const c=CHX[LAPS[i].id];if(!c)continue;const q=lapsOf(i);drawSkater({id:'reg'+i,ch:skCh(c,'st'+(i%6)),x:q.x,z:q.z,yaw:q.yaw,st:'skate',t:time,spd:q.spd},{noshadow:1})}SKALE=1}
+ for(let i=0;i<LAPS.length;i++){const c=CHX[regOf(i).id];if(!c)continue;const q=lapsOf(i);drawSkater({id:'reg'+i,ch:skCh(c,'st'+(i%6)),x:q.x,z:q.z,yaw:q.yaw,st:'skate',t:time,spd:q.spd},{noshadow:1})}SKALE=1}
 function drawTitle3D(){if(VEN!==VENUE.pond)useVenue('pond');const a=time*.11,P=portrait;
  const ex=Math.sin(a)*(P?26:60),ey=(P?74:58)+Math.sin(a*.7)*5,ez=P?150:140;
  setCam([ex,ey,ez],[ex*.3,P?2:10,P?-34:-28],P?.98:.7);frameBegin();drawRink({refl:homeRefl});SKALE=SKS;
@@ -302,6 +306,7 @@ function drawTitle3D(){if(VEN!==VENUE.pond)useVenue('pond');const a=time*.11,P=p
  drawRegulars();
  if(hasSave()){const me=myCh();mPush();mT(0,.3,HZ);mS(9,1,9);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
   drawSkater({id:'home',ch:skCh(me,S.stick),x:0,z:HZ,yaw:Math.sin(time*.5)*.5,st:'stand',t:time,spd:0,nowpn:1});sprite(0,3,HZ,26,[1,.85,.3],.3,true)}
+ if(time>(drawTitle3D.fw||0)){drawTitle3D.fw=time+rnd(5,9);fireworks(Math.random()<.3?2:1)}
  mPush();mT(8,.2,HZ+6);draw(RK.puck);mPop();SKALE=1;frameEnd()}
 function drawTitle(){const sv=hasSave(),px=Math.min(sv?52:64,VW/(sv?7.6:7.2)),ly=VH*(sv?(portrait?.05:.04):.16);
  logoText('FIVE HOLE',VW/2,ly,px);ctext('POCKET LANTERN VS MISTAKE BAY · ON ICE',ly+px+6,1,'#cfe8ff');

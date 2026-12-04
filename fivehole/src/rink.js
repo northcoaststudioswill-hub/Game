@@ -16,6 +16,7 @@ const MODES={
  s3:{n:'PICK-UP 3 ON 3',size:3,to:5,ruckus:0,sub:'Pond rules. First to 5, win by 2. Cheap shots sit 15 seconds.'},
  r3:{n:'RUCKUS 3 ON 3',size:3,to:7,ruckus:1,sub:'No whistle. Power-ups on the ice. First to 7.',pay:.75},
  l1:{n:'THE LADDER',size:1,to:3,ruckus:0,sub:'One on one, and the goalies. Six rungs.'},
+ p1:{n:'1 ON 1 · THE POND',size:1,to:3,ruckus:0,sub:'One on one with a regular. First to 3, win by 2.',pay:.6},
  so:{n:'SHOOTOUT',size:1,to:99,ruckus:0,sub:'Five breakaways. 20 HC a goal.'},
  dr:{n:"MERV'S DRILLS",size:1,to:99,ruckus:0,sub:''},
  fs:{n:'FREE SKATE',size:1,to:99,ruckus:0,sub:'An empty sheet and a bucket of pucks.'},

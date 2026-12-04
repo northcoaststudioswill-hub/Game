@@ -42,6 +42,23 @@ Tiles: *HIT THE POND · QUICK GAME · MORE.*
 ERIN, LOUIE, ZEKE and SAPHHY, out skating laps on the Pond whenever you're there. Nobody asked them to. Nobody
 has asked them to leave.
 
+Skate up to one and they stop for you: **1 ON 1 · THE POND**, first to 3, win by 2. They keep score against you
+forever.
+
+| Regular | What they say |
+|---|---|
+| ERIN | "NICE AND STEADY. ONE ON ONE, FIRST TO 3?" |
+| LOUIE | "WOOF. WOOF? (HE HAS BROUGHT YOU A PUCK. FIRST TO 3.)" |
+| ZEKE | "QUICK THING: YOU, ME, FIRST TO 3. THEN I'M BACK TO WORK." |
+| SAPHHY | "HI. (SAPHHY IS ALREADY HOLDING A PUCK.)" |
+| MARCUS (spare) | "FIRST TO 3. I DON'T DO WARM-UPS." |
+| BOTTIE (spare) | "ONE ON ONE. FIRST TO 3. BEEP." |
+
+Results line: *ON THE POND vs NAME: W-L*, then *THEY'LL BE BACK* on a win or *THEY'RE TELLING EVERYONE* on a loss.
+
+### Fireworks
+Every goal on the Pond sends some up. Nobody knows who buys them. Vern says it's not him, which means it's Vern.
+
 ### The Pond (the lobby)
 A frozen pond on Lantern Hill that you skate around. Every host has a booth with a striped awning in their door's colour. Lamp posts ring the
 bank with strings of bulbs between them, and there's a bonfire on the far side. Everybody standing on the ice is a door: skate up to them and

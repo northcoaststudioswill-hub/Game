@@ -8,6 +8,35 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.15.0 — the regulars play you, fireworks over the Pond
+
+**Challenge the regulars.**
+- Erin, Louie, Zeke and Saphhy skate laps on the Pond. Skate up to one and they stop, turn to face you, and a
+  green **1 ON 1** tag goes up over them, with their line:
+  - ERIN: "NICE AND STEADY. ONE ON ONE, FIRST TO 3?"
+  - LOUIE: "WOOF. WOOF? (HE HAS BROUGHT YOU A PUCK. FIRST TO 3.)"
+  - ZEKE: "QUICK THING: YOU, ME, FIRST TO 3. THEN I'M BACK TO WORK."
+  - SAPHHY: "HI. (SAPHHY IS ALREADY HOLDING A PUCK.)"
+- Press A (or tap the panel) and you play them: **1 ON 1 · THE POND**, first to 3, win by 2, goalies in, on
+  the Pond. It pays a bit less than a full game, counts for rivalries, trophies and Rink Smarts, and the
+  results show your record against them ("ON THE POND vs ZEKE: 3-1"). The record shows on their panel next
+  time too.
+- The others keep skating while one talks to you. If you're playing as one of the regulars, a spare (Marcus or
+  Bottie) skates in your place.
+
+**Fireworks.**
+- A goal on the Pond (in a game, or just shooting around the lobby) sends up fireworks.
+- The home screen sets one off every few seconds.
+- They're placed off to the side of whatever camera is up, so they don't burst behind the logo.
+
+**For phones.**
+- When the game has had to lower its resolution to keep the frame rate up, the extras thin out first: half the
+  snow, fewer sparks off the fire, no glow round the bulbs, smaller fireworks.
+
+**Online.**
+- Guests now see the same save the host's goalie makes (glove, blocker, kick, stack and so on). Before, a
+  guest always saw the default butterfly.
+
 ## v0.14.0 — sticks that work on a phone, a home that's alive, and a better picture
 
 **The phone sticks.**
@@ -509,3 +538,13 @@ v0.14 rig checks, on emulated phones (390×844 tall, 844×390 wide) with real mu
 
 Not checked: a real iPhone's touch, frame rate with the extra skaters, snow and sprites on the Pond, and how
 the new sky and lights look on an actual phone screen.
+
+v0.15 rig checks:
+- skate up to a regular and they stop and offer the game;
+- the others keep lapping;
+- a full 1-on-1 against Zeke ran to the final horn and the record was saved;
+- playing as Zeke swaps him for a spare;
+- fireworks show up over the Pond after a hub goal and on the home screen;
+- regressions passed.
+
+The online save sync was checked on the snapshot itself, not in a two-phone game.
