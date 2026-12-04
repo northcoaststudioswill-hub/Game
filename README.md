@@ -1,73 +1,150 @@
-# Pocket Lantern
+# North Coast Studios: games
 
-A pocket game console in one HTML file, by North Coast Studios. Seven game cartridges on one shelf.
+Browser games, mostly 3D, mostly one file each, built one session at a time. This repo started as **Pocket Lantern**
+(a pocket console with seven cartridges). It is now the main home for most of the studio's games, plus the engines
+and tools they share.
 
-**Play the newest build:** [`alt/games/pocket-lantern-alt.html`](alt/games/pocket-lantern-alt.html)
-(download it and open it in a browser, or use the shared Claude link Will has).
+*Working in this repo with an AI agent? Read [`CLAUDE.md`](CLAUDE.md) first.*
 
-> **New here?** Read this page, then [`OPEN-ITEMS.md`](OPEN-ITEMS.md): every known bug, untested thing, open question
-> and wish for every game, in one place. Everything new is built in the [`alt/`](alt/README.md) folder. The other
-> folders are frozen older versions, kept on purpose so nothing is ever lost.
+*Last updated: 3 Dec 2026. Progress numbers are the studio's own "how finished" scores, the same ones shown in Lighthouse.*
 
-> **Sprouts, finished:** [`sprouts-tv2/`](sprouts-tv2/README.md) is the newest Sprouts: the standalone reworked from the
-> Nov 18 review (one ending, Marcus on day one, Ranger and Scout as real characters, photo mode, a phone build). A separate copy (Nov 19 2026).
->
-> **Sprouts on a television:** [`sprouts-tv/`](sprouts-tv/README.md) is Sprouts on its own, widescreen, with a
-> controller, for a PC browser on a TV. It is a separate copy (Nov 18 2026); the console and its seven games are unchanged.
+---
 
-![Power on](alt/playtest/console/boot-4-sprouts.png)
+## 1. Where to play
 
-## The seven games (cartridges)
-
-| # | Game | What it is | Status | Changelog |
-|---|------|-----------|--------|-----------|
-| 1 | **Sprouts** | Pikmin-style garden game. Will throws sprouts, grows the garden and brings home four sun shards to relight the Great Lantern. Louie the dog fetches strays. | Stable; the valley update (Nov 18) | [`alt/CHANGELOG.md`](alt/CHANGELOG.md) (Sprouts sections) |
-| 2 | **North Coast Knockout** | 2D fighter with Will, Erin, Marcus, Louie, Lil Bottie, King Bibi, Corbin and Mama. Supers with cut-ins, an arcade tower, Survival, Training, Trials. | Paused between passes | [`alt/CHANGELOG.md`](alt/CHANGELOG.md) (Knockout sections) |
-| 3 | **Rootdeep** | Roguelite dungeon crawler under the valley. Short rooms, a new run every time. | Finished (v0.2.1) | [`v0.2/CHANGELOG.md`](v0.2/CHANGELOG.md) |
-| 4 | **Patch & Plate** | Erin's farm stand at Sunkeep: plant it, cook it, serve it. Each day is a level of a minute or two. | Stable (v0.7) | [`alt/CHANGELOG.md`](alt/CHANGELOG.md) (Patch & Plate sections) |
-| 5 | **Sproutwild** | Creature collector. The Lantern is dark and the buddies have gone wild; show them the light, build Sunkeep, light four Guardians, face Bottie. | In active development (v12.10) | [`alt/src/sproutwild/CHANGELOG.md`](alt/src/sproutwild/CHANGELOG.md) |
-| 6 | **Lightswarm** | Survivors-style roguelite. Walk into the dark with a sprout swarm that throws the light by itself, pick one of three upgrades each level, light the Guardian. Ten keepers, two supers each. | Vertical slice v0.3, for evaluation | [`alt/CHANGELOG.md`](alt/CHANGELOG.md) (Lightswarm sections) |
-| 7 | **Clankawatch** | Garden tower defense. Plant sprout towers by day and hold the track against Lil Bottie's drone swarms by night. Three gardens, 26 nights. | v4.0 alpha 3 (copied in from its own branch) | [`alt/src/clankawatch/CHANGELOG.md`](alt/src/clankawatch/CHANGELOG.md) |
-
-## Latest updates
-
-- **The console (Nov 18 2026):** a power-on sequence before the shelf, the shelf in rows of three with bigger
-  cartridges, Clankawatch folded in as cartridge 7.
-- **Lightswarm, cartridge 6 (Nov 18 2026):** a new game, built as a vertical slice and grown to v0.3: ten playable
-  keepers, supers with cutscenes, finds, the Keeper's Trail. Source: [`alt/src/lightswarm.js`](alt/src/lightswarm.js).
-- **Sprouts (Nov 17 and 18 2026):** the valley update, the prequel pass, new menus and a field guide, the Collection,
-  nature's balance, and now **cutscenes in 3D** (N64 style, drawn live) and a tenth place, **the North Coast**.
-- **Sproutwild v10 to v12 (Nov 17 2026):** Guardians of the Light, Sunkeep redesigned, expeditions and the Soul Lamp,
-  the stretch to the first Sigil confirmed by script.
-- **Patch & Plate v0.4 to v0.7 (Nov 17 2026):** the stand moved to Sunkeep, big moments, kitchen buddies, heart scenes.
-- **Last numbered release: v0.35 (Nov 15 2026),** four cartridges with the reworked Knockout. See [`LATEST.md`](LATEST.md).
-
-## Where things are
-
-| You want... | Go to |
+| What | Link |
 |---|---|
-| The newest playable game | [`alt/games/pocket-lantern-alt.html`](alt/games/pocket-lantern-alt.html) |
-| Everything that is open, for every game | [`OPEN-ITEMS.md`](OPEN-ITEMS.md) |
-| What changed, game by game | the Changelog column above |
-| Fix history | [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) |
-| Will's story decisions | [`alt/STORY-NOTES.md`](alt/STORY-NOTES.md) |
-| How the build is put together, and the tests | [`alt/README.md`](alt/README.md) |
-| Sproutwild design notes and research | [`alt/src/sproutwild/DESIGN-v7.md`](alt/src/sproutwild/DESIGN-v7.md) |
-| Screenshots from the test runs | [`alt/playtest/`](alt/playtest/) |
-| The dev board (visual timeline for the team) | [`dev-board/README.md`](dev-board/README.md) |
-| Every older version (frozen, never edited) | [`LATEST.md`](LATEST.md) has the table: `v0.1/`, `v0.2/`, `v0.3/`, `v0.35/` |
-| The public web copy (GitHub Pages) | [`docs/`](docs/) (still the old four-cartridge build; updated only when Will says so) |
+| **Lighthouse**, the friends' game console. Every green-lit game, ranked, with pages, screenshots and dev logs. Phone, keyboard or controller. | https://claude.ai/artifact/TDniSnTZTTbjNQRCDrCFYX |
+| **The Quiet Between** (opens on its own page because of its size) | https://claude.ai/artifact/FBwwwwgeEREdkAHg75Q6Yr |
+| The studio's original arcade (dev tools included, not for friends) | https://claude.ai/artifact/XDSKCj4ppXmMLvVL4RVzys |
 
-## Branches
+Lighthouse is a published page, not part of this repo. It is rebuilt from the newest branch of each game below.
 
-`main` holds this seven-cartridge build as of Nov 18 2026. Work in progress happens on working branches and shows here
-after it is merged. Clankawatch is still being built on `claude/tender-darwin-0r4toe`; the copy in the console is
-refreshed by hand. Other North Coast games (lil Bottie, Starhaven, Sootborn, Underground Syndicate) live on their own
-branches and are listed at the end of [`OPEN-ITEMS.md`](OPEN-ITEMS.md).
+**Running any game from the repo:** open the game's built `index.html` (or the file named in its folder's README) in a
+browser. Almost every game is a single self-contained HTML file with nothing to install. Where a game has a `build.py`,
+run `python3 build.py` after editing `src/` to rebuild the HTML.
 
-## For developers
+---
 
-- Build: `python3 alt/build.py` (writes `alt/games/pocket-lantern-alt.html`).
-- Tests, from the repo root after building: see the table in [`alt/README.md`](alt/README.md).
-- Rules: never edit or delete the frozen version folders or `backups/`; every change gets a changelog entry; say
-  plainly what was and was not tested.
+## 2. How the work is split
+
+There are **six repos**. Each game is built on **its own branch**, so branches are the real "folders" of the studio.
+Branch names are auto-generated (`claude/some-words`), so use the tables below to find a game.
+
+| Repo | What lives there |
+|---|---|
+| **Game** (this repo) | Pocket Lantern and the Sprouts world on `main`; most 3D games and the Greybox engine, each on its own branch |
+| **itsforfun** | Front Office on `main`; strategy, sports and mystery games and KUDOS, each on its own branch |
+| **renderit** | Foger Walk (branch) and an older rendering experiment |
+| **oz** | Oz (branch) |
+| **kira** | KIRA: Ghost Frequency (branch) |
+| **north-coast-kit-** | The character library: 70 characters with profiles, skeletons and poses (branch `claude/master-library`) |
+
+**Rules of thumb**
+- `main` on **Game** = the Pocket Lantern console and the Sprouts TV releases. Everything newer is on a game branch.
+- A game's **newest branch** is its current version. Older folders are frozen versions kept on purpose.
+- Each game folder has its own `README.md`; start there. Known bugs and open questions are in `OPEN-ITEMS.md`,
+  `KNOWN-ISSUES.md` and `LATEST.md` on `main`.
+
+---
+
+## 3. The games
+
+Ranked as in Lighthouse (the studio's "play this first" order). Branch = the branch to check out; Folder = where the game is on it.
+
+### Repo: Game
+
+| # | Game | % | Genre | Branch | Folder |
+|---|---|---|---|---|---|
+| 1 | **GOT NEXT** | 30 | Basketball, online multiplayer, hub | `claude/got-next-online-multiplayer-56ic7v` | `gotnext/` |
+| 3 | **Guttercrown** | 80 | Action and fighting, hub world | `claude/wonderful-euler-4hchee` | `syndicate/` |
+| 5 | **Second Chance** | 86 | Noir mystery | `claude/beautiful-heisenberg-98swtn` | `second-chance/` |
+| 6 | **Starhaven 3D** | 64 | Story adventure | `claude/cool-davinci-c0m3nl` | `starhaven/three/` |
+| 7 | **Grok Fable Astra** | 67 | Action-adventure platformer with a story | `claude/sweet-bohr-htcdk5` | `grok-fable-astra/` |
+| 8 | **Outdoor Cat** | 65 | Extraction / level-up (Sprouts universe) | `claude/extraction-shooter-pve-game-pxyjj8` | `outdoorcat/` |
+| 10 | **See One, Send One** (formerly Hearthside) | 30 | Cozy couch co-op, 2-player split screen | `claude/eager-carson-qio0kk` | `hearthside/` |
+| 12 | **Drawerbound** | 75 | 3D party board game, 1 to 4 players | `claude/magical-clarke-nulh3l` | `drawer/` (also a how-to-play guide) |
+| 13 | **Sprouts TV 2** | 100 | Sprouts, finished (v1.0) | `claude/gifted-pascal-7d963q` | `sprouts-tv2/` |
+| 15 | **Rootdeep 64** | 85 | Roguelite (Sprouts universe) | `claude/rootdeep-n64-remake-3pel06` | `rootdeep64/` |
+| 16 | **Sootborn** | 50 | Story game | `sootborn` | `sootborn/` |
+| 17 | **GODMODE.EXE** | 80 | Strategy / sim | `claude/gallant-mccarthy-trwcbc` (+ `claude/godmode-exe-handoff-syoiau`) | `godmode/` |
+| 18 | **Mistake Bay** | 95 | Live sitcom party game | `claude/live-sitcom-game-a4qpkn` | `sitcom/` |
+| 19 | **New Horizon** | 9 | Story, a sinking ship | `claude/hopeful-ritchie-nnk6b4` | `new-horizon/` |
+| 20 | **The Quiet Between** | 13 | Story, hub (own page) | `claude/bold-shannon-wjw7h3` | `quiet-between/` (`prototype/` is the playable build) |
+| 27 | **DREAMSTATE** | 10 | Dream simulator (walking) | `claude/dreamstate-dream-simulator-8s09c4` | `games/dreamstate/` |
+| 28 | **DREAMLOOP** | 10 | Dream simulator (pure WebGL) | same branch | `games/dreamloop/` |
+| 31 | **Pocket Lantern** | 75 | The original seven-cartridge console | `main` | `alt/` |
+
+### Repo: itsforfun
+
+| # | Game | % | Genre | Branch | Folder |
+|---|---|---|---|---|---|
+| 2 | **ON TWO** | 33 | Football, hub | `claude/quirky-lamport-64ydka` | `index.html` + `src/` (`python3 build.py`) |
+| 4 | **Lantern League** | 79 | Party and racing | `claude/new-session-2knnjo` | `index.html` |
+| 9 | **Erin and the Hidden Kingdom** | 40 | Action RPG / adventure | `claude/quirky-babbage-yfr1j5` | `index.html`, `asset/` |
+| 11 | **KUDOS** (formerly Last Thread) | 39 | Greek-myth arena action, couch co-op | `claude/last-thread-repo-3j1gk4` | `web/lastwick/` |
+| 14 | **Blind Spot** | 70 | City-building political sandbox | `claude/dreamy-hypatia-jtk5fa` | `index.html` + `src/` |
+| 21 | **House Rules** | 35 | Couch co-op survival horror | `claude/saw-survival-horror-game-9t7eb2` | `house-rules/` |
+| 22 | **North Coast Overdrive** | 35 | Kart racing | `claude/relaxed-clarke-xanvq0` | `overdrive/` |
+| 23 | **Front Office** | 50 | NFL franchise sim | `main` (and `claude/amazing-johnson-y3y0qx`) | `web/`, `data/` (`npm start`) |
+| 24 | **Teleoplex** | 95 | World / civilization sim | `claude/autonomous-civilization-game-v6yfy2` | `teleoplex/` |
+| 29, 30 | **Night Shift** and **Reasonable Doubt** | 10, 5 | Two versions of one mystery game | `claude/reasonable-doubt-vertical-slice-vnpk5e` | `night-shift/`, `reasonable-doubt/` |
+
+### Other repos
+
+| # | Game | % | Repo | Branch |
+|---|---|---|---|---|
+| 25 | **Oz** | 80 | `oz` | `claude/stoic-keller-m667px` |
+| 26 | **Foger Walk** | 30 | `renderit` | `claude/frog-vape-fractal-shaders-wsozcm` |
+| concept | **KIRA: Ghost Frequency** | 15 | `kira` | `ghost-signal-v0.1` |
+
+### Concepts, prototypes and inspo (in Lighthouse's Library, not on Home)
+KIRA, Clankin in the Cloud (branch `claude/modest-ride-rgjg4r`), Witch (itsforfun `claude/modest-ritchie-1lfesz`),
+Lil Bottie (Game `claude/sweet-bohr-htcdk5`, `lil-bottie/`), the original 2D Starhaven (inspo), and two small Louie mini-games.
+
+---
+
+## 4. Engines and shared pieces
+
+| Piece | Where | What it is |
+|---|---|---|
+| **Greybox 2** | Game, branch `claude/character-skeleton-joints-wxvufu`, `greybox2/` | The skeleton-first 3D engine and character builder, up to 4 players per screen. Greybox v22 (`greybox/`) and `greybox-classic/` sit beside it. The DREAMSTATE game is built on it. |
+| **Sprouts TV engine** | Game, `sprouts-tv2/src/sprouts3d.js` | The low-poly real-time 3D, fog and dithering renderer. See One, Send One reuses it. |
+| **Character library** | `north-coast-kit-`, branch `claude/master-library` | 70 characters with profiles, skeletons and poses. |
+| **three.js** | vendored per game | Most games carry their own copy so they open straight from disk. |
+
+---
+
+## 5. What's in progress
+
+- **Newest and fastest-moving:** See One, Send One, KUDOS, Starhaven 3D, Drawerbound, Quiet Between, New Horizon, House Rules and Foger Walk are being updated daily.
+- **Closest to done:** Sprouts TV 2 (complete), Mistake Bay, Teleoplex, Second Chance, Rootdeep 64.
+- **Brand new and early:** House Rules, DREAMSTATE, DREAMLOOP and Foger Walk are first playable builds.
+- **Known problems:** KUDOS can hitch and freeze; Starhaven 3D can lock up in a close-up cutscene after the first mission, and its hair and outfits need work; New Horizon can freeze. All are listed in Lighthouse on each game's page.
+- **Frozen:** Pocket Lantern (the console) and the older Sprouts and Knockout versions. They are kept for history.
+
+---
+
+## 6. How a game gets to friends
+
+1. Work happens on the game's own branch, one folder per game.
+2. Each game builds to a single `index.html` (or a few files). Where a `build.py` exists, run it, then commit the built file next to the source.
+3. Lighthouse is republished from each game's newest branch: it compares the live copy with the branch tip and only pushes games that changed.
+4. Heavy games (GOT NEXT at 91 MB, Pocket Lantern at 15 MB) open in their own browser tab instead of inside Lighthouse.
+
+**Tip for new games:** end each session with the built HTML committed, a short `README.md` (what it is, controls, status), and one line per change in the commit message. Lighthouse's "What's new" is generated from those commit messages.
+
+---
+
+## 7. Finding things quickly
+
+- **A game's current code:** its branch, in the tables above.
+- **Everything known to be broken or untested:** `OPEN-ITEMS.md` and `KNOWN-ISSUES.md` on `main` (Game).
+- **What changed lately:** each game's commit log, or the "What's new" tab in Lighthouse.
+- **The old Pocket Lantern README** (the seven-cartridge console): [`README-pocket-lantern.md`](README-pocket-lantern.md). Older still: `README-old-pre-v0.2.md`, `alt/README.md`, `LATEST.md`.
+
+---
+
+## 8. Keeping this page current
+
+This README is updated by hand every so often. When a game is added, renamed, moves branch or changes a lot, update its row in section 3.
