@@ -6,9 +6,11 @@ const CK=['style','yaw','zoom','tx','ty','tz','ex','ey','ez','fov'];
 function camLoad(v){if(v)for(const k of CK)CAM[k]=v[k]}
 function camSave(v){for(const k of CK)v[k]=CAM[k];return v}
 function coopN(){return Math.min(SEATS.length,PA.length)}
-function chFix(){const n=coopN(),used=new Set();for(let s=0;s<n;s++){let c=CH[s];if(c===undefined||c>=PA.length||used.has(c)){c=0;while(used.has(c))c++}CH[s]=c;used.add(c)}}
+/* the party is shared out: G.own says whose each member is. Unclaimed members are dealt round the table. */
+function ownerOf(i){const n=coopN();if(n<2||!PA[i])return 0;const o=G&&G.own&&G.own[PA[i].hero];return o!==undefined&&o<n?o:i%n}
+function chFix(){const n=coopN(),used=new Set();for(let s=0;s<n;s++){let c=CH[s];if(c===undefined||c>=PA.length||used.has(c)||ownerOf(c)!==s){c=PA.findIndex((a,i)=>!used.has(i)&&ownerOf(i)===s&&!CH.slice(s+1,n).includes(i));if(c<0)c=PA.findIndex((a,i)=>!used.has(i)&&ownerOf(i)===s);if(c<0){c=0;while(used.has(c))c++}}CH[s]=c;used.add(c)}}
 /* who plays party member i: whoever is walking them, else they are dealt round the table */
-function seatFor(i){const n=coopN();if(n<2)return 0;for(let s=0;s<n;s++)if(CH[s]===i)return s;return i%n}
+function seatFor(i){const n=coopN();if(n<2)return 0;for(let s=0;s<n;s++)if(CH[s]===i)return s;return ownerOf(i)}
 function seatBody(s){return PA[CH[s]]}
 function viewRects(n){return n===2?[[0,0,.5,1],[.5,0,.5,1]]:n===3?[[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,1]]:[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]}
 function splitOn(){return SPLIT&&MODE==='explore'&&coopN()>1&&VIEWS.length>=coopN()}
@@ -38,7 +40,7 @@ function coopExplore(dt){chFix();const n=coopN();
   if(i.backp||i.r3p){const v=VIEWS[s];v.style=v.style==='iso'?'tp':'iso';if(!SPLIT)CAM.style='iso';toast('P'+(s+1)+': '+(v.style==='iso'?'ISOMETRIC VIEW':'THIRD PERSON VIEW'),1.4);SFX.sel()}
   if(i.ltp){coopTake(s);wheelOpen(quickWheel().filter(w=>w.n!=='CAMERA'),'lt',0,'QUICK WHEEL');return}
   if(i.dup)quickHeal();if(i.ddp){CTRL=s;openPause();PAUSE={k:'journal',from:'explore'};return}
-  const step=i.rbp||i.drp?1:i.lbp||i.dlp?-1:0;if(step&&PA.length>n){let c=CH[s];for(let k=0;k<PA.length;k++){c=(c+step+PA.length)%PA.length;if(!CH.slice(0,n).some((x,j)=>j!==s&&x===c))break}
+  const step=i.rbp||i.drp?1:i.lbp||i.dlp?-1:0;if(step&&PA.length>n){let c=CH[s];for(let k=0;k<PA.length;k++){c=(c+step+PA.length)%PA.length;if(ownerOf(c)===s&&!CH.slice(0,n).some((x,j)=>j!==s&&x===c))break}
    if(c!==CH[s]){CH[s]=c;SFX.sel();burst(PA[c].x,16,PA[c].z,SEATCOL[s],8,30,4)}}}
  LEAD=CH[STORY];
  /* one picture or several */

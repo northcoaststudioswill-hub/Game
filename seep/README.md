@@ -480,3 +480,7 @@ Co-op used to be one camera on player 1 with everyone else leashed to it, and on
 - **Drop in, drop out.** A controller that is not seated can hold START to join mid-game. Any player but the host can hold VIEW to leave.
 
 Rendering: `coopDraw` draws the scene once per view with a scissored viewport; `coopHUD` projects markers and prompts into each view's rectangle (`PV`).
+
+## 72_couch.js: who plays whom
+
+The party is shared out between the players (`G.own`, saved with the run). By default members are dealt round the table, so two players with four members get two each. PAUSE > WHO PLAYS WHOM lets each player move their own cursor: A claims the member under it, X walks them now. Nobody can be left with no one. While walking, LB/RB swap between your own members; the ones you are not walking follow you; in a fight you play all of yours.
