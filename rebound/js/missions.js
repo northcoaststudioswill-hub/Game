@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const POOL_GAPS = ['spine', 'dive', 'poolrail'];
+const DOCK_GAPS = ['boxgap', 'stackdive'];
 
 export class Missions {
   constructor(game) {
@@ -42,6 +43,8 @@ export class Missions {
     if (gp) {
       const n = POOL_GAPS.filter((id) => gp.found[id]).length;
       if (n < POOL_GAPS.length) return { text: `Optional: skate The Deep End pool (east lot) and find its gaps (${n}/${POOL_GAPS.length})`, at: V3(92, 2, 82) };
+      const d = DOCK_GAPS.filter((id) => gp.found[id]).length;
+      if (d < DOCK_GAPS.length) return { text: `Optional: skate the Container Docks (south edge) and find its gaps (${d}/${DOCK_GAPS.length})`, at: V3(-51, 2, 114) };
     }
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };

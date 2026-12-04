@@ -23,6 +23,7 @@ import { Sessions } from './sessions.js';
 import { School } from './school.js';
 import { Lightworks } from './lightworks.js';
 import { Grimlamp } from './boss.js';
+import { Docks } from './docks.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
@@ -70,6 +71,7 @@ class Game {
     this.school = new School(this);
     this.lux = new Lightworks(this); this.lux.build();
     this.boss = new Grimlamp(this); this.boss.build();
+    this.docks = new Docks(this); this.docks.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -282,7 +284,8 @@ class Game {
     this.tapeCount = this.entities.counts().tapes;
     this.fx.burst(t.p, [0xff4fa3, 0xfff3c4, 0x3ff2d6], 30, 5); this.audio.bigCollect(); this.celebrate();
     const hoodieIdx = Math.min(5, this.tapeCount);
-    this.hud.toast(`Secret tape: "${t.name}" — new hoodie color unlocked!`, 'good');
+    const newHoodie = hoodieIdx + 1 > (this.unlockedHoodies || 1);
+    this.hud.toast(newHoodie ? `Secret tape: "${t.name}" — new hoodie color unlocked!` : `Secret tape: "${t.name}" (${this.tapeCount}/${this.entities.tapes.length})`, 'good');
     this.unlockedHoodies = Math.max(this.unlockedHoodies || 1, hoodieIdx + 1);
     this.save();
   }
@@ -547,6 +550,7 @@ class Game {
     this.playground.update(dt);
     this.lux.update(dt);
     this.boss.update(dt);
+    this.docks.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);

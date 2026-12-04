@@ -127,11 +127,12 @@ export class Entities {
     line(V3(0, 1, 55), V3(16, 1, 55), 4); line(V3(-2, 1.8, 66), V3(12, 1.8, 66), 4); // junkyard
     line(V3(-110, 1, 60), V3(-80, 1, 60), 4); // playground
     line(V3(87.5, -1.1, 82), V3(96.5, -1.1, 82), 4); line(V3(92, 1.6, 95.5), V3(92, 0.2, 88.5), 3); line(V3(84, 1.1, 70.6), V3(100, 1.1, 70.6), 4); // the Deep End
+    line(V3(-45, 3.4, 114), V3(-31, 3.4, 114), 4); line(V3(-21, 6, 114), V3(-13, 6, 114), 3); line(V3(-4, 6, 114), V3(4, 6, 114), 3); line(V3(13, 6, 114), V3(21, 6, 114), 3); line(V3(31, 3.4, 114), V3(45, 3.4, 114), 4); // the docks
     this.bolts = boltPts.map((p, i) => ({ id: 'b' + i, p, got: false }));
     this.boltMesh = new THREE.InstancedMesh(boltGeo(), toon(0xffd23f, { emissive: 0x4a3000 }), this.bolts.length);
     this.boltMesh.castShadow = false; S.add(this.boltMesh);
     // ------------------------------------------- tapes (secrets)
-    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top'], [-17, 18.95, -96, 'Warehouse Roof']];
+    const tapePos = [[12.5, 9.2, -46.5, 'Billboard Hideout'], [0, 5.3, 4, 'Mascot\'s Crown'], [0, -3.2, -70, 'Under the Bridge'], [-84, -5.2, -5, 'Galleria Basement'], [-44, 14.6, -44, 'Water Tower'], [27, 6.4, 77, 'Crusher Top'], [-17, 18.95, -96, 'Warehouse Roof'], [0, 8.45, 119.5, 'Crane Stack']];
     this.tapes = tapePos.map(([x, y, z, name], i) => {
       const m = cassette(); m.position.set(x, y, z); S.add(m);
       return { id: 't' + i, name, m, got: false, p: V3(x, y, z) };
@@ -214,7 +215,7 @@ export class Entities {
     sp.forEach(([x, z], i) => this.addScrapper('e' + i, V3(x, 0, z)));
     this.addBulwark('boss', V3(8, 0, 78));
     // ------------------------------------------- checkpoints
-    this.checkpoints = [[V3(0, 0, 14), Math.PI], [V3(82, 13.5, -21), -Math.PI / 2], [V3(-70, 0, 0), Math.PI / 2], [V3(-75, 0, 72), -Math.PI / 2], [V3(10, 0, 40), Math.PI], [V3(0, 0, -56), Math.PI]];
+    this.checkpoints = [[V3(0, 0, 14), Math.PI], [V3(82, 13.5, -21), -Math.PI / 2], [V3(-70, 0, 0), Math.PI / 2], [V3(-75, 0, 72), -Math.PI / 2], [V3(10, 0, 40), Math.PI], [V3(0, 0, -56), Math.PI], [V3(-58, 0, 112), Math.PI / 2]];
     this.updateBoltInstances();
   }
 

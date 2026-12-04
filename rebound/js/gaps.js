@@ -29,6 +29,8 @@ export const GAPS = [
   { id: 'spine', name: 'Spine Transfer', pts: 500, area: 'the Deep End', pair: either(box(82.5, 101.5, -3.3, -0.1, 70.2, 81.0), box(82.5, 101.5, -3.3, -0.1, 83.0, 93.8)) }, // spine faces, floor and walls on each side
   { id: 'dive', name: 'Diving Board', pts: 400, area: 'the Deep End', from: box(91.2, 92.8, 0.3, 1.3, 90.9, 96.3), to: box(82, 102, -3.4, 0.2, 70, 93.5) },
   { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
+  { id: 'boxgap', name: 'Container Gap', pts: 450, area: 'the docks', pair: either(box(-6.2, 6.2, 5.1, 6.3, 112.6, 115.4), any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4))) },
+  { id: 'stackdive', name: 'Stack Dive', pts: 350, area: 'the docks', from: any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(-6.2, 6.2, 5.1, 8.9, 112.6, 120.9), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4)), to: box(-60, 60, -0.3, 0.3, 106, 126) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

@@ -51,6 +51,9 @@ there are no asset files.
   rounds needs a different form: Heavy, then Sticky, then Crystal. The reward is the Lamp Arch Playground
   piece. Bot-tested (`qa/bots/boss.txt`), not yet played by a person. Its speed, stomp timing, the 15 s
   kneel and the beam's turn rate are first guesses; with 3 hearts it may be too hard or too easy.
+- **New: the Container Docks** (a new district on the south edge): a line of shipping containers to skate,
+  a tower to climb for the eighth tape, and a rolling gantry crane whose hook Sticky can swing from while it
+  moves. Two new gaps and a new City Goal. Bot-tested (`qa/bots/docks.txt`), not yet played by a person.
 - **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
@@ -79,6 +82,7 @@ there are no asset files.
    canal, swing the hook gantry over the canal (B in the air under a hook, A to fling), and crawl under the bridge.
    Then meet Flicker at LUX Lightworks (north-east lot) for Crystal and the beam puzzle.
    Then Grimlamp in the dirt lot south of the construction site: Heavy, Sticky and Crystal in turn.
+   Any time: the Container Docks on the south edge (board the container line, swing from the moving crane).
    Then the three rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria.
 5. Pause → **Replay & photo** after a good line.
 
@@ -263,10 +267,10 @@ between moves; manuals and grinds keep it alive. Landing banks the chain and bai
    Walking out of the lot, or losing all hearts, resets the fight; once the fuse is out it resumes at
    round 3. The reward is 60 bolts and the **Lamp Arch**, a grindable arch for The Playground.
 
-Seven hidden tapes unlock hoodie colours, under Pause → Style & Records. Bolts are the collectible
+Eight hidden tapes (the first five unlock hoodie colours, under Pause → Style & Records; the toast only promises a colour when one unlocks). Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
 
-**City Goals** (Pause → City Goals): 12 skate and platform goals:
+**City Goals** (Pause → City Goals): 13 skate and platform goals:
 - combo targets of 2.5k, 10k and 25k
 - grind the Fountain Rim for 4 s
 - 4 different grinds in one combo
@@ -276,6 +280,7 @@ currency. Checkpoints and health hearts are part of the slice too.
 - a 5 s manual
 - 3 Super Boings in one combo
 - smash 8 crates
+- goo-swing from the dock crane's hook while it moves
 - find 60 bolts
 
 Each pays out bolts, and finishing all of them unlocks a gold hoodie.
@@ -286,7 +291,16 @@ and land back in. The coping grinds, and a low spine crosses the middle. A divin
 launches you into the bowl. Three new gaps live here: Spine Transfer, Diving Board, and Coping to Spine.
 An ollie off the spine face can even land you on the diving board. The map labels it DEEP END.
 
-**Gaps:** 21 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**The Container Docks:** the south edge of the city, past the junkyard. A line of shipping containers runs
+west to east: a loading ramp onto one-high containers, a tilted container up to a two-high stack, a 5 m
+gap to the middle stack and another to the east stack, then the same down the other side. Every flat run
+has grindable top edges. Behind the middle stands a three-high tower with the eighth tape on top: Sticky
+climbs it. A gantry crane rolls slowly up and down the yard on ground rails, and its hook is a goo hook
+that moves: the rope follows it while you swing. Its legs push you aside if you stand in the way. Two
+gaps live here: Container Gap and Stack Dive. A checkpoint sits by the entrance sign, and the map labels
+it THE DOCKS.
+
+**Gaps:** 23 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -352,6 +366,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `sessions.js` · `gaps.js` | Rival skaters and their timed runs (letters, gap run, one-combo clinic); named gap detection |
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
+| `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
 | `lightworks.js` | LUX Lightworks: the yard and factory, Flicker, beam tracing (gem, mirror, photocells), shutter, prize, save |
 | `input.js` | Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, device detection, KBM rejection, UI navigation events |
 | `goals.js` · `map.js` | City Goals tracking and rewards; pause-menu city map |
@@ -441,6 +456,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/sticky.txt` | Sticky form with the pad: locked until unlocked; D-pad down on foot toggles it; climbs the 18 m warehouse and takes the roof tape; goo runs out and slides back down, refills on the ground; swings and flings across the canal gantry hooks; swings out over the Galleria atrium; sticks to the bridge underside, crawls, and hands over to a wall; Goo Leap; switching form on a wall drops onto the board; the city edge isn't sticky | 19 checks pass. Found and fixed while building it: Kip's hang pose raised his arms with the wrong channel, so his hands stopped at 0.94 m. That also affected the ledge hang. Atrium hooks were moved 1 m in and 1 m up so swings reach them and clear the floor. |
 | `bots/crystal.txt` | Crystal and LUX Lightworks with the pad: RB cycle skips Crystal while locked; Y talks to Flicker and the dialogue unlocks it; RB reaches it and the ball turns faceted; holding A glides from 14 m and lands whole, and scores; the same drop without gliding shatters; riding into the beam bends it and lights the first photocell; LT stands still and turns finely; four mirror turns light the second; aiming through the slot lights the third; the shutter rises; walking in collects the gantry; a placed gantry adds two hooks Sticky swings from, and removing it takes them away; progress survives save and load | 23 checks pass. Found and fixed while building it: the slot was 0.7 m and the true line to the far photocell clipped its edge, so it is now 1 m and centred on that line; a glide from a standing drop scored nothing because it only fed an already-running combo; the factory floor z-fought a street decal. |
 | `bots/boss.txt` | Grimlamp with the pad: asleep until the Lightworks runs, then the objective points at it and walking in wakes it; the camera pulls back; stepping out from under a stomp and jumping the shockwave takes no damage, standing still does; a ground pound clangs, two meteor slams on the stuck foot crack both feet and it kneels; Sticky climbs its back and Y yanks the fuse; Crystal facing the eye reflects the beam into three overloads; it falls apart, its colliders go, the Lamp Arch is awarded, places and grinds; the camera settles; the objective moves on; leaving mid-fight resets it; a save past the fuse resumes at round 3; an unclimbed kneel ends after 15 s | 25 checks, all passing on 7 runs in a row of the final bot (the stomp timing is partly random, so it was run repeatedly). Found and fixed while building it: Grimlamp turned to face Kip so its feet kept stepping and were rarely planted long enough to slam, so a stomped foot now sticks for 2.5 s; its second stomp used the already-cracked foot and gave no opening; the camera framed only its feet up close, so it pulls back and looks up near the boss. The bot itself takes spare hearts after the damage checks, so a stray hit doesn't reset the fight it is checking. |
+| `bots/docks.txt` | The Container Docks with the pad: the board rides up the loading ramp and tilted container onto the two-high stack, ollies the 5 m Container Gap (logged), grinds a Container Edge, takes the Stack Dive (logged); Sticky climbs the tower for the eighth tape; a Sticky swing from the crane hook follows the moving crane and completes its City Goal; the rolling crane legs push Kip aside, never through him; the tracker points at the docks once the Deep End is done | 11 checks pass. Built and checked with screenshots: the first container colours came out muddy (the metal texture darkened them), so they use a light ribbed texture now; the map's Lightworks label was moved because Flicker's name covered it. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim time, frame submit time and GPU-synced frame time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.4 ms. An earlier version timed only frame submission and flagged the canal (≈ 250 ms) and Galleria (≈ 360 ms). That was the software GPU's queue stalling, not those areas: waiting for each frame to finish, all 8 spots cost 106–249 ms in SwiftShader, with the plaza the heaviest. Shadows are about a third of that and resolution about half. Both are what the automatic quality drop lowers. These are software-renderer numbers for comparing spots; phone frame rates are unmeasured. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
@@ -471,7 +487,7 @@ The bots never use keyboard or mouse. Results from this build:
 ## Future opportunities
 
 - More light puzzles for Crystal (coloured filters, moving mirrors, beams that power moving platforms).
-- More districts. (A second boss and photo/replay mode for combos are done.)
+- More districts. (The Container Docks, a second boss and photo/replay mode for combos are done.)
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.

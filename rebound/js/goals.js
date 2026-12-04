@@ -15,6 +15,7 @@ export const GOALS = [
   { id: 'manual5', name: 'Hold a manual for 5 seconds', reward: 60 },
   { id: 'boing3', name: 'Super Boing 3 times in one combo', reward: 70 },
   { id: 'crates8', name: 'Smash 8 crates', reward: 50, count: 8 },
+  { id: 'crane', name: 'Goo-swing from the dock crane\'s hook while it moves', reward: 60, at: [0, 114] },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
 
@@ -64,6 +65,7 @@ export class Goals {
     if (p.state === 'grind' && p.rail?.name === 'Fountain Rim') { this.rimT += dt; if (this.rimT >= 4) this.complete('rim'); } else this.rimT = 0;
     if (p.state === 'manual') { this.manT += dt; if (this.manT >= 5) this.complete('manual5'); } else this.manT = 0;
     if (this.g.entities.counts().bolts >= 60) this.complete('bolts60');
+    if (p.state === 'swing' && p.anchorSrc && p.anchorSrc === this.g.docks?.hook) this.complete('crane');
   }
   progress(q) {
     if (q.id === 'crates8') return `${Math.min(8, this.prog.crates8 || 0)}/8`;

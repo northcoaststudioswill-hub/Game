@@ -1094,6 +1094,7 @@ export class Player {
       const d = a.distanceTo(hand);
       if (a.y - hand.y > 0.8 && d < bestD) { bestD = d; best = a; }
     }
+    this.anchorSrc = best; // goo hooks can move (the dock crane): the rope follows them
     if (!best) {
       const near = { point: new THREE.Vector3(), dist: 0, s: 0, seg: null, dy: 0, rail: null };
       const probe = hand.clone(); probe.y += 2.4;
@@ -1111,6 +1112,7 @@ export class Player {
   }
   updateSwing(dt) {
     const inp = this.input, c = this.cfg, a = this.anchor;
+    if (this.anchorSrc) a.copy(this.anchorSrc);
     this.swingT += dt;
     this.vel.y -= 26 * dt;
     // pump with the stick, like kicking your legs on a swing
