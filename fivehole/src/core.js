@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.25.0';
+const VERSION='0.26.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -97,6 +97,14 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;TS.rox=t.clientX;TS.roy=t.clientY;TS.rt0=e.timeStamp;TS.rmvd=0;const rc=rz.getBoundingClientRect();rb.style.left=(t.clientX-rc.left)+'px';rb.style.top=(t.clientY-rc.top)+'px';rb.classList.add('on');rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
    re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid){if(e.timeStamp-TS.rt0<260&&TS.rmvd<9)tap(t.clientX,t.clientY);touchDrop(2)}e.preventDefault()};
   rz.addEventListener('touchstart',rs,{passive:false});rz.addEventListener('touchmove',rm,{passive:false});rz.addEventListener('touchend',re,{passive:false});rz.addEventListener('touchcancel',re,{passive:false})}
+ /* iOS can lose a lift (a control hidden under the finger, a system swipe): when the last finger leaves the glass nothing is held,
+    and a stick whose finger is no longer down lets go the moment a new finger lands */
+ const allUp=()=>{touchDrop(3);for(const k in TS.btn)TS.btn[k]=false;for(const el of document.querySelectorAll('.tb.on'))el.classList.remove('on')};
+ const sweep=e=>{if(!e.touches||!e.touches.length){allUp();return}const ids=[...e.touches].map(t=>t.identifier);if(TS.id>=0&&!ids.includes(TS.id))touchDrop(1);if(TS.rid>=0&&!ids.includes(TS.rid))touchDrop(2)};
+ document.addEventListener('touchend',sweep);document.addEventListener('touchcancel',sweep);
+ zone.addEventListener('touchstart',sweep,{capture:true});document.getElementById('rzone').addEventListener('touchstart',sweep,{capture:true});
+ addEventListener('blur',allUp);document.addEventListener('visibilitychange',()=>{if(document.hidden)allUp()});
+ document.addEventListener('gesturestart',e=>e.preventDefault());
  for(const el of document.querySelectorAll('[data-b]')){const b=el.dataset.b;
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}

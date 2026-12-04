@@ -7,8 +7,9 @@
                      pull down, roll round a side, then up = WRIST SHOT (truer)
                      pull down, then straight up = SLAP SHOT (hold down longer, harder)
                      pull down and let go = FAKE
-     DEKE (hold it on a pad or keys; tap it on a phone, then move the stick
-     within a second) turns the next motion into a move: side = deke, side
+     no modifier     to a side, then pull back = TOE DRAG; on round the bottom
+                     to the other side = SPIN-O-RAMA (NHL: the stick alone)
+     DEKE (hold it on a pad or keys; phones have no DEKE button) turns the next motion into a move: side = deke, side
      then back = toe drag, side to side = between the legs, round the bottom
      = spin-o-rama, over the top = lacrosse, hold a side = one-handed reach
      without it      flick at somebody = body check; pull down or hold up while
@@ -16,15 +17,20 @@
      on the draw     pull back as it drops
      gloves off      up = the big one · down = jab · left / right = duck
    ===================================================================== */
-const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false};
+const RSG={w:0,armed:true,nz:0,path:[],fired:false,dkArm:-9,had:false,toe:0,p0:0};
 /* NHL 14's one-touch dekes: hold DEKE (or tap it on a phone) and FLICK the left stick. Side: a hard 45-degree cut that way,
    the puck pulled across with you. Back: pull it to your heel and brake. Forward from a standstill stick: chip it past him and
    chase. No wait between them, so they chain: CUT, DOUBLE CUT, TRIPLE CUT. A flick is the stick getting there fast: a slow
    steer never fires one. */
-const OTD={c:-9,m:-9,d:-9,on:false,hold:0,lat:0,lon:0};
+const OTD={c:-9,m:-9,d:-9,on:false,hold:0,lat:0,lon:0,f:-9};
 function oneTouch(p,I,w){const t=GM.t,f=fwd(p),m=hyp(w[0],w[1]),lat=w[0]*f[1]-w[1]*f[0],lon=w[0]*f[0]+w[1]*f[1];
  if(Math.abs(lat)<.35)OTD.c=t;if(m<.3)OTD.m=t;const dm=dekeMod();if(dm&&!OTD.on)OTD.d=t;OTD.on=dm;
  /* the flick has to start with DEKE already down: pushing forward and then pressing DEKE is not a chip */
+ if(lon>.3)OTD.f=t;
+ /* a phone has no DEKE: a hard sideways flick at speed is the cut, a snap from forward to back is the pull back */
+ if(IN.touch&&!dm){if(p.st==='wind'||p.st==='follow'||t-(p.cutT||-9)<.3||hyp(p.vx,p.vz)<45){OTD.lat=lat;OTD.lon=lon;return}
+  if(Math.abs(lat)>.8&&t-OTD.c<.12&&Math.abs(lat)>Math.abs(lon)){I.cut=sgn(lat);I.cutK='cut'}else if(lon<-.7&&m>.7&&t-OTD.f<.14){I.cut=p.dk||1;I.cutK='pull'}
+  if(I.cut)OTD.c=t+.2;OTD.lat=lat;OTD.lon=lon;return}
  if(dm&&t-OTD.d<.05){OTD.lat=lat;OTD.lon=lon;if(Math.abs(lat)>.62)OTD.c=-9;if(m>=.3)OTD.m=-9;return}
  if(!dm||p.st==='wind'||p.st==='follow'||t-(p.cutT||-9)<.13){OTD.lat=lat;OTD.lon=lon;return}
  if(Math.abs(lat)>.62&&t-OTD.c<.15&&Math.abs(lat)>Math.abs(lon)*.8){I.cut=sgn(lat);I.cutK='cut'}
@@ -32,11 +38,14 @@ function oneTouch(p,I,w){const t=GM.t,f=fwd(p),m=hyp(w[0],w[1]),lat=w[0]*f[1]-w[
  else if(lon>.75&&t-OTD.m<.15){I.cut=1;I.cutK='chip'}
  if(I.cut){if(IN.touch)RSG.dkArm=t+.8;OTD.c=t+.2}OTD.lat=lat;OTD.lon=lon}
 const twoStick=()=>S.set.ctl!==1;
+/* phones: you square up on your own when a carrier is coming at you and you're between him and your net; TURBO breaks it to chase */
+function autoStrafe(p){const c=GM.puck.own;if(!c||c.team===p.team||GM.phase!=='live')return false;const d=tdir(p.team);
+ return dist(p,c)<70&&p.x*d<c.x*d&&c.vx*d<-15}
 /* the DEKE modifier: held (pad LB, key L), or tapped on a phone to arm the next motion */
 function dekeMod(){return IN.cur.sp||GM.t<RSG.dkArm}
 function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,ry),pk=G.puck,has=pk.own===p,F=G.fight,inF=F&&(p.i===F.a||p.i===F.b);
  const up=ry<-.55&&Math.abs(rx)<Math.abs(ry)*1.2,down=ry>.55&&Math.abs(rx)<Math.abs(ry)*1.2;
- if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){R.path.length=0;R.fired=false}}else R.nz=0;
+ if(m<.3){R.nz+=dt;R.armed=true;if(R.dkUsed&&R.nz>.12){R.dkUsed=0;R.dkArm=-9}if(R.w&&R.nz>.17){R.w=0;if(has)I.fake=true}if(R.nz>(R.w?.2:.08)){R.path.length=0;R.fired=false;R.toe=0}}else R.nz=0;
  /* a thumb crossing the middle of a phone stick can sit there a few frames: a wound slap keeps its path until the fake fires. Gaining the puck with the stick already pushed (a check, a poke) never fires: let it come back first */
  if(has&&!R.had&&m>=.3&&R.path[0]!=='D')R.fired=true;R.had=has;
  if(inF){R.w=0;if(R.armed&&m>.6){R.armed=false;if(up)I.a=true;else if(down)I.bDown=true;else I.duck=true}return}
@@ -50,8 +59,11 @@ function stickGesture(p,I,dt){const G=GM,R=RSG,rx=IN.rx||0,ry=IN.ry||0,m=hyp(rx,
  if(dekeMod()&&!R.w){if(moveGesture(p,I,dt,rx,ry)){R.armed=m<.3;if(!IN.cur.sp)R.dkUsed=1}stickhandle(p,0,dt);return}
  moveGestureReset();
  /* the stick itself */
- const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z)P.push(z);
- if(!R.w&&!R.fired&&P[0]!=='D'){stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true}return}
+ const z=zoneOf(rx,ry),P=R.path;if(z&&P[P.length-1]!==z){P.push(z);if(P.length===1)R.p0=G.t}
+ if(!R.w&&!R.fired&&P[0]!=='D'){const sd=P[0]==='L'?1:P[0]==='R'?-1:0,el=G.t-R.p0;
+  /* the stick alone, NHL style: to a side then back is the toe drag; carry on round to the other side for the spin */
+  if(sd&&P[1]==='D'&&!R.toe&&el<.45){R.toe=1;I.mv='toe';I.mvSide=sd}
+  else if(sd&&R.toe===1&&P[2]===(sd>0?'R':'L')&&el<.8){R.toe=2;I.mv='spin';I.mvSide=sd}stickhandle(p,z==='U'?p.sh||0:sideOf(p,rx,ry),dt);if(z==='U'){I.wrist=true;R.fired=true}return}
  if(P[0]==='D'&&!R.fired){R.w=1;I.bHeld=true;stickhandle(p,0,dt);
   if(z==='U'){R.w=0;I.bHeld=false;R.fired=true;if(P.includes('L')||P.includes('R'))I.roll=true;else I.slap=true}
   return}
@@ -68,7 +80,7 @@ function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.ow
  if(two&&has){if(IN.pr.sp&&IN.touch)RSG.dkArm=GM.t+1.1}else if(has)I.sp=I.sp||IN.pr.sp;
  /* no puck: DEKE held is the defensive strafe (face the play, shuffle sideways). On the buttons scheme a quick tap is still the body check */
  else if(!two&&!sh&&OTD.hold>0&&OTD.hold<.2)I.sp=true;
- I.strafe=!has&&sh&&(two||OTD.hold>=.2)&&!p.land;if(!sh)OTD.hold=0;
+ I.strafe=!has&&!p.land&&(sh&&(two||OTD.hold>=.2)||IN.touch&&two&&!IN.cur.dash&&autoStrafe(p));if(!sh)OTD.hold=0;
  if(has&&two&&GM.phase==='live')oneTouch(p,I,w);else OTD.c=GM.t;if(!twoStick())buttonMoves(p,I);I.sup=I.sup||IN.pr.sup;I.bDown=I.bDown||IN.pr.b;I.bHeld=IN.cur.b;p.autoAim=false;
  playInput();if(GM.phase==='faceoff'&&IN.pr.b)p.drawAt=GM.t;
  if(twoStick()){if(GM.puck.own!==p&&IN.pr.sup)I.bDown=true;stickGesture(p,I,DT)}

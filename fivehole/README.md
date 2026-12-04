@@ -8,6 +8,35 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.26.0 — phone controls like NHL: two sticks, no DEKE button
+
+On a phone everything is on the sticks now, the way NHL plays on a pad. The DEKE button is gone
+(it comes back as BLOCK in a scrap). Buttons: PASS, TURBO, SUPER / POKE.
+
+| | How (phone) |
+|---|---|
+| Skate | left stick |
+| Stickhandle / dangle | right stick side to side |
+| Snap · wrist · slap · fake | flick ▲ · ▼ round ▲ · ▼ then ▲ · ▼ and let go |
+| **Toe drag** | right stick to a side, then pull back (shoot straight after: off the deke) |
+| **Spin-o-rama** | right stick side, down, round to the other side |
+| **Cut** | flick the left stick hard sideways at speed (a steady steer never fires it) |
+| **Pull back** | flick the left stick from forward to back at speed |
+| One-timer | no puck: hold the right stick ▼ as the pass comes |
+| Body check | no puck: flick the right stick at them |
+| **Defensive stance** | automatic: a carrier coming at you, you between him and your net; TURBO breaks it |
+
+Toe drag and spin also work from the stick alone on a pad and keys now. Between the legs,
+lacrosse, the one-handed reach and the chip stay on the DEKE modifier (pad LB, key L).
+
+**Touches that lose their lift.** iOS can drop a finger's lift event, for example when the controls
+hide under your thumb for a goal replay or a menu, or when a system swipe takes over. Before, that
+could leave a stick ignoring every new touch, or TURBO stuck on. Now, when the last finger leaves the
+screen, every button and stick is released, and a stick whose finger is gone takes the next finger
+that lands. Leaving the app does the same, and pinch-zoom is blocked.
+
+Rig-checked with real multi-touch on emulated iPhones, tall and wide. Still not tried on a real phone.
+
 ## v0.25.0 — the phone playtest build
 
 This build is for playing on an iPhone and reporting back. Every skill-stick gesture was driven
@@ -43,14 +72,14 @@ the way your thumb meant, and what the LAST line said instead.
 | Slap | right stick down, hold, push up | SLAP |
 | Fake | right stick down, let go | (nothing fires, you keep it) |
 | Stickhandle | hold the right stick left / right | PATH shows L / R |
-| Toe drag | tap DEKE, right stick to the side, then down | TOE DRAG |
-| Cut | hold forward, tap DEKE, flick the left stick sideways | CUT (again: DOUBLE CUT) |
-| Pull back | tap DEKE, flick the left stick back | PULL BACK |
-| Chip | tap DEKE, flick the left stick forward from still | CHIP AND CHASE |
+| Toe drag | right stick to a side, then pull back | TOE DRAG |
+| Spin | right stick side, down, round to the other side | SPIN-O-RAMA |
+| Cut | skating fast, flick the left stick hard sideways | CUT (again: DOUBLE CUT) |
+| Pull back | skating fast, flick the left stick from forward to back | PULL BACK |
 | One-timer | without the puck, hold the right stick down as a pass arrives | OT PERFECT / GOOD / EARLY |
 | Tap to pass | tap a teammate on the picture | (pass goes to them) |
 | Check | no puck, flick the right stick at the carrier | (they go down) |
-| Strafe | no puck, hold DEKE | (you face the play and shuffle) |
+| Stance | no puck, a carrier skating at you | (you square up and face him; TURBO breaks it) |
 | Scrap | in a fight: ▼ jab, ▲ big one, ◀▶ duck | |
 
 Also worth a note: the fps on your phone (it's red below 45), anything you can't read, any

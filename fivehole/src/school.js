@@ -19,7 +19,7 @@ function schoolLessons(){const two=twoStick(),T=IN.touch;return[
  two&&{k:'SLAP',n:'SLAP SHOT',d:T?'PULL THE RIGHT STICK DOWN, HOLD IT, THEN PUSH IT STRAIGHT UP.':'HOLD DOWN ARROW, THEN UP ARROW.',g:'slap',need:1},
  two&&{k:'WRIST',n:'WRIST SHOT',d:T?'DOWN, ROLL ROUND A SIDE, THEN UP. ONE SMOOTH CIRCLE.':'DOWN, A SIDE, THEN UP, ON THE ARROWS.',g:'wrist',need:1},
  !two&&{k:'shot',n:'SHOOT',d:T?'HOLD SHOOT, THEN LET GO. LONGER IS HARDER.':'HOLD J, THEN LET GO. LONGER IS HARDER.',g:'still',need:2,bt:'SHOOT'},
- {k:'deke',n:'DEKE',d:two?(T?'TAP DEKE, THEN PUSH THE RIGHT STICK TO A SIDE.':'HOLD L, THEN AN ARROW TO A SIDE.'):(T?'TAP DEKE WITH THE PUCK.':'PRESS L WITH THE PUCK.'),g:two?'deke':'still',need:1,bt:'DEKE'},
+ {k:'deke',n:'DEKE',d:two?(T?'TOE DRAG: RIGHT STICK TO A SIDE, THEN PULL IT BACK.':'HOLD L, THEN AN ARROW TO A SIDE.'):(T?'TAP DEKE WITH THE PUCK.':'PRESS L WITH THE PUCK.'),g:two?'deke':'still',need:1,bt:two&&T?'':'DEKE'},
  {k:'pass',n:'PASS',d:T?'TAP PASS. MERV IS OPEN. HE GIVES IT BACK.':'PRESS K. MERV IS OPEN. HE GIVES IT BACK.',g:'still',need:2,bt:'PASS'},
  {k:'check',n:'BODY CHECK',d:two?(T?'THEY HAVE THE PUCK. SKATE UP AND FLICK THE RIGHT STICK AT THEM.':'THEY HAVE THE PUCK. SKATE UP AND HIT THE ARROW TOWARD THEM.'):(T?'THEY HAVE THE PUCK. SKATE UP AND TAP DEKE.':'THEY HAVE THE PUCK. SKATE UP AND PRESS L.'),g:two?'check':'still',need:1},
  {k:'score',n:'BEAT THE GOALIE',d:'EVERYTHING AT ONCE. SCORE ONE. HE IS MOSTLY ASLEEP.',g:two?'up':'still',need:1}].filter(Boolean)}

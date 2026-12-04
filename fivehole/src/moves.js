@@ -103,7 +103,24 @@ function passInput(p,I){const has=GM.puck.own===p;
 function isDrop(p){const sp=hyp(p.vx,p.vz),m=hyp(p.in.mx,p.in.mz);return sp>25&&m>.5&&(p.in.mx*p.vx+p.in.mz*p.vz)/(sp*m)<-.6}
 function dropPass(p){const pk=GM.puck,f=fwd(p),ms=mates(p).filter(m=>((m.x-p.x)*f[0]+(m.z-p.z)*f[1])<0).sort((a,b)=>dist(a,p)-dist(b,p));
  loose(p.vx*.12,p.vz*.12,p,p);pk.x=p.x-f[0]*2;pk.z=p.z-f[1]*2;pk.last=p;pk.lastTeam=p.team;if(ms[0]){pk.to=ms[0];pk.toT=GM.t+1.6}p.st='pass';p.t=0;fxs('pass');if(p.i===GM.you){p.mvName='DROP PASS';p.mvShowT=.8}}
-function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two?[
+function movesMenu(){const two=twoStick();infoMenu('THE MOVES',two&&IN.touch?[
+ ['THE PHONE: TWO STICKS, NO DEKE BUTTON','left stick skates, right stick is your stick','#ffffff','Same as NHL on a pad: everything is on the sticks. PASS, TURBO and SUPER / POKE are the only buttons.'],
+ ['STICKHANDLE','hold ◀ or ▶','#7de3ff','The puck goes where the right stick is. Swing it fast side to side and pokes mostly miss (a dangle).'],
+ ['SNAP SHOT','flick ▲','#7de3ff','Quick, from wherever the puck is. Straight after a dangle or a toe drag it is OFF THE DEKE.'],
+ ['WRIST SHOT','▼, round a side, ▲','#7de3ff','Pull back, roll the stick round, push up. Slower, tighter on target.'],
+ ['SLAP SHOT','▼ then straight ▲','#7de3ff','Hold it back longer for more. Let go without pushing up and it is a fake.'],
+ ['TOE DRAG','◀ then ▼ (right stick)','#ffd94d','To a side, then pull back. Out of a poke. Flick ▲ right after it to shoot off the deke.'],
+ ['SPIN-O-RAMA','◀ ▼ ▶ (right stick)','#ffd94d','Round the bottom to the other side. A full turn with the puck shielded. Needs some speed.'],
+ ['CUT','flick the LEFT stick ◀ or ▶ at speed','#ffd94d','A hard 45 with the puck dragged across. Twice is a DOUBLE CUT. A steady steer never fires it: it has to be a flick.'],
+ ['PULL BACK','flick the LEFT stick from ▲ to ▼','#ffd94d','Puck to your heel, brake. Whoever lunged at you goes by.'],
+ ['ONE-TIMER','without the puck, hold the right stick ▼ as the pass comes','#7de3ff','A ring closes on you. On it at the end: PERFECT.'],
+ ['TAP TO PASS','tap a teammate on the picture','#7de3ff','The ▲ shows who PASS goes to. Tap anyone to pass to them instead.'],
+ ['SAUCER PASS','hold PASS, let go','#7de3ff','Over their sticks.'],
+ ['BODY CHECK','no puck: flick the right stick at them','#58d078','Line it up. A carrier mid-move is harder to hit.'],
+ ['POKE CHECK','no puck: POKE','#58d078','From behind it is a stick lift: better odds.'],
+ ['DEFENSIVE STANCE','automatic','#58d078','With a carrier coming at you and you between him and your net, you square up and face him. TURBO breaks it to chase.'],
+ ['GLOVES OFF','▼ jab · ▲ big one · ◀▶ duck','#e84a5f','BLOCK shows up as a button in a scrap.']
+]:two?[
  ['STICKHANDLE','hold ◀ or ▶','#7de3ff','The puck goes where the right stick is. Swing it fast side to side and pokes mostly miss (a dangle). Hold it out wide to keep it off a checker.'],
  ['SNAP SHOT','flick ▲','#7de3ff','Quick, from wherever the puck is. Straight after a dangle it is OFF THE DEKE.'],
  ['WRIST SHOT','▼, round a side, ▲','#7de3ff','Pull back, roll the stick round, push up. Slower to get off, a third tighter on target.'],
