@@ -32,7 +32,7 @@ export class Sim {
     this.colonyKnowledge = []; this.flags = {};
     this.priorities = { dig: 3, haul: 3, build: 3, tend: 2, gather: 2, guard: 2, interpret: 2 };
     this.stats = { voxelsDug: 0, voxelsFilled: 0, births: 0, deaths: 0, decisions: 0, itemsMade: 0, nectarMade: 0 };
-    this.insight = 0; this.tension = 0; this.alert = 0; this.popCap = 10;
+    this.insight = 0; this.tension = 0; this.alert = 0;
     this.collective = { links: [], members: 0, total: 0, sync: 0, groups: 0 };
     this.storyteller = new Storyteller(this, storyteller);
     this.nextItemId = 1; this.nextFloraId = 1;
@@ -162,6 +162,8 @@ export class Sim {
 
   get heartmound() { return this.structures[0]; }
   byId(id) { return this.creatures.find((c) => c.id === id); }
+  // ten kin to begin with; each time the Heartmound swells (fed on surplus lumen) it can hold two more
+  get popCap() { return 10 + 2 * (this.flags.swell || 0); }
   livingCount() { return this.creatures.filter((c) => c.alive).length; }
   storeTotal() { return Object.values(this.heartmound.store).reduce((a, b) => a + (b || 0), 0); }
   foodStock() { const s = this.heartmound.store; return (s.fungus || 0) + (s.marrow || 0) + (s.nectar || 0) * 2; }

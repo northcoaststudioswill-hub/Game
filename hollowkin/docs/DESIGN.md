@@ -406,6 +406,19 @@ Then the colony had to grow, not just hold on (it averaged one birth in two hour
   run, 4 deaths in the batch (1 gnawer, 1 fall, 2 starvation). The population cap is ten (the
   Sleeper's own gift can make eleven).
 
+Then the cap itself, and what a bigger colony needs:
+- **The Heartmound swells.** A colony at its cap with 30 lumen in store (and two food per kin) feeds
+  the lumen to the Heartmound, which swells (12% bigger each time, eased in) and holds two more
+  kin: 10, 12, 14, 16. It gives the lumen surplus a use, and the colony view shows it as
+  *Kin 6/10*.
+- **Work that scales with the colony.** Harvesting began only when the stores held fewer than 8
+  food. That was a fixed number, so for eleven kin it meant famine. One colony starved with 55 food
+  standing in its flora patches while nine of eleven kin hauled grit. Harvest now starts below
+  1.5 food per kin (urgent below 0.5), and hauling stone counts for less than half while the stores
+  are that empty.
+  Result over eight **150-minute** runs: 7–14 kin at 140 minutes (10.1 on average), six of eight
+  colonies swelled at least once, **1 death in the batch**.
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -423,9 +436,9 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends grows to its cap of ten and holds it through two hours in the headless
-  runs (10.0 alive on average). Unused lumen piles up in the stores (over a hundred by two hours):
-  nothing spends it in bulk yet. Kin still need to dig
+- A colony nobody tends grows in the headless runs to 7–14 kin by 140 minutes. Growth is uneven:
+  two of eight stayed near seven, with a single birth. Grit piles up in the stores (fifty or more
+  by two hours): nothing spends it in bulk yet. Kin still need to dig
   themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where

@@ -231,7 +231,7 @@ export class ManageView {
     // top bar
     const pop = sim.livingCount();
     const st = sim.heartmound.store;
-    const stats = `<span class="st"><small>Awake</small><b>${fmtTime(sim.time)}</b></span><span class="st"><small>Kin</small><b>${pop}</b></span><span class="st"><small>Chorus</small><b>${sim.collective.members}/${sim.collective.total}</b><em>${Math.round(sim.collective.sync * 100)}%</em></span><span class="res">` +
+    const stats = `<span class="st"><small>Awake</small><b>${fmtTime(sim.time)}</b></span><span class="st" title="Kin alive / room in the Heartmound (it swells when fed surplus lumen)"><small>Kin</small><b>${pop}<span style="opacity:.5;font-size:.78em">/${sim.popCap}</span></b></span><span class="st"><small>Chorus</small><b>${sim.collective.members}/${sim.collective.total}</b><em>${Math.round(sim.collective.sync * 100)}%</em></span><span class="res">` +
       Object.keys(RES).map((k) => `<span class="rc${st[k] ? '' : ' zero'}" style="--rc:#${RES[k].color.toString(16).padStart(6, '0')}" title="${RES[k].name}"><i></i>${RES[k].name.split(' ')[0]} <b>${st[k] || 0}</b></span>`).join('') + '</span>';
     const ms = $('m-stats'); if (ms._h !== stats) { ms.innerHTML = stats; ms._h = stats; }
     $('m-speed').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (sim.paused ? 0 : sim.speed) === +b.dataset.speed));

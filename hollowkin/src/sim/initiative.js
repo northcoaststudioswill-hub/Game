@@ -84,6 +84,8 @@ export function updateInitiative(sim) {
   if (living.length < 6 && living.length >= 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living);
   // a settled, well-fed colony grows one too: room to grow, food to spare, and twenty minutes of calm
   if (sim.time > 1200 && living.length >= 2 && living.length < sim.popCap && sim.foodStock() >= living.length * 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living, true);
+  // a full colony with lumen to spare feeds it to the Heartmound, which swells to hold more kin
+  if (living.length >= sim.popCap && (sim.flags.swell || 0) < 3 && (sim.heartmound.store.lumen || 0) >= SWELL_COST && sim.foodStock() >= living.length * 2) return swell(sim, st, living);
   // after the ending the story is told: the colony only looks after itself
   if (sim.flags.ending) { st.next = sim.time + 60; return; }
   if (!standConnected(sim)) {
@@ -150,6 +152,24 @@ function seedMaw(sim, st, living, maws) {
   r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
   sim.chronicle(maws ? `${living.length} mouths and ${maws === 1 ? 'one Maw' : maws + ' Maws'}: the chorus began growing another.` : 'The chorus began growing a Digesting Maw beside the Heartmound.', 'growth', [], spot);
   sim.events.emit('initiative', { kind: 'maw', s: r.s });
+}
+
+const SWELL_COST = 30;
+function swell(sim, st, living) {
+  const hm = sim.heartmound;
+  hm.store.lumen -= SWELL_COST;
+  sim.flags.swell = (sim.flags.swell || 0) + 1;
+  st.next = sim.time + 120;
+  const lines = [
+    `The colony poured ${SWELL_COST} lumen into the Heartmound. It swelled, and the hollow felt big enough for ${sim.popCap}.`,
+    `The Heartmound drank the stored lumen and grew again. There is room now for ${sim.popCap}.`,
+    `A third swelling. The Heartmound fills the hollow like a held breath; ${sim.popCap} kin can call it home.`,
+  ];
+  sim.chronicle(lines[Math.min(lines.length, sim.flags.swell) - 1], 'growth', [], hm);
+  for (const c of living) remember(sim, c, 'The Heartmound grew. We made room for the ones not yet born.', 'growth', 0.8);
+  sim.events.emit('initiative', { kind: 'swell', s: hm });
+  sim.events.emit('swell', hm);
+  sim.events.emit('shake', { x: hm.x, y: hm.y, z: hm.z, power: 0.35 });
 }
 
 // Grow a Brood Membrane beside the Heartmound, so the colony can bear new kin.

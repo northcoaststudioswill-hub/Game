@@ -540,7 +540,9 @@ export function gatherOptions(sim, c) {
     // hauling loose items
     let bestItem = null, bd = 1e9;
     for (const it of sim.items) { if (it.reservedBy || black('item' + it.id)) continue; const d = dist3(c.pos, it); if (d < bd && knowsAbout(sim, c, it)) { bd = d; bestItem = it; } }
-    if (bestItem) opts.push({ key: 'haul' + bestItem.id, label: 'Haul', score: workMul * (0.32 + 0.12 * prio.haul) * efficiency(c, 'haul') * (1 / (1 + bd / 25)) + (c.traits.includes('hoarder') ? 0.15 : 0) + workBias(c, 'haul'), run: () => haulTask(sim, c, bestItem) });
+    // hauling stone while the stores are empty is how a colony starves with flora all around it
+    const famine = sim.foodStock() < sim.livingCount() * 0.5 && bestItem && !/^(fungus|nectar|marrow)$/.test(bestItem.type) ? 0.45 : 1;
+    if (bestItem) opts.push({ key: 'haul' + bestItem.id, label: 'Haul', score: workMul * (0.32 + 0.12 * prio.haul) * efficiency(c, 'haul') * famine * (1 / (1 + bd / 25)) + (c.traits.includes('hoarder') ? 0.15 : 0) + workBias(c, 'haul'), run: () => haulTask(sim, c, bestItem) });
     // structures
     for (const s of sim.structures) {
       if (black('s' + s.id) || !knowsAbout(sim, c, s)) continue;
@@ -578,9 +580,11 @@ export function gatherOptions(sim, c) {
     if (mawWithNectar && !black('nect')) opts.push({ key: 'nectar', label: 'Haul nectar', score: workMul * (0.22 + 0.1 * prio.haul) * efficiency(c, 'haul') * distF(mawWithNectar), run: () => nectarRun(sim, c, mawWithNectar) });
     // harvest flora when stores of food are low
     const food = (sim.heartmound.store.fungus || 0) + (sim.heartmound.store.nectar || 0) * 2 + (sim.heartmound.store.marrow || 0);
-    if (food < 8) {
+    // (thresholds scale with the colony: eight in the stores is plenty for six kin, nothing for sixteen)
+    const pop = sim.livingCount();
+    if (food < Math.max(8, pop * 1.5)) {
       const fl = sim.nearestFlora(c);
-      if (fl) opts.push({ key: 'gather' + fl.id, label: 'Harvest', score: workMul * (0.3 + 0.1 * prio.gather) * efficiency(c, 'tend') * distF(fl) * (food < 3 ? 1.6 : 1), run: () => gatherTask(sim, c, fl) });
+      if (fl) opts.push({ key: 'gather' + fl.id, label: 'Harvest', score: workMul * (0.3 + 0.1 * prio.gather) * efficiency(c, 'tend') * distF(fl) * (food < Math.max(3, pop * 0.5) ? 1.6 : 1), run: () => gatherTask(sim, c, fl) });
     }
     // a grazed patch near home and lumen in the stores: grow food instead of only taking it, whenever
     // the colony holds less than a few meals per kin

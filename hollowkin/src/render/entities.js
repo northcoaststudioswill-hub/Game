@@ -152,7 +152,10 @@ export class StructuresView {
       // growth stages: seeded ring → swelling substrate → full organ
       const grow = mature ? 1 : Math.max(0.08, prog);
       const breathe = 1 + Math.sin(t * (s.type === 'heartmound' ? 0.9 : 1.4) + s.id) * 0.025 * (mature ? 1 : 0.3) + v.pulse * 0.06;
-      v.group.scale.set(grow * breathe, grow * (mature ? breathe : 0.6 + 0.4 * grow), grow * breathe);
+      // the Heartmound swells as the colony feeds it lumen (eased so the growth is seen, not snapped)
+      if (s.type === 'heartmound') { const want = 1 + 0.12 * (this.sim?.flags?.swell || 0); v.swell = (v.swell ?? want) + (want - (v.swell ?? want)) * Math.min(1, dt * 0.4); }
+      const sw = v.swell || 1;
+      v.group.scale.set(grow * breathe * sw, grow * (mature ? breathe : 0.6 + 0.4 * grow) * sw, grow * breathe * sw);
       v.ring.visible = !mature;
       v.ring.material.opacity = 0.4 + 0.4 * Math.sin(t * 3);
       v.ring.rotation.y = t * 0.3;
