@@ -188,6 +188,23 @@ More details:
     flicker for about 85 s).
   - The courier can release one of her own at the gauge, and then one for each citizen who has stopped.
 
+### Playtest prep (build "playtest 1 (B.7)")
+
+Desktop and the Xbox controller come first for this build.
+
+- **Title menu at boot.** The game opens paused on a title sheet. Its first button reads *Begin*, *Continue (day N)*
+  or *Resume* and has pad focus, so A starts the game. URLs with `day`, `h` or `nomenu` skip the title sheet (for
+  tests).
+- **First-time controls toast** when the game starts. It differs for pad and keyboard.
+- **Esc** opens the menu on desktop when nothing else is open. **F** toggles fullscreen.
+- **Menu → Playtest row.** It has fullscreen, *jump to day 10 / 20 / 50 / 80 / 100* (so a tester can try late
+  content without playing 100 days), and the build label.
+- **New game** without a browser `confirm()`: press the button twice, which works on a pad too.
+- **Fixes:**
+  - Story meet-ups bring their owner out of their house, so evening meetings no longer stall.
+  - The lantern interact at the gauge now beats talking to the people crowding around it.
+  - The rain streaks are brighter and longer.
+
 ---
 
 ## Pass B.6: much more to do (content for playtesting)

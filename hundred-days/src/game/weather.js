@@ -32,7 +32,7 @@ export class Weather {
     this.geo = new THREE.BufferGeometry(); this.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.drops = new Float32Array(DROPS * 3);
     for (let i = 0; i < DROPS; i++) { this.drops[i * 3] = (Math.random() - 0.5) * BOX.x; this.drops[i * 3 + 1] = Math.random() * BOX.y; this.drops[i * 3 + 2] = (Math.random() - 0.5) * BOX.z; }
-    this.mat = new THREE.LineBasicMaterial({ color: '#b7c3cf', transparent: true, opacity: 0, depthWrite: false });
+    this.mat = new THREE.LineBasicMaterial({ color: '#d4dde6', transparent: true, opacity: 0, depthWrite: false });
     this.rain = new THREE.LineSegments(this.geo, this.mat); this.rain.frustumCulled = false; this.rain.visible = false;
     game.scene.add(this.rain);
     // lanterns
@@ -55,13 +55,13 @@ export class Weather {
     const G = this.game;
     // rain level eases in and out over a few seconds
     const target = this.raining ? 1 : 0;
-    this.level += (target - this.level) * Math.min(1, dt * 0.4);
+    this.level += (target - this.level) * Math.min(1, dt * 0.25);
     if (this.raining && !this._rainSaid) { this._rainSaid = true; G.toast('It’s starting to rain. The old folk hurry indoors.'); }
     if (!this.raining) this._rainSaid = false;
     const on = this.level > 0.01;
     this.rain.visible = on;
     if (on) {
-      this.mat.opacity = 0.45 * this.level;
+      this.mat.opacity = 0.75 * this.level;
       const p = this.geo.attributes.position.array, c = camera.position, n = Math.floor(DROPS * this.level);
       const fall = 13 * dt, wind = 2.2 * dt;
       for (let i = 0; i < DROPS; i++) {
@@ -73,7 +73,7 @@ export class Weather {
         const wx = c.x + x, wy = c.y - 6 + y, wz = c.z + z, k = i * 6;
         if (i >= n || wy < 0) { p[k] = p[k + 3] = wx; p[k + 1] = p[k + 4] = -10; p[k + 2] = p[k + 5] = wz; continue; }
         p[k] = wx; p[k + 1] = wy; p[k + 2] = wz;
-        p[k + 3] = wx - 0.06; p[k + 4] = wy + 0.42; p[k + 5] = wz;
+        p[k + 3] = wx - 0.09; p[k + 4] = wy + 0.6; p[k + 5] = wz;
       }
       this.geo.attributes.position.needsUpdate = true;
     }
@@ -114,7 +114,7 @@ export class Weather {
     const names = [null, ...stopped];
     if (this.released >= names.length) return;
     const who = names[this.released];
-    offer(score(new THREE.Vector3(0, 0, 4.1), 2.2) + 0.35, { label: who ? `Release a lantern for ${who.name}` : 'Release a lantern', act: () => {
+    offer(score(new THREE.Vector3(0, 0, 4.1), 2.2) + 0.8, { label: who ? `Release a lantern for ${who.name}` : 'Release a lantern', act: () => {
       this.release(G.player.pos.clone().setY(1.8));
       this.released++;
       G.player.body.overlay('wave', 0.3); setTimeout(() => G.player.body.overlay(null, 0.6), 2200);

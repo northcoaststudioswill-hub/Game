@@ -49,7 +49,7 @@ export function describe(act) {
     case 'social': return 'talking with friends';
     case 'wander': return 'taking a walk';
     case 'patrol': return 'on patrol';
-    case 'ritual': return 'at the winding';
+    case 'ritual': return 'gathered at the Heartwell';
     case 'rundown': return 'run down';
     default: return 'about';
   }

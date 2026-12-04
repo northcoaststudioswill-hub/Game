@@ -27,6 +27,7 @@ import { Weather } from './weather.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
+const BUILD = 'playtest 1 (B.7)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
 const SAVE_KEY = 'lhd-district-v1';
@@ -569,8 +570,31 @@ function endGame() {
       : `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''}`;
   $('#endText').textContent = `${opening} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}${G.errands.stats.done ? ` You ran ${G.errands.stats.done} errand${G.errands.stats.done === 1 ? '' : 's'}${G.errands.stats.races ? ` and won ${G.errands.stats.races} race${G.errands.stats.races === 1 ? '' : 's'}` : ''}.` : ''}${G.projects.menderOpen ? ' Thanks to you, the Mender kept its door open to the end.' : ''}${G.projects.lamps.relit ? ` ${G.projects.lamps.relit} lamp${G.projects.lamps.relit === 1 ? '' : 's'} burned on oil you carried.` : ''}${G.projects.musicOn ? ' And every evening, at The Slack Spring, the music box played.' : ''}${G.events.stopped.length ? ` ${G.events.stopped.length} of the plaza stopped before the end.` : ''}${G.stories.endings().length ? ` ${G.stories.endings().join(' ')}` : ''}`;
 }
-function openMenu() { $('#menu').hidden = false; G.paused = true; }
-function closeMenu() { $('#menu').hidden = true; G.paused = false; }
+function openMenu() {
+  $('#menu').hidden = false; G.paused = true;
+  $('#resume').textContent = G.started ? 'Resume' : G.loadedPos || G.day > 1 ? `Continue (day ${G.day})` : 'Begin';
+  document.querySelectorAll('#menu .padfocus').forEach((e) => e.classList.remove('padfocus'));
+  if (G.input.mode === 'pad') $('#resume').classList.add('padfocus');
+}
+function closeMenu() {
+  $('#menu').hidden = true; G.paused = false; G.sound.start();
+  if (!G.started) {
+    G.started = true;
+    toast(G.input.mode === 'pad' ? 'Left stick to walk, A to talk, X for your journal, Menu for everything else.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc for the menu.');
+  }
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+/** Playtest shortcut: start the morning of a given day, keeping relationships and progress. */
+function jumpTo(day) {
+  closeDialog();
+  G.day = day; G.hour = 7.0; G.ended = false; G.finale = false;
+  $('#ending').hidden = true;
+  startDay(true); save(); closeMenu();
+  toast(`Jumped to day ${day}.`);
+}
 
 const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 const partOfDay = (h) => (h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 18 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night');
@@ -607,6 +631,7 @@ function tick(now) {
   const t0 = performance.now();
   const I = G.input;
   I.poll(rawDt);
+  if (I.mode === 'pad' && I.pressed.size && G.sound.ctx?.state !== 'running') G.sound.start();
   // menu / time controls
   if (I.pressed.has('menu')) { $('#menu').hidden ? openMenu() : closeMenu(); }
   // controller navigation of the menu and ending sheets
@@ -662,6 +687,8 @@ function tick(now) {
   const it = paused || G.dialog ? null : findInteractable();
   if (it && I.pressed.has('interact')) it.act();
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
+  else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
+  if (I.pressed.has('fullscreen')) toggleFullscreen();
 
   // citizens: behaviour every frame, animation with distance LOD, hero meshes near the camera
   const camPos = camera.position;
@@ -782,7 +809,14 @@ $('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumb
 $('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
 $('#journalBtn').onclick = () => (G.dialog?.journal ? closeDialog() : openJournal());
 $('#resume').onclick = closeMenu;
-$('#newGame').onclick = () => { if (confirm('Start again from Day 1? Your progress in this browser will be erased.')) newGame(); };
+$('#newGame').onclick = () => {
+  const b = $('#newGame');
+  if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; newGame(); return; }
+  b.dataset.armed = '1'; b.textContent = 'Press again to erase progress';
+  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; } }, 4000);
+};
+$('#fullscreen').onclick = toggleFullscreen;
+document.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jumpTo(+b.dataset.jump)));
 $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality)));
@@ -799,6 +833,8 @@ build().then(() => {
   setQuality(params.get('quality') || q || (isMobile ? 'balanced' : 'high'));
   $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on';
   $('#loading').remove();
+  $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
+  if (!params.has('day') && !params.has('h') && !params.has('nomenu')) openMenu(); else G.started = true;
   window.__done = true;
   requestAnimationFrame((t) => { last = t; tick(t); });
 }).catch((e) => { $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });

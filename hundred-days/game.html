@@ -70,6 +70,7 @@ body.pad #prompt kbd { border-radius: 50%; width: 26px; min-width: 26px; padding
 body.pad #dlgOpts kbd { display: none; }
 body.pad #dlgOpts button.sel::before { content: 'A'; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #3d9b35; color: #fff; font: 800 12px var(--sans); flex: none; }
 body.pad canvas { cursor: none; }
+#buildInfo { opacity: .65; font-size: 12px; margin: 4px 0 0; }
 .sheet .padfocus { outline: 3px solid #3d9b35; outline-offset: 2px; }
 #runBadge { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); font: 600 12px var(--sans); color: var(--parch); background: #1b1512c0; border: 1px solid var(--brass2); border-radius: 999px; padding: 3px 10px; pointer-events: none; }
 #stick { position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid #efe4cf66; background: #0003; opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -127,18 +128,21 @@ body.pad canvas { cursor: none; }
   <div id="dlgHint"><span class="kb">1–7 or ↑ ↓ and Enter to choose · Esc to leave</span><span class="gp"><i class="xb xa">A</i> choose <i class="xb xbb">B</i> leave <i class="xb xd">✥</i> move <i class="xb xs">R</i> scroll</span></div>
 </div>
 <div id="menu" class="sheet" hidden><div>
-  <h2>Heartwell Plaza</h2>
+  <h2>The Last Hundred Days</h2>
   <p>The Heartwell winds every citizen of the city, and it has a hundred days of wind left. Walk the plaza, meet its people, keep your own spring wound, and rest at night.</p>
   <div class="row"><button id="resume" class="btn" type="button">Resume</button><button id="newGame" class="btn ghost" type="button">New game</button><a class="btn ghost" href="lab.html" style="text-decoration:none;display:inline-flex;align-items:center">Character Laboratory</a></div>
   <h3>Pace of time</h3>
   <div class="row"><button class="btn ghost on" data-speed="1" type="button">Normal (1 day ≈ 10 min)</button><button class="btn ghost" data-speed="4" type="button">×4</button><button class="btn ghost" data-speed="12" type="button">×12</button></div>
   <h3>Picture and sound</h3>
   <div class="row"><button class="btn ghost" data-quality="high" type="button">High</button><button class="btn ghost" data-quality="balanced" type="button">Balanced</button><button class="btn ghost" data-quality="low" type="button">Low (no shadows)</button><button id="mute" class="btn ghost" type="button">Sound: on</button></div>
+  <h3>Playtest</h3>
+  <div class="row"><button id="fullscreen" class="btn ghost" type="button">Fullscreen (F)</button><button class="btn ghost" data-jump="10" type="button">Jump to day 10</button><button class="btn ghost" data-jump="20" type="button">Day 20</button><button class="btn ghost" data-jump="50" type="button">Day 50</button><button class="btn ghost" data-jump="80" type="button">Day 80</button><button class="btn ghost" data-jump="100" type="button">Day 100</button></div>
+  <p class="small" id="buildInfo"></p>
   <h3>Controller</h3>
   <div class="row"><button id="invertY" class="btn ghost" type="button">Invert camera: off</button><button id="lookSpeed" class="btn ghost" type="button">Camera speed: normal</button><button id="rumbleBtn" class="btn ghost" type="button">Rumble: on</button></div>
   <h3>Controls</h3>
   <ul>
-    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave, T to hurry time, J for the journal, M for this menu.</li>
+    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave (or open this menu), T to hurry time, J for the journal, F for fullscreen, M for this menu.</li>
     <li><b>Xbox controller:</b> left stick to move (click it to toggle running), right stick to look, RT to run, LB / RB to zoom, A to interact and choose, B to leave, X or View for the journal, hold Y to hurry time, Menu for this menu. The d-pad moves through answers and menus.</li>
     <li><b>Touch:</b> drag on the left to move, drag on the right to look, pinch to zoom, use the buttons to act and run.</li>
   </ul>
