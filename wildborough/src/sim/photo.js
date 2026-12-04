@@ -2,6 +2,7 @@
 // hide yourself, nudge the time of day (solo) and take a clean shot of your own view.
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
+import { saveFile, dataURLToBlob, SAVE_MSG } from '../core/files.js';
 
 const POSES = [null, 'wave', 'cheer', 'dance', 'sit'];
 const _f = new THREE.Vector3();
@@ -47,6 +48,7 @@ export class Photo {
       if (s.pressed.act && p.mode === 'foot') this.pose(p);
       if (s.pressed.tool) { ph.hidden = !ph.hidden; p.ch.root.visible = !ph.hidden; }
       if (s.pressed.jump) ph.snap = true;
+      if (s.pressed.view && this.album[0]) this.save(p, this.album[0]);
     }
   }
   pose(p) {
@@ -78,13 +80,18 @@ export class Photo {
       const fl = document.createElement('div'); fl.className = 'photo-flash'; g.huds[p.slot].el.appendChild(fl); setTimeout(() => fl.remove(), 500);
     }
   }
+  async save(p, url, name) {
+    const g = this.game, r = await saveFile(name || `wildborough-day${g.state.day}-${Date.now() % 100000}.jpg`, dataURLToBlob(url));
+    g.toast(p, r === 'saved' ? '📷 Photo saved.' : SAVE_MSG[r] || 'Not saved.');
+  }
   preview(p, url) {
     const g = this.game, hud = g.huds[p.slot].el;
     const old = hud.querySelector('.photo-shot'); if (old) old.remove();
     const el = document.createElement('div'); el.className = 'photo-shot interactive';
     const name = `wildborough-day${g.state.day}-${Date.now() % 100000}.jpg`;
-    el.innerHTML = `<img alt="Your photo"><a download="${name}">Save image</a>`;
-    el.querySelector('img').src = url; el.querySelector('a').href = url;
+    el.innerHTML = `<img alt="Your photo"><button class="ps-save">Save image</button>`;
+    el.querySelector('img').src = url;
+    el.querySelector('.ps-save').addEventListener('click', (e) => { e.stopPropagation(); this.save(p, url, name); });
     hud.appendChild(el); setTimeout(() => el.classList.add('out'), 4200); setTimeout(() => el.remove(), 4800);
   }
 }

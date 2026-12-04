@@ -223,7 +223,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
   transform: rotate(2deg); animation: pshot .35s ease-out; transition: opacity .5s; text-align: center; }
 .photo-shot.out { opacity: 0; }
 .photo-shot img { display: block; width: 100%; border-radius: 2px; }
-.photo-shot a { display: inline-block; margin-top: 5px; font: 700 12px var(--sans); color: var(--teal, #2F7E79); }
+.photo-shot button { display: inline-block; margin-top: 6px; padding: 4px 12px; border: 0; border-radius: 999px; background: #2F7E79; color: #fff; font: 700 12px var(--sans); cursor: pointer; }
 @keyframes pshot { from { transform: rotate(8deg) scale(.6); opacity: 0; } }
 
 /* text & menu size (Settings): scales HUD pieces, dialogs and the device's contents */

@@ -12,6 +12,7 @@ import { CLUES } from '../sim/story.js';
 import { PAINTS } from '../sim/vehicles.js';
 import { save } from '../core/state.js';
 import { icon } from './icons.js';
+import { saveFile, SAVE_MSG } from '../core/files.js';
 import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyphs.js';
 import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
@@ -51,7 +52,7 @@ export class Device {
     for (const p of g.players) {
       if (!p) continue;
       const s = p.input;
-      if (s.pressed.view && !p.menuOpen && !p.dialog) { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; g.state.settings.split = g.views.mode; g.toast(p, g.views.mode === 'split' ? 'Split screen: always' : 'Split screen: dynamic'); }
+      if (s.pressed.view && !p.menuOpen && !p.dialog && !p.photo) { g.views.mode = g.views.mode === 'split' ? 'dynamic' : 'split'; g.state.settings.split = g.views.mode; g.toast(p, g.views.mode === 'split' ? 'Split screen: always' : 'Split screen: dynamic'); }
       if (!p.menuOpen) { if (s.pressed.menu && !p.dialog && !(p.uiGrace > 0)) this.open(p); continue; }
       const u = this.el(p);
       u.grace -= dt;
@@ -233,6 +234,7 @@ export class Device {
     const pt = g.playtest, nNotes = pt.P.notes.length;
     rows.push({ head: 'Playtest', label: '📝 Leave a playtest note', sub: `Marks this moment with where you are and what you were doing.${srcKind(p.source) === 'kb1' ? ' Shortcut: F8.' : ''} ${nNotes} saved.`, fn: () => pt.open(p) });
     rows.push({ label: '📋 Copy playtest report', sub: `Your notes${pt.errors.length ? `, ${pt.errors.length} logged glitch${pt.errors.length > 1 ? 'es' : ''}` : ''} and play stats as text to send back.`, fn: () => { const t = pt.report(); this.codeBox(p, 'Playtest report', 'Copy this and send it to the team. Thank you for playing!', t, null); try { navigator.clipboard.writeText(t).then(() => g.toast(p, 'Report copied to clipboard.'), () => {}); } catch (e) { /* the dialog shows it */ } } });
+    rows.push({ label: '💾 Save playtest report (.txt)', sub: 'A text file you can attach to a message or email.', fn: async () => { const r = await saveFile(`wildborough-playtest-day${st.day}.txt`, pt.report()); g.toast(p, r === 'saved' ? 'Report saved.' : SAVE_MSG[r] || 'Not saved.'); } });
     rows.push({ label: `Controls coach: ${pt.coachOn(p) ? 'showing' : 'hidden'}`, sub: 'The first-steps card in the corner of the screen.', fn: () => { const l = pt.learn(p); if (l.done) { for (const k of Object.keys(l)) delete l[k]; st.settings.coach = true; } else { l.done = 1; } } });
     const UI = [0.9, 1, 1.15, 1.3, 1.5];
     rows.push({ head: 'Game', label: `Text & menu size: ${Math.round((st.settings.uiScale ?? 1) * 100)}%`, sub: 'Bigger is easier to read on a TV from the couch.', fn: () => { const i = UI.indexOf(st.settings.uiScale ?? 1); st.settings.uiScale = UI[(i + 1) % UI.length]; g.applyUiScale(); } });
