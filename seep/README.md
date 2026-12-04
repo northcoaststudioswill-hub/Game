@@ -504,3 +504,15 @@ Five stopped clocks, one per region (Hearthside, the town, the meadow's sundial,
 ## 75_lost.js: LOST AND FOUND
 
 A box behind the diner with six things found in the slop. Carry one at a time and hand it to whoever you think owns it, by talking to them or straight from the box if they are in your party. The right owner gets it back (+15 shek and a scene). The wrong one may want to keep it; let them, and the ending says who still has whose things.
+
+## 76_panes.js: co-op menus that belong to one player
+
+On the couch, START, the journal button and the wheel's menu shortcuts used to pause everybody. Now the menu opens in that player's own part of the screen (titled MENU, tagged P1/P2) and the others keep walking; the player in the menu stands still. Each menu hears only its own controller and shows that controller's button glyphs. WHO PLAYS WHOM still opens for the whole couch because it needs everyone. A fight starting closes every open menu. The bag and party screens now fit a half-width view.
+
+## 77_delivery.js: THE DELIVERY
+
+Derek's undelivered lamp (from his bench talk) becomes a side quest once he has joined, from act two: a parcel on a crate in town. Switch the lamp on and the slop moths come (an optional fight: THE BIG MOTH and four SLOP MOTHS), or keep it shut. Then deliver it, for good, to one of: the porch with the light off (yours: the other one ordered it, a hundred days ago; keepsake THE PORCH LAMP, and the porch stays lit), Derek's van (+40 shek), or, only if the moths were never fought, the moth tree in the woods (where you can also choose to fight them instead). The journal, the Leaf and the ending follow the choice.
+
+## 68_street.js: the Lantern ring
+
+Party members waiting at the Lantern late in the game are now laid out evenly on a wide arc around it, clear of the benches and the flower bed, instead of in fixed slots that clumped together.

@@ -3112,19 +3112,19 @@ function pauseUpdate(dt){const S=PAUSE;let i=NOIN;for(const s of SEATS){const q=
  if(S.k==='how'){if(i.r||i.ap){S.p=Math.min(HOWTO.length-1,S.p+1);SFX.sel()}if(i.l){S.p=Math.max(0,S.p-1);SFX.sel()}if(i.bp)back();return}
  if(i.bp||i.ap)back()}
 function pauseDraw(){const S=PAUSE;r('rgba(7,5,14,.78)',0,0,VW,VH);
- if(S.k==='top'){const it=PTOP.map(p=>p[0]),rh=Math.min(20,(VH-110)/it.length);ctext('PAUSED',20,4,'#ffd94d');panel(VW/2-100,50,200,it.length*rh+10,'#1d1530','#ffd94d');
+ if(S.k==='top'){const it=PTOP.map(p=>p[0]),rh=Math.min(20,(VH-110)/it.length);ctext(S.mine?'MENU':'PAUSED',20,4,'#ffd94d');panel(VW/2-100,50,200,it.length*rh+10,'#1d1530','#ffd94d');
   it.forEach((s,i)=>{if(i===S.sel)r('rgba(255,217,77,.18)',VW/2-96,54+i*rh,192,rh-2);ctext(s,56+i*rh+(rh-18)/2,rh<17?2:3,i===S.sel?'#fff':'#c8c0e0')});ctext(G.shek+' SHEKELS  ·  '+G.shown+' SHOWN THE LIGHT',VH-40,1,'#c8c0e0');hints([['a','CHOOSE'],['b','BACK']],VH-14);return}
  if(S.k==='opt'){optDraw(S);return}if(S.k==='ctl'){ctlDraw(S);return}if(S.k==='map'){mapDraw();return}
  if(S.k==='how'){howDraw(S.p);return}
- if(S.k==='party'){const ids=castIds(),id=ids[S.sel],H=HEROES[id],st=heroStats(id),R0=G.roster[id],lw=118;ctext('PARTY',8,3,'#ffd94d');panel(8,28,lw,VH-52,'#1d1530');
+ if(S.k==='party'){const ids=castIds(),id=ids[S.sel],H=HEROES[id],st=heroStats(id),R0=G.roster[id],lw=VW<360?92:118,fit=(t,w)=>{if(tw(t,1)<=w)return t;while(t.length>1&&tw(t+'…',1)>w)t=t.slice(0,-1);return t+'…'};ctext('PARTY',8,3,'#ffd94d');panel(8,28,lw,VH-52,'#1d1530');
   const first=clamp(S.sel-8,0,Math.max(0,ids.length-13));ids.slice(first,first+13).forEach((p,k)=>{const i=k+first,y=32+k*18,inP=G.party.indexOf(p);if(i===S.sel)r('rgba(255,217,77,.2)',10,y,lw-4,17);r(HEROES[p].col,12,y+2,3,13);text(HEROES[p].n,19,y+2,2,inP>=0?'#fff':CUT[p]?'#6a5a48':'#806878');text(CUT[p]?CUT[p].job:'LV '+G.roster[p].lv,19,y+11,1,CUT[p]?'#b89a58':'#a8a0c0',null);if(inP>=0)rtext(''+(inP+1),lw+2,y+3,2,'#7dff8a')});
-  const x=lw+16,w=VW-x-8;panel(x,28,w,VH-52,'#1d1530',H.col);text(H.n,x+8,32,4,'#fff');text((CUT[id]?'ON THE STREET: '+CUT[id].role:H.cls)+'  ·  LV '+R0.lv+(R0.lv<10&&!portrait?'  ·  '+(XPLV[R0.lv]-R0.xp)+' XP TO NEXT':''),x+8,54,1,'#ffd94d');
-  text('HEALTH '+R0.hp+'/'+st.mhp+'   LIGHT '+R0.light+'/'+st.mlight+'   GROUND '+st.mv,x+8,65,1,'#c8c0e0');text('ROW',x+8,79,1,'#c8c0e0');const live=liveRow(id);st.row.forEach((t,i)=>sproutIcon(t,x+34+i*13,84,5,i>=live.length));if(R0.wilt.length)text(R0.wilt.length+' SENT (REST TO GET THEM BACK)',x+34+st.row.length*13+4,80,1,'#b048e0');
-  text('WEARS: '+(R0.keep?KEEPS[R0.keep].n+'  ('+KEEPS[R0.keep].d+')':'NOTHING'+(G.keeps.length?'':'  (NO KEEPSAKES FOUND YET)')),x+8,95,1,'#f0c95a');
-  let y=108;for(const mid of H.moves){const m=M[mid],have=m.lv<=R0.lv;if(y>VH-44)break;r(TYPES[m.t][0],x+8,y+1,3,8);text(m.n+(m.sup?'  · SUPER':m.k==='b'?'  · BONUS':'')+(m.l?'  · '+m.l+' LIGHT':'')+(have?'':'   (LEVEL '+m.lv+')'),x+14,y,1,have?'#fff':'#806878');y+=9;const L=wrapPx(m.d+(m.bd?'  BLOOM: '+m.bd+'.':''),w-24,1).slice(0,2);for(const l of L){text(l,x+14,y,1,have?'#a8a0c0':'#5a5068',null);y+=8}y+=2}
+  const x=lw+16,w=VW-x-8;panel(x,28,w,VH-52,'#1d1530',H.col);text(H.n,x+8,32,4,'#fff');text(fit((CUT[id]?'ON THE STREET: '+CUT[id].role:H.cls)+'  ·  LV '+R0.lv+(R0.lv<10&&!portrait?'  ·  '+(XPLV[R0.lv]-R0.xp)+' XP TO NEXT':''),w-14),x+8,54,1,'#ffd94d');
+  text(fit('HEALTH '+R0.hp+'/'+st.mhp+'   LIGHT '+R0.light+'/'+st.mlight+'   GROUND '+st.mv,w-14),x+8,65,1,'#c8c0e0');text('ROW',x+8,79,1,'#c8c0e0');const live=liveRow(id);st.row.forEach((t,i)=>sproutIcon(t,x+34+i*13,84,5,i>=live.length));if(R0.wilt.length)text(R0.wilt.length+' SENT (REST TO GET THEM BACK)',x+34+st.row.length*13+4,80,1,'#b048e0');
+  text(fit('WEARS: '+(R0.keep?KEEPS[R0.keep].n+'  ('+KEEPS[R0.keep].d+')':'NOTHING'+(G.keeps.length?'':'  (NO KEEPSAKES FOUND YET)')),w-14),x+8,95,1,'#f0c95a');
+  let y=108;for(const mid of H.moves){const m=M[mid],have=m.lv<=R0.lv;if(y>VH-44)break;r(TYPES[m.t][0],x+8,y+1,3,8);text(fit(m.n+(m.sup?'  · SUPER':m.k==='b'?'  · BONUS':'')+(m.l?'  · '+m.l+' LIGHT':'')+(have?'':'   (LEVEL '+m.lv+')'),w-22),x+14,y,1,have?'#fff':'#806878');y+=9;const L=wrapPx(m.d+(m.bd?'  BLOOM: '+m.bd+'.':''),w-24,1).slice(0,2);for(const l of L){text(l,x+14,y,1,have?'#a8a0c0':'#5a5068',null);y+=8}y+=2}
   hints(S.from==='explore'?[['a',G.party.includes(id)?'SEND HOME':'BRING ALONG'],['x','CHANGE KEEPSAKE'],['b','BACK']]:[['b','BACK']],VH-14);return}
- if(S.k==='bag'){const ids=Object.keys(G.bag).filter(k=>G.bag[k]>0);ctext('BAG',8,3,'#ffd94d');panel(VW/2-150,30,300,VH-60,'#1d1530');if(!ids.length)ctext('Empty. The Nursery in town sells lunch now.',60,2,'#c8c0e0');
-  ids.forEach((id,i)=>{const y=36+i*24;if(i===S.sel)r('rgba(255,217,77,.2)',VW/2-146,y,292,22);text(ITEMS[id].n+'  ×'+G.bag[id],VW/2-140,y+2,2,'#fff');text(ITEMS[id].d,VW/2-140,y+13,1,'#a8a0c0',null)});
+ if(S.k==='bag'){const ids=Object.keys(G.bag).filter(k=>G.bag[k]>0);const bw=Math.min(300,VW-12);ctext('BAG',8,3,'#ffd94d');panel(VW/2-bw/2,30,bw,VH-60,'#1d1530');if(!ids.length)ctext('Empty. The Nursery in town sells lunch now.',60,2,'#c8c0e0');
+  ids.forEach((id,i)=>{const y=36+i*24;if(i===S.sel)r('rgba(255,217,77,.2)',VW/2-bw/2+4,y,bw-8,22);text(ITEMS[id].n+'  ×'+G.bag[id],VW/2-bw/2+10,y+2,2,'#fff');text(wrapPx(ITEMS[id].d,bw-20,1)[0],VW/2-bw/2+10,y+13,1,'#a8a0c0',null)});
   ctext('KEEPSAKES: '+(G.keeps.map(k=>KEEPS[k].n).join(', ')||'none yet'),VH-42,1,'#f0c95a');hints([['a','USE ON WHOEVER IS MOST HURT'],['b','BACK']],VH-14);return}
  if(S.k==='journal'){ctext('JOURNAL',8,3,'#ffd94d');const w=Math.min(440,VW-16),x=VW/2-w/2;panel(x,28,w,VH-52,'#1d1530');let y=34;for(const q of QUESTS){if(!q.show())continue;text(q.n,x+8,y,2,'#ffd94d');y+=13;let shown=0;for(const s of q.steps){const d=s.done();if(!q.side&&!d&&shown)break;if(!d)shown++;for(const l of wrapPx((d?'✓ ':'• ')+pickLine(s.t),w-24,1)){if(y<VH-34)text(l,x+14,y,1,d?'#7dff8a':'#f8f0d8',null);y+=9}}y+=5}hints([['b','BACK']],VH-14)}}
 
@@ -4607,6 +4607,12 @@ const POOLS=[];
  const _fin=finish;finish=function(kind){_fin(kind);if(!ENDING||!ENDING.L||!G.roster.nb)return;const L=ENDING.L;let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;
   L.splice(i,0,nm()+' still lives at number 9. '+({baker:'There are rolls on every doorstep by five.',roofer:'Every roof on the street is done. Yours was last. It was the worst.',post:'The post comes twice a day now. Some of it is for people who have not arrived yet.',bees:'There is Hearthside honey. The label has a dog on it.'})[(G.nb||DEF).trade])};
 }
+/* the Lantern ring: lay out whoever is actually waiting, evenly, all the way round, clear of the benches */
+{const rf=refreshArea;refreshArea=function(){rf();if(!AREA||!G)return;const H=NPCS.filter(n=>n.npc&&/^home_/.test(n.npc.id||''));if(!H.length)return;
+ const c=AREA.id==='world'?[O.hearth[0],O.hearth[1]+70]:[0,70],n=H.length,span=Math.min(5.2,1.1+n*.62),R=n>5?60:52;
+ H.forEach((a,i)=>{const t=n===1?0:-span/2+i*span/(n-1);a.x=c[0]+Math.sin(t)*R;a.z=c[1]+Math.cos(t)*R;pushOut(a,a.r||6);
+  for(const th of AREA.things||[]){const d=Math.hypot(a.x-th.x,a.z-th.z),m=(th.r||8)+(a.r||6)+4;if(d<m&&d>0){a.x=th.x+(a.x-th.x)/d*m;a.z=th.z+(a.z-th.z)/d*m}}
+  a.face=Math.atan2(c[0]-a.x,c[1]-a.z)})}}
 
 /* =====================================================================
    THE SEEP: loose threads from the playtest prep. When one of the ten
@@ -4974,6 +4980,113 @@ const POOLS=[];
   if(r===IDS.length)add.push('Everything in the lost and found went home. Mama turned the box over and used it as a step. It is a good step.');
   else if(r)add.push(r+' of the things from the lost and found went home to the people who lost them.');
   for(const k of kept){const h=st(k).slice(2);add.push(nm(h)+' still has '+ITEMS[k].n.toLowerCase()+'. It is not theirs. Nobody has the heart to say.')}
+  if(add.length){let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;L.splice(i,0,...add)}}}
+
+/* ---------- co-op menus that belong to one player ----------
+   On the couch, START (or the journal button, or the wheel) used to freeze everybody. Now the menu opens in your own half
+   of the screen and the others keep walking. WHO PLAYS WHOM still opens for the whole couch, since it needs everybody. */
+const PANE=[];
+{const coop=()=>SEATS.length>1&&PA.length>1&&coopN()>1,
+ hush=keepSeat=>{const kept={};SEATS.forEach((st,s)=>{if(s!==keepSeat&&!kept[st.dev]){kept[st.dev]=IN[st.dev];IN[st.dev]=NOIN}});return kept},
+ give=kept=>{for(const d in kept)IN[d]=kept[d]};
+ const eu=exploreUpdate;exploreUpdate=function(dt){
+  if(!coop()){PANE.length=0;eu(dt);return}
+  /* each open menu hears only its own player */
+  for(let s=0;s<SEATS.length;s++){if(!PANE[s])continue;const kept=hush(s);PAUSE=PANE[s];try{pauseUpdate(dt)}finally{give(kept)}
+   const nx=PAUSE;PAUSE=null;
+   if(MODE!=='explore'){PANE.length=0;if(MODE==='pause'&&nx){PAUSE=nx}return}
+   if(nx&&nx.k==='couch'){PANE.length=0;PAUSE=nx;MODE='pause';return}
+   if(nx)nx.mine=1;PANE[s]=nx||null;if(!nx)syncParty()}
+  /* players in a menu stand still; everyone else plays */
+  const kept={};SEATS.forEach((st,s)=>{if(PANE[s]&&!kept[st.dev]){kept[st.dev]=IN[st.dev];IN[st.dev]=NOIN}});
+  try{eu(dt)}finally{give(kept)}
+  /* a menu somebody just opened becomes theirs */
+  if(MODE==='pause'&&PAUSE&&PAUSE.from==='explore'&&PAUSE.k!=='couch'&&coop()){const s=Math.min(CTRL,SEATS.length-1);PANE[s]=PAUSE;PAUSE.mine=1;PAUSE=null;MODE='explore'}};
+ /* drawn in that player's own part of the screen */
+ const eh=exploreHUD;exploreHUD=function(){eh();if(!coop()||!PANE.some(Boolean))return;const n=coopN(),R=viewRects(n),W=VW,H=VH;
+  for(let s=0;s<n;s++){const P=PANE[s];if(!P)continue;const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;PAUSE=P;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
+   try{pauseDraw();const lab='P'+(s+1)+' MENU',w=tw(lab,1)+10;r(SEATCOL[s],4,4,w,10);text(lab,9,5.5,1,'#fff',null)}finally{LASTDEV=ld;PAUSE=null;VW=W;VH=H;hx.restore()}}};
+ /* a fight or a talk that needs everyone closes the menus */
+ const sf=startFight;startFight=function(){PANE.length=0;return sf.apply(this,arguments)}}
+
+/* ---------- THE DELIVERY: a side quest ----------
+   Derek has been carrying a lamp for a hundred days. Nobody on the street ordered a lamp (53_bench says so). The label is
+   half eaten. Switch it on and the slop moths come: fight them, or keep it shut. Then it goes somewhere, for good:
+   the porch with the light off (yours, it turns out), the van, or (only if the moths are still about) the moths. */
+{const W=(w,e)=>({w,e}),T=[60,-40],P=[-59,-79],M=[60,70],
+ end=()=>G&&G.flags.dl_end,moths=()=>G&&G.flags.dl_moths,on=()=>G&&F('dl_seen')&&!end();
+ Object.assign(FOES,{
+  moth:{n:'SLOP MOTH',model:'grub',hp:14,mv:120,spd:7,moves:['e_swarm'],ai:'melee',xp:9,sh:3,sc:.7,r:4,tint:[1.5,1.3,.6],lore:'Drawn to anything that is on. Including you, if you are having a good day.'},
+  bigmoth:{n:'THE BIG MOTH',model:'halluc',hp:48,mv:90,spd:5,moves:['e_longlook','e_swarm'],ai:'melee',xp:30,sh:12,sc:1.15,r:6,tint:[1.4,1.2,.5],lore:'Has been looking at the lamp for a hundred days. Has opinions about it.'}});
+ /* the fight happens wherever you switch the lamp on */
+ /* laid out on open ground (checked against a walk grid): the party to the south, the moths spread out north of them */
+ const LAY={town:{at:[40,-6],f:[['bigmoth',40,-62],['moth',12,-50],['moth',68,-52],['moth',22,-72],['moth',58,-72]]},
+  woods:{at:[60,140],f:[['bigmoth',60,96],['moth',30,88],['moth',88,86],['moth',24,110],['moth',96,110]]}};
+ /* local to the region: the world wrapper adds the region's offset itself */
+ const fight=reg=>{const L=LAY[reg];startFight(Object.assign({id:'dl_moths'},FIGHTS.dl_moths,{at:L.at.slice(),foes:L.f.map(f=>f.slice())}))};
+ FIGHTS.dl_moths={name:'THE MOTHS COME FOR THE LAMP',tier:3,foes:[['bigmoth',0,-24],['moth',-30,-6],['moth',30,-6]],
+  win:()=>{setF('dl_moths','f');G.shek=(G.shek||0)+25;toast('THE MOTHS ARE GONE  ·  +25 ₪',2.6);runTalk('dl_after')}};
+ TALK.dl_after=[['','Wing dust everywhere. It has settled on the parcel, and on the label, and in the dust you can read a little more of it than before.'],
+  ['','...ORCH WITH THE LIGHT OFF. LAST ON THE LIST.'],['derek','LAST ON THE LIST. I HAVE A LIST. I KNOW WHO IS LAST ON IT.'],{do:()=>saveRun()}];
+
+ /* the parcel, on a crate in town */
+ const parcel=()=>{
+  if(on())return[['derek','THE LAMP IS STILL IN THE PARCEL. THE PARCEL IS STILL IN MY ARMS. I AM STILL DELIVERING IT.'],
+   {q:[{t:'"Keep it in the van, Derek. It is yours now."',go:'v'},{t:'"We will find the porch."',go:'z'}]},
+   {l:'v'},['derek','...IN THE VAN.'],['derek','I HAVE NEVER KEPT A DELIVERY. IT IS AGAINST EVERYTHING. ...IT WOULD GO NEXT TO WHERE THE CUPHOLDER WOULD BE.'],
+   ['louie','(He sniffs the parcel. It smells of a hundred days of van. He approves of the van.)'],
+   {do:()=>{setF('dl_end','van');G.shek=(G.shek||0)+40;SFX.win();toast('THE VAN HAS A LAMP NOW  ·  +40 ₪ (HE REFUSED THE DELIVERY FEE)',3.2);saveRun()}},{end:1},{l:'z'},{end:1}];
+  return[C.on,['','A crate by the road with a parcel on it, wrapped in brown paper gone soft at the corners. Derek is standing next to it like a guard.'],
+   ['derek','THE LAMP. FROM THE DAY I GOT HERE. I AM DELIVERING IT. I HAVE BEEN DELIVERING IT FOR A HUNDRED DAYS.'],
+   ['other',W('The label is half gone.','Somebody has eaten the label.')],['derek','SOMETHING ATE IT. IT SAYS ...ORCH. THEN IT SAYS LIGHT OFF. THEN TEETH MARKS.'],
+   ['derek','I DO NOT SWITCH IT ON. WHEN IT IS ON, THINGS COME. WINGS. LOTS OF WINGS.'],
+   {do:()=>{setF('dl_seen');toast('THE DELIVERY  ·  A SIDE QUEST',3)}},
+   {q:[{t:'"Switch it on. Let them come." (A FIGHT)',go:'f'},{t:'"Keep it shut. We will deliver it in the dark."',go:'k'}]},
+   {l:'f'},['derek','OKAY. OKAY. I AM SWITCHING IT ON. I AM DOING IT. I AM-'],['','The lamp comes on. It is a very good lamp. Something in the trees goes quiet, the way things go quiet before they come.'],
+   {do:()=>fight('town')},{end:1},
+   {l:'k'},['derek','SHUT. GOOD. SHUT IS HOW I LIKE IT.'],['','Somewhere out past the trees, something with too many wings turns towards town anyway, and then turns away.'],
+   {do:()=>{setF('dl_moths','k');saveRun()}},{end:1}]};
+
+ /* the porch: yours */
+ TALK.dl_porch=[C.on,['','The porch at home. The light by the door has been out since the slop came. Nobody had a bulb. Nobody had a lamp.'],
+  ['derek','...I HAVE A LIST.'],['derek','IT HAS EVERYBODY ON THE STREET. YOU ARE LAST ON IT. THE PORCH WITH THE LIGHT OFF.'],
+  ['hero',W('Derek. Did we order a lamp?','Derek. Did WE order a lamp?')],['other',W('...I ordered a lamp. A hundred days ago. For the porch. So you would come out and sit.','I ordered a lamp. For the porch. I was going to say it was nothing.')],
+  {q:[{t:'Hang it by the door.',go:'y'},{t:'"Not yet. It is still a parcel."',go:'z'}]},
+  {l:'y'},['','It fits. Of course it fits. It was always for here. Derek switches it on himself and stands back with his arms folded.'],
+  ['derek','DELIVERED.'],['derek','...I AM GOING TO SIT IN THE VAN FOR A WHILE. DO NOT FOLLOW ME. IT IS NOT A BIG THING.'],
+  ['louie','WOOF. (Porch: 10/10. Has always been 10/10. Is now also lit.)'],
+  {do:()=>{setF('dl_end','porch');giveKeep('porchlamp');SFX.win();toast('DELIVERED  ·  KEEPSAKE: THE PORCH LAMP',3);saveRun()}},{end:1},{l:'z'},{end:1}];
+ KEEPS.porchlamp={n:'THE PORCH LAMP',d:'Always on. +1 LEAF in the row.',row:'LEAF'};
+
+ /* the moths: only if they are still about */
+ TALK.dl_tree=[C.on,['','A tree out in the woods, and every leaf on it is a moth. They are all facing the parcel. They have been facing it for a hundred days, from a long way off.'],
+  ['derek','THEY WANT IT. THEY HAVE ALWAYS WANTED IT.'],['other',W('They are not even attacking. They are just looking.','They just want to look at it. That is all they are doing.')],
+  {q:[{t:'Unwrap it and leave it on, under the tree.',go:'g'},{t:'"No. It is ours." (A FIGHT)',go:'f'},{t:'Walk on.',go:'z'}]},
+  {l:'g'},['','The lamp goes on in the woods. The tree lets go of itself, all at once, and settles around the light, very gently, like a coat being put down.'],
+  ['derek','...THAT WAS NOT THE ADDRESS. THAT WAS A GOOD ADDRESS, THOUGH.'],
+  {do:()=>{setF('dl_end','moths');give('pate',2);SFX.heal();toast('THE MOTHS HAVE A LAMP  ·  +2 PATE (THEY LEFT SOMETHING)',3.2);saveRun()}},{end:1},
+  {l:'f'},['','The parcel paper comes off. The lamp comes on. A hundred days of looking is over at once.'],{do:()=>fight('woods')},{end:1},{l:'z'},{end:1}];
+
+ const add=(reg,fn)=>{const old=AREAS[reg];AREAS[reg]=B=>{const A=old(B);fn(A,B.b);return A}};
+ add('town',(A,b)=>{b.rst();b.box(T[0],3,T[1],12,6,10,'#8a6a40','#a8804c');b.box(T[0],7.4,T[1],8,3,6,'#b89870','#d8bc90');
+  A.things.push({x:T[0],z:T[1],r:12,label:'LOOK',name:'A PARCEL ON A CRATE',h:14,if:()=>!!G&&F('act2')&&!!G.roster.derek&&!end(),go:()=>runTalk(parcel())});
+  const od=A.draw;A.draw=t=>{od&&od(t);if(G&&F('act2')&&G.roster.derek&&!F('dl_seen'))sprite(T[0],14+Math.sin(t*2)*1.2,T[1],3.4,hex('#ffe680'),.6,true)}});
+ add('hearth',(A,b)=>{A.things.push({x:P[0],z:P[1],r:12,label:'DELIVER',name:'THE PORCH WITH THE LIGHT OFF',h:16,if:on,go:()=>runTalk('dl_porch')});
+  const od=A.draw;A.draw=t=>{od&&od(t);if(end()==='porch'){sprite(P[0],20,P[1],6+Math.sin(t*3)*.4,hex('#ffe9a0'),.75,true);sprite(P[0],20,P[1],16,hex('#ffd060'),.18,true)}}});
+ add('woods',(A,b)=>{A.things.push({x:M[0],z:M[1],r:14,label:'LOOK',name:'A TREE FULL OF MOTHS',h:26,if:()=>on()&&moths()==='k',go:()=>runTalk('dl_tree')});
+  const od=A.draw;A.draw=t=>{od&&od(t);if(on()&&moths()==='k')for(let k=0;k<7;k++)sprite(M[0]+Math.sin(t*1.3+k)*14,22+Math.sin(t*2.1+k*2)*6,M[1]+Math.cos(t*1.7+k)*12,1.6,hex('#f0e080'),.8,true);
+   if(end()==='moths'){sprite(M[0],10,M[1],8,hex('#ffe9a0'),.6,true);for(let k=0;k<9;k++){const a=t*.6+k*.7;sprite(M[0]+Math.sin(a)*(9+k%3*3),10+Math.sin(t*2+k)*4,M[1]+Math.cos(a)*(9+k%3*3),1.3,hex('#f0e080'),.8,true)}}}});
+
+ QUESTS.push({n:'THE DELIVERY',side:1,show:()=>F('dl_seen'),steps:[
+  {t:()=>moths()==='f'?'The moths came for the lamp. They did not get it.':moths()==='k'?'The lamp stayed shut. The moths are still out there, in the woods, looking.':'Derek\'s lamp: switch it on, or keep it shut.',done:()=>!!moths()||!!end()},
+  {t:()=>end()==='porch'?'Delivered to the porch with the light off. Yours. It is on now.':end()==='van'?'It lives in the van now. Next to where the cupholder would be.':end()==='moths'?'Left on, under the moth tree. That was not the address. It was a good address.':'Deliver it. The porch with the light off, Derek\'s van'+(moths()==='k'?', or the moths in the woods':'')+'.',done:()=>!!end(),at:['hearth',P[0],P[1]]}]});
+ if(window.LEAFH)LEAFH.push([()=>end()==='porch','A PORCH IS LIT','After a hundred days in a van, a lamp has been delivered to the last address on the list. The driver would like it known that it was not a big thing.'],
+  [()=>end()==='moths','THE WOODS HAVE A LAMP','Ramblers report a tree that is lit from inside and very calm about it. Do not take the lamp. They will know.'],
+  [()=>end()==='van','VAN NOW HAS LAMP','A local van now has a lamp in it. It still does not have cupholders. The driver says those are two separate issues.']);
+ const _fin=finish;finish=function(kind){_fin(kind);if(!ENDING||!ENDING.L)return;const L=ENDING.L,e=end(),add=[];
+  if(e==='porch')add.push('The porch light is on every night now. Derek drives past it at 7:02 every morning, slowly, to check it is still delivered.');
+  if(e==='van')add.push('Derek still has the lamp in the van. He switches it on when he picks people up, so they know it is him.');
+  if(e==='moths')add.push('Out in the woods there is a tree that glows. The moths never came to town again. They had what they wanted.');
   if(add.length){let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;L.splice(i,0,...add)}}}
 
 /* boot last, so every later file's wrappers are in place before the first map is built */

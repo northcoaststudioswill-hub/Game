@@ -28,13 +28,15 @@ Status: **rig-verified, awaiting your verdict.** Everything below was checked by
 
 - **THE LOST HOUR.** From act two there is a stopped clock in each of five places, all at 7:02. Wind it or smash it. Does the choice feel real? Is David's running commentary too much? In the final fight, smashing takes clocks away and winding gives you glow: tell me if either is too strong.
 - **LOST AND FOUND.** A box behind the diner. Carry things to whoever you think owns them. Try giving one to the wrong person.
+- **THE DELIVERY.** Once Derek is with you, a parcel on a crate in town. Switch the lamp on (a fight) or keep it shut, then pick where it goes. Three endings. Is the moth fight too easy at tier three?
+- **Co-op menus are personal.** One player can open the bag, party, journal or map in their own half while the other keeps walking. Does that feel right, or should some screens still stop everyone?
 - **The porch.** If you promised to say it "after" at the porch rail, an evening at home now brings it back.
 
 ## Co-op (rebuilt)
 
 Start with two or more in the lobby, or have a second controller hold START mid-game. Walk apart: the screen should split, and join again when you meet. Each of you should be able to talk to people, open doors and start fights on your own. PAUSE > WHO PLAYS WHOM is where you divide the party between you: each of you claims members with your own cursor, and LB/RB swap between your own while walking. Things to tell me: does the split happen too early or too late? When one of you talks to somebody, that talk should play on their side only while the other keeps walking. Should a door take only the player who walked through it rather than the whole party?
 
-Checked by script with a faked second controller: joining mid-game, the split and the rejoin, each player's own camera and third-person view, swapping party members, player 2 holding a talk on their own side while player 1 keeps walking, any player advancing a shared story scene, who plays whom in a fight, and three- and four-player layouts. Not checked: real controllers, and a full co-op playthrough.
+Checked by script with a faked second controller: joining mid-game, the split and the rejoin, each player's own camera and third-person view, swapping party members, player 2 holding a talk on their own side while player 1 keeps walking, any player advancing a shared story scene, who plays whom in a fight, and three- and four-player layouts. Also checked: one player in the bag, party, journal or map while the other walks, both players in menus at once, and WHO PLAYS WHOM still stopping everyone. Not checked: real controllers, and a full co-op playthrough.
 
 ## What was verified for this build
 
@@ -59,13 +61,12 @@ Checked by script with a faked second controller: joining mid-game, the split an
 
 ## Known rough edges
 
-Fixed since the first version of this sheet: phone dialog text is larger; sign labels stay off the HUD; the fight tutorial names the right keys; each of the ten says plainly that they have a job when they throw in with you; the chance roll was verified with a mocked clock; the bible doc is up to date.
+Fixed since the first version of this sheet: the Lantern no longer gets crowded late in the game (people waiting there spread out round it); phone dialog text is larger; sign labels stay off the HUD; the fight tutorial names the right keys; each of the ten says plainly that they have a job when they throw in with you; the chance roll was verified with a mocked clock; the bible doc is up to date.
 
 Still open:
 
 - **Balance is by numbers, not by play.** The four regulars and the four neighbour trades were compared stat by stat against the main six and their supers and top moves were raised to match. An attempt to measure it by auto-playing fights was too slow and too noisy to use (the auto-player picks moves at random), so nobody has confirmed how they feel in a real fight.
 - **The Mistake Bay fight has not been played turn by turn** with tactics in mind.
-- **The Lantern gets crowded** late in the game when many people are waiting there.
 - **Play time is an estimate**, and has not been re-estimated with the newer content in.
 
 ## Yours to keep or strike
@@ -81,6 +82,7 @@ Everything here is new lore I added and have not had approved:
 - THE LOST HOUR: David's stopped clocks are hours taken from specific people (Derek's van time, Mama's morning, the Ranger's daylight, Channel Six's airtime).
 - LOST AND FOUND: Derek's spare van key, Mama's order pad with your order on every page, the Ranger's TRAIL CREW whistle, Bottie's crown (king of the server for nine minutes), Marcus's wrench engraved BRO, and Sav's unused SOLD sticker saved for a house he actually wants.
 - Louie has been "holding the ten" for four hundred mornings and gives it out on the porch.
+- THE DELIVERY: the lamp Derek has carried for a hundred days was ordered by the other one, for the porch, "so you would come out and sit"; the slop moths that come for anything that is on; a moth tree in the woods.
 - The opening dream: the hero has seen the whole game before it starts and says "again" without knowing why. This leans on David's rewinding; it implies the dream is a leak from a previous loop.
 
 ## How to report

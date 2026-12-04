@@ -131,3 +131,9 @@
  const _fin=finish;finish=function(kind){_fin(kind);if(!ENDING||!ENDING.L||!G.roster.nb)return;const L=ENDING.L;let i=L.findIndex(l=>/^Louie rated the whole thing/.test(l));if(i<0)i=L.length;
   L.splice(i,0,nm()+' still lives at number 9. '+({baker:'There are rolls on every doorstep by five.',roofer:'Every roof on the street is done. Yours was last. It was the worst.',post:'The post comes twice a day now. Some of it is for people who have not arrived yet.',bees:'There is Hearthside honey. The label has a dog on it.'})[(G.nb||DEF).trade])};
 }
+/* the Lantern ring: lay out whoever is actually waiting, evenly, all the way round, clear of the benches */
+{const rf=refreshArea;refreshArea=function(){rf();if(!AREA||!G)return;const H=NPCS.filter(n=>n.npc&&/^home_/.test(n.npc.id||''));if(!H.length)return;
+ const c=AREA.id==='world'?[O.hearth[0],O.hearth[1]+70]:[0,70],n=H.length,span=Math.min(5.2,1.1+n*.62),R=n>5?60:52;
+ H.forEach((a,i)=>{const t=n===1?0:-span/2+i*span/(n-1);a.x=c[0]+Math.sin(t)*R;a.z=c[1]+Math.cos(t)*R;pushOut(a,a.r||6);
+  for(const th of AREA.things||[]){const d=Math.hypot(a.x-th.x,a.z-th.z),m=(th.r||8)+(a.r||6)+4;if(d<m&&d>0){a.x=th.x+(a.x-th.x)/d*m;a.z=th.z+(a.z-th.z)/d*m}}
+  a.face=Math.atan2(c[0]-a.x,c[1]-a.z)})}}
