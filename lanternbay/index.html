@@ -1226,9 +1226,11 @@ function drawRig(M,S,f,dr){const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
  mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
+  if(f.lost&(s<0?4:8)){mPush();mT(s*2.1*w,-.5,0);mRZ(s*hz2);mRX(-hx2);stumpDraw(f,1.5);mPop();continue}
   mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);mPop()}
  mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);
  for(const s of[-1,1]){const L=s<0,ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
+  if(f.lost&(L?1:2)){mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);stumpDraw(f,1.2);mPop();continue}
   mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);
   if(!L){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
@@ -2501,7 +2503,7 @@ const LIFE3={
    POCKET LANTERN VS MISTAKE BAY — sound, music, settings
    Everything is synthesized; there are no audio files.
    ===================================================================== */
-const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1,prompts:0,blood:2};
+const SET={sfx:8,music:6,voice:1,rumble:1,rounds:2,timer:60,cpu:3,shake:1,hc1:100,hc2:100,hazard:1,replay:1,prompts:0,blood:2,limbs:0};
 try{const s=JSON.parse(localStorage.getItem('lanternbay-v1')||'null');if(s)Object.assign(SET,s)}catch(e){}
 function saveSet(){try{let o=SET;if(typeof pfStore==='function'){pfStore();o=Object.assign({},SET);for(const k of PKEYS)delete o[k]}localStorage.setItem('lanternbay-v1',JSON.stringify(o))}catch(e){}}
 let ac=null;
@@ -2638,7 +2640,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
- let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
+ let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(att.lost&3)dmg*=1-.22*((att.lost&1)+(att.lost>>1&1));if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
  vic.hp-=dmg;att.fxL=time;vic.fxH=time;vic.fxC=vic.combo;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
@@ -2657,7 +2659,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  if(src.neutral)return 'hit';
  if(big&&(att.ch.id==='brick'||att.ch.id==='marcus'))jCall(att,vic);
  if(big)misCall(att,vic);else if(isMis(vic,att)&&Math.random()<.25)misCall(vic,att);
- if(FT.cfg.party)partyHit(att,vic);if(FT.trial)trialHit(att,vic,src);
+ if(FT.cfg.party)partyHit(att,vic);if(FT.limbs)limbHit(att,vic,src,dmg);if(FT.trial)trialHit(att,vic,src);
  return 'hit'}
 const pick=a=>a[(Math.random()*a.length)|0];
 function checkHit(f,o){if(f.st!=='atk'||f.hitDone)return;const m=f.mv,T=f.t;if(T<f.su||T>f.su+f.ac)return;if(!vuln(o))return;
@@ -2688,7 +2690,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
   if(f.buf&&!I.g){const b=f.buf,cm=comboOf(I,b),dir=I.dn?'d':fwd>.5?'f':fwd<-.5?'b':'';f.mvBtn=b;startMove(f,cm||(f.run?'rn':dir?dir+b:b+'1'),o);return}
   f.guard=I.g;f.crouch=I.g&&I.dn;
   if(f.guard){f.vx=f.vz=0;f.runT=0;f.run=false}
-  else{const sp=61*f.ch.spd,mag=Math.min(1,Math.hypot(I.wx,I.wz));f.runT=fwd>.8?f.runT+dt:0;f.run=f.runT>.3&&Math.hypot(o.x-f.x,o.z-f.z)>30;
+  else{const sp=61*f.ch.spd*(f.lost&12?.72:1),mag=Math.min(1,Math.hypot(I.wx,I.wz));f.runT=fwd>.8?f.runT+dt:0;f.run=f.runT>.3&&Math.hypot(o.x-f.x,o.z-f.z)>30;
    if(Math.abs(lat)>.6&&Math.abs(f.pLat||0)<.3)f.stepT=.16;if(f.stepT>0)f.stepT-=dt;f.pLat=lat;
    const vf=fwd*(fwd>0?sp*(f.run?1.9:1):sp*.74),vl=lat*sp*.92+(f.stepT>0?Math.sign(lat)*95:0),k=clamp(dt*18,0,1);
    f.vx=lerp(f.vx,(s*vf+c*vl)*(mag>0?1:0),k);f.vz=lerp(f.vz,(c*vf-s*vl)*(mag>0?1:0),k)}}
@@ -2863,7 +2865,7 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;if(f.tint&&!o.c)o.c=f.tint;
   drawFighter(f,o)}
- if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
+ if(FT.cfg.party)partyDraw();if(FT.limbs)limbDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — ring outs
    Going over the edge used to be a fall and three rings. Now: the edge
@@ -3831,10 +3833,10 @@ function cellCh(i){if(i===VXC()&&SET.gcCrowns)return CHX.vexa;const row=(i/GCOLS
 function cellOf(c){if(c.id==='vexa')return VXC();const mb=c.side==='MB',k=(mb?MBS:PLS).indexOf(c);return k<GCOLS?k+(mb?GCOLS:0):2*GCOLS+(k-GCOLS)+(mb?GCOLS:0)}
 const flipCell=i=>((i/GCOLS)|0)%2?i-GCOLS:i+GCOLS;
 function rndCh(side){const L=side?CH.filter(c=>c.side===side):CH;return L[(Math.random()*L.length)|0]}
-function menuBg(){const a=rndCh('PL');G.bg={a,b:CHX[a.opp],stage:STG[(Math.random()*STG.length)|0].id};ANIM.delete('BG0');ANIM.delete('BG1')}
+function menuBg(){const a=rndCh('PL'),SP=STG.filter(x=>!x.ppl);G.bg={a,b:CHX[a.opp],stage:SP[(Math.random()*SP.length)|0].id};ANIM.delete('BG0');ANIM.delete('BG1')}
 const SOLO={arcade:1,gc:1,tour:1,surv:1,ta:1};
-const MENU=[['VERSUS','Two players. One couch.','vs'],['VS CPU','You against the machine.','cpu'],['PARTY','Random fighters, random games, first to five.','party'],['ARCADE','Six fights. The last one is your opposite.','arcade'],['SURVIVAL','One health bar. How many can you beat?','surv'],['TIME ATTACK','Six fights. One round each. Against the clock.','ta'],['GAME NIGHT','Eight new party games. Same couch.','night'],['GUTTERCROWN','Nine gates. A debt. The crown at the top is brass.','gc'],['TEAM BATTLE','Three each. One round a fight. The winner stays on.','team'],['TOURNAMENT','Eight fighters, one bracket. One to eight people.','tour'],['TRAINING','A dummy, no clock, a full meter.','train'],['HOW TO PLAY','','how'],['RECORDS','Who you play, and how it has gone.','rec'],['OPTIONS','','opt']];
-const OPTS=[['SOUND','sfx',0,10],['MUSIC','music',0,10],['ANNOUNCER VOICE','voice',0,1],['RUMBLE','rumble',0,1],['SCREEN SHAKE','shake',0,1],['ROUNDS TO WIN','rounds',1,3],['ROUND TIMER','timer',[0,30,45,60,99]],['CPU LEVEL','cpu',1,5],['STAGE HAZARDS','hazard',0,1],['BLOOD','blood',[2,1,0]],['KO REPLAY','replay',0,1],['BUTTON PROMPTS','prompts',0,1],['PLAYER 1 HEALTH','hc1',[50,75,100,125,150]],['PLAYER 2 / CPU HEALTH','hc2',[50,75,100,125,150]]];
+const MENU=[['VERSUS','Two players. One couch.','vs'],['VS CPU','You against the machine.','cpu'],['PARTY','Random fighters, random games, first to five.','party'],['ARCADE','Six fights. The last one is your opposite.','arcade'],['SURVIVAL','One health bar. How many can you beat?','surv'],['TIME ATTACK','Six fights. One round each. Against the clock.','ta'],['GAME NIGHT','Eight new party games. Same couch.','night'],['PAY-PER-LIMB','Random fighters. One round each. Limbs come off.','ppl'],['GUTTERCROWN','Nine gates. A debt. The crown at the top is brass.','gc'],['TEAM BATTLE','Three each. One round a fight. The winner stays on.','team'],['TOURNAMENT','Eight fighters, one bracket. One to eight people.','tour'],['TRAINING','A dummy, no clock, a full meter.','train'],['HOW TO PLAY','','how'],['RECORDS','Who you play, and how it has gone.','rec'],['OPTIONS','','opt']];
+const OPTS=[['SOUND','sfx',0,10],['MUSIC','music',0,10],['ANNOUNCER VOICE','voice',0,1],['RUMBLE','rumble',0,1],['SCREEN SHAKE','shake',0,1],['ROUNDS TO WIN','rounds',1,3],['ROUND TIMER','timer',[0,30,45,60,99]],['CPU LEVEL','cpu',1,5],['STAGE HAZARDS','hazard',0,1],['BLOOD','blood',[2,1,0]],['LIMBS COME OFF','limbs',0,1],['KO REPLAY','replay',0,1],['BUTTON PROMPTS','prompts',0,1],['PLAYER 1 HEALTH','hc1',[50,75,100,125,150]],['PLAYER 2 / CPU HEALTH','hc2',[50,75,100,125,150]]];
 const CPUN=['','ASLEEP','EASY','FAIR','MEAN','NO MERCY'];
 function devsHuman(){return G.p.map(p=>p.dev).filter(Boolean)}
 function startMatch(){const a=G.p[0],b=G.p[1],m=G.mode;FT.f=[];
@@ -3849,7 +3851,7 @@ function uiUpdate(dt){G.t+=dt;const any=mIn(),S=G.scr;if(any.dev)G.lastDev=any.d
  else if(S==='who')whoUpdate(dt);
  else if(S==='menu'){if(any.up){G.sel=(G.sel+MENU.length-1)%MENU.length;sfx('move')}if(any.down){G.sel=(G.sel+1)%MENU.length;sfx('move')}
   if(any.back){sfx('back');whoOpen(null);return}
-  if(any.ok||any.start){sfx('ok');const m=MENU[G.sel][2];if(m==='how'||m==='opt'||m==='rec'){const k=G.sel;G.howP=0;go(m);G.ret=k}else if(m==='tour'){tourLobby(seatDev(0)||any.dev)}else if(m==='party'||m==='night'){G.mode='party';G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:0};G.p[1]={dev:seatDev(1,'party'),ch:null,cur:10};kb2On=seatKb2();G.pty={score:[0,0],goal:5,n:0,last:[],list:m==='night'?GNG:null,night:m==='night'};go('party')}else{G.mode=m;G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:seatCur(0),team:[]};G.p[1]={dev:seatDev(1,m),ch:null,cur:seatCur(1),team:[]};kb2On=seatKb2();go('select')}}}
+  if(any.ok||any.start){sfx('ok');const m=MENU[G.sel][2];if(m==='how'||m==='opt'||m==='rec'){const k=G.sel;G.howP=0;go(m);G.ret=k}else if(m==='tour'){tourLobby(seatDev(0)||any.dev)}else if(m==='party'||m==='night'||m==='ppl'){G.mode='party';G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:0};G.p[1]={dev:seatDev(1,'party'),ch:null,cur:10};kb2On=seatKb2();G.pty={score:[0,0],goal:5,n:0,last:[],list:m==='night'?GNG:m==='ppl'?PPLG:null,night:m==='night',skin:m==='night'?SKIN_GN:m==='ppl'?SKIN_PPL:null};go('party')}else{G.mode=m;G.p[0]={dev:seatDev(0)||any.dev,ch:null,cur:seatCur(0),team:[]};G.p[1]={dev:seatDev(1,m),ch:null,cur:seatCur(1),team:[]};kb2On=seatKb2();go('select')}}}
  else if(S==='how'){if(any.left||any.right){G.howP=((G.howP||0)+(any.right?1:2))%3;sfx('move')}if(any.ok||any.back||any.start){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]==='how')}}
  else if(S==='opt'){if(any.up){G.sel=(G.sel+OPTS.length-1)%OPTS.length;sfx('move')}if(any.down){G.sel=(G.sel+1)%OPTS.length;sfx('move')}
   const o=OPTS[G.sel],d=(any.right||any.ok?1:0)-(any.left?1:0);
@@ -3934,7 +3936,7 @@ function drawHud(){hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);co
   const MS=Math.min(19.5,210/MENU.length),MZ=MS<17?2:3;MENU.forEach((m,i)=>{const on=i===G.sel,y=44+i*MS;if(on){panel(cx-110,y-2,220,MS-1.5,'#3a2a68','#ffd94d')}ctext(m[0],y,MZ,on?'#ffffff':'#a8a0c0')});ctext(MENU[G.sel][1],262,2,'#ffd94d');ctext(gp('{a} CHOOSE · {b} PLAYERS AND PROFILES'),282,1,'#a8a0c0');for(let i=0;i<2;i++){const s=G.seat[i];if(s.dev)text((i?'P2  ':'P1  ')+pfName(s.pf)+'  ·  '+s.dev.label,i?VW-6:6,4,1,PCOL[i],undefined,i?'right':'left')}}
  else if(S==='who')drawWho();
  else if(S==='how')drawHow();
- else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',10,5,'#ffd94d');OPTS.forEach((o,i)=>{const on=i===G.sel,y=44+i*16.6,v=SET[o[1]];if(on)panel(cx-170,y-2,340,16,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
+ else if(S==='opt'){r('rgba(8,4,16,.6)',0,0,VW,VH);ctext('OPTIONS',10,5,'#ffd94d');const OS=Math.min(16.6,234/OPTS.length);OPTS.forEach((o,i)=>{const on=i===G.sel,y=42+i*OS,v=SET[o[1]];if(on)panel(cx-170,y-2,340,OS-.6,'#3a2a68','#ffd94d');text(o[0],cx-160,y,2,on?'#fff':'#a8a0c0');
    const s=o[1]==='cpu'?v+'  '+CPUN[v]:o[1]==='timer'?(v?v+' SECONDS':'OFF'):o[1]==='hc1'||o[1]==='hc2'?v+'%':o[1]==='prompts'?(v?'MATCH THE DEVICE':'XBOX'):o[1]==='blood'?['OFF','SOME','LOTS'][v]:o[3]===1?(v?'ON':'OFF'):o[3]===10?(v?'|'.repeat(v):'OFF'):String(v);rtext(s,cx+160,y,2,on?'#ffd94d':'#e8e4f5')});ctext(gp('LEFT / RIGHT CHANGE · {b} BACK'),284,1,'#a8a0c0')}
  else if(S==='rec')drawRec();
  else if(S==='select')drawSelect();
@@ -4139,23 +4141,23 @@ function partyHud(){const g=FT.cfg.party,cx=VW/2,id=g.id,[a,b]=FT.f;
  else if(id==='bleed')ctext('HITS HEAL',52,1,'#ff7a6b','#0c0814')}
 
 /* ---------- the session ---------- */
-function partyStart(){const o=G.pty||{};G.pty={score:[0,0],goal:o.goal||5,n:0,last:[],done:false,list:o.list,night:o.night};partyNext()}
+function partyStart(){const o=G.pty||{};G.pty={score:[0,0],goal:o.goal||5,n:0,last:[],done:false,list:o.list,night:o.night,skin:o.skin};partyNext()}
 function partyNext(){const P=G.pty,GL=P.list||PGAMES,keep=Math.min(5,GL.length-2);let g;do{g=GL[(Math.random()*GL.length)|0]}while(P.last.includes(g.id));P.last.push(g.id);if(P.last.length>keep)P.last.shift();P.game=g;P.n++;
  let a,b;if(g.same){a=rndCh();b=a}else if(g.ch){a=CHX[g.ch[0]];b=CHX[g.ch[1]];if(Math.random()<.5){const c=a;a=b;b=c}}else{a=rndCh();if(g.pair)b=CHX[a.opp];else do{b=rndCh()}while(b===a)}
- G.p[0].ch=a;G.p[1].ch=b;G.stage=g.st?g.st[(Math.random()*g.st.length)|0]:STG[(Math.random()*STG.length)|0].id;
+ G.p[0].ch=a;G.p[1].ch=b;const SP=STG.filter(x=>!x.ppl);G.stage=g.st?g.st[(Math.random()*g.st.length)|0]:SP[(Math.random()*SP.length)|0].id;
  G.scr='pwheel';G.t=0;G.pause=null;FT.on=false;buildStage(G.stage);ANIM.delete('V0');ANIM.delete('V1');music(STX[G.stage].side);sfx('sup')}
 function partyEnd(w){const P=G.pty;if(w>=0){const pl=PT.swap?1-w:w;P.score[pl]++;P.lastWin=pl;if(P.score[pl]>=P.goal)P.done=true}G.scr='pscore';G.t=0}
 function partyUpdate(any,dt){const S=G.scr,P=G.pty,a=G.p[0],b=G.p[1];
  if(S==='party'){if(!b.dev){for(const id in DEV){const d=DEV[id];if(d!==a.dev&&d.live&&(d.pr.a||d.pr.start)){b.dev=d;if(d===DEV.kb2)kb2On=true;sfx('ok');d.pr.a=false;return}}}
   else if(mIn(b.dev).back){b.dev=null;sfx('back');return}
   const I=mIn(a.dev);if(I.left||I.right){const L=[3,5,7,10];P.goal=L[(L.indexOf(P.goal)+(I.right?1:L.length-1))%L.length];sfx('move')}
-  if(I.back){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]===(P.night?'night':'party'));return}
+  if(I.back){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]===(P.skin?P.skin.m:'party'));return}
   if(I.ok||I.start){sfx('ok');partyStart()}}
  else if(S==='pwheel'){if(G.t>4.2||(G.t>1.3&&(any.ok||any.start)))startMatch()}
  else if(S==='pscore'){fightUpdate(dt);if(G.t<1.2)return;if(any.ok||any.start){sfx('ok');if(P.done)partyStart();else partyNext()}else if(any.back&&P.done){sfx('back');go('menu')}}}
 function drawParty(){const S=G.scr,P=G.pty,cx=VW/2,t=G.t,a=G.p[0],b=G.p[1];
  const names=()=>[a.dev?a.dev.label:'P1',b.dev?b.dev.label:'CPU'];
- if(S==='party'){r('rgba(8,4,16,.62)',0,0,VW,VH);logoText(P.night?'GAME NIGHT':'PARTY',cx,14,34,'#ffd94d','#e05a10');ctext(P.night?'EIGHT NEW GAMES. SAME RULES: ONE ROUND EACH.':'RANDOM FIGHTERS. RANDOM GAMES. ONE ROUND EACH.',56,2,'#e8e4f5');
+ if(S==='party'){r('rgba(8,4,16,.62)',0,0,VW,VH);logoText(P.skin?P.skin.t:'PARTY',cx,14,34,P.skin?P.skin.c[0]:'#ffd94d',P.skin?P.skin.c[1]:'#e05a10');ctext(P.skin?P.skin.sub:'RANDOM FIGHTERS. RANDOM GAMES. ONE ROUND EACH.',56,2,'#e8e4f5');
   panel(cx-190,80,170,60,'#1d2a48',PCOL[0]);ctext('PLAYER 1',86,3,PCOL[0],undefined,cx-105);ctext(names()[0],110,2,'#ffffff',undefined,cx-105);
   panel(cx+20,80,170,60,'#481d2a',PCOL[1]);ctext(b.dev?'PLAYER 2':'CPU ('+CPUN[SET.cpu]+')',86,3,PCOL[1],undefined,cx+105);ctext(b.dev?names()[1]:((t*2|0)%2?'PRESS {a} TO JOIN':''),110,2,'#ffffff',undefined,cx+105);
   panel(cx-120,156,240,26,'#3a2a68','#ffd94d');ctext('‹  FIRST TO '+P.goal+'  ›',161,3,'#ffffff');
@@ -4166,7 +4168,7 @@ function drawParty(){const S=G.scr,P=G.pty,cx=VW/2,t=G.t,a=G.p[0],b=G.p[1];
   logoText(nm,cx,26,Math.min(34,VW/(nm.length*.7)),spin?'#ffffff':'#ffd94d',spin?'#8888a0':'#e05a10');if(!spin)ctext(g.sub,70,3,'#ffffff');
   if(!spin){const w=cx-20;fitText(a.ch.n,12,VH-50,4,w,PCOL[0]);fitText(b.ch.n,VW-12,VH-50,4,w,PCOL[1],'right');text(names()[0],12,VH-26,2,'#e8e4f5');rtext(names()[1],VW-12,VH-26,2,'#e8e4f5');ctext(STX[G.stage].n,VH-13,1,'#a8a0c0')}}
  else if(S==='pscore'){drawFightHud();if(t<1)return;r('rgba(8,4,16,.72)',0,90,VW,130);const w=P.lastWin;
-  if(P.done){logoText((w?(b.dev?'PLAYER 2':'THE CPU'):'PLAYER 1')+(P.night?' WINS GAME NIGHT':' WINS THE PARTY'),cx,98,Math.min(28,VW/18),PCOL[w],'#ffffff')}else ctext(FT.winner<0?'NOBODY GETS THAT ONE':(w?(b.dev?'PLAYER 2':'CPU'):'PLAYER 1')+' TAKES '+P.game.n,102,3,FT.winner<0?'#a8a0c0':PCOL[w]);
+  if(P.done){logoText((w?(b.dev?'PLAYER 2':'THE CPU'):'PLAYER 1')+(P.skin?P.skin.win:' WINS THE PARTY'),cx,98,Math.min(28,VW/18),PCOL[w],'#ffffff')}else ctext(FT.winner<0?'NOBODY GETS THAT ONE':(w?(b.dev?'PLAYER 2':'CPU'):'PLAYER 1')+' TAKES '+P.game.n,102,3,FT.winner<0?'#a8a0c0':PCOL[w]);
   for(let i=0;i<2;i++){const x=i?cx+30:cx-30;hx.textAlign='center';text(String(P.score[i]),x+(i?24:-24),134,5,PCOL[i],'#0c0814','center');for(let k=0;k<P.goal;k++){const px=i?cx+60+k*11:cx-60-k*11-8;r('#0c0814',px-1,177,10,10);r(k<P.score[i]?PCOL[i]:'#2a2040',px,178,8,8)}}
   ctext('-',138,5,'#ffffff');ctext(P.done?'{a} PLAY AGAIN · {b} MAIN MENU':'{a} NEXT GAME',200,2,(t*2|0)%2?'#ffffff':'#ffd94d')}}
 /* =====================================================================
@@ -4704,6 +4706,50 @@ Object.assign(SHZ,{
  dereklot:['THE VAN PEELS OUT',()=>hzRun({obj:'van'},1,190,{d:10,push:170,eff:'launch'},{r:12})],
  mayoroffice:['NEXT. QUESTION.',()=>hzDrops('page',8,{d:4,eff:null,stun:.4},{r:9})]});
 /* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — THE CHOPPING BLOCK (all new for this game)
+   Pay-Per-Limb's arena: a butcher's block the size of a house, under studio
+   lights. A cleaver stuck in the back end, saws spinning on the corner
+   posts, meat hooks overhead, a commentary desk, a crowd behind the rails.
+   Walled all round so it ends by knockout; the buckets under the ends are for the limbs.
+   It is in the stage picker for every mode, but Party, Game Night and the
+   menu backdrop never deal it at random.
+   ===================================================================== */
+{const S={id:'chop',t:'BLOCK',n:'THE CHOPPING BLOCK',side:'MB',sub:'Pay-Per-Limb, live. A butcher block the size of a house. Walled in. Nobody leaves whole.',hx:72,hz:40,edge:[1,1,1,1],out:'RING OUT',ppl:1};S.ix=STG.length;STG.push(S);STX.chop=S}
+Object.assign(SLOOK,{chop:{tex:'wood',fc:[1,.8,.66],skirt:'#7a4a2a',gnd:'#12060a',gy:70,wall:['#3a1a14','#c83020',7,2],L:[[.3,.9,.35],[1,.9,.84],[.42,.3,.34]],fog:['#1c060c',300,1000]}});
+Object.assign(DECO,{
+ chop(b,s,gy,far){
+  /* the block itself: end grain down the sides, a dark stain round the top */
+  b.box(0,-gy/2-.5,0,s.hx*2+8,gy-1,s.hz*2+8,'#9a6038','#c08050');for(let i=0;i<9;i++)b.box(0,-4-i*7.4,s.hz+4.1,s.hx*2+8,.6,.3,'#6a3a20');
+  for(const sx of[-1,1])b.box(sx*(s.hx+4.1),-gy/2,0,.3,gy-2,s.hz*2+8,'#7a4428','#a06a40');
+  /* the cleaver stuck in the back end, handle up */
+  b.xf(-s.hx*.25,26,-s.hz-10,0,0,.1).box(0,0,0,74,40,2.2,'#c8ccd6','#f0f2f8').box(0,-19,0,74,2,2.4,'#e8eaf0').box(46,10,0,22,6,5,'#3a2014','#5a3420').rst();
+  /* the bucket under each end */
+  for(const sx of[-1,1]){b.cyl(sx*(s.hx+46),-gy-30,0,34,28,40,14,'#c02018','#e04030');b.cyl(sx*(s.hx+46),-gy-9.5,0,30,30,1,14,'#5a0808')}
+  /* corner posts for the saws, rails and bleachers front and back */
+  for(const sx of[-1,1])for(const sz of[-1,1])b.box(sx*(s.hx+2),9,sz*(s.hz+3),2.4,18,2.4,'#282830','#484850');
+  for(const sz of[-1,1])for(let r=0;r<4;r++)b.box(0,4+r*7,sz*(s.hz+16+r*9),s.hx*2+20,2,8,'#2a1418','#4a2428');
+  /* the commentary desk, stage right */
+  b.box(s.hx+22,8,s.hz+8,20,9,10,'#181818','#c83020');b.box(s.hx+22,12.8,s.hz+8,22,.8,11,'#e8e8e8');
+  /* studio rig: trusses and meat hooks */
+  for(const sz of[-1,1])b.box(0,96,sz*(s.hz+6),s.hx*2+60,3,3,'#3a3a44','#5a5a66');for(const sx of[-1,0,1])b.box(sx*(s.hx+12),96,0,3,3,s.hz*2+20,'#3a3a44','#5a5a66');
+  for(let i=0;i<8;i++){const x=-s.hx+10+i*(s.hx*2-20)/7,z=(i%2?1:-1)*(s.hz-6);b.cyl(x,82,z,.4,.4,28,4,'#8a8a90');b.xf(x,67,z,0,0,0).box(0,0,0,.6,4,.6,'#c8c8d0').box(1,-2.2,0,2.6,.6,.6,'#c8c8d0').rst()}
+  b.box(0,140,0,800,6,800,'#0c0408','#140810');
+  far(16,200,320,(x,z,r)=>b.box(x,-gy+20,z,10+r()*10,60+r()*60,10+r()*10,'#200810','#401018'))}});
+Object.assign(LIFE,{
+ chop(H){const{s,gy,t}=H;if(typeof sawObj==='function')sawObj();
+  /* saws on the corner posts */
+  for(const sx of[-1,1])for(const sz of[-1,1]){mPush();mT(sx*(s.hx+2),16,sz*(s.hz+3));mRY(sx*sz*.6);mT(0,5,0);mRZ(t*(9+sx));mT(0,-5,0);mS(1.2);draw(OBJ.saw);mPop();H.sp(sx*(s.hx+2),22,sz*(s.hz+3),8,[1,.9,.7],.25+.15*Math.sin(t*30+sx),true)}
+  /* sweeping spotlights, neon, the PAY-PER-LIMB board */
+  for(let i=0;i<4;i++){const a=t*.7+i*1.57,x=Math.cos(a)*s.hx*.7,z=Math.sin(a*1.3)*s.hz*.6;H.sp(x,1.2,z,26,[1,.95,.85],.16,true);H.sp(x,94,z,10,[1,1,.9],.8,true)}
+  const fl=Math.sin(t*23)>-.85?1:.3;H.sign(['PAY-PER-LIMB','LIVE'],'#200810','#ff4030',0,58,-s.hz-30,70,16,0,0,512,128);H.sp(0,58,-s.hz-29,60,[1,.25,.2],.2*fl,true);
+  H.sign(['LIMBS NOT INCLUDED'],'#c83020','#ffffff',-s.hx-30,34,0,40,8,1.5708,0,256,48);H.sign(['NO REFUNDS ON PARTS'],'#c83020','#ffffff',s.hx+30,34,0,40,8,-1.5708,0,256,48);
+  H.sign(['STALE & UNFIT LIVE'],'#4868d8','#ffffff',s.hx+22,17,s.hz+3,20,3,3.1416,0,256,48);
+  /* the desk: Kyron calls it, Bobby Ratchet reads the bill; the crowd */
+  H.who('kyron',s.hx+17,9,s.hz+15,3.1416,'idle');H.who('ratchet',s.hx+27,9,s.hz+15,3.1416,'idle');
+  H.who('mort',-s.hx-10,0,s.hz+18,2.6,'idle');H.who('marcus',-24,11,s.hz+25,3.1416,'idle');H.who('brick',14,11,s.hz+25,3.1416,'idle');H.who('saphhy',36,18,s.hz+34,3.1416,'idle');
+  H.who('louie',-40,11,-s.hz-25,0,'idle');H.who('trish',8,18,-s.hz-34,0,'idle');H.who('derek',40,11,-s.hz-25,0,'idle')}});
+Object.assign(SHZ,{chop:['SAWS ON THE BLOCK',()=>sawPass(2)]});
+/* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the people watching, and the air
    The cast standing round each stage used to hold one pose and face one
    way. During a fight they now turn toward it (as far as their shoulders
@@ -4985,6 +5031,77 @@ const partyHud0=partyHud;partyHud=function(){partyHud0();const id=gnId(),cx=VW/2
  else if(id==='glass')ctext('TRIPLE DAMAGE',52,1,'#ff7a6b','#0c0814')};
 /* the power cut darkens the 3D picture; the overlay code clears filters every frame, so this runs after it */
 const drawOv8=drawOv;drawOv=function(){drawOv8();if(gnId()==='dark'&&FT.phase==='fight'&&!FT.ov&&GNS.lit<=0)glFilter('brightness(.2) saturate(.4)')};
+
+/* ---------- the Party skins ---------- */
+const SKIN_GN={t:'GAME NIGHT',sub:'EIGHT NEW GAMES. SAME RULES: ONE ROUND EACH.',win:' WINS GAME NIGHT',m:'night',c:['#ffd94d','#e05a10']};
+const SKIN_PPL={t:'PAY-PER-LIMB',sub:'LIVE FROM THE CHOPPING BLOCK. RANDOM FIGHTERS. LIMBS EXTRA.',win:' TAKES THE CLEAVER BELT',m:'ppl',c:['#ff5040','#601010']};
+
+/* ---------- PAY-PER-LIMB: random one-round fights on the Chopping Block, limbs on ---------- */
+const PPLG=[
+ {id:'ppl_main',n:'THE MAIN EVENT',sub:'Two random fighters. One round. Everything comes off.',timer:60,st:['chop'],limbs:1},
+ {id:'ppl_grudge',n:'GRUDGE MATCH',sub:'You and your opposite. Finally.',timer:60,st:['chop'],limbs:1,pair:1},
+ {id:'ppl_arm',n:'ONE ARM TIED',sub:'Both of you start a left arm short.',timer:60,st:['chop'],limbs:1,start:1},
+ {id:'ppl_hop',n:'HOP TO IT',sub:'Both of you start a leg short.',timer:60,st:['chop'],limbs:1,start:4},
+ {id:'ppl_saw',n:'SAW NIGHT',sub:'The saws run all fight. Every saw takes something.',timer:60,st:['chop'],limbs:1},
+ {id:'ppl_first',n:'FIRST LIMB LOSES',sub:'The first hard hit takes a limb. And the round.',timer:45,st:['chop'],limbs:1}];
+for(const g of PPLG)PGX[g.id]=g;
+function sawObj(){if(OBJ.saw)return;const b=new MB();b.xf(0,5,0,1.5708,0,0).cyl(0,-.45,0,5,5,.9,18,'#b8bcc8','#e8ecf4').rst();b.xf(0,5,0,1.5708,0,0).cyl(0,-.6,0,1.4,1.4,1.2,8,'#c83020').rst();
+ for(let i=0;i<14;i++){const a=i/14*6.2832;b.xf(Math.cos(a)*5.4,5+Math.sin(a)*5.4,0,0,0,a+.6).box(0,0,0,1.3,1.3,.5,'#d8dce4').rst()}OBJ.saw=b.done()}
+function sawPass(n){sawObj();hzRun({obj:'saw',roll:1},n,170,{d:8,push:90,eff:'kd'},{r:7.5,sc:1.15});FT.hzL={txt:'SAWS ON THE BLOCK',t:1.8};snd(300,.6,520,'sawtooth',.06)}
+const partyTick7=partyTick;partyTick=function(dt){partyTick7(dt);const id=gnId();if(!id.startsWith('ppl')||FT.phase!=='fight')return;
+ GNS.saw=(GNS.saw===undefined?6:GNS.saw)-dt;if(GNS.saw<=0){GNS.saw=id==='ppl_saw'?3.2:R(9,12);sawPass(id==='ppl_saw'?2:1)}};
+const partyReset7=partyReset;partyReset=function(){partyReset7();GNS.saw=gnId()==='ppl_saw'?2:7;if(gnId().startsWith('ppl'))sawObj()};
+const partyHud7=partyHud;partyHud=function(){partyHud7();const id=gnId();if(!id.startsWith('ppl'))return;const[a,b]=FT.f,lb=f=>{const L=[];if(f.lost&1)L.push('L.ARM');if(f.lost&2)L.push('R.ARM');if(f.lost&4)L.push('L.LEG');if(f.lost&8)L.push('R.LEG');return L.length?'MISSING: '+L.join(' '):''};
+ text(lb(a),12,VH-62,1,'#ff7a6b','#0c0814');rtext(lb(b),VW-12,VH-62,1,'#ff7a6b','#0c0814')};
+/* =====================================================================
+   POCKET LANTERN VS MISTAKE BAY — limbs come off. All new for this game.
+   On in PAY-PER-LIMB always, and anywhere else with Options: LIMBS COME OFF.
+   A fighter loses a limb as their health passes 70%, 45% and 20%, another
+   at the knockout, and one to every saw. At most one leg goes before the
+   knockout. No arm: hits land softer (a fifth or so each). No leg: a hop,
+   about a quarter slower. Stumps bleed (a little health, never the last).
+   The weapon goes with the weapon arm. lost is a bitmask: 1 left arm,
+   2 right arm, 4 left leg, 8 right leg (a number, so the KO replay keeps it).
+   ===================================================================== */
+const LIMBW=['THERE GOES AN ARM','DISARMED','LEG DAY IS OVER','THEY NEEDED THAT','NOT THE GOOD ARM','HOP IT OFF','WALK IT OFF. CAN\'T.','THAT WAS LOAD BEARING'];
+const LIMBK=['FATALITY? NO. ACCOUNTING.','EVERYTHING MUST GO','SOME ASSEMBLY REQUIRED'];
+const nLost=v=>(v&1)+(v>>1&1)+(v>>2&1)+(v>>3&1);
+function limbsWanted(cfg){return !!((cfg.party&&cfg.party.limbs)||(SET.limbs&&cfg.mode!=='train'))}
+function stumpDraw(f,s){const G=GORE(f.ch);mPush();mS(s*1.3,s*.9,s*1.3);mT(0,-.4,0);draw(MESH.cube,{c:hex(G[0])});mPop()}
+/* where on the body a limb starts, in the world */
+function limbAt(v,bit){const sc=v.sc,arm=bit<4,sd=bit===1||bit===4?-1:1,w=(FM[v.ch.id].w||1),off=(arm?5.6:2.1)*w*sc*sd,y=(v.y||0)+(arm?HIP+2.4+4.2:HIP)*sc,
+ cx=Math.cos(v.yaw),cz=-Math.sin(v.yaw);return[v.x+cx*off,y,v.z+cz*off]}
+function sever(v,att,ko){let C=[1,2,4,8].filter(b=>!(v.lost&b));if(!ko&&(v.lost&12))C=C.filter(b=>b<4);if(!C.length)return;
+ /* the first one is usually an arm */
+ const bit=nLost(v.lost)===0&&!ko&&Math.random()<.7?C.filter(b=>b<4)[(Math.random()*C.filter(b=>b<4).length)|0]||C[0]:C[(Math.random()*C.length)|0];
+ v.lost|=bit;v.bleedT=0;const[x,y,z]=limbAt(v,bit),dx=v.x-(att?att.x:v.x-1),dz=v.z-(att?att.z:v.z),l=Math.hypot(dx,dz)||1;
+ FT.lim.push({bit,ch:v.ch,sc:v.sc,x,y,z,vx:dx/l*R(40,75)+R(-15,15),vy:R(90,140),vz:dz/l*R(40,75)+R(-15,15),rx:0,ry:v.yaw,sx:R(6,11)*(Math.random()<.5?-1:1),sy:R(-4,4),rest:0,spl:0,wpn:bit===2?v.ch.wpn:null});
+ gore(v,x,y,z,dx/l,dz/l,22,true);gore(v,x,y,z,-dx/l,-dz/l,8,false);FT.hstop=Math.max(FT.hstop,.09);FT.shake=Math.max(FT.shake||0,7);
+ snd(160,.25,60,'sawtooth',.12);snd(900,.06,0,'square',.05);
+ pop(ko?pick(LIMBK):pick(LIMBW),v.x,40*v.sc,v.z,'#ff4a4a',1.3);if(typeof crowdHit==='function')crowdHit(1)}
+function limbHit(att,vic,src,dmg){if(!vic||vic.lost===undefined)return;const n=nLost(vic.lost),g=FT.cfg.party?FT.cfg.party.id:'';
+ if(g==='ppl_first'){if(att!==vic&&(dmg>=11||vic.st==='air'||vic.hp<=0)&&!FT.firstOff){FT.firstOff=1;sever(vic,att,false);later(.5,()=>{if(FT.phase==='fight')endRound(att.ix,'FIRST LIMB')})}return}
+ if(vic.hp<=0){if(!vic.koLimb){vic.koLimb=1;sever(vic,att,true)}return}
+ if(src&&src.obj==='saw'&&n<3){sever(vic,null,false);return}
+ const T=[.7,.45,.2];if(n<3&&vic.hp/vic.max<T[n])sever(vic,att,false)}
+/* flying limbs, and the stumps */
+function limbTick(dt){if(!FT.limbs||!FT.lim)return;const S=FT.stage;
+ for(const L of FT.lim){if(L.rest>=1)continue;L.vy-=330*dt;L.x+=L.vx*dt;L.y+=L.vy*dt;L.z+=L.vz*dt;
+  if(L.rest){L.rx+=(1.5708-L.rx)*Math.min(1,dt*8);L.vx*=.9;L.vz*=.9}else{L.rx+=L.sx*dt;L.ry+=L.sy*dt}
+  const fl=1.6*L.sc;if(L.y<=fl&&inFloor(S,L.x,L.z,0)){L.y=fl;if(!L.spl){L.spl=1;for(let i=0;i<4;i++)FT.fx.push({k:'b',x:L.x,y:2,z:L.z,vx:R(-30,30),vy:R(10,40),vz:R(-30,30),t:.9,t0:.9,c:GORE(L.ch)[0],s:R(2,3.4),dec:SET.blood===0?0:GORE(L.ch)[2]})}
+   if(Math.abs(L.vy)>40){L.vy*=-.32;L.vx*=.6;L.vz*=.6;L.sx*=.5}else{L.vy=0;L.rest=Math.min(1,(L.rest||0)+dt*2.5)}}
+  if(L.y<-260)L.rest=1}
+ if(FT.phase!=='fight'&&FT.phase!=='ko')return;
+ for(const f of FT.f){if(!f.lost)continue;f.bleedT=(f.bleedT||0)-dt;if(f.bleedT<=0){f.bleedT=.38;const n=nLost(f.lost);
+   for(const b of[1,2,4,8])if(f.lost&b){const[x,y,z]=limbAt(f,b);if(f.st!=='ko'||Math.random()<.4)gore(f,x,y,z,R(-1,1),R(-1,1),2,false)}
+   if(FT.phase==='fight'&&f.hp>1)f.hp=Math.max(1,f.hp-.15*n)}}}
+function limbDraw(){if(!FT.lim)return;for(const L of FT.lim){if(L.y<-250)continue;const M=FM[L.ch.id],w=M.w||1;mPush();mT(L.x,L.y,L.z);mRY(L.ry);mRX(L.rx);mS(L.sc);
+  stumpDraw({ch:L.ch},L.bit<4?1.2:1.5);
+  if(L.bit<4){mT(0,0,0);draw(M.uarm);mT(0,-3,0);draw(M.farm);if(L.wpn&&WM[L.wpn]){mT(0,-2.9,0);mRX(.2);draw(WM[L.wpn])}}
+  else{draw(M.thigh);mT(0,-THIGH,0);draw(M.shin)}mPop()}}
+/* hooks: the round starts whole; the limbs move with the fight */
+const roundReset9=roundReset;roundReset=function(){roundReset9();FT.limbs=limbsWanted(FT.cfg);FT.lim=[];FT.firstOff=0;const st=FT.cfg.party&&FT.cfg.party.start||0;for(const f of FT.f){f.lost=st;f.bleedT=0;f.koLimb=0;f.nowpn=false}};
+const fightUpdate9=fightUpdate;fightUpdate=function(dt){fightUpdate9(dt);if(FT.phase!=='replay')limbTick(Math.min(dt,.05))};
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — boot, loop, test hooks
    ===================================================================== */

@@ -94,7 +94,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
   if(vic.gg<=0){vic.gg=60;vic.st='stag';vic.stun=.9;vic.guard=false;pop('GUARD BREAK',vic.x,24*vic.sc,vic.z,'#ff7a6b');sfx('brk');ringFx(vic.x,10,vic.z,30,'#ff7a6b',.4)}
   return 'block'}
  const counter=vic.st==='atk'||vic.st==='sp'||vic.st==='gi',air=vic.y>1||vic.st==='air';
- let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
+ let dmg=m.d*1.1*dk*(counter?1.25:1)*(src.super?Math.max(.5,1-.06*vic.combo):Math.max(.3,1-.12*vic.combo));vic.combo++;att.chain=vic.combo;att.chainT=1.4;if(att.lost&3)dmg*=1-.22*((att.lost&1)+(att.lost>>1&1));if(FT.cfg.party)dmg=partyDmg(att,vic,dmg,src);
  vic.hp-=dmg;att.fxL=time;vic.fxH=time;vic.fxC=vic.combo;if(src.neutral){att.chain=0;att.chainT=0}else att.meter=Math.min(100,att.meter+dmg*.9);vic.meter=Math.min(100,vic.meter+dmg*.55);
  vic.mv=null;vic._spin=0;vic._flip=0;vic.guard=false;vic.crouch=false;vic.flash=.12;vic.hz=m.lv;vic.t=0;vic.run=false;if(vic.st==='sp'||vic.st==='super')vic.vis=1;
  const big=dmg>=18||m.eff==='launch'||vic.hp<=0;narrHit(att,vic,m,dmg);
@@ -113,7 +113,7 @@ function resolveHit(att,vic,m,src){let dx=vic.x-src.x,dz=vic.z-src.z,l=Math.hypo
  if(src.neutral)return 'hit';
  if(big&&(att.ch.id==='brick'||att.ch.id==='marcus'))jCall(att,vic);
  if(big)misCall(att,vic);else if(isMis(vic,att)&&Math.random()<.25)misCall(vic,att);
- if(FT.cfg.party)partyHit(att,vic);if(FT.trial)trialHit(att,vic,src);
+ if(FT.cfg.party)partyHit(att,vic);if(FT.limbs)limbHit(att,vic,src,dmg);if(FT.trial)trialHit(att,vic,src);
  return 'hit'}
 const pick=a=>a[(Math.random()*a.length)|0];
 function checkHit(f,o){if(f.st!=='atk'||f.hitDone)return;const m=f.mv,T=f.t;if(T<f.su||T>f.su+f.ac)return;if(!vuln(o))return;
@@ -144,7 +144,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
   if(f.buf&&!I.g){const b=f.buf,cm=comboOf(I,b),dir=I.dn?'d':fwd>.5?'f':fwd<-.5?'b':'';f.mvBtn=b;startMove(f,cm||(f.run?'rn':dir?dir+b:b+'1'),o);return}
   f.guard=I.g;f.crouch=I.g&&I.dn;
   if(f.guard){f.vx=f.vz=0;f.runT=0;f.run=false}
-  else{const sp=61*f.ch.spd,mag=Math.min(1,Math.hypot(I.wx,I.wz));f.runT=fwd>.8?f.runT+dt:0;f.run=f.runT>.3&&Math.hypot(o.x-f.x,o.z-f.z)>30;
+  else{const sp=61*f.ch.spd*(f.lost&12?.72:1),mag=Math.min(1,Math.hypot(I.wx,I.wz));f.runT=fwd>.8?f.runT+dt:0;f.run=f.runT>.3&&Math.hypot(o.x-f.x,o.z-f.z)>30;
    if(Math.abs(lat)>.6&&Math.abs(f.pLat||0)<.3)f.stepT=.16;if(f.stepT>0)f.stepT-=dt;f.pLat=lat;
    const vf=fwd*(fwd>0?sp*(f.run?1.9:1):sp*.74),vl=lat*sp*.92+(f.stepT>0?Math.sign(lat)*95:0),k=clamp(dt*18,0,1);
    f.vx=lerp(f.vx,(s*vf+c*vl)*(mag>0?1:0),k);f.vz=lerp(f.vz,(c*vf-s*vl)*(mag>0?1:0),k)}}
@@ -319,5 +319,5 @@ function fightDraw(dt){if(FT.hstop>0||FT.freeze>0)ADT=FT.freeze>0?dt:0;stageLigh
   if(f.big&&FT.clk<f.big.b)o.scale=1+.75*clamp(Math.min((FT.clk-f.big.a)*3,(f.big.b-FT.clk)*3),0,1);
   if(f.psc&&f.psc!==1)o.scale=(o.scale||1)*f.psc;if(f.tint&&!o.c)o.c=f.tint;
   drawFighter(f,o)}
- if(FT.cfg.party)partyDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
+ if(FT.cfg.party)partyDraw();if(FT.limbs)limbDraw();if(!rp){hazDraw();podDraw();finDraw()}fxDraw();frameEnd()}
 

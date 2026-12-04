@@ -105,6 +105,25 @@ A phone shows touch buttons so the build can be tried, but this is a pad game.
 | SUPERS ONLY | Only supers do damage (a quarter more than usual). The meter starts half full and fills by itself in about seven seconds. | anywhere |
 | POWER CUT | The arena is dark. Every landed hit turns the lights on for half a second, and they flicker on now and then. | anywhere |
 
+- **Pay-Per-Limb**: new for this game. Party's flow (random fighters, one round each, first to 3, 5, 7 or 10, a second player joins with A), always on THE CHOPPING BLOCK, and limbs always come off. The winner TAKES THE CLEAVER BELT. Six bouts:
+
+| Bout | The rule |
+|---|---|
+| THE MAIN EVENT | Two random fighters. One round. |
+| GRUDGE MATCH | You and your opposite. |
+| ONE ARM TIED | Both of you start a left arm short. |
+| HOP TO IT | Both of you start a leg short. |
+| SAW NIGHT | The saws come every three seconds, two at a time. Every saw that hits takes a limb. |
+| FIRST LIMB LOSES | The first hard hit (11 damage or more, a launch, or a knockout) takes a limb and ends the round. |
+
+  - In every bout the saws also come down the block every nine to twelve seconds. Party and Game Night never deal the Chopping Block, so they play as before.
+- **Limbs come off** (new for this game, `src/limbs.js`). Always on in Pay-Per-Limb. In every other mode except Training it is the Options setting LIMBS COME OFF (off by default), so it works in Versus, VS CPU, Arcade, Survival, Time Attack, Team Battle, Tournament, Guttercrown and the supers.
+  - A fighter loses a limb as their health passes 70%, 45% and 20%, and one more at the knockout. The first is usually an arm, and only one leg goes before the knockout.
+  - The limb flies off with a burst of blood (oil for the robots, their own colour for the others, stars for Ruby and Saphhy, as the blood already works), bounces and stays on the floor for the round. The weapon goes with the weapon arm.
+  - With an arm gone your hits do about a fifth less each. With a leg gone you move about a quarter slower. Stumps keep bleeding and drain a little health, but never the last point.
+  - Each round starts whole. BLOOD on OFF hides the blood but the limbs still come off.
+- **The Chopping Block** (new for this game, `src/stages6.js`): a butcher's block the size of a house, under studio lights. A cleaver is stuck in the back end, saws spin on the corner posts, meat hooks hang overhead and there are buckets under the ends. Kyron and Bobby Ratchet call it from a STALE & UNFIT LIVE desk, and the cast watch from the bleachers. It is walled all round, so fights end by knockout. Its hazard is SAWS ON THE BLOCK. It is in the stage picker for every mode.
+
 - **Guttercrown**: one fighter, nine gates, one arena. The Guild lends you a door and a debt and writes both in the Blood Ledger.
   - Every gate is one round against whoever is behind it, on a clock (36 seconds at gate one, 84 at gate nine). Gate eight is Kael Brennick. Gate nine is Vexa, the Pale Queen.
   - The health you have left comes through the gate with you, plus a fifth of your bar. The fighters behind the gates get tougher as you climb, and the CPU steps up a level every three gates.
@@ -333,6 +352,8 @@ First playable. Rig-verified, awaiting a human verdict.
 - 4:3: the eight `finishers3.js` supers were run at 640x480 (`VP=640x480 node test/finishers.js ...`) and looked at. Beef's label, Hank's signs and Edric's form header were tightened to fit. Training's bottom hint (START: MOVE LIST, COMBO TRIALS, DUMMY SETTINGS) ran over the special names in the corners on 4:3; on narrow screens it now reads START: TRAINING MENU.
 - The new modes (`test/modes.js`): the menu and the Game Night lobby open with the right list, and Party still deals only its own games. Each of the eight Game Night games was played CPU against CPU to the end of the round (by the crown, by five hits, by K.O. or ring out) with no dark filter left behind, and a frame of each was looked at; the crown's height was fixed after the first look (it sat inside The Feed's head), and the dark filter was found being cleared every frame and fixed. Survival: three wins in a row with the health carried in, a CHAMPION fifth fight, a loss that ends the run and keeps the best. Time Attack: six fights to the end, the last against the opposite, the clock kept as the best and not running on the versus screen or round intro. The result screens and Records were looked at.
 - Not tested in the new modes: a whole Survival run or Time Attack played by hand on a pad, two people in Game Night, and whether the CPU plays THE BRASS CROWN and FIVE CLEAN HITS well (it runs with the crown and goes for supers in SUPERS ONLY; otherwise it fights as normal).
+- Limbs and Pay-Per-Limb (`test/limbs.js`): the lobby opens and deals its own bouts on the Chopping Block. All six bouts were played CPU against CPU to the end, and limbs came off in each; ONE ARM TIED and HOP TO IT start short, and FIRST LIMB LOSES ends on the first limb. With LIMBS COME OFF off nothing comes off in VS CPU; with it on, limbs come off in VS CPU, a super can take one, Guttercrown takes the setting, and Training never does. Frames of the bouts, a close-up, the picker and Options were looked at. The first two runs had bouts end with a ring out before much came off, so the block was walled in.
+- Not tested for limbs: a fight played by hand on a pad, the KO replay with limbs, two people in Pay-Per-Limb, and how the missing-limb speed and damage feel. In the KO replay the limbs already lie where they landed rather than flying again, and the fighters show what they had lost by the end.
 - Weapon words (`test/hitwords.js`): three CPU matches; the skillet, the wrench and the rake each popped their own words. Not every weapon's words were seen.
 - Ring outs (`test/ringout.js`): a fighter was knocked over an open edge on eight stages (the pier's lake, the furnace, Bottie's Tower, the roof of City Hall, the garage driveway, the Slop Verse, Derek's lot, the Lamp Market). Each went out, landed, and the round ended with that stage's caption, with no errors. Six were looked at frame by frame.
 - The watchers and the moving air were looked at on six stages in a CPU fight; a script checked the watchers register, cheer and shout without errors. The scenery fade was not looked at while the camera turned.

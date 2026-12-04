@@ -90,3 +90,25 @@ const partyHud0=partyHud;partyHud=function(){partyHud0();const id=gnId(),cx=VW/2
  else if(id==='glass')ctext('TRIPLE DAMAGE',52,1,'#ff7a6b','#0c0814')};
 /* the power cut darkens the 3D picture; the overlay code clears filters every frame, so this runs after it */
 const drawOv8=drawOv;drawOv=function(){drawOv8();if(gnId()==='dark'&&FT.phase==='fight'&&!FT.ov&&GNS.lit<=0)glFilter('brightness(.2) saturate(.4)')};
+
+/* ---------- the Party skins ---------- */
+const SKIN_GN={t:'GAME NIGHT',sub:'EIGHT NEW GAMES. SAME RULES: ONE ROUND EACH.',win:' WINS GAME NIGHT',m:'night',c:['#ffd94d','#e05a10']};
+const SKIN_PPL={t:'PAY-PER-LIMB',sub:'LIVE FROM THE CHOPPING BLOCK. RANDOM FIGHTERS. LIMBS EXTRA.',win:' TAKES THE CLEAVER BELT',m:'ppl',c:['#ff5040','#601010']};
+
+/* ---------- PAY-PER-LIMB: random one-round fights on the Chopping Block, limbs on ---------- */
+const PPLG=[
+ {id:'ppl_main',n:'THE MAIN EVENT',sub:'Two random fighters. One round. Everything comes off.',timer:60,st:['chop'],limbs:1},
+ {id:'ppl_grudge',n:'GRUDGE MATCH',sub:'You and your opposite. Finally.',timer:60,st:['chop'],limbs:1,pair:1},
+ {id:'ppl_arm',n:'ONE ARM TIED',sub:'Both of you start a left arm short.',timer:60,st:['chop'],limbs:1,start:1},
+ {id:'ppl_hop',n:'HOP TO IT',sub:'Both of you start a leg short.',timer:60,st:['chop'],limbs:1,start:4},
+ {id:'ppl_saw',n:'SAW NIGHT',sub:'The saws run all fight. Every saw takes something.',timer:60,st:['chop'],limbs:1},
+ {id:'ppl_first',n:'FIRST LIMB LOSES',sub:'The first hard hit takes a limb. And the round.',timer:45,st:['chop'],limbs:1}];
+for(const g of PPLG)PGX[g.id]=g;
+function sawObj(){if(OBJ.saw)return;const b=new MB();b.xf(0,5,0,1.5708,0,0).cyl(0,-.45,0,5,5,.9,18,'#b8bcc8','#e8ecf4').rst();b.xf(0,5,0,1.5708,0,0).cyl(0,-.6,0,1.4,1.4,1.2,8,'#c83020').rst();
+ for(let i=0;i<14;i++){const a=i/14*6.2832;b.xf(Math.cos(a)*5.4,5+Math.sin(a)*5.4,0,0,0,a+.6).box(0,0,0,1.3,1.3,.5,'#d8dce4').rst()}OBJ.saw=b.done()}
+function sawPass(n){sawObj();hzRun({obj:'saw',roll:1},n,170,{d:8,push:90,eff:'kd'},{r:7.5,sc:1.15});FT.hzL={txt:'SAWS ON THE BLOCK',t:1.8};snd(300,.6,520,'sawtooth',.06)}
+const partyTick7=partyTick;partyTick=function(dt){partyTick7(dt);const id=gnId();if(!id.startsWith('ppl')||FT.phase!=='fight')return;
+ GNS.saw=(GNS.saw===undefined?6:GNS.saw)-dt;if(GNS.saw<=0){GNS.saw=id==='ppl_saw'?3.2:R(9,12);sawPass(id==='ppl_saw'?2:1)}};
+const partyReset7=partyReset;partyReset=function(){partyReset7();GNS.saw=gnId()==='ppl_saw'?2:7;if(gnId().startsWith('ppl'))sawObj()};
+const partyHud7=partyHud;partyHud=function(){partyHud7();const id=gnId();if(!id.startsWith('ppl'))return;const[a,b]=FT.f,lb=f=>{const L=[];if(f.lost&1)L.push('L.ARM');if(f.lost&2)L.push('R.ARM');if(f.lost&4)L.push('L.LEG');if(f.lost&8)L.push('R.LEG');return L.length?'MISSING: '+L.join(' '):''};
+ text(lb(a),12,VH-62,1,'#ff7a6b','#0c0814');rtext(lb(b),VW-12,VH-62,1,'#ff7a6b','#0c0814')};
