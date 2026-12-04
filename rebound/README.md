@@ -34,6 +34,9 @@ there are no asset files.
   covered now: the shared copy no longer depends on a CDN or a server (`rebound.html`), and New Game starts in
   place if a viewer or in-app browser ignores the page reload it uses. If it still fails, the loading screen
   now shows the reason and the browser's name; that text is what's needed to fix it.
+- **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
+  No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
+  If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
 - **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
@@ -374,7 +377,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/clip-fuzz.txt` | 80 random runs × 150 frames of random buttons at 8–26 m/s per seed | 0 clips, NaNs or fall-throughs over 36,000 frames (fixed fast entries tunnelling through quarter pipes) |
 | `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
 | `bots/anim-pops.txt` | 18 scripted transitions (run/stop, jumps, spin, slide, board push, flips, grabs, morphs, grind on/off, bail): largest bone change per frame, snaps (a frame > 3× its neighbours) and visual root jumps | 1 minor snap left (30° arm swing on the double-jump flip, intended). Max root jump 0.19 m (grind snap, eased). Was 4 snaps, 51° bail and a 0.9 m teleport. |
-| `bots/perf-budget.txt` | Draw calls, triangles, sim and render time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.3 ms. |
+| `bots/perf-budget.txt` | Draw calls, triangles, sim time, frame submit time and GPU-synced frame time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.4 ms. An earlier version timed only frame submission and flagged the canal (≈ 250 ms) and Galleria (≈ 360 ms). That was the software GPU's queue stalling, not those areas: waiting for each frame to finish, all 8 spots cost 106–249 ms in SwiftShader, with the plaza the heaviest. Shadows are about a third of that and resolution about half. Both are what the automatic quality drop lowers. These are software-renderer numbers for comparing spots; phone frame rates are unmeasured. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
 
