@@ -169,7 +169,7 @@ export class ContourCharacter {
       open = Math.abs(e.blinking * 2 - 1);
       if (e.blinking >= 1) e.blinking = -1;
     }
-    open *= e.open;
+    open *= e.open * (1 + 0.24 * Math.max(0, -this.expr));   // eyes widen in alarm
     for (const m of [this.materials.eyeL, this.materials.eyeR]) {
       m.uniforms.uOpen.value = open;
       m.uniforms.uLid.value = e.lid;

@@ -115,8 +115,11 @@ export class Animator {
     ch.eye.gaze.set(clamp(this.lookYaw * 0.5, -1, 1), clamp(-this.lookPitch * 0.8, -1, 1));
     ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : 0, 10, dt);
     // face: effort draws the brows down and together and sets the mouth
+    // the same strokes run the other way for alarm and wonder: brows lift and part, the mouth opens
     const effort = Math.max(W[5], W[3] * 0.8, W[2] * 0.6, smoothstep(5.0, 7.5, speed) * 0.55);
-    ch.expr = damp(ch.expr, effort, effort > ch.expr ? 14 : 4, dt);
+    const alarm = Math.max(W[1] * smoothstep(-2.5, -7.0, c.vel.y) * 0.7, smoothstep(0.15, 0.6, ch.flash) * 0.55);
+    const face = effort > 0.05 ? effort : -alarm;
+    ch.expr = damp(ch.expr, face, Math.abs(face) > Math.abs(ch.expr) ? 14 : 4, dt);
 
     // ---- foot planting on collision ground
     if (world) {

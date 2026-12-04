@@ -415,10 +415,11 @@ export function buildAnatomy(def) {
         [0.012 * hsz, 0.0158, 0.030, 0.029, 2.1, 0.001, 0.001],
         [0.040 * hsz, 0.0145, 0.038, 0.035, 2.15, 0.002, 0.002],
         [0.070 * hsz, 0.0135, 0.042, 0.038, 2.15, 0.002, 0.001],
-        [0.088 * hsz, 0.0125, 0.042, 0.036, 2.1, 0.001, 0.001],
-        [0.097 * hsz, 0.0100, 0.036, 0.028, 2.05, 0, 0],
-        [0.103 * hsz, 0.0058, 0.025, 0.018, 2.0, 0, 0],
-        [0.106 * hsz, 0.0015, 0.010, 0.007, 2.0, 0, 0],
+        [0.086 * hsz, 0.0125, 0.042, 0.036, 2.1, 0.001, 0.001],
+        [0.093 * hsz, 0.0110, 0.039, 0.031, 2.0, 0, 0],
+        [0.099 * hsz, 0.0084, 0.032, 0.023, 1.95, 0, 0],
+        [0.104 * hsz, 0.0050, 0.022, 0.013, 1.9, 0, 0],
+        [0.107 * hsz, 0.0015, 0.010, 0.005, 1.9, 0, 0],
       ],
       bumps: [
         { u: 0.030 * hsz, th: -0.75, su: 0.026, sth: 0.55, amp: 0.0085 },  // thenar
@@ -429,14 +430,14 @@ export function buildAnatomy(def) {
         { u: 0.095 * hsz, th: 1.35, su: 0.008, sth: 0.20, amp: 0.0032 },
         { u: 0.091 * hsz, th: 1.82, su: 0.008, sth: 0.20, amp: 0.0030 },
         { u: 0.082 * hsz, th: 2.32, su: 0.008, sth: 0.20, amp: 0.0026 },
-        { u: 0.100 * hsz, th: PI, su: 0.012, sth: 0.45, amp: -0.0050 },   // little-finger corner falls back
-        { u: 0.101 * hsz, th: 0, su: 0.010, sth: 0.45, amp: -0.0030 },    // index corner rounds
+        { u: 0.098 * hsz, th: PI, su: 0.014, sth: 0.55, amp: -0.0070 },   // little-finger corner falls back
+        { u: 0.100 * hsz, th: 0, su: 0.012, sth: 0.50, amp: -0.0050 },    // index corner rounds
       ],
     });
     const handFlow = (u) => (0.26 + Lw + u) / FLOW;
     const handRegion = {
       name: 'palm' + S, id: s > 0 ? REGION.ARM_L : REGION.ARM_R, loft: palm, weights: () => [[idx('hand' + S), 1]],
-      u0: 0.006, u1: 0.102 * hsz, shellU0: -0.012 * hsz, shellU1: 0.106 * hsz,
+      u0: 0.006, u1: 0.103 * hsz, shellU0: -0.012 * hsz, shellU1: 0.107 * hsz,
       segs: 28, shellDu: 0.006,
       spacing: () => 0.0048, tilt: () => 0, primaryEvery: 4,
       flow: handFlow,

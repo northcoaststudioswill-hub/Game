@@ -23,7 +23,7 @@ export function createContourUniforms() {
     uLuminosity: { value: 1 },
     uEnergyVis: { value: 1 },
     uMorph: { value: 0 },                    // right-arm reinforcement 0..1
-    uExpr: { value: 0 },                     // facial effort 0..1 (brows draw down, mouth sets)
+    uExpr: { value: 0 },                     // facial expression: +1 effort (brows down, mouth set) .. -0.7 alarm / wonder
     uRegionGain: { value: [1, 1, 1, 1, 1, 1] },
     uWave: { value: new THREE.Vector4(-100, 0, 0, 0) },   // landing compression wave: (startTime, strength)
     uSurge: { value: new THREE.Vector4(-100, 0, 0, 0) },  // energy surge along a limb: (startTime, strength, region, speed)

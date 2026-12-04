@@ -511,6 +511,23 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
     const t = i / 7, r = HR * Math.max(0.10, Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), 0.55) * (1.05 - 0.15 * t));
     ringAt(heart.clone().addScaledVector(hAxis, (t - 0.38) * HL), r, hAxis, chestW, 0.004 * i, 0.75 + 0.5 * Math.sin(Math.PI * t));
   }
+  // meridians close the slices into an organ: six curves from base to apex, twisting a little as the
+  // muscle of the heart does; the groove between the chambers is drawn brighter
+  {
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), hAxis);
+    for (let k = 0; k < 6; k++) {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = 0.02 + 0.98 * (i / 18);
+        const r = HR * Math.max(0.06, Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), 0.55) * (1.05 - 0.15 * t)) * 1.01;
+        const a = (k / 6) * Math.PI * 2 + 0.55 * t;
+        const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r).applyQuaternion(q)
+          .add(heart).addScaledVector(hAxis, (t - 0.38) * HL);
+        pts.push({ p, n: null, w: chestW, flow: 0.028 * t });
+      }
+      energy.addLine(pts, { width: W_PRIMARY * (k === 1 ? 1.15 : 0.7), bright: k === 1 ? 1.05 : 0.7, region: 0 });
+    }
+  }
   {
     const base = heart.clone().addScaledVector(hAxis, -0.38 * HL), pts = [];
     for (let i = 0; i <= 16; i++) {
