@@ -7298,11 +7298,17 @@ function buildSheet(kind){const st=S.stats||{},F=S.fish||{},Rg=S.rgr||{},E=S.eg|
  sheet.secs.push(sec('EVERYTHING ELSE WE COUNTED',more));sheet.secs=sheet.secs.filter(s=>s[1].length);sheet.secs.push(['TIMELINE',sheet.timeline.map(([d,k])=>[d?'DAY '+d:'EARLIER',k])]);return sheet}
 function keepSheet(sh){try{const L=JSON.parse(localStorage.getItem(LKEY)||'[]');L.unshift(sh);localStorage.setItem(LKEY,JSON.stringify(L.slice(0,20)))}catch(e){}}
 function sheets(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}}
+/* inside the claude.ai viewer, files go through the downloads capability; elsewhere a plain download */
+let dlNS;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{})}catch(e){}
+function saveSheetFile(sh){const name='hearthside-day'+sh.day+'.txt',txt=sheetText(sh);
+ if(dlNS){dlNS.save({filename:name,data:new Blob([txt],{type:'text/plain'})}).then(()=>toast('SAVED A COPY AS A TEXT FILE')).catch(e=>toast(e&&e.code==='declined'?'NOT SAVED':'COULD NOT SAVE HERE. IT IS STILL IN YOUR STREETS.'));return}
+ if(window.claude){toast('IT IS SAVED IN YOUR STREETS ON THE TITLE SCREEN');return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=name;a.click();toast('SAVED A COPY AS A TEXT FILE')}catch(e){}}
 function openSheet(sh,done){menu={k:'sheet',sh,p:0,s:0,done}}
 function sheetText(sh){let o=sh.title+'\nDAY '+sh.day+'  ('+sh.date+')\n\n';for(const [t,rows] of sh.secs){o+='== '+t+' ==\n';for(const [a,b] of rows)o+=a+(b===undefined?'':'  '+b)+'\n';o+='\n'}return o}
 on('menu',m=>{if(m.k!=='sheet')return;const sh=m.sh,n=sh.secs.length;if(pressed('right')){m.p=(m.p+1)%n;m.s=0;SFX.blip()}if(pressed('left')){m.p=(m.p+n-1)%n;m.s=0;SFX.blip()}
  const rows=sh.secs[m.p][1].length;if(pressed('down'))m.s=Math.min(Math.max(0,rows-11),m.s+1);if(pressed('up'))m.s=Math.max(0,m.s-1);
- if(pressed('y')){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetText(sh)],{type:'text/plain'}));a.download='hearthside-day'+sh.day+'.txt';a.click();toast('SAVED A COPY AS A TEXT FILE')}catch(e){}}
+ if(pressed('y'))saveSheetFile(sh);
  if(pressed('a')||pressed('b')||pressed('menu')){const d=m.done;menu=m.back||null;SFX.ok();if(d)d()}});
 on('drawMenu',m=>{if(m.k!=='sheet')return false;const sh=m.sh,w=284,h=H-10,x=Math.round(W/2-w/2),y=5;r('rgba(6,5,12,.92)',0,0,W,H);r('#f8e060',x-1,y-1,w+2,h+2);r('#14101c',x,y,w,h);
  text('YOUR STREET',x+8,y+5,1,'#f8e060',null);rtext('DAY '+sh.day+'  '+sh.date,x+w-8,y+5,1,'#a098b0',null);text(sh.title,x+8,y+15,1,'#fff8e0',null);
