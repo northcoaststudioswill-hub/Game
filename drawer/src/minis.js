@@ -499,7 +499,8 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (!u.alive && !(u.fs && !u.fs.done)) { t.root.visible = false; return; }
   t.root.visible = true;
   if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
-  const lift = u.heldBy ? (u.ko > 0 ? 2.0 : GS(u.heldBy).lift) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
+  // v4.15: a knocked-out toy is carried just above the carrier's own head (not a fixed height), so short arms still reach it
+  const lift = u.heldBy ? (u.ko > 0 ? (HEADTOP[u.heldBy.char] || 1.3) * (u.heldBy.toy ? u.heldBy.toy.root.scale.y : 1) + 0.12 : GS(u.heldBy).lift) : u.hang > 0 ? -1.15 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (!u.falling) u.lastY = y;
   introDrop(g, u, t);                         // dropping in during the countdown (show.js)

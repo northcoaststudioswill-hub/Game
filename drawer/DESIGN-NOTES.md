@@ -1121,3 +1121,26 @@ Will: "Research its physics via articles." The articles themselves are blocked f
   - Hitting a wall knocks hollow wood; bumping a prop clacks.
   - The biggest impacts add a body thump.
   - At most three play at once, so it never turns into noise.
+
+## v4.15: rough edges
+
+Will picked "Fix rough edges" from: a live tuning panel, a balance re-run, a training room, and fixing rough edges.
+
+- **Arms over-stretching while carrying:**
+  - The stress test showed carriers' arms at the 3.2× stretch cap. Two causes: a knocked-out toy was carried at a fixed 2.0 units up, and the arms flew out to the cap for the split second a grabbed toy was being reeled in.
+  - Now a knocked-out toy rides just above the carrier's own head, scaled to that toy's height.
+  - Carrying has its own lower cap (2.5× stretch, reach 2.3× arm length).
+  - The steady carry sits at about 2×: the rubbery look, with hands still on the toy.
+  - The stress test now sets up carries from right in front of the carrier, as in real play.
+- **CPUs never timed a dodge.** They used to roll at random moments, so they almost never rolled out of a real hit. Now each CPU reads the moment an attack lands and decides once per attack whether it sees it:
+  - a haymaker about to be let go (for a CPU attacker, its last 0.07s of charge; for a person, past 75% charge);
+  - a dropkick flying straight at it;
+  - a giant swing about to let go nearby;
+  - a toy thrown its way.
+  - How likely it is to roll is 75% × the toy's roll trait. Earbud and Moth almost always roll; Seed rarely does.
+  - The roll's protection window goes from 0.22s to 0.26s.
+  - In 3 CPU Brawl rounds, dodges went from 0 to 3.
+- **Fight-stats card:**
+  - It now fills up to four slots from twelve stats, in order of excitement: knockouts, ring-outs, hits, throws, sneak attacks, dodges, headbutts, haymakers, grabs, comebacks, rolls, pickups.
+  - Two-way ties share a slot, with both portraits and short names. A three-way tie is skipped.
+- **Fixed during this work:** an inline comment had swallowed the end of a line again, so the game failed to load until it was fixed.

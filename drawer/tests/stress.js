@@ -23,7 +23,7 @@ const SCEN = ['walk', 'windup', 'shiver', 'struggle', 'teeter', 'dizzy', 'hangpo
             window.__forceFlags = null; g.introT = 99;
             for (const u of us) { const t = u.toy; t.windup = 0; t.stretch = null; u.ko = 0; u.stun = 0; u.pw = null; if (u.holding) releaseHeld(u, u.holding, 0); u.hang = 0; u.z = 0; const a = us.indexOf(u) * Math.PI / 2; u.x = g.CX + Math.cos(a) * 150; u.y = g.CY + Math.sin(a) * 150; }
             if (sc === 'ko') us.forEach(u => floppy(g, u));
-            if (sc === 'carry') { const [a, b2, c, d] = us; b2.ko = 3; a.holding = b2; b2.heldBy = a; b2.heldT = 0; c.holding = d; d.heldBy = c; d.heldT = 0; }
+            if (sc === 'carry') { const [a, b2, c, d] = us; b2.ko = 3; a.holding = b2; b2.heldBy = a; b2.heldT = 0; c.holding = d; d.heldBy = c; d.heldT = 0; for (const [h, v] of [[a, b2], [c, d]]) { v.x = h.x + h.face[0] * 40; v.y = h.y + h.face[1] * 40; } }   // grabbed from right in front, as in play
             if (sc === 'giant' || sc === 'tiny') us.forEach(u => u.pw = { kind: sc, t: 99 });
             if (sc === 'hang') us.forEach((u, k) => { const a = k * Math.PI / 2; u.x = g.CX + Math.cos(a) * (g.R + 10); u.y = g.CY + Math.sin(a) * (g.R + 10); u.hist = [[g.CX, g.CY]]; u.hangCd = 0; u.stun = 0; ringOut(g, u); u.hang = 99; });
           }

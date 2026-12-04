@@ -76,7 +76,7 @@ function combatPre(g, u, c, dt, o) {
   const canRoll = !o.noDash && c.dash && u.dashCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && !(u.frozen > 0);
   if (canRoll) {
     if (u.sta < 22) { c.dash = false; if (!SEATS[u.seat].cpu && !(u.tiredT > g.t)) { u.tiredT = g.t + 1.2; popText(g, u, 'TOO TIRED!', '#c9e0ff', 0.6); sfx('no'); } }
-    else { use += 22; u.dodgeT = 0.34; u.iframe = 0.22; recU(u, 'rolls'); sfx('whoosh'); fx3(g, u.x, u.y, 0.1, { n: 5, col: '#efe2c8', size: 0.09, spread: 1.2, up: 0.4, life: 0.4 }); }
+    else { use += 22; u.dodgeT = 0.34; u.iframe = 0.26; recU(u, 'rolls'); sfx('whoosh'); fx3(g, u.x, u.y, 0.1, { n: 5, col: '#efe2c8', size: 0.09, spread: 1.2, up: 0.4, life: 0.4 }); }
   }
   if (use > 0) { u.sta = Math.max(0, u.sta - use); u.staRest = 0.6; }
   else { u.staRest -= dt; if (u.staRest <= 0) u.sta = Math.min(STA_MAX, u.sta + dt * (u.holding ? 0 : 30)); }
@@ -144,6 +144,23 @@ function headbutt(g, u) {
 }
 
 // --- CPUs: their personality, their grudges, and reacting to what's coming at them
+// what's about to hit this CPU right now (the moment to roll): a haymaker about to be let go, a dropkick flying in,
+// a giant swing about to let go nearby, or a thrown toy heading its way
+function cpuThreat(g, u) {
+  for (const v of g.us) {
+    if (v === u || !v.alive || v.out >= 0 || v.heldBy || v.falling || (u.team != null && v.team === u.team)) continue;
+    const dx = u.x - v.x, dy = u.y - v.y, d = Math.hypot(dx, dy) || 1, facing = (dx * v.face[0] + dy * v.face[1]) / d;
+    const reach = 64 + ((ATTACKS[v.char] || { reach: 0 }).reach) + 26 + v.r + u.r;
+    if (v.charge > HAY_MIN && d < reach + 40 && facing > 0.6) {
+      const cpu = SEATS[v.seat].cpu;
+      if (cpu ? v.ai.charge > 0 && v.ai.charge < 0.07 : v.charge > HAY_FULL * 0.75) return v;     // about to be let go
+    }
+    if (v.jumping && v.z > 0 && d < 150 && facing > 0.7 && (v.mvx * dx + v.mvy * dy + v.kx * dx + v.ky * dy) > 0) return v;   // a dropkick flying in
+    if (v.windT > 0.45 && d < 140) return v;                              // a giant swing about to let go
+    if (v.wasThrown > 0.6 && d < 170) { const sp = Math.hypot(v.kx, v.ky) || 1; if ((v.kx * dx + v.ky * dy) / (sp * d) > 0.8) return v; }   // a toy thrown at it
+  }
+  return null;
+}
 function cpuFight(g, u, c, dt, o) {
   const S = FS(u);
   if (u.ko > 0 && Math.random() < 0.12) c.mash = true;                 // CPUs mash awake too
@@ -161,14 +178,16 @@ function cpuFight(g, u, c, dt, o) {
   if (!near) return;
   const dx = near.x - u.x, dy = near.y - u.y, d = nd || 1;
   if (S.range > 30 && d < S.range && !u.holding && !(near.ko > 0) && (!g.edgeDist || g.edgeDist(u) > 120) && Math.random() < 0.5) { c.x = -dx / d * 0.8; c.y = -dy / d * 0.8; }
-  // see a hit coming? roll out of the way (sideways or through)
-  const threat = g.us.find(v => v !== u && v.alive && v.out < 0 && !v.heldBy && Math.hypot(v.x - u.x, v.y - u.y) < 120 &&
-    (v.charge > 0.35 || v.punchT > 0.08 || v.kickT > 0 || v.windT > 0.3) && ((u.x - v.x) * v.face[0] + (u.y - v.y) * v.face[1]) > 0);
-  if (threat && u.dashCd <= 0 && u.sta > 30 && !u.holding && Math.random() < 0.09 * S.roll) {
-    const tx = u.x - threat.x, ty = u.y - threat.y, tl = Math.hypot(tx, ty) || 1, sd = Math.random() < 0.5 ? 1 : -1;
-    let rx = -ty / tl * sd, ry = tx / tl * sd;
-    if (g.edgeDist && g.edgeDist({ x: u.x + rx * 120, y: u.y + ry * 120, r: u.r, z: 0 }) < 30) { rx = -rx; ry = -ry; }
-    u.face = [rx, ry]; c.x = rx; c.y = ry; c.dash = true;
+  // see a hit coming? Read the moment it lands and roll out of the way (sideways), once per attack
+  const threat = cpuThreat(g, u);
+  if (threat && u.dashCd <= 0 && u.sta > 25 && !u.holding && !(u.ai.readT > g.t)) {
+    u.ai.readT = g.t + 0.5;                                              // one read per attack: it either sees it or it doesn't
+    if (Math.random() < 0.75 * S.roll) {
+      const tx = u.x - threat.x, ty = u.y - threat.y, tl = Math.hypot(tx, ty) || 1, sd = Math.random() < 0.5 ? 1 : -1;
+      let rx = -ty / tl * sd, ry = tx / tl * sd;
+      if (g.edgeDist && g.edgeDist({ x: u.x + rx * 120, y: u.y + ry * 120, r: u.r, z: 0 }) < 30) { rx = -rx; ry = -ry; }
+      u.face = [rx, ry]; c.x = rx; c.y = ry; c.dash = true;
+    }
   }
   // haymaker appetite, grab appetite, headbutts, longer giant swings: in character
   if (!u.holding && d < 150 && d > 60 && Math.random() < 0.004 * S.hay && !(u.ai.charge > 0) && u.sta > 40) { u.face = [dx / d, dy / d]; u.ai.charge = rand(0.5, 1.0); }
@@ -216,26 +235,28 @@ function fightTally(seat, key, n) {
   const f = g.fight || (g.fight = {}); const t = f[seat] || (f[seat] = {}); t[key] = (t[key] || 0) + n;
 }
 const FIGHT_STATS = [
-  ['hits', 'MOST HITS', '#ffcf3a'], ['kos', 'KNOCKOUTS', '#ff7ab0'], ['throws', 'THROWS', '#7dd3ff'],
-  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'], ['backstabs', 'SNEAK ATTACKS', '#ffb0f0'],
+  ['kos', 'KNOCKOUTS', '#ff7ab0'], ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['hits', 'MOST HITS', '#ffcf3a'], ['throws', 'THROWS', '#7dd3ff'],
+  ['backstabs', 'SNEAK ATTACKS', '#ffb0f0'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'], ['haymakers', 'HAYMAKERS', '#ff9a2e'],
+  ['grabs', 'GRABS', '#c49bff'], ['climbs', 'COMEBACKS', '#7dff8a'], ['rolls', 'ROLLS', '#b0e0ff'], ['pickups', 'PICKUPS', '#ffe680'],
 ];
+// v4.15: the card fills up: the first four stats anyone scored, in order of how exciting they are. Ties share the slot.
 function fightStatsDraw(g, seats) {
   if (!g.grabGame || !g.fight) return;
   const rows = [];
   for (const [k, label, col] of FIGHT_STATS) {
-    let best = null, bv = 0, tie = false;
-    for (const s of seats) { const v = (g.fight[s] || {})[k] || 0; if (v > bv) { bv = v; best = s; tie = false; } else if (v === bv && v > 0) tie = true; }
-    if (best != null && !tie) rows.push([label, col, best, bv]);
+    const bv = Math.max(0, ...seats.map(s => (g.fight[s] || {})[k] || 0)); if (bv <= 0) continue;
+    const who = seats.filter(s => ((g.fight[s] || {})[k] || 0) === bv); if (who.length > 2) continue;   // a three-way tie says nothing
+    rows.push([label, col, who, bv]); if (rows.length >= 4) break;
   }
   if (!rows.length) return;
-  const n = Math.min(4, rows.length), w = 200, x0 = W / 2 - (n * w) / 2, y = H - 118;
+  const n = rows.length, w = 220, x0 = W / 2 - (n * w) / 2, y = H - 118;
   panel(x0 - 14, y - 26, n * w + 28, 88, 'rgba(255,244,224,0.92)', INK, 14, 3);
   txt('FIGHT STATS', W / 2, y - 40, 16, '#fff', 'center', 4);
-  rows.slice(0, n).forEach(([label, col, s, v], i) => {
+  rows.forEach(([label, col, who, v], i) => {
     const x = x0 + i * w + w / 2;
     txt(label, x, y, 14, col, 'center', 3);
-    drawPortrait(SEATS[s].char, x - 50, y + 30, 46, SEATS[s].look);
-    txt(String(v), x + 4, y + 30, 28, INK, 'center', 0);
-    txtFit(CASTI[SEATS[s].char].name, x + 56, y + 30, 13, COLORS[s], 80, 'center', 0);
+    who.forEach((s, j) => drawPortrait(SEATS[s].char, x - 62 + j * 24, y + 30, who.length > 1 ? 38 : 46, SEATS[s].look));
+    txt(String(v), x + (who.length > 1 ? 4 : -4), y + 30, 28, INK, 'center', 0);
+    txtFit(who.length > 1 ? who.map(s => CASTI[SEATS[s].char].name.split(' ').pop()).join(' & ') : CASTI[SEATS[who[0]].char].name, x + 60, y + 30, 13, who.length > 1 ? '#5a4636' : COLORS[who[0]], 84, 'center', 0);
   });
 }
