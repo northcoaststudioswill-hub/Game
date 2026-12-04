@@ -166,13 +166,14 @@ function duelFlopTick(t, dt) {
 function thrownHit(g, p, v, pb, e) {
   if (!(p.wasThrown > 0.15) || v.heldBy || v.holding === p || v === p.thrower || v.out >= 0 || !v.alive) return false;
   const sp = Math.hypot(pb.velocity.x, pb.velocity.z); if (sp < 4) return false;
+  if (dodged(g, v, null)) return true;
   const key = 'T' + p.seat + '-' + v.seat; if ((g.pr.bumpT.get(key) || 0) > g.t) return true; g.pr.bumpT.set(key, g.t + 0.6);
   const nx = pb.velocity.x / sp, ny = pb.velocity.z / sp, k = Math.min(1.6, sp / 10) * (p.throwPow || 1);
   if (kbOf(v) !== 0) { shove(v, nx * 460 * k, ny * 460 * k, p.thrower || p); v.vz = Math.max(v.vz || 0, 220 * k); v.stun = Math.max(v.stun, 0.8); v.knock = [nx, ny]; v.lastHit = { u: p.thrower || p, t: T }; v.wasThrown = Math.max(v.wasThrown || 0, 0.5); v.thrower = p.thrower; }
   if (v.holding) releaseHeld(v, v.holding, 100);
   hitBurst(g, (p.x + v.x) / 2, (p.y + v.y) / 2, p.thrower ? COLORS[p.thrower.seat] : '#fff2b0', 1.3);
   popText(g, v, pick(['BOWLED OVER!', 'STRIKE!', 'TOY BOWLING!']), '#ffcf3a', 0.9); hurtSfx(v.char); sfx('bump'); meatHit(1.2);
-  p.syncK = true; SHAKE = Math.max(SHAKE, 9); slowmo(0.15); crowd('ooh'); if (p.thrower) recU(p.thrower, 'hits'); window.__bowls = (window.__bowls || 0) + 1;
+  p.syncK = true; hitLanded(g, p.thrower, v, 1.8, nx, ny); SHAKE = Math.max(SHAKE, 9); slowmo(0.15); crowd('ooh'); if (p.thrower) recU(p.thrower, 'hits'); window.__bowls = (window.__bowls || 0) + 1;
   return true;
 }
 function thrownWall(g, u, e) {

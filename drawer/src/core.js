@@ -252,7 +252,7 @@ function drawPause() {
       ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash · RB your special · D-pad emotes.'],
       ['Your toy', 'Speed, Power, Weight and Grip (1 to 5) change how it fights. Each toy also has a board perk, shown when you pick it.'],
       ['Edges', 'Fall off and you hang on: mash any button to climb back up.'],
-      ['Held?', 'Mash any button to wriggle free. Three punches make someone dizzy.'],
+      ['Held?', 'Mash any button to wriggle free (or to wake up after a knockout). The pips over a toy fill as it is hit: three make someone dizzy.'],
     ];
     lines.forEach(([a, b], k) => { txt(a, W / 2 - 380, 200 + k * 64, 22, '#b03a5b', 'left'); wrapText(b, 600, 18).forEach((l, j) => txt(l, W / 2 - 230, 200 + k * 64 + j * 22, 18, INK, 'left')); });
     txt('Press A or B to go back', W / 2, 600, 18, '#6b5a48');
@@ -269,7 +269,8 @@ function frame(now) {
   for (let i = 0; i < SPEED; i++) {
     SLOWMO = Math.max(0, SLOWMO - rdt);
     TIMESCALE = lerp(TIMESCALE, SLOWMO > 0 ? 0.3 : 1, 0.25);
-    const dt = rdt * TIMESCALE;
+    const dt = rdt * TIMESCALE * (HITSTOP > 0 ? 0.03 : 1);       // hit-stop: a tiny freeze when a hit lands (combat.js)
+    HITSTOP = Math.max(0, HITSTOP - rdt);
     pollInput(rdt); pauseInput();
     if (PAUSE) continue;
     T += dt; tickFlow(rdt);

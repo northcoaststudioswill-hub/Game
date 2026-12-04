@@ -24,7 +24,8 @@ function profLevel(q) { return 1 + Math.floor(Math.sqrt(q.fame / 12)); }
 function profNext(q) { const l = profLevel(q); return 12 * l * l; }               // fame needed for the next level
 // record something for whoever sits in a seat (only people with an account)
 function rec(seat, group, key, n = 1) {
-  if (typeof gameTally === 'function') gameTally(seat, key, n);          // this game's awards (finale.js), CPUs too
+  if (typeof gameTally === 'function') gameTally(seat, key, n);
+  if (typeof fightTally === 'function') fightTally(seat, key, n);       // this minigame's fight stats (combat.js)          // this game's awards (finale.js), CPUs too
   const s = SEATS[seat]; if (!s || (s.cpu && !RECALL) || s.prof == null) return;
   const q = profLoad()[s.prof]; if (group) q[group][key] = (q[group][key] || 0) + n; else q[key] = (q[key] || 0) + n;
 }

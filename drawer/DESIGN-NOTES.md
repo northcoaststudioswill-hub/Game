@@ -1054,3 +1054,37 @@ Will: "Keep developing the game." Picked: physics for the rest, bigger arenas fo
   - On the character screen, up/down picks a hat, Y a colour and X an outfit, from the free ones plus what that account owns.
   - CPUs wear anything, as a shop window.
 - **Test hooks:** `?shop=200` opens the shop with 200 coins in account 1. `?test&findemo` jumps straight to the ending show. `?toys&looks=N` shows the cast in hats and outfits.
+
+## v4.13: arena combat, party-brawler style
+
+Will: "Keep working on the in arena combat." Picked: dodge roll; hits that feel "more like party animals, research that game"; CPU personalities and grudges; a dizzy meter; fight stats on the results.
+
+**Research.** The guide pages themselves were blocked from the build machine, so this draws on search snippets and on how that genre plays. Party brawlers feel the way they do because of:
+- heavy, wobbly hits, and a flying dropkick;
+- a headbutt that can knock you out too;
+- a stamina bar that limits rolling, carrying and climbing;
+- knock-outs that leave you open to being carried off;
+- mashing to recover.
+
+Drawerbound already had the dropkick (A then X), the haymaker, carrying and throwing knocked-out toys, and the three-hits-and-dizzy count. This update adds the rest, in combat.js, for every game with grab:
+
+- **Hit-stop:** the game freezes for a few hundredths of a second when a hit lands. Bigger hits freeze longer: a jab about 0.06s, haymakers, dropkicks and headbutts up to 0.14s.
+- **Stumbles:** a toy that gets hit staggers back a step and can barely steer for a moment.
+- **Stamina:**
+  - Shown as a ring at the toy's feet, only when it isn't full.
+  - A roll costs 22.
+  - Charging a haymaker, carrying someone, and giant swings drain it. So does getting hit.
+  - It refills after half a second of rest, but not while you're carrying.
+  - Below 22 you can't roll ("TOO TIRED!"). At zero, a haymaker fizzles, a giant swing lets go, and you drop whoever you're carrying ("TOO HEAVY!").
+- **Dodge roll:** Y is now a quick tumble-flip. For 0.22s punches, kicks, thrown toys and grabs pass straight through you ("DODGED!"), and whoever whiffed stumbles.
+- **Headbutt:** press X while carrying someone. It adds 1.6 dizziness to them and makes it harder for them to wriggle free. It adds 0.7 to you, and 12% of the time you see stars too ("OUCH, MY HEAD!").
+- **Dizzy meter:** three pips over a toy fill as it's hit. They drain slowly after 1.4s without a hit; before, they reset all at once after 2.5s. When all three fill the toy goes DIZZY, with stars circling its head. A second dizzy soon after knocks it out, as before.
+- **Knocked out:** mash any button to wake up sooner. People see "MASH!" over their toy; CPUs mash too.
+- **CPU personalities (FIGHTSTYLE):** each toy has its own appetite for rolling, haymakers, grabs, giant swings, dropkicks and headbutts, and a distance it likes to keep.
+  - Battery rushes in, and Coin gambles on haymakers.
+  - Earbud counter-punches (rolls a lot, then hits hard). Moth kites from range and dropkicks.
+  - Seed turtles and headbutts. Paperclip and Charger grapple.
+  - CPUs roll sideways out of a haymaker wind-up, an incoming punch or kick, or a giant swing, away from the edge.
+- **Grudges:** a CPU that gets hit goes after whoever did it for a few seconds ("YOU!", "OH, IT'S ON!"). How long depends on the toy, from 3s for Moth to 9s for Seed. It won't chase them off an edge.
+- **Fight stats:** the finish screen of every fighting minigame shows up to four untied leaders: most hits, knockouts, throws, ring-outs, dodges and headbutts.
+- **Control hints:** each fighting game's hints now read "Y Dodge roll" and "X Punch (in air: dropkick · carrying: headbutt)". The rules and pause help mention mashing awake and the dizzy pips.

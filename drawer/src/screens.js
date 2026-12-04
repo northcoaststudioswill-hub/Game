@@ -115,7 +115,7 @@ function runMinigame(id, seats, label) {
             const up = g.photo ? 1 : 0;
             txt('FINISH!', W / 2, up ? 92 : H / 2 - 40, up ? 80 : 110, '#ffe680', 'center', 14);
             if (!up) txt(who, W / 2, H / 2 + 50, 34, '#fff', 'center', 6);
-            photoDraw(g, who); reelDraw(g, end);
+            photoDraw(g, who); fightStatsDraw(g, seats); reelDraw(g, end);
             if (!TEST && end > 1.2) txt('A to continue', W - 20, H - 18, 16, '#e9dcc2', 'right', 4);
           }
         },
@@ -453,7 +453,7 @@ function howToPlay(turns) {
     ] },
     { title: 'EVERY ROUND', sub: 'After everyone moves, a minigame!', rows: [
       ['★', '#ffe680', 'Minigames pay out.', 'Your place earns coins and fans. Fans also make you stronger in minigames.'],
-      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing them round, let go to throw) · Y dash · RB special.'],
+      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing them round, let go to throw) · X while carrying: headbutt · Y dodge roll (nothing can hit you mid-roll) · RB special. Rolling, haymakers and carrying tire you out: watch the ring at your feet.'],
       ['↓', '#ff9a8a', 'Edges are danger.', 'Fall off a stage and you\'re out of that minigame. Grab the edge and mash to climb back.'],
       ['👑', '#ffd84d', 'Remember the goal:', `${goalN} fans, then a gate, then WAY OUT. First one out wins.`],
     ] },

@@ -1,0 +1,211 @@
+// ---- v4.13 arena combat, party-brawler style ----
+// Will: "Keep working on the in arena combat" and make hits feel "more like party animals".
+// Party brawlers feel good because hits are heavy, toys are wobbly, and fighting has a rhythm of stamina,
+// dizziness and knock-outs. This file adds, to every fighting minigame (the ones with grab):
+//  - HIT-STOP: the whole game freezes for a few hundredths of a second when a hit lands (longer for big hits)
+//  - STUMBLES: a hit toy staggers back and can barely steer for a moment
+//  - STAMINA: dashing/rolling, charging a haymaker, carrying and swinging a toy all tire you out; at zero you
+//    can't roll, your haymaker fizzles and you drop whoever you're carrying. It comes back when you rest.
+//  - DODGE ROLL: the dash (Y) is a quick flip with a split second where nothing can hit or grab you
+//  - HEADBUTT: press X while carrying someone. Big dizzy for them, a little for you, and sometimes you see stars too
+//  - DIZZY METER: the hidden three-hits-and-DIZZY count is now a little meter over each toy that drains slowly
+//  - KNOCKED OUT: mash any button to wake up sooner
+//  - CPU PERSONALITIES (FIGHTSTYLE) and GRUDGES: a CPU that gets hit goes after whoever did it for a while
+//  - FIGHT STATS: who landed the most hits, KOs, throws and dodges, on the finish screen
+
+let HITSTOP = 0;
+function hitStop(s) { if (TEST) return; HITSTOP = Math.max(HITSTOP, s); }
+
+const STA_MAX = 100;
+// how each toy fights when a CPU plays it. roll: how keen it is to dodge an incoming hit. hay: haymaker appetite.
+// grab: grab appetite. swing: how long it likes to spin a giant swing. kick: dropkick appetite. butt: headbutts.
+// range: the distance it likes to keep (0 = right in your face). grudge: how long it holds one (s).
+const FIGHTSTYLE = {
+  battery: { name: 'rusher', roll: 0.2, hay: 1.6, grab: 0.8, swing: 0.6, kick: 1.2, butt: 0.6, range: 0, grudge: 7 },
+  charger: { name: 'lasso wrangler', roll: 0.3, hay: 0.8, grab: 1.6, swing: 0.9, kick: 0.6, butt: 0.4, range: 90, grudge: 6 },
+  remote: { name: 'jabber', roll: 0.45, hay: 0.5, grab: 0.6, swing: 0.4, kick: 0.6, butt: 0.3, range: 60, grudge: 4 },
+  earbud: { name: 'counter-puncher', roll: 0.85, hay: 1.2, grab: 0.6, swing: 0.5, kick: 0.5, butt: 0.3, range: 80, grudge: 5 },
+  doodle: { name: 'trickster', roll: 0.75, hay: 0.6, grab: 0.8, swing: 0.8, kick: 1.1, butt: 0.4, range: 50, grudge: 4 },
+  crayon: { name: 'brawler', roll: 0.25, hay: 1.2, grab: 1.0, swing: 0.7, kick: 0.8, butt: 1.0, range: 0, grudge: 8 },
+  receipt: { name: 'wrapper', roll: 0.35, hay: 0.7, grab: 1.5, swing: 0.8, kick: 0.5, butt: 0.6, range: 20, grudge: 6 },
+  bug: { name: 'hit-and-run', roll: 0.6, hay: 0.8, grab: 0.7, swing: 0.4, kick: 1.3, butt: 0.5, range: 70, grudge: 5 },
+  moth: { name: 'kiter', roll: 0.8, hay: 0.4, grab: 0.5, swing: 0.4, kick: 1.5, butt: 0.2, range: 120, grudge: 3 },
+  seed: { name: 'turtle', roll: 0.15, hay: 1.0, grab: 0.8, swing: 0.6, kick: 0.3, butt: 1.2, range: 0, grudge: 9 },
+  coin: { name: 'gambler', roll: 0.3, hay: 2.0, grab: 0.7, swing: 1.0, kick: 1.0, butt: 0.8, range: 0, grudge: 6 },
+  clip: { name: 'grappler', roll: 0.35, hay: 0.6, grab: 1.8, swing: 1.0, kick: 0.6, butt: 1.0, range: 10, grudge: 6 },
+};
+const FS = u => FIGHTSTYLE[u.char] || FIGHTSTYLE.remote;
+const GRUDGE_LINE = ['YOU!', 'GET BACK HERE!', 'OH, IT\'S ON!', 'THAT\'S IT!', 'REMATCH!'];
+
+// every frame, for each runner in a fighting game, right after its input is read (people and CPUs)
+function combatPre(g, u, c, dt, o) {
+  if (!o.grab) return;
+  if (u.sta == null) { u.sta = STA_MAX; u.staRest = 0; }
+  u.iframe = Math.max(0, (u.iframe || 0) - dt); u.dodgeT = Math.max(0, (u.dodgeT || 0) - dt); u.stumbleT = Math.max(0, (u.stumbleT || 0) - dt);
+  // the dizzy meter drains a while after the last hit
+  if (u.daze > 0 && T - (u.dazeT || -9) > 1.4) u.daze = Math.max(0, u.daze - dt * 0.9);
+  // knocked out: mash to wake up sooner
+  if (u.ko > 0 && !u.heldBy && c.mash) { u.ko = Math.max(0.05, u.ko - 0.22); u.koMash = 0.25; if (u.toy) toySquash(u.toy, 0.3); }
+  u.koMash = Math.max(0, (u.koMash || 0) - dt);
+  if (SEATS[u.seat].cpu) { cpuFight(g, u, c, dt, o); cpuEdgeSense(g, u, c); }   // and still mind the edges
+  // stumbling: the toy reels back and can barely steer
+  if (u.stumbleT > 0) { const k = 0.25 + 0.75 * (1 - u.stumbleT / 0.5); c.x *= k; c.y *= k; c.dash = false; }
+  // --- stamina
+  let use = 0;
+  if (u.holding) use += 9 * dt;
+  if (u.windT > 0) use += 34 * dt;
+  if (u.charge > 0.08) use += 26 * dt;
+  if (u.hang > 0) use += 6 * dt;
+  const canRoll = !o.noDash && c.dash && u.dashCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && !(u.frozen > 0);
+  if (canRoll) {
+    if (u.sta < 22) { c.dash = false; if (!SEATS[u.seat].cpu && !(u.tiredT > g.t)) { u.tiredT = g.t + 1.2; popText(g, u, 'TOO TIRED!', '#c9e0ff', 0.6); sfx('no'); } }
+    else { use += 22; u.dodgeT = 0.34; u.iframe = 0.22; recU(u, 'rolls'); sfx('whoosh'); fx3(g, u.x, u.y, 0.1, { n: 5, col: '#efe2c8', size: 0.09, spread: 1.2, up: 0.4, life: 0.4 }); }
+  }
+  if (use > 0) { u.sta = Math.max(0, u.sta - use); u.staRest = 0.6; }
+  else { u.staRest -= dt; if (u.staRest <= 0) u.sta = Math.min(STA_MAX, u.sta + dt * (u.holding ? 0 : 30)); }
+  if (u.sta <= 0) {
+    if (u.charge > 0.08) { c.punchHold = false; u.charge = Math.min(u.charge, 0.3); }   // the haymaker fizzles
+    if (u.windT > 0) { throwHeld(g, u, Math.min(1, u.windT)); u.windT = 0; popText(g, u, 'PUFF... PUFF...', '#c9e0ff', 0.6); }
+    else if (u.holding) { const v = u.holding; releaseHeld(u, v, 80); popText(g, u, 'TOO HEAVY!', '#c9e0ff', 0.7); }
+    u.sta = 0.01; u.staRest = 1.0;
+  }
+  // --- headbutt: X while carrying someone
+  if (c.punch && u.holding && !(u.windT > 0) && (u.punchCd || 0) <= 0 && !(u.stun > 0)) { headbutt(g, u); c.punch = false; }
+}
+// syncToy hook: the toy does a quick tumble-flip through the roll
+function dodgeLook(u, t) {
+  if (!(u.dodgeT > 0) || !t) return;
+  const k = 1 - u.dodgeT / 0.34;
+  t.wob.rotation.x = k * Math.PI * 2; t.root.position.y += Math.sin(k * Math.PI) * 0.45;
+}
+// a hit (punch, kick, throw) about to land on v: true if v rolled out of the way
+function dodged(g, v, by) {
+  if (!(v.iframe > 0)) return false;
+  if (!(v.dodgedT > g.t)) { v.dodgedT = g.t + 0.4; popText(g, v, pick(['DODGED!', 'MISSED ME!', 'NOPE!']), '#9fe8ff', 0.8); recU(v, 'dodges'); tone(900, 0.08, 'triangle', 0.03, 400);
+    if (by && by.toy) { by.stumbleT = Math.max(by.stumbleT || 0, 0.25); } }
+  return true;
+}
+// every landed hit: freeze, stumble, and (for CPUs) a grudge
+function hitLanded(g, u, v, pow, nx, ny) {
+  hitStop(clamp(0.03 + 0.035 * pow, 0.03, 0.14));
+  v.stumbleT = Math.max(v.stumbleT || 0, clamp(0.18 + 0.12 * pow, 0.18, 0.5));
+  v.kx += nx * 60 * pow; v.ky += ny * 60 * pow;                       // a stagger step back
+  if (v.sta != null) v.sta = Math.max(0, v.sta - 6 * pow);              // getting hit is tiring too
+  if (u && u !== v && SEATS[v.seat].cpu) {
+    const had = v.ai.grudge === u && v.ai.grudgeT > g.t;
+    v.ai.grudge = u; v.ai.grudgeT = g.t + FS(v).grudge;
+    if (!had && Math.random() < 0.45 && !(v.grudgeSay > g.t)) { v.grudgeSay = g.t + 6; popText(g, v, pick(GRUDGE_LINE), '#ff9a8a', 0.7); }
+  }
+}
+function headbutt(g, u) {
+  const v = u.holding; if (!v) return;
+  u.punchCd = 0.7; toyAct(u.toy, 'headbutt'); recU(u, 'headbutts');
+  hitStop(0.1); SHAKE = Math.max(SHAKE, 10); sfx('kick'); meatHit(1.6);
+  popText(g, v, pick(['BONK!', 'CONK!', 'NOGGIN!']), '#ffcf3a', 1.1);
+  const mid = [(u.x + v.x) / 2, (u.y + v.y) / 2]; hitBurst(g, mid[0], mid[1], '#ffe680', 1.1);
+  fx3(g, mid[0], mid[1], 1.2, { n: 10, col: '#fff2b0', glow: '#ffb020', size: 0.1, spread: 2.5, up: 2 });
+  v.lastHit = { u, t: T };
+  v.daze = (v.daze || 0) + 1.6; v.dazeT = T; v.esc = Math.max(0, (v.esc || 0) - 2);   // dazed: harder to wriggle free
+  if (v.toy) toyHit(v.toy, u.face[0], u.face[1], 1.4);
+  if (v.daze >= 3) { releaseHeld(u, v, 120); dazeHit(g, v); }
+  // and it hurts your own head too
+  u.daze = (u.daze || 0) + 0.7; u.dazeT = T;
+  if (u.daze >= 3 || Math.random() < 0.12) { popText(g, u, 'OUCH, MY HEAD!', '#e9e4ff', 0.8); if (u.holding) releaseHeld(u, u.holding, 60); dazeHit(g, u); }
+}
+
+// --- CPUs: their personality, their grudges, and reacting to what's coming at them
+function cpuFight(g, u, c, dt, o) {
+  const S = FS(u);
+  if (u.ko > 0 && Math.random() < 0.12) c.mash = true;                 // CPUs mash awake too
+  if (u.stun > 0 || u.heldBy || u.hang > 0) return;
+  // a grudge: go after whoever hit you (unless it's down, or the edge is close)
+  const gr = u.ai.grudge;
+  if (gr && u.ai.grudgeT > g.t && gr.alive && gr.out < 0 && !gr.falling && !gr.heldBy && !u.holding) {
+    const dx = gr.x - u.x, dy = gr.y - u.y, d = Math.hypot(dx, dy) || 1;
+    if (!g.edgeDist || g.edgeDist(gr) > 30) { c.x = c.x * 0.3 + dx / d * 0.85; c.y = c.y * 0.3 + dy / d * 0.85; }
+    if (d < 70) u.face = [dx / d, dy / d];
+  }
+  // spacing: the kiters back off to their favourite distance, the rushers close in
+  let near = null, nd = 1e9;
+  for (const v of g.us) { if (v === u || !v.alive || v.out >= 0 || v.falling || v.heldBy || (u.team != null && v.team === u.team)) continue; const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < nd) { nd = d; near = v; } }
+  if (!near) return;
+  const dx = near.x - u.x, dy = near.y - u.y, d = nd || 1;
+  if (S.range > 30 && d < S.range && !u.holding && !(near.ko > 0) && (!g.edgeDist || g.edgeDist(u) > 120) && Math.random() < 0.5) { c.x = -dx / d * 0.8; c.y = -dy / d * 0.8; }
+  // see a hit coming? roll out of the way (sideways or through)
+  const threat = g.us.find(v => v !== u && v.alive && v.out < 0 && !v.heldBy && Math.hypot(v.x - u.x, v.y - u.y) < 120 &&
+    (v.charge > 0.35 || v.punchT > 0.08 || v.kickT > 0 || v.windT > 0.3) && ((u.x - v.x) * v.face[0] + (u.y - v.y) * v.face[1]) > 0);
+  if (threat && u.dashCd <= 0 && u.sta > 30 && !u.holding && Math.random() < 0.09 * S.roll) {
+    const tx = u.x - threat.x, ty = u.y - threat.y, tl = Math.hypot(tx, ty) || 1, sd = Math.random() < 0.5 ? 1 : -1;
+    let rx = -ty / tl * sd, ry = tx / tl * sd;
+    if (g.edgeDist && g.edgeDist({ x: u.x + rx * 120, y: u.y + ry * 120, r: u.r, z: 0 }) < 30) { rx = -rx; ry = -ry; }
+    u.face = [rx, ry]; c.x = rx; c.y = ry; c.dash = true;
+  }
+  // haymaker appetite, grab appetite, headbutts, longer giant swings: in character
+  if (!u.holding && d < 150 && d > 60 && Math.random() < 0.004 * S.hay && !(u.ai.charge > 0) && u.sta > 40) { u.face = [dx / d, dy / d]; u.ai.charge = rand(0.5, 1.0); }
+  if (!u.holding && d < 78 && Math.random() < 0.006 * S.grab && !(near.rootT > 0)) { u.face = [dx / d, dy / d]; c.grab = true; }
+  if (u.holding && !(u.windT > 0) && u.holdT > 0.25 && u.holdT < 1.0 && Math.random() < 0.02 * S.butt && (u.punchCd || 0) <= 0) c.punch = true;
+  if (u.windT > 0 && u.ai.windFor > 0 && !u.ai.swingSet) { u.ai.swingSet = true; u.ai.windFor = Math.min(1.1, u.ai.windFor * (0.6 + 0.5 * S.swing)); }
+  if (!(u.windT > 0)) u.ai.swingSet = false;
+  // dropkick appetite (the base game already sometimes jumps in; the keen ones do it more)
+  if (o.grab && !o.noJump && !(u.z > 0) && !u.holding && d > 70 && d < 170 && Math.random() < 0.003 * S.kick) { u.face = [dx / d, dy / d]; c.jump = true; u.ai.kickAt = near; }
+}
+
+// --- the look: dizzy meter and stars, stamina ring, wake-up mash hint
+function combatDraw(g) {
+  if (!g.grabGame) return;
+  for (const u of g.us) {
+    if (!u.toy || !u.alive || u.out >= 0 || u.falling) continue;
+    const q = u.toy.root.position;
+    const [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + (HEADTOP[u.char] || 1.3) * u.toy.root.scale.y + 0.35, q.z));
+    // dizzy meter: three pips that fill with hits
+    if (u.daze > 0.05 && !(u.ko > 0) && !(u.dizzy > 0)) {
+      for (let k = 0; k < 3; k++) {
+        const f = clamp(u.daze - k, 0, 1), x = sx - 18 + k * 18;
+        ctx.beginPath(); ctx.arc(x, sy, 7, 0, 7); ctx.fillStyle = 'rgba(30,20,10,0.55)'; ctx.fill();
+        if (f > 0) { ctx.beginPath(); ctx.moveTo(x, sy); ctx.arc(x, sy, 7, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.closePath(); ctx.fillStyle = u.daze > 2 ? (Math.floor(T * 8) % 2 ? '#ffd23f' : '#ff7a3a') : '#ffd23f'; ctx.fill(); }
+        ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, sy, 7, 0, 7); ctx.stroke();
+      }
+    }
+    // dizzy: little stars circling the head
+    if (u.dizzy > 0 && !(u.ko > 0)) for (let k = 0; k < 4; k++) { const a = T * 6 + k * Math.PI / 2; txt(k % 2 ? '✦' : '★', sx + Math.cos(a) * 24, sy + 6 + Math.sin(a) * 8, 14, k % 2 ? '#fff6c0' : '#ffd23f', 'center', 3); }
+    // stamina: a ring at the feet, only when it's not full
+    if (u.sta != null && u.sta < STA_MAX - 0.5 && !(u.ko > 0)) {
+      const [fx, fy] = toScreen(new THREE.Vector3(q.x, q.y + 0.03, q.z)), k = u.sta / STA_MAX, low = u.sta < 22;
+      ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,12,6,0.45)'; ctx.beginPath(); ctx.ellipse(fx, fy, 30, 11, 0, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      ctx.strokeStyle = low ? (Math.floor(T * 6) % 2 ? '#ff7a5a' : '#ffd0a0') : '#7fe0ff';
+      ctx.beginPath(); ctx.ellipse(fx, fy, 30, 11, 0, Math.PI * 0.85 - Math.PI * 0.7 * k, Math.PI * 0.85); ctx.stroke(); ctx.restore();
+    }
+    // knocked out, and a person: tell them to mash
+    if (u.ko > 0 && !SEATS[u.seat].cpu && !u.heldBy) txt(u.koMash > 0 ? 'WAKE UP!' : 'MASH!', sx, sy - 34 + (u.koMash > 0 ? -3 : 0), 15, '#ffe680', 'center', 4);
+  }
+}
+
+// --- fight stats: counted per minigame (rec() in profiles.js feeds this)
+function fightTally(seat, key, n) {
+  const g = window.__g; if (!g || !g.grabGame || g.done) return;
+  const f = g.fight || (g.fight = {}); const t = f[seat] || (f[seat] = {}); t[key] = (t[key] || 0) + n;
+}
+const FIGHT_STATS = [
+  ['hits', 'MOST HITS', '#ffcf3a'], ['kos', 'KNOCKOUTS', '#ff7ab0'], ['throws', 'THROWS', '#7dd3ff'],
+  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'],
+];
+function fightStatsDraw(g, seats) {
+  if (!g.grabGame || !g.fight) return;
+  const rows = [];
+  for (const [k, label, col] of FIGHT_STATS) {
+    let best = null, bv = 0, tie = false;
+    for (const s of seats) { const v = (g.fight[s] || {})[k] || 0; if (v > bv) { bv = v; best = s; tie = false; } else if (v === bv && v > 0) tie = true; }
+    if (best != null && !tie) rows.push([label, col, best, bv]);
+  }
+  if (!rows.length) return;
+  const n = Math.min(4, rows.length), w = 200, x0 = W / 2 - (n * w) / 2, y = H - 118;
+  panel(x0 - 14, y - 26, n * w + 28, 88, 'rgba(255,244,224,0.92)', INK, 14, 3);
+  txt('FIGHT STATS', W / 2, y - 40, 16, '#fff', 'center', 4);
+  rows.slice(0, n).forEach(([label, col, s, v], i) => {
+    const x = x0 + i * w + w / 2;
+    txt(label, x, y, 14, col, 'center', 3);
+    drawPortrait(SEATS[s].char, x - 50, y + 30, 46, SEATS[s].look);
+    txt(String(v), x + 4, y + 30, 28, INK, 'center', 0);
+    txtFit(CASTI[SEATS[s].char].name, x + 56, y + 30, 13, COLORS[s], 80, 'center', 0);
+  });
+}
