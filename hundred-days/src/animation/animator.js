@@ -1,0 +1,591 @@
+/**
+ * Layered theatrical animator.
+ *
+ * Per frame, in order:
+ *   1. base clip (keyframed or procedural gait), cross-faded with the previous clip
+ *   2. upper-body overlay (talk, carry, read ... on top of locomotion)
+ *   3. persona/condition additive layer: posture, breathing, tremble, damage
+ *   4. joint limits
+ *   5. contacts: pelvis on ground / seat / bed, two-bone leg IK, flat foot planting
+ *   6. interaction IK (door handles, a partner's hand)
+ *   7. collision correction (arms vs torso, leg vs leg ...)
+ *   8. look-at (neck, head, eyes) with saccades
+ *   9. face: expressions, blinks, speech, energy droop
+ *  10. secondary motion (skirts, coat tails)
+ *
+ * Distal joints sample the clip slightly later than proximal ones, which
+ * gives overlapping action and follow-through without extra authoring.
+ */
+import * as THREE from 'three';
+import { CLIPS } from './clips.js';
+import { NEUTRAL, quatFromDeg, HAND_SHAPES, EASE, catmull } from './pose.js';
+import { gaitParams, gaitSpec } from './gait.js';
+import { EXPRESSIONS, FACE_KEYS } from '../character/face.js';
+import { resolveContacts, updateProxies } from '../physics/capsules.js';
+import { SkirtSim } from '../physics/secondary.js';
+import { twoBoneIK, plantFoot } from './ik.js';
+import { makeRng } from '../core/rng.js';
+
+const D2R = Math.PI / 180;
+const DELAY = {
+  hips: 0, spine1: 0, spine2: 0.02, chest: 0.035, neck: 0.06, head: 0.085, clav: 0.03,
+  upperArm: 0.04, foreArm: 0.075, hand: 0.11, f: 0.13, t: 0.13, thigh: 0, shin: 0.02, foot: 0.04, toe: 0.05,
+};
+const delayOf = (j) => DELAY[j.replace(/_[LR]$/, '').replace(/^f\d[abc]$/, 'f').replace(/^t\d$/, 't')] ?? 0;
+const UPPER = (j) => /^(spine2|chest|neck|head|clav|upperArm|foreArm|hand|f\d|t\d)/.test(j);
+const NO_LIMIT = new Set(['root', 'hips']);
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Prepare a clip: per-joint channel arrays for fast spline sampling. */
+function prepare(clip) {
+  if (clip._prep) return clip._prep;
+  const joints = new Set(Object.keys(NEUTRAL));
+  for (const k of clip.keys) for (const [j, v] of Object.entries(k.s)) if (Array.isArray(v) && j !== 'hp' && j !== 'rot') joints.add(j);
+  const vals = {};
+  for (const j of joints) vals[j] = clip.keys.map((k) => k.s[j] || NEUTRAL[j] || [0, 0, 0]);
+  vals.hp = clip.keys.map((k) => k.s.hp || [0, 0, 0]);
+  vals.rot = clip.keys.map((k) => k.s.rot || [0, 0, 0]);
+  const num = (name) => clip.keys.map((k) => k.s[name] ?? 0);
+  clip._prep = { joints: [...joints], vals, seat: num('seat'), lie: num('lie'), times: clip.keys.map((k) => k.t) };
+  return clip._prep;
+}
+
+function findSeg(times, t, loop, dur) {
+  const n = times.length;
+  if (loop) t = ((t % dur) + dur) % dur;
+  else t = Math.min(dur, Math.max(0, t));
+  let k = 0;
+  while (k < n - 2 && times[k + 1] <= t) k++;
+  const span = Math.max(1e-6, times[k + 1] - times[k]);
+  return { k, u: Math.min(1, Math.max(0, (t - times[k]) / span)) };
+}
+
+function sampleChannel(arr, k, u, loop) {
+  const n = arr.length;
+  const idx = (i) => (loop ? ((i % (n - 1)) + (n - 1)) % (n - 1) : Math.min(n - 1, Math.max(0, i)));
+  const p0 = arr[idx(k - 1)], p1 = arr[k], p2 = arr[Math.min(n - 1, k + 1)], p3 = arr[loop ? idx(k + 2) : Math.min(n - 1, k + 2)];
+  const out = [0, 0, 0];
+  for (let c = 0; c < 3; c++) out[c] = catmull(p0[c], p1[c], p2[c], p3[c], u);
+  return out;
+}
+
+/** Sample a keyframed clip into a pose record. */
+export function sampleClip(clip, time, overlap = true) {
+  const P = prepare(clip);
+  const out = { joints: {}, hp: null, rot: null, face: {}, hands: { L: {}, R: {} }, seat: 0, lie: 0, prop: null, ik: {} };
+  const ease = (k) => EASE[clip.keys[Math.min(clip.keys.length - 1, k + 1)].ease] || EASE.inOut;
+  for (const j of P.joints) {
+    const d = overlap ? delayOf(j) : 0;
+    const { k, u } = findSeg(P.times, time - d, clip.loop, clip.dur);
+    out.joints[j] = sampleChannel(P.vals[j], k, ease(k)(u), clip.loop);
+  }
+  const { k, u } = findSeg(P.times, time, clip.loop, clip.dur);
+  const eu = ease(k)(u);
+  out.hp = sampleChannel(P.vals.hp, k, eu, clip.loop);
+  out.rot = sampleChannel(P.vals.rot, k, eu, clip.loop);
+  out.seat = P.seat[k] + (P.seat[Math.min(P.seat.length - 1, k + 1)] - P.seat[k]) * eu;
+  out.lie = P.lie[k] + (P.lie[Math.min(P.lie.length - 1, k + 1)] - P.lie[k]) * eu;
+  const ka = clip.keys[k], kb = clip.keys[Math.min(clip.keys.length - 1, k + 1)];
+  const addW = (map, name, w) => { if (name) map[name] = (map[name] || 0) + w; };
+  addW(out.face, ka.s.face || 'neutral', 1 - eu); addW(out.face, kb.s.face || 'neutral', eu);
+  for (const sd of ['L', 'R']) { addW(out.hands[sd], ka.s['h' + sd] || 'relaxed', 1 - eu); addW(out.hands[sd], kb.s['h' + sd] || 'relaxed', eu); }
+  out.prop = (u < 0.5 ? ka : kb).s.prop || ka.s.prop || null;
+  for (const sd of ['L', 'R']) {
+    const na = ka.s.ik?.[sd], nb = kb.s.ik?.[sd];
+    if (na || nb) out.ik[sd] = { name: na || nb, w: (na ? 1 - eu : 0) + (nb ? eu : 0) };
+  }
+  return out;
+}
+
+function gaitRecord(spec) {
+  const out = { joints: {}, hp: spec.hp, rot: [0, 0, 0], face: { neutral: 1 }, hands: { L: { [spec.hL]: 1 }, R: { [spec.hR]: 1 } }, seat: 0, lie: 0, prop: null, ik: {} };
+  for (const [j, v] of Object.entries(spec)) if (Array.isArray(v) && j !== 'hp') out.joints[j] = v;
+  for (const [j, v] of Object.entries(NEUTRAL)) if (!out.joints[j]) out.joints[j] = v;
+  return out;
+}
+
+/** Linear combination of hand shapes -> finger joint angles (deg). */
+function handJoints(side, weights, out) {
+  const sgn = side === 'L' ? 1 : -1;
+  let tot = 0;
+  const f = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], t = [0, 0, 0, 0];
+  let spread = 0;
+  for (const [name, w] of Object.entries(weights)) {
+    const s = HAND_SHAPES[name] || HAND_SHAPES.relaxed;
+    tot += w;
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) f[i][k] += s.f[i][k] * w;
+    for (let k = 0; k < 4; k++) t[k] += s.t[k] * w;
+    spread += s.spread * w;
+  }
+  if (tot <= 0) return;
+  for (let i = 0; i < 4; i++) {
+    const sp = (1.5 - i) * spread / tot * 0.6;
+    out[`f${i}a_${side}`] = [sp, 0, -sgn * f[i][0] / tot];
+    out[`f${i}b_${side}`] = [0, 0, -sgn * f[i][1] / tot];
+    out[`f${i}c_${side}`] = [0, 0, -sgn * f[i][2] / tot];
+  }
+  out[`t0_${side}`] = [t[0] / tot, 0, sgn * t[1] / tot];
+  out[`t1_${side}`] = [t[2] / tot, 0, 0];
+  out[`t2_${side}`] = [t[3] / tot, 0, 0];
+}
+
+export class Animator {
+  constructor(char, opts = {}) {
+    this.char = char;
+    this.time = 0;
+    this.base = null;
+    this.prev = null;
+    this.overlay = null;
+    this.fadeDur = 0.3;
+    this.fadeT = 1;
+    this.speed = 1;
+    this.env = opts.env || { ground: () => ({ y: 0, n: new THREE.Vector3(0, 1, 0) }), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.moveRoot = false; // lab treadmill by default
+    this.overlap = true;
+    this.correct = true;
+    this.ik = true;
+    this.secondaryOn = true;
+    this.look = { target: null, weight: 0, yaw: 0, pitch: 0 };
+    this.faceOverride = null;
+    this.face = Object.fromEntries(FACE_KEYS.map((k) => [k, EXPRESSIONS.neutral[k]]));
+    this.blink = { t: 0, next: 2, v: 0 };
+    this.saccade = { t: 0, next: 1, x: 0, y: 0 };
+    this.rng = makeRng(char.dna.seed + 777);
+    this.shift = 0;
+    this.props = { L: null, R: null };
+    this.stats = { contacts: 0, worst: 0 };
+    this.skirt = new SkirtSim(char);
+    this.extraLimitsOff = false;
+    this.manual = null; // manual joint overrides (deg) for extreme-pose tests
+    this.updateGait();
+    this.play('idle', { fade: 0 });
+  }
+
+  updateGait() {
+    this.gaitWalk = gaitParams(this.char.dna, 0);
+    this.gaitRun = gaitParams(this.char.dna, 1);
+    this._stride = {};
+  }
+
+  clipDur(clip) {
+    if (clip.gait) { const g = clip.gait === 'run' ? this.gaitRun : this.gaitWalk; return 1 / g.cadence; }
+    return clip.dur;
+  }
+
+  play(name, { fade = 0.3, speed = 1, from = 0 } = {}) {
+    const clip = CLIPS[name];
+    if (!clip) return;
+    if (this.base && fade > 0) {
+      this.prev = { ...this.base };
+      this.fadeDur = fade;
+      this.fadeT = 0;
+    } else { this.prev = null; this.fadeT = 1; }
+    this.base = { name, clip, t: from, speed };
+    this._yawApplied = 0;
+    if (fade === 0) this.skirt.reset();
+  }
+
+  setOverlay(name, fade = 0.3) {
+    if (!name) { if (this.overlay) this.overlay.target = 0; return; }
+    const clip = CLIPS[name];
+    if (!clip) return;
+    if (this.overlay && this.overlay.name === name) { this.overlay.target = 1; return; }
+    this.overlay = { name, clip, t: 0, w: this.overlay?.w || 0, target: 1, fade };
+  }
+
+  /** Evaluate a layer record for clip state. */
+  _evalLayer(L) {
+    const clip = L.clip;
+    if (clip.gait) {
+      const g = clip.gait === 'run' ? this.gaitRun : this.gaitWalk;
+      const dur = this.clipDur(clip);
+      const phase = ((L.t / dur) % 1 + 1) % 1;
+      const rec = gaitRecord(gaitSpec(phase, g));
+      rec.gait = { phase, g, dur };
+      return rec;
+    }
+    return sampleClip(clip, L.t, this.overlap);
+  }
+
+  /** Forward distance per gait cycle, measured by forward kinematics on this body (feet don't skate). */
+  strideLength(kind) {
+    if (this._stride[kind]) return this._stride[kind];
+    const g = kind === 'run' ? this.gaitRun : this.gaitWalk;
+    const B = this.char.rig.bones;
+    const zAt = (phase) => {
+      const rec = gaitRecord(gaitSpec(phase, g));
+      this._applyJoints(rec.joints, null, 1);
+      B.root.updateMatrixWorld(true);
+      const p = B.foot_L.getWorldPosition(new THREE.Vector3());
+      return this.char.group.worldToLocal(p).z;
+    };
+    const d = Math.max(0.05, zAt(0.02) - zAt(0.5));
+    this._stride[kind] = d * 2;
+    return d * 2;
+  }
+
+  _applyJoints(joints, quats, w) {
+    const B = this.char.rig.bones;
+    for (const [j, v] of Object.entries(joints)) {
+      const b = B[j];
+      if (!b) continue;
+      quatFromDeg(v, b.quaternion);
+    }
+  }
+
+  update(dt) {
+    const ch = this.char, B = ch.rig.bones, M = ch.M, H = M.H;
+    const sdt = dt * this.speed;
+    this.time += sdt;
+    // --- advance layers ---
+    let rootAdvance = 0, rootYaw = 0;
+    if (this.base) {
+      const c = this.base.clip, dur = this.clipDur(c);
+      const before = this.base.t;
+      this.base.t += sdt * this.base.speed;
+      if (!c.loop && this.base.t > dur) this.base.t = dur;
+      if (c.gait) rootAdvance = (this.strideLength(c.gait) / dur) * sdt * this.base.speed;
+      if (c.rootYaw && !c.loop) {
+        const f = (t) => EASE.inOut(Math.min(1, Math.max(0, t / dur)));
+        rootYaw = (f(this.base.t) - f(before)) * c.rootYaw * D2R;
+      }
+    }
+    if (this.prev) this.prev.t += sdt * this.prev.speed;
+    this.fadeT = Math.min(1, this.fadeT + (this.fadeDur > 0 ? sdt / this.fadeDur : 1));
+    if (this.fadeT >= 1) this.prev = null;
+    if (this.overlay) {
+      this.overlay.t += sdt;
+      const k = this.overlay.fade > 0 ? sdt / this.overlay.fade : 1;
+      this.overlay.w += Math.sign(this.overlay.target - this.overlay.w) * Math.min(Math.abs(this.overlay.target - this.overlay.w), k);
+      if (this.overlay.w <= 0 && this.overlay.target === 0) this.overlay = null;
+    }
+
+    // --- evaluate ---
+    const A = this._evalLayer(this.base);
+    const fw = this.prev ? EASE.inOut(this.fadeT) : 1;
+    const P = this.prev ? this._evalLayer(this.prev) : null;
+    const O = this.overlay ? this._evalLayer(this.overlay) : null;
+    const ow = O ? EASE.inOut(this.overlay.w) : 0;
+
+    const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    // hand shapes
+    for (const rec of [A, P, O]) if (rec) for (const sd of ['L', 'R']) handJoints(sd, rec.hands[sd], rec.joints);
+    // every body joint is written every frame (unkeyed joints return to neutral), so nothing
+    // from a previous clip or the whole-body rotation can accumulate
+    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|jaw|eye_|lid|brow_)/.test(n));
+    const joints = new Set([...this._bodyJoints, ...Object.keys(A.joints), ...(P ? Object.keys(P.joints) : []), ...(O ? Object.keys(O.joints) : [])]);
+    const addit = this._additive(A, P, fw);
+    for (const j of joints) {
+      const b = B[j];
+      if (!b) continue;
+      quatFromDeg(A.joints[j] || NEUTRAL[j] || [0, 0, 0], qa);
+      if (P) { quatFromDeg(P.joints[j] || NEUTRAL[j] || [0, 0, 0], qb); qa.copy(qb.slerp(qa, fw)); }
+      if (O && UPPER(j)) {
+        const wj = j.startsWith('spine2') ? ow * 0.5 : ow;
+        quatFromDeg(O.joints[j] || NEUTRAL[j] || [0, 0, 0], qb);
+        qa.slerp(qb, wj);
+      }
+      if (addit[j]) qa.multiply(quatFromDeg(addit[j], qb));
+      if (this.manual && this.manual[j]) quatFromDeg(this.manual[j], qa);
+      b.quaternion.copy(qa);
+    }
+    // whole-body rotation and hips offset
+    const rot = lerp3(P ? P.rot : A.rot, A.rot, fw);
+    const hp = lerp3(P ? P.hp : A.hp, A.hp, fw);
+    B.hips.quaternion.premultiply(quatFromDeg(rot, qb));
+    const rest = ch.rig.restOffsets.hips;
+    B.hips.position.set(rest[0] + hp[0] * H, rest[1] + hp[1] * H, rest[2] + hp[2] * H);
+    const seat = lerp(P ? P.seat : A.seat, A.seat, fw);
+    const lie = lerp(P ? P.lie : A.lie, A.lie, fw);
+
+    // --- limits ---
+    if (!this.extraLimitsOff) this._clampLimits();
+    B.root.updateMatrixWorld(true);
+
+    // --- contacts: pelvis height from feet / seat / lying surface ---
+    this._contacts(A, P, fw, seat, lie, dt);
+
+    // --- interaction IK (hands) ---
+    const ikRec = O && ow > 0.5 ? O : A;
+    for (const sd of ['L', 'R']) {
+      const want = ikRec.ik[sd];
+      const tgt = want && this.env.targets?.[want.name];
+      if (tgt && this.ik) {
+        const hand = B['hand_' + sd];
+        const sock = ch.sockets['hand_' + sd];
+        const sw = sock.pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3()));
+        twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, tgt.clone().sub(sw), -1, want.w * fw);
+      }
+    }
+
+    // --- collision correction ---
+    if (this.correct) this.stats.worst = resolveContacts(ch, 3);
+    else this.stats.worst = 0;
+    // legs may have been nudged: re-plant feet
+    if (this.ik && lie < 0.5 && this.correct) this._footIK(A, P, fw, 1 - lie, true);
+
+    // --- look-at, face ---
+    this._lookAt(dt);
+    const faceW = this._faceWeights(A, P, fw, O, ow);
+    this._face(faceW, dt, (O && O.clip?.talk) || this.base.clip.talk || (O && this.overlay.clip.talk));
+    // props from clips
+    const propRec = O && ow > 0.5 ? this.overlay.clip : this.base.clip;
+    const pr = O && ow > 0.5 ? O.prop : A.prop;
+    this.props = { L: pr?.L ?? null, R: pr?.R ?? null };
+    void propRec;
+
+    // --- secondary motion ---
+    B.root.updateMatrixWorld(true);
+    updateProxies(ch);
+    if (this.secondaryOn) this.skirt.update(Math.min(dt, 1 / 30) || 1 / 60);
+    // energy flicker
+    const e = ch.dna.condition.energy;
+    const flick = e < 0.3 ? (this.rng.next() < 0.06 ? 0.4 : 1) : 1;
+    const pulse = this.base.clip.recharge ? 0.75 + 0.25 * Math.sin(this.time * 3) : 1;
+    ch.setEnergy(e, flick * pulse);
+
+    // --- root motion ---
+    if (this.moveRoot) {
+      ch.group.rotation.y += rootYaw;
+      const fwd = new THREE.Vector3(Math.sin(ch.group.rotation.y), 0, Math.cos(ch.group.rotation.y));
+      ch.group.position.addScaledVector(fwd, rootAdvance);
+    }
+    this.rootAdvance = rootAdvance;
+    this.lastRecord = A;
+    B.root.updateMatrixWorld(true);
+  }
+
+  /** Persona and condition: posture, breathing, tremble, damage. Degrees, applied multiplicatively. */
+  _additive(A, P, fw) {
+    const d = this.char.dna, ps = d.persona, b = d.body, c = d.condition;
+    const out = {};
+    const isGait = !!A.gait;
+    const lying = A.lie > 0.5;
+    if (lying) return out;
+    const tired = 1 - Math.min(1, c.energy * 1.25);
+    const pw = isGait ? 0.35 : 1;
+    const t = this.time;
+    const breath = Math.sin(t * (2 * Math.PI) / (3.6 - ps.vigor + tired));
+    const slouch = (-b.posture * 5 + ps.age * 5 + tired * 6 + ps.anxiety * 3) * pw;
+    out.spine1 = [slouch * 0.4, 0, 0];
+    out.spine2 = [slouch * 0.3, 0, 0];
+    out.chest = [slouch * 0.2 + breath * 1.1, 0, 0];
+    out.neck = [slouch * 0.2 - ps.confidence * 3 * pw, 0, 0];
+    out.head = [(-ps.confidence * 4 + ps.anxiety * 4 + tired * 6) * pw - breath * 0.6, 0, 0];
+    const shrug = (ps.anxiety * 4 - ps.confidence * 2 + tired * 3) * pw + breath * 0.8;
+    out.clav_L = [0, 0, shrug]; out.clav_R = [0, 0, -shrug];
+    // tremble: failing energy, anxiety, age
+    const tr = Math.max(0, 0.45 - c.energy) * 2 * 1.6 + ps.anxiety * 0.25 + ps.age * 0.3;
+    if (tr > 0.05) {
+      const n = (k) => Math.sin(t * 47 + k * 11.3) * 0.6 + Math.sin(t * 31 + k * 5.1) * 0.4;
+      out.hand_L = [n(1) * tr, 0, n(2) * tr * 1.5];
+      out.hand_R = [n(3) * tr, 0, n(4) * tr * 1.5];
+      out.head[1] = n(5) * tr * 0.5;
+      out.foreArm_L = [n(6) * tr * 0.6, 0, 0];
+      out.foreArm_R = [n(7) * tr * 0.6, 0, 0];
+    }
+    // damaged right arm hangs lower and stiffer
+    if (c.armDamage > 0) { out.upperArm_R = [c.armDamage * 8, 0, c.armDamage * 3]; out.clav_R = [0, 0, -shrug - c.armDamage * 6]; }
+    // damaged left knee: weight shifts onto the right leg when standing
+    if (c.legDamage > 0 && !isGait) { out.shin_L = [c.legDamage * 10, 0, 0]; }
+    return out;
+  }
+
+  _clampLimits() {
+    const B = this.char.rig.bones, L = this.char.rig.limits;
+    const e = new THREE.Euler();
+    for (const [name, lim] of Object.entries(L)) {
+      if (NO_LIMIT.has(name) || name.startsWith('sk')) continue;
+      const b = B[name];
+      e.setFromQuaternion(b.quaternion, 'XYZ');
+      const x = Math.min(lim.x[1], Math.max(lim.x[0], e.x));
+      const y = Math.min(lim.y[1], Math.max(lim.y[0], e.y));
+      const z = Math.min(lim.z[1], Math.max(lim.z[0], e.z));
+      if (x !== e.x || y !== e.y || z !== e.z) { e.set(x, y, z, 'XYZ'); b.quaternion.setFromEuler(e); }
+    }
+  }
+
+  /** Sole contact points of a foot in world space. */
+  _sole(side, out = []) {
+    const ch = this.char, M = ch.M, f = ch.rig.bones['foot_' + side];
+    const heel = new THREE.Vector3(0, -M.ankleH, -M.heel * 0.7).applyMatrix4(f.matrixWorld);
+    const ball = new THREE.Vector3(0, -M.ankleH, M.footLen * 0.62).applyMatrix4(f.matrixWorld);
+    const toe = new THREE.Vector3(0, -M.ankleH * 0.22, M.footLen * 0.26).applyMatrix4(ch.rig.bones['toe_' + side].matrixWorld);
+    out.length = 0; out.push(heel, ball, toe);
+    return out;
+  }
+
+  _footState(side) {
+    const pts = this._sole(side);
+    let lowest = Infinity, gy = 0, n = new THREE.Vector3(0, 1, 0);
+    const mid = pts[0].clone().add(pts[1]).multiplyScalar(0.5);
+    const g = this.env.ground(mid.x, mid.z);
+    gy = g.y; n = g.n;
+    for (const p of pts) {
+      const gp = this.env.ground(p.x, p.z);
+      lowest = Math.min(lowest, p.y - gp.y);
+    }
+    return { gap: lowest, gy, n, mid };
+  }
+
+  _contacts(A, P, fw, seat, lie, dt) {
+    const ch = this.char, B = ch.rig.bones;
+    const feetW = Math.max(0, 1 - seat - lie);
+    let shiftFeet = 0, shiftSeat = 0, shiftLie = 0;
+    // feet: lift is relative to the lower foot (what the animation intends), target = ground + lift
+    const fl = this._footState('L'), fr = this._footState('R');
+    const lowFK = Math.min(fl.gap, fr.gap);
+    shiftFeet = -lowFK;
+    if (seat > 0) {
+      updateProxies(ch);
+      const pel = ch.proxies.find((p) => p.name === 'pelvis');
+      const bottom = Math.min(pel.wa.y, pel.wb.y) - pel.r - pel.cloth * 0.5;
+      shiftSeat = (this.env.seatY ?? 0.46) - bottom;
+    }
+    if (lie > 0) {
+      updateProxies(ch);
+      let low = Infinity;
+      for (const p of ch.proxies) low = Math.min(low, Math.min(p.wa.y, p.wb.y) - p.r - p.cloth);
+      shiftLie = (this.env.surfaceY ?? 0) - low;
+    }
+    const target = shiftFeet * feetW + shiftSeat * seat + shiftLie * lie;
+    // gentle temporal smoothing of the feet term only (stairs), none while scrubbing
+    if (dt > 0 && feetW > 0.99) this.shift += (target - this.shift) * Math.min(1, dt * 14);
+    else this.shift = target;
+    B.hips.position.y += this.shift;
+    B.root.updateMatrixWorld(true);
+    if (this.ik && lie < 0.99) this._footIK(A, P, fw, 1 - lie, false);
+  }
+
+  _footIK(A, P, fw, w, settleOnly) {
+    const ch = this.char, B = ch.rig.bones;
+    const sL = this._footState('L'), sR = this._footState('R');
+    const low = Math.min(sL.gap, sR.gap);
+    const yawQ = new THREE.Quaternion();
+    ch.group.getWorldQuaternion(yawQ);
+    for (const [sd, st] of [['L', sL], ['R', sR]]) {
+      // animation's intended lift above the supporting foot
+      const lift = Math.max(0, st.gap - Math.max(0, low));
+      let planted = 1 - sstep(0.008, 0.05, lift);
+      if (A.gait) {
+        const p = sd === 'L' ? A.gait.phase : (A.gait.phase + 0.5) % 1;
+        planted = Math.min(planted, 1 - sstep(0.56, 0.64, p) + sstep(0.94, 0.99, p));
+      }
+      const want = settleOnly ? Math.max(0, st.gap) : lift;
+      const dy = want - st.gap;
+      if (Math.abs(dy) > 1e-4) {
+        const foot = B['foot_' + sd];
+        const tgt = foot.getWorldPosition(new THREE.Vector3());
+        tgt.y += dy;
+        twoBoneIK(B['thigh_' + sd], B['shin_' + sd], foot, tgt, 1, w);
+      }
+      if (!settleOnly) plantFoot(B['foot_' + sd], yawQ, st.n, planted * w * 0.9);
+    }
+  }
+
+  _lookAt(dt) {
+    const ch = this.char, B = ch.rig.bones;
+    const L = this.look;
+    let yaw = 0, pitch = 0;
+    if (L.target && L.weight > 0) {
+      const chestQ = B.neck.parent.getWorldQuaternion(new THREE.Quaternion());
+      const eyes = B.head.getWorldPosition(new THREE.Vector3());
+      eyes.y += ch.M.headH * 0.3;
+      const d = L.target.clone().sub(eyes).applyQuaternion(chestQ.invert());
+      yaw = Math.atan2(d.x, d.z);
+      pitch = -Math.atan2(d.y, Math.hypot(d.x, d.z));
+      yaw = Math.max(-1.25, Math.min(1.25, yaw)) * L.weight;
+      pitch = Math.max(-0.6, Math.min(0.7, pitch)) * L.weight;
+    }
+    const k = dt > 0 ? Math.min(1, dt * 7) : 1;
+    L.yaw += (yaw - L.yaw) * k;
+    L.pitch += (pitch - L.pitch) * k;
+    const q = new THREE.Quaternion();
+    B.neck.quaternion.multiply(quatFromDeg([L.pitch * 0.35 / D2R, L.yaw * 0.4 / D2R, 0], q));
+    B.head.quaternion.multiply(quatFromDeg([L.pitch * 0.55 / D2R, L.yaw * 0.6 / D2R, 0], q));
+    B.neck.updateMatrixWorld(true);
+  }
+
+  _faceWeights(A, P, fw, O, ow) {
+    if (this.faceOverride) return { [this.faceOverride]: 1 };
+    const w = {};
+    const add = (rec, k) => { if (!rec) return; for (const [n, v] of Object.entries(rec.face)) w[n] = (w[n] || 0) + v * k; };
+    add(A, fw * (1 - ow)); add(P, (1 - fw) * (1 - ow)); add(O, ow);
+    return w;
+  }
+
+  _face(weights, dt, talking) {
+    const ch = this.char, B = ch.rig.bones, H = ch.M.H;
+    const target = Object.fromEntries(FACE_KEYS.map((k) => [k, 0]));
+    let tot = 0;
+    for (const [n, w] of Object.entries(weights)) { const e = EXPRESSIONS[n] || EXPRESSIONS.neutral; tot += w; for (const k of FACE_KEYS) target[k] += e[k] * w; }
+    if (tot > 0) for (const k of FACE_KEYS) target[k] /= tot;
+    const k = dt > 0 ? Math.min(1, dt * 9) : 1;
+    for (const key of FACE_KEYS) this.face[key] += (target[key] - this.face[key]) * k;
+    const F = { ...this.face };
+    const e = ch.dna.condition.energy;
+    // blinks
+    const bl = this.blink;
+    bl.t += dt;
+    if (bl.t > bl.next) { bl.t = 0; bl.next = 1.6 + this.rng.next() * 3.5; }
+    const bp = bl.t < 0.16 ? Math.sin((bl.t / 0.16) * Math.PI) : 0;
+    const droop = 0.55 + 0.45 * Math.min(1, e * 1.4);
+    const lidU = F.lidU * droop * (1 - bp);
+    // speech: syllable-rate jaw and lip motion
+    let jaw = F.jaw;
+    if (talking) {
+      const s = this.time * 7.5;
+      const syl = Math.max(0, Math.sin(s) * 0.6 + Math.sin(s * 1.7 + 1) * 0.4);
+      jaw += 0.32 * syl;
+      F.pucker += 0.25 * Math.max(0, Math.sin(s * 0.9 + 2));
+      F.wide += 0.15 * Math.max(0, Math.sin(s * 1.3));
+    }
+    const q = new THREE.Quaternion();
+    for (const [sd, sx] of [['L', 1], ['R', -1]]) {
+      B['lidU_' + sd].quaternion.copy(quatFromDeg([88 - 128 * Math.min(1, lidU * 1.22), 0, 0], q));
+      B['lidD_' + sd].quaternion.copy(quatFromDeg([32 - 58 * F.lidD - 10 * bp, 0, 0], q));
+      const br = B['brow_' + sd];
+      const rest = ch.rig.restOffsets['brow_' + sd];
+      br.position.set(rest[0], rest[1] + F.browRaise * 0.0042 * H, rest[2] + Math.abs(F.browRaise) * 0.0006 * H);
+      br.quaternion.copy(quatFromDeg([0, 0, -sx * F.browTilt * 13], q));
+    }
+    B.jaw.quaternion.copy(quatFromDeg([Math.min(1, jaw) * 22, 0, 0], q));
+    // eyes: follow look target (residual after the head) plus saccades
+    const sc = this.saccade;
+    sc.t += dt;
+    if (sc.t > sc.next) { sc.t = 0; sc.next = 0.4 + this.rng.next() * 2.2; sc.x = (this.rng.next() - 0.5) * 8; sc.y = (this.rng.next() - 0.5) * 5; }
+    let ex = sc.x, ey = sc.y;
+    if (this.look.target && this.look.weight > 0) {
+      const hq = B.head.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const ep = B.eye_L.getWorldPosition(new THREE.Vector3()).add(B.eye_R.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      const d = this.look.target.clone().sub(ep).applyQuaternion(hq);
+      ex = Math.max(-30, Math.min(30, Math.atan2(d.x, d.z) / D2R)) * this.look.weight + sc.x * 0.4;
+      ey = Math.max(-25, Math.min(25, -Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R)) * this.look.weight + sc.y * 0.4;
+    }
+    B.eye_L.quaternion.copy(quatFromDeg([ey, ex, 0], q));
+    B.eye_R.quaternion.copy(quatFromDeg([ey, ex, 0], q));
+    for (const m of ch.faceMeshes) {
+      const inf = m.morphTargetInfluences;
+      inf[ch.morphIndex.smile] = Math.max(0, F.smile);
+      inf[ch.morphIndex.frown] = Math.max(0, F.frown);
+      inf[ch.morphIndex.pucker] = Math.max(0, F.pucker);
+      inf[ch.morphIndex.wide] = Math.max(0, F.wide);
+      inf[ch.morphIndex.sneer] = Math.max(0, F.sneer);
+    }
+    this.faceState = F;
+  }
+
+  /** Jump to a time without blending (scrubbing, validation). */
+  seek(name, t, settle = 0) {
+    if (!this.base || this.base.name !== name) this.play(name, { fade: 0 });
+    this.base.t = t;
+    this.prev = null;
+    this.fadeT = 1;
+    this.update(0);
+    // let secondary motion (skirts) settle at this frame
+    for (let i = 0; i < settle; i++) this.skirt.update(1 / 30);
+  }
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1512">
+<title>The Last Hundred Days — Character Laboratory</title>
+<style>
+:root {
+  --ink: #2a211b; --parch: #efe4cf; --parch2: #e4d6bb; --brass: #b08d57; --brass2: #8a6a3a;
+  --porcelain: #f7f2e8; --rust: #8c3b2a; --sage: #4f7a63; --amber: #c48a2c; --night: #1b1512;
+  --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Alegreya Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --panel: min(380px, 34vw);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font: 15px/1.35 var(--sans); overflow: hidden; }
+#app { display: grid; grid-template-columns: 1fr var(--panel); grid-template-rows: auto 1fr auto; height: 100dvh; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: linear-gradient(#2a211b, #1b1512); color: var(--parch); border-bottom: 1px solid var(--brass2); }
+header h1 { margin: 0; font: 600 20px/1 var(--serif); letter-spacing: .04em; white-space: nowrap; }
+header h1 small { display: block; font: 500 11px/1.4 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--brass); }
+#presets { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+#presets button { background: transparent; color: var(--parch); border: 1px solid #5a4632; border-radius: 999px; padding: 6px 12px; font: 500 13px var(--sans); cursor: pointer; min-height: 34px; }
+#presets button.on { background: var(--brass); color: var(--night); border-color: var(--brass); }
+#stage { position: relative; min-height: 0; }
+#view { width: 100%; height: 100%; display: block; touch-action: none; }
+#who { position: absolute; left: 14px; top: 10px; color: var(--porcelain); font: italic 500 19px var(--serif); text-shadow: 0 1px 3px #000a; pointer-events: none; }
+#hud { position: absolute; left: 14px; bottom: 8px; color: #e9dcc4cc; font: 12px ui-monospace, Menlo, monospace; text-shadow: 0 1px 2px #000; pointer-events: none; right: 14px; }
+#status { position: absolute; left: 14px; top: 38px; right: 14px; color: #f3d9a4; font-size: 13px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#panelToggle { display: none; }
+aside { grid-row: 2 / 4; grid-column: 2; background: var(--parch); border-left: 3px double var(--brass2); display: flex; flex-direction: column; min-height: 0; }
+#tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 6px 0; background: var(--parch2); border-bottom: 1px solid var(--brass); }
+#tabs button { flex: 1 1 auto; border: 0; background: transparent; padding: 8px 6px; font: 600 13px var(--sans); color: #6a5745; border-radius: 6px 6px 0 0; cursor: pointer; min-height: 36px; }
+#tabs button[aria-selected="true"] { background: var(--parch); color: var(--ink); box-shadow: inset 0 2px 0 var(--brass); }
+#panelBody { overflow: auto; padding: 8px 12px 30px; flex: 1; -webkit-overflow-scrolling: touch; }
+.sec { border-bottom: 1px solid #cdb994; padding: 4px 0 8px; }
+.sec summary { font: 600 17px var(--serif); cursor: pointer; padding: 6px 0; color: #4a3a2c; }
+.row { display: grid; grid-template-columns: 9.5em 1fr 3.4em; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
+.row span { color: #5b4a3b; }
+.row.check { grid-template-columns: auto 1fr; }
+.row select, .row input[type=text] { grid-column: 2 / 4; font: 13px var(--sans); padding: 5px; border: 1px solid #c2ab84; border-radius: 6px; background: var(--porcelain); min-height: 32px; }
+.row input[type=color] { grid-column: 2 / 4; width: 100%; height: 30px; border: 1px solid #c2ab84; border-radius: 6px; background: var(--porcelain); padding: 2px; }
+.row output { font: 12px ui-monospace, Menlo, monospace; text-align: right; color: #6a5745; }
+input[type=range] { accent-color: var(--brass2); width: 100%; min-height: 26px; }
+input[type=checkbox] { accent-color: var(--brass2); width: 18px; height: 18px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.two .row { grid-template-columns: 3em 1fr; }
+.two .row select { grid-column: 2; }
+.clips { display: flex; flex-wrap: wrap; gap: 5px; }
+.clip, .btn { border: 1px solid #b89c6c; background: var(--porcelain); color: var(--ink); border-radius: 7px; padding: 6px 10px; font: 500 13px var(--sans); cursor: pointer; min-height: 34px; }
+.clip.on, .clip:active { background: var(--ink); color: var(--parch); border-color: var(--ink); }
+.btn { background: var(--brass); border-color: var(--brass2); color: var(--night); font-weight: 600; }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 4px 9px; font-size: 12px; min-height: 30px; }
+.btn.file { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+.btn.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.hint { font-size: 12.5px; color: #6f5d4b; margin: 6px 0; }
+.garment { border: 1px solid #d3c09c; border-radius: 8px; padding: 2px 8px; margin: 5px 0; background: #f3ead8; }
+.garment.worn { background: var(--porcelain); border-color: var(--brass); }
+textarea { width: 100%; font: 11.5px ui-monospace, Menlo, monospace; background: var(--porcelain); border: 1px solid #c2ab84; border-radius: 6px; padding: 6px; }
+pre.mono { font: 11.5px ui-monospace, Menlo, monospace; background: #f6efe1; padding: 6px; border-radius: 6px; white-space: pre-wrap; margin: 4px 0; }
+.summary { font: 600 15px var(--serif); }
+.scroll { overflow: auto; max-height: 48vh; border: 1px solid #d3c09c; border-radius: 6px; }
+table.val { border-collapse: collapse; width: 100%; font-size: 12px; }
+table.val th, table.val td { padding: 2px 5px; border-bottom: 1px solid #e3d5ba; text-align: left; }
+table.val th { position: sticky; top: 0; background: var(--parch2); }
+table.val td button { all: unset; cursor: pointer; display: block; width: 100%; font: 11.5px ui-monospace, Menlo, monospace; text-align: right; padding: 3px 0; }
+table.val td.pass { background: #dcebd9; } table.val td.warn { background: #f4e1b0; } table.val td.fail { background: #efc0b2; }
+footer { grid-column: 1; display: flex; align-items: center; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: #241c17; color: var(--parch); border-top: 1px solid #3c2f25; }
+footer button { background: #3a2e25; color: var(--parch); border: 1px solid #5a4632; border-radius: 7px; min-width: 40px; min-height: 36px; font-size: 15px; cursor: pointer; }
+footer #clipName { font: italic 600 16px var(--serif); color: var(--brass); min-width: 5.5em; }
+footer #scrub { flex: 1; accent-color: var(--brass); }
+footer #tc { font: 11.5px ui-monospace, Menlo, monospace; color: #cbb999; min-width: 12em; text-align: right; }
+footer select { background: #3a2e25; color: var(--parch); border: 1px solid #5a4632; border-radius: 7px; min-height: 36px; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night); color: var(--parch); font: italic 22px var(--serif); z-index: 9; }
+@media (max-width: 760px) {
+  :root { --panel: 100vw; }
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; }
+  header { flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
+  header h1 { font-size: 16px; }
+  #presets { margin-left: 0; overflow-x: auto; flex-wrap: nowrap; width: 100%; }
+  #presets button { white-space: nowrap; }
+  footer { grid-column: 1; grid-row: 3; flex-wrap: wrap; }
+  footer #tc { min-width: 0; order: 9; width: 100%; text-align: left; }
+  aside { grid-column: 1; grid-row: 4; max-height: 44dvh; border-left: 0; border-top: 3px double var(--brass2); }
+  body.panel-closed aside { max-height: 46px; overflow: hidden; }
+  #panelToggle { display: inline-block; }
+  .row { grid-template-columns: 8em 1fr 3em; }
+  #hud { font-size: 10.5px; }
+}
+</style>
+</head>
+<body>
+<div id="loading">Assembling citizens…</div>
+<div id="app">
+  <header>
+    <h1>The Last Hundred Days<small>Character Laboratory · Phase A</small></h1>
+    <div id="presets" role="group" aria-label="Character presets"></div>
+  </header>
+  <div id="stage">
+    <canvas id="view" aria-label="3D character view. Drag to orbit, pinch or scroll to zoom."></canvas>
+    <div id="who"></div>
+    <div id="status"></div>
+    <div id="hud"></div>
+  </div>
+  <footer>
+    <button id="play" type="button" aria-label="Pause">❚❚</button>
+    <button id="stepB" type="button" aria-label="Previous frame">◂</button>
+    <button id="stepF" type="button" aria-label="Next frame">▸</button>
+    <span id="clipName"></span>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
+    <select id="speed" aria-label="Playback speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    <span id="tc"></span>
+    <button id="panelToggle" type="button" aria-label="Show or hide the panel">☰</button>
+  </footer>
+  <aside>
+    <nav id="tabs" role="tablist"></nav>
+    <div id="panelBody"></div>
+  </aside>
+</div>
+<script>window.addEventListener('error', function (e) { var l = document.getElementById('loading'); if (l) l.textContent = 'Error: ' + e.message; });</script>
+<script src="dist/lab.bundle.js"></script>
+<script>document.getElementById('loading').remove();</script>
+</body>
+</html>

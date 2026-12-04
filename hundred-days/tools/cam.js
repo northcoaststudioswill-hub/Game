@@ -1,0 +1,1 @@
+window.cam = (yawDeg, y, dist, ty) => { const a = __api; a.S.follow = false; a.S.lookAtCamera=false; const r = yawDeg*Math.PI/180; a.controls.target.set(0, ty, 0); a.camera.position.set(Math.sin(r)*dist, y, Math.cos(r)*dist); a.controls.update(); };

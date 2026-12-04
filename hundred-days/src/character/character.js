@@ -1,0 +1,207 @@
+/**
+ * Character assembly: DNA -> skeleton + baked body + face + garments.
+ *
+ * A Character is purely a visual/physical representation. It holds no
+ * simulation state of its own beyond what the renderer needs; the citizen it
+ * represents lives in the simulation and pushes DNA/condition changes here.
+ */
+import * as THREE from 'three';
+import { buildSkeleton, buildProxies } from './rig.js';
+import { PartBuilder, sphere, cyl, xf } from './geom.js';
+import { buildBody } from './body.js';
+import { buildHead, MORPHS } from './face.js';
+import { buildClothing } from './clothing.js';
+import { getMaterials, coreMaterial, setCoreEnergy } from './materials.js';
+import { sanitizeDNA } from './dna.js';
+
+export class Character {
+  constructor(dna) {
+    this.group = new THREE.Group();
+    this.group.name = 'character';
+    this.build(dna);
+  }
+
+  build(dnaIn) {
+    const t0 = performance.now();
+    this.dispose();
+    const dna = (this.dna = sanitizeDNA(dnaIn));
+    const rig = (this.rig = buildSkeleton(dna));
+    const M = (this.M = rig.M);
+    const pb = new PartBuilder(rig, dna.seed, dna.condition.wear);
+    const head = buildHead(pb, rig, dna);
+    rig.restOffsets = Object.fromEntries(rig.list.map((b) => [b.name, b.position.toArray()]));
+    buildBody(pb, dna, M, new Set());
+    const cloth = buildClothing(pb, rig, dna);
+    pb.hide((p) => cloth.hidden.has(p.tag));
+    this.hidden = cloth.hidden;
+
+    const mats = getMaterials(dna.finish.gloss);
+    const meshes = pb.bake(mats);
+    for (const g of cloth.meshes) {
+      const m = new THREE.SkinnedMesh(g.geo, mats[g.mat]);
+      m.name = 'garment:' + g.mat;
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false;
+      meshes.push(m);
+      this.garmentGeos = (this.garmentGeos || []).concat([g.geo]);
+    }
+    meshes.push(...head.meshes);
+
+    // energy core lens (own emissive material so it can dim with the citizen's reserve)
+    this.coreMat = coreMaterial();
+    {
+      const s = pb.coreSocket;
+      const lens = xf(sphere(0.014 * M.H, 14, 10), [s.pos.x, s.pos.y, s.pos.z + cloth.coreOffset + 0.004 * M.H], [0, 0, 0], [1, 1, 0.45]);
+      const ring = xf(cyl(0.019 * M.H, 0.019 * M.H, 0.003 * M.H, 18), [s.pos.x, s.pos.y, s.pos.z + cloth.coreOffset + 0.002 * M.H], [90, 0, 0]);
+      for (const [g, mat] of [[lens, this.coreMat], [ring, mats.metal]]) {
+        g.applyMatrix4(rig.bones.chest.matrixWorld);
+        const n = g.attributes.position.count;
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4).map((_, i) => (i % 4 === 0 ? rig.index.chest : 0)), 4));
+        g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 === 0 ? 1 : 0)), 4));
+        const col = new Float32Array(n * 3).fill(0.85);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const m = new THREE.SkinnedMesh(g, mat);
+        m.frustumCulled = false;
+        m.name = 'core';
+        meshes.push(m);
+      }
+    }
+
+    rig.bones.root.updateMatrixWorld(true);
+    rig.skeleton.calculateInverses();
+    this.group.add(rig.bones.root);
+    const bindM = new THREE.Matrix4();
+    for (const m of meshes) {
+      m.bind(rig.skeleton, bindM);
+      this.group.add(m);
+    }
+    this.meshes = meshes;
+    this.faceMeshes = head.meshes.filter((m) => m.name.startsWith('face:'));
+    this.faceMaterial = head.faceMaterial;
+    this.eyeMaterial = head.eyeMaterial;
+    this.layout = head.layout;
+    this.morphIndex = Object.fromEntries(MORPHS.map((k, i) => [k, i]));
+
+    // collision proxies, inflated by the clothing worn over them
+    this.proxies = buildProxies(M);
+    for (const p of this.proxies) p.cloth = cloth.cloth[p.bone] || 0;
+    this._measureTorsoCloth();
+    this.clothThickness = cloth.cloth;
+    this.skirt = cloth.skirt ? this._skirtColumns(cloth.skirt) : null;
+
+    // sockets for held objects: palm centre, offset toward the grip side
+    this.sockets = {};
+    for (const [sd, sx] of [['L', 1], ['R', -1]]) {
+      this.sockets['hand_' + sd] = { bone: 'hand_' + sd, pos: new THREE.Vector3(-sx * M.handW * 0.42, -M.palm * 0.78, M.handW * 0.08) };
+    }
+    this.setEnergy(dna.condition.energy);
+    this.buildMs = performance.now() - t0;
+    this.stats = this._stats();
+    return this;
+  }
+
+  /**
+   * Torso proxies are idealised capsules, but fitted coats follow the real ribcage and
+   * pelvis, which bulge past them. Measure how far each torso-owned garment vertex sits
+   * outside its nearest torso capsule and use that as the capsule's cloth thickness, so
+   * arm corrections keep limbs out of the cloth the player actually sees.
+   */
+  _measureTorsoCloth() {
+    const torso = this.proxies.filter((p) => p.group === 'torso');
+    const ends = torso.map((p) => [p.a.clone().applyMatrix4(this.rig.bones[p.bone].matrixWorld), p.b.clone().applyMatrix4(this.rig.bones[p.bone].matrixWorld)]);
+    const own = /^(hips|spine1|spine2|chest)$/;
+    const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+    const excess = torso.map(() => []);
+    for (const g of this.garmentGeos || []) {
+      const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      for (let i = 0; i < pos.count; i += 2) {
+        if (!own.test(this.rig.list[si.getX(i)].name) || sw.getX(i) < 0.6) continue;
+        v.fromBufferAttribute(pos, i);
+        let best = Infinity, bi = -1;
+        torso.forEach((p, k) => {
+          const [a, b] = ends[k];
+          d.subVectors(b, a);
+          const t = Math.max(0, Math.min(1, v.clone().sub(a).dot(d) / Math.max(1e-9, d.lengthSq())));
+          c.copy(a).addScaledVector(d, t);
+          const off = v.clone().sub(c);
+          // only the flanks a limb can actually press against: skip cloth well above or below
+          // the capsule (shoulder yoke, hem), which arms never reach from the side
+          if (Math.abs(off.y) > 0.6 * off.length()) return;
+          const e = off.length() - p.r;
+          if (e < best) { best = e; bi = k; }
+        });
+        if (bi >= 0 && best > 0) excess[bi].push(best);
+      }
+    }
+    torso.forEach((p, k) => {
+      const e = excess[k].sort((a, b) => a - b);
+      if (e.length) p.cloth = Math.max(p.cloth, e[Math.floor(e.length * 0.9)]);
+      p.clothMeasured = true;
+    });
+  }
+
+  /** Per-column radii of the innermost skirt-like garment, for leg collision. */
+  _skirtColumns(info) {
+    const M = this.M, H = M.H;
+    const cols = [];
+    const La = 0.13 * H;
+    for (let c = 0; c < 8; c++) cols.push({ r1: Infinity, r2: Infinity, len: 0, a: (c / 8) * Math.PI * 2, rb: 0 });
+    const hipsInv = this.rig.bones.hips.matrixWorld.clone().invert();
+    const waist = new THREE.Vector3(0, 0, 0);
+    const v = new THREE.Vector3();
+    for (const g of this.garmentGeos || []) {
+      const p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      for (let i = 0; i < p.count; i++) {
+        const b = this.rig.list[si.getX(i)].name;
+        const m = /^sk(\d)([ab])$/.exec(b);
+        if (!m || sw.getX(i) < 0.4) continue;
+        const c = +m[1];
+        v.fromBufferAttribute(p, i).applyMatrix4(hipsInv).sub(waist);
+        const depth = -v.y, r = Math.hypot(v.x, v.z);
+        const col = cols[c];
+        col.len = Math.max(col.len, depth);
+        if (Math.abs(depth - La) < 0.04 * H) col.r1 = Math.min(col.r1, r);
+        if (depth > La + 0.04 * H) col.r2 = Math.min(col.r2, r);
+      }
+    }
+    for (const col of cols) {
+      const bone = this.rig.bones[`sk${cols.indexOf(col)}a`];
+      col.rb = Math.hypot(bone.position.x, bone.position.z);
+      if (!isFinite(col.r1)) col.r1 = col.rb + 0.02;
+      if (!isFinite(col.r2)) col.r2 = col.r1;
+      col.Lb = Math.max(0.02, col.len - La);
+    }
+    return { La, cols, clearance: info.clearance };
+  }
+
+  setEnergy(e, flicker = 1) {
+    this.energy = e;
+    setCoreEnergy(this.coreMat, e, flicker);
+    if (this.eyeMaterial) this.eyeMaterial.emissiveIntensity = 0.06 + 0.22 * e * flicker;
+  }
+
+  _stats() {
+    let tris = 0, verts = 0;
+    for (const m of this.meshes) {
+      const g = m.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      verts += g.attributes.position.count;
+    }
+    return { drawCalls: this.meshes.length, triangles: Math.round(tris), vertices: verts, bones: this.rig.list.length, buildMs: this.buildMs };
+  }
+
+  bone(name) { return this.rig.bones[name]; }
+
+  dispose() {
+    if (!this.meshes) return;
+    for (const m of this.meshes) m.geometry.dispose();
+    this.faceMaterial?.map?.dispose();
+    this.faceMaterial?.dispose();
+    this.eyeMaterial?.dispose();
+    this.coreMat?.dispose();
+    this.rig.skeleton.dispose();
+    while (this.group.children.length) this.group.remove(this.group.children[0]);
+    this.meshes = null;
+    this.garmentGeos = null;
+  }
+}

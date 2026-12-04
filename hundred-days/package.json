@@ -1,0 +1,17 @@
+{
+  "name": "last-hundred-days",
+  "version": "1.0.0",
+  "description": "The Last Hundred Days: Character Laboratory (Phase A)",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true
+}
