@@ -1,0 +1,72 @@
+// Rival sessions: the three rivals stand on real ground, talking starts a run (pad only), and
+// every Letter Hunt letter is reachable by a real ride; gap run and combo clinic win and lose.
+return (async()=>{
+const g=game,P=g.player,S=g.sessions,out=[]; const fr=(st)=>T.frame(st); const run=(n,st)=>{for(let i=0;i<n;i++)fr(st);};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const tap=(b,st={})=>{T.set(b,true);fr(st);fr(st);T.set(b,false);fr(st);fr(st);};
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const clearDlg=async()=>{ for(let i=0;i<30 && g.dlg;i++){ tap('A'); await sleep(0); run(4,{}); } };
+// 1. rivals on the ground
+for (const id of ['dot','vex','penny']) {
+  const r=S.rivals[id], gy=g.world.ground(r.p.x, r.p.z, r.p.y+1, {normal:P.normal.clone()}).y;
+  ok(Math.abs(gy-r.p.y)<0.05 && r.p.y>-1, `${id} stands on ground y=${r.p.y.toFixed(2)}`);
+}
+// 2. talk to each with Y, dialogue with A, run starts with the right HUD label
+for (const id of ['dot','vex','penny']) {
+  const r=S.rivals[id]; T.place(r.p.x+1.8, r.p.y+0.3, r.p.z, -Math.PI/2, 'foot'); run(30,{});
+  const pr0=(()=>{g.step(1/60,true); return g.wantsInteract;})(); tap('Y'); run(4,{}); const talked=!!g.dlg; out.push(`  ${id} prompt=${pr0} dlg=${talked} pos=${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} state=${P.state}`); await clearDlg();
+  const lab=document.querySelector('#challenge small').textContent;
+  ok(talked && S.active && S.active.q.id===id && document.querySelector('#challenge').classList.contains('on'), `${id}: talk starts run (label "${lab}")`);
+  if (id==='dot') T.snap('sess_dot_talk');
+  if(!S.active) return out; S.active.t=0.01; run(3,{}); await clearDlg();
+  ok(!S.active && !document.querySelector('#challenge').classList.contains('on'), `${id}: timeout ends run, HUD clears`);
+}
+// 3. letter hunt: ride into each letter for real
+const dot=S.list[0]; S.start(dot); S.active.t=999;
+const L=(ch)=>S.letters.find(l=>l.ch===ch);
+// riding underneath on the ground must not grab the bar / funbox / kinked-bar letters
+for (const [ch,x,z] of [['S',26,12.8],['C',25,0],['P',30,-12.8]]) { T.place(x,0.05,z,Math.PI/2,'board',[8,0,0]); P.state='ground'; run(120,{ly:-1}); ok(!L(ch).got, `letter ${ch} not grabbed by just rolling under it`); }
+const ride=(ch,x,y,z,yaw,sp,popAt,opts={})=>{
+  T.place(x,y,z,yaw,'board',[Math.sin(yaw)*sp,0,Math.cos(yaw)*sp]); P.state='ground'; let path=[];
+  for(let i=0;i<260 && !L(ch).got;i++){
+    const pop=popAt && popAt(P.pos, i);
+    if(pop===true) T.set('A',true); if (P.vel.y<0 || pop===false) T.set('A',false);
+    if(opts.grindAt && opts.grindAt(P.pos)) T.set('B',true);
+    fr({ly:opts.ly??-1, lx:opts.lx||0, rt:opts.push?1:0});
+    if(i%15==0) path.push(P.state[0]+P.pos.x.toFixed(1)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(1));
+  }
+  T.set('A',false); T.set('B',false); run(20,{});
+  ok(L(ch).got, `letter ${ch}: ${L(ch).got?'grabbed':'missed'} (${path.slice(0,10).join(' ')})`);
+};
+ride('S', 26,0.05,11.2, Math.PI/2, 8, p=>p.x>27.3 && p.x<27.6, {grindAt:p=>p.x>27.8});
+ride('C', 25,0.05,0, Math.PI/2, 10, p=>p.x>30.6 && p.x<31.0);
+ride('R', 33,0.05,5, Math.PI/2, 12, null, {push:true});
+ride('A', 14,0.05,-6, Math.PI/2, 8, null, {push:true});
+ride('P', 30,0.3,-11.2, Math.PI/2, 9, p=>p.x>31 && p.x<31.3, {grindAt:p=>p.x>31.5});
+ok(!S.active && S.s.dot.done, `all five letters win the hunt (done=${S.s.dot.done})`);
+T.snap('sess_dot_win'); await clearDlg();
+// rival close-ups
+for (const id of ['dot','vex','penny']) { const r=S.rivals[id]; T.place(r.p.x+3*Math.sin(r.g.rotation.y), r.p.y+0.1, r.p.z+3*Math.cos(r.g.rotation.y), r.g.rotation.y+Math.PI,'foot'); run(20,{});
+  const c=g.camera; c.position.set(r.p.x+3.2*Math.sin(r.g.rotation.y)+1.2, r.p.y+2.2, r.p.z+3.2*Math.cos(r.g.rotation.y)); c.lookAt(r.p.x, r.p.y+1.3, r.p.z); c.updateMatrixWorld(); T.snap('rival_'+id); }
+S.start(dot); S.active.t=50; for(const l of S.letters){l.got=false;l.s.visible=true;} T.place(24,0.05,0,Math.PI/2,'board'); run(30,{}); T.snap('letters_view'); S.active=null; for(const l of S.letters) l.s.visible=false; g.hud.challenge(false);
+// 4. gap run counts distinct gaps only
+const vex=S.list[1]; S.start(vex); const before=g.boltCount;
+g.gaps.award(g.gaps.constructor && {id:'stairs',name:'Terrace Stair Set',pts:300}); g.gaps.award({id:'stairs',name:'Terrace Stair Set',pts:300});
+ok(S.active && S.active.got===1, `repeat gap counts once (${S.active?.got})`);
+g.gaps.award({id:'bridge',name:'Bridge Drop',pts:250}); g.gaps.award({id:'deck',name:'Deck Drop',pts:200});
+ok(!S.active && S.s.vex.done, 'three different gaps win the gap run'); await clearDlg();
+ok(g.playground.inv.spring>=1, `reward piece given (spring x${g.playground.inv.spring})`);
+// 5. combo clinic: small banks don't win, a big one does; a live combo at the buzzer gets to finish
+const pen=S.list[2]; S.start(pen);
+g.combo.reset(); g.combo.add('Kickflip',2000,1); g.combo.bank();
+ok(S.active && S.active.best>0 && S.active.best<6000, `small combo banked, run continues (best ${S.active?.best})`);
+g.combo.add('Big Line',3000,1); g.combo.add('Big Line 2',3000,1); S.active.t=0.01; run(3,{});
+ok(!!S.active, 'live combo at the buzzer keeps the run open');
+g.combo.bank(); run(2,{});
+ok(!S.active && S.s.penny.done, `banking it wins the clinic (best ${S.s.penny.best})`); await clearDlg();
+// 6. goals panel lists the rivals
+g.panel?.('goals'); S.render();
+ok(document.querySelectorAll('#sessList li.done').length===3 && document.querySelector('#sessCount').textContent==='3/3', 'City Goals lists 3/3 rivals');
+ok(g.missions.objective && true, 'objective: '+g.missions.objective().text);
+return out;
+})();

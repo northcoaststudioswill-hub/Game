@@ -82,9 +82,19 @@ export class HUD {
   challenge(on, t, score, goal) {
     this.el.chal.classList.toggle('on', on);
     if (!on) return;
+    this.el.chal.querySelector('small').textContent = 'CANAL SESSION';
     this.el.chalT.textContent = Math.ceil(t);
     this.el.chalS.textContent = `${Math.round(score).toLocaleString()} / ${goal.toLocaleString()}`;
     this.el.chal.classList.toggle('won', score >= goal);
+  }
+  // the same timer box for the rival sessions: free text instead of score/goal
+  challengeText(on, t, text, won, label) {
+    this.el.chal.classList.toggle('on', on);
+    if (!on) return;
+    this.el.chalT.textContent = Math.ceil(t);
+    this.el.chalS.textContent = text;
+    this.el.chal.querySelector('small').textContent = label;
+    this.el.chal.classList.toggle('won', !!won);
   }
   build(on, info) {
     this.el.build.classList.toggle('on', on);

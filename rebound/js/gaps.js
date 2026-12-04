@@ -81,6 +81,7 @@ export class Gaps {
     const g = this.g;
     g.combo.add(q.name, q.pts, 0.5);
     g.hud.gap?.(q.name);
+    g.sessions?.onGap(q.id, q.name);
     if (!this.found[q.id]) {
       this.found[q.id] = true;
       const bolts = Math.round(q.pts / 20);

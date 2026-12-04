@@ -29,6 +29,11 @@ export class Missions {
     }
     if (e.recover.got && s.playgroundHint < 2) return { text: 'Build with your recovered piece at The Playground (south-west)', at: V3(-70, 2, 72) };
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
+    const ss = this.g.sessions;
+    if (ss) {
+      const r = ss.nextRival();
+      if (r) return { text: `Optional: beat ${r.who}'s ${r.name} (${r.area})`, at: ss.rivals[r.id].p.clone().setY(ss.rivals[r.id].p.y + 2) };
+    }
     const c = e.counts();
     if (c.tapes < c.tapesTotal) return { text: `Free roam! Hunt secret tapes (${c.tapes}/${c.tapesTotal}) and bolts`, at: null };
     return { text: 'Scrap City is yours. Chase a bigger combo!', at: null };
@@ -36,6 +41,7 @@ export class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.sessions?.talk(id)) return;
     if (id === 'moe') {
       if (s.moe === 'unseen') {
         g.dialog([
@@ -70,6 +76,7 @@ export class Missions {
       }
     }
     if (id === 'cal') {
+      if (g.sessions?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
