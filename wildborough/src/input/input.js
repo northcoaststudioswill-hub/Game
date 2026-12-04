@@ -66,7 +66,8 @@ export class Input {
       const st = t.stick; let mx = 0, my = 0;
       if (st.id !== null) { const dx = st.x - st.ox, dy = st.y - st.oy, R = 46; const m = Math.hypot(dx, dy); const k = Math.min(1, m / R) / (m || 1); mx = dx * k; my = -dy * k; }
       s.mx = mx; s.my = my; s.lx = t.dx * 0.25; s.ly = t.dy * 0.25; t.dx = 0; t.dy = 0;
-      for (const b of BUTTONS) s.held[b] = !!t.buttons[b];
+      for (const b of BUTTONS) s.held[b] = !!t.buttons[b] || !!(t.latch && t.latch[b]);
+      t.latch = {};
       s.gas = t.buttons.rt ? 1 : 0; s.brake = t.buttons.lt ? 1 : 0;
       s.held.run = Math.hypot(mx, my) > 0.95;
       this.edges(s, prev); s.analog = true;
@@ -105,7 +106,7 @@ export function createTouchUI(input, ui) {
   const stick = wrap.querySelector('.tstick'), knob = wrap.querySelector('.tknob');
   for (const b of wrap.querySelectorAll('[data-b]')) {
     const name = b.dataset.b;
-    b.addEventListener('pointerdown', (e) => { t.buttons[name] = true; e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); b.classList.add('on'); });
+    b.addEventListener('pointerdown', (e) => { t.buttons[name] = true; (t.latch || (t.latch = {}))[name] = true; e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); b.classList.add('on'); });
     const up = () => { t.buttons[name] = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
