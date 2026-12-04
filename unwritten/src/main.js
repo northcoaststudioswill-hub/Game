@@ -352,10 +352,14 @@ class Game {
     A.spring.x = A.spring.v = 0; A.lean = A.pitchLean = 0;
     this.character.group.position.copy(c.pos); this.character.group.rotation.y = 0;
     A.update(0, c, null);
-    this.character.update(0, this.time, this.camera, this.renderer);
     const yaw = o.camYaw ?? 1.57, d = o.camDist ?? 4.2, h = o.camH ?? 1.0;
     this.camera.fov = o.fov ?? 30; this.camera.updateProjectionMatrix();
-    this.camera.position.set(base[0] - Math.sin(yaw) * d, base[1] + h + 0.3, base[2] - Math.cos(yaw) * d); this.camera.lookAt(base[0], base[1] + h, base[2]);
+    this.character.update(0, this.time, this.camera, this.renderer);
+    if (o.look) {   // close-up: orbit a point on the body, [x, y, z] relative to the feet
+      const L = o.look, e = o.camElev ?? 0.15;
+      this.camera.position.set(base[0] + L[0] - Math.sin(yaw) * d, base[1] + L[1] + d * e, base[2] + L[2] - Math.cos(yaw) * d);
+      this.camera.lookAt(base[0] + L[0], base[1] + L[1], base[2] + L[2]);
+    } else { this.camera.position.set(base[0] - Math.sin(yaw) * d, base[1] + h + 0.3, base[2] - Math.cos(yaw) * d); this.camera.lookAt(base[0], base[1] + h, base[2]); }
     if (this.world.update) this.world.update(0, this.time, this.camera, null);
     this.placeSun(c.pos);
     this.render();

@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Loft, chainWeights } from './guideSurface.js';
 import { FINGERS } from './skeletonDef.js';
-import { smoothstep, gauss, clamp01, angleDiff } from '../core/math.js';
+import { smoothstep, gauss, clamp01, angleDiff, lerp } from '../core/math.js';
 
 export const REGION = { TORSO: 0, HEAD: 1, ARM_L: 2, ARM_R: 3, LEG_L: 4, LEG_R: 5 };
 
@@ -104,9 +104,9 @@ export function buildAnatomy(def) {
       [uy(yCrotch - 0.018),  0.010,          0.020 * k,   0.024 * k,   2.0, 0, 0],
       [uy(yCrotch + 0.008),  0.036 * hw,     0.052 * k,   0.058 * k,   2.0, 0, 0],
       [uy(yHip - 0.050),     0.080 * hw,     0.076 * k,   0.066 * k,   2.1, 0, -0.004],
-      [uy(yHip),             0.132 * hw,     0.096 * k,   0.094 * k,   2.2, 0, -0.005],
-      [uy(M.pelvisY),        0.160 * hw,     0.094 * k,   0.107 * k,   2.4, 0, -0.004],
-      [uy(yIliac),           0.156 * hw,     0.090 * k,   0.090 * k,   2.4, 0, 0],
+      [uy(yHip),             0.120 * hw,     0.094 * k,   0.094 * k,   2.1, 0, -0.005],
+      [uy(M.pelvisY),        0.150 * hw,     0.093 * k,   0.106 * k,   2.15, 0, -0.004],   // the thighs, not the pelvis, carry the hip outline
+      [uy(yIliac),           0.150 * hw,     0.090 * k,   0.090 * k,   2.3, 0, 0],
       [uy(yWaist),           0.130 * k,      0.085 * k,   0.076 * k,   2.3, 0, 0.004],
       [uy(yWaist + 0.050),   0.139 * k,      0.091 * k,   0.080 * k,   2.4, 0, 0.005],
       [uy(yRib),             0.151 * k,      0.101 * k,   0.088 * k,   2.5, 0, 0.005],
@@ -156,7 +156,8 @@ export function buildAnatomy(def) {
       return 0.034 * sn * chest * front * (1 - sh)                             // pectoral fibres rise toward the armpit
         - 0.018 * gauss(th / 0.55) * belly + 0.010 * sn * belly * front        // abdomen: a shallow chevron down the midline
         + 0.036 * Math.sin(Math.min(Math.abs(bk), 1.5)) * back * (1 - front)   // latissimus sweeps up and out from the spine
-        - 0.050 * gauss(th / 0.85) * pel + 0.016 * pel * sn
+        - 0.060 * Math.max(0, 1 - Math.sqrt(th * th + 0.012) / 1.05) * pel * smoothstep(yCrotch - 0.01, yHip - 0.03, y) * front   // nested chevrons parallel to the groin
+        - 0.010 * gauss(th / 0.85) * pel + 0.016 * pel * sn
         - 0.012 * pel * gauss(bk / 0.9)
         - 0.024 * sn * sh;                                                     // trapezius falls to the shoulders
     },
@@ -195,12 +196,12 @@ export function buildAnatomy(def) {
     front: FRONT, side: 1, scale: hs,
     sections: [
       // v,        a,      bf,     bb,     n,    os, of
-      [hv(0.000), 0.010, 0.016, 0.010, 2.0, 0, 0.054],
-      [hv(0.030), 0.021, 0.029, 0.024, 2.0, 0, 0.048],
-      [hv(0.085), 0.033, 0.045, 0.038, 1.9, 0, 0.038],
-      [hv(0.150), 0.0445, 0.060, 0.052, 1.9, 0, 0.024],
-      [hv(0.215), 0.0530, 0.071, 0.064, 2.0, 0, 0.015],
-      [hv(0.300), 0.0600, 0.078, 0.078, 2.1, 0, 0.008],
+      [hv(0.000), 0.016, 0.012, 0.010, 2.2, 0, 0.060],
+      [hv(0.030), 0.029, 0.022, 0.034, 2.2, 0, 0.048],
+      [hv(0.085), 0.042, 0.040, 0.054, 2.25, 0, 0.034],
+      [hv(0.150), 0.0505, 0.056, 0.064, 2.2, 0, 0.022],
+      [hv(0.215), 0.0555, 0.068, 0.072, 2.1, 0, 0.014],
+      [hv(0.300), 0.0605, 0.077, 0.080, 2.1, 0, 0.008],
       [hv(0.400), 0.0660, 0.081, 0.091, 2.15, 0, 0.004],
       [hv(0.500), 0.0700, 0.082, 0.099, 2.2, 0, 0.003],
       [hv(0.600), 0.0722, 0.086, 0.103, 2.1, 0, 0.003],
@@ -217,16 +218,16 @@ export function buildAnatomy(def) {
       { u: hv(0.385), th: 0, su: hv(0.04), sth: 0.105, amp: 0.023 },
       { u: hv(0.338), th: 0, su: hv(0.022), sth: 0.15, amp: 0.019 },
       { u: hv(0.505), th: 0.40, su: hv(0.045), sth: 0.19, amp: -0.008, sym: true },   // eye sockets
-      { u: hv(0.585), th: 0.38, su: hv(0.028), sth: 0.30, amp: 0.005, sym: true },    // brow ridge
+      { u: hv(0.585), th: 0.38, su: hv(0.028), sth: 0.30, amp: 0.0065, sym: true },   // brow ridge
       { u: hv(0.410), th: 0.80, su: hv(0.060), sth: 0.30, amp: 0.006, sym: true },    // cheekbones
       { u: hv(0.300), th: 0.62, su: hv(0.060), sth: 0.26, amp: -0.0035, sym: true },  // hollow under the cheekbone
-      { u: hv(0.246), th: 0, su: hv(0.016), sth: 0.22, amp: 0.0045 },                 // upper lip
+      { u: hv(0.246), th: 0, su: hv(0.016), sth: 0.22, amp: 0.0055 },                 // upper lip
       { u: hv(0.222), th: 0, su: hv(0.008), sth: 0.25, amp: -0.003 },                 // mouth line
-      { u: hv(0.198), th: 0, su: hv(0.016), sth: 0.18, amp: 0.0045 },                 // lower lip
+      { u: hv(0.198), th: 0, su: hv(0.016), sth: 0.18, amp: 0.0055 },                 // lower lip
       { u: hv(0.150), th: 0, su: hv(0.020), sth: 0.25, amp: -0.003 },                 // below lip
-      { u: hv(0.070), th: 0, su: hv(0.040), sth: 0.28, amp: 0.006 },                  // chin
-      { u: hv(0.150), th: 1.05, su: hv(0.060), sth: 0.30, amp: 0.004, sym: true },    // jaw angle
-      { u: hv(0.470), th: 1.62, su: hv(0.075), sth: 0.09, amp: 0.011, sym: true },    // ears
+      { u: hv(0.075), th: 0, su: hv(0.040), sth: 0.30, amp: 0.0085 },                 // chin
+      { u: hv(0.130), th: 1.10, su: hv(0.060), sth: 0.30, amp: 0.005, sym: true },    // jaw angle (masseter)
+      { u: hv(0.470), th: 1.60, su: hv(0.070), sth: 0.10, amp: 0.004, sym: true },    // ear root (the ear itself is a contour relief)
       { u: hv(0.620), th: 1.05, su: hv(0.060), sth: 0.25, amp: -0.003, sym: true },   // temples
     ],
   });
@@ -236,10 +237,18 @@ export function buildAnatomy(def) {
     : a < 1.72 ? 0.666 - 0.035 * (a - 1.15) / 0.57
       : 0.631 + (0.250 - 0.631) * smoothstep(1.72, 2.55, a));
   const hairMask = (u, th) => { const v = u / Hh; return smoothstep(-0.012, 0.012, v - hairLine(Math.abs(angleDiff(0, th)))); };
+  // the jaw line, v as a function of |th| (chin -> angle of the jaw -> under the ear)
+  const JAW = [[0, 0.026], [0.22, 0.030], [0.62, 0.055], [1.02, 0.120], [1.32, 0.220], [1.50, 0.360], [1.70, 0.40]];
+  const jawV = (a) => {
+    for (let i = 1; i < JAW.length; i++) if (a <= JAW[i][0]) { const t = (a - JAW[i - 1][0]) / (JAW[i][0] - JAW[i - 1][0]); return lerp(JAW[i - 1][1], JAW[i][1], t); }
+    return JAW[JAW.length - 1][1] + (a - 1.70) * 0.6;
+  };
   const faceMask = (u, th) => {
     const v = u / Hh, a = Math.abs(angleDiff(0, th));
-    const edge = 0.76 + 0.50 * smoothstep(0.06, 0.40, v) - 0.10 * smoothstep(0.52, 0.80, v);   // narrow chin, wide cheekbones
-    let f = smoothstep(edge + 0.16, edge - 0.10, a) * smoothstep(0.0, 0.035, v);
+    const edge = 0.98 + 0.50 * smoothstep(0.04, 0.30, v) - 0.20 * smoothstep(0.50, 0.78, v);   // jaw and cheek run back to the ear
+    let f = smoothstep(edge + 0.14, edge - 0.10, a);
+    f *= smoothstep(-0.004, 0.022, v - jawV(a));                                                  // under the jaw line: open
+    f *= 1 - 0.92 * gauss((v - 0.480) / 0.105) * gauss((a - 1.60) / 0.17);                     // around the ear
     f *= 1 - 0.62 * gauss((v - 0.505) / 0.036) * gauss((a - 0.40) / 0.19);                     // shadowed eye sockets
     f *= 1 - 0.45 * gauss((v - 0.300) / 0.060) * gauss((a - 0.70) / 0.20);                     // cheek hollows
     f *= 1 - 0.50 * gauss((v - 0.222) / 0.012) * gauss(a / 0.26);                              // mouth
@@ -255,7 +264,7 @@ export function buildAnatomy(def) {
     flow: (u) => (0.36 + 0.4 * u) / FLOW,
     plate: faceMask,
     ringMask: (u, th) => 1 - hairMask(u, th),
-    hair: { front: [0.665, 0.081 * hs], knot: [0.535, -0.086 * hs], count: 88, spread: 2.2, duty: 0.78 },
+    hair: { front: [0.665, 0.081 * hs], knot: [0.535, -0.086 * hs], count: 104, spread: 2.75, duty: 0.78 },
     sections: [],
     longs: [],
     features: [
@@ -267,9 +276,12 @@ export function buildAnatomy(def) {
       { pts: [[-0.22, 0.238], [-0.09, 0.262], [0, 0.254], [0.09, 0.262], [0.22, 0.238]], bright: 0.6, width: 0.6 },           // upper lip
       { pts: [[-0.19, 0.212], [-0.08, 0.182], [0.08, 0.182], [0.19, 0.212]], bright: 0.6, width: 0.6 },                       // lower lip
       { pts: [[1.50, 0.36], [1.32, 0.22], [1.02, 0.12], [0.62, 0.055], [0.22, 0.03], [0, 0.026]], sym: true, bright: 0.9, width: 1.0 }, // jaw line
-      { pts: [[1.50, 0.585], [1.43, 0.50], [1.47, 0.40], [1.56, 0.365], [1.68, 0.40], [1.76, 0.50], [1.70, 0.59], [1.58, 0.605], [1.50, 0.585]], sym: true, bright: 0.9, width: 0.8 }, // ear rim
-      { pts: [[1.55, 0.55], [1.52, 0.48], [1.57, 0.42], [1.64, 0.45]], sym: true, bright: 0.6, width: 0.6 },                  // ear fold
     ],
+    // the ear: a stack of nested contours rising from the head into the helix rim and falling into the bowl
+    ear: {
+      outline: [[1.46, 0.585], [1.43, 0.520], [1.445, 0.440], [1.49, 0.385], [1.545, 0.350], [1.60, 0.358], [1.645, 0.400], [1.72, 0.455], [1.785, 0.530], [1.775, 0.600], [1.69, 0.640], [1.56, 0.628]],
+      center: [1.60, 0.500],
+    },
     crest: { count: 30, length: 0.40 },
     eye: { th: 0.40, v: 0.505 },
     headDims: { chinY, Hh },
@@ -290,6 +302,10 @@ export function buildAnatomy(def) {
       { u: La + 0.090, th: 1.05, su: 0.088, sth: 0.74, q: 2.6, amp: 0.0055 * k, taper: -0.45 },         // brachioradialis / extensors
       { u: La + 0.094, th: -1.20, su: 0.090, sth: 0.82, q: 2.6, amp: 0.0050 * k, taper: -0.45 },        // flexors
       { u: Lw - 0.014, th: PI - 0.5, su: 0.010, sth: 0.32, q: 2.2, amp: 0.0030 },                       // ulna head
+      { u: 0.215, th: 1.25, su: 0.060, sth: 0.36, q: 2.4, amp: 0.0030 * k },                            // brachialis
+      { u: 0.095, th: -1.30, su: 0.070, sth: 0.40, q: 2.4, amp: 0.0020 * k, plate: 0.9 },               // coracobrachialis
+      { u: La + 0.100, th: 2.30, su: 0.092, sth: 0.36, q: 2.6, amp: 0.0030 * k, taper: -0.40 },         // extensor carpi ulnaris
+      { u: La + 0.090, th: -2.58, su: 0.096, sth: 0.40, q: 2.6, amp: 0.0035 * k, taper: -0.45 },        // flexor carpi ulnaris
     ];
     const armSections = (r) => [
       // u,          a (lateral),  bf,          bb,          n,   os,     of
@@ -381,27 +397,38 @@ export function buildAnatomy(def) {
     const palm = new Loft({
       nodes: [wrist, wrist.clone().addScaledVector(dArm, 0.094 * hsz)], front: FRONT, side, scale: hsz,
       sections: [
-        [-0.012 * hsz, 0.018, 0.027, 0.026, 2.5, 0, 0],
-        [0.020 * hsz, 0.017, 0.032, 0.030, 2.6, 0, 0.001],
-        [0.050 * hsz, 0.016, 0.040, 0.036, 2.8, 0, 0.002],
-        [0.085 * hsz, 0.013, 0.042, 0.037, 3.0, 0, 0.001],
-        [0.099 * hsz, 0.008, 0.037, 0.032, 3.0, 0, 0],
+        [-0.012 * hsz, 0.0180, 0.027, 0.026, 2.1, 0, 0],
+        [0.012 * hsz, 0.0158, 0.030, 0.029, 2.1, 0.001, 0.001],
+        [0.040 * hsz, 0.0145, 0.038, 0.035, 2.15, 0.002, 0.002],
+        [0.070 * hsz, 0.0135, 0.042, 0.038, 2.15, 0.002, 0.001],
+        [0.088 * hsz, 0.0125, 0.042, 0.036, 2.1, 0.001, 0.001],
+        [0.097 * hsz, 0.0100, 0.036, 0.028, 2.05, 0, 0],
+        [0.103 * hsz, 0.0058, 0.025, 0.018, 2.0, 0, 0],
+        [0.106 * hsz, 0.0015, 0.010, 0.007, 2.0, 0, 0],
       ],
       bumps: [
-        { u: 0.03 * hsz, th: -0.9, su: 0.022, sth: 0.5, amp: 0.006 },    // thenar
-        { u: 0.035 * hsz, th: -2.3, su: 0.025, sth: 0.5, amp: 0.004 },   // hypothenar
-        { u: 0.088 * hsz, th: PI / 2, su: 0.008, sth: 1.2, amp: 0.003 }, // knuckle ridge
+        { u: 0.030 * hsz, th: -0.75, su: 0.026, sth: 0.55, amp: 0.0085 },  // thenar
+        { u: 0.040 * hsz, th: -2.35, su: 0.028, sth: 0.50, amp: 0.0050 },  // hypothenar
+        { u: 0.082 * hsz, th: -PI / 2, su: 0.010, sth: 0.9, amp: 0.0025 },  // pads under the knuckles
+        // knuckles of index, middle, ring, little finger
+        { u: 0.092 * hsz, th: 0.85, su: 0.008, sth: 0.20, amp: 0.0030 },
+        { u: 0.095 * hsz, th: 1.35, su: 0.008, sth: 0.20, amp: 0.0032 },
+        { u: 0.091 * hsz, th: 1.82, su: 0.008, sth: 0.20, amp: 0.0030 },
+        { u: 0.082 * hsz, th: 2.32, su: 0.008, sth: 0.20, amp: 0.0026 },
+        { u: 0.100 * hsz, th: PI, su: 0.012, sth: 0.45, amp: -0.0050 },   // little-finger corner falls back
+        { u: 0.101 * hsz, th: 0, su: 0.010, sth: 0.45, amp: -0.0030 },    // index corner rounds
       ],
     });
     const handFlow = (u) => (0.26 + Lw + u) / FLOW;
     const handRegion = {
       name: 'palm' + S, id: s > 0 ? REGION.ARM_L : REGION.ARM_R, loft: palm, weights: () => [[idx('hand' + S), 1]],
-      u0: 0.006, u1: 0.096 * hsz, shellU0: -0.012 * hsz, shellU1: 0.099 * hsz,
+      u0: 0.006, u1: 0.102 * hsz, shellU0: -0.012 * hsz, shellU1: 0.106 * hsz,
       segs: 28, shellDu: 0.006,
       spacing: () => 0.0048, tilt: () => 0, primaryEvery: 4,
       flow: handFlow,
       plate: (u, th) => smoothstep(0.004, 0.024, u) * 0.95
-        * (1 - 0.75 * gauss((u - 0.088 * hsz) / 0.006) * smoothstep(0.2, 0.9, Math.sin(th))),      // knuckle row stays open
+        * (1 - 0.70 * gauss((u - 0.098 * hsz) / 0.005) * smoothstep(0.2, 0.9, Math.sin(th)))       // between the knuckles stays open
+        * (1 - 0.55 * gauss((u - 0.062 * hsz) / 0.022) * gauss((th + PI / 2) / 0.45)),            // hollow of the palm
       sections: [],
       // extensor tendons fanning over the back of the hand
       longs: [-0.62, -0.2, 0.2, 0.6].map((d) => ({ th: PI / 2 + d * 0.25, drift: d * 0.75, u0: 0.012, u1: 0.084 * hsz, bright: 0.8, width: 0.55 })),
@@ -414,9 +441,21 @@ export function buildAnatomy(def) {
     for (const name of FINGERS) {
       const b1 = B[name + '1' + S], b2 = B[name + '2' + S], b3 = B[name + '3' + S];
       const L1 = b1.len, L2 = b2.len, L3 = b3.len, Lt = L1 + L2 + L3, r = fr[name] * hsz;
+      const thumb = name === 'thumb';
       const loft = new Loft({
         nodes: [b1.pos, b2.pos, b3.pos, b3.tip], front: FRONT, side,
-        sections: [
+        sections: thumb ? [
+          // the first bone is the metacarpal: it lies inside the thenar mound and only frees itself at its end
+          [-0.022, r * 1.45, r * 1.80, r * 1.45, 2.0, 0, 0],
+          [0.0, r * 1.55, r * 1.85, r * 1.50, 2.0, 0, 0],
+          [L1 * 0.45, r * 1.35, r * 1.45, r * 1.25, 2.0, 0, 0],
+          [L1 * 0.85, r * 1.02, r * 1.06, r * 1.00, 2.1, 0, 0],
+          [L1, r * 0.95, r * 0.98, r * 0.96, 2.2, 0, 0],
+          [L1 + L2 * 0.5, r * 0.80, r * 0.85, r * 0.85, 2.2, 0, 0],
+          [L1 + L2, r * 0.86, r * 0.88, r * 0.88, 2.2, 0, 0],
+          [Lt - 0.006, r * 0.70, r * 0.78, r * 0.78, 2.2, 0, 0],
+          [Lt, r * 0.18, r * 0.2, r * 0.2, 2.0, 0, 0],
+        ] : [
           [-0.008, r * 0.80, r * 0.92, r * 0.92, 2.2, 0, 0],
           [0.0, r * 0.94, r, r, 2.2, 0, 0],
           [L1 * 0.5, r * 0.82, r * 0.88, r * 0.88, 2.2, 0, 0],
@@ -430,7 +469,7 @@ export function buildAnatomy(def) {
       const fRegion = {
         name: name + S, id: s > 0 ? REGION.ARM_L : REGION.ARM_R, loft,
         weights: chainWeights([[idx('hand' + S), 0, 0], [b1.index, 0.001, 0.006], [b2.index, L1, 0.006], [b3.index, L1 + L2, 0.005]]),
-        u0: 0.004, u1: Lt - 0.002, shellU0: -0.008, shellU1: Lt,
+        u0: thumb ? -0.012 : 0.004, u1: Lt - 0.002, shellU0: thumb ? -0.022 : -0.008, shellU1: Lt,
         segs: 10, shellDu: 0.006,
         spacing: () => 0.0046, tilt: () => 0, primaryEvery: 3,
         flow: (u) => handFlow(0.09 + u),
@@ -459,6 +498,13 @@ export function buildAnatomy(def) {
       { u: Lt + 0.118, th: PI + 0.52, su: 0.090, sth: 0.44, q: 2.6, amp: 0.0090 * k },                   // gastrocnemius, medial head
       { u: Lt + 0.106, th: PI - 0.52, su: 0.082, sth: 0.44, q: 2.6, amp: 0.0075 * k },                   // gastrocnemius, lateral head
       { u: Lt + 0.270, th: PI, su: 0.050, sth: 0.50, q: 2.4, amp: 0.0025, plate: 0.72 },                 // soleus
+      { u: 0.215, th: 1.86, su: 0.185, sth: 0.27, q: 3.2, amp: 0.0012, plate: 0.92 },                   // iliotibial band
+      { u: 0.215, th: -0.36, su: 0.215, sth: 0.15, q: 3.0, shear: -4.6, amp: 0.0018, plate: 0.92 },     // sartorius, crossing to the inner knee
+      { u: 0.035, th: 0.98, su: 0.060, sth: 0.32, q: 2.6, amp: 0.0030, plate: 0.92 },                   // tensor fasciae latae
+      { u: -0.004, th: -0.78, su: 0.058, sth: 0.44, q: 2.4, amp: 0.0015, plate: 0.92 },                // pectineus / adductor longus: closes the inner groin
+      { u: -0.040, th: 0.55, su: 0.048, sth: 1.15, q: 2.4, plate: 0.92 },                                // top of the thigh under the hip: no hem where thigh meets pelvis
+      { u: Lt + 0.205, th: -0.78, su: 0.165, sth: 0.30, q: 3.0, plate: 0.88 },                           // inner face of the tibia (bone under skin)
+      { u: Lt + 0.150, th: 1.66, su: 0.125, sth: 0.27, q: 2.8, amp: 0.0020 * k, plate: 0.92 },          // fibularis
       { u: Ll - 0.002, th: PI / 2, su: 0.014, sth: 0.40, q: 2.2, amp: 0.0050 },                          // malleoli
       { u: Ll - 0.014, th: -PI / 2, su: 0.014, sth: 0.40, q: 2.2, amp: 0.0055 },
     ];

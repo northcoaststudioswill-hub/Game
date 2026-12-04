@@ -77,7 +77,7 @@ export function buildSkeletonDef(P = DEFAULT_PROPORTIONS) {
       let base, dir, lens;
       if (name === 'thumb') {
         base = wr.pos.clone().addScaledVector(d, 0.026 * hs).addScaledVector(f, 0.024 * hs).addScaledVector(n, -0.006 * hs);
-        dir = d.clone().multiplyScalar(0.62).addScaledVector(f, 0.72).addScaledVector(n, -0.22).normalize();
+        dir = d.clone().multiplyScalar(0.80).addScaledVector(f, 0.52).addScaledVector(n, -0.30).normalize();   // relaxed: close to the palm, turned toward it
         lens = [0.040, 0.030, 0.026];
       } else {
         const [along, across, l, splay] = fingerSpec[name];

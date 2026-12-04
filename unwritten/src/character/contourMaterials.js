@@ -61,9 +61,11 @@ const SKIN_FN = /* glsl */`
 // surface they describe and every fifth one carries on as the visible line.
 const FUSE_FN = /* glsl */`
   uniform float uRingGap;
+  float ringRatio(float pxWorld, float region, float every) {
+    return pxWorld / (uRingGap * (abs(region - 1.0) < 0.5 ? 0.55 : 1.0) * every);
+  }
   float fuseAmount(float pxWorld, float region, float every) {
-    float gap = uRingGap * (abs(region - 1.0) < 0.5 ? 0.55 : 1.0) * every;
-    return smoothstep(0.36, 0.66, pxWorld / gap);
+    return smoothstep(0.36, 0.66, ringRatio(pxWorld, region, every));
   }
 `;
 
@@ -171,7 +173,7 @@ const RIBBON_VERT = /* glsl */`
     float exists = step(1e-6, w);
     // level of detail: in-between lamellae dissolve first, the primary contours much later
     float lamella = aSurf.y * step(uPass, 1.5);
-    float primary = step(0.9, aParams.z) * step(aSurf.z, 1.0);
+    float primary = step(0.9, aParams.z);
     // the reinforced arm's bands are coarse enough to stay drawn at any distance
     float banded = m * step(0.001, abs(aMorph.z - 1.0) + distance(position, aAltPos));
     lamella *= 1.0 - banded;
@@ -267,7 +269,7 @@ const RIBBON_FRAG = /* glsl */`
       // lamellae over muscle and bone are a lit ivory surface; lines drawn on it are engraved
       float wrap = smoothstep(0.08, 0.92, vLight);
       vec3 ivory = mix(uColIvory, uColGold, clamp(vSurf.z, 0.0, 1.0) * 0.55);
-      ivory = mix(ivory, uColAmber * 1.12, clamp(vSurf.z - 1.0, 0.0, 1.0) * 0.8);       // hair runs gold to amber
+      ivory = mix(ivory, mix(uColGold * 1.02, uColAmber * 1.15, 0.30), clamp(vSurf.z - 1.0, 0.0, 1.0) * 0.85);   // hair: pale gold, some strands deeper
       vec3 shade = mix(uColShade, uColAmber * 0.62, clamp(vSurf.z - 0.25, 0.0, 1.0));
       vec3 plate = mix(shade, ivory, 0.26 + 0.74 * wrap) * 1.08 + uSkyColor * 0.04;   // partly self-lit: never falls to grey
       plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, vRim) * 0.9);        // seen edge-on the body deepens to amber: its own outline
@@ -384,20 +386,24 @@ const SHELL_FRAG = /* glsl */`
       col += uColGold * (vWave * 0.7 + uFlash * 0.5);
       alpha = 1.0;
     } else {
-      float closed = clamp(vShell.x + vMorph * 0.4, 0.0, 1.0);
+      float closed = clamp(max(vShell.x, vShell.y) + vMorph * 0.4, 0.0, 1.0);   // hair counts as a closed surface
       // open grooves: clear amber glass over the interior
       vec3 glass = mix(uColDeep * 1.2, uColAmber * 0.8, 0.12 + 0.6 * fres) * (0.50 + 0.30 * light);
       float aGlass = mix(0.20, 0.92, fres);
       // under the lamellae: warm resin, so the hairline gaps between them read as engraved lines
       vec3 resin = mix(uColDeep * 2.0, uColAmber * 0.85, 0.5) * (0.50 + 0.40 * light);
-      resin = mix(resin, uColDeep * 1.6, vShell.y * 0.7);                   // darker under the hair
+      resin = mix(resin, uColDeep * 1.6, vShell.y * 0.45);                  // a little darker under the hair
       resin = mix(resin, uColDeep * 1.7, fres * 0.7);
       col = mix(glass, resin, closed);
       alpha = mix(aGlass, 0.93, closed);
       // at distance the lamellae are finer than a pixel: the surface takes their averaged colour
-      float fuse = fuseAmount(max(vV.z, 0.05) * uPixelScale, vShell.w, 1.0) * (1.0 - vMorph);
+      float pxW = max(vV.z, 0.05) * uPixelScale;
+      float fuse = fuseAmount(pxW, vShell.w, 1.0) * (1.0 - vMorph);
+      // before that, while the gaps are thinner than the antialiased edges of the lamellae, the resin under
+      // them warms toward the plate colour so the figure keeps the same overall tone at every distance
+      float pre = smoothstep(0.10, 0.36, ringRatio(pxW, vShell.w, 1.0)) * (1.0 - vMorph);
       float lit = smoothstep(0.08, 0.92, wrap);
-      vec3 ivory = mix(mix(uColIvory, uColGold, 0.10), mix(uColGold, uColAmber * 1.12, 0.45), vShell.y);
+      vec3 ivory = mix(mix(uColIvory, uColGold, 0.10), mix(uColGold, uColAmber * 1.12, 0.22), vShell.y);
       vec3 shade = mix(uColShade, uColAmber * 0.62, vShell.y);
       vec3 plate = mix(shade, ivory, 0.26 + 0.74 * lit) * 1.08 + uSkyColor * 0.04;
       plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, 1.0 - ndv) * 0.9);
@@ -406,6 +412,7 @@ const SHELL_FRAG = /* glsl */`
       float glow = fuse * (1.0 - closed) * 0.62;
       col = mix(col, seam, glow);
       alpha = mix(alpha, 0.95, glow);
+      col = mix(col, mix(plate * 0.80, uColAmber * 0.9, 0.25), pre * closed * (1.0 - fuse) * 0.70);
       float cover = closed * 0.86 * fuse / (0.14 + 0.86 * fuse);   // keeps the lit fraction constant while the lamellae fade out
       col = mix(col, plate, cover);
       alpha = mix(alpha, 0.97, cover);

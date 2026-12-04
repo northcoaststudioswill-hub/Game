@@ -11,7 +11,8 @@
 // a second, "reinforced" position used by the memory transformation.
 
 import * as THREE from 'three';
-import { clamp, lerp, smoothstep } from '../core/math.js';
+import { clamp, lerp, smoothstep, angleDiff } from '../core/math.js';
+const PI = Math.PI;
 
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3();
 const _T = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3();
@@ -265,6 +266,57 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       }
     }
 
+    // the ear: nested contours lifted off the head. They climb to the helix rim and fall back into the
+    // bowl, like the contour lines of a small relief map; the ear stands free at the back and top.
+    if (R.ear) {
+      const E = R.ear, vs = R.headDims.Hh;
+      const LEVELS = [
+        // shrink, lift (m), brightness, lamella
+        [1.00, 0.0015, 0.70, 0.0],
+        [0.965, 0.0055, 0.80, 0.0],
+        [0.925, 0.0095, 0.92, 0.0],
+        [0.875, 0.0125, 1.05, 1.0],   // helix rim: a closed ivory band
+        [0.800, 0.0120, 0.90, 1.0],
+        [0.700, 0.0095, 0.80, 0.0],   // antihelix falling into the bowl
+        [0.580, 0.0062, 0.72, 0.0],
+        [0.440, 0.0032, 0.62, 0.0],
+        [0.300, 0.0012, 0.55, 0.0],   // concha floor
+      ];
+      for (const mirror of [1, -1]) {
+        const ctrl = E.outline.map(([th, v]) => new THREE.Vector3(th, v, 0));
+        const curve = new THREE.CatmullRomCurve3(ctrl, true, 'centripetal');
+        const ring = curve.getSpacedPoints(44).slice(0, 44);
+        const [cth, cv] = E.center;
+        LEVELS.forEach(([k, lift, br, lam], li) => {
+          const gap = k > 0.82 ? 0 : 0.55 + (0.82 - k) * 1.6;   // half-width of the opening, radians
+          let start = 0;
+          if (gap) { // rotate the ring so the opening sits at its ends
+            const ang = (c) => Math.atan2((c.y - cv) * 0.55, c.x - cth);
+            const gapDir = Math.atan2(-0.35, -1);
+            start = ring.findIndex((c) => Math.abs(angleDiff(ang(c), gapDir)) > gap && Math.abs(angleDiff(ang(ring[(ring.indexOf(c) + 43) % 44]), gapDir)) <= gap);
+            if (start < 0) start = 0;
+          }
+          const seq = gap ? ring.slice(start).concat(ring.slice(0, start)).filter((c) => Math.abs(angleDiff(Math.atan2((c.y - cv) * 0.55, c.x - cth), Math.atan2(-0.35, -1))) > gap) : ring;
+          const pts = seq.map((c) => {
+            const th = cth + (c.x - cth) * k, v = cv + (c.y - cv) * k;
+            // attached along the front edge, free behind and above; the lobe stays low
+            const back = smoothstep(-0.14, 0.14, c.x - cth), top = smoothstep(0.36, 0.52, c.y);
+            const h = lift * (0.40 + 0.60 * back) * (0.55 + 0.45 * top);
+            const pt = samplePoint(R, v * vs, th * mirror, h);
+            pt.pl = lam;
+            pt.wm = lam ? 0.0032 : 1;
+            return pt;
+          });
+          contour.addLine(pts, lam
+            ? { closed: true, region: R.id, aligned: true, width: 1, bright: br, tone: 0.1 }
+            : { closed: !gap, region: R.id, width: W_PRIMARY * (li === 0 ? 0.9 : 0.75), bright: br });
+        });
+        // tragus: a small fold in front of the opening
+        const tr = [[1.455, 0.420], [1.475, 0.448], [1.478, 0.478], [1.462, 0.500]].map(([th, v]) => samplePoint(R, v * vs, th * mirror, 0.0045));
+        contour.addLine(tr, { region: R.id, width: W_PRIMARY * 0.8, bright: 0.85 });
+      }
+    }
+
     // hair: strands swept back from the hairline over the skull and gathered into a knot at the occiput.
     // Each strand is the cut of the head by a half-plane hinged on the brow-to-knot axis, so the strands
     // fan apart over the crown and converge again, narrowing as they go.
@@ -288,19 +340,22 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         loft.point(uu, th, q);
         return Math.hypot(p.x - c.x, p.z - c.z) < Math.hypot(q.x - c.x, q.z - c.z);
       };
-      const count = H.count, dphi = (H.spread * 2) / (count - 1), NS = 46;
+      // Along the axis the cuts are perpendicular rays; near the knot they pivot about a point inside the
+      // skull so the strands also cover the back of the head and converge on the knot from every side.
+      const count = H.count, dphi = (H.spread * 2) / (count - 1), NA = 38, NP = 16, NS = NA + NP, PSI = 1.30;
+      const O = K.clone().addScaledVector(ax, -0.028), lenO = len - 0.028, ray = new THREE.Vector3();
       const strands = [];
       for (let k = 0; k < count; k++) {
         const phi = -H.spread + k * dphi;
         d.copy(e1).multiplyScalar(Math.cos(phi)).addScaledVector(e2, Math.sin(phi));
         const hits = new Array(NS + 1).fill(null);
         for (let i = 0; i <= NS; i++) {
-          const sN = i / NS, sA = 1 - (1 - sN) * (1 - sN) * 0.985;          // samples crowd toward the knot
-          P.copy(F).addScaledVector(ax, len * sA);
+          if (i <= NA) { const sN = i / NA; P.copy(F).addScaledVector(ax, lenO * (1 - (1 - sN) * (1 - sN) * 0.985)); ray.copy(d); }
+          else { const psi = PSI * (i - NA) / NP; P.copy(O); ray.copy(d).multiplyScalar(Math.cos(psi)).addScaledVector(ax, Math.sin(psi)); }
           if (!inside(P)) continue;
           let lo = 0, hi = 0.24;
-          for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; q.copy(P).addScaledVector(d, mid); if (inside(q.clone())) lo = mid; else hi = mid; }
-          const [uu, th] = param(P.clone().addScaledVector(d, lo));
+          for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; q.copy(P).addScaledVector(ray, mid); if (inside(q.clone())) lo = mid; else hi = mid; }
+          const [uu, th] = param(P.clone().addScaledVector(ray, lo));
           if (lo > 0.004 && (R.ringMask ? 1 - R.ringMask(uu, th) : 1) > 0.5) hits[i] = samplePoint(R, uu, th, 0.0016);
         }
         strands.push(hits);
@@ -325,12 +380,12 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
           pt.wm = Math.max(gap * H.duty, 0.0007) * (0.35 + 0.65 * smoothstep(0, 3, i - best[0]));
           pts.push(pt);
         }
-        contour.addLine(pts, { region: R.id, aligned: true, width: 1, bright: 0.8, tone: 1.25 + 0.5 * ((k * 0.618) % 1) });
+        contour.addLine(pts, { region: R.id, aligned: true, width: 1, bright: k % 5 === 0 ? 0.95 : 0.8, tone: 1.25 + 0.5 * ((k * 0.618) % 1) });   // every fifth strand stays drawn at distance
       });
       // the clasp that gathers them
       const kn = loft.normal(H.knot[0] * Hh, Math.PI, new THREE.Vector3()), kp = loft.point(H.knot[0] * Hh, Math.PI, new THREE.Vector3());
       const kx = new THREE.Vector3(1, 0, 0), ky = new THREE.Vector3().crossVectors(kn, kx).normalize(), w = R.weights(0), flow = R.flow(H.knot[0] * Hh);
-      for (const [rad, off, br] of [[0.0165, 0.004, 0.8], [0.0125, 0.010, 1.1], [0.0080, 0.015, 1.2]]) {
+      for (const [rad, off, br] of [[0.0108, 0.000, 0.85], [0.0102, 0.004, 1.0], [0.0098, 0.008, 1.1], [0.0094, 0.012, 1.0], [0.0088, 0.016, 0.85]]) {
         const pts = [];
         for (let j = 0; j < 22; j++) {
           const a = (j / 22) * Math.PI * 2;
@@ -441,10 +496,27 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
   const headR = regionByName.head, headW = [[idx('head'), 1]];
   const brain = new THREE.Vector3(0, headR.headDims.chinY + 0.63 * headR.headDims.Hh, -0.006);
   const hf = (0.36 + 0.4 * 0.63 * headR.headDims.Hh) / FL;
-  ringAt(brain, 0.036, new THREE.Vector3(0, 1, 0.25), headW, hf, 0.9);
-  ringAt(brain, 0.027, new THREE.Vector3(1, 0.3, 0), headW, hf, 0.9);
-  ringAt(brain, 0.018, new THREE.Vector3(0.2, 0.3, 1), headW, hf, 0.9);
-  ringAt(brain, 0.046, new THREE.Vector3(0.6, 1, -0.3), headW, hf, 0.5);
+  // the spinal cord rises into the skull and opens into a crown of pathways; two optic paths reach the eyes
+  {
+    const Hh = headR.headDims.Hh, y0 = headR.headDims.chinY, L = headR.loft;
+    const stem = new THREE.Vector3(0, y0 + 0.36 * Hh, -0.028);
+    const pt = (p) => ({ p, n: null, w: headW, flow: hf });
+    const bez = (a, c, b, n = 14) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, m = 1 - t; out.push(pt(new THREE.Vector3().addScaledVector(a, m * m).addScaledVector(c, 2 * m * t).addScaledVector(b, t * t))); } return out; };
+    const inner = (v, th, depth) => L.point(v * Hh, th, new THREE.Vector3()).addScaledVector(L.normal(v * Hh, th, new THREE.Vector3()), -depth);
+    filament([pt(brain.clone().setY(y0 + 0.30 * Hh).setZ(-0.034)), pt(stem.clone())], 1.3, 1.0);
+    const crown = [[0, 0.93], [0.55, 0.88], [-0.55, 0.88], [1.15, 0.80], [-1.15, 0.80], [1.75, 0.74], [-1.75, 0.74], [2.4, 0.76], [-2.4, 0.76], [PI, 0.80], [0.3, 0.72], [-0.3, 0.72]];
+    crown.forEach(([th, v], i) => {
+      const end = inner(v, th, 0.016 + 0.006 * (i % 3));
+      const ctrl = stem.clone().lerp(end, 0.35).add(new THREE.Vector3(0, 0.05, 0));
+      filament(bez(stem, ctrl, end), 0.55, 0.55 + 0.1 * (i % 2));
+    });
+    const chiasm = new THREE.Vector3(0, y0 + 0.47 * Hh, 0.012);
+    filament(bez(stem, stem.clone().lerp(chiasm, 0.5).add(new THREE.Vector3(0, 0.012, 0)), chiasm, 8), 0.9, 0.9);
+    for (const sgn of [1, -1]) {
+      const eyeBack = inner(0.505, 0.40 * sgn, 0.014);
+      filament(bez(chiasm, chiasm.clone().lerp(eyeBack, 0.5).add(new THREE.Vector3(0, 0.004, -0.006)), eyeBack, 10), 0.9, 1.0);
+    }
+  }
 
   for (const S of ['L', 'R']) {
     // arms: heart -> shoulder -> wrist -> each fingertip
