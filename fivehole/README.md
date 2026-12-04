@@ -8,6 +8,42 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.18.0 — real skating: momentum, hockey stops, cut-up ice, and a puck that lives on the blade
+
+**Skating has weight now.**
+- You push along your blades and the edges grip sideways. Your speed carries: turns are arcs, not snaps.
+- The faster you go, the wider the tightest turn you can hold. Leaning into a turn scrubs a little speed off.
+- Let go of the stick and you glide a long way, like real ice.
+- From a standstill you can still go any direction straight away.
+
+**Hockey stops.**
+- At speed, pull the stick the opposite way: blades turn across, snow fans out ahead of you, and you stop in about a
+  quarter of a second, then push off the way you asked.
+- The CPU does the same thing, so you'll see everybody stopping and starting instead of turning on a coin.
+
+**Backwards defence.** A CPU defender backing up on a puck carrier turns to face them and skates it backwards.
+
+**The ice gets cut up.**
+- Every skate leaves a mark. A stride is a V of pushes out to the side; a glide is two straight lines.
+- A hard carve digs the outside edge deeper and kicks up a little snow.
+- A hockey stop scrapes a wide white band.
+- The sheet starts clean every game and fills up as you play; old marks fade out after about a minute.
+
+**The puck on the stick.**
+- Carrying, the puck rocks heel to toe on the blade in time with your stride, and the blade goes with it.
+- The puck is on a spring to the blade, not glued:
+  - it swings out wide on a hard turn;
+  - it gets dragged on a stop, then comes back;
+  - a pass coming in is cushioned onto the blade instead of snapping there.
+
+**Stick School** squares you up to the screen and settles your glide for the stick lessons, so left on the stick
+is still left on the blade now that the ice carries you.
+
+**Passes and shots.**
+- The puck now leaves from where it actually is on the blade, instead of popping out a stick-length ahead.
+- Every release kicks up ice chips. A hard shot (slapper, one-timer) gets a crack of light off the blade and a
+  streak behind it.
+
 ## v0.17.0 — NEXT-GEN: real shadows and a proper picture
 
 A new renderer pass on top of Rootdeep 64. It's on by default: OPTIONS > GRAPHICS > **NEXT-GEN**.
@@ -642,3 +678,18 @@ v0.17 rig checks:
 
 Not checked: frame rate on a real iPhone (the rig's software GPU can't tell us that), and whether the shadows and bloom
 look as good on a real phone screen as in the rig. If it stutters, GRAPHICS > SHARP is the old picture.
+
+v0.18 rig checks:
+- A skating probe with real stick input:
+  - full speed (69) in about a second;
+  - a hard reverse triggers a hockey stop: about 0.25 s from full speed, 16 units of ice, then a push-off the
+    other way;
+  - a 90° turn at speed carves in about a third of a second;
+  - letting go glides (69 to 40 over a second);
+  - the puck stays on the blade through all of it.
+- A 15-second CPU game: 27 hockey stops, about 1,700 cut segments, checked from overhead and up close.
+- A close-up of a hockey stop (pose, snow fan, scrape) and of a slap shot release.
+- The full regression set.
+
+Not checked: how the momentum feels under a real thumb, which is the part that matters. If turns feel too wide or stops
+too twitchy, tell me which and I'll tune the numbers.

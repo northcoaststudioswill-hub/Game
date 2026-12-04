@@ -39,12 +39,16 @@ function schoolAI(p,I){const G=GM,pk=G.puck,y=G.P[G.you],dr=G.dr;I.turbo=false;I
  const L=dr.L&&dr.L[dr.li];if(L&&L.k==='check'&&pk.own===p){const a=G.t*.6;I.mx=Math.cos(a)*.25;I.mz=Math.sin(a)*.25}}
 function schoolNext(){const G=GM,dr=G.dr;fxs('pass');dr.li++;dr.cnt=0;dr.lt=0;dr.ph=0;dr.lsh=0;dr.h0=G.P[G.you]?G.P[G.you].stats.h|0:0;mervSay('ok');life('lessons');
  if(dr.li>=dr.L.length){dr.done=true;dr.score=dr.L.length;dr.medal=3;G.phase='over';G.pt=0;G.over={win:0};fxs('horn');call('GRADUATED','STICK SCHOOL','#ffd94d',1);mervSay('bye');for(const p of G.P){if(!p.goalie){p.st='celeb';p.t=0}}return}
+ /* a stick lesson starts square to the screen and stopped, so left on the stick is left on the blade (the ice glides now) */
+ {const L=dr.L[dr.li],y=G.P[G.you];if(y&&L&&L.k!=='skate'&&L.k!=='turbo'){const f=camFwd();y.yaw=Math.atan2(f[0],f[1]);y.vx*=.15;y.vz*=.15;y.hst=0;if(Math.abs(y.x)>RX-30)y.x=sgn(y.x)*(RX-30);if(Math.abs(y.z)>RZ-24)y.z=sgn(y.z)*(RZ-24)}}
  const L=dr.L[dr.li];call(L.n,'LESSON '+(dr.li+1)+' OF '+dr.L.length,'#7de3ff',1);
  const y=G.P[G.you];if(L.k==='check'){const d=dummyOf(G);if(d){d.x=y.x+46;d.z=clamp(y.z+10,-50,50);drillGive(d)}}
  else if(L.k!=='skate'&&L.k!=='turbo'&&GM.puck.own!==y)drillGive(y);
  if(L.k==='score'||/SNAP|SLAP|WRIST|shot/.test(L.k)){if(y.x<10){y.x=40;y.z=0;y.vx=y.vz=0}}}
 function schoolStep(dt){const G=GM,dr=G.dr,pk=G.puck,y=G.P[G.you];if(!y||dr.done)return;const L=dr.L[dr.li];dr.lt+=dt;dr.t+=dt;
  const has=pk.own===y,sp=hyp(y.vx,y.vz);
+ /* stick lessons are stood still and square to the screen: off the left stick, Merv settles you there */
+ if(L.k!=='skate'&&L.k!=='turbo'&&L.k!=='check'&&L.k!=='score'&&y.in&&hyp(y.in.mx,y.in.mz)<.2&&y.st==='skate'){const f=camFwd(),dt=DT;y.yaw+=clamp(wrapA(Math.atan2(f[0],f[1])-y.yaw),-5*dt,5*dt);y.vx*=1-3*dt;y.vz*=1-3*dt}
  if(L.k==='skate'){const r=RINGS[dr.cnt%RINGS.length];if(hyp(y.x-r[0],y.z-r[1])<10){dr.cnt++;fxs('pass');call('RING '+dr.cnt+' OF '+L.need,'','#58d078')}}
  else if(L.k==='turbo'){if(IN.cur.dash&&hyp(IN.mx,IN.my)>.4&&sp>30)dr.ph+=dt;if(dr.ph>=1.1){dr.cnt=1;dr.ph=0}}
  else if(L.k==='hands'){const s=y.sh||0;if(has&&Math.abs(s)>.55&&sgn(s)!==dr.lsh){if(dr.lsh)dr.cnt++;dr.lsh=sgn(s)}}

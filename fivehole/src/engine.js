@@ -83,7 +83,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uT,uSM;uniform vec3 uFogC,uL,uAmb,uLc,uAdd,uEye,uMixC;uniform float uA,uLit,uGold,uSpec,uShin,uRim,uIce,uMix,uSP,uShOn,uSMN,uMk;uniform vec3 uLamp[4];
+uniform sampler2D uT,uSM;uniform vec3 uFogC,uL,uAmb,uLc,uAdd,uEye,uMixC;uniform float uA,uLit,uGold,uSpec,uShin,uRim,uIce,uMix,uSP,uShOn,uSMN,uMk,uDk,uDb,uNow;uniform vec3 uLamp[4];
 varying vec3 vC,vN,vW;varying vec2 vU;varying float vF;varying vec4 vS;
 /* NEXT-GEN shadows: depth packed into RGBA (WebGL1 has no depth textures everywhere), read back with a 2x2 bilinear compare */
 vec4 pk(float d){vec4 e=fract(d*vec4(1.,255.,65025.,16581375.));return e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}
@@ -104,6 +104,8 @@ void main(){if(uSP>.5){gl_FragColor=pk(gl_FragCoord.z);return;}
   em+=smoothstep(.3,1.,sp*1.4)+uGold*.25;
   float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(.36,.22,.04),vec3(1.,.88,.5),clamp(l*1.35,0.,1.))+vec3(.5,.4,.15)*sp*4.,uGold);
   c=min(c,vec3(.8))+.2*(1.-exp(-max(c-.8,0.)/.2));}
+ /* decals (skate cuts): u = birth time, strength; they fade toward uDb (1 multiplies to nothing, 0 adds nothing) */
+ if(uDk>0.){c=mix(vec3(uDb),vC,clamp(1.-(uNow-vU.x)/uDk,0.,1.)*vU.y);}
  c=c*t.rgb+uAdd;float a=uA*t.a;
  if(uMix>0.)a*=uMix*clamp(1.+vW.y*.03,0.,1.);
  /* uMk: the opaque pass writes how much each pixel glows into alpha, for the bloom (the screen itself has no alpha) */
@@ -114,7 +116,7 @@ function glInit(){if(!gl)return;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
  ['aP','aN','aC','aU'].forEach((n,i)=>gl.bindAttribLocation(prog,i,n));gl.linkProgram(prog);gl.useProgram(prog);
- for(const n of['uVP','uM','uL','uAmb','uLc','uAdd','uTint','uFog','uLit','uT','uFogC','uA','uGold','uEye','uSpec','uShin','uRim','uIce','uMix','uMixC','uLamp','uLVP','uSM','uSP','uShOn','uSMN','uMk'])U[n]=gl.getUniformLocation(prog,n);
+ for(const n of['uVP','uM','uL','uAmb','uLc','uAdd','uTint','uFog','uLit','uT','uFogC','uA','uGold','uEye','uSpec','uShin','uRim','uIce','uMix','uMixC','uLamp','uLVP','uSM','uSP','uShOn','uSMN','uMk','uDk','uDb','uNow'])U[n]=gl.getUniformLocation(prog,n);
  for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);
  texWhite=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texWhite);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.uniform1i(U.uT,0);gl.uniform1i(U.uSM,1);
@@ -321,3 +323,24 @@ function shadowPass(cast){NG.shOn=false;if(!NG.ok||!NG.hp||S.set.gfx!==0||NG.lvl
  gl.uniformMatrix4fv(U.uLVP,false,NG.lvp);gl.uniform1f(U.uSMN,N);gl.uniform1f(U.uShOn,1);NG.shOn=true}
 /* a slow phone at the resolution floor gives up the expensive parts: shadows first, then post */
 function fxSlow(){if(NG.lvl<=0||S.set.gfx!==0)return false;NG.lvl--;console.warn('next-gen level',NG.lvl);return true}
+
+/* ---------- decals: skate cuts and stop scrapes, laid on the ice in a ring buffer ----------
+   Each segment is one quad written once (only new ones are uploaded). Cuts multiply the ice darker, snow adds to it. */
+function decalNew(n,life){return{n,life,a:new Float32Array(n*66),buf:null,i:0,cnt:0,lo:1e9,hi:-1}}
+function decalReset(D){D.i=0;D.cnt=0;D.lo=1e9;D.hi=-1}
+function decalAdd(D,x0,z0,x1,z1,w0,w1,col,str){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<.05)return;
+ const ux=-dz/l*.5,uz=dx/l*.5,A=D.a,o=D.i*66,t=typeof time==='number'?time:0;
+ const P=[x0+ux*w0,z0+uz*w0,x1+ux*w1,z1+uz*w1,x1-ux*w1,z1-uz*w1,x0+ux*w0,z0+uz*w0,x1-ux*w1,z1-uz*w1,x0-ux*w0,z0-uz*w0];
+ for(let k=0;k<6;k++){const q=o+k*11;A[q]=P[k*2];A[q+1]=.32;A[q+2]=P[k*2+1];A[q+3]=0;A[q+4]=1;A[q+5]=0;A[q+6]=col[0];A[q+7]=col[1];A[q+8]=col[2];A[q+9]=t;A[q+10]=str}
+ if(D.i<D.lo)D.lo=D.i;if(D.i>D.hi)D.hi=D.i;D.i=(D.i+1)%D.n;if(D.cnt<D.n)D.cnt++}
+function decalDraw(D,add){if(!D.cnt||RN.mir)return;
+ if(!D.buf){D.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,D.buf);gl.bufferData(gl.ARRAY_BUFFER,D.a,gl.DYNAMIC_DRAW);D.lo=1e9;D.hi=-1}
+ else{gl.bindBuffer(gl.ARRAY_BUFFER,D.buf);if(D.hi>=D.lo){gl.bufferSubData(gl.ARRAY_BUFFER,D.lo*264,D.a.subarray(D.lo*66,(D.hi+1)*66));D.lo=1e9;D.hi=-1}}
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=null;
+ mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uGold,0);gl.uniform1f(U.uA,1);gl.uniform1f(U.uIce,0);gl.uniform1f(U.uMk,0);
+ if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
+ gl.uniform1f(U.uDk,D.life);gl.uniform1f(U.uDb,add?0:1);gl.uniform1f(U.uNow,typeof time==='number'?time:0);
+ gl.enable(gl.BLEND);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+ if(add){gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.uniform3f(U.uFogC,0,0,0)}else{gl.blendFuncSeparate(gl.DST_COLOR,gl.ZERO,gl.ZERO,gl.ONE);gl.uniform3f(U.uFogC,1,1,1)}
+ gl.drawArrays(gl.TRIANGLES,0,D.cnt*6);
+ gl.uniform1f(U.uDk,0);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.uniform3fv(U.uFogC,RN.fogC);gl.uniform1f(U.uMk,1)}

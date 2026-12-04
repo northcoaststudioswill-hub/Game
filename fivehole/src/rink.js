@@ -260,7 +260,7 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  /* turn rate and braking, for crossovers and hockey stops */
  if(dt>0){const py=Sx.yaw===undefined?f.yaw:Sx.yaw,yr=wrapA(f.yaw-py)/dt;Sx.yr=lerp(Sx.yr||0,Math.abs(yr)>20?0:yr,clamp(dt*8,0,1));
   const sp=f.spd!==undefined?f.spd:Sx.sp,ac=(sp-(Sx.lsp===undefined?sp:Sx.lsp))/dt;Sx.lsp=sp;Sx.ac=lerp(Sx.ac||0,ac,clamp(dt*10,0,1));
-  if(Sx.ac<-95&&sp>14&&!f.goalie&&(f.st==='skate'||!f.st)){if(!(Sx.stopT>0))Sx.stopS=Math.random()<.5?-1:1;Sx.stopT=.34}else if(Sx.stopT>0)Sx.stopT-=dt}
+  if(f.hs){Sx.stopS=f.hs;Sx.stopT=.34}else if(Sx.ac<-95&&sp>14&&!f.goalie&&(f.st==='skate'||!f.st)){if(!(Sx.stopT>0))Sx.stopS=Math.random()<.5?-1:1;Sx.stopT=.34}else if(Sx.stopT>0)Sx.stopT-=dt}
  Sx.yaw=f.yaw;if(f.spd!==undefined)Sx.sp=f.spd;
  if(dt>0&&!f.goalie){Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
  const fast=f.goalie||f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
@@ -370,6 +370,7 @@ function drawRink(o){o=o||{};const V=VEN;
  drawSky();
  /* the sheet and its paint first (marked for reflections), then whatever stands on it mirrored in it, then the building */
  iceAndReflections(()=>sheet(o),o.refl,S.set.refl===0?0:V.refl===undefined?.2:V.refl);
+ if(o.cuts)drawCuts();
  draw(V.mesh);
  draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
  rinkRest(o)}

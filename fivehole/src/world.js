@@ -151,3 +151,8 @@ const GRADE={
  lot:Object.assign({},NGG,{sat:1.06,con:.2,sh:[.96,.95,1.04],hi:[1.04,1,.94],bk:[.4,.55,.12],stc:[1,.7,.45],th:.45}),
  cage:Object.assign({},NGG,{sat:.96,con:.24,sh:[.94,.96,1.06],hi:[1.04,1.01,.98],bk:[.36,.45,.1],stc:[.7,.6,1],th:.5,vg:.5,gr:.022}),
  dome:Object.assign({},NGG,{sat:1.14,con:.12,sh:[.97,.98,1.04],hi:[1.02,1,.98],bk:[.36,.45,.22],stc:[.6,.78,1],th:.5,vg:.34})};
+
+/* the cut-up ice: every match starts on a fresh sheet (see iceCut in sim.js) */
+const ICECUT=decalNew(7000,75),ICESNOW=decalNew(1200,35);
+function cutsReset(){decalReset(ICECUT);decalReset(ICESNOW)}
+function drawCuts(){decalDraw(ICECUT,false);decalDraw(ICESNOW,true)}
