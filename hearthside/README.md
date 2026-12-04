@@ -332,3 +332,11 @@ The street now builds toward an ending, and you choose whether it ends.
     - **NO DEAL** – "Then go back up and do it properly. Bring the dog." *To be continued in THE SEEP.* Your sheet is saved and the save is sealed.
 - If you quit partway through the finale, it picks up where you left off.
 - New achievements: A HUNDRED DAYS, ON ACCOUNT.
+
+## Dev menu: the scene gallery
+
+**SETTINGS > DEV**, PIN **1111** (type it, or use the keypad with the arrows and the A button). It stays unlocked until you reload.
+
+- **Scene groups:** STORY (the opening, every meeting, the big moments and the two-sides scenes), HOME, STREET, OUTDOORS (River walks, trips, KP outings, hikes), DAY 100 (festival, credits, Day 101 and the garden, both deal endings) and RECENT. RECENT holds the last 30 scenes you saw this session, including the ones that only happen on their own.
+- **Nothing sticks.** Before a scene plays, your save is snapshotted. When it ends (including any menu or minigame it leads into), the snapshot is put back and you return to the list. Money, hearts, time, flags and follow-up messages from the scene are all thrown away. If the game autosaves during a scene, it saves the snapshot.
+- A scene that only works in a certain place or moment says so instead of playing.

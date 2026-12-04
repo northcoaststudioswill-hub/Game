@@ -63,7 +63,7 @@ function ending(kind){S.fin=S.fin||{};S.fin.done=kind;const ppl=['ERIN','WILL','
  const CR=["SEE ONE, SEND ONE","A NORTH COAST STUDIOS GAME","WILL AND ERIN AND LOUIE","MARCUS. DEREK. RANGER AND RIVER. SAV. MAMA AND RUBY. MAYOR BIBI. OLD THORNBACK.","PRINCE, BISCUIT, NOVA, CHEECH, PEANUT, DIESEL","THANK YOU FOR LIVING HERE."];
  CR.forEach(c=>shots.push({cap:['',c],sc:'set',cam:t=>[0,1.5,6,0,1.2,0,50],stage:t=>{c3EN.sky=[c3C('#101018'),c3C('#201830')];for(let i=0;i<12;i++){const k=((t*.1+i*.31)%1);c3Glow(-4+i*.7,k*5-1,-2,.12,'#f8c060',.8*(1-k))}}}));
  cut=mkCut(shots,()=>{const sh=buildSheet(kind);keepSheet(sh);openSheet(sh,()=>{if(kind==='deal')return;S.ended=kind;save();toTitle()})})}
-function toTitle(){try{if(coop&&typeof endCoop==='function')endCoop()}catch(e){}menu=null;cut=null;talk=null;state='title';S=null;anyPressed=true;titleSel=0}
+function toTitle(){if(devW){menu=null;return}try{if(coop&&typeof endCoop==='function')endCoop()}catch(e){}menu=null;cut=null;talk=null;state='title';S=null;anyPressed=true;titleSel=0}
 /* ---------- Day 101 ---------- */
 const CLK=[4.4,-2.7],BED=[-.4,-4.1],HATCH=[4.4,-1.9];
 function tallClock(x,z,t,run){c3Push();c3T(x,0,z);c3Box(-.32,0,-.22,.32,2.3,.22,'#4a2a18','#7a4a28');c3Box(-.38,2.3,-.26,.38,2.45,.26,'#3a2010','#5a3018');c3Box(-.24,1.55,.22,.24,2.05,.26,'#f0e8d0','#fff8e8');
@@ -139,7 +139,7 @@ function buildSheet(kind){const st=S.stats||{},F=S.fish||{},Rg=S.rgr||{},E=S.eg|
  const shown=new Set(['playSec','earned','dist']);sheet.secs.forEach(x=>0);const src=buildSheet.toString();
  const more=Object.keys(st).filter(k=>typeof st[k]==='number'&&st[k]>0&&!shown.has(k)&&!src.includes('st.'+k+']')&&!src.includes('st.'+k+'|')).sort().map(k=>[k.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase(),Math.round(st[k])]);
  sheet.secs.push(sec('EVERYTHING ELSE WE COUNTED',more));sheet.secs=sheet.secs.filter(s=>s[1].length);sheet.secs.push(['TIMELINE',sheet.timeline.map(([d,k])=>[d?'DAY '+d:'EARLIER',k])]);return sheet}
-function keepSheet(sh){try{const L=JSON.parse(localStorage.getItem(LKEY)||'[]');L.unshift(sh);localStorage.setItem(LKEY,JSON.stringify(L.slice(0,20)))}catch(e){}}
+function keepSheet(sh){if(devW)return;try{const L=JSON.parse(localStorage.getItem(LKEY)||'[]');L.unshift(sh);localStorage.setItem(LKEY,JSON.stringify(L.slice(0,20)))}catch(e){}}
 function sheets(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}}
 /* inside the claude.ai viewer, files go through the downloads capability; elsewhere a plain download */
 let dlNS;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{})}catch(e){}
