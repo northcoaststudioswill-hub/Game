@@ -30,7 +30,7 @@ export class Loft {
     this.bumps = [];
     for (const b of o.bumps || []) {
       this.bumps.push(b);
-      if (b.sym) this.bumps.push({ ...b, th: -b.th });
+      if (b.sym) this.bumps.push({ ...b, th: -b.th, shear: -(b.shear || 0) });
     }
     this.uNodes = [0];
     for (let i = 1; i < this.nodes.length; i++) this.uNodes.push(this.uNodes[i - 1] + this.nodes[i].distanceTo(this.nodes[i - 1]));
@@ -90,7 +90,7 @@ export class Loft {
     for (const bp of this.bumps) {
       const du = (u - bp.u) / bp.su;
       if (du > 3 || du < -3) continue;
-      const dt = angleDiff(bp.th, th) / bp.sth;
+      const dt = angleDiff(bp.th + (bp.shear ? bp.shear * (u - bp.u) : 0), th) / bp.sth;
       if (dt > 3 || dt < -3) continue;
       add += bp.amp * Math.exp(-du * du - dt * dt);
     }

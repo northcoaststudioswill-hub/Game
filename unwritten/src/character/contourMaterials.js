@@ -1,15 +1,16 @@
 // Contour Anatomy shaders.
 //
 // Layer order (back to front), all sharing one skeleton:
-//   1. back contours    far-side rings, dim, seen through the body
-//   2. energy           internal filaments / cores with travelling pulses
-//   3. sections         luminous joint cross-sections
-//   4. shell (depth)    guide-surface depth pre-pass -> single-layer translucency
-//   5. shell (colour)   smoky amber glass with ivory anatomical plates
-//   6. front contours   crisp near-side rings and facial contours
-//   7. eyes
-// No post-processing is involved; readability on bright and dark backgrounds
-// comes from the dark-glass shell underneath bright ivory line work.
+//   1. inner wall       the far inside of the hollow body: opaque, deep amber
+//   2. back contours    far-side lamellae seen from within, through the open grooves
+//   3. energy           internal filaments / cores with travelling pulses
+//   4. sections         luminous joint cross-sections
+//   5. shell (depth)    guide-surface depth pre-pass -> single-layer translucency
+//   6. shell (colour)   thin amber glass; clearer in the grooves, warmer under plates
+//   7. front contours   lamellae (ivory surface made of lines), threads, facial contours
+//   8. crest, eyes
+// No post-processing is involved. Readability on bright and dark backgrounds comes
+// from the figure carrying its own contrast: ivory plates against its amber interior.
 
 import * as THREE from 'three';
 
@@ -27,10 +28,11 @@ export function createContourUniforms() {
     uSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() },
     uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
     uSkyColor: { value: new THREE.Color(0.6, 0.7, 0.75) },
-    uColIvory: { value: new THREE.Color('#fff6e0') },
-    uColGold: { value: new THREE.Color('#f2c56b') },
-    uColAmber: { value: new THREE.Color('#d39a42') },
-    uColDeep: { value: new THREE.Color('#3a2511') },
+    uColIvory: { value: new THREE.Color('#fff5e1') },
+    uColGold: { value: new THREE.Color('#f4cd7c') },
+    uColAmber: { value: new THREE.Color('#c27a26') },
+    uColDeep: { value: new THREE.Color('#3b2110') },
+    uColShade: { value: new THREE.Color('#c79a63') },   // ivory in shadow: warm, never grey
     uShellAlpha: { value: 1 },
     uConstruct: { value: 0 },                // debug: 1 = opaque guide surfaces
     uFlash: { value: 0 },                    // whole-body flash (memory absorb)
@@ -90,6 +92,7 @@ const RIBBON_VERT = /* glsl */`
   attribute vec3 aAltTangent;
   attribute vec3 aAltNormal;
   attribute vec3 aMorph;    // stagger, width multiplier at morph 0 / 1
+  attribute vec3 aSurf;     // plate (0 groove .. 1 closed surface), lies in the surface, tone
   uniform float uPixelScale;
   uniform float uThickness;
   uniform float uMorph;
@@ -104,6 +107,8 @@ const RIBBON_VERT = /* glsl */`
   varying float vPhase;
   varying float vLight;
   varying float vMorph;
+  varying vec3 vSurf;
+  varying float vRim;
   uniform vec3 uSunDir;
   #include <fog_pars_vertex>
 
@@ -140,7 +145,7 @@ const RIBBON_VERT = /* glsl */`
     float facing = dot(nv, vdir);
 
     float passAlpha = 1.0;
-    if (uPass < 0.5) passAlpha = smoothstep(0.12, -0.22, facing) * 0.42;
+    if (uPass < 0.5) passAlpha = smoothstep(0.12, -0.22, facing) * 0.62;
     else if (uPass < 1.5) passAlpha = smoothstep(-0.22, 0.06, facing);
 
     vec3 side = cross(tv, vdir);
@@ -150,28 +155,35 @@ const RIBBON_VERT = /* glsl */`
     float pxWorld = max(-mv.z, 0.05) * uPixelScale;
     float w = aParams.y * uThickness * mix(aMorph.y, aMorph.z, m);
     float exists = step(1e-6, w);
-    float wpx = w / pxWorld;
+    // lamellae lie in the surface (extruded along its bitangent); threads and filaments face the camera
+    float aligned = aSurf.y * hasN * (1.0 - reorg);
+    vec3 bv = cross(tv, nv);
+    float bl = length(bv);
+    bv = bl > 1e-4 ? bv / bl : side;
+    float across = dot(bv, side);
+    bv *= across < 0.0 ? -1.0 : 1.0;
+    float wApp = w * mix(1.0, abs(across), aligned);     // apparent width across the line
+    float wpx = wApp / pxWorld;
     const float MIN_PX = 1.2;
     float thin = clamp(wpx / MIN_PX, 0.0, 1.0);
-    w = max(w, MIN_PX * pxWorld);
-    mv.xyz += side * aParams.x * w * 0.5;
+    float extra = max(MIN_PX * pxWorld - wApp, 0.0);
+    mv.xyz += (mix(side, bv, aligned) * w + side * extra) * aParams.x * 0.5;
     mv.xyz += vdir * 0.0035;                           // sit just above the shell
     gl_Position = projectionMatrix * mv;
-    // internal energy is drawn after the glass and pulled forward in depth only, so it reads as
-    // glowing inside the body yet is still hidden by anything in the world that stands in front
-    if (uPass > 1.5 && uPass < 2.5) gl_Position.z = projectionMatrix[2][2] * (mv.z + 0.32) + projectionMatrix[3][2];
 
     vSide = aParams.x;
     vWidthPx = max(wpx, MIN_PX);
     vAlpha = passAlpha * mix(0.35, 1.0, thin) * exists;
+    vSurf = vec3(aSurf.x * (1.0 - 0.6 * reorg), aligned, aSurf.z);
     float rim = 1.0 - abs(facing);
+    vRim = rim * hasN;
     vBright = aParams.z + 0.25 * rim * rim * hasN + wave * 1.5 + surge(aFlow.x, aFlow.z) * 2.0 + reorg * 0.8;
     vBright *= regionGain(aFlow.z);
     vFlow = aFlow;
     vPhase = aParams.w;
     vMorph = m * step(0.001, abs(aMorph.z - 1.0) + distance(position, aAltPos));
     vec3 nw = normalize(mat3(modelMatrix) * n);
-    vLight = hasN > 0.5 ? 0.78 + 0.30 * max(dot(nw, uSunDir), 0.0) : 1.0;
+    vLight = hasN > 0.5 ? dot(nw, uSunDir) * 0.5 + 0.5 : 1.0;
     vec4 mvPosition = mv;
     #include <fog_vertex>
   }
@@ -186,6 +198,9 @@ const RIBBON_FRAG = /* glsl */`
   uniform vec3 uColIvory;
   uniform vec3 uColGold;
   uniform vec3 uColAmber;
+  uniform vec3 uColDeep;
+  uniform vec3 uColShade;
+  uniform vec3 uSkyColor;
   varying float vSide;
   varying float vWidthPx;
   varying float vAlpha;
@@ -195,6 +210,8 @@ const RIBBON_FRAG = /* glsl */`
   varying float vLight;
   varying float vMorph;
   varying float vTip;
+  varying vec3 vSurf;
+  varying float vRim;
   #include <common>
   #include <fog_pars_fragment>
 
@@ -204,28 +221,46 @@ const RIBBON_FRAG = /* glsl */`
     float bright = vBright;
     float alpha = vAlpha * aa;
     vec3 col;
-    if (uPass > 1.5) {
+    if (uPass > 1.5 && uPass < 2.5) {
       // internal energy: slow breathing glow plus pulses travelling outward from the heart
       float travel = fract(vFlow.x * 2.2 - uTime * 0.42 + vPhase * 0.08);
       float pulse = smoothstep(0.80, 0.97, travel) * smoothstep(1.0, 0.97, travel);
       float tick = smoothstep(0.55, 1.0, sin(vFlow.w * 420.0 - uTime * 3.0) * 0.5 + 0.5);
-      bright = bright * (0.55 + 0.25 * tick) + pulse * 1.3;
-      col = mix(uColAmber, uColGold, clamp(bright, 0.0, 1.0));
-      col = mix(col, uColIvory, clamp(bright - 0.9, 0.0, 1.0));
-      alpha *= clamp(0.30 + bright * 0.6, 0.0, 1.0) * uEnergyVis * 0.8;
-      col *= 1.05;
+      bright = bright * (0.62 + 0.25 * tick) + pulse * 1.3;
+      col = mix(uColAmber * 1.1, uColGold, clamp(bright, 0.0, 1.0));
+      col = mix(col, uColIvory, clamp(bright - 0.75, 0.0, 1.0));
+      alpha *= clamp(0.40 + bright * 0.6, 0.0, 1.0) * uEnergyVis;
+      col *= 1.3;
     } else {
-      // surface contours: a slow tide of brightness drifting away from the heart
       float tide = 0.5 + 0.5 * sin((vFlow.x * 5.0 - uTime * 0.55) * 6.2832);
-      bright *= 0.90 + 0.14 * tide;
-      col = mix(uColAmber, uColGold, smoothstep(0.15, 0.62, bright));
-      col = mix(col, uColIvory, smoothstep(0.50, 1.05, bright));
-      col *= vLight * (0.92 + 0.25 * clamp(bright - 1.0, 0.0, 2.0));
+      // threads in the open grooves are light itself
+      float lb = bright * (0.90 + 0.16 * tide);
+      vec3 thread = mix(uColAmber, uColGold, smoothstep(0.15, 0.62, lb));
+      thread = mix(thread, uColIvory, smoothstep(0.50, 1.05, lb));
+      thread *= 0.98 + 0.25 * clamp(lb - 1.0, 0.0, 2.0);
+      float tAlpha = clamp(0.50 + lb * 0.55, 0.0, 1.0);
+      // lamellae over muscle and bone are a lit ivory surface; lines drawn on it are engraved
+      float wrap = smoothstep(0.08, 0.92, vLight);
+      vec3 ivory = mix(uColIvory, uColGold, clamp(vSurf.z, 0.0, 1.0) * 0.55);
+      ivory = mix(ivory, uColAmber * 1.12, clamp(vSurf.z - 1.0, 0.0, 1.0) * 0.8);       // hair runs gold to amber
+      vec3 shade = mix(uColShade, uColAmber * 0.62, clamp(vSurf.z - 0.25, 0.0, 1.0));
+      vec3 plate = mix(shade, ivory, wrap) + uSkyColor * 0.05;
+      plate = mix(plate, uColGold * 0.92, vRim * vRim * 0.75);              // thin edges glow amber-gold
+      plate *= 0.955 + 0.045 * vSide + 0.05 * tide * (bright - 0.6);
+      plate += uColIvory * clamp(bright - 1.0, 0.0, 2.0) * 0.35;
+      vec3 engraved = mix(uColDeep * 1.5, uColAmber * 0.8, 0.35 + 0.3 * vRim);
+      vec3 solid = mix(engraved, plate, vSurf.y);
+      col = mix(thread, solid, vSurf.x);
+      alpha *= mix(tAlpha, mix(0.82, 0.97, vSurf.y), vSurf.x);
       col = mix(col, uColIvory * 1.25, vMorph * 0.45);
-      alpha *= clamp(0.50 + bright * 0.55, 0.0, 1.0);
+      if (uPass < 0.5) {
+        // far side, seen from inside the body: dim, warm
+        col = mix(uColAmber * 0.62, uColGold * 0.85, clamp(bright * 0.8 + vSurf.x * 0.25, 0.0, 1.0));
+        alpha *= 0.9;
+      }
       if (uPass > 2.5) {
         col = mix(uColIvory, uColAmber, smoothstep(0.1, 0.9, vTip)) * (1.0 + 0.2 * tide);
-        alpha *= 1.0 - smoothstep(0.6, 1.0, vTip);
+        alpha = vAlpha * aa * (1.0 - smoothstep(0.6, 1.0, vTip));
       }
     }
     col *= uLuminosity * (1.0 + uFlash);
@@ -282,6 +317,7 @@ const SHELL_FRAG = /* glsl */`
   uniform float uLuminosity;
   uniform float uShellAlpha;
   uniform float uConstruct;
+  uniform float uInner;      // 1 = far inside wall (back faces, opaque)
   uniform float uFlash;
   uniform float uRegionGain[6];
   uniform vec3 uSunDir;
@@ -291,10 +327,11 @@ const SHELL_FRAG = /* glsl */`
   uniform vec3 uColGold;
   uniform vec3 uColAmber;
   uniform vec3 uColDeep;
+  uniform vec3 uColShade;
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vWN;
-  varying vec4 vShell;
+  varying vec4 vShell;       // closed, hair, flow, region
   varying float vMorph;
   varying float vHeight;
   varying float vWave;
@@ -303,33 +340,42 @@ const SHELL_FRAG = /* glsl */`
   void main() {
     vec3 n = normalize(vN), v = normalize(vV), wn = normalize(vWN);
     float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float fres = pow(1.0 - ndv, 2.4);
-    float sun = max(dot(wn, uSunDir), 0.0);
+    float fres = pow(1.0 - ndv, 2.2);
     float wrap = clamp(dot(wn, uSunDir) * 0.5 + 0.5, 0.0, 1.0);
     float skyAmt = wn.y * 0.5 + 0.5;
     vec3 light = uSunColor * (0.25 + 0.75 * wrap * wrap) + uSkyColor * (0.25 + 0.3 * skyAmt);
     float gain = uRegionGain[int(vShell.w + 0.5)];
+    float pulse = 0.5 + 0.5 * sin((vShell.z * 2.2 - uTime * 0.42) * 6.2832);
+    vec3 col; float alpha;
 
-    // smoky amber glass: deep and clear when seen straight on, luminous toward the silhouette
-    vec3 glass = mix(mix(uColDeep, uColAmber, 0.16) * (0.5 + 0.6 * light), uColAmber * 1.05, fres);
-    glass += uColGold * pow(fres, 3.0) * 0.55 * gain;
-    // ivory anatomical plates
-    float ivory = clamp(vShell.y + vMorph * 0.55, 0.0, 1.0);
-    vec3 plate = uColIvory * (0.34 + 0.50 * light) * vec3(0.96, 0.90, 0.80) * (0.66 + 0.34 * ndv);
-    plate = mix(plate, uColGold, fres * 0.5);
-    vec3 col = mix(glass, plate, ivory);
-    col += uColGold * (vWave * 0.9 + uFlash * 0.6);
-    col *= mix(1.0, uLuminosity, 0.5);
-
-    float alpha = mix(0.94, 0.99, fres) * mix(1.0, vShell.x, 0.3);
-    alpha = mix(alpha, max(alpha, 0.93), ivory);
-    alpha *= uShellAlpha;
+    if (uInner > 0.5) {
+      // the inside of the body: a deep amber vessel, glowing where its wall thins toward the silhouette
+      vec3 deep = uColDeep * (0.62 + 0.20 * pulse * gain);
+      col = mix(deep, uColAmber * 0.78, pow(1.0 - ndv, 1.6));
+      col += uColAmber * 0.10 * gain;
+      col += uColGold * (vWave * 0.7 + uFlash * 0.5);
+      alpha = 1.0;
+    } else {
+      float closed = clamp(vShell.x + vMorph * 0.4, 0.0, 1.0);
+      // open grooves: clear amber glass over the interior
+      vec3 glass = mix(uColDeep * 1.2, uColAmber, 0.12 + 0.88 * fres) * (0.50 + 0.30 * light);
+      float aGlass = mix(0.20, 0.92, fres);
+      // under the lamellae: warm resin, so the hairline gaps between them read as engraved lines
+      vec3 resin = mix(uColAmber * 0.72, uColShade, 0.45) * (0.42 + 0.46 * light);
+      resin = mix(resin, uColDeep * 1.6, vShell.y * 0.7);                   // darker under the hair
+      resin = mix(resin, uColGold, fres * 0.6);
+      col = mix(glass, resin, closed);
+      alpha = mix(aGlass, 0.93, closed);
+      col += uColGold * pow(fres, 3.0) * 0.45 * gain;
+      col += uColGold * (vWave * 0.9 + uFlash * 0.6);
+      col *= mix(1.0, uLuminosity, 0.5);
+      alpha *= uShellAlpha;
+    }
 
     if (uConstruct > 0.5) {
-      // guide-surface view: plain shaded form with region tint
-      float r = vShell.w;
-      vec3 tint = 0.55 + 0.35 * cos(vec3(0.0, 2.1, 4.2) + r * 1.3);
-      col = tint * (0.25 + 0.75 * wrap) + vec3(0.2) * fres;
+      // guide-surface view: plain clay with the plate field marked
+      vec3 clay = mix(vec3(0.60, 0.50, 0.40), vec3(0.86, 0.82, 0.74), vShell.x);
+      col = clay * (0.30 + 0.70 * wrap) + vec3(0.14) * fres;
       alpha = 1.0;
     }
     gl_FragColor = vec4(col, alpha);
@@ -364,11 +410,12 @@ const SECTION_FRAG = /* glsl */`
   varying vec2 vFlow;
   #include <common>
   void main() {
-    float rim = pow(vRad, 3.0);
+    float rim = pow(vRad, 2.4);
     float pulse = 0.5 + 0.5 * sin((vFlow.x * 2.2 - uTime * 0.42) * 6.2832);
-    float a = (0.05 + 0.30 * rim) * (0.7 + 0.5 * pulse) * uEnergyVis * uRegionGain[int(vFlow.y + 0.5)];
-    vec3 col = mix(uColGold, uColIvory, rim * 0.6) * uLuminosity;
-    gl_FragColor = vec4(col, clamp(a, 0.0, 0.8));
+    float rings = 0.5 + 0.5 * cos(vRad * 31.4);
+    float a = (0.16 + 0.46 * rim + 0.10 * rings) * (0.75 + 0.45 * pulse) * uEnergyVis * uRegionGain[int(vFlow.y + 0.5)];
+    vec3 col = mix(uColGold, uColIvory, rim * 0.7) * uLuminosity * 1.1;
+    gl_FragColor = vec4(col, clamp(a, 0.0, 0.9));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -455,6 +502,7 @@ export function createContourMaterials(uniforms) {
   const shellBase = {
     vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, fog: true, side: THREE.FrontSide,
   };
+  const outer = { uInner: { value: 0 } };
   const eye = (sideSign) => new THREE.ShaderMaterial({
     uniforms: shared({ uOpen: { value: 1 }, uLid: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uSideSign: { value: sideSign } }),
     vertexShader: EYE_VERT, fragmentShader: EYE_FRAG, transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
@@ -468,8 +516,9 @@ export function createContourMaterials(uniforms) {
       uniforms: shared(), vertexShader: SECTION_VERT, fragmentShader: SECTION_FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }),
-    shellDepth: new THREE.ShaderMaterial({ uniforms: shared(), ...shellBase, transparent: true, colorWrite: false, depthWrite: true }),
-    shell: new THREE.ShaderMaterial({ uniforms: shared(), ...shellBase, transparent: true, depthWrite: false }),
+    inner: new THREE.ShaderMaterial({ uniforms: shared({ uInner: { value: 1 } }), ...shellBase, side: THREE.BackSide }),
+    shellDepth: new THREE.ShaderMaterial({ uniforms: shared(outer), ...shellBase, transparent: true, colorWrite: false, depthWrite: true }),
+    shell: new THREE.ShaderMaterial({ uniforms: shared(outer), ...shellBase, transparent: true, depthWrite: false }),
     eyeL: eye(1), eyeR: eye(-1),
   };
 }

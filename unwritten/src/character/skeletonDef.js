@@ -40,7 +40,7 @@ export function buildSkeletonDef(P = DEFAULT_PROPORTIONS) {
   const pelvisY = hipY + 0.04;
   const spine1Y = pelvisY + 0.09 * tl, spine2Y = spine1Y + 0.11 * tl, chestY = spine2Y + 0.12 * tl;
   const neckY = chestY + 0.195 * tl, headY = neckY + 0.095 * (0.6 + 0.4 * P.headSize);
-  const shoulderY = neckY - 0.05, shoulderX = 0.182 * P.shoulderWidth;
+  const shoulderY = neckY - 0.08, shoulderX = 0.184 * P.shoulderWidth;   // glenohumeral joint, ~3.5 cm below the acromion
   const hipX = 0.092 * P.hipWidth;
 
   add('root', null, 0, 0, 0);

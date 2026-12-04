@@ -11,7 +11,7 @@
 // a second, "reinforced" position used by the memory transformation.
 
 import * as THREE from 'three';
-import { clamp, lerp } from '../core/math.js';
+import { clamp, lerp, smoothstep } from '../core/math.js';
 
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3();
 const _T = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3();
@@ -20,12 +20,14 @@ const _T = new THREE.Vector3(), _F = new THREE.Vector3(), _S = new THREE.Vector3
 class RibbonBatch {
   constructor() {
     this.pos = []; this.tan = []; this.nor = []; this.par = []; this.flo = [];
-    this.si = []; this.sw = []; this.apos = []; this.atan = []; this.anor = []; this.mor = [];
+    this.si = []; this.sw = []; this.apos = []; this.atan = []; this.anor = []; this.mor = []; this.srf = [];
     this.index = []; this.count = 0; this.lines = 0;
   }
 
   /**
-   * pts: [{p, n?, w, flow, ap?, an?, st?}]  o: {closed, width, bright, phase, region, w0=1, w1=1}
+   * pts: [{p, n?, w, flow, ap?, an?, st?, wm?, pl?}]  o: {closed, width, bright, phase, region, w0=1, w1=1, aligned, tone}
+   * pl = how closed the surface is under the point (0 open groove .. 1 plate); aligned ribbons lie in the surface
+   * (lamellae) instead of facing the camera.
    */
   addLine(pts, o) {
     const n = pts.length;
@@ -54,6 +56,7 @@ class RibbonBatch {
         this.atan.push(atan.x, atan.y, atan.z);
         if (an) this.anor.push(an.x, an.y, an.z); else this.anor.push(0, 0, 0);
         this.mor.push(pt.st ?? 0, o.w0 ?? 1, o.w1 ?? 1);
+        this.srf.push(pt.pl ?? 0, o.aligned ? 1 : 0, o.tone ?? 0);
       }
     }
     const segs = closed ? n : n - 1;
@@ -78,6 +81,7 @@ class RibbonBatch {
     g.setAttribute('aAltTangent', new THREE.Float32BufferAttribute(this.atan, 3));
     g.setAttribute('aAltNormal', new THREE.Float32BufferAttribute(this.anor, 3));
     g.setAttribute('aMorph', new THREE.Float32BufferAttribute(this.mor, 3));
+    g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.srf, 3));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.index, 1) : new THREE.Uint16BufferAttribute(this.index, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.5);
     return g;
@@ -97,7 +101,7 @@ function samplePoint(region, u, th, lift = 0, uRing = u) {
   const p = loft.point(ue, th, new THREE.Vector3());
   const n = loft.normal(ue, th, new THREE.Vector3());
   if (lift) p.addScaledVector(n, lift);
-  const pt = { p, n, w: region.weights(ue), flow: region.flow(ue) };
+  const pt = { p, n, w: region.weights(ue), flow: region.flow(ue), pl: closed(region.plate(ue, th)) };
   const alt = region.alt;
   if (alt) {
     if (alt.loft) {
@@ -117,6 +121,59 @@ function samplePoint(region, u, th, lift = 0, uRing = u) {
 }
 
 const warpTheta = (s, k) => (k ? s - k * Math.sin(s) : s);
+/** Plate field -> how closed the surface is (lamella duty). */
+const closed = (f) => smoothstep(0.20, 0.74, f);
+
+/**
+ * Iso-lines of fn(u, th) = level on a (u, th) grid that wraps in th (marching squares).
+ * Returns polylines of [u, th]; closed loops repeat their first point.
+ */
+function isoLines(fn, u0, u1, nu, nth, level) {
+  const du = (u1 - u0) / nu, dth = Math.PI * 2 / nth;
+  const val = new Float32Array((nu + 1) * nth);
+  for (let i = 0; i <= nu; i++) for (let j = 0; j < nth; j++) val[i * nth + j] = fn(u0 + i * du, -Math.PI + j * dth) - level;
+  const at = (i, j) => val[i * nth + (j % nth)];
+  const pts = new Map(), segs = [], adj = new Map();
+  const edge = (i, j, vert) => {
+    const key = (i * nth + (j % nth)) * 2 + (vert ? 1 : 0);
+    if (!pts.has(key)) {
+      const a = at(i, j), b = vert ? at(i + 1, j) : at(i, j + 1);
+      const t = a / (a - b);
+      pts.set(key, vert ? [u0 + (i + t) * du, -Math.PI + j * dth] : [u0 + i * du, -Math.PI + (j + t) * dth]);
+    }
+    return key;
+  };
+  const TABLE = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[3, 0]], []];
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nth; j++) {
+      const c = (at(i, j) > 0 ? 1 : 0) | (at(i, j + 1) > 0 ? 2 : 0) | (at(i + 1, j + 1) > 0 ? 4 : 0) | (at(i + 1, j) > 0 ? 8 : 0);
+      for (const [ea, eb] of TABLE[c]) {
+        const key = (e) => (e === 0 ? edge(i, j, false) : e === 1 ? edge(i, j + 1, true) : e === 2 ? edge(i + 1, j, false) : edge(i, j, true));
+        const ka = key(ea), kb = key(eb), id = segs.length;
+        segs.push([ka, kb, false]);
+        for (const kk of [ka, kb]) { if (!adj.has(kk)) adj.set(kk, []); adj.get(kk).push(id); }
+      }
+    }
+  }
+  const lines = [];
+  for (let s0 = 0; s0 < segs.length; s0++) {
+    if (segs[s0][2]) continue;
+    segs[s0][2] = true;
+    const keys = [segs[s0][0], segs[s0][1]];
+    for (const dir of [1, 0]) {
+      for (;;) {
+        const end = dir ? keys[keys.length - 1] : keys[0];
+        const nxt = (adj.get(end) || []).find((id) => !segs[id][2]);
+        if (nxt === undefined) break;
+        segs[nxt][2] = true;
+        const other = segs[nxt][0] === end ? segs[nxt][1] : segs[nxt][0];
+        if (dir) keys.push(other); else keys.unshift(other);
+      }
+    }
+    lines.push(keys.map((kk) => pts.get(kk)));
+  }
+  return lines;
+}
 
 export function buildContourGeometry(def, anatomy, opts = {}) {
   const density = opts.density ?? 1;
@@ -125,26 +182,31 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
   let ringCount = 0;
   const idx = (n) => def.byName[n].index;
 
-  // ---------------------------------------------------------------- contour rings, flow lines, facial contours
+  // ---------------------------------------------------------------- contour lamellae, flow lines, facial contours
   for (const R of anatomy.regions) {
-    // rings
+    // Contour rings. Each is a lamella lying in the surface whose width follows the plate field:
+    // nearly touching its neighbours over muscle and bone, a luminous thread in the grooves between.
     let u = R.u0, kRing = 0;
     while (u <= R.u1) {
       const primary = kRing % R.primaryEvery === 0;
+      const sp = Math.max(0.0015, R.spacing(u)) / density;
       const pts = [];
       for (let j = 0; j < R.segs; j++) {
         const s = -Math.PI + (j / R.segs) * Math.PI * 2;
         const th = warpTheta(s, R.thetaWarp);
-        pts.push(samplePoint(R, u + R.tilt(u, th), th, 0, u));
+        const uu = u + R.tilt(u, th);
+        const pt = samplePoint(R, uu, th, 0, u);
+        const mask = R.ringMask ? R.ringMask(uu, th) : 1;
+        pt.wm = Math.max(sp * lerp(primary ? 0.17 : 0.105, 0.87, pt.pl), primary ? 0.0017 : 0.0011) * mask;
+        pts.push(pt);
       }
       contour.addLine(pts, {
-        closed: true, region: R.id,
-        width: (primary ? W_SECOND * 1.5 : W_SECOND) * R.width,
-        bright: primary ? 0.74 : 0.46,
-        w1: R.alt && R.alt.loft ? (primary ? 1.5 : 1.25) : 1,
+        closed: true, region: R.id, aligned: true,
+        width: 1, bright: primary ? 0.92 : 0.60, tone: primary ? 0 : 0.10 + 0.22 * ((kRing * 0.618) % 1),
+        w1: R.alt && R.alt.loft ? (primary ? 1.3 : 1.1) : 1,
       });
       ringCount++; kRing++;
-      u += Math.max(0.0015, R.spacing(u)) / density;
+      u += sp;
     }
 
     // longitudinal anatomical lines
@@ -152,23 +214,23 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       const pts = [], steps = Math.max(4, Math.ceil((L.u1 - L.u0) / 0.007));
       for (let i = 0; i <= steps; i++) {
         const t = i / steps, uu = lerp(L.u0, L.u1, t);
-        pts.push(samplePoint(R, uu, L.th + (L.drift || 0) * t, 0.0006, uu));
+        const pt = samplePoint(R, uu, L.th + (L.drift || 0) * t, 0.0009, uu);
+        pt.wm = 0.35 + 0.65 * Math.sin(Math.PI * t) ** 0.5;
+        pts.push(pt);
       }
-      contour.addLine(pts, { region: R.id, width: W_PRIMARY * (L.width ?? 1) * R.width, bright: L.bright ?? 0.8 });
+      contour.addLine(pts, { region: R.id, width: W_PRIMARY * (L.width ?? 1), bright: L.bright ?? 0.8 });
     }
 
-    // relief contours: nested iso-lines around muscle bellies and bony landmarks
-    for (const B of R.relief || []) {
-      for (const mirror of B.sym ? [1, -1] : [1]) {
-        for (const lv of B.levels) {
-          const pts = [], N = 36;
-          for (let i = 0; i < N; i++) {
-            const a = (i / N) * Math.PI * 2;
-            const e = 2 / (B.sq || 2), ca = Math.cos(a), sa = Math.sin(a);      // superellipse outline: squarer muscle plates
-            const uu = B.u + B.su * lv * Math.sign(ca) * Math.pow(Math.abs(ca), e);
-            pts.push(samplePoint(R, uu, mirror * (B.th + B.sth * lv * Math.sign(sa) * Math.pow(Math.abs(sa), e)), 0.0006, uu));
-          }
-          contour.addLine(pts, { closed: true, region: R.id, width: W_SECOND * 1.45 * Math.max(R.width, 0.75), bright: (B.bright ?? 1) * (lv < 0.8 ? 1 : 0.85) });
+    // plate outlines: the true edge of every closed surface, traced as a luminous contour
+    if (R.outline && opts.outlines !== false) {
+      const nu = Math.ceil((R.shellU1 - R.shellU0) / 0.0035), nth = Math.max(96, R.segs * 2);
+      for (const level of R.outline) {
+        for (const line of isoLines(R.plate, R.shellU0 + 1e-3, R.shellU1 - 1e-3, nu, nth, level)) {
+          if (line.length < 10) continue;
+          const pts = [];
+          for (let i = 0; i < line.length; i += 2) { const pt = samplePoint(R, line[i][0], line[i][1], 0.0011); pt.pl = 0; pts.push(pt); }
+          const loop = line[0] === line[line.length - 1];
+          contour.addLine(pts, { closed: loop, region: R.id, width: W_SECOND * 1.25, bright: 0.86 });
         }
       }
     }
@@ -182,6 +244,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         pt.ap = R.alt.loft.point(uu, L.th, new THREE.Vector3());
         pt.an = R.alt.loft.normal(uu, L.th, new THREE.Vector3());
         pt.ap.addScaledVector(pt.an, 0.0025);
+        pt.pl = 0;
         pts.push(pt);
       }
       contour.addLine(pts, { region: R.id, width: W_PRIMARY * 1.1, bright: 1.0, w0: 0, w1: 1 });
@@ -196,38 +259,108 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const pts = [], steps = Fd.pts.length * 7;
         for (let i = 0; i <= steps; i++) {
           const c = curve.getPoint(i / steps);
-          pts.push(samplePoint(R, c.y, c.x, 0.0007));
+          pts.push(samplePoint(R, c.y, c.x, 0.0010));
         }
         contour.addLine(pts, { region: R.id, width: W_PRIMARY * (Fd.width ?? 1) * 0.8, bright: Fd.bright ?? 1 });
       }
     }
+
+    // hair: strands swept back from the hairline over the skull and gathered into a knot at the occiput.
+    // Each strand is the cut of the head by a half-plane hinged on the brow-to-knot axis, so the strands
+    // fan apart over the crown and converge again, narrowing as they go.
+    if (R.hair) {
+      const H = R.hair, Hh = R.headDims.Hh, y0 = R.headDims.chinY, loft = R.loft;
+      const F = new THREE.Vector3(0, y0 + H.front[0] * Hh, H.front[1]), K = new THREE.Vector3(0, y0 + H.knot[0] * Hh, H.knot[1]);
+      const ax = K.clone().sub(F), len = ax.length(); ax.normalize();
+      const e1 = new THREE.Vector3(0, 1, 0).addScaledVector(ax, -ax.y).normalize(), e2 = new THREE.Vector3().crossVectors(e1, ax);
+      const c = new THREE.Vector3(), q = new THREE.Vector3(), P = new THREE.Vector3(), d = new THREE.Vector3();
+      const param = (p) => {
+        const uu = clamp(p.y - y0, 1e-4, Hh - 1e-4);
+        loft.axis(uu, c);
+        loft.point(uu, 0, q); const bf = Math.abs(q.z - c.z); loft.point(uu, Math.PI, q); const bb = Math.abs(q.z - c.z);
+        loft.point(uu, Math.PI / 2, q); const a = Math.abs(q.x - c.x);
+        const dz = p.z - c.z;
+        return [uu, Math.atan2((p.x - c.x) / a, dz / (dz >= 0 ? bf : bb))];
+      };
+      const inside = (p) => {
+        if (p.y <= y0 + 1e-3 || p.y >= y0 + Hh - 1e-3) return false;
+        const [uu, th] = param(p);
+        loft.point(uu, th, q);
+        return Math.hypot(p.x - c.x, p.z - c.z) < Math.hypot(q.x - c.x, q.z - c.z);
+      };
+      const count = H.count, dphi = (H.spread * 2) / (count - 1), NS = 46;
+      const strands = [];
+      for (let k = 0; k < count; k++) {
+        const phi = -H.spread + k * dphi;
+        d.copy(e1).multiplyScalar(Math.cos(phi)).addScaledVector(e2, Math.sin(phi));
+        const hits = new Array(NS + 1).fill(null);
+        for (let i = 0; i <= NS; i++) {
+          const sN = i / NS, sA = 1 - (1 - sN) * (1 - sN) * 0.985;          // samples crowd toward the knot
+          P.copy(F).addScaledVector(ax, len * sA);
+          if (!inside(P)) continue;
+          let lo = 0, hi = 0.24;
+          for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; q.copy(P).addScaledVector(d, mid); if (inside(q.clone())) lo = mid; else hi = mid; }
+          const [uu, th] = param(P.clone().addScaledVector(d, lo));
+          if (lo > 0.004 && (R.ringMask ? 1 - R.ringMask(uu, th) : 1) > 0.5) hits[i] = samplePoint(R, uu, th, 0.0016);
+        }
+        strands.push(hits);
+      }
+      strands.forEach((hits, k) => {
+        // longest unbroken run above the hairline
+        let best = [0, -1], start = -1;
+        for (let i = 0; i <= NS + 1; i++) {
+          const on = i <= NS && hits[i];
+          if (on && start < 0) start = i;
+          if (!on && start >= 0) { if (i - 1 - start > best[1] - best[0]) best = [start, i - 1]; start = -1; }
+        }
+        if (best[1] - best[0] < 5) return;
+        const pts = [];
+        for (let i = best[0]; i <= best[1]; i++) {
+          const pt = hits[i];
+          // width from the real gap to the neighbouring strands, so the hair closes evenly everywhere
+          let gap = 0, n = 0;
+          for (const kk of [k - 1, k + 1]) { const o = strands[kk] && strands[kk][i]; if (o) { gap += o.p.distanceTo(pt.p); n++; } }
+          gap = n ? gap / n : 0.003;
+          pt.pl = 1;
+          pt.wm = Math.max(gap * H.duty, 0.0007) * (0.35 + 0.65 * smoothstep(0, 3, i - best[0]));
+          pts.push(pt);
+        }
+        contour.addLine(pts, { region: R.id, aligned: true, width: 1, bright: 0.8, tone: 1.25 + 0.5 * ((k * 0.618) % 1) });
+      });
+      // the clasp that gathers them
+      const kn = loft.normal(H.knot[0] * Hh, Math.PI, new THREE.Vector3()), kp = loft.point(H.knot[0] * Hh, Math.PI, new THREE.Vector3());
+      const kx = new THREE.Vector3(1, 0, 0), ky = new THREE.Vector3().crossVectors(kn, kx).normalize(), w = R.weights(0), flow = R.flow(H.knot[0] * Hh);
+      for (const [rad, off, br] of [[0.0165, 0.004, 0.8], [0.0125, 0.010, 1.1], [0.0080, 0.015, 1.2]]) {
+        const pts = [];
+        for (let j = 0; j < 22; j++) {
+          const a = (j / 22) * Math.PI * 2;
+          pts.push({ p: kp.clone().addScaledVector(kn, off).addScaledVector(kx, Math.cos(a) * rad).addScaledVector(ky, Math.sin(a) * rad), n: kn, w, flow, pl: 0 });
+        }
+        contour.addLine(pts, { closed: true, region: R.id, width: W_PRIMARY * 1.2, bright: br });
+      }
+    }
   }
 
-  // ---------------------------------------------------------------- memory crest: swept-back quills at the back of the skull
+  // ---------------------------------------------------------------- memory crest: a tail of filaments streaming from the knot
   const crest = new RibbonBatch();
   for (const R of anatomy.regions) {
-    if (!R.crest) continue;
-    const Hh = R.headDims.Hh, w = R.weights(0);
-    let k = 0;
-    for (const [v, count, spread, len] of R.crest.rows) {
-      for (let c = 0; c < count; c++) {
-        const f = count > 1 ? c / (count - 1) * 2 - 1 : 0;            // -1 .. 1 across the row
-        const th = Math.PI + f * spread;
-        const root = R.loft.point(v * Hh, th, new THREE.Vector3());
-        const n = R.loft.normal(v * Hh, th, new THREE.Vector3());
-        const L = len * (0.8 + 0.4 * (((k * 7919) % 13) / 13)) * (1 - 0.25 * Math.abs(f));
-        const back = new THREE.Vector3(n.x * 0.55, 0.25 + 0.5 * (v - 0.66), -1).normalize();
-        const pts = [], N = 12;
-        for (let i = 0; i <= N; i++) {
-          const t = i / N;
-          const p = root.clone().addScaledVector(n, 0.004 * t)
-            .addScaledVector(back, L * t)
-            .add(new THREE.Vector3(0, -L * 0.62 * t * t, 0));
-          pts.push({ p, n: null, w, flow: R.flow(v * Hh), st: t, wm: 1.25 - 0.9 * t });
-        }
-        crest.addLine(pts, { region: R.id, width: W_PRIMARY * 2.1, bright: 0.95 - 0.25 * Math.abs(f) });
-        k++;
+    if (!R.crest || !R.hair) continue;
+    const C = R.crest, Hh = R.headDims.Hh, w = R.weights(0), vK = R.hair.knot[0];
+    const kn = R.loft.normal(vK * Hh, Math.PI, new THREE.Vector3()), kp = R.loft.point(vK * Hh, Math.PI, new THREE.Vector3()).addScaledVector(kn, 0.012);
+    for (let k = 0; k < C.count; k++) {
+      const h1 = (k * 0.618034) % 1, h2 = (k * 0.754877) % 1, h3 = (k * 0.569840) % 1;
+      const ang = h1 * Math.PI * 2, rr = Math.sqrt(h2);
+      const sx = Math.cos(ang) * rr, sy = Math.sin(ang) * rr;
+      const L = C.length * (0.55 + 0.6 * h3) * (1 - 0.25 * rr);
+      const back = new THREE.Vector3(sx * 0.30, 0.04 + sy * 0.24, -1).normalize();
+      const root = kp.clone().add(new THREE.Vector3(sx * 0.006, sy * 0.006, 0));
+      const pts = [], N = 16;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p = root.clone().addScaledVector(back, L * (0.62 * t - 0.14 * t * t)).add(new THREE.Vector3(sx * 0.035 * t * t, -L * (0.74 + 0.2 * h1) * t * t, 0));
+        pts.push({ p, n: null, w, flow: R.flow(vK * Hh), st: t, wm: 1.15 - 0.85 * t });
       }
+      crest.addLine(pts, { region: R.id, width: W_PRIMARY * (0.75 + 0.7 * h2), bright: 0.95 - 0.3 * rr });
     }
   }
 
@@ -278,7 +411,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
     }
     return pts;
   };
-  const filament = (pts, width = 1, bright = 0.8) => energy.addLine(pts, { width: W_SECOND * 1.25 * width, bright, region: 0 });
+  const filament = (pts, width = 1, bright = 0.8) => energy.addLine(pts, { width: W_SECOND * 1.6 * width, bright, region: 0 });
 
   const torso = regionByName.torso, yB = anatomy.yBottom, M = def.metrics;
   const uPelvis = M.hipY - yB, uHead = M.headY - yB;
@@ -330,7 +463,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
     const Ll = M.thighLen + M.shinLen;
     const pelvisPt = { p: new THREE.Vector3(0, M.pelvisY, -0.02), n: null, w: [[idx('pelvis'), 1]], flow: (anatomy.heartY - M.pelvisY) / FL };
     for (const ph of [0, Math.PI]) {
-      const pts = [pelvisPt, ...axisLine(leg, 0.0, Ll - 0.01, 0.009, { helixR: 0.009, helixK: 44, phase: ph }), ...axisLine(foot, 0.08, 0.24, 0.02)];
+      const pts = [pelvisPt, ...axisLine(leg, 0.0, Ll - 0.01, 0.009, { helixR: 0.009, helixK: 44, phase: ph }), ...axisLine(foot, 0.08, 0.20, 0.02)];
       filament(pts, 1, 0.8);
     }
   }
@@ -348,7 +481,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const th = warpTheta(s, R.thetaWarp);
         const pt = samplePoint(R, u, th, -0.0008, u);
         sh.pos.push(pt.p.x, pt.p.y, pt.p.z); sh.nor.push(pt.n.x, pt.n.y, pt.n.z);
-        sh.att.push(R.opacity(u, th), R.ivory(u, th), pt.flow, R.id);
+        sh.att.push(pt.pl, R.ringMask ? 1 - R.ringMask(u, th) : 0, pt.flow, R.id);
         pushSkin(sh.si, sh.sw, pt.w);
         const ap = pt.ap || pt.p, an = pt.an || pt.n;
         sh.apos.push(ap.x, ap.y, ap.z); sh.anor.push(an.x, an.y, an.z); sh.mor.push(pt.st ?? 0);
@@ -369,7 +502,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       const ci = sh.count;
       const w = R.weights(u);
       sh.pos.push(_a.x, _a.y, _a.z); const sgn = end ? 1 : -1; sh.nor.push(_T.x * sgn, _T.y * sgn, _T.z * sgn);
-      sh.att.push(R.opacity(u, 0), R.ivory(u, 0), R.flow(u), R.id);
+      sh.att.push(closed(R.plate(u, 0)), 0, R.flow(u), R.id);
       pushSkin(sh.si, sh.sw, w);
       sh.apos.push(_a.x, _a.y, _a.z); sh.anor.push(_T.x * sgn, _T.y * sgn, _T.z * sgn); sh.mor.push(R.alt ? R.alt.stagger(u) : 0);
       sh.count++;

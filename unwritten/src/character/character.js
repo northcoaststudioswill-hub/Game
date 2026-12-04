@@ -63,12 +63,14 @@ export class ContourCharacter {
       this.meshes[name] = mesh;
       return mesh;
     };
+    mk('inner', geo.shell, M.inner, 19);
     mk('back', geo.contour, M.back, 20);
-    mk('energy', geo.energy, M.energy, 24.5);
+    mk('energy', geo.energy, M.energy, 21);
     mk('sections', geo.sections, M.sections, 22);
     const depth = mk('shellDepth', geo.shell, M.shellDepth, 23);
     depth.castShadow = true;
     mk('shell', geo.shell, M.shell, 24, true);
+    this.meshes.inner.userData.sharedGeo = true;
     mk('front', geo.contour, M.front, 25, true);
     mk('crest', geo.crest, M.crest, 25.5);
 
@@ -124,6 +126,7 @@ export class ContourCharacter {
     v.sections.visible = m === 0 || m === 3;
     v.shell.visible = m === 0 || m === 1 || m === 4;
     v.shellDepth.visible = v.shell.visible;
+    v.inner.visible = m === 0 || m === 3;
     this.uniforms.uConstruct.value = m === 1 ? 1 : 0;
     for (const e of this.eyes) e.visible = m === 0 || m === 4;
   }
