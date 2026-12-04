@@ -48,8 +48,8 @@ export function measure(dna) {
     footLen: 0.112 * H,
     heel: 0.034 * H,
     // girths (radii)
-    rUpperArm: 0.021 * H * girth,
-    rForeArm: 0.018 * H * girth,
+    rUpperArm: 0.0245 * H * girth,
+    rForeArm: 0.0205 * H * girth,
     rThigh: 0.033 * H * girth,
     rShin: 0.024 * H * girth,
     chestW: 0.088 * H * b.shoulders * (0.9 + 0.32 * k),

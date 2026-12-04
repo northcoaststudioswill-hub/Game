@@ -1,9 +1,8 @@
-ms 33626
-Ilse Varrow {'pass': 38, 'warn': 3, 'fail': 0}
-   getUp      warn    6.5 cloth  garment:fabric vs thigh_L                t=0.63
-   repair     warn    5.5 cloth  garment:fabric vs thigh_L                t=0.88
+ms 36502
+Ilse Varrow {'pass': 40, 'warn': 1, 'fail': 0}
    collapse   warn    3.2 ground foot_R below surface                     t=1.78
 Brann Okafor-Hale {'pass': 40, 'warn': 1, 'fail': 0}
    collapse   warn    3.4 ground foot_R below surface                     t=1.78
-Casimir Vantreuil {'pass': 40, 'warn': 1, 'fail': 0}
+Casimir Vantreuil {'pass': 39, 'warn': 2, 'fail': 0}
+   walk       warn    7.0 cloth  garment:fabric vs hand_R                 t=0.79
    collapse   warn    3.4 ground foot_R below surface                     t=1.78

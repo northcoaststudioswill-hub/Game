@@ -31,7 +31,7 @@ function layout(dna, M) {
   return {
     W: M.headW, Hh: M.headH * 0.5 * f.length, Df: M.headD, Db: M.headD * 0.95,
     c: new THREE.Vector3(0, M.headH * 0.3, 0),
-    ex: 0.37 * f.eyeSpacing, ey: -0.02, re: M.headW * 0.158 * f.eyeSize,
+    ex: 0.37 * f.eyeSpacing, ey: -0.02, re: M.headW * 0.142 * f.eyeSize,
     browY: 0.2 + f.browHeight * 0.05,
     mouthY: -0.5, jaw: f.jaw, chin: f.chin, cheek: f.cheek, nose: f.nose, mouth: f.mouth, eyeSize: f.eyeSize,
   };
@@ -257,7 +257,7 @@ export function buildHead(pb, rig, dna) {
   for (const [sd, sx] of [['L', 1], ['R', -1]]) {
     const u = Math.asin(Math.max(-1, Math.min(1, sx * L.ex / Math.cos(Math.asin(L.ey))))) ;
     headPoint(L, u, nyToV(L.ey), v3, null, true);
-    const eye = new THREE.Vector3(v3.x, v3.y, v3.z - L.re * 0.82);
+    const eye = new THREE.Vector3(v3.x, v3.y, v3.z - L.re * 0.9); // set deeper in the socket: reads as glass, not bulging
     eyeRow[sd] = eye;
     bones['eye_' + sd].position.copy(eye);
     bones['lidU_' + sd].position.copy(eye);
@@ -417,10 +417,11 @@ function buildHair(pb, L, dna, M) {
   const edge = (u) => {
     const a = Math.abs(u) / PI;
     let ny = a < 0.35 ? prof.front + (prof.side - prof.front) * sstep(0.12, 0.35, a) : prof.side + (prof.back - prof.side) * sstep(0.4, 0.9, a);
-    if (prof.fringe && a < 0.3) ny = 0.44 - 0.03 * Math.cos(u * 18);
+    // fringe: a soft scalloped edge that sweeps smoothly into the side curtains (no hard step)
+    if (prof.fringe) { const f = 1 - sstep(0.24, 0.36, a); ny = ny * (1 - f) + (0.44 - 0.012 * Math.cos(u * 11)) * f; }
     return nyToV(ny);
   };
-  const nu = 48, nv = 16;
+  const nu = 96, nv = 18;
   const pos = [], idx = [];
   const p = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {

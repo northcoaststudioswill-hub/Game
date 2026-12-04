@@ -66,8 +66,12 @@ export function buildPushMasks(char, geo) {
       const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / ab.lengthSq()));
       const d = v.distanceTo(cc.copy(a).addScaledVector(ab, t));
       if (d < p.r + p.cloth + MARGIN) {
-        if (d < deepD) { if (deepest >= 0) m |= 1 << deepest; deepest = k; deepD = d; }
-        else m |= 1 << k;
+        // the deepest overlap keeps its rest distance; any other overlap is masked only when it
+        // reaches the bare limb (within the cloth band it is simply pushed to the surface)
+        if (d < deepD) {
+          if (deepest >= 0 && deepD < caps[deepest].r) m |= 1 << deepest;
+          deepest = k; deepD = d;
+        } else if (d < p.r) m |= 1 << k;
       }
     });
     mask[i] = m;
@@ -93,6 +97,7 @@ uniform float uCapR[${N}];`)
 {
   int pm = int(pushMask + 0.5);
   int ri = int(pushRest.x + 0.5);
+  for (int it = 0; it < 2; it++) // two passes: one capsule's push can land a vertex in a neighbour
   for (int i = 0; i < ${N}; i++) {
     if (((pm >> i) & 1) == 1) continue;
     float R = (pushRest.x >= 0.0 && i == ri) ? min(uCapR[i], pushRest.y) : uCapR[i];
@@ -136,7 +141,7 @@ export class Pushout {
   /** CPU mirror of the shader, in world space (validator). */
   apply(v, mask, ri = -1, rd = 0) {
     if (!this.enabled) return v;
-    this.caps.forEach((p, i) => {
+    for (let it = 0; it < 2; it++) this.caps.forEach((p, i) => {
       if ((mask >> i) & 1) return;
       const R = p.r + p.cloth + MARGIN;
       pushPoint(v, p.wa, p.wb, ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : R);

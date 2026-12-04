@@ -179,7 +179,7 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   const H = M.H, hd = 'hand_' + sd;
   const gl = dna.outfit.find((g) => g.type === 'gloves');
   const skin = gl ? gl.color : P, mat = gl ? 'leather' : 'porcelain';
-  const tw = M.handW * 0.4; // palm thickness (along X)
+  const tw = M.handW * 0.46; // palm thickness (along X)
   // palm: slightly wedge-shaped rounded plate
   const palm = rbox(tw, M.palm * 0.95, M.handW * 1.02, 0.006 * H, 3);
   const p = palm.attributes.position;
@@ -190,16 +190,16 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   const fl = [0.98, 1.06, 1.0, 0.82];
   for (let i = 0; i < 4; i++) {
     const L = M.finger * fl[i];
-    const r = M.handW * 0.105 * (i === 3 ? 0.88 : 1);
+    const r = M.handW * 0.122 * (i === 3 ? 0.88 : 1);
     add('hand_' + sd, xf(sphere(r * 1.05, 8, 6), [0, -M.palm, [0.36, 0.12, -0.12, -0.36][i] * M.handW]), hd, gl ? 'leather' : 'metal', gl ? skin : MET);
     const segs = [[`f${i}a_${sd}`, L * 0.42], [`f${i}b_${sd}`, L * 0.32], [`f${i}c_${sd}`, L * 0.26]];
     segs.forEach(([bone, len], k) => {
       const rr = r * (1 - k * 0.12);
-      add('hand_' + sd, xf(capsule(rr, Math.max(0.001, len - rr * 1.6), 3, 8), [0, -len * 0.5, 0]), bone, mat, skin);
+      add('hand_' + sd, xf(capsule(rr, Math.max(0.001, len - rr * 1.15), 3, 8), [0, -len * 0.5, 0]), bone, mat, skin);
       if (k > 0 && !gl) add('hand_' + sd, xf(sphere(rr * 0.82, 8, 6), [0, 0, 0]), bone, 'metal', MET);
     });
   }
-  const tr = M.handW * 0.12;
+  const tr = M.handW * 0.14;
   add('hand_' + sd, sphere(tr * 1.2, 8, 6), 't0_' + sd, gl ? 'leather' : 'metal', gl ? skin : MET);
   add('hand_' + sd, xf(capsule(tr, M.finger * 0.3, 3, 8), [0, -M.finger * 0.22, 0.003 * H]), 't0_' + sd, mat, skin);
   add('hand_' + sd, xf(capsule(tr * 0.92, M.finger * 0.2, 3, 8), [0, -M.finger * 0.16, 0]), 't1_' + sd, mat, skin);

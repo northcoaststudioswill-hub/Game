@@ -306,9 +306,10 @@ export function buildClothing(pb, rig, dna) {
     const neckR = 0.03 * H;
     const g = sweepTube(rig, pool, {
       debugName: 'torso:' + item.type, path, fit: torsoFit, clear, maxR: M.chestW * 1.6, segs: 32, rows: 30, blend: 0.45, slope: (t) => (t > 0.72 ? 12 : 3),
-      color: item.color, trim: item.trim, trimTop: open > 0 || vneck > 0, trimBottom: opts.trimBottom !== false, trimWidth: opts.trimWidth,
+      color: item.color, trim: item.trim, trimTop: open > 0 || vneck > 0 || !!opts.armhole, trimBottom: opts.trimBottom !== false, trimWidth: opts.trimWidth,
       th: open ? [open, 2 * PI - open] : undefined,
-      len: vneck ? (th) => 1 - vneck * Math.max(0, Math.cos(th)) ** 6 : undefined,
+      // vneck dips the front; armholes (sleeveless garments) cut the sides down to the armpit
+      len: vneck || opts.armhole ? (th) => 1 - vneck * Math.max(0, Math.cos(th)) ** 6 - (opts.armhole || 0) * Math.abs(Math.sin(th)) ** 3 : undefined,
       // Shoulder skinning: the corners of the yoke partly follow the upper arm, so raising an
       // arm lifts the coat's shoulder with it instead of driving the arm through the cloth.
       weights: (t, th, s, fr, along) => {
@@ -337,7 +338,6 @@ export function buildClothing(pb, rig, dna) {
         if (soft < ax) p.addScaledVector(fr.l, Math.sign(lx) * (soft - ax));
       },
     });
-    // the torso tube's angular range for open garments is centred on the back
     out.geos.fabric.push(g);
     addCloth(['chest', 'spine2', 'spine1', 'hips'], clear + 0.004);
     torsoLayer = Math.max(torsoLayer, clear + 0.004);
@@ -448,15 +448,11 @@ export function buildClothing(pb, rig, dna) {
       case 'shirt': {
         torso(item, 0, { collar: item.collar === 'open' ? 'none' : item.collar, vneck: item.collar === 'open' ? 0.08 : 0 });
         sleeves(item, 0, { len: item.sleeve });
-        if (item.collar === 'high') {
-          // folded collar points
-          for (const sx of [1, -1]) pb.add(xf(rbox(0.022 * H, 0.016 * H, 0.002 * H, 0.001), [sx * 0.018 * H, M.neck * 0.45, 0.022 * H], [10, sx * 35, sx * 25]), 'neck', 'fabric', item.color, { tag: 'garment', wear: 0.2 });
-        }
         hide('chest', 'waist', 'spine', 'chestCollar');
         break;
       }
       case 'waistcoat': {
-        const g = torso(item, 1.3, { open: 0, startAt: item.cut === 'long' ? -0.06 : -0.035, trimWidth: 0.008 });
+        const g = torso(item, 1.3, { open: 0, armhole: 0.17, startAt: item.cut === 'long' ? -0.06 : -0.035, trimWidth: 0.008 });
         // buttons down the front
         for (let i = 0; i < 5; i++) {
           const t = 0.22 + i * 0.12;
