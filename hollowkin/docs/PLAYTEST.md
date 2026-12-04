@@ -31,10 +31,10 @@ switches to it, shows controller buttons in its prompts, and every menu can be d
 
 ## Known issues
 
-- A colony left alone can still starve late in its second hour if its Maws run dry.
+- A colony left alone holds its size but rarely grows: about one birth in two hours.
 - Kin sometimes dig themselves free of small pits: that is them escaping, not a bug, but say if a
   kin stays stuck.
-- Kin names overlap when many stand close together in the colony view.
+- In the colony view, names of kin standing close together collapse into a "+N" tag.
 - Controller support was tested with an emulated Xbox pad in Chromium, not yet with real hardware.
   Vibration needs a Chromium-based browser; Firefox and Safari ignore it.
 - Controls cannot be rebound yet.

@@ -145,6 +145,21 @@ export class Sim {
     return fl;
   }
 
+  // Lantern mat spreads: a healthy patch sends runners onto open floor beside it. Patches are lost
+  // when the rock under them is dug away, so without this the colony slowly digs up its own food.
+  spreadFlora(fl) {
+    if (this.flora.length >= 28) return null;
+    for (let k = 0; k < 6; k++) {
+      const a = this.rng.next() * Math.PI * 2, r = 2.2 + this.rng.next() * 2.6;
+      const x = fl.x + Math.cos(a) * r, z = fl.z + Math.sin(a) * r;
+      const fy = findFloor(this.field, x, fl.y + 1.5, z, 4);
+      if (isNaN(fy) || Math.abs(fy - fl.y) > 2) continue; // the same floor, not down in a pit
+      const n = this.addFlora(x, fl.y + 1.5, z, 1);
+      if (n) { n.max = 2; this.stats.floraSpread = (this.stats.floraSpread || 0) + 1; return n; }
+    }
+    return null;
+  }
+
   get heartmound() { return this.structures[0]; }
   byId(id) { return this.creatures.find((c) => c.id === id); }
   livingCount() { return this.creatures.filter((c) => c.alive).length; }
@@ -183,7 +198,9 @@ export class Sim {
   slowUpdate(dt) {
     updateCollective(this, dt);
     this.storyteller.update(dt);
-    for (const fl of this.flora) if (fl.amount < fl.max) { fl.regrow += dt; if (fl.regrow > 70) { fl.regrow = 0; fl.amount++; } }
+    for (const fl of this.flora) if (fl.amount < fl.max) { fl.regrow += dt; if (fl.regrow > ((fl.fedUntil || 0) > this.time ? 30 : 70)) { fl.regrow = 0; fl.amount++; } } // cultivated mat regrows faster
+    // full patches spread slowly (about once every seven minutes each); fed ones three times as often
+    for (let i = this.flora.length - 1; i >= 0; i--) { const fl = this.flora[i]; if (fl.amount >= fl.max && fl.max > 0 && this.rng.next() < dt / ((fl.fedUntil || 0) > this.time ? 140 : 420)) this.spreadFlora(fl); }
     for (const d of this.designations) {
       if (!d.done) { refreshDesignation(d, this.field); if (d.done) this.onDesignationDone(d); }
       else if (d.doneAt == null) this.onDesignationDone(d); // finished from inside a job

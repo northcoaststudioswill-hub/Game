@@ -344,6 +344,32 @@ function* gatherTask(sim, c, fl) {
   } finally { if (fl.reservedBy === c.id) fl.reservedBy = null; if (c.carrying.length) sim.dropAll(c); }
 }
 
+// Cultivating: lantern mat feeds on lumen. A kin carries a crystal from the stores to a grazed
+// patch and works it into the mat, which then regrows its lost growth at once and keeps regrowing
+// quickly for a while. This is what the colony's lumen surplus is for once the Maws run short.
+function* cultivateTask(sim, c, fl) {
+  const hm = sim.heartmound;
+  fl.reservedBy = c.id;
+  try {
+    const ok = yield* goTo(sim, c, hm, 2.1, 'Drawing lumen from the Heartmound');
+    if (!ok) { c.blacklist.cult = sim.time + 30; return; }
+    if ((hm.store.lumen || 0) < 1) return;
+    hm.store.lumen -= 1; c.carrying.push('lumen');
+    yield* act(sim, c, 'gather', 0.8, hm);
+    const ok2 = yield* goTo(sim, c, fl, 1.5, 'Carrying lumen to the lantern mat');
+    if (!ok2) { c.blacklist.cult = sim.time + 30; return; }
+    yield* act(sim, c, 'build', 4, fl);
+    const i = c.carrying.indexOf('lumen'); if (i < 0) return;
+    c.carrying.splice(i, 1);
+    fl.amount = Math.min(fl.max, fl.amount + 3); fl.regrow = 0; fl.fedUntil = sim.time + 480;
+    if (fl.amount >= fl.max) sim.spreadFlora(fl); // a well-fed patch sends out a runner at once
+    sim.stats.cultivated = (sim.stats.cultivated || 0) + 1;
+    if (sim.stats.cultivated === 1) sim.chronicle(`${c.name} fed a crystal of lumen to a grazed patch of lantern mat, and it swelled back. The chorus has learned to grow its food.`, 'discovery', [c.id], fl);
+    gainXp(c, 'tend', 0.8);
+    sim.events.emit('harvest', { c, fl });
+  } finally { if (fl.reservedBy === c.id) fl.reservedBy = null; if (c.carrying.length) sim.dropAll(c); }
+}
+
 function* seedTask(sim, c, s) {
   if (!s.seeders.includes(c.id)) s.seeders.push(c.id);
   try {
@@ -556,6 +582,17 @@ export function gatherOptions(sim, c) {
       const fl = sim.nearestFlora(c);
       if (fl) opts.push({ key: 'gather' + fl.id, label: 'Harvest', score: workMul * (0.3 + 0.1 * prio.gather) * efficiency(c, 'tend') * distF(fl) * (food < 3 ? 1.6 : 1), run: () => gatherTask(sim, c, fl) });
     }
+    // a grazed patch near home and lumen in the stores: grow food instead of only taking it, whenever
+    // the colony holds less than a few meals per kin
+    if ((sim.heartmound.store.lumen || 0) >= 1 && !black('cult') && sim.foodStock() < sim.livingCount() * 3) {
+      let bf = null, bd = 1e9;
+      for (const f of sim.flora) {
+        if (f.reservedBy || f.amount > f.max - 2.5) continue;
+        const dh = dist3(f, sim.heartmound); if (dh > 30) continue;
+        const d = dh + dist3(f, c.pos) * 0.5; if (d < bd) { bd = d; bf = f; }
+      }
+      if (bf) opts.push({ key: 'cult' + bf.id, label: 'Cultivate', score: workMul * (0.26 + 0.1 * prio.tend) * efficiency(c, 'tend') * distF(bf) * (food < 3 ? 1.5 : 1) + workBias(c, 'tend'), run: () => cultivateTask(sim, c, bf) });
+    }
     if (sim.colonyKnowledge.includes('sleeper') || c.knowledge.includes('sleeper')) {
       opts.push({ key: 'interpret', label: 'Interpret', score: (0.18 + 0.08 * prio.interpret) * efficiency(c, 'interpret') * (c.traits.includes('deepListener') ? 1.4 : 1) * (unbound ? 2 : 1) * (beliefOf(c).key === 'warning' ? 0.3 : 1), run: () => interpretTask(sim, c) });
     }
@@ -607,6 +644,11 @@ export function updateAI(sim, c, dt) {
     c.nextThink = sim.time + 1.5 + Math.random() * 1.2;
     // walled in (by a tremor, a sealing, or someone else's digging)? then dig free, before anything else
     const recovering = c.task?.key === 'escape' || c.task?.key === 'unstick';
+    // cut off from water: every seep has failed it recently while it needs one. It has stopped trying
+    // to walk anywhere, so the stuck counter would never rise: force a fresh walled-in check
+    const needy = c.needs.saturation < 0.3 || c.needs.charge < 0.3;
+    const cutOff = needy && sim.pools.length > 0 && sim.pools.every((p, i) => (c.blacklist['pool' + i] || 0) > sim.time);
+    if (cutOff && !recovering) c.stuck = Math.max(c.stuck || 0, (c.stuckChecked || 0) + 3);
     if (!recovering && !c.controlled) {
       const off = sim.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2) < 0;
       if (off || isWalledIn(sim, c)) {
@@ -614,6 +656,11 @@ export function updateAI(sim, c, dt) {
         c.task = off ? { key: 'unstick', label: 'Finding footing', score: 9, started: sim.time } : { key: 'escape', label: 'Digging free', score: 9, started: sim.time };
         c.taskGen = off ? unstickTask(sim, c) : escapeTask(sim, c);
         c.decision = [[c.task.label, 9]];
+      } else if (cutOff && c.task?.key !== 'home') {
+        // not walled in, so home is reachable: go there, then try the seeps again from known ground
+        if (c.taskGen) { try { c.taskGen.return(); } catch (e) { /* ignore */ } }
+        c.task = { key: 'home', label: 'Heading home', score: 8, started: sim.time };
+        c.taskGen = homeTask(sim, c); c.decision = [[c.task.label, 8]];
       }
     }
     const opts = c.task?.key === 'escape' || c.task?.key === 'unstick' ? [] : gatherOptions(sim, c).filter((o) => !((c.blacklist[o.key] || 0) > sim.time) || o.key === 'idle');
@@ -648,6 +695,13 @@ export function updateAI(sim, c, dt) {
 }
 
 // A kin is walled in when its patch of walkable ground no longer connects to the Heartmound's.
+function* homeTask(sim, c) {
+  yield* goTo(sim, c, sim.heartmound, 2.6, 'Heading home');
+  sim.pools.forEach((p, i) => { delete c.blacklist['pool' + i]; });
+  delete c.blacklist.drink; delete c.blacklist.eat;
+  c.nextThink = sim.time;
+}
+
 function isWalledIn(sim, c) {
   if (c.controlled || !c.alive) return false;
   const nav = sim.nav, hm = sim.heartmound;
@@ -671,17 +725,27 @@ function homeFooting(sim, c, range = 12) {
   if (t < 0) return null;
   if (nav.compVersion !== nav.version) nav.labelComponents();
   const bx = Math.floor(c.pos.x), by = Math.floor(c.pos.y), bz = Math.floor(c.pos.z);
-  let best = null, bd = range;
+  const cands = [];
   for (let dz = -range; dz <= range; dz++) for (let dy = -3; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) {
     const x = bx + dx, y = by + dy, z = bz + dz;
     if (x < 0 || y < 0 || z < 0 || x >= nav.W || y >= nav.H || z >= nav.D) continue;
     const id = nav.id(x, y, z);
     if (Number.isNaN(nav.h[id])) continue;
     const d = Math.hypot(x + 0.5 - c.pos.x, nav.h[id] - c.pos.y, z + 0.5 - c.pos.z);
-    if (d >= bd || nav.connectivity(id, t) !== 2) continue;
-    bd = d; best = nav.pos(id);
+    if (d >= range || nav.connectivity(id, t) !== 2) continue;
+    cands.push([d, id]);
   }
-  return best;
+  cands.sort((a, b) => a[0] - b[0]);
+  // the labels can call a hollow "connected" when its only way out is a one-way edge, so the nearest
+  // labelled footing may be the very spot the kin is stuck on: ask the pathfinder before trusting one
+  const here = nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2);
+  let checks = 0;
+  for (const [d, id] of cands) {
+    if (d < 1.2 && here >= 0) continue;
+    if (++checks > 10) break;
+    if (nav.pathBetween(id, t, 8000)) return nav.pos(id);
+  }
+  return null;
 }
 
 // Walled in, or fallen somewhere the walk graph can't lead out of. Six limbs and a pair of rasps:
@@ -720,7 +784,11 @@ function* escapeTask(sim, c) {
   let t = 0;
   while (t < 30) {
     t += sim.dt;
-    if (Math.floor(t * 2) !== Math.floor((t - sim.dt) * 2) && !isWalledIn(sim, c)) return;
+    // every couple of seconds: is there a real walk home from here yet? (not the labels, which lied)
+    if (t > 1 && Math.floor(t / 2) !== Math.floor((t - sim.dt) / 2)) {
+      const s = sim.nav.nearest(c.pos.x, c.pos.y, c.pos.z, 2), h = sim.nav.nearest(hm.x, hm.y + 0.3, hm.z, 3);
+      if (s >= 0 && h >= 0 && sim.nav.pathBetween(s, h, 8000)) { c.stuck = 0; c.actPoint = null; return; }
+    }
     const dx = goal.x - c.pos.x, dz = goal.z - c.pos.z, l = Math.hypot(dx, dz) || 1;
     const rise = Math.max(-0.35, Math.min(0.55, (goal.y - c.pos.y) * 0.25));
     const p = { x: c.pos.x + dx / l * 0.95, y: c.pos.y + 0.5 + rise, z: c.pos.z + dz / l * 0.95 };

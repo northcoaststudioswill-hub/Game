@@ -367,8 +367,24 @@ Two more fixes followed, measured the same way (eight two-hour runs):
   three or four bites finished them. A gnawer now passes over a kin below 35% integrity unless it
   is fighting back. Gnawers raid for the stores, and the colony still loses stores and takes injuries.
   Result: **5.1 alive at two hours** (2–7; 6, 2, 5, 3, 7, 7, 4, 7), 1 gnawer death in the batch.
-  The deaths that remain are hunger and thirst (13), late in the second hour, in colonies whose
-  Maws run dry. That is the next thing to balance.
+  The deaths that remain are hunger and thirst (13), late in the second hour.
+
+Two more, measured the same way:
+- **Cultivation and spreading flora.** When the stores run below three food per kin, a kin carries
+  one lumen from the Heartmound to a grazed patch and feeds it: +3 food, then the patch regrows
+  every 30 s instead of 70 s for eight minutes. A full patch sometimes seeds a small new one
+  2–5 m away on similar ground (more often while fed, capped at 28 patches). On its own this gave
+  5.0 alive, and traces showed the stores no longer ran dry. The kin that still died had been
+  trapped, not starved.
+- **Escape that checks the way out.** The trapped kin sat in hollows whose only exit was a one-way
+  edge. The component labels called the hollow connected, so the escape climbed to the "nearest
+  connected footing", which was the spot it was already standing on. Every seep had failed it, so it
+  stopped walking, the stuck counter stopped rising, and it rested until it died. Now a kin that
+  needs water and has given up on every seep forces the walled-in check. The escape footing is
+  confirmed with the pathfinder (not the labels), and dig-escape stops when a real path home
+  exists. If it isn't walled in, it walks home and tries the seeps again from there.
+  Result: **6.75 alive at two hours** (7, 7, 6, 7, 7, 7, 7, 6), 1 death in the batch (a fall),
+  none from hunger or thirst.
 
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
@@ -387,8 +403,8 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends usually holds on through two hours now (5.1 of about 7 alive on average),
-  but some still starve late in the second hour when their Maws run dry. Kin still need to dig
+- A colony nobody tends holds on through two hours in the headless runs (6.75 of about 7 alive on
+  average). Births are rare (about one per run), so the colony holds its size but does not grow. Kin still need to dig
   themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
