@@ -14,7 +14,7 @@ export class CameraRig {
     const lx = input ? input.lx : 0, ly = input ? input.ly : 0;
     const invertY = opts.invertY ? -1 : 1;
     this.yaw -= lx * dt * 2.2 * (input && input.mouseLook ? 1.6 : 1);
-    this.pitch = clamp(this.pitch + ly * dt * 1.4 * invertY, -0.25, 1.2);
+    this.pitch = clamp(this.pitch + ly * dt * 1.4 * invertY, opts.minPitch ?? -0.25, 1.2);
     if (Math.abs(lx) + Math.abs(ly) > 0.01) this.idleT = 0; else this.idleT += dt;
     if (opts.behindYaw !== undefined && this.idleT > 1.2 && opts.moving) this.yaw = dampAngle(this.yaw, opts.behindYaw + Math.PI, opts.vehicle ? 2.2 : 0.8, dt);
     const dGoal = opts.dist || this.distGoal;
@@ -70,7 +70,8 @@ export class ViewManager {
       const mid = new THREE.Vector3().addVectors(a.focusPoint(), b.focusPoint()).multiplyScalar(0.5);
       const sep = a.pos.distanceTo(b.pos);
       const lx = a.input.lx + b.input.lx, ly = (a.input.ly + b.input.ly);
-      this.shared.update(dt, { lx, ly }, mid, world, a.loc, { dist: clamp(7 + sep * 0.75, 7, 22) });
+      const lim = a.camLimits ? a.camLimits() : {};
+      this.shared.update(dt, { lx, ly }, mid, world, a.loc, { dist: lim.dist ? clamp(lim.dist + sep * 0.5, lim.dist, lim.dist + 5) : clamp(7 + sep * 0.75, 7, 22), ceiling: lim.ceiling, minPitch: lim.minPitch });
       if (!this.wasShared) { this.shared.yaw = a.rig.yaw; this.shared.first = true; }
       this.wasShared = true;
     } else this.wasShared = false;

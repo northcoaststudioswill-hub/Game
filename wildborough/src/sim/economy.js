@@ -22,7 +22,7 @@ export class Economy {
   load() {
     const g = this.game, st = this.st;
     for (const k of Object.keys(this.structures)) this.removeStructure(k);
-    for (const id of Object.keys(st.property.built)) this.applyBuilt(id, false);
+    for (const id of Object.keys(st.property.built)) { if (BUILD[id]) this.applyBuilt(id, false); else if (id === 'forge') g.interiors.setModule('forge', true); }
     for (const [id, c] of Object.entries(st.property.construction || {})) this.scaffold(id, true);
     this.applyHouse();
     g.interiors.setDecor(st.property.decor);

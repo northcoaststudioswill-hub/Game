@@ -84,7 +84,12 @@ export class Player {
     else if (this.mode === 'glide' && mag > 0.01) this.yaw = dampAngle(this.yaw, Math.atan2(tx, tz), 2.5, dt);
     const turn = wrapAngle(this.yaw - prevYaw) / Math.max(dt, 1e-4);
 
-    // ---- vertical
+    // ---- climbing: steep terrain switches to a slow, deliberate climb (jump to leap off)
+    if (this.loc === 'world' && !this.carry && (this.mode === 'foot' || this.mode === 'climb')) {
+      const n = world.terrain.normal(this.pos.x, this.pos.z, this._n || (this._n = new THREE.Vector3()));
+      if (this.mode === 'foot' && this.grounded && n.y < 0.6 && mag > 0.3 && (dir[0] * -n.x + dir[1] * -n.z) > 0.15 && this.pos.y > 0.5) { this.mode = 'climb'; g.audio.sfx('land', this.pos); }
+      if (this.mode === 'climb') return this.updateClimb(dt, n, dir, mag, pressed);
+    }
     this.coyote -= dt;
     if (this.grounded) this.coyote = 0.12;
     if (pressed.jump && this.mode === 'foot' && this.coyote > 0 && !this.carry && this.windup < 0) { this.windup = 0.07; }
@@ -145,6 +150,21 @@ export class Player {
     this.place();
     this.updateCamera(dt);
   }
+  updateClimb(dt, n, dir, mag, pressed) {
+    const g = this.game, p = this.pos, world = g.world;
+    const L = Math.hypot(n.x, n.z) || 1, ux = -n.x / L, uz = -n.z / L;
+    if (pressed.jump) { this.mode = 'foot'; this.vel.set(n.x * 5, 5.5, n.z * 5); this.grounded = false; this.yaw = Math.atan2(n.x, n.z); this.place(); this.updateCamera(dt); return; }
+    const sp = 1.8 * mag;
+    p.x += dir[0] * sp * dt; p.z += dir[1] * sp * dt;
+    world.col.resolve(p, 0.36, p.y, 1.7, 'world');
+    p.y = world.height(p.x, p.z);
+    this.yaw = dampAngle(this.yaw, Math.atan2(ux, uz), 10, dt);
+    const n2 = world.terrain.normal(p.x, p.z, this._n);
+    if (n2.y > 0.7 || p.y < 0.3) this.mode = 'foot';
+    this.vel.set(0, 0, 0); this.speed = sp; this.grounded = true; this.prompt = null;
+    this.anim.update(dt, { state: 'climb', speed: sp, grounded: true });
+    this.place(); this.updateCamera(dt);
+  }
   updateSeated(dt, s, frozen) {
     const v = this.vehicle.veh, seat = v.seats[this.vehicle.seat];
     const driver = this.vehicle.seat === 0 || seat.pose === 'drive' || (v.type === 'scooter' && this.vehicle.seat === 0);
@@ -165,14 +185,21 @@ export class Player {
     const r = this.ch.root; r.position.copy(this.pos); r.rotation.set(0, this.yaw, 0);
     if (this.mode === 'swim') r.position.y = this.pos.y - 0.25;
   }
+  /** Camera limits for the current location (interiors and caves have ceilings). */
+  camLimits() {
+    const it = this.game.interiors && this.game.interiors.get(this.loc);
+    if (it) return { dist: 5.0, ceiling: it.ceiling, minPitch: 0.45 };
+    if (this.loc === 'dungeon') return { dist: 6.5, ceiling: 6.6, minPitch: 0.3 };
+    if (this.loc === 'grotto') return { dist: 6, ceiling: 5, minPitch: 0.3 };
+    return {};
+  }
   updateCamera(dt) {
     const g = this.game;
     const shared = this.viewShared;
     const veh = this.mode === 'vehicle';
-    const interior = g.interiors && g.interiors.get(this.loc);
-    const cave = this.loc === 'dungeon' ? 6.6 : this.loc === 'grotto' ? 5 : undefined;
+    const lim = this.camLimits();
     this.rig.update(dt, shared ? null : this.input, this.focusPoint(), g.world, this.loc,
-      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : interior ? 5.2 : cave ? 6 : undefined, ceiling: interior ? interior.ceiling : cave, invertY: g.state.settings.invertY });
+      { behindYaw: this.yaw, moving: this.speed > 1.5 && (veh || this.speed > 5), vehicle: veh, dist: veh ? 9 : lim.dist, ceiling: lim.ceiling, minPitch: lim.minPitch, invertY: g.state.settings.invertY });
   }
   cycleEquip(d) {
     const list = this.rec.equipment.filter((e) => !EQUIPMENT[e].passive);

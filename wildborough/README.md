@@ -1,0 +1,73 @@
+# Wildborough
+
+A cooperative third-person open-world adventure for one or two players, built with Three.js and plain JavaScript.
+Art direction: **Enamel Frontier** – glazed ceramic, enamel and brass toy-like forms in ivory, terracotta, mustard,
+petrol teal, moss and midnight. Every model, sound and texture is generated in code; there are no asset files.
+
+## Play
+
+Serve the folder with any static server and open `index.html`:
+
+```
+npx serve wildborough        # or: python3 -m http.server -d wildborough
+```
+
+Modes: `?mode=gallery` (asset gallery for every generator) · `?mode=anim` (animation inspector with a clipping monitor).
+
+### Controls
+
+| | Xbox controller | Keyboard P1 | Keyboard P2 | Touch |
+|---|---|---|---|---|
+| Move / look | L-stick / R-stick | WASD / mouse-drag, Q R | IJKL / U O | left thumb / right drag |
+| Jump (hold in air to glide) | A | Space | N | A |
+| Interact / enter / talk | X | E | H | X |
+| Use equipment | Y | F | Y | Y |
+| Swap equipment | LB / RB | 1 / 2 | 7 / 8 | ⟳ |
+| Run | hold B or click L-stick | Shift | R-Shift | push stick fully |
+| Device (menu) | Menu ☰ | Tab | P | ☰ |
+| Emotes / whistle | D-pad ← → / ↑ | | | |
+| Drive | RT gas, LT brake | W / S | I / K | Gas / Brake |
+| Split mode | View | M | | |
+
+**Two players:** on the title screen P1 presses A (or Space); P2 presses A on a second controller (or N).
+P2 can also join at any time by pressing Start. If a controller disconnects, pressing A on any controller reconnects it.
+
+The camera shares one view while you're together and slides into split-screen as you separate
+(portrait screens stack vertically). Either player can enter buildings, drive, open their device or talk to people
+without pausing the other. One simulation runs the whole world.
+
+## The vertical slice
+
+* Two playable characters (June Vale – explorer, Otis Marlowe – builder) who share one world, money and property.
+* **Brightwater** – the inherited house and expandable workshop: research desk, fabricator, forge, garage bay,
+  habitat pen, courier office, glow garden and two house renovations, all visibly built on the property.
+* **Wildborough town** – 13 buildings (5 enterable interiors), 14 residents with daily schedules, memories,
+  friendships, gifts, shops and jobs.
+* **Wildlife** (no capturing): Mossbacks, Driftwings, Burrowlings, Glasshorns, Lanterns, Tidewalkers (+ hostile Rustmites).
+  Befriend, observe, take companions, ride Tidewalkers, give injured animals a home; residents raise young.
+* **Vehicles**: Skylark scooter, Pebble Coupe (buy from Oona), Burrow Hauler van (courier company).
+* **Three businesses**: Repair Workshop, Wildlife Sanctuary, Courier Company – open/close, pricing, staff.
+* **Contracts**: deliveries (on foot or by vehicle cargo), fetch requests, wildlife photos, surveys, a coast race.
+* **World events**: travelling merchant, roadside breakdowns, Lantern Night festivals, wildlife sightings.
+* **The mystery**: three clues (meadow tablet, Burrowling grotto mural, Glasshorn resonance) → tuner calibration →
+  the Sealed Gate → the **Hollow Engine** dungeon (pylons, two-plate puzzle, light bridge, sentinels) →
+  the Heart Lens powers Brightwater's forge and wakes the valley.
+* Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
+* Save/load (autosave + export/import codes), desktop, controllers and touch.
+
+## Code map
+
+```
+src/core      state + save, event bus, math utils
+src/render    material library (enamel/ceramic/brass/glass/…), lighting + sky + day/night
+src/gen       procedural generators: character, creature, building, vehicle, nature, props, geo kit, registry
+src/anim      procedural animator (foot IK, personalities, action layers, joint limits)
+src/world     data layout of the region, terrain, collision, world assembly, interiors, dungeon
+src/sim       vehicles, npcs, wildlife, economy/research, contracts, story, world events, equipment
+src/game      orchestrator, player controller, camera rig + split-screen, interactions
+src/ui        HUD, device, dialogue/shops, title, icons, CSS
+src/data      characters, NPCs, species, items, progression – content as data
+tools/        headless screenshot + automated playtest scripts, asset gallery + animation inspector
+```
+
+See `docs/GENERATORS.md` for generator configs and how to add content.

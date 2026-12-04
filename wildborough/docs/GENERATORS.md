@@ -1,0 +1,70 @@
+# Generators & content
+
+Everything visible in Wildborough is produced by reusable generators that take compact configs.
+Content lives in `src/data` and `src/world/layout.js`; adding a resident, building, creature or quest
+rarely needs new code. Preview any generator in `?mode=gallery`; inspect animation in `?mode=anim`.
+
+## Materials – `src/render/materials.js`
+
+`M(kind, color, key?)` returns a shared, cached material. Kinds: `porcelain` (matte), `ceramic` (glazed),
+`enamel` (glossy clearcoat), `brass`, `darkMetal`, `frosted`, `glass`, `vegetation`, `stone`, `wood`,
+`emissive`, `glowGlass`, `ink`, `unlit`. Colours are palette names (`ivory`, `terracotta`, `mustard`, `teal`,
+`moss`, `midnight`, `cream`, `coral`, `lilac`, …) or CSS colours. A soft fresnel rim gives the porcelain edge glow.
+`glowM(color, key)` is an emissive material that brightens at night (windows, lamps, ancient tech).
+
+## Characters – `createCharacter(cfg)` (`src/gen/character.js`)
+
+```js
+createCharacter({ bodyType: 'slender'|'sturdy'|'round'|'tall'|'small'|…, faceType: 'oval'|'round'|'heart'|'square'|'long',
+  skinTone, hairStyle: 'crop'|'swept'|'bob'|'bun'|'ponytail'|'curly'|'spiky'|'long'|'bald'|'tuft', hairColor,
+  outfit: 'explorer'|'worker'|'merchant'|'formal'|'mechanic'|…, primaryColor, secondaryColor, accentColor,
+  jointMaterial: 'brass', accessory: ['backpack','scarf','glasses','toolbelt',…], animationPersonality, seed })
+```
+Returns `{ root, rig, J (joints), face, dims, personality }`. Joints are a real hierarchy (hips → spine → chest → neck → head,
+shoulders/elbows/wrists, hips/knees/ankles) with `gripL/gripR` sockets for held props (`holdProp`).
+Limb segments are sized from the body type so nothing interpenetrates at rest; the animator clamps joint ranges
+and computes a minimum arm abduction from chest width to prevent arm/torso clipping.
+
+## Animation – `src/anim/animator.js`
+
+`new Animator(character).update(dt, ctx)` – ctx `{ state, speed, grounded, vy, turn, crouch, carry, groundL, groundR, lookAt, talking, steer, seatY }`.
+States: loco (idle/walk/run/sprint by speed), jump/fall/land, drive, ride, passenger, bench/sit, swim, climb, glide, ko.
+Actions (`play(name, dur)`): interact, wave, celebrate, tool, attack, carry, lens, pulse, gesture.
+Feet are planted with 2-bone IK and follow terrain offsets. Personalities (`energetic`, `calm`, `shy`, `bold`, `elderly`, `sly`, `bouncy`)
+scale tempo, bounce, sway, arm swing, posture, stride and fidgets.
+
+## Wildlife – `createCreature({ plan, size, body, belly, accent, glow, seed })`
+
+Plans: `shellback` (Mossback), `floater` (Driftwing), `burrower` (Burrowling), `deer` (Glasshorn), `lantern`, `strider` (Tidewalker, has a saddle),
+`insect` (Rustmite). Ecology is data in `src/data/species.js` (habitat zone, group size, active hours, likes, ability, observable behaviours).
+
+## Buildings – `createBuilding(cfg)`
+
+`{ w, d, floors, roof: 'gable'|'dome'|'barrel'|'cone'|'flat', wall, trim, roofColor, door, window: 'arch'|'round'|'rect', awning, sign, emblem,
+chimney, porch, planters, lamps, tower, counter, condition: 0..1, seed }` → `{ root, door, work, size, height }`.
+`condition` < 1 adds missing tiles, boarded windows and grime – Brightwater starts dilapidated and is restored by renovation.
+
+## Vehicles – `createVehicle({ type: 'car'|'van'|'scooter', paint, trim, accent })`
+
+Returns seats (with exit points and poses), wheels, cargo bay and lights. Handling specs are in `VEHICLE_TYPES`.
+
+## Nature & props
+
+`createTree({ kind: round|cone|palm|mushroom|blossom|willow })`, `createShrub`, `createFlowers`, `createRock`, `createCrystal`.
+`createProp(type, cfg)` covers furniture, street furniture, ancient machinery/ruins and equipment – see `PROP_TYPES`.
+Named sub-objects marked `userData.keep` (gate door, pylon head, plate top, sentinel core, chest lid) stay animatable after static baking.
+
+## Adding content
+
+* **Resident:** add an entry to `src/data/npcs.js` (look, schedule `[hour, place, activity]`, likes, lines, optional `hire`).
+* **Building:** add to `BUILDINGS` in `src/world/layout.js`; give it an `interior` id and an entry in `src/world/interiors.js` to make it enterable.
+* **Discovery:** add to `DISCOVERIES` (kinds: mineral, artifact, part, landmark, decor, secret).
+* **Research / construction / business:** `src/data/progression.js`.
+* **Species:** `src/data/species.js` + a creature `look`.
+
+## Dev tools
+
+* `node tools/shot.mjs "<query>" out.png [waitMs] [w] [h] [evalScript]` – headless screenshot + console errors.
+* `node tools/playtest.mjs <outDir>` – scripted run through the whole loop (both players, building, research,
+  wildlife, gate, dungeon, contracts, save/continue) with screenshots and an error report.
+  (Run with `NODE_PATH=$(npm root -g)` so Playwright resolves.)

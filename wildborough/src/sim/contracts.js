@@ -93,7 +93,7 @@ export class Contracts {
         const fp = this.place(c.from), tp = this.place(c.to);
         if (c.picked < c.count) {
           this.beacon('p' + c.id, fp.x, fp.z, col);
-          g.interactions.add({ id: 'ct_pick' + c.id, pos: () => ({ x: fp.x, y: g.world.height(fp.x, fp.z), z: fp.z }), r: 3, label: (p) => (p.carry ? null : `Pick up parcel (${c.title.split(':')[0]})`), act: (p) => { c.picked++; p.pickUpCarry({ item: 'parcel', contract: c.id, color: c.color }); g.audio.sfx('thunk', p.pos); if (c.picked >= c.count) this.rebuildWorld(); } });
+          g.interactions.add({ id: 'ct_pick' + c.id, prio: 1, pos: () => ({ x: fp.x, y: g.world.height(fp.x, fp.z), z: fp.z }), r: 3, label: (p) => (p.carry ? null : `Pick up parcel (${c.title.split(':')[0]})`), act: (p) => { c.picked++; p.pickUpCarry({ item: 'parcel', contract: c.id, color: c.color }); g.audio.sfx('thunk', p.pos); if (c.picked >= c.count) this.rebuildWorld(); } });
         }
         this.beacon('d' + c.id, tp.x, tp.z, col, true);
         g.interactions.add({ id: 'ct_drop' + c.id, acceptsCarry: true, pos: () => ({ x: tp.x, y: g.world.height(tp.x, tp.z), z: tp.z }), r: 3.5, prio: 1,

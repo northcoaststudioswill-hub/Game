@@ -5,6 +5,7 @@ import { SPECIES } from '../data/species.js';
 import { createCreature } from '../gen/creature.js';
 import { ZONES, PLOTS, DISCOVERIES } from '../world/layout.js';
 import { ITEMS } from '../data/items.js';
+import { M } from '../render/materials.js';
 import { rng, clamp, damp, dampAngle, wrapAngle, range, dist } from '../core/util.js';
 
 const inHours = (h, [a, b]) => (a < b ? h >= a && h < b : h >= a || h < b);
@@ -219,9 +220,8 @@ export class Wildlife {
   bloom(x, z) {
     const g = this.game;
     if (this.flowers.length > 60) { const o = this.flowers.shift(); g.scene.remove(o.m); }
-    const m = new THREE.Mesh(this.flowerGeo || (this.flowerGeo = new THREE.SphereGeometry(0.12, 8, 6)), g.flowerMats ? g.flowerMats[Math.floor(Math.random() * 3)] : undefined);
-    if (!g.flowerMats) { import('../render/materials.js').then(({ M }) => { g.flowerMats = [M('ceramic', 'coral'), M('ceramic', 'butter'), M('ceramic', 'lilac')]; }); }
-    m.material = g.flowerMats ? g.flowerMats[Math.floor(Math.random() * 3)] : m.material;
+    const mats = this.flowerMats || (this.flowerMats = [M('ceramic', 'coral'), M('ceramic', 'butter'), M('ceramic', 'lilac')]);
+    const m = new THREE.Mesh(this.flowerGeo || (this.flowerGeo = new THREE.SphereGeometry(0.12, 8, 6)), mats[Math.floor(Math.random() * 3)]);
     m.position.set(x + (Math.random() - 0.5) * 1.5, g.world.height(x, z) + 0.1, z + (Math.random() - 0.5) * 1.5); m.scale.setScalar(0.01);
     g.scene.add(m); this.flowers.push({ m, t: 0 });
   }
@@ -230,15 +230,25 @@ export class Wildlife {
   /** Daily: befriended creatures may move into the sanctuary; residents may have offspring. */
   daily() {
     const g = this.game, st = g.state.wildlife;
+    // seasonal migration: some herds move between two habitats every few days
+    const MIGRATE = { driftwing: ['cliffs', 'highmeadow'], glasshorn: ['highmeadow', 'meadow'], lantern: ['forest', 'meadow'] };
+    const phase = Math.floor(g.state.day / 3) % 2;
+    for (const [sid, zones] of Object.entries(MIGRATE)) {
+      const z = ZONES[zones[phase]]; let moved = false;
+      for (const c of this.list) if (c.sid === sid && !c.resident && !c.following && !c.injured && c.id !== 'calf' && c.zone && c.homeZone !== zones[phase]) {
+        const k = c.id.length % 5; c.zone = [z[0] + (k - 2) * 4, z[1] + (k % 3 - 1) * 4, z[2] * 0.6]; c.homeZone = zones[phase]; c.thinkT = 0; moved = true;
+      }
+      if (moved && g.state.day > 1) g.log(`${SPECIES[sid].name}s are migrating to the ${zones[phase].replace('highmeadow', 'high meadow')}.`);
+    }
     if (!g.state.property.built.habitat) return;
     const cap = g.state.flags.climate ? 10 : 5;
     for (const c of this.list) {
       if (st.residents.length >= cap) break;
-      if (this.isFriend(c) && !c.resident && !c.following && !c.sp.hostile && !c.sp.rideable && Math.random() < 0.35 && !st.residents.find((r) => r.sid === c.sid)) {
+      if (this.isFriend(c) && !c.resident && !c.following && !c.sp.hostile && !c.sp.rideable && Math.random() < 0.35 && st.residents.filter((r) => r.sid === c.sid && !r.baby).length < 2) {
         st.residents.push({ id: c.id, sid: c.sid }); this.settle(c); g.log(`A ${c.sp.name} you befriended moved into the sanctuary.`); g.toast(null, `🏡 A ${c.sp.name} moved into the Brightwater sanctuary!`);
       }
     }
-    const by = this.residentsBySpecies();
+    const by = {}; for (const r of st.residents) if (!r.baby) by[r.sid] = (by[r.sid] || 0) + 1;
     for (const [sid, n] of Object.entries(by)) if (n >= 2 && Math.random() < 0.3 && st.residents.length < cap) {
       const id = `${sid}_baby_${st.offspring++}`; const c = this.spawn(sid, id, PLOTS.habitat.x, PLOTS.habitat.z, { baby: true, scale: 0.55 }); this.settle(c);
       st.residents.push({ id, sid, baby: true }); g.toast(null, `🥚 New arrival: a baby ${SPECIES[sid].name} at the sanctuary!`, 'big'); g.log(`A baby ${SPECIES[sid].name} was born at the sanctuary.`);

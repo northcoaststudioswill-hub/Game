@@ -83,10 +83,10 @@ export class Interiors {
       if (r) add({ type: 'box', x, z, hx: r[0], hz: r[1], rot, y0: -1, y1: r[2], walkable: type === 'crate' || type === 'bed' || type === 'table' });
     }
     bakeStatic(fx);
-    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 1.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop'].includes(id) };
+    const it = { id, def, root, origin: new THREE.Vector3(ox, 0, oz), floorY: 0, ceiling: h, spawn: { x: ox, z: oz + d / 2 - 2.2 }, slots: {}, open: [7, 22], always: ['home', 'workshop'].includes(id) };
     if (id === 'museum') it.open = [8, 21]; if (id === 'hall') it.open = [7, 18]; if (id === 'cafe') it.open = [6, 22]; if (id === 'store') it.open = [8, 20];
     this.list[id] = it;
-    g.interactions.add({ id: 'exit_' + id, loc: id, pos: { x: ox, y: 0, z: oz + d / 2 - 0.2 }, r: 2.2, label: () => 'Go outside', act: (p) => this.exit(p) });
+    g.interactions.add({ id: 'exit_' + id, loc: id, pos: { x: ox, y: 0, z: oz + d / 2 - 0.2 }, r: 1.7, label: () => 'Go outside', act: (p) => this.exit(p) });
     const spot = (k) => { const s = def.spots && def.spots[k]; return s ? { x: ox + s[0], y: 0, z: oz + s[1] } : null; };
     it.spot = spot;
     return it;

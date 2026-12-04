@@ -98,14 +98,20 @@ export function createLighting(renderer, scene) {
     sun.target.updateMatrixWorld(); sky.position.set(x, 0, z);
   }
   const saved = { on: false };
-  function setIndoor(indoor) {
-    // Interiors live far away: warm, steady lamp lighting regardless of the hour.
-    if (indoor && !saved.on) {
-      saved.on = true; saved.hemiI = hemi.intensity; saved.hemiC = hemi.color.clone(); saved.sunI = sun.intensity; saved.sunC = sun.color.clone(); saved.env = scene.environmentIntensity; saved.fogN = scene.fog.near;
-      hemi.intensity = 1.25; hemi.color.set('#FFE8CC'); hemi.groundColor.set('#8A6A52'); sun.intensity = 1.1; sun.color.set('#FFE2B8'); scene.environmentIntensity = 0.8; scene.fog.near = 200;
-    } else if (!indoor && saved.on) {
-      saved.on = false; hemi.intensity = saved.hemiI; hemi.color.copy(saved.hemiC); sun.intensity = saved.sunI; sun.color.copy(saved.sunC); scene.environmentIntensity = saved.env; scene.fog.near = saved.fogN;
-      hemi.groundColor.set(state.night > 0.5 ? '#3A3550' : '#8A7A62');
+  function setIndoor(mode) {
+    // Interiors live far away: warm, steady lamp lighting regardless of the hour. Caves: cool, dim, rune-lit.
+    if (saved.on && saved.mode !== mode) {
+      saved.on = false; hemi.intensity = saved.hemiI; hemi.color.copy(saved.hemiC); hemi.groundColor.copy(saved.hemiG); sun.intensity = saved.sunI; sun.color.copy(saved.sunC); scene.environmentIntensity = saved.env;
+      scene.fog.near = saved.fogN; scene.fog.far = saved.fogF; scene.fog.color.copy(saved.fogC); for (const m of nightGlow) m.emissiveIntensity = saved.glow;
+    }
+    if (mode && !saved.on) {
+      Object.assign(saved, { on: true, mode, hemiI: hemi.intensity, hemiC: hemi.color.clone(), hemiG: hemi.groundColor.clone(), sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fogN: scene.fog.near, fogF: scene.fog.far, fogC: scene.fog.color.clone(), glow: [...nightGlow][0] ? [...nightGlow][0].emissiveIntensity : 1 });
+      if (mode === 'cave') {
+        hemi.intensity = 0.7; hemi.color.set('#AFC4EE'); hemi.groundColor.set('#3A3050'); sun.intensity = 0.45; sun.color.set('#9FF3E4'); scene.environmentIntensity = 0.35;
+        scene.fog.near = 14; scene.fog.far = 75; scene.fog.color.set('#2A2840'); for (const m of nightGlow) m.emissiveIntensity = 1.5;
+      } else {
+        hemi.intensity = 1.25; hemi.color.set('#FFE8CC'); hemi.groundColor.set('#8A6A52'); sun.intensity = 1.1; sun.color.set('#FFE2B8'); scene.environmentIntensity = 0.8; scene.fog.near = 200; scene.fog.far = Math.max(scene.fog.far, 400);
+      }
     }
   }
   setTime(9);

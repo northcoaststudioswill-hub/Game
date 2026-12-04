@@ -179,7 +179,7 @@ class Game {
       const focus = v.player ? v.player.pos : v.players[0].pos;
       const loc = v.player ? v.player.loc : v.players[0].loc;
       this.light.focus(focus.x, focus.y, focus.z);
-      this.light.setIndoor(loc !== 'world');
+      this.light.setIndoor(loc === 'world' ? false : loc === 'dungeon' || loc === 'grotto' ? 'cave' : 'room');
       r.render(this.scene, v.cam);
     }
     // HUD layout
