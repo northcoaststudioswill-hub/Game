@@ -92,7 +92,7 @@ function partyUpdate(any,dt){const S=G.scr,P=G.pty,a=G.p[0],b=G.p[1];
  if(S==='party'){if(!b.dev){for(const id in DEV){const d=DEV[id];if(d!==a.dev&&d.live&&(d.pr.a||d.pr.start)){b.dev=d;if(d===DEV.kb2)kb2On=true;sfx('ok');d.pr.a=false;return}}}
   else if(mIn(b.dev).back){b.dev=null;sfx('back');return}
   const I=mIn(a.dev);if(I.left||I.right){const L=[3,5,7,10];P.goal=L[(L.indexOf(P.goal)+(I.right?1:L.length-1))%L.length];sfx('move')}
-  if(I.back){sfx('back');go('menu');G.sel=MENU.findIndex(m=>m[2]===(P.skin?P.skin.m:'party'));return}
+  if(I.back){sfx('back');const k=P.skin?P.skin.m:'party',ai=ARCM.findIndex(x=>x[2]===k);if(ai>=0){go('arcmenu');G.sel=ai}else{go('menu');G.sel=MENU.findIndex(m=>m[2]===k)}return}
   if(I.ok||I.start){sfx('ok');partyStart()}}
  else if(S==='pwheel'){if(G.t>4.2||(G.t>1.3&&(any.ok||any.start)))startMatch()}
  else if(S==='pscore'){fightUpdate(dt);if(G.t<1.2)return;if(any.ok||any.start){sfx('ok');if(P.done)partyStart();else partyNext()}else if(any.back&&P.done){sfx('back');go('menu')}}}

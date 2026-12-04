@@ -8,7 +8,7 @@ await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForT
 const key=async(k,w)=>{await p.keyboard.down(k);await p.waitForTimeout(90);await p.keyboard.up(k);await p.waitForTimeout(w||200)};
 const shot=async n=>{await p.evaluate(()=>{window.__hold=0});await p.waitForTimeout(200);await p.evaluate(()=>{window.__hold=1});await p.waitForTimeout(200);await p.screenshot({path:out+'/'+n+'.png'})};
 if(want('ppl')){
- await p.evaluate(()=>{__lb.go('menu');__lb.G.sel=MENU.findIndex(m=>m[2]==='ppl')});await shot('menu');await key('KeyK');await shot('lobby');
+ await p.evaluate(()=>{__lb.go('arcmenu');__lb.G.sel=ARCM.findIndex(m=>m[2]==='ppl')});await shot('menu');await key('KeyK');await shot('lobby');
  ok(await p.evaluate(()=>__lb.G.scr==='party'&&__lb.G.pty.list===PPLG),'PAY-PER-LIMB opens its lobby');await key('KeyK',300);await p.waitForTimeout(1500);await shot('wheel');
  ok(await p.evaluate(()=>PPLG.includes(__lb.G.pty.game)&&__lb.G.stage==='chop'),'it deals one of its own bouts, on the Chopping Block');
  for(const g of await p.evaluate(()=>PPLG.map(x=>x.id))){

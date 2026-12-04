@@ -8,7 +8,7 @@ await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForT
 const key=async(k,w)=>{await p.keyboard.down(k);await p.waitForTimeout(90);await p.keyboard.up(k);await p.waitForTimeout(w||200)};
 const shot=async n=>{await p.waitForTimeout(250);await p.screenshot({path:out+'/'+n+'.png'})};
 await p.evaluate(()=>{localStorage.clear()});
-if(want('menu')){await p.evaluate(()=>{__lb.go('menu');__lb.G.sel=MENU.findIndex(m=>m[2]==='surv')});await shot('menu');
+if(want('menu')){await p.evaluate(()=>{__lb.go('arcmenu');__lb.G.sel=ARCM.findIndex(m=>m[2]==='surv')});await shot('menu');
  await p.evaluate(()=>{__lb.go('menu');__lb.G.sel=MENU.findIndex(m=>m[2]==='night')});await key('KeyK');await shot('night_lobby');
  ok(await p.evaluate(()=>__lb.G.scr==='party'&&__lb.G.pty.night&&__lb.G.pty.list===GNG),'GAME NIGHT opens the party lobby with its own list');
  await key('KeyK');await p.waitForTimeout(300);await shot('night_wheel');await p.waitForTimeout(1200);await shot('night_wheel2');

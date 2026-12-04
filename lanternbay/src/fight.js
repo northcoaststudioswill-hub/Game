@@ -167,7 +167,7 @@ function fThink(f,o,I,dt){f.t+=dt;if(f.flash>0)f.flash-=dt;if(f.dome>0)f.dome-=d
  else if(st==='gi'){if(f.t>.42)f.st='idle'}
  else if(st==='thrown'){const by=f.by;if(by&&by.st==='throw'&&by.t<.24&&(I.th||(I.g&&I.x))){by.st='stag';by.stun=.3;by.t=0;f.st='hit';f.stun=.3;f.t=0;f.y=0;const dx=f.x-by.x,dz=f.z-by.z,l=Math.hypot(dx,dz)||1;f.kx=dx/l*90;f.kz=dz/l*90;by.kx=-f.kx;by.kz=-f.kz;pop('BREAK',f.x,24,f.z,'#80ff90');sfx('gi')}}
  else if(st==='throw'){f.vx=f.vz=0;const T=f.t;if(o.st==='thrown'&&o.by===f){const up=ss(.1,.4,T);if(T<.5){const sw=f.backT?ss(.25,.5,T)*3.1416:0,a=f.yaw+sw;o.x=f.x+Math.sin(a)*9*f.sc;o.z=f.z+Math.cos(a)*9*f.sc;o.y=up*9;o.yaw=a+3.1416}
-    else{const a=f.yaw+(f.backT?3.1416:0),dk=f.ch.pow;o.st='air';o.t=0;o.vy=120;o.kx=Math.sin(a)*175;o.kz=Math.cos(a)*175;const dmg=22*dk*Math.max(.3,1-.12*o.combo);o.combo++;o.hp-=dmg;if(o.hp<0)o.hp=0;o.flash=.12;f.meter=Math.min(100,f.meter+20);o.meter=Math.min(100,o.meter+12);
+    else{const a=f.yaw+(f.backT?3.1416:0),dk=f.ch.pow;o.st='air';o.t=0;o.vy=120;o.kx=Math.sin(a)*175;o.kz=Math.cos(a)*175;const dmg=22*dk*Math.max(.3,1-.12*o.combo);o.combo++;o.hp-=dmg;if(o.hp<0)o.hp=0;o.flash=.12;if(FT.limbs)limbThrow(f,o);f.meter=Math.min(100,f.meter+20);o.meter=Math.min(100,o.meter+12);
      spark(o.x,12,o.z,Math.sin(a),Math.cos(a),14);sfx('big');FT.hstop=.12;FT.shake=4;rumble(o.ctl.dev,1,220);if(f.backT)f.yaw=a}}
   if(T>.95){f.st='idle'}}
  else if(st==='sp'){f.vx=f.vz=0;const sp=f.sp,K=sp.k,T=f.t;
