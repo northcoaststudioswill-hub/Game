@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createRenderer, createLighting } from '../render/lighting.js';
 import { createWorld } from '../world/world.js';
 import { Interiors } from '../world/interiors.js';
-import { Input, createTouchUI } from '../input/input.js';
+import { Input, createTouchUI, applyKb1 } from '../input/input.js';
 import { Player } from './player.js';
 import { ViewManager } from './camera.js';
 import { Interactions } from './interact.js';
@@ -111,7 +111,7 @@ class Game {
     this.vehicles.load(); this.npcs.load(); this.wildlife.load(); this.economy.load(); this.contracts.load(); this.story.load(); this.quests.load(); this.wayposts.load(); this.almanac.load(); this.chapter2.load(); this.events.load(); this.dungeon.load();
     for (const p of this.players) { this.spawnPlayer(p, fresh); if (!fresh && this.state.story >= 2) this.playtest.learn(p).done = 1; }
     if (fresh) this.story.intro();
-    this.autosaveT = 0; this.applyUiScale();
+    this.autosaveT = 0; this.applyUiScale(); applyKb1(this.state.settings.keys);
     bus.emit('started');
   }
   /** Title screen hands us source ids for each joined slot. */

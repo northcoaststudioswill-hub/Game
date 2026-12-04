@@ -11,6 +11,43 @@ const KB = {
 };
 // kb1 uses Q/E to rotate the camera, so the interact key E would clash: interact on kb1 is E, camera on Q/R... keep simple:
 KB.kb1.look = ['KeyQ', 'KeyR', null, null]; KB.kb1.act = ['KeyE', 'Enter'];
+const DEFAULT_KB1 = JSON.parse(JSON.stringify(KB.kb1));
+/** Keyboard player 1's rebindable actions: [id, name]. moveX / lookX ids address one slot of the move and look lists. */
+export const REBIND = [
+  ['moveF', 'Move forward · gas'], ['moveB', 'Move back · brake'], ['moveL', 'Move left'], ['moveR', 'Move right'],
+  ['jump', 'Jump · glide'], ['act', 'Interact · talk'], ['tool', 'Use equipment'], ['lb', 'Previous equipment'], ['rb', 'Next equipment'],
+  ['run', 'Run'], ['menu', 'Device'], ['lookL', 'Turn camera left'], ['lookR', 'Turn camera right'],
+  ['left', 'Wave'], ['right', 'Cheer'], ['up', 'Whistle'], ['down', 'Emotes · photo mode'], ['view', 'Split screen mode'],
+];
+const SLOT = { moveF: ['move', 0], moveB: ['move', 1], moveL: ['move', 2], moveR: ['move', 3], lookL: ['look', 0], lookR: ['look', 1] };
+/** The key code an action is on for keyboard player 1. */
+export function kb1Code(id) { const s = SLOT[id]; return s ? KB.kb1[s[0]][s[1]] : (KB.kb1[id] || [])[0]; }
+function setCode(id, code) { const s = SLOT[id]; if (s) KB.kb1[s[0]][s[1]] = code; else KB.kb1[id] = [code, ...(DEFAULT_KB1[id] || []).slice(1).filter((c) => c !== code)]; }
+/** Apply saved bindings {id: code} over the defaults. */
+export function applyKb1(map) {
+  for (const k of Object.keys(KB.kb1)) KB.kb1[k] = JSON.parse(JSON.stringify(DEFAULT_KB1[k]));
+  for (const [id, code] of Object.entries(map || {})) if (REBIND.some((r) => r[0] === id)) setCode(id, code);
+  // a secondary key (Enter for interact, Backspace for back) steps aside if it became another action's key
+  const primary = new Set(REBIND.map(([id]) => kb1Code(id)));
+  for (const k of Object.keys(KB.kb1)) if (k !== 'move' && k !== 'look' && Array.isArray(KB.kb1[k]) && KB.kb1[k].length > 1) KB.kb1[k] = [KB.kb1[k][0], ...KB.kb1[k].slice(1).filter((c) => !primary.has(c))];
+}
+/** Bind one action; if another action had that key they swap. Returns the swapped action id or null. Mutates map. */
+export function bindKb1(map, id, code) {
+  const other = REBIND.find(([o]) => o !== id && kb1Code(o) === code);
+  const mine = kb1Code(id);
+  map[id] = code; if (other) map[other[0]] = mine;
+  applyKb1(map); return other ? other[0] : null;
+}
+const NAMED = { Space: 'Space', Enter: 'Enter', Tab: 'Tab', Escape: 'Esc', Backspace: '⌫', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'Caps', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', Backslash: '\\' };
+export function keyLabel(code) {
+  if (!code) return '—';
+  if (NAMED[code]) return NAMED[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  return code;
+}
 
 function emptyState() { const s = { mx: 0, my: 0, lx: 0, ly: 0, gas: 0, brake: 0, held: {}, pressed: {}, released: {}, active: false, analog: false }; for (const b of BUTTONS) { s.held[b] = false; s.pressed[b] = false; } return s; }
 
@@ -19,7 +56,7 @@ export class Input {
     this.keys = new Set(); this.sources = {}; this.mouse = { dx: 0, dy: 0, down: false };
     this.touch = { enabled: false, stick: { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look: { id: null, x: 0, y: 0 }, buttons: {}, dx: 0, dy: 0 };
     for (const k of ['kb1', 'kb2', 'touch', 'pad0', 'pad1', 'pad2', 'pad3']) this.sources[k] = emptyState();
-    addEventListener('keydown', (e) => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; this.keys.add(e.code); if (!e.repeat) this.lastKb = performance.now(); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+    addEventListener('keydown', (e) => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; if (this.capture) { e.preventDefault(); const cb = this.capture; this.capture = null; cb(e.code); return; } this.keys.add(e.code); if (!e.repeat) this.lastKb = performance.now(); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     this.canvas = canvas; this.mouseSens = 1; this.lastKb = 0;

@@ -13,6 +13,7 @@ import { PAINTS } from '../sim/vehicles.js';
 import { save } from '../core/state.js';
 import { icon } from './icons.js';
 import { saveFile, SAVE_MSG } from '../core/files.js';
+import { REBIND, kb1Code, keyLabel as codeLabel, bindKb1, applyKb1 } from '../input/input.js';
 import { fmt, glyph, label as keyLabel, CONTROLS, kind as srcKind } from './glyphs.js';
 import { navigate } from './dialogue.js';
 import { fmtMoney, fmtTime } from '../core/util.js';
@@ -260,6 +261,25 @@ export class Device {
       const r = tok === 'rt' ? '[rt] · [lt]' : tok === 'left' ? '[left] · [right]' : `[${tok}]`;
       rows.push({ label: what, right: r });
     }
+    if (srcKind(p.source) === 'kb1') {
+      const map = st.settings.keys || (st.settings.keys = {});
+      rows.push({ head: 'Keyboard keys', label: `Run: ${({ hold: 'hold to run', toggle: 'press to toggle', auto: 'always run (hold to walk)' })[st.settings.runMode || 'hold']}`, sub: 'Also applies to controllers (run is B or a click of the left stick).', fn: () => { const o = ['hold', 'toggle', 'auto']; st.settings.runMode = o[(o.indexOf(st.settings.runMode || 'hold') + 1) % o.length]; } });
+      for (const [id, name] of REBIND) {
+        const waiting = this.rebinding === id;
+        rows.push({ label: name, html: true, right: waiting ? '<b class="gl gl-key gl-wait">press a key…</b>' : `<b class="gl gl-key">${esc(codeLabel(kb1Code(id)))}</b>`, fn: () => {
+          this.rebinding = id; g.toast(p, `Press the new key for “${name}” · Esc cancels`);
+          g.input.capture = (code) => {
+            this.rebinding = null; u0().grace = 0.2;
+            if (code === 'Escape') { g.toast(p, 'Unchanged.'); return; }
+            if (['Tab', 'F8', 'F11', 'F12', 'MetaLeft', 'MetaRight'].includes(code) && id !== 'menu') { g.toast(p, `${codeLabel(code)} is reserved.`); return; }
+            const swapped = bindKb1(map, id, code);
+            g.toast(p, `${name}: ${codeLabel(code)}${swapped ? ` · swapped with ${REBIND.find((r) => r[0] === swapped)[1]}` : ''}`);
+          };
+        } });
+      }
+      rows.push({ label: 'Reset keys to defaults', sub: 'WASD move · Space jump · E interact · F tool · 1 2 swap · Shift run · Tab device', fn: () => { st.settings.keys = {}; applyKb1({}); g.toast(p, 'Keys reset.'); } });
+    }
+    const u0 = () => this.ui[p.slot];
     if (srcKind(p.source) === 'kb1') rows.push({ label: 'Player 2 on this keyboard', sub: 'IJKL move · N jump · H interact · Y tool · 7 8 swap · P device · U O camera · press N to join' });
     return rows;
   }

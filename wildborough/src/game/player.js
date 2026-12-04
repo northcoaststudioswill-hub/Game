@@ -76,11 +76,14 @@ export class Player {
     const mag = Math.min(1, Math.hypot(wx, wz));
     const indoor = this.loc !== 'world';
     let top = mag < 0.55 ? lerp(0, 2.0, mag / 0.55) : lerp(2.0, 4.7, (mag - 0.55) / 0.45);
-    if (held.run && mag > 0.3 && !this.carry) top = 7.2;
+    let run = held.run;
+    if (this.game.state.settings.runMode === 'toggle') { if (pressed.run) this.runLatch = !this.runLatch; if (mag < 0.2) this.runLatch = false; run = this.runLatch; }
+    else if (this.game.state.settings.runMode === 'auto') run = !held.run;
+    if (run && mag > 0.3 && !this.carry) top = 7.2;
     if (this.game.kitchen && this.game.kitchen.has(this, 'sealegs')) top *= 1.2;
     if (this.carry) top = Math.min(top, 3.4);
     if (indoor) top = Math.min(top, 4.0);
-    if (this.mode === 'swim') top = Math.min(top, 2.6) * (held.run ? 1.3 : 1);
+    if (this.mode === 'swim') top = Math.min(top, 2.6) * (run ? 1.3 : 1);
     if (this.mode === 'glide') top = g.state.flags.windsong ? 10.5 : 8.5;
     const dir = mag > 0.01 ? [wx / mag, wz / mag] : [0, 0];
     const accel = this.grounded || this.mode === 'swim' ? 16 : this.mode === 'glide' ? 3 : 5;

@@ -43,6 +43,10 @@ story stage, place, device and objective with it. Runtime errors are caught and 
 report* gives one text block (notes, errors, play time per device, screen, fps, controller name) to send back.
 Settings also has controller vibration, full screen, and the coach toggle. Menus follow the mouse on desktop.
 
+**Rebindable keyboard:** on the keyboard, Settings › *Keyboard keys* rebinds every action of player 1 (move, jump,
+interact, tool, swap, run, device, camera turn, emotes…); a key that's already taken swaps over, and every prompt in
+the game follows the new keys. *Run* can be hold, toggle or always-run (also for controllers).
+
 **Photo mode** (emote menu, D-pad ↓): the HUD hides and the camera floats free – move it, orbit, raise/lower,
 zoom with LB/RB, nudge the time of day (solo), pose with X, hide yourself with Y, A takes a clean shot of your own
 view with a *Save image* link. Settings › *Text & menu size* (90–150%) is there for TV / couch play. Finishing the

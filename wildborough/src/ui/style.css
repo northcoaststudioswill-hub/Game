@@ -228,3 +228,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
 
 /* text & menu size (Settings): scales HUD pieces, dialogs and the device's contents */
 .hud > *:not(.hud-photo):not(.photo-flash):not(.hud-way), .dlg > *, .device > *, .codebox .cb-card { zoom: var(--ui-scale, 1); }
+
+.gl-wait { background: #E8B84B; border-color: #C9A45A; animation: glw 1s ease-in-out infinite alternate; }
+@keyframes glw { to { opacity: .55; } }
