@@ -41,7 +41,7 @@ const gp=(s,d)=>s.replace(/\{(\w+)\}/g,(m,k)=>bl(d===undefined?G.lastDev:d,k)||m
 const sgc=()=>VW<470?5:10;
 const G={scr:'title',t:0,sel:0,mode:'',p:[{dev:null,ch:null,cur:0},{dev:null,ch:null,cur:10}],stage:'garden',stCur:0,pause:null,res:0,arc:null,bg:null,lastDev:null,
  matchEnd(w){if(G.mode==='team'&&teamEnd(w))return;if(G.mode==='party'){partyEnd(w);return}if(G.mode==='gc'){gcEnd(w);return}G.scr='result';G.t=0;G.res=0;G.win=w;if(G.mode==='arcade'&&w===0){G.arc.i++}}};
-function go(s){G.scr=s;G.t=0;G.sel=0;if(s!=='fight'&&s!=='result'&&s!=='vs'){FT.on=false;music('menu')}}
+function go(s){glFilter('');G.scr=s;G.t=0;G.sel=0;if(s!=='fight'&&s!=='result'&&s!=='vs'){FT.on=false;music('menu')}}
 /* ---- portraits: every fighter photographed once at boot, off the 3D canvas ---- */
 const PORT={};
 function makePortraits(){setLight([.4,.8,.6],[1,.96,.9],[.6,.58,.62]);ADT=0;
