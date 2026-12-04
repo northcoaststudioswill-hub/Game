@@ -39,11 +39,13 @@ body.touch.play #pad{display:block}
 .tb[data-b=sup].hot{background:#ffd94d;opacity:1;box-shadow:0 0 18px #ffd94d}
 .tb[data-b=start]{right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:58px;height:26px;border-radius:13px;background:#e84a5f;color:#fff;font-size:10px}
 /* two sticks: the right one is your stick */
-#rzone{position:absolute;right:0;bottom:0;width:160px;height:176px;pointer-events:auto;display:none}
+#rzone{position:absolute;right:0;bottom:0;width:44%;height:66%;pointer-events:auto;display:none}
 body.twostick #rzone{display:block}
 #rbase{position:absolute;right:22px;bottom:34px;width:116px;height:116px;border-radius:50%;background:rgba(248,120,168,.13);border:2px solid rgba(248,120,168,.55)}
+#rbase.on{right:auto;bottom:auto;margin:-58px 0 0 -58px;background:rgba(248,120,168,.2)}
+#rhint{position:absolute;right:2px;bottom:3px;width:156px}
 #rnub{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(248,120,168,.75);border:2px solid rgba(20,12,24,.6)}
-#rhint{position:absolute;right:2px;bottom:3px;width:156px;text-align:center;font:900 8.5px/1.25 "Arial Black",Arial,sans-serif;color:#f8b8d0;pointer-events:none}
+#rhint{text-align:center;font:900 8.5px/1.25 "Arial Black",Arial,sans-serif;color:#f8b8d0;pointer-events:none}
 body.twostick .tb[data-b=b]{display:none}
 body.twostick .tb[data-b=sp]{right:34px;bottom:184px;width:54px;height:54px;font-size:10px}
 body.twostick .tb[data-b=sp].hot{opacity:1;background:#9ff5ff;box-shadow:0 0 16px #7de3ff}
@@ -51,8 +53,8 @@ body.twostick .tb[data-b=a]{right:152px;bottom:30px;width:66px;height:66px}
 body.twostick .tb[data-b=dash]{right:158px;bottom:106px;width:58px;height:58px}
 body.twostick .tb[data-b=sup]{right:104px;bottom:168px;width:58px;height:58px}
 /* portrait: the picture sits on top and the controls get their own deck below, like a handheld */
-body.portrait #pad{top:auto}
-body.portrait #stickzone{width:50%;height:38%}
+body.portrait #stickzone,body.portrait #rzone{top:var(--deck,60%);height:auto;bottom:0;width:50%}
+#lhint{position:absolute;left:0;bottom:3px;width:184px;text-align:center;font:900 8.5px/1.25 "Arial Black",Arial,sans-serif;color:#ffe9a0;opacity:.7;pointer-events:none}
 body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margin:0}
 #nameIn{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,80vw);font:900 20px "Arial Black",Arial,sans-serif;text-transform:uppercase;
  text-align:center;padding:12px;border:3px solid #ffd94d;background:#1d1530;color:#fff;border-radius:6px;outline:none;-webkit-user-select:text;user-select:text;display:none;z-index:5}
@@ -61,7 +63,7 @@ body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margi
 <body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="nogl" hidden>FIVE HOLE needs WebGL, and this browser has it switched off.</div></div>
 <div id="pad">
- <div id="stickzone"><div id="stickbase"><div id="nub"></div></div></div>
+ <div id="stickzone"><div id="stickbase"><div id="nub"></div></div><div id="lhint">SKATE: DRAG ANYWHERE</div></div>
  <div id="rzone"><div id="rbase"><div id="rnub"></div></div><div id="rhint"></div></div>
  <div class="tb" data-b="sup">SUPER</div><div class="tb" data-b="sp">DEKE</div><div class="tb" data-b="dash">TURBO</div><div class="tb" data-b="a">PASS</div><div class="tb" data-b="b">SHOOT</div><div class="tb" data-b="start">MENU</div>
 </div>

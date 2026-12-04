@@ -33,8 +33,18 @@ on the same engine (Rootdeep 64).
 
 ## 2. The places
 
+### HOME
+The title screen. The Pond at night from the bank: you at centre ice, the regulars skating laps, the hosts at their
+booths, the bonfire going, the northern lights overhead. The hosts take turns saying their lines along the bottom.
+Tiles: *HIT THE POND · QUICK GAME · MORE.*
+
+### The regulars
+ERIN, LOUIE, ZEKE and SAPHHY, out skating laps on the Pond whenever you're there. Nobody asked them to. Nobody
+has asked them to leave.
+
 ### The Pond (the lobby)
-A frozen pond on Lantern Hill that you skate around. Everybody standing on the ice is a door: skate up to them and
+A frozen pond on Lantern Hill that you skate around. Every host has a booth with a striped awning in their door's colour. Lamp posts ring the
+bank with strings of bulbs between them, and there's a bonfire on the far side. Everybody standing on the ice is a door: skate up to them and
 their line shows up. *"SKATE UP TO SOMEBODY. OR HIT MENU."*
 
 | Door | Host | What the host says | What it is |
@@ -58,11 +68,11 @@ their line shows up. *"SKATE UP TO SOMEBODY. OR HIT MENU."*
 | THE CAGE | CERTIFIED | 80 % | x2.4 | *Open gym. The Champ does pilates here now.* |
 | THE DOME | CITY LEGEND | 100 % | x3.5 | *City Hall, under the Dome. Temporarily.* |
 
-- **The Pond**: snow banks, pine trees, boots-for-goalposts energy.
+- **The Pond**: snow banks, pine trees, boots-for-goalposts energy. Stars, the northern lights, snow coming down, lamp posts and a bonfire on the bank.
 - **Gas-N-Go Lot**: Vern's petrol station forecourt, flooded. Boards with ads.
 - **The Cage**: the open gym. *"The Champ does pilates here now."* (The Champ is mentioned, never seen.)
 - **The Dome**: a proper building. Stands behind both nets, an upper deck, a lit board, banners, roof lamps, and a red
-  goal lamp behind each net that strobes on a goal.
+  goal lamp behind each net that strobes on a goal. The roof lamps throw shafts of light down through the haze.
 
 ---
 

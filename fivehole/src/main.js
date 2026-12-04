@@ -4,7 +4,7 @@
 let lastT=0,stepAcc=0;const PEND={};
 function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
  if(top){top.t+=dt;menuInput(top)}
- if(SCR==='title'){if(!top&&(IN.pr.a||IN.pr.start||IN.pr.b))titleGo()}
+ if(SCR==='title'){if(!top)homeInput()}
  else if(SCR==='hub'){if(!top)hubStep(dt);else netHub(dt)}
  else if(SCR==='match'&&GM){
   if(GM.net==='guest')netGuestStep(dt);else if(!top||GM.net)matchStep(dt);
@@ -14,11 +14,11 @@ function step(dt){scrT+=dt;const top=MENUS[MENUS.length-1];
  netSaveTick(dt)}
 function render(dt){const top=MENUS[MENUS.length-1],paused=SCR==='match'&&top&&GM&&!GM.net;ADT=paused||(GM&&GM.hs>0)?0:dt;
  if(SCR==='title')drawTitle3D();else if(SHOW||SCR==='who')drawShow3D();else if(SCR==='hub'){if(VEN!==VENUE.pond)useVenue('pond');drawHub()}else if(GM)drawMatch();
- hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);HIT.length=0;hx.globalAlpha=1;
+ hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);HIT.length=0;hx.globalAlpha=1;vignette();
  if(SCR==='title')drawTitle();else if(SHOW||SCR==='who'){}else if(SCR==='hub')drawHubHud();else if(GM)drawMatchHud(paused?0:dt);
  if(top)drawMenu(top,true);
  TOAST.forEach((t,i)=>{const a=Math.min(1,t.t*2),w=Math.min(VW-12,tw(t.s,2)+18);hx.globalAlpha=a;const ty=(top&&top.kind==='pick'?VH*.56:40)+i*19;panel((VW-w)/2,ty,w,16,'rgba(12,8,20,.9)',t.c);fitText(t.s,VW/2,ty+3,2,w-10,t.c,'center');hx.globalAlpha=1});
- padLabels();document.body.classList.toggle('play',inPlay())}
+ padLabels();{const fs=SCR==='title'&&!MENUS.length;if(fs!==render.fs){render.fs=fs;layout()}}{const pl=inPlay();document.body.classList.toggle('play',pl);if(!pl&&(TS.id>=0||TS.rid>=0))touchDrop(3)}}
 function frame(ts){const dt=Math.min(.1,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;time+=dt;if(S.set.gfx!==1&&!document.hidden)rsTick(dt);
  pollInput(dt);for(const b of BTN)if(IN.pr[b])PEND[b]=true;
  if(tapXY){const t=tapXY;tapXY=null;for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(t.x>=h.x&&t.x<=h.x+h.w&&t.y>=h.y&&t.y<=h.y+h.h){try{h.fn()}catch(e){console.error(e)}break}}}

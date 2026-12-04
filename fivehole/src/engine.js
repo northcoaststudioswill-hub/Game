@@ -93,7 +93,8 @@ void main(){vec4 t=texture2D(uT,vU);vec3 c=vC;
   c=c*lit+(uLc+.25)*sp+vec3(.55,.6,.75)*rim;
   if(uIce>0.){float g=0.;for(int i=0;i<4;i++){vec3 Lp=normalize(uLamp[i]-vW);g+=pow(max(dot(n,normalize(Lp+V)),0.),90.);}
    float fr=pow(1.-max(dot(n,V),0.),4.);c+=vec3(1.,.98,.92)*g*.5*uIce+vec3(.75,.85,1.)*fr*.22*uIce;}
-  float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(.36,.22,.04),vec3(1.,.88,.5),clamp(l*1.35,0.,1.))+vec3(.5,.4,.15)*sp*4.,uGold);}
+  float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(.36,.22,.04),vec3(1.,.88,.5),clamp(l*1.35,0.,1.))+vec3(.5,.4,.15)*sp*4.,uGold);
+  c=min(c,vec3(.8))+.2*(1.-exp(-max(c-.8,0.)/.2));}
  c=c*t.rgb+uAdd;float a=uA*t.a;
  if(uMix>0.)a*=uMix*clamp(1.+vW.y*.03,0.,1.);
  gl_FragColor=vec4(mix(c,uFogC,vF),a);}`;
@@ -202,9 +203,9 @@ let RS=1,RSema=1/60,RSlow=0,RShigh=0;
 function rsTick(dt){if(!(dt>0)||dt>.25)return;RSema+=(dt-RSema)*.05;if(RSema>.024){RSlow+=dt;RShigh=0}else if(RSema<.0185){RShigh+=dt;RSlow=0}else{RSlow=0;RShigh=0}
  if(RSlow>1.5&&RS>.45){RS=Math.max(.45,RS*.85);RSlow=0;layout()}else if(RShigh>6&&RS<1){RS=Math.min(1,RS*1.12);RShigh=0;layout()}}
 function layout(){const bw=window.innerWidth,bh=window.innerHeight;portrait=bh>bw*1.15;
- let w=bw,h=bh;if(portrait){h=Math.min(Math.round(bw*1.25),bh-290);}
+ let w=bw,h=bh,full=false;try{full=SCR==='title'&&!MENUS.length}catch(e){full=true}if(portrait&&!full){h=Math.min(Math.round(bw*1.25),bh-290);}
  stage.style.width=w+'px';stage.style.height=h+'px';
- document.body.classList.toggle('portrait',portrait);
+ document.body.classList.toggle('portrait',portrait);document.body.style.setProperty('--deck',h+'px');
  const dpr=Math.min(2,window.devicePixelRatio||1);RN.asp=w/h;
  if(typeof S!=='undefined'&&S&&S.set&&S.set.gfx===1){RN.h=IRES;RN.w=Math.min(520,Math.round(IRES*RN.asp))}
  else{let rh=h*dpr*RS;const mx=1.7e6;if(rh*rh*RN.asp>mx)rh=Math.sqrt(mx/RN.asp);RN.h=Math.max(IRES,Math.round(rh));RN.w=Math.round(RN.h*RN.asp)}

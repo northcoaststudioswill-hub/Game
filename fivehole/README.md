@@ -8,6 +8,46 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.14.0 — sticks that work on a phone, a home that's alive, and a better picture
+
+**The phone sticks.**
+- **Phone held tall: the left stick was dead.** The touch area for the move stick had shrunk to zero height,
+  so only a thumb landing exactly on the drawn circle registered, and anywhere else did nothing. Now the whole
+  left half of the deck under the picture is the move stick: put your thumb down anywhere and drag. Held
+  sideways it was already a big area, and it still is.
+- **The right stick floats too.** Wherever your right thumb lands (anywhere on the right that isn't a button)
+  is the centre, and the stick reads from there. A flick from anywhere now reads true. Before, landing off the
+  centre of the pink circle already counted as a push, so a thumb that came down low started a wind-up.
+- **Nothing sticks.** If a menu pops up under your fingers, both sticks let go.
+- The hub no longer draws a second MENU button under the touch one.
+
+**HOME.** The title screen is now the Pond at night instead of an empty barn:
+- your player stands at centre ice;
+- the regulars (Erin, Louie, Zeke, Saphhy) skate laps;
+- the hosts wait at their lit booths, the bonfire crackles behind them, and the northern lights move overhead.
+
+With a player saved, three tiles take you straight there:
+- **HIT THE POND**
+- **QUICK GAME** (pick-up 3 on 3, right now)
+- **MORE** (options, how to play, new player)
+
+Your card shows rank, HC and the day's event, and the hosts take turns saying their lines along the bottom.
+First time on? It's still TAP TO LACE UP. Phone held tall: the home screen now fills the whole screen (the control deck only appears on the ice).
+
+**The Pond (hub)** gets the same world:
+- a booth with a striped awning and a sign behind every host;
+- lamp posts with strings of coloured bulbs between them;
+- the bonfire with sparks going up, and snow coming down;
+- the regulars skating laps.
+
+**Graphics.**
+- **A real sky** over the outdoor rinks: a gradient dome with stars, and the northern lights over the Pond.
+- **Snow** falling on the Pond.
+- **Light shafts** from the Dome's roof lamps.
+- **Worn ice:** skate cuts, carved turns and frost on every sheet.
+- **Highlight roll-off** in the lighting, so the brightest ice stops clipping to flat white and the texture shows.
+- **A soft vignette** at the screen edges (off in RETRO 240).
+
 ## v0.13.0 — goalies that move like goalies, and skaters that look alive
 
 **Goalies.**
@@ -412,7 +452,8 @@ Buttons scheme:
 | Super (meter full) | SUPER | I | LB / LT |
 | Menu | MENU | Enter | Start |
 
-Phone held tall: the controls sit on a deck underneath the picture. The camera is behind your skater either way;
+Phone held tall: the controls sit on a deck underneath the picture; the left half of the deck is the move stick
+and the right half (between the buttons) is the stick, both floating, so start a drag anywhere. The camera is behind your skater either way;
 Options → CAMERA has the old side-on and high cameras.
 
 ## Building
@@ -423,7 +464,7 @@ Options → CAMERA has the old side-on and high cameras.
 Pocket Lantern vs Mistake Bay (the fighter) so the look is identical; the hockey
 stick replaces each fighter's weapon. Everything else is new:
 `core.js` (save, sound, input), `rink.js` (data, custom player, skating poses, rinks),
-`sim.js` (the game, AI, camera), `stick.js` (two-stick gestures), `moves.js` (dekes and skill moves), `ui.js` (screens), `scrap.js` (scraps, the Cup),
+`world.js` (sky, aurora, snow, bonfire, lights, booths, the regulars), `sim.js` (the game, AI, camera), `stick.js` (two-stick gestures), `moves.js` (dekes and skill moves), `ui.js` (screens), `scrap.js` (scraps, the Cup),
 `loop.js` (setup, draft, results), `drills.js` (drills, homies, play calls), `net.js` (the Link), `main.js`.
 
 ## Roster notes
@@ -458,3 +499,13 @@ glide against burst, hug, turn lean); a CPU game on CLOSE FOLLOW; a save-type co
 
 Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
 Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.
+
+v0.14 rig checks, on emulated phones (390×844 tall, 844×390 wide) with real multi-touch events:
+- a drag that starts away from the drawn circle moves your skater;
+- the right stick reads from wherever the thumb lands;
+- three right-stick flicks with the puck, phone held tall, were three shots;
+- the home tiles open the Pond and a quick game;
+- the full regression set passed with no page errors.
+
+Not checked: a real iPhone's touch, frame rate with the extra skaters, snow and sprites on the Pond, and how
+the new sky and lights look on an actual phone screen.

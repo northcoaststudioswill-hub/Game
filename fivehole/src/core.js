@@ -4,7 +4,7 @@
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.13.0';
+const VERSION='0.14.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -78,18 +78,23 @@ window.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')re
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 const TS={id:-1,ox:0,oy:0,x:0,y:0,rid:-1,rx:0,ry:0,btn:{},latch:{}};
+/* let go of a stick (1 left, 2 right, 3 both): also called when the pad hides under a finger, so nothing sticks */
+function touchDrop(k){const g=id=>document.getElementById(id);
+ if(k&1){TS.id=-1;TS.x=TS.y=0;g('nub').style.transform='';const b=g('stickbase');b.classList.remove('on');b.style.left=b.style.top=''}
+ if(k&2){TS.rid=-1;TS.rx=TS.ry=0;g('rnub').style.transform='';const b=g('rbase');b.classList.remove('on');b.style.left=b.style.top=''}}
 const HIT=[];let tapXY=null; /* menu hit boxes in virtual HUD space, rebuilt every frame */
 function touchInit(){const zone=document.getElementById('stickzone'),nub=document.getElementById('nub'),base=document.getElementById('stickbase');
  const woke=()=>{IN.touch=true;IN.any=true;document.body.classList.add('touch');audioWake()};
  const mv=t=>{let dx=t.clientX-TS.ox,dy=t.clientY-TS.oy;const l=hyp(dx,dy),mx=44;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.x=dx/mx;TS.y=dy/mx;nub.style.transform='translate('+dx+'px,'+dy+'px)'};
  const st=e=>{woke();for(const t of e.changedTouches){if(TS.id<0){TS.id=t.identifier;TS.ox=t.clientX;TS.oy=t.clientY;const rc=zone.getBoundingClientRect();base.style.left=(t.clientX-rc.left)+'px';base.style.top=(t.clientY-rc.top)+'px';base.classList.add('on');mv(t)}}e.preventDefault()};
  const move=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)mv(t);e.preventDefault()};
- const end=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id){TS.id=-1;TS.x=TS.y=0;nub.style.transform='';base.classList.remove('on');base.style.left='';base.style.top=''}e.preventDefault()};
+ const end=e=>{for(const t of e.changedTouches)if(t.identifier===TS.id)touchDrop(1);e.preventDefault()};
  zone.addEventListener('touchstart',st,{passive:false});zone.addEventListener('touchmove',move,{passive:false});zone.addEventListener('touchend',end,{passive:false});zone.addEventListener('touchcancel',end,{passive:false});
  {const rz=document.getElementById('rzone'),rb=document.getElementById('rbase'),rn=document.getElementById('rnub');
-  const rmv=t=>{const rc=rb.getBoundingClientRect();let dx=t.clientX-(rc.left+rc.width/2),dy=t.clientY-(rc.top+rc.height/2);const l=hyp(dx,dy),mx=42;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.rx=dx/mx;TS.ry=dy/mx;rn.style.transform='translate('+dx+'px,'+dy+'px)'};
-  const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
-   re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid){TS.rid=-1;TS.rx=TS.ry=0;rn.style.transform=''}e.preventDefault()};
+  /* the right stick floats too: wherever your thumb lands is the middle, so a flick from anywhere reads true */
+  const rmv=t=>{let dx=t.clientX-TS.rox,dy=t.clientY-TS.roy;const l=hyp(dx,dy),mx=38;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}TS.rx=dx/mx;TS.ry=dy/mx;rn.style.transform='translate('+dx+'px,'+dy+'px)'};
+  const rs=e=>{woke();for(const t of e.changedTouches)if(TS.rid<0){TS.rid=t.identifier;TS.rox=t.clientX;TS.roy=t.clientY;const rc=rz.getBoundingClientRect();rb.style.left=(t.clientX-rc.left)+'px';rb.style.top=(t.clientY-rc.top)+'px';rb.classList.add('on');rmv(t)}e.preventDefault()},rm=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)rmv(t);e.preventDefault()},
+   re=e=>{for(const t of e.changedTouches)if(t.identifier===TS.rid)touchDrop(2);e.preventDefault()};
   rz.addEventListener('touchstart',rs,{passive:false});rz.addEventListener('touchmove',rm,{passive:false});rz.addEventListener('touchend',re,{passive:false});rz.addEventListener('touchcancel',re,{passive:false})}
  for(const el of document.querySelectorAll('[data-b]')){const b=el.dataset.b;
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};

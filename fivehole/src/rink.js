@@ -288,7 +288,7 @@ const RK={};let VEN=null;const FOZ=Math.round(RZ*.53); /* the faceoff circles si
 function rinkPath(n){const P=[],ix=RX-CR,iz=RZ-CR,C=[[ix,iz,0],[-ix,iz,1.5708],[-ix,-iz,3.1416],[ix,-iz,4.7124]];
  for(const c of C)for(let i=0;i<=n;i++){const a=c[2]+i/n*1.5708;P.push([c[0]+Math.cos(a)*CR,c[1]+Math.sin(a)*CR])}return P}
 function buildRink(){let b;const P=rinkPath(7),n=P.length;
- b=new MB();for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];b.p(0,0,0,0,1,0,hex('#ffffff'));b.p(q[0],0,q[1],0,1,0,hex('#cfe2f4'));b.p(p[0],0,p[1],0,1,0,hex('#cfe2f4'))}RK.ice=b.done();
+ b=new MB();for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];const T=48;b.p(0,0,0,0,1,0,hex('#ffffff'),0,0);b.p(q[0],0,q[1],0,1,0,hex('#cfe2f4'),q[0]/T,q[1]/T);b.p(p[0],0,p[1],0,1,0,hex('#cfe2f4'),p[0]/T,p[1]/T)}RK.ice=b.done();
  /* boards face inward only, so the near side never hides the play (the oldest trick in the cartridge) */
  const wall=(h0,h1,c,c2,off)=>{const m=new MB();for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];const A=[p[0],h0,p[1]],B=[q[0],h0,q[1]],C=[q[0],h1,q[1]],D=[p[0],h1,p[1]];
    m.quad(B,A,D,C,c,c,c2,c2)}return m.done()};
@@ -365,13 +365,23 @@ function venue(id){const V=VENUE[id]||VENUE.pond;if(!V.mesh){const b=new MB();V.
 function useVenue(id){VEN=venue(id);setFog(VEN.fog[0],VEN.fog[1],VEN.fog[2]);setLight(VEN.light[0],VEN.light[1],VEN.light[2])}
 function flat(x,z,w,d,c,a){mPush();mT(x,.22,z);mS(w,.1,d);draw(MESH.cube,{c,unlit:true});mPop()}
 function drawRink(o){o=o||{};const V=VEN;
+ drawSky();
  /* the sheet and its paint first (marked for reflections), then whatever stands on it mirrored in it, then the building */
  iceAndReflections(()=>sheet(o),o.refl,S.set.refl===0?0:V.refl===undefined?.2:V.refl);
  draw(V.mesh);
  draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
  rinkRest(o)}
+/* worn ice: skate cuts, carved turns and a little frost, tiled under the paint. Seamless: every stroke is drawn at its wrap-arounds too */
+function iceTexture(){const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,N,N);
+ let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,W=f=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N]){x.save();x.translate(ox,oy);f();x.restore()}};
+ for(let i=0;i<900;i++){const px=rn()*N,py=rn()*N,r=rn()*1.6+.4,a=rn()*.1;W(()=>{x.fillStyle='rgba(150,172,205,'+a+')';x.fillRect(px,py,r,r)})}
+ for(let i=0;i<14;i++){const px=rn()*N,py=rn()*N,r=10+rn()*26;W(()=>{const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(196,214,236,.16)');g.addColorStop(1,'rgba(196,214,236,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)})}
+ for(let i=0;i<64;i++){const px=rn()*N,py=rn()*N,R=40+rn()*220,a0=rn()*6.283,l=.15+rn()*.5,al=.13+rn()*.22,lw=.6+rn()*1.1;
+  W(()=>{x.strokeStyle='rgba(128,152,190,'+al+')';x.lineWidth=lw;x.beginPath();x.arc(px,py,R,a0,a0+l);x.stroke()})}
+ for(let i=0;i<10;i++){const px=rn()*N,py=rn()*N,R=30+rn()*60,a0=rn()*6.283;W(()=>{x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=1.4;x.beginPath();x.arc(px,py,R,a0,a0+.4);x.stroke()})}
+ return mkTex(c)}
 function sheet(o){const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
- mPush();mT(0,.1,0);draw(RK.ice,{c:V.ice,ice:V.gloss===undefined?.8:V.gloss,spec:.26,shin:80,rim:0});mPop(); /* a hair above the floor, or the two fight from the low camera */
+ if(!RK.iceTex)RK.iceTex=iceTexture();mPush();mT(0,.1,0);draw(RK.ice,{tex:RK.iceTex,c:V.ice,ice:V.gloss===undefined?.8:V.gloss,spec:.26,shin:80,rim:0});mPop(); /* a hair above the floor, or the two fight from the low camera */
  if(!o.plain){for(const sz of[-1,1])flat(0,sz*(RZ+8.5)/2,2.2,RZ-10.5,red);flat(-46,0,2.6,RZ*2-2,blue);flat(46,0,2.6,RZ*2-2,blue);flat(-GX,0,1,RZ*2-26,red);flat(GX,0,1,RZ*2-26,red);
   for(const c of[[0,0,22,blue],[-86,-FOZ,17,red],[-86,FOZ,17,red],[86,-FOZ,17,red],[86,FOZ,17,red]]){mPush();mT(c[0],.24,c[1]);mS(c[2],1,c[2]);draw(MESH.ring,{c:c[3],unlit:true});mPop();if(c[0]){mPush();mT(c[0],.26,c[1]);mS(1.8,1,1.8);draw(MESH.disc,{c:c[3],unlit:true});mPop()}}
   for(const s of[-1,1]){mPush();mT(s*GX,.25,0);mRY(s>0?3.1416:0);mS(15,1,17);draw(RK.half,{c:[.45,.7,1],unlit:true});mPop()}}
@@ -385,7 +395,8 @@ function rinkRest(o){const V=VEN;
   /* the ends: what you look at all game from behind your skater */
   mPush();mT(ex,j2,0);mRY(-1.5708);mS(.6,1,1);draw(RK.crowdB);mPop();mPush();mT(-ex,j2,0);mRY(1.5708);mS(.6,1,1);draw(RK.crowdA);mPop();
   if(V.crowd>1){mPush();mT(0,34+j2,-RZ-76);mS(1.12,1,1);draw(RK.crowdC);mPop();mPush();mT(0,34+j2,RZ+76);mRY(3.1416);mS(1.12,1,1);draw(RK.crowdD);mPop()}}
- for(const g of V.glow)sprite(g[0],g[1],g[2],g[3]*(1+.04*Math.sin(time*3+g[0])),g[4],.5,true)}
+ for(const g of V.glow)sprite(g[0],g[1],g[2],g[3]*(1+.04*Math.sin(time*3+g[0])),g[4],.5,true);
+ worldFx(o)}
 /* keep a body of radius r on the sheet; returns the wall normal it met, or null */
 function rinkClamp(o,r){const ix=RX-CR,iz=RZ-CR,ax=Math.abs(o.x),az=Math.abs(o.z);let n=null;
  if(ax>ix&&az>iz){const cx=sgn(o.x)*ix,cz=sgn(o.z)*iz,dx=o.x-cx,dz=o.z-cz,d=hyp(dx,dz),lim=CR-r;if(d>lim){const k=lim/d;o.x=cx+dx*k;o.z=cz+dz*k;n=[-dx/d,-dz/d]}}
