@@ -121,7 +121,7 @@ export function buildFlora(env) {
     const dens = Math.max(wet * 0.95, patch * 0.5) + 0.03;
     if (r() > dens) continue;
     const kind = (h < WATER_Y + 0.25 || (wet > 0.5 && r() < 0.7)) ? 'reed' : (r() < 0.3 ? 'reed' : 'rosette');
-    const s = (kind === 'reed' ? 0.8 + r() * 0.9 : 0.8 + r() * 1.1) * (0.8 + 0.5 * Math.max(wet, patch));
+    const s = (kind === 'reed' ? 0.8 + r() * 0.9 : 0.7 + r() * 0.7) * (0.8 + 0.5 * Math.max(wet, patch));
     kinds[kind].push([x, h - 0.03, z, s, r() * TAU]);
     placed++;
   }

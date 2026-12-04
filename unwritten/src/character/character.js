@@ -64,7 +64,7 @@ export class ContourCharacter {
       return mesh;
     };
     mk('back', geo.contour, M.back, 20);
-    mk('energy', geo.energy, M.energy, 21);
+    mk('energy', geo.energy, M.energy, 24.5);
     mk('sections', geo.sections, M.sections, 22);
     const depth = mk('shellDepth', geo.shell, M.shellDepth, 23);
     depth.castShadow = true;

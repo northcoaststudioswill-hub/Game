@@ -225,7 +225,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
             .add(new THREE.Vector3(0, -L * 0.62 * t * t, 0));
           pts.push({ p, n: null, w, flow: R.flow(v * Hh), st: t, wm: 1.25 - 0.9 * t });
         }
-        crest.addLine(pts, { region: R.id, width: W_PRIMARY * 0.9, bright: 0.95 - 0.25 * Math.abs(f) });
+        crest.addLine(pts, { region: R.id, width: W_PRIMARY * 2.1, bright: 0.95 - 0.25 * Math.abs(f) });
         k++;
       }
     }

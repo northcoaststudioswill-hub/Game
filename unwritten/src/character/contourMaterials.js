@@ -29,8 +29,8 @@ export function createContourUniforms() {
     uSkyColor: { value: new THREE.Color(0.6, 0.7, 0.75) },
     uColIvory: { value: new THREE.Color('#fff6e0') },
     uColGold: { value: new THREE.Color('#f2c56b') },
-    uColAmber: { value: new THREE.Color('#d98a2b') },
-    uColDeep: { value: new THREE.Color('#2b190b') },
+    uColAmber: { value: new THREE.Color('#d39a42') },
+    uColDeep: { value: new THREE.Color('#3a2511') },
     uShellAlpha: { value: 1 },
     uConstruct: { value: 0 },                // debug: 1 = opaque guide surfaces
     uFlash: { value: 0 },                    // whole-body flash (memory absorb)
@@ -157,6 +157,9 @@ const RIBBON_VERT = /* glsl */`
     mv.xyz += side * aParams.x * w * 0.5;
     mv.xyz += vdir * 0.0035;                           // sit just above the shell
     gl_Position = projectionMatrix * mv;
+    // internal energy is drawn after the glass and pulled forward in depth only, so it reads as
+    // glowing inside the body yet is still hidden by anything in the world that stands in front
+    if (uPass > 1.5 && uPass < 2.5) gl_Position.z = projectionMatrix[2][2] * (mv.z + 0.32) + projectionMatrix[3][2];
 
     vSide = aParams.x;
     vWidthPx = max(wpx, MIN_PX);
@@ -209,7 +212,7 @@ const RIBBON_FRAG = /* glsl */`
       bright = bright * (0.55 + 0.25 * tick) + pulse * 1.3;
       col = mix(uColAmber, uColGold, clamp(bright, 0.0, 1.0));
       col = mix(col, uColIvory, clamp(bright - 0.9, 0.0, 1.0));
-      alpha *= clamp(0.35 + bright * 0.6, 0.0, 1.0) * uEnergyVis;
+      alpha *= clamp(0.30 + bright * 0.6, 0.0, 1.0) * uEnergyVis * 0.8;
       col *= 1.05;
     } else {
       // surface contours: a slow tide of brightness drifting away from the heart
@@ -222,7 +225,7 @@ const RIBBON_FRAG = /* glsl */`
       alpha *= clamp(0.50 + bright * 0.55, 0.0, 1.0);
       if (uPass > 2.5) {
         col = mix(uColIvory, uColAmber, smoothstep(0.1, 0.9, vTip)) * (1.0 + 0.2 * tide);
-        alpha *= 1.0 - smoothstep(0.35, 1.0, vTip);
+        alpha *= 1.0 - smoothstep(0.6, 1.0, vTip);
       }
     }
     col *= uLuminosity * (1.0 + uFlash);
@@ -318,7 +321,7 @@ const SHELL_FRAG = /* glsl */`
     col += uColGold * (vWave * 0.9 + uFlash * 0.6);
     col *= mix(1.0, uLuminosity, 0.5);
 
-    float alpha = mix(0.93, 0.99, fres) * mix(1.0, vShell.x, 0.6);
+    float alpha = mix(0.94, 0.99, fres) * mix(1.0, vShell.x, 0.3);
     alpha = mix(alpha, max(alpha, 0.93), ivory);
     alpha *= uShellAlpha;
 

@@ -200,7 +200,7 @@ export function buildAnatomy(def) {
       { pts: [[1.50, 0.36], [1.32, 0.22], [1.02, 0.12], [0.62, 0.055], [0.22, 0.03], [0, 0.026]], sym: true, bright: 0.9, width: 1.0 }, // jaw line
       { pts: [[1.02, 0.44], [0.86, 0.36], [0.62, 0.27], [0.46, 0.19]], sym: true, bright: 0.45, width: 0.6 },                 // cheek hollow
     ],
-    crest: { rows: [[0.66, 7, 1.15, 0.20], [0.78, 7, 1.0, 0.26], [0.90, 5, 0.7, 0.30]] },   // [v, count, half-spread (rad from the back), length]
+    crest: { rows: [[0.62, 9, 1.2, 0.22], [0.73, 9, 1.08, 0.29], [0.84, 8, 0.85, 0.34], [0.93, 6, 0.55, 0.32]] },   // [v, count, half-spread (rad from the back), length]
     relief: [
       { u: hv(0.470), th: 1.62, su: hv(0.070), sth: 0.085, levels: [0.6, 1.15], sym: true, bright: 0.8 },   // ears
     ],

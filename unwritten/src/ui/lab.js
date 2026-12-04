@@ -74,8 +74,8 @@ export class Lab {
         inp.click();
       },
       paste: () => { const t = prompt('Paste a configuration (JSON):'); if (!t) return; try { game.restoreConfig(JSON.parse(t)); this.note('Configuration restored'); } catch (e) { this.note('That is not valid JSON'); } },
-      save: () => { localStorage.setItem('unwritten.config', JSON.stringify(cloneConfig(game.config))); this.note('Saved in this browser'); },
-      reset: () => { localStorage.removeItem('unwritten.config'); game.restoreConfig(null); this.note('Defaults restored'); },
+      save: () => { try { localStorage.setItem('unwritten.config', JSON.stringify(cloneConfig(game.config))); this.note('Saved in this browser'); } catch (e) { this.note('Storage is not available here'); } },
+      reset: () => { try { localStorage.removeItem('unwritten.config'); } catch (e) { /* no storage */ } game.restoreConfig(null); this.note('Defaults restored'); },
     };
     const fi = gui.addFolder('Configuration');
     fi.add(io, 'export').name('Export (copy + file)');
