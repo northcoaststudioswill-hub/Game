@@ -13,6 +13,7 @@ import { arcOpen, spireNearSleeper, ANSWER_RANGE } from './ending.js';
 import { remember } from './creature.js';
 import { STRUCT_DEFS } from './structures.js';
 import { dist3, dist2 } from '../core/util.js';
+import { MAT } from '../config.js';
 
 export const FIRST_DELAY = 360, NEXT_DELAY = 240, CANCEL_DELAY = 600, STALL = 90;
 
@@ -28,7 +29,6 @@ export function chorusLean(sim) {
 
 // called once per simulated second from Sim.slowUpdate
 export function updateInitiative(sim) {
-  if (sim.flags.ending) return;
   const st = state(sim);
   if (st.cancelled) { st.cancelled = false; st.next = Math.max(st.next, sim.time + CANCEL_DELAY); }
   // one initiative at a time: wait for the current one to be finished
@@ -54,11 +54,17 @@ export function updateInitiative(sim) {
   if (st.siteId != null) {
     const s = sim.structures.find((x) => x.id === st.siteId);
     if (s && s.state !== 'mature') {
-      // a site short of grit with an empty store would wait forever: quarry some
-      const short = (STRUCT_DEFS[s.type].cost.grit || 0) - (s.have.grit || 0);
-      if (short > 0 && (sim.heartmound.store.grit || 0) < short && sim.time >= st.next) quarry(sim, st);
-      return;
+      const prog = Object.values(s.have).reduce((a, b) => a + b, 0) + (s.growth || 0) * 10;
+      if (st.siteProg == null || prog > st.siteProg) { st.siteProg = prog; st.siteAt = sim.time; }
+      // a site that has gone nowhere for ten minutes stays for the kin to finish, but no longer
+      // holds back everything else the chorus means to do
+      if (sim.time - (st.siteAt || sim.time) < 600) {
+        // a site short of a material the stores don't hold would wait forever: go and dig some
+        if (sim.time >= st.next) supply(sim, st, s);
+        return;
+      }
     }
+    st.siteProg = null;
     st.siteId = null;
   }
   if (sim.time < st.next) return;
@@ -66,9 +72,16 @@ export function updateInitiative(sim) {
   const living = sim.creatures.filter((c) => c.alive);
   // a gnawer loose near home comes first (one boring through distant rock doesn't count)
   if (!living.length || sim.threats.some((t) => t.alive && !t.docile && dist3(t.pos, sim.heartmound) < 12 && sim.field.sample(t.pos.x, t.pos.y, t.pos.z) < 0.4)) { st.why = 'gnawer'; return; }
+  // too many mouths for the Maws: grow another (hunger is exactly when this matters, so it comes first)
+  const allMaws = sim.structures.filter((x) => x.type === 'maw'), maws = allMaws.length;
+  if (sim.time > 600 && living.length >= 4 && allMaws.every((x) => x.state === 'mature') && maws < Math.ceil(living.length / 4) && sim.foodStock() < living.length * 2) return seedMaw(sim, st, living, maws);
   const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
   if (fed < 0.5 || sim.alert > sim.time) { st.why = fed < 0.5 ? 'hungry' : 'alert'; st.next = sim.time + 30; return; }
   st.why = null;
+  // a shrinking colony with no brood grows one before anything else
+  if (living.length < 6 && living.length >= 2 && !sim.structures.some((x) => x.type === 'brood')) return seedBrood(sim, st, living);
+  // after the ending the story is told: the colony only looks after itself
+  if (sim.flags.ending) { st.next = sim.time + 60; return; }
   if (!standConnected(sim)) {
     // after a ramp has failed, try digging along the Signal's bearing before another ramp
     const gap = st.tryTunnel ? null : closestGap(sim, st.badGaps || []);
@@ -77,6 +90,73 @@ export function updateInitiative(sim) {
     return tunnelTowardSignal(sim, st);
   }
   if (arcOpen(sim)) return decide(sim, st);
+}
+
+// What the open site still lacks that the Heartmound can't provide: dig for the first such material.
+function supply(sim, st, s) {
+  const cost = STRUCT_DEFS[s.type].cost;
+  for (const type in cost) {
+    const short = cost[type] - (s.have[type] || 0);
+    if (short <= 0 || (sim.heartmound.store[type] || 0) >= short) continue;
+    if (type === 'grit') return quarry(sim, st);
+    if (MINE[type] != null) return mine(sim, st, type);
+  }
+  st.next = sim.time + 30;
+}
+
+const MINE = { lumen: MAT.LUMEN, marrow: MAT.MARROW, fungus: MAT.FUNGUS };
+
+// Dig out the nearest reachable vein of a material (nearest by walking, so it is really reachable).
+function mine(sim, st, type) {
+  const mat = MINE[type], f = sim.field;
+  let spot = null;
+  sim.nav.search(sim.heartmound, (id, p) => {
+    for (let a = 0; a < 8 && !spot; a++) for (const h of [0.5, 1.2]) {
+      const q = { x: p.x + Math.cos(a * Math.PI / 4) * 1.1, y: p.y + h, z: p.z + Math.sin(a * Math.PI / 4) * 1.1 };
+      if (f.sample(q.x, q.y, q.z) > 0 && f.materialAt(q.x, q.y, q.z) === mat) { spot = q; break; }
+    }
+    return !!spot;
+  }, 20000);
+  if (!spot) {
+    if (!st['noVein_' + type]) { st['noVein_' + type] = true; sim.chronicle(`The chorus needs ${type === 'lumen' ? 'lumen crystal' : type} and knows of no vein it can reach.`, 'growth'); }
+    st.next = sim.time + 120; return;
+  }
+  const d = sim.designate('dig', spot, null, 1.6, 3, true);
+  if (!d) { st.next = sim.time + 60; return; }
+  d.initiative = true; st.desId = d.id; st.rem = null; st.next = sim.time + 30;
+  if (!st['mined_' + type]) { st['mined_' + type] = true; sim.chronicle(`The chorus went looking for ${type === 'lumen' ? 'lumen crystal' : type} and began to cut it from the vein.`, 'growth', [], spot); }
+  sim.events.emit('initiative', { kind: 'mine', d });
+}
+
+function placeNearHome(sim, type) {
+  const hm = sim.heartmound;
+  let spot = null;
+  sim.nav.search(hm, (id, p) => { const d = dist3(p, hm); if (d > 3.5 && d < 12 && sim.canPlace(type, p).ok) { spot = p; return true; } return false; }, 5000);
+  return spot;
+}
+
+// Another Digesting Maw beside the Heartmound when the colony outgrows its food.
+function seedMaw(sim, st, living, maws) {
+  const spot = placeNearHome(sim, 'maw');
+  if (!spot) { st.next = sim.time + 120; return; }
+  const r = sim.placeStructure('maw', spot);
+  if (!r.ok) { st.next = sim.time + 120; return; }
+  r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
+  sim.chronicle(maws ? `${living.length} mouths and ${maws === 1 ? 'one Maw' : maws + ' Maws'}: the chorus began growing another.` : 'The chorus began growing a Digesting Maw beside the Heartmound.', 'growth', [], spot);
+  sim.events.emit('initiative', { kind: 'maw', s: r.s });
+}
+
+// Grow a Brood Membrane beside the Heartmound, so the colony can bear new kin.
+function seedBrood(sim, st, living) {
+  const spot = placeNearHome(sim, 'brood');
+  if (!spot) { st.next = sim.time + 120; return; }
+  const r = sim.placeStructure('brood', spot);
+  if (!r.ok) { st.next = sim.time + 120; return; }
+  r.s.initiative = true; st.siteId = r.s.id; st.next = sim.time + 20;
+  const c = living.reduce((a, b) => (b.belief.self > a.belief.self ? a : b));
+  sim.chronicle(`There are only ${living.length} of us now. ${c.name} began a Brood Membrane beside the Heartmound.`, 'growth', [c.id], spot);
+  remember(sim, c, 'We are fewer every season. Someone has to begin again.', 'growth', 1.5);
+  sim.events.emit('initiative', { kind: 'brood', c, s: r.s });
 }
 
 // Grit comes only from digging: open a small chamber off the Heartmound's hollow to quarry it.

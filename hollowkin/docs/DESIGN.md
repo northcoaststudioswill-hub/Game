@@ -121,7 +121,16 @@ The chorus is not a perfect hive mind (`src/sim/collective.js`).
   - once the Sleeper is listening, the chorus's average belief decides: mostly *a call* → seed a
     Neural Spire beside the Sleeper; mostly *a warning* → seal the way to it; split → wait. Once
     committed, it changes course only on a clear reversal;
-  - short of grit, it opens a quarry beside the Heartmound.
+  - short of a material for a site it started, it digs for it: a quarry beside the Heartmound for
+    grit, or the nearest reachable vein (by walking distance) for lumen, marrow or lantern mat;
+  - with fewer than six kin and no brood, it grows a Brood Membrane beside the Heartmound first;
+  - after ten minutes, once every Maw is grown, it adds another whenever there are more than four
+    kin per Maw and the stores hold less than two food per kin. This one is allowed even while
+    the colony is hungry, because that is when it matters;
+  - after an ending, it keeps only these upkeep initiatives.
+
+  A site that has gone nowhere for ten minutes stays for the kin to finish but no longer blocks
+  other initiatives.
 
   It waits while the colony is hungry or under attack. An initiative that makes no progress for
   90 s is dropped and re-planned from wherever the colony can now reach (one with only a few
@@ -305,6 +314,12 @@ wounds and hunger). Before: 3.9 of 6 kin alive at 60 minutes on average, one col
 16 of 26 deaths by gnawer. After: 5.25 alive, none wiped out, 10 of 14 deaths by gnawer, still
 about three raids an hour. The Answer was reached in six of eight runs both times.
 
+**The second hour** (eight unattended 120-minute runs). Before the colony could breed or feed itself
+unaided, it averaged 1.75 kin alive at two hours, with almost no births. With the brood and Maw
+initiatives: 3.25 on average (0, 0, 1, 2, 2, 4, 8, 9), with up to 16 births in a run. Colonies that
+got a brood early thrived; the rest still dwindled, mostly to raids (bigger colonies draw bigger
+raids). Unattended long play is still not balanced; this is where a player steps in.
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -322,8 +337,8 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends declines over its second hour: raids keep coming and one Maw is not
-  enough food. In the headless runs the chorus always leaned toward *a call*, so the Silence has
+- A colony nobody tends often still declines over its second hour, mostly to raids. It now
+  grows its own brood and extra Maws, which saves some colonies, not all. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.
