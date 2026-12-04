@@ -813,7 +813,7 @@ node test/yardlife.js  yard things to do, chained and yard dogs, mower/hose/blow
 node test/desktopui.js every menu at 1366x768, 1080p and 1440p: text inside its panel, no line on another; the small HUD only out walking
 node test/tails.js     the cat's tail shows (no pose ever goes NaN), Louie's tail curls up and forward over his back
 node test/pad.js       the pad out walking (A jumps, X claws, LT sneaks, right stick looks, d-pad map), menus still A/B, the desktop HUD clear of the cat
-node test/botfixes.js  what the blind bots found, fixed: the intro's last card, easing round tree trunks, leaving the lobby alone, tips that move on, a leaf pile first, the way out shown, no search hanging on a fence, hopping off a car by leaning, the skid steer's warning, the den's decor chest
+node test/botfixes.js  what the blind bots found, fixed: the intro's last card, easing round tree trunks, leaving the lobby alone, tips that move on, a leaf pile first, the way out shown, no search hanging on a fence, hopping off a car by leaning, the skid steer's warning, the den's decor chest, the CONTROLS screen letting go
 node test/bots.js [trips] [seed]   five blind bots (explorer, looter, fighter, sneaker, masher) play from a fresh save and list what goes wrong
 node test/mainroad.js  junctions designed, no lumps, a crossing each way in, curbs round corners, lots, driveways, store backs
 node test/stores.js    every store designed: named bays with awnings or roll-up doors, a way out on foot, up an awning, up to the roof

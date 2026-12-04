@@ -27,9 +27,9 @@
  RUN.shake=16;noise(.3,.5,300,'lowpass');snd(110,.25,60,'sawtooth',.05);const l=Math.hypot(C.x-v.x,C.y-v.y)||1;C.kx=(C.x-v.x)/l*280;C.ky=(C.y-v.y)/l*280;C.daze=1.1;C.inv=0;
  hurtCat(Math.round(mx*.45));C.inv=1.6;ftxt(C.x,C.y-8,'THUMP','#ffffff');say('HIT BY A CAR. THAT HURT. GET OFF THE ROAD.',2.6,'#ff8a7a')}})();
 function carWarn(dt){if(!RUN||RUN.inside||C.down||C.up||!RUN.vehs)return;RUN.warn=null;let best=null,bt=1.4;
- for(const v of RUN.vehs){if(v.wreck||v.kind==='bike'||v.spd<12)continue;const dx=C.x-v.x,dy=C.y-v.y,along=dx*v.tx+dy*v.ty;if(along<0)continue;
+ for(const v of RUN.vehs){if(v.wreck||v.spd<12)continue;   /* bikes too: they can knock a cat flat */const dx=C.x-v.x,dy=C.y-v.y,along=dx*v.tx+dy*v.ty;if(along<0)continue;
   const side=Math.abs(dx*-v.ty+dy*v.tx),t=along/v.spd;if(side<(VK[v.kind].wid||22)/2+10&&t<bt){bt=t;best=v}}
- if(best){RUN.warn=best;if(!(best.honkT>RUN.t)){best.honkT=RUN.t+3;snd(330,.22,0,'square',.05);setTimeout(()=>snd(330,.18,0,'square',.05),260)}}}
+ if(best){RUN.warn=best;if(!(best.warnT>RUN.t)){best.warnT=RUN.t+3;if(best.kind==='bike'){snd(1800,.08,0,'sine',.03);setTimeout(()=>snd(1800,.08,0,'sine',.03),110)}else{snd(330,.22,0,'square',.05);setTimeout(()=>snd(330,.18,0,'square',.05),260)}}}}
 (()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);eachCat(()=>{carWarn(dt);unstick(dt)})}})();
 function hudWarn(){if(state!=='raid'||!RUN||!RUN.warn||C.down)return;
  const p=project(C.x,24,C.y);if(!p)return;const v=RUN.warn,a=Math.atan2(v.y-C.y,v.x-C.x),pulse=((time*8)|0)%2;

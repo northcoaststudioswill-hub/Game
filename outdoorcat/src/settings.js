@@ -40,14 +40,17 @@ let remapAct=null,keySel=0;
 window.addEventListener('keydown',e=>{if(!remapAct)return;e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){remapAct=null;return}
  const bad=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if(bad.includes(e.code)){snd(200,.1,0,'square',.03);return}
  SV.kmap=SV.kmap||{};for(const k in SV.kmap)if(SV.kmap[k]===e.code)delete SV.kmap[k];SV.kmap[remapAct]=e.code;remapAct=null;svSave();snd(880,.06,0,'triangle',.04)},true);
-function keysUpdate(){if(remapAct)return;const n=KACT.length+2;keySel=nav(keySel,n);
- if(pressed('b')){state='settings';return}if(pressed('a')){if(keySel<KACT.length){remapAct=KACT[keySel][0];snd(660,.05,0,'triangle',.03)}else if(keySel===KACT.length){SV.kmap={};svSave();snd(520,.05)}else state='settings'}}
+let remapT=0,keysMsgT=0;
+function keysUpdate(){
+ /* waiting for a key: only a keyboard can answer, so anything else (a pad, a tap) or eight quiet seconds lets go */
+ if(remapAct){let other=false;for(const id in DEV)if(id!=='kb1'&&id!=='kb2'&&DEV[id].pr&&(DEV[id].pr.a||DEV[id].pr.b||DEV[id].pr.start))other=true;if(other||time-remapT>8){remapAct=null;snd(300,.05);holdRepeat()}return}const n=KACT.length+2;keySel=nav(keySel,n);
+ if(pressed('b')){state='settings';return}if(pressed('a')){if(keySel<KACT.length){if(DEV.kb1.pr.a){remapAct=KACT[keySel][0];remapT=time;snd(660,.05,0,'triangle',.03)}else{keysMsgT=time+3;snd(300,.05)}}else if(keySel===KACT.length){SV.kmap={};svSave();snd(520,.05)}else state='settings'}}
 function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK']];L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,120,190,246][j],40+i*15,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
  const K2={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP',sel:'-'},PD={a:'X  RT',b:'B',sp:'Y',sup:'LT  L3',dash:'A  LB RB',start:'MENU',sel:'D-UP'};
  KACT.forEach(([id,n],i)=>{const y=72+i*16,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(n,PX+14,y,1,'#c8d0e0',null);
   text(remapAct===id?'PRESS A KEY...':kmapName(id),PX+134,y,1,remapAct===id?'#ffd94d':(SV.kmap&&SV.kmap[id])?'#a8f080':'#ffffff',null);text(K2[id],PX+204,y,1,'#ffffff',null);text(PD[id],PX+260,y,1,'#ffffff',null)});
  [['RESET KEYS 1','#ff8a7a'],['BACK','#ffffff']].forEach(([s,c],j)=>{const i=KACT.length+j,y=72+i*16+4,on=i===keySel;hitbox(PX+10,y-3,280,15,on,()=>{keySel=i});if(on)r('#2a3242',PX+10,y-3,280,15);text(s,PX+14,y,1,c,null)});
- text('PAD OUT WALKING: R-STICK LOOK · R3 CAMERA · VIEW MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,'#8d94a8',null)}
+ text('PAD OUT WALKING: R-STICK LOOK · R3 CAMERA · VIEW MAP',PX+14,VH-40,1,'#a8c8e8',null);text(remapAct?'PRESS THE NEW KEY (ESC TO CANCEL)':time<keysMsgT?'THESE ARE THE KEYBOARD\'S KEYS: CHANGE ONE WITH Z ON THE KEYBOARD':'A: CHANGE KEYS 1\'S BUTTON · B: BACK',PX+14,VH-26,1,time<keysMsgT?'#ffd94d':'#8d94a8',null)}
 /* ---------------- the settings list ---------------- */
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i,0,['tsize','TEXT SIZE',TSIZE[SV.tsize||0][0]],['cb','MARKERS',SV.cb?'COLORBLIND':'STANDARD'],['camd','CAMERA',CAMD[SV.camd||0][0]]);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();const id=L[setSel][0],dir=pressed('left')?-1:1;
