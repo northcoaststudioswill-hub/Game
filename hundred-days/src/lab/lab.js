@@ -874,4 +874,4 @@ frameCamera('full');
 S.camMode = 'full';
 requestAnimationFrame(tick);
 window.__done = true;
-window.__api = { setXray, playClip, loadPreset, loadSet, frameCamera, runValidation, startDuet, S, camera, controls, renderer, THREE };
+window.__api = { findContacts, setXray, playClip, loadPreset, loadSet, frameCamera, runValidation, startDuet, S, camera, controls, renderer, THREE };

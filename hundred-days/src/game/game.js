@@ -1,0 +1,447 @@
+/**
+ * THE LAST HUNDRED DAYS — District slice (Phase B).
+ *
+ * Heartwell Plaza with a day/night clock, a draining Heartwell reserve over
+ * 100 days, eighteen citizens living daily schedules, and a playable courier
+ * who can walk, run, sit, draw wind at the Heartwell, read its gauge, talk to
+ * people and rest at home. Keyboard + mouse, gamepad and touch.
+ */
+import * as THREE from 'three';
+import { PRESETS, randomCitizen, cloneDNA } from '../character/dna.js';
+import { quality } from '../character/materials.js';
+import { District } from './world.js';
+import { Sky } from './sky.js';
+import { Citizen } from './citizens.js';
+import { Player, FollowCam } from './player.js';
+import { Input } from './input.js';
+import { describe, lineFor, activityAt, parseActivity } from './schedule.js';
+
+const $ = (s) => document.querySelector(s);
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const params = new URLSearchParams(location.search);
+const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
+const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
+const SAVE_KEY = 'lhd-district-v1';
+const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar', soldier: 'Watch', nightwatch: 'Night watch', elder: 'Elder', youth: 'Youth', aristocrat: 'Gentry', outcast: 'Drifter' };
+
+/* ------------------------------------------------------------------ renderer */
+
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+if (isMobile) quality.level = 'low';
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ------------------------------------------------------------------ game state */
+
+const G = {
+  scene, camera, renderer,
+  day: 1, hour: 7.2, speed: 1, paused: false, frame: 0,
+  world: null, sky: null, player: null, citizens: [], cam: null, input: null,
+  dialog: null, fade: 0, fadeTo: null, toast: null, ended: false,
+  stats: { fps: 60, ms: 0 },
+};
+window.__game = G;
+
+function reserve() { return Math.max(0, 1 - ((G.day - 1) + G.hour / 24) / 100); }
+
+/* ------------------------------------------------------------------ build */
+
+function makeRoster() {
+  const plan = [
+    ['worker', 'brann'], ['worker'], ['worker'],
+    ['merchant'], ['merchant'], ['merchant'],
+    ['scholar'], ['scholar'],
+    ['soldier'], ['nightwatch'],
+    ['elder'], ['elder'],
+    ['youth'], ['youth'], ['youth'],
+    ['aristocrat', 'casimir'], ['aristocrat'],
+    ['outcast'],
+  ];
+  return plan.map(([sched, preset], i) => {
+    const arch = sched === 'nightwatch' ? 'soldier' : sched;
+    const dna = preset ? cloneDNA(PRESETS[preset]) : randomCitizen(4000 + i * 7919, arch);
+    return { dna, sched, arch, seed: 900 + i * 31 };
+  });
+}
+
+async function build() {
+  const status = (t) => { $('#loading p').textContent = t; return new Promise((r) => setTimeout(r, 0)); };
+  await status('Laying the plaza…');
+  G.world = new District(11);
+  scene.add(G.world.group);
+  G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
+  G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
+  await status('Winding the courier…');
+  const pdna = cloneDNA(PRESETS.ilse);
+  G.player = new Player(G, pdna);
+  G.home = G.world.buildings.find((b) => b.name === 'Rookery Row');
+  G.cam = new FollowCam(camera, G.world);
+  if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
+  const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
+  const roster = makeRoster();
+  for (let i = 0; i < roster.length; i++) {
+    const r = roster[i];
+    if (i % 3 === 0) await status(`Waking the citizens… ${i}/${roster.length}`);
+    const c = new Citizen(G, r.dna, { home: r.sched === 'outcast' ? null : homes[i % homes.length], schedule: r.sched, offset: ((i * 37) % 11) / 10 - 0.5, seed: r.seed });
+    c.arch = r.arch;
+    G.citizens.push(c);
+  }
+  // hero meshes are built now, not when the camera first comes close (100+ ms each)
+  for (let i = 0; i < G.citizens.length; i++) {
+    if (i % 3 === 0) await status(`Polishing faces… ${i}/${G.citizens.length}`);
+    G.citizens[i].body.prepareNear();
+  }
+  load();
+  if (params.has('h')) G.hour = +params.get('h');
+  if (params.has('day')) G.day = Math.max(1, Math.min(100, +params.get('day')));
+  startDay(false);
+}
+
+/** Put everyone where the clock says (start, load, after resting). */
+function startDay(wake) {
+  for (const c of G.citizens) c.placeForHour(G.hour);
+  for (const c of G.citizens) updateCitizenEnergy(c);
+  const P = G.player, d = G.home.door;
+  if (wake || !G.loadedPos) {
+    P.body.pos.copy(d.outside); P.body.yaw = d.yaw + Math.PI;
+    P.energy = wake ? P.cap(reserve()) * (G.collapsed ? 0.6 : 1) : Math.min(P.energy, P.cap(reserve()));
+  }
+  P.state = 'free'; P.body.play('idle', { fade: 0 });
+  G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null; G.cam.curDist = undefined;
+  G.collapsed = false;
+}
+
+function updateCitizenEnergy(c) {
+  const R = reserve();
+  const tired = Math.max(0, (G.hour - 13) / 11) * 0.25;
+  c.dna.condition.energy = Math.max(0.15, Math.min(1, c.base.energy * (0.45 + 0.55 * R) - tired + (c.recharged ? 0.15 : 0)));
+  c.body.anim.updateGait();
+}
+
+/* ------------------------------------------------------------------ save / load */
+
+function save() {
+  try {
+    const known = {};
+    for (const c of G.citizens) if (c.trust) known[c.dna.id] = { trust: c.trust, day: c.talkedDay };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+  } catch (e) { /* private mode */ }
+}
+function load() {
+  if (params.has('new')) return;
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!s || s.v !== 1) return;
+    G.day = s.day; G.hour = s.hour; G.player.energy = s.energy;
+    for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.talkedDay = k.day; } }
+    if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
+  } catch (e) { /* ignore */ }
+}
+function newGame() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
+  G.day = 1; G.hour = 7.2; G.ended = false; G.loadedPos = false;
+  for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; }
+  G.player.energy = 1;
+  closeDialog(); startDay(true); closeMenu();
+  $('#ending').hidden = true;
+}
+
+/* ------------------------------------------------------------------ interaction */
+
+function findInteractable() {
+  const P = G.player, p = P.pos;
+  if (P.state === 'seated') return { label: P.seat.group === 'stool' ? 'Stop drawing wind' : 'Stand up', act: () => P.standUp() };
+  if (P.state !== 'free') return null;
+  const fwd = new THREE.Vector3(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw));
+  const score = (q, maxD) => {
+    const v = new THREE.Vector3(q.x - p.x, 0, q.z - p.z), d = v.length();
+    if (d > maxD) return -1;
+    const facing = d > 0.01 ? v.normalize().dot(fwd) : 1;
+    if (facing < -0.2 && d > 0.9) return -1;
+    return (1 - d / maxD) + facing * 0.5;
+  };
+  let best = null, bs = 0;
+  const offer = (s, item) => { if (s > bs) { bs = s; best = item; } };
+  for (const c of G.citizens) {
+    if (!c.awake || ['door-in', 'enter', 'exit', 'door-out'].includes(c.state)) continue;
+    offer(score(c.pos, 2.3) + 0.3, { label: `Talk to ${c.trust ? c.name : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c) });
+  }
+  for (const s of G.world.stations) {
+    if (s.kind !== 'seat' || s.occupant) continue;
+    offer(score(s.approach, 1.3), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
+  }
+  offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
+  offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
+  offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
+  return best;
+}
+
+function readGauge() {
+  const R = reserve();
+  const days = Math.ceil(R * 100);
+  openPanel('The Heartwell', 'Gauge, south face', `The needle rests near <b>${days}</b>. ${days > 70 ? 'The core hums steadily; the rings turn with a confident tick.' : days > 40 ? 'The rings turn a little slower than you remember. The hum has a waver in it.' : days > 15 ? 'The core stutters between beats. People glance at it as they pass, then look away.' : 'The light comes and goes. Every pause feels like it might be the last.'}<br><br>Your own spring can only be wound to <b>${Math.round(G.player.cap(R) * 100)}%</b> now.`);
+}
+function readNotices() {
+  const n = [
+    'WINDING ORDER: one turn per citizen per day at the stools. The Watch will remind those who forget their manners.',
+    'LOST: brass key, sentimental value. Return to the Hall of Records. No questions.',
+    'The Mender will see damaged citizens from the eighth hour. Bring your own oil.',
+    `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.`,
+  ];
+  openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
+}
+function tryRest() {
+  if (G.hour > 5 && G.hour < 17.5 && G.player.energy > 0.3) { toast('It’s too early to rest. The day still needs you.'); return; }
+  sleepUntilMorning(false);
+}
+function sleepUntilMorning(collapsed) {
+  G.collapsed = collapsed;
+  fadeOut(() => {
+    if (G.hour > 6) G.day++;
+    G.hour = 6.0;
+    for (const c of G.citizens) c.recharged = false;
+    if (G.day > 100) { endGame(); return; }
+    startDay(true);
+    save();
+    toast(collapsed ? `Day ${G.day}. Someone carried you home. Your spring aches.` : `Day ${G.day}. ${100 - G.day + 1} days of wind left.`);
+  });
+}
+
+/* ---------------- conversation ---------------- */
+
+function openChat(c) {
+  const P = G.player;
+  G.dialog = { c, n: 0 };
+  c.startChat(P);
+  P.state = 'chat';
+  P.body.play('idle', { fade: 0.3 });
+  const first = c.talkedDay !== G.day;
+  if (first) { c.trust++; c.talkedDay = G.day; }
+  say(c, c.trust <= 1 && first ? `${lineFor('greet', c.dna, ctxFor(c))}` : lineFor('greet', c.dna, ctxFor(c)));
+  renderChat(c);
+}
+function ctxFor(c) { return { day: G.day, reserve: reserve(), act: c.act || parseActivity(activityAt(c.schedule, G.hour, c.offset)), n: G.dialog?.n || 0, arch: c.arch }; }
+function say(c, text) {
+  G.dialog.text = text;
+  G.dialog.talkT = Math.min(5, 1 + text.length * 0.045);
+  c.body.overlay('talk', 0.3);
+}
+function renderChat(c) {
+  const opts = [['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
+  const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
+  showDialog(name, `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`, G.dialog.text, opts);
+  if (c.trust === 1) G.dialog.introduced = true;
+}
+function ask(topic) {
+  const d = G.dialog; if (!d) return;
+  d.n++;
+  G.player.body.overlay('talk', 0.25);
+  setTimeout(() => G.player.body.overlay(null, 0.4), 900);
+  say(d.c, lineFor(topic, d.c.dna, ctxFor(d.c)));
+  renderChat(d.c);
+}
+function closeDialog() {
+  const d = G.dialog;
+  $('#dialog').hidden = true;
+  if (!d) return;
+  G.dialog = null;
+  if (d.c) { d.c.endChat(); }
+  if (G.player.state === 'chat') { G.player.state = 'free'; G.player.body.overlay(null); }
+}
+function openPanel(title, sub, html) {
+  G.dialog = { panel: true };
+  G.player.state = G.player.state === 'free' ? 'chat' : G.player.state;
+  showDialog(title, sub, html, [['Close', closeDialog]], true);
+}
+function showDialog(title, sub, text, opts, html = false) {
+  const el = $('#dialog');
+  el.hidden = false;
+  $('#dlgName').textContent = title;
+  $('#dlgSub').textContent = sub;
+  if (html) $('#dlgText').innerHTML = text; else $('#dlgText').textContent = `“${text}”`;
+  const box = $('#dlgOpts'); box.innerHTML = '';
+  opts.forEach(([label, fn], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd> ${label}`; b.onclick = fn;
+    box.append(b);
+  });
+  G.dialog.sel = 0; G.dialog.opts = opts;
+  markSel();
+}
+function markSel() { [...$('#dlgOpts').children].forEach((b, i) => b.classList.toggle('sel', i === G.dialog?.sel)); }
+
+/* ---------------- misc UI ---------------- */
+
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t; el.classList.add('on');
+  clearTimeout(G.toastT); G.toastT = setTimeout(() => el.classList.remove('on'), 4200);
+}
+function fadeOut(then) { G.fadeTo = then; $('#fade').classList.add('on'); setTimeout(() => { then(); G.fadeTo = null; setTimeout(() => $('#fade').classList.remove('on'), 300); }, 900); }
+function endGame() {
+  G.ended = true;
+  const met = G.citizens.filter((c) => c.trust).length;
+  $('#ending').hidden = false;
+  $('#endText').textContent = `The Heartwell turned its last ring at midnight. You knew ${met} of the ${G.citizens.length} citizens of the plaza by name.`;
+}
+function openMenu() { $('#menu').hidden = false; G.paused = true; }
+function closeMenu() { $('#menu').hidden = true; G.paused = false; }
+
+const fmtHour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+const partOfDay = (h) => (h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 18 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night');
+
+function updateHud(it) {
+  const R = reserve(), P = G.player;
+  $('#day').textContent = `Day ${G.day} of 100`;
+  $('#clock').textContent = `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`;
+  $('#reserve i').style.width = `${R * 100}%`;
+  $('#energy i').style.width = `${P.energy * 100}%`;
+  $('#energy b').style.left = `${P.cap(R) * 100}%`;
+  $('#energy').classList.toggle('low', P.energy < 0.2);
+  const pr = $('#prompt');
+  if (it && !G.dialog) { pr.hidden = false; $('#promptKey').textContent = G.input.mode === 'pad' ? 'A' : G.input.mode === 'touch' ? 'Tap' : 'E'; $('#promptText').textContent = it.label; }
+  else pr.hidden = true;
+  $('#actBtn').hidden = !(it && !G.dialog);
+  $('#actBtn').textContent = it?.label || '';
+  const known = G.citizens.filter((c) => c.trust).length;
+  $('#known').textContent = `${known}/${G.citizens.length} known`;
+  if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
+}
+
+/* ------------------------------------------------------------------ main loop */
+
+let last = performance.now(), lodBudget = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const rawDt = Math.min(0.1, (now - last) / 1000); last = now;
+  G.stats.fps = G.stats.fps * 0.95 + (1 / Math.max(1e-3, rawDt)) * 0.05;
+  const t0 = performance.now();
+  const I = G.input;
+  I.poll();
+  // menu / time controls
+  if (I.pressed.has('menu')) { $('#menu').hidden ? openMenu() : closeMenu(); }
+  const paused = G.paused || G.ended;
+  const dt = paused ? 0 : rawDt;
+  const fast = I.fastHeld ? 30 : G.speed;
+  const gameDt = paused || G.dialog ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
+  if (!paused) {
+    G.hour += gameDt;
+    if (G.hour >= 24) { G.hour -= 24; G.day++; if (G.day > 100) endGame(); }
+  }
+  const R = reserve();
+  const ctx = { hour: G.hour, day: G.day, reserve: R, gameDt, fast, frame: G.frame, player: G.player, bodies: [G.player, ...G.citizens] };
+
+  // dialogue input
+  if (G.dialog && !paused) {
+    const d = G.dialog;
+    if (I.pressed.has('cancel')) closeDialog();
+    else {
+      for (let i = 0; i < 4; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) d.opts[i][1]();
+      if (G.dialog && (I.pressed.has('up') || I.pressed.has('down'))) { d.sel = (d.sel + (I.pressed.has('up') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); }
+      else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
+    }
+    if (G.dialog?.c) {
+      G.dialog.talkT -= dt;
+      if (G.dialog.talkT <= 0) G.dialog.c.body.overlay('listen', 0.5);
+      if (G.dialog.c.pos.distanceTo(G.player.pos) > 4) closeDialog();
+    }
+  }
+
+  // player
+  const P = G.player;
+  if (!paused) {
+    P.update(dt, G.dialog ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
+    if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
+      P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 });
+      toast('Your spring runs down…');
+      setTimeout(() => sleepUntilMorning(true), 2600);
+      G.fadeTo = true;
+    }
+  }
+  const it = paused || G.dialog ? null : findInteractable();
+  if (it && I.pressed.has('interact')) it.act();
+  if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
+
+  // citizens: behaviour every frame, animation with distance LOD, hero meshes near the camera
+  const camPos = camera.position;
+  lodBudget -= rawDt;
+  const byDist = G.citizens.map((c) => [c, c.pos.distanceTo(camPos)]).sort((a, b) => a[1] - b[1]);
+  let heroes = 0;
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const sph = new THREE.Sphere();
+  for (const [c, d] of byDist) {
+    if (!paused) {
+      c.update(dt, ctx);
+      const eh = Math.floor(G.hour * 2);
+      if (eh !== c._eh) { c._eh = eh; updateCitizenEnergy(c); }
+    }
+    if (!c.awake) continue;
+    const wantNear = heroes < 4 && (c.body.isNear ? d < 9 : d < 6.5);
+    if (wantNear) heroes++;
+    if (wantNear !== c.body.isNear && (!wantNear || lodBudget <= 0)) { if (c.body.setNear(wantNear)) lodBudget = 0.35; }
+    sph.set(c.pos.clone().setY(0.9), 1.2);
+    const visible = frustum.intersectsSphere(sph);
+    const interval = !visible ? 0.25 : d < 8 ? 0 : d < 18 ? 1 / 24 : 1 / 10;
+    c.body.anim.correct = d < 8; c.body.anim.ik = d < 14; c.body.anim.secondaryOn = d < 12;
+    c.body.lodTimer += dt;
+    if (c.body.lodTimer >= interval) { c.body.update(c.body.lodTimer); c.body.lodTimer = 0; }
+    else c.body.sync();
+  }
+  P.body.anim.look.target = G.dialog?.c ? G.dialog.c.body.headPos(P.body.anim.look.target || new THREE.Vector3()) : null;
+  P.body.anim.look.weight = G.dialog?.c ? 1 : 0;
+  P.body.update(dt);
+
+  // world, sky, camera
+  G.world.update(dt, { reserve: R, night: G.sky.night, hour: G.hour });
+  const focus = P.body.char.bone('hips').getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.45, 0));
+  if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
+  // conversations: a side-on two-shot of both faces
+  let shot = null;
+  if (G.dialog?.c) {
+    const a = P.body.headPos(new THREE.Vector3()), b = G.dialog.c.body.headPos(new THREE.Vector3());
+    const mid = a.clone().lerp(b, 0.5); mid.y -= 0.42;
+    const side = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2;
+    const yaw = Math.abs(wrapA(side - G.cam.yaw)) < Math.PI / 2 ? side : side + Math.PI;
+    shot = { focus: mid, yaw: yaw - 0.35, dist: 2.2 + a.distanceTo(b) * 1.3, pitch: 0.12 };
+  }
+  G.cam.update(rawDt, focus, I, { moving: P.moving && !G.dialog ? 1 : 0, yaw: P.body.yaw }, shot);
+  G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2);
+  G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
+  renderer.render(scene, camera);
+  if (++G.frame % 6 === 0) updateHud(it);
+  if (G.frame % 600 === 0) save();
+  I.endFrame();
+}
+
+/* ------------------------------------------------------------------ UI wiring */
+
+$('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
+$('#resume').onclick = closeMenu;
+$('#newGame').onclick = () => { if (confirm('Start again from Day 1? Your progress in this browser will be erased.')) newGame(); };
+$('#restart').onclick = newGame;
+document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
+$('#actBtn').onclick = () => { const it = findInteractable(); it?.act(); };
+$('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
+addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
+
+window.__api = { G, reserve, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
+
+build().then(() => {
+  $('#loading').remove();
+  window.__done = true;
+  requestAnimationFrame((t) => { last = t; tick(t); });
+}).catch((e) => { $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });

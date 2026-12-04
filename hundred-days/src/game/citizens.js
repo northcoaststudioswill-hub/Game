@@ -1,0 +1,400 @@
+/**
+ * Citizens of the district: bodies with mesh LOD, and agents that live a daily schedule.
+ *
+ * Body: a Character + Animator + held props. Crowd bodies start as a single merged
+ * low-detail mesh and swap to the full hero build when the camera comes close.
+ *
+ * Citizen: walks the navigation graph, opens doors, sits on benches and stools,
+ * works at stations, gathers in conversation circles, and stops to talk to the player.
+ */
+import * as THREE from 'three';
+import { Character } from '../character/character.js';
+import { Animator } from '../animation/animator.js';
+import { CLIPS } from '../animation/clips.js';
+import { PropRig } from '../lab/props.js';
+import { makeRng } from '../core/rng.js';
+import { SCHEDULES, activityAt, parseActivity } from './schedule.js';
+
+const TAU = Math.PI * 2;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const tmp = new THREE.Vector3();
+
+export class Body {
+  constructor(scene, dna, env, { lod = false } = {}) {
+    this.scene = scene;
+    this.dna = dna;
+    this.env = env;
+    this.far = lod ? this._make({ lod: 1 }) : null;
+    this.near = lod ? null : this._make({});
+    this.cur = this.far || this.near;
+    this.cur.char.group.visible = true;
+    this.pos = new THREE.Vector3();
+    this.yaw = 0;
+    this.visible = true;
+    this.lodTimer = 0;
+  }
+  _make(opts) {
+    const char = new Character(this.dna, opts);
+    const anim = new Animator(char, { env: this.env });
+    const props = new PropRig(char);
+    char.group.visible = false;
+    this.scene.add(char.group);
+    return { char, anim, props };
+  }
+  /** Build the hero version ahead of time (behind the loading screen), so swaps never hitch. */
+  prepareNear() { if (this.far && !this.near) this.near = this._make({}); }
+  get char() { return this.cur.char; }
+  get anim() { return this.cur.anim; }
+  get isNear() { return this.cur === this.near; }
+  get H() { return this.cur.char.M.H; }
+  /** Swap between the merged far mesh and the hero build, carrying the animation state. */
+  setNear(on) {
+    if (!this.far || on === this.isNear) return false;
+    let built = false;
+    if (on && !this.near) { this.near = this._make({}); built = true; }
+    const from = this.cur, to = on ? this.near : this.far;
+    const b = from.anim.base;
+    to.anim.play(b.name, { fade: 0, from: b.t });
+    if (from.anim.overlay) to.anim.setOverlay(from.anim.overlay.name, 0);
+    to.anim.look = from.anim.look;
+    to.anim.env = from.anim.env;
+    from.char.group.visible = false;
+    to.char.group.visible = this.visible;
+    this.cur = to;
+    this.sync();
+    to.anim.update(0);
+    return built;
+  }
+  setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
+  play(name, opts) { this.anim.play(name, opts); }
+  overlay(name, fade = 0.4) { if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
+  sync() { const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
+  update(dt) {
+    this.sync();
+    this.anim.update(dt);
+    this.cur.props.sync(this.anim.props);
+  }
+  headPos(out = new THREE.Vector3()) { return this.char.bone('head').getWorldPosition(out); }
+  dispose() {
+    for (const x of [this.far, this.near]) if (x) { x.props.clear(); x.char.dispose(); this.scene.remove(x.char.group); }
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+
+export class Citizen {
+  constructor(game, dna, { home, schedule, offset, seed }) {
+    this.game = game;
+    this.world = game.world;
+    this.dna = dna;
+    this.base = { energy: dna.condition.energy };
+    this.env = { ground: () => this.world.ground(), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.body = new Body(game.scene, dna, this.env, { lod: true });
+    this.home = home; // building with a door, or null (sleeps out)
+    this.schedule = SCHEDULES[schedule] || SCHEDULES.worker;
+    this.scheduleName = schedule;
+    this.offset = offset;
+    this.rng = makeRng(seed);
+    this.state = 'idle';
+    this.actKey = null;
+    this.act = null;
+    this.path = null;
+    this.claim = null; // station or gathering slot
+    this.gather = null;
+    this.timer = 0;
+    this.chatWith = null;
+    this.trust = 0;
+    this.talkedDay = 0;
+    this.speed = 1.2;
+    this.radius = 0.27;
+    this.recharged = false;
+  }
+
+  get pos() { return this.body.pos; }
+  get name() { return this.dna.name; }
+  get awake() { return this.state !== 'inside'; }
+
+  /** Start of day or after loading: put the citizen where their schedule says, without walking there. */
+  placeForHour(hour) {
+    this._release();
+    const act = parseActivity(activityAt(this.schedule, hour, this.offset));
+    this.actKey = act.key; this.act = act;
+    if (act.kind === 'home' && this.home) return this._goInside(true);
+    const target = this._chooseTarget(act);
+    if (!target) { this._wanderNow(); return; }
+    this.body.setVisible(true);
+    if (target.station) {
+      const s = target.station;
+      this.body.pos.copy(s.kind === 'seat' ? s.pos : s.pos); this.body.yaw = s.yaw;
+      this._arriveStation(s, act, true);
+    } else if (target.slot) {
+      this.body.pos.copy(target.slot.pos); this.body.yaw = target.slot.yaw;
+      this._arriveSlot(true);
+    } else {
+      this.body.pos.copy(target.point); this.body.yaw = this.rng.next() * TAU;
+      this.state = 'idle'; this.timer = this.rng.range(1, 6); this.body.play('idle', { fade: 0, from: this.rng.next() * 4 });
+    }
+  }
+
+  _release() {
+    if (this.claim) { this.claim.occupant = null; this.claim = null; }
+    this.gather = null;
+    this.body.overlay(null);
+  }
+
+  /* ---------------- planning ---------------- */
+
+  _chooseTarget(act) {
+    const W = this.world;
+    const freeStation = (group) => {
+      const list = W.stations.filter((s) => s.group === group && !s.occupant);
+      if (!list.length) return null;
+      // prefer near, with some randomness so benches spread out
+      list.sort((a, b) => a.pos.distanceTo(this.pos) * (0.6 + this.rng.next()) - b.pos.distanceTo(this.pos) * (0.6 + this.rng.next()));
+      return list[0];
+    };
+    if (act.kind === 'recharge') { const s = freeStation('stool'); return s && { station: s }; }
+    if (act.kind === 'seat') { const s = freeStation(act.group === 'bench' ? 'bench' : act.group); return s && { station: s }; }
+    if (act.kind === 'stand') { const s = freeStation(act.group); return s && { station: s }; }
+    if (act.kind === 'social') {
+      const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id)) && g.slots.some((s) => !s.occupant));
+      if (!spots.length) return null;
+      // join circles that already have people first
+      spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5);
+      const g = spots[0], slot = g.slots.find((s) => !s.occupant);
+      return { slot, gather: g };
+    }
+    if (act.kind === 'patrol') return { point: W.randomPoint(this.rng) };
+    return { point: W.randomPoint(this.rng) };
+  }
+
+  /** Begin a new activity from wherever the citizen is now. */
+  begin(act) {
+    this.actKey = act.key; this.act = act;
+    this._release();
+    this.recharged ||= false;
+    if (this.state === 'seated' || this.state === 'sitdown') { this.state = 'standup'; this.body.play('standUp', { fade: 0.25 }); return; }
+    if (this.state === 'inside') { this._exitHome(); return; }
+    this._goTo(act);
+  }
+
+  _goTo(act) {
+    if (act.kind === 'home') {
+      if (!this.home) return this._wanderNow();
+      return this._walk(this.home.door.stand, () => this._enterHome());
+    }
+    const t = this._chooseTarget(act);
+    if (!t) return this._wanderNow();
+    if (t.station) { this.claim = t.station; t.station.occupant = this; return this._walk(t.station.approach, () => this._turnTo(t.station.yaw, () => this._arriveStation(t.station, act))); }
+    if (t.slot) { this.claim = t.slot; t.slot.occupant = this; this.gather = t.gather; return this._walk(t.slot.pos, () => this._turnTo(t.slot.yaw, () => this._arriveSlot())); }
+    this._walk(t.point, () => { this.state = 'idle'; this.timer = act.kind === 'patrol' ? this.rng.range(2, 5) : this.rng.range(3, 9); this.body.play('idle'); });
+  }
+
+  _wanderNow() {
+    this._walk(this.world.randomPoint(this.rng), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
+  }
+
+  _walk(dest, then) {
+    this.path = this.world.path(this.pos.clone(), dest.clone());
+    this.then = then;
+    this.state = 'walk';
+    if (this.body.anim.base?.name !== 'walk') this.body.play('walk', { fade: 0.3, from: this.rng.next() });
+    this.speed = this.body.anim.strideLength('walk') / this.body.anim.clipDur(CLIPS.walk);
+  }
+
+  _turnTo(yaw, then) { this.state = 'turn'; this.turnYaw = yaw; this.then = then; if (this.body.anim.base?.name !== 'idle') this.body.play('idle', { fade: 0.3 }); }
+
+  _arriveStation(s, act, instant = false) {
+    this.claim = s; s.occupant = this;
+    if (s.kind === 'seat') {
+      this.env.seatY = s.seatY;
+      this.body.pos.copy(s.pos); this.body.yaw = s.yaw;
+      const seatedClip = act.kind === 'recharge' ? 'recharge' : 'sit';
+      this.seatedClip = seatedClip;
+      if (instant) { this.state = 'seated'; this.body.play(seatedClip, { fade: 0, from: this.rng.next() * 4 }); if (act.clip === 'read') this.body.overlay('read', 0); return; }
+      this.state = 'sitdown'; this.body.play('sitDown', { fade: 0.25 });
+      return;
+    }
+    this.body.pos.copy(s.pos); this.body.yaw = s.yaw;
+    this.state = 'station';
+    this.body.play(act.clip && CLIPS[act.clip] && !CLIPS[act.clip].upper ? act.clip : 'idle', { fade: instant ? 0 : 0.35, from: this.rng.next() * 2 });
+    if (act.clip && CLIPS[act.clip]?.upper) this.body.overlay(act.clip, instant ? 0 : 0.5);
+  }
+
+  _arriveSlot(instant = false) {
+    this.state = 'social';
+    this.body.play('idle', { fade: instant ? 0 : 0.3, from: this.rng.next() * 4 });
+  }
+
+  _enterHome() {
+    const d = this.home.door;
+    this._turnTo(d.yaw, () => {
+      this.body.pos.copy(d.stand);
+      this.env.targets = { handle: d.handle };
+      this.state = 'door-in'; this.timer = 0;
+      this.body.play('openDoor', { fade: 0.25 });
+    });
+  }
+
+  _goInside(instant) {
+    this._release();
+    this.state = 'inside';
+    this.body.setVisible(false);
+    if (this.home) this.body.pos.copy(this.home.door.inside);
+    if (instant) this.recharged = false;
+  }
+
+  _exitHome() {
+    const d = this.home?.door;
+    this.body.setVisible(true);
+    if (!d) { this._goTo(this.act); return; }
+    this.body.pos.copy(d.inside); this.body.yaw = d.yaw + Math.PI;
+    d.want = 1; d.hold = 2.6;
+    this.state = 'door-out'; this.timer = 0.6;
+    this.body.play('idle', { fade: 0 });
+  }
+
+  /* ---------------- talking to the player ---------------- */
+
+  startChat(player) {
+    this.chatWith = player;
+    this.chatPrev = this.state;
+    if (['walk', 'idle', 'turn', 'social', 'station'].includes(this.state) && this.claim?.kind !== 'seat') {
+      if (this.state === 'walk' || this.state === 'turn') this.body.play('idle', { fade: 0.3 });
+      this.state = 'chat';
+    }
+  }
+  endChat() {
+    this.chatWith = null;
+    this.body.overlay(null);
+    if (this.state === 'chat') {
+      if (this.chatPrev === 'station' || this.chatPrev === 'social') { this.state = this.chatPrev; if (this.chatPrev === 'station') this._arriveStation(this.claim, this.act); else this._arriveSlot(); }
+      else this.actKey = null; // re-plan
+    }
+  }
+
+  /* ---------------- per frame ---------------- */
+
+  update(dt, ctx) {
+    // schedule
+    const want = activityAt(this.schedule, ctx.hour, this.offset);
+    if (want !== this.actKey && !this.chatWith) {
+      // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
+      if (ctx.fast >= 10) this.placeForHour(ctx.hour);
+      else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state)) this.begin(parseActivity(want));
+    }
+    if (this.state === 'inside') return;
+    const B = this.body;
+    switch (this.state) {
+      case 'walk': this._stepWalk(dt, ctx); break;
+      case 'turn': {
+        const d = wrap(this.turnYaw - B.yaw);
+        B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 4.5);
+        if (Math.abs(d) < 0.05) this.then?.();
+        break;
+      }
+      case 'idle':
+        this.timer -= dt;
+        if (this.timer <= 0) { if (this.act?.kind === 'patrol' || this.act?.kind === 'wander' || !this.claim) this._goTo(this.act || { kind: 'wander' }); }
+        break;
+      case 'sitdown':
+        if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) {
+          this.state = 'seated'; B.play(this.seatedClip, { fade: 0.35 });
+          if (this.act?.clip === 'read') B.overlay('read', 0.6);
+        }
+        break;
+      case 'standup':
+        if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) {
+          const fwd = new THREE.Vector3(Math.sin(B.yaw), 0, Math.cos(B.yaw));
+          B.pos.addScaledVector(fwd, 0.34);
+          B.play('idle', { fade: 0.15 });
+          this.state = 'idle';
+          this._goTo(this.act);
+        }
+        break;
+      case 'door-in': {
+        const t = B.anim.base.t, d = this.home.door;
+        if (t > 1.0) { d.want = 1; d.hold = 3; }
+        if (t >= 2.3) { this.env.targets = {}; this.state = 'enter'; this.path = [d.inside.clone()]; this.then = () => this._goInside(); B.play('walk', { fade: 0.3 }); }
+        break;
+      }
+      case 'enter': this._stepWalk(dt, ctx, true); break;
+      case 'door-out':
+        this.timer -= dt;
+        if (this.timer <= 0) { this.state = 'exit'; this.path = [this.home.door.outside.clone()]; this.then = () => this._goTo(this.act); B.play('walk', { fade: 0.3 }); this.speed = B.anim.strideLength('walk') / B.anim.clipDur(CLIPS.walk); }
+        break;
+      case 'exit': this._stepWalk(dt, ctx, true); break;
+      case 'social': this._stepSocial(dt, ctx); break;
+      case 'chat': {
+        const p = this.chatWith.pos;
+        const yaw = Math.atan2(p.x - B.pos.x, p.z - B.pos.z);
+        const d = wrap(yaw - B.yaw);
+        B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 3);
+        break;
+      }
+    }
+    // looking: at the player when near or chatting, else at the conversation
+    const L = B.anim.look;
+    const pl = ctx.player;
+    const dp = pl.pos.distanceTo(B.pos);
+    if (this.chatWith) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(1, L.weight + dt * 3); }
+    else if (dp < 2.6 && this.state !== 'seated' || dp < 1.8) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(0.85, L.weight + dt * 2); }
+    else if (this.gather && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
+    else L.weight = Math.max(0, L.weight - dt * 1.5);
+  }
+
+  _stepWalk(dt, ctx, noAvoid = false) {
+    const B = this.body;
+    if (!this.path || !this.path.length) { this.state = 'idle'; const t = this.then; this.then = null; t?.(); return; }
+    const p = this.path[0];
+    tmp.subVectors(p, B.pos); tmp.y = 0;
+    const dist = tmp.length();
+    const last = this.path.length === 1;
+    if (dist < (last ? 0.08 : 0.45)) {
+      this.path.shift();
+      if (!this.path.length) { if (last) B.pos.x = p.x, B.pos.z = p.z; const t = this.then; this.then = null; this.state = 'idle'; t?.(); }
+      return;
+    }
+    const yaw = Math.atan2(tmp.x, tmp.z);
+    const d = wrap(yaw - B.yaw);
+    B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 5);
+    // slow down while turning sharply, and on the final approach
+    const k = Math.max(0.15, Math.cos(Math.min(Math.abs(d), Math.PI / 2))) * (last ? Math.min(1, 0.3 + dist / 0.8) : 1);
+    B.anim.base.speed = Math.max(0.5, k);
+    const step = Math.min(dist, this.speed * k * dt);
+    B.pos.addScaledVector(tmp.normalize(), step);
+    if (!noAvoid) this._avoid(dt, ctx);
+  }
+
+  /** Keep a personal distance from the player and other citizens (sidestep rather than overlap). */
+  _avoid(dt, ctx) {
+    const B = this.body;
+    for (const o of ctx.bodies) {
+      if (o === this || !o.awake) continue;
+      const dx = B.pos.x - o.pos.x, dz = B.pos.z - o.pos.z, d = Math.hypot(dx, dz);
+      const R = 0.62;
+      if (d < R && d > 1e-4) {
+        const push = (R - d) * (o.state === 'walk' ? 0.5 : 1);
+        // sidestep to the right of travel rather than straight back
+        const sx = Math.cos(B.yaw), sz = -Math.sin(B.yaw);
+        const side = sx * dx + sz * dz >= 0 ? 1 : -1;
+        B.pos.x += (dx / d) * push * 0.6 + sx * side * push * 0.4;
+        B.pos.z += (dz / d) * push * 0.6 + sz * side * push * 0.4;
+      }
+    }
+  }
+
+  _stepSocial(dt, ctx) {
+    const g = this.gather;
+    if (!g) return;
+    // a conversation circle passes the word around
+    if (g._tick !== ctx.frame) {
+      g._tick = ctx.frame;
+      g.t = (g.t || 0) - dt;
+      const members = g.slots.map((s) => s.occupant).filter((o) => o && o.state === 'social');
+      if (g.t <= 0 || !members.includes(g.speaker)) { g.speaker = members.length > 1 ? members[Math.floor(Math.random() * members.length)] : null; g.t = 3 + Math.random() * 4; }
+    }
+    const alone = g.slots.filter((s) => s.occupant).length < 2;
+    this.body.overlay(alone ? null : g.speaker === this ? 'talk' : 'listen', 0.6);
+  }
+}

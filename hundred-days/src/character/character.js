@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { Pushout, buildPushMasks, pushoutMaterial, pushoutDepthMaterial } from '../physics/pushout.js';
-import { updateProxies } from '../physics/capsules.js';
+import { updateProxies, segSeg } from '../physics/capsules.js';
 import { buildSkeleton, buildProxies } from './rig.js';
 import { PartBuilder, sphere, cyl, xf, DETAIL } from './geom.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -139,11 +139,16 @@ export class Character {
     const own = /^(hips|spine1|spine2|chest)$/;
     const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
     const excess = torso.map(() => []);
+    // below the hip joint the cloth is soft (skirts, coat skirts flaring over the seat): hanging
+    // arms rest against it and the garment pushout dents it around them, so it must not inflate
+    // the capsules, or the correction holds the arms out from the body
+    const hipY = this.rig.bones.hips.getWorldPosition(new THREE.Vector3()).y;
     for (const g of this.garmentGeos || []) {
       const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
       for (let i = 0; i < pos.count; i += 2) {
         if (!own.test(this.rig.list[si.getX(i)].name) || sw.getX(i) < 0.6) continue;
         v.fromBufferAttribute(pos, i);
+        if (v.y < hipY) continue;
         let best = Infinity, bi = -1;
         torso.forEach((p, k) => {
           const [a, b] = ends[k];
@@ -165,6 +170,17 @@ export class Character {
       if (e.length) p.cloth = Math.max(p.cloth, e[Math.floor(e.length * 0.9)]);
       p.clothMeasured = true;
     });
+    // invariant: arms hanging at rest must not touch the torso. Cloth thicker than the gap the
+    // resting arm leaves is soft cloth under the arm (the garment pushout dents it), not a wall,
+    // otherwise the correction holds slender characters' arms out in an A-pose all day.
+    updateProxies(this);
+    const c1 = new THREE.Vector3(), c2 = new THREE.Vector3();
+    for (const arm of this.proxies.filter((q) => q.group === 'armL' || q.group === 'armR')) {
+      for (const p of torso) {
+        const gap = Math.sqrt(segSeg(arm.wa, arm.wb, p.wa, p.wb, c1, c2)) - p.r - arm.r - arm.cloth - 0.004;
+        p.cloth = Math.max(0, Math.min(p.cloth, gap));
+      }
+    }
   }
 
   /**
