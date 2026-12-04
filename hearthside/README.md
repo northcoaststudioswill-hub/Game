@@ -287,3 +287,11 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **Dead code removed**: an unreachable pocket-menu branch, `tvMenuOld`, `c3Beam`, `c3VanAt`, `atHome`, `CHORDS`, `RCOLL`, `placeYard`, `povSeenList`, `rallyShot`, `ribAng`, `introBeep`, Knockout's unused `limb`/`setF`/`WORDS`/`TBON`/`TBL`, `KO2`, `SIDE`, `SE2`, `LOTGATE` and an unused local. Found with ESLint over the built game. Every source file is part of the build; no orphans.
 - **Per-frame cost** was profiled: add-on hooks total about 2.5 ms a frame, small next to the 3D renderer.
 - **Bot playtest** (`PLAYTEST.md`): blind bots found a Knockout exit crash, Knockout's hidden exit, and that new players pass out most nights. Fixed: X leaves Knockout's title, the bed says when it opens, a late-night reminder, varied Lantern lines.
+
+## Erin's phone games
+Erin's phone has a new **GAMES** tab with three mobile-style games she plays every night (`src/egames.js`):
+- **SPROUT POP** (match three): 7x7 board of sprout faces. Pick a tile with A, push an arrow to swap. Match 4 for a striped sprout that clears its row, match 5 for a lantern that clears a whole color. Cascades build combos. Hit the target score before you run out of moves. Levels get harder.
+- **BLOOM MERGE** (merge + orders): a garden board that stays between sessions. Tap the watering can to grow seeds (the water refills as game time passes), match two of the same flower to merge up the chain (seed, sprout, bud, daisy, tulip, sunflower, moonbloom, lantern lily), then press UP to hand neighbors the flower they ordered.
+- **TINY DINER** (cooking orders): grill patties (don't burn them), fry fries, pour sodas (pie unlocks on shift 3), load the tray and serve each customer before their patience runs out. Faster service means bigger tips.
+
+She loves them: a daily login bonus with a streak, ₪ for each new level, chill, happy toasts when she wins, new evening lines, and app notifications in her chat. As Will, the tab says nothing is installed. Talk to Erin on the couch in the evening and she's usually playing; pick WATCH HER PLAY for a cozy couch cutscene (+Erin heart). Five new achievements. Works solo as either hero and in split screen (each player's phone is their own).
