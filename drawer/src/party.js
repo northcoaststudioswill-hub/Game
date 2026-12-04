@@ -219,7 +219,7 @@ function replayCapture() {
 }
 function copyFrame(fr) { const c = document.createElement('canvas'); c.width = RP.W; c.height = RP.H; c.getContext('2d').drawImage(fr.c, 0, 0); return { c, pos: Object.assign({}, fr.pos) }; }
 function replayStart(g, u) {
-  if (!RP.on || g.teams || (RP.cur && RP.cur.g === g)) return;
+  if (!RP.on || g.teams || g.school || (RP.cur && RP.cur.g === g)) return;
   const past = RP.ring.filter(f => f && f.n && f.g === g).sort((a, b) => a.n - b.n).slice(-26).map(copyFrame);
   if (past.length < 6) return;
   RP.cur = { g, seat: u.seat, frames: past, after: 12, t: 0, doneT: 0 };

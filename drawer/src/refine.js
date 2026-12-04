@@ -93,6 +93,7 @@ function fallStart(g, u) {
   if (Math.hypot(ox, oy) < 60) { ox = u.x - g.CX; oy = u.y - g.CY; }
   const m = Math.hypot(ox, oy) || 1;
   u.fallDir = [ox / m, oy / m]; u.fallPt = [u.x, u.y]; u.fallEdge = edge;
+  if (g.school) return;                                               // fight school: nobody is out, they come straight back (school.js)
   g.outFx = g.outFx || []; g.outFx.push({ u, t: 0 });
   if (g.teams) return;                                                // team games show their own score
   const left = g.us.filter(v => v !== u && v.out < 0 && v.alive).length;

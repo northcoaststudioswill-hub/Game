@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.goto('file://' + path.resolve(__dirname, '../index.html') + '?speed=3');
   const press = async (i, ms = 1500) => { await pg.evaluate(i => __pad.buttons[i].pressed = true, i); await pg.waitForTimeout(ms); await pg.evaluate(i => __pad.buttons[i].pressed = false, i); await pg.waitForTimeout(ms); };
   await pg.waitForFunction(() => window.DRAWER && DRAWER.scene && String(DRAWER.scene.draw).includes('Click anywhere'), null, { timeout: 180000 }); await press(0); await pg.waitForTimeout(1500); await press(0); await press(0);           // title, join
-  await press(15); await press(0); await press(9);                          // pick next character, lock in, START
+  await press(0); await press(15); await press(0); await press(9);          // confirm the account, pick next character, lock in, START
   const seats = await pg.evaluate(() => DRAWER.SEATS().map(s => [s.dev, s.cpu, s.char]));
   console.log('seats', JSON.stringify(seats));
   for (let i = 0; i < 6; i++) { await press(0); }

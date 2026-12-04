@@ -64,7 +64,7 @@ function combatPre(g, u, c, dt, o) {
   // knocked out: mash to wake up sooner
   if (u.ko > 0 && !u.heldBy && c.mash) { u.ko = Math.max(0.05, u.ko - 0.22); u.koMash = 0.25; if (u.toy) toySquash(u.toy, 0.3); }
   u.koMash = Math.max(0, (u.koMash || 0) - dt);
-  if (SEATS[u.seat].cpu) { cpuFight(g, u, c, dt, o); cpuEdgeSense(g, u, c); }   // and still mind the edges
+  if (SEATS[u.seat].cpu && !u.dummy) { cpuFight(g, u, c, dt, o); cpuEdgeSense(g, u, c); }   // and still mind the edges
   // stumbling: the toy reels back and can barely steer
   if (u.stumbleT > 0) { const k = 0.25 + 0.75 * (1 - u.stumbleT / 0.5); c.x *= k; c.y *= k; c.dash = false; }
   // --- stamina

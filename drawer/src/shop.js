@@ -5,15 +5,27 @@ const SHOP = [
   { kind: 'fit', id: 'bowtie', price: 30 },
   { kind: 'hat', id: 'cowboy', price: 40 },
   { kind: 'tint', id: 7, price: 40 },
+  { kind: 'tint', id: 10, price: 45 },
   { kind: 'fit', id: 'backpack', price: 50 },
-  { kind: 'hat', id: 'pirate', price: 55 },
   { kind: 'tint', id: 8, price: 50 },
+  { kind: 'hat', id: 'grad', price: 50 },
+  { kind: 'hat', id: 'pirate', price: 55 },
   { kind: 'hat', id: 'propeller', price: 60 },
+  { kind: 'fit', id: 'medal', price: 60 },
+  { kind: 'hat', id: 'bunny', price: 65 },
   { kind: 'hat', id: 'viking', price: 70 },
+  { kind: 'hat', id: 'antenna', price: 75 },
   { kind: 'fit', id: 'cape', price: 80 },
   { kind: 'hat', id: 'wizard', price: 80 },
   { kind: 'tint', id: 9, price: 90 },
+  { kind: 'hat', id: 'unicorn', price: 110 },
   { kind: 'hat', id: 'halo', price: 120 },
+  { kind: 'tint', id: 11, price: 120 },
+  { kind: 'fit', id: 'wings', price: 140 },
+  // v4.16 the big ones, to save up for
+  { kind: 'hat', id: 'rainbow', price: 180 },
+  { kind: 'fit', id: 'jetpack', price: 200 },
+  { kind: 'tint', id: 12, price: 250 },
 ];
 const shopKey = it => it.kind + ':' + it.id;
 const shopName = it => it.kind === 'hat' ? HATNAME[it.id] : it.kind === 'fit' ? FITNAME[it.id] : TINTNAME[it.id] + ' paint';
@@ -33,8 +45,8 @@ function stepOwned(cur, n, dir, ok) { let k = cur; for (let i = 0; i < n; i++) {
 function shopScreen() {
   profLoad();
   return new Promise(res => {
-    let who = 0, sel = 0, t = 0, flash = 0, msg = '';
-    const COLS = 4, ROWS = Math.ceil(SHOP.length / COLS);
+    let who = 0, sel = 0, t = 0, flash = 0, msg = '', top = 0;   // top: the first row on screen (v4.16: more items than fit, so it scrolls)
+    const COLS = 4, ROWS = Math.ceil(SHOP.length / COLS), VIS = 3;
     const previewId = () => favOf(PROFILES[who].chars) || CAST[Math.floor(t / 2.6) % CAST.length].id;
     scene = {
       update(dt) {
@@ -47,6 +59,7 @@ function shopScreen() {
           if (i.u) { sel = ((r + ROWS - 1) % ROWS) * COLS + c; sfx('sel'); }
           if (i.dn) { sel = ((r + 1) % ROWS) * COLS + c; sfx('sel'); }
           sel = Math.min(sel, SHOP.length - 1);
+          { const r2 = Math.floor(sel / COLS); if (r2 < top) top = r2; if (r2 > top + VIS - 1) top = r2 - VIS + 1; }
           if (i.yp) { who = (who + 1) % 4; sfx('sel'); msg = ''; }
           if (i.ap) {
             const it = SHOP[sel], q = PROFILES[who]; q.owned = q.owned || [];
@@ -68,8 +81,11 @@ function shopScreen() {
         txtFit(q.name, 190, 126, 24, INK, 300); txt(`Level ${profLevel(q)}`, 380, 126, 16, '#5a4636');
         txt(`🪙 ${q.bank} in the bank`, 640, 126, 24, '#8a5a00');
         const cw = 196, ch = 118, x0 = 440 - (COLS * cw) / 2;
+        if (top > 0) txt(`▲ ${top * COLS} more`, 440, 163, 14, '#ffe680', 'center', 3);
+        if (top + VIS < ROWS) txt(`▼ ${SHOP.length - (top + VIS) * COLS} more`, 440, 170 + VIS * (ch + 8) + 6, 14, '#ffe680', 'center', 3);
         SHOP.forEach((it, k) => {
-          const c = k % COLS, r = Math.floor(k / COLS), x = x0 + c * cw + 6, y = 170 + r * (ch + 8), s = k === sel;
+          const c = k % COLS, r = Math.floor(k / COLS), x = x0 + c * cw + 6, y = 170 + (r - top) * (ch + 8), s = k === sel;
+          if (r < top || r >= top + VIS) return;
           const got = (q.owned || []).includes(shopKey(it)), can = q.bank >= it.price;
           panel(x, y, cw - 12, ch, s ? '#fff4e0' : 'rgba(255,244,224,0.7)', s ? COLORS[who] : INK, 12, s ? 5 : 2);
           drawPortrait(previewId(), x + 46, y + 56, 100, shopLook(it));

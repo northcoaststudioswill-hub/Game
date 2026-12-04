@@ -59,7 +59,7 @@ function fxDraw(g) {
 }
 // --- tags: a coloured pill with the player number (a quieter one for CPUs) and a little pointer
 function tagDraw(u, sx, sy) {
-  const cpu = SEATS[u.seat].cpu, label = cpu ? 'CPU' : 'P' + (u.seat + 1), w = cpu ? 34 : 34, h = cpu ? 17 : 22;
+  const cpu = SEATS[u.seat].cpu, label = u.dummy ? 'DUMMY' : cpu ? 'CPU' : 'P' + (u.seat + 1), w = u.dummy ? 52 : 34, h = cpu ? 17 : 22;
   ctx.save(); ctx.globalAlpha = cpu ? 0.75 : 1;
   rr(sx - w / 2, sy - h / 2, w, h, h / 2); ctx.fillStyle = COLORS[u.seat]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(sx - 5, sy + h / 2 - 1); ctx.lineTo(sx, sy + h / 2 + 6); ctx.lineTo(sx + 5, sy + h / 2 - 1); ctx.closePath(); ctx.fillStyle = COLORS[u.seat]; ctx.fill();

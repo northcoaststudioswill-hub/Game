@@ -242,6 +242,7 @@ function titleWorld() {
   };
   return (TITLEW = w);
 }
+let SCHOOL_DEV = 'kb1';      // the device that pressed B on the title: it plays fight school (school.js)
 function titleScreen() {
   playMusic('title');
   return new Promise(res => {
@@ -253,12 +254,14 @@ function titleScreen() {
         if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); }
         else if (t > 0.3 && anyDevPressed('yp')) { sfx('ok'); res('records'); }
         else if (t > 0.3 && anyDevPressed('xp')) { sfx('ok'); res('shop'); }
+        else if (t > 0.3 && anyDevPressed('bp')) { sfx('ok'); SCHOOL_DEV = anyDevPressed('bp'); res('school'); }
       },
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt(TOUCHUI ? 'Tap A to start' : 'Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
         panel(W - 250, 18, 232, 40, 'rgba(255,244,224,0.9)', INK, 12, 3); txt('Y: THE TOY BOX (records)', W - 134, 38, 15, INK);
         panel(W - 250, 64, 232, 40, 'rgba(255,230,140,0.95)', INK, 12, 3); txt('X: THE TOY SHOP', W - 134, 84, 15, INK);
+        panel(W - 250, 110, 232, 40, 'rgba(255,190,170,0.95)', INK, 12, 3); txt('B: FIGHT SCHOOL', W - 134, 130, 15, INK);
         txt(TOUCHUI ? 'The ❚❚ button pauses during a game' : AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
@@ -393,7 +396,8 @@ function soundSplash() {
 }
 async function main() {
   makePortraits();
-  if (!TEST && !Q.get('mini') && !Q.has('toys') && !Q.has('shop')) await soundSplash();
+  if (!TEST && !Q.get('mini') && !Q.has('toys') && !Q.has('shop') && !Q.has('school')) await soundSplash();
+  if (Q.has('school')) { await fightSchool(TOUCHUI ? 'touch' : 'kb1'); return; }   // ?school : straight into fight school (tests)
   if (Q.has('shop')) { profLoad()[0].bank = Math.max(profLoad()[0].bank, +Q.get('shop') || 0); await shopScreen(); }   // ?shop=200 : straight to the shop, for checking it
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
@@ -422,6 +426,7 @@ async function main() {
       const pickT = await titleScreen();
       if (pickT === 'records') { await recordsScreen(); continue; }   // the records suite, then back to the title
       if (pickT === 'shop') { await shopScreen(); continue; }         // the toy shop (shop.js)
+      if (pickT === 'school') { await fightSchool(SCHOOL_DEV); continue; }   // fight school (school.js)
       turns = await joinScreen();
       await howToPlay(turns);                      // the rules, every game: three pages, everyone confirms each one
     }
@@ -453,7 +458,7 @@ function howToPlay(turns) {
     ] },
     { title: 'EVERY ROUND', sub: 'After everyone moves, a minigame!', rows: [
       ['★', '#ffe680', 'Minigames pay out.', 'Your place earns coins and fans. Fans also make you stronger in minigames.'],
-      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing them round, let go to throw) · X while carrying: headbutt · Y dodge roll (nothing can hit you mid-roll) · RB special. Rolling, haymakers and carrying tire you out: watch the ring at your feet.'],
+      ['X', '#3a78d6', 'Fight controls.', 'Stick move · A jump · X attack (hold = haymaker) · B grab (hold B to swing them round, let go to throw) · X while carrying: headbutt · Y dodge roll (nothing can hit you mid-roll) · RB special. Rolling, haymakers and carrying tire you out: watch the ring at your feet. New to fighting? Try FIGHT SCHOOL: B on the title screen.'],
       ['↓', '#ff9a8a', 'Edges are danger.', 'Fall off a stage and you\'re out of that minigame. Grab the edge and mash to climb back.'],
       ['👑', '#ffd84d', 'Remember the goal:', `${goalN} fans, then a gate, then WAY OUT. First one out wins.`],
     ] },
@@ -476,10 +481,10 @@ function howToPlay(turns) {
         txt(`HOW TO PLAY  ·  ${page + 1} / ${PAGES.length}`, W / 2, 62, 18, '#8a6a4a');
         txt(P.title, W / 2, 104, 50, '#b03a5b', 'center', 0); txt(P.sub, W / 2, 146, 21, INK);
         P.rows.forEach(([ic, col, head, body], k) => {
-          const y = 190 + k * (P.rows.length > 4 ? 74 : 92);
+          const y = 190 + k * (P.rows.length > 4 ? 74 : 96);
           ctx.beginPath(); ctx.arc(196, y + 14, 30, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
           txtFit(ic, 196, y + 15, 24, INK, 50);
-          txt(head, 248, y, 25, INK, 'left'); wrapText(body, 880, 18).slice(0, 2).forEach((l, j) => txt(l, 248, y + 30 + j * 22, 18, '#5a4636', 'left'));
+          txt(head, 248, y, 25, INK, 'left'); wrapText(body, 880, 18).slice(0, P.rows.length > 4 ? 2 : 3).forEach((l, j) => txt(l, 248, y + 30 + j * 22, 18, '#5a4636', 'left'));
         });
         // everyone playing confirms each page
         const w = 260, x0 = W / 2 - (people.length * w) / 2;

@@ -23,6 +23,8 @@ function addToys(g, scale = 1.35) {
   g.world.followG = g;
 }
 function runnerInput(u, dt, aiFn, o) {
+  // v4.16 the fight-school sparring dummy (school.js) has its own script
+  if (u.dummy) return u.dummy(u, dt);
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.2, 0.34); if (Math.random() < 0.4) u.ai.dash = false; if (Math.random() < 0.4) u.ai.grab = false; }
@@ -53,9 +55,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     if (g.pr) physRunRead(g, u);
     const c = runnerInput(u, dt, aiFn, o);
-    if (SEATS[u.seat].cpu) { cpuStyle(g, u, c, o); cpuEdgeSense(g, u, c); } else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
+    if (u.dummy) { } else if (SEATS[u.seat].cpu) { cpuStyle(g, u, c, o); cpuEdgeSense(g, u, c); } else inputBuffer(u, c, dt);   // CPUs play in character; people get a small input buffer
     dangerTick(g, u, dt); koTick(g, u, dt); teeterTick(g, u);
-    if (SEATS[u.seat].cpu) { pickupCpu(g, u, c); cpuClobber(g, u, c); goofTick(g, u, c, o, dt); }
+    if (SEATS[u.seat].cpu && !u.dummy) { pickupCpu(g, u, c); cpuClobber(g, u, c); goofTick(g, u, c, o, dt); }
     combatPre(g, u, c, dt, o);                                  // stamina, dodge roll, headbutt, stumbles, CPU fight styles (combat.js)
     u.spCd -= dt;
     if (c.emote && u.toy && EMOTES[c.emote] && !(u.emoCd > g.t)) { const kd = EMOTES[c.emote]; emote(u.toy, kd, kd === 'taunt' ? 1.3 : 1.1); popText(g, u, kd === 'taunt' ? TAUNT[u.char].text : EMOTE_TEXT[kd], COLORS[u.seat]); babble(u.char, 4); u.emoCd = g.t + 0.8; }
@@ -86,7 +88,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (u.stun > 0 || (u.z > 0 && !u.jumping)) { c.x = c.y = 0; m = 0; c.dash = c.grab = c.jump = false; }
     else if (u.z > 0) { c.x *= 0.6; c.y *= 0.6; c.dash = c.grab = c.jump = false; }
     // CPUs sometimes jump in and dropkick
-    if (o.grab && !o.noJump && SEATS[u.seat].cpu && !(u.z > 0) && u.stun <= 0 && !u.holding) {
+    if (o.grab && !o.noJump && SEATS[u.seat].cpu && !u.dummy && !(u.z > 0) && u.stun <= 0 && !u.holding) {
       for (const v of us) { if (v === u || v.out >= 0 || !v.alive || v.heldBy || v.hang > 0) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d > 70 && d < 170 && Math.random() < 0.004) { u.face = [dx / d, dy / d]; c.jump = true; u.ai.kickAt = v; break; } }
     }
     if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540 * (u.hid ? u.hid.jump : 1) * (u.pwJump || 1); u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
@@ -123,7 +125,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     clobberCharge(g, u, c, dt, o);      // hold X: a haymaker (clobber.js)
     // punch: X. Three quick hits make someone dizzy.
     u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
-    if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
+    if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.dummy && !u.holding && u.punchCd <= 0) {
       for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 50 + (ATTACKS[u.char] || { reach: 0 }).reach + v.r && Math.random() < 0.018 * (CPUSTYLE[u.char] || { aggro: 1 }).aggro) { u.face = [dx / d, dy / d]; if (!(u.ai.charge > 0) && cpuMaybeCharge(u)) break; c.punch = true; break; } }
     }
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {

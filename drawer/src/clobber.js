@@ -7,7 +7,7 @@ const HAY_MIN = 0.22, HAY_FULL = 0.85;
 function clobberCharge(g, u, c, dt, o) {
   if (!o.grab || o.noPunch) return;
   const can = !u.holding && !(u.stun > 0) && !(u.z > 0) && !u.heldBy;
-  if (SEATS[u.seat].cpu) {
+  if (SEATS[u.seat].cpu && !u.dummy) {
     if (u.ai.charge > 0 && can) { u.ai.charge -= dt; c.punchHold = u.ai.charge > 0; c.punch = false; if (!(u.charge > 0) && (u.punchCd || 0) <= 0) u.charge = 0.001; }
     else c.punchHold = false;
   }

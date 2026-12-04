@@ -1144,3 +1144,24 @@ Will picked "Fix rough edges" from: a live tuning panel, a balance re-run, a tra
   - It now fills up to four slots from twelve stats, in order of excitement: knockouts, ring-outs, hits, throws, sneak attacks, dodges, headbutts, haymakers, grabs, comebacks, rolls, pickups.
   - Two-way ties share a slot, with both portraits and short names. A three-way tie is skipped.
 - **Fixed during this work:** an inline comment had swallowed the end of a line again, so the game failed to load until it was fixed.
+
+## v4.16: Fight School, a bigger toy shop, polish, and the handoff
+
+Will picked, for the last update before handing the game to another agent: a polish and bug sweep, a fight tutorial, more shop items, and a handoff document (`HANDOFF.md`).
+
+- **Fight School** (`src/school.js`; **B** on the title screen):
+  - Pick a toy, then nine short lessons with a sparring dummy: move and jump, punch, haymaker, make it dizzy, grab and throw, headbutt, sneak attack, dodge roll, ring-out.
+  - Each lesson checks the real move through the minigame's own fight stats, so it can't be passed by accident. A tip appears if a lesson takes more than 16 seconds.
+  - The dummy stands near the middle and turns to face you. In the sneak-attack lesson it stares at the wall. In the dodge lesson it winds up a slow, soft jab, with a ring around it that closes as the swing comes. A roll up to 0.45s before the swing counts, so the lesson is forgiving.
+  - Anyone who falls out comes straight back ("BOING! BACK IN!"), with no out banners or replays.
+  - Graduating shows a diploma. The dummy then fights back for real for free sparring; START, then Quit to title, leaves.
+  - It reuses Drawer Brawl. The dummy is a CPU seat with `u.dummy` set, and the CPU fighter code skips it (minis.js, clobber.js, combat.js).
+  - The how-to-play page points new players to it, and that page now has room for three lines per row (the fight controls text used to be cut off at two).
+- **The toy shop grew from 12 to 23 items**, and now scrolls three rows at a time:
+  - Hats: Graduation cap (50), Bunny ears (65, they sway), Bobble antennae (75, glowing bobbles), Unicorn horn (110), and a Rainbow with clouds (180).
+  - Outfits: Gold medal (60), Fairy wings (140, they flutter), Jetpack (200, the flames grow when you run).
+  - Paints: Mint (45), Bronze (120, metal), Gold Leaf (250, metal). Metal paints are a little less mirror-like than Chrome, so their colour still reads.
+- **Bug sweep:**
+  - `tests/pad.js` had gone stale: it predated the account-picking step on the join screen, so it never started a game. It now confirms the account and passes.
+  - Tidied a misplaced comment in `profiles.js`.
+- **Tests:** the new `tests/school.js` plays all nine lessons with real key presses and checks graduation and respawning: all pass. The full suite was re-run (see HANDOFF.md for the runbook).
