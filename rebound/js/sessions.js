@@ -1,7 +1,8 @@
-// SKATE SESSIONS: three rival skaters, one per district, each with a different kind of timed run.
+// SKATE SESSIONS: four rival skaters, one per district, each with a different kind of timed run.
 //   Dot (skatepark)     · Letter Hunt: grab the five floating S-C-R-A-P letters before time runs out.
 //   Vex (shop rooftops) · Gap Run: land three different named gaps (js/gaps.js) anywhere in the city.
 //   Penny (Galleria)    · One-Combo Clinic: bank a single big combo before time runs out.
+//   Gully (the docks)   · Gate Run: ride through seven hoops along the container line, in order.
 // They share the Canal Session's HUD timer. Only one timed run is live at a time.
 import * as THREE from 'three';
 import { bakeGroup } from './builder.js';
@@ -69,6 +70,39 @@ function pennyModel() { // retired mall security bot on one wheel, with a whistl
   return { g, head, lamp, wheel };
 }
 
+function gullyModel() { // seagull dock foreman: hi-vis vest, hard hat, clipboard
+  const g = new THREE.Group();
+  const white = toon(0xf4f4f0), grey = toon(0x8a90a0), vest = toon(0xff8a1a), stripe = toon(0xe8ff6a), hat = toon(0xf2c230), beakM = toon(0xffb020), dark = toon(0x1a1220);
+  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), white, 0, 1.0, 0)); body.scale.set(0.95, 1.2, 1.05); g.add(body);
+  const v = M(new THREE.CylinderGeometry(0.49, 0.53, 0.7, 16, 1, true), vest, 0, 0.98, 0); g.add(v);
+  g.add(M(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 16, 1, true), stripe, 0, 1.05, 0));
+  const head = ol(M(new THREE.SphereGeometry(0.33, 14, 10), white, 0, 1.78, 0.12)); g.add(head);
+  const beak = M(new THREE.ConeGeometry(0.09, 0.46, 8), beakM, 0, 1.72, 0.58); beak.rotation.x = Math.PI / 2; g.add(beak);
+  g.add(M(new THREE.SphereGeometry(0.04, 6, 6), toon(0xd04020), 0, 1.66, 0.7));
+  for (const sx of [-1, 1]) {
+    g.add(M(new THREE.SphereGeometry(0.06, 8, 6), dark, 0.16 * sx, 1.86, 0.36));
+    const w = ol(M(new THREE.SphereGeometry(0.32, 12, 8), grey, 0.5 * sx, 1.05, -0.05), 0.02); w.scale.set(0.3, 1, 1.25); g.add(w);
+    g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.45, 6), beakM, 0.16 * sx, 0.22, 0));
+  }
+  const helm = ol(M(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 1.95, 0.1), 0.02); g.add(helm);
+  g.add(M(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 16), hat, 0, 1.95, 0.14));
+  const clip = M(new THREE.BoxGeometry(0.34, 0.44, 0.04), toon(0x8a5a3a), 0.42, 1.1, 0.42); clip.rotation.y = -0.5; g.add(clip);
+  g.add(M(new THREE.BoxGeometry(0.28, 0.32, 0.02), white, 0.43, 1.08, 0.45));
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  bakeGroup(g, [head, helm]);
+  return { g, head, helm };
+}
+
+// a gate hoop: an orange ring with hazard-striped posts, facing east along the container line
+function gateModel() {
+  const grp = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.1, 8, 36), new THREE.MeshBasicMaterial({ color: 0xff8a1a, transparent: true, opacity: 1 }));
+  ring.rotation.y = Math.PI / 2; grp.add(ring);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+  glow.rotation.y = Math.PI / 2; grp.add(glow);
+  return { grp, ring, glow };
+}
+
 function letterSprite(ch) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
@@ -98,6 +132,12 @@ export const SESSIONS = [
   {
     id: 'penny', who: 'Penny', name: 'One-Combo Clinic', area: 'Galleria', at: [-66, 10], probe: 3, face: Math.PI / 2, r: 3, time: 60, goal: 6000,
     reward: { bolts: 120, piece: 'quarter', pieceName: 'Quarter Pipe' },
+  },
+  {
+    id: 'gully', who: 'Gully', name: 'Gate Run', area: 'the docks', at: [-56, 108.6], probe: 2, face: Math.PI / 2, r: 3, time: 20,
+    // hoop centres along the container line, west to east (each must be passed heading east)
+    gates: [[-49, 3.4], [-35, 4.1], [-16, 6.7], [-8.5, 6.6], [8.5, 6.6], [26, 5.4], [49, 3.4]], gateZ: 114,
+    reward: { bolts: 110, piece: 'container', pieceName: 'Container Kicker' },
   },
 ];
 
@@ -135,6 +175,17 @@ const TALK = {
     first: [['Penny', 'Confiscated property, unclaimed for nine years: a QUARTER PIPE. It\'s yours. Please sign nothing.']],
     lose: (s) => [['Penny', `Your biggest was ${s.best.toLocaleString()}. Need ${s.goal.toLocaleString()}. Tip: land in a manual to link the next line.`]],
   },
+  gully: {
+    hi: [
+      ['Gully', 'MINE? No. Not mine. Sorry. Habit. Gully, yard foreman. You\'re standing in my loading zone.'],
+      ['Gully', 'Shift\'s over, so the crew races the container line. Seven gates, west to east, in order. Up the ramp, over both gaps, down the far side.'],
+      ['Gully', '{t} seconds. Miss a gate and you go back for it. Clock starts when I squawk.'],
+    ],
+    again: [['Gully', 'Seven gates, {t} seconds. Best so far: {best}. SQUAWK!']],
+    win: (s) => [['Gully', `All seven with ${s.left.toFixed(1)} seconds on the clock! Fastest thing in this yard that isn't stealing chips.`]],
+    first: [['Gully', 'Here: a CONTAINER KICKER for your lot. Fell off a ship. Fell off it very carefully, on purpose.']],
+    lose: (s) => [['Gully', `${s.got} of 7 gates. Push hard up the tilted box: you need speed to clear the gaps. Again?`]],
+  },
 };
 
 export class Sessions {
@@ -150,7 +201,7 @@ export class Sessions {
 
   build() {
     const g = this.g, S = g.scene, W = g.world, E = g.entities;
-    const models = { dot: dotModel, vex: vexModel, penny: pennyModel };
+    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gully: gullyModel };
     for (const q of SESSIONS) {
       const y = W.ground(q.at[0], q.at[1], q.probe, { normal: new THREE.Vector3() }).y;
       const m = models[q.id]();
@@ -160,6 +211,8 @@ export class Sessions {
     }
     // letters (hidden until a Letter Hunt is live)
     const dot = SESSIONS[0];
+    const gq = SESSIONS.find((q) => q.gates);
+    this.gates = gq.gates.map(([x, y], i) => { const m = gateModel(); m.grp.position.set(x, y, gq.gateZ); m.grp.visible = false; S.add(m.grp); return { i, x, y, z: gq.gateZ, ...m }; });
     this.letters = dot.letters.map(([ch, x, y, z]) => { const s = letterSprite(ch); s.position.set(x, y, z); s.visible = false; S.add(s); return { ch, s, p: V3(x, y, z), got: false }; });
   }
 
@@ -182,8 +235,9 @@ export class Sessions {
     const g = this.g;
     this.active = { q, t: q.time, got: 0, list: [], best: 0 };
     if (q.letters) for (const l of this.letters) { l.got = false; l.s.visible = true; }
+    if (q.gates) { this.gates.forEach((gt) => { gt.grp.visible = true; }); this.prevX = g.player.pos.x; }
     g.audio.playTrack('challenge');
-    g.hud.toast(`GO! ${q.name}: ${q.letters ? 'grab S-C-R-A-P' : q.gaps ? `land ${q.gaps} different gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
+    g.hud.toast(`GO! ${q.name}: ${q.gates ? 'seven gates, west to east' : q.letters ? 'grab S-C-R-A-P' : q.gaps ? `land ${q.gaps} different gaps` : `bank one ${q.goal.toLocaleString()} combo`}`);
     if (g.player.mode === 'foot') g.player.tryForm('board');
     this.hud();
   }
@@ -191,7 +245,8 @@ export class Sessions {
     const a = this.active, g = this.g; if (!a) return;
     const q = a.q;
     let text, won;
-    if (q.letters) { text = this.letters.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= 5; }
+    if (q.gates) { text = `${a.got} / ${q.gates.length} gates`; won = a.got >= q.gates.length; }
+    else if (q.letters) { text = this.letters.map((l) => l.got ? l.ch : '·').join(' '); won = a.got >= 5; }
     else if (q.gaps) { text = `${a.got} / ${q.gaps} gaps`; won = a.got >= q.gaps; }
     else { const live = Math.max(a.best, g.combo.active ? g.combo.score : 0); text = `${Math.round(live).toLocaleString()} / ${q.goal.toLocaleString()}`; won = a.best >= q.goal; }
     g.hud.challengeText(true, Math.max(0, a.t), text, won, this.label(q));
@@ -214,6 +269,7 @@ export class Sessions {
     const r = this.rivals;
     if (r.dot) { r.dot.m.tail.rotation.y = Math.sin(t * 3) * 0.4; r.dot.m.head.position.y = 1.75 + Math.abs(Math.sin(t * 5)) * 0.04; }
     if (r.vex) { r.vex.m.head.rotation.z = Math.sin(t * 1.3) > 0.7 ? 0.35 : 0; r.vex.m.tail.rotation.y = Math.sin(t * 2) * 0.2; }
+    if (r.gully) { r.gully.m.head.rotation.y = Math.sin(t * 0.9) > 0.6 ? 0.5 : Math.sin(t * 0.7) < -0.8 ? -0.5 : 0; }
     if (r.penny) { r.penny.m.lamp.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.6 : 0.3; r.penny.g.position.y = r.penny.p.y + Math.sin(t * 2.2) * 0.04; }
     const a = this.active;
     if (a) {
@@ -231,6 +287,25 @@ export class Sessions {
           }
         }
       }
+      if (a.q.gates) {
+        // a gate counts when Kip's middle crosses its plane heading east, inside the hoop
+        const P = g.player, x = P.pos.x, cy = P.pos.y + 0.9 + (P.rideHeight || 0) * 0.6;
+        this.gates.forEach((gt, i) => {
+          const next = i === a.got, done = i < a.got;
+          gt.grp.visible = !done;
+          gt.ring.material.color.setHex(next ? 0xffd23f : 0xff8a1a); gt.ring.material.opacity = next ? 1 : 0.35;
+          gt.glow.material.opacity = next ? 0.18 + Math.sin(t * 8) * 0.06 : 0.04;
+          gt.grp.scale.setScalar(next ? 1 + Math.sin(t * 6) * 0.03 : 1);
+        });
+        const gt = this.gates[a.got];
+        if (gt && this.prevX < gt.x && x >= gt.x && Math.hypot(cy - gt.y, P.pos.z - gt.z) < 1.9) {
+          a.got++;
+          g.fx.burst(V3(gt.x, gt.y, gt.z), [0xffd23f, 0xff8a1a], 16, 4); g.audio.tone(660 + a.got * 80, 990 + a.got * 80, 0.12, 'triangle', 0.1); g.input.rumble(0.15, 0.25, 70);
+          g.combo.add('Gate', 120, 0.25);
+          if (a.got >= a.q.gates.length) { this.prevX = x; this.end(true); return; }
+        }
+        this.prevX = x;
+      }
       if (a.t <= 0) {
         // a combo still rolling at the buzzer may still win the clinic: wait for it (up to 8 s)
         if (a.q.goal && g.combo.active && a.t > -8) { this.hud(); return; }
@@ -246,20 +321,21 @@ export class Sessions {
     this.active = null;
     const q = a.q, st = this.s[q.id], T = TALK[q.id];
     for (const l of this.letters || []) l.s.visible = false;
+    for (const gt of this.gates || []) gt.grp.visible = false;
     g.hud.challenge(false);
     g.audio.playTrack(g.districtTrack());
     const info = { left: Math.max(0, a.t), got: a.got, list: a.list, best: a.best, goal: q.goal };
     if (won) {
       const first = !st.done;
       st.done = true;
-      if (q.letters) st.best = Math.max(st.best ?? 0, info.left);
+      if (q.letters || q.gates) st.best = Math.max(st.best ?? 0, info.left);
       else if (q.goal) st.best = Math.max(st.best ?? 0, a.best);
       g.celebrate(); g.audio.bigCollect?.(); g.fx.ring?.(g.player.pos.clone().add(V3(0, 0.5, 0)), 0xffd23f, 5);
       g.dialog([...T.win(info), ...(first ? T.first : [])], () => {
         if (first) {
           g.boltCount += q.reward.bolts; g.playground.give(q.reward.piece);
           g.hud.toast(`${q.name} cleared! +${q.reward.bolts} bolts and a ${q.reward.pieceName} for the Playground`, 'good');
-          if (this.cleared === SESSIONS.length) g.hud.toast('All three rivals beaten. Scrap City respects you.', 'good');
+          if (this.cleared === SESSIONS.length) g.hud.toast(`All ${SESSIONS.length} rivals beaten. Scrap City respects you.`, 'good');
         }
         g.save();
       });
@@ -272,7 +348,7 @@ export class Sessions {
     const el = document.querySelector('#sessList'); if (!el) return;
     el.innerHTML = SESSIONS.map((q) => {
       const s = this.s[q.id];
-      const best = s.best == null ? '' : q.letters ? ` · best ${s.best.toFixed(1)}s left` : q.goal ? ` · best ${Math.round(s.best).toLocaleString()}` : '';
+      const best = s.best == null ? '' : q.letters || q.gates ? ` · best ${s.best.toFixed(1)}s left` : q.goal ? ` · best ${Math.round(s.best).toLocaleString()}` : '';
       return `<li class="${s.done ? 'done' : ''}"><i>${s.done ? '✔' : ''}</i><span>${q.who}: ${q.name} <small>(${q.area}${best})</small></span><b>${q.reward.bolts}</b></li>`;
     }).join('');
     document.querySelector('#sessCount').textContent = `${this.cleared}/${SESSIONS.length}`;

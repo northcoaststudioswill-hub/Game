@@ -25,7 +25,7 @@ there are no asset files.
 
 ## Status (Dec 4 2026)
 
-- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus three rival sessions,
+- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus four rival sessions,
   21 gaps, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
@@ -54,7 +54,7 @@ there are no asset files.
 - **New: the Container Docks** (a new district on the south edge): a line of shipping containers to skate,
   a tower to climb for the eighth tape, and a rolling gantry crane whose hook Sticky can swing from while it
   moves. Two new gaps and a new City Goal. Bot-tested (`qa/bots/docks.txt`), not yet played by a person.
-- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Skate School step 6
+- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
@@ -83,7 +83,8 @@ there are no asset files.
    Then meet Flicker at LUX Lightworks (north-east lot) for Crystal and the beam puzzle.
    Then Grimlamp in the dirt lot south of the construction site: Heavy, Sticky and Crystal in turn.
    Any time: the Container Docks on the south edge (board the container line, swing from the moving crane).
-   Then the three rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria.
+   Then the four rivals: Dot's Letter Hunt in the skatepark, Vex's Gap Run on the rooftops, Penny's clinic in the Galleria,
+   Gully's Gate Run at the docks.
 5. Pause → **Replay & photo** after a good line.
 
 **What we most want to hear**
@@ -311,7 +312,7 @@ from what you actually do on the board, and the button glyphs follow your device
 during dialogue, timed runs and build mode, says "hop on Moxie" when you're on foot, and pays 40 bolts
 at the end. Settings → "Skate School tips" turns it off. Saves from before it existed skip it.
 
-**Rival sessions:** three skaters run timed challenges. Talk to one (Y) to start a run; the canal
+**Rival sessions:** four skaters run timed challenges. Talk to one (Y) to start a run; the canal
 timer box shows the clock and progress, and the first win pays bolts plus a Playground piece.
 - **Dot** (skatepark, by the funbox) · **Letter Hunt**, 75 s: grab the floating S-C-R-A-P letters on the
   flat bar, over the funbox, above the east quarter-pipe, on the west deck and over the kinked bar.
@@ -320,10 +321,15 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
   Reward: Spring Pad.
 - **Penny** (Galleria floor) · **One-Combo Clinic**, 60 s: bank a single 6,000-point combo. A combo still
   rolling at the buzzer is allowed to finish. Reward: Quarter Pipe.
+- **Gully** (the docks, by the yard sign) · **Gate Run**, 20 s: a seagull yard foreman in a hi-vis vest.
+  Ride through seven hoops along the container line, west to east and in order: up the loading ramp,
+  along the boxes, over both gaps and down the far side. The next hoop glows; a hoop only counts heading
+  east through it, so a missed one means going back. Reward: Container Kicker, a container with a kicker
+  ramp up to its roof and grindable top edges.
 
 Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
 then at The Deep End until its three gaps are found.
-Pause → City Goals lists all three with best results, and Records counts rivals beaten.
+Pause → City Goals lists all four with best results, and Records counts rivals beaten.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
@@ -363,7 +369,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
 | `school.js` | Skate School first-time guide (steps, detection, card) |
-| `sessions.js` · `gaps.js` | Rival skaters and their timed runs (letters, gap run, one-combo clinic); named gap detection |
+| `sessions.js` · `gaps.js` | Rival skaters and their timed runs (letters, gap run, one-combo clinic, gate run); named gap detection |
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
@@ -442,7 +448,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/gaps.txt` | Rides real pad approaches for ten jump gaps (stairs, bridge, plunge, drain kicker, funbox, funbox to deck, deck drop, two rooftop alleys, mezzanine) and checks the rail-transfer pairing: matching rails count, the same rail or name matches far apart don't. | All pass. Tuning from the bot: landing on the canal's bank slope now counts as a Canal Plunge (it's the skilful landing), and a held ollie off the funbox kicker reaches the park deck, so that became its own gap, Funbox to Deck. |
 | `bots/pool.txt` | The Deep End: drop in from the deck without bailing, vert air off a wall and back into the bowl, the Spine Transfer and Diving Board gaps by real rides, a coping grind, all four corners carved without sticking, climbing out on foot, and the objective tracker pointing at the pool until its three gaps are found. | All pass. Fixes from the bot: the walls became true quarter circles (vertical at the coping) so they launch like the canal; the diving board's concrete base was a wall at the foot of its run-up, so it became one smooth ramp onto the plank. |
 | `bots/school.txt` | Skate School from a fresh start with the pad only: the on-foot hint, D-pad up to board, then push, ollie, flip, grab, grind on the flat bar, a balanced manual and a banked 1,000+ link line, in order; the payout; the card hiding in dialogue, timed runs and when switched off; old saves skipping it. | All pass. Layout fix from screenshots: the card moved below the score and toast area so toasts never cover its title, and into the safe area on TV. |
-| `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists 3/3. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
+| `bots/sessions.txt` | Rival sessions: the rivals stand on the ground, Y then A starts each run with the right HUD label, a timeout ends it cleanly, every S-C-R-A-P letter is grabbed by a real ride (grinds, ollies, quarter-pipe air, deck), rolling underneath does not grab the bar letters, the gap run counts distinct gaps only, small banks don't clear the clinic but a combo alive at the buzzer can, and City Goals lists the three it beats out of four. | All pass. Tuning from the bot: the funbox letter sat low enough to grab by just rolling over the box, so it moved up to need an ollie. |
 | `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
 | `bots/specials.txt` | Skate feel: the deck's nose lifts on the ollie pop and levels out, B after a vert landing scores a Revert, a 3-jump line partly fills HYPE, and each of the three specials fires from vert air with X+Y and lands clean. A special fired late in a flat ollie bails, and without a full meter X+Y is just a flip. | All 9 checks pass. The touch flow also checks that the SPECIAL button appears in every layout and fires a special that lands. |
 | `bots/combo-goals.txt` | Board lines down the dry canal: 3, 5 and 7 jumps, each with a different flip (stick direction), a mid-air shapeshift and a manual or nose manual linking to the next, then a press of LT to step off and bank. | 3 jumps bank about 16k, 5 jumps about 33k, 7 jumps about 44k, so the 2.5k / 10k / 25k City Goals are all reachable with taught moves and there's no runaway. Found a trap: the only ways out of a manual were jumping, stopping or bailing, so a long combo couldn't be banked on purpose. Pressing manual again now steps off cleanly. |
@@ -457,6 +463,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/crystal.txt` | Crystal and LUX Lightworks with the pad: RB cycle skips Crystal while locked; Y talks to Flicker and the dialogue unlocks it; RB reaches it and the ball turns faceted; holding A glides from 14 m and lands whole, and scores; the same drop without gliding shatters; riding into the beam bends it and lights the first photocell; LT stands still and turns finely; four mirror turns light the second; aiming through the slot lights the third; the shutter rises; walking in collects the gantry; a placed gantry adds two hooks Sticky swings from, and removing it takes them away; progress survives save and load | 23 checks pass. Found and fixed while building it: the slot was 0.7 m and the true line to the far photocell clipped its edge, so it is now 1 m and centred on that line; a glide from a standing drop scored nothing because it only fed an already-running combo; the factory floor z-fought a street decal. |
 | `bots/boss.txt` | Grimlamp with the pad: asleep until the Lightworks runs, then the objective points at it and walking in wakes it; the camera pulls back; stepping out from under a stomp and jumping the shockwave takes no damage, standing still does; a ground pound clangs, two meteor slams on the stuck foot crack both feet and it kneels; Sticky climbs its back and Y yanks the fuse; Crystal facing the eye reflects the beam into three overloads; it falls apart, its colliders go, the Lamp Arch is awarded, places and grinds; the camera settles; the objective moves on; leaving mid-fight resets it; a save past the fuse resumes at round 3; an unclimbed kneel ends after 15 s | 25 checks, all passing on 7 runs in a row of the final bot (the stomp timing is partly random, so it was run repeatedly). Found and fixed while building it: Grimlamp turned to face Kip so its feet kept stepping and were rarely planted long enough to slam, so a stomped foot now sticks for 2.5 s; its second stomp used the already-cracked foot and gave no opening; the camera framed only its feet up close, so it pulls back and looks up near the boss. The bot itself takes spare hearts after the damage checks, so a stray hit doesn't reset the fight it is checking. |
 | `bots/docks.txt` | The Container Docks with the pad: the board rides up the loading ramp and tilted container onto the two-high stack, ollies the 5 m Container Gap (logged), grinds a Container Edge, takes the Stack Dive (logged); Sticky climbs the tower for the eighth tape; a Sticky swing from the crane hook follows the moving crane and completes its City Goal; the rolling crane legs push Kip aside, never through him; the tracker points at the docks once the Deep End is done | 11 checks pass. Built and checked with screenshots: the first container colours came out muddy (the metal texture darkened them), so they use a light ribbed texture now; the map's Lightworks label was moved because Flicker's name covered it. |
+| `bots/gully.txt` | Gully's Gate Run with the pad: Gully stands by the docks sign, Y talks and starts the run, the hoops appear; standing still, the clock runs out and they go away; a board run up the line through all seven hoops in order inside 20 s; the Container Kicker is awarded; jumping ahead past a later hoop doesn't count it; the kicker carries the board onto the container roof and its edge grinds | 10 checks pass. Tuning from the bot: the run was first 32 s and the bot finished with 24 s spare, so it is 20 s (the bot leaves about 12 s, a first guess for people); the kicker first rose 2.6 m in 2.4 m and the board couldn't climb it, so it is twice as long. |
 | `bots/perf-budget.txt` | Draw calls, triangles, sim time, frame submit time and GPU-synced frame time at 8 spots | Draw calls cut about a third by baking static meshes (plaza 479 → 319, junkyard 448 → 296, playground 204 → 138). Sim step ≈ 0.4 ms. An earlier version timed only frame submission and flagged the canal (≈ 250 ms) and Galleria (≈ 360 ms). That was the software GPU's queue stalling, not those areas: waiting for each frame to finish, all 8 spots cost 106–249 ms in SwiftShader, with the plaza the heaviest. Shadows are about a third of that and resolution about half. Both are what the automatic quality drop lowers. These are software-renderer numbers for comparing spots; phone frame rates are unmeasured. |
 | `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone and tablet sideways; iPhone 13, iPhone SE and iPad upright), ending with a SPECIAL tap in vert air that must land clean and bank | Pass. The SPECIAL check had failed on both tablet layouts, and on phones it had been quietly bailing: the test waited by the wall clock, and on big viewports the software renderer runs at about 4 frames a second, so the tap arrived after Kip landed. It now waits on game time and holds the loop while the real tap is sent. The game was fine. |
 | `build.py` + single file | `rebound.html` rebuilt, then opened from disk (`file://`, no server): the specials bot and the iPhone 13 touch flow | Pass. Also checked inside the claude.ai artifact viewer: the code loads and reaches 3D start-up there. That check browser has no WebGL, so the 3D itself wasn't seen. |
