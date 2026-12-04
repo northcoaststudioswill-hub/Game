@@ -13,6 +13,11 @@ that only player one can see, reach, use or hear. When adding or changing a feat
 - **Apart is allowed.** A player can be off on their own (`SOLO[s]`, 80_solo.js): their own talk, area or exploring beside a fight. Loops over seats skip `SOLO[s]`; anything that draws or steps a solo player runs inside `__solo.within(s,fn)`.
 - **Test it.** `cd seep && python3 build.py && node tests/coop_parity.js` must print `ALL CO-OP CHECKS PASS`. Add a check there for each new feature that a player walks up to, opens or presses.
 
+## Before shipping any change
+
+- `cd seep && python3 build.py && node tests/integrity.js` must print `ALL INTEGRITY CHECKS PASS`.
+- For anything that touches fights, `node tests/balance_sim.js will 4` shows win rate, rounds and per-hero numbers from auto-play.
+
 ## Other standing rules
 
 - Develop on branch `claude/sprouts-rpg-game-dlopz7`; no pull request unless asked.

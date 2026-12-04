@@ -1,13 +1,13 @@
 /* THE SEEP: balance by auto-play. Walks the story like the sweep does and, at every fight, plays that exact fight
    RUNS times with the fight brain (81_auto.js) on every hero, from the same party, place and level. Then it puts
    everything back and lets the story go on. At three fights it also benches every hero it can get in the fourth slot.
-   Run:  cd seep && python3 build.py && node tests/balance_sim.js will 8 > /tmp/balance_will.txt
+   Run:  cd seep && python3 build.py && node tests/balance_sim.js will 8 [smart] [0|1|2 difficulty] > /tmp/balance_will.txt
    Needs Playwright with Chromium. Takes a while. Numbers are from auto-play, not from people. */
-const {chromium}=require('playwright'),path=require('path');const HERO=process.argv[2]||'will',RUNS=+(process.argv[3]||8);
+const {chromium}=require('playwright'),path=require('path');const HERO=process.argv[2]||'will',RUNS=+(process.argv[3]||8),SMART=process.argv[4]==='smart'?1:0,DIFF=process.argv[5]!=null?+process.argv[5]:1;
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});
 const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
 await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(1000);
-await p.evaluate(({hero,RUNS})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;newRun(hero);MODE='explore';enterArea('home');
+await p.evaluate(({hero,RUNS,SMART,DIFF})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;newRun(hero);MODE='explore';enterArea('home');
  window.__L=[];window.SIM={fights:[],bench:[]};
  /* ---- the simulator ---- */
  const sf=startFight;let busy=false;window.__simBusy=()=>busy;
@@ -21,11 +21,11 @@ await p.evaluate(({hero,RUNS})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;newRun(hero)
   const heroes=C.units.filter(u=>u.hero);return{res:C.phase==='won'||C.phase==='lost'?C.phase:'stuck',rounds:C.round,wilts:tally.wilts,hp:heroes.reduce((a,u)=>a+Math.max(0,u.hp)/u.mhp,0)/heroes.length,
    party:heroes.map(u=>u.hero),dmg:Object.assign({},tally.dmg),heal:Object.assign({},tally.heal),turns:Object.assign({},tally.turns)}};
  const runSet=(enc,party)=>{const g=snapG(),pos=PA.map(a=>({h:a.hero,x:a.x,z:a.z,f:a.face})),mode=MODE,dlg=DLG,near=NEAR,mk=musKey,au=OPT.auto,bs=OPT.bspd;const out=[];
-  busy=true;OPT.auto=2;OPT.bspd=0;
+  const sm=OPT.smart,df=OPT.diff;busy=true;OPT.auto=2;OPT.bspd=0;OPT.smart=SMART;OPT.diff=DIFF;
   try{for(let i=0;i<RUNS;i++){putG(g);if(party){G.party=party.slice();syncParty()}
     for(const a of PA){const q=pos.find(q=>q.h===a.hero)||pos[0];a.x=q.x+(q.h===a.hero?0:8);a.z=q.z;a.face=q.f;pushOut(a,a.r)}
     out.push(once(enc));CB=null}}
-  finally{busy=false;OPT.auto=au;OPT.bspd=bs;putG(g);syncParty();for(const a of PA){const q=pos.find(q=>q.h===a.hero);if(q){a.x=q.x;a.z=q.z;a.face=q.f}}MODE=mode;DLG=dlg;NEAR=near;musKey=mk;CB=null;FXS.length=0;FLOATS.length=0}
+  finally{busy=false;OPT.auto=au;OPT.bspd=bs;OPT.smart=sm;OPT.diff=df;putG(g);syncParty();for(const a of PA){const q=pos.find(q=>q.h===a.hero);if(q){a.x=q.x;a.z=q.z;a.face=q.f}}MODE=mode;DLG=dlg;NEAR=near;musKey=mk;CB=null;FXS.length=0;FLOATS.length=0}
   return out};
  const BENCH={bottie:1,grubmom:1,shades:1},TRADES=['baker','roofer','post','bees'];
  startFight=function(enc){const id=typeof enc==='string'?enc:enc.id;const E=typeof enc==='string'?Object.assign({id},FIGHTS[id]):enc;
@@ -41,12 +41,30 @@ await p.evaluate(({hero,RUNS})=>{SEATS=[{dev:'kb',prof:0}];SCR=null;newRun(hero)
       finally{putG(g)}}}}
    catch(e){window.__err='SIM '+e.stack}}
   return sf.apply(this,arguments)};
+ /* ---- fights the story path does not reach: find where they happen, set a level for their tier, play them ---- */
+ const LVT={0:1,1:3,2:5,3:6,4:7,5:9,6:10};
+ window.simExtras=()=>{const done=new Set(SIM.fights.map(f=>f.id)),out=[];const here={a:AREA.id,ga:G.area,pos:PA.map(a=>[a.x,a.z])};
+  const off=()=>AREA.id==='world'&&O[G.area]?O[G.area]:[0,0];
+  for(const id of Object.keys(FIGHTS)){if(done.has(id))continue;const E=FIGHTS[id];let spot=null;
+   const tryArea=aid=>{try{enterArea(aid,undefined,undefined,true)}catch(e){return null}
+    for(const t of AREA.trigs||[])if(t.go&&String(t.go).includes("'"+id+"'"))return{aid,x:t.x,z:t.z,how:'trigger'};
+    const f0=E.foes[0],o=off(),fx=f0[1]+o[0],fz=f0[2]+o[1];
+    if(NPCS.some(n=>(n.model===f0[0]||n.id===f0[0]||(n.npc&&n.npc.model===f0[0]))&&Math.hypot(n.x-fx,n.z-fz)<60))return{aid,x:fx,z:fz,how:'npc'};return null};
+   for(const aid of Object.keys(AREAS)){spot=tryArea(aid);if(spot)break}
+   if(!spot){out.push({id,tier:E.tier,skip:'could not find where it happens'});continue}
+   const g=snapG();try{const lv=LVT[E.tier]||10;for(const h of G.party){G.roster[h].lv=lv;const st=heroStats(h);G.roster[h].hp=st.mhp;G.roster[h].light=st.mlight}
+    const o=off(),cx=E.foes.reduce((a,f)=>a+f[1],0)/E.foes.length+o[0],cz=E.foes.reduce((a,f)=>a+f[2],0)/E.foes.length+o[1];
+    let px=spot.x,pz=spot.z;if(spot.how!=='trigger'||Math.hypot(px-cx,pz-cz)<40){for(let k=0;k<16;k++){const a=k*.39,x=cx+Math.sin(a)*120,z=cz+Math.cos(a)*120;if(!isBlocked(x,z,8)){px=x;pz=z;break}}}
+    PA.forEach((a,i)=>{a.x=px+(i%2)*16-8;a.z=pz+(i>>1)*16;pushOut(a,a.r)});
+    SIM.fights.push({id,tier:E.tier,lv,party:G.party.slice(),where:spot.aid+' ('+spot.how+')',runs:runSet(id,null)})}
+   catch(e){out.push({id,err:String(e).slice(0,140)})}finally{putG(g)}}
+  try{enterArea(here.ga||here.a,undefined,undefined,true)}catch(e){}PA.forEach((a,i)=>{if(here.pos[i]){a.x=here.pos[i][0];a.z=here.pos[i][1]}});MODE='explore';return out};
  /* ---- the story's own fights are played by the fight brain too ---- */
  window.__auto=setInterval(()=>{try{
   if(CB&&(CB.phase==='lost'||CB.phase==='won')&&!CB._c){CB._c=1;window.__L.push(CB.enc.name+':'+CB.phase+':r'+CB.round)}
   if(MODE==='dialog'&&DLG){IN.kb.a=false;if(DLG.q&&DLG.q[DLG.sel]&&!DLG.q[DLG.sel].ok)DLG.sel=(DLG.sel+1)%DLG.q.length}
   if(!busy)OPT.auto=MODE==='combat'?2:0;
- }catch(e){window.__err='AUTO '+e.stack}},60)},{hero:HERO,RUNS});
+ }catch(e){window.__err='AUTO '+e.stack}},60)},{hero:HERO,RUNS,SMART,DIFF});
 const mash=async(ms)=>{const t0=Date.now();while(Date.now()-t0<ms){const ph=await p.evaluate(()=>MODE==='combat'&&CB?CB.phase:'');if(ph&&ph!=='won'&&ph!=='lost'){await p.waitForTimeout(80);const e=await p.evaluate(()=>window.__err||'');if(e){console.log('ERR',e);return false}continue}
   await p.keyboard.down('Space');await p.waitForTimeout(30);await p.keyboard.up('Space');await p.waitForTimeout(40);
   const st=await p.evaluate(()=>({m:MODE,e:window.__err||''}));if(st.e){console.log('ERR',st.e);return false}if(st.m==='ending')return true;if(st.m==='explore'){await p.waitForTimeout(150);const m2=await p.evaluate(()=>MODE);if(m2==='explore')return true}}
@@ -64,18 +82,19 @@ const steps=[['intro',()=>{}],['bed',()=>{enterArea('hearth',0,70)}],['hatch0',(
  ['tent',()=>{enterArea('meadow');runTalk('tent4')}],['nl2',()=>{enterArea('coast');runTalk('northlight')}],['bessie',()=>runTalk('bessie')],
  ['tun',()=>{enterArea('tunnels');runTalk('tunnels_in')}],['hatch',()=>runTalk(hatchTalk('coast'))],['eye',()=>runTalk('eye')],['collect',()=>{enterArea('tunnels');runTalk('collect_pre')}],['road',()=>runTalk('road_marcus')],['door',()=>runTalk('clockdoor')],['cellar',()=>runTalk('cellar_in')],['shades',()=>runTalk('shades_pre')],['oracle',()=>runTalk('oracle_pre')]];
 await p.evaluate(()=>{OPT.bspd=2});
-for(const [n,f] of steps){await p.evaluate(f);const ok=await mash(300000);process.stderr.write(n+(ok?' ':' FAIL ')+'\n');if(!ok)break}
+let extras=[];for(const [n,f] of steps){if(n==='oracle'){extras=await p.evaluate(()=>{return simExtras()});process.stderr.write('extras\n')}await p.evaluate(f);const ok=await mash(300000);process.stderr.write(n+(ok?' ':' FAIL ')+'\n');if(!ok)break}
 const S=await p.evaluate(()=>window.SIM),story=await p.evaluate(()=>window.__L);
 /* ---- the report ---- */
 const pct=x=>Math.round(x*100)+'%',avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
-console.log('THE SEEP balance by auto-play  ·  '+HERO+'  ·  '+RUNS+' runs per fight  ·  difficulty KEEPER\n');
+console.log('THE SEEP balance by auto-play  ·  '+HERO+'  ·  '+RUNS+' runs per fight  ·  difficulty '+['PORCH','KEEPER','SLOPCORE'][DIFF]+(SMART?'  ·  SMART SLOP':'')+'\n');
 console.log('FIGHT        TIER LV  WIN   ROUNDS WILTS HP-LEFT  PARTY');
-for(const F of S.fights){const R=F.runs;console.log(F.id.padEnd(12),String(F.tier).padStart(3),String(F.lv).padStart(3),pct(avg(R,r=>r.res==='won'?1:0)).padStart(5),avg(R,r=>r.rounds).toFixed(1).padStart(7),avg(R,r=>r.wilts).toFixed(1).padStart(5),pct(avg(R,r=>r.hp)).padStart(8),' '+F.party.join(','),R.some(r=>r.res==='stuck')?' (some stuck)':'')}
+for(const F of S.fights){const R=F.runs;if(F.where&&!S.fights.__h){S.fights.__h=1;console.log('--- off the story path (level set from the fight\'s tier) ---')}console.log(F.id.padEnd(12),String(F.tier).padStart(3),String(F.lv).padStart(3),pct(avg(R,r=>r.res==='won'?1:0)).padStart(5),avg(R,r=>r.rounds).toFixed(1).padStart(7),avg(R,r=>r.wilts).toFixed(1).padStart(5),pct(avg(R,r=>r.hp)).padStart(8),' '+F.party.join(',')+(F.where?'  @'+F.where:''),R.some(r=>r.res==='stuck')?' (some stuck)':'')}
 const per={};for(const F of S.fights)for(const r of F.runs)for(const h of r.party){const q=per[h]=per[h]||{d:0,he:0,t:0};q.d+=r.dmg[h]||0;q.he+=r.heal[h]||0;q.t+=r.turns[h]||0}
 console.log('\nPER HERO, STORY FIGHTS (per turn)\nHERO      TURNS  DMG/T  HEAL/T');for(const[h,q]of Object.entries(per).sort((a,b)=>b[1].d/b[1].t-a[1].d/a[1].t))console.log(h.padEnd(9),String(q.t).padStart(6),(q.d/Math.max(1,q.t)).toFixed(1).padStart(6),(q.he/Math.max(1,q.t)).toFixed(1).padStart(7));
 for(const at of [...new Set(S.bench.map(x=>x.at))]){const B=S.bench.filter(x=>x.at===at);console.log('\nBENCH AT '+at+' (lv '+(B[0]&&B[0].lv)+', party '+(B.find(x=>x.party)||{party:[]}).party.slice(0,3).join(',')+' + the hero below)\nHERO           WIN   ROUNDS WILTS HP-LEFT  DMG/T  HEAL/T  CLASS');
  for(const x of B.filter(x=>x.runs).sort((a,b)=>avg(b.runs,r=>r.res==='won')-avg(a.runs,r=>r.res==='won')||avg(b.runs,r=>r.hp)-avg(a.runs,r=>r.hp))){const R=x.runs,h=x.hero.startsWith('nb:')?'nb':x.hero,t=avg(R,r=>r.turns[h]||0);
   console.log(x.hero.padEnd(14),pct(avg(R,r=>r.res==='won'?1:0)).padStart(5),avg(R,r=>r.rounds).toFixed(1).padStart(7),avg(R,r=>r.wilts).toFixed(1).padStart(5),pct(avg(R,r=>r.hp)).padStart(8),(avg(R,r=>r.dmg[h]||0)/Math.max(1,t)).toFixed(1).padStart(6),(avg(R,r=>r.heal[h]||0)/Math.max(1,t)).toFixed(1).padStart(7),'  '+x.cls)}
  for(const x of B.filter(x=>x.err))console.log(x.hero.padEnd(14),'could not bench: '+x.err)}
+for(const x of extras)console.log('NOT SIMULATED',x.id,x.skip||x.err);
 console.log('\nSTORY FIGHTS AS PLAYED: '+story.join('  '));
 console.log('\nERRORS',[...new Set(errs)].slice(0,8).join(' | ')||'none');await b.close()})();

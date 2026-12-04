@@ -5342,8 +5342,8 @@ function seatPlace(k){const S=SOLO[k],A=seatArea(k);if(!A)return'';if(A.id==='wo
    wet and backstabs, through the game's own calcDmg), kills, healing who is hurt, getting people up, statuses,
    SHOW THEM THE LIGHT on the worn down, and what it costs in light and items. It walks into range, replants when that
    turns a hit into a bloom, acts, and goes again while it has an action or bonus left. */
-if(OPT.auto==null)OPT.auto=0;
-{const i=OPTROWS.findIndex(r=>r.k==='autoEnd');OPTROWS.splice(i+1,0,{k:'auto',n:'AUTO TEAMMATES',v:['OFF','MY TEAMMATES','EVERYONE (WATCH)'],d:'The game plays your fights for you. B takes a turn back.'})}
+if(OPT.auto==null)OPT.auto=0;if(OPT.smart==null)OPT.smart=0;
+{const i=OPTROWS.findIndex(r=>r.k==='autoEnd');OPTROWS.splice(i+1,0,{k:'auto',n:'AUTO TEAMMATES',v:['OFF','MY TEAMMATES','EVERYONE (WATCH)'],d:'The game plays your fights for you. B takes a turn back.'});OPTROWS.splice(OPTROWS.findIndex(r=>r.k==='diff')+1,0,{k:'smart',n:'SMART SLOP',v:['OFF','ON'],d:'The slop plays its fights properly. Harder. Bosses are unchanged.'})}
 const AUTO={brain:null,log:null};
 {
  const led=()=>{const L=[];if(SEATS.length>1&&typeof coopN==='function'&&coopN()>1){for(let s=0;s<coopN();s++){const b=seatBody(s);if(b)L.push(b)}}else if(PA[LEAD])L.push(PA[LEAD]);return L};
@@ -5421,7 +5421,25 @@ const AUTO={brain:null,log:null};
   if(!getTargets(u,P.m,aim).length){if(++u.fails>2)endTurn(u);return}
   u.did=1;C.sel=Math.max(0,acts(u).indexOf(P.m));exec(u,P.m,aim)};
  const hu=heroUpdate;heroUpdate=function(u,dt){if(isAuto(u)&&!WHEEL)return autoTurn(u,dt);return hu(u,dt)};
- const bt=beginTurn;beginTurn=function(u){if(u){u.aplan=null;u.athink=null;u.adv=0;u.did=0;u.manual=0;u.autoOnce=0;u.fails=0}return bt(u)};
+ /* SMART SLOP: the same brain plays the slop (bosses keep their own scripts, taunted things still go for the taunter) */
+ const smartFoe=u=>OPT.smart&&u&&!u.hero&&u.foe&&!u.foe.boss&&u.foe.ai!=='none'&&!(u.st.taunt&&u.taunter&&alive(u.taunter));
+ const foeTurn=(u,dt)=>{const C=CB;if((u.think-=dt)>0)return;
+  if(!u.splan){const p=think(u);
+   if(p)u.splan=Object.assign(p,{t:0});
+   else{const f=C.units.filter(t=>alive(t)&&t.team!==sideOf(u)).sort((a,b)=>dist(a,u)-dist(b,u))[0],rg=Math.max(16,...u.moves.map(id=>M[id]).filter(m=>m&&m.dmg).map(m=>m.rng||(m.len||0)*.6||16));
+    if(!u.adv&&f&&u.mvLeft>4&&dist(u,f)>f.r+u.r+rg){const d=dist(u,f),k=Math.min(u.mvLeft,d-f.r-u.r-rg+2)/d;u.splan={adv:1,t:0,dest:{x:u.x+(f.x-u.x)*k,z:u.z+(f.z-u.z)*k}}}
+    else{u.adv=0;if(!C.q.length){seq(.4);seq(0,()=>endTurn(u))}C.phase='wait';return}}}
+  const P=u.splan;P.t+=dt;
+  if(P.t<3.2&&walk(u,P.dest.x,P.dest.z,dt))return;
+  if(Math.hypot(P.dest.x-u.x,P.dest.z-u.z)>=1.5&&P.t<3.2&&u.mvLeft>=.5)return;
+  u.splan=null;u.think=.25;
+  if(P.adv){u.adv=1;return}
+  let aim=P.aim;if(!aim)aim={x:u.x,z:u.z,dir:u.face,unit:null};else if(aim.unit&&aim.unit!==u)aim=Object.assign({},aim,{x:aim.unit.x,z:aim.unit.z,dir:angTo(u,aim.unit)});
+  else if(P.m.sh==='line'||P.m.sh==='cone')aim=Object.assign({},aim,{dir:Math.atan2(aim.x-u.x,aim.z-u.z)});
+  if(usable(u,P.m)||!getTargets(u,P.m,aim).length){if(++u.fails>2){C.phase='wait';seq(.2);seq(0,()=>endTurn(u))}return}
+  exec(u,P.m,aim)};
+ const au=aiUpdate;aiUpdate=function(u,dt){if(smartFoe(u))return foeTurn(u,dt);return au(u,dt)};
+ const bt=beginTurn;beginTurn=function(u){if(u){u.aplan=null;u.splan=null;u.athink=null;u.adv=0;u.did=0;u.manual=0;u.autoOnce=0;u.fails=0}return bt(u)};
  const mw=moveWheel;moveWheel=function(u){const L=mw(u);L.push({n:'AUTO THIS TURN',ic:null,col:'#6a7a8a',dis:'',d:'The game plays the rest of this turn for you.',sub:'AUTO',go:()=>{u.autoOnce=1;u.manual=0;SFX.ok()}});return L};
  /* say plainly that it is the game playing */
  let AH=false;const hi=hints;hints=function(L,y,x){if(AH)L=[['b','AUTO  ·  TAKE OVER']];return hi.call(this,L,y,x)};
