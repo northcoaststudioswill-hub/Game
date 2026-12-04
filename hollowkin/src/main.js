@@ -9,12 +9,13 @@ import { CreatureView } from './render/creatureView.js';
 import { FloraView, buildCrystals, buildSleeper, buildPools, Spores, Bursts } from './render/env.js';
 import { ItemsView, StructuresView, DesignationsView, NetworkView, ThreatsView, GhostsView } from './render/entities.js';
 import { Input } from './player/input.js';
-import { ThirdPersonCamera, ManageCamera } from './player/camera.js';
+import { ThirdPersonCamera, ManageCamera, CAM, fovFor } from './player/camera.js';
 import { PlayerController } from './player/controller.js';
 import { Audio } from './audio/audio.js';
 import { HUD } from './ui/hud.js';
 import { ManageView } from './ui/manage.js';
 import { Menu, Saves, loadSettings, controlsTable } from './ui/menu.js';
+import { applyBrand } from './ui/brand.js';
 import { biomeAt } from './terrain/worldgen.js';
 import { STRUCT_DEFS } from './sim/structures.js';
 import { MAT_INFO, RES } from './config.js';
@@ -66,6 +67,8 @@ class Game {
     if (this.renderer.quality !== s.quality) this.renderer.setQuality(s.quality);
     this.audio.setVolume(s.volume); this.audio.setMusic(s.music);
     this.input.sensitivity = s.sensitivity; this.input.invertY = s.invertY;
+    CAM.fov = s.fov; if (this.tpCam && Math.abs(this.tpCam.distTarget - CAM.dist) < 0.01) this.tpCam.distTarget = s.camDist;
+    CAM.dist = s.camDist;
     $('perf').classList.toggle('hidden', !s.perf);
   }
 
@@ -487,7 +490,8 @@ class Game {
     this.bdPos.lerp(p, 1 - Math.exp(-2 * dt));
     cam.position.copy(this.bdPos);
     cam.lookAt(hm.x + Math.cos(a + 2.2) * 3, hm.y + 1.2, hm.z + Math.sin(a + 2.2) * 3);
-    if (cam.fov !== 58) { cam.fov = 58; cam.updateProjectionMatrix(); }
+    const bf = Math.min(80, fovFor(CAM.fov) - 4);
+    if (Math.abs(cam.fov - bf) > 0.01) { cam.fov = bf; cam.updateProjectionMatrix(); }
   }
   updateViews(dt) {
     const sim = this.sim, r = this.renderer, cam = r.camera;
@@ -550,4 +554,5 @@ sim: t=${sim.time.toFixed(0)}s ×${sim.paused ? 0 : sim.speed} · ${sim.livingCo
 }
 
 window.addEventListener('error', (e) => { const el = $('load-text'); if (el && $('loading').classList.contains('show')) el.textContent = 'Error: ' + e.message; });
+applyBrand();
 window.game = new Game();

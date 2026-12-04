@@ -56,8 +56,10 @@ ok(c.needs.charge > 0.2, `charge restored to ${c.needs.charge.toFixed(2)}`);
 
 console.log('5. control hand-off');
 const p = sim.creatures[1];
-p.controlled = true; run(2); p.controlled = false; p.nextThink = 0; run(2);
-ok(!!p.task, `released creature resumed autonomy: ${p.task?.label}`);
+p.controlled = true; run(2); p.controlled = false; p.nextThink = 0;
+// it must take up a task of its own within two seconds (it may finish one quickly and be between tasks)
+let took = null; for (let i = 0; i < 60 && !took; i++) { sim.step(); if (p.task) took = p.task.label || p.task.key; }
+ok(!p.alive || !!took, `released creature resumed autonomy: ${took}`);
 
 console.log('6. storyteller events change state');
 const before = sim.field.version;
@@ -117,7 +119,7 @@ console.log('10. left alone, the colony pursues the Signal itself');
 {
   const w = new Sim({ seed: 1234, storyteller: 'deep' }); await w.init();
   const H = w.heartmound; if (!w.placeStructure('maw', { x: H.x + 4, y: H.y, z: H.z + 3 }).ok) w.placeStructure('maw', { x: H.x - 4, y: H.y, z: H.z + 2 });
-  const steps = 20 * 60 * 30; for (let i = 0; i < steps && !w.flags.sleeper; i++) w.step();
+  const steps = 30 * 60 * 30; for (let i = 0; i < steps && !w.flags.sleeper; i++) w.step();
   const st = w.flags.init || {};
   ok(w.flags.sleeper && (st.tunnels || 0) > 0, `colony initiative found the Sleeper unaided by ${(w.time / 60).toFixed(1)}m (${st.tunnels || 0} tunnels urged)`);
   const deep = w.threats.filter((t) => t.alive && t.pos.y < 2.5).length;

@@ -15,7 +15,7 @@ export function defaultQuality() {
   return mobile ? 'low' : 'medium';
 }
 export function loadSettings() {
-  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true };
+  const d = { quality: defaultQuality(), volume: 0.8, music: 0.5, sensitivity: 1, invertY: false, perf: false, autosave: true, tips: true, fov: 100, camDist: 4.4 };
   try { return { ...d, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch (e) { return d; }
 }
 export function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
@@ -48,8 +48,12 @@ export class Menu {
   showMain(on) {
     $('menu').classList.toggle('show', on);
     const latest = Saves.latest();
-    $('btn-continue').classList.toggle('hidden', !(this.g.sim && this.g.inGame) && !latest);
-    $('btn-continue').textContent = this.g.inGame ? 'Resume' : 'Continue';
+    const live = this.g.sim && this.g.inGame;
+    const btn = $('btn-continue');
+    btn.classList.toggle('hidden', !live && !latest);
+    btn.querySelector('.c-k').textContent = live ? 'Resume' : 'Continue';
+    if (live) { $('c-name').textContent = this.g.sim.colonyName; $('c-meta').textContent = `${fmtTime(this.g.sim.time)} awake · ${this.g.sim.livingCount()} kin`; }
+    else if (latest) { const m = latest.m; $('c-name').textContent = m.name; $('c-meta').textContent = `${fmtTime(m.t)} awake · ${m.pop} kin · ${STORYTELLERS[m.story]?.name || ''} · ${ago(m.at)}`; }
   }
   act(a) {
     if (a === 'continue') {
@@ -72,16 +76,20 @@ export class Menu {
     const seed = Math.floor(Math.random() * 99999);
     const s = this.g.settings;
     let story = 'deep';
-    const body = this.modal('New Civilization', `
-      <p>Six kin wake in a warm hollow of stone, beside the Heartmound that fed them while they slept. Something beyond the rock is calling — a slow, nine-beat pulse that every one of them can feel.</p>
-      <div class="field"><label>Name of the chorus</label><input type="text" id="nc-name" value="The First Chorus" maxlength="32"></div>
-      <div class="field"><label>World seed</label><input type="number" id="nc-seed" value="${seed}"> <button id="nc-reroll">↻</button></div>
-      <div class="field"><label>Graphics</label><select id="nc-q"><option value="low">Low (phones)</option><option value="medium">Medium</option><option value="high">High (shadows)</option></select></div>
-      <h3>Storyteller</h3><div class="cards">${Object.entries(STORYTELLERS).map(([k, v]) => `<div class="card${k === story ? ' sel' : ''}" data-st="${k}"><b>${v.name}</b><span>${v.desc}</span></div>`).join('')}</div>
-      <div class="row-btns"><button id="nc-go" style="font-size:16px;padding:12px 26px">Awaken</button></div>`);
+    const body = this.modal('New civilization', `
+      <p class="lede">Six kin wake in a warm hollow of stone, beside the Heartmound that fed them while they slept. Something beyond the rock is calling: a slow, nine-beat pulse that every one of them can feel.</p>
+      <h3>Your chorus</h3>
+      <div class="newciv-fields">
+        <div><label for="nc-name">Name</label><input type="text" id="nc-name" value="The First Chorus" maxlength="32"></div>
+        <div><label for="nc-seed">World seed</label><div class="seedrow"><input type="number" id="nc-seed" value="${seed}"><button id="nc-reroll" class="ghost" title="New seed" aria-label="New seed">↻</button></div></div>
+        <div><label for="nc-q">Graphics</label><select id="nc-q"><option value="low">Low · phones</option><option value="medium">Medium</option><option value="high">High · shadows</option></select></div>
+      </div>
+      <h3>Storyteller</h3>
+      <div class="cards">${Object.entries(STORYTELLERS).map(([k, v]) => `<div class="card${k === story ? ' sel' : ''}" data-st="${k}" tabindex="0"><b>${v.name}</b><span>${v.desc}</span></div>`).join('')}</div>
+      <div class="newciv go"><button id="nc-go" class="primary">Awaken</button><span>The world is generated from the seed. The same seed gives the same caves.</span></div>`);
     body.querySelector('#nc-q').value = s.quality;
     body.querySelector('#nc-reroll').onclick = () => { body.querySelector('#nc-seed').value = Math.floor(Math.random() * 99999); };
-    body.querySelectorAll('.card').forEach((c) => { c.onclick = () => { story = c.dataset.st; body.querySelectorAll('.card').forEach((x) => x.classList.toggle('sel', x === c)); }; });
+    body.querySelectorAll('.card').forEach((c) => { c.onclick = c.onkeydown = (e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; story = c.dataset.st; body.querySelectorAll('.card').forEach((x) => x.classList.toggle('sel', x === c)); }; });
     body.querySelector('#nc-go').onclick = () => {
       s.quality = body.querySelector('#nc-q').value; saveSettings(s); this.g.applySettings();
       const opts = { seed: (+body.querySelector('#nc-seed').value | 0) || 1, storyteller: story, colonyName: body.querySelector('#nc-name').value.trim() || 'The First Chorus' };
@@ -91,11 +99,11 @@ export class Menu {
   loadScreen() {
     const rows = SLOTS.map((slot) => {
       const m = Saves.meta(slot);
-      return `<div class="slot"><div><b>${slot === 'auto' ? 'Autosave' : 'Slot ' + slot}</b><div class="meta">${m ? `${m.name} · ${fmtTime(m.t)} survived · ${m.pop} kin · ${STORYTELLERS[m.story]?.name || ''} · ${new Date(m.at).toLocaleString()}` : 'Empty'}</div></div>
-        <div>${this.g.inGame && slot !== 'auto' ? `<button data-save="${slot}">Save</button> ` : ''}${m ? `<button data-load="${slot}">Load</button> <button data-del="${slot}" title="Delete">✕</button>` : ''}</div></div>`;
+      return `<div class="slot${m ? '' : ' empty'}"><div><b>${m ? m.name : slot === 'auto' ? 'Autosave' : 'Empty slot'}</b><div class="meta">${slot === 'auto' ? 'Autosave' : 'Slot ' + slot}${m ? ` · ${fmtTime(m.t)} awake · ${m.pop} kin · ${STORYTELLERS[m.story]?.name || ''} · ${ago(m.at)}` : ''}</div></div>
+        <div>${this.g.inGame && slot !== 'auto' ? `<button data-save="${slot}"${m ? '' : ' class="primary"'}>${m ? 'Overwrite' : 'Save here'}</button>` : ''}${m ? `<button data-load="${slot}">Load</button><button data-del="${slot}" class="ghost danger" title="Delete" aria-label="Delete">✕</button>` : ''}</div></div>`;
     }).join('');
-    const body = this.modal(this.g.inGame ? 'Save / Load' : 'Load', `${rows}
-      <div class="row-btns">${this.g.inGame ? (window.self === window.top ? '<button id="sv-export">Export to file</button>' : '') + '<button id="sv-copy">Copy save</button>' : ''}<button id="sv-import">Import from file</button><button id="sv-paste">Paste save</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
+    const body = this.modal(this.g.inGame ? 'Save and load' : 'Saved choruses', `${rows}
+      <h3>Move a save between devices</h3><div class="row-btns" style="margin-top:4px">${this.g.inGame ? (window.self === window.top ? '<button id="sv-export">Export to file</button>' : '') + '<button id="sv-copy">Copy save</button>' : ''}<button id="sv-import">Import from file</button><button id="sv-paste">Paste save</button><input type="file" id="sv-file" accept=".json,application/json" class="hidden"></div>
       <div id="sv-pastebox" class="hidden"><textarea id="sv-text" rows="4" style="width:100%;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid rgba(255,179,107,.3);border-radius:8px;font-size:12px" placeholder="Paste a copied save here"></textarea><div class="row-btns"><button id="sv-pasteload">Load pasted save</button></div></div>
       <div id="sv-msg" style="color:var(--amber);font-size:12px"></div>
       <p style="color:var(--dim);font-size:12px">Saves record the terrain you changed, every kin with their memories and bonds, structures, designations, the chronicle and the storyteller's state. They live in this browser; export a file to keep one safe.</p>`);
@@ -120,40 +128,68 @@ export class Menu {
       try { const data = JSON.parse(await f.text()); this.closeModal(); this.g.loadData(data); } catch (e) { msg('That file is not a Hollowkin save.'); }
     };
   }
-  settings() {
+  settings(tab = this.settingsTab || 'display') {
     const s = this.g.settings;
-    const body = this.modal('Settings', `
-      <h3>Graphics</h3>
-      <div class="field"><label>Quality</label><select id="st-q"><option value="low">Low — phones, reduced lights &amp; detail</option><option value="medium">Medium — bloom, more lights</option><option value="high">High — soft shadows, full detail</option></select></div>
-      <div class="field"><label>Performance overlay</label><input type="checkbox" id="st-perf"> <span style="color:var(--dim);font-size:12px">(F3)</span></div>
-      <h3>Audio</h3>
-      <div class="field"><label>Master volume</label><input type="range" id="st-vol" min="0" max="1" step="0.05"></div>
-      <div class="field"><label>Music</label><input type="range" id="st-mus" min="0" max="1" step="0.05"></div>
-      <h3>Controls</h3>
-      <div class="field"><label>Look sensitivity</label><input type="range" id="st-sens" min="0.3" max="2.5" step="0.05"></div>
-      <div class="field"><label>Invert look Y</label><input type="checkbox" id="st-inv"></div>
-      <div class="field"><label>Autosave (every 3 min)</label><input type="checkbox" id="st-auto"></div>
-      <div class="field"><label>Guidance tips</label><input type="checkbox" id="st-tips"> <button id="st-tipreset">Show all tips again</button></div>
-      <h3>Controls reference</h3>${controlsTable()}`);
-    const q = body.querySelector('#st-q'); q.value = s.quality;
-    const bind = (id, key, conv = (v) => v, prop = 'value') => { const el = body.querySelector(id); el[prop] = s[key]; el.oninput = el.onchange = () => { s[key] = conv(el[prop]); saveSettings(s); this.g.applySettings(); }; };
+    const TABS = { display: 'Display', camera: 'Camera', audio: 'Sound', controls: 'Controls', keys: 'Reference' };
+    const pane = {
+      display: `
+        <div class="field"><label for="st-q">Quality</label><select id="st-q"><option value="low">Low · phones, fewer lights</option><option value="medium">Medium · bloom, more lights</option><option value="high">High · soft shadows</option></select></div>
+        <div class="field"><label for="st-perf">Performance overlay</label><input type="checkbox" id="st-perf"><span class="hint">F3</span></div>`,
+      camera: `
+        <div class="field"><label for="st-fov">Field of view</label><input type="range" id="st-fov" min="75" max="120" step="1"><span class="val" id="st-fov-v"></span><span class="hint">horizontal, on a 16:9 screen</span></div>
+        <div class="field"><label for="st-dist">Camera distance</label><input type="range" id="st-dist" min="2.4" max="8" step="0.1"><span class="val" id="st-dist-v"></span><span class="hint">zoom changes it in play</span></div>
+        <div class="field"><label for="st-sens">Look sensitivity</label><input type="range" id="st-sens" min="0.3" max="2.5" step="0.05"><span class="val" id="st-sens-v"></span></div>
+        <div class="field"><label for="st-inv">Invert look Y</label><input type="checkbox" id="st-inv"></div>`,
+      audio: `
+        <div class="field"><label for="st-vol">Master volume</label><input type="range" id="st-vol" min="0" max="1" step="0.05"><span class="val" id="st-vol-v"></span></div>
+        <div class="field"><label for="st-mus">Music</label><input type="range" id="st-mus" min="0" max="1" step="0.05"><span class="val" id="st-mus-v"></span></div>`,
+      controls: `
+        <div class="field"><label for="st-auto">Autosave</label><input type="checkbox" id="st-auto"><span class="hint">every 3 minutes</span></div>
+        <div class="field"><label for="st-tips">Guidance tips</label><input type="checkbox" id="st-tips"><button id="st-tipreset" class="ghost">Show all tips again</button></div>`,
+      keys: controlsTable(),
+    };
+    this.settingsTab = tab;
+    const body = this.modal('Settings', `<div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'sel' : ''}">${v}</button>`).join('')}</div>${pane[tab]}`);
+    body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { const keep = this.onClose; this.settings(b.dataset.tab); this.onClose = keep; }; });
+    const fmt = { fov: (v) => `${Math.round(v)}°`, camDist: (v) => (+v).toFixed(1), sensitivity: (v) => `${(+v).toFixed(2)}×`, volume: (v) => `${Math.round(v * 100)}%`, music: (v) => `${Math.round(v * 100)}%` };
+    const bind = (id, key, conv = (v) => v, prop = 'value') => {
+      const el = body.querySelector(id); if (!el) return;
+      const out = body.querySelector(id + '-v');
+      const show = () => { if (out && fmt[key]) out.textContent = fmt[key](s[key]); };
+      el[prop] = s[key]; show();
+      el.oninput = el.onchange = () => { s[key] = conv(el[prop]); saveSettings(s); this.g.applySettings(); show(); };
+    };
     bind('#st-q', 'quality'); bind('#st-vol', 'volume', Number); bind('#st-mus', 'music', Number); bind('#st-sens', 'sensitivity', Number);
+    bind('#st-fov', 'fov', Number); bind('#st-dist', 'camDist', Number);
     bind('#st-perf', 'perf', Boolean, 'checked'); bind('#st-inv', 'invertY', Boolean, 'checked'); bind('#st-auto', 'autosave', Boolean, 'checked'); bind('#st-tips', 'tips', Boolean, 'checked');
-    body.querySelector('#st-tipreset').onclick = () => { this.g.hud.resetTips(); this.g.hud.toast('Tips will appear again.', 'event', 2500); };
+    const tr = body.querySelector('#st-tipreset'); if (tr) tr.onclick = () => { this.g.hud.resetTips(); this.g.hud.toast('Tips will appear again.', 'event', 2500); };
   }
-  about() {
-    this.modal('About the Kin', `
-      <p>The Hollowkin are hexapod lithovores: chitin-plated, cool-blooded and slow to tire. They eat stone and the things that grow on it, see by heat and by the faint light of lumen, and think — partly — together. Every kin is born linked to the <i>chorus</i>, a resonance carried through rock and through lumen-cored spires. Inside it they share what they learn and steady one another. Cut off from it, they become individuals: they remember differently, believe differently, and sometimes refuse.</p>
-      <h3>Body</h3><p>Six legs on three-jointed limbs (coxa, femur, tibia). Front pair doubles as rasps for excavating and kneading. A translucent lumen-sac on the back carries goods and glows with charge. Sensory stalks taste the air; a membrane veil flares when they speak.</p>
-      <h3>Lineages</h3>${Object.values(MORPHS).map((m) => `<p><b>${m.name}.</b> ${m.desc}</p>`).join('')}
-      <h3>Needs</h3>${Object.values(NEEDS).map((n) => `<p><b>${n.name}.</b> ${n.desc}</p>`).join('')}
-      <h3>Living structures</h3>${Object.values(STRUCT_DEFS).map((d) => `<p><b>${d.name}.</b> ${d.desc}</p>`).join('')}
-      <h3>Materials</h3>${Object.values(RES).map((r) => `<p><b>${r.name}.</b> ${r.desc}</p>`).join('')}
-      <h3>Temperaments</h3><p>${Object.values(TRAITS).map((t) => `<span class="tag" title="${t.desc}">${t.name}</span>`).join(' ')}</p>`);
+  about(tab = 'kin') {
+    const TABS = { kin: 'The kin', lineages: 'Lineages', needs: 'Needs', growing: 'Structures', materials: 'Materials', temper: 'Temperaments' };
+    const pane = {
+      kin: `<p class="lede">The Hollowkin are hexapod lithovores: chitin-plated, cool-blooded and slow to tire. They eat stone and the things that grow on it, see by heat and by the faint light of lumen, and think, partly, together.</p>
+        <p>Every kin is born linked to the <i>chorus</i>, a resonance carried through rock and through lumen-cored spires. Inside it they share what they learn and steady one another. Cut off from it, they become individuals: they remember differently, believe differently, and sometimes refuse.</p>
+        <h3>Body</h3><p>Six legs on three-jointed limbs (coxa, femur, tibia). The front pair double as rasps for excavating and kneading. A translucent lumen-sac on the back carries goods and glows with charge. Sensory stalks taste the air; a membrane veil flares when they speak.</p>`,
+      lineages: `<div class="guide-grid">${Object.values(MORPHS).map((m) => `<p><b>${m.name}.</b> ${m.desc}</p>`).join('')}</div>`,
+      needs: `<div class="guide-grid">${Object.values(NEEDS).map((n) => `<p><b>${n.name}.</b> ${n.desc}</p>`).join('')}</div>`,
+      growing: `<div class="guide-grid">${Object.values(STRUCT_DEFS).map((d) => `<p><b>${d.name}.</b> ${d.desc}</p>`).join('')}</div>`,
+      materials: `<div class="guide-grid">${Object.values(RES).map((r) => `<p><b style="color:#${r.color.toString(16).padStart(6, '0')}">${r.name}.</b> ${r.desc}</p>`).join('')}</div>`,
+      temper: `<p>${Object.values(TRAITS).map((t) => `<span class="tag" title="${t.desc}">${t.name}</span>`).join(' ')}</p><p class="hint" style="color:var(--faint)">Hover or hold a temperament to read it.</p>`,
+    };
+    const body = this.modal('Field guide', `<div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'sel' : ''}">${v}</button>`).join('')}</div>${pane[tab]}`);
+    body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { const keep = this.onClose; this.about(b.dataset.tab); this.onClose = keep; }; });
   }
   pauseMenu() {
-    const body = this.modal('Paused', `<div class="menu-buttons" style="width:100%">
-      <button data-p="resume">Resume</button><button data-p="save">Save / Load</button><button data-p="settings">Settings</button><button data-p="about">About the Kin</button><button data-p="quit">Return to title</button></div>`);
+    const sim = this.g.sim;
+    const body = this.modal('Paused', `
+      <div class="pause-status"><span><b>${sim.colonyName}</b></span><span>${fmtTime(sim.time)} awake</span><span>${sim.livingCount()} kin</span><span>Chorus ${sim.collective.members}/${sim.collective.total}</span><span>${STORYTELLERS[sim.storyteller.key]?.name || ''}</span></div>
+      <nav class="menu-list" style="width:100%">
+        <button data-p="resume"><b>Resume</b><small>Back to ${this.g.player?.c?.name || 'your kin'}</small></button>
+        <button data-p="save"><b>Save and load</b><small>Four slots, or move a save between devices</small></button>
+        <button data-p="settings"><b>Settings</b><small>Display, camera, sound, controls</small></button>
+        <button data-p="about"><b>Field guide</b><small>Who the kin are and how they live</small></button>
+        <button data-p="quit"><b>Return to title</b><small>${this.g.settings.autosave ? 'The colony is autosaved first' : 'Autosave is off: save first'}</small></button>
+      </nav>`);
     this.onClose = () => this.g.resume();
     body.querySelectorAll('[data-p]').forEach((b) => {
       b.onclick = () => {
@@ -164,6 +200,8 @@ export class Menu {
     });
   }
 }
+
+const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(at).toLocaleDateString(); };
 
 export function controlsTable() {
   const rows = [

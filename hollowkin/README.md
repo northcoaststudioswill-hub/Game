@@ -12,7 +12,7 @@ and phones (iPhone: open it in Safari, or add it to the Home Screen).
 ```
 cd hollowkin
 npm install          # three, esbuild
-npm run build        # → index.html (single file, ~830 KB, minified)
+npm run build        # → index.html (single file, ~850 KB, minified)
 npm run dev          # rebuild on change
 npm test             # headless simulation acceptance tests (no browser)
 ```
@@ -33,6 +33,10 @@ Source lives in `src/`. `index.html` is generated, so don't edit it by hand.
 | Colony view | Tab / M | View | ◎ |
 | Chronicle · pause · speed | J · P · . | | |
 | Perf overlay | F3 | | Settings |
+
+Field of view and camera distance are in Settings → Camera. The field of view is the horizontal
+angle on a 16:9 screen (default 100°), so the vertical view is the same on any screen shape and a
+wide phone sees more to the sides.
 
 In the colony view, left-click uses the selected tool. Orbit with right-drag or middle-drag, zoom
 with the wheel (pinch on touch), pan with WASD (two-finger drag on touch), and resize marks with `[` `]`. On a controller the screen centre is

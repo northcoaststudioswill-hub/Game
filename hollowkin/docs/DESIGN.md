@@ -113,15 +113,20 @@ The chorus is not a perfect hive mind (`src/sim/collective.js`).
   on by itself, one initiative at a time, through ordinary designations and structure sites that
   the player sees in the colony view and can cancel:
   - before the Sleeper's ground is reachable: the kin most drawn to the Signal urges a tunnel
-    toward it, or, where two walkable areas are within 6 m, a climbable ramp between them;
+    toward it (curiosity wins unless the chorus is clearly afraid of the Signal), or, where two
+    walkable areas are within 6 m, a climbable ramp between them. A failed ramp is followed by a
+    tunnel. A tunnel line that is nearly all open air crosses a drop, so the colony tries up to four
+    other footings and remembers the ledges that led nowhere. Right above or below the Signal, it
+    bores straight at it;
   - once the Sleeper is listening, the chorus's average belief decides: mostly *a call* → seed a
     Neural Spire beside the Sleeper; mostly *a warning* → seal the way to it; split → wait. Once
     committed, it changes course only on a clear reversal;
   - short of grit, it opens a quarry beside the Heartmound.
 
   It waits while the colony is hungry or under attack. An initiative that makes no progress for
-  90 s is dropped and re-planned from wherever the colony can now reach; after three dead ends in
-  a row the chorus rests for ten minutes. Cancelling one makes it hold back for ten minutes.
+  90 s is dropped and re-planned from wherever the colony can now reach (one with only a few
+  out-of-reach scraps left counts as done); after three dead ends in a row the chorus rests for ten
+  minutes. Cancelling one makes it hold back for ten minutes.
 - **Possession** (`src/player/controller.js`). The controlled kin's AI is replaced by
   `controlFn`. Its body, needs, memories and relationships stay as they are. On release its task is
   cleared and it re-plans immediately. When the inhabited kin dies, the player moves to the nearest
@@ -226,14 +231,28 @@ what each kin did.
 - **HUD.** Four need pods, identity and current activity, chorus status, the current objective,
   carried goods, the Signal's bearing (a violet mark that brightens with proximity and flashes on
   each pulse), contextual prompts, toasts, and one-time tutorial tips. Key names follow whichever
-  device was used last.
+  device was used last; phones start in touch mode, so the first tips name the touch controls.
+- **Camera.** Third-person with a shoulder offset, terrain collision and tunnel awareness (it
+  pulls in and widens a little in tight spaces). Field of view is set as the horizontal angle on a
+  16:9 screen (Hor+, default 100°, 75–120° in Settings) and converted to the vertical angle Three.js
+  uses, so every screen shape gets the same vertical view and wider screens see more to the sides.
+  The kin sits in the lower third with the way ahead filling the frame. Distance is adjustable
+  (2.4–8 m, and the wheel or pinch zooms within 1.6–9 m).
+- **Identity** (`src/ui/brand.js`). Drawn in code, with no image or font downloads. The emblem is a
+  carved hexagonal chamber holding a six-legged kin seen from above, nine beads that light in turn
+  (the Signal's nine-beat pulse) and a violet Signal point. The wordmark is an engraved serif whose
+  two O's are linked rings (amber for the body, teal for the chorus). The same emblem is the
+  favicon and Home Screen icon. The loading screen rotates short lines of lore.
 - **Audio.** Procedural Web Audio with no samples: a biome-tinted drone, drips and geological
   groans through a feedback-delay "cavern", material-specific dig sounds, footsteps, chirps keyed to
   each kin's voice gene, the nine-beat Signal, and sparse generative modal music.
-- **Menus.** Title screen over a live world (the latest save, or a fixed seed). New civilization
-  setup (name, seed, graphics, storyteller). Four save slots: autosave every 3 min, plus slots 1–3,
-  with export and import as a file. Settings for quality, volume, music, sensitivity, invert Y,
-  autosave, tips and the perf overlay. A species codex and a controls reference.
+- **Menus.** Title screen over a live world (the latest save, or a fixed seed), with a Continue
+  card naming the latest colony and how long ago it was saved, and a menu list with one-line
+  descriptions. New civilization: name, seed (with reroll), graphics, and storyteller cards
+  (keyboard-selectable). Saved choruses: four slots (autosave every 3 min, plus slots 1–3) showing
+  each colony's name, with export and import as a file or pasted text. Settings in tabs: display,
+  camera (field of view, distance), audio, controls, keys. A field guide in tabs: kin, lineages,
+  needs, growing, materials, temper. The pause menu shows the colony's status.
 
 ## 10. Performance
 
@@ -260,9 +279,10 @@ restores the terrain exactly (zero mismatched samples), plus population, constru
 chronicle; 10 minutes of stability; both Sleeper endings; and that a colony left alone, with one
 Maw, finds the Sleeper by its own initiative and that no gnawer sinks under the world.
 
-**Story pacing without a player** (headless, one Maw placed at the start, nothing else; six runs
-over two worlds and three AI random streams): the colony found the Sleeper at 8–13 minutes in all
-six. Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
+**Story pacing without a player** (headless, one Maw placed at the start, nothing else). Finding
+the Sleeper, over 20 AI random streams on world 1234: 19 of 20 found it, 16 within 15 minutes and
+the rest at 19–21 minutes. In the 20th, gnawer raids from minute 14 wiped out the colony first. The
+test allows 30 minutes. Earlier six-run sample over two worlds: Insight step 4 came at 19–29 minutes. The chorus answered the Sleeper at 24–41 minutes in four
 of the six. In the other two, gnawer raids thinned the colony first. Unattended colonies decline
 over the second hour (raids, a single Maw), which is where a player is expected to step in.
 

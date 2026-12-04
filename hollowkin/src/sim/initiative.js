@@ -39,8 +39,11 @@ export function updateInitiative(sim) {
       // from wherever the colony can reach now, which is usually further along
       if (st.rem == null || d.remaining < st.rem) { st.rem = d.remaining; st.progressAt = sim.time; }
       if (sim.time - st.progressAt < STALL) return;
-      st.desId = null; sim.cancelDesignation(d.id);
-      if (d.ramp) (st.badGaps || (st.badGaps = [])).push(d.ramp);
+      st.desId = null; sim.cancelDesignation(d.id); st.cancelled = false;
+      // a few out-of-reach scraps left over is a finished job, not a dead end
+      if (d.remaining <= Math.max(4, d.total * 0.2)) { st.stalls = 0; st.next = sim.time + 5; st.rem = null; return; }
+      if (d.ramp) { (st.badGaps || (st.badGaps = [])).push(d.ramp); st.tryTunnel = true; }
+      if (d.from) (st.badStarts || (st.badStarts = [])).push(d.from);
       st.stalls = (st.stalls || 0) + 1;
       // three dead ends in a row: the chorus rests before trying again
       st.next = sim.time + (st.stalls % 3 === 0 ? 600 : 5);
@@ -66,7 +69,9 @@ export function updateInitiative(sim) {
   const fed = living.reduce((a, c) => a + Math.min(c.needs.charge, c.needs.saturation), 0) / living.length;
   if (fed < 0.5 || sim.alert > sim.time) { st.next = sim.time + 30; return; }
   if (!standConnected(sim)) {
-    const gap = closestGap(sim, st.badGaps || []);
+    // after a ramp has failed, try digging along the Signal's bearing before another ramp
+    const gap = st.tryTunnel ? null : closestGap(sim, st.badGaps || []);
+    st.tryTunnel = false;
     if (gap) return bridge(sim, st, gap);
     return tunnelTowardSignal(sim, st);
   }
@@ -153,28 +158,54 @@ function leader(sim, key) {
 
 function tunnelTowardSignal(sim, st) {
   const c = leader(sim, 'call');
-  if (!c || c.belief.call < c.belief.warning) { st.next = sim.time + 60; return; }
+  // curiosity outweighs mild unease; only a chorus clearly afraid of the Signal stops looking for it
+  if (!c || c.belief.warning - c.belief.call > 0.25) { st.next = sim.time + 60; return; }
   const sig = sim.flags.sleeper ? sim.signalStand : sim.layout.signal;
-  // the reachable footing closest to where we're heading
-  let start = null, bd = 1e9;
-  sim.nav.search(sim.heartmound, (id, p) => { const dd = dist3(p, sig); if (dd < bd) { bd = dd; start = p; } return false; }, 20000);
-  if (!start) { st.next = sim.time + 60; return; }
+  // reachable footings closest to where we're heading; a ledge that already led nowhere is skipped
+  const bad = st.badStarts || [], cands = [];
+  sim.nav.search(sim.heartmound, (id, p) => { if (!bad.some((q) => dist3(q, p) < 3)) cands.push(p); return false; }, 20000);
+  cands.sort((p, q) => dist3(p, sig) - dist3(q, sig));
+  for (let i = 0, tried = []; i < cands.length && tried.length < 4; i++) {
+    const p = cands[i];
+    if (tried.some((q) => dist3(q, p) < 3)) continue;
+    tried.push(p);
+    const d = tunnelFrom(sim, p, sig);
+    if (!d) continue;
+    // a line that is nearly all open air crosses a drop: kin can't reach the rest from here
+    if (d.remaining < 12) { sim.cancelDesignation(d.id); bad.push(p); st.badStarts = bad; continue; }
+    d.from = { x: p.x, y: p.y, z: p.z };
+    d.initiative = true; st.desId = d.id; st.rem = null; st.tunnels++; st.next = sim.time + NEXT_DELAY;
+    const b = d.b || d.a;
+    sim.chronicle(st.tunnels === 1
+      ? `${c.name} could not stop listening. It urged the chorus to dig toward the Signal, and the chorus agreed.`
+      : `${c.name} urged the chorus deeper along the Signal's bearing.`, 'signal', [c.id], b);
+    remember(sim, c, 'I asked the others to dig toward the Signal with me. They said yes.', 'signal', 1.2);
+    sim.events.emit('initiative', { kind: 'tunnel', c, d });
+    return;
+  }
+  // every approach led nowhere: forget them and listen for a while
+  st.badStarts = []; st.next = sim.time + 120;
+}
+
+function tunnelFrom(sim, start, sig) {
   const h = dist2(start, sig);
-  if (h < 5) { st.next = sim.time + 60; return; } // nearly there: the discovery is a walk away
-  const len = Math.min(8, h - 3.5);
-  const dx = (sig.x - start.x) / h, dz = (sig.z - start.z) / h;
-  // follow the Signal down or up, but never steeper than a walkable ramp
-  const slope = Math.max(-0.45, Math.min(0.45, (sig.y - start.y) / h));
-  const a = { x: start.x + dx * 0.6, y: start.y + 0.75, z: start.z + dz * 0.6 };
-  const b = { x: start.x + dx * len, y: start.y + 0.75 + slope * len, z: start.z + dz * len };
-  const d = sim.designate('dig', a, b, 1.4, 2, true);
-  if (!d) { st.next = sim.time + 60; return; }
-  d.initiative = true; st.desId = d.id; st.rem = null; st.tunnels++; st.next = sim.time + NEXT_DELAY;
-  sim.chronicle(st.tunnels === 1
-    ? `${c.name} could not stop listening. It urged the chorus to dig toward the Signal, and the chorus agreed.`
-    : `${c.name} urged the chorus deeper along the Signal's bearing.`, 'signal', [c.id], b);
-  remember(sim, c, 'I asked the others to dig toward the Signal with me. They said yes.', 'signal', 1.2);
-  sim.events.emit('initiative', { kind: 'tunnel', c, d });
+  let a, b;
+  if (h < 5) {
+    // right above or below it, but the stone is in the way: bore straight at it until it shows
+    const l3 = dist3(start, sig);
+    if (l3 < 4.5) return null;
+    const k = (l3 - 3.2) / l3;
+    a = { x: start.x, y: start.y + 0.75, z: start.z };
+    b = { x: start.x + (sig.x - start.x) * k, y: start.y + 0.75 + (sig.y - start.y - 0.75) * k, z: start.z + (sig.z - start.z) * k };
+  } else {
+    const len = Math.min(8, h - 3.5);
+    const dx = (sig.x - start.x) / h, dz = (sig.z - start.z) / h;
+    // follow the Signal down or up, but never steeper than a walkable ramp
+    const slope = Math.max(-0.45, Math.min(0.45, (sig.y - start.y) / h));
+    a = { x: start.x + dx * 0.6, y: start.y + 0.75, z: start.z + dz * 0.6 };
+    b = { x: start.x + dx * len, y: start.y + 0.75 + slope * len, z: start.z + dz * len };
+  }
+  return sim.designate('dig', a, b, 1.4, 2, true);
 }
 
 function decide(sim, st) {

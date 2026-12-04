@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d0908">
+<meta name="apple-mobile-web-app-title" content="Hollowkin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" id="favicon" href="data:,">
 <title>HOLLOWKIN</title>
 <style>/*@css*/</style>
 </head>
@@ -16,31 +19,33 @@
 <!-- loading -->
 <div id="loading" class="screen show">
   <div class="load-inner">
-    <div class="sigil"><i></i><i></i><i></i></div>
-    <div class="load-title">HOLLOWKIN</div>
+    <div class="brand-slot" data-brand="emblem" data-size="92"></div>
+    <div class="brand-slot" data-brand="word"></div>
     <div class="load-bar"><div id="load-fill"></div></div>
     <div id="load-text">Gathering stone…</div>
   </div>
+  <div id="load-lore"></div>
 </div>
 
 <!-- main menu -->
 <div id="menu" class="screen">
   <div class="menu-col">
-    <div class="title">HOLLOWKIN</div>
-    <div class="subtitle">You are not building a colony for the creatures.<br>You are one of the creatures building a civilization.</div>
-    <div class="menu-buttons">
-      <button data-act="continue" id="btn-continue">Continue</button>
-      <button data-act="new">New Civilization</button>
-      <button data-act="load">Load</button>
-      <button data-act="settings">Settings</button>
-      <button data-act="about">About the Kin</button>
-    </div>
-    <div class="menu-foot">Keyboard · Controller · Touch</div>
+    <div class="brand"><div class="brand-slot" data-brand="emblem" data-size="74"></div><div class="brand-slot" data-brand="word"></div></div>
+    <div class="tagline brand-slot" data-brand="tagline"></div>
+    <button id="btn-continue" class="continue hidden" data-act="continue"><span class="c-k">Continue</span><span class="c-name" id="c-name"></span><span class="c-meta" id="c-meta"></span></button>
+    <nav class="menu-list">
+      <button data-act="new"><b>New civilization</b><small>Six kin wake beside the Heartmound</small></button>
+      <button data-act="load"><b>Saved choruses</b><small>Load, import or paste a save</small></button>
+      <button data-act="settings"><b>Settings</b><small>Display, camera, sound, controls</small></button>
+      <button data-act="about"><b>Field guide</b><small>Who the kin are and how they live</small></button>
+    </nav>
+    <div class="menu-foot"><span class="brand-slot" data-brand="version"></span><span>Keyboard · Controller · Touch</span></div>
   </div>
+  <blockquote class="menu-quote">You are not building a colony for the creatures.<br>You are one of the creatures building a civilization.</blockquote>
 </div>
 
 <!-- generic modal panel -->
-<div id="modal" class="screen"><div class="panel modal-panel"><div class="panel-head"><span id="modal-title"></span><button class="x" data-act="close">✕</button></div><div id="modal-body"></div></div></div>
+<div id="modal" class="screen"><div class="panel modal-panel"><div class="panel-head"><span class="brand-slot" data-brand="emblem" data-size="26" data-still="1"></span><span id="modal-title"></span><button class="x" data-act="close" aria-label="Close">✕</button></div><div id="modal-body"></div></div></div>
 
 <!-- third-person HUD -->
 <div id="hud" class="hidden">

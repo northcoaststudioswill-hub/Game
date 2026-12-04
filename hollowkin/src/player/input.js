@@ -16,7 +16,8 @@ export class Input {
     this.mouse = { dx: 0, dy: 0, x: 0, y: 0, buttons: 0, wheel: 0, clicked: [false, false, false], locked: false, nx: 0, ny: 0 };
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 }; this.zoom = 0;
     this.held = { dig: false, secrete: false, interact: false, sprint: false };
-    this.device = 'keyboard';
+    // phones and tablets start in touch mode, so the first tips name the touch controls
+    this.device = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.sensitivity = 1; this.invertY = false;
     this.touch = { active: false, stick: null, lookId: null, lastLook: null, buttons: {}, pinch: null };
     this.padPrev = []; this.panAcc = { x: 0, y: 0 }; this.pan = { x: 0, y: 0 };
