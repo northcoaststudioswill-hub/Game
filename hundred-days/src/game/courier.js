@@ -91,6 +91,7 @@ export class Courier {
 
   askLine(job) {
     const to = this.byId(job.to);
+    if (job.ret) return `Since you’re going back that way… would you take ${job.item} to ${to.name.split(' ')[0]}? Tell them it’s my answer.`;
     const hint = to.home ? `${to.home.name}, if they’re not about.` : 'They keep to the plaza.';
     return ASK[job.ask].replace('{item}', job.item).replace('{to}', to.name).replace('{hint}', hint);
   }
@@ -107,6 +108,19 @@ export class Courier {
     const from = this.byId(job.from), to = this.byId(job.to);
     from.trust = Math.max(from.trust, 1) + 1;
     if (inPerson) to.trust = Math.max(to.trust, 1) + 1;
+  }
+
+  /**
+   * A delivery in person sometimes prompts a reply: the recipient asks the courier to carry
+   * something back the same day (deterministic per job).
+   */
+  returnJob(job) {
+    const h = [...job.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    if (h % 2 || job.ret || this.offerFrom(this.byId(job.to))) return null;
+    const r = makeRng(h);
+    const j = { id: `${job.id}r`, from: job.to, to: job.from, item: r.pick(ITEMS.filter((i) => i !== job.item)), state: 'offered', day: this.game.day, ask: 3, ret: true };
+    this.jobs.push(j);
+    return j;
   }
 
   /** Door drop-offs for recipients who are at home. */

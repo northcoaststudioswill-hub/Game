@@ -619,6 +619,13 @@ export class District {
     mk('heartS', 2.4, 5.6, 4); mk('heartN', -2.6, -5.4, 4);
     mk('west', -10.8, -3.0, 3); mk('east', 11.0, -3.4, 3);
     mk('market', 0.0, 10.6, 4, 0.9);
+    // the winding: a ring around the Heartwell, everyone facing the core
+    this.ritualSlots = [];
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + 0.06, r = 5.9 + (i % 2) * 0.7;
+      const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
+      this.ritualSlots.push({ pos: p, yaw: Math.atan2(-p.x, -p.z), occupant: null });
+    }
   }
 
   addStation({ id, kind, group, x, z, yaw, seatY }) {
@@ -766,9 +773,10 @@ export class District {
     const strength = 0.25 + 0.75 * reserve;
     // the core breathes; spin slows as the reserve drains
     const beat = 0.85 + 0.15 * Math.sin(this.time * (1.2 + reserve)) + (reserve < 0.25 && Math.random() < 0.02 ? -0.5 : 0);
-    this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat;
-    h.light.intensity = (8 + 60 * night) * strength * beat;
-    h.rings[0].rotation.y += dt * 0.35 * strength;
+    this.flare = this.flare || 0;
+    this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat + this.flare * 2.5;
+    h.light.intensity = (8 + 60 * night) * strength * beat + this.flare * 40;
+    h.rings[0].rotation.y += dt * (0.35 * strength + this.flare * 1.5);
     h.rings[1].rotation.x += dt * 0.5 * strength;
     h.rings[2].rotation.z += dt * 0.7 * strength;
     h.needle.rotation.z = Math.PI * 0.75 - reserve * Math.PI * 1.5;

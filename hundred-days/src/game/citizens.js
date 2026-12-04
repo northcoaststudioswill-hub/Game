@@ -117,7 +117,7 @@ export class Citizen {
   /** Start of day or after loading: put the citizen where their schedule says, without walking there. */
   placeForHour(hour) {
     this._release();
-    const act = parseActivity(activityAt(this.schedule, hour, this.offset));
+    const act = parseActivity(this.wantAt(hour));
     this.actKey = act.key; this.act = act;
     if (act.kind === 'home' && this.home) return this._goInside(true);
     const target = this._chooseTarget(act);
@@ -128,12 +128,31 @@ export class Citizen {
       this.body.pos.copy(s.kind === 'seat' ? s.pos : s.pos); this.body.yaw = s.yaw;
       this._arriveStation(s, act, true);
     } else if (target.slot) {
+      this.claim = target.slot; target.slot.occupant = this; this.gather = target.gather;
       this.body.pos.copy(target.slot.pos); this.body.yaw = target.slot.yaw;
       this._arriveSlot(true);
     } else {
       this.body.pos.copy(target.point); this.body.yaw = this.rng.next() * TAU;
       this.state = 'idle'; this.timer = this.rng.range(1, 6); this.body.play('idle', { fade: 0, from: this.rng.next() * 4 });
     }
+  }
+
+  /** Scheduled activity, unless a district event (the winding) overrides it. */
+  wantAt(hour) { return this.game.events?.override(this, hour) || activityAt(this.schedule, hour, this.offset); }
+
+  /* ---------------- running down and being helped ---------------- */
+
+  runDown() {
+    this._release();
+    this.path = null;
+    this.state = 'rundown';
+    this.body.overlay(null);
+    this.body.play('collapse', { fade: 0.3 });
+  }
+  revive() {
+    if (this.state !== 'rundown') return;
+    this.state = 'getup';
+    this.body.play('getUp', { fade: 0.7 });
   }
 
   _release() {
@@ -163,6 +182,10 @@ export class Citizen {
       spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5);
       const g = spots[0], slot = g.slots.find((s) => !s.occupant);
       return { slot, gather: g };
+    }
+    if (act.kind === 'ritual') {
+      const free = W.ritualSlots.filter((s) => !s.occupant).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos));
+      return free.length ? { slot: free[0], gather: null } : null;
     }
     if (act.kind === 'patrol') return { point: W.randomPoint(this.rng) };
     return { point: W.randomPoint(this.rng) };
@@ -277,8 +300,8 @@ export class Citizen {
 
   update(dt, ctx) {
     // schedule
-    const want = activityAt(this.schedule, ctx.hour, this.offset);
-    if (want !== this.actKey && !this.chatWith) {
+    const want = this.wantAt(ctx.hour);
+    if (want !== this.actKey && !this.chatWith && this.state !== 'rundown' && this.state !== 'getup') {
       // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
       if (ctx.fast >= 10) this.placeForHour(ctx.hour);
       else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state)) this.begin(parseActivity(want));
@@ -324,7 +347,10 @@ export class Citizen {
         if (this.timer <= 0) { this.state = 'exit'; this.path = [this.home.door.outside.clone()]; this.then = () => this._goTo(this.act); B.play('walk', { fade: 0.3 }); this.speed = B.anim.strideLength('walk') / B.anim.clipDur(CLIPS.walk); }
         break;
       case 'exit': this._stepWalk(dt, ctx, true); break;
-      case 'social': this._stepSocial(dt, ctx); break;
+      case 'social': if (this.gather) this._stepSocial(dt, ctx); break;
+      case 'getup':
+        if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) { B.play('idle', { fade: 0.3 }); this.state = 'idle'; this.timer = 0; this.actKey = null; }
+        break;
       case 'chat': {
         const p = this.chatWith.pos;
         const yaw = Math.atan2(p.x - B.pos.x, p.z - B.pos.z);
@@ -333,12 +359,22 @@ export class Citizen {
         break;
       }
     }
+    // friends wave when they catch sight of the courier (once an hour at most)
+    if (this.trust >= 4 && !this.chatWith && (this.state === 'walk' || this.state === 'idle') && !B.anim.overlay) {
+      const dp = ctx.player.pos.distanceTo(B.pos);
+      if (dp < 7 && dp > 2 && (this._waved ?? -9) < ctx.absHour - 1) {
+        const to = ctx.player.pos.clone().sub(B.pos).normalize();
+        if (to.x * Math.sin(B.yaw) + to.z * Math.cos(B.yaw) > 0.3) { this._waved = ctx.absHour; B.overlay('wave', 0.3); this._waveT = 2.3; }
+      }
+    }
+    if (this._waveT > 0) { this._waveT -= dt; if (this._waveT <= 0) B.overlay(null, 0.4); }
     // looking: at the player when near or chatting, else at the conversation
     const L = B.anim.look;
     const pl = ctx.player;
     const dp = pl.pos.distanceTo(B.pos);
     if (this.chatWith) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(1, L.weight + dt * 3); }
     else if (dp < 2.6 && this.state !== 'seated' || dp < 1.8) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(0.85, L.weight + dt * 2); }
+    else if (this.act?.kind === 'ritual' && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).set(0, 3.55, 0); L.weight = Math.min(1, L.weight + dt * 2); }
     else if (this.gather && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
     else L.weight = Math.max(0, L.weight - dt * 1.5);
   }

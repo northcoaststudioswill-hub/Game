@@ -91,11 +91,46 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 ### Next priorities
 
 1. Measure on real hardware (the quality switch exists since B.2).
-2. ~~Deliveries~~ (B.2). Next: let relationships matter (citizens remembering what you did, requests that
-   chain, people who are struggling as the reserve falls).
-3. Interiors for the player's home and the tavern, and the Heartwell winding ritual as an event.
+2. ~~Deliveries~~ (B.2). ~~Relationships that matter~~ (B.3). Next: requests that change the district (the
+   Mender's supply runs, rationing at the stools), and the late days (fewer citizens out, lamps failing).
+3. Interiors for the player's home and the tavern. ~~The winding ritual~~ (B.3).
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
+
+## Pass B.3: relationships that matter
+
+![A citizen run down by the benches](img/plaza-rundown.jpg)
+![The winding on the tenth day](img/plaza-winding.jpg)
+
+- **Memory** (`c.memory`, saved). Citizens remember parcels they sent or received and help they were given,
+  for six days. The first greeting of the day refers to the most recent one ("You brought me a jar of
+  graphite yesterday. From Brann.").
+- **Return parcels.** About half of in-person deliveries lead the recipient to send something back the same day
+  (deterministic per job), with its own ask line.
+- **Running down** (`src/game/events.js`). Once the reserve falls below 75%, `floor((0.75 − R) × 8)` citizens a
+  day (at most four, elders and the outcast first) run down between 9:00 and 17:00 wherever they stand. They
+  play the `collapse` clip and stay down. Ilse can "lend a turn of her spring": it costs 15% of her energy,
+  is refused below 20%, plays the exchange clip with a hand IK target on their chest, and raises trust by 3.
+  They then get up with `getUp`. Anyone still down at 20:00 is carried home by the Watch. The number helped
+  is saved and appears in the ending.
+- **Friends wave.** Citizens with trust 4 or more who are walking or idle, and who see Ilse 2–7 m ahead,
+  wave at most once per game hour.
+- **Stories.** "Tell me about yourself" appears at trust 3, 5 and 7, with three fragments per archetype
+  plus Brann's and Casimir's own. Conversations always keep "Goodbye" as the last option.
+- **The winding.** Every tenth day from 11:45 to 12:30, an override replaces every citizen's schedule (except
+  a night watchman asleep at home). They take one of 26 slots in a double ring at r 5.9–6.6 facing the
+  core and look up at it. At noon the bell rings five times and the core flares (emissive, light and ring
+  spin), easing off over half an hour. The notice board announces the next one.
+- **Tested headlessly:**
+  - day 50: one rundown is planned, lending wind works, the citizen gets up and returns to their schedule,
+    and the next greeting is "I'm still ticking. Thanks to you.";
+  - day 10 at 11:48: all 18 citizens are in the ring;
+  - day 3: four deliveries produce two return parcels;
+  - Brann at trust 5 tells his first story;
+  - a trust-5 citizen waves;
+  - memory and stories survive save and load.
+
+---
 
 ## Pass B.2: the courier's work, sound, quality settings
 

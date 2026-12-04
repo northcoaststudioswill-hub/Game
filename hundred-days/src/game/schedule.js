@@ -49,6 +49,8 @@ export function describe(act) {
     case 'social': return 'talking with friends';
     case 'wander': return 'taking a walk';
     case 'patrol': return 'on patrol';
+    case 'ritual': return 'at the winding';
+    case 'rundown': return 'run down';
     default: return 'about';
   }
 }
@@ -82,6 +84,7 @@ const ACTIVITY = {
   social: ['We were just talking about you, actually. Kindly. Mostly.', 'Join us. Everyone has a theory about the Heartwell.'],
   wander: ['Just stretching the gears.', 'I walk the plaza every day. Same stones, different light.'],
   patrol: ['Round and round. The plaza is safe while the watch walks.', 'Report anything odd to the Watch House.'],
+  ritual: ['Every tenth day we stand here and watch it turn. It’s all we can give it.', 'Hush. They’re about to wind it.'],
 };
 
 const FAREWELL = ['Wind keep you.', 'Mind the hours, courier.', 'Until the next turn.', 'Go on, then. Places to be.'];
@@ -96,4 +99,82 @@ export function lineFor(topic, dna, ctx) {
   if (topic === 'doing') return pick(ACTIVITY[ctx.act.kind] || ACTIVITY.wander, seed);
   if (topic === 'bye') return pick(FAREWELL, seed);
   return '…';
+}
+
+/* ------------------------------------------------------------------ memory and stories */
+
+/** A greeting that remembers what the courier did for this citizen. Returns null if nothing stands out. */
+export function memoryLine(c, day, names) {
+  const m = (c.memory || []).filter((e) => day - e.day <= 6).sort((a, b) => b.day - a.day)[0];
+  if (!m) return null;
+  const ago = day - m.day, when = ago === 0 ? 'today' : ago === 1 ? 'yesterday' : 'the other day';
+  const who = m.who ? names(m.who) : 'them';
+  switch (m.kind) {
+    case 'wound': return ago === 0 ? 'I’m still ticking. Thanks to you.' : `You gave me a turn of your own spring ${when}. I haven’t forgotten. I won’t.`;
+    case 'got': return `You brought me ${m.item} ${when}. From ${who}. It meant more than you’d think.`;
+    case 'sent': return `Did ${who} get ${m.item}? ${ago === 0 ? 'Of course they did. Thank you.' : 'I knew you’d see to it.'}`;
+    default: return null;
+  }
+}
+
+const STORIES = {
+  worker: [
+    'I was built to hang bells. Forty years of bells. Now I fix whatever’s brought in, and nobody brings in bells.',
+    'My hands are newer than the rest of me. The old ones wore smooth. I kept them in a drawer. Is that strange?',
+    'If the Heartwell stops, I’ve decided I’ll be holding a spanner. Seems right.',
+  ],
+  merchant: [
+    'My mother kept this stall before me. Her prices were worse. Her polish was better.',
+    'I keep a ledger of who owes what. Lately I’ve been crossing things out instead of adding them.',
+    'Between us: I don’t sell the last coil of spring steel. I keep it. In case someone needs it more than I need the money.',
+  ],
+  scholar: [
+    'I’m writing down everyone’s first memory. Mine is the smell of hot brass. Most people say the same.',
+    'The archive says the Heartwell was wound by hand, once. A thousand turns. Nobody knows who did it.',
+    'If I finish the book before the wind runs out, I’ll leave it open on the lectern. Somebody should read the end.',
+  ],
+  soldier: [
+    'I joined the Watch because my brother did. He wound down at his post, thirty years back. I took his post.',
+    'There’s nothing to guard against, not really. But people sleep better when they hear boots.',
+    'When it comes, I’ll ring the bell. Someone should. I’ve practised the pull.',
+  ],
+  elder: [
+    'I’ve outlived two keys. You don’t forget the turn of a key you were wound with.',
+    'My husband used to dance with me under the lamps. He was terrible. I miss terrible dancing.',
+    'I’m not afraid of stopping. I’m afraid of stopping mid-sentence.',
+  ],
+  youth: [
+    'I’ve never seen the Heartwell full. Everyone says it used to sing. I’d like to have heard that.',
+    'I keep a list of things to do before the hundredth day. It’s mostly running. And touching the top ring.',
+    'Don’t tell anyone, but I’m scared. You can’t be scared out loud when you’re young. They expect you to be brave.',
+  ],
+  aristocrat: [
+    'My family paid for the third gimbal ring. There’s a plaque. Nobody reads plaques.',
+    'I have more wind than I need. Wound privately. It doesn’t feel the way I thought it would.',
+    'I’ve been giving my turns at the stools to the corner folk. Don’t make a thing of it.',
+  ],
+  outcast: [
+    'I had a house once. Lantern House. The key stopped fitting and nobody would say why.',
+    'They wind the plaza first. I used to be angry. Now I just get there early.',
+    'You’re the only one who asks. I don’t know what to do with that.',
+  ],
+  brann: [
+    'You want my story? I fixed the Heartwell’s third ring when I was younger than you. It still turns because of me.',
+    'I never married. Married the workshop. She’s louder than a wife and smells worse.',
+    'If you find a way to save it, courier, come and get me first. I want to hold the spanner.',
+  ],
+  casimir: [
+    'I sit on the council that decides who gets wound first. You’d be surprised how little I enjoy it.',
+    'I collect clocks. Isn’t that funny? Surrounded by clocks, running out of time.',
+    'If there’s a list, courier, I’ve put your name above mine. Don’t thank me. Just keep walking.',
+  ],
+};
+
+/** Fragments unlock at trust 3, 5 and 7. Returns { text, idx } for the next untold one, or null. */
+export function nextStory(c) {
+  const list = STORIES[c.dna.id] || STORIES[c.arch] || STORIES.worker;
+  const told = c.told || 0;
+  const unlocked = c.trust >= 7 ? 3 : c.trust >= 5 ? 2 : c.trust >= 3 ? 1 : 0;
+  if (told >= unlocked || told >= list.length) return null;
+  return { text: list[told], idx: told };
 }
