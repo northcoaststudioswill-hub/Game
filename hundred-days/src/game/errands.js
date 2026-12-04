@@ -1,0 +1,411 @@
+/**
+ * Small daily errands that aren't parcels. Each morning a few citizens want something:
+ *
+ *   message   "Would you tell Vesna that…"            talk to the recipient, hear their answer
+ *   fetch     "Could you pick up a tin of polish?"     ask a merchant at the stalls, bring it back
+ *   lost      "I've lost my spectacles near the benches" find the glint on the ground, return it
+ *   company   "Sit with me a while?"                    sit near them for half an hour while they rest
+ *   race      "Race you to the notice board!"           youths only; get there first
+ *
+ * and some afternoons two citizens quarrel in the open; the courier can take a side or calm both.
+ * Everything is deterministic per day. Errands that aren't finished lapse at midnight.
+ */
+import * as THREE from 'three';
+import { makeRng } from '../core/rng.js';
+
+const MESSAGES = [
+  // [what the sender asks, how the courier puts it to the recipient, the reply]
+  ['the hinge they lent me is mended and waiting for them', 'says your hinge is mended and waiting', 'Is it? Tell them thank you. I’ll come for it tomorrow.'],
+  ['I’m sorry about the other night', 'says they’re sorry about the other night', 'Sorry? Well. Tell them I’m sorry too. It was the wind talking.'],
+  ['there’s a seat for them at the tavern tonight', 'has saved you a seat at the tavern tonight', 'Then I’ll be there. Tell them to save the one near the fire.'],
+  ['I found the book I borrowed from them', 'found the book they borrowed from you', 'After all this time! Tell them to keep it. I’d rather it was read.'],
+  ['I’m thinking of them', 'wanted you to know they’re thinking of you', 'Oh. Oh, that’s… tell them the same. Exactly the same.'],
+  ['the stools are quieter after the evening bell', 'says the stools are quieter after the evening bell', 'Good to know. Tell them I owe them a turn.'],
+  ['the drawing I promised them is finished', 'says the drawing they promised you is finished', 'Finished? I’ll come and see it. Tell them I said so.'],
+  ['I still have their umbrella', 'says they still have your umbrella', 'My umbrella! I thought the wind took it. Tell them to keep it dry.'],
+];
+const GOODS = ['a tin of brass polish', 'a twist of spring wire', 'a pot of clock oil', 'a packet of graphite', 'a roll of gasket felt', 'a jar of tooth-wheel grease', 'a candle stub'];
+const LOST = [
+  ['spectacles', 'my spectacles'], ['locket', 'a little brass locket'], ['key', 'a door key on a red ribbon'], ['gear', 'a spare cog from my wrist'],
+  ['pen', 'my writing pen'], ['button', 'a jacket button, silver'], ['letter', 'a folded letter'], ['ring', 'my winding ring'],
+];
+const RACE_TARGETS = [
+  ['the notice board', (W) => W.noticeBoard.pos.clone()],
+  ['the Heartwell gauge', () => new THREE.Vector3(0, 0, 4.1)],
+  ['the north street', () => new THREE.Vector3(0, 0, -24)],
+  ['the east street', () => new THREE.Vector3(24, 0, 0)],
+  ['the west street', () => new THREE.Vector3(-24, 0, 0)],
+  ['the market stalls', () => new THREE.Vector3(0, 0, 12.4)],
+];
+const QUARRELS = [
+  {
+    topic: 'who took more than their share at the stools',
+    a: 'They sat on that stool for an hour! An hour, while the rest of us waited!',
+    b: 'I had a long walk ahead of me. Is that a crime now?',
+  },
+  {
+    topic: 'a borrowed spanner that came back bent',
+    a: 'It came back bent. Bent! That spanner was my mother’s.',
+    b: 'It was bent when I took it. I only made it more honest.',
+  },
+  {
+    topic: 'whether the Heartwell can be saved',
+    a: 'There must be something we can do. Somebody must know something.',
+    b: 'Stop it. There’s nothing. Hoping is just another way to wind down faster.',
+  },
+  {
+    topic: 'a seat by the tavern fire',
+    a: 'That has been my seat for twenty years.',
+    b: 'Then you’ve had it long enough.',
+  },
+  {
+    topic: 'a rumour about the Watch rationing',
+    a: 'They’re keeping wind back for the Crown Hill houses. Everyone knows it.',
+    b: 'Everyone knows nothing. You’ll start a panic with talk like that.',
+  },
+];
+
+function glintTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.translate(32, 32);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+  gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.25, 'rgba(255,220,140,0.8)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = gr; g.fillRect(-32, -32, 64, 64);
+  g.strokeStyle = 'rgba(255,255,240,0.9)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-26, 0); g.lineTo(26, 0); g.moveTo(0, -26); g.lineTo(0, 26); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function bubbleTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.translate(32, 30);
+  g.shadowColor = '#000a'; g.shadowBlur = 6;
+  g.fillStyle = '#e9f0f2'; g.strokeStyle = '#2b3a44'; g.lineWidth = 3;
+  g.beginPath(); g.ellipse(0, -2, 22, 16, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-6, 12); g.lineTo(-12, 24); g.lineTo(4, 13); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#2b3a44'; g.font = 'bold 22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('…', 0, -4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export class Errands {
+  constructor(game) {
+    this.game = game;
+    this.list = [];
+    this.quarrel = null;
+    this.stats = { done: 0, races: 0, quarrels: 0 };
+    this.group = new THREE.Group(); game.scene.add(this.group);
+    this.tex = { glint: glintTex(), bubble: bubbleTex() };
+    this.sprites = new Map();
+    this.race = null;
+  }
+
+  byId(id) { return this.game.citizens.find((c) => c.dna.id === id); }
+  first(c) { return c.name.split(' ')[0]; }
+  forGiver(c) { return this.list.find((e) => e.from === c.dna.id && e.day === this.game.day); }
+
+  newDay(day) {
+    const G = this.game;
+    this.list = [];
+    if (this.quarrel) this._endQuarrel(false);
+    this.quarrel = null;
+    const r = makeRng(day * 104729 + 3);
+    const busy = new Set(G.courier.jobs.filter((j) => j.day === day).map((j) => j.from));
+    const pool = G.citizens.filter((c) => !c.stopped && !busy.has(c.dna.id));
+    const n = Math.min(pool.length, 3 + (day % 2));
+    for (let k = 0; k < n; k++) {
+      const c = pool.splice(r.int(0, pool.length - 1), 1)[0];
+      const types = c.arch === 'youth' ? ['race', 'race', 'lost', 'message'] : c.arch === 'elder' ? ['company', 'company', 'lost', 'message'] : c.arch === 'outcast' ? ['company', 'lost'] : c.arch === 'merchant' ? ['message', 'lost'] : ['message', 'fetch', 'lost', 'fetch'];
+      const type = r.pick(types);
+      const e = { id: `e${day}-${k}`, type, from: c.dna.id, day, state: 'offered' };
+      if (type === 'message') {
+        const others = G.citizens.filter((o) => o !== c && !o.stopped);
+        e.to = r.pick(others).dna.id; e.msg = r.int(0, MESSAGES.length - 1);
+      } else if (type === 'fetch') {
+        e.good = r.pick(GOODS);
+        e.to = r.pick(G.citizens.filter((o) => o.arch === 'merchant' && o !== c)).dna.id;
+      } else if (type === 'lost') {
+        e.thing = r.int(0, LOST.length - 1);
+        // somewhere they pass during the day: a walkable spot 5-14 m from where they spend the morning
+        const home = c.home ? c.home.door.outside : c.pos;
+        for (let t = 0; t < 40; t++) {
+          const p = G.world.randomPoint(r);
+          const d = p.distanceTo(home);
+          if (d > 5 && d < 16 && G.world.inWalkable(p.x, p.z, 0.4) && p.length() > 4.2) { e.spot = [p.x, p.z]; break; }
+        }
+        if (!e.spot) { const p = G.world.randomPoint(r); e.spot = [p.x, p.z]; }
+      } else if (type === 'race') {
+        e.target = r.int(0, RACE_TARGETS.length - 1);
+      }
+      this.list.push(e);
+    }
+    // a quarrel on roughly a third of afternoons
+    this.quarrelAt = day >= 3 && r.next() < 0.38 ? 13 + r.next() * 4 : null;
+    this.quarrelTopic = r.int(0, QUARRELS.length - 1);
+  }
+
+  /* ---------------- dialogue ---------------- */
+
+  options(c, ui) {
+    const out = [];
+    const G = this.game;
+    const mine = this.forGiver(c);
+    if (mine?.state === 'offered') out.push([this._offerLabel(mine), () => this._offer(mine, c, ui)]);
+    // things the courier is in the middle of
+    for (const e of this.list) {
+      if (e.state !== 'active' && e.state !== 'ready') continue;
+      const from = this.byId(e.from);
+      if (e.type === 'message' && e.to === c.dna.id) out.push([`${this.first(from)} asked me to tell you something`, () => {
+        const [, told, reply] = MESSAGES[e.msg];
+        ui.say(c, `${this.first(from)} ${told}? ${reply}`);
+        this._complete(e, ui, [from, c], 1, `You passed on ${this.first(from)}’s message.`);
+        ui.remember(c, { kind: 'msg', who: e.from }); ui.refresh();
+      }]);
+      if (e.type === 'fetch' && e.state === 'active' && e.to === c.dna.id) out.push([`${this.first(from)} sent me for ${e.good}`, () => {
+        e.state = 'ready'; ui.say(c, `For ${this.first(from)}? Here, then. Tell them it’s on account.`); ui.toast(`You have ${e.good}. Take it to ${this.first(from)}.`); ui.refresh();
+      }]);
+      if ((e.type === 'fetch' || e.type === 'lost') && e.state === 'ready' && e.from === c.dna.id) out.push([e.type === 'fetch' ? `Here’s ${e.good}` : `Is this ${LOST[e.thing][1]}?`, () => {
+        ui.say(c, e.type === 'fetch' ? 'You’re quicker than the post ever was. Thank you, courier.' : `It is! Where was it? Never mind. Thank you, thank you.`);
+        this._complete(e, ui, [c], e.type === 'lost' ? 2 : 1, e.type === 'lost' ? `You returned ${LOST[e.thing][1].replace(/^my /, 'their ')}.` : `Errand done for ${this.first(c)}.`);
+        ui.remember(c, { kind: 'got', who: null, item: e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'their ') }); ui.refresh();
+      }]);
+    }
+    // quarrels
+    const q = this.quarrel;
+    if (q && !q.done && (q.a === c || q.b === c)) out.push(['What’s the quarrel about?', () => this._mediate(c, ui)]);
+    return out;
+  }
+
+  _offerLabel(e) {
+    return { message: 'You look like you want something said', fetch: 'Need anything from the stalls?', lost: 'You look like you’ve lost something', company: 'Do you want company?', race: 'You’re fidgeting. What is it?' }[e.type];
+  }
+
+  _offer(e, c, ui) {
+    const G = this.game;
+    let ask;
+    if (e.type === 'message') ask = `Would you tell ${this.byId(e.to).name} that ${MESSAGES[e.msg][0]}? I can’t face the walk.`;
+    if (e.type === 'fetch') ask = `Could you pick up ${e.good} from ${this.first(this.byId(e.to))} at the stalls? My legs have had enough today.`;
+    if (e.type === 'lost') ask = `I’ve lost ${LOST[e.thing][1]}. Somewhere near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}, I think. My eyes aren’t what they were.`;
+    if (e.type === 'company') ask = 'Would you sit with me a while? Not long. Half an hour. It’s quieter with someone beside you.';
+    if (e.type === 'race') ask = `Race you to ${RACE_TARGETS[e.target][0]}! Couriers are supposed to be fast, aren’t they?`;
+    ui.say(c, ask);
+    G.dialogChoice([
+      [e.type === 'race' ? 'You’re on' : 'I’ll do it', () => {
+        e.state = 'active';
+        if (e.type === 'race') { ui.close(); this._startRace(e, c, ui); return; }
+        if (e.type === 'company') ui.say(c, 'Find a seat near me, then. I’m not going anywhere.');
+        else ui.say(c, 'Thank you. Truly.');
+        ui.refresh();
+      }],
+      ['Not today', () => { e.state = 'declined'; ui.say(c, 'No, of course. Another time.'); ui.refresh(); }],
+    ]);
+  }
+
+  _complete(e, ui, people, trust, msg) {
+    e.state = 'done';
+    this.stats.done++;
+    for (const p of people) { p.trust = Math.max(p.trust, 1) + trust; }
+    ui.toast(msg);
+    this.game.sound.click();
+  }
+
+  /* ---------------- races ---------------- */
+
+  _startRace(e, c, ui) {
+    const G = this.game;
+    const target = RACE_TARGETS[e.target][1](G.world);
+    G.world.resolve(target, 0.3);
+    c.busy = true;
+    this.race = { e, c, target, t: -2.2, said: 0 };
+    ui.toast('Ready…');
+    this._raceMarker(target);
+  }
+  _raceMarker(p) {
+    if (!this.raceSprite) {
+      this.raceSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.game.courier.tex.deliver, depthTest: false, transparent: true }));
+      this.raceSprite.renderOrder = 10; this.raceSprite.scale.setScalar(0.6); this.group.add(this.raceSprite);
+    }
+    this.raceSprite.visible = !!p;
+    if (p) this.raceSprite.position.copy(p).setY(2.4);
+  }
+  _updateRace(dt) {
+    const R = this.race, G = this.game;
+    if (!R) return;
+    R.t += dt;
+    if (R.t >= -1.1 && R.said === 0) { R.said = 1; G.toast('Steady…'); }
+    if (R.t >= 0 && R.said === 1) {
+      R.said = 2; G.toast('Go!');
+      const k = 0.78 + Math.min(0.12, R.c.dna.condition.energy * 0.12);
+      R.c.runTo(R.target, k, () => this._finishRace(false));
+    }
+    if (R.t > 0 && G.player.pos.distanceTo(R.target) < 1.4) this._finishRace(true);
+    if (R && R.t > 40) this._finishRace(false);
+  }
+  _finishRace(won) {
+    const R = this.race; if (!R) return;
+    this.race = null; this._raceMarker(null);
+    const c = R.c, G = this.game;
+    c.release(); c.state = 'idle'; c.body.play('idle', { fade: 0.3 });
+    c.body.overlay(won ? 'laugh' : 'wave', 0.3); setTimeout(() => c.body.overlay(null, 0.5), 2500);
+    R.e.state = 'done'; this.stats.done++;
+    if (won) this.stats.races++;
+    c.trust = Math.max(c.trust, 1) + (won ? 2 : 1);
+    G.toast(won ? `You beat ${this.first(c)}! “No fair, you deliver for a living!”` : `${this.first(c)} wins! “Again tomorrow, courier. Practise.”`);
+    G.sound.voice(c.dna.seed, 5, 0.07);
+  }
+
+  /* ---------------- quarrels ---------------- */
+
+  _startQuarrel() {
+    const G = this.game;
+    const cand = G.citizens.filter((c) => c.awake && !c.busy && !c.chatWith && ['social', 'idle', 'walk'].includes(c.state) && c.pos.length() > 4.5);
+    if (cand.length < 2) return false;
+    // two people close to each other, preferably in the same circle
+    let best = null, bd = 1e9;
+    for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const d = cand[i].pos.distanceTo(cand[j].pos); if (d < bd) { bd = d; best = [cand[i], cand[j]]; } }
+    if (!best || bd > 9) return false;
+    const [a, b] = best;
+    a.busy = b.busy = true;
+    const spot = a.pos.clone();
+    const dir = b.pos.clone().sub(spot).setY(0); if (dir.length() < 0.1) dir.set(1, 0, 0); dir.normalize();
+    const bSpot = spot.clone().addScaledVector(dir, 1.15);
+    G.world.resolve(bSpot, 0.3);
+    a.standFacing(bSpot, 'argue');
+    b._release(); b.path = G.world.path(b.pos.clone(), bSpot.clone()); b.state = 'walk'; b.body.play('walk', { fade: 0.3 });
+    b.then = () => b.standFacing(a.pos, 'argue');
+    this.quarrel = { a, b, spot, q: QUARRELS[this.quarrelTopic], until: G.hour + 1.6, done: false };
+    if (G.player.pos.distanceTo(spot) < 22) G.toast(`Raised voices by ${placeName(spot)}.`);
+    return true;
+  }
+  _mediate(c, ui) {
+    const q = this.quarrel, G = this.game;
+    const [a, b] = [q.a, q.b];
+    ui.say(a, `It’s about ${q.q.topic}. ${q.q.a}`);
+    setTimeout(() => G.dialog && ui.say(b, q.q.b), 2600);
+    G.dialogChoice([
+      [`${this.first(a)} has a point`, () => this._settle(ui, a, b, 'side')],
+      [`${this.first(b)} has a point`, () => this._settle(ui, b, a, 'side')],
+      ['You’re both frightened. That’s all this is.', () => this._settle(ui, a, b, 'calm')],
+    ]);
+  }
+  _settle(ui, w, l, how) {
+    const q = this.quarrel; if (!q || q.done) return;
+    q.done = true; this.stats.quarrels++;
+    if (how === 'side') {
+      w.trust = Math.max(w.trust, 1) + 2; l.trust = Math.max(0, l.trust - 1);
+      ui.say(w, 'There. You see? Even the courier says so.');
+      ui.toast(`${this.first(l)} stalks off. ${this.first(w)} won’t forget you stood with them.`);
+    } else {
+      w.trust = Math.max(w.trust, 1) + 1; l.trust = Math.max(l.trust, 1) + 1;
+      ui.say(w, '…Yes. Yes, I suppose we are. I’m sorry.');
+      ui.toast(`${this.first(w)} and ${this.first(l)} let it go.`);
+    }
+    setTimeout(() => this._endQuarrel(true), 1800);
+  }
+  _endQuarrel() {
+    const q = this.quarrel; if (!q) return;
+    for (const c of [q.a, q.b]) c.release();
+    q.a.busy = q.b.busy = false;
+    q.done = true;
+    this.quarrel = { ...q, over: true };
+  }
+
+  /* ---------------- world: lost things, company, markers ---------------- */
+
+  /** Interactables in the world: lost things on the ground. */
+  interactables(offer, score) {
+    for (const e of this.list) {
+      if (e.type !== 'lost' || e.state !== 'active') continue;
+      const p = new THREE.Vector3(e.spot[0], 0, e.spot[1]);
+      offer(score(p, 1.5) + 0.3, { label: `Pick up ${LOST[e.thing][1].replace(/^my /, 'the ')}`, act: () => { e.state = 'ready'; this.game.sound.click(); this.game.toast(`Found it. Take it back to ${this.first(this.byId(e.from))}.`); } });
+    }
+  }
+
+  update(dt, ctx, camera) {
+    const G = this.game, P = G.player;
+    this._updateRace(dt);
+    // quarrel
+    if (this.quarrelAt && !this.quarrel && ctx.hour >= this.quarrelAt && ctx.hour < 19) { if (!this._startQuarrel()) this.quarrelAt += 0.5; }
+    const q = this.quarrel;
+    if (q && !q.done) {
+      for (const c of [q.a, q.b]) if (c.state === 'hold' && !c.chatWith && c.body.anim.overlay?.name !== 'argue') c.body.overlay('argue', 0.4);
+      if (ctx.hour > q.until) { this._endQuarrel(false); if (P.pos.distanceTo(q.spot) < 20) G.toast(`${this.first(q.a)} and ${this.first(q.b)} part without making peace.`); }
+    }
+    // company: sit near them while they rest
+    for (const e of this.list) {
+      if (e.type !== 'company' || e.state !== 'active') continue;
+      const c = this.byId(e.from);
+      if (c.state === 'seated' && P.state === 'seated' && P.pos.distanceTo(c.pos) < 3.2) {
+        e.sat = (e.sat || 0) + ctx.gameDt;
+        if (!e.saidHi) { e.saidHi = true; G.sound.voice(c.dna.seed, 3, 0.05); G.toast(`${this.first(c)} smiles and says nothing for a while. It’s nice.`); }
+        if (e.sat >= 0.5) {
+          e.state = 'done'; this.stats.done++; c.trust = Math.max(c.trust, 1) + 2;
+          G.remember(c, { kind: 'sat' });
+          G.toast(`“Thank you. That was the best half-hour I’ve had in a month.” ${this.first(c)} trusts you more.`);
+          G.sound.voice(c.dna.seed, 5, 0.06);
+        }
+      }
+    }
+    // markers: speech bubbles over people with an errand to offer, glints on lost things nearby
+    const want = new Map();
+    for (const e of this.list) {
+      const c = this.byId(e.from);
+      if (e.state === 'offered' && c.awake && !G.courier.markers.has(e.from)) want.set('o' + e.id, { kind: 'bubble', c });
+      if (e.type === 'lost' && e.state === 'active') want.set('g' + e.id, { kind: 'glint', p: new THREE.Vector3(e.spot[0], 0.12, e.spot[1]) });
+    }
+    for (const [id, s] of this.sprites) if (!want.has(id)) { this.group.remove(s); this.sprites.delete(id); }
+    const t = performance.now() / 1000;
+    for (const [id, w] of want) {
+      let s = this.sprites.get(id);
+      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex[w.kind], depthTest: w.kind === 'glint', transparent: true, depthWrite: false, blending: w.kind === 'glint' ? THREE.AdditiveBlending : THREE.NormalBlending })); s.renderOrder = 10; this.group.add(s); this.sprites.set(id, s); }
+      if (w.kind === 'bubble') {
+        s.scale.setScalar(0.26);
+        s.position.copy(w.c.pos).setY(w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.3 + Math.sin(t * 2 + id.length) * 0.04);
+        s.visible = w.c.awake;
+      } else {
+        const d = P.pos.distanceTo(w.p);
+        const tw = 0.5 + 0.5 * Math.sin(t * 5 + id.length * 3);
+        s.scale.setScalar(0.18 + 0.12 * tw);
+        s.position.copy(w.p);
+        s.visible = d < 9;
+        s.material.opacity = Math.min(1, (9 - d) / 3) * (0.5 + 0.5 * tw);
+      }
+    }
+  }
+
+  /** Lines for the satchel and the journal. */
+  carried() {
+    return this.list.filter((e) => e.state === 'ready').map((e) => `<li><b>${e.type === 'fetch' ? e.good : LOST[e.thing][1].replace(/^my /, 'a ')}</b> for ${this.byId(e.from).name}<small>an errand</small></li>`).join('');
+  }
+  journal() {
+    return this.list.filter((e) => e.state === 'active' || e.state === 'ready').map((e) => {
+      const f = this.byId(e.from), to = e.to && this.byId(e.to);
+      switch (e.type) {
+        case 'message': return `Tell ${to.name} a message from ${this.first(f)}.`;
+        case 'fetch': return e.state === 'ready' ? `Bring ${e.good} to ${f.name}.` : `Collect ${e.good} from ${to.name} at the stalls, for ${this.first(f)}.`;
+        case 'lost': return e.state === 'ready' ? `Return ${LOST[e.thing][1].replace(/^my /, 'the ')} to ${f.name}.` : `Look for ${this.first(f)}’s ${LOST[e.thing][0]} near ${placeName(new THREE.Vector3(e.spot[0], 0, e.spot[1]))}. It will glint.`;
+        case 'company': return `Sit near ${f.name} while they rest (${Math.round(Math.min(1, (e.sat || 0) / 0.5) * 100)}%).`;
+        default: return '';
+      }
+    }).filter(Boolean);
+  }
+
+  save() { return { list: this.list, stats: this.stats, day: this.game.day }; }
+  load(s) {
+    if (!s) return;
+    this.stats = { done: 0, races: 0, quarrels: 0, ...(s.stats || {}) };
+    this._loaded = s.day === this.game.day ? s.list : null;
+  }
+  /** After newDay on load: restore today's progress. */
+  restore() { if (this._loaded) { this.list = this._loaded.map((e) => (e.state === 'active' && e.type === 'race' ? { ...e, state: 'offered' } : e)); this._loaded = null; } }
+}
+
+export function placeName(p) {
+  const r = Math.hypot(p.x, p.z);
+  if (r < 5.5) return 'the Heartwell';
+  if (r < 11) return 'the benches';
+  if (r < 19) {
+    const a = Math.atan2(p.z, p.x);
+    const side = Math.abs(a) < Math.PI / 4 ? 'east' : Math.abs(a) > (3 * Math.PI) / 4 ? 'west' : a > 0 ? 'south' : 'north';
+    return `the ${side} shopfronts`;
+  }
+  return 'the streets';
+}

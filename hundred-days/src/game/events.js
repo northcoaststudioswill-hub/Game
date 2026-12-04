@@ -19,6 +19,7 @@ export class Events {
     this.plan = [];   // [{ id, hour, done }]
     this.helped = 0;
     this.ritualDay = 0;
+    this.stopped = []; // [{ id, day }]
   }
 
   isRitualDay(day) { return day % 10 === 0 && day < 100; }
@@ -54,7 +55,7 @@ export class Events {
     const n = Math.min(4, Math.floor((0.75 - reserve) * 8));
     if (n <= 0) return;
     const r = makeRng(day * 4241 + 7);
-    const pool = this.game.citizens.map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 3 : 1) + r.next() }));
+    const pool = this.game.citizens.filter((c) => !c.stopped).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 3 : 1) + r.next() }));
     pool.sort((a, b) => b.w - a.w);
     for (let k = 0; k < n && k < pool.length; k++) {
       let hour = 9 + r.next() * 8;
@@ -74,8 +75,20 @@ export class Events {
       c.runDown();
       if (c.pos.distanceTo(G.player.pos) < 25) G.toast?.(`${c.trust ? c.name.split(' ')[0] : 'Someone'} has run down by ${placeName(c.pos)}.`);
     }
-    // eight in the evening: the Watch carries the run-down home
-    if (h >= 20 && h < 21 && ctx.day < 100) for (const c of G.citizens) if (c.state === 'rundown') { c.revive(); c.placeForHour(h); }
+    // four in the afternoon: if the Mender is open, the run-down are carried there and wound
+    if (G.projects?.menderOpen && h >= 16 && h < 17) for (const c of G.citizens) if (c.state === 'rundown') {
+      c.revive(); c.placeForHour(h);
+      if (c.trust) G.toast?.(`The Mender’s people carried ${c.name.split(' ')[0]} in and wound them.`);
+    }
+    // eight in the evening: the Watch carries the run-down home. In the last weeks, some don't wake.
+    if (h >= 20 && h < 21 && ctx.day < 100) for (const c of G.citizens) if (c.state === 'rundown') {
+      if (ctx.reserve < 0.3 && !this.protected(c) && ((ctx.day * 7 + c.dna.seed) % 5) < 3) {
+        c.stopped = true;
+        this.stopped.push({ id: c.dna.id, day: ctx.day });
+        G.toast?.(`The Watch couldn’t wake ${c.trust ? c.name : 'a ' + (c.arch === 'youth' ? 'youth' : 'citizen')}. They have stopped.`);
+        G.sound?.bell(1);
+      } else { c.revive(); c.placeForHour(h); }
+    }
     // the winding
     const ritual = this.isRitualDay(ctx.day) && h >= RITUAL_START && h < RITUAL_END;
     if (ritual && this.ritualDay !== ctx.day) {
@@ -100,8 +113,22 @@ export class Events {
     this._out = out;
   }
 
-  save() { return { helped: this.helped }; }
-  load(s) { if (s) this.helped = s.helped || 0; }
+  /** People the story can't lose: Brann and anyone still holding a part for the hand-winder. */
+  protected(c) {
+    const G = this.game, Q = G.quest;
+    if (c.dna.id === 'brann') return true;
+    if (Q && Q.stage <= 1 && Q.constructor && G.questHolders?.().includes(c)) return true;
+    if (G.projects && (c === G.projects.menderC && G.projects.mender.stage < 2)) return true;
+    return false;
+  }
+
+  save() { return { helped: this.helped, stopped: this.stopped }; }
+  load(s) {
+    if (!s) return;
+    this.helped = s.helped || 0;
+    this.stopped = s.stopped || [];
+    for (const e of this.stopped) { const c = this.game.citizens.find((q) => q.dna.id === e.id); if (c) c.stopped = true; }
+  }
 }
 
 function placeName(p) {

@@ -155,6 +155,27 @@ export class Citizen {
     this.body.play('getUp', { fade: 0.7 });
   }
 
+  /** Run to a point (races). speedK scales the nominal run speed. */
+  runTo(dest, speedK, then) {
+    this._release();
+    this.path = this.world.path(this.pos.clone(), dest.clone());
+    this.then = then;
+    this.state = 'walk';
+    this.body.play('run', { fade: 0.2 });
+    this.speed = (this.body.anim.strideLength('run') / this.body.anim.clipDur(CLIPS.run)) * speedK;
+  }
+  /** Stand still facing a point, playing an upper-body overlay (quarrels). */
+  standFacing(p, overlay) {
+    this._release();
+    this.path = null;
+    this.state = 'hold';
+    this.body.yaw = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+    this.body.play('idle', { fade: 0.3 });
+    if (overlay) this.body.overlay(overlay, 0.4);
+  }
+  /** Hand the citizen back to their schedule. */
+  release() { this.busy = false; this.body.overlay(null, 0.4); if (this.state === 'hold' || this.state === 'idle') { this.state = 'idle'; this.timer = 0; } this.actKey = null; }
+
   _release() {
     if (this.claim) { this.claim.occupant = null; this.claim = null; }
     this.gather = null;
@@ -300,8 +321,9 @@ export class Citizen {
 
   update(dt, ctx) {
     // schedule
+    if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
     const want = this.wantAt(ctx.hour);
-    if (want !== this.actKey && !this.chatWith && this.state !== 'rundown' && this.state !== 'getup') {
+    if (want !== this.actKey && !this.chatWith && !this.busy && this.state !== 'rundown' && this.state !== 'getup') {
       // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
       if (ctx.fast >= 10) this.placeForHour(ctx.hour);
       else if (!['door-in', 'door-out', 'enter', 'exit', 'standup', 'sitdown'].includes(this.state)) this.begin(parseActivity(want));

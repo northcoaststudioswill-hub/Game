@@ -372,7 +372,7 @@ export class District {
       bulb.position.set(x, h + 0.3, z); this.group.add(bulb);
       // the lamp goes out for good when the reserve falls below `death`: street lamps first, the Heartwell's own last
       const death = fed ? 0.01 + this.rng.next() * 0.09 : 0.12 + this.rng.next() * 0.33;
-      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, death, lit: 1 });
+      this.lamps.push({ x, z, h, fed, phase: this.rng.next() * 10, bulb, death, death0: death, lit: 1 });
       this.obstacles.push({ x, z, r: 0.2 });
     };
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; lamp(Math.cos(a) * 7.45, Math.sin(a) * 7.45, 3.4, true); }

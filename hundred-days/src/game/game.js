@@ -19,6 +19,8 @@ import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory } from './schedule.js';
 import { Events } from './events.js';
 import { Quest, PARTS } from './quest.js';
+import { Errands } from './errands.js';
+import { Projects } from './projects.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -60,6 +62,9 @@ const G = {
 window.__game = G;
 G.toast = (t) => toast(t);
 G.reserveNow = () => reserve();
+G.questHolders = () => PARTS.filter((p) => !G.quest.have.includes(p.id) && !G.quest.given.includes(p.id)).map((p) => G.quest.holder(p));
+G.dialogChoice = (opts) => { const d = G.dialog; if (d) showDialog(d.name, d.sub, d.text, opts); };
+G.remember = (c, e) => remember(c, e);
 
 function reserve() { return Math.max(0, Math.min(1, 1 - ((G.day - 1) + G.hour / 24 - (G.quest?.bonus || 0)) / 100)); }
 
@@ -98,6 +103,8 @@ async function build() {
   G.courier = new Courier(G);
   G.events = new Events(G);
   G.quest = new Quest(G);
+  G.errands = new Errands(G);
+  G.projects = new Projects(G);
   G.sound = new Sound();
   if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
@@ -125,6 +132,7 @@ function startDay(wake) {
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
   G.events.newDay(G.day, reserve());
+  G.errands.newDay(G.day); G.errands.restore();
   if (G.quest.newDay(G.day)) setTimeout(() => toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'), 1500);
   G.world.winder.group.visible = G.quest.stage >= 3;
   for (const c of G.citizens) updateCitizenEnergy(c);
@@ -152,11 +160,11 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
-function load() {
-  if (params.has('new')) return;
+function load(force = false) {
+  if (params.has('new') && !force) return;
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s || s.v !== 1) return;
@@ -165,6 +173,8 @@ function load() {
     G.courier.load(s.courier);
     G.events.load(s.events);
     G.quest.load(s.quest);
+    G.errands.load(s.errands);
+    G.projects.load(s.projects);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
 }
@@ -175,6 +185,8 @@ function newGame() {
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false; G.sacrifice = false;
+  G.projects.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
+  G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.jobs = []; G.courier.delivered = 0;
   closeDialog(); startDay(true); closeMenu();
@@ -209,6 +221,8 @@ function findInteractable() {
     offer(score(s.approach, 1.3), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
+  G.errands.interactables(offer, score);
+  G.projects.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
   offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
@@ -291,6 +305,8 @@ function readNotices() {
     'LOST: brass key, sentimental value. Return to the Hall of Records. No questions.',
     'The Mender will see damaged citizens from the eighth hour. Bring your own oil.',
     `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.`,
+    ...(G.projects.menderOpen ? ['THE MENDER is open to all who run down. Bring them in. No charge.'] : []),
+    ...G.events.stopped.map((e) => `IN MEMORY: ${G.citizens.find((c) => c.dna.id === e.id).name}, stopped on day ${e.day}.`),
     `THE WINDING: every tenth day at noon, at the Heartwell. ${G.events.isRitualDay(G.day) ? 'Today.' : (G.day >= 90 ? 'There will be no more.' : `Next on day ${Math.ceil((G.day + (G.day % 10 === 0 ? 1 : 0)) / 10) * 10}.`)} All citizens are asked to attend.`,
   ];
   openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
@@ -330,7 +346,10 @@ function openChat(c) {
 }
 function ctxFor(c) { return { day: G.day, reserve: reserve(), act: c.act || parseActivity(activityAt(c.schedule, G.hour, c.offset)), n: G.dialog?.n || 0, arch: c.arch }; }
 function say(c, text) {
+  if (!G.dialog) return;
+  if (G.dialog.c && c !== G.dialog.c) text = `${c.name.split(' ')[0]}: ${text}`;
   G.dialog.text = text;
+  if (!$('#dialog').hidden) $('#dlgText').textContent = `“${text}”`;
   G.dialog.talkT = Math.min(5, 1 + text.length * 0.045);
   c.body.overlay('talk', 0.3);
   G.sound?.voice(c.dna.seed, Math.min(9, 2 + Math.round(text.length / 14)));
@@ -366,12 +385,12 @@ const courierUI = {
 };
 function renderChat(c) {
   const story = nextStory(c);
-  const qui = { say, refresh: () => renderChat(c), toast };
-  const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
+  const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
+  const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.projects.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`;
   G.dialog.name = name; G.dialog.sub = sub;
-  showDialog(name, sub, G.dialog.text, opts.length > 5 ? [...opts.slice(0, 4), opts[opts.length - 1]] : opts);
+  showDialog(name, sub, G.dialog.text, opts.length > 7 ? [...opts.slice(0, 6), opts[opts.length - 1]] : opts);
   if (c.trust === 1) G.dialog.introduced = true;
 }
 function tell(c, story) {
@@ -419,6 +438,43 @@ function showDialog(title, sub, text, opts, html = false) {
 }
 function markSel() { [...$('#dlgOpts').children].forEach((b, i) => b.classList.toggle('sel', i === G.dialog?.sel)); }
 
+/* ---------------- journal ---------------- */
+
+const pips = (n) => '●'.repeat(Math.min(8, n)) + '○'.repeat(Math.max(0, 8 - Math.min(8, n)));
+function openJournal() {
+  if (G.dialog) return;
+  const Q = G.quest, tasks = [];
+  for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); tasks.push(`Deliver ${j.item} to ${c.name}${c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
+  tasks.push(...G.errands.journal());
+  if (Q.stage === 1) {
+    const where = { steel: 'a merchant', gaskets: 'a worker other than Brann', drawings: 'a scholar', key: 'someone who keeps to the corners' };
+    const left = PARTS.filter((p) => !Q.given.includes(p.id) && !Q.have.includes(p.id)).map((p) => `${p.item.replace(/^an? |^the /, '')} (${where[p.id]})`);
+    tasks.push(`The hand-winder: ${Q.given.length} of 4 parts with Brann.${Q.have.length ? ` ${Q.have.length} in your satchel for him.` : ''}${left.length ? ` Still needed: ${left.join(', ')}.` : ''}`);
+  }
+  if (Q.stage === 2) tasks.push(`Brann is building the hand-winder. Ready on day ${Q.readyDay}.`);
+  if (Q.stage === 3) tasks.push(`Turn the hand-winder when the plaza gathers: the winding at noon on day ${Math.min(90, Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10)}, or the last night.`);
+  if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${Q.bonus} days added to the Heartwell.`);
+  tasks.push(...G.projects.journal());
+  const people = G.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust).map((c) => {
+    const st = G.events.stopped.find((e) => e.id === c.dna.id);
+    return `<li><b>${c.trust ? c.name : 'Someone you never met'}</b> <small>${ROLE_LABEL[c.scheduleName]}</small><br><span class="pips">${pips(c.trust)}</span>${c.told ? ` <small>· ${c.told} of 3 stories</small>` : ''}${st ? ` <small>· stopped on day ${st.day}</small>` : ''}</li>`;
+  }).join('');
+  const E = G.errands.stats, P = G.projects;
+  const record = [
+    `${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} carried`,
+    `${E.done} errand${E.done === 1 ? '' : 's'} run`,
+    E.races ? `${E.races} race${E.races === 1 ? '' : 's'} won` : '',
+    E.quarrels ? `${E.quarrels} quarrel${E.quarrels === 1 ? '' : 's'} settled` : '',
+    G.events.helped ? `${G.events.helped} citizen${G.events.helped === 1 ? '' : 's'} given your wind` : '',
+    P.lamps.relit ? `${P.lamps.relit} lamp${P.lamps.relit === 1 ? '' : 's'} relit` : '',
+  ].filter(Boolean).join(' · ');
+  const html = `<div class="journal"><h4>In hand</h4>${tasks.length ? `<ul>${tasks.map((t) => `<li>${t}</li>`).join('')}</ul>` : '<p><i>Nothing at the moment. Look for envelopes and speech bubbles over people’s heads.</i></p>'}
+<h4>People</h4>${people ? `<ul class="people">${people}</ul>` : '<p><i>You haven’t met anyone yet.</i></p>'}
+<h4>Your record</h4><p>${record}</p></div>`;
+  openPanel('Journal', `Day ${G.day} · ${Math.max(0, Math.round(reserve() * 100))} days of wind left`, html);
+  G.dialog.journal = true;
+}
+
 /* ---------------- misc UI ---------------- */
 
 function toast(t) {
@@ -451,7 +507,7 @@ function endGame() {
     : more
       ? `Midnight came, and the Heartwell did not stop. ${G.quest.helpers ? `Wound by ${G.quest.helpers + 1} pairs of hands at the crank, it` : 'It'} turned on, slow and uneven, for ${more} more day${more === 1 ? '' : 's'}. Not forever. Long enough to say goodbye properly.`
       : `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''}`;
-  $('#endText').textContent = `${opening} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}`;
+  $('#endText').textContent = `${opening} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}${G.errands.stats.done ? ` You ran ${G.errands.stats.done} errand${G.errands.stats.done === 1 ? '' : 's'}${G.errands.stats.races ? ` and won ${G.errands.stats.races} race${G.errands.stats.races === 1 ? '' : 's'}` : ''}.` : ''}${G.projects.menderOpen ? ' Thanks to you, the Mender kept its door open to the end.' : ''}${G.projects.lamps.relit ? ` ${G.projects.lamps.relit} lamp${G.projects.lamps.relit === 1 ? '' : 's'} burned on oil you carried.` : ''}${G.projects.musicOn ? ' And every evening, at The Slack Spring, the music box played.' : ''}${G.events.stopped.length ? ` ${G.events.stopped.length} of the plaza stopped before the end.` : ''}`;
 }
 function openMenu() { $('#menu').hidden = false; G.paused = true; }
 function closeMenu() { $('#menu').hidden = true; G.paused = false; }
@@ -473,7 +529,7 @@ function updateHud(it) {
   $('#actBtn').hidden = !(it && !G.dialog);
   $('#actBtn').textContent = it?.label || '';
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
-  const satAll = sat + G.quest.satchel();
+  const satAll = sat + G.quest.satchel() + G.errands.carried() + G.projects.carried();
   if (satAll !== G._sat) { G._sat = satAll; $('#satchel').innerHTML = satAll ? `<div class="lbl">Satchel</div><ul>${satAll}</ul>` : ''; }
   const known = G.citizens.filter((c) => c.trust).length;
   $('#known').textContent = `${known}/${G.citizens.length} known`;
@@ -492,6 +548,7 @@ function tick(now) {
   I.poll();
   // menu / time controls
   if (I.pressed.has('menu')) { $('#menu').hidden ? openMenu() : closeMenu(); }
+  if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && G.player.state === 'free') openJournal(); }
   const paused = G.paused || G.ended;
   const dt = paused ? 0 : rawDt;
   const fast = I.fastHeld ? 30 : G.speed;
@@ -500,19 +557,19 @@ function tick(now) {
     G.hour += gameDt;
     if (G.hour >= 24) {
       if (G.day >= 100) { G.hour = 23.999; finale(); }
-      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
+      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
     }
   }
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: [G.player, ...G.citizens] };
-  if (!paused) G.events.update(ctx);
+  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); }
 
   // dialogue input
   if (G.dialog && !paused) {
     const d = G.dialog;
     if (I.pressed.has('cancel')) closeDialog();
     else {
-      for (let i = 0; i < 5; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
+      for (let i = 0; i < 9; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
       if (G.dialog && (I.pressed.has('up') || I.pressed.has('down'))) { d.sel = (d.sel + (I.pressed.has('up') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); }
       else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
     }
@@ -613,7 +670,7 @@ function tick(now) {
   G.courier.update(camera, $('#arrows'));
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
   const talkers = G.citizens.filter((c) => c.awake && c.body.anim.overlay?.name === 'talk' && c.pos.distanceTo(P.pos) < 12).length;
-  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused });
+  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused, music: G.projects.musicOn ? { pos: G.world.gatherings.find((g) => g.id === 'tavern').center, level: G.hour >= 18 || G.hour < 1 ? 1 : 0 } : null });
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
@@ -651,6 +708,7 @@ function setQuality(name) {
 /* ------------------------------------------------------------------ UI wiring */
 
 $('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
+$('#journalBtn').onclick = () => (G.dialog?.journal ? closeDialog() : openJournal());
 $('#resume').onclick = closeMenu;
 $('#newGame').onclick = () => { if (confirm('Start again from Day 1? Your progress in this browser will be erased.')) newGame(); };
 $('#restart').onclick = newGame;
@@ -662,7 +720,7 @@ $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBt
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 
-window.__api = { G, PARTS, reserve, lendWind, turnWinder, giveSpring, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
+window.__api = { G, PARTS, load, reserve, lendWind, turnWinder, giveSpring, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
 
 build().then(() => {
   let q = null; try { q = localStorage.getItem('lhd-quality'); } catch (e) { /* */ }

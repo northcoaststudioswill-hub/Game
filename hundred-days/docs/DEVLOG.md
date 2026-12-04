@@ -97,6 +97,61 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.6: much more to do (content for playtesting)
+
+![A quarrel in the plaza](img/plaza-quarrel.jpg)
+![The journal](img/plaza-journal.jpg)
+
+Performance work is parked until playtesting, at the user's request. This pass is all content.
+
+- **Journal** (J, the ✎ button, or Back on a gamepad). It has three sections:
+  - *In hand*: parcels with where the recipient is, each active errand with a hint, the hand-winder parts
+    still needed and who holds them, and project progress.
+  - *People*: everyone known, with trust as eight pips, stories heard, and who has stopped.
+  - *Your record*: parcels, errands, races, quarrels, citizens given wind, lamps relit.
+- **Daily errands** (`src/game/errands.js`). There are 3–4 a day, deterministic, from citizens without a
+  parcel to send. A speech-bubble marker floats over the citizen who has one. Errands lapse at midnight.
+  - *Message*: tell someone something (8 messages, each phrased for the sender and the recipient, with a
+    reply).
+  - *Fetch*: collect a good from a named merchant and bring it back.
+  - *Lost thing*: 8 items, dropped 5–16 m from the owner's home. A twinkling glint shows within 9 m. Pick it
+    up and return it (+2 trust).
+  - *Company*: elders and the outcast ask you to sit near them while they rest. Sit within 3 m for half a game
+    hour (+2).
+  - *Race*: youths race you to one of six landmarks. "Ready… Steady… Go!", with a marker on the finish.
+    The youth runs at 78–90% of a full run, so a rested courier who takes a good line wins (+2, or +1 for
+    losing).
+- **Quarrels.** About a third of afternoons from day 3, the two closest citizens in the open stop and argue
+  face to face (argue overlay, 5 topics). Talking to either brings up both sides. Ilse can side with one
+  (+2 for that one, −1 for the other) or calm both (+1 each). Left alone, they part unreconciled after
+  1.6 hours.
+- **District projects** (`src/game/projects.js`), changes that last:
+  - *The Mender's oil*: three flasks of clock oil, one a day from each merchant. Once delivered, the run-down
+    are carried to the Mender at 16:00 and wound, and nobody stops for good.
+  - *Lamp oil*: once lamps fail, the night watch explains the trick. Merchants spare a flask a day each, and
+    each relights a dead lamp until the reserve falls another 10%.
+  - *The music box*: the second gentleman lost his wife's music box on the west street. It glints near the far
+    end. Returned, it plays a procedural waltz at The Slack Spring every evening from 18:00 to 01:00:
+    16 bars in D dorian with a bass on the downbeat, spatialised and panned toward the tavern
+    (`audio.js`).
+- **Higher stakes in the last weeks.** Below 30% reserve, anyone still run down at 20:00 has a 3-in-5 chance
+  (deterministic) of stopping for good, unless the Mender is open. Brann, the hand-winder part holders and
+  the Mender are protected while the story needs them. Stopped citizens disappear from the plaza, get a line
+  on the notice board ("IN MEMORY…") and the journal, and are counted in the ending.
+- **Dialogue.** Up to seven options (keys 1–7). Lines from a second speaker are labelled with their name.
+  The text updates live, which quarrels need.
+- **Ending tally.** It now also counts errands, races, the Mender, relit lamps, the music box, and who
+  stopped.
+- **Tested headlessly:**
+  - every errand type through clicked dialogue: message, fetch, lost, a race won, and company completed at
+    0.53 h;
+  - a quarrel staged and calmed;
+  - all three projects completed;
+  - a citizen stopping at 20:00;
+  - a save and load round trip of all new state.
+
+---
+
 ## Pass B.5: the hand-winder, and a choice at the end
 
 ![Turning the hand-winder at the tenth-day winding](img/plaza-winder.jpg)

@@ -29,6 +29,14 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 .lbl { font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .16em; color: #d8c4a0; display: flex; justify-content: space-between; }
 #known { font: italic 500 13px var(--serif); color: #e9dcc4; }
 #menuBtn { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
+#journalBtn { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 54px); top: max(10px, env(safe-area-inset-top)); pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brass); background: #1b1512cc; color: var(--parch); font-size: 18px; cursor: pointer; }
+.journal h4 { margin: 10px 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
+.journal ul { margin: 0; padding-left: 18px; }
+.journal li { margin: 3px 0; }
+.journal .people { list-style: none; padding: 0; columns: 2; }
+.journal .people li { break-inside: avoid; }
+.pips { color: var(--brass); letter-spacing: 1px; font-size: 11px; }
+#dlgText:has(.journal) { max-height: 52vh; overflow-y: auto; }
 #prompt { left: 50%; bottom: 22%; transform: translateX(-50%); background: #1b1512d0; border: 1px solid var(--brass2); border-radius: 999px; padding: 7px 16px 7px 8px; display: flex; gap: 10px; align-items: center; font: 500 15px var(--sans); white-space: nowrap; }
 #prompt kbd, #dlgOpts kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; background: var(--parch); color: var(--ink); font: 700 12px var(--sans); }
 #toast { left: 50%; top: 18%; transform: translate(-50%, -10px); font: italic 500 20px var(--serif); opacity: 0; transition: opacity .5s, transform .5s; text-align: center; max-width: 90vw; }
@@ -91,6 +99,7 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
 </div>
 <div id="arrows" class="hud"></div>
 <button id="menuBtn" type="button" aria-label="Menu">☰</button>
+<button id="journalBtn" type="button" aria-label="Journal" title="Journal (J)">✎</button>
 <div id="prompt" class="hud" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
 <div id="toast" class="hud" role="status" aria-live="polite"></div>
 <div id="debug" class="hud"></div>
@@ -112,16 +121,18 @@ html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden
   <div class="row"><button class="btn ghost" data-quality="high" type="button">High</button><button class="btn ghost" data-quality="balanced" type="button">Balanced</button><button class="btn ghost" data-quality="low" type="button">Low (no shadows)</button><button id="mute" class="btn ghost" type="button">Sound: on</button></div>
   <h3>Controls</h3>
   <ul>
-    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–3 to answer, Esc to leave, T to hurry time, M for this menu.</li>
-    <li><b>Gamepad:</b> left stick to move, right stick to look, right trigger to run, A to interact, B to leave, Y to hurry time, Start for this menu.</li>
+    <li><b>Keyboard:</b> WASD or arrows to move, Shift to run, drag the mouse to look, wheel to zoom, E to interact, 1–7 to answer, Esc to leave, T to hurry time, J for the journal, M for this menu.</li>
+    <li><b>Gamepad:</b> left stick to move, right stick to look, right trigger to run, A to interact, B to leave, Y to hurry time, Back for the journal, Start for this menu.</li>
     <li><b>Touch:</b> drag on the left to move, drag on the right to look, pinch to zoom, use the buttons to act and run.</li>
   </ul>
   <h3>Things to do</h3>
   <ul>
     <li>You are the plaza's courier. People with something to send carry a small envelope above their heads: ask them. Parcels in your satchel show a brass diamond over the recipient, and an arrow at the screen edge when they're out of sight. If they've gone home, leave it at their door.</li>
     <li>Talk to citizens. Once you have met them, you know their names. They remember what you do for them; earn enough trust and they'll tell you about themselves, and wave when they see you.</li>
-    <li>As the Heartwell weakens, some citizens run down where they stand. You can lend them a turn of your own spring.</li>
+    <li>As the Heartwell weakens, some citizens run down where they stand. You can lend them a turn of your own spring. In the last weeks, those left lying at nightfall may never wake.</li>
+    <li>Some needs are bigger than a day: the Mender, the lamps going dark, an old gentleman's lost music box. Listen for them.</li>
     <li>Every tenth day at noon, the whole plaza gathers around the Heartwell for the winding.</li>
+    <li>Speech bubbles mean someone wants a favour: a message passed on, something fetched, something lost, some company, or a race. Your journal (J, or ✎) lists everything you've taken on.</li>
     <li>Is there really nothing to be done? Get to know Brann the mechanic, and ask him.</li>
     <li>Sit on a brass stool by the Heartwell to wind your spring. As the reserve falls, you can't wind as far.</li>
     <li>Read the gauge on the Heartwell's south face, and the notice board by the tavern.</li>

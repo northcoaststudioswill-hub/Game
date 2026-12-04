@@ -28,7 +28,7 @@ export class Input {
   }
 
   _keyboard() {
-    const map = { KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', ArrowUp: 'up', ArrowDown: 'down' };
+    const map = { KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input,select,textarea')) return;
       if (!e.repeat && map[e.code]) this.pressed.add(map[e.code]);
@@ -121,7 +121,7 @@ export class Input {
       const btn = (i) => gp.buttons[i]?.pressed;
       const prev = this.pads[gp.index] || [];
       const edge = (i, name) => { if (btn(i) && !prev[i]) { this.pressed.add(name); this.mode = 'pad'; } };
-      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(12, 'up'); edge(13, 'down'); edge(3, 'fast');
+      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(8, 'journal'); edge(12, 'up'); edge(13, 'down'); edge(3, 'fast');
       run = run || btn(10) || (gp.buttons[7]?.value || 0) > 0.4;
       if (btn(3)) this.fastHeld = true;
       if (btn(4)) this.zoom += 0.06; if (btn(5)) this.zoom -= 0.06;

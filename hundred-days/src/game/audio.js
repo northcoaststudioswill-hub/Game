@@ -8,6 +8,7 @@
  *   footsteps   metal-shod steps on stone, on the player's gait contacts
  *   voices      porcelain citizens speak in small chimes from a pentatonic scale, one timbre each
  *   bells       the plaza bell at dawn and dusk
+ *   music box   a small waltz at the tavern in the evenings, once the music box is back
  *
  * The context starts on the first user gesture (browsers require it).
  */
@@ -47,6 +48,49 @@ export class Sound {
     const mf2 = ctx.createBiquadFilter(); mf2.type = 'peaking'; mf2.frequency.value = 900; mf2.gain.value = 6;
     this.murGain = ctx.createGain(); this.murGain.gain.value = 0;
     this.mur.connect(mf).connect(mf2).connect(this.murGain).connect(this.master);
+    // music bus (panned per frame toward the tavern)
+    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0;
+    this.musicPan = ctx.createStereoPanner();
+    this.musicGain.connect(this.musicPan).connect(this.master);
+    this.nextNote = 0; this.noteIdx = 0;
+  }
+
+  /** A music-box waltz in D dorian: 16 bars, melody on every beat, bass on the downbeat. */
+  _tune() {
+    if (this.tune) return this.tune;
+    const scale = [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17];
+    const chords = [0, 0, 5, 5, 3, 3, 4, 4, 0, 0, 5, 5, 3, 4, 0, 0]; // degree of the bar's root
+    let seed = 7, deg = 4;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const notes = [];
+    chords.forEach((root, bar) => {
+      for (let b = 0; b < 3; b++) {
+        if (b === 0) deg = root + (rnd() < 0.5 ? 2 : 4);
+        else deg = Math.max(0, Math.min(scale.length - 1, deg + Math.round((rnd() - 0.5) * 3.2)));
+        if (bar % 4 === 3 && b === 2) deg = root + 2;
+        notes.push({ m: scale[Math.min(scale.length - 1, deg)], bass: b === 0 ? scale[root] - 12 : null, rest: b === 2 && rnd() < 0.15 });
+      }
+    });
+    return (this.tune = notes);
+  }
+  _playMusic(now) {
+    const beat = 0.4;
+    if (this.nextNote < now - 0.5) this.nextNote = now + 0.05;
+    while (this.nextNote < now + 0.2) {
+      const tune = this._tune(), n = tune[this.noteIdx++ % tune.length], t = this.nextNote;
+      const f = 293.66 * Math.pow(2, n.m / 12);
+      if (!n.rest) {
+        this._toneTo(this.musicGain, t, { freq: f * 2, dur: 0.9, gain: 0.12 });
+        this._toneTo(this.musicGain, t, { freq: f * 2 * 2.98, dur: 0.25, gain: 0.03 });
+      }
+      if (n.bass !== null) this._toneTo(this.musicGain, t, { freq: f / Math.pow(2, n.m / 12) * Math.pow(2, n.bass / 12), dur: 1.1, gain: 0.08, type: 'triangle' });
+      this.nextNote += beat * (this.noteIdx % 3 === 1 ? 1.08 : 0.96); // a little lilt
+    }
+  }
+  _toneTo(dest, t, { freq, dur, gain, type = 'sine' }) {
+    const c = this.ctx, o = c.createOscillator(); o.type = type; o.frequency.value = freq;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02);
   }
 
   _loop() { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true; s.loopStart = Math.random(); s.start(0, Math.random() * 1.5); return s; }
@@ -74,7 +118,7 @@ export class Sound {
   }
 
   /** Called every frame. */
-  update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused }) {
+  update(dt, { listener, listenerYaw, heart, reserve, night, talkers, paused, music }) {
     if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
     const c = this.ctx, now = c.currentTime;
     // Heartwell: the beat interval stretches and skips as the wind runs out
@@ -93,6 +137,11 @@ export class Sound {
     }
     // wind and murmur beds
     this.windGain.gain.setTargetAtTime(0.03 + 0.05 * night + 0.02 * Math.sin(now * 0.13), now, 0.5);
+    // music: volume and pan from the source position
+    const mv = music && !paused ? Math.min(1, 0.6 / (1 + music.pos.distanceTo(listener) / 6)) * music.level : 0;
+    this.musicGain.gain.setTargetAtTime(mv, now, 0.6);
+    if (music) this.musicPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, Math.sin(Math.atan2(music.pos.x - listener.x, music.pos.z - listener.z) - listenerYaw) * -0.8)), now, 0.3);
+    if (mv > 0.002) this._playMusic(now);
     this.murGain.gain.setTargetAtTime(paused ? 0 : Math.min(0.12, talkers * 0.025) * (0.7 + 0.3 * Math.sin(now * 1.7)), now, 0.4);
   }
 
