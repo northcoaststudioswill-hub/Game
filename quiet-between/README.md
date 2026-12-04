@@ -511,3 +511,15 @@ Everyone now stands on the figure Tender was built on. The old rounded body is n
 - **Hands** are shaped (`figHands`): a palm that tapers to the wrist, four fingers of their own lengths with rounded tips, a knuckle guard on gloves, and thumbs on the body's side of the hand (they were on the wrong side before).
 - **Knocked down, a body is still the same person.** The ragdoll used to swap the figure for capsules and a ball. It now hangs the figure's own suit, helmet, pack and weapon on the ragdoll's points (`figRd`).
 - **Cost.** Unnamed figures use a lighter cut of the geometry (`figGeo('salvage~')`, about 60% of the facets). Measured in the software renderer, 14 enemies on screen went from about 3,700 draw calls to 1,900. Crowd scenes hold the same draw calls with about a quarter fewer triangles (Lowmarket 1.15M to 0.85M, Medals 1.45M to 1.09M).
+
+**After that pass (4 Dec):**
+
+- **Camera in tight corners.** When the follow camera is pushed up against someone (Ledger and Quill in the Ox's first hold), that
+  figure's body is not drawn while the camera is within about 0.9 m of it; the ring at their feet stays. Tender's swing arc fades out
+  when the camera is closer than 1.5 m, so it no longer whites the frame out.
+- **Tender's hair.** Rounder crown (a ridge at the very top is gone), the heavy lock on her right stops at the jaw, one thin strand
+  each side runs long, and the knot sits lower with loose ends spraying out of it. `docs/reference/tender/In-game-head-compare.png`
+  is the current head beside the sheet.
+- **Civilians wear things.** About two in three now have one of: a scarf, a work apron, a satchel on a strap, a knit cap (short hair
+  only), in one of eight muted colours. Hall coats take a scarf or nothing. A named person always gets the same one. Pass `kit: ''`
+  to leave someone plain, or `kit: 'apron'` and `kitCol` to choose.
