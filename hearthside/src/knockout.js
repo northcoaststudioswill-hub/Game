@@ -19,10 +19,9 @@ function pfAtlas(c){let a=_pf.get(c);if(a)return a;a=document.createElement('can
 function pfRun(s,x,y,sc,c){const a=pfAtlas(c),p=PFS[sc],adv=PFA[sc],sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
  for(let i=0;i<s.length;i++){if(s[i]===' ')continue;let k=PFC.indexOf(s[i].toUpperCase());if(k<0)k=PFC.indexOf('?');
   const gx=x+i*adv+(adv-5*p)/2;g.drawImage(a,k*6,0,5,7,gx,y,5*p,7*p);if(sc===2)g.drawImage(a,k*6,0,5,7,gx+.5,y,5*p,7*p)}g.imageSmoothingEnabled=sm}
-function setF(sc){}
 function tw(s,sc=2){return Math.ceil(String(s).length*PFA[sc]);}
 /* test hook: when TBX is an array, every text box drawn is recorded (in logical pixels) so a test can check for overlaps */
-let TBON=false,TBX=null,TBL=[];
+let TBX=null;
 function text(s,x,y,sc=2,c='#fff',sh='#181020'){s=String(s);const w=tw(s,sc),p=PFS[sc],oy=y+Math.round((FS[sc]*.8-7*p)/2);if(TBX){const m=g.getTransform();TBX.push({s,x:(m.a*x+m.e)/2,y:(m.d*y+m.f)/2,w:w*m.a/2,h:FS[sc]*.8*m.d/2,sq:Math.abs(m.a-2)>.01&&Math.abs(m.a-4)>.01})}
  if(sh){const o=Math.max(1,p*.75);for(const[dx,dy]of[[-o,0],[o,0],[0,-o],[0,o],[o,o],[-o,o],[o,-o],[-o,-o]])pfRun(s,x+dx,oy+dy,sc,sh);pfRun(s,x+o,oy+o+p*.5,sc,sh)}
  pfRun(s,x,oy,sc,c);}
@@ -169,7 +168,6 @@ const MV={
  sw:{w:'sww',p:'sw',su:.14,ac:.1,rc:.32,d:7,x:6,x2:33,y:0,y2:10,la:[30,150],l:'l',cr:1},
  jp:{w:'jp',p:'jp',su:.06,ac:.4,rc:0,d:7,x:0,x2:22,y:4,y2:26,hs:.36,kb:60,l:'o',air:1},
  jk:{w:'jk',p:'jk',su:.07,ac:.4,rc:0,d:9,x:2,x2:27,y:0,y2:18,hs:.38,kb:90,l:'o',air:1}};
-const WORDS=['POW!','BONK!','OOF!','WHAM!','BAP!','YIKES!','THWACK!'];
 /* per-fighter tweaks to the shared moves above (prop, say = callout, lg = lunge speed) */
 const MVO={
  louie:{k:{w:'bitew',p:'bite',su:.09,x:8,x2:30,y:22,y2:42,d:9,hs:.36,kb:100,bite:1},sw:{w:'cr',p:'loaf',su:.1,ac:.26,rc:.22,d:8,x:-6,x2:20,y:0,y2:16,la:[60,170],l:'l',cr:1,lg:320,say:'NEED MORE LOAF'}},
@@ -245,8 +243,6 @@ const sfx={
 /* ---------- drawing the rig ---------- */
 function seg(x0,y0,x1,y1,w,c){const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))),h=w/2;g.fillStyle=c;
  for(let i=0;i<=n;i++){g.fillRect(Math.round(x0+(x1-x0)*i/n-h),Math.round(-(y0+(y1-y0)*i/n)-h),w,w)}}
-function limb(a,b,c,w,c1,c2){seg(a[0],a[1],b[0],b[1],w+2,K);seg(b[0],b[1],c[0],c[1],w+2,K);seg(a[0],a[1],b[0],b[1],w,dk(c1));seg(b[0],b[1],c[0],c[1],w,dk(c2));
- seg(a[0]-.5,a[1]+.5,b[0]-.5,b[1]+.5,w-1,c1);seg(b[0]-.5,b[1]+.5,c[0]-.5,c[1]+.5,w-1,c2);seg(a[0],a[1]+w/2-1,b[0],b[1]+w/2-1,1,lt(c1));}
 function ik(a,t,l1,l2,bend){let dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||.001;const m=l1+l2-.01;if(d>m){dx*=m/d;dy*=m/d;d=m}
  const a0=Math.atan2(dy,dx),a1=Math.acos(cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),an=a0+bend*a1;return[[a[0]+Math.cos(an)*l1,a[1]+Math.sin(an)*l1],[a[0]+dx,a[1]+dy]];}
 const B=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(-y-h),w,h)}; // rect with y-up coords, (x,y)=bottom-left
@@ -1387,7 +1383,7 @@ function opDraw(){const O=G.op,t=O.t,cy=Math.round(H/2);
 const pauseItems=()=>G.mode==='trial'?['RESUME','RESTART TRIAL','MOVE LIST','HOW TO PLAY','QUIT TO TITLE']:G.mode==='train'?['RESUME','DUMMY: '+DMY[G.dmy||0],'MOVE LIST','HOW TO PLAY','QUIT TO TITLE']:['RESUME','MOVE LIST','HOW TO PLAY','QUIT TO TITLE'];
 const nav=(i,n)=>{if(pressed('down')){sfx.ui();return(i+1)%n}if(pressed('up')){sfx.ui();return(i+n-1)%n}return i};
 const DIFF=['EASY','NORMAL','HARD'],DMY=['STAND','BLOCK','CPU'];
-const titleItems=()=>['ARCADE','SURVIVAL','TRIALS','QUICK FIGHT','TRAINING','RULES: '+RULES[SV.rule||0][0],'DIFFICULTY: '+DIFF[SV.diff],'HOW TO PLAY','SWAP CARTRIDGE'];
+const titleItems=()=>['ARCADE','SURVIVAL','TRIALS','QUICK FIGHT','TRAINING','RULES: '+RULES[SV.rule||0][0],'DIFFICULTY: '+DIFF[SV.diff],'HOW TO PLAY','TURN IT OFF  (X)'];
 const trStart=i=>{const T=TRIALS[i];G.ti=i;G.trial=T;G.mode='trial';G.p1=cix(T.p1);G.p2=cix(T.p2);G.stage=T.st!==undefined?T.st:CH[G.p2].stage;G.scr='vs';G.scrT=0};
 function bgStripes(c1,c2){r(c1,0,0,W,H);g.fillStyle=c2;const o=(G.t*12)%24;for(let i=-H;i<W+24;i+=24){g.beginPath();g.moveTo(i+o,0);g.lineTo(i+o+10,0);g.lineTo(i+o+10-H*.6,H);g.lineTo(i+o-H*.6,H);g.fill()}}
 function poser(ci,x,y,face,pose,sc=1){g.save();g.translate(x,y);g.scale(face*sc,sc);rig(CH[ci],pose,{});g.restore();}
@@ -1395,7 +1391,7 @@ const idleP=(ph,ci)=>{const S=ci===undefined?PS:CH[ci].ps;return mix(S.st,S.st2,
 function selMove(){let c=G.cur%4,rw=(G.cur/4)|0;if(pressed('right')){c=(c+1)%4;sfx.ui()}if(pressed('left')){c=(c+3)%4;sfx.ui()}if(pressed('down')||pressed('up')){rw=1-rw;sfx.ui()}G.cur=rw*4+c;}
 function menuUpd(dt){G.scrT+=dt;
  switch(G.scr){
- case'title':{const it=titleItems();G.mi=nav(G.mi,it.length);
+ case'title':{const it=titleItems();G.mi=nav(G.mi,it.length);if(pressed('b')&&G.scrT>.3){sfx.ui();A.eject();break}
   const lab=it[G.mi];
   if(lab.startsWith('DIFF')&&(pressed('left')||pressed('right'))){SV.diff=(SV.diff+(pressed('right')?1:2))%3;store();sfx.ui()}
   if(lab.startsWith('RULES')&&(pressed('left')||pressed('right'))){SV.rule=((SV.rule||0)+(pressed('right')?1:RULES.length-1))%RULES.length;store();sfx.ui()}

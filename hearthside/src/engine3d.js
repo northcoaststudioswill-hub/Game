@@ -129,9 +129,6 @@ function c3Glow(x,y,z,rad,col,al){col=c3C(col);const m=c3X,wx=m[0]*x+m[1]*y+m[2]
 /* a flat round patch on the ground: shadows and ripples */
 function c3Disc(x,y,z,rad,col,al,mode,rz){col=c3C(col);const m=c3V(x,y,z,0,1,0,col,0),R=[];for(let i=0;i<8;i++){const a=i/8*6.2832;R.push(c3V(x+Math.cos(a)*rad,y,z+Math.sin(a)*(rz||rad),0,1,0,col,0))}for(let i=0;i<8;i++)c3M.t.push(m,R[i],R[(i+1)%8],(mode||2)|8,al)}
 /* a shaft of light from one point to another: two crossed blades, bright at the root */
-function c3Beam(x0,y0,z0,x1,y1,z1,w0,w1,col,al){col=c3C(col);const far=[col[0]*.55,col[1]*.55,col[2]*.55],dx=x1-x0,dy=y1-y0,dz=z1-z0,l=Math.hypot(dx,dy,dz)||1,ax=-dz/l,az=dx/l,M=c3M;
- const q=(ox,oy,oz)=>{const i=M.p.length/3;[[x0,y0,z0,w0,col],[x1,y1,z1,w1,far]].forEach(([x,y,z,w,c])=>{for(const s of[-1,1]){M.p.push(x+ox*w*s,y+oy*w*s,z+oz*w*s);M.n.push(0,1,0);M.c.push(c[0],c[1],c[2]);M.e.push(2)}});M.t.push(i,i+1,i+3,9,al,i,i+3,i+2,9,al)};
- q(ax,0,az);q(0,1,0)}
 /* ---------- trees ---------- */
 function c3Tree(x,z,h,k){const y=c3G(x,z),d=['#1c5038','#184838','#285020','#122c28'][k%4],l=['#3c9858','#38907c','#58a040','#285c44'][k%4];c3Push();c3T(x,y-.1,z);c3Cyl(5,.2*h/3,.13*h/3,0,h*.42,'#3c2414','#6a4428');
  if(k%3===0){c3Cyl(6,h*.34,0,h*.3,h*.72,d,l);c3Cyl(6,h*.25,0,h*.58,h*1.05,d,l)}else{c3T(0,h*.68,0);c3Ball(h*.34,h*.36,h*.34,d,l,6,4)}c3Pop()}
@@ -210,7 +207,6 @@ function c3Van(who,rip,t,o){o=o||{};const V=o.pos||C3VAN,x=V[0],z=V[1],y=c3G(x,z
  c3Pop();
  if(rip>0){const n=[Math.sin(V[2]),Math.cos(V[2])],ax=[Math.cos(V[2]),-Math.sin(V[2])];for(let k=0;k<9;k++){const q=(t*.22+k*.111)%1,r0=(.35+q*1.3)*rip,sx=-.6+Math.sin(k*2.4)*.7;
    c3Puff(x+ax[0]*sx+n[0]*(1+q*1.6)+Math.sin(t+k)*.2,y+1.3+q*2.6,z+ax[1]*sx+n[1]*(1+q*1.6)+Math.cos(t*.8+k)*.2,r0,.42*(1-q)*Math.min(1,rip))}}}
-const c3VanAt=(side,along,h)=>{const a=C3VAN[2];return[C3VAN[0]+Math.sin(a)*side+Math.cos(a)*along,h,C3VAN[1]+Math.cos(a)*side-Math.sin(a)*along]};
 /* Marcus's hot tub: a barrel, hot water, and the Embers that heat it */
 let C3TUB=[-9.6,2.6]; /* HEARTHSIDE: moved to Marcus's yard */
 function c3Tub(t,full){const x=C3TUB[0],z=C3TUB[1],y=c3G(x,z);c3Shadow(x,y,z,1.7);c3Push();c3T(x,y,z);c3Cyl(10,1.25,1.4,0,1.05,'#6a4428','#c89050');c3Cyl(10,1.42,1.42,.3,.4,'#383048','#686078');c3Cyl(10,1.44,1.44,.75,.85,'#383048','#686078');

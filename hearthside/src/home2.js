@@ -35,7 +35,6 @@ function liftable(){/* the things in reach you can move or turn */const out=[];
  else if(P.scene==='out'&&inYard(P.x,P.z))(S.decor||[]).forEach((d,i)=>{if(d.yard)out.push({t:'decor',i,x:d.x,z:d.z,n:DECOR[d.k].n})});
  let best=null,bd=1.7;const fx=Math.sin(P.ang),fz=Math.cos(P.ang);for(const o of out){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz),s=d-(d>.01?(dx*fx+dz*fz)/d:1)*.4;if(d<1.9&&s<bd){bd=s;best=o}}return best;}
 const FMOVE={plant:'PLANT',dogbed:"LOUIE'S BED",rug:'RUG'},FMSZ={plant:[.5,.5],dogbed:[1,1],rug:[3.6,2.4]};
-function placeYard(){return !!(P.place&&P.place.yard);}
 startPlace=function(k){const D=DECOR[k];if(D.yard){const zn=P.scene==='out'?zoneAt(P.x,P.z):null;if(D.lot&&zn!=='lot'){say(null,'That goes in the hangout, across the street. Inside the fence.');return}if(!zn){say(null,'Outdoor stuff goes in your backyard, or the hangout lot across the street.');return}P.place={k,a:0,yard:1,zone:zn,pocket:1};toast('PLACING: '+D.n);return}
  if(P.scene!=='in:home'){say(null,'Furniture goes in your house. Take it home first.');return}P.place={k,a:0,pocket:1};toast('PLACING: '+D.n);};
 placeSpot=function(){const pl=P.place,D=pl.furn!==undefined?null:DECOR[pl.k];if(D&&D.wall)return{x:clamp(Math.round(P.x*4)/4,1,10),z:.06};const a=P.ang,rr=pl.yard?1.3:1.1,x=Math.round((P.x+Math.sin(a)*rr)*4)/4,z=Math.round((P.z+Math.cos(a)*rr)*4)/4;const su=!pl.yard&&D&&D.top?surfaceAt(x,z):null;return{x,z,y:su?su[4]:0,su};};

@@ -281,3 +281,9 @@ Everyone got out of the slopverse and is pretty sure this is real life. They hav
 - **No repeated lines**: `pick()` is now a shuffle bag. Every random line in the game plays out its whole list before any line comes back, and never twice in a row.
 - **UI check**: every screen was checked at 1920×1080, 1366×768, 1280×800, 2560×1080 and 1024×768. Toasts now hide (and pause) while a choice menu is open instead of showing through it, and the phone THEME list fits and scrolls instead of running into its hint line.
 - **Repeatable scenes rotate whole versions**: the truck ride (4), Derek's van hang (4), hot tub (4 openings and 4 endings), moonblooms (4), passing out (4, hero-aware), bedtime (4 openings, 4 Thornback shots), solo games night (4), game night lines for Derek and Ranger, and every Flow Pros job (3 versions each).
+
+## Cleanup pass
+- **Knockout sounds were silent**: `crew2.js` declared a second `noise()` that replaced the one the Knockout cartridge uses for hits and whooshes, so they returned a buffer instead of playing. Renamed to `noiseBuffer()`.
+- **Dead code removed**: an unreachable pocket-menu branch, `tvMenuOld`, `c3Beam`, `c3VanAt`, `atHome`, `CHORDS`, `RCOLL`, `placeYard`, `povSeenList`, `rallyShot`, `ribAng`, `introBeep`, Knockout's unused `limb`/`setF`/`WORDS`/`TBON`/`TBL`, `KO2`, `SIDE`, `SE2`, `LOTGATE` and an unused local. Found with ESLint over the built game. Every source file is part of the build; no orphans.
+- **Per-frame cost** was profiled: add-on hooks total about 2.5 ms a frame, small next to the 3D renderer.
+- **Bot playtest** (`PLAYTEST.md`): blind bots found a Knockout exit crash, Knockout's hidden exit, and that new players pass out most nights. Fixed: X leaves Knockout's title, the bed says when it opens, a late-night reminder, varied Lantern lines.

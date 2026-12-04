@@ -187,9 +187,6 @@ function c3Glow(x,y,z,rad,col,al){col=c3C(col);const m=c3X,wx=m[0]*x+m[1]*y+m[2]
 /* a flat round patch on the ground: shadows and ripples */
 function c3Disc(x,y,z,rad,col,al,mode,rz){col=c3C(col);const m=c3V(x,y,z,0,1,0,col,0),R=[];for(let i=0;i<8;i++){const a=i/8*6.2832;R.push(c3V(x+Math.cos(a)*rad,y,z+Math.sin(a)*(rz||rad),0,1,0,col,0))}for(let i=0;i<8;i++)c3M.t.push(m,R[i],R[(i+1)%8],(mode||2)|8,al)}
 /* a shaft of light from one point to another: two crossed blades, bright at the root */
-function c3Beam(x0,y0,z0,x1,y1,z1,w0,w1,col,al){col=c3C(col);const far=[col[0]*.55,col[1]*.55,col[2]*.55],dx=x1-x0,dy=y1-y0,dz=z1-z0,l=Math.hypot(dx,dy,dz)||1,ax=-dz/l,az=dx/l,M=c3M;
- const q=(ox,oy,oz)=>{const i=M.p.length/3;[[x0,y0,z0,w0,col],[x1,y1,z1,w1,far]].forEach(([x,y,z,w,c])=>{for(const s of[-1,1]){M.p.push(x+ox*w*s,y+oy*w*s,z+oz*w*s);M.n.push(0,1,0);M.c.push(c[0],c[1],c[2]);M.e.push(2)}});M.t.push(i,i+1,i+3,9,al,i,i+3,i+2,9,al)};
- q(ax,0,az);q(0,1,0)}
 /* ---------- trees ---------- */
 function c3Tree(x,z,h,k){const y=c3G(x,z),d=['#1c5038','#184838','#285020','#122c28'][k%4],l=['#3c9858','#38907c','#58a040','#285c44'][k%4];c3Push();c3T(x,y-.1,z);c3Cyl(5,.2*h/3,.13*h/3,0,h*.42,'#3c2414','#6a4428');
  if(k%3===0){c3Cyl(6,h*.34,0,h*.3,h*.72,d,l);c3Cyl(6,h*.25,0,h*.58,h*1.05,d,l)}else{c3T(0,h*.68,0);c3Ball(h*.34,h*.36,h*.34,d,l,6,4)}c3Pop()}
@@ -268,7 +265,6 @@ function c3Van(who,rip,t,o){o=o||{};const V=o.pos||C3VAN,x=V[0],z=V[1],y=c3G(x,z
  c3Pop();
  if(rip>0){const n=[Math.sin(V[2]),Math.cos(V[2])],ax=[Math.cos(V[2]),-Math.sin(V[2])];for(let k=0;k<9;k++){const q=(t*.22+k*.111)%1,r0=(.35+q*1.3)*rip,sx=-.6+Math.sin(k*2.4)*.7;
    c3Puff(x+ax[0]*sx+n[0]*(1+q*1.6)+Math.sin(t+k)*.2,y+1.3+q*2.6,z+ax[1]*sx+n[1]*(1+q*1.6)+Math.cos(t*.8+k)*.2,r0,.42*(1-q)*Math.min(1,rip))}}}
-const c3VanAt=(side,along,h)=>{const a=C3VAN[2];return[C3VAN[0]+Math.sin(a)*side+Math.cos(a)*along,h,C3VAN[1]+Math.cos(a)*side-Math.sin(a)*along]};
 /* Marcus's hot tub: a barrel, hot water, and the Embers that heat it */
 let C3TUB=[-9.6,2.6]; /* HEARTHSIDE: moved to Marcus's yard */
 function c3Tub(t,full){const x=C3TUB[0],z=C3TUB[1],y=c3G(x,z);c3Shadow(x,y,z,1.7);c3Push();c3T(x,y,z);c3Cyl(10,1.25,1.4,0,1.05,'#6a4428','#c89050');c3Cyl(10,1.42,1.42,.3,.4,'#383048','#686078');c3Cyl(10,1.44,1.44,.75,.85,'#383048','#686078');
@@ -382,7 +378,6 @@ const SCHED={
  RANGER:h=>h<11?['out',-22,-2.4]:h<17?['out',31,-8]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3]};
 const NIGHT={}; /* night-shift neighbors: NIGHT[id]=h=>awake */
 const asleep=(id,h)=>h>=24&&!(NIGHT[id]&&NIGHT[id](h));
-const atHome=id=>{const p=SCHED[id](hour(),S.day);return p};
 
 const LINES={
  ERIN:{m:["Morning, Will. Coffee's on. Louie already had his.","The beds out back need water before noon."],
@@ -497,7 +492,6 @@ const SFX={blip:()=>snd(660,.04),ok:()=>{snd(784,.06);later(()=>snd(1046,.08),60
  bark:hi=>{snd(hi?700:420,.06,hi?520:260,'sawtooth',.05);later(()=>snd(hi?640:380,.07,hi?480:240,'sawtooth',.045),90)},
  water:()=>{for(let i=0;i<5;i++)later(()=>snd(R(900,1600),.03,R(400,700),'sine',.04),i*40)},
  pluck:()=>snd(520,.05,900,'triangle',.07),hit:()=>{for(let i=0;i<6;i++)later(()=>snd(R(90,160),.12,60,'triangle',.03),i*70)}};
-const CHORDS=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
 const mf=n=>440*Math.pow(2,(n-69)/12);
 function tone(f,t,d,type,v){const o=ac.createOscillator(),ga=ac.createGain();o.type=type;o.frequency.value=f;ga.gain.setValueAtTime(0,t);ga.gain.linearRampToValueAtTime(v,t+.02);ga.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(ga);ga.connect(mGain);o.start(t);o.stop(t+d+.05);}
 function music(){if(!ac||!opts.music||ac.state!=='running'||ko||(menu&&menu.k==='beat'))return;const TR=curTrack(),spb=60/TR.bpm/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
@@ -605,7 +599,7 @@ function yardProp(k,x,z,h){switch(k){
 /* =====================================================================
    ROOMS: the doll's-house cutaway, after Sprouts TV's c3Room
    ===================================================================== */
-const ROOMS={};let RCOLL=[];
+const ROOMS={};
 const FSZ={speaker:[.6,.6],fridge:[.8,.7],counter:[1.9,.7],shelf:[1.6,.6],tv:[.6,1.9],rig:[.8,1],couch:[1.1,2.8],rug:[0,0],dogbed:[0,0],bed:[1.8,2.3],plant:[.5,.5],stove:[1.1,1.1],rocker:[.8,.8],table:[1.4,1.1],desk:[1.6,.8],beanbag:[.8,.8],poster:[0,0],tools:[1.6,.6],dogbeds:[0,0]};
 function roomMesh(h,night){const k=h.id+(night?'n':'d')+(h.home&&S?(S.rig||'')+'v'+(S.decorV||0):'');if(ROOMS[k])return ROOMS[k];c3M=c3New();c3X=I3();c3XS=[];const coll=[];
  const [W1,W2]=h.inWall,[F1,F2]=h.floor,WD='#6a4428',WL='#c89050';
@@ -791,7 +785,7 @@ function nearest(){let best=null,bd=1e9;const fx=Math.sin(P.ang),fz=Math.cos(P.a
 function nearLabel(n){if(!n)return null;if(n.npc)return [['a','TALK'],['x','GIFT']];if(n.dog)return [['a',n.dog.owner==='WILL'||n.dog.scene==='out'?n.dog.name:'PET '+n.dog.name]];if(n.bud)return [['a','PET SPROUT']];
  const o=n.o;let l=o.label;
  if(o.k==='plot'){const p=S.plots[o.pi];l=p.st===0?(S.inv.seed?'PLANT':'NO SEEDS'):p.st===3?'HARVEST':p.wet?'WATERED':'WATER'}
- if(o.k==='bed'&&!o.h.home)l='BED';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
+ if(o.k==='bed'&&!o.h.home)l='BED';else if(o.k==='bed'&&hour()<20)l='BED (SLEEP AFTER 8 PM)';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
  if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='counter'&&o.h.home)l='COOK WITH ERIN';if(o.k==='desk'&&o.h.home)l='WILL-OS';if(o.k==='grow'){const G=S.grow||{st:0};l=G.st===0?'GROW TENT':G.st===4?'HARVEST':G.wet?'GROWING':'WATER THE PLANT'}if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
  if(o.k==='van'&&!asleep('DEREK',hour()))l='HANG IN THE VAN';if(o.k==='grill'&&o.h&&o.h.id==='marcus'&&bakeNow())l='COOKOUT BAKE-OUT';
  return o.up?[[o.dn?'down':'up',l]]:[['a',l]];}
@@ -815,7 +809,7 @@ function interact2(n){
   case 'door':goScene('in:'+h.id,5.5,5.3,Math.PI);break;
   case 'exit':goScene('out',h.x,HFRONT+1.3,0);break;
   case 'mail':if(h.home&&dogs[0].scene===P.scene){dogs[0].say={s:'WOOF!',t:1.5};SFX.bark(false);later(()=>toast('LOUIE BARKS AT THE MAIL. PERSONALLY.'),200)}if(!h.home){say(null,'Not your mail, Will.');break}if(S.day%3===0&&!S.talked.mail){S.talked.mail=1;give('seed',3);say(null,"A seed packet from Erin's mom! +3 SEEDS")}else say(null,'Junk mail. And a flyer: FLOW PROS. WE SEND IT.');break;
-  case 'lantern':say(null,['The Great Lantern hums, warm and gold.','For as long as anyone can remember, it has kept this valley warm and bright.']);break;
+  case 'lantern':say(null,[pick(['The Great Lantern hums, warm and gold.','The Lantern ticks quietly, like a stove cooling down.','Up close, the Lantern smells faintly of cedar and rain.','A moth circles the Lantern, decides against it, and leaves.','The Lantern\'s glow leans toward you a little. Probably the wind.','Somebody has left a dandelion at the base of the Lantern. Somebody always does.']),pick(['For as long as anyone can remember, it has kept this valley warm and bright.','Nobody installed it. Nobody fixes it. It just keeps going.','Thornback watches you touch it with one half-open eye. He allows it.','The brass is warm, even on cold mornings.'])]);break;
   case 'bench':case 'stump':case 'rocker':case 'beanbag':case 'oldcouch':case 'couch':P.sit={x:o.x,z:o.z};P.x=o.x-(o.k==='couch'?.05:0);P.z=o.z;if(o.k==='couch')P.ang=-1.5708;if(o.k!=='couch')say(null,'You sit down. Nice.');break;
   case 'truck':truckRide();break;
   case 'van':vanMenu();break;
@@ -1127,7 +1121,6 @@ function updateMenu(dt){const m=menu;
    else if(tg&&tg.npc)giveTo(tg.npc,it);else if(tg&&tg.dog)giveDog(tg.dog,it);
    else if(it==='snack'){take('snack');hook('eat',it);say(null,chill>0?'Best snack of your entire life.':'Crunchy. Good.');}
    else if(it==='treat'){const L0=dogs[0];if(L0.scene===P.scene)giveDog(L0,'treat');else say(null,'No dog nearby. Louie would want this.');}
-   else if(ITEMS[it].decor)startPlace(it);
    else if(it==='bud'){take('bud');chill=Math.min(240,chill+200);S.stats.seshes++;SFX.hit();say(null,'You smoke some '+(S.budStrain||'home grown')+'. Grown it yourself. Tastes like it.');}
    else if(['pasta','pancakes','nachos','pie','popcorn','soda','burger','tacos','burrito','cookies','salsa'].includes(it)){take(it);hook('eat',it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
    else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else if(it==='kseed')say(null,'Plant them in the grow tent out back.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}
@@ -1425,7 +1418,6 @@ function cook(item,cost,n,line){for(const k in cost)for(let i=0;i<cost[k];i++)ta
 
 /* ---------- couch nights ---------- */
 const SHOWS=["a dating show set on a houseboat","a nature doc about sprouts","old Knockout tournament replays","a baking show where everything collapses","a true crime podcast with pictures","a cartoon Louie barks at"];
-function tvMenuOld(){const f=friendsHere();if(f.length===1&&f[0]==='ERIN')choose('THE TV',[{l:'COUCH NIGHT WITH ERIN',f:couchNight},{l:'GAME NIGHT',f:gameNight}]);else gameNight();}
 function couchNight(){const show=pick(SHOWS);S.min+=90;S.stats.couch=(S.stats.couch||0)+1;if(!S.talked.couch){S.talked.couch=1;addHeart('ERIN',1)}
  const stage=t=>{c3Person(3.25,3.05,-1.5708,Object.assign({},WILL_LOOK,{y:.22,sit:1}));c3Person(3.25,4.1,-1.5708,Object.assign({},C3ERIN,{y:.22,sit:1,up:.05}));c3Dog(2.95,3.55,-1.4,{y:.42,s:.72,sit:1,up:t>6?-.2:.15});
   c3Push();c3T(3.05,.62,3.6);c3Box(-.35,0,-1,.35,.06,1,'#9070d0','#c0a8f0');c3Pop()},cam=t=>[1.2,1.6,5.8,3,.8,3.6,48];
@@ -1689,10 +1681,9 @@ function pfAtlas(c){let a=_pf.get(c);if(a)return a;a=document.createElement('can
 function pfRun(s,x,y,sc,c){const a=pfAtlas(c),p=PFS[sc],adv=PFA[sc],sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
  for(let i=0;i<s.length;i++){if(s[i]===' ')continue;let k=PFC.indexOf(s[i].toUpperCase());if(k<0)k=PFC.indexOf('?');
   const gx=x+i*adv+(adv-5*p)/2;g.drawImage(a,k*6,0,5,7,gx,y,5*p,7*p);if(sc===2)g.drawImage(a,k*6,0,5,7,gx+.5,y,5*p,7*p)}g.imageSmoothingEnabled=sm}
-function setF(sc){}
 function tw(s,sc=2){return Math.ceil(String(s).length*PFA[sc]);}
 /* test hook: when TBX is an array, every text box drawn is recorded (in logical pixels) so a test can check for overlaps */
-let TBON=false,TBX=null,TBL=[];
+let TBX=null;
 function text(s,x,y,sc=2,c='#fff',sh='#181020'){s=String(s);const w=tw(s,sc),p=PFS[sc],oy=y+Math.round((FS[sc]*.8-7*p)/2);if(TBX){const m=g.getTransform();TBX.push({s,x:(m.a*x+m.e)/2,y:(m.d*y+m.f)/2,w:w*m.a/2,h:FS[sc]*.8*m.d/2,sq:Math.abs(m.a-2)>.01&&Math.abs(m.a-4)>.01})}
  if(sh){const o=Math.max(1,p*.75);for(const[dx,dy]of[[-o,0],[o,0],[0,-o],[0,o],[o,o],[-o,o],[o,-o],[-o,-o]])pfRun(s,x+dx,oy+dy,sc,sh);pfRun(s,x+o,oy+o+p*.5,sc,sh)}
  pfRun(s,x,oy,sc,c);}
@@ -1839,7 +1830,6 @@ const MV={
  sw:{w:'sww',p:'sw',su:.14,ac:.1,rc:.32,d:7,x:6,x2:33,y:0,y2:10,la:[30,150],l:'l',cr:1},
  jp:{w:'jp',p:'jp',su:.06,ac:.4,rc:0,d:7,x:0,x2:22,y:4,y2:26,hs:.36,kb:60,l:'o',air:1},
  jk:{w:'jk',p:'jk',su:.07,ac:.4,rc:0,d:9,x:2,x2:27,y:0,y2:18,hs:.38,kb:90,l:'o',air:1}};
-const WORDS=['POW!','BONK!','OOF!','WHAM!','BAP!','YIKES!','THWACK!'];
 /* per-fighter tweaks to the shared moves above (prop, say = callout, lg = lunge speed) */
 const MVO={
  louie:{k:{w:'bitew',p:'bite',su:.09,x:8,x2:30,y:22,y2:42,d:9,hs:.36,kb:100,bite:1},sw:{w:'cr',p:'loaf',su:.1,ac:.26,rc:.22,d:8,x:-6,x2:20,y:0,y2:16,la:[60,170],l:'l',cr:1,lg:320,say:'NEED MORE LOAF'}},
@@ -1915,8 +1905,6 @@ const sfx={
 /* ---------- drawing the rig ---------- */
 function seg(x0,y0,x1,y1,w,c){const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))),h=w/2;g.fillStyle=c;
  for(let i=0;i<=n;i++){g.fillRect(Math.round(x0+(x1-x0)*i/n-h),Math.round(-(y0+(y1-y0)*i/n)-h),w,w)}}
-function limb(a,b,c,w,c1,c2){seg(a[0],a[1],b[0],b[1],w+2,K);seg(b[0],b[1],c[0],c[1],w+2,K);seg(a[0],a[1],b[0],b[1],w,dk(c1));seg(b[0],b[1],c[0],c[1],w,dk(c2));
- seg(a[0]-.5,a[1]+.5,b[0]-.5,b[1]+.5,w-1,c1);seg(b[0]-.5,b[1]+.5,c[0]-.5,c[1]+.5,w-1,c2);seg(a[0],a[1]+w/2-1,b[0],b[1]+w/2-1,1,lt(c1));}
 function ik(a,t,l1,l2,bend){let dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||.001;const m=l1+l2-.01;if(d>m){dx*=m/d;dy*=m/d;d=m}
  const a0=Math.atan2(dy,dx),a1=Math.acos(cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),an=a0+bend*a1;return[[a[0]+Math.cos(an)*l1,a[1]+Math.sin(an)*l1],[a[0]+dx,a[1]+dy]];}
 const B=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(-y-h),w,h)}; // rect with y-up coords, (x,y)=bottom-left
@@ -3057,7 +3045,7 @@ function opDraw(){const O=G.op,t=O.t,cy=Math.round(H/2);
 const pauseItems=()=>G.mode==='trial'?['RESUME','RESTART TRIAL','MOVE LIST','HOW TO PLAY','QUIT TO TITLE']:G.mode==='train'?['RESUME','DUMMY: '+DMY[G.dmy||0],'MOVE LIST','HOW TO PLAY','QUIT TO TITLE']:['RESUME','MOVE LIST','HOW TO PLAY','QUIT TO TITLE'];
 const nav=(i,n)=>{if(pressed('down')){sfx.ui();return(i+1)%n}if(pressed('up')){sfx.ui();return(i+n-1)%n}return i};
 const DIFF=['EASY','NORMAL','HARD'],DMY=['STAND','BLOCK','CPU'];
-const titleItems=()=>['ARCADE','SURVIVAL','TRIALS','QUICK FIGHT','TRAINING','RULES: '+RULES[SV.rule||0][0],'DIFFICULTY: '+DIFF[SV.diff],'HOW TO PLAY','SWAP CARTRIDGE'];
+const titleItems=()=>['ARCADE','SURVIVAL','TRIALS','QUICK FIGHT','TRAINING','RULES: '+RULES[SV.rule||0][0],'DIFFICULTY: '+DIFF[SV.diff],'HOW TO PLAY','TURN IT OFF  (X)'];
 const trStart=i=>{const T=TRIALS[i];G.ti=i;G.trial=T;G.mode='trial';G.p1=cix(T.p1);G.p2=cix(T.p2);G.stage=T.st!==undefined?T.st:CH[G.p2].stage;G.scr='vs';G.scrT=0};
 function bgStripes(c1,c2){r(c1,0,0,W,H);g.fillStyle=c2;const o=(G.t*12)%24;for(let i=-H;i<W+24;i+=24){g.beginPath();g.moveTo(i+o,0);g.lineTo(i+o+10,0);g.lineTo(i+o+10-H*.6,H);g.lineTo(i+o-H*.6,H);g.fill()}}
 function poser(ci,x,y,face,pose,sc=1){g.save();g.translate(x,y);g.scale(face*sc,sc);rig(CH[ci],pose,{});g.restore();}
@@ -3065,7 +3053,7 @@ const idleP=(ph,ci)=>{const S=ci===undefined?PS:CH[ci].ps;return mix(S.st,S.st2,
 function selMove(){let c=G.cur%4,rw=(G.cur/4)|0;if(pressed('right')){c=(c+1)%4;sfx.ui()}if(pressed('left')){c=(c+3)%4;sfx.ui()}if(pressed('down')||pressed('up')){rw=1-rw;sfx.ui()}G.cur=rw*4+c;}
 function menuUpd(dt){G.scrT+=dt;
  switch(G.scr){
- case'title':{const it=titleItems();G.mi=nav(G.mi,it.length);
+ case'title':{const it=titleItems();G.mi=nav(G.mi,it.length);if(pressed('b')&&G.scrT>.3){sfx.ui();A.eject();break}
   const lab=it[G.mi];
   if(lab.startsWith('DIFF')&&(pressed('left')||pressed('right'))){SV.diff=(SV.diff+(pressed('right')?1:2))%3;store();sfx.ui()}
   if(lab.startsWith('RULES')&&(pressed('left')||pressed('right'))){SV.rule=((SV.rule||0)+(pressed('right')?1:RULES.length-1))%RULES.length;store();sfx.ui()}
@@ -3198,7 +3186,7 @@ function koStart(mode,o){const K=koGet(),G=K._.G;ko=Object.assign({mode,t:0,done
  else{G.p1=o.a;G.p2=o.b;K._.startMatch();G.f[0].cpu=true;G.f[1].cpu=true}}
 function koExit(){const m=ko;ko=null;camPos=null;if(!m)return;SFX.back();}
 function koUpdate(dt){const K=koGet(),G=K._.G;for(const k of['up','down','left','right','a','b','x','y'])koKeys[k]=held[k]?1:0;koKeys.sel=held.pocket?1:0;koKeys.start=held.menu?1:0;
- K.update(dt);ko.t+=dt;hook('koTick',ko,G,dt);if(ko.mode==='free')return;
+ K.update(dt);if(!ko)return;ko.t+=dt;hook('koTick',ko,G,dt);if(ko.mode==='free')return;
  if(G.scr==='title'||G.scr==='sel'){/* backed out of the fight */if(ko.mode==='bet'){S.shek+=ko.stake;toast('BET CANCELLED. REFUNDED.')}koExit();return}
  if(G.scr==='res'){ko.done+=dt;if(ko.done<2.2)return;const m=ko;ko=null;camPos=null;const win=G.win?G.win.ci:-1;
   hook('koEnd',m,G);
@@ -3367,7 +3355,6 @@ function liftable(){/* the things in reach you can move or turn */const out=[];
  else if(P.scene==='out'&&inYard(P.x,P.z))(S.decor||[]).forEach((d,i)=>{if(d.yard)out.push({t:'decor',i,x:d.x,z:d.z,n:DECOR[d.k].n})});
  let best=null,bd=1.7;const fx=Math.sin(P.ang),fz=Math.cos(P.ang);for(const o of out){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz),s=d-(d>.01?(dx*fx+dz*fz)/d:1)*.4;if(d<1.9&&s<bd){bd=s;best=o}}return best;}
 const FMOVE={plant:'PLANT',dogbed:"LOUIE'S BED",rug:'RUG'},FMSZ={plant:[.5,.5],dogbed:[1,1],rug:[3.6,2.4]};
-function placeYard(){return !!(P.place&&P.place.yard);}
 startPlace=function(k){const D=DECOR[k];if(D.yard){const zn=P.scene==='out'?zoneAt(P.x,P.z):null;if(D.lot&&zn!=='lot'){say(null,'That goes in the hangout, across the street. Inside the fence.');return}if(!zn){say(null,'Outdoor stuff goes in your backyard, or the hangout lot across the street.');return}P.place={k,a:0,yard:1,zone:zn,pocket:1};toast('PLACING: '+D.n);return}
  if(P.scene!=='in:home'){say(null,'Furniture goes in your house. Take it home first.');return}P.place={k,a:0,pocket:1};toast('PLACING: '+D.n);};
 placeSpot=function(){const pl=P.place,D=pl.furn!==undefined?null:DECOR[pl.k];if(D&&D.wall)return{x:clamp(Math.round(P.x*4)/4,1,10),z:.06};const a=P.ang,rr=pl.yard?1.3:1.1,x=Math.round((P.x+Math.sin(a)*rr)*4)/4,z=Math.round((P.z+Math.cos(a)*rr)*4)/4;const su=!pl.yard&&D&&D.top?surfaceAt(x,z):null;return{x,z,y:su?su[4]:0,su};};
@@ -3941,11 +3928,11 @@ ACH.push(['CAR COLLECTOR',"Find 10 of Ruby's toy cars",()=>(S.stats.cars||0)>=10
 const BEAT_ROWS=['KICK','SNARE','HAT','KEYS'],BEAT_N=8;
 function studioMenu(){const O=[{l:'MAKE A BEAT WITH SAV',f:startBeat}];if(!S.talked.savTape&&(S.savTape||[]).length<SAV_TAPE.length)O.unshift({l:'HEAR A NEW TRACK',f:()=>{savTape()}});
  if((S.beats||[]).length)O.push({l:'YOUR BEATS ('+S.beats.length+')',f:()=>say('SAV',['Your beats: '+S.beats.slice(0,4).map(b=>'"'+b.n+'"').join(', ')+'.','I play them for clients. Not the slop ones. The real ones.'])});choose("SAV'S STUDIO",O.concat([{l:'JUST HANG',f:()=>say('SAV',pick(LINES.SAV.e))}]));}
-let noiseBuf=null;function noise(){if(!ac)return null;if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf;}
+let noiseBuf=null;function noiseBuffer(){if(!ac)return null;if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf;}
 function drum(row,t){if(!ac||!opts.sfx)return;const v=Math.pow(opts.sfx/10,1.2)*1.2,g2=ac.createGain();g2.connect(ac.destination);
  if(row===0){const o=ac.createOscillator();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g2.gain.setValueAtTime(.35*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g2);o.start(t);o.stop(t+.3)}
  else if(row===3){const ch=[[57,60,64],[55,59,62],[53,57,60],[52,55,59]][beat.bar%4];ch.forEach(n=>{const o=ac.createOscillator(),gg=ac.createGain();o.type='triangle';o.frequency.value=mf(n);gg.gain.setValueAtTime(.05*v,t);gg.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(gg);gg.connect(ac.destination);o.start(t);o.stop(t+.4)})}
- else{const s=ac.createBufferSource();s.buffer=noise();const f=ac.createBiquadFilter();f.type=row===2?'highpass':'bandpass';f.frequency.value=row===2?7000:1800;s.connect(f);f.connect(g2);g2.gain.setValueAtTime((row===2?.08:.22)*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+(row===2?.05:.16));s.start(t);s.stop(t+.2)}}
+ else{const s=ac.createBufferSource();s.buffer=noiseBuffer();const f=ac.createBiquadFilter();f.type=row===2?'highpass':'bandpass';f.frequency.value=row===2?7000:1800;s.connect(f);f.connect(g2);g2.gain.setValueAtTime((row===2?.08:.22)*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+(row===2?.05:.16));s.start(t);s.stop(t+.2)}}
 let beat=null;
 function startBeat(){beat={g:BEAT_ROWS.map((r,i)=>Array(BEAT_N).fill(0).map((_,c)=>i===0&&c%4===0?1:0)),r:1,c:0,step:0,next:0,bar:0,say:"Kick's in. Your turn. Put something on the two and the four.",t:0};menu={k:'beat',i:0};audioOn();}
 on('menu',m=>{if(m.k!=='beat')return;const b=beat;b.t+=1/60;
@@ -4728,7 +4715,6 @@ ACH.push(['SCRAPBOOK','Save 10 memories',()=>(S.mems||[]).length>=10,25],['GRUDG
    every match.
    ===================================================================== */
 /* ---------- two human players ---------- */
-const KO2={l:'left',r:'right'};
 function koFkeys(i){if(!ko||ko.mode!=='vs2'||!coop)return null;const v=i===0?VIEWS.p1:VIEWS.p2,h=v.held;return{left:h.left?1:0,right:h.right?1:0,up:h.up?1:0,down:h.down?1:0};}
 function koFpressed(i,k){const v=i===0?VIEWS.p1:VIEWS.p2,a=k==='sel'?'pocket':k;return !!(v.held[a]&&!v.prev[a]);}
 const tvMenu1=tvMenu;tvMenu=function(){tvMenu1();if(coop&&menu&&menu.k==='choice')menu.opts.unshift({l:'KNOCKOUT: WILL VS ERIN',r:'2P',f:()=>koStart('vs2')});};
@@ -4968,7 +4954,6 @@ const HINTS={
  THORNBACK:["...Sometimes the whole world holds very still, little keeper. As if someone has paused it. Then it goes on."],
  MAMA:["I have been up since four. I've ALWAYS been up since four. Has it always been four?","My roommate never leaves the house. Neither does anybody, really. Have you noticed? We all just... stay on this street."],
  RUBY:["Why does Will have a remote for everything?","THE SKY IS A PICTURE.","Louie looked at me through the TV."]};
-const SIDE={ERIN:'ERIN (TO NOBODY)',MARCUS:'MARCUS (TO NOBODY)',SAV:'SAV (TO NOBODY)'};
 /* sometimes a line is a little too aware */
 const talkTo3=talkTo;talkTo=function(id){if(HINTS[id]&&(S.met||{})[id]&&S.talked[id]&&!asleep(id,hour())&&Math.random()<.16){hook('talk',id);say(id,pick(HINTS[id]));S.stats.hints=(S.stats.hints||0)+1;if(Math.random()<.4)talk.then=()=>{const n=npc[id];if(n){n.say={s:'...',t:1.6};n.look=2}};return}talkTo3(id)};
 /* a look at the camera */
@@ -5050,7 +5035,7 @@ const decorUse2=decorUse;decorUse=function(o){const d=S.decor[o.di];if(!d||!LOTU
  choose(D.n,[use,{l:'MOVE IT',f:()=>lift({t:'decor',i:o.di})},{l:'TURN IT',f:()=>turnIt({t:'decor',i:o.di})},{l:'PICK IT UP',f:()=>{S.decor.splice(o.di,1);S.decorV=(S.decorV||0)+1;give(d.k);toast(D.n+' IS IN YOUR POCKET')}},{l:'LEAVE IT',f:()=>{}}]);};
 
 /* ---------- the lot ---------- */
-const LOTB=ZB.lot,LOTGATE=[-22,LOTB[1]-.4],LOTSIGN=[-19.4,4.6];
+const LOTB=ZB.lot,LOTSIGN=[-19.4,4.6];
 on('world',pickM=>{const B=LOTB,c='#c89050',x0=B[0]-.3,x1=B[2]+.3,z0=B[1]-.3,z1=B[3]+.3;pickM(-22);
  fence(x0,z1,x1,z1,c);fence(x0,z0,x0,z1,c);fence(x1,z0,x1,z1,c);fence(x0,z0,-23.2,z0,c);fence(-20.8,z0,x1,z0,c);
  c3Box(-23.3,0,z0-.1,-23.1,1.4,z0+.1,'#583018','#8a5a3a');c3Box(-20.9,0,z0-.1,-20.7,1.4,z0+.1,'#583018','#8a5a3a');c3Box(-23.3,1.4,z0-.08,-20.7,1.52,z0+.08,'#583018','#8a5a3a');
@@ -5098,7 +5083,7 @@ ITEMS.burger={n:'BURGER',c:'#a86838',gift:3,love:['MARCUS','DEREK','RANGER'],des
 SPOTS.HANGOUT={n:'THE HANGOUT',sc:'out',env:'night',allow:['MARCUS','ERIN','SAV'],seats:[[-22,9.2,0,.04,1],[-21,9.4,-.5,.04,1],[-23,9.4,.5,.04,1],[-22,10.6,Math.PI,undefined,0]],center:[-22,1.6,10],
  cams:[t=>{const a=1.2+t*.05;return[-22+Math.cos(a)*5,2.4,10+Math.sin(a)*5,-22,1,10,48]}],set:["The hangout, after dark. Our fence, our grass, our fire. Built it ourselves. Mostly Marcus supervised.","The hangout at night. You can see every porch light on the street from here."]};SPOTKEYS.push('HANGOUT');
 /* the crew hangs out there in the evenings once it has a few things */
-const SS2=SCHED.SAV,SM5=SCHED.MARCUS,SE2=SCHED.ERIN;
+const SS2=SCHED.SAV,SM5=SCHED.MARCUS;
 SCHED.SAV=(h,d)=>S&&lotCount()>=3&&h>=18&&h<20.5?['out',-21.4,9.6]:SS2(h,d);
 SCHED.MARCUS=(h,d)=>{const b=SM5(h,d);if(S&&lotCount()>=4&&h>=21&&h<23&&!bakeDay(d)&&!gameNightDay(d)&&(!b||b[0]!=='in:home'))return['out',-23,10.4];return b};
 /* opening night, once it has three things in it */
@@ -5992,7 +5977,6 @@ function hq(){const c=camp();if(!c){say(null,'Campaign HQ is not open. A banner 
  {l:'HOST A RALLY',r:'EVENING',off:c.rally?'ALREADY HELD':!c.back?'BACK SOMEBODY FIRST':hour()<17||hour()>=21?'RALLIES ARE 5 TO 9 PM':0,f:rally},
  {l:'GO TO THE DEBATE',r:'THE LAST NIGHT',off:c.deb?'YOU WENT':S.day%CYC!==17?'DEBATE IS THE NIGHT BEFORE':hour()<18?'DEBATE STARTS AT 6 PM':0,f:debate},
  {l:'CHECK THE POLLS',f:()=>say(null,['POLLS: BIBI '+pl.BIBI+'%.  MARCUS '+pl.MARCUS+'%.  LOUIE '+pl.LOUIE+'%.',c.back?'YOU BACK '+c.back+'.':'YOU HAVEN\'T PICKED A SIDE. LOUIE IS HOPING.',pick(['"Margin of error: Louie."','"Undecided voters: three sprouts and a dog."','"The poll is a poll. The people are the people." — BIBI'])])},{l:'LEAVE',f:()=>{}}];choose('CAMPAIGN HQ',O)}
-const rallyShot=(w,s,o)=>hShots([[w,s]],false,o)[0];
 function rally(){const c=camp(),k=c.back,sp=k==='BIBI'?'BIBI':k==='MARCUS'?'MARCUS':'BIBI';c.rally=1;S.min+=60;c.pts[k]+=7;for(const q of Object.keys(c.pts))if(q!==k)c.pts[q]+=2;S.stats.rallies=(S.stats.rallies||0)+1;
  const L=k==='LOUIE'?[['',"A rally at the plaza. A banner: A FULL BOWL IN EVERY HOME. The candidate sits at the front. He is a dog."],['ERIN',"Louie, say a few words."],['',"Louie says one. It's a bark. It's a very good bark. Everyone claps."],['SAV',"That's the best speech I've ever heard. He said everything."],['BIBI',"A dog. At my podium. I want it noted I'm furious. ...Also, it was good."]]:
  k==='MARCUS'?[['',"A rally. A banner: WE SEND IT. Marcus is at the podium. Marcus is on top of the podium."],['MARCUS',"BRO. LISTEN. I'm not a politician. I'm a guy who has ideas. I have so many ideas."],['MARCUS',"Idea one: free dabs. Idea two: all the dabs. Idea three: Ranger gets a bigger hat."],['RANGER',"...I don't want a bigger hat."],['MARCUS',"HE'S HUMBLE. THAT'S HOW YOU KNOW."]]:
@@ -6162,7 +6146,6 @@ const talkTo22=talkTo;talkTo=function(id){
  talkTo22(id)};
 /* ---- the ribbon ---- */
 const RIB=[['RANGER',-1.3,0],['BIBI',0,-.3],['MARCUS',1.6,.6],['SAV',2.6,-.2],['MAMA',-2.6,.5],['RUBY',-1.8,1.2],['ERIN',2.4,1.1],['WILL',.6,1.3]];
-const ribAng=Math.atan2(TRW[1][0]-TH[0],TRW[1][1]-TH[1]);
 function ribbon(){const R2=S.rt;R2.rib=1;const [tx,tz]=TH;
  const cam=w=>{const e=RIB.find(c=>c[0]===w);return e?t=>[tx+e[1]*.5-1.6,1.2,tz-2.4-t*.04,tx+e[1]*.7,1,tz+e[2],46]:t=>[tx-4,2.2-t*.05,tz-5.5,tx+.3,.9,tz+.4,54]};
  const stage=o=>t=>{c3Box(tx-.04,0,tz-.04,tx+.04,1.4,tz+.04,'#8a5a38');c3Box(tx+2.6-.04,0,tz-.04,tx+2.6+.04,1.4,tz+.04,'#8a5a38');
@@ -6188,7 +6171,7 @@ function trailMenu(){const R2=S.rt;
  if(R2.rib===0&&S.day>=R2.ribDay&&hour()>=11.5){ribbon();return}
  if(R2.rib===0){say(null,S.day<R2.ribDay?'The ribbon is up. Opening day is tomorrow at noon. Ranger has already rehearsed his not-a-speech.':'Opening day starts at noon. Ranger is pacing.');return}
  const O=[{l:'HIKE ALONE',r:'1.5 HOURS',f:()=>hike('alone')}];
- const heroName=heroErin()?'ERIN':'WILL',other=coop?'EACH OTHER':(heroErin()?'WILL':'ERIN');
+ const other=coop?'EACH OTHER':(heroErin()?'WILL':'ERIN');
  O.push({l:coop?'HIKE TOGETHER (YOU TWO)':'HIKE WITH '+other,r:'1.5 HOURS',f:()=>hike('partner')});
  O.push({l:'HIKE WITH RANGER',r:(S.hearts.RANGER||0)>=2?'1.5 HOURS':'NEEDS 2 HEARTS',off:(S.hearts.RANGER||0)<2,f:()=>hike('ranger')});
  O.push({l:'SIT ON THE BENCH',f:()=>say(null,pick(["You sit. The meadow does its thing. A bird does a small bird thing.","Ten quiet minutes. Somebody walked past and nodded at the bench. Seems it has fans.","The bench is solid. You're a little proud."]))});
@@ -6267,7 +6250,6 @@ const POVS=[
   ERIN:[['',"On the table, a folded paper with 'ERIN' on it in his messy handwriting. Erin opens it standing up."],['ERIN',"It says: 'I don't say the big things well. You're the best thing that ever happened to my life. The rest is just details.'"],['WILL',"It took me three drafts. Two were just the word 'wow.'"],['ERIN',"The third draft is perfect. I'm putting it in my book. In the dedication. Under 'Will.'"],['WILL',"...No pressure."],['ERIN',"It's not pressure. It's a promise. I keep those."]]}];
 for(const S0 of POVS)metaOnce(S0.k,()=>S0.test(),()=>{const me=povMe(),L=S0[me];return pairCut(S0.sc,S0.env,S0.cam,S0.wp,S0.ep,L,{title:S0.title,sub:S0.sub+' ('+me+')',dog:S0.dog,extra:S0.extra}).shots},()=>{S.stats.povSeen=(S.stats.povSeen||0)+1;(S.povBy||(S.povBy={}))[S0.k]=povMe();addHeart('ERIN',1);S.stats.metaScenes=(S.stats.metaScenes||0)+1});
 /* ---- the other side: replay a scene you've seen from the other chair ---- */
-function povSeenList(){return POVS.filter(s=>(S.metaSeen||{})[s.k])}
 on('menu',m=>{});
 /* ---- neighbors talk to Will and Erin differently ---- */
 const POVL={
@@ -6521,6 +6503,11 @@ on('world',()=>{const B=(x0,z0,x1,z1)=>COLL.push({b:[x0,z0,x1,z1]}),C=(x,z,r)=>C
  /* plaza things from earlier rounds */
  B(CT[0]-.9,CT[1]-.55,CT[0]+.9,CT[1]+.55);C(TEL[0],TEL[1],.3);B(PODIUM[0]+.5,PODIUM[1]-.4,PODIUM[0]+1.1,PODIUM[1]+.4)});
 on('overlay',()=>{if(!S||!P||P.tool!=='mower'||P.scene!=='out'||cut)return;const n=lawnLeft();const s=n?'GRASS LEFT: '+n:'ALL MOWED!';r('rgba(24,16,32,.85)',W/2-40,22,80,13);text(s,W/2-36,25,1,n?'#78e0c8':'#f8e060',null)});
+
+/* bot playtest: new players passed out most nights. Nudge them home before 2 AM. */
+on('tick',()=>{if(!S||!P||state!=='play'||cut)return;const h=S.min/60;S.lateNag=S.lateNag||{};const k=S.day;
+ if(h>=23.5&&h<24.5&&S.lateNag.d!==k){S.lateNag.d=k;toast("IT'S LATE. FIND YOUR BED BEFORE 2 AM.")}
+ if(h>=25.25&&S.lateNag.d2!==k){S.lateNag.d2=k;toast('YOU ARE FADING... GET TO BED.')}});
 /* =====================================================================
    VARIETY: street moments (random cutscenes that never play the same way
    twice in a row) + rotating variants for every repeatable cutscene.
@@ -6674,7 +6661,6 @@ for(const j of J){const base=j.L,alts=JV[j.k];if(!alts)continue;j.L=me=>{const v
    Louie claims a house. Everybody picks one. That night, the first sesh,
    and Marcus's big speech. Then it's just life: getting back to normal.
    ===================================================================== */
-let introBeep=-1;
 /* the title, in two lines */
 function titleWords(t,y0,sc){const L=['SEE ONE,','SEND ONE'];L.forEach((T,li)=>{const wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
  for(let i=0;i<T.length;i++){const d=li*.45+i*.07,k=Math.max(0,Math.min(1,(t-.4-d)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.75-d)*9))*Math.max(0,1-(t-.75-d)*1.6)*5,y=Math.round(-60+(y0+li*27*sc+60)*k-b);

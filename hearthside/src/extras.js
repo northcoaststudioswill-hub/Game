@@ -30,7 +30,7 @@ function koStart(mode,o){const K=koGet(),G=K._.G;ko=Object.assign({mode,t:0,done
  else{G.p1=o.a;G.p2=o.b;K._.startMatch();G.f[0].cpu=true;G.f[1].cpu=true}}
 function koExit(){const m=ko;ko=null;camPos=null;if(!m)return;SFX.back();}
 function koUpdate(dt){const K=koGet(),G=K._.G;for(const k of['up','down','left','right','a','b','x','y'])koKeys[k]=held[k]?1:0;koKeys.sel=held.pocket?1:0;koKeys.start=held.menu?1:0;
- K.update(dt);ko.t+=dt;hook('koTick',ko,G,dt);if(ko.mode==='free')return;
+ K.update(dt);if(!ko)return;ko.t+=dt;hook('koTick',ko,G,dt);if(ko.mode==='free')return;
  if(G.scr==='title'||G.scr==='sel'){/* backed out of the fight */if(ko.mode==='bet'){S.shek+=ko.stake;toast('BET CANCELLED. REFUNDED.')}koExit();return}
  if(G.scr==='res'){ko.done+=dt;if(ko.done<2.2)return;const m=ko;ko=null;camPos=null;const win=G.win?G.win.ci:-1;
   hook('koEnd',m,G);

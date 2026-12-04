@@ -39,7 +39,7 @@ const decorUse2=decorUse;decorUse=function(o){const d=S.decor[o.di];if(!d||!LOTU
  choose(D.n,[use,{l:'MOVE IT',f:()=>lift({t:'decor',i:o.di})},{l:'TURN IT',f:()=>turnIt({t:'decor',i:o.di})},{l:'PICK IT UP',f:()=>{S.decor.splice(o.di,1);S.decorV=(S.decorV||0)+1;give(d.k);toast(D.n+' IS IN YOUR POCKET')}},{l:'LEAVE IT',f:()=>{}}]);};
 
 /* ---------- the lot ---------- */
-const LOTB=ZB.lot,LOTGATE=[-22,LOTB[1]-.4],LOTSIGN=[-19.4,4.6];
+const LOTB=ZB.lot,LOTSIGN=[-19.4,4.6];
 on('world',pickM=>{const B=LOTB,c='#c89050',x0=B[0]-.3,x1=B[2]+.3,z0=B[1]-.3,z1=B[3]+.3;pickM(-22);
  fence(x0,z1,x1,z1,c);fence(x0,z0,x0,z1,c);fence(x1,z0,x1,z1,c);fence(x0,z0,-23.2,z0,c);fence(-20.8,z0,x1,z0,c);
  c3Box(-23.3,0,z0-.1,-23.1,1.4,z0+.1,'#583018','#8a5a3a');c3Box(-20.9,0,z0-.1,-20.7,1.4,z0+.1,'#583018','#8a5a3a');c3Box(-23.3,1.4,z0-.08,-20.7,1.52,z0+.08,'#583018','#8a5a3a');
@@ -87,7 +87,7 @@ ITEMS.burger={n:'BURGER',c:'#a86838',gift:3,love:['MARCUS','DEREK','RANGER'],des
 SPOTS.HANGOUT={n:'THE HANGOUT',sc:'out',env:'night',allow:['MARCUS','ERIN','SAV'],seats:[[-22,9.2,0,.04,1],[-21,9.4,-.5,.04,1],[-23,9.4,.5,.04,1],[-22,10.6,Math.PI,undefined,0]],center:[-22,1.6,10],
  cams:[t=>{const a=1.2+t*.05;return[-22+Math.cos(a)*5,2.4,10+Math.sin(a)*5,-22,1,10,48]}],set:["The hangout, after dark. Our fence, our grass, our fire. Built it ourselves. Mostly Marcus supervised.","The hangout at night. You can see every porch light on the street from here."]};SPOTKEYS.push('HANGOUT');
 /* the crew hangs out there in the evenings once it has a few things */
-const SS2=SCHED.SAV,SM5=SCHED.MARCUS,SE2=SCHED.ERIN;
+const SS2=SCHED.SAV,SM5=SCHED.MARCUS;
 SCHED.SAV=(h,d)=>S&&lotCount()>=3&&h>=18&&h<20.5?['out',-21.4,9.6]:SS2(h,d);
 SCHED.MARCUS=(h,d)=>{const b=SM5(h,d);if(S&&lotCount()>=4&&h>=21&&h<23&&!bakeDay(d)&&!gameNightDay(d)&&(!b||b[0]!=='in:home'))return['out',-23,10.4];return b};
 /* opening night, once it has three things in it */

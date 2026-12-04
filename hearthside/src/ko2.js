@@ -5,7 +5,6 @@
    every match.
    ===================================================================== */
 /* ---------- two human players ---------- */
-const KO2={l:'left',r:'right'};
 function koFkeys(i){if(!ko||ko.mode!=='vs2'||!coop)return null;const v=i===0?VIEWS.p1:VIEWS.p2,h=v.held;return{left:h.left?1:0,right:h.right?1:0,up:h.up?1:0,down:h.down?1:0};}
 function koFpressed(i,k){const v=i===0?VIEWS.p1:VIEWS.p2,a=k==='sel'?'pocket':k;return !!(v.held[a]&&!v.prev[a]);}
 const tvMenu1=tvMenu;tvMenu=function(){tvMenu1();if(coop&&menu&&menu.k==='choice')menu.opts.unshift({l:'KNOCKOUT: WILL VS ERIN',r:'2P',f:()=>koStart('vs2')});};

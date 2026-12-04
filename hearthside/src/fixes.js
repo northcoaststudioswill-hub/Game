@@ -20,3 +20,8 @@ on('world',()=>{const B=(x0,z0,x1,z1)=>COLL.push({b:[x0,z0,x1,z1]}),C=(x,z,r)=>C
  /* plaza things from earlier rounds */
  B(CT[0]-.9,CT[1]-.55,CT[0]+.9,CT[1]+.55);C(TEL[0],TEL[1],.3);B(PODIUM[0]+.5,PODIUM[1]-.4,PODIUM[0]+1.1,PODIUM[1]+.4)});
 on('overlay',()=>{if(!S||!P||P.tool!=='mower'||P.scene!=='out'||cut)return;const n=lawnLeft();const s=n?'GRASS LEFT: '+n:'ALL MOWED!';r('rgba(24,16,32,.85)',W/2-40,22,80,13);text(s,W/2-36,25,1,n?'#78e0c8':'#f8e060',null)});
+
+/* bot playtest: new players passed out most nights. Nudge them home before 2 AM. */
+on('tick',()=>{if(!S||!P||state!=='play'||cut)return;const h=S.min/60;S.lateNag=S.lateNag||{};const k=S.day;
+ if(h>=23.5&&h<24.5&&S.lateNag.d!==k){S.lateNag.d=k;toast("IT'S LATE. FIND YOUR BED BEFORE 2 AM.")}
+ if(h>=25.25&&S.lateNag.d2!==k){S.lateNag.d2=k;toast('YOU ARE FADING... GET TO BED.')}});

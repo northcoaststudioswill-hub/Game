@@ -42,7 +42,6 @@ const POVS=[
   ERIN:[['',"On the table, a folded paper with 'ERIN' on it in his messy handwriting. Erin opens it standing up."],['ERIN',"It says: 'I don't say the big things well. You're the best thing that ever happened to my life. The rest is just details.'"],['WILL',"It took me three drafts. Two were just the word 'wow.'"],['ERIN',"The third draft is perfect. I'm putting it in my book. In the dedication. Under 'Will.'"],['WILL',"...No pressure."],['ERIN',"It's not pressure. It's a promise. I keep those."]]}];
 for(const S0 of POVS)metaOnce(S0.k,()=>S0.test(),()=>{const me=povMe(),L=S0[me];return pairCut(S0.sc,S0.env,S0.cam,S0.wp,S0.ep,L,{title:S0.title,sub:S0.sub+' ('+me+')',dog:S0.dog,extra:S0.extra}).shots},()=>{S.stats.povSeen=(S.stats.povSeen||0)+1;(S.povBy||(S.povBy={}))[S0.k]=povMe();addHeart('ERIN',1);S.stats.metaScenes=(S.stats.metaScenes||0)+1});
 /* ---- the other side: replay a scene you've seen from the other chair ---- */
-function povSeenList(){return POVS.filter(s=>(S.metaSeen||{})[s.k])}
 on('menu',m=>{});
 /* ---- neighbors talk to Will and Erin differently ---- */
 const POVL={

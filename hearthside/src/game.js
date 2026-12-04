@@ -104,7 +104,6 @@ const SCHED={
  RANGER:h=>h<11?['out',-22,-2.4]:h<17?['out',31,-8]:h<22?['out',-20,-13.4]:['in:ranger',9.7,1.3]};
 const NIGHT={}; /* night-shift neighbors: NIGHT[id]=h=>awake */
 const asleep=(id,h)=>h>=24&&!(NIGHT[id]&&NIGHT[id](h));
-const atHome=id=>{const p=SCHED[id](hour(),S.day);return p};
 
 const LINES={
  ERIN:{m:["Morning, Will. Coffee's on. Louie already had his.","The beds out back need water before noon."],
@@ -219,7 +218,6 @@ const SFX={blip:()=>snd(660,.04),ok:()=>{snd(784,.06);later(()=>snd(1046,.08),60
  bark:hi=>{snd(hi?700:420,.06,hi?520:260,'sawtooth',.05);later(()=>snd(hi?640:380,.07,hi?480:240,'sawtooth',.045),90)},
  water:()=>{for(let i=0;i<5;i++)later(()=>snd(R(900,1600),.03,R(400,700),'sine',.04),i*40)},
  pluck:()=>snd(520,.05,900,'triangle',.07),hit:()=>{for(let i=0;i<6;i++)later(()=>snd(R(90,160),.12,60,'triangle',.03),i*70)}};
-const CHORDS=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
 const mf=n=>440*Math.pow(2,(n-69)/12);
 function tone(f,t,d,type,v){const o=ac.createOscillator(),ga=ac.createGain();o.type=type;o.frequency.value=f;ga.gain.setValueAtTime(0,t);ga.gain.linearRampToValueAtTime(v,t+.02);ga.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(ga);ga.connect(mGain);o.start(t);o.stop(t+d+.05);}
 function music(){if(!ac||!opts.music||ac.state!=='running'||ko||(menu&&menu.k==='beat'))return;const TR=curTrack(),spb=60/TR.bpm/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
@@ -327,7 +325,7 @@ function yardProp(k,x,z,h){switch(k){
 /* =====================================================================
    ROOMS: the doll's-house cutaway, after Sprouts TV's c3Room
    ===================================================================== */
-const ROOMS={};let RCOLL=[];
+const ROOMS={};
 const FSZ={speaker:[.6,.6],fridge:[.8,.7],counter:[1.9,.7],shelf:[1.6,.6],tv:[.6,1.9],rig:[.8,1],couch:[1.1,2.8],rug:[0,0],dogbed:[0,0],bed:[1.8,2.3],plant:[.5,.5],stove:[1.1,1.1],rocker:[.8,.8],table:[1.4,1.1],desk:[1.6,.8],beanbag:[.8,.8],poster:[0,0],tools:[1.6,.6],dogbeds:[0,0]};
 function roomMesh(h,night){const k=h.id+(night?'n':'d')+(h.home&&S?(S.rig||'')+'v'+(S.decorV||0):'');if(ROOMS[k])return ROOMS[k];c3M=c3New();c3X=I3();c3XS=[];const coll=[];
  const [W1,W2]=h.inWall,[F1,F2]=h.floor,WD='#6a4428',WL='#c89050';
@@ -513,7 +511,7 @@ function nearest(){let best=null,bd=1e9;const fx=Math.sin(P.ang),fz=Math.cos(P.a
 function nearLabel(n){if(!n)return null;if(n.npc)return [['a','TALK'],['x','GIFT']];if(n.dog)return [['a',n.dog.owner==='WILL'||n.dog.scene==='out'?n.dog.name:'PET '+n.dog.name]];if(n.bud)return [['a','PET SPROUT']];
  const o=n.o;let l=o.label;
  if(o.k==='plot'){const p=S.plots[o.pi];l=p.st===0?(S.inv.seed?'PLANT':'NO SEEDS'):p.st===3?'HARVEST':p.wet?'WATERED':'WATER'}
- if(o.k==='bed'&&!o.h.home)l='BED';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
+ if(o.k==='bed'&&!o.h.home)l='BED';else if(o.k==='bed'&&hour()<20)l='BED (SLEEP AFTER 8 PM)';if(o.k==='bush'&&!S.berries[o.i])l='PICKED';
  if(o.k==='tv')l=friendsHere().length?'GAME NIGHT':'PLAY GAMES';if(o.k==='counter'&&o.h.home)l='COOK WITH ERIN';if(o.k==='desk'&&o.h.home)l='WILL-OS';if(o.k==='grow'){const G=S.grow||{st:0};l=G.st===0?'GROW TENT':G.st===4?'HARVEST':G.wet?'GROWING':'WATER THE PLANT'}if(o.k==='tub'&&!tubOpen())l='HOT TUB (EVENINGS)';
  if(o.k==='van'&&!asleep('DEREK',hour()))l='HANG IN THE VAN';if(o.k==='grill'&&o.h&&o.h.id==='marcus'&&bakeNow())l='COOKOUT BAKE-OUT';
  return o.up?[[o.dn?'down':'up',l]]:[['a',l]];}
@@ -537,7 +535,7 @@ function interact2(n){
   case 'door':goScene('in:'+h.id,5.5,5.3,Math.PI);break;
   case 'exit':goScene('out',h.x,HFRONT+1.3,0);break;
   case 'mail':if(h.home&&dogs[0].scene===P.scene){dogs[0].say={s:'WOOF!',t:1.5};SFX.bark(false);later(()=>toast('LOUIE BARKS AT THE MAIL. PERSONALLY.'),200)}if(!h.home){say(null,'Not your mail, Will.');break}if(S.day%3===0&&!S.talked.mail){S.talked.mail=1;give('seed',3);say(null,"A seed packet from Erin's mom! +3 SEEDS")}else say(null,'Junk mail. And a flyer: FLOW PROS. WE SEND IT.');break;
-  case 'lantern':say(null,['The Great Lantern hums, warm and gold.','For as long as anyone can remember, it has kept this valley warm and bright.']);break;
+  case 'lantern':say(null,[pick(['The Great Lantern hums, warm and gold.','The Lantern ticks quietly, like a stove cooling down.','Up close, the Lantern smells faintly of cedar and rain.','A moth circles the Lantern, decides against it, and leaves.','The Lantern\'s glow leans toward you a little. Probably the wind.','Somebody has left a dandelion at the base of the Lantern. Somebody always does.']),pick(['For as long as anyone can remember, it has kept this valley warm and bright.','Nobody installed it. Nobody fixes it. It just keeps going.','Thornback watches you touch it with one half-open eye. He allows it.','The brass is warm, even on cold mornings.'])]);break;
   case 'bench':case 'stump':case 'rocker':case 'beanbag':case 'oldcouch':case 'couch':P.sit={x:o.x,z:o.z};P.x=o.x-(o.k==='couch'?.05:0);P.z=o.z;if(o.k==='couch')P.ang=-1.5708;if(o.k!=='couch')say(null,'You sit down. Nice.');break;
   case 'truck':truckRide();break;
   case 'van':vanMenu();break;
@@ -849,7 +847,6 @@ function updateMenu(dt){const m=menu;
    else if(tg&&tg.npc)giveTo(tg.npc,it);else if(tg&&tg.dog)giveDog(tg.dog,it);
    else if(it==='snack'){take('snack');hook('eat',it);say(null,chill>0?'Best snack of your entire life.':'Crunchy. Good.');}
    else if(it==='treat'){const L0=dogs[0];if(L0.scene===P.scene)giveDog(L0,'treat');else say(null,'No dog nearby. Louie would want this.');}
-   else if(ITEMS[it].decor)startPlace(it);
    else if(it==='bud'){take('bud');chill=Math.min(240,chill+200);S.stats.seshes++;SFX.hit();say(null,'You smoke some '+(S.budStrain||'home grown')+'. Grown it yourself. Tastes like it.');}
    else if(['pasta','pancakes','nachos','pie','popcorn','soda','burger','tacos','burrito','cookies','salsa'].includes(it)){take(it);hook('eat',it);say(null,pick(['So good.','Best thing you have ever eaten.','Louie watched you eat the whole thing.']));}
    else if(it==='seed')say(null,'Plant seeds in the garden beds behind the house.');else if(it==='kseed')say(null,'Plant them in the grow tent out back.');else say(null,ITEMS[it].desc+' Stand next to someone to give it.');}return}

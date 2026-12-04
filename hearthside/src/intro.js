@@ -7,7 +7,6 @@
    Louie claims a house. Everybody picks one. That night, the first sesh,
    and Marcus's big speech. Then it's just life: getting back to normal.
    ===================================================================== */
-let introBeep=-1;
 /* the title, in two lines */
 function titleWords(t,y0,sc){const L=['SEE ONE,','SEND ONE'];L.forEach((T,li)=>{const wT=tw(T,5)*sc;let cx=Math.round((W-wT)/2);
  for(let i=0;i<T.length;i++){const d=li*.45+i*.07,k=Math.max(0,Math.min(1,(t-.4-d)/.35)),b=k<1?0:Math.max(0,Math.sin((t-.75-d)*9))*Math.max(0,1-(t-.75-d)*1.6)*5,y=Math.round(-60+(y0+li*27*sc+60)*k-b);

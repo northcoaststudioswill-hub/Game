@@ -14,7 +14,6 @@ const HINTS={
  THORNBACK:["...Sometimes the whole world holds very still, little keeper. As if someone has paused it. Then it goes on."],
  MAMA:["I have been up since four. I've ALWAYS been up since four. Has it always been four?","My roommate never leaves the house. Neither does anybody, really. Have you noticed? We all just... stay on this street."],
  RUBY:["Why does Will have a remote for everything?","THE SKY IS A PICTURE.","Louie looked at me through the TV."]};
-const SIDE={ERIN:'ERIN (TO NOBODY)',MARCUS:'MARCUS (TO NOBODY)',SAV:'SAV (TO NOBODY)'};
 /* sometimes a line is a little too aware */
 const talkTo3=talkTo;talkTo=function(id){if(HINTS[id]&&(S.met||{})[id]&&S.talked[id]&&!asleep(id,hour())&&Math.random()<.16){hook('talk',id);say(id,pick(HINTS[id]));S.stats.hints=(S.stats.hints||0)+1;if(Math.random()<.4)talk.then=()=>{const n=npc[id];if(n){n.say={s:'...',t:1.6};n.look=2}};return}talkTo3(id)};
 /* a look at the camera */

@@ -50,7 +50,6 @@ const talkTo22=talkTo;talkTo=function(id){
  talkTo22(id)};
 /* ---- the ribbon ---- */
 const RIB=[['RANGER',-1.3,0],['BIBI',0,-.3],['MARCUS',1.6,.6],['SAV',2.6,-.2],['MAMA',-2.6,.5],['RUBY',-1.8,1.2],['ERIN',2.4,1.1],['WILL',.6,1.3]];
-const ribAng=Math.atan2(TRW[1][0]-TH[0],TRW[1][1]-TH[1]);
 function ribbon(){const R2=S.rt;R2.rib=1;const [tx,tz]=TH;
  const cam=w=>{const e=RIB.find(c=>c[0]===w);return e?t=>[tx+e[1]*.5-1.6,1.2,tz-2.4-t*.04,tx+e[1]*.7,1,tz+e[2],46]:t=>[tx-4,2.2-t*.05,tz-5.5,tx+.3,.9,tz+.4,54]};
  const stage=o=>t=>{c3Box(tx-.04,0,tz-.04,tx+.04,1.4,tz+.04,'#8a5a38');c3Box(tx+2.6-.04,0,tz-.04,tx+2.6+.04,1.4,tz+.04,'#8a5a38');
@@ -76,7 +75,7 @@ function trailMenu(){const R2=S.rt;
  if(R2.rib===0&&S.day>=R2.ribDay&&hour()>=11.5){ribbon();return}
  if(R2.rib===0){say(null,S.day<R2.ribDay?'The ribbon is up. Opening day is tomorrow at noon. Ranger has already rehearsed his not-a-speech.':'Opening day starts at noon. Ranger is pacing.');return}
  const O=[{l:'HIKE ALONE',r:'1.5 HOURS',f:()=>hike('alone')}];
- const heroName=heroErin()?'ERIN':'WILL',other=coop?'EACH OTHER':(heroErin()?'WILL':'ERIN');
+ const other=coop?'EACH OTHER':(heroErin()?'WILL':'ERIN');
  O.push({l:coop?'HIKE TOGETHER (YOU TWO)':'HIKE WITH '+other,r:'1.5 HOURS',f:()=>hike('partner')});
  O.push({l:'HIKE WITH RANGER',r:(S.hearts.RANGER||0)>=2?'1.5 HOURS':'NEEDS 2 HEARTS',off:(S.hearts.RANGER||0)<2,f:()=>hike('ranger')});
  O.push({l:'SIT ON THE BENCH',f:()=>say(null,pick(["You sit. The meadow does its thing. A bird does a small bird thing.","Ten quiet minutes. Somebody walked past and nodded at the bench. Seems it has fans.","The bench is solid. You're a little proud."]))});
