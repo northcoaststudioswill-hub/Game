@@ -109,6 +109,11 @@ without pausing the other. One simulation runs the whole world.
   45 seconds to light three braziers – easiest if you split up. When all three sing, the **Aerie** appears: a floating
   island above the valley. Ride its updraft with the Canopy Glider, meet the Elder Driftwing, and learn the **Windsong**
   (updrafts beside every woken waypost, a faster glider that sinks slower).
+* **Treasure hunting**: research *Marguerite's Delving Notes* (one Burrowling field note) to fabricate the **Delver's
+  Spade** and find her folded chart. Decipher charts at the research desk (2h; help at the desk to speed it up) and the
+  journal shows a sepia sketch of the area with an ✕ and a riddle – no map marker. Six charts chain into each other and
+  end at the Founders' Cache on the island (a Founders' Orrery for the mantel). Ten loose-soil caches hide around the
+  valley; with a spade, the Geo-Scanner hears chests and caches. Tracked as an Almanac chapter.
 * Hidden location: the Burrowling Grotto, opened only by a befriended Burrowling after research.
 * Objective waypoints: an on-screen pin with distance (edge arrow when off-screen) for each player's current goal.
 * Adaptive graphics: resolution and shadow refresh step down automatically to hold the frame rate on phones (Settings → Graphics: auto / high / low).

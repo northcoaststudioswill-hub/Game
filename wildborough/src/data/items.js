@@ -21,6 +21,8 @@ export const ITEMS = {
   heart_lens: { name: 'Heart Lens', icon: ['orb', '#9FF3E4', '#C9A45A'], value: 0, desc: 'The core of the Hollow Engine. It beats like a slow heart.', key: true },
   decor_shell: { name: 'Spiral Shell', icon: ['shell', '#F4EBD6', '#E07F5F'], value: 20, desc: 'Decoration for your home.', decor: 'shell' },
   decor_lamp: { name: 'Old Lantern', icon: ['lamp', '#C9A45A', '#F2A65A'], value: 25, desc: 'Decoration for your home.', decor: 'lamp' },
+  old_chart: { name: 'Old Chart', icon: ['scroll', '#E3CFA3', '#8A5A3C'], value: 0, desc: 'A faded, hand-drawn treasure chart. Decipher it at the research desk.' },
+  decor_orrery: { name: 'Founders\' Orrery', icon: ['orb', '#A592B5', '#E8B84B'], value: 0, desc: 'A brass orrery from the founders\' cache. Its little worlds turn on their own.', decor: 'orrery' },
   decor_cog: { name: 'Ancient Cog', icon: ['gear', '#A592B5', '#9FF3E4'], value: 30, desc: 'Decoration that turns by itself.', decor: 'cog' },
   decor_plant: { name: 'Potted Fern', icon: ['leaf', '#5E8450', '#D46A4C'], value: 15, desc: 'Decoration for your home.', decor: 'plant' },
   decor_rosette: { name: 'Almanac Rosette', icon: ['star', '#D46A4C', '#C9A45A'], value: 0, desc: 'Awarded at 25% of the Valley Almanac.', decor: 'rosette' },
@@ -38,6 +40,7 @@ for (const [id, r] of Object.entries(RECIPES)) ITEMS[id] = { name: r.name, icon:
 export const EQUIPMENT = {
   lens: { name: 'Field Lens', icon: ['lens', '#344B68', '#8FB8C9'], desc: 'Observe and photograph wildlife. Observations become research.' },
   wrench: { name: 'Brass Wrench', icon: ['wrench', '#C9A45A', '#D46A4C'], desc: 'Repair breakdowns and machinery. A firm tap stuns pests.' },
+  spade: { name: 'Delver\'s Spade', icon: ['spade', '#C9A45A', '#387D78'], desc: 'Dig where charts point and the scanner hears loose soil.' },
   scanner: { name: 'Geo-Scanner', icon: ['scanner', '#E8B84B', '#9FF3E4'], desc: 'Pings hidden discoveries and hollow ground nearby.' },
   tuner: { name: 'Resonance Tuner', icon: ['tuner', '#9FF3E4', '#C9A45A'], desc: 'Emits a tuned pulse: wakes ancient mechanisms, stuns sentinels.' },
   rod: { name: 'Fishing Rod', icon: ['rod', '#C9A45A', '#387D78'], desc: 'Cast near water with [tool], wait for a bite, then [tool] again to reel in.' },

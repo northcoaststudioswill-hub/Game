@@ -39,6 +39,7 @@ import { Dungeon } from '../world/dungeon.js';
 import { clamp } from '../core/util.js';
 import { Playtest } from '../sim/playtest.js';
 import { Photo } from '../sim/photo.js';
+import { Treasure } from '../sim/treasure.js';
 
 export function startGame(canvas, ui) {
   const g = window.WB = new Game(canvas, ui);
@@ -81,6 +82,7 @@ class Game {
     this.chapter2 = new Chapter2(this);
     this.wardrobe = new Wardrobe(this);
     this.photo = new Photo(this);
+    this.treasure = new Treasure(this);
     this.weather = new Weather(this); this.rain = createRain(this.scene);
     this.events = new WorldEvents(this);
     this.tools = new Tools(this);
@@ -214,7 +216,7 @@ class Game {
     this.device.update(dt); this.dialogue.update(dt); this.photo.update(dt);
     for (const p of this.players) if (p) p.update(dt);
     this.vehicles.update(dt); this.npcs.update(dt); this.wildlife.update(dt); this.economy.update(dt); this.contracts.update(dt);
-    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
+    this.story.update(dt); this.quests.update(dt); this.kitchen.update(dt); this.almanac.update(dt); this.garden.update(dt); this.emotes.update(dt); this.chapter2.update(dt); this.treasure.update(dt); this.events.update(dt); this.tools.update(dt); this.dungeon.update(dt); this.interiors.update(dt);
     this.audio.update(dt, this);
     this.autosaveT += dt; if (this.autosaveT > 90) { this.autosaveT = 0; this.saveNow(true); }
     this.render(dt);

@@ -22,6 +22,7 @@ export const RESEARCH = {
   burrow: { name: 'Burrowling Habits', hours: 3, observe: { burrowling: 2 }, unlock: { flag: 'burrowKnow' }, desc: 'Learn what makes Burrowlings dig. Befriended Burrowlings will open hollows.' },
   engine: { name: 'Prototype Engine', hours: 8, items: { prototype_engine: 1 }, unlock: { flag: 'turbo' }, desc: 'Restore the abandoned engine. Vehicle upgrade: Resonance Turbo.' },
   calibrate: { name: 'Tuner Calibration', hours: 4, flags: ['cluesReady'], unlock: { flag: 'calibrated' }, desc: 'Combine all three clues to tune the Resonance Tuner to the Sealed Gate.' },
+  delving: { name: 'Marguerite\'s Delving Notes', hours: 3, observe: { burrowling: 1 }, unlock: { blueprint: 'spade' }, desc: 'How Burrowlings find hollow ground – your aunt\'s notes. Blueprint: Delver\'s Spade.' },
   climate: { name: 'Habitat Climate Control', hours: 5, items: { horn_shard: 1 }, unlock: { flag: 'climate' }, desc: 'Lets the sanctuary host more species comfortably.' },
   cartography: { name: 'Network Cartography', hours: 10, items: { heart_lens: 0 }, flags: ['lens'], unlock: { flag: 'cartography' }, desc: 'Map the wider network from the Heart Lens. What else is waking?' },
 };
@@ -30,6 +31,7 @@ export const BLUEPRINTS = {
   scanner: { name: 'Geo-Scanner', cost: 90, mats: { brass: 1 } },
   glider: { name: 'Canopy Glider', cost: 140, mats: { brass: 1 } },
   wrench: { name: 'Brass Wrench', cost: 40, mats: {} },
+  spade: { name: 'Delver\'s Spade', cost: 60, mats: { brass: 1 } },
 };
 export const SHOP = {
   store: [['berries', 12], ['bandage', 18], ['brass', 45], ['decor_plant', 35], ['decor_painting', 90], ['honey', 20]],

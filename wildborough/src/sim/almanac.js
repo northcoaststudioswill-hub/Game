@@ -11,6 +11,7 @@ import { NPCS } from '../data/npcs.js';
 import { WAYPOSTS } from './wayposts.js';
 import { CROPS } from './garden.js';
 import { SPIRES } from './chapter2.js';
+import { CHARTS, CACHES } from './treasure.js';
 import { fmtMoney } from '../core/util.js';
 
 const len = (o) => Object.keys(o || {}).length;
@@ -26,6 +27,7 @@ export const CHAPTERS = [
   ['build', 'Brightwater restored', '🔨', (g) => [Object.keys(BUILD).filter((k) => g.state.property.built[k]).length, len(BUILD)], 'Build projects from the device.'],
   ['recipes', 'Recipes', '🍳', (g) => [Object.keys(RECIPES).filter((k) => (g.state.recipes || {})[k]).length, len(RECIPES)], 'Cook at the Brightwater stove.'],
   ['garden', 'Garden', '🌱', (g) => [Object.keys(CROPS).filter((k) => ((g.state.garden || {}).harvested || {})[k]).length, len(CROPS)], 'Grow and harvest every crop in the Glow Garden.'],
+  ['treasure', 'Treasure', '🗺️', (g) => [Object.values((g.state.treasure || {}).charts || {}).filter((v) => v === 'dug').length + Object.keys((g.state.treasure || {}).caches || {}).length, CHARTS.length + CACHES.length], 'Research Marguerite\'s delving notes, then follow the charts and the scanner.'],
   ['wayposts', 'Wayposts', '◆', (g) => [Object.keys(WAYPOSTS).filter((k) => (g.state.wayposts || {})[k]).length, len(WAYPOSTS)], 'Wake the old travel stones.'],
 ];
 const OVERALL = [

@@ -22,6 +22,7 @@ const SH = {
   wrench: (c, a) => `<path d="M14 38 L30 22" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="33" cy="18" r="7" stroke="${c}" stroke-width="5" fill="none"/><path d="M12 40 L18 34" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
   scanner: (c, a) => `<rect x="13" y="12" width="24" height="18" rx="5" fill="${c}"/><circle cx="25" cy="21" r="5" fill="${a}"/><rect x="21" y="30" width="8" height="12" rx="3" fill="#2E3138"/>`,
   tuner: (c, a) => `<rect x="22" y="22" width="6" height="20" rx="3" fill="#2E3138"/><circle cx="25" cy="16" r="8" fill="${c}"/><circle cx="25" cy="16" r="12" stroke="${a}" stroke-width="2" fill="none"/>`,
+  spade: (c, a) => `<path d="M14 12 L32 30" stroke="#8A5A3C" stroke-width="4" stroke-linecap="round"/><path d="M10 8 h10" stroke="${a}" stroke-width="4" stroke-linecap="round"/><path d="M30 26 L42 30 L40 42 L28 40Z" fill="${c}"/>`,
   glider: (c, a) => `<path d="M6 26 Q25 6 44 26 Q25 18 6 26Z" fill="${c}"/><path d="M14 30 h22" stroke="${a}" stroke-width="3"/>`,
 };
 export function icon(spec, size = 34) {

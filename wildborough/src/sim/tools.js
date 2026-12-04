@@ -46,6 +46,7 @@ export class Tools {
       }
     }
   }
+  spade(p) { this.game.treasure.dig(p); }
   scanner(p) {
     const g = this.game; p.anim.play('lens', 1.0); g.audio.sfx('ping', p.pos); this.ring(p, '#E8B84B', 30);
     if (p.loc !== 'world') { g.toast(p, g.dungeon.scan(p) || 'The scanner shows only stone.'); return; }
@@ -54,12 +55,14 @@ export class Tools {
       if (d.kind === 'landmark' || d.kind === 'creature' || g.state.discovered[d.id]) continue;
       const dd = dist(p.pos.x, p.pos.z, d.x, d.z); if (dd < bd) { bd = dd; best = d; }
     }
+    const tr = g.treasure.nearestSignal(p);
+    if (tr && (!best || tr.d < bd * 0.8)) { best = { x: tr.x, z: tr.z, treasure: tr.what }; bd = tr.d; }
     if (!best) { g.toast(p, 'No undiscovered signals in the region.'); return; }
     const ang = Math.atan2(best.x - p.pos.x, best.z - p.pos.z);
     const dirs = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'];
     const dir = dirs[(Math.round(ang / (Math.PI / 4)) + 8) % 8];
-    const what = best.hidden ? 'hollow ground' : best.kind === 'mineral' ? 'a crystal signal' : best.kind === 'decor' ? 'a small metallic object' : 'an ancient signal';
-    g.toast(p, `📡 ${what} ~${Math.round(bd)}m ${dir}${best.hidden ? ' – Burrowlings might dig there' : ''}`, 'big');
+    const what = best.treasure ? best.treasure : best.hidden ? 'hollow ground' : best.kind === 'mineral' ? 'a crystal signal' : best.kind === 'decor' ? 'a small metallic object' : 'an ancient signal';
+    g.toast(p, `📡 ${what} ~${Math.round(bd)}m ${dir}${best.treasure ? ' – dig with the spade' : best.hidden ? ' – Burrowlings might dig there' : ''}`, 'big');
     p.scanPing = { x: best.x, z: best.z, t: 8 };
   }
   tuner(p) {

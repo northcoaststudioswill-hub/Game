@@ -103,6 +103,8 @@ export class Device {
     const fl = st.fishLog || {}; rows.push({ head: `Fish ${Object.keys(fl).length}/${Object.keys(FISH).length}`, label: Object.keys(FISH).map((k) => fl[k] ? `${ITEMS[k].name} ×${fl[k]}` : '???').join(' · '), sub: fl.moonscale ? 'Even the Moonscale. Rosalind is speechless.' : 'Ask Rosalind at the pier for a rod and tips.' });
     const obs = Object.entries(st.wildlife.observed).map(([sid, o]) => `${SPECIES[sid].name} ${Object.keys(o).length}/${SPECIES[sid].observe.length}`);
     rows.push({ label: 'Field notes', sub: obs.join(' · ') || 'Use the Field Lens ([tool]) on wildlife.' });
+    if (!this.mapURL) this.mapURL = this.drawMap();
+    rows.push(...g.treasure.rows(this.mapURL));
     rows.push({ head: 'Brightwater bulletin' });
     for (const l of st.log.slice(0, 8)) rows.push({ label: l.text, sub: `Day ${l.day} · ${fmtTime(l.hour)}${l.by !== null && l.by !== undefined ? ' · ' + (g.players[l.by] ? g.players[l.by].name : '') : ''}` });
     rows.push({ head: 'Your notes' });
@@ -169,6 +171,8 @@ export class Device {
     if (!E.isBuilt('researchDesk')) rows.push({ label: 'No Research Desk yet', sub: 'Build one in the workshop (Build tab).' });
     if (R.active) { const r = RESEARCH[R.active]; rows.push({ head: 'In progress', label: r.name, sub: `${R.progress.toFixed(1)} / ${r.hours} hours · assist at the desk to speed it up`, bar: R.progress / r.hours }); }
     rows.push({ head: 'Projects' });
+    { const T = g.treasure, why = T.canDecipher(p), n = E.sharedCount('old_chart');
+      if (n || T.T.dec) rows.push({ label: '🗺️ Decipher an Old Chart', sub: T.T.dec ? 'Deciphering… assist at the desk to speed it up.' : `You have ${n}. Two hours; the sketch and riddle go into the journal.`, right: '2h', disabled: why, fn: () => T.decipher(p) }); }
     for (const [id, r] of Object.entries(RESEARCH)) {
       const s = E.researchState(id);
       if (s.hidden && !st.research.done[id]) { rows.push({ label: '??? Unknown sample', sub: 'Find something new out in the world.' }); continue; }
