@@ -26,6 +26,7 @@ function clobberCharge(g, u, c, dt, o) {
     // released
     const k = clamp((u.charge - HAY_MIN) / (HAY_FULL - HAY_MIN), 0, 1);
     u.hayPow = u.charge >= HAY_MIN ? 1.4 + 1.6 * k : 0; u.hayK = k;
+    if (u.hayPow && u.sta != null) { u.sta = Math.max(0, u.sta - (12 + 23 * k)); u.staRest = 0.8; }   // v4.13: a heavy punch costs a lot of energy (a full one ~35)
     u.charge = 0; if (u.toy) u.toy.windup = 0; c.punch = true;
   }
 }

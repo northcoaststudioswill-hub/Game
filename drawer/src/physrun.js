@@ -107,7 +107,9 @@ function physRunPost(g) {
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
 function physRunBump(g, b, e) {
   const o = e.body; if (!b.u || g.done) return;
-  if (!o.u) { thrownWall(g, b.u, e); return; }
+  if (!o.u) { thrownWall(g, b.u, e); const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()), ny = e.contact.ni.y;
+    if (rel > 4 && Math.abs(ny) < 0.7 && !((b.u.sndT || 0) > g.t)) { b.u.sndT = g.t + 0.2; impactSnd(rel, o.mass > 0 ? 'prop' : 'wall'); }   // toys knocking into walls and props make a sound to match
+    return; }
   if (thrownHit(g, b.u, o.u, b, e) || thrownHit(g, o.u, b.u, o, e)) return;
   if (b.u.heldBy || o.u.heldBy || b.u.holding === o.u || o.u.holding === b.u) return;   // a carried toy never bumps its carrier
   if (g.onBump) { const k = Math.min(b.u.seat, o.u.seat) + '-' + Math.max(b.u.seat, o.u.seat); if ((g.pr.bumpT.get(k) || 0) > g.t) return; g.pr.bumpT.set(k, g.t + 0.3); return g.onBump(b.u, o.u, b, o); }   // a game with its own crash rules (Joust)
@@ -119,7 +121,7 @@ function physRunBump(g, b, e) {
   const ram = u.edgeT > 0.3 ? u : v.edgeT > 0.3 ? v : null;                  // Coin rolling on its edge is a battering ram
   if (ram) { win = ram; lose = ram === u ? v : u; }
   const nx = lose.x - win.x, ny = lose.y - win.y, d = Math.hypot(nx, ny) || 1;
-  sfx('bump'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); meatHit(rel / 6);
+  impactSnd(rel, 'toy'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); if (rel > 7) meatHit(rel / 6);   // the bump's sound comes from how hard they met
   for (const t of [u.toy, v.toy]) if (t) toySquash(t, 0.4 + rel * 0.05);
   g.world.puffs.add(new THREE.Vector3((u.x + v.x) / 2 * S3 - g.CX * S3, g.pr.top + 0.6, (u.y + v.y) / 2 * S3 - g.CY * S3), { n: 6 + rel, col: '#fff6e0', size: 0.11, spread: 2 + rel * 0.2, up: 1.6 });
   if ((rel > 7 || (ram && rel > 3)) && !(lose.ko > 0)) {
@@ -180,6 +182,6 @@ function thrownWall(g, u, e) {
   if (!(u.wasThrown > 0.15)) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()), n = e.contact.ni; if (rel < 5 || Math.abs(n.y) > 0.7) return;   // walls, not the floor
   if ((u.wallT || 0) > g.t) return; u.wallT = g.t + 0.3;
-  sfx('bump'); SHAKE = Math.max(SHAKE, 5); impactRing(g, u.x, u.y, '#fff2b0', 0.9); popText(g, u, pick(['BOING!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.6);
+  impactSnd(rel * 1.2, 'wall'); SHAKE = Math.max(SHAKE, 5); impactRing(g, u.x, u.y, '#fff2b0', 0.9); popText(g, u, pick(['BOING!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.6);
   u.syncK = true; if (u.toy) toySquash(u.toy, 1.2); u.stun = Math.max(u.stun, 0.6); window.__walls = (window.__walls || 0) + 1;
 }

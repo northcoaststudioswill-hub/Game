@@ -143,12 +143,13 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (dodged(g, v, u)) continue;                                    // rolled out of the way (combat.js)
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
-          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hitLanded(g, u, v, AT.pow * (u.hayPow || 1), dx / d, dy / d); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
+          const hm = hitMod(g, u, v, dx / d, dy / d);                       // running punches and hits from behind land harder (combat.js)
+          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hitLanded(g, u, v, AT.pow * (u.hayPow || 1) * hm.k, dx / d, dy / d); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
 
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250); hitBurst(g, (u.x + v.x) / 2, (u.y + v.y) / 2, AT.col, 0.8 + 0.5 * AT.pow * (u.hayPow || 1));
+          shove(v, dx / d * pow * hm.k, dy / d * pow * hm.k, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250); hitBurst(g, (u.x + v.x) / 2, (u.y + v.y) / 2, AT.col, 0.8 + 0.5 * AT.pow * (u.hayPow || 1));
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (!u.weapon) hitReact(g, u, v, dx / d, dy / d, AT.pow * (u.hayPow || 1));   // what this toy's hit does to them (styles.js)
-          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
+          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze) + hm.daze; v.dazeT = T;
           if (v.daze >= 3) dazeHit(g, v);
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true; recU(u, 'hits');
@@ -209,7 +210,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
         u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); if (u.slam) u.vz = Math.min(u.vz, -1100); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
         if (u.z <= 0 && u.pound) { u.z = 0; u.vz = 0; poundLand(g, u); if (!(u.vz > 0)) { u.jumping = false; u.kicked = false; } }
-        else if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+        else if (u.z <= 0) { u.z = 0; impactSnd(-u.vz / 70, 'land'); if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
       }
     }
   }

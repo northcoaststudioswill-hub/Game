@@ -1088,3 +1088,36 @@ Drawerbound already had the dropkick (A then X), the haymaker, carrying and thro
 - **Grudges:** a CPU that gets hit goes after whoever did it for a few seconds ("YOU!", "OH, IT'S ON!"). How long depends on the toy, from 3s for Moth to 9s for Seed. It won't chase them off an edge.
 - **Fight stats:** the finish screen of every fighting minigame shows up to four untied leaders: most hits, knockouts, throws, ring-outs, dodges and headbutts.
 - **Control hints:** each fighting game's hints now read "Y Dodge roll" and "X Punch (in air: dropkick · carrying: headbutt)". The rules and pause help mention mashing awake and the dizzy pips.
+
+## v4.14: physics the Party Animals way
+
+Will: "Research its physics via articles." The articles themselves are blocked from the build machine, so this research comes from search excerpts.
+
+**What the sources say:**
+- **Own engine, physics-driven characters:** Recreate Games built its own physics engine. Their Dev Log 03 says they use "full dynamics-driven animations instead of traditional state machines". That broke normal event-triggered audio, so they built a physics-based sound system.
+- **Computed punches:** in a Goomba Stomp interview the developer said "the effect of a simple punch will vary based on your position, your enemy's position, speed, stamina, and where you land the punch."
+- **Heavy punch:** from the developers on X, "a heavy punch costs a lot more energy than a regular punch… also slower", but it knocks out or launches.
+- **The feel:** reviewers describe "a giant stuffed animal, arms and head flopping", flopping even while running.
+- **How the genre does it** (community breakdowns of Gang Beasts and Human: Fall Flat, not confirmed for Party Animals): a hip spring, an upright PD torque (a spring-and-damper force), and legs that only step for the look.
+- **Watch out:** GamesRadar warns the physics can slide into "missed connections and grimace-inducing randomness". So the hit areas and aim assist stay as they are; physics changes how hard a hit lands, not whether it lands.
+
+**What Will picked, and what changed:**
+- **Running punches hit harder:**
+  - Knockback scales with how fast you're moving into the target, dashing included. The bonus starts above 120 px/s and maxes out at 280 px/s, for up to ×1.6 knockback and +0.6 dizziness.
+  - A "RUNNING PUNCH!" callout shows when it's a big one.
+- **Hits from behind and the side:**
+  - From behind (the target facing away): ×1.35 knockback and +0.6 dizziness, with a "FROM BEHIND!" or "SNEAK ATTACK!" callout.
+  - From the side: ×1.12 and +0.25.
+  - Sneak attacks are now one of the fight stats.
+- **The haymaker costs energy:** releasing one costs 12 to 35 stamina, depending on charge. Charging drains less than before (14/s instead of 26/s), so a whiffed full haymaker still leaves you tired.
+- **Wobblier bodies:**
+  - The body's balance spring is softer and bouncier (stiffness 90 → 62, damping 8 → 5.2).
+  - Speeding up, braking and turning push on the spring itself, so the toy overshoots and wobbles back like a stuffed toy, instead of only leaning.
+  - Hits flop the body a third further.
+  - Steering and movement are unchanged; only the look is wobblier.
+- **Physics-based sounds:** impacts make the sound, and how hard things meet sets how loud, deep and long it is.
+  - Toy-on-toy bumps are a soft squishy thud.
+  - Landings from a jump or fall thud by how hard you came down.
+  - Hitting a wall knocks hollow wood; bumping a prop clacks.
+  - The biggest impacts add a body thump.
+  - At most three play at once, so it never turns into noise.

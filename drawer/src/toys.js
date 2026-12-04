@@ -320,7 +320,7 @@ function setMood(t, m) {
 }
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
   const c = Math.cos(-t.yaw), s = Math.sin(-t.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
-  t.tilt.vx += lz * 9 * p; t.tilt.vz -= lx * 9 * p; t.sqv -= 3 * p;
+  t.tilt.vx += lz * 12 * p; t.tilt.vz -= lx * 12 * p; t.sqv -= 3.6 * p;   // v4.13: hits flop the body further
   hitStyle(t, p);
   for (const L of t.limbs) { L.o2.x -= lx * 0.06 * p; L.o2.z -= lz * 0.06 * p; L.o1.x -= lx * 0.03 * p; L.o1.z -= lz * 0.03 * p; }
 }
@@ -345,12 +345,16 @@ function toyTick(t, dt, s = {}) {
   // body: a pendulum held up by muscles; when down, gravity tips it over
   t.down = Math.max(0, t.down - dt);
   const limp = Math.max(s.limp || 0, t.down > 0 ? 1 : 0);
-  let lean = s.moving && !limp ? 0.16 * sp : 0; const k = limp ? 0 : 90, damp = limp ? 2.5 : 8;
+  let lean = s.moving && !limp ? 0.16 * sp : 0; const k = limp ? 0 : 62, damp = limp ? 2.5 : 5.2;   // v4.13: a softer, bouncier spring (party-brawler wobble)
+  // momentum pushes on the spring itself, so starts, stops and turns overshoot and wobble back (like a stuffed toy)
+  let pushX = 0, pushZ = 0;
+  if (!limp && t.acc) { t.accS = t.accS || new THREE.Vector3(); t.accS.lerp(t.acc, 0.15); const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa;
+    pushX = clamp(-fw * 0.45, -20, 20); pushZ = clamp(sd * 0.45, -16, 16); }
   if (!limp) { if (s.dash) lean = 0.45; else if (s.brace) lean = -0.28; else if (s.air) lean = 0.12; else if (s.punch) lean = 0.22; }
   const G = 14;
   for (const ax of ['x', 'z']) {
     const v = ax + '', vv = 'v' + ax, target = ax === 'x' ? lean : 0;
-    let acc = -k * (t.tilt[v] - target) - damp * t.tilt[vv];
+    let acc = -k * (t.tilt[v] - target) - damp * t.tilt[vv] + (ax === 'x' ? pushX : pushZ);
     if (limp) { acc += G * Math.sin(t.tilt[v]) + (Math.abs(t.tilt[v]) < 0.05 ? (Math.random() - 0.5) * 20 : 0); }
     t.tilt[vv] += acc * dt; t.tilt[v] += t.tilt[vv] * dt;
     if (Math.abs(t.tilt[v]) > 1.45) { t.tilt[v] = Math.sign(t.tilt[v]) * 1.45; t.tilt[vv] *= -0.25; }
@@ -372,7 +376,7 @@ function toyTick(t, dt, s = {}) {
   moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
   // momentum: the body tips with how it's speeding up, braking and turning (smoothed), so starts and stops have weight
-  if (!limp && t.acc) { t.accS = t.accS || new THREE.Vector3(); t.accS.lerp(t.acc, 0.15); const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa; t.wob.rotation.x += clamp(-fw * 0.01, -0.28, 0.28); t.wob.rotation.z += clamp(sd * 0.01, -0.22, 0.22); }
+  if (!limp && t.acc) { const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa; t.wob.rotation.x += clamp(-fw * 0.004, -0.12, 0.12); t.wob.rotation.z += clamp(sd * 0.004, -0.1, 0.1); }
   actTick(t, dt); hitFxTick(t, dt); coinRollFinal(t);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);

@@ -14,6 +14,23 @@
 //  - FIGHT STATS: who landed the most hits, KOs, throws and dodges, on the finish screen
 
 let HITSTOP = 0;
+// --- physics-based sounds (Party Animals' devs moved from event-triggered sounds to sounds made by the physics):
+// how hard two things meet decides how loud, how deep and how long the thud is. kind: toy (soft, squishy),
+// land (feet on the floor), wall (hollow wood knock), prop (a light clack). rel: impact speed (physics units/s).
+let _sndT = 0, _sndN = 0;
+function impactSnd(rel, kind = 'toy') {
+  if (TEST || !AC) return;
+  const p = clamp((rel - 3) / 10, 0, 1.6); if (p <= 0.02) return;
+  if (T - _sndT > 0.05) { _sndT = T; _sndN = 0; } if (++_sndN > 3) return;      // no more than a few at once
+  try {
+    const v = 0.015 + 0.05 * p, j = rand(0.9, 1.1);
+    if (kind === 'toy') { noise(0.05 + 0.05 * p, v, (260 - 70 * p) * j); tone((150 - 40 * p) * j, 0.08 + 0.06 * p, 'sine', v * 0.9, -50); }
+    else if (kind === 'land') { noise(0.04 + 0.03 * p, v * 0.8, 180 * j); tone(90 * j, 0.06 + 0.04 * p, 'sine', v * 0.7, -30); }
+    else if (kind === 'wall') { noise(0.03 + 0.04 * p, v, (520 - 120 * p) * j); tone((210 - 50 * p) * j, 0.1 + 0.05 * p, 'triangle', v * 0.7, -70); }
+    else { noise(0.02 + 0.02 * p, v * 0.7, 1800 * j); tone(700 * j, 0.04, 'triangle', v * 0.4, -200); }
+    if (p > 0.9 && INST && INST.kick) INST.kick(AC.currentTime, 0.15 + 0.15 * p);   // the big ones get a body thump
+  } catch (e) { }
+}
 function hitStop(s) { if (TEST) return; HITSTOP = Math.max(HITSTOP, s); }
 
 const STA_MAX = 100;
@@ -54,7 +71,7 @@ function combatPre(g, u, c, dt, o) {
   let use = 0;
   if (u.holding) use += 9 * dt;
   if (u.windT > 0) use += 34 * dt;
-  if (u.charge > 0.08) use += 26 * dt;
+  if (u.charge > 0.08) use += 14 * dt;
   if (u.hang > 0) use += 6 * dt;
   const canRoll = !o.noDash && c.dash && u.dashCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && !(u.frozen > 0);
   if (canRoll) {
@@ -96,6 +113,19 @@ function hitLanded(g, u, v, pow, nx, ny) {
     v.ai.grudge = u; v.ai.grudgeT = g.t + FS(v).grudge;
     if (!had && Math.random() < 0.45 && !(v.grudgeSay > g.t)) { v.grudgeSay = g.t + 6; popText(g, v, pick(GRUDGE_LINE), '#ff9a8a', 0.7); }
   }
+}
+// Party Animals' developer: "the effect of a simple punch will vary based on your position, your enemy's position,
+// speed, stamina, and where you land the punch." Here: how fast you're moving into them, and which side you hit.
+function hitMod(g, u, v, nx, ny) {
+  let k = 1, daze = 0;
+  const app = (u.mvx + u.kx * 0.6) * nx + (u.mvy + u.ky * 0.6) * ny, rk = clamp((app - 120) / 160, 0, 1);   // running (or dashing) into them
+  k *= 1 + 0.6 * rk; daze += 0.6 * rk;
+  const dot = v.face ? v.face[0] * nx + v.face[1] * ny : -1;          // > 0: they're facing away from the punch
+  const back = dot > 0.5 && !(v.ko > 0), side = !back && dot > -0.5;
+  if (back) { k *= 1.35; daze += 0.6; } else if (side) { k *= 1.12; daze += 0.25; }
+  if (back && !(v.backSay > g.t)) { v.backSay = g.t + 1.5; popText(g, v, pick(['FROM BEHIND!', 'SNEAK ATTACK!', 'BLINDSIDED!']), '#ffb0f0', 0.75); recU(u, 'backstabs'); }
+  else if (rk > 0.6 && !(u.runSay > g.t)) { u.runSay = g.t + 1.5; popText(g, u, 'RUNNING PUNCH!', '#ffe680', 0.7); }
+  return { k, daze };
 }
 function headbutt(g, u) {
   const v = u.holding; if (!v) return;
@@ -187,7 +217,7 @@ function fightTally(seat, key, n) {
 }
 const FIGHT_STATS = [
   ['hits', 'MOST HITS', '#ffcf3a'], ['kos', 'KNOCKOUTS', '#ff7ab0'], ['throws', 'THROWS', '#7dd3ff'],
-  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'],
+  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'], ['backstabs', 'SNEAK ATTACKS', '#ffb0f0'],
 ];
 function fightStatsDraw(g, seats) {
   if (!g.grabGame || !g.fight) return;

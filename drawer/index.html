@@ -14139,7 +14139,7 @@ function setMood(t, m) {
 }
 function toyHit(t, dx, dz, p = 1) {             // a knock from direction (dx, dz) in world space
   const c = Math.cos(-t.yaw), s = Math.sin(-t.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
-  t.tilt.vx += lz * 9 * p; t.tilt.vz -= lx * 9 * p; t.sqv -= 3 * p;
+  t.tilt.vx += lz * 12 * p; t.tilt.vz -= lx * 12 * p; t.sqv -= 3.6 * p;   // v4.13: hits flop the body further
   hitStyle(t, p);
   for (const L of t.limbs) { L.o2.x -= lx * 0.06 * p; L.o2.z -= lz * 0.06 * p; L.o1.x -= lx * 0.03 * p; L.o1.z -= lz * 0.03 * p; }
 }
@@ -14164,12 +14164,16 @@ function toyTick(t, dt, s = {}) {
   // body: a pendulum held up by muscles; when down, gravity tips it over
   t.down = Math.max(0, t.down - dt);
   const limp = Math.max(s.limp || 0, t.down > 0 ? 1 : 0);
-  let lean = s.moving && !limp ? 0.16 * sp : 0; const k = limp ? 0 : 90, damp = limp ? 2.5 : 8;
+  let lean = s.moving && !limp ? 0.16 * sp : 0; const k = limp ? 0 : 62, damp = limp ? 2.5 : 5.2;   // v4.13: a softer, bouncier spring (party-brawler wobble)
+  // momentum pushes on the spring itself, so starts, stops and turns overshoot and wobble back (like a stuffed toy)
+  let pushX = 0, pushZ = 0;
+  if (!limp && t.acc) { t.accS = t.accS || new THREE.Vector3(); t.accS.lerp(t.acc, 0.15); const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa;
+    pushX = clamp(-fw * 0.45, -20, 20); pushZ = clamp(sd * 0.45, -16, 16); }
   if (!limp) { if (s.dash) lean = 0.45; else if (s.brace) lean = -0.28; else if (s.air) lean = 0.12; else if (s.punch) lean = 0.22; }
   const G = 14;
   for (const ax of ['x', 'z']) {
     const v = ax + '', vv = 'v' + ax, target = ax === 'x' ? lean : 0;
-    let acc = -k * (t.tilt[v] - target) - damp * t.tilt[vv];
+    let acc = -k * (t.tilt[v] - target) - damp * t.tilt[vv] + (ax === 'x' ? pushX : pushZ);
     if (limp) { acc += G * Math.sin(t.tilt[v]) + (Math.abs(t.tilt[v]) < 0.05 ? (Math.random() - 0.5) * 20 : 0); }
     t.tilt[vv] += acc * dt; t.tilt[v] += t.tilt[vv] * dt;
     if (Math.abs(t.tilt[v]) > 1.45) { t.tilt[v] = Math.sign(t.tilt[v]) * 1.45; t.tilt[vv] *= -0.25; }
@@ -14191,7 +14195,7 @@ function toyTick(t, dt, s = {}) {
   moveStyle(t, s, sp, dt, limp); quirkTick(t, s, dt, limp); moodPose(t, s, dt, limp); stanceTick(t, s, dt, limp);
   if (t.rolling) s.air = true;
   // momentum: the body tips with how it's speeding up, braking and turning (smoothed), so starts and stops have weight
-  if (!limp && t.acc) { t.accS = t.accS || new THREE.Vector3(); t.accS.lerp(t.acc, 0.15); const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa; t.wob.rotation.x += clamp(-fw * 0.01, -0.28, 0.28); t.wob.rotation.z += clamp(sd * 0.01, -0.22, 0.22); }
+  if (!limp && t.acc) { const ca = Math.cos(t.yaw), sa = Math.sin(t.yaw), fw = t.accS.x * sa + t.accS.z * ca, sd = t.accS.x * ca - t.accS.z * sa; t.wob.rotation.x += clamp(-fw * 0.004, -0.12, 0.12); t.wob.rotation.z += clamp(sd * 0.004, -0.1, 0.1); }
   actTick(t, dt); hitFxTick(t, dt); coinRollFinal(t);
   if (t.emote && t.emote.kind === 'taunt' && t.emoteArm) s.quirkArm = t.emoteArm;
   if (s.dance) danceTick(t, s.dance);
@@ -15599,6 +15603,7 @@ function clobberCharge(g, u, c, dt, o) {
     // released
     const k = clamp((u.charge - HAY_MIN) / (HAY_FULL - HAY_MIN), 0, 1);
     u.hayPow = u.charge >= HAY_MIN ? 1.4 + 1.6 * k : 0; u.hayK = k;
+    if (u.hayPow && u.sta != null) { u.sta = Math.max(0, u.sta - (12 + 23 * k)); u.staRest = 0.8; }   // v4.13: a heavy punch costs a lot of energy (a full one ~35)
     u.charge = 0; if (u.toy) u.toy.windup = 0; c.punch = true;
   }
 }
@@ -16848,7 +16853,9 @@ function physRunPost(g) {
 // bump fights: a hard run-in is a real collision. The heavier toy wins; a fast hit knocks the other one over
 function physRunBump(g, b, e) {
   const o = e.body; if (!b.u || g.done) return;
-  if (!o.u) { thrownWall(g, b.u, e); return; }
+  if (!o.u) { thrownWall(g, b.u, e); const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()), ny = e.contact.ni.y;
+    if (rel > 4 && Math.abs(ny) < 0.7 && !((b.u.sndT || 0) > g.t)) { b.u.sndT = g.t + 0.2; impactSnd(rel, o.mass > 0 ? 'prop' : 'wall'); }   // toys knocking into walls and props make a sound to match
+    return; }
   if (thrownHit(g, b.u, o.u, b, e) || thrownHit(g, o.u, b.u, o, e)) return;
   if (b.u.heldBy || o.u.heldBy || b.u.holding === o.u || o.u.holding === b.u) return;   // a carried toy never bumps its carrier
   if (g.onBump) { const k = Math.min(b.u.seat, o.u.seat) + '-' + Math.max(b.u.seat, o.u.seat); if ((g.pr.bumpT.get(k) || 0) > g.t) return; g.pr.bumpT.set(k, g.t + 0.3); return g.onBump(b.u, o.u, b, o); }   // a game with its own crash rules (Joust)
@@ -16860,7 +16867,7 @@ function physRunBump(g, b, e) {
   const ram = u.edgeT > 0.3 ? u : v.edgeT > 0.3 ? v : null;                  // Coin rolling on its edge is a battering ram
   if (ram) { win = ram; lose = ram === u ? v : u; }
   const nx = lose.x - win.x, ny = lose.y - win.y, d = Math.hypot(nx, ny) || 1;
-  sfx('bump'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); meatHit(rel / 6);
+  impactSnd(rel, 'toy'); SHAKE = Math.max(SHAKE, 3 + rel * 0.6); if (rel > 7) meatHit(rel / 6);   // the bump's sound comes from how hard they met
   for (const t of [u.toy, v.toy]) if (t) toySquash(t, 0.4 + rel * 0.05);
   g.world.puffs.add(new THREE.Vector3((u.x + v.x) / 2 * S3 - g.CX * S3, g.pr.top + 0.6, (u.y + v.y) / 2 * S3 - g.CY * S3), { n: 6 + rel, col: '#fff6e0', size: 0.11, spread: 2 + rel * 0.2, up: 1.6 });
   if ((rel > 7 || (ram && rel > 3)) && !(lose.ko > 0)) {
@@ -16921,7 +16928,7 @@ function thrownWall(g, u, e) {
   if (!(u.wasThrown > 0.15)) return;
   const rel = Math.abs(e.contact.getImpactVelocityAlongNormal()), n = e.contact.ni; if (rel < 5 || Math.abs(n.y) > 0.7) return;   // walls, not the floor
   if ((u.wallT || 0) > g.t) return; u.wallT = g.t + 0.3;
-  sfx('bump'); SHAKE = Math.max(SHAKE, 5); impactRing(g, u.x, u.y, '#fff2b0', 0.9); popText(g, u, pick(['BOING!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.6);
+  impactSnd(rel * 1.2, 'wall'); SHAKE = Math.max(SHAKE, 5); impactRing(g, u.x, u.y, '#fff2b0', 0.9); popText(g, u, pick(['BOING!', 'BONK!', 'SPLAT!']), '#fff2b0', 0.6);
   u.syncK = true; if (u.toy) toySquash(u.toy, 1.2); u.stun = Math.max(u.stun, 0.6); window.__walls = (window.__walls || 0) + 1;
 }
 // ---- physics props: loose junk in the arenas (dice, marbles, buttons, crumbs, caps) ----
@@ -17143,12 +17150,13 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > cone) {
           if (dodged(g, v, u)) continue;                                    // rolled out of the way (combat.js)
           if (v.hang > 0) { hitAny = true; if (stompHands(g, u, v)) continue; v.hang = 0; v.lastHit = { u, t: T }; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); continue; }
-          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hitLanded(g, u, v, AT.pow * (u.hayPow || 1), dx / d, dy / d); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
+          const hm = hitMod(g, u, v, dx / d, dy / d);                       // running punches and hits from behind land harder (combat.js)
+          popText(g, v, pick((u.weapon && u.weapon.words) || AT.words), AT.col); if (Math.random() < 0.35) popText(g, v, HURT[v.char] || 'OW!', '#ffd0d0', 0.7); slowmo(0.07 + 0.07 * AT.pow); hitConfirm(g, v, AT.pow * (u.hayPow || 1)); hitLanded(g, u, v, AT.pow * (u.hayPow || 1) * hm.k, dx / d, dy / d); hurtSfx(v.char); if (v.toy) toySquash(v.toy, 0.5 * AT.pow);   // heavier hits stop time longer and squash harder
 
-          shove(v, dx / d * pow, dy / d * pow, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250); hitBurst(g, (u.x + v.x) / 2, (u.y + v.y) / 2, AT.col, 0.8 + 0.5 * AT.pow * (u.hayPow || 1));
+          shove(v, dx / d * pow * hm.k, dy / d * pow * hm.k, u); v.hit = [dx / d, dy / d, 0.8 + 0.4 * AT.pow * (u.hayPow || 1)]; impactRing(g, v.x, v.y, AT.col, hay ? 1.4 : 0.7); meatHit(pow / 250); hitBurst(g, (u.x + v.x) / 2, (u.y + v.y) / 2, AT.col, 0.8 + 0.5 * AT.pow * (u.hayPow || 1));
           if (hay) hayHit(g, u, v, dx / d, dy / d);
           if (!u.weapon) hitReact(g, u, v, dx / d, dy / d, AT.pow * (u.hayPow || 1));   // what this toy's hit does to them (styles.js)
-          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze); v.dazeT = T;
+          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : AT.daze) + hm.daze; v.dazeT = T;
           if (v.daze >= 3) dazeHit(g, v);
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true; recU(u, 'hits');
@@ -17209,7 +17217,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
         u.vz -= 1700 * dt * (u.floatT > 0 ? 0.28 : 1); if (u.slam) u.vz = Math.min(u.vz, -1100); u.z += u.vz * dt; if (u.floatT > 0) u.floatT -= dt;
         if (u.z <= 0 && u.pound) { u.z = 0; u.vz = 0; poundLand(g, u); if (!(u.vz > 0)) { u.jumping = false; u.kicked = false; } }
-        else if (u.z <= 0) { u.z = 0; if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+        else if (u.z <= 0) { u.z = 0; impactSnd(-u.vz / 70, 'land'); if (u.springLand) { u.springLand = false; springLand(g, u); } if (u.toy) toySquash(u.toy, clamp(-u.vz / 450, 0.6, 2)); if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
       }
     }
   }
@@ -20818,6 +20826,23 @@ function recordsScreen() {
 //  - FIGHT STATS: who landed the most hits, KOs, throws and dodges, on the finish screen
 
 let HITSTOP = 0;
+// --- physics-based sounds (Party Animals' devs moved from event-triggered sounds to sounds made by the physics):
+// how hard two things meet decides how loud, how deep and how long the thud is. kind: toy (soft, squishy),
+// land (feet on the floor), wall (hollow wood knock), prop (a light clack). rel: impact speed (physics units/s).
+let _sndT = 0, _sndN = 0;
+function impactSnd(rel, kind = 'toy') {
+  if (TEST || !AC) return;
+  const p = clamp((rel - 3) / 10, 0, 1.6); if (p <= 0.02) return;
+  if (T - _sndT > 0.05) { _sndT = T; _sndN = 0; } if (++_sndN > 3) return;      // no more than a few at once
+  try {
+    const v = 0.015 + 0.05 * p, j = rand(0.9, 1.1);
+    if (kind === 'toy') { noise(0.05 + 0.05 * p, v, (260 - 70 * p) * j); tone((150 - 40 * p) * j, 0.08 + 0.06 * p, 'sine', v * 0.9, -50); }
+    else if (kind === 'land') { noise(0.04 + 0.03 * p, v * 0.8, 180 * j); tone(90 * j, 0.06 + 0.04 * p, 'sine', v * 0.7, -30); }
+    else if (kind === 'wall') { noise(0.03 + 0.04 * p, v, (520 - 120 * p) * j); tone((210 - 50 * p) * j, 0.1 + 0.05 * p, 'triangle', v * 0.7, -70); }
+    else { noise(0.02 + 0.02 * p, v * 0.7, 1800 * j); tone(700 * j, 0.04, 'triangle', v * 0.4, -200); }
+    if (p > 0.9 && INST && INST.kick) INST.kick(AC.currentTime, 0.15 + 0.15 * p);   // the big ones get a body thump
+  } catch (e) { }
+}
 function hitStop(s) { if (TEST) return; HITSTOP = Math.max(HITSTOP, s); }
 
 const STA_MAX = 100;
@@ -20858,7 +20883,7 @@ function combatPre(g, u, c, dt, o) {
   let use = 0;
   if (u.holding) use += 9 * dt;
   if (u.windT > 0) use += 34 * dt;
-  if (u.charge > 0.08) use += 26 * dt;
+  if (u.charge > 0.08) use += 14 * dt;
   if (u.hang > 0) use += 6 * dt;
   const canRoll = !o.noDash && c.dash && u.dashCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0) && !u.heldBy && !(u.hang > 0) && !(u.frozen > 0);
   if (canRoll) {
@@ -20900,6 +20925,19 @@ function hitLanded(g, u, v, pow, nx, ny) {
     v.ai.grudge = u; v.ai.grudgeT = g.t + FS(v).grudge;
     if (!had && Math.random() < 0.45 && !(v.grudgeSay > g.t)) { v.grudgeSay = g.t + 6; popText(g, v, pick(GRUDGE_LINE), '#ff9a8a', 0.7); }
   }
+}
+// Party Animals' developer: "the effect of a simple punch will vary based on your position, your enemy's position,
+// speed, stamina, and where you land the punch." Here: how fast you're moving into them, and which side you hit.
+function hitMod(g, u, v, nx, ny) {
+  let k = 1, daze = 0;
+  const app = (u.mvx + u.kx * 0.6) * nx + (u.mvy + u.ky * 0.6) * ny, rk = clamp((app - 120) / 160, 0, 1);   // running (or dashing) into them
+  k *= 1 + 0.6 * rk; daze += 0.6 * rk;
+  const dot = v.face ? v.face[0] * nx + v.face[1] * ny : -1;          // > 0: they're facing away from the punch
+  const back = dot > 0.5 && !(v.ko > 0), side = !back && dot > -0.5;
+  if (back) { k *= 1.35; daze += 0.6; } else if (side) { k *= 1.12; daze += 0.25; }
+  if (back && !(v.backSay > g.t)) { v.backSay = g.t + 1.5; popText(g, v, pick(['FROM BEHIND!', 'SNEAK ATTACK!', 'BLINDSIDED!']), '#ffb0f0', 0.75); recU(u, 'backstabs'); }
+  else if (rk > 0.6 && !(u.runSay > g.t)) { u.runSay = g.t + 1.5; popText(g, u, 'RUNNING PUNCH!', '#ffe680', 0.7); }
+  return { k, daze };
 }
 function headbutt(g, u) {
   const v = u.holding; if (!v) return;
@@ -20991,7 +21029,7 @@ function fightTally(seat, key, n) {
 }
 const FIGHT_STATS = [
   ['hits', 'MOST HITS', '#ffcf3a'], ['kos', 'KNOCKOUTS', '#ff7ab0'], ['throws', 'THROWS', '#7dd3ff'],
-  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'],
+  ['knockoffs', 'RING-OUTS', '#ff6b5a'], ['dodges', 'DODGES', '#9fe8ff'], ['headbutts', 'HEADBUTTS', '#ffb060'], ['backstabs', 'SNEAK ATTACKS', '#ffb0f0'],
 ];
 function fightStatsDraw(g, seats) {
   if (!g.grabGame || !g.fight) return;
