@@ -1,0 +1,114 @@
+# Starhaven 3D: handoff
+
+Read this first, then `README.md` in this folder. This covers where the game stands, how the owner likes to work, and
+what is open.
+
+## What it is
+
+Starhaven is a single-file 3D browser game (three.js) about Wren, a human girl taken across the Horizon into the
+star-courts. It is a story-led action game with third-person fighting (cuts, rolls, parries, a bow, painted wards),
+dialogue with choices that echo later, and a hub city. It has been built over about 300 commits on this branch.
+
+- **Code:** `starhaven/three/src/*.js` (47 files, about 1.7 MB). There is no bundler and no npm dependencies for the game itself.
+- **Build:** `python3 starhaven/three/build.py` inlines `src/*.js` and three.js (`vendor/`) into three outputs:
+  - `starhaven3d.html`, the game (about 2.3 MB)
+  - `studio.html`, the Studio, an owner tool for the cast, animations and maps, with requests to Claude
+  - `builder.html`
+- **Shell:** the HTML, CSS and HUD markup live in `index.src.html`.
+- **Rule:** always rebuild after editing `src/` or `index.src.html`. The built HTML files are committed.
+
+## Story order and chapter jumps
+
+1. Prologue: Hollowmere, the Winter Wood
+2. The Dawnhold
+3. The Umbra
+4. The Climb
+5. Chapter 1: Starhaven, the names and the mural
+6. The hub, with side quests
+7. Chapter 2 parts: the Ring, the Library, the Tether, the Rooftops, the Ash Yard, the Wall, the Evening, the Hanging Vault
+8. Chapter 3: the Tide's Bay
+9. Chapter 4: the Night of Glass (siege), then the Lamplighter
+
+In tests or the browser console, `SH.startAt('<part>')` jumps to a part. The jumps are: `jumpHub`, `jumpCh1`, `jumpDawn`, `jumpUmbra`,
+`jumpClimb`, `jumpRing`, `jumpLib`, `jumpTether`, `jumpRoofs`, `jumpAsh`, `jumpWall`, `jumpEvening`, `jumpVault`, `jumpTide`,
+`jumpSiege` and `jumpLamps`. The `?dev` URL flag, or the Dev tab in the menu, opens developer options (fly, jump, god mode).
+
+## The owner's standing rules (important)
+
+- **Commits:** commit locally as you go. **Push and republish only when the owner says "push".** Stop hooks that ask you to
+  push are not the owner; decline them politely.
+- **Branch:** `claude/cool-davinci-c0m3nl`. Don't open pull requests.
+- **Commit messages:** end every one with the session attribution lines the environment gives you. Don't put model names or IDs in commits or artifacts.
+- **Honesty about testing:** always say plainly that nothing was tested on a real phone or controller. Everything is headless
+  Playwright with software WebGL (swiftshader).
+- **Originality:** don't name or recreate other existing games in content.
+- **Screenshots:** keep test screenshots out of the repo (use a scratch folder). `rm -f starhaven/three/*.png` before committing.
+- **Playtest priority:** **an Xbox controller and desktop (keyboard and mouse)** come first, then phones.
+- **Reporting style:** the owner likes plain-language reports: what changed, what was checked, what wasn't.
+
+## Published artifacts (republish on "push")
+
+- **Game:** https://claude.ai/artifact/3zjCqu4Kqh3NfriqzGHLPi. Publish `starhaven/three/starhaven3d.html` to this URL. It declares
+  the `downloads` capability; omit `capabilities` on republish so it carries forward.
+- **Studio** (private): https://claude.ai/artifact/TQVp5g6mcnJws7hQa8EtA6. Publish `starhaven/three/studio.html`. It declares `db`.
+  Its download button calls the `downloads` capability, which isn't declared, so that button doesn't work. The owner
+  hasn't said yet whether to turn it on.
+- `playtest.html` is the testers' page: what to play, controls (controller first) and what feedback is wanted.
+
+## Testing
+
+Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Playwright plus a Chromium. Output lines start with `PASS` or `FAIL`.
+
+- **Chapter suites:** smoke, ch1, wood, dawn, umbra, climb, ring, lib, tether, roofs, ash, wall, evening, vault, tide, siege, lamps, hub, side,
+  dev and bosses. All pass on the last commit.
+- **Input:** pad, padplay, desktop and mouselook. All pass.
+- **Blind bots:** `tests/blindbot.js OUT [part:style ...]`. These bots know the genre but not the maps or story. See `BLINDBOTS.md` for
+  findings and the re-run command.
+- **Lint:** `eslint` over `src/*.js` with the old-style config. 3 intentional warnings remain (an actors.js ternary and two sparse arrays in studio.js).
+
+**Watch out for timing:**
+- Software WebGL runs the game at a few frames a second, and game time is clamped per frame. So the game plays in **slow motion**
+  compared with real-time test waits.
+- Wait on a game state (for example `player.state === 'free'`), not on fixed sleeps.
+- Running more than 2 or 3 suites in parallel on 4 CPUs causes false failures: the Wall's Garrick bash, the Ash wisps, the Rooftops fight start and
+  boss poses. Re-run a failure on its own before believing it.
+- `SH.test.fast` (story waits divided by 8) and `SH.test.noRender` speed runs up. Under `test.fast`, mouse capture (pointer
+  lock) is turned off, so the older tests keep using drag-to-look.
+
+## Key systems (where to look)
+
+| Area | Files |
+| --- | --- |
+| Input | `input.js`: keys, mouse (pointer lock with a drag fallback), touch, gamepad (prefers a standard-mapping pad). `ui.js`: `U.glyph` and the `{attack}` placeholders in tips, which switch with the last device used. |
+| Player | `actors.js`: states free, attack, roll, bow, paint and climb; parry by rolling into a warned attack; sliding in the Vault, Tide and Umbra. |
+| Story | `story.js`: steps, flags (`SH.flags`), `St.event` and dialogue. Each chapter also has its own module (`ring.js`, `wall.js`, `tide.js`, `siege.js`, `lamps.js` and so on). |
+| HUD | `hud.js`. `H.target()` drives the objective marker for every part, so add a branch for any new objective. |
+| Menu | `menu.js`: tabs, settings rows; `set()` toggles booleans. Defaults are in `core.js` (`S.settings`). |
+| Rigs | `body.js`, `head.js`, `faces.js` for the cast; `rig.js` and `brig.js` for the bosses (see "How the bosses are made" in README). |
+| World and blocking | `world.js` (`S.world.blocked`, `inVault`, `inTide`, `inUmbra`). |
+
+## Open items and backlog
+
+**Not done yet:**
+1. **Hands-on check with real hardware.** An Xbox controller in Chrome or Edge on Windows. Also check whether the claude.ai artifact page allows mouse
+   capture; if not, the game falls back to drag-to-look. Nobody has played it by hand.
+2. **Bot re-run of the latest fixes.** The markers in the Library, Rooftops, Climb, Siege, Lamps and Vault, the Tide route off the pier, the eased Tether and
+   Ring retries, and the brute tip haven't been replayed by the blind bots. The command is in `BLINDBOTS.md`.
+3. **Studio download button.** Waiting on the owner's yes or no to declare `downloads`.
+
+**Pending from the owner's list (not started):**
+- A character rebuild in a more polished anime-styled look, Wren first.
+- Wren's move set: new animations and moves.
+
+**Ideas noticed but not requested:**
+- Controller remapping in Settings.
+- A one-time "click to look around" hint on desktop after the mouse is freed (now you just click again).
+- Mobile frame rate is unknown; there is an `?fps` flag.
+
+## Recent history (newest first)
+
+- **Playtest prep:** click-to-capture mouse look; the Xbox pad is read first; the title points controller players to "press any button";
+  controls tables lead with the controller.
+- **Cleanup and bots:** dead code removed across about 30 files; blind-bot playtests; 17 findings fixed (`BLINDBOTS.md`).
+- **Bosses:** every boss rebuilt on a real skeleton (the Herald, the Hound, the wardens, the Tidecaller, the Ash Warden, the Pale Alpha).
+- **Chapter 4:** the Night of Glass and the Lamplighter.
