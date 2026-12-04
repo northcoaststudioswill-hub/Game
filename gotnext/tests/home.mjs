@@ -13,7 +13,7 @@ fs.mkdirSync(path.join(dir, 'shots'), { recursive: true });
 await page.goto('file://' + file); await T(60);
 await page.click('#titleBtns .btn'); await T(5); await page.click('#panel .pf .btn'); await T(30);
 await page.evaluate(() => { const st = document.createElement('style'); st.textContent = '#toasts{display:none!important}'; document.head.appendChild(st); });
-await page.evaluate(() => { __pit.uiClose(); __pit.enterWorld('crib', 0, 19.2, Math.PI); }); await T(60); await shot('empty');
+await page.evaluate(() => { __pit.uiClose(); __pit.ev('home()').seeded = 1; __pit.ev('homeRoom()').seeded = 1; __pit.enterWorld('crib', 0, 19.2, Math.PI);      /* 0.58: skip the starter pieces, this test counts from empty */ }); await T(60); await shot('empty');
 // build mode: place a bench in the side yard
 let r = await page.evaluate(() => { const P = __pit, S = P.S; S.vc = 5000; P.buildEnter(); const B = P.W.build; window.__tick(5); P.BLD.act.pick('bench'); B.fx = -16; B.fz = 5; window.__tick(3); const vc0 = S.vc; P.buildPlace(); return { n: S.home.items.length, paid: vc0 - S.vc, ui: getComputedStyle(document.getElementById('build')).display }; });
 ok(r.n === 1 && r.paid === 120 && r.ui === 'block', `place a Park Bench in the side yard: ${r.n} piece, paid ${r.paid} HC, build bar ${r.ui}`);

@@ -25,7 +25,7 @@ function evContestDone(score) {
   const E = evState(); if (!E.contest || !E.contest.on) return null; E.contest.on = false; E.contest.score = score;
   const field = evShooters().concat([{ n: S.name || 'YOU', s: score, me: true }]).sort((a, b) => b.s - a.s || (a.me ? -1 : 1)), place = field.findIndex(x => x.me) + 1;
   const pay = [0, 400, 200, 100, 0][place], rep = [0, 80, 40, 20, 5][place]; S.vc += pay; gainRep(rep); E.contest.place = place;
-  if (place === 1) E.titles.contest++; save(); uiHud();
+  if (place === 1) { E.titles.contest++; if (typeof homeTitleGift === 'function') homeTitleGift(); } save(); uiHud();
   const tbl = field.map((x, i) => `${i + 1}. ${x.n} ${x.s}`).join('  ·  ');
   return { place, pay, rep, field, text: (place === 1 ? 'YOU WON CONTEST NIGHT. ' : place <= 3 ? `You finished ${['', '1st', '2nd', '3rd'][place]}. ` : 'Out of the money. ') + tbl + (pay ? ` · +${pay} HC +${rep} Respect` : '') };
 }
@@ -53,7 +53,7 @@ function evGame(res, st, tier) {
   if (st && st.classic && C && !C.out && !C.won) {
     if (!res.win) { C.out = true; notes.push(`THE SATURDAY CLASSIC: out in the ${C.round === 0 ? 'semifinal' : 'final'}`); }
     else if (C.round === 0) { C.round = 1; vc += 120; rep += 30; notes.push(`THE SATURDAY CLASSIC: into the final vs ${C.teams[1]} · +120 HC`); setTimeout(() => toast('INTO THE FINAL', 'Open your phone (THIS WEEK) to play it.'), 2400); }
-    else { C.won = true; E.titles.classic++; vc += Math.round(600 * (tier.mult || 1)); rep += 150; notes.push(`SATURDAY CLASSIC CHAMPS · +${Math.round(600 * (tier.mult || 1))} HC +150 Respect`); setTimeout(() => toast('CHAMPIONS', 'The Saturday Classic is yours. Title #' + E.titles.classic + '.', 'rank'), 2400); }
+    else { C.won = true; E.titles.classic++; if (typeof homeTitleGift === 'function') homeTitleGift(); vc += Math.round(600 * (tier.mult || 1)); rep += 150; notes.push(`SATURDAY CLASSIC CHAMPS · +${Math.round(600 * (tier.mult || 1))} HC +150 Respect`); setTimeout(() => toast('CHAMPIONS', 'The Saturday Classic is yours. Title #' + E.titles.classic + '.', 'rank'), 2400); }
     save();
   }
   return notes.length ? { vcM, repM, vc, rep, notes } : null;

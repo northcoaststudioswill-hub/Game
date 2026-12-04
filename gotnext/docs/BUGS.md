@@ -427,6 +427,14 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.58 — home, lived in (src/home2.js)
+- STARTER ROOM: a room that has never been set up gets a floor mattress (NAP, daily), a milk crate with your phone charging on it (its screen blinks when you have unread texts; E opens the phone), a duffel bag and a boombox. Real pieces: move, store or sell them. Placed once; empty it and it stays empty.
+- STARTER YARD: the same for an empty yard: two milk crates, a cooler, cones.
+- TITLE SHELF (600 HC, DISPLAY): a gold cup per Saturday Classic, a silver cup per Contest Night (eight fit), your squad's name and level on top. E shows your titles. Your first title puts one in storage for free.
+- SNEAKER WALL: beat-up pairs (condition under 35) show dirty.
+- FIX: the name sign over your room's door showed through the faded wall backwards ("MOOR S'EIKOOR") when the camera was behind it. It now disappears with its wall.
+- Test: tests/home58.mjs (14 checks).
+
 ## 0.57 — the Block reacts (src/world.js)
 The street shows what is going on in the week and in your life (built when you walk onto the Block).
 - THE DROP: a line of 3-5 people outside THE PLUG every day (the first one already wearing the pair), a DROP TODAY sign over the window with the day's pair on a shelf. Talk to the line: it points you to KICKS.

@@ -86,7 +86,7 @@ hitem('bag', 'gym', 'Heavy Bag', 600, 1, 0.8, 0.8, { hoops: 3 }, g => { _B(g, 0.
 hitem('minihoop', 'gym', 'Mini Hoop', 250, 0, 0.8, 0.8, { hoops: 3, party: 1 }, g => { _B(g, 0.06, 1.6, 0.06, '#c8d0d8', 0, 0.8, -0.3); _B(g, 0.6, 0.42, 0.04, '#ece9e2', 0, 1.65, -0.28); ink(M(geo('mrim', () => new THREE.TorusGeometry(0.15, 0.015, 6, 16)), toon('#ff6a1f'), 0, 1.5, -0.12, g), 1.1).rotation.x = Math.PI / 2; }, { use: 'minihoop' });
 hitem('shotclock', 'gym', 'Shot Clock Pole', 1300, 2, 0.5, 0.5, { hoops: 4, tech: 2 }, g => { _C(g, 0.06, 0.06, 2.6, '#3a3c44', 0, 1.3, 0, 6); _B(g, 0.7, 0.45, 0.3, '#16181c', 0, 2.8); const t = sign('14', 0.55, 0.36, '#ff3a3a', '#16181c', { border: false }); t.position.set(0, 2.8, 0.16); g.add(t); t.userData.clock = 1; }, { anim: 'clock', glow: [0xff3a3a, 0, 2.8, 0.3, 1.3] });
 // display
-hitem('kicks', 'show', 'Sneaker Wall', 1600, 2, 2.4, 0.5, { drip: 8 }, g => { _B(g, 2.3, 1.9, 0.12, '#16181c', 0, 0.95, -0.15); const own = DRIP.filter(d => d.slot === 'shoes' && S.owned.includes(d.id)), list = own.length ? own : DRIP.filter(d => d.slot === 'shoes').slice(0, 3); for (let r = 0; r < 3; r++) { _B(g, 2.2, 0.04, 0.3, '#6a707c', 0, 0.45 + r * 0.55); for (let c = 0; c < 4; c++) { const k = list[(r * 4 + c) % list.length]; shoeProp(k.c, k.c2 || '#fff', -0.8 + c * 0.55, 0.55 + r * 0.55, 0, 0.3, g); } } }, { glow: [0xfff2c8, 0, 1.2, 0.3, 2.4] });
+hitem('kicks', 'show', 'Sneaker Wall', 1600, 2, 2.4, 0.5, { drip: 8 }, g => { _B(g, 2.3, 1.9, 0.12, '#16181c', 0, 0.95, -0.15); const own = DRIP.filter(d => d.slot === 'shoes' && S.owned.includes(d.id)), list = own.length ? own : DRIP.filter(d => d.slot === 'shoes').slice(0, 3); for (let r = 0; r < 3; r++) { _B(g, 2.2, 0.04, 0.3, '#6a707c', 0, 0.45 + r * 0.55); for (let c = 0; c < 4; c++) { const k = list[(r * 4 + c) % list.length], kc = typeof kkShoeCol === 'function' ? kkShoeCol(k) : [k.c, k.c2]; shoeProp(kc[0], kc[1] || '#fff', -0.8 + c * 0.55, 0.55 + r * 0.55, 0, 0.3, g); } } }, { glow: [0xfff2c8, 0, 1.2, 0.3, 2.4] });
 hitem('case', 'show', 'Trophy Case', 2000, 2, 1.4, 0.6, { drip: 5, hoops: 2 }, g => { _B(g, 1.3, 0.5, 0.55, '#3a2a1c', 0, 0.25); const gl = M(box(1.25, 1.1, 0.5), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.18, depthWrite: false }), 0, 1.05, 0, g); void gl; _B(g, 1.3, 0.06, 0.55, '#3a2a1c', 0, 1.62); const n = Math.max(2, Math.min(8, Object.keys(S.ach || {}).length)); for (let i = 0; i < n; i++) { M(cyl(0.07, 0.04, 0.18, 8), toon('#f2c14e'), -0.45 + (i % 4) * 0.3, 0.62 + Math.floor(i / 4) * 0.45, 0, g); } }, { use: 'case', glow: [0xfff2c8, 0, 1.0, 0, 1.6] });
 hitem('jersey', 'show', 'Framed Jersey', 900, 1, 1.2, 0.3, { drip: 4 }, g => { _B(g, 0.08, 1.2, 0.08, '#3a3c44', -0.45, 0.6); _B(g, 0.08, 1.2, 0.08, '#3a3c44', 0.45, 0.6); _B(g, 1.0, 1.1, 0.06, '#16181c', 0, 1.55); const t = sign(S.name + '\n' + String(ovrOf(S.attrs) || 0), 0.85, 0.95, '#ece9e2', '#c8482c', { border: false }); t.position.set(0, 1.55, 0.04); g.add(t); });
 hitem('mirror', 'show', 'Full Mirror', 300, 0, 0.9, 0.4, { drip: 2 }, g => { _B(g, 0.8, 1.8, 0.08, '#c8a840', 0, 0.95); M(box(0.66, 1.62, 0.02), flat(0xbfd8ee), 0, 0.95, 0.05, g); _B(g, 0.5, 0.06, 0.35, '#c8a840', 0, 0.03); }, { use: 'mirror' });
@@ -344,7 +344,7 @@ function buildCrib() {
   const nb = []; for (let i = 0; i < 2; i++) { const b = aiBuild(55); b.worn = randomWorn(1); nb.push(addNpc(b, -18 + i * 30, 31.2, Math.PI, i ? 'sit' : 'idle', { talk: 'neighbor' })); }
   bottieAtCrib();      /* vice.js: Lil Bottie, if he has moved in */
   W.baseSolids = W.solids.slice(); W.baseSpots = W.spots.slice();     /* fixed things only; placed pieces are added on top */
-  buildHomeItems(); if (!V) homeVisitors();
+  if (!V) homeSeedYard(); buildHomeItems(); if (!V) homeVisitors();
   pigeons(-6, 27, 5); pigeons(15, 19, 4); litter(10, -24, 24, 24.6, 30.4); skyLife(70, 'MORTGAGES FOR MINORS · ASK US'); W.weather = weather();
   chatter(W.npcs, n => n.homie ? CHAT.homie : n.talk ? CHAT[n.talk] : CHAT.neighbor);
   // first visit of the day at a Tour Stop crib: tourists paid to look
@@ -387,20 +387,20 @@ function buildRoom() {
   const city = geoTex('roomcity', () => canvasTex(256, 160, (x, W_, H_) => { const g = x.createLinearGradient(0, 0, 0, H_); g.addColorStop(0, '#1a1440'); g.addColorStop(1, '#3a1840'); x.fillStyle = g; x.fillRect(0, 0, W_, H_); for (let i = 0; i < 14; i++) { const bx = i * 19, bh = rnd(40, 120); x.fillStyle = '#0c0c16'; x.fillRect(bx, H_ - bh, 17, bh); for (let j = 0; j < 10; j++) if (Math.random() < 0.5) { x.fillStyle = pick(['#ffc531', '#ffe9a8', '#33e0ff', '#ff2d78']); x.fillRect(bx + 3 + (j % 3) * 5, H_ - bh + 6 + Math.floor(j / 3) * 10, 3, 4); } } }));
   for (const wx of [-4.2, 0, 4.2]) { const f = grp(scene, wx, 2.3, Rm.z0 + 0.04); M(box(2.4, 1.7, 0.08), toon('#16181c'), 0, 0, 0, f); M(new THREE.PlaneGeometry(2.2, 1.5), new THREE.MeshBasicMaterial({ map: city }), 0, 0, 0.05, f); M(box(0.06, 1.5, 0.1), toon('#16181c'), 0, 0, 0.06, f); glow(wx, 2.3, Rm.z0 + 0.6, 0x6a4ac8, 2.6, null, 0.25); }
   // the door back outside, the wardrobe, a pendant light, the owner's name over the door
-  { const fw = W.walls[1], g = grp(fw.g, 0, 0, 0.05); M(box(1.4, 2.5, 0.1), toon('#3a2a1c'), 0, 1.25, 0, g); M(sph(0.05, 6, 5), toon('#f2c14e'), 0.5, 1.2, 0.08, g); const s = sign(owner + "'S ROOM", 2.6, 0.45, '#7de3ff', '#0a0a0e', { border: false }); s.position.set(0, 3.1, 0.06); g.add(s);
-    g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; fw.mats.push(o.material); } }); }      /* the door and its sign fade with their wall */
+  { const fw = W.walls[1], g = grp(fw.g, 0, 0, 0.05); M(box(1.4, 2.5, 0.1), toon('#3a2a1c'), 0, 1.25, 0, g); M(sph(0.05, 6, 5), toon('#f2c14e'), 0.5, 1.2, 0.08, g); const s = sign(owner + "'S ROOM", 2.6, 0.45, '#7de3ff', '#0a0a0e', { border: false }); s.position.set(0, 3.1, 0.06); g.add(s); s.userData.wsign = 1;
+    g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; if (o.userData.wsign) o.material.userData.wsign = 1; fw.mats.push(o.material); } }); }      /* the door and its sign fade with their wall */
   spot(0, Rm.z1 - 0.9, 1.4, 'BACK OUTSIDE', () => { const v = W.visit; enterWorld('crib', 10.1, -0.4, -Math.PI / 2, v ? { visit: v } : undefined); });
   if (!V) { const g = grp(scene, Rm.x0 + 0.45, 0, -3.2); g.rotation.y = Math.PI / 2; ink(M(box(2.0, 2.3, 0.8), toon('#5a4030'), 0, 1.15, 0, g), 1.02); M(box(0.04, 2.1, 0.02), toon('#16181c'), 0, 1.15, 0.41, g); for (const sx of [-0.12, 0.12]) M(sph(0.04, 6, 5), toon('#f2c14e'), sx, 1.2, 0.43, g); solid(Rm.x0, Rm.x0 + 0.9, -4.3, -2.1); spot(Rm.x0 + 1.5, -3.2, 1.3, 'CLOSET (drip)', () => uiShop(true)); spot(Rm.x0 + 1.5, -1.2, 1.2, 'BUILD MODE (B)', () => buildEnter()); }
   M(cyl(0.01, 0.01, 1.2, 4), toon('#16181c'), 0, Rm.h - 0.6, 0, scene); M(cyl(0.35, 0.15, 0.3, 12, true), toon('#f2c14e'), 0, Rm.h - 1.3, 0, scene).material.side = THREE.DoubleSide; glow(0, Rm.h - 1.4, 0, 0xffd8a0, 2.4, null, 0.7); pool(0, 0, 0xffd8a0, 7, 7, 0.18);
   W.baseSolids = W.solids.slice(); W.baseSpots = W.spots.slice();
-  buildHomeItems(); if (!V) homeVisitors();
+  if (!V) homeSeedRoom(); buildHomeItems(); if (!V) homeVisitors();
   chatter(W.npcs, n => n.homie ? CHAT.homie : CHAT.neighbor);
   W.bounds = [Rm.x0 + 0.35, Rm.x1 - 0.35, Rm.z0 + 0.35, Rm.z1 - 0.35]; W.camBox = [Rm.x0 - 7, Rm.x1 + 7, Rm.z0 - 7, Rm.z1 + 7];      /* the camera may sit behind a wall: that wall fades (same camera as outside) */
 }
 // a wall between the camera and the room turns see-through
 function roomWallsStep() {
   if (!W || !W.walls) return; const c = camera.position;
-  for (const w of W.walls) { const behind = (c.x - w.cx) * w.nx + (c.z - w.cz) * w.nz < (W.build ? 3 : 0.3), o = behind ? 0.07 : 1;      /* from above in build mode the near wall goes early */ for (const m of w.mats) { m.opacity += (o - m.opacity) * 0.25; m.depthWrite = m.opacity > 0.9; } }
+  for (const w of W.walls) { const behind = (c.x - w.cx) * w.nx + (c.z - w.cz) * w.nz < (W.build ? 3 : 0.3), o = behind ? 0.07 : 1;      /* from above in build mode the near wall goes early */ for (const m of w.mats) { const oo = m.userData.wsign && behind ? 0 : o; m.opacity += (oo - m.opacity) * 0.25; m.depthWrite = m.opacity > 0.9; m.visible = m.opacity > 0.02; } }
 }
 // every placed item: its mesh, its footprint (you bump into it), its spot (if it does something), its animation
 function itemRect(it) { const d = HOME_ITEM[it.i], r = it.r & 1, w = r ? d.d : d.w, dd = r ? d.w : d.d; return [it.x - w / 2, it.x + w / 2, it.z - dd / 2, it.z + dd / 2]; }
@@ -421,13 +421,14 @@ function buildHomeItems() {
     if (d.beam) { const [c, h, rr, up] = d.beam, fx = Math.sin(it.r * Math.PI / 2), fz = Math.cos(it.r * Math.PI / 2); const b = up ? beam(it.x + fx * 0.2, h, it.z + fz * 0.2, it.x + fx * 4, h + 8, it.z + fz * 4, c, rr, 0.06) : beam(it.x, h, it.z, it.x, 0, it.z, c, rr, 0.05); W.homeG.attach(b); if (!up) { const p = pool(it.x, it.z, c, 3.6, 3.6, 0.25); W.homeG.attach(p); } }
     if (d.anim) W.homeAnim.push({ g, k: d.anim });
     const fx = Math.sin(it.r * Math.PI / 2), fz = Math.cos(it.r * Math.PI / 2), half = (it.r & 1 ? d.w : d.d) / 2 + 0.5;
-    if (d.use) sp.push({ x: it.x + fx * half, z: it.z + fz * half, r: 1.4, label: { fridge: 'GRAB A SNACK (daily)', weights: 'LIFT (daily)', bpress: 'BENCH (daily)', tv: 'WATCH HIGHLIGHTS', grill: 'COOKOUT (daily)', bag: 'HIT THE BAG (daily)', minihoop: 'TRICK SHOT (daily)', bed: 'NAP (daily)', holodice: 'ROLL BONES', arcade: 'PLAY BASKETBALL 2146 (DEMO)', dj: 'SPIN A SET', mirror: 'MIRROR (drip)', case: 'TROPHIES' }[d.use], fn: () => homeUse(d.use, it) });
+    if (d.use) sp.push({ x: it.x + fx * half, z: it.z + fz * half, r: 1.4, label: { fridge: 'GRAB A SNACK (daily)', weights: 'LIFT (daily)', bpress: 'BENCH (daily)', tv: 'WATCH HIGHLIGHTS', grill: 'COOKOUT (daily)', bag: 'HIT THE BAG (daily)', minihoop: 'TRICK SHOT (daily)', bed: 'NAP (daily)', phone: 'CHECK YOUR PHONE', titles: 'YOUR TITLES', holodice: 'ROLL BONES', arcade: 'PLAY BASKETBALL 2146 (DEMO)', dj: 'SPIN A SET', mirror: 'MIRROR (drip)', case: 'TROPHIES' }[d.use], fn: () => homeUse(d.use, it) });
     if (d.sit) sp.push({ x: it.x + fx * half, z: it.z + fz * half, r: 1.1, label: 'SIT DOWN', fn: () => homeSit(d, it) });
   }
   W.solids = (W.baseSolids || W.solids).concat(sol); W.spots = (W.baseSpots || W.spots).concat(sp);
 }
 function homeUse(k, it) {
   if (W.visit && k !== 'dj' && k !== 'tv' && k !== 'arcade') return toast('NOT YOUR CRIB', 'Ask ' + W.visit.name + ' first.');
+  if (typeof homeUse3 === 'function' && homeUse3(k)) return;
   const H = home(), today = dayKey(), done = H.used[k] === today;
   if (k === 'fridge') { if (done) return toast('FRIDGE', 'Empty until tomorrow. Somebody ate the last soy dog.'); H.used[k] = today; S.boosts.push('dog'); save(); toast('YARD FRIDGE', 'Soy dog loaded: +4 Stamina next game.'); sfx('coin'); }
   else if (k === 'weights' || k === 'bpress') { if (done) return toast('ALREADY LIFTED', 'Your arms filed a complaint. Come back tomorrow.'); H.used[k] = today; const c = k === 'weights' ? 'F' : 'D'; S.bxp[c] += 30; while (S.bxp[c] >= 100) { S.bxp[c] -= 100; S.bp[c]++; } save(); toast(k === 'weights' ? 'LEG DAY' : 'CHEST DAY', `+30 ${CATS[c][0]} smarts XP.`); sfx('uiok'); }
@@ -461,6 +462,7 @@ function homeAnimStep(dt) {
     if (u.eq !== undefined) { const v = 0.3 + Math.abs(Math.sin(t * (6 + u.eq * 1.3) + u.eq)) * 0.8; o.scale.y = v * 2; }
     if (u.tv) o.material.color.setHSL((t * 0.05) % 1, 0.7, 0.55 + Math.sin(t * 9) * 0.04);
     if (u.spin) { o.rotation.y = t * 1.5; o.position.y = 1.2 + Math.sin(t * 2) * 0.06; }
+    if (u.phone) { const on = !!(S.phone && S.phone.unread); o.material.color.setHex(on ? (Math.sin(t * 6) > 0 ? 0x7de3ff : 0x2a4a5a) : 0x1a1d24); }
     if (u.swing) o.rotation.z = Math.sin(t * 2.2) * 0.12;
     if (u.flame !== undefined) { o.scale.set(1, 0.7 + Math.abs(Math.sin(t * (9 + u.flame * 2) + u.flame)) * 0.8, 1); }
     if (u.wave) { const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 3 + t * 4) * 0.08 * (pa.getX(i) + 0.6)); pa.needsUpdate = true; }
