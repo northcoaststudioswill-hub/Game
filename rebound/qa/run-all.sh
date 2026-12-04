@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# REBOUND QA suite. Bots use only a simulated Xbox controller or real touch events,
+# never keyboard or mouse. Needs Node + Playwright (Chromium).
+# Usage: qa/run-all.sh            (serves the game on :8123 itself)
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(dirname "$HERE")"
+OUT="${OUT:-$(mktemp -d)}"; cd "$OUT"
+if ! curl -s -o /dev/null http://localhost:8123/index.html; then
+  (cd "$ROOT" && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 1
+fi
+run() { echo "== $1"; shift; timeout 600 "$@" 2>&1 | grep -v '^$' | tail -12; }
+run "floating geometry"        node "$HERE/env-floating.js"
+run "solids & collectibles"    node "$HERE/env-solids.js"
+run "camera inside walls"      env STEP=8 node "$HERE/camera.js"
+for b in grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop; do
+  run "bot: $b" node "$HERE/run-bot.js" "$HERE/bots/$b.txt"
+done
+run "pad UI 1366x768"          env W=1366 H=768 PFX=pad node "$HERE/pad-ui.js" "$HERE/flow-pad.js"
+run "pad UI 1920x1080 (TV)"    env W=1920 H=1080 PFX=tv node "$HERE/pad-ui.js" "$HERE/flow-pad.js"
+run "touch phone landscape"    env DEV="iPhone 13 landscape" PFX=phone node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
+run "touch tablet"             env DEV="iPad Pro 11 landscape" PFX=tab node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
+echo "screenshots in $OUT"

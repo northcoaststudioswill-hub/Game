@@ -80,7 +80,7 @@ export class Rail {
       s += len;
     }
     this.length = s;
-    this.box = new THREE.Box3().setFromPoints(this.points).expandByScalar(1.5);
+    this.box = new THREE.Box3().setFromPoints(this.points).expandByVector(new THREE.Vector3(1.5, 2.6, 1.5)); // tall: rails are caught from the top of an ollie
     this.enabled = true;
     this.tags = opts.tags || {};
     this.ref = opts.ref || null;
@@ -144,7 +144,7 @@ export class CollisionWorld {
 
   // Push a vertical capsule (feet at p) out of walls. Returns number of contacts and fills info.
   collide(p, vel, radius, height, stepH, info) {
-    info.hits = 0; info.normal.set(0, 0, 0); info.col = null; info.ceiling = false; info.top = 0;
+    info.hits = 0; info.normal.set(0, 0, 0); info.col = null; info.ceiling = false; info.top = 0; info.ramp = null;
     for (let iter = 0; iter < 2; iter++) {
       for (const c of this.colliders) {
         if (!c.enabled || c.tags.ghost) continue;
@@ -169,6 +169,29 @@ export class CollisionWorld {
           if (vel.y > 0) vel.y = 0;
           p.y = Math.min(p.y, c.y0 - height);
           info.ceiling = true;
+          continue;
+        }
+        // inside a ramp's footprint and under its surface: ride up onto it (fast entries
+        // into quarter pipes) or, if it's too tall here, slide back out the low side.
+        // Never resolve through the tall back face.
+        if (c.type === 'ramp' && d2 < 1e-6) {
+          if (top - p.y < 1.2) {
+            p.y = top;
+            c.normalAt(p.x, p.z, _n);
+            const vn = vel.x * _n.x + vel.y * _n.y + vel.z * _n.z;
+            if (vn < 0) { const sp = Math.hypot(vel.x, vel.y, vel.z); vel.x -= _n.x * vn; vel.y -= _n.y * vn; vel.z -= _n.z * vn; const k = sp / (Math.hypot(vel.x, vel.y, vel.z) || 1); vel.x *= k; vel.y *= k; vel.z *= k; }
+            info.ramp = c;
+            continue;
+          }
+          // nearest of the low end and the two sides (never the back)
+          const low = lz + c.hz, left = c.hx + lx, right = c.hx - lx;
+          const m = Math.min(low, left, right);
+          const push = m + radius;
+          const [wx, wz] = m === low ? c.dirToWorld(0, -1) : m === left ? c.dirToWorld(-1, 0) : c.dirToWorld(1, 0);
+          p.x += wx * push; p.z += wz * push;
+          const vn = vel.x * wx + vel.z * wz;
+          if (vn < 0) { vel.x -= wx * vn; vel.z -= wz * vn; info.impact = -vn; }
+          info.hits++; info.normal.set(wx, 0, wz); info.col = c; info.top = top;
           continue;
         }
         let nx, nz, push;

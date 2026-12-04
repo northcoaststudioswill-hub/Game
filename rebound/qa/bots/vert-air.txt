@@ -1,0 +1,8 @@
+const g=game, P=game.player, out=[];
+for (const sp of [10,16,24]) {
+  T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-sp]); P.state='ground';
+  let maxY=-9, vert=false, bail=false, st=[];
+  for (let i=0;i<200;i++){ T.frame({ly:-1}); maxY=Math.max(maxY,P.pos.y); if(P.vertAir) vert=true; if(P.state==='bail') bail=true; if(i%25===0) st.push(P.state[0]+P.pos.z.toFixed(1)); }
+  out.push(JSON.stringify({sp, maxY:+maxY.toFixed(2), vert, bail, endZ:+P.pos.z.toFixed(1), endY:+P.pos.y.toFixed(2), st:st.join(' ')}));
+}
+return out;

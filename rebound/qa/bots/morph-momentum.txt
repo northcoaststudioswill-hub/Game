@@ -1,0 +1,15 @@
+const g=game, P=game.player, out=[];
+P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
+const hs=()=>Math.hypot(P.vel.x,P.vel.z).toFixed(2);
+T.place(-70,0.05,-56,Math.PI/2,'board',[12,0,0]); P.state='ground'; T.run(0.2,{ly:-1});
+out.push('ground board hs '+hs()+' combo '+(g.combo.active?g.combo.score:0));
+T.run(0.12,{ly:-1},{0:['A'],6:['-A']}); out.push('air board hs '+hs()+' state '+P.state+' y '+P.pos.y.toFixed(2));
+T.run(0.1,{ly:-1},{0:['X'],3:['-X']}); out.push('flip: '+Object.keys(g.combo.counts||{}).join(','));
+T.run(0.05,{ly:-1},{0:['RIGHT'],2:['-RIGHT']}); out.push('-> '+P.mode+' hs '+hs()+' state '+P.state);
+T.run(0.05,{ly:-1},{0:['LEFT'],2:['-LEFT']}); out.push('-> '+P.mode+' hs '+hs()+' state '+P.state);
+T.run(0.05,{ly:-1},{0:['UP'],2:['-UP']}); out.push('-> '+P.mode+' hs '+hs()+' state '+P.state);
+let landed=false; for(let i=0;i<120 && !landed;i++){ T.frame({ly:-1}); if(P.state==='ground') landed=true; }
+out.push('landed '+landed+' mode '+P.mode+' hs '+hs()+' bailed '+(P.state==='bail'));
+out.push('combo now '+JSON.stringify({score:g.combo.score, mult:g.combo.mult, active:g.combo.active, tricks:Object.keys(g.combo.counts||{})}));
+T.run(1.5,{ly:-1}); out.push('after 1.5s: banked best '+JSON.stringify(g.combo.best ?? g.records?.bestCombo));
+return out;

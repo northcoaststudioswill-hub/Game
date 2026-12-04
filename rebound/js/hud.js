@@ -84,10 +84,12 @@ export class HUD {
     if (!on || !info) return;
     this.el.build.querySelector('.piece').textContent = info.piece;
     this.el.build.querySelector('.inv').textContent = info.inv.join(' · ') || 'Inventory empty';
+    this.el.build.classList.toggle('broke', !!info.buy && !info.afford);
+    this._buy = !!info.buy;
     this.buildKeys();
   }
   buildKeys() {
-    const rows = [[glyph('move'), 'move cursor'], [glyph('jump'), 'place'], [glyph('rotL') + glyph('rotR'), 'rotate'],
+    const rows = [[glyph('move'), 'move cursor'], [glyph('jump'), this._buy ? 'buy & place' : 'place'], [glyph('rotL') + glyph('rotR'), 'rotate'],
       [glyph('trick'), 'next piece'], [glyph('grind'), 'remove'], [glyph('grab'), 'done']];
     $('#buildKeys').innerHTML = rows.map(([g, t]) => `<li>${g} ${t}</li>`).join('');
   }

@@ -9,7 +9,7 @@ export class CamRig {
     this.yaw = Math.PI; this.pitch = 0.32; this.dist = 6.2; this.curDist = 6.2;
     this.target = new THREE.Vector3(); this.idle = 0; this.fov = 62;
     this.shake = 0; this.sens = 1; this.invertY = false;
-    this._d = new THREE.Vector3(); this._p = new THREE.Vector3();
+    this._d = new THREE.Vector3(); this._p = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0); this._look = new THREE.Vector3();
     this.override = null; // {pos, look} for cutscene-ish framing
   }
   snap(player) { this.yaw = player.yaw; this.target.copy(player.pos).add(new THREE.Vector3(0, 1.4, 0)); this.curDist = this.dist; }
@@ -45,15 +45,26 @@ export class CamRig {
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
     const hit = this.world.raycast(this.target, this._d, want + 0.4);
-    const allowed = Math.max(1.2, hit - 0.4);
+    // never closer than the wall allows; when cramped, rise over Kip's shoulder instead of entering the wall
+    const allowed = Math.max(0.55, hit - 0.35);
     this.curDist = allowed < this.curDist ? damp(this.curDist, allowed, 30, dt) : damp(this.curDist, Math.min(want, allowed), 3, dt);
+    this.curDist = Math.min(this.curDist, allowed);
     this._p.copy(this.target).addScaledVector(this._d, this.curDist);
+    // cramped against a wall: rise a little over the shoulder and look past Kip, not down on him
+    const cramp = clamp((2.2 - this.curDist) / 1.6, 0, 1);
+    this._look.copy(this.target);
+    if (cramp > 0) {
+      const lift = cramp * 0.75;
+      const up = this.world.raycast(this._p, this._up, lift + 0.4, false);
+      this._p.y += Math.max(0, Math.min(lift, up - 0.4));
+      this._look.x -= this._d.x * cramp * 3; this._look.z -= this._d.z * cramp * 3; this._look.y += cramp * 0.2;
+    }
     // never sink beneath the ground under the camera
     const g = this.world.baseGround(this._p.x, this._p.z);
     if (this._p.y < g + 0.4) this._p.y = g + 0.4;
     this.cam.position.copy(this._p);
     if (shake > 0) this.cam.position.add(new THREE.Vector3((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4));
-    this.cam.lookAt(this.target);
+    this.cam.lookAt(this._look);
     const fov = 62 + clamp((hs - 8) * 0.9, 0, 12);
     this.fov = damp(this.fov, fov, 3, dt);
     if (Math.abs(this.cam.fov - this.fov) > 0.05) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }

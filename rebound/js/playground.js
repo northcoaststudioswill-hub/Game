@@ -10,22 +10,28 @@ import { clamp, damp, rng } from './util.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const LOT = { x0: -116, x1: -70, z0: 50, z1: 96 };
 
+// cost: bolts to buy another from the toolbox (Scrap Swap). Recovered one-offs have no cost.
+// shop: sold from the start, without having to find one first.
 export const PIECES = {
-  kicker: { name: 'Kicker', r: 2.0, starter: 2 },
-  rail: { name: 'Flat Rail', r: 3.2, starter: 2 },
-  quarter: { name: 'Quarter Pipe', r: 3.4, starter: 1 },
-  funbox: { name: 'Funbox', r: 2.6, starter: 1 },
+  kicker: { name: 'Kicker', r: 2.0, starter: 2, cost: 25 },
+  rail: { name: 'Flat Rail', r: 3.2, starter: 2, cost: 30 },
+  quarter: { name: 'Quarter Pipe', r: 3.4, starter: 1, cost: 80 },
+  funbox: { name: 'Funbox', r: 2.6, starter: 1, cost: 60 },
+  wall: { name: 'Wallride Wall', r: 3.2, starter: 0, cost: 70, shop: true },
+  statue: { name: 'Moxie Monument', r: 2.2, starter: 0, cost: 150, shop: true },
   halfpipe: { name: 'Gutterglow Half-Pipe', r: 6.5, starter: 0 },
   megarail: { name: 'Mega Rail', r: 6.8, starter: 0 },
-  spring: { name: 'Spring Pad', r: 1.4, starter: 0 },
+  spring: { name: 'Spring Pad', r: 1.4, starter: 0, cost: 50 },
 };
 
 export class Playground {
   constructor(game) {
     this.g = game; this.cw = game.world; this.scene = game.scene;
     this.inv = {}; for (const k in PIECES) this.inv[k] = PIECES[k].starter;
+    this.known = {}; for (const k in PIECES) if (PIECES[k].starter || PIECES[k].shop) this.known[k] = true;
     this.placed = []; // {type,x,z,yaw, obj}
-    this.mats = { ply: wmat(TX.get('plywood')), metal: toon(0x9aa3ad), neon: new THREE.MeshBasicMaterial({ color: 0x3ff2d6 }), pink: toon(0xff4fa3), dark: toon(0x2a2530), y: toon(0xf2c230) };
+    this.mats = { ply: wmat(TX.get('plywood')), metal: toon(0x9aa3ad), neon: new THREE.MeshBasicMaterial({ color: 0x3ff2d6 }), pink: toon(0xff4fa3), dark: toon(0x2a2530), y: toon(0xf2c230), stone: toon(0x8fd8e0) };
+    this.statues = [];
     this.building = false; this.cursor = V3(-90, 0, 72); this.yaw = 0; this.sel = 0;
     this.ghost = null; this.junk = []; this.lights = []; this.springs = [];
     this.buildDecor();
@@ -69,8 +75,10 @@ export class Playground {
     this.cw.add({ type: 'box', x: -74, z: 70, y0: 0, y1: 1.1, hx: 0.8, hz: 0.45 });
   }
 
-  give(type, n = 1) { this.inv[type] = (this.inv[type] || 0) + n; }
-  available() { return Object.keys(PIECES).filter((k) => (this.inv[k] || 0) > 0); }
+  give(type, n = 1) { this.inv[type] = (this.inv[type] || 0) + n; this.known[type] = true; }
+  // pieces you hold, plus anything the toolbox sells that you've discovered
+  available() { return Object.keys(PIECES).filter((k) => (this.inv[k] || 0) > 0 || (this.known[k] && PIECES[k].cost)); }
+  canBuy(type) { return !(this.inv[type] > 0) && PIECES[type].cost && this.g.boltCount >= PIECES[type].cost; }
 
   progress() { return this.placed.length + (this.g.entities?.recover.got ? 2 : 0) + (this.inv.megarail || this.placed.some((p) => p.type === 'megarail') ? 2 : 0); }
   refreshDecor() {
@@ -86,6 +94,7 @@ export class Playground {
     const M = this.mats;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const W2 = (pts) => pts.map((p) => { const [wx, wz] = W(p.x, p.z); return V3(wx, p.y, wz); });
     const addRamp = (lx, lz, hx, hz, y0, y1, lyaw, profile, mat = M.ply) => {
       const m = new THREE.Mesh(rampGeo(hx, hz, y0, y1, profile, 16, 3), mat); m.position.set(lx, 0, lz); m.rotation.y = lyaw; m.castShadow = m.receiveShadow = true; grp.add(m);
       if (!ghost) {
@@ -125,6 +134,24 @@ export class Playground {
         break;
       }
       case 'megarail': addRail([V3(0, 2.6, -6.5), V3(0, 1.4, -1), V3(0, 1.4, 6.5)], M.y, 0.09); addRamp(0, -8.0, 1.2, 1.5, 0, 2.4, Math.PI, 'linear'); break;
+      case 'wall': {
+        // a free-standing wall with a low kicker on each face: launch in and wallride along it
+        addBox(0, 0, 6, 3.0, 0.5, M.metal);
+        addRamp(0, -0.95, 2.6, 0.7, 0, 0.45, Math.PI, 'linear'); addRamp(0, 0.95, 2.6, 0.7, 0, 0.45, 0, 'linear');
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(6.02, 0.25, 0.52), M.pink); stripe.position.y = 2.75; grp.add(stripe);
+        if (!ghost) rails.push(this.cw.addRail(W2([V3(-2.8, 3.04, 0), V3(2.8, 3.04, 0)]), { name: 'Wall Top' }));
+        break;
+      }
+      case 'statue': {
+        // a plinth with grindable edges, topped by a beaming stone Moxie
+        addBox(0, 0, 2.6, 0.75, 2.6, M.metal);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 16), M.stone); ball.position.y = 1.7; grp.add(ball);
+        if (!ghost) ball.add(new THREE.Mesh(ball.geometry, outline(0.04)));
+        for (const sx of [-0.32, 0.32]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), M.dark); e.position.set(sx, 1.85, 0.82); grp.add(e); }
+        const smile = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 6, 14, Math.PI), M.dark); smile.position.set(0, 1.55, 0.86); smile.rotation.z = Math.PI; grp.add(smile);
+        if (!ghost) { this.statues.push({ ball, t: Math.random() * 6 }); for (const [a, b] of [[[-1.3, -1.3], [1.3, -1.3]], [[1.3, -1.3], [1.3, 1.3]], [[1.3, 1.3], [-1.3, 1.3]], [[-1.3, 1.3], [-1.3, -1.3]]]) rails.push(this.cw.addRail(W2([V3(a[0], 0.79, a[1]), V3(b[0], 0.79, b[1])]), { name: 'Monument Ledge' })); }
+        break;
+      }
       case 'spring': {
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.25, 18), M.dark); base.position.y = 0.12; grp.add(base);
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.15, 18), M.pink); top.position.y = 0.45; grp.add(top);
@@ -141,6 +168,7 @@ export class Playground {
     for (const c of p.obj.cols) this.cw.remove(c);
     for (const r of p.obj.rails) this.cw.removeRail(r);
     this.springs = this.springs.filter((s) => s.grp !== p.obj.grp);
+    this.statues = this.statues.filter((s) => s.ball.parent !== p.obj.grp);
   }
   place(type, x, z, yaw, fromSave) {
     const obj = this.makePiece(type, x, z, yaw);
@@ -163,6 +191,7 @@ export class Playground {
     this.g.hud.build(true, this.buildInfo());
     this.g.audio.ui();
     this.g.setBuildTouch?.(true);
+    if (!this.toldShop) { this.toldShop = true; this.g.hud.toast('Scrap Swap: out of a piece? Bolts buy more — and the toolbox sells a Wallride Wall and a Moxie Monument.'); }
   }
   exit() {
     if (!this.building) return;
@@ -187,7 +216,9 @@ export class Playground {
   }
   buildInfo() {
     const t = this.curType();
-    return { piece: t ? PIECES[t].name : 'No pieces left — remove one to move it', count: t ? this.inv[t] : 0, inv: this.available().map((k) => `${PIECES[k].name} ×${this.inv[k]}`), placed: this.placed.length };
+    const have = t ? this.inv[t] || 0 : 0;
+    const price = t && !have ? ` — buy for ${PIECES[t].cost} bolts (you have ${this.g.boltCount})` : t ? ` ×${have}` : '';
+    return { piece: t ? PIECES[t].name + price : 'No pieces left — remove one to move it', count: have, inv: this.available().map((k) => this.inv[k] ? `${PIECES[k].name} ×${this.inv[k]}` : `${PIECES[k].name} (${PIECES[k].cost}⚙)`), placed: this.placed.length, buy: t && !have, afford: t && this.canBuy(t) };
   }
   valid(type, x, z) {
     const r = PIECES[type].r;
@@ -214,7 +245,11 @@ export class Playground {
     if (this.ghost) { this.ghost.grp.position.set(gx, 0.02, gz); this.ghostMat.color.set(ok ? 0x3ff2d6 : 0xff3d5a); }
     this.ring.position.set(gx, 0.06, gz); this.ring.scale.setScalar(t ? PIECES[t].r : 1);
     if ((inp.take('jump', 0) || inp.take('confirm', 0)) && t) {
-      if (ok) {
+      const buying = !(this.inv[t] > 0);
+      if (buying && !this.canBuy(t)) {
+        this.g.audio.uiBack(); this.g.hud.toast(`Need ${PIECES[t].cost - this.g.boltCount} more bolts for a ${PIECES[t].name}`);
+      } else if (ok) {
+        if (buying) { this.g.boltCount -= PIECES[t].cost; this.inv[t] = 1; this.g.hud.toast(`Scrap Swap: ${PIECES[t].name} for ${PIECES[t].cost} bolts`, 'good'); }
         this.place(t, gx, gz, this.yaw);
         this.g.fx.burst(V3(gx, 0.5, gz), [0x3ff2d6, 0xffd23f, 0xff4fa3], 26, 5); this.g.audio.bigCollect(); this.g.fx.addShake(0.15);
         this.makeGhost(); this.g.hud.build(true, this.buildInfo());
@@ -238,6 +273,7 @@ export class Playground {
   }
 
   update(dt) {
+    for (const st of this.statues) { st.t += dt; st.ball.rotation.y = Math.sin(st.t * 0.5) * 0.25; st.ball.position.y = 1.7 + Math.sin(st.t * 1.3) * 0.04; }
     // springs placed in the park
     const pl = this.g.player, pp = pl.pos;
     for (const s of this.springs) {
@@ -254,11 +290,14 @@ export class Playground {
     }
   }
 
-  serialize() { return { inv: this.inv, placed: this.placed.map(({ type, x, z, yaw }) => ({ type, x, z, yaw })) }; }
+  serialize() { return { inv: this.inv, known: this.known, told: !!this.toldShop, placed: this.placed.map(({ type, x, z, yaw }) => ({ type, x, z, yaw })) }; }
   load(s) {
     if (!s) { this.refreshDecor(); return; }
     if (s.inv) this.inv = Object.assign({}, this.inv, s.inv);
-    for (const p of s.placed || []) if (PIECES[p.type]) this.place(p.type, p.x, p.z, p.yaw, true);
+    if (s.known) Object.assign(this.known, s.known);
+    this.toldShop = !!s.told;
+    for (const k in this.inv) if (this.inv[k] > 0) this.known[k] = true;
+    for (const p of s.placed || []) if (PIECES[p.type]) { this.place(p.type, p.x, p.z, p.yaw, true); this.known[p.type] = true; }
     this.refreshDecor();
   }
 }

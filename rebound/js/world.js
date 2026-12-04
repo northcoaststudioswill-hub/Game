@@ -129,7 +129,7 @@ export function buildWorld(scene, cw, opts = {}) {
     B.aabb(x0, x1, 0, h, z0, z1, mat, { uv: 8 });
     B.aabb(x0 - 0.3, x1 + 0.3, h, h + 0.35, z0 - 0.3, z1 + 0.3, roofMat, { uv: 6 });
     // cornice trim strip (visual)
-    B.add(new THREE.BoxGeometry(x1 - x0 + 0.8, 0.3, 0.2), trim, (x0 + x1) / 2, h - 0.3, z1 + 0.35);
+    B.add(new THREE.BoxGeometry(x1 - x0 + 0.8, 0.3, 0.2), trim, (x0 + x1) / 2, h - 0.3, z1 + 0.1); // flush with the facade
     return h + 0.35;
   };
   const b1 = building(-50, -26, -50, -36, 9, M.f1);
@@ -259,9 +259,10 @@ export function buildWorld(scene, cw, opts = {}) {
   B.aabb(-98, -60, fy - 0.5, fy, -26, -19, M.tile, { uv: 4 });
   B.aabb(-98, -60, fy - 0.5, fy, 19, 26, M.tile, { uv: 4 });
   B.aabb(-98, -91, fy - 0.5, fy, -19, 19, M.tile, { uv: 4 });
-  B.rail([V3(-90.8, fy + 0.9, -18.8), V3(-62, fy + 0.9, -18.8)], { name: 'Mall Railing', postBase: fy });
-  B.rail([V3(-90.8, fy + 0.9, 18.8), V3(-62, fy + 0.9, 18.8)], { name: 'Mall Railing', postBase: fy });
-  B.rail([V3(-90.8, fy + 0.9, -14), V3(-90.8, fy + 0.9, 14)], { name: 'Mall Railing', postBase: fy });
+  // railings stand on the mezzanine lip (slab edges at z=±19 and x=-91)
+  B.rail([V3(-91.2, fy + 0.9, -19.2), V3(-62, fy + 0.9, -19.2)], { name: 'Mall Railing', postBase: fy });
+  B.rail([V3(-91.2, fy + 0.9, 19.2), V3(-62, fy + 0.9, 19.2)], { name: 'Mall Railing', postBase: fy });
+  B.rail([V3(-91.2, fy + 0.9, -14), V3(-91.2, fy + 0.9, 14)], { name: 'Mall Railing', postBase: fy });
   B.ramp(-70, -15, 1.6, 4, 0, fy, Math.PI, M.metal, { uv: 1 });
   B.ramp(-84, 15, 1.6, 4, 0, fy, 0, M.metal, { uv: 1 });
   for (const sx of [-1, 1]) {

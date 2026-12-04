@@ -1,0 +1,28 @@
+const g=game, P=g.player, pg=g.playground, out=[];
+T.place(-90,0.05,72,0,'foot'); P.state='ground'; T.run(0.3);
+pg.enter(); out.push('avail '+pg.available().join(','));
+const sel=(t)=>{ pg.sel=pg.available().indexOf(t); pg.makeGhost(); g.hud.build(true,pg.buildInfo()); };
+// broke: try to buy a wall with 0 bolts
+g.boltCount=10; sel('wall'); pg.cursor.set(-100,0,60); T.run(0.1,{},{0:['A'],3:['-A']});
+out.push('broke try: placed '+pg.placed.length+' bolts '+g.boltCount+' panel '+document.querySelector('#buildPanel .piece').textContent+' broke '+document.querySelector('#buildPanel').classList.contains('broke'));
+g.boltCount=400; sel('wall'); T.run(0.1,{},{0:['A'],3:['-A']});
+out.push('buy wall: placed '+pg.placed.map(p=>p.type)+' bolts '+g.boltCount+' inv.wall '+pg.inv.wall);
+sel('statue'); pg.cursor.set(-85,0,85); T.run(0.1,{},{0:['A'],3:['-A']});
+out.push('buy statue: placed '+pg.placed.map(p=>p.type)+' bolts '+g.boltCount);
+sel('kicker'); pg.cursor.set(-108,0,80); T.run(0.1,{},{0:['A'],3:['-A']}); out.push('kicker (owned) bolts '+g.boltCount+' inv '+pg.inv.kicker);
+out.push('keys '+document.querySelector('#buildKeys').textContent);
+pg.exit();
+// skate them: wallride the wall, grind the statue ledge
+const wall=pg.placed.find(p=>p.type==='wall'), st=pg.placed.find(p=>p.type==='statue');
+let wr=false;
+for (const ang of [0.35, 0.6, 0.9]) {
+  const yaw = ang; // heading mostly +x, angled toward the wall (+z)
+  const sx = wall.x - 7*Math.sin(yaw), sz = wall.z - 7*Math.cos(yaw) ;
+  T.place(sx, 0.05, sz, yaw, 'board', [Math.sin(yaw)*11,0,Math.cos(yaw)*11]); P.state='ground';
+  for(let i=0;i<70;i++){ if(i===24)T.set('A',true); if(i===30)T.set('A',false); if(i===27)T.set('B',true); T.frame({ly:-1}); if(P.state==='wallride') wr=true; }
+  T.set('B',false); T.frame({}); out.push(' ang '+ang+' wallride '+wr); wr=false; }
+T.place(st.x-4, 0.05, st.z-1.3, Math.PI/2, 'board', [9,0,0]); P.state='ground'; let gr=null;
+for(let i=0;i<70;i++){ if(i===8)T.set('A',true); if(i===14)T.set('A',false); if(i===12)T.set('B',true); T.frame({ly:-1, lx: P.state==='grind'?Math.max(-1,Math.min(1,-P.balance*3)):0}); if(P.state==='grind') gr=gr||P.rail.name; } T.set('B',false);
+out.push('statue grind: '+gr);
+const sv=JSON.parse(JSON.stringify(pg.serialize())); out.push('save known '+Object.keys(sv.known).join(','));
+return out;

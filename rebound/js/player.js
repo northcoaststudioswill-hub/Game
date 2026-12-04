@@ -27,6 +27,8 @@ export class Player {
     this.g = game;
     this.pos = new THREE.Vector3(0, 0, 8);
     this.vel = new THREE.Vector3();
+    this.vertUp = new THREE.Vector3();
+    this.visOff = new THREE.Vector3(); this._snapFrom = null; // eases the body onto a rail instead of popping
     this.yaw = Math.PI;
     this.mode = 'foot'; this.state = 'air';
     this.ground = makeGroundInfo(); this.hit = makeHitInfo();
@@ -374,9 +376,14 @@ export class Player {
     }
     // drift
     if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
-      this.vel.x += w.x * acc * dt; this.vel.z += w.z * acc * dt;
+      let wx = w.x, wz = w.z;
+      if (this.vertAir) { const o = wx * this.vertUp.x + wz * this.vertUp.z; if (o > 0) { wx -= this.vertUp.x * o; wz -= this.vertUp.z * o; } }
+      this.vel.x += wx * acc * dt; this.vel.z += wz * acc * dt;
     }
     if (this.vertAir) {
+      // vert lock: never drift out over the lip; sideways drift is allowed for lines along the ramp
+      const o = this.vel.x * this.vertUp.x + this.vel.z * this.vertUp.z;
+      if (o > -0.6) { const k = o + 0.6; this.vel.x -= this.vertUp.x * k; this.vel.z -= this.vertUp.z * k; }
       // vert assist: carry the rider back into the ramp, turning to face down it
       this.yaw = dampAngle(this.yaw, this.vertYaw + this.spinAccExtra(), 5, dt);
     }
@@ -563,7 +570,7 @@ export class Player {
       const along = this.vel.x * up.x + this.vel.z * up.z;
       this.vel.y += Math.max(0, along) * 0.8;
       this.vel.x -= up.x * (along + 0.6); this.vel.z -= up.z * (along + 0.6);
-      this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z);
+      this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
       this.combo.add('Vert Air', 150);
     }
     this.normal.set(0, 1, 0);
@@ -722,7 +729,9 @@ export class Player {
     const rail = this.g.world.nearestRail(probe, 1.0, near, (r) => !(r === this.lastRail && this.railCD > 0));
     if (!rail) return;
     const dy = this.pos.y - near.point.y;
-    if (dy < -0.6 || dy > 1.6) return;
+    // a full held ollie peaks ~1.9 m: catch rails passed over at the top of the arc
+    const maxUp = this.state === 'air' && this.vel.y < 3 ? 2.3 : 1.6;
+    if (dy < -0.6 || dy > maxUp) return;
     if (this.state === 'air' && this.vel.y > 4 && dy < 0) return; // still rising through it
     if (this.grounded && dy < -0.3) return;
     inp.consume('grind');
@@ -731,6 +740,7 @@ export class Player {
   }
 
   startGrind(rail, near) {
+    this._snapFrom = this.pos.clone();
     const seg = near.seg;
     const t = seg.dir;
     const along = this.vel.dot(t);
@@ -779,6 +789,7 @@ export class Player {
     this.combo.flow(GRINDS[this.grindType], 160, dt);
     const p = r.pointAt(this.railS, new THREE.Vector3());
     this.pos.set(p.x, p.y + 0.02, p.z);
+    if (this._snapFrom) { this.visOff.copy(this._snapFrom).sub(this.pos); if (this.visOff.length() > 3) this.visOff.setLength(3); this._snapFrom = null; }
     this.vel.copy(t).multiplyScalar(this.railSpeed);
     this.yaw = Math.atan2(t.x, t.z);
     if (Math.random() < 0.6) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.08, 0)), t, 1);
@@ -901,7 +912,8 @@ export class Player {
     let ride = c.ride;
     if (mode === 'rubber') ride = mox.radius * 2 * (0.75 + 0.25 * Math.min(1.3, mox.squash.x));
     this.rideHeight = damp(this.rideHeight, ride, 20, dt);
-    k.root.position.copy(this.pos); k.root.position.y += this.rideHeight;
+    this.visOff.multiplyScalar(Math.exp(-16 * dt));
+    k.root.position.copy(this.pos).add(this.visOff); k.root.position.y += this.rideHeight;
     // orientation: tilt with the ground on boards
     const up = (mode === 'board' && st !== 'air') ? this.normal : UP;
     const qUp = new THREE.Quaternion().setFromUnitVectors(UP, up);
@@ -957,7 +969,7 @@ export class Player {
     if (mox.state === 'ridden') {
       mox.heading = this.yaw;
       if (mode === 'board') {
-        mox.pos.copy(this.pos).addScaledVector(up, 0.11);
+        mox.pos.copy(this.pos).add(this.visOff).addScaledVector(up, 0.11);
         // trick rotations on the deck
         let roll = 0, yawT = 0, pitch = 0;
         if (this.flip) {

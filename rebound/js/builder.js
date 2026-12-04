@@ -105,6 +105,7 @@ export class Builder {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     let b = this.buckets.get(mat); if (!b) { b = []; this.buckets.set(mat, b); }
     b.push(g);
+    if (globalThis.__qaParts) { g.computeBoundingBox(); globalThis.__qaParts.push({ box: g.boundingBox.clone(), mat: mat.name || mat.uuid.slice(0, 4), stack: new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } // QA bots only
     return g;
   }
   // Solid box: x,z centre; y0 bottom; w (x), h, d (z); yaw.

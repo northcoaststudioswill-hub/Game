@@ -145,8 +145,15 @@ currency. Checkpoints and health hearts are part of the slice too.
 Each pays out bolts, and finishing all of them unlocks a gold hoodie.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
-funboxes, the recovered half-pipe, the mega rail and springs on a grid in the lot. Pieces are fully
-physical and skateable. The lot cleans up and lights up as it grows.
+funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
+grid in the lot. Pieces are fully physical and skateable. The lot cleans up and lights up as it grows.
+
+**Scrap Swap (what bolts are for):** in build mode, cycling to a piece you've run out of shows its
+price. Placing it buys one with bolts. Kicker 25, Flat Rail 30, Spring Pad 50 (after Cal's
+challenge), Funbox 60, Wallride Wall 70, Quarter Pipe 80, Moxie Monument 150. The wall has run-up
+kickers on both faces and a grindable top. The Monument is a plinth with four grindable ledges under
+a beaming stone Moxie. Recovered one-offs (half-pipe, mega rail) can't be bought. There are no
+microtransactions: bolts are earned only by playing.
 
 **Saving:** progress, unlocks, the playground layout, records and settings save to `localStorage`
 automatically at checkpoints, milestones and quit. The menu's **Continue** resumes, and **New Game**
@@ -171,6 +178,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `input.js` | Xbox pad (deadzones, curves, triggers, rumble, hot-plug) and touch input, device detection, KBM rejection, UI navigation events |
 | `goals.js` · `map.js` | City Goals tracking and rewards; pause-menu city map |
+| `qa/` | Automated QA bots (controller and touch only, see below) |
 | `uinav.js` · `glyphs.js` | Controller menu navigation and focus; device-aware button glyphs and `{action}` text tokens |
 | `combo.js` · `camera.js` · `audio.js` · `fx.js` · `hud.js` | Supporting systems |
 
@@ -196,6 +204,24 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
 - Keyboard events don't move Kip and raise the banner. Mouse clicks on menus do nothing and raise the
   banner. Desktop with no pad shows the controller gate.
 
+### QA suite (`qa/`)
+
+`qa/run-all.sh` serves the game and runs every bot. It needs Node and Playwright with Chromium.
+The bots never use keyboard or mouse. Results from this build:
+
+| Bot | Checks | Result |
+| --- | --- | --- |
+| `env-floating.js` | Every built part touches something (no mid-air geometry) | 0 floating (found and fixed cornice strips 0.35 m off the facades and galleria railing posts over the atrium) |
+| `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment) |
+| `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
+| `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind | 66 / 75 lock on (was 53; misses are parallel rails a few metres apart, where the nearer one is taken) |
+| `bots/roof-pipes.txt` | Roof-to-roof steam pipe lines | 4 / 4 |
+| `bots/vert-air.txt` | Canal quarter at 10, 16 and 24 m/s | Vert air lands back in the canal (it used to drift out onto the street) |
+| `bots/morph-momentum.txt` | Board → rubber → heavy → board in one jump | Speed kept through every swap; one continuous combo |
+| `bots/clip-fuzz.txt` | 80 random runs × 150 frames of random buttons at 8–26 m/s per seed | 0 clips, NaNs or fall-throughs over 36,000 frames (fixed fast entries tunnelling through quarter pipes) |
+| `bots/playground-shop.txt` | Buying, being short of bolts, wallriding the wall, grinding the Monument, save | Pass |
+| `pad-ui.js` · `touch-ui.js` | Menu → play → pause → map/goals with a fake Xbox pad (1366×768, 1080p TV) and real touch events (phone, tablet) | Pass |
+
 ## Known limitations
 
 - Controller support is tested with a simulated pad. Real-hardware feel, especially rumble strength, may
@@ -215,7 +241,8 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
 - The Crystal (light refraction, fragile glide) and Sticky (wall and ceiling crawling) forms are stubbed
   in the design.
 - More districts, a second boss, and photo/replay mode for combos.
-- Sharing playground layouts (serialize to a code or URL), plus more pieces and a piece-unlock
-  economy for bolts.
+- Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
+  pieces for the Scrap Swap.
+- Grind-entry choice between parallel rails could weigh the stick direction, not only distance.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
 - Remappable controller buttons, accessibility options (hold-to-toggle, colour-blind HUD) and PlayStation glyph sets.

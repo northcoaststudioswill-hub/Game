@@ -1,0 +1,13 @@
+const g=game, P=game.player, out=[];
+for (const [x0,z,dir,lbl] of [[-10,-40,1,'b2->b3'],[10,-40,-1,'b3->b2'],[-33,-43,1,'b1->b2'],[15,-46,1,'b3->b4']]) {
+  const gi={y:0,col:null,normal:new P.pos.constructor()}; game.world.ground(x0,z,20,gi);
+  const yaw = dir>0 ? Math.PI/2 : -Math.PI/2;
+  T.place(x0,gi.y+0.05,z,yaw,'board',[dir*9,0,0]); P.state='ground';
+  let hit=null, t=0, endX=0;
+  for (let i=0;i<120;i++){ const px=P.pos.x; if (!hit && Math.abs(px-x0)>3.3 && !T._j){ T.set('A',true); T._j=i; } if (T._j && i===T._j+8) T.set('A',false); if (T._j && i===T._j+3) T.set('B',true);
+    const bal = P.state==='grind' ? Math.max(-1,Math.min(1,-P.balance*3)) : 0; T.frame({ly:-1,lx:bal});
+    if (P.state==='grind'){ hit=hit||P.rail.name; t+=1/60; } }
+  T.set('B',false); T._j=0; T.frame({});
+  out.push({lbl, hit, grindT:+t.toFixed(2), end:[P.pos.x,P.pos.y,P.pos.z].map(v=>+v.toFixed(1)), state:P.state});
+}
+return out.map(o=>JSON.stringify(o));

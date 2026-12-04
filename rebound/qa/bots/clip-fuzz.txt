@@ -1,0 +1,24 @@
+const g=game, P=game.player, W=g.world, V=P.pos.constructor, gi={y:0,col:null,normal:new V()};
+P.unlocked = P.unlocked || {}; for (const k of ['rubber','heavy']) { if (Array.isArray(P.unlocked)) { if(!P.unlocked.includes(k)) P.unlocked.push(k);} else P.unlocked[k]=true; }
+let seed=+(globalThis.SEED||7); const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+const inside=(q)=>W.colliders.find(c=>c.enabled&&!c.tags.ghost&&c.type!=='ramp'&&(()=>{ const [lx,lz]=c.toLocal(q.x,q.z); const m=c.type==='cyl'? c.r-Math.hypot(lx,lz) : Math.min(c.hx-Math.abs(lx), c.hz-Math.abs(lz)); return m>0.25 && q.y+0.5>c.y0+0.1 && q.y+0.5<c.y1-0.1; })());
+const bad=[], modes=['foot','board','rubber','heavy'], btn=['A','B','X','Y','LT','RT'];
+let frames=0, nan=0, through=0;
+for (let run=0; run<(+globalThis.RUNS||70); run++) {
+  const x=(rnd()-0.5)*220, z=(rnd()-0.5)*220; W.ground(x,z,30,gi);
+  if (inside(new V(x,gi.y,z))) continue;
+  const mode=modes[run%4], yaw=rnd()*Math.PI*2, sp=8+rnd()*18;
+  T.place(x,gi.y+0.3,z,yaw,mode,[Math.sin(yaw)*sp,0,Math.cos(yaw)*sp]);
+  const held={};
+  for (let i=0;i<150;i++) {
+    if (i%9===0) { const b=btn[Math.floor(rnd()*btn.length)]; held[b]=!held[b]; T.set(b,held[b]); }
+    T.frame({ly:-1, lx:Math.sin(i*0.07+run)*0.8}); frames++;
+    const p=P.pos;
+    if (!isFinite(p.x+p.y+p.z)) { nan++; bad.push({run,mode,i,why:'NaN'}); break; }
+    if (p.y < W.baseGround(p.x,p.z)-1.5 && P.state!=='respawn') { through++; bad.push({run,mode,i,why:'below ground',at:[p.x,p.y,p.z].map(v=>+v.toFixed(1))}); break; }
+    const s=inside(p); if (s) { bad.push({run,mode,i,why:'inside',state:P.state,at:[p.x,p.y,p.z].map(v=>+v.toFixed(1)), col:[s.type,s.x,s.z,s.y0,s.y1].map(v=>typeof v==='number'?+v.toFixed(1):v).join(',')}); break; }
+  }
+  for (const b of btn) T.set(b,false);
+  if (P.hearts<=1) P.hearts=P.maxHearts;
+}
+return [JSON.stringify({frames,nan,through,bad:bad.length}), ...bad.map(b=>JSON.stringify(b))];
