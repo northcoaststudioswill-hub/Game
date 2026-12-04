@@ -185,7 +185,19 @@ const CH=[
  look:{eye:'#e838a8',skin:'#f8f0f8',dress:1,top:'#28102a',top2:'#501850',bot:'#28102a',sleeve:'#28102a',s:1.12},
  sp:[{n:'RECOMMENDED FOR YOU: SHUTTING UP.',k:'shot',fx:'glitch',v:170,d:11},{n:'I AM ALWAYS IN YOUR POCKET.',k:'blink'}],su:{n:'A TWIST AND AN AD'}}
 ];
+/* Pocket Lantern trash talk: what the home side says to the face across the circle. {T} is who they're saying it to. */
+const PLB={will:["{T}, I'M PUSHING YOU TO MAIN. FACE FIRST.","PATCH NOTES, {T}: YOU LOST.","{T} WORKS ON NOBODY'S MACHINE."],
+ erin:["NICE AND STEADY, {T}. YOU SHOULD TRY IT.","{T}, YOU'RE A WEED. I PULL WEEDS."],marcus:["BRO. {T}. BRO. NO.","{T}, YOU'RE CLOGGED, BRO. I'VE GOT A GUY. IT'S ME."],
+ louie:["WOOF. ({T} IS NOT A GOOD BOY.)","(LOUIE SNIFFS {T}. LOUIE IS UNIMPRESSED.)"],bottie:["SCANNING {T}... SMILE.EXE NOT FOUND.","CLANK CLANK, {T}. THAT WAS YOU. FALLING."],
+ mama:["{T}, DON'T MAKE ME TURN THIS YUKON AROUND.","SHHH, {T}. NAP TIME."],
+ corbin:["NO KISS FOR {T}.","CAN I GET A KISS? NOT FROM {T}."],derek:["YEP. {T}'S WALKING HOME.","{T}. NOT IN THE VAN."],
+ gasguy:["{T}. ZERO STARS. THE PUMP'S BROKEN TOO.","AIR IS FREE, {T}. YOU STILL CAN'T AFFORD IT."],nexx:["{T}, YOU'RE UNREAD.","{T} ISN'T CONTENT. {T} IS FILLER."],
+ ranger:["{T}. OFF MY ROAD.","ROADS ARE QUIET. {T} ISN'T. FIX THAT."],thorn:["GO HOME, SMALL ONE. YES, {T}.","THE ROOTS REMEMBER {T}. THEY ARE NOT IMPRESSED."],
+ elder:["SIT DOWN, LITTLE {T}.","THE LIGHT REMEMBERS {T}. BARELY."],
+ oracle:["{T}. I HAVE SEEN YOUR FUTURE. IT IS THIS.","{T}, THAT IS WHAT BEING BETTER THAN YOU IS FOR."],kael:["{T}. I MOVED IRON. YOU'RE EASIER.","I UNLEARNED KNEELING, {T}. YOU NEVER LEARNED STANDING."],
+ bobbys:["{T}, ON A SCALE OF ONE TO SCREWED? SCREWED.","THAT GOAL WAS A WANT, {T}. NOT A NEED."],byron:["{T}? IDIOT. FACTUALLY.","I'VE RATIOED BETTER THAN {T}."],
+ ruby:["NO NAP, {T}!","MINE! NOT {T}'S!"],algo:["{T}, I HAVE SEEN YOUR SCREEN TIME.","{T}, YOU CAN'T FINISH A THIRTY SECOND SHIFT."]};
 const CHX={};CH.forEach((c,i)=>{c.ix=i;CHX[c.id]=c;c.cls=WPN[c.wpn][0];c.W=WCLS[c.cls];
- if(c.side==='MB'){const L=MBL[c.id];c.q=[L.hi[0]].concat(L.win,L.dirty).map(s=>s.toUpperCase());c.hurt=L.hurt.concat(L.heck).map(s=>s.toUpperCase());c.burn=L.burn.map(s=>s.toUpperCase())}});
+ if(c.side==='MB'){const L=MBL[c.id];c.q=[L.hi[0]].concat(L.win,L.dirty).map(s=>s.toUpperCase());c.hurt=L.hurt.concat(L.heck).map(s=>s.toUpperCase());c.burn=L.burn.map(s=>s.toUpperCase())}else c.burn=PLB[c.id]||[]});
 const BOSS=[];
 const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);

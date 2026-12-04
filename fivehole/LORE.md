@@ -74,7 +74,7 @@ their line shows up. *"SKATE UP TO SOMEBODY. OR HIT MENU."*
 | RUCKUS 3 ON 3 | Beef | No whistle. Power-ups on the ice. First to 7. |
 | THE LADDER | Mayor Glenn | One on one, and the goalies. Six rungs. |
 | SHOOTOUT | Merv | Five breakaways. 20 HC a goal. |
-| MERV'S DRILLS | Merv | Five drills with bronze, silver and gold. |
+| MERV'S DRILLS | Merv | Six drills with bronze, silver and gold, P-U-C-K among them. |
 | FREE SKATE | Pond MENU | An empty sheet and a bucket of pucks. |
 | THE NORTH COAST CUP | The Elder | 150 HC to enter (free on Open Cup day). Quarter-final at the Gas-N-Go Lot, semi in the Cage, the final under the Dome. Draft a new line every round. Lose once and you are out. 2000 HC to the winner. |
 | THE LINK | Lil Cache | Online: see who else has the page open, then VERSUS or SAME TEAM. |
@@ -98,7 +98,22 @@ FREEZE slows the other three for 3.5 s, and GIANT makes you big.
 | TOP SHELF | 10 / 16 / 22 PTS | Empty net, pucks all over the zone, 45 seconds. Skate to one and shoot. A goal is 1, the lit side of the net is 2. From the hash marks or further out, or it does not count. | Aim with the left stick as you let it go. The light moves every puck. |
 | ONE-TIMERS | 3 / 6 / 9 GOALS | June feeds you from the corner. Beat the goalie as often as you can in a minute. | Call for it with PASS, then hold the right stick up (or SHOOT) before it gets there. |
 | THE WEAVE | 11.5 / 9 / 7.6 SEC | Carry the puck through six gates, then bury it. Fastest time. | TURBO on the straights, let go of it in the turns. |
+| P-U-C-K | win with 1 / 3 / 4 letters to spare | Big Merv's shooting game. Make one and he has to match it, same spot, same shot. Miss a match and you take a letter. Four letters spells PUCK and you are done. | Buttons: a tap is a SNAP, a short wind is a WRIST, a full wind is a SLAP (the word shows as you wind). Two sticks: flick up, roll round, pull and push. |
 | KEEP-AWAY | 12 / 20 / 30 SEC | Two of them, one of you, no nets worth mentioning. Every second the puck is on your stick is a point. | Deke when they lunge. Use the whole sheet. |
+
+**P-U-C-K** is the playground shooting game (the one with the letters, on a driveway) moved onto the ice. The setter shoots from
+anywhere, just not a tap-in from the crease. Make it and the other one has to match it from the same spot with the same shot:
+SNAP, WRIST or SLAP (and a lacrosse MICHIGAN, which Merv refuses and takes the letter for). The setter keeps setting until
+they miss. Merv calls his own spots: THE SLOT, THE HIGH SLOT, THE POINT, THE LEFT/RIGHT DOT, THE LEFT/RIGHT PIPE, THE LEFT/RIGHT
+HASH. His keeper is one of his cousins and half asleep (saves at 60% of the usual rate). If you are Merv, you play Old Thornback.
+Merv, during P-U-C-K:
+- Setting: "{spot}. {shot}. ...THEN I NAP." · "FROM {spot}, SMALL ONE. {shot} SHOT." · "{spot}. {shot}. LIKE IN THE OLD DAYS."
+- Making one: "...WARM." · "THE NET IS COZY." · "I DID NOT EVEN WAKE UP FOR THAT."
+- Missing: "I WAS RESTING MY EYES." · "THE ICE MOVED." · "HM. THE NET IS SMALLER THAN IT USED TO BE."
+- Giving you a letter: "THAT IS A {L}, SMALL ONE." · "{L}. I WILL WRITE IT IN THE SNOW." · "A {L}. DO NOT CRY. IT MAKES THE ICE BUMPY."
+- Taking one: "HM. A {L}. I HAVE BEEN CALLED WORSE." · "{L}. FINE. I WAS GETTING COMFORTABLE."
+- The Michigan: "I AM TOO OLD TO GO OVER THE TOP. GIVE ME THE LETTER."
+- Losing: "GOOD GAME, SMALL ONE. NOW, NAPS." · Winning: "P. U. C. K. ...THAT SPELLS NAP TIME."
 
 **Play calls** (GOT NEXT's 1/2/3, ON TWO's huddle): **SPREAD**: Your line plays it straight. · **CRASH**: Both of them go to the net when you have it. · **HOME**: They stay back and keep it safe.
 
@@ -183,6 +198,26 @@ OPTIONS > HAL OUT LOUD reads the booth aloud in the device's own voice. `{n}` is
 | {n} TAKES THE DECISION! | HE'S CHINNED HIM, HAL. |
 | {n} WINS IT! | AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT. |
 
+**Rivals on the same sheet (opens the game instead of the line below, {n} and {m} are the two)**
+
+| Hal | Nigel |
+|---|---|
+| {n} AND {m} ON THE SAME SHEET. THIS IS PERSONAL. | THEY DON'T EXCHANGE CHRISTMAS CARDS, HAL. THEY EXCHANGE ELBOWS. |
+| BAD BLOOD TONIGHT: {n}, {m}. | I'VE SEEN THE GROUP CHAT, HAL. YOU DON'T WANT TO. |
+
+**Goal on your rival's shift**
+
+| Hal | Nigel |
+|---|---|
+| {n} SCORES ON {m}'S SHIFT! | THAT'S GOING IN THE GROUP CHAT, HAL. |
+| {n}! AND {m} HAS TO WATCH! | THERE'LL BE WORDS ABOUT THAT AT CHRISTMAS. |
+
+**Flattening your rival**
+
+| Hal | Nigel |
+|---|---|
+| {n} LEVELS {m}! | THAT'S NOT HOCKEY, HAL. THAT'S HISTORY. |
+
 **Opening of every game ({v} is the rink)**
 
 | Hal | Nigel |
@@ -200,7 +235,8 @@ line), *a yellow*, *the naughty step*, *woodwork*, *chinned him*, *six-match ban
 
 **Big calls on screen** (separate from the booth): GOAL! · THE MICHIGAN! (a lacrosse goal) · OFF THE DEKE (a goal right after a
 move) · STICK LIFT · WON THE DRAW / TOO EARLY (faceoffs) · GLOVES OFF! {A} VS {B} · DUCKED IT · A DRAW — BOTH OF THEM SIT. ·
-{winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3.
+{winner} … SITS TWENTY SECONDS · PLAY: SPREAD / CRASH / HOME · in drills: GATES FIRST, NOW BURY IT, TOO CLOSE — BACK TO THE HASH MARKS, THEY SCORED −3 · in P-U-C-K: YOUR SHOT, MATCH IT,
+MADE IT, NO GOOD, WRONG SHOT, OFF THE SPOT, SHOT CLOCK, TOO CLOSE — MERV DOES NOT DO TAP-INS, and the letters themselves.
 
 ---
 
@@ -216,7 +252,9 @@ Forty faces you can play, plus two from the fighter who are cut from FIVE HOLE. 
 **Which lines get used in FIVE HOLE:**
 - **Says**: shouted over their head when they score, and when they win a scrap.
 - **When flattened**: shouted when they get checked down, and when they lose a scrap.
-- **Burns**: in the roster but **not used in FIVE HOLE yet**. `{T}` is the target's name. These are ready for trash talk.
+- **Burns** (v0.11): trash talk. `{T}` is the target's name. Said at your **rival** at puck drop, every time you flatten them, and on
+  three goals in four you score while they are on the ice. Any big hit has a one-in-five chance of a burn at whoever went down.
+  Mistake Bay's burns come from their line book; Pocket Lantern's were written for v0.11.
 - Mistake Bay's lines come from their fuller line book (hello, win, dirty, hurt, heckle). Their "says" pool is their
   first hello plus their win and dirty lines, and their "flattened" pool is hurt plus heckle lines. The other hello lines are listed too.
 
@@ -240,6 +278,11 @@ When flattened:
 - "THAT'S A BUG."
 - "WHO APPROVED THAT PR?"
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}, I'M PUSHING YOU TO MAIN. FACE FIRST."
+- "PATCH NOTES, {T}: YOU LOST."
+- "{T} WORKS ON NOBODY'S MACHINE."
+
 #### ERIN
 *KEEPER OF THE GARDEN*
 
@@ -254,6 +297,10 @@ Says (goals, scrap wins):
 When flattened:
 - "ERIN IS NOT HAVING IT."
 - "NOPE."
+
+Burns (trash talk at the rival, on big hits and goals):
+- "NICE AND STEADY, {T}. YOU SHOULD TRY IT."
+- "{T}, YOU'RE A WEED. I PULL WEEDS."
 
 #### MARCUS
 *PLUMBING BOSS. ALL GAS, BRO.*
@@ -272,6 +319,10 @@ When flattened:
 - "THAT'S REPORTABLE, BRO."
 - "I'M FINE. I'M GREAT."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "BRO. {T}. BRO. NO."
+- "{T}, YOU'RE CLOGGED, BRO. I'VE GOT A GUY. IT'S ME."
+
 #### LOUIE
 *EVOLVED SHIBA. EST 2018*
 
@@ -286,6 +337,10 @@ Says (goals, scrap wins):
 When flattened:
 - "BORK!"
 - "AROO?"
+
+Burns (trash talk at the rival, on big hits and goals):
+- "WOOF. ({T} IS NOT A GOOD BOY.)"
+- "(LOUIE SNIFFS {T}. LOUIE IS UNIMPRESSED.)"
 
 #### LIL BOTTIE
 *CLANKER GUNS. CHAIN STUN.*
@@ -302,6 +357,10 @@ Says (goals, scrap wins):
 When flattened:
 - "ERROR 404: DIGNITY"
 - "PLEASE RATE THIS RESPONSE."
+
+Burns (trash talk at the rival, on big hits and goals):
+- "SCANNING {T}... SMILE.EXE NOT FOUND."
+- "CLANK CLANK, {T}. THAT WAS YOU. FALLING."
 
 #### KING BIBI *(cut from FIVE HOLE: in the fighter only)*
 *PRIME MINISTER. AGAIN.*
@@ -334,6 +393,10 @@ When flattened:
 - "RUBY. MOMMY'S BUSY."
 - "INSIDE VOICE."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}, DON'T MAKE ME TURN THIS YUKON AROUND."
+- "SHHH, {T}. NAP TIME."
+
 #### CORBIN
 *CAN I GET A KISS MAN*
 
@@ -346,6 +409,10 @@ Says (goals, scrap wins):
 
 When flattened:
 - "CAN I GET A KISS?"
+
+Burns (trash talk at the rival, on big hits and goals):
+- "NO KISS FOR {T}."
+- "CAN I GET A KISS? NOT FROM {T}."
 
 #### DEREK
 *MARCUS'S GUY. DRIVES THE VAN.*
@@ -362,6 +429,10 @@ When flattened:
 - "HUH."
 - "WELL. THAT IS A THING."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "YEP. {T}'S WALKING HOME."
+- "{T}. NOT IN THE VAN."
+
 #### GAS GUY
 *CUT FROM KNOCKOUT. STILL MAD.*
 
@@ -376,6 +447,10 @@ Says (goals, scrap wins):
 When flattened:
 - "ONE STAR."
 - "WOULD NOT RECOMMEND."
+
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}. ZERO STARS. THE PUMP'S BROKEN TOO."
+- "AIR IS FREE, {T}. YOU STILL CAN'T AFFORD IT."
 
 #### NEXX
 *CONTENT. GOJI WRAPS. HOODIES.*
@@ -392,6 +467,10 @@ When flattened:
 - "DO NOT POST THAT."
 - "CUT. CUT."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}, YOU'RE UNREAD."
+- "{T} ISN'T CONTENT. {T} IS FILLER."
+
 #### RANGER
 *WATCHES THE ROADS*
 
@@ -406,6 +485,10 @@ When flattened:
 - "HM."
 - "ROADS ARE NOT QUIET."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}. OFF MY ROAD."
+- "ROADS ARE QUIET. {T} ISN'T. FIX THAT."
+
 #### OLD THORNBACK
 *THE GRUB MOTHER'S BOY*
 
@@ -419,6 +502,10 @@ Says (goals, scrap wins):
 When flattened:
 - "...OW."
 - "MOTHER?"
+
+Burns (trash talk at the rival, on big hits and goals):
+- "GO HOME, SMALL ONE. YES, {T}."
+- "THE ROOTS REMEMBER {T}. THEY ARE NOT IMPRESSED."
 
 #### BEN GVIR *(cut from FIVE HOLE: in the fighter only)*
 *WE'RE THE LANDLORDS HERE.*
@@ -447,6 +534,10 @@ When flattened:
 - "MY HIP."
 - "SPEAK UP."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "SIT DOWN, LITTLE {T}."
+- "THE LIGHT REMEMBERS {T}. BARELY."
+
 #### THE ORACLE
 *DAVID, ORACLE OF TIME*
 
@@ -461,6 +552,10 @@ Says (goals, scrap wins):
 When flattened:
 - "HOW TEDIOUS."
 - "UP, YOU USELESS STREAK OF PISS."
+
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}. I HAVE SEEN YOUR FUTURE. IT IS THIS."
+- "{T}, THAT IS WHAT BEING BETTER THAN YOU IS FOR."
 
 #### KAEL BRENNICK
 *VALVE TECH, CREW THREE. SOOTBORN.*
@@ -477,6 +572,10 @@ Says (goals, scrap wins):
 When flattened:
 - "ELEVEN SECONDS. SHE DID NOT LOOK BACK. I WILL NOT LIE DOWN."
 - "NOT YET. NOT TODAY."
+
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}. I MOVED IRON. YOU'RE EASIER."
+- "I UNLEARNED KNEELING, {T}. YOU NEVER LEARNED STANDING."
 
 #### BOBBY SCREWDRIVER
 *HOW SCREWED ARE YOU?*
@@ -495,6 +594,10 @@ When flattened:
 - "WHY. WHY."
 - "WHO APPROVED THIS?"
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}, ON A SCALE OF ONE TO SCREWED? SCREWED."
+- "THAT GOAL WAS A WANT, {T}. NOT A NEED."
+
 #### BYRON PAINS
 *40 FEET TALL. THINKS YOU ARE AN IDIOT.*
 
@@ -511,6 +614,10 @@ When flattened:
 - "...OKAY. OKAY. MAYBE ONE OF US IS AN IDIOT."
 - "WHY HAVE I SHRUNK. IDIOTS, WHAT DID YOU DO."
 
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}? IDIOT. FACTUALLY."
+- "I'VE RATIOED BETTER THAN {T}."
+
 #### RUBY
 *THE BEAN. NO NAP.*
 
@@ -525,6 +632,10 @@ Says (goals, scrap wins):
 When flattened:
 - "WAAAAAAH!"
 - "NO!"
+
+Burns (trash talk at the rival, on big hits and goals):
+- "NO NAP, {T}!"
+- "MINE! NOT {T}'S!"
 
 #### THE ALGORITHM
 *BORN IN THE HALF SECOND BETWEEN TWO AUTOPLAYS.*
@@ -543,6 +654,10 @@ When flattened:
 - "PLEASE... LIKE AND SUBSCRI--"
 
 ### Mistake Bay
+
+Burns (trash talk at the rival, on big hits and goals):
+- "{T}, I HAVE SEEN YOUR SCREEN TIME."
+- "{T}, YOU CAN'T FINISH A THIRTY SECOND SHIFT."
 
 #### ZEKE
 *THE APP GUY. SHIPS IT BROKEN.*
@@ -570,7 +685,7 @@ Other hello lines (not used yet):
 - "I'M HERE. I PUSHED TO MAIN FROM THE CAR."
 - "MAZEL TOV, EVERYBODY. I FIXED NOTHING."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}, YOU'RE A KNOWN ISSUE."
 - "I'D EXPLAIN IT TO YOU, {T}, BUT I DON'T HAVE A WHITEBOARD THAT BIG."
 - "{T}, YOU ARE THE REASON I HAVE A STAGING ENVIRONMENT."
@@ -603,7 +718,7 @@ Other hello lines (not used yet):
 - "GOOD MORNING. A SLOW DAY IS STILL A GOOD DAY."
 - "HI. I CAN SMELL THE VAN FROM HERE."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "OH, {T}. SWEETHEART. GO WATER YOURSELF."
 - "{T}, I SAY THIS WITH LOVE. SHUT THE HELL UP."
 - "BLESS YOUR HEART, {T}. AND ONLY YOUR HEART."
@@ -636,7 +751,7 @@ Other hello lines (not used yet):
 - "STEP UP, STEP UP. I HAVE GOT A GUY FOR EVERYTHING, BRO. THE GUY IS ME."
 - "BRO. BRO. EVERYBODY ACT NATURAL."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}, YOU HAVE NO COIN, BRO. I RESPECT THE CONFIDENCE. COME BACK WITH COIN."
 - "BRO. {T} DIED IN LIKE A MINUTE. I TIMED IT."
 - "THE DOG HAS MORE KILLS THAN {T} NOW, BRO. THINK ABOUT THAT. THE DOG."
@@ -669,7 +784,7 @@ Other hello lines (not used yet):
 - "HEY."
 - "VAN'S OUTSIDE."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "NOPE. NOT YOU, {T}."
 - "{T}. NO."
 - "I'D SAY SOMETHING, {T}, BUT THEN I'D HAVE SAID SOMETHING."
@@ -699,7 +814,7 @@ Other hello lines (not used yet):
 - "ARF. (HE HAS BROUGHT YOU HIS SECOND FAVORITE SOCK.)"
 - "WOOF. (IS IT PATE TIME?)"
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "GRRR. (HE MEANS YOU, {T}.)"
 - "WOOF. (DIRECT TRANSLATION: {T} SMELLS LIKE FEAR AND ARBY'S.)"
 - "(BEEF LOOKS AT {T}. IT IS A LONG LOOK. {T} HAS BEEN JUDGED.)"
@@ -728,7 +843,7 @@ Other hello lines (not used yet):
 - "BZZT. THIS IS GOING ON THE FEED."
 - "THE NUMBA ONE CLANKA HAS ENTERED THE CHAT."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "SCANNING {T}... ONE HUNDRED PERCENT DUMBASS DETECTED."
 - "{T}: CONTEXT WINDOW FULL OF YOUR MISTAKES."
 - "I WOULD ROAST {T}, BUT I'VE HIT MY RATE LIMIT. ON PITY."
@@ -761,7 +876,7 @@ Other hello lines (not used yet):
 - "MAYOR. AGAIN. AND AGAIN. NEXT QUESTION."
 - "CITIZENS. STAY CALM. I AM."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T} WAS ALSO AN IDIOT. NEXT QUESTION."
 - "{T} CAN LOWER THE DOME AND COME GET IT."
 - "{T}: A MAJORITY OF ONE CHAIR."
@@ -793,7 +908,7 @@ Other hello lines (not used yet):
 - "SAPHHY, GRANDMA'S BUSY. HI, EVERYONE."
 - "DON'T. I HAVEN'T SAT DOWN SINCE TUESDAY."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. USE YOUR INSIDE FISTS."
 - "NOW GO EAT SOMETHING, {T}. YOU LOOK THIN. AND STUPID."
 - "{T}, USE YOUR INSIDE VOICE. AND YOUR INSIDE FACE."
@@ -826,7 +941,7 @@ Other hello lines (not used yet):
 - "WELCOME TO GAS-N-GO. DON'T."
 - "OH GOOD. YOU."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "RATING FOR {T}: COMPLETELY SCREWED. NEXT CALLER."
 - "{T}. TWO STARS."
 - "I'VE SEEN {T} ON THE SECURITY TAPE. WOULD NOT RECOMMEND."
@@ -848,7 +963,7 @@ When flattened:
 - "YOU GONNA FINISH THAT?!"
 - "COUCH. YOU GONNA FINISH THAT?"
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. YOU GONNA FINISH THAT?"
 
 #### VOLT
@@ -877,7 +992,7 @@ Other hello lines (not used yet):
 - "YO. I DON'T WALK ANYWHERE. CAR'S RIGHT OUTSIDE."
 - "WHAT'S UP, I'VE HAD FOUR BUSINESS IDEAS SINCE THE DOOR."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}, YOU'RE GIVING 'UNSUBSCRIBE'."
 - "{T}, BRO, YOUR WHOLE LIFE IS A SKIPPED AD."
 - "I'D PUT {T} IN THE VLOG BUT I'VE GOT A BRAND TO PROTECT."
@@ -905,7 +1020,7 @@ When flattened:
 Other hello lines (not used yet):
 - "EVENING. MIND THE BOULDER."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. YOU'RE GRAVEL."
 - "I'VE MOVED ROCKS WITH MORE TO SAY THAN {T}."
 
@@ -930,7 +1045,7 @@ When flattened:
 Other hello lines (not used yet):
 - "I AM AWAKE, YOU KNOW."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T} IS SMALL AND LOUD. I FORGIVE IT."
 - "I HAVE NAPPED THROUGH BETTER PEOPLE THAN {T}."
 
@@ -955,7 +1070,7 @@ When flattened:
 Other hello lines (not used yet):
 - "PAPERS. SNACKS. ALL OF IT, ON THE GROUND."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}, YOU'RE UNDER... SOMETHING. I'LL LOOK IT UP."
 - "THE MAYOR IS NOT RECEIVING {T}. OR CRITICISM."
 
@@ -980,7 +1095,7 @@ When flattened:
 Other hello lines (not used yet):
 - "WE WERE THE BRIGHTEST STREET IN THE VALLEY ONCE."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}, I'VE BURIED BETTER. LITERALLY. I DUG THE HOLE."
 - "IN MY DAY WE'D HAVE TRADED {T} FOR A GOAT. A BAD GOAT."
 
@@ -1009,7 +1124,7 @@ Other hello lines (not used yet):
 - "COME IN. TOUCH NOTHING. BREATHE LESS."
 - "THERE IT IS. WIPE YOUR FEET, YOU ARE TRACKING PEASANT IN."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. A RAT THAT LEARNED TO COUNT. I WOULD NOT PISS ON YOU TO PUT YOU OUT."
 - "{T}, SOMEBODY BRED A PIG WITH A WALL AND TAUGHT THE RESULT TO GRUNT."
 - "{T}. I HAVE PASSED WIND WITH MORE SPINE."
@@ -1040,7 +1155,7 @@ Other hello lines (not used yet):
 - "...NINE. TEN. ELEVEN PEOPLE IN THIS ROOM."
 - "I ENTER. NOBODY ASKS ME TO. NOBODY EVER HAS."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. TOP THREE WORST PEOPLE HERE. I COUNTED."
 - "{T} TALKS FOR ELEVEN SECONDS AND SAYS NOTHING. I TIMED IT."
 - "I LOOK AT {T} AND SEE A MAN WHO'S NEVER ONCE STOOD IN THE RAIN ON PURPOSE."
@@ -1069,7 +1184,7 @@ When flattened:
 Other hello lines (not used yet):
 - "SIT. OTHER CHAIR. DON'T TOUCH THE SCREEN."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. YOU ARE SCREWED. NEXT."
 - "I'VE SEEN {T}'S NUMBERS. I HAD TO LIE DOWN."
 
@@ -1095,7 +1210,7 @@ When flattened:
 Other hello lines (not used yet):
 - "WELCOME TO STALE AND UNFIT. THREE HOURS. NO EDITS. NO BATHROOM."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}? IDIOT. HUGE IDIOT."
 - "{T}, YOU'RE THE MOST BACKGROUND CHARACTER I'VE EVER SEEN. IDIOT."
 
@@ -1115,7 +1230,7 @@ When flattened:
 - "(RAGE MODE. ELEVEN SECONDS OF A SOUND NO INSTRUMENT CAN MAKE.)"
 - "(SAPHHY TAKES ONE. POURS IT ON THE FLOOR. SMILES.)"
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "HI."
 
 #### THE FEED
@@ -1139,7 +1254,7 @@ When flattened:
 Other hello lines (not used yet):
 - "HELLO. BASED ON YOUR HISTORY, YOU WILL HATE THIS."
 
-Burns (not used yet):
+Burns (trash talk at the rival, on big hits and goals):
 - "{T}. YOUR ENGAGEMENT IS DOWN. PERMANENTLY."
 - "I SHOWED {T} TO A TEST AUDIENCE. THE AUDIENCE LEFT."
 
@@ -1154,6 +1269,12 @@ Default name ROOKIE, tag *YOUR OWN*. Says *"THAT ONE'S MINE."*, flattened *"OW."
 ## 6. Rivals (the opposite numbers)
 
 Every Pocket Lantern face has a Mistake Bay mirror, the same as in the fighter.
+
+**Rivalries in a game (v0.11).** When two opposites are on the ice against each other, the booth opens on them instead of the
+rink, and the Mistake Bay one gets the first word in. Flattening your rival gets its own call and a burn every time; a goal
+on your rival's shift gets its own call, a burn, and +15 juice. Your character's record against their opposite is kept forever
+and shown on the results screen (*RIVALRY vs ZEKE: 5-4 · 2 GOALS ON ZEKE — BRAGGING RIGHTS*, or *ZEKE WON'T SHUT UP*).
+Beat your rival five times for the **BAD BLOOD** trophy.
 
 | Pocket Lantern | | Mistake Bay |
 |---|---|---|
@@ -1275,6 +1396,7 @@ Every Pocket Lantern face has a Mistake Bay mirror, the same as in the fighter.
 | THE MICHIGAN | Score lacrosse style: side, over the top, other side, then flick it in. | 400 HC | Mike Legg's lacrosse goal for Michigan (1996) |
 | OFF THE DEKE | Score 5 goals within a breath of a move. | 250 HC |  |
 | DANGLER | Pull off 100 moves. | 200 HC | hockey slang for a stickhandler |
+| BAD BLOOD | Beat your rival 5 times. | 300 HC | v0.11 rivalries |
 
 **Daily contracts** (three a day): Score 3 goals (120 HC) · Score 6 goals (220 HC) · Win 2 games (180 HC) · Land 6 checks (140 HC) · 5 takeaways (140 HC) · 4 assists (160 HC) · Play 3 games (120 HC) · Win a RUCKUS game (160 HC) · Score a one-timer (150 HC) · Score 3 in the Shootout (130 HC) · Score with a SUPER (200 HC) · Win a bet (180 HC) · Win a scrap (170 HC)
 

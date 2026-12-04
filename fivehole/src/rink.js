@@ -49,7 +49,7 @@ const ACH=[
  {id:'a19',n:'ON THE LINK',d:'Finish an online game.',k:'online',t:1,hc:150},{id:'a20',n:'RUCKUS',d:'Win 5 RUCKUS games.',k:'ruckWins',t:5,hc:250},
  {id:'a21',n:'GLOVES OFF',d:'Win a scrap.',k:'scraps',t:1,hc:150},{id:'a22',n:'ENFORCER',d:'Win 10 scraps.',k:'scraps',t:10,hc:400},{id:'a23',n:'NORTH COAST CUP',d:'Win the Cup.',k:'cups',t:1,hc:1000},{id:'a24',n:'DYNASTY',d:'Win the Cup three times.',k:'cups',t:3,hc:2500},
  {id:'a25',n:'RINK RAT',d:'Run 10 drills.',k:'drills',t:10,hc:150},{id:'a26',n:'PODIUM',d:'Six medals worth at Merv\'s (bronze 1, silver 2, gold 3).',k:'drillMedals',t:6,hc:300},{id:'a27',n:'ALL GOLD',d:'Gold in every drill.',k:'drillMedals',t:12,hc:1000},{id:'a28',n:'DAY ONES',d:'Two homies on your line.',k:'homies',t:2,hc:300},
- {id:'a29',n:'THE MICHIGAN',d:'Score lacrosse style: side, over the top, other side, then flick it in.',k:'laxG',t:1,hc:400},{id:'a30',n:'OFF THE DEKE',d:'Score 5 goals within a breath of a move.',k:'mvG',t:5,hc:250},{id:'a31',n:'DANGLER',d:'Pull off 100 moves.',k:'moves',t:100,hc:200}];
+ {id:'a29',n:'THE MICHIGAN',d:'Score lacrosse style: side, over the top, other side, then flick it in.',k:'laxG',t:1,hc:400},{id:'a30',n:'OFF THE DEKE',d:'Score 5 goals within a breath of a move.',k:'mvG',t:5,hc:250},{id:'a31',n:'DANGLER',d:'Pull off 100 moves.',k:'moves',t:100,hc:200},{id:'a32',n:'BAD BLOOD',d:'Beat your rival 5 times.',k:'rivW',t:5,hc:300}];
 const CONTRACTS=[['Score 3 goals','goals',3,120],['Score 6 goals','goals',6,220],['Win 2 games','wins',2,180],['Land 6 checks','hits',6,140],['5 takeaways','stl',5,140],['4 assists','ast',4,160],
  ['Play 3 games','games',3,120],['Win a RUCKUS game','ruckWins',1,160],['Score a one-timer','onet',1,150],['Score 3 in the Shootout','soGoals',3,130],['Score with a SUPER','supers',1,200],['Win a bet','betsWon',1,180],['Win a scrap','scraps',1,170]];
 /* the booth. Hal calls it straight; Nigel has never seen hockey before and has opinions on all of it. */
@@ -57,6 +57,9 @@ const BOOTH={goal:[["{n} SCORES!","HE'S LEATHERED THAT, HAL. TOP BINS."],["IT'S 
   ["GOAL, {n}!","THE KEEPER'S HAD A NIGHTMARE THERE."],["{n}! WHAT A FINISH!","SQUEAKY BUM TIME, HAL."],["{n} LIGHTS THE LAMP!","WHAT LAMP? WHERE'S THE LAMP, HAL?"]],
  five:[["FIVE HOLE! {n}!","THROUGH HIS LEGS, HAL. YOU'D BE SICK."]],onet:[["ONE-TIMER! {n}!","DIDN'T EVEN TAKE A TOUCH. FILTHY."]],sup:[["{m}! {n}!","I DON'T THINK THAT'S ALLOWED, HAL. I LOVED IT."]],
  save:[["WHAT A SAVE!","SHELL OF A KEEPER, THAT."],["ROBBED!","HE'S BEEN MUGGED, HAL. IN BROAD DAYLIGHT."]],hit:[["{n} GETS FLATTENED!","THAT'S A YELLOW IN ANY LEAGUE, HAL."],["BIG HIT ON {n}!","HE'LL FEEL THAT IN THE MORNING. AND THE ONE AFTER."]],
+ riv:[["{n} AND {m} ON THE SAME SHEET. THIS IS PERSONAL.","THEY DON'T EXCHANGE CHRISTMAS CARDS, HAL. THEY EXCHANGE ELBOWS."],["BAD BLOOD TONIGHT: {n}, {m}.","I'VE SEEN THE GROUP CHAT, HAL. YOU DON'T WANT TO."]],
+ rivg:[["{n} SCORES ON {m}'S SHIFT!","THAT'S GOING IN THE GROUP CHAT, HAL."],["{n}! AND {m} HAS TO WATCH!","THERE'LL BE WORDS ABOUT THAT AT CHRISTMAS."]],
+ rivh:[["{n} LEVELS {m}!","THAT'S NOT HOCKEY, HAL. THAT'S HISTORY."]],
  pen:[["{n} TO THE BOX. FIFTEEN SECONDS.","THE NAUGHTY STEP, HAL. PROPER."]],post:[["OFF THE IRON!","WOODWORK! WELL. METALWORK."]],
  scrap:[["{n} AND {m} HAVE DROPPED THE GLOVES!","IS THIS LEGAL, HAL? ... IT'S ENCOURAGED?"],["HERE WE GO! {n} AND {m}!","SIX-MATCH BAN WHERE I'M FROM. CARRY ON."]],
  scrapw:[["{n} TAKES THE DECISION!","HE'S CHINNED HIM, HAL."],["{n} WINS IT!","AND THE OTHER LAD JUST SITS DOWN FOR A BIT? MARVELLOUS SPORT."]],

@@ -160,7 +160,7 @@ const goalieFor=(side,not)=>side==='PL'?(not.includes('thorn')?'elder':'thorn'):
 function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.side==='PL'?'MB':'PL',DF=DIFFS[o.diff===undefined?1:o.diff];
  const cost=(o.bet||0)+(o.boost>=0?BOOSTS[o.boost].cost:0);S.hc-=cost;
  const A=[mySpec(o)],B=[];let gl=[null,null];
- if(o.mode==='dr'){const D=drillOf(o.drill);if(D.mate){const f=CHX[me.id==='june'?'erin':'june'];A.push({ch:f,attr:tAttr(f,8),stick:aiStick(f)})}if(D.foes){const P=shuffle(pool(os,[]));for(let i=0;i<D.foes;i++){const c=P.pop();B.push({ch:c,attr:tAttr(c,T.ovr),stick:aiStick(c),celly:0})}}gl=[null,D.goalie?goalieFor(os,[]):null]}
+ if(o.mode==='dr'){const D=drillOf(o.drill);if(D.merv){const f=CHX[me.id==='merv'?'thorn':'merv'];A.push({ch:f,attr:tAttr(f,T.ovr),stick:aiStick(f)})}if(D.mate){const f=CHX[me.id==='june'?'erin':'june'];A.push({ch:f,attr:tAttr(f,8),stick:aiStick(f)})}if(D.foes){const P=shuffle(pool(os,[]));for(let i=0;i<D.foes;i++){const c=P.pop();B.push({ch:c,attr:tAttr(c,T.ovr),stick:aiStick(c),celly:0})}}gl=[null,D.goalie?goalieFor(os,[]):null]}
  else if(o.mode==='so'||o.mode==='fs'){gl=[null,goalieFor(os,[])]}
  else{for(const id of(o.mates||[]))A.push({ch:CHX[id],attr:tAttr(CHX[id],T.ovr*.5+hmLv(id)*2),stick:aiStick(CHX[id])});
   const ov=(o.lad!==undefined?LADOVR[o.lad]:T.ovr+(o.cup!==undefined?o.cup*3:0))+DF[3];let cap=o.cap?CHX[o.cap]:o.lad!==undefined?CHX[LADDER[S.side][o.lad]]:(me.opp&&CHX[me.opp]&&!CHX[me.opp].cut?CHX[me.opp]:null);
@@ -251,6 +251,10 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
 function pauseMenu(){const on=!!GM.net;openMenu({title:on?'MENU (THE GAME GOES ON)':'PAUSED',rows:[{t:'BACK TO IT',on:closeMenu},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu},
  {t:GM.cfg.mode==='fs'?'BACK TO THE POND':'WALK OUT',col:'#e84a5f',d:GM.cfg.mode==='fs'||GM.so?'':'Forfeit. No pay, and Brick keeps the bet.',on:()=>{closeAll();netLeave();enterHub()}}]})}
 /* ---------------- the final horn: pay, Respect, trophies ---------------- */
+/* the rivalry series: you against your opposite, kept forever */
+function rivalLine(G,y,win,L){const r=rivOf(y);if(!r)return;S.rv=S.rv||{};const k=r.ch.id,s=S.rv[k]=S.rv[k]||[0,0];s[win?0:1]++;if(win)life('rivW');
+ const pl=(n,w)=>n+' '+w+(n>1?'S':''),extra=(y.stats.rg?' · '+pl(y.stats.rg,'GOAL')+' ON '+r.name:'')+(y.stats.rh?' · '+pl(y.stats.rh,'HIT')+' ON '+r.name:'');
+ L.push(['RIVALRY vs '+r.name+': '+s[0]+'-'+s[1]+extra,win?'BRAGGING RIGHTS':r.name+' WON\'T SHUT UP',win?'#f878a8':'#a8a0c0'])}
 function matchDone(){const G=GM,y=G.P[G.you];if(!y){enterHub();return}const st=y.stats,cfg=G.cfg,md=G.md,T=G.tier,L=[];let hc=0,rep=0,title='';
  const oldRank=rankOf(S.rep);
  const EV=dayEv();if(G.dr){const r=drillResult(G,L);hc=r.hc;rep=r.rep;title=r.title}else if(G.so){hc=G.so.goals*20*(EV.so||1);rep=G.so.goals*3;{const m=G.so.goals>=5?['GOLD',150]:G.so.goals>=4?['SILVER',75]:G.so.goals>=3?['BRONZE',30]:null;if(m){hc+=m[1];L.push([m[0]+' MEDAL','+'+m[1],'#ffd94d']);lifeMax('soMedal',m[1])}}life('soGoals',G.so.goals);lifeMax('soBest',G.so.goals);if(G.so.goals>S.soBest)S.soBest=G.so.goals;title=G.so.goals+' FOR 5';L.unshift(['GOALS',G.so.goals+' x '+20*(EV.so||1)+' HC'])}
@@ -259,7 +263,7 @@ function matchDone(){const G=GM,y=G.P[G.you];if(!y){enterHub();return}const st=y
   L.push([win?'THE WIN':'SHOWING UP',Math.round((win?70:30)*T.mult)+' HC'],['GOALS '+st.g+' · ASSISTS '+st.a,'+'+(st.g*12+st.a*8)],['CHECKS '+st.h+' · TAKEAWAYS '+st.stl,'+'+(st.h*4+st.stl*5)]);
   if(cfg.bet){if(win){const w=Math.round(cfg.bet*BETX[cfg.bet]);hc+=w;life('betsWon');L.push(['BRICK PAYS UP x'+BETX[cfg.bet],'+'+w,'#58d078'])}else L.push(['BRICK KEEPS IT','-'+cfg.bet,'#e84a5f'])}
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
-  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
+  hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push(['TROPHY: '+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}

@@ -8,6 +8,40 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.11.0 — the computer gets hands, rivals talk, and P-U-C-K
+
+**The computer stickhandles.** CPU carriers now use the same analog stickhandling you do: the puck rides on the
+side away from the nearest stick, and the better a skater's hands (and the harder the rink), the more often they
+**dangle** when someone closes in. That's the same double-crossing whip a person does, so poke checks against it
+land at the lower dangle rate. Their shots are mixed: **snap** shots off the rush, **wrist** shots
+(the rolled, truer one), **slappers** when they have time and room, and the plain wind-up. On the rig, six
+CPU-vs-CPU games came out at 80 snaps, 112 wrists, 17 slappers and 65 plain shots, with 99 dangles. v0.10 was 11 snaps and
+132 plain wind-ups with no dangles.
+
+**Fixed:** after your first wrist shot, every later wind-up also counted as a wrist shot (the roll flag never
+cleared). It clears every frame now.
+
+**Rivals.** Every Pocket Lantern face has an opposite in Mistake Bay (Will and Zeke, Erin and June, Marcus and
+Brick...). When opposites are on the ice against each other:
+- the booth opens on them (*"BAD BLOOD TONIGHT: WILL, ZEKE." / "I'VE SEEN THE GROUP CHAT, HAL. YOU DON'T WANT TO."*)
+  and the Mistake Bay one gets the first word in;
+- flattening your rival gets its own call (*"{n} LEVELS {m}!" / "THAT'S NOT HOCKEY, HAL. THAT'S HISTORY."*) and a burn;
+- a goal on your rival's shift gets its own call, +15 juice, and usually a burn.
+
+The burns are the trash-talk lines that sat unused in Mistake Bay's line book, plus new ones written for Pocket
+Lantern in each skater's voice (Will: *"PATCH NOTES, ZEKE: YOU LOST."*). Any big hit has a one-in-five chance of a
+burn at whoever went down. Your record against your own rival is kept forever and shown on the results screen.
+Beating them five times is the new trophy, **BAD BLOOD** (300 HC).
+
+**P-U-C-K** (in Merv's drills): the playground letters game, on ice, against Big Merv.
+- The setter shoots from anywhere. Make it and the other one has to match it: same spot, same shot (SNAP, WRIST or SLAP).
+- Miss a match and you take a letter. Four letters spells PUCK.
+- Merv calls his own spots out loud ("THE POINT. SLAP. LIKE IN THE OLD DAYS.") and you match from a glowing ring.
+- With the buttons, a tap is a SNAP, a short wind is a WRIST and a full wind is a SLAP. The word shows as you wind, green if it's the call.
+- Medals for winning with letters to spare. If you are Merv, you play Old Thornback.
+
+On the rig, with a robot shooting for you, makes ran 40–55% for both sides, and a game takes one to four minutes.
+
 ## v0.10.0 — the real skill stick, a sharp picture, wider ice
 
 **The skill stick, done the way EA's NHL games do it** (NHL 25's own control list: snap shot = right stick up,
@@ -304,6 +338,10 @@ iPhone-13 portrait layout with touch deck; two-tab online game with a mocked roo
 accept → guest pad drives their skater → final horn → both get results).
 
 v0.2.0 rig checks: a scrap played by touch on the iPhone-13 layout, AI soak with scraps, all three Cup rounds paid out, online regression.
+
+v0.11 rig checks: CPU stickhandling and shot mix by CPU-vs-CPU soak, rivalry calls and burns in a Will-vs-Zeke game, the
+rivalry record and BAD BLOOD trophy through a Cup run, P-U-C-K played to the end by a scripted shooter (both outcomes), and the
+button shot types (tap / short / full wind) by keyboard.
 
 Not verified: feel on a real iPhone, real claude.ai room latency, cloud save against the real db.
 Online is host-authoritative with no guest-side prediction, so the guest will feel the lag.
