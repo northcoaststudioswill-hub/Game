@@ -1,0 +1,25 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const F = process.argv[2] || 'index.html';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await p.route('**/three.module.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(__dirname + '/three.module.js') }));
+  await p.goto('file:///home/user/pipehollow/' + F); await p.waitForFunction(() => window.__ph, null, { timeout: 30000 });
+  await p.click('#tabs button[data-tab=how]'); await p.waitForTimeout(300);
+  const r = {};
+  await p.click('.kbtn[data-d=Space]'); await p.keyboard.press('KeyG'); await p.waitForTimeout(200);
+  r.msg1 = await p.evaluate(() => document.querySelector('.kfoot span').textContent);
+  await p.click('.kbtn[data-d=KeyE]'); await p.keyboard.press('KeyC'); await p.waitForTimeout(200);
+  r.msg2 = await p.evaluate(() => document.querySelector('.kfoot span').textContent);
+  await p.click('.kbtn[data-d=KeyR]'); await p.keyboard.press('KeyI'); await p.waitForTimeout(200);
+  r.msg3 = await p.evaluate(() => document.querySelector('.kfoot span').textContent);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  r.kb = await p.evaluate(() => window.__ph.SET.kb);
+  await p.screenshot({ path: '/home/user/pipehollow/pt-keys.png' });
+  await p.evaluate(() => window.__ph.startGame()); await p.waitForTimeout(2500);
+  await p.keyboard.down('KeyG'); await p.waitForTimeout(100); r.gJump = await p.evaluate(() => !!window.__ph.keys?.Space); await p.keyboard.up('KeyG');
+  r.map = await p.evaluate(() => ['KeyG', 'Space', 'KeyC', 'KeyE', 'KeyW'].map(c => window.__ph.kmap(c)));
+  r.prompts = await p.evaluate(() => [document.querySelector('#slot4 .k').textContent, window.__ph.keyTxt('pulse [E] them, phone [F]'), document.getElementById('hint').textContent.slice(0, 90)]);
+  await p.keyboard.press('KeyC'); await p.waitForTimeout(300); r.pulseCd = await p.evaluate(() => window.__ph.PL[0].pulseCd);
+  console.log(JSON.stringify({ r, errs }, null, 1)); await b.close();
+})();
