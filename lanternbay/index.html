@@ -3695,6 +3695,38 @@ const drawOv6=drawOv;drawOv=function(){drawOv6();const L=FT.ov;if(!L||FT.phase==
  if(L.k==='therm'){const x=VW-44,y=104,h=Math.min(150,VH*.32),k=L.land?1:Math.min(.92,e/1.15),bulb=13;hx.globalAlpha=fin;r('#f4f4f4',x-7,y,14,h);hx.fillStyle='#f4f4f4';hx.beginPath();hx.arc(x,y+h+bulb-4,bulb+3,0,6.2832);hx.fill();
   const col=k>.7?'#ff3020':k>.4?'#ff9020':'#40a0ff';r(col,x-4,y+h*(1-k),8,h*k);hx.fillStyle=col;hx.beginPath();hx.arc(x,y+h+bulb-4,bulb,0,6.2832);hx.fill();for(let i=0;i<=6;i++)r('#888',x+7,y+i*h/6,5,1.5);
   text(L.land?'WARM NOW.':'WARMER...',x,y-16,1,col,'#000','center');if(L.land)text('JUST WANTED TO BE WARM.',x-10,y+h+bulb*2+6,1,'#ffffff','#000','right');hx.globalAlpha=1;return}};
+
+/* THE FINAL BET (Marcus): the parlay slip, NUKE THE DATA CENTER (Lil Bottie): the chat window,
+   THE STAMP COMES DOWN (Edric): the form. Their lines are theirs ("I MIGHT JUST HIT MY RATE LIMIT.",
+   "RATE LIMIT REACHED. FOR YOU.", "PLEASE RATE THIS RESPONSE.", "READ MY REVIEWS, BRO. FIVE STARS.",
+   NINE. TEN. ELEVEN. DENIED. NEXT.); the slip, the window, the form and the other words are ours. */
+SUPERS.marcus=function(f,o){f.suEnd=2.3;ovSet('slip',f,o,2.7,{n:0,paid:0});for(let i=0;i<12;i++)later(i*.085,()=>{const L=FT.ov;if(L&&L.k==='slip')L.n=i+1;snd(500+i*60,.05,0,'square',.04)});
+ for(let i=0;i<8;i++)sDrop(f,o.x,o.z,1.1+i*.08,{track:1,ox:R(-10,10),oz:R(-10,10),lock:.1,r:9,fall:{fx:'coin',sc:1.6,t:.3},boom:'soft',mc:[.4,1,.5],m:{d:2.6,eff:null,stun:.3,push:10}});
+ sDrop(f,o.x,o.z,1.95,{track:1,lock:.25,r:17,fall:{fx:'cash',sc:5,t:.35},rest:{t:1.2},pop:'PAID.',onLand:ovN('slip',L=>{L.paid=FT.clk}),m:{d:16,push:80}});callout(f,o.ch.id==='will'?'TIME TO REMOVE THE J.':'CHA-CHING, BRO.')};
+
+SUPERS.bottie=function(f,o){f.suEnd=2.3;callout(f,'I MIGHT JUST HIT MY RATE LIMIT.');ovSet('chat',f,o,2.6,{hit:0});
+ sDrop(f,o.x,o.z,1.5,{track:1,lock:.55,r:46,mc:[1,.3,.2],fall:{fx:'bullet',sc:4,t:1.5,spd:260},boom:'nuke',pop:'DELETED.',onLand:ovN('chat',L=>{L.hit=FT.clk}),m:{d:36,push:140,chip:.35}})};
+
+SUPERS.edric=function(f,o){f.suEnd=2.8;callout(f,'NEXT. ...THE FORM.');ovSet('form',f,o,3.5,{n:0,st:0});
+ for(let i=0;i<3;i++)sDrop(f,o.x,o.z,.35+i*.3,{track:1,ox:R(-6,6),oz:R(-6,6),lock:.12,r:10,fall:{fx:'page',sc:2,t:.2},rest:{t:.5},boom:'soft',pop:['NINE.','TEN.','ELEVEN.'][i],onLand:ovN('form',L=>{L.n=i+1}),m:{d:4,eff:'stag',stun:.9,push:0}});
+ sDrop(f,o.x,o.z,1.7,{track:1,lock:.35,r:24,fall:{fx:'stampo',sc:3,t:.4,spd:420},rest:{t:1.3},boom:'nuke',mc:[.9,.15,.15],pop:'DENIED.',onLand:ovN('form',L=>{L.st=FT.clk}),m:{d:19,push:120}})};
+
+const drawOv7=drawOv;drawOv=function(){drawOv7();const L=FT.ov;if(!L||FT.phase==='replay')return;const e=FT.clk-L.t0;if(e>L.T)return;const fin=Math.min(1,e*4,(L.T-e)*3);
+ if(L.k==='slip'){const w=Math.min(200,VW*.4),x=12,y=46,h=132;hx.globalAlpha=fin;r('#f6f6ee',x,y,w,h);r('#1a7a3a',x,y,w,18);text("MARCUS'S PARLAY",x+w/2,y+4,1,'#ffffff',null,'center');
+  for(let i=0;i<12;i++){const c=i%2,rw=i>>1,xx=x+8+c*(w/2),yy=y+24+rw*13;text('LEG '+(i+1),xx,yy,1,'#3a3a3a',null);if(i<L.n)text('WON',xx+w/2-18,yy,1,'#1a9a3a',null,'right')}
+  const pay=Math.round(10*Math.pow(1.9,Math.min(12,L.n)));text('STAKE $10   PAYS $'+pay.toLocaleString('en-US'),x+w/2,y+106,1,'#1a1a1a',null,'center');
+  if(L.paid){const u=Math.min(1,(FT.clk-L.paid)*6);hx.save();hx.translate(x+w/2,y+h-8);hx.rotate(-.1);hx.scale(2-u,2-u);hx.globalAlpha=fin*u;hx.strokeStyle='#1a9a3a';hx.lineWidth=2;hx.strokeRect(-46,-9,92,17);text('PAID.',0,-6,1,'#1a9a3a',null,'center');hx.restore()}hx.globalAlpha=1;return}
+ if(L.k==='chat'){const w=Math.min(230,VW*.46),x=12,y=46,h=L.hit?140:112;hx.globalAlpha=fin;r('#f4f6fa',x,y,w,h);r('#40a0ff',x,y,w,18);text('LIL BOTTIE',x+8,y+4,1,'#ffffff',null);
+  r('#dde4f0',x+w-150,y+26,142,16);text('NUKE THE DATA CENTER',x+w-12,y+29,1,'#2a3040',null,'right');
+  const k=Math.min(1,e/1.5),dots='.'.repeat(1+Math.floor(e*3)%3);text(L.hit?'DONE.':'THINKING'+dots,x+10,y+50,1,'#2a3040',null);r('#c8d0dc',x+10,y+64,w-20,6);r(L.hit?'#e03030':'#40a0ff',x+10,y+64,(w-20)*(L.hit?1:k*.97),6);
+  text('USAGE: '+(L.hit?'100':Math.floor(k*97))+'%',x+10,y+76,1,L.hit?'#e03030':'#6a7080',null);
+  if(L.hit){r('#e03030',x+6,y+92,w-12,16);text('RATE LIMIT REACHED. FOR YOU.',x+w/2,y+95,1,'#ffffff',null,'center');text('PLEASE RATE THIS RESPONSE.',x+10,y+118,1,'#6a7080',null);
+   for(let i=0;i<2;i++){hx.strokeStyle='#6a7080';hx.lineWidth=1;hx.strokeRect(x+w-50+i*22,y+114,16,14);text(i?'-':'+',x+w-42+i*22,y+116,1,'#6a7080',null,'center')}}hx.globalAlpha=1;return}
+ if(L.k==='form'){const w=Math.min(210,VW*.42),x=12,y=46,h=126,F=['NAME: '+L.o.ch.n,'REASON FOR FIGHTING:','STILL STANDING?'];hx.globalAlpha=fin;r('#efe6cc',x,y,w,h);r('#a83028',x,y,w,3);
+  text('FORM 11 · CONTINUANCE',x+8,y+8,1,'#4a2a20',null);text('PAGE '+Math.max(8,8+L.n)+' OF 11',x+w-8,y+8,1,'#8a6a50',null,'right');
+  F.forEach((s,i)=>{const yy=y+30+i*20;text(s,x+8,yy,1,'#4a3a2a',null);r('#b8a888',x+8,yy+12,w-16,1)});text(['NINE.','TEN.','ELEVEN.'].slice(0,L.n).join(' '),x+8,y+92,1,'#8a6a50',null);
+  if(L.st){const u=Math.min(1,(FT.clk-L.st)*7);hx.save();hx.translate(x+w/2,y+70);hx.rotate(-.18);hx.scale(2.4-1.4*u,2.4-1.4*u);hx.globalAlpha=fin*u*.9;hx.strokeStyle='#c82820';hx.lineWidth=3;hx.strokeRect(-56,-14,112,28);text('DENIED.',0,-9,2,'#c82820',null,'center');hx.restore();
+   hx.globalAlpha=fin*u;text('NEXT.',x+w-10,y+h-14,1,'#4a2a20',null,'right')}hx.globalAlpha=1;return}};
 /* =====================================================================
    POCKET LANTERN VS MISTAKE BAY — the CPU opponent, five levels
    ===================================================================== */
