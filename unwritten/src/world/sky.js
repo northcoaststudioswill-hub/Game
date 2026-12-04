@@ -29,6 +29,18 @@ export function buildSky(env) {
         float band = smoothstep(0.35, 0.5, fract(h)) * (1.0 - smoothstep(0.75, 0.95, fract(h)));
         float amt = (1.0 - smoothstep(0.0, 0.42, e)) * (0.35 + 0.65 * hash(vec2(floor(h), 3.0)));
         col = mix(col, mix(uHorizon, vec3(1.0, 0.97, 0.9), 0.5), band * amt * 0.34);
+        // high cloud in long lenticular sheets, drawn in layers like everything else here
+        if (e > 0.02) {
+          vec2 uv = d.xz / (e + 0.08) * 2.4;
+          uv = mat2(0.86, -0.51, 0.51, 0.86) * uv + vec2(uTime * 0.006, 0.0);
+          vec2 q = vec2(uv.x * 0.30, uv.y * 1.35);
+          float c = vn(q) * 0.55 + vn(q * 2.1 + 7.3) * 0.28 + vn(q * 4.3 - 2.1) * 0.17;
+          float body = smoothstep(0.44, 0.64, c);
+          float sheet = 0.5 + 0.5 * sin(c * 46.0);                       // thin layers inside each sheet
+          float cloud = body * (0.62 + 0.38 * sheet) * smoothstep(0.03, 0.30, e);
+          vec3 cc = mix(mix(uHorizon, vec3(1.0, 0.985, 0.95), 0.6), uMid, 0.18 * (1.0 - sheet));
+          col = mix(col, cc, cloud * 0.62);
+        }
         float s = max(dot(d, uSunDir), 0.0);
         col += uSun * (pow(s, 900.0) * 1.6 + pow(s, 28.0) * 0.20 + pow(s, 5.0) * 0.10);
         col = mix(uHorizon, col, smoothstep(-0.12, 0.0, e));
