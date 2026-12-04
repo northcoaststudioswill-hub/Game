@@ -115,3 +115,9 @@ ACH.push(['THE ROAD','See Derek\'s story through',()=>arcDone('DEREK'),20],['OPE
 /* the things that stay after a story ends */
 on('drawOut',near=>{if(!S||!S.arc)return;const A=S.arc;if(A.DEREK&&A.DEREK.n>=4&&A.DEREK.pick!=='go'&&near(DPORCH[0],DPORCH[1]))derekPorch();
  if(A.MARCUS&&A.MARCUS.n>=4&&near(16,-3))P_SIGN(0,16,-3)});
+/* ---------- guidance: waiting chapters show on the calendar and over their heads ---------- */
+const arcWaiting=k=>{if(!S||aI().today===S.day)return null;return arcReady(k)};
+Object.keys(ARCS).forEach(k=>CALEV.push([d=>{if(!S||d!==S.day)return null;const c=arcWaiting(k);return c?(c.hr||[8,23]):null},
+ ()=>{const c=arcWaiting(k);return arcWho(k)[0]+(arcWho(k).length>1?' & '+arcWho(k)[1]:'')+': '+(c?c.t:'')},()=>'TALK TO '+arcWho(k)[0]]));
+on('drawActors',sc=>{if(!S||aI().today===S.day)return;const h=hour();for(const k in ARCS){const c=arcReady(k);if(!c)continue;const hr=c.hr||[8,23];if(h<hr[0]||h>=hr[1])continue;
+ for(const id of arcWho(k)){const n=npc[id];if(!n||n.sc!==sc||asleep(id,h))continue;const y=2.35+Math.sin(time*3)*.08;c3Glow(n.x,y,n.z,.2,'#f8e060',.95);c3Box(n.x-.03,y+.04,n.z-.03,n.x+.03,y+.22,n.z+.03,'#f8e060');c3Box(n.x-.03,y-.06,n.z-.03,n.x+.03,y,n.z+.03,'#f8e060')}}});

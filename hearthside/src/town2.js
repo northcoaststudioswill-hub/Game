@@ -51,7 +51,7 @@ function crewBreakfast(){const crew=['WILL','ERIN','MARCUS','SAV'].filter(id=>id
   sh('ERIN',pick(["Louie, under the table. That's the rule here.","Everybody's getting a different thing so we can all try everything."]),SETCAM.dinerClose),
   sh('',"Marcus splits the check four ways, then forgets his wallet. Sav covers it. Sav always covers it.")],
   ()=>{['ERIN','MARCUS','SAV'].forEach(id=>addHeart(id,1));S.stats.diner=(S.stats.diner||0)+1;menu={k:'town',town:1,i:SHOPS.findIndex(s=>s.id==='diner')}});}
-function scratch(){const w=Math.random();const won=w<.04?50:w<.18?10:w<.45?3:0;S.shek+=won;SFX[won?'ok':'back']();toast(won?'SCRATCH TICKET: YOU WON ₪'+won+'!':'SCRATCH TICKET: NOTHING. MARCUS WOULD HAVE KEPT GOING.');if(won>=50)chatPost('WILL','won 50 on a scratcher');if(won>=50)later(()=>chatPost('MARCUS','BRO. invest it in '+(S.coin?S.coin.name:'my lazy river')),900);}
+function scratch(){const w=Math.random();const won=w<.02?50:w<.1?5:w<.3?2:0;S.shek+=won;SFX[won?'ok':'back']();toast(won?'SCRATCH TICKET: YOU WON ₪'+won+'!':'SCRATCH TICKET: NOTHING. MARCUS WOULD HAVE KEPT GOING.');if(won>=50)chatPost('WILL','won 50 on a scratcher');if(won>=50)later(()=>chatPost('MARCUS','BRO. invest it in '+(S.coin?S.coin.name:'my lazy river')),900);}
 
 /* ---------- the car: errands, date night, munchies ---------- */
 const erinNear=()=>coop||erinHome()||people('out').some(n=>n.id==='ERIN'&&Math.hypot(n.x-P.x,n.z-P.z)<12);

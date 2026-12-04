@@ -368,3 +368,17 @@ Finished stories show up at the Lantern Festival (up to three lines), replace th
 - **Day 93:** Louie won't go near the front flower bed.
 
 The dev menu has new STORIES (all 24 chapters) and SEEP SIGNS groups. Ideas not built yet, including weekly rhythms, are in `ROADMAP.md`.
+
+## Round 16: pacing pass (from 100-day simulations)
+
+A test now plays all 100 days like a real person would (talks to whoever's around, gives gifts, gardens, works), once as Will and once as Erin, and logs hearts, money, story chapters and quiet days. What it found, and what changed:
+
+- **Hearts filled up too fast.** Before: everyone at 8.5 hearts by Day 15, so the heart gates on stories meant nothing. Now (`src/pace.js`) friendship grows fast at first and slows as it gets close: about 6.5 by Day 15, 8 by Day 40, 9 by the end, with favorites reaching 10.
+- **Too much money, not much to spend it on.** Will's project could be worked forever (now: two good payouts a day, then a few shekels). Scratch tickets paid out more than they cost (now slightly less). Two achievements had duplicate names (renamed NEIGHBORLY and COME ON IN).
+- **THE STREET FUND.** A jar by the Mayor's office. Put money toward things the whole street gets, one at a time as the days go on, each built overnight with a neighbor reacting in the chat: pond benches (₪40), welcome arches at both ends of the street (₪60), string lights over the plaza (₪90), a dog fountain (₪70), the big fountain (₪180), a birdhouse tower (₪120), and fireworks for Day 100 (₪250). The fireworks show up in the festival. Two achievements.
+- **THE WEEK.** Every day of the week has its own thing and its own neighbor, on the DAYS calendar with a chat post that morning. Talk to that neighbor during it for a special line and extra friendship: Monday Reset (Marcus's three goals), Taco Tuesday (Mama on visit days, Derek's van otherwise), Errand Day (Derek's supply run, brings you seeds), Karaoke (Bibi keeps the leaderboard), Night at the Lot (Sav), the Big Day (Ranger's day off), Slow Sunday (your partner). Two new small scenes: Sunday pancakes at home in the morning, and Friday night at the lot after 8. Achievement for all seven.
+- **BIRTHDAYS.** Everybody has one (Marcus 17, Derek 27, Sav 37, Bibi 48, Ranger 57, Mama and Ruby on visit days in the 60s and 70s, Erin 84, Will 23 when you play as Erin). On the calendar, announced in the chat; a gift that day counts double. Achievement for five.
+- **Guidance.** When a story chapter is waiting, it's on the DAYS calendar ("TALK TO DEREK") and a yellow "!" floats over that neighbor.
+- **Bug sweep.** A test walks every scene and uses every object at different days and hours (over 2,000 interactions per hero). No errors.
+
+The dev menu has a new THE WEEK group, and a festival with the fireworks funded.

@@ -47,7 +47,7 @@ function savTape(){const n=(S.savTape||(S.savTape=[])).length;if(n>=SAV_TAPE.len
   {cap:['SAV',"\""+b[0]+" / "+b[1]+"\""],sc:'in:sav',cam:close,stage:savStage},{cap:['SAV',"\""+b[2]+" / "+b[3]+"\""],sc:'in:sav',cam:close,stage:savStage},
   {cap:['SAV',n+1>=SAV_TAPE.length?"That's the whole tape. You got every track. Nobody has every track. My mom doesn't have every track.":pick(["That's it. That's the track. Hydrate.","Keep that one. It's not real aura, it's just a good song.","Tell Marcus it's not for sale. He'll ask."])],sc:'in:sav',cam,stage:savStage}],
   ()=>{S.savTape.push(n);addHeart('SAV',1);toast('TRACK '+(n+1)+'/7: SAV, "'+title+'". NOW ON YOUR RECORD PLAYER.');SFX.ok()});return true;}
-ACH.push(['OPEN HOUSE',"Visit Sav's place",()=>!!(S.seen&&S.seen.savHouse),10],['THE FULL TAPE',"Collect all 7 of Sav's tracks",()=>(S.savTape||[]).length>=7,30]);
+ACH.push(['COME ON IN',"Visit Sav's place",()=>!!(S.seen&&S.seen.savHouse),10],['THE FULL TAPE',"Collect all 7 of Sav's tracks",()=>(S.savTape||[]).length>=7,30]);
 
 /* ---------- his house's things ---------- */
 function savFurn(k){/* drawn inside furn() at the furniture's spot */

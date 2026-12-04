@@ -197,4 +197,4 @@ on('overlay',()=>{if(!S.sproutHome||P.scene!=='out'||!sproutNight()||Math.hypot(
 /* ---------- loading: furniture moves, and Louie's bed ---------- */
 on('load',()=>{const F=HB.home.furn;if(!HB.home.furn0)HB.home.furn0=F.map(f=>f.slice());F.forEach((f,i)=>{const o=HB.home.furn0[i];f[1]=o[1];f[2]=o[2];f[3]=o[3];delete f.lift});
  for(const i in S.fmove||{}){const f=F[i],m=S.fmove[i];if(f&&m){f[1]=m[0];f[2]=m[1];f[3]=m[2]}}for(const k in ROOMS)delete ROOMS[k];favorsToday();});
-ACH.push(['INTERIOR DESIGN','Paint a room or change a floor',()=>(S.stats.reno||0)>=1,10],['GOOD NEIGHBOR','Do 10 neighbor favors',()=>(S.stats.favors||0)>=10,25],['MARCUS BUILT THIS','Get a room upgrade from Marcus',()=>Object.keys(S.built||{}).length>=1,20]);
+ACH.push(['INTERIOR DESIGN','Paint a room or change a floor',()=>(S.stats.reno||0)>=1,10],['NEIGHBORLY','Do 10 neighbor favors',()=>(S.stats.favors||0)>=10,25],['MARCUS BUILT THIS','Get a room upgrade from Marcus',()=>Object.keys(S.built||{}).length>=1,20]);

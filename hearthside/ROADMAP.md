@@ -1,6 +1,8 @@
-# Ideas list (not built yet)
+# Ideas list
 
-## Weekly rhythms
+Built in round 16: **weekly rhythms** (as THE WEEK, slightly simplified: one host neighbor per day, two weekly scenes) and **birthdays**. The original notes are kept below for reference.
+
+## Weekly rhythms (built)
 Give every day of the week its own named thing, so weeks feel different from each other. Most of these already happen on some day; this would make them regular and put them on the DAYS calendar.
 
 - **Monday: Reset.** Marcus posts the week's "goals" in the chat (always the same three). The lawn's due. Bibi's office is open for complaints.
@@ -15,7 +17,7 @@ Each needs a calendar entry, a chat ping the morning of, and two or three rotati
 
 ## Also from the ideas round
 - Seasons over the 100 days (spring, summer, fall, winter), with the festival in the snow.
-- Birthdays for every neighbor, on the calendar, with gift bonuses.
+- ~~Birthdays for every neighbor, on the calendar, with gift bonuses.~~ Built.
 - Photo mode.
 - Touch controls.
 - After Day 101 (deal path): small "on account" mysteries.
