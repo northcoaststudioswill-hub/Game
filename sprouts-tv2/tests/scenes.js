@@ -97,7 +97,7 @@ const SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : null;
   ok('with twelve: down into the data center', await E(`state==='c3'&&c3q.key==='dc'`), await E('state'));
   for (let k = 0; k < 40 && (await E('state')) === 'c3'; k++) { if ((await E('c3q.key')) === 'nuke' && !(await E('window.__sawNuke'))) await E('window.__sawNuke=1;void 0'); await tap('start'); await step(3); }
   ok('then the nuke, straight after, and the credits roll', await E(`window.__sawNuke===1&&state==='credits'&&run.end===1`), await E('state'));
-  await tap('a'); await step(3); ok('then THE END: to be continued in Grok Astra Fable', await E(`state==='end'`), await E('state')); await E('g.setTransform(K,0,0,K,0,0);draw();void 0'); await shot('the-end');
+  await tap('a'); await step(3); ok('then THE END: to be continued in Grok Fable Astra', await E(`state==='end'`), await E('state')); await E('g.setTransform(K,0,0,K,0,0);draw();void 0'); await shot('the-end');
   await step(45); await tap('a'); await step(3); ok('A goes back to the valley; the door is shut and smoking, the story is over', await E(`state==='play'&&run.end&&!finObj()&&stageKey()==='end'&&noteHas(NOTES.findIndex(q=>q[0]==='DATA CENTER'))`), await E('state'));
   ok('the end is in the save', await E(`(()=>{const o=JSON.parse(JSON.stringify(snap()));restore(o);return run.end===1&&run.hum===1&&!finObj()})()`));
   ok('a save from before this update that has already rested gets the finale the next time the North Meadow is walked into', await E(`(()=>{${fin}run.rest=1;delete run.restDay;P.x=MTN.x;P.y=MTN.y+60;zone='NORTH MEADOW';coastTick();return sceneQ.length===1&&sceneQ[0][0]==='3:hum'})()`));

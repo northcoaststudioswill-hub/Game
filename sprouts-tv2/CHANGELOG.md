@@ -1,5 +1,10 @@
 # Sprouts TV 2 changelog
 
+## The other game's name (Dec 4 2026)
+
+The end screen said GROK ASTRA FABLE. Found in this repo (branch `claude/sweet-bohr-htcdk5`, folder `grok-fable-astra`),
+the game is called **Grok Fable Astra**, so the end screen now says that. Nothing else changed; scenes suite 48 pass.
+
 ## Cleanup and optimization (Dec 4 2026)
 
 Will: "Keep developing the game, polish, remove old bad code, optimize."

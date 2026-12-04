@@ -22,7 +22,7 @@ TV or Pocket Lantern save in the same browser.
 
 - **The story ends with the data center.** After the second light and the North Light's rest, the hum under the
   mountain opens a door in the North Meadow. Twelve sprouts go down into lil Bottie's data center, he nukes it, and
-  Will, Erin and Louie wake up somewhere else: TO BE CONTINUED IN GROK ASTRA FABLE. Credits, then THE END.
+  Will, Erin and Louie wake up somewhere else: TO BE CONTINUED IN GROK FABLE ASTRA. Credits, then THE END.
 - **The second light is the turn before the end.** Four shards make the Lantern whole, and it still skips: that
   is the midpoint. Then the call, the coast, the pier, a flooded lamp room, the Flow Pros job, the lens, and the
   relight at night with everyone there.

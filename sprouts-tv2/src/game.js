@@ -856,7 +856,7 @@ function drawCredits(){r('#0c0a18',0,-10,W,H+20);for(let i=0;i<40;i++){const tw2
  if(crT>2&&((time*2)|0)%2)rtext('A: SKIP',W-4,H-18,1,'#585070',null)}
 function drawEnd(){r('#04030a',0,-10,W,H+20);for(let i=0;i<60;i++){const tw2=.5+.5*Math.sin(time*1.3+i*1.7);r('rgba(248,240,200,'+(.12+.4*tw2).toFixed(2)+')',(i*83)%W,(i*47+((i*i)%31))%H,1,1)}
  const a=Math.min(1,endT/1.2);g.globalAlpha=a;ctext('THE END',H*.12|0,5,'#f8e060','#783010');ctext('OF SPROUTS',(H*.12|0)+34,2,'#c8c0d8',null);
- ctext('WILL, ERIN AND LOUIE',(H*.42|0),2,'#ffffff',null);ctext('WOKE UP SOMEWHERE ELSE.',(H*.42|0)+14,2,'#ffffff',null);ctext('TO BE CONTINUED IN',(H*.42|0)+34,2,'#a8f080',null);ctext('GROK ASTRA FABLE',(H*.42|0)+50,3,'#60c8ff','#102040');
+ ctext('WILL, ERIN AND LOUIE',(H*.42|0),2,'#ffffff',null);ctext('WOKE UP SOMEWHERE ELSE.',(H*.42|0)+14,2,'#ffffff',null);ctext('TO BE CONTINUED IN',(H*.42|0)+34,2,'#a8f080',null);ctext('GROK FABLE ASTRA',(H*.42|0)+50,3,'#60c8ff','#102040');
  g.globalAlpha=1;if(endT>1.2&&((time*2)|0)%2)ctext('A: THE VALLEY IS STILL HERE. KEEP PLAYING',H-22,1,'#a098b0',null)}
 function drawMtnDoor(){const X=26*16-ox,Y=0*16-oy;if(X<-110||X>VW+20||Y>VH+10)return;const op=run.hum&&!run.end,k='#383048';
  r(k,X,Y,96,32);r('#6c7084',X+1,Y+1,94,30);r('#8a8ea0',X+1,Y+1,94,3);[[6,10],[70,6],[14,22],[78,20],[40,4]].forEach(([a,b])=>r('#585c70',X+a,Y+b,12,2));
