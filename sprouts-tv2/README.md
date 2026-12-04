@@ -67,6 +67,7 @@ story is in [STORY-NOTES.md](STORY-NOTES.md), marked as Claude's.
   `tests/sprouts_coast.js` (188), `sprouts_valley.js` (50) and `sprouts_story.js` (17) the game itself. The stepped
   suites hold the game's own clock still (`HOLD`), so a run is the same every time. `tests/sprouts_playthrough.js` plays the whole story and prints it in order;
   the last run is `playtest/story-run.txt`.
+- `tests/projects.js` (34 checks) builds all six valley projects with button presses, every stage.
 - `tests/music.js` (20 checks) covers the one song and the cutscene themes, and can write the themes out as sound.
 - `tests/honest.js` and `tests/honest_bot.js` are the honest run (below). `tests/saves.js` (25 checks) loads a save
   from every stage of the story, to after THE END, (`tests/saves/`, written by the honest run) through CONTINUE and plays on.

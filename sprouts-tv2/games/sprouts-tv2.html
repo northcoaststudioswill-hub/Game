@@ -894,6 +894,9 @@ function petLouie(){LO.st='sit';LO.t=1.6;hearts(LO.x,LO.y);run.pets++;meta.life.
 function doA(fresh){
  if(P.pluck>0||P.stun>0)return;
  let s=null,bd=1e9;for(const q of sprouts){const d=d2(q,P.x,P.y);if(d<17*17&&q.age>.5){const k=d-stageOf(q)*400;if(k<bd){bd=k;s=q}}} /* the most grown sprout in reach, then the nearest */
+ /* ...unless Will is standing still facing a project's sign or a trail post and the sprout is not in front of him: a wild
+    Dew beside the Waterworks sign used to be plucked every time A was pressed at the sign */
+ if(s&&fresh&&!P.mv&&!inHome){const dx=s.x-P.x,dy=s.y-P.y,fr=(dx*P.dx+dy*P.dy)/(Math.hypot(dx,dy)||1);if(fr<.5&&(PJ.some(p=>pjOpen(p)&&facing({x:p.sx,y:p.sy},22))||PZ.some(z=>facing(postXY(z),22))))s=null}
  if(s){P.pluck=.2;P.pl=s;return;}
  if(fresh&&!inHome&&facing(DOOR,24)){TRN={t:0,fn:enterHome};return}
  if(fresh&&!inHome)for(const n of npcs)if(facing(n,P.mv?20:24)&&!(cur.o&&squad.length&&(d2(P,n.x,n.y)>16*16||d2(P,cur.x,cur.y)<d2(P,n.x,n.y)))&&!(petOK&&!P.mv&&petAsk())){talk(n);return} /* ...and while Erin's PET LOUIE ask is live, Louie comes round to Will's front with his heart up: then the scratch wins. She asks for it while Will is standing right in front of her, and A used to start her talking again */ /* A at someone talks, moving or not. If the aim has snapped onto something to throw at, the throw wins unless Will is right up against them */
@@ -1931,43 +1934,29 @@ Object.assign(SCN,{
  bh3:[["Embers and Zips hang little night lights. The moths are thrilled.",'pj:bh'],["The bugs are so happy here, they're worth more petals now. And the sprouts can have these.",'pj:bh','SCOUT'],["Scout gave your sprouts ANTENNAE and a capsule ticket.",'pj:bh']]});
 
 function playScene(k,done){if(k.slice(0,2)==='3:'){c3Play(k.slice(2),done);return}const q=SCN[k];scn=typeof q==='function'?q():q;cineI=0;cineT=0;scnDone=done||null;state='cine';}
-function shardArt(X,Y){const ws=[2,4,6,8,8,6,6,4,4,2,2];ws.forEach((w,i)=>r('#906008',X-w/2-1,Y-12+i,w+2,1));ws.forEach((w,i)=>{r('#f8d030',X-w/2,Y-12+i,w,1);r('#fff8a0',X-w/2,Y-12+i,Math.max(1,w/2-1),1)});}
-function drawCine(){const t=cineT,i=cineI,e=scn[i],art=e[1],sx=ox,sy=oy,hh=H-74,gy=hh-14,night=art==='relight',cave=art==='thorn'||art==='thorn2',gold=art==='party',dark=night||cave;ox=oy=0;
- if(cave){r('#181428',0,0,W,hh);g.fillStyle='#241c38';g.beginPath();g.arc(120,hh+40,170,0,7);g.fill();for(let k=0;k<9;k++)r('#2c2444',(k*29+8)%236,0,7,10+(k*7)%22);r('#2a3a30',0,hh-26,W,26);r('#1c2a24',0,hh-26,W,2)}
- else{if(night){r('#101838',0,0,W,hh);for(let k=0;k<30;k++)r(k%5?'#8090c8':'#ffffff',(k*53+17)%240,(k*29+7)%Math.max(20,hh-50),1,1);g.fillStyle='#182848'}
-  else{(gold?[['#f89048',0],['#f8b868',.2],['#f8e098',.42]]:[['#f8b878',0],['#f8c890',.2],['#f8dca8',.42]]).forEach(([c,q])=>r(c,0,Math.round(hh*q),W,hh));g.fillStyle=gold?'#a0b858':'#78c078'}
-  g.beginPath();g.arc(50,hh+14,72,0,7);g.arc(190,hh+30,92,0,7);g.fill();r(night?'#1c3828':gold?'#70a848':'#58b858',0,hh-26,W,26);r(night?'#142c20':'#3c9848',0,hh-26,W,2)}
+/* 2D scenes: only the valley projects' stages use them now (the story is told in 3D). Three backdrops: the valley itself
+   at the project (pj:...), Erin with Louie, and Marcus's dap. The old story backdrops (the relight, the cave, the party,
+   the sprouts, the types, home, the trail) went with the 2D story and were removed Dec 4. */
+function drawCine(){const t=cineT,i=cineI,e=scn[i],art=e[1],sx=ox,sy=oy,hh=H-74,gy=hh-14;ox=oy=0;
+ [['#f8b878',0],['#f8c890',.2],['#f8dca8',.42]].forEach(([c,q])=>r(c,0,Math.round(hh*q),W,hh));g.fillStyle='#78c078';
+ g.beginPath();g.arc(50,hh+14,72,0,7);g.arc(190,hh+30,92,0,7);g.fill();r('#58b858',0,hh-26,W,26);r('#3c9848',0,hh-26,W,2);
  const heart=(x,y)=>{r('#f85888',x-2,y-1,2,2);r('#f85888',x+1,y-1,2,2);r('#f85888',x-2,y,5,2);r('#f85888',x-1,y+2,3,1);r('#f85888',x,y+3,1,1)};
- const big=(spr,x)=>g.drawImage(spr,x,gy-54,48,56),sm=(spr,x)=>{r('rgba(0,0,0,.28)',x+4,gy+2,16,3);g.drawImage(spr,x,gy-26,24,28)};
- const lant=(x,sc,n)=>{const sh=shards;if(n!==undefined)shards=n;g.save();g.translate(x,gy);g.scale(sc,sc);ox=HX;oy=HY;drawHearth();ox=oy=0;g.restore();shards=sh};
+ const big=(spr,x)=>g.drawImage(spr,x,gy-54,48,56);
  const dog=(x,y,sc,sit,fx)=>{g.save();g.translate(x,y);g.scale(sc,sc);drawDog({x:0,y:0,fx:fx||-1,mv:false,st:sit?'sit':'follow',alert:0,say:null});g.restore()};
- const claw=(x,y)=>{for(let k=0;k<3;k++){r('#3c2a20',x+k*6,y-k,2,9);r('#6a4c38',x+k*6+2,y-k+1,1,7)}};
- const thorn=(x,y,k)=>{r('rgba(0,0,0,.3)',x+3*k,y-2*k,26*k,4*k);g.drawImage(BO.l,x,y-22*k,32*k,22*k)};
- if(art==='relight'){lant(120,2);if(t<.4)r('rgba(255,244,190,'+(1-t/.4).toFixed(2)+')',0,0,W,hh);for(let k=0;k<10;k++)r('#fff8a0',Math.round(120+Math.sin(k*2.1+t)*(24+k*5)),Math.round(gy-34-((t*22+k*13)%70)),1,1)}
- else if(art==='erin'){big(CH.ERIN,70);dog(158,gy,2,t>.8);if(t>1.1&&((t*2)|0)%2)heart(182,gy-34)}
- else if(art==='sprouts'){big(SP.pd,30);r('#8a5a3a',96,gy-6,136,10);r('#6e4428',96,gy-6,136,2);for(let k=0;k<6;k++){const a=t-.3-k*.28;if(a>0){g.save();g.translate(110+k*22,gy-2);g.scale(2,2);if(a<1.3)drawSprout({x:0,y:2,type:k%NT,age:a*28});else drawBud({x:0,y:0,type:k%NT,stage:1,z:Math.abs(Math.sin(t*5+k))*2,mv:true,fx:-1,st:'follow',a:k});g.restore()}}}
- else if(art==='types'){const tips=['BURN','SMASH','SWIM','RUN','GARDEN','BONUS'];for(let k=0;k<NT;k++){const x=22+k*39,a=t-k*.18;if(a>0){g.save();g.translate(x,gy-30);g.scale(3,3);drawBud({x:0,y:0,type:k,stage:2,z:Math.max(0,Math.sin(a*6))*Math.max(0,1-a)*4,mv:false,fx:1,st:'follow',a:k});g.restore();const n=TYPES[k].n;text(n,Math.round(x-tw(n,1)/2),gy-24,1,TYPES[k].l);text(tips[k],Math.round(x-tw(tips[k],1)/2),gy-13,1,'#ffffff')}}}
- else if(art==='home'){ox=32*16-24;oy=14*16+2-(gy-46);drawHouse();ox=oy=0;lant(196,1);r('rgba(0,0,0,.28)',112,gy+3,8,2);g.drawImage(SP.pd,110,gy-10);r('rgba(0,0,0,.28)',128,gy+3,8,2);g.drawImage(CH.ERIN,126,gy-10);dog(154,gy+3,1,true)}
- else if(art==='trail'){big(CH.MARCUS,26);g.fillStyle='#3888e0';g.save();g.translate(196,gy-4);g.scale(1,.3);g.beginPath();g.arc(0,0,40,0,7);g.fill();g.restore();r('#a8d8ff',180,gy-7,12,1);r('#a8d8ff',200,gy-2,8,1);for(let k=0;k<4;k++)if(t>.3+k*.3)claw(90+k*22,gy+2-(k%2)*7)}
+ if(art==='erin'){big(CH.ERIN,70);dog(158,gy,2,t>.8);if(t>1.1&&((t*2)|0)%2)heart(182,gy-34)}
  else if(art.slice(0,3)==='pj:'){const p=PJ.find(q=>q.id===art.slice(3)),cx=cam.x,cy=cam.y,vh=Math.ceil(H/Z);cam.x=Math.max(0,Math.min(MW*16-VW,p.foc[0]-VW/2));cam.y=Math.max(0,Math.min(MH*16-vh,p.foc[1]-(vh-50)/2));drawWorld();cam.x=cx;cam.y=cy;ox=oy=0;
   if(t<3)for(let k=0;k<16;k++)r(RAINBOW[k%6],Math.round((k*37+Math.sin(t*2+k)*10)%236),Math.round((t*50+k*23)%Math.max(30,hh-20)),2,2)}
  else if(art==='dap'){const d=Math.round(Math.max(0,.7-t)*50);big(SP.pd,50-d);g.save();g.translate(190+d,0);g.scale(-1,1);big(CH.MARCUS,0);g.restore();
   if(t>.7){const k=Math.min(1,(t-.7)*4);for(let i=0;i<10;i++){const a=i/10*6.283;r(i%2?'#f8e060':'#78c8f8',Math.round(120+Math.cos(a)*(8+k*22)),Math.round(gy-30+Math.sin(a)*(6+k*16)),2,2)}text('DAP!',100,Math.max(10,gy-96),4,'#f8e060')}}
- else if(cave){sm(SP.pr,22);dog(66,gy+3,1.5,art==='thorn2',1);const bob=art==='thorn2'?Math.round(Math.sin(t*4)):0;
-  g.fillStyle='rgba(248,224,96,'+(.28+.12*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(126,gy-6,art==='thorn'?13:20,0,7);g.fill();thorn(118,gy+4+bob,3.4);
-  if(art==='thorn'){text('z',196,gy-84-((t*5)|0)%6,2,'#b0c8f8');text('Z',208,gy-98-((t*5)|0)%6,3,'#b0c8f8')}
-  else{g.save();g.translate(110,gy+6);g.scale(2,2);shardArt(0,0);g.restore();if(((t*2)|0)%2){r('#a8d8ff',214,gy-66,2,4);r('#a8d8ff',213,gy-63,4,2)}}}
- else if(gold){thorn(2,gy-2,1.6);lant(120,2,4);sm(SP.pd,58);sm(CH.ERIN,82);sm(CH.MARCUS,146);sm(CH.RANGER,172);sm(CH.SCOUT,198);dog(120,gy+12,1.5,true);
-  for(let k=0;k<8;k++){g.save();g.translate(18+k*29,gy+20);g.scale(1.5,1.5);drawBud({x:0,y:0,type:k%NT,stage:2,z:Math.abs(Math.sin(t*5+k*1.3))*4,mv:true,fx:k<4?1:-1,st:'follow',a:k});g.restore()}
-  for(let k=0;k<12;k++)if(((t*2+k)|0)%3)r('#fff8a0',Math.round((k*47+20+Math.sin(t+k)*8)%236),Math.round(14+(k*31)%Math.max(30,hh-70)+Math.cos(t*1.3+k)*5),1,1)}
  r('#181020',4,H-72,232,68);r('#f8f0d8',5,H-71,230,66);if(e[2]){const w=tw(e[2])+10;r('#181020',8,H-82,w,15);r(WHO[e[2]]||'#c8c0d8',9,H-81,w-2,13);text(e[2],13,H-80,2,'#181020',null)}
  const ls=wrapPx(e[0],214),n=Math.floor(t*38);let c=0;ls.slice(0,4).forEach((l,k)=>{text(l.slice(0,Math.max(0,n-c)),12,H-66+k*15,2,'#281c30',null);c+=l.length+1});
  if(n>=e[0].length&&((time*3)|0)%2){r('#c02848',224,H-14,5,3);r('#c02848',225,H-11,3,1);r('#c02848',226,H-10,1,1)}
- rtext('START: SKIP',236,3,1,dark?'#8090c8':'#a87048',null);text((i+1)+' / '+scn.length,5,3,1,dark?'#8090c8':'#a87048',null);ox=sx;oy=sy;}
+ rtext('START: SKIP',236,3,1,'#a87048',null);text((i+1)+' / '+scn.length,5,3,1,'#a87048',null);ox=sx;oy=sy;}
 function draw(){if(state.slice(0,2)==='tv'){UIX=0;tvDraw();return}if(state==='photo'){UIX=0;c3PhotoDraw();return}g.save();g.translate(UX,0);UIX=UX;try{draw0()}finally{g.restore();UIX=0}}
 function draw0(){
  const OY=(H-160)/2;
- if(state==='cine'){g.save();g.beginPath();g.rect(0,0,W,H);g.clip();const u=UIX;UIX=0;try{drawCine()}finally{UIX=u;g.restore()}tvEdges();return}
+ if(state==='cine'){const wide=String(scn[cineI]&&scn[cineI][1]).slice(0,3)==='pj:'; /* a project's stage shows the real valley: drawn across the whole television, not the 240 middle with its edges stretched */
+  if(wide){drawCine();return}g.save();g.beginPath();g.rect(0,0,W,H);g.clip();const u=UIX;UIX=0;try{drawCine()}finally{UIX=u;g.restore()}tvEdges();return}
  if(state==='c3'){c3DrawScene();return}
  drawWorld();
  if(state==='play'||state==='talk'){drawHUD();npCard()}

@@ -1,5 +1,54 @@
 # Sprouts TV 2 changelog
 
+## Cleanup and optimization (Dec 4 2026)
+
+Will: "Keep developing the game, polish, remove old bad code, optimize."
+
+### What was looked for, and how
+
+- **Unused code**, two ways. A scan for names defined and never used, and a coverage run: one browser page played the
+  whole game from a new game to THE END with the button-only bot, then every menu, every scene, photo mode, player
+  two, Louie's morning, rain, raids, an expedition and the van at night, recording which functions ever ran.
+  **1,390 of 1,445 functions ran.** The 55 that did not were real features the tour did not reach (the valley
+  projects, trail-post travel, a controller or the phone's touch pad, full screen), plus the old 2D story backdrops.
+- **Speed**, by measuring. In normal play the game's own code takes under 1 ms a frame (about 3 ms at worst with
+  fifty sprouts at night); the 3D scenes about 5 to 6 ms; start-up about 0.1 s; memory about 4 MB. Those numbers are
+  from a computer with no graphics card, so a real one has more room. Nothing needed a rewrite to be fast.
+
+### Removed
+
+- The old 2D story backdrops (the relight, the cave, the party, the sprouts, the six kinds, home, the trail) and the
+  shard drawing only they used. The story has been told in 3D since Nov 17; only the valley projects still use 2D
+  scenes, and they keep their three backdrops.
+- Leftovers from the Pocket Lantern console: the Rootdeep capsule machine and its tickets, an unused text helper and
+  its comment, an unused music-state table, an empty music slot in both page shells and the build, an unused 3D helper,
+  an unused variable, and comments still talking about cartridges and the shelf.
+
+### Fixed
+
+- **A wild Dew beside the Waterworks sign was plucked every time A was pressed at the sign**, so the sign could not be
+  opened from that side. Now, standing still and facing a project's sign or a trail post, A uses the sign unless the
+  sprout is right in front of Will. Found by the new projects test.
+- **The valley projects' scenes now show the valley across the whole television.** They drew the middle 240 and
+  stretched the edge columns sideways, which smeared trees and water into stripes at both sides.
+- A save could throw if a person's ask number ran past the end (only reachable by hand-editing, but it now saves).
+- 3D scenes clear only the strips the picture does not cover.
+
+### Tested
+
+- **New: `tests/projects.js`**, the six valley projects built with button presses: every one of the 22 stages opens,
+  takes its crew and plays its scene; each finished project gives its hat and pays out the next morning; a finished
+  site takes ten more sprouts twice a day. Passed four runs in a row.
+- 497 checks pass: tv 34, tv2 65, pocket 16, scenes 48, music 20, projects 34, coast 188, valley 50, story 17,
+  saves 25. (tv's project-page check was rewritten for the full-width scenes.)
+- The bot from a new game to THE END on the cleaned-up build: day 9 to 10, all asks, nothing set aside, nothing thrown.
+  The stress test: nothing broke.
+
+### Not done
+
+- Still not played by a person on the television, or listened to.
+- The bot still does not build the projects on its own; the new test does that part.
+
 ## Polish pass: version 1.0 (Dec 1 2026)
 
 Will: "Can we run a polish pass on the whole game and get it ready to be done."
