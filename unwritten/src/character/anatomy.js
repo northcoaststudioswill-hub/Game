@@ -250,8 +250,10 @@ export function buildAnatomy(def) {
     let f = smoothstep(edge + 0.14, edge - 0.10, a);
     f *= smoothstep(-0.004, 0.022, v - jawV(a));                                                  // under the jaw line: open
     f *= 1 - 0.92 * gauss((v - 0.480) / 0.105) * gauss((a - 1.60) / 0.17);                     // around the ear
-    f *= 1 - 0.62 * gauss((v - 0.505) / 0.036) * gauss((a - 0.40) / 0.19);                     // shadowed eye sockets
-    f *= 1 - 0.45 * gauss((v - 0.300) / 0.060) * gauss((a - 0.70) / 0.20);                     // cheek hollows
+    f *= 1 - 0.58 * gauss((v - 0.505) / 0.052) * gauss((a - 0.38) / 0.25);                     // shadowed eye sockets
+    f *= 1 - 0.36 * gauss((v - 0.290) / 0.085) * gauss((a - 0.76) / 0.26);                     // cheek hollows
+    f *= 1 - 0.32 * gauss((v - 0.360) / 0.050) * gauss((a - 0.30) / 0.09);                     // groove beside the nose
+    f *= 1 - 0.34 * gauss((v - 0.630) / 0.070) * gauss((a - 1.08) / 0.20);                     // temples
     f *= 1 - 0.50 * gauss((v - 0.222) / 0.012) * gauss(a / 0.26);                              // mouth
     return f * (1 - hairMask(u, th));
   };

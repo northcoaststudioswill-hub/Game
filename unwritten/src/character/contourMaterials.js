@@ -277,6 +277,9 @@ const RIBBON_FRAG = /* glsl */`
       vec3 plate = mix(shade, ivory, 0.26 + 0.74 * wrap) * 1.08 + uSkyColor * 0.04;   // partly self-lit: never falls to grey
       plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, vRim) * 0.9);        // seen edge-on the body deepens to amber: its own outline
       plate *= 0.955 + 0.045 * vSide + 0.05 * tide * (bright - 0.6);
+      // where the plate field opens (sockets, hollows, the edges of muscles) the lamella sits in shadow:
+      // it keeps the face and body modelled once the gaps are too fine to see
+      plate = mix(plate * mix(0.80, 0.91, wrap), plate, smoothstep(0.30, 0.92, vSurf.x));
       plate += uColIvory * clamp(bright - 1.0, 0.0, 2.0) * 0.35;
       plate = mix(plate, mix(uColAmber * 0.85, uColGold, 0.35 * wrap), 0.62 * vFuse);    // the contour that remains at distance is drawn, like the gaps it stands for
       vec3 engraved = mix(uColDeep * 1.25, uColAmber * 0.80, 0.34 + 0.3 * vRim);   // a cut into the surface: dark, warm
@@ -414,13 +417,17 @@ const SHELL_FRAG = /* glsl */`
       vec3 shade = mix(uColShade, uColAmber * 0.62, vShell.y);
       vec3 plate = mix(shade, ivory, 0.26 + 0.74 * lit) * 1.08 + uSkyColor * 0.04;
       plate = mix(plate, uColAmber * 0.62, smoothstep(0.35, 1.0, 1.0 - ndv) * 0.9);
+      // the face keeps its modelling when its lamellae fuse: where the plate field opens (eye sockets,
+      // under the cheekbones, the mouth) the surface takes a warm shadow, so the face never flattens to a mask
+      float cav = face * (1.0 - smoothstep(0.30, 0.90, vShell.x));
+      plate = mix(plate, mix(uColAmber * 0.70, uColShade, 0.35), cav * 0.62);
       // ...and the grooves take the glow of the threads and pathways that run in them
       vec3 seam = mix(uColAmber * 0.80, uColGold * 0.92, 0.25 + 0.30 * pulse * gain) * (0.72 + 0.28 * lit);
       float glow = fuse * (1.0 - closed) * 0.62;
       col = mix(col, seam, glow);
       alpha = mix(alpha, 0.95, glow);
       col = mix(col, mix(plate * 0.80, uColAmber * 0.9, 0.25), pre * closed * (1.0 - fuse) * 0.70);
-      float cover = closed * 0.86 * fuse / (0.14 + 0.86 * fuse);   // keeps the lit fraction constant while the lamellae fade out
+      float cover = max(closed, face) * 0.86 * fuse / (0.14 + 0.86 * fuse);   // keeps the lit fraction constant while the lamellae fade out
       col = mix(col, plate, cover);
       alpha = mix(alpha, 0.97, cover);
       col += uColGold * pow(fres, 3.0) * 0.10 * gain;
