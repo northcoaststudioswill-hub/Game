@@ -121,44 +121,50 @@ const HOSTSAY={elder:'I REMEMBER THE FIRST CUP. IT WAS A BUCKET.',june:'NOBODY T
 let HUBN=null; /* the station you are standing at */
 function enterHub(){SCR='hub';scrT=0;closeAll();if(S.cup&&S.cup.live){S.cup=null;save();toast('YOU WALKED OUT OF THE CUP','#e84a5f')}ensureDaily();const me=myCh();
  startMatch({mode:'hub',tier:0,teams:[[{ch:me,attr:myAttr(),human:'local',stick:S.stick,celly:CELLYS.findIndex(c=>c.id===S.celly),name:S.name||me.n,juice:100}],[]],goalies:[null,null]});
- GM.phase='live';GM.ev.length=0;CALLS.length=0;BOOTHQ=null;music('menu');const y=GM.P[0];y.x=0;y.z=30;GM.puck.x=10;GM.puck.z=20;{const d=STN.find(s=>s.id===HUBD);if(d){y.x=d.x*.8;y.z=d.z*.62;y.yaw=Math.atan2(-y.x,-y.z);GM.cam.x=y.x;GM.cam.z=y.z;GM.cam.yaw=y.yaw;GM.cam.init=0}}
+ GM.phase='live';GM.ev.length=0;CALLS.length=0;BOOTHQ=null;music('menu');const y=GM.P[0];y.x=0;y.z=30;GM.puck.x=10;GM.puck.z=20;y.land=0;SHORE.ic=0;{const d=STN.find(s=>s.id===HUBD),e=BANKSPOT.find(s=>s.id===HUBD);if(d){y.x=d.x*.8;y.z=d.z*.62;y.yaw=Math.atan2(-y.x,-y.z);GM.cam.x=y.x;GM.cam.z=y.z;GM.cam.yaw=y.yaw;GM.cam.init=0}
+  else if(e){y.land=1;y.x=e.x;y.z=e.z-(e.crib?4:10);y.yaw=3.1416;SHORE.ic=e.crib?1:0;GM.cam.yaw=y.yaw;GM.cam.init=0}}
  const rk=rankOf(S.rep);if(rk>S.seenRank){S.seenRank=rk;save()}netWhere('hub')}
-function hubStep(dt){matchStep(dt);const y=GM.P[0];HUBN=null;let bd=19;for(const s of STN){const d=hyp(y.x-s.x,y.z-s.z);if(d<bd){bd=d;HUBN=s}}
- if(HUBN||MENUS.length)regRelease();else regNear(y);
+function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let bd=19;if(!y.land){for(const s of STN){const d=hyp(y.x-s.x,y.z-s.z);if(d<bd){bd=d;HUBN=s}}}else HUBN=spotNear(y);
+ SHORE.near=HUBN?null:shoreTalk(y);
+ if(HUBN||MENUS.length||y.land)regRelease();else regNear(y);
  if(!MENUS.length){if(HUBR&&IN.pr.a){regChallenge(HUBR.i)}else if(HUBN&&IN.pr.a){openStation(HUBN.id)}else if(IN.pr.start||IN.pr.back)hubMenu()}
  netHub(dt)}
-function openStation(id){sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
+function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}])})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
- drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz)},{noshadow:1});SKALE=1}
-function drawHub(){const y=GM.P[0];matchCam();frameBegin();drawRink({plain:false,refl:hubRefl,cuts:1});iceFx(y,1);SKALE=SKS;
+ if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
+function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);SKALE=SKS;
  for(const s of STN){const hc=CHX[s.host];mPush();mT(s.x,.3,s.z);mS(11,1,11);draw(MESH.ring,{c:hex(s.c),unlit:true});mPop();
   drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z-sgn(s.z)*0,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1});sprite(s.x,3,s.z,22,hex(s.c),s===HUBN?.5:.22,true)}
- for(const p of NET.hubPeers()){drawSkater({id:'np'+p.peer,ch:skCh(p.ch,'st0'),x:p.x,z:p.z,yaw:p.f,st:'skate',t:time});mPush();mT(p.x,.3,p.z);mS(6.4,1,6.4);draw(MESH.ring,{c:[.6,.6,1],unlit:true});mPop()}
+ for(const p of NET.hubPeers()){drawSkater({id:'np'+p.peer,ch:skCh(p.ch,'st0'),x:p.x,z:p.z,yaw:p.f,st:'skate',t:time,land:onIce(p.x,p.z)?0:1});mPush();mT(p.x,.3,p.z);mS(6.4,1,6.4);draw(MESH.ring,{c:[.6,.6,1],unlit:true});mPop()}
  draw(wm2().back);draw(wm2().front);drawRegulars(y);
  mPush();mT(y.x,.3,y.z);mS(7.6,1,7.6);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
- drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz)});drawPuck();SKALE=1;frameEnd()}
+ drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),land:y.land,em:y.em,seat:y.seat});drawPuck();SKALE=1;frameEnd()}
 function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,p.y,sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
  bar(37,29,93,3,nx?(S.rep-RANKS[rk][1])/(nx[1]-RANKS[rk][1]):1,'#7de3ff')}
-function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
+function drawHubHud(){hudTop();{const e=dayEv();text('TODAY: '+e.n,7,38,1,'#7de3ff')}const yy0=GM.P[0];if(!SHORE.inCrib)for(const s of STN)tag(s.n,s.x,25,s.z,s===HUBN?'#ffffff':s.c,s===HUBN?2:1);
+ for(const s of BANKSPOT){if(!!s.crib!==SHORE.inCrib||s.need&&!cribHas(s.need)||s.id==='mirror'&&s!==HUBN)continue;tag(s.n,s.x,s.crib?18:25,s.z+(s.crib?4:0),s===HUBN?'#ffffff':s.c,s===HUBN?2:1)}
+ if(!SHORE.inCrib){tag((S.name||myCh().n)+'\'S CRIB',-130,45,168,'#ffd94d',1);if(!yy0.land)for(const g of GATES)tag('GATE',g,12,RZ,'#a8c8ff',1)}if(HUBR){const q=lapsOf(HUBR.i);tag('1 ON 1',q.x,25,q.z,'#58d078',2)}
  for(const p of NET.hubPeers())tag(p.n,p.x,23,p.z,'#a8c8ff',1);
  if(!MENUS.length){if(!IN.touch&&!document.body.classList.contains('touch')){panel(VW-50,5,45,16,'#3a2a68','#ffd94d');ctext('MENU',8.5,1,'#fff',null,VW-27.5);hit(VW-56,0,56,26,hubMenu)}
-  if(HUBN){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(CHX[HUBN.host].n+': '+HOSTSAY[HUBN.host],x+8,yy+24,1,w-16,'#a8a0c0');
+  if(HUBN){const w=Math.min(VW-20,250),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)',HUBN.c);fitText(HUBN.n,x+8,yy+4,3,w-70,'#fff');fitText(spotSay(HUBN),x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-56,yy+4,50,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP':'A / K',yy+8,1,'#fff',null,x+w-31);hit(x,yy,w,38,()=>openStation(HUBN.id))}
   else if(HUBR){const R=HUBR.R,c=CHX[R.id],rc=regRec(R.id),w=Math.min(VW-20,270),x=(VW-w)/2,yy=VH-50;panel(x,yy,w,38,'rgba(29,21,48,.92)','#58d078');
    fitText(c.n+(rc[0]+rc[1]?'  '+rc[0]+'-'+rc[1]:''),x+8,yy+4,3,w-76,'#fff');fitText(c.n+': '+R.say,x+8,yy+24,1,w-16,'#a8a0c0');
    panel(x+w-64,yy+4,58,17,'#1e6a3a','#58d078');ctext(IN.touch?'TAP: GO':'A / K',yy+8,1,'#fff',null,x+w-35);hit(x,yy,w,38,()=>regChallenge(HUBR.i))}
-  else if(scrT<9)ctext('SKATE UP TO SOMEBODY. OR HIT MENU.',VH-22,1,'#e8e4f5')}}
+  else if(SHORE.near){const B=SHORE.near,c=CHX[B.id],w=Math.min(VW-20,270),x=(VW-w)/2,yy=VH-44;panel(x,yy,w,32,'rgba(29,21,48,.85)','#a8c8ff');fitText(c.n,x+8,yy+4,2,w-16,'#fff');fitText(B.say,x+8,yy+19,1,w-16,'#a8a0c0')}
+  else if(yy0.st==='emote')ctext('MOVE TO STOP',VH-22,1,'#e8e4f5');
+  else if(scrT<9)ctext(yy0.land?'WALK UP TO SOMEBODY. THE GATES TAKE YOU BACK ON THE ICE.':'SKATE UP TO SOMEBODY. OR HIT MENU. THE GATES LEAD OFF THE ICE.',VH-22,1,'#e8e4f5')}}
 
 /* ---------------- setting up a game ---------------- */
 const BETS=[0,50,100,250,500];
 function pool(side,not){return ROSTER().filter(c=>c.side===side&&!not.includes(c.id)&&c.id!=='thorn'&&c.id!=='merv')}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function tAttr(c,add){const a=chAttr(c);for(const k of ATTR)a[k]=clamp(Math.round(a[k]+add),30,99);return a}
-function mySpec(o){const me=myCh(),a=myAttr();let juice=0;if(o&&o.boost>=0){const b=BOOSTS[o.boost];if(b.k==='juice')juice=b.v;else a[b.k]=clamp(a[b.k]+b.v,30,99)}
+function mySpec(o){const me=myCh(),a=myAttr();let juice=0;if(o&&o.boost>=0){const b=BOOSTS[o.boost];if(b.k==='juice')juice=b.v;else a[b.k]=clamp(a[b.k]+b.v,30,99)}if(cribHas('cr_kettle'))juice=Math.max(juice,25);
  return{ch:me,attr:a,human:'local',stick:S.stick,celly:Math.max(0,CELLYS.findIndex(c=>c.id===S.celly)),name:S.name||me.n,juice}}
 const aiStick=c=>STICKS[1+hashS(c.id)%5].id;
 const goalieFor=(side,not)=>side==='PL'?(not.includes('thorn')?'elder':'thorn'):(not.includes('merv')?'pappy':'merv');
@@ -274,6 +280,7 @@ function matchDone(){const G=GM,y=G.P[G.you];if(!y){enterHub();return}const st=y
   if(cfg.bet){if(win){const w=Math.round(cfg.bet*BETX[cfg.bet]);hc+=w;life('betsWon');L.push(['BRICK PAYS UP x'+BETX[cfg.bet],'+'+w,'#58d078'])}else L.push(['BRICK KEEPS IT','-'+cfg.bet,'#e84a5f'])}
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
   hc+=gradeLine(G,y,win,L);if(!G.net)hc+=homieUp(cfg,win,L);smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);lifeMax('bestG',st.g);if(G.net)life('online')}
+ if(!G.dr&&!G.so&&!G.net){if(cribHas('cr_flag')&&hc>0){const w=Math.round(hc*.1);hc+=w;L.push(['THE FLAG ON YOUR ROOF','+'+w,'#58d078'])}if(cribHas('cr_records')&&rep>0){const w=Math.round(rep*.1);rep+=w;L.push(['THE RECORD PLAYER','+'+w+' RESPECT','#7de3ff'])}}
  S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push(['TROPHY: '+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}

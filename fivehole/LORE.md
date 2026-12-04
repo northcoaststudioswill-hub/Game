@@ -97,6 +97,47 @@ their line shows up. *"SKATE UP TO SOMEBODY. OR HIT MENU."*
 | THE CUP | THE ELDER | "I REMEMBER THE FIRST CUP. IT WAS A BUCKET." | The North Coast Cup |
 | PRO SHOP | VERN | "TWO STARS. CASH ONLY." | Sticks and cellys |
 
+### The Shore (v0.19)
+The near bank of the Pond, behind the boards. Two gates in the near boards lead off the ice: guards on, stick on
+your shoulder, and you walk. Footprints stay in the snow.
+
+| Who / what | Where | What they say / what it is |
+|---|---|---|
+| YOUR CRIB | The log cabin on the left, string lights if you bought them | *"HOME. WHAT YOU HAVE, AND WHAT IT DOES."* Walk in, the roof comes off. |
+| THE CLOSET | In the crib, back left | *"GLOVES, GUARDS, SCARVES. YOUR NUMBER."* |
+| THE COUCH | In the crib, facing the tube | *"THE HIGHLIGHTS ARE ON. THEY ARE ALWAYS ON."* +15 Respect, once a day |
+| CORNER STORE | EDRIC SORREL, clerk | "I AM THE CLERK. I HAVE ALWAYS BEEN THE CLERK." / "I OPENED EARLY. YOU CAN TELL BECAUSE I AM HERE." |
+| THE BENCH | HANK, by the fire barrel | "THE BOULDERS ARE MOVING. NOBODY LISTENS." One story a day, +15 Respect for sitting through it |
+| The van | GARY | "I DRIVE THE VAN. TODAY THE VAN IS PARKED. SO." |
+| The snowman | RUBY | "HIS NAME IS ALSO RUBY." |
+| The path | TRISH, with a shovel | "UP SINCE FOUR. THE PATH WAS NOT GOING TO SHOVEL ITSELF." |
+| The boardside bench | DESMOND, lacing up | "QUICK QUESTION. WHICH ONE IS THE LEFT SKATE." |
+| The boardside bench | NEXX, filming | "STAY THERE. NO, THERE. OK, NOW DO SOMETHING." |
+
+**Hank's stories (one a day):**
+- "BEFORE THE POND WAS THE POND, IT WAS A PUDDLE WITH AMBITION."
+- "PAPPY SAYS THREE TENTS. IT WAS TWO TENTS AND A TARP."
+- "THE ELDER SAW THE FIRST CUP. IT WAS A BUCKET. HE STILL HAS THE BUCKET."
+- "MERV ONCE STOOD IN NET FOR A WHOLE WINTER. NOBODY SCORED. NOBODY ASKED HIM TO MOVE."
+- "VERN FLOODED THE LOT ON PURPOSE. I WAS THERE. IT WAS NOT ON PURPOSE."
+- "THE BOULDERS ON LANTERN HILL MOVE AN INCH A YEAR. TOWARD THE POND. I HAVE MEASURED."
+- "GARY HAS NEVER ONCE TURNED THE VAN OFF. NOBODY KNOWS WHAT HAPPENS IF HE DOES."
+- "A GOOD STOP SPRAYS SNOW. A GREAT STOP SPRAYS IT ON SOMEBODY."
+- "KEEP YOUR STICK ON THE ICE. NOT FOR HOCKEY. JUST AS A GENERAL RULE."
+
+**The crib (from the corner store):** the rug (120), stick rack (150), string lights (200), trophy shelf (250),
+tape bench (300, +2 hands), the kettle (350, a quarter of a SUPER to start), the flag (400, +10% HC), skate
+sharpener (450, +2 speed), couch and the tube (500), weight bench (600, +2 checking, mostly a coat rack), record
+player (650, +10% Respect), neon sign (800), a pup (1000; a little Shiba).
+
+**The closet:**
+- Gloves: your colour, black, red, royal, gold.
+- Guards: red, mint, sunny, night.
+- Scarves: Gran's red scarf, the Lantern scarf, the Bay scarf, the candy stripe.
+
+**The gear (v0.19):** everybody on the ice wears skates with a steel blade, hockey gloves, and a number on their back.
+Out in the cold, you can see their breath.
+
 ### The rinks (they open with rank)
 
 | Rink | Opens at | AI | Pay | Line |

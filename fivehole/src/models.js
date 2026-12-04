@@ -419,14 +419,41 @@ function fPose(f,S){const P={};for(const k of PK)P[k]=0;const t=S.t,sd=S.seed,br
  return P}
 /* a limb aimed from A to C: the mesh hangs down -Y for len units; it is stretched to fit and turned so its front faces the pole */
 const _mroot=m4(),_minv=m4(),_mq=m4();
-function limbSeg(A,C,len,mesh,dr,pole){const d=v3.sub(C,A),L=v3.len(d)||1e-4,Yn=v3.mul(d,-1/L);let X=v3.cross(Yn,pole);if(v3.len(X)<1e-3)X=v3.cross(Yn,[0,0,1]);X=v3.norm(X);const Z=v3.cross(X,Yn);
- mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);mPop()}
+function limbSeg(A,C,len,mesh,dr,pole,ex){const d=v3.sub(C,A),L=v3.len(d)||1e-4,Yn=v3.mul(d,-1/L);let X=v3.cross(Yn,pole);if(v3.len(X)<1e-3)X=v3.cross(Yn,[0,0,1]);X=v3.norm(X);const Z=v3.cross(X,Yn);
+ mPush();mFrame(A,X,v3.mul(Yn,L/len),Z);draw(mesh,dr);if(ex)ex();mPop()}
 /* two-bone arm IK with a clavicle: the shoulder slides up to 1.5 toward a hand it can't reach, and the arm stretches up to 25% before it gives up */
 function armIK(s,w,T,a,b){const S0=[s*5.6*w,4.2,0];let d=v3.sub(T,S0),L=v3.len(d);const R=a+b;
  const sl=clamp((L-R*.82)*.6,0,1.5),S=v3.add(S0,v3.mul(v3.norm([d[0],d[1]*.5,d[2]]),sl));d=v3.sub(T,S);L=v3.len(d)||1e-4;
  const k=clamp(L/(R*.97),1,1.25),reach=L<=R*.97*1.25;if(!reach){T=v3.add(S,v3.mul(d,R*.97*1.25/L));L=R*.97*1.25}a*=k;b*=k;
  const u=v3.mul(v3.sub(T,S),1/L),ca=clamp((a*a+L*L-b*b)/(2*a*L),-1,1),sa=Math.sqrt(1-ca*ca),pole=[s*.9,-.55,-.7];
  const v=v3.norm(v3.sub(pole,v3.mul(u,v3.dot(pole,u))));return{S,E:v3.add(S,v3.add(v3.mul(u,a*ca),v3.mul(v,a*sa))),T,reach,pole}}
+/* ---- the kit (v0.19): what a skater actually wears on the ice. Skates (boot, holder, a steel blade that catches the
+   light), rubber guards over the blades when you walk off the ice, real hockey gloves, and a number on the back.
+   Drawn over each character's own clothes, so everybody still looks like themselves. ---- */
+const KIT={};
+function kitOf(ch){const mine=typeof S!=='undefined'&&ch.id===(S.ch==='custom'?'me':S.ch)&&typeof dripOn==='function',dg=mine?dripOn('glove'):null,ds=mine?dripOn('scarf'):null,du=mine?dripOn('guard'):null,
+  key=ch.id+(mine?'|'+(S.num||0)+'|'+(dg&&dg.id)+'|'+(ds&&ds.id)+'|'+(du&&du.id):'');let K=KIT[key];if(K)return K;
+ const L=ch.look||{},col=ch.col||'#888888',gcol=dg&&dg.c||col,bk=L.k||'h',b0=new MB();
+ b0.box(0,-2.45,.45,3.7,2,4.8,'#1c1a24','#34303e');b0.box(0,-3.05,2.75,3.3,.95,.7,'#2a2632','#48445a');b0.box(0,-1.35,-1.95,2.7,1.9,.6,col,shade(col,1.25));
+ b0.box(0,-1.45,.6,3.85,.45,3.2,shade(col,.8),col);b0.box(0,-3.72,.45,1.15,.8,4.7,'#e8ecf4','#ffffff');b0.box(0,-3.6,2.5,1.5,1,.7,'#e8ecf4');b0.box(0,-3.6,-1.6,1.5,1,.7,'#e8ecf4');
+ const b1=new MB();b1.box(0,-3,.2,2.7,2.6,3.1,gcol,shade(gcol,1.25));b1.box(0,-1.75,.1,3.05,1.05,3.3,shade(gcol,.7),gcol);b1.box(0,-3.2,1.8,2.4,1.6,.4,shade(gcol,.85));
+ for(const y of[-2.4,-3,-3.6])b1.box(0,y,2,2.5,.18,.2,shade(gcol,.6));
+ K={skate:b0.done(),glove:b1.done(),num:null,n:0,dig:null,gc:hex(du&&du.c||['#e84a5f','#2a2440','#58d8b0','#ffd94d'][hashS(ch.id)%4]),scarf:null};
+ /* the number: their own, or the one you picked in the closet */
+ const hum=bk==='h'&&!L.dress&&!(L.acc||[]).includes('cape');if(hum){K.n=mine&&S.num?S.num:1+hashS(ch.id)%98;
+  if(ds&&ds.c){const w=L.w||1,b2=new MB(),c2=ds.c2||shade(ds.c,1.3);b2.box(0,5.2,0,7.2*w,1.5,6,ds.c,c2);b2.box(1.9*w,3.1,2.9,1.7,3.8,.55,ds.c,c2);b2.box(1.9*w,1.1,2.9,1.8,.6,.6,c2);b2.box(-1.2*w,4.2,-3,1.6,3,.5,ds.c,c2);K.scarf=b2.done()}K.w=L.w||1;
+  const lum=c=>{const h=hex(c);return h[0]*.3+h[1]*.59+h[2]*.11},dk=lum(L.top||'#888888')>.62,nc=dk?'#1c1a24':'#ffffff',sh=dk?'#ffffff':shade(L.top||col,.45);K.dig=numMesh(String(K.n),nc,sh)}
+ KIT[key]=K;return K}
+/* blocky stencil digits, seven segments each, for the back of a sweater */
+const SEG7=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function numMesh(str,c,sh){const b=new MB(),W=1.5,H=2.8,T=.42,gap=.45,n=str.length,tot=n*W+(n-1)*gap;
+ for(let i=0;i<n;i++){const x0=-tot/2+i*(W+gap)+W/2,sg=SEG7[+str[i]]||'',P={a:[0,H/2,W,T],g:[0,0,W,T],d:[0,-H/2,W,T],f:[-W/2,H/4,T,H/2],b:[W/2,H/4,T,H/2],e:[-W/2,-H/4,T,H/2],c:[W/2,-H/4,T,H/2]};
+  for(const k of sg){const q=P[k];b.box(x0+q[0],q[1],0,q[2]+.3,q[3]+.3,.12,sh);b.box(x0+q[0],q[1],.1,q[2],q[3],.12,c)}}return b.done()}
+let KITBL=null,KITGD=null;
+function kitSkate(f,dr){const K=kitOf(f.ch);draw(K.skate,dr);
+ if(!KITBL){let b=new MB();b.box(0,-4.36,.45,.34,.52,5.5,'#9aa6b8','#ffffff');b.box(0,-4.36,3.1,.34,.35,.6,'#9aa6b8');KITBL=b.done();b=new MB();b.box(0,-4.25,.45,.8,1,5.9,'#ffffff','#ffffff');KITGD=b.done()}
+ if(f.kit===2)draw(KITGD,dr||{c:K.gc});else draw(KITBL,dr||{spec:1.4,shin:120,rim:.3})}
+function kitGlove(f,dr){draw(kitOf(f.ch).glove,dr)}
 /* goalie gear, hung on the bones: leg pads on the shins, thigh guards, the catching glove and the blocker */
 const GKW=[.97,.97,1];
 function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};mPush();
@@ -438,18 +465,18 @@ function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};
 function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,-.5,.6),sy=1+sq,sx=1/Math.sqrt(sy),w=M.w||1;
  const rl=THIGH*Math.cos(c.lhx)+SHIN*Math.cos(c.lhx-c.lk),rr=THIGH*Math.cos(c.rhx)+SHIN*Math.cos(c.rhx-c.rk);
  const flat=Math.abs(c.rp)>.75?0:1,gy=(Math.max(rl,rr)-(THIGH+SHIN))*flat;
- mT(0,c.ry+gy,0);mRY(c.tw+(f._spin||0));
+ mT(0,c.ry+gy+(f.kit?1.2:0),0);mRY(c.tw+(f._spin||0));
  if(f._flip){mT(0,9,0);mRX(f._flip);mT(0,-9,0)}
  mRX(c.rp);mRZ(c.rr);mS(sx,sy,sx);
  mT(0,HIP,0);mRY(c.pt);draw(M.pelvis,dr);
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk;
-  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);
+  mPush();mT(s*2.1*w,0,0);mRZ(s*hz2);mRX(-hx2);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mT(0,-THIGH,0);mRX(Math.max(0,kn));draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);if(f.kit)kitSkate(f,dr);mPop()}
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitOf(f.ch);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.scarf)draw(K.scarf,dr)}
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);
-  if(tg){const r=armIK(s,w,xf4(_mq,tg),3,2.9);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole);continue}f.ik.free[1]=1}
+  if(tg){const r=armIK(s,w,xf4(_mq,tg),3,2.9);if(r.reach||L){limbSeg(r.S,r.E,3,M.uarm,dr,r.pole);limbSeg(r.E,r.T,2.9,M.farm,dr,r.pole,f.kit&&!f.goalie?()=>kitGlove(f,dr):null);continue}f.ik.free[1]=1}
   if(f.ik&&!L&&!f.ik.B)f.ik.free[1]=1;const ax=L?c.lsx:c.rsx,ay=L?c.lsy:c.rsy,az=L?c.lsz:c.rsz,el=L?c.le:c.re;
-  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);if(f.goalie)gkGear(L?'glove':'blk',f,dr);
+  mPush();mT(s*5.6*w,4.2,0);mRZ(s*az);mRY(ay);mRX(-ax);draw(M.uarm,dr);mT(0,-3,0);mRX(-Math.max(0,el));draw(M.farm,dr);if(f.goalie)gkGear(L?'glove':'blk',f,dr);else if(f.kit)kitGlove(f,dr);
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}

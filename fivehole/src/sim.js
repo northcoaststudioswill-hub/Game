@@ -56,6 +56,7 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   p.stam=clamp(p.stam+(turbo?-19*(1-.08*bl(p,'motor')):9+p.attr.sta*.07)*dt,0,100);
   let mv=maxSpd(p)*(turbo?1.3:1)*(p.st==='wind'?.6:1)*(p.lax>0||p.reach?.86:1)*(p.st==='toe'?.8:1);
   if(p.st==='check'){const f=fwd(p);p.vx=f[0]*mv*1.55;p.vz=f[1]*mv*1.55;if(p.t>.28){p.st='skate';p.t=0}}
+  else if(p.land)walkPhys(p,I,turbo,dt);
   else{skatePhys(p,I,mv,dt);if(turbo&&Math.random()<dt*7)fxs2('skate')}
   if((p.st==='follow'&&p.t>.3)||(p.st==='pass'&&p.t>.22)||(p.st==='poke'&&p.t>.26)||(p.st==='deke'&&p.t>.34)||(mvIs(p)&&p.t>MV[p.st].dur)||(p.st==='laxup'&&p.t>.3)||(p.st==='draw'&&p.t>.32)){p.st='skate';p.t=0}
   /* facing: where you are going, or the net while you load one up */
@@ -65,7 +66,7 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   else if(hyp(I.mx,I.mz)>.3)want=Math.atan2(I.mx,I.mz);
   p.yaw+=clamp(wrapA(want-p.yaw),-9*dt,9*dt);
   /* the buttons */
-  if(GM.phase==='live'&&p.st!=='check'){
+  if(GM.phase==='live'&&p.st!=='check'&&!p.land&&p.st!=='emote'){
    if(has){
     if(I.sup&&p.juice>=100){superShot(p)}
     else if(I.wrist&&p.st!=='follow'&&p.st!=='wind'){p.aimZ=aimZ(p);shoot(p,.4)}
@@ -83,7 +84,7 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
   if(p.st==='poke'&&!p.pk&&p.t>.07){p.pk=true;doPoke(p)}
   if(p.st==='check'&&!p.hitDone)doCheck(p)}
  p.x+=p.vx*dt;p.z+=p.vz*dt;if(has)p.hadT=GM.t;
- const n=rinkClamp(p,5);if(n){const d=p.vx*n[0]+p.vz*n[1];if(d<0){p.vx-=d*n[0]*1.2;p.vz-=d*n[1]*1.2;if((p.st==='down'||p.st==='stag')&&d<-38&&GM.t-(p.bdT||-9)>.6)boardsHit(p,-d);else if(d<-60)fxs2('board')}}
+ const n=GM.cfg.mode==='hub'&&p.human?hubClamp(p):rinkClamp(p,5);if(n){const d=p.vx*n[0]+p.vz*n[1];if(d<0){p.vx-=d*n[0]*1.2;p.vz-=d*n[1]*1.2;if((p.st==='down'||p.st==='stag')&&d<-38&&GM.t-(p.bdT||-9)>.6)boardsHit(p,-d);else if(d<-60)fxs2('board')}}
  /* nobody skates through a net */
  for(const s of[-1,1]){const gx=s*(GX+GD/2);if(Math.abs(p.x-gx)<GD/2+4&&Math.abs(p.z)<GW+4){const dx=p.x-gx,dz=p.z;if(Math.abs(dx)/(GD/2+4)>Math.abs(dz)/(GW+4)){p.x=gx+sgn(dx)*(GD/2+4);p.vx*=-.2}else{p.z=sgn(dz)*(GW+4);p.vz*=-.2}}}}
 /* skating on edges. You push along your blades and they grip sideways, so the velocity turns, it doesn't slide over;
@@ -350,7 +351,7 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
  if(hub&&me){
   /* the pond: a lazy chase camera. Skate across it and it swings round behind you; skate at it and it backs away. */
   if(C.yaw===undefined)C.yaw=me.yaw||0;const f=[Math.sin(C.yaw),Math.cos(C.yaw)],lat=-me.vx*f[1]+me.vz*f[0];C.yaw-=clamp(lat/60,-1,1)*1.1*dt;
-  const back=BK*.9,up=UP*.9;C.x=me.x;C.z=me.z;
+  const ic=SHORE.ic,back=BK*.9*(1-.4*ic),up=UP*.9*(1+.08*ic);C.x=me.x;C.z=me.z;
   ex=me.x-f[0]*back;ez=me.z-f[1]*back;ey=up;lx=me.x+f[0]*AH;lz=me.z+f[1]*AH;ly=LY}
  else{
   let fs,fz,rear;

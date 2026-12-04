@@ -8,6 +8,70 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.19.0 — the Shore: walk off the ice, your crib, and skaters in real gear
+
+**Skaters wear hockey gear now.**
+- Real skates: a boot, a white holder and a steel blade that catches the light. Everybody stands on their blades.
+- Hockey gloves on both hands.
+- A number on the back of the sweater (stencil digits, outlined so they read on any colour).
+- Breath in the cold: a puff every couple of seconds on the Pond and the lot, quicker when you're working.
+- Everybody still looks like themselves: the gear goes over each character's own clothes.
+
+**Two gates in the near boards.**
+- Skate through one and you step off the ice onto the bank. Guards go on your blades, the stick goes up on your
+  shoulder, and you walk: no edges and no glide.
+- Turbo is a jog. Footprints stay in the snow behind you.
+- Walk back through a gate and you're skating again. The puck stays on the ice.
+
+**The Shore, the bank behind the near boards:**
+- **Your crib.** A log cabin with lit windows and a smoking chimney.
+  - Walk in through the door: the roof comes off and the near wall goes, so the camera can see you inside.
+  - It starts with a wood stove, a bunk and a closet. The rest you buy.
+- **The corner store.** Edric Sorrel, clerk, sells 13 things for the crib and 11 for the closet.
+- **The bench.** Hank, a fire barrel, and one story a day. Sit with him once a day for +15 Respect.
+- Gary leans on his van. Ruby builds a snowman. Trish shovels the path. Desmond laces up on the boardside bench
+  (one question: which one is the left skate). Nexx films all of it.
+- Walk up to any of them and they say their piece.
+
+**The crib's things, and what they do:**
+
+| Thing | What it does |
+|---|---|
+| The rug | Nothing. It ties the room together. |
+| Stick rack | Every stick you own, on the wall. |
+| String lights | Bulbs along the eaves. You can see them from centre ice. |
+| Trophy shelf | A cup for every trophy you've won. |
+| Tape bench | +2 hands |
+| Skate sharpener | +2 speed |
+| Weight bench | +2 checking |
+| The kettle | Every game starts with a quarter of a SUPER. |
+| The flag | Games pay +10% HC. |
+| Record player | Games pay +10% Respect. |
+| Couch and the tube | Sit down once a day for +15 Respect. |
+| Neon sign | FIVE HOLE in pink over the TV. |
+| A pup | Follows you round the bank, and waits at the gate while you skate. |
+
+**The closet.** Glove colour, blade-guard colour, a scarf, and your number on your back (1 to 99).
+
+**Emotes.** Wave, stick tap, shrug, flex, sit, dance, and a snow angel (on the snow only).
+- From the hub menu, or keys 1 to 7.
+- Moving stops one.
+
+**Hub menu:**
+- GO HOME puts you straight inside your crib.
+- EMOTES opens the emote list.
+
+**Rig-checked, not yet felt on a phone:**
+- Walking on and off at both gates.
+- The walls, the store, the van and everything in the crib you can't walk through.
+- Every crib perk on the stat sheet and in the payout.
+- Closet changes showing on the model.
+- Emotes.
+- The full regression suite.
+
+Not tested: a real iPhone, how the walking feels, or the frame rate with the Shore's extra characters on screen.
+Shore characters behind the camera are skipped to save frame time.
+
 ## v0.18.0 — real skating: momentum, hockey stops, cut-up ice, and a puck that lives on the blade
 
 **Skating has weight now.**

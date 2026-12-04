@@ -72,7 +72,7 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
 function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0);a[k]=clamp(a[k],30,99)}return a}
+ for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -226,6 +226,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     else ov(P,1-ss(1.35,1.55,T),{rsx:2.9,re:.4,lsx:2.4,le:.8,cy:-.6,rp:-.25,ry:1.6*Math.sin(clamp((T-1.1)/.3,0,1)*3.14),lk:.2,rk:.2,hx:-.4})}
    break}
   case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);break}
+ if(st==='emote')emotePose(P,f,T,t);else if(st==='bank')bankPose(P,f,Sx);else if(f.land&&(st==='skate'||st==='stand'))walkPose(P,f,Sx);
  /* eyes on the puck */
  if(f.look!==undefined&&LOOKS[st])P.hy=lerp(P.hy,clamp(wrapA(f.look-(Sx.yaw||0)),-1.2,1.2)*.85,f.has?0:1);
  return P}
@@ -236,7 +237,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    follow-through sweeps it through the puck and up across the body (snap low, wrist rolled, slap high),
    a poke is a one-handed lunge, a check brings it up across the chest. The bottom hand lets go when the
    blade is out of reach, and when you're flying without the puck. */
-const NOSTK={down:1,celeb:1,sad:1,box:1,stand:1,fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1,fblk:1,fgrab:1,fthr:1,fsp:1,fsup:1};
+const NOSTK={emote:1,bank:1,down:1,celeb:1,sad:1,box:1,stand:1,fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1,fblk:1,fgrab:1,fthr:1,fsp:1,fsup:1};
 const SH_END={SLAP:[-1.6,8.6,9.6],'ONE-TIMER':[-1.4,7.4,10],WRIST:[-2.4,5.6,9.6],SNAP:[-.6,2.6,9.8],MICHIGAN:[-1,6,9]};
 function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),home=[CL,0,6.8];let B,t=[.22,0,1],one=false,snap=false;
  const P=f.has&&f.px!==undefined?(()=>{const dx=f.px-f.x,dz=f.pz-f.z;return[c*dx-s*dz,f.py||0,s*dx+c*dz]})():null;
@@ -250,12 +251,14 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
   case'stag':{const w=Math.sin(T*22);B=[CL+2.6,3.2+1.6*w,5.2];t=[.5,.6,1];one=true;break}
   case'laxup':case'laxhold':B=P||[2,6,6];t=[-.15,1,.25];snap=true;break;
   default:if(P){B=P;snap=true;if(st==='toe')t=[-1,0,.3];else if(st==='btl')t=[-.6,0,.8];else if(P[0]<-.4)t=[-.25,0,1]}
+   else if(f.land){B=[2.6,15,-7];t=[.2,.35,-1];one=true}
    else{one=Sx.sp>38&&st==='skate';B=one?[CL+.4,.7,8.6]:[CL+.8,0,7.2];
     /* a pass on the way: the blade goes out to meet it. A faceoff: the blade on the dot */
     if((f.rcv||f.fo)&&st==='skate'&&f.qx!==undefined){const dx=f.qx-f.x,dz=f.qz-f.z,lx=c*dx-s*dz,lz=s*dx+c*dz;one=false;
      B=f.fo?[clamp(lx,-1.5,6),0,clamp(lz,5,10.5)]:[clamp(lx*.5+CL*.5,-3.5,9),0,clamp(lz*.4+4,6,11)];if(f.rcv)t=v3.norm([-.15,0,1])}}}
  return{B,t:v3.norm(t),one,snap}}
 function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
+ if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
  /* turn rate and braking, for crossovers and hockey stops */
  if(dt>0){const py=Sx.yaw===undefined?f.yaw:Sx.yaw,yr=wrapA(f.yaw-py)/dt;Sx.yr=lerp(Sx.yr||0,Math.abs(yr)>20?0:yr,clamp(dt*8,0,1));
@@ -282,7 +285,15 @@ function drawSkater(f,o){o=o||{};const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,
  drawRig(M,Sx,f,dr);mPop();
  /* the carrier's stick shows through anyone standing in front of it, faintly */
  if(stk&&f.has&&!RN.mir&&!dr){XRAY={c:[1,1,1],a:.32,unlit:true,behind:1};mPush();mT(f.x,f.y||0,f.z);mRY(Sx.yaw);mFrame(stk.K,v3.mul(stk.X,stk.ks),v3.mul(stk.Y,stk.ks),v3.mul(stk.Z,stk.ks));draw(wm);mPop();XRAY=null}
- if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);return Sx}
+ if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);
+ if(!o.nobreath)breath(Sx,f,sc,dt);return Sx}
+/* breath in the cold: a puff every couple of seconds, quicker when they're working */
+function breath(Sx,f,sc,dt){if(VEN!==VENUE.pond&&VEN!==VENUE.lot)return;const P=Sx.pf||(Sx.pf=[]);
+ if(dt>0){Sx.bT=(Sx.bT===undefined?Math.random()*2:Sx.bT)-dt;if(Sx.bT<=0){Sx.bT=(Sx.sp>40||f.st!=='skate'&&f.st!=='stand'?1.1:2.3)+Math.random()*.8;
+   const c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),hy=(f.st==='stand'?17.2:15.4)*sc;for(let i=0;i<3;i++)P.push({x:f.x+s*3*sc,y:hy,z:f.z+c*3*sc,vx:s*(7+i*3)+(f.vx||0)*.6,vz:c*(7+i*3)+(f.vz||0)*.6,t:-i*.06})}
+  for(const q of P){q.t+=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=3*dt;q.vx*=1-dt*2.5;q.vz*=1-dt*2.5}
+  while(P.length&&P[0].t>1.1)P.shift()}
+ for(const q of P)if(q.t>0){const k=q.t/1.1;sprite(q.x,q.y,q.z,(1.4+k*3.6)*sc,[.85,.9,1],.2*(1-k)*Math.min(1,q.t*12))}}
 
 /* ---------------- the sheet ---------------- */
 const RK={};let VEN=null;const FOZ=Math.round(RZ*.53); /* the faceoff circles sit at the same share of the width as before */
@@ -325,9 +336,9 @@ function buildRink(){let b;const P=rinkPath(7),n=P.length;
 const VENUE={
  pond:{fog:['#0e1630',420,1100],light:[[.58,.62,.42],[.62,.68,.9],[.4,.42,.58]],ice:[.86,.93,1.04],
   build(b){b.cyl(0,-2,0,620,620,2,18,'#c9d8ee','#e8f0fb');
-   for(let i=0;i<26;i++){const a=i/26*TAU+.3,r=230+((i*37)%70),x=Math.cos(a)*r*1.25,z=Math.sin(a)*r*.9,h=34+((i*53)%30);if(Math.abs(z)<RZ+26&&Math.abs(x)<RX+26)continue;
+   for(let i=0;i<26;i++){const a=i/26*TAU+.3,r=230+((i*37)%70),x=Math.cos(a)*r*1.25,z=Math.sin(a)*r*.9,h=34+((i*53)%30);if(Math.abs(z)<RZ+26&&Math.abs(x)<RX+26||z>RZ+10&&Math.abs(x)<250)continue;
     b.cyl(x,0,z,3,3,10,5,'#4a3020');b.cyl(x,8,z,15,0,h*.6,6,'#1e5a40','#3a8a60');b.cyl(x,8+h*.35,z,11,0,h*.5,6,'#28704e','#e8f0fb')}
-   for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*(RX+26),z=Math.sin(a)*(RZ+24);b.sph(x,0,z,22,7,16,7,4,'#b8c8e0','#f4f8ff')}
+   for(let i=0;i<16;i++){if(i>=3&&i<=5)continue;const a=i/16*TAU,x=Math.cos(a)*(RX+26),z=Math.sin(a)*(RZ+24);b.sph(x,0,z,22,7,16,7,4,'#b8c8e0','#f4f8ff')}
    b.sph(-40,-6,-250,150,54,70,10,5,'#9fb4d4','#e8f0fb');b.cyl(-40,44,-250,2.4,2,34,6,'#3a2a20');b.box(-40,84,-250,14,14,14,'#ffd94d','#fff3b0');b.cyl(-40,91,-250,11,0,8,4,'#3a2a20');
    b.box(210,9,-150,46,18,22,'#e88020','#f8c060');b.box(194,14,-150,12,7,23,'#bfe6ff');b.box(210,3,-150,48,6,23,'#3a3a48')},
   glow:[[-40,84,-250,70,[1,.85,.4]],[-40,84,-250,26,[1,.95,.7]]],crowd:0,glass:0},
@@ -372,7 +383,8 @@ function drawRink(o){o=o||{};const V=VEN;
  iceAndReflections(()=>sheet(o),o.refl,S.set.refl===0?0:V.refl===undefined?.2:V.refl);
  if(o.cuts)drawCuts();
  draw(V.mesh);
- draw(RK.boards);draw(RK.kick);draw(RK.rail);if(V.ads)draw(RK.ads);if(V.glass){draw(RK.posts);draw(RK.lamp)}
+ if(o.gates){shoreBuild();draw(SH.boards);draw(SH.kick);draw(SH.rail);draw(SH.back);draw(SH.gates)}else{draw(RK.boards);draw(RK.kick);draw(RK.rail)}if(V.ads)draw(RK.ads);
+ if(V===VENUE.pond)drawShoreFar(o);if(V.glass){draw(RK.posts);draw(RK.lamp)}
  rinkRest(o)}
 /* worn ice: skate cuts, carved turns and a little frost, tiled under the paint. Seamless: every stroke is drawn at its wrap-arounds too */
 function iceTexture(){const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,N,N);
