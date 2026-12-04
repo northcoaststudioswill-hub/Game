@@ -106,22 +106,16 @@ function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of 
 function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
  PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);spaceUse(spOf(p));if(p.vp)RN.vp=p.vp;
   hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
-  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud();if(!p.c.down){const ki=IN;IN=p.in;for(const f of HUDX)f();IN=ki}}HUDDEV=null;partyTags(p);
+  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud();if(!p.c.down){const ki=IN;IN=p.in;for(const f of HUDX)f();IN=ki}}partyTags(p);
   /* who this is */
   r(p.c.col,0,VH-14,tw(p.look.name,1)+12,14);text(p.look.name,6,VH-12,1,'#120a18',null);
-  if(p.out){r('rgba(8,12,20,.7)',0,0,VW,VH);const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];
-   ctext(T[0],VH/2-20,3,T[1],'#120a18');ctext(p.out==='home'?(p.n?p.n+' THINGS BANKED':'CAME HOME EMPTY'):'WAITING FOR THE OTHERS',VH/2+6,1,'#e0e0e8','#120a18')}
-  else if(p.c.down){r('rgba(40,8,8,.45)',0,0,VW,VH);ctext('DOWN!',VH/2-24,3,'#ff6a5a','#120a18');ctext('A FRIEND CAN HELP YOU UP',VH/2+2,1,'#ffffff','#120a18');bar(VW/2-60,VH/2+16,120,7,p.rev/2.2,p.c.col);bar(VW/2-60,VH/2+28,120,4,1-p.downT/45,'#ff8a7a')}
+  if(p.out)partyOutHud(p);else if(p.c.down)partyDownHud(p);else hudTeamArrow(p);HUDDEV=null;
   hx.restore()});
  VW=FW;VH=FH;RN.vp=vp;useP(keep);if(keep)spaceUse(spOf(keep));
  /* the lines between */
  hx.fillStyle='#0c0814';if(PARTY.length===2){if(V[1][0]>0)hx.fillRect(VW/2-1.5,0,3,VH);else hx.fillRect(0,VH/2-1.5,VW,3)}else{hx.fillRect(VW/2-1.5,0,3,VH);hx.fillRect(0,VH/2-1.5,VW,3)}
  if(PARTY.length===3){if(!MINI)miniBuild();const k=Math.min((VW/2-20)/CITY.w,(VH/2-30)/CITY.h),mw=CITY.w*k,mx=VW*.75-mw/2,my=VH*.75-CITY.h*k/2+6;miniDraw(mx,my,k,true);
   for(const p of PARTY){if(p.out)continue;r('#120a18',mx+p.c.x*k-3,my+p.c.y*k-3,6,6);r(p.c.col,mx+p.c.x*k-2,my+p.c.y*k-2,4,4)}ctext('THE STREET',VH*.75-CITY.h*k/2-8,1,'#ffffff','#120a18',VW*.75)}}
-/* the others, as seen from your view: a name over each, and a pointer when they are off screen */
-function partyTags(me){let ty=VH-30;for(const p of PARTY){if(p===me||p.out)continue;if(spOf(p)!==spOf(me)){const n=spOf(p)==='city'?'OUTSIDE':(ROOMS[spOf(p)]||{}).n||'INSIDE';rtext(p.look.name+': '+n,VW-6,ty,1,p.c.col,'#120a18');ty-=10;continue}const c=p.c,q=project(c.x,22,c.y);if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(c.down?' - HELP!':''),q.y-6,1,c.col,'#120a18',q.x)}
-  else{const a=Math.atan2(c.y-me.c.y,c.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.4,ay=VH/2+Math.sin(a)*VH*.36;hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle=c.col;hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(8,0);hx.lineTo(-5,-5);hx.lineTo(-5,5);hx.closePath();hx.stroke();hx.fill();hx.restore();
-   ctext(p.look.name,ay+8,1,c.col,'#120a18',clamp(ax,30,VW-30))}}}
 /* the end of a party trip */
 function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);ctext(R0.some(p=>p.out==='home')?'THE STREET IS QUIET':'A ROUGH DAY OUT',22,3,'#ffd94d','#120a18');
  let y=64;const W0=Math.min(VW-30,360),x=(VW-W0)/2;

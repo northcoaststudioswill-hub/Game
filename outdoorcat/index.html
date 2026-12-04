@@ -4418,22 +4418,16 @@ function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of 
 function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
  PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);spaceUse(spOf(p));if(p.vp)RN.vp=p.vp;
   hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
-  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud();if(!p.c.down){const ki=IN;IN=p.in;for(const f of HUDX)f();IN=ki}}HUDDEV=null;partyTags(p);
+  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud();if(!p.c.down){const ki=IN;IN=p.in;for(const f of HUDX)f();IN=ki}}partyTags(p);
   /* who this is */
   r(p.c.col,0,VH-14,tw(p.look.name,1)+12,14);text(p.look.name,6,VH-12,1,'#120a18',null);
-  if(p.out){r('rgba(8,12,20,.7)',0,0,VW,VH);const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];
-   ctext(T[0],VH/2-20,3,T[1],'#120a18');ctext(p.out==='home'?(p.n?p.n+' THINGS BANKED':'CAME HOME EMPTY'):'WAITING FOR THE OTHERS',VH/2+6,1,'#e0e0e8','#120a18')}
-  else if(p.c.down){r('rgba(40,8,8,.45)',0,0,VW,VH);ctext('DOWN!',VH/2-24,3,'#ff6a5a','#120a18');ctext('A FRIEND CAN HELP YOU UP',VH/2+2,1,'#ffffff','#120a18');bar(VW/2-60,VH/2+16,120,7,p.rev/2.2,p.c.col);bar(VW/2-60,VH/2+28,120,4,1-p.downT/45,'#ff8a7a')}
+  if(p.out)partyOutHud(p);else if(p.c.down)partyDownHud(p);else hudTeamArrow(p);HUDDEV=null;
   hx.restore()});
  VW=FW;VH=FH;RN.vp=vp;useP(keep);if(keep)spaceUse(spOf(keep));
  /* the lines between */
  hx.fillStyle='#0c0814';if(PARTY.length===2){if(V[1][0]>0)hx.fillRect(VW/2-1.5,0,3,VH);else hx.fillRect(0,VH/2-1.5,VW,3)}else{hx.fillRect(VW/2-1.5,0,3,VH);hx.fillRect(0,VH/2-1.5,VW,3)}
  if(PARTY.length===3){if(!MINI)miniBuild();const k=Math.min((VW/2-20)/CITY.w,(VH/2-30)/CITY.h),mw=CITY.w*k,mx=VW*.75-mw/2,my=VH*.75-CITY.h*k/2+6;miniDraw(mx,my,k,true);
   for(const p of PARTY){if(p.out)continue;r('#120a18',mx+p.c.x*k-3,my+p.c.y*k-3,6,6);r(p.c.col,mx+p.c.x*k-2,my+p.c.y*k-2,4,4)}ctext('THE STREET',VH*.75-CITY.h*k/2-8,1,'#ffffff','#120a18',VW*.75)}}
-/* the others, as seen from your view: a name over each, and a pointer when they are off screen */
-function partyTags(me){let ty=VH-30;for(const p of PARTY){if(p===me||p.out)continue;if(spOf(p)!==spOf(me)){const n=spOf(p)==='city'?'OUTSIDE':(ROOMS[spOf(p)]||{}).n||'INSIDE';rtext(p.look.name+': '+n,VW-6,ty,1,p.c.col,'#120a18');ty-=10;continue}const c=p.c,q=project(c.x,22,c.y);if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(c.down?' - HELP!':''),q.y-6,1,c.col,'#120a18',q.x)}
-  else{const a=Math.atan2(c.y-me.c.y,c.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.4,ay=VH/2+Math.sin(a)*VH*.36;hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle=c.col;hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(8,0);hx.lineTo(-5,-5);hx.lineTo(-5,5);hx.closePath();hx.stroke();hx.fill();hx.restore();
-   ctext(p.look.name,ay+8,1,c.col,'#120a18',clamp(ax,30,VW-30))}}}
 /* the end of a party trip */
 function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);ctext(R0.some(p=>p.out==='home')?'THE STREET IS QUIET':'A ROUGH DAY OUT',22,3,'#ffd94d','#120a18');
  let y=64;const W0=Math.min(VW-30,360),x=(VW-W0)/2;
@@ -4451,7 +4445,8 @@ function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('
    DISTRACT AND GRAB (Mama)  Bean's bunny is in Grove Park, and a loose dog
         is lying on it. Nobody can take it while he is on it: one cat gets
         his attention and leads him off, another grabs it. Bring it to Mama.
-   HEAVY HAUL (Ranger)  a sack of birdseed fell off his truck at the plaza.
+   HEAVY HAUL (Ranger)  a sack of birdseed fell off his truck just short of the
+        Grove Park shelter.
         It only moves when two cats push it together. Push it to the Grove
         Park shelter.
    CORNER THE RAT (Gas Guy)  a rat the size of a shoe under the drive-thru
@@ -4464,24 +4459,28 @@ function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('
 ITEMS.q_bunny={n:"BEAN'S BUNNY",v:30,r:2,c:'#f8c8d8',q:1};
 FOES.bigrat={n:'THE BIG RAT',hp:1,spd:132,r:5,dmg:0,see:150,xp:30,sc:.95,prey:1,drop:[]};TEMPER.bigrat='prey';NOTES.bigrat='The size of a shoe. Faster than any cat. It takes two.';
 const TJOBS=[{id:'grab',who:'MAMA',n:'DISTRACT AND GRAB',ask:"MAMA: A loose dog is lying on Bean's bunny in Grove Park. One of you get him moving, one of you grab it. Please. She will not sleep without it.",done:'MAMA: The BUNNY. Oh, you sweet terrible cats. She is asleep already.'},
- {id:'haul',who:'RANGER',n:'HEAVY HAUL',ask:'RANGER: A sack of birdseed fell off my truck at the plaza. Too heavy for one cat. Push it to the Grove Park shelter, together.',done:'RANGER: The birds will eat all winter. That took two of you. That is the point.'},
+ {id:'haul',who:'RANGER',n:'HEAVY HAUL',ask:'RANGER: A sack of birdseed fell off my truck, just short of the Grove Park shelter. Too heavy for one cat. Push it the rest of the way, together.',done:'RANGER: The birds will eat all winter. That took two of you. That is the point.'},
  {id:'rat',who:'GASGUY',n:'CORNER THE RAT',ask:'GAS GUY: There is a rat the size of a shoe under the drive-thru sign. Faster than any cat. It will take two of you. Zero stars for the rat.',done:'GAS GUY: Five stars. FIVE. For the team. Do not tell anyone.'}];
 function teamStart(){if(!coop())return;SV.team=SV.team||{score:0,jobs:0,n:0};const J=TJOBS[SV.team.n%TJOBS.length];SV.team.n++;const P=nbPlaces(CITY),H=nbHomes(CITY),door=H[J.who]?H[J.who].door:[CITY.home.x,CITY.home.y];
  const T=RUN.team={J,done:false,score:0,to:door};
  if(J.id==='grab'){const p=nbWalkable(CITY,P.parkE[0]+60,P.parkE[1]-40);const dog=mkFoe('dog',p[0]+8,p[1]);dog.guard=true;RUN.foes.push(dog);RUN.drops.push({it:'q_bunny',x:p[0],y:p[1],t:9,q:1,guard:dog});T.at=p;T.dog=dog}
- if(J.id==='haul'){const p=nbWalkable(CITY,P.plaza[0]+80,P.plaza[1]+40);T.sack={x:p[0],y:p[1],r:9};T.to=P.shelter;T.at=p}
+ if(J.id==='haul'){/* it fell off a little way short of the shelter: in sight of it, on the side toward home, a good shove away */
+  const sh=P.shelter,hm=[CITY.home.x,CITY.home.y],a0=Math.atan2(hm[1]-sh[1],hm[0]-sh[0]);let p=null;
+  for(let k=0;k<16&&!p;k++){const a=a0+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8;for(const R of[330,270,400]){const q=nbWalkable(CITY,sh[0]+Math.cos(a)*R,sh[1]+Math.sin(a)*R),d=Math.hypot(q[0]-sh[0],q[1]-sh[1]);if(d>220&&d<460&&mapLOS(CITY,q[0],q[1],sh[0],sh[1])){p=q;break}}}
+  p=p||nbWalkable(CITY,sh[0]+Math.cos(a0)*300,sh[1]+Math.sin(a0)*300);T.sack={x:p[0],y:p[1],r:9};T.to=sh;T.at=p}
  if(J.id==='rat'){const p=nbWalkable(CITY,P.drive[0]+30,P.drive[1]-20);const e=mkFoe('bigrat',p[0],p[1]);e.team=1;RUN.foes.push(e);T.rat=e;T.at=p}
  setTimeout(()=>{if(RUN&&RUN.team===T&&state==='raid')say(J.ask,6,(NBS[J.who]||{}).c||'#ffd94d')},3200)}
 /* two cats close to something */
 function catsNear(x,y,r){return PARTY.filter(p=>!p.out&&!p.c.down&&(p.c.space||'city')==='city'&&Math.hypot(p.c.x-x,p.c.y-y)<r)}
 function teamUpdate(dt){const T=RUN.team;if(!T||T.done||!coop())return;const J=T.J;
  if(J.id==='grab'){/* the bunny goes to Mama's porch in somebody's mouth */const who=PARTY.find(p=>!p.out&&(p===CUR?RUN.pack:p.s.pack).includes('q_bunny'));if(who&&Math.hypot(who.c.x-T.to[0],who.c.y-T.to[1])<34){const pk=who===CUR?RUN.pack:who.s.pack;pk.splice(pk.indexOf('q_bunny'),1);teamDone()}}
- if(J.id==='haul'){const S=T.sack,L=catsNear(S.x,S.y,22);T.pushers=L.length;
-  for(const p of L){if(p.hx===undefined){p.hx=p.c.x;p.hy=p.c.y}}
-  if(L.length>=2){let vx=0,vy=0;for(const p of L){vx+=p.c.x-(p.hx??p.c.x);vy+=p.c.y-(p.hy??p.c.y)}vx/=L.length;vy/=L.length;const l=Math.hypot(vx,vy),mx=38*dt;if(l>mx){vx*=mx/l;vy*=mx/l}S.x+=vx;S.y+=vy;mapCollide(CITY,S,S.r);if(l>.2&&Math.random()<dt*2)ftxt(S.x,S.y-4,'HEAVE','#e8d8a0')}
-  else if(L.length===1&&Math.random()<dt*.5)ftxt(S.x,S.y-4,'TOO HEAVY. GET HELP','#ff8a7a');
+ if(J.id==='haul'){/* the sack is solid: a cat walks into it and stops. Two cats leaning on it at once move it */const S=T.sack,L=catsNear(S.x,S.y,S.r+9);let n=0,vx=0,vy=0;
+  for(const p of L){const c=p.c,dx=S.x-c.x,dy=S.y-c.y,d=Math.hypot(dx,dy)||1,mx=c.x-(p.hx??c.x),my=c.y-(p.hy??c.y);if((mx*dx+my*dy)/d>.15*dt*60){n++;vx+=mx;vy+=my}}
+  T.pushers=n;if(n>=2){vx/=n;vy/=n;const l=Math.hypot(vx,vy),mx=42*dt;if(l>mx){vx*=mx/l;vy*=mx/l}S.x+=vx;S.y+=vy;mapCollide(CITY,S,S.r);if(Math.random()<dt*2)ftxt(S.x,S.y-4,'HEAVE','#e8d8a0')}
+  else if(n===1&&Math.random()<dt*.6)ftxt(S.x,S.y-4,'TOO HEAVY. GET HELP','#ff8a7a');
+  for(const p of L){const c=p.c,dx=c.x-S.x,dy=c.y-S.y,d=Math.hypot(dx,dy)||1,R=S.r+5;if(d<R){c.x=S.x+dx/d*R;c.y=S.y+dy/d*R}}
   for(const p of PARTY){p.hx=p.c.x;p.hy=p.c.y}
-  if(Math.hypot(S.x-T.to[0],S.y-T.to[1])<40)teamDone()}
+  if(Math.hypot(S.x-T.to[0],S.y-T.to[1])<60)teamDone()}
  if(J.id==='rat'){const e=T.rat;if(e.dead){teamDone();return}if(catsNear(e.x,e.y,38).length>=2){e.hp=0;killFoe(e)}}}
 /* a swipe at the big rat on your own only scares it */
 function ratAlone(e){if(e.kind!=='bigrat')return false;if(coop()&&catsNear(e.x,e.y,70).length>=2)return false;e.flee=1.5;ftxt(e.x,e.y,'IT SLIPS AWAY','#ffb060');return true}
@@ -7734,7 +7733,7 @@ function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='
  else if(state==='raid'){if(coop())partyHud();else hudRaid()}
  else if(state==='pause'){if(pauseFrom==='raid'){if(coop())partyHud();else hudRaid()}hudPause()}
  else if(state==='over')hudEnd(false);else if(state==='win')hudEnd(true);
- if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?(heatLv()?48:36):46,banCol)}
+ if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?(coop()?VH*.7:heatLv()?48:36):46,banCol)}
 /* =====================================================================
    OUTDOOR CAT — TOGETHER, THE SAME GAME
    Playing together is the whole game for every player, not a cut-down one:
@@ -7794,6 +7793,82 @@ function bark(big){const n=big?3:1;for(let k=0;k<n;k++)setTimeout(()=>snd(big?24
 (()=>{const ls=louStart;louStart=function(){if(state==='lobby'&&LOBBY.some(s=>s.look&&s.look.louie)){RUN.lou=null;return}return ls.apply(this,arguments)}})();
 /* a cutscene together: one picture across the whole screen, not one in each player's view */
 (()=>{const ps=partyScene;partyScene=function(dt){if(typeof CINE!=='undefined'&&CINE){RN.view=null;sceneRaid(dt);return}return ps.apply(this,arguments)}})();
+/* =====================================================================
+   OUTDOOR CAT — BETTER TOGETHER (Play Together, round two)
+   Two blind bots on one keyboard showed where a couch session sagged:
+   a player who was done (home, the vet, out cold) sat looking at a dark
+   screen for up to two minutes while the other played on, a downed cat
+   could only lie there, and nobody could find the team job without
+   reading the minimap. So:
+     BACK OUT AGAIN  A cat that is done can go back out while a friend is
+          still out: from your porch after you bank (a few seconds), or
+          once you have come round from the vet, the shelter or a nap in
+          your yard (a little longer). What you lost stays lost. Not after
+          dark: then you wait at home like everyone else.
+     WATCHING  While you wait, your half of the screen follows your friend.
+     DOWN, NOT OUT  A downed cat can crawl (slowly) and press A to call
+          for help: the friend's pointer turns red and shows how far.
+     THE WAY TO EACH OTHER  The friend's pointer says how far they are.
+     THE TEAM JOB  A gold pointer on each screen to the job (or where the
+          job goes next) when it is off screen.
+     ONE BANNER  The messages for everyone sit below the two HUDs, not
+          across them.
+   ===================================================================== */
+const BACKW={home:4,ko:10,vet:16,caught:16};
+const canBack=p=>p.out&&BACKW[p.out]!==undefined&&RUN.t<RAID.night&&PARTY.some(q=>q!==p&&!q.out);
+/* a finished cat comes back out at its own porch */
+function partyBack(p){const was=CUR;useP(p);const x=C.homeX,y=C.homeY+(C.house==='HOME'?2:0);catReset(x,y);C.space='city';C.taken=[];C.eject=null;
+ if(p.out!=='home')C.hp=Math.round(catStats().hp*.6);C.inv=2;
+ RUN.pack=[];RUN.search=null;RUN.ext=null;RUN.extT=0;RUN.leftHome=false;RUN.warn=null;
+ p.lostSum=(p.lostSum||0)+(p.lost||0);p.lost=0;p.backs=(p.backs||0)+1;p.out=null;p.by=null;p.downT=0;p.rev=0;p.backT=0;p.cam.init=false;CAM.init=false;
+ RUN.rings.push({x:C.x,y:C.y,r:34,t:.6,c:p.c.col});say(p.look.name+' IS BACK OUT',2.5,p.c.col);snd(523,.08,784,'triangle',.04);useP(was)}
+/* banking twice adds up; losing twice adds up */
+(()=>{const ph=partyHome;partyHome=function(){const p=CUR,v0=p.val||0,n0=p.n||0;const r=ph.apply(this,arguments);p.val+=v0;p.n+=n0;return r}})();
+(()=>{const pe=partyEnd;partyEnd=function(){if(state!=='pend')for(const p of PARTY){p.lost=(p.lost||0)+(p.lostSum||0);p.lostSum=0}return pe.apply(this,arguments)}})();
+(()=>{const pu=partyUpdate;partyUpdate=function(dt){for(const p of PARTY)p.in=readDev(p.dev);
+ /* down, not out: crawl, and call */
+ for(const p of PARTY){const c=p.c;if(p.out||!c.down){p.callT=0;continue}const I=p.in||{};const m=Math.hypot(I.mx||0,I.my||0);
+  if(m>.2){const sp=spOf(p);spaceUse(sp);c.x+=I.mx/Math.max(1,m)*13*dt;c.y+=I.my/Math.max(1,m)*13*dt;mapCollide(RUN.M,c,4);c.ax=I.mx;c.ay=I.my;spaceUse('city')}
+  p.callT=Math.max(0,(p.callT||0)-dt);
+  if(I.pa&&p.callT<=0){p.callT=2.5;p.called=time;RUN.rings.push({x:c.x,y:c.y,r:60,t:.6,c:p.c.col});snd(780,.18,520,'triangle',.05);setTimeout(()=>snd(700,.2,460,'triangle',.04),200);
+   const was=CUR;useP(p);ftxt(c.x,c.y-8,'MRRROW! HELP!',p.c.col);useP(was)}}
+ /* done for now: count down to going back out */
+ for(const p of PARTY){if(!p.out){p.backT=0;continue}p.backT=(p.backT||0)+dt;if(canBack(p)&&p.backT>=BACKW[p.out]&&p.in&&p.in.pa)partyBack(p)}
+ return pu.apply(this,arguments)}})();
+/* watching: a waiting player's half follows a friend who is still out */
+function watched(p){return PARTY.find(q=>q!==p&&!q.out&&!q.c.down)||PARTY.find(q=>q!==p&&!q.out)}
+(()=>{const ps=partyScene;partyScene=function(dt){const keep=[];for(const p of PARTY){if(!p.out)continue;const q=watched(p);if(!q)continue;keep.push([p,p.c.x,p.c.y,p.c.space]);p.c.x=q.c.x;p.c.y=q.c.y;p.c.space=q.c.space;p.c.ax=q.c.ax;p.c.ay=q.c.ay}
+ const r=ps.apply(this,arguments);for(const[p,x,y,sp]of keep){if(p.out){p.c.x=x;p.c.y=y;p.c.space=sp}}return r}})();
+/* what a waiting player's half says */
+function partyOutHud(p){const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];const q=watched(p);
+ r('rgba(8,12,20,.78)',0,VH*.62,VW,58);ctext(T[0],VH*.62+6,2,T[1],'#120a18');
+ const sub=p.out==='home'?(p.n?p.n+' THING'+(p.n>1?'S':'')+' BANKED':'CAME HOME EMPTY'):'';
+ let line;if(canBack(p)){const w=BACKW[p.out]-(p.backT||0);line=w>0?'BACK OUT IN '+Math.ceil(w):null}else line=q?(RUN.t>=RAID.night?'TOO DARK TO GO BACK OUT':'WAITING FOR THE OTHERS'):'WAITING FOR THE OTHERS';
+ if(sub)ctext(sub,VH*.62+24,1,'#e0e0e8','#120a18');
+ if(line)ctext(line,VH*.62+(sub?36:28),1,'#c8d0e0','#120a18');
+ else{hx.globalAlpha=.65+.35*Math.sin(time*5);ctext(bn('a')+'  BACK OUT',VH*.62+(sub?36:28),1,'#ffd94d','#120a18');hx.globalAlpha=1}
+ if(q){const s='WATCHING '+q.look.name;r('rgba(8,12,20,.7)',VW/2-tw(s,1)/2-6,VH-30,tw(s,1)+12,13);ctext(s,VH-28,1,q.c.col,null)}}
+/* the down screen: crawl, call */
+function partyDownHud(p){r('rgba(40,8,8,.35)',0,0,VW,VH);ctext('DOWN!',VH/2-40,3,'#ff6a5a','#120a18');ctext('A FRIEND CAN HELP YOU UP',VH/2-14,1,'#ffffff','#120a18');
+ bar(VW/2-60,VH/2,120,7,p.rev/2.2,p.c.col);bar(VW/2-60,VH/2+12,120,4,1-p.downT/45,'#ff8a7a');
+ const can=!(p.callT>0);hx.globalAlpha=can?.7+.3*Math.sin(time*5):.45;ctext('MOVE: CRAWL   ·   '+bn('a')+': CALL FOR HELP',VH/2+24,1,can?'#ffd94d':'#c8d0e0','#120a18');hx.globalAlpha=1}
+/* the friend's pointer: how far, and red when they need you */
+function partyTags(me){let ty=VH-30;for(const p of PARTY){if(p===me||p.out)continue;if(spOf(p)!==spOf(me)){const n=spOf(p)==='city'?'OUTSIDE':(ROOMS[spOf(p)]||{}).n||'INSIDE';rtext(p.look.name+': '+n,VW-6,ty,1,p.c.col,'#120a18');ty-=10;continue}
+  const c=p.c,q=project(c.x,22,c.y),help=c.down,flash=help&&(Math.sin(time*8)>0||time-(p.called||-9)<1),col=flash?'#ff6a5a':c.col,dm=Math.round(Math.hypot(c.x-me.c.x,c.y-me.c.y)/MU);
+  if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(help?' - HELP!':''),q.y-6,1,col,'#120a18',q.x)}
+  else{const a=Math.atan2(c.y-me.c.y,c.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.4,ay=clamp(VH/2+Math.sin(a)*VH*.36,40,VH-40),sz=help?1.4:1;hx.save();hx.translate(ax,ay);hx.rotate(a);hx.scale(sz,sz);hx.fillStyle=col;hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(8,0);hx.lineTo(-5,-5);hx.lineTo(-5,5);hx.closePath();hx.stroke();hx.fill();hx.restore();
+   /* the name above the arrow: the way home writes under its own */
+   ctext(p.look.name+(help?' HELP! ':' ')+dm+'m',ay-17,1,col,'#120a18',clamp(ax,40,VW-40))}}}
+/* the team job: where it is, when you cannot see it */
+function teamTarget(me){const T=RUN.team;if(!T||T.done)return null;const J=T.J.id;
+ if(J==='haul')return{x:T.sack.x,y:T.sack.y,n:'THE SACK'};if(J==='rat')return T.rat&&!T.rat.dead?{x:T.rat.x,y:T.rat.y,n:'THE BIG RAT'}:null;
+ const carry=PARTY.find(p=>!p.out&&(p===CUR?RUN.pack:p.s.pack).includes('q_bunny'));if(carry)return carry===me?{x:T.to[0],y:T.to[1],n:"MAMA'S"}:null;
+ const b=RUN.drops.find(d=>d.it==='q_bunny');return b?{x:b.x,y:b.y,n:'THE BUNNY'}:null}
+function hudTeamArrow(me){if(!RUN||RUN.inside||spOf(me)!=='city'||me.c.down||me.out)return;const t=teamTarget(me);if(!t)return;const d=Math.hypot(t.x-me.c.x,t.y-me.c.y);if(d<40)return;
+ let p=null;try{p=project(t.x,6,t.y)}catch(e){}if(p&&p.x>20&&p.x<VW-20&&p.y>20&&p.y<VH-20)return;
+ const a=Math.atan2(t.y-me.c.y,t.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.3,ay=clamp(VH/2+Math.sin(a)*VH*.28,60,VH-50);
+ hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#ffd94d';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-2,0);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
+ ctext(t.n+' '+Math.round(d/MU)+'m',ay+9,1,'#ffd94d','#120a18',clamp(ax,50,VW-50))}
 /* =====================================================================
    OUTDOOR CAT — THE WAY OUT
    At home, in the house and in the den, a cat who has been poking about for a while

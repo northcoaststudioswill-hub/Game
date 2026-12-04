@@ -5,7 +5,8 @@
    DISTRACT AND GRAB (Mama)  Bean's bunny is in Grove Park, and a loose dog
         is lying on it. Nobody can take it while he is on it: one cat gets
         his attention and leads him off, another grabs it. Bring it to Mama.
-   HEAVY HAUL (Ranger)  a sack of birdseed fell off his truck at the plaza.
+   HEAVY HAUL (Ranger)  a sack of birdseed fell off his truck just short of the
+        Grove Park shelter.
         It only moves when two cats push it together. Push it to the Grove
         Park shelter.
    CORNER THE RAT (Gas Guy)  a rat the size of a shoe under the drive-thru
@@ -19,24 +20,28 @@
 ITEMS.q_bunny={n:"BEAN'S BUNNY",v:30,r:2,c:'#f8c8d8',q:1};
 FOES.bigrat={n:'THE BIG RAT',hp:1,spd:132,r:5,dmg:0,see:150,xp:30,sc:.95,prey:1,drop:[]};TEMPER.bigrat='prey';NOTES.bigrat='The size of a shoe. Faster than any cat. It takes two.';
 const TJOBS=[{id:'grab',who:'MAMA',n:'DISTRACT AND GRAB',ask:"MAMA: A loose dog is lying on Bean's bunny in Grove Park. One of you get him moving, one of you grab it. Please. She will not sleep without it.",done:'MAMA: The BUNNY. Oh, you sweet terrible cats. She is asleep already.'},
- {id:'haul',who:'RANGER',n:'HEAVY HAUL',ask:'RANGER: A sack of birdseed fell off my truck at the plaza. Too heavy for one cat. Push it to the Grove Park shelter, together.',done:'RANGER: The birds will eat all winter. That took two of you. That is the point.'},
+ {id:'haul',who:'RANGER',n:'HEAVY HAUL',ask:'RANGER: A sack of birdseed fell off my truck, just short of the Grove Park shelter. Too heavy for one cat. Push it the rest of the way, together.',done:'RANGER: The birds will eat all winter. That took two of you. That is the point.'},
  {id:'rat',who:'GASGUY',n:'CORNER THE RAT',ask:'GAS GUY: There is a rat the size of a shoe under the drive-thru sign. Faster than any cat. It will take two of you. Zero stars for the rat.',done:'GAS GUY: Five stars. FIVE. For the team. Do not tell anyone.'}];
 function teamStart(){if(!coop())return;SV.team=SV.team||{score:0,jobs:0,n:0};const J=TJOBS[SV.team.n%TJOBS.length];SV.team.n++;const P=nbPlaces(CITY),H=nbHomes(CITY),door=H[J.who]?H[J.who].door:[CITY.home.x,CITY.home.y];
  const T=RUN.team={J,done:false,score:0,to:door};
  if(J.id==='grab'){const p=nbWalkable(CITY,P.parkE[0]+60,P.parkE[1]-40);const dog=mkFoe('dog',p[0]+8,p[1]);dog.guard=true;RUN.foes.push(dog);RUN.drops.push({it:'q_bunny',x:p[0],y:p[1],t:9,q:1,guard:dog});T.at=p;T.dog=dog}
- if(J.id==='haul'){const p=nbWalkable(CITY,P.plaza[0]+80,P.plaza[1]+40);T.sack={x:p[0],y:p[1],r:9};T.to=P.shelter;T.at=p}
+ if(J.id==='haul'){/* it fell off a little way short of the shelter: in sight of it, on the side toward home, a good shove away */
+  const sh=P.shelter,hm=[CITY.home.x,CITY.home.y],a0=Math.atan2(hm[1]-sh[1],hm[0]-sh[0]);let p=null;
+  for(let k=0;k<16&&!p;k++){const a=a0+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8;for(const R of[330,270,400]){const q=nbWalkable(CITY,sh[0]+Math.cos(a)*R,sh[1]+Math.sin(a)*R),d=Math.hypot(q[0]-sh[0],q[1]-sh[1]);if(d>220&&d<460&&mapLOS(CITY,q[0],q[1],sh[0],sh[1])){p=q;break}}}
+  p=p||nbWalkable(CITY,sh[0]+Math.cos(a0)*300,sh[1]+Math.sin(a0)*300);T.sack={x:p[0],y:p[1],r:9};T.to=sh;T.at=p}
  if(J.id==='rat'){const p=nbWalkable(CITY,P.drive[0]+30,P.drive[1]-20);const e=mkFoe('bigrat',p[0],p[1]);e.team=1;RUN.foes.push(e);T.rat=e;T.at=p}
  setTimeout(()=>{if(RUN&&RUN.team===T&&state==='raid')say(J.ask,6,(NBS[J.who]||{}).c||'#ffd94d')},3200)}
 /* two cats close to something */
 function catsNear(x,y,r){return PARTY.filter(p=>!p.out&&!p.c.down&&(p.c.space||'city')==='city'&&Math.hypot(p.c.x-x,p.c.y-y)<r)}
 function teamUpdate(dt){const T=RUN.team;if(!T||T.done||!coop())return;const J=T.J;
  if(J.id==='grab'){/* the bunny goes to Mama's porch in somebody's mouth */const who=PARTY.find(p=>!p.out&&(p===CUR?RUN.pack:p.s.pack).includes('q_bunny'));if(who&&Math.hypot(who.c.x-T.to[0],who.c.y-T.to[1])<34){const pk=who===CUR?RUN.pack:who.s.pack;pk.splice(pk.indexOf('q_bunny'),1);teamDone()}}
- if(J.id==='haul'){const S=T.sack,L=catsNear(S.x,S.y,22);T.pushers=L.length;
-  for(const p of L){if(p.hx===undefined){p.hx=p.c.x;p.hy=p.c.y}}
-  if(L.length>=2){let vx=0,vy=0;for(const p of L){vx+=p.c.x-(p.hx??p.c.x);vy+=p.c.y-(p.hy??p.c.y)}vx/=L.length;vy/=L.length;const l=Math.hypot(vx,vy),mx=38*dt;if(l>mx){vx*=mx/l;vy*=mx/l}S.x+=vx;S.y+=vy;mapCollide(CITY,S,S.r);if(l>.2&&Math.random()<dt*2)ftxt(S.x,S.y-4,'HEAVE','#e8d8a0')}
-  else if(L.length===1&&Math.random()<dt*.5)ftxt(S.x,S.y-4,'TOO HEAVY. GET HELP','#ff8a7a');
+ if(J.id==='haul'){/* the sack is solid: a cat walks into it and stops. Two cats leaning on it at once move it */const S=T.sack,L=catsNear(S.x,S.y,S.r+9);let n=0,vx=0,vy=0;
+  for(const p of L){const c=p.c,dx=S.x-c.x,dy=S.y-c.y,d=Math.hypot(dx,dy)||1,mx=c.x-(p.hx??c.x),my=c.y-(p.hy??c.y);if((mx*dx+my*dy)/d>.15*dt*60){n++;vx+=mx;vy+=my}}
+  T.pushers=n;if(n>=2){vx/=n;vy/=n;const l=Math.hypot(vx,vy),mx=42*dt;if(l>mx){vx*=mx/l;vy*=mx/l}S.x+=vx;S.y+=vy;mapCollide(CITY,S,S.r);if(Math.random()<dt*2)ftxt(S.x,S.y-4,'HEAVE','#e8d8a0')}
+  else if(n===1&&Math.random()<dt*.6)ftxt(S.x,S.y-4,'TOO HEAVY. GET HELP','#ff8a7a');
+  for(const p of L){const c=p.c,dx=c.x-S.x,dy=c.y-S.y,d=Math.hypot(dx,dy)||1,R=S.r+5;if(d<R){c.x=S.x+dx/d*R;c.y=S.y+dy/d*R}}
   for(const p of PARTY){p.hx=p.c.x;p.hy=p.c.y}
-  if(Math.hypot(S.x-T.to[0],S.y-T.to[1])<40)teamDone()}
+  if(Math.hypot(S.x-T.to[0],S.y-T.to[1])<60)teamDone()}
  if(J.id==='rat'){const e=T.rat;if(e.dead){teamDone();return}if(catsNear(e.x,e.y,38).length>=2){e.hp=0;killFoe(e)}}}
 /* a swipe at the big rat on your own only scares it */
 function ratAlone(e){if(e.kind!=='bigrat')return false;if(coop()&&catsNear(e.x,e.y,70).length>=2)return false;e.flee=1.5;ftxt(e.x,e.y,'IT SLIPS AWAY','#ffb060');return true}

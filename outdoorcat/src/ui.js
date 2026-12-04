@@ -249,4 +249,4 @@ function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='
  else if(state==='raid'){if(coop())partyHud();else hudRaid()}
  else if(state==='pause'){if(pauseFrom==='raid'){if(coop())partyHud();else hudRaid()}hudPause()}
  else if(state==='over')hudEnd(false);else if(state==='win')hudEnd(true);
- if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?(heatLv()?48:36):46,banCol)}
+ if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?(coop()?VH*.7:heatLv()?48:36):46,banCol)}
