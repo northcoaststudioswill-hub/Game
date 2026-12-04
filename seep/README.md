@@ -527,3 +527,12 @@ Every update for one player is made for two. See `/CLAUDE.md` for the checklist 
 - **Everyone finds places and hears people.** Points of interest and the street's passing remarks now respond to every player's character, not only the one the story follows.
 - **Any player can press on.** The fight result screen, the boss reveal and the intro movie skip take anyone's button.
 - **HOW TO PLAY** has a second couch page covering menus, doors and listening in.
+
+## 79_couchqol.js: couch quality of life
+
+- **PING (Y).** Drops a marker a few steps ahead of you, in your colour, seen in every player's picture for eight seconds; the others' controllers give a small buzz.
+- **CATCH UP (hold X).** A bar fills over your head; at the end you and your own people step in beside the nearest other player. Refused if you are already close.
+- **Where is everybody.** In split screen, arrows at the edge of your half point to each other player with the distance, and to pings out of sight.
+- **Your buttons, your half.** Each half shows its own player's hints (PING, HOLD: CATCH UP) with that controller's glyphs. Fight turns and talks now show the acting player's own buttons (before, player two saw keyboard keys on their turn).
+- **Whose turn.** In a fight, "P2 · ERIN'S TURN" sits top-left in the player's colour, and that player's controller buzzes when their turn starts.
+- **Credit.** Finding a place says who found it ("P2 FOUND: ...").

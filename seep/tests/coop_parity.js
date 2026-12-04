@@ -40,8 +40,22 @@ for(let k=0;k<60;k++){if(await ev(()=>MODE)==='explore')break;await ev(()=>{if(D
 const ex=await ev(()=>{const x=(AREA.exits||[]).find(e=>!e.if||e.if());if(!x)return null;const b=seatBody(1);b.x=x.x+300;b.z=x.z;pushOut(b,b.r);return {x:x.x,z:x.z}});
 if(ex){await ev(e=>{const a=seatBody(0);a.x=e.x;a.z=e.z},ex);await p.waitForTimeout(500);ok('door asks player two',await ev(()=>!!GATHER&&GATHER.far.includes(1)));
  await ev(()=>tap(0));await p.waitForTimeout(800);ok('player two says yes and everyone goes',await ev(()=>AREA.id!=='world'))}else ok('found a door',false);
+/* 5b. ping and catch up */
+await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore'});await p.waitForTimeout(600);
+for(let k=0;k<40;k++){if(await ev(()=>MODE)==='explore')break;await ev(()=>{if(DLG){if(DLG.q)DLG.sel=0;DLG.ch=999}});await ev(()=>tap(0))}
+await ev(()=>tap(3));await p.waitForTimeout(300);ok('player two can ping',await ev(()=>PINGS.some(q=>q.s===1)));
+await p.keyboard.press('r');await p.waitForTimeout(300);ok('player one can ping',await ev(()=>PINGS.some(q=>q.s===0)));
+await ev(()=>{const b=seatBody(1);b.x+=320;pushOut(b,b.r)});await p.waitForTimeout(800);
+const far=await ev(()=>Math.hypot(seatBody(0).x-seatBody(1).x,seatBody(0).z-seatBody(1).z));
+await ev(()=>{__pads[0].buttons[2].pressed=true});await p.waitForTimeout(1300);await ev(()=>{__pads[0].buttons[2].pressed=false});await p.waitForTimeout(300);
+const near=await ev(()=>Math.hypot(seatBody(0).x-seatBody(1).x,seatBody(0).z-seatBody(1).z));
+ok('player two holds X to catch up ('+(far|0)+' -> '+(near|0)+')',near<60&&far>150);
+await ev(()=>{const b=seatBody(0);b.x-=320;pushOut(b,b.r)});await p.waitForTimeout(500);
+await p.keyboard.down('KeyF');await p.waitForTimeout(1300);await p.keyboard.up('KeyF');await p.waitForTimeout(300);
+ok('player one holds X to catch up',await ev(()=>Math.hypot(seatBody(0).x-seatBody(1).x,seatBody(0).z-seatBody(1).z)<60));
 /* 6. a fight: both players get turns */
 await ev(()=>{CB=null;MODE='explore';enterArea('hearth',0,104,true);G.pend=[];DLG=null;MODE='explore';startFight('wild_n1')});await p.waitForTimeout(1200);
+
 ok('fight hands members to both players',await ev(()=>CB&&[0,1].every(s=>CB.units.some(u=>u.hero&&seatFor(u.slot)===s))));
 ok('no script errors',!errs.length,errs.join(' | ').slice(0,300));
 console.log(fails?fails+' FAILED':'ALL CO-OP CHECKS PASS');await b.close();process.exit(fails?1:0)})();

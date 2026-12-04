@@ -87,7 +87,7 @@ function coopRoam(dt){if(!coopListen())return;const n=coopN(),keep=camSave({}),d
 function coopDlgDraw(){const n=coopN(),R=viewRects(n),W=VW,H=VH;
  coopHUD(s=>{if(s!==COOPTALK)exploreHUDView(s)});
  const inView=(s,fn)=>{const q=R[s];hx.save();hx.beginPath();hx.rect(q[0]*W,q[1]*H,q[2]*W,q[3]*H);hx.clip();hx.translate(q[0]*W,q[1]*H);VW=q[2]*W;VH=q[3]*H;try{fn()}finally{VW=W;VH=H;hx.restore()}};
- inView(COOPTALK,dlgDraw);
+ {const ld=LASTDEV;LASTDEV=SEATS[COOPTALK].dev;try{inView(COOPTALK,dlgDraw)}finally{LASTDEV=ld}}
  for(let s=0;s<n;s++){if(s===COOPTALK)continue;const ld=LASTDEV;LASTDEV=SEATS[s].dev;
   inView(s,()=>{if(LISTEN[s]){const hh=hints;hints=()=>{};try{dlgDraw()}finally{hints=hh}}
    const l=LISTEN[s]?'LISTENING TO P'+(COOPTALK+1)+'  ·  ':'P'+(COOPTALK+1)+' IS TALKING  ·  ',w=tw(l,1)+tw(LISTEN[s]?'STOP':'LISTEN IN',1)+28,y=VH*.24;r('rgba(7,5,14,.78)',VW/2-w/2,y,w,13);r(SEATCOL[COOPTALK],VW/2-w/2,y,3,13);

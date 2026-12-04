@@ -8,6 +8,7 @@ that only player one can see, reach, use or hear. When adding or changing a feat
 - **Seeing it.** HUD pieces must draw per view in split screen (`viewChrome`/`exploreHUDView(sv)` in 50_screens.js, `coopHUD` in 31_coop.js), not once at fixed screen positions. Screens drawn full-screen must also fit a half-width view (personal menus, 76_panes.js).
 - **Reaching it.** Never read only `PA[LEAD]`, `NEAR` or `seatIn(0)` for something a player walks up to or presses. Loop over `seatBody(s)` for `s < coopN()`, use `NEARS[s]`, and `IN[SEATS[s].dev]`. Things, NPCs, doors and triggers already work for every player through `coopTake(s)`.
 - **Pressing it.** Prompts any player could answer (skip, continue, result screens) accept any seat: `SEATS.some(q=>IN[q.dev].ap)`.
+- **Showing the right buttons.** Anything drawn for one player (their menu, their talk, their fight turn, their half's hints) shows that player's own button glyphs: set `LASTDEV=SEATS[s].dev` while drawing and restore it after.
 - **Owning it.** In fights, members belong to `seatFor(slot)`; in menus, each player's own controller drives their own menu.
 - **Test it.** `cd seep && python3 build.py && node tests/coop_parity.js` must print `ALL CO-OP CHECKS PASS`. Add a check there for each new feature that a player walks up to, opens or presses.
 
