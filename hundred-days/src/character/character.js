@@ -9,21 +9,32 @@ import * as THREE from 'three';
 import { Pushout, buildPushMasks, pushoutMaterial } from '../physics/pushout.js';
 import { updateProxies } from '../physics/capsules.js';
 import { buildSkeleton, buildProxies } from './rig.js';
-import { PartBuilder, sphere, cyl, xf } from './geom.js';
+import { PartBuilder, sphere, cyl, xf, DETAIL } from './geom.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBody } from './body.js';
 import { buildHead, MORPHS } from './face.js';
 import { buildClothing } from './clothing.js';
 import { getMaterials, coreMaterial, setCoreEnergy } from './materials.js';
 import { sanitizeDNA } from './dna.js';
 
+let _lodMat = null;
+const lodMaterial = () => (_lodMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }));
+
 export class Character {
-  constructor(dna) {
+  /** opts.lod: 0 = hero quality; 1 = far crowd (~40% tessellation, one merged draw, no face texture). */
+  constructor(dna, opts = {}) {
+    this.lod = opts.lod || 0;
     this.group = new THREE.Group();
     this.group.name = 'character';
     this.build(dna);
   }
 
   build(dnaIn) {
+    DETAIL.k = this.lod ? 0.4 : 1;
+    try { return this._build(dnaIn); } finally { DETAIL.k = 1; }
+  }
+
+  _build(dnaIn) {
     const t0 = performance.now();
     this.dispose();
     const dna = (this.dna = sanitizeDNA(dnaIn));
@@ -38,7 +49,7 @@ export class Character {
     this.hidden = cloth.hidden;
 
     const mats = getMaterials(dna.finish.gloss);
-    const meshes = pb.bake(mats);
+    let meshes = pb.bake(mats);
     for (const g of cloth.meshes) {
       const m = new THREE.SkinnedMesh(g.geo, mats[g.mat]);
       m.name = 'garment:' + g.mat;
@@ -72,13 +83,14 @@ export class Character {
     rig.bones.root.updateMatrixWorld(true);
     rig.skeleton.calculateInverses();
     this.group.add(rig.bones.root);
+    if (this.lod) meshes = [this._mergeLod(meshes, head.meshes)];
     const bindM = new THREE.Matrix4();
     for (const m of meshes) {
       m.bind(rig.skeleton, bindM);
       this.group.add(m);
     }
     this.meshes = meshes;
-    this.faceMeshes = head.meshes.filter((m) => m.name.startsWith('face:'));
+    this.faceMeshes = this.lod ? [] : head.meshes.filter((m) => m.name.startsWith('face:'));
     this.faceMaterial = head.faceMaterial;
     this.eyeMaterial = head.eyeMaterial;
     this.layout = head.layout;
@@ -152,6 +164,37 @@ export class Character {
       if (e.length) p.cloth = Math.max(p.cloth, e[Math.floor(e.length * 0.9)]);
       p.clothMeasured = true;
     });
+  }
+
+  /**
+   * Far LOD: every part merged into ONE skinned mesh with a shared vertex-coloured
+   * material (1 draw + 1 shadow draw per citizen instead of ~13 + 13). Face paint and
+   * eye texture are dropped; the face takes the porcelain colour and the eyes the iris colour.
+   */
+  _mergeLod(meshes, headMeshes) {
+    const P = new THREE.Color(this.dna.finish.porcelain), iris = new THREE.Color(this.dna.eyes.iris);
+    const geos = meshes.map((m) => {
+      const src = m.geometry, n = src.attributes.position.count;
+      const g = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
+      if (src.attributes.color) g.setAttribute('color', src.attributes.color);
+      else {
+        const c = m.name === 'eyes' ? iris : P, col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
+      const si = g.attributes.skinIndex;
+      if (!(si.array instanceof Uint16Array)) g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(si.array), 4));
+      g.setIndex(src.index ? src.index : Array.from({ length: n }, (_, i) => i));
+      return g;
+    });
+    const merged = mergeGeometries(geos, false);
+    for (const m of meshes) m.geometry.dispose();
+    const mesh = new THREE.SkinnedMesh(merged, lodMaterial());
+    mesh.name = 'lod';
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    void headMeshes;
+    return mesh;
   }
 
   /** Per-column radii of the innermost skirt-like garment, for leg collision. */

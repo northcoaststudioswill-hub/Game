@@ -2,14 +2,14 @@
 
 ## Phase A: Character Laboratory and the three foundational citizens
 
-**Status: rig-verified, awaiting art-direction verdict.** The Laboratory runs, and all three
+**Status: rig-verified and validator-clean, awaiting art-direction verdict.** The Laboratory runs, and all three
 characters build, animate, interact with furniture, stairs and each other, and export and import as JSON.
-The anti-clipping architecture from the brief is in place end to end. The automated
-validator says plainly that deformation-time cloth clipping is **not solved yet**. The
-numbers are below.
+Since pass A.2 (garment pushout), the validator reports **0 failures** for the three foundations
+across all 41 clips, and 1 failure in 328 rows for 8 random citizens. History and numbers below.
 
 ![The three foundations](img/three-foundations.jpg)
 ![Faces](img/faces.jpg)
+![Plaza crowd with LOD](img/plaza-crowd.jpg)
 
 ### How to run
 
@@ -43,7 +43,31 @@ Touch: drag to orbit, pinch to zoom; on phones the panel becomes a bottom sheet 
 | Animation | Layered: Catmull-Rom keyframe clips with overlapping action (distal lag); procedural gait from persona and condition (limp, hanging arm, tremble, low-energy shuffle); crossfades; an upper-body overlay; additive posture and breath; look-at with saccades; blinks; face blending | Personality and deterioration change every motion without extra clips. 41 clips in 4 groups. |
 | Validation | Dev-time validator. For each character, clip and one of 20 sampled frames it checks capsule contacts (with cloth), CPU-skinned garment vertices **relative to their bind-pose depth** inside foreign capsules, feet and lying bodies against the surface, and held props. Warn above 3 mm, fail above 8 mm. Click a cell to load that exact frame paused, with proxies shown | Capsules overlap correctly fitted cloth at rest, so the useful signal is penetration the animation *adds*. The first version (absolute depth) flagged the rest pose and was replaced. |
 
-## Test results (validator, 2026-12-04)
+## Pass A.2: garment pushout, floor, visual pass, crowd LOD
+
+| Change | Effect |
+| --- | --- |
+| **GPU garment pushout** (`src/physics/pushout.js`): after skinning, each garment vertex is pushed out of 16 capsules (arms, hands, legs, feet; and the 4 torso capsules for sleeves and trouser legs). A per-vertex mask skips the vertex's own limb. A per-vertex rest distance keeps fitted overlaps (a coat flank beside the arm) from ballooning: they are only pushed back to where they sat at bind time. Two passes. An identical CPU version runs in the validator, so the numbers describe what is drawn | Thigh-through-skirt and arm-into-coat cases disappeared. The seated skirt now wraps over the thighs to the knee. Lab toggle: Animate → "Garment pushout" |
+| **Hard floor** after every layer (standing, seated and lying blends, IK) | getUp no longer sinks a foot 20 mm |
+| exchange starts with the parcel held clear of the hip | parcel-vs-pelvis failure removed |
+| Visual: upper arms +17 % and forearms +14 % in girth; fuller fingers and thumb; thicker palm; eyes 10 % smaller and set deeper (glass in a socket, not bulging); resting lids open; waistcoat **armholes** (per-angle hem with trim); a smooth bob fringe; the collar flaps removed | See the screenshots |
+| **Crowd mesh LOD**: the same DNA built at 40 % tessellation and merged into one skinned mesh with one shared material. Hero versions are built on approach (6 m in, 8 m out hysteresis) with clip and time carried over | 24-citizen plaza: 587 → 147–231 draws, 1.56 M → 0.65–0.82 M triangles |
+
+## Test results (validator, pass A.2)
+
+| Character | Pass | Warn | Fail |
+| --- | --- | --- | --- |
+| Ilse | 40 | 1 | 0 |
+| Brann | 40 | 1 | 0 |
+| Casimir | 39 | 2 | 0 |
+| 8 random citizens (all archetypes) | 314 | 13 | 1 |
+
+Remaining warnings are 3–7 mm: a foot grazing the surface mid-collapse, and a hand against a coat tail in walk.
+The single sweep failure is a deep knee bend in a bulky outfit (`docs/validation-sweep.txt`).
+The pushout guarantees vertices, not triangles: a thin limb edge can still slice a triangle between two
+pushed vertices. That residual is below the warn threshold in everything sampled.
+
+## Test results (validator, first pass A.1, kept for history)
 
 Full table: `docs/validation-latest.txt`. One run takes about 32 s for 3 characters × 41 clips × 20 frames.
 
@@ -77,24 +101,22 @@ A 24-citizen plaza = 587 draws, 1.56 M triangles, 4.6 ms animation. That is too 
 
 ## Known limitations (honest list)
 
-1. **Cloth vs limb at large joint angles** is the main open problem (table above). Next steps, in order:
-   (a) a per-vertex garment *pushout* pass in the vertex shader against the 10 limb capsules, the standard game fix and cheap on GPU;
-   (b) 16 skirt columns instead of 8, plus per-column thigh-following targets for gait and seating;
-   (c) for the trouser hip section, a thigh-driven bulge instead of pure hip weighting.
+1. ~~Cloth vs limb at large joint angles~~: solved by the pushout in A.2. Still open: shadows use the un-pushed
+   garment (a custom depth material is needed), and 16 skirt columns would smooth the hem silhouette in wide strides.
 2. **Torso garment silhouettes** are still tube-like. Real tailoring needs waist suppression, darts and lapels. The shrink-wrap system supports them through shape and post hooks; they are not authored yet.
-3. **Hands** read as skeletal and thin. Fingers need fuller porcelain phalanx shells.
-4. **Faces** are expressive and read as porcelain masks, but the eyes are large and slightly bulging, and hair shells have a jagged fringe edge.
+3. Hands are fuller since A.2 but still simple capsules; knuckle and nail detail is next.
+4. Faces: the eyes and fringe are fixed in A.2. The far LOD drops face paint (a 64 px paint atlas would restore it cheaply).
 5. **Duet interactions** assume equal heights: Ilse's embrace lands on Casimir's head. Partner-relative IK targets exist (`env.targets.partner`) but the embrace is not yet driven by them.
 6. **Stairs**: ground following and foot IK are implemented, but stair walking was not visually verified in this pass.
-7. **Crowd**: there is only animation LOD (update rate and feature drop-off by distance). Mesh LOD and impostors are needed before the plaza is viable on phones.
+7. Crowd: mesh LOD exists since A.2. Building a hero version on approach costs about 100 ms once per citizen (a visible hitch); it should move to idle time or a worker. Impostors past 25 m are not done.
 8. Many keyframes were authored numerically and only spot-checked in screenshots (walk, run, sit, wave, bow, crouch, sleep, strike, openDoor, embrace). The rest are rig-verified only, not art-verified.
 
 ## Next priorities
 
-1. GPU garment pushout and 16-column skirts. Target: every clip at "warn" or better for all three foundations.
-2. Tailoring pass: waist suppression, lapels, collar shapes, cuffs. Fuller hands. Eye scale.
+1. ~~GPU garment pushout~~ (done). Next: pushout in the shadow pass, 16-column skirts.
+2. Tailoring pass: waist suppression, lapels, collar shapes, cuffs.
 3. Art-verify the remaining clips in the Lab, frame by frame, using the validator's click-to-frame.
-4. Mesh LOD (merged low-poly citizen at more than 10 m) so 40+ citizens hold 60 fps on a mid-range phone.
+4. ~~Mesh LOD~~ (done). Next: amortised hero builds and impostors, then measure on a real phone.
 5. Only then Phase B: the first district slice, with the Heartwell plaza, day/energy cycle hooks and citizen schedules.
 
 ## Files
@@ -112,6 +134,7 @@ src/character/character.js      assembly, binding, sockets, measured torso cloth
 src/animation/{pose,gait,clips,ik,animator}.js
 src/physics/capsules.js         contacts and corrections
 src/physics/secondary.js        skirt and coat-tail chains
+src/physics/pushout.js          GPU garment pushout + CPU mirror
 src/lab/{lab,environments,props,validator}.js
 tools/build.mjs                 single-file build
 tools/drive.cjs, v.sh, trio.sh, val.sh   headless screenshot and validation drivers (dev only)

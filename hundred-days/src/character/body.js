@@ -9,7 +9,7 @@
  * Parts are tagged so the clothing system can drop anything fully hidden
  * under opaque garments (no hidden geometry can poke through cloth).
  */
-import { limbShell, profileFn, sphere, cyl, torus, rbox, capsule, xf } from './geom.js';
+import { limbShell, profileFn, sphere, cyl, torus, rbox, capsule, xf, dn } from './geom.js';
 import { METAL_COLORS } from './materials.js';
 import { makeRng } from '../core/rng.js';
 import * as THREE from 'three';
@@ -53,7 +53,7 @@ export function buildBody(pb, dna, M, hidden) {
     const prof = [[0, 0.86], [0.08, 0.98], [0.85, 1], [1, 0.9]].map(([t, r]) => [t, r]);
     const w = bone === 'spine1' ? M.waistW : (M.waistW + M.chestW) * 0.5 * 0.95;
     const d = bone === 'spine1' ? M.waistD : (M.waistD + M.chestD) * 0.5 * 0.95;
-    const g = new THREE.LatheGeometry(prof.map(([t, r]) => new THREE.Vector2(r, -t)), 22);
+    const g = new THREE.LatheGeometry(prof.map(([t, r]) => new THREE.Vector2(r, -t)), dn(22, 8));
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * w, (p.getY(i) + 1) * len * 0.8 + len * 0.12, p.getZ(i) * d);
     g.computeVertexNormals();
@@ -82,7 +82,7 @@ export function buildBody(pb, dna, M, hidden) {
     const pts = [new THREE.Vector2(0.001, 0), new THREE.Vector2(1, 0)];
     for (let i = 1; i < n; i++) pts.push(new THREE.Vector2(1, (i / n) * top));
     pts.push(new THREE.Vector2(0.001, top));
-    const g = new THREE.LatheGeometry(pts, 32);
+    const g = new THREE.LatheGeometry(pts, dn(32, 10));
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);

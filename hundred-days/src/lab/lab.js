@@ -83,8 +83,8 @@ new ResizeObserver(resize).observe(canvas);
 /* ------------------------------------------------------------------------ */
 
 class Actor {
-  constructor(dna) {
-    this.char = new Character(dna);
+  constructor(dna, opts = {}) {
+    this.char = new Character(dna, opts);
     this.anim = new Animator(this.char);
     this.props = new PropRig(this.char);
     scene.add(this.char.group);
@@ -205,27 +205,56 @@ function loadSet(name) {
   buildSceneExtras();
 }
 
+/**
+ * Crowd citizen with two levels of detail. The far LOD (one merged draw, 40% tessellation)
+ * is built up front; the hero-quality version is built the first time the citizen comes
+ * within NEAR_IN of the camera and kept. Swaps carry the clip and its time across, and use
+ * hysteresis (NEAR_IN < NEAR_OUT) so a citizen on the boundary does not flicker.
+ */
+const NEAR_IN = 6, NEAR_OUT = 8;
+class CrowdMember {
+  constructor(dna) {
+    this.dna = dna;
+    this.far = new Actor(dna, { lod: 1 });
+    this.near = null;
+    this.cur = this.far;
+    this.lodTimer = 0;
+  }
+  get anim() { return this.cur.anim; }
+  get char() { return this.cur.char; }
+  setNear(on) {
+    if (on === (this.cur === this.near)) return;
+    if (on && !this.near) { this.near = new Actor(this.dna); this.near.anim.env = this.far.anim.env; applyAnimFlags(this.near); }
+    const from = this.cur, to = on ? this.near : this.far;
+    to.anim.play(from.anim.base.name, { fade: 0, from: from.anim.base.t });
+    to.char.group.position.copy(from.char.group.position);
+    to.char.group.rotation.y = from.char.group.rotation.y;
+    from.char.group.visible = false; to.char.group.visible = true;
+    this.cur = to;
+    to.anim.update(0);
+  }
+  dispose() { this.far.dispose(); this.near?.dispose(); }
+}
+
 function spawnCrowd(n) {
   for (const c of S.crowd) c.dispose();
   S.crowd = [];
   for (let i = 0; i < n; i++) {
     const dna = randomCitizen(1000 + i * 7919, ARCHETYPES[i % ARCHETYPES.length]);
-    const ac = new Actor(dna);
-    ac.radius = 3 + (i % 6) * 1.6 + Math.random() * 0.5;
+    const ac = new CrowdMember(dna);
+    ac.radius = 4.2 + (i % 6) * 1.7 + Math.random() * 0.5;
     ac.angle = (i / n) * Math.PI * 2 * 3.7;
     ac.dir = i % 2 ? 1 : -1;
-    ac.anim.play(i % 5 === 0 ? 'idle' : 'walk', { fade: 0 });
-    ac.anim.base.t = Math.random() * 2;
     ac.walking = i % 5 !== 0;
     ac.anim.env = { ground: S.set.ground, seatY: 0.46, surfaceY: 0, targets: {} };
-    ac.lodTimer = 0;
+    ac.anim.play(ac.walking ? 'walk' : 'idle', { fade: 0, from: Math.random() * 2 });
     S.crowd.push(ac);
   }
 }
 
 function updateCrowd(dt) {
   const camPos = camera.position;
-  let full = 0, mid = 0, far = 0;
+  let full = 0, mid = 0, far = 0, nearMeshes = 0;
   for (const ac of S.crowd) {
     const g = ac.char.group;
     if (ac.walking) {
@@ -237,8 +266,11 @@ function updateCrowd(dt) {
       g.position.set(Math.cos(ac.angle) * ac.radius, 0, Math.sin(ac.angle) * ac.radius);
       g.rotation.y = -ac.angle - Math.PI / 2;
     }
-    // distance-based animation LOD: full rate + corrections near, reduced rate and features far away
     const d = g.position.distanceTo(camPos);
+    // mesh LOD with hysteresis
+    ac.setNear(ac.cur === ac.near ? d < NEAR_OUT : d < NEAR_IN);
+    if (ac.cur === ac.near) nearMeshes++;
+    // animation LOD: full rate + corrections near, reduced rate and features far away
     const interval = d < 6 ? 0 : d < 14 ? 1 / 20 : 1 / 8;
     ac.anim.correct = d < 6 && (S.flags?.correct ?? true);
     ac.anim.ik = d < 10;
@@ -246,7 +278,7 @@ function updateCrowd(dt) {
     ac.lodTimer += dt;
     if (ac.lodTimer >= interval) { ac.anim.update(ac.lodTimer); ac.lodTimer = 0; if (d < 6) full++; else if (d < 14) mid++; else far++; }
   }
-  S.crowdStats = { full, mid, far };
+  S.crowdStats = { full, mid, far, nearMeshes };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -492,7 +524,7 @@ function updateHud() {
   const st = S.A?.char.stats;
   const cs = S.crowdStats;
   $('#hud').textContent = `${S.fps.toFixed(0)} fps · ${info.render.calls} draws · ${(info.render.triangles / 1000).toFixed(0)}k tris · anim ${S.animMs.toFixed(2)} ms` +
-    (st ? ` · build ${st.buildMs.toFixed(0)} ms` : '') + (S.crowd.length && cs ? ` · crowd ${S.crowd.length} (${cs.full} full / ${cs.mid} mid / ${cs.far} far updates)` : '');
+    (st ? ` · build ${st.buildMs.toFixed(0)} ms` : '') + (S.crowd.length && cs ? ` · crowd ${S.crowd.length}: ${cs.nearMeshes} hero meshes, updates ${cs.full}/${cs.mid}/${cs.far} full/mid/far` : '');
   if (S.transition) {
     const T = S.transition;
     $('#transOut').textContent = `${T.a} ⇄ ${T.b}: ${T.cycles} transitions, worst contact before correction ${(T.worst * 1000).toFixed(1)} mm, corrected per frame ${(T.corrected * 1000).toFixed(1)} mm`;

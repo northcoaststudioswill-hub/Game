@@ -15,7 +15,7 @@
  * cracks and kintsugi-style repairs) is drawn into a per-character canvas.
  */
 import * as THREE from 'three';
-import { sphere, cyl, torus, xf } from './geom.js';
+import { sphere, cyl, torus, xf, dn } from './geom.js';
 import { METAL_COLORS, eyeMaterial, quality } from './materials.js';
 import { makeRng } from '../core/rng.js';
 
@@ -272,8 +272,8 @@ export function buildHead(pb, rig, dna) {
   // ---- face shells (skinned rigid, with morph targets) ----
   const mat = makeFaceMaterial(dna, L);
   const U = 1.78;
-  const upper = gridGeometry(L, 44, 30, -U, U, (u) => seamV(u, L), () => 1, { lipCurl: { row: 0, dz: 0.004 * M.H, dy: 0.0005 } });
-  const jawG = gridGeometry(L, 44, 12, -U * 0.98, U * 0.98, () => -0.999, (u) => seamV(u, L) + 0.04, { scale: 0.985 });
+  const upper = gridGeometry(L, dn(44, 16), dn(30, 10), -U, U, (u) => seamV(u, L), () => 1, { lipCurl: { row: 0, dz: 0.004 * M.H, dy: 0.0005 } });
+  const jawG = gridGeometry(L, dn(44, 16), dn(12, 5), -U * 0.98, U * 0.98, () => -0.999, (u) => seamV(u, L) + 0.04, { scale: 0.985 });
   // jaw vertices are bound to the jaw bone: re-express in jaw-local space so they skin correctly
   const meshes = [];
   const bindRigid = (g, boneName) => {
@@ -421,7 +421,7 @@ function buildHair(pb, L, dna, M) {
     if (prof.fringe) { const f = 1 - sstep(0.24, 0.36, a); ny = ny * (1 - f) + (0.44 - 0.012 * Math.cos(u * 11)) * f; }
     return nyToV(ny);
   };
-  const nu = 96, nv = 18;
+  const nu = dn(96, 24), nv = dn(18, 6);
   const pos = [], idx = [];
   const p = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {

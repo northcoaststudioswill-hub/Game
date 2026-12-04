@@ -1,27 +1,21 @@
-ms 87588
-Nadia Fallow {'pass': 38, 'warn': 1, 'fail': 2}
-   getUp      fail   15.7 cloth  garment:fabric vs thigh_L                t=1.01
-   repair     fail   22.3 cloth  garment:leather vs thigh_L               t=0
+ms 93524
+Nadia Fallow {'pass': 39, 'warn': 2, 'fail': 0}
+   repair     warn    5.3 cloth  garment:leather vs thigh_L               t=0
    collapse   warn    3.6 ground foot_R below surface                     t=1.78
-Marek Voss {'pass': 40, 'warn': 1, 'fail': 0}
+Marek Voss {'pass': 39, 'warn': 2, 'fail': 0}
+   cry        warn    3.7 cloth  garment:fabric vs hand_L                 t=0.38
    collapse   warn    3.4 ground foot_R below surface                     t=1.78
 Zélie Sallow {'pass': 40, 'warn': 1, 'fail': 0}
    collapse   warn    3.1 ground foot_R below surface                     t=1.78
-Vesna Dunmore {'pass': 35, 'warn': 3, 'fail': 3}
-   crouch     fail   18.9 cloth  garment:fabric vs foreArm_R              t=1.42
-   getUp      warn    4.3 cloth  garment:fabric vs pelvis                 t=1.01
-   read       fail   12.0 cloth  garment:fabric vs ribs                   t=1.58
-   repair     fail    9.4 cloth  garment:fabric vs thigh_L                t=0.5
-   block      warn    5.6 cloth  garment:fabric vs ribs                   t=0.76
+Vesna Dunmore {'pass': 38, 'warn': 2, 'fail': 1}
+   crouch     fail   14.0 cloth  garment:fabric vs foreArm_R              t=2.68
+   block      warn    3.6 cloth  garment:fabric vs ribs                   t=0.05
    collapse   warn    3.1 ground foot_R below surface                     t=1.78
-Corra Ember {'pass': 38, 'warn': 1, 'fail': 2}
-   crouch     fail   17.3 cloth  garment:fabric vs thigh_R                t=2.84
-   repair     fail   10.5 cloth  garment:fabric vs thigh_L                t=2.15
+Corra Ember {'pass': 40, 'warn': 1, 'fail': 0}
    collapse   warn    3.2 ground foot_R below surface                     t=1.78
-Vesna Rook {'pass': 40, 'warn': 0, 'fail': 1}
-   repair     fail   10.9 cloth  garment:fabric vs thigh_L                t=0.38
-Dmitri Lattimer {'pass': 37, 'warn': 3, 'fail': 1}
-   crouch     fail   16.8 cloth  garment:fabric vs thigh_R                t=1.74
+Vesna Rook {'pass': 41, 'warn': 0, 'fail': 0}
+Dmitri Lattimer {'pass': 37, 'warn': 4, 'fail': 0}
+   crouch     warn    3.0 cloth  garment:fabric vs thigh_R                t=1.74
    fall       warn    3.7 cloth  garment:fabric vs head                   t=1.61
    getUp      warn    4.5 cloth  garment:fabric vs head                   t=0.25
    collapse   warn    3.2 ground foot_R below surface                     t=1.78

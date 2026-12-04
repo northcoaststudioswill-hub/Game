@@ -19,6 +19,10 @@ const tmpE = new THREE.Euler();
 const tmpV = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
 
+/** Global tessellation factor: 1 = hero quality; the crowd's far LOD builds at ~0.4. */
+export const DETAIL = { k: 1 };
+export const dn = (n, min = 3) => Math.max(min, Math.round(n * DETAIL.k));
+
 /**
  * Lathe a profile into a limb shell hanging down -Y from the joint.
  * profile: [[t, r], ...] with t in 0..1 along `len`, r in metres.
@@ -26,7 +30,7 @@ const tmpS = new THREE.Vector3();
  */
 export function limbShell(profile, len, { sx = 1, sz = 1, segs = 16, flatBack = 0, phase = 0 } = {}) {
   const pts = profile.map(([t, r]) => new THREE.Vector2(Math.max(r, 1e-4), -t * len));
-  const g = new THREE.LatheGeometry(pts, segs, phase, Math.PI * 2);
+  const g = new THREE.LatheGeometry(pts, dn(segs, 6), phase, Math.PI * 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i) * sx, z = p.getZ(i) * sz;
@@ -39,6 +43,7 @@ export function limbShell(profile, len, { sx = 1, sz = 1, segs = 16, flatBack = 
 
 /** Smooth profile helper: samples a function r(t) into n lathe points with rounded caps. */
 export function profileFn(fn, n = 14, capR = 0.35) {
+  n = dn(n, 4);
   const out = [[0, 0]];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -51,13 +56,13 @@ export function profileFn(fn, n = 14, capR = 0.35) {
 }
 
 export function sphere(r, ws = 14, hs = 10, opts = {}) {
-  const g = new THREE.SphereGeometry(r, ws, hs, opts.phiStart ?? 0, opts.phiLength ?? Math.PI * 2, opts.thetaStart ?? 0, opts.thetaLength ?? Math.PI);
+  const g = new THREE.SphereGeometry(r, dn(ws, 6), dn(hs, 4), opts.phiStart ?? 0, opts.phiLength ?? Math.PI * 2, opts.thetaStart ?? 0, opts.thetaLength ?? Math.PI);
   return g;
 }
-export function cyl(rt, rb, h, seg = 14, open = false) { return new THREE.CylinderGeometry(rt, rb, h, seg, 1, open); }
-export function torus(r, tube, rs = 6, ts = 18, arc = Math.PI * 2) { return new THREE.TorusGeometry(r, tube, rs, ts, arc); }
+export function cyl(rt, rb, h, seg = 14, open = false) { return new THREE.CylinderGeometry(rt, rb, h, dn(seg, 5), 1, open); }
+export function torus(r, tube, rs = 6, ts = 18, arc = Math.PI * 2) { return new THREE.TorusGeometry(r, tube, dn(rs, 3), dn(ts, 6), arc); }
 export function rbox(w, h, d, r = 0.004, seg = 2) { return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)); }
-export function capsule(r, len, cs = 4, rs = 10) { return new THREE.CapsuleGeometry(r, len, cs, rs); }
+export function capsule(r, len, cs = 4, rs = 10) { return new THREE.CapsuleGeometry(r, len, dn(cs, 1), dn(rs, 5)); }
 
 /** Apply position / rotation (deg) / scale to a geometry in place. */
 export function xf(g, pos = [0, 0, 0], rotDeg = [0, 0, 0], scale = [1, 1, 1]) {

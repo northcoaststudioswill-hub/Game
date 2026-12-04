@@ -21,7 +21,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sphere, cyl, torus, rbox, capsule, xf, limbShell, profileFn } from './geom.js';
+import { sphere, cyl, torus, rbox, capsule, xf, limbShell, profileFn, dn } from './geom.js';
 import { METAL_COLORS } from './materials.js';
 import { buildFoot } from './body.js';
 
@@ -68,7 +68,7 @@ class FitPool {
  * spec.blend: joint blend half-width as fraction of the adjoining segments
  */
 function sweepTube(rig, pool, spec) {
-  const segs = spec.segs || 28, rows = spec.rows || 18;
+  const segs = dn(spec.segs || 28, 8), rows = dn(spec.rows || 18, 3);
   const path = spec.path;
   // arc-length parametrisation
   const cum = [0];

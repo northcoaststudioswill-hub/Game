@@ -202,7 +202,7 @@ export function buildPlaza() {
   return {
     name: 'Plaza crowd', group: g,
     ground: () => ({ y: 0, n: UP }),
-    stations: { center: { pos: new THREE.Vector3(0, 0, 4), yaw: Math.PI } },
+    stations: { center: { pos: new THREE.Vector3(0, 0, 2.6), yaw: 0 } },
     focus: new THREE.Vector3(0, 1.2, 0),
   };
 }
