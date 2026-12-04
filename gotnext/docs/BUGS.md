@@ -427,6 +427,16 @@ The AI on-ball defender reads who he has and the moment, not just how far away t
 - Drives (tests/drives.mjs) A/B on the same page with stances on and off: no real change at SIDE or MAIN COURT.
 - Tests: stance48.mjs (8 checks).
 
+## 0.54 — your squad (src/squad.js)
+- NAMING: in-game it is the SQUAD, because "crew" already means the online party (real people following you). The squad is your set of homies.
+- START ONE: phone → SQUAD tab. Needs at least one homie (beat somebody on the ladder, beat Brennick, or meet people online). Name (18 characters) and a color. Up to two homies on it; drop and add any time (chemistry is kept if they come back).
+- DEFAULT TEAMMATES: squad mates are picked first for your teammates in the Cages; the teammate button shows SQUAD and their chemistry.
+- CHEMISTRY 0-100 per mate: +6 for a win together, +3 for a loss, + up to 4 for your assists. STRANGERS / KNOW EACH OTHER (25) / IN SYNC (50) / TELEPATHIC (80). On the court a mate's AI level goes up by chemistry/100 × 0.2 (capped at 1).
+- WEEKLY GOALS: three a week (Monday start, the same for everyone that week) from: win 3, play 5, 8 assists, 30 points, a skunk, two grade A's. Each pays HC and squad rep once.
+- SQUAD LEVELS 1-5 at 0 / 100 / 260 / 480 / 800 squad rep (+12 a win, +5 a loss, + goals). Squad games pay +3% HC per level above 1.
+- After a squad game, one of the mates texts you (phone).
+- Tests: squad54.mjs (9 checks).
+
 ## 0.53 — your phone (src/phone.js)
 - THE PHONE: the 📱 button (next to the map), O on a keyboard, or PHONE on the map. A red badge counts unread texts. Tabs: TEXTS (threads, newest first), THIS WEEK, PEOPLE.
 - MORNING TEXTS: the first time you are out in the world each day, Trey texts the weather and the day's event, and one of the regulars invites you to a run at THE CAGES, THE ROOF or YOUR CRIB.

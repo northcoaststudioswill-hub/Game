@@ -71,7 +71,7 @@ function launchGame(m, tier, st) {
   const t0 = [{ b: myBuild(), ctrl: 0, mine: true }];
   for (let i = 0; i < m.size - 1; i++) {
     const hi = st.mates[i] === undefined ? -1 : st.mates[i];
-    const sp = hi >= 0 && S.homies[hi] ? { b: JSON.parse(JSON.stringify(S.homies[hi])), ctrl: -1, ai: Math.max(0.5, tier.ai) } : nm(mk(tier.mate || tier.ovr - 2, Math.max(0.35, tier.ai * 0.9)));
+    const sp = hi >= 0 && S.homies[hi] ? { b: JSON.parse(JSON.stringify(S.homies[hi])), ctrl: -1, ai: Math.min(1, Math.max(0.5, tier.ai) + sqAiBonus(S.homies[hi].name)) } : nm(mk(tier.mate || tier.ovr - 2, Math.max(0.35, tier.ai * 0.9)));
     if (i === 0 && st.p2 === 'coop') sp.ctrl = 1; t0.push(sp);
   }
   const t1 = [];
@@ -115,6 +115,7 @@ function finishGame(res, m, tier, st, cfg) {
     const pl = n => (n === 1 ? '' : 's'), say = x => x[0] + ' ' + x[2] + pl(x[0]), up = parts.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), dn = parts.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0];
     const why = (up.length ? '+ ' + up.map(say).join(', ') : 'no assists, screens or boards') + (dn ? ' · − ' + say(dn) : '');
     res.gradeWhy = why; if (m.size > 1) { vc += gr[1]; notes.push(`TEAMMATE GRADE ${gr[0]}` + (gr[1] ? ` · +${gr[1]} HC` : '') + ` (${why})`); } }
+  { const sq = sqGame(res, st, m); if (sq) { vc = vc * (1 + sq.pct) + sq.vc; rep += sq.rep; notes.push(...sq.notes); } }      /* squad.js */
   { const ph = phoneGame(res, m, st); if (ph) { vc += ph.vc; rep += ph.rep; notes.push(ph.note); } }      /* phone.js: the run you were invited to */
   { const nx = nexxCheck(res); if (nx) { vc += nx.vc; rep += nx.rep; notes.push(nx.note); } }      /* Nexx filmed it */
   vc = Math.round(vc); rep = Math.round(rep);
