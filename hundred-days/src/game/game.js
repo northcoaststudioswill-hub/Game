@@ -95,6 +95,11 @@ async function build() {
   scene.add(G.world.group);
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
+  G.input.onPad = (ev) => {
+    if (ev === 'connected') { toast('Controller connected. Press Menu for the controls.'); G.input.rumble(0.3, 0.5, 180); }
+    else if (!G.ended && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
+  };
+  syncPadButtons();
   await status('Winding the courier…');
   const pdna = cloneDNA(PRESETS.ilse);
   G.player = new Player(G, pdna);
@@ -238,6 +243,7 @@ function lendWind(c) {
   const P = G.player;
   if (P.energy < 0.2) { toast('You don’t have enough wind left to share.'); return; }
   P.energy -= 0.15;
+  G.rumble(0.35, 0.2, 900);
   P.body.play('exchange', { fade: 0.25 });
   P.state = 'chat';
   P.body.yaw = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z);
@@ -262,7 +268,7 @@ function turnWinder() {
   P.body.pos.copy(W.stand); P.body.yaw = W.yaw; P.state = 'chat';
   P.body.play('work', { fade: 0.3 });
   const { friends, bonus } = G.quest.turn();
-  W.spin = 1.4;
+  W.spin = 1.4; G.rumble(0.7, 0.4, 1800);
   G.events.boostUntil = G.hour + 0.6;
   G.sound.bell(3);
   for (const c of friends) { c.body.overlay('laugh', 0.4); setTimeout(() => c.body.overlay(null, 0.6), 3500); }
@@ -289,7 +295,7 @@ function giveSpring() {
   P.body.yaw = Math.atan2(-P.pos.x, -P.pos.z);
   P.body.play('exchange', { fade: 0.3 });
   G.events.boostUntil = G.hour + 0.5;
-  setTimeout(() => { P.body.play('collapse', { fade: 0.3 }); G.quest.bonus += 3 + Math.round(P.energy * 4); P.energy = 0; G.sound.bell(1); }, 1600);
+  setTimeout(() => { G.rumble(1, 0.6, 1200); P.body.play('collapse', { fade: 0.3 }); G.quest.bonus += 3 + Math.round(P.energy * 4); P.energy = 0; G.sound.bell(1); }, 1600);
   for (const c of G.citizens) if (c.trust >= 3 && c.awake) setTimeout(() => c.body.overlay('cry', 0.5), 2200);
   setTimeout(finale, 7000);
 }
@@ -361,7 +367,7 @@ const courierUI = {
     remember(d.c, { kind: 'got', who: job.from, item: job.item });
     const from = G.courier.byId(job.from); if (from) remember(from, { kind: 'sent', who: job.to, item: job.item });
     G.courier.returnJob(job);
-    d.giving = { t: 0 };
+    d.giving = { t: 0 }; G.rumble(0.15, 0.35, 160);
     G.player.body.play('exchange', { fade: 0.25 });
     say(d.c, G.courier.thanksLine(job));
     renderChat(d.c);
@@ -440,6 +446,46 @@ function markSel() { [...$('#dlgOpts').children].forEach((b, i) => b.classList.t
 
 /* ---------------- journal ---------------- */
 
+/* ---------------- controller ---------------- */
+
+/** Spatial focus for a sheet: d-pad / stick moves to the nearest button in that direction, A presses it. */
+function padNav(sheet, I) {
+  const els = [...sheet.querySelectorAll('button, a.btn')].filter((e) => e.offsetParent);
+  if (!els.length) return;
+  let cur = els.find((e) => e.classList.contains('padfocus'));
+  const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  let moved = false;
+  for (const [k, [dx, dy]] of Object.entries(dirs)) {
+    if (!I.pressed.has(k)) continue;
+    if (!cur) { cur = els[0]; moved = true; break; }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bs = 1e9;
+    for (const e of els) {
+      if (e === cur) continue;
+      const b = e.getBoundingClientRect(), vx = b.left + b.width / 2 - ax, vy = b.top + b.height / 2 - ay;
+      const along = vx * dx + vy * dy;
+      if (along <= 4) continue;
+      const score = along + Math.abs(vx * dy + vy * dx) * 2.5;
+      if (score < bs) { bs = score; best = e; }
+    }
+    if (best) { cur = best; moved = true; }
+  }
+  if (moved || (!cur && I.mode === 'pad')) {
+    cur ||= els[0];
+    els.forEach((e) => e.classList.toggle('padfocus', e === cur));
+    cur.scrollIntoView({ block: 'nearest' });
+    if (moved) G.sound.click();
+  }
+  if (cur && I.pressed.has('interact') && I.mode === 'pad') { cur.click(); I.pressed.delete('interact'); }
+}
+G.rumble = (s, w, ms) => G.input.rumble(s, w, ms);
+function syncPadButtons() {
+  const S = G.input.settings;
+  $('#invertY').textContent = `Invert camera: ${S.invertY ? 'on' : 'off'}`;
+  $('#lookSpeed').textContent = `Camera speed: ${S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal'}`;
+  $('#rumbleBtn').textContent = `Rumble: ${S.rumble ? 'on' : 'off'}`;
+}
+
 const pips = (n) => '●'.repeat(Math.min(8, n)) + '○'.repeat(Math.max(0, 8 - Math.min(8, n)));
 function openJournal() {
   if (G.dialog) return;
@@ -494,6 +540,7 @@ function finale() {
   G.atVigil = G.player.pos.length() < 11;
   if (reserve() > 0.004 || G.sacrifice) $('#ending h2').textContent = 'The Heartwell turns';
   toast('The rings slow. The last tick hangs in the air…');
+  G.rumble(0.5, 0, 400); setTimeout(() => G.rumble(0.25, 0, 300), 1100);
   const f = $('#fade'); f.style.transition = 'opacity 4s'; f.classList.add('on');
   setTimeout(() => { endGame(); f.classList.remove('on'); f.style.transition = ''; }, 4500);
 }
@@ -518,6 +565,7 @@ const partOfDay = (h) => (h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' 
 function updateHud(it) {
   const R = reserve(), P = G.player;
   $('#day').textContent = `Day ${G.day} of 100`;
+  $('#runBadge').hidden = !(G.input.runToggle && G.input.mode === 'pad');
   $('#clock').textContent = `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`;
   $('#reserve i').style.width = `${R * 100}%`;
   $('#energy i').style.width = `${P.energy * 100}%`;
@@ -545,9 +593,13 @@ function tick(now) {
   G.stats.fps = G.stats.fps * 0.95 + (1 / Math.max(1e-3, rawDt)) * 0.05;
   const t0 = performance.now();
   const I = G.input;
-  I.poll();
+  I.poll(rawDt);
   // menu / time controls
   if (I.pressed.has('menu')) { $('#menu').hidden ? openMenu() : closeMenu(); }
+  // controller navigation of the menu and ending sheets
+  if (!$('#menu').hidden) { padNav($('#menu'), I); if (I.pressed.has('cancel')) closeMenu(); }
+  else if (!$('#ending').hidden) padNav($('#ending'), I);
+  if (G.dialog && I.scroll) $('#dlgText').scrollTop += I.scroll;
   if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && G.player.state === 'free') openJournal(); }
   const paused = G.paused || G.ended;
   const dt = paused ? 0 : rawDt;
@@ -570,7 +622,7 @@ function tick(now) {
     if (I.pressed.has('cancel')) closeDialog();
     else {
       for (let i = 0; i < 9; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
-      if (G.dialog && (I.pressed.has('up') || I.pressed.has('down'))) { d.sel = (d.sel + (I.pressed.has('up') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); }
+      if (G.dialog && ['up', 'down', 'left', 'right'].some((k) => I.pressed.has(k))) { d.sel = (d.sel + (I.pressed.has('up') || I.pressed.has('left') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); G.sound.click(); }
       else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
     }
     if (G.dialog?.c) {
@@ -587,7 +639,7 @@ function tick(now) {
     P.update(dt, G.dialog ? { move: { x: 0, y: 0 }, run: false } : I, G.cam.yaw, ctx);
     if (P.rationed && P.state === 'seated' && !G._rationSaid) { G._rationSaid = true; toast('A watchman taps the stool. “That’s your share for today, courier.”'); P.standUp(); }
     if (P.energy <= 0 && P.state === 'free' && !G.fadeTo) {
-      P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 });
+      P.state = 'collapsed'; P.body.play('collapse', { fade: 0.2 }); G.rumble(0.8, 0.3, 600);
       toast('Your spring runs down…');
       setTimeout(() => sleepUntilMorning(true), 2600);
       G.fadeTo = true;
@@ -666,6 +718,9 @@ function tick(now) {
     shot = { focus: mid, yaw: G.dialog.shotYaw, dist, pitch: 0.12 };
   }
   G.cam.update(rawDt, focus, I, { moving: P.moving && !G.dialog ? 1 : 0, yaw: P.body.yaw }, shot);
+  // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
+  const cp = camera.position;
+  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !near; }
   G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2);
   G.courier.update(camera, $('#arrows'));
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
@@ -707,6 +762,9 @@ function setQuality(name) {
 
 /* ------------------------------------------------------------------ UI wiring */
 
+$('#invertY').onclick = () => { G.input.settings.invertY = !G.input.settings.invertY; G.input.saveSettings(); syncPadButtons(); };
+$('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.sensitivity < 0.8 ? 1 : S.sensitivity > 1.2 ? 0.6 : 1.5; G.input.saveSettings(); syncPadButtons(); };
+$('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
 $('#menuBtn').onclick = () => ($('#menu').hidden ? openMenu() : closeMenu());
 $('#journalBtn').onclick = () => (G.dialog?.journal ? closeDialog() : openJournal());
 $('#resume').onclick = closeMenu;

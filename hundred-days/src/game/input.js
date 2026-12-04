@@ -6,9 +6,21 @@
  *   look   {x, y}  camera orbit delta in radians (mouse drag, right stick, touch drag)
  *   zoom           camera distance delta (wheel, pinch, triggers)
  *   run            held (Shift, B / right trigger, touch toggle)
- *   pressed        Set of one-frame actions: interact, cancel, menu, fast, choice1..4, up, down
+ *   pressed        Set of one-frame actions: interact, cancel, menu, journal, fast, choice1..7,
+ *                  up / down / left / right (UI navigation, with key-repeat on sticks and d-pad)
+ *   scroll         UI scroll delta (right stick while a panel is open)
  * and calls endFrame() afterwards.
+ *
+ * Gamepads use the browser's "standard" mapping, which is what Xbox controllers report on every
+ * desktop browser:
+ *   left stick move · right stick camera · RT or left-stick click run · LB / RB zoom
+ *   A interact / choose · B leave / back · X journal · Y (hold) hurry time · View journal · Menu menu
+ *   d-pad / left stick navigate menus and answers
+ * Sticks use a radial dead zone with a response curve, and the camera turns at a fixed rate in
+ * radians per second, so it feels the same at any frame rate. Rumble goes through the controller's
+ * vibrationActuator where the browser supports it.
  */
+const SETTINGS_KEY = 'lhd-pad';
 export class Input {
   constructor(canvas, ui) {
     this.canvas = canvas;
@@ -22,13 +34,20 @@ export class Input {
     this.fastHeld = false;
     this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.pads = {};
+    this.scroll = 0;
+    this.nav = { dir: null, t: 0 };
+    this.settings = { invertY: false, sensitivity: 1, rumble: true };
+    try { Object.assign(this.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* */ }
+    this.onPad = null; // (event: 'connected' | 'disconnected', name) => void
+    addEventListener('gamepadconnected', (e) => { this.mode = 'pad'; this.onPad?.('connected', e.gamepad.id); });
+    addEventListener('gamepaddisconnected', (e) => this.onPad?.('disconnected', e.gamepad.id));
     this._keyboard();
     this._mouse();
     this._touch(ui);
   }
 
   _keyboard() {
-    const map = { KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', ArrowUp: 'up', ArrowDown: 'down' };
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input,select,textarea')) return;
       if (!e.repeat && map[e.code]) this.pressed.add(map[e.code]);
@@ -102,7 +121,19 @@ export class Input {
     this.canvas.addEventListener('pointercancel', end);
   }
 
-  poll() {
+  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* */ } }
+
+  /** The first connected pad (for rumble and glyphs). */
+  pad() { for (const gp of navigator.getGamepads?.() || []) if (gp && gp.connected) return gp; return null; }
+
+  /** Rumble: strong (low motor) and weak (high motor) 0..1 for ms. */
+  rumble(strong, weak, ms) {
+    if (!this.settings.rumble || this.mode !== 'pad') return;
+    const gp = this.pad();
+    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) { /* */ }
+  }
+
+  poll(dt = 1 / 60) {
     // keyboard
     const k = this.keys;
     let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
@@ -112,24 +143,49 @@ export class Input {
     this.fastHeld = k.has('KeyT');
     if (this.touchMove) { x = this.touchMove.x; y = this.touchMove.y; }
     // gamepads
+    let navX = 0, navY = 0;
     for (const gp of navigator.getGamepads?.() || []) {
-      if (!gp) continue;
-      const dz = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
-      const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      if (!gp || !gp.connected) continue;
+      // radial dead zone, rescaled, with a response curve for fine control near the centre
+      const stick = (ax, ay, dead, curve) => {
+        const m = Math.hypot(ax, ay);
+        if (m < dead) return [0, 0];
+        const k = Math.pow(Math.min(1, (m - dead) / (1 - dead)), curve) / m;
+        return [ax * k, ay * k];
+      };
+      const [lx, ly] = stick(gp.axes[0] || 0, gp.axes[1] || 0, 0.16, 1.2);
+      const [rx, ry] = stick(gp.axes[2] || 0, gp.axes[3] || 0, 0.14, 1.7);
       if (lx || ly) { x = lx; y = -ly; this.mode = 'pad'; }
-      this.look.x -= rx * 0.045; this.look.y += ry * 0.035;
-      const btn = (i) => gp.buttons[i]?.pressed;
+      if (rx || ry) this.mode = 'pad';
+      const sens = this.settings.sensitivity;
+      this.look.x -= rx * 3.0 * sens * dt;
+      this.look.y += ry * 2.0 * sens * dt * (this.settings.invertY ? -1 : 1);
+      this.scroll += ry * 900 * dt;
+      const btn = (i) => !!gp.buttons[i]?.pressed;
       const prev = this.pads[gp.index] || [];
+      if (gp.buttons.some((b) => b.pressed)) this.mode = 'pad';
       const edge = (i, name) => { if (btn(i) && !prev[i]) { this.pressed.add(name); this.mode = 'pad'; } };
-      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(8, 'journal'); edge(12, 'up'); edge(13, 'down'); edge(3, 'fast');
-      run = run || btn(10) || (gp.buttons[7]?.value || 0) > 0.4;
+      edge(0, 'interact'); edge(1, 'cancel'); edge(9, 'menu'); edge(8, 'journal'); edge(2, 'journal');
+      // left-stick click toggles running, right trigger runs while held
+      if (btn(10) && !prev[10]) this.runToggle = !this.runToggle;
+      run = run || (gp.buttons[7]?.value || 0) > 0.35;
       if (btn(3)) this.fastHeld = true;
-      if (btn(4)) this.zoom += 0.06; if (btn(5)) this.zoom -= 0.06;
+      if (btn(4)) this.zoom += 1.6 * dt; if (btn(5)) this.zoom -= 1.6 * dt;
+      // navigation: d-pad, or the left stick pushed most of the way
+      navX += (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); navY += (btn(12) ? 1 : 0) - (btn(13) ? 1 : 0);
+      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (Math.abs(ax) > 0.6 && Math.abs(ax) > Math.abs(ay)) navX += Math.sign(ax);
+      if (Math.abs(ay) > 0.6 && Math.abs(ay) >= Math.abs(ax)) navY -= Math.sign(ay);
       this.pads[gp.index] = gp.buttons.map((b) => b.pressed);
     }
+    // navigation with repeat: first step at once, then after 0.4 s every 0.13 s
+    const dir = navY > 0 ? 'up' : navY < 0 ? 'down' : navX > 0 ? 'right' : navX < 0 ? 'left' : null;
+    if (dir !== this.nav.dir) { this.nav.dir = dir; this.nav.t = 0.4; if (dir) this.pressed.add(dir); }
+    else if (dir) { this.nav.t -= dt; if (this.nav.t <= 0) { this.nav.t = 0.13; this.pressed.add(dir); } }
     this.move.x = x; this.move.y = y;
     this.run = run || this.runToggle;
+    document.body.classList.toggle('pad', this.mode === 'pad');
   }
 
-  endFrame() { this.look.x = 0; this.look.y = 0; this.zoom = 0; this.pressed.clear(); }
+  endFrame() { this.look.x = 0; this.look.y = 0; this.zoom = 0; this.scroll = 0; this.pressed.clear(); }
 }

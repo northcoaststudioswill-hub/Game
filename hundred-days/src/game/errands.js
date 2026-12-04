@@ -230,9 +230,9 @@ export class Errands {
     const R = this.race, G = this.game;
     if (!R) return;
     R.t += dt;
-    if (R.t >= -1.1 && R.said === 0) { R.said = 1; G.toast('Steady…'); }
+    if (R.t >= -1.1 && R.said === 0) { R.said = 1; G.toast('Steady…'); G.rumble?.(0, 0.3, 90); }
     if (R.t >= 0 && R.said === 1) {
-      R.said = 2; G.toast('Go!');
+      R.said = 2; G.toast('Go!'); G.rumble?.(0.3, 0.7, 220);
       const k = 0.78 + Math.min(0.12, R.c.dna.condition.energy * 0.12);
       R.c.runTo(R.target, k, () => this._finishRace(false));
     }
