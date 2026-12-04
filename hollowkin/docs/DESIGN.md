@@ -339,6 +339,21 @@ Eight two-hour runs after these: 3.6–4.0 kin alive on average at two hours acr
 (from 1.75), hunger and thirst deaths down from about 20 to about 8 per batch. The spread is still
 wide (one to nine), and a starving colony can still be finished off by a single raid.
 
+Two more fixes followed, measured the same way (eight two-hour runs):
+- **Digs at floor level.** Every dig the colony chose itself (quarries, marrow mines, tunnels,
+  bridges) was a sphere centred too low, cutting 0.6–1.1 m below the floor the kin stood on. Each
+  left a pit, and the next started from the bottom of the last. They now cut beside and above the
+  floor, and marrow mining waits 90 s between digs (one run had dug the same vein ~20 times in
+  20 minutes). On its own this gave 3.25 alive at two hours, inside the noise of the earlier
+  batches, with fewer dig-free escapes in most runs (median ~75, from 100–500).
+- **Raids maim, they don't massacre.** That batch died mostly to raids: 21 of 27 deaths, often five
+  kin in one minute. Tracing them showed the victims were already worn down, mostly by hunger, so
+  three or four bites finished them. A gnawer now passes over a kin below 35% integrity unless it
+  is fighting back. Gnawers raid for the stores, and the colony still loses stores and takes injuries.
+  Result: **5.1 alive at two hours** (2–7; 6, 2, 5, 3, 7, 7, 4, 7), 1 gnawer death in the batch.
+  The deaths that remain are hunger and thirst (13), late in the second hour, in colonies whose
+  Maws run dry. That is the next thing to balance.
+
 The browser build was driven with Playwright, emulating desktop and iPhone 13 in landscape: menu,
 new game, walking, digging, swapping, the colony view (excavate tool, x-ray, inspector) and touch
 controls, with no page errors. **No human has played it yet.**
@@ -356,10 +371,9 @@ controls, with no page errors. **No human has played it yet.**
   Controls cannot be rebound in the UI.
 - Pointer lock can't be used on iOS, where the touch scheme applies instead.
 - The Sleeper arc has two endings and then continues as an open sandbox. There is no second act yet.
-- A colony nobody tends often still declines over its second hour. It now grows its own brood and
-  extra Maws, mines for food and escapes traps, which saves some colonies, not all. Kin still need
-  to dig themselves free hundreds of times in a two-hour run, mostly around the colony's own
-  half-finished ramps; that terrain churn is the next thing to fix. In the headless runs the chorus always leaned toward *a call*, so the Silence has
+- A colony nobody tends usually holds on through two hours now (5.1 of about 7 alive on average),
+  but some still starve late in the second hour when their Maws run dry. Kin still need to dig
+  themselves free dozens to a few hundred times in a two-hour run. In the headless runs the chorus always leaned toward *a call*, so the Silence has
   only been reached through the player's sealing (and the test), not by the colony's own choice.
 - Escaping kin scale rock directly (a short climb animation through the air, cutting rock where
   the line runs into it). It's a recovery move, not general wall-climbing.

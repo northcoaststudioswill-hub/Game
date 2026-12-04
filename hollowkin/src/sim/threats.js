@@ -44,7 +44,7 @@ export function updateThreat(sim, t, dt) {
     } else {
       let best = null, bd = 1e9;
       for (const it of sim.items) { if (ignored(sim, t, it)) continue; const d = dist3(it, t.pos); if (d < bd && d < 18) { bd = d; best = { pos: it, kind: 'item', ref: it }; } }
-      for (const c of sim.creatures) { if (!c.alive || ignored(sim, t, c)) continue; const d = dist3(c.pos, t.pos) * 1.2; if (d < bd) { bd = d; best = { pos: c.pos, kind: 'kin', ref: c }; } }
+      for (const c of sim.creatures) { if (!c.alive || ignored(sim, t, c) || spent(c)) continue; const d = dist3(c.pos, t.pos) * 1.2; if (d < bd) { bd = d; best = { pos: c.pos, kind: 'kin', ref: c }; } }
       const hm = sim.heartmound; const dh = dist3(hm, t.pos) * 1.4;
       if (dh < bd && !ignored(sim, t, hm) && Object.values(hm.store).some((v) => v > 0)) best = { pos: hm, kind: 'store', ref: hm };
       t.target = best;
@@ -106,7 +106,7 @@ export function updateThreat(sim, t, dt) {
         remember(sim, c, 'A gnawer\'s ring of teeth closed on my leg.', 'harm', 1.5);
         // gnawers come for the stores, not for kills: after a few bites it lets this kin go
         t.bites = t.biteId === c.id ? (t.bites || 0) + 1 : 1; t.biteId = c.id;
-        if (t.bites >= 5) { t.bites = 0; t.ignore = { ref: c, until: sim.time + 40 }; t.target = null; }
+        if (t.bites >= 5 || spent(c)) { t.bites = 0; t.ignore = { ref: c, until: sim.time + 40 }; t.target = null; }
       } else if (t.target.kind === 'item') {
         sim.removeItem(t.target.ref); t.fed++; t.target = null;
       } else if (t.target.kind === 'store') {
@@ -123,6 +123,10 @@ export function updateThreat(sim, t, dt) {
     }
   }
 }
+
+// a badly hurt kin that isn't fighting back is no longer worth a gnawer's time: they raid for the
+// stores, so a raid maims rather than wiping out kin already weakened by hunger or earlier bites
+function spent(c) { return c.needs.integrity < 0.35 && c.activity !== 'fight'; }
 
 export function damageThreat(sim, t, amt, by) {
   if (!t.alive || t.docile) return;
