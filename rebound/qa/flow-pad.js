@@ -1,6 +1,6 @@
 module.exports = async ({p,tap,stick,st})=>{
   const P = process.env.PFX;
-  await tap(12); await tap(13); await st('menu'); await p.screenshot({path:P+'_menu.png'});
+  await tap(12); await st('menu'); await p.screenshot({path:P+'_menu.png'}); // the first press only wakes the controller
   await tap(0); await p.waitForTimeout(4500); await tap(12);
   for (let i=0;i<10;i++){ const d=await p.evaluate(()=>document.body.classList.contains('dlg-open')); if(!d) break; await tap(0); await p.waitForTimeout(200);}
   await st('play'); await stick(1,-1,1200); await p.screenshot({path:P+'_play.png'});

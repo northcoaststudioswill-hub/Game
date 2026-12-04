@@ -84,7 +84,7 @@ export class Input {
     // any finger on the glass switches to touch controls
     addEventListener('touchstart', () => this.setDevice('touch'), { capture: true, passive: true });
     addEventListener('gamepadconnected', (e) => {
-      if (this.padIndex < 0 || this.padIndex === e.gamepad.index) { this.padIndex = e.gamepad.index; this.padName = e.gamepad.id; }
+      if (this.padIndex < 0 || this.padIndex === e.gamepad.index) { const fresh = this.padIndex < 0; this.padIndex = e.gamepad.index; this.padName = e.gamepad.id; if (fresh) this._swallowHeld(e.gamepad); }
       this.setDevice('pad');
       for (const l of this.padListeners) l(true, e.gamepad);
     });
@@ -106,6 +106,7 @@ export class Input {
   onPad(fn) { this.padListeners.push(fn); }
   setDevice(d) { if (d === this.device) return; this.device = d; for (const l of this.deviceListeners) l(d); }
   get padConnected() { return this.padIndex >= 0; }
+  get padMapping() { const g = this.padIndex >= 0 && navigator.getGamepads ? navigator.getGamepads()[this.padIndex] : null; return g ? g.mapping : ''; }
   setLayout(name) {
     const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
     for (const a of ACTIONS) if (this.held[a]) this._release(a);
@@ -188,13 +189,16 @@ export class Input {
     root.addEventListener('touchend', end); root.addEventListener('touchcancel', end);
   }
 
+  // The press that wakes a controller (browsers hide pads until one) only wakes it: it must not also
+  // jump, pick a menu item or skip dialogue. Buttons already down count as seen until released.
+  _swallowHeld(gp) { gp.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.5) this.padPrev[gp.index + ':' + i] = true; }); }
   _pollPad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = this.padIndex >= 0 ? pads[this.padIndex] : null;
     if (!gp || !gp.connected) {
       gp = null;
       // some browsers never fire gamepadconnected until a button is pressed: adopt the first live pad
-      for (const p of pads) if (p && p.connected && p.buttons.some((b) => b.pressed)) { gp = p; this.padIndex = p.index; this.padName = p.id; for (const l of this.padListeners) l(true, p); break; }
+      for (const p of pads) if (p && p.connected && p.buttons.some((b) => b.pressed)) { gp = p; this.padIndex = p.index; this.padName = p.id; this._swallowHeld(p); for (const l of this.padListeners) l(true, p); break; }
     }
     if (!gp) return null;
     const L = this.swapSticks ? 2 : 0, Rr = this.swapSticks ? 0 : 2;

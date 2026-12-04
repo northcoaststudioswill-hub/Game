@@ -188,9 +188,19 @@ class Game {
   // ---------------------------------------------------------------- input gate
   // Controller or touch only. A desktop with no controller gets a "grab a
   // controller" screen; keyboard/mouse attempts get a clear message.
+  // Browsers hide a controller after a page reload until a button is pressed: remember it was in use
+  // so the gate can say "press any button" instead of asking for a controller the player is holding.
+  rememberPad() { try { if (this.input.device === 'pad') sessionStorage.setItem('rb-pad', '1'); } catch (_) { /* private mode */ } }
   updateGate() {
     const need = !this.input.padConnected && this.input.device !== 'touch';
     document.body.classList.toggle('gated', need);
+    let had = false; try { had = sessionStorage.getItem('rb-pad') === '1'; } catch (_) { /* ignore */ }
+    if (this._gateHad !== had) {
+      this._gateHad = had;
+      $('#gate h1').textContent = had ? 'Press any button' : 'Grab a controller';
+      $('#gateStatus').textContent = had ? 'Press any button on your controller to carry on. Browsers keep a controller hidden after the page reloads until you press something.'
+        : 'Connect an Xbox controller (USB or Bluetooth), then press any button.';
+    }
     $('#gateTouch').style.display = this.input.touchCapable ? '' : 'none';
     if (need && this.state === 'play' && !this.playground.building) this.pause(true, 'Controller disconnected');
   }
@@ -200,6 +210,12 @@ class Game {
     document.body.classList.toggle('touching', on);
   }
   kbmNag(kind) {
+    // desktop: the one click browsers demand before playing sound is welcome, not a mistake
+    if (kind === 'mouse' && this.settings.music + this.settings.sfx > 0) {
+      const a = this.audio.ctx;
+      if (!a || a.state !== 'running') { this._soundClickT = performance.now(); return; }
+      if (performance.now() - (this._soundClickT || 0) < 1200) return;
+    }
     const el = $('#kbmNag');
     $('#kbmText').textContent = kind === 'mouse'
       ? 'Clicking does nothing in REBOUND. Pick up a controller (or tap, on a touch screen).'
@@ -314,7 +330,7 @@ class Game {
   }
   start(fresh) {
     this.audio.init();
-    if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* ignore */ } location.hash = 'new'; location.reload(); return; }
+    if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* ignore */ } this.rememberPad(); location.hash = 'new'; location.reload(); return; }
     const s = readSave();
     if (s) this.load(s);
     $('#menu').classList.remove('on'); this.hud.show(true);
@@ -361,7 +377,7 @@ class Game {
     click('#pMap', () => this.panel('map'));
     click('#pGoals', () => this.panel('goals'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
-    click('#pQuit', () => { this.save(); location.hash = ''; location.reload(); });
+    click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
@@ -394,7 +410,8 @@ class Game {
     }, { passive: true });
     setInterval(() => { const a = this.audio.ctx; $('#soundHint').classList.toggle('on', this.state !== 'boot' && (!a || a.state !== 'running') && this.settings.music + this.settings.sfx > 0); }, 1000);
     this.input.onPad((on, gp) => {
-      if (on) { this.hud.toast(`Controller connected — ${/xbox|xinput|045e/i.test(gp.id) ? 'Xbox controller' : 'gamepad'} ready`, 'good'); this.input.rumble(0.3, 0.5, 200); }
+      if (on && gp.mapping !== 'standard') setTimeout(() => this.hud.toast('This browser reports your controller in a non-standard layout: buttons may be mixed up. Chrome or Edge read Xbox controllers correctly.', 'bad'), 1200);
+      if (on) { try { sessionStorage.removeItem('rb-pad'); } catch (_) { /* ignore */ } this.hud.toast(`Controller connected — ${/xbox|xinput|045e/i.test(gp.id) ? 'Xbox controller' : 'gamepad'} ready`, 'good'); this.input.rumble(0.3, 0.5, 200); }
       else {
         this.hud.toast('Controller disconnected', 'bad');
         if (this.state === 'play' && !this.playground.building) this.pause(true, 'Controller disconnected');
@@ -432,7 +449,8 @@ class Game {
   }
   updatePadStatus() {
     const el = $('#padStatus'); if (!el) return;
-    el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
+    const odd = this.input.padConnected && this.input.padMapping !== 'standard';
+    el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}${odd ? ' — this browser reports a non-standard button layout, so buttons may be mixed up. Chrome or Edge read Xbox controllers correctly.' : ''}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
   }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
@@ -472,6 +490,7 @@ class Game {
       if ($('#sub-map').classList.contains('on')) this.map.update(dt);
       this.renderer.render(this.scene, this.camera); return;
     }
+    if (this.state === 'play' && document.body.classList.contains('gated')) { this.renderer.render(this.scene, this.camera); return; }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
     const steps = Math.ceil(dt / (1 / 70));

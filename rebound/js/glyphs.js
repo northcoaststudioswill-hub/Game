@@ -14,6 +14,7 @@ const TOUCH = {
   jump: ['a', 'JUMP'], trick: ['x', 'TRICK'], grab: ['y', 'GRAB'], grind: ['b', 'GRIND'], manual: ['n', 'MANUAL'], sprint: ['n', 'PUSH'],
   formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], foot: ['f', 'F'],
   pause: ['n', 'II'], build: ['n', 'BUILD'], camReset: ['n', '⟲'], move: ['s', 'left thumb'], look: ['s', 'right-side drag'],
+  special: ['n', 'SPECIAL'],
   rotL: ['n', '⟲'], rotR: ['n', '⟳'], confirm: ['n', 'tap'], back: ['n', '×'], ok: ['n', 'tap'], dpad: ['n', 'tap'],
 };
 

@@ -13,6 +13,36 @@ cd rebound && python3 -m http.server 8000   # then open http://localhost:8000
 There is no build step. Three.js r170 is vendored in `vendor/` (MIT, see `vendor/THREE_LICENSE`).
 All art, textures, animation and audio are generated procedurally at runtime, so there are no asset files.
 
+## Playtest guide (desktop + Xbox controller first)
+
+**Setup**
+- A desktop or laptop with **Chrome or Edge** (Windows or macOS). Safari on macOS also reads Xbox
+  controllers correctly. Some Firefox setups report a non-standard layout; the game warns if it sees one.
+- An **Xbox controller** over USB or Bluetooth. Plug it in, open the game, and press any button: the
+  "Grab a controller" screen clears and the title menu takes over. That first press only wakes the
+  controller; it doesn't select anything.
+- **Click once** in the window to turn the sound on: browsers block audio until a click or tap, and a
+  controller press doesn't count. That one click is accepted silently; the game doesn't nag about mouse use.
+- Press **Menu → Settings → Toggle fullscreen**, or use the browser's fullscreen (F11). On a 1080p+ fullscreen display
+  the HUD switches to the larger TV layout automatically. Settings → Display can force TV or Desktop.
+- After **New Game** or **Save & quit** the page reloads, and browsers hide the controller until a
+  button is pressed again. The game says "Press any button" and waits, with the world frozen.
+
+**A first session (about 20–30 minutes)**
+1. Intro, then talk to Moe (Y) and clear the Doorbell Heist fight: Rubber unlocks.
+2. Board around the plaza and the canal: ollies, flips (X + stick), grabs (Y + stick), grinds (B near
+   a rail), manuals (LT), quarter-pipe air in the canal, reverts (B on landing).
+3. Fill the HYPE meter and try a special (X + Y in the air).
+4. Construction Tower (Heavy unlocks), the Galleria puzzle, the Half-Pipe recovery, then Cal's Canal Session.
+5. Pause → **Replay & photo** after a good line.
+
+**What we most want to hear**
+- Does skating feel good on the sticks: steering, ollie timing, grind lock-on, manual balance?
+- Can you read the trick and combo HUD from the couch or desk distance?
+- Were you ever lost (objective arrow, map) or stuck on a platforming beat?
+- Any moment the controller did something you didn't expect, or a button hint showed the wrong button.
+- Frame rate: Settings → Graphics → Medium or Low if it stutters.
+
 ## Controls
 
 REBOUND is played with a **controller or a touch screen. Keyboard and mouse are not supported**, by
@@ -270,6 +300,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
 | `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
+| `desktop-gate.js` | Desktop + Xbox start-up: the gate without a controller, the first press only waking the pad, New Game's reload asking for "any button" with the world frozen, and the waking press not leaking into the game. | All 6 checks pass. Found that after New Game a player holding a controller was told to "Grab a controller" while the intro ran behind the gate, and that the waking press also made Kip jump. Both are fixed. |
 | `bots/replay.txt` | Records a special-trick combo, opens Replay from the pause menu, checks Kip moves in playback, cycles the four camera shots, pauses into photo mode and orbits the frozen frame, hides the UI, exits with B, and checks the live pose and play state come back. The pad and touch UI flows also open Replay from the pause menu and screenshot it. | All 8 checks pass. Found that the A press which opened the replay also paused it; the replay now clears input on entry. |
 | `bots/specials.txt` | Skate feel: the deck's nose lifts on the ollie pop and levels out, B after a vert landing scores a Revert, a 3-jump line partly fills HYPE, and each of the three specials fires from vert air with X+Y and lands clean. A special fired late in a flat ollie bails, and without a full meter X+Y is just a flip. | All 9 checks pass. The touch flow also checks that the SPECIAL button appears in every layout and fires a special that lands. |
 | `bots/combo-goals.txt` | Board lines down the dry canal: 3, 5 and 7 jumps, each with a different flip (stick direction), a mid-air shapeshift and a manual or nose manual linking to the next, then a press of LT to step off and bank. | 3 jumps bank about 16k, 5 jumps about 33k, 7 jumps about 44k, so the 2.5k / 10k / 25k City Goals are all reachable with taught moves and there's no runaway. Found a trap: the only ways out of a manual were jumping, stopping or bailing, so a long combo couldn't be banked on purpose. Pressing manual again now steps off cleanly. |

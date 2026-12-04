@@ -15,6 +15,7 @@ run "camera inside walls"      env STEP=8 node "$HERE/camera.js"
 for b in story combo-goals specials replay grind-entry roof-pipes vert-air morph-momentum clip-fuzz playground-shop anim-pops perf-budget; do
   run "bot: $b" node "$HERE/run-bot.js" "$HERE/bots/$b.txt"
 done
+run "desktop + Xbox start-up"  node "$HERE/desktop-gate.js"
 run "pad UI 1366x768"          env W=1366 H=768 PFX=pad node "$HERE/pad-ui.js" "$HERE/flow-pad.js"
 run "pad UI 1920x1080 (TV)"    env W=1920 H=1080 PFX=tv node "$HERE/pad-ui.js" "$HERE/flow-pad.js"
 run "touch phone landscape"    env DEV="iPhone 13 landscape" PFX=phone node "$HERE/touch-ui.js" "$HERE/flow-touch.js"

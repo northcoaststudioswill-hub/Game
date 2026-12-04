@@ -118,16 +118,19 @@ export class HUD {
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
+      `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph('grind')} right after a quarter-pipe landing = revert`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
       ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
-      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Manual (stick forward = nose manual)', 'manual'], ['Sprint · Push', 'sprint'],
+      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
+      ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Sprint · Push', 'sprint'],
+      ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Cycle forms', 'formPrev', 'formNext'],
-      ['Build (Playground)', 'build'], ['Pause', 'pause'],
+      ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],
     ];
-    $('#ctlBody').innerHTML = rows.map(([n, a, b]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? ' ' + glyph(b, 'pad') : ''}</td><td class="c-touch">${glyph(a, 'touch')}${b ? ' ' + glyph(b, 'touch') : ''}</td></tr>`).join('');
+    $('#ctlBody').innerHTML = rows.map(([n, a, b, tch]) => `<tr><td>${n}</td><td class="c-pad">${glyph(a, 'pad')}${b ? (tch ? ' + ' : ' ') + glyph(b, 'pad') : ''}</td><td class="c-touch">${tch ? glyph(tch, 'touch') : glyph(a, 'touch') + (b ? ' ' + glyph(b, 'touch') : '')}</td></tr>`).join('');
     const d = glyphDevice();
     const nav = d === 'touch' ? '<span>Tap to choose</span>'
       : `<span>${glyph('dpad')} choose</span><span>${glyph('ok')} select</span><span>${glyph('back')} back</span>`;
