@@ -501,7 +501,7 @@ The HUD, captions and menus were drawn in fixed pixels for a window about 800 px
 
 ## One cast, one figure (3 Dec)
 
-Everyone now stands on the figure Tender was built on. The old rounded body is only left on the bronze commander on the Floor.
+Everyone now stands on the figure Tender was built on. The old rounded body is no longer used by anyone in the game. The bronze on the Floor is now her own figure and head, cast in one metal.
 
 - **Enemies and work crews** wear the salvage issue in their own colours, cut for a heavier frame (`FIG_BUILD` in `09e-figure-rig.js`: slim, mid, broad, heavy; bosses and foremen are heavy). Work crews get their own helmet, the rigger's lid (`figHelmet('work')`): a wide window, a hard brow with a lamp, filter cans on the jaw. Convict crews keep the slit helmet from the sheet.
 - **Cordon troopers** (Ledger, Quill, Idris) wear the Cordon uniform and helmet with pale piping. Gold stays the Commander's.
