@@ -83,7 +83,8 @@ export class Events {
       G.toast?.('The tenth day. The plaza gathers for the winding.');
     }
     const w = G.world;
-    const target = ritual && h >= 12 ? Math.max(0, 1 - (h - 12) / 0.5) : 0;
+    let target = ritual && h >= 12 ? Math.max(0, 1 - (h - 12) / 0.5) : 0;
+    if (this.boostUntil && h < this.boostUntil) target = Math.max(target, 1.2);
     w.flare += (target - w.flare) * Math.min(1, ctx.dt * 2);
     if (ritual && this._bell !== ctx.day && h >= 12) { this._bell = ctx.day; G.sound?.bell(5); }
     // the last evening

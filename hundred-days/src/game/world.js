@@ -318,6 +318,18 @@ export class District {
     const light = new THREE.PointLight('#ffb050', 30, 26, 1.6);
     light.position.y = 3.6; this.group.add(light);
     this.heart = { core, rings, needle, light, pos: new THREE.Vector3(0, 0, 0) };
+    // the hand-winder (north face): hidden until Brann builds it
+    const wd = new THREE.Group(); wd.position.set(0, 0, -3.78); wd.visible = false; this.group.add(wd);
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), m.iron); ped.position.y = 0.475; ped.castShadow = true; wd.add(ped);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), m.brass); cap.position.y = 0.98; wd.add(cap);
+    const wheel = new THREE.Group(); wheel.position.set(0.24, 0.8, 0); wd.add(wheel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 32), m.brass); rim.rotation.y = Math.PI / 2; wheel.add(rim);
+    for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.66, 0.03), m.brass); sp.rotation.x = (k / 6) * Math.PI; wheel.add(sp); }
+    for (let k = 0; k < 12; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.07), m.brass); const a = (k / 12) * Math.PI * 2; t.position.set(0, Math.cos(a) * 0.38, Math.sin(a) * 0.38); wheel.add(t); }
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), m.wood); handle.rotation.z = Math.PI / 2; handle.position.set(0.12, 0.3, 0); wheel.add(handle);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), m.copper); tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.7, 0.3); wd.add(tube);
+    this.winder = { group: wd, wheel, stand: new THREE.Vector3(0.75, 0, -4.05), yaw: -Math.PI / 2, spin: 0 };
+    this.obstacles.push({ x: 0, z: -3.78, r: 0.3 });
     this.obstacles.push({ x: 0, z: 0, r: 3.45 });
     // recharge stools on the plinth edge, facing the core
     for (let i = 0; i < 8; i++) {
@@ -788,6 +800,7 @@ export class District {
     this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat * last + this.flare * 2.5;
     h.light.intensity = (8 + 60 * night) * strength * beat + this.flare * 40;
     h.rings[0].rotation.y += dt * (0.35 * strength + this.flare * 1.5);
+    if (this.winder.spin > 0) { this.winder.spin = Math.max(0, this.winder.spin - dt * 0.15); this.winder.wheel.rotation.x -= dt * 4 * Math.min(1, this.winder.spin * 3); }
     h.rings[1].rotation.x += dt * 0.5 * strength;
     h.rings[2].rotation.z += dt * 0.7 * strength;
     h.needle.rotation.z = Math.PI * 0.75 - reserve * Math.PI * 1.5;

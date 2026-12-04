@@ -18,6 +18,7 @@ import { Courier } from './courier.js';
 import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory } from './schedule.js';
 import { Events } from './events.js';
+import { Quest, PARTS } from './quest.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -60,7 +61,7 @@ window.__game = G;
 G.toast = (t) => toast(t);
 G.reserveNow = () => reserve();
 
-function reserve() { return Math.max(0, 1 - ((G.day - 1) + G.hour / 24) / 100); }
+function reserve() { return Math.max(0, Math.min(1, 1 - ((G.day - 1) + G.hour / 24 - (G.quest?.bonus || 0)) / 100)); }
 
 /* ------------------------------------------------------------------ build */
 
@@ -96,6 +97,7 @@ async function build() {
   G.cam = new FollowCam(camera, G.world);
   G.courier = new Courier(G);
   G.events = new Events(G);
+  G.quest = new Quest(G);
   G.sound = new Sound();
   if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
@@ -123,6 +125,8 @@ function startDay(wake) {
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
   G.events.newDay(G.day, reserve());
+  if (G.quest.newDay(G.day)) setTimeout(() => toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'), 1500);
+  G.world.winder.group.visible = G.quest.stage >= 3;
   for (const c of G.citizens) updateCitizenEnergy(c);
   const P = G.player, d = G.home.door;
   if (wake || !G.loadedPos) {
@@ -148,7 +152,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, day: c.talkedDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load() {
@@ -160,6 +164,7 @@ function load() {
     for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.talkedDay = k.day; c.memory = k.mem || []; c.told = k.told || 0; } }
     G.courier.load(s.courier);
     G.events.load(s.events);
+    G.quest.load(s.quest);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
 }
@@ -169,10 +174,12 @@ function newGame() {
   G.events.vigilSaid = false; G.events._out = undefined;
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; c.memory = []; c.told = 0; }
   G.events.helped = 0;
+  G.quest.load({}); G.quest._thanked = false; G.sacrifice = false;
   G.player.energy = 1;
   G.courier.jobs = []; G.courier.delivered = 0;
   closeDialog(); startDay(true); closeMenu();
   $('#ending').hidden = true;
+  $('#ending h2').textContent = 'The Heartwell is silent';
 }
 
 /* ------------------------------------------------------------------ interaction */
@@ -202,6 +209,8 @@ function findInteractable() {
     offer(score(s.approach, 1.3), { label: s.group === 'stool' ? 'Sit and draw wind' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
+  if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
+  if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
   offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
   for (const { job, c } of G.courier.doorDrops()) {
@@ -231,6 +240,45 @@ function lendWind(c) {
   }, 1400);
 }
 function remember(c, e) { (c.memory ||= []).push({ day: G.day, ...e }); if (c.memory.length > 12) c.memory.shift(); }
+
+/** The hand-winder: only when the plaza has gathered. Everyone who trusts the courier joins in. */
+function turnWinder() {
+  if (G.quest.gathered() < 8) { toast('It needs many hands. Wait until the plaza gathers at the Heartwell: the tenth-day winding, or the last night.'); return; }
+  const P = G.player, W = G.world.winder;
+  P.body.pos.copy(W.stand); P.body.yaw = W.yaw; P.state = 'chat';
+  P.body.play('work', { fade: 0.3 });
+  const { friends, bonus } = G.quest.turn();
+  W.spin = 1.4;
+  G.events.boostUntil = G.hour + 0.6;
+  G.sound.bell(3);
+  for (const c of friends) { c.body.overlay('laugh', 0.4); setTimeout(() => c.body.overlay(null, 0.6), 3500); }
+  toast(friends.length ? `${friends.length} of them step forward and take hold with you. The needle climbs.` : 'You turn it alone. The needle shivers upward, a little.');
+  setTimeout(() => {
+    P.body.play('idle', { fade: 0.4 }); if (P.state === 'chat' && !G.dialog) P.state = 'free';
+    toast(`The Heartwell has ${bonus} more day${bonus === 1 ? '' : 's'} of wind than it had this morning.`);
+    save();
+  }, 5000);
+}
+/** The last night: Ilse can give the Heartwell her own wind. */
+function offerSpring() {
+  G.dialog = { panel: true };
+  G.player.state = 'chat';
+  showDialog('The Heartwell', 'The last night', 'The core is barely a glow now. Your own spring still has some wind in it. It would run down for good, but the Heartwell might turn a little longer for everyone else.', [
+    ['Give it your spring', () => { closeDialog(); giveSpring(); }],
+    ['Stay with them', () => { closeDialog(); G.player.state = 'free'; }],
+  ], true);
+}
+function giveSpring() {
+  const P = G.player;
+  G.sacrifice = true;
+  P.state = 'collapsed';
+  P.body.yaw = Math.atan2(-P.pos.x, -P.pos.z);
+  P.body.play('exchange', { fade: 0.3 });
+  G.events.boostUntil = G.hour + 0.5;
+  setTimeout(() => { P.body.play('collapse', { fade: 0.3 }); G.quest.bonus += 3 + Math.round(P.energy * 4); P.energy = 0; G.sound.bell(1); }, 1600);
+  for (const c of G.citizens) if (c.trust >= 3 && c.awake) setTimeout(() => c.body.overlay('cry', 0.5), 2200);
+  setTimeout(finale, 7000);
+}
 
 function readGauge() {
   const R = reserve();
@@ -318,7 +366,8 @@ const courierUI = {
 };
 function renderChat(c) {
   const story = nextStory(c);
-  const opts = [...G.courier.options(c, courierUI), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
+  const qui = { say, refresh: () => renderChat(c), toast };
+  const opts = [...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -387,6 +436,7 @@ function finale() {
   G.finale = true; G.ended = true;
   closeDialog();
   G.atVigil = G.player.pos.length() < 11;
+  if (reserve() > 0.004 || G.sacrifice) $('#ending h2').textContent = 'The Heartwell turns';
   toast('The rings slow. The last tick hangs in the air…');
   const f = $('#fade'); f.style.transition = 'opacity 4s'; f.classList.add('on');
   setTimeout(() => { endGame(); f.classList.remove('on'); f.style.transition = ''; }, 4500);
@@ -395,7 +445,13 @@ function endGame() {
   G.ended = true;
   const met = G.citizens.filter((c) => c.trust).length;
   $('#ending').hidden = false;
-  $('#endText').textContent = `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}`;
+  const more = Math.round(reserve() * 100);
+  const opening = G.sacrifice
+    ? `You gave the Heartwell the last of your own wind. They say the core flared as you fell, and that it was still turning at dawn${more ? `, and for ${more} days after` : ''}.`
+    : more
+      ? `Midnight came, and the Heartwell did not stop. ${G.quest.helpers ? `Wound by ${G.quest.helpers + 1} pairs of hands at the crank, it` : 'It'} turned on, slow and uneven, for ${more} more day${more === 1 ? '' : 's'}. Not forever. Long enough to say goodbye properly.`
+      : `The Heartwell turned its last ring at midnight.${G.atVigil ? ' You were there, standing among them, when it stopped.' : ''}`;
+  $('#endText').textContent = `${opening} You knew ${met} of the ${G.citizens.length} citizens of the plaza by name${G.events.helped ? ',' : ' and'} carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them${G.events.helped ? `, and lent your own wind to ${G.events.helped} who had run down` : ''}.${G.citizens.some((c) => (c.told || 0) >= 3) ? ' Some of them told you everything.' : ''}`;
 }
 function openMenu() { $('#menu').hidden = false; G.paused = true; }
 function closeMenu() { $('#menu').hidden = true; G.paused = false; }
@@ -417,7 +473,8 @@ function updateHud(it) {
   $('#actBtn').hidden = !(it && !G.dialog);
   $('#actBtn').textContent = it?.label || '';
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
-  if (sat !== G._sat) { G._sat = sat; $('#satchel').innerHTML = sat ? `<div class="lbl">Satchel</div><ul>${sat}</ul>` : ''; }
+  const satAll = sat + G.quest.satchel();
+  if (satAll !== G._sat) { G._sat = satAll; $('#satchel').innerHTML = satAll ? `<div class="lbl">Satchel</div><ul>${satAll}</ul>` : ''; }
   const known = G.citizens.filter((c) => c.trust).length;
   $('#known').textContent = `${known}/${G.citizens.length} known`;
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
@@ -443,7 +500,7 @@ function tick(now) {
     G.hour += gameDt;
     if (G.hour >= 24) {
       if (G.day >= 100) { G.hour = 23.999; finale(); }
-      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); }
+      else { G.hour -= 24; G.day++; G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
     }
   }
   const R = reserve();
@@ -605,7 +662,7 @@ $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBt
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 
-window.__api = { G, reserve, lendWind, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
+window.__api = { G, PARTS, reserve, lendWind, turnWinder, giveSpring, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
 
 build().then(() => {
   let q = null; try { q = localStorage.getItem('lhd-quality'); } catch (e) { /* */ }

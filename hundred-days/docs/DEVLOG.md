@@ -91,11 +91,54 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 ### Next priorities
 
 1. Measure on real hardware (the quality switch exists since B.2).
-2. ~~Deliveries~~ (B.2). ~~Relationships that matter~~ (B.3). ~~The late days~~ (B.4). Next: requests that change
-   the district (the Mender's supply runs), and a choice for the last days.
+2. ~~Deliveries~~ (B.2). ~~Relationships that matter~~ (B.3). ~~The late days~~ (B.4). ~~A choice for the last days~~
+   (B.5: the hand-winder and the last night). Next: more requests that change the district.
 3. Interiors for the player's home and the tavern. ~~The winding ritual~~ (B.3).
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
+
+## Pass B.5: the hand-winder, and a choice at the end
+
+![Turning the hand-winder at the tenth-day winding](img/plaza-winder.jpg)
+![The last night: giving the Heartwell your own spring](img/plaza-lastnight.jpg)
+
+The hundred days now have something the player can change, and the ending depends on it (`src/game/quest.js`).
+
+- **The quest.**
+  - From day 8, once Brann trusts the courier (trust 2), he can be asked "Is there nothing anyone can do?".
+    He remembers an old hand-winder: a crank that let the whole plaza wind the Heartwell together.
+  - It needs four parts, each held by a particular citizen who must trust the courier enough to part with it:
+    | Part | Held by | Trust needed |
+    |---|---|---|
+    | spring steel | a merchant | 2 |
+    | gaskets | the other worker | 2 |
+    | the drawings | a scholar | 3 |
+    | an old brass key | the outcast | 3 |
+
+    The outcast's key ties back to their story about losing Lantern House. Below the threshold, the holder
+    refuses in character.
+  - Parts ride in the satchel (they don't count against the three parcels) and are handed to Brann. He
+    builds the winder in two days. It then appears on the north face of the Heartwell: an iron pedestal with
+    a brass gear wheel and crank, tapped into the lamp pipe.
+- **Turning it.** It works only while the plaza is gathered, with at least eight citizens at the ring: a
+  tenth-day winding, or the vigil. Ilse plays the work clip at the crank, the wheel spins, the core flares
+  and the bell rings. Every gathered citizen with trust 3 or more joins in (laugh overlay). The reserve gains
+  `round(2 + 0.75 × helpers)` days, so failing lamps come back and the late-days effects recede. It can be
+  turned once. The reserve formula is now `1 − ((day − 1) + h/24 − bonus) / 100`, clamped.
+- **The last night's choice.** During the vigil the gauge offers "Give the Heartwell your own spring". If
+  she accepts, Ilse turns to the core and collapses. The Heartwell gains 3 days plus four times her remaining
+  energy, citizens who trust her play the cry overlay, and the ending follows.
+- **Endings:**
+  - *The Heartwell is silent* (no extra wind).
+  - *The Heartwell turns*: "Midnight came, and the Heartwell did not stop. Wound by N pairs of hands…".
+  - *The Heartwell turns*, after the sacrifice: "You gave the Heartwell the last of your own wind…".
+  - Each ending is followed by the tally of people known, parcels carried and citizens helped.
+- **Tested headlessly:**
+  - the full quest through dialogue clicks, including the refusals at low trust;
+  - the crank at the day-20 winding: 12 helpers, +11 days, reserve 0.805 → 0.915;
+  - the sacrifice and the endings' text.
+
+---
 
 ## Pass B.4: the last weeks
 
