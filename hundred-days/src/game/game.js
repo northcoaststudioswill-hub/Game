@@ -14,6 +14,8 @@ import { Sky } from './sky.js';
 import { Citizen } from './citizens.js';
 import { Player, FollowCam } from './player.js';
 import { Input } from './input.js';
+import { Courier } from './courier.js';
+import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity } from './schedule.js';
 
 const $ = (s) => document.querySelector(s);
@@ -89,6 +91,8 @@ async function build() {
   G.player = new Player(G, pdna);
   G.home = G.world.buildings.find((b) => b.name === 'Rookery Row');
   G.cam = new FollowCam(camera, G.world);
+  G.courier = new Courier(G);
+  G.sound = new Sound();
   if (innerHeight > innerWidth) { G.cam.dist = 5.8; G.cam.pitch = 0.4; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
   const roster = makeRoster();
@@ -113,6 +117,7 @@ async function build() {
 /** Put everyone where the clock says (start, load, after resting). */
 function startDay(wake) {
   for (const c of G.citizens) c.placeForHour(G.hour);
+  G.courier.newDay(G.day);
   for (const c of G.citizens) updateCitizenEnergy(c);
   const P = G.player, d = G.home.door;
   if (wake || !G.loadedPos) {
@@ -137,7 +142,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust) known[c.dna.id] = { trust: c.trust, day: c.talkedDay };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load() {
@@ -147,6 +152,7 @@ function load() {
     if (!s || s.v !== 1) return;
     G.day = s.day; G.hour = s.hour; G.player.energy = s.energy;
     for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.talkedDay = k.day; } }
+    G.courier.load(s.courier);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
 }
@@ -155,6 +161,7 @@ function newGame() {
   G.day = 1; G.hour = 7.2; G.ended = false; G.loadedPos = false;
   for (const c of G.citizens) { c.trust = 0; c.talkedDay = 0; c.recharged = false; }
   G.player.energy = 1;
+  G.courier.jobs = []; G.courier.delivered = 0;
   closeDialog(); startDay(true); closeMenu();
   $('#ending').hidden = true;
 }
@@ -186,6 +193,9 @@ function findInteractable() {
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
   offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
+  for (const { job, c } of G.courier.doorDrops()) {
+    offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.courier.complete(job, false); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
+  }
   return best;
 }
 
@@ -238,11 +248,40 @@ function say(c, text) {
   G.dialog.text = text;
   G.dialog.talkT = Math.min(5, 1 + text.length * 0.045);
   c.body.overlay('talk', 0.3);
+  G.sound?.voice(c.dna.seed, Math.min(9, 2 + Math.round(text.length / 14)));
 }
+const courierUI = {
+  deliver(job) {
+    const d = G.dialog; if (!d) return;
+    G.courier.complete(job, true);
+    d.giving = { t: 0 };
+    G.player.body.play('exchange', { fade: 0.25 });
+    say(d.c, G.courier.thanksLine(job));
+    renderChat(d.c);
+    toast(`Delivered: ${job.item}. ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} carried so far.`);
+  },
+  offer(job) {
+    const d = G.dialog; if (!d) return;
+    d.n++;
+    say(d.c, G.courier.askLine(job));
+    const full = G.courier.carrying().length >= 3;
+    const opts = [
+      [full ? 'My satchel is full' : 'I’ll take it', () => {
+        if (!full && G.courier.accept(job)) { say(d.c, 'Thank you. Mind it doesn’t rattle.'); G.sound.click(); }
+        else say(d.c, 'Another time, then.');
+        renderChat(d.c);
+      }],
+      ['Not today', () => { say(d.c, 'Another time, then.'); renderChat(d.c); }],
+    ];
+    showDialog(d.name, d.sub, d.text, opts);
+  },
+};
 function renderChat(c) {
-  const opts = [['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
+  const opts = [...G.courier.options(c, courierUI), ['Ask about the Heartwell', () => ask('heart')], ['What are you up to?', () => ask('doing')], ['Goodbye', () => { say(c, lineFor('bye', c.dna, ctxFor(c))); setTimeout(closeDialog, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
-  showDialog(name, `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`, G.dialog.text, opts);
+  const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}${c.trust > 1 ? ' · knows you' : ''}`;
+  G.dialog.name = name; G.dialog.sub = sub;
+  showDialog(name, sub, G.dialog.text, opts.slice(0, 5));
   if (c.trust === 1) G.dialog.introduced = true;
 }
 function ask(topic) {
@@ -295,7 +334,7 @@ function endGame() {
   G.ended = true;
   const met = G.citizens.filter((c) => c.trust).length;
   $('#ending').hidden = false;
-  $('#endText').textContent = `The Heartwell turned its last ring at midnight. You knew ${met} of the ${G.citizens.length} citizens of the plaza by name.`;
+  $('#endText').textContent = `The Heartwell turned its last ring at midnight. You knew ${met} of the ${G.citizens.length} citizens of the plaza by name, and carried ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} between them.`;
 }
 function openMenu() { $('#menu').hidden = false; G.paused = true; }
 function closeMenu() { $('#menu').hidden = true; G.paused = false; }
@@ -316,6 +355,8 @@ function updateHud(it) {
   else pr.hidden = true;
   $('#actBtn').hidden = !(it && !G.dialog);
   $('#actBtn').textContent = it?.label || '';
+  const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
+  if (sat !== G._sat) { G._sat = sat; $('#satchel').innerHTML = sat ? `<div class="lbl">Satchel</div><ul>${sat}</ul>` : ''; }
   const known = G.citizens.filter((c) => c.trust).length;
   $('#known').textContent = `${known}/${G.citizens.length} known`;
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
@@ -349,14 +390,15 @@ function tick(now) {
     const d = G.dialog;
     if (I.pressed.has('cancel')) closeDialog();
     else {
-      for (let i = 0; i < 4; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) d.opts[i][1]();
+      for (let i = 0; i < 5; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { d.opts[i][1](); G.sound.click(); break; }
       if (G.dialog && (I.pressed.has('up') || I.pressed.has('down'))) { d.sel = (d.sel + (I.pressed.has('up') ? -1 : 1) + d.opts.length) % d.opts.length; markSel(); }
       else if (G.dialog && I.pressed.has('interact')) d.opts[d.sel][1]();
     }
     if (G.dialog?.c) {
       G.dialog.talkT -= dt;
+      if (G.dialog.talkT > 0.4 && Math.random() < dt * 2.2) G.sound.voice(G.dialog.c.dna.seed, 3, 0.045);
       if (G.dialog.talkT <= 0) G.dialog.c.body.overlay('listen', 0.5);
-      if (G.dialog.c.pos.distanceTo(G.player.pos) > 4) closeDialog();
+      if (G.dialog && G.dialog.c.pos.distanceTo(G.player.pos) > 4) closeDialog();
     }
   }
 
@@ -389,7 +431,7 @@ function tick(now) {
       if (eh !== c._eh) { c._eh = eh; updateCitizenEnergy(c); }
     }
     if (!c.awake) continue;
-    const wantNear = heroes < 4 && (c.body.isNear ? d < 9 : d < 6.5);
+    const wantNear = heroes < (G.heroCap || 4) && (c.body.isNear ? d < 9 : d < 6.5);
     if (wantNear) heroes++;
     if (wantNear !== c.body.isNear && (!wantNear || lodBudget <= 0)) { if (c.body.setNear(wantNear)) lodBudget = 0.35; }
     sph.set(c.pos.clone().setY(0.9), 1.2);
@@ -399,6 +441,13 @@ function tick(now) {
     c.body.lodTimer += dt;
     if (c.body.lodTimer >= interval) { c.body.update(c.body.lodTimer); c.body.lodTimer = 0; }
     else c.body.sync();
+  }
+  // hand-over: the player's hand reaches for the recipient's hand (exchange clip IK)
+  if (G.dialog?.giving) {
+    const gv = G.dialog.giving;
+    gv.t += dt;
+    P.env.targets = { partner: G.dialog.c.body.char.bone('hand_R').getWorldPosition(P.env.targets.partner || new THREE.Vector3()) };
+    if (gv.t > 2.6) { P.body.play('idle', { fade: 0.3 }); P.env.targets = {}; G.dialog.giving = null; }
   }
   P.body.anim.look.target = G.dialog?.c ? G.dialog.c.body.headPos(P.body.anim.look.target || new THREE.Vector3()) : null;
   P.body.anim.look.weight = G.dialog?.c ? 1 : 0;
@@ -414,16 +463,66 @@ function tick(now) {
     const a = P.body.headPos(new THREE.Vector3()), b = G.dialog.c.body.headPos(new THREE.Vector3());
     const mid = a.clone().lerp(b, 0.5); mid.y -= 0.42;
     const side = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2;
-    const yaw = Math.abs(wrapA(side - G.cam.yaw)) < Math.PI / 2 ? side : side + Math.PI;
-    shot = { focus: mid, yaw: yaw - 0.35, dist: 2.2 + a.distanceTo(b) * 1.3, pitch: 0.12 };
+    const dist = 2.2 + a.distanceTo(b) * 1.3;
+    // pick the side (and slight angle) whose line of sight no bystander blocks; keep it for the conversation
+    if (G.dialog.shotYaw === undefined) {
+      const blocked = (yaw) => {
+        const dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+        let pen = 0;
+        for (const o of G.citizens) {
+          if (o === G.dialog.c || !o.awake) continue;
+          const v = o.pos.clone().sub(mid).setY(0), t = v.dot(dir);
+          if (t > 0.2 && t < dist + 0.5) pen += Math.max(0, 0.75 - v.sub(dir.clone().multiplyScalar(t)).length());
+        }
+        const cp = mid.clone().addScaledVector(dir, dist);
+        if (!G.world.inWalkable(cp.x, cp.z, 0.2)) pen += 1;
+        if (!G.world.los(mid, cp, 0.12)) pen += 0.8; // lamps, trees, stalls, the Heartwell
+        return pen;
+      };
+      const cands = [side - 0.35, side + Math.PI + 0.35, side + 0.35, side + Math.PI - 0.35, side - 0.9, side + Math.PI + 0.9];
+      cands.sort((x, y) => blocked(x) - blocked(y) || Math.abs(wrapA(x - G.cam.yaw)) - Math.abs(wrapA(y - G.cam.yaw)));
+      G.dialog.shotYaw = cands[0];
+    }
+    shot = { focus: mid, yaw: G.dialog.shotYaw, dist, pitch: 0.12 };
   }
   G.cam.update(rawDt, focus, I, { moving: P.moving && !G.dialog ? 1 : 0, yaw: P.body.yaw }, shot);
   G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2);
+  G.courier.update(camera, $('#arrows'));
+  // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
+  const talkers = G.citizens.filter((c) => c.awake && c.body.anim.overlay?.name === 'talk' && c.pos.distanceTo(P.pos) < 12).length;
+  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused });
+  const gait = P.body.anim.lastRecord?.gait;
+  if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
+  if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   renderer.render(scene, camera);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
   I.endFrame();
+}
+
+/* ------------------------------------------------------------------ quality */
+
+const QUALITY = {
+  high: { label: 'High', dpr: 2, shadow: 2048, heroes: 4 },
+  balanced: { label: 'Balanced', dpr: 1.5, shadow: 1024, heroes: 3 },
+  low: { label: 'Low', dpr: 1, shadow: 0, heroes: 2 },
+};
+function setQuality(name) {
+  const q = QUALITY[name] || QUALITY.balanced;
+  G.quality = name; G.heroCap = q.heroes;
+  try { localStorage.setItem('lhd-quality', name); } catch (e) { /* */ }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
+  resize();
+  const wasOn = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = q.shadow > 0;
+  if (G.sky) {
+    const sh = G.sky.sun.shadow;
+    if (q.shadow && sh.mapSize.x !== q.shadow) { sh.mapSize.set(q.shadow, q.shadow); sh.map?.dispose(); sh.map = null; }
+  }
+  // turning shadows on or off changes shader programs: recompile every material
+  if (wasOn !== renderer.shadowMap.enabled) scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
+  document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === name));
 }
 
 /* ------------------------------------------------------------------ UI wiring */
@@ -433,6 +532,8 @@ $('#resume').onclick = closeMenu;
 $('#newGame').onclick = () => { if (confirm('Start again from Day 1? Your progress in this browser will be erased.')) newGame(); };
 $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
+document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality)));
+$('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on'; };
 $('#actBtn').onclick = () => { const it = findInteractable(); it?.act(); };
 $('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -441,6 +542,9 @@ addEventListener('pagehide', save);
 window.__api = { G, reserve, startDay, sleepUntilMorning, openChat, findInteractable, save, newGame, THREE };
 
 build().then(() => {
+  let q = null; try { q = localStorage.getItem('lhd-quality'); } catch (e) { /* */ }
+  setQuality(params.get('quality') || q || (isMobile ? 'balanced' : 'high'));
+  $('#mute').textContent = G.sound.muted ? 'Sound: off' : 'Sound: on';
   $('#loading').remove();
   window.__done = true;
   requestAnimationFrame((t) => { last = t; tick(t); });

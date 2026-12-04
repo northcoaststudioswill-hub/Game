@@ -28,7 +28,7 @@ export class Input {
   }
 
   _keyboard() {
-    const map = { KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', ArrowUp: 'up', ArrowDown: 'down' };
+    const map = { KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input,select,textarea')) return;
       if (!e.repeat && map[e.code]) this.pressed.add(map[e.code]);

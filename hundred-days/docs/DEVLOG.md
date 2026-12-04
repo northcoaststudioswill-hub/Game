@@ -84,19 +84,52 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 3. Citizens' local avoidance is a simple personal-space push. In crowded corners they can still brush each other.
 4. Pre-building every hero costs memory (18 full builds). On low-end phones, amortised building in idle
    time with a smaller hero cap would be better.
-5. The back of Ilse's head (copper skull plate under the bob fringe) reads oddly from the follow camera. The
-   bob style needs a back section.
-6. No audio yet.
+5. ~~The back of Ilse's head~~ (fixed in B.2).
+6. ~~No audio~~ (procedural sound in B.2). No music yet.
 7. Real-device performance is unmeasured, on desktop GPU, phone and controller hardware alike.
 
 ### Next priorities
 
-1. Measure on real hardware. Add a quality switch (shadow size, pixel ratio, hero cap).
-2. Give the courier a purpose: deliveries between citizens (the role in the brief), which also shows
-   relationships and memory.
+1. Measure on real hardware (the quality switch exists since B.2).
+2. ~~Deliveries~~ (B.2). Next: let relationships matter (citizens remembering what you did, requests that
+   chain, people who are struggling as the reserve falls).
 3. Interiors for the player's home and the tavern, and the Heartwell winding ritual as an event.
-4. Ambient audio: the Heartwell tick, footsteps, crowd murmur, evening bell.
+4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
+
+## Pass B.2: the courier's work, sound, quality settings
+
+![Handing over a parcel](img/plaza-delivery.jpg)
+![Satchel, recipient marker and edge arrow](img/plaza-satchel.jpg)
+
+- **Deliveries** (`src/game/courier.js`). Each morning three or four citizens have something to send (deterministic
+  per day). An envelope floats over them. Asking "Anything to deliver today?" offers the job, and the
+  satchel holds three parcels. The recipient gets a brass diamond, an arrow at the screen edge when they are
+  out of view, and a satchel line in the HUD saying where they are and what they are doing. Handing over in
+  person plays the exchange clip, with Ilse's hand IK-targeted to the recipient's hand, and builds trust with
+  both people. If the recipient has gone home, the parcel can be left at their door. Unaccepted offers lapse
+  overnight, and carried parcels keep. The count of parcels carried is saved and appears in the ending.
+- **Sound** (`src/game/audio.js`), all synthesised with WebAudio, with no audio files:
+  - the Heartwell's two-part tick, panned and attenuated, slowing and skipping beats as the reserve falls;
+  - a wind bed that rises at night;
+  - a crowd murmur that follows the number of people talking nearby;
+  - metal-shod footsteps on the player's gait contacts;
+  - citizens' speech as short pentatonic chimes, each voice in its own key;
+  - the plaza bell at 6:00 and 18:00.
+
+  It starts on the first gesture, and there is a mute toggle in the menu (remembered).
+- **Quality setting** (menu; `?quality=high|balanced|low`):
+
+  | Setting | Pixel ratio | Shadow map | Hero cap |
+  |---|---|---|---|
+  | High | 2 | 2048 | 4 |
+  | Balanced | 1.5 | 1024 | 3 |
+  | Low | 1 | none | 2 |
+
+  Phones default to Balanced. With no shadows, the district drops to about 130 draw calls.
+- **Conversation camera:** it picks the side and angle whose view no bystander, lamp, tree or wall blocks.
+- **Hair:** bob, braid, swept and cropped hair now have volume at the back, so the skull plate no longer shows
+  through (it was the "blindfold band" seen from the follow camera).
 
 ---
 
@@ -236,7 +269,7 @@ src/physics/capsules.js         contacts and corrections
 src/physics/secondary.js        skirt and coat-tail chains
 src/physics/pushout.js          GPU garment pushout + CPU mirror
 src/lab/{lab,environments,props,validator}.js
-src/game/{game,world,sky,citizens,schedule,player,input}.js   the district (Phase B)
+src/game/{game,world,sky,citizens,schedule,player,input,courier,audio}.js   the district (Phase B)
 tools/build.mjs                 single-file builds (game + lab)
 tools/drive.cjs, v.sh, trio.sh, val.sh   headless screenshot and validation drivers (dev only)
 ```

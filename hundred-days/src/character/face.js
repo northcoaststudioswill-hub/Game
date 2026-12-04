@@ -429,6 +429,8 @@ function buildHair(pb, L, dna, M) {
     const v0 = edge(u), v = v0 + ((1 - v0) * j) / nv;
     const n = headPoint(L, u, v, p, null, true);
     let k = prof.vol + 0.015 * Math.sin(u * 9 + v * 6) * (st === 'cropped' ? 0.3 : 1);
+    // the skull plate bulges further back than the shell the hair follows: give the back volume
+    k += 0.075 * Math.max(0, -n.nz) * (st === 'cropped' ? 0.6 : 1);
     if (j === 0) k -= 0.03; // tuck the hem toward the head so no gap shows
     let x = p.x * k, y = L.c.y + (p.y - L.c.y) * k, z = p.z * k;
     if (prof.lift) { const w = g2(n.ny - 0.75, 0.3) * (0.6 + 0.4 * Math.max(0, n.nz)); y += prof.lift * L.Hh * w; z -= 0.05 * L.Df * w; }
