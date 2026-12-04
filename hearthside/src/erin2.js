@@ -134,7 +134,7 @@ const useErin=o=>{if(!asErin())return false;const h=o.h,mine=h&&h.home;
  if(o.k==='desk'){if(!mine){say('ERIN',"Not my computer. I don't snoop. I've never snooped. I find things out the normal way. I ask Marcus.");return true}
   if(!S.talked.lkHello&&!S.lkIntro){S.lkIntro=1;say(null,"Will's desk. His tabs are open. Erin doesn't look. She never looks. She closes his laptop gently and opens hers.");talk.then=lkDesk;return true}lkDesk();return true}
  if(o.k==='mail'&&!mine){say(null,"Not her mail. Erin puts it back exactly how she found it. Exactly.");return true}
- if(EOBJ[o.k]&&Math.random()<.75){say(null,bagPick('EO'+o.k,EOBJ[o.k]));return true}
+ if(EOBJ[o.k]&&o.k!=='pond'&&Math.random()<.75){say(null,bagPick('EO'+o.k,EOBJ[o.k]));return true}
  if(o.k==='baby'){const b=S.babies[o.bi];if(b&&b.st<2&&!b.name){const N=['PIP','BEAN','SPROUTIE','LIL GREG','DOT','MOSS','JUNIPER','BISCUIT','TULIP JR','NUGGET'].filter(n=>!(S.babies||[]).some(x=>x.name===n)).sort(()=>Math.random()-.5).slice(0,3);
    choose('NAME THE BABY SPROUT',N.map(n=>({l:n,f:()=>{b.name=n;S.stats.named=(S.stats.named||0)+1;SFX.heart();heartFx(b.x,.6,b.z,2);say('ERIN',pick(["Hi, "+n+". I'm your mom. Kind of. Legally, no.","'"+n+".' You look like a "+n+". Don't you. Yes you do.",n+". Perfect. Don't tell Will I picked without him. He'd pick 'Sprout McSproutface.'"]))}})).concat([{l:'NOT YET',f:()=>{}}]));return true}
   if(b&&b.st>=2&&b.name)later(()=>toast(b.name+' IS ALL GROWN UP. ERIN IS NOT CRYING. SHE IS.'),500)}

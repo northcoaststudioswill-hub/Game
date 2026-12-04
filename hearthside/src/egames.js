@@ -162,7 +162,7 @@ on('phoneDraw',(m,x,y,w,h,top,bot)=>{if(m.tab!==EGT)return false;const TH=phoneT
  EGAMES.forEach((a,i)=>{const yy=top+16+i*28,sel=i===(m.sel||0);r(sel?'rgba(248,224,96,.18)':'rgba(255,255,255,.04)',x+6,yy,w-12,25);r(a.c,x+10,yy+3,19,19);r('#ffffff',x+14,yy+8,3,3);r('#ffffff',x+22,yy+8,3,3);r('#181020',x+15,yy+9,1,2);r('#181020',x+23,yy+9,1,2);
   text(a.n,x+34,yy+3,1,sel?TH.ac:'#fff8e0',null);text(info[i],x+34,yy+14,1,'#a098b0',null)});
  text(gl('a')+': PLAY',x+10,bot-12,1,'#a098b0',null);return true});
-function egWrap(L,x,y,w,c){let yy=y;for(const s of L){for(const l of wrapPx(s,w,1)){text(l,x,yy,1,c,null);yy+=10}yy+=4}}
+function egWrap(L,x,y,w,c,max){let yy=y,n=0;for(const s of L){for(const l of wrapPx(s,w,1)){if(max&&n>=max)return;text(l,x,yy,1,c,null);yy+=10;n++}yy+=4}}
 
 /* ---------------- Erin loves them ---------------- */
 LINES.ERIN.e.push("Don't judge me, I'm on level forty of Sprout Pop. It's a very hard level. It's the hardest level.","I served eleven burgers in Tiny Diner today. Fake burgers. But still. Eleven.");

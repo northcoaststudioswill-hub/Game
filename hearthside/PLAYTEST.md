@@ -20,10 +20,12 @@ Four bots played 4 to 7 in-game days each, several rounds. They know nothing abo
 - "Stuck" in town errands: B moves the cursor to HEAD HOME and A leaves. Working as intended.
 - SIT and PET SPROUT flagged as doing nothing: they work; the bot wasn't watching for sitting or the heart particles.
 
+## Fixed in round 11
+- Repeated object lines: about twenty common ones now rotate.
+- Slow discovery: first-week texts plus a beacon over the place.
+- Indoor snag near the front door: checked the collision map, nothing there. The bumping is the bots walking into the couch and TV.
+
 ## Still open (smaller)
-- **Repeated object lines.** Fixed descriptions (telescope, Flow Pros stand hours, the grill, berry bushes) read the same every time you check them. Fine for signs, but a few could rotate like the Lantern does now.
-- **Walking inside the house.** Bots hit walls and furniture a lot indoors (about 150 to 300 bumps over 4 to 7 days). Small rooms explain part of it, but a person should walk around the living room and kitchen to check for invisible snags near the front door (around x 6, z 5).
-- **Discovery is slow.** In 7 days the bots found 20 to 35 different prompts. Most never reached Ranger's trail, the community garden beds or the Flow Pros job board. A first-week hint (a phone message or a neighbor line pointing at them) would help.
 - **Money pace** for a blind player: ₪85 to ₪275 over 4 to 7 days, mostly from chores and favors. That seems fine for a cozy game.
 - **Co-op bots** weren't built this round. Co-op was covered by the random-input checks only.
 
