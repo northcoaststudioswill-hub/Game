@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HOLLOWKIN Sell Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: the house sell sheet (Grok Fable Astra / Guttercrown / Outdoor Cat), read top to bottom:
+   a full-bleed frame with the title, the pitch, the real numbers, three reasons, the frames,
+   one session start to finish, then the core sample: what is playable today, what the brief asks
+   for, and what it is becoming, then the facts. Palette and type are the game's own: basalt
+   black, Heartmound amber, seep teal, Signal violet, an engraved serif over a humanist sans. */
+:root {
+  color-scheme: dark;
+  --stone: #0d0807;      /* page: the rock */
+  --panel: #1a110e;      /* raised panels */
+  --line: #3a2820;       /* rules and borders */
+  --ink: #f3e6d8;        /* body text */
+  --ink-hi: #ffe8d0;
+  --dim: #b19d8e;        /* secondary text */
+  --amber: #ffb36b;      /* the Heartmound */
+  --amber-d: #b06a2c;
+  --teal: #6fe6ee;       /* the seep, the Glasswood */
+  --violet: #b585ff;     /* the Signal */
+  --rose: #ff7aa8;
+  --title: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --body: 'Mulish', Avenir, 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--stone); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--amber); }
+section { padding-top: 64px; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--amber-d); background: #000; }
+.hero img { width: 100%; aspect-ratio: 16 / 9; max-height: 660px; object-fit: cover; object-position: 50% 55%; }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13,8,7,.7) 0%, rgba(13,8,7,0) 26%, rgba(13,8,7,0) 45%, rgba(13,8,7,.96) 100%); }
+.hero-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding-top: 18px; }
+.hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding-bottom: 30px; }
+.eyebrow { font-size: 12.5px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--dim); }
+.logo { font-family: var(--title); font-weight: 600; font-size: clamp(44px, 9.5vw, 112px); line-height: .95; letter-spacing: .14em; color: var(--ink-hi);
+  text-shadow: 0 0 34px rgba(255,179,107,.35), 0 2px 0 #000; margin-left: -.04em; }
+.tag { font-family: var(--title); font-style: italic; font-size: clamp(19px, 2.6vw, 26px); color: var(--amber); margin-top: 4px; text-shadow: 0 1px 2px #000, 0 0 14px rgba(0,0,0,.9); }
+.ribbon { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pill { font-size: 12.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(13,8,7,.7); color: var(--ink); }
+.pill.live { background: var(--amber); color: #1a0d05; border-color: var(--amber); }
+
+/* pitch */
+.pitch { padding-top: 44px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 44px; align-items: start; }
+.pitch > * { min-width: 0; }
+.logline { font-family: var(--title); font-size: clamp(26px, 3.4vw, 34px); line-height: 1.18; font-weight: 600; color: #fff; }
+.logline em { font-style: italic; color: var(--amber); }
+.more { margin-top: 18px; color: var(--dim); max-width: 62ch; }
+.more + .more { margin-top: 12px; }
+.quote { border-left: 2px solid var(--violet); padding-left: 18px; font-family: var(--title); font-style: italic; font-size: 22px; line-height: 1.35; color: var(--ink-hi); }
+.quote cite { display: block; margin-top: 10px; font-family: var(--body); font-style: normal; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+.cta { display: inline-block; margin-top: 26px; background: var(--amber); color: #1a0d05; text-decoration: none; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; padding: 13px 22px; border-radius: 6px; }
+.cta:hover { background: #ffc68c; }
+.cta-note { display: block; margin-top: 10px; font-size: 13.5px; color: var(--dim); }
+
+/* the numbers: real counts from the build */
+.ledger { margin-top: 48px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); }
+.ledger div { padding: 18px 8px; text-align: center; border-left: 1px solid var(--line); min-width: 0; }
+.ledger div:first-child { border-left: 0; }
+.ledger b { display: block; font-family: var(--title); font-weight: 600; font-size: 44px; line-height: 1; color: var(--amber); font-variant-numeric: lining-nums tabular-nums; }
+.ledger span { display: block; margin-top: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+/* headings */
+.kicker { font-size: 12.5px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: var(--violet); margin-bottom: 8px; }
+h2 { font-family: var(--title); font-weight: 600; font-size: clamp(30px, 4vw, 42px); line-height: 1.08; color: #fff; }
+.lede { margin-top: 12px; color: var(--dim); max-width: 68ch; }
+
+/* three reasons */
+.why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 26px; }
+.why > div { min-width: 0; border-top: 2px solid var(--amber-d); padding-top: 16px; }
+.why h3 { font-family: var(--title); font-size: 24px; font-weight: 700; color: var(--amber); margin-bottom: 8px; line-height: 1.15; }
+.why p { font-size: 16.5px; }
+
+/* frames */
+.frames { margin-top: 26px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; }
+.frames figure { margin: 0; position: relative; border: 1px solid var(--line); overflow: hidden; background: var(--panel); border-radius: 4px; }
+.frames figure.big { grid-row: span 2; }
+.frames figure.wide { grid-column: span 2; }
+.frames img { width: 100%; height: 100%; object-fit: cover; }
+.frames figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 12px 9px; background: linear-gradient(transparent, rgba(13,8,7,.94)); font-size: 14.5px; color: var(--ink-hi); }
+
+/* a session */
+.arc { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; counter-reset: s; }
+.arc li { position: relative; padding: 16px 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.arc li::before { counter-increment: s; content: counter(s, decimal-leading-zero); display: block; font-family: var(--title); font-size: 30px; font-weight: 700; line-height: 1; color: var(--amber-d); margin-bottom: 8px; }
+.arc li:last-child { border-color: #5b3f8a; }
+.arc li:last-child::before { color: var(--violet); }
+.arc h3 { font-size: 15.5px; font-weight: 800; color: var(--ink-hi); margin-bottom: 6px; }
+.arc p { font-size: 15px; color: var(--dim); }
+
+/* the core sample: today, the brief, becoming */
+.core { margin-top: 30px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.stratum { display: grid; grid-template-columns: 210px 1fr; }
+.stratum + .stratum { border-top: 1px solid rgba(0,0,0,.6); }
+.depth { padding: 24px 20px; min-width: 0; }
+.depth .lvl { font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.depth h3 { font-family: var(--title); font-size: 28px; font-weight: 700; line-height: 1.05; margin-top: 6px; }
+.depth p { font-size: 14px; margin-top: 8px; color: var(--dim); }
+.body { padding: 24px 24px 26px; min-width: 0; }
+.s1 { background: linear-gradient(90deg, #2a1a10, #1a110e); }
+.s1 .depth { background: rgba(255,179,107,.1); } .s1 .lvl, .s1 h3 { color: var(--amber); }
+.s2 { background: linear-gradient(90deg, #1b1512, #120c0a); }
+.s2 .depth { background: rgba(111,230,238,.06); } .s2 .lvl, .s2 h3 { color: var(--teal); }
+.s3 { background: radial-gradient(120% 140% at 85% 110%, rgba(181,133,255,.22), transparent 60%), #0f0a12; }
+.s3 .depth { background: rgba(181,133,255,.08); } .s3 .lvl, .s3 h3 { color: var(--violet); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; margin: 0; padding: 0; list-style: none; }
+.cols li { position: relative; padding-left: 18px; font-size: 15.5px; }
+.cols li::before { content: ""; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px rgba(255,179,107,.7); }
+.s3 .cols li::before { background: var(--violet); box-shadow: 0 0 8px rgba(181,133,255,.7); }
+.cols b { color: var(--ink-hi); font-weight: 800; }
+
+table.brief { width: 100%; border-collapse: collapse; font-size: 15px; }
+.brief th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: 0 10px 8px 0; border-bottom: 1px solid var(--line); }
+.brief td { padding: 9px 10px 9px 0; border-bottom: 1px solid rgba(58,40,32,.6); vertical-align: top; }
+.brief tr:last-child td { border-bottom: 0; }
+.brief td:first-child { color: var(--ink-hi); font-weight: 600; width: 34%; }
+.brief td:last-child { color: var(--dim); }
+.st { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.st.y { background: rgba(255,179,107,.16); color: var(--amber); }
+.st.p { background: rgba(111,230,238,.12); color: var(--teal); }
+.st.n { background: rgba(181,133,255,.14); color: var(--violet); }
+.brief td:nth-child(2) { width: 1%; }
+
+/* honest status */
+.honest { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.honest > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; min-width: 0; }
+.honest h3 { font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 8px; }
+.honest .ok h3 { color: var(--amber); } .honest .wait h3 { color: var(--rose); }
+.honest ul { margin: 0; padding-left: 18px; font-size: 15.5px; }
+.honest li + li { margin-top: 4px; }
+
+/* facts */
+.facts { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.facts div { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.facts dt { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.facts dd { margin: 4px 0 0; font-size: 15.5px; color: var(--ink-hi); }
+
+footer { margin-top: 70px; padding: 40px 0 56px; border-top: 1px solid var(--line); text-align: center; background: radial-gradient(60% 120% at 50% 0%, rgba(181,133,255,.12), transparent 70%); }
+footer .logo { font-size: 40px; }
+footer p { color: var(--dim); margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .pitch { grid-template-columns: 1fr; gap: 28px; }
+  .ledger { grid-template-columns: repeat(3, 1fr); }
+  .ledger div:nth-child(4) { border-left: 0; }
+  .ledger div:nth-child(n+4) { border-top: 1px solid var(--line); }
+  .why { grid-template-columns: 1fr; gap: 18px; }
+  .arc { grid-template-columns: 1fr 1fr; }
+  .arc li:last-child { grid-column: span 2; }
+  .stratum { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .hero img { aspect-ratio: 4 / 5; max-height: none; object-position: 48% 55%; }
+  .frames { grid-template-columns: 1fr; }
+  .frames figure.big, .frames figure.wide { grid-row: auto; grid-column: auto; }
+  .arc { grid-template-columns: 1fr; }
+  .arc li:last-child { grid-column: auto; }
+  .cols { grid-template-columns: 1fr; }
+  .honest { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: 1fr; }
+  .body { padding: 20px 18px 22px; }
+  .brief td:first-child { width: auto; }
+  .ledger b { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img src="img/hero.jpg" alt="Three hollowkin, six-legged plated creatures with glowing sacs, gather by a teal seep beside the amber-lit Heartmound in their cavern." width="1600" height="900">
+  <div class="hero-top"><div class="wrap"><span class="eyebrow">Sell sheet · current build, December 2026</span></div></div>
+  <div class="hero-text"><div class="wrap">
+    <h1 class="logo">HOLLOWKIN</h1>
+    <p class="tag">A civilization, lived from the inside.</p>
+    <div class="ribbon">
+      <span class="pill live">Playable now</span>
+      <span class="pill">3D colony sim · third person</span>
+      <span class="pill">Runs in a browser</span>
+    </div>
+  </div></div>
+</header>
+
+<main class="wrap">
+
+  <div class="pitch">
+    <div>
+      <p class="logline">You are not building a colony <em>for</em> the creatures. You are one of the creatures, building a civilization.</p>
+      <p class="more">Six alien kin wake in a warm hollow under the ground. They don't know what they are or why they were sleeping. Something deep in the rock is pulsing nine beats at a time, and every one of them can feel it.</p>
+      <p class="more">You step into any one of them and play in third person: dig, haul, grow, explore. Everyone you aren't controlling keeps living their own life. They work, get hungry, form bonds, argue about what the Signal means, and die if the colony fails them. Change bodies whenever you like. The colony carries on either way.</p>
+      <a class="cta" href="https://claude.ai/artifact/TjUZJfzUaeYrkKA8oZPDdm">Play the current build</a>
+      <span class="cta-note">One file in the browser. Keyboard and mouse, Xbox controller, or touch on a phone.</span>
+    </div>
+    <blockquote class="quote">The Signal pulses beyond the rock. Feel for its direction.
+      <cite>The game's first line to you</cite>
+    </blockquote>
+  </div>
+
+  <div class="ledger" aria-label="The build in numbers">
+    <div><b>6</b><span>Kin wake up</span></div>
+    <div><b>16</b><span>Most a colony can grow to</span></div>
+    <div><b>3</b><span>Lineages to breed</span></div>
+    <div><b>6</b><span>Living structures</span></div>
+    <div><b>5</b><span>Storytellers</span></div>
+    <div><b>2</b><span>Endings</span></div>
+  </div>
+
+  <section>
+    <p class="kicker">Why it's different</p>
+    <h2>Three ideas nobody has put together</h2>
+    <div class="why">
+      <div>
+        <h3>Be any one of them</h3>
+        <p>Colony sims put you in the sky. Here you're on the ground as one creature, close up, with a body that walks on six jointed legs and shifts its weight. Pick a different kin and the camera glides over to them. The one you left goes back to its own job.</p>
+      </div>
+      <div>
+        <h3>The rock is real</h3>
+        <p>The whole underworld is solid, smooth terrain you can carve. Every tunnel you dig is a real passage the kin learn to walk at once. Seal a passage and they find another way. Tremors bring the roof down into real rubble. Mark a chamber and the colony digs it out themselves.</p>
+      </div>
+      <div>
+        <h3>A mind made of many</h3>
+        <p>Kin standing close share a mind, the chorus. Inside it, knowledge spreads fast and beliefs merge. Cut off from it, a kin drifts and starts to think for itself. A fully linked colony learns fastest, but one shock in the Signal hits every linked mind at once.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">From the build</p>
+    <h2>Real frames, no mock-ups</h2>
+    <div class="frames">
+      <figure class="big"><img src="img/kin.jpg" alt="Kin at work around the Heartmound, a dark red organ, under lantern-mat light." loading="lazy" width="1600" height="900"><figcaption>The Wakening Hollow. The Heartmound kept the six alive while they slept.</figcaption></figure>
+      <figure><img src="img/hud.jpg" alt="Third-person view with the game's interface: kin name, needs rings and a hint about the Signal." loading="lazy" width="1600" height="900"><figcaption>Playing as one kin, with its needs on screen.</figcaption></figure>
+      <figure><img src="img/tunnel.jpg" alt="A kin seen from behind, glowing sac on its back, deep in a narrow tunnel it dug." loading="lazy" width="1600" height="900"><figcaption>In a tunnel it dug itself.</figcaption></figure>
+      <figure class="wide"><img src="img/xray.jpg" alt="The colony view with x-ray rock: the hollow, a fossil vault to the west and crystal caverns to the east, linked by tunnels." loading="lazy" width="1042" height="580"><figcaption>The colony view, with the rock in x-ray: the hollow at the centre, the Marrow Vaults to the left, the Glasswood to the right.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">One session</p>
+    <h2>Twenty to forty minutes, wake to answer</h2>
+    <ol class="arc">
+      <li><h3>Wake</h3><p>Six kin around the Heartmound. You're one of them. Drink at the seep, graze the lantern mat, feel the Signal.</p></li>
+      <li><h3>Dig</h3><p>Carve out of the hollow toward the Marrow Vaults' fossil ribs and the cold blue crystals of the Glasswood.</p></li>
+      <li><h3>Grow</h3><p>Seed living structures: a Maw to digest marrow, a Brood Membrane to make children, a Spire to stretch the chorus.</p></li>
+      <li><h3>Find it</h3><p>Follow the pulse down through deep rock to the Sleeper, a living body the kin cannot dig, and listen to it.</p></li>
+      <li><h3>Answer, or don't</h3><p>Grow a spire beside it and gather to answer. Or seal it away and the Signal goes quiet for good. Either way, play goes on.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <p class="kicker">Where it stands</p>
+    <h2>A core sample: today, the plan, what it becomes</h2>
+    <p class="lede">HOLLOWKIN started from a long design brief for a full alien-civilization game. The current build is the brief's vertical slice: the core of every system, playable start to finish. This is how deep the work goes so far.</p>
+
+    <div class="core">
+      <div class="stratum s1">
+        <div class="depth"><span class="lvl">Surface</span><h3>Playable today</h3><p>Built, running and tested in the current file.</p></div>
+        <div class="body">
+          <ul class="cols">
+            <li><b>Third-person play</b> as any kin, switch bodies at will</li>
+            <li><b>Procedural bodies</b>: six legs, IK gait, breathing plates</li>
+            <li><b>Deformable world</b>: dig, tunnel, seal, cave-ins</li>
+            <li><b>Kin path through every change</b> you make</li>
+            <li><b>Autonomous lives</b>: jobs, needs, moods, bonds</li>
+            <li><b>Three lineages</b>: Delvers, Bearers, Weavers</li>
+            <li><b>Breeding</b> with inherited genomes and mutations</li>
+            <li><b>Six living structures</b> that grow, mutate and decay</li>
+            <li><b>The chorus</b>: a shared mind you can break</li>
+            <li><b>Five storytellers</b> and a written chronicle</li>
+            <li><b>Three regions</b> plus deep rock, and the Sleeper</li>
+            <li><b>Two endings</b>, then the colony plays on</li>
+            <li><b>Colony view</b> with x-ray, dig and build tools</li>
+            <li><b>Save and load</b>, three graphics presets</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="stratum s2">
+        <div class="depth"><span class="lvl">Middle depth</span><h3>The full brief</h3><p>What the original design asks for, and how far the build has got.</p></div>
+        <div class="body">
+          <table class="brief">
+            <thead><tr><th>Pillar</th><th>State</th><th>Where it is</th></tr></thead>
+            <tbody>
+              <tr><td>Destructible, deformable world</td><td><span class="st y">Built</span></td><td>Digging, sealing, tremors, rubble.</td></tr>
+              <tr><td>Autonomous population and jobs</td><td><span class="st y">Built</span></td><td>Each kin plans its own work by need and skill.</td></tr>
+              <tr><td>Third person first</td><td><span class="st y">Built</span></td><td>The colony view is optional.</td></tr>
+              <tr><td>Collective consciousness</td><td><span class="st y">Built</span></td><td>Links, shared beliefs, severance, Signal surges.</td></tr>
+              <tr><td>Emergent stories</td><td><span class="st y">Built</span></td><td>Storytellers, events, chronicle, epitaphs for the dead.</td></tr>
+              <tr><td>Ant-colony architecture</td><td><span class="st p">Partly</span></td><td>Tunnels and chambers. Kin walk floors only, no wall or ceiling climbing yet.</td></tr>
+              <tr><td>Alien biology and evolution</td><td><span class="st p">Partly</span></td><td>Inheritance, mutation, adaptation. No castes, no old age yet.</td></tr>
+              <tr><td>Needs</td><td><span class="st p">Partly</span></td><td>Four of the seven the brief suggests.</td></tr>
+              <tr><td>An underworld of many biomes</td><td><span class="st p">Partly</span></td><td>Three of the ten kinds, plus deep rock.</td></tr>
+              <tr><td>The mystery of the species</td><td><span class="st p">Partly</span></td><td>The Sleeper arc and two endings. No second act yet.</td></tr>
+              <tr><td>Flooding, pressure, ventilation, disease</td><td><span class="st n">Not yet</span></td><td>Planned.</td></tr>
+              <tr><td>Larger streamed worlds</td><td><span class="st n">Not yet</span></td><td>The world is one fixed 96 × 64 m cavern system today.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stratum s3">
+        <div class="depth"><span class="lvl">Deep rock</span><h3>What it becomes</h3><p>The road from slice to full game.</p></div>
+        <div class="body">
+          <ul class="cols">
+            <li><b>Playtest and tune</b> on phone and controller</li>
+            <li><b>Climbing</b> walls and ceilings, true ant architecture</li>
+            <li><b>More living structures</b>: lanterns, storage bladders, membrane doors</li>
+            <li><b>After the ending</b>: lasting consequences, a second Signal</li>
+            <li><b>Generations</b>: aging, inherited callings, cultures that drift apart</li>
+            <li><b>Castes and rival branches</b> of the species</li>
+            <li><b>New biomes</b>: subterranean oceans, geothermal chambers, ancient biomechanical ruins, parasitic growth</li>
+            <li><b>Bigger worlds</b>, streamed in pieces</li>
+          </ul>
+          <p class="lede" style="margin-top:16px">The long goal: a civilization whose surroundings and choices decide what its children turn into. One raised near radioactive minerals should not look like one raised in flooded fungal caverns. Progress comes from discovery and adaptation, not a tech tree. And the big questions stay open: where they came from, whether they were made, what is up on the surface.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Straight talk</p>
+    <h2>How solid is it?</h2>
+    <div class="honest">
+      <div class="ok">
+        <h3>Checked by machine</h3>
+        <ul>
+          <li>An automated test suite runs the real simulation for every core promise: dig, path, haul, grow, switch, save and load.</li>
+          <li>Eight generated worlds run for two and a half hours each without a player. The latest batch: no colony collapsed, about ten kin on average.</li>
+          <li>An emulated Xbox controller drives every menu and mode end to end.</li>
+        </ul>
+      </div>
+      <div class="wait">
+        <h3>Still needs people</h3>
+        <ul>
+          <li>No human playtest yet. Feel, difficulty and pacing are the next things to learn.</li>
+          <li>Speed hasn't been measured on a real phone or a real controller.</li>
+          <li>Kin sometimes get stuck on awkward ledges, and long colonies lose one or two kin late on.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">The facts</p>
+    <h2>At a glance</h2>
+    <dl class="facts">
+      <div><dt>Genre</dt><dd>3D alien colony sim, third-person</dd></div>
+      <div><dt>Feels like</dt><dd>RimWorld's stories, Red Faction's digging, an ant colony's tunnels</dd></div>
+      <div><dt>Status</dt><dd>Vertical slice, playable start to finish</dd></div>
+      <div><dt>Platform</dt><dd>Any modern browser: desktop, iPhone</dd></div>
+      <div><dt>Controls</dt><dd>Keyboard and mouse, Xbox controller, touch</dd></div>
+      <div><dt>Size</dt><dd>One file, about 0.9 MB, works offline</dd></div>
+      <div><dt>Tech</dt><dd>Three.js, no game engine, everything generated in code</dd></div>
+      <div><dt>A session</dt><dd>20–40 min to an ending, then open-ended</dd></div>
+      <div><dt>Saves</dt><dd>Several colonies, kept in the browser</dd></div>
+    </dl>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="logo">HOLLOWKIN</div>
+    <p>Something under the rock is calling. Go and find out what.</p>
+    <a class="cta" href="https://claude.ai/artifact/TjUZJfzUaeYrkKA8oZPDdm">Play the current build</a>
+  </div>
+</footer>
+
+</body>
+</html>

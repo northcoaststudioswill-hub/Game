@@ -105,3 +105,9 @@ Rebuild `index.html` before any browser check; the Playwright scripts load the b
 - Leave `muse/` (at the repository root) alone; it is a separate project. The repository root
   README describes another project on this branch, so don't take it as HOLLOWKIN's.
 - Development branch so far: `claude/hollowkin-game-dev-1jxj7d`.
+
+## Sell sheet
+
+A shareable sell sheet lives in `docs/marketing/sell-sheet/` (published as the artifact
+https://claude.ai/artifact/PdhPVrZ7NfRPNnFauXVhKu). Its screenshots come from
+`tools/rig/sellshots.cjs`. Keep its "Where it stands" section in step with `docs/DESIGN.md` §12–14.
