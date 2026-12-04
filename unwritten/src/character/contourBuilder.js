@@ -199,7 +199,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const th = warpTheta(s, R.thetaWarp);
         const uu = u + R.tilt(u, th);
         const pt = samplePoint(R, uu, th, 0, u);
-        const mask = R.ringMask ? R.ringMask(uu, th) : 1;
+        const mask = R.ringFade ? R.ringFade(uu, th) : R.ringMask ? R.ringMask(uu, th) : 1;
         pt.wm = Math.max(sp * lerp(primary ? 0.17 : 0.105, R.lamella ?? 0.87, pt.pl), primary ? 0.0017 : 0.0011) * mask;
         pts.push(pt);
       }
@@ -607,7 +607,7 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
         const th = warpTheta(s, R.thetaWarp);
         const pt = samplePoint(R, u, th, -0.0008, u);
         sh.pos.push(pt.p.x, pt.p.y, pt.p.z); sh.nor.push(pt.n.x, pt.n.y, pt.n.z);
-        sh.att.push(pt.pl, R.ringMask ? 1 - R.ringMask(u, th) : 0, pt.flow, R.id);
+        sh.att.push(pt.pl, R.shellHair ? R.shellHair(u, th) : R.ringMask ? 1 - R.ringMask(u, th) : 0, pt.flow, R.id);
         pushSkin(sh.si, sh.sw, pt.w);
         const ap = pt.ap || pt.p, an = pt.an || pt.n;
         sh.apos.push(ap.x, ap.y, ap.z); sh.anor.push(an.x, an.y, an.z); sh.mor.push(pt.st ?? 0);

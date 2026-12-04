@@ -271,6 +271,10 @@ export function buildAnatomy(def) {
       return Math.max(faceMask(u, th), nape);
     },
     ringMask: (u, th) => 1 - hairMask(u, th),
+    // the rings thin out over the last few millimetres before the hairline instead of stopping dead
+    ringFade: (u, th) => { const v = u / Hh; return 1 - smoothstep(-0.040, 0.010, v - hairLine(Math.abs(angleDiff(0, th)))); },
+    // the shell's rows are coarser than the strands: a softer edge keeps the fused hairline from stair-stepping
+    shellHair: (u, th) => { const v = u / Hh; return smoothstep(-0.030, 0.030, v - hairLine(Math.abs(angleDiff(0, th)))); },
     hair: { front: [0.665, 0.081 * hs], knot: [0.535, -0.086 * hs], count: 124, spread: 3.09, duty: 0.78 },
     sections: [],
     longs: [],
@@ -507,7 +511,9 @@ export function buildAnatomy(def) {
       { u: 0.215, th: PI + 0.48, su: 0.150, sth: 0.40, q: 2.8, amp: 0.0050 * k },                        // semitendinosus
       { u: -0.005, th: 1.50, su: 0.040, sth: 0.36, q: 2.4, amp: 0.0035 },                                // greater trochanter
       { u: 0.004, th: PI - 0.25, su: 0.072, sth: 0.86, q: 2.5, amp: 0.0080 * k, bw: 0.7 },               // gluteus maximus
-      { u: Lt - 0.012, th: 0, su: 0.027, sth: 0.42, q: 2.3, amp: 0.0065 },                               // patella
+      { u: Lt - 0.014, th: 0, su: 0.026, sth: 0.44, q: 2.3, amp: 0.0058, taper: -0.38 },                 // patella: broad above, narrowing to its apex
+      { u: Lt + 0.034, th: 0, su: 0.030, sth: 0.17, q: 2.6, amp: 0.0016, plate: 0.86 },                  // patellar tendon, down to the tibia
+      { u: Lt + 0.066, th: -0.05, su: 0.014, sth: 0.20, q: 2.2, amp: 0.0030, plate: 0.9 },               // tibial tuberosity
       { u: Lt + 0.215, th: -0.12, su: 0.160, sth: 0.20, q: 3.0, amp: 0.0020 },                           // tibia (shin blade)
       { u: Lt + 0.150, th: 0.70, su: 0.105, sth: 0.30, q: 2.8, amp: 0.0045 * k },                        // tibialis anterior
       { u: Lt + 0.118, th: PI + 0.52, su: 0.090, sth: 0.44, q: 2.6, amp: 0.0090 * k },                   // gastrocnemius, medial head
@@ -557,7 +563,8 @@ export function buildAnatomy(def) {
         + 0.022 * Math.sin(th - 0.4) * gauss((u - Lt - Ls * 0.32) / 0.10),                   // calf: medial head sits lower
       primaryEvery: 5,
       flow: (u) => (heartY - M.hipY + u) / FLOW,
-      plate: plateField(legMuscles),
+      // the ankle is bone and tendon under the skin: closed, so the foot does not read as a separate boot
+      plate: ((f) => (u, th) => Math.max(f(u, th), 0.47 * smoothstep(Ll - 0.17, Ll - 0.03, u)))(plateField(legMuscles)),
       outline: [0.5],
       sections: [Lt + 0.004, Ll - 0.012, 0.045],
       longs: [
@@ -602,10 +609,9 @@ export function buildAnatomy(def) {
       segs: 32, shellDu: 0.007,
       spacing: () => 0.0058, tilt: (u, th) => 0.010 * Math.cos(th) * smoothstep(0.03, 0.10, u), primaryEvery: 4,
       flow: footFlow,
-      // instep and heel closed; the ankle joint and the toe roots stay open
-      plate: (u, th) => Math.max(
-        0.95 * smoothstep(0.094, 0.120, u) * (1 - 0.3 * smoothstep(0.182, 0.200, u)),
-        0.95 * smoothstep(0.050, 0.030, u) * smoothstep(0.9, 1.5, Math.abs(angleDiff(0, th)) + 0.6 * smoothstep(0.03, 0.0, u))),
+      // closed all round, like the ankle above it; the hollow of the arch and the toe roots open a little
+      plate: (u, th) => 0.95 * (1 - 0.3 * smoothstep(0.182, 0.200, u))
+        * (1 - 0.40 * gauss((u - 0.118) / 0.032) * gauss(angleDiff(th, -1.25) / 0.55)),
       sections: [],
       longs: [-0.75, -0.3, 0.12, 0.5].map((th) => ({ th: th * 0.5, drift: th * 0.55, u0: 0.085, u1: 0.190, bright: 0.75, width: 0.55 })),  // extensor tendons
     });

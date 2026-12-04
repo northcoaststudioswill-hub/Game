@@ -355,6 +355,11 @@ class Game {
     const yaw = o.camYaw ?? 1.57, d = o.camDist ?? 4.2, h = o.camH ?? 1.0;
     this.camera.fov = o.fov ?? 30; this.camera.updateProjectionMatrix();
     this.character.update(0, this.time, this.camera, this.renderer);
+    if (o.lookBone) {   // close-up on a bone: its world position (plus an optional offset) becomes the look point
+      this.character.group.updateMatrixWorld(true);
+      const q = this.character.bones[o.lookBone].getWorldPosition(new THREE.Vector3()), off = o.look || [0, 0, 0];
+      o = { ...o, look: [q.x - base[0] + off[0], q.y - base[1] + off[1], q.z - base[2] + off[2]] };
+    }
     if (o.look) {   // close-up: orbit a point on the body, [x, y, z] relative to the feet
       const L = o.look, e = o.camElev ?? 0.15;
       this.camera.position.set(base[0] + L[0] - Math.sin(yaw) * d, base[1] + L[1] + d * e, base[2] + L[2] - Math.cos(yaw) * d);
