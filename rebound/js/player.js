@@ -117,7 +117,8 @@ export class Player {
     if (this.state !== 'air' && MODE[m].ride > MODE[prev].ride) this.pos.y += 0.01;
     this.kip.squash.kick(4);
     if (this.state === 'air' && prev !== 'foot' && m !== 'foot' && !quiet) {
-      this.combo.add('Shapeshift', 150);
+      // one scoring shapeshift per jump: a stylish move, not a D-pad mash
+      if (!this.airShifted) { this.combo.add('Shapeshift', 100, 0.5); this.airShifted = true; }
       this.g.audio.trick();
     }
     if (this.state === 'manual' && m !== 'board') this.state = 'ground';
@@ -150,6 +151,7 @@ export class Player {
     this.wallCD = Math.max(0, this.wallCD - dt);
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
+    if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
     // form switching – any time, any state
     if (inp.take('form1', 0)) this.tryForm('board');
     if (inp.take('form2', 0)) this.tryForm('rubber');
@@ -561,7 +563,7 @@ export class Player {
   leaveGround() {
     if (this.state === 'manual') this.endManual();
     const wasSteep = this.normal.y < 0.45;
-    this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y;
+    this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
     this.vertAir = false;
     if (wasSteep && this.vel.y > 2.5 && this.groundCol && this.groundCol.type === 'ramp' && this.mode !== 'foot') {

@@ -120,8 +120,9 @@ and a fenced Playground lot.
   facial moods.
 
 **Combos:** every move scores into one chain. Repeating a trick decays its value (−28% per repeat,
-floor 15%), and a timer drains between moves; manuals and grinds keep it alive. Landing banks the
-chain and bailing loses it.
+floor 15%), and the multiplier grows with variety: a trick's first use adds its full multiplier, its
+second use adds half, and further repeats add none. One mid-air shapeshift per jump scores. A timer drains
+between moves; manuals and grinds keep it alive. Landing banks the chain and bailing loses it.
 
 **Missions and encounters**
 1. Intro, then **Moe's "Doorbell Heist"** (NPC mission): fight through the Scrapper gang and beat the
@@ -223,6 +224,10 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
   him on top instead of shoving him a metre sideways.
 - **Grinds:** with several rails in reach, the one Kip is heading or steering toward wins, and rails
   running along the line of travel beat ones crossing it.
+- **Balance:** the combo multiplier now rewards variety, as intended, instead of repeats, and mid-air
+  shapeshifting scores once per jump.
+- **Tower:** the balance beam past the wrecking ball is wider (1.4 m), so on touch it's a timing
+  challenge rather than a precision walk.
 - **Performance:** static parts of the character rig, enemies, NPCs, the robot mascot and junk piles are
   merged per material, and outline materials are shared so outlines merge too.
 
@@ -236,6 +241,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `env-floating.js` | Every built part touches something (no mid-air geometry) | 0 floating (found and fixed cornice strips 0.35 m off the facades and galleria railing posts over the atrium) |
 | `env-solids.js` | Invisible colliders, z-fighting tops, collectibles inside solids or out of reach | 0 issues (fixed a canal bolt buried in the bridge abutment and a tower bolt hanging under a platform lip; the check now counts a platform beside a bolt as reachable) |
 | `camera.js` | Camera at 8 headings on a 8 m grid over the whole map: camera inside a solid | 1 / 8,712 (was 21: tight to walls the camera now rises over the shoulder and looks past Kip) |
+| `bots/story.txt` | The whole slice, intro to finale, with the pad: talk to Moe, scrap the Clank gang (spin the Scrappers, double-jump stomp the Bulwark), return the Golden Doorbell, climb the tower (Super Boings up the girders, the lift, the beam past the wrecking ball, pillar jumps), the crate-and-plate puzzle in Heavy, the slab slam, the basement recovery, building the Half-Pipe, then Cal's Canal Session. Travel between beats is a short teleport; every beat is played with stick and buttons. | Every beat passes, usually with the tower climbed on the first attempt. Found and fixed a combo exploit: shapeshifting through every form in one jump stacked the multiplier, so one 5-second line banked about 35,000 against Cal's 15,000 goal. A perfect bot line now banks about 7,000–10,000. |
 | `bots/grind-entry.txt` | Board approach at 26° from both sides of every rail, ollie + hold grind (pipes spanning an alley are approached along their line) | 74 / 74 (was 53, then 66). Rail choice now weighs heading and stick, not just distance. Seven catches are of a different rail lying across the approach line first (fence before the canal lip, funbox rail before its ledge), which the bot accepts as fair. |
 | `bots/roof-pipes.txt` | Roof-to-roof steam pipe lines | 4 / 4 |
 | `bots/vert-air.txt` | Canal quarter at 10, 16 and 24 m/s | Vert air lands back in the canal (it used to drift out onto the street) |

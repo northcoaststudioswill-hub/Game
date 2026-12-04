@@ -48,7 +48,7 @@ while (E.enemies.some(e=>e.alive) && frames-t0 < 150*60) {
 ok(E.enemies.every(e=>!e.alive), `Clank gang scrapped (${((frames-t0)/60).toFixed(0)}s, hearts lost ${hurt0-P.hearts>0?hurt0-P.hearts:0}, KOs ${deaths})`);
 // 3. doorbell drop
 const db=E.doorbell; ok(!!db, 'Golden Doorbell dropped');
-if (db) { walk(db.p.x, db.p.z, 0.6, 10); idle(0.5); }
+if (db) { for(let i=0;i<8*60 && M.s.moe!=='return';i++) fr(Math.hypot(db.p.x-P.pos.x,db.p.z-P.pos.z)>0.4?stickTo(db.p.x,db.p.z,0.6):{}); }
 ok(M.s.moe==='return', 'doorbell collected');
 await finishDialog();
 
@@ -56,10 +56,141 @@ await finishDialog();
 tp(-22,0.1,-15,-Math.PI/2); walk(-26,-15,1.5); press('Y'); await finishDialog();
 ok(M.s.moe==='done' && M.s.tower==='active' && P.unlocked && (Array.isArray(P.unlocked)?P.unlocked.includes('rubber'):P.unlocked.rubber), 'Moe rewards the Spring Core (Rubber unlocked), tower mission starts');
 
-// 5. tower: the heavy core sits up top at (62, 19.9, -7). Climb with rubber Super Boings from the top deck below it.
-const hc=E.heavyCore; const below = (()=>{ const gi={y:0,col:null,normal:new V()}; g.world.ground(hc.p.x,hc.p.z,hc.p.y,gi); return gi.y; })();
-note(`heavy core at y ${hc.p.y.toFixed(1)}, surface below it at y ${below.toFixed(1)}`);
-const tops=g.world.colliders.filter(c=>c.enabled&&!c.tags.ghost&&Math.hypot(c.x-hc.p.x,c.z-hc.p.z)<14&&c.y1>2&&c.y1<hc.p.y-1).sort((a,b)=>b.y1-a.y1).slice(0,6).map(c=>`${c.type}@${c.x.toFixed(1)},${c.z.toFixed(1)} top ${c.y1.toFixed(1)}`);
-note('platforms under the core: '+tops.join(' | '));
+const hc=E.heavyCore;
+// 5. tower: climb to the Heavy Core at (62, 19.9, -7) with Rubber Super Boings, platform to platform
+const ground=()=>P.grounded || (P.mode==='rubber' && P.state!=='air');
+const hopTo=(x,z,top,name,maxSec=10)=>{
+  const t1=frames; let landed=false;
+  T.set('A',true);
+  for(let i=0;i<maxSec*60;i++){
+    const hd=Math.hypot(P.pos.x-x,P.pos.z-z);
+    const over = P.pos.y > top-0.3;
+    // steer: full toward the target until above its top, then gently centre
+    const mag = over ? Math.min(1, hd/2) : (P.vel.y>0 || hd>1.5 ? 1 : 0.4);
+    fr(hd>0.25 ? stickTo(x,z,mag) : {});
+    // over the target and coming down: hop off the ball (D-pad down) and land on foot
+    if (P.mode==='rubber' && P.vel.y<0 && P.pos.y>top+0.3 && hd<1.0) { T.set('A',false); press('DOWN',4,stickTo(x,z,0.3)); }
+    if (P.state!=='air' && Math.abs(P.pos.y-top)<0.3 && hd<4) { landed=true; break; }
+    if (P.mode!=='rubber' && P.state!=='air' && P.pos.y<top-0.3) break;
+    if (P.pos.y < top-12) break;
+  }
+  T.set('A',false);
+  const onIt=landed || hc.got;
+  note(`${onIt?'on':'MISSED'} ${name} (y ${P.pos.y.toFixed(1)} want ${top}) in ${((frames-t1)/60).toFixed(1)}s`);
+  return onIt;
+};
+tp(60,0.1,0,Math.PI/2); press('RIGHT',6); idle(0.5); ok(P.mode==='rubber','switch to Rubber');
+// on foot: run at it, jump, double jump at the apex, steer onto the top
+const jumpTo=(x,z,top,name)=>{
+  const t1=frames;
+  for(let i=0;i<6*60 && Math.hypot(P.pos.x-x,P.pos.z-z)>2.4;i++) fr(stickTo(x,z,0.7));
+  T.set('A',true); let dj=false;
+  for(let i=0;i<4*60;i++){
+    const hd=Math.hypot(P.pos.x-x,P.pos.z-z);
+    if(i===10) T.set('A',false);
+    if(!dj && i>12 && P.vel.y<1.5 && P.pos.y<top+0.6){ T.set('A',true); dj=true; } else if(dj && i%4===0) T.set('A',false);
+    fr(hd>0.3?stickTo(x,z,Math.min(1,hd/1.2)):{});
+    if(i>15 && P.state!=='air') break;
+  }
+  T.set('A',false); idle(0.3);
+  if (P.state==='hang') { note('caught the ledge, climbing up'); press('A',8); idle(0.8); }
+  const on=(P.pos.y>top-0.3 && Math.abs(P.vel.y)<1) || hc.got; // landing higher up the route is progress too
+  note(`${on?'on':'MISSED'} ${name} (y ${P.pos.y.toFixed(1)} ${P.state} at ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} want ${top}) in ${((frames-t1)/60).toFixed(1)}s`);
+  return on;
+};
+// the lift between girder G2 and the stilts deck: step on at the bottom, ride up, walk off onto L3
+const lift=()=>{ const L=E.platforms[1]; press('DOWN',6); idle(0.2);
+  walk(83,-11.3,0.25,4); idle(0.2);
+  // wait for the lift at the bottom of its run, then jump across
+  for(let i=0;i<8*60 && L.col.y1>9.0;i++) fr();
+  const hop=(tx,tz)=>{ T.set('A',true); for(let i=0;i<120;i++){ if(i===10) T.set('A',false); const hd=Math.hypot(P.pos.x-tx,P.pos.z-tz); fr(hd>0.3?stickTo(tx,tz,Math.min(1,hd/1.2)):{}); if(i>12 && P.state!=='air') break; } T.set('A',false); };
+  hop(L.col.x, L.col.z);
+  const onLift=Math.abs(P.pos.y-L.col.y1)<0.3; let rode=false;
+  for(let i=0;i<8*60 && onLift;i++){ fr(Math.hypot(P.pos.x-L.col.x,P.pos.z-L.col.z)>0.4?stickTo(L.col.x,L.col.z,0.3):{}); if (L.col.y1>13.3) { rode=true; break; } }
+  if (rode) { walk(83,-15.9,0.3,2); hop(83,-20); idle(0.3); }
+  const on=Math.abs(P.pos.y-13.5)<0.3; note(`${on?'on':'MISSED'} L3 via the lift (y ${P.pos.y.toFixed(1)}, boarded ${onLift}, rode ${rode})`); return on; };
+const beam=()=>{ press('DOWN',6); idle(0.3); walk(80,-21,0.4,6); walk(79,-21,0.12,4); idle(0.3); const bt=[]; const W=E.wreck; let waited=0;
+  // the wrecking ball swings across the beam: hold back while it's near the beam line, cross right after it passes
+  const nearAt=(t)=>{ const th=Math.sin(t*1.5)*1.15, bz=W.pivot.z+Math.sin(th)*W.L, by=W.pivot.y-Math.cos(th)*W.L; return Math.abs(bz+21)<3.2 && by<16; };
+  // like a player watching the swing: only go if the ball stays clear for the whole ~1.3 s dash
+  const ballNear=()=>{ for(let d=0; d<=1.3; d+=0.05) if (nearAt(E.time+d)) return true; return false; };
+  for(let i=0;i<14*60 && P.pos.x>68.8 && P.pos.y>12;i++){ const close=Math.abs(P.pos.x-W.pivot.x)<3.5; if (!close && P.pos.x>W.pivot.x+3.4 && P.pos.x<W.pivot.x+5 && ballNear()) { fr(); waited++; continue; } fr(stickTo(P.pos.x-2.5,-21,close?1:0.45)); if(i%20===0) bt.push(P.pos.x.toFixed(1)+','+P.pos.y.toFixed(1)+','+P.pos.z.toFixed(2)+' '+P.mode+'/'+P.state+' v'+P.vel.toArray().map(v=>v.toFixed(1))); } if(P.pos.y<13) note('beam trace: '+bt.join(' | ')); const on=Math.abs(P.pos.y-13.5)<0.3; note(`${on?'on':'MISSED'} beam B1 past the wrecking ball (x ${P.pos.x.toFixed(1)} y ${P.pos.y.toFixed(1)}, waited ${(waited/60).toFixed(1)}s)`); return on; };
+const route=[[hopTo,67,0,5,'L1 ledge'],[hopTo,83,0,6,'L2'],[hopTo,83,-6.5,7.4,'girder G1'],[hopTo,83,-10.5,8.8,'girder G2'],[lift],[beam],[jumpTo,66,-21,14.8,'pillar 1'],[jumpTo,63,-18,16.1,'pillar 2'],[jumpTo,63,-14,17.4,'pillar 3'],[jumpTo,62,-10,18.5,'top deck']];
+// a missed hop drops Kip to the ground: like a player, start the climb again (up to 4 attempts)
+let climbed=0, attempts=0;
+while (!hc.got && attempts<4) {
+  attempts++; climbed=0;
+  if (attempts>1) { tp(60,0.1,0,Math.PI/2); press('RIGHT',6); idle(0.4); }
+  for (const [fn,x,z,top,name] of route) { if (hc.got) { climbed++; continue; } if (fn!==beam && fn!==jumpTo && fn!==lift && P.mode!=='rubber') { press('RIGHT',6); idle(0.3); } if (!fn(x,z,top,name)) break; climbed++; if (P.state==='hang') { press('A',8); idle(0.8); } }
+  if (climbed===route.length && !hc.got) { walk(hc.p.x, hc.p.z, 0.8, 6); idle(0.5); }
+}
+note(`tower attempts: ${attempts}`);
+ok(climbed===route.length, `tower climbed (${climbed}/${route.length} stages)`);
+if (climbed===route.length) { walk(hc.p.x, hc.p.z, 0.8, 6); idle(0.5); }
+ok(hc.got, 'Heavy Core collected'); await finishDialog();
+ok(M.s.galleria==='active', 'Heavy unlocked, Galleria mission starts');
+
+// 6. Galleria: shove the junk crate onto the plate with Heavy, slam the cracked slab, recover the half-pipe
+const J=E.junk, PL=E.plate;
+tp(J.col.x+3, 0.1, J.col.z-3, 0); press('LEFT',6); idle(0.4); ok(P.mode==='heavy','switch to Heavy');
+const onPlate=()=>Math.abs(J.col.x-PL.x)<PL.h+0.6 && Math.abs(J.col.z-PL.z)<PL.h+0.6;
+let shoves=0; const t2=frames;
+while(!E.shutter.latched && frames-t2<90*60){
+  // line up behind the crate (opposite the plate), then roll into it
+  const dx=PL.x-J.col.x, dz=PL.z-J.col.z, L=Math.hypot(dx,dz)||1, ux=dx/L, uz=dz/L;
+  const bx=J.col.x-ux*3.2, bz=J.col.z-uz*3.2;
+  // go round the crate, not through it
+  if (Math.hypot(P.pos.x-bx,P.pos.z-bz)>0.8) { const side=(P.pos.x-J.col.x)*uz-(P.pos.z-J.col.z)*ux; const ahead=(P.pos.x-J.col.x)*ux+(P.pos.z-J.col.z)*uz; if (ahead>-1.5 && Math.hypot(P.pos.x-J.col.x,P.pos.z-J.col.z)<3.4) walk(J.col.x-uz*Math.sign(side||1)*3.4, J.col.z+ux*Math.sign(side||1)*3.4, 1, 3); walk(bx,bz,0.8,6); }
+  for(let i=0;i<70 && J.vel.length()<0.5;i++) fr(stickTo(J.col.x+ux*Math.min(1.5,L), J.col.z+uz*Math.min(1.5,L)));
+  shoves++; idle(L<3?1.2:0.6);
+}
+ok(E.shutter.latched, `crate on the plate, shutter latched open (${shoves} shoves, ${((frames-t2)/60).toFixed(0)}s)`);
+// inside: break the slab with a Heavy slam (jump as Kip, Heavy in the air, then slam)
+tp(-76,0.1,0,-Math.PI/2); press('DOWN',6); walk(-80,0,0.6,6);
+press('A',10); for(let i=0;i<12;i++) fr(); press('LEFT',6); for(let i=0;i<4;i++) fr(); press('B',6); idle(1.5);
+ok(E.slab.broken, 'Heavy slam breaks the atrium slab');
+idle(1); const rec=E.recover; press('DOWN',6); walk(rec.p.x, rec.p.z, 1.5, 8);
+ok(Math.abs(P.pos.y-rec.p.y)<2.5, `dropped into the basement (Kip y ${P.pos.y.toFixed(1)})`);
+press('Y'); ok(rec.got, 'Gutterglow Half-Pipe recovered'); await finishDialog(); ok(M.s.galleria==='done', 'Galleria mission done');
+
+// 7. Playground: first visit dialogue, build the recovered half-pipe
+tp(-74,0.1,66,0); press('DOWN',6); walk(-74,70,1.2,6); idle(0.5);
+ok(!!g.dlg, 'arrival dialogue at the lot'); await finishDialog(); ok(M.s.playgroundHint===2, 'Playground hint done');
+press('VIEW',6); idle(0.3); ok(g.playground.building, 'View enters build mode');
+let found=false; for(let i=0;i<12 && !found;i++){ if (g.playground.curType()==='halfpipe') { found=true; break; } press('X',6); }
+ok(found, 'Half-Pipe is in the build inventory');
+const before=g.playground.placed.length; let nudges=0;
+const dirs=[{lx:1},{ly:1},{lx:-1},{ly:-1}];
+for (let k=0;k<10 && g.playground.placed.length===before;k++){ press('A',6); idle(0.2); if (g.playground.placed.length===before) { for(let i=0;i<30;i++) fr(dirs[k%4]); nudges++; } }
+ok(g.playground.placed.some(p=>p.type==='halfpipe'), `Half-Pipe placed in the lot (cursor moved ${nudges}x to find a free spot)`);
+press('Y',6); idle(0.3); ok(!g.playground.building, 'Y leaves build mode');
+
+// 8. Coo-Coo Cal's Canal Session: needs 15,000 in 60 s
+tp(10,0.1,-57,-Math.PI/2); walk(8.5,-57,1.2,4); press('Y'); await finishDialog();
+ok(!!M.challenge, 'Canal Session starts');
+// Canal Session: lines of ollie + flip + mid-air shapeshifts along the canal floor, a manual between jumps
+// to link them, banking every few jumps (the moves the game teaches; no vert skill needed)
+const lineStart=(dir)=>{ tp(dir>0?-80:80,-3.9,-70,dir>0?Math.PI/2:-Math.PI/2,'board'); P.vel.set(dir*12,0,0); P.state='ground'; };
+let dir=1, jumps=0, bails=0; const tc=frames; lineStart(dir);
+const ob=g.combo.onBank; let bankInfo=''; g.combo.onBank=(sc,names,m)=>{ bankInfo=`x${m.toFixed?m.toFixed(2):m} base ${Math.round(sc/Math.max(1,m))} [${names.join(', ')}]`; ob?.(sc,names,m); };
+const run=(n,st)=>{ for(let i=0;i<n && M.challenge;i++) fr(st); };
+while (M.challenge && frames-tc < 70*60) {
+  if (Math.abs(P.pos.x) > 70 && Math.sign(P.pos.x)===dir) { for(let i=0;i<150 && g.combo.active;i++) fr({}); dir=-dir; lineStart(dir); }
+  const fwd={ly:-1, rt:1};
+  run(20, fwd);                                            // push up to speed
+  T.set('A',true); run(6,fwd); T.set('A',false);           // ollie
+  T.set('X',true); run(3,{ly:-1}); T.set('X',false);       // flip
+  T.set('RIGHT',true); run(2,{ly:-1}); T.set('RIGHT',false); // -> rubber
+  T.set('LEFT',true); run(2,{ly:-1}); T.set('LEFT',false);   // -> heavy
+  T.set('UP',true); run(2,{ly:-1}); T.set('UP',false);       // -> board
+  for(let i=0;i<120 && P.state==='air' && M.challenge;i++) fr({ly:-1});
+  if (P.state==='bail') { bails++; run(90,{}); continue; }
+  jumps++;
+  if (jumps%3) { for(let i=0;i<30 && M.challenge;i++) fr({lt:1, ly:Math.max(-1,Math.min(1,-P.balance*3))}); } // manual to link
+  else { const b0=M.challenge?.score||0; for(let i=0;i<150 && M.challenge && g.combo.active;i++) fr({ly:-1}); note(`banked ${((M.challenge?.score||0)-b0)|0} ${bankInfo}`); } // roll out to bank
+}
+g.combo.onBank=ob; const ch=M.s.challengeBest; await finishDialog();
+note(`canal session score ${ch.toLocaleString()} (goal 15,000), ${jumps} clean jumps, ${bails} bails`);
+ok(M.s.cal==='done', 'Canal Session won: Mega Rail + Spring Pad unlocked');
 return log;
 })();

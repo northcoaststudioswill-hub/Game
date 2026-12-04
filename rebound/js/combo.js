@@ -17,8 +17,10 @@ export class Combo {
   add(name, pts, mult = 1) {
     if (!this.active) { this.active = true; }
     const v = this.value(name, pts);
-    this.counts[name] = (this.counts[name] || 0) + 1;
-    this.base += v; this.mult += mult;
+    const prior = this.counts[name] || 0;
+    this.counts[name] = prior + 1;
+    // variety grows the multiplier: a trick's first use counts fully, its second half, repeats not at all
+    this.base += v; this.mult += mult * Math.max(0, 1 - 0.5 * prior);
     const n = this.counts[name];
     this.list.push(n > 1 ? `${name}` : name);
     if (this.list.length > 14) this.list.splice(0, this.list.length - 14);

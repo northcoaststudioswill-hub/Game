@@ -304,7 +304,7 @@ export function buildWorld(scene, cw, opts = {}) {
   B.aabb(81, 85, 0, 8.8, -12, -9, M.rust, { uv: 2 }); // G2
   B.aabb(78, 88, 12.9, 13.5, -24, -18, M.metal, { uv: 2 }); // L3 (on stilts)
   for (const [x, z] of [[78.4, -23.6], [87.6, -23.6], [78.4, -18.4], [87.6, -18.4]]) B.box(x, 0, z, 0.6, 12.9, 0.6, M.rust, { uv: 2 });
-  B.aabb(68, 78, 13.1, 13.5, -21.4, -20.6, M.rust, { uv: 1 }); // beam B1
+  B.aabb(68, 78, 13.1, 13.5, -21.7, -20.3, M.rust, { uv: 1 }); // beam B1 (1.4 m: a balance moment, not a coin flip on touch)
   for (const [x, z, h] of [[66, -21, 14.8], [63, -18, 16.1], [63, -14, 17.4]]) { B.box(x, 0, z, 1.6, h, 1.6, M.rust, { uv: 2 }); }
   B.aabb(57, 68, 17.9, 18.5, -12, -2, M.metal, { uv: 2 }); // top deck
   for (const [x, z] of [[57.5, -11.5], [67.5, -11.5], [57.5, -2.5], [67.5, -2.5]]) B.box(x, 0, z, 0.6, 17.9, 0.6, M.rust, { uv: 2 });
