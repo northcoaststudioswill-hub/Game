@@ -238,12 +238,18 @@ Hann's clay already in the crack.
   inked eye and a wash of terracotta where a heart was meant. They sleep as a few scribbles and a
   ruled ring on the ground until something written comes near, and then draw themselves in from
   the feet up.
+- **The Hatchers** are smaller drawings, hunched and half-legged, by a hand that gave up on the legs and
+  worked only the throwing arm, over and over. They keep their distance and fling hatch-strokes (shading
+  that has come loose) in threes. A stroke can cross the last line, but written ground rubs it out
+  within about eleven steps. One ray, or two blows.
 - **The leash.** A Draft cannot hold a shape on written ground. At the last line they begin to rub
   themselves out, and they will not cross it. The Ouren are safe in their valley. For now.
 - **Fixing them.** His light-arm is the ray the walkers carried, and a Draft struck by it is *inked*:
   the beam forces a single decided shape into it, ink floods through it from the wound, and the
   finished figure comes apart into hatch-dust. Whether that is a death or the only finishing they
   were ever given is left open. A Scrawl needs two rays or three blows.
+- **Kept lines.** In each Draft one line was right. When it comes apart that line stays, hanging over
+  the spot as a terracotta spiral, and if he takes it, it goes into him and mends him.
 - **If he comes apart.** He is rebuilt where he last stood on written ground (the chamber's
   inheritance). It is not nothing: each time, a little less of the first waking remains.
 - **Look.** A third construction, distinct from the others: his body is lines of light, the world is

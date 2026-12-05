@@ -12,6 +12,10 @@
 // from the feet up, stalks, rears back, lunges and smudges whatever it reaches. A blow staggers it; a
 // ray *inks* it (two rays decide it), and a decided Scrawl comes apart into hatch-dust.
 // It cannot hold a shape on written ground: it thins at the last line and will not cross it.
+//
+// The Hatcher is the same drawing left smaller and hunched, by a hand that gave up on its legs and
+// worked only on the throwing arm: it keeps its distance and flings hatch-strokes, which can cross
+// the last line for a while before the written ground rubs them out (drafts.js flies them).
 
 import * as THREE from 'three';
 import { draftMaterials, PARTS } from './draftMaterial.js';
@@ -90,10 +94,10 @@ function bakeBody() {
 let BODY = null;
 
 export class Scrawl {
-  constructor(drafts, x, z, id) {
-    this.drafts = drafts; this.id = id; this.home = new V(x, 0, z);
-    this.pos = new V(x, 0, z); this.yaw = Math.PI; this.scale = 0.92;
-    this.mode = 'sketch'; this.t = 0; this.erase = 1; this.ink = 0; this.hp = 3; this.cd = 0; this.flash = 0;
+  constructor(drafts, x, z, id, kind = 'scrawl') {
+    this.drafts = drafts; this.id = id; this.home = new V(x, 0, z); this.kind = kind; this.ranged = kind === 'hatcher';
+    this.pos = new V(x, 0, z); this.yaw = Math.PI; this.scale = this.ranged ? 0.7 : 0.92; this.maxHp = this.ranged ? 1.5 : 3;
+    this.mode = 'sketch'; this.t = 0; this.erase = 1; this.ink = 0; this.hp = this.maxHp; this.cd = 0; this.flash = 0;
     this.vel = new V(); this.seed = id * 17 + 3; this.hurtDone = false; this.alertT = 0; this.near = 0;
     // joints
     this.root = new THREE.Group(); this.root.scale.setScalar(this.scale);
@@ -106,6 +110,7 @@ export class Scrawl {
     this.parts = Array.from({ length: PARTS }, () => new THREE.Matrix4());
     this.shard = JOINTS.map(() => ({ p: new V(), v: new V(), r: new V(), w: new V() }));
     this.mats = draftMaterials(this.parts, id + 1);
+    if (this.ranged) { this.mats.uniforms.uPaper.value.set('#e6dac2'); this.mats.uniforms.uAccent.value.set('#b0683a'); }
     BODY = BODY || bakeBody();
     this.mesh = new THREE.Mesh(BODY, this.mats.fill); this.mesh.frustumCulled = false; this.mesh.name = 'scrawl';
     this.hull = new THREE.Mesh(BODY, this.mats.hull); this.hull.frustumCulled = false; this.hull.name = 'scrawl-ink';
@@ -154,7 +159,7 @@ export class Scrawl {
   }
 
   /** Drawn again at home, as if it had never been undone. */
-  revive() { this.pos.copy(this.home); this.hp = 3; this.ink = 0; this.erase = 1; this.vel.set(0, 0, 0); this.enter('sketch'); this.group.visible = true; }
+  revive() { this.pos.copy(this.home); this.hp = this.maxHp; this.ink = 0; this.erase = 1; this.vel.set(0, 0, 0); this.enter('sketch'); this.group.visible = true; }
 
   enter(s) { this.mode = s; this.t = 0; this.hurtDone = false; }
 
@@ -180,7 +185,16 @@ export class Scrawl {
       J['wr' + side].rotation.x = -0.15 + 0.2 * Math.sin(t * 3 + s * 2);
       J['wr' + side].rotation.z = s * 0.1;
     }
-    const w = P.windup || 0, k = P.strike || 0, st = P.stagger || 0;
+    const w = P.windup || 0, k = P.strike || 0, st = P.stagger || 0, th = P.throw || 0;
+    if (th > 0) {          // cocked: the throwing arm back over the head, the body wound away
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -2.9, th); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.35, th);
+      J.elR.rotation.x = lerp(J.elR.rotation.x, -1.7, th); J.chest.rotation.y -= 0.55 * th; J.spine.rotation.x = lerp(J.spine.rotation.x, -0.1, th);
+      J.wrR.rotation.x = -0.6 * th;
+    } else if (th < 0) {   // flung: the arm whips through and the body follows it
+      const f = -th;
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -1.25, f); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.1, f); J.wrR.rotation.x = 0.5 * f;
+      J.chest.rotation.y += 0.5 * f; J.spine.rotation.x = lerp(J.spine.rotation.x, 0.55, f);
+    }
     if (w > 0) {
       J.spine.rotation.x = lerp(J.spine.rotation.x, -0.55, w); J.head.rotation.x = lerp(J.head.rotation.x, -0.35, w);
       for (const [side, s] of [['L', 1], ['R', -1]]) {
@@ -210,7 +224,7 @@ export class Scrawl {
     this.t += dt; this.cd = Math.max(0, this.cd - dt);
     const faceYaw = Math.atan2(dx, dz);
     const turn = (rate) => { let a = faceYaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += a * Math.min(1, dt * rate); };
-    let amp = 0, windup = 0, strike = 0, stagger = 0, crouch = 0, move = 0, lean = 0;
+    let amp = 0, windup = 0, strike = 0, stagger = 0, crouch = 0, move = 0, lean = 0, thr = 0;
     const S = this.mode;
     const near = D.leashNear(this.pos);
     switch (S) {
@@ -226,12 +240,24 @@ export class Scrawl {
       }
       case 'unsketch':
         this.erase = clamp(this.t / 1.2, 0, 1); crouch = this.erase * 0.8;
-        if (this.erase >= 1) { this.enter('sketch'); this.pos.x = this.home.x; this.pos.z = this.home.z; this.hp = 3; }
+        if (this.erase >= 1) { this.enter('sketch'); this.pos.x = this.home.x; this.pos.z = this.home.z; this.hp = this.maxHp; }
         break;
       case 'stalk': {
         this.erase = near * 0.3;
         turn(5);
         if (d > 30) { this.enter('unsketch'); break; }
+        if (this.ranged) {
+          // keep its distance: come into throwing range, back off when he closes, sidestep otherwise
+          crouch = 0.3; lean = 0.2;
+          let mx = 0, mz = 0; const ux = dx / (d || 1), uz = dz / (d || 1);
+          if (d > 10) { const w = D.leashClamp(player.pos), tx = w.x - this.pos.x, tz = w.z - this.pos.z, tl = Math.hypot(tx, tz); if (tl > 1.2) { mx = tx / tl; mz = tz / tl; } }
+          else if (d < 5) { mx = -ux; mz = -uz; }
+          else { const s = Math.sin(this.t * 0.6 + this.seed) > 0 ? 0.6 : -0.6; mx = -uz * s; mz = ux * s; }
+          const sp = d < 5 ? 2.3 : 1.4;
+          this.vel.set(mx * sp, 0, mz * sp); move = mx || mz ? 1 : 0; amp = move * 0.8;
+          if (d < 17 && d > 1.5 && this.cd <= 0 && D.throwSlot(this) && D.inRange(player.pos)) { this.enter('throw'); D.onWindup(this); }
+          break;
+        }
         const want = D.leashClamp(player.pos);
         const tdx = want.x - this.pos.x, tdz = want.z - this.pos.z, td = Math.hypot(tdx, tdz);
         const sp = d > 3 ? 1.7 : 1.1;
@@ -253,6 +279,14 @@ export class Scrawl {
         this.vel.set(Math.sin(this.strikeDir) * sp, 0, Math.cos(this.strikeDir) * sp);
         if (!this.hurtDone && this.t > 0.08 && this.t < 0.28 && d < 2.0 && Math.abs(player.pos.y - this.pos.y) < 1.6) { this.hurtDone = true; D.hurtPlayer(this, 12); }
         if (k >= 1) { this.enter('recover'); }
+        break;
+      }
+      case 'throw': {
+        // the arm cocks back over the head, then flings: three strokes leave the hand
+        this.erase = near * 0.3; turn(8); this.vel.multiplyScalar(0.7); crouch = 0.3;
+        thr = this.t < 0.55 ? ease(clamp(this.t / 0.55, 0, 1)) : -clamp((this.t - 0.55) / 0.12, 0, 1);
+        if (!this.hurtDone && this.t >= 0.58) { this.hurtDone = true; D.throwStrokes(this, player); }
+        if (this.t > 1.0) { this.enter('stalk'); this.cd = 1.9 + Math.random() * 1.3; }
         break;
       }
       case 'recover':
@@ -282,14 +316,14 @@ export class Scrawl {
       D.leashApply(this.pos);
     }
     this.syncGround();
-    if (S === 'stalk' && this.vel.lengthSq() > 0.01 && !(this.mode === 'windup')) { const a = Math.atan2(this.vel.x, this.vel.z); let q = a - this.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); this.yaw += q * Math.min(1, dt * 4); }
+    if (S === 'stalk' && !this.ranged && this.vel.lengthSq() > 0.01) { const a = Math.atan2(this.vel.x, this.vel.z); let q = a - this.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); this.yaw += q * Math.min(1, dt * 4); }
     this.walkPhase = (this.walkPhase || 0) + dt * 7.5 * (move ? 1 : 0.4);
 
     // sampled at ten frames a second: the whole figure is redrawn, not smoothly moved
     const step = Math.floor(time * BOIL), tq = step / BOIL;
     if (step !== this._step) {
       this._step = step;
-      this._pose = { t: tq, amp, phase: Math.floor(this.walkPhase * 1.6) / 1.6, crouch, windup, strike, stagger, lean };
+      this._pose = { t: tq, amp, phase: Math.floor(this.walkPhase * 1.6) / 1.6, crouch, windup, strike, stagger, lean, throw: thr };
       this.pose(this._pose);
     }
     this.writeParts(dt);

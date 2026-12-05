@@ -289,6 +289,10 @@ export class Sound {
   scratch(pos, kind = 1) {
     if (!this.ready) return;
     const o = this._out(pos, 1.0 + 0.2 * kind); if (!o) return;
+    if (kind === 3) {      // a fling: three quick dry flicks
+      for (let i = 0; i < 3; i++) this._noise(o, { t: i * 0.06, dur: 0.07, type: 'bandpass', freq: 4200 + i * 700, q: 2, gain: 0.22, attack: 0.004, sweep: 0.4 });
+      return;
+    }
     const n = kind === 1 ? 9 : 5;
     for (let i = 0; i < n; i++) this._noise(o, { t: i * (kind === 1 ? 0.19 : 0.1), dur: 0.1 + Math.random() * 0.08, type: 'bandpass', freq: 3200 + Math.random() * 2600, q: 2.4, gain: 0.2, attack: 0.01, sweep: 0.6 + Math.random() * 1.2 });
     this._tone(o, { dur: kind === 1 ? 1.8 : 0.6, freq: kind === 1 ? 60 : 110, gain: 0.07, attack: 0.3, glide: kind === 1 ? 1.5 : 2.2 });

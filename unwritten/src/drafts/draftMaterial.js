@@ -27,7 +27,8 @@ void main() {
   float b = floor(uBoil);
   vec3 j = vec3(h3(position * 37.0 + b), h3(position * 41.0 + b + 3.0), h3(position * 29.0 + b + 7.0)) - 0.5;
   vec4 wp = M * vec4(position, 1.0);
-  wp.xyz += n * uOutline + j * 0.012;
+  // the inked edge keeps its weight on screen: thicker in the world the further it is from the eye
+  wp.xyz += n * uOutline * clamp(length(cameraPosition - wp.xyz) / 4.0, 1.0, 5.0) + j * 0.012;
   vN = n; vO = position; vW = wp.xyz; vAcc = aAccent;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;

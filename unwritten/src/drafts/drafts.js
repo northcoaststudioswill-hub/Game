@@ -15,9 +15,14 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 /** Where the last line runs: the same wandering rule as the ground shader's (x → z). */
 export const lineZ = (x) => -41.6 + Math.sin(x * 0.21) * 0.22;
 const LEASH = 0.55;                     // how far past the line a Draft will come, at most
+const REACH = 11;                       // how far onto written ground a thrown stroke lasts before it is rubbed out
+const MAX_STROKES = 36, STROKE_SEGS = 14;
+const MAX_KEPT = 6, KEPT_SEGS = 88, KEPT_N = 40;
+const GRAV = 7.5, STROKE_SPEED = 15;
+const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
-// where they sleep: [x, z]
-const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5]];
+// where they sleep: [x, z, kind]
+const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-6, -49.8, 'hatcher'], [10, -53, 'hatcher']];
 
 export class Drafts {
   /**
@@ -26,8 +31,24 @@ export class Drafts {
   constructor(app) {
     this.app = app; this.world = app.world; this.sunDir = app.sunDir;
     this.group = new THREE.Group(); this.group.name = 'drafts';
-    this.list = SLEEPERS.map(([x, z], i) => new Scrawl(this, x, z, i));
+    this.list = SLEEPERS.map(([x, z, kind], i) => new Scrawl(this, x, z, i, kind));
     for (const s of this.list) this.group.add(s.group);
+    // thrown hatch-strokes: one shared buffer of graphite segments
+    this.strokes = [];
+    const g = new THREE.BufferGeometry();
+    this.spos = new Float32Array(MAX_STROKES * STROKE_SEGS * 6);
+    g.setAttribute('position', new THREE.BufferAttribute(this.spos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.strokeLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1f1a19', transparent: true, opacity: 0.9, depthWrite: false }));
+    this.strokeLines.frustumCulled = false; this.strokeLines.renderOrder = 6; this.strokeLines.name = 'draft-strokes';
+    this.group.add(this.strokeLines);
+    // kept lines: what a felled Draft leaves, the one line its maker got right (a terracotta spiral that mends him)
+    this.kept = [];
+    const kg = new THREE.BufferGeometry();
+    this.kpos = new Float32Array(MAX_KEPT * KEPT_SEGS * 6);
+    kg.setAttribute('position', new THREE.BufferAttribute(this.kpos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.keptLines = new THREE.LineSegments(kg, new THREE.LineBasicMaterial({ color: '#d0582e', transparent: true, opacity: 1, depthWrite: false }));
+    this.keptLines.frustumCulled = false; this.keptLines.renderOrder = 6; this.keptLines.name = 'draft-kept';
+    this.group.add(this.keptLines);
     this.kb = new V(); this.sinceHurt = 99; this.goneT = new Map();
     this.written = new V(); this.hasWritten = false;       // the last place he stood on written ground
     this.first = false; this.woken = false; this.felled = 0;
@@ -49,6 +70,79 @@ export class Drafts {
   }
   /** At most two of them go for him at once; the rest circle. */
   attackSlot(s) { let n = 0; for (const o of this.list) if (o !== s && (o.mode === 'windup' || o.mode === 'strike')) n++; return n < 2; }
+  throwSlot(s) { let n = 0; for (const o of this.list) if (o !== s && o.mode === 'throw') n++; return n < 2; }
+  /** Whether a stroke thrown now could still reach him before the written ground rubs it out. */
+  inRange(pp) { return pp.z < lineZ(pp.x) + REACH - 1.5; }
+
+  /** Three strokes leave the hand, aimed a little ahead of where he is going, fanned. */
+  throwStrokes(s, player) {
+    const hand = s.J.wrR.getWorldPosition(new V()), c = this.app.controller;
+    const aim = new V(player.pos.x, player.pos.y + 1.0, player.pos.z);
+    const dist = hand.distanceTo(aim), T = Math.max(0.25, dist / STROKE_SPEED);
+    aim.x += c.vel.x * T * 0.6; aim.z += c.vel.z * T * 0.6;
+    for (let i = 0; i < 3; i++) {
+      if (this.strokes.length >= MAX_STROKES) this.strokes.shift();
+      const spread = (i - 1) * 0.55, tx = aim.x - hand.x, tz = aim.z - hand.z, l = Math.hypot(tx, tz) || 1;
+      const px = -tz / l * spread, pz = tx / l * spread;
+      const v = new V((tx + px) / T, (aim.y - hand.y) / T + 0.5 * GRAV * T + (i === 1 ? 0 : 0.4), (tz + pz) / T);
+      this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0 });
+    }
+    this.app.sound.scratch(hand, 3);
+  }
+
+  /** Flies the strokes: gravity, the world's walls and ground, him, and the written ground's eraser. */
+  updateStrokes(dt) {
+    const A = this.app, c = A.controller, W = A.world.collision;
+    for (const k of this.strokes) {
+      k.t += dt; if (k.t < 0) continue;
+      if (k.stuck) { k.life += dt; k.fade = Math.max(0, 1 - k.life / 2.2); continue; }
+      const ax = k.p.x, ay = k.p.y, az = k.p.z;
+      k.v.y -= GRAV * dt;
+      k.p.addScaledVector(k.v, dt);
+      // the written ground rubs it out
+      const over = k.p.z - lineZ(k.p.x);
+      if (over > REACH - 2) k.fade = Math.max(0, Math.min(k.fade, (REACH - over) / 2));
+      if (k.fade <= 0) { k.stuck = true; k.life = 99; continue; }
+      // him: a capsule from his shins to his head
+      const hy = Math.min(Math.max(k.p.y, c.pos.y + 0.25), c.pos.y + 1.6);
+      if (Math.hypot(k.p.x - c.pos.x, k.p.y - hy, k.p.z - c.pos.z) < 0.42) {
+        if (!c.invulnerable) { this.hurtPlayer({ pos: new V(ax, ay, az) }, 7, 3.5); k.stuck = true; k.life = 1.6; k.p.set(c.pos.x, k.p.y, c.pos.z); continue; }
+      }
+      // walls and the ground
+      const f = W.cameraCast(ax, ay, az, k.p.x, k.p.y, k.p.z, 0.02);
+      if (f < 1) { k.p.set(ax + (k.p.x - ax) * f, ay + (k.p.y - ay) * f, az + (k.p.z - az) * f); k.stuck = true; A.sound.clack(k.p, 1.5); continue; }
+      const g = W.groundHeight(k.p.x, k.p.z, k.p.y + 0.5);
+      if (k.p.y < g + 0.02) { k.p.y = g + 0.02; k.stuck = true; A.sound.clack(k.p, 1.2); }
+    }
+    this.strokes = this.strokes.filter((k) => k.fade > 0 && k.life < 2.2);
+    // draw: each stroke a quick, slightly bowed line along its flight, written twice, with a hatch tick or two
+    const P = this.spos; let n = 0;
+    const step = Math.floor(this.time * 10);
+    const seg = (ax, ay, az, bx, by, bz) => { if (n >= MAX_STROKES * STROKE_SEGS) return; const o = n * 6; P[o] = ax; P[o + 1] = ay; P[o + 2] = az; P[o + 3] = bx; P[o + 4] = by; P[o + 5] = bz; n++; };
+    for (const k of this.strokes) {
+      if (k.t < 0) continue;
+      const vl = k.v.length() || 1, keep = k.stuck && k.dx !== undefined;
+      const dx = keep ? k.dx : k.v.x / vl, dy = keep ? k.dy : k.v.y / vl, dz = keep ? k.dz : k.v.z / vl;
+      if (!keep) { k.dx = dx; k.dy = dy; k.dz = dz; }
+      const L = 0.9 * k.fade, j = (i) => (hash(k.seed + step * 13 + i) - 0.5) * 0.025;
+      const bx = k.p.x - dx * L, by = k.p.y - dy * L, bz = k.p.z - dz * L;
+      const mx = (bx + k.p.x) / 2 + j(1) * 2, my = (by + k.p.y) / 2 + 0.03 + j(2), mz = (bz + k.p.z) / 2 + j(3) * 2;
+      for (let w = 0; w < 3; w++) {
+        const o = (w - 1) * 0.013;
+        seg(bx + j(4 + w), by + o, bz + j(5 + w), mx, my + o, mz);
+        seg(mx, my + o, mz, k.p.x + j(6 + w), k.p.y + o + j(7), k.p.z + j(8 + w));
+      }
+      // hatch ticks across it, as if three strokes of shading had come loose together
+      const sx = -dz, sz = dx;
+      for (let i = 0; i < 4; i++) {
+        const t = 0.2 + i * 0.2, cx = bx + (k.p.x - bx) * t, cy = by + (k.p.y - by) * t, cz = bz + (k.p.z - bz) * t, h = 0.14 * k.fade;
+        seg(cx - sx * h + j(10 + i), cy - h * 0.6, cz - sz * h, cx + sx * h, cy + h * 0.6 + j(20 + i), cz + sz * h);
+      }
+    }
+    this.strokeLines.geometry.setDrawRange(0, n * 2);
+    this.strokeLines.geometry.attributes.position.needsUpdate = true;
+  }
+
   canWake(s, d) {
     const pp = this.app.controller.pos;
     return d < 13 && pp.z < lineZ(pp.x) + 7;
@@ -59,17 +153,24 @@ export class Drafts {
       const dx = s.pos.x - o.pos.x, dz = s.pos.z - o.pos.z, d = Math.hypot(dx, dz);
       if (d < 1.25 && d > 1e-4) { const k = (1.25 - d) * 0.5; s.pos.x += dx / d * k; s.pos.z += dz / d * k; }
     }
+    // and they do not stand inside him
+    const c = this.app.controller.pos, dx = s.pos.x - c.x, dz = s.pos.z - c.z, d = Math.hypot(dx, dz);
+    if (d < 0.75 && d > 1e-4) { s.pos.x = c.x + dx / d * 0.75; s.pos.z = c.z + dz / d * 0.75; }
   }
 
   // ---- events from the Scrawls
   onWake(s) {
     this.app.sound.scratch(s.pos, 1);
+    if (s.ranged && !this.hatcherSeen && this.woken) {
+      this.hatcherSeen = true;
+      this.app.hud.toast('A smaller one', '<i>Hunched, half-legged, with one arm drawn over and over. It does not come close. It throws.</i><br><small>Its strokes cross the last line for a while. Dodge through them, or close in: one ray, or two blows.</small>', 8);
+    }
     if (!this.woken) {
       this.woken = true;
       this.app.hud.toast('Unfinished', '<i>Lines in the bare ground draw themselves up into something with an eye. It has not been written. It is hungry to be.</i><br><small>Strike it, or fire the ray (two shots). It will not cross the last line.</small>', 9);
     }
   }
-  onWindup(s) { this.app.sound.scratch(s.pos, 2); }
+  onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
   onLunge(s) { this.app.sound.whoosh(s.pos, 0.8); }
   onHit(s, point, isRay) {
     const A = this.app;
@@ -88,15 +189,48 @@ export class Drafts {
       if (A.encounters && A.encounters.heardDraft) A.encounters.heardDraft();
     }
     this.goneT.set(s, 0);
+    if (this.kept.length >= MAX_KEPT) this.kept.shift();
+    this.kept.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, t: 0, seed: s.seed * 31 + this.felled, got: -1 });
   }
 
-  hurtPlayer(s, amount) {
+  /** Kept lines: they hang where the Draft came apart; walking into one mends him. */
+  updateKept(dt) {
+    const A = this.app, c = A.controller, P = this.kpos; let n = 0;
+    const step = Math.floor(this.time * 10);
+    for (const k of this.kept) {
+      k.t += dt;
+      if (k.got < 0 && k.t > 1.2 && Math.hypot(c.pos.x - k.x, c.pos.z - k.z) < 1.1 && Math.abs(c.pos.y - k.y) < 2) {
+        k.got = 0;
+        A.player.heal(20); A.sound.settle(c.pos, 3);
+        A.character.surge(0, 0.9, 1.6);
+        if (A.post) A.post.pulse('stone', 0.5);
+        if (!this.keptSeen) { this.keptSeen = true; A.hud.toast('A kept line', '<i>One line in it was right. It goes into you and stays.</i><br><small>Kept lines mend you.</small>', 6); }
+      }
+      if (k.got >= 0) k.got += dt;
+      // a spiral drawn in one stroke, rising off the ground; it winds into him when taken
+      const grow = Math.min(1, k.t / 1.2), go = k.got < 0 ? 0 : Math.min(1, k.got / 0.5);
+      const cx = k.x + (c.pos.x - k.x) * go, cz = k.z + (c.pos.z - k.z) * go, cy = k.y + 0.55 + 0.08 * Math.sin(k.t * 2.2) + (c.pos.y + 1.1 - k.y - 0.55) * go;
+      const segs = Math.floor(KEPT_N * grow * (1 - go)), j = (i) => (hash(k.seed + step * 7 + i) - 0.5) * 0.02;
+      let px = 0, py = 0, pz = 0;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / KEPT_N, a = u * 14 + k.t * 1.3, r = 0.05 + 0.22 * u;
+        const x = cx + Math.cos(a) * r + j(i), y = cy - 0.3 + u * 0.6 + j(i + 50), z = cz + Math.sin(a) * r + j(i + 90);
+        if (i) for (let w = 0; w < 2; w++) { const o = n * 6, d = w * 0.012; P[o] = px; P[o + 1] = py + d; P[o + 2] = pz; P[o + 3] = x; P[o + 4] = y + d; P[o + 5] = z; n++; }
+        px = x; py = y; pz = z;
+      }
+    }
+    this.kept = this.kept.filter((k) => (k.got < 0 ? k.t < 40 : k.got < 0.5));
+    this.keptLines.geometry.setDrawRange(0, n * 2);
+    this.keptLines.geometry.attributes.position.needsUpdate = true;
+  }
+
+  hurtPlayer(s, amount, push = 6) {
     const A = this.app, c = A.controller;
     if (c.invulnerable) { A.sound.whoosh(c.pos, 0.5); return; }
     A.player.damage(amount, 'scrawl');
     this.sinceHurt = 0;
     const dx = c.pos.x - s.pos.x, dz = c.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1;
-    this.kb.set(dx / d * 6, 0, dz / d * 6);
+    this.kb.set(dx / d * push, 0, dz / d * push);
     A.sound.smudge(c.pos);
     A.cam.shake = Math.max(A.cam.shake, 0.07); A.hitStop = Math.max(A.hitStop || 0, 0.06);
     A.character.flash = Math.max(A.character.flash, 0.7);
@@ -106,12 +240,14 @@ export class Drafts {
   /** Undone: he is rebuilt where he last stood on written ground, and the Drafts lose interest. */
   collapse() {
     const A = this.app, c = A.controller;
-    const p = this.hasWritten ? this.written : A.safe;
+    // never stood on written ground (dropped straight in): the nearest written ground south of him
+    const p = this.hasWritten ? this.written : this._p.set(c.pos.x, A.world.collision.groundHeight(c.pos.x, lineZ(c.pos.x) + 3, 40), lineZ(c.pos.x) + 3);
     A.phase.reset(A.character, c);
     c.teleport(p.x, p.y + 0.15, p.z, c.yaw); A.cam.snapTo(c, A.cam.yaw);
     A.player.heal(A.player.health.max);
     this.sinceHurt = 0; this.kb.set(0, 0, 0);
     for (const s of this.list) if (s.alive || s.mode === 'draw') s.enter('unsketch');
+    this.strokes.length = 0;
     if (A.post) A.post.pulse('memory', 1);
     A.hud.toast('Rebuilt', '<i>You come apart, and the Bright Door’s lines draw you again where you last stood on written ground.</i>', 6);
   }
@@ -131,6 +267,8 @@ export class Drafts {
     this.sinceHurt += dt;
     const P = A.player.health;
     if (this.sinceHurt > 5 && P.current < P.max && P.current > 0) A.player.heal(Math.min(P.max - P.current, dt * 5));
+    this.updateStrokes(dt);
+    this.updateKept(dt);
     for (const s of this.list) {
       if (s.mode === 'gone') {
         const t = (this.goneT.get(s) || 0) + dt; this.goneT.set(s, t);

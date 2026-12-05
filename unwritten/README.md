@@ -117,8 +117,10 @@ construction lines and guide circles that redraw ten times a second, no shadow).
 written ground and will not cross the last line, but their reach crosses it. A blow staggers one (three kill);
 the ray **inks** it (two shots) and it comes apart into hatch-dust. They hurt: 12 per smudge, two at a time at
 most; dodge through the lunge. Health mends slowly when left alone. If you are undone you are rebuilt where
-you last stood on written ground. A felled Scrawl is redrawn after a while, once you are far away.
-Standing south of the line and shooting is safe; that is the known cheap way, and meant to be only the start.
+you last stood on written ground. A felled Draft is redrawn after a while, once you are far away. *Hatchers* (smaller, hunched) keep their
+distance and throw hatch-strokes in threes (7 each); the strokes cross the last line and are rubbed out about
+eleven steps onto written ground, so shooting from just behind the line is no longer free. One ray or two blows
+fells a Hatcher. Every felled Draft leaves a **kept line**, a terracotta spiral; walk into it to mend 20.
 
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
@@ -252,7 +254,8 @@ src/
   drafts/                 the Makers' unfinished sketches, hostile
     draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, inked rim, erase)
     scrawl.js             one Scrawl: body, graphite construction, state machine (sleep, draw, stalk, strike, ink, shatter)
-    drafts.js             the rules around them: the last-line leash, wake range, damage, knock-back, rebuilding him
+    drafts.js             the rules around them: the last-line leash, wake range, attack slots, thrown strokes,
+                          kept lines, damage, knock-back, rebuilding him
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
