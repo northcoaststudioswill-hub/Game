@@ -294,7 +294,7 @@ class Game {
     if (d.timed) { d.t = 0; d.dur = this.cine.lineTime(d.lines[d.i], vd); }
     if (vd || !text) return;
     // Moxie doesn't talk: its lines in cutscenes are sounds
-    if (meta?.sfx) { const A = this.audio; ({ chirp: () => A.chirp?.(1.2), sad: () => { A.chirp?.(0.75); A.tone?.(500, 300, 0.4, 'sine', 0.05, 0.18); }, ask: () => { A.chirp?.(1); A.tone?.(800, 1300, 0.15, 'sine', 0.07, 0.17); }, grr: () => A.tone?.(90, 70, 0.9, 'sawtooth', 0.06), boing: () => A.bounce?.('rubber', 9) })[meta.sfx]?.(); return; }
+    if (meta?.sfx) { this.moxie.setMood?.({ chirp: 'wow', ask: 'wow', boing: 'wow', sad: 'effort', grr: 'effort' }[meta.sfx] || 'happy', 1.4); const A = this.audio; ({ chirp: () => A.chirp?.(1.2), sad: () => { A.chirp?.(0.75); A.tone?.(500, 300, 0.4, 'sine', 0.05, 0.18); }, ask: () => { A.chirp?.(1); A.tone?.(800, 1300, 0.15, 'sine', 0.07, 0.17); }, grr: () => A.tone?.(90, 70, 0.9, 'sawtooth', 0.06), boing: () => A.bounce?.('rubber', 9) })[meta.sfx]?.(); return; }
     if (who === '~') { this.audio.tone?.(330, 330, 0.5, 'sine', 0.04); return; } // the narrator doesn't babble
     const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Nana: 0.75, Puddle: 0.8, Glint: 2.1, Shelly: 1.9, Pinch: 1.3, Chip: 1.0, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);

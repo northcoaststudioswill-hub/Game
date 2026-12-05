@@ -149,6 +149,7 @@ export class Gilt {
     this.s.giltCard = true;
     // turn Kip to face the camera (that side is open space: the camera's already there) and frame them
     const toCam = g.camera.position.clone().sub(P.pos).setY(0); if (toCam.lengthSq() < 0.01) toCam.set(0, 0, 1); toCam.normalize();
+    if (P.mode !== 'foot') P.setMode('foot', true); // he reads it standing up
     P.yaw = Math.atan2(toCam.x, toCam.z); P.vel.set(0, 0, 0);
     const right = V3(toCam.z, 0, -toCam.x);
     // Moxie sits on whichever side of Kip has room
