@@ -17,6 +17,12 @@ const deg = Math.PI / 180;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** An ellipsoid whose local axes are the given unit vectors (n: thickness axis, t: length axis). */
+function plate(c, n, t, rw, rt, rl) {
+  const tz = norm(add(t, mul(n, -(t[0] * n[0] + t[1] * n[1] + t[2] * n[2])))), tx = cross(n, tz);
+  return ellipsoidR(c[0], c[1], c[2], rw, rt, rl, [tx[0], n[0], tz[0], tx[1], n[1], tz[1], tx[2], n[2], tz[2]]);
+}
 
 /** Fill a definition with species defaults (proportions are in metres). */
 export function withDefaults(d) {
@@ -127,14 +133,46 @@ export function bodyParts(d, sk, opt = {}) {
     }
     return v;
   };
-  const collar = cone([-T.w * 0.30, tc[1] + T.h * 0.40, T.d * 0.12], [T.w * 0.30, tc[1] + T.h * 0.40, T.d * 0.12], 0.008, 0.008);
+  // ---- bony landmarks laid on the torso's surface: collarbones meeting at a notch, shoulder blades,
+  // a row of vertebrae down the back that parts around the chamber's rear mouth
+  const mass = (x, y, z) => smin(belly(x, y, z), chest(x, y, z), 0.07);
+  const lay = (p, out = 0) => { const q = onSurface(mass, p); if (!out) return q; const n = gradAt(mass, q); return add(q, mul(n, out)); };
+  const notchY = tc[1] + T.h * 0.43;
+  const bones = [];
+  for (const s of [1, -1]) {
+    const a = lay([s * 0.018, notchY, T.d * 0.5], 0.0005), m = lay([s * T.w * 0.21, notchY + 0.006, T.d * 0.4], 0.0005), b = lay([s * T.w * 0.40, notchY + 0.012, T.d * 0.05], -0.001);
+    bones.push(cone(a, m, 0.0078, 0.0064), cone(m, b, 0.0064, 0.0072));
+    const sc = lay([s * T.w * 0.21, tc[1] + T.h * 0.22, -T.d * 0.5], -0.006);
+    bones.push(ellipsoidR(sc[0], sc[1], sc[2], 0.046, 0.056, 0.012, rot(s * 0.35, 0, s * 0.25)));
+  }
+  const isMouth = (x, y, g) => rims.some((r) => Math.hypot((x - r.x) / (r.rx * g), (y - r.y) / (r.ry * g)) < 1);
+  const spine = [];
+  for (let i = 0; i < 9; i++) {
+    const y = tc[1] + T.h * 0.44 - i * T.h * 0.105;
+    if (y < hipY + 0.03 || isMouth(0, y, 1.55)) continue;
+    const p = lay([0, y, -T.d * 0.6], -0.0015);
+    spine.push(ellipsoid(p[0], p[1], p[2], 0.0115, 0.0085, 0.0075));
+  }
+  const boneBox = [T.w * 0.5, tc[1] + T.h * 0.05];
+  // the main chamber carries three low ribs round its inner wall: it is tuned, like a flute's bore
+  const ribGap = T.d * 0.2;
   const torso = (x, y, z) => {
-    let v = smin(belly(x, y, z), chest(x, y, z), 0.07);
+    let v = mass(x, y, z);
     v = smin(v, rimF(x, y, z), 0.016);
-    v = smin(v, collar(x, y, z), 0.02);
+    if (v < 0.03 && y > boneBox[1]) {
+      for (const b of bones) v = smin(v, b(x, y, z), 0.014);
+    }
+    if (v < 0.03 && z < 0) for (const b of spine) v = smin(v, b(x, y, z), 0.008);
     for (const r of ridges) v = smin(v, r(x, y, z) - 0.0, 0.012);
     if (Math.abs(v) < 0.03) v += (fbm3(x * 18 + seed, y * 18, z * 18) - 0.5) * lumpA;
-    for (const t of tunnels) v = smax(v, -t(x, y, z), 0.022);
+    for (let i = 0; i < tunnels.length; i++) {
+      let t = tunnels[i](x, y, z);
+      if (i === 0 && t < 0.012 && Math.abs(z) < ribGap * 1.5) {
+        const u = z / ribGap, f = u - Math.round(u);
+        t += 0.0042 * Math.max(0, Math.cos(Math.min(1, Math.abs(f) / 0.34) * Math.PI * 0.5)) ** 2;
+      }
+      v = smax(v, -t, 0.022);
+    }
     return v;
   };
   const neckF = cone(add(sk.neckBase, [0, -0.03, 0]), add(sk.headPivot, [0, 0.02, 0.004]), d.neck.r, d.neck.r * 0.85);
@@ -152,26 +190,57 @@ export function bodyParts(d, sk, opt = {}) {
     const fore = cone(el, wr, A.foreR * 1.05, A.wristR);
     // a cuff of thicker tissue at the wrist that the hand grows out of
     const cuff = ellipsoid(wr[0], wr[1], wr[2], A.wristR * 1.35, A.wristR * 1.35, A.wristR * 1.35);
+    // muscle and bone under the clay: a mass at the front of the upper arm, a forearm swell below the
+    // elbow, the point of the elbow behind, a crease in its crook and the knob of the wrist
+    const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const bi = lerp3(sh, el, 0.48), fs = lerp3(el, wr, 0.27);
+    const biF = ellipsoid(bi[0] - s * A.r * 0.06, bi[1], bi[2] + A.r * 0.3, A.r * 0.80, A.upper * 0.30, A.r * 0.72);
+    const fsF = ellipsoid(fs[0], fs[1], fs[2] - A.foreR * 0.05, A.foreR * 1.08, A.fore * 0.24, A.foreR * 1.0);
+    const elbowF = ellipsoid(el[0] + s * A.r * 0.1, el[1] + 0.004, el[2] - A.r * 0.72, A.r * 0.46, A.r * 0.5, A.r * 0.4);
+    const crookF = ellipsoid(el[0], el[1] + 0.002, el[2] + A.r * 0.95, A.r * 0.62, 0.0042, A.r * 0.4);
+    const ulna = ellipsoid(wr[0] + s * A.wristR * 0.55, wr[1] + A.wristR * 0.5, wr[2] - A.wristR * 0.75, A.wristR * 0.42, A.wristR * 0.42, A.wristR * 0.36);
     parts.push({ name: 'shoulder' + S, f: cap, bones: ['torso', 'shoulder' + S] });
-    parts.push({ name: 'upper' + S, f: up, bones: ['shoulder' + S] });
-    parts.push({ name: 'fore' + S, f: (x, y, z) => smin(fore(x, y, z), cuff(x, y, z), 0.02), bones: ['elbow' + S] });
+    parts.push({ name: 'upper' + S, f: (x, y, z) => smin(up(x, y, z), biF(x, y, z), 0.024), bones: ['shoulder' + S] });
+    parts.push({ name: 'fore' + S, f: (x, y, z) => {
+      let v = smin(fore(x, y, z), cuff(x, y, z), 0.02);
+      v = smin(v, fsF(x, y, z), 0.022); v = smin(v, elbowF(x, y, z), 0.012); v = smin(v, ulna(x, y, z), 0.008);
+      return smax(v, -crookF(x, y, z), 0.006);
+    }, bones: ['elbow' + S] });
     const hp = k['hip' + S].pos, kn = k['knee' + S].pos, an = k['ankle' + S].pos;
     const L = d.leg;
     const thigh = cone(hp, kn, L.r, L.r * 0.82);
     const shin = cone(kn, an, L.r * 0.80, L.shinR);
+    const quad = ellipsoid(hp[0] * 0.55 + kn[0] * 0.45, hp[1] * 0.55 + kn[1] * 0.45, kn[2] + L.r * 0.18, L.r * 0.9, (hp[1] - kn[1]) * 0.36, L.r * 0.82);
+    // a kneecap in front, a calf behind, the two ankle bones either side (the inner one higher)
+    const patella = ellipsoid(kn[0], kn[1] + 0.003, kn[2] + L.r * 0.70, L.r * 0.46, L.r * 0.52, L.r * 0.30);
+    const calf = ellipsoid(kn[0] * 0.68 + an[0] * 0.32, kn[1] * 0.68 + an[1] * 0.32, kn[2] * 0.5 - L.r * 0.26, L.r * 0.80, (kn[1] - an[1]) * 0.3, L.r * 0.70);
+    const mall = [ellipsoid(an[0] + s * L.shinR * 0.78, an[1] + 0.004, an[2], 0.0085, 0.0095, 0.0085), ellipsoid(an[0] - s * L.shinR * 0.74, an[1] + 0.012, an[2] + 0.002, 0.008, 0.009, 0.008)];
     const fx = an[0] + s * 0.004, fl = L.footL, fw = L.footW;
     const foot = ellipsoid(fx, 0.026, fl * 0.24, fw * 0.5, 0.032, fl * 0.5);
     const heel = ellipsoid(fx, 0.03, -0.01, fw * 0.4, 0.034, 0.04);
-    const toes = [];
-    for (let t = 0; t < 3; t++) toes.push(ellipsoid(fx + s * (t - 1) * fw * 0.28, 0.018, fl * 0.62, fw * 0.17, 0.02, 0.026));
+    // three broad toes, parted by shallow grooves, each with a hard nail plate
+    const toes = [], nails = [];
+    for (let t = 0; t < 3; t++) {
+      const tx = fx + s * (t - 1) * fw * 0.30, tz = fl * 0.62 + (t === 1 ? 0.005 : -0.002);
+      const toe = ellipsoid(tx, 0.019, tz, fw * 0.15, 0.020, 0.028);
+      toes.push(toe);
+      const q = onSurface(toe, [tx, 0.06, tz + 0.017]), n = gradAt(toe, q);
+      nails.push(plate(add(q, mul(n, -0.0012)), n, [0, 0, 1], fw * 0.10, 0.0040, 0.011));
+    }
     const footF = (x, y, z) => {
       let v = smin(foot(x, y, z), heel(x, y, z), 0.03);
-      for (const t of toes) v = smin(v, t(x, y, z), 0.012);
+      for (const t of toes) v = smin(v, t(x, y, z), 0.007);
       return smax(v, -y + 0.001, 0.006);                  // a flat sole
     };
-    parts.push({ name: 'thigh' + S, f: thigh, bones: ['hip' + S] });
-    parts.push({ name: 'shin' + S, f: shin, bones: ['knee' + S] });
+    parts.push({ name: 'thigh' + S, f: (x, y, z) => smin(thigh(x, y, z), quad(x, y, z), 0.03), bones: ['hip' + S] });
+    parts.push({ name: 'shin' + S, f: (x, y, z) => {
+      let v = smin(shin(x, y, z), calf(x, y, z), 0.024);
+      v = smin(v, patella(x, y, z), 0.014);
+      if (y < an[1] + 0.03) for (const m of mall) v = smin(v, m(x, y, z), 0.008);
+      return v;
+    }, bones: ['knee' + S] });
     parts.push({ name: 'foot' + S, f: footF, bones: ['ankle' + S] });
+    parts.push({ name: 'toenails' + S, f: (x, y, z) => { let v = 1e9; for (const n of nails) v = Math.min(v, n(x, y, z)); return v; }, bones: ['ankle' + S], paint: 'nail', rough: 0.42, hard: true });
   }
   if (d.gear && d.gear.harness) parts.push(...harness(d, sk, torso, hips));
   return parts;
@@ -188,7 +257,11 @@ function harness(d, sk, torso, hips) {
   const ring = (pts, r) => {
     const segs = [];
     for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; segs.push({ f: cone(a, b, r, r), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], R: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + r }); }
-    return (x, y, z, cap = 1e9) => { let v = cap; for (const s of segs) { if (Math.hypot(x - s.c[0], y - s.c[1], z - s.c[2]) - s.R > v) continue; v = Math.min(v, s.f(x, y, z)); } return v; };
+    const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])) - r), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) + r);
+    return (x, y, z, cap = 1e9) => {
+      const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]);
+      if (dx * dx + dy * dy + dz * dz > cap * cap && cap > 0) return cap;
+      let v = cap; for (const s of segs) { if (Math.hypot(x - s.c[0], y - s.c[1], z - s.c[2]) - s.R > v) continue; v = Math.min(v, s.f(x, y, z)); } return v; };
   };
   const lay = (p, out) => { const q = onSurface(body, p); const g = gradAt(body, q); return [q[0] + g[0] * out, q[1] + g[1] * out, q[2] + g[2] * out]; };
   // belt: an ellipse at the waist, below the chamber
@@ -223,7 +296,7 @@ const BLEND = { torso: 0.05, hips: 0.05, neck: 0.03, shoulderL: 0.03, shoulderR:
 
 /** The union of components (what gets meshed). */
 export function unionField(parts) {
-  const k = parts.map((p) => (p.hard ? 0.003 : BLEND[p.name] ?? 0.02));
+  const k = parts.map((p) => (p.hard ? 0.005 : BLEND[p.name] ?? 0.02));
   return (x, y, z) => {
     let v = 1e9;
     for (let i = 0; i < parts.length; i++) {
@@ -310,7 +383,7 @@ export function headParts(d, sk, o = {}) {
   const mz = hz + H.d * 0.40 + 0.012;
   const lipL = ellipsoid(0, my - 0.010 - 0.006 * op, mz - 0.010, mw * 0.62, 0.0085, 0.012);
   const cavity = op ? ellipsoid(0, my - 0.003 - 0.004 * op, mz - 0.004, mw * (0.55 + 0.1 * sm), 0.0135 * op, 0.026) : null;
-  const base = (x, y, z) => {
+  const base0 = (x, y, z) => {
     let v = smin(cran(x, y, z), face(x, y, z), 0.045);
     for (const c of cheeks) v = smin(v, c(x, y, z), 0.022);
     v = smin(v, muzzle(x, y, z), 0.03);
@@ -323,6 +396,42 @@ export function headParts(d, sk, o = {}) {
     if (Math.abs(x) > H.w * 0.28) for (const r of portRim) v = smin(v, r(x, y, z), 0.014);
     return v;
   };
+  // the middle of the face: a low bridge between the sockets running down to a small breath mound
+  // with two slit vents, and a soft roll of upper lip above the mouth
+  const nose = onSurface(base0, [0, ey - er * 1.0, hz + H.d * 0.7]);
+  const bridgeTop = onSurface(base0, [0, ey + er * 0.55, hz + H.d * 0.7]);
+  const noseF = ellipsoid(nose[0], nose[1], nose[2] - 0.002, 0.0135, 0.0095, 0.009);
+  const bridgeF = cone(add(bridgeTop, [0, 0, -0.004]), add(nose, [0, 0.004, -0.003]), 0.0055, 0.0075);
+  const lipU = ellipsoid(0, my + 0.0065, mz - 0.007, H.mouthW * 0.72, 0.0068, 0.0105);
+  const midBox = [0.03, ey + er * 0.9, my - 0.012];
+  const base = (x, y, z) => {
+    let v = base0(x, y, z);
+    if (Math.abs(x) < midBox[0] && y < midBox[1] && y > midBox[2] && z > hz) {
+      v = smin(v, bridgeF(x, y, z), 0.012);
+      v = smin(v, noseF(x, y, z), 0.010);
+      v = smin(v, lipU(x, y, z), 0.010);
+    }
+    return v;
+  };
+  const vents = [1, -1].map((s) => { const q = onSurface(base, [s * 0.0062, nose[1] - 0.0035, nose[2] + 0.02]); return plate(add(q, [0, 0, 0.001]), gradAt(base, q), [s * 0.5, -1, 0], 0.0030, 0.0040, 0.0042); });
+  // lines of a life: an elder's brow is ruled with folds and fans out at the eye corners; a wary face
+  // carries a furrow between the brows. Each is a shallow groove laid along the skull's surface.
+  const lines = [];
+  const rule = (pts, r) => { const q = pts.map((p) => onSurface(base0, p)); for (let i = 0; i < q.length - 1; i++) lines.push(cone(q[i], q[i + 1], r, r)); };
+  const age = H.age || 0, furrow = H.furrow || 0;
+  if (age > 0) {
+    for (let i = 0; i < Math.round(1 + age * 2); i++) {
+      const y0 = ey + er * 2.05 + i * 0.0095 * el, w = H.w * (0.24 - i * 0.02);
+      const pts = []; for (let j = 0; j <= 6; j++) { const u = j / 3 - 1; pts.push([u * w, y0 - 0.006 * u * u + 0.002 * Math.sin(j * 1.7 + i), hz + H.d * 0.7]); }
+      rule(pts, 0.0021 + 0.0008 * age);
+    }
+    if (age > 0.6) for (const sd of [1, -1]) for (let i = -1; i <= 1; i++) {
+      const cx = sd * (ex + er * 1.25), cy = ey + i * er * 0.42;
+      rule([[cx, cy, hz + H.d * 0.5], [cx + sd * 0.013, cy + i * 0.006, hz + H.d * 0.3]], 0.0016 + 0.0006 * age);
+    }
+  }
+  if (furrow > 0) for (const sd of [1, -1]) rule([[sd * 0.0055, ey + er * 1.0, hz + H.d * 0.7], [sd * 0.0075, ey + er * 1.75, hz + H.d * 0.7]], 0.0018 + 0.0008 * furrow);
+  const lineBox = [H.w * 0.4, ey - er * 1.0, hz];
   // the crease: 9 points across the mouth, curved by the expression, each placed on the face surface
   const crease = [];
   for (let i = 0; i <= 8; i++) {
@@ -345,6 +454,8 @@ export function headParts(d, sk, o = {}) {
     if (v > 0.03) return v;
     if (z > hz && Math.abs(y - ey) < er * 1.6 + 0.012) for (const s of sockets) v = smax(v, -s(x, y, z), 0.010);
     if (Math.abs(x) > H.w * 0.3 && Math.abs(y - (hy - 0.004)) < 0.03) for (const q of portPit) v = smax(v, -q(x, y, z), 0.006);
+    if (lines.length && Math.abs(x) < lineBox[0] && y > lineBox[1] && z > lineBox[2]) for (const l of lines) v = smax(v, -l(x, y, z), 0.003);
+    if (Math.abs(x) < 0.016 && Math.abs(y - nose[1]) < 0.014) for (const q of vents) v = smax(v, -q(x, y, z), 0.003);
     if (Math.abs(x) < mBox[0] && Math.abs(y - my) < mBox[1] && z > mBox[2]) {
       for (const gr of groove) v = smax(v, -gr(x, y, z), 0.004);
       for (const dm of dimples) v = smax(v, -dm(x, y, z), 0.004);
@@ -376,17 +487,41 @@ export function handParts(d, sk, S) {
   const dir = norm([wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]]);
   const pc = add(wr, mul(dir, d.hand.palm * 0.55));
   const s = S === 'L' ? 1 : -1;
+  const back = [s, 0, 0];                                   // the back of the hand faces outward when the arm hangs
   // palm: flattened across the hand's width (which runs front-back when the arm hangs)
   const palm = ellipsoid(pc[0], pc[1], pc[2] + 0.004, d.hand.palm * 0.36, d.hand.palm * 0.62, d.hand.palm * 0.55);
-  const parts = [{ name: 'palm', f: (x, y, z) => smin(palm(x, y, z), ellipsoid(wr[0], wr[1], wr[2], d.arm.wristR * 1.05, d.arm.wristR * 1.05, d.arm.wristR * 1.05)(x, y, z), 0.015), bones: ['wrist' + S] }];
+  const wristB = ellipsoid(wr[0], wr[1], wr[2], d.arm.wristR * 1.05, d.arm.wristR * 1.05, d.arm.wristR * 1.05);
+  // the heel of the palm: a soft pad on the inner face
+  const heel = ellipsoid(pc[0] - s * d.hand.palm * 0.16, pc[1] + d.hand.palm * 0.12, pc[2] + 0.004, d.hand.palm * 0.22, d.hand.palm * 0.34, d.hand.palm * 0.40);
+  const knuckles = [], parts = [];
+  const nails = [];
   for (let f = 0; f < d.hand.fingers; f++) {
-    const a = k[`f${f}a${S}`], b = k[`f${f}b${S}`], r = d.hand.r * (f === d.hand.fingers - 1 ? 1.12 : 1);
-    parts.push({ name: 'f' + f + 'a', f: cone(a.pos, b.pos, r * 1.08, r * 0.95), bones: [`f${f}a${S}`] });
-    // the last segment ends in a broad soft pad
-    const t = b.tip, pad = ellipsoid(t[0], t[1], t[2], r * 1.05, r * 1.05, r * 1.05);
+    const a = k[`f${f}a${S}`], b = k[`f${f}b${S}`], thumb = f === d.hand.fingers - 1 && d.hand.fingers >= 3;
+    const r = d.hand.r * (thumb ? 1.12 : 1);
+    const fd = norm([b.tip[0] - a.pos[0], b.tip[1] - a.pos[1], b.tip[2] - a.pos[2]]);
+    const bk = norm(add(back, mul(fd, -(back[0] * fd[0]))));
+    // a knuckle on the back of the hand at the root of each finger, a smaller one at the middle joint
+    const kn = add(add(a.pos, mul(bk, r * 0.62)), mul(fd, -r * 0.2));
+    knuckles.push(ellipsoid(kn[0], kn[1], kn[2], r * 0.78, r * 0.78, r * 0.78));
+    const mk = add(b.pos, mul(bk, r * 0.5)), mkF = ellipsoid(mk[0], mk[1], mk[2], r * 0.62, r * 0.55, r * 0.62);
+    // and a crease across the inner side of that joint
+    const cr = add(b.pos, mul(bk, -r * 0.95)), crF = plate(cr, fd, bk, r * 0.9, r * 0.2, r * 0.45);
+    const segA = cone(a.pos, b.pos, r * 1.08, r * 0.95);
+    parts.push({ name: 'f' + f + 'a', f: (x, y, z) => smax(smin(segA(x, y, z), mkF(x, y, z), 0.005), -crF(x, y, z), 0.003), bones: [`f${f}a${S}`] });
+    // the last segment ends in a broad soft pad, with a hard nail plate over its tip
+    const t = b.tip, pad = ellipsoid(t[0] - bk[0] * r * 0.12, t[1] - bk[1] * r * 0.12, t[2] - bk[2] * r * 0.12, r * 1.08, r * 1.08, r * 1.08);
     const seg = cone(b.pos, t, r * 0.95, r * 0.9);
-    parts.push({ name: 'f' + f + 'b', f: (x, y, z) => smin(seg(x, y, z), pad(x, y, z), 0.006), bones: [`f${f}b${S}`] });
+    const segF = (x, y, z) => smin(seg(x, y, z), pad(x, y, z), 0.006);
+    parts.push({ name: 'f' + f + 'b', f: segF, bones: [`f${f}b${S}`] });
+    const q = onSurface(segF, add(add(t, mul(bk, r * 2)), mul(fd, -r * 0.35))), n = gradAt(segF, q);
+    parts.push({ name: 'nail' + f, f: plate(add(q, mul(n, -r * 0.08)), n, fd, r * 0.50, r * 0.24, r * 0.62), bones: [`f${f}b${S}`], paint: 'nail', rough: 0.4, hard: true });
   }
-  const f = (x, y, z) => { let v = 1e9; for (const p of parts) v = smin(v, p.f(x, y, z), p.name === 'palm' ? 0.012 : 0.008); return v; };
+  parts.unshift({ name: 'palm', f: (x, y, z) => {
+    let v = smin(palm(x, y, z), wristB(x, y, z), 0.015);
+    v = smin(v, heel(x, y, z), 0.012);
+    for (const q of knuckles) v = smin(v, q(x, y, z), 0.006);
+    return v;
+  }, bones: ['wrist' + S] });
+  const f = (x, y, z) => { let v = 1e9; for (const p of parts) v = smin(v, p.f(x, y, z), p.hard ? 0.002 : p.name === 'palm' ? 0.012 : 0.008); return v; };
   return { parts, f };
 }

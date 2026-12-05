@@ -73,6 +73,7 @@ function* sculpt(f, min, max, cell, paint, aoScale = 0.08) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aRough', new THREE.BufferAttribute(ro, 1));
   g.setAttribute('aAO', new THREE.BufferAttribute(aoA, 1));
+  g.setAttribute('aCraze', new THREE.BufferAttribute(new Float32Array(V).fill(0.55), 1));
   g.setIndex(new THREE.BufferAttribute(m.index, 1));
   g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, ceramicMaterial());
@@ -240,6 +241,7 @@ function vessel(kind, color, seed) {
     col.set([c.r, c.g, c.b], i * 3); ao[i] = inside ? 0.6 : 0.95;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aRough', new THREE.BufferAttribute(ro, 1)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
+  g.setAttribute('aCraze', new THREE.BufferAttribute(new Float32Array(ro.length).fill(0.8), 1));
   const m = new THREE.Mesh(g, ceramicMaterial()); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
@@ -260,6 +262,7 @@ function crystals(clusters) {
       const c = new THREE.Color();
       for (let k = 0; k < nn; k++) { const y = one.attributes.position.getY(k); c.copy(cl.c).multiplyScalar(0.75 + 0.35 * Math.min(1, y / (h + r))); col.set([c.r, c.g, c.b], k * 3); ao[k] = 0.7 + 0.3 * Math.min(1, y / h); }
       one.setAttribute('color', new THREE.BufferAttribute(col, 3)); one.setAttribute('aRough', new THREE.BufferAttribute(ro, 1)); one.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
+      one.setAttribute('aCraze', new THREE.BufferAttribute(new Float32Array(nn), 1));
       geos.push(one);
     }
   }

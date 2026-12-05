@@ -12,6 +12,8 @@ import { fbm3, noise3 } from './sdf.js';
 import { ceramicMaterial, eyeMaterial } from './material.js';
 
 const C = (hex) => new THREE.Color(hex);
+// mesh resolution (metres per cell) at full detail
+const CELL_BODY = 0.0080, CELL_HEAD = 0.0046, CELL_HAND = 0.0034;
 
 /** Detail: 1 = full (close), lower = coarser grids. Builds in one go. */
 export const buildHollowfolk = (def, detail = 1) => runSync(buildG(def, detail));
@@ -64,8 +66,8 @@ function* buildG(rawDef, detail = 1) {
   const bmin = [-wx, -0.01, -0.16], bmax = [wx, h, 0.2];
   const parts = bodyParts(d, sk); yield; yield* boundPartsG(parts, bmin, bmax);
   const fBody = unionField(parts);
-  const body = yield* meshFieldG(fBody, bmin, bmax, 0.0092 / detail);
-  const bodyBreath = yield* morphToG(unionField(copyBounds(parts, bodyParts(d, sk, { breathe: 1 }))), body.position, 0.0092);
+  const body = yield* meshFieldG(fBody, bmin, bmax, CELL_BODY / detail);
+  const bodyBreath = yield* morphToG(unionField(copyBounds(parts, bodyParts(d, sk, { breathe: 1 }))), body.position, CELL_BODY / detail);
   const bodyGeo = yield* geometry(body, fBody, parts, boneIndex, segs, pal, d, 'body');
   bodyGeo.morphAttributes.position = [new THREE.Float32BufferAttribute(bodyBreath.delta, 3)];
   bodyGeo.morphAttributes.normal = [new THREE.Float32BufferAttribute(deltaN(bodyBreath.normal, body.normal), 3)];
@@ -84,8 +86,8 @@ function* buildG(rawDef, detail = 1) {
     const wr = sk.byName['wrist' + S].pos, R = d.hand.len + d.hand.palm + 0.03;
     const hmin0 = [wr[0] - R, wr[1] - R, wr[2] - R], hmax0 = [wr[0] + R, wr[1] + R * 0.4, wr[2] + R];
     yield* boundPartsG(hp.parts, hmin0, hmax0, 0.008);
-    hp.f = unionK(hp.parts, (p) => (p.name === 'palm' ? 0.012 : 0.008));
-    const m = yield* meshFieldG(hp.f, hmin0, hmax0, 0.0040 / detail);
+    hp.f = unionK(hp.parts, (p) => (p.hard ? 0.002 : p.name === 'palm' ? 0.012 : 0.008));
+    const m = yield* meshFieldG(hp.f, hmin0, hmax0, CELL_HAND / detail);
     const g = yield* geometry(m, hp.f, hp.parts, boneIndex, segs, pal, d, 'hand');
     const hm = new THREE.SkinnedMesh(g, mat); hm.name = 'hand' + S; hm.castShadow = true; hm.receiveShadow = true;
     hm.bind(skel); group.add(hm); hands.push(hm);
@@ -96,7 +98,7 @@ function* buildG(rawDef, detail = 1) {
   const hp = sk.headPivot, HR = Math.max(d.head.w, d.head.h * (1 + d.head.elong), d.head.d) * 0.62 + 0.03;
   const hc = head.center;
   const hmin = [hc[0] - HR, hc[1] - HR, hc[2] - HR], hmax = [hc[0] + HR, hc[1] + HR * (1 + d.head.elong), hc[2] + HR];
-  const cellH = 0.0054 / detail;
+  const cellH = CELL_HEAD / detail;
   const hm = yield* meshFieldG(head.f, hmin, hmax, cellH);
   const headGeo = yield* geometry(hm, head.f, [{ name: 'head', f: head.f, bones: ['head'] }], boneIndex, segs, pal, d, 'head', head);
   const mp = [], mn = [];
@@ -142,6 +144,7 @@ function lid(r, upper, color) {
   const n = g.attributes.position.count, col = new Float32Array(n * 3), ro = new Float32Array(n).fill(0.75), ao = new Float32Array(n).fill(0.85);
   for (let i = 0; i < n; i++) { col[i * 3] = color.r * 0.93; col[i * 3 + 1] = color.g * 0.93; col[i * 3 + 2] = color.b * 0.93; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aRough', new THREE.BufferAttribute(ro, 1)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
+  g.setAttribute('aCraze', new THREE.BufferAttribute(new Float32Array(n).fill(0.2), 1));
   return g;
 }
 
@@ -152,6 +155,8 @@ function palette(d) {
     base: C(p.base || '#6fa3a0'), second: C(p.second || '#4f8584'), inner: C(p.inner || '#2f4f55'), seam: C(p.seam || '#d9c9a8'),
     mark: C(p.mark || '#3e6a6b'), iris: C(p.iris || '#8aa39a'), face: C(p.face || p.base || '#79aca8'),
     rough: p.rough ?? 0.82, glaze: p.glaze ?? 0.0, seams: p.seams ?? 0, marks: p.marks || 'speckle', patch: p.patch ?? 0.5,
+    craze: p.craze ?? 0.4,
+    nail: p.nail ? C(p.nail) : C(p.base || '#6fa3a0').lerp(C(p.seam || '#d9c9a8'), 0.3).multiplyScalar(1.04),
   };
 }
 
@@ -193,7 +198,7 @@ function* geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   // ---- cavity occlusion, pigment, roughness
   const ao = yield* fieldAOG(f, P, N, kind === 'body' ? 0.035 : kind === 'head' ? 0.022 : 0.012);
-  const col = new Float32Array(V * 3), ro = new Float32Array(V), aoA = new Float32Array(V);
+  const col = new Float32Array(V * 3), ro = new Float32Array(V), aoA = new Float32Array(V), cz = new Float32Array(V);
   const s = d.seed * 7.31;
   const c = new THREE.Color(), tmp = new THREE.Color();
   // the torso's chamber walls: inside any tunnel's wall band
@@ -243,8 +248,17 @@ function* geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
       c.lerp(pal.seam, seam * 0.9);
     }
     // gear (harness, tools) keeps its own material
-    const op = parts[owner[v]];
-    if (op && op.paint) { c.set(op.paint).multiplyScalar(0.9 + 0.2 * noise3(x * 300, y * 300, z * 300)); }
+    // (blended by how far the vertex sits proud of the flesh, so a nail's edge is soft, not stepped)
+    let op = parts[owner[v]], pw = 1;
+    if (op && op.paint) {
+      let other = 1e9; for (const p of parts) if (!p.paint) other = Math.min(other, p.f(x, y, z));
+      pw = smooth(-0.0010, 0.0012, other - op.f(x, y, z));
+      tmp.copy(c);
+      if (op.paint === 'nail') c.copy(pal.nail).multiplyScalar(0.94 + 0.12 * noise3(x * 400, y * 400, z * 400));
+      else c.set(op.paint).multiplyScalar(0.9 + 0.2 * noise3(x * 300, y * 300, z * 300));
+      c.lerp(tmp, 1 - pw);
+      if (pw < 0.5) op = null;
+    }
     // cavities a little darker in their own colour (the shader darkens the ambient light there too)
     const a = ao[v];
     tmp.copy(c).multiplyScalar(0.55);
@@ -254,10 +268,13 @@ function* geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
     const glaze = pal.glaze * smooth(0.55, 0.7, fbm3(x * 7 + s * 2, y * 7, z * 7));
     ro[v] = op && op.paint ? op.rough : Math.max(0.28, pal.rough - glaze * 0.45 - seam * 0.25 - tun * 0.1);
     aoA[v] = 1 - a * 0.85;
+    // crazing: the fine crack network of the surface skin, strongest on glazed and weathered patches
+    cz[v] = op && op.paint ? 0 : pal.craze * (0.6 + 0.4 * glaze / Math.max(0.01, pal.glaze)) * (1 - 0.6 * tun);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aRough', new THREE.BufferAttribute(ro, 1));
   g.setAttribute('aAO', new THREE.BufferAttribute(aoA, 1));
+  g.setAttribute('aCraze', new THREE.BufferAttribute(cz, 1));
   g.computeBoundingSphere();
   return g;
 }
