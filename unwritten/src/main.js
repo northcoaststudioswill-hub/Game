@@ -20,6 +20,7 @@ import { StrikeStele } from './gameplay/strikeStele.js';
 import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
+import { RayArm } from './gameplay/rayArm.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -82,6 +83,7 @@ class Game {
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
     this.sound = new Sound();
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
+    this.ray = new RayArm(); this.scene.add(this.ray.group);
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
@@ -286,7 +288,13 @@ class Game {
     if (this.memoryItem) this.memoryItem.enabled = this.fragment.available;
     if (item && item.onInteract && input.interactPressed) item.onInteract(this);
 
-    if (input.wavePressed) this.phase.toggle(c);
+    if (input.wavePressed && this.phase.toggle(c)) c.armed = false;
+    if (input.armPressed && !this.phase.active && c.state !== 'wave') {
+      c.armed = !c.armed;
+      this.sound.armUp(c.pos, c.armed);
+      if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
+      if (this.touch) this.touch.bAttack.textContent = c.armed ? 'Fire' : 'Strike';
+    }
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
     this.character.group.position.copy(c.pos);
     this.character.group.rotation.y = c.yaw;
@@ -309,6 +317,7 @@ class Game {
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);
     this.phase.update(dt, this.character, c, this.world.collision);
+    this.shootRay(dt);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.stele) this.stele.update(dt);
@@ -364,6 +373,45 @@ class Game {
         break;
       }
     }
+  }
+
+  /** The ray arm: assembled while armed; a 'fire' event starts the pulse, the beam leaves when it reaches the muzzle. */
+  shootRay(dt) {
+    const c = this.controller, R = this.ray;
+    if (!this._fwd) this._fwd = new THREE.Vector3();
+    this._fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this.sound.fire(R.muzzle); this.character.surge(REGION.ARM_R, 1.6, 3.2); }
+    const shot = R.update(dt, this.character.bones, c.armed && this.character.group.visible, this._fwd, this.sound);
+    if (shot) {
+      const d = this._rd || (this._rd = new THREE.Vector3());
+      d.set(Math.sin(c.yaw) * Math.cos(c.aimPitch), -Math.sin(c.aimPitch), Math.cos(c.yaw) * Math.cos(c.aimPitch));
+      const targets = [this.stele, ...(this.cairns || [])];
+      // aim assist: a target close to the line of fire pulls the beam onto its middle
+      let best = null, bestA = 0.2;
+      for (const tg of targets) {
+        if (!tg || (tg.state && tg.state !== 'standing')) continue;
+        const ty = ((tg.y0 ?? 0) + (tg.top ?? 1)) / 2, dx = tg.x - R.muzzle.x, dz = tg.z - R.muzzle.z, dh = Math.hypot(dx, dz);
+        if (dh > 26 || dh < 0.3) continue;
+        const a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - c.yaw), Math.cos(Math.atan2(dx, dz) - c.yaw))) + Math.abs(Math.atan2(ty - R.muzzle.y, dh) + c.aimPitch) * 0.3;
+        if (a < bestA) { bestA = a; best = [dx, ty - R.muzzle.y, dz]; }
+      }
+      if (best) d.set(best[0], best[1], best[2]).normalize();
+      const hit = R.shoot(d, this.world.collision, targets);
+      c.recoil = 1; this.cam.shake = Math.max(this.cam.shake, 0.02); this.character.flash = Math.max(this.character.flash, 0.2);
+      if (hit.target) {
+        hit.target.strike(hit.point, d.x, d.z, 2.2);
+        this.hitStop = 0.05; this.cam.shake = 0.05;
+        this.sound.strike(hit.point, 2, true);
+      }
+      if (!hit.far) {
+        const n = this._hn2 || (this._hn2 = new THREE.Vector3()); n.copy(d).negate();
+        this.rings.spawn(hit.point, n, 0.7);
+        const g = this.world.collision.groundHeight(hit.point.x, hit.point.z, hit.point.y + 0.1);
+        if (Math.abs(g - hit.point.y) < 0.15) this.contact.prints.place(hit.point.x, g, hit.point.z, c.yaw, 0, 'stone', 0.45, 0.45);
+        if (!hit.target) this.sound.clack(hit.point, 4);
+      }
+    }
+    R.updateBeam(dt);
   }
 
   /** Sound: the controller's events, and the ambience around the camera (wind, the stream when near). */

@@ -136,6 +136,21 @@ export class Animator {
     const face = effort > 0.05 ? effort : -alarm;
     ch.expr = damp(ch.expr, face, Math.abs(face) > Math.abs(ch.expr) ? 14 : 4, dt);
 
+    // ---- the ray arm: right arm raised to aim, fist closed inside the barrel, shoulder brought forward
+    if (c.aim > 0.001) {
+      const k = c.aim, o = O.armR, pitch = c.aimPitch || 0, rc = c.recoil || 0;
+      const reach = M.armLen * 0.93;
+      const tx = -0.03, ty = -0.04 - Math.sin(pitch) * reach + 0.03 * rc, tz = Math.cos(pitch) * reach - 0.08 * rc;
+      v[o + A.hand] += (tx - v[o + A.hand]) * k; v[o + A.hand + 1] += (ty - v[o + A.hand + 1]) * k; v[o + A.hand + 2] += (tz - v[o + A.hand + 2]) * k;
+      v[o + A.pole] += (-1 - v[o + A.pole]) * k; v[o + A.pole + 1] += (-0.9 - v[o + A.pole + 1]) * k; v[o + A.pole + 2] += (-0.1 - v[o + A.pole + 2]) * k;
+      for (let i = 0; i < 3; i++) v[o + A.wrist + i] *= 1 - k;
+      v[o + A.curl] += (0.85 - v[o + A.curl]) * k;
+      v[o + A.lock] *= 1 - k;
+      v[O.clav + 1] += 0.05 * k;
+      v[O.spine + 1] += (0.14 + 0.05 * rc) * k; v[O.head + 1] -= 0.12 * k;
+      v[O.spine] -= 0.04 * rc * k;
+    }
+
     // ---- foot planting on collision ground
     if (world) {
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);

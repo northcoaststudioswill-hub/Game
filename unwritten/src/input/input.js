@@ -14,7 +14,7 @@ export class Input {
     this.lookX = 0; this.lookY = 0;           // radians this frame (yaw, pitch)
     this.zoom = 0;                            // metres this frame (+ = further)
     this.jumpHeld = false; this.sprintHeld = false;
-    this.jumpPressed = this.dodgePressed = this.crouchPressed = this.attackPressed = this.interactPressed = this.walkTogglePressed = this.wavePressed = false;
+    this.jumpPressed = this.dodgePressed = this.crouchPressed = this.attackPressed = this.interactPressed = this.walkTogglePressed = this.wavePressed = this.armPressed = false;
     this.menuPressed = false;
     this.lastDevice = 'keyboard';             // 'keyboard' | 'gamepad' | 'touch'
     this.locked = false;
@@ -39,6 +39,7 @@ export class Input {
         case 'KeyJ': case 'Enter': press('attack'); break;
         case 'KeyX': press('walk'); break;
         case 'KeyR': press('wave'); break;
+        case 'KeyG': press('arm'); break;
         case 'Escape': press('menu'); break;
       }
       if (this._gameKey(e.code)) e.preventDefault();
@@ -66,7 +67,7 @@ export class Input {
     canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
   }
 
-  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXR]|Shift|Alt|Tab)/.test(code); }
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRG]|Shift|Alt|Tab)/.test(code); }
 
   requestLock() {
     if (!this._lockSupported || this.locked) return;
@@ -115,6 +116,7 @@ export class Input {
       if (edge(11)) P.add('crouch');        // right stick click
       if (edge(9)) P.add('menu');           // Start
       if (edge(8) || edge(14)) P.add('wave'); // Back / d-pad left
+      if (edge(15)) P.add('arm');           // d-pad right
       sprint = sprint || b(10) || b(4) || b(6);              // left stick click / LB / LT
       jumpHeld = jumpHeld || b(0);
       if (b(12)) zoom -= 3 * dt;            // d-pad up / down
@@ -142,7 +144,7 @@ export class Input {
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
-    this.wavePressed = en && P.has('wave');
+    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm');
     this.menuPressed = P.has('menu');
     P.clear();
   }

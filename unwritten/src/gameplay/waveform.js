@@ -7,7 +7,8 @@
 //   body --pulse--> dissolve --> wave --gather--> reform --> body
 
 import * as THREE from 'three';
-import { clamp01, damp } from '../core/math.js';
+import { clamp01 } from '../core/math.js';
+import { Lines, lineMaterial, glowSprite } from './lightLines.js';
 
 const T_PULSE = 0.42, T_DISSOLVE = 0.62, T_GATHER = 0.34, T_REFORM = 0.66;
 const N = 64;                 // samples along the trace
@@ -15,97 +16,16 @@ const RINGS = 15, RP = 20;     // contour rings along the wave, points per ring
 const HOVER = 0.95;           // trace height above the ground
 const AHEAD = 1.1, BEHIND = 1.9, LAMBDA = 0.66, AMP = 0.36;
 
-const VERT = /* glsl */`
-  attribute vec3 aDir;
-  attribute vec4 aLine;       // side (-1/1), width (m), alpha, warmth (0 ivory .. 1 amber)
-  varying float vSide; varying float vA; varying float vWarm;
-  #include <fog_pars_vertex>
-  void main() {
-    vec3 v = normalize(cameraPosition - position);
-    vec3 s = cross(normalize(aDir), v); float sl = length(s); s = sl > 1e-4 ? s / sl : vec3(0.0, 1.0, 0.0);
-    vec4 mvPosition = viewMatrix * vec4(position + s * aLine.x * aLine.y * 0.5, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    vSide = aLine.x; vA = aLine.z; vWarm = aLine.w;
-    #include <fog_vertex>
-  }
-`;
-const FRAG = /* glsl */`
-  uniform vec3 uIvory; uniform vec3 uGold; uniform vec3 uAmber; uniform float uTime;
-  varying float vSide; varying float vA; varying float vWarm;
-  #include <common>
-  #include <fog_pars_fragment>
-  void main() {
-    float d = abs(vSide);
-    float core = 1.0 - smoothstep(0.16, 0.30, d);
-    float halo = exp(-d * d * 7.0) * 0.48;
-    // bright core with a warm umber edge, so the line reads on pale sand as well as against the sky
-    vec3 lit = mix(mix(uGold, uAmber, vWarm), uIvory * 1.15, (1.0 - 0.6 * vWarm));
-    vec3 col = mix(uAmber * 0.50, lit, core);
-    float a = (core + halo) * vA;
-    if (a < 0.004) discard;
-    gl_FragColor = vec4(col, min(a, 1.0));
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    #include <fog_fragment>
-  }
-`;
-
-class Lines {
-  constructor(counts) {
-    this.counts = counts;                         // points per polyline
-    const total = counts.reduce((a, b) => a + b, 0);
-    this.P = new Float32Array(total * 2 * 3); this.D = new Float32Array(total * 2 * 3); this.L = new Float32Array(total * 2 * 4);
-    const idx = []; let base = 0; this.starts = [];
-    for (const c of counts) {
-      this.starts.push(base);
-      for (let i = 0; i < c - 1; i++) { const a = (base + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-      base += c;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.P, 3));
-    g.setAttribute('aDir', new THREE.BufferAttribute(this.D, 3));
-    g.setAttribute('aLine', new THREE.BufferAttribute(this.L, 4));
-    g.setIndex(idx);
-    this.geo = g;
-  }
-  /** Point j of polyline k. */
-  set(k, j, x, y, z, dx, dy, dz, w, a, warm) {
-    const i = (this.starts[k] + j) * 2;
-    for (let s = 0; s < 2; s++) {
-      const v = i + s;
-      this.P[v * 3] = x; this.P[v * 3 + 1] = y; this.P[v * 3 + 2] = z;
-      this.D[v * 3] = dx; this.D[v * 3 + 1] = dy; this.D[v * 3 + 2] = dz;
-      this.L[v * 4] = s ? 1 : -1; this.L[v * 4 + 1] = w; this.L[v * 4 + 2] = a; this.L[v * 4 + 3] = warm;
-    }
-  }
-  commit() { for (const n of ['position', 'aDir', 'aLine']) this.geo.attributes[n].needsUpdate = true; }
-}
-
 export class Waveform {
   constructor() {
     this.state = 'body'; this.t = 0; this.presence = 0; this.time = 0;
     // polylines: 0 main trace, 1-2 a double helix, 3 axis, 4.. contour rings that swell as the wave passes through
     this.lines = new Lines([N, N, N, N, ...new Array(RINGS).fill(RP + 1)]);
-    const fogU = THREE.UniformsLib.fog;
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: { uIvory: { value: new THREE.Color('#fff5e1') }, uGold: { value: new THREE.Color('#f4cd7c') }, uAmber: { value: new THREE.Color('#e0902e') }, uTime: { value: 0 },
-        fogColor: fogU.fogColor, fogDensity: fogU.fogDensity, fogNear: fogU.fogNear, fogFar: fogU.fogFar },
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
-    });
+    this.mat = lineMaterial();
     this.mesh = new THREE.Mesh(this.lines.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 30; this.mesh.visible = false; this.mesh.name = 'waveform';
     // the heart: a small bright core where the body was
-    this.core = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-      uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color('#fff2d0') }, uG: { value: new THREE.Color('#f2b452') } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0) + vec4(position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)), 0.0, 0.0)); }',
-      fragmentShader: `uniform float uA; uniform vec3 uC; uniform vec3 uG; varying vec2 vUv;
-        void main() { float r = length(vUv); float a = (exp(-r * r * 26.0) + 0.35 * exp(-r * r * 5.0)) * uA; if (a < 0.004) discard;
-          gl_FragColor = vec4(mix(uG, uC, exp(-r * r * 30.0)), min(a, 1.0));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-      transparent: true, depthWrite: false,
-    }));
-    this.core.renderOrder = 31; this.core.visible = false; this.core.frustumCulled = false;
+    this.core = glowSprite();
+    this.core.visible = false;
     // light on the ground under it
     const pool = new THREE.PlaneGeometry(1, 1); pool.rotateX(-Math.PI / 2);
     this.pool = new THREE.Mesh(pool, new THREE.ShaderMaterial({

@@ -36,6 +36,7 @@ export class TouchControls {
     this.bCrouch = btn('Crouch', 50, 10, 128, () => input.pressAction('crouch'));
     this.bInteract = btn('Reach', 62, 150, 150, () => input.pressAction('interact'));
     this.bWave = btn('Wave', 54, 176, 40, () => input.pressAction('wave'));
+    this.bArm = btn('Ray', 54, 238, 40, () => input.pressAction('arm'));
     this.bInteract.classList.add('hidden', 'glow');
 
     this.moveId = null; this.looks = new Map(); this.origin = { x: 0, y: 0 }; this.pinch = 0;

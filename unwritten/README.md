@@ -28,6 +28,7 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |
+| Ray arm on / off (strike then fires) | G | D-pad right | Ray |
 | Laboratory | L or ` | — | Triple-tap the top-right corner |
 | Hints | H | — | — |
 
@@ -114,6 +115,8 @@ src/
     interaction.js        interactables and silent narrative / encounter volumes
     memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
+    rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
+    lightLines.js (camera-facing light strokes shared by the waveform and the ray arm)
   ui/                     HUD, touch controls, laboratory panel
 ```
 

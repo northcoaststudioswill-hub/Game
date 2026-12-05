@@ -235,6 +235,35 @@ export class Sound {
     if (level < 0.005) { H.offT = (H.offT || 0) + 1; if (H.offT > 120) { H.nodes.forEach((x) => x.stop()); H.g.disconnect(); this._hum = null; } } else H.offT = 0;
   }
 
+  /** A part of the ray arm clicking into place: small, metallic-glass, rising with each band. */
+  tick(pos, i) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.7); if (!o) return;
+    const f = 880 * Math.pow(2, (i * 2) / 12);
+    this._noise(o, { dur: 0.018, type: 'highpass', freq: 3500, q: 0.7, gain: 0.25, attack: 0.001 });
+    this._tone(o, { freq: f, dur: 0.16, gain: 0.05 });
+    this._tone(o, { freq: f * 2.76, dur: 0.07, gain: 0.02 });
+  }
+
+  /** The arm assembling / folding away. */
+  armUp(pos, on) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.8); if (!o) return;
+    this._tone(o, { freq: on ? 220 : 660, dur: 0.6, gain: 0.06, attack: 0.05, glide: on ? 3 : 0.33 });
+    this._noise(o, { dur: 0.5, type: 'bandpass', freq: on ? 700 : 2500, q: 5, gain: 0.06, attack: 0.1, sweep: on ? 4 : 0.28 });
+  }
+
+  /** A shot: a short charge whine, then the release, and the beam's tail. */
+  fire(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.0); if (!o) return;
+    this._tone(o, { freq: 520, dur: 0.10, gain: 0.05, attack: 0.02, glide: 2.6, type: 'sawtooth' });
+    this._tone(o, { t: 0.11, freq: 1500, dur: 0.30, gain: 0.16, glide: 0.18 });
+    this._tone(o, { t: 0.11, freq: 2250, dur: 0.16, gain: 0.06, glide: 0.3 });
+    this._noise(o, { t: 0.11, dur: 0.28, type: 'bandpass', freq: 4200, q: 1.2, gain: 0.22, attack: 0.002, sweep: 0.2 });
+    this._tone(o, { t: 0.11, freq: 70, dur: 0.18, gain: 0.35, glide: 0.6 });
+  }
+
   /** The arm forgetting again. */
   fade(pos) {
     if (!this.ready) return;

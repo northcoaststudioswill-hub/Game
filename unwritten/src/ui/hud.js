@@ -30,9 +30,9 @@ const CSS = `
 `;
 
 const HINTS = {
-  keyboard: [['WASD', 'move'], ['Mouse', 'look · wheel zoom'], ['Shift', 'sprint'], ['Space', 'jump · climb'], ['Q / RMB', 'dodge'], ['C', 'crouch'], ['LMB / J', 'strike (x3)'], ['E', 'interact'], ['X', 'walk'], ['R', 'become a wave · again to return'], ['L', 'laboratory'], ['H', 'hide this']],
-  gamepad: [['L stick', 'move'], ['R stick', 'look'], ['LB / L3', 'sprint'], ['A', 'jump · climb'], ['B', 'dodge'], ['R3', 'crouch'], ['X / RT', 'strike (x3)'], ['Y', 'interact'], ['Back / ◀', 'become a wave'], ['D-pad', 'zoom']],
-  touch: [['Left thumb', 'move — push past the ring to sprint'], ['Right thumb', 'look · pinch to zoom'], ['Buttons', 'strike, jump, dodge, crouch'], ['Wave', 'become light · tap again to return'], ['Top-right ×3', 'laboratory']],
+  keyboard: [['WASD', 'move'], ['Mouse', 'look · wheel zoom'], ['Shift', 'sprint'], ['Space', 'jump · climb'], ['Q / RMB', 'dodge'], ['C', 'crouch'], ['LMB / J', 'strike (x3)'], ['E', 'interact'], ['X', 'walk'], ['R', 'become a wave · again to return'], ['G', 'ray arm · strike fires'], ['L', 'laboratory'], ['H', 'hide this']],
+  gamepad: [['L stick', 'move'], ['R stick', 'look'], ['LB / L3', 'sprint'], ['A', 'jump · climb'], ['B', 'dodge'], ['R3', 'crouch'], ['X / RT', 'strike (x3)'], ['Y', 'interact'], ['Back / ◀', 'become a wave'], ['▶', 'ray arm · strike fires'], ['D-pad', 'zoom']],
+  touch: [['Left thumb', 'move — push past the ring to sprint'], ['Right thumb', 'look · pinch to zoom'], ['Buttons', 'strike, jump, dodge, crouch'], ['Wave', 'become light · tap again to return'], ['Ray', 'ray arm · Strike fires'], ['Top-right ×3', 'laboratory']],
 };
 
 export class Hud {

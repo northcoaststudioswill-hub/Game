@@ -13,6 +13,7 @@ export class ThirdPersonCamera {
     this.baseFov = 52; this.autoAlign = 0.35;
     this.idleLook = 0;
     this.shake = 0;
+    this.shoulder = 0;                           // 0 centred .. 1 over the right shoulder (aiming the ray arm)
     this._init = false;
   }
 
@@ -32,14 +33,17 @@ export class ThirdPersonCamera {
 
     // look-at point: upper chest, lower when crouched
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
-    const tx = ctrl.pos.x, ty = ctrl.pos.y + h, tz = ctrl.pos.z;
+    // aiming: slide over his right shoulder and come a little closer, so the arm and the line of fire show
+    this.shoulder = damp(this.shoulder, ctrl.aim > 0.5 ? 1 : 0, 5, dt);
+    const sh = this.shoulder * 0.85;
+    const tx = ctrl.pos.x - Math.cos(this.yaw) * sh, ty = ctrl.pos.y + h - 0.06 * this.shoulder, tz = ctrl.pos.z + Math.sin(this.yaw) * sh;
     if (!this._init) { this.target.set(tx, ty, tz); this._init = true; }
     this.target.x = damp(this.target.x, tx, 16, dt); this.target.z = damp(this.target.z, tz, 16, dt);
     this.target.y = damp(this.target.y, ty, ctrl.state === 'air' ? 9 : 7, dt);
 
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const fx = Math.sin(this.yaw) * cp, fz = Math.cos(this.yaw) * cp;
-    const dist = this.distance;
+    const dist = this.distance * (1 - 0.28 * this.shoulder);
     const bx = this.target.x - fx * dist, by = this.target.y + sp * dist, bz = this.target.z - fz * dist;
     const free = this.world ? this.world.cameraCast(this.target.x, this.target.y, this.target.z, bx, by, bz, 0.24) : 1;
     const allowed = Math.max(0.45, dist * free - 0.05);

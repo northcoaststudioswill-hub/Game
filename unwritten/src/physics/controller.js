@@ -45,6 +45,7 @@ export class CharacterController {
     this.events = [];
     this.hardLand = 0;
     this.locked = false;                     // a scripted moment (changing form): no input reaches the body
+    this.armed = false; this.aim = 0; this.aimPitch = 0; this.recoil = 0; this.fireCd = 0; this.camYaw = 0;   // the ray arm
   }
 
   /** Enter or leave the wave state (the form change itself is staged by gameplay/waveform.js). */
@@ -72,6 +73,7 @@ export class CharacterController {
   update(dt, input, camYaw, camPitch = 0) {
     const W = this.world, P = MOVE;
     if (this.locked) input = LOCKED;
+    this.camYaw = camYaw; this.fireCd = Math.max(0, this.fireCd - dt);
     this.events.length = 0;
     const prevYaw = this.yaw;
     const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
@@ -108,6 +110,9 @@ export class CharacterController {
     this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
     this.grounded = this.state !== 'air' && this.state !== 'climb';
     this.invulnerable = this.state === 'dodge' && this.stateT < 0.7;
+    this.aim = damp(this.aim, this.armed && (this.state === 'ground' || this.state === 'air') ? 1 : 0, 9, dt);
+    this.aimPitch = damp(this.aimPitch, clamp((camPitch - 0.16) * 0.8, -0.35, 0.45), 10, dt);
+    this.recoil = damp(this.recoil, 0, 8, dt);
   }
 
   // ------------------------------------------------------------------ helpers
@@ -225,7 +230,15 @@ export class CharacterController {
       }
     }
     if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
-    if (input.attackPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(0); }
+    if (input.attackPressed) { if (this.armed) this._fire(mag); else { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(0); } }
+  }
+
+  /** The ray arm: the attack button fires instead of striking. Standing still, he turns to where the camera looks. */
+  _fire(mag) {
+    if (this.fireCd > 0 || this.aim < 0.6) return;
+    if (mag < 0.3) this.yaw = this.camYaw;
+    this.fireCd = 0.42;
+    this.events.push({ type: 'fire' });
   }
 
   _wave(dt, input, mag, wishYaw) {
@@ -249,6 +262,7 @@ export class CharacterController {
     // late jump just after walking off an edge
     if (this.coyote > 0 && this.jumpBuffer > 0) { this.vel.y = P.jumpSpeed; this.coyote = 0; this.jumpBuffer = 0; this.jumpCut = false; this.events.push({ type: 'jump' }); }
     if (!this.jumpCut && !input.jumpHeld && this.vel.y > 2.2) { this.vel.y *= 0.55; this.jumpCut = true; }
+    if (input.attackPressed && this.armed) this._fire(mag);
     this.vel.y -= (this.vel.y > 0 ? P.gravityUp : P.gravityDown) * dt;
     if (this.vel.y < -P.maxFall) this.vel.y = -P.maxFall;
 
