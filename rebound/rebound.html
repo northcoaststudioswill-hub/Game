@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="generator" content="rebound/build.py">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>REBOUND: Concrete Kingdom</title>
+<title>Kip &amp; Moxie: Concrete Kingdom</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
@@ -133,9 +133,10 @@ body.chal-on #objective, body.chal-on #school { display: none; }
 #menu.on { display: grid; grid-template-rows: 1fr auto auto; align-items: end; background: linear-gradient(90deg, rgba(26,18,32,.88), rgba(26,18,32,.25) 60%, transparent); }
 #pause.on { display: grid; place-items: center; background: rgba(26,18,32,.7); backdrop-filter: blur(3px); }
 .title { align-self: center; }
-.logo { font: clamp(56px, 11vw, 140px)/0.9 var(--head); letter-spacing: -2px; transform: rotate(-4deg); transform-origin: left; }
-.logo .re { color: var(--cyan); text-shadow: 6px 6px 0 var(--ink); }
-.logo .bound { color: var(--orange); text-shadow: 6px 6px 0 var(--ink); display: inline-block; animation: boing 1.6s cubic-bezier(.3,1.6,.5,1) infinite; }
+.logo { font: clamp(46px, 9vw, 116px)/0.9 var(--head); letter-spacing: -2px; transform: rotate(-4deg); transform-origin: left; }
+.logo .kip { color: var(--cyan); text-shadow: 6px 6px 0 var(--ink); }
+.logo .amp { color: #fff3c4; text-shadow: 4px 4px 0 var(--ink); font-size: .55em; margin: 0 .08em; vertical-align: .35em; display: inline-block; transform: rotate(8deg); }
+.logo .mox { color: var(--orange); text-shadow: 6px 6px 0 var(--ink); display: inline-block; animation: boing 1.6s cubic-bezier(.3,1.6,.5,1) infinite; }
 @keyframes boing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-10px) scale(1.03, .96); } }
 .sub-title { display: inline-block; margin-top: 10px; background: var(--pink); color: var(--ink); border: 4px solid var(--ink); padding: 4px 14px; font: clamp(18px, 3vw, 32px) var(--head); transform: rotate(-2deg); box-shadow: 5px 5px 0 var(--ink); }
 .tag { max-width: 34em; font-size: 17px; font-weight: 700; margin-top: 18px; text-shadow: 2px 2px 0 var(--ink); }
@@ -204,7 +205,7 @@ body.focus .pad .fo { background: #fff3dc; box-shadow: 0 0 10px 3px #c9a6ff, 3px
   #help { top: 104px; font-size: 13px; }
   .tb.pause { display: grid; right: 84px; transform: none; top: max(10px, env(safe-area-inset-top)); }
 }
-@media (prefers-reduced-motion: reduce) { .logo .bound, #loading .ball { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .logo .mox, #loading .ball { animation: none; } }
 
 /* ======================= CONTROLLER GLYPHS ======================= */
 .gp { display: inline-grid; place-items: center; min-width: 1.55em; height: 1.55em; padding: 0 .3em; border-radius: 999px; border: 2px solid var(--ink); font: 900 .8em/1 var(--body); color: #fff; vertical-align: middle; box-shadow: 0 2px 0 var(--ink); text-shadow: 0 1px 0 rgba(0,0,0,.45); }
@@ -343,7 +344,7 @@ body.dev-touch #buildPanel .keys { display: none; }
   #menu .title { grid-column: 1; grid-row: 1; }
   #menu nav { grid-column: 2; grid-row: 1; width: 100%; gap: 8px; zoom: 1; }
   #menu .foot { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; zoom: 1; font-size: 11px; }
-  .logo { font-size: clamp(40px, 15vh, 84px); }
+  .logo { font-size: clamp(34px, 12vh, 68px); }
   .sub-title { font-size: clamp(14px, 4.4vh, 22px); border-width: 3px; }
   .tag { font-size: 13px; margin-top: 10px; }
   nav button { min-height: 44px; font-size: 16px; padding: 6px 14px; border-width: 3px; }
@@ -430,7 +431,7 @@ body.portrait #dialog { width: calc(100vw / var(--uiz) - 16px); bottom: calc((ma
 body.portrait #dialog .text { font-size: 16px; }
 /* menus: one column, logo on top, big full-width buttons */
 body.portrait #menu.on { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; align-items: start; row-gap: 18px; background: linear-gradient(180deg, rgba(26,18,32,.85), rgba(26,18,32,.35) 45%, rgba(26,18,32,.85)); padding: max(5vh, env(safe-area-inset-top)) 6vw max(3vh, env(safe-area-inset-bottom)); }
-body.portrait .logo { font-size: clamp(48px, 19vw, 110px); }
+body.portrait .logo { font-size: clamp(38px, 15vw, 88px); }
 body.portrait .sub-title { font-size: clamp(16px, 5.4vw, 28px); }
 body.portrait .tag { font-size: 15px; }
 body.portrait #menu nav { width: 100%; align-self: end; zoom: 1; }
@@ -559,7 +560,7 @@ body.dlg-skip #dSkip { display: inline-block; }
 #dSkip .gp { font-size: .9em; }
 #titleCard { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.6); z-index: 25; text-align: center; opacity: 0; pointer-events: none; }
 #titleCard { white-space: nowrap; width: max-content; }
-#titleCard .logo { transform: rotate(-4deg); transform-origin: center; font-size: clamp(48px, 10vw, 130px); }
+#titleCard .logo { transform: rotate(-4deg); transform-origin: center; font-size: clamp(40px, 8.5vw, 110px); }
 #titleCard p { margin: 10px 0 0; font: clamp(20px, 3.4vw, 40px) var(--head); color: #fff3c4; letter-spacing: 6px; text-shadow: 4px 4px 0 var(--ink); }
 #titleCard.on { animation: slam 3.6s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes slam { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(.95); } 16% { transform: translate(-50%, -50%) scale(1.04); } 22%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); } }
@@ -606,7 +607,7 @@ body.cine #ctrls, body.building #ctrls { display: none; }
   window.__reboundFail = show;
   try {
     var c = document.createElement('canvas');
-    if (!c.getContext('webgl2')) show('This browser can\'t run REBOUND', 'It needs WebGL 2 (iOS 15+, a recent Chrome, Edge, Firefox or Samsung Internet). Try updating the browser, or turn off battery saver / "reduce GPU" settings.');
+    if (!c.getContext('webgl2')) show('This browser can\'t run Kip &amp; Moxie', 'It needs WebGL 2 (iOS 15+, a recent Chrome, Edge, Firefox or Samsung Internet). Try updating the browser, or turn off battery saver / "reduce GPU" settings.');
   } catch (e) { /* checked again when the renderer starts */ }
   window.addEventListener('error', function (e) {
     var t = e.target;
@@ -635,13 +636,13 @@ body.cine #ctrls, body.building #ctrls { display: none; }
     </svg>
     <h1>Grab a controller</h1>
     <p class="gate-big" id="gateStatus">Connect an Xbox controller (USB or Bluetooth), then press any button.</p>
-    <p>REBOUND is built for <b>controllers</b> and <b>touch screens</b>. Keyboard and mouse aren't supported — skating with WASD just isn't it.</p>
+    <p>Kip &amp; Moxie is built for <b>controllers</b> and <b>touch screens</b>. Keyboard and mouse aren't supported — skating with WASD just isn't it.</p>
     <p class="gate-touch" id="gateTouch">Got a touch screen? <b>Tap here</b> to play with touch controls.</p>
   </div>
 </div>
 
 <!-- keyboard / mouse warning -->
-<div id="kbmNag" role="status"><b>Keyboard &amp; mouse don't work here.</b> <span id="kbmText">Pick up a controller — REBOUND is made for a pad or a touch screen.</span></div>
+<div id="kbmNag" role="status"><b>Keyboard &amp; mouse don't work here.</b> <span id="kbmText">Pick up a controller — Kip &amp; Moxie is made for a pad or a touch screen.</span></div>
 
 
 <div id="soundHint">🔇 Your browser is holding the sound back — tap or click once anywhere to turn it on.</div>
@@ -681,7 +682,7 @@ body.cine #ctrls, body.building #ctrls { display: none; }
 </div>
 
 <div id="dialog"><div class="who" id="dWho"></div><div class="text" id="dText"></div><button id="dNext">Continue</button><button id="dSkip">Skip intro</button></div>
-<div id="titleCard" aria-hidden="true"><div class="logo"><span class="re">RE</span><span class="bound">BOUND</span></div><p>CONCRETE KINGDOM</p></div>
+<div id="titleCard" aria-hidden="true"><div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div><p>CONCRETE KINGDOM</p></div>
 
 <!-- ======================= TOUCH ======================= -->
 <div id="touch">
@@ -706,7 +707,7 @@ body.cine #ctrls, body.building #ctrls { display: none; }
 <!-- ======================= MENU ======================= -->
 <div id="menu">
   <div class="title">
-    <div class="logo"><span class="re">RE</span><span class="bound">BOUND</span></div>
+    <div class="logo"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox">MOXIE</span></div>
     <div class="sub-title">CONCRETE KINGDOM</div>
     <p class="tag">A gangly alley imp. A living ball with opinions. A city made of scrap and rails.</p>
   </div>
@@ -842,7 +843,7 @@ body.cine #ctrls, body.building #ctrls { display: none; }
 </div>
 
 <script>
-// REBOUND: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.
+// Kip & Moxie: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.
 /**
  * @license
  * Copyright 2010-2024 Three.js Authors
@@ -1868,7 +1869,7 @@ function graffitiTag(g, r, cx, cy, text, size, cols) {
   g.restore();
 }
 
-const TAGS = ['KIP', 'MOXIE', 'REBOUND', 'CLANK', 'SCRAP', 'BOING!', 'GUTTER', 'RAD', 'NO BOTS', 'ROLL ON'];
+const TAGS = ['KIP', 'MOXIE', 'BOUNCE', 'CLANK', 'SCRAP', 'BOING!', 'GUTTER', 'RAD', 'NO BOTS', 'ROLL ON'];
 function graffiti(seed) {
   const key = 'graf' + seed;
   if (cache[key]) return cache[key];
@@ -13269,8 +13270,8 @@ class Game {
     }
     const el = $('#kbmNag');
     $('#kbmText').textContent = kind === 'mouse'
-      ? 'Clicking does nothing in REBOUND. Pick up a controller (or tap, on a touch screen).'
-      : 'Put the keyboard down — REBOUND is made for a controller or a touch screen.';
+      ? 'Clicking does nothing in Kip & Moxie. Pick up a controller (or tap, on a touch screen).'
+      : 'Put the keyboard down — Kip & Moxie is made for a controller or a touch screen.';
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); document.body.classList.add('kbm-nag');
     clearTimeout(this._nagT); this._nagT = setTimeout(() => { el.classList.remove('go'); document.body.classList.remove('kbm-nag'); }, 4200);
   }

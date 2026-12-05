@@ -443,7 +443,7 @@ export function graffitiTag(g, r, cx, cy, text, size, cols) {
   g.restore();
 }
 
-const TAGS = ['KIP', 'MOXIE', 'REBOUND', 'CLANK', 'SCRAP', 'BOING!', 'GUTTER', 'RAD', 'NO BOTS', 'ROLL ON'];
+const TAGS = ['KIP', 'MOXIE', 'BOUNCE', 'CLANK', 'SCRAP', 'BOING!', 'GUTTER', 'RAD', 'NO BOTS', 'ROLL ON'];
 export function graffiti(seed) {
   const key = 'graf' + seed;
   if (cache[key]) return cache[key];

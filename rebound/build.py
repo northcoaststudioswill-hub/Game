@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build REBOUND into one self-contained file: rebound.html.
+"""Build Kip & Moxie: Concrete Kingdom into one self-contained file: rebound.html.
 
     cd rebound && python3 build.py
 
@@ -143,7 +143,7 @@ def main():
     swap(r'[ \t]*<script async data-optional src="[^"]*es-module-shims[^"]*"></script>\n', '', 'es-module-shims tag')
     swap(r'[ \t]*<script type="importmap">.*?</script>\n', '', 'import map')
     swap(r'<script type="module" src="js/main.js"></script>',
-         '<script>\n// REBOUND: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
+         '<script>\n// Kip & Moxie: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
          + script + '\n</script>', 'main.js module tag')
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="generator" content="rebound/build.py">', 1)
     with open(OUT, 'w', encoding='utf-8') as f:

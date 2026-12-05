@@ -1,4 +1,6 @@
-# REBOUND: Concrete Kingdom — playable slice
+# Kip & Moxie: Concrete Kingdom — playable slice
+
+(Formerly "REBOUND: Concrete Kingdom". The code, the folder and `rebound.html` keep the old name.)
 
 A third-person action-platformer about **Kip**, a gangly alley imp, and **Moxie**, a living sphere that
 morphs into whatever Kip needs: a skateboard, a rubber bounce-ball or an iron wrecking ball.
@@ -37,6 +39,10 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New name: Kip & Moxie: Concrete Kingdom.** "REBOUND" is a common word and hard to search for; the
+  title screen, title card, page title and messages now use the characters' names, with a new logo (KIP in
+  cyan, MOXIE in orange, still bouncing). Saves carry over. The music brief for the soundtrack is in
+  [`MUSIC.md`](MUSIC.md).
 - **The plan for the rest of the game** (the story through to an ending, the game loop, and an estimate of
   how complete it is) is in [`DESIGN.md`](DESIGN.md). It is design only; nothing in it is built yet.
 - **New: Rush Deliveries.** Ladle, a badger short-order cook in a paper hat, stands outside the Spoke &
@@ -343,7 +349,7 @@ there are no asset files.
 
 ## Controls
 
-REBOUND is played with a **controller or a touch screen. Keyboard and mouse are not supported**, by
+Kip & Moxie is played with a **controller or a touch screen. Keyboard and mouse are not supported**, by
 design. Skating, balance and camera are tuned for analog sticks and thumbs.
 
 | Action | Xbox controller | Touch |

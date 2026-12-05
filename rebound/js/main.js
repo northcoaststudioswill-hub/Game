@@ -247,8 +247,8 @@ class Game {
     }
     const el = $('#kbmNag');
     $('#kbmText').textContent = kind === 'mouse'
-      ? 'Clicking does nothing in REBOUND. Pick up a controller (or tap, on a touch screen).'
-      : 'Put the keyboard down — REBOUND is made for a controller or a touch screen.';
+      ? 'Clicking does nothing in Kip & Moxie. Pick up a controller (or tap, on a touch screen).'
+      : 'Put the keyboard down — Kip & Moxie is made for a controller or a touch screen.';
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); document.body.classList.add('kbm-nag');
     clearTimeout(this._nagT); this._nagT = setTimeout(() => { el.classList.remove('go'); document.body.classList.remove('kbm-nag'); }, 4200);
   }

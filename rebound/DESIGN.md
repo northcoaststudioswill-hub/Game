@@ -1,4 +1,4 @@
-# REBOUND: Concrete Kingdom · design plan
+# Kip & Moxie: Concrete Kingdom · design plan
 
 The README says what's built. This file says what the finished game is meant to be, how the loop holds
 together, and how far along we are. Everything marked **(built)** is in the game today; everything marked
@@ -194,7 +194,7 @@ middle stretch something to aim at, and the shop gives the bolts somewhere to go
 
 ## Our niche and what sells it
 
-**What REBOUND is, in a sentence:** an all-ages cartoon skate platformer where your skateboard is a living
+**What the game is, in a sentence:** an all-ages cartoon skate platformer where your skateboard is a living
 pet that shapeshifts, set in a city you win back trick by trick.
 
 **The niche:** the space between three audiences that each buy games but rarely get one made for them:
@@ -218,7 +218,7 @@ pet that shapeshifts, set in a city you win back trick by trick.
 **What it needs to sell** (beyond finishing the story), roughly in order:
 1. **A look people stop scrolling for.** Kip, Moxie and the cars now set the bar; the city's lighting,
    colour palette and key art need to match it. Store page and trailer art are judged in one second.
-2. **Music with an identity.** Today's soundtrack is synthesized placeholder. Skate games are remembered
+2. **Music with an identity** (Will is making it; brief in `MUSIC.md`). Today's soundtrack is synthesized placeholder. Skate games are remembered
    by their music. This needs composed or licensed tracks: the one thing on this list that can't come from
    code.
 3. **A 30-second trailer and short clips**, cut from the replay system. Moxie changing form mid-combo, a
@@ -231,9 +231,8 @@ pet that shapeshifts, set in a city you win back trick by trick.
 7. **Shareable Playground layouts** (codes or links), for players and creators.
 8. **Translations:** at least Spanish, Portuguese, French, German, Japanese and Chinese. The text is
    written straight into the code today, so this needs a strings pass first.
-9. **The name.** "REBOUND" is a common word and hard to search for. A title with the characters in it
-   (for example "Kip & Moxie: Concrete Kingdom") would be easier to find and remember. Worth deciding
-   before any store page exists.
+9. **The name. Done:** the game is now **Kip & Moxie: Concrete Kingdom** (it was "REBOUND", a common word
+   that's hard to search for).
 
 ## Where we are (my estimate, Dec 5 2026)
 
@@ -284,6 +283,6 @@ playing on the TV with the pad would be worth more than any feature on this list
 4. **Grimlamp on the main path.** Should Grimlamp stop being optional?
 5. **Rep ranks** as the single progression number, replacing "beat three rivals" for the Crown?
 6. **The contract choice.** Keep the fake ending gag?
-7. **The name.** Keep "REBOUND: Concrete Kingdom", or put the characters in the title?
+7. ~~The name~~ **Decided: Kip & Moxie: Concrete Kingdom.**
 8. **Where it's sold.** A paid Steam game with a free browser prologue (my recommendation), or free in the
    browser with ads?
