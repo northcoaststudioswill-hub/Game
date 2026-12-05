@@ -154,7 +154,7 @@ function drawProp(q) {
       break;
     }
     case 'tribunal': propSign(x, y, 46, 26, '#fff6e0', [['H.O.A. TRIBUNAL', '#c83838', 6], ['IN SESSION', INK, 5], ['TODAY. ALWAYS.', INK, 5], ['RE: YOUR FENCE', '#8a78d8', 5]]); break;
-    case 'mort': propSign(x, y, 42, 24, '#38a8a0', [['MORT', '#fff', 8], ['STILL ALIVE.', '#fff6e0', 5], ['HOW TEDIOUS.', '#fff6e0', 5]]); break;
+    case 'mort': propSign(x, y, 42, 24, '#6a58a8', [['MORT', '#fff', 8], ['STILL ALIVE.', '#fff6e0', 5], ['HOW TEDIOUS.', '#fff6e0', 5]]); break;
     case 'c6': { // Channel Six, on a screen in the back, covering you
       paper(RR(x - 2, y - 30, 4, 30, 1), '#4a4a5a', { sh: 1 });
       paper(RR(x - 24, y - 56, 48, 28, 2), '#1a1a24', { sh: 1.5 });
@@ -262,9 +262,10 @@ function bust3(who, x, y, s) {
     }
   } else if (who === 'volt') { // hood up, headphones on, always. Eleven viewers.
     paper(RR(-17, -4, 34, 18, 9), COL.volt); paper(RR(-1, -3, 2, 10, 1), '#fff', { sh: 0, line: 0 });
-    paper(() => { cx.beginPath(); cx.arc(0, -16, 14, Math.PI * 0.82, Math.PI * 2.18); cx.closePath(); }, '#c85010', { sh: 0.8 });
-    paper(EL(1, -14, 9, 10), SKIN, { sh: 0 });
-    paper(RR(-14, -19, 5, 10, 2), '#2a2a30', { sh: 0.6 }); paper(RR(10, -19, 5, 10, 2), '#2a2a30', { sh: 0.6 });
+    paper(() => { cx.beginPath(); cx.arc(0, -2, 12, Math.PI * 1.05, Math.PI * 1.95); cx.closePath(); }, '#c85010', { sh: 0.6 }); // the hood, down
+    paper(EL(1, -14, 9.5, 10.5), '#c89068', { sh: 0 });
+    paper(PL([-10, -15, -12, -26, -6, -21, -4, -31, 0, -22, 4, -32, 6, -22, 11, -28, 10, -15, 4, -21, -4, -21]), '#28e0e0', { sh: 0.8 }); // the spikes
+    cx.strokeStyle = '#c8c8d0'; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(-8, -3); cx.quadraticCurveTo(0, 8, 8, -3); cx.stroke(); paper(CI(0, 3.5, 2), '#e0e0e8', { sh: 0, line: 0.6 }); // the chain
     eye(-2.5, -15); eye(5, -15); cx.fillStyle = INK; cx.fillRect(-1, -8, 6, 1);
     cx.fillStyle = '#ff3a3a'; if ((T >> 4) % 2) { cx.beginPath(); cx.arc(-11, -22, 1.6, 0, 7); cx.fill(); } // live
   } else if (who === 'linda') { // the lake, or the pool: hers

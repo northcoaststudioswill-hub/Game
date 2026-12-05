@@ -66,7 +66,7 @@ function drawMarket(f) { // the van, side door open, shelves, a sign, Brick behi
   paper(RR(x0 + 6, y0 + 6, 202, 22, 6), COL.brick, { sh: 1 }); text("BRICK'S MARKET", x0 + 107, y0 + 21.5, { size: 13, f: FT, al: 'center', c: '#fff', out: 2.5 });
   paper(RR(x0 + 10, y0 + 34, 194, 92, 4), '#3a3440', { sh: 0, line: 1 }); // inside the van
   for (const sy of [y0 + 66, y0 + 98]) paper(RR(x0 + 14, sy, 186, 4, 1), '#8a6a4a', { sh: 0.6 });
-  const shelf = [['#58a8e8', 'CAN'], ['#ffd23a', 'PATE'], ['#c8c0b0', 'VISOR'], ['#38a8a0', 'MIN'], ['#ff7ad8', 'FORK']];
+  const shelf = [['#58a8e8', 'CAN'], ['#ffd23a', 'PATE'], ['#c8c0b0', 'VISOR'], ['#6a58a8', 'MIN'], ['#ff7ad8', 'FORK']];
   shelf.forEach(([c, l], i) => { paper(RR(x0 + 20 + i * 36, y0 + 46 + (i % 2) * 2, 26, 20 - (i % 2) * 2, 3), c, { sh: 0.8, line: 0.7 }); text(l, x0 + 33 + i * 36, y0 + 59, { size: 5.5, f: FT, al: 'center', c: INK }); });
   cx.save(); cx.translate(x0 + 184, y0 + 124); cx.scale(1.2, 1.2); drawCast('gary', 0, 0, -1, {}); cx.restore();
   bust('brick', x0 + 62, y0 + 128, 1.35);

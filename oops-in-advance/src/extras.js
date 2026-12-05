@@ -301,11 +301,7 @@ function drawCast(who, x, y, f, o = {}) {
   if (!air) paper(EL(0, 0, 8, 1.7), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
   limb(-2, -10, air ? 0.5 : 0, 9, 3.8, legs, 'shoe', shoe); limb(2, -10, air ? -0.6 : 0, 9, 3.8, legs, 'shoe', shoe);
   limb(-5, -17, air ? -2.2 : 0.1, 7, 3, COL[who] || '#888', 'hand');
-  if (who === 'volt') { // no portrait for Volt: hood up, headphones on, always
-    paper(RR(-8.5, -18, 17, 9, 4.5), COL.volt); paper(() => { cx.beginPath(); cx.arc(0, -24, 6.8, Math.PI * 0.85, Math.PI * 2.15); cx.closePath(); }, '#c85010', { sh: 0 });
-    paper(EL(0.6, -23, 4.6, 5), SKIN, { sh: 0 }); cx.fillStyle = INK; cx.fillRect(-1.2, -24, 1.1, 1.3); cx.fillRect(2, -24, 1.1, 1.3); cx.fillRect(-0.4, -20.6, 3, 0.8);
-    paper(RR(-6.5, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 }); paper(RR(4.6, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 });
-  } else if (PEOPLE[who]) drawPersonTop(who);
+  if (PEOPLE[who]) drawPersonTop(who);
   else bust(who, 0, -16, 0.5);
   limb(5, -17, air ? -2.6 : -0.1, 7, 3, COL[who] || '#888', 'hand');
   if (o.hurt) { cx.fillStyle = '#8fd0e6'; cx.beginPath(); cx.arc(5, -26, 1.3, 0, 7); cx.fill(); }

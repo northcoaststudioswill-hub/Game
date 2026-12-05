@@ -218,7 +218,7 @@ function upPlayer() {
   if (hit.jump) p.buf = 7; else if (p.buf) p.buf--;
   if (p.ground) { p.coy = 6; p.hover = beef ? 100 : HR && HR.hover || 0; p.dj = HR && HR.dj || 0; p.combo = 0; } else if (p.coy) p.coy--;
   if (HR && HR.zuc) p.zuc = 9;
-  if (HR && HR.minute && !p.min && ++p.mt > 420) { p.min = 1; p.mt = 0; word('A MINUTE GREW', p.x, p.y - 34, '#38a8a0'); sfx.power(); }
+  if (HR && HR.minute && !p.min && ++p.mt > 420) { p.min = 1; p.mt = 0; word('A MINUTE GREW', p.x, p.y - 34, '#6a58a8'); sfx.power(); }
   if (inW) {
     // swimming: slow sink, a stroke on every jump press, a big hop out at the surface
     if (!p.swim) { p.swim = 1; sfx.splat(); for (let i = 0; i < 6; i++) part(p.x, p.y - 12, { k: 'dust', vx: rand(-1.5, 1.5), vy: rand(-2, -0.5), r: 2, c: '#bfe8f0' }); }

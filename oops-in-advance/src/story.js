@@ -1,7 +1,7 @@
 // OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
 // the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
 'use strict';
-Object.assign(COL, { trish: '#d84878', kael: '#c9a040', diane: '#c8a070', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', diane: '#c8a070', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#58783a' });
 Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', diane: 'A NOTE FROM DIANE', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
 
 const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',

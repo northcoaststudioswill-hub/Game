@@ -382,8 +382,8 @@ function bust2(who, x, y, s) { // the new portraits
   const eyes = (yy, gap) => { cx.fillStyle = INK; for (const ex of [-gap, gap]) { cx.beginPath(); cx.arc(ex, yy, 1.3, 0, 7); cx.fill(); } };
   if (who === 'trish') {
     paper(RR(-17, -4, 34, 18, 9), COL.trish); paper(EL(0, -15, 10.5, 11.5), SKIN);
-    paper(CI(0, -29, 6.5), '#6a3a2a', { sh: 0.8 }); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#6a3a2a', { sh: 0 });
-    paper(RR(-12, -21, 24, 3.4, 1.2), COL.trish, { sh: 0.6 }); paper(RR(6, -21, 10, 3, 1.2), COL.trish, { sh: 0.6 });
+    for (const [cx0, cy0, r] of [[-11, -10, 4.5], [11, -10, 4.5], [-12, -17, 4.8], [12, -17, 4.8], [-9, -24, 5], [9, -24, 5], [-3, -28, 5.2], [4, -28, 5.2]]) paper(CI(cx0, cy0, r), '#d85828', { sh: 0.6 }); // the curls
+    paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#e86a38', { sh: 0 });
     eyes(-14, 4.5); cx.fillStyle = INK; cx.fillRect(-7, -18.6, 5, 1.2); cx.fillRect(2, -18.6, 5, 1.2); cx.fillRect(-3, -7.5, 6, 1);
   } else if (who === 'kael') {
     paper(RR(-17, -4, 34, 18, 9), '#c9a040'); paper(PL([-17, -2, -24, 14, 24, 14, 17, -2]), '#7a2a3a', { sh: 0.6 });
@@ -397,7 +397,7 @@ function bust2(who, x, y, s) { // the new portraits
   } else if (who === 'reed') { drawReed(0, 14, 1, { kind: 'strider', ph: T * 0.1 }); }
   else if (who === 'todd') { // the Dome Guard: a uniform, a peaked cap, a badge, and eleven years of nobody
     paper(RR(-17, -4, 34, 18, 9), COL.todd); paper(RR(-3, -2, 6, 7, 1), '#ffd23a', { sh: 0.6, line: 0.6 });
-    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(RR(-12, -27, 24, 8, 3), '#24345a', { sh: 1 }); paper(RR(-14, -21, 28, 3.4, 1.5), '#1a2440', { sh: 0.6 }); paper(CI(0, -23, 2), '#ffd23a', { sh: 0, line: 0.5 });
+    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -19, 12.5, 10, 0, Math.PI, 0); cx.closePath(); }, '#486830', { sh: 1 }); paper(RR(-13.5, -20.5, 27, 3, 1.5), '#36521f', { sh: 0.6 }); paper(CI(0, -24, 2), '#ffd23a', { sh: 0, line: 0.5 });
     eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-7, -17.6, 5, 1); cx.fillRect(2, -17.6, 5, 1); cx.fillRect(-4, -7.5, 8, 1.2);
     paper(RR(-8, -11, 16, 2.4, 1), '#8a6a4a', { sh: 0, line: 0 });
   }

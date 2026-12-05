@@ -13,7 +13,7 @@ const HEROES = {
   vern: { who: 'vern', ability: 'Walks. Never runs. Two coffee cans take a hit each.', spd: 0.85, tank: 2, legs: '#4a4a56', shoe: '#2a2a30' },
   gary: { who: 'gary', ability: 'Brought a ladder. Jump again in the air.', dj: 1, legs: '#5a6a8a', shoe: '#3a2a20' },
   glenn: { who: 'glenn', ability: 'Always comes back. Nothing kills him for long.', comeback: 1, legs: '#2a2a40', shoe: '#1a1a20' },
-  mort: { who: 'mort', ability: 'Grows minutes. One rewinds a hit, and another grows back.', minute: 1, legs: '#2a1d28', shoe: '#1a1018' },
+  mort: { who: 'mort', ability: 'Grows minutes. One rewinds a hit, and another grows back.', minute: 1, legs: '#4a3a78', shoe: '#1a1018' },
   kael: { who: 'kael', ability: 'Always early. Runs fast, jumps far.', spd: 1.08, jump: -6.9, legs: '#4a4a5a', shoe: '#2a2a30' },
   cache: { who: 'cache', ability: 'Jets. Hold JUMP to hover.', spd: 1.05, hover: 150, legs: '#8a8a96', shoe: '#5a5a66' },
 };
@@ -114,7 +114,7 @@ function cutCards(list) { return list.map(([who, text]) => ({ who, text })); }
 // a cast member, whole: legs and arms, with their portrait on top
 function drawHero(who, x, y, f, o = {}) {
   const H = HEROES[who] || HEROES.june, ph = o.ph || 0, air = o.air, sw = air ? 0 : Math.sin(ph) * 0.8;
-  if (who === 'june') return drawJune(x, y, f, o);
+  if (who === 'june') return drawJune(x, y, f, Object.assign({ hat: G.ep !== 0 || !!SAVE.eps[0].clear }, o));
   cx.save(); cx.translate(x, y); cx.scale(f, 1);
   if (!air) paper(EL(0, 0, 8, 1.7), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
   if (who === 'mort') paper(PL([-6, -18, 6, -18, 7.5, -1, -7.5, -1]), H.legs, { sh: 0.6 }); // the robe

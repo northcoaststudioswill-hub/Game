@@ -1,7 +1,7 @@
 // OOPS IN ADVANCE: art. Everyone is drawn in code as paper cut-outs, in the show's looks (sitcom/docs/BIBLE.md).
 'use strict';
-const COL = { zeke: '#e0a820', june: '#e86a5a', brick: '#20a0a8', gary: '#b08850', beef: '#d8a070', cache: '#58d8b0',
-  glenn: '#8a78d8', trish: '#d84878', vern: '#8898a8', volt: '#f06828', mort: '#38a8a0', narr: '#c9a46a',
+const COL = { zeke: '#e0a820', june: '#e86a5a', brick: '#20a0a8', gary: '#b08850', beef: '#f4ead8', cache: '#58d8b0',
+  glenn: '#b8a8e8', trish: '#d84878', vern: '#8898a8', volt: '#f06828', mort: '#6a58a8', narr: '#c9a46a',
   hal: '#e0e0e0', nigel: '#e0e0e0' };
 const NAME = { zeke: 'ZEKE', june: 'JUNE', brick: 'BRICK', gary: 'GARY', beef: 'BEEF', cache: 'LIL CACHE', glenn: 'MAYOR GLENN',
   vern: 'VERN', mort: 'MORT', narr: 'THE NARRATOR', hal: 'HAL', nigel: 'NIGEL', patch: 'PATCH NOTE' };
@@ -20,9 +20,9 @@ function drawZeke(x, y, f, o = {}) {
   cx.save(); cx.translate(x, y); cx.scale(f, 1);
   const ph = o.ph || 0, air = o.air, sw = air ? 0 : Math.sin(ph) * 0.8;
   if (!air) paper(EL(0, 0, 7, 1.6), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
-  limb(-1.5, -10, air ? 0.5 : -sw, 8, 3.6, '#2f4a7a', 'shoe');
+  limb(-1.5, -10, air ? 0.5 : -sw, 8, 3.6, '#5a3a98', 'shoe');
   limb(-1.5, -18, air ? -2.2 : sw * 0.9, 7, 3, '#c08a18', 'hand');
-  limb(1.5, -10, air ? -0.6 : sw, 8, 3.6, '#3a5a90', 'shoe');
+  limb(1.5, -10, air ? -0.6 : sw, 8, 3.6, '#6a4aa8', 'shoe');
   paper(RR(-5.5, -19.5, 11, 11, 3.5), COL.zeke);
   cx.strokeStyle = INK; cx.lineWidth = 0.6; cx.beginPath(); cx.moveTo(2, -18); cx.lineTo(2, -14.5); cx.moveTo(3.6, -18); cx.lineTo(3.6, -15); cx.stroke();
   limb(1.5, -18, air ? -2.6 : -sw * 0.9, 7, 3, '#e8b22a', 'hand');
@@ -43,13 +43,14 @@ function drawBeef(x, y, f, o = {}) {
   cx.save(); cx.translate(x, y); cx.scale(f, 1);
   const ph = o.ph || 0, air = o.air;
   if (!air) paper(EL(0, 0, 11, 1.8), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
-  paper(CI(-11, -12 + Math.sin(T * 0.4) * 0.6, 2.2), '#c88f5e', { sh: 0.8 });
-  [-7, -3, 3, 7].forEach((lx, i) => { const s = air ? (i % 2 ? 1 : -1) : Math.sin(ph + i * 1.7) * 1.4; paper(RR(lx + s - 1.7, -6, 3.4, 6, 1.5), i % 2 ? '#c08050' : COL.beef, { sh: 0.8, line: 0.8 }); });
+  paper(CI(-11, -12 + Math.sin(T * 0.4) * 0.6, 2.2), '#b87848', { sh: 0.8 });
+  [-7, -3, 3, 7].forEach((lx, i) => { const s = air ? (i % 2 ? 1 : -1) : Math.sin(ph + i * 1.7) * 1.4; paper(RR(lx + s - 1.7, -6, 3.4, 6, 1.5), i % 2 ? '#e8dcc8' : COL.beef, { sh: 0.8, line: 0.8 }); });
   paper(EL(-1, -9.5, 11, 6.5), COL.beef);
   paper(EL(4.5, -8, 4, 3.8), '#fff2e0', { sh: 0, line: 0 });
   paper(EL(9.5, -13, 7, 6), COL.beef);
-  paper(PL([4.5, -17, 6.5, -21.5, 9, -17.5]), '#a8683a', { sh: 0.8, line: 0.8 });
-  paper(EL(12.5, -10.2, 4.5, 3.1), '#ecbe90', { sh: 0, line: 0.8 });
+  paper(PL([5, -17.5, 3, -15, 7.6, -15.6]), '#b87848', { sh: 0.8, line: 0.8 }); // a rose ear, folded back
+  paper(EL(10.5, -15.4, 2.6, 2.2), '#b87848', { sh: 0, line: 0 }); paper(EL(-4, -12, 4, 2.6), '#b87848', { sh: 0, line: 0 }); // the patches
+  paper(EL(12.5, -10.2, 4.5, 3.1), '#fff6ea', { sh: 0, line: 0.8 });
   cx.fillStyle = '#fff'; cx.fillRect(12.2, -10.4, 1.1, 1.3); cx.fillRect(14.4, -10.4, 1.1, 1.3);
   paper(EL(15.4, -13.3, 2.1, 1.5), INK, { sh: 0, line: 0 });
   paper(CI(11.6, -15, 1.6), '#fff', { sh: 0, line: 0.6 });
@@ -122,30 +123,40 @@ function bust(who, x, y, s) {
       for (const gx of [-4.6, 4.6]) { cx.beginPath(); cx.arc(gx, -14, 3.4, 0, 7); cx.fill(); cx.stroke(); }
       eyes(-14, 4.6); cx.fillStyle = INK; cx.fillRect(-3, -7.5, 6, 1); break;
     case 'beef':
-      paper(EL(0, 2, 16, 9), COL.beef);
-      paper(EL(0, -12, 15, 12.5), COL.beef);
-      paper(PL([-15, -18, -19, -26, -9, -22]), '#a8683a', { sh: 1 }); paper(PL([15, -18, 19, -26, 9, -22]), '#a8683a', { sh: 1 });
-      paper(EL(0, -5, 10, 6), '#ecbe90'); paper(EL(0, -10, 4, 2.6), INK, { sh: 0, line: 0 });
-      cx.fillStyle = '#fff'; cx.fillRect(-5, -4, 2, 2.4); cx.fillRect(3, -4, 2, 2.4);
-      eyes(-15, 6, true); break;
+      paper(EL(0, 2, 17, 9), COL.beef); paper(EL(-8, 4, 5, 4), '#b87848', { sh: 0, line: 0 });
+      
+      paper(EL(0, -11, 16, 12.5), COL.beef);
+      paper(() => { cx.beginPath(); cx.moveTo(-15, -22); cx.quadraticCurveTo(-21, -21, -19, -14); cx.quadraticCurveTo(-16, -17, -11, -19); cx.closePath(); }, '#b87848', { sh: 1 }); paper(() => { cx.beginPath(); cx.moveTo(15, -22); cx.quadraticCurveTo(21, -21, 19, -14); cx.quadraticCurveTo(16, -17, 11, -19); cx.closePath(); }, '#b87848', { sh: 1 }); // rose ears, folded over
+      paper(EL(6, -16, 5.5, 4.5), '#b87848', { sh: 0, line: 0 }); // the patch
+      cx.strokeStyle = 'rgba(90,50,30,.45)'; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(-4, -21); cx.quadraticCurveTo(0, -23, 4, -21); cx.moveTo(-3, -19); cx.quadraticCurveTo(0, -20.5, 3, -19); cx.stroke(); // the wrinkles
+      paper(EL(-6, -4, 7, 5.5), '#fff6ea'); paper(EL(6, -4, 7, 5.5), '#fff6ea'); // the jowls
+      paper(EL(0, -9, 4.5, 2.8), INK, { sh: 0, line: 0 });
+      paper(RR(-5, -3.5, 10, 4, 2), '#7a3a3a', { sh: 0, line: 0.6 }); cx.fillStyle = '#fff'; cx.fillRect(-4, -4.6, 1.8, 2.4); cx.fillRect(2.2, -4.6, 1.8, 2.4); // the underbite
+      eyes(-14.5, 6, true); break;
     case 'cache':
       shoulders('#7a48c8'); cx.fillStyle = '#fff'; cx.fillRect(-1, -4, 2, 18);
       paper(RR(-12, -27, 24, 21, 3), COL.cache); paper(RR(-9, -21, 18, 8, 3), '#18202c', { sh: 0 });
       cx.fillStyle = '#8ff8ff'; cx.fillRect(-6, -18.5, 3.4, 3); cx.fillRect(2.6, -18.5, 3.4, 3);
       paper(PL([-15, -26, 15, -26, 10, -34, -10, -34]), '#efe7d0', { sh: 1.2 }); break;
     case 'glenn':
-      shoulders('#4e4290');
+      shoulders(COL.glenn);
       paper(PL([-5, -4, 5, -4, 0, 8]), '#fff', { sh: 0, line: 0.8 }); paper(PL([-1.5, -3, 1.5, -3, 2, 7, 0, 9, -2, 7]), '#c83838', { sh: 0, line: 0.6 });
       paper(PL([-15, -2, -10, -4, 14, 12, 8, 14]), '#e8c040', { sh: 0.8, line: 0.8 });
       head(SKIN, 12);
       paper(() => { cx.beginPath(); cx.moveTo(-11, -16); cx.quadraticCurveTo(-8, -30, 10, -25); cx.quadraticCurveTo(2, -25, -4, -19); cx.quadraticCurveTo(-8, -18, -11, -16); cx.closePath(); }, '#b8b8c4', { sh: 0.8 });
       eyes(-14, 4.5); cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, -9, 5, 0.2, Math.PI - 0.2); cx.stroke(); break;
-    case 'brick':
-      shoulders(COL.brick); paper(RR(-12, 2, 8, 6, 1), '#fff', { sh: 0, line: 0.6 });
+    case 'brick': // bald, a rust moustache, teal coveralls, and the visor. Always the visor. Six weeks of Bro School and you graduate with one
+      shoulders(COL.brick); paper(RR(-2, -4, 4, 18, 1), '#188890', { sh: 0, line: 0 }); paper(RR(-12, 2, 8, 6, 1), '#fff', { sh: 0, line: 0.6 });
       cx.fillStyle = INK; cx.font = `5px ${FT}`; cx.textAlign = 'center'; cx.fillText('DD', -8, 7);
-      head('#e8b890', 12.5);
-      paper(() => { cx.beginPath(); cx.moveTo(-9, -7); cx.quadraticCurveTo(0, -13, 9, -7); cx.quadraticCurveTo(5, -9, 0, -8); cx.quadraticCurveTo(-5, -9, -9, -7); cx.closePath(); }, '#5a3a22', { sh: 0.6 });
-      eyes(-15, 4.5); cx.fillStyle = INK; cx.fillRect(-7, -19.5, 5, 1.2); cx.fillRect(2, -19.5, 5, 1.2); break;
+      paper(EL(-11.5, -13, 2.4, 3.4), '#f0c0a0', { sh: 0 }); paper(EL(11.5, -13, 2.4, 3.4), '#f0c0a0', { sh: 0 });
+      head('#f0c0a0', 12.8);
+      paper(EL(-4, -25.6, 3, 1.2), 'rgba(255,255,255,.55)', { sh: 0, line: 0 }); // the shine
+      paper(() => { cx.beginPath(); cx.moveTo(-10, -6.5); cx.quadraticCurveTo(-6, -12, 0, -10); cx.quadraticCurveTo(6, -12, 10, -6.5); cx.quadraticCurveTo(5, -8.6, 0, -7.8); cx.quadraticCurveTo(-5, -8.6, -10, -6.5); cx.closePath(); }, '#a04020', { sh: 0.6 });
+      eyes(-13.4, 4.5); cx.fillStyle = 'rgba(120,60,30,.18)'; cx.fillRect(-10, -18, 20, 3); // the visor's shade
+      paper(RR(-11.4, -25.5, 22.8, 4.4, 1.8), '#f06828', { sh: 0.6 }); // the visor: the band, round the bald head
+      paper(() => { cx.beginPath(); cx.moveTo(-15, -21.8); cx.quadraticCurveTo(-14, -15.4, 0, -14.6); cx.quadraticCurveTo(14, -15.4, 15, -21.8); cx.quadraticCurveTo(0, -19.6, -15, -21.8); cx.closePath(); }, '#e85a18', { sh: 1.2 }); // and the bill, out over the eyes
+      cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 0.7; cx.beginPath(); cx.moveTo(-10, -18.6); cx.quadraticCurveTo(0, -16.4, 10, -18.6); cx.stroke();
+      break;
     case 'june':
       shoulders(COL.june); paper(RR(-11, 0, 22, 14, 2), '#3a64a8', { sh: 0 });
       paper(() => { cx.beginPath(); cx.moveTo(-12, -6); cx.lineTo(-12.5, -18); cx.quadraticCurveTo(0, -33, 12.5, -18); cx.lineTo(12, -6); cx.lineTo(8, -6); cx.lineTo(8, -17); cx.lineTo(-8, -17); cx.lineTo(-8, -6); cx.closePath(); }, '#1c1418', { sh: 0 });
@@ -154,21 +165,31 @@ function bust(who, x, y, s) {
       eyes(-13.5, 4); cx.fillStyle = INK; cx.fillRect(-2.5, -7, 5, 1);
       drawSunHat(0, -25, 1.25, -0.08); break;
     case 'mort':
-      shoulders('#244e58'); paper(PL([-9, -4, 0, 10, 9, -4, 4, -6, 0, 2, -4, -6]), '#183a42', { sh: 0 });
-      cx.strokeStyle = '#e8c040'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(-10, 4); cx.quadraticCurveTo(-4, 10, 4, 5); cx.stroke();
-      paper(CI(5, 5, 2.4), '#e8c040', { sh: 0, line: 0.7 });
-      paper(PL([-10, -16, -15, -30, -8, -25, -6, -34, 0, -27, 5, -35, 7, -26, 14, -31, 11, -16], 5, 0.5), '#f4f0ea', { sh: 1 });
-      paper(EL(0, -14, 9.5, 12), '#e8dcc8');
-      cx.fillStyle = INK; cx.fillRect(-6, -17, 4, 1.4); cx.fillRect(2, -17, 4, 1.4);
-      paper(() => { cx.beginPath(); cx.moveTo(-5, -8); cx.quadraticCurveTo(0, -3, 5, -8); cx.closePath(); }, '#fff', { sh: 0, line: 0.8 }); break;
+      paper(() => { cx.beginPath(); cx.moveTo(-15, 2); cx.quadraticCurveTo(-17, -36, 0, -34); cx.quadraticCurveTo(17, -36, 15, 2); cx.closePath(); }, '#6a58a8', { sh: 1 }); // the hood
+      shoulders('#4a3a78'); paper(PL([-6, -4, 0, 8, 6, -4]), '#3a2a60', { sh: 0 });
+      paper(() => { cx.beginPath(); cx.ellipse(0, -18, 12, 12, 0, Math.PI, 0); cx.closePath(); }, '#3a2a5a', { sh: 0, line: 0 });
+      paper(EL(0, -14, 9.5, 12), '#d8b8a0');
+      paper(() => { cx.beginPath(); cx.moveTo(-9, -12); cx.quadraticCurveTo(-8, 4, 0, 6); cx.quadraticCurveTo(8, 4, 9, -12); cx.quadraticCurveTo(5, -6, 0, -6); cx.quadraticCurveTo(-5, -6, -9, -12); cx.closePath(); }, '#f4f0ea', { sh: 0.8 }); // the beard
+      cx.fillStyle = INK; cx.fillRect(-6, -17, 4, 1.4); cx.fillRect(2, -17, 4, 1.4); cx.fillRect(-7, -20, 5, 1); cx.fillRect(2, -20, 5, 1);
+      paper(() => { cx.beginPath(); cx.moveTo(-4, -9); cx.quadraticCurveTo(0, -5.5, 4, -9); cx.closePath(); }, '#fff', { sh: 0, line: 0.8 });
+      paper(PL([10, 0, 16, 0, 14.5, 6, 11.5, 6]), 'rgba(200,230,255,.75)', { sh: 0.6, line: 0.7 }); paper(RR(12.4, 6, 1.4, 5, 0.5), 'rgba(200,230,255,.8)', { sh: 0, line: 0.6 }); paper(PL([10.8, 2, 15.2, 2, 14.6, 5, 11.4, 5]), '#a83858', { sh: 0, line: 0 }); // the glass
+      break;
     case 'vern':
-      shoulders(COL.vern); paper(RR(5, 0, 8, 4, 1), '#fff', { sh: 0, line: 0.6 });
-      head(); paper(() => { cx.beginPath(); cx.ellipse(0, -21, 11, 7, 0, Math.PI, 0); cx.closePath(); }, '#c03838', { sh: 0.8 });
-      paper(RR(0, -22, 15, 3, 1.5), '#a02c2c', { sh: 0.6 });
+      paper(RR(-17, -4, 34, 18, 9), '#c83030'); // the red shirt
+      paper(PL([-17, 2, -15, -4, -5, -4, -2, 14, -17, 14]), COL.vern, { sh: 0.6 }); paper(PL([17, 2, 15, -4, 5, -4, 2, 14, 17, 14]), COL.vern, { sh: 0.6 }); // the vest
+      paper(RR(5, 2, 8, 4, 1), '#fff', { sh: 0, line: 0.6 });
+      paper(EL(10.5, -17, 3.2, 4.5), '#888', { sh: 0.4 }); paper(EL(11.8, -11, 2.2, 4.2), '#888', { sh: 0.4 }); // the ponytail, behind
+      head('#d8b090'); paper(() => { cx.beginPath(); cx.ellipse(0, -19.5, 11, 8, 0, Math.PI, 0); cx.closePath(); }, '#989898', { sh: 0.6 });
+      paper(PL([-11, -20, -6, -24, 4, -23, 11, -19, 6, -21, -4, -21]), '#b0b0b0', { sh: 0, line: 0 });
       eyes(-13, 4.5, true); cx.fillStyle = INK; cx.fillRect(-3, -6.5, 6, 1); break;
     case 'gary':
-      shoulders(COL.gary); head(); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7.5, 0, Math.PI, 0); cx.closePath(); }, '#6a5a3a', { sh: 0.8 });
-      paper(RR(-14, -21, 14, 3, 1.5), '#5a4a2e', { sh: 0.6 }); eyes(-13, 4.2); cx.fillStyle = INK; cx.fillRect(-2.5, -6.5, 5, 1); break;
+      shoulders(COL.gary); paper(RR(-9, -4, 4, 6, 1), '#8a6a3a', { sh: 0, line: 0 }); paper(RR(5, -4, 4, 6, 1), '#8a6a3a', { sh: 0, line: 0 });
+      head('#d8a880'); paper(RR(-11, -18, 3, 6, 1.5), '#403020', { sh: 0, line: 0 }); paper(RR(8, -18, 3, 6, 1.5), '#403020', { sh: 0, line: 0 });
+      paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7.5, 0, Math.PI, 0); cx.closePath(); }, '#c83838', { sh: 0.8 }); // the red cap
+      paper(RR(-15, -21, 15, 3, 1.5), '#a02c2c', { sh: 0.6 });
+      paper(RR(-8.5, -16, 7.5, 4.4, 2), '#1a1620', { sh: 0, line: 0.6 }); paper(RR(1, -16, 7.5, 4.4, 2), '#1a1620', { sh: 0, line: 0.6 }); cx.fillStyle = INK; cx.fillRect(-1.5, -14.6, 3, 0.9); // the shades
+      cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(-7, -15.2, 2, 1); cx.fillRect(2.5, -15.2, 2, 1);
+      cx.fillStyle = INK; cx.fillRect(-2.5, -6.5, 5, 1); break;
     case 'hal': case 'nigel':
       shoulders(who === 'hal' ? '#3a4a6a' : '#5a3a3a'); head();
       paper(() => { cx.beginPath(); cx.ellipse(0, -19, 11, 7, 0, Math.PI, 0); cx.closePath(); }, who === 'hal' ? '#6a4a2a' : '#c8c0b0', { sh: 0 });

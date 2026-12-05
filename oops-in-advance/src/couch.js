@@ -10,7 +10,7 @@ const MODS = {
   sale: { name: 'DOUBLE PATE', about: 'Every pate counts twice.', col: '#ffd23a' },
   dark: { name: 'GO DARK', about: 'The lights go out. Every pate counts three times.', col: '#3a2a48' },
   cool: { name: "GARY'S COOLER", about: 'Two cans orbit Zeke. Each one takes a hit for him.', col: '#58a8e8' },
-  minute: { name: "MORT'S MINUTE", about: 'One hit rewinds instead of killing him. Ten bucks.', col: '#38a8a0' },
+  minute: { name: "MORT'S MINUTE", about: 'One hit rewinds instead of killing him. Ten bucks.', col: '#6a58a8' },
   fast: { name: 'FAST FORWARD', about: 'The runs run faster. Every pate counts twice.', col: '#ff7ad8' },
 };
 // per episode, two calls: [act it comes before, the question, option A, option B]. An option: [label, mod, fallout lines]
@@ -126,7 +126,7 @@ function drawCouch() {
 const WHEEL = [
   ['+1 LIFE', '#7ad86a', () => { G.lives++; sfx.oneup(); }, 'One more life. I had a spare. Do not ask whose.'],
   ['TAXED', '#c83838', () => { G.pate = Math.max(0, G.pate - 20); sfx.wrong(); }, 'Twenty pate. To me. That is the tax. I am the tax.'],
-  ["MORT'S MINUTE", '#38a8a0', () => { G.perk = 'minute'; sfx.power(); }, 'One minute. If you die in it, you do not. Ten bucks.'],
+  ["MORT'S MINUTE", '#6a58a8', () => { G.perk = 'minute'; sfx.power(); }, 'One minute. If you die in it, you do not. Ten bucks.'],
   ['+30 PATE', '#ffd23a', () => { addPate(30); sfx.pate(); }, 'Thirty pate. June will want to know where you got it. Lie.'],
   ['TWO CANS', '#58a8e8', () => { G.perk = 'cool'; sfx.power(); }, "Two of Gary's cans. Gary does not know. Gary will know."],
   ['NOTHING. YET.', '#6a5a64', () => { sfx.wrong(); }, 'Nothing. Yet. The wheel remembers. The wheel is petty.'],
@@ -151,7 +151,7 @@ function drawWheel() {
   const W = G.wheel, n = WHEEL.length, R = 82, cx0 = 150, cy0 = 150;
   if (G.L.run && G.run) drawRun(true); else drawWorld();
   cx.fillStyle = 'rgba(16,10,22,.72)'; cx.fillRect(0, 0, VW, VH);
-  cx.save(); cx.translate(VW / 2, 24); cx.rotate(-0.02); paper(RR(-150, -14, 300, 28, 6), '#38a8a0', { sh: 3 }); text("MORT'S WHEEL OF FORTUNE", 0, 6, { size: 16, f: FT, al: 'center', c: '#fff' }); cx.restore();
+  cx.save(); cx.translate(VW / 2, 24); cx.rotate(-0.02); paper(RR(-150, -14, 300, 28, 6), '#6a58a8', { sh: 3 }); text("MORT'S WHEEL OF FORTUNE", 0, 6, { size: 16, f: FT, al: 'center', c: '#fff' }); cx.restore();
   cx.save(); cx.translate(cx0, cy0); cx.rotate(W.a);
   for (let i = 0; i < n; i++) {
     const a0 = i * Math.PI * 2 / n; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, a0, a0 + Math.PI * 2 / n); cx.closePath(); cx.fillStyle = WHEEL[i][1]; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.stroke();
