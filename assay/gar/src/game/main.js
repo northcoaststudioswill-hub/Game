@@ -15,7 +15,8 @@ import { Animator } from '../anim/animator.js';
 
 const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
-let qName = Q.get('q') || localStorage.getItem('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
 const PRESET = {
   high: { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true },
   mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.72, shadow: 1024, watchers: false },
@@ -362,7 +363,7 @@ function togglePause() {
   G.paused = !G.paused;
   ui.pause(G.paused, {
     quality: qName, resume: () => togglePause(),
-    quality2: () => { localStorage.setItem('gar.quality', qName === 'high' ? 'mobile' : 'high'); location.reload(); },
+    quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); qName = qName === 'high' ? 'mobile' : 'high'; location.reload(); },
     restart: () => { togglePause(); resetFight(true); runIntro(); },
   });
 }
