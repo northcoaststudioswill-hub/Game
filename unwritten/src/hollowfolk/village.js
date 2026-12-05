@@ -73,6 +73,12 @@ function freshRecord(P) {
   };
 }
 
+/** What the stranger has learned of them (their language) and where things stand between them. */
+function loadLore() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* none */ }
+  return Object.assign({ understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0 }, s && s._lore);
+}
+
 function loadRecords() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* no storage, or a damaged save */ }
@@ -91,7 +97,7 @@ class Person {
     this.pos = new V(); this.yaw = 0; this.vel = new V();
     this.task = null; this.entry = null;
     this.target = new V(); this.faceYaw = null; this.moving = false; this.stuck = 0; this.lingerT = 0; this.legT = 0;
-    this.attn = 0; this.wary = 0; this.react = null;
+    this.attn = 0; this.wary = 0; this.direct = null;          // direct: { at, face, emotion, intensity, gesture, gestureOpts, look, sit, speed }
     this.collider = new CylinderShape({ x: 0, z: 0, r: 0.2, y0: -1e9, y1: -1e9, walkable: false, blocksCamera: false, tag: 'hollowfolk' });
   }
 
@@ -194,16 +200,19 @@ class Person {
         emotion = pd < 4 ? 'concentration' : act.emotion; keep = 1.6;
       }
     }
+    // directed (an encounter is staging this moment): where to stand, what to feel and do
+    const D = this.direct;
+    if (D) { emotion = D.emotion || 'neutral'; intensity = D.intensity ?? 1; hold = !D.at; keep = 0; approach = 0; }
     if (A.emotion !== emotion || A.intensity !== intensity) A.setEmotion(emotion, intensity);
     if (this.rec.emotion.name !== emotion) { this.rec.emotion = { name: emotion, intensity }; this.v.dirty = true; }
 
     // ---- the activity itself
     let goal = this.target, arriveR = 0.18, speedK = 1;
-    if (act.between && !this.moving) {
+    if (act.between && !this.moving && !D) {
       this.lingerT -= dt;
       if (this.lingerT <= 0) { T.leg = 1 - T.leg; this.goTo(act.between[T.leg]); }
     }
-    if (act.wander && !this.moving) {
+    if (act.wander && !this.moving && !D) {
       this.lingerT -= dt;
       if (this.lingerT <= 0) this.goTo(act.wander[Math.floor(Math.random() * act.wander.length)]);
     }
@@ -216,13 +225,14 @@ class Person {
       _t.set(player.pos.x - (player.pos.x - this.pos.x) / pd * approach, 0, player.pos.z - (player.pos.z - this.pos.z) / pd * approach);
       goal = _t; arriveR = 0.3; speedK = 0.8;
     } else if (hold) goal = null;
+    if (D) { goal = D.at || null; arriveR = 0.3; speedK = D.speed || 1; }
     // ---- steering
     const pace = 0.42 * (0.7 + 0.45 * this.anim.T.pace) * speedK;
     let vx = 0, vz = 0;
-    if (goal && (this.moving || away || toward)) {
+    if (goal && (this.moving || away || toward || D)) {
       const dx = goal.x - this.pos.x, dz = goal.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d < arriveR) {
-        if (goal === this.target) {
+        if (goal === this.target && !D) {
           this.moving = false;
           this.lingerT = act.linger ? act.linger[0] + Math.random() * (act.linger[1] - act.linger[0]) : 0;
         }
@@ -247,17 +257,25 @@ class Person {
     _p.copy(this.pos); _p.y = this.pos.y;
     if (W.resolve(_p, 0.2, 0.7, 0.12)) {
       // slide along what we hit; if that gets us nowhere for a while, sidestep round it
+      // follow the wall round, on whichever side turns toward the goal (and keep to that side a while)
       const moved = Math.hypot(_p.x - ox, _p.z - oz);
-      this.stuck = moved < sp * dt * 0.3 ? this.stuck + dt : Math.max(0, this.stuck - dt);
-      if (this.stuck > 0.6) { _p.x += -W.hitZ * 0.02 * (this.id.length % 2 ? 1 : -1); _p.z += W.hitX * 0.02 * (this.id.length % 2 ? 1 : -1); }
-      if (this.stuck > 6 && this.moving) { this.moving = false; this.lingerT = 1; this.stuck = 0; }   // give up on that spot
+      this.stuck = moved < sp * dt * 0.5 ? this.stuck + dt : Math.max(0, this.stuck - dt * 0.5);
+      if (this.stuck > 0.15 && (vx || vz)) {
+        const tx = -W.hitZ, tz = W.hitX;
+        if (!(this.slideT > 0)) { this.slide = tx * vx + tz * vz >= 0 ? 1 : -1; }
+        this.slideT = 1.2;
+        _p.x += tx * this.slide * pace * dt; _p.z += tz * this.slide * pace * dt;
+      }
+      if (this.stuck > 8 && this.moving) { this.moving = false; this.lingerT = 1; this.stuck = 0; }   // give up on that spot
     }
+    this.slideT = (this.slideT || 0) - dt;
     this.pos.x = _p.x; this.pos.z = _p.z;
     this.pos.y = this.v.ground(this.pos.x, this.pos.z, this.pos.y + 0.4);
     // ---- facing: where they walk, else the activity, else the stranger when attentive
     let wantYaw = this.yaw;
     if (sp > 0.06) wantYaw = Math.atan2(this.vel.x, this.vel.z);
-    if (away && !threat && sp > 0.06) wantYaw = toP;                // backing off, facing the stranger
+    if (D && sp <= 0.06) { if (D.face === 'player' || D.face === undefined) { if (player) wantYaw = toP; } else if (typeof D.face === 'number') wantYaw = D.face; }
+    else if (away && !threat && sp > 0.06) wantYaw = toP;                // backing off, facing the stranger
     else if (sp <= 0.06) {
       if (this.attn > 0.35 && hold && player) wantYaw = toP;
       else if (this.faceYaw !== null && !this.moving) wantYaw = this.faceYaw;
@@ -268,13 +286,18 @@ class Person {
     A.speed = sp * (away && !threat && sp > 0.06 ? 0.7 : 1); A.turn = turn;
     // ---- gestures and posture for the activity, when settled at it and not taken up by the stranger
     const settled = !this.moving && sp < 0.06 && !(this.attn > 0.35 && (hold || keep > 0) && pd < 6 && !act.sit);
-    A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
-    const g = act.gesture && settled && Math.abs(dy) < 0.4 ? act.gesture : act.carry && this.moving ? 'offer' : null;
-    if (g && (!A.gest || A.gest.name !== g || A.gest.end)) A.gesture(g);
-    else if (!g && A.gest && !A.gest.end && !this.oneShot) A.stopGesture();
-    if (this.oneShot && !A.gest) this.oneShot = false;
+    if (D) {
+      A.sit = D.sit && sp < 0.06 ? 1 : 0;
+      if (D.gesture !== D._g) { D._g = D.gesture; if (D.gesture) A.gesture(D.gesture, D.gestureOpts || {}); else A.stopGesture(); }
+    } else {
+      A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
+      const g = act.gesture && settled && Math.abs(dy) < 0.4 ? act.gesture : act.carry && this.moving ? 'offer' : null;
+      if (g && (!A.gest || A.gest.name !== g || A.gest.end)) A.gesture(g);
+      else if (!g && A.gest && !A.gest.end) A.stopGesture();
+    }
     // ---- looking: the stranger when attentive, else company when gathered, else idle
-    if (this.attn > 0.35 && player) A.lookAt(_l.set(player.pos.x, player.pos.y + 1.2, player.pos.z));
+    if (D && D.look !== undefined) A.lookAt(D.look);
+    else if ((this.attn > 0.35 || D) && player) A.lookAt(_l.set(player.pos.x, player.pos.y + 1.2, player.pos.z));
     else if (act.talk && !this.moving) { const s = this.v.speaker; A.lookAt(s && s !== this && s.ready ? _l.set(s.pos.x, s.pos.y + 0.6, s.pos.z) : null); }
     else A.lookAt(null);
     this.rig.group.position.copy(this.pos);
@@ -293,7 +316,7 @@ export class Village {
    */
   constructor(world, hollow, o = {}) {
     this.world = world; this.hollow = hollow; this.scene = o.scene; this.detail = o.detail ?? 1;
-    this.records = loadRecords();
+    this.records = loadRecords(); this.lore = loadLore();
     this.people = PEOPLE.map((P, i) => new Person(P, this.records[i], this));
     this.queue = [...this.people];
     this.clockOffset = 0; this.dirty = false; this.saveT = 0;
@@ -362,11 +385,12 @@ export class Village {
     this.saveT = 0; this.dirty = false;
     const out = {};
     for (const r of this.records) out[r.id] = { relationships: r.relationships, memories: r.memories, emotion: r.emotion, last: r.last };
+    out._lore = this.lore;
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch (e) { /* storage unavailable */ }
   }
 
   dispose() { this.save(); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this._onHide); }
 
   /** Forget everything they remember of the stranger (for testing, or a new game). */
-  forget() { try { localStorage.removeItem(STORE); } catch (e) { /* none */ } const fresh = loadRecords(); this.records.forEach((r, i) => Object.assign(r, fresh[i])); }
+  forget() { try { localStorage.removeItem(STORE); } catch (e) { /* none */ } const fresh = loadRecords(); this.records.forEach((r, i) => Object.assign(r, fresh[i])); this.lore = loadLore(); }
 }

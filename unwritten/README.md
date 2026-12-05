@@ -31,12 +31,23 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 | Ray arm on / off (strike then fires) | G | D-pad right | Ray |
 | Laboratory | L or ` | — | Triple-tap the top-right corner |
 | Hints | H | — | — |
+| Answer (while choices are open) | 1 – 4 | A / X / Y / B | Tap the choice |
 
 Things to try in **The First Stratum**: wake in the chamber, walk the passage, take the stairs down
 to the basin, cross the bridge, reach into the memory on the dais (your right arm rebuilds itself
 into the Mason's Arm for 45 seconds), strike the loose stele west of the stream with and without
 it, climb the ruin ledges in the east and jump the gap, then walk north under the arch to the edge
 of the land.
+
+West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where three of the
+Hollowfolk live: Tavi, a young path-marker; Oru, an elder memory singer; and Brann, a sculptor who
+mends chambers and distrusts strangers. They keep a daily rhythm of eight real minutes: work at the
+bench, singing into the spire, tending the crystal garden, watching the valley, and gathering to sit
+round the listening stone. Walk in unarmed and they will notice you. First contact is played, not
+watched: you answer with your body (kneel, hold out a hand, show the light in your chest, or raise
+the ray arm), and each of them remembers what you did. Their language is resonance. You understand
+a little more of it as you spend time with them. Once they have named you, **E / Y / tap** near one
+of them to listen.
 
 ## Develop
 
@@ -117,7 +128,17 @@ src/
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
     lightLines.js (camera-facing light strokes shared by the waveform and the ray arm)
-  ui/                     HUD, touch controls, laboratory panel
+  hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
+    sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
+    anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
+    build.js material.js  an individual from a definition: skinning, pigment, occlusion, morphs; the ceramic shader
+    roster.js             Tavi, Oru, Brann: anatomy, pigment, temperament, voice
+    animator.js           procedural walk, IK arms and legs, sitting, gestures, ten emotions, eyes and lids
+    hollow.js             the outpost: dwelling, spire, listening stone and seats, bench, shelter, garden, signs
+    village.js            persistent records, daily schedules, steering, perception of and reactions to the stranger
+    voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
+    encounter.js          first contact and later conversations, staged live; memory and trust
+  ui/                     HUD, dialogue and choices, touch controls, laboratory panel
 ```
 
 ### Extending it
@@ -144,6 +165,8 @@ Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolu
 
 ## Known limits of this build
 
+- The Hollowfolk remember you in this browser's local storage (`unwritten.hollowfolk.v1`); clearing
+  site data makes you a stranger again. `__game.village.forget()` does the same from the console.
 - Sound is synthesized (no recordings) and starts at the first touch, click or key. On iPhone the
   ring/silent switch mutes it.
 - Water is shallow by design; there is no swimming.

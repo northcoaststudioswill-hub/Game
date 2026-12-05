@@ -31,19 +31,33 @@ export class ThirdPersonCamera {
       if (Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-this.autoAlign * dt * Math.min(1, ctrl.speed / 4)));
     }
 
+    // in conversation (frame: the one speaking), unless the player is steering the camera: swing round
+    // over his shoulder so the speaker is in view, and settle the pitch
+    const F = this.frame;
+    this.frameW = damp(this.frameW || 0, F && this.idleLook > 0.6 ? 1 : 0, 2.2, dt);
+    let fdx = 0, fdz = 0;
+    if (F && this.frameW > 0.01) {
+      fdx = F.x - ctrl.pos.x; fdz = F.z - ctrl.pos.z;
+      const want = Math.atan2(fdx, fdz) + 0.42;
+      this.yaw += angleDiff(this.yaw, want) * (1 - Math.exp(-1.8 * this.frameW * dt));
+      this.pitch = damp(this.pitch, 0.1, 1.4 * this.frameW, dt);
+      const l = Math.hypot(fdx, fdz), k = Math.min(1, 1.1 / Math.max(l, 0.01)) * 0.45 * this.frameW;
+      fdx *= k; fdz *= k;
+    }
+
     // look-at point: upper chest, lower when crouched
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
     // aiming: slide over his right shoulder and come a little closer, so the arm and the line of fire show
     this.shoulder = damp(this.shoulder, ctrl.aim > 0.5 ? 1 : 0, 5, dt);
     const sh = this.shoulder * 0.85;
-    const tx = ctrl.pos.x - Math.cos(this.yaw) * sh, ty = ctrl.pos.y + h - 0.06 * this.shoulder, tz = ctrl.pos.z + Math.sin(this.yaw) * sh;
+    const tx = ctrl.pos.x - Math.cos(this.yaw) * sh + fdx, ty = ctrl.pos.y + h - 0.06 * this.shoulder - 0.3 * (this.frameW || 0), tz = ctrl.pos.z + Math.sin(this.yaw) * sh + fdz;
     if (!this._init) { this.target.set(tx, ty, tz); this._init = true; }
     this.target.x = damp(this.target.x, tx, 16, dt); this.target.z = damp(this.target.z, tz, 16, dt);
     this.target.y = damp(this.target.y, ty, ctrl.state === 'air' ? 9 : 7, dt);
 
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const fx = Math.sin(this.yaw) * cp, fz = Math.cos(this.yaw) * cp;
-    const dist = this.distance * (1 - 0.28 * this.shoulder);
+    const dist = this.distance * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0));
     const bx = this.target.x - fx * dist, by = this.target.y + sp * dist, bz = this.target.z - fz * dist;
     const free = this.world ? this.world.cameraCast(this.target.x, this.target.y, this.target.z, bx, by, bz, 0.24) : 1;
     const allowed = Math.max(0.45, dist * free - 0.05);

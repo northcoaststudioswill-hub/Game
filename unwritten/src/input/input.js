@@ -16,6 +16,7 @@ export class Input {
     this.jumpHeld = false; this.sprintHeld = false;
     this.jumpPressed = this.dodgePressed = this.crouchPressed = this.attackPressed = this.interactPressed = this.walkTogglePressed = this.wavePressed = this.armPressed = false;
     this.menuPressed = false;
+    this.choicePressed = 0; this.choiceMode = false;   // dialogue choices: 1-4 (keys), A/X/Y/B while choosing
     this.lastDevice = 'keyboard';             // 'keyboard' | 'gamepad' | 'touch'
     this.locked = false;
 
@@ -41,6 +42,7 @@ export class Input {
         case 'KeyR': press('wave'); break;
         case 'KeyG': press('arm'); break;
         case 'Escape': press('menu'); break;
+        case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Numpad1': case 'Numpad2': case 'Numpad3': case 'Numpad4': press('choice' + e.code.slice(-1)); break;
       }
       if (this._gameKey(e.code)) e.preventDefault();
     });
@@ -67,7 +69,7 @@ export class Input {
     canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
   }
 
-  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRG]|Shift|Alt|Tab)/.test(code); }
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJXRG]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
 
   requestLock() {
     if (!this._lockSupported || this.locked) return;
@@ -109,10 +111,14 @@ export class Input {
       const curve = (v) => Math.sign(v) * v * v;
       lx -= curve(rx) * 3.0 * dt * s.stickSensitivity;
       ly += curve(ry) * 2.1 * dt * s.stickSensitivity;
-      if (edge(0)) P.add('jump');           // A
-      if (edge(1)) P.add('dodge');          // B
-      if (edge(2) || edge(5) || edge(7)) P.add('attack');   // X / RB / RT
-      if (edge(3)) P.add('interact');       // Y
+      if (this.choiceMode) {                // choosing: the face buttons answer instead
+        if (edge(0)) P.add('choice1'); if (edge(2)) P.add('choice2'); if (edge(3)) P.add('choice3'); if (edge(1)) P.add('choice4');
+      } else {
+        if (edge(0)) P.add('jump');           // A
+        if (edge(1)) P.add('dodge');          // B
+        if (edge(2) || edge(5) || edge(7)) P.add('attack');   // X / RB / RT
+        if (edge(3)) P.add('interact');       // Y
+      }
       if (edge(11)) P.add('crouch');        // right stick click
       if (edge(9)) P.add('menu');           // Start
       if (edge(8) || edge(14)) P.add('wave'); // Back / d-pad left
@@ -146,6 +152,7 @@ export class Input {
     this.attackPressed = en && P.has('attack'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
     this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm');
     this.menuPressed = P.has('menu');
+    this.choicePressed = 0; for (let i = 1; i <= 4; i++) if (P.has('choice' + i)) this.choicePressed = i;
     P.clear();
   }
 }

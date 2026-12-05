@@ -26,6 +26,7 @@ import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
 import { ListeningHollow } from './hollowfolk/hollow.js';
 import { Village } from './hollowfolk/village.js';
+import { Encounters } from './hollowfolk/encounter.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -165,6 +166,9 @@ class Game {
     if (this.stele) this.scene.remove(this.stele.group);
     for (const k of this.cairns || []) this.scene.remove(k.group);
     I.items.length = 0; this.fragment = null; this.stele = null; this.memoryItem = null; this.cairns = [];
+    // meetings with the Hollowfolk (dialogue and voices outlive a world rebuild)
+    if (this.encounters) this.encounters.dlg.clear();
+    this.encounters = this.village ? new Encounters(this, this.encounters) : null;
     if (!w.site) return;
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
@@ -321,13 +325,16 @@ class Game {
         if (sc > bestS) { bestS = sc; best = it; }
       }
       c.focus = best ? best.position : null; c.focusAmt = bestS;
+      const lt = this.encounters && this.encounters.lookTarget;
+      if (lt) { c.focus = lt; c.focusAmt = 1; }
     }
     this.animator.update(dt, c, this.world.collision);
     if (this.hollow) {
       const near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
       if (!this.hollow.ready) this.hollow.update(near ? 24 : 5);
-      else if (!this.village.ready) this.village.build(near ? 20 : 4);
+      else if (!this.village.ready) { if (this.village.build(near ? 20 : 4) && this.encounters) this.encounters.register(this.interactions); }
       this.village.update(dt, c);
+      if (this.encounters) { this.encounters.update(dt); this.encounters.refresh(); }
     }
     this.cam.update(dt, input, c);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
@@ -533,7 +540,7 @@ const hud = new Hud(document.getElementById('ui'));
 requestAnimationFrame(() => setTimeout(() => {
   const t0 = performance.now();
   const game = window.__game = new Game(hud);
-  window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES, game: this };
+  window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES };
   game.buildMs = Math.round(performance.now() - t0);
   hud.setDevice(game.mobile ? 'touch' : 'keyboard');
   if (!game.manual) { hud.reveal(); setTimeout(() => hud.showHints(true), 4200); } else hud.veil.style.display = 'none';

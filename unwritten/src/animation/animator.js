@@ -151,6 +151,33 @@ export class Animator {
       v[O.spine] -= 0.04 * rc * k;
     }
 
+    // ---- silent gestures: he answers with the body, never in words (encounters set c.gesture = { name, w })
+    const gs = c.gesture;
+    if (gs && gs.w > 0.001) {
+      const k = gs.w, r = M.armLen;
+      const armTo = (o, x, y, z, px, py, pz, curl) => {
+        v[o + A.hand] += (x - v[o + A.hand]) * k; v[o + A.hand + 1] += (y - v[o + A.hand + 1]) * k; v[o + A.hand + 2] += (z - v[o + A.hand + 2]) * k;
+        v[o + A.pole] += (px - v[o + A.pole]) * k; v[o + A.pole + 1] += (py - v[o + A.pole + 1]) * k; v[o + A.pole + 2] += (pz - v[o + A.pole + 2]) * k;
+        for (let i = 0; i < 3; i++) v[o + A.wrist + i] *= 1 - k;
+        v[o + A.curl] += (curl - v[o + A.curl]) * k; v[o + A.lock] *= 1 - k;
+      };
+      const breathe = Math.sin(this.time * 1.7) * 0.015;
+      if (gs.name === 'offer') {                       // an open hand held out, low, palm up
+        armTo(O.armR, 0.05, -r * 0.52 + breathe, r * 0.72, -1, -0.8, -0.3, 0.06);
+        v[O.spine] += 0.06 * k; v[O.head] += 0.16 * k; v[O.clav + 1] += 0.03 * k;
+      } else if (gs.name === 'heart') {                // a hand over the light in his chest
+        armTo(O.armR, 0.19, -r * 0.36, r * 0.24, -1, -0.5, -0.5, 0.32);
+        v[O.head] += 0.28 * k; v[O.spine] += 0.04 * k;
+      } else if (gs.name === 'open' || gs.name === 'kneel') {   // both hands open and empty; kneeling, they rest on the knees
+        const kn = gs.name === 'kneel';
+        for (const [o, s] of [[O.armL, 1], [O.armR, -1]]) armTo(o, s * (kn ? 0.02 : 0.11), -r * (kn ? 0.72 : 0.86), r * (kn ? 0.55 : 0.28), s, -0.3, -1, 0.04);
+        v[O.head] += (kn ? 0.42 : 0.2) * k; v[O.spine] += (kn ? 0.18 : 0.05) * k;
+      } else if (gs.name === 'bow') {
+        for (const [o, s] of [[O.armL, 1], [O.armR, -1]]) armTo(o, s * 0.06, -r * 0.9, r * 0.12, s, -0.3, -1, 0.2);
+        v[O.head] += 0.5 * k; v[O.spine] += 0.22 * k;
+      }
+    }
+
     // ---- foot planting on collision ground
     if (world) {
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
