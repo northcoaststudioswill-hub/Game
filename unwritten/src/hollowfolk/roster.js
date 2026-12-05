@@ -9,7 +9,7 @@ export const TAVI = {
   torso: { w: 0.215, h: 0.29, d: 0.17, pear: 0.05, lump: 0.004,
     hole: { rx: 0.050, ry: 0.070, ox: 0.016, oy: -0.012, tilt: 0.32, flare: 0.9 } },
   neck: { len: 0.032, r: 0.034 },
-  head: { w: 0.20, h: 0.19, d: 0.185, eyeR: 0.029, eyeX: 0.042, cheek: 0.9, brow: 0.9, mouthW: 0.030 },
+  head: { w: 0.20, h: 0.19, d: 0.185, eyeR: 0.029, eyeX: 0.042, cheek: 0.9, brow: 0.9, mouthW: 0.038 },
   arm: { upper: 0.12, fore: 0.155, r: 0.027, foreR: 0.024, wristR: 0.018, spread: 22 },
   hand: { fingers: 3, len: 0.054, r: 0.0102, palm: 0.040 },
   leg: { r: 0.036, shinR: 0.027, footL: 0.13, footW: 0.072 },

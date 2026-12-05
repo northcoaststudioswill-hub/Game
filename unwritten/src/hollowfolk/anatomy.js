@@ -29,7 +29,7 @@ export function withDefaults(d) {
   o.neck = o.neck || {}; def(o.neck, 'len', 0.035); def(o.neck, 'r', 0.040);
   o.head = o.head || {}; const H = o.head;
   def(H, 'w', 0.215); def(H, 'h', 0.20); def(H, 'd', 0.195); def(H, 'elong', 0); def(H, 'flat', 0); def(H, 'jaw', 1); def(H, 'crest', 0);
-  def(H, 'eyeR', 0.027); def(H, 'eyeX', 0.043); def(H, 'eyeY', -0.004); def(H, 'mouthW', 0.032); def(H, 'cheek', 1); def(H, 'brow', 1); def(H, 'tilt', 0);
+  def(H, 'eyeR', 0.027); def(H, 'eyeX', 0.043); def(H, 'eyeY', -0.004); def(H, 'mouthW', 0.040); def(H, 'cheek', 1); def(H, 'brow', 1); def(H, 'tilt', 0);
   o.arm = o.arm || {}; const A = o.arm;
   def(A, 'upper', 0.115); def(A, 'fore', 0.14); def(A, 'r', 0.030); def(A, 'foreR', 0.026); def(A, 'wristR', 0.020); def(A, 'spread', 24);
   o.hand = o.hand || {}; def(o.hand, 'fingers', 3); def(o.hand, 'len', 0.052); def(o.hand, 'r', 0.0110); def(o.hand, 'palm', 0.042);
@@ -206,8 +206,8 @@ export function headParts(d, sk, o = {}) {
   const crest = H.crest ? ellipsoid(0, hy + H.h * 0.40 * el, hz - 0.035, 0.016, 0.045 * H.crest, 0.085) : null;
   // brows: a firm ridge over each socket; up, knit (inner ends down), sad (inner ends up)
   const brows = [1, -1].map((s) => {
-    const up = 0.008 * (o.browUp || 0) - 0.005 * (o.browKnit || 0) + 0.004 * (o.browSad || 0);
-    const roll = s * (0.28 * (o.browKnit || 0) - 0.32 * (o.browSad || 0));
+    const up = 0.014 * (o.browUp || 0) - 0.009 * (o.browKnit || 0) + 0.005 * (o.browSad || 0);
+    const roll = s * (0.42 * (o.browKnit || 0) - 0.45 * (o.browSad || 0));
     return ellipsoidR(s * ex * 1.04, ey + er * 1.12 + up, hz + H.d * 0.40, 0.036 * H.brow, 0.0125 * H.brow, 0.019, rot(0, 0, roll));
   });
   const sockets = [1, -1].map((s) => ellipsoid(s * ex, ey, hz + H.d * 0.45, er * 1.20 + 0.004 * (o.wide || 0), er * 1.28 + 0.006 * (o.wide || 0), er * 1.18));
@@ -215,20 +215,19 @@ export function headParts(d, sk, o = {}) {
   const portC = [1, -1].map((s) => [s * H.w * 0.46, hy - 0.004, hz - 0.012]);
   const portRim = portC.map((c) => ellipsoid(c[0], c[1], c[2], 0.016, 0.021, 0.018));
   const portPit = portC.map((c) => ellipsoid(c[0] * 1.06, c[1], c[2], 0.0115, 0.0155, 0.012));
-  // mouth: lips around a soft groove whose ends lift in a smile and fall in a frown; open pushes a cavity in
-  const my = hy - 0.050, mw = H.mouthW * (1 + 0.15 * sm), lift = 0.008 * (sm - (o.frown || 0));
+  // mouth: a wide soft crease that follows the face, its corners lifting in a smile and falling in a
+  // frown, over a slight lower lip; open pushes a cavity in. The crease's points are laid on the face.
+  const fr = o.frown || 0, op = o.open || 0;
+  const my = hy - 0.048, mw = H.mouthW * (1 + 0.18 * sm - 0.1 * fr);
   const mz = hz + H.d * 0.40 + 0.012;
-  const mL = [-mw, my + lift, mz - 0.014], mC = [0, my - 0.002 - 0.003 * sm + 0.002 * (o.frown || 0), mz + 0.001], mR = [mw, my + lift, mz - 0.014];
-  const groove = [cone(mL, mC, 0.0048, 0.0058), cone(mC, mR, 0.0058, 0.0048)];
-  const lipU = ellipsoid(0, my + 0.0075, mz - 0.006, mw * 0.85, 0.0075, 0.012);
-  const lipL = ellipsoid(0, my - 0.0085 - 0.004 * (o.open || 0), mz - 0.008, mw * 0.68, 0.0085, 0.012);
-  const cavity = o.open ? ellipsoid(0, my - 0.004, mz - 0.004, mw * 0.72, 0.012 * o.open, 0.024) : null;
+  const lipL = ellipsoid(0, my - 0.010 - 0.006 * op, mz - 0.010, mw * 0.62, 0.0085, 0.012);
+  const cavity = op ? ellipsoid(0, my - 0.003 - 0.004 * op, mz - 0.004, mw * (0.55 + 0.1 * sm), 0.0135 * op, 0.026) : null;
   const base = (x, y, z) => {
     let v = smin(cran(x, y, z), face(x, y, z), 0.045);
     for (const c of cheeks) v = smin(v, c(x, y, z), 0.022);
     v = smin(v, muzzle(x, y, z), 0.03);
     v = smin(v, chin(x, y, z), 0.02);
-    v = smin(v, lipU(x, y, z), 0.01); v = smin(v, lipL(x, y, z), 0.01);
+    v = smin(v, lipL(x, y, z), 0.012);
     for (const q of occ) v = smin(v, q(x, y, z), 0.03);
     v = smin(v, nape(x, y, z), 0.04);
     if (crest) v = smin(v, crest(x, y, z), 0.03);
@@ -236,16 +235,44 @@ export function headParts(d, sk, o = {}) {
     for (const r of portRim) v = smin(v, r(x, y, z), 0.014);
     return v;
   };
+  // the crease: 9 points across the mouth, curved by the expression, each placed on the face surface
+  const crease = [];
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 4 - 1, au = Math.abs(u);
+    const yy = my + (0.011 * sm - 0.009 * fr) * au * au - 0.0025 * sm * (1 - au * au) + 0.002 * fr * (1 - au * au);
+    const p = onSurface(base, [u * mw, yy, mz + 0.02]);
+    crease.push(p);
+  }
+  const groove = [];
+  for (let i = 0; i < 8; i++) {
+    const ra = 0.0036 + 0.0016 * (1 - Math.abs((i + 0.5) / 4 - 1)), rb = 0.0036 + 0.0016 * (1 - Math.abs((i + 1.5) / 4 - 1));
+    groove.push(cone(crease[i], crease[i + 1], ra, rb));
+  }
+  // dimples at the corners, deeper when smiling
+  const dimples = [crease[0], crease[8]].map((c) => ellipsoid(c[0] * 1.04, c[1] + 0.002 * sm, c[2], 0.005 + 0.002 * sm, 0.005 + 0.002 * sm, 0.006));
   const f = (x, y, z) => {
     let v = base(x, y, z);
     for (const s of sockets) v = smax(v, -s(x, y, z), 0.010);
     for (const q of portPit) v = smax(v, -q(x, y, z), 0.006);
-    for (const gr of groove) v = smax(v, -gr(x, y, z), 0.005);
+    for (const gr of groove) v = smax(v, -gr(x, y, z), 0.004);
+    for (const dm of dimples) v = smax(v, -dm(x, y, z), 0.004);
     if (cavity) v = smax(v, -cavity(x, y, z), 0.008);
     return v;
   };
   const eyes = [1, -1].map((s) => ({ c: [s * ex, ey, hz + H.d * 0.45 - er * 1.18 - er * 0.10], r: er }));
   return { f, eyes, center: [0, hy, hz], mouth: [0, my, mz] };
+}
+
+/** Walk a point onto a field's zero surface along the gradient. */
+function onSurface(f, p) {
+  let [x, y, z] = p;
+  for (let i = 0; i < 24; i++) {
+    const d = f(x, y, z); if (Math.abs(d) < 1e-5) break;
+    const e = 0.0005, gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e);
+    const l = Math.hypot(gx, gy, gz) || 1;
+    x -= gx / l * d; y -= gy / l * d; z -= gz / l * d;
+  }
+  return [x, y, z];
 }
 
 export const EXPRESSIONS = ['browUp', 'browKnit', 'browSad', 'smile', 'frown', 'open', 'wide'];

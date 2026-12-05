@@ -23,6 +23,7 @@ import { Waveform } from './gameplay/waveform.js';
 import { RayArm } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
+import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -515,7 +516,7 @@ const hud = new Hud(document.getElementById('ui'));
 requestAnimationFrame(() => setTimeout(() => {
   const t0 = performance.now();
   const game = window.__game = new Game(hud);
-  window.__hollow = { buildHollowfolk, ROSTER, THREE };
+  window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES };
   game.buildMs = Math.round(performance.now() - t0);
   hud.setDevice(game.mobile ? 'touch' : 'keyboard');
   if (!game.manual) { hud.reveal(); setTimeout(() => hud.showHints(true), 4200); } else hud.veil.style.display = 'none';
