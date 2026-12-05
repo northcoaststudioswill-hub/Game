@@ -19,7 +19,7 @@ function hybrid(parts, turns) {
 const c2side = (w, en, o0, build) => () => { const m = mapMaker(w), C = kit(m, en, o0 || {}); return C.finish(build(C), false); };
 // a run or a chase piece: shorter than a full run act, one J token, one checkpoint
 const c2run = (ep, chase, o) => () => runAct(Object.assign({
-  mode: chase ? 'chase' : 'away', seed: 5000 + ep * 131 + (chase ? 17 : 0), speed: RSPD(ep, chase), len: chase ? 210 + ep * 6 : 250 + ep * 6,
+  mode: chase ? 'chase' : 'away', ep, seed: 5000 + ep * 131 + (chase ? 17 : 0), speed: RSPD(ep, chase), len: chase ? 210 + ep * 6 : 250 + ep * 6,
   J: [0.5], N: [], CK: [0.5], notes: [] }, o));
 
 // ---------- the seven ----------
