@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { makeMaterial } from '../render/materials.js';
 
-const W = 13, Hn = 19, SU = 6, SV = 2, PLEATS = 4.5;
+const W = 13, Hn = 19, SU = 6, SV = 2, PLEATS = 5;
 const cr = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
 
 const _v = new THREE.Vector3();
@@ -40,13 +40,17 @@ export class Cape {
     for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
       const uu = i / (RW - 1), vv = j / (RH - 1);
       uv.push(uu, 1 - vv);
-      ao.push(0.72 + 0.28 * Math.min(1, vv * 5));
+
       // irregular pleats: the phase wanders, so no two folds are the same width
       const ph = Math.PI * 2 * (PLEATS * uu + 0.22 * Math.sin(uu * 9.4 + seed) + 0.1 * Math.sin(uu * 23.0 + seed * 2.1));
       // folds fall from the shoulders as cones: nothing at the pins, deep at the hem
-      const amp = (0.002 + 0.036 * Math.pow(vv, 1.15)) * (0.7 + 0.3 * Math.sin(uu * 17.0 + seed * 3.0));
+      const amp = (0.004 + 0.04 * Math.pow(vv, 0.9)) * (0.7 + 0.3 * Math.sin(uu * 17.0 + seed * 3.0));
+      // round ridges and tight valleys, as hanging cloth folds
+      const fold = Math.pow(0.5 - 0.5 * Math.cos(ph), 0.62), edge = Math.min(1, Math.min(uu, 1 - uu) * 10);
       // (nothing at the side edges, so the cape's border stays a clean line; a little clearance everywhere)
-      this.pleat[j * RW + i] = 0.004 + amp * (0.5 - 0.5 * Math.cos(ph)) * Math.min(1, Math.min(uu, 1 - uu) * 10);
+      this.pleat[j * RW + i] = 0.004 + amp * fold * edge;
+      // the valleys hold shadow: that, more than the sun, is what makes a fold read
+      ao.push((0.72 + 0.28 * Math.min(1, vv * 5)) * (1 - 0.34 * (1 - fold) * edge * Math.min(1, amp / 0.022)));
     }
     for (let j = 0; j < RH - 1; j++) for (let i = 0; i < RW - 1; i++) { const a = j * RW + i, b = a + 1, c = a + RW, d = c + 1; idx.push(a, c, b, b, c, d); }
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

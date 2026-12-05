@@ -163,6 +163,8 @@ export function makeMaterial(kind, opts = {}, wear) {
               float hemL = (1.0 - smoothstep(0.004, 0.004 + ba, abs(bd - 0.046)));
               vec3 hemC = uHem * (0.85 + 0.15 * sin((vGuv.x + vGuv.y) * 220.0));
               col = mix(col, hemC, max(hemB, hemL * 0.9));
+              // the folds: valleys deepen in the cloth's own colour (drawn in, as a painter would, not left to the sun)
+              col *= mix(vec3(0.42, 0.38, 0.5), vec3(1.0), smoothstep(0.45, 1.0, vAO));
             #else
               vec2 wv = vec2(dot(rp, vec3(1.0, 0.3, 0.0)), dot(rp, vec3(0.0, 1.0, 0.4))) * 420.0;
             #endif
@@ -216,9 +218,12 @@ export function makeMaterial(kind, opts = {}, wear) {
             float gz = step(0.5, vTw.z), iz = step(0.9, vTw.z);
             float band = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, e)) * gz;
             float ly = abs(vTw.y), la = max(fwidth(vTw.y), 0.015);
-            float line = 1.0 - smoothstep(1.0 - la, 1.0 + la, ly);
+            // a designed line crosses the surface at a known slope; where its coordinate leaps (the far side of a
+            // limb, where the sign turns over) there is no line to draw
+            float lok = 1.0 - smoothstep(700.0, 1300.0, fwidth(vTw.y) / max(fwidth(vRest.x) + fwidth(vRest.y) + fwidth(vRest.z), 1e-6));
+            float line = (1.0 - smoothstep(1.0 - la, 1.0 + la, ly)) * lok;
             float seat = smoothstep(1.0 - aa, 1.0 + aa, e) * (1.0 - smoothstep(1.2, 1.2 + aa * 2.0, e)) * gz;
-            seat = max(seat, smoothstep(1.0 - la, 1.0 + la, ly) * (1.0 - smoothstep(1.3, 1.3 + la * 2.0, ly)));
+            seat = max(seat, smoothstep(1.0 - la, 1.0 + la, ly) * (1.0 - smoothstep(1.3, 1.3 + la * 2.0, ly)) * lok);
             float inc = 0.0, grv = 0.0, emb = 0.0, embH = 0.0;
             #if GK == 1 || GK == 3 || GK == 4
               inc = (1.0 - smoothstep(0.07, 0.07 + aa, abs(e - 1.85))) * iz;
