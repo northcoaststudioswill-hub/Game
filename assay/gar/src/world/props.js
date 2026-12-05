@@ -13,7 +13,21 @@ const M = {
   ivory: makeMaterial('cloth', { color: '#e6dcc4', side: THREE.DoubleSide }, wear),
   gilt: makeMaterial('gilt', {}, wear),
   stone: makeMaterial('plate', { color: '#7b776c', rough: 0.9, clearcoat: 0 }, wear),
+  white: makeMaterial('plate', { color: '#eee9dc', rough: 0.5 }, wear),
 };
+const HOUSE = { violet: '#4f3690', teal: '#23807a' };
+// The Watcher: a gold sun with an open eye, on white cloth. The same cloth hangs over Ashgate Square.
+function watcherTexture(bg = '#f1ece0') {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, 256, 256); }
+  g.translate(128, 128); g.fillStyle = '#c99a3a'; g.strokeStyle = '#c99a3a';
+  for (let i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * Math.PI * 2); g.beginPath(); g.moveTo(-9, -58); g.lineTo(0, i % 2 ? -92 : -104); g.lineTo(9, -58); g.fill(); g.restore(); }
+  g.beginPath(); g.arc(0, 0, 58, 0, 7); g.fill();
+  g.fillStyle = bg || '#f1ece0'; g.beginPath(); g.moveTo(-42, 0); g.quadraticCurveTo(0, -34, 42, 0); g.quadraticCurveTo(0, 34, -42, 0); g.fill();
+  g.fillStyle = '#c99a3a'; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill();
+  g.fillStyle = '#2a2118'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 
 function textTexture(lines, opts = {}) {
   const w = opts.w ?? 512, h = opts.h ?? 256;
@@ -36,14 +50,16 @@ function textTexture(lines, opts = {}) {
 const place = (o, x, z, y = 0) => { o.position.set(x, height(x, z) + y, z); return o; };
 const shadow = (o) => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
 
-// The vent stack on Teal's island: an Authority vent, sealed, drawn from below.
+// The vent stack on Teal's island: one white chimney with gilt bands and the Watcher on its south face,
+// an Authority vent, sealed, drawn from below (canon; the real one is thirty-six metres, this one is scaled to the slice).
 function ventStack() {
   const g = new THREE.Group();
   const H = 14;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, H, 24, 1, true), M.iron); body.position.y = H / 2; g.add(body);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.95, 0.8, 24), M.iron); cap.position.y = H + 0.2; g.add(cap);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, H, 24, 1, true), M.white); body.position.y = H / 2; g.add(body);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.95, 0.8, 24), M.white); cap.position.y = H + 0.2; g.add(cap);
   const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.86, 24), makeMaterial('dark', {}, wear)); mouth.rotation.x = -Math.PI / 2; mouth.position.y = H + 0.61; g.add(mouth);
-  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(1.2 - i * 0.04, 0.07, 6, 28), M.bronze); b.rotation.x = Math.PI / 2; b.position.y = 1 + i * 1.95; g.add(b); }
+  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(1.2 - i * 0.04, 0.07, 6, 28), M.bronze); b.rotation.x = Math.PI / 2; b.position.y = 1 + i * 1.95; b.material = M.gilt; g.add(b); }
+  { const w = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({ map: watcherTexture(null), transparent: true, metalness: 0.5, roughness: 0.4 })); w.position.set(0, 9.2, 1.03); w.rotation.x = -0.015; g.add(w); }
   const base = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, 1.2, 8), M.stone); base.position.y = 0.4; g.add(base);
   // the seal: a bronze collar with a lock-bar
   const seal = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.3, 0.3), M.bronze); seal.position.set(0, 2.4, 1.15); g.add(seal);
@@ -66,13 +82,15 @@ function rankingBoard() {
   for (const x of [-0.9, 0.9]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 0.12), M.woodDark); p.position.set(x, 1.15, 0); g.add(p); }
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.25, 0.06), M.wood); board.position.set(0, 1.55, 0); g.add(board);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.06, 0.4), M.woodDark); roof.position.set(0, 2.25, 0.05); roof.rotation.x = 0.25; g.add(roof);
-  const sheet = textTexture([
-    ['DAY NINETEEN', 40, 'Georgia, serif', '700'],
-    ['· STANDING ·', 24],
-    ['VIOLET ............ —', 30], ['TEAL ............... —', 30],
-    ['', 10],
-    ['Positions are provisional. Debts are not.', 28, 'Georgia, serif', 'italic 500'],
-  ], { w: 768, h: 512, grain: true, lh: 62, top: 70 });
+  // twelve bars, one a House, repainted from the air each dawn. Violet was eleventh on day three and fourth by
+  // night twenty-eight; where it stands on these days is not fixed by the story (here: in the middle, provisional).
+  const sheet = (() => {
+    const t = textTexture([['THE STANDING', 34, 'Georgia, serif', '700']], { w: 768, h: 512, grain: true, top: 44 }), c = t.image, g = c.getContext('2d');
+    const bars = [['#c8452e', 0.94], ['#e8c25a', 0.88], ['#3a6ac8', 0.8], ['#58b848', 0.74], ['#c85a9a', 0.7], [HOUSE.teal, 0.66, 'TEAL'], [HOUSE.violet, 0.6, 'VIOLET'], ['#e88a3a', 0.52], ['#8a8a92', 0.44], ['#40c8e8', 0.38], ['#a03a3a', 0.3], ['#d9d3c4', 0.22]];
+    bars.forEach(([col, f, nm], k) => { const y = 82 + k * 28; g.fillStyle = col; g.globalAlpha = 0.92; g.fillRect(150, y, 520 * f, 18); g.globalAlpha = 1; if (nm) { g.fillStyle = '#2a2118'; g.font = '600 18px Georgia, serif'; g.textAlign = 'right'; g.fillText(nm, 140, y + 9); } });
+    g.fillStyle = '#2a2118'; g.textAlign = 'center'; g.font = 'italic 500 26px Georgia, serif'; g.fillText('Positions are provisional. Debts are not.', 384, 490);
+    t.needsUpdate = true; return t;
+  })();
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.08), new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.9 }));
   paper.position.set(0, 1.55, 0.035); paper.rotation.z = 0.012; g.add(paper);
   for (const [x, y] of [[-0.78, 2.04], [0.78, 2.04], [-0.78, 1.06], [0.78, 1.06]]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M.iron); n.position.set(x, y, 0.045); g.add(n); }
@@ -101,21 +119,37 @@ function fireRing() {
   g.userData.ember = ember;
   return shadow(g);
 }
-function cairn() {
+// Heirs pile stones for their dead and tie a House ribbon on; the early ones are scratched BALANCED.
+function cairn(house = 'violet', scratched = true) {
   const g = new THREE.Group();
   let y = 0;
-  for (let i = 0; i < 6; i++) { const s = 0.36 - i * 0.05; const r = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), M.stone); r.scale.y = 0.55; r.position.set((Math.random() - 0.5) * 0.06, y + s * 0.5, 0); r.rotation.y = i; g.add(r); y += s * 0.85; }
+  for (let i = 0; i < 6; i++) { const s = 0.36 - i * 0.05; const r = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), M.stone); r.scale.set(0.9 + Math.random() * 0.25, 0.5 + Math.random() * 0.12, 0.85 + Math.random() * 0.25); r.position.set((Math.random() - 0.5) * 0.08, y + s * 0.5, (Math.random() - 0.5) * 0.05); r.rotation.set((Math.random() - 0.5) * 0.25, i * 1.7, (Math.random() - 0.5) * 0.2); g.add(r); y += s * 0.8; }
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.7, 5), M.woodDark); stick.position.set(0.06, y + 0.2, 0); stick.rotation.z = -0.12; g.add(stick);
+  const geo = new THREE.PlaneGeometry(0.05, 0.42, 1, 6); geo.translate(0, -0.21, 0);
+  const rib = new THREE.Mesh(geo, makeMaterial('cloth', { color: HOUSE[house], side: THREE.DoubleSide }, wear)); rib.position.set(0.03, y + 0.5, 0.01); rib.rotation.z = 0.5; g.add(rib); g.userData.ribbon = rib;
+  if (scratched) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.12), new THREE.MeshStandardMaterial({ map: textTexture([['BALANCED', 70, 'Georgia, serif', '600']], { w: 512, h: 128, bg: '#7b776c', ink: '#d8d2c2', spacing: '6px' }), roughness: 0.95 })); w.position.set(0, 0.16, 0.47); w.rotation.x = -0.3; g.add(w); }
   return shadow(g);
 }
-// Watcher standards: ivory pennants with a gilt band, where the watching cadets stand.
-function standard() {
+// A House's standard: a pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay.
+function houseStandard(house) {
   const g = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.2, 6), M.woodDark); pole.position.y = 1.6; g.add(pole);
-  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), M.gilt); fin.position.y = 3.3; g.add(fin);
-  const geo = new THREE.PlaneGeometry(0.55, 1.2, 4, 8); geo.translate(0.3, 2.45, 0);
-  const banner = new THREE.Mesh(geo, M.ivory); g.add(banner);
-  const band = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.08), M.gilt); band.position.set(0.3, 1.98, 0.004); g.add(band);
-  g.userData.banner = banner;
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), M.gilt); boss.position.y = 3.26; g.add(boss);
+  const geo = new THREE.PlaneGeometry(0.8, 0.8, 5, 5); geo.translate(0.42, 2.55, 0);
+  const banner = new THREE.Mesh(geo, makeMaterial('cloth', { color: HOUSE[house], side: THREE.DoubleSide }, wear)); g.add(banner);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.86, 5), M.gilt); arm.rotation.z = Math.PI / 2; arm.position.set(0.42, 2.96, 0); g.add(arm);
+  g.userData.banner = banner; g.userData.w = 0.8;
+  return shadow(g);
+}
+// The Watcher standard: white cloth, a gold sun with an open eye. Where the Assay is being watched.
+function standard() {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.4, 6), M.white); pole.position.y = 1.7; g.add(pole);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), M.gilt); fin.position.y = 3.5; g.add(fin);
+  const geo = new THREE.PlaneGeometry(0.75, 1.15, 5, 8); geo.translate(0.4, 2.65, 0);
+  const banner = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: watcherTexture(), roughness: 0.85, side: THREE.DoubleSide })); g.add(banner);
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.06), M.gilt); band.position.set(0.4, 2.1, 0.004); g.add(band);
+  g.userData.banner = banner; g.userData.w = 0.75;
   return shadow(g);
 }
 // A white-ribboned cache on a stump: the Assay's prizes come with a sentence attached.
@@ -138,13 +172,21 @@ export function buildProps() {
   const t1 = place(tent(), 1.2, 12.2); t1.rotation.y = 0.3; group.add(t1); blockers.push([1.2, 12.2, 1.6]);
   const t2 = place(tent(), 5.6, 12.6); t2.rotation.y = -0.4; group.add(t2); blockers.push([5.6, 12.6, 1.6]);
   const fire = place(fireRing(), 3.3, 9.6); group.add(fire); anim.push((t) => { fire.userData.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15; });
-  const c1 = place(cairn(), -3.2, 3.6); group.add(c1); blockers.push([-3.2, 3.6, 0.5]);
+  const c1 = place(cairn('violet', true), -3.2, 3.6); group.add(c1); blockers.push([-3.2, 3.6, 0.5]);
+  const c2 = place(cairn('violet', true), -1.9, 4.3); c2.scale.setScalar(0.8); c2.rotation.y = 1.2; group.add(c2); blockers.push([-1.9, 4.3, 0.4]);
+  const c3 = place(cairn('teal', false), 11.5, -8.6); c3.rotation.y = 2.4; group.add(c3);
+  const vs = place(houseStandard('violet'), 7.6, 11.2); vs.rotation.y = 2.6; group.add(vs); blockers.push([7.6, 11.2, 0.3]);
   const ca = place(cache(), -9.5, 6.5); group.add(ca); blockers.push([-9.5, 6.5, 0.6]);
-  // the watchers' line on the far bank
-  for (const [x, z] of [[-7, -10.5], [-1.5, -12], [4.5, -11.5], [9.5, -9.5]]) {
-    const s = place(standard(), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
-    const b = s.userData.banner, p0 = b.geometry.attributes.position.array.slice();
-    anim.push((t) => { const p = b.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const u = (p0[i] - 0.025) / 0.55; p[i + 2] = Math.sin(t * 2.2 + u * 4 + x) * 0.09 * u; } b.geometry.attributes.position.needsUpdate = true; });
+  // the far bank: Teal's line under its standards, and the Watcher where the Assay is being watched
+  for (const [x, z, k] of [[-7, -10.5, 'teal'], [-1.5, -12, 'watch'], [4.5, -11.5, 'teal'], [9.5, -9.5, 'teal']]) {
+    const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
   }
+  // cloth moves in the wind, from the pole out
+  group.traverse(o => {
+    const b = o.userData && o.userData.banner; if (!b) return; const W = o.userData.w, x0 = o.position.x, p0 = b.geometry.attributes.position.array.slice();
+    let mn = Infinity; for (let i = 0; i < p0.length; i += 3) mn = Math.min(mn, p0[i]);
+    anim.push((t) => { const p = b.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const u = (p0[i] - mn) / W; p[i + 2] = Math.sin(t * 2.2 + u * 4 + x0) * 0.09 * u; } b.geometry.attributes.position.needsUpdate = true; });
+  });
+  group.traverse(o => { const r = o.userData && o.userData.ribbon; if (r) { const ph = o.position.x; anim.push((t) => { r.rotation.z = 0.45 + Math.sin(t * 2.6 + ph) * 0.2; }); } });
   return { group, update: (t) => anim.forEach(f => f(t)), blockers, ventTop: vent.localToWorld(vent.userData.top.clone()) };
 }
