@@ -571,6 +571,22 @@ body.dlg-skip #dSkip { display: inline-block; }
 body.focus #game, body.focus canvas { filter: saturate(0.6) contrast(1.08) brightness(0.95); }
 body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 0 160px 40px rgba(40,80,140,.45); }
 
+/* ======================= CONTROLS PANEL (left side; Settings can turn it off) ======================= */
+#ctrls { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: none; min-width: 170px; max-width: 250px; background: rgba(26,18,32,.62); border: 2px solid rgba(255,243,220,.22); border-radius: 12px; padding: 6px 10px 8px; font-size: 13px; line-height: 1.25; pointer-events: none; }
+#ctrls.on { display: block; }
+#ctrls h4 { margin: 0 0 4px; font: 11px var(--head); letter-spacing: 1px; color: var(--yellow); opacity: .85; }
+#ctrls div { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+#ctrls .k { flex: 0 0 auto; min-width: 54px; white-space: nowrap; }
+#ctrls b { color: var(--yellow); }
+#ctrls.flash { border-color: var(--yellow); box-shadow: 0 0 14px 3px rgba(255,210,63,.7); animation: ctrlsPulse .5s ease-in-out 6 alternate; }
+@keyframes ctrlsPulse { from { transform: translateY(-50%) scale(1); } to { transform: translateY(-50%) scale(1.06); } }
+body.dev-touch #ctrls { top: 42%; font-size: 11px; min-width: 0; max-width: 40vw; padding: 4px 8px 6px; }
+body.dev-touch #ctrls .k { min-width: 0; }
+body.portrait #ctrls { top: 150px; transform: none; max-width: 54vw; font-size: 10px; padding: 3px 7px 4px; }
+body.portrait #ctrls div { padding: 1px 0; }
+body.portrait #ctrls.flash { animation: none; }
+body.cine #ctrls, body.building #ctrls { display: none; }
+
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
 <script>
@@ -645,6 +661,7 @@ body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none
   <div id="bank" class="pop"></div>
   <div id="balance"><div class="bar"><div id="balNeedle"></div></div></div>
   <div id="forms"></div>
+  <div id="ctrls" aria-label="Controls"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
   <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
@@ -755,6 +772,7 @@ body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none
   <label>Stick deadzone <input id="setDead" type="range" min="0.05" max="0.35" step="0.01"></label>
   <label class="row"><input id="setAccel" type="checkbox"> Camera stick acceleration</label>
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
+  <label class="row"><input id="setCtrls" type="checkbox"> Show the controls on the left</label>
   <h3>Assist &amp; accessibility</h3>
   <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
   <p class="note">Slows the whole world, timed challenges included.</p>
@@ -2114,7 +2132,7 @@ function carMats(hdr) {
 //   o: the face's corner where the texture starts (u = 0) at ground level; t: unit vector along the face
 //   (the direction u grows); n: outward normal; L: face length; H: wall height; skip: [u0, u1, y0, y1]
 //   rectangles to leave bare (signs, fire escapes, awnings); seed: which windows get an AC unit.
-function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pipe = true, quoins = true, simple = false }) {
+function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pipe = true, quoins = true, simple = false, top = H, pipeAt = null }) {
   const yaw = Math.atan2(n.x, n.z); // local +z = outward
   const P = (u, y, out) => [o.x + t.x * u + n.x * out, y, o.z + t.z * u + n.z * out];
   const add = (geo, mat, u, y, out) => { const [x, yy, z] = P(u, y, out); B.add(geo, mat, x, yy, z, yaw); };
@@ -2143,13 +2161,18 @@ function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pip
   if (quoins) for (let y = 0.55, k = 0; y + 0.4 < H; y += 0.5, k++) for (const [u, s] of [[0, 1], [L, -1]]) {
     const w = k % 2 ? 0.42 : 0.62; add(new THREE.BoxGeometry(w, 0.42, 0.1), mats.quoin, u + s * (w / 2 - 0.01), y + 0.21, 0.04);
   }
-  // a drainpipe from the gutter to the ground with a hopper head, brackets and a kicked-out shoe
-  if (pipe && !blocked(L - 0.7, L - 0.2, 0, H)) {
-    const pu = L - 0.45, cyl = (rr, h) => new THREE.CylinderGeometry(rr, rr, h, 8);
+  // drainpipes from the gutter to the ground with a hopper head, brackets and a kicked-out shoe. Kip can
+  // climb them (js/player.js): each one is listed in cw.pipes with the roof height it leads to.
+  const pipes = B.cw.pipes || (B.cw.pipes = []);
+  if (pipe) for (const pu of pipeAt || [L - 0.45]) {
+    if (blocked(pu - 0.25, pu + 0.25, 0, H)) continue;
+    const cyl = (rr, h) => new THREE.CylinderGeometry(rr, rr, h, 8);
     add(cyl(0.07, H - 0.6), mats.pipe, pu, (H - 0.6) / 2 + 0.25, 0.12);
     add(once('hopper', () => new THREE.CylinderGeometry(0.17, 0.09, 0.3, 8)), mats.pipe, pu, H - 0.2, 0.14);
     for (let y = 1.2; y < H - 0.5; y += 1.8) add(once('pbr', () => new THREE.BoxGeometry(0.2, 0.05, 0.16)), mats.pipeDark, pu, y, 0.08);
     const shoe = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8); shoe.rotateX(Math.PI / 2.6); add(shoe, mats.pipe, pu, 0.22, 0.2);
+    const [px, , pz] = P(pu, 0, 0.12);
+    pipes.push({ x: px, z: pz, y0: 0, y1: H, top, nx: n.x, nz: n.z });
   }
 }
 
@@ -2751,10 +2774,12 @@ function buildWorld(scene, cw, opts = {}) {
   const b2 = building(-22, -3, -50, -36, 6.5, M.f2, M.roof, M.trimTeal);
   const b3 = building(3, 22, -50, -36, 8, M.f3, M.roof, M.trimRed);
   const b4 = building(26, 50, -50, -36, 7, M.f4);
-  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]]);
-  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]]);
-  dressSouth(3, 22, -36, 8, TR.red, 3);
-  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]]);
+  // (a drainpipe at each end: Kip can climb them to the roofs)
+  const ends = (L) => ({ pipeAt: [0.45, L - 0.45] });
+  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]], { top: b1, ...ends(24) });
+  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]], { top: b2, ...ends(19) });
+  dressSouth(3, 22, -36, 8, TR.red, 3, [], { top: b3, ...ends(19) });
+  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]], { top: b4, ...ends(24) });
   // awnings over shopfronts (also bounceable roofs for jumping)
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);
@@ -2944,7 +2969,7 @@ function buildWorld(scene, cw, opts = {}) {
     B.aabb(x0 - 0.3, x0 + 34.3, h, h + 0.4, -112.3, -89.7, M.roof);
     // the bay doors, the two big graffiti pieces and the Moxie Cola mural stay bare
     const bays = [-96, -66, -8, 12, 58, 96].map((x) => [x - 3.4, x + 3.6, 0, 5.3]);
-    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false });
+    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false, top: h + 0.4 });
   }
   addDecal(TX.graffiti(1), -40, 4, -89.95, 14, 6.5, 0);
   addDecal(TX.graffiti(4), 30, 4, -89.95, 14, 6.5, 0);
@@ -5417,6 +5442,10 @@ const MODE = {
   crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
+// big jump: hold jump through the start of the rise and Kip's long legs kick again
+const HOP_T = 0.14, HOP_KICK = 3.2;
+// drainpipe climbing
+const PIPE_UP = 3.6, PIPE_DOWN = 5;
 const RUN_T = 3.2; // seconds on foot a combo survives after hopping off the board (get back on to keep it)
 const GOO_SECS = 5;      // seconds of clinging per refill
 const HAND_Y = 1.5;      // hands above the feet when hanging (the hang pose, measured)
@@ -5586,6 +5615,7 @@ class Player {
     this.invuln = Math.max(0, this.invuln - dt);
     this.wallCD = Math.max(0, this.wallCD - dt);
     this.perchCD = Math.max(0, (this.perchCD || 0) - dt);
+    this.pipeCD = Math.max(0, (this.pipeCD || 0) - dt);
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
     if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
@@ -5623,7 +5653,7 @@ class Player {
     this.swingCD = Math.max(0, this.swingCD - dt);
     if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
     this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch') {
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch' && this.state !== 'pipe') {
       if (!(this.mode === 'board' && this.state === 'air' && this.tryPerch())) this.checkGrind();
     }
 
@@ -5638,13 +5668,14 @@ class Player {
       case 'lip': this.updateLip(dt); break;
       case 'perch': this.updatePerch(dt); break;
       case 'skitch': this.updateSkitch(dt); break;
+      case 'pipe': this.updatePipe(dt); break;
       default:
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
         else if (this.mode === 'crystal') this.updateCrystal(dt);
         else this.updateHeavy(dt);
-        if (this.state !== 'lip') this.integrate(dt);
+        if (this.state !== 'lip' && this.state !== 'pipe') this.integrate(dt);
     }
     if (this.pos.y < -25) this.respawn();
     // combo clock
@@ -5698,8 +5729,20 @@ class Player {
     if (canJump && inp.take('jump', 0.15)) {
       this.vel.y = this.carrying ? 8.6 : 9.6; this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.doubleJumped = false;
       this.g.audio.jump(); this.kip.squash.kick(6); this.g.fx.dust(this.pos, 4);
+      // BIG JUMP: keep holding jump and Kip's long legs kick again on the way up (tap: a short hop)
+      this.hopK = this.mode === 'foot' && !this.carrying ? HOP_T : 0;
       return;
     }
+    if (this.hopK > 0) {
+      if (ground || !inp.held.jump || this.vel.y <= 0) this.hopK = 0;
+      else if ((this.hopK -= dt) <= 0) {
+        this.hopK = 0; this.vel.y += HOP_KICK; this.hopped = true;
+        this.kip.squash.kick(7); this.g.audio.tone?.(330, 660, 0.16, 'triangle', 0.06); this.g.fx.dust(this.pos, 3);
+      }
+    }
+    if (ground) this.hopped = false;
+    // DRAINPIPES: jump at one or push into it on foot and Kip grabs on (climbing buildings)
+    if (this.mode === 'foot' && !this.carrying && (this.pipeCD || 0) <= 0 && this.tryPipe(ground, w)) return;
     if (!ground) {
       if (!this.doubleJumped && !this.carrying && inp.take('jump', 0.1)) {
         this.vel.y = 8.8; this.doubleJumped = true; this.jumpHeld = true;
@@ -6792,6 +6835,47 @@ class Player {
   }
 
   // ---------------------------------------------------------------- ledge hang
+  // ---------------------------------------------------------------- drainpipes
+  // pipes come from js/detail.js (dressWall): { x, z, y0, y1, top, nx, nz } with n pointing out of the wall
+  tryPipe(ground, w) {
+    const list = this.g.world.pipes; if (!list) return false;
+    for (const pp of list) {
+      const dx = this.pos.x - pp.x, dz = this.pos.z - pp.z, d = Math.hypot(dx, dz);
+      if (d > 0.75 || this.pos.y < pp.y0 - 0.3 || this.pos.y > pp.top - 1.3) continue;
+      const into = -(w.x * pp.nx + w.z * pp.nz); // the stick pushing at the wall
+      if (ground ? into > 0.5 : into > 0.2 || this.vel.y > 0 && d < 0.6) { this.startPipe(pp); return true; }
+    }
+    return false;
+  }
+  startPipe(pp) {
+    this.pipe = pp; this.state = 'pipe'; this.vel.set(0, 0, 0); this.doubleJumped = false; this.hopK = 0; this.pounding = 0;
+    this.pos.x = pp.x + pp.nx * 0.42; this.pos.z = pp.z + pp.nz * 0.42; this.yaw = Math.atan2(-pp.nx, -pp.nz);
+    this.g.audio.land?.(1); this.kip.squash.kick(3);
+  }
+  updatePipe(dt) {
+    const inp = this.input, pp = this.pipe;
+    const up = -this.input.move.y; // stick up climbs
+    let vy = up > 0.2 ? up * PIPE_UP : up < -0.2 ? up * PIPE_DOWN : 0;
+    this.pos.y += vy * dt; this.vel.set(0, vy, 0);
+    this.pos.x = pp.x + pp.nx * 0.42; this.pos.z = pp.z + pp.nz * 0.42; this.yaw = Math.atan2(-pp.nx, -pp.nz);
+    if (vy > 0) this.combo.hold();
+    // the top: pull up over the gutter onto the roof
+    if (this.pos.y >= pp.top - 1.25) {
+      this.pos.set(pp.x - pp.nx * 0.95, pp.top + 0.05, pp.z - pp.nz * 0.95);
+      this.vel.set(-pp.nx * 2, 3, -pp.nz * 2); this.state = 'air'; this.pipeCD = 0.5;
+      this.kip.squash.kick(5); this.g.audio.jump(); this.combo.add('Pipe Climb', 80, 0.5);
+      return;
+    }
+    // the bottom: step off onto the ground
+    if (this.pos.y <= pp.y0 && vy <= 0) { this.pos.y = pp.y0; this.state = 'air'; this.pipeCD = 0.4; this.vel.set(pp.nx * 1.5, 0, pp.nz * 1.5); return; }
+    // jump kicks off the wall; grind (or the grab button) lets go
+    if (inp.take('jump', 0.14)) {
+      this.vel.set(pp.nx * 6, 9, pp.nz * 6); this.yaw = Math.atan2(pp.nx, pp.nz); this.state = 'air'; this.pipeCD = 0.45; this.jumpHeld = true;
+      this.kip.squash.kick(5); this.g.audio.jump(); return;
+    }
+    if (inp.take('grind', 0.12) || inp.take('grab', 0.12)) { this.state = 'air'; this.pipeCD = 0.6; this.vel.set(pp.nx * 1.2, 0, pp.nz * 1.2); }
+  }
+
   updateHang(dt) {
     const inp = this.input;
     this.vel.set(0, 0, 0);
@@ -6942,7 +7026,7 @@ class Player {
     let clip = 'idle';
     if (st === 'bail') clip = 'bail';
     else if (st === 'hang' || st === 'ceil' || st === 'swing') clip = 'hang';
-    else if (st === 'cling') clip = 'cling';
+    else if (st === 'cling' || st === 'pipe') clip = 'cling';
     else if (ON_FOOT(mode)) {
       if (this.carrying) clip = 'carry';
       else if (this.throwT > 0) clip = 'throw';
@@ -8443,6 +8527,38 @@ class HUD {
     void e.offsetWidth; e.classList.add('go');
   }
   // the run meter: the combo clock turns orange while Kip is off the board mid-combo
+  // THE CONTROLS PANEL (left side): what the buttons do right now, for the device in hand. On unless
+  // Settings turns it off; a fall on the Opening Line flashes it (and shows it even when it's off).
+  ctrls(p, show) {
+    const e = this._ctrlEl || (this._ctrlEl = $('#ctrls')); if (!e) return;
+    const on = show && (this.ctrlsOn !== false || this._flashT > performance.now());
+    if (on !== this._ctrlVis) { this._ctrlVis = on; e.classList.toggle('on', on); }
+    if (!on) return;
+    const st = p.state, m = p.mode;
+    const ctx = st === 'pipe' ? 'pipe' : ['grind', 'manual', 'perch', 'skitch', 'lip'].includes(st) ? 'balance' : m === 'board' ? (st === 'air' ? 'boardAir' : 'board') : m === 'foot' ? (st === 'air' ? 'footAir' : 'foot') : m;
+    const key = ctx + glyphDevice() + feel() + (p.carrying ? 'c' : '');
+    if (key === this._ctrlKey) return; this._ctrlKey = key;
+    const g = glyph, touch = glyphDevice() === 'touch';
+    const move = touch ? 'Left thumb' : g('move');
+    const L = {
+      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move + ' into a drainpipe', 'climb the building'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
+      footAir: [[g('jump'), 'double jump'], [g('jump') + ' at a wall', 'wall jump'], [move + ' at a drainpipe', 'grab it'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
+      pipe: [[move + (touch ? ' up / down' : ' ▲ ▼'), 'climb up / down'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
+      board: [[g('sprint'), 'push'], [g('jump'), feel() && !touch ? 'hold, let go: ollie' : 'ollie'], [g('grind'), 'grind a rail'], [g('manual'), 'manual'], [move, 'steer'], [g('foot'), 'hop off']],
+      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump') + ' at a wall', 'wallplant']],
+      balance: [[move, 'keep the needle centred'], [g('jump'), 'pop off'], [g('trick'), 'switch it up']],
+      sticky: [[move, 'crawl'], [g('jump'), 'leap off'], [g('grind'), 'let go · swing'], [g('foot'), 'put the goo away']],
+      rubber: [[g('jump'), 'boing'], [g('grind'), 'dive'], [g('foot'), 'back on foot']],
+      heavy: [[move, 'roll'], [g('grind'), 'meteor slam'], [g('foot'), 'back on foot']],
+      crystal: [[g('jump') + ' held', 'glide'], [g('manual'), 'aim the beam'], [g('foot'), 'back on foot']],
+    }[ctx] || [];
+    e.innerHTML = '<h4>CONTROLS</h4>' + L.map(([k, v]) => `<div><span class="k">${k}</span><span>${v}</span></div>`).join('');
+  }
+  ctrlsFlash() {
+    this._flashT = performance.now() + 5000; this._ctrlKey = null;
+    const e = $('#ctrls'); if (!e) return; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash');
+    clearTimeout(this._cft); this._cft = setTimeout(() => e.classList.remove('flash'), 5000);
+  }
   run(k) {
     const on = k > 0; if (on !== this._run) { this._run = on; this.el.combo.classList.toggle('run', on); }
     if (on) this.el.combo.style.setProperty('--clock', Math.max(0, Math.min(1, k)).toFixed(3));
@@ -8548,10 +8664,12 @@ class HUD {
       `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
       `${glyph('grind')} grind & wallride · ${glyph('manual')} manual / lip trick at a coping · ${glyph('sprint')} push`,
       `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
+      `On foot: hold ${glyph('jump')} for a big jump · run into a drainpipe to climb a building`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
       feel() ? `On the board: hold ${glyph('jump')} to crouch, let go to ollie (longer = higher) · ${glyph('formPrev')}/${glyph('formNext')} spin in the air · flick ${glyph('move')} up-down: manual (down-up: nose manual) · ${glyph('sprint')} on a vert landing: revert`
         : `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
+      `On foot: hold ${glyph('jump')} for a big jump (tap: a short hop) · push ${glyph('move')} into a drainpipe to climb a building`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
       `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
@@ -8571,6 +8689,7 @@ class HUD {
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
+      ['Big jump: on foot, hold for a big jump (tap: a short hop)', 'jump'], ['Climb a drainpipe (push into it on foot; stick up/down, Jump kicks off, Grind lets go)', 'move'],
       ['Caveman: hop off mid-combo, then back on before the run meter empties', 'foot'], ['Post spin (coming down on a hydrant, bollard or bin)', 'grind'], ['Skitch the scrap van (from behind on the board; again to let go)', 'grab'], ['Focus: half-speed time, burns HYPE', 'focus'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
@@ -11476,6 +11595,26 @@ class Opening {
     M.vel.set(0, 0, 0); M.state = 'rest'; M.group.position.copy(M.pos);
   }
 
+  // where a fall puts Kip back, by how far along the line he'd got (never over a gap)
+  safeSpot() {
+    const n = this.next;
+    if (n <= 0) return [NEST, NEST_YAW];
+    if (n <= 2) return [V3(11, 8.5, -48.8), -Math.PI / 2];
+    if (n === 3) return [V3(-11, 7.0, -43.5), Math.PI / 4];
+    return [V3(-6.5, 7.0, -40.5), 0];
+  }
+  fellOff() {
+    const g = this.g, P = g.player, [at, yaw] = this.safeSpot();
+    this.falls = (this.falls || 0) + 1;
+    P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air';
+    if (P.mode !== 'board') P.setMode('board', true);
+    g.combo.fail?.(); g.camRig.snap(P); g.camRig.yaw = yaw;
+    for (let j = this.next; j < GATES.length; j++) this.rings[j].visible = true;
+    g.hud.toast(this.falls > 1 ? 'Back on the roof. Take it slower: the controls are on the left.' : 'Whoa, fell off! Back on the roof. The controls are on the left.', 'bad');
+    g.hud.ctrlsFlash?.();
+    const h = GATES[this.next]?.hint; if (h) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || h);
+  }
+
   updateLine(dt) {
     const g = this.g, P = g.player;
     // back at the nest (a respawn): the line starts over
@@ -11494,11 +11633,15 @@ class Opening {
         break;
       }
     }
-    // off the line: down in the alley or the street behind the shops
-    if (!this.missed && P.grounded && P.pos.y < 1 && P.pos.z < -27) {
-      this.missed = true; for (let j = 0; j < GATES.length - 1; j++) this.rings[j].visible = false;
-      g.hud.toast('Off the line. No sweat, it\'s your city. Roll down to the plaza.');
-    }
+    // fell off: down in the alley or the street behind the shops. It's the first thing anyone plays, so
+    // it puts Kip back on the roof at the last safe spot and shows the controls
+    // (only round the shop row: the alley, the sidewalk under the roofs and the street behind them, and only
+    // straight after coming off the roofs: skating there on purpose later is fine)
+    this.sinceRoof = P.pos.y > 5 ? 0 : (this.sinceRoof ?? 0) + dt;
+    if (this._lastP && this._lastP.distanceTo(P.pos) > 4) this.sinceRoof = 99; // a respawn or warp elsewhere isn't a fall
+    (this._lastP ||= P.pos.clone()).copy(P.pos);
+    // (landing on a dumpster or crate in the alley counts; riding down Kip's Chute doesn't)
+    if (P.grounded && P.pos.y < 2.5 && this.sinceRoof < 4 && P.pos.z < -27 && P.pos.z > -62 && Math.abs(P.pos.x) < 52 && !(Math.abs(P.pos.x + 6.5) < 2.5 && P.pos.z > -40)) { this.fellOff(); return; }
     // any way down to the plaza finishes it
     if (P.grounded && P.pos.y < 0.8 && P.pos.z > -26 && P.pos.z < 40 && Math.abs(P.pos.x) < 45) { this.finish(); return; }
     // rings: the next one pulses
@@ -12657,7 +12800,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false, ctrls: true }, readSettings());
     // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
     if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
@@ -13010,6 +13153,7 @@ class Game {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
+    this.hud.ctrlsOn = s.ctrls !== false;
     setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap); setFeel(this.input.feel);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
@@ -13053,6 +13197,7 @@ class Game {
         else document.documentElement.requestFullscreen?.().catch(() => this.hud.toast('Fullscreen was refused — use the browser\'s own fullscreen (F11)'));
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
+    const sc = $('#setCtrls'); sc.checked = this.settings.ctrls !== false; sc.addEventListener('change', () => { this.settings.ctrls = sc.checked; this.applySettings(); });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
     const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
     bindRange('#setShake', 'shake');
@@ -13233,6 +13378,7 @@ class Game {
     this.hud.combo(c);
     this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip' || p.state === 'perch' || p.state === 'skitch', p.balance, p.state === 'manual');
     this.hud.run?.(p.runT > 0 ? p.runT / 3.2 : 0);
+    this.hud.ctrls?.(p, !this.dlg && !this.opening?.cine && !this.playground?.building);
     this.hud.hype(p.hype || 0, p.mode === 'board');
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();

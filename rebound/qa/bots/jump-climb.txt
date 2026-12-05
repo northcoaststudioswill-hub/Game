@@ -1,0 +1,41 @@
+// Big jump and climbing, with the pad. BIG JUMP: on foot a tap is a short hop and holding jump gives a much
+// bigger one. DRAINPIPES: pushing into a drainpipe on foot grabs it, stick up climbs, the top pulls Kip
+// onto the roof (Pipe Climb), jump kicks off the wall, grind lets go. CONTROLS PANEL: on the left by
+// default, showing what the buttons do right now (on foot, on the board, on a pipe), with the device's
+// glyphs; Settings turns it off; a flash shows it even then.
+return (async()=>{
+const g=game,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); const fr=(st={})=>T.frame(st);
+g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+for(let i=0;i<30;i++) fr();
+const hop=(hold)=>{ T.place(0,0.1,10,0,'foot'); for(let i=0;i<40;i++) fr(); const y0=P.pos.y; let top=y0; T.set('A',true); for(let i=0;i<hold;i++){ fr(); top=Math.max(top,P.pos.y);} T.set('A',false); for(let i=0;i<90;i++){ fr(); top=Math.max(top,P.pos.y);} return top-y0; };
+const tap=hop(2), held=hop(40);
+ok(tap>1.1 && tap<1.8 && held>3.0 && held>tap*2, `tap jump ${tap.toFixed(2)} m, held jump ${held.toFixed(2)} m`);
+// a drainpipe on the shop row (east end of the last building)
+const pp=(g.world.pipes||[]).find(p=>Math.abs(p.x-49.55)<0.1 && Math.abs(p.z+35.88)<0.1);
+ok(g.world.pipes?.length>=12 && !!pp, `${g.world.pipes?.length} drainpipes to climb, one at the shop row's east end`);
+T.place(pp.x,0.02,pp.z+1.6,Math.PI,'foot'); P.state='ground'; for(let i=0;i<3;i++) fr();
+for(let i=0;i<40 && P.state!=='pipe';i++) fr({ly:-1});
+ok(P.state==='pipe', 'pushing into it grabs the pipe');
+const panel=document.getElementById('ctrls');
+ok(panel.classList.contains('on') && /climb up/.test(panel.textContent) && /kick off/.test(panel.textContent), `the controls panel shows the pipe controls ("${panel.textContent.slice(8,70)}")`);
+for(let i=0;i<40;i++) fr({ly:-1}); const yMid=P.pos.y;
+ok(P.state==='pipe' && yMid>1.5, `stick up climbs (${yMid.toFixed(1)} m)`);
+T.set('A',true); fr(); fr(); T.set('A',false); fr();
+ok(P.state==='air' && P.vel.z>2, 'jump kicks off the wall');
+for(let i=0;i<120;i++) fr();
+T.place(pp.x,0.02,pp.z+1.6,Math.PI,'foot'); P.state='ground'; for(let i=0;i<3;i++) fr();
+for(let i=0;i<40 && P.state!=='pipe';i++) fr({ly:-1});
+for(let i=0;i<240 && P.state==='pipe';i++) fr({ly:-1}); for(let i=0;i<40;i++) fr();
+ok(P.pos.y>pp.top-0.2 && P.pos.z<pp.z && g.combo.list.includes('Pipe Climb'), `climbing to the top pulls Kip onto the roof (y ${P.pos.y.toFixed(2)}, roof ${pp.top.toFixed(2)})`);
+// panel by context and device glyphs
+T.place(0,0.1,10,0,'foot'); for(let i=0;i<20;i++) fr();
+const footTxt=panel.textContent;
+T.place(0,0.1,10,0,'board'); P.state='ground'; for(let i=0;i<20;i++) fr();
+const boardTxt=panel.textContent;
+ok(/big jump/.test(footTxt) && /drainpipe/.test(footTxt) && /push/.test(boardTxt) && /ollie/.test(boardTxt) && panel.querySelector('.gp'), 'on foot it lists the big jump and drainpipes; on the board, push and ollie; with pad glyphs');
+const sc=document.getElementById('setCtrls'); sc.checked=false; sc.dispatchEvent(new Event('change')); for(let i=0;i<5;i++) fr();
+ok(!panel.classList.contains('on') && g.settings.ctrls===false, 'Settings turns the panel off');
+g.hud.ctrlsFlash(); for(let i=0;i<5;i++) fr();
+ok(panel.classList.contains('on') && panel.classList.contains('flash'), 'a flash shows it even when it is off');
+sc.checked=true; sc.dispatchEvent(new Event('change')); for(let i=0;i<5;i++) fr();
+return out;})();

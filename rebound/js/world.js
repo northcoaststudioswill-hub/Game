@@ -214,10 +214,12 @@ export function buildWorld(scene, cw, opts = {}) {
   const b2 = building(-22, -3, -50, -36, 6.5, M.f2, M.roof, M.trimTeal);
   const b3 = building(3, 22, -50, -36, 8, M.f3, M.roof, M.trimRed);
   const b4 = building(26, 50, -50, -36, 7, M.f4);
-  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]]);
-  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]]);
-  dressSouth(3, 22, -36, 8, TR.red, 3);
-  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]]);
+  // (a drainpipe at each end: Kip can climb them to the roofs)
+  const ends = (L) => ({ pipeAt: [0.45, L - 0.45] });
+  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]], { top: b1, ...ends(24) });
+  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]], { top: b2, ...ends(19) });
+  dressSouth(3, 22, -36, 8, TR.red, 3, [], { top: b3, ...ends(19) });
+  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]], { top: b4, ...ends(24) });
   // awnings over shopfronts (also bounceable roofs for jumping)
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);
@@ -407,7 +409,7 @@ export function buildWorld(scene, cw, opts = {}) {
     B.aabb(x0 - 0.3, x0 + 34.3, h, h + 0.4, -112.3, -89.7, M.roof);
     // the bay doors, the two big graffiti pieces and the Moxie Cola mural stay bare
     const bays = [-96, -66, -8, 12, 58, 96].map((x) => [x - 3.4, x + 3.6, 0, 5.3]);
-    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false });
+    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false, top: h + 0.4 });
   }
   addDecal(TX.graffiti(1), -40, 4, -89.95, 14, 6.5, 0);
   addDecal(TX.graffiti(4), 30, 4, -89.95, 14, 6.5, 0);

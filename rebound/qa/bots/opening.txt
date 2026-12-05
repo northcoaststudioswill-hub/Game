@@ -69,11 +69,14 @@ ok(/Moe/.test(M.objective().text) && save().missions?.intro===1, `the objective 
 M.s.intro=0; O.cine=false; fr(); ok(O.cine, 'the intro plays again on a fresh start');
 await press('MENU'); for(let k=0;k<5;k++) fr();
 ok(!g.dlg && O.line && !O.cine && P.mode==='board' && g.moxie.group.visible, 'Start skips straight to the Opening Line');
-// 5. off the line
-T.place(-1,0.2,-47,0,'board'); for(let k=0;k<30;k++) fr();
-ok(O.missed && /plaza/.test(M.objective().text) && O.rings.filter(r=>r.visible).length===1, `falling into the alley says so and points at the plaza ("${M.objective().text}")`);
+// 5. falling off the roof
+T.place(-1,8,-47,0,'board'); for(let k=0;k<70;k++) fr();
+const toasts=document.getElementById('toasts').textContent;
+ok(O.line && P.pos.y>7.5 && P.pos.distanceTo(O.safeSpot()[0])<1.5 && /fell off/i.test(toasts) && /controls/i.test(toasts) && document.getElementById('ctrls')?.classList.contains('flash'), `falling into the alley puts Kip back on the roof (y ${P.pos.y.toFixed(1)}) and points at the controls`);
+O.next=3; T.place(-1,8,-47,0,'board'); for(let k=0;k<70;k++) fr();
+ok(O.line && Math.hypot(P.pos.x+11,P.pos.z+43.5)<1.6 && P.pos.y>6.5 && P.mode==='board', `further along, a fall puts him back at the last safe spot (${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}), on the board`);
 P.respawn(); for(let k=0;k<60;k++) fr();
-ok(!O.missed && O.next===0 && O.rings.every(r=>r.visible), 'a respawn at the nest restarts the line');
+ok(O.next===0 && O.rings.every(r=>r.visible), 'a respawn at the nest restarts the line');
 T.place(5,0.2,0,0,'board'); for(let k=0;k<30;k++) fr();
 ok(!O.line && M.s.intro===1, 'any way down to the plaza finishes it');
 while(g.dlg) await press('A'); for(let k=0;k<240;k++) fr(); while(g.dlg) await press('A');

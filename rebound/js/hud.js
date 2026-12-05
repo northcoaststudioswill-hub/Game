@@ -38,6 +38,38 @@ export class HUD {
     void e.offsetWidth; e.classList.add('go');
   }
   // the run meter: the combo clock turns orange while Kip is off the board mid-combo
+  // THE CONTROLS PANEL (left side): what the buttons do right now, for the device in hand. On unless
+  // Settings turns it off; a fall on the Opening Line flashes it (and shows it even when it's off).
+  ctrls(p, show) {
+    const e = this._ctrlEl || (this._ctrlEl = $('#ctrls')); if (!e) return;
+    const on = show && (this.ctrlsOn !== false || this._flashT > performance.now());
+    if (on !== this._ctrlVis) { this._ctrlVis = on; e.classList.toggle('on', on); }
+    if (!on) return;
+    const st = p.state, m = p.mode;
+    const ctx = st === 'pipe' ? 'pipe' : ['grind', 'manual', 'perch', 'skitch', 'lip'].includes(st) ? 'balance' : m === 'board' ? (st === 'air' ? 'boardAir' : 'board') : m === 'foot' ? (st === 'air' ? 'footAir' : 'foot') : m;
+    const key = ctx + glyphDevice() + feel() + (p.carrying ? 'c' : '');
+    if (key === this._ctrlKey) return; this._ctrlKey = key;
+    const g = glyph, touch = glyphDevice() === 'touch';
+    const move = touch ? 'Left thumb' : g('move');
+    const L = {
+      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move + ' into a drainpipe', 'climb the building'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
+      footAir: [[g('jump'), 'double jump'], [g('jump') + ' at a wall', 'wall jump'], [move + ' at a drainpipe', 'grab it'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
+      pipe: [[move + (touch ? ' up / down' : ' ▲ ▼'), 'climb up / down'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
+      board: [[g('sprint'), 'push'], [g('jump'), feel() && !touch ? 'hold, let go: ollie' : 'ollie'], [g('grind'), 'grind a rail'], [g('manual'), 'manual'], [move, 'steer'], [g('foot'), 'hop off']],
+      boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump') + ' at a wall', 'wallplant']],
+      balance: [[move, 'keep the needle centred'], [g('jump'), 'pop off'], [g('trick'), 'switch it up']],
+      sticky: [[move, 'crawl'], [g('jump'), 'leap off'], [g('grind'), 'let go · swing'], [g('foot'), 'put the goo away']],
+      rubber: [[g('jump'), 'boing'], [g('grind'), 'dive'], [g('foot'), 'back on foot']],
+      heavy: [[move, 'roll'], [g('grind'), 'meteor slam'], [g('foot'), 'back on foot']],
+      crystal: [[g('jump') + ' held', 'glide'], [g('manual'), 'aim the beam'], [g('foot'), 'back on foot']],
+    }[ctx] || [];
+    e.innerHTML = '<h4>CONTROLS</h4>' + L.map(([k, v]) => `<div><span class="k">${k}</span><span>${v}</span></div>`).join('');
+  }
+  ctrlsFlash() {
+    this._flashT = performance.now() + 5000; this._ctrlKey = null;
+    const e = $('#ctrls'); if (!e) return; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash');
+    clearTimeout(this._cft); this._cft = setTimeout(() => e.classList.remove('flash'), 5000);
+  }
   run(k) {
     const on = k > 0; if (on !== this._run) { this._run = on; this.el.combo.classList.toggle('run', on); }
     if (on) this.el.combo.style.setProperty('--clock', Math.max(0, Math.min(1, k)).toFixed(3));
@@ -143,10 +175,12 @@ export class HUD {
       `${glyph('jump')} jump / ollie · ${glyph('trick')} flip · ${glyph('grab')} grab / carry Moxie`,
       `${glyph('grind')} grind & wallride · ${glyph('manual')} manual / lip trick at a coping · ${glyph('sprint')} push`,
       `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
+      `On foot: hold ${glyph('jump')} for a big jump · run into a drainpipe to climb a building`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
       feel() ? `On the board: hold ${glyph('jump')} to crouch, let go to ollie (longer = higher) · ${glyph('formPrev')}/${glyph('formNext')} spin in the air · flick ${glyph('move')} up-down: manual (down-up: nose manual) · ${glyph('sprint')} on a vert landing: revert`
         : `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
+      `On foot: hold ${glyph('jump')} for a big jump (tap: a short hop) · push ${glyph('move')} into a drainpipe to climb a building`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
       `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
@@ -166,6 +200,7 @@ export class HUD {
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
+      ['Big jump: on foot, hold for a big jump (tap: a short hop)', 'jump'], ['Climb a drainpipe (push into it on foot; stick up/down, Jump kicks off, Grind lets go)', 'move'],
       ['Caveman: hop off mid-combo, then back on before the run meter empties', 'foot'], ['Post spin (coming down on a hydrant, bollard or bin)', 'grind'], ['Skitch the scrap van (from behind on the board; again to let go)', 'grab'], ['Focus: half-speed time, burns HYPE', 'focus'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],

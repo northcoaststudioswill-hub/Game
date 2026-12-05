@@ -21,6 +21,10 @@ const MODE = {
   crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
+// big jump: hold jump through the start of the rise and Kip's long legs kick again
+const HOP_T = 0.14, HOP_KICK = 3.2;
+// drainpipe climbing
+const PIPE_UP = 3.6, PIPE_DOWN = 5;
 const RUN_T = 3.2; // seconds on foot a combo survives after hopping off the board (get back on to keep it)
 const GOO_SECS = 5;      // seconds of clinging per refill
 const HAND_Y = 1.5;      // hands above the feet when hanging (the hang pose, measured)
@@ -190,6 +194,7 @@ export class Player {
     this.invuln = Math.max(0, this.invuln - dt);
     this.wallCD = Math.max(0, this.wallCD - dt);
     this.perchCD = Math.max(0, (this.perchCD || 0) - dt);
+    this.pipeCD = Math.max(0, (this.pipeCD || 0) - dt);
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
     if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
@@ -227,7 +232,7 @@ export class Player {
     this.swingCD = Math.max(0, this.swingCD - dt);
     if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
     this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch') {
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch' && this.state !== 'pipe') {
       if (!(this.mode === 'board' && this.state === 'air' && this.tryPerch())) this.checkGrind();
     }
 
@@ -242,13 +247,14 @@ export class Player {
       case 'lip': this.updateLip(dt); break;
       case 'perch': this.updatePerch(dt); break;
       case 'skitch': this.updateSkitch(dt); break;
+      case 'pipe': this.updatePipe(dt); break;
       default:
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
         else if (this.mode === 'rubber') this.updateRubber(dt);
         else if (this.mode === 'crystal') this.updateCrystal(dt);
         else this.updateHeavy(dt);
-        if (this.state !== 'lip') this.integrate(dt);
+        if (this.state !== 'lip' && this.state !== 'pipe') this.integrate(dt);
     }
     if (this.pos.y < -25) this.respawn();
     // combo clock
@@ -302,8 +308,20 @@ export class Player {
     if (canJump && inp.take('jump', 0.15)) {
       this.vel.y = this.carrying ? 8.6 : 9.6; this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.doubleJumped = false;
       this.g.audio.jump(); this.kip.squash.kick(6); this.g.fx.dust(this.pos, 4);
+      // BIG JUMP: keep holding jump and Kip's long legs kick again on the way up (tap: a short hop)
+      this.hopK = this.mode === 'foot' && !this.carrying ? HOP_T : 0;
       return;
     }
+    if (this.hopK > 0) {
+      if (ground || !inp.held.jump || this.vel.y <= 0) this.hopK = 0;
+      else if ((this.hopK -= dt) <= 0) {
+        this.hopK = 0; this.vel.y += HOP_KICK; this.hopped = true;
+        this.kip.squash.kick(7); this.g.audio.tone?.(330, 660, 0.16, 'triangle', 0.06); this.g.fx.dust(this.pos, 3);
+      }
+    }
+    if (ground) this.hopped = false;
+    // DRAINPIPES: jump at one or push into it on foot and Kip grabs on (climbing buildings)
+    if (this.mode === 'foot' && !this.carrying && (this.pipeCD || 0) <= 0 && this.tryPipe(ground, w)) return;
     if (!ground) {
       if (!this.doubleJumped && !this.carrying && inp.take('jump', 0.1)) {
         this.vel.y = 8.8; this.doubleJumped = true; this.jumpHeld = true;
@@ -1396,6 +1414,47 @@ export class Player {
   }
 
   // ---------------------------------------------------------------- ledge hang
+  // ---------------------------------------------------------------- drainpipes
+  // pipes come from js/detail.js (dressWall): { x, z, y0, y1, top, nx, nz } with n pointing out of the wall
+  tryPipe(ground, w) {
+    const list = this.g.world.pipes; if (!list) return false;
+    for (const pp of list) {
+      const dx = this.pos.x - pp.x, dz = this.pos.z - pp.z, d = Math.hypot(dx, dz);
+      if (d > 0.75 || this.pos.y < pp.y0 - 0.3 || this.pos.y > pp.top - 1.3) continue;
+      const into = -(w.x * pp.nx + w.z * pp.nz); // the stick pushing at the wall
+      if (ground ? into > 0.5 : into > 0.2 || this.vel.y > 0 && d < 0.6) { this.startPipe(pp); return true; }
+    }
+    return false;
+  }
+  startPipe(pp) {
+    this.pipe = pp; this.state = 'pipe'; this.vel.set(0, 0, 0); this.doubleJumped = false; this.hopK = 0; this.pounding = 0;
+    this.pos.x = pp.x + pp.nx * 0.42; this.pos.z = pp.z + pp.nz * 0.42; this.yaw = Math.atan2(-pp.nx, -pp.nz);
+    this.g.audio.land?.(1); this.kip.squash.kick(3);
+  }
+  updatePipe(dt) {
+    const inp = this.input, pp = this.pipe;
+    const up = -this.input.move.y; // stick up climbs
+    let vy = up > 0.2 ? up * PIPE_UP : up < -0.2 ? up * PIPE_DOWN : 0;
+    this.pos.y += vy * dt; this.vel.set(0, vy, 0);
+    this.pos.x = pp.x + pp.nx * 0.42; this.pos.z = pp.z + pp.nz * 0.42; this.yaw = Math.atan2(-pp.nx, -pp.nz);
+    if (vy > 0) this.combo.hold();
+    // the top: pull up over the gutter onto the roof
+    if (this.pos.y >= pp.top - 1.25) {
+      this.pos.set(pp.x - pp.nx * 0.95, pp.top + 0.05, pp.z - pp.nz * 0.95);
+      this.vel.set(-pp.nx * 2, 3, -pp.nz * 2); this.state = 'air'; this.pipeCD = 0.5;
+      this.kip.squash.kick(5); this.g.audio.jump(); this.combo.add('Pipe Climb', 80, 0.5);
+      return;
+    }
+    // the bottom: step off onto the ground
+    if (this.pos.y <= pp.y0 && vy <= 0) { this.pos.y = pp.y0; this.state = 'air'; this.pipeCD = 0.4; this.vel.set(pp.nx * 1.5, 0, pp.nz * 1.5); return; }
+    // jump kicks off the wall; grind (or the grab button) lets go
+    if (inp.take('jump', 0.14)) {
+      this.vel.set(pp.nx * 6, 9, pp.nz * 6); this.yaw = Math.atan2(pp.nx, pp.nz); this.state = 'air'; this.pipeCD = 0.45; this.jumpHeld = true;
+      this.kip.squash.kick(5); this.g.audio.jump(); return;
+    }
+    if (inp.take('grind', 0.12) || inp.take('grab', 0.12)) { this.state = 'air'; this.pipeCD = 0.6; this.vel.set(pp.nx * 1.2, 0, pp.nz * 1.2); }
+  }
+
   updateHang(dt) {
     const inp = this.input;
     this.vel.set(0, 0, 0);
@@ -1546,7 +1605,7 @@ export class Player {
     let clip = 'idle';
     if (st === 'bail') clip = 'bail';
     else if (st === 'hang' || st === 'ceil' || st === 'swing') clip = 'hang';
-    else if (st === 'cling') clip = 'cling';
+    else if (st === 'cling' || st === 'pipe') clip = 'cling';
     else if (ON_FOOT(mode)) {
       if (this.carrying) clip = 'carry';
       else if (this.throwT > 0) clip = 'throw';

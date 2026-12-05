@@ -186,6 +186,26 @@ export class Opening {
     M.vel.set(0, 0, 0); M.state = 'rest'; M.group.position.copy(M.pos);
   }
 
+  // where a fall puts Kip back, by how far along the line he'd got (never over a gap)
+  safeSpot() {
+    const n = this.next;
+    if (n <= 0) return [NEST, NEST_YAW];
+    if (n <= 2) return [V3(11, 8.5, -48.8), -Math.PI / 2];
+    if (n === 3) return [V3(-11, 7.0, -43.5), Math.PI / 4];
+    return [V3(-6.5, 7.0, -40.5), 0];
+  }
+  fellOff() {
+    const g = this.g, P = g.player, [at, yaw] = this.safeSpot();
+    this.falls = (this.falls || 0) + 1;
+    P.pos.copy(at); P.vel.set(0, 0, 0); P.yaw = yaw; P.state = 'air';
+    if (P.mode !== 'board') P.setMode('board', true);
+    g.combo.fail?.(); g.camRig.snap(P); g.camRig.yaw = yaw;
+    for (let j = this.next; j < GATES.length; j++) this.rings[j].visible = true;
+    g.hud.toast(this.falls > 1 ? 'Back on the roof. Take it slower: the controls are on the left.' : 'Whoa, fell off! Back on the roof. The controls are on the left.', 'bad');
+    g.hud.ctrlsFlash?.();
+    const h = GATES[this.next]?.hint; if (h) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || h);
+  }
+
   updateLine(dt) {
     const g = this.g, P = g.player;
     // back at the nest (a respawn): the line starts over
@@ -204,11 +224,15 @@ export class Opening {
         break;
       }
     }
-    // off the line: down in the alley or the street behind the shops
-    if (!this.missed && P.grounded && P.pos.y < 1 && P.pos.z < -27) {
-      this.missed = true; for (let j = 0; j < GATES.length - 1; j++) this.rings[j].visible = false;
-      g.hud.toast('Off the line. No sweat, it\'s your city. Roll down to the plaza.');
-    }
+    // fell off: down in the alley or the street behind the shops. It's the first thing anyone plays, so
+    // it puts Kip back on the roof at the last safe spot and shows the controls
+    // (only round the shop row: the alley, the sidewalk under the roofs and the street behind them, and only
+    // straight after coming off the roofs: skating there on purpose later is fine)
+    this.sinceRoof = P.pos.y > 5 ? 0 : (this.sinceRoof ?? 0) + dt;
+    if (this._lastP && this._lastP.distanceTo(P.pos) > 4) this.sinceRoof = 99; // a respawn or warp elsewhere isn't a fall
+    (this._lastP ||= P.pos.clone()).copy(P.pos);
+    // (landing on a dumpster or crate in the alley counts; riding down Kip's Chute doesn't)
+    if (P.grounded && P.pos.y < 2.5 && this.sinceRoof < 4 && P.pos.z < -27 && P.pos.z > -62 && Math.abs(P.pos.x) < 52 && !(Math.abs(P.pos.x + 6.5) < 2.5 && P.pos.z > -40)) { this.fellOff(); return; }
     // any way down to the plaza finishes it
     if (P.grounded && P.pos.y < 0.8 && P.pos.z > -26 && P.pos.z < 40 && Math.abs(P.pos.x) < 45) { this.finish(); return; }
     // rings: the next one pulses

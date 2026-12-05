@@ -159,7 +159,7 @@ export function carMats(hdr) {
 //   o: the face's corner where the texture starts (u = 0) at ground level; t: unit vector along the face
 //   (the direction u grows); n: outward normal; L: face length; H: wall height; skip: [u0, u1, y0, y1]
 //   rectangles to leave bare (signs, fire escapes, awnings); seed: which windows get an AC unit.
-export function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pipe = true, quoins = true, simple = false }) {
+export function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pipe = true, quoins = true, simple = false, top = H, pipeAt = null }) {
   const yaw = Math.atan2(n.x, n.z); // local +z = outward
   const P = (u, y, out) => [o.x + t.x * u + n.x * out, y, o.z + t.z * u + n.z * out];
   const add = (geo, mat, u, y, out) => { const [x, yy, z] = P(u, y, out); B.add(geo, mat, x, yy, z, yaw); };
@@ -188,13 +188,18 @@ export function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = tr
   if (quoins) for (let y = 0.55, k = 0; y + 0.4 < H; y += 0.5, k++) for (const [u, s] of [[0, 1], [L, -1]]) {
     const w = k % 2 ? 0.42 : 0.62; add(new THREE.BoxGeometry(w, 0.42, 0.1), mats.quoin, u + s * (w / 2 - 0.01), y + 0.21, 0.04);
   }
-  // a drainpipe from the gutter to the ground with a hopper head, brackets and a kicked-out shoe
-  if (pipe && !blocked(L - 0.7, L - 0.2, 0, H)) {
-    const pu = L - 0.45, cyl = (rr, h) => new THREE.CylinderGeometry(rr, rr, h, 8);
+  // drainpipes from the gutter to the ground with a hopper head, brackets and a kicked-out shoe. Kip can
+  // climb them (js/player.js): each one is listed in cw.pipes with the roof height it leads to.
+  const pipes = B.cw.pipes || (B.cw.pipes = []);
+  if (pipe) for (const pu of pipeAt || [L - 0.45]) {
+    if (blocked(pu - 0.25, pu + 0.25, 0, H)) continue;
+    const cyl = (rr, h) => new THREE.CylinderGeometry(rr, rr, h, 8);
     add(cyl(0.07, H - 0.6), mats.pipe, pu, (H - 0.6) / 2 + 0.25, 0.12);
     add(once('hopper', () => new THREE.CylinderGeometry(0.17, 0.09, 0.3, 8)), mats.pipe, pu, H - 0.2, 0.14);
     for (let y = 1.2; y < H - 0.5; y += 1.8) add(once('pbr', () => new THREE.BoxGeometry(0.2, 0.05, 0.16)), mats.pipeDark, pu, y, 0.08);
     const shoe = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8); shoe.rotateX(Math.PI / 2.6); add(shoe, mats.pipe, pu, 0.22, 0.2);
+    const [px, , pz] = P(pu, 0, 0.12);
+    pipes.push({ x: px, z: pz, y0: 0, y1: H, top, nx: n.x, nz: n.z });
   }
 }
 
