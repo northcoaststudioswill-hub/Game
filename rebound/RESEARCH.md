@@ -1,0 +1,78 @@
+# What made Tony Hawk's Underground work, and how it fits Scrap City
+
+Notes from reading reviews and retrospectives of *Tony Hawk's Underground* (2003), *Underground 2* (2004) and
+*American Wasteland* (2005), plus the Pro Skater games before them. Where a point is my own reading of the
+games rather than something a source says, it's marked *(my read)*. We borrow the ideas, never the content:
+no names, levels, characters or tricks lifted from those games.
+
+## What the games did well
+
+**1. Small, dense levels beat big empty ones.** Reviewers praised Underground's levels for being compact
+rather than "big, empty open worlds", while also packing in "their fair share of secret areas". The
+levels were larger and more detailed than the Pro Skater ones, but the space never went to waste.
+*(my read)* Every object in a Neversoft level is part of a line: a bench is a grind, a car is a launch, a
+roof is a gap. You can link one end of a level to the other in a single combo.
+
+**2. Secrets you open by doing something.** Since Pro Skater 2, the levels have hidden areas you open by
+smashing glass, hitting a switch or landing a gap. Hidden items could be "part of a level goal or simply a
+hidden secret for the player to discover". The best ones change the level for good: a wall comes down,
+and the line through it is new.
+
+**3. People give you the goals, and there's a story.** Underground swapped the checklist for people in each
+level who ask you for things, and wrapped it in a "nobody to pro" story about a kid from New Jersey. Some
+critics called the story mode a modest change, but fans still rank it as the series' best story. It's
+short: under 10 hours.
+
+**4. Getting off the board is a tool, not a replacement.** Walking, climbing and hanging let you reach
+lines that were out of reach before. Reviewers' main complaint was that off-board play felt clunky. *(my
+read)* It works when it's quick, flows back into skating and is there to get you somewhere skateable.
+
+**5. Lots of goal types in every area.** *(my read, from the games)* High score, sick score, collect
+letters, gaps, a trick on a named spot, a race, a competition, a photo, a person who needs a favour. Every
+district has several kinds, so it never feels like the same task twice.
+
+**6. Underground 2's additions.** *(my read)* It added hop off mid-combo and get back on (Caveman), spins
+on fire hydrants and posts (Natas spins), slow-mo when the special meter is full (Focus) and sticker slaps
+off walls. It also had a "Classic" mode of old-school two-minute runs.
+
+**7. American Wasteland: one city, and your own park built from it.** The pitch was "one large, seamless
+world" with no loading screens; the transitions are hidden in rides and tunnels. You steal pieces from
+around the city to build your own skate ranch. Reviewers called it "the freedom to skate … throughout a
+rich, expansive open environment", but some found it rushed.
+
+## How it maps onto Scrap City
+
+| Their idea | We already have | Where we fell short | This pass |
+|---|---|---|---|
+| Dense levels, everything a line | Plaza, canal, skatepark, rooftops, docks, Deep End | Big empty patches between districts (the map showed them) | The Overpass, the Lockup, Billboard Row and the Perch fill four of them |
+| Secrets you open | The Galleria basement slab, the shutter | Few, and all on the main story path | The Lockup skylight: smash it with Heavy and a private mini ramp opens; the door then unlocks for good |
+| Off-board as a tool | Drainpipes, ledge hangs, big jump, swing, glide | Little that needs the movement *to reach a skate spot* | Each hidden spot needs a different form to get to, and is a skate spot once you're there |
+| Goals in the level | City Goals, rival sessions, spot goals in Two-Minute Runs | — | Three new City Goals at the new spots: a lap of the tower railing, all three catwalks in one combo, a lip trick in the Lockup |
+| Gaps | 23 gaps | None outside the old districts | 5 new: Overpass Gap, Flyover Drop, Into the Nest, Catwalk Leap, Pigeon Flight |
+| Caveman, Natas spins, Focus | All in | — | — |
+| Your own park from city pieces | The Playground | — | — |
+| Seamless city | One map, no loading | — | — |
+
+## Ideas for later (not built yet)
+
+- **COMBO letters** in each district: five floating letters you have to get in one combo. This teaches the
+  line through a district, the way the old games taught each level.
+- **Photo goals.** Pinch already has a camera; "land a trick over this gap while I shoot" gives a reason to
+  learn one spot well.
+- **More level-changing secrets.** Knock the Lux crane hook into the canal gate to open a new line; ring
+  the Golden Doorbell to lift a shutter.
+- **Tags.** Kip sprays a mark on the spots he has skated; the city fills up with his tags as you play.
+- **More people at the hidden spots.** A DIY crew under the overpass who ask for help pouring a new ramp,
+  so the spot grows.
+
+## Sources
+
+- [GameSpot: Tony Hawk's Underground review](https://www.gamespot.com/reviews/tony-hawks-underground-review/1900-6077497/)
+- [GameSpot: Tony Hawk's Underground preview](https://gamespot.com/articles/tony-hawks-underground-preview/1100-6075590/)
+- [Wikipedia: Tony Hawk's Underground](https://Www.Wikipedia.org/wiki/Tony_Hawk%27s_Underground)
+- [GameZone: Tony Hawk's Underground (Xbox) review](https://gamezone.com/reviews/tony_hawk_s_underground_xb_review)
+- [University Observer: Nostalgia Review, Tony Hawk's Underground](https://universityobserver.ie/nostalgia-review-tony-hawks-underground-1/)
+- [GameSpot: Tony Hawk's American Wasteland E3 2005 report](https://www.gamespot.com/articles/tony-hawks-american-wasteland-e3-2005-report/1100-6125573/)
+- [Giant Bomb: Tony Hawk's American Wasteland](https://www.giantbomb.com/games/3030-7222/)
+- [Giant Bomb: Tony Hawk's Pro Skater 3](https://giantbomb.com/wiki/Games/Tony_Hawks_Pro_Skater_3)
+- [The Ringer: An oral history of the making of Tony Hawk's Pro Skater](https://www.theringer.com/2019/8/30/20838769/oral-history-tony-hawk-pro-skater-soundtrack-les-claypool-neversoft-activision)

@@ -38,6 +38,7 @@ import { Voice } from './voice.js';
 import { Gilt } from './gilt.js';
 import { Ambient } from './ambient.js';
 import { Lore } from './lore.js';
+import { Spots } from './spots.js';
 import { Traffic } from './traffic.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
@@ -104,6 +105,7 @@ class Game {
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
+    this.spots = new Spots(this);
     this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
@@ -357,7 +359,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), deliveries: this.deliveries.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -369,7 +371,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.deliveries.load(s.deliveries);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.deliveries.load(s.deliveries);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -520,7 +522,7 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
-    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); }
+    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); }
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
     if (name === 'deliver') this.deliveries.render();
@@ -552,7 +554,7 @@ class Game {
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -644,6 +646,7 @@ class Game {
     this.cine.update(dt);
     this.ambient.update(dt);
     this.lore.update(dt);
+    this.spots.update(dt);
     this.traffic.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();

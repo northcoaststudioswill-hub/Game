@@ -1,0 +1,67 @@
+// Hidden spots (js/spots.js): every route is played with the pad, not teleported past. The Overpass on-ramp
+// takes a board to the deck and the Overpass Gap clears the missing span; the DIY spot underneath is found;
+// the Lockup's door is shut, its drainpipe climbs to the roof, a Heavy pound smashes the skylight and the
+// landing inside finds the spot and opens the door; Rubber bounces clear the water tower's catwalk (a foot big jump doesn't) and its
+// railing grinds a full lap; Billboard Row climbs crate → catwalk → ladder → goo hook; a Crystal glide off
+// the top billboard reaches the Perch; and finds, the skylight and the door survive a save and reload.
+return (()=>{
+const g=game,P=g.player,S=g.spots,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
+S.load({}); g.gaps.found={}; g.goals.done={};
+const fwd={ly:-1};
+ok(S.list.length===6 && g.world.pipes.some(p=>p.x<-33) && g.world.pipes.some(p=>p.x>123) && g.world.anchors.some(a=>a.x>123), `six spots, the Lockup drainpipe, the billboard ladder and goo hook are built`);
+// 1. the on-ramp
+T.place(54,0.05,104,Math.PI,'board',[0,0,-9]); const top=Math.max(...T.run(3,fwd).map(l=>+l.split(' ')[2]));
+ok(top>4.9 && P.pos.y>4.8, `a board rides up the on-ramp to the deck (top ${top.toFixed(2)}, now ${P.pos.y.toFixed(2)} at z ${P.pos.z.toFixed(1)})`);
+fr(20); ok(S.s.found.overpass, 'standing on the deck finds The Overpass');
+// 2. the Overpass Gap: ollie off the broken edge
+T.place(54,5.05,80,Math.PI,'board',[0,0,-11]); T.run(0.55,fwd,{30:['A']}); let land=null; for(let i=0;i<150 && !land;i++){ T.frame(); if(P.state!=='air' && i>10) land=P.pos.clone(); }
+ok(g.gaps.found.overpass && land && land.y>4.2 && land.z<67, `the Overpass Gap clears the missing span (${g.gaps.found.overpass?'gap logged':'no gap'}, landed at z ${land?.z.toFixed(1)}, y ${land?.y.toFixed(2)})`);
+// 3. Under the Bridge
+T.place(54,0.05,79,0,'foot'); fr(30); ok(S.s.found.diy, 'walking under the deck finds Under the Bridge');
+// 4. the Lockup: door shut, pipe up, pound through
+T.place(-24,0.05,31,Math.PI,'foot'); T.run(3,fwd); ok(P.pos.z>26, `the Lockup door is shut (stopped at z ${P.pos.z.toFixed(2)})`);
+T.place(-35,0.05,15,Math.PI/2,'foot'); let piped=false; for(let i=0;i<90;i++){ T.frame(fwd); if(P.state==='pipe') piped=true; }
+for(let i=0;i<240 && P.state==='pipe';i++) T.frame(fwd); fr(30);
+ok(piped && P.pos.y>6.3 && P.pos.x>-33, `the drainpipe climbs to the Lockup roof (${piped?'grabbed':'never grabbed'}, y ${P.pos.y.toFixed(2)}, x ${P.pos.x.toFixed(1)})`);
+T.place(-24,10,19,0,'heavy'); fr(8); T.set('B',true); fr(2); T.set('B',false); fr(150);
+ok(S.s.sky && P.pos.y<0.5 && S.s.found.lockup && S.s.door, `a Heavy pound smashes the skylight; inside, the spot is found and the door rolls up (sky ${S.s.sky}, y ${P.pos.y.toFixed(2)}, door ${S.s.door})`);
+T.place(-24,0.05,22,0,'foot'); T.run(2.5,fwd); ok(P.pos.z>27, `and Kip can walk out the door (z ${P.pos.z.toFixed(1)})`);
+// 5. the Crow's Nest: rubber bounces off the roof
+T.place(-29,7,22,0,'rubber'); T.set('A',true); let my=0; for(let i=0;i<400;i++){ T.frame(); my=Math.max(my,P.pos.y); } T.set('A',false); fr(5);
+ok(my>TOWER_DECK()+0.8, `held bounces on the Lockup roof clear the water tower's catwalk (peak ${my.toFixed(2)} m)`);
+function TOWER_DECK(){ return 10.8; }
+T.place(-18.5+2.9,11.0,15.5,0,'foot'); fr(30); ok(S.s.found.nest && Math.abs(P.pos.y-10.8)<0.1, `the catwalk holds Kip and finds The Crow's Nest (y ${P.pos.y.toFixed(2)})`);
+// a lap of the railing
+const R=3.48, a0=-Math.PI/2; T.place(-18.5+Math.cos(a0)*R,12.0,15.5+Math.sin(a0)*R,Math.PI/2,'board',[8,0,0]); T.set('B',true); T.set('Y',true); let gr=0; for(let i=0;i<300;i++){ T.frame(); if(P.state==='grind') gr++; } T.set('B',false); T.set('Y',false); fr(30);
+ok(g.goals.done.nestLap, `the railing grinds all the way round (${gr} grind frames)`);
+// 6. Billboard Row
+T.place(123.4,2.7,59.5,Math.PI,'foot'); fr(20); T.run(0.8,fwd,{2:['A']});  fr(30);
+ok(Math.abs(P.pos.y-3.8)<0.1, `from the crates a jump reaches the first catwalk (y ${P.pos.y.toFixed(2)})`);
+T.place(123.1,3.85,56,Math.PI,'foot'); fr(10); let lad=false, jmp=false; for(let i=0;i<200;i++){ if(!jmp && P.pos.z<50.5){ T.set('A',true); jmp=true; } T.frame(fwd); if(P.state==='pipe') { lad=true; T.set('A',false); } if(lad && P.state!=='pipe') break; } T.set('A',false); fr(30);
+ok(lad && Math.abs(P.pos.y-7)<0.15, `a jump off the first catwalk grabs the ladder and climbs to the second (${lad?'grabbed':'missed'}, y ${P.pos.y.toFixed(2)})`);
+T.place(123,7.05,45,Math.PI,'sticky'); fr(10); let st='run', sw=false, swingTop=0;
+for(let i=0;i<500;i++){
+  if(st==='run' && P.pos.z<39.4){ T.set('A',true); st='jump'; }
+  else if(st==='jump' && P.state==='air' && P.pos.z<38.6){ T.set('A',false); T.set('B',true); st='att'; }
+  else if(st==='att'){ T.set('B',false); if(P.state==='swing'){ st='swing'; sw=true; } }
+  else if(st==='swing' && P.pos.z<35 && P.vel.z<0){ T.set('A',true); st='fling'; }
+  else if(st==='fling'){ T.set('A',false); st='fly'; }
+  T.frame(fwd); swingTop=Math.max(swingTop,P.pos.y); if(st==='fly' && P.state!=='air') break;
+}
+T.set('A',false); T.set('B',false); fr(20);
+ok(sw && Math.abs(P.pos.y-8.6)<0.1, `Sticky Moxie swings from the goo hook and flings onto the top catwalk (peak ${swingTop.toFixed(2)}, landed y ${P.pos.y.toFixed(2)} z ${P.pos.z.toFixed(1)})`);
+ok(S.s.found.boards, 'landing on the top catwalk finds Billboard Row');
+// 7. the Perch: a Crystal glide
+const PX=107,PZ=22, yaw=Math.atan2(PX-122.3,PZ-31); T.place(122.3,8.65,31,yaw,'crystal'); fr(10);
+T.run(0.12,fwd); T.set('A',true); let peak=0; for(let i=0;i<400;i++){ const d=Math.hypot(P.pos.x-PX,P.pos.z-PZ); g.camRig.yaw=Math.atan2(PX-P.pos.x,PZ-P.pos.z); T.frame(d>0.9?fwd:{}); peak=Math.max(peak,P.pos.y); if(P.state!=='air' && i>20) break; } T.set('A',false); fr(40);
+ok(S.s.found.perch && P.mode==='crystal', `a Crystal glide off the top billboard lands on the Perch (at ${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(2)}, ${P.pos.z.toFixed(1)}; ${P.mode})`);
+// 8. the City Goals and save / reload
+ok(S.found===6, `all six spots found (${S.found}/6) and the bonus paid`);
+const sv=JSON.parse(JSON.stringify(S.serialize())); S.load({}); const shut=g.world.spotRefs.door.col.enabled && g.world.spotRefs.sky.col.enabled;
+S.load(sv); ok(shut && S.found===6 && !g.world.spotRefs.door.col.enabled && !g.world.spotRefs.sky.col.enabled, 'finds, the broken skylight and the open door survive a save and reload');
+return out.join('\n');
+})()

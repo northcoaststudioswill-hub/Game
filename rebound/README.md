@@ -28,7 +28,7 @@ there are no asset files.
 ## Status (Dec 5 2026)
 
 - **Playable slice.** The whole story runs from the opening to Cal's Canal Session, plus five rival sessions,
-  23 gaps, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
+  28 gaps, six hidden spots, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
 - **Open: "it doesn't start on my phone."** Reported by Will; the device, browser and what the screen shows
@@ -39,6 +39,18 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: hidden spots in the empty parts of town.** Six places nobody points you to, each built for a
+  different way of moving (`js/spots.js`). **The Overpass** is an unfinished flyover: ride the on-ramp, grind
+  the barriers and jump the missing span. **Under the Bridge** is a hand-poured DIY spot beneath it. **The
+  Lockup** is a locked shed south of the plaza: climb the drainpipe, smash the skylight with a Heavy pound and
+  skate the mini ramp inside; the door unlocks behind you. **The Crow's Nest** is the water tower on its roof,
+  reached only by Rubber bounces, with a railing you can grind all the way round. **Billboard Row**, on the
+  east edge, is a climb of crates, a ladder you jump for and a goo hook. **The Perch** is a sign on a pole
+  that you reach with a long Crystal glide off the top billboard. Each find pays 25 bolts, and all six pay
+  100 more. They come with 5 new gaps and 3 new City Goals, a hint list in Pause → City Goals, a count in
+  Records and gold dots on the map. The routes were laid out after studying what made Tony Hawk's
+  Underground work (`RESEARCH.md`). Every route is bot-played with the pad (`qa/bots/spots.txt`); nobody has
+  played them by hand yet.
 - **New: the first real music.** Three of the ten tracks from `MUSIC.md` are in, in `music/`: "It Bounces
   Back" on the title menu, "Scrap City" for free roam by day and "Neon Nights" at night (after Grimlamp).
   Songs crossfade, follow the Music volume and duck under voice lines. Any track without a recording still
@@ -689,7 +701,7 @@ that moves: the rope follows it while you swing. Its legs push you aside if you 
 gaps live here: Container Gap and Stack Dive. A checkpoint sits by the entrance sign, and the map labels
 it THE DOCKS.
 
-**Gaps:** 23 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
+**Gaps:** 28 named jumps and transfers are hidden around the city, for example the Terrace Stair Set, Bridge Drop,
 Canal Plunge, Funbox to Deck, the three rooftop alley gaps, the Mezzanine Drop, Fence Hop and Pipe to Roof.
 Landing one on the board adds it to the combo (rubber counts for Over the Robot). The first time pays
 bolts. Pause → City Goals lists them, with the area of each one you haven't found yet.
@@ -799,6 +811,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `sphere.js` | Moxie: morph-target forms, independent physics, face and moods, the board look (wheels or hover pads, glow and light pool) |
 | `collision.js` | Analytic collision world: boxes, cylinders, ramps, pits, ground queries, rails, goo-hook anchors, camera raycasts |
 | `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
+| `spots.js` | Hidden spots: the Overpass and its DIY spot, the Lockup (skylight, roll-up door, mini ramp), the Crow's Nest water tower, Billboard Row (crates, catwalks, ladder, goo hook) and the Perch; discovery, the gold rings over unfound spots, the City Goals at them, the pause-menu hint list, save |
 | `lore.js` | City Stories: the twelve readable plaques, posters, murals, papers and the shrine (drawn on canvases), the gold sparks over unread ones, the Read prompt, narration, bolts, toast, save |
 | `ambient.js` | Ambient life: pigeon flocks (peck, hop, scatter from Kip, return), steam from vents, wind-blown newspaper that Kip kicks up, stuttering neon; all instanced, none of it touches play |
 | `traffic.js` | The Rivet Bros. scrap van: route, turning round, slowing and honking for Kip, a solid collider that carries riders, the skitch prompt and where a skitcher holds on |
@@ -969,6 +982,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/gilt.txt` | Mister Gilt and the cutscene player: grabbing the doorbell plays the work-order scene (timed, letterboxed); a stand-in recording plays instead of the babble, sets the line's length and ducks the music; Kip holds up the gold card and it shows on screen; enemies hold still and nothing hurts Kip; lines with no file babble and hold for reading time; the scene ends cleanly and says to take the doorbell to Moe; saved, never twice; nothing hurts Kip mid-conversation; snuffing Grimlamp plays its lines, then the meeting: the plate, the limo drives up, Gilt rises from the sunroof facing Kip, talks under his own name, drives off; control back, saved; the Lamp Arch is still announced; the Act Three card shows once; Nana gossips about Gilt; no WebGL errors; Start skips a scene and puts everything away. | 27 checks pass. Found Kip invisible through whole scenes: an enemy hit him during the Grimlamp dialogue and his hit-flicker froze while he was locked. Fixed (see Status). |
 | `bots/cine-clip.txt` | Cutscene clipping: plays the opening, the work order at the doorbell's spot and five awkward ones (against the shop row, in the alley, by the diner, by the Crown stage, on Rust Avenue, each from a random camera angle) and the Gilt meeting; every frame, the camera must not be inside a solid or under the floor, and Kip and Moxie must stand clear of solids. | 9 checks pass (about 9,000 frames). |
 | `bots/story-path.txt` | The story's spine: sets each story state in turn (plaza, Moe, doorbell, tower, Galleria, Lightworks, Grimlamp, after Gilt) and checks the tracker's text, the act number, each act card showing once, Grimlamp not being optional, and an old save seeing only its current act. | 15 checks pass. Found the Lightworks marked "Optional" although Grimlamp needs it; fixed. |
+| `bots/spots.txt` | Hidden spots, every route played with the pad: a board rides the on-ramp to the Overpass deck, and an ollie off the broken edge lands the Overpass Gap on the stub; the DIY spot is found underneath; the Lockup door is shut, its drainpipe climbs to the roof, a Heavy pound smashes the skylight, and landing inside finds the spot and opens the door; held Rubber bounces clear the water tower's catwalk, and its railing grinds a full lap (City Goal); crates reach the first billboard catwalk, a jump grabs the ladder to the second, Sticky Moxie swings from the goo hook and flings onto the top; a Crystal glide reaches the Perch; all six spots, the skylight and the door survive a save and reload. | 18 checks pass. First runs found the billboards standing on the half-court (moved 3 m east), the Perch inside big-jump range (moved out to 18 m), a sign facing away from the riders and a catwalk ring too narrow to land on (widened). |
 | `bots/music.txt` | Recorded music: the songs in `music/` are found; the title menu, the intro and the Opening Line play "It Bounces Back" on a loop; free roam plays "Scrap City" by day and "Neon Nights" at night, with crossfades; a track with no recording falls back to the synth while the song fades out; songs follow the Music volume, duck under a voice line, come back after it, and go silent at volume 0. | 12 checks pass. Headless Chromium can't play the audio aloud, so this checks which file is playing and at what volume, not how it sounds. |
 | `bots/sky.txt` | Sky: a fresh city is at dusk and Night can't be picked (the Style panel shows it locked: "Beat Grimlamp"); drained lamps stay under half strength and dip lower in brownouts; beating Grimlamp starts a fade to night that takes a few seconds; the lamps come back on at full; sky, fog and skyline are night; night draws with no WebGL error; Night is then unlocked and picked in the Style panel; Dusk fades back with the lamps still at full; both choices save, and loading brings night back. | 17 checks pass (the fade took 6.3 s). Checked by eye in nine spots: the first night was too blue and dark on the ground and on Kip, so it got a warmer, brighter fill and stronger lamp pools; the night skyline had too many lit windows and read as noise, so fewer are lit. |
 | `bots/ground.txt` | District grounds: the street is 7 patches with a vertex-colour wash, set just under the paving; 35 flat decals (crosswalks, manholes, grates, oil stains) and 12 weed strips exist; the analytic ground is still y=0 at 8 spots across the new surfaces; coasting half a second from 8 m/s ends at 7.76 m/s on asphalt, cobbles, gravel, junkyard dirt and brick. | 5 checks pass. `env-floating.js` still reports 0 floating parts of 667. Found from a top-down shot: the new street mesh won depth ties against the old plaza and playground paving when seen from high up, so the street now sits 6 mm lower and draws first; and the gravel's tyre tracks repeated like corduroy, so they are fainter and the tile is larger. Merging the decals took plaza draw calls from 559 to 543 (522 before this change). |

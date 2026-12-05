@@ -31,6 +31,11 @@ export const GAPS = [
   { id: 'poolrail', name: 'Coping to Spine', pts: 350, area: 'the Deep End', rails: ['Coping', 'Spine'], near: [92, 82], nearR: 14 },
   { id: 'boxgap', name: 'Container Gap', pts: 450, area: 'the docks', pair: either(box(-6.2, 6.2, 5.1, 6.3, 112.6, 115.4), any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4))) },
   { id: 'stackdive', name: 'Stack Dive', pts: 350, area: 'the docks', from: any(box(-23.2, -10.8, 5.1, 6.3, 112.6, 115.4), box(-6.2, 6.2, 5.1, 8.9, 112.6, 120.9), box(10.8, 23.2, 5.1, 6.3, 112.6, 115.4)), to: box(-60, 60, -0.3, 0.3, 106, 126) },
+  { id: 'overpass', name: 'Overpass Gap', pts: 750, area: 'Rivet Road Overpass', from: box(50, 58, 4.8, 7, 72, 88), to: any(box(50, 58, 4.8, 7, 61.5, 67.2), box(52, 66, 4.3, 6, 50.6, 61.4)) },
+  { id: 'overdrop', name: 'Flyover Drop', pts: 300, area: 'Rivet Road Overpass', from: box(50, 58, 4.8, 7, 61.5, 88), to: box(40, 74, -0.3, 0.6, 56, 104), minDist: 3 },
+  { id: 'nest', name: 'Into the Nest', pts: 900, area: 'the Lockup roof', from: box(-33, -15, 6.3, 7, 12, 26), to: box(-22.2, -14.8, 10.5, 12, 11.8, 19.2) },
+  { id: 'catwalk', name: 'Catwalk Leap', pts: 500, area: 'Billboard Row', pair: either(box(121.8, 124.2, 3.5, 5, 50, 58), box(121.8, 124.2, 6.7, 8.2, 39, 48)) },
+  { id: 'perch', name: 'Pigeon Flight', pts: 1200, area: 'the Perch', from: box(121.8, 124.2, 8.3, 11, 27.5, 34), to: box(105.5, 108.5, 5.6, 7.5, 20.5, 23.5) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

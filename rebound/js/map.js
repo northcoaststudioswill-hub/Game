@@ -7,7 +7,7 @@ import { glyph, glyphDevice } from './glyphs.js';
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['OVERPASS', 54, 96],
 ];
 
 export class CityMap {
@@ -130,6 +130,7 @@ export class CityMap {
       g.beginPath(); g.arc(a, b, (14 + Math.sin(t) * 3) * k, 0, Math.PI * 2); g.lineWidth = 4 * k; g.strokeStyle = '#ff4fa3'; g.stroke();
       dot(o.at.x, o.at.z, '#ff4fa3', 6);
     }
+    for (const sp of this.g.spots?.list || []) if (this.g.spots.s.found[sp.id]) dot(sp.at[0], sp.at[2], '#ffb020', 5, sp.name.replace(/^The /, ''));
     const m = this.g.moxie.pos; dot(m.x, m.z, '#35d6e8', 5);
     // Kip: arrow pointing along his heading
     const pl = this.g.player, [px, pz] = toS(pl.pos.x, pl.pos.z);

@@ -23,6 +23,9 @@ export const GOALS = [
   { id: 'skateWin', name: 'Beat Fig at S.K.A.T.E. (by the skatepark)', reward: 100, at: [12, -12] },
   { id: 'spotAll', name: 'Clear all 12 spot goals in Two-Minute Runs', reward: 150 },
   { id: 'book', name: 'Land every trick in the Trick Book (Pause → Trick Book)', reward: 200 },
+  { id: 'nestLap', name: "Grind the Crow's Nest railing all the way round", reward: 80 },
+  { id: 'boardRails', name: 'Grind all three Billboard Row catwalks in one combo', reward: 100 },
+  { id: 'lockLip', name: 'Pull a lip trick on the mini ramp inside the Lockup', reward: 60 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
 

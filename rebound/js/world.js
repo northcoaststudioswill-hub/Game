@@ -8,6 +8,7 @@ import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
 import { buildStreets } from './streets.js';
+import { buildSpots } from './spots.js';
 import { dressWall, signBody, trimMat } from './detail.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -658,6 +659,9 @@ export function buildWorld(scene, cw, opts = {}) {
 
   // the streets between the districts (js/streets.js)
   cw.streetProps = buildStreets({ B, M, scene, cw, ground, hdr, sign, poolMat, pavers: G.pavers }).props;
+
+  // the hidden spots (js/spots.js): the Overpass, the Lockup and its water tower, Billboard Row, the Perch
+  buildSpots({ B, M, scene, cw, hdr, sign });
 
   const meshes = B.finish(!opts.low);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
