@@ -235,6 +235,10 @@ export class Journal {
     const P = this.g.player.progress, items = [];
     for (const m of P.memories) if (RECOVERED[m]) items.push(RECOVERED[m]);
     if (P.flags.sawMonument) items.push({ title: 'The edge of the land', text: 'The First Stratum ends there. Everything beyond is still unwritten.' });
+    if (P.flags.hivSeat) items.push({ title: 'The top of the Chimneys', text: 'Six pillars, each a climb above the last. From the top you can see the whole valley the wind has carved.' });
+    const St = this.g.stones;
+    if (St && St.count) items.push({ title: `Pierced stones raised · ${St.count} of ${St.total}`, text: St.count >= St.total ? 'Every fallen stone in the valley stands again, its hole turned toward the Hollow. In a gust you can hear the way home.' : 'Tall pierced stones lie fallen here and there in the valley. Set upright, with the hole turned toward the Hollow, they whistle in the wind.' });
+    if (P.flags.answeredWater) items.push({ title: 'The water, answered', text: 'Six stones in the east pool, each with its own note. The water sings a phrase; you hop it back, stone by stone.' });
     const places = PLACES.filter((p) => this.visited.has(p.id));
     const L = this.lore, u = L && L.names.stranger ? L.understanding : 0;
     let h = '';

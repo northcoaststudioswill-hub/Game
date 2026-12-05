@@ -41,6 +41,20 @@ into the Mason's Arm for 45 seconds), strike the loose stele west of the stream 
 it, climb the ruin ledges in the east and jump the gap, then walk north under the arch to the edge
 of the land.
 
+Small things to do along the way:
+
+- **The Chimneys** (north-west, beside the path to the edge): six wind-cut pillars, each a climb or a
+  jump above the last, up to Hiv's Seat, with the whole valley below.
+- **Hiv's stones**: four tall pierced standing stones lie fallen around the valley (west of the
+  stream's source, by the northern path, at the east of the basin, and on top of the Chimneys). Raise
+  them; set upright with the hole turned toward the Hollow, each one whistles in the wind.
+- **Liri's stones** (the east pool, where the stream ends): six stepping stones, each with its own
+  note when you land on it. Kneel at the listening stone on the bank and the water sings a phrase,
+  lighting the stones as they sound; hop them back in order. Three phrases, each one longer.
+
+Each of these is noticed in the Hollow: Oru and Brann talk about them, and they are sung onto your
+spire name (two of them carry deed names).
+
 West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where two of the
 Hollowfolk live: Oru, an elder memory singer, and Brann, a sculptor who mends chambers and distrusts
 strangers. They keep a daily rhythm of eight real minutes: work at the bench, singing into the spire,
@@ -186,6 +200,8 @@ src/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
     interaction.js        interactables and silent narrative / encounter volumes
     memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
+    pool.js (Liri's stones: chime stepping stones and the call-and-answer phrase)
+    standingStones.js (Hiv's fallen pierced stones, raised and joined to the wind's whistling)
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
     lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)

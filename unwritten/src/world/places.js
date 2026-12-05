@@ -12,6 +12,8 @@ export const PLACES = [
   { id: 'overlook', title: 'The Edge of the Land', sub: 'everything beyond is unwritten', theirs: ['Where the Land Stops Listening', 0.64], x: 1, z: -53, r: 8 },
   { id: 'hollow', title: 'The Listening Hollow', sub: 'where something is listening', theirs: ['Ahn-Velu', 0.5], x: -12.7, z: 9.3, r: 10 },
   { id: 'ruins', title: 'The Ruin Ledges', sub: 'walls someone built by hand', theirs: ['the Makers\' Walls', 0.66], x: 26, z: -24, r: 11 },
+  { id: 'pool', title: 'Liri\'s Stones', sub: 'stepping stones that answer a footstep', theirs: ['Rhu-Liri\'s mouth', 0.62], x: 22.2, z: 7.6, r: 5.5 },
+  { id: 'chimneys', title: 'The Chimneys', sub: 'stone the wind is still carving', theirs: ['Hiv\'s Steps', 0.6], x: -16.5, z: -46.8, r: 8 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
 ];
 

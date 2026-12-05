@@ -10,6 +10,7 @@ export class PlayerState {
     this.anatomy = { rightArm: 'base', leftArm: 'base', core: 'base' }; // equipment = how the body is built
     this.abilities = new Map();                                        // id -> { id, name, duration, remaining, active, onStart, onEnd }
     this.progress = { memories: [], flags: {}, strataVisited: ['first-stratum'] };
+    try { Object.assign(this.progress.flags, JSON.parse(localStorage.getItem('unwritten.flags') || '{}')); } catch (e) { /* none saved */ }
     this.choices = [];                                                 // narrative decisions, in order
     this.listeners = new Map();
   }
@@ -43,7 +44,7 @@ export class PlayerState {
 
   // ---- progression and narrative
   remember(id, data = {}) { if (!this.progress.memories.includes(id)) { this.progress.memories.push(id); this.emit('memory', { id, ...data }); } }
-  setFlag(k, v = true) { this.progress.flags[k] = v; }
+  setFlag(k, v = true) { this.progress.flags[k] = v; try { localStorage.setItem('unwritten.flags', JSON.stringify(this.progress.flags)); } catch (e) { /* storage unavailable */ } }
   choose(id, option) { this.choices.push({ id, option }); this.emit('choice', { id, option }); }
 
   update(dt) {

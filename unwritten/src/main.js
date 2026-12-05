@@ -23,6 +23,8 @@ import { Waveform } from './gameplay/waveform.js';
 import { Echoes } from './gameplay/echoes.js';
 import { Sherds } from './gameplay/sherds.js';
 import { Traces } from './gameplay/traces.js';
+import { ChimePool } from './gameplay/pool.js';
+import { StandingStones } from './gameplay/standingStones.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -189,6 +191,8 @@ class Game {
     if (this.echoes) { this.echoes.dispose(); this.echoes = null; }
     if (this.sherds) { this.sherds.dispose(); this.sherds = null; }
     if (this.traces) { this.traces.dispose(); this.traces = null; }
+    if (this.pool) { this.pool.dispose(); this.pool = null; }
+    if (this.stones) { this.stones.dispose(); this.stones = null; }
     if (!w.site) return;
     // echoes: the people who were here, still caught at the places they were
     this.echoes = new Echoes(w, this.scene);
@@ -217,6 +221,36 @@ class Game {
       this.hud.toast(s.head, `<i>“${s.text}”</i>${n === 1 ? '<br><small>Fired into the clay, in the Makers\' hand. You can read it. You do not know how.</small>' : ''}`, n === 1 ? 10 : 8);
       this.emitUi('sherd', { head: s.head, n });
     };
+    // Liri's stones: the water sings a phrase, and he answers it stone by stone
+    if (w.site.pool) {
+      this.pool = new ChimePool(w, this.scene, w.site.pool, this.sound, this.rings, w.water ? w.water.level : 0.62);
+      this.pool.register(I, this);
+      this.pool.onRound = (r, n) => { this.character.surge(REGION.TORSO, 0.5 + 0.3 * r, 1.2); if (r < n) this.hud.notice('The water answers', `${r} of ${n}`, 'it sings a little more', '#79d3c6', 3); };
+      this.pool.onSolved = (first) => {
+        this.character.surge(REGION.HEAD, 1.1, 2.2); this.character.surge(REGION.TORSO, 1.0, 2.0);
+        if (first) { P.setFlag('answeredWater'); this.hud.toast('You answered the water', 'Three phrases, sung back stone by stone.<br>The ring of stones keeps a little of the light.', 8); this.journalNew = true; }
+        else this.hud.toast('The water, answered', 'Again.', 3);
+      };
+    }
+    // Hiv's stones, fallen across the valley; the last on Hiv's Seat, at the top of the Chimneys
+    if (w.site.chimneys) {
+      const top = w.site.chimneys[w.site.chimneys.length - 1];
+      this.stones = new StandingStones(w, this.scene, [top[0] + 0.35, top[1] - 0.2]);
+      this.stones.register(I, this);
+      this.stones.onRaised = (s, n, total) => {
+        this.sound.settle(s.focus, 3); this.rings.spawn(this._cp2 || (this._cp2 = new THREE.Vector3()).set(s.x, s.y + 0.02, s.z), UP, 1.4);
+        this.character.surge(REGION.ARM_R, 0.9, 1.4); this.character.surge(REGION.ARM_L, 0.9, 1.4);
+        if (n < total) this.hud.toast(`A pierced stone, raised · ${n} of ${total}`, 'Its hole turned toward the Hollow. When the wind comes through, it will whistle the way home.', 7);
+        else { P.setFlag('stonesSet'); this.hud.toast('The way home whistles again', 'Every pierced stone in the valley stands, its hole turned toward the Hollow.', 8); }
+        this.journalNew = true;
+      };
+      const seatY = w.collision.groundHeight(top[0], top[1], 200);
+      I.add({ id: 'hiv-seat', position: new THREE.Vector3(top[0], seatY, top[1]), radius: 1.8, onEnter: () => {
+        if (P.progress.flags.hivSeat) return;
+        P.setFlag('hivSeat'); this.character.surge(REGION.TORSO, 0.8, 2);
+        this.hud.toast('The top of the Chimneys', 'The wind comes up out of the lowlands here, and you can see the whole valley it has carved.', 7);
+      } });
+    }
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
     if (P.isActive('masons-arm')) { this.fragment.target = 0; this.fragment.presence = 0; }
@@ -445,6 +479,8 @@ class Game {
     if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
     if (this.sherds) this.sherds.update(dt, c.pos);
     if (this.traces) this.traces.update(dt, c.pos);
+    if (this.pool) this.pool.update(dt, c);
+    if (this.stones) this.stones.update(dt);
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);

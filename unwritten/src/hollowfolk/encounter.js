@@ -229,9 +229,12 @@ export class Encounters {
   // ------------------------------------------------------------------ later meetings
   /** What one of them has to say, given the day, their memories and their regard. */
   topic(p) {
-    const R = p.rel, act = p.task ? p.task.name : '', k = (w) => p.knows(w);
+    const R = p.rel, act = p.task ? p.task.name : '', k = (w) => p.knows(w), F = this.g.player.progress.flags, St = this.g.stones;
     const L = {
       oru: [
+        [!!F.stonesSet, 'All of Hiv\'s stones, whistling again. I sang it into the spire: a note for you, and one for Hiv.', 'happy'],
+        [!F.stonesSet && St && St.count >= 1, 'Someone has been raising Hiv\'s stones. I heard one this morning I had not heard in years.', 'wonder'],
+        [!!F.answeredWater, 'You answered the water. Liri\'s crossing song: I had not heard all of it since Liri went quiet.', 'happy'],
         [this.g.echoes && this.g.echoes.found.has('kiln') && (this.lore.histories || 0) >= 1, 'You stand by the shelter-stone as if you hear something there. The oldest of us say the kiln-hollow was there, where we woke in rows.', 'wonder'],
         [this.lore.revealed && (this.lore.histories || 0) >= HISTORIES.length, 'Jars, in rows, listening. I have sung it to you now. It sounds smaller, said aloud. It is not.', 'calm'],
         [!!this.lore.sherds.bed, 'You laid them in rows. At night I sing to them a little. Not to wake them. Only so they are not alone.', 'calm'],
@@ -240,6 +243,8 @@ export class Encounters {
         [act === 'gather', 'Sit. When the day turns, I remember things here, aloud. It takes a while.', 'calm'],
         [this.g.traces && this.g.traces.read.size >= 4, 'You read the cut stones with your eyes, the way we hear. Then the Makers are still saying something. Only not to us.', 'wonder'],
         [(this.lore.quiet || 0) >= 2, 'You have been listening at the spire. Good. The quiet do not mind being heard; they mind being forgotten.', 'calm'],
+        [!F.stonesSet && R.trust > 0.15, 'Hiv\'s pierced stones are falling, one by one. Brann mends what the frost splits, but the fallen ones are too heavy for us now.', 'sad'],
+        [!F.answeredWater && R.trust > 0.1, 'Liri set stones in the east pool that ring when you stand on them. Kneel on the bank and the water will sing you a little. Then you sing it back.', 'calm'],
         [act === 'sing', 'I am singing the day into the spire, so it is not lost. Stay; it does not mind a listener.', 'calm'],
         [act === 'explore', 'I walk out to Hiv\'s stones, some days. In a hard wind they still whistle the way home. Someone should keep them.', 'calm'],
         [act === 'tend', 'Every crystal here was a word once. Some of them I still remember.', 'calm'],
@@ -247,6 +252,9 @@ export class Encounters {
         [true, 'The Hollow remembers everything that sounds in it. You, it can only see.', 'calm'],
       ],
       brann: [
+        [!!F.hivSeat, 'You climbed the Chimneys. Hiv used to sit up there to hear which way the wind was going. ...Do not fall off.', 'warn'],
+        [!!F.stonesSet && R.trust > 0.1, 'You raised the stones. I would have, this spring. ...They are level, too.', 'calm'],
+        [!!F.answeredWater, 'Oru will not stop humming Liri\'s song now. That is on you.', 'happy'],
         [act === 'work' || act === 'haul', R.trust > 0.3 ? 'Hand me— no. Watch, then. A chamber must be cut to the note it wants.' : 'I am working. Stand where I can see you.', R.trust > 0.3 ? 'calm' : 'warn'],
         [act === 'watch', 'From up here you can see the whole way the walkers came, last time. I like to see it empty.', 'warn'],
         [k('stranger-raised-light') && R.trust < 0.3, 'I have not forgotten the arm.', 'warn'],
@@ -544,7 +552,9 @@ export class Encounters {
     if (this.voices.ok) {
       const O = this.P('oru');
       const singing = O && O.ready && O.anim.gest && O.anim.gest.name === 'sing' && !O.anim.gest.end;
-      this.voices.update(dt, this.g.sound.listener, HOLLOW.spire ? { x: HOLLOW.spire.x, z: HOLLOW.spire.z } : null, singing, HOLLOW.signs);
+      const St = this.g.stones, nS = St ? St.count : 0;
+      if (!this._signs || this._signsN !== nS) { this._signs = HOLLOW.signs.concat(St ? St.whistles : []); this._signsN = nS; }
+      this.voices.update(dt, this.g.sound.listener, HOLLOW.spire ? { x: HOLLOW.spire.x, z: HOLLOW.spire.z } : null, singing, this._signs);
       // Oru sings into the spire when singing is the task and someone is near enough to hear
       this.songT -= dt;
       if (singing && !this.script && this.songT <= 0 && O.attn < 0.35 && this.dist(O) < 25) { this.songT = 9 + Math.random() * 6; this.voices.sing(O, 4 + Math.random() * 3); }

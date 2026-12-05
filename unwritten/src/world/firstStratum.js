@@ -311,6 +311,23 @@ export function buildFirstStratum(opts = {}) {
   for (const [x, z, r, h, s] of [[-18.5, -6, 1.15, 7.5, 211], [-20.5, -2.5, 0.9, 5.2, 212], [-17.5, 2.2, 1.0, 6.3, 213], [-21.8, -9.5, 1.3, 9.2, 214], [13.5, 13, 1.0, 6.0, 215], [-9, -27, 1.1, 7.2, 216], [35, -9, 1.3, 8.6, 217]]) {
     rock({ x, z, radius: r, height: h, seed: s, profile: HOODOO, amp: 0.24, lobes: 0.14, fracture: 0.06, rowH: q(0.13), segLen: q(0.3), walk: false, cr: 0.8, leanX: (rng() - 0.5) * 0.06, leanZ: (rng() - 0.5) * 0.06 });
   }
+  // the Chimneys: wind-cut pillars, each a climb (or a jump) above the last, up to Hiv's Seat
+  {
+    const COLUMN = [[0, 1.12], [0.07, 1.0], [0.5, 0.97], [0.86, 0.95], [0.93, 1.03], [1, 0.99]];
+    const SEAT = [[0, 1.0], [0.08, 0.86], [0.62, 0.74], [0.8, 0.82], [0.88, 1.08], [1, 1.04]];
+    let top = 0;
+    SITE.chimneys.forEach(([x, z, r, rise], k) => {
+      top = k === 0 ? T(x, z) + rise : top + rise;
+      const last = k === SITE.chimneys.length - 1;
+      rock({ x, z, radius: r, height: top - T(x, z), seed: 260 + k, profile: last ? SEAT : COLUMN, amp: 0.13, lobes: 0.07, fracture: 0.07,
+        rowH: q(0.12), segLen: q(0.28), capRise: 0.025, cr: last ? 0.98 : 0.95, walk: true, leanX: (rng() - 0.5) * 0.02, leanZ: (rng() - 0.5) * 0.02 });
+    });
+    SITE.chimneysTop = top;
+    // the ones too slender or too sheer to climb, standing round them
+    for (const [x, z, r, h, s] of [[-16.6, -50.6, 0.75, 8.5, 270], [-23.8, -49.9, 1.0, 11.5, 271], [-12.6, -49.9, 0.65, 6.2, 272], [-24.6, -42.6, 0.85, 7.4, 273], [-19.8, -43.4, 0.6, 5.6, 274], [-7.4, -49.2, 0.55, 4.1, 275]]) {
+      rock({ x, z, radius: r, height: h, seed: s, profile: HOODOO, amp: 0.22, lobes: 0.14, fracture: 0.06, rowH: q(0.13), segLen: q(0.3), walk: false, cr: 0.8, leanX: (rng() - 0.5) * 0.08, leanZ: (rng() - 0.5) * 0.08 });
+    }
+  }
   // flat-topped boulders: traversable ledges along the routes
   for (const [x, z, r, h, s, sx] of [[-6.5, 8.5, 1.5, 1.05, 221, 1.3], [-8.4, 10.3, 1.2, 1.9, 222, 1], [7.5, 4.2, 1.6, 1.2, 223, 1.2], [10.5, -15.5, 1.4, 1.0, 224, 1.3], [-3.5, -22, 1.7, 1.3, 225, 1.2], [-5.6, -24.2, 1.3, 2.3, 226, 1], [12.5, -31, 1.9, 1.5, 227, 1.3], [-11, 15.5, 1.8, 1.4, 228, 1.1], [15.5, -17.5, 1.2, 0.9, 229, 1], [-13.5, -20.5, 1.6, 1.2, 230, 1.4]]) {
     rock({ x, z, radius: r, height: h, seed: s, sx, yaw: s, profile: BOULDER, amp: 0.16, lobes: 0.2, fracture: 0.1, rowH: q(0.1), segLen: q(0.26), sink: 0.5, capRise: 0.03, walk: true });

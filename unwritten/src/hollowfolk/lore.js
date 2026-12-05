@@ -154,7 +154,7 @@ export const QUIET = [
   { id: 'ou', said: 'Ou', means: 'the first sound; the note the rest are tuned to', deed: 'Who Woke First', note: [0],
     text: 'Ou woke first, in the rows, and gave the note that woke the rest. Every chamber in the Hollow is tuned to it. Even our oldest word is only Ou\'s name, said for all of us: Ouren. It is the lowest note the spire holds.' },
   { id: 'liri', said: 'Liri', means: 'a note that ripples outward', deed: 'Who Crossed the Water', note: [3, 4], place: 'bridge',
-    text: 'Liri crossed the stream first, and came back saying it had a voice longer than any of ours. So it is Rhu-Liri, the Long Voice: the water still carries Liri\'s name.' },
+    text: 'Liri crossed the stream first, and came back saying it had a voice longer than any of ours. So it is Rhu-Liri, the Long Voice: the water still carries Liri\'s name. Liri set the ringing stones in the east pool, to teach the newly fired their notes: the water sings, and you sing it back.' },
   { id: 'dunu', said: 'Dunu', means: 'a note the ground answers', deed: 'Who Walked the Floor', note: [0, 1], place: 'basin',
     text: 'Dunu walked the basin from wall to wall, striking the ground every ten steps, and came back certain: the whole floor of the valley is one great chamber. Ahn-Dunu, we call it, for them.' },
   { id: 'hiv', said: 'Hiv', means: 'breath through a narrow place', deed: 'Who Pierced the First Stone', note: [4],
@@ -177,6 +177,9 @@ export const QUIET = [
  */
 export const DEEDS = [
   { id: 'greeting', for: 'for kneeling to us, the first day, without being shown how', test: (c) => c.events.has('stranger-knelt') },
+  { id: 'seat', for: 'for climbing to where Hiv sat to hear the wind, at the top of the Chimneys', test: (c) => !!c.flags.hivSeat },
+  { id: 'water', for: 'for answering the water at Liri\'s stones, phrase for phrase', deed: 'Who Answers the Water', test: (c) => !!c.flags.answeredWater },
+  { id: 'stones', for: 'for raising Hiv\'s fallen stones, so the way home whistles again', deed: 'Who Sets the Stones', test: (c) => !!c.flags.stonesSet },
   { id: 'hand', for: 'for the warm hand you held out, that Oru still talks about, at the gathering', test: (c) => c.events.has('touched-the-stranger') },
   { id: 'echoes', for: 'for hearing the Makers where they stood', deed: 'Who Hears the Makers', test: (c) => c.echoes >= 4 },
   { id: 'edge', for: 'for walking to where the land stops listening, and coming back', deed: 'Who Walked to the Edge', test: (c) => c.flags.sawMonument && c.lore.stage === 'named' },

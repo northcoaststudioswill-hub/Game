@@ -18,6 +18,10 @@ export const SITE = {
   overlook: { x: 1, z: -53, y: 4.8 },
   monument: { x: 24, z: -640 },
   arch: { x: -1.5, z: -39 },
+  pool: { x: 22.2, z: 8.3, r: 2.3, bank: [21.4, 12.2] },              // Liri's stones: the east pool, where the stream ends
+  // the Chimneys: a run of wind-cut pillars climbing west from the northern path to Hiv's Seat.
+  // [x, z, radius, rise above the one before (the first: above the ground)]
+  chimneys: [[-9.6, -46.4, 1.3, 1.5], [-12.3, -45.3, 1.1, 1.6], [-14.5, -47.3, 1.0, 1.7], [-17.2, -46.4, 1.05, 0.0], [-19.4, -48.1, 1.0, 1.8], [-21.9, -46.3, 1.55, 1.6]],
 };
 
 // stream spine: [x, z, half width]

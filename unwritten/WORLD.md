@@ -204,6 +204,8 @@ the First Stratum.
 | The Dais of Memory | *the Warm Stone* | The memory fragment (the Mason's Arm). |
 | The Ruin Ledges | *the Makers' Walls* | Ashlar, the mason; the row 4 sherd (Kaolin's mark). |
 | The Arch | *the Mouth* | Scree and Shale. Row 12 sherd, which "came back blank". |
+| Liri's Stones | *Rhu-Liri's mouth* | The east pool, where the stream ends. Six ringing stepping stones Liri set to teach the newly fired their notes: the water sings, you sing it back. |
+| The Chimneys | *Hiv's Steps* | Wind-cut pillars climbing to Hiv's Seat, where Hiv sat to hear which way the wind was going. One of Hiv's fallen stones lies at the top. |
 | The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here. |
 
 ---
