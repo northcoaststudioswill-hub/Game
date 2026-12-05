@@ -123,6 +123,23 @@ Progress saves in the browser, including the furthest act you've reached: pick a
 
 Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards from the other timeline.
 
+## Dev menu (for testing levels)
+
+Press <kbd>`</kbd> (the key left of 1) anywhere to open it. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
+
+| Option | What it does |
+|---|---|
+| Episode, Act | Pick any of the 42 acts. The list says whether it's side-on, a run, a chase or the boss act |
+| Start at | The beginning, or 25%, 50%, 75% or 90% of the way through |
+| God mode | Nothing hurts you. Holes put you back instead of killing you, and chasers can't catch you |
+| Infinite lives | You never drop below 9 lives |
+| Unlock all episodes | Every episode on the menu is playable |
+| Play this act | Starts it, skipping the cold open |
+| Go to the boss | Starts the last act with the boss fight already begun |
+| Give every power-up | Zucchini, tuning fork, cooler, button and Mort's minute (while you're playing) |
+
+While you're playing with dev mode on, <kbd>N</kbd> skips to the next act (in a boss fight it finishes the boss), and <kbd>B</kbd> jumps to the boss. The settings are remembered in the browser. A small DEV tag in the bottom corner shows when it's on.
+
 ## Building
 
 The game is split into readable files in `src/`. `python3 build.py` stitches them into the single `index.html`:
@@ -138,6 +155,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
 | `game.js` | Physics, enemies, saving, menus, the game show, the screens' logic |
 | `boss.js` | The seven bosses |
+| `dev.js` | The dev menu |
 | `draw.js` | Drawing every screen |
 
 Edit the files in `src/`, then rebuild.

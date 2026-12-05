@@ -38,6 +38,8 @@ body.touch #pad{display:block}
 body.port.touch #rot{display:block}
 #bs,#bm{display:none}
 body.touch #bs,body.touch #bm{display:flex}
+#bd{display:none;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:46px;height:26px;border-radius:9px;font-size:13px;background:#58d8b0}
+body.dev #bd{display:flex}
 #pad .b:not(#bs):not(#bm){font-size:15px}
 #bj{font-size:18px!important}
 </style>
@@ -53,6 +55,7 @@ body.touch #bs,body.touch #bm{display:flex}
 </div>
 <div class="b" id="bs" data-k="start">II</div>
 <div class="b" id="bm" data-k="mute">♪</div>
+<div class="b" id="bd" data-k="dev">DEV</div>
 <script>
 /*@include engine.js*/
 /*@include art.js*/
@@ -63,6 +66,7 @@ body.touch #bs,body.touch #bm{display:flex}
 /*@include story.js*/
 /*@include game.js*/
 /*@include boss.js*/
+/*@include dev.js*/
 /*@include draw.js*/
 </script>
 </body>

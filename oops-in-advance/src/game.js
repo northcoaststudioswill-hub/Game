@@ -30,7 +30,7 @@ function epPct(i) {
   const s = SAVE.eps[i], f = epFound(i), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
 }
-const unlocked = i => i === 0 || !!SAVE.eps[i - 1].clear;
+const unlocked = i => i === 0 || DEV.unlock || !!SAVE.eps[i - 1].clear;
 const totalPct = () => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i), 0) / EPISODES.length);
 
 // ---------- small helpers ----------
@@ -234,7 +234,7 @@ function pressButton() {
 }
 function hurt(cause) {
   const p = G.p;
-  if (p.inv > 0 || p.dead) return;
+  if (p.inv > 0 || p.dead || DEV.god) return;
   if (p.cool > 0) {
     p.cool--; p.inv = 75; sfx.hurt(); G.shake = 3;
     part(p.x, p.y - 14, { k: 'can', vx: rand(-2, 2), vy: -4, life: 60, max: 60, vr: 0.3 });
@@ -251,12 +251,17 @@ function hurt(cause) {
 }
 function die(cause) {
   const p = G.p; if (p.dead) return;
+  if (DEV.god) { // dev: put him back instead
+    if (G.run && G.L.run) { const r = G.run; r.fall = 0; r.y = 30; r.vy = 3; r.ground = 0; r.gap = 4.5; r.z += 1.5; r.key = ''; }
+    else { p.x = p.safe.x; p.y = p.safe.y; p.vx = p.vy = 0; p.inv = 60; }
+    return;
+  }
   p.dead = 1; p.vy = -6; p.vx = 0; p.beef = 0; p.w = 10; p.h = 24;
   G.deaths++; G.jar++; G.shake = 5; G.deathCause = cause;
   sfx.die(); boo();
 }
 function afterDeath() {
-  G.lives--;
+  G.lives--; if (DEV.lives) G.lives = Math.max(G.lives, 9);
   const pairs = BOOTH[G.deathCause] || BOOTH.spawn, lines = pick(pairs).slice();
   if (G.deaths % 4 === 0) lines[1] = ['mort', 'Dying is a signature. Yours is on file. In triplicate.'];
   if (G.deaths % 3 === 0) lines.push(['brick', 'Bro. Told you, bro. Expected.']);
@@ -526,7 +531,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); T++; BF = Math.floor(T / 8); upGlitch();
+  pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st !== 'play') setMuffle(0);
@@ -537,6 +542,7 @@ function step() {
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
+    case 'dev': upDev(); break;
     case 'pause': upPause(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;

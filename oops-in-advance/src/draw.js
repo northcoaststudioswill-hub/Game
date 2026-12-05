@@ -109,6 +109,7 @@ function drawHUD() {
     paper(RR(34, 31.5, 58, 5, 2.5), '#e8dccb', { sh: 0, line: 0.6 });
     paper(RR(34, 31.5, 58 * p.beef / (60 * 14), 5, 2.5), COL.beef, { sh: 0, line: 0 });
   }
+  drawDevTag();
 }
 function drawCaption() {
   const c = G.cap[0]; if (!c) return;
@@ -365,6 +366,7 @@ function draw() {
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
+    case 'dev': drawDev(); break;
     case 'pause': drawPause(); break;
     case 'dead': drawDead(); break;
     case 'bonus': drawBonus(); break;

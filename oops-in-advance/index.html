@@ -38,6 +38,8 @@ body.touch #pad{display:block}
 body.port.touch #rot{display:block}
 #bs,#bm{display:none}
 body.touch #bs,body.touch #bm{display:flex}
+#bd{display:none;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:46px;height:26px;border-radius:9px;font-size:13px;background:#58d8b0}
+body.dev #bd{display:flex}
 #pad .b:not(#bs):not(#bm){font-size:15px}
 #bj{font-size:18px!important}
 </style>
@@ -53,6 +55,7 @@ body.touch #bs,body.touch #bm{display:flex}
 </div>
 <div class="b" id="bs" data-k="start">II</div>
 <div class="b" id="bm" data-k="mute">♪</div>
+<div class="b" id="bd" data-k="dev">DEV</div>
 <script>
 // OOPS IN ADVANCE: engine. Screen, input, sound, and the paper cut-out drawing helpers.
 'use strict';
@@ -2966,7 +2969,7 @@ function epPct(i) {
   const s = SAVE.eps[i], f = epFound(i), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
 }
-const unlocked = i => i === 0 || !!SAVE.eps[i - 1].clear;
+const unlocked = i => i === 0 || DEV.unlock || !!SAVE.eps[i - 1].clear;
 const totalPct = () => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i), 0) / EPISODES.length);
 
 // ---------- small helpers ----------
@@ -3170,7 +3173,7 @@ function pressButton() {
 }
 function hurt(cause) {
   const p = G.p;
-  if (p.inv > 0 || p.dead) return;
+  if (p.inv > 0 || p.dead || DEV.god) return;
   if (p.cool > 0) {
     p.cool--; p.inv = 75; sfx.hurt(); G.shake = 3;
     part(p.x, p.y - 14, { k: 'can', vx: rand(-2, 2), vy: -4, life: 60, max: 60, vr: 0.3 });
@@ -3187,12 +3190,17 @@ function hurt(cause) {
 }
 function die(cause) {
   const p = G.p; if (p.dead) return;
+  if (DEV.god) { // dev: put him back instead
+    if (G.run && G.L.run) { const r = G.run; r.fall = 0; r.y = 30; r.vy = 3; r.ground = 0; r.gap = 4.5; r.z += 1.5; r.key = ''; }
+    else { p.x = p.safe.x; p.y = p.safe.y; p.vx = p.vy = 0; p.inv = 60; }
+    return;
+  }
   p.dead = 1; p.vy = -6; p.vx = 0; p.beef = 0; p.w = 10; p.h = 24;
   G.deaths++; G.jar++; G.shake = 5; G.deathCause = cause;
   sfx.die(); boo();
 }
 function afterDeath() {
-  G.lives--;
+  G.lives--; if (DEV.lives) G.lives = Math.max(G.lives, 9);
   const pairs = BOOTH[G.deathCause] || BOOTH.spawn, lines = pick(pairs).slice();
   if (G.deaths % 4 === 0) lines[1] = ['mort', 'Dying is a signature. Yours is on file. In triplicate.'];
   if (G.deaths % 3 === 0) lines.push(['brick', 'Bro. Told you, bro. Expected.']);
@@ -3462,7 +3470,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); T++; BF = Math.floor(T / 8); upGlitch();
+  pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st !== 'play') setMuffle(0);
@@ -3473,6 +3481,7 @@ function step() {
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
+    case 'dev': upDev(); break;
     case 'pause': upPause(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
@@ -3858,6 +3867,123 @@ function drawPatch(b) { // a pop-up nobody asked for, wearing a spawn's bucket h
   paper(PL([-11, -44, 11, -44, 8, -52, -8, -52], 3, 0.4), '#efe7d0', { sh: 1 });
   cx.restore();
 }
+// OOPS IN ADVANCE: the dev menu, for testing levels.
+// Open it with the ` key (the one left of 1), or add ?dev to the address to get a DEV button too (for phones).
+// While dev mode is on: N skips to the next act, B jumps to the boss, ` opens the menu again.
+'use strict';
+const DEV = Object.assign({ on: false, god: false, lives: false, unlock: false, ep: 0, act: 0, at: 0, sel: 0 }, (() => { try { return JSON.parse(localStorage.getItem('oia-dev')) || {}; } catch (_) { return {}; } })());
+const DEV_AT = [0, 0.25, 0.5, 0.75, 0.9];
+const devSave = () => { try { localStorage.setItem('oia-dev', JSON.stringify(DEV)); } catch (_) {} };
+if (/[?&]dev\b/.test(location.search)) { DEV.on = true; document.body.classList.add('dev'); }
+
+function devKind(ep, a) { // what an act is, for the list
+  const t = EPISODES[ep].acts[a], last = a === nActs(ep) - 1;
+  return last ? 'BOSS' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
+}
+function openDev() {
+  if (G.st === 'dev') return closeDev();
+  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu') { DEV.ep = G.ep; DEV.act = G.act; }
+  G.st = 'dev'; G.stT = 0; sfx.select(); devSave();
+}
+function closeDev() { G.st = DEV.back && DEV.back !== 'dev' && G.L && G.p ? DEV.back : 'menu'; if (G.st === 'menu') toMenu(G.menuSel || 0); devSave(); }
+// put Zeke a fraction of the way through the act he's in
+function devPlace(f) {
+  if (!f) return;
+  const L = G.L;
+  if (L.run) {
+    let z = Math.floor(L.run.rows.length * f); while (z > 0 && L.run.rows[z].join('') !== '   ') z--;
+    G.runCk = z; runInit(); G.run.t = 100; return;
+  }
+  const stop = L.arena ? L.arena.x0 - 4 : L.w - 4;
+  for (let x0 = Math.floor(Math.min(stop, L.w * f)), dx = 0; dx < 60; dx++) for (const x of [x0 - dx, x0 + dx]) {
+    if (x < 1 || x >= L.w - 1) continue;
+    for (let y = 1; y < L.h - 1; y++) {
+      const c = L.g[y + 1][x];
+      if ((SOLID(c) || c === '=') && c !== 'C' && L.g[y][x] === ' ' && L.g[y - 1][x] === ' ' && !'GgTt'.includes(c)) {
+        G.check = { x: x * TS + 8, y: (y + 1) * TS }; resetPlayer(); upCam(true); return;
+      }
+    }
+  }
+}
+function devPlay() {
+  const ep = DEV.ep, a = Math.min(DEV.act, nActs(ep) - 1);
+  devSave(); sfx.win();
+  startEpisode(ep, a); G.cards = []; startPlay(); G.hint = 0; G.cap = [];
+  devPlace(DEV_AT[DEV.at]);
+}
+function devGear() { const p = G.p; if (!p) return; Object.assign(p, { zuc: 15, fork: 3, cool: 3, btn: 1, min: 1 }); sfx.power(); }
+function devBoss() { // the last act, at the boss's door
+  if (G.L && G.L.arena && G.st === 'play') { G.p.x = (G.L.arena.trigger + 1) * TS; G.p.y = 12 * TS; G.p.vx = G.p.vy = 0; upCam(true); return; }
+  DEV.act = nActs(DEV.ep = G.ep != null && G.L ? G.ep : DEV.ep) - 1; DEV.at = 0; devPlay();
+  G.p.x = (G.L.arena.trigger + 1) * TS; G.p.y = 12 * TS; upCam(true);
+}
+function devNext() { // skip the rest of this act
+  if (G.st !== 'play' && G.st !== 'run') return;
+  if (G.act < nActs(G.ep) - 1) { G.runCk = 0; finishAct(); }
+  else if (G.boss && G.boss.st !== 'dead') { G.boss.hp = 1; G.boss.inv = 0; bossHit(1, 'btn'); }
+}
+const DEV_ROWS = [
+  { k: 'ep', label: () => 'Episode', val: () => `${DEV.ep + 1}. ${EPISODES[DEV.ep].title}`, ch: d => { DEV.ep = (DEV.ep + d + EPISODES.length) % EPISODES.length; DEV.act = Math.min(DEV.act, nActs(DEV.ep) - 1); } },
+  { k: 'act', label: () => 'Act', val: () => `${DEV.act + 1}. ${EPISODES[DEV.ep].acts[DEV.act].title} · ${devKind(DEV.ep, DEV.act)}`, ch: d => { const n = nActs(DEV.ep); DEV.act = (DEV.act + d + n) % n; } },
+  { k: 'at', label: () => 'Start at', val: () => DEV_AT[DEV.at] ? Math.round(DEV_AT[DEV.at] * 100) + '% of the way' : 'the beginning', ch: d => { DEV.at = (DEV.at + d + DEV_AT.length) % DEV_AT.length; } },
+  { k: 'god', label: () => 'God mode', val: () => DEV.god ? 'ON: nothing hurts, holes put you back' : 'off', ch: () => { DEV.god = !DEV.god; } },
+  { k: 'lives', label: () => 'Infinite lives', val: () => DEV.lives ? 'ON' : 'off', ch: () => { DEV.lives = !DEV.lives; } },
+  { k: 'unlock', label: () => 'Unlock all episodes', val: () => DEV.unlock ? 'ON' : 'off', ch: () => { DEV.unlock = !DEV.unlock; } },
+  { k: 'play', label: () => '▶ PLAY THIS ACT', val: () => '', go: devPlay },
+  { k: 'boss', label: () => '▶ GO TO THE BOSS', val: () => '', go: () => { DEV.act = nActs(DEV.ep) - 1; DEV.at = 0; devPlay(); G.p.x = (G.L.arena.trigger + 1) * TS; G.p.y = 12 * TS; upCam(true); } },
+  { k: 'gear', label: () => 'Give every power-up', val: () => G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title' ? 'now' : 'once you are playing', go: () => { if (G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title') { devGear(); closeDev(); } else sfx.wrong(); } },
+  { k: 'back', label: () => 'Close', val: () => '` or Esc', go: closeDev },
+];
+const DEV_Y0 = 58, DEV_DY = 18;
+function upDev() {
+  const n = DEV_ROWS.length;
+  if (hit.down) { DEV.sel = (DEV.sel + 1) % n; sfx.blip(); }
+  if (hit.devup) { DEV.sel = (DEV.sel + n - 1) % n; sfx.blip(); }
+  const row = DEV_ROWS[DEV.sel];
+  if ((hit.left || hit.right) && row.ch) { row.ch(hit.left ? -1 : 1); sfx.select(); devSave(); }
+  if ((hit.throw || hit.devok) && G.stT > 5) { if (row.go) row.go(); else if (row.ch) { row.ch(1); devSave(); } }
+  if (hit.devesc) closeDev();
+  if (hit.tap && TAP) {
+    const i = Math.floor((TAP.y - DEV_Y0 + 12) / DEV_DY);
+    if (i >= 0 && i < n) { const r = DEV_ROWS[i]; if (DEV.sel !== i) { DEV.sel = i; sfx.blip(); } else if (r.go) r.go(); else if (r.ch) { r.ch(TAP.x < VW / 2 ? -1 : 1); sfx.select(); devSave(); } }
+  }
+}
+function drawDev() {
+  if (G.L && G.p && DEV.back !== 'menu' && DEV.back !== 'title') { if (G.L.run && G.run) drawRun(true); else drawWorld(); } else { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); }
+  cx.fillStyle = 'rgba(20,12,24,.72)'; cx.fillRect(0, 0, VW, VH);
+  paper(RR(24, 12, VW - 48, VH - 24, 10), '#fffaf0', { sh: 3 });
+  text('DEV MENU', VW / 2, 36, { size: 18, f: FT, al: 'center', c: COL.cache, out: 3 });
+  DEV_ROWS.forEach((r, i) => {
+    const y = DEV_Y0 + i * DEV_DY, on = i === DEV.sel;
+    if (on) paper(RR(34, y - 12, VW - 68, 16, 5), '#ffe680', { sh: 0, line: 0.6 });
+    text(r.label(), 44, y, { size: 10.5, f: FT, c: r.go ? '#c83838' : INK });
+    const v = r.val(); if (v) text((r.ch && on ? '◀ ' : '') + v + (r.ch && on ? ' ▶' : ''), VW - 44, y, { size: 9.5, al: 'right', c: '#6a5a64' });
+  });
+  text(TOUCH ? 'Tap a row, then tap it again (left or right half to change it).' : '↑ ↓ pick · ◀ ▶ change · Enter or Space to do it · ` or Esc to close · in game: N next act, B boss',
+    VW / 2, VH - 20, { size: 8.5, al: 'center', c: '#6a5a64' });
+}
+function drawDevTag() { // a reminder in the corner while dev mode is on
+  if (!DEV.on || (G.st !== 'play' && G.st !== 'run')) return;
+  const s = 'DEV' + (DEV.god ? ' · GOD' : '') + (DEV.lives ? ' · ∞' : '') + (TOUCH ? '' : ' · N next · B boss · ` menu');
+  text(s, VW - 6, VH - 6, { size: 8, al: 'right', c: '#fffaf0', out: 2 });
+}
+// keys of its own, so they never get in the way of play
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.code === 'Backquote' || e.code === 'F2') { e.preventDefault(); hit.dev = true; return; }
+  if (G.st === 'dev') {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') hit.devup = true;
+    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') hit.devok = true;
+    if (e.code === 'Escape') hit.devesc = true;
+    return;
+  }
+  if (DEV.on && (G.st === 'play' || G.st === 'run')) { if (e.code === 'KeyN') hit.devnext = true; if (e.code === 'KeyB') hit.devboss = true; }
+});
+function devStep() { // called at the top of every step
+  if (hit.dev) openDev();
+  if (hit.devnext) devNext();
+  if (hit.devboss) devBoss();
+}
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
@@ -3969,6 +4095,7 @@ function drawHUD() {
     paper(RR(34, 31.5, 58, 5, 2.5), '#e8dccb', { sh: 0, line: 0.6 });
     paper(RR(34, 31.5, 58 * p.beef / (60 * 14), 5, 2.5), COL.beef, { sh: 0, line: 0 });
   }
+  drawDevTag();
 }
 function drawCaption() {
   const c = G.cap[0]; if (!c) return;
@@ -4225,6 +4352,7 @@ function draw() {
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
+    case 'dev': drawDev(); break;
     case 'pause': drawPause(); break;
     case 'dead': drawDead(); break;
     case 'bonus': drawBonus(); break;
