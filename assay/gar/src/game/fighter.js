@@ -47,6 +47,8 @@ export class Fighter {
     this.lungeDone = 0; this.orbit = null; this.pull = null;
     this.steadyT = 0;                       // a captain does not stand and take a fourth
     this.downs = 0; this.lying = null; this.launchedT = -9; this.clock = 0;
+    this.lift = 0;                          // height off the ground (a man taken off his feet)
+    this.flash = 0; this.jolt = 0; this.real = 0; this.spin = 0;
     this.scene = opts.scene;
     opts.scene.add(char.root);
     this.place();
@@ -54,7 +56,9 @@ export class Fighter {
   get blade() { return this.c.sockets.blade; }
   place() {
     this.pos.y = this.world.height(this.pos.x, this.pos.z);
-    this.c.root.position.copy(this.pos);
+    this.c.root.position.copy(this.pos); this.c.root.position.y += this.lift;
+    // struck: the body shudders on the spot while the frame is stopped
+    if (this.jolt > 0.002) { const s = Math.sin(this.real * 95) * this.jolt; this.c.root.position.x += Math.cos(this.facing) * s; this.c.root.position.z -= Math.sin(this.facing) * s; }
     this.c.root.rotation.y = this.facing;
   }
   forward() { return new THREE.Vector3(Math.sin(this.facing), 0, Math.cos(this.facing)); }
@@ -128,7 +132,16 @@ export class Fighter {
     w.uDirt.value = Math.min(0.7, w.uDirt.value + 0.02);
     if (h.kind === 'blade' && h.point) this.bleed(h.point);
     const push = h.push ?? 3;
-    if (this.hp <= 0) { this.hp = 0; this.fall(toward, h.big || h.launch, push); return 'down'; }
+    this.flash = 1; this.jolt = Math.min(0.05, 0.018 + h.dmg / 600);
+    // which way the blow was travelling across him (+1: toward his left)
+    const dx = h.dir ? h.dir.x * Math.cos(this.facing) - h.dir.z * Math.sin(this.facing) : 0;
+    const sx = Math.abs(dx) > 0.12 ? Math.sign(dx) : side;
+    if (this.hp <= 0) {
+      this.hp = 0;
+      // a level cut that kills turns him round before he drops
+      const turn = h.level && !h.launch && h.kind === 'blade' && toward.dot(this.forward()) > 0.2;
+      this.fall(toward, (h.big && !turn) || h.launch, push, turn ? sx : 0); return 'down';
+    }
     const lift = h.launch && (this.poise <= 0 || !this.boss) && this.clock - this.launchedT > 2.5;
     if (lift) { this.launchedT = this.clock; this.poise = this.maxPoise; this.fall(toward, true, push); return 'thrown'; }
     // a captain takes three and then sets himself: while he is set, blows land but do not move him
@@ -141,10 +154,13 @@ export class Fighter {
       return 'hit';
     }
     this.vel.copy(away).multiplyScalar(push);
-    this.anim.hitReact(side, Math.min(1.1, 0.4 + h.dmg / 22));
     if (this.poise <= 0) { this.stagger(toward, 0); return 'stagger'; }
     this.state = 'hit'; this.t = 0; this.action = null; this.orbit = null; this.hook = null;
-    this.anim.play('hit', { fade: 0.03 });
+    // how he takes it depends on what it was and where it came from
+    const behind = toward.dot(this.forward()) < -0.3;
+    const clip = behind ? 'hitBack' : h.kind === 'kick' || h.kind === 'ram' ? 'hitGut' : h.kind === 'butt' || h.rising ? 'hitFace' : h.high ? 'hitDown' : h.big ? 'reel' : sx > 0 ? 'hitL' : 'hitR';
+    this.anim.play(clip, { fade: 0.03 });
+    if (push > 4.5) this.skid = 0.3;
     return 'hit';
   }
   // a cut taken on the guard
@@ -152,7 +168,8 @@ export class Fighter {
     this.poise -= h.poise * 1.2; this.hp -= h.dmg * 0.1;
     const toward = h.from.pos.clone().sub(this.pos).setY(0).normalize();
     this.vel.addScaledVector(toward, -(h.push ?? 3) * 0.35);
-    if (this.poise <= 0) { this.stagger(toward, 1.2); return 'break'; }
+    this.flash = 0.6; this.jolt = 0.02;
+    if (this.poise <= 0) { this.stagger(toward, 1.2, 'broken'); return 'break'; }
     if (this.anim.moves.deflect) this.anim.play('deflect', { fade: 0.02 }); else this.anim.hitReact(0, 0.35);
     return 'block';
   }
@@ -167,9 +184,10 @@ export class Fighter {
     if (push) this.vel.addScaledVector(toward, -push);
   }
   // Deaths are falls. An ordinary blow: to the knees, then over, forward or back. A heavy one: off his feet, onto his back.
-  fall(toward, heavy, push = 3) {
+  fall(toward, heavy, push = 3, turn = 0) {
     const fromFront = toward.dot(this.forward()) > -0.2;
-    const clip = heavy ? 'thrown' : fromFront ? 'fallB' : 'fallF';
+    const clip = heavy ? 'thrown' : fromFront && !turn ? 'fallB' : 'fallF';
+    this.spin = turn ? turn * 2.6 : 0;      // radians still to turn, before the knees go
     if (heavy && !fromFront) this.facing = Math.atan2(toward.x, toward.z);   // thrown men land facing what threw them
     this.state = 'down'; this.t = 0; this.action = null; this.orbit = null; this.hook = null; this.pull = null;
     this.lying = this.anim.moves[clip].lying;
@@ -197,7 +215,15 @@ export class Fighter {
 
   update(dt, ts = 1) {
     const sdt = dt * ts;
-    this.t += sdt; this.clock += sdt;
+    this.t += sdt; this.clock += sdt; this.real += dt;
+    // the frame of a blow: chalk over the whole of him, and a shudder that dies in real time
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 11);
+    this.c.wear.uHit.value = this.flash > 0.25 ? 1 : 0;
+    this.jolt *= Math.exp(-dt * 16);
+    if (this.spin) { const d = Math.sign(this.spin) * Math.min(Math.abs(this.spin), sdt * 9); this.facing += d; this.spin -= d; }
+    if (this.skid > 0) { this.skid -= sdt; if (Math.hypot(this.vel.x, this.vel.z) > 2 && Math.random() < sdt * 40) this.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), 2); }
+    this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : null;
+
     this.invuln = Math.max(0, this.invuln - sdt); this.steadyT = Math.max(0, this.steadyT - sdt);
     this.comboT -= sdt; if (this.comboT <= 0) this.combo = 0;
     this.struckT -= sdt; if (this.struckT <= 0) this.struck = 0;
@@ -277,6 +303,7 @@ export class Fighter {
     this.anim.speed = spd;
     this.anim.effort = Math.min(1, (1 - this.hp / this.maxHp) * 0.8 + (this.state === 'action' ? 0.3 : 0));
     this.anim.update(sdt);
+    if (this.anim.smear) { this.trail?.add(this.anim.smear); this.anim.smear = null; }
     this.weather(sdt, spd);
   }
   // persistent deterioration from the ground underfoot

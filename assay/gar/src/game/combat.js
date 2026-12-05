@@ -47,7 +47,7 @@ export function resolve(A, D, env = {}) {
   const behind = to.dot(D.forward()) > 0.4;
   if (behind) dmg *= 1.25;
   A.riposte = 0;
-  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A) };
+  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A), dir, high: clip.high, level: clip.level, rising: clip.rising };
   // the guard: the Measure turns a light cut on the forte
   if (D.guarding && frontal && !clip.guardBreak && D.composed()) {
     const res = D.block(hit);

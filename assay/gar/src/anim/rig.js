@@ -197,6 +197,15 @@ export class Clip {
       this.tracks[f] = tr;
     }
     Object.assign(this, opts);
+    // Beats: the authored body poses (not the in-betweens of a blade's arc). Stepped animation holds on these.
+    const BODY = ['hips', 'hipRot', 'spine', 'fR', 'fL'];
+    if (!this.beats) this.beats = keys.filter(([t, p]) => t > 0 && (p === REST || BODY.some(k => k in p))).map(k => k[0]).filter((t, i, a) => i === 0 || t - a[i - 1] > 1e-4);
+    const h = this.hit, b0 = this.beats[0];
+    // a short wind-up is shown the moment the move starts (the anticipation pose), and held until the blow
+    this.lead = this.lead ?? (b0 != null && b0 <= 0.2 && (!h || b0 < h[0]) ? b0 : 0);
+    // the contact pose, and the pose before it
+    this.contact = h ? this.beats.find(b => b >= h[0] - 1e-4 && b <= h[1] + 1e-4) ?? null : null;
+    this.pre = this.contact != null ? Math.max(0, ...this.beats.filter(b => b < this.contact - 1e-4)) : 0;
   }
   sample(t, base) {
     const out = { ...base };

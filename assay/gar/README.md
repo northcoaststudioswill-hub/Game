@@ -54,6 +54,14 @@ Each character moves from a profile (cadence, stance, guard, anticipation, recov
 
 **Rules.** A blow lands when the drawn weapon passes through the other man inside the move's arc and reach; the animation is the hitbox's clock. A strike landed in the last 0.17 s of an enemy wind-up is a clash and staggers him. An ordinary killing blow drops a man to his knees and then over; a heavy one takes him off his feet onto his back. Men fall faster than they rise. A captain who has been hit three times running sets himself and answers through the fourth.
 
+**Stepped, pose to pose.** Bodies are drawn about twelve times a second and held in between, as the design asks; camera, cloth, hair, feet on the ground and effects stay smooth. A move's authored poses are its beats and are always shown exactly when they happen: the wind-up appears the moment a move starts and is held, the contact pose arrives on the frame the blow lands, and the hit-stop holds that frame. The swing a held pose skips is sampled and laid into the blade's ribbon as one smear. `Animator.fps` sets the rate (0 is smooth).
+
+**Being hit.** A struck man reacts to what hit him and where from: carried sideways by a cut (either way), folded over a boot or the ram, head snapped back by a headbutt or a rising cut, driven down by an overhead, pitched forward from behind, sent reeling by a heavy blow. A broken guard drops him to a knee with the blade flung wide; a level cut that kills turns him round before he falls. The frame of a blow whitens the whole body once and shudders it while the frame is stopped. A picket holding a guard stands in it visibly.
+
+**Impact frames.** The hardest moments (a kill, a clash, the Turn, a broken guard, a man thrown) get a frame or two of high contrast: the fighters flat chalk on soot, then soot on chalk for the biggest, with line work thrown out from the blow, and nothing else drawn. They can be switched off in the pause sheet and are off by default for anyone whose system asks for reduced motion.
+
+**ELEVEN.** A full reserve and the cut held: eleven blows, one for each second the furnace doors stood open. Each blow is its own shot, counted in chalk from ONE to ELEVEN with a tally along the bottom, and the cuts come faster as the number climbs: cut, reverse cut, boot, ram, headbutt, pommel, two more cuts, the Wide Cut, a rising cut that takes the man off the ground, and the leaping overhead that puts him back into it. The first one runs full length (about eight seconds); after that the same shots run at roughly half the time. Any button skips to the eleventh. It deals 120 over the count and cannot kill before the eleventh. The reserve now fills more slowly, so it is earned over a room or two and not on every wave; half the reserve still buys a Breach.
+
 How it is animated (`src/anim`): clips key only the parts they move, on separate tracks, over the standing guard. Cuts are generated as arcs (the hand circles a pivot, the blade trails and then passes, the edge leads), authored in the fighter's own space so the blade passes through the target at contact. Feet are pinned to the ground in world space and step, one at a time, only when the pose has moved far enough from them; the hips sink so the legs reach. Head and neck watch the opponent.
 
 ## Play
@@ -66,7 +74,8 @@ How it is animated (`src/anim`): clips key only the parts they move, on separate
 | Boot (guard break; headbutt up close) | L | B | BOOT |
 | Ram (piston) | U | RB | RAM |
 | Hook line | H | LT | HOOK |
-| Breach (full reserve) | Q | RT | BREACH |
+| Breach (half the reserve) | Q | RT | BREACH |
+| ELEVEN (full reserve) | hold J, or E | hold X | hold CUT |
 | Dash (cut out of it for a dash cut) | Space | A | DASH |
 | Parry (the Turn) | I / Shift | LB | PARRY |
 | Pause | Esc / P | Start | — |
@@ -97,7 +106,7 @@ What is canon and what is not: the calendar, the desk, the Ford and every quoted
 - `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
 - `?q=test`: a coarse preset for headless checks.
 - `?bot=1`: autoplay Kael, for soak tests.
-- `window.GAME`: debug hooks (`fixedDt`, `victory()`, `secondWind()`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
+- `window.GAME`: debug hooks (`fixedDt`, `stepper` (frame by frame), `victory()`, `secondWind()`, `startEleven(foe)`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
 
 ## Layout
 

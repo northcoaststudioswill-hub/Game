@@ -113,6 +113,26 @@ export class UI {
         #choice{gap:6px}#book .pg{padding:10px 12px}#book h2{font-size:15px}#book table,#book .ent{font-size:11px}
       }
       @media (max-width:700px) and (orientation:portrait){#book .pages{grid-template-columns:1fr;overflow:auto}#book .pg{max-height:none}#book .pg+.pg{border-left:1px solid #8d7f62;border-top:0}.slip{width:86vw}}
+      .thin.half{background-image:linear-gradient(90deg,transparent 49.4%,rgba(29,24,18,.75) 49.4% 50.6%,transparent 50.6%)}
+      #elMark.on{background:var(--gilt);border-color:var(--gilt);color:var(--ink);animation:elp .7s ease-in-out infinite alternate}
+      @keyframes elp{from{box-shadow:0 0 0 0 rgba(201,160,74,.0)}to{box-shadow:0 0 0 4px rgba(201,160,74,.45)}}
+      /* ELEVEN: the furnace under the picture, the count in chalk over it */
+      #eleven{inset:0;opacity:0;transition:opacity .18s;background:linear-gradient(0deg,rgba(255,96,24,.5),rgba(255,96,24,.12) 34%,rgba(0,0,0,0) 60%),radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 36%,rgba(8,5,3,.82) 100%)}
+      #eleven.show{opacity:1}
+      #eleven:before,#eleven:after{content:"";position:absolute;left:0;right:0;height:8.5vh;background:#0b0907}
+      #eleven:before{top:0}#eleven:after{bottom:0}
+      #count{inset:0;display:none}
+      #count.show{display:block}
+      #count b{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,-3deg));font:700 clamp(48px,13vw,170px)/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.06em;color:#f1eada;filter:url(#chalk);text-shadow:0 0 1px #f1eada,3px 4px 0 rgba(12,9,7,.55);animation:cnt .11s cubic-bezier(.2,1.6,.4,1) both;white-space:nowrap}
+      #count b.last{font-size:clamp(64px,20vw,270px);letter-spacing:.1em;animation:cnt .16s cubic-bezier(.2,1.6,.4,1) both}
+      #count b.inv{color:#12100e;text-shadow:0 0 1px #12100e}
+      @keyframes cnt{from{scale:2.1;opacity:.2}to{scale:1;opacity:1}}
+      #tally{left:50%;bottom:11vh;transform:translateX(-50%);display:none;gap:7px;filter:url(#chalk)}
+      #tally.show{display:flex}
+      #tally i{width:5px;height:34px;background:#f1eada;opacity:.16;transform:rotate(var(--r,4deg));border-radius:2px}
+      #tally i.on{opacity:.95}#tally i.gap{margin-right:13px}
+      #imp{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;display:none;mix-blend-mode:difference}
+      #imp.show{display:block}
       .lab{left:50%;bottom:12px;transform:translateX(-50%);color:#efe6cf;font:500 10px ui-monospace,monospace;letter-spacing:.14em;opacity:.6}
     `;
     document.head.appendChild(css);
@@ -121,7 +141,7 @@ export class UI {
     this.veil = el('veil', '');
     this.bloom = el('bloom', '');
     this.flashEl = el('flash', '');
-    this.L = el('hudL', `<div class="lbl">Cadet · House Violet</div><div class="nm">Sorrel</div><div class="bar ticks"><u></u><i></i></div><div class="lbl" style="margin-top:6px">Reserve</div><div class="bar thin"><i></i></div><span class="mark" id="breachMark">BREACH</span>`, 'card');
+    this.L = el('hudL', `<div class="lbl">Cadet · House Violet</div><div class="nm">Sorrel</div><div class="bar ticks"><u></u><i></i></div><div class="lbl" style="margin-top:6px">Reserve</div><div class="bar thin half"><i></i></div><span class="mark" id="breachMark">BREACH</span> <span class="mark" id="elMark">ELEVEN · hold cut</span>`, 'card');
     this.R = el('hudR', `<div class="lbl">Captain · House Teal</div><div class="nm">Vant</div><div class="bar ticks"><u></u><i></i></div><div class="lbl" style="margin-top:6px">Guard</div><div class="bar thin"><i></i></div>`, 'card');
     this.C = el('hudC', `<div class="lbl">The Ford</div><div class="lbl" style="font-size:9px;opacity:.75">Single combat for the crossing</div><div id="strip"></div>`);
     this.memEl = el('mem', '');
@@ -134,6 +154,12 @@ export class UI {
     this.voiceEl = el('voice', ''); this.tauntEl = el('taunt', '');
     this.rec = el('rec', '', 'card');
     this.pauseEl = el('pause', '', 'card');
+    this.elEl = el('eleven', ''); this.countEl = el('count', ''); this.tallyEl = el('tally', Array.from({ length: 11 }, (_, i) => `<i class="${i % 5 === 4 ? 'gap' : ''}" style="--r:${(Math.sin(i * 7.3) * 7).toFixed(1)}deg;height:${30 + (i * 5) % 9}px"></i>`).join(''));
+    // a rough edge for anything drawn in chalk
+    const sv = document.createElement('div'); sv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    sv.innerHTML = '<svg width="0" height="0"><filter id="chalk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/><feComposite in="d" in2="n" operator="arithmetic" k1="1.5" k2="0.25" k3="0" k4="0"/></filter></svg>';
+    document.body.appendChild(sv);
+    this.impEl = document.createElement('canvas'); this.impEl.id = 'imp'; document.body.appendChild(this.impEl);
     this.hud(false);
   }
   progress(f, msg) { this.load.querySelector('i').style.width = (f * 100).toFixed(0) + '%'; if (msg) this.load.querySelector('#loadmsg').textContent = msg; }
@@ -142,8 +168,31 @@ export class UI {
   bars(k, v) {
     const set = (card, hp, sub) => { const [u, i] = card.querySelectorAll('.bar.ticks u, .bar.ticks i'); i.style.width = (hp * 100) + '%'; u.style.width = (hp * 100) + '%'; card.querySelector('.thin i').style.width = (sub * 100) + '%'; };
     set(this.L, k.hp / k.maxHp, k.fury / 100); set(this.R, v.hp / v.maxHp, Math.max(0, v.poise / v.maxPoise));
-    this.L.querySelector('#breachMark').classList.toggle('on', k.fury >= 100);
+    this.L.querySelector('#breachMark').classList.toggle('on', k.fury >= 50);
+    this.L.querySelector('#elMark').classList.toggle('on', k.fury >= 100);
   }
+  // ELEVEN: the furnace comes up under the picture; each blow is counted in chalk
+  eleven(on) { this.elEl.classList.toggle('show', on); this.countEl.classList.toggle('show', on); this.tallyEl.classList.toggle('show', on); if (on) { this.countEl.innerHTML = ''; this.tallyEl.querySelectorAll('i').forEach(e => e.classList.remove('on')); } }
+  count(word, i, last) {
+    const spots = [[26, 30], [74, 32], [24, 66], [76, 64], [30, 28], [72, 68], [22, 40], [78, 36], [28, 70], [70, 26]];
+    const [x, y] = last ? [50, 46] : spots[i % spots.length];
+    this.countEl.innerHTML = `<b class="${last ? 'last' : ''}" style="left:${x}%;top:${y}%;--r:${last ? -2 : ((i * 37) % 13) - 6}deg">${word}</b>`;
+    this.tallyEl.querySelectorAll('i').forEach((e, k) => e.classList.toggle('on', k <= i));
+  }
+  countInk(dark) { this.countEl.firstChild?.classList.toggle('inv', dark); }
+  // the impact frame's line work: chalk strokes thrown out from where the blow landed
+  impact(x, y, k = 1) {
+    const c = this.impEl, w = c.width = Math.round(innerWidth / 2), h = c.height = Math.round(innerHeight / 2), g = c.getContext('2d');
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineCap = 'round';
+    const cx = x / 2, cy = y / 2, R = Math.hypot(w, h), n = Math.round(22 + 16 * k);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.25, r0 = (0.07 + Math.random() * 0.1) * R * (1.1 - 0.2 * k), r1 = r0 + (0.2 + Math.random() * 0.8) * R;
+      g.lineWidth = 0.6 + Math.random() * Math.random() * 7 * k; g.globalAlpha = 0.5 + Math.random() * 0.5;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke();
+    }
+    c.classList.add('show');
+  }
+  impactOff() { this.impEl.classList.remove('show'); }
   caption(text, dur = 3) {
     clearTimeout(this.capT); clearInterval(this.capI);
     const c = this.cap; c.textContent = ''; c.classList.add('show');
@@ -172,7 +221,7 @@ export class UI {
   foe(label, name, sub) { const l = this.R.querySelectorAll('.lbl'); l[0].textContent = label; this.R.querySelector('.nm').textContent = name; l[1].textContent = sub; }
   place(a, b) { const l = this.C.querySelectorAll('.lbl'); l[0].textContent = a; l[1].textContent = b; }
   hint(mode) {
-    const k = { keyboard: [['WASD', 'move'], ['J', 'cut'], ['K', 'wide cut'], ['L', 'boot'], ['U', 'ram'], ['H', 'hook'], ['Q', 'breach'], ['␣', 'dash'], ['I', 'parry']], pad: [['L', 'move'], ['X', 'cut'], ['Y', 'wide cut'], ['B', 'boot'], ['RB', 'ram'], ['LT', 'hook'], ['RT', 'breach'], ['A', 'dash'], ['LB', 'parry']] }[mode];
+    const k = { keyboard: [['WASD', 'move'], ['J', 'cut'], ['K', 'wide cut'], ['L', 'boot'], ['U', 'ram'], ['H', 'hook'], ['Q', 'breach'], ['␣', 'dash'], ['I', 'parry'], ['hold J', 'eleven']], pad: [['L', 'move'], ['X', 'cut'], ['Y', 'wide cut'], ['B', 'boot'], ['RB', 'ram'], ['LT', 'hook'], ['RT', 'breach'], ['A', 'dash'], ['LB', 'parry'], ['hold X', 'eleven']] }[mode];
     this.hintEl.innerHTML = k ? k.map(([a, b]) => `<b>${a}</b>${b}`).join(' &nbsp;') : '';
   }
   // the calendar strip: one mark a day of this memory, the Ford last
@@ -240,15 +289,16 @@ export class UI {
   pause(show, opts) {
     this.pauseEl.classList.toggle('show', show);
     if (!show) return;
-    const how = 'Cut, reverse cut, leaping overhead. Dash through what you cannot turn. Parry on the blow and the Turn puts you behind him. The boot, the ram and the Wide Cut go through a guard; the hook drags a man in. A blow landed at the end of his wind-up stops it. Fill the reserve and the ram will Breach.';
+    const how = 'Cut, reverse cut, leaping overhead. Dash through what you cannot turn. Parry on the blow and the Turn puts you behind him. The boot, the ram and the Wide Cut go through a guard; the hook drags a man in. A blow landed at the end of his wind-up stops it. Half the reserve buys a Breach. Bank all of it, hold the cut, and he counts to ELEVEN (any button skips the count).';
     this.pauseEl.innerHTML = `<div class="lbl">Recess</div><h2>${opts.title}</h2>
       <p>${opts.about} ${how}</p>
       ${opts.carried && opts.carried.length ? `<p style="font-size:12px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
-      <p class="lbl" style="opacity:.7">Quality: ${opts.quality}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
+      <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'}</p>
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
     this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
+    this.pauseEl.querySelector('#pF').onclick = opts.flashes2;
     if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
   }
 }

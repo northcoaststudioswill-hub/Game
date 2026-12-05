@@ -51,7 +51,9 @@ const ui = new UI();
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
 const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, kaelHits: 0, count: 0, ease: 0, winds: 1, said: new Set(), started: 0,
-  run: null, room: null, mods: newMods(), foes: [], ais: [], pool: [], ring: { token: null, all: [] } };
+  run: null, room: null, mods: newMods(), foes: [], ais: [], pool: [], ring: { token: null, all: [] }, el: null, imp: { t: 0, d: 1, two: false } };
+// impact frames flash the whole picture: off for anyone who has asked their system for less motion, and switchable
+G.flashes = store.get('gar.flash') ? store.get('gar.flash') === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 G.ledger = loadLedger();
 window.GAME = G; G.input = input; G.ui = ui;
 // Kael's lines queue rather than talk over each other
@@ -77,7 +79,7 @@ async function boot() {
   G.line = new HookLine(scene);
   G.kael.trail = fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
   G.vant.trail = fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
-  for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); }
+  for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); chalked(f); }
   G.ai = new DuellistAI(G.vant, G.kael);
   G.ai.onTaunt = (i) => ui.taunt(TEXT.taunt[i % 3]);
   G.kael.onQueued = (n) => doAction(n);
@@ -107,7 +109,7 @@ async function boot() {
   // warm the shaders before the first frame is seen
   renderer.compile(scene, camera); renderer.compile(G.hub.scene, G.hub.camera);
   ui.loaded();
-  Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun });
+  Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun, startEleven, impact });
   window.GAME.ready = true;
   requestAnimationFrame(loop);
   const m = Q.get('mode');
@@ -116,6 +118,8 @@ async function boot() {
   else if (m === 'run') { G.poolReady = buildPool(); await startRun(); }
   else { enterHub(); G.poolReady = buildPool(); }
 }
+// the bodies an impact frame draws: flat chalk on soot
+function chalked(f) { f.c.root.traverse(o => o.layers.enable(1)); f.anim.cape?.mesh.layers.enable(1); }
 // House Teal's line: three bodies, built while he stands at the desk, reused day after day.
 async function buildPool() {
   for (let i = 0; i < 3; i++) {
@@ -123,7 +127,7 @@ async function buildPool() {
     const c = buildCharacter(CADET_DEF(i), { quality: 0.6 * P.char });
     const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i], facing: 0, hp: 44, poise: 18, speed: 3.6, team: 'teal', name: 'Teal cadet' });
     f.trail = G.fx.trail(c.sockets.blade, [0.8, 0.95, 1]);
-    f.update(1 / 60); c.root.visible = false; f.hp = 0;
+    f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
     G.pool.push(f);
   }
   renderer.compile(scene, camera);
@@ -265,6 +269,7 @@ async function victory() {
 function freshWear(f) { const w = f.c.wear; w.uWet.value = 0; w.uWetLine.value = 0; w.uMud.value = 0; w.uBlood.value = 1; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uScratch.value = 0.08; w.uDamage.value = 0; w.uDirt.value = 0.12; w.uTele.value = 0; }
 function fresh(f) {
   f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.t = 0; f.action = null; f.pull = null; f.orbit = null; f.hook = null; f.lying = null; f.struck = 0; f.steadyT = 0; f.invuln = 0; f.riposte = 0; f.guarding = false;
+  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0;
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
@@ -429,6 +434,7 @@ async function roomCleared() {
   const run = G.run, K = G.kael, A = ARENAS[G.room.arena];
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false);
   await wait(0.5);
+  if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
   ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(G.room))}.`, 1.9);
   await wait(1.7);
@@ -486,12 +492,12 @@ function endRun(result) {
 
 // ------------------------------------------------------------------------------ the player's moves
 // Aim: the nearest man, leaning toward where the stick points.
-function pickTarget(range = 4.4) {
+function pickTarget(range = 4.4, standing = false) {
   const K = G.kael, m = G.cam.worldDir(input.move);
   const want = m.lengthSq() > 0.05 ? new THREE.Vector3(m.x, 0, m.y).normalize() : K.forward();
   let best = null, bs = 1e9;
   for (const f of G.foes) {
-    if (!f.alive() || f.state === 'cine') continue;
+    if (!f.alive() || f.state === 'cine' || (standing && (f.state === 'down' || f.state === 'getup'))) continue;
     const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); if (d > range) continue;
     const sc = d - to.normalize().dot(want) * 1.6 + (f.state === 'down' ? 3 : 0);
     if (sc < bs) { bs = sc; best = f; }
@@ -504,9 +510,11 @@ function doAction(n) {
   const a = K.state === 'action' ? K.action : null;
   if (n === 'chain') {
     if (a?.clip.dash && a.t > 0.07) n = 'dashcut';
-    else n = a?.name === 'chain1' ? 'chain2' : a?.name === 'chain2' ? 'chain3' : 'chain1';
+    // out of the Turn the first cut is the rising one, from behind him
+    else n = a?.name === 'chain1' || a?.name === 'upcut' ? 'chain2' : a?.name === 'chain2' ? 'chain3' : K.riposte > 0 ? 'upcut' : 'chain1';
   }
-  if (n === 'breach' && K.fury < 100) return;
+  if (n === 'eleven') { if (K.fury < 100 || K.state === 'down' || K.state === 'getup') return; const t = pickTarget(6, true); if (t) startEleven(t); return; }
+  if (n === 'breach' && K.fury < 50) return;
   if (n === 'hook' && G.hookCool > 0) return;
   const m = G.cam.worldDir(input.move), moving = m.lengthSq() > 0.05;
   let dir = null, target = null, force = n === 'dashcut';
@@ -524,7 +532,7 @@ function doAction(n) {
   if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = 0.42; }
   else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
   else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
-  if (n === 'breach') K.fury = 0;
+  if (n === 'breach') K.fury -= 50;
   if (n === 'hook') G.hookCool = 2.2 * G.mods.hookCool;
   for (const ai of G.ais) ai.noteFoe?.(n);
 }
@@ -549,14 +557,17 @@ function strike(A, D) {
   feedback(r, ENV);
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
   if (res === 'evade') return;
-  if (res === 'parry') { if (D === K) { K.fury = Math.min(100, K.fury + 18 * m.fury); K.riposte = m.riposte; if (m.turnDash) G.dashCool = 0; } return; }
+  // the hardest moments get a frame of chalk on soot
+  const hard = res === 'parry' ? 0.8 : res === 'clash' ? 0.9 : res === 'break' ? 0.7 : res === 'thrown' ? 0.9 : res === 'stagger' ? 0.6 : res === 'down' ? (D === V ? 1.6 : D === K ? 1.2 : 0.8) : D === K && dmg >= 15 ? 0.7 : 0;
+  if (hard) impact(r.point, hard);
+  if (res === 'parry') { if (D === K) { K.fury = Math.min(100, K.fury + 14 * m.fury); K.riposte = m.riposte; if (m.turnDash) G.dashCool = 0; } return; }
   if (res === 'block') return;
   if (A === K) {
-    K.fury = Math.min(100, K.fury + (res === 'clash' ? 16 : r.clip.big ? 14 : 9) * m.fury);
+    K.fury = Math.min(100, K.fury + (res === 'clash' ? 12 : r.clip.big ? 9 : 6) * m.fury);
     G.kaelHits++;
     // he counts: the eleventh lands like a clash
     if (m.eleventh && ++G.count % 11 === 0 && res === 'hit' && D.hp > 0 && !D.steady()) {
-      D.stagger(K.pos.clone().sub(D.pos).setY(0).normalize(), 2.4); ENV.pop('ELEVEN', D.chest(), 'gold'); G.time.hitstop = Math.max(G.time.hitstop, 0.12);
+      D.stagger(K.pos.clone().sub(D.pos).setY(0).normalize(), 2.4); ENV.pop('LINE STRUCK', D.chest(), 'gold'); G.time.hitstop = Math.max(G.time.hitstop, 0.12);
     }
     if (duel) {
       for (const [n, t] of TEXT.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
@@ -564,19 +575,163 @@ function strike(A, D) {
       if (D.hp < D.maxHp * 0.5 && !G.said.has('half')) { G.said.add('half'); say(TEXT.half, 3.4); }
     }
   } else if (D === K) {
-    K.fury = Math.min(100, K.fury + 6 * m.fury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
+    K.fury = Math.min(100, K.fury + 4 * m.fury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
     if (G.run) G.run.cost += dmg;
     if (duel && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
   }
   if (res === 'down') {
     if (D === K) { if (G.enc !== 'melee') { if (windsLeft() > 0) secondWind(); else if (G.run) memoryBreaks(); else lost(); } }
-    else if (D === V) { G.endT = G.t; victory(); }
-    else {
-      G.felled++; if (G.run) G.run.felled++;
-      if (m.feed) K.hp = Math.min(K.maxHp, K.hp + m.feed);
-      G.time.slow = Math.max(G.time.slow, G.foes.some(f => f.hp > 0) ? 0.3 : 0.6);
-    }
+    else putDown(D);
   }
+}
+// a man of the other House is down for good
+function putDown(D) {
+  const K = G.kael, m = G.mods;
+  if (D === G.vant) { G.endT = G.t; victory(); return; }
+  G.felled++; if (G.run) G.run.felled++;
+  if (m.feed) K.hp = Math.min(K.maxHp, K.hp + m.feed);
+  G.time.slow = Math.max(G.time.slow, G.foes.some(f => f.hp > 0) ? 0.3 : 0.6);
+}
+
+// ------------------------------------------------------------------------------ impact frames
+// One or two frames of high contrast on the hardest hits: the fighters flat chalk on soot, then soot on
+// chalk, with line work thrown out from the blow. The world is not drawn at all.
+const CHALK = new THREE.Color('#efe8d8'), SOOT = new THREE.Color('#12100e');
+const chalkMat = new THREE.MeshBasicMaterial({ color: CHALK, fog: false, toneMapped: false, side: THREE.DoubleSide });
+function impact(point, k = 1) {
+  if (!G.flashes) return;
+  const I = G.imp; I.d = I.t = 0.045 + 0.035 * Math.min(1.6, k); I.two = k >= 1;
+  _pv.copy(point).project(camera);
+  ui.impact((_pv.x * 0.5 + 0.5) * innerWidth, (-_pv.y * 0.5 + 0.5) * innerHeight, k);
+}
+function draw(dt) {
+  const I = G.imp;
+  if (I.t <= 0) { renderer.render(scene, camera); return; }
+  I.t -= dt;
+  const inv = I.two && I.t < I.d * 0.42, bg = scene.background, auto = renderer.shadowMap.autoUpdate;
+  scene.background = inv ? CHALK : SOOT; chalkMat.color.copy(inv ? SOOT : CHALK); ui.countInk(inv);
+  scene.overrideMaterial = chalkMat; camera.layers.set(1); renderer.shadowMap.autoUpdate = false;
+  renderer.render(scene, camera);
+  scene.overrideMaterial = null; camera.layers.set(0); renderer.shadowMap.autoUpdate = auto; scene.background = bg;
+  if (I.t <= 0) { ui.impactOff(); ui.countInk(false); }
+}
+
+// ------------------------------------------------------------------------------ ELEVEN
+// A full reserve, the cut held: eleven blows, one for each second the furnace doors stood open. Each is
+// its own shot, counted in chalk, and the cuts come faster as the number climbs. The first is full length;
+// after that the same shots run at a tighter pace. Any button skips to the eleventh.
+const COUNT = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN'];
+// the move, how the other man takes it, the gap between them, what it costs him, and where the camera is:
+// p [toward Kael, to the side, height] from the other man; l [how far toward Kael it looks, height]
+const BLOWS = [
+  { clip: 'chain1', react: 'hitR', gap: 1.25, dmg: 7, p: [0.6, 3.3, 1.3], l: [0.5, 1.15] },
+  { clip: 'chain2', react: 'hitL', gap: 1.25, dmg: 7, p: [0.9, -2.5, 0.8], l: [0.4, 1.2] },
+  { clip: 'kick', react: 'hitGut', gap: 1.42, dmg: 8, p: [-1.7, 1.2, 0.5], l: [0.5, 0.9] },
+  { clip: 'ram', react: 'hitGut', gap: 1.3, dmg: 8, p: [0.75, 2.3, 1.3], l: [0.3, 1.1] },
+  { clip: 'butt', react: 'hitFace', gap: 0.85, dmg: 8, p: [0.42, -2.0, 1.7], l: [0.5, 1.5] },
+  { clip: 'pommel', react: 'hitFace', gap: 1.0, dmg: 8, p: [2.2, 1.9, 1.85], l: [0.2, 1.4] },
+  { clip: 'chain2', react: 'hitL', gap: 1.25, dmg: 9, p: [-0.6, -2.0, 0.35], l: [0.35, 1.3] },
+  { clip: 'chain1', react: 'hitR', gap: 1.25, dmg: 9, p: [-1.5, -1.5, 1.7], l: [0.9, 1.45] },
+  { clip: 'heavy', react: 'reel', gap: 1.45, dmg: 12, p: [1.0, 3.0, 3.6], l: [0.4, 0.9] },
+  { clip: 'upcut', react: 'lifted', gap: 1.2, dmg: 10, lift: 0.7, p: [2.2, -2.6, 0.4], l: [0.2, 1.75] },
+  { clip: 'chain3', react: 'thrown', gap: 1.4, dmg: 34, p: [-0.9, 2.7, 0.55], l: [0.4, 1.5] },
+];
+const LEAD = [0.26, 0.23, 0.21, 0.19, 0.17, 0.15, 0.14, 0.13, 0.13, 0.13, 0];
+const HOLD = [0.52, 0.46, 0.4, 0.35, 0.31, 0.27, 0.23, 0.2, 0.21, 0.28, 1.2];
+function startEleven(D) {
+  const K = G.kael, seen = G.ledger.seen.eleven || 0;
+  G.ledger.seen.eleven = seen + 1; saveLedger(G.ledger);
+  const ax = K.pos.clone().sub(D.pos).setY(0); if (ax.lengthSq() < 1e-4) ax.set(0, 0, 1); ax.normalize();
+  const E = G.el = { D, i: -1, phase: 'open', t: 0, until: 0.85, pace: seen ? 0.55 : 1, skip: false, t0: G.t, ax, sd: new THREE.Vector3(ax.z, 0, -ax.x), kts: 1, dts: 0, trail: false };
+  E.until *= E.pace;
+  G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.hitstop = 0; G.time.slow = 0;
+  K.fury = 0; K.state = 'cine'; K.action = null; K.queued = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.invuln = 99; K.orbit = null;
+  K.facing = Math.atan2(-ax.x, -ax.z);
+  D.state = 'cine'; D.action = null; D.pull = null; D.orbit = null; D.hook = null; D.vel.set(0, 0, 0); D.move.set(0, 0); D.guarding = false; D.anim.stop(0.02);
+  D.facing = Math.atan2(ax.x, ax.z); D.c.wear.uTele.value = 0;
+  for (const f of G.foes) if (f.trail) f.trail.on = false;
+  if (G.ring.token && G.ring.token.me !== D) G.ring.token = null;
+  K.anim.play('roar', { fade: 0 });
+  ui.eleven(true);
+  // the opening: up at him from below, the furnace coming up under the picture
+  const h = head(K), o = K.pos, c = (a, s, y) => [o.x - ax.x * a + E.sd.x * s, Math.max(G.world.height(o.x - ax.x * a + E.sd.x * s, o.z - ax.z * a + E.sd.z * s) + 0.25, o.y + y), o.z - ax.z * a + E.sd.z * s];
+  G.cam.cut([c(2.3, 1.0, 0.7), [h.x, h.y - 0.25, h.z]], [c(1.7, 0.7, 0.55), [h.x, h.y - 0.12, h.z]], E.until + 0.3);
+  G.cam.shake(0.35);
+  impact(K.chest(), 0.8);   // the first frame of it is soot and chalk
+}
+function elevenShot(i, dur) {
+  const E = G.el, D = E.D, B = BLOWS[i], o = D.pos, { ax, sd } = E;
+  const P = (k) => { const x = o.x + ax.x * B.p[0] * k + sd.x * B.p[1] * k, z = o.z + ax.z * B.p[0] * k + sd.z * B.p[1] * k; return [x, Math.max(G.world.height(x, z) + 0.28, o.y + B.p[2]), z]; };
+  const L = [o.x + ax.x * B.gap * B.l[0], o.y + B.l[1], o.z + ax.z * B.gap * B.l[0]];
+  G.cam.cut([P(1), L], [P(0.86), L], dur + 0.4);
+}
+function elevenNext() {
+  const E = G.el, K = G.kael, D = E.D;
+  E.i++;
+  while (E.skip && E.i < 10) { elevenLand(E.i, true); E.i++; }
+  const i = E.i, B = BLOWS[i], clip = K.anim.moves[B.clip];
+  // he is wherever the blow needs him
+  const nx = D.pos.x + E.ax.x * B.gap, nz = D.pos.z + E.ax.z * B.gap;
+  if (G.world.walkable(nx, nz)) { K.pos.x = nx; K.pos.z = nz; }
+  K.facing = Math.atan2(D.pos.x - K.pos.x, D.pos.z - K.pos.z); K.lift = 0; K.place(); K.anim.replant();
+  const lead = Math.max(0.09, LEAD[i] * E.pace);
+  if (i < 10) K.anim.play(B.clip, { fade: 0, at: clip.pre, speed: Math.max(0.15, (clip.contact - clip.pre) / lead) });
+  else { K.anim.play(B.clip, { fade: 0 }); E.hang = 0; }
+  E.tc = clip.contact; E.air = clip.pre;
+  E.phase = 'wind'; E.t = 0; E.kts = 1; E.dts = 0; E.trail = true;
+  elevenShot(i, (i < 10 ? lead : 0.9 * E.pace) + HOLD[i] * E.pace);
+}
+// the blow arrives
+function elevenLand(i, quiet) {
+  const E = G.el, K = G.kael, D = E.D, B = BLOWS[i], last = i === 10, clip = K.anim.moves[B.clip], kind = clip.kind || 'blade';
+  D.hp = last ? Math.max(0, D.hp - B.dmg) : Math.max(1, D.hp - B.dmg);
+  D.stats.taken += B.dmg; K.stats.hits++; G.kaelHits++;
+  const w = D.c.wear; w.uScratch.value = Math.min(0.8, w.uScratch.value + 0.04); w.uDamage.value = Math.min(0.7, w.uDamage.value + 0.03); w.uDirt.value = Math.min(0.7, w.uDirt.value + 0.02);
+  if (quiet) return;
+  const to = D.pos.clone().sub(K.pos).setY(0).normalize();
+  const point = (kind === 'butt' ? D.headPos() : D.chest()).addScaledVector(to, -0.22); if (kind === 'kick' || kind === 'ram') point.y -= 0.18;
+  if (kind === 'blade') D.bleed(point);
+  feedback({ A: K, D, clip: { big: last || B.react === 'reel' }, kind, point, dir: to.clone().setY(0.35).normalize(), res: last ? 'thrown' : 'hit', dmg: B.dmg }, ENV);
+  G.time.hitstop = 0; G.time.slow = 0;
+  D.flash = 1; D.jolt = 0.045;
+  if (!last) { D.anim.play(B.react, { fade: 0 }); D.lift = B.lift || 0; }
+  ui.count(COUNT[i], i, last);
+  impact(point, last ? 1.6 : i === 9 ? 1.1 : 0.55 + i * 0.03);
+  G.cam.shake(last ? 1 : 0.3 + i * 0.03);
+}
+function elevenTick(dt) {
+  const E = G.el, K = G.kael, D = E.D; E.t += dt;
+  if (E.phase === 'open') { if (E.t >= E.until || E.skip) elevenNext(); return; }
+  const a = K.anim.action, i = E.i, last = i === 10;
+  if (E.phase === 'wind') {
+    // the eleventh: he goes up, and hangs there
+    if (last && a && E.hang === 0 && a.t >= E.air) { E.hang = E.skip ? 0.05 : 0.55 * E.pace; a.speed = 0; K.lift = D.lift * 0.55 + 0.25; }
+    if (last && E.hang > 0 && a && a.speed === 0) { E.hang -= dt; if (E.hang <= 0) { a.speed = 1; E.hang = -1; } return; }
+    if (!a || a.t >= E.tc) {
+      elevenLand(i);
+      E.phase = 'hold'; E.t = 0; E.until = HOLD[i] * E.pace;
+      if (last) {
+        // down through him: he is thrown, and anyone standing close goes back
+        K.lift = 0; D.lift = 0; E.kts = E.dts = 0.3; E.trail = false;
+        const toward = K.pos.clone().sub(D.pos).setY(0).normalize();
+        D.state = 'idle'; D.fall(toward, true, 6.5);
+        G.fx.dust(D.pos.clone().setY(D.pos.y + 0.1), 26);
+        for (const f of G.foes) if (f !== D && f.alive() && f.state !== 'down' && f.pos.distanceTo(D.pos) < 3.4) { f.stagger(D.pos.clone().sub(f.pos).setY(0).normalize(), 4.5); }
+      } else E.kts = E.dts = 0;
+    }
+    return;
+  }
+  // hold: the frame stands, the chalk on it
+  if (E.skip && !last) E.until = Math.min(E.until, 0.04);
+  if (E.t >= E.until) { if (!last) elevenNext(); else elevenEnd(); }
+}
+function elevenEnd() {
+  const E = G.el, K = G.kael, D = E.D;
+  G.el = null; ui.eleven(false);
+  K.lift = 0; D.lift = 0; K.invuln = 0.8; K.state = 'idle'; K.anim.stop(0.2); K.anim.replant();
+  G.cam.release(); G.mode = 'fight'; ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
+  G.time.slow = 0.5;
+  if (D.hp <= 0) putDown(D); else if (D.boss) D.steadyT = 0;
 }
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
@@ -590,7 +745,7 @@ function bot(pressed) {
   G.botT = (G.botT || 0) - 1;
   const va = V.action, vh = va?.clip.hit;
   if (va && vh && V.state === 'action' && va.t > vh[0] - 0.2 && va.t < vh[0] && Math.random() < 0.1) pressed.add(Math.random() < 0.5 ? 'parry' : 'dodge');
-  if (d < 2.6 && G.botT < 0) { G.botT = 3 + Math.random() * 8; const r = Math.random(); pressed.add(K.fury >= 100 ? 'breach' : r < 0.62 ? 'chain' : r < 0.72 ? 'kick' : r < 0.82 ? 'heavy' : r < 0.92 ? 'ram' : 'hook'); }
+  if (d < 2.6 && G.botT < 0) { G.botT = 3 + Math.random() * 8; const r = Math.random(); pressed.add(K.fury >= 100 ? 'eleven' : K.fury >= 50 && r < 0.2 ? 'breach' : r < 0.62 ? 'chain' : r < 0.72 ? 'kick' : r < 0.82 ? 'heavy' : r < 0.92 ? 'ram' : 'hook'); }
   else if (d > 4 && Math.random() < 0.02) pressed.add('hook');
 }
 // ------------------------------------------------------------------------------ the loop
@@ -598,6 +753,7 @@ let last = performance.now(), navHeld = false;
 function loop(now) {
   requestAnimationFrame(loop);
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.stepper != null) { if (G.stepper <= 0) return; G.stepper--; }   // dev: advance frame by frame
   if (G.fixedDt) dt = G.fixedDt;
   const pressed = input.poll();
   // the desk is its own room: nothing of the valley runs while he stands at it
@@ -611,8 +767,9 @@ function loop(now) {
     return;
   }
   if (pressed.has('pause') && (G.mode === 'fight')) togglePause();
-  if (G.paused) { renderer.render(scene, camera); return; }
+  if (G.paused) { draw(dt); return; }
   if (G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
+  if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('parry'))) G.el.skip = true;
   if (G.mode === 'choice') {
     const mx = input.move.x;
     if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
@@ -631,7 +788,7 @@ function loop(now) {
     K.move.set(m.x, m.y);
     if (G.bot) bot(pressed);
     K.lockFace = null;
-    for (const a of pressed) if (['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry'].includes(a)) doAction(a);
+    for (const a of pressed) if (['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry', 'eleven'].includes(a)) doAction(a);
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.mode !== 'intro') K.move.set(0, 0);
@@ -642,9 +799,12 @@ function loop(now) {
   for (const f of G.foes) f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? K.headPos() : null;
   for (const f of all) {
     if (f.blade) { f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3())); f.prevBase.copy(f.blade.base.getWorldPosition(new THREE.Vector3())); }
-    f.update(dt, ts);
+    // in the count only the two of them move, and only when the shot lets them
+    const E = G.el;
+    f.update(dt, E ? (f === K ? E.kts : f === E.D ? E.dts : 0) : ts);
     const c = f.action?.clip;
-    f.trail.on = f.state === 'action' && c && c.hit && f.action.t > c.hit[0] - 0.07 && f.action.t < c.hit[1] + 0.06 && (c.kind || 'blade') === 'blade';
+    f.trail.on = f.state === 'action' && c && c.hit && f.action.t >= (c.contact ?? c.hit[0]) - 0.012 && f.action.t < c.hit[1] + 0.09 && (c.kind || 'blade') === 'blade';
+    if (E && f === K) { const kc = K.anim.action?.clip; f.trail.on = !!(E.trail && kc && (kc.kind || 'blade') === 'blade' && E.phase === 'hold'); }
     // the ram vents when it fires
     if (f === K && f.anim.piston > 0.6 && !f.vented) { f.vented = true; const r = f.c.ram; const p = r.housing.localToWorld(new THREE.Vector3(0.02, 0.1, -0.02)); G.fx.steam(p, [0, 1, -0.3], 16); }
     if (f.anim.piston < 0.2) f.vented = false;
@@ -657,6 +817,7 @@ function loop(now) {
     const d = A.pos.clone().sub(B.pos).setY(0), l = d.length(), r = 0.72;
     if (l < r && l > 1e-4) { d.multiplyScalar((r - l) / l * 0.5); A.pos.add(d); B.pos.sub(d); A.place(); B.place(); }
   }
+  if (G.el) elevenTick(dt);
   if (G.mode === 'fight') { for (const f of G.foes) { strike(K, f); strike(f, K); } }
   if (G.mode === 'fight') {
     if (G.enc === 'melee') meleeTick();
@@ -683,7 +844,7 @@ function loop(now) {
       else { const R = G.room, total = roomTotal(R), left = Math.max(0, total - (G.run.felled - R.felled0)); ui.bars(K, { hp: t ? Math.max(0, t.hp) : 0, maxHp: t ? t.maxHp : 1, poise: left, maxPoise: total }); ui.R.querySelector('.nm').textContent = `${t && t.hp > 0 ? t.kindName : 'Cadets'} · ${left} left`; }
     }
   }
-  renderer.render(scene, camera);
+  draw(dt);
 }
 function togglePause() {
   G.paused = !G.paused;
@@ -694,9 +855,10 @@ function togglePause() {
     about: run ? (G.enc === 'duel' ? 'Take the crossing from House Teal.' : 'House Teal holds this ground today. Put them all down.') : G.enc === 'melee' ? 'Teal cadets, one after another, for as long as you like. Not part of any record.' : 'Take the crossing from House Teal. Not for the record.',
     carried: run ? run.mem.map(id => memory(id)) : [],
     quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); location.reload(); },
+    flashes: G.flashes, flashes2: () => { G.flashes = !G.flashes; store.set('gar.flash', G.flashes ? '1' : '0'); G.paused = false; togglePause(); },
     restart: run ? null : () => { togglePause(); resetFight(true); if (G.enc === 'melee') startFight(); else runIntro(); },
   });
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); G.hub?.resize(); });
-renderer.domElement.addEventListener('pointerdown', () => { if (G.mode === 'intro') G.skipShot = true; });
+renderer.domElement.addEventListener('pointerdown', () => { if (G.mode === 'intro') G.skipShot = true; if (G.el && G.t - G.el.t0 > 0.5) G.el.skip = true; });
 boot().catch(e => { console.error(e); ui.progress(1, 'FAILED: ' + e.message); });

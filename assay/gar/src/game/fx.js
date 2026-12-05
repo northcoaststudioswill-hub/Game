@@ -61,16 +61,17 @@ export class FX {
 
   // blade trail: a ribbon from recent base/tip samples
   trail(blade, color = [1, 0.95, 0.85]) {
-    const n = 14;
+    const n = 22;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
     g.setAttribute('a', new THREE.BufferAttribute(new Float32Array(n * 2), 1));
     const I = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(...color) }, uOn: { value: 0 } },
       vertexShader: 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 uC; uniform float uOn; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * vA * 0.55 * uOn); }' });
+      fragmentShader: 'uniform vec3 uC; uniform float uOn; varying float vA; void main(){ gl_FragColor = vec4(uC, vA * (0.1 + 0.48 * vA) * uOn); }' });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
-    const T = { blade, mesh, hist: [], on: 0, n };
+    // add(): a swing the body skipped between two held poses, laid in as one smear
+    const T = { blade, mesh, hist: [], on: 0, n, acc: 0, add(samples) { for (const s of samples) this.hist.unshift(s); if (this.hist.length > n) this.hist.length = n; this.acc = 0; } };
     this.trails.push(T); return T;
   }
 
@@ -102,16 +103,22 @@ export class FX {
     const tb = new THREE.Vector3(), tt = new THREE.Vector3();
     for (const T of this.trails) {
       T.blade.base.getWorldPosition(tb); T.blade.tip.getWorldPosition(tt);
-      tb.lerp(tt, 0.25);
-      T.hist.unshift([tb.clone(), tt.clone()]); if (T.hist.length > T.n) T.hist.pop();
+      // the ribbon ages in fight time, so a smear hangs in the air through a hit-stop
+      if (T.hist.length && T.hist[0][1].distanceToSquared(tt) > 2.6) T.hist.length = 0;   // the body was moved: no ribbon across the gap
+      T.acc += dt;
+      if (T.acc >= 1 / 110 || !T.hist.length) { T.acc = 0; T.hist.unshift([tb.clone(), tt.clone()]); if (T.hist.length > T.n) T.hist.pop(); }
+      else { T.hist[0][0].copy(tb); T.hist[0][1].copy(tt); }
       const P = T.mesh.geometry.attributes.position.array, A = T.mesh.geometry.attributes.a.array;
       for (let i = 0; i < T.n; i++) {
         const h = T.hist[Math.min(i, T.hist.length - 1)];
-        P.set(h[0].toArray(), i * 6); P.set(h[1].toArray(), i * 6 + 3);
+        tb.copy(h[0]).lerp(h[1], 0.4);
+        P.set(tb.toArray(), i * 6); P.set(h[1].toArray(), i * 6 + 3);
         const a = 1 - i / (T.n - 1); A[i * 2] = a * 0.2; A[i * 2 + 1] = a;
       }
       T.mesh.geometry.attributes.position.needsUpdate = true; T.mesh.geometry.attributes.a.needsUpdate = true;
-      T.mesh.material.uniforms.uOn.value += ((T.on ? 1 : 0) - T.mesh.material.uniforms.uOn.value) * Math.min(1, dt * (T.on ? 30 : 8));
+      const U = T.mesh.material.uniforms.uOn;
+      U.value += ((T.on ? 1 : 0) - U.value) * Math.min(1, dt * (T.on ? 60 : 9));
+      T.mesh.layers.mask = U.value > 0.35 ? 3 : 1;   // a live smear is drawn in an impact frame too
     }
   }
 }

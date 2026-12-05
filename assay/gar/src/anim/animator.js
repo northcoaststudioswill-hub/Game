@@ -28,6 +28,8 @@ export class Animator {
     this.headPrev = new THREE.Vector3(); this.headVel = new THREE.Vector3(); this.sway = new THREE.Vector3();
     this.cape = char.cape && opts.cape !== false ? new Cape(char, opts.scene) : null;
     this.override = null; // a fixed pose (cutscenes, the lab)
+    this.fps = opts.fps ?? 12; this.hold = 0; this.held = null; this.force = true; this.smear = null;
+    this.alt = null; this.altW = 0; this.altPose = null;   // a second stance laid over the first (a guard taken up)
     // footwork
     this.pin = { R: { set: false }, L: { set: false } };
     this.rootPrev = new THREE.Vector3(1e9, 0, 0); this.rootVel = new THREE.Vector3(); this.yawPrev = 0;
@@ -44,58 +46,91 @@ export class Animator {
   play(name, opts = {}) {
     const clip = this.moves[name]; if (!clip) return null;
     this.prev = this.pose; this.fade = 0; this.fadeDur = opts.fade ?? clip.fade ?? 0.05;
-    this.action = { name, clip, t: opts.at ?? 0, speed: opts.speed ?? 1, hold: opts.hold ?? clip.hold };
+    this.action = { name, clip, t: opts.at ?? 0, speed: opts.speed ?? 1, hold: opts.hold ?? clip.hold, shown: -1 };
+    this.force = true;
     return this.action;
   }
-  stop(fade = 0.12) { if (this.action) { this.prev = this.pose; this.fade = 0; this.fadeDur = fade; this.action = null; } }
-  hitReact(dir = 0, amt = 1) { this.recoil = Math.max(this.recoil, amt); this.recoilDir = dir; }
+  stop(fade = 0.12) { if (this.action) { this.prev = this.pose; this.fade = 0; this.fadeDur = fade; this.action = null; this.force = true; } }
+  hitReact(dir = 0, amt = 1) { this.recoil = Math.max(this.recoil, amt); this.recoilDir = dir; this.force = true; }
   // forget where the feet were (after a cut or a reset moves the body)
-  replant() { this.pin.R.set = this.pin.L.set = false; this.rootPrev.set(1e9, 0, 0); }
+  replant() { this.pin.R.set = this.pin.L.set = false; this.rootPrev.set(1e9, 0, 0); this.force = true; }
 
+  // Stepped, pose to pose. The body is drawn about twelve times a second and held in between; a move's
+  // authored poses (its beats) are always shown, exactly, at the moment they happen: the wind-up as the
+  // move starts, the contact as the blow lands. Feet, eyes, hair and cloth stay live so nothing slides.
   update(dt) {
     this.t += dt;
-    const def = this.def;
-    // base: stance blending into the run. Below a jog the stance itself walks, on stepping feet.
+    const def = this.def, fps = this.fps;
     const cad = (def.move?.cadence ?? 1) * (1.1 + Math.min(this.speed, 6) * 0.2);
     const runW = sstep(1.9, 3.3, this.speed);
     if (runW > 0) this.phase = (this.phase + dt * cad * 0.85) % 1;
-    let base = this.guard;
-    if (runW > 0) base = lerpPose(this.guard, runPose(def, this.phase, this.speed, this.guard), runW);
-    base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
-    let pose = base;
-    // action
-    if (this.action) {
-      const a = this.action;
-      a.t += dt * a.speed;
-      if (a.t >= a.clip.len && !a.hold) { this.prev = a.clip.sample(a.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = a.clip.out ?? 0.14; }
-      else pose = a.clip.sample(Math.min(a.t, a.clip.len), base);
-    }
-    if (this.override) pose = this.override;
-    // crossfade from whatever was showing
-    if (this.prev && this.fade < this.fadeDur) {
-      this.fade += dt;
-      const u = Math.min(1, this.fade / this.fadeDur);
-      pose = lerpPose(this.prev, pose, u * u * (3 - 2 * u));
-      if (u >= 1) this.prev = null;
-    }
-    // recoil: an additive jolt that decays
-    if (this.recoil > 0.001) {
-      const r = this.recoil;
-      pose = addPose(pose, { spine: [-14 * r, 10 * r * this.recoilDir, 6 * r * this.recoilDir], head: [-12 * r, 8 * r, 0], hips: [0, -0.02 * r, -0.05 * r] });
-      this.recoil *= Math.exp(-dt * 9);
+    // when to draw a new pose, and of which moment
+    let draw = !fps || this.force || !this.held || !!this.override, at = null, ended = null;
+    this.hold += dt;
+    const a = this.action;
+    if (a) {
+      const t0 = a.t; a.t += dt * a.speed;
+      if (a.t >= a.clip.len && !a.hold) { ended = a; draw = true; }
+      else if (fps) {
+        let next = 1e9;
+        for (const b of a.clip.beats) { if (b > a.shown + 1e-5 && b <= a.t) at = b; else if (b > a.t && b < next) next = b; }
+        if (at != null) draw = true;
+        else if (this.hold >= 1 / fps && next - a.t > 0.03) draw = true;
+        void t0;
+      }
+    } else if (fps && this.hold >= 1 / fps) draw = true;
+    if (this.prev && this.fade < this.fadeDur) this.fade += dt;
+    if (this.recoil > 0.001) this.recoil *= Math.exp(-dt * 9);
+    let pose = this.held;
+    if (draw) {
+      // base: stance blending into the run. Below a jog the stance itself walks, on stepping feet.
+      let base = this.guard;
+      if (this.alt || this.altW > 0.01) { this.altW += ((this.alt ? 1 : 0) - this.altW) * (fps ? 0.6 : Math.min(1, dt * 14)); if (this.alt) this.altPose = this.alt; if (this.altPose) base = lerpPose(base, { ...base, ...this.altPose }, this.altW); }
+      if (runW > 0) base = lerpPose(base, runPose(def, this.phase, this.speed, this.guard), runW);
+      base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
+      pose = base;
+      if (ended) { this.prev = ended.clip.sample(ended.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = ended.clip.out ?? 0.14; }
+      else if (a) {
+        const ts = fps ? Math.min(a.clip.len, Math.max(at ?? a.t, a.clip.lead || 0)) : Math.min(a.t, a.clip.len);
+        // the smear: where the blade went between the last pose and this one
+        const h = a.clip.hit;
+        if (fps && h && this.c.sockets.blade && (a.clip.kind || 'blade') === 'blade' && a.shown >= 0 && ts > a.shown && ts > h[0] - 0.1 && a.shown < h[1] + 0.04) this.sweep(a.clip, a.shown, ts, base);
+        pose = a.clip.sample(ts, base); a.shown = ts;
+      }
+      if (this.override) pose = this.override;
+      // crossfade from whatever was showing; a stepped body does not blend through a change shorter than a step
+      if (this.prev && this.fade < this.fadeDur && !(fps && this.fadeDur < 1 / fps)) {
+        const u = Math.min(1, (this.fade + (fps ? 0.5 / fps : 0)) / this.fadeDur);
+        pose = lerpPose(this.prev, pose, u * u * (3 - 2 * u));
+      } else this.prev = null;
+      // recoil: an additive jolt that decays
+      if (this.recoil > 0.001) {
+        const r = this.recoil;
+        pose = addPose(pose, { spine: [-14 * r, 10 * r * this.recoilDir, 6 * r * this.recoilDir], head: [-12 * r, 8 * r, 0], hips: [0, -0.02 * r, -0.05 * r] });
+      }
+      this.held = pose; this.hold = 0; this.force = false;
     }
     this.pose = pose;
     const clip = this.action?.clip;
     const free = !this.footwork || !!this.override || (clip && clip.pin === false);
-    const shown = free ? pose : this.feet(pose, dt, runW, clip);
+    const shown = free ? pose : this.feet(pose, dt, runW, clip, draw);
     this.rig.apply(shown);
     this.watch(dt, clip);
     this.secondary(dt);
   }
+  // sample the blade through the part of a swing that a held pose skips, for the trail to draw as one smear
+  sweep(clip, t0, t1, base) {
+    const bl = this.c.sockets.blade, out = [], n = 11;
+    for (let i = 1; i <= n; i++) {
+      this.rig.apply(clip.sample(t0 + (t1 - t0) * i / n, base));
+      out.push([bl.base.getWorldPosition(new THREE.Vector3()), bl.tip.getWorldPosition(new THREE.Vector3())]);
+    }
+    this.smear = out;
+  }
 
   // Footwork. A foot on the ground keeps its place in the world while the body moves over it; when the
   // pose wants it somewhere else by more than a stride's tolerance, it steps there, one foot at a time.
-  feet(pose, dt, runW, clip) {
+  feet(pose, dt, runW, clip, draw = true) {
     const root = this.c.root, pos = root.position, yaw = root.rotation.y, m = this.def.move || {};
     const sc = root.scale.x, s = Math.sin(yaw), c = Math.cos(yaw);
     const jump = Math.hypot(pos.x - this.rootPrev.x, pos.z - this.rootPrev.z);
@@ -116,7 +151,7 @@ export class Animator {
       const px = F.p[0] * sc, pz = F.p[2] * sc;
       const wx = pos.x + px * c + pz * s, wz = pos.z - px * s + pz * c, wyaw = yaw + (F.yaw || 0) * D2R;
       const air = F.p[1] > 0.125;
-      if (air || !f.set || pw <= 0.001) { f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; continue; }
+      if (air || !f.set || pw <= 0.001) { f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; f.sx = null; continue; }
       let lift = 0, tip = 0;
       if (f.step) {
         const st = f.step; st.u = Math.min(1, st.u + dt / st.dur);
@@ -142,11 +177,14 @@ export class Animator {
         }
       }
       f.lift = lift;
+      // a stepped body shows its feet where they were when the pose was drawn; planted, they hold the ground
+      if (draw || f.sx == null || !this.fps) { f.sx = f.x; f.sz = f.z; f.syaw = f.yaw; f.slift = lift; f.stip = tip; }
+      lift = f.slift; tip = f.stip;
       // back into the character's frame
-      const dx = (f.x - pos.x) / sc, dz = (f.z - pos.z) / sc;
+      const dx = (f.sx - pos.x) / sc, dz = (f.sz - pos.z) / sc;
       const lx = dx * c - dz * s, lz = dx * s + dz * c;
       const P = [F.p[0] + (lx - F.p[0]) * pw, F.p[1] + lift * pw, F.p[2] + (lz - F.p[2]) * pw];
-      out['f' + sd] = { ...F, p: P, yaw: (F.yaw || 0) + wrap(f.yaw - wyaw) / D2R * pw, pitch: (F.pitch || 0) + tip * pw };
+      out['f' + sd] = { ...F, p: P, yaw: (F.yaw || 0) + wrap(f.syaw - wyaw) / D2R * pw, pitch: (F.pitch || 0) + tip * pw };
       // how far the hips must sink for this leg to reach
       const fl = Math.hypot(lx - (this.hip[sd][0] + hipsOff[0]), lz - hipsOff[2]);
       const reach = Math.sqrt(Math.max(0.01, (this.leg * 0.975) ** 2 - fl * fl));
