@@ -65,6 +65,7 @@ function couchDue() { const c = (COUCH[G.ep] || []).find(q => q[0] === G.act); r
 function wheelDue() { return G.act === 5 && G.ep < COUCH.length && !G.seen.wheel && nActs(G.ep) > 6; }
 // the act card's "go": the couch first, then Mort, then the act
 function actGo() {
+  { const sc = sceneDue(); if (sc) { G.seen['scene' + G.act] = 1; runCards(sc, actGo); return; } }
   const cut = cutNow();
   if (cut && !G.seen['cut' + G.ep]) { G.seen['cut' + G.ep] = 1; runCards(cutCards(cut.intro), () => { startPlay(); applyPerk(); }); return; }
   const c = couchDue();
@@ -118,7 +119,7 @@ function drawCouch() {
   if (C.picked < 0) {
     const left = Math.max(0, 15 - Math.floor(C.t / 60));
     paper(RR(VW / 2 - 20, 196, 40, 22, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 212, { size: 15, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
-    ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
+    if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
   }
 }
 // ---------- Mort's Wheel of Fortune ----------
@@ -166,7 +167,7 @@ function drawWheel() {
   wrap(msg, 190, 11).forEach((l, i) => text(l, 260, 132 + i * 13, { size: 11 }));
   if (W.st === 'done') { cx.save(); cx.translate(355, 192); cx.rotate(-0.04); paper(RR(-80, -13, 160, 26, 6), WHEEL[W.res][1], { sh: 3 }); text(WHEEL[W.res][0], 0, 6, { size: 15, f: FT, al: 'center', c: WHEEL[W.res][1] === '#ffd23a' || WHEEL[W.res][1] === '#7ad86a' ? INK : '#fff' }); cx.restore(); }
   const help = W.st === 'ask' ? '{jump} spin  ·  {back} walk away' : W.st === 'spin' ? 'hold {jump} to slow it' : '{jump} on with the show';
-  if (glyphMode() === 'touch') text(W.st === 'ask' ? 'tap to spin' : W.st === 'spin' ? 'tap to slow it' : 'tap to go on', VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
+  if (ctlOn()) {} else if (glyphMode() === 'touch') text(W.st === 'ask' ? 'tap to spin' : W.st === 'spin' ? 'tap to slow it' : 'tap to go on', VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
   else ptext(help, VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
   text(`pate ${G.pate}  ·  lives ${G.lives}`, 355, 214, { size: 10, al: 'center', c: '#6a5a64' });
 }

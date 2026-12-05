@@ -8,7 +8,7 @@ Patch 0.47 and Lil Cache's one button met in the middle, and now Mistake Bay is 
 
 Open `index.html` in a browser. It works on a phone; turn it sideways.
 
-| | Keyboard | Xbox controller | Phone |
+| | Keyboard (and mouse) | Xbox or any controller | Phone or tablet |
 |---|---|---|---|
 | Move | Arrows or A/D | Left stick or D-pad | The pad, bottom left |
 | Jump (hold to go higher) | Z, Space or Up | A | JUMP |
@@ -20,9 +20,21 @@ Open `index.html` in a browser. It works on a phone; turn it sideways.
 
 In menus: Up/Down (stick, D-pad or arrows) to choose, Left/Right to change a setting, Z/Enter/A to pick, Esc/B to go back. Every menu also works by tapping.
 
+**The mouse** works everywhere outside the action: point at a menu row, an episode, a file, a couch vote or a bonus answer to pick it, click to choose, right-click to go back, and roll the wheel to move through a menu. Clicking a cutscene moves it on. You play the acts on the keyboard.
+
+### The control strip
+
+A slim pill along the bottom edge always says what the buttons do **right now**, in whatever you're holding: keys, Xbox, PlayStation or the touch buttons. It changes with the mode and the moment:
+- **Side-on acts:** jump (or swim in water, float as Beef, hover as Lil Cache, double-jump as Gary), throw (only when you're carrying something: zucchini, the tuning fork, Beef's bark), THE BUTTON when you have it, and talk when someone's close.
+- **Runs and chases:** lanes, jump, spin and slide.
+- **Boss fights:** a reminder to stomp it when it opens up.
+- **Everything else:** CAMERA TWO, the couch, Mort's wheel, the bonus round, the act cards, cutscenes and the credits.
+
+It sits under the action, centred between the touch pad and the touch buttons, and captions move up to make room for it. With a mouse or a finger, its chips are buttons: **SKIP SCENE**, **WALK AWAY** from the wheel, **PAUSE**. You can turn it off in Options.
+
 ### Controllers
 
-Plug in or pair any controller; the game spots it, shows a "connected" note, and switches every on-screen prompt to that controller's buttons. Prompts follow whatever you last touched, so they flip back to keys when you type. The game understands Xbox pads (and anything with the standard layout; PlayStation pads get their own symbols). Several controllers can be plugged in at once, and any of them drives Zeke.
+Plug in or pair any controller. Off-brand and older pads that don't report the standard layout still work: the game reads their D-pad hat and treats their first four buttons as A, B, X and Y. The game spots it, shows a "connected" note, and switches every on-screen prompt to that controller's buttons. Prompts follow whatever you last touched, so they flip back to keys when you type. The game understands Xbox pads (and anything with the standard layout; PlayStation pads get their own symbols). Several controllers can be plugged in at once, and any of them drives Zeke.
 
 - **Rumble** on hits, deaths, explosions, stomps and power-ups, with a strength setting (0 turns it off).
 - **Unplugging during play pauses the game** (you can turn that off in Options).
@@ -34,7 +46,28 @@ Browsers keep controllers hidden until you press a button on one, so press somet
 
 ### Menus
 
-Title → **Pick a file** → **Main menu**: Continue (or Start the season), Episodes, Options, How to play, Controller, Credits (after the finale), Change file. Pausing opens **Resume, Restart act, Options, How to play, Controller, Quit to main menu**. **Options**: music and effects volume, sound on/off, vibration, stick dead zone, button layout, button prompts (Auto, Xbox, PlayStation, Keyboard), screen shake (Full, Low, Off), pause when a controller unplugs, and reset. Options are kept for the whole browser, not per file.
+Title → **Pick a file** → **Main menu**: Continue (or Start the season), Episodes, Options, How to play, Controller, Credits (after the finale), Change file. Pausing opens **Resume, Restart act, Options, How to play, Controller, Quit to main menu**. **Options**: music and effects volume, sound on/off, vibration, stick dead zone, button layout, button prompts (Auto, Xbox, PlayStation, Keyboard), screen shake (Full, Low, Off), the control strip on or off, pause when a controller unplugs, and reset. Options are kept for the whole browser, not per file.
+
+## Cutscenes
+
+Every bit of story is staged like the show:
+- **The set:** the cast stands on the episode's set and talks in speech bubbles. Anyone new walks on from the wings, and Beef is never far from Zeke.
+- **The camera:** it cuts between a wide shot, a two-shot and a close-up on whoever's talking.
+- **Narration:** it reads at the bottom, on the narrator's card.
+- **Special sets:**
+  - **The booth's open:** Hal and Nigel at their desk, with the episode out the window and the ON AIR light.
+  - **Zeke's garage:** the cold open at 3:04 A.M., with the workbench, the laptop glow, Beef's bed and the Dome Day calendar.
+  - **"Across town":** the town at night.
+  - **Channel Six:** the news at the blue desk.
+  - **Cutaways and PREVIOUSLY:** the warm memory look.
+- **Show touches:**
+  - Gary's lines are stage directions on a script card.
+  - A yellow MISTAKE BAY paper wipe goes between scenes.
+  - The studio audience laughs at Beef's translations and at the button of every scene, and a LAUGH sign lights up. TONIGHT'S GOAL gets APPLAUSE.
+- **The new scenes:** each episode has three, played once before acts 3, 5 and 8:
+  - **Act 3:** the town by the road. Scapula rates Zeke's running, Triston holds hay for a friend, Big Keith apologizes to the farm.
+  - **Act 5:** a scene somewhere else in town. June and Vern at the corn maze, Trish and Volt in the parking lot, Linda in her cistern, Kael's recount.
+  - **Act 8:** a lead-in to the boss, in which Zeke works out its weak spot out loud.
 
 ## Season 1: seven episodes, fifty-six acts
 
@@ -342,6 +375,8 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `cutaway.js` | The seven cutaways: who you play and what they can do, their maps, the booth's lead-in and the way back, the memory look |
 | `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |
 | `town.js` | The lore props (some live), the background people the show never puts up front, Gary's sentence per episode, Linda |
+| `scene.js` | Cutscenes: turning the story cards into staged scenes (sets, blocking, the camera, bubbles, the booth, Channel Six, the garage, wipes, the laugh track) and the 21 new scenes |
+| `ctl.js` | The control strip, the mouse (hover, right-click, wheel), pads without the standard mapping |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |

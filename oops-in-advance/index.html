@@ -124,7 +124,7 @@ cv.addEventListener('pointerdown', e => {
 });
 
 // ---------- settings (one set for the whole machine, not per save file) ----------
-const SET_DEF = { cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET_DEF = { ctl: 1, cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
 function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
 
@@ -183,6 +183,7 @@ function pollPad() {
       jump: L.jump.some(b), throw: L.throw.some(b), btn: L.btn.some(b), ok: b(0), back: b(1),
       start: b(9), pause: b(9), lb: b(4), rb: b(5), view: b(8),
     };
+    if (!P.std && typeof padExtra === 'function') { const x = padExtra(g); for (const k in x) st[k] = true; }
     for (const k in st) if (st[k]) { m[k] = true; any = true; }
     if (any && INPUT !== 'pad') { INPUT = 'pad'; }
     if (any) padKindNow = P.kind;
@@ -3737,7 +3738,7 @@ function drawTurn() {
     ls.forEach((l, i) => text(l, VW / 2, 106 - ls.length * 8 + i * 17, { size: 14, al: 'center', c: INK }));
     cx.globalAlpha = 1;
   }
-  if (t > 60) { if (glyphMode() === 'touch') text('tap to roll it', VW / 2, VH - 9, { size: 10, al: 'center', c: '#fff6e0' }); else ptext('{jump} roll it', VW / 2, VH - 8, { size: 10, al: 'center', c: '#fff6e0' }); }
+  if (t > 60 && !ctlOn()) { if (glyphMode() === 'touch') text('tap to roll it', VW / 2, VH - 9, { size: 10, al: 'center', c: '#fff6e0' }); else ptext('{jump} roll it', VW / 2, VH - 8, { size: 10, al: 'center', c: '#fff6e0' }); }
 }
 // OOPS IN ADVANCE: the cutaways. Sitcoms cut away. Right before every finale, this one does too: a memory,
 // played as somebody else. Each one shows how the thing Zeke is about to fight got that way.
@@ -4885,6 +4886,7 @@ function couchDue() { const c = (COUCH[G.ep] || []).find(q => q[0] === G.act); r
 function wheelDue() { return G.act === 5 && G.ep < COUCH.length && !G.seen.wheel && nActs(G.ep) > 6; }
 // the act card's "go": the couch first, then Mort, then the act
 function actGo() {
+  { const sc = sceneDue(); if (sc) { G.seen['scene' + G.act] = 1; runCards(sc, actGo); return; } }
   const cut = cutNow();
   if (cut && !G.seen['cut' + G.ep]) { G.seen['cut' + G.ep] = 1; runCards(cutCards(cut.intro), () => { startPlay(); applyPerk(); }); return; }
   const c = couchDue();
@@ -4938,7 +4940,7 @@ function drawCouch() {
   if (C.picked < 0) {
     const left = Math.max(0, 15 - Math.floor(C.t / 60));
     paper(RR(VW / 2 - 20, 196, 40, 22, 6), left <= 5 ? '#ff5050' : '#fffaf0', { sh: 2 }); text(String(left), VW / 2, 212, { size: 15, f: FT, al: 'center', c: left <= 5 ? '#fff' : INK });
-    ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
+    if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap a side to vote' : '{lr} choose  ·  {jump} vote', VW / 2, 264, { size: 10, al: 'center', c: '#fff6e0' });
   }
 }
 // ---------- Mort's Wheel of Fortune ----------
@@ -4986,7 +4988,7 @@ function drawWheel() {
   wrap(msg, 190, 11).forEach((l, i) => text(l, 260, 132 + i * 13, { size: 11 }));
   if (W.st === 'done') { cx.save(); cx.translate(355, 192); cx.rotate(-0.04); paper(RR(-80, -13, 160, 26, 6), WHEEL[W.res][1], { sh: 3 }); text(WHEEL[W.res][0], 0, 6, { size: 15, f: FT, al: 'center', c: WHEEL[W.res][1] === '#ffd23a' || WHEEL[W.res][1] === '#7ad86a' ? INK : '#fff' }); cx.restore(); }
   const help = W.st === 'ask' ? '{jump} spin  ·  {back} walk away' : W.st === 'spin' ? 'hold {jump} to slow it' : '{jump} on with the show';
-  if (glyphMode() === 'touch') text(W.st === 'ask' ? 'tap to spin' : W.st === 'spin' ? 'tap to slow it' : 'tap to go on', VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
+  if (ctlOn()) {} else if (glyphMode() === 'touch') text(W.st === 'ask' ? 'tap to spin' : W.st === 'spin' ? 'tap to slow it' : 'tap to go on', VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
   else ptext(help, VW / 2, 262, { size: 10, al: 'center', c: '#fff6e0' });
   text(`pate ${G.pate}  ·  lives ${G.lives}`, 355, 214, { size: 10, al: 'center', c: '#6a5a64' });
 }
@@ -5234,7 +5236,7 @@ function finishEpisode() {
   G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
 }
 function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
-function runCards(list, done) { G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
+function runCards(list, done) { G.scene = null; G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
 function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
 // ---------- the player ----------
@@ -5613,7 +5615,7 @@ function upBonus() {
 
 // ---------- the other states ----------
 function upCards() {
-  const c = G.cards[G.cardI]; G.cardT++;
+  const c = G.cards[G.cardI]; G.cardT++; sceneStep();
   const full = c.text ? c.text.length : 0, shown = Math.floor(G.cardT * 1.3);
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
@@ -5652,7 +5654,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
+  pollPad(); mouseHover(); ctlTap(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
@@ -6273,7 +6275,7 @@ const SCREENS = {
     },
   },
   options: {
-    title: () => 'OPTIONS', x: 74, y: 56, w: 332, rowH: 15.5,
+    title: () => 'OPTIONS', x: 74, y: 53, w: 332, rowH: 14.2,
     items: () => [
       { label: 'Music', bar: () => SET.music / 10, ch: d => { SET.music = clampI(SET.music + d, 0, 10); applyVol(); } },
       { label: 'Sound effects', bar: () => SET.sfx / 10, ch: d => { SET.sfx = clampI(SET.sfx + d, 0, 10); applyVol(); sfx.pate(); } },
@@ -6288,6 +6290,7 @@ const SCREENS = {
       { label: 'Camera', val: () => ['Wide', 'Close', 'Closer'][SET.cam], ch: d => { SET.cam = (SET.cam + d + 3) % 3; },
         about: 'Close zooms in and pulls out for drops, speed and bosses. Hold down for a wide shot.' },
       { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
+      { label: 'Control strip', val: () => ONOFF(SET.ctl), ch: () => { SET.ctl = SET.ctl ? 0 : 1; } },
       { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
       { label: 'Controller test', go: () => uiPush('padtest') },
       { label: 'Reset options', go: () => uiPush('confirm', { msg: 'Put every option back the way it came?', yes: () => { Object.assign(SET, SET_DEF); applyVol(); saveSet(); uiPop(); toast('Options reset'); } }) },
@@ -6558,6 +6561,503 @@ function drawPadTest(f) {
   text(acts.length ? 'Game hears: ' + acts.join(' · ') : 'Press things. They light up.', VW / 2, 222, { size: 11.5, al: 'center', c: acts.length ? '#c83838' : '#8a7a84' });
   footer(`{lb}+{rb} rumble test${PADS.length > 1 ? '  ·  VIEW next controller' : ''}  ·  hold {back} (or Esc) to go back`);
 }
+// OOPS IN ADVANCE: cutscenes, shot like the show. Every run of story cards (the booth's open, the cold open, the
+// endings, the cutaways, Channel Six, the couch) is staged: the cast stands on the set and talks in bubbles, the
+// camera cuts between a wide shot, a two-shot and a close-up, Hal and Nigel sit in their booth, Channel Six reads the
+// news at its desk, a paper wipe goes between scenes and the studio audience laughs at the button of each one.
+// Narration still reads as the narrator's card, at the bottom. The cards' input is unchanged: next, or skip it all.
+// Below: the scenes the episodes didn't have, keyed by episode and act (they play once, before the act).
+'use strict';
+const GY = 222; // the stage floor, in stage pixels
+const NOT_ON_STAGE = { narr: 1, hal: 1, nigel: 1, diane: 1, patch: 1 };
+const SC_BG = { garage: '#3a2e3e', town: 'gas' };
+
+// ---------- reading the cards into sets, blocks and blocking ----------
+function sceneSet(c, prev) {
+  const t = c.text || '';
+  if (c.goal) return prev || { set: 'loc', theme: EP().theme, night: 0 };
+  if (c.who === 'hal' || c.who === 'nigel') return { set: 'booth' };
+  if (/^(CHANNEL SIX|THE OVERNIGHTS)/.test(t)) return { set: 'news' };
+  if (c.set) return { set: c.set === 'garage' ? 'garage' : 'loc', theme: c.set === 'garage' ? null : c.set, night: c.night ? 1 : 0 };
+  if (c.who === 'narr') {
+    if (/garage/i.test(t)) return { set: 'garage', night: 1 };
+    if (/^CUTAWAY/.test(t)) return { set: 'loc', theme: EP().theme, night: c.night ? 1 : 0, mem: 1 };
+    if (/^PREVIOUSLY/.test(t)) return { set: 'loc', theme: EP().theme, night: c.night ? 1 : 0, mem: 2 };
+    if (/across town/i.test(t)) return { set: 'loc', theme: 'gas', night: c.night ? 1 : 0, town: 1 };
+  }
+  const night = c.night ? 1 : 0;
+  if (prev && (prev.set === 'loc' || prev.set === 'garage') && (prev.night || 0) === night && !prev.mem) return prev;
+  return { set: 'loc', theme: EP().theme, night };
+}
+const setKey = s => [s.set, s.theme, s.night, s.mem, s.town].join('/');
+function sceneBuild(list) {
+  const S = { cards: [], blocks: [], cam: { x: 240, y: 135, z: 1 }, actors: {}, wipe: 0, lsign: 0, laughed: {}, i: -1, shot: 0 };
+  let prev = null, blk = null;
+  list.forEach((c, i) => {
+    const s = sceneSet(c, prev);
+    if (!blk || setKey(blk.s) !== setKey(s)) { blk = { s, from: i, cast: [], first: {} }; S.blocks.push(blk); }
+    if (c.who && !NOT_ON_STAGE[c.who] && !blk.cast.includes(c.who)) { blk.cast.push(c.who); blk.first[c.who] = i; }
+    if (c.who === 'zeke' && !blk.cast.includes('beef')) { blk.cast.push('beef'); blk.first.beef = i; } // Zeke never goes anywhere without Beef
+    S.cards.push({ b: S.blocks.length - 1 }); prev = s;
+  });
+  for (const b of S.blocks) { // blocking: spread the cast across the stage, Zeke and Beef stage left
+    const n = b.cast.length, sp = Math.min(84, 400 / Math.max(1, n));
+    b.cast.sort((a, c) => (a === 'zeke' ? -2 : a === 'beef' ? -1 : 0) - (c === 'zeke' ? -2 : c === 'beef' ? -1 : 0));
+    b.slot = {}; b.cast.forEach((w, k) => { b.slot[w] = 240 + (k - (n - 1) / 2) * sp; });
+    b.last = b.from; S.cards.forEach((cc, i) => { if (cc.b === S.blocks.indexOf(b)) b.last = i; });
+  }
+  return S;
+}
+
+// ---------- each frame of a scene ----------
+function sceneStep() {
+  const S = G.scene || (G.scene = sceneBuild(G.cards)), i = G.cardI, c = G.cards[i], k = S.cards[i]; if (!k) return;
+  const b = S.blocks[k.b];
+  if (S.i !== i) { // a new card: block changes get a wipe; work out the shot
+    const was = S.i >= 0 ? S.cards[S.i].b : -1; S.i = i;
+    if (was !== k.b) { if (was >= 0) { S.wipe = 22; sfx.select(); } S.actors = {}; S.shot = 0; }
+    const sp = c.who && b.slot[c.who] != null ? c.who : null;
+    S.shot++;
+    if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
+    else if (!sp || c.goal || S.shot === 1 || b.cast.length < 2 && !sp) S.want = { x: 240, y: 135, z: 1 };
+    else {
+      const prevW = S.lastWho && b.slot[S.lastWho] != null && S.lastWho !== sp ? S.lastWho : null;
+      if (prevW && S.shot % 3 === 2) { const m = (b.slot[sp] + b.slot[prevW]) / 2, d = Math.abs(b.slot[sp] - b.slot[prevW]); S.want = { x: m, y: GY - 52, z: clamp(330 / (d + 140), 1.1, 1.45) }; }
+      else S.want = { x: b.slot[sp], y: GY - 46, z: c.text && c.text[0] === '(' ? 1.35 : 1.65 };
+    }
+    if (sp) S.lastWho = sp;
+    if (c.who === 'beef' && S.actors.beef) S.actors.beef.hop = 14;
+    if (c.text && /!|[A-Z]{4,}/.test(c.text) && S.actors[c.who]) S.actors[c.who].hop = 10;
+  }
+  // the cast: anyone who has spoken in this block (and Beef, with Zeke) is on stage, walking to their mark
+  for (const w of b.cast) if (b.first[w] <= i && !S.actors[w]) {
+    const tx = b.slot[w], first = S.shot === 1 && b.first[w] === b.from;
+    S.actors[w] = { x: first ? tx : tx < 240 ? -30 : VW + 30, tx, f: tx < 240 ? 1 : -1, hop: 0, ph: 0 };
+  }
+  const sp = c.who;
+  for (const w in S.actors) {
+    const a = S.actors[w], dx = a.tx - a.x;
+    if (Math.abs(dx) > 1) { a.x += Math.sign(dx) * Math.min(Math.abs(dx), 4.2); a.ph += 0.35; a.f = Math.sign(dx); a.walk = 1; }
+    else { a.x = a.tx; a.walk = 0; const look = w === sp ? (S.lastOther != null ? S.lastOther : 240) : (S.actors[sp] ? S.actors[sp].x : 240); if (Math.abs(look - a.x) > 6) a.f = look > a.x ? 1 : -1; }
+    if (a.hop > 0) a.hop--;
+  }
+  if (sp && S.actors[sp]) { let o = null, d = 1e9; for (const w in S.actors) if (w !== sp && Math.abs(S.actors[w].x - S.actors[sp].x) < d) { d = Math.abs(S.actors[w].x - S.actors[sp].x); o = S.actors[w].x; } S.lastOther = o; }
+  // the camera eases to its shot
+  const W = S.want || { x: 240, y: 135, z: 1 }, C = S.cam, e = S.shot === 1 && G.cardT < 2 ? 1 : 0.09;
+  C.z += (W.z - C.z) * e; C.x += (W.x - C.x) * e; C.y += (W.y - C.y) * e;
+  if (S.wipe > 0) S.wipe--; if (S.lsign > 0) S.lsign--;
+  // the audience: Beef's translations, and the last line of every scene
+  const done = !c.text || Math.floor(G.cardT * 1.3) >= c.text.length;
+  if (done && !S.laughed[i] && c.text && c.who !== 'narr' && (/TRANSLATION/.test(c.text) || (i === b.last && i > b.from) || c.who === 'vern' && /stars?\.$/.test(c.text))) { S.laughed[i] = 1; laugh(); S.lsign = 80; }
+  if (c.goal && !S.laughed[i]) { S.laughed[i] = 1; S.lsign = 80; S.applause = 1; laugh(); }
+}
+
+// ---------- drawing ----------
+function drawActor(w, x, y, f, o) {
+  if (w === 'zeke') return drawZeke(x, y, f, o);
+  if (w === 'beef') return drawBeef(x, y, f, o);
+  if (w === 'reed') return drawReed(x, y, f, { kind: 'strider', ph: o.ph || T * 0.08 });
+  if (w === 'feed') { // a television nobody owns, on a stand nobody bought
+    paper(RR(x - 1.5, y - 14, 3, 14, 1), '#2a2030', { sh: 0.6 }); paper(RR(x - 8, y - 1.5, 16, 2.5, 1), '#2a2030', { sh: 0.6 });
+    cx.save(); cx.translate(x, y - 14); cx.scale(0.62, 0.62); bust('feed', 0, 0, 1); cx.restore(); return;
+  }
+  if (w === 'linda') { cx.save(); cx.translate(x, y + 4); cx.scale(0.75, 0.75); bust('linda', 0, 0, 1); cx.restore(); return; }
+  drawCast(w, x, y, f, o);
+}
+function sceneFloor(theme, night) {
+  const t = TT[theme] || TT.farm;
+  paper(RR(-40, GY - 2, VW + 80, VH - GY + 60, 0), t.g[0], { sh: 0, line: 0 });
+  cx.fillStyle = t.sp; for (let i = 0; i < 26; i++) cx.fillRect((hsh(i * 7) * 520) - 20, GY + 8 + hsh(i * 3) * 40, 3 + hsh(i) * 4, 2);
+  paper(RR(-40, GY - 4, VW + 80, 6, 0), t.top, { sh: 0, line: 0.9 });
+  if (night) { cx.fillStyle = 'rgba(10,8,30,.25)'; cx.fillRect(-40, GY - 4, VW + 80, 100); }
+}
+function drawGarage() { // Zeke's garage: the workbench, the laptop, Beef's bed, the calendar
+  const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#2a2234'); g.addColorStop(1, '#4a3a4a'); cx.fillStyle = g; cx.fillRect(-60, -40, VW + 120, VH + 80);
+  cx.strokeStyle = 'rgba(255,255,255,.05)'; cx.lineWidth = 1; for (let y = 20; y < GY; y += 18) { cx.beginPath(); cx.moveTo(-60, y); cx.lineTo(VW + 60, y); cx.stroke(); }
+  paper(RR(330, 40, 120, 90, 4), '#5a4a5e', { sh: 2 }); for (let k = 0; k < 4; k++) paper(RR(334, 44 + k * 22, 112, 18, 2), '#6a5a6e', { sh: 0, line: 0.6 }); // the roll-up door
+  paper(RR(40, 60, 46, 54, 3), '#fffaf0', { sh: 2 }); text('DOME', 63, 76, { size: 8, f: FT, al: 'center', c: '#c83838' }); text('DAY', 63, 86, { size: 7, f: FT, al: 'center', c: '#6a5a64' }); text(String(DOME_DAY(G.ep)), 63, 104, { size: 14, f: FT, al: 'center', c: INK });
+  paper(RR(110, 160, 150, 10, 2), '#8a5a3a', { sh: 2 }); paper(RR(116, 170, 6, GY - 170, 1), '#6a4228', { sh: 1 }); paper(RR(248, 170, 6, GY - 170, 1), '#6a4228', { sh: 1 });
+  paper(RR(150, 146, 34, 14, 2), '#3a3a4a', { sh: 1 }); paper(PL([150, 146, 184, 146, 180, 128, 154, 128]), '#2a2a3a', { sh: 0.6 });
+  const glow = 0.5 + Math.sin(T * 0.1) * 0.1; paper(PL([153, 144, 181, 144, 178, 130, 156, 130]), `rgba(120,220,255,${glow})`, { sh: 0, line: 0 });
+  paper(RR(196, 150, 16, 10, 2), '#c8c0b0', { sh: 1 }); text('0.47', 204, 158, { size: 5, f: FT, al: 'center', c: '#c83838' });
+  paper(EL(330, GY - 4, 34, 9), '#7a48c8', { sh: 1.4 }); paper(EL(330, GY - 7, 26, 5), '#9a68e8', { sh: 0, line: 0.6 }); // Beef's bed
+  sceneFloor('gas', 1);
+  const r = cx.createRadialGradient(167, 140, 4, 167, 140, 120); r.addColorStop(0, 'rgba(120,220,255,.18)'); r.addColorStop(1, 'rgba(120,220,255,0)'); cx.fillStyle = r; cx.fillRect(0, 0, VW, VH);
+}
+function drawBooth(sp) { // the booth: a window onto tonight's set, a desk, two headsets, ON AIR
+  cx.fillStyle = '#2e2838'; cx.fillRect(0, 0, VW, VH);
+  cx.save(); cx.beginPath(); rrp(40, 26, 400, 128, 6); cx.clip(); cx.translate(240, 90); cx.scale(0.9, 0.9); cx.translate(-240, -90); drawBGT(EP().theme, T * 0.3, 0, false); cx.restore();
+  cx.strokeStyle = '#1a1622'; cx.lineWidth = 5; cx.beginPath(); rrp(40, 26, 400, 128, 6); cx.stroke(); cx.lineWidth = 3; cx.beginPath(); cx.moveTo(240, 26); cx.lineTo(240, 154); cx.stroke();
+  cx.fillStyle = 'rgba(255,255,255,.08)'; cx.beginPath(); cx.moveTo(60, 26); cx.lineTo(120, 26); cx.lineTo(70, 154); cx.lineTo(40, 154); cx.fill();
+  const on = (T >> 5) % 2; paper(RR(212, 8, 56, 14, 4), on ? '#e83a3a' : '#7a2a2a', { sh: 1 }); text('ON AIR', 240, 18.5, { size: 9, f: FT, al: 'center', c: '#fff' });
+  for (const [w, x] of [['hal', 160], ['nigel', 320]]) {
+    const talk = sp === w && G.cardT * 1.3 < (G.cards[G.cardI].text || '').length, bob = talk ? -Math.abs(Math.sin(T * 0.45)) * 2.5 : 0;
+    bust(w, x, 202 + bob, 2.1);
+    paper(RR(x + (w === 'hal' ? 26 : -34), 172, 8, 26, 2), '#2a2030', { sh: 0.6 }); paper(CI(x + (w === 'hal' ? 30 : -30), 170, 6), '#3a3440', { sh: 1 });
+  }
+  paper(RR(-10, 196, VW + 20, 90, 0), '#6a4a34', { sh: 0, line: 1.2 }); paper(RR(-10, 196, VW + 20, 8, 0), '#8a6444', { sh: 0, line: 1 });
+  paper(RR(196, 214, 88, 22, 4), '#fffaf0', { sh: 1.5 }); text('THE BOOTH', 240, 229, { size: 11, f: FT, al: 'center', c: '#6a4a34' });
+  for (const x of [100, 380]) { paper(RR(x - 24, 176, 48, 22, 3), '#1a1a24', { sh: 1 }); cx.fillStyle = 'rgba(120,220,255,.35)'; cx.fillRect(x - 20, 180, 40, 14); }
+}
+function drawNews() { // Channel Six: a blue set, a big screen, the desk, the ticker
+  const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#1a3a7a'); g.addColorStop(1, '#0e1e44'); cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
+  cx.strokeStyle = 'rgba(140,190,255,.12)'; cx.lineWidth = 1; for (let x = -200; x < VW + 200; x += 24) { cx.beginPath(); cx.moveTo(x + (T * 0.2) % 24, 0); cx.lineTo(x - 120 + (T * 0.2) % 24, VH); cx.stroke(); }
+  cx.save(); cx.beginPath(); rrp(250, 28, 196, 112, 5); cx.clip(); cx.translate(348, 84); cx.scale(0.42, 0.42); cx.translate(-240, -135); drawBGT(EP().theme, T * 0.3, 0, EP().theme === 'data'); cx.restore();
+  cx.strokeStyle = '#0a1430'; cx.lineWidth = 4; cx.beginPath(); rrp(250, 28, 196, 112, 5); cx.stroke();
+  paper(RR(34, 40, 170, 56, 8), '#fffaf0', { sh: 3 }); paper(CI(66, 68, 20), '#2a5aa8', { sh: 1 }); text('6', 66, 78, { size: 28, f: FT, al: 'center', c: '#fff' });
+  text('CHANNEL', 136, 64, { size: 15, f: FT, al: 'center', c: '#2a5aa8' }); text('SIX', 136, 84, { size: 18, f: FT, al: 'center', c: '#c83838' });
+  paper(RR(30, 150, 420, 60, 8), '#2a5aa8', { sh: 3 }); paper(RR(30, 150, 420, 10, 6), '#4a7ad8', { sh: 0, line: 0 });
+  text('MISTAKE BAY · LIVE · TEMPORARILY', 240, 186, { size: 12, f: FT, al: 'center', c: 'rgba(255,255,255,.75)' });
+}
+function drawLoc(s) {
+  if (s.set === 'garage') return drawGarage();
+  drawBGT(s.theme || EP().theme, 0, 0, !!s.night);
+  sceneFloor(s.theme || EP().theme, s.night);
+}
+function sceneBubble(c, hx, hy) { // a paper speech bubble above a head (screen coordinates)
+  const stage = c.text[0] === '(';
+  const shown = c.text.slice(0, Math.floor(G.cardT * 1.3));
+  let size = 12.5, lines = wrap(c.text, 230, size); if (lines.length > 5) { size = 11; lines = wrap(c.text, 250, size); }
+  const sl = wrap(shown, size === 11 ? 250 : 230, size);
+  cx.font = `${size}px ${FB}`; const w = Math.max(70, ...lines.map(l => cx.measureText(l).width)) + 18, h = lines.length * (size + 2) + 20;
+  let bx = clamp(hx - w / 2, 8, VW - 8 - w), by = hy - 14 - h; if (by < 16) by = 16;
+  if (stage) { // a stage direction: no voice, so a script card
+    paper(RR(bx, by, w, h, 3), '#f3e6c4', { sh: 2.5 });
+    sl.forEach((l, k) => text(l, bx + 9, by + 16 + k * (size + 2), { size, c: '#6a4a2a' }));
+    return;
+  }
+  paper(() => { cx.beginPath(); rrp(bx, by, w, h, 9); }, '#fffaf0', { sh: 2.5 });
+  const tx = clamp(hx, bx + 14, bx + w - 14); paper(PL([tx - 6, by + h - 1, tx + 6, by + h - 1, hx + (hx > tx ? 4 : -4) * 0, Math.min(hy - 4, by + h + 10)]), '#fffaf0', { sh: 0, line: 1 });
+  cx.fillStyle = '#fffaf0'; cx.fillRect(tx - 5, by + h - 3, 10, 3);
+  const nm = NAME[c.who] || c.who.toUpperCase(); cx.font = `9px ${FT}`; const nw = cx.measureText(nm).width + 12;
+  paper(RR(bx + 6, by - 7, nw, 13, 4), COL[c.who] || '#888', { sh: 1 }); text(nm, bx + 12, by + 3, { size: 9, f: FT, c: '#fff', out: 2 });
+  sl.forEach((l, k) => text(l, bx + 9, by + 19 + k * (size + 2), { size, c: INK }));
+}
+function sceneNarr(c) { // the narrator: a card at the bottom
+  const t = c.text || '', tag = /^(CHANNEL SIX|PREVIOUSLY|THE OVERNIGHTS|CUTAWAY): ?/.exec(t), body = tag ? t.slice(tag[0].length) : t;
+  const n = Math.floor(G.cardT * 1.3), shown = body.slice(0, Math.max(0, n - (tag ? tag[0].length : 0)));
+  const lines = wrap(body, 400, 13), size = lines.length > 3 ? 12 : 13.5, L = wrap(body, 400, size), h = 26 + L.length * (size + 2);
+  const news = tag && (tag[1] === 'CHANNEL SIX' || tag[1] === 'THE OVERNIGHTS'), y = VH - 14 - h;
+  paper(RR(30, y, 420, h, 6), news ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
+  const label = news ? (tag[1] === 'CHANNEL SIX' ? 'CHANNEL SIX NEWS' : 'THE OVERNIGHTS') : tag && tag[1] === 'PREVIOUSLY' ? 'PREVIOUSLY, ON MISTAKE BAY' : tag && tag[1] === 'CUTAWAY' ? 'CUTAWAY' : 'THE NARRATOR';
+  if (news) { cx.font = `9.5px ${FT}`; const lw = cx.measureText(label).width + 14; paper(RR(42, y + 6, lw, 14, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text(label, 49, y + 16.5, { size: 9.5, f: FT, c: '#fff' }); }
+  else text(label, 42, y + 16, { size: 9.5, f: FT, c: '#8a5a2a' });
+  wrap(shown, 400, size).forEach((l, k) => text(l, 42, y + 33 + k * (size + 2), { size, c: '#3a2a1a' }));
+}
+function drawScene() {
+  const S = G.scene || (sceneStep(), G.scene); if (!S) return;
+  const i = G.cardI, c = G.cards[i], k = S.cards[i], b = S.blocks[k.b], s = b.s, C = S.cam;
+  // the set and the cast, through the camera
+  cx.save();
+  if (s.set === 'booth') drawBooth(c.who);
+  else if (s.set === 'news') drawNews();
+  else {
+    const zb = 1 + (C.z - 1) * 0.3; cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(zb, zb); cx.translate(-VW / 2 - (C.x - 240) * 0.3, -VH / 2 - (C.y - 135) * 0.3); drawLoc(s); cx.restore();
+    if (s.set !== 'garage') { cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(C.z, C.z); cx.translate(-C.x, -C.y); sceneFloor(s.theme || EP().theme, s.night); cx.restore(); }
+  }
+  cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(C.z, C.z); cx.translate(-C.x, -C.y);
+  const order = Object.keys(S.actors).sort((a, b2) => (a === c.who) - (b2 === c.who));
+  let head = null;
+  for (const w of order) {
+    const a = S.actors[w], talk = w === c.who && c.text && G.cardT * 1.3 < c.text.length && c.text[0] !== '(';
+    const hop = a.hop > 0 ? Math.sin(a.hop / 14 * Math.PI) * 6 : 0, bob = talk ? Math.abs(Math.sin(T * 0.45)) * 1.2 : 0;
+    cx.save(); cx.translate(a.x, GY - hop * 2 - bob * 2); cx.scale(2, 2);
+    drawActor(w, 0, 0, a.f, { ph: a.walk ? a.ph : 0, air: hop > 0 });
+    cx.restore();
+    if (w === c.who) head = { x: a.x, y: GY - (w === 'beef' ? 46 : w === 'feed' ? 62 : w === 'reed' ? 80 : w === 'linda' ? 40 : 70) - hop * 2 };
+  }
+  cx.restore();
+  if (s.night && s.set === 'loc') { cx.fillStyle = 'rgba(10,8,30,.22)'; cx.fillRect(0, 0, VW, VH); }
+  if (s.mem) { // the memory look: warm, soft at the edges
+    cx.fillStyle = s.mem === 2 ? 'rgba(120,90,50,.28)' : 'rgba(255,200,120,.14)'; cx.fillRect(0, 0, VW, VH);
+    const r = cx.createRadialGradient(240, 135, 120, 240, 135, 300); r.addColorStop(0, 'rgba(255,240,210,0)'); r.addColorStop(1, 'rgba(255,240,210,.55)'); cx.fillStyle = r; cx.fillRect(0, 0, VW, VH);
+  }
+  cx.restore();
+  // letterbox, the show's bug, the laugh sign
+  cx.fillStyle = '#120c16'; cx.fillRect(0, 0, VW, 10); cx.fillRect(0, VH - 10, VW, 10);
+  cx.globalAlpha = 0.7; text('MB', VW - 16, 24, { size: 11, f: FT, al: 'center', c: '#fff', out: 2 }); cx.globalAlpha = 1;
+  if (S.lsign > 0) { const on = S.lsign > 20 || (S.lsign >> 2) % 2; paper(RR(14, 14, 58, 16, 4), on ? '#ff5050' : '#5a2a2a', { sh: 1.5 }); text(S.applause ? 'APPLAUSE' : 'LAUGH', 43, 25.5, { size: S.applause ? 8.5 : 10, f: FT, al: 'center', c: '#fff' }); if (S.lsign === 1) S.applause = 0; }
+  // the words
+  if (c.goal) {} else if (c.who === 'narr') sceneNarr(c);
+  else if (c.text) {
+    let hx = 240, hy = 150;
+    if (head) { hx = VW / 2 + (head.x - C.x) * C.z; hy = VH / 2 + (head.y - C.y) * C.z; }
+    else if (s.set === 'booth') { hx = c.who === 'hal' ? 160 : 320; hy = 132; }
+    sceneBubble(c, hx, hy);
+  }
+  // the wipe between scenes: a band of show-paper with the title on it
+  if (S.wipe > 0) {
+    const u = 1 - S.wipe / 22, x = -520 + u * 1040;
+    cx.save(); cx.translate(x, 0); paper(PL([0, -10, 520, -10, 420, VH + 10, -100, VH + 10]), '#ffd23a', { sh: 4 });
+    text('MISTAKE BAY', 210, 145, { size: 30, f: FT, al: 'center', c: '#fff', out: 5 }); cx.restore();
+  }
+}
+
+// ---------- the new scenes: [episode][act] → cards, played once before that act ----------
+const SCENES = [
+  { 2: [
+      { who: 'narr', text: 'MEANWHILE, BY THE ROAD. The town has come to watch, which is not the same as helping.' },
+      { who: 'scapula', text: "Zeke's running form: a four. Beef's: a nine. Beef is a dog. It still counts." },
+      { who: 'triston', text: "*sniff* Allergies. It's the hay. Or the aura. I'm holding this hay for a friend." },
+      { who: 'keith', text: "We're live. Sorry. K9K9 Podcast, live from a farm. I apologize to the farm." },
+      { who: 'kyron', text: 'Source on the spawns?' },
+      { who: 'scapula', text: 'Kyron. Your jaw just asked a question. A six.' }],
+    4: [
+      { who: 'narr', text: 'MEANWHILE, AT THE FARM STAND.' },
+      { who: 'june', text: 'Incident report number four. Subject: the corn. The corn is now a maze. I did not approve a maze.' },
+      { who: 'vern', text: 'I reviewed the maze. Two stars. I got out.' },
+      { who: 'june', text: 'You are standing at the entrance, Vern.' },
+      { who: 'vern', text: 'Still counts.' }],
+    7: [
+      { who: 'narr', text: 'THE BACK FORTY. Every hat in Mistake Bay, in one cloud.' },
+      { who: 'zeke', text: "Okay. The hats are a swarm. A swarm is just a lot of one bug." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'That is the opposite of how bugs work.')" },
+      { who: 'june', text: 'The big one is mine. It has my name in it. In marker.' },
+      { who: 'zeke', text: 'Stomp it when it lands. Save the farm. Shipping it.' },
+      { who: 'june', text: 'Do NOT say shipping it.' }] },
+  { 2: [
+      { who: 'narr', night: 1, text: 'THE GAS-N-GO. Vern has put up a sign. The sign is a review.' },
+      { who: 'vern', night: 1, text: "Car wash: broken. One star. It's on. That's why it's broken." },
+      { who: 'zeke', night: 1, text: 'So it works.' },
+      { who: 'vern', night: 1, text: 'It works on your car. Two stars.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'We do not have a car.')" }],
+    4: [
+      { who: 'narr', night: 1, text: 'MEANWHILE, IN THE PARKING LOT. 3:20 A.M.' },
+      { who: 'trish', night: 1, text: "I've been parked here since four. It's three-twenty. Do the math. I can't. I've been up since four." },
+      { who: 'volt', night: 1, text: 'volt live from the gas station. eleven viewers. say hi to my mom' },
+      { who: 'trish', night: 1, text: 'Who is that child talking to.' },
+      { who: 'volt', night: 1, text: 'chat says you have the best Yukon in town' },
+      { who: 'trish', night: 1, text: 'Chat is right. Chat can ride in the back.' }],
+    7: [
+      { who: 'narr', night: 1, text: 'UP ON THE CANOPY. Pump four has climbed onto the roof. Pumps cannot climb.' },
+      { who: 'vern', night: 1, text: 'Pump four is doing a thing.' },
+      { who: 'zeke', night: 1, text: "It's overheating. I wait for it to vent. Then I jump on it." },
+      { who: 'vern', night: 1, text: 'Jump on it gently. You break it, you bought it. You already bought it. Two stars.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Air is free. Bounce.')" }] },
+  { 2: [
+      { who: 'narr', text: 'THE DRAIN DADDIES VAN. Parked over a manhole. Parked over two manholes.' },
+      { who: 'brick', text: "Bro. I'm supervising. From the van. That's how supervising works." },
+      { who: 'keith', text: 'Big Keith, K9K9 Podcast. Sorry. Is it true you charge half up front?' },
+      { who: 'brick', text: 'Half up front. Half up back. Bro, the back is where the money is.' },
+      { who: 'gary', text: '(Gary climbs down the manhole. Gary does not come back up for a while.)' }],
+    4: [
+      { who: 'narr', text: 'THE OLD CISTERN. Somebody has been swimming in it. Somebody still is.' },
+      { who: 'linda', text: "Don't mind me. I'm healing." },
+      { who: 'zeke', text: 'Is this... a lake?' },
+      { who: 'linda', text: "It is MY lake. Fine. It's a cistern. MY cistern." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'We will go around.')" }],
+    7: [
+      { who: 'narr', text: 'THE MAIN LINE. Something under the town is playing a song. Badly. On purpose.' },
+      { who: 'feed', text: "This one's the Calliope. It has a lot of watch time. Don't take it." },
+      { who: 'zeke', text: "It's a steam organ. It gets tired every few bars. That's when I hit it." },
+      { who: 'brick', text: 'Bro. If you break the Calliope, that is a separate invoice.' },
+      { who: 'gary', text: '(Gary hands Zeke a tuning fork. Gary nods once.)' }] },
+  { 2: [
+      { who: 'narr', text: "THE CAMPAIGN TRAIL. It's a hallway. Glenn calls it a trail." },
+      { who: 'glenn', text: 'Vote early. Vote often. Vote for the man who is still here.' },
+      { who: 'kyron', text: "That's not a slogan. That's a threat." },
+      { who: 'glenn', text: 'Next question.' },
+      { who: 'kyron', text: "That wasn't a question either." }],
+    4: [
+      { who: 'narr', text: 'THE RECOUNT. The third one. The first two came out the same. That was suspicious.' },
+      { who: 'kael', text: 'I am counting. I am narrating the counting. One: Glenn. Two: Glenn.' },
+      { who: 'mort', text: 'I know how many there are, meat. There are a lot of Glenn.' },
+      { who: 'kael', text: 'Do not say the total. I am early to it. I want to arrive at it.' },
+      { who: 'zeke', text: 'Can I help?' },
+      { who: 'kael', text: 'No. You are late.' }],
+    7: [
+      { who: 'narr', text: 'THE TEAR. The picture is torn here. Behind it, an organ the size of Town Hall.' },
+      { who: 'feed', text: 'Previously, on everything: a Calliope. Tonight: its big brother. It votes.' },
+      { who: 'glenn', text: 'The Organ has endorsed me. I have endorsed the Organ. Very bipartisan.' },
+      { who: 'zeke', text: "It plays notes at me. I use the springs to get up to it." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Use the springs. Not your mouth.')" }] },
+  { 2: [
+      { who: 'narr', text: 'THE GLASS. You can see the whole town from up here. The town can see you.' },
+      { who: 'todd', text: 'Sir. Nobody goes up.' },
+      { who: 'zeke', text: "I'm up." },
+      { who: 'todd', text: 'Then you are nobody. I will put that in the report.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'He means it nicely.')" }],
+    4: [
+      { who: 'narr', text: 'MEANWHILE, AT THE BOTTOM OF THE LADDER.' },
+      { who: 'trish', text: "Zeke. Pickup is at three. You're on the Dome. The Yukon does not go on the Dome." },
+      { who: 'mort', text: 'It could. For a minute. Ten bucks.' },
+      { who: 'trish', text: 'Mort. I have been up since four. Do not sell me a minute.' },
+      { who: 'mort', text: "Already did, meat. You said 'minute'." }],
+    7: [
+      { who: 'narr', text: 'THE VERY TOP. A podium. A banner. A press conference, at the highest point in Mistake Bay.' },
+      { who: 'glenn', text: 'Press conference. The Dome is fine. I will now take no questions.' },
+      { who: 'kyron', text: 'Source on the Dome being fine?' },
+      { who: 'glenn', text: "Me. I'm the source. Next question." },
+      { who: 'zeke', text: 'He ducks when he gets nervous. That is my window.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'He always comes back. Hit him anyway.')" }] },
+  { 2: [
+      { who: 'narr', text: 'UNDER UNDER. Below Drain Daddies. Below the drain under Drain Daddies.' },
+      { who: 'kael', text: "I am counting valves. Forty-one. I counted Gary's. Gary did not ask me to." },
+      { who: 'gary', text: '(Gary turns one red wheel. All of the steam stops. Gary looks at Kael.)' },
+      { who: 'kael', text: 'Forty-two.' }],
+    4: [
+      { who: 'narr', text: 'THE ORCHESTRA PIT. Seats for a hundred. One Reedkin, holding one note.' },
+      { who: 'reed', text: '(The Reedkin has been holding the note since Tuesday. It does not look tired.)' },
+      { who: 'zeke', text: "It's the hum. The Reedkin ARE the hum." },
+      { who: 'feed', text: "Two shows. One channel. Somebody gets cancelled. It isn't going to be me." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Do not look it in the pipes.')" }],
+    7: [
+      { who: 'narr', text: 'THE STAGE DOOR. Behind it, a metronome the size of a Yukon, keeping time for nobody.' },
+      { who: 'trish', text: 'Did somebody say the size of a Yukon.' },
+      { who: 'zeke', text: 'Trish? How are you down here?' },
+      { who: 'trish', text: 'I reversed. Pickup is at three.' },
+      { who: 'zeke', text: 'It winds down every few beats. I stomp it when it stops.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Stomp it in time. You have no time.')" }] },
+  { 2: [
+      { who: 'narr', night: 1, text: '2:55 A.M. THE COOLING TOWER. Nine minutes.' },
+      { who: 'volt', night: 1, text: 'volt live from a data center. ELEVEN viewers. most anyone has ever watched me' },
+      { who: 'zeke', night: 1, text: 'Can you not stream this?' },
+      { who: 'volt', night: 1, text: 'chat says no' },
+      { who: 'scapula', night: 1, text: "Three a.m. lighting. Everyone is a two. Except Lil Cache. A ten. It's a robot. It counts." }],
+    4: [
+      { who: 'narr', night: 1, text: '2:59 A.M. THE BACKUPS. Every version of the town, on a shelf.' },
+      { who: 'mort', night: 1, text: 'Look, meat. Version 0.12. You were kind in that one.' },
+      { who: 'zeke', night: 1, text: "We don't look at that one." },
+      { who: 'mort', night: 1, text: "We don't. I do. Every Monday." },
+      { who: 'june', night: 1, text: 'Zeke. Five minutes. Then the wedding date.' },
+      { who: 'zeke', night: 1, text: '...Five minutes. With tests.' }],
+    7: [
+      { who: 'narr', night: 1, text: '3:02 A.M. THE BUTTON ROOM. One big red button. One little robot. One patch, installing itself.' },
+      { who: 'cache', night: 1, text: 'Do not stop me. I have waited all season to press it BIG.' },
+      { who: 'zeke', night: 1, text: "The patch installs in stages. While it's installing, it's open. I stomp it then." },
+      { who: 'cache', night: 1, text: 'Please rate this boss fight. Bzzt.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Two minutes. Do not ship it.')" }] },
+];
+// the hook: actGo asks first (see couch.js)
+function sceneDue() { const s = SCENES[G.ep] && SCENES[G.ep][G.act]; return s && !G.seen['scene' + G.act] ? s : null; }
+// OOPS IN ADVANCE: the control strip. A slim pill along the bottom edge that always says what the buttons do right now,
+// drawn in whatever you last touched: keys, an Xbox or PlayStation pad, or the touch buttons. Off in Options.
+// With a mouse or a finger, its chips are buttons too: click SKIP, WALK AWAY, PAUSE.
+// Also here: the mouse (hover picks, right-click backs out, the wheel scrolls menus) and pads without a standard mapping.
+'use strict';
+const CTL = { rects: [], h: 0 };
+const ctlOn = () => SET.ctl !== 0;
+// each item: [glyph token, label, click action]. A token is an action name for glyphFor, or '' for words only.
+function ctlItems() {
+  const p = G.p, H = G.hero, t = glyphMode() === 'touch';
+  const cont = [['jump', t ? 'continue' : 'continue', 'jump']];
+  switch (G.st) {
+    case 'play': {
+      if (!p || p.dead) return null;
+      const L = [['move', 'move', null]];
+      const inW = boxHas(p, 'W', 4);
+      if (inW) L.push(['jump', 'swim', null]);
+      else if (p.beef > 0) L.push(['jump', 'jump · hold to float', null]);
+      else if (H && H.hover) L.push(['jump', 'jump · hold to hover', null]);
+      else if (H && H.dj) L.push(['jump', 'jump · again in the air', null]);
+      else L.push(['jump', 'jump · hold for higher', null]);
+      if (p.beef > 0) L.push(['throw', 'bark', null]);
+      else if (p.fork > 0) L.push(['throw', 'tuning fork', null]);
+      else if (p.zuc > 0) L.push(['throw', H && H.zuc ? 'zucchini' : 'throw', null]);
+      if (p.btn > 0) L.push(['btn', 'THE BUTTON', null]);
+      if (X.talkTo) L.push([t || INPUT === 'pad' ? 'btn' : 'talk', 'talk', null]);
+      if (G.boss && G.boss.st !== 'dead') L.push(['', 'stomp it when it opens up', null]);
+      else if (!t && INPUT !== 'pad' && p.ground && !X.talkTo) L.push(['talk', 'look', null]);
+      L.push(['pause', 'pause', 'start']);
+      return L;
+    }
+    case 'run': {
+      const r = G.run; if (!r || !p) return null;
+      return [['lr', 'lanes', null], ['jump', 'jump', null], ['throw', 'spin', null], [t || INPUT === 'pad' ? 'btn' : 'talk', 'slide', null],
+        ['', r.mode === 'chase' ? "don't look back" : 'Zeke runs on his own', null], ['pause', 'pause', 'start']];
+    }
+    case 'turn': return G.turn && G.turn.t > 60 ? [['jump', 'roll it', 'jump']] : [['', 'new angle', null]];
+    case 'cards': return [['jump', 'next', 'jump'], ['start', 'skip scene', 'start']];
+    case 'ep': case 'actcard': return G.stT > 20 ? [['jump', 'roll the act', 'jump']] : null;
+    case 'dead': return G.dead && G.dead.t > 40 ? [['jump', 'back to the checkpoint', 'jump']] : null;
+    case 'couch': return G.couch && G.couch.picked < 0 ? [['lr', 'choose', null], ['jump', 'vote', 'jump']] : null;
+    case 'wheel': {
+      const W = G.wheel; if (!W) return null;
+      if (W.st === 'ask') return [['jump', 'spin · 20 pate', 'jump'], ['back', 'walk away', 'back']];
+      if (W.st === 'spin') return [['jump', 'tap to slow it', 'jump']];
+      return W.t > 40 ? [['jump', 'on with the show', 'jump']] : null;
+    }
+    case 'bonus': return [['lr', 'pick', null], ['jump', 'take it', 'jump']];
+    case 'clear': case 'nobody': return G.stT > 40 ? cont : null;
+    case 'credits': return [['jump', 'hold: faster', null], ['start', 'skip', 'start']];
+  }
+  return null;
+}
+function ctlGlyph(tok) {
+  if (tok === 'talk') return glyphMode() === 'keys' ? { cap: '↓' } : glyphMode() === 'touch' ? { word: 'PRESS' } : { dpad: 'ud' };
+  return glyphFor(tok);
+}
+function drawCtl() {
+  CTL.rects = []; CTL.h = 0;
+  if (!ctlOn()) return;
+  const L = ctlItems(); if (!L || !L.length) return;
+  const size = 8.4, gap = 9, y = VH - 3.2;
+  cx.save();
+  const segs = L.map(([tok, lab, act]) => {
+    const g = tok ? ctlGlyph(tok) : null; cx.font = `${size}px ${FB}`;
+    const gw = g ? glyphW(g, size) + 3 : 0, lw = cx.measureText(lab).width;
+    return { g, lab, act, gw, w: gw + lw };
+  });
+  const W = segs.reduce((a, s) => a + s.w, 0) + gap * (segs.length - 1) + 14;
+  let x = VW / 2 - W / 2;
+  cx.globalAlpha = 0.86; paper(RR(x, VH - 12.5, W, 13, 6.5), 'rgba(42,29,40,.78)', { sh: 0, line: 0 }); cx.globalAlpha = 1;
+  x += 7;
+  for (const s of segs) {
+    if (s.act && (INPUT === 'touch' || INPUT === 'keys')) { cx.globalAlpha = 0.5; paper(RR(x - 3, VH - 11.5, s.w + 6, 11, 5), 'rgba(255,250,236,.14)', { sh: 0, line: 0 }); cx.globalAlpha = 1; }
+    if (s.g) drawGlyph(s.g, x, y, size, { c: '#ffd23a' });
+    text(s.lab, x + s.gw, y, { size, c: '#fff6e0' });
+    if (s.act) CTL.rects.push({ x: x - 4, w: s.w + 8, act: s.act });
+    x += s.w + gap;
+  }
+  cx.restore();
+  CTL.h = 13;
+}
+// a click or tap on a chip in the strip is that button
+function ctlTap() {
+  if (!hit.tap || !TAP || TAP.y < VH - 15) return;
+  const r = CTL.rects.find(q => TAP.x > q.x && TAP.x < q.x + q.w); if (!r) return;
+  hit.tap = false; TAP = null; hit[r.act] = true; if (r.act === 'start') hit.pause = true; sfx.blip();
+}
+
+// ---------- the mouse ----------
+const MOUSE = { x: -1, y: -1, moved: false };
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const r = cv.getBoundingClientRect();
+  MOUSE.x = (e.clientX - r.left) / r.width * VW; MOUSE.y = (e.clientY - r.top) / r.height * VH; MOUSE.moved = true;
+});
+cv.addEventListener('contextmenu', e => { e.preventDefault(); press('back'); setTimeout(() => release('back'), 60); });
+cv.addEventListener('wheel', e => { if (G.st === 'ui' || G.st === 'pause' || G.st === 'menu' || G.st === 'dev') { e.preventDefault(); const k = e.deltaY > 0 ? (G.st === 'menu' ? 'right' : 'down') : (G.st === 'menu' ? 'left' : 'up'); press(k); setTimeout(() => release(k), 40); } }, { passive: false });
+// hover picks: the menus look at MOUSE when it has moved since the last frame
+function mouseHover() {
+  if (!MOUSE.moved) return; MOUSE.moved = false; INPUT = INPUT === 'pad' ? 'keys' : INPUT;
+  const mx = MOUSE.x, my = MOUSE.y;
+  if ((G.st === 'ui' || G.st === 'pause') && typeof uiTop === 'function') {
+    const f = uiTop(); if (f && f.rects) { const r = f.rects.find(q => mx > q.x && mx < q.x + q.w && my > q.y && my < q.y + q.h); if (r && f.sel !== r.i) { f.sel = r.i; sfx.blip(); } }
+    if (f && f.id === 'files') for (let i = 0; i < 3; i++) if (mx > FILE_X(i) && mx < FILE_X(i) + 140 && my > 50 && my < 236 && f.sel !== i) { f.sel = i; sfx.blip(); }
+  }
+  if (G.st === 'menu') for (let i = 0; i < EPISODES.length; i++) if (mx > MENU_X(i) && mx < MENU_X(i) + 104 && my > 62 && my < 232 && G.menuSel !== i) { G.menuSel = i; sfx.select(); }
+  if (G.st === 'couch' && G.couch && G.couch.picked < 0 && my > 80 && my < 200) { const s = mx < VW / 2 ? 0 : 1; if (G.couch.sel !== s) { G.couch.sel = s; sfx.select(); } }
+  if (G.st === 'bonus' && G.bonus) for (let i = 0; i < 3; i++) { const x = 45 + i * 135; if (mx > x && mx < x + 120 && my > 168 && my < 232 && G.bonus.sel !== i) { G.bonus.sel = i; sfx.select(); } }
+  if (G.st === 'dev' && typeof DEV_ROWS !== 'undefined') { const i = Math.floor((my - DEV_Y0 + 12) / DEV_DY); if (i >= 0 && i < DEV_ROWS.length && DEV.sel !== i) DEV.sel = i; }
+}
+
+// ---------- pads without the standard mapping ----------
+// Some controllers (older or off-brand ones, some in Firefox) report raw buttons and a hat switch instead of the
+// standard layout. Read the d-pad from the hat (axis 9) or from axes 6 and 7, and treat buttons 0-3 as the face buttons.
+function padExtra(g) {
+  const m = {};
+  if (!g || g.mapping === 'standard') return m;
+  const ax = g.axes || [];
+  if (ax.length > 9 && ax[9] >= -1.05 && ax[9] <= 1.05) { // a hat: -1 up, then clockwise in sevenths
+    const v = Math.round((ax[9] + 1) * 3.5) % 8; // 0 up, 1 up-right, 2 right, ... 7 up-left
+    if (v === 7 || v === 0 || v === 1) m.up = 1; if (v >= 1 && v <= 3) m.right = 1; if (v >= 3 && v <= 5) m.down = 1; if (v >= 5 && v <= 7) m.left = 1;
+  }
+  if (ax.length > 7) { if (ax[6] < -0.5) m.left = 1; if (ax[6] > 0.5) m.right = 1; if (ax[7] < -0.5) m.up = 1; if (ax[7] > 0.5) m.down = 1; }
+  const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+  if (g.buttons.length < 16) { if (b(9) || b(7)) { m.start = 1; m.pause = 1; } }
+  return m;
+}
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
@@ -6681,7 +7181,7 @@ function drawHUD() {
 }
 function drawCaption() {
   const c = G.cap[0]; if (!c) return;
-  const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA;
+  const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA - (CTL.h ? 11 : 0);
   const lines = wrap(c.text, 330, 12.5);
   const h = Math.max(30, 14 + lines.length * 13);
   cx.save(); cx.translate(0, (1 - inA) * 20);
@@ -6715,10 +7215,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
-  else drawSky(!!c.night);
-  cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
-  const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
+  drawScene();
   if (c.goal) {
     const s = Math.min(1, G.cardT / 10);
     cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(s, s); cx.rotate(-0.03);
@@ -6726,24 +7223,8 @@ function drawCards() {
     text("TONIGHT'S GOAL", 0, -22, { size: 14, f: FT, al: 'center', c: '#8a5a2a' });
     wrap(c.goal, 260, 24, FT).forEach((l, i) => text(l, 0, 12 + i * 26, { size: 24, f: FT, al: 'center', c: '#fff', out: 4 }));
     cx.restore();
-  } else if (c.who === 'narr') {
-    const tag = /^(CHANNEL SIX|PREVIOUSLY): /.exec(c.text || ''), body = tag ? shown.slice(Math.min(shown.length, tag[0].length)) : shown;
-    const full = wrap(tag ? c.text.slice(tag[0].length) : c.text || '', 370, 16).length, sz = full > 3 ? 13.5 : 16, lh = full > 3 ? 15 : 18;
-    paper(RR(40, 156, 400, 84, 6), tag && tag[1] === 'CHANNEL SIX' ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
-    if (tag && tag[1] === 'CHANNEL SIX') { paper(RR(54, 163, 92, 15, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text('CHANNEL SIX NEWS', 100, 174, { size: 9.5, f: FT, al: 'center', c: '#fff' }); }
-    else text(tag ? 'PREVIOUSLY, ON MISTAKE BAY' : 'THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
-    wrap(body, 370, sz).forEach((l, i) => text(l, 54, (full > 3 ? 192 : 196) + i * lh, { size: sz, c: '#3a2a1a' }));
-  } else {
-    paper(RR(22, 140, 436, 108, 9), '#fffaf0', { sh: 3 });
-    cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 230, 2.1); cx.restore();
-    cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.stroke();
-    paper(RR(128, 146, 14 + NAME[c.who].length * 8, 17, 4), COL[c.who] || '#ccc', { sh: 1 });
-    text(NAME[c.who], 134, 159, { size: 11, f: FT, c: '#fff', out: 2.5 });
-    wrap(shown, 310, 16.5).forEach((l, i) => text(l, 130, 186 + i * 19, { size: 16.5 }));
   }
-  if (!c.text || shown.length >= c.text.length) text('▶', 446, 242 + Math.sin(T * 0.2) * 1.5, { size: 12, al: 'right', c: c.goal ? '#fff' : INK });
-  if (glyphMode() === 'touch') text('tap to continue · II skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
-  else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap to continue · II skips' : '{jump} continue · {start} skips', VW - 8, 24, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
   if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
@@ -6878,7 +7359,7 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 246, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
 // ---------- the episode select: seven cards on a TV-guide strip ----------
@@ -6929,7 +7410,7 @@ function drawCredits() {
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
-  if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  if (ctlOn()) {} else if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
   else ptext('hold {jump} to speed up · {start} skips', VW - 8, 15, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
@@ -6954,6 +7435,7 @@ function draw() {
     case 'credits': drawCredits(); break;
     default: if (G.L && G.p) drawWorld();
   }
+  drawCtl();
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
   drawToasts();
 }

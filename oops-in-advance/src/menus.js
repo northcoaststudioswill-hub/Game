@@ -94,7 +94,7 @@ const SCREENS = {
     },
   },
   options: {
-    title: () => 'OPTIONS', x: 74, y: 56, w: 332, rowH: 15.5,
+    title: () => 'OPTIONS', x: 74, y: 53, w: 332, rowH: 14.2,
     items: () => [
       { label: 'Music', bar: () => SET.music / 10, ch: d => { SET.music = clampI(SET.music + d, 0, 10); applyVol(); } },
       { label: 'Sound effects', bar: () => SET.sfx / 10, ch: d => { SET.sfx = clampI(SET.sfx + d, 0, 10); applyVol(); sfx.pate(); } },
@@ -109,6 +109,7 @@ const SCREENS = {
       { label: 'Camera', val: () => ['Wide', 'Close', 'Closer'][SET.cam], ch: d => { SET.cam = (SET.cam + d + 3) % 3; },
         about: 'Close zooms in and pulls out for drops, speed and bosses. Hold down for a wide shot.' },
       { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
+      { label: 'Control strip', val: () => ONOFF(SET.ctl), ch: () => { SET.ctl = SET.ctl ? 0 : 1; } },
       { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
       { label: 'Controller test', go: () => uiPush('padtest') },
       { label: 'Reset options', go: () => uiPush('confirm', { msg: 'Put every option back the way it came?', yes: () => { Object.assign(SET, SET_DEF); applyVol(); saveSet(); uiPop(); toast('Options reset'); } }) },

@@ -198,7 +198,7 @@ function finishEpisode() {
   G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
 }
 function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
-function runCards(list, done) { G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
+function runCards(list, done) { G.scene = null; G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
 function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
 // ---------- the player ----------
@@ -577,7 +577,7 @@ function upBonus() {
 
 // ---------- the other states ----------
 function upCards() {
-  const c = G.cards[G.cardI]; G.cardT++;
+  const c = G.cards[G.cardI]; G.cardT++; sceneStep();
   const full = c.text ? c.text.length : 0, shown = Math.floor(G.cardT * 1.3);
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
@@ -616,7 +616,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
+  pollPad(); mouseHover(); ctlTap(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }

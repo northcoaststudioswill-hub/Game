@@ -65,7 +65,7 @@ cv.addEventListener('pointerdown', e => {
 });
 
 // ---------- settings (one set for the whole machine, not per save file) ----------
-const SET_DEF = { cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET_DEF = { ctl: 1, cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
 function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
 
@@ -124,6 +124,7 @@ function pollPad() {
       jump: L.jump.some(b), throw: L.throw.some(b), btn: L.btn.some(b), ok: b(0), back: b(1),
       start: b(9), pause: b(9), lb: b(4), rb: b(5), view: b(8),
     };
+    if (!P.std && typeof padExtra === 'function') { const x = padExtra(g); for (const k in x) st[k] = true; }
     for (const k in st) if (st[k]) { m[k] = true; any = true; }
     if (any && INPUT !== 'pad') { INPUT = 'pad'; }
     if (any) padKindNow = P.kind;

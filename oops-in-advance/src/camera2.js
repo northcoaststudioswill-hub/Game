@@ -254,5 +254,5 @@ function drawTurn() {
     ls.forEach((l, i) => text(l, VW / 2, 106 - ls.length * 8 + i * 17, { size: 14, al: 'center', c: INK }));
     cx.globalAlpha = 1;
   }
-  if (t > 60) { if (glyphMode() === 'touch') text('tap to roll it', VW / 2, VH - 9, { size: 10, al: 'center', c: '#fff6e0' }); else ptext('{jump} roll it', VW / 2, VH - 8, { size: 10, al: 'center', c: '#fff6e0' }); }
+  if (t > 60 && !ctlOn()) { if (glyphMode() === 'touch') text('tap to roll it', VW / 2, VH - 9, { size: 10, al: 'center', c: '#fff6e0' }); else ptext('{jump} roll it', VW / 2, VH - 8, { size: 10, al: 'center', c: '#fff6e0' }); }
 }

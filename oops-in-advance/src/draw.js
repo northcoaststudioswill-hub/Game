@@ -121,7 +121,7 @@ function drawHUD() {
 }
 function drawCaption() {
   const c = G.cap[0]; if (!c) return;
-  const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA;
+  const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA - (CTL.h ? 11 : 0);
   const lines = wrap(c.text, 330, 12.5);
   const h = Math.max(30, 14 + lines.length * 13);
   cx.save(); cx.translate(0, (1 - inA) * 20);
@@ -155,10 +155,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
-  else drawSky(!!c.night);
-  cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
-  const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
+  drawScene();
   if (c.goal) {
     const s = Math.min(1, G.cardT / 10);
     cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(s, s); cx.rotate(-0.03);
@@ -166,24 +163,8 @@ function drawCards() {
     text("TONIGHT'S GOAL", 0, -22, { size: 14, f: FT, al: 'center', c: '#8a5a2a' });
     wrap(c.goal, 260, 24, FT).forEach((l, i) => text(l, 0, 12 + i * 26, { size: 24, f: FT, al: 'center', c: '#fff', out: 4 }));
     cx.restore();
-  } else if (c.who === 'narr') {
-    const tag = /^(CHANNEL SIX|PREVIOUSLY): /.exec(c.text || ''), body = tag ? shown.slice(Math.min(shown.length, tag[0].length)) : shown;
-    const full = wrap(tag ? c.text.slice(tag[0].length) : c.text || '', 370, 16).length, sz = full > 3 ? 13.5 : 16, lh = full > 3 ? 15 : 18;
-    paper(RR(40, 156, 400, 84, 6), tag && tag[1] === 'CHANNEL SIX' ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
-    if (tag && tag[1] === 'CHANNEL SIX') { paper(RR(54, 163, 92, 15, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text('CHANNEL SIX NEWS', 100, 174, { size: 9.5, f: FT, al: 'center', c: '#fff' }); }
-    else text(tag ? 'PREVIOUSLY, ON MISTAKE BAY' : 'THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
-    wrap(body, 370, sz).forEach((l, i) => text(l, 54, (full > 3 ? 192 : 196) + i * lh, { size: sz, c: '#3a2a1a' }));
-  } else {
-    paper(RR(22, 140, 436, 108, 9), '#fffaf0', { sh: 3 });
-    cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 230, 2.1); cx.restore();
-    cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.stroke();
-    paper(RR(128, 146, 14 + NAME[c.who].length * 8, 17, 4), COL[c.who] || '#ccc', { sh: 1 });
-    text(NAME[c.who], 134, 159, { size: 11, f: FT, c: '#fff', out: 2.5 });
-    wrap(shown, 310, 16.5).forEach((l, i) => text(l, 130, 186 + i * 19, { size: 16.5 }));
   }
-  if (!c.text || shown.length >= c.text.length) text('▶', 446, 242 + Math.sin(T * 0.2) * 1.5, { size: 12, al: 'right', c: c.goal ? '#fff' : INK });
-  if (glyphMode() === 'touch') text('tap to continue · II skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
-  else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  if (!ctlOn()) ptext(glyphMode() === 'touch' ? 'tap to continue · II skips' : '{jump} continue · {start} skips', VW - 8, 24, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
   if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
@@ -318,7 +299,7 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 246, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
 // ---------- the episode select: seven cards on a TV-guide strip ----------
@@ -369,7 +350,7 @@ function drawCredits() {
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
-  if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  if (ctlOn()) {} else if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
   else ptext('hold {jump} to speed up · {start} skips', VW - 8, 15, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
@@ -394,6 +375,7 @@ function draw() {
     case 'credits': drawCredits(); break;
     default: if (G.L && G.p) drawWorld();
   }
+  drawCtl();
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
   drawToasts();
 }
