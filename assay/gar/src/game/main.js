@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter } from '../char/builder.js';
+import { lighten, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { Fighter } from './fighter.js';
@@ -15,19 +16,19 @@ import { UI } from './ui.js';
 import { FX } from './fx.js';
 import { Animator } from '../anim/animator.js';
 import { buildHub } from './hub.js';
-import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, newRun, roomTotal, offer, closeRun, CALENDAR, dayWord } from './run.js';
+import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, CALENDAR, dayWord } from './run.js';
 
 const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
 const PRESET = {
-  high: { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true },
-  mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.72, shadow: 1024, watchers: false },
+  high: { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 },
+  mobile: { r: { ...QUALITY.mobile, pixelRatio: 1.25 }, world: 0.55, char: 0.72, shadow: 1024, watchers: false, line: [6, 2], crowd: 0.38 },
   // headless checks: everything coarse, nothing soft
-  test: { r: { pixelRatio: 0.5, shadow: 512, aa: false, shadowType: THREE.BasicShadowMap }, world: 0.3, char: 0.45, shadow: 512, watchers: false, noShadow: true },
+  test: { r: { pixelRatio: 0.5, shadow: 512, aa: false, shadowType: THREE.BasicShadowMap }, world: 0.3, char: 0.45, shadow: 512, watchers: false, noShadow: true, line: [6, 2], crowd: 0.6 },
 }[qName] || null;
-const P = PRESET || { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true };
+const P = PRESET || { r: QUALITY.high, world: 1, char: 1, shadow: 2048, watchers: true, line: [8, 3], crowd: 0.36 };
 
 // canon text (sootborn/src/ff.js, the Ford; STORY_BIBLE v0.54 for the second wind)
 const TEXT = {
@@ -51,7 +52,8 @@ const ui = new UI();
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
 const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, kaelHits: 0, count: 0, ease: 0, winds: 1, said: new Set(), started: 0,
-  run: null, room: null, mods: newMods(), foes: [], ais: [], pool: [], ring: { token: null, all: [] }, el: null, imp: { t: 0, d: 1, two: false } };
+  run: null, room: null, mods: newMods(), foes: [], ais: [], pool: [], ring: { token: null, all: [], tokens: new Set(), max: 1 },
+  allies: [], vpool: [], vring: { token: null, all: [], tokens: new Set(), max: 1 }, el: null, imp: { t: 0, d: 1, two: false } };
 // impact frames flash the whole picture: off for anyone who has asked their system for less motion, and switchable
 G.flashes = store.get('gar.flash') ? store.get('gar.flash') === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches;
 G.ledger = loadLedger();
@@ -120,16 +122,36 @@ async function boot() {
 }
 // the bodies an impact frame draws: flat chalk on soot
 function chalked(f) { f.c.root.traverse(o => o.layers.enable(1)); f.anim.cape?.mesh.layers.enable(1); }
-// House Teal's line: three bodies, built while he stands at the desk, reused day after day.
+// The two lines. Two cadets are sculpted for each House and the rest are copies of them (char/crowd.js),
+// built while he stands at the desk and reused day after day. Hair and skin vary so a file does not read as one man.
+const HAIR = ['#3a2a1e', '#5a3a26', '#2a211c', '#7a5a34', '#4a3324', '#8a6a3c', '#2f2622', '#6a4a2c'];
+const VIOLET_LINE = (i) => ({ ...VIOLET_CADET, name: 'Violet cadet', hair: { ...VIOLET_CADET.hair, style: i ? 'crop' : 'pinned', seed: 52 + i * 9 }, height: 1.72 + i * 0.06,
+  gear: { ...VIOLET_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15 } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });
 async function buildPool() {
-  for (let i = 0; i < 3; i++) {
-    await new Promise(r => setTimeout(r, 120));
-    const c = buildCharacter(CADET_DEF(i), { quality: 0.6 * P.char });
-    const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i], facing: 0, hp: 44, poise: 18, speed: 3.6, team: 'teal', name: 'Teal cadet' });
-    f.trail = G.fx.trail(c.sockets.blade, [0.8, 0.95, 1]);
-    f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
-    G.pool.push(f);
-  }
+  const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
+  const side = async (n, defOf, team, name, pool, trail) => {
+    const base = [];
+    for (let i = 0; i < n; i++) {
+      await pause();
+      let c;
+      if (i < 2) { c = lighten(buildCharacter(defOf(i), { quality: P.crowd * P.char })); base.push(c); }
+      else {
+        c = cloneCharacter(base[i % base.length]);
+        // not the same man twice: his own hair, a shade of skin, a little height
+        const hc = new THREE.Color(HAIR[(i * 3 + (team === 'teal' ? 0 : 4)) % HAIR.length]);
+        for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc);
+        c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+        for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.9 + ((i * 7) % 5) * 0.04);
+      }
+      c.build = 0.97 + ((i * 5) % 4) * 0.02;
+      const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i % 3], facing: 0, hp: 24, poise: 12, speed: 3.6, team, name });
+      f.trail = G.fx.trail(c.sockets.blade, trail);
+      f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
+      pool.push(f);
+    }
+  };
+  await side(nt, CADET_DEF, 'teal', 'Teal cadet', G.pool, [0.8, 0.95, 1]);
+  await side(nv, VIOLET_LINE, 'violet', 'Violet cadet', G.vpool, [1, 0.9, 0.8]);
   renderer.compile(scene, camera);
 }
 
@@ -194,7 +216,7 @@ async function secondWind() {
   showCarried();
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
-  for (const f of G.foes) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; } }
+  for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; } }
   G.time.slow = 0;
   G.cam.cut(closeUp(K, 2.2, 0.8, 0.5), closeUp(K, 1.6, 0.5, 0.25), 3.5);
   await wait(1.2);
@@ -202,7 +224,9 @@ async function secondWind() {
   ui.caption(TEXT.second, 3.6);
   await wait(3.2);
   ui.setBloom(false);
-  K.hp = K.maxHp * 0.55; K.fury = 100; K.getUp();
+  K.hp = K.maxHp * 0.55; K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
+  // he gets up into a crowd: whoever is standing over him is thrown back a step
+  if (G.enc === 'room') for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); }
   if (G.enc === 'duel') { say(TEXT.fury, 3.4); G.said.add('fury'); }
   await wait(1.0);
   if (G.enc === 'duel') V.state = 'idle';
@@ -273,7 +297,12 @@ function fresh(f) {
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
-function clearFoes() { for (const f of G.pool) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; } G.foes = []; G.ais = []; G.ring.token = null; G.ring.all = []; }
+function clearFoes() {
+  for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
+  G.foes = []; G.ais = []; G.allies = [];
+  for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
+  G.kael._att = null;
+}
 function resetFight(full) {
   const K = G.kael, V = G.vant;
   for (const f of [K, V, ...G.foes]) fresh(f);
@@ -312,7 +341,7 @@ async function toValley(title, sub) {
   await wait(0.7);
   G.view = 'valley'; G.bookOpen = false;
   if (title) ui.card(title, sub, 0);
-  if (G.poolReady && G.pool.length < 3) await G.poolReady;
+  if (G.poolReady && G.vpool.length < P.line[1]) { ui.card(title || 'THE ASSAY', 'Calling the line', 0); await G.poolReady; if (title) ui.card(title, sub, 0); }
 }
 
 // ------------------------------------------------------------------------------ not for the record: the duel alone, and the melee
@@ -322,12 +351,12 @@ async function practice(kind) {
   const K = G.kael, V = G.vant, first = G.mode === 'load';
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
-  G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; G.world.setTime('noon'); G.cam.yaw = ARENAS.ford.cam;
+  G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; G.world.setTime('noon'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100;
   G.enc = kind; G.melee = kind === 'melee';
   if (G.melee) {
-    G.foes = [...G.pool];
-    G.foes.forEach((f, i) => { const o = FOES.c; f.maxHp = 44; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = 1; f.kindName = 'Cadet'; f.c.root.scale.setScalar(1); f.c.root.visible = true; f.ai = new CadetAI(f, K, G.ring, i); });
+    G.foes = G.pool.slice(0, 3);
+    G.foes.forEach((f, i) => { dress(f, { name: 'Cadet', hp: 44, poise: 18, speed: 3.6, dmg: 1 }); f.c.root.visible = true; f.ai = new CadetAI(f, K, G.ring, i); });
     G.ais = G.foes.map(f => f.ai); G.ring.all = G.ais;
     ui.foe('House Teal', 'Cadets', 'Felled'); ui.place('The Ford', 'Melee · not for the record');
   } else {
@@ -359,7 +388,7 @@ async function startRun() {
   if (G.mode === 'load') { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (G.poolReady) await G.poolReady; }
   else await toValley('THE ASSAY', 'Four years after the furnace');
   const seed = Q.get('seed') ? +Q.get('seed') : undefined;
-  G.run = newRun(G.ledger, seed); G.mods = newMods(); G.enc = 'room'; G.melee = false;
+  G.run = newRun(G.ledger, seed, Q.get('room') ? { type: Q.get('room'), at: +(Q.get('at') || 0) } : null); G.mods = newMods(); G.enc = 'room'; G.melee = false;
   G.run.started = G.t; G.started = G.t; G.kaelHits = 0; G.count = 0; G.ease = 0; G.felled = 0; G.said.clear();
   K.maxHp = 100; fresh(K); freshWear(K); K.fury = 0;
   fresh(G.vant); freshWear(G.vant);
@@ -376,70 +405,137 @@ function carry(m) {
   if (G.mods.maxHp !== hp0) { const add = G.mods.maxHp - hp0; K.maxHp += add; K.hp += add; }
   showCarried();
 }
-function spawnWave(types) {
-  const K = G.kael, A = ARENAS[G.room.arena];
-  const free = G.pool.filter(f => f.hp <= 0);
-  types.forEach((ty, k) => {
-    const f = free[k]; if (!f) return;
-    if (f.c.root.visible) G.fx.dust(f.pos.clone().setY(f.pos.y + 0.25), 12);
-    const o = FOES[ty], ang = A.from + (k - (types.length - 1) / 2) * 0.55 + (Math.random() - 0.5) * 0.2, rr = A.r - 0.7;
-    f.pos.set(A.c[0] + Math.sin(ang) * rr, 0, A.c[1] + Math.cos(ang) * rr);
-    f.facing = Math.atan2(K.pos.x - f.pos.x, K.pos.z - f.pos.z);
-    f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg; f.kind = ty; f.kindName = o.name;
-    f.c.root.scale.setScalar(o.scale || 1); f.c.root.visible = true;
-    fresh(f); freshWear(f); f.place();
-    f.ai = new CadetAI(f, K, G.ring, k, o);
-    if (!G.foes.includes(f)) G.foes.push(f);
+// what kind of man a pooled body is today: his health, his reach, how he is told apart
+const GILT = new THREE.Color('#d9b45a');
+function dress(f, o) {
+  f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0;
+  f.c.root.scale.setScalar((o.scale || 1) * (f.c.build || 1));
+  const bl = f.c.sockets.blade; if (bl) bl.group.scale.set(1, 1, o.blade || 1);          // a lancer's blade is half as long again
+  // a trained blade wears gilt at the shoulder, where a cadet wears his House's colour
+  for (const k in f.c.mat) if (k === 'accent' || k.startsWith('accent+')) { const acc = f.c.mat[k]; if (!f.c.own?.has(acc)) continue; if (!acc.userData.c0) acc.userData.c0 = acc.color.clone(); acc.color.copy(o.gilt ? GILT : acc.userData.c0); }
+}
+// where the other House comes onto the field: one of the arena's approaches, on its edge
+function edge(A, ang, back = 0.7) {
+  const rx = (A.rx || A.r) - back, rz = (A.rz || A.r) - back;
+  return [A.c[0] + Math.sin(ang) * rx, A.c[1] + Math.cos(ang) * rz];
+}
+function spawnFoe(ty, k = 0, n = 1) {
+  const K = G.kael, R = G.room, A = ARENAS[R.arena];
+  // the body that has lain longest
+  const free = G.pool.filter(f => f.hp <= 0 && !(f.c.root.visible && f.state === 'down' && f.t < 1.6)).sort((a, b) => (b.c.root.visible ? b.t : 99) - (a.c.root.visible ? a.t : 99));
+  const f = free[0]; if (!f) return false;
+  if (f.c.root.visible) G.fx.dust(f.pos.clone().setY(f.pos.y + 0.2), 6);
+  const o = FOES[ty], side = A.from[R.side % A.from.length], ang = side + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12;
+  const [x, z] = edge(A, ang);
+  f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z);
+  f.kind = ty; dress(f, o); f.c.root.visible = true;
+  fresh(f); freshWear(f); f.place();
+  f.ai?.drop();
+  f.ai = new CadetAI(f, () => [K, ...G.allies], G.ring, R.spawned, o);
+  if (!G.foes.includes(f)) G.foes.push(f);
+  G.ais = [...G.foes.map(a => a.ai), ...G.allies.map(a => a.ai)]; G.ring.all = G.foes.map(a => a.ai);
+  R.spawned++;
+  return true;
+}
+// House Violet stands with him
+function spawnAllies(n) {
+  const K = G.kael, A = ARENAS[G.room.arena], at = A.ally || A.at;
+  G.allies = G.vpool.slice(0, n);
+  G.allies.forEach((f, k) => {
+    const a = (k - (n - 1) / 2) * 1.5, toC = Math.atan2(-at[0], -at[1]);
+    f.pos.set(A.c[0] + at[0] + Math.cos(toC) * a, 0, A.c[1] + at[1] - Math.sin(toC) * a); f.facing = toC;
+    dress(f, ALLY); f.c.root.visible = true; fresh(f); freshWear(f); f.place(); f.anim.replant();
+    f.ai?.drop(); f.ai = new CadetAI(f, () => G.foes, G.vring, k, ALLY);
   });
-  G.ais = G.foes.map(f => f.ai); G.ring.all = G.ais; G.ring.token = null;
+  G.vring.all = G.allies.map(a => a.ai);
+}
+const standing = () => G.foes.reduce((n, f) => n + (f.hp > 0 ? 1 : 0), 0);
+const kindWords = (room) => { const c = {}; for (const t of room.roster) c[t] = (c[t] || 0) + 1; return c; };
+// what a door shows before it is opened: the day, the ground, who is there and what the day brings back
+function doorCard(room) {
+  const A = ARENAS[room.arena], c = kindWords(room), n = room.roster.length;
+  const who = [c.l ? `${dayWord(c.l)} lancer${c.l > 1 ? 's' : ''}` : '', c.p ? `${dayWord(c.p)} picket${c.p > 1 ? 's' : ''}` : '', c.d ? 'a trained blade' : ''].filter(Boolean).join(', ');
+  return { room, tag: `Day ${dayWord(room.day)} · ${A.name}`, name: room.name,
+    line: null,
+    text: `House Teal, ${dayWord(n)}${who ? ` (${who})` : ''}.${room.allies ? ' House Violet stands with him.' : ' He goes alone.'}<br><b>${room.reward === 'bread' ? 'Bread and water: a third of his health back.' : 'A memory comes back.'}</b>` };
 }
 async function enterRoom(i) {
   const run = G.run, K = G.kael, V = G.vant;
-  run.i = i; const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room;
+  run.i = i;
+  // two doors: he chooses the day
+  if (run.rooms[i].doors) {
+    ui.strip(run);
+    await wait(0.45);   // a beat, so the last choice is not carried into this one
+    const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard));
+    run.rooms[i] = pick.room;
+  }
+  const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room;
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
   clearFoes(); hideVant();
   G.world.setTime(room.time);
-  G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r } : null;
-  G.cam.yaw = A.cam; G.cam.release();
+  G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
+  G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
   K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]);
-  K.facing = Math.atan2(Math.sin(A.from) * 4 - A.at[0], Math.cos(A.from) * 4 - A.at[1]);
+  { const [fx, fz] = edge(A, A.from[0]); K.facing = Math.atan2(fx - K.pos.x, fz - K.pos.z); }
   K.place(); K.anim.replant(); K.anim.cape?.teleport();
   G.time.slow = 0; G.time.hitstop = 0;
   ui.strip(run); showCarried();
   const day = `${room.night ? 'NIGHT' : 'DAY'} ${dayWord(room.day).toUpperCase()}`;
   const note = (t) => `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">${t}</p>`;
   if (room.kind === 'fight') {
-    G.enc = 'room'; room.wave = 0; room.done = false; room.gap = 0; room.felled0 = run.felled;
-    spawnWave(room.waves[0]);
+    G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0;
+    G.ring.max = room.pressure || 1;
+    if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
+    const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
+    for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
+    room.side = 1;
     ui.foe('House Teal', 'Cadets', 'Standing'); ui.place(`Day ${dayWord(room.day)}`, A.name);
     await wait(0.25);
-    ui.setVeil(false); ui.card(day, `${A.name} · House Teal, ${dayWord(roomTotal(room))}`, 2.3, note(A.note));
+    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`));
     await wait(1.5);
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else fordRoom();
 }
+// the day goes on: Teal keeps coming until its file is spent
 function roomTick(dt) {
   const R = G.room; if (!R || R.kind !== 'fight' || R.done) return;
-  for (const c of G.foes) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
-  if (G.foes.some(f => f.hp > 0)) { R.gap = 0; return; }
+  for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
+  const up = standing(), left = R.roster.length - R.spawned;
+  if (left > 0) {
+    R.next -= dt;
+    const cap = Math.min(R.field, G.pool.length);
+    if (cap - up >= Math.min(R.type === 'battle' ? 2 : R.group, left) && (R.next <= 0 || up === 0)) {
+      const n = Math.min(R.group, left, cap - up); let made = 0;
+      for (let k = 0; k < n; k++) if (spawnFoe(R.roster[R.spawned], k, n)) made++;
+      if (made) { R.side++; R.next = (R.type === 'battle' ? 1.1 : 1.8) + Math.random() * 1.2; } else R.next = 0.4;
+    }
+    R.gap = 0; return;
+  }
+  if (up > 0) { R.gap = 0; return; }
   R.gap += dt;
-  if (R.wave + 1 < R.waves.length) { if (R.gap > 1.3) { R.wave++; R.gap = 0; spawnWave(R.waves[R.wave]); } }
-  else if (R.gap > 0.8) { R.done = true; roomCleared(); }
+  if (R.gap > 0.8) { R.done = true; roomCleared(); }
 }
 async function roomCleared() {
-  const run = G.run, K = G.kael, A = ARENAS[G.room.arena];
+  const run = G.run, K = G.kael, R = G.room, A = ARENAS[R.arena];
   G.mode = 'cine'; K.move.set(0, 0); input.showTouch(false);
+  for (const f of G.allies) f.move.set(0, 0);
   await wait(0.5);
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
-  ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(G.room))}.`, 1.9);
+  ui.card('RESULT ENTERED', `${A.name}. House Teal, ${dayWord(roomTotal(R))}.`, 1.9);
   await wait(1.7);
-  const opts = offer(run, G.ledger);
-  if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
+  if (R.reward === 'bread') {
+    const add = Math.round(K.maxHp * 0.34); K.hp = Math.min(K.maxHp, K.hp + add);
+    ui.card('BREAD AND WATER', 'A third of his health comes back.', 1.7); await wait(1.6);
+  } else {
+    const opts = offer(run, G.ledger);
+    if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts));
+    else { K.hp = Math.min(K.maxHp, K.hp + Math.round(K.maxHp * 0.2)); }
+  }
   await enterRoom(run.i + 1);
 }
 // the night before: the fire, or the watch
@@ -476,7 +572,8 @@ async function fordRoom() {
 // close the memory and write it down; then he is back at the desk
 function endRun(result) {
   const run = G.run; if (!run) return;
-  const room = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))], A = ARENAS[room.arena];
+  let room = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))]; if (room.doors) room = room.doors[0];
+  const A = ARENAS[room.arena];
   const secs = Math.round(G.t - run.started), taken = result === 'taken';
   const cleared = Math.max(0, run.i + (taken ? 1 : 0));
   const out = closeRun(run, G.ledger, result, A.name, secs);
@@ -545,7 +642,7 @@ const ENV = {
   scale(A, D) {
     const K = G.kael, m = G.mods; let s = A.dmgScale ?? 1;
     if (A === G.vant) s *= 1 - G.ease * 0.18;
-    if (A === K) { s *= m.dmg[A.action?.name] || 1; if (K.hp < K.maxHp * 0.5) s *= m.low; }
+    if (A === K) { s *= m.dmg[A.action?.name] || 1; if (K.hp < K.maxHp * 0.5) s *= m.low; if (K.fury >= 100) s *= m.full; }
     if (D === K) s *= m.taken;
     return s;
   },
@@ -558,7 +655,7 @@ function strike(A, D) {
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
   if (res === 'evade') return;
   // the hardest moments get a frame of chalk on soot
-  const hard = res === 'parry' ? 0.8 : res === 'clash' ? 0.9 : res === 'break' ? 0.7 : res === 'thrown' ? 0.9 : res === 'stagger' ? 0.6 : res === 'down' ? (D === V ? 1.6 : D === K ? 1.2 : 0.8) : D === K && dmg >= 15 ? 0.7 : 0;
+  const hard = res === 'parry' ? 0.8 : res === 'clash' ? 0.9 : res === 'break' ? 0.7 : res === 'thrown' ? 0.9 : res === 'stagger' ? 0.6 : res === 'down' ? (D === V ? 1.6 : D === K ? 1.2 : D.kind === 'd' ? 1 : G.room && G.room.type === 'battle' ? 0.45 : 0.8) : D === K && dmg >= 15 ? 0.7 : 0;
   if (hard) impact(r.point, hard);
   if (res === 'parry') { if (D === K) { K.fury = Math.min(100, K.fury + 14 * m.fury); K.riposte = m.riposte; if (m.turnDash) G.dashCool = 0; } return; }
   if (res === 'block') return;
@@ -575,7 +672,7 @@ function strike(A, D) {
       if (D.hp < D.maxHp * 0.5 && !G.said.has('half')) { G.said.add('half'); say(TEXT.half, 3.4); }
     }
   } else if (D === K) {
-    K.fury = Math.min(100, K.fury + 4 * m.fury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
+    K.fury = Math.min(100, K.fury + 4 * m.fury * m.hurtFury); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
     if (G.run) G.run.cost += dmg;
     if (duel && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
   }
@@ -584,13 +681,29 @@ function strike(A, D) {
     else putDown(D);
   }
 }
+// Cadet against cadet, beside the fight the camera is on: it lands, with a little steel and no ceremony.
+const SHOUTS = ['PUSH!', 'FOR VIOLET!', 'WITH HIM!'];   // canon: House Violet's shouts in the Valley
+function skirmish(A, D) {
+  const r = resolve(A, D, ENV); if (!r || r.res === 'evade') return;
+  const d = r.dir.toArray();
+  if (r.res === 'parry' || r.res === 'block' || r.res === 'break') { G.fx.sparks(r.point, [0, 1, 0], 8); return; }
+  G.fx.sparks(r.point, d, 6); if (r.kind === 'blade') G.fx.blood(r.point, d, 4);
+  if (r.res !== 'down') return;
+  G.fx.dust(D.pos.clone().setY(G.world.height(D.pos.x, D.pos.z) + 0.1), 8);
+  if (D.team === 'teal') { putDown(D, A); const R = G.room; if (R && G.t - (R.shout || 0) > 5) { R.shout = G.t; ENV.pop(SHOUTS[Math.floor(Math.random() * SHOUTS.length)], head(A), ''); } }
+}
 // a man of the other House is down for good
-function putDown(D) {
+function putDown(D, by = G.kael) {
   const K = G.kael, m = G.mods;
   if (D === G.vant) { G.endT = G.t; victory(); return; }
   G.felled++; if (G.run) G.run.felled++;
+  D.ai?.drop();
+  if (by !== K) return;
   if (m.feed) K.hp = Math.min(K.maxHp, K.hp + m.feed);
-  G.time.slow = Math.max(G.time.slow, G.foes.some(f => f.hp > 0) ? 0.3 : 0.6);
+  if (m.felledFury) K.fury = Math.min(100, K.fury + m.felledFury);
+  // the last man of the day falls slowly; in the press of a battle the fight does not stop for each one
+  const last = G.room ? G.room.spawned >= roomTotal(G.room) && !G.foes.some(f => f.hp > 0) : !G.foes.some(f => f.hp > 0);
+  G.time.slow = Math.max(G.time.slow, last ? 0.6 : G.room && G.room.type === 'battle' ? 0.12 : 0.3);
 }
 
 // ------------------------------------------------------------------------------ impact frames
@@ -735,7 +848,7 @@ function elevenEnd() {
 }
 
 // dev: put down whoever is standing (headless checks walk a whole memory with this)
-G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); if (f === G.vant) { G.endT = G.t; victory(); } else { G.felled++; if (G.run) G.run.felled++; } } } };
+G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
 function bot(pressed) {
@@ -782,7 +895,7 @@ function loop(now) {
   G.t += dt; G.hookCool -= dt * ts; G.dashCool -= dt * ts;
   tick(dt * ts);
   const K = G.kael, V = G.vant;
-  const all = [K, ...G.foes];
+  const all = [K, ...G.foes, ...G.allies];
   if (G.mode === 'fight') {
     const m = G.cam.worldDir(input.move);
     K.move.set(m.x, m.y);
@@ -796,7 +909,8 @@ function loop(now) {
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
   K.anim.look = near ? near.headPos() : null;
-  for (const f of G.foes) f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? K.headPos() : null;
+  for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
+  for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   for (const f of all) {
     if (f.blade) { f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3())); f.prevBase.copy(f.blade.base.getWorldPosition(new THREE.Vector3())); }
     // in the count only the two of them move, and only when the shot lets them
@@ -818,7 +932,10 @@ function loop(now) {
     if (l < r && l > 1e-4) { d.multiplyScalar((r - l) / l * 0.5); A.pos.add(d); B.pos.sub(d); A.place(); B.place(); }
   }
   if (G.el) elevenTick(dt);
-  if (G.mode === 'fight') { for (const f of G.foes) { strike(K, f); strike(f, K); } }
+  if (G.mode === 'fight') {
+    for (const f of G.foes) { strike(K, f); strike(f, K); }
+    for (const a of G.allies) for (const f of G.foes) { skirmish(a, f); skirmish(f, a); }
+  }
   if (G.mode === 'fight') {
     if (G.enc === 'melee') meleeTick();
     else if (G.enc === 'room') roomTick(dt * ts);

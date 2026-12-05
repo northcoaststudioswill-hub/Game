@@ -89,28 +89,51 @@ export class DuellistAI {
   }
 }
 
-// A cadet of the line. Shared `ring` hands out the one attack token, so they come one at a time.
+// A cadet of the line: Teal's rank and file, and Violet's beside Kael.
+// `foe` is one man, or a function giving everyone he might fight; then he picks the nearest who is not
+// already crowded. `ring` is shared by a side: it holds every AI of that side (`all`) and the attack
+// tokens. One man at a time attacks any one opponent, except Kael, who may be given `ring.max` at once.
 export class CadetAI {
-  // o: what kind of man he is. { cool, atk (speed of his blows), guards (holds a guard), parry (chance he reads a cut) }
+  // o: what kind of man he is. { cool, atk (speed of his blows), guards (holds a guard), parry (chance he reads a cut),
+  //      long (a lance: thrusts only, from further out), keen (how much he would rather fight Kael than a cadet) }
   constructor(me, foe, ring, i = 0, o = {}) {
-    this.me = me; this.foe = foe; this.ring = ring; this.i = i; this.o = o;
-    this.cool = (o.cool ?? 1) + i * 0.8; this.circle = i % 2 ? 1 : -1; this.tele = 0; this.read = null;
+    this.me = me; this.ring = ring; this.i = i; this.o = o;
+    this.pick = typeof foe === 'function' ? foe : null; this.foe = this.pick ? null : foe; this.rethink = Math.random() * 0.3;
+    this.cool = (o.cool ?? 1) * (0.5 + Math.random() * 0.6) + (i % 4) * 0.5; this.circle = i % 2 ? 1 : -1; this.tele = 0; this.read = null; this.held = null;
+  }
+  drop() { const h = this.held; if (!h) return; if (h.player) this.ring.tokens?.delete(this); else if (h._att === this) h._att = null; this.held = null; if (this.ring.token === this) this.ring.token = null; }
+  free(foe) {
+    if (foe.player) { const R = this.ring; if (!R.tokens) R.tokens = new Set(); for (const a of R.tokens) if (!a.me.alive() || a.held !== foe) R.tokens.delete(a); return R.tokens.size < (R.max || 1); }
+    const a = foe._att; return !a || a === this || !a.me.alive() || a.held !== foe;
+  }
+  take(foe) { if (foe.player) { (this.ring.tokens || (this.ring.tokens = new Set())).add(this); this.ring.token = this; } else foe._att = this; this.held = foe; }
+  choose() {
+    const me = this.me; let best = null, bs = 1e9;
+    for (const c of this.pick()) {
+      if (!c.alive() || c.state === 'cine') continue;
+      let n = 0; for (const a of this.ring.all) if (a !== this && a.foe === c && a.me.alive()) n++;
+      const sc = me.pos.distanceTo(c.pos) + Math.min(4, n) * (c.player ? 0.9 : 2.2) - (c.player ? (this.o.keen ?? 1.5) : 0) - (c === this.foe ? 1 : 0) + (c.state === 'down' ? 3 : 0);
+      if (sc < bs) { bs = sc; best = c; }
+    }
+    return best;
   }
   update(dt) {
-    const me = this.me, foe = this.foe, ring = this.ring;
-    if (!me.alive()) { if (ring.token === this) ring.token = null; me.c.wear.uTele.value = 0; return; }
-    const d = me.pos.distanceTo(foe.pos);
-    const toFoe = foe.pos.clone().sub(me.pos).setY(0).normalize();
-    const side = new THREE.Vector3(toFoe.z, 0, -toFoe.x);
-    me.lockFace = d < 6 ? foe.pos : null;
+    const me = this.me, ring = this.ring, o = this.o;
+    if (!me.alive()) { this.drop(); me.c.wear.uTele.value = 0; return; }
+    if (this.pick) { this.rethink -= dt; if (this.rethink <= 0 || !this.foe || !this.foe.alive()) { this.rethink = 0.45 + Math.random() * 0.4; const f = this.choose(); if (f !== this.foe) { if (!(me.state === 'action')) this.drop(); this.foe = f; } } }
+    const foe = this.foe;
     this.cool -= dt;
     const a = me.action, h = a?.clip.hit;
     const wind = a && h && me.state === 'action' && a.t < h[0] ? 1 : 0;
     this.tele += (wind - this.tele) * Math.min(1, dt * 18);
     me.c.wear.uTele.value = this.tele * 0.9;
-    const o = this.o;
-    if (ring.token === this && !(me.state === 'action' && h)) { ring.token = null; this.cool = Math.max(this.cool, (o.cool ?? 1) + Math.random()); }
+    if (this.held && !(me.state === 'action' && h)) { this.drop(); this.cool = Math.max(this.cool, (o.cool ?? 1) * (0.7 + Math.random() * 0.7)); }
     me.guarding = false;
+    if (!foe) { me.lockFace = null; me.move.set(0, 0); return; }
+    const d = me.pos.distanceTo(foe.pos);
+    const toFoe = foe.pos.clone().sub(me.pos).setY(0).normalize();
+    const side = new THREE.Vector3(toFoe.z, 0, -toFoe.x);
+    me.lockFace = d < 6 ? foe.pos : null;
     if (me.busy()) { me.move.set(0, 0); return; }
     // a picket holds his guard while nobody has got through it; a trained blade reads a cut now and then
     me.guarding = !!o.guards && d < 3.2 && me.struck === 0;
@@ -119,19 +142,20 @@ export class CadetAI {
       this.read = fa;
       if (Math.random() < o.parry) { me.act('parry'); me.move.set(0, 0); return; }
     }
-    const want = 1.9 + this.i * 0.35;
+    const reachOut = o.long ? 0.75 : 0;
+    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0);
     const mv = new THREE.Vector3();
     if (d > want + 0.25) mv.add(toFoe);
     else if (d < want - 0.4) mv.addScaledVector(toFoe, -0.8);
     else mv.addScaledVector(side, this.circle * 0.6);
     // keep off each other
-    for (const o of ring.all) { if (o === this || !o.me.alive()) continue; const off = me.pos.clone().sub(o.me.pos).setY(0), od = off.length(); if (od < 1.5 && od > 0.01) mv.addScaledVector(off, 0.9 / od); }
+    for (const b of ring.all) { if (b === this || !b.me.alive()) continue; const off = me.pos.clone().sub(b.me.pos).setY(0), od = off.length(); if (od < 1.5 && od > 0.01) mv.addScaledVector(off, 0.9 / od); }
     const l = mv.length(); if (l > 1) mv.multiplyScalar(1 / l);
     me.move.set(mv.x, mv.z).multiplyScalar(d > 4 ? 1 : 0.62);
-    if (d < 2.6 && this.cool <= 0 && !ring.token && foe.alive() && foe.state !== 'down') {
-      ring.token = this;
+    if (d < 2.6 + reachOut && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
+      this.take(foe);
       const r = Math.random();
-      me.act(d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
+      me.act(o.long || d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
     }
   }
 }

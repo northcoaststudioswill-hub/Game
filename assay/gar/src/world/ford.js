@@ -56,7 +56,7 @@ export function buildFord(renderer, scene, q = {}) {
     walkable(x, z) {
       if (waterDepth(x, z) > 0.45) return false;
       const a = this.arena;
-      if (a) return Math.hypot(x - a.x, z - a.z) < a.r;
+      if (a) return a.rx ? ((x - a.x) / a.rx) ** 2 + ((z - a.z) / a.rz) ** 2 < 1 : Math.hypot(x - a.x, z - a.z) < a.r;
       if (Math.abs(x) > 22 || z < -16 || z > 16) return false;
       return true;
     },

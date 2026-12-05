@@ -86,23 +86,32 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **The hub** is the clerk's desk: Kael as Edric Sorrel, Clerk of the Count, on the fourth ring of the Spire, the night before the Stair. The Count lies open on a standing desk. Opening it shows two pages: on the left what has been written (one entry per run) and the memories that have come back; on the right the Assay's calendar. Only day nineteen opens for now.
 
-**A run is a memory.** Opening day nineteen plays three days of the war in the valley, the night before, and then the Ford.
+**A run is a memory.** Opening day nineteen plays eight rooms: six days of the war for the river, the night before, and then the Ford. A run takes about ten minutes.
 
-- **Days.** Each day is fought at one of three places in the valley (the wood line, the upstream bank, the white ribbon), at its own hour, against House Teal in two or three waves. Which days, which places and who stands in them are drawn fresh each run (`?seed=` fixes them). Teal sends cadets, pickets (who hold a guard that has to be broken) and blades (trained duellists who parry).
-- **Memories are the powers.** Clearing a day brings one memory back, chosen from three slips. Each changes how Kael fights for the rest of the run (`src/game/run.js`): for example *Aim it up* makes the leaping overhead a launcher, *Banked* fills the reserve faster, *The washer* gives one more second wind.
+- **The war for the river.** Canon gives the shape of it, in Kael's own narration from Sootborn: "Teal holds the river. For twenty-five days we have been taking each other apart." and "House Teal. Forty blades." The Valley on day forty (the one mass battle canon stages) gives the rest: Violet cadets beside him, Teal cadets and lancers in waves, and none of them hard to put down.
+- **Three kinds of day.**
+  - *A skirmish*: a patrol met alone. Seven to fourteen of Teal, four on the field at a time.
+  - *The line*: Teal in strength, sixteen to twenty-seven, up to seven on the field, coming from more than one side. House Violet stands with him: two or three cadets who each hold a man but do not win the day.
+  - *A blade of Teal*: one trained blade with a file of cadets about him.
+- **Doors.** Three of the six days are a choice between two: each slip shows the day, the ground, who is there, whether Violet is with him, and what the day brings back (a memory, or bread and water for a third of his health).
+- **The rank and file are weak, and there are many of them.** A cadet goes down to the three cuts of the chain or one Wide Cut. A lancer thrusts from beyond a sword's reach with a long blade and a long wind-up. A picket holds a guard that has to be broken. A trained blade parries, and wears gilt at the shoulder. Only Vant is a set piece.
+- **Places:** the wood line, the upstream bank, the white ribbon, and the river meadow between the camp and the water. `?seed=` fixes the whole run.
+- **Memories are the powers.** A day brings one memory back, chosen from three slips. Each changes how Kael fights for the rest of the run (`src/game/run.js`): for example *Aim it up* makes the leaping overhead a launcher, *More* fills the reserve for each man felled, *The washer* gives one more second wind. Fifteen in all; eight are known at the start.
 - **The night before.** At the camp he either sits at the fire (half his health back) or keeps the watch (another memory).
 - **The Ford** is always day nineteen and always single combat with Vant. The full canon intro and outro play the first time; after that they are short.
 - **Death is the memory breaking.** One second wind (Seren), then he is back at the desk. There is no reset and nothing is lost but the thread.
 - **The ledger persists** (localStorage). Every run is entered, won or lost, and each line written counts toward recalling more memories for later runs.
 
+**The crowd.** A House has forty on its roll. Two cadets are sculpted for each House at a lower detail, their pieces merged into a few meshes, and the rest of the line are copies that share that geometry and own only their bones, materials and wear (`src/char/crowd.js`). A copy takes a few milliseconds to make. Eight of Teal and three of Violet are built on a desktop, six and two on a phone, and a fallen body is reused once it has lain a moment.
+
 **Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
 
-What is canon and what is not: the calendar, the desk, the Ford and every quoted line are from the story bible. The skirmish days, the three kinds of Teal soldier, the memory effects, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice.
+What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
 
 ## URL flags
 
 - `?q=mobile` or `?q=high`: quality tier. Phones choose mobile on their own, and the choice is saved from the pause sheet.
-- `?mode=run`: start in a memory, skipping the desk. `?seed=7` fixes the run.
+- `?mode=run`: start in a memory, skipping the desk. `?seed=7` fixes the run. `?room=battle` (or `skirmish`, `blade`) opens on that kind of day, and `&at=0..5` sets how late in the war it is.
 - `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
 - `?q=test`: a coarse preset for headless checks.
 - `?bot=1`: autoplay Kael, for soak tests.
@@ -118,7 +127,7 @@ What is canon and what is not: the calendar, the desk, the Ford and every quoted
 | `src/suite` | the character dev suite |
 | `src/anim` | rig and IK, track clips and the two forms, animator (planted feet, look-at), verlet cape |
 | `src/world` | terrain and river, water, forest with canopy fade, landmarks, the Ford |
-| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI; `run.js` (memories, places, waves, the ledger), `hub.js` (the desk), `main.js` (the loop that joins them) |
+| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI; `run.js` (memories, places, who stands in a day, the ledger), `hub.js` (the desk), `main.js` (the loop that joins them) |
 
 ## Notes
 

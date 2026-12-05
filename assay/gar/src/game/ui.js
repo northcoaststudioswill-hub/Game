@@ -80,6 +80,7 @@ export class UI {
       .slip:nth-child(odd){transform:rotate(-.7deg)}.slip:nth-child(even){transform:rotate(.6deg)}
       .slip.on,.slip:hover{transform:translateY(-8px) rotate(0);box-shadow:0 0 0 2px var(--gilt),0 14px 30px rgba(0,0,0,.45)}
       .slip .k{position:absolute;right:10px;top:8px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;opacity:.55}
+      .slip .tg{display:block;font:600 10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:0 22px 3px 0}.slip p b{display:block;margin-top:5px;font-weight:600}
       .slip h4{margin:2px 0 6px;font-weight:500;font-size:19px;letter-spacing:.05em;font-variant:small-caps}
       .slip q{display:block;font-style:italic;font-size:13px;line-height:1.4;margin:0 0 8px;opacity:.85;quotes:"“" "”"}
       .slip p{margin:0;font-size:13px;line-height:1.45;border-top:1px dotted rgba(29,24,18,.5);padding-top:7px}
@@ -234,7 +235,7 @@ export class UI {
   // slips of paper to choose between. opts: [{ name, line, text }]
   choice(title, sub, opts, onPick) {
     const c = this.choiceEl;
-    c.innerHTML = `<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span><h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
+    c.innerHTML = `<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
@@ -263,7 +264,7 @@ export class UI {
       <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>The pages</h2><hr class="rule">
         <table>${cal.map(([d, n, id]) => `<tr class="${id ? 'open' : 'shut'}"><td>${d}</td><td>${n}${id ? '' : ' <span style="font-size:11px;font-style:italic">· the page will not open yet</span>'}</td></tr>`).join('')}</table>
         <button class="btn go" id="bOpen">Open day nineteen</button>
-        <p class="small">Three days of the war, the night before, then the Ford. Each day cleared brings a memory back to carry.</p>
+        <p class="small">Six days of the war for the river, the night before, then the Ford. Some days he chooses between: a patrol met alone, or the line with House Violet beside him. Each day brings back a memory, or bread.</p>
         <div class="lbl" style="margin-top:10px;opacity:.6">Not for the record</div>
         <button class="btn" id="bDuel">The Ford alone</button><button class="btn" id="bMelee">Teal cadets</button><button class="btn" id="bClose">Close the book</button>
         <p class="small" style="opacity:.55;margin-top:10px"><a href="#" id="bForget" style="color:inherit">Blot the ledger</a> (clears what was written on this device)</p>

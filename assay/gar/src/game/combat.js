@@ -12,7 +12,7 @@ export function resolve(A, D, env = {}) {
   const a = A.action; if (!a || A.state !== 'action') return null;
   const clip = a.clip, h = clip.hit; if (!h || a.t < h[0] || a.t > h[1] + 0.035) return null;
   if (D === A || D.hp <= 0 || D.state === 'down' || D.state === 'cine' || A.hitDone.has(D)) return null;
-  const reach = clip.reach ?? 1.8, half = clip.arc ?? 60;
+  const reach = (clip.reach ?? 1.8) + (A.reach || 0), half = clip.arc ?? 60;
   const [c0, c1, cr] = D.hurtCapsule();
   const to = D.pos.clone().sub(A.pos).setY(0), dist = to.length(); to.normalize();
   const ang = Math.acos(THREE.MathUtils.clamp(to.dot(A.forward()), -1, 1)) * 180 / Math.PI;
