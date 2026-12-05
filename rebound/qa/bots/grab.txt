@@ -4,7 +4,7 @@
 // smooth: no bone turns more than 35° in a frame.
 return (()=>{ const g=game,P=g.player,K=g.kip,V=P.pos.constructor,out=[];
 const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
-const HAND={Indy:['R',-0.13,-0.03,-0.02],Melon:['L',0.13,-0.03,0.04],Stalefish:['R',0.13,-0.03,-0.12],Nosegrab:['L',0,0,0.34],Tailgrab:['R',0,0,-0.4]};
+const HAND={Indy:['R',-0.13,-0.03,-0.02],Melon:['L',0.13,-0.03,0.04],Stalefish:['R',0.13,-0.03,-0.12],Nosegrab:['L',0,0,0.34],Tailgrab:['R',0,0,-0.35]};
 const dirs={Indy:{},Melon:{lx:-1},Stalefish:{lx:1},Nosegrab:{ly:-1},Tailgrab:{ly:1}};
 const names=Object.keys(K.bones).filter(n=>!/ear|tail|tuft/.test(n));
 for (const [n,st] of Object.entries(dirs)) {
@@ -13,8 +13,8 @@ for (const [n,st] of Object.entries(dirs)) {
   const prev={}; for(const b of names) prev[b]=K.bones[b].quaternion.clone(); let worst=0, wb='';
   const step=(s)=>{ T.frame(s); for(const b of names){ const a=K.bones[b].quaternion.angleTo(prev[b])*57.3; if(a>worst){worst=a; wb=b;} prev[b].copy(K.bones[b].quaternion);} };
   T.set('Y',true); for(let i=0;i<4;i++) step(st); for(let i=0;i<22;i++) step({});
-  const H=HAND[n], by=0.13+0.15*K.tuck, L=(p)=>K.root.worldToLocal(p.clone());
-  const hand=L(K.bones['hand'+H[0]].getWorldPosition(new V())), want=new V(H[1],by+H[2],H[3]);
+  const H=HAND[n], top=0.004-(K.ctx.lift||0)+(K.ctx.boardRaise||0), by=top+0.12, L=(p)=>K.root.worldToLocal(p.clone()); // deck top and ankles, Kip's frame
+  const hand=L(K.bones['hand'+H[0]].getWorldPosition(new V())), want=new V(H[1],top+0.03+H[2],H[3]);
   const fl=L(K.bones.footL.getWorldPosition(new V())), fr=L(K.bones.footR.getWorldPosition(new V()));
   ok(P.grabbing===n && P.state==='air', `${n}: grabbing in the air (${P.grabbing}, ${P.state})`);
   ok(hand.distanceTo(want)<0.06, `${n}: ${H[0]==='R'?'back':'front'} hand on the board (${(hand.distanceTo(want)*100).toFixed(1)} cm off)`);

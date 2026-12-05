@@ -1,0 +1,48 @@
+// Feet on the board, measured on the meshes: the lowest point of each shoe against the deck top of the board
+// as drawn, every frame, while cruising, carving, in manuals and nose manuals, ollies, grinds and up the canal
+// bank and quarter pipe; the pushing or braking foot is skipped while it's meant to be on the ground. Before
+// the fix the soles sat 10-27 cm inside the deck (the board vanished into the shoes). Also: the wheels stay
+// on flat ground, and stepping on and off the board does not jump the body.
+return (()=>{ const g=game,P=g.player,K=g.kip,M=P.mox,W=g.world,V=P.pos.constructor,out=[]; const gi={y:0,col:null,normal:new V()};
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const v=new V(), up=new V(), q=new M.spin.quaternion.constructor();
+const bp=M.geo.morphAttributes.position[0]; let deckTop=-9; for(let i=0;i<bp.count;i++){ if(Math.abs(bp.getX(i))<0.08&&Math.abs(bp.getZ(i))<0.3) deckTop=Math.max(deckTop,bp.getY(i)); }
+const meshesUnder=(o)=>{ const a=[]; o.traverse(m=>{ if(m.isMesh && m.geometry?.attributes.position && m.visible && !m.material?.side) a.push(m); }); return a; };
+const shoes={L:meshesUnder(K.bones.footL), R:meshesUnder(K.bones.footR)};
+const lowest=(ms,dir,orig)=>{ let mn=1e9; for(const m of ms){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld); const d=(v.x-orig.x)*dir.x+(v.y-orig.y)*dir.y+(v.z-orig.z)*dir.z; if(d<mn) mn=d; } } return mn; };
+const S={};
+const sample=(label)=>{
+  K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true); up.set(0,1,0).applyQuaternion(M.spin.getWorldQuaternion(q));
+  const deck=new V(0,deckTop,0).applyMatrix4(M.spin.matrixWorld);
+  const s=S[label]=S[label]||{sole:[9,-9],wheel:[9,-9]};
+  if (P.mode==='board' && P.state!=='bail' && !P.flip && !P.special && !P.grabbing) for (const k of ['L','R']) {
+    if (k==='R' && (K.ctx.push>0.05 || P.braking)) continue;
+    const d=lowest(shoes[k],up,deck); s.sole[0]=Math.min(s.sole[0],d); s.sole[1]=Math.max(s.sole[1],d);
+  }
+  if (label.startsWith('flat') && M.trucks.scale.x>0.9 && P.state==='ground') for(const w of M.wheels){ w.getWorldPosition(v); W.ground(v.x,v.z,v.y+0.5,gi); const gap=v.y-0.042*M.spin.scale.y-gi.y; s.wheel[0]=Math.min(s.wheel[0],gap); s.wheel[1]=Math.max(s.wheel[1],gap); }
+};
+const run=(label,sec,stick={},presses={})=>{ const n=Math.round(sec*60); for(let i=0;i<n;i++){ if(presses[i]) for(const a of presses[i]){ if(a[0]==='-') T.set(a.slice(1),false); else T.set(a,true);} T.frame(stick); if(i>=8) sample(label);} for(const b of ['A','B','X','Y','LT','RT']) T.set(b,false); };
+const flat=(sp)=>{ T.place(-66,-3.95,-72.5,Math.PI/2,'board',[sp,0,0]); P.state='ground'; T.run(0.5,{}); };
+flat(4); run('flat cruise',1.0,{});
+flat(9); run('flat fast',1.0,{});
+flat(4); run('push',1.5,{ly:-1});
+flat(8); run('carve',1.2,{lx:0.7});
+flat(8); run('manual',1.0,{},{0:['LT']});
+flat(8); run('nose manual',1.0,{ly:-0.8},{0:['LT']});
+flat(8); run('ollie',1.2,{},{0:['A'],6:['-A']});
+T.place(24,0.05,11.55,Math.PI/2,'board',[8,0,0]); P.state='ground'; T.run(0.2,{ly:-1}); run('grind',1.2,{ly:-1},{0:['A'],7:['-A','B'],12:['-B']});
+T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-13]); P.state='ground'; run('bank',2.5,{ly:-1});
+T.place(-30,-3.95,-70,Math.PI,'board',[0,0,-20]); P.state='ground'; run('quarter pipe',3.5,{ly:-1});
+const cm=(x)=>(x*100).toFixed(1);
+for (const [k,s] of Object.entries(S)) {
+  const tol = /manual|ollie|grind|quarter/.test(k) ? 0.06 : 0.03;
+  ok(s.sole[0]>-tol && s.sole[1]<tol, `${k}: soles on the deck (${cm(s.sole[0])} to ${cm(s.sole[1])} cm, allowed ±${tol*100})`);
+  if (k.startsWith('flat')) ok(s.wheel[0]>-0.02 && s.wheel[1]<0.02, `${k}: wheels on the ground (${cm(s.wheel[0])} to ${cm(s.wheel[1])} cm)`);
+}
+// stepping on and off: the root moves smoothly (no jump beyond the speed it rides at)
+T.place(-66,-3.95,-72.5,Math.PI/2,'foot',[0,0,0]); P.state='ground'; T.run(0.5,{});
+let jump=0, prev=K.root.position.clone();
+const watch=(sec,presses)=>{ const n=Math.round(sec*60); for(let i=0;i<n;i++){ if(presses[i]) for(const a of presses[i]){ if(a[0]==='-') T.set(a.slice(1),false); else T.set(a,true);} T.frame({}); jump=Math.max(jump, K.root.position.distanceTo(prev)-P.vel.length()/60); prev.copy(K.root.position);} };
+watch(0.8,{0:['UP'],3:['-UP']}); const on=P.mode; watch(0.8,{0:['UP'],3:['-UP']});
+ok(on==='board' && jump<0.03, `on and off the board without a body jump (${cm(jump)} cm in a frame)`);
+return out; })();

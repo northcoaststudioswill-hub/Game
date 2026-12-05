@@ -60,6 +60,16 @@ there are no asset files.
 - **New: a better-looking push.** Kip now pushes with the back foot, which plants on the ground beside
   the board and sweeps back, with the body turned to face travel; the old push waved the front foot in
   the air. Speed is unchanged. Details under "Skating look and feel".
+- **Fixed: Kip's shoes no longer sink into the board.** His shoes are big, and on the board they sat 10–27
+  cm inside the deck, so the board looked swallowed by his feet; the push foot also sank about 9 cm into
+  the ground. A new bot measures the shoe meshes against the deck every frame. Now:
+  - The soles sit on the deck while cruising, pushing, carving and in manuals (within 1 cm); in ollies,
+    grinds and up the quarter pipe within about 5 cm.
+  - The feet follow the board when it tilts (manuals, the ollie pop), on banks and ramps, and on rails.
+  - Ending a manual eases the deck back to level, so it doesn't drop out from under the feet for a frame.
+  - Stepping on and off the board stays smooth.
+
+  Details under "Skating look and feel".
 - **New: grabs hold the board.** Before, a grab tucked Kip's knees and moved an arm, but the hand stopped
   around his chest and never touched the deck. Now he sinks into the grab with both feet planted on the
   deck, and the grabbing hand closes on the right part of the board for each grab:
@@ -523,9 +533,19 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
   cruising at top speed (where pushing flickers on and off every frame) no longer twitches the leg.
   Stroke length follows speed so the planted foot slips less. Speed and handling are unchanged: the
   stroke is only the look.
-- **Grabs:** arm IK (the same two-bone solver as the push legs) puts the grabbing hand on its spot on
-  the deck while leg IK keeps both feet on the board, which rides 10 cm higher during a grab. Kip's hips
-  sink 30 cm (20 cm for nose and tail grabs, so the front arm isn't folded flat) so the hand can reach. In
+- **Feet on the board:** the shoe's sole is 12 cm below Kip's ankle, but the skate poses put the ankle at
+  deck height. On the board Kip now stands 12 cm taller. The lift eases in and out, sharing a 1.5 m/s
+  limit with the ride height so mounting never jumps. The stand-up is offset along the board's up
+  direction, so the two stay together on ramps and walls. After the board is placed each frame, leg IK
+  plants both ankles on its real deck, tilted or not, with the soles levelled to it. This applies on the
+  ground, in manuals, grinds, lip tricks, wallrides, plain airs and grabs, and the same solve runs the
+  push stroke out to the ground and back. Releases never let go in one frame:
+  - Flips, specials, bails and morphs fade out of the last planted pose.
+  - Planting again blends in alongside that fade.
+  - The knee's 14°-a-frame limit carries over between them.
+- **Grabs:** arm IK (the same two-bone solver as the legs) puts the grabbing hand on its spot on the
+  deck while the planted feet stay on the board, which eases up 10 cm during a grab. Kip's hips sink
+  30 cm (24 cm for nose and tail grabs, so the front arm isn't folded flat) so the hand can reach. In
   the bot the hand lands within 2–6 cm of its spot. Three things the frame-by-frame check caught:
   - The elbow could flip between two equally good bends from one frame to the next.
   - It snapped up to 38° in a frame when the board first came within reach.
@@ -596,6 +616,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/runs.txt` | Two-Minute Runs: the panel lists six spots and the medal scores; picking the skatepark starts Kip there on the board with the clock and HUD; a banked flip counts; Dot asks you to finish the run first; a combo rolling at the buzzer holds the end until it banks; silver pays bronze + silver once and saves the best; a worse run pays nothing and keeps the best; gold completes the City Goal; the panel and the save show it; all six starts roll away without a bail. The TV pad flow opens the panel and starts a run with A. | 13 checks pass. Found: the first canal start faced the fence (moved to the gap by the bridge), and the skatepark start put Kip on Dot's talk prompt (moved). The eleven-item pause menu ran off a 1080p TV and an iPhone SE, so it is two columns everywhere, and tighter on short landscape phones. |
 | `bots/spotgoals.txt` | Spot goals: two listed per spot in the Runs panel; a gap outside a run counts for nothing; Canal Plunge + Drain Kicker in one run clears and pays; the wrong rail, and two short grinds, don't clear a 3 s grind goal, and one unbroken grind does; the HUD shows goals 2/2; the docks combo goal needs both gaps in the same combo; 1.7 m over the Big Half coping isn't enough, 2.1 m is; two lips on the same wall don't clear the both-walls goal, a lip on the other wall does; repeat clears pay nothing; the panel ticks cleared goals; they're in the save; all twelve completes the City Goal. | 17 checks pass. Most checks set the player's state directly (rail, height, lip), so they test the goal logic, not the riding. The riding was checked separately: rail lengths against the slowest grind speed, and a Sprint line from the Big Half run start (2.5 m over the coping). |
 | `bots/skate.txt` | Game of S.K.A.T.E. with real pad tricks on the plaza: Fig stands on the ground; talking explains and starts it; Fig sets a Kickflip and the HUD says match it; a plain ollie is practice; a kickflip matches; a shove-it on Fig's heelflip is a letter; Fig bailing a set gives you the set; a trick already done can't be set; your varial set makes Fig take a letter and you keep setting; a bailed set passes the turn; two tries on the last letter, then game over; a win pays 100 + the City Goal, a rematch 15; skating away calls it off; runs and rivals wait; Records and the save; after a bail mid-double-flip the next flip is a plain Kickflip. | 24 checks pass. Fig's dice are fixed in the bot. A separate play-through with real dice and a bot that only knows five flips ended all three games in 68 to 108 s (Fig won all three; the bot can't spin). Found: the first spot for Fig was at the foot of a skatepark quarter pipe, so Fig moved onto open plaza; and the "Double Kickflip after a bail" bug above. |
+| `bots/skate-clip.txt` | Feet on the board, measured on the meshes: the lowest point of each shoe against the drawn deck top, every frame, while cruising (slow and fast), pushing, carving, in manuals and nose manuals, ollies, a grind, up the canal bank and the quarter pipe; the pushing or braking foot is skipped while it should be on the ground. Also: the wheels on flat ground, and no body jump stepping on and off. | 13 checks pass. Before the fix the soles sat 10–27 cm inside the deck. Fixing it turned up more: a frame where ending a manual dropped the board 10 cm ahead of its tilt; push and planting fighting over the back leg (40–90° foot turns in a frame in anim-pops); and a 12 cm grab lift the feet couldn't follow. anim-pops is back to only its one intended snap. |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |

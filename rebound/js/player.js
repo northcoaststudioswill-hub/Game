@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, wrapAngle, approach, smooth } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';
 import { FORMS } from './sphere.js';
-import { CONTACT } from './character.js';
+import { CONTACT, SOLE } from './character.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const MODE = {
@@ -31,6 +31,7 @@ const FLIPS = {
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
 };
+const _bm = new THREE.Matrix4();
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
 const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
@@ -1342,6 +1343,13 @@ export class Player {
     this.rope.scale.set(thin, len, thin);
   }
 
+  // off the board (a morph, Moxie carried): the planted legs fade out of their last pose rather than snap
+  plantFeetOff(dt) {
+    if (this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
+    this.plantHold = damp(this.plantHold || 0, 0, 12, dt); this.kip.ctx.planted = false;
+    if (this.plantHold > 0.002) this.kip.plantFeet(_bm, this.plantHold, true);
+  }
+
   animate(dt) {
     const k = this.kip, mox = this.mox;
     const mode = this.mode, st = this.state;
@@ -1362,6 +1370,13 @@ export class Player {
       target = new THREE.Quaternion().setFromUnitVectors(UP, rope).multiply(qYaw);
     }
     k.root.quaternion.slerp(target, 1 - Math.exp(-18 * dt));
+    // on the board Kip stands on the deck: lifted by the shoe's sole height (the ankle sits 12 cm above the
+    // sole), and offset along the same up as the board so the two stay together on ramps and walls
+    // shares a 1.5 m/s budget with the ride height easing in or out, so stepping on or off the board never jumps
+    const liftTo = mode === 'board' && st !== 'bail' ? SOLE : 0, lf = this.soleLift || 0;
+    const room = Math.max(0.3 * dt, 1.5 * dt - Math.abs(this.rideHeight - (this._rideWas ?? this.rideHeight)));
+    this.soleLift = lf + clamp(liftTo - lf, -room, room); this._rideWas = this.rideHeight;
+    if (mode === 'board') k.root.position.copy(this.pos).add(this.visOff).addScaledVector(up, this.rideHeight + this.soleLift);
     if (st === 'hang') k.root.position.addScaledVector(this.wallN, 0.25);
     if (st === 'cling') k.root.position.addScaledVector(this.wallN, 0.16);
     // invulnerability flicker
@@ -1378,7 +1393,7 @@ export class Player {
     k.ctx.pop = pop; k.ctx.absorb = absorb;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
-    k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 14, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight; // push fades fast on a pop: gone before any flip
+    k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 14, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
     k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);
@@ -1423,6 +1438,7 @@ export class Player {
     k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0; if (this.grabbing) k.grabKind = this.grabbing;
     k.update(dt, this.vel);
     // Moxie placement while ridden / carried
+    if (mox.state !== 'ridden') this.plantFeetOff(dt);
     if (mox.state === 'ridden') {
       mox.heading = this.yaw;
       if (mode === 'board') {
@@ -1437,9 +1453,13 @@ export class Player {
         if (sp && sp.kind === 'varial') yawT = -spE * Math.PI * 6;        // board spins the other way to Kip
         const q = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.yaw + yawT + (this.revertT < 0.3 ? spinY : 0)));
         const tilt = this.state === 'lip' ? this.lip.tilt + (this.lip.kind === 'rock' ? Math.sin(this.lipT * 5) * 0.12 : 0) : this.state === 'manual' ? (this.manualNose ? 0.25 : -0.25) : st === 'air' && !this.flip ? -0.55 * pop : 0;
-        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + tilt, 0, roll)));
+        // the tilt snaps in (the pop) but eases back to level, the pivot height with it, so ending a manual or
+        // landing on a rail doesn't drop the deck out from under the feet in one frame
+        const bt = this.boardTilt || 0;
+        this.boardTilt = this.flip || Math.abs(tilt) >= Math.abs(bt) ? tilt : damp(bt, tilt, 30, dt);
+        q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + this.boardTilt, 0, roll)));
         // pivot on the tail (or nose) so the deck end stays on the ground instead of sinking through it
-        if (tilt) mox.pos.addScaledVector(up, Math.abs(Math.sin(tilt)) * 0.5);
+        if (Math.abs(this.boardTilt) > 1e-4) mox.pos.addScaledVector(up, Math.abs(Math.sin(this.boardTilt)) * 0.5);
         if (this.state === 'grind' && (this.grindType === 1 || this.grindType === 3)) q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 * (this.grindType === 1 ? 1 : 0.4)));
         if (this.state === 'wallride') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.1));
         if (sp && sp.kind === 'orbit') {
@@ -1451,11 +1471,26 @@ export class Player {
         if (sp && Math.random() < 0.7) this.g.fx.sparks(mox.pos, new THREE.Vector3(0, 1, 0), 1);
         mox.spin.quaternion.slerp(q, this.flip || sp ? 1 : 1 - Math.exp(-30 * dt));
         mox.trickRot.set(pitch, 0, roll);
-        if (this.flip || this.grabbing || (sp && sp.kind !== 'orbit')) mox.pos.y += 0.1 + k.tuck * 0.15;
+        // the board comes up to meet the hands in flips, grabs and specials; eased, so feet planted on it follow smoothly
+        this.boardRaise = damp(this.boardRaise || 0, this.flip || this.grabbing || (sp && sp.kind !== 'orbit') ? 0.1 + k.tuck * 0.15 : 0, 25, dt);
+        mox.pos.y += this.boardRaise; k.ctx.boardRaise = this.boardRaise;
+        // plant Kip's soles on the deck where the board really is this frame (tilted in a manual, on a
+        // ramp, on a rail, nose up in an ollie, lifted in a grab); flips, specials and bails let go of the board
+        const plant = !this.flip && !sp && ['ground', 'manual', 'grind', 'lip', 'wallride', 'air'].includes(st) ? 1 : 0;
+        // two weights: planting in (solved on the board) and letting go (the last planted pose, fading); a flip or
+        // bail hands the planted weight over to the letting-go one, so neither ever jumps
+        if (!plant && this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
+        this.plantW = damp(this.plantW || 0, plant, 16, dt);
+        this.plantHold = damp(this.plantHold || 0, 0, 12, dt);
+        k.ctx.planted = this.plantW > 0.5; // next frame's pushIK stands aside (plantFeet pushes)
+        _bm.compose(mox.pos, mox.spin.quaternion, mox.spin.scale);
+        if (this.plantW > 0.002) k.plantFeet(_bm, this.plantW, false, this.plantHold < 0.002);
+        if (this.plantHold > 0.002) k.plantFeet(_bm, this.plantHold, true);
         mox.setMood(st === 'grind' ? 'effort' : mox.mood, 0.1);
         mox.hype = this.hype >= 1 ? 1 : 0;
         mox.wheelRate = this.grounded || st === 'grind' ? hs / 0.045 : (mox.wheelRate || 0) * Math.exp(-1.5 * dt);
       } else {
+        this.plantFeetOff(dt);
         const r = mox.radius;
         mox.pos.copy(this.pos); mox.pos.y += r * (mode === 'rubber' ? Math.min(1.3, mox.squash.x) : 1);
         if (mode === 'crystal') mox.heading = this.yaw; // the gem bends light the way Kip faces
