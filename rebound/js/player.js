@@ -1393,7 +1393,7 @@ export class Player {
     k.ctx.pop = pop; k.ctx.absorb = absorb;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
-    k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 14, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
+    k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 20, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
     k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);
@@ -1459,7 +1459,8 @@ export class Player {
         this.boardTilt = this.flip || Math.abs(tilt) >= Math.abs(bt) ? tilt : damp(bt, tilt, 30, dt);
         q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + this.boardTilt, 0, roll)));
         // pivot on the tail (or nose) so the deck end stays on the ground instead of sinking through it
-        if (Math.abs(this.boardTilt) > 1e-4) mox.pos.addScaledVector(up, Math.abs(Math.sin(this.boardTilt)) * 0.5);
+        // (in the air the board rises with Kip, so it only half-pivots: the planted front leg isn't folded flat)
+        if (Math.abs(this.boardTilt) > 1e-4) mox.pos.addScaledVector(up, Math.abs(Math.sin(this.boardTilt)) * (st === 'air' ? 0.3 : 0.5));
         if (this.state === 'grind' && (this.grindType === 1 || this.grindType === 3)) q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2 * (this.grindType === 1 ? 1 : 0.4)));
         if (this.state === 'wallride') q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.1));
         if (sp && sp.kind === 'orbit') {

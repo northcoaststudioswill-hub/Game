@@ -150,11 +150,13 @@ export const SOLE = 0.12;
 const DECK = 0.004, DECK_BOARD = 0.026; // DECK_BOARD: the deck top in the board's own frame
 const _pu = new THREE.Vector3(), _pq = new THREE.Quaternion();
 export const CONTACT = 0.45;
+// the pushing foot plants beside the deck, clear of it: the deck is 18 cm either side of centre, a shoe 10 cm
+const PUSH_X = -0.35;
 function pushStroke(u, len = 0.6) {
-  const z0 = 0.16, z1 = z0 - len;
-  if (u < CONTACT) { const k = u / CONTACT; return { x: -0.2, z: lerp(z0, z1, smooth(k)), lift: 0, load: Math.sin(k * PI), swing: -1 + 2 * (1 - k) }; }
+  const z0 = 0.22, z1 = z0 - len;
+  if (u < CONTACT) { const k = u / CONTACT; return { x: PUSH_X, z: lerp(z0, z1, smooth(k)), lift: 0, load: Math.sin(k * PI), swing: -1 + 2 * (1 - k) }; }
   const k = (u - CONTACT) / (1 - CONTACT), e = smooth(k);
-  return { x: -0.2 - Math.sin(k * PI) * 0.04, z: lerp(z1, z0, e), lift: Math.sin(k * PI) * 0.17, load: 0, swing: -1 + 2 * e };
+  return { x: PUSH_X - Math.sin(k * PI) * 0.04, z: lerp(z1, z0, e), lift: Math.sin(k * PI) * 0.17, load: 0, swing: -1 + 2 * e };
 }
 const CLIPS = {
   idle(p, t, c) {
@@ -228,10 +230,10 @@ const CLIPS = {
     if (c.push > 0.001) { // push stroke: posture only here; the feet are placed by leg IK (Character.pushIK)
       const w = Math.min(1, c.push), u = c.pushU || 0, st = pushStroke(u);
       // turn the hips and shoulders toward travel, front knee takes the weight, lean into the stroke
-      p.s('bodyY', -PI / 2 + 0.8 * w);
-      p.add('head', -0.25 * w, 0.55 * w, 0).add('neck', -0.1 * w, 0.2 * w, 0);
+      p.s('bodyY', -PI / 2 + 1.15 * w);
+      p.add('head', -0.2 * w, 0.3 * w, 0).add('neck', -0.1 * w, 0.1 * w, 0);
       p.add('spine', (-0.12 + 0.1 * st.load) * w, 0, 0).add('chest', -0.1 * w, 0, 0);
-      p.a[CH.hipY] -= (0.13 + 0.06 * st.load) * w;
+      p.a[CH.hipY] -= (0.19 + 0.07 * st.load) * w; // the front knee bends so the pushing foot reaches the ground
       // arms counter-swing with the pushing leg
       const sw = st.swing;
       p.add('armL', -0.45 * sw * w, 0, -0.35 * w).add('armR', 0.45 * sw * w, 0, 0.35 * w).add('foreL', -0.3 * w).add('foreR', -0.3 * w);
@@ -754,6 +756,8 @@ export class Kip {
   // feet planted on the board: board is the deck's world matrix (Moxie's spin), w the weight. Each ankle goes
   // SOLE above its spot on the deck top, the sole levelled to the deck; the back foot follows the push stroke.
   plantFeet(board, w, hold = false, store = true) {
+    if (!hold) w *= ease3(1 - (this.weights.bail || 0)); // getting up from a bail: plant only once the body is upright
+    if (w < 0.002) return;
     this.ikStore = store; // false: keep the letting-go pose that's still fading out
     this.root.updateMatrixWorld(true);
     const upW = _pu.set(0, 1, 0).applyQuaternion(_pq.setFromRotationMatrix(board)).normalize();
@@ -762,11 +766,27 @@ export class Kip {
       const t = hold ? _v1 : this.root.worldToLocal(_v1.set(x, DECK_BOARD, z).applyMatrix4(board).addScaledVector(upW, SOLE));
       if (s === 'R' && !hold && pushW > 0.002) { // push stroke: from the spot on the deck out to the stroke on the ground
         const st = pushStroke(c.pushU || 0, c.pushLen || 0.6);
-        t.lerp(_v2.set(st.x, (c.groundY ?? -0.25) + SOLE + st.lift, st.z), pushW);
+        // stepping off (or back on): out past the deck's edge first, down to the ground after, never through it
+        const sy = (c.groundY ?? -0.25) + SOLE + st.lift, ox = smooth(clamp((pushW - 0.05) / 0.55, 0, 1)), oy = smooth(clamp((pushW - 0.55) / 0.45, 0, 1));
+        t.set(lerp(t.x, st.x, ox), lerp(t.y, sy, oy) + Math.sin(Math.min(1, pushW / 0.6) * PI) * 0.05, lerp(t.z, st.z, pushW));
       }
       this.solveLimb('thigh' + s, 'shin' + s, 'foot' + s, 0.05, 2.5, t, w, true, hold, upW);
+      // pushing: both feet swivel to point down the board, as the hips turn toward travel
+      if (!hold && pushW > 0.002) this.twistFoot(s, upW, _v3.set(0, 0, 1).applyQuaternion(_pq), pushW * w * (s === 'L' ? 0.85 : 1));
     }
     this.ikStore = true;
+  }
+  // turn a foot about the deck's up so its toes swing toward dir by fraction f (sole stays level)
+  twistFoot(s, upW, dir, f) {
+    const ft = this.bones['foot' + s], fw = ft.getWorldQuaternion(_qf);
+    const toe = _a.set(0, 0, 1).applyQuaternion(fw); toe.addScaledVector(upW, -toe.dot(upW));
+    const want = _b.copy(dir).addScaledVector(upW, -dir.dot(upW));
+    if (toe.lengthSq() < 1e-6 || want.lengthSq() < 1e-6) return;
+    toe.normalize(); want.normalize();
+    const ang = Math.atan2(_t.crossVectors(toe, want).dot(upW), toe.dot(want)) * f;
+    const turn = _qd.setFromAxisAngle(upW, ang), fp = ft.parent.getWorldQuaternion(_qe);
+    ft.quaternion.copy(fp.invert().multiply(turn.multiply(fw)));
+    ft.updateMatrixWorld(true);
   }
   solveLeg(s, target, w) { this.solveLimb('thigh' + s, 'shin' + s, 'foot' + s, 0.05, 2.5, target, w, true); }
   // two-bone IK: bend the middle joint (about its x axis, total bend kept in [lo, hi]) to match the

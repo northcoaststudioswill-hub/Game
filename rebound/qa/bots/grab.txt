@@ -11,7 +11,7 @@ for (const [n,st] of Object.entries(dirs)) {
   // drop in from 6 m over the canal floor so the grab has time to settle
   T.place(-30,2.5,-66,Math.PI/2,'board',[6,0,0]); P.state='air'; T.run(0.1,{});
   const prev={}; for(const b of names) prev[b]=K.bones[b].quaternion.clone(); let worst=0, wb='';
-  const step=(s)=>{ T.frame(s); for(const b of names){ const a=K.bones[b].quaternion.angleTo(prev[b])*57.3; if(a>worst){worst=a; wb=b;} prev[b].copy(K.bones[b].quaternion);} };
+  let bailF=0; const ik=new RegExp(`thigh|shin|foot|(arm|fore|hand)${HAND[n][0]}`); /* in the bail hand-off: the limbs the grab moved (the free arm is the bail's own animation) */ const step=(s)=>{ T.frame(s); if(P.state==='bail') bailF++; const look=bailF<=12; /* the grab and the first 12 frames of the hand-off; after that it's the bail's own flailing */ for(const b of names){ const a=K.bones[b].quaternion.angleTo(prev[b])*57.3; if((P.state!=='bail'||(look&&ik.test(b)))&&a>worst){worst=a; wb=b;} prev[b].copy(K.bones[b].quaternion);} };
   T.set('Y',true); for(let i=0;i<4;i++) step(st); for(let i=0;i<22;i++) step({});
   const H=HAND[n], top=0.004-(K.ctx.lift||0)+(K.ctx.boardRaise||0), by=top+0.12, L=(p)=>K.root.worldToLocal(p.clone()); // deck top and ankles, Kip's frame
   const hand=L(K.bones['hand'+H[0]].getWorldPosition(new V())), want=new V(H[1],top+0.03+H[2],H[3]);

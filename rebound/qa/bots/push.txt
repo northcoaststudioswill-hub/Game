@@ -1,7 +1,8 @@
 // Push stroke look: holding forward from a roll, the back (R) foot plants beside the board and stays on the
 // ground through the contact part of each stroke, then lifts clear on the swing; the front (L) foot stays
 // on the board; the body turns toward travel; at cruise speed the leg doesn't twitch (strokes run whole);
-// letting go brings the foot home to the board.
+// letting go brings the foot home to the board. Clipping: the pushing shoe never passes through the deck (from
+// stepping off to stepping back on), and both feet swivel to point down the board while pushing.
 const g=game,P=g.player,K=P.kip,out=[]; const V=P.pos.constructor;
 const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
 const loc=(b)=>{ const v=new V(); K.bones[b].getWorldPosition(v); K.root.worldToLocal(v); return v; };
@@ -16,6 +17,17 @@ ok(maxZ-minZ>0.25, `and sweeps back along it (${((maxZ-minZ)*100).toFixed(0)} cm
 ok(lift>0.08, `then lifts clear on the swing (${(lift*100).toFixed(0)} cm up)`);
 ok(frontMove<0.04, `front foot stays on the board (moves ${(frontMove*100).toFixed(1)} cm)`);
 ok(turn>0.6, `body turns toward travel (${turn.toFixed(2)} rad)`);
+// clipping: from a standing start, through strokes and back on, no part of the pushing shoe inside the deck
+{ const M=P.mox, v=new V(), ms=(b)=>{const a=[]; K.bones[b].traverse(m=>{ if(m.isMesh&&m.geometry.attributes.position&&!m.material.side) a.push(m);}); return a;}, shoe=ms('footR');
+  const bp=M.geo.morphAttributes.position[0]; let dx=0,dz=0; for(let i=0;i<bp.count;i++){ dx=Math.max(dx,Math.abs(bp.getX(i))); dz=Math.max(dz,Math.abs(bp.getZ(i))); }
+  const inv=new (M.spin.matrixWorld.constructor)(); let bad=0, n=0, toe=1;
+  T.place(-66,-3.95,-72.5,Math.PI/2,'board',[1,0,0]); P.state='ground'; T.run(0.1,{});
+  for(let f=0;f<200;f++){ T.frame(f<140?{ly:-1}:{}); if(K.ctx.push<0.02) continue; n++; K.root.updateMatrixWorld(true); M.group.updateMatrixWorld(true); inv.copy(M.spin.matrixWorld).invert();
+    let hit=0; for(const m of shoe){ const pa=m.geometry.attributes.position; for(let i=0;i<pa.count;i+=2){ v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); if(Math.abs(v.x)<dx-0.01&&Math.abs(v.z)<dz-0.02&&v.y<0.021&&v.y>-0.046) hit++; } }
+    if(hit>20) bad++;
+    if(K.ctx.push>0.95){ const fwd=new V(0,0,1).applyQuaternion(M.spin.quaternion); for(const s of ['L','R']){ const t=new V(0,0,1).applyQuaternion(K.bones['foot'+s].getWorldQuaternion(new M.spin.quaternion.constructor())); t.y=0; toe=Math.min(toe,t.normalize().dot(fwd)); } } }
+  ok(n>60 && bad===0, `the pushing shoe never passes through the deck (${bad} of ${n} frames)`);
+  ok(toe>0.75, `both feet point down the board while pushing (worst toe heading ${toe.toFixed(2)})`); }
 // at cruise: pushing flickers on and off in the physics; the stroke must still run whole (phase only moves forward)
 let back=0, prevU=P.pushU; for(let i=0;i<240;i++){ T.frame({ly:-1}); const u=P.pushU; if(u<prevU && prevU-u<0.9 && K.ctx.push>0.3) back++; prevU=u; }
 ok(P.speedH>9 && back===0, `at cruise (${P.speedH.toFixed(1)} m/s) strokes run whole, no twitching (${back} reversals)`);
