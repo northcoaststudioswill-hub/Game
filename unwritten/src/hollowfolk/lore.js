@@ -75,6 +75,8 @@ export const WORDS = [
   { w: 'ouren', means: 'those who sound: what the Hollowfolk call themselves', u: 0.3 },
   { w: 'ahn', means: 'a chamber; anything hollow that holds a note: a body, a room, a valley', u: 0.4 },
   { w: 'velu', means: 'to listen. Ahn-Velu is the Listening Hollow', u: 0.5 },
+  { w: 'rhu', means: 'a voice that carries a long way. Rhu-Liri is the stream: Liri\'s long voice', u: 0.6 },
+  { w: 'meru', means: 'low; far down; the bottom of a song. Ahn-Meru was the hollow down the valley', u: 0.68 },
   { w: 'walker', means: 'one who comes down the valley without a chamber', by: 'met' },
   { w: 'the bright layers', means: 'the strata above, where the light is, and where the stranger came from', by: 'met' },
   { w: 'rhum', means: 'the spire\'s hum: a song that has been kept', u: 0.62 },
@@ -102,6 +104,8 @@ export const MEMORY_TEXT = {
   'sang-history': 'Sang you a history of the Hollow.',
   'shown-sherd': 'You showed them a sherd from the valley.',
   'heard-the-rows': 'Sang you the verse no one sings.',
+  'sang-your-name': 'Sang a note onto the end of your spire name.',
+  'laid-the-sherds': 'Watched you lay the sherds in rows.',
 };
 
 /** A plain word for where the stranger stands with someone. */
@@ -112,7 +116,7 @@ export function regard(rel) {
 }
 
 /** Fresh lore state (merged over whatever was saved). */
-export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [], histories: 0, sherds: {}, quiet: 0, revealed: false };
+export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [], histories: 0, sherds: {}, quiet: 0, revealed: false, deeds: [], sung: 0, deedName: null };
 
 /** Words the stranger knows now, given understanding and what has happened. */
 export function knownWords(lore, events) {
@@ -134,7 +138,7 @@ export const HISTORIES = [
     text: 'We do not end as walkers do. A chamber cracks, or the note goes out of it, and we go quiet. The quiet ones we keep in the spire, a note each, so they are still part of the song.',
     react: ['brann', 'And a cracked chamber can be cut true again, if you reach it in time.'] },
   { id: 'lower', title: 'The hollow down the valley', trust: 0.2,
-    text: 'Down the valley there was a hollow like this one. Brann\'s. One spring, walkers came, with light in their arms, and after that no sound came up from it. Brann walked here alone, carrying that hollow\'s last note inside.',
+    text: 'Down the valley there was a hollow like this one: Ahn-Meru, Brann\'s. One spring, walkers came, with light in their arms, and after that no sound came up from it. Brann walked here alone, carrying that hollow\'s last note inside.',
     react: ['brann', 'Enough, Oru.'] },
   { id: 'makers', title: 'The Makers', trust: 0.25,
     text: 'The oldest song says we were made by Makers, who dug the clay and built the kilns, and then went up into the bright layers and did not come down. Some of us think the walkers are the Makers, come back. I think you are something else.',
@@ -149,14 +153,44 @@ export const HISTORIES = [
  * The quiet: those whose chamber cracked or whose note went out, kept in the spire a note each. The
  * stranger hears one each time they listen at the spire's foot (once named). place: a place named for
  * them (places.js). needs: a history that must have been sung first.
+ *
+ * Their names follow the said-name custom like everyone's: the way the note begins gives the first
+ * sound (struck: b, d, k; bright and running: t, l; breathed: h; swelling from nothing: a bare vowel),
+ * the chamber's colour gives the vowel (pale: o, u; red and ochre: a; turquoise: i, e), and the way the
+ * note ends gives the close (rising: -i; staying: -u; held: -nn; ringing twice: -rra; a breath: -v).
  */
 export const QUIET = [
-  { id: 'ahvel', said: 'Ahvel', deed: 'Who Woke First', note: [0], text: 'Ahvel woke first, in the rows, and gave the note that woke the rest. Every chamber in the Hollow is tuned to it. It is the lowest note the spire holds.' },
-  { id: 'sel', said: 'Sel', deed: 'Who Crossed the Water', note: [3], place: 'bridge', text: 'Sel crossed the stream first, and came back saying it had a voice longer than any of ours. So it is Rhu-Sel, the Long Voice: the water still carries Sel\'s name.' },
-  { id: 'toru', said: 'Toru', deed: 'Who Walked the Floor', note: [1, 0], place: 'basin', text: 'Toru walked the basin from wall to wall, striking the ground every ten steps, and came back certain: the whole floor of the valley is one great chamber. Ahn-Toru, we call it, for them.' },
-  { id: 'ime', said: 'Ime', deed: 'Who Pierced the First Stone', note: [4], text: 'Ime pierced the first standing stone, so the wind would whistle the way to the Hollow. Tavi sets the stones now, and has never once let one fall.' },
-  { id: 'wenna', said: 'Wenna', deed: 'Who Asked to Be Kept', note: [2, 1], text: 'Wenna cracked in the long cold and would not let the chamber be cut true again. “Keep me as I sound now,” Wenna said. The crack is in the note still. Listen: there.' },
-  { id: 'lio', said: 'Lio', deed: '', note: [5], text: 'Lio went quiet the first night after the waking, before any of us had learned to speak. No one knows what Lio would have been called. The spire keeps the first note, and that is all Lio is: a note, and a name we gave it after.' },
-  { id: 'hask', said: 'Hask', deed: 'Who Went Down to Trade Songs', note: [3, 2], text: 'Every spring Hask went down the valley to trade songs with the lower hollow. The last spring Hask went down, Hask did not come back up. The spire was given Hask\'s note anyway. Oru sang it from memory.' },
-  { id: 'lower', said: 'The Lower Hollow', deed: 'Carried Up by Brann', note: [0, 3, 5], needs: 'lower', text: 'One note in the spire was not given by anyone here. It is the last note of the hollow down the valley, which Brann carried up inside, and let Oru sing in. Brann has never once stood here to listen to it.' },
+  { id: 'ou', said: 'Ou', means: 'the first sound; the note the rest are tuned to', deed: 'Who Woke First', note: [0],
+    text: 'Ou woke first, in the rows, and gave the note that woke the rest. Every chamber in the Hollow is tuned to it. Even our oldest word is only Ou\'s name, said for all of us: Ouren. It is the lowest note the spire holds.' },
+  { id: 'liri', said: 'Liri', means: 'a note that ripples outward', deed: 'Who Crossed the Water', note: [3, 4], place: 'bridge',
+    text: 'Liri crossed the stream first, and came back saying it had a voice longer than any of ours. So it is Rhu-Liri, the Long Voice: the water still carries Liri\'s name.' },
+  { id: 'dunu', said: 'Dunu', means: 'a note the ground answers', deed: 'Who Walked the Floor', note: [0, 1], place: 'basin',
+    text: 'Dunu walked the basin from wall to wall, striking the ground every ten steps, and came back certain: the whole floor of the valley is one great chamber. Ahn-Dunu, we call it, for them.' },
+  { id: 'hiv', said: 'Hiv', means: 'breath through a narrow place', deed: 'Who Pierced the First Stone', note: [4],
+    text: 'Hiv pierced the first standing stone, so the wind would whistle the way to the Hollow, the way Hiv\'s own note whistled. Tavi sets the stones now, and has never once let one fall.' },
+  { id: 'mirra', said: 'Mirra', means: 'a note that rings twice, for the crack in it', deed: 'Who Asked to Be Kept', note: [2, 2],
+    text: 'Mirra cracked in the long cold and would not let the chamber be cut true again. “Keep me as I sound now,” Mirra said, and Oru gave the name again to fit: a note that rings twice. Listen: there.' },
+  { id: 'ili', said: 'Ili', means: 'a note too short to finish', deed: '', note: [5],
+    text: 'Ili went quiet the first night after the waking, before any of us had learned to speak. No one knows what Ili would have been called. The spire keeps the first note, and that is all Ili is: a note, and a name we gave it after.' },
+  { id: 'kolu', said: 'Kolu', means: 'a note that goes out, and comes back', deed: 'Who Went Down to Trade Songs', note: [3, 1],
+    text: 'Every spring Kolu went down the valley to trade songs with Ahn-Meru, the lower hollow. Kolu\'s name is a note that goes out and comes back. The last spring Kolu went down, Kolu did not come back up. Oru sang the note into the spire from memory.' },
+  { id: 'meru', said: 'Ahn-Meru', means: 'the low hollow; the bottom of a song', deed: 'Carried Up by Brann', note: [0, 3, 5], needs: 'lower',
+    text: 'One note in the spire was not given by anyone here. It is the last note of Ahn-Meru, the hollow down the valley, which Brann carried up inside, and let Oru sing in. Brann has never once stood here to listen to it.' },
+];
+
+/**
+ * What the Hollow remembers the stranger for. When one is earned, Oru will sing one more note onto
+ * the end of the Silent One's spire name (ask Oru what the spire keeps of you). Some carry a deed
+ * name; once three notes have been sung, Oru gives the stranger the deed name of the latest of them.
+ * test(c): c = { lore, events (Set), echoes, sherds, laid, flags, trust(id) }.
+ */
+export const DEEDS = [
+  { id: 'greeting', for: 'for kneeling to us, the first day, without being shown how', test: (c) => c.events.has('stranger-knelt') },
+  { id: 'hand', for: 'for the warm hand you held out, that Tavi still tells the stones about', test: (c) => c.events.has('touched-the-stranger') },
+  { id: 'echoes', for: 'for hearing the Makers where they stood', deed: 'Who Hears the Makers', test: (c) => c.echoes >= 4 },
+  { id: 'edge', for: 'for walking to where the land stops listening, and coming back', deed: 'Who Walked to the Edge', test: (c) => c.flags.sawMonument && c.lore.stage === 'named' },
+  { id: 'rows', for: 'for hearing the verse no one sings', test: (c) => HISTORIES.slice(0, c.lore.histories || 0).some((h) => h.id === 'rows') },
+  { id: 'home', for: 'for bringing the unwoken home, and setting them in rows', deed: 'Who Brought the Unwoken Home', test: (c) => c.laid >= 3 },
+  { id: 'quiet', for: 'for listening to every one of the quiet', deed: 'Who Listens to the Quiet', test: (c) => (c.lore.quiet || 0) >= QUIET.length },
+  { id: 'struck', for: 'for being trusted by a struck stone that does not crack', test: (c) => c.trust('brann') >= 0.6 },
 ];

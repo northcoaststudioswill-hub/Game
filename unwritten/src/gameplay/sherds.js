@@ -1,7 +1,9 @@
 // Sherds: broken pieces of the Makers' listening jars, lying where the rows once stood. Each one
 // carries a stamp fired into the clay in the Makers' hand, which he can read without knowing how.
 // Picked up, they are carried (and kept in the journal); shown to the Hollowfolk, they mean more
-// than he knows (encounter.js `*showSherds`). A faint glint marks each until it is found.
+// than he knows (encounter.js `*showSherds`). A faint glint marks each until it is found. Once the
+// Hollow knows what they are, he can lay them in the Hollow (the unwoken bed): in rows, facing
+// up-valley, the way the Makers set the jars.
 
 import * as THREE from 'three';
 import { glowSprite } from './lightLines.js';
@@ -10,12 +12,12 @@ const STORE = 'unwritten.sherds';
 
 /** Where they lie, and what the stamp says. head: the stamp's first line; text: the rest. */
 export const SHERDS = [
-  { id: 'row4', at: [24.5, -27.0], yaw: 0.6, head: 'Low kiln · row 4 · jar 31', text: 'Set facing up-valley. Strike once at dusk and write down the note it gives.' },
+  { id: 'row4', at: [24.5, -27.0], yaw: 0.6, head: 'Low kiln · row 4 · jar 31 · Kaolin\'s mark', text: 'Set facing up-valley. Strike once at dusk and write down the note it gives.' },
   { id: 'stream', at: [7.5, -12.5], yaw: 2.1, head: 'Row 9 · jar 7', text: 'If it sounds without being struck, do not strike it. Write down what it sings.' },
   { id: 'basin', at: [-5.5, -2.0], yaw: -1.2, head: 'Third firing · walls 6 mm', text: 'Listen for the first bed to settle. It takes years. Be patient with it.' },
   { id: 'arch', at: [-0.5, -43.5], yaw: 1.0, head: 'Row 12 · past the arch', text: 'Came back blank. Nothing is written out there for it to hear.' },
   { id: 'edge', at: [-3.5, -50.5], yaw: -0.4, head: 'Lowland row · last reading', text: 'Every jar in the lowlands went quiet at once, a little after midnight.' },
-  { id: 'keeper', at: [-2.2, 28.5], yaw: 2.6, head: 'For the keeper', text: 'When the rows begin to answer, they are not broken. Let them be.' },
+  { id: 'keeper', at: [-2.2, 28.5], yaw: 2.6, head: 'For Chert, who keeps the chamber', text: 'When the rows begin to answer, they are not broken. Let them be.' },
 ];
 
 /** A curved piece of a jar wall: glazed outside, bare clay inside, a band of slip across it. */
@@ -66,20 +68,51 @@ class Sherd {
   }
 }
 
+/** Where the unwoken bed is: two rows of three, facing up-valley (+z), at the Hollow's east edge. */
+export const BED = { x: -6.2, z: 13.6, dx: 0.55, dz: 0.62 };
+
 export class Sherds {
   constructor(world, scene) {
-    this.scene = scene;
-    let saved = [];
-    try { saved = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { /* */ }
-    this.found = new Set(saved);
+    this.scene = scene; this.world = world;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { /* */ }
+    if (Array.isArray(saved)) saved = { found: saved };
+    this.found = new Set(saved.found || []);
+    this.laid = new Set((saved.laid || []).filter((id) => this.found.has(id)));
     this.group = new THREE.Group(); this.group.name = 'sherds';
     this.list = SHERDS.map((d) => new Sherd(d, world, this.found.has(d.id)));
     for (const s of this.list) this.group.add(s.mesh, s.glow);
+    this.bed = new THREE.Group(); this.bed.name = 'unwoken-bed'; this.group.add(this.bed);
+    this._bedMeshes = new Map();
+    for (const id of this.laid) this._place(id);
     scene.add(this.group);
     this.onFound = null;
   }
 
   get count() { return this.found.size; }
+  /** Found and still carried (not yet laid in the bed). */
+  get carried() { return this.found.size - this.laid.size; }
+  get bedCentre() { const W = this.world.collision, x = BED.x + BED.dx, z = BED.z + BED.dz * 0.5; return new THREE.Vector3(x, W.groundHeight(x, z, W.terrain(x, z) + 2.2), z); }
+
+  /** One sherd, set upright in its slot in the bed (slot = its place in SHERDS). */
+  _place(id) {
+    if (this._bedMeshes.has(id)) return;
+    const i = SHERDS.findIndex((d) => d.id === id), W = this.world.collision;
+    const x = BED.x + (i % 3) * BED.dx, z = BED.z + Math.floor(i / 3) * BED.dz;
+    const y = W.groundHeight(x, z, W.terrain(x, z) + 2.2);
+    const m = sherdMesh((i * 0.29) % 1);
+    m.children[0].rotation.set(0.15, 0, 0);            // standing, its curve facing up-valley
+    m.position.set(x, y + 0.02, z); m.scale.setScalar(1.35);
+    this.bed.add(m); this._bedMeshes.set(id, m);
+  }
+
+  /** Lay every carried sherd in the bed. Returns how many were laid. */
+  layDown() {
+    let n = 0;
+    for (const id of this.found) if (!this.laid.has(id)) { this.laid.add(id); this._place(id); n++; }
+    this.save();
+    return n;
+  }
 
   register(interactions, game) {
     for (const s of this.list) {
@@ -96,8 +129,8 @@ export class Sherds {
     }
   }
 
-  save() { try { localStorage.setItem(STORE, JSON.stringify([...this.found])); } catch (e) { /* */ } }
-  reset() { this.found.clear(); this.save(); for (const s of this.list) { s.found = false; s.mesh.visible = s.glow.visible = true; if (s.item) s.item.enabled = true; } }
+  save() { try { localStorage.setItem(STORE, JSON.stringify({ found: [...this.found], laid: [...this.laid] })); } catch (e) { /* */ } }
+  reset() { this.found.clear(); this.laid.clear(); for (const m of this._bedMeshes.values()) this.bed.remove(m); this._bedMeshes.clear(); this.save(); for (const s of this.list) { s.found = false; s.mesh.visible = s.glow.visible = true; if (s.item) s.item.enabled = true; } }
   update(dt, player) { for (const s of this.list) s.update(dt, player); }
   dispose() {
     this.scene.remove(this.group);

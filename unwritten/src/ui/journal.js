@@ -4,7 +4,7 @@
 // before it has been heard, learned or seen.
 
 import { style, esc, noteGlyph } from './theme.js';
-import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, HISTORIES, QUIET, regard, knownWords } from '../hollowfolk/lore.js';
+import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, HISTORIES, QUIET, DEEDS, regard, knownWords } from '../hollowfolk/lore.js';
 import { ECHOES } from '../gameplay/echoes.js';
 import { SHERDS } from '../gameplay/sherds.js';
 import { PLACES, placeSub } from '../world/places.js';
@@ -95,7 +95,7 @@ export class Journal {
   // ------------------------------------------------------------------ what is new
   sig(tab) {
     const L = this.lore;
-    if (tab === 'names') return L ? this.known().length + Object.keys(L.names).length * 10 + Object.values(L.told).reduce((a, b) => a + b, 0) * 100 : 0;
+    if (tab === 'names') return L ? this.known().length + Object.keys(L.names).length * 10 + Object.values(L.told).reduce((a, b) => a + b, 0) * 100 + (L.sung || 0) * 1000 : 0;
     if (tab === 'customs') return L ? L.customs.length : 0;
     if (tab === 'histories') return L ? (L.histories || 0) + (L.quiet || 0) * 10 : 0;
     if (tab === 'makers') return (this.g.echoes ? this.g.echoes.found.size : 0) + (this.g.sherds ? this.g.sherds.count * 10 : 0);
@@ -145,9 +145,15 @@ export class Journal {
   _person(id) {
     const L = this.lore, N = NAMES[id], known = !!L.names[id];
     if (id === 'stranger') {
-      return `<h2>${esc(N.said)}</h2><p class="means">“${esc(N.means)}”</p><div class="deed uw-label">${esc(N.deed)}</div>
-        <div class="glyph">${noteGlyph([], N.colour, 120, 40)}<small>no first note: a silence where one should be</small></div>
-        <dl class="jn-facts"><dt>Named</dt><dd>${esc(N.fired)}</dd><dt>Spire name</dt><dd>One note long, and the note is a silence.</dd></dl>`;
+      const sung = L.deeds.slice(0, L.sung).map((d) => DEEDS.find((x) => x.id === d)).filter(Boolean), waiting = L.deeds.length - L.sung;
+      const notes = sung.map((d, i) => (DEEDS.indexOf(d) * 2 + i) % 6);
+      let h = `<h2>${esc(N.said)}</h2><p class="means">“${esc(N.means)}”</p><div class="deed uw-label">${esc(L.deedName || N.deed)}</div>
+        <div class="glyph">${noteGlyph(notes, N.colour, 150, 40, false)}<small>${sung.length ? `a silence, and then ${sung.length === 1 ? 'one note' : sung.length + ' notes'}` : 'no first note: a silence where one should be'}</small></div>
+        <dl class="jn-facts"><dt>Named</dt><dd>${esc(N.fired)}</dd><dt>Spire name</dt><dd>${sung.length ? `${sung.length + 1} notes long. The first is a silence.` : 'One note long, and the note is a silence.'}</dd>${L.deedName ? `<dt>Deed name</dt><dd>${esc(L.deedName)}: what the songs call you.</dd>` : ''}</dl>`;
+      if (sung.length) h += `<div class="jn-sec uw-label">What each note remembers</div><ul class="jn-mem">${sung.map((d) => `<li>${esc(d.for[0].toUpperCase() + d.for.slice(1))}</li>`).join('')}</ul>`;
+      if (waiting) h += `<p class="jn-more">The spire has heard ${waiting === 1 ? 'something' : 'some things'} Oru has not yet sung into your name. Ask Oru what the spire keeps of you.</p>`;
+      else if (L.stage === 'named') h += `<p class="jn-more">Each time the Hollow remembers you for something, Oru will sing one more note onto the end of your name.</p>`;
+      return h;
     }
     const p = this.people.find((x) => x.id === id), R = p.rel, rec = p.rec;
     const told = L.told[id] || 0;
@@ -197,7 +203,7 @@ export class Journal {
     }
     const q = L.quiet || 0;
     if (q) {
-      h += `<div class="jn-sec uw-label">The quiet, kept in the spire · ${q}</div>` + QUIET.slice(0, q).map((x) => `<div class="jn-quiet"><div>${noteGlyph(x.note, '#ead9b0', 64, 26)}</div><div><b>${esc(x.said)}</b>${x.deed ? `<i>${esc(x.deed)}</i>` : ''}<p>${esc(x.text)}</p></div></div>`).join('');
+      h += `<div class="jn-sec uw-label">The quiet, kept in the spire · ${q}</div>` + QUIET.slice(0, q).map((x) => `<div class="jn-quiet"><div>${noteGlyph(x.note, '#ead9b0', 64, 26, false)}</div><div><b>${esc(x.said)}</b><i>“${esc(x.means)}”${x.deed ? ` · ${esc(x.deed)}` : ''}</i><p>${esc(x.text)}</p></div></div>`).join('');
       if (q < QUIET.length) h += `<p class="jn-more">Kneel at the foot of the spire again, and the wind may find another.</p>`;
     }
     return h;
@@ -209,11 +215,13 @@ export class Journal {
     let h = `<div class="jn-sec uw-label">Echoes · ${echoes.length} of ${ECHOES.length}</div>`;
     h += echoes.length ? `<div class="jn-cards">${echoes.map((e) => `<div class="jn-card"><h4>${esc(e.title)}</h4><p>${esc(e.text)}</p>${e.note ? `<p class="jn-more">${esc(e.note)}</p>` : ''}</div>`).join('')}</div>`
       : `<p class="jn-empty">Some places still hold the people who were there. Come close and you will see them: figures drawn in light, stopped in the middle of something.</p>`;
+    if (echoes.length >= 3) h += `<p class="jn-more">The Makers named their children for stone: ${echoes.slice(0, 3).map((e) => esc(e.name.split(' ')[0])).join(', ')}. A people who wrote the land, named for what it is written in.</p>`;
     h += `<div class="jn-sec uw-label">Sherds · ${sherds.length} of ${SHERDS.length}</div>`;
     h += sherds.length ? `<div class="jn-cards">${sherds.map((s) => `<div class="jn-card sherd"><div class="jn-stamp">${esc(s.head)}</div><p><i>${esc(s.text)}</i></p></div>`).join('')}</div>`
       : `<p class="jn-empty">Pieces of glazed clay lie where the rows once stood. They catch the light.</p>`;
     const L = this.lore;
-    if (sherds.length && L && L.revealed) h += `<p class="jn-more">Oru struck one, and nothing answered. A chamber no one is in yet: the unwoken.</p>`;
+    const laid = S ? S.laid.size : 0;
+    if (sherds.length && L && L.revealed) h += `<p class="jn-more">Oru struck one, and nothing answered. A chamber no one is in yet: the unwoken.${laid ? ` ${laid} of them lie in rows at the Hollow's east edge, facing up-valley.` : S && S.carried ? ' You could lay them somewhere in the Hollow, the way they were set.' : ''}</p>`;
     else if (sherds.length && L && L.stage === 'named') h += `<p class="jn-more">The Hollowfolk might know what these are.</p>`;
     return h;
   }

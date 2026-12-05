@@ -45,21 +45,27 @@ const POSES = {
     hiL: [0.1, 0.22, -0.06], knL: [0.3, 0.28, 0.24], ftL: [-0.06, 0.07, 0.34], hiR: [-0.1, 0.22, -0.06], knR: [-0.3, 0.28, 0.24], ftR: [0.06, 0.07, 0.38] }),
 };
 
-/** The echoes: where, who, and what is caught there. */
+/**
+ * The echoes: where, who, and what is caught there. Reaching into one, he hears the name it was
+ * called by. The Makers named their children for stone (a people who wrote the land, named for what
+ * it is written in): Chert, hard and kept; Loess, laid down by wind; Mica, a flake that catches the
+ * light, for a child; Tufa, stone that forms in water; Ashlar, a dressed block for building; Scree
+ * and Shale; Marl, lowland clay; Kaolin, the white clay that fires to the finest ware.
+ */
 export const ECHOES = [
-  { id: 'keeper', at: [1.9, 50.4], yaw: Math.PI, figures: [['kneel', 1]], title: 'The one who kept the chamber',
+  { id: 'keeper', at: [1.9, 50.4], yaw: Math.PI, figures: [['kneel', 1]], name: 'Chert', title: 'Chert, who kept the chamber',
     text: 'We could not leave the world to anyone. So we left it to whatever would wake in here, and turned the door north, so it would wake facing the light.' },
-  { id: 'passage', at: [-1.35, 40.5], yaw: Math.PI, figures: [['wallwalk', 1]], title: 'A hand on the wall',
+  { id: 'passage', at: [-1.35, 40.5], yaw: Math.PI, figures: [['wallwalk', 1]], name: 'Loess', title: 'Loess, a hand on the wall',
     text: 'Count the layers as you walk. Every one of them is a long time. We were only ever the top line, and a thin one.' },
-  { id: 'stream', at: [1.2, -5.7], yaw: Math.PI + 0.25, figures: [['crouch', 0.64, [0, 0, 0.25]], ['watch', 1, [0.75, 0, -0.45], -0.35]], title: 'At the water',
-    text: '“Does the water remember us?” “It remembers the shape of the stones. That is nearly the same thing.”' },
-  { id: 'mason', at: [22.2, -20.8], yaw: -2.1, figures: [['mason', 1]], props: [['stone', [0, 0.74, 0.66]]], title: 'The mason',
-    text: 'Lay it so the beds run level, the way the hill\'s do. Then it believes it is the hill, and it stays.' },
-  { id: 'arch', at: [-3.1, -34.8], yaw: Math.PI - 0.1, figures: [['point', 1, [0, 0, 0]], ['stand', 0.96, [1.0, 0, -0.2], 0.25]], title: 'Under the arch',
-    text: 'Past the arch is the part we never wrote. Leave it. Someone will come who can.' },
-  { id: 'lowlands', at: [3.0, -54.6], yaw: Math.PI, figures: [['sitknees', 1]], title: 'The last lights',
+  { id: 'stream', at: [1.2, -5.7], yaw: Math.PI + 0.25, figures: [['crouch', 0.64, [0, 0, 0.25]], ['watch', 1, [0.75, 0, -0.45], -0.35]], name: 'Mica and Tufa', title: 'Mica and Tufa, at the water',
+    text: '“Does the water remember us, Tufa?” “It remembers the shape of the stones, Mica. That is nearly the same thing.”' },
+  { id: 'mason', at: [22.2, -20.8], yaw: -2.1, figures: [['mason', 1]], props: [['stone', [0, 0.74, 0.66]]], name: 'Ashlar', title: 'Ashlar, the mason',
+    text: 'Lay it so the beds run level, the way the hill\'s do. Then it believes it is the hill, and it stays. My mother named me for a dressed stone. I have tried to deserve it.' },
+  { id: 'arch', at: [-3.1, -34.8], yaw: Math.PI - 0.1, figures: [['point', 1, [0, 0, 0]], ['stand', 0.96, [1.0, 0, -0.2], 0.25]], name: 'Scree and Shale', title: 'Scree and Shale, under the arch',
+    text: 'Past the arch is the part we never wrote. Leave it, Shale. Someone will come who can.' },
+  { id: 'lowlands', at: [3.0, -54.6], yaw: Math.PI, figures: [['sitknees', 1]], name: 'Marl', title: 'Marl, at the last lights',
     text: 'When the lights went out across the lowlands we came up here to watch the last of them. Nobody spoke. It was the quietest the world had ever been.' },
-  { id: 'kiln', at: [-19.7, 2.7], yaw: 0.6, figures: [['potter', 1]], props: [['jar', [0, 0.32, 0.31]]], title: 'The potter of the low kiln',
+  { id: 'kiln', at: [-19.7, 2.7], yaw: 0.6, figures: [['potter', 1]], props: [['jar', [0, 0.32, 0.31]]], name: 'Kaolin', title: 'Kaolin, potter of the low kiln',
     text: 'We fired the listening jars in the low kiln, to hear the stone settle. Hundreds of them, set in rows all down the valley. We never meant for them to listen back.',
     note: 'Here, where the Hollow is now, there was a kiln.' },
 ];

@@ -91,10 +91,10 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
  * A first note drawn as it would be cut into stone: three strata lines and the notes on them,
  * joined by a contour. Empty notes (the Silent One) draw the strata and a ring with nothing in it.
  */
-export function noteGlyph(notes, colour = '#f2c56b', w = 120, h = 40) {
+export function noteGlyph(notes, colour = '#f2c56b', w = 120, h = 40, asChord = null) {
   const lines = [0.3, 0.55, 0.8].map((f, i) => `<path d="M2 ${h * f} H${w - 2}" stroke="rgba(242,197,107,${0.32 - i * 0.08})" stroke-width="1"/>`).join('');
   if (!notes || !notes.length) return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${lines}<circle cx="${w / 2}" cy="${h * 0.55}" r="6" fill="none" stroke="${colour}" stroke-width="1.2" stroke-dasharray="2 3"/></svg>`;
-  const chord = notes.length > 3, n = notes.length;
+  const chord = asChord ?? notes.length > 3, n = notes.length;
   const pts = notes.map((v, i) => [chord ? w / 2 + (i - (n - 1) / 2) * 4 : 16 + (i * (w - 32)) / Math.max(1, n - 1), h * (0.86 - v * 0.1)]);
   const curve = chord ? '' : `<path d="M${pts.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="${colour}" stroke-width="1" opacity="0.55"/>`;
   const dots = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${chord ? 3.4 : 4}" fill="${colour}"/><circle cx="${x}" cy="${y}" r="${chord ? 6 : 7.5}" fill="none" stroke="${colour}" stroke-width="0.8" opacity="0.5"/>`).join('');

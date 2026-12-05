@@ -320,6 +320,10 @@ class Game {
     else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under the Makers', '#f2c56b', 5);
     else if (type === 'sherd') hud.notice(`Sherd · ${d.n} of 6`, d.head, 'carried, and kept in the journal', '#6fc9bd', 5);
     else if (type === 'quiet') hud.notice('Kept in the spire', d.said, d.deed || 'a note, and a name', '#ead9b0', 6);
+    else if (type === 'deed') hud.notice('The spire has heard something', 'A note for your name', 'ask Oru what the spire keeps of you', '#ead9b0', 6);
+    else if (type === 'spire-note') hud.notice('Your spire name', `${d.n} notes long`, d.for, '#ead9b0', 6);
+    else if (type === 'deed-name') hud.notice('Deed name given', d.deed, 'what the songs call you now', '#f2c56b', 8);
+    else if (type === 'bed') hud.notice('The unwoken bed', `${d.n} of ${d.of} in rows`, 'facing up-valley, the way they were set', '#6fc9bd', 6);
     else if (type === 'revealed') hud.notice('The unwoken', 'What the sherds are', 'Oru has a verse to sing you', '#6fc9bd', 7);
     else if (type === 'history') hud.notice('A history of the Hollow', d.title, 'in the journal', '#ead9b0', 6);
     else if (type === 'word') hud.notice('Word understood', d.w, d.means, '#f2c56b', 6);

@@ -71,7 +71,7 @@ the listening stone: how the Ouren woke in rows, how the spire was raised, what 
 what happened to the hollow down the valley, and who the Makers were. Oru only sings what Oru trusts
 you with. Some echoes and histories turn out to be about the same place. And as you understand more
 of their language, the places you walk through gain their names for them (the Listening Hollow is
-*Ahn-Velu*; the stream crossing is *Rhu-Sel, the Long Voice*). Echoes and histories are kept in the
+*Ahn-Velu*; the stream crossing is *Rhu-Liri, the Long Voice*). Echoes and histories are kept in the
 journal.
 
 Six **sherds** of the Makers' listening jars lie where the rows once stood, marked by a faint teal
@@ -81,6 +81,14 @@ Brann knows it is not a stone, and with three of them Oru strikes one, hears a c
 yet, and has a verse to sing that no one sings. **Kneel at the foot of the spire** and the wind finds
 one of the *quiet* (those who have died, kept a note each), one at a time: who woke first, who
 crossed the water and gave the stream its name, who went down the valley and did not come back.
+Once Oru knows what the sherds are, you can lay them in rows at the Hollow's east edge, facing
+up-valley, the way the Makers set the jars.
+
+Your own **spire name** begins with a silence. Each time the Hollow remembers you for something
+(kneeling the first day, hearing the Makers, bringing the unwoken home…) the spire hears it; ask Oru
+what the spire keeps of you and Oru sings one more note onto your name. With three, you are given a
+deed name. The Makers in the echoes have names too, for the stone they were named after (Ashlar the
+mason, Kaolin the potter, Mica the child at the water).
 
 The canon behind all of it (timeline, the Makers, the Ouren, the walkers, what is never said) is
 in [WORLD.md](WORLD.md).

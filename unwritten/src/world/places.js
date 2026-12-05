@@ -5,14 +5,14 @@
 export const PLACES = [
   { id: 'dais', title: 'The Dais of Memory', sub: 'where an arm remembers', theirs: ['the Warm Stone', 0.7], x: 6, z: -21.5, r: 5 },
   { id: 'arch', title: 'The Arch', sub: 'a doorway into nothing yet', theirs: ['the Mouth', 0.58], x: -1.5, z: -39, r: 5 },
-  { id: 'bridge', title: 'The Stream Crossing', sub: 'water through the strata', theirs: ['Rhu-Sel, the Long Voice', 0.6], x: 5, z: -9, r: 5 },
+  { id: 'bridge', title: 'The Stream Crossing', sub: 'water through the strata', theirs: ['Rhu-Liri, the Long Voice', 0.6], x: 5, z: -9, r: 5 },
   { id: 'chamber', title: 'The Waking Chamber', sub: 'where you were rebuilt', theirs: ['the Bright Door', 0.72], x: 0, z: 52, r: 8 },
   { id: 'terrace', title: 'The Terrace', sub: 'above the basin', x: 0, z: 27, r: 7 },
   { id: 'passage', title: 'The Long Passage', sub: 'cut through the first layer', x: 0, z: 40, r: 7 },
   { id: 'overlook', title: 'The Edge of the Land', sub: 'everything beyond is unwritten', theirs: ['Where the Land Stops Listening', 0.64], x: 1, z: -53, r: 8 },
   { id: 'hollow', title: 'The Listening Hollow', sub: 'where something is listening', theirs: ['Ahn-Velu', 0.5], x: -12.7, z: 9.3, r: 10 },
   { id: 'ruins', title: 'The Ruin Ledges', sub: 'walls someone built by hand', theirs: ['the Makers\' Walls', 0.66], x: 26, z: -24, r: 11 },
-  { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Toru, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
+  { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
 ];
 
 /** The place at (x, z), or null. */
