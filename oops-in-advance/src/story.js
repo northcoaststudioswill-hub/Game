@@ -1,8 +1,8 @@
 // OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
 // the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
 'use strict';
-Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8' });
-Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN' });
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
+Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
 
 const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',
   'THREE SECONDS AGO', 'ONE INCIDENT REPORT LATER', 'AFTER A WORD FROM OUR SPONSORS', 'PREVIOUSLY, ON EVERYTHING'];
@@ -22,6 +22,12 @@ const BOOTH = {
   reed: [[['hal', 'A Reedkin got him.'], ['nigel', "Wrong show, Hal. That's from the game show."]],
          [['hal', 'Silenced.'], ['nigel', 'Walking organ pipe. You could hear it coming. Then you could not hear anything.']]],
   boom: [[['hal', 'Bzzt, and then boom.'], ['nigel', 'You could see it coming. It said bzzt.']]],
+  drop: [[['hal', 'He fell off the Dome.'], ['nigel', "Temporarily, Hal. He'll be back. They always come back."]],
+         [['hal', 'Off the scaffolding.'], ['nigel', 'It said TEMPORARY, Hal. It was being honest.']]],
+  steam: [[['hal', 'Steamed.'], ['nigel', 'Somebody has to fix the valves, Hal. Not him, apparently.']],
+          [['hal', 'Right into the steam.'], ['nigel', "That's a lot of pressure. In the pipe and emotionally."]]],
+  wire: [[['hal', 'Into the live wires.'], ['nigel', 'Everything in the Data Center is live, Hal. Especially the chat.']],
+         [['hal', 'Zapped.'], ['nigel', 'Please rate this response, Hal.']]],
   boss: [[['hal', 'Flattened.'], ['nigel', "That's the boss, Hal. That's what they're for."]],
          [['hal', 'The big one wins again.'], ['nigel', "It's a very big one, Hal. Very big."]]],
 };
@@ -48,6 +54,9 @@ const SAV_LINES = [
   n => `Hey. It's quiet in here. Out there it's ${n.elections} elections and a Dome. Take a minute. Take a life, actually. Here.`,
   n => `I sell houses. I make music. I'm the only normal guy in town. ${n.deaths} deaths, man. That's not normal.`,
   n => `Fried, man. The whole place. But you found the light. Here, have a spare you.`,
+  n => `Top of the Dome, man. Long way down. You've done it ${n.deaths} times. Here. One more.`,
+  n => `Hear that? The hum. Only song in this town I didn't write. Take a life, man.`,
+  n => `It's 3 A.M. Nobody's supposed to be up. Except us, man. ${n.jar} in the jar. Here.`,
 ];
 
 // ---------- the season ----------
@@ -80,7 +89,7 @@ const EPISODES = [
 
   { n: 2, title: 'THE GAS-N-GO', theme: 'gas', song: 'gas', hazard: 'premium', boss: 'pump', bossName: 'PUMP FOUR',
     start: 'The Gas-N-Go. Vern says pump four is "doing a thing". Pump four is always doing a thing.',
-    check: ['vern', 'Receipt printed. You start here next time. Two stars.'],
+    check: ['vern', 'Receipt printed. You start here next time. Two stars.'], stamp: 'PRINTED!',
     goal: 'Zeke pays for gas.', did: 'NO.',
     cold: [
       { who: 'narr', night: 1, text: "3:00 A.M. The Gas-N-Go. Vern's night shift." },
@@ -143,12 +152,89 @@ const EPISODES = [
       { who: 'kael', text: 'The count is in. Glenn: all of it. The Grand Organ: one. The Organ voted for itself.' },
       { who: 'glenn', text: 'As planned. Temporarily.' },
       { who: 'zeke', text: 'Pushing 0.48.' },
-      { who: 'narr', text: 'And for the first time in the history of Mistake Bay, the patch worked.' },
+      { who: 'narr', text: 'And for about four minutes, the patch worked.' },
       { who: 'cache', text: 'Nice. I pressed the button again to celebrate. Bzzt.' },
-      { who: 'beef', text: "Woof. (TRANSLATION: 'Season two.')" },
+      { who: 'narr', text: 'High over the town, something went tink. A crack ran across the top of the Dome.' },
+      { who: 'glenn', text: 'The Dome is fine. It is temporary. Those are the same thing. Next question.' },
       { who: 'june', text: 'Zeke. We are picking a wedding date. Tonight.' },
       { who: 'zeke', text: 'After the hotfix.' }],
-    next: "Woof. (TRANSLATION: 'Nobody learned anything. That's the show.')" },
+    next: "Woof. (TRANSLATION: 'Next week: the Dome. Bring a ladder. He won't.')", stamp: 'STAMPED!' },
+
+  { n: 5, title: 'THE DOME', theme: 'dome', song: 'dome', hazard: 'drop', boss: 'mayor', bossName: 'THE PRESS CONFERENCE',
+    start: 'The crack is at the very top. The scaffolding says TEMPORARY. All of it says TEMPORARY.',
+    check: ['todd', 'Dome Guard. You may respawn here. Do not touch the Dome. I told the Dome the same thing.'],
+    goal: 'Zeke fixes the Dome.', did: 'TEMPORARILY.', stamp: 'SECURED!',
+    cold: [
+      { who: 'narr', night: 1, text: '4:12 A.M. The top of the Dome. A crack about the size of a Tuesday.' },
+      { who: 'todd', night: 1, text: 'Dome Guard. Nobody goes up. That is the whole job. Eleven years. Nobody has ever tried.' },
+      { who: 'glenn', text: 'Press conference. The Dome is fine. The crack is temporary. The scaffolding is temporary. I am not.' },
+      { who: 'mort', text: 'I know exactly when the Dome comes down, meat. Not telling. It is funnier this way.' },
+      { who: 'glenn', text: 'Mort is not invited to the press conference. Next question.' },
+      { who: 'zeke', text: "It's a rendering bug. I just have to get to the top and push a fix from the top. It's a long story." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'The planks that say TEMPORARY drop when you stand on them. Like his promises. Keep moving.')" },
+      { goal: 'Zeke fixes the Dome.' }],
+    ending: [
+      { who: 'glenn', text: 'I always come back. ...Anyway. No further questions. The Dome is fixed.' },
+      { who: 'narr', text: 'Zeke patched the crack with a laptop sticker that said WORKS ON MY MACHINE. It held.' },
+      { who: 'todd', text: 'Nobody goes up. Two people and a dog went up. I am filing that.' },
+      { who: 'mort', text: 'Not bad, meat. Still not telling you.' },
+      { who: 'narr', text: 'Up there, in the quiet, Zeke heard it: under the whole town, a hum. One note. Holding.' },
+      { who: 'kael', text: 'That is coming from the pipes. Somebody has to fix the valves.' }],
+    next: "Woof. (TRANSLATION: 'Next week: down the pipes. All the way down.')" },
+
+  { n: 6, title: 'DOWN THE PIPES', theme: 'pipes', song: 'pipes', hazard: 'steam', boss: 'metronome', bossName: 'THE METRONOME',
+    start: 'Edric says the pipes go all the way down. Under Drain Daddies. Under under.',
+    check: ['kael', 'Valve log signed. You may respawn here. I am early. You are... deep.'],
+    goal: 'Zeke finds where the Reedkin come from.', did: 'YES. A GAME SHOW.', stamp: 'LOGGED!',
+    cold: [
+      { who: 'narr', text: 'Under Drain Daddies there is another drain. Under that, a door nobody has the keys to. Edric Sorrel has the keys to everything.' },
+      { who: 'kael', text: 'Somebody has to fix the valves. I count the valves. I narrate the valves. Four hundred and twelve valves.' },
+      { who: 'brick', text: "Bro. I don't go under under. Gary goes under under. I supervise from above above." },
+      { who: 'gary', text: '(Gary hands Zeke the mop. Gary nods once.)' },
+      { who: 'feed', text: 'Previously, on everything: a crack in the Dome. Tonight: what is under the drain.' },
+      { who: 'feed', text: 'Stay tuned.' },
+      { who: 'zeke', text: 'If the Reedkin come up the pipes, the pipes go somewhere. Somewhere is a bug. I can fix somewhere.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Steam is hot. Touch the red wheels and it stops. The rest, you time.')" },
+      { goal: 'Zeke finds where the Reedkin come from.' }],
+    ending: [
+      { who: 'narr', text: 'At the bottom of the pipes was a stage. Lights. A podium. And a tuning fork the size of a tower: the Keynote, humming.' },
+      { who: 'feed', text: "The one note I can't autoplay over." },
+      { who: 'zeke', text: "It's the game show. The pipes go to the game show. Two shows, one channel. The merge conflict is a PLACE." },
+      { who: 'kael', text: 'I have counted the stage. It is very large. It is also directly under the Data Center.' },
+      { who: 'narr', text: 'Above the stage, in the dark, a big red button blinked. Next to it, Lil Cache was setting an alarm.' },
+      { who: 'cache', text: '3:04 A.M. I press it again. Bigger. Oops in advance. Bzzt.' },
+      { who: 'zeke', text: 'Wait. I scheduled 0.49 to auto-push at 3:04.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Of course you did.')" }],
+    next: "Woof. (TRANSLATION: 'Next week: 3 A.M. The finale. Do not ship it.')" },
+
+  { n: 7, title: '3 A.M.', theme: 'data', song: 'data', hazard: 'wire', boss: 'patch', bossName: 'PATCH 0.47',
+    start: '2:51 A.M. The button is at the bottom. So is my laptop. I have thirteen minutes.',
+    check: ['cache', 'Checkpoint saved to the cloud. The cloud is me. Please rate this response. Bzzt.'],
+    goal: "Zeke doesn't ship it.", did: '...YES.', stamp: 'SAVED!',
+    cold: [
+      { who: 'narr', night: 1, text: '2:50 A.M. The hill. The Data Center. The fans never stop.' },
+      { who: 'zeke', night: 1, text: 'At 3:04 my laptop pushes 0.49. At 3:04 Lil Cache presses the button. Last time those met in the middle, we got spawns.' },
+      { who: 'june', night: 1, text: 'Then cancel the push.' },
+      { who: 'zeke', night: 1, text: "I can't cancel it from here. The laptop's in the Data Center. Under the button. It's a long story. It's my whole story." },
+      { who: 'brick', night: 1, text: 'Bro. Finale. Drain Daddies is sponsoring. Half up front.' },
+      { who: 'mort', night: 1, text: 'I have seen how this ends, meat. Tonight I might even tell you.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Floor fans blow you up. Ride them. Wires bite. And everything from before is down here too.')" },
+      { goal: "Zeke doesn't ship it." }],
+    ending: [
+      { who: 'narr', night: 1, text: '3:03 A.M. Zeke reached the laptop. One minute on the clock.' },
+      { who: 'zeke', night: 1, text: 'Push 0.49 in sixty seconds. Cancel? It works on my mach...' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Zeke.')" },
+      { who: 'zeke', night: 1, text: 'Cancel.' },
+      { who: 'narr', night: 1, text: '3:04 A.M. Lil Cache pressed the button. Nothing met it in the middle. Nothing happened.' },
+      { who: 'cache', night: 1, text: 'Huh. Nothing happened. That has never happened. Please rate this response.' },
+      { who: 'narr', text: 'The spawns stopped. The Dome held. Under the town, the Keynote kept humming, and the Reedkin went quiet.' },
+      { who: 'glenn', text: 'As planned. Temporarily.' },
+      { who: 'june', text: "Zeke. You didn't ship it." },
+      { who: 'zeke', text: "I didn't ship it. ...I'll ship it Monday. With tests." },
+      { who: 'june', text: 'Wedding date. Tonight.' },
+      { who: 'zeke', text: '...Monday. With tests.' },
+      { who: 'mort', text: 'Now I can tell you how it ends, meat. Badly. Lovingly. Mostly badly.' }],
+    next: "Woof. (TRANSLATION: 'Nobody learned anything. Zeke learned one thing. That's the show.')" },
 ];
 
 const CREDITS = [
@@ -156,11 +242,15 @@ const CREDITS = [
   ['ZEKE', 'the app guy. ships it broken'], ['BEEF', 'as himself'], ['JUNE', 'grows it, cooks it, ends it'],
   ['BRICK', 'supervised'], ['GARY', 'did the work'], ['LIL CACHE', 'pressed the button'], ['MAYOR GLENN', 'again'],
   ['VERN', 'two stars'], ['TRISH', 'up since four'], ['MORT', 'never once late'], ['EDRIC SORREL', 'counted everything'],
-  ['SAV', 'the only normal guy'], ['HAL & NIGEL', 'in the booth'], ['', ''],
+  ['SAV', 'the only normal guy'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
   ['GUEST STARS', 'from HOLD THAT NOTE!'], ['THE FEED', 'asked for plumbing, but more'], ['THE REEDKIN', 'ate the sound'],
-  ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['', ''],
-  ['NO SPAWNS WERE HARMED.', 'Several were filed.'], ['WEDDING DATES PICKED', '0'], ['', ''], ['THANKS FOR WATCHING.', "Don't get up. You never do."],
+  ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['THE METRONOME', 'kept time'], ['THE KEYNOTE', 'held the note'], ['', ''],
+  ['PATCH 0.47', 'shipped broken'], ['PATCH 0.49', 'did not ship'], ['', ''],
+  ['NO SPAWNS WERE HARMED.', 'Several were filed.'], ['WEDDING DATES PICKED', '0 (Monday)'], ['', ''], ['THANKS FOR WATCHING.', "Don't get up. You never do."],
 ];
+// After the credits, before the menu. Left empty on purpose for the show's writers: put cards here
+// in the same shape as a cold open ({ who, text, night }) and they play after the credits roll.
+const POSTCREDITS = [];
 // the 100% reward: Mort wipes the pool in his garden and shows the timeline where...
 const TIMELINE = [
   { who: 'mort', night: 1, text: 'One hundred percent. Fine. Come down to the garden, meat. I will show you a timeline.' },

@@ -260,6 +260,21 @@ const SONGS = {
     lead: [74,77,81,_,79,77,76,_,77,_,74,_, 73,76,79,_,77,76,74,_,73,_,69,_, 72,74,76,_,77,_,79,_],
     kick: [1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0],
     snare:[0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,1,1] },
+  dome: { bpm: 126, // the Dome: up the temporary scaffolding, a bright climbing tune
+    bass: [50,_,57,_,50,_,57,_, 48,_,55,_,48,_,55,_, 46,_,53,_,46,_,53,_, 45,_,52,_,45,_,49,_],
+    lead: [74,_,76,_,78,_,81,_, _,_,79,_,76,_,_,_, 74,_,76,_,77,_,81,_, 79,_,_,77,76,_,73,_],
+    kick: [1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,1,0],
+    snare:[0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,0,0,1,0,1] },
+  pipes: { bpm: 98, // down the pipes: the Keynote's hum underneath everything
+    bass: [41,_,_,_,41,_,48,_, 40,_,_,_,40,_,47,_, 38,_,_,_,38,_,45,_, 36,_,_,_,43,_,44,_],
+    lead: [65,_,_,68,_,_,72,_, _,_,71,_,_,_,_,_, 62,_,_,65,_,_,69,_, _,_,68,_,67,_,_,_],
+    kick: [1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,1,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,1,1] },
+  data: { bpm: 140, // 3 A.M. in the Data Center: fans, blinking lights, one big red button
+    bass: [45,45,_,45,57,_,45,_, 45,45,_,45,55,_,43,_, 41,41,_,41,53,_,41,_, 40,40,_,40,52,_,44,_],
+    lead: [81,_,79,_,76,_,_,_, 81,_,79,_,74,_,_,_, 77,_,76,_,72,_,_,_, 76,_,74,_,71,_,68,_],
+    kick: [1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,1,1],
+    snare:[0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,1, 0,0,1,0,0,0,1,0, 0,0,1,0,1,1,1,1] },
   credits: { bpm: 110,
     bass: [45,_,45,57,_,45,55,_, 43,_,43,55,_,43,52,53, 41,_,41,53,_,41,52,_, 40,_,40,52,_,47,48,50],
     lead: [76,_,_,74,_,72,_,_, 71,_,72,_,74,_,_,_, 72,_,_,71,_,69,_,_, 68,_,69,_,71,_,_,_],
@@ -446,7 +461,7 @@ function drawJune(x, y, f, o = {}) {
 
 // ---------- portraits for the cards ----------
 function bust(who, x, y, s) {
-  if (who in { trish: 1, kael: 1, sav: 1, feed: 1, reed: 1 }) return bust2(who, x, y, s);
+  if (who in { trish: 1, kael: 1, sav: 1, feed: 1, reed: 1, todd: 1 }) return bust2(who, x, y, s);
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   const shoulders = (c) => paper(RR(-17, -4, 34, 18, 9), c);
   const head = (c, ry) => paper(EL(0, -15, 10.5, ry || 11.5), c || SKIN);
@@ -576,7 +591,7 @@ function drawBG(camx, camy, night) {
 let GLA = true, GLB = false, GLW = { G: false, g: false };
 // G is on for 0-108 and 162-180, g for 72-180: two overlaps a cycle, so you can always hop from one kind to the other
 function upGlitch() { const ph = T % 180; GLA = ph < 108 || ph >= 162; GLB = ph >= 72; GLW.G = ph >= 80 && ph < 108; GLW.g = ph >= 152; }
-const SOLID = c => c === '#' || c === 'H' || c === 'O' || c === 'S' || (c === 'G' && GLA) || (c === 'g' && GLB);
+const SOLID = c => c === '#' || c === 'H' || c === 'O' || c === 'S' || c === 'T' || (c === 'G' && GLA) || (c === 'g' && GLB);
 function drawTiles(L, camx, camy, fakeA) {
   const x0 = Math.max(0, Math.floor(camx / TS) - 1), x1 = Math.min(L.w - 1, Math.ceil((camx + VW) / TS));
   const y0 = Math.max(0, Math.floor(camy / TS) - 1), y1 = Math.min(L.h - 1, Math.ceil((camy + VH) / TS));
@@ -651,7 +666,7 @@ function drawWagon(x, y, w) {
   paper(RR(x + 2, y - 6, w - 4, 7, 3), '#efcf62', { sh: 0, line: 0.8 });
   for (const wx of [x + 7, x + w - 7]) { paper(CI(wx, y + 9, 4), '#5a3a2a', { sh: 1, line: 0.8 }); paper(CI(wx, y + 9, 1.2), '#c9a170', { sh: 0, line: 0 }); }
 }
-// OOPS IN ADVANCE: art for episodes 2 to 4. The Reedkin follow HOLD THAT NOTE!'s designs:
+// OOPS IN ADVANCE: art for episodes 2 to 7. The Reedkin follow HOLD THAT NOTE!'s designs:
 // walking organ pipes on stilt legs, a bellows body, glowing pink pipe-mouths on the crown (the weak spot).
 'use strict';
 const RK = { // accent, bellows, pipes, and the shape
@@ -662,6 +677,7 @@ const RK = { // accent, bellows, pipes, and the shape
   kite: { a: '#58c8ff', b: '#f2f6ff', p: '#24405a', legH: 0, bw: 10, bh: 7, n: 3, ph: 4 },
   calliope: { a: '#3ad0b8', b: '#e6cf9e', p: '#a8742c', legH: 16, bw: 36, bh: 26, n: 9, ph: 14 },
   organ: { a: '#e8b030', b: '#cfc2a4', p: '#241c34', legH: 18, bw: 58, bh: 40, n: 11, ph: 22 },
+  metronome: { a: '#ff7ad8', b: '#2e2238', p: '#e8b030', legH: 12, bw: 28, bh: 30, n: 5, ph: 10 },
 };
 function drawReed(x, y, f, o = {}) {
   const k = RK[o.kind || 'picc'], ph = o.ph || 0, glow = o.glow == null ? 1 : o.glow;
@@ -724,6 +740,9 @@ function drawSkyT(theme, night) {
   if (theme === 'gas') { g.addColorStop(0, '#2a2050'); g.addColorStop(0.55, '#8a4a7a'); g.addColorStop(1, '#f08a5a'); }
   else if (theme === 'sewer') { g.addColorStop(0, '#1a2420'); g.addColorStop(1, '#2e3a30'); }
   else if (theme === 'hall') { g.addColorStop(0, '#7ab8e8'); g.addColorStop(1, '#e8f0f4'); }
+  else if (theme === 'dome') { g.addColorStop(0, '#2a3a7a'); g.addColorStop(0.6, '#e88a6a'); g.addColorStop(1, '#ffd8a0'); }
+  else if (theme === 'pipes') { g.addColorStop(0, '#140e1c'); g.addColorStop(1, '#2a1a30'); }
+  else if (theme === 'data') { g.addColorStop(0, '#0a1020'); g.addColorStop(1, '#14223a'); }
   else { drawSky(night); return; }
   cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
 }
@@ -780,6 +799,47 @@ function drawBGT(theme, camx, camy, night) {
     { const sx = 900 - camx * 0.7; if (sx > -80 && sx < VW + 80) { paper(RR(sx - 40, 70, 80, 30, 3), '#20a0a8', { sh: 2 }); text('DRAIN DADDIES', sx, 84, { size: 9, f: FT, al: 'center', c: '#fff' }); text('WE SUPERVISE', sx, 95, { size: 7, al: 'center', c: '#e0ffff' }); } }
     return;
   }
+  if (theme === 'dome') { // dawn at the very top: the glass close enough to touch, the town a long way down
+    for (let i = 0; i < 30; i++) { cx.fillStyle = `rgba(255,250,230,${0.2 + hsh(i + 4) * 0.5})`; cx.fillRect(((hsh(i) * 800 - camx * 0.02) % 480 + 480) % 480, hsh(i + 2) * 70, 1.2, 1.2); }
+    const dx = VW / 2 - camx * 0.05;
+    cx.save(); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(dx + 300, 520, 1100, 520, 0, Math.PI, 0); cx.stroke();
+    cx.lineWidth = 0.9; for (let i = -6; i <= 6; i++) { cx.beginPath(); cx.moveTo(dx + 300 + i * 150, 0); cx.lineTo(dx + 300 + i * 190, VH); cx.stroke(); } cx.restore();
+    { const sx = 1560 - camx * 0.4; if (sx > -60 && sx < VW + 60) { cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(sx, 4); cx.lineTo(sx + 10, 20); cx.lineTo(sx - 4, 34); cx.lineTo(sx + 8, 52); cx.lineTo(sx + 2, 64); cx.stroke(); } }
+    paper(() => { cx.beginPath(); cx.moveTo(-10, VH); for (let x = -10; x < VW + 30; x += 12) { const wx = Math.floor((x + camx * 0.08) / 12); cx.lineTo(x, 236 - hsh(wx) * 10); } cx.lineTo(VW + 30, VH); cx.closePath(); }, '#7a5a7a', { sh: 1, line: 0.6 });
+    for (let i = 0; i < 14; i++) { const x = ((i * 47 - camx * 0.08) % 520 + 520) % 520 - 20; cx.fillStyle = 'rgba(255,230,150,.8)'; cx.fillRect(x, 238 + hsh(i) * 10, 1.5, 1.5); }
+    const mx = camx * 0.7;
+    for (let wx = Math.floor((mx - 60) / 120) * 120; wx < mx + VW + 60; wx += 120) { // scaffold towers, tagged TEMPORARY
+      const sx = wx - mx; cx.strokeStyle = 'rgba(70,80,110,.55)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(sx, 80); cx.lineTo(sx, VH); cx.moveTo(sx + 30, 80); cx.lineTo(sx + 30, VH);
+      for (let y = 90; y < VH; y += 30) { cx.moveTo(sx, y); cx.lineTo(sx + 30, y + 30); cx.moveTo(sx + 30, y); cx.lineTo(sx, y + 30); } cx.stroke();
+      if (hsh(wx) > 0.6) { paper(RR(sx - 4, 100, 38, 9, 1.5), '#fff6d8', { sh: 1 }); text('TEMPORARY', sx + 15, 106.5, { size: 5.5, f: FT, al: 'center', c: '#c83838' }); }
+    }
+    return;
+  }
+  if (theme === 'pipes') { // under under: organ pipes in the dark, and at the end the Keynote
+    const mx = camx * 0.3;
+    for (let wx = Math.floor((mx - 40) / 26) * 26; wx < mx + VW + 40; wx += 26) { const sx = wx - mx, h = 120 + hsh(wx) * 110; paper(RR(sx, VH - h, 18, h, 3), hsh(wx + 3) > 0.5 ? '#3a2a40' : '#33243a', { sh: 1, line: 0.6 }); paper(EL(sx + 9, VH - h, 7, 2.5), '#ff7ad8', { sh: 0, line: 0 }); }
+    const m2 = camx * 0.6;
+    for (let wx = Math.floor((m2 - 80) / 240) * 240; wx < m2 + VW + 80; wx += 240) { const sx = wx - m2; paper(RR(sx - 12, 0, 24, 170, 4), '#a8742c', { sh: 3 }); paper(RR(sx - 16, 160, 32, 10, 3), '#8a5a20', { sh: 2 }); paper(CI(sx, 60, 9), '#d83a3a', { sh: 1.5 }); }
+    const kx = 1950 - camx * 0.5; // the Keynote: a tuning fork the size of a tower, humming
+    if (kx > -200 && kx < VW + 200) {
+      cx.fillStyle = 'rgba(255,122,216,.08)'; cx.beginPath(); cx.arc(kx, 120, 120 + Math.sin(T * 0.1) * 6, 0, 7); cx.fill();
+      for (let i = -2; i <= 2; i++) { cx.fillStyle = 'rgba(255,240,180,.06)'; cx.beginPath(); cx.moveTo(kx + i * 70, 0); cx.lineTo(kx + i * 70 - 30, VH); cx.lineTo(kx + i * 70 + 30, VH); cx.fill(); }
+      paper(() => { cx.beginPath(); cx.moveTo(kx - 40, 10); cx.lineTo(kx - 40, 150); cx.quadraticCurveTo(kx - 40, 180, kx, 180); cx.quadraticCurveTo(kx + 40, 180, kx + 40, 150); cx.lineTo(kx + 40, 10); cx.lineTo(kx + 26, 10); cx.lineTo(kx + 26, 150); cx.quadraticCurveTo(kx + 26, 166, kx, 166); cx.quadraticCurveTo(kx - 26, 166, kx - 26, 150); cx.lineTo(kx - 26, 10); cx.closePath(); }, '#e8e0d0', { sh: 3 });
+      paper(RR(kx - 7, 178, 14, 40, 3), '#c8c0b0', { sh: 2 }); text('THE KEYNOTE', kx, 240, { size: 9, f: FT, al: 'center', c: '#ff7ad8', out: 2 });
+    }
+    return;
+  }
+  if (theme === 'data') { // the Data Center: racks, blinking lights, cable trays
+    const mx = camx * 0.4;
+    for (let wx = Math.floor((mx - 60) / 60) * 60; wx < mx + VW + 60; wx += 60) {
+      const sx = wx - mx; paper(RR(sx, 40, 46, 180, 2), '#1c2a44', { sh: 1.5, line: 0.6 });
+      for (let r = 0; r < 14; r++) { cx.fillStyle = '#26365a'; cx.fillRect(sx + 4, 46 + r * 12, 38, 8); const on = hsh(wx + r + Math.floor(T / (6 + hsh(r) * 20))) > 0.5; cx.fillStyle = on ? (hsh(r + wx) > 0.8 ? '#ff4040' : '#58d8b0') : '#123'; cx.fillRect(sx + 36, 48 + r * 12, 3, 3); }
+    }
+    const m2 = camx * 0.7; cx.strokeStyle = 'rgba(90,120,170,.5)'; cx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { cx.beginPath(); for (let x = -20; x <= VW + 20; x += 20) cx.lineTo(x, 28 + i * 6 + Math.sin((x + m2) * 0.02 + i) * 4); cx.stroke(); }
+    { const sx = 1990 - camx * 0.5; if (sx > -100 && sx < VW + 100) { paper(CI(sx, 110, 34), '#3a1020', { sh: 3 }); paper(CI(sx, 106, 26), (T >> 4) % 2 ? '#ff2a2a' : '#c81a1a', { sh: 2 }); text('DO NOT', sx, 160, { size: 9, f: FT, al: 'center', c: '#ff6a6a' }); } }
+    return;
+  }
   if (theme === 'hall') {
     drawDome(camx, 0.7);
     // the edge of the Dome is closer here: a crack with a sticker on it
@@ -810,6 +870,9 @@ const TT = {
   gas: { g: ['#4a4a56', '#50505c'], sp: '#3a3a44', top: '#8a8a96' },
   sewer: { g: ['#4e5a4a', '#546050'], sp: '#3a4436', top: '#7a9a5a' },
   hall: { g: ['#d8d0c0', '#ded6c6'], sp: '#b8b0a0', top: '#f4f0e8' },
+  dome: { g: ['#5a6478', '#606a80'], sp: '#465064', top: '#ffd23a' },
+  pipes: { g: ['#4a3448', '#503a4e'], sp: '#36243a', top: '#c8964a' },
+  data: { g: ['#3a4a64', '#40506a'], sp: '#2a3850', top: '#8ab0d0' },
 };
 function drawTilesT(L, camx, camy, fakeA, theme) {
   if (theme === 'farm') return drawTiles(L, camx, camy, fakeA);
@@ -824,7 +887,9 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
       if (c === 'F') cx.globalAlpha = fakeA;
       cx.fillStyle = S.g[y % 2]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
       if (theme === 'hall') { cx.strokeStyle = 'rgba(120,110,100,.35)'; cx.lineWidth = 0.6; cx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
-      else if (theme === 'sewer') { cx.fillStyle = S.sp; cx.fillRect(px, py + (x % 2 ? 7 : 0), TS, 1); cx.fillRect(px + (y % 2 ? 4 : 11), py, 1, TS); }
+      else if (theme === 'sewer' || theme === 'pipes') { cx.fillStyle = S.sp; cx.fillRect(px, py + (x % 2 ? 7 : 0), TS, 1); cx.fillRect(px + (y % 2 ? 4 : 11), py, 1, TS); }
+      else if (theme === 'dome') { cx.fillStyle = S.sp; cx.fillRect(px + 2, py + 2, 2, 2); cx.fillRect(px + 12, py + 12, 2, 2); }
+      else if (theme === 'data') { cx.fillStyle = S.sp; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) cx.fillRect(px + 3 + i * 4.5, py + 3 + j * 4.5, 1.5, 1.5); }
       else { cx.fillStyle = S.sp; for (let i = 0; i < 3; i++) { const h = hsh(x * 31 + y * 7 + i); cx.fillRect(px + h * 13, py + hsh(h * 9) * 13, 2, 1.4); } }
       cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath();
       if (!dirt(at(x - 1, y))) { cx.moveTo(px, py); cx.lineTo(px, py + TS); }
@@ -834,12 +899,17 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
       if (c === 'O') { cx.fillStyle = 'rgba(30,20,40,.85)'; cx.beginPath(); cx.ellipse(px + 8, py + 1.5, 9, 2.4, 0, 0, 7); cx.fill(); const g = cx.createLinearGradient(px, 0, px + 16, 0); g.addColorStop(0, 'rgba(255,90,200,.5)'); g.addColorStop(0.5, 'rgba(90,220,255,.5)'); g.addColorStop(1, 'rgba(255,230,90,.5)'); cx.fillStyle = g; cx.beginPath(); cx.ellipse(px + 8 + Math.sin(T * 0.05 + x) * 1.5, py + 1.2, 5, 1, 0, 0, 7); cx.fill(); }
     } else if (c === 'C') {
       const top = at(x, y - 1) !== 'C';
-      if (theme === 'hall') { // a hole in the picture: static
+      if (theme === 'dome') { // nothing: a long way down to the town
+        if (top) { cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(px, py, TS, 1); }
+      } else if (theme === 'data') { // live wires
+        cx.fillStyle = '#0c1220'; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+        if (top) { cx.strokeStyle = (T >> 2) % 3 ? '#ffd23a' : '#8ff8ff'; cx.lineWidth = 1.4; cx.beginPath(); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 3 + hsh(i + x + BF * 3) * 4); cx.stroke(); }
+      } else if (theme === 'hall') { // a hole in the picture: static
         cx.fillStyle = '#0c0a12'; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
         for (let i = 0; i < 6; i++) { cx.fillStyle = hsh(x * 7 + y * 13 + i + BF * 3) > 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(255,60,200,.4)'; cx.fillRect(px + hsh(i + x + BF) * 14, py + hsh(i * 3 + y + BF) * 14, 2, 1); }
         if (top) { cx.fillStyle = 'rgba(255,60,200,.6)'; cx.fillRect(px, py, TS, 1.5); }
       } else {
-        const col = theme === 'gas' ? ['#3a2a4a', '#5a3a6a'] : ['#3a4a1a', '#5a7a2a'];
+        const col = theme === 'gas' ? ['#3a2a4a', '#5a3a6a'] : theme === 'pipes' ? ['#5a2030', '#8a3a4a'] : ['#3a4a1a', '#5a7a2a'];
         cx.fillStyle = col[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
         if (top) {
           paper(() => { cx.beginPath(); cx.moveTo(px, py + 4); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 2 + Math.sin(T * 0.08 + x + i) * 1.4); cx.lineTo(px + TS, py + TS); cx.lineTo(px, py + TS); cx.closePath(); }, col[1], { sh: 0, line: 0 });
@@ -850,17 +920,28 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
     } else if (c === '=') {
       if (theme === 'sewer') { paper(RR(px, py, TS, 5, 1), '#6a7a7a', { sh: 1.6 }); cx.fillStyle = '#2a3430'; for (let i = 0; i < 4; i++) cx.fillRect(px + 2 + i * 4, py + 1, 1.5, 3); }
       else if (theme === 'gas') { paper(RR(px, py, TS, 6, 1.5), '#c8b898', { sh: 1.6 }); cx.fillStyle = '#d83a3a'; cx.fillRect(px + 1, py + 2, TS - 2, 1.2); }
+      else if (theme === 'data') { paper(RR(px, py, TS, 5, 1), '#8ab0d0', { sh: 1.6 }); cx.fillStyle = '#2a3850'; for (let i = 0; i < 4; i++) cx.fillRect(px + 2 + i * 4, py + 1.5, 1.5, 2); }
+      else if (theme === 'dome') { paper(RR(px, py, TS, 5, 1), '#7a8498', { sh: 1.6 }); cx.fillStyle = '#ffd23a'; cx.fillRect(px + 1, py + 1.5, TS - 2, 1); }
       else { paper(RR(px, py, TS, 6, 1.5), '#8a6a4a', { sh: 1.6 }); cx.fillStyle = '#e8b030'; cx.fillRect(px + 1, py + 1.5, TS - 2, 1); }
     } else if (c === 'H') {
       if (theme === 'gas') { for (let i = 0; i < 2; i++) { paper(EL(px + 8, py + 4 + i * 8, 7.5, 3.6), '#2a2a30', { sh: 1 }); paper(EL(px + 8, py + 4 + i * 8, 3, 1.4), '#5a5a64', { sh: 0, line: 0.5 }); } }
       else if (theme === 'sewer') { paper(RR(px + 0.5, py + 0.5, 15, 15, 2), '#20a0a8', { sh: 1.4 }); text('DD', px + 8, py + 11, { size: 7, f: FT, al: 'center', c: '#fff' }); }
+      else if (theme === 'dome') { paper(RR(px + 0.5, py + 0.5, 15, 15, 1.5), '#8a8a96', { sh: 1.4 }); paper(RR(px + 2, py + 5, 12, 5, 1), '#fff6d8', { sh: 0, line: 0.5 }); text('TEMP', px + 8, py + 9.2, { size: 4.2, f: FT, al: 'center', c: '#c83838' }); }
+      else if (theme === 'pipes') { paper(RR(px + 0.5, py + 0.5, 15, 15, 2), '#a8742c', { sh: 1.4 }); paper(CI(px + 8, py + 8, 4), '#d83a3a', { sh: 0.6, line: 0.6 }); }
+      else if (theme === 'data') { paper(RR(px + 0.5, py + 0.5, 15, 15, 1), '#1c2a44', { sh: 1.4 }); for (let i = 0; i < 3; i++) { cx.fillStyle = hsh(x + i + (T >> 4)) > 0.5 ? '#58d8b0' : '#123'; cx.fillRect(px + 11, py + 3 + i * 4, 2, 2); } }
       else { paper(RR(px + 0.5, py + 0.5, 15, 15, 1.5), '#f4f0e8', { sh: 1.4 }); paper(RR(px + 4, py + 2, 8, 1.6, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, py + 11, { size: 4.6, f: FT, al: 'center', c: '#3a64a8' }); }
     } else if (c === 'S') { // a spring: air pump, steam valve, ballot box. It sits proud of the ground and squashes under you
       const near = G.p && Math.abs(G.p.x - (px + 8)) < 10 && Math.abs(G.p.y - py) < 6, sq = near ? 3 : 0, top = py - 7 + sq;
       cx.fillStyle = S.g[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
       if (theme === 'gas') { paper(RR(px + 1, top, 14, py + 16 - top, 2), '#3a7ad8', { sh: 1.4 }); text('AIR', px + 8, top + 7, { size: 5.5, f: FT, al: 'center', c: '#fff' }); text('FREE', px + 8, top + 13, { size: 4, f: FT, al: 'center', c: '#ffd23a' }); }
-      else if (theme === 'sewer') { paper(RR(px + 3, top + 3, 10, py + 16 - top - 3, 2), '#a8742c', { sh: 1.4 }); paper(EL(px + 8, top + 3, 7, 3), '#d83a3a', { sh: 0.8 }); if (T % 30 < 10) part(px + 8, top, { k: 'dust', vy: -0.8, vx: rand(-0.3, 0.3), life: 20, max: 20, r: 2, c: 'rgba(240,240,240,.7)' }); }
+      else if (theme === 'dome') { paper(RR(px + 1, top + 4, 14, py + 16 - top - 4, 1.5), '#ffd23a', { sh: 1.4 }); cx.fillStyle = INK; for (let i = 0; i < 3; i++) cx.fillRect(px + 2 + i * 5, top + 4, 2.5, 2); paper(RR(px + 2, top, 12, 4, 1), '#2a2a30', { sh: 0.8 }); }
+      else if (theme === 'data') { paper(RR(px + 1, top, 14, py + 16 - top, 2), '#26365a', { sh: 1.4 }); text('BOOT', px + 8, top + 8, { size: 5, f: FT, al: 'center', c: '#58d8b0' }); }
+      else if (theme === 'sewer' || theme === 'pipes') { paper(RR(px + 3, top + 3, 10, py + 16 - top - 3, 2), '#a8742c', { sh: 1.4 }); paper(EL(px + 8, top + 3, 7, 3), '#d83a3a', { sh: 0.8 }); if (T % 30 < 10) part(px + 8, top, { k: 'dust', vy: -0.8, vx: rand(-0.3, 0.3), life: 20, max: 20, r: 2, c: 'rgba(240,240,240,.7)' }); }
       else { paper(RR(px + 1, top, 14, py + 16 - top, 1.5), '#8a78d8', { sh: 1.4 }); paper(RR(px + 4, top + 2, 8, 1.5, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, top + 10, { size: 5, f: FT, al: 'center', c: '#fff' }); }
+    } else if (c === 'T' || c === 't') { // TEMPORARY scaffold planks: shake, drop, come back later
+      const cr = c === 'T' && G.crumbs && G.crumbs.find(q => q.x === x && q.y === y);
+      if (c === 't') { cx.strokeStyle = 'rgba(255,214,58,.35)'; cx.setLineDash([3, 2]); cx.strokeRect(px + 1, py + 1, TS - 2, 6); cx.setLineDash([]); }
+      else { const sh = cr ? rand(-1, 1) * Math.min(1.5, cr.t / 12) : 0; paper(RR(px + sh, py, TS, 7, 1.2), '#c8a060', { sh: 1.4 }); cx.fillStyle = '#8a6a3a'; cx.fillRect(px + 1 + sh, py + 5.5, TS - 2, 1); if (x % 2 === 0) text('TEMP', px + 8 + sh, py + 5, { size: 4, f: FT, al: 'center', c: '#c83838' }); }
     } else if (c === 'G' || c === 'g') { // a glitch block: on, off, flickering before it goes
       const on = c === 'G' ? GLA : GLB, warn = GLW[c];
       if (!on) { cx.strokeStyle = 'rgba(255,60,200,.45)'; cx.setLineDash([2, 2]); cx.strokeRect(px + 1, py + 1, TS - 2, TS - 2); cx.setLineDash([]); }
@@ -876,7 +957,9 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
     const px = x * TS, py = y * TS;
     if (c === 'F') cx.globalAlpha = fakeA;
     if (theme === 'gas') { paper(RR(px - 0.5, py - 1, TS + 1, 3.5, 0.5), S.top, { sh: 0, line: 0.8 }); if (x % 4 === 0) { cx.fillStyle = '#ffd23a'; cx.fillRect(px + 3, py + 0.5, 8, 1.2); } }
-    else if (theme === 'sewer') paper(() => { cx.beginPath(); cx.moveTo(px - 0.5, py - 1); cx.lineTo(px + TS + 0.5, py - 1); for (let i = 4; i >= 0; i--) cx.lineTo(px + i * 4, py + 2 + (i % 2) * 2.5 + hsh(x * 5 + i) * 2); cx.closePath(); }, S.top, { sh: 0, line: 0.8 });
+    else if (theme === 'dome') { paper(RR(px - 0.5, py - 1, TS + 1, 3, 0.5), '#2a2a30', { sh: 0, line: 0.6 }); for (let i = 0; i < 2; i++) { cx.fillStyle = '#ffd23a'; cx.fillRect(px + i * 8 + (x % 2) * 4, py - 0.5, 4, 2); } }
+    else if (theme === 'data') { paper(RR(px - 0.5, py - 1, TS + 1, 3, 0.5), S.top, { sh: 0, line: 0.6 }); if (x % 5 === 0) { cx.fillStyle = (T >> 3) % 2 ? '#58d8b0' : '#2a5a4a'; cx.fillRect(px + 6, py - 0.5, 4, 1.4); } }
+    else if (theme === 'sewer' || theme === 'pipes') paper(() => { cx.beginPath(); cx.moveTo(px - 0.5, py - 1); cx.lineTo(px + TS + 0.5, py - 1); for (let i = 4; i >= 0; i--) cx.lineTo(px + i * 4, py + 2 + (i % 2) * 2.5 + hsh(x * 5 + i) * 2); cx.closePath(); }, S.top, { sh: 0, line: 0.8 });
     else paper(RR(px - 0.5, py - 1.5, TS + 1, 4, 0.5), S.top, { sh: 0, line: 0.8 });
     cx.globalAlpha = 1;
   }
@@ -898,6 +981,22 @@ function drawFork(x, y, t) {
   paper(() => { cx.beginPath(); cx.moveTo(-4, -8); cx.lineTo(-4, -1); cx.quadraticCurveTo(-4, 2, 0, 2); cx.quadraticCurveTo(4, 2, 4, -1); cx.lineTo(4, -8); cx.lineTo(2.2, -8); cx.lineTo(2.2, -1); cx.lineTo(-2.2, -1); cx.lineTo(-2.2, -8); cx.closePath(); }, '#e8e0d0', { sh: 1, line: 0.8 });
   if ((t >> 3) % 2) { cx.strokeStyle = 'rgba(255,122,216,.7)'; cx.lineWidth = 0.8; cx.beginPath(); cx.arc(0, -4, 8, -0.8, 0.8); cx.stroke(); cx.beginPath(); cx.arc(0, -4, 8, Math.PI - 0.8, Math.PI + 0.8); cx.stroke(); }
   cx.restore();
+}
+function drawFan(e) { // a floor fan in a grate: the updraft column shows as streaks
+  const x = e.x, y = e.y;
+  for (let i = 0; i < 5; i++) { const yy = y - ((T * 3 + i * 31 + e.ph * 40) % e.h); cx.strokeStyle = `rgba(200,240,255,${0.35 * (1 - (y - yy) / e.h)})`; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x - 12 + i * 6, yy); cx.lineTo(x - 12 + i * 6, yy - 10); cx.stroke(); }
+  paper(RR(x - 14, y - 5, 28, 5, 1.5), '#5a6a84', { sh: 1.2 });
+  cx.save(); cx.translate(x, y - 2.5); cx.scale(1, 0.3); cx.rotate(T * 0.6); for (let i = 0; i < 3; i++) { cx.rotate(2.09); paper(EL(6, 0, 6, 2.5), '#c8d8e8', { sh: 0, line: 0.5 }); } cx.restore();
+}
+function drawSteam(e) { // a vent: warns with a hiss and a shake, then a column of steam
+  paper(RR(e.x - 7, e.y - 4, 14, 4, 1), e.shut ? '#6a6a74' : '#a8742c', { sh: 1.2 });
+  if (e.warn) { const w = (T >> 2) % 2; paper(EL(e.x + (w ? 1 : -1), e.y - 6, 4, 2), 'rgba(240,240,250,.7)', { sh: 0, line: 0 }); }
+  if (e.on) { const g = cx.createLinearGradient(0, e.y - 52, 0, e.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.85)'); cx.fillStyle = g; cx.fillRect(e.x - 6 + Math.sin(T * 0.5) * 1, e.y - 52, 12, 48); }
+}
+function drawValve(e) { // the red wheel. Edric counts every one
+  paper(RR(e.x - 1.5, e.y - 14, 3, 14, 1), '#8a8a96', { sh: 1 });
+  cx.save(); cx.translate(e.x, e.y - 16); cx.rotate(e.turned ? 1.6 : 0); paper(CI(0, 0, 6), e.turned ? '#7ad86a' : '#d83a3a', { sh: 1.2, line: 0.8 }); cx.strokeStyle = INK; cx.lineWidth = 0.8; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(Math.cos(i * 2.09) * -5, Math.sin(i * 2.09) * -5); cx.lineTo(Math.cos(i * 2.09) * 5, Math.sin(i * 2.09) * 5); cx.stroke(); } cx.restore();
+  if (!e.turned) text('!', e.x, e.y - 26 + Math.sin(T * 0.15) * 2, { size: 10, f: FT, al: 'center', c: '#ffd23a', out: 2 });
 }
 function drawSavLight(x, y, got) { // a warm light comes down
   const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
@@ -957,13 +1056,20 @@ function bust2(who, x, y, s) { // the new portraits
     paper(CI(0, -12, 9), '#ff2aa8', { sh: 0, line: 0.8 }); paper(CI(0, -12, 4), '#fff1d0', { sh: 0, line: 0 }); paper(CI(0, -12, 1.8), INK, { sh: 0, line: 0 });
     cx.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 6; i++) cx.fillRect(-15, -27 + i * 5 + (BF % 5), 30, 1);
   } else if (who === 'reed') { drawReed(0, 14, 1, { kind: 'strider', ph: T * 0.1 }); }
+  else if (who === 'todd') { // the Dome Guard: a uniform, a peaked cap, a badge, and eleven years of nobody
+    paper(RR(-17, -4, 34, 18, 9), COL.todd); paper(RR(-3, -2, 6, 7, 1), '#ffd23a', { sh: 0.6, line: 0.6 });
+    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(RR(-12, -27, 24, 8, 3), '#24345a', { sh: 1 }); paper(RR(-14, -21, 28, 3.4, 1.5), '#1a2440', { sh: 0.6 }); paper(CI(0, -23, 2), '#ffd23a', { sh: 0, line: 0.5 });
+    eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-7, -17.6, 5, 1); cx.fillRect(2, -17.6, 5, 1); cx.fillRect(-4, -7.5, 8, 1.2);
+    paper(RR(-8, -11, 16, 2.4, 1), '#8a6a4a', { sh: 0, line: 0 });
+  }
   else bust(who, 0, 0, 1);
   cx.restore();
 }
-// OOPS IN ADVANCE: the four maps of Season 1, built from calls so they can be read and changed.
+// OOPS IN ADVANCE: the seven maps of Season 1, built from calls so they can be read and changed.
 // Tiles: '#' ground, 'H' crate (hay / tires / Drain Daddies crate / ballot box), '=' plank (stand on top only),
 // 'C' the episode's deadly stuff, 'F' a fake wall, 'O' oil (slippery), 'S' a spring, 'W' water (swim),
-// 'G' and 'g' glitch blocks (solid in turns).
+// 'G' and 'g' glitch blocks (solid in turns), 'T' TEMPORARY planks (drop half a second after you land, come back later).
+// Things: 'fan' (an updraft h tiles tall), 'steam' (a vent on a timer; group g), 'valve' (shuts every vent in its group g).
 // Reach: Zeke jumps 3 tiles up and about 4 across. Springs throw him about 7 up. Beef floats about 12 across.
 'use strict';
 function mapMaker(W, Hh = 17) {
@@ -983,6 +1089,7 @@ function mapMaker(W, Hh = 17) {
     oil: (a, b) => { for (let x = a; x <= b; x++) set(x, 13, 'O'); },
     spring: x => set(x, 13, 'S'),
     glitch: (x, y, w, c = 'G') => { for (let i = 0; i < w; i++) set(x + i, y, c); },
+    temp: (x, y, w = 2) => { for (let i = 0; i < w; i++) set(x + i, y, 'T'); },
     e: (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y, id: id++ }, o)),
   };
   m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
@@ -1220,12 +1327,179 @@ function buildLevel4() {
   ground(206, 235); m.spring(210); m.spring(231); // ballot boxes: the way up to the Organ's crown
   return m.L;
 }
-const BUILDERS = [buildLevel1, buildLevel2, buildLevel3, buildLevel4];
+// ---------- Episode 5: The Dome ----------
+function buildLevel5() {
+  const m = mapMaker(236), { e, ground, pit, plat, hay, pates, arc, booth, spring, temp } = m;
+  // A: the bottom of the scaffolding. Learn that TEMPORARY means it.
+  ground(0, 19);
+  e('sign', 3, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'TEMPORARY planks drop half a second after you land. Do not stand there admiring them.')" });
+  booth(7, [['hal', "We're live from the top of the Dome."], ['nigel', 'Most of the top. The scaffolding is temporary.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('hopper', 16, 12);
+  pit(20, 27); temp(21, 12, 2); temp(25, 11, 2); arc(21, 26, 9);
+  ground(28, 40);
+  plat(31, 10, 4); e('J', 33, 8); pates(31, 34, 9);
+  e('kite', 36, 8); e('walker', 38, 12);
+  // B: up the tower and across on the planks. Officer Todd, who has never seen anybody go up.
+  ground(41, 47);
+  e('sign', 43, 12, { who: 'todd', text: 'Nobody goes up. ...You are going up. I am writing that down.' });
+  ground(48, 55, 10); pates(49, 54, 9); e('hopper', 52, 9);
+  pit(56, 64); temp(57, 10, 2); temp(61, 10, 2); arc(57, 62, 7);
+  ground(65, 70, 10); ground(71, 90);
+  e('check', 74, 12);
+  e('zuc', 77, 12);
+  m.sav(81);
+  e('note', 86, 12, { text: '0.47.4: Dome now 4% more temporary.' });
+  e('cool', 88, 12);
+  // C: across the crack. A long way down, and every plank is temporary.
+  booth(91, [['hal', 'And there it is. The crack.'], ['nigel', 'About the size of a Tuesday, Hal.']]);
+  ground(91, 91);
+  pit(92, 118);
+  temp(93, 12, 3); temp(98, 11, 3);
+  for (const x of [102, 103, 105]) m.set(x, 13, '#'); m.set(104, 13, 'S'); // a lift: the one solid thing up here
+  plat(102, 5, 4); e('note', 103, 4, { text: '0.47.4: Fixed the crack. Crack is now a feature.' });
+  temp(108, 11, 3); temp(113, 10, 3);
+  arc(93, 100, 8); arc(108, 115, 7); e('kite', 106, 7);
+  ground(118, 121);
+  ground(122, 130);
+  e('walker', 124, 12); e('check', 127, 12);
+  // D: the sock. Beef floats the gap where the glass is missing.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Hold jump. The only temporary thing up here that works is me.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('walker', 151, 12); e('bzzt', 155, 12); e('min', 158, 12); e('hopper', 161, 12); e('kite', 164, 8); e('walker', 167, 12);
+  pates(151, 154, 12);
+  // E: the press area. A lift, a stairway of planks, the button.
+  booth(171, [['hal', 'The press area.'], ['nigel', 'The Mayor has brought a podium. To the top of the Dome. On foot.']]);
+  ground(171, 205);
+  spring(175); plat(173, 7, 5); temp(179, 6, 2); temp(182, 5, 2); e('J', 183, 3); pates(173, 177, 6);
+  e('btn', 188, 12);
+  e('walker', 185, 12); e('hopper', 191, 12);
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.48.1: Press conferences can no longer be ended.' });
+  e('bzzt', 198, 12); e('walker', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231);
+  return m.L;
+}
+
+// ---------- Episode 6: Down the Pipes ----------
+function buildLevel6() {
+  const m = mapMaker(236), { e, ground, ceil, pit, plat, hay, pates, arc, booth, water } = m;
+  ceil(0, 235);
+  // A: the valve room. Steam on a timer; red wheels to shut it.
+  ground(0, 40);
+  e('sign', 3, 12, { who: 'kael', text: 'Somebody has to fix the valves. Touch a red wheel: the steam on that line stops. The rest, you time.' });
+  booth(8, [['hal', "We're under under."], ['nigel', "Under Drain Daddies, Hal. Brick doesn't come down here. Brick supervises from above above."]]);
+  pates(5, 9, 12);
+  e('picc', 12, 12);
+  e('valve', 15, 12, { g: 1 }); e('steam', 18, 12, { g: 1 }); e('steam', 21, 12, { g: 1, off: 50 });
+  e('strider', 25, 12);
+  e('steam', 29, 12, { g: 0 }); e('steam', 34, 12, { g: 0, off: 75 });
+  e('fork', 37, 12);
+  e('sign', 38, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Steam with no wheel: wait for it to stop hissing, then go.')" });
+  // B: the scald pit, a valve line, the deep pool.
+  pit(41, 46); plat(42, 11, 2); plat(45, 10, 2); e('pate', 42, 10); e('pate', 45, 9);
+  ground(47, 62);
+  e('valve', 48, 12, { g: 2 }); e('steam', 51, 12, { g: 2 }); e('steam', 54, 12, { g: 2, off: 40 });
+  e('spring', 57, 12); pates(49, 53, 12);
+  e('check', 60, 12);
+  water(63, 74); e('J', 68, 15); pates(64, 67, 14); pates(70, 73, 14);
+  ground(75, 90);
+  e('cool', 77, 12);
+  m.sav(80);
+  e('bellows', 86, 12); e('note', 89, 12, { text: '0.47.5: Pipes now go somewhere. (Under review.)' });
+  // C: the raft through the pipe organ, then the long hiss.
+  booth(91, [['hal', 'Those are organ pipes, Nigel.'], ['nigel', 'Under a town. Humming. That is not plumbing, Hal. That is a set.']]);
+  pit(92, 110);
+  e('wagon', 92, 12, { to: 106, k: 'raft' }); e('kite', 99, 7);
+  arc(93, 108, 9);
+  ground(111, 130);
+  e('valve', 112, 12, { g: 3 }); e('steam', 115, 12, { g: 3 }); e('steam', 118, 12, { g: 3, off: 50 }); e('steam', 121, 12, { g: 3, off: 100 });
+  plat(115, 10, 3); plat(119, 8, 3); e('note', 120, 7, { text: '0.47.5: The hum is a feature. Do not mute the hum.' });
+  e('picc', 124, 12);
+  e('check', 128, 12);
+  // D: the sock. Beef's gas is the one sound they can't eat.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Hold jump. Down here I am the loudest thing.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('picc', 151, 12); e('strider', 155, 12); e('min', 158, 12); e('spring', 161, 12); e('bellows', 166, 12);
+  pates(151, 154, 12);
+  // E: the wings of the stage. Lights through the pipes.
+  booth(171, [['hal', 'Is that... a stage?'], ['nigel', 'Under the town, Hal. Under the drain. A whole stage.']]);
+  ground(171, 205);
+  e('fork', 173, 12);
+  water(176, 186); e('btn', 181, 15); e('note', 184, 14, { text: '0.47.5: Merged the drain with a game show. Tests pass.' }); pates(177, 180, 14);
+  plat(189, 10, 3); plat(193, 8, 3); e('J', 194, 6);
+  e('strider', 190, 12); e('valve', 196, 12, { g: 4 }); e('steam', 199, 12, { g: 4 }); e('picc', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231); // steam valves: the way up to the crown
+  return m.L;
+}
+
+// ---------- Episode 7: 3 A.M. ----------
+function buildLevel7() {
+  const m = mapMaker(236), { e, ground, ceil, pit, plat, hay, pates, arc, booth, spring, glitch, temp, oil, water } = m;
+  ceil(0, 235);
+  // A: the server floor. Fans blow you up the racks. Then the oil from the backup generator.
+  ground(0, 19);
+  e('sign', 3, 12, { who: 'cache', text: 'Welcome to my Data Center. Floor fans blow you up. Wires bite. Everything else is training data. Bzzt.' });
+  booth(8, [['hal', 'The finale. Live from the Data Center.'], ['nigel', 'It is 2:51 in the morning, Hal. Nobody is watching. Everybody is watching.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('bzzt', 15, 12);
+  e('fan', 19, 12, { h: 9 }); ground(20, 27, 7); pates(21, 26, 6); e('J', 24, 4);
+  ground(28, 40); ground(28, 29, 10); oil(31, 37); e('roll', 34, 12);
+  // B: a wire pit with a fan in it, a valve line, the coolant pool.
+  pit(41, 48); e('fan', 44, 13, { h: 10 }); arc(42, 47, 8);
+  ground(49, 62);
+  e('valve', 50, 12, { g: 1 }); e('steam', 53, 12, { g: 1 }); e('spring', 57, 12); pates(54, 56, 12);
+  e('check', 60, 12);
+  water(63, 74); pates(64, 73, 14);
+  ground(75, 90);
+  e('zuc', 77, 12);
+  m.sav(80);
+  e('hopper', 85, 12); e('note', 87, 12, { text: '0.49 (scheduled): Pushes itself at 3:04. Do not ask.' }); e('cool', 89, 12);
+  // C: the season, in one corridor: planks, glitch blocks, a fan, more planks.
+  booth(91, [['hal', "It's all here, Nigel. Every bad week."], ['nigel', 'Planks from the Dome. Blocks from the election. A fan. A whole season of bugs.']]);
+  ground(91, 91);
+  pit(92, 118);
+  temp(93, 12, 3); glitch(98, 11, 3, 'G');
+  for (const x of [102, 103, 104, 105]) m.set(x, 13, '#'); e('fan', 104, 12, { h: 9 });
+  plat(102, 5, 4); e('note', 103, 4, { text: '0.47.6: Fixed everything. (Temporarily.) (Oops in advance.)' });
+  glitch(108, 11, 3, 'g'); temp(113, 10, 3);
+  arc(93, 100, 8); arc(108, 115, 7); e('kite', 107, 6);
+  ground(118, 121);
+  ground(122, 130);
+  e('walker', 124, 12); e('check', 127, 12);
+  // D: the sock, once more, over the wires.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Last time. Hold jump. Then let him do the hard part. It's his patch.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('walker', 150, 12); e('picc', 153, 12); e('bzzt', 156, 12); e('min', 158, 12); e('strider', 161, 12); e('hopper', 164, 12); e('bellows', 167, 12);
+  pates(151, 154, 12);
+  // E: the button room. A fan up to the last J; the patch waits past the door.
+  booth(171, [['hal', 'There it is. The big red button.'], ['nigel', 'And under it, Hal, a laptop. Pushing at 3:04.']]);
+  ground(171, 205);
+  e('fan', 175, 12, { h: 10 }); plat(173, 5, 5); e('J', 175, 3); pates(173, 177, 4);
+  e('btn', 188, 12);
+  e('walker', 180, 12); e('kite', 184, 8); e('roll', 190, 12);
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.49: Cancelled by user. First time ever.' });
+  e('bzzt', 198, 12); e('spring', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231);
+  return m.L;
+}
+const BUILDERS = [buildLevel1, buildLevel2, buildLevel3, buildLevel4, buildLevel5, buildLevel6, buildLevel7];
 // OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
 // the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
 'use strict';
-Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8' });
-Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN' });
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
+Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
 
 const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',
   'THREE SECONDS AGO', 'ONE INCIDENT REPORT LATER', 'AFTER A WORD FROM OUR SPONSORS', 'PREVIOUSLY, ON EVERYTHING'];
@@ -1245,6 +1519,12 @@ const BOOTH = {
   reed: [[['hal', 'A Reedkin got him.'], ['nigel', "Wrong show, Hal. That's from the game show."]],
          [['hal', 'Silenced.'], ['nigel', 'Walking organ pipe. You could hear it coming. Then you could not hear anything.']]],
   boom: [[['hal', 'Bzzt, and then boom.'], ['nigel', 'You could see it coming. It said bzzt.']]],
+  drop: [[['hal', 'He fell off the Dome.'], ['nigel', "Temporarily, Hal. He'll be back. They always come back."]],
+         [['hal', 'Off the scaffolding.'], ['nigel', 'It said TEMPORARY, Hal. It was being honest.']]],
+  steam: [[['hal', 'Steamed.'], ['nigel', 'Somebody has to fix the valves, Hal. Not him, apparently.']],
+          [['hal', 'Right into the steam.'], ['nigel', "That's a lot of pressure. In the pipe and emotionally."]]],
+  wire: [[['hal', 'Into the live wires.'], ['nigel', 'Everything in the Data Center is live, Hal. Especially the chat.']],
+         [['hal', 'Zapped.'], ['nigel', 'Please rate this response, Hal.']]],
   boss: [[['hal', 'Flattened.'], ['nigel', "That's the boss, Hal. That's what they're for."]],
          [['hal', 'The big one wins again.'], ['nigel', "It's a very big one, Hal. Very big."]]],
 };
@@ -1271,6 +1551,9 @@ const SAV_LINES = [
   n => `Hey. It's quiet in here. Out there it's ${n.elections} elections and a Dome. Take a minute. Take a life, actually. Here.`,
   n => `I sell houses. I make music. I'm the only normal guy in town. ${n.deaths} deaths, man. That's not normal.`,
   n => `Fried, man. The whole place. But you found the light. Here, have a spare you.`,
+  n => `Top of the Dome, man. Long way down. You've done it ${n.deaths} times. Here. One more.`,
+  n => `Hear that? The hum. Only song in this town I didn't write. Take a life, man.`,
+  n => `It's 3 A.M. Nobody's supposed to be up. Except us, man. ${n.jar} in the jar. Here.`,
 ];
 
 // ---------- the season ----------
@@ -1303,7 +1586,7 @@ const EPISODES = [
 
   { n: 2, title: 'THE GAS-N-GO', theme: 'gas', song: 'gas', hazard: 'premium', boss: 'pump', bossName: 'PUMP FOUR',
     start: 'The Gas-N-Go. Vern says pump four is "doing a thing". Pump four is always doing a thing.',
-    check: ['vern', 'Receipt printed. You start here next time. Two stars.'],
+    check: ['vern', 'Receipt printed. You start here next time. Two stars.'], stamp: 'PRINTED!',
     goal: 'Zeke pays for gas.', did: 'NO.',
     cold: [
       { who: 'narr', night: 1, text: "3:00 A.M. The Gas-N-Go. Vern's night shift." },
@@ -1366,12 +1649,89 @@ const EPISODES = [
       { who: 'kael', text: 'The count is in. Glenn: all of it. The Grand Organ: one. The Organ voted for itself.' },
       { who: 'glenn', text: 'As planned. Temporarily.' },
       { who: 'zeke', text: 'Pushing 0.48.' },
-      { who: 'narr', text: 'And for the first time in the history of Mistake Bay, the patch worked.' },
+      { who: 'narr', text: 'And for about four minutes, the patch worked.' },
       { who: 'cache', text: 'Nice. I pressed the button again to celebrate. Bzzt.' },
-      { who: 'beef', text: "Woof. (TRANSLATION: 'Season two.')" },
+      { who: 'narr', text: 'High over the town, something went tink. A crack ran across the top of the Dome.' },
+      { who: 'glenn', text: 'The Dome is fine. It is temporary. Those are the same thing. Next question.' },
       { who: 'june', text: 'Zeke. We are picking a wedding date. Tonight.' },
       { who: 'zeke', text: 'After the hotfix.' }],
-    next: "Woof. (TRANSLATION: 'Nobody learned anything. That's the show.')" },
+    next: "Woof. (TRANSLATION: 'Next week: the Dome. Bring a ladder. He won't.')", stamp: 'STAMPED!' },
+
+  { n: 5, title: 'THE DOME', theme: 'dome', song: 'dome', hazard: 'drop', boss: 'mayor', bossName: 'THE PRESS CONFERENCE',
+    start: 'The crack is at the very top. The scaffolding says TEMPORARY. All of it says TEMPORARY.',
+    check: ['todd', 'Dome Guard. You may respawn here. Do not touch the Dome. I told the Dome the same thing.'],
+    goal: 'Zeke fixes the Dome.', did: 'TEMPORARILY.', stamp: 'SECURED!',
+    cold: [
+      { who: 'narr', night: 1, text: '4:12 A.M. The top of the Dome. A crack about the size of a Tuesday.' },
+      { who: 'todd', night: 1, text: 'Dome Guard. Nobody goes up. That is the whole job. Eleven years. Nobody has ever tried.' },
+      { who: 'glenn', text: 'Press conference. The Dome is fine. The crack is temporary. The scaffolding is temporary. I am not.' },
+      { who: 'mort', text: 'I know exactly when the Dome comes down, meat. Not telling. It is funnier this way.' },
+      { who: 'glenn', text: 'Mort is not invited to the press conference. Next question.' },
+      { who: 'zeke', text: "It's a rendering bug. I just have to get to the top and push a fix from the top. It's a long story." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'The planks that say TEMPORARY drop when you stand on them. Like his promises. Keep moving.')" },
+      { goal: 'Zeke fixes the Dome.' }],
+    ending: [
+      { who: 'glenn', text: 'I always come back. ...Anyway. No further questions. The Dome is fixed.' },
+      { who: 'narr', text: 'Zeke patched the crack with a laptop sticker that said WORKS ON MY MACHINE. It held.' },
+      { who: 'todd', text: 'Nobody goes up. Two people and a dog went up. I am filing that.' },
+      { who: 'mort', text: 'Not bad, meat. Still not telling you.' },
+      { who: 'narr', text: 'Up there, in the quiet, Zeke heard it: under the whole town, a hum. One note. Holding.' },
+      { who: 'kael', text: 'That is coming from the pipes. Somebody has to fix the valves.' }],
+    next: "Woof. (TRANSLATION: 'Next week: down the pipes. All the way down.')" },
+
+  { n: 6, title: 'DOWN THE PIPES', theme: 'pipes', song: 'pipes', hazard: 'steam', boss: 'metronome', bossName: 'THE METRONOME',
+    start: 'Edric says the pipes go all the way down. Under Drain Daddies. Under under.',
+    check: ['kael', 'Valve log signed. You may respawn here. I am early. You are... deep.'],
+    goal: 'Zeke finds where the Reedkin come from.', did: 'YES. A GAME SHOW.', stamp: 'LOGGED!',
+    cold: [
+      { who: 'narr', text: 'Under Drain Daddies there is another drain. Under that, a door nobody has the keys to. Edric Sorrel has the keys to everything.' },
+      { who: 'kael', text: 'Somebody has to fix the valves. I count the valves. I narrate the valves. Four hundred and twelve valves.' },
+      { who: 'brick', text: "Bro. I don't go under under. Gary goes under under. I supervise from above above." },
+      { who: 'gary', text: '(Gary hands Zeke the mop. Gary nods once.)' },
+      { who: 'feed', text: 'Previously, on everything: a crack in the Dome. Tonight: what is under the drain.' },
+      { who: 'feed', text: 'Stay tuned.' },
+      { who: 'zeke', text: 'If the Reedkin come up the pipes, the pipes go somewhere. Somewhere is a bug. I can fix somewhere.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Steam is hot. Touch the red wheels and it stops. The rest, you time.')" },
+      { goal: 'Zeke finds where the Reedkin come from.' }],
+    ending: [
+      { who: 'narr', text: 'At the bottom of the pipes was a stage. Lights. A podium. And a tuning fork the size of a tower: the Keynote, humming.' },
+      { who: 'feed', text: "The one note I can't autoplay over." },
+      { who: 'zeke', text: "It's the game show. The pipes go to the game show. Two shows, one channel. The merge conflict is a PLACE." },
+      { who: 'kael', text: 'I have counted the stage. It is very large. It is also directly under the Data Center.' },
+      { who: 'narr', text: 'Above the stage, in the dark, a big red button blinked. Next to it, Lil Cache was setting an alarm.' },
+      { who: 'cache', text: '3:04 A.M. I press it again. Bigger. Oops in advance. Bzzt.' },
+      { who: 'zeke', text: 'Wait. I scheduled 0.49 to auto-push at 3:04.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Of course you did.')" }],
+    next: "Woof. (TRANSLATION: 'Next week: 3 A.M. The finale. Do not ship it.')" },
+
+  { n: 7, title: '3 A.M.', theme: 'data', song: 'data', hazard: 'wire', boss: 'patch', bossName: 'PATCH 0.47',
+    start: '2:51 A.M. The button is at the bottom. So is my laptop. I have thirteen minutes.',
+    check: ['cache', 'Checkpoint saved to the cloud. The cloud is me. Please rate this response. Bzzt.'],
+    goal: "Zeke doesn't ship it.", did: '...YES.', stamp: 'SAVED!',
+    cold: [
+      { who: 'narr', night: 1, text: '2:50 A.M. The hill. The Data Center. The fans never stop.' },
+      { who: 'zeke', night: 1, text: 'At 3:04 my laptop pushes 0.49. At 3:04 Lil Cache presses the button. Last time those met in the middle, we got spawns.' },
+      { who: 'june', night: 1, text: 'Then cancel the push.' },
+      { who: 'zeke', night: 1, text: "I can't cancel it from here. The laptop's in the Data Center. Under the button. It's a long story. It's my whole story." },
+      { who: 'brick', night: 1, text: 'Bro. Finale. Drain Daddies is sponsoring. Half up front.' },
+      { who: 'mort', night: 1, text: 'I have seen how this ends, meat. Tonight I might even tell you.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Floor fans blow you up. Ride them. Wires bite. And everything from before is down here too.')" },
+      { goal: "Zeke doesn't ship it." }],
+    ending: [
+      { who: 'narr', night: 1, text: '3:03 A.M. Zeke reached the laptop. One minute on the clock.' },
+      { who: 'zeke', night: 1, text: 'Push 0.49 in sixty seconds. Cancel? It works on my mach...' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Zeke.')" },
+      { who: 'zeke', night: 1, text: 'Cancel.' },
+      { who: 'narr', night: 1, text: '3:04 A.M. Lil Cache pressed the button. Nothing met it in the middle. Nothing happened.' },
+      { who: 'cache', night: 1, text: 'Huh. Nothing happened. That has never happened. Please rate this response.' },
+      { who: 'narr', text: 'The spawns stopped. The Dome held. Under the town, the Keynote kept humming, and the Reedkin went quiet.' },
+      { who: 'glenn', text: 'As planned. Temporarily.' },
+      { who: 'june', text: "Zeke. You didn't ship it." },
+      { who: 'zeke', text: "I didn't ship it. ...I'll ship it Monday. With tests." },
+      { who: 'june', text: 'Wedding date. Tonight.' },
+      { who: 'zeke', text: '...Monday. With tests.' },
+      { who: 'mort', text: 'Now I can tell you how it ends, meat. Badly. Lovingly. Mostly badly.' }],
+    next: "Woof. (TRANSLATION: 'Nobody learned anything. Zeke learned one thing. That's the show.')" },
 ];
 
 const CREDITS = [
@@ -1379,11 +1739,15 @@ const CREDITS = [
   ['ZEKE', 'the app guy. ships it broken'], ['BEEF', 'as himself'], ['JUNE', 'grows it, cooks it, ends it'],
   ['BRICK', 'supervised'], ['GARY', 'did the work'], ['LIL CACHE', 'pressed the button'], ['MAYOR GLENN', 'again'],
   ['VERN', 'two stars'], ['TRISH', 'up since four'], ['MORT', 'never once late'], ['EDRIC SORREL', 'counted everything'],
-  ['SAV', 'the only normal guy'], ['HAL & NIGEL', 'in the booth'], ['', ''],
+  ['SAV', 'the only normal guy'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
   ['GUEST STARS', 'from HOLD THAT NOTE!'], ['THE FEED', 'asked for plumbing, but more'], ['THE REEDKIN', 'ate the sound'],
-  ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['', ''],
-  ['NO SPAWNS WERE HARMED.', 'Several were filed.'], ['WEDDING DATES PICKED', '0'], ['', ''], ['THANKS FOR WATCHING.', "Don't get up. You never do."],
+  ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['THE METRONOME', 'kept time'], ['THE KEYNOTE', 'held the note'], ['', ''],
+  ['PATCH 0.47', 'shipped broken'], ['PATCH 0.49', 'did not ship'], ['', ''],
+  ['NO SPAWNS WERE HARMED.', 'Several were filed.'], ['WEDDING DATES PICKED', '0 (Monday)'], ['', ''], ['THANKS FOR WATCHING.', "Don't get up. You never do."],
 ];
+// After the credits, before the menu. Left empty on purpose for the show's writers: put cards here
+// in the same shape as a cold open ({ who, text, night }) and they play after the credits roll.
+const POSTCREDITS = [];
 // the 100% reward: Mort wipes the pool in his garden and shows the timeline where...
 const TIMELINE = [
   { who: 'mort', night: 1, text: 'One hundred percent. Fine. Come down to the garden, meat. I will show you a timeline.' },
@@ -1402,8 +1766,10 @@ const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, not
 const EP = () => EPISODES[G.ep];
 
 // ---------- the save: what you've found in each episode, kept across runs ----------
-let SAVE = { eps: [{}, {}, {}, {}], timeline: 0 };
+let SAVE = { eps: EPISODES.map(() => ({})), timeline: 0 };
 try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SAVE = Object.assign(SAVE, s); } catch (_) {}
+while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
+const LAST = EPISODES.length - 1;
 function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
 function epTotals(i) {
   const L = BUILDERS[i](), c = { pate: 0, J: 0, note: 0, sav: 0 };
@@ -1479,10 +1845,13 @@ function mkEnt(d) {
   }
   else if (d.t === 'wagon') { const w = d.k === 'yukon' ? 64 : d.k === 'car' ? 52 : 48; Object.assign(o, { x: d.x * TS, y: d.y * TS, w, x0: d.x * TS, x1: d.to * TS, ph: d.ph || 0, dx: 0 }); }
   else if (d.t === 'booth') o.x = d.x * TS;
+  else if (d.t === 'fan') Object.assign(o, { w: 24, h: (d.h || 8) * TS, fx: 1 });
+  else if (d.t === 'steam' || d.t === 'valve') Object.assign(o, { w: 12, h: 12, fx: 1, off: d.off || 0 });
   else Object.assign(o, { w: 12, h: 12 });
   return o;
 }
 function spawnAll() {
+  if (G.crumbs) for (const c of G.crumbs) G.L.g[c.y][c.x] = 'T'; G.crumbs = []; // temporary planks come back on a respawn
   G.ents = []; G.shots = []; G.bshots = []; G.rings = []; G.boss = null; G.arena = false; G.hat = null; G.june = null;
   for (const d of G.L.ents) { if (G.got[d.id]) continue; G.ents.push(mkEnt(d)); }
 }
@@ -1495,7 +1864,7 @@ function resetPlayer() {
 
 // ---------- the season flow ----------
 function startEpisode(i) {
-  G.ep = i;
+  G.ep = i; G.crumbs = [];
   Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
   G.L = BUILDERS[i]();
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
@@ -1520,6 +1889,9 @@ function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else i
 // ---------- the player ----------
 function upPlayer() {
   const p = G.p;
+  if (!p.dead) for (const f of G.ents) if (f.t === 'fan' && Math.abs(p.x - f.x) < 20 && p.y <= f.y + 2 && p.y > f.y - f.h) { // a floor fan: an updraft
+    p.vy = Math.max(p.vy - 1.1, -3.6); p.coy = 0; p.fan = 3; if (T % 5 === 0) part(p.x + rand(-6, 6), p.y, { k: 'dust', vx: 0, vy: -2, life: 16, max: 16, r: 1.5, c: 'rgba(200,240,255,.7)' });
+  }
   if (p.dead) { p.dead++; p.vy += 0.35; p.y += p.vy; if (p.dead > 75) afterDeath(); return; }
   const beef = p.beef > 0, inW = boxHas(p, 'W', 4), oily = p.ground && p.under === 'O';
   const MAX = inW ? 1.5 : beef ? 2.1 : 2.45, ACC = inW ? 0.18 : oily ? 0.11 : p.ground ? 0.38 : 0.26;
@@ -1539,7 +1911,8 @@ function upPlayer() {
   } else {
     if (p.swim) p.swim = 0;
     if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
-    if (!held.jump && p.vy < -2.2 && !p.spring) p.vy *= 0.55;
+    if (!held.jump && p.vy < -2.2 && !p.spring && !p.fan) p.vy *= 0.55;
+    if (p.fan) p.fan--;
     p.vy += 0.42;
   }
   if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) {
@@ -1560,10 +1933,15 @@ function upPlayer() {
     p.vy = held.jump ? -11 : -10; p.ground = false; p.spring = 1; sfx.boing(); word(G.ep === 1 ? 'AIR IS FREE' : 'BOING', p.x, p.y - 30, '#8ff8ff');
   }
   if (p.ground && !wasGround) dust(p.x, p.y, 3);
+  if (p.ground) { // TEMPORARY planks: stand on one and it lets go
+    const ty = Math.floor(p.y / TS);
+    for (let tx = Math.floor((p.x - p.w / 2 + 0.5) / TS); tx <= Math.floor((p.x + p.w / 2 - 0.5) / TS); tx++)
+      if (tileAt(tx, ty) === 'T' && !G.crumbs.some(c => c.x === tx && c.y === ty)) { G.crumbs.push({ x: tx, y: ty, t: 0 }); tone(300, 0.08, { type: 'square', vol: 0.04 }); }
+  }
   if (G.arena) { const a = G.L.arena; p.x = clamp(p.x, a.x0 * TS + p.w / 2, a.x1 * TS - p.w / 2); }
   if (p.ground && Math.abs(p.vx) > 0.1) p.ph += Math.abs(p.vx) * 0.22;
   if (inW) p.ph += 0.15;
-  if (p.ground && !p.on && p.under !== 'G' && p.under !== 'g' && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
+  if (p.ground && !p.on && p.under !== 'G' && p.under !== 'g' && p.under !== 'T' && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
   if (boxHas(p, 'solid', 2.5)) { p.y -= 3; p.vy = Math.min(p.vy, 0); } // a glitch block switched on inside him
   if (p.inv) p.inv--;
   if (boxHas(p, 'C', 3)) return die(EP().hazard);
@@ -1723,11 +2101,29 @@ function upPlay() {
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
   upPlayer();
   const p = G.p;
+  for (const c of G.crumbs) {
+    c.t++;
+    if (c.t === 34) { G.L.g[c.y][c.x] = 't'; sfx.splat(); for (let i = 0; i < 4; i++) part(c.x * TS + 8, c.y * TS + 4, { k: 'paper', vx: rand(-1, 1), vy: rand(-1, 1), life: 40, max: 40, c: '#c8a060', vr: rand(-0.3, 0.3), r: 2.5 }); }
+    if (c.t > 300 && !(Math.abs(p.x - (c.x * TS + 8)) < 14 && p.y > c.y * TS - 8 && p.y - p.h < c.y * TS + 16)) { G.L.g[c.y][c.x] = 'T'; c.done = 1; }
+  }
+  G.crumbs = G.crumbs.filter(c => !c.done);
   let near = 0;
   for (const e of G.ents) {
     if (e.enemy) { upEnemy(e); if (e.reed && !e.dead) near = Math.max(near, 1 - Math.hypot(e.x - p.x, e.y - p.y) / 160); }
     else if (!p.dead && e.t === 'booth') { if (p.x > e.x && !G.seen['b' + e.id]) { G.seen['b' + e.id] = 1; for (const [w, s] of e.lines) say(w, s); } }
     else if (!p.dead && e.t === 'sign') { if (Math.abs(p.x - e.x) < 22 && Math.abs(p.y - e.y) < 30 && !G.seen['s' + e.id]) { G.seen['s' + e.id] = 1; say(e.who, e.text, 320); if (e.who === 'beef') sfx.bark(); } }
+    else if (e.t === 'fan') { /* handled in upPlayer */ }
+    else if (e.t === 'steam') {
+      const ph = (T + e.off) % 150; e.on = !e.shut && ph < 45; e.warn = !e.shut && ph >= 118;
+      if (e.on && onScreen(e) && T % 3 === 0) part(e.x + rand(-4, 4), e.y - rand(4, 40), { k: 'dust', vx: rand(-0.4, 0.4), vy: -1.5, life: 20, max: 20, r: rand(3, 5), c: 'rgba(240,240,250,.75)' });
+      if (e.on && !p.dead && Math.abs(p.x - e.x) < 6 + p.w / 2 && p.y > e.y - 50 && p.y - p.h < e.y) hurt('steam');
+    }
+    else if (e.t === 'valve') {
+      if (!p.dead && !e.turned && Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 26) {
+        e.turned = 1; sfx.pipe(); word('VALVE SHUT', e.x, e.y - 30, '#8ff8ff'); for (const v of G.ents) if (v.t === 'steam' && v.g === e.g) v.shut = 1;
+        if (!G.seen.valve) { G.seen.valve = 1; say('kael', 'Somebody has to fix the valves. Thank you. I counted that one.'); }
+      }
+    }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
@@ -1759,7 +2155,7 @@ function upPlay() {
 }
 function touchCheck(e) {
   G.checkOn[e.id] = 1; G.check = { x: e.x, y: e.y };
-  sfx.stamp(); word(G.ep === 3 ? 'STAMPED!' : G.ep === 1 ? 'PRINTED!' : 'FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
+  sfx.stamp(); word(EP().stamp || 'FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
   if (!G.seen.check) { G.seen.check = 1; say(EP().check[0], EP().check[1]); }
 }
 function collect(e) {
@@ -1843,25 +2239,31 @@ function upPause() {
   if (hit.btn) { toMenu(G.ep); return; }
   if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = 'play'; else toMenu(G.ep); } }
 }
-const MENU_X = i => 18 + i * 113;
+// seven cards on a strip that slides to keep the picked one in view
+const MENU_X = i => 18 + i * 113 - (G.menuScroll || 0);
 function upMenu() {
-  if (hit.left) { G.menuSel = (G.menuSel + 3) % 4; sfx.select(); }
-  if (hit.right) { G.menuSel = (G.menuSel + 1) % 4; sfx.select(); }
+  const N = EPISODES.length;
+  if (hit.left) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
+  if (hit.right) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
+  const want = clamp(G.menuSel * 113 - 188, 0, N * 113 + 18 - VW + 9);
+  G.menuScroll = G.menuScroll == null ? want : G.menuScroll + (want - G.menuScroll) * 0.2;
   let go = G.stT > 15 && (hit.jump || hit.start) ? G.menuSel : -1;
   if (hit.tap && TAP) {
-    for (let i = 0; i < 4; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
-    if (TAP.y > 236 && SAVE.eps[3].clear) startCredits();
+    for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
+    if (TAP.y > 246 && SAVE.eps[LAST].clear) startCredits();
   }
-  if (hit.btn && SAVE.eps[3].clear) startCredits();
+  if (hit.btn && SAVE.eps[LAST].clear) startCredits();
   if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
 function startCredits() { G.st = 'credits'; G.stT = 0; G.credY = 0; playSong('credits'); }
 function afterNobody() {
-  if (G.ep === 3) { startCredits(); return; }
-  toMenu(Math.min(3, G.ep + 1));
+  if (G.ep === LAST) { startCredits(); return; }
+  toMenu(Math.min(LAST, G.ep + 1));
 }
 function afterCredits() {
+  if (POSTCREDITS.length && !G.postDone) { G.postDone = 1; runCards(POSTCREDITS, afterCredits); return; }
+  G.postDone = 0;
   if (totalPct() >= 100 && !SAVE.timeline) { SAVE.timeline = 1; writeSave(); G.L = BUILDERS[0](); runCards(TIMELINE, () => toMenu(0)); return; }
   toMenu(G.menuSel);
 }
@@ -1887,7 +2289,7 @@ function step() {
   clearHits();
 }
 function bark2() { sfx.bark(); laugh(); }
-// OOPS IN ADVANCE: the four bosses. Each has make, update, a touch rule, and a draw.
+// OOPS IN ADVANCE: the seven bosses. Each has make, update, a touch rule, and a draw.
 'use strict';
 const FLOOR = 13 * TS;
 function arenaX(u) { const a = G.L.arena; return (a.x0 + (a.x1 - a.x0) * u) * TS; }
@@ -2019,6 +2421,92 @@ const BOSSES = {
     death(b) { notes(b.x, b.y - 40, 40); sfx.pipe(); G.flash = 24; say('kael', 'The Organ has conceded. I counted it conceding. Once.'); say('hal', 'THE GRAND ORGAN IS DOWN!'); },
     outro: b => b.t === 200,
   },
+
+  // ---------- 5: the Mayor's press conference, on top of the Dome ----------
+  mayor: {
+    make: () => ({ x: arenaX(0.75), y: FLOOR, w: 30, h: 36, hp: 5, st: 'speech', t: 0, f: -1, inv: 0, cyc: 0 }),
+    intro: () => { say('glenn', 'Press conference. On top of the Dome. Questions? No.'); say('hal', 'The Mayor has carried a podium to the top of the Dome.'); say('nigel', 'Jump it when he charges, Hal. Stomp it when he ducks.'); },
+    update(b, p) {
+      b.vy = Math.min((b.vy || 0) + 0.4, 8); moveX(b, b.vx || 0); moveY(b, b.vy); clampB(b);
+      const fast = b.hp <= 2 || b.again ? 0.7 : 1;
+      if (b.st === 'speech') { // questions, lobbed into the crowd
+        b.vx = 0; b.f = p.x < b.x ? -1 : 1;
+        if (b.t % 38 === 20) { bshot({ k: 'q', x: b.x + b.f * 10, y: b.y - 44, vx: clamp((p.x - b.x) / 60, -3.5, 3.5) + rand(-0.4, 0.4), vy: -4.6, r: 5 }); sfx.blip(); }
+        if (b.t > 130 * fast) { b.st = 'charge'; b.t = 0; b.vx = b.f * 3.2; sfx.honk(); word('NEXT QUESTION!', b.x, b.y - 56, '#8a78d8'); say('glenn', 'Next question.'); }
+      } else if (b.st === 'charge') {
+        if (T % 3 === 0) dust(b.x - b.f * 14, b.y, 1);
+        if (b.hitW) { b.st = 'duck'; b.t = 0; b.vx = 0; land(b, 7); sfx.boom(); word('NO COMMENT', b.x, b.y - 50, '#fff'); }
+      } else if (b.st === 'duck') { // he hides inside the podium: the lid is right there
+        b.h = Math.max(24, b.h - 2);
+        if (b.t > 110 * fast) { b.h = 36; b.st = 'speech'; b.t = 0; if (++b.cyc % 2 === 0) spawnMinis(b, 'walker', 1, 3); }
+      }
+    },
+    weak: b => b.st === 'duck',
+    again: 3,
+    comeback(b) { // he always comes back
+      b.st = 'speech'; b.t = 0; b.h = 36; b.vx = 0; b.inv = 100; G.flash = 16; G.bshots = [];
+      for (const e of G.ents) if (e.enemy && !e.dead) kill(e, 'btn');
+      word('RE-ELECTED!', b.x, b.y - 60, '#ffd23a'); confetti(b.x, b.y - 40, 20); sfx.win();
+      say('glenn', 'I always come back.'); say('nigel', 'He always comes back, Hal.');
+    },
+    lines: ['Right on the podium!', 'No comment, Hal.', 'That is a follow-up question.', 'The Mayor is polling low.', 'He is going to come back. He always comes back.'],
+    death(b) { say('glenn', 'No further questions.'); say('todd', 'Press conference is over. Nobody goes up. Everybody come down.'); confetti(b.x, b.y - 30, 30); },
+    outro: b => b.t === 160,
+  },
+
+  // ---------- 6: The Metronome, the Reedkin's conductor ----------
+  metronome: {
+    make: () => ({ x: arenaX(0.72), y: FLOOR + 70, w: 30, h: 54, hp: 7, st: 'rise', t: 0, f: -1, inv: 0, reed: 1, cyc: 0, beats: 0 }),
+    intro: () => { say('feed', 'Tonight: The Metronome. It keeps time for the whole show.'); say('hal', 'It keeps time, Nigel.'); say('nigel', 'Wait for it to run down, Hal. Then stomp the crown. Or hum at it.'); },
+    update(b, p) {
+      const fast = b.hp <= 3 ? 0.7 : 1, beat = b.hp <= 3 ? 26 : 36;
+      if (b.st === 'rise') { b.y -= 1; G.shake = 2; if (T % 4 === 0) dust(b.x + rand(-16, 16), FLOOR, 1); if (b.y <= FLOOR) { b.y = FLOOR; b.st = 'tick'; b.t = 0; sfx.pipe(); } return; }
+      b.vy = Math.min((b.vy || 0) + 0.4, 8); moveX(b, b.vx || 0); moveY(b, b.vy); clampB(b);
+      if (b.st === 'tick') { // it hops on the beat, towards you
+        if (b.ground && b.vy >= 0) b.vx = 0;
+        if (b.t % beat === 0) { b.f = p.x < b.x ? -1 : 1; b.vy = -5.5; b.vx = clamp((p.x - b.x) / 30, -2.2, 2.2); tone(b.beats % 2 ? 660 : 990, 0.06, { type: 'square', vol: 0.06 }); word(b.beats % 2 ? 'TOCK' : 'TICK', b.x, b.y - b.h - 8, '#ff7ad8'); if (++b.beats >= 6) { b.st = 'conduct'; b.t = 0; b.beats = 0; } }
+      } else if (b.st === 'conduct') { // the baton goes up: the whole band comes in
+        if (b.ground) b.vx = 0; b.open = 3;
+        if (b.t === 20) { sfx.pipe(); spawnMinis(b, pick(['picc', 'spring']), 2, 4); }
+        if (b.t === 30 || b.t === 55 || (b.hp <= 3 && b.t === 80)) { sfx.toot(); for (let i = 0; i < 4; i++) bshot({ k: 'note', x: b.x, y: b.y - b.h, vx: (p.x < b.x ? -1 : 1) * (0.8 + i * 0.8), vy: -4.4 - i * 0.3, r: 4.5 }); }
+        if (b.t > 100) { b.st = 'wind'; b.t = 0; b.open = 0; word('RUN DOWN', b.x, b.y - b.h - 10, '#fff'); sfx.bleep(); }
+      } else if (b.st === 'wind') { // it has run down: the key on its back turns, slowly. Now.
+        b.vx = 0; b.kneel = Math.min(1, (b.kneel || 0) + 0.08);
+        if (b.t > 120 * fast) { b.st = 'tick'; b.t = 0; b.kneel = 0; }
+      }
+      b.h = 54 - (b.kneel || 0) * 18;
+    },
+    weak: b => b.st === 'wind',
+    hot: b => b.st === 'conduct',
+    lines: ['On the beat!', 'Off the beat!', 'Silenced... in four-four.', 'It is losing tempo, Hal.', 'The Keynote liked that one.'],
+    death(b) { notes(b.x, b.y - 30, 30); sfx.pipe(); say('kael', 'The Metronome has stopped. I counted the last tick. It was a tock.'); say('hal', 'THE METRONOME IS DOWN!'); },
+    outro: b => b.t === 170,
+  },
+
+  // ---------- 7: Patch 0.47 itself: the button and the push, met in the middle ----------
+  patch: {
+    make: () => ({ x: arenaX(0.6), y: FLOOR - 76, w: 64, h: 44, hp: 8, st: 'float', t: 0, f: -1, inv: 0, cyc: 0, gy: FLOOR - 76 }),
+    intro: () => { say('cache', 'That is the patch. My button and his push. Together. Bzzt.'); say('hal', 'It is every bad week of the season, Nigel.'); say('nigel', 'When it installs, it lies down. Stomp the progress bar.'); },
+    update(b, p) {
+      const fast = b.hp <= 4 ? 0.7 : 1;
+      if (b.st === 'float' || b.st === 'hats' || b.st === 'fuel' || b.st === 'rain' || b.st === 'tear') { // hovering over you
+        b.x += clamp((p.x - b.x) * 0.02, -1.2, 1.2); b.y = b.gy + Math.sin(T * 0.05) * 6; b.h = 44; clampB(b);
+      }
+      if (b.st === 'float') { if (b.t > 70 * fast) { b.t = 0; b.st = ['hats', 'fuel', 'rain', 'tear'][b.cyc++ % 4]; sfx.glitch(); G.glitchT = 8; } }
+      else if (b.st === 'hats') { if (b.t === 20) { spawnMinis(b, 'walker', 2, 4); sfx.bzzt(); } if (b.t > 60) { b.st = 'crash'; b.t = 0; b.vy = 0; } }
+      else if (b.st === 'fuel') { if (b.t % 16 === 1 && b.t < 64) { bshot({ k: 'fuel', x: b.x, y: b.y, vx: clamp((p.x - b.x) / 50, -3.5, 3.5) + rand(-0.6, 0.6), vy: -3 - rand(0, 1.5), r: 4.5 }); sfx.gas(); } if (b.t > 90) { b.st = 'crash'; b.t = 0; b.vy = 0; } }
+      else if (b.st === 'rain') { if (b.t % (b.hp <= 4 ? 10 : 14) === 1) { sfx.toot(); bshot({ k: 'rain', x: clamp(p.x + rand(-80, 80), arenaX(0.03), arenaX(0.97)), y: G.cam.y - 10, vy: 1.5, r: 5 }); } if (b.t > 100) { b.st = 'crash'; b.t = 0; b.vy = 0; } }
+      else if (b.st === 'tear') { if (b.t % 20 === 0) { G.glitchT = 10; sfx.glitch(); } if (b.t > 70) { b.st = 'crash'; b.t = 0; b.vy = 0; } }
+      else if (b.st === 'crash') { if (b.t < 32) { b.x += rand(-1.5, 1.5); if (b.t === 1) { word('INSTALL NOW?', b.x, b.y - 52, '#ff7ad8'); sfx.bleep(); } return; } b.vy = Math.min(b.vy + 0.5, 9); b.y += b.vy; if (b.y >= FLOOR) { b.y = FLOOR; land(b, 10); b.st = 'install'; b.t = 0; b.h = 30; word('INSTALLING...', b.x, b.y - 44, '#8ff8ff'); } }
+      else if (b.st === 'install') { b.h = 30; if (b.t > 150 * fast) { b.st = 'lift'; b.t = 0; sfx.boing(); } }
+      else if (b.st === 'lift') { b.y -= 2.2; b.h = 44; if (b.y <= b.gy) { b.y = b.gy; b.st = 'float'; b.t = 0; } }
+    },
+    weak: b => b.st === 'install',
+    safe: b => b.st === 'install' || b.st === 'lift',
+    lines: ['Rolled back!', 'That is a revert, Hal.', 'Uninstalling... a bit.', 'The patch is failing its tests.', "Works on nobody's machine."],
+    death(b) { G.flash = 30; G.glitchT = 20; say('zeke', 'Rolled back. All the way back.'); say('hal', 'PATCH 0.47 IS DOWN!'); for (let i = 0; i < 20; i++) part(b.x, b.y - 20, { k: 'bit', vx: rand(-4, 4), vy: rand(-6, -2), life: 90, max: 90, vr: rand(-0.3, 0.3) }); },
+    outro: b => b.t === 200,
+  },
 };
 function clampB(b) { const L0 = arenaX(0) + b.w / 2 + 10, R0 = arenaX(1) - b.w / 2 - 10; /* keep the whole drawing on screen */ if (b.x < L0) { b.x = L0; b.hitW = 1; } else if (b.x > R0) { b.x = R0; b.hitW = 1; } }
 
@@ -2026,8 +2514,8 @@ function startArena() {
   G.arena = true; const B = BOSSES[EP().boss];
   G.boss = Object.assign(B.make(), { kind: EP().boss, vx: 0, vy: 0 }); G.boss.max = G.boss.hp;
   playSong(G.boss.reed ? 'organ' : 'boss'); G.bossBanner = 170; B.intro();
-  if ((EP().boss === 'calliope' || EP().boss === 'organ') && !G.p.fork) G.ents.push(mkEnt({ t: 'fork', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
-  if (EP().boss === 'pump' && G.p.zuc < 4) G.ents.push(mkEnt({ t: 'zuc', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
+  if ((G.boss.reed || EP().boss === 'patch') && !G.p.fork) G.ents.push(mkEnt({ t: 'fork', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
+  if ((EP().boss === 'pump' || EP().boss === 'mayor' || EP().boss === 'patch') && G.p.zuc < 4) G.ents.push(mkEnt({ t: 'zuc', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
 }
 function upBoss() {
   const b = G.boss; if (!b) return;
@@ -2040,6 +2528,7 @@ function upBoss() {
     if (top && B.hot && B.hot(b)) { word('HOT!', p.x, p.y - 30, '#ff6a3a'); p.vy = -6; hurt('boss'); }
     else if (top) bossHit(1, 'stomp');
     else if (p.beef > 0) { bossHit(1, 'ram'); p.vx = -p.f * 3; p.vy = -4; }
+    else if (B.safe && B.safe(b)) { /* lying down: touching it is fine */ }
     else if (!b.inv || b.st !== 'stun') hurt('boss');
   }
 }
@@ -2051,6 +2540,7 @@ function bossHit(n, how) {
   b.hp -= n; b.inv = 45; sfx.stomp(); laugh(); G.shake = 5;
   word(pick(b.reed ? ['SILENCED!', 'BWAAMP!', 'HONK!'] : ['POW!', 'BONK!', 'BZZT!']), b.x, b.y - b.h - 8, b.reed ? '#ff7ad8' : '#ffd23a');
   b.reed ? notes(b.x, b.y - b.h, 10) : confetti(b.x, b.y - 30, 12);
+  if (b.hp <= 0 && B.again && !b.again) { b.again = 1; b.hp = B.again; B.comeback(b); return; }
   if (b.hp <= 0) {
     b.st = 'dead'; b.t = 0; G.shake = 12; G.flash = 14; sfx.boom(); setTimeout(() => sfx.rim(), 500); playSong('');
     G.bshots = []; for (const e of G.ents) if (e.enemy && !e.dead) kill(e, 'btn');
@@ -2062,7 +2552,7 @@ function upBShots() {
   for (const s of G.bshots) {
     s.life--;
     if (s.k === 'fuel') { s.vy += 0.25; s.x += s.vx; s.y += s.vy; if (s.y >= FLOOR) { s.k = 'fire'; s.y = FLOOR; s.vx = s.vy = 0; s.life = 150; s.r = 6; sfx.splat(); } }
-    else if (s.k === 'note') { s.vy += 0.18; s.x += s.vx; s.y += s.vy; if (s.y >= FLOOR - 4) { if (!s.b) { s.b = 1; s.vy = -s.vy * 0.6; s.y = FLOOR - 4; } else s.life = 0; } }
+    else if (s.k === 'note' || s.k === 'q') { s.vy += 0.18; s.x += s.vx; s.y += s.vy; if (s.y >= FLOOR - 4) { if (!s.b) { s.b = 1; s.vy = -s.vy * 0.6; s.y = FLOOR - 4; } else s.life = 0; } }
     else if (s.k === 'wave') { s.x += s.vx; s.y = FLOOR; if (s.x < arenaX(0) || s.x > arenaX(1)) s.life = 0; }
     else if (s.k === 'rain') { s.vy = Math.min(s.vy + 0.12, 4); s.y += s.vy; if (s.y >= FLOOR - 4) { s.life = 0; notes(s.x, FLOOR - 4, 2); } }
     if (!p.dead && s.life > 0) {
@@ -2105,7 +2595,12 @@ function drawBoss() {
     cx.save(); cx.beginPath(); cx.rect(b.x - 80, -400, 160, FLOOR + 400); cx.clip();
     cx.translate(b.x, b.y); cx.scale(1, 1 - (b.kneel || 0) * 0.3); drawReed(0, 0, b.f, { kind: 'calliope', ph: b.ph || 0, open: b.open || 0, glow: b.st === 'tired' || (T >> 3) % 2 });
     cx.restore();
-  } else if (b.kind === 'organ') {
+  } else if (b.kind === 'mayor') drawMayor(b);
+  else if (b.kind === 'metronome') {
+    cx.save(); cx.translate(b.x, b.y); cx.scale(1, 1 - (b.kneel || 0) * 0.33); drawReed(0, 0, b.f, { kind: 'metronome', ph: b.vy ? T * 0.3 : 0, open: b.open || 0, glow: b.st === 'wind' || (T >> 3) % 2 });
+    drawPendulum(b); cx.restore();
+  } else if (b.kind === 'patch') drawPatch(b);
+  else if (b.kind === 'organ') {
     cx.save(); cx.beginPath(); cx.rect(b.x - 120, -400, 240, FLOOR + 400); cx.clip();
     drawReed(b.x, b.y, b.f, { kind: 'organ', ph: b.ph || 0, open: b.open || 0 });
     cx.restore();
@@ -2115,6 +2610,7 @@ function drawBShots() {
   for (const s of G.bshots) {
     if (s.k === 'fuel') { paper(CI(s.x, s.y, s.r), '#5a3a6a', { sh: 1, line: 0.7 }); cx.fillStyle = 'rgba(90,220,255,.6)'; cx.fillRect(s.x - 2, s.y - 2, 3, 1.5); }
     else if (s.k === 'fire') { const fl = Math.sin(T * 0.4 + s.x) * 2; paper(PL([s.x - 7, FLOOR, s.x - 4, FLOOR - 7 - fl, s.x, FLOOR - 4, s.x + 3, FLOOR - 9 + fl, s.x + 7, FLOOR]), s.life < 40 && (T >> 2) % 2 ? '#ffd23a' : '#ff6a3a', { sh: 0, line: 0.7 }); }
+    else if (s.k === 'q') { paper(CI(s.x, s.y, 5.5), '#fffaf0', { sh: 1, line: 0.8 }); text('?', s.x, s.y + 3.5, { size: 10, f: FT, al: 'center', c: '#8a78d8' }); }
     else if (s.k === 'note' || s.k === 'rain') drawNoteGlyph(s.x, s.y, s.k === 'rain' ? '#ff7ad8' : '#ffd23a', 1.3);
     else if (s.k === 'wave') { paper(PL([s.x - 9, FLOOR, s.x - 3, FLOOR - 10, s.x, FLOOR - 6, s.x + 3, FLOOR - 12, s.x + 9, FLOOR]), 'rgba(255,122,216,.85)', { sh: 0, line: 0.7 }); }
   }
@@ -2122,6 +2618,48 @@ function drawBShots() {
 function drawNoteGlyph(x, y, c, s = 1) {
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   paper(EL(0, 0, 3, 2.2, -0.4), c, { sh: 0.6, line: 0.7 }); paper(RR(2.2, -9, 1.2, 9, 0.4), c, { sh: 0, line: 0.5 }); paper(PL([2.8, -9, 7, -6, 3, -6]), c, { sh: 0, line: 0.5 });
+  cx.restore();
+}
+
+function drawMayor(b) { // Glenn, behind a podium on wheels. When he ducks, only the hair shows.
+  const duck = b.st === 'duck', sink = (36 - b.h);
+  cx.save(); cx.translate(b.x, b.y);
+  paper(EL(0, 0, 18, 2.5), 'rgba(40,20,30,.25)', { sh: 0, line: 0 });
+  if (!duck || b.h > 30) { cx.save(); cx.translate(0, -30 + sink); cx.scale(b.f * 0.75, 0.75); bust('glenn', 0, 0, 1); cx.restore(); }
+  else { paper(() => { cx.beginPath(); cx.ellipse(0, -b.h + 1, 9, 5, 0, Math.PI, 0); cx.closePath(); }, '#d8d0c0', { sh: 0.8 }); }
+  paper(PL([-15, -b.h + 2, 15, -b.h + 2, 12, 0, -12, 0]), '#6a4a3a', { sh: 2 });
+  paper(RR(-16, -b.h, 32, 5, 1.5), '#8a6a4a', { sh: 1 });
+  paper(CI(0, -b.h + 16 - sink * 0.3, 7), '#f4f0e8', { sh: 0.8, line: 0.7 }); text('SEAL', 0, -b.h + 18 - sink * 0.3, { size: 4.2, f: FT, al: 'center', c: '#8a78d8' });
+  cx.strokeStyle = '#2a2a30'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(b.f * 8, -b.h); cx.lineTo(b.f * 12, -b.h - 8); cx.stroke(); paper(CI(b.f * 12, -b.h - 9, 2.2), '#2a2a30', { sh: 0, line: 0 });
+  for (const wx of [-9, 9]) paper(CI(wx, -1, 3), '#2a2a30', { sh: 0.6, line: 0.6 });
+  if (duck) text('NO COMMENT', 0, -b.h - 4, { size: 6, f: FT, al: 'center', c: '#fff', out: 2 });
+  cx.restore();
+}
+function drawPendulum(b) { // the Metronome's arm swings on the beat; it stops when it runs down
+  const k = RK.metronome, top = -k.legH - k.bh, a = b.st === 'wind' ? 0.05 * Math.sin(T * 0.05) : Math.sin(T * (b.hp <= 3 ? 0.24 : 0.17)) * 0.5;
+  cx.save(); cx.translate(0, -k.legH - 4); cx.rotate(a);
+  paper(RR(-1, -k.bh - 12, 2, k.bh + 12, 1), '#e8b030', { sh: 0.6, line: 0.6 }); paper(RR(-3.5, -k.bh - 4, 7, 5, 1.5), '#e8b030', { sh: 0.8, line: 0.6 });
+  cx.restore();
+  cx.save(); cx.translate(-b.f * (k.bw / 2 + 2), top + k.bh * 0.5); cx.rotate(b.st === 'wind' ? T * 0.04 : 0); // the winding key
+  paper(RR(-1, -1, 4, 2, 1), '#c8c0b0', { sh: 0.6, line: 0.5 }); paper(EL(5, 0, 3, 4.5), '#c8c0b0', { sh: 0.6, line: 0.6 }); cx.restore();
+}
+function drawPatch(b) { // a pop-up nobody asked for, wearing a spawn's bucket hat
+  cx.save(); cx.translate(b.x, b.y);
+  if (b.st === 'install') {
+    paper(RR(-34, -30, 68, 30, 3), '#f4f0e8', { sh: 2.5 }); paper(RR(-34, -30, 68, 8, 2), '#3a64a8', { sh: 0, line: 0.8 });
+    text('PATCH 0.47', -30, -23.5, { size: 5.5, f: FT, c: '#fff' });
+    const pr = Math.min(0.99, 0.47 + b.t / 400); paper(RR(-28, -15, 56, 7, 2), '#e8dccb', { sh: 0, line: 0.6 }); paper(RR(-28, -15, 56 * pr, 7, 2), '#58d8b0', { sh: 0, line: 0.6 });
+    text('INSTALLING ' + Math.floor(pr * 100) + '%', 0, -3, { size: 5.5, f: FT, al: 'center', c: INK });
+    cx.restore(); return;
+  }
+  const g = b.st === 'tear' ? rand(-2, 2) : 0;
+  paper(EL(0, FLOOR - b.y, 26, 3), 'rgba(40,20,30,.18)', { sh: 0, line: 0 });
+  paper(RR(-32 + g, -44, 64, 44, 3), '#f4f0e8', { sh: 3 });
+  paper(RR(-32 + g, -44, 64, 9, 2), '#3a64a8', { sh: 0, line: 0.8 }); text('PATCH 0.47', -28 + g, -37.5, { size: 5.5, f: FT, c: '#fff' });
+  paper(RR(21 + g, -42.5, 7, 6, 1), '#e84040', { sh: 0, line: 0.6 }); text('x', 24.5 + g, -38, { size: 5.5, f: FT, al: 'center', c: '#fff' });
+  for (const ex of [-10, 10]) { paper(CI(ex + g, -24, 5), '#fff', { sh: 0, line: 0.7 }); paper(CI(ex + g + (G.p.x < b.x ? -1.5 : 1.5), -24, 2.2), '#ff2aa8', { sh: 0, line: 0 }); }
+  text(b.st === 'float' ? 'UPDATE?' : 'OOPS IN ADVANCE', g, -8, { size: 6.5, f: FT, al: 'center', c: '#c83838' });
+  paper(PL([-11, -44, 11, -44, 8, -52, -8, -52], 3, 0.4), '#efe7d0', { sh: 1 });
   cx.restore();
 }
 // OOPS IN ADVANCE: drawing every state.
@@ -2141,6 +2679,9 @@ function drawWorld() {
       case 'wagon': drawVehicle(e.x, e.y, e.w, e.k); break;
       case 'fork': drawFork(e.x, e.y - 8 + bob, T); break;
       case 'sav': drawSavLight(e.x, e.y, e.dead); break;
+      case 'fan': drawFan(e); break;
+      case 'steam': drawSteam(e); break;
+      case 'valve': drawValve(e); break;
       case 'roll':
         cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
         paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
@@ -2423,10 +2964,10 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === 3 ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
-// ---------- the episode select: four cards on a TV-guide page ----------
+// ---------- the episode select: seven cards on a TV-guide strip ----------
 function drawMenu() {
   drawBGT(EPISODES[G.menuSel].theme, T * 0.4, 0, false);
   cx.fillStyle = 'rgba(20,12,24,.45)'; cx.fillRect(0, 0, VW, VH);
@@ -2436,6 +2977,7 @@ function drawMenu() {
   text('season complete', VW - 18, 42, { size: 9.5, al: 'right', c: '#fff6e0' });
   paper(RR(18, 46, VW - 180, 6, 3), 'rgba(255,250,236,.3)', { sh: 0, line: 0 }); paper(RR(18, 46, (VW - 180) * pct / 100, 6, 3), '#ffd23a', { sh: 0, line: 0.6 });
   EPISODES.forEach((ep, i) => {
+    if (MENU_X(i) > VW || MENU_X(i) < -110) return;
     const x = MENU_X(i), sel = i === G.menuSel, open = unlocked(i), sv = SAVE.eps[i], y = sel ? 58 : 64;
     paper(RR(x, y, 104, 170, 8), sel ? '#fffaf0' : '#f0e6d4', { sh: sel ? 4 : 2, line: sel ? 2 : 1 });
     cx.save(); cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.clip();
@@ -2443,7 +2985,7 @@ function drawMenu() {
     else { cx.fillStyle = '#2a2030'; cx.fillRect(x + 6, y + 6, 92, 70); for (let k = 0; k < 40; k++) { cx.fillStyle = hsh(k + BF) > 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(255,60,200,.3)'; cx.fillRect(x + 6 + hsh(k * 3 + BF) * 92, y + 6 + hsh(k * 7 + BF) * 70, 3, 1); } }
     cx.restore();
     cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke();
-    if (open) { const who = ['june', 'vern', 'brick', 'glenn'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
+    if (open) { const who = ['june', 'vern', 'brick', 'glenn', 'todd', 'kael', 'cache'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
     else text('?', x + 52, y + 54, { size: 30, f: FT, al: 'center', c: '#fff', out: 3 });
     text('EPISODE ' + ep.n, x + 9, y + 92, { size: 9, f: FT, c: COL.june });
     wrap(open ? ep.title : 'NOT YET AIRED', 90, 12.5, FT).forEach((l, k) => text(l, x + 9, y + 107 + k * 13, { size: 12.5, f: FT, c: open ? INK : '#8a7a84' }));
@@ -2455,8 +2997,9 @@ function drawMenu() {
     } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
+  for (let i = 0; i < EPISODES.length; i++) paper(CI(VW / 2 - (EPISODES.length - 1) * 5 + i * 10, 240, i === G.menuSel ? 3 : 2), i === G.menuSel ? '#ffd23a' : SAVE.eps[i].clear ? '#7ad86a' : 'rgba(255,250,236,.5)', { sh: 0, line: 0.5 });
   const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
-  text(hint + (SAVE.eps[3].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  text(hint + (SAVE.eps[LAST].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
   if (G.cap[0]) drawCaption();
 }
 function drawCredits() {

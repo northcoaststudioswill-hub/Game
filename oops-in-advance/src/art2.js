@@ -1,4 +1,4 @@
-// OOPS IN ADVANCE: art for episodes 2 to 4. The Reedkin follow HOLD THAT NOTE!'s designs:
+// OOPS IN ADVANCE: art for episodes 2 to 7. The Reedkin follow HOLD THAT NOTE!'s designs:
 // walking organ pipes on stilt legs, a bellows body, glowing pink pipe-mouths on the crown (the weak spot).
 'use strict';
 const RK = { // accent, bellows, pipes, and the shape
@@ -9,6 +9,7 @@ const RK = { // accent, bellows, pipes, and the shape
   kite: { a: '#58c8ff', b: '#f2f6ff', p: '#24405a', legH: 0, bw: 10, bh: 7, n: 3, ph: 4 },
   calliope: { a: '#3ad0b8', b: '#e6cf9e', p: '#a8742c', legH: 16, bw: 36, bh: 26, n: 9, ph: 14 },
   organ: { a: '#e8b030', b: '#cfc2a4', p: '#241c34', legH: 18, bw: 58, bh: 40, n: 11, ph: 22 },
+  metronome: { a: '#ff7ad8', b: '#2e2238', p: '#e8b030', legH: 12, bw: 28, bh: 30, n: 5, ph: 10 },
 };
 function drawReed(x, y, f, o = {}) {
   const k = RK[o.kind || 'picc'], ph = o.ph || 0, glow = o.glow == null ? 1 : o.glow;
@@ -71,6 +72,9 @@ function drawSkyT(theme, night) {
   if (theme === 'gas') { g.addColorStop(0, '#2a2050'); g.addColorStop(0.55, '#8a4a7a'); g.addColorStop(1, '#f08a5a'); }
   else if (theme === 'sewer') { g.addColorStop(0, '#1a2420'); g.addColorStop(1, '#2e3a30'); }
   else if (theme === 'hall') { g.addColorStop(0, '#7ab8e8'); g.addColorStop(1, '#e8f0f4'); }
+  else if (theme === 'dome') { g.addColorStop(0, '#2a3a7a'); g.addColorStop(0.6, '#e88a6a'); g.addColorStop(1, '#ffd8a0'); }
+  else if (theme === 'pipes') { g.addColorStop(0, '#140e1c'); g.addColorStop(1, '#2a1a30'); }
+  else if (theme === 'data') { g.addColorStop(0, '#0a1020'); g.addColorStop(1, '#14223a'); }
   else { drawSky(night); return; }
   cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
 }
@@ -127,6 +131,47 @@ function drawBGT(theme, camx, camy, night) {
     { const sx = 900 - camx * 0.7; if (sx > -80 && sx < VW + 80) { paper(RR(sx - 40, 70, 80, 30, 3), '#20a0a8', { sh: 2 }); text('DRAIN DADDIES', sx, 84, { size: 9, f: FT, al: 'center', c: '#fff' }); text('WE SUPERVISE', sx, 95, { size: 7, al: 'center', c: '#e0ffff' }); } }
     return;
   }
+  if (theme === 'dome') { // dawn at the very top: the glass close enough to touch, the town a long way down
+    for (let i = 0; i < 30; i++) { cx.fillStyle = `rgba(255,250,230,${0.2 + hsh(i + 4) * 0.5})`; cx.fillRect(((hsh(i) * 800 - camx * 0.02) % 480 + 480) % 480, hsh(i + 2) * 70, 1.2, 1.2); }
+    const dx = VW / 2 - camx * 0.05;
+    cx.save(); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(dx + 300, 520, 1100, 520, 0, Math.PI, 0); cx.stroke();
+    cx.lineWidth = 0.9; for (let i = -6; i <= 6; i++) { cx.beginPath(); cx.moveTo(dx + 300 + i * 150, 0); cx.lineTo(dx + 300 + i * 190, VH); cx.stroke(); } cx.restore();
+    { const sx = 1560 - camx * 0.4; if (sx > -60 && sx < VW + 60) { cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(sx, 4); cx.lineTo(sx + 10, 20); cx.lineTo(sx - 4, 34); cx.lineTo(sx + 8, 52); cx.lineTo(sx + 2, 64); cx.stroke(); } }
+    paper(() => { cx.beginPath(); cx.moveTo(-10, VH); for (let x = -10; x < VW + 30; x += 12) { const wx = Math.floor((x + camx * 0.08) / 12); cx.lineTo(x, 236 - hsh(wx) * 10); } cx.lineTo(VW + 30, VH); cx.closePath(); }, '#7a5a7a', { sh: 1, line: 0.6 });
+    for (let i = 0; i < 14; i++) { const x = ((i * 47 - camx * 0.08) % 520 + 520) % 520 - 20; cx.fillStyle = 'rgba(255,230,150,.8)'; cx.fillRect(x, 238 + hsh(i) * 10, 1.5, 1.5); }
+    const mx = camx * 0.7;
+    for (let wx = Math.floor((mx - 60) / 120) * 120; wx < mx + VW + 60; wx += 120) { // scaffold towers, tagged TEMPORARY
+      const sx = wx - mx; cx.strokeStyle = 'rgba(70,80,110,.55)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(sx, 80); cx.lineTo(sx, VH); cx.moveTo(sx + 30, 80); cx.lineTo(sx + 30, VH);
+      for (let y = 90; y < VH; y += 30) { cx.moveTo(sx, y); cx.lineTo(sx + 30, y + 30); cx.moveTo(sx + 30, y); cx.lineTo(sx, y + 30); } cx.stroke();
+      if (hsh(wx) > 0.6) { paper(RR(sx - 4, 100, 38, 9, 1.5), '#fff6d8', { sh: 1 }); text('TEMPORARY', sx + 15, 106.5, { size: 5.5, f: FT, al: 'center', c: '#c83838' }); }
+    }
+    return;
+  }
+  if (theme === 'pipes') { // under under: organ pipes in the dark, and at the end the Keynote
+    const mx = camx * 0.3;
+    for (let wx = Math.floor((mx - 40) / 26) * 26; wx < mx + VW + 40; wx += 26) { const sx = wx - mx, h = 120 + hsh(wx) * 110; paper(RR(sx, VH - h, 18, h, 3), hsh(wx + 3) > 0.5 ? '#3a2a40' : '#33243a', { sh: 1, line: 0.6 }); paper(EL(sx + 9, VH - h, 7, 2.5), '#ff7ad8', { sh: 0, line: 0 }); }
+    const m2 = camx * 0.6;
+    for (let wx = Math.floor((m2 - 80) / 240) * 240; wx < m2 + VW + 80; wx += 240) { const sx = wx - m2; paper(RR(sx - 12, 0, 24, 170, 4), '#a8742c', { sh: 3 }); paper(RR(sx - 16, 160, 32, 10, 3), '#8a5a20', { sh: 2 }); paper(CI(sx, 60, 9), '#d83a3a', { sh: 1.5 }); }
+    const kx = 1950 - camx * 0.5; // the Keynote: a tuning fork the size of a tower, humming
+    if (kx > -200 && kx < VW + 200) {
+      cx.fillStyle = 'rgba(255,122,216,.08)'; cx.beginPath(); cx.arc(kx, 120, 120 + Math.sin(T * 0.1) * 6, 0, 7); cx.fill();
+      for (let i = -2; i <= 2; i++) { cx.fillStyle = 'rgba(255,240,180,.06)'; cx.beginPath(); cx.moveTo(kx + i * 70, 0); cx.lineTo(kx + i * 70 - 30, VH); cx.lineTo(kx + i * 70 + 30, VH); cx.fill(); }
+      paper(() => { cx.beginPath(); cx.moveTo(kx - 40, 10); cx.lineTo(kx - 40, 150); cx.quadraticCurveTo(kx - 40, 180, kx, 180); cx.quadraticCurveTo(kx + 40, 180, kx + 40, 150); cx.lineTo(kx + 40, 10); cx.lineTo(kx + 26, 10); cx.lineTo(kx + 26, 150); cx.quadraticCurveTo(kx + 26, 166, kx, 166); cx.quadraticCurveTo(kx - 26, 166, kx - 26, 150); cx.lineTo(kx - 26, 10); cx.closePath(); }, '#e8e0d0', { sh: 3 });
+      paper(RR(kx - 7, 178, 14, 40, 3), '#c8c0b0', { sh: 2 }); text('THE KEYNOTE', kx, 240, { size: 9, f: FT, al: 'center', c: '#ff7ad8', out: 2 });
+    }
+    return;
+  }
+  if (theme === 'data') { // the Data Center: racks, blinking lights, cable trays
+    const mx = camx * 0.4;
+    for (let wx = Math.floor((mx - 60) / 60) * 60; wx < mx + VW + 60; wx += 60) {
+      const sx = wx - mx; paper(RR(sx, 40, 46, 180, 2), '#1c2a44', { sh: 1.5, line: 0.6 });
+      for (let r = 0; r < 14; r++) { cx.fillStyle = '#26365a'; cx.fillRect(sx + 4, 46 + r * 12, 38, 8); const on = hsh(wx + r + Math.floor(T / (6 + hsh(r) * 20))) > 0.5; cx.fillStyle = on ? (hsh(r + wx) > 0.8 ? '#ff4040' : '#58d8b0') : '#123'; cx.fillRect(sx + 36, 48 + r * 12, 3, 3); }
+    }
+    const m2 = camx * 0.7; cx.strokeStyle = 'rgba(90,120,170,.5)'; cx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { cx.beginPath(); for (let x = -20; x <= VW + 20; x += 20) cx.lineTo(x, 28 + i * 6 + Math.sin((x + m2) * 0.02 + i) * 4); cx.stroke(); }
+    { const sx = 1990 - camx * 0.5; if (sx > -100 && sx < VW + 100) { paper(CI(sx, 110, 34), '#3a1020', { sh: 3 }); paper(CI(sx, 106, 26), (T >> 4) % 2 ? '#ff2a2a' : '#c81a1a', { sh: 2 }); text('DO NOT', sx, 160, { size: 9, f: FT, al: 'center', c: '#ff6a6a' }); } }
+    return;
+  }
   if (theme === 'hall') {
     drawDome(camx, 0.7);
     // the edge of the Dome is closer here: a crack with a sticker on it
@@ -157,6 +202,9 @@ const TT = {
   gas: { g: ['#4a4a56', '#50505c'], sp: '#3a3a44', top: '#8a8a96' },
   sewer: { g: ['#4e5a4a', '#546050'], sp: '#3a4436', top: '#7a9a5a' },
   hall: { g: ['#d8d0c0', '#ded6c6'], sp: '#b8b0a0', top: '#f4f0e8' },
+  dome: { g: ['#5a6478', '#606a80'], sp: '#465064', top: '#ffd23a' },
+  pipes: { g: ['#4a3448', '#503a4e'], sp: '#36243a', top: '#c8964a' },
+  data: { g: ['#3a4a64', '#40506a'], sp: '#2a3850', top: '#8ab0d0' },
 };
 function drawTilesT(L, camx, camy, fakeA, theme) {
   if (theme === 'farm') return drawTiles(L, camx, camy, fakeA);
@@ -171,7 +219,9 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
       if (c === 'F') cx.globalAlpha = fakeA;
       cx.fillStyle = S.g[y % 2]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
       if (theme === 'hall') { cx.strokeStyle = 'rgba(120,110,100,.35)'; cx.lineWidth = 0.6; cx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
-      else if (theme === 'sewer') { cx.fillStyle = S.sp; cx.fillRect(px, py + (x % 2 ? 7 : 0), TS, 1); cx.fillRect(px + (y % 2 ? 4 : 11), py, 1, TS); }
+      else if (theme === 'sewer' || theme === 'pipes') { cx.fillStyle = S.sp; cx.fillRect(px, py + (x % 2 ? 7 : 0), TS, 1); cx.fillRect(px + (y % 2 ? 4 : 11), py, 1, TS); }
+      else if (theme === 'dome') { cx.fillStyle = S.sp; cx.fillRect(px + 2, py + 2, 2, 2); cx.fillRect(px + 12, py + 12, 2, 2); }
+      else if (theme === 'data') { cx.fillStyle = S.sp; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) cx.fillRect(px + 3 + i * 4.5, py + 3 + j * 4.5, 1.5, 1.5); }
       else { cx.fillStyle = S.sp; for (let i = 0; i < 3; i++) { const h = hsh(x * 31 + y * 7 + i); cx.fillRect(px + h * 13, py + hsh(h * 9) * 13, 2, 1.4); } }
       cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath();
       if (!dirt(at(x - 1, y))) { cx.moveTo(px, py); cx.lineTo(px, py + TS); }
@@ -181,12 +231,17 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
       if (c === 'O') { cx.fillStyle = 'rgba(30,20,40,.85)'; cx.beginPath(); cx.ellipse(px + 8, py + 1.5, 9, 2.4, 0, 0, 7); cx.fill(); const g = cx.createLinearGradient(px, 0, px + 16, 0); g.addColorStop(0, 'rgba(255,90,200,.5)'); g.addColorStop(0.5, 'rgba(90,220,255,.5)'); g.addColorStop(1, 'rgba(255,230,90,.5)'); cx.fillStyle = g; cx.beginPath(); cx.ellipse(px + 8 + Math.sin(T * 0.05 + x) * 1.5, py + 1.2, 5, 1, 0, 0, 7); cx.fill(); }
     } else if (c === 'C') {
       const top = at(x, y - 1) !== 'C';
-      if (theme === 'hall') { // a hole in the picture: static
+      if (theme === 'dome') { // nothing: a long way down to the town
+        if (top) { cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(px, py, TS, 1); }
+      } else if (theme === 'data') { // live wires
+        cx.fillStyle = '#0c1220'; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+        if (top) { cx.strokeStyle = (T >> 2) % 3 ? '#ffd23a' : '#8ff8ff'; cx.lineWidth = 1.4; cx.beginPath(); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 3 + hsh(i + x + BF * 3) * 4); cx.stroke(); }
+      } else if (theme === 'hall') { // a hole in the picture: static
         cx.fillStyle = '#0c0a12'; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
         for (let i = 0; i < 6; i++) { cx.fillStyle = hsh(x * 7 + y * 13 + i + BF * 3) > 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(255,60,200,.4)'; cx.fillRect(px + hsh(i + x + BF) * 14, py + hsh(i * 3 + y + BF) * 14, 2, 1); }
         if (top) { cx.fillStyle = 'rgba(255,60,200,.6)'; cx.fillRect(px, py, TS, 1.5); }
       } else {
-        const col = theme === 'gas' ? ['#3a2a4a', '#5a3a6a'] : ['#3a4a1a', '#5a7a2a'];
+        const col = theme === 'gas' ? ['#3a2a4a', '#5a3a6a'] : theme === 'pipes' ? ['#5a2030', '#8a3a4a'] : ['#3a4a1a', '#5a7a2a'];
         cx.fillStyle = col[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
         if (top) {
           paper(() => { cx.beginPath(); cx.moveTo(px, py + 4); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 2 + Math.sin(T * 0.08 + x + i) * 1.4); cx.lineTo(px + TS, py + TS); cx.lineTo(px, py + TS); cx.closePath(); }, col[1], { sh: 0, line: 0 });
@@ -197,17 +252,28 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
     } else if (c === '=') {
       if (theme === 'sewer') { paper(RR(px, py, TS, 5, 1), '#6a7a7a', { sh: 1.6 }); cx.fillStyle = '#2a3430'; for (let i = 0; i < 4; i++) cx.fillRect(px + 2 + i * 4, py + 1, 1.5, 3); }
       else if (theme === 'gas') { paper(RR(px, py, TS, 6, 1.5), '#c8b898', { sh: 1.6 }); cx.fillStyle = '#d83a3a'; cx.fillRect(px + 1, py + 2, TS - 2, 1.2); }
+      else if (theme === 'data') { paper(RR(px, py, TS, 5, 1), '#8ab0d0', { sh: 1.6 }); cx.fillStyle = '#2a3850'; for (let i = 0; i < 4; i++) cx.fillRect(px + 2 + i * 4, py + 1.5, 1.5, 2); }
+      else if (theme === 'dome') { paper(RR(px, py, TS, 5, 1), '#7a8498', { sh: 1.6 }); cx.fillStyle = '#ffd23a'; cx.fillRect(px + 1, py + 1.5, TS - 2, 1); }
       else { paper(RR(px, py, TS, 6, 1.5), '#8a6a4a', { sh: 1.6 }); cx.fillStyle = '#e8b030'; cx.fillRect(px + 1, py + 1.5, TS - 2, 1); }
     } else if (c === 'H') {
       if (theme === 'gas') { for (let i = 0; i < 2; i++) { paper(EL(px + 8, py + 4 + i * 8, 7.5, 3.6), '#2a2a30', { sh: 1 }); paper(EL(px + 8, py + 4 + i * 8, 3, 1.4), '#5a5a64', { sh: 0, line: 0.5 }); } }
       else if (theme === 'sewer') { paper(RR(px + 0.5, py + 0.5, 15, 15, 2), '#20a0a8', { sh: 1.4 }); text('DD', px + 8, py + 11, { size: 7, f: FT, al: 'center', c: '#fff' }); }
+      else if (theme === 'dome') { paper(RR(px + 0.5, py + 0.5, 15, 15, 1.5), '#8a8a96', { sh: 1.4 }); paper(RR(px + 2, py + 5, 12, 5, 1), '#fff6d8', { sh: 0, line: 0.5 }); text('TEMP', px + 8, py + 9.2, { size: 4.2, f: FT, al: 'center', c: '#c83838' }); }
+      else if (theme === 'pipes') { paper(RR(px + 0.5, py + 0.5, 15, 15, 2), '#a8742c', { sh: 1.4 }); paper(CI(px + 8, py + 8, 4), '#d83a3a', { sh: 0.6, line: 0.6 }); }
+      else if (theme === 'data') { paper(RR(px + 0.5, py + 0.5, 15, 15, 1), '#1c2a44', { sh: 1.4 }); for (let i = 0; i < 3; i++) { cx.fillStyle = hsh(x + i + (T >> 4)) > 0.5 ? '#58d8b0' : '#123'; cx.fillRect(px + 11, py + 3 + i * 4, 2, 2); } }
       else { paper(RR(px + 0.5, py + 0.5, 15, 15, 1.5), '#f4f0e8', { sh: 1.4 }); paper(RR(px + 4, py + 2, 8, 1.6, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, py + 11, { size: 4.6, f: FT, al: 'center', c: '#3a64a8' }); }
     } else if (c === 'S') { // a spring: air pump, steam valve, ballot box. It sits proud of the ground and squashes under you
       const near = G.p && Math.abs(G.p.x - (px + 8)) < 10 && Math.abs(G.p.y - py) < 6, sq = near ? 3 : 0, top = py - 7 + sq;
       cx.fillStyle = S.g[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
       if (theme === 'gas') { paper(RR(px + 1, top, 14, py + 16 - top, 2), '#3a7ad8', { sh: 1.4 }); text('AIR', px + 8, top + 7, { size: 5.5, f: FT, al: 'center', c: '#fff' }); text('FREE', px + 8, top + 13, { size: 4, f: FT, al: 'center', c: '#ffd23a' }); }
-      else if (theme === 'sewer') { paper(RR(px + 3, top + 3, 10, py + 16 - top - 3, 2), '#a8742c', { sh: 1.4 }); paper(EL(px + 8, top + 3, 7, 3), '#d83a3a', { sh: 0.8 }); if (T % 30 < 10) part(px + 8, top, { k: 'dust', vy: -0.8, vx: rand(-0.3, 0.3), life: 20, max: 20, r: 2, c: 'rgba(240,240,240,.7)' }); }
+      else if (theme === 'dome') { paper(RR(px + 1, top + 4, 14, py + 16 - top - 4, 1.5), '#ffd23a', { sh: 1.4 }); cx.fillStyle = INK; for (let i = 0; i < 3; i++) cx.fillRect(px + 2 + i * 5, top + 4, 2.5, 2); paper(RR(px + 2, top, 12, 4, 1), '#2a2a30', { sh: 0.8 }); }
+      else if (theme === 'data') { paper(RR(px + 1, top, 14, py + 16 - top, 2), '#26365a', { sh: 1.4 }); text('BOOT', px + 8, top + 8, { size: 5, f: FT, al: 'center', c: '#58d8b0' }); }
+      else if (theme === 'sewer' || theme === 'pipes') { paper(RR(px + 3, top + 3, 10, py + 16 - top - 3, 2), '#a8742c', { sh: 1.4 }); paper(EL(px + 8, top + 3, 7, 3), '#d83a3a', { sh: 0.8 }); if (T % 30 < 10) part(px + 8, top, { k: 'dust', vy: -0.8, vx: rand(-0.3, 0.3), life: 20, max: 20, r: 2, c: 'rgba(240,240,240,.7)' }); }
       else { paper(RR(px + 1, top, 14, py + 16 - top, 1.5), '#8a78d8', { sh: 1.4 }); paper(RR(px + 4, top + 2, 8, 1.5, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, top + 10, { size: 5, f: FT, al: 'center', c: '#fff' }); }
+    } else if (c === 'T' || c === 't') { // TEMPORARY scaffold planks: shake, drop, come back later
+      const cr = c === 'T' && G.crumbs && G.crumbs.find(q => q.x === x && q.y === y);
+      if (c === 't') { cx.strokeStyle = 'rgba(255,214,58,.35)'; cx.setLineDash([3, 2]); cx.strokeRect(px + 1, py + 1, TS - 2, 6); cx.setLineDash([]); }
+      else { const sh = cr ? rand(-1, 1) * Math.min(1.5, cr.t / 12) : 0; paper(RR(px + sh, py, TS, 7, 1.2), '#c8a060', { sh: 1.4 }); cx.fillStyle = '#8a6a3a'; cx.fillRect(px + 1 + sh, py + 5.5, TS - 2, 1); if (x % 2 === 0) text('TEMP', px + 8 + sh, py + 5, { size: 4, f: FT, al: 'center', c: '#c83838' }); }
     } else if (c === 'G' || c === 'g') { // a glitch block: on, off, flickering before it goes
       const on = c === 'G' ? GLA : GLB, warn = GLW[c];
       if (!on) { cx.strokeStyle = 'rgba(255,60,200,.45)'; cx.setLineDash([2, 2]); cx.strokeRect(px + 1, py + 1, TS - 2, TS - 2); cx.setLineDash([]); }
@@ -223,7 +289,9 @@ function drawTilesT(L, camx, camy, fakeA, theme) {
     const px = x * TS, py = y * TS;
     if (c === 'F') cx.globalAlpha = fakeA;
     if (theme === 'gas') { paper(RR(px - 0.5, py - 1, TS + 1, 3.5, 0.5), S.top, { sh: 0, line: 0.8 }); if (x % 4 === 0) { cx.fillStyle = '#ffd23a'; cx.fillRect(px + 3, py + 0.5, 8, 1.2); } }
-    else if (theme === 'sewer') paper(() => { cx.beginPath(); cx.moveTo(px - 0.5, py - 1); cx.lineTo(px + TS + 0.5, py - 1); for (let i = 4; i >= 0; i--) cx.lineTo(px + i * 4, py + 2 + (i % 2) * 2.5 + hsh(x * 5 + i) * 2); cx.closePath(); }, S.top, { sh: 0, line: 0.8 });
+    else if (theme === 'dome') { paper(RR(px - 0.5, py - 1, TS + 1, 3, 0.5), '#2a2a30', { sh: 0, line: 0.6 }); for (let i = 0; i < 2; i++) { cx.fillStyle = '#ffd23a'; cx.fillRect(px + i * 8 + (x % 2) * 4, py - 0.5, 4, 2); } }
+    else if (theme === 'data') { paper(RR(px - 0.5, py - 1, TS + 1, 3, 0.5), S.top, { sh: 0, line: 0.6 }); if (x % 5 === 0) { cx.fillStyle = (T >> 3) % 2 ? '#58d8b0' : '#2a5a4a'; cx.fillRect(px + 6, py - 0.5, 4, 1.4); } }
+    else if (theme === 'sewer' || theme === 'pipes') paper(() => { cx.beginPath(); cx.moveTo(px - 0.5, py - 1); cx.lineTo(px + TS + 0.5, py - 1); for (let i = 4; i >= 0; i--) cx.lineTo(px + i * 4, py + 2 + (i % 2) * 2.5 + hsh(x * 5 + i) * 2); cx.closePath(); }, S.top, { sh: 0, line: 0.8 });
     else paper(RR(px - 0.5, py - 1.5, TS + 1, 4, 0.5), S.top, { sh: 0, line: 0.8 });
     cx.globalAlpha = 1;
   }
@@ -245,6 +313,22 @@ function drawFork(x, y, t) {
   paper(() => { cx.beginPath(); cx.moveTo(-4, -8); cx.lineTo(-4, -1); cx.quadraticCurveTo(-4, 2, 0, 2); cx.quadraticCurveTo(4, 2, 4, -1); cx.lineTo(4, -8); cx.lineTo(2.2, -8); cx.lineTo(2.2, -1); cx.lineTo(-2.2, -1); cx.lineTo(-2.2, -8); cx.closePath(); }, '#e8e0d0', { sh: 1, line: 0.8 });
   if ((t >> 3) % 2) { cx.strokeStyle = 'rgba(255,122,216,.7)'; cx.lineWidth = 0.8; cx.beginPath(); cx.arc(0, -4, 8, -0.8, 0.8); cx.stroke(); cx.beginPath(); cx.arc(0, -4, 8, Math.PI - 0.8, Math.PI + 0.8); cx.stroke(); }
   cx.restore();
+}
+function drawFan(e) { // a floor fan in a grate: the updraft column shows as streaks
+  const x = e.x, y = e.y;
+  for (let i = 0; i < 5; i++) { const yy = y - ((T * 3 + i * 31 + e.ph * 40) % e.h); cx.strokeStyle = `rgba(200,240,255,${0.35 * (1 - (y - yy) / e.h)})`; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x - 12 + i * 6, yy); cx.lineTo(x - 12 + i * 6, yy - 10); cx.stroke(); }
+  paper(RR(x - 14, y - 5, 28, 5, 1.5), '#5a6a84', { sh: 1.2 });
+  cx.save(); cx.translate(x, y - 2.5); cx.scale(1, 0.3); cx.rotate(T * 0.6); for (let i = 0; i < 3; i++) { cx.rotate(2.09); paper(EL(6, 0, 6, 2.5), '#c8d8e8', { sh: 0, line: 0.5 }); } cx.restore();
+}
+function drawSteam(e) { // a vent: warns with a hiss and a shake, then a column of steam
+  paper(RR(e.x - 7, e.y - 4, 14, 4, 1), e.shut ? '#6a6a74' : '#a8742c', { sh: 1.2 });
+  if (e.warn) { const w = (T >> 2) % 2; paper(EL(e.x + (w ? 1 : -1), e.y - 6, 4, 2), 'rgba(240,240,250,.7)', { sh: 0, line: 0 }); }
+  if (e.on) { const g = cx.createLinearGradient(0, e.y - 52, 0, e.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.85)'); cx.fillStyle = g; cx.fillRect(e.x - 6 + Math.sin(T * 0.5) * 1, e.y - 52, 12, 48); }
+}
+function drawValve(e) { // the red wheel. Edric counts every one
+  paper(RR(e.x - 1.5, e.y - 14, 3, 14, 1), '#8a8a96', { sh: 1 });
+  cx.save(); cx.translate(e.x, e.y - 16); cx.rotate(e.turned ? 1.6 : 0); paper(CI(0, 0, 6), e.turned ? '#7ad86a' : '#d83a3a', { sh: 1.2, line: 0.8 }); cx.strokeStyle = INK; cx.lineWidth = 0.8; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(Math.cos(i * 2.09) * -5, Math.sin(i * 2.09) * -5); cx.lineTo(Math.cos(i * 2.09) * 5, Math.sin(i * 2.09) * 5); cx.stroke(); } cx.restore();
+  if (!e.turned) text('!', e.x, e.y - 26 + Math.sin(T * 0.15) * 2, { size: 10, f: FT, al: 'center', c: '#ffd23a', out: 2 });
 }
 function drawSavLight(x, y, got) { // a warm light comes down
   const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
@@ -304,6 +388,12 @@ function bust2(who, x, y, s) { // the new portraits
     paper(CI(0, -12, 9), '#ff2aa8', { sh: 0, line: 0.8 }); paper(CI(0, -12, 4), '#fff1d0', { sh: 0, line: 0 }); paper(CI(0, -12, 1.8), INK, { sh: 0, line: 0 });
     cx.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 6; i++) cx.fillRect(-15, -27 + i * 5 + (BF % 5), 30, 1);
   } else if (who === 'reed') { drawReed(0, 14, 1, { kind: 'strider', ph: T * 0.1 }); }
+  else if (who === 'todd') { // the Dome Guard: a uniform, a peaked cap, a badge, and eleven years of nobody
+    paper(RR(-17, -4, 34, 18, 9), COL.todd); paper(RR(-3, -2, 6, 7, 1), '#ffd23a', { sh: 0.6, line: 0.6 });
+    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(RR(-12, -27, 24, 8, 3), '#24345a', { sh: 1 }); paper(RR(-14, -21, 28, 3.4, 1.5), '#1a2440', { sh: 0.6 }); paper(CI(0, -23, 2), '#ffd23a', { sh: 0, line: 0.5 });
+    eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-7, -17.6, 5, 1); cx.fillRect(2, -17.6, 5, 1); cx.fillRect(-4, -7.5, 8, 1.2);
+    paper(RR(-8, -11, 16, 2.4, 1), '#8a6a4a', { sh: 0, line: 0 });
+  }
   else bust(who, 0, 0, 1);
   cx.restore();
 }

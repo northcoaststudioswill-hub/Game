@@ -1,7 +1,8 @@
-// OOPS IN ADVANCE: the four maps of Season 1, built from calls so they can be read and changed.
+// OOPS IN ADVANCE: the seven maps of Season 1, built from calls so they can be read and changed.
 // Tiles: '#' ground, 'H' crate (hay / tires / Drain Daddies crate / ballot box), '=' plank (stand on top only),
 // 'C' the episode's deadly stuff, 'F' a fake wall, 'O' oil (slippery), 'S' a spring, 'W' water (swim),
-// 'G' and 'g' glitch blocks (solid in turns).
+// 'G' and 'g' glitch blocks (solid in turns), 'T' TEMPORARY planks (drop half a second after you land, come back later).
+// Things: 'fan' (an updraft h tiles tall), 'steam' (a vent on a timer; group g), 'valve' (shuts every vent in its group g).
 // Reach: Zeke jumps 3 tiles up and about 4 across. Springs throw him about 7 up. Beef floats about 12 across.
 'use strict';
 function mapMaker(W, Hh = 17) {
@@ -21,6 +22,7 @@ function mapMaker(W, Hh = 17) {
     oil: (a, b) => { for (let x = a; x <= b; x++) set(x, 13, 'O'); },
     spring: x => set(x, 13, 'S'),
     glitch: (x, y, w, c = 'G') => { for (let i = 0; i < w; i++) set(x + i, y, c); },
+    temp: (x, y, w = 2) => { for (let i = 0; i < w; i++) set(x + i, y, 'T'); },
     e: (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y, id: id++ }, o)),
   };
   m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
@@ -258,4 +260,171 @@ function buildLevel4() {
   ground(206, 235); m.spring(210); m.spring(231); // ballot boxes: the way up to the Organ's crown
   return m.L;
 }
-const BUILDERS = [buildLevel1, buildLevel2, buildLevel3, buildLevel4];
+// ---------- Episode 5: The Dome ----------
+function buildLevel5() {
+  const m = mapMaker(236), { e, ground, pit, plat, hay, pates, arc, booth, spring, temp } = m;
+  // A: the bottom of the scaffolding. Learn that TEMPORARY means it.
+  ground(0, 19);
+  e('sign', 3, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'TEMPORARY planks drop half a second after you land. Do not stand there admiring them.')" });
+  booth(7, [['hal', "We're live from the top of the Dome."], ['nigel', 'Most of the top. The scaffolding is temporary.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('hopper', 16, 12);
+  pit(20, 27); temp(21, 12, 2); temp(25, 11, 2); arc(21, 26, 9);
+  ground(28, 40);
+  plat(31, 10, 4); e('J', 33, 8); pates(31, 34, 9);
+  e('kite', 36, 8); e('walker', 38, 12);
+  // B: up the tower and across on the planks. Officer Todd, who has never seen anybody go up.
+  ground(41, 47);
+  e('sign', 43, 12, { who: 'todd', text: 'Nobody goes up. ...You are going up. I am writing that down.' });
+  ground(48, 55, 10); pates(49, 54, 9); e('hopper', 52, 9);
+  pit(56, 64); temp(57, 10, 2); temp(61, 10, 2); arc(57, 62, 7);
+  ground(65, 70, 10); ground(71, 90);
+  e('check', 74, 12);
+  e('zuc', 77, 12);
+  m.sav(81);
+  e('note', 86, 12, { text: '0.47.4: Dome now 4% more temporary.' });
+  e('cool', 88, 12);
+  // C: across the crack. A long way down, and every plank is temporary.
+  booth(91, [['hal', 'And there it is. The crack.'], ['nigel', 'About the size of a Tuesday, Hal.']]);
+  ground(91, 91);
+  pit(92, 118);
+  temp(93, 12, 3); temp(98, 11, 3);
+  for (const x of [102, 103, 105]) m.set(x, 13, '#'); m.set(104, 13, 'S'); // a lift: the one solid thing up here
+  plat(102, 5, 4); e('note', 103, 4, { text: '0.47.4: Fixed the crack. Crack is now a feature.' });
+  temp(108, 11, 3); temp(113, 10, 3);
+  arc(93, 100, 8); arc(108, 115, 7); e('kite', 106, 7);
+  ground(118, 121);
+  ground(122, 130);
+  e('walker', 124, 12); e('check', 127, 12);
+  // D: the sock. Beef floats the gap where the glass is missing.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Hold jump. The only temporary thing up here that works is me.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('walker', 151, 12); e('bzzt', 155, 12); e('min', 158, 12); e('hopper', 161, 12); e('kite', 164, 8); e('walker', 167, 12);
+  pates(151, 154, 12);
+  // E: the press area. A lift, a stairway of planks, the button.
+  booth(171, [['hal', 'The press area.'], ['nigel', 'The Mayor has brought a podium. To the top of the Dome. On foot.']]);
+  ground(171, 205);
+  spring(175); plat(173, 7, 5); temp(179, 6, 2); temp(182, 5, 2); e('J', 183, 3); pates(173, 177, 6);
+  e('btn', 188, 12);
+  e('walker', 185, 12); e('hopper', 191, 12);
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.48.1: Press conferences can no longer be ended.' });
+  e('bzzt', 198, 12); e('walker', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231);
+  return m.L;
+}
+
+// ---------- Episode 6: Down the Pipes ----------
+function buildLevel6() {
+  const m = mapMaker(236), { e, ground, ceil, pit, plat, hay, pates, arc, booth, water } = m;
+  ceil(0, 235);
+  // A: the valve room. Steam on a timer; red wheels to shut it.
+  ground(0, 40);
+  e('sign', 3, 12, { who: 'kael', text: 'Somebody has to fix the valves. Touch a red wheel: the steam on that line stops. The rest, you time.' });
+  booth(8, [['hal', "We're under under."], ['nigel', "Under Drain Daddies, Hal. Brick doesn't come down here. Brick supervises from above above."]]);
+  pates(5, 9, 12);
+  e('picc', 12, 12);
+  e('valve', 15, 12, { g: 1 }); e('steam', 18, 12, { g: 1 }); e('steam', 21, 12, { g: 1, off: 50 });
+  e('strider', 25, 12);
+  e('steam', 29, 12, { g: 0 }); e('steam', 34, 12, { g: 0, off: 75 });
+  e('fork', 37, 12);
+  e('sign', 38, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Steam with no wheel: wait for it to stop hissing, then go.')" });
+  // B: the scald pit, a valve line, the deep pool.
+  pit(41, 46); plat(42, 11, 2); plat(45, 10, 2); e('pate', 42, 10); e('pate', 45, 9);
+  ground(47, 62);
+  e('valve', 48, 12, { g: 2 }); e('steam', 51, 12, { g: 2 }); e('steam', 54, 12, { g: 2, off: 40 });
+  e('spring', 57, 12); pates(49, 53, 12);
+  e('check', 60, 12);
+  water(63, 74); e('J', 68, 15); pates(64, 67, 14); pates(70, 73, 14);
+  ground(75, 90);
+  e('cool', 77, 12);
+  m.sav(80);
+  e('bellows', 86, 12); e('note', 89, 12, { text: '0.47.5: Pipes now go somewhere. (Under review.)' });
+  // C: the raft through the pipe organ, then the long hiss.
+  booth(91, [['hal', 'Those are organ pipes, Nigel.'], ['nigel', 'Under a town. Humming. That is not plumbing, Hal. That is a set.']]);
+  pit(92, 110);
+  e('wagon', 92, 12, { to: 106, k: 'raft' }); e('kite', 99, 7);
+  arc(93, 108, 9);
+  ground(111, 130);
+  e('valve', 112, 12, { g: 3 }); e('steam', 115, 12, { g: 3 }); e('steam', 118, 12, { g: 3, off: 50 }); e('steam', 121, 12, { g: 3, off: 100 });
+  plat(115, 10, 3); plat(119, 8, 3); e('note', 120, 7, { text: '0.47.5: The hum is a feature. Do not mute the hum.' });
+  e('picc', 124, 12);
+  e('check', 128, 12);
+  // D: the sock. Beef's gas is the one sound they can't eat.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Hold jump. Down here I am the loudest thing.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('picc', 151, 12); e('strider', 155, 12); e('min', 158, 12); e('spring', 161, 12); e('bellows', 166, 12);
+  pates(151, 154, 12);
+  // E: the wings of the stage. Lights through the pipes.
+  booth(171, [['hal', 'Is that... a stage?'], ['nigel', 'Under the town, Hal. Under the drain. A whole stage.']]);
+  ground(171, 205);
+  e('fork', 173, 12);
+  water(176, 186); e('btn', 181, 15); e('note', 184, 14, { text: '0.47.5: Merged the drain with a game show. Tests pass.' }); pates(177, 180, 14);
+  plat(189, 10, 3); plat(193, 8, 3); e('J', 194, 6);
+  e('strider', 190, 12); e('valve', 196, 12, { g: 4 }); e('steam', 199, 12, { g: 4 }); e('picc', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231); // steam valves: the way up to the crown
+  return m.L;
+}
+
+// ---------- Episode 7: 3 A.M. ----------
+function buildLevel7() {
+  const m = mapMaker(236), { e, ground, ceil, pit, plat, hay, pates, arc, booth, spring, glitch, temp, oil, water } = m;
+  ceil(0, 235);
+  // A: the server floor. Fans blow you up the racks. Then the oil from the backup generator.
+  ground(0, 19);
+  e('sign', 3, 12, { who: 'cache', text: 'Welcome to my Data Center. Floor fans blow you up. Wires bite. Everything else is training data. Bzzt.' });
+  booth(8, [['hal', 'The finale. Live from the Data Center.'], ['nigel', 'It is 2:51 in the morning, Hal. Nobody is watching. Everybody is watching.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('bzzt', 15, 12);
+  e('fan', 19, 12, { h: 9 }); ground(20, 27, 7); pates(21, 26, 6); e('J', 24, 4);
+  ground(28, 40); ground(28, 29, 10); oil(31, 37); e('roll', 34, 12);
+  // B: a wire pit with a fan in it, a valve line, the coolant pool.
+  pit(41, 48); e('fan', 44, 13, { h: 10 }); arc(42, 47, 8);
+  ground(49, 62);
+  e('valve', 50, 12, { g: 1 }); e('steam', 53, 12, { g: 1 }); e('spring', 57, 12); pates(54, 56, 12);
+  e('check', 60, 12);
+  water(63, 74); pates(64, 73, 14);
+  ground(75, 90);
+  e('zuc', 77, 12);
+  m.sav(80);
+  e('hopper', 85, 12); e('note', 87, 12, { text: '0.49 (scheduled): Pushes itself at 3:04. Do not ask.' }); e('cool', 89, 12);
+  // C: the season, in one corridor: planks, glitch blocks, a fan, more planks.
+  booth(91, [['hal', "It's all here, Nigel. Every bad week."], ['nigel', 'Planks from the Dome. Blocks from the election. A fan. A whole season of bugs.']]);
+  ground(91, 91);
+  pit(92, 118);
+  temp(93, 12, 3); glitch(98, 11, 3, 'G');
+  for (const x of [102, 103, 104, 105]) m.set(x, 13, '#'); e('fan', 104, 12, { h: 9 });
+  plat(102, 5, 4); e('note', 103, 4, { text: '0.47.6: Fixed everything. (Temporarily.) (Oops in advance.)' });
+  glitch(108, 11, 3, 'g'); temp(113, 10, 3);
+  arc(93, 100, 8); arc(108, 115, 7); e('kite', 107, 6);
+  ground(118, 121);
+  ground(122, 130);
+  e('walker', 124, 12); e('check', 127, 12);
+  // D: the sock, once more, over the wires.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Last time. Hold jump. Then let him do the hard part. It's his patch.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('walker', 150, 12); e('picc', 153, 12); e('bzzt', 156, 12); e('min', 158, 12); e('strider', 161, 12); e('hopper', 164, 12); e('bellows', 167, 12);
+  pates(151, 154, 12);
+  // E: the button room. A fan up to the last J; the patch waits past the door.
+  booth(171, [['hal', 'There it is. The big red button.'], ['nigel', 'And under it, Hal, a laptop. Pushing at 3:04.']]);
+  ground(171, 205);
+  e('fan', 175, 12, { h: 10 }); plat(173, 5, 5); e('J', 175, 3); pates(173, 177, 4);
+  e('btn', 188, 12);
+  e('walker', 180, 12); e('kite', 184, 8); e('roll', 190, 12);
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.49: Cancelled by user. First time ever.' });
+  e('bzzt', 198, 12); e('spring', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231);
+  return m.L;
+}
+const BUILDERS = [buildLevel1, buildLevel2, buildLevel3, buildLevel4, buildLevel5, buildLevel6, buildLevel7];

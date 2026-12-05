@@ -15,6 +15,9 @@ function drawWorld() {
       case 'wagon': drawVehicle(e.x, e.y, e.w, e.k); break;
       case 'fork': drawFork(e.x, e.y - 8 + bob, T); break;
       case 'sav': drawSavLight(e.x, e.y, e.dead); break;
+      case 'fan': drawFan(e); break;
+      case 'steam': drawSteam(e); break;
+      case 'valve': drawValve(e); break;
       case 'roll':
         cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
         paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
@@ -297,10 +300,10 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === 3 ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
-// ---------- the episode select: four cards on a TV-guide page ----------
+// ---------- the episode select: seven cards on a TV-guide strip ----------
 function drawMenu() {
   drawBGT(EPISODES[G.menuSel].theme, T * 0.4, 0, false);
   cx.fillStyle = 'rgba(20,12,24,.45)'; cx.fillRect(0, 0, VW, VH);
@@ -310,6 +313,7 @@ function drawMenu() {
   text('season complete', VW - 18, 42, { size: 9.5, al: 'right', c: '#fff6e0' });
   paper(RR(18, 46, VW - 180, 6, 3), 'rgba(255,250,236,.3)', { sh: 0, line: 0 }); paper(RR(18, 46, (VW - 180) * pct / 100, 6, 3), '#ffd23a', { sh: 0, line: 0.6 });
   EPISODES.forEach((ep, i) => {
+    if (MENU_X(i) > VW || MENU_X(i) < -110) return;
     const x = MENU_X(i), sel = i === G.menuSel, open = unlocked(i), sv = SAVE.eps[i], y = sel ? 58 : 64;
     paper(RR(x, y, 104, 170, 8), sel ? '#fffaf0' : '#f0e6d4', { sh: sel ? 4 : 2, line: sel ? 2 : 1 });
     cx.save(); cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.clip();
@@ -317,7 +321,7 @@ function drawMenu() {
     else { cx.fillStyle = '#2a2030'; cx.fillRect(x + 6, y + 6, 92, 70); for (let k = 0; k < 40; k++) { cx.fillStyle = hsh(k + BF) > 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(255,60,200,.3)'; cx.fillRect(x + 6 + hsh(k * 3 + BF) * 92, y + 6 + hsh(k * 7 + BF) * 70, 3, 1); } }
     cx.restore();
     cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke();
-    if (open) { const who = ['june', 'vern', 'brick', 'glenn'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
+    if (open) { const who = ['june', 'vern', 'brick', 'glenn', 'todd', 'kael', 'cache'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
     else text('?', x + 52, y + 54, { size: 30, f: FT, al: 'center', c: '#fff', out: 3 });
     text('EPISODE ' + ep.n, x + 9, y + 92, { size: 9, f: FT, c: COL.june });
     wrap(open ? ep.title : 'NOT YET AIRED', 90, 12.5, FT).forEach((l, k) => text(l, x + 9, y + 107 + k * 13, { size: 12.5, f: FT, c: open ? INK : '#8a7a84' }));
@@ -329,8 +333,9 @@ function drawMenu() {
     } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
+  for (let i = 0; i < EPISODES.length; i++) paper(CI(VW / 2 - (EPISODES.length - 1) * 5 + i * 10, 240, i === G.menuSel ? 3 : 2), i === G.menuSel ? '#ffd23a' : SAVE.eps[i].clear ? '#7ad86a' : 'rgba(255,250,236,.5)', { sh: 0, line: 0.5 });
   const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
-  text(hint + (SAVE.eps[3].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  text(hint + (SAVE.eps[LAST].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
   if (G.cap[0]) drawCaption();
 }
 function drawCredits() {

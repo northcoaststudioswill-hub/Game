@@ -7,8 +7,10 @@ const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, not
 const EP = () => EPISODES[G.ep];
 
 // ---------- the save: what you've found in each episode, kept across runs ----------
-let SAVE = { eps: [{}, {}, {}, {}], timeline: 0 };
+let SAVE = { eps: EPISODES.map(() => ({})), timeline: 0 };
 try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SAVE = Object.assign(SAVE, s); } catch (_) {}
+while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
+const LAST = EPISODES.length - 1;
 function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
 function epTotals(i) {
   const L = BUILDERS[i](), c = { pate: 0, J: 0, note: 0, sav: 0 };
@@ -84,10 +86,13 @@ function mkEnt(d) {
   }
   else if (d.t === 'wagon') { const w = d.k === 'yukon' ? 64 : d.k === 'car' ? 52 : 48; Object.assign(o, { x: d.x * TS, y: d.y * TS, w, x0: d.x * TS, x1: d.to * TS, ph: d.ph || 0, dx: 0 }); }
   else if (d.t === 'booth') o.x = d.x * TS;
+  else if (d.t === 'fan') Object.assign(o, { w: 24, h: (d.h || 8) * TS, fx: 1 });
+  else if (d.t === 'steam' || d.t === 'valve') Object.assign(o, { w: 12, h: 12, fx: 1, off: d.off || 0 });
   else Object.assign(o, { w: 12, h: 12 });
   return o;
 }
 function spawnAll() {
+  if (G.crumbs) for (const c of G.crumbs) G.L.g[c.y][c.x] = 'T'; G.crumbs = []; // temporary planks come back on a respawn
   G.ents = []; G.shots = []; G.bshots = []; G.rings = []; G.boss = null; G.arena = false; G.hat = null; G.june = null;
   for (const d of G.L.ents) { if (G.got[d.id]) continue; G.ents.push(mkEnt(d)); }
 }
@@ -100,7 +105,7 @@ function resetPlayer() {
 
 // ---------- the season flow ----------
 function startEpisode(i) {
-  G.ep = i;
+  G.ep = i; G.crumbs = [];
   Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
   G.L = BUILDERS[i]();
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
@@ -125,6 +130,9 @@ function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else i
 // ---------- the player ----------
 function upPlayer() {
   const p = G.p;
+  if (!p.dead) for (const f of G.ents) if (f.t === 'fan' && Math.abs(p.x - f.x) < 20 && p.y <= f.y + 2 && p.y > f.y - f.h) { // a floor fan: an updraft
+    p.vy = Math.max(p.vy - 1.1, -3.6); p.coy = 0; p.fan = 3; if (T % 5 === 0) part(p.x + rand(-6, 6), p.y, { k: 'dust', vx: 0, vy: -2, life: 16, max: 16, r: 1.5, c: 'rgba(200,240,255,.7)' });
+  }
   if (p.dead) { p.dead++; p.vy += 0.35; p.y += p.vy; if (p.dead > 75) afterDeath(); return; }
   const beef = p.beef > 0, inW = boxHas(p, 'W', 4), oily = p.ground && p.under === 'O';
   const MAX = inW ? 1.5 : beef ? 2.1 : 2.45, ACC = inW ? 0.18 : oily ? 0.11 : p.ground ? 0.38 : 0.26;
@@ -144,7 +152,8 @@ function upPlayer() {
   } else {
     if (p.swim) p.swim = 0;
     if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
-    if (!held.jump && p.vy < -2.2 && !p.spring) p.vy *= 0.55;
+    if (!held.jump && p.vy < -2.2 && !p.spring && !p.fan) p.vy *= 0.55;
+    if (p.fan) p.fan--;
     p.vy += 0.42;
   }
   if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) {
@@ -165,10 +174,15 @@ function upPlayer() {
     p.vy = held.jump ? -11 : -10; p.ground = false; p.spring = 1; sfx.boing(); word(G.ep === 1 ? 'AIR IS FREE' : 'BOING', p.x, p.y - 30, '#8ff8ff');
   }
   if (p.ground && !wasGround) dust(p.x, p.y, 3);
+  if (p.ground) { // TEMPORARY planks: stand on one and it lets go
+    const ty = Math.floor(p.y / TS);
+    for (let tx = Math.floor((p.x - p.w / 2 + 0.5) / TS); tx <= Math.floor((p.x + p.w / 2 - 0.5) / TS); tx++)
+      if (tileAt(tx, ty) === 'T' && !G.crumbs.some(c => c.x === tx && c.y === ty)) { G.crumbs.push({ x: tx, y: ty, t: 0 }); tone(300, 0.08, { type: 'square', vol: 0.04 }); }
+  }
   if (G.arena) { const a = G.L.arena; p.x = clamp(p.x, a.x0 * TS + p.w / 2, a.x1 * TS - p.w / 2); }
   if (p.ground && Math.abs(p.vx) > 0.1) p.ph += Math.abs(p.vx) * 0.22;
   if (inW) p.ph += 0.15;
-  if (p.ground && !p.on && p.under !== 'G' && p.under !== 'g' && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
+  if (p.ground && !p.on && p.under !== 'G' && p.under !== 'g' && p.under !== 'T' && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
   if (boxHas(p, 'solid', 2.5)) { p.y -= 3; p.vy = Math.min(p.vy, 0); } // a glitch block switched on inside him
   if (p.inv) p.inv--;
   if (boxHas(p, 'C', 3)) return die(EP().hazard);
@@ -328,11 +342,29 @@ function upPlay() {
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
   upPlayer();
   const p = G.p;
+  for (const c of G.crumbs) {
+    c.t++;
+    if (c.t === 34) { G.L.g[c.y][c.x] = 't'; sfx.splat(); for (let i = 0; i < 4; i++) part(c.x * TS + 8, c.y * TS + 4, { k: 'paper', vx: rand(-1, 1), vy: rand(-1, 1), life: 40, max: 40, c: '#c8a060', vr: rand(-0.3, 0.3), r: 2.5 }); }
+    if (c.t > 300 && !(Math.abs(p.x - (c.x * TS + 8)) < 14 && p.y > c.y * TS - 8 && p.y - p.h < c.y * TS + 16)) { G.L.g[c.y][c.x] = 'T'; c.done = 1; }
+  }
+  G.crumbs = G.crumbs.filter(c => !c.done);
   let near = 0;
   for (const e of G.ents) {
     if (e.enemy) { upEnemy(e); if (e.reed && !e.dead) near = Math.max(near, 1 - Math.hypot(e.x - p.x, e.y - p.y) / 160); }
     else if (!p.dead && e.t === 'booth') { if (p.x > e.x && !G.seen['b' + e.id]) { G.seen['b' + e.id] = 1; for (const [w, s] of e.lines) say(w, s); } }
     else if (!p.dead && e.t === 'sign') { if (Math.abs(p.x - e.x) < 22 && Math.abs(p.y - e.y) < 30 && !G.seen['s' + e.id]) { G.seen['s' + e.id] = 1; say(e.who, e.text, 320); if (e.who === 'beef') sfx.bark(); } }
+    else if (e.t === 'fan') { /* handled in upPlayer */ }
+    else if (e.t === 'steam') {
+      const ph = (T + e.off) % 150; e.on = !e.shut && ph < 45; e.warn = !e.shut && ph >= 118;
+      if (e.on && onScreen(e) && T % 3 === 0) part(e.x + rand(-4, 4), e.y - rand(4, 40), { k: 'dust', vx: rand(-0.4, 0.4), vy: -1.5, life: 20, max: 20, r: rand(3, 5), c: 'rgba(240,240,250,.75)' });
+      if (e.on && !p.dead && Math.abs(p.x - e.x) < 6 + p.w / 2 && p.y > e.y - 50 && p.y - p.h < e.y) hurt('steam');
+    }
+    else if (e.t === 'valve') {
+      if (!p.dead && !e.turned && Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 26) {
+        e.turned = 1; sfx.pipe(); word('VALVE SHUT', e.x, e.y - 30, '#8ff8ff'); for (const v of G.ents) if (v.t === 'steam' && v.g === e.g) v.shut = 1;
+        if (!G.seen.valve) { G.seen.valve = 1; say('kael', 'Somebody has to fix the valves. Thank you. I counted that one.'); }
+      }
+    }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
@@ -364,7 +396,7 @@ function upPlay() {
 }
 function touchCheck(e) {
   G.checkOn[e.id] = 1; G.check = { x: e.x, y: e.y };
-  sfx.stamp(); word(G.ep === 3 ? 'STAMPED!' : G.ep === 1 ? 'PRINTED!' : 'FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
+  sfx.stamp(); word(EP().stamp || 'FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
   if (!G.seen.check) { G.seen.check = 1; say(EP().check[0], EP().check[1]); }
 }
 function collect(e) {
@@ -448,25 +480,31 @@ function upPause() {
   if (hit.btn) { toMenu(G.ep); return; }
   if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = 'play'; else toMenu(G.ep); } }
 }
-const MENU_X = i => 18 + i * 113;
+// seven cards on a strip that slides to keep the picked one in view
+const MENU_X = i => 18 + i * 113 - (G.menuScroll || 0);
 function upMenu() {
-  if (hit.left) { G.menuSel = (G.menuSel + 3) % 4; sfx.select(); }
-  if (hit.right) { G.menuSel = (G.menuSel + 1) % 4; sfx.select(); }
+  const N = EPISODES.length;
+  if (hit.left) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
+  if (hit.right) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
+  const want = clamp(G.menuSel * 113 - 188, 0, N * 113 + 18 - VW + 9);
+  G.menuScroll = G.menuScroll == null ? want : G.menuScroll + (want - G.menuScroll) * 0.2;
   let go = G.stT > 15 && (hit.jump || hit.start) ? G.menuSel : -1;
   if (hit.tap && TAP) {
-    for (let i = 0; i < 4; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
-    if (TAP.y > 236 && SAVE.eps[3].clear) startCredits();
+    for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
+    if (TAP.y > 246 && SAVE.eps[LAST].clear) startCredits();
   }
-  if (hit.btn && SAVE.eps[3].clear) startCredits();
+  if (hit.btn && SAVE.eps[LAST].clear) startCredits();
   if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
 function startCredits() { G.st = 'credits'; G.stT = 0; G.credY = 0; playSong('credits'); }
 function afterNobody() {
-  if (G.ep === 3) { startCredits(); return; }
-  toMenu(Math.min(3, G.ep + 1));
+  if (G.ep === LAST) { startCredits(); return; }
+  toMenu(Math.min(LAST, G.ep + 1));
 }
 function afterCredits() {
+  if (POSTCREDITS.length && !G.postDone) { G.postDone = 1; runCards(POSTCREDITS, afterCredits); return; }
+  G.postDone = 0;
   if (totalPct() >= 100 && !SAVE.timeline) { SAVE.timeline = 1; writeSave(); G.L = BUILDERS[0](); runCards(TIMELINE, () => toMenu(0)); return; }
   toMenu(G.menuSel);
 }
