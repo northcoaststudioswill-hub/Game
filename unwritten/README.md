@@ -27,6 +27,7 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 | Strike (3-hit chain) | Left mouse or J | X, RB or RT | Strike |
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
+| Become a wave of light / return | R | Back or D-pad left | Wave |
 | Laboratory | L or ` | — | Triple-tap the top-right corner |
 | Hints | H | — | — |
 
@@ -112,6 +113,7 @@ src/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
     interaction.js        interactables and silent narrative / encounter volumes
     memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
+    waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
   ui/                     HUD, touch controls, laboratory panel
 ```
 

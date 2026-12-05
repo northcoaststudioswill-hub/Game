@@ -17,7 +17,11 @@ export const MOVE = {
   coyote: 0.11, jumpBuffer: 0.14, anticipation: 0.075,
 };
 
+// moving as a wave of light: quick, floating, no hands to climb or strike with
+export const WAVE = { speed: 8.5, surge: 12.5, accel: 20, turn: 6.5, rise: 8.2, gravity: 15, maxFall: 7, stepUp: 0.55 };
+
 const _wish = new THREE.Vector3();
+const LOCKED = { moveX: 0, moveY: 0, sprintHeld: false, jumpHeld: false, jumpPressed: false, dodgePressed: false, crouchPressed: false, attackPressed: false, interactPressed: false, walkTogglePressed: false };
 
 export class CharacterController {
   constructor(world) {
@@ -40,6 +44,13 @@ export class CharacterController {
     this.invulnerable = false;
     this.events = [];
     this.hardLand = 0;
+    this.locked = false;                     // a scripted moment (changing form): no input reaches the body
+  }
+
+  /** Enter or leave the wave state (the form change itself is staged by gameplay/waveform.js). */
+  setWave(on) {
+    if (on) { this.crouching = false; this.braking = 0; this.jumpT = -1; this.anticip = 0; this.setState('wave'); }
+    else if (this.state === 'wave') this.setState('ground');
   }
 
   teleport(x, y, z, yaw = 0) {
@@ -60,6 +71,7 @@ export class CharacterController {
 
   update(dt, input, camYaw, camPitch = 0) {
     const W = this.world, P = MOVE;
+    if (this.locked) input = LOCKED;
     this.events.length = 0;
     const prevYaw = this.yaw;
     const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
@@ -83,6 +95,7 @@ export class CharacterController {
       case 'climb': this._climb(dt); break;
       case 'interact': this._interact(dt); break;
       case 'attack': this._attack(dt, input, mag, wishYaw); break;
+      case 'wave': this._wave(dt, input, mag, wishYaw); break;
     }
 
     // derived values for animation
@@ -213,6 +226,21 @@ export class CharacterController {
     }
     if (input.dodgePressed && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
     if (input.attackPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(0); }
+  }
+
+  _wave(dt, input, mag, wishYaw) {
+    const V = WAVE, W = this.world;
+    const target = (input.sprintHeld ? V.surge : V.speed) * mag;
+    this._steer(dt, mag, wishYaw, target, V.accel, V.turn);
+    this._moveHorizontal(dt, V.stepUp);
+    // floats: rises on a surge, sinks slowly, and glides down drops instead of falling
+    const g = W.groundHeight(this.pos.x, this.pos.z, this.pos.y + V.stepUp);
+    const onGround = this.pos.y - g < 0.05;
+    if (input.jumpPressed && onGround) { this.vel.y = V.rise; this.events.push({ type: 'jump' }); }
+    this.vel.y = Math.max(this.vel.y - V.gravity * dt, -V.maxFall);
+    this.pos.y += this.vel.y * dt;
+    if (this.pos.y <= g) { this.pos.y = g; this.vel.y = 0; }
+    this.airTime = onGround ? 0 : this.airTime + dt;
   }
 
   _air(dt, input, mag, wishYaw) {

@@ -19,6 +19,7 @@ import { MemoryFragment } from './gameplay/memoryFragment.js';
 import { StrikeStele } from './gameplay/strikeStele.js';
 import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
+import { Waveform } from './gameplay/waveform.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -80,6 +81,8 @@ class Game {
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
     this.sound = new Sound();
+    this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
+    this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
     this.setupGameplay();
@@ -138,6 +141,7 @@ class Game {
     const c = this.config.character;
     this.character.options.density = c.density; Object.assign(this.character.options.proportions, c.proportions);
     this.character.build();
+    if (this.phase) this.phase.reset(this.character, this.controller);
     this.animator.rebind();
     this.applyConfig();
   }
@@ -282,6 +286,7 @@ class Game {
     if (this.memoryItem) this.memoryItem.enabled = this.fragment.available;
     if (item && item.onInteract && input.interactPressed) item.onInteract(this);
 
+    if (input.wavePressed) this.phase.toggle(c);
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
     this.character.group.position.copy(c.pos);
     this.character.group.rotation.y = c.yaw;
@@ -303,6 +308,7 @@ class Game {
     this.cam.update(dt, input, c);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);
+    this.phase.update(dt, this.character, c, this.world.collision);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.stele) this.stele.update(dt);
@@ -315,7 +321,7 @@ class Game {
 
     // safety net: never lose the player to a hole in the world
     if (c.grounded && c.state === 'ground' && c.pos.y > -5) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
-    if (c.pos.y < -18) { c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
+    if (c.pos.y < -18) { this.phase.reset(this.character, c); c.teleport(this.safe.x, this.safe.y + 0.2, this.safe.z, c.yaw); this.cam.snapTo(c, this.cam.yaw); }
 
     // interface
     hud.setDevice(input.lastDevice);
@@ -388,6 +394,7 @@ class Game {
     }
     S.waterNear = damp(S.waterNear, S.waterTarget || 0, 1.5, dt);
     S.update(dt, this.camera.position, this.cam.yaw, c.speed);
+    S.hum(this.phase.isWave ? this.phase.presence : 0, c.speed);
   }
 
   /** Shadow frustum follows the player, snapped to shadow texels so edges do not crawl. */

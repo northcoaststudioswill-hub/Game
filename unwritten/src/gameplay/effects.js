@@ -186,10 +186,15 @@ export class Footprints {
     this.lift[i] = 0;
     if (this.onStep) this.onStep(x, y, z, surface || 'wet');
     if (!surface) return;
+    this.place(x, y, z, yaw, side, surface);
+  }
+
+  /** Leave a mark (also used by the wave form, with its own size). */
+  place(x, y, z, yaw, side, surface, sx = 0.11, sz = 0.26) {
     const k = this.next; this.next = (this.next + 1) % this.max;
     const d = this._d;
     d.position.set(x + Math.cos(yaw) * 0.012 * side, y + 0.03, z - Math.sin(yaw) * 0.012 * side);
-    d.rotation.set(0, yaw, 0); d.scale.set(0.11, 1, 0.26); d.updateMatrix();
+    d.rotation.set(0, yaw, 0); d.scale.set(sx, 1, sz); d.updateMatrix();
     this.mesh.setMatrixAt(k, d.matrix); this.mesh.instanceMatrix.needsUpdate = true;
     this.born[k] = this.time; this.kind[k] = surface === 'stone' ? 1 : 0;
     this.mesh.geometry.attributes.aBorn.needsUpdate = true; this.mesh.geometry.attributes.aKind.needsUpdate = true;

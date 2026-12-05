@@ -192,6 +192,49 @@ export class Sound {
     this._noise(o, { dur: 1.6, type: 'bandpass', freq: 3800, q: 3, gain: 0.05, attack: 0.4, sweep: 0.5 });
   }
 
+  /** Changing form: 'out' light climbs and he unravels, 'in' the wave gathers, 'formed' the body is back. */
+  shift(pos, phase) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.9); if (!o) return;
+    if (phase === 'out') {
+      this._tone(o, { freq: 196, dur: 0.95, gain: 0.10, attack: 0.25, glide: 3.0 });
+      this._tone(o, { freq: 294, dur: 0.95, gain: 0.06, attack: 0.3, glide: 3.0 });
+      this._noise(o, { dur: 0.9, type: 'bandpass', freq: 900, q: 4, gain: 0.10, attack: 0.3, sweep: 5 });
+      [392, 587, 784, 1175].forEach((f, i) => this._tone(o, { t: 0.55 + i * 0.07, freq: f, dur: 1.1, gain: 0.035, attack: 0.01 }));
+    } else if (phase === 'in') {
+      this._tone(o, { freq: 880, dur: 0.4, gain: 0.05, attack: 0.02, glide: 0.4 });
+      this._noise(o, { dur: 0.35, type: 'bandpass', freq: 3000, q: 3, gain: 0.06, attack: 0.05, sweep: 0.25 });
+    } else {
+      this._tone(o, { freq: 98, dur: 0.5, gain: 0.30, glide: 0.6 });
+      this._noise(o, { dur: 0.2, type: 'lowpass', freq: 500, q: 0.6, gain: 0.25, brown: true });
+      for (const [f, g] of [[196, 0.07], [294, 0.05], [392, 0.04]]) this._tone(o, { freq: f, dur: 1.4, gain: g, attack: 0.02 });
+    }
+  }
+
+  /** The wave's own sound while it lasts: a low resonant hum that brightens with speed. */
+  hum(level, speed) {
+    if (!this.ready) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (!this._hum) {
+      if (level < 0.01) return;
+      const g = ctx.createGain(); g.gain.value = 0; g.connect(this.master);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 3; f.connect(g);
+      const oscs = [[110, 'sine', 0.6], [165.2, 'sine', 0.35], [220.4, 'triangle', 0.18]].map(([fr, type, a]) => {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr; const og = ctx.createGain(); og.gain.value = a; o.connect(og); og.connect(f); o.start(); return o;
+      });
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 5.2; const lg = ctx.createGain(); lg.gain.value = 3; lfo.connect(lg); oscs.forEach((o) => lg.connect(o.frequency)); lfo.start();
+      const n = ctx.createBufferSource(); n.buffer = this.noise; n.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2400; nf.Q.value = 2; const ng = ctx.createGain(); ng.gain.value = 0.05;
+      n.connect(nf); nf.connect(ng); ng.connect(g); n.start();
+      this._hum = { g, f, oscs, nf, nodes: [...oscs, lfo, n] };
+    }
+    const H = this._hum;
+    H.g.gain.setTargetAtTime(0.12 * level, t, 0.12);
+    H.f.frequency.setTargetAtTime(500 + 130 * speed, t, 0.2);
+    H.nf.frequency.setTargetAtTime(1800 + 180 * speed, t, 0.2);
+    H.oscs.forEach((o, i) => o.frequency.setTargetAtTime([110, 165.2, 220.4][i] * (1 + 0.012 * speed), t, 0.3));
+    if (level < 0.005) { H.offT = (H.offT || 0) + 1; if (H.offT > 120) { H.nodes.forEach((x) => x.stop()); H.g.disconnect(); this._hum = null; } } else H.offT = 0;
+  }
+
   /** The arm forgetting again. */
   fade(pos) {
     if (!this.ready) return;

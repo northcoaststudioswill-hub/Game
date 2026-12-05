@@ -39,6 +39,7 @@ export function createContourUniforms() {
     uConstruct: { value: 0 },                // debug: 1 = opaque guide surfaces
     uFlash: { value: 0 },                    // whole-body flash (memory absorb)
     uTrail: { value: new THREE.Vector3() },  // crest follow-through, character-local
+    uPhase: { value: new THREE.Vector4(-10, 0, -10, 0) },  // light passing through: (pulse height, pulse strength, dissolve front, keep side: +1 above / -1 below / 0 off), heights 0 feet .. 1 crown
   };
 }
 
@@ -95,11 +96,25 @@ const ENERGY_FN = /* glsl */`
   }
 `;
 
+
+// Phase shift: a band of light travelling through the body, and a front behind which the body
+// has become light and is gone. Heights are normalised (0 feet .. 1 crown, bind pose).
+const PHASE_FN = /* glsl */`
+  uniform vec4 uPhase;
+  float phaseKeep(float h) { return uPhase.w == 0.0 ? 10.0 : (h - uPhase.z) * uPhase.w; }
+  float phaseGlow(float h) {
+    float d = (h - uPhase.x) / 0.045;
+    float k = phaseKeep(h);
+    return uPhase.y * exp(-d * d) + (uPhase.w == 0.0 ? 0.0 : exp(-k * k / 0.0016) * 1.4);
+  }
+`;
+
 // ---------------------------------------------------------------------------------- ribbons (contours + energy)
 const RIBBON_VERT = /* glsl */`
   ${SKIN_FN}
   ${ENERGY_FN}
   ${FUSE_FN}
+  ${PHASE_FN}
   attribute vec3 aTangent;
   attribute vec3 aNormal;
   attribute vec4 aParams;   // side, width, brightness, phase
@@ -150,7 +165,8 @@ const RIBBON_VERT = /* glsl */`
     n = mat3(sm) * n;
 
     float wave = landingWave(aFlow.y);
-    p += n * wave * 0.014 * hasN;
+    float ph = phaseGlow(aFlow.y);
+    p += n * (wave * 0.014 + ph * 0.022) * hasN;
     vTip = 0.0;
     if (uPass > 2.5) {
       float a = aMorph.x;                              // 0 at the root, 1 at the tip
@@ -208,7 +224,7 @@ const RIBBON_VERT = /* glsl */`
     vSurf = vec3(aSurf.x * (1.0 - 0.6 * reorg), aligned, aSurf.z);
     float rim = 1.0 - abs(facing);
     vRim = rim * hasN;
-    vBright = aParams.z + 0.25 * rim * rim * hasN + wave * 1.5 + surge(aFlow.x, aFlow.z) * 2.0 + reorg * 0.8;
+    vBright = aParams.z + 0.25 * rim * rim * hasN + wave * 1.5 + ph * 2.4 + surge(aFlow.x, aFlow.z) * 2.0 + reorg * 0.8;
     vBright *= regionGain(aFlow.z);
     vFlow = aFlow;
     vPhase = aParams.w;
@@ -221,6 +237,7 @@ const RIBBON_VERT = /* glsl */`
 `;
 
 const RIBBON_FRAG = /* glsl */`
+  ${PHASE_FN}
   uniform float uTime;
   uniform float uPass;
   uniform float uLuminosity;
@@ -301,6 +318,7 @@ const RIBBON_FRAG = /* glsl */`
       }
     }
     col *= uLuminosity * (1.0 + uFlash);
+    if (phaseKeep(vFlow.y) < 0.0) discard;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
@@ -313,6 +331,7 @@ const RIBBON_FRAG = /* glsl */`
 const SHELL_VERT = /* glsl */`
   ${SKIN_FN}
   ${ENERGY_FN}
+  ${PHASE_FN}
   attribute vec4 aShell;    // opacity, ivory, flow, region
   attribute vec3 aAltPos;
   attribute vec3 aAltNormal;
@@ -334,7 +353,7 @@ const SHELL_VERT = /* glsl */`
     p = (sm * vec4(p, 1.0)).xyz;
     n = normalize(mat3(sm) * n);
     float wave = landingWave(position.y / 1.8);
-    p += n * wave * 0.012;
+    p += n * (wave * 0.012 + phaseGlow(position.y / 1.8) * 0.016);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     vN = normalize(normalMatrix * n);
@@ -367,6 +386,7 @@ const SHELL_FRAG = /* glsl */`
   uniform vec3 uColShade;
   uniform float uPixelScale;
   ${FUSE_FN}
+  ${PHASE_FN}
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vWN;
@@ -377,6 +397,8 @@ const SHELL_FRAG = /* glsl */`
   #include <common>
   #include <fog_pars_fragment>
   void main() {
+    float hN = vHeight / 1.8;
+    if (phaseKeep(hN) < 0.0) discard;
     vec3 n = normalize(vN), v = normalize(vV), wn = normalize(vWN);
     float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
     float fres = pow(1.0 - ndv, 2.2);
@@ -448,6 +470,8 @@ const SHELL_FRAG = /* glsl */`
       col = clay * (0.30 + 0.70 * wrap) + vec3(0.14) * fres;
       alpha = 1.0;
     }
+    float pg = phaseGlow(hN);
+    col += mix(uColGold, uColIvory, 0.5) * pg * 1.3; alpha = max(alpha, min(1.0, pg) * (1.0 - uInner) * 0.9 * uShellAlpha + uInner);
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -462,7 +486,9 @@ const SECTION_VERT = /* glsl */`
   attribute vec2 aFlow;
   varying float vRad;
   varying vec2 vFlow;
+  varying float vH;
   void main() {
+    vH = position.y / 1.8;
     mat4 sm = skinMatrix();
     vec4 mv = modelViewMatrix * vec4((sm * vec4(position, 1.0)).xyz, 1.0);
     gl_Position = projectionMatrix * mv;
@@ -478,8 +504,11 @@ const SECTION_FRAG = /* glsl */`
   uniform vec3 uColIvory;
   varying float vRad;
   varying vec2 vFlow;
+  varying float vH;
+  ${PHASE_FN}
   #include <common>
   void main() {
+    if (phaseKeep(vH) < 0.0) discard;
     float rim = pow(vRad, 2.4);
     float pulse = 0.5 + 0.5 * sin((vFlow.x * 2.2 - uTime * 0.42) * 6.2832);
     float rings = 0.5 + 0.5 * cos(vRad * 31.4);
