@@ -4,14 +4,30 @@ function drawWorld() {
   const L = G.L, cam = G.cam, p = G.p;
   cx.save();
   if (G.shake) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
-  drawBG(cam.x, cam.y, false);
+  const th = EP().theme;
+  drawBGT(th, cam.x, cam.y, false);
   cx.save(); cx.translate(-cam.x, -cam.y);
-  drawTiles(L, cam.x, cam.y, G.fakeA);
+  drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
     const bob = Math.sin(T * 0.08 + e.ph) * 1.5;
     switch (e.t) {
-      case 'wagon': drawWagon(e.x, e.y, e.w); break;
+      case 'wagon': drawVehicle(e.x, e.y, e.w, e.k); break;
+      case 'fork': drawFork(e.x, e.y - 8 + bob, T); break;
+      case 'sav': drawSavLight(e.x, e.y, e.dead); break;
+      case 'roll':
+        cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
+        paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
+        drawSpawn(0, 2, Math.sign(e.vx) || 1, { s: 0.62, id: e.id, noHat: false, ph: 0 }); cx.restore(); break;
+      case 'drip':
+        if (e.st === 'gone') break;
+        { const s = e.st === 'hang' ? 0.8 + Math.sin(T * 0.1 + e.ph) * 0.1 : 1, wob2 = e.st === 'wobble' ? Math.sin(T * 0.8) * 1.2 : 0;
+          paper(() => { cx.beginPath(); cx.moveTo(e.x + wob2, e.y - 9 * s); cx.quadraticCurveTo(e.x + 4.5 * s + wob2, e.y - 2, e.x + wob2, e.y); cx.quadraticCurveTo(e.x - 4.5 * s + wob2, e.y - 2, e.x + wob2, e.y - 9 * s); cx.closePath(); }, '#8aa84a', { sh: 0.8, line: 0.8 }); }
+        break;
+      case 'picc': case 'strider': case 'spring': case 'kite': case 'bellows':
+        cx.save(); cx.translate(e.x, e.y); if (e.dead) { cx.translate(0, -e.h / 2); cx.rotate(e.dead * 0.2); cx.translate(0, e.h / 2); }
+        if (e.inv && (T >> 2) % 2) cx.globalAlpha = 0.5;
+        drawReed(0, e.t === 'kite' ? 6 : 0, e.dir || 1, { kind: e.t, ph: e.ph * (e.t === 'picc' ? 1.4 : 1), squash: e.t === 'spring' && e.ground ? 2 : 0 }); cx.globalAlpha = 1; cx.restore(); break;
       case 'pate': drawPate(e.x, e.y - 8 + bob); break;
       case 'J': drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); break;
       case 'note': drawNote(e.x, e.y - 9 + bob, T); break;
@@ -28,27 +44,24 @@ function drawWorld() {
         break;
     }
   }
-  const b = G.boss;
-  if (b && b.st !== 'dead' && !(b.inv && (T >> 2) % 2)) {
-    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.tilt || 0);
-    const sq = b.ground ? 1 + Math.sin(T * 0.3) * 0.03 : 0.94;
-    cx.scale(1, sq); drawSpawn(0, 0, b.f, { s: 2.9, ph: T * 0.2, arm: b.st === 'wind', noHat: true, id: BF });
-    drawSunHat(0, -47, 1.65, b.st === 'stun' ? 0.4 * b.f : Math.sin(T * 0.1) * 0.05);
-    cx.restore();
-  }
+  drawBoss(); drawBShots();
   if (G.hat && !G.hat.gone) drawSunHat(G.hat.x, G.hat.y, 1.2, Math.sin(G.hat.t * 0.06) * 0.25);
   if (G.june) drawJune(G.june.x, G.june.y, G.june.f, { hat: G.june.hat, mad: !G.june.hat });
   for (const s of G.shots) drawZuc(s.x, s.y, s.rot);
+  for (const r of G.rings) { cx.strokeStyle = `rgba(255,122,216,${r.life / 36})`; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, 7); cx.stroke(); cx.lineWidth = 1; cx.beginPath(); cx.arc(r.x, r.y, r.r * 0.8, 0, 7); cx.stroke(); }
   // the player
   if (!(p.inv && !p.dead && !p.beef && (T >> 2) % 2)) {
     if (p.beef > 0) drawBeef(p.x, p.y, p.f, { ph: p.ph, air: !p.ground, judge: p.beef % 120 < 30 });
     else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
   }
+  drawWater(L, cam.x, cam.y);
   if (p.cool > 0 && !p.dead) for (let i = 0; i < p.cool; i++) { const a = T * 0.08 + i * 2.09; drawCan(p.x + Math.cos(a) * 16, p.y - 12 + Math.sin(a) * 9); }
   for (const q of G.parts) {
     const a = Math.min(1, q.life / q.max * 1.5); cx.globalAlpha = a;
     if (q.k === 'paper') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.fillStyle = q.c; cx.fillRect(-q.r, -q.r * 0.6, q.r * 2, q.r * 1.2); cx.restore(); }
     else if (q.k === 'can') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawCan(0, 0); cx.restore(); }
+    else if (q.k === 'note') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawNoteGlyph(0, 0, q.c, 0.8); cx.restore(); }
+    else if (q.k === 'bub') { cx.strokeStyle = q.c; cx.lineWidth = 0.7; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.stroke(); }
     else if (q.k === 'bit') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawSpawn(0, 8, 1, { s: 0.8, id: 3 }); cx.restore(); }
     else { cx.fillStyle = q.c; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill(); if (q.k === 'gas') { cx.strokeStyle = 'rgba(60,90,40,.5)'; cx.lineWidth = 0.6; cx.stroke(); } }
     cx.globalAlpha = 1;
@@ -57,6 +70,7 @@ function drawWorld() {
   cx.globalAlpha = 1;
   cx.restore();
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
+  if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
   drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
@@ -72,13 +86,13 @@ function drawHUD() {
   cx.save(); cx.translate(134, 14); cx.scale(0.8, 0.8); drawNote(0, 0, 0); cx.restore(); text(G.notes + '/3', 142, 19, { size: 11, f: FT });
   drawJar(176, 15); text(String(G.jar), 184, 19, { size: 11, f: FT });
   const items = [];
-  if (p.zuc) items.push(['zuc', p.zuc]); if (p.cool) items.push(['cool', p.cool]); if (p.btn) items.push(['btn', 0]); if (p.min) items.push(['min', 0]);
+  if (p.fork) items.push(['fork', p.fork]); if (p.zuc) items.push(['zuc', p.zuc]); if (p.cool) items.push(['cool', p.cool]); if (p.btn) items.push(['btn', 0]); if (p.min) items.push(['min', 0]);
   if (items.length) {
     const w = items.length * 30 + 6, x0 = VW - 4 - w;
     paper(RR(x0, 4, w, 21, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
     items.forEach(([k, n], i) => {
       const x = x0 + 14 + i * 30;
-      if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
+      if (k === 'fork') drawFork(x, 16, T); if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
       if (n) text(String(n), x + 7, 22, { size: 9, f: FT });
     });
     if (p.btn && !TOUCH) text('C', VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30, 33, { size: 8, f: FT, al: 'center', c: '#fff', out: 2 });
@@ -108,10 +122,11 @@ function drawBossBar() {
   const b = G.boss;
   if (G.bossBanner) { G.bossBanner--; const a = Math.min(1, G.bossBanner / 20);
     cx.globalAlpha = a; paper(RR(100, 86, 280, 56, 8), '#ffd23a', { sh: 3 }); text('BOSS', VW / 2, 104, { size: 10, f: FT, al: 'center', c: '#8a5a2a' });
-    text('THE SUN HAT SWARM', VW / 2, 128, { size: 22, f: FT, al: 'center', c: '#fff', out: 4 }); cx.globalAlpha = 1; }
-  paper(RR(VW / 2 - 70, 30, 140, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.2 });
-  text('SUN HAT SWARM', VW / 2 - 64, 42, { size: 8, f: FT, c: '#8a5a2a' });
-  for (let i = 0; i < 6; i++) paper(CI(VW / 2 + 12 + i * 9, 38.5, 3.4), i < b.hp ? COL.june : '#e8dccb', { sh: 0, line: 0.7 });
+    text(EP().bossName, VW / 2, 128, { size: 22, f: FT, al: 'center', c: '#fff', out: 4 }); cx.globalAlpha = 1; }
+  const nm = EP().bossName.replace('THE ', ''), bw = 92 + b.max * 9;
+  paper(RR(VW / 2 - bw / 2, 30, bw, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.2 });
+  text(nm, VW / 2 - bw / 2 + 6, 42, { size: 8, f: FT, c: '#8a5a2a' });
+  for (let i = 0; i < b.max; i++) paper(CI(VW / 2 + bw / 2 - 8 - (b.max - 1 - i) * 9, 38.5, 3.4), i < b.hp ? (b.reed ? '#ff7ad8' : COL.june) : '#e8dccb', { sh: 0, line: 0.7 });
 }
 function drawHint() {
   const a = Math.min(1, G.hint / 40);
@@ -125,7 +140,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L) { drawBG(G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTiles(G.L, G.cam.x, G.cam.y, 1); cx.restore(); if (G.june) drawWorld(); }
+  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
   else drawSky(!!c.night);
   cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
   const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
@@ -152,13 +167,13 @@ function drawCards() {
   text(TOUCH ? 'tap to continue · START skips' : 'Z to continue · ENTER skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
-  drawBG(G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTiles(G.L, G.cam.x, G.cam.y, 1); cx.restore();
+  drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore();
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
   paper(RR(-150, -40, 300, 80, 10), '#fffaf0', { sh: 4 });
-  text('EPISODE 1', 0, -14, { size: 13, f: FT, al: 'center', c: COL.june });
-  text("JUNE'S FARM STAND", 0, 18, { size: 28, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text('EPISODE ' + EP().n, 0, -14, { size: 13, f: FT, al: 'center', c: COL.june });
+  text(EP().title, 0, 18, { size: 28, f: FT, al: 'center', c: COL.zeke, out: 4 });
   cx.restore();
   drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
 }
@@ -220,7 +235,7 @@ function drawPause() {
   text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3`, VW / 2, 136, { size: 12, al: 'center' });
   text(`Swear jar ${G.jar} · Sound ${muted ? 'off' : 'on'} (M)`, VW / 2, 151, { size: 12, al: 'center' });
   paper(RR(130, 168, 104, 28, 6), '#ffd23a', { sh: 2 }); text(TOUCH ? 'RESUME' : 'RESUME (Z)', 182, 187, { size: 11, f: FT, al: 'center' });
-  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'QUIT' : 'QUIT (C)', 298, 187, { size: 11, f: FT, al: 'center' });
+  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'EPISODES' : 'EPISODES (C)', 298, 187, { size: 11, f: FT, al: 'center' });
 }
 function drawTitle() {
   drawBG(T * 0.5, 0, false);
@@ -236,8 +251,8 @@ function drawTitle() {
   text('ADVANCE', 3, 131, { size: 46, f: FT, al: 'center', c: COL.cache });
   text('ADVANCE', 0, 128, { size: 46, f: FT, al: 'center', c: '#ffd23a', out: 6 });
   cx.restore();
-  paper(RR(-96, 140, 192, 22, 6), '#fffaf0', { sh: 2 });
-  text('A Zeke and Beef platformer', 0, 156, { size: 14, al: 'center' });
+  paper(RR(-118, 140, 236, 22, 6), '#fffaf0', { sh: 2 });
+  text('A Zeke and Beef platformer · Season 1', 0, 156, { size: 14, al: 'center' });
   cx.restore();
   if ((T >> 5) % 2 === 0) text(TOUCH ? 'TAP TO START' : 'PRESS Z TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 });
   text(`Sound ${muted ? 'off' : 'on'} · M`, VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
@@ -255,19 +270,20 @@ function drawOver() {
   if (G.stT > 40) text(TOUCH ? 'TAP TO RE-SHOOT THE EPISODE' : 'PRESS Z TO RE-SHOOT THE EPISODE', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 });
 }
 function drawClear() {
-  drawBG(G.cam.x, G.cam.y, false);
+  drawBGT(EP().theme, G.cam.x, G.cam.y, false);
   cx.fillStyle = 'rgba(20,12,24,.35)'; cx.fillRect(0, 0, VW, VH);
-  paper(RR(60, 14, 360, 242, 10), '#fffaf0', { sh: 4 });
-  text('EPISODE 1 COMPLETE', VW / 2, 44, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
-  text("June's Farm Stand", VW / 2, 60, { size: 13, al: 'center', c: '#6a5a64' });
-  const tot = G.L.ents.filter(e => e.t === 'pate').length;
-  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3, 2, 40);
-  const rows = [['Pate cans', `${G.pateGot} / ${tot}`], ['J tokens', `${G.J} / 3`], ['Patch notes', `${G.notes} / 3`], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
-  rows.forEach(([k, v], i) => { text(k, 110, 86 + i * 18, { size: 15 }); text(v, 370, 86 + i * 18, { size: 15, f: FT, al: 'right' }); });
-  cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 180); cx.lineTo(380, 180); cx.stroke();
-  text("TONIGHT'S GOAL: Zeke fixes it himself.", VW / 2, 198, { size: 14, al: 'center' });
-  if (G.stT > 30) { const s = Math.min(1, (G.stT - 30) / 6) * (1 + Math.max(0, 36 - G.stT) * 0.1); cx.save(); cx.translate(VW / 2, 226); cx.scale(s, s); cx.rotate(-0.1); cx.strokeStyle = '#d83030'; cx.lineWidth = 2.5; cx.strokeRect(-92, -15, 184, 26); text('DID IT HAPPEN? NO.', 0, 5, { size: 16, f: FT, al: 'center', c: '#d83030' }); cx.restore(); if (G.stT === 31) sfx.stamp(); }
-  text('save: v0.47.1-hotfix-FINAL2', VW / 2, 252, { size: 9.5, al: 'center', c: '#8a7a84' });
+  paper(RR(60, 10, 360, 250, 10), '#fffaf0', { sh: 4 });
+  text(`EPISODE ${EP().n} COMPLETE`, VW / 2, 40, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
+  const t = TOTALS[G.ep];
+  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
+  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.J} / 3`], ['Patch notes', `${G.notes} / 3`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
+  rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
+  cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
+  text(`TONIGHT'S GOAL: ${EP().goal}`, VW / 2, 200, { size: 14, al: 'center' });
+  if (G.stT > 30) { const did = EP().did, s = Math.min(1, (G.stT - 30) / 6) * (1 + Math.max(0, 36 - G.stT) * 0.1), w = 120 + did.length * 9;
+    cx.save(); cx.translate(VW / 2, 224); cx.scale(s * 0.9, s * 0.9); cx.rotate(-0.06); cx.strokeStyle = '#d83030'; cx.lineWidth = 2.5; cx.strokeRect(-w / 2, -15, w, 26); text('DID IT HAPPEN? ' + did, 0, 5, { size: 16, f: FT, al: 'center', c: '#d83030' }); cx.restore(); if (G.stT === 31) sfx.stamp(); }
+  text(`season ${totalPct()}% · wedding dates picked: 0 · save: v0.47.${G.ep + 1}-hotfix-FINAL${G.ep + 2}`, VW / 2, 253, { size: 9.5, al: 'center', c: '#8a7a84' });
 }
 function drawNobody() {
   cx.fillStyle = '#fbf1dc'; cx.fillRect(0, 0, VW, VH);
@@ -278,15 +294,63 @@ function drawNobody() {
   text('LEARNED ANYTHING.', 0, 34, { size: 40, f: FT, al: 'center', c: COL.june, out: 6 });
   cx.restore();
   drawBeef(VW / 2 - 4, 196, 1, { ph: 0, judge: 1 });
-  paper(RR(80, 206, 320, 26, 7), '#fffaf0', { sh: 2 });
-  text("Woof. (TRANSLATION: 'Next week: the Gas-N-Go. Pump four.')", VW / 2, 223, { size: 12.5, al: 'center' });
-  if (G.stT > 40) text('Episode 2 is not built yet. ' + (TOUCH ? 'Tap' : 'Press Z') + ' for the title.', VW / 2, 254, { size: 11, al: 'center', c: '#8a7a84' });
+  const ls = wrap(EP().next, 380, 12.5);
+  paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
+  ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
+  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === 3 ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+}
+
+// ---------- the episode select: four cards on a TV-guide page ----------
+function drawMenu() {
+  drawBGT(EPISODES[G.menuSel].theme, T * 0.4, 0, false);
+  cx.fillStyle = 'rgba(20,12,24,.45)'; cx.fillRect(0, 0, VW, VH);
+  text('MISTAKE BAY · SEASON 1', 18, 26, { size: 15, f: FT, c: '#ffd23a', out: 3.5 });
+  const pct = totalPct();
+  text(`${pct}%`, VW - 18, 30, { size: 22, f: FT, al: 'right', c: pct >= 100 ? '#7ad86a' : '#fff', out: 3.5 });
+  text('season complete', VW - 18, 42, { size: 9.5, al: 'right', c: '#fff6e0' });
+  paper(RR(18, 46, VW - 180, 6, 3), 'rgba(255,250,236,.3)', { sh: 0, line: 0 }); paper(RR(18, 46, (VW - 180) * pct / 100, 6, 3), '#ffd23a', { sh: 0, line: 0.6 });
+  EPISODES.forEach((ep, i) => {
+    const x = MENU_X(i), sel = i === G.menuSel, open = unlocked(i), sv = SAVE.eps[i], y = sel ? 58 : 64;
+    paper(RR(x, y, 104, 170, 8), sel ? '#fffaf0' : '#f0e6d4', { sh: sel ? 4 : 2, line: sel ? 2 : 1 });
+    cx.save(); cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.clip();
+    if (open) { cx.translate(x + 6, y + 6); cx.scale(92 / VW, 70 / VH); drawBGT(ep.theme, 300 + i * 900, 0, false); }
+    else { cx.fillStyle = '#2a2030'; cx.fillRect(x + 6, y + 6, 92, 70); for (let k = 0; k < 40; k++) { cx.fillStyle = hsh(k + BF) > 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(255,60,200,.3)'; cx.fillRect(x + 6 + hsh(k * 3 + BF) * 92, y + 6 + hsh(k * 7 + BF) * 70, 3, 1); } }
+    cx.restore();
+    cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke();
+    if (open) { const who = ['june', 'vern', 'brick', 'glenn'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
+    else text('?', x + 52, y + 54, { size: 30, f: FT, al: 'center', c: '#fff', out: 3 });
+    text('EPISODE ' + ep.n, x + 9, y + 92, { size: 9, f: FT, c: COL.june });
+    wrap(open ? ep.title : 'NOT YET AIRED', 90, 12.5, FT).forEach((l, k) => text(l, x + 9, y + 107 + k * 13, { size: 12.5, f: FT, c: open ? INK : '#8a7a84' }));
+    if (open) {
+      const f = epFound(i), t = TOTALS[i];
+      text(`J ${f.J}/${t.J}   notes ${f.note}/${t.note}`, x + 9, y + 140, { size: 10.5 });
+      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
+      paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
+    } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
+    if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
+  });
+  const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
+  text(hint + (SAVE.eps[3].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  if (G.cap[0]) drawCaption();
+}
+function drawCredits() {
+  cx.fillStyle = '#1c1420'; cx.fillRect(0, 0, VW, VH);
+  for (let i = 0; i < 30; i++) { cx.fillStyle = 'rgba(255,240,200,.5)'; cx.fillRect(hsh(i) * VW, (hsh(i + 5) * VH + T * 0.2 * (0.5 + hsh(i + 9))) % VH, 1.2, 1.2); }
+  CREDITS.forEach(([a, b], i) => {
+    const y = VH + 20 + i * 22 - G.credY; if (y < -20 || y > VH + 20) return;
+    if (i === 0) { text(a, VW / 2, y, { size: 30, f: FT, al: 'center', c: '#ffd23a', out: 5 }); text(b, VW / 2, y + 16, { size: 13, al: 'center', c: '#fff6e0' }); return; }
+    text(a, VW / 2 - 8, y, { size: 13, f: FT, al: 'right', c: '#ffd23a' }); text(b, VW / 2 + 8, y, { size: 13, c: '#fff6e0' });
+  });
+  const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
+  if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
+  text(TOUCH ? 'hold to speed up · tap to skip' : 'hold Z to speed up · ENTER skips', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
 function draw() {
   cx.setTransform(SC, 0, 0, SC, 0, 0);
   switch (G.st) {
     case 'title': drawTitle(); break;
+    case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
     case 'ep': drawEp(); break;
     case 'play': drawWorld(); break;
@@ -296,6 +360,7 @@ function draw() {
     case 'over': drawOver(); break;
     case 'clear': drawClear(); break;
     case 'nobody': drawNobody(); break;
+    case 'credits': drawCredits(); break;
     default: if (G.L && G.p) drawWorld();
   }
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;

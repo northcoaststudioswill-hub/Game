@@ -155,6 +155,13 @@ const sfx = {
   select() { tone(660, 0.05, { vol: 0.06 }); },
   bleep() { tone(1000, 0.22, { type: 'sine', vol: 0.12 }); },
   win() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.18, { vol: 0.09, at: i * 0.12, type: 'triangle' })); },
+  boing() { tone(220, 0.25, { to: 880, vol: 0.1, type: 'triangle' }); tone(330, 0.2, { to: 990, vol: 0.05, type: 'sine', at: 0.03 }); },
+  swim() { hiss(0.12, { f: 600, fto: 300, vol: 0.08 }); },
+  ring() { [523, 1046, 1568].forEach((f, i) => tone(f, 1.1, { type: 'sine', vol: 0.09 - i * 0.02, att: 0.003 })); },
+  pipe() { [146.8, 220, 293.7, 349.2].forEach((f, i) => tone(f, 0.7, { type: 'sawtooth', vol: 0.035, at: i * 0.03, att: 0.08 })); },
+  toot() { tone(880 + Math.random() * 300, 0.12, { type: 'square', vol: 0.04 }); },
+  glitch() { for (let i = 0; i < 4; i++) tone(200 + Math.random() * 1600, 0.04, { type: 'square', vol: 0.04, at: i * 0.04 }); },
+  honk() { tone(392, 0.28, { type: 'sawtooth', vol: 0.08 }); tone(494, 0.28, { type: 'sawtooth', vol: 0.06 }); },
   wrong() { tone(233, 0.25, { vol: 0.07, type: 'sawtooth' }); tone(220, 0.25, { vol: 0.07, type: 'sawtooth', at: 0.25 }); tone(207, 0.5, { vol: 0.07, type: 'sawtooth', at: 0.5 }); },
 };
 
@@ -177,7 +184,35 @@ const SONGS = {
     lead: [_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_],
     kick: [1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0],
     snare:[0,0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0] },
+  gas: { bpm: 92, // Vern's night shift: a slow lounge shuffle
+    bass: [43,_,_,50,_,_,43,_, 48,_,_,55,_,_,48,_, 41,_,_,48,_,_,41,_, 42,_,_,49,_,50,_,_],
+    lead: [_,_,67,_,_,70,_,_, 72,_,_,_,70,_,67,_, _,_,65,_,_,68,_,_, 70,_,_,_,69,_,_,_],
+    kick: [1,0,0,0,0,0,1,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,0,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,1, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0] },
+  sewer: { bpm: 104, // Drain Daddies: down in the pipes, minor
+    bass: [38,_,38,_,45,_,38,_, 41,_,41,_,48,_,41,_, 36,_,36,_,43,_,36,_, 37,_,37,_,44,_,45,_],
+    lead: [62,_,_,65,_,_,69,_, _,_,68,_,_,_,_,_, 60,_,_,64,_,_,67,_, _,_,65,_,64,_,_,_],
+    kick: [1,0,0,1,0,0,1,0, 0,0,1,0,0,0,0,0, 1,0,0,1,0,0,1,0, 0,0,1,0,0,1,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,1,0] },
+  hall: { bpm: 120, // election day: a brass-band march for a man who always comes back
+    bass: [48,_,55,_,48,_,55,_, 53,_,60,_,53,_,60,_, 55,_,62,_,55,_,62,_, 48,_,55,_,43,_,47,_],
+    lead: [72,_,72,74,76,_,72,_, 77,_,76,_,74,_,_,_, 74,_,74,76,77,_,74,_, 76,_,74,_,72,_,_,_],
+    kick: [1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,1,0],
+    snare:[0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,1,0,1,1,1] },
+  organ: { bpm: 150, // the Reedkin's own: a calliope waltz gone wrong
+    bass: [38,_,_,45,_,_,38,_,_,45,_,_, 37,_,_,45,_,_,37,_,_,44,_,_, 36,_,_,43,_,_,35,_],
+    lead: [74,77,81,_,79,77,76,_,77,_,74,_, 73,76,79,_,77,76,74,_,73,_,69,_, 72,74,76,_,77,_,79,_],
+    kick: [1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0],
+    snare:[0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,1,1] },
+  credits: { bpm: 110,
+    bass: [45,_,45,57,_,45,55,_, 43,_,43,55,_,43,52,53, 41,_,41,53,_,41,52,_, 40,_,40,52,_,47,48,50],
+    lead: [76,_,_,74,_,72,_,_, 71,_,72,_,74,_,_,_, 72,_,_,71,_,69,_,_, 68,_,69,_,71,_,_,_],
+    kick: [1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,1,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,1] },
 };
+// the Reedkin eat sound: the closer one is, the quieter the music gets
+let muffle = 0;
+function setMuffle(k) { muffle += (k - muffle) * 0.08; if (MUS) MUS.gain.value = 0.3 * (1 - 0.8 * muffle); }
 let song = null, songName = '', mstep = 0, nextT = 0;
 function playSong(name) { if (songName === name) return; songName = name; song = SONGS[name] || null; mstep = 0; if (AC) nextT = AC.currentTime + 0.05; }
 function musTick() {
@@ -185,7 +220,7 @@ function musTick() {
   const sp = 60 / song.bpm / 4;
   if (nextT < AC.currentTime) nextT = AC.currentTime + 0.03;
   while (nextT < AC.currentTime + 0.12) {
-    const i = mstep % 32, at = nextT - AC.currentTime;
+    const i = mstep % song.bass.length, at = nextT - AC.currentTime;
     const b = song.bass[i]; if (b) tone(mf(b), sp * 0.9, { type: 'triangle', vol: 0.28, dest: MUS, at });
     const l = song.lead[i]; if (l) tone(mf(l), sp * 1.6, { type: 'square', vol: 0.05, dest: MUS, at });
     if (song.kick[i]) tone(120, 0.12, { to: 45, type: 'sine', vol: 0.35, dest: MUS, at });

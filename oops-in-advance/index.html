@@ -211,6 +211,13 @@ const sfx = {
   select() { tone(660, 0.05, { vol: 0.06 }); },
   bleep() { tone(1000, 0.22, { type: 'sine', vol: 0.12 }); },
   win() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.18, { vol: 0.09, at: i * 0.12, type: 'triangle' })); },
+  boing() { tone(220, 0.25, { to: 880, vol: 0.1, type: 'triangle' }); tone(330, 0.2, { to: 990, vol: 0.05, type: 'sine', at: 0.03 }); },
+  swim() { hiss(0.12, { f: 600, fto: 300, vol: 0.08 }); },
+  ring() { [523, 1046, 1568].forEach((f, i) => tone(f, 1.1, { type: 'sine', vol: 0.09 - i * 0.02, att: 0.003 })); },
+  pipe() { [146.8, 220, 293.7, 349.2].forEach((f, i) => tone(f, 0.7, { type: 'sawtooth', vol: 0.035, at: i * 0.03, att: 0.08 })); },
+  toot() { tone(880 + Math.random() * 300, 0.12, { type: 'square', vol: 0.04 }); },
+  glitch() { for (let i = 0; i < 4; i++) tone(200 + Math.random() * 1600, 0.04, { type: 'square', vol: 0.04, at: i * 0.04 }); },
+  honk() { tone(392, 0.28, { type: 'sawtooth', vol: 0.08 }); tone(494, 0.28, { type: 'sawtooth', vol: 0.06 }); },
   wrong() { tone(233, 0.25, { vol: 0.07, type: 'sawtooth' }); tone(220, 0.25, { vol: 0.07, type: 'sawtooth', at: 0.25 }); tone(207, 0.5, { vol: 0.07, type: 'sawtooth', at: 0.5 }); },
 };
 
@@ -233,7 +240,35 @@ const SONGS = {
     lead: [_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_],
     kick: [1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0],
     snare:[0,0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0] },
+  gas: { bpm: 92, // Vern's night shift: a slow lounge shuffle
+    bass: [43,_,_,50,_,_,43,_, 48,_,_,55,_,_,48,_, 41,_,_,48,_,_,41,_, 42,_,_,49,_,50,_,_],
+    lead: [_,_,67,_,_,70,_,_, 72,_,_,_,70,_,67,_, _,_,65,_,_,68,_,_, 70,_,_,_,69,_,_,_],
+    kick: [1,0,0,0,0,0,1,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,0,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,1, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0] },
+  sewer: { bpm: 104, // Drain Daddies: down in the pipes, minor
+    bass: [38,_,38,_,45,_,38,_, 41,_,41,_,48,_,41,_, 36,_,36,_,43,_,36,_, 37,_,37,_,44,_,45,_],
+    lead: [62,_,_,65,_,_,69,_, _,_,68,_,_,_,_,_, 60,_,_,64,_,_,67,_, _,_,65,_,64,_,_,_],
+    kick: [1,0,0,1,0,0,1,0, 0,0,1,0,0,0,0,0, 1,0,0,1,0,0,1,0, 0,0,1,0,0,1,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,1,0] },
+  hall: { bpm: 120, // election day: a brass-band march for a man who always comes back
+    bass: [48,_,55,_,48,_,55,_, 53,_,60,_,53,_,60,_, 55,_,62,_,55,_,62,_, 48,_,55,_,43,_,47,_],
+    lead: [72,_,72,74,76,_,72,_, 77,_,76,_,74,_,_,_, 74,_,74,76,77,_,74,_, 76,_,74,_,72,_,_,_],
+    kick: [1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,0,0, 1,0,0,0,1,0,1,0],
+    snare:[0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0, 0,0,1,1,0,1,1,1] },
+  organ: { bpm: 150, // the Reedkin's own: a calliope waltz gone wrong
+    bass: [38,_,_,45,_,_,38,_,_,45,_,_, 37,_,_,45,_,_,37,_,_,44,_,_, 36,_,_,43,_,_,35,_],
+    lead: [74,77,81,_,79,77,76,_,77,_,74,_, 73,76,79,_,77,76,74,_,73,_,69,_, 72,74,76,_,77,_,79,_],
+    kick: [1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0,0,0,0,0, 1,0,0,0,0,0,1,0],
+    snare:[0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,0,0,0,1,0,1, 0,0,0,1,0,1,1,1] },
+  credits: { bpm: 110,
+    bass: [45,_,45,57,_,45,55,_, 43,_,43,55,_,43,52,53, 41,_,41,53,_,41,52,_, 40,_,40,52,_,47,48,50],
+    lead: [76,_,_,74,_,72,_,_, 71,_,72,_,74,_,_,_, 72,_,_,71,_,69,_,_, 68,_,69,_,71,_,_,_],
+    kick: [1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,0,1,0, 1,0,0,0,0,1,0,0],
+    snare:[0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,0, 0,0,0,0,1,0,0,1] },
 };
+// the Reedkin eat sound: the closer one is, the quieter the music gets
+let muffle = 0;
+function setMuffle(k) { muffle += (k - muffle) * 0.08; if (MUS) MUS.gain.value = 0.3 * (1 - 0.8 * muffle); }
 let song = null, songName = '', mstep = 0, nextT = 0;
 function playSong(name) { if (songName === name) return; songName = name; song = SONGS[name] || null; mstep = 0; if (AC) nextT = AC.currentTime + 0.05; }
 function musTick() {
@@ -241,7 +276,7 @@ function musTick() {
   const sp = 60 / song.bpm / 4;
   if (nextT < AC.currentTime) nextT = AC.currentTime + 0.03;
   while (nextT < AC.currentTime + 0.12) {
-    const i = mstep % 32, at = nextT - AC.currentTime;
+    const i = mstep % song.bass.length, at = nextT - AC.currentTime;
     const b = song.bass[i]; if (b) tone(mf(b), sp * 0.9, { type: 'triangle', vol: 0.28, dest: MUS, at });
     const l = song.lead[i]; if (l) tone(mf(l), sp * 1.6, { type: 'square', vol: 0.05, dest: MUS, at });
     if (song.kick[i]) tone(120, 0.12, { to: 45, type: 'sine', vol: 0.35, dest: MUS, at });
@@ -411,6 +446,7 @@ function drawJune(x, y, f, o = {}) {
 
 // ---------- portraits for the cards ----------
 function bust(who, x, y, s) {
+  if (who in { trish: 1, kael: 1, sav: 1, feed: 1, reed: 1 }) return bust2(who, x, y, s);
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   const shoulders = (c) => paper(RR(-17, -4, 34, 18, 9), c);
   const head = (c, ry) => paper(EL(0, -15, 10.5, ry || 11.5), c || SKIN);
@@ -536,7 +572,11 @@ function drawBG(camx, camy, night) {
 }
 
 // ---------- tiles ----------
-const SOLID = c => c === '#' || c === 'H';
+// glitch blocks take turns on a three-second cycle and flicker before they go
+let GLA = true, GLB = false, GLW = { G: false, g: false };
+// G is on for 0-108 and 162-180, g for 72-180: two overlaps a cycle, so you can always hop from one kind to the other
+function upGlitch() { const ph = T % 180; GLA = ph < 108 || ph >= 162; GLB = ph >= 72; GLW.G = ph >= 80 && ph < 108; GLW.g = ph >= 152; }
+const SOLID = c => c === '#' || c === 'H' || c === 'O' || c === 'S' || (c === 'G' && GLA) || (c === 'g' && GLB);
 function drawTiles(L, camx, camy, fakeA) {
   const x0 = Math.max(0, Math.floor(camx / TS) - 1), x1 = Math.min(L.w - 1, Math.ceil((camx + VW) / TS));
   const y0 = Math.max(0, Math.floor(camy / TS) - 1), y1 = Math.min(L.h - 1, Math.ceil((camy + VH) / TS));
@@ -611,25 +651,351 @@ function drawWagon(x, y, w) {
   paper(RR(x + 2, y - 6, w - 4, 7, 3), '#efcf62', { sh: 0, line: 0.8 });
   for (const wx of [x + 7, x + w - 7]) { paper(CI(wx, y + 9, 4), '#5a3a2a', { sh: 1, line: 0.8 }); paper(CI(wx, y + 9, 1.2), '#c9a170', { sh: 0, line: 0 }); }
 }
-// OOPS IN ADVANCE: Episode 1, June's Farm Stand. The map is built from calls so it can be read and changed.
-// Tiles: '#' dirt, 'H' hay, '=' plank (stand on top only), 'C' compost (deadly), 'F' a fake dirt pillar.
+// OOPS IN ADVANCE: art for episodes 2 to 4. The Reedkin follow HOLD THAT NOTE!'s designs:
+// walking organ pipes on stilt legs, a bellows body, glowing pink pipe-mouths on the crown (the weak spot).
 'use strict';
-function buildLevel1() {
-  const W = 236, Hh = 17, g = [];
-  for (let y = 0; y < Hh; y++) g.push(new Array(W).fill(' '));
-  const L = { w: W, h: Hh, g, ents: [], start: { x: 3, y: 12 }, arena: { x0: 206, x1: 236, trigger: 209 } };
+const RK = { // accent, bellows, pipes, and the shape
+  picc: { a: '#b8e03a', b: '#f4efcf', p: '#2c3a24', legH: 5, bw: 10, bh: 7, n: 3, ph: 4 },
+  strider: { a: '#48b8e8', b: '#e4d8c0', p: '#2a3050', legH: 13, bw: 13, bh: 11, n: 5, ph: 7 },
+  spring: { a: '#a070ff', b: '#ece0f6', p: '#3a2a5a', legH: 6, bw: 10, bh: 8, n: 3, ph: 4 },
+  bellows: { a: '#d8a040', b: '#9a4034', p: '#3a2420', legH: 9, bw: 24, bh: 15, n: 7, ph: 7 },
+  kite: { a: '#58c8ff', b: '#f2f6ff', p: '#24405a', legH: 0, bw: 10, bh: 7, n: 3, ph: 4 },
+  calliope: { a: '#3ad0b8', b: '#e6cf9e', p: '#a8742c', legH: 16, bw: 36, bh: 26, n: 9, ph: 14 },
+  organ: { a: '#e8b030', b: '#cfc2a4', p: '#241c34', legH: 18, bw: 58, bh: 40, n: 11, ph: 22 },
+};
+function drawReed(x, y, f, o = {}) {
+  const k = RK[o.kind || 'picc'], ph = o.ph || 0, glow = o.glow == null ? 1 : o.glow;
+  cx.save(); cx.translate(x, y); cx.scale(f, 1);
+  const bw = k.bw, bh = k.bh, top = -k.legH - bh;
+  if (k.legH) paper(EL(0, 0, bw * 0.55, 1.6), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
+  // legs: four stilts walking in diagonal pairs, or one coil for the Springreed
+  if (o.kind === 'spring') {
+    cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.beginPath();
+    const sq = o.squash || 0; for (let i = 0; i <= 8; i++) cx.lineTo(i % 2 ? 2.5 : -2.5, -i * (k.legH - sq) / 8); cx.stroke();
+  } else if (k.legH) {
+    const lw = Math.max(1.6, bw * 0.12);
+    [[-bw * 0.32, 0, '#1d1826'], [bw * 0.32, Math.PI, '#1d1826'], [-bw * 0.18, Math.PI, k.p], [bw * 0.42, 0, k.p]].forEach(([lx, off, c]) => {
+      const sw = Math.sin(ph + off) * k.legH * 0.18, lift = Math.max(0, Math.sin(ph + off)) * k.legH * 0.15;
+      paper(() => { cx.beginPath(); cx.moveTo(lx - lw / 2, -k.legH); cx.lineTo(lx + lw / 2, -k.legH); cx.lineTo(lx + sw + lw / 2, -lift); cx.lineTo(lx + sw - lw / 2, -lift); cx.closePath(); }, c, { sh: 0.6, line: 0.6 });
+      paper(EL(lx + sw, -lift, lw * 0.9, lw * 0.45), '#1d1826', { sh: 0, line: 0 });
+    });
+  }
+  if (o.kind === 'kite') { // sailcloth wings that beat, and a tail of chime-pipes
+    const fl = Math.sin(T * 0.4) * 4;
+    paper(PL([-2, top + 3, -16, top - 2 + fl, -12, top + 6]), k.a, { sh: 1, line: 0.8 }); paper(PL([2, top + 3, 16, top - 2 + fl, 12, top + 6]), k.a, { sh: 1, line: 0.8 });
+    for (let i = 0; i < 3; i++) paper(RR(-3 + i * 2.2, top + bh, 1.4, 4 + i * 1.5, 0.6), k.p, { sh: 0, line: 0.5 });
+  }
+  // crown pipes, back to front: dark pipes, each with a glowing pink mouth
+  for (let i = 0; i < k.n; i++) {
+    const u = k.n === 1 ? 0 : i / (k.n - 1), px = (u - 0.5) * bw * 0.82, h = k.ph * (0.6 + 0.4 * Math.sin(u * Math.PI)) * (1 + (i % 2) * 0.12);
+    const pw = Math.max(1.6, bw / k.n * 0.62);
+    paper(RR(px - pw / 2, top - h, pw, h + 2, pw * 0.3), k.p, { sh: 0.8, line: 0.7 });
+    paper(EL(px, top - h, pw * 0.62, pw * 0.3), glow > 0.5 ? '#ff7ad8' : '#8a4a7a', { sh: 0, line: 0.5 });
+  }
+  // the bellows body, with its pleats and an accent band
+  paper(RR(-bw / 2, top, bw, bh, bw * 0.22), k.b, { sh: 1.4 });
+  cx.strokeStyle = 'rgba(42,29,40,.28)'; cx.lineWidth = 0.6;
+  for (let i = 1; i < 3; i++) { cx.beginPath(); cx.moveTo(-bw / 2 + 1.5, top + bh * i / 3); cx.lineTo(bw / 2 - 1.5, top + bh * i / 3); cx.stroke(); }
+  paper(RR(-bw / 2, top + bh * 0.62, bw, bh * 0.16, 1), k.a, { sh: 0, line: 0.6 });
+  // eyes: two pink glows; the mouth is a little reed slot that opens when it eats sound
+  const er = Math.max(1, bw * 0.09), ey = top + bh * 0.34;
+  for (const ex of [bw * 0.12, bw * 0.34]) { paper(CI(ex, ey, er * 1.3), '#fff1d0', { sh: 0, line: 0.5 }); paper(CI(ex + er * 0.3, ey, er * 0.7), '#ff3aa8', { sh: 0, line: 0 }); }
+  paper(RR(bw * 0.12, top + bh * 0.48, bw * 0.24, Math.max(0.8, bh * 0.08 + (o.open || 0)), 0.5), '#1d1826', { sh: 0, line: 0 });
+  // what each kind wears
+  if (o.kind === 'strider') { paper(PL([0, top - k.ph - 2, -3, top - k.ph - 9, 3, top - k.ph - 8]), '#e84040', { sh: 0.8, line: 0.6 }); paper(EL(-bw / 2 - 1, top + bh * 0.8, 3.4, 2.4), '#e8e0d0', { sh: 0.8, line: 0.6 }); }
+  if (o.kind === 'picc') { paper(PL([-bw / 2, top + 2, -bw / 2 - 4, top - 3, -bw / 2 + 2, top]), k.p, { sh: 0.6, line: 0.6 }); paper(RR(-bw / 2 - 5, top + bh * 0.5, 5, 1.4, 0.6), k.p, { sh: 0, line: 0.5 }); }
+  if (o.kind === 'spring') for (let i = -1; i <= 1; i++) { cx.strokeStyle = k.a; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(i * 2.5, top - k.ph); cx.quadraticCurveTo(i * 4 + Math.sin(T * 0.3 + i) * 3, top - k.ph - 6, i * 5 + Math.sin(T * 0.3 + i) * 4, top - k.ph - 10); cx.stroke(); }
+  if (o.kind === 'bellows') { paper(() => { cx.beginPath(); cx.moveTo(bw / 2 - 2, top + 3); cx.lineTo(bw / 2 + 7, top - 3); cx.lineTo(bw / 2 + 7, top + 9); cx.closePath(); }, '#d8a040', { sh: 0.8, line: 0.7 }); for (const sx of [-bw / 2 + 3, -bw / 2 + 7]) paper(RR(sx - 1.5, top - 6, 3, 7, 1), '#3a2420', { sh: 0.6, line: 0.6 }); }
+  if (o.kind === 'calliope') { // a spoked flywheel on its flank
+    cx.save(); cx.translate(-bw * 0.28, top + bh * 0.55); cx.rotate(T * 0.05);
+    paper(CI(0, 0, bh * 0.32), k.a, { sh: 1, line: 0.8 }); cx.strokeStyle = INK; cx.lineWidth = 0.8;
+    for (let i = 0; i < 6; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i) * bh * 0.3, Math.sin(i) * bh * 0.3); cx.stroke(); } cx.restore();
+  }
+  if (o.kind === 'organ') { // two banks of draw-knobs that pull out as it plays
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const out = (Math.sin(T * 0.15 + i + r * 2) > 0.3) ? 3 : 0; paper(CI(-bw * 0.34 + i * 5 - out * 0.3, top + bh * 0.3 + r * 7, 1.8 + out * 0.2), ['#e84040', '#f2f2f2', '#2a2a2a', '#e8b030'][i], { sh: 0.6, line: 0.5 }); }
+    paper(RR(-bw * 0.12, top + 4, bw * 0.24, 6, 2), '#e8b030', { sh: 0.8 }); cx.save(); cx.scale(f, 1); text('VOTE', 0, top + 9, { size: 4.5, f: FT, al: 'center', c: '#3a2420' }); cx.restore();
+  }
+  cx.restore();
+}
+
+// ---------- backdrops ----------
+function drawSkyT(theme, night) {
+  const g = cx.createLinearGradient(0, 0, 0, VH);
+  if (theme === 'gas') { g.addColorStop(0, '#2a2050'); g.addColorStop(0.55, '#8a4a7a'); g.addColorStop(1, '#f08a5a'); }
+  else if (theme === 'sewer') { g.addColorStop(0, '#1a2420'); g.addColorStop(1, '#2e3a30'); }
+  else if (theme === 'hall') { g.addColorStop(0, '#7ab8e8'); g.addColorStop(1, '#e8f0f4'); }
+  else { drawSky(night); return; }
+  cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
+}
+function drawDome(camx, a) {
+  const dx = VW / 2 - camx * 0.02;
+  cx.save(); cx.strokeStyle = `rgba(255,255,255,${a})`; cx.lineWidth = 2.2;
+  cx.beginPath(); cx.ellipse(dx, 330, 560, 300, 0, Math.PI, 0); cx.stroke();
+  cx.lineWidth = 0.8; for (const k of [0.35, 0.7]) { cx.beginPath(); cx.ellipse(dx, 330, 560 * k, 300, 0, Math.PI, 0); cx.stroke(); }
+  cx.restore();
+  cx.save(); cx.translate(dx + 150, 49); cx.rotate(0.18); paper(RR(-20, -5, 40, 10, 2), '#fff6d8', { sh: 1 }); text('TEMPORARY', 0, 3, { size: 6.5, f: FT, al: 'center', c: '#c83838' }); cx.restore();
+}
+function drawBGT(theme, camx, camy, night) {
+  if (theme === 'farm' || !theme) return drawBG(camx, camy, night);
+  drawSkyT(theme, night);
+  if (theme === 'gas') {
+    for (let i = 0; i < 40; i++) { const sx = ((hsh(i) * 900 - camx * 0.02) % 480 + 480) % 480; cx.fillStyle = `rgba(255,250,220,${0.3 + hsh(i + 9) * 0.5})`; cx.fillRect(sx, hsh(i + 3) * 110, 1.3, 1.3); }
+    paper(CI(80, 46, 14), '#f4f0d0', { sh: 2 }); drawDome(camx, 0.35);
+    [[0.15, '#3a2a4a', 34], [0.3, '#2e2240', 22]].forEach(([p, c, hgt], L) => { // the town, flat cut-outs
+      const off = camx * p; paper(() => { cx.beginPath(); cx.moveTo(-10, VH); for (let x = -10; x < VW + 40; x += 22) { const wx = Math.floor((x + off) / 22), h = 120 - L * 10 - hsh(wx + L * 50) * hgt; cx.lineTo(x - ((off % 22) + 22) % 22, h); cx.lineTo(x + 22 - ((off % 22) + 22) % 22, h); } cx.lineTo(VW + 40, VH); cx.closePath(); }, c, { sh: 1.5, line: 0.8 });
+    });
+    const mx = camx * 0.8, gy = 205 - camy * 0.8;
+    for (let wx = Math.floor((mx - 60) / 150) * 150; wx < mx + VW + 60; wx += 150) { // street lamps
+      const sx = wx - mx; paper(RR(sx - 1.5, gy - 70, 3, 70, 1), '#4a4a5a', { sh: 1 }); paper(RR(sx - 2, gy - 72, 14, 4, 2), '#4a4a5a', { sh: 1 });
+      cx.fillStyle = 'rgba(255,230,150,.12)'; cx.beginPath(); cx.moveTo(sx + 8, gy - 68); cx.lineTo(sx - 18, gy); cx.lineTo(sx + 34, gy); cx.fill(); paper(CI(sx + 9, gy - 67, 2.2), '#ffe890', { sh: 0, line: 0.5 });
+    }
+    for (const [cxw, lab] of [[300, 'GAS-N-GO'], [1500, 'GAS-N-GO'], [2850, 'PUMP 4']]) { // the canopy and the price sign
+      const sx = cxw - mx; if (sx < -200 || sx > VW + 200) continue;
+      cx.save(); cx.translate(sx, gy);
+      paper(RR(-90, -86, 180, 14, 2), '#e8e0d0', { sh: 2 }); paper(RR(-90, -76, 180, 4, 1), '#d83a3a', { sh: 0, line: 0.6 });
+      for (const px of [-70, 70]) paper(RR(px - 3, -72, 6, 72, 1), '#c8c0b0', { sh: 1 });
+      paper(RR(-40, -112, 80, 24, 3), '#2a2030', { sh: 2 }); text(lab, 0, -96, { size: 13, f: FT, al: 'center', c: '#ff6a5a', out: 0 });
+      paper(RR(110, -100, 34, 46, 2), '#f4ead8', { sh: 1.5 }); text('4.47', 127, -86, { size: 9, f: FT, al: 'center', c: '#c83838' }); text('4.47', 127, -74, { size: 9, f: FT, al: 'center', c: '#c83838' }); text('NO', 127, -62, { size: 9, f: FT, al: 'center', c: '#c83838' });
+      paper(RR(126, -54, 2, 54, 1), '#8a8a96', { sh: 1 });
+      cx.restore();
+    }
+    return;
+  }
+  if (theme === 'sewer') {
+    const off = camx * 0.3, bh = 14, bwid = 30; // brick wall
+    cx.fillStyle = '#26302a'; cx.fillRect(0, 0, VW, VH);
+    for (let r = 0; r < 20; r++) for (let c = -1; c < 18; c++) {
+      const x = c * bwid - (off % bwid) + (r % 2) * bwid / 2, y = r * bh - camy * 0.3;
+      cx.fillStyle = hsh(r * 31 + Math.floor((c * bwid + off) / bwid)) > 0.5 ? '#2c3a32' : '#303e34'; cx.fillRect(x + 1, y + 1, bwid - 2, bh - 2);
+    }
+    const mx = camx * 0.6;
+    for (let wx = Math.floor((mx - 80) / 220) * 220; wx < mx + VW + 80; wx += 220) { // big pipes and their drips
+      const sx = wx - mx;
+      paper(RR(sx - 14, 0, 28, 150, 4), '#5a6a5a', { sh: 3 }); paper(RR(sx - 18, 140, 36, 14, 3), '#4a5a4a', { sh: 2 });
+      paper(RR(sx + 40, 60, 120, 18, 6), '#56645a', { sh: 3 }); paper(CI(sx + 40, 69, 11), '#4a5a4a', { sh: 1 });
+      cx.fillStyle = '#7aa86a'; const d = (T * 0.8 + wx) % 120; cx.fillRect(sx - 1, 154 + d, 2, 4);
+    }
+    // the Drain Daddies van's light from a manhole, and a sign
+    for (const w of [380, 2200]) { const sx = w - camx * 0.7; if (sx > -100 && sx < VW + 100) { cx.fillStyle = 'rgba(255,240,180,.1)'; cx.beginPath(); cx.moveTo(sx - 14, 0); cx.lineTo(sx + 14, 0); cx.lineTo(sx + 60, 210); cx.lineTo(sx - 60, 210); cx.fill(); } }
+    { const sx = 900 - camx * 0.7; if (sx > -80 && sx < VW + 80) { paper(RR(sx - 40, 70, 80, 30, 3), '#20a0a8', { sh: 2 }); text('DRAIN DADDIES', sx, 84, { size: 9, f: FT, al: 'center', c: '#fff' }); text('WE SUPERVISE', sx, 95, { size: 7, al: 'center', c: '#e0ffff' }); } }
+    return;
+  }
+  if (theme === 'hall') {
+    drawDome(camx, 0.7);
+    // the edge of the Dome is closer here: a crack with a sticker on it
+    { const sx = 2200 - camx * 0.1; if (sx > -50 && sx < VW + 50) { cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(sx, 30); cx.lineTo(sx + 6, 44); cx.lineTo(sx - 3, 58); cx.lineTo(sx + 4, 70); cx.stroke(); paper(RR(sx - 8, 46, 16, 8, 1), '#ffd23a', { sh: 1 }); text('FINE', sx, 52.5, { size: 5, f: FT, al: 'center' }); } }
+    for (let i = 0; i < 5; i++) { const x = ((i * 157 - camx * 0.06 - T * 0.08) % 640 + 640) % 640 - 80, y = 30 + hsh(i) * 40; paper(() => { cx.beginPath(); cx.ellipse(x, y, 22, 7, 0, 0, 7); cx.ellipse(x + 12, y - 5, 12, 8, 0, 0, 7); }, '#fffdf6', { sh: 1.5, line: 0 }); }
+    const mx = camx * 0.5, gy = 205 - camy * 0.5;
+    for (let wx = Math.floor((mx - 200) / 420) * 420; wx < mx + VW + 200; wx += 420) { // Town Hall, over and over, because it's always election day
+      const sx = wx - mx + 120;
+      paper(RR(sx - 80, gy - 120, 160, 120, 2), '#e8e0d0', { sh: 3 });
+      paper(PL([sx - 90, gy - 120, sx, gy - 160, sx + 90, gy - 120]), '#d8d0c0', { sh: 2 });
+      for (let i = 0; i < 5; i++) paper(RR(sx - 66 + i * 30, gy - 112, 8, 112, 1), '#f4f0e8', { sh: 1 });
+      paper(RR(sx - 18, gy - 50, 36, 50, 2), '#6a4a3a', { sh: 1 }); text('SAFE', sx, gy - 54, { size: 7, f: FT, al: 'center', c: '#c83838' });
+      text('TOWN HALL', sx, gy - 126, { size: 9, f: FT, al: 'center', c: '#8a78d8' });
+    }
+    const m2 = camx * 0.8, g2 = 205 - camy * 0.8;
+    for (let wx = Math.floor((m2 - 60) / 96) * 96; wx < m2 + VW + 60; wx += 96) { // bunting and posters
+      const sx = wx - m2;
+      paper(RR(sx - 1, g2 - 44, 2, 44, 1), '#8a8a96', { sh: 1 });
+      paper(RR(sx + 6, g2 - 42, 26, 32, 2), hsh(wx) > 0.5 ? '#8a78d8' : '#fff6e0', { sh: 1.5 });
+      text(hsh(wx) > 0.5 ? 'GLENN' : 'AGAIN', sx + 19, g2 - 22, { size: 7, f: FT, al: 'center', c: hsh(wx) > 0.5 ? '#fff' : '#8a78d8' });
+      for (let i = 0; i < 4; i++) paper(PL([sx + i * 24, g2 - 60, sx + i * 24 + 12, g2 - 60, sx + i * 24 + 6, g2 - 50]), ['#e84040', '#fff', '#3a64a8', '#ffd23a'][i], { sh: 0.6, line: 0.5 });
+    }
+  }
+}
+// tile looks per episode: ground fill, speckle, top strip, crate, plank, and the deadly stuff
+const TT = {
+  farm: { g: ['#8e5c3a', '#946140'], sp: '#6e4428', top: '#6cbf4a' },
+  gas: { g: ['#4a4a56', '#50505c'], sp: '#3a3a44', top: '#8a8a96' },
+  sewer: { g: ['#4e5a4a', '#546050'], sp: '#3a4436', top: '#7a9a5a' },
+  hall: { g: ['#d8d0c0', '#ded6c6'], sp: '#b8b0a0', top: '#f4f0e8' },
+};
+function drawTilesT(L, camx, camy, fakeA, theme) {
+  if (theme === 'farm') return drawTiles(L, camx, camy, fakeA);
+  const S = TT[theme];
+  const x0 = Math.max(0, Math.floor(camx / TS) - 1), x1 = Math.min(L.w - 1, Math.ceil((camx + VW) / TS));
+  const y0 = Math.max(0, Math.floor(camy / TS) - 1), y1 = Math.min(L.h - 1, Math.ceil((camy + VH) / TS));
+  const at = (x, y) => (x < 0 || x >= L.w || y < 0 || y >= L.h) ? ' ' : L.g[y][x];
+  const dirt = c => c === '#' || c === 'F' || c === 'O';
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const c = L.g[y][x], px = x * TS, py = y * TS;
+    if (dirt(c)) {
+      if (c === 'F') cx.globalAlpha = fakeA;
+      cx.fillStyle = S.g[y % 2]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+      if (theme === 'hall') { cx.strokeStyle = 'rgba(120,110,100,.35)'; cx.lineWidth = 0.6; cx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
+      else if (theme === 'sewer') { cx.fillStyle = S.sp; cx.fillRect(px, py + (x % 2 ? 7 : 0), TS, 1); cx.fillRect(px + (y % 2 ? 4 : 11), py, 1, TS); }
+      else { cx.fillStyle = S.sp; for (let i = 0; i < 3; i++) { const h = hsh(x * 31 + y * 7 + i); cx.fillRect(px + h * 13, py + hsh(h * 9) * 13, 2, 1.4); } }
+      cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath();
+      if (!dirt(at(x - 1, y))) { cx.moveTo(px, py); cx.lineTo(px, py + TS); }
+      if (!dirt(at(x + 1, y))) { cx.moveTo(px + TS, py); cx.lineTo(px + TS, py + TS); }
+      if (!dirt(at(x, y + 1)) && y + 1 < L.h) { cx.moveTo(px, py + TS); cx.lineTo(px + TS, py + TS); }
+      cx.stroke(); cx.globalAlpha = 1;
+      if (c === 'O') { cx.fillStyle = 'rgba(30,20,40,.85)'; cx.beginPath(); cx.ellipse(px + 8, py + 1.5, 9, 2.4, 0, 0, 7); cx.fill(); const g = cx.createLinearGradient(px, 0, px + 16, 0); g.addColorStop(0, 'rgba(255,90,200,.5)'); g.addColorStop(0.5, 'rgba(90,220,255,.5)'); g.addColorStop(1, 'rgba(255,230,90,.5)'); cx.fillStyle = g; cx.beginPath(); cx.ellipse(px + 8 + Math.sin(T * 0.05 + x) * 1.5, py + 1.2, 5, 1, 0, 0, 7); cx.fill(); }
+    } else if (c === 'C') {
+      const top = at(x, y - 1) !== 'C';
+      if (theme === 'hall') { // a hole in the picture: static
+        cx.fillStyle = '#0c0a12'; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+        for (let i = 0; i < 6; i++) { cx.fillStyle = hsh(x * 7 + y * 13 + i + BF * 3) > 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(255,60,200,.4)'; cx.fillRect(px + hsh(i + x + BF) * 14, py + hsh(i * 3 + y + BF) * 14, 2, 1); }
+        if (top) { cx.fillStyle = 'rgba(255,60,200,.6)'; cx.fillRect(px, py, TS, 1.5); }
+      } else {
+        const col = theme === 'gas' ? ['#3a2a4a', '#5a3a6a'] : ['#3a4a1a', '#5a7a2a'];
+        cx.fillStyle = col[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+        if (top) {
+          paper(() => { cx.beginPath(); cx.moveTo(px, py + 4); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 2 + Math.sin(T * 0.08 + x + i) * 1.4); cx.lineTo(px + TS, py + TS); cx.lineTo(px, py + TS); cx.closePath(); }, col[1], { sh: 0, line: 0 });
+          if (theme === 'gas') { const g = cx.createLinearGradient(px, 0, px + TS, 0); g.addColorStop(0, 'rgba(255,90,200,.55)'); g.addColorStop(0.5, 'rgba(90,220,255,.55)'); g.addColorStop(1, 'rgba(255,230,90,.55)'); cx.fillStyle = g; cx.fillRect(px, py + 3 + Math.sin(T * 0.06 + x) * 0.8, TS, 1.6); }
+          else { const b = (T * 0.6 + x * 37) % 90; if (b < 30) paper(CI(px + 4 + hsh(x) * 8, py + 3 - b * 0.05, b * 0.08), '#8aa84a', { sh: 0, line: 0.5 }); }
+        }
+      }
+    } else if (c === '=') {
+      if (theme === 'sewer') { paper(RR(px, py, TS, 5, 1), '#6a7a7a', { sh: 1.6 }); cx.fillStyle = '#2a3430'; for (let i = 0; i < 4; i++) cx.fillRect(px + 2 + i * 4, py + 1, 1.5, 3); }
+      else if (theme === 'gas') { paper(RR(px, py, TS, 6, 1.5), '#c8b898', { sh: 1.6 }); cx.fillStyle = '#d83a3a'; cx.fillRect(px + 1, py + 2, TS - 2, 1.2); }
+      else { paper(RR(px, py, TS, 6, 1.5), '#8a6a4a', { sh: 1.6 }); cx.fillStyle = '#e8b030'; cx.fillRect(px + 1, py + 1.5, TS - 2, 1); }
+    } else if (c === 'H') {
+      if (theme === 'gas') { for (let i = 0; i < 2; i++) { paper(EL(px + 8, py + 4 + i * 8, 7.5, 3.6), '#2a2a30', { sh: 1 }); paper(EL(px + 8, py + 4 + i * 8, 3, 1.4), '#5a5a64', { sh: 0, line: 0.5 }); } }
+      else if (theme === 'sewer') { paper(RR(px + 0.5, py + 0.5, 15, 15, 2), '#20a0a8', { sh: 1.4 }); text('DD', px + 8, py + 11, { size: 7, f: FT, al: 'center', c: '#fff' }); }
+      else { paper(RR(px + 0.5, py + 0.5, 15, 15, 1.5), '#f4f0e8', { sh: 1.4 }); paper(RR(px + 4, py + 2, 8, 1.6, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, py + 11, { size: 4.6, f: FT, al: 'center', c: '#3a64a8' }); }
+    } else if (c === 'S') { // a spring: air pump, steam valve, ballot box. It sits proud of the ground and squashes under you
+      const near = G.p && Math.abs(G.p.x - (px + 8)) < 10 && Math.abs(G.p.y - py) < 6, sq = near ? 3 : 0, top = py - 7 + sq;
+      cx.fillStyle = S.g[0]; cx.fillRect(px, py, TS + 0.5, TS + 0.5);
+      if (theme === 'gas') { paper(RR(px + 1, top, 14, py + 16 - top, 2), '#3a7ad8', { sh: 1.4 }); text('AIR', px + 8, top + 7, { size: 5.5, f: FT, al: 'center', c: '#fff' }); text('FREE', px + 8, top + 13, { size: 4, f: FT, al: 'center', c: '#ffd23a' }); }
+      else if (theme === 'sewer') { paper(RR(px + 3, top + 3, 10, py + 16 - top - 3, 2), '#a8742c', { sh: 1.4 }); paper(EL(px + 8, top + 3, 7, 3), '#d83a3a', { sh: 0.8 }); if (T % 30 < 10) part(px + 8, top, { k: 'dust', vy: -0.8, vx: rand(-0.3, 0.3), life: 20, max: 20, r: 2, c: 'rgba(240,240,240,.7)' }); }
+      else { paper(RR(px + 1, top, 14, py + 16 - top, 1.5), '#8a78d8', { sh: 1.4 }); paper(RR(px + 4, top + 2, 8, 1.5, 0.6), INK, { sh: 0, line: 0 }); text('VOTE', px + 8, top + 10, { size: 5, f: FT, al: 'center', c: '#fff' }); }
+    } else if (c === 'G' || c === 'g') { // a glitch block: on, off, flickering before it goes
+      const on = c === 'G' ? GLA : GLB, warn = GLW[c];
+      if (!on) { cx.strokeStyle = 'rgba(255,60,200,.45)'; cx.setLineDash([2, 2]); cx.strokeRect(px + 1, py + 1, TS - 2, TS - 2); cx.setLineDash([]); }
+      else if (!warn || (T >> 2) % 2) {
+        paper(RR(px + 0.5, py + 0.5, 15, 15, 1), c === 'G' ? '#58d8b0' : '#ff7ad8', { sh: 1.4 });
+        cx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 3; i++) cx.fillRect(px + 2, py + 3 + i * 4 + ((BF + x) % 2), 12 - hsh(x + i + BF) * 6, 1.2);
+      }
+    }
+  }
+  // the top strip: grime, curb paint, moss, marble
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const c = L.g[y][x]; if (!(c === '#' || c === 'F') || dirt(at(x, y - 1))) continue;
+    const px = x * TS, py = y * TS;
+    if (c === 'F') cx.globalAlpha = fakeA;
+    if (theme === 'gas') { paper(RR(px - 0.5, py - 1, TS + 1, 3.5, 0.5), S.top, { sh: 0, line: 0.8 }); if (x % 4 === 0) { cx.fillStyle = '#ffd23a'; cx.fillRect(px + 3, py + 0.5, 8, 1.2); } }
+    else if (theme === 'sewer') paper(() => { cx.beginPath(); cx.moveTo(px - 0.5, py - 1); cx.lineTo(px + TS + 0.5, py - 1); for (let i = 4; i >= 0; i--) cx.lineTo(px + i * 4, py + 2 + (i % 2) * 2.5 + hsh(x * 5 + i) * 2); cx.closePath(); }, S.top, { sh: 0, line: 0.8 });
+    else paper(RR(px - 0.5, py - 1.5, TS + 1, 4, 0.5), S.top, { sh: 0, line: 0.8 });
+    cx.globalAlpha = 1;
+  }
+}
+function drawWater(L, camx, camy) {
+  const x0 = Math.max(0, Math.floor(camx / TS) - 1), x1 = Math.min(L.w - 1, Math.ceil((camx + VW) / TS));
+  for (let y = 0; y < L.h; y++) for (let x = x0; x <= x1; x++) {
+    if (L.g[y][x] !== 'W') continue;
+    const px = x * TS, py = y * TS, top = y === 0 || L.g[y - 1][x] !== 'W';
+    cx.fillStyle = 'rgba(70,150,170,.5)'; cx.fillRect(px, py + (top ? 2 : 0), TS + 0.5, TS + 0.5 - (top ? 2 : 0));
+    if (top) { cx.strokeStyle = 'rgba(220,250,255,.85)'; cx.lineWidth = 1; cx.beginPath(); for (let i = 0; i <= 4; i++) cx.lineTo(px + i * 4, py + 2 + Math.sin(T * 0.1 + x * 2 + i) * 0.9); cx.stroke(); }
+  }
+}
+
+// ---------- props ----------
+function drawFork(x, y, t) {
+  cx.save(); cx.translate(x, y); cx.rotate(Math.sin(t * 0.08) * 0.15);
+  paper(RR(-1.2, 0, 2.4, 7, 1), '#c8c0b0', { sh: 1, line: 0.7 });
+  paper(() => { cx.beginPath(); cx.moveTo(-4, -8); cx.lineTo(-4, -1); cx.quadraticCurveTo(-4, 2, 0, 2); cx.quadraticCurveTo(4, 2, 4, -1); cx.lineTo(4, -8); cx.lineTo(2.2, -8); cx.lineTo(2.2, -1); cx.lineTo(-2.2, -1); cx.lineTo(-2.2, -8); cx.closePath(); }, '#e8e0d0', { sh: 1, line: 0.8 });
+  if ((t >> 3) % 2) { cx.strokeStyle = 'rgba(255,122,216,.7)'; cx.lineWidth = 0.8; cx.beginPath(); cx.arc(0, -4, 8, -0.8, 0.8); cx.stroke(); cx.beginPath(); cx.arc(0, -4, 8, Math.PI - 0.8, Math.PI + 0.8); cx.stroke(); }
+  cx.restore();
+}
+function drawSavLight(x, y, got) { // a warm light comes down
+  const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
+  const g = cx.createLinearGradient(0, y - 64, 0, y); g.addColorStop(0, `rgba(255,220,140,0)`); g.addColorStop(1, `rgba(255,220,140,${a})`);
+  cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 8, y - 64); cx.lineTo(x + 8, y - 64); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
+  if (got) return;
+  cx.save(); cx.translate(x, y); // Sav: the only normal guy. Plain hoodie, headphones round his neck
+  paper(EL(0, 0, 7, 1.6), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
+  limb(-2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe'); limb(2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe');
+  paper(RR(-5.5, -20, 11, 12, 3.5), COL.sav); paper(CI(0, -25.5, 6), SKIN);
+  paper(() => { cx.beginPath(); cx.ellipse(0, -28, 6.4, 4, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
+  cx.strokeStyle = '#2a2a30'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(0, -20, 4.5, 0.2, Math.PI - 0.2); cx.stroke();
+  cx.fillStyle = INK; cx.fillRect(-2.6, -26, 1, 1); cx.fillRect(1.6, -26, 1, 1); cx.fillRect(-1.5, -22.6, 3, 0.7);
+  cx.restore();
+}
+function drawVehicle(x, y, w, k) {
+  if (k === 'car' || k === 'yukon') {
+    const body = k === 'yukon' ? '#f4f4f0' : '#d86a3a';
+    paper(RR(x, y + 2, w, 12, 3), body, { sh: 2 });
+    paper(RR(x + w * 0.15, y - 6, w * 0.65, 9, 3), body, { sh: 0, line: 0.9 });
+    paper(RR(x + w * 0.2, y - 4, w * 0.25, 5, 1), '#8fd0e6', { sh: 0, line: 0.6 }); paper(RR(x + w * 0.5, y - 4, w * 0.25, 5, 1), '#8fd0e6', { sh: 0, line: 0.6 });
+    for (const wx of [x + 9, x + w - 9]) { paper(CI(wx, y + 14, 4.5), '#2a2a30', { sh: 1, line: 0.8 }); paper(CI(wx, y + 14, 1.6), '#a8a8b0', { sh: 0, line: 0 }); }
+    paper(RR(x + w - 3, y + 5, 3, 3, 1), '#ffe890', { sh: 0, line: 0.5 });
+    if (k === 'yukon') { text('YUKON', x + w / 2, y + 11, { size: 5.5, f: FT, al: 'center', c: '#8a8a96' }); drawTrishHead(x + w * 0.62, y - 1); }
+  } else if (k === 'raft') {
+    paper(RR(x, y + 1, w, 6, 3), '#20a0a8', { sh: 1.8 }); text('DRAIN DADDIES', x + w / 2, y + 6, { size: 4, f: FT, al: 'center', c: '#fff' });
+    paper(RR(x + w - 10, y - 10, 2, 11, 1), '#8a6a4a', { sh: 0.8 }); paper(EL(x + w - 9, y - 11, 4, 2), '#c8c0b0', { sh: 0.8, line: 0.6 });
+  } else if (k === 'float') {
+    paper(RR(x, y, w, 8, 2), '#8a78d8', { sh: 1.8 }); for (let i = 0; i < 4; i++) paper(PL([x + i * 12, y + 8, x + i * 12 + 12, y + 8, x + i * 12 + 6, y + 13]), ['#e84040', '#fff', '#3a64a8', '#ffd23a'][i], { sh: 0, line: 0.5 });
+    text('GLENN AGAIN', x + w / 2, y + 6, { size: 5, f: FT, al: 'center', c: '#fff' });
+    for (const wx of [x + 7, x + w - 7]) paper(CI(wx, y + 14, 3.5), '#2a2a30', { sh: 1, line: 0.8 });
+  } else drawWagon(x, y, w);
+}
+function drawTrishHead(x, y) {
+  paper(CI(x, y - 3, 3.4), SKIN, { sh: 0, line: 0.6 }); paper(CI(x - 0.5, y - 6.5, 2.2), '#6a3a2a', { sh: 0, line: 0.5 });
+  paper(RR(x - 3.8, y - 6, 7.6, 1.6, 0.6), COL.trish, { sh: 0, line: 0.5 });
+}
+function bust2(who, x, y, s) { // the new portraits
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  const eyes = (yy, gap) => { cx.fillStyle = INK; for (const ex of [-gap, gap]) { cx.beginPath(); cx.arc(ex, yy, 1.3, 0, 7); cx.fill(); } };
+  if (who === 'trish') {
+    paper(RR(-17, -4, 34, 18, 9), COL.trish); paper(EL(0, -15, 10.5, 11.5), SKIN);
+    paper(CI(0, -29, 6.5), '#6a3a2a', { sh: 0.8 }); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#6a3a2a', { sh: 0 });
+    paper(RR(-12, -21, 24, 3.4, 1.2), COL.trish, { sh: 0.6 }); paper(RR(6, -21, 10, 3, 1.2), COL.trish, { sh: 0.6 });
+    eyes(-14, 4.5); cx.fillStyle = INK; cx.fillRect(-7, -18.6, 5, 1.2); cx.fillRect(2, -18.6, 5, 1.2); cx.fillRect(-3, -7.5, 6, 1);
+  } else if (who === 'kael') {
+    paper(RR(-17, -4, 34, 18, 9), '#c9a040'); paper(PL([-17, -2, -24, 14, 24, 14, 17, -2]), '#7a2a3a', { sh: 0.6 });
+    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -21, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#3a2a1a', { sh: 0 });
+    paper(RR(-8, -16, 16, 4, 2), 'rgba(255,255,255,.4)', { sh: 0, line: 0.8 }); eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-2.5, -7, 5, 1);
+    paper(RR(-14, 3, 10, 6, 1), '#fff', { sh: 0, line: 0.6 }); text('CLERK', -9, 7.6, { size: 3.2, f: FT, al: 'center', c: '#7a2a3a' });
+  } else if (who === 'sav') {
+    paper(RR(-17, -4, 34, 18, 9), COL.sav); cx.strokeStyle = '#2a2a30'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, -3, 9, 0.1, Math.PI - 0.1); cx.stroke();
+    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
+    eyes(-14, 4); cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, -9, 4, 0.3, Math.PI - 0.3); cx.stroke();
+  } else if (who === 'feed') { // the Feed: never blinked, wants your watch time
+    paper(RR(-18, -30, 36, 36, 6), '#14101c', { sh: 1.4 }); paper(RR(-15, -27, 30, 30, 4), '#2a1a3a', { sh: 0 });
+    paper(CI(0, -12, 9), '#ff2aa8', { sh: 0, line: 0.8 }); paper(CI(0, -12, 4), '#fff1d0', { sh: 0, line: 0 }); paper(CI(0, -12, 1.8), INK, { sh: 0, line: 0 });
+    cx.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 6; i++) cx.fillRect(-15, -27 + i * 5 + (BF % 5), 30, 1);
+  } else if (who === 'reed') { drawReed(0, 14, 1, { kind: 'strider', ph: T * 0.1 }); }
+  else bust(who, 0, 0, 1);
+  cx.restore();
+}
+// OOPS IN ADVANCE: the four maps of Season 1, built from calls so they can be read and changed.
+// Tiles: '#' ground, 'H' crate (hay / tires / Drain Daddies crate / ballot box), '=' plank (stand on top only),
+// 'C' the episode's deadly stuff, 'F' a fake wall, 'O' oil (slippery), 'S' a spring, 'W' water (swim),
+// 'G' and 'g' glitch blocks (solid in turns).
+// Reach: Zeke jumps 3 tiles up and about 4 across. Springs throw him about 7 up. Beef floats about 12 across.
+'use strict';
+function mapMaker(W, Hh = 17) {
+  const g = []; for (let y = 0; y < Hh; y++) g.push(new Array(W).fill(' '));
+  const L = { w: W, h: Hh, g, ents: [], start: { x: 3, y: 12 }, arena: { x0: W - 30, x1: W, trigger: W - 27 } };
   let id = 0;
   const set = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < Hh) g[y][x] = c; };
-  const ground = (a, b, top = 13) => { for (let x = a; x <= b; x++) for (let y = top; y < Hh; y++) set(x, y, '#'); };
-  const pit = (a, b) => { for (let x = a; x <= b; x++) { for (let y = 0; y < Hh; y++) set(x, y, ' '); set(x, 14, 'C'); set(x, 15, 'C'); set(x, 16, 'C'); } };
-  const plat = (x, y, w) => { for (let i = 0; i < w; i++) set(x + i, y, '='); };
-  const hay = (x, y, w = 1, h = 1) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'H'); };
-  const fake = (x, y, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'F'); };
-  const e = (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y, id: id++ }, o));
-  const pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) e('pate', x, y); };
-  const arc = (x0, x1, y) => { for (let x = x0; x <= x1; x++) e('pate', x, y - Math.round(Math.sin((x - x0) / Math.max(1, x1 - x0) * Math.PI) * 2)); };
-  const booth = (x, lines) => e('booth', x, 0, { lines });
+  const m = {
+    L, set,
+    ground: (a, b, top = 13) => { for (let x = a; x <= b; x++) for (let y = top; y < Hh; y++) set(x, y, '#'); },
+    ceil: (a, b, rows = 2) => { for (let x = a; x <= b; x++) for (let y = 0; y < rows; y++) set(x, y, '#'); },
+    pit: (a, b) => { for (let x = a; x <= b; x++) { for (let y = 2; y < Hh; y++) set(x, y, ' '); for (let y = 14; y < Hh; y++) set(x, y, 'C'); } },
+    water: (a, b, top = 13) => { for (let x = a; x <= b; x++) { for (let y = top; y < Hh - 1; y++) set(x, y, 'W'); set(x, Hh - 1, '#'); } },
+    plat: (x, y, w) => { for (let i = 0; i < w; i++) set(x + i, y, '='); },
+    hay: (x, y, w = 1, h = 1) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'H'); },
+    fake: (x, y, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'F'); },
+    oil: (a, b) => { for (let x = a; x <= b; x++) set(x, 13, 'O'); },
+    spring: x => set(x, 13, 'S'),
+    glitch: (x, y, w, c = 'G') => { for (let i = 0; i < w; i++) set(x + i, y, c); },
+    e: (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y, id: id++ }, o)),
+  };
+  m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
+  m.arc = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y - Math.round(Math.sin((x - x0) / Math.max(1, x1 - x0) * Math.PI) * 2)); };
+  m.booth = (x, lines) => m.e('booth', x, 0, { lines });
+  // Sav's light: a room behind a fake wall, with a roof so it reads as a room
+  m.sav = x => { m.fake(x, 9, 3, 4); for (let i = -1; i <= 3; i++) set(x + i, 8, '#'); m.e('sav', x + 1, 12); };
+  return m;
+}
 
+// ---------- Episode 1: June's Farm Stand ----------
+function buildLevel1() {
+  const m = mapMaker(236), { e, ground, pit, plat, hay, fake, pates, arc, booth } = m;
   // A: the stand's front yard. Learn to stomp.
   ground(0, 38);
   e('sign', 5, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Jump on them. They're mostly hat.')" });
@@ -641,21 +1007,19 @@ function buildLevel1() {
   e('zuc', 28, 12);
   e('walker', 31, 12); e('walker', 36, 12);
   pates(32, 34, 9);
-
   // B: stepping planks over the compost, a hopper, the first J, a fake pillar.
   ground(39, 46);
   e('sign', 42, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Hold jump to go higher. Even you can do that.')" });
-  pit(47, 52); plat(48, 11, 2); plat(51, 9, 2); e('pate', 48, 10); e('pate', 49, 10); e('pate', 51, 8); e('pate', 52, 8);
+  pit(47, 52); plat(48, 11, 2); plat(51, 10, 2); e('pate', 48, 10); e('pate', 49, 10); e('pate', 51, 9); e('pate', 52, 9);
   ground(53, 88);
   e('hopper', 57, 12);
-  plat(56, 9, 4); e('J', 58, 7); pates(56, 59, 8);
+  plat(56, 10, 4); e('J', 58, 8); pates(56, 59, 9);
   e('check', 62, 12);
   e('walker', 66, 12); e('hopper', 70, 12);
   e('sign', 74, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'That pillar is fake. You've walked past it four times.')" });
   fake(78, 8, 2, 5); e('note', 78, 12, { text: '0.47: Fixed the Dome. Broke the lake.' });
   hay(81, 12, 2); hay(82, 11);
   e('cool', 85, 12);
-
   // C: hay wagons across the long compost. Spawns that go bzzt.
   booth(87, [['hal', 'Hay wagons over the compost.'], ['nigel', 'Bold design. Very June.']]);
   pit(89, 104);
@@ -666,84 +1030,398 @@ function buildLevel1() {
   hay(110, 11, 1, 2); plat(112, 9, 3); e('note', 113, 8, { text: '0.47: Spawns now multiply. (Known issue.)' });
   pates(106, 108, 12);
   e('check', 123, 12);
-
   // D: the sock. Beef takes over and floats the big gap.
   ground(126, 131);
   e('sign', 126, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Grab the sock. I'll handle the next part. Hold jump to float.')" });
   e('sock', 129, 12);
-  pit(132, 141); e('J', 137, 8); arc(133, 140, 9);
+  pit(132, 141); e('J', 137, 10); arc(133, 140, 12);
   ground(142, 165);
   e('walker', 145, 12); e('walker', 148, 12); e('hopper', 151, 12); e('walker', 154, 12); e('bzzt', 158, 12);
-  pates(155, 160, 12);
-
+  pates(152, 157, 12);
+  m.sav(161);
   // E: the stand itself, swarming. The big red button. The third J up top.
   booth(166, [['hal', 'Here we are. The farm stand itself.'], ['nigel', 'Swarming, Hal. Absolutely swarming.']]);
   ground(166, 205);
   hay(168, 11, 2, 2); plat(172, 9, 3); plat(177, 7, 3); plat(182, 9, 3);
-  e('btn', 178, 6); e('J', 180, 3); pates(172, 174, 8); pates(182, 184, 8);
+  e('btn', 178, 6); e('J', 180, 4); pates(172, 174, 8); pates(182, 184, 8);
   e('walker', 170, 12); e('walker', 174, 12); e('hopper', 176, 12); e('walker', 179, 12); e('hopper', 184, 12); e('walker', 187, 12); e('bzzt', 190, 12);
   e('sign', 192, 12, { who: 'brick', text: "Bro. Big one past the stand. Wearing June's hat. I'd bet against you." });
   hay(196, 11, 1, 2); hay(198, 9, 1, 4); e('note', 198, 8, { text: '0.47: Removed bugs. Added different bugs.' });
   e('min', 194, 12);
   e('check', 202, 12);
-
-  // the arena
   ground(206, 235);
-  return L;
+  return m.L;
 }
 
-// ---------- the episode's writing ----------
-const COLD_OPEN = [
-  { who: 'narr', night: 1, text: "3:04 A.M. Zeke's garage. Mistake Bay, under the Dome." },
-  { who: 'zeke', night: 1, text: 'Patch 0.47. Pushing to main. Shipped it.' },
-  { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Go to bed.')" },
-  { who: 'narr', night: 1, text: 'Across town, at the exact same moment...' },
-  { who: 'cache', night: 1, text: 'I pressed one button. ONE. Everybody is so dramatic. Bzzt.' },
-  { who: 'narr', night: 1, text: 'The patch and the button met in the middle. By sunrise, the spawns were everywhere.' },
-  { who: 'glenn', text: 'The spawns are temporary. Next question.' },
-  { who: 'brick', text: 'Bro. Drain Daddies does spawn removal now. Half up front. I supervise.' },
-  { who: 'mort', text: "I know exactly how this ends. I'm not telling you, meat." },
-  { who: 'zeke', text: "It's not a bug. It works on my machine. I'll fix it myself." },
-  { who: 'beef', text: "Woof. (TRANSLATION: 'It does not work on your machine.')" },
-  { goal: "Zeke fixes it himself." },
-];
-const ENDING = [
-  { who: 'june', text: "That's my hat." },
-  { who: 'june', text: 'Incident report. All of you. Especially the hat.' },
-  { who: 'zeke', text: 'Fixed. Pushing 0.48.' },
-  { who: 'beef', text: "Woof. (TRANSLATION: 'He did not fix it.')" },
-  { who: 'narr', text: 'Across town, the Gas-N-Go began to hum. Pump four flickered.' },
-  { who: 'vern', text: 'Two stars.' },
-];
-const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT', 'THREE SECONDS AGO'];
+// ---------- Episode 2: The Gas-N-Go ----------
+function buildLevel2() {
+  const m = mapMaker(236), { e, ground, pit, plat, hay, pates, arc, booth, oil, spring } = m;
+  // A: the forecourt. Oil, an air pump, the first J.
+  ground(0, 37);
+  e('sign', 4, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Oil is slippery. Like Zeke's promises.')" });
+  oil(8, 13); pates(7, 12, 12);
+  booth(10, [['hal', 'Live from the Gas-N-Go, where it is always three A.M.'], ['nigel', 'Vern is on. Vern is always on.']]);
+  e('walker', 16, 12); e('roll', 21, 12);
+  spring(26); plat(23, 7, 5); e('J', 25, 5); arc(24, 28, 10);
+  e('sign', 29, 12, { who: 'vern', text: 'Air is free. Everything else is four forty-seven.' });
+  e('walker', 32, 12); e('roll', 36, 12);
+  pit(38, 40); arc(37, 41, 10);
+  // B: car roofs over the spilled premium.
+  ground(41, 50);
+  e('zuc', 44, 12); e('hopper', 48, 12);
+  pit(51, 66);
+  e('wagon', 51, 11, { to: 57, k: 'car' }); e('wagon', 59, 10, { to: 64, k: 'car', ph: 1.5 });
+  arc(52, 58, 8); arc(60, 65, 7);
+  ground(67, 90);
+  e('check', 70, 12);
+  e('bzzt', 74, 12); e('roll', 78, 12);
+  hay(80, 12); hay(81, 11, 1, 2);
+  m.sav(84);
+  e('cool', 89, 12);
+  // C: the Yukon. Trish does not use the drive-thru.
+  booth(91, [['hal', 'The Yukon is in the building.'], ['nigel', 'Trish does not use the drive-thru. Trish IS the drive-thru.']]);
+  pit(92, 108);
+  e('wagon', 92, 11, { to: 104, k: 'yukon' });
+  arc(93, 107, 8);
+  ground(109, 130);
+  e('sign', 110, 12, { who: 'trish', text: "Up since four. If you were on my roof, you're paying for the roof." });
+  pates(111, 113, 12);
+  plat(113, 10, 3); plat(117, 8, 3); e('note', 118, 7, { text: '0.47.1: Pumps now accept exposure as payment.' });
+  e('walker', 114, 12); e('bzzt', 120, 12); e('hopper', 124, 12);
+  e('check', 127, 12);
+  // D: the sock. Beef floats the long puddle.
+  ground(131, 138); oil(133, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. I'll float it. Air is free and so am I.')" });
+  e('sock', 135, 12);
+  pit(139, 148); e('J', 144, 10); arc(140, 147, 12);
+  ground(149, 170);
+  e('walker', 154, 12); e('walker', 157, 12); e('roll', 160, 12); e('bzzt', 165, 12);
+  pates(155, 160, 12);
+  e('note', 168, 12, { text: '0.47.1: Fixed pump four. (Did not fix pump four.)' });
+  // E: pumps one through three. Air pumps up to the button and the last J.
+  booth(171, [['hal', 'Pumps one through three.'], ['nigel', 'Pump four is around the back. Doing a thing.']]);
+  ground(171, 205);
+  spring(175); plat(173, 7, 5); plat(179, 5, 3); e('btn', 180, 4); pates(173, 177, 6);
+  spring(186); plat(184, 7, 4); plat(189, 5, 3); e('J', 190, 3); pates(184, 187, 6);
+  e('walker', 177, 12); e('roll', 182, 12); e('hopper', 192, 12); e('bzzt', 200, 12);
+  hay(195, 11, 1, 2); hay(197, 11, 1, 2); e('note', 196, 12, { text: '0.47.1: Air is now free. (Air was already free.)' });
+  e('min', 199, 12);
+  e('check', 203, 12);
+  ground(206, 235);
+  return m.L;
+}
+
+// ---------- Episode 3: Drain Daddies ----------
+function buildLevel3() {
+  const m = mapMaker(236), { e, ground, ceil, pit, plat, hay, pates, arc, booth, water } = m;
+  ceil(0, 235);
+  // A: down the manhole. The first Reedkin. The tuning fork.
+  ground(0, 40);
+  e('sign', 3, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Stomp the pink pipe-mouths on top. Not the brown water. Never the brown water.')" });
+  booth(8, [['hal', "We're under the town."], ['nigel', 'Drain Daddies on the job. Brick is in the van. Supervising.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('drip', 15, 2); e('picc', 19, 12);
+  water(22, 28); pates(23, 27, 14);
+  e('fork', 30, 12);
+  e('sign', 31, 12, { who: 'brick', text: 'Bro. Tuning fork. Hit THROW. The pipes hate it. Gary found it in a drain.' });
+  e('picc', 33, 12); e('strider', 37, 12);
+  // B: grates over the sludge, a pool with a J at the bottom.
+  pit(41, 46); plat(42, 11, 2); plat(45, 10, 2); e('pate', 42, 10); e('pate', 45, 9);
+  ground(47, 62);
+  e('drip', 50, 2); e('drip', 54, 2); e('spring', 58, 12); pates(48, 52, 12);
+  e('check', 60, 12);
+  water(63, 74); e('J', 68, 15); pates(64, 67, 14); pates(70, 73, 14);
+  ground(75, 90);
+  e('picc', 77, 12);
+  m.sav(80);
+  e('strider', 85, 12); e('cool', 87, 12); e('note', 89, 12, { text: '0.47.2: Merged two shows. Resolved conflicts by keeping both.' });
+  // C: the raft across the long sludge, drips overhead, then the Reedkin yard.
+  booth(91, [['hal', "That's a Strider."], ['nigel', 'Marching-band plume, a sash, a snare drum on the hip. Lovely kit. Wrong show.']]);
+  pit(92, 110);
+  e('wagon', 92, 12, { to: 106, k: 'raft' }); e('drip', 97, 2); e('drip', 102, 2);
+  arc(93, 108, 9);
+  ground(111, 130);
+  e('spring', 114, 12); e('picc', 118, 12); e('strider', 122, 12); e('spring', 126, 12);
+  plat(115, 10, 3); plat(119, 8, 3); e('note', 120, 7, { text: '0.47.2: Pipes now play music. (Won\'t fix.)' });
+  pates(112, 114, 12);
+  e('check', 128, 12);
+  // D: the sock. Beef's gas is the one sound they can't eat.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. Hold jump. My gas is the one sound they can't eat.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('picc', 153, 12); e('strider', 157, 12); e('bellows', 163, 12);
+  pates(151, 156, 12); e('min', 168, 12);
+  // E: the main line, flooded and humming.
+  booth(171, [['hal', 'The main line.'], ['nigel', "It's humming, Hal. The pipes are humming."]]);
+  ground(171, 205);
+  e('fork', 173, 12);
+  water(176, 186); e('btn', 181, 15); e('note', 184, 14, { text: '0.47.2: Removed the drain. Added more drain.' }); pates(177, 180, 14);
+  plat(189, 10, 3); plat(193, 8, 3); e('J', 194, 6);
+  e('strider', 190, 12); e('picc', 192, 12); e('spring', 197, 12); e('bellows', 200, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231); // steam valves: the way up to the Calliope's pipes
+  return m.L;
+}
+
+// ---------- Episode 4: Election Day ----------
+function buildLevel4() {
+  const m = mapMaker(236), { e, ground, pit, plat, hay, pates, arc, booth, spring, glitch } = m;
+  // A: Town Hall steps. The picture tears.
+  ground(0, 40);
+  e('sign', 3, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'The blinking blocks blink. Wait for them. Unlike him.')" });
+  booth(7, [['hal', 'Election day at the polling place.'], ['nigel', 'Fourth one this week. Turnout is the Mayor.']]);
+  pates(5, 9, 12);
+  e('walker', 12, 12); e('kite', 16, 8); e('bzzt', 20, 12);
+  pit(23, 30); glitch(24, 12, 2, 'G'); glitch(27, 11, 2, 'g'); arc(24, 29, 9);
+  spring(35); plat(33, 7, 5); e('J', 35, 5);
+  e('hopper', 38, 12);
+  // B: the campaign trail, the float, the clerk's office.
+  ground(41, 90);
+  e('sign', 43, 12, { who: 'glenn', text: 'Vote Glenn. Again. And again. I always come back.' });
+  hay(48, 12); hay(49, 11, 1, 2); e('pate', 49, 10);
+  e('kite', 52, 7); e('walker', 55, 12); e('strider', 58, 12); e('kite', 61, 8);
+  pit(63, 68);
+  e('wagon', 63, 11, { to: 66, k: 'float' }); arc(64, 67, 8);
+  e('check', 74, 12);
+  e('zuc', 77, 12);
+  m.sav(81);
+  e('note', 86, 12, { text: '0.47.3: Elections now run every thirty-five seconds.' });
+  e('cool', 88, 12);
+  // C: the tear. Thirty tiles of hole and blocks that take turns.
+  booth(91, [['hal', 'The picture is tearing.'], ['nigel', "That's 0.47. Stop messing with the game."]]);
+  ground(91, 91);
+  pit(92, 121);
+  glitch(93, 12, 2, 'G'); glitch(96, 11, 2, 'g'); glitch(99, 10, 2, 'G'); glitch(102, 11, 2, 'g');
+  m.set(105, 13, '#'); m.set(106, 13, '#'); // a rest stop
+  glitch(108, 11, 2, 'g'); glitch(111, 10, 2, 'G'); e('note', 111, 8, { text: '0.47.3: Fixed the Dome. It is now temporarily fixed.' });
+  glitch(114, 11, 2, 'g'); glitch(117, 12, 2, 'G');
+  arc(93, 103, 8); arc(108, 118, 8); e('kite', 107, 6);
+  ground(122, 130);
+  e('walker', 124, 12); e('check', 127, 12);
+  // D: the sock. Beef floats the void.
+  ground(131, 137);
+  e('sign', 131, 12, { who: 'beef', text: "Woof. (TRANSLATION: 'Sock. I'll float it. I am the only thing in this town that works.')" });
+  e('sock', 134, 12);
+  pit(138, 147); e('J', 143, 10); arc(139, 146, 12);
+  ground(148, 170);
+  e('bellows', 155, 12); e('min', 158, 12); e('strider', 161, 12); e('kite', 164, 8); e('bzzt', 167, 12);
+  pates(151, 154, 12);
+  // E: the stage. Ballot boxes, blinking stairs, the button.
+  booth(171, [['hal', 'And the stage.'], ['nigel', 'Somebody gave the organ a podium.']]);
+  ground(171, 205);
+  spring(175); plat(173, 7, 5); glitch(179, 6, 2, 'G'); glitch(182, 5, 2, 'g'); e('J', 183, 3); pates(173, 177, 6);
+  e('btn', 188, 12);
+  e('kite', 178, 9); e('walker', 185, 12); e('strider', 191, 12);
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.48: It works. (Do not touch it.)' });
+  e('bellows', 198, 12); e('picc', 201, 12);
+  e('check', 203, 12);
+  ground(206, 235); m.spring(210); m.spring(231); // ballot boxes: the way up to the Organ's crown
+  return m.L;
+}
+const BUILDERS = [buildLevel1, buildLevel2, buildLevel3, buildLevel4];
+// OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
+// the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
+'use strict';
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8' });
+Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN' });
+
+const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',
+  'THREE SECONDS AGO', 'ONE INCIDENT REPORT LATER', 'AFTER A WORD FROM OUR SPONSORS', 'PREVIOUSLY, ON EVERYTHING'];
 const BOOTH = {
   compost: [[['hal', 'Straight into the compost, folks.'], ['nigel', "That's June's compost. She will file a report."]],
             [['hal', "He's in the compost."], ['nigel', "Organic. I'll give him that."]]],
+  premium: [[['hal', 'Into the spilled premium.'], ['nigel', "Vern's going to charge him for that."]],
+            [['hal', 'He went in the puddle, Nigel.'], ['nigel', 'Four forty-seven a gallon, and he swam in it.']]],
+  sludge: [[['hal', 'Into the sludge.'], ['nigel', "Drain Daddies will bill him for the retrieval. Half up front."]],
+           [['hal', "That's the bad pipe, Nigel."], ['nigel', 'They are all the bad pipe, Hal.']]],
+  void: [[['hal', 'He fell out of the game.'], ['nigel', "That's a patch issue. That's a 0.47 issue."]],
+         [['hal', 'Into the glitch.'], ['nigel', 'Stop messing with the game, Zeke.']]],
   fall: [[['hal', "And he's off the map."], ['nigel', "That's not in the build, Hal."]],
          [['hal', 'Where did he go?'], ['nigel', "Under the level. Nobody's been under the level."]]],
   spawn: [[['hal', 'Taken out by a spawn the size of a shoe.'], ['nigel', 'Absolute schoolboy defending.']],
           [['hal', 'The spawn wins that one.'], ['nigel', "It's mostly hat, Hal. He lost to a hat."]]],
+  reed: [[['hal', 'A Reedkin got him.'], ['nigel', "Wrong show, Hal. That's from the game show."]],
+         [['hal', 'Silenced.'], ['nigel', 'Walking organ pipe. You could hear it coming. Then you could not hear anything.']]],
   boom: [[['hal', 'Bzzt, and then boom.'], ['nigel', 'You could see it coming. It said bzzt.']]],
-  boss: [[['hal', 'Flattened by a sun hat.'], ['nigel', 'June wants that hat back. Frankly, so do I.']],
-         [['hal', 'The hat wins again.'], ['nigel', "It's a big hat, Hal. It's a very big hat."]]],
+  boss: [[['hal', 'Flattened.'], ['nigel', "That's the boss, Hal. That's what they're for."]],
+         [['hal', 'The big one wins again.'], ['nigel', "It's a very big one, Hal. Very big."]]],
 };
 const BEEF_SUBS = ["Woof. (TRANSLATION: 'You're welcome.')", "Woof. (TRANSLATION: 'Done more in ten seconds than Zeke has all year.')",
   "Woof. (TRANSLATION: 'Pate. After this. Pate.')", "Woof. (TRANSLATION: 'Sock's wearing off. Brace yourself.')"];
 const J_CLUES = [
   ['This J pushed patch 0.47 from the car.', 'zeke'], ['This J says it works on his machine.', 'zeke'],
   ['This J recorded my pitch "for the campaign". Bro.', 'zeke'], ['This J has a binder labelled EXPLAINING.', 'zeke'],
+  ['This J brought a laptop to date night. Under the table.', 'zeke'], ['This J has picked zero wedding dates. Zero.', 'zeke'],
+  ['This J defends the other two Js. Every time.', 'zeke'], ['This J said "shipped it" about a thing that was on fire.', 'zeke'],
   ['This J sells minutes. Ten bucks a minute.', 'mort'], ['This J has never once been late. He told me. Twice.', 'mort'],
   ['This J grows time in a garden. Mondays nobody wants.', 'mort'], ['This J calls everybody "meat".', 'mort'],
+  ['This J runs a wheel where three wedges say his name.', 'mort'], ['This J knows when the Dome comes down. Won\'t say.', 'mort'],
+  ['This J read my fortune and then kept it.', 'mort'], ['This J has a timeline where he was kind. "We don\'t look at that one."', 'mort'],
   ['This J called the spawns temporary.', 'glenn'], ['This J holds an election every few days.', 'glenn'],
   ['This J drew a map of the Wendy\'s parking lot this morning.', 'glenn'], ['This J left a press conference through the door marked SAFE.', 'glenn'],
+  ['This J announced my business idea as his own. Bro.', 'glenn'], ['This J has a coalition of folding chairs.', 'glenn'],
+  ['This J\'s hearing has been postponed eleven times.', 'glenn'], ['This J owns a Recount-O-Matic. It only says one name.', 'glenn'],
 ];
 const J_HUFF = { zeke: "I'm not a J. I'm a developer.", mort: 'Four thousand years, and I am being bullied with a consonant.', glenn: 'No comment. Next question.' };
-// OOPS IN ADVANCE: the game. States: title, cards, ep, play, pause, dead, bonus, over, clear, nobody.
+// Sav's light: a secret room in every episode. When somebody is alone, a warm light comes down and he says the place is fried.
+const SAV_LINES = [
+  n => `This place is fried, man. ${n.deaths} deaths. ${n.jar} in the swear jar. Patch 0.47. Fried.`,
+  n => `Hey. It's quiet in here. Out there it's ${n.elections} elections and a Dome. Take a minute. Take a life, actually. Here.`,
+  n => `I sell houses. I make music. I'm the only normal guy in town. ${n.deaths} deaths, man. That's not normal.`,
+  n => `Fried, man. The whole place. But you found the light. Here, have a spare you.`,
+];
+
+// ---------- the season ----------
+const EPISODES = [
+  { n: 1, title: "JUNE'S FARM STAND", theme: 'farm', song: 'play', hazard: 'compost', boss: 'hat', bossName: 'THE SUN HAT SWARM',
+    start: 'Okay. The farm stand first. How hard can it be.',
+    check: ['june', 'Incident report filed. You start here next time. Carry on.'],
+    goal: 'Zeke fixes it himself.', did: 'NO.',
+    cold: [
+      { who: 'narr', night: 1, text: "3:04 A.M. Zeke's garage. Mistake Bay, under the Dome." },
+      { who: 'zeke', night: 1, text: 'Patch 0.47. Pushing to main. Shipped it.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Go to bed.')" },
+      { who: 'narr', night: 1, text: 'Across town, at the exact same moment...' },
+      { who: 'cache', night: 1, text: 'I pressed one button. ONE. Everybody is so dramatic. Bzzt.' },
+      { who: 'narr', night: 1, text: 'The patch and the button met in the middle. By sunrise, the spawns were everywhere.' },
+      { who: 'glenn', text: 'The spawns are temporary. Next question.' },
+      { who: 'brick', text: 'Bro. Drain Daddies does spawn removal now. Half up front. I supervise.' },
+      { who: 'mort', text: "I know exactly how this ends. I'm not telling you, meat." },
+      { who: 'zeke', text: "It's not a bug. It works on my machine. I'll fix it myself." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'It does not work on your machine.')" },
+      { goal: 'Zeke fixes it himself.' }],
+    ending: [
+      { who: 'june', text: "That's my hat." },
+      { who: 'june', text: 'Incident report. All of you. Especially the hat.' },
+      { who: 'zeke', text: 'Fixed. Pushing 0.48.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'He did not fix it.')" },
+      { who: 'narr', text: 'Across town, the Gas-N-Go began to hum. Pump four flickered.' },
+      { who: 'vern', text: 'Two stars.' }],
+    next: "Woof. (TRANSLATION: 'Next week: the Gas-N-Go. Pump four.')" },
+
+  { n: 2, title: 'THE GAS-N-GO', theme: 'gas', song: 'gas', hazard: 'premium', boss: 'pump', bossName: 'PUMP FOUR',
+    start: 'The Gas-N-Go. Vern says pump four is "doing a thing". Pump four is always doing a thing.',
+    check: ['vern', 'Receipt printed. You start here next time. Two stars.'],
+    goal: 'Zeke pays for gas.', did: 'NO.',
+    cold: [
+      { who: 'narr', night: 1, text: "3:00 A.M. The Gas-N-Go. Vern's night shift." },
+      { who: 'vern', night: 1, text: 'Reviewing the town on the back of a receipt. The Dome: two stars. The farm stand: two stars. Spawns: would not recommend.' },
+      { who: 'narr', night: 1, text: 'Pump four turned itself on. Nobody was holding it.' },
+      { who: 'vern', night: 1, text: 'Pump four is doing a thing.' },
+      { who: 'trish', night: 1, text: "I've been up since four. It is three. I am up since four TOMORROW. Move." },
+      { who: 'zeke', night: 1, text: "It's a hardware issue. Pumps aren't software. Probably." },
+      { who: 'cache', night: 1, text: 'Pump four is my spawn now. It is not stealing. It is training. Bzzt.' },
+      { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Air is free. Use the air pumps. They bounce.')" },
+      { goal: 'Zeke pays for gas.' }],
+    ending: [
+      { who: 'vern', text: 'Pump four is fixed. You owe me for pumps one through three.' },
+      { who: 'zeke', text: 'Can I pay in exposure? I have a game coming out.' },
+      { who: 'vern', text: 'Two stars.' },
+      { who: 'trish', text: "Zeke. Pickup is at three. Don't make me turn this Yukon around." },
+      { who: 'narr', text: 'Under the town, in the pipes, something began to hum. It was not a song anyone had heard before.' },
+      { who: 'brick', text: "Bro. Drain Daddies got a call. It's the pipes. It's ALL the pipes." }],
+    next: "Woof. (TRANSLATION: 'Next week: Drain Daddies. Bring a mop.')" },
+
+  { n: 3, title: 'DRAIN DADDIES', theme: 'sewer', song: 'sewer', hazard: 'sludge', boss: 'calliope', bossName: 'THE CALLIOPE',
+    start: 'Under the town. Brick is supervising from the van. Gary has the mop.',
+    check: ['brick', 'Bro. Checkpoint. I supervised it. Half up front.'],
+    goal: 'Zeke unclogs the town.', did: 'TECHNICALLY.',
+    cold: [
+      { who: 'narr', text: 'Somewhere under the Dome, a television nobody owns was switched on.' },
+      { who: 'feed', text: 'Good evening. Don\'t get up. You never do.' },
+      { who: 'feed', text: 'Somebody pressed a button. Two towns. Two shows. One zip code.' },
+      { who: 'feed', text: 'Then I asked for plumbing, but more.' },
+      { who: 'feed', text: 'Meet the Reedkin. Walking organ pipes. They eat sound.' },
+      { who: 'brick', text: "Bro. That's not plumbing. That's a band. I don't do bands. Half up front." },
+      { who: 'gary', text: '(Gary takes off his cap. Gary picks up the mop.)' },
+      { who: 'zeke', text: "Two shows on one channel. That's a merge conflict. I can fix a merge conflict." },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Stomp the pink pipe-mouths on top. Grab a tuning fork. They hate the hum.')" },
+      { goal: 'Zeke unclogs the town.' }],
+    ending: [
+      { who: 'feed', text: "Cancelled? No. Renewed. You're the crossover now." },
+      { who: 'brick', text: "Bro. That's the best job we ever did. Gary did it. I supervised. Invoice." },
+      { who: 'gary', text: '(Gary says one whole sentence.) "I know what the J stands for. I\'ve always known."' },
+      { who: 'brick', text: '...' },
+      { who: 'narr', text: 'Gary did not say. Above them, the Mayor called an election. It was for tomorrow. It was always for tomorrow.' },
+      { who: 'glenn', text: 'Election day. I always come back.' }],
+    next: "Woof. (TRANSLATION: 'Next week: election day. He always comes back.')" },
+
+  { n: 4, title: 'ELECTION DAY', theme: 'hall', song: 'hall', hazard: 'void', boss: 'organ', bossName: 'THE GRAND ORGAN',
+    start: 'Town Hall. The polling place. The edge of the Dome. The picture keeps tearing. That might be me.',
+    check: ['kael', 'Permit stamped. You may respawn here. I counted. Four hundred and twelve stamps today.'],
+    goal: 'Zeke wins the election for Glenn.', did: 'YES. FOR GLENN.',
+    cold: [
+      { who: 'glenn', text: 'Election day. The fourth one this week. Very busy being safe.' },
+      { who: 'kael', text: 'I count the votes. I narrate the counting. I am early. You are... late.' },
+      { who: 'zeke', text: "I'm running the campaign. I'm also patching the game. They're the same laptop." },
+      { who: 'narr', text: 'Patch 0.47 tore the picture. Bits of the town blinked on and off. The polling place was mostly hole.' },
+      { who: 'mort', text: 'He loses. I have seen it. I have seen all of it. Vote, meat.' },
+      { who: 'feed', text: 'Previously, on everything: the Calliope. Tonight: the Grand Organ. Somebody gave it a podium.' },
+      { who: 'june', text: 'For the record, I have filed an incident report about the entire election.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'The blinking blocks blink. Wait for them. Unlike him.')" },
+      { goal: 'Zeke wins the election for Glenn.' }],
+    ending: [
+      { who: 'kael', text: 'The count is in. Glenn: all of it. The Grand Organ: one. The Organ voted for itself.' },
+      { who: 'glenn', text: 'As planned. Temporarily.' },
+      { who: 'zeke', text: 'Pushing 0.48.' },
+      { who: 'narr', text: 'And for the first time in the history of Mistake Bay, the patch worked.' },
+      { who: 'cache', text: 'Nice. I pressed the button again to celebrate. Bzzt.' },
+      { who: 'beef', text: "Woof. (TRANSLATION: 'Season two.')" },
+      { who: 'june', text: 'Zeke. We are picking a wedding date. Tonight.' },
+      { who: 'zeke', text: 'After the hotfix.' }],
+    next: "Woof. (TRANSLATION: 'Nobody learned anything. That's the show.')" },
+];
+
+const CREDITS = [
+  ['OOPS IN ADVANCE', 'A Mistake Bay platformer'], ['', ''],
+  ['ZEKE', 'the app guy. ships it broken'], ['BEEF', 'as himself'], ['JUNE', 'grows it, cooks it, ends it'],
+  ['BRICK', 'supervised'], ['GARY', 'did the work'], ['LIL CACHE', 'pressed the button'], ['MAYOR GLENN', 'again'],
+  ['VERN', 'two stars'], ['TRISH', 'up since four'], ['MORT', 'never once late'], ['EDRIC SORREL', 'counted everything'],
+  ['SAV', 'the only normal guy'], ['HAL & NIGEL', 'in the booth'], ['', ''],
+  ['GUEST STARS', 'from HOLD THAT NOTE!'], ['THE FEED', 'asked for plumbing, but more'], ['THE REEDKIN', 'ate the sound'],
+  ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['', ''],
+  ['NO SPAWNS WERE HARMED.', 'Several were filed.'], ['WEDDING DATES PICKED', '0'], ['', ''], ['THANKS FOR WATCHING.', "Don't get up. You never do."],
+];
+// the 100% reward: Mort wipes the pool in his garden and shows the timeline where...
+const TIMELINE = [
+  { who: 'mort', night: 1, text: 'One hundred percent. Fine. Come down to the garden, meat. I will show you a timeline.' },
+  { who: 'narr', night: 1, text: 'Mort wiped the still pool like a window.' },
+  { who: 'narr', night: 1, text: 'In it: a Zeke who finished the game. Patch 1.0. No hotfix. No spawns. June picked a date. Gary talked.' },
+  { who: 'zeke', night: 1, text: "That's beautiful. Which timeline is that?" },
+  { who: 'mort', night: 1, text: "Not this one. We don't look at that one. Get out of my garden." },
+  { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Good game.')" },
+];
+// OOPS IN ADVANCE: the game. States: title, menu, cards, ep, play, pause, dead, bonus, over, clear, nobody, credits.
 'use strict';
-const G = { st: 'title', stT: 0, lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {},
-  ents: [], shots: [], parts: [], words: [], cap: [], capT: 0, cam: { x: 0, y: 0 }, shake: 0, flash: 0, fakeA: 1,
+const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {},
+  ents: [], shots: [], bshots: [], rings: [], parts: [], words: [], cap: [], capT: 0, cam: { x: 0, y: 0 }, shake: 0, flash: 0, fakeA: 1,
   L: null, p: null, check: null, boss: null, arena: false, hat: null, june: null, cards: null, cardI: 0, cardT: 0,
-  cardsDone: null, dead: null, bonus: null, bonusWait: 0, hint: 0, pauseSel: 0 };
+  cardsDone: null, dead: null, bonus: null, bonusWait: 0, hint: 0, menuSel: 0, credY: 0, glitchT: 0 };
+const EP = () => EPISODES[G.ep];
+
+// ---------- the save: what you've found in each episode, kept across runs ----------
+let SAVE = { eps: [{}, {}, {}, {}], timeline: 0 };
+try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SAVE = Object.assign(SAVE, s); } catch (_) {}
+function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
+function epTotals(i) {
+  const L = BUILDERS[i](), c = { pate: 0, J: 0, note: 0, sav: 0 };
+  for (const d of L.ents) if (d.t in c) c[d.t]++;
+  return c;
+}
+const TOTALS = EPISODES.map((_, i) => epTotals(i));
+function epFound(i) {
+  const s = SAVE.eps[i], f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = s.ids || {};
+  const L = BUILDERS[i](); for (const d of L.ents) if (ids[d.id] && d.t in f) f[d.t]++;
+  return f;
+}
+function epPct(i) {
+  const s = SAVE.eps[i], f = epFound(i), t = TOTALS[i];
+  return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
+}
+const unlocked = i => i === 0 || !!SAVE.eps[i - 1].clear;
+const totalPct = () => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i), 0) / EPISODES.length);
 
 // ---------- small helpers ----------
 const tileAt = (tx, ty) => { const L = G.L; if (tx < 0 || tx >= L.w) return '#'; if (ty < 0 || ty >= L.h) return ' '; return L.g[ty][tx]; };
@@ -754,6 +1432,7 @@ function word(s, x, y, c) { G.words.push({ s, x, y, c: c || '#fff', t: 0 }); }
 function part(x, y, o) { G.parts.push(Object.assign({ x, y, vx: 0, vy: 0, life: 40, max: 40, k: 'dust', r: 3, rot: 0, vr: 0, c: '#fff' }, o)); }
 function confetti(x, y, n) { const cs = ['#ffd23a', COL.june, COL.cache, '#fff', COL.zeke, '#7a48c8']; for (let i = 0; i < n; i++) part(x, y, { k: 'paper', vx: rand(-2.5, 2.5), vy: rand(-4, -1), life: 50, max: 50, c: pick(cs), vr: rand(-0.3, 0.3), r: rand(1.5, 3) }); }
 function dust(x, y, n = 4) { for (let i = 0; i < n; i++) part(x + rand(-4, 4), y, { k: 'dust', vx: rand(-0.8, 0.8), vy: rand(-0.8, -0.1), life: 26, max: 26, r: rand(2, 3.5), c: '#f4e8d0' }); }
+function notes(x, y, n) { for (let i = 0; i < n; i++) part(x, y, { k: 'note', vx: rand(-1.5, 1.5), vy: rand(-2.5, -0.5), life: 60, max: 60, vr: rand(-0.1, 0.1), c: pick(['#ff7ad8', '#ffd23a', '#8ff8ff']) }); }
 function addPate(n) {
   G.pate += n;
   while (G.pate >= 100) { G.pate -= 100; G.lives++; sfx.oneup(); laugh(); if (G.p) word('ONE UP!', G.p.x, G.p.y - 36, '#ffd23a'); say('beef', "Woof. (TRANSLATION: 'Extra life. Don't waste it like the others.')"); }
@@ -767,11 +1446,11 @@ function moveX(o, dx) {
   else if (dx < 0) { const tx = Math.floor((o.x - o.w / 2) / TS); for (let ty = ty0; ty <= ty1; ty++) if (SOLID(tileAt(tx, ty))) { o.x = (tx + 1) * TS + o.w / 2 + 0.01; o.vx = 0; o.hitW = -1; break; } }
 }
 function moveY(o, dy) {
-  const prevB = o.y; o.y += dy; o.ground = false;
+  const prevB = o.y; o.y += dy; o.ground = false; o.under = null;
   const tx0 = Math.floor((o.x - o.w / 2 + 0.5) / TS), tx1 = Math.floor((o.x + o.w / 2 - 0.5) / TS);
   if (dy > 0) {
     const ty = Math.floor(o.y / TS);
-    for (let tx = tx0; tx <= tx1; tx++) { const c = tileAt(tx, ty); if (SOLID(c) || (c === '=' && prevB <= ty * TS + 0.01)) { o.y = ty * TS; o.vy = 0; o.ground = true; break; } }
+    for (let tx = tx0; tx <= tx1; tx++) { const c = tileAt(tx, ty); if (SOLID(c) || (c === '=' && prevB <= ty * TS + 0.01)) { o.y = ty * TS; o.vy = 0; o.ground = true; o.under = c; if (c !== 'S' && c !== 'O') break; } }
   } else if (dy < 0) {
     const ty = Math.floor((o.y - o.h) / TS);
     for (let tx = tx0; tx <= tx1; tx++) if (SOLID(tileAt(tx, ty))) { o.y = (ty + 1) * TS + o.h; o.vy = 0; break; }
@@ -785,73 +1464,109 @@ function boxHas(o, c, inset = 2) {
   return false;
 }
 
-// ---------- the episode ----------
+// ---------- who's who ----------
+const EN = { // size, speed, and whether it's a Reedkin (they eat sound)
+  walker: { w: 10, h: 15 }, bzzt: { w: 10, h: 15 }, hopper: { w: 10, h: 14 }, roll: { w: 13, h: 13 },
+  picc: { w: 10, h: 14, reed: 1 }, strider: { w: 14, h: 30, reed: 1 }, spring: { w: 10, h: 17, reed: 1 },
+  kite: { w: 18, h: 12, reed: 1, fly: 1 }, bellows: { w: 24, h: 30, reed: 1, hp: 3 }, drip: { w: 7, h: 9 } };
 function mkEnt(d) {
   const o = Object.assign({}, d, { x: d.x * TS + 8, y: (d.y + 1) * TS, vx: 0, vy: 0, dead: 0, ph: Math.random() * 6 });
-  if (d.t === 'walker' || d.t === 'bzzt') Object.assign(o, { w: 10, h: 15, dir: -1, enemy: 1, arm: 0 });
-  else if (d.t === 'hopper') Object.assign(o, { w: 10, h: 14, dir: -1, enemy: 1, timer: 30 + Math.random() * 50 });
-  else if (d.t === 'wagon') Object.assign(o, { x: d.x * TS, y: d.y * TS, w: 48, x0: d.x * TS, x1: d.to * TS, ph: d.ph || 0, dx: 0 });
+  const s = EN[d.t];
+  if (s) {
+    Object.assign(o, { w: s.w, h: s.h, dir: -1, enemy: 1, reed: s.reed, arm: 0, hp: s.hp || 1, inv: 0, timer: 30 + Math.random() * 50 });
+    if (d.t === 'kite') Object.assign(o, { x0: o.x, y0: o.y, st: 'patrol', dir: -1 });
+    if (d.t === 'drip') Object.assign(o, { y0: 34 + 9, y: 34 + 9, st: 'hang', dt: 0 });
+  }
+  else if (d.t === 'wagon') { const w = d.k === 'yukon' ? 64 : d.k === 'car' ? 52 : 48; Object.assign(o, { x: d.x * TS, y: d.y * TS, w, x0: d.x * TS, x1: d.to * TS, ph: d.ph || 0, dx: 0 }); }
   else if (d.t === 'booth') o.x = d.x * TS;
   else Object.assign(o, { w: 12, h: 12 });
   return o;
 }
 function spawnAll() {
-  G.ents = []; G.shots = []; G.boss = null; G.arena = false; G.hat = null; G.june = null;
+  G.ents = []; G.shots = []; G.bshots = []; G.rings = []; G.boss = null; G.arena = false; G.hat = null; G.june = null;
   for (const d of G.L.ents) { if (G.got[d.id]) continue; G.ents.push(mkEnt(d)); }
 }
 function resetPlayer() {
+  const keep = G.p ? { zuc: G.p.zuc, fork: G.p.fork } : { zuc: 0, fork: 0 };
   G.p = { x: G.check.x, y: G.check.y, vx: 0, vy: 0, w: 10, h: 24, f: 1, ground: false, coy: 0, buf: 0, ph: 0, beef: 0, hover: 0,
-    zuc: 0, cool: 0, btn: 0, min: 0, inv: 80, dead: 0, on: null, combo: 0, safe: { x: G.check.x, y: G.check.y } };
+    zuc: 0, fork: 0, cool: 0, btn: 0, min: 0, inv: 80, dead: 0, on: null, combo: 0, swim: 0, safe: { x: G.check.x, y: G.check.y } };
+  if (G.keepItems) Object.assign(G.p, keep);
 }
-function newGame() {
-  Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [] });
-  G.L = buildLevel1();
+
+// ---------- the season flow ----------
+function startEpisode(i) {
+  G.ep = i;
+  Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
+  G.L = BUILDERS[i]();
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   spawnAll(); resetPlayer(); upCam(true);
   playSong('title');
-  runCards(COLD_OPEN, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
+  runCards(EP().cold, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
 function startPlay() {
   spawnAll(); resetPlayer(); upCam(true);
-  G.st = 'play'; G.stT = 0; playSong('play');
-  if (!G.seen.start) { G.seen.start = 1; G.hint = 420; say('zeke', 'Okay. The farm stand first. How hard can it be.'); }
+  G.st = 'play'; G.stT = 0; playSong(EP().song);
+  if (!G.seen.start) { G.seen.start = 1; G.hint = G.ep === 0 ? 420 : 0; say('zeke', EP().start); }
 }
+function finishEpisode() {
+  const s = SAVE.eps[G.ep]; s.clear = 1; s.ids = Object.assign(s.ids || {}, G.got);
+  s.best = Math.min(s.best == null ? 999 : s.best, G.deaths); writeSave();
+  G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
+}
+function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || BUILDERS[0](); }
 function runCards(list, done) { G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
-function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.goal) sfx.win(); }
+function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
 // ---------- the player ----------
 function upPlayer() {
   const p = G.p;
   if (p.dead) { p.dead++; p.vy += 0.35; p.y += p.vy; if (p.dead > 75) afterDeath(); return; }
-  const beef = p.beef > 0, MAX = beef ? 2.1 : 2.45, ACC = p.ground ? 0.38 : 0.26;
+  const beef = p.beef > 0, inW = boxHas(p, 'W', 4), oily = p.ground && p.under === 'O';
+  const MAX = inW ? 1.5 : beef ? 2.1 : 2.45, ACC = inW ? 0.18 : oily ? 0.11 : p.ground ? 0.38 : 0.26;
   const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
-  if (dir) { p.vx += dir * ACC; p.f = dir; } else p.vx *= p.ground ? 0.7 : 0.93;
-  p.vx = clamp(p.vx, -MAX, MAX); if (Math.abs(p.vx) < 0.05) p.vx = 0;
+  if (dir) { p.vx += dir * ACC; p.f = dir; } else p.vx *= oily ? 0.985 : p.ground ? 0.7 : 0.93;
+  p.vx = clamp(p.vx, -MAX * (oily ? 1.25 : 1), MAX * (oily ? 1.25 : 1)); if (Math.abs(p.vx) < 0.05) p.vx = 0;
+  if (oily && Math.abs(p.vx) > 1.2 && T % 6 === 0) part(p.x, p.y - 1, { k: 'dust', vx: -p.vx * 0.2, vy: -0.3, life: 18, max: 18, r: 2, c: '#9a8ab8' });
   if (p.on) p.x += p.on.dx;
   if (hit.jump) p.buf = 7; else if (p.buf) p.buf--;
   if (p.ground) { p.coy = 6; p.hover = beef ? 100 : 0; p.combo = 0; } else if (p.coy) p.coy--;
-  if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
-  if (!held.jump && p.vy < -2.2) p.vy *= 0.55;
-  p.vy += 0.42;
-  if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0) {
+  if (inW) {
+    // swimming: slow sink, a stroke on every jump press, a big hop out at the surface
+    if (!p.swim) { p.swim = 1; sfx.splat(); for (let i = 0; i < 6; i++) part(p.x, p.y - 12, { k: 'dust', vx: rand(-1.5, 1.5), vy: rand(-2, -0.5), r: 2, c: '#bfe8f0' }); }
+    if (p.buf) { const surf = !boxHas({ x: p.x, y: p.y - 12, w: p.w, h: p.h }, 'W', 4); p.vy = surf ? -6.4 : -3.2; p.buf = 0; sfx.swim(); }
+    p.vy = Math.min(p.vy + 0.12, 1.4);
+    if (T % 20 === 0) part(p.x + p.f * 4, p.y - p.h, { k: 'bub', vx: 0, vy: -0.6, life: 50, max: 50, r: 1.6, c: 'rgba(255,255,255,.7)' });
+  } else {
+    if (p.swim) p.swim = 0;
+    if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
+    if (!held.jump && p.vy < -2.2 && !p.spring) p.vy *= 0.55;
+    p.vy += 0.42;
+  }
+  if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) {
     p.vy = Math.min(p.vy, 0.55); p.hover--;
     if (T % 4 === 0) part(p.x - p.f * 9, p.y - 6, { k: 'gas', vx: -p.f * 0.4, vy: 0.5, life: 50, max: 50, r: 4, c: '#a8d870' });
     if (T % 14 === 0) sfx.gas();
   }
   p.vy = Math.min(p.vy, 7);
+  if (p.spring && p.vy >= 0) p.spring = 0;
   const wasGround = p.ground;
   moveX(p, p.vx);
   const prevB = moveY(p, p.vy); p.on = null;
   if (p.vy >= 0 && !p.ground) for (const w of G.ents) {
     if (w.t !== 'wagon') continue;
-    if (p.x + p.w / 2 > w.x + 2 && p.x - p.w / 2 < w.x + w.w - 2 && prevB <= w.y + 1 && p.y >= w.y) { p.y = w.y; p.vy = 0; p.ground = true; p.on = w; break; }
+    if (p.x + p.w / 2 > w.x + 2 && p.x - p.w / 2 < w.x + w.w - 2 && prevB <= w.y + 1 && p.y >= w.y) { p.y = w.y; p.vy = 0; p.ground = true; p.on = w; if (w.k === 'yukon' && !G.seen.yukon) { G.seen.yukon = 1; sfx.honk(); say('trish', "GET OFF MY ROOF. I'M GONNA #@!% YOU UP."); } break; }
+  }
+  if (p.ground && p.under === 'S') { // air pumps, ballot boxes, steam valves: all springs
+    p.vy = held.jump ? -11 : -10; p.ground = false; p.spring = 1; sfx.boing(); word(G.ep === 1 ? 'AIR IS FREE' : 'BOING', p.x, p.y - 30, '#8ff8ff');
   }
   if (p.ground && !wasGround) dust(p.x, p.y, 3);
   if (G.arena) { const a = G.L.arena; p.x = clamp(p.x, a.x0 * TS + p.w / 2, a.x1 * TS - p.w / 2); }
   if (p.ground && Math.abs(p.vx) > 0.1) p.ph += Math.abs(p.vx) * 0.22;
-  if (p.ground && !p.on && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
+  if (inW) p.ph += 0.15;
+  if (p.ground && !p.on && p.under !== 'G' && p.under !== 'g' && !boxHas({ x: p.x, y: p.y + 20, w: 44, h: 22 }, 'C', 0)) p.safe = { x: p.x, y: p.y };
+  if (boxHas(p, 'solid', 2.5)) { p.y -= 3; p.vy = Math.min(p.vy, 0); } // a glitch block switched on inside him
   if (p.inv) p.inv--;
-  if (boxHas(p, 'C', 3)) return die('compost');
+  if (boxHas(p, 'C', 3)) return die(EP().hazard);
   if (p.y > G.L.h * TS + 40) return die('fall');
   if (beef) {
     p.beef--;
@@ -860,7 +1575,8 @@ function upPlayer() {
     if (p.beef === 0) { if (!boxHas({ x: p.x, y: p.y, w: 10, h: 24 }, 'solid', 0.5)) toZeke(); else p.beef = 1; }
     if (hit.throw) { sfx.bark(); word('WOOF!', p.x, p.y - 22); }
   } else if (hit.throw) {
-    if (p.zuc > 0) { p.zuc--; G.shots.push({ x: p.x + p.f * 6, y: p.y - 16, vx: p.f * 4.2 + p.vx * 0.4, vy: -2.6, rot: 0, life: 140 }); sfx.throw(); }
+    if (p.fork > 0) { p.fork--; G.rings.push({ x: p.x, y: p.y - 14, r: 4, life: 36 }); sfx.ring(); word('HMMMM', p.x, p.y - 34, '#ff7ad8'); }
+    else if (p.zuc > 0) { p.zuc--; G.shots.push({ x: p.x + p.f * 6, y: p.y - 16, vx: p.f * 4.2 + p.vx * 0.4, vy: -2.6, rot: 0, life: 140 }); sfx.throw(); }
     else if (!G.seen.nozuc) { G.seen.nozuc = 1; say('zeke', "I don't have anything to throw. I have a laptop. I'm not throwing the laptop."); }
   }
   if (hit.btn) { if (p.btn > 0) pressButton(); else if (!G.seen.nobtn) { G.seen.nobtn = 1; say('cache', 'No button yet. Find the big red one. Bzzt.'); } }
@@ -878,6 +1594,7 @@ function pressButton() {
   const p = G.p; p.btn = 0; G.flash = 22; G.shake = 9; sfx.boom();
   word('OOPS!', p.x, p.y - 34, '#ff5050'); say('cache', 'Oops in advance.');
   for (const e of G.ents) if (e.enemy && !e.dead && onScreen(e, 20)) kill(e, 'btn');
+  G.bshots = [];
   if (G.boss && G.boss.st !== 'dead') bossHit(1, 'btn');
 }
 function hurt(cause) {
@@ -913,15 +1630,20 @@ function afterDeath() {
 }
 function respawn() {
   if (G.lives <= 0) { G.st = 'over'; G.stT = 0; playSong(''); return; }
-  startPlay();
+  G.keepItems = false; startPlay();
 }
 
-// ---------- the town's spawns ----------
+// ---------- the town's spawns, and the Reedkin ----------
 function kill(e, how) {
   if (e.dead) return;
   e.dead = 1; e.vy = -3.5; e.vx = how === 'ram' ? G.p.f * 2.5 : rand(-1, 1);
+  if (e.reed) { notes(e.x, e.y - e.h / 2, 8); sfx.pipe(); word('SILENCED!', e.x, e.y - e.h - 6, '#ff7ad8'); if (!G.seen.silenced) { G.seen.silenced = 1; say('hal', 'Silenced!'); say('nigel', 'That is the game show call, Hal. We are not the game show.'); } return; }
   confetti(e.x, e.y - 8, 7); sfx.stomp();
-  word(how === 'stomp' ? 'POW!' : how === 'gas' ? 'PFFT!' : how === 'zuc' ? 'SPLAT!' : 'BONK!', e.x, e.y - 20, '#ffd23a');
+  word(how === 'stomp' ? 'POW!' : how === 'gas' ? 'PFFT!' : how === 'zuc' ? 'SPLAT!' : how === 'ring' ? 'HMMM!' : 'BONK!', e.x, e.y - 20, '#ffd23a');
+}
+function hitEnemy(e, how) { // big ones take more than one
+  if (e.hp > 1 && how !== 'btn') { if (e.inv) return; e.hp--; e.inv = 24; sfx.stomp(); notes(e.x, e.y - e.h, 4); word('BWAAMP', e.x, e.y - e.h - 6, '#ff7ad8'); return; }
+  kill(e, how);
 }
 function explode(e) {
   e.dead = 1; e.vy = -2; sfx.boom(); G.shake = 7; word('BOOM!', e.x, e.y - 22, '#ff6a3a');
@@ -933,126 +1655,101 @@ function upEnemy(e) {
   const p = G.p;
   if (e.dead) { e.dead++; e.vy += 0.3; e.x += e.vx; e.y += e.vy; return; }
   if (!onScreen(e, 120)) return;
-  e.ph += 0.2;
-  if (e.t === 'walker') { e.vx = e.dir * 0.55; }
-  else if (e.t === 'hopper') {
-    if (e.ground) { e.vx = 0; if (--e.timer <= 0) { e.vy = -5.2; e.vx = (p.x < e.x ? -1 : 1) * 1.3; e.dir = Math.sign(e.vx); e.timer = 55 + Math.random() * 40; } }
-  } else if (e.t === 'bzzt') {
+  e.ph += 0.2; if (e.inv) e.inv--;
+  const t = e.t;
+  if (t === 'kite') return upKite(e);
+  if (t === 'drip') return upDrip(e);
+  if (t === 'walker') e.vx = e.dir * 0.55;
+  else if (t === 'picc') { e.vx = e.dir * 1.25; e.ph += 0.15; if (T % 40 === 0 && Math.abs(p.x - e.x) < 150) sfx.toot(); }
+  else if (t === 'strider') { e.vx = e.dir * 0.45; }
+  else if (t === 'bellows') { e.vx = e.dir * 0.32; if (e.ground && Math.floor(e.ph / 3.14) !== Math.floor((e.ph - 0.2) / 3.14) && onScreen(e)) { G.shake = Math.max(G.shake, 2); dust(e.x, e.y, 2); } }
+  else if (t === 'roll') { const near = Math.abs(p.x - e.x) < 170 && Math.abs(p.y - e.y) < 40; if (near && e.ground) e.dir = p.x < e.x ? -1 : 1; e.vx += (e.dir * (near ? 1.7 : 0.5) - e.vx) * 0.05; e.ph += e.vx * 0.15; }
+  else if (t === 'hopper' || t === 'spring') {
+    if (e.ground) { e.vx = 0; if (--e.timer <= 0) { e.vy = t === 'spring' ? -6.6 : -5.2; e.vx = (p.x < e.x ? -1 : 1) * (t === 'spring' ? 1.5 : 1.3); e.dir = Math.sign(e.vx); e.timer = t === 'spring' ? 35 + Math.random() * 25 : 55 + Math.random() * 40; if (t === 'spring' && onScreen(e)) sfx.boing(); } }
+  } else if (t === 'bzzt') {
     const d = Math.abs(p.x - e.x);
     if (e.arm) { e.vx = 0; if (++e.arm > 48) { explode(e); return; } }
     else if (d < 34 && Math.abs(p.y - e.y) < 30 && !p.dead) { e.arm = 1; sfx.bzzt(); word('BZZT', e.x, e.y - 22, '#ff4040'); }
     else if (d < 130) { e.dir = p.x < e.x ? -1 : 1; e.vx = e.dir * 0.75; } else e.vx = e.dir * 0.4;
   }
   e.vy = Math.min(e.vy + 0.4, 7);
-  moveX(e, e.vx); if (e.hitW) e.dir *= -1;
+  moveX(e, e.vx); if (e.hitW) { e.dir *= -1; if (t === 'roll') e.vx = -e.vx * 0.5; }
   moveY(e, e.vy);
-  if (e.ground && e.t !== 'hopper') { const ax = e.x + e.dir * (e.w / 2 + 2), c = tileAt(Math.floor(ax / TS), Math.floor((e.y + 2) / TS)); if (!SOLID(c) && c !== '=') e.dir *= -1; }
+  if (e.ground && t !== 'hopper' && t !== 'spring') { const ax = e.x + e.dir * (e.w / 2 + 2), c = tileAt(Math.floor(ax / TS), Math.floor((e.y + 2) / TS)); if (!SOLID(c) && c !== '=') { e.dir *= -1; if (t === 'roll') e.vx = 0; } }
   if (G.arena) { const a = G.L.arena; if (e.x < a.x0 * TS + 8) { e.x = a.x0 * TS + 8; e.dir = 1; } if (e.x > a.x1 * TS - 8) { e.x = a.x1 * TS - 8; e.dir = -1; } }
   if (boxHas(e, 'C', 2) || e.y > G.L.h * TS + 20) { e.dead = 1; sfx.splat(); return; }
-  for (const g of G.parts) if (g.k === 'gas' && g.life > 10 && Math.hypot(g.x - e.x, g.y - (e.y - 7)) < g.r + 7) { kill(e, 'gas'); return; }
+  touchEnemy(e);
+}
+function touchEnemy(e) {
+  const p = G.p;
+  for (const g of G.parts) if (g.k === 'gas' && g.life > 10 && Math.hypot(g.x - e.x, g.y - (e.y - e.h / 2)) < g.r + 7) { kill(e, 'gas'); return; }
   if (p.dead || !overlap(p, e)) return;
   if (p.beef > 0) { kill(e, 'ram'); return; }
-  if (p.vy > 0 && p.y - p.vy <= e.y - e.h + 6) {
-    if (e.arm) { e.dead = 1; confetti(e.x, e.y - 8, 6); sfx.stomp(); word('DEFUSED', e.x, e.y - 22, '#8ff8ff'); } else kill(e, 'stomp');
+  if (e.t !== 'drip' && p.vy > 0 && p.y - p.vy <= e.y - e.h + 6) {
+    if (e.arm) { e.dead = 1; confetti(e.x, e.y - 8, 6); sfx.stomp(); word('DEFUSED', e.x, e.y - 22, '#8ff8ff'); } else hitEnemy(e, 'stomp');
     p.vy = held.jump ? -6.4 : -4.2; p.combo++;
     if (p.combo >= 3) { addPate(p.combo); word('x' + p.combo, p.x, p.y - 34, '#ffd23a'); if (p.combo === 3) laugh(); }
     return;
   }
-  hurt('spawn');
+  hurt(e.reed ? 'reed' : e.t === 'drip' ? 'sludge' : 'spawn');
 }
-
-// ---------- the boss: a swarm of spawns wearing June's sun hat ----------
-function startArena() {
-  G.arena = true; const a = G.L.arena;
-  G.boss = { x: (a.x0 + 22) * TS, y: -20, vx: 0, vy: 0, w: 34, h: 42, hp: 6, st: 'drop', t: 0, f: -1, inv: 0, hops: 0, tilt: 0, ph: 0 };
-  playSong('boss'); G.bossBanner = 170;
-  say('hal', 'What is THAT.'); say('nigel', "That, Hal, is June's sun hat. And it is angry.");
+function upKite(e) { // Kitehorn: patrols the air, shrieks, folds its wings and drops on you
+  const p = G.p;
+  if (e.st === 'patrol') {
+    e.x += e.dir * 0.6; if (Math.abs(e.x - e.x0) > 56) e.dir = Math.sign(e.x0 - e.x);
+    e.y = e.y0 + Math.sin(e.ph * 0.25) * 8;
+    if (!p.dead && Math.abs(p.x - e.x) < 26 && p.y > e.y + 10 && p.y - e.y < 140) { e.st = 'shriek'; e.t2 = 0; sfx.toot(); word('SKREE', e.x, e.y - 16, '#8ff8ff'); }
+  } else if (e.st === 'shriek') { if (++e.t2 > 26) { e.st = 'dive'; e.vy = 1; } }
+  else if (e.st === 'dive') { e.vy = Math.min(e.vy + 0.35, 6); e.y += e.vy; if (SOLID(tileAt(Math.floor(e.x / TS), Math.floor(e.y / TS))) || e.y > e.y0 + 140) { e.st = 'rise'; dust(e.x, e.y, 3); } }
+  else if (e.st === 'rise') { e.y -= 1.2; if (e.y <= e.y0) { e.y = e.y0; e.st = 'patrol'; } }
+  touchEnemy(e);
 }
-function upBoss() {
-  const b = G.boss; if (!b) return;
-  const p = G.p, a = G.L.arena; b.t++; if (b.inv) b.inv--;
-  if (b.st === 'dead') {
-    const h = G.hat; if (h) { h.t++; if (h.y < h.gy) { h.vy = Math.min(h.vy + 0.05, 0.9); h.y += h.vy; h.x += Math.sin(h.t * 0.06) * 0.8; } else { h.y = h.gy; h.landed = 1; } }
-    if (b.t === 90) G.june = { x: a.x1 * TS + 10, y: (G.L.h - 4) * TS, f: -1, ph: 0 };
-    if (G.june && h) { const j = G.june, tx = h.x + 16; if (j.x > tx) { j.x -= 0.9; j.ph += 0.2; } else if (h.landed && !j.hat) { j.hat = 1; h.gone = 1; sfx.select(); } }
-    if (b.t === 230) runCards(ENDING, () => { G.st = 'clear'; G.stT = 0; sfx.win(); });
-    return;
-  }
-  b.vy = Math.min(b.vy + 0.38, 8);
-  moveX(b, b.vx); moveY(b, b.vy);
-  const L0 = a.x0 * TS + b.w / 2, R0 = a.x1 * TS - b.w / 2;
-  if (b.x < L0) { b.x = L0; b.hitW = 1; } else if (b.x > R0) { b.x = R0; b.hitW = 1; }
-  const land = s => { G.shake = s; dust(b.x - 14, b.y, 4); dust(b.x + 14, b.y, 4); sfx.stomp(); };
-  if (b.st === 'drop') { if (b.ground) { land(10); b.st = 'idle'; b.t = 0; word('BZZT!', b.x, b.y - 52, '#ff4040'); } }
-  else if (b.st === 'idle') {
-    b.vx *= 0.8; b.f = p.x < b.x ? -1 : 1;
-    if (b.t > Math.max(20, 52 - (6 - b.hp) * 6)) {
-      b.t = 0;
-      if (b.hp <= 4 && Math.random() < 0.42) { b.st = 'wind'; sfx.bzzt(); word('BZZT!', b.x, b.y - 54, '#ff4040'); }
-      else { b.st = 'hop'; b.vy = -7.4; b.vx = clamp((p.x - b.x) / 42, -2.7, 2.7); sfx.beefjump(); }
-    }
-  } else if (b.st === 'hop') {
-    if (b.ground && b.t > 4) { b.vx = 0; land(5); if (++b.hops % 2 === 0) spawnMinis(b); b.st = 'idle'; b.t = 0; }
-  } else if (b.st === 'wind') {
-    b.vx = 0; b.tilt = Math.sin(b.t * 0.9) * 0.15; if (b.t > 34) { b.st = 'charge'; b.t = 0; b.vx = b.f * 4.3; b.tilt = 0; }
-  } else if (b.st === 'charge') {
-    if (T % 3 === 0) dust(b.x - b.f * 14, b.y, 1);
-    if (b.hitW || b.t > 110) { b.st = 'stun'; b.t = 0; b.vx = -b.f * 1.6; b.vy = -3; land(7); sfx.boom(); word('CLONK', b.x, b.y - 54); }
-  } else if (b.st === 'stun') {
-    b.vx *= 0.92; b.tilt = 0.35 * b.f; if (b.t > 75) { b.st = 'idle'; b.t = 0; b.tilt = 0; }
-  }
-  b.hitW = 0;
-  if (!p.dead && overlap(p, b)) {
-    if (p.vy > 0 && p.y - p.vy <= b.y - b.h + 12) bossHit(1, 'stomp');
-    else if (p.beef > 0) { bossHit(1, 'ram'); p.vx = -p.f * 3; p.vy = -4; }
-    else if (!b.inv || b.st !== 'stun') hurt('boss');
-  }
-}
-function spawnMinis(b) {
-  const alive = G.ents.filter(e => e.enemy && !e.dead).length;
-  for (let i = 0; i < 2 && alive + i < 4; i++) {
-    const m = mkEnt({ t: 'walker', x: 0, y: 0, id: -1 });
-    m.x = b.x + (i ? 12 : -12); m.y = b.y - 20; m.vy = -3; m.dir = i ? 1 : -1;
-    G.ents.push(m);
-  }
-}
-function bossHit(n, how) {
-  const b = G.boss, p = G.p;
-  if (how === 'stomp') p.vy = held.jump ? -7 : -5.2;
-  if (b.inv > 0) return;
-  b.hp -= n; b.inv = 45; sfx.stomp(); laugh(); G.shake = 5;
-  word(pick(['POW!', 'BONK!', 'BZZT!']), b.x, b.y - b.h - 8, '#ffd23a'); confetti(b.x, b.y - 30, 12);
-  if (b.hp <= 0) {
-    b.st = 'dead'; b.t = 0; G.shake = 12; G.flash = 14; sfx.boom(); setTimeout(() => sfx.rim(), 500); playSong('');
-    for (let i = 0; i < 16; i++) part(b.x, b.y - 20, { k: 'bit', vx: rand(-4, 4), vy: rand(-6, -2), life: 90, max: 90, vr: rand(-0.3, 0.3) });
-    G.hat = { x: b.x, y: b.y - 50, vy: -2, t: 0, gy: (G.L.h - 4) * TS - 3 };
-    for (const e of G.ents) if (e.enemy && !e.dead) kill(e, 'btn');
-    say('hal', 'The swarm is down!'); say('nigel', 'And the hat... is floating. Gently. Beautiful.');
-  } else say(pick(['hal', 'nigel']), pick(['Right on the hat!', 'Lovely contact.', "He's going after the hat.", 'The couch likes that.', 'That is a lot of spawn for one hat.']));
+function upDrip(e) { // sludge drips from the ceiling, falls, splashes, grows back
+  const p = G.p; e.dt++;
+  if (e.st === 'hang') { e.y = e.y0; if (!p.dead && Math.abs(p.x - e.x) < 30 && p.y > e.y) { e.st = 'wobble'; e.dt = 0; } }
+  else if (e.st === 'wobble') { if (e.dt > 22) { e.st = 'fall'; e.vy = 0; } }
+  else if (e.st === 'fall') {
+    e.vy = Math.min(e.vy + 0.3, 6); e.y += e.vy;
+    const c = tileAt(Math.floor(e.x / TS), Math.floor(e.y / TS));
+    if (SOLID(c) || c === 'W' || c === 'C' || c === '=') { e.st = 'gone'; e.dt = 0; sfx.splat(); for (let i = 0; i < 5; i++) part(e.x, e.y - 2, { k: 'dust', vx: rand(-1.4, 1.4), vy: rand(-2, -0.4), r: 2, c: '#8aa84a' }); }
+  } else if (e.st === 'gone') { if (e.dt > 80) { e.st = 'hang'; e.dt = 0; } return; }
+  touchEnemy(e);
 }
 
 // ---------- the update loop ----------
 function upPlay() {
-  if (hit.start) { G.st = 'pause'; G.pauseSel = 0; return; }
+  if (hit.start) { G.st = 'pause'; return; }
   G.stT++;
-  for (const w of G.ents) if (w.t === 'wagon') { w.ph += 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
+  for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
   upPlayer();
   const p = G.p;
+  let near = 0;
   for (const e of G.ents) {
-    if (e.enemy) upEnemy(e);
+    if (e.enemy) { upEnemy(e); if (e.reed && !e.dead) near = Math.max(near, 1 - Math.hypot(e.x - p.x, e.y - p.y) / 160); }
     else if (!p.dead && e.t === 'booth') { if (p.x > e.x && !G.seen['b' + e.id]) { G.seen['b' + e.id] = 1; for (const [w, s] of e.lines) say(w, s); } }
     else if (!p.dead && e.t === 'sign') { if (Math.abs(p.x - e.x) < 22 && Math.abs(p.y - e.y) < 30 && !G.seen['s' + e.id]) { G.seen['s' + e.id] = 1; say(e.who, e.text, 320); if (e.who === 'beef') sfx.bark(); } }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
+  if (G.boss && G.boss.reed && G.boss.st !== 'dead') near = Math.max(near, 0.55);
+  setMuffle(clamp(near, 0, 1));
   G.ents = G.ents.filter(e => !(e.dead && (e.dead > 60 || !e.enemy)));
   for (const s of G.shots) {
     s.vy += 0.22; s.x += s.vx; s.y += s.vy; s.rot += 0.3; s.life--;
-    if (SOLID(tileAt(Math.floor(s.x / TS), Math.floor(s.y / TS))) || s.life <= 0) { s.life = 0; sfx.splat(); for (let i = 0; i < 5; i++) part(s.x, s.y, { k: 'dust', vx: rand(-1.5, 1.5), vy: rand(-2, 0), r: 2, c: '#5aa84a' }); continue; }
-    for (const e of G.ents) if (e.enemy && !e.dead && Math.abs(e.x - s.x) < 7 && s.y > e.y - e.h && s.y < e.y) { kill(e, 'zuc'); s.life = 0; break; }
+    const c = tileAt(Math.floor(s.x / TS), Math.floor(s.y / TS));
+    if (SOLID(c) || c === 'W' || s.life <= 0) { s.life = 0; sfx.splat(); for (let i = 0; i < 5; i++) part(s.x, s.y, { k: 'dust', vx: rand(-1.5, 1.5), vy: rand(-2, 0), r: 2, c: '#5aa84a' }); continue; }
+    for (const e of G.ents) if (e.enemy && !e.dead && Math.abs(e.x - s.x) < e.w / 2 + 3 && s.y > e.y - e.h && s.y < e.y) { hitEnemy(e, 'zuc'); s.life = 0; break; }
     const b = G.boss; if (s.life && b && b.st !== 'dead' && Math.abs(b.x - s.x) < b.w / 2 && s.y > b.y - b.h && s.y < b.y) { bossHit(1, 'zuc'); s.life = 0; }
   }
   G.shots = G.shots.filter(s => s.life > 0);
+  for (const r of G.rings) { // the Keynote's hum, out of a pocket-sized fork
+    r.r += 4.2; r.life--;
+    for (const e of G.ents) if (e.enemy && !e.dead && Math.abs(Math.hypot(e.x - r.x, e.y - e.h / 2 - r.y) - r.r) < 10) { e.reed ? kill(e, 'ring') : hitEnemy(e, 'ring'); }
+    const b = G.boss; if (b && b.st !== 'dead' && !r.hitB && Math.hypot(b.x - r.x, b.y - b.h / 2 - r.y) < r.r + b.w / 2) { r.hitB = 1; bossHit(1, 'ring'); }
+    for (const q of G.bshots) if (Math.hypot(q.x - r.x, q.y - r.y) < r.r + 4) q.life = 0;
+  }
+  G.rings = G.rings.filter(r => r.life > 0);
+  upBShots();
   if (!G.arena && !G.boss && p.x > G.L.arena.trigger * TS && !p.dead) startArena();
   upBoss();
   if (G.bonusWait && --G.bonusWait === 0) startBonus();
@@ -1062,17 +1759,23 @@ function upPlay() {
 }
 function touchCheck(e) {
   G.checkOn[e.id] = 1; G.check = { x: e.x, y: e.y };
-  sfx.stamp(); word('FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
-  if (!G.seen.check) { G.seen.check = 1; say('june', 'Incident report filed. You start here next time. Carry on.'); }
+  sfx.stamp(); word(G.ep === 3 ? 'STAMPED!' : G.ep === 1 ? 'PRINTED!' : 'FILED!', e.x, e.y - 46, '#ff5050'); confetti(e.x, e.y - 30, 6);
+  if (!G.seen.check) { G.seen.check = 1; say(EP().check[0], EP().check[1]); }
 }
 function collect(e) {
   const p = G.p; e.dead = 1;
   const first = !G.seen['p' + e.t]; G.seen['p' + e.t] = 1;
   switch (e.t) {
-    case 'pate': G.got[e.id] = 1; G.pateGot++; addPate(1); sfx.pate(); if (G.pateGot === 1) say('beef', "Woof. (TRANSLATION: 'Pate. A hundred of those is a life. Leave none.')"); break;
+    case 'pate': G.got[e.id] = 1; G.pateGot++; addPate(1); sfx.pate(); if (G.pateGot === 1 && G.ep === 0) say('beef', "Woof. (TRANSLATION: 'Pate. A hundred of those is a life. Leave none.')"); break;
     case 'J': G.got[e.id] = 1; G.J++; sfx.power(); word('J!', e.x, e.y - 20, '#ffd23a'); say('brick', G.J < 3 ? `That's a J, bro. ${G.J} of 3.` : "Three Js. Bro. Come on the show."); if (G.J === 3) G.bonusWait = 70; break;
     case 'note': G.got[e.id] = 1; G.notes++; sfx.power(); say('patch', e.text, 240); break;
+    case 'sav': {
+      G.got[e.id] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
+      const n = { deaths: G.deaths, jar: G.jar, elections: 4 + G.ep * 3 };
+      word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('sav', SAV_LINES[G.ep % SAV_LINES.length](n), 360); break;
+    }
     case 'zuc': p.zuc = Math.min(15, p.zuc + 8); sfx.power(); if (first) say('june', 'County zucchini. Won county. Twice. Throw them.'); break;
+    case 'fork': p.fork = 3; sfx.ring(); if (first) say('beef', "Woof. (TRANSLATION: 'Tuning fork. From the game show. THROW to hum. Three hums.')"); break;
     case 'cool': p.cool = 3; sfx.power(); if (first) say('gary', '(Gary hands you the cooler. Gary says nothing.)'); break;
     case 'btn': p.btn = 1; sfx.power(); if (first) say('cache', "That's the big red button. Press it when it's bad. Oops in advance."); break;
     case 'min': p.min = 1; sfx.power(); if (first) say('mort', "One minute. If you die, I take you back. Ten bucks. You'll need it, meat."); break;
@@ -1080,7 +1783,7 @@ function collect(e) {
   }
 }
 function upFx() {
-  for (const q of G.parts) { q.life--; q.x += q.vx; q.y += q.vy; q.rot += q.vr; if (q.k === 'paper' || q.k === 'can' || q.k === 'bit') q.vy += 0.15; if (q.k === 'gas') { q.r += 0.25; q.vx *= 0.96; q.vy *= 0.9; } if (q.k === 'dust') { q.vx *= 0.94; q.vy *= 0.94; } }
+  for (const q of G.parts) { q.life--; q.x += q.vx; q.y += q.vy; q.rot += q.vr; if (q.k === 'paper' || q.k === 'can' || q.k === 'bit') q.vy += 0.15; if (q.k === 'note') q.vy += 0.04; if (q.k === 'gas') { q.r += 0.25; q.vx *= 0.96; q.vy *= 0.9; } if (q.k === 'dust') { q.vx *= 0.94; q.vy *= 0.94; } }
   G.parts = G.parts.filter(q => q.life > 0); if (G.parts.length > 260) G.parts.splice(0, G.parts.length - 260);
   for (const w of G.words) { w.t++; w.y -= 0.35; } G.words = G.words.filter(w => w.t < 55);
   if (G.cap.length) { if (++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; } }
@@ -1115,7 +1818,11 @@ function upBonus() {
     }
   } else if (b.t > 30 && (hit.jump || hit.throw || hit.tap || hit.start)) {
     b.i++; b.res = null; b.t = 0;
-    if (b.i >= 3) { G.st = 'play'; playSong(G.arena ? 'boss' : 'play'); say('brick', `${b.score} of 3. That's the show, bro. Nobody knows what a J is.`); }
+    if (b.i >= 3) {
+      G.st = 'play'; playSong(G.arena ? 'boss' : EP().song);
+      if (b.score === 3) { G.lives++; sfx.oneup(); say('brick', "Three for three. Bro. Prize is a slightly used visor. And a life. Don't ask where I got it."); }
+      else say('brick', `${b.score} of 3. That's the show, bro. Nobody knows what a J is.`);
+    }
   }
 }
 
@@ -1133,43 +1840,320 @@ function upCards() {
 }
 function upPause() {
   if (hit.start || hit.jump) { G.st = 'play'; return; }
-  if (hit.btn) { G.st = 'title'; playSong('title'); return; }
-  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = 'play'; else { G.st = 'title'; playSong('title'); } } }
+  if (hit.btn) { toMenu(G.ep); return; }
+  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = 'play'; else toMenu(G.ep); } }
+}
+const MENU_X = i => 18 + i * 113;
+function upMenu() {
+  if (hit.left) { G.menuSel = (G.menuSel + 3) % 4; sfx.select(); }
+  if (hit.right) { G.menuSel = (G.menuSel + 1) % 4; sfx.select(); }
+  let go = G.stT > 15 && (hit.jump || hit.start) ? G.menuSel : -1;
+  if (hit.tap && TAP) {
+    for (let i = 0; i < 4; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
+    if (TAP.y > 236 && SAVE.eps[3].clear) startCredits();
+  }
+  if (hit.btn && SAVE.eps[3].clear) startCredits();
+  if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
+  if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
+}
+function startCredits() { G.st = 'credits'; G.stT = 0; G.credY = 0; playSong('credits'); }
+function afterNobody() {
+  if (G.ep === 3) { startCredits(); return; }
+  toMenu(Math.min(3, G.ep + 1));
+}
+function afterCredits() {
+  if (totalPct() >= 100 && !SAVE.timeline) { SAVE.timeline = 1; writeSave(); G.L = BUILDERS[0](); runCards(TIMELINE, () => toMenu(0)); return; }
+  toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); T++; BF = Math.floor(T / 8);
+  pollPad(); T++; BF = Math.floor(T / 8); upGlitch();
   if (hit.mute) setMute(!muted);
   G.stT++;
+  if (G.st !== 'play') setMuffle(0);
   switch (G.st) {
-    case 'title': if (hit.jump || hit.tap || hit.start || hit.throw) { audioInit(); newGame(); } else playSong('title'); break;
+    case 'title': if (hit.jump || hit.tap || hit.start || hit.throw) { audioInit(); sfx.select(); toMenu(SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) >= 0 ? SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) : 0); } else playSong('title'); break;
+    case 'menu': upMenu(); break;
     case 'cards': upCards(); break;
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'pause': upPause(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
-    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; G.got = {}; G.checkOn = {}; G.pateGot = 0; G.J = 0; G.notes = 0; G.pate = 0;
-      G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS }; startPlay(); } break;
+    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { const i = G.ep; startEpisode(i); G.st = 'ep'; G.stT = 0; } break;
     case 'clear': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'nobody'; G.stT = 0; bark2(); } break;
-    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'title'; G.stT = 0; } break;
+    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) afterNobody(); break;
+    case 'credits': G.credY += held.jump || held.throw ? 2.2 : 0.55; if ((G.stT > 60 && (hit.start || hit.tap)) || G.credY > CREDITS.length * 22 + 300) afterCredits(); break;
   }
   clearHits();
 }
 function bark2() { sfx.bark(); laugh(); }
+// OOPS IN ADVANCE: the four bosses. Each has make, update, a touch rule, and a draw.
+'use strict';
+const FLOOR = 13 * TS;
+function arenaX(u) { const a = G.L.arena; return (a.x0 + (a.x1 - a.x0) * u) * TS; }
+function land(b, s) { G.shake = s; dust(b.x - b.w / 3, b.y, 4); dust(b.x + b.w / 3, b.y, 4); sfx.stomp(); }
+function bshot(o) { G.bshots.push(Object.assign({ vx: 0, vy: 0, r: 5, life: 400 }, o)); }
+function waves(b, sp = 2.6) { for (const d of [-1, 1]) bshot({ k: 'wave', x: b.x + d * b.w / 2, y: FLOOR, vx: d * sp, r: 6, life: 220 }); }
+function spawnMinis(b, kind, n = 2, cap = 4) {
+  const alive = G.ents.filter(e => e.enemy && !e.dead).length;
+  for (let i = 0; i < n && alive + i < cap; i++) {
+    const m = mkEnt({ t: kind, x: 0, y: 0, id: -1 });
+    m.x = b.x + (i ? 14 : -14); m.y = b.y - b.h * 0.6; m.vy = -3; m.dir = i ? 1 : -1;
+    if (kind === 'kite') { m.x0 = m.x; m.y0 = FLOOR - 90; m.y = m.y0; }
+    G.ents.push(m);
+  }
+}
+
+const BOSSES = {
+  // ---------- 1: a swarm of spawns wearing June's sun hat ----------
+  hat: {
+    make: () => ({ x: arenaX(0.73), y: -20, w: 34, h: 42, hp: 6, st: 'drop', t: 0, f: -1, inv: 0, hops: 0, tilt: 0 }),
+    intro: () => { say('hal', 'What is THAT.'); say('nigel', "That, Hal, is June's sun hat. And it is angry."); },
+    update(b, p) {
+      b.vy = Math.min(b.vy + 0.38, 8); moveX(b, b.vx); moveY(b, b.vy); clampB(b);
+      if (b.st === 'drop') { if (b.ground) { land(b, 10); b.st = 'idle'; b.t = 0; word('BZZT!', b.x, b.y - 52, '#ff4040'); } }
+      else if (b.st === 'idle') {
+        b.vx *= 0.8; b.f = p.x < b.x ? -1 : 1;
+        if (b.t > Math.max(20, 52 - (6 - b.hp) * 6)) {
+          b.t = 0;
+          if (b.hp <= 4 && Math.random() < 0.42) { b.st = 'wind'; sfx.bzzt(); word('BZZT!', b.x, b.y - 54, '#ff4040'); }
+          else { b.st = 'hop'; b.vy = -7.4; b.vx = clamp((p.x - b.x) / 42, -2.7, 2.7); sfx.beefjump(); }
+        }
+      } else if (b.st === 'hop') { if (b.ground && b.t > 4) { b.vx = 0; land(b, 5); if (++b.hops % 2 === 0) spawnMinis(b, 'walker'); b.st = 'idle'; b.t = 0; } }
+      else if (b.st === 'wind') { b.vx = 0; b.tilt = Math.sin(b.t * 0.9) * 0.15; if (b.t > 34) { b.st = 'charge'; b.t = 0; b.vx = b.f * 4.3; b.tilt = 0; } }
+      else if (b.st === 'charge') { if (T % 3 === 0) dust(b.x - b.f * 14, b.y, 1); if (b.hitW || b.t > 110) { b.st = 'stun'; b.t = 0; b.vx = -b.f * 1.6; b.vy = -3; land(b, 7); sfx.boom(); word('CLONK', b.x, b.y - 54); } }
+      else if (b.st === 'stun') { b.vx *= 0.92; b.tilt = 0.35 * b.f; if (b.t > 75) { b.st = 'idle'; b.t = 0; b.tilt = 0; } }
+    },
+    weak: () => true,
+    lines: ['Right on the hat!', 'Lovely contact.', "He's going after the hat.", 'The couch likes that.', 'That is a lot of spawn for one hat.'],
+    death(b) { G.hat = { x: b.x, y: b.y - 50, vy: -2, t: 0, gy: FLOOR - 3 }; say('hal', 'The swarm is down!'); say('nigel', 'And the hat... is floating. Gently. Beautiful.');
+      for (let i = 0; i < 16; i++) part(b.x, b.y - 20, { k: 'bit', vx: rand(-4, 4), vy: rand(-6, -2), life: 90, max: 90, vr: rand(-0.3, 0.3) }); },
+    outro(b) { // the hat floats down and June takes it back
+      const h = G.hat, a = G.L.arena;
+      if (h) { h.t++; if (h.y < h.gy) { h.vy = Math.min(h.vy + 0.05, 0.9); h.y += h.vy; h.x += Math.sin(h.t * 0.06) * 0.8; } else { h.y = h.gy; h.landed = 1; } }
+      if (b.t === 90) G.june = { x: a.x1 * TS + 10, y: FLOOR, f: -1, ph: 0 };
+      if (G.june && h) { const j = G.june, tx = h.x + 16; if (j.x > tx) { j.x -= 0.9; j.ph += 0.2; } else if (h.landed && !j.hat) { j.hat = 1; h.gone = 1; sfx.select(); } }
+      return b.t === 230;
+    },
+  },
+
+  // ---------- 2: Pump Four. It is doing a thing. ----------
+  pump: {
+    make: () => ({ x: arenaX(0.8), y: FLOOR, w: 28, h: 58, hp: 6, st: 'idle', t: 0, f: -1, inv: 0, cyc: 0 }),
+    intro: () => { say('vern', 'Pump four is doing a thing.'); say('hal', 'It is HOT, Nigel.'); say('nigel', 'Jump on it when it overheats. Not before. Not ever before.'); },
+    update(b, p) {
+      b.vy = Math.min((b.vy || 0) + 0.4, 8); moveX(b, b.vx || 0); moveY(b, b.vy); clampB(b);
+      const fast = b.hp <= 3 ? 0.7 : 1;
+      if (b.st === 'idle') { b.vx = 0; b.f = p.x < b.x ? -1 : 1; if (b.t > 50 * fast) { b.st = 'spray'; b.t = 0; } }
+      else if (b.st === 'spray') { // three or five blobs of premium, lobbed at you
+        const n = b.hp <= 3 ? 5 : 3;
+        if (b.t % 14 === 1 && b.t < 14 * n) { const d = p.x - b.x; bshot({ k: 'fuel', x: b.x + b.f * 16, y: b.y - 40, vx: clamp(d / 55, -4, 4) + rand(-0.6, 0.6), vy: -5.5 - rand(0, 1.5), r: 4.5 }); sfx.gas(); }
+        if (b.t > 14 * n + 20) { b.st = 'over'; b.t = 0; sfx.bzzt(); word('OVERHEATED', b.x, b.y - 66, '#ffb03a'); }
+      } else if (b.st === 'over') { // the nozzle droops. Now.
+        if (T % 5 === 0) part(b.x + rand(-10, 10), b.y - 58, { k: 'dust', vy: -1, vx: rand(-0.4, 0.4), life: 30, max: 30, r: 3, c: 'rgba(240,240,240,.8)' });
+        b.h = Math.max(40, b.h - 2); // it slumps: now you can reach the top
+        if (b.t > 120 * fast) { b.h = 58; b.st = 'slide'; b.t = 0; b.f = b.x > arenaX(0.5) ? -1 : 1; sfx.honk(); if (++b.cyc % 2 === 0) spawnMinis(b, 'roll', 1, 3); }
+      } else if (b.st === 'slide') { // skids to the other side, on its own spill
+        b.vx = b.f * 4; if (T % 3 === 0) part(b.x - b.f * 12, b.y - 2, { k: 'dust', vx: -b.f, vy: -0.5, life: 20, max: 20, r: 2.5, c: '#9a8ab8' });
+        if (b.hitW) { b.st = 'idle'; b.t = 0; b.vx = 0; land(b, 6); }
+      }
+    },
+    weak: b => b.st === 'over',
+    hot: b => b.st !== 'over',
+    lines: ['Right on the nozzle!', 'Premium contact.', 'Vern will bill him for that.', 'Pump four is losing, Hal.', 'Two stars for the pump.'],
+    death(b) { say('vern', 'Pump four is fixed.'); say('nigel', 'By which he means it is on fire, Hal.'); for (let i = 0; i < 12; i++) part(b.x, b.y - 30, { k: 'can', vx: rand(-4, 4), vy: rand(-6, -2), life: 80, max: 80, vr: 0.3 }); },
+    outro: b => b.t === 160,
+  },
+
+  // ---------- 3: The Calliope, up from the pipes ----------
+  calliope: {
+    make: () => ({ x: arenaX(0.75), y: FLOOR + 60, w: 38, h: 56, hp: 7, st: 'rise', t: 0, f: -1, inv: 0, reed: 1, cyc: 0 }),
+    intro: () => { say('feed', 'Round five. The Calliope.'); say('hal', "That's from the game show, Nigel."); say('nigel', 'Stomp the pipe-mouths. Hit the valves to get up there. Hum at it.'); },
+    update(b, p) {
+      const fast = b.hp <= 3 ? 0.65 : 1;
+      if (b.st === 'rise') { b.y -= 1; G.shake = 2; if (T % 4 === 0) dust(b.x + rand(-20, 20), FLOOR, 1); if (b.y <= FLOOR) { b.y = FLOOR; b.st = 'walk'; b.t = 0; sfx.pipe(); } return; }
+      b.vy = Math.min((b.vy || 0) + 0.4, 8); moveX(b, b.vx || 0); moveY(b, b.vy); clampB(b);
+      if (b.st === 'walk') {
+        b.f = p.x < b.x ? -1 : 1; b.vx = b.f * 0.7; b.ph = (b.ph || 0) + 0.12;
+        if (Math.floor(b.ph / Math.PI) !== Math.floor((b.ph - 0.12) / Math.PI)) { G.shake = 2.5; sfx.stomp(); }
+        if (b.t > 110 * fast) { b.t = 0; b.vx = 0; b.st = Math.random() < 0.5 ? 'blast' : 'jump'; if (b.st === 'jump') { b.vy = -8; sfx.boing(); } }
+      } else if (b.st === 'blast') { // a fan of notes from every pipe
+        b.vx = 0; b.open = 3;
+        if (b.t === 20 || (b.hp <= 4 && b.t === 50)) { sfx.pipe(); for (let i = 0; i < 5; i++) bshot({ k: 'note', x: b.x + rand(-10, 10), y: b.y - b.h, vx: b.f * (0.6 + i * 0.75), vy: -4.5 - i * 0.3, r: 4.5 }); }
+        if (b.t > 80) { b.st = 'tired'; b.t = 0; b.open = 0; }
+      } else if (b.st === 'jump') { if (b.ground && b.t > 6) { land(b, 10); waves(b); sfx.boom(); b.st = 'tired'; b.t = 0; } }
+      else if (b.st === 'tired') { // kneels, wheezing, mouths glowing: your chance
+        b.vx = 0; b.kneel = Math.min(1, (b.kneel || 0) + 0.08);
+        if (T % 9 === 0) notes(b.x, b.y - b.h * 0.6, 1);
+        if (b.t > 110 * fast) { b.st = 'walk'; b.t = 0; b.kneel = 0; if (++b.cyc % 2 === 0 || b.hp <= 4) spawnMinis(b, 'picc', 2, 4); }
+      }
+      b.h = 56 - (b.kneel || 0) * 18;
+    },
+    weak: b => b.st !== 'rise',
+    hot: b => b.st === 'blast',
+    lines: ['Right on the pipes!', 'Silenced... a bit.', 'Lovely contact, wrong show.', 'The Feed will not like that.', 'That is a pink mouth, Hal. Stomp it.'],
+    death(b) { notes(b.x, b.y - 30, 30); sfx.pipe(); say('feed', 'SILENCED. Ratings: up.'); say('hal', 'The Calliope is down!'); },
+    outro: b => b.t === 170,
+  },
+
+  // ---------- 4: The Grand Organ, with a podium ----------
+  organ: {
+    make: () => ({ x: arenaX(0.72), y: FLOOR + 90, w: 58, h: 80, hp: 8, st: 'rise', t: 0, f: -1, inv: 0, reed: 1, cyc: 0 }),
+    intro: () => { say('feed', 'Round ten. The Grand Organ. It is running for Mayor.'); say('glenn', 'I always come back. So does it, apparently.'); say('nigel', 'Ballot boxes bounce, Hal. The crown is up there.'); },
+    update(b, p) {
+      const fast = b.hp <= 4 ? 0.65 : 1;
+      if (b.st === 'rise') { b.y -= 1; G.shake = 3; if (T % 3 === 0) dust(b.x + rand(-30, 30), FLOOR, 1); if (b.y <= FLOOR) { b.y = FLOOR; b.st = 'idle'; b.t = 0; sfx.pipe(); } return; }
+      b.vy = Math.min((b.vy || 0) + 0.4, 8); moveX(b, b.vx || 0); moveY(b, b.vy); clampB(b);
+      if (b.st === 'idle') { b.vx = 0; b.f = p.x < b.x ? -1 : 1; if (b.t > 50 * fast) { b.t = 0; b.st = pick(b.hp <= 4 ? ['rain', 'wave', 'call', 'walk', 'rain'] : ['rain', 'wave', 'walk', 'call']); b.cyc++; } }
+      else if (b.st === 'rain') { // the anthem: notes fall from the sky
+        b.open = 4; if (b.t % (b.hp <= 4 ? 9 : 13) === 1) { sfx.toot(); bshot({ k: 'rain', x: clamp(p.x + rand(-80, 80), arenaX(0.02), arenaX(0.98)), y: G.cam.y - 10, vy: 1.5, r: 5 }); }
+        if (b.t > 120) { b.st = 'idle'; b.t = 0; b.open = 0; }
+      } else if (b.st === 'wave') { b.vx = 0; if (b.t === 30 || b.t === 75 || (b.hp <= 4 && b.t === 115)) { land(b, 8); waves(b, 2.4 + (b.hp <= 4 ? 0.6 : 0)); sfx.pipe(); } if (b.t > 140) { b.st = 'idle'; b.t = 0; } }
+      else if (b.st === 'call') { if (b.t === 20) { sfx.pipe(); spawnMinis(b, pick(['kite', 'picc']), 2, 4); } if (b.t > 60) { b.st = 'idle'; b.t = 0; } }
+      else if (b.st === 'walk') { b.vx = b.f * 0.6; b.ph = (b.ph || 0) + 0.1; if (Math.floor(b.ph / Math.PI) !== Math.floor((b.ph - 0.1) / Math.PI)) { G.shake = 3; sfx.stomp(); } if (b.t > 120 || b.hitW) { b.st = 'idle'; b.t = 0; } }
+      if (b.hp <= 4 && T % 90 === 0) { G.glitchT = 12; sfx.glitch(); }
+    },
+    weak: () => true,
+    hot: () => false,
+    lines: ['On the crown!', 'Recount!', 'That pipe was registered to vote, Hal.', 'Silenced... a few of them.', 'The Organ is polling low.', 'The couch is on its feet.'],
+    death(b) { notes(b.x, b.y - 40, 40); sfx.pipe(); G.flash = 24; say('kael', 'The Organ has conceded. I counted it conceding. Once.'); say('hal', 'THE GRAND ORGAN IS DOWN!'); },
+    outro: b => b.t === 200,
+  },
+};
+function clampB(b) { const L0 = arenaX(0) + b.w / 2 + 10, R0 = arenaX(1) - b.w / 2 - 10; /* keep the whole drawing on screen */ if (b.x < L0) { b.x = L0; b.hitW = 1; } else if (b.x > R0) { b.x = R0; b.hitW = 1; } }
+
+function startArena() {
+  G.arena = true; const B = BOSSES[EP().boss];
+  G.boss = Object.assign(B.make(), { kind: EP().boss, vx: 0, vy: 0 }); G.boss.max = G.boss.hp;
+  playSong(G.boss.reed ? 'organ' : 'boss'); G.bossBanner = 170; B.intro();
+  if ((EP().boss === 'calliope' || EP().boss === 'organ') && !G.p.fork) G.ents.push(mkEnt({ t: 'fork', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
+  if (EP().boss === 'pump' && G.p.zuc < 4) G.ents.push(mkEnt({ t: 'zuc', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
+}
+function upBoss() {
+  const b = G.boss; if (!b) return;
+  const p = G.p, B = BOSSES[b.kind]; b.t++; if (b.inv) b.inv--;
+  if (b.st === 'dead') { if (B.outro(b)) runCards(EP().ending, finishEpisode); return; }
+  B.update(b, p); b.hitW = 0;
+  if (b.reed && !p.fork && b.t % 600 === 599 && !G.ents.some(e => e.t === 'fork')) { const f = mkEnt({ t: 'fork', x: 0, y: 12, id: -2 }); f.x = clamp(p.x + rand(-120, 120), arenaX(0.05), arenaX(0.95)); G.ents.push(f); sfx.ring(); word('FORK!', f.x, f.y - 20, '#ff7ad8'); }
+  if (!p.dead && b.st !== 'rise' && overlap(p, b)) {
+    const top = p.vy > 0 && p.y - p.vy <= b.y - b.h + 12;
+    if (top && B.hot && B.hot(b)) { word('HOT!', p.x, p.y - 30, '#ff6a3a'); p.vy = -6; hurt('boss'); }
+    else if (top) bossHit(1, 'stomp');
+    else if (p.beef > 0) { bossHit(1, 'ram'); p.vx = -p.f * 3; p.vy = -4; }
+    else if (!b.inv || b.st !== 'stun') hurt('boss');
+  }
+}
+function bossHit(n, how) {
+  const b = G.boss, p = G.p, B = BOSSES[b.kind];
+  if (how === 'stomp') p.vy = held.jump ? -7 : -5.2;
+  if (b.inv > 0) return;
+  if (!B.weak(b) && how !== 'btn' && how !== 'ring') { word('CLANG', b.x, b.y - b.h - 8, '#fff'); sfx.stamp(); return; }
+  b.hp -= n; b.inv = 45; sfx.stomp(); laugh(); G.shake = 5;
+  word(pick(b.reed ? ['SILENCED!', 'BWAAMP!', 'HONK!'] : ['POW!', 'BONK!', 'BZZT!']), b.x, b.y - b.h - 8, b.reed ? '#ff7ad8' : '#ffd23a');
+  b.reed ? notes(b.x, b.y - b.h, 10) : confetti(b.x, b.y - 30, 12);
+  if (b.hp <= 0) {
+    b.st = 'dead'; b.t = 0; G.shake = 12; G.flash = 14; sfx.boom(); setTimeout(() => sfx.rim(), 500); playSong('');
+    G.bshots = []; for (const e of G.ents) if (e.enemy && !e.dead) kill(e, 'btn');
+    B.death(b);
+  } else say(pick(['hal', 'nigel']), pick(B.lines));
+}
+function upBShots() {
+  const p = G.p;
+  for (const s of G.bshots) {
+    s.life--;
+    if (s.k === 'fuel') { s.vy += 0.25; s.x += s.vx; s.y += s.vy; if (s.y >= FLOOR) { s.k = 'fire'; s.y = FLOOR; s.vx = s.vy = 0; s.life = 150; s.r = 6; sfx.splat(); } }
+    else if (s.k === 'note') { s.vy += 0.18; s.x += s.vx; s.y += s.vy; if (s.y >= FLOOR - 4) { if (!s.b) { s.b = 1; s.vy = -s.vy * 0.6; s.y = FLOOR - 4; } else s.life = 0; } }
+    else if (s.k === 'wave') { s.x += s.vx; s.y = FLOOR; if (s.x < arenaX(0) || s.x > arenaX(1)) s.life = 0; }
+    else if (s.k === 'rain') { s.vy = Math.min(s.vy + 0.12, 4); s.y += s.vy; if (s.y >= FLOOR - 4) { s.life = 0; notes(s.x, FLOOR - 4, 2); } }
+    if (!p.dead && s.life > 0) {
+      const hy = s.k === 'wave' ? FLOOR - 5 : s.k === 'fire' ? FLOOR - 4 : s.y;
+      if (Math.abs(p.x - s.x) < p.w / 2 + s.r * 0.8 && hy > p.y - p.h && hy - s.r * 0.8 < p.y) { hurt('boss'); if (s.k !== 'fire' && s.k !== 'wave') s.life = 0; }
+    }
+  }
+  G.bshots = G.bshots.filter(s => s.life > 0);
+}
+
+// ---------- drawing the bosses and what they throw ----------
+function drawPump(b) {
+  const over = b.st === 'over';
+  cx.save(); cx.translate(b.x, b.y); cx.scale(b.f, b.h / 58);
+  paper(EL(0, 0, 18, 2.5), 'rgba(40,20,30,.25)', { sh: 0, line: 0 });
+  paper(RR(-14, -58, 28, 58, 3), over ? '#f08a3a' : '#d83a3a', { sh: 2.5 });
+  paper(RR(-11, -52, 22, 16, 2), '#18202c', { sh: 0, line: 0.8 });
+  if (over) text('HOT', 0, -40, { size: 9, f: FT, al: 'center', c: '#ffb03a' });
+  else { cx.fillStyle = '#8ff8ff'; cx.fillRect(-6, -47, 4, 3.4); cx.fillRect(2, -47, 4, 3.4); }
+  paper(RR(-11, -32, 22, 10, 1.5), '#fff6e0', { sh: 0, line: 0.6 }); text('4.47', 0, -24.5, { size: 7.5, f: FT, al: 'center', c: '#c83838' });
+  text('4', 0, -6, { size: 14, f: FT, al: 'center', c: '#fff', out: 2.5 });
+  // hose and nozzle
+  cx.strokeStyle = '#2a2a30'; cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(14, -30); cx.quadraticCurveTo(26, -20, 22, over ? -6 : -36); cx.stroke();
+  cx.save(); cx.translate(22, over ? -6 : -36); cx.rotate(over ? 1.2 : -0.3); paper(RR(-3, -2.5, 10, 5, 1.5), '#2a2a30', { sh: 0.8 }); paper(RR(6, -1, 5, 2, 0.6), '#8a8a96', { sh: 0, line: 0.5 }); cx.restore();
+  // a spawn's bucket hat on top: Lil Cache's handiwork
+  paper(PL([-10, -58, 10, -58, 7, -65, -7, -65], 3, 0.4), '#efe7d0', { sh: 1 });
+  cx.restore();
+}
+function drawBoss() {
+  const b = G.boss; if (!b || b.st === 'dead') return;
+  if (b.inv && (T >> 2) % 2) return;
+  if (b.kind === 'hat') {
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.tilt || 0);
+    const sq = b.ground ? 1 + Math.sin(T * 0.3) * 0.03 : 0.94;
+    cx.scale(1, sq); drawSpawn(0, 0, b.f, { s: 2.9, ph: T * 0.2, arm: b.st === 'wind', noHat: true, id: BF });
+    drawSunHat(0, -47, 1.65, b.st === 'stun' ? 0.4 * b.f : Math.sin(T * 0.1) * 0.05);
+    cx.restore();
+  } else if (b.kind === 'pump') drawPump(b);
+  else if (b.kind === 'calliope') {
+    cx.save(); cx.beginPath(); cx.rect(b.x - 80, -400, 160, FLOOR + 400); cx.clip();
+    cx.translate(b.x, b.y); cx.scale(1, 1 - (b.kneel || 0) * 0.3); drawReed(0, 0, b.f, { kind: 'calliope', ph: b.ph || 0, open: b.open || 0, glow: b.st === 'tired' || (T >> 3) % 2 });
+    cx.restore();
+  } else if (b.kind === 'organ') {
+    cx.save(); cx.beginPath(); cx.rect(b.x - 120, -400, 240, FLOOR + 400); cx.clip();
+    drawReed(b.x, b.y, b.f, { kind: 'organ', ph: b.ph || 0, open: b.open || 0 });
+    cx.restore();
+  }
+}
+function drawBShots() {
+  for (const s of G.bshots) {
+    if (s.k === 'fuel') { paper(CI(s.x, s.y, s.r), '#5a3a6a', { sh: 1, line: 0.7 }); cx.fillStyle = 'rgba(90,220,255,.6)'; cx.fillRect(s.x - 2, s.y - 2, 3, 1.5); }
+    else if (s.k === 'fire') { const fl = Math.sin(T * 0.4 + s.x) * 2; paper(PL([s.x - 7, FLOOR, s.x - 4, FLOOR - 7 - fl, s.x, FLOOR - 4, s.x + 3, FLOOR - 9 + fl, s.x + 7, FLOOR]), s.life < 40 && (T >> 2) % 2 ? '#ffd23a' : '#ff6a3a', { sh: 0, line: 0.7 }); }
+    else if (s.k === 'note' || s.k === 'rain') drawNoteGlyph(s.x, s.y, s.k === 'rain' ? '#ff7ad8' : '#ffd23a', 1.3);
+    else if (s.k === 'wave') { paper(PL([s.x - 9, FLOOR, s.x - 3, FLOOR - 10, s.x, FLOOR - 6, s.x + 3, FLOOR - 12, s.x + 9, FLOOR]), 'rgba(255,122,216,.85)', { sh: 0, line: 0.7 }); }
+  }
+}
+function drawNoteGlyph(x, y, c, s = 1) {
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  paper(EL(0, 0, 3, 2.2, -0.4), c, { sh: 0.6, line: 0.7 }); paper(RR(2.2, -9, 1.2, 9, 0.4), c, { sh: 0, line: 0.5 }); paper(PL([2.8, -9, 7, -6, 3, -6]), c, { sh: 0, line: 0.5 });
+  cx.restore();
+}
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
   const L = G.L, cam = G.cam, p = G.p;
   cx.save();
   if (G.shake) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
-  drawBG(cam.x, cam.y, false);
+  const th = EP().theme;
+  drawBGT(th, cam.x, cam.y, false);
   cx.save(); cx.translate(-cam.x, -cam.y);
-  drawTiles(L, cam.x, cam.y, G.fakeA);
+  drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
     const bob = Math.sin(T * 0.08 + e.ph) * 1.5;
     switch (e.t) {
-      case 'wagon': drawWagon(e.x, e.y, e.w); break;
+      case 'wagon': drawVehicle(e.x, e.y, e.w, e.k); break;
+      case 'fork': drawFork(e.x, e.y - 8 + bob, T); break;
+      case 'sav': drawSavLight(e.x, e.y, e.dead); break;
+      case 'roll':
+        cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
+        paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
+        drawSpawn(0, 2, Math.sign(e.vx) || 1, { s: 0.62, id: e.id, noHat: false, ph: 0 }); cx.restore(); break;
+      case 'drip':
+        if (e.st === 'gone') break;
+        { const s = e.st === 'hang' ? 0.8 + Math.sin(T * 0.1 + e.ph) * 0.1 : 1, wob2 = e.st === 'wobble' ? Math.sin(T * 0.8) * 1.2 : 0;
+          paper(() => { cx.beginPath(); cx.moveTo(e.x + wob2, e.y - 9 * s); cx.quadraticCurveTo(e.x + 4.5 * s + wob2, e.y - 2, e.x + wob2, e.y); cx.quadraticCurveTo(e.x - 4.5 * s + wob2, e.y - 2, e.x + wob2, e.y - 9 * s); cx.closePath(); }, '#8aa84a', { sh: 0.8, line: 0.8 }); }
+        break;
+      case 'picc': case 'strider': case 'spring': case 'kite': case 'bellows':
+        cx.save(); cx.translate(e.x, e.y); if (e.dead) { cx.translate(0, -e.h / 2); cx.rotate(e.dead * 0.2); cx.translate(0, e.h / 2); }
+        if (e.inv && (T >> 2) % 2) cx.globalAlpha = 0.5;
+        drawReed(0, e.t === 'kite' ? 6 : 0, e.dir || 1, { kind: e.t, ph: e.ph * (e.t === 'picc' ? 1.4 : 1), squash: e.t === 'spring' && e.ground ? 2 : 0 }); cx.globalAlpha = 1; cx.restore(); break;
       case 'pate': drawPate(e.x, e.y - 8 + bob); break;
       case 'J': drawJTok(e.x, e.y - 9 + bob, T + e.ph * 20); break;
       case 'note': drawNote(e.x, e.y - 9 + bob, T); break;
@@ -1186,27 +2170,24 @@ function drawWorld() {
         break;
     }
   }
-  const b = G.boss;
-  if (b && b.st !== 'dead' && !(b.inv && (T >> 2) % 2)) {
-    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.tilt || 0);
-    const sq = b.ground ? 1 + Math.sin(T * 0.3) * 0.03 : 0.94;
-    cx.scale(1, sq); drawSpawn(0, 0, b.f, { s: 2.9, ph: T * 0.2, arm: b.st === 'wind', noHat: true, id: BF });
-    drawSunHat(0, -47, 1.65, b.st === 'stun' ? 0.4 * b.f : Math.sin(T * 0.1) * 0.05);
-    cx.restore();
-  }
+  drawBoss(); drawBShots();
   if (G.hat && !G.hat.gone) drawSunHat(G.hat.x, G.hat.y, 1.2, Math.sin(G.hat.t * 0.06) * 0.25);
   if (G.june) drawJune(G.june.x, G.june.y, G.june.f, { hat: G.june.hat, mad: !G.june.hat });
   for (const s of G.shots) drawZuc(s.x, s.y, s.rot);
+  for (const r of G.rings) { cx.strokeStyle = `rgba(255,122,216,${r.life / 36})`; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, 7); cx.stroke(); cx.lineWidth = 1; cx.beginPath(); cx.arc(r.x, r.y, r.r * 0.8, 0, 7); cx.stroke(); }
   // the player
   if (!(p.inv && !p.dead && !p.beef && (T >> 2) % 2)) {
     if (p.beef > 0) drawBeef(p.x, p.y, p.f, { ph: p.ph, air: !p.ground, judge: p.beef % 120 < 30 });
     else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
   }
+  drawWater(L, cam.x, cam.y);
   if (p.cool > 0 && !p.dead) for (let i = 0; i < p.cool; i++) { const a = T * 0.08 + i * 2.09; drawCan(p.x + Math.cos(a) * 16, p.y - 12 + Math.sin(a) * 9); }
   for (const q of G.parts) {
     const a = Math.min(1, q.life / q.max * 1.5); cx.globalAlpha = a;
     if (q.k === 'paper') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.fillStyle = q.c; cx.fillRect(-q.r, -q.r * 0.6, q.r * 2, q.r * 1.2); cx.restore(); }
     else if (q.k === 'can') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawCan(0, 0); cx.restore(); }
+    else if (q.k === 'note') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawNoteGlyph(0, 0, q.c, 0.8); cx.restore(); }
+    else if (q.k === 'bub') { cx.strokeStyle = q.c; cx.lineWidth = 0.7; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.stroke(); }
     else if (q.k === 'bit') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); drawSpawn(0, 8, 1, { s: 0.8, id: 3 }); cx.restore(); }
     else { cx.fillStyle = q.c; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill(); if (q.k === 'gas') { cx.strokeStyle = 'rgba(60,90,40,.5)'; cx.lineWidth = 0.6; cx.stroke(); } }
     cx.globalAlpha = 1;
@@ -1215,6 +2196,7 @@ function drawWorld() {
   cx.globalAlpha = 1;
   cx.restore();
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
+  if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
   drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
@@ -1230,13 +2212,13 @@ function drawHUD() {
   cx.save(); cx.translate(134, 14); cx.scale(0.8, 0.8); drawNote(0, 0, 0); cx.restore(); text(G.notes + '/3', 142, 19, { size: 11, f: FT });
   drawJar(176, 15); text(String(G.jar), 184, 19, { size: 11, f: FT });
   const items = [];
-  if (p.zuc) items.push(['zuc', p.zuc]); if (p.cool) items.push(['cool', p.cool]); if (p.btn) items.push(['btn', 0]); if (p.min) items.push(['min', 0]);
+  if (p.fork) items.push(['fork', p.fork]); if (p.zuc) items.push(['zuc', p.zuc]); if (p.cool) items.push(['cool', p.cool]); if (p.btn) items.push(['btn', 0]); if (p.min) items.push(['min', 0]);
   if (items.length) {
     const w = items.length * 30 + 6, x0 = VW - 4 - w;
     paper(RR(x0, 4, w, 21, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
     items.forEach(([k, n], i) => {
       const x = x0 + 14 + i * 30;
-      if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
+      if (k === 'fork') drawFork(x, 16, T); if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
       if (n) text(String(n), x + 7, 22, { size: 9, f: FT });
     });
     if (p.btn && !TOUCH) text('C', VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30, 33, { size: 8, f: FT, al: 'center', c: '#fff', out: 2 });
@@ -1266,10 +2248,11 @@ function drawBossBar() {
   const b = G.boss;
   if (G.bossBanner) { G.bossBanner--; const a = Math.min(1, G.bossBanner / 20);
     cx.globalAlpha = a; paper(RR(100, 86, 280, 56, 8), '#ffd23a', { sh: 3 }); text('BOSS', VW / 2, 104, { size: 10, f: FT, al: 'center', c: '#8a5a2a' });
-    text('THE SUN HAT SWARM', VW / 2, 128, { size: 22, f: FT, al: 'center', c: '#fff', out: 4 }); cx.globalAlpha = 1; }
-  paper(RR(VW / 2 - 70, 30, 140, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.2 });
-  text('SUN HAT SWARM', VW / 2 - 64, 42, { size: 8, f: FT, c: '#8a5a2a' });
-  for (let i = 0; i < 6; i++) paper(CI(VW / 2 + 12 + i * 9, 38.5, 3.4), i < b.hp ? COL.june : '#e8dccb', { sh: 0, line: 0.7 });
+    text(EP().bossName, VW / 2, 128, { size: 22, f: FT, al: 'center', c: '#fff', out: 4 }); cx.globalAlpha = 1; }
+  const nm = EP().bossName.replace('THE ', ''), bw = 92 + b.max * 9;
+  paper(RR(VW / 2 - bw / 2, 30, bw, 17, 6), 'rgba(255,250,236,.94)', { sh: 1.2 });
+  text(nm, VW / 2 - bw / 2 + 6, 42, { size: 8, f: FT, c: '#8a5a2a' });
+  for (let i = 0; i < b.max; i++) paper(CI(VW / 2 + bw / 2 - 8 - (b.max - 1 - i) * 9, 38.5, 3.4), i < b.hp ? (b.reed ? '#ff7ad8' : COL.june) : '#e8dccb', { sh: 0, line: 0.7 });
 }
 function drawHint() {
   const a = Math.min(1, G.hint / 40);
@@ -1283,7 +2266,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L) { drawBG(G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTiles(G.L, G.cam.x, G.cam.y, 1); cx.restore(); if (G.june) drawWorld(); }
+  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
   else drawSky(!!c.night);
   cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
   const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
@@ -1310,13 +2293,13 @@ function drawCards() {
   text(TOUCH ? 'tap to continue · START skips' : 'Z to continue · ENTER skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
-  drawBG(G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTiles(G.L, G.cam.x, G.cam.y, 1); cx.restore();
+  drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore();
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
   paper(RR(-150, -40, 300, 80, 10), '#fffaf0', { sh: 4 });
-  text('EPISODE 1', 0, -14, { size: 13, f: FT, al: 'center', c: COL.june });
-  text("JUNE'S FARM STAND", 0, 18, { size: 28, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text('EPISODE ' + EP().n, 0, -14, { size: 13, f: FT, al: 'center', c: COL.june });
+  text(EP().title, 0, 18, { size: 28, f: FT, al: 'center', c: COL.zeke, out: 4 });
   cx.restore();
   drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
 }
@@ -1378,7 +2361,7 @@ function drawPause() {
   text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3`, VW / 2, 136, { size: 12, al: 'center' });
   text(`Swear jar ${G.jar} · Sound ${muted ? 'off' : 'on'} (M)`, VW / 2, 151, { size: 12, al: 'center' });
   paper(RR(130, 168, 104, 28, 6), '#ffd23a', { sh: 2 }); text(TOUCH ? 'RESUME' : 'RESUME (Z)', 182, 187, { size: 11, f: FT, al: 'center' });
-  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'QUIT' : 'QUIT (C)', 298, 187, { size: 11, f: FT, al: 'center' });
+  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'EPISODES' : 'EPISODES (C)', 298, 187, { size: 11, f: FT, al: 'center' });
 }
 function drawTitle() {
   drawBG(T * 0.5, 0, false);
@@ -1394,8 +2377,8 @@ function drawTitle() {
   text('ADVANCE', 3, 131, { size: 46, f: FT, al: 'center', c: COL.cache });
   text('ADVANCE', 0, 128, { size: 46, f: FT, al: 'center', c: '#ffd23a', out: 6 });
   cx.restore();
-  paper(RR(-96, 140, 192, 22, 6), '#fffaf0', { sh: 2 });
-  text('A Zeke and Beef platformer', 0, 156, { size: 14, al: 'center' });
+  paper(RR(-118, 140, 236, 22, 6), '#fffaf0', { sh: 2 });
+  text('A Zeke and Beef platformer · Season 1', 0, 156, { size: 14, al: 'center' });
   cx.restore();
   if ((T >> 5) % 2 === 0) text(TOUCH ? 'TAP TO START' : 'PRESS Z TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 });
   text(`Sound ${muted ? 'off' : 'on'} · M`, VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
@@ -1413,19 +2396,20 @@ function drawOver() {
   if (G.stT > 40) text(TOUCH ? 'TAP TO RE-SHOOT THE EPISODE' : 'PRESS Z TO RE-SHOOT THE EPISODE', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 });
 }
 function drawClear() {
-  drawBG(G.cam.x, G.cam.y, false);
+  drawBGT(EP().theme, G.cam.x, G.cam.y, false);
   cx.fillStyle = 'rgba(20,12,24,.35)'; cx.fillRect(0, 0, VW, VH);
-  paper(RR(60, 14, 360, 242, 10), '#fffaf0', { sh: 4 });
-  text('EPISODE 1 COMPLETE', VW / 2, 44, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
-  text("June's Farm Stand", VW / 2, 60, { size: 13, al: 'center', c: '#6a5a64' });
-  const tot = G.L.ents.filter(e => e.t === 'pate').length;
-  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3, 2, 40);
-  const rows = [['Pate cans', `${G.pateGot} / ${tot}`], ['J tokens', `${G.J} / 3`], ['Patch notes', `${G.notes} / 3`], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
-  rows.forEach(([k, v], i) => { text(k, 110, 86 + i * 18, { size: 15 }); text(v, 370, 86 + i * 18, { size: 15, f: FT, al: 'right' }); });
-  cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 180); cx.lineTo(380, 180); cx.stroke();
-  text("TONIGHT'S GOAL: Zeke fixes it himself.", VW / 2, 198, { size: 14, al: 'center' });
-  if (G.stT > 30) { const s = Math.min(1, (G.stT - 30) / 6) * (1 + Math.max(0, 36 - G.stT) * 0.1); cx.save(); cx.translate(VW / 2, 226); cx.scale(s, s); cx.rotate(-0.1); cx.strokeStyle = '#d83030'; cx.lineWidth = 2.5; cx.strokeRect(-92, -15, 184, 26); text('DID IT HAPPEN? NO.', 0, 5, { size: 16, f: FT, al: 'center', c: '#d83030' }); cx.restore(); if (G.stT === 31) sfx.stamp(); }
-  text('save: v0.47.1-hotfix-FINAL2', VW / 2, 252, { size: 9.5, al: 'center', c: '#8a7a84' });
+  paper(RR(60, 10, 360, 250, 10), '#fffaf0', { sh: 4 });
+  text(`EPISODE ${EP().n} COMPLETE`, VW / 2, 40, { size: 24, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
+  const t = TOTALS[G.ep];
+  const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
+  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.J} / 3`], ['Patch notes', `${G.notes} / 3`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
+  rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
+  cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
+  text(`TONIGHT'S GOAL: ${EP().goal}`, VW / 2, 200, { size: 14, al: 'center' });
+  if (G.stT > 30) { const did = EP().did, s = Math.min(1, (G.stT - 30) / 6) * (1 + Math.max(0, 36 - G.stT) * 0.1), w = 120 + did.length * 9;
+    cx.save(); cx.translate(VW / 2, 224); cx.scale(s * 0.9, s * 0.9); cx.rotate(-0.06); cx.strokeStyle = '#d83030'; cx.lineWidth = 2.5; cx.strokeRect(-w / 2, -15, w, 26); text('DID IT HAPPEN? ' + did, 0, 5, { size: 16, f: FT, al: 'center', c: '#d83030' }); cx.restore(); if (G.stT === 31) sfx.stamp(); }
+  text(`season ${totalPct()}% · wedding dates picked: 0 · save: v0.47.${G.ep + 1}-hotfix-FINAL${G.ep + 2}`, VW / 2, 253, { size: 9.5, al: 'center', c: '#8a7a84' });
 }
 function drawNobody() {
   cx.fillStyle = '#fbf1dc'; cx.fillRect(0, 0, VW, VH);
@@ -1436,15 +2420,63 @@ function drawNobody() {
   text('LEARNED ANYTHING.', 0, 34, { size: 40, f: FT, al: 'center', c: COL.june, out: 6 });
   cx.restore();
   drawBeef(VW / 2 - 4, 196, 1, { ph: 0, judge: 1 });
-  paper(RR(80, 206, 320, 26, 7), '#fffaf0', { sh: 2 });
-  text("Woof. (TRANSLATION: 'Next week: the Gas-N-Go. Pump four.')", VW / 2, 223, { size: 12.5, al: 'center' });
-  if (G.stT > 40) text('Episode 2 is not built yet. ' + (TOUCH ? 'Tap' : 'Press Z') + ' for the title.', VW / 2, 254, { size: 11, al: 'center', c: '#8a7a84' });
+  const ls = wrap(EP().next, 380, 12.5);
+  paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
+  ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
+  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === 3 ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+}
+
+// ---------- the episode select: four cards on a TV-guide page ----------
+function drawMenu() {
+  drawBGT(EPISODES[G.menuSel].theme, T * 0.4, 0, false);
+  cx.fillStyle = 'rgba(20,12,24,.45)'; cx.fillRect(0, 0, VW, VH);
+  text('MISTAKE BAY · SEASON 1', 18, 26, { size: 15, f: FT, c: '#ffd23a', out: 3.5 });
+  const pct = totalPct();
+  text(`${pct}%`, VW - 18, 30, { size: 22, f: FT, al: 'right', c: pct >= 100 ? '#7ad86a' : '#fff', out: 3.5 });
+  text('season complete', VW - 18, 42, { size: 9.5, al: 'right', c: '#fff6e0' });
+  paper(RR(18, 46, VW - 180, 6, 3), 'rgba(255,250,236,.3)', { sh: 0, line: 0 }); paper(RR(18, 46, (VW - 180) * pct / 100, 6, 3), '#ffd23a', { sh: 0, line: 0.6 });
+  EPISODES.forEach((ep, i) => {
+    const x = MENU_X(i), sel = i === G.menuSel, open = unlocked(i), sv = SAVE.eps[i], y = sel ? 58 : 64;
+    paper(RR(x, y, 104, 170, 8), sel ? '#fffaf0' : '#f0e6d4', { sh: sel ? 4 : 2, line: sel ? 2 : 1 });
+    cx.save(); cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.clip();
+    if (open) { cx.translate(x + 6, y + 6); cx.scale(92 / VW, 70 / VH); drawBGT(ep.theme, 300 + i * 900, 0, false); }
+    else { cx.fillStyle = '#2a2030'; cx.fillRect(x + 6, y + 6, 92, 70); for (let k = 0; k < 40; k++) { cx.fillStyle = hsh(k + BF) > 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(255,60,200,.3)'; cx.fillRect(x + 6 + hsh(k * 3 + BF) * 92, y + 6 + hsh(k * 7 + BF) * 70, 3, 1); } }
+    cx.restore();
+    cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke();
+    if (open) { const who = ['june', 'vern', 'brick', 'glenn'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
+    else text('?', x + 52, y + 54, { size: 30, f: FT, al: 'center', c: '#fff', out: 3 });
+    text('EPISODE ' + ep.n, x + 9, y + 92, { size: 9, f: FT, c: COL.june });
+    wrap(open ? ep.title : 'NOT YET AIRED', 90, 12.5, FT).forEach((l, k) => text(l, x + 9, y + 107 + k * 13, { size: 12.5, f: FT, c: open ? INK : '#8a7a84' }));
+    if (open) {
+      const f = epFound(i), t = TOTALS[i];
+      text(`J ${f.J}/${t.J}   notes ${f.note}/${t.note}`, x + 9, y + 140, { size: 10.5 });
+      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
+      paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
+    } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
+    if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
+  });
+  const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
+  text(hint + (SAVE.eps[3].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  if (G.cap[0]) drawCaption();
+}
+function drawCredits() {
+  cx.fillStyle = '#1c1420'; cx.fillRect(0, 0, VW, VH);
+  for (let i = 0; i < 30; i++) { cx.fillStyle = 'rgba(255,240,200,.5)'; cx.fillRect(hsh(i) * VW, (hsh(i + 5) * VH + T * 0.2 * (0.5 + hsh(i + 9))) % VH, 1.2, 1.2); }
+  CREDITS.forEach(([a, b], i) => {
+    const y = VH + 20 + i * 22 - G.credY; if (y < -20 || y > VH + 20) return;
+    if (i === 0) { text(a, VW / 2, y, { size: 30, f: FT, al: 'center', c: '#ffd23a', out: 5 }); text(b, VW / 2, y + 16, { size: 13, al: 'center', c: '#fff6e0' }); return; }
+    text(a, VW / 2 - 8, y, { size: 13, f: FT, al: 'right', c: '#ffd23a' }); text(b, VW / 2 + 8, y, { size: 13, c: '#fff6e0' });
+  });
+  const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
+  if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
+  text(TOUCH ? 'hold to speed up · tap to skip' : 'hold Z to speed up · ENTER skips', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
 function draw() {
   cx.setTransform(SC, 0, 0, SC, 0, 0);
   switch (G.st) {
     case 'title': drawTitle(); break;
+    case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
     case 'ep': drawEp(); break;
     case 'play': drawWorld(); break;
@@ -1454,6 +2486,7 @@ function draw() {
     case 'over': drawOver(); break;
     case 'clear': drawClear(); break;
     case 'nobody': drawNobody(); break;
+    case 'credits': drawCredits(); break;
     default: if (G.L && G.p) drawWorld();
   }
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
