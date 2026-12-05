@@ -63,6 +63,8 @@ A play-through is meant to take two and a half to four hours. That's an estimate
 | 6 | Down the Pipes | Under Drain Daddies, all the way down to the *Hold That Note!* stage | Steam vents on a timer, red valves that shut them off, the Keynote | The Metronome. Stomp it when it runs down. |
 | 7 | 3 A.M. | The Data Center under the hill | Floor fans that blow you up, live wires, and every hazard from the season | Patch 0.47 itself. Stomp it while it installs. |
 
+While a boss is open (stunned, overheated, tired, ducking, wound down or installing), bumping into it doesn't hurt you. Its shots still do.
+
 | Episode | 1 | 2 (run) | 3 | 4 (camera two) | 5 | 6 (chase) | 7 (cutaway) | 8 (boss) |
 |---|---|---|---|---|---|---|---|---|
 | 1 | The Front Yard | The Tractor Lane | The Barn and the Silo | The Farmers' Market | The Corn Maze | The Runaway Bale | The Morning of the Hat (June) | The Back Forty |

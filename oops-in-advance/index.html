@@ -5660,6 +5660,7 @@ const BOSSES = {
       else if (b.st === 'stun') { b.vx *= 0.92; b.tilt = 0.35 * b.f; if (b.t > 75) { b.st = 'idle'; b.t = 0; b.tilt = 0; } }
     },
     weak: () => true,
+    safe: b => b.st === 'stun', // dazed or open: bumping into it is fine
     lines: ['Right on the hat!', 'Lovely contact.', "He's going after the hat.", 'The couch likes that.', 'That is a lot of spawn for one hat.'],
     death(b) { G.hat = { x: b.x, y: b.y - 50, vy: -2, t: 0, gy: FLOOR - 3 }; say('hal', 'The swarm is down!'); say('nigel', 'And the hat... is floating. Gently. Beautiful.');
       for (let i = 0; i < 16; i++) part(b.x, b.y - 20, { k: 'bit', vx: rand(-4, 4), vy: rand(-6, -2), life: 90, max: 90, vr: rand(-0.3, 0.3) }); },
@@ -5694,6 +5695,7 @@ const BOSSES = {
       }
     },
     weak: b => b.st === 'over',
+    safe: b => b.st === 'over', // dazed or open: bumping into it is fine
     hot: b => b.st !== 'over',
     lines: ['Right on the nozzle!', 'Premium contact.', 'Vern will bill him for that.', 'Pump four is losing, Hal.', 'Two stars for the pump.'],
     death(b) { say('vern', 'Pump four is fixed.'); say('nigel', 'By which he means it is on fire, Hal.'); for (let i = 0; i < 12; i++) part(b.x, b.y - 30, { k: 'can', vx: rand(-4, 4), vy: rand(-6, -2), life: 80, max: 80, vr: 0.3 }); },
@@ -5725,6 +5727,7 @@ const BOSSES = {
       b.h = 56 - (b.kneel || 0) * 18;
     },
     weak: b => b.st !== 'rise',
+    safe: b => b.st === 'tired', // dazed or open: bumping into it is fine
     hot: b => b.st === 'blast',
     lines: ['Right on the pipes!', 'Silenced... a bit.', 'Lovely contact, wrong show.', 'The Feed will not like that.', 'That is a pink mouth, Hal. Stomp it.'],
     death(b) { notes(b.x, b.y - 30, 30); sfx.pipe(); say('feed', 'SILENCED. Ratings: up.'); say('hal', 'The Calliope is down!'); },
@@ -5775,6 +5778,7 @@ const BOSSES = {
       }
     },
     weak: b => b.st === 'duck',
+    safe: b => b.st === 'duck', // dazed or open: bumping into it is fine
     again: 3,
     comeback(b) { // he always comes back
       b.st = 'speech'; b.t = 0; b.h = 36; b.vx = 0; b.inv = 100; G.flash = 16; G.bshots = [];
@@ -5810,6 +5814,7 @@ const BOSSES = {
       b.h = 54 - (b.kneel || 0) * 18;
     },
     weak: b => b.st === 'wind',
+    safe: b => b.st === 'wind', // dazed or open: bumping into it is fine
     hot: b => b.st === 'conduct',
     lines: ['On the beat!', 'Off the beat!', 'Silenced... in four-four.', 'It is losing tempo, Hal.', 'The Keynote liked that one.'],
     death(b) { notes(b.x, b.y - 30, 30); sfx.pipe(); say('kael', 'The Metronome has stopped. I counted the last tick. It was a tock.'); say('hal', 'THE METRONOME IS DOWN!'); },
