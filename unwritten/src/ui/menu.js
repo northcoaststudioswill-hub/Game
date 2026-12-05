@@ -5,6 +5,9 @@
 
 import { style, icon, esc } from './theme.js';
 import { Journal } from './journal.js';
+import { ARCS } from '../hollowfolk/stories.js';
+import { PLACES } from '../world/places.js';
+import { TRY } from '../gameplay/journey.js';
 
 const CSS = `
 .uw-menu { position: fixed; inset: 0; z-index: 12; display: none; color: var(--uw-ivory); font-family: var(--uw-serif); pointer-events: auto; touch-action: manipulation; }
@@ -67,6 +70,29 @@ const CSS = `
 .uw-ctl .r .k .or { font: italic 12px/1 var(--uw-serif); color: var(--uw-ivory-dim); align-self: center; }
 .uw-ctl h4 { grid-column: 1 / -1; margin: 18px 0 6px; }
 
+.uw-col .thread { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid rgba(242,197,107,0.14); max-width: 340px; }
+.uw-col .thread b { display: block; font: 600 9px/1 var(--uw-sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--uw-amber); margin-bottom: 6px; }
+.uw-col .thread span { font: 400 15px/1.35 var(--uw-serif); }
+.uw-col .thread i { display: block; margin-top: 4px; font: italic 400 13px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
+.uw-col.end { width: min(520px, 88vw); justify-content: flex-start; overflow-y: auto; padding: max(4vh, var(--uw-safe-t)) 0 4vh; pointer-events: auto; }
+.uw-col.end > :first-child { margin-top: auto; }
+.uw-col.end > :last-child { margin-bottom: auto; }
+.uw-col.end h1 { font-size: clamp(26px, 4.4vw, 46px); }
+.uw-col.end .tag { margin-bottom: 14px; }
+@media (max-height: 430px) { .uw-col.end .tag { display: block; font-size: 13px; } .uw-stats { gap: 2px 14px; } .uw-stats dd { font-size: 13.5px; } }
+.uw-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 4px 0 22px; }
+.uw-stats dt { font: 600 9.5px/1.9 var(--uw-sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--uw-amber); }
+.uw-stats dd { margin: 0; font: 400 15px/1.5 var(--uw-serif); }
+.sb { max-width: 900px; }
+.sb h4 { margin: 18px 0 8px; }
+.sb h4:first-child { margin-top: 0; }
+.sb p { margin: 0 0 10px; font: italic 400 13.5px/1.45 var(--uw-serif); color: var(--uw-ivory-dim); }
+.sb-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sb-b { pointer-events: auto; cursor: pointer; background: rgba(242,197,107,0.04); border: 1px solid var(--uw-ivory-faint); color: var(--uw-ivory); padding: 9px 13px; font: 400 14.5px/1.15 var(--uw-serif); border-radius: 2px; text-align: left; }
+.sb-b small { display: block; margin-top: 3px; font: italic 400 11.5px/1.2 var(--uw-serif); color: var(--uw-ivory-dim); }
+.sb-b.on { border-color: var(--uw-amber); color: var(--uw-amber-hot); background: var(--uw-amber-wash); }
+.sb-b:hover, .sb-b.focus { border-color: var(--uw-amber); color: var(--uw-amber-hot); }
+.uw-report { margin: 0; padding: 14px 16px; white-space: pre-wrap; font: 400 12.5px/1.55 ui-monospace, Menlo, monospace; color: var(--uw-ivory); background: rgba(0,0,0,0.25); border: 1px solid rgba(242,197,107,0.14); user-select: text; -webkit-user-select: text; }
 .uw-confirm { margin: 6px 0 0 16px; font: italic 400 14px/1.45 var(--uw-serif); color: var(--uw-ivory-dim); max-width: 320px; }
 `;
 
@@ -145,7 +171,7 @@ export class Menu {
     const g = this.g;
     this.screen = null; this.stack = []; this._confirm = false;
     this.root.classList.remove('on', 'sheet-open'); this.host.innerHTML = '';
-    g.paused = false; g.input.enabled = true; g.input._pressed.clear();
+    g.paused = false; g.input.enabled = !g.cine; g.input._pressed.clear();
     // the button that closed the menu must not also act in the game
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) if (p) g.input._padPrev[p.index] = p.buttons.map((x) => x.pressed || x.value > 0.5);
@@ -157,13 +183,16 @@ export class Menu {
 
   // ------------------------------------------------------------------ screens
   _render() {
-    const s = this.screen, sheet = s === 'settings' || s === 'controls' || s === 'journal';
+    const s = this.screen, sheet = s === 'settings' || s === 'controls' || s === 'journal' || s === 'sandbox' || s === 'report';
     this.root.classList.toggle('sheet-open', sheet);
     if (s === 'title') this._title();
     else if (s === 'pause') this._pause();
     else if (s === 'settings') this._settings();
     else if (s === 'controls') this._controls();
     else if (s === 'journal') this._journal();
+    else if (s === 'sandbox') this._sandbox();
+    else if (s === 'end') this._end();
+    else if (s === 'report') this._report();
     this._collect();
   }
 
@@ -177,7 +206,7 @@ export class Menu {
       <h1>THE<br>UNWRITTEN<small>THE FIRST STRATUM</small></h1>
       <div class="uw-strata"></div>
       <p class="tag">The world is accumulated time. You are accumulated memory.</p>
-      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? 'the Hollow remembers you' : '')}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
+      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? 'the Hollow remembers you' : 'about 30 to 60 minutes')}${this._btn('Sandbox', 'sandbox-start', 'everyone met, everything open, nothing saved')}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
       <div class="foot">${d === 'touch' ? '<span>Best in landscape, with sound</span>' : d === 'gamepad' ? '<span>Ⓐ choose · ⓑ back</span>' : '<span>Enter choose · Esc back</span><span>Sound on</span>'}</div>
     </div>`;
   }
@@ -189,10 +218,79 @@ export class Menu {
       <div class="eyebrow">Paused</div>
       <h2>${esc(place)}</h2>
       <div class="where">${esc(g.place ? g.place.subNow || g.place.sub : '')}</div>
+      ${this._threadHtml()}
       <div class="uw-strata"></div>
-      <nav>${conf ? `<p class="uw-confirm">The Hollowfolk will forget you: every name, every memory, everything you have done there. They will be strangers again.</p>${this._btn('Forget', 'forget-yes')}${this._btn('Keep their memories', 'forget-no')}`
-        : this._btn('Resume', 'resume') + this._btn('Journal', 'journal', g.journalNew ? 'new' : '') + this._btn('Controls', 'controls') + this._btn('Settings', 'settings') + this._btn('Laboratory', 'lab', 'tune the graphics') + this._btn('Forget the Hollow…', 'forget')}</nav>
+      <nav>${conf ? `<p class="uw-confirm">Everything is forgotten: every name, every memory, everything you have done and found. The Hollowfolk will be strangers again, and you will wake in the chamber.</p>${this._btn('Start over', 'forget-yes')}${this._btn('Keep it all', 'forget-no')}`
+        : this._btn('Resume', 'resume') + (g.sandbox ? this._btn('Sandbox', 'sandbox', 'time, places, their stories, the ending') : '') + this._btn('Journal', 'journal', g.journalNew ? 'new' : '') + this._btn('Controls', 'controls') + this._btn('Settings', 'settings') + this._btn('Laboratory', 'lab', 'tune the graphics')
+          + (g.sandbox ? '' : this._btn('Playtest notes', 'report', 'how this run went, to copy and send'))
+          + (g.sandbox ? this._btn('Leave the sandbox', 'title', 'back to the title') : this._btn('Start over…', 'forget'))}</nav>
     </div>`;
+  }
+
+  _threadHtml() {
+    const J = this.g.journey; if (!J || J.off) return '';
+    const W = J.where(); if (!W.step) return `<div class="thread"><b>The First Stratum</b><span>Written. The rest is yours to walk.</span></div>`;
+    const A = ['I \u00b7 Waking', 'II \u00b7 Belonging', 'III \u00b7 The Last Line'][W.i];
+    return `<div class="thread"><b>${A}</b><span>${esc(W.step.text)}</span><i>${esc(W.step.hint)}</i></div>`;
+  }
+
+  /** A plain-text record of this run for a tester to send back. */
+  _report() {
+    const txt = this.g.journey.report();
+    this._sheet('Playtest notes', null, `<p class="jn-more" style="margin-top:0">Thank you for playing. Copy this and send it back with anything you noticed: where you got lost, what you liked, what broke.</p>
+      <div class="sb-row" style="margin:10px 0 14px">${'<button class="sb-b" data-nav data-act="report-copy">Copy to clipboard<small>then paste it into a message</small></button>'}</div>
+      <pre class="uw-report">${esc(txt)}</pre>`);
+  }
+
+  /** The closing card, after the song at the Mouth. */
+  _end() {
+    const g = this.g, L = g.village ? g.village.lore : null, J = g.journey;
+    const names = L ? ['oru', 'brann', 'hann', 'darra', 'umu'].filter((id) => L.names[id]).length : 0;
+    const mins = Math.max(1, Math.round(J.playT / 60));
+    const row = (k, v) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
+    this.host.innerHTML = strataSVG() + `<div class="uw-col end">
+      <div class="eyebrow">Genesis Build 001 \u00b7 the end</div>
+      <h1>THE FIRST<br>STRATUM<small>IS WRITTEN</small></h1>
+      <div class="uw-strata"></div>
+      <p class="tag">You came out of the Bright Door without a sound, and the Hollow named you for it. At the last line they sang, all of them, and the unfinished things past it stopped to listen. Somewhere under this layer, another is still being written.</p>
+      <dl class="uw-stats">
+        ${row('Called', L && L.deedName ? `The Silent One, ${L.deedName}` : 'The Silent One')}
+        ${row('Your spire name', L ? `${1 + (L.sung || 0)} note${L.sung ? 's' : ''} long` : '\u2014')}
+        ${row('Names learned', `${names} of 5`)}
+        ${row('Their days seen', String(g.village && g.village.stories ? g.village.stories.count : 0))}
+        ${row('Things tried', `${J.tried.size} of ${TRY.length}`)}
+        ${row('Time in the stratum', `${mins} minute${mins === 1 ? '' : 's'}`)}
+      </dl>
+      <nav>${this._btn('Keep walking', 'end-walk', 'the world carries on')}${g.sandbox ? '' : this._btn('Open the sandbox', 'end-sandbox', 'everything open, nothing saved')}${this._btn('Return to the title', 'title')}</nav>
+    </div>`;
+  }
+
+  /** The sandbox's own sheet: the time of day, places to go, their stories on demand, the ending. */
+  _sandbox() {
+    const g = this.g, V = g.village, ph = V ? V.phase : 0;
+    const b = (act, label, note = '', on = false, extra = '') => `<button class="sb-b${on ? ' on' : ''}" data-nav data-act="${act}"${extra}>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+    const TIMES = [[0.02, 'First light', 'Oru sings the day in'], [0.2, 'Morning', 'gardens, the clay pit, chores'], [0.45, 'Midday', 'Oru at the Mouth; the Drafts watch'], [0.78, 'Evening song', 'at the spire'], [0.92, 'Gathering', 'the hearth; rows line up; the Drafts\u2019 class']];
+    const near = (a) => Math.abs(((ph - a + 1.5) % 1) - 0.5) < 0.08;
+    const GO = ['chamber', 'shelf', 'hollow', 'basin', 'pool', 'bridge', 'dais', 'chimneys', 'ruins', 'arch', 'study', 'row'];
+    const S = V && V.stories;
+    let stories = '';
+    if (S) for (const A of ARCS) {
+      const st = S.S[A.id], k = st.beat % A.beats.length, B = A.beats[k];
+      stories += b(`sb-beat:${A.id}`, A.title, `next: ${B.id} \u00b7 ${k + 1} of ${A.beats.length}`);
+    }
+    this._sheet('Sandbox', null, `<div class="sb">
+      <h4 class="uw-label">Time of their day</h4><p>Their day is eight minutes long. Pick a time and they go to what they do then.</p>
+      <div class="sb-row">${TIMES.map(([t, l, n]) => b(`sb-time:${t}`, l, n, near(t))).join('')}</div>
+      <div class="sb-row" style="margin-top:8px">${[1, 4, 12].map((k) => b(`sb-speed:${k}`, `\u00d7${k}`, k === 1 ? 'normal' : 'faster days', g.timeScale === k)).join('')}</div>
+      <h4 class="uw-label">Go to</h4>
+      <div class="sb-row">${GO.map((id) => PLACES.find((p) => p.id === id)).filter(Boolean).map((P) => b(`sb-go:${P.id}`, P.title)).join('')}</div>
+      <h4 class="uw-label">Their stories</h4><p>Starts the next part now and puts you beside whoever leads it. Stay near them to see it through.</p>
+      <div class="sb-row">${stories}</div>
+      <h4 class="uw-label">The arm and the body</h4>
+      <div class="sb-row">${b('sb-mason', 'The Mason\u2019s Arm', 'for 45 seconds')}${b('sb-mend', 'Mend', 'whole again')}</div>
+      <h4 class="uw-label">The ending</h4><p>They all walk out to the Mouth with you, and Oru sings over the last line.</p>
+      <div class="sb-row">${b('sb-ending', 'Play the ending', 'from the Mouth')}</div>
+    </div>`);
   }
 
   _sheet(title, tabs, body) {
@@ -307,8 +405,26 @@ export class Menu {
     if (a === 'lab') { this.close(); g.toggleLab(); return; }
     if (a === 'forget') { this._confirm = true; this._render(); return; }
     if (a === 'forget-no') { this._confirm = false; this._render(); return; }
-    if (a === 'forget-yes') { this._confirm = false; if (g.village) { g.village.forget(); g.village.save && g.village.save(); } if (g.encounters) { const E = g.encounters; E.script = null; E.wait = null; E.speaker = null; E.dlg.clear(); E.release(); E.cooldown = 3; } this.journal.reset(); this.close(); g.hud.toast('Forgotten', 'The Hollow does not know you.', 4); }
+    if (a === 'sandbox-start') { g.sound.unlock(); g.enterSandbox(); return; }
+    if (a === 'sandbox') return this.open('sandbox');
+    if (a === 'report') return this.open('report');
+    if (a === 'report-copy') {
+      const txt = g.journey.report(), done = () => { el.innerHTML = 'Copied<small>paste it into a message</small>'; };
+      try { navigator.clipboard.writeText(txt).then(done, () => this._selectReport()); } catch (e) { this._selectReport(); }
+      return;
+    }
+    if (a === 'title') { try { location.reload(); } catch (e) { /* */ } return; }
+    if (a === 'end-walk') { this.close(); g.afterEnding(); return; }
+    if (a === 'end-sandbox') { this.close(); g.afterEnding(); g.enterSandbox(); return; }
+    if (a.startsWith('sb-')) { const [k, v] = a.split(':'); this.close(); g.sandboxDo(k, v); return; }
+    if (a === 'forget-yes') {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('unwritten.') && k !== 'unwritten.config' && k !== 'unwritten.hints') localStorage.removeItem(k); } catch (e) { /* */ }
+      if (g.village) g.village.save = () => {};
+      try { location.reload(); } catch (e) { /* */ }
+      return;
+    }
   }
+  _selectReport() { const pre = this.host.querySelector('.uw-report'); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
   _tabStep(d) {
     const tabs = [...this.host.querySelectorAll('.uw-tab')]; if (!tabs.length) return;
     const i = tabs.findIndex((t) => t.classList.contains('on'));
@@ -342,7 +458,7 @@ export class Menu {
     else if (k === 'KeyQ') this._tabStep(-1);
     else if (k === 'KeyE' || k === 'Tab') { if (this.screen === 'journal' && k === 'Tab' && !e.shiftKey && !this.stack.length) this.close(); else this._tabStep(e.shiftKey ? -1 : 1); }
     else if (k === 'Enter' || k === 'Space') { const el = this.nav[this.focus]; if (el) this._activate(el); }
-    else if (k === 'Escape' || k === 'Backspace') { if (this.screen === 'pause' && !this._confirm) this.close(); else this.back(); }
+    else if (k === 'Escape' || k === 'Backspace') { if (this.screen === 'end') return; if (this.screen === 'pause' && !this._confirm) this.close(); else this.back(); }
   }
 
   /** Gamepad navigation (polled; play input is off while a menu is open). */
@@ -359,8 +475,8 @@ export class Menu {
       if (dir) { this._kbd = true; this._repeat -= dt; if (dir !== this._dir || this._repeat <= 0) { this._repeat = dir === this._dir ? 0.12 : 0.38; if (dir === 'u') this._move(-1); else if (dir === 'd') this._move(1); else this._adjust(dir === 'l' ? -1 : 1); } }
       this._dir = dir;
       if (edge(0)) { const el = this.nav[this.focus]; if (el) this._activate(el); }
-      else if (edge(1)) { if (this.screen === 'pause' && !this._confirm) this.close(); else this.back(); }
-      else if (edge(9)) { if (this.screen !== 'title') this.close(); }
+      else if (edge(1)) { if (this.screen === 'end') { /* choose */ } else if (this.screen === 'pause' && !this._confirm) this.close(); else this.back(); }
+      else if (edge(9)) { if (this.screen !== 'title' && this.screen !== 'end') this.close(); }
       else if (edge(4)) this._tabStep(-1);
       else if (edge(5)) this._tabStep(1);
       this._pad[pad.index] = pad.buttons.map((x) => x.pressed);

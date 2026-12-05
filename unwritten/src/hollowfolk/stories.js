@@ -122,6 +122,9 @@ export const ARCS = [
   },
 ];
 
+/** The ending: Oru to the Mouth to sing out over the last line, and everyone else with Oru. */
+const FINALE = { oru: ['singout', 'mouth'], darra: ['visit', 'oru', { keep: 1.4 }], brann: ['visit', 'oru', { keep: 2.1 }], umu: ['visit', 'oru', { keep: 2.6 }], hann: ['visit', 'oru', { keep: 2.5 }] };
+
 /** Their ordinary days, not all alike: on some days one stretch is swapped for this. [from, to, act, spot, options] */
 export const VARIANTS = {
   oru: [[0.36, 0.42, 'visit', 'hann'], [0.16, 0.3, 'visit', 'brann'], [0.64, 0.76, 'attend', 'mendSide', { face: 'mend', emotion: 'affection' }]],
@@ -151,6 +154,7 @@ export class Stories {
     this.talked = new Set();
     this.onDone = null;                                    // (doneId) → the world changes (main.js)
     this._dayEntries = new Map();
+    this.finale = false; this._fin = {};
   }
 
   /** What is on today: the beats due (one per story), each person in at most one (stories earlier in ARCS first). */
@@ -183,6 +187,8 @@ export class Stories {
 
   /** The entry for this person now, if a story or a variant has them; else null (their usual round). */
   entry(p, phase) {
+    // the end of the First Stratum (encounter.js tellOru): all of them go out to the Mouth with Oru
+    if (this.finale) { const c = FINALE[p.id]; if (c) return this._fin[p.id] || (this._fin[p.id] = [0, c[0], c[1], { ...(c[2] || {}), story: true, finale: true }]); }
     if (this.v.day !== this.day) this.plan(this.v.day);
     const on = this.live.get(p.id);
     if (on && phase >= on.B.at[0] && phase < on.B.at[1]) return on.entries[p.id];

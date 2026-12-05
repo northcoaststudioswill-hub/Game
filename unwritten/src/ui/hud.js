@@ -56,7 +56,11 @@ const CSS = `
 
 .uw-notes { position: absolute; right: var(--uw-safe-r); top: calc(var(--uw-safe-t) + 50px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .uw-note { display: flex; align-items: center; gap: 10px; padding: 7px 12px 8px 10px; min-width: 190px; max-width: min(70vw, 290px); animation: uw-rise .5s var(--uw-ease); transition: opacity .6s, transform .6s; }
-.touch-ui .uw-notes { right: auto; left: var(--uw-safe-l); top: calc(var(--uw-safe-t) + 40px); align-items: flex-start; }
+.touch-ui .uw-notes { right: var(--uw-safe-r); left: auto; top: calc(var(--uw-safe-t) + 50px); align-items: flex-end; max-width: 42vw; }
+.touch-ui .uw-note { min-width: 0; padding: 5px 10px 6px 8px; gap: 8px; }
+.touch-ui .uw-note .n { font-size: 13.5px; }
+.touch-ui .uw-note .m { font-size: 11px; }
+.touch-ui .uw-tip { bottom: calc(var(--uw-safe-b) + 6px); width: min(50vw, 400px); padding: 7px 12px 8px; font-size: 13.5px; }
 @media (orientation: portrait) { .touch-ui .uw-notes { top: 46%; } }
 .uw-note.out { opacity: 0; transform: translateX(12px); }
 .uw-note .sw { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,0.06); }
@@ -72,6 +76,40 @@ const CSS = `
 .uw-hints .r { display: flex; align-items: center; gap: 10px; min-height: 27px; font: 400 14px/1.2 var(--uw-serif); }
 .uw-hints .r .k { display: flex; gap: 3px; min-width: 74px; }
 .touch-ui .uw-hints { left: 50%; bottom: auto; top: calc(var(--uw-safe-t) + 54px); transform: translateX(-50%); width: min(70vw, 340px); }
+
+.uw-thread { position: absolute; left: var(--uw-safe-l); top: calc(var(--uw-safe-t) + 40px); max-width: min(46vw, 330px); opacity: 0; transform: translateX(-6px); transition: opacity .8s, transform .8s var(--uw-ease); text-shadow: 0 1px 8px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6); }
+.uw-thread.on { opacity: 1; transform: none; }
+.uw-thread .a { font: 600 9px/1 var(--uw-sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--uw-amber); display: flex; gap: 10px; align-items: center; }
+.uw-thread .a::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, var(--uw-amber-line), transparent); }
+.uw-thread .t { margin-top: 6px; font: 400 15px/1.3 var(--uw-serif); }
+.uw-thread .t em { font-style: normal; color: var(--uw-ivory-dim); font-size: 13px; margin-left: 6px; }
+.uw-thread .h { margin-top: 5px; font: italic 400 13px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); max-height: 0; overflow: hidden; transition: max-height 1s ease; }
+.uw-thread .h.on { max-height: 80px; }
+.uw-thread.flash .t { animation: uw-thread-in 1.4s var(--uw-ease); }
+@keyframes uw-thread-in { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+.touch-ui .uw-thread { top: calc(var(--uw-safe-t) + 34px); max-width: 44vw; }
+.touch-ui .uw-thread .t { font-size: 13.5px; }
+.uw-act { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; opacity: 0; transition: opacity 1.6s ease; white-space: nowrap; pointer-events: none; }
+.uw-act.on { opacity: 1; }
+.touch-ui .uw-act { top: 60%; }
+.uw-act::before { content: ''; position: absolute; left: -90px; right: -90px; top: -40px; bottom: -36px; z-index: -1; background: radial-gradient(closest-side, rgba(16,11,8,0.6), rgba(16,11,8,0.3) 60%, transparent); }
+.uw-act .n { font: 400 15px/1 var(--uw-serif); letter-spacing: 0.4em; text-indent: 0.4em; color: var(--uw-amber); }
+.uw-act .t { margin-top: 12px; font: 400 clamp(24px, 4.4vw, 40px)/1 var(--uw-serif); letter-spacing: 0.26em; text-indent: 0.26em; text-transform: uppercase; text-shadow: 0 2px 18px rgba(0,0,0,0.7); }
+.uw-act .uw-strata { width: 240px; margin: 14px auto 10px; }
+.uw-act .s { font: italic 400 15px/1 var(--uw-serif); color: var(--uw-ivory-dim); text-shadow: 0 1px 10px rgba(0,0,0,0.8); }
+.uw-tip { position: absolute; left: 50%; bottom: calc(max(17vh, 92px) + 52px); transform: translate(-50%, 8px); width: min(84vw, 460px); padding: 10px 16px 11px; text-align: center; opacity: 0; transition: opacity .6s, transform .6s var(--uw-ease); font: 400 15px/1.4 var(--uw-serif); }
+.uw-tip.on { opacity: 1; transform: translate(-50%, 0); }
+.uw-tip .uw-label { display: block; margin-bottom: 5px; font-size: 9px; }
+.uw-cine-bars::before, .uw-cine-bars::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #0c0805; z-index: 4; transition: height 1.6s var(--uw-ease); }
+.uw-cine-bars::before { top: 0; } .uw-cine-bars::after { bottom: 0; }
+.uw-cine-bars.on::before, .uw-cine-bars.on::after { height: 9vh; }
+.uw-fade { position: absolute; inset: 0; background: #120d09; opacity: 0; transition: opacity 2.4s ease; pointer-events: none; z-index: 20; }
+.uw-fade.on { opacity: 1; }
+.uw-prologue { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #120d09; transition: opacity 2s ease; pointer-events: auto; }
+.uw-prologue.out { opacity: 0; pointer-events: none; }
+.uw-prologue p { margin: 0; max-width: min(86vw, 620px); text-align: center; font: italic 400 clamp(16px, 2.4vw, 22px)/1.55 var(--uw-serif); opacity: 0; transition: opacity 1.6s ease; }
+.uw-prologue p.on { opacity: 1; }
+.uw-prologue small { position: absolute; bottom: calc(var(--uw-safe-b) + 6px); font: 600 9px/1 var(--uw-sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--uw-ivory-faint); }
 `;
 
 /** The first-play card: only what is needed to start; everything else is in the pause menu. */
@@ -93,6 +131,10 @@ export class Hud {
       <div class="uw-prompt"><span class="k"></span><span class="uw-prompt-text"></span></div>
       <div class="uw-hints uw-panel"></div>
       <div class="uw-notes"></div>
+      <div class="uw-thread"><div class="a"></div><div class="t"></div><div class="h"></div></div>
+      <div class="uw-act"><div class="n"></div><div class="t"></div><div class="uw-strata"></div><div class="s"></div></div>
+      <div class="uw-tip uw-panel"><span class="uw-label">How to</span><span class="x"></span></div>
+      <div class="uw-cine-bars"></div><div class="uw-fade"></div>
       <div class="uw-top"><div class="uw-icon j" role="button" aria-label="Journal">${icon('journal', 20)}<span class="uw-dot"></span></div><div class="uw-icon p" role="button" aria-label="Pause">${icon('pause', 20)}</div></div>
       <div class="uw-veil"><div class="uw-veil-title">THE UNWRITTEN</div><div class="uw-strata"></div><div class="uw-veil-sub">reconstructing</div></div>`;
     const $ = (s) => root.querySelector(s);
@@ -102,6 +144,8 @@ export class Hud {
     this.integrity = $('.uw-integrity'); this.ribs = [...root.querySelectorAll('.ribs i')];
     this.place = $('.uw-place'); this.top = $('.uw-top'); this.bJournal = $('.uw-icon.j'); this.bPause = $('.uw-icon.p');
     this.device = ''; this.hintsOn = false; this._toastT = 0; this._placeT = 0; this._promptOn = false; this._hp = -1; this._hotT = 0;
+    this.thread = $('.uw-thread'); this.act = $('.uw-act'); this.tipEl = $('.uw-tip'); this.bars = $('.uw-cine-bars'); this.fade = $('.uw-fade');
+    this._thread = ''; this.threadOn = true;
     this.onPause = null; this.onJournal = null;
     const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
     tap(this.bPause, () => this.onPause && this.onPause());
@@ -111,7 +155,7 @@ export class Hud {
   /** Lift the loading veil (the title screen is the menu's). */
   reveal() { this.veil.classList.add('gone'); setTimeout(() => { this.veil.style.display = 'none'; }, 1300); }
   /** Show or hide everything that belongs to play (menus hide it). */
-  setPlaying(on) { for (const el of [this.integrity, this.top, this.notes]) el.style.visibility = on ? '' : 'hidden'; if (!on) { this.setPrompt(''); this.showHints(false); } }
+  setPlaying(on) { for (const el of [this.integrity, this.top, this.notes, this.thread, this.tipEl, this.act]) el.style.visibility = on ? '' : 'hidden'; if (!on) { this.setPrompt(''); this.showHints(false); } }
 
   setDevice(d) {
     if (d === this.device) return; this.device = d;
@@ -137,7 +181,8 @@ export class Hud {
     if (this._hp >= 0) { this.integrity.classList.add('hot'); clearTimeout(this._hotT); this._hotT = setTimeout(() => this.integrity.classList.remove('hot'), 2200); }
     this._hp = n; this.ribs.forEach((r, i) => r.classList.toggle('off', i >= n));
   }
-  toast(title, text, seconds = 6) {
+  toast(title, text, seconds = 6, force = false) {
+    if (this.bars.classList.contains('on') && !force) return;     // the ending speaks for itself
     this.toastEl.querySelector('.uw-label').textContent = title;
     this.toastEl.querySelector('p').innerHTML = text;
     this.toastEl.classList.add('on');
@@ -157,7 +202,7 @@ export class Hud {
   _nextNotice() {
     const now = performance.now();
     if (!this._q.length) { clearInterval(this._pump); this._pump = 0; return; }
-    if (this.toastEl.classList.contains('on') || now - (this._lastNote || 0) < 1600 || this.notes.children.length >= 2) return;
+    if (this.toastEl.classList.contains('on') || now - (this._lastNote || 0) < 1600 || this.notes.children.length >= (this.device === 'touch' ? 1 : 2)) return;
     this._lastNote = now;
     const [label, name, meaning, colour, seconds] = this._q.shift();
     const el = document.createElement('div'); el.className = 'uw-note uw-panel';
@@ -166,6 +211,51 @@ export class Hud {
 
     setTimeout(() => el.classList.add('out'), seconds * 1000);
     setTimeout(() => el.remove(), seconds * 1000 + 700);
+  }
+  /** The thread: what to do next ({ act, text, count, hint }), or null to hide it. */
+  setThread(T) {
+    const key = T ? T.act + T.text + T.count + T.hint : '';
+    const on = !!T && this.threadOn;
+    this.thread.classList.toggle('on', on);
+    if (!T || key === this._thread) return;
+    const fresh = !this._thread || !this._thread.startsWith(T.act + T.text);
+    this._thread = key;
+    this.thread.querySelector('.a').textContent = T.act;
+    this.thread.querySelector('.t').innerHTML = esc(T.text) + (T.count ? `<em>${esc(T.count)}</em>` : '');
+    const h = this.thread.querySelector('.h'); if (T.hint) h.textContent = T.hint; h.classList.toggle('on', !!T.hint);
+    if (fresh) { this.thread.classList.remove('flash'); void this.thread.offsetWidth; this.thread.classList.add('flash'); }
+  }
+  /** A new act begins: its number and name, large, for a few seconds. */
+  actCard(n, title, sub, tries = 0) {
+    // never over a story toast: wait for it to clear
+    if (this.bars.classList.contains('on') || this.integrity.style.visibility === 'hidden') return;
+    if (this.toastEl.classList.contains('on') && tries < 12) { setTimeout(() => this.actCard(n, title, sub, tries + 1), 1500); return; }
+    this.act.querySelector('.n').textContent = n; this.act.querySelector('.t').textContent = title; this.act.querySelector('.s').textContent = sub || '';
+    this.act.classList.add('on'); clearTimeout(this._actT); this._actT = setTimeout(() => this.act.classList.remove('on'), 5200);
+  }
+  /** A short how-to, above the interaction prompt. */
+  tip(text, seconds = 9) {
+    if (this.bars.classList.contains('on')) return;
+    this.tipEl.querySelector('.x').textContent = text; this.tipEl.classList.add('on');
+    clearTimeout(this._tipT); this._tipT = setTimeout(() => this.tipEl.classList.remove('on'), seconds * 1000);
+  }
+  /** Letterbox bars (the ending). */
+  cinema(on) {
+    this.bars.classList.toggle('on', on);
+    if (on) { this.tipEl.classList.remove('on'); this.act.classList.remove('on'); this.showHints(false); }
+  }
+  /** Clear what is showing in the middle of the screen (the closing card is coming). */
+  clearCentre() { for (const el of [this.toastEl, this.tipEl, this.act, this.place]) el.classList.remove('on'); }
+  /** The opening: a few lines on black, one after another; any key or tap skips. */
+  prologue(lines, done) {
+    const el = document.createElement('div'); el.className = 'uw-prologue';
+    el.innerHTML = lines.map((l) => `<p>${l}</p>`).join('') + '<small>any key or tap to skip</small>';
+    this.root.appendChild(el);
+    const ps = [...el.querySelectorAll('p')]; let ended = false; const timers = [];
+    const end = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); removeEventListener('keydown', end, true); el.removeEventListener('pointerdown', end); el.classList.add('out'); setTimeout(() => el.remove(), 2100); done && done(); };
+    ps.forEach((p, i) => timers.push(setTimeout(() => p.classList.add('on'), 700 + i * 2600)));
+    timers.push(setTimeout(end, 700 + ps.length * 2600 + 2200));
+    setTimeout(() => { addEventListener('keydown', end, true); el.addEventListener('pointerdown', end); }, 500);
   }
   journalSeen() { this.bJournal.classList.remove('new'); }
 }

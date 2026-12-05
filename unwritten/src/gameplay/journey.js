@@ -1,0 +1,189 @@
+// The shape of a first visit: three acts, each a few plain steps, read straight from what has actually
+// happened in the world (nothing here moves the story on by itself, except the ending). A thread line at
+// the top left says what to do next; a hint comes up under it if a step takes a while; the act's name
+// is shown when a new one begins. Alongside them: "Things to try", one for each of the game's systems,
+// and short tips the first time something new is in front of him. Saved in localStorage.
+//
+//   I · Waking       out of the Bright Door, up to the Clay Shelf, down to the Listening Hollow and Oru
+//   II · Belonging   their names, something the Hollow will remember him for, his spire name sung
+//   III · The Last Line   the Edge, what is past the last line, telling Oru, and walking with them to the
+//                    Mouth, where they sing out over it (the ending: encounter.js tellOru / finale)
+
+import { lineZ } from '../drafts/drafts.js';
+
+const STORE = 'unwritten.journey', TIPS_KEY = 'unwritten.tips';
+const PEOPLE = ['oru', 'brann', 'hann', 'darra', 'umu'];
+const visited = (g, id) => g.menu.journal.visited.has(id);
+const lore = (g) => (g.village ? g.village.lore : null);
+const named = (g) => { const L = lore(g); return !!L && L.stage === 'named'; };
+const namesKnown = (g) => { const L = lore(g); return L ? PEOPLE.filter((id) => L.names[id]).length : 0; };
+const flag = (g, k) => !!g.player.progress.flags[k];
+
+/** The acts. test(g): done yet? hint: shown under the step after a while. */
+export const ACTS = [
+  {
+    id: 'waking', n: 'I', title: 'Waking', sub: 'out of the Bright Door, without a sound',
+    steps: [
+      { id: 'out', text: 'Find your way out of the Waking Chamber', hint: 'Follow the long passage down and out onto the terrace.', test: (g) => visited(g, 'terrace') || visited(g, 'basin') || visited(g, 'shelf') },
+      { id: 'shelf', text: 'Visit the Clay Shelf, where the smoke rises', hint: 'East of the terrace: two dwellings in the bank, a kiln, a frame of chimes.', test: (g) => visited(g, 'shelf') || named(g) },
+      { id: 'oru', text: 'Go down to the Listening Hollow and meet Oru', hint: 'Down the valley, west of the basin: the tall spire. Come close slowly, with the light-arm lowered.', test: named },
+    ],
+  },
+  {
+    id: 'belonging', n: 'II', title: 'Belonging', sub: 'a name with no note in it',
+    steps: [
+      { id: 'names', text: 'Learn three of their names', hint: 'Walk up to any of them and listen. Ask about their name: touch your chest, then turn your palm to them.', test: (g) => namesKnown(g) >= 3, count: (g) => `${Math.min(3, namesKnown(g))} / 3` },
+      { id: 'deeds', text: 'Do something the Hollow will remember you for', hint: 'Answer the water at Liri’s stones, raise one of Hiv’s fallen stones, climb the Chimneys, hear the Makers’ echoes…', test: (g) => { const L = lore(g); return !!L && L.deeds.length >= 2; }, count: (g) => { const L = lore(g); return `${Math.min(2, L ? L.deeds.length : 0)} / 2`; } },
+      { id: 'sung', text: 'Ask Oru what the spire keeps of you', hint: 'Listen to Oru, and ask about the notes waiting in your name.', test: (g) => { const L = lore(g); return !!L && L.sung >= 1; } },
+    ],
+  },
+  {
+    id: 'line', n: 'III', title: 'The Last Line', sub: 'where the land stops listening',
+    steps: [
+      { id: 'edge', text: 'Walk to the Edge of the land', hint: 'North, past the dais, under the Arch they call the Mouth.', test: (g) => flag(g, 'sawMonument') },
+      { id: 'drafts', text: 'Step past the last line and face what is there', hint: 'Beyond the Arch the ground goes bare, like an unused page. Something there wakes when you cross.', test: (g) => !!(g.drafts && (g.drafts.seen.has('woke') || g.drafts.seen.has('struck') || g.drafts.seen.has('hatcher'))) },
+      { id: 'tell', text: 'Go back and tell Oru what you found', hint: 'Find Oru and listen: there is something new to say.', test: (g) => flag(g, 'toldOru') },
+      { id: 'sing', text: 'Walk with them to the Mouth', hint: 'They are all going to the Arch. Stand with them there.', test: (g) => flag(g, 'finale') },
+    ],
+  },
+];
+
+/** One for each thing the game can do: the journal lists them, ticked as they happen. */
+export const TRY = [
+  { id: 'climb', text: 'Climb a ledge', how: 'jump at a wall about your height', test: (g) => flag(g, 'climbed') },
+  { id: 'wave', text: 'Become a wave of light', how: { keyboard: 'R', gamepad: '◀', touch: 'Wave' }, test: (g) => flag(g, 'wave') },
+  { id: 'mason', text: 'Reach into the memory on the dais', how: 'the Dais of Memory, north of the stream', test: (g) => g.player.progress.memories.includes('mason') },
+  { id: 'stele', text: 'Break the loose stele with the Mason’s Arm', how: 'west of the stream, while the arm remembers', test: (g) => flag(g, 'steleMason') },
+  { id: 'ray', text: 'Raise the ray arm and fire it', how: { keyboard: 'G, then strike', gamepad: '▶, then strike', touch: 'Ray, then Fire' }, test: (g) => flag(g, 'ray') },
+  { id: 'chimes', text: 'Ring Umu’s chimes', how: 'at the Clay Shelf', test: (g) => flag(g, 'chimes') },
+  { id: 'kneel', text: 'Greet them the Ouren way', how: 'kneel, when you first meet them', test: (g) => { const L = lore(g); return !!L && L.deeds.includes('greeting'); } },
+  { id: 'spire', text: 'Kneel and listen at the spire', how: 'in the Hollow, once they have named you', test: (g) => { const L = lore(g); return !!L && (L.quiet || 0) > 0; } },
+  { id: 'water', text: 'Answer the water at Liri’s stones', how: 'the east pool: kneel at the listening stone, then hop the phrase back', test: (g) => flag(g, 'answeredWater') },
+  { id: 'stone', text: 'Raise one of Hiv’s fallen stones', how: 'four lie around the valley', test: (g) => !!(g.stones && g.stones.count > 0) },
+  { id: 'seat', text: 'Climb the Chimneys to Hiv’s Seat', how: 'north-west, pillar by pillar', test: (g) => flag(g, 'hivSeat') },
+  { id: 'echo', text: 'Hear an echo of the Makers', how: 'faint figures, where they once stood', test: (g) => !!(g.echoes && g.echoes.found.size) },
+  { id: 'read', text: 'Read the Makers’ writing', how: 'cut into stones around the valley', test: (g) => !!(g.traces && g.traces.read.size) },
+  { id: 'sherd', text: 'Find a sherd of a listening jar', how: 'where the old rows stood', test: (g) => !!(g.sherds && g.sherds.count) },
+  { id: 'day', text: 'Watch one of their days unfold', how: 'stay near one of them while they are busy with something of their own', test: (g) => !!(g.village && g.village.stories && g.village.stories.count) },
+  { id: 'life', text: 'Notice a small life', how: 'the moths, the little rows in the broken pots', test: (g) => !!(g.lives && g.lives.seen.size) },
+  { id: 'draft', text: 'Tear a Draft', how: 'strike one, or fire on it, past the last line', test: (g) => !!(g.drafts && (g.drafts.seen.has('struck') || g.drafts.seen.has('felled'))) },
+];
+
+/** The first time something new is in front of him: a short how-to card. when(g) → true to show it. */
+const TIPS = [
+  { id: 'wary', when: (g) => !named(g) && g.village && g.village.people.some((p) => p.ready && !p.inside && dist(g, p) < 16 && ['oru', 'brann'].includes(p.id)), text: 'They are wary of strangers. Come close slowly, with the light-arm lowered.' },
+  { id: 'listen', when: (g) => named(g) && !g.encounters.script, delay: 6, text: { keyboard: 'Walk up to any of them and press E to listen. Answer with 1–4.', gamepad: 'Walk up to any of them and press Y to listen. Answer with the face buttons.', touch: 'Walk up to any of them and tap Reach to listen. Tap an answer.' } },
+  { id: 'journal', when: (g) => g.journalNew && g.started && g.journey.playT > 50, delay: 2, text: { keyboard: 'Tab opens the journal: names, places, their days, the small lives.', gamepad: '☰ then Journal: names, places, their days.', touch: 'The ▤ button (top right) opens the journal.' } },
+  { id: 'mason', when: (g) => g.player.isActive('masons-arm'), text: { keyboard: 'Your arm remembers. Strike (click or J) the loose stele west of the stream before it forgets.', gamepad: 'Your arm remembers. Strike (X) the loose stele west of the stream before it forgets.', touch: 'Your arm remembers. Strike the loose stele west of the stream before it forgets.' } },
+  { id: 'line', when: (g) => { const c = g.controller.pos; return c.z < lineZ(c.x) + 7 && Math.abs(c.x) < 40; }, text: { keyboard: 'Past the last line the Drafts wake. Strike them (click), or raise the ray arm (G) and strike to fire.', gamepad: 'Past the last line the Drafts wake. Strike them (X), or raise the ray arm (▶) and strike to fire.', touch: 'Past the last line the Drafts wake. Strike them, or tap Ray and then Fire.' } },
+  { id: 'hurt', when: (g) => g.player.health.current < g.player.health.max * 0.6, text: 'You are coming apart. Step back onto written ground: the Ouren will mend you if you stand near them.' },
+  { id: 'wave', when: (g) => named(g) && g.journey && g.journey.playT > 300 && !flag(g, 'wave'), text: { keyboard: 'R: become a wave of light. Fast, and quiet. R again to return.', gamepad: '◀: become a wave of light. Fast, and quiet.', touch: 'Wave: become a wave of light. Fast, and quiet.' } },
+  { id: 'story', when: (g) => { const S = g.village && g.village.stories; return !!(S && !S.finale && S.cur && S.cur.some((o) => { const p = g.village.person(o.B.lead); return o.st.day < S.day && p && p.ready && !p.inside && dist(g, p) < 14 && p.task && p.task.act.story; })); }, text: 'They are in the middle of something of their own. Stay a while, and watch.' },
+];
+const dist = (g, p) => Math.hypot(p.pos.x - g.controller.pos.x, p.pos.z - g.controller.pos.z);
+
+export class Journey {
+  constructor(game) {
+    this.g = game;
+    let s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* none */ }
+    this.done = new Set((s && s.done) || []); this.tried = new Set((s && s.tried) || []);
+    this.playT = (s && s.playT) || 0;
+    this.times = (s && s.times) || {}; this.falls = (s && s.falls) || 0;      // for the playtest notes
+    game.player.on('collapse', () => { this.falls++; this.save(); });
+    try { this.tips = new Set(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]')); } catch (e) { this.tips = new Set(); }
+    this.cur = null; this.curAct = -1; this.stepT = 0; this.pollT = 0; this.tipT = 8; this._tipWait = {};
+    this.off = false;                 // the sandbox has no story to follow
+  }
+
+  save() { try { localStorage.setItem(STORE, JSON.stringify({ done: [...this.done], tried: [...this.tried], playT: Math.round(this.playT), times: this.times, falls: this.falls })); } catch (e) { /* */ } }
+
+  /** Where the story is: { act index, step } (step null once it is all done). */
+  where() {
+    for (let i = 0; i < ACTS.length; i++) {
+      const s = ACTS[i].steps.find((x) => !this.done.has(x.id));
+      if (s) return { i, step: s };
+    }
+    return { i: ACTS.length - 1, step: null };
+  }
+  get finished() { return this.done.has('sing'); }
+  /** Act II done: Oru is ready to hear about the line. */
+  get readyToTell() { return ['names', 'deeds', 'sung', 'edge', 'drafts'].every((id) => this.done.has(id)) && !this.done.has('tell'); }
+
+  update(dt) {
+    const g = this.g, hud = g.hud;
+    if (!g.started || g.paused) return;
+    this.playT += dt; this.stepT += dt;
+    if ((this.pollT -= dt) > 0) return;
+    this.pollT = 0.5;
+    let changed = false;
+    // steps: any act's steps can be done early, out of order
+    for (const A of ACTS) for (const s of A.steps) {
+      if (this.done.has(s.id) || !s.test(g)) continue;
+      this.done.add(s.id); changed = true; this.times[s.id] = Math.round(this.playT);
+      if (!this.off) hud.notice(`${A.n} · ${A.title}`, s.text, 'done', '#f2c56b', 5);
+    }
+    for (const t of TRY) if (!this.tried.has(t.id) && t.test(g)) { this.tried.add(t.id); this.times['try:' + t.id] = Math.round(this.playT); changed = true; g.journalNew = true; }
+    if (changed) this.save();
+    const W = this.where();
+    if (W.i !== this.curAct) {
+      const first = this.curAct < 0;
+      this.curAct = W.i;
+      if (!this.off && !g.cine && (!first || W.i === 0 && !this.done.size)) setTimeout(() => hud.actCard(ACTS[W.i].n, ACTS[W.i].title, ACTS[W.i].sub), first ? 3800 : 1600);
+    }
+    if (W.step !== this.cur) { this.cur = W.step; this.stepT = 0; }
+    if (this.off || g.cine) { hud.setThread(null); return; }
+    const S = W.step;
+    hud.setThread(S ? { act: `${ACTS[W.i].n} · ${ACTS[W.i].title}`, text: S.text, count: S.count ? S.count(g) : '', hint: this.stepT > 75 ? S.hint : '' } : null);
+    this.tipCheck(0.5);
+  }
+
+  /** Show a how-to the first time its moment comes (one at a time, a while apart). */
+  tipCheck(dt) {
+    const g = this.g; this.tipT -= dt;
+    if (this.tipT > 0 || g.encounters && g.encounters.script) return;
+    for (const T of TIPS) {
+      if (this.tips.has(T.id)) continue;
+      let on = false; try { on = T.when(g); } catch (e) { on = false; }
+      if (!on) { this._tipWait[T.id] = 0; continue; }
+      this._tipWait[T.id] = (this._tipWait[T.id] || 0) + 0.5;
+      if (this._tipWait[T.id] < (T.delay || 0)) continue;
+      this.tips.add(T.id); try { localStorage.setItem(TIPS_KEY, JSON.stringify([...this.tips])); } catch (e) { /* */ }
+      const d = g.input.lastDevice, text = typeof T.text === 'string' ? T.text : (T.text[d] || T.text.keyboard);
+      g.hud.tip(text);
+      this.tipT = 14; return;
+    }
+  }
+
+  /** The journal's page: the three acts, and the things to try. */
+  page(device) {
+    const W = this.where(), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    let h = '<p class="jn-more">A first visit to the First Stratum, in three parts. Everything else is there to be found along the way, or not at all.</p>';
+    ACTS.forEach((A, i) => {
+      const open = i <= W.i || A.steps.some((s) => this.done.has(s.id));
+      h += `<div class="jn-sec uw-label">${A.n} · ${esc(A.title)}${open ? '' : ' · later'}</div><ul class="jn-mem jn-way">`;
+      for (const s of A.steps) {
+        const d = this.done.has(s.id), now = s === W.step;
+        h += `<li class="${d ? 'done' : now ? 'now' : ''}">${open || d ? esc(s.text) : '…'}${now && s.hint ? `<small>${esc(s.hint)}</small>` : ''}</li>`;
+      }
+      h += '</ul>';
+    });
+    if (this.finished) h += '<p class="jn-more">The First Stratum is written. The rest of it is still yours to walk.</p>';
+    h += `<div class="jn-sec uw-label">Things to try · ${this.tried.size} of ${TRY.length}</div><ul class="jn-mem jn-way">`;
+    for (const t of TRY) { const how = typeof t.how === 'string' ? t.how : (t.how[device] || t.how.keyboard); h += `<li class="${this.tried.has(t.id) ? 'done' : ''}">${esc(t.text)}<small>${esc(how)}</small></li>`; }
+    return h + '</ul>';
+  }
+
+  /** Plain text for a tester to send back: when each step was reached, what was tried, how it ran. */
+  report() {
+    const g = this.g, L = lore(g), mm = (t) => (t === undefined ? '  \u2014  ' : `${String(Math.floor(t / 60)).padStart(2, ' ')}:${String(t % 60).padStart(2, '0')}`);
+    const out = [`THE UNWRITTEN \u00b7 Genesis Build 001 \u00b7 playtest notes`, `${new Date().toISOString().slice(0, 16).replace('T', ' ')} \u00b7 ${g.input.lastDevice} \u00b7 ${g.mobile ? 'phone/tablet' : 'desktop'} \u00b7 detail ${g.config.render.quality} \u00b7 ~${Math.round(1000 / g.frameMs)} fps now`, `Played ${mm(Math.round(this.playT))} \u00b7 came apart ${this.falls} time${this.falls === 1 ? '' : 's'}`, ''];
+    for (const A of ACTS) { out.push(`${A.n} \u00b7 ${A.title}`); for (const s of A.steps) out.push(`  ${mm(this.times[s.id])}  ${this.done.has(s.id) ? '\u2713' : ' '} ${s.text}`); }
+    out.push('', `Things tried: ${this.tried.size} of ${TRY.length}`);
+    for (const t of TRY) out.push(`  ${mm(this.times['try:' + t.id])}  ${this.tried.has(t.id) ? '\u2713' : ' '} ${t.text}`);
+    if (L) out.push('', `Names: ${PEOPLE.filter((id) => L.names[id]).join(', ') || 'none'} \u00b7 deeds: ${L.deeds.join(', ') || 'none'} \u00b7 notes sung: ${L.sung || 0}`);
+    out.push(`Their days seen: ${g.village && g.village.stories ? g.village.stories.count : 0} \u00b7 small lives noted: ${g.lives ? g.lives.seen.size : 0} \u00b7 Drafts noted: ${g.drafts ? g.drafts.seen.size : 0}`);
+    return out.join('\n');
+  }
+
+  forget() { this.done.clear(); this.tried.clear(); this.playT = 0; this.tips.clear(); this.curAct = -1; this.cur = null; this.save(); try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* */ } }
+}

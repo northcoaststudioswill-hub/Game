@@ -261,7 +261,7 @@ export function react(p, dt, player, pd, toP, sees) {
   }
   // he stands still a long while: one of the easy ones comes and sits beside him
   if (!guarded && R.met && R.trust > 0.12 && !p.sitWith && p.sitCd <= 0 && V0.stillT > 8 && pd < 8 && sees && !V0.sitter
-      && p.task && !['sing', 'work', 'dig', 'fire', 'chime'].includes(p.task.name) && !player.armed) {
+      && p.task && !p.task.act.story && !['sing', 'work', 'dig', 'fire', 'chime'].includes(p.task.name) && !player.armed) {
     p.sitWith = { t: 25 + Math.random() * 15, side: Math.random() < 0.5 ? 1 : -1, said: false }; V0.sitter = p;
   }
   if (p.sitWith) {

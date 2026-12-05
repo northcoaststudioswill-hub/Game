@@ -559,7 +559,10 @@ export class Encounters {
     if (p.id === 'oru' && this.nextHistory()) opts.splice(2, 1, { label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
     if (p.id === 'oru' && this.lore.deeds.length > this.lore.sung) opts.splice(1, 1, { label: 'Ask Oru what the spire keeps of you', note: 'notes waiting in your name', act: 'spire' });
     if (this.canShowSherds(p)) opts.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
+    const J = this.g.journey;
+    if (p.id === 'oru' && J && J.readyToTell) opts.unshift({ label: 'Tell Oru what is past the last line', note: 'the end of this journey', act: 'tell' });
     const pick = yield ask(opts);
+    if (opts[pick] && opts[pick].act === 'tell') { yield* this.tellOru(p); p.direct = null; return; }
     if (opts[pick] && opts[pick].act === 'spire') { yield* this.spireName(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
@@ -570,6 +573,60 @@ export class Encounters {
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
     yield wait(1.2);
     p.direct = keepTask;
+  }
+
+  // ------------------------------------------------------------------ the end of the First Stratum
+  /** Act III: he tells Oru what is past the last line, and they decide to sing to it, all of them, from the Mouth. */
+  *tellOru(O) {
+    const g = this.g;
+    O.direct = { at: null, emotion: 'concentration' };
+    yield* this.line(O, 'You went out past the Mouth, Silent One. Past the last line. Brann watched you go, and said nothing for a long time.', 'question', 'a slow, low note');
+    yield* this.line(O, 'We hear something out there. A scratching, like a stylus on a dry slab. We have never once seen what makes it. You have.', 'calm', 'a slow, deep voice');
+    const pick = yield ask([
+      { label: 'Draw a figure in the air, and leave it half drawn', note: 'they were never finished', act: 'drawn' },
+      { label: 'Cup a hand to your ear, then point north', note: 'they listen too', act: 'listen' },
+      { label: 'Lay a hand over the light in your chest', note: 'they want what you are', act: 'want' },
+    ]);
+    O.direct.emotion = pick === 0 ? 'sadness' : 'curiosity';
+    if (pick === 2) { this.perform('heart', 4); yield* this.line(O, 'They want to be finished. ...As you were, at the Bright Door. Hm. Then they are not so strange.', 'wonder', 'a slow, warm note'); }
+    else if (pick === 1) { this.perform('open', 3); yield* this.line(O, 'They listen? Then they are like the jars out there in the row. Set out to hear, and nobody ever came.', 'wonder', 'a wondering note'); }
+    else { this.perform('open', 3); yield* this.line(O, 'Half a person. Begun, and left. Someone stopped before they were done, like the jars out there in the row.', 'sad', 'a falling note'); }
+    O.direct.emotion = 'affection';
+    yield* this.line(O, 'Everything that sounds wants to be heard back. Nobody ever sang to them. So we will. All of us, from the Mouth.', 'calm', 'a deep, settled note');
+    yield* this.line(O, 'Walk with us, Silent One. You will tell us if it listens.', 'happy', 'a bright, rising note');
+    this.remember(O, 'stranger-told-the-line', 0.05, 0.08);
+    g.player.setFlag('toldOru');
+    this.v.stories.finale = true;
+    g.hud.toast('To the Mouth', '<i>Oru calls the others. They are all going out to the Arch, to sing over the last line.</i>', 6);
+  }
+
+  /** At the Mouth, all of them: Oru sings out over the last line, the others with Oru, and the Drafts stop to listen. */
+  *finale() {
+    const g = this.g, O = this.P('oru'), north = (p) => Math.atan2(-1.4 - p.pos.x, -52 - p.pos.z);
+    const here = this.v.people.filter((p) => p.ready && !p.inside && this.dist(p) < 22);
+    O.direct = { at: null, emotion: 'calm', face: north(O) };
+    yield* this.line(O, 'Here. The last of what was written. Stand with us, Silent One.', 'calm', 'a slow, low note');
+    const D = this.P('darra'), B = this.P('brann'), H = this.P('hann'), U = this.P('umu');
+    if (D && here.includes(D)) yield* this.line(D, 'I can hear it! Scratching and scratching. Is it scared of us?', 'question', 'a bright, quick chirp');
+    if (B && here.includes(B)) yield* this.line(B, 'Hush, Darra. Let Oru begin.', 'calm', 'a gruff, low hum');
+    if (U && here.includes(U)) yield* this.line(U, '...I will sing too. Softly.', 'calm', 'a soft, breathy note');
+    O.direct = { at: null, emotion: 'affection', gesture: 'sing', face: north(O) };
+    for (const p of here) if (p !== O) p.direct = { at: null, emotion: 'affection', gesture: 'sing', face: north(p) };
+    const song = this.voices.sing(O, 13);
+    for (const p of here) if (p !== O) setTimeout(() => this.voices.sing(p, 9), 1200 + Math.random() * 2400);
+    this.dlg.say(this.nameOf(O), COLOR.oru, '', { tone: 'sings out over the last line, and the others with Oru', seconds: song });
+    g.ending();
+    yield wait(6.5);
+    g.hud.toast('Heard back', '<i>Past the last line the scratching stopped. Every one of them turned to the song, and stood quite still.</i>', 7, true);
+    yield wait(Math.max(4, song - 5.5));
+    for (const p of here) if (p !== O) p.direct = { at: null, emotion: 'happiness', face: north(p) };
+    O.direct = { at: null, emotion: 'affection', face: 'player' };
+    yield* this.line(O, 'Did you hear it stop? ...It listened. I think it only ever wanted to be heard back.', 'wonder', 'a wondering, breathy note');
+    if (H && here.includes(H)) yield* this.line(H, 'Then we come back and sing to it again. Every firing, if it likes.', 'happy', 'a big, warm hum');
+    this.remember(O, 'sang-at-the-line-together', 0.1, 0.1);
+    for (const p of here) this.remember(p, 'sang-at-the-line-together', 0.05, 0.08);
+    g.player.setFlag('finale');
+    yield wait(1.5);
   }
 
   // ------------------------------------------------------------------ frame

@@ -55,6 +55,10 @@ const CSS = `
 .jn-quiet b { font: 400 17px/1.3 var(--uw-serif); display: block; }
 .jn-quiet i { font: italic 400 12px/1.3 var(--uw-serif); color: var(--uw-ivory-dim); }
 .jn-quiet p { margin: 0; font: 400 14.5px/1.55 var(--uw-serif); color: rgba(244,232,207,0.86); }
+.jn-way li.done { color: var(--uw-ivory-dim); }
+.jn-way li.done::before { width: 8px; height: 4px; top: 11px; background: none; border-left: 1.5px solid var(--uw-amber); border-bottom: 1.5px solid var(--uw-amber); transform: rotate(-45deg); }
+.jn-way li.now { color: var(--uw-amber-hot); }
+.jn-way li small { display: block; margin: 3px 0 0; }
 .jn-more { margin-top: 16px; font: italic 400 13.5px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
 @media (max-width: 700px), (max-height: 430px) {
   .jn { grid-template-columns: 1fr; gap: 12px; }
@@ -106,6 +110,7 @@ export class Journal {
     if (tab === 'drafts') return this.g.drafts ? this.g.drafts.seen.size : 0;
     if (tab === 'lives') return this.g.lives ? this.g.lives.seen.size : 0;
     if (tab === 'days') return this.g.village && this.g.village.stories ? this.g.village.stories.count : 0;
+    if (tab === 'way') return this.g.journey ? this.g.journey.done.size * 100 + this.g.journey.tried.size : 0;
     if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
     return 0;
   }
@@ -115,6 +120,7 @@ export class Journal {
 
   tabs() {
     const L = this.lore, t = [];
+    if (this.g.journey && !this.g.journey.off) t.push(['way', 'The way']);
     if (L) t.push(['names', 'Names']);
     if (L && L.customs.length) t.push(['customs', 'Customs']);
     if (L && (L.histories || L.quiet)) t.push(['histories', 'Histories']);
@@ -136,6 +142,7 @@ export class Journal {
     if (tab === 'drafts') return this._drafts();
     if (tab === 'lives') return this._lives();
     if (tab === 'days') return this._days();
+    if (tab === 'way') return this.g.journey.page(this.g.input.lastDevice);
     return this._memories();
   }
   bind() { /* everything is plain markup; the menu wires [data-nav] */ }

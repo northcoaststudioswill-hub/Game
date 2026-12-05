@@ -16,6 +16,28 @@ different techniques, so you can tell them apart from the graphics alone:
 
 Open `index.html` — it is a single self-contained file (no server, no assets).
 
+### For playtesters
+
+From the title screen:
+
+- **Wake** is the story: about 30 to 60 minutes, in three acts. A line at the top left always says
+  what to do next, and a hint appears under it if a step takes a while. The journal's first page,
+  *The way*, shows all three acts and a list of **Things to try**, one for each of the game's systems.
+  - **I · Waking**: out of the Waking Chamber, up to the Clay Shelf, down to the Listening Hollow to
+    meet Oru (first contact: how you greet them matters).
+  - **II · Belonging**: learn three of their names, do something the Hollow will remember you for
+    (the water, the stones, the Chimneys, the echoes...), and have Oru sing it onto your spire name.
+  - **III · The Last Line**: walk to the Edge, cross the last line and face the Drafts, go back and
+    tell Oru, then walk with all of them to the Mouth, where they sing out over the line. That is the
+    ending: a closing card, then you can keep walking.
+- **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
+  to set the time of their day (and speed it up), jump to any place, start any of their five
+  stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.
+- **Start over…** in the pause menu forgets everything, for the next tester.
+
+First-time tips appear once each, when they first matter (the wary Ouren, listening, the journal,
+the Mason's Arm, the last line, coming apart, the wave of light, watching one of their days).
+
 | | Keyboard + mouse | Xbox controller | Touch |
 |---|---|---|---|
 | Move | WASD | Left stick (analog) | Left thumb — push past the ring to sprint |
@@ -306,6 +328,7 @@ src/
     lives.js              his notes on the small lives (the journal's Small lives page) and the ecosystem map
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
+    journey.js            the three acts (read from what has happened), Things to try, first-time tips
     interaction.js        interactables and silent narrative / encounter volumes
     memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
     pool.js (Liri's stones: chime stepping stones and the call-and-answer phrase)

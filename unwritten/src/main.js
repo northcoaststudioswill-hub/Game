@@ -46,6 +46,20 @@ import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
 import { Post } from './render/post.js';
 import { Drafts, lineZ } from './drafts/drafts.js';
+import { Journey } from './gameplay/journey.js';
+import { ARCS } from './hollowfolk/stories.js';
+import { DAY } from './hollowfolk/village.js';
+import { PLACES } from './world/places.js';
+
+// The sandbox keeps nothing: while it is on, the game's saves go to memory instead (settings still save),
+// so a sandbox visit never touches the story the Hollow remembers.
+{
+  const mem = new Map(), S = Storage.prototype, get = S.getItem, set = S.setItem, rm = S.removeItem;
+  const sb = (k) => window.__unwrittenSandbox && typeof k === 'string' && k.startsWith('unwritten.') && k !== 'unwritten.config' && k !== 'unwritten.hints';
+  S.setItem = function (k, v) { if (sb(k)) { mem.set(k, String(v)); return undefined; } return set.call(this, k, v); };
+  S.getItem = function (k) { if (sb(k) && mem.has(k)) return mem.get(k); return get.call(this, k); };
+  S.removeItem = function (k) { if (sb(k)) { mem.delete(k); return undefined; } return rm.call(this, k); };
+}
 
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -121,6 +135,9 @@ class Game {
     // menus: title, pause, settings, controls, journal
     this.menu = new Menu(this);
     this.started = false; this.place = null; this.journalNew = false;
+    // the shape of a first visit: three acts, things to try, first-time tips (gameplay/journey.js)
+    this.journey = new Journey(this);
+    this.sandbox = false; this.cine = null; this.timeScale = 1;
     try { this.hintsWanted = localStorage.getItem('unwritten.hints') !== '0'; } catch (e) { this.hintsWanted = true; }
     hud.onPause = () => { if (this.started && !this.menu.isOpen) this.menu.open('pause'); };
     hud.onJournal = () => { if (this.started && !this.menu.isOpen) this.menu.open('journal'); };
@@ -292,7 +309,10 @@ class Game {
       });
     }
     // the Clay Shelf's chimes, kiln and hearth
-    if (this.hollow) { this.camp = new CampLife(w, this.scene, this.hollow, this.village, this.sound); this.camp.register(I, this); }
+    if (this.hollow) {
+      this.camp = new CampLife(w, this.scene, this.hollow, this.village, this.sound); this.camp.register(I, this);
+      const it = this.camp.item; if (it && it.onInteract) { const f = it.onInteract; it.onInteract = (g) => { if (!P.progress.flags.chimes) P.setFlag('chimes'); return f(g); }; }
+    }
     // echoes: the people who were here, still caught at the places they were
     this.echoes = new Echoes(w, this.scene);
     this.echoes.register(I, this);
@@ -458,7 +478,139 @@ class Game {
     this.started = true;
     this.hud.setPlaying(true);
     this.place = null; this._placeT = 0; this._shownPlace = null;
-    if (this.hintsWanted) setTimeout(() => { if (!this.menu.isOpen) this.hud.showHints(true); }, 2600);
+    const first = !this.sandbox && this.journey.playT < 5 && !this.journey.done.size;
+    const go = () => { if (this.hintsWanted) setTimeout(() => { if (!this.menu.isOpen) this.hud.showHints(true); }, 2600); };
+    if (first) {
+      // the opening: a few lines on black before the chamber
+      this.paused = true;
+      this.hud.prologue([
+        'Before the Makers there was only the dark, and the slow fall of sediment through it.',
+        'They wrote the world down in layers, and set it out to listen. Then they were gone.',
+        'Something in the oldest layer has started to put itself back together.',
+        '<b>It is you.</b>',
+      ], () => { this.paused = this.menu.isOpen; go(); });
+    } else go();
+  }
+
+  /** The sandbox: everyone already met, everything open, time and places at hand, and nothing saved. */
+  enterSandbox() {
+    window.__unwrittenSandbox = true;
+    this.sandbox = true; this.journey.off = true; this.hud.setThread(null);
+    const V = this.village;
+    if (V) {
+      const L = V.lore;
+      L.stage = 'named'; L.name = 'The Silent One'; L.names.stranger = L.names.stranger || Date.now();
+      for (const id of ['oru', 'brann', 'hann', 'darra', 'umu']) if (!L.names[id]) L.names[id] = Date.now();
+      L.understanding = Math.max(L.understanding, 0.85);
+      for (const p of V.people) { const R = p.rel; R.met = true; R.familiarity = Math.max(R.familiarity, 0.7); R.trust = Math.max(R.trust, 0.5); R.bond = 'the Silent One'; }
+      if (this.encounters) { this.encounters.cooldown = 2; this.encounters._metAll = true; }
+    }
+    const H = PLACES.find((p) => p.id === 'hollow');
+    this.teleportTo(H.x + 6, H.z - 4);
+    this.menu.close(); this.begin();
+    this.hud.toast('Sandbox', 'Everyone here already knows you, and nothing you do is saved.<br><small>Pause, then Sandbox, for the time of day, places, their stories and the ending.</small>', 9);
+  }
+
+  /** The sandbox sheet's buttons (menu.js). */
+  sandboxDo(k, v) {
+    const V = this.village, hud = this.hud;
+    const setPhase = (t) => { if (V) { V.clockOffset += ((((t - V.phase) % 1) + 1) % 1) * DAY; } };
+    if (k === 'sb-time') { setPhase(+v); hud.toast('Their day', 'They go to what they do at this time.', 3); }
+    else if (k === 'sb-speed') { this.timeScale = +v; hud.toast('Their day', v === '1' ? 'At its own pace.' : `${v} times as fast.`, 3); }
+    else if (k === 'sb-go') {
+      const P = PLACES.find((p) => p.id === v); if (!P) return;
+      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6] }[v] || [0, 0];
+      this.teleportTo(P.x + off[0], P.z + off[1]);
+    } else if (k === 'sb-beat' && V) {
+      const S = V.stories, A = ARCS.find((a) => a.id === v); if (!A) return;
+      const st = S.S[A.id];
+      if (st.beat >= A.beats.length) st.beat = 0;
+      const B = A.beats[st.beat];
+      setPhase(B.at[0] + 0.012);
+      for (const id in S.S) if (id !== A.id && S.S[id].day < V.day) S.S[id].day = V.day;
+      st.day = -99; S.plan(V.day);
+      // anyone in it who is far from where it happens is put there (the sandbox skips the long walks)
+      const on = S.cur.find((o) => o.A === A);
+      if (on) for (const id of Object.keys(B.cast)) {
+        const p = V.person(id); if (!p || !p.ready) continue;
+        const e = on.entries[id]; p.inside = false; p.start(e);
+        if (!e[3].visit && p.target && Math.hypot(p.target.x - p.pos.x, p.target.z - p.pos.z) > 25) { p.place(p.target.x, p.target.z, p.faceYaw ?? 0); p.moving = false; p.route = null; }
+      }
+      const lead = V.person(B.lead);
+      if (lead) { const a = Math.random() * Math.PI * 2; this.teleportTo(lead.pos.x + Math.sin(a) * 4, lead.pos.z + Math.cos(a) * 4); }
+      hud.toast(A.title, `<i>${B.lead[0].toUpperCase() + B.lead.slice(1)} is about to begin. Stay near, and watch.</i>`, 5);
+    } else if (k === 'sb-mason') { this.player.activate('masons-arm'); if (this.fragment) { this.fragment.target = 0; } }
+    else if (k === 'sb-mend') this.player.heal(this.player.health.max);
+    else if (k === 'sb-ending' && V) {
+      // everyone out to the Mouth, and him with them
+      const F = this.player.progress.flags;
+      for (const f of ['finale', 'finished']) delete F[f];
+      this.player.setFlag('toldOru'); V.stories.finale = true; V.stories._fin = {};
+      const m = HOLLOW.spots.mouth, spots = [[m[0], m[1]], [-3.2, -33.6], [0.6, -33.2], [2.4, -34.4], [-1.4, -32.4]];
+      V.people.forEach((p, i) => { if (!p.ready) return; p.inside = false; const s = p.id === 'oru' ? spots[0] : spots[1 + (i % 4)]; p.place(s[0], s[1], Math.PI); p.start(p.entryAt(V.phase)); });
+      this.teleportTo(m[0] + 2.5, m[1] + 6.5, Math.PI);
+    }
+  }
+
+  /** Put him down at (x, z), on the ground, the camera behind him. */
+  teleportTo(x, z, yaw) {
+    const c = this.controller, W = this.world.collision, y = W.groundHeight(x, z, 60);
+    this.phase.reset(this.character, c);
+    c.teleport(x, y + 0.1, z, yaw ?? c.yaw); this.cam.snapTo(c, yaw ?? this.cam.yaw); this.safe.set(x, y, z);
+  }
+
+  /** The ending begins (encounter.js finale): letterbox, and the camera lifts away over the last line. */
+  ending() {
+    const c = this.controller, cam = this.camera;
+    this.cine = { t: 0, p0: cam.position.clone(), l0: new THREE.Vector3(c.pos.x, c.pos.y + 1.4, c.pos.z), endT: -1 };
+    this.input.enabled = false; c.armed = false;
+    this.hud.cinema(true); this.hud.setThread(null); this.hud.showHints(false);
+    this.post.pulse('song', 1); this.character.surge(REGION.TORSO, 1.2, 3); this.character.surge(REGION.HEAD, 1, 3);
+  }
+
+  /** While the ending plays: the camera rises behind them and looks out across the Margin; then the closing card. */
+  _cinema(dt) {
+    const C = this.cine; if (!C) return;
+    C.t += dt;
+    const W = this.world.collision, m = HOLLOW.spots.mouth, k = THREE.MathUtils.smootherstep(C.t, 0, 26);
+    const p1 = this._c1 || (this._c1 = new THREE.Vector3()), l1 = this._c2 || (this._c2 = new THREE.Vector3());
+    p1.set(m[0] + 0.8, W.groundHeight(m[0] + 0.8, m[1] + 10.5, 40) + 4.2, m[1] + 10.5);
+    l1.set(m[0] + 0.4, W.groundHeight(m[0], m[1] - 16, 40) + 1.0, m[1] - 16);
+    this.camera.position.lerpVectors(C.p0, p1, k);
+    const look = this._c3 || (this._c3 = new THREE.Vector3()); look.lerpVectors(C.l0, l1, THREE.MathUtils.smootherstep(C.t, 0, 14));
+    this.camera.lookAt(look); this.camera.updateMatrixWorld();
+    if (this.player.progress.flags.finale && C.endT < 0) C.endT = C.t;
+    if (C.endT >= 0 && C.t - C.endT > 3 && !C.faded) { C.faded = true; this.hud.fade.classList.add('on'); }
+    if (C.faded && C.t - C.endT > 6 && !C.shown) {
+      C.shown = true; this.player.setFlag('finished');
+      this.hud.cinema(false); this.hud.clearCentre();
+      this.menu.open('end');
+      setTimeout(() => this.hud.fade.classList.remove('on'), 400);
+    }
+  }
+
+  /** "Keep walking" from the closing card: the world carries on. */
+  afterEnding() {
+    this.cine = null; this.input.enabled = true; this.hud.cinema(false); this.hud.fade.classList.remove('on');
+    if (this.village) { this.village.stories.finale = false; this.village.stories._fin = {}; for (const p of this.village.people) p.direct = null; }
+    this.cam.snapTo(this.controller, this.controller.yaw);
+  }
+
+  /** Act III: once Oru has been told, and is at the Mouth with him near, the song begins. Anyone still far
+   *  behind (out of sight, so out of mind) is brought along to just behind him first. */
+  _finaleWatch() {
+    const V = this.village, E = this.encounters, F = this.player.progress.flags;
+    if (!V || !E || !F.toldOru || F.finale || E.script || this.cine) return;
+    const O = V.person('oru'), m = HOLLOW.spots.mouth, c = this.controller.pos;
+    if (!O || !O.ready || O.moving || Math.hypot(O.pos.x - m[0], O.pos.z - m[1]) > 2.6) return;
+    if (Math.hypot(c.x - m[0], c.z - m[1]) > 13) return;
+    const behind = [[-3.2, -29.5], [0.2, -29], [2.6, -30], [-1.4, -27.6]];
+    let i = 0;
+    for (const p of V.people) {
+      if (p === O || !p.ready) continue;
+      if (Math.hypot(p.pos.x - O.pos.x, p.pos.z - O.pos.z) > 24) { const b = behind[i++ % behind.length]; p.inside = false; p.place(b[0], b[1], Math.PI); p.start(p.entryAt(V.phase)); }
+    }
+    E.start(E.finale());
   }
 
   /** Things the interface should hear about: names, customs and stories learned. */
@@ -575,6 +727,7 @@ class Game {
       if (this.encounters) { this.encounters.update(dt); this.encounters.refresh(); }
     }
     this.cam.update(dt, input, c);
+    if (this.cine) this._cinema(dt);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);
     this.phase.update(dt, this.character, c, this.world.collision);
@@ -587,7 +740,11 @@ class Game {
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
     if (this.camp) this.camp.update(dt, c);
-    if (this.village && this.hollow && this.hollow.ready && this.camp && !this._storiesApplied) { this._storiesApplied = true; this.village.stories.apply(); }
+    if (this.village && this.hollow && this.hollow.ready && this.camp && !this._storiesApplied) {
+      this._storiesApplied = true; this.village.stories.apply();
+      // told Oru, but the song never happened (the game was closed on the way): they are still going to the Mouth
+      const F = this.player.progress.flags; if (F.toldOru && !F.finale) this.village.stories.finale = true;
+    }
     { const M = this.hollow && this.hollow.mendStone; if (M && M.anim && !M.anim(dt)) M.anim = null; }
     if (this.stele) this.stele.update(dt);
     if (this.drafts) this.drafts.update(dt, this.time);
@@ -613,14 +770,22 @@ class Game {
       this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed);
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
     }
-    if (this.started) this._watch(dt);
+    if (this.started) { this._watch(dt); this.journey.update(dt); this._finaleWatch(); this._flags(); }
+    if (this.sandbox && this.timeScale !== 1 && this.village) this.village.clockOffset += dt * (this.timeScale - 1);
     if (this.journalNew && !this.menu.isOpen) hud.bJournal.classList.add('new');
-    hud.setPrompt(item && item.prompt && c.state === 'ground' ? item.prompt : '');
+    hud.setPrompt(item && item.prompt && c.state === 'ground' && !this.cine && !this.menu.isOpen ? item.prompt : '');
     const arm = this.player.abilities.get('masons-arm');
     hud.setStatus(arm && arm.active ? arm.name : '', arm ? arm.remaining / arm.duration : 0);
     hud.setHealth(this.player.health.current / this.player.health.max);
     if (!this._moved && (Math.abs(input.moveX) + Math.abs(input.moveY) > 0.3)) this._moved = this.time;
     if (this._moved && hud.hintsOn && !this._hintsDone && this.time - this._moved > 14) { hud.showHints(false); this._hintsDone = true; }
+  }
+
+  /** What he has tried (for the journal's "Things to try"): set once each. */
+  _flags() {
+    const F = this.player.progress.flags, c = this.controller;
+    if (!F.wave && this.phase.isWave) this.player.setFlag('wave');
+    if (!F.climbed && c.state === 'climb') this.player.setFlag('climbed');
   }
 
   /** Melee: the striking hand is tested against strikeable things while the blow is live. */
@@ -642,6 +807,7 @@ class Game {
         if (!target) continue;
         p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
         if (!target.strike(p, fx, fz, power)) continue;
+        if (target === this.stele && c.attackPower > 1 && !this.player.progress.flags.steleMason) this.player.setFlag('steleMason');
         this._hitDone = true;
         this.hitStop = 0.05 + 0.03 * power; this.cam.shake = 0.035 + 0.03 * power;
         const n = this._hn || (this._hn = new THREE.Vector3()); n.set(-fx, 0.15, -fz).normalize();
@@ -666,6 +832,7 @@ class Game {
     this.character.setArmed(R.ready ? c.aim : c.aim * 0.4);
     const shot = R.update(dt, this.character.bones, c.armed && this.character.group.visible, this._fwd, this.sound);
     if (shot) {
+      if (!this.player.progress.flags.ray) this.player.setFlag('ray');
       this.sound.fire(R.muzzle, 0);
       const d = this._rd || (this._rd = new THREE.Vector3());
       d.set(Math.sin(c.yaw) * Math.cos(c.aimPitch), -Math.sin(c.aimPitch), Math.cos(c.yaw) * Math.cos(c.aimPitch));
