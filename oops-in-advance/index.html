@@ -666,18 +666,25 @@ function bust(who, x, y, s) {
       head(SKIN, 12);
       paper(() => { cx.beginPath(); cx.moveTo(-11, -16); cx.quadraticCurveTo(-8, -30, 10, -25); cx.quadraticCurveTo(2, -25, -4, -19); cx.quadraticCurveTo(-8, -18, -11, -16); cx.closePath(); }, '#b8b8c4', { sh: 0.8 });
       eyes(-14, 4.5); cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, -9, 5, 0.2, Math.PI - 0.2); cx.stroke(); break;
-    case 'brick': // bald, a rust moustache, teal coveralls, and the visor. Always the visor. Six weeks of Bro School and you graduate with one
-      shoulders(COL.brick); paper(RR(-2, -4, 4, 18, 1), '#188890', { sh: 0, line: 0 }); paper(RR(-12, 2, 8, 6, 1), '#fff', { sh: 0, line: 0.6 });
-      cx.fillStyle = INK; cx.font = `5px ${FT}`; cx.textAlign = 'center'; cx.fillText('DD', -8, 7);
-      paper(EL(-11.5, -13, 2.4, 3.4), '#f0c0a0', { sh: 0 }); paper(EL(11.5, -13, 2.4, 3.4), '#f0c0a0', { sh: 0 });
-      head('#f0c0a0', 12.8);
-      paper(EL(-4, -25.6, 3, 1.2), 'rgba(255,255,255,.55)', { sh: 0, line: 0 }); // the shine
-      paper(() => { cx.beginPath(); cx.moveTo(-10, -6.5); cx.quadraticCurveTo(-6, -12, 0, -10); cx.quadraticCurveTo(6, -12, 10, -6.5); cx.quadraticCurveTo(5, -8.6, 0, -7.8); cx.quadraticCurveTo(-5, -8.6, -10, -6.5); cx.closePath(); }, '#a04020', { sh: 0.6 });
-      eyes(-13.4, 4.5); cx.fillStyle = 'rgba(120,60,30,.18)'; cx.fillRect(-10, -18, 20, 3); // the visor's shade
-      paper(RR(-11.4, -25.5, 22.8, 4.4, 1.8), '#f06828', { sh: 0.6 }); // the visor: the band, round the bald head
-      paper(() => { cx.beginPath(); cx.moveTo(-15, -21.8); cx.quadraticCurveTo(-14, -15.4, 0, -14.6); cx.quadraticCurveTo(14, -15.4, 15, -21.8); cx.quadraticCurveTo(0, -19.6, -15, -21.8); cx.closePath(); }, '#e85a18', { sh: 1.2 }); // and the bill, out over the eyes
-      cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 0.7; cx.beginPath(); cx.moveTo(-10, -18.6); cx.quadraticCurveTo(0, -16.4, 10, -18.6); cx.stroke();
+    case 'brick': { // as the show draws him: bald, brown brows, a small rust moustache, teal coveralls, the DD badge, and the visor:
+      // a flat orange bill stuck to the top of his head, sticking out sideways. No band. That's the joke
+      shoulders(COL.brick); cx.strokeStyle = 'rgba(20,70,80,.5)'; cx.lineWidth = 0.6; cx.setLineDash([1.2, 1.2]); cx.beginPath(); cx.moveTo(-14, 2); cx.lineTo(-14, 13); cx.moveTo(14, 2); cx.lineTo(14, 13); cx.stroke(); cx.setLineDash([]);
+      for (const by of [3, 9]) paper(CI(0, by, 1.1), '#14505a', { sh: 0, line: 0 });
+      paper(RR(3, 1, 10, 6, 1.5), '#f4f4f4', { sh: 0.5, line: 0.6 }); paper(() => { cx.beginPath(); cx.moveTo(5.2, 2); cx.quadraticCurveTo(7.4, 4.4, 5.2, 6); cx.quadraticCurveTo(3, 4.4, 5.2, 2); cx.closePath(); }, '#3a90e0', { sh: 0, line: 0 });
+      cx.fillStyle = '#20606a'; cx.font = `bold 3.4px ${FB}`; cx.textAlign = 'center'; cx.fillText('DD', 9.6, 5.4);
+      paper(EL(-10.8, -13, 2.4, 3.2), '#f0c0a0', { sh: 0 }); paper(EL(10.8, -13, 2.4, 3.2), '#f0c0a0', { sh: 0 });
+      paper(RR(-10.5, -27.6, 21, 25.4, 9.5), '#f0c0a0'); // the head, as round-square as the show's
+      paper(EL(-3, -25, 3, 1.1), 'rgba(255,255,255,.5)', { sh: 0, line: 0 });
+      cx.strokeStyle = '#6a4a30'; cx.lineWidth = 1.2; cx.lineCap = 'round';
+      for (const sd of [-1, 1]) { cx.beginPath(); cx.moveTo(sd * 1.8, -19.2); cx.quadraticCurveTo(sd * 4, -20.6, sd * 6.8, -19.4); cx.stroke(); }
+      cx.lineCap = 'butt';
+      for (const sd of [-1, 1]) { paper(CI(sd * 4.2, -15.4, 2.6), '#fff', { sh: 0, line: 0.8 }); paper(CI(sd * 4.2 + 0.4, -15.2, 1.3), INK, { sh: 0, line: 0 }); }
+      paper(EL(-7.2, -10.6, 2.4, 1.4), 'rgba(232,96,96,.26)', { sh: 0, line: 0 }); paper(EL(7.2, -10.6, 2.4, 1.4), 'rgba(232,96,96,.26)', { sh: 0, line: 0 });
+      paper(() => { cx.beginPath(); cx.moveTo(-6, -9.6); cx.quadraticCurveTo(0, -13.6, 6, -9.6); cx.quadraticCurveTo(0, -10.4, -6, -9.6); cx.closePath(); }, '#a04020', { sh: 0.4, line: 0.8 }); // the moustache
+      cx.strokeStyle = INK; cx.lineWidth = 0.9; cx.beginPath(); cx.arc(0, -8.4, 2, 0.4, Math.PI - 0.4); cx.stroke();
+      paper(RR(-1.6, -24.6, 17.6, 3.8, 1.9), '#f06828', { sh: 0.8, line: 1 }); // the visor
       break;
+    }
     case 'june':
       shoulders(COL.june); paper(RR(-11, 0, 22, 14, 2), '#3a64a8', { sh: 0 });
       paper(() => { cx.beginPath(); cx.moveTo(-12, -6); cx.lineTo(-12.5, -18); cx.quadraticCurveTo(0, -33, 12.5, -18); cx.lineTo(12, -6); cx.lineTo(8, -6); cx.lineTo(8, -17); cx.lineTo(-8, -17); cx.lineTo(-8, -6); cx.closePath(); }, '#1c1418', { sh: 0 });
