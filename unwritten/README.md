@@ -110,7 +110,7 @@ src/
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
     interaction.js        interactables and silent narrative / encounter volumes
-    memoryFragment.js  strikeStele.js  effects.js
+    memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
   ui/                     HUD, touch controls, laboratory panel
 ```
 

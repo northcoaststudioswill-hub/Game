@@ -18,6 +18,7 @@ import { InteractionSystem } from './gameplay/interaction.js';
 import { MemoryFragment } from './gameplay/memoryFragment.js';
 import { StrikeStele } from './gameplay/strikeStele.js';
 import { HandTrail, ImpactRings, ContactShadows } from './gameplay/effects.js';
+import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -140,7 +141,8 @@ class Game {
     const w = this.world, I = this.interactions, P = this.player, c = this.controller;
     if (this.fragment) this.scene.remove(this.fragment.group);
     if (this.stele) this.scene.remove(this.stele.group);
-    I.items.length = 0; this.fragment = null; this.stele = null; this.memoryItem = null;
+    for (const k of this.cairns || []) this.scene.remove(k.group);
+    I.items.length = 0; this.fragment = null; this.stele = null; this.memoryItem = null; this.cairns = [];
     if (!w.site) return;
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
@@ -148,6 +150,7 @@ class Game {
     this.scene.add(this.fragment.group);
     this.stele = new StrikeStele(w, w.site.totem.x, w.site.totem.z, w.site.totem.y + 0.14);
     this.scene.add(this.stele.group);
+    for (const [x, z, seed] of CAIRN_SITES) { const k = new Cairn(w, x, z, seed); this.cairns.push(k); this.scene.add(k.group); }
 
     if (!P.abilities.has('masons-arm')) {
       P.grantAbility({
@@ -291,6 +294,7 @@ class Game {
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.stele) this.stele.update(dt);
+    for (const k of this.cairns || []) k.update(dt);
     this.rings.update(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.placeSun(c.pos);
@@ -320,19 +324,23 @@ class Game {
     root.set(c.pos.x, c.pos.y + 1.32, c.pos.z);
     const live = attacking && c.stateT > def.hit[0] - 0.1 && c.stateT < def.hit[1] + 0.04;
     this.trail.update(dt, hand, root, live, c.attackPower);
-    if (attacking && c.attackHitOpen && !this._hitDone && this.stele) {
+    if (attacking && c.attackHitOpen && !this._hitDone) {
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       const p = this._hp || (this._hp = new THREE.Vector3());
-      p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
       const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
-      if (this.stele.strike(p, fx, fz, power)) {
+      // anything strikeable answers strike(point, dirX, dirZ, power) and has x, z
+      for (const target of [this.stele, ...(this.cairns || [])]) {
+        if (!target) continue;
+        p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
+        if (!target.strike(p, fx, fz, power)) continue;
         this._hitDone = true;
         this.hitStop = 0.05 + 0.03 * power; this.cam.shake = 0.035 + 0.03 * power;
         const n = this._hn || (this._hn = new THREE.Vector3()); n.set(-fx, 0.15, -fz).normalize();
-        p.set(this.stele.x - fx * 0.4, hand.y, this.stele.z - fz * 0.4);
+        p.set(target.x - fx * 0.4, hand.y, target.z - fz * 0.4);
         this.rings.spawn(p, n, 0.4 + 0.14 * power);
         this.character.flash = Math.max(this.character.flash, 0.25 * power);
         this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
+        break;
       }
     }
   }
