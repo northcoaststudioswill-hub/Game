@@ -3,15 +3,16 @@
 **The Ford, day nineteen.** This is the graphics and combat test slice for *Sootborn: The Assay*, in the Gilded Anatomical Realism direction. It is separate from the Sootborn game on the `sootborn` branch.
 
 - `index.html`: the slice. It is self-contained, so you can open it straight from disk.
-- `suite.html`: the character dev suite, where the look is refined. The game is frozen; character work happens here.
+- `suite.html`: the character dev suite, where the look and the fighting forms are refined.
 
 ## Character suite
 
-Four benches, chosen by the tabs on the left:
+Five benches, chosen by the tabs on the left:
 
 - **Inspect**: one character, full quality. Camera views (full, front, ¾, side, back, face, hands, ram, feet, game), a turntable, and a game-camera inset at 1:1. Overlays for wireframe, skeleton, cape colliders and sockets. Every clip, plus pause, frame step, slow motion, run speed, fatigue and a scrub bar. Extreme poses. Painted-light and rim strength. Deterioration sliders and presets. A definition editor (build, height, palette) that rebuilds on demand.
 - **Lineup**: every definition side by side on one ground, with a height ruler and pose-all buttons.
 - **Face**: the head alone, live-rebuilt as you move the face sliders, with eyes that follow the camera.
+- **Forms**: Kael and Vant on flat ground, running on the game's own fighters and combat resolution. Play any single move from either man, or a scripted exchange (the chain, the Turn, the answer, the clash, the guard broken, the hook, three blows, to the knees, off his feet, Breach) at full speed, in slow motion or frame by frame, from side, three-quarter, top and game cameras.
 - **Stress**: up to 48 clones posed from the original, for frame time and draw calls.
 
 Along the top: six lighting presets (studio, Ford day, overcast, golden hour, campfire, rim only) and six render modes (lit, clay, silhouette, value, normals, material IDs). The A/B pair takes a snapshot and wipes it against the live view.
@@ -40,18 +41,34 @@ node build.mjs          # minified
 node build.mjs --dev    # readable
 ```
 
+## Fighting
+
+Two forms meet at the Ford, and each is its own set of clips in `src/anim/moves.js`.
+
+- **The Turn** (Kael). Practical aggression. He stands ram side forward with the blade coiled at his hip, and he never gives ground: he does not stop pressure, he turns it. The chain is cut, reverse cut, leaping overhead. Round it he has the Wide Cut, the boot, a headbutt when the boot is thrown chest to chest, the ram on its piston, the hook line, and Breach on a full reserve. His parry carries him round behind the man who struck.
+- **The Measure** (Vant, and the Accredited). Upright, side on, point in line, fought from a kept distance. Three blows: thrust, cross cut, overhead. A parry answers by itself. A guard turns a light cut aside and has to be broken with the boot, the ram or a heavy blow.
+
+Each character moves from a profile (cadence, stance, guard, anticipation, recovery, turning, fatigue, confidence) in `src/char/defs.js`; the profile scales the clips, so two men given the same move do not throw it alike.
+
+**Pace.** The feel is the first style test's: a cut winds up in about a tenth of a second and the next one chains a fifth of a second later; every blow that lands flinches the man and drives him back; hits stop the frame (0.075 s light, 0.13 s heavy), shake the camera and kick the lens. Inputs are buffered for a third of a second, attacks aim at the nearest man in front of the stick, and once a blow is on its way the dash cancels the rest of it.
+
+**Rules.** A blow lands when the drawn weapon passes through the other man inside the move's arc and reach; the animation is the hitbox's clock. A strike landed in the last 0.17 s of an enemy wind-up is a clash and staggers him. An ordinary killing blow drops a man to his knees and then over; a heavy one takes him off his feet onto his back. Men fall faster than they rise. A captain who has been hit three times running sets himself and answers through the fourth.
+
+How it is animated (`src/anim`): clips key only the parts they move, on separate tracks, over the standing guard. Cuts are generated as arcs (the hand circles a pivot, the blade trails and then passes, the edge leads), authored in the fighter's own space so the blade passes through the target at contact. Feet are pinned to the ground in world space and step, one at a time, only when the pose has moved far enough from them; the hips sink so the legs reach. Head and neck watch the opponent.
+
 ## Play
 
 | | Keyboard / mouse | Gamepad | Touch |
 |---|---|---|---|
 | Move | WASD / arrows | left stick | left half: floating stick |
-| Chain (3 hits) | J / left click | X | CHAIN |
-| Heavy | K / right click | Y | HEAVY |
-| Kick (guard break) | L | B | KICK |
+| Cut (chain of three) | J / left click | X | CUT |
+| Wide Cut | K / right click | Y | WIDE |
+| Boot (guard break; headbutt up close) | L | B | BOOT |
 | Ram (piston) | U | RB | RAM |
+| Hook line | H | LT | HOOK |
 | Breach (full reserve) | Q | RT | BREACH |
-| Dodge | Space | A | DODGE |
-| Parry | I / Shift | LB | PARRY |
+| Dash (cut out of it for a dash cut) | Space | A | DASH |
+| Parry (the Turn) | I / Shift | LB | PARRY |
 | Pause | Esc / P | Start | — |
 
 You can skip a shot in a cutscene with Enter or a tap.
@@ -60,10 +77,13 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 If you lose after the second wind, the bout restarts a little easier.
 
+**Melee (not for the record).** The pause sheet has a second mode, also at `?mode=melee`: Teal cadets come at Kael two and three at a time, one attacking while the others circle, and are replaced as they fall. It exists to test the pace against several men. The Ford itself stays single combat with Vant.
+
 ## URL flags
 
 - `?q=mobile` or `?q=high`: quality tier. Phones choose mobile on their own, and the choice is saved from the pause sheet.
 - `?skip=1`: start in the fight.
+- `?mode=melee`: start in the cadet melee.
 - `?bot=1`: autoplay Kael, for soak tests.
 - `window.GAME`: debug hooks (`fixedDt`, `victory()`, `secondWind()`, `ui`, the fighters, the AI).
 
@@ -75,9 +95,9 @@ If you lose after the second wind, the bout restarts a little easier.
 | `src/char` | anatomy, gear, hair, builder, character definitions (Kael, Vant, Lucan, cadets) |
 | `src/render` | materials (plate, gilt, cloth, skin, hair; deterioration; painted light), daylight stage |
 | `src/suite` | the character dev suite |
-| `src/anim` | rig and IK, move clips with timing data, animator, verlet cape |
+| `src/anim` | rig and IK, track clips and the two forms, animator (planted feet, look-at), verlet cape |
 | `src/world` | terrain and river, water, forest with canopy fade, landmarks, the Ford |
-| `src/game` | fighters, combat resolution, Vant's AI, camera, input, effects, administrative UI, encounter |
+| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI, encounter |
 
 ## Notes
 

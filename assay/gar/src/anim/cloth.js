@@ -101,6 +101,10 @@ export class Cape {
     // if the wearer has been moved (a cut, a respawn), the cloth is set down again rather than dragged across the ground
     { const m = (W >> 1), a = _v.copy(this.anchors[m]); bone.localToWorld(a); if (Math.hypot(a.x - p[m * 3], a.y - p[m * 3 + 1], a.z - p[m * 3 + 2]) > 0.5) this.teleport(); }
     const caps = this.capsules();
+    // a cape lives behind its wearer: it may not cross the plane of his back or ride up over his shoulders,
+    // however hard a leap throws it
+    const mid = this.anchors[W >> 1], a0 = _v.copy(mid).clone(); bone.localToWorld(a0);
+    const bq = bone.getWorldQuaternion(new THREE.Quaternion()), bn = new THREE.Vector3(0, 0, 1).applyQuaternion(bq), bu = new THREE.Vector3(0, 1, 0).applyQuaternion(bq);
     const tmp = new THREE.Vector3(), A = new THREE.Vector3(), AB = new THREE.Vector3();
     const gust = 0.6 + 0.4 * Math.sin(this.time * 1.3) * Math.sin(this.time * 0.37);
     for (let s = 0; s < steps; s++) {
@@ -108,7 +112,7 @@ export class Cape {
       for (let v = W; v < W * Hn; v++) {
         const k = v * 3;
         for (let a = 0; a < 3; a++) {
-          const x = p[k + a], vel = (x - q[k + a]) * 0.965;
+          const x = p[k + a], vel = Math.max(-0.11, Math.min(0.11, (x - q[k + a]) * 0.965));
           const acc = a === 1 ? -9.8 : (a === 0 ? this.wind.x : this.wind.z) * gust;
           q[k + a] = x; p[k + a] = x + vel + acc * h * h;
         }
@@ -132,6 +136,8 @@ export class Cape {
             const d = tmp.distanceTo(A), rr = r + 0.012;
             if (d < rr && d > 1e-6) tmp.sub(A).multiplyScalar(rr / d).add(A);
           }
+          const dn = (tmp.x - a0.x) * bn.x + (tmp.y - a0.y) * bn.y + (tmp.z - a0.z) * bn.z; if (dn > 0.015) tmp.addScaledVector(bn, 0.015 - dn);
+          const du = (tmp.x - a0.x) * bu.x + (tmp.y - a0.y) * bu.y + (tmp.z - a0.z) * bu.z; if (du > 0.03 && bu.y > 0.3) tmp.addScaledVector(bu, 0.03 - du);
           const gy = this.ground ? this.ground(tmp.x, tmp.z) + 0.01 : 0.01;
           if (tmp.y < gy) tmp.y = gy;
           p[k] = tmp.x; p[k + 1] = tmp.y; p[k + 2] = tmp.z;

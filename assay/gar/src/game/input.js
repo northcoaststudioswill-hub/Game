@@ -1,9 +1,9 @@
 // Keyboard, mouse, gamepad and touch, all reduced to one intent: a move vector and pressed moves.
 import * as THREE from 'three';
 
-export const ACTIONS = ['chain', 'heavy', 'kick', 'ram', 'breach', 'dodge', 'parry'];
-const KEYS = { KeyJ: 'chain', KeyK: 'heavy', KeyL: 'kick', KeyU: 'ram', KeyQ: 'breach', Space: 'dodge', KeyI: 'parry', ShiftLeft: 'parry', Enter: 'confirm', Escape: 'pause', KeyP: 'pause' };
-const PAD = { 2: 'chain', 3: 'heavy', 1: 'kick', 5: 'ram', 7: 'breach', 0: 'dodge', 4: 'parry', 9: 'pause' };
+export const ACTIONS = ['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry'];
+const KEYS = { KeyJ: 'chain', KeyK: 'heavy', KeyL: 'kick', KeyU: 'ram', KeyH: 'hook', KeyQ: 'breach', Space: 'dodge', KeyI: 'parry', ShiftLeft: 'parry', Enter: 'confirm', Escape: 'pause', KeyP: 'pause' };
+const PAD = { 2: 'chain', 3: 'heavy', 1: 'kick', 5: 'ram', 6: 'hook', 7: 'breach', 0: 'dodge', 4: 'parry', 9: 'pause' };
 
 export class Input {
   constructor(el) {
@@ -33,7 +33,7 @@ export class Input {
     const st = document.createElement('div'); st.id = 'tstick'; document.body.appendChild(st);
     const kn = document.createElement('div'); kn.id = 'tknob'; kn.innerHTML = '<i></i>'; document.body.appendChild(kn);
     const B = document.createElement('div'); B.id = 'tbtns'; document.body.appendChild(B);
-    const btns = [['chain', 'CHAIN', 150, 150, 78], ['heavy', 'HEAVY', 70, 158, 58], ['dodge', 'DODGE', 158, 66, 62], ['kick', 'KICK', 4, 170, 54], ['ram', 'RAM', 80, 80, 54], ['parry', 'PARRY', 176, 2, 52], ['breach', 'BREACH', 8, 96, 56]];
+    const btns = [['chain', 'CUT', 150, 150, 78], ['heavy', 'WIDE', 70, 158, 58], ['dodge', 'DASH', 158, 66, 62], ['kick', 'BOOT', 4, 170, 54], ['hook', 'HOOK', 104, 14, 52], ['ram', 'RAM', 80, 80, 54], ['parry', 'PARRY', 176, 2, 52], ['breach', 'BREACH', 8, 96, 56]];
     for (const [a, label, x, y, s] of btns) {
       const b = document.createElement('b'); b.textContent = label; Object.assign(b.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px' });
       b.addEventListener('touchstart', (e) => { e.preventDefault(); this.mode = 'touch'; this.pressed.add(a); b.classList.add('on'); }, { passive: false });

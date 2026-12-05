@@ -7,7 +7,8 @@ import { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { Fighter } from './fighter.js';
 import { FightCamera } from './camera.js';
-import { DuellistAI } from './ai.js';
+import { DuellistAI, CadetAI } from './ai.js';
+import { resolve, feedback, HookLine, hooked } from './combat.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { FX } from './fx.js';
@@ -43,7 +44,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
 const ui = new UI();
 const input = new Input(renderer.domElement);
-const G = { mode: 'load', t: 0, timeScale: 1, hitstop: 0, slow: 0, paused: false, kaelHits: 0, ease: 0, secondUsed: false, said: new Set(), started: 0 };
+const G = { mode: 'load', t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, kaelHits: 0, ease: 0, secondUsed: false, said: new Set(), started: 0 };
 window.GAME = G; G.input = input; G.ui = ui;
 // Kael's lines queue rather than talk over each other
 const vq = []; let vBusy = 0;
@@ -62,12 +63,14 @@ async function boot() {
   const kc = buildCharacter(KAEL, { quality: P.char });
   ui.progress(0.55, 'Captain Vant'); await yieldFrame();
   const vc = buildCharacter(VANT, { quality: P.char });
-  G.kael = new Fighter(kc, { scene, world, fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 4.8, team: 'violet' });
-  G.vant = new Fighter(vc, { scene, world, fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 180, poise: 55, speed: 3.6, team: 'teal' });
+  G.kael = new Fighter(kc, { scene, world, fx, pos: [0.6, 0, 6.2], facing: Math.PI, hp: 100, poise: 45, speed: 5.4, team: 'violet', player: true });
+  G.vant = new Fighter(vc, { scene, world, fx, pos: [-0.4, 0, -3.4], facing: 0, hp: 460, poise: 60, speed: 3.6, team: 'teal', boss: true });
+  G.foes = [G.vant]; G.ais = []; G.cadets = [];
+  G.line = new HookLine(scene);
   G.kael.trail = fx.trail(kc.sockets.blade, [1, 0.92, 0.75]);
   G.vant.trail = fx.trail(vc.sockets.blade, [0.8, 0.95, 1]);
   for (const f of [G.kael, G.vant]) { f.update(1 / 60); f.anim.cape?.teleport(); }
-  G.ai = new DuellistAI(G.vant, G.kael);
+  G.ai = new DuellistAI(G.vant, G.kael); G.ais = [G.ai];
   G.ai.onTaunt = (i) => ui.taunt(TEXT.taunt[i % 3]);
   G.kael.onQueued = (n) => doAction(n);
   // the watchers in the tree line
@@ -95,8 +98,8 @@ async function boot() {
   renderer.compile(scene, camera);
   ui.loaded();
   window.GAME.ready = true;
-  Object.assign(G, { victory, secondWind, lost, resetFight });
-  if (Q.get('skip')) startFight(); else runIntro();
+  Object.assign(G, { victory, secondWind, lost, resetFight, setMelee });
+  if (Q.get('mode') === 'melee') await setMelee(true); else if (Q.get('skip')) startFight(); else runIntro();
   requestAnimationFrame(loop);
 }
 
@@ -139,7 +142,7 @@ function startFight() {
   G.mode = 'fight'; G.started = G.t;
   ui.clearCaption(); ui.hideCard(); ui.hud(true); if (touchy && input.touch) input.mode = 'touch'; ui.hint(input.mode); input.showTouch(!!input.touch);
   G.cam.release();
-  G.vant.state = 'idle';
+  G.vant.state = 'idle'; G.kael.anim.replant(); G.vant.anim.replant();
   if (Q.get('skip')) { G.kael.pos.set(0.4, 0, 2.2); G.kael.facing = Math.PI; }
 }
 
@@ -149,7 +152,7 @@ async function secondWind() {
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
   V.move.set(0, 0); V.anim.stop(0.2); V.state = 'cine';
-  G.slow = 0;
+  G.time.slow = 0;
   G.cam.cut(closeUp(K, 2.2, 0.8, 0.5), closeUp(K, 1.6, 0.5, 0.25), 3.5);
   await wait(1.2);
   ui.setBloom(true);
@@ -176,7 +179,7 @@ async function victory() {
   G.mode = 'cine';
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
-  G.slow = 1.4;
+  G.time.slow = 1.4;
   ui.fin(...TEXT.fin);
   await wait(2.2);
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
@@ -208,88 +211,141 @@ async function victory() {
 
 function resetFight(full) {
   const K = G.kael, V = G.vant;
-  for (const f of [K, V]) { f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.action = null; f.anim.stop(0.01); f.vel.set(0, 0, 0); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; }
+  for (const f of [K, V, ...G.cadets]) { f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.action = null; f.pull = null; f.orbit = null; f.anim.stop(0.01); f.anim.replant(); f.vel.set(0, 0, 0); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; }
   K.fury = 0; K.pos.set(0.4, 0, 2.6); K.facing = Math.PI; V.pos.set(-0.4, 0, -3.4); V.facing = 0;
   if (full) { K.pos.set(0.6, 0, 6.2); G.ease = 0; G.secondUsed = false; G.said.clear(); G.kaelHits = 0; for (const f of [K, V]) { const w = f.c.wear; w.uWet.value = 0; w.uWetLine.value = 0; w.uMud.value = 0; w.uBlood.value = 1; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uScratch.value = 0.08; w.uDamage.value = 0; w.uDirt.value = 0.12; } }
   G.ai.ease = G.ease; G.ai.taunted = 0;
-  G.slow = 0;
-  K.anim.cape?.teleport();
+  G.time.slow = 0; G.time.hitstop = 0;
+  if (G.melee) { V.pos.set(-4.2, 0, -10.6); V.state = 'cine'; G.cadets.forEach((c, i) => { c.pos.set(...SPAWN[i % SPAWN.length]); c.facing = 0; c.place(); }); G.felled = 0; }
+  for (const f of [K, V]) { f.place(); f.anim.replant(); }
+  K.anim.cape?.teleport(); V.anim.cape?.teleport();
+}
+
+// ------------------------------------------------------------------------------ melee: the first style test's fight
+// Teal cadets, one after another, on the same ground. Not part of the day's record; a place to feel the pace.
+const SPAWN = [[-1.6, 0, -6.4], [1.9, 0, -7.0], [0.2, 0, -8.2]];
+async function setMelee(on) {
+  const K = G.kael, V = G.vant;
+  G.mode = 'cine'; ui.hud(false); ui.setVeil(true);
+  await new Promise(r => setTimeout(r, 650));
+  if (on && !G.cadets.length) {
+    const n = qName === 'mobile' ? 2 : 3;
+    for (let i = 0; i < n; i++) {
+      ui.card('TEAL CADETS', `Calling the line: ${i + 1} of ${n}`, 0);
+      await yieldFrame(); await yieldFrame();
+      const c = buildCharacter({ ...TEAL_CADET, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } }, { quality: 0.6 * P.char });
+      const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i], facing: 0, hp: 44, poise: 18, speed: 3.1, team: 'teal', name: 'Teal cadet' });
+      f.trail = G.fx.trail(c.sockets.blade, [0.8, 0.95, 1]);
+      G.cadets.push(f);
+    }
+    renderer.compile(scene, camera);
+    ui.hideCard();
+  }
+  G.melee = on;
+  for (const c of G.cadets) c.c.root.visible = on;
+  if (on) {
+    const ring = { token: null, all: [] };
+    ring.all = G.cadets.map((c, i) => new CadetAI(c, K, ring, i));
+    G.ais = ring.all; G.foes = G.cadets;
+    ui.foe('House Teal', 'Cadets', 'Felled'); ui.place('The Ford', 'Melee · not for the record');
+  } else {
+    G.ais = [G.ai]; G.foes = [V];
+    ui.foe('Captain · House Teal', 'Vant', 'Guard'); ui.place('The Ford', 'Single combat for the crossing');
+  }
+  resetFight(true);
+  if (on) K.pos.set(0.4, 0, 2.6);
+  K.place(); K.anim.replant(); K.anim.cape?.teleport();
+  ui.setVeil(false);
+  if (on || Q.get('skip')) startFight(); else runIntro();
+}
+function meleeTick() {
+  const K = G.kael;
+  for (const c of G.cadets) {
+    if (c.state === 'down' && c.hp <= 0 && c.t > 2.6) {
+      // back across the ford: a fresh cadet from the far bank
+      const sp = SPAWN[(G.felled + G.cadets.indexOf(c)) % SPAWN.length];
+      c.pos.set(sp[0] + (Math.random() - 0.5), 0, sp[2] - 3); c.facing = 0; c.hp = c.maxHp; c.poise = c.maxPoise; c.state = 'idle'; c.vel.set(0, 0, 0);
+      c.anim.stop(0.01); c.anim.replant(); c.place();
+      const w = c.c.wear; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uDamage.value = 0; w.uScratch.value = 0.08;
+    } else if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
+  }
+  if (K.state === 'down' && K.t > 1.5) { K.hp = K.maxHp; K.getUp(); G.felled = 0; }
 }
 
 // ------------------------------------------------------------------------------ the player's moves
-function chainName() {
-  const a = G.kael.action;
-  if (a && G.kael.state === 'action') { if (a.name === 'chain1') return 'chain2'; if (a.name === 'chain2') return 'chain3'; }
-  return 'chain1';
+// Aim: the nearest man, leaning toward where the stick points.
+function pickTarget(range = 4.4) {
+  const K = G.kael, m = G.cam.worldDir(input.move);
+  const want = m.lengthSq() > 0.05 ? new THREE.Vector3(m.x, 0, m.y).normalize() : K.forward();
+  let best = null, bs = 1e9;
+  for (const f of G.foes) {
+    if (!f.alive() || f.state === 'cine') continue;
+    const to = f.pos.clone().sub(K.pos).setY(0), d = to.length(); if (d > range) continue;
+    const sc = d - to.normalize().dot(want) * 1.6 + (f.state === 'down' ? 3 : 0);
+    if (sc < bs) { bs = sc; best = f; }
+  }
+  return best;
 }
 function doAction(n) {
-  const K = G.kael, V = G.vant;
-  if (n === 'chain') n = chainName();
+  const K = G.kael;
+  if (G.mode !== 'fight') return;
+  const a = K.state === 'action' ? K.action : null;
+  if (n === 'chain') {
+    if (a?.clip.dash && a.t > 0.07) n = 'dashcut';
+    else n = a?.name === 'chain1' ? 'chain2' : a?.name === 'chain2' ? 'chain3' : 'chain1';
+  }
   if (n === 'breach' && K.fury < 100) return;
-  const toV = V.pos.clone().sub(K.pos).setY(0), d = toV.length();
-  let dir = null;
+  if (n === 'hook' && G.hookCool > 0) return;
+  const m = G.cam.worldDir(input.move), moving = m.lengthSq() > 0.05;
+  let dir = null, target = null, force = n === 'dashcut';
   if (n === 'dodge') {
-    const m = G.cam.worldDir(input.move);
-    dir = m.lengthSq() > 0.02 ? new THREE.Vector3(m.x, 0, m.y).normalize() : K.forward().negate();
-  } else if (d < 5) { K.facing = Math.atan2(toV.x, toV.z); dir = toV.normalize(); }
-  const a = K.act(n, { dir });
-  if (!a) return;
+    if (G.dashCool > 0) { K.queued = 'dodge'; K.queuedT = 0.2; return; }
+    dir = moving ? new THREE.Vector3(m.x, 0, m.y).normalize() : K.forward();
+    // the dash cuts a strike short once the blow is on its way, as in the first test
+    force = !!a && !a.clip.dash && (!a.clip.hit || a.t >= a.clip.hit[0]);
+  } else {
+    target = pickTarget(n === 'hook' ? 8 : 4.4);
+    if (n === 'kick' && target && target.pos.distanceTo(K.pos) < 1.2) n = 'butt';
+  }
+  const act = K.act(n, { dir, target, force });
+  if (!act) return;
+  if (n === 'dodge') { K.facing = Math.atan2(dir.x, dir.z); G.dashCool = 0.42; }
+  else if (target) { K.facing = Math.atan2(target.pos.x - K.pos.x, target.pos.z - K.pos.z); K.actDir = K.forward(); }
+  else if (moving) { K.facing = Math.atan2(m.x, m.y); K.actDir = K.forward(); }
   if (n === 'breach') K.fury = 0;
-  if (V.state === 'action' || true) G.ai.noteFoe(n);
+  if (n === 'hook') G.hookCool = 2.2;
+  for (const ai of G.ais) ai.noteFoe?.(n);
 }
 
 // ------------------------------------------------------------------------------ combat resolution
-function resolve(A, D) {
-  if (!A.active() || D.hp <= 0 || D.state === 'down') return;
-  if (D.inIframes()) return;
-  if (A.hitDone.has(D)) return;
-  // the strike's authored arc: reach from the attacker's centre and a half-angle about the facing.
-  // The visual blade sells the swing; the arc decides it, so a hit reads the same every time.
-  const n = A.action.name, s = { kind: n === 'kick' ? 'kick' : (n === 'ram' || n === 'breach') ? 'ram' : 'blade' };
-  const ARC = { chain1: [1.75, 75], chain2: [1.75, 75], chain3: [1.9, 55], heavy: [1.95, 70], kick: [1.35, 40], ram: [1.45, 40], breach: [1.75, 45], lunge: [2.1, 35], cut: [1.8, 70] };
-  const [reach, half] = ARC[n] || [A.action.clip.reach || 1.7, 60];
-  const [c0, c1, cr] = D.hurtCapsule();
-  const to = D.pos.clone().sub(A.pos).setY(0), dist = to.length();
-  const ang = Math.acos(THREE.MathUtils.clamp(to.clone().normalize().dot(A.forward()), -1, 1)) * 180 / Math.PI;
-  const hit = dist - cr <= reach && ang <= half;
-  const point = c0.clone().lerp(c1, s.kind === 'kick' ? 0.25 : 0.62).addScaledVector(to.normalize(), -cr * 0.9);
-  if (!hit) return;
-  A.hitDone.add(D);
-  const clip = A.action.clip;
-  // parry: the blade meets the line
-  if (D.inParry() && s.kind !== 'ram') {
-    A.stagger(D.pos.clone().sub(A.pos).setY(0).normalize());
-    D.riposte = 1.6; D.stats.parries++;
-    G.fx.sparks(point, [0, 1, 0], 34); G.cam.shake(0.35); G.hitstop = 0.14; G.slow = 0.35;
-    if (D === G.kael) { D.fury = Math.min(100, D.fury + 18); }
-    return;
-  }
-  let dmg = clip.dmg * (A.riposte > 0 ? A.riposte : 1) * (A === G.vant ? (1 - G.ease * 0.18) : 1);
-  A.riposte = 0;
-  const res = D.takeHit({ from: A, dmg, poise: clip.poise ?? 10, push: clip.push, guardBreak: clip.guardBreak || A.action.name === 'kick', kind: s.kind, point });
-  const dir = point.clone().sub(A.pos).setY(0.4).normalize();
-  if (res === 'block') {
-    G.fx.sparks(point, dir.toArray(), 16); G.hitstop = 0.05; G.cam.shake(0.12);
-  } else {
-    if (s.kind === 'blade') { G.fx.sparks(point, dir.toArray(), 10); G.fx.blood(point, dir.toArray(), 8); }
-    else { G.fx.dust(point, 6, [0.8, 0.78, 0.72]); if (s.kind === 'ram') G.fx.steam(point, dir.toArray(), 14); }
-    const depth = G.world.waterDepth(D.pos.x, D.pos.z);
-    if (depth > 0.02) { G.fx.splash(D.pos.clone().setY(-0.32), res === 'down' ? 60 : 24, res === 'down' ? 1.4 : 1); G.world.water.splash(D.pos.x, D.pos.z, 1); }
-    G.hitstop = Math.min(0.16, 0.05 + dmg / 220); G.cam.shake(Math.min(0.6, 0.15 + dmg / 60));
-    A.stats.hits++; A.combo++; A.comboT = 1.4; A.stats.maxCombo = Math.max(A.stats.maxCombo, A.combo);
-    if (A === G.kael) {
-      A.fury = Math.min(100, A.fury + 9);
-      G.kaelHits++;
+const _pv = new THREE.Vector3();
+const ENV = {
+  get fx() { return G.fx; }, get world() { return G.world; }, get cam() { return G.cam; }, time: G.time,
+  scale: (A) => (A === G.vant ? 1 - G.ease * 0.18 : 1),
+  pop(text, point, cls) { _pv.copy(point).project(camera); if (_pv.z > 1) return; ui.pop(text, (_pv.x * 0.5 + 0.5) * innerWidth, (-_pv.y * 0.5 + 0.5) * innerHeight, cls); },
+};
+function strike(A, D) {
+  const r = resolve(A, D, ENV); if (!r) return;
+  feedback(r, ENV);
+  const K = G.kael, V = G.vant, { res, dmg } = r;
+  if (res === 'evade') return;
+  if (res === 'parry') { if (D === K) K.fury = Math.min(100, K.fury + 18); return; }
+  if (res === 'block') return;
+  if (A === K) {
+    K.fury = Math.min(100, K.fury + (res === 'clash' ? 16 : r.clip.big ? 14 : 9));
+    G.kaelHits++;
+    if (!G.melee) {
       for (const [n, t] of TEXT.voiceAt) if (G.kaelHits === n && !G.said.has(t)) { G.said.add(t); say(t, 3.6); }
-      if (A.fury >= 100 && !G.said.has('fury')) { G.said.add('fury'); say(TEXT.fury, 3.4); }
+      if (K.fury >= 100 && !G.said.has('fury')) { G.said.add('fury'); say(TEXT.fury, 3.4); }
       if (D.hp < D.maxHp * 0.5 && !G.said.has('half')) { G.said.add('half'); say(TEXT.half, 3.4); }
-    } else {
-      D.fury = Math.min(100, D.fury + 6);
-      if (dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
     }
+  } else if (D === K) {
+    K.fury = Math.min(100, K.fury + 6); K.invuln = Math.max(K.invuln, 0.35); ui.hurt();
+    if (!G.melee && dmg >= 12 && !G.said.has('hurt')) { G.said.add('hurt'); say(TEXT.hurt, 3.2); }
   }
   if (res === 'down') {
-    if (D === G.vant) { G.endT = G.t; victory(); }
+    if (G.melee) { if (D !== K) { G.felled++; G.time.slow = Math.max(G.time.slow, 0.3); } }
+    else if (D === V) { G.endT = G.t; victory(); }
     else if (!G.secondUsed) secondWind();
     else lost();
   }
@@ -298,13 +354,14 @@ function resolve(A, D) {
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
 function bot(pressed) {
-  const K = G.kael, V = G.vant, d = K.pos.distanceTo(V.pos);
+  const K = G.kael, V = pickTarget(30) || G.vant, d = K.pos.distanceTo(V.pos);
   const to = V.pos.clone().sub(K.pos).setY(0).normalize();
-  if (d > 1.9) K.move.set(to.x, to.z); else K.move.set(0, 0);
+  if (d > 1.7) K.move.set(to.x, to.z); else K.move.set(0, 0);
   G.botT = (G.botT || 0) - 1;
   const va = V.action, vh = va?.clip.hit;
-  if (va && vh && V.state === 'action' && va.t > vh[0] - 0.2 && va.t < vh[0] && Math.random() < 0.08) pressed.add(Math.random() < 0.5 ? 'parry' : 'dodge');
-  if (d < 2.4 && G.botT < 0) { G.botT = 6 + Math.random() * 10; const r = Math.random(); pressed.add(K.fury >= 100 ? 'breach' : r < 0.6 ? 'chain' : r < 0.75 ? 'kick' : r < 0.9 ? 'heavy' : 'ram'); }
+  if (va && vh && V.state === 'action' && va.t > vh[0] - 0.2 && va.t < vh[0] && Math.random() < 0.1) pressed.add(Math.random() < 0.5 ? 'parry' : 'dodge');
+  if (d < 2.6 && G.botT < 0) { G.botT = 3 + Math.random() * 8; const r = Math.random(); pressed.add(K.fury >= 100 ? 'breach' : r < 0.62 ? 'chain' : r < 0.72 ? 'kick' : r < 0.82 ? 'heavy' : r < 0.92 ? 'ram' : 'hook'); }
+  else if (d > 4 && Math.random() < 0.02) pressed.add('hook');
 }
 
 // ------------------------------------------------------------------------------ the loop
@@ -318,53 +375,73 @@ function loop(now) {
   if (G.paused) { renderer.render(scene, camera); return; }
   if ((pressed.has('confirm') || pressed.size) && G.mode === 'intro' && pressed.has('confirm')) G.skipShot = true;
   // time: hitstop freezes the fighters, slow-motion eases out
-  let ts = 1;
-  if (G.hitstop > 0) { G.hitstop -= dt; ts = 0.04; }
-  else if (G.slow > 0) { G.slow -= dt; ts = 0.35 + 0.65 * (1 - Math.min(1, G.slow / 0.4)); }
-  G.t += dt;
+  let ts = 1; const T = G.time;
+  if (T.hitstop > 0) { T.hitstop -= dt; ts = 0.03; }
+  else if (T.slow > 0) { T.slow -= dt; ts = 0.3 + 0.7 * (1 - Math.min(1, T.slow / 0.4)); }
+  G.t += dt; G.hookCool -= dt * ts; G.dashCool -= dt * ts;
   tick(dt * ts);
   const K = G.kael, V = G.vant;
+  const all = G.melee ? [K, ...G.cadets] : [K, V];
   if (G.mode === 'fight') {
     const m = G.cam.worldDir(input.move);
     K.move.set(m.x, m.y);
     if (G.bot) bot(pressed);
     K.lockFace = null;
-    for (const a of pressed) if (['chain', 'heavy', 'kick', 'ram', 'breach', 'dodge', 'parry'].includes(a)) doAction(a);
-    G.ai.update(dt * ts);
+    for (const a of pressed) if (['chain', 'heavy', 'kick', 'ram', 'hook', 'breach', 'dodge', 'parry'].includes(a)) doAction(a);
+    for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
-  for (const f of [K, V]) {
+  // eyes: Kael on the nearest man, every man on Kael
+  const near = G.mode === 'fight' ? pickTarget(9) : null;
+  K.anim.look = near ? near.headPos() : null;
+  for (const f of G.foes) f.anim.look = G.mode === 'fight' || G.mode === 'intro' ? K.headPos() : null;
+  for (const f of all) {
     if (f.blade) { f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3())); f.prevBase.copy(f.blade.base.getWorldPosition(new THREE.Vector3())); }
     f.update(dt, ts);
-    f.trail.on = f.state === 'action' && f.action && f.action.clip.hit && f.action.t > f.action.clip.hit[0] - 0.06 && f.action.t < f.action.clip.hit[1] + 0.05 && !['kick', 'ram', 'breach'].includes(f.action.name);
+    const c = f.action?.clip;
+    f.trail.on = f.state === 'action' && c && c.hit && f.action.t > c.hit[0] - 0.07 && f.action.t < c.hit[1] + 0.06 && (c.kind || 'blade') === 'blade';
     // the ram vents when it fires
     if (f === K && f.anim.piston > 0.6 && !f.vented) { f.vented = true; const r = f.c.ram; const p = r.housing.localToWorld(new THREE.Vector3(0.02, 0.1, -0.02)); G.fx.steam(p, [0, 1, -0.3], 16); }
     if (f.anim.piston < 0.2) f.vented = false;
   }
+  if (G.melee && !all.includes(V)) V.update(dt, ts);
+  // the hook line
+  { const got = G.line.update(K, G.foes, G.world); if (got) { hooked(K, got); G.time.hitstop = 0.06; G.cam.shake(0.25); ENV.pop('HOOKED', got.chest(), 'gold'); } }
   // fighters do not pass through each other
-  { const d = K.pos.clone().sub(V.pos).setY(0), l = d.length(), r = 0.7; if (l < r && l > 1e-4) { d.multiplyScalar((r - l) / l * 0.5); K.pos.add(d); V.pos.sub(d); K.place(); V.place(); } }
-  if (G.mode === 'fight') { resolve(K, V); resolve(V, K); }
-  if (G.mode === 'fight' && V.state === 'down' && !V.anim.action) { /* stays down */ }
-  if (V.state === 'down' && G.mode === 'fight' && V.hp > 0 && V.t > 1.6) V.getUp();
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const A = all[i], B = all[j]; if (A.state === 'down' || B.state === 'down' || A.orbit || B.orbit) continue;
+    const d = A.pos.clone().sub(B.pos).setY(0), l = d.length(), r = 0.72;
+    if (l < r && l > 1e-4) { d.multiplyScalar((r - l) / l * 0.5); A.pos.add(d); B.pos.sub(d); A.place(); B.place(); }
+  }
+  if (G.mode === 'fight') { for (const f of G.foes) { strike(K, f); strike(f, K); } }
+  if (G.melee) { if (G.mode === 'fight') meleeTick(); }
+  else if (V.state === 'down' && G.mode === 'fight' && V.hp > 0 && V.t > 1.3) V.getUp();
   // watchers: they breathe and watch
   for (const w of G.watchers) { w.an.update(dt); const hp = K.pos; w.c.root.rotation.y += (Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y) * Math.min(1, dt * 0.8); }
   pumpVoice();
   G.fx.update(dt * ts);
-  G.cam.update(dt, K.pos, G.mode === 'fight' ? V.pos : null);
+  // the camera holds Kael and whoever he is fighting
+  let other = null;
+  if (G.mode === 'fight') { const t = pickTarget(12); other = t ? t.pos : null; }
+  G.cam.update(dt, K.pos, other);
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
-  G.world.focus(camera.position, K.pos.clone().lerp(V.pos, 0.3));
+  G.world.focus(camera.position, K.pos.clone().lerp(other || V.pos, 0.3));
   G.world.update(G.t, dt);
-  if (G.mode === 'fight') ui.bars(K, V);
+  if (G.mode === 'fight') {
+    if (G.melee) { const t = near || G.cadets[0]; ui.bars(K, { hp: t.hp, maxHp: t.maxHp, poise: Math.min(10, G.felled), maxPoise: 10 }); ui.R.querySelector('.nm').textContent = `Cadets · ${G.felled}`; }
+    else ui.bars(K, V);
+  }
   renderer.render(scene, camera);
 }
 function togglePause() {
   G.paused = !G.paused;
   ui.pause(G.paused, {
-    quality: qName, resume: () => togglePause(),
+    quality: qName, melee: G.melee, resume: () => togglePause(),
     quality2: () => { store.set('gar.quality', qName === 'high' ? 'mobile' : 'high'); qName = qName === 'high' ? 'mobile' : 'high'; location.reload(); },
-    restart: () => { togglePause(); resetFight(true); runIntro(); },
+    restart: () => { togglePause(); resetFight(true); if (G.melee) startFight(); else runIntro(); },
+    toggleMelee: () => { togglePause(); setMelee(!G.melee); },
   });
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

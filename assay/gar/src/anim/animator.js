@@ -1,15 +1,24 @@
-// The animator: base locomotion (stance or run), one action clip on top with crossfades,
-// additive layers (breath, hit recoil), procedural secondary motion (hair, the ram's piston, the cape).
+// The animator: base stance or run, one action clip on top with crossfades, additive layers (breath,
+// hit recoil), and the procedural parts of a body that make authored poses read as a person:
+// feet that stay where they were put and step when the body leaves them, hips that sink into a wide
+// stance, a head that keeps its eyes on the opponent, hair, the ram's piston, the cape.
 import * as THREE from 'three';
 import { Rig, lerpPose, addPose } from './rig.js';
-import { guardPose, idleLayer, runPose, moveList } from './moves.js';
+import { guardPose, idleLayer, runPose, moveList, styleOf } from './moves.js';
 import { Cape } from './cloth.js';
+
+const D2R = Math.PI / 180;
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const ZERO = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export class Animator {
   constructor(char, opts = {}) {
     this.c = char; this.def = char.def;
     this.rig = new Rig(char);
-    this.moves = moveList(char.def);
+    this.style = styleOf(char.def);
+    this.moves = moveList(char.def, char.J);
     this.guard = guardPose(char.def);
     this.t = 0; this.phase = 0; this.speed = 0; this.effort = 0;
     this.action = null; this.prev = null; this.fade = 0; this.fadeDur = 0.06;
@@ -19,32 +28,46 @@ export class Animator {
     this.headPrev = new THREE.Vector3(); this.headVel = new THREE.Vector3(); this.sway = new THREE.Vector3();
     this.cape = char.cape && opts.cape !== false ? new Cape(char, opts.scene) : null;
     this.override = null; // a fixed pose (cutscenes, the lab)
+    // footwork
+    this.pin = { R: { set: false }, L: { set: false } };
+    this.rootPrev = new THREE.Vector3(1e9, 0, 0); this.rootVel = new THREE.Vector3(); this.yawPrev = 0;
+    this.footwork = opts.footwork !== false;
+    this.onStep = null; // (side, x, z, weight) when a foot lands
+    this.sink = 0;
+    // eyes on the opponent
+    this.look = null; this.lookW = 0;
+    const J = char.J;
+    this.leg = Math.hypot(J.shinR[0] - J.thighR[0], J.shinR[1] - J.thighR[1], J.shinR[2] - J.thighR[2]) + Math.hypot(J.footR[0] - J.shinR[0], J.footR[1] - J.shinR[1], J.footR[2] - J.shinR[2]);
+    this.hip = { R: J.thighR, L: J.thighL };
+    this.ankle = J.footR[1];
   }
   play(name, opts = {}) {
     const clip = this.moves[name]; if (!clip) return null;
-    this.prev = this.pose; this.fade = 0; this.fadeDur = opts.fade ?? 0.05;
-    this.action = { name, clip, t: 0, speed: opts.speed ?? 1, hold: opts.hold };
+    this.prev = this.pose; this.fade = 0; this.fadeDur = opts.fade ?? clip.fade ?? 0.05;
+    this.action = { name, clip, t: opts.at ?? 0, speed: opts.speed ?? 1, hold: opts.hold ?? clip.hold };
     return this.action;
   }
   stop(fade = 0.12) { if (this.action) { this.prev = this.pose; this.fade = 0; this.fadeDur = fade; this.action = null; } }
   hitReact(dir = 0, amt = 1) { this.recoil = Math.max(this.recoil, amt); this.recoilDir = dir; }
+  // forget where the feet were (after a cut or a reset moves the body)
+  replant() { this.pin.R.set = this.pin.L.set = false; this.rootPrev.set(1e9, 0, 0); }
 
   update(dt) {
     this.t += dt;
     const def = this.def;
-    // base: stance blending into the run
+    // base: stance blending into the run. Below a jog the stance itself walks, on stepping feet.
     const cad = (def.move?.cadence ?? 1) * (1.1 + Math.min(this.speed, 6) * 0.2);
-    if (this.speed > 0.05) this.phase = (this.phase + dt * cad * 0.85) % 1;
-    const runW = Math.min(1, this.speed / 1.2);
+    const runW = sstep(1.9, 3.3, this.speed);
+    if (runW > 0) this.phase = (this.phase + dt * cad * 0.85) % 1;
     let base = this.guard;
     if (runW > 0) base = lerpPose(this.guard, runPose(def, this.phase, this.speed, this.guard), runW);
-    base = addPose(base, idleLayer(def, this.t, this.effort), 1 - runW * 0.7);
+    base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
     let pose = base;
     // action
     if (this.action) {
       const a = this.action;
       a.t += dt * a.speed;
-      if (a.t >= a.clip.len && !a.hold) { this.prev = a.clip.sample(a.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = 0.12; }
+      if (a.t >= a.clip.len && !a.hold) { this.prev = a.clip.sample(a.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = a.clip.out ?? 0.14; }
       else pose = a.clip.sample(Math.min(a.t, a.clip.len), base);
     }
     if (this.override) pose = this.override;
@@ -62,8 +85,96 @@ export class Animator {
       this.recoil *= Math.exp(-dt * 9);
     }
     this.pose = pose;
-    this.rig.apply(pose);
+    const clip = this.action?.clip;
+    const free = !this.footwork || !!this.override || (clip && clip.pin === false);
+    const shown = free ? pose : this.feet(pose, dt, runW, clip);
+    this.rig.apply(shown);
+    this.watch(dt, clip);
     this.secondary(dt);
+  }
+
+  // Footwork. A foot on the ground keeps its place in the world while the body moves over it; when the
+  // pose wants it somewhere else by more than a stride's tolerance, it steps there, one foot at a time.
+  feet(pose, dt, runW, clip) {
+    const root = this.c.root, pos = root.position, yaw = root.rotation.y, m = this.def.move || {};
+    const sc = root.scale.x, s = Math.sin(yaw), c = Math.cos(yaw);
+    const jump = Math.hypot(pos.x - this.rootPrev.x, pos.z - this.rootPrev.z);
+    if (jump > 0.9) { this.pin.R.set = this.pin.L.set = false; this.rootVel.set(0, 0, 0); }
+    else if (dt > 1e-5) { _v.set((pos.x - this.rootPrev.x) / dt, 0, (pos.z - this.rootPrev.z) / dt); this.rootVel.lerp(_v, Math.min(1, dt * 14)); }
+    this.rootPrev.copy(pos);
+    // steps lead only a walk; a lunge's feet land where the pose puts them
+    const v = this.walk || ZERO, sp = Math.hypot(v.x, v.z);
+    const pw = 1 - sstep(0.2, 0.75, runW);       // how much the pins rule (the run cycle places its own feet)
+    const formal = this.style === 'measure';
+    const cadence = m.cadence ?? 1;
+    const out = { ...pose };
+    const hipsOff = pose.hips || [0, 0, 0];
+    let need = 0;
+    for (const sd of ['R', 'L']) {
+      const F = pose['f' + sd]; if (!F) continue;
+      const f = this.pin[sd], o = this.pin[sd === 'R' ? 'L' : 'R'];
+      const px = F.p[0] * sc, pz = F.p[2] * sc;
+      const wx = pos.x + px * c + pz * s, wz = pos.z - px * s + pz * c, wyaw = yaw + (F.yaw || 0) * D2R;
+      const air = F.p[1] > 0.125;
+      if (air || !f.set || pw <= 0.001) { f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; continue; }
+      let lift = 0, tip = 0;
+      if (f.step) {
+        const st = f.step; st.u = Math.min(1, st.u + dt / st.dur);
+        // the landing spot leads the body, so the foot arrives under where the weight is going
+        const lead = st.dur * (1 - st.u) + st.dur * 0.85;
+        const tx = wx + v.x * lead, tz = wz + v.z * lead;
+        const e = st.u * st.u * (3 - 2 * st.u);
+        f.x = st.x0 + (tx - st.x0) * e; f.z = st.z0 + (tz - st.z0) * e; f.yaw = st.y0 + wrap(wyaw - st.y0) * e;
+        lift = Math.sin(Math.PI * st.u) * st.h; tip = Math.sin(Math.PI * st.u) * (st.u < 0.5 ? 14 : -10) * Math.min(1, st.h / 0.05);
+        if (st.u >= 1) { f.step = null; this.onStep?.(sd, f.x, f.z, st.h); }
+      } else {
+        const ex = wx - f.x, ez = wz - f.z, err = Math.hypot(ex, ez), yerr = Math.abs(wrap(wyaw - f.yaw));
+        const thr = (sp > 0.35 ? 0.075 : 0.12) * (formal ? 0.85 : 1);
+        // the leg cannot follow further than it reaches
+        const hx = pos.x + ((this.hip[sd][0] + hipsOff[0]) * c + hipsOff[2] * s) * sc, hz = pos.z + (-(this.hip[sd][0] + hipsOff[0]) * s + hipsOff[2] * c) * sc;
+        const flat = Math.hypot(f.x - hx, f.z - hz) / sc, tall = this.hip[sd][1] + hipsOff[1] - this.ankle;
+        const over = flat > Math.sqrt(Math.max(0, (this.leg * 0.985) ** 2 - (tall - 0.2) ** 2));
+        if (((err > thr || yerr > 0.55) && (!o.step || err > 0.45)) || over) {
+          const quick = clip ? 0.8 : 1;
+          const dur = Math.max(0.1, sp > 0.35 ? Math.min(0.22, 0.25 - 0.035 * sp) : Math.min(0.24, 0.12 + err * 0.16)) * quick / cadence;
+          const h = (0.022 + Math.min(0.085, err * 0.2 + sp * 0.012)) * (formal ? 0.55 : 1) * (m.bounce ?? 1);
+          f.step = { u: 0, dur, h, x0: f.x, z0: f.z, y0: f.yaw };
+        }
+      }
+      f.lift = lift;
+      // back into the character's frame
+      const dx = (f.x - pos.x) / sc, dz = (f.z - pos.z) / sc;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      const P = [F.p[0] + (lx - F.p[0]) * pw, F.p[1] + lift * pw, F.p[2] + (lz - F.p[2]) * pw];
+      out['f' + sd] = { ...F, p: P, yaw: (F.yaw || 0) + wrap(f.yaw - wyaw) / D2R * pw, pitch: (F.pitch || 0) + tip * pw };
+      // how far the hips must sink for this leg to reach
+      const fl = Math.hypot(lx - (this.hip[sd][0] + hipsOff[0]), lz - hipsOff[2]);
+      const reach = Math.sqrt(Math.max(0.01, (this.leg * 0.975) ** 2 - fl * fl));
+      const tall = this.hip[sd][1] + hipsOff[1] - this.ankle - lift;
+      need = Math.max(need, tall - reach);
+    }
+    this.sink += (Math.min(0.24, Math.max(0, need)) * pw - this.sink) * Math.min(1, dt * 22 + (dt === 0 ? 1 : 0));
+    if (this.sink > 1e-4) out.hips = [hipsOff[0], hipsOff[1] - this.sink, hipsOff[2]];
+    return out;
+  }
+
+  // The head finds the opponent: the neck and skull turn toward a point, within what a neck allows.
+  watch(dt, clip) {
+    const want = this.look && !(clip && clip.look === false) ? (clip?.look ?? 1) : 0;
+    this.lookW += (want - this.lookW) * Math.min(1, dt * 7 + (dt === 0 ? 1 : 0));
+    if (this.lookW < 0.01 || !this.look) return;
+    const b = this.c.bones;
+    const hp = b.head.getWorldPosition(_v);
+    const dir = _w.copy(this.look).sub(hp); if (dir.lengthSq() < 0.04) return; dir.normalize();
+    for (const [bone, share] of [[b.neck, 0.4], [b.head, 1]]) {
+      bone.getWorldQuaternion(_q);
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(_q);
+      const turn = _qi.setFromUnitVectors(fwd, dir);
+      const ang = 2 * Math.acos(Math.min(1, Math.abs(turn.w))), max = 62 * D2R;
+      const k = share * this.lookW * 0.85 * (ang > max ? max / ang : 1);
+      turn.slerp(new THREE.Quaternion(), 1 - k);
+      this.rig.setWorld(bone, turn.multiply(_q).clone());
+    }
   }
 
   secondary(dt) {

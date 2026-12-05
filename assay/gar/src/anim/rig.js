@@ -142,15 +142,28 @@ export class Rig {
 }
 
 // ---------------------------------------------------------------------------------------- pose maths
-// Poses are plain objects; these blend them field by field.
+// Poses are plain objects; these blend them field by field. Directions (a hand's aim and edge) turn
+// through an arc rather than cutting the chord, so a blade swings instead of collapsing through the wrist.
+const DIRS = { aim: 1, up: 1 };
+export function slerpDir(a, b, t) {
+  const la = Math.hypot(a[0], a[1], a[2]) || 1, lb = Math.hypot(b[0], b[1], b[2]) || 1;
+  const ax = a[0] / la, ay = a[1] / la, az = a[2] / la, bx = b[0] / lb, by = b[1] / lb, bz = b[2] / lb;
+  const d = Math.max(-1, Math.min(1, ax * bx + ay * by + az * bz));
+  if (d > 0.9995 || d < -0.9995) return [ax + (bx - ax) * t, ay + (by - ay) * t + (d < 0 ? Math.sin(t * Math.PI) * 0.5 : 0), az + (bz - az) * t];
+  const th = Math.acos(d), s = Math.sin(th), w0 = Math.sin((1 - t) * th) / s, w1 = Math.sin(t * th) / s;
+  return [ax * w0 + bx * w1, ay * w0 + by * w1, az * w0 + bz * w1];
+}
 export function lerpPose(A, B, t, out = {}) {
   if (!A) return B; if (!B) return A;
   for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) {
-    const a = A[k], b = B[k];
+    let a = A[k], b = B[k];
+    // a number given on one side only (a foot's pitch, a toe's bend) eases to and from zero
+    if (a === undefined && typeof b === 'number') a = 0;
+    if (b === undefined && typeof a === 'number') b = 0;
     if (a === undefined) { out[k] = b; continue; }
     if (b === undefined) { out[k] = a; continue; }
     if (typeof a === 'number') out[k] = a + (b - a) * t;
-    else if (Array.isArray(a)) out[k] = a.map((v, i) => v + ((b[i] ?? v) - v) * t);
+    else if (Array.isArray(a)) out[k] = DIRS[k] ? slerpDir(a, b, t) : a.map((v, i) => v + ((b[i] ?? v) - v) * t);
     else if (typeof a === 'object') out[k] = lerpPose(a, b, t, {});
     else out[k] = t < 0.5 ? a : b;
   }
@@ -167,28 +180,48 @@ export function addPose(A, D, w = 1) {
   return out;
 }
 
-// A clip: timed key poses with per-key easing. Keys may be partial; missing fields come from the base.
+// A clip: timed keys with per-key easing. Each top-level field of the pose (the spine, a hand, a foot)
+// is its own track, so a key may name only what it moves: a blade's arc can be cut into eight keys
+// while the trunk has three. REST as a key's pose returns every track to the base stance at that time.
+export const REST = Object.freeze({});
 export class Clip {
-  constructor(keys, opts = {}) { this.keys = keys; this.len = keys[keys.length - 1][0]; Object.assign(this, opts); }
-  sample(t, base) {
-    const K = this.keys;
-    if (t <= K[0][0]) return lerpPose(base, K[0][1], 1);
-    for (let i = 0; i < K.length - 1; i++) {
-      if (t <= K[i + 1][0]) {
-        const [t0, p0] = K[i], [t1, p1, ease] = K[i + 1];
-        let u = (t - t0) / Math.max(1e-6, t1 - t0);
-        u = EASE[ease || 'io'](u);
-        return lerpPose(lerpPose(base, p0, 1), lerpPose(base, p1, 1), u);
-      }
+  constructor(keys, opts = {}) {
+    keys = keys.slice().sort((a, b) => a[0] - b[0]);
+    this.keys = keys; this.len = keys[keys.length - 1][0];
+    const fields = new Set(); for (const [, p] of keys) for (const k in p) fields.add(k);
+    this.tracks = {};
+    for (const f of fields) {
+      const tr = [];
+      for (const [t, p, ease] of keys) { if (p === REST) tr.push({ t, v: null, ease }); else if (f in p) tr.push({ t, v: p[f], ease }); }
+      if (tr[0].t > 0) tr.unshift({ t: 0, v: null });
+      this.tracks[f] = tr;
     }
-    return lerpPose(base, K[K.length - 1][1], 1);
+    Object.assign(this, opts);
+  }
+  sample(t, base) {
+    const out = { ...base };
+    for (const f in this.tracks) {
+      const tr = this.tracks[f]; let i = 0;
+      while (i < tr.length - 2 && t > tr[i + 1].t) i++;
+      const a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
+      const val = (e) => (e.v == null ? base[f] : (typeof e.v === 'object' && !Array.isArray(e.v) && base[f] ? { ...base[f], ...e.v } : e.v));
+      if (a === b || t >= b.t) { out[f] = val(b); continue; }
+      if (t <= a.t) { out[f] = val(a); continue; }
+      const u = EASE[b.ease || 'io']((t - a.t) / Math.max(1e-6, b.t - a.t));
+      out[f] = lerpPose({ v: val(a) }, { v: val(b) }, u).v;
+    }
+    return out;
   }
 }
 export const EASE = {
   lin: (u) => u,
   io: (u) => u * u * (3 - 2 * u),
   in: (u) => u * u * u,
+  in2: (u) => u * u,
   out: (u) => 1 - (1 - u) ** 3,
+  out2: (u) => 1 - (1 - u) ** 2,
   snap: (u) => 1 - (1 - u) ** 5,   // fast strike, long settle
   hold: (u) => (u < 1 ? 0 : 1),
+  // past the mark and back: a body settling after a blow
+  over: (u) => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2,
 };

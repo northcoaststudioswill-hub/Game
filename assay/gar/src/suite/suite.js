@@ -10,6 +10,9 @@ import { GLOBAL } from '../render/materials.js';
 import { buildCharacter, buildHead } from '../char/builder.js';
 import { CHARACTERS } from '../char/defs.js';
 import { Animator } from '../anim/animator.js';
+import { Fighter } from '../game/fighter.js';
+import { resolve, feedback, HookLine, hooked } from '../game/combat.js';
+import { FX } from '../game/fx.js';
 
 const Q = new URLSearchParams(location.search);
 if (Q.get('noshape')) globalThis.NOSHAPE = 1;
@@ -140,6 +143,7 @@ const status = (t) => ($('#status').textContent = t || '');
 const later = (f) => new Promise(r => setTimeout(() => r(f()), 30));
 function clearSubjects() {
   for (const c of S.lineup) c.anim?.cape?.dispose();
+  if (S.duel) { for (const f of [S.duel.K, S.duel.V]) { f.anim.cape?.dispose(); f.trail.on = false; } S.duel.line.line.visible = S.duel.line.claw.visible = false; S.duel = null; }
   for (const o of [...subj.children]) subj.remove(o);
   S.lineup = []; S.clones = []; S.cur = null; S.head = null;
   if (S.skel) { scene.remove(S.skel); S.skel = null; }
@@ -277,6 +281,82 @@ BENCH.stress = {
   },
 };
 
+// The forms bench: Kael and Vant on flat ground with the game's own fighters and rules, no AI.
+// Every move of the Turn and the Measure on a button, and the exchanges that define them as scripts.
+const FLAT = { height: () => 0, waterDepth: () => 0, walkable: () => true, blockers: [], riverDist: () => 99, water: null };
+let labFx = null;
+const EXCH = {
+  'the chain': (D) => [[0, () => D.K.act('chain1', { target: D.V })], [0.2, () => D.K.act('chain2', { target: D.V })], [0.4, () => D.K.act('chain3', { target: D.V })]],
+  'the Turn': (D) => [[0, () => D.V.act('lunge', { target: D.K })], [0.3, () => D.K.act('parry')], [0.95, () => D.K.act('chain1', { target: D.V })], [1.15, () => D.K.act('chain2', { target: D.V })], [1.35, () => D.K.act('chain3', { target: D.V })]],
+  'the answer': (D) => [[0, () => D.K.act('chain1', { target: D.V })], [0.04, () => D.V.act('parry')]],
+  'answer, turned': (D) => [[0, () => D.K.act('chain1', { target: D.V })], [0.04, () => D.V.act('parry')], [0.3, () => D.K.act('parry')], [0.9, () => D.K.act('heavy', { target: D.V })]],
+  'the clash': (D) => [[0, () => D.V.act('over', { target: D.K })], [0.26, () => D.K.act('chain1', { target: D.V })]],
+  'the guard, broken': (D) => [[0, () => { D.V.guarding = true; D.K.act('chain1', { target: D.V }); }], [0.3, () => D.K.act('kick', { target: D.V })], [0.62, () => { D.V.guarding = false; D.K.act('chain1', { target: D.V }); }], [0.82, () => D.K.act('chain2', { target: D.V })], [1.02, () => D.K.act('chain3', { target: D.V })]],
+  'the hook': (D) => [[0, () => { D.V.pos.set(0, 0, -4.2); D.V.place(); D.V.anim.replant(); }], [0.3, () => D.K.act('hook', { target: D.V })], [0.95, () => D.K.act('ram', { target: D.V })]],
+  'three blows': (D) => [[0, () => D.V.act('lunge', { target: D.K })], [0.36, () => D.K.act('dodge', { dir: new THREE.Vector3(1, 0, -0.4).normalize() })], [1.1, () => D.V.act('cut', { target: D.K })], [2.2, () => D.V.act('over', { target: D.K })]],
+  'to the knees': (D) => [[0, () => { D.V.hp = 4; D.K.act('chain1', { target: D.V }); }]],
+  'off his feet': (D) => [[0, () => { D.V.hp = 4; D.K.act('heavy', { target: D.V }); }]],
+  'Breach': (D) => [[0, () => { D.V.poise = 10; D.K.act('breach', { target: D.V }); }], [2.3, () => D.V.getUp()]],
+};
+BENCH.forms = {
+  async enter() {
+    clearSubjects(); floor0();
+    const k = await getChar('KAEL', { q: 0.8 }), v = await getChar('VANT', { q: 0.8 });
+    for (const e of [k, v]) { e.anim?.cape?.dispose(); e.anim = null; }
+    if (!labFx) labFx = new FX(scene, { max: 400 });
+    const K = new Fighter(k.c, { scene: subj, world: FLAT, fx: labFx, hp: 100, poise: 45, speed: 5.4, player: true });
+    const V = new Fighter(v.c, { scene: subj, world: FLAT, fx: labFx, hp: 460, poise: 60, speed: 3.6, boss: true });
+    K.trail = labFx.trail(k.c.sockets.blade, [1, 0.92, 0.75]); V.trail = labFx.trail(v.c.sockets.blade, [0.8, 0.95, 1]);
+    S.duel = { K, V, line: S.line || (S.line = new HookLine(scene)), time: { hitstop: 0, slow: 0 }, script: [], clock: 0, last: '' };
+    S.lineup = []; S.cur = { c: k.c, anim: K.anim, key: 'KAEL' };
+    this.reset();
+    camera.position.set(5.6, 1.7, 0.6); controls.target.set(0, 0.95, 0); controls.update();
+    perfNote('The Turn against the Measure · the game\'s fighters and rules, no AI');
+    applyRender();
+  },
+  reset() {
+    const D = S.duel; if (!D) return;
+    D.script = []; D.clock = 0; D.time.hitstop = D.time.slow = 0;
+    for (const [f, z, face] of [[D.K, 1.3, Math.PI], [D.V, -1.3, 0]]) {
+      f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.action = null; f.pull = null; f.orbit = null; f.guarding = false; f.riposte = 0; f.vel.set(0, 0, 0); f.move.set(0, 0);
+      f.pos.set(0, 0, z); f.facing = face; f.place(); f.anim.stop(0.01); f.anim.prev = null; f.anim.replant(); f.update(1 / 60); f.anim.cape?.teleport();
+    }
+  },
+  run(name) { this.reset(); const D = S.duel; D.script = EXCH[name](D).map(([t, f]) => [t + 0.25, f]); D.clock = 0; S.paused = false; },
+  tick(dt) {
+    const D = S.duel; if (!D || dt <= 0) return;
+    const { K, V, time: T } = D;
+    let ts = 1;
+    if (T.hitstop > 0) { T.hitstop -= dt; ts = 0.03; } else if (T.slow > 0) { T.slow -= dt; ts = 0.3 + 0.7 * (1 - Math.min(1, T.slow / 0.4)); }
+    D.clock += dt * ts;
+    while (D.script.length && D.script[0][0] <= D.clock) D.script.shift()[1]();
+    K.anim.look = V.headPos(); V.anim.look = K.headPos();
+    for (const f of [K, V]) {
+      if (f.composed() && f.alive()) f.faceTo(f === K ? V.pos : K.pos, 8, dt * ts);
+      f.prevTip.copy(f.blade.tip.getWorldPosition(new THREE.Vector3()));
+      f.update(dt, ts);
+      const c = f.action?.clip;
+      f.trail.on = f.state === 'action' && c && c.hit && f.action.t > c.hit[0] - 0.07 && f.action.t < c.hit[1] + 0.06 && (c.kind || 'blade') === 'blade';
+    }
+    const got = D.line.update(K, [V], FLAT); if (got) { hooked(K, got); T.hitstop = 0.06; D.last = 'hooked'; }
+    const env = { fx: labFx, world: FLAT, cam: null, time: T, pop: (t) => { D.last = t; status(t); clearTimeout(D.st); D.st = setTimeout(() => status(''), 900); } };
+    for (const [A, B] of [[K, V], [V, K]]) { const r = resolve(A, B, env); if (r) feedback(r, env); }
+    labFx.update(dt * ts);
+  },
+  panel() {
+    const D = S.duel, km = Object.entries(D?.K.anim.moves || {}), vm = Object.entries(D?.V.anim.moves || {});
+    const btn = (who, list) => list.filter(([n, c]) => !['down', 'getup'].includes(n)).map(([n, c]) => `<button class="b" data-fm="${who}:${n}" title="${n}">${c.name === 'Fall' || c.name === 'Rise' ? n : c.name}</button>`).join('');
+    return `<h2>Forms</h2><p class="hint">Kael fights the Turn, over Bank Hands. Vant fights the Measure. These are the game's own fighters: hits, parries, falls and the hook resolve exactly as they do at the Ford.</p>
+      <h2>Exchanges</h2><div class="row">${Object.keys(EXCH).map(n => `<button class="b" data-ex="${n}">${n}</button>`).join('')}</div>
+      <div class="row"><button class="b" id="freset">reset</button><button class="b" id="pause">${S.paused ? 'play' : 'pause'}</button><button class="b" id="fwd1">1f ▶</button><button class="b" id="vguard">Vant guards</button></div>
+      ${slider('slow', 'Slow motion', 0.05, 1, 0.05, S.slow)}
+      <h2>Kael · the Turn</h2><div class="row">${btn('K', km)}</div>
+      <h2>Vant · the Measure</h2><div class="row">${btn('V', vm)}</div>
+      <h2>Camera</h2><div class="row"><button class="b" data-fcam="side">side</button><button class="b" data-fcam="q">three-quarter</button><button class="b" data-fcam="game">game</button><button class="b" data-fcam="top">top</button></div>`;
+  },
+};
+const FCAMS = { side: [[5.6, 1.7, 0.6], [0, 0.95, 0]], q: [[4.2, 2.6, 4.2], [0, 0.9, 0]], game: [[-1.5, 6.6, 6.9], [0, 0.7, 0]], top: [[0.01, 8.5, 0.6], [0, 0.6, 0]] };
+
 // ------------------------------------------------------------------ cameras
 const VIEWS = {
   full: [[0.9, 1.25, 3.7], [0, 0.98, 0]], front: [[0, 1.05, 3.8], [0, 0.95, 0]], q34: [[2.4, 2.3, 2.6], [0, 0.85, 0.2]],
@@ -303,12 +383,13 @@ function gamePose(at) {
 
 // ------------------------------------------------------------------ poses
 const POSES = [
-  ['chain3 impact', 'chain3', 0.24], ['heavy wind-up', 'heavy', 0.28], ['heavy follow', 'heavy', 0.45], ['kick extended', 'kick', 0.2],
-  ['ram fired', 'ram', 0.2], ['breach braced', 'breach', 0.55], ['dodge low', 'dodge', 0.12], ['parry', 'parry', 0.1], ['down', 'down', 0.9], ['lunge', 'lunge', 0.3],
+  ['cut, contact', 'chain1', 0.14], ['reverse cut', 'chain2', 0.123], ['leap', 'chain3', 0.15], ['overhead lands', 'chain3', 0.235], ['Wide Cut wound', 'heavy', 0.2], ['Wide Cut', 'heavy', 0.3],
+  ['boot', 'kick', 0.155], ['ram fired', 'ram', 0.14], ['Breach', 'breach', 0.46], ['hook thrown', 'hook', 0.2], ['dash', 'dodge', 0.08], ['parry', 'parry', 0.08], ['thrust', 'lunge', 0.44], ['overhead', 'over', 0.56],
+  ['knees', 'fallB', 0.4], ['on his back', 'fallB', 1.2], ['on his face', 'fallF', 1.12], ['thrown', 'thrown', 0.22],
 ];
 function holdPose(entry, clip, t) {
   const a = entry.anim; if (!a?.moves[clip]) return;
-  const act = a.play(clip, { hold: true, fade: 0.0001 }); act.speed = 0; act.t = Math.min(t, act.clip.len); a.prev = null;
+  const act = a.play(clip, { hold: true, fade: 0.0001 }); act.speed = 0; act.t = Math.min(t, act.clip.len); a.prev = null; a.replant();
   a.update(0); entry.anim.cape?.teleport();
 }
 
@@ -345,7 +426,7 @@ function setOver(path, v) {
 }
 
 // ------------------------------------------------------------------ UI
-const side = el('div', { id: 'side', className: 'panel' }, `<div id="tabs">${['inspect', 'lineup', 'face', 'stress'].map(t => `<button data-tab="${t}">${t.toUpperCase()}</button>`).join('')}</div><div id="body"></div>`);
+const side = el('div', { id: 'side', className: 'panel' }, `<div id="tabs">${['inspect', 'forms', 'lineup', 'face', 'stress'].map(t => `<button data-tab="${t}">${t.toUpperCase()}</button>`).join('')}</div><div id="body"></div>`);
 document.body.appendChild(side);
 const top = el('div', { id: 'top', className: 'panel' }, `<div class="grp"><span class="lbl">LIGHT</span>${Object.entries(LIGHTS).map(([k, v]) => `<button class="b" data-light="${k}">${v.name}</button>`).join('')}</div>
   <div class="grp"><span class="lbl">RENDER</span>${Object.entries(RENDERS).map(([k, v]) => `<button class="b" data-render="${k}">${v}</button>`).join('')}</div>
@@ -377,11 +458,21 @@ document.addEventListener('click', async (e) => {
   if (d.render) { S.render = d.render; return applyRender(); }
   if (d.view) return frame3(d.view);
   if (d.fview) return fview(d.fview);
+  if (d.ex) return BENCH.forms.run(d.ex);
+  if (d.fcam) { const v = FCAMS[d.fcam]; camera.position.set(...v[0]); controls.target.set(...v[1]); controls.update(); return; }
+  if (d.fm && S.duel) { const [who, n] = d.fm.split(':'), f = S.duel[who], o = S.duel[who === 'K' ? 'V' : 'K']; S.paused = false;
+    if (n.startsWith('fall') || n === 'thrown') { f.fall(o.pos.clone().sub(f.pos).setY(0).normalize().multiplyScalar(n === 'fallF' ? -1 : 1), n === 'thrown', 4); if (n === 'fallF') { f.anim.play('fallF'); f.lying = 'front'; } }
+    else if (n.startsWith('getup')) f.getUp();
+    else if (['hit', 'stagger', 'turned'].includes(n)) { if (n === 'hit') f.takeHit({ from: o, dmg: 5, poise: 5, push: 3, kind: 'blade' }); else f.stagger(o.pos.clone().sub(f.pos).setY(0).normalize(), n === 'turned' ? 0 : 2.6, n); }
+    else f.act(n, { target: o, force: true });
+    return; }
   if (d.clip) { for (const en of S.lineup) { en.anim.play(d.clip); } S.paused = false; return; }
   if (d.pose) { const [, clip, tt] = POSES[+d.pose]; holdPose(S.cur, clip, tt); S.paused = true; renderPanel(); return; }
   if (d.poseAll) { for (const en of S.lineup) { if (d.poseAll === 'guard') { en.anim.stop(0.2); } else { const c = en.anim.moves[d.poseAll]; if (c) holdPose(en, d.poseAll, (c.hit ? c.hit[0] : c.len * 0.5)); } } S.paused = d.poseAll !== 'guard'; return; }
   switch (t.id) {
     case 'spin': S.spin = !S.spin; break;
+    case 'freset': BENCH.forms.reset(); break;
+    case 'vguard': if (S.duel) { S.duel.V.guarding = !S.duel.V.guarding; t.classList.toggle('on', S.duel.V.guarding); } return;
     case 'ins': S.inset = !S.inset; break;
     case 'wire': S.wire = !S.wire; scene.traverse(o => { if (o.material && o !== floor) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => (m.wireframe = S.wire)); }); break;
     case 'skel': if (S.skel) { scene.remove(S.skel); S.skel = null; } else if (S.cur) { S.skel = new THREE.SkeletonHelper(S.cur.c.root); scene.add(S.skel); } break;
@@ -428,7 +519,7 @@ async function rebuild() {
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'ch') { S.key = e.target.value; goto(S.tab); } });
 function setWear(o) { if (!S.cur) return; for (const k in o) S.cur.c.wear[k].value = o[k]; renderPanel(); }
-function stepAll(dt) { S.paused = true; for (const en of S.lineup) { const a = en.anim.action; if (a) { a.hold = true; a.speed = 0; a.t = Math.max(0, Math.min(a.clip.len, a.t + dt)); en.anim.update(0); } else en.anim.update(Math.max(0, dt)); } }
+function stepAll(dt) { S.paused = true; if (S.duel) { if (dt > 0) BENCH.forms.tick(dt); return; } for (const en of S.lineup) { const a = en.anim.action; if (a) { a.hold = true; a.speed = 0; a.t = Math.max(0, Math.min(a.clip.len, a.t + dt)); en.anim.update(0); } else en.anim.update(Math.max(0, dt)); } }
 
 // ------------------------------------------------------------------ A/B snapshot
 function snapshot() { draw(); S.snapURL = renderer.domElement.toDataURL('image/png'); ab.querySelector('img').src = S.snapURL; $('#snap').textContent = 'snapshot ✓'; }
@@ -474,7 +565,7 @@ function loop() {
   const raw = Math.min(clock.getDelta(), 0.05), dt = S.paused ? 0 : raw * S.slow;
   const t0 = performance.now();
   tick(dt);
-  if (!LAB.manual) for (const en of S.lineup) en.anim.update(dt);
+  if (!LAB.manual) { for (const en of S.lineup) en.anim.update(dt); if (S.duel) BENCH.forms.tick(dt); }
   if (S.clones.length && S.srcBones) for (const cl of S.clones) { const bs = cl.userData.bones; for (let i = 0; i < bs.length; i++) { bs[i].position.copy(S.srcBones[i].position); bs[i].quaternion.copy(S.srcBones[i].quaternion); bs[i].scale.copy(S.srcBones[i].scale); } }
   if (S.spin) { if (S.tab === 'face' && S.head) S.head.root.rotation.y += raw * 0.6; else if (S.cur) S.cur.c.root.rotation.y += raw * 0.5; }
   if (S.look && S.head) for (const e of S.head.eyes) { const p = e.parent.worldToLocal(camera.position.clone()); e.lookAt(e.parent.localToWorld(p)); }
@@ -501,7 +592,8 @@ const LAB = window.LAB = {
   goto, setLight, frame: frame3, fview, holdPose, draw,
   render(r) { S.render = r; applyRender(); },
   view(v) { if (S.tab === 'face') fview(v); else frame3(v); },
-  step(sec) { this.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) { tick(1 / 60); for (const en of S.lineup) en.anim.update(1 / 60); } draw(); },
+  step(sec) { this.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) { tick(1 / 60); for (const en of S.lineup) en.anim.update(1 / 60); if (S.duel) BENCH.forms.tick(1 / 60); } draw(); },
+  exchange(n) { BENCH.forms.run(n); },
 };
 (async () => {
   try { setLight(S.light); await goto(S.tab); if (Q.get('v')) LAB.view(Q.get('v')); }

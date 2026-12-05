@@ -1,200 +1,496 @@
-// Movement and the move list, authored as poses for the rig and shaped by each character's
-// movement profile (def.move). Kael fights like someone who learned from a furnace before he
-// learned their forms: low, wide, committed, recovering late. Vant fights the way he was taught.
-import { Clip, lerpPose, addPose } from './rig.js';
+// The fighting forms of the Assay, authored as poses for the rig.
+//
+// THE TURN (Kael, through training and the Assay) sits on top of Bank Hands, the valve-man's way of
+// fighting he came up the lift with. "Never give ground. Do not stop the pressure; turn it." He stands
+// low with the ram arm out in front like a buckler and the blade coiled at his hip, attacks in a
+// three-cut chain (cut, reverse cut, leaping overhead), boots, butts, hooks men in with the rigging line,
+// and never blocks: his parry carries him round behind the other man.
+//
+// THE MEASURE (the Accredited: Vant, the cadets, Lucan) is the duelling form. Upright, side-on, the
+// point in line, the off hand at the small of the back. Three blows: the thrust, the cross cut, the
+// overhead. It keeps its distance, and a parry answers by itself.
+//
+// Pace is the first style test's: a tenth of a second to wind up, a strike that lands inside two
+// frames, the next cut available a fifth of a second after the last. Each character's movement
+// profile (def.move) scales anticipation and recovery.
+import { Clip, REST, lerpPose, addPose } from './rig.js';
 
-const R = (v) => v; // readability marker for authored numbers
+export const styleOf = (def) => ((def.move?.formal ?? 0) > 0.6 ? 'measure' : 'turn');
+
+const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+// the blade hand: where the grip is, where the point goes, which way the edge leads
+const blade = (p, aim, up, pole) => ({ p, aim: nrm(aim), up: nrm(up), blade: true, pole: pole || [-0.6, -0.5, -0.3] });
+// an empty hand or a fist: fingers along aim, palm facing up
+const hand = (p, aim, up, pole) => ({ p, aim: nrm(aim), up: nrm(up), pole });
+
+// A cut. The hand circles a pivot near the shoulder in the plane of `f` (toward the other man) and
+// `s` (the side the cut comes from); the blade trails the hand on the way in, lines up with the arm
+// at contact and passes it on the way out, and the edge always leads. Angles are in degrees from `f`.
+// Times: tw the start of the swing, tc contact, tf the end of the follow-through.
+function cut(tw, tc, tf, o) {
+  // f and s are given in the character's frame; `at` is the trunk's [pitch, yaw] at contact, which
+  // puts them in the chest's frame so the edge arrives where the other man is standing
+  const [pt, yw] = (o.at || [0, 0]).map(a => a * Math.PI / 180);
+  const toChest = (v) => { const x = v[0] * Math.cos(yw) - v[2] * Math.sin(yw), z = v[0] * Math.sin(yw) + v[2] * Math.cos(yw); return [x, v[1] * Math.cos(pt) + z * Math.sin(pt), -v[1] * Math.sin(pt) + z * Math.cos(pt)]; };
+  const f = nrm(toChest(o.f || [0, -0.1, 1]));
+  let s = toChest(o.s); const d = s[0] * f[0] + s[1] * f[1] + s[2] * f[2];
+  s = nrm([s[0] - f[0] * d, s[1] - f[1] * d, s[2] - f[2] * d]);
+  const c = o.c || [-0.2, 0.1, 0.02], a0 = o.a0 ?? 105, a1 = o.a1 ?? -80, r0 = o.r0 ?? 0.3, r1 = o.r1 ?? 0.53;
+  const lag0 = o.lag0 ?? 55, lag1 = o.lag1 ?? -40, n0 = o.n0 ?? 4, n1 = o.n1 ?? 4;
+  const keys = [];
+  const at = (t, th, ease) => {
+    const lag = th > 0 ? lag0 * (th / a0) : lag1 * (th / a1);
+    const ph = (th + lag) * Math.PI / 180, a = th * Math.PI / 180;
+    const k = Math.min(1, Math.abs(th) / 95), r = r1 - (r1 - r0) * k * k;
+    const p = [c[0] + r * (Math.cos(a) * f[0] + Math.sin(a) * s[0]), c[1] + r * (Math.cos(a) * f[1] + Math.sin(a) * s[1]), c[2] + r * (Math.cos(a) * f[2] + Math.sin(a) * s[2])];
+    if (o.wrap && th < 0) { const w = (th / a1) ** 2; p[0] += o.wrap[0] * w; p[1] += o.wrap[1] * w; p[2] += o.wrap[2] * w; }
+    // the hand goes round the chest, not through it
+    if (p[0] > -0.25 && p[0] < 0.25 && p[1] < 0.22) p[2] = Math.max(p[2], 0.17);
+    const aim = [Math.cos(ph) * f[0] + Math.sin(ph) * s[0], Math.cos(ph) * f[1] + Math.sin(ph) * s[1], Math.cos(ph) * f[2] + Math.sin(ph) * s[2]];
+    const up = [Math.sin(ph) * f[0] - Math.cos(ph) * s[0], Math.sin(ph) * f[1] - Math.cos(ph) * s[1], Math.sin(ph) * f[2] - Math.cos(ph) * s[2]];
+    keys.push([t, { R: blade(p, aim, up, o.pole) }, ease]);
+  };
+  for (let i = 0; i <= n0; i++) { const u = i / n0; at(tw + (tc - tw) * u, a0 * (1 - u * u), 'lin'); }
+  for (let i = 1; i <= n1; i++) { const u = i / n1; at(tc + (tf - tc) * u, a1 * (1 - (1 - u) ** 2), 'lin'); }
+  return keys;
+}
 
 // ---------------------------------------------------------------------------------------- stances
 export function guardPose(def) {
   const m = def.move || {}, st = m.stance ?? 1, low = (st - 1) * 0.12;
-  if ((m.formal ?? 0) > 0.6) {
+  if (styleOf(def) === 'measure') {
     // the school's guard: upright, side-on, point in line, off hand at the small of the back
     return {
-      hips: [0, -0.035, 0], hipRot: [0, 32, 0], spine: [3, -24, 0], neck: [0, -6, 0], head: [-2, -4, 0],
-      R: { p: [-0.12, -0.18, 0.42], aim: [0.05, 0.18, 0.98], up: [0, 0.98, -0.18], blade: true, pole: [-0.7, -0.6, 0] },
-      L: { p: [0.17, -0.42, -0.16], aim: [-0.4, -0.3, -0.8], up: [-0.6, 0.6, 0.2], pole: [0.8, 0, -0.6] },
+      hips: [0, -0.045, 0], hipRot: [0, 32, 0], spine: [3, -24, 0], neck: [0, -6, 0], head: [-2, -4, 0],
+      R: blade([-0.12, -0.18, 0.42], [0.05, 0.18, 0.98], [0, 0.98, -0.18], [-0.7, -0.6, 0]),
+      L: hand([0.17, -0.42, -0.16], [-0.4, -0.3, -0.8], [-0.6, 0.6, 0.2], [0.8, 0, -0.6]),
       gripR: 1, gripL: 0.5,
-      fR: { p: [-0.07, 0.086, 0.22], yaw: -4 }, fL: { p: [0.13, 0.086, -0.2], yaw: 70 },
+      fR: { p: [-0.07, 0.086, 0.24], yaw: -4 }, fL: { p: [0.13, 0.086, -0.2], yaw: 72 },
     };
   }
+  // Kael: ram side leading, weight forward over a bent front knee, the blade coiled at the hip
   return {
-    hips: [0, -0.06 - low, 0.02], hipRot: [0, 16, 0], spine: [11, -10, 0], neck: [-6, -4, 0], head: [-3, -6, 0],
-    R: { p: [-0.15, -0.2, 0.32], aim: [0.18, 0.55, 0.82], up: [0.05, 0.82, -0.55], blade: true, pole: [-0.6, -0.5, -0.3] },
-    L: { p: [0.13, -0.1, 0.3], aim: [-0.25, 0.35, 0.9], up: [-0.9, 0.05, 0.3], pole: [0.7, -0.6, -0.2] },
+    hips: [0.01, -0.105 - low, 0.03], hipRot: [0, -28, 0], spine: [14, 13, 0], neck: [-5, 6, 0], head: [-4, 8, 0],
+    R: blade([-0.25, -0.32, 0.15], [0.32, 0.34, 0.88], [0.05, -0.92, 0.34], [-0.75, -0.2, -0.6]),
+    L: hand([0.15, -0.07, 0.34], [-0.3, 0.82, 0.48], [-0.86, -0.12, -0.3], [0.75, -0.65, 0.05]),
     gripR: 1, gripL: 1,
-    fR: { p: [-0.1 - low * 0.2, 0.086, 0.2 + low * 0.3], yaw: -8 }, fL: { p: [0.13 + low * 0.2, 0.086, -0.2 - low * 0.3], yaw: 32 },
+    fL: { p: [0.12 + low * 0.2, 0.086, 0.25 + low * 0.3], yaw: 6 }, fR: { p: [-0.16 - low * 0.2, 0.086, -0.21 - low * 0.3], yaw: -40 },
   };
 }
 
-// Breathing, weight shift and nerves on top of any pose.
-export function idleLayer(def, t, effort = 0) {
-  const m = def.move || {};
+// Breathing, weight shift and nerves on top of any pose. Kael never quite stops moving; the school stands still.
+export function idleLayer(def, t, effort = 0, moving = 0) {
+  const m = def.move || {}, formal = styleOf(def) === 'measure';
   const br = Math.sin(t * (1.6 + effort * 1.6)) * (1 + effort * 1.5);
   const sway = Math.sin(t * 0.7) * (0.6 + (m.nerves ?? 0) * 3);
-  return {
+  const o = {
     hips: [sway * 0.004, br * 0.004, 0], spine: [br * 0.9, sway * 0.6, sway * 0.4], head: [-br * 0.5, sway * 0.8, 0],
     clavR: [0, 0, -br * 0.8], clavL: [0, 0, br * 0.8],
   };
+  if (!formal) {
+    // a fighter's bounce through the knees, the ram hand riding it, the point describing a small circle
+    const b = Math.sin(t * 5.2) * (m.bounce ?? 1) * (1 - moving * 0.6), b2 = Math.cos(t * 2.6);
+    o.hips[1] += b * 0.007; o.hips[2] += b2 * 0.006; o.spine[0] += b * 0.8;
+    o.L = { p: [b2 * 0.008, b * 0.008, b2 * 0.01] };
+    o.R = { p: [0, b * 0.006, 0], aim: [Math.cos(t * 2.1) * 0.05, Math.sin(t * 2.1) * 0.05, 0] };
+  } else {
+    // the point never wavers; only a slow beat of the wrist
+    const w = Math.sin(t * 1.3);
+    o.R = { aim: [w * 0.012, Math.cos(t * 1.9) * 0.012, 0] };
+  }
+  return o;
 }
 
 // ---------------------------------------------------------------------------------------- locomotion
-// phase in [0,1), speed in m/s. Feet are placed where they land, so they do not skate.
+// The run, above a jog. phase in [0,1), speed in m/s. (Below a jog the stance walks on stepping feet.)
 export function runPose(def, phase, speed, guard) {
   const m = def.move || {}, k = Math.min(1, speed / 5.5);
   const stride = (0.38 + k * 0.62) * (m.stride ?? 1);
   const foot = (ph, side) => {
     const a = ph * Math.PI * 2;
     const z = Math.cos(a) * stride * 0.5;
-    const lift = Math.max(0, Math.sin(a)) * (0.06 + k * 0.16);
+    const lift = Math.max(0, Math.sin(a)) * (0.07 + k * 0.2);
     return { p: [side * 0.1, 0.086 + lift, z + 0.04], yaw: side * 6, pitch: Math.sin(a) > 0 ? -20 * Math.sin(a) * k : 8 * k * Math.max(0, -Math.cos(a)), toe: Math.max(0, -Math.sin(a)) * 18 * k };
   };
-  const bob = Math.abs(Math.sin(phase * Math.PI * 2)) * 0.035 * k * (m.bounce ?? 1);
+  const bob = Math.abs(Math.sin(phase * Math.PI * 2)) * 0.04 * k * (m.bounce ?? 1);
   const swing = Math.sin(phase * Math.PI * 2);
-  const lean = (4 + k * 10) + (m.lean ?? 0) * k;
-  const formal = (m.formal ?? 0) > 0.6;
+  const lean = (6 + k * 14) + (m.lean ?? 0) * k;
+  const formal = styleOf(def) === 'measure';
   const run = {
-    hips: [0, -0.03 - k * 0.04 + bob, 0], hipRot: [0, swing * 9 * k, 0], spine: [lean, -swing * 12 * k, 0], neck: [-lean * 0.4, swing * 5 * k, 0], head: [-lean * 0.3, swing * 4 * k, 0],
+    hips: [0, -0.04 - k * 0.05 + bob, 0], hipRot: [0, swing * 9 * k, 0], spine: [lean, -swing * 13 * k, 0], neck: [-lean * 0.4, swing * 5 * k, 0], head: [-lean * 0.3, swing * 4 * k, 0],
     fR: foot(phase, -1), fL: foot(phase + 0.5, 1),
     // blade carried low and back, point trailing; the ram arm pumps
-    R: { p: [-0.2, -0.34 - swing * 0.03, 0.08 - swing * 0.12 * k], aim: [0.1, -0.35, -0.93], up: [0.05, 0.93, -0.35], blade: true, pole: [-0.5, -0.4, -0.7] },
-    L: { p: [0.18, -0.24 + swing * 0.05 * k, 0.12 + swing * 0.18 * k], aim: [-0.1, 0.5, 0.85], up: [-0.95, 0, 0.2], pole: [0.6, -0.5, -0.4] },
+    R: blade([-0.22, -0.34 - swing * 0.03, 0.06 - swing * 0.12 * k], [0.1, -0.35, -0.93], [0.05, 0.93, -0.35], [-0.5, -0.4, -0.7]),
+    L: hand([0.18, -0.24 + swing * 0.05 * k, 0.12 + swing * 0.2 * k], [-0.1, 0.5, 0.85], [-0.95, 0, 0.2], [0.6, -0.5, -0.4]),
     gripR: 1, gripL: 1,
   };
-  if (formal) run.L = { p: [0.17, -0.38, -0.12], aim: [-0.4, -0.3, -0.8], up: [-0.6, 0.6, 0.2], pole: [0.8, 0, -0.6] };
-  // at walking pace, keep the guard up
-  const w = 1 - Math.min(1, speed / 2.2);
-  if (w > 0 && guard) { run.R = lerpPose(run.R, guard.R, w); run.L = lerpPose(run.L, guard.L, w); run.spine = lerpPose({ a: run.spine }, { a: guard.spine }, w * 0.6).a; }
+  if (formal) run.L = hand([0.17, -0.38, -0.12], [-0.4, -0.3, -0.8], [-0.6, 0.6, 0.2], [0.8, 0, -0.6]);
   return run;
 }
 
 // ---------------------------------------------------------------------------------------- the move list
-// Each clip: keys [time, pose, ease], plus timing data the combat system reads:
-//   hit: [t0, t1] active window; cancel: earliest follow-up; lunge: metres travelled; end: return to stance.
-export function moveList(def) {
+// Each clip: keys [time, pose, ease], plus what the combat system reads:
+//   hit [t0, t1] active window · cancel: earliest follow-up · lunge: metres travelled, over lungeAt [t0, t1]
+//   dmg, poise, push (m/s of knockback), reach (m) and arc (half-angle) · guardBreak · launch (off his feet)
+export function moveList(def, J) {
   const G = guardPose(def), m = def.move || {};
   const ant = m.anticipation ?? 1, rec = m.recovery ?? 1;
   const T = (t) => t * ant, U = (t) => t * rec;
-  const P = (o) => lerpPose(G, o, 1);
   const L = {};
+  const style = styleOf(def);
+  const g = (f, d) => add(G[f], d);
+  const ft = (s, d, o = {}) => ({ p: add(G['f' + s].p, d), yaw: G['f' + s].yaw + (o.yaw || 0), pitch: o.pitch || 0, roll: o.roll || 0, knee: o.knee });
 
-  // Chain 1: forehand diagonal, from over the right shoulder to the left hip.
-  L.chain1 = new Clip([
-    [0, P({})],
-    [T(0.1), P({ spine: [4, -30, 0], hipRot: [0, 4, 0], R: { p: [-0.28, 0.12, 0.02], aim: [-0.35, 0.75, -0.55], up: [0.45, 0.6, 0.65], blade: true, pole: [-0.7, -0.2, -0.5] } }), 'out'],
-    [T(0.1) + 0.11, P({ spine: [16, 26, -4], hipRot: [0, 26, 0], hips: [0, -0.09, 0.08], R: { p: [0.24, -0.32, 0.36], aim: [0.55, -0.45, 0.7], up: [0.6, -0.55, -0.55], blade: true, pole: [-0.4, -0.7, -0.3] }, fR: { p: [-0.13, 0.086, 0.3], yaw: -10 } }), 'snap'],
-    [T(0.1) + 0.11 + U(0.3), P({}), 'io'],
-  ], { hit: [T(0.1) + 0.03, T(0.1) + 0.13], cancel: T(0.1) + 0.2, lunge: 0.35, dmg: 9, poise: 8, name: 'Chain' });
+  if (style === 'turn') {
+    // ---- the chain: cut, reverse cut, leaping overhead
+    { // Cut: forehand, from over the right shoulder down to the left hip, the back foot driving through
+      const tw = T(0.09), tc = tw + 0.06, tf = tc + 0.08, end = tf + U(0.24);
+      L.chain1 = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.01, -0.03]), hipRot: [0, -46, 0], spine: [8, -8, 4], gripL: 1,
+          L: hand([0.2, -0.1, 0.3], [-0.2, 0.7, 0.6], [-0.9, -0.1, -0.3], [0.8, -0.5, 0]) }, 'out'],
+        ...cut(tw * 0.35, tc, tf, { at: [18, 16], f: [0.04, -0.14, 1], s: [-0.58, 0.8, -0.1], a0: 112, a1: -66, r0: 0.3, r1: 0.55, c: [-0.19, 0.1, 0.04], wrap: [0.1, -0.06, 0.05] }),
+        [tc, { hips: g('hips', [0, -0.05, 0.14]), hipRot: [0, 8, 0], spine: [18, 8, -4],
+          L: hand([0.3, -0.2, -0.05], [0.3, -0.5, -0.6], [-0.3, 0.2, -0.9], [0.8, 0, -0.6]),
+          fR: { p: [-0.13, 0.086, 0.34], yaw: -8 }, fL: { p: [0.14, 0.086, -0.16], yaw: 34 } }, 'in2'],
+        [tf, { hips: g('hips', [0, -0.07, 0.16]), hipRot: [0, 26, 0], spine: [22, 22, -6] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.045], cancel: tc + 0.085, lunge: 0.6, lungeAt: [tw * 0.4, tc + 0.02], dmg: 9, poise: 10, push: 3.2, reach: 1.9, arc: 80, name: 'Cut' });
+    }
+    { // Reverse cut: backhand, rising from the left hip across his face
+      const tw = T(0.07), tc = tw + 0.06, tf = tc + 0.08, end = tf + U(0.26);
+      L.chain2 = new Clip([
+        [0, { hips: g('hips', [0, -0.07, 0.14]), hipRot: [0, 26, 0], spine: [22, 22, -6], fR: { p: [-0.13, 0.086, 0.34], yaw: -8 }, fL: { p: [0.14, 0.086, -0.16], yaw: 34 } }],
+        ...cut(0, tc, tf, { at: [12, -14], f: [0, 0.0, 1], s: [0.84, -0.5, 0.05], a0: 84, a1: -80, r0: 0.3, r1: 0.55, c: [-0.15, 0.06, 0.1], lag0: 60, lag1: -35, pole: [-0.5, -0.7, 0.1], wrap: [-0.08, 0.06, -0.06] }),
+        [tc, { hips: g('hips', [0, -0.04, 0.16]), hipRot: [0, 0, 0], spine: [12, -14, 4],
+          L: hand([0.26, -0.26, 0.02], [0.4, -0.5, -0.4], [-0.3, 0.2, -0.9], [0.8, 0, -0.6]),
+          fR: { p: [-0.14, 0.086, 0.36], yaw: -12 }, fL: { p: [0.15, 0.086, -0.2], yaw: 30 } }, 'in2'],
+        [tf, { hips: g('hips', [0, -0.03, 0.14]), hipRot: [0, -12, 0], spine: [6, -28, 6] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.045], cancel: tc + 0.085, lunge: 0.5, lungeAt: [0.01, tc + 0.02], dmg: 9, poise: 10, push: 3.2, reach: 1.9, arc: 80, name: 'Reverse cut' });
+    }
+    { // Leaping overhead: both feet leave the ground and the whole of him comes down behind the edge
+      const tw = T(0.17), tc = tw + 0.075, tf = tc + 0.07, end = tf + U(0.36);
+      L.chain3 = new Clip([
+        [0, { hipRot: [0, -12, 0], spine: [6, -28, 6] }],
+        [tw * 0.45, { hips: g('hips', [0, -0.1, 0.0]), hipRot: [0, -6, 0], spine: [16, -10, 0] }, 'out'],
+        [tw, { hips: [0, 0.3, 0.02], hipRot: [0, 4, 0], spine: [-16, -4, 0], head: [10, 0, 0],
+          L: hand([0.34, 0.12, 0.02], [0.5, 0.7, -0.3], [-0.5, 0.2, -0.8], [0.8, -0.2, -0.5]),
+          fR: { p: [-0.12, 0.5, 0.12], yaw: -6, pitch: 34 }, fL: { p: [0.13, 0.42, -0.26], yaw: 10, pitch: 44 } }, 'out'],
+        ...cut(tw * 0.5, tc, tf, { at: [36, 20], f: [0, -0.22, 1], s: [-0.1, 1, 0.1], a0: 128, a1: -56, r0: 0.32, r1: 0.57, c: [-0.17, 0.12, 0.04], lag0: 62, lag1: -22 }),
+        [tc, { hips: g('hips', [0, -0.2, 0.2]), hipRot: [0, 12, 0], spine: [36, 8, 0], head: [-18, 0, 0],
+          L: hand([0.32, -0.16, -0.12], [0.5, -0.4, -0.6], [-0.3, 0.3, -0.9], [0.8, 0, -0.6]),
+          fR: { p: [-0.13, 0.086, 0.42], yaw: -6 }, fL: { p: [0.16, 0.086, -0.3], yaw: 30, pitch: 12 } }, 'in'],
+        [tf, { hips: g('hips', [0, -0.25, 0.22]), spine: [40, 10, 0] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.035, tc + 0.05], cancel: tc + 0.2, lunge: 1.0, lungeAt: [tw * 0.45, tc + 0.01], dmg: 17, poise: 26, push: 5.5, reach: 2.05, arc: 65, name: 'Leaping overhead', finisher: true, big: true });
+    }
+    { // Out of the dash: the point first, his whole weight behind it
+      const tc = 0.09, end = tc + 0.1 + U(0.22);
+      L.dashcut = new Clip([
+        [0, { hips: g('hips', [0, -0.1, 0.1]), hipRot: [0, -40, 0], spine: [26, -6, 0], R: blade([-0.3, -0.26, -0.02], [0.3, 0.1, 0.95], [0.2, -0.95, 0.1], [-0.6, 0.1, -0.8]) }],
+        [tc, { hips: g('hips', [0, -0.16, 0.26]), hipRot: [0, 30, 0], spine: [26, 22, 0],
+          R: blade([-0.02, -0.06, 0.6], [-0.1, -0.02, 1], [0, -1, 0], [-0.7, -0.6, 0]),
+          L: hand([0.32, -0.16, -0.2], [0.4, -0.4, -0.8], [-0.3, 0.3, -0.9], [0.7, 0.2, -0.7]),
+          fR: { p: [-0.11, 0.086, 0.5], yaw: -6 }, fL: { p: [0.15, 0.086, -0.36], yaw: 34, pitch: 14 } }, 'snap'],
+        [tc + 0.1, { hips: g('hips', [0, -0.15, 0.24]) }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.04, tc + 0.05], cancel: tc + 0.1, lunge: 1.3, lungeAt: [0, tc + 0.02], dmg: 12, poise: 16, push: 4.2, reach: 2.2, arc: 45, name: 'Dash cut' });
+    }
+    { // Wide Cut: the whole body wound round and let go, level, through everything in front of him
+      const tw = T(0.24), tc = tw + 0.085, tf = tc + 0.11, end = tf + U(0.34);
+      L.heavy = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, -0.05, -0.08]), hipRot: [0, -72, 0], spine: [6, -34, 6], head: [0, 40, 0],
+          L: hand([0.26, -0.06, 0.3], [-0.5, 0.4, 0.75], [-0.8, -0.2, -0.5], [0.8, -0.5, 0]),
+          fR: { p: [-0.2, 0.086, -0.3], yaw: -70 }, fL: { p: [0.13, 0.086, 0.22], yaw: -8 } }, 'out'],
+        ...cut(tw * 0.3, tc, tf, { at: [16, 60], f: [0, -0.05, 1], s: [-1, 0.16, 0], a0: 110, a1: -80, r0: 0.34, r1: 0.58, c: [-0.17, 0.02, 0.06], lag0: 68, lag1: -45, n0: 5, n1: 5, pole: [-0.5, -0.8, -0.1], wrap: [0.12, 0.1, -0.1] }),
+        [tc, { hips: g('hips', [0, -0.12, 0.2]), hipRot: [0, 30, 0], spine: [16, 30, -6], head: [0, -20, 0],
+          L: hand([0.34, -0.2, -0.14], [0.5, -0.3, -0.7], [-0.3, 0.3, -0.9], [0.8, 0, -0.6]),
+          fR: { p: [-0.15, 0.086, 0.42], yaw: -4 }, fL: { p: [0.17, 0.086, -0.2], yaw: 44 } }, 'in'],
+        [tf, { hips: g('hips', [0, -0.1, 0.2]), hipRot: [0, 58, 0], spine: [14, 48, -8] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.045, tc + 0.06], cancel: tc + 0.24, lunge: 1.0, lungeAt: [tw * 0.6, tc + 0.03], dmg: 24, poise: 44, push: 6, reach: 2.15, arc: 115, name: 'Wide Cut', guardBreak: true, big: true, launch: true });
+    }
+    { // The boot: it was a door before it was a technique
+      const tw = T(0.1), tc = tw + 0.065, end = tc + 0.09 + U(0.22);
+      L.kick = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.06, -0.02]), hipRot: [0, -6, 0], spine: [-4, 4, 0], fR: { p: [-0.1, 0.52, 0.16], yaw: -4, pitch: -30, knee: [0, 1.5, 1] }, fL: { p: [0.1, 0.086, 0.06], yaw: 24 } }, 'out'],
+        [tc, { hips: g('hips', [0, 0.05, 0.1]), hipRot: [0, 18, 0], spine: [-20, 10, 0], head: [16, 0, 0],
+          fR: { p: [-0.05, 0.74, 0.86], yaw: -4, pitch: -8 }, fL: { p: [0.1, 0.086, 0.04], yaw: 30 },
+          R: blade([-0.3, -0.22, 0.02], [-0.1, 0.5, -0.86], [0, 0.86, 0.5], [-0.6, -0.2, -0.7]),
+          L: hand([0.28, -0.05, 0.18], [-0.3, 0.7, 0.6], [-0.9, -0.1, -0.3], [0.8, -0.5, 0]) }, 'snap'],
+        [tc + 0.09, { fR: { p: [-0.08, 0.5, 0.5], yaw: -4, pitch: -20, knee: [0, 1.5, 1] } }, 'io'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.13, lunge: 0.45, lungeAt: [tw * 0.5, tc], dmg: 7, poise: 34, push: 7, reach: 1.7, arc: 40, name: 'Boot', guardBreak: true, kind: 'kick', big: true });
+    }
+    { // The headbutt, when there is no room for anything else
+      const tw = 0.07, tc = 0.13, end = tc + 0.08 + U(0.18);
+      L.butt = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0.02, -0.02]), hipRot: [0, -4, 0], spine: [-22, 0, 0], head: [-16, 0, 0],
+          L: hand([0.22, -0.02, 0.44], [-0.3, 0.3, 0.9], [-0.9, 0, 0.3], [0.8, -0.5, 0]), R: blade([-0.34, -0.3, 0.0], [0.1, -0.2, -0.97], [0, 0.97, -0.2], [-0.6, -0.2, -0.7]), gripL: 0.6 }, 'out'],
+        [tc, { hips: g('hips', [0, -0.02, 0.2]), spine: [34, 0, 0], neck: [14, 0, 0], head: [20, 0, 0],
+          L: hand([0.24, -0.22, 0.22], [-0.3, 0.2, 0.9], [-0.9, 0, 0.3], [0.8, -0.5, 0]), gripL: 1 }, 'snap'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.04], cancel: tc + 0.1, lunge: 0.3, lungeAt: [tw, tc], dmg: 8, poise: 40, push: 3.5, reach: 1.2, arc: 45, name: 'Headbutt', guardBreak: true, kind: 'butt', look: 0 });
+    }
+    { // The ram: a valve-man's jab with a piston behind it
+      const tw = T(0.09), tc = tw + 0.055, end = tc + 0.1 + U(0.2);
+      L.ram = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0, -0.03]), hipRot: [0, -4, 0], spine: [8, 26, 0], L: hand([0.24, -0.14, 0.06], [0, 0.15, 1], [-0.95, 0, 0.1], [0.8, -0.3, -0.5]) }, 'out'],
+        [tc, { hips: g('hips', [0, -0.06, 0.18]), hipRot: [0, -44, 0], spine: [14, -26, 0],
+          L: hand([0.04, -0.03, 0.66], [-0.1, 0.03, 1], [-0.95, 0, 0], [0.7, -0.7, 0]),
+          R: blade([-0.3, -0.3, -0.02], [0.3, 0.2, 0.9], [0, -0.95, 0.2], [-0.6, -0.1, -0.8]),
+          fL: { p: [0.12, 0.086, 0.44], yaw: 4 }, fR: { p: [-0.17, 0.086, -0.24], yaw: -44, pitch: 10 } }, 'snap'],
+        [tc + 0.1, { hips: g('hips', [0, -0.06, 0.16]) }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.02, tc + 0.06], cancel: tc + 0.14, lunge: 0.7, lungeAt: [tw * 0.5, tc + 0.01], dmg: 14, poise: 36, push: 6, reach: 1.75, arc: 45, name: 'Ram', piston: tc - 0.015, kind: 'ram', big: true });
+    }
+    { // Breach: the ram's full charge through a man who will not open
+      const tw = 0.36, tc = 0.44, end = 1.0;
+      L.breach = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, -0.1, -0.12]), hipRot: [0, 20, 0], spine: [18, 34, 0], head: [0, -30, 0],
+          L: hand([0.26, -0.18, -0.12], [0, 0, 1], [-0.95, 0.2, 0], [0.8, -0.2, -0.6]),
+          R: blade([-0.08, -0.3, 0.26], [0.2, 0.2, 0.95], [0, -0.95, 0.2]),
+          fL: { p: [0.14, 0.086, 0.12], yaw: 16 }, fR: { p: [-0.18, 0.086, -0.34], yaw: -50, pitch: 16 } }, 'out'],
+        [tc, { hips: g('hips', [0, -0.12, 0.28]), hipRot: [0, -52, 0], spine: [18, -30, 0], head: [0, 24, 0],
+          L: hand([0.02, -0.02, 0.68], [-0.1, 0.04, 1], [-0.95, 0, 0], [0.7, -0.7, 0]),
+          R: blade([-0.32, -0.28, -0.1], [0.2, 0.3, 0.9], [0, -0.95, 0.3], [-0.6, -0.1, -0.8]),
+          fL: { p: [0.13, 0.086, 0.5], yaw: 2 }, fR: { p: [-0.18, 0.086, -0.34], yaw: -46, pitch: 18 } }, 'snap'],
+        [tc + 0.2, { hips: g('hips', [0, -0.12, 0.26]) }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.08], cancel: 0.78, lunge: 2.2, lungeAt: [tw - 0.06, tc + 0.03], dmg: 36, poise: 90, push: 9, reach: 2.0, arc: 50, name: 'Breach', piston: tc - 0.02, guardBreak: true, kind: 'ram', cost: 1, big: true, launch: true, armour: true });
+    }
+    { // The hook: the rigging line off the valve banks, thrown overhand and hauled in
+      L.hook = new Clip([
+        [0, REST],
+        [0.1, { hipRot: [0, -6, 0], spine: [2, 22, 0], L: hand([0.3, 0.2, -0.1], [0.3, 0.6, -0.7], [-0.7, 0.3, -0.6], [0.8, 0.1, -0.5]), gripL: 0.9 }, 'out'],
+        [0.18, { hips: g('hips', [0, -0.03, 0.1]), hipRot: [0, -46, 0], spine: [16, -22, 0], L: hand([0.06, 0.02, 0.66], [-0.1, -0.15, 1], [-0.9, 0.2, 0], [0.7, -0.6, 0]), gripL: 0.2 }, 'snap'],
+        [0.3, { hips: g('hips', [0, -0.04, 0.1]), L: hand([0.06, 0.0, 0.62], [-0.1, -0.1, 1], [-0.9, 0.2, 0], [0.7, -0.6, 0]), gripL: 1 }, 'lin'],
+        [0.44, { hips: g('hips', [0, -0.1, -0.08]), hipRot: [0, 6, 0], spine: [4, 30, 0], L: hand([0.3, -0.24, -0.02], [-0.2, 0.2, 0.95], [-0.9, 0, 0.2], [0.8, -0.2, -0.6]),
+          fL: { p: [0.13, 0.086, 0.18], yaw: 10 } }, 'snap'],
+        [0.72, REST, 'io'],
+      ], { cancel: 0.5, name: 'Hook', hook: { cast: 0.12, land: 0.24, haul: [0.3, 0.46] } });
+    }
+    { // The dash: low, driving, the blade trailing
+      L.dodge = new Clip([
+        [0, REST],
+        [0.05, { hips: g('hips', [0, -0.16, 0.12]), hipRot: [0, -10, 0], spine: [34, 0, 0], head: [-20, 0, 0],
+          R: blade([-0.3, -0.3, -0.12], [0.1, -0.1, -0.99], [0, 0.99, -0.1], [-0.5, 0.1, -0.8]),
+          L: hand([0.2, -0.2, 0.3], [-0.2, 0.3, 0.9], [-0.9, 0, 0.3], [0.8, -0.5, 0]),
+          fL: { p: [0.11, 0.2, 0.34], yaw: 4, pitch: -24 }, fR: { p: [-0.14, 0.14, -0.4], yaw: -10, pitch: 40 } }, 'out'],
+        [0.2, { hips: g('hips', [0, -0.18, 0.1]), spine: [30, 0, 0],
+          fL: { p: [0.12, 0.086, 0.3], yaw: 4 }, fR: { p: [-0.15, 0.2, -0.2], yaw: -16, pitch: 30 } }, 'io'],
+        [0.2 + U(0.12), REST, 'io'],
+      ], { iframes: [0, 0.22], cancel: 0.17, lunge: 3.3, lungeAt: [0, 0.2], name: 'Dash', dash: true });
+    }
+    { // The Turn. The blade takes his line across and away...
+      L.parry = new Clip([
+        [0, REST],
+        [0.05, { hips: g('hips', [0, -0.02, 0.04]), hipRot: [0, -4, 0], spine: [10, -4, 0],
+          R: blade([0.02, 0.0, 0.42], [0.62, 0.74, 0.25], [-0.4, 0.0, 0.92], [-0.7, -0.6, -0.1]),
+          L: hand([0.26, -0.16, 0.12], [-0.3, 0.6, 0.7], [-0.9, -0.1, -0.3], [0.8, -0.4, -0.2]) }, 'snap'],
+        [0.24, { R: blade([0.0, -0.02, 0.4], [0.58, 0.78, 0.25], [-0.4, 0.0, 0.92], [-0.7, -0.6, -0.1]) }, 'lin'],
+        [0.38, REST, 'io'],
+      ], { parry: [0, 0.2], cancel: 0.22, name: 'Parry' });
+      // ...and his own feet take him round behind the man who made it.
+      L.turn = new Clip([
+        [0, { hipRot: [0, -4, 0], R: blade([0.02, 0.0, 0.42], [0.62, 0.74, 0.25], [-0.4, 0.0, 0.92], [-0.7, -0.6, -0.1]) }],
+        [0.12, { hips: g('hips', [0.04, -0.1, 0.06]), hipRot: [0, 40, 0], spine: [20, 24, -8], head: [0, -30, 0],
+          R: blade([0.2, -0.1, 0.34], [0.9, 0.3, 0.3], [-0.2, -0.2, 0.95], [-0.5, -0.7, 0]),
+          L: hand([0.3, -0.2, 0.0], [0.3, -0.2, -0.9], [-0.9, 0, -0.3], [0.8, 0, -0.6]) }, 'out'],
+        [0.3, { hips: g('hips', [0, -0.08, 0.02]), hipRot: [0, -50, 0], spine: [10, -20, 0],
+          R: blade([-0.3, 0.02, -0.04], [-0.3, 0.6, -0.74], [0.4, 0.7, 0.6], [-0.7, -0.1, -0.6]) }, 'io'],
+        [0.42, REST, 'io'],
+      ], { cancel: 0.26, name: 'Turn', iframes: [0, 0.34], fade: 0.03 });
+    }
+  } else {
+    // ------------------------------------------------------------------------------ THE MEASURE
+    { // The thrust: the arm first, then the foot, the back leg a straight line to the ground
+      const tw = T(0.3), tc = tw + 0.085, end = tc + 0.14 + U(0.34);
+      L.lunge = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, -0.03, -0.08]), spine: [0, -20, 0], R: blade([-0.14, -0.1, 0.24], [0.03, 0.06, 1], [0, 1, -0.06], [-0.7, -0.6, 0]),
+          fR: { p: [-0.07, 0.086, 0.18], yaw: -4 } }, 'out'],
+        [tc, { hips: g('hips', [0, -0.2, 0.4]), spine: [10, -32, 0], head: [-6, 0, 0],
+          R: blade([-0.04, 0.0, 0.66], [0.03, 0.15, 1], [0, 1, -0.15], [-0.7, -0.5, 0]),
+          L: hand([0.32, -0.16, -0.4], [0.3, -0.5, -0.8], [0, 1, 0], [0.6, 0.2, -0.7]), gripL: 0.1,
+          fR: { p: [-0.07, 0.086, 0.84], yaw: -4 }, fL: { p: [0.13, 0.086, -0.36], yaw: 78, roll: -8 } }, 'snap'],
+        [tc + 0.14, { hips: g('hips', [0, -0.19, 0.38]) }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.035, tc + 0.05], cancel: tc + 0.3, lunge: 1.5, lungeAt: [tw - 0.02, tc + 0.02], dmg: 14, poise: 20, push: 4.5, reach: 2.45, arc: 32, name: 'Thrust' });
+    }
+    { // The cross cut: level, from the sword side, stopped where it was aimed
+      const tw = T(0.26), tc = tw + 0.08, tf = tc + 0.07, end = tf + U(0.3);
+      L.cut = new Clip([
+        [0, REST],
+        [tw, { hips: g('hips', [0, 0, -0.03]), hipRot: [0, 6, 0], spine: [0, -34, 0], head: [0, 18, 0] }, 'out'],
+        ...cut(tw * 0.25, tc, tf, { at: [8, 34], f: [0, -0.02, 1], s: [-1, 0.3, 0], a0: 96, a1: -52, r0: 0.3, r1: 0.55, c: [-0.18, 0.1, 0.04], lag0: 50, lag1: -22 }),
+        [tc, { hips: g('hips', [0, -0.08, 0.16]), hipRot: [0, 42, 0], spine: [8, -8, 0],
+          fR: { p: [-0.07, 0.086, 0.46], yaw: -4 }, fL: { p: [0.13, 0.086, -0.2], yaw: 74 } }, 'in2'],
+        [tf, { hipRot: [0, 48, 0], spine: [8, 0, 0] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.035, tc + 0.045], cancel: tc + 0.26, lunge: 0.7, lungeAt: [tw * 0.7, tc + 0.02], dmg: 12, poise: 18, push: 4, reach: 2.0, arc: 78, name: 'Cross cut' });
+    }
+    { // The overhead: the point goes up like a flag, and comes down once
+      const tw = T(0.42), tc = tw + 0.085, tf = tc + 0.06, end = tf + U(0.4);
+      L.over = new Clip([
+        [0, REST],
+        [tw * 0.6, { hips: g('hips', [0, 0.02, -0.04]), spine: [-8, -18, 0], head: [6, 6, 0] }, 'out'],
+        ...cut(tw * 0.2, tc, tf, { at: [18, 10], f: [0, -0.2, 1], s: [-0.1, 1, 0.12], a0: 104, a1: -44, r0: 0.34, r1: 0.56, c: [-0.18, 0.12, 0.04], lag0: 40, lag1: -16, n0: 5 }),
+        [tc, { hips: g('hips', [0, -0.12, 0.2]), spine: [18, -22, 0], head: [-10, 0, 0],
+          fR: { p: [-0.07, 0.086, 0.5], yaw: -4 }, fL: { p: [0.13, 0.086, -0.22], yaw: 74 } }, 'in'],
+        [tf, { hips: g('hips', [0, -0.14, 0.2]), spine: [22, -20, 0] }, 'out2'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.04, tc + 0.05], cancel: tc + 0.34, lunge: 0.9, lungeAt: [tw * 0.7, tc + 0.02], dmg: 22, poise: 30, push: 5.5, reach: 2.1, arc: 50, name: 'Overhead', big: true });
+    }
+    { // The Measure's parry, a turn of the wrist...
+      L.parry = new Clip([
+        [0, REST],
+        [0.05, { spine: [2, -20, 0], R: blade([-0.2, -0.1, 0.36], [0.42, 0.5, 0.76], [-0.6, 0.2, 0.77], [-0.7, -0.6, 0]) }, 'snap'],
+        [0.26, { R: blade([-0.2, -0.1, 0.36], [0.4, 0.52, 0.76], [-0.6, 0.2, 0.77], [-0.7, -0.6, 0]) }, 'lin'],
+        [0.42, REST, 'io'],
+      ], { parry: [0, 0.24], cancel: 0.26, name: 'Parry' });
+      // ...that answers by itself: the point comes straight back down the line it took.
+      const tw = 0.16, tc = 0.24, end = tc + 0.12 + U(0.34);
+      L.answer = new Clip([
+        [0, { R: blade([-0.2, -0.1, 0.36], [0.42, 0.5, 0.76], [-0.6, 0.2, 0.77], [-0.7, -0.6, 0]) }],
+        [tw, { hips: g('hips', [0, -0.02, -0.04]), R: blade([-0.14, -0.08, 0.28], [0.04, 0.04, 1], [0, 1, 0], [-0.7, -0.6, 0]) }, 'out'],
+        [tc, { hips: g('hips', [0, -0.16, 0.32]), spine: [8, -30, 0],
+          R: blade([-0.04, 0.0, 0.66], [0.03, 0.15, 1], [0, 1, -0.15], [-0.7, -0.5, 0]),
+          L: hand([0.32, -0.16, -0.36], [0.3, -0.5, -0.8], [0, 1, 0], [0.6, 0.2, -0.7]), gripL: 0.1,
+          fR: { p: [-0.07, 0.086, 0.7], yaw: -4 }, fL: { p: [0.13, 0.086, -0.32], yaw: 78 } }, 'snap'],
+        [tc + 0.12, { hips: g('hips', [0, -0.15, 0.3]) }, 'lin'],
+        [end, REST, 'io'],
+      ], { hit: [tc - 0.03, tc + 0.05], cancel: tc + 0.28, lunge: 1.1, lungeAt: [tw - 0.02, tc + 0.02], dmg: 12, poise: 18, push: 4, reach: 2.3, arc: 32, name: 'Answer', fade: 0.04 });
+    }
+    // A light cut turned aside on the forte, without leaving the guard
+    L.deflect = new Clip([
+      [0, REST],
+      [0.04, { spine: [0, -20, 4], R: blade([-0.16, -0.14, 0.38], [0.3, 0.42, 0.86], [-0.5, 0.3, 0.8], [-0.7, -0.6, 0]) }, 'snap'],
+      [0.24, REST, 'io'],
+    ], { name: 'Turned', soft: true });
+    // The retire: one long step out of the measure, guard unbroken
+    L.dodge = new Clip([
+      [0, REST],
+      [0.06, { hips: g('hips', [0, -0.08, -0.08]), spine: [8, -24, 0], fL: { p: [0.13, 0.16, -0.5], yaw: 72, pitch: 20 }, fR: { p: [-0.07, 0.086, 0.3], yaw: -4 } }, 'out'],
+      [0.2, { hips: g('hips', [0, -0.06, -0.02]), fL: { p: [0.13, 0.086, -0.26], yaw: 72 }, fR: { p: [-0.07, 0.14, 0.34], yaw: -4, pitch: -16 } }, 'io'],
+      [0.2 + U(0.12), REST, 'io'],
+    ], { iframes: [0.02, 0.2], cancel: 0.24, lunge: 2.6, lungeAt: [0, 0.2], name: 'Retire', dash: true });
+    // The salute: the school's courtesy, kept
+    L.salute = new Clip([
+      [0, REST],
+      [0.45, { spine: [0, -8, 0], hipRot: [0, 14, 0], R: blade([-0.02, 0.2, 0.14], [0, 1, 0.05], [1, 0, 0], [-0.6, -0.6, 0]) }, 'io'],
+      [0.95, { R: blade([-0.02, 0.2, 0.14], [0, 1, 0.05], [1, 0, 0], [-0.6, -0.6, 0]) }, 'lin'],
+      [1.35, { hipRot: [0, 20, 0], R: blade([-0.3, -0.36, 0.2], [-0.5, -0.62, 0.6], [0.3, 0.5, 0.8], [-0.6, -0.2, -0.6]) }, 'io'],
+      [1.6, { R: blade([-0.3, -0.36, 0.2], [-0.5, -0.62, 0.6], [0.3, 0.5, 0.8], [-0.6, -0.2, -0.6]) }, 'lin'],
+      [2.0, REST, 'io'],
+    ], { name: 'Salute' });
+  }
 
-  // Chain 2: backhand rising cut, left hip to right shoulder.
-  L.chain2 = new Clip([
-    [0, P({ spine: [16, 26, -4], hipRot: [0, 26, 0], R: { p: [0.24, -0.32, 0.36], aim: [0.55, -0.45, 0.7], up: [0.6, -0.55, -0.55], blade: true } })],
-    [T(0.08), P({ spine: [14, 32, 0], R: { p: [0.26, -0.36, 0.2], aim: [0.6, -0.6, 0.2], up: [-0.3, -0.2, 0.9], blade: true, pole: [-0.2, -0.8, 0.2] } }), 'out'],
-    [T(0.08) + 0.12, P({ spine: [6, -28, 4], hipRot: [0, 2, 0], hips: [0, -0.05, 0.06], R: { p: [-0.32, 0.1, 0.3], aim: [-0.5, 0.7, 0.4], up: [-0.6, -0.1, -0.8], blade: true, pole: [-0.8, -0.3, -0.2] } }), 'snap'],
-    [T(0.08) + 0.12 + U(0.3), P({}), 'io'],
-  ], { hit: [T(0.08) + 0.03, T(0.08) + 0.13], cancel: T(0.08) + 0.2, lunge: 0.3, dmg: 9, poise: 8, name: 'Chain' });
-
-  // Chain 3: overhead, both feet driving; the end of the chain.
-  L.chain3 = new Clip([
-    [0, P({ spine: [6, -28, 4], R: { p: [-0.32, 0.1, 0.3], aim: [-0.5, 0.7, 0.4], up: [-0.6, -0.1, -0.8], blade: true } })],
-    [T(0.16), P({ spine: [-8, -6, 0], hips: [0, -0.03, -0.04], R: { p: [-0.08, 0.3, -0.02], aim: [-0.05, 0.5, -0.87], up: [0, 0.87, 0.5], blade: true, pole: [-0.6, 0.3, -0.6] }, L: { p: [0.06, 0.22, 0.02], aim: [-0.5, 0.6, -0.5], up: [-0.7, -0.5, 0.4], pole: [0.6, 0.3, -0.5] }, gripL: 0.8 }), 'out'],
-    [T(0.16) + 0.12, P({ spine: [30, 4, 0], hips: [0, -0.16, 0.16], R: { p: [-0.03, -0.42, 0.42], aim: [0, -0.55, 0.84], up: [0, -0.84, -0.55], blade: true, pole: [-0.6, -0.4, 0.2] }, L: { p: [0.07, -0.38, 0.36], aim: [-0.4, -0.4, 0.8], up: [-0.8, 0.3, -0.3] }, fR: { p: [-0.13, 0.086, 0.38], yaw: -6 }, fL: { p: [0.17, 0.086, -0.26], yaw: 30, pitch: -14 } }), 'snap'],
-    [T(0.16) + 0.12 + U(0.42), P({}), 'io'],
-  ], { hit: [T(0.16) + 0.05, T(0.16) + 0.15], cancel: T(0.16) + 0.36, lunge: 0.6, dmg: 16, poise: 22, name: 'Chain', finisher: true });
-
-  // Heavy: a two-handed rising-then-falling cleave that takes a full step. Breaks guards.
-  L.heavy = new Clip([
-    [0, P({})],
-    [T(0.34), P({ spine: [-4, -42, 6], hipRot: [0, -6, 0], hips: [0, -0.1, -0.06], R: { p: [-0.32, 0.18, -0.12], aim: [-0.3, 0.55, -0.78], up: [0.2, 0.8, 0.55], blade: true, pole: [-0.6, 0, -0.7] }, L: { p: [-0.12, 0.12, 0.04], aim: [-0.6, 0.5, -0.4], up: [0.6, 0.6, 0.4], pole: [0.4, -0.4, -0.7] }, gripL: 0.8, fL: { p: [0.2, 0.086, -0.28], yaw: 40, pitch: -10 } }), 'out'],
-    [T(0.34) + 0.14, P({ spine: [26, 34, -6], hipRot: [0, 34, 0], hips: [0, -0.17, 0.2], R: { p: [0.26, -0.4, 0.38], aim: [0.6, -0.55, 0.55], up: [0.5, -0.45, -0.7], blade: true, pole: [-0.4, -0.7, -0.2] }, L: { p: [0.2, -0.34, 0.34], aim: [0.4, -0.6, 0.6], up: [-0.6, 0.2, 0.7] }, fR: { p: [-0.15, 0.086, 0.46], yaw: -14 } }), 'snap'],
-    [T(0.34) + 0.14 + U(0.55), P({}), 'io'],
-  ], { hit: [T(0.34) + 0.05, T(0.34) + 0.16], cancel: T(0.34) + 0.5, lunge: 0.9, dmg: 24, poise: 40, name: 'Heavy', guardBreak: true });
-
-  // Kick: a stamping push with the lead foot; it was a door before it was a technique.
-  L.kick = new Clip([
-    [0, P({})],
-    [T(0.14), P({ spine: [-8, -6, 0], hips: [0, -0.02, -0.06], fR: { p: [-0.1, 0.42, 0.06], yaw: -6, pitch: -40 }, fL: { p: [0.12, 0.086, -0.12], yaw: 20 } }), 'out'],
-    [T(0.14) + 0.09, P({ spine: [-14, 0, 0], hips: [0, 0.0, -0.1], fR: { p: [-0.08, 0.5, 0.62], yaw: -4, pitch: 6 }, fL: { p: [0.12, 0.086, -0.16], yaw: 24 }, R: { p: [-0.26, -0.2, 0.12], aim: [-0.1, 0.4, -0.9], up: [0, 0.9, 0.4], blade: true } }), 'snap'],
-    [T(0.14) + 0.09 + U(0.32), P({}), 'io'],
-  ], { hit: [T(0.14) + 0.04, T(0.14) + 0.12], cancel: T(0.14) + 0.22, lunge: 0.25, dmg: 5, poise: 30, name: 'Kick', guardBreak: true, push: 2.4 });
-
-  // Ram: the off hand drives forward and the piston fires past the fist.
-  L.ram = new Clip([
-    [0, P({})],
-    [T(0.12), P({ spine: [6, 22, 0], hipRot: [0, 30, 0], L: { p: [0.2, -0.12, -0.02], aim: [0, 0.2, 0.98], up: [-0.95, 0, 0.1], pole: [0.8, -0.4, -0.4] } }), 'out'],
-    [T(0.12) + 0.08, P({ spine: [12, -26, 0], hipRot: [0, -4, 0], hips: [0, -0.1, 0.12], L: { p: [0.02, -0.04, 0.6], aim: [-0.05, 0.05, 1], up: [-0.95, 0, 0], pole: [0.7, -0.7, 0] }, fL: { p: [0.14, 0.086, 0.12], yaw: 10 }, fR: { p: [-0.13, 0.086, -0.1], yaw: -20 } }), 'snap'],
-    [T(0.12) + 0.08 + U(0.38), P({}), 'io'],
-  ], { hit: [T(0.12) + 0.06, T(0.12) + 0.14], cancel: T(0.12) + 0.28, lunge: 0.45, dmg: 14, poise: 35, name: 'Ram', piston: T(0.12) + 0.06, push: 3.2 });
-
-  // Breach: the ram's full charge, braced, through a guard. Era 2's answer to a man who will not open.
-  L.breach = new Clip([
-    [0, P({})],
-    [0.45, P({ spine: [14, 40, 0], hipRot: [0, 38, 0], hips: [0, -0.16, -0.06], L: { p: [0.22, -0.16, -0.12], aim: [0, 0, 1], up: [-0.95, 0.2, 0], pole: [0.8, -0.3, -0.5] }, R: { p: [-0.1, -0.3, 0.22], aim: [0.2, 0.2, 0.95], up: [0, 0.95, -0.2], blade: true }, fL: { p: [0.2, 0.086, -0.12], yaw: 20 }, fR: { p: [-0.16, 0.086, 0.26], yaw: -16 } }), 'out'],
-    [0.55, P({ spine: [16, -30, 0], hipRot: [0, -12, 0], hips: [0, -0.18, 0.24], L: { p: [0.0, -0.04, 0.62], aim: [0, 0.05, 1], up: [-0.95, 0, 0], pole: [0.7, -0.7, 0] }, fL: { p: [0.15, 0.086, 0.36], yaw: 8 }, fR: { p: [-0.14, 0.086, -0.26], yaw: -24, pitch: -18 } }), 'snap'],
-    [1.25, P({}), 'io'],
-  ], { hit: [0.5, 0.62], cancel: 0.95, lunge: 1.2, dmg: 30, poise: 80, name: 'Breach', piston: 0.5, guardBreak: true, push: 4.5, cost: 1 });
-
-  // Dodge: a low driving sidestep in the input direction (rotated by the game); brief invulnerability.
-  L.dodge = new Clip([
-    [0, P({})],
-    [0.07, P({ spine: [22, 0, 0], hips: [0, -0.2, 0.06], fR: { p: [-0.16, 0.2, 0.0], yaw: -4, pitch: -30 }, fL: { p: [0.2, 0.086, -0.12], yaw: 20 } }), 'out'],
-    [0.22, P({ spine: [16, 0, 0], hips: [0, -0.18, 0.04], fR: { p: [-0.2, 0.086, 0.16], yaw: -8 }, fL: { p: [0.2, 0.15, -0.3], yaw: 24, pitch: 20 } }), 'io'],
-    [U(0.42), P({}), 'io'],
-  ], { iframes: [0.02, 0.22], cancel: 0.28, lunge: 3.0, name: 'Dodge' });
-
-  // Parry: the blade meets the line, flat turned, then the riposte window opens.
-  L.parry = new Clip([
-    [0, P({})],
-    [0.06, P({ spine: [0, -12, 0], hips: [0, -0.05, -0.04], R: { p: [-0.04, 0.02, 0.38], aim: [0.5, 0.82, 0.25], up: [-0.3, -0.1, 0.95], blade: true, pole: [-0.7, -0.5, -0.2] } }), 'snap'],
-    [0.3, P({ spine: [2, -10, 0], R: { p: [-0.04, 0.0, 0.36], aim: [0.45, 0.85, 0.25], up: [-0.3, -0.1, 0.95], blade: true } }), 'lin'],
-    [0.52, P({}), 'io'],
-  ], { parry: [0.02, 0.2], cancel: 0.22, name: 'Parry' });
-
-  // Hit, stagger, down and back up.
+  // ------------------------------------------------------------------------------ being hit, and falling
+  // "Men fall faster than they rise." An ordinary blow puts a man on his knees and then over, forward or
+  // back; a heavy one takes him off his feet onto his back, once.
+  const lie = J ? -(J.pelvis[1] - 0.13) : -0.95;         // pelvis on the ground
+  const kneelY = J ? -(J.thighR[1] - 0.55) : -0.5;
+  const supine = {
+    hips: [0, lie, -0.55], hipRot: [-86, 4, 0], spine: [-4, 0, 3], neck: [6, 0, 0], head: [8, 24, 0],
+    R: blade([-0.5, -0.02, 0.02], [-0.75, -0.6, 0.02], [0, 0, 1], [-0.6, -0.3, -0.3]),
+    L: hand([0.46, -0.12, 0.02], [0.8, -0.5, 0.05], [0, 0, 1], [0.6, -0.4, -0.3]), gripL: 0.15, gripR: 0.8,
+    fR: { p: [-0.2, 0.11, 0.36], yaw: -22, pitch: -62, knee: [0, 3, 0] }, fL: { p: [0.16, 0.1, 0.1], yaw: 16, pitch: -10, knee: [0.3, 3, 0] },
+  };
+  const prone = {
+    hips: [0, lie + 0.02, 0.42], hipRot: [84, -4, 0], spine: [-6, 0, -3], neck: [-12, 0, 0], head: [-14, 52, 0],
+    R: blade([-0.36, 0.26, 0.1], [-0.4, 0.9, 0.05], [0, 0, 1], [-0.8, -0.2, -0.2]),
+    L: hand([0.3, 0.2, 0.12], [0.2, 0.95, 0.1], [0, 0, -1], [0.8, -0.2, -0.2]), gripL: 0.2, gripR: 0.7,
+    fR: { p: [-0.16, 0.15, -0.5], yaw: -14, pitch: 78, knee: [0, -3, 0] }, fL: { p: [0.14, 0.15, -0.44], yaw: 12, pitch: 78, knee: [0, -3, 0] },
+  };
+  const knees = {
+    hips: [0, kneelY, 0.06], hipRot: [8, 0, 0], spine: [30, 4, 0], neck: [10, 0, 0], head: [22, 0, 0],
+    R: blade([-0.26, -0.5, 0.18], [0.1, -0.9, 0.4], [0, 0.4, 0.9], [-0.6, -0.2, -0.5]),
+    L: hand([0.24, -0.52, 0.16], [0, -1, 0.2], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.3,
+    fR: { p: [-0.13, 0.1, -0.4], yaw: -6, pitch: 66, knee: [0, -1, 2] }, fL: { p: [0.13, 0.1, -0.42], yaw: 6, pitch: 66, knee: [0, -1, 2] },
+  };
   L.hit = new Clip([
-    [0, P({})],
-    [0.06, P({ spine: [-14, 12, 8], hips: [0, -0.04, -0.08], head: [-14, 10, 0] }), 'snap'],
-    [U(0.36), P({}), 'io'],
-  ], { name: 'Hit' });
+    [0, REST],
+    [0.05, { spine: g('spine', [-20, 12, 8]), hips: g('hips', [0, -0.03, -0.1]), head: g('head', [-16, 10, 0]),
+      R: { ...G.R, p: add(G.R.p, [-0.1, -0.08, -0.12]) }, L: { ...G.L, p: add(G.L.p, [0.08, -0.1, -0.1]) } }, 'snap'],
+    [0.3, REST, 'io'],
+  ], { name: 'Hit', look: 0.4 });
   L.stagger = new Clip([
-    [0, P({})],
-    [0.1, P({ spine: [-22, 18, 10], hips: [0, -0.08, -0.18], head: [-18, 14, 6], R: { p: [-0.34, -0.3, 0.04], aim: [-0.3, -0.5, 0.8], up: [0, 0.8, 0.5], blade: true }, fR: { p: [-0.13, 0.086, -0.06], yaw: -10 }, fL: { p: [0.17, 0.086, -0.42], yaw: 40 } }), 'snap'],
-    [0.5, P({ spine: [-8, 10, 4], hips: [0, -0.1, -0.12] }), 'io'],
-    [U(0.95), P({}), 'io'],
-  ], { name: 'Stagger' });
-  L.down = new Clip([
-    [0, P({})],
-    [0.25, P({ spine: [-30, 10, 12], hips: [0, -0.4, -0.25], head: [-20, 0, 0], fR: { p: [-0.13, 0.15, 0.2], yaw: -10 }, fL: { p: [0.2, 0.086, 0.1], yaw: 30 } }), 'in'],
-    [0.55, P({ spine: [40, 0, 10], hips: [0, -0.62, -0.1], head: [10, 0, 0], neck: [10, 0, 0], R: { p: [-0.3, -0.5, 0.25], aim: [0.2, -0.3, 0.93], up: [0, 0.93, 0.3], blade: true }, L: { p: [0.22, -0.55, 0.32], aim: [0, -1, 0.1], up: [0, 0, -1] }, gripL: 0.1, fR: { p: [-0.16, 0.086, 0.38], yaw: -10, pitch: 50 }, fL: { p: [0.2, 0.06, -0.05], yaw: 50, pitch: 80, roll: 60 } }), 'out'],
-  ], { name: 'Down' });
-  L.getup = new Clip([
-    [0, L.down.keys[2][1]],
-    [0.5, P({ spine: [34, 0, 0], hips: [0, -0.36, 0.02], fR: { p: [-0.15, 0.086, 0.3], yaw: -10 } }), 'io'],
-    [1.0, P({}), 'io'],
-  ], { name: 'Getup' });
-  // Salute: Vant's opening; the school's courtesy, kept.
-  L.salute = new Clip([
-    [0, P({})],
-    [0.45, P({ spine: [0, -8, 0], R: { p: [-0.02, 0.24, 0.12], aim: [0, 1, 0.05], up: [0, -0.05, 1], blade: true, pole: [-0.6, -0.6, 0] } }), 'io'],
-    [0.9, P({ R: { p: [-0.02, 0.24, 0.12], aim: [0, 1, 0.05], up: [0, -0.05, 1], blade: true } }), 'lin'],
-    [1.4, P({ R: { p: [-0.22, -0.4, 0.3], aim: [0.2, -0.6, 0.77], up: [0, 0.77, 0.6], blade: true } }), 'io'],
-    [1.9, P({}), 'io'],
-  ], { name: 'Salute' });
-  // Vant's lunge: the formal attack, a long straight extension.
-  L.lunge = new Clip([
-    [0, P({})],
-    [T(0.16), P({ hips: [0, -0.02, -0.06], R: { p: [-0.1, -0.12, 0.3], aim: [0.05, 0.1, 1], up: [0, 1, -0.1], blade: true } }), 'out'],
-    [T(0.16) + 0.1, P({ hips: [0, -0.2, 0.34], spine: [8, -28, 0], R: { p: [-0.04, -0.04, 0.62], aim: [0.04, 0.0, 1], up: [0, 1, 0], blade: true, pole: [-0.7, -0.5, 0] }, L: { p: [0.3, -0.2, -0.36], aim: [0.4, -0.4, -0.8], up: [0, 1, 0], pole: [0.6, 0.2, -0.7] }, gripL: 0.1, fR: { p: [-0.07, 0.086, 0.74], yaw: -4 }, fL: { p: [0.13, 0.086, -0.32], yaw: 76, roll: -10 } }), 'snap'],
-    [T(0.16) + 0.1 + U(0.42), P({}), 'io'],
-  ], { hit: [T(0.16) + 0.05, T(0.16) + 0.13], cancel: T(0.16) + 0.34, lunge: 0.7, dmg: 14, poise: 20, name: 'Lunge', reach: 2.1 });
-  // Vant's cut: a disciplined vertical from high guard.
-  L.cut = new Clip([
-    [0, P({})],
-    [T(0.2), P({ spine: [-4, -16, 0], R: { p: [-0.1, 0.32, 0.1], aim: [0, 0.6, -0.8], up: [0, 0.8, 0.6], blade: true, pole: [-0.7, 0.2, -0.5] } }), 'out'],
-    [T(0.2) + 0.11, P({ spine: [16, -22, 0], hips: [0, -0.1, 0.16], R: { p: [-0.06, -0.34, 0.46], aim: [0, -0.6, 0.8], up: [0, -0.8, -0.6], blade: true }, fR: { p: [-0.07, 0.086, 0.4], yaw: -4 } }), 'snap'],
-    [T(0.2) + 0.11 + U(0.4), P({}), 'io'],
-  ], { hit: [T(0.2) + 0.04, T(0.2) + 0.13], cancel: T(0.2) + 0.3, lunge: 0.4, dmg: 12, poise: 18, name: 'Cut', reach: 1.8 });
+    [0, REST],
+    [0.08, { spine: g('spine', [-28, 18, 10]), hips: g('hips', [0, -0.06, -0.2]), head: g('head', [-20, 14, 6]),
+      R: blade(add(G.R.p, [-0.16, -0.12, -0.2]), [-0.4, -0.5, 0.75], [0, 0.8, 0.5], [-0.6, -0.2, -0.5]), L: hand([0.4, -0.1, 0.1], [0.6, 0.5, 0.6], [-0.5, 0.2, -0.8], [0.8, -0.3, -0.3]), gripL: 0.2 }, 'snap'],
+    [0.4, { spine: g('spine', [-10, 10, 4]), hips: g('hips', [0, -0.1, -0.1]) }, 'io'],
+    [U(0.8), REST, 'io'],
+  ], { name: 'Stagger', look: 0.3 });
+  // his own pressure, turned: he goes on past where his point was meant to stop
+  L.turned = new Clip([
+    [0, REST],
+    [0.1, { spine: g('spine', [30, -8, 0]), hips: g('hips', [0, -0.1, 0.24]), head: g('head', [-10, 0, 0]),
+      R: blade([-0.1, -0.3, 0.6], [0.1, -0.5, 0.86], [0, 0.86, 0.5], [-0.6, -0.5, 0]), L: hand([0.4, -0.05, -0.1], [0.7, 0.3, -0.5], [0, 1, 0], [0.8, 0, -0.5]), gripL: 0.1 }, 'out'],
+    [0.5, { spine: g('spine', [22, 12, 0]), hips: g('hips', [0, -0.1, 0.14]) }, 'io'],
+    [0.62 + U(0.3), REST, 'io'],
+  ], { name: 'Turned', lunge: 0.9, lungeAt: [0, 0.3], look: 0 });
+  // to the knees, then over on his back
+  L.fallB = new Clip([
+    [0, REST],
+    [0.07, { spine: g('spine', [-18, 10, 6]), hips: g('hips', [0, -0.05, -0.1]) }, 'snap'],
+    [0.3, knees, 'in2'],
+    [0.62, { ...knees, spine: [10, 0, 0], head: [-10, 0, 0], hips: [0, kneelY - 0.04, 0.0] }, 'io'],
+    [0.98, supine, 'in2'],
+    [1.06, { hips: add(supine.hips, [0, 0.025, 0]) }, 'out'],
+    [1.2, supine, 'io'],
+  ], { name: 'Fall', pin: false, look: false, hold: true, lying: 'back' });
+  // to the knees, then forward on his face
+  L.fallF = new Clip([
+    [0, REST],
+    [0.07, { spine: g('spine', [22, -8, 0]), hips: g('hips', [0, -0.06, 0.08]) }, 'snap'],
+    [0.3, knees, 'in2'],
+    [0.6, { ...knees, spine: [40, 0, 0], head: [30, 0, 0] }, 'io'],
+    [0.92, prone, 'in2'],
+    [1.0, { hips: add(prone.hips, [0, 0.02, 0]) }, 'out'],
+    [1.12, prone, 'io'],
+  ], { name: 'Fall', pin: false, look: false, hold: true, lying: 'front' });
+  // off his feet, onto his back
+  L.thrown = new Clip([
+    [0, REST],
+    [0.06, { spine: g('spine', [24, 0, 0]), hips: g('hips', [0, 0.06, -0.12]), head: g('head', [20, 0, 0]) }, 'snap'],
+    [0.22, { hips: [0, -0.16, -0.5], hipRot: [-52, 0, 0], spine: [16, 0, 0], head: [26, 0, 0],
+      R: blade([-0.5, 0.1, 0.3], [-0.5, 0.6, 0.6], [0, 0.6, -0.8], [-0.7, -0.3, -0.3]), L: hand([0.5, 0.14, 0.3], [0.6, 0.6, 0.5], [0, -1, 0], [0.7, -0.3, -0.3]), gripL: 0.1,
+      fR: { p: [-0.16, 0.66, 0.18], yaw: -10, pitch: -30, knee: [0, 2, 1] }, fL: { p: [0.15, 0.52, 0.3], yaw: 10, pitch: -20, knee: [0, 2, 1] } }, 'out'],
+    [0.42, { ...supine, hips: add(supine.hips, [0, 0, -0.2]) }, 'in2'],
+    [0.5, { hips: add(supine.hips, [0, 0.07, -0.24]), spine: [8, 0, 0], fR: { ...supine.fR, p: add(supine.fR.p, [0, 0.14, 0]) }, fL: { ...supine.fL, p: add(supine.fL.p, [0, 0.08, 0]) } }, 'out'],
+    [0.66, { ...supine, hips: add(supine.hips, [0, 0, -0.28]) }, 'in2'],
+  ], { name: 'Thrown', pin: false, look: false, hold: true, lying: 'back' });
+  L.getupB = new Clip([
+    [0, { ...supine, hips: add(supine.hips, [0, 0, -0.28]) }],
+    [0.4, { hips: [0, lie + 0.1, -0.5], hipRot: [-38, 0, 0], spine: [34, 10, 0], head: [10, 0, 0],
+      L: hand([0.34, -0.5, -0.2], [0.3, -0.9, -0.2], [-0.9, 0, 0], [0.7, 0, -0.7]), R: blade([-0.3, -0.42, 0.3], [-0.2, -0.3, 0.93], [0, 0.93, 0.3], [-0.7, -0.3, -0.3]),
+      fR: { p: [-0.18, 0.086, 0.1], yaw: -16, knee: [0, 3, 0] }, fL: { p: [0.17, 0.1, 0.2], yaw: 14, pitch: -20, knee: [0.4, 3, 0] } }, 'io'],
+    [0.85, { hips: [0, kneelY + 0.06, -0.12], hipRot: [6, -10, 0], spine: [26, 6, 0], head: [-6, 0, 0],
+      R: blade([-0.24, -0.4, 0.3], [0.2, -0.2, 0.96], [0, -0.96, -0.2], [-0.7, -0.3, -0.3]), L: hand([0.22, -0.36, 0.3], [0, -0.6, 0.8], [-1, 0, 0], [0.7, -0.5, 0]),
+      fR: { p: [-0.14, 0.086, 0.2], yaw: -10, knee: [0, 0.5, 2] }, fL: { p: [0.14, 0.1, -0.5], yaw: 8, pitch: 60, knee: [0, -1, 2] } }, 'io'],
+    [1.35, REST, 'io'],
+  ], { name: 'Rise', pin: false, look: 0.5, fade: 0.01 });
+  L.getupF = new Clip([
+    [0, prone],
+    [0.36, { hips: [0, lie + 0.3, 0.2], hipRot: [52, 0, 0], spine: [-10, 0, 0], head: [-30, 0, 0],
+      R: blade([-0.3, -0.1, 0.5], [-0.3, 0.9, 0.3], [0, 0.3, -1], [-0.8, -0.2, -0.2]), L: hand([0.26, -0.12, 0.5], [0, 0.9, 0.4], [0, 0.4, -1], [0.8, -0.2, -0.2]),
+      fR: { p: [-0.15, 0.1, -0.5], yaw: -8, pitch: 60, knee: [0, -2, 1] }, fL: { p: [0.14, 0.1, -0.46], yaw: 8, pitch: 60, knee: [0, -2, 1] } }, 'io'],
+    [0.78, { hips: [0, kneelY + 0.06, -0.1], hipRot: [6, -10, 0], spine: [26, 6, 0], head: [-6, 0, 0],
+      R: blade([-0.24, -0.4, 0.3], [0.2, -0.2, 0.96], [0, -0.96, -0.2], [-0.7, -0.3, -0.3]), L: hand([0.22, -0.36, 0.3], [0, -0.6, 0.8], [-1, 0, 0], [0.7, -0.5, 0]),
+      fR: { p: [-0.14, 0.086, 0.2], yaw: -10, knee: [0, 0.5, 2] }, fL: { p: [0.14, 0.1, -0.5], yaw: 8, pitch: 60, knee: [0, -1, 2] } }, 'io'],
+    [1.25, REST, 'io'],
+  ], { name: 'Rise', pin: false, look: 0.5, fade: 0.01 });
+  // the old names, for anything that still asks for them
+  L.down = L.fallB; L.getup = L.getupB;
   return L;
 }
 
-export { addPose };
+export { addPose, lerpPose };

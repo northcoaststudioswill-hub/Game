@@ -31,6 +31,9 @@ export class UI {
       #big hr{width:min(340px,50vw);border:0;border-top:1px solid var(--gilt);margin:4px auto}
       #veil{inset:0;background:#0d0b09;opacity:0;transition:opacity .6s}
       #veil.show{opacity:1}
+      .pop{position:fixed;transform:translate(-50%,-50%);color:#fff6dc;font:700 18px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.8);pointer-events:none;z-index:9;animation:pop .7s ease-out forwards;white-space:nowrap}
+      .pop.big{font-size:30px;color:#ffd77a}.pop.gold{font-size:20px;color:#ffcf6a;letter-spacing:.2em}.pop.dim{font-size:13px;color:#cfd6da;letter-spacing:.2em}.pop.hurt{color:#ff7a66;font-size:22px}
+      @keyframes pop{0%{opacity:0;margin-top:6px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
       #bloom{inset:0;background:linear-gradient(0deg,rgba(255,110,40,.75),rgba(255,110,40,0) 70%);opacity:0;transition:opacity .8s}
       #bloom.show{opacity:1}
       #hint{left:16px;bottom:12px;color:#efe6cf;font:500 11px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.85}
@@ -107,9 +110,17 @@ export class UI {
   taunt(t, d = 2.4) { this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
   setBloom(v) { this.bloom.classList.toggle('show', v); }
+  hurt() { const f = this.flashEl; f.style.transition = 'none'; f.style.background = '#b3261a'; f.style.opacity = 0.22; requestAnimationFrame(() => { f.style.transition = 'opacity .3s'; f.style.opacity = 0; setTimeout(() => (f.style.background = ''), 320); }); }
   flash() { const f = this.flashEl; f.style.transition = 'none'; f.style.opacity = 0.85; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
+  pop(text, x, y, cls = '') {
+    if ((this.pops = (this.pops || 0) + 1) > 28) { this.pops--; return; }
+    const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px';
+    document.body.appendChild(d); setTimeout(() => { d.remove(); this.pops--; }, 720);
+  }
+  foe(label, name, sub) { const l = this.R.querySelectorAll('.lbl'); l[0].textContent = label; this.R.querySelector('.nm').textContent = name; l[1].textContent = sub; }
+  place(a, b) { const l = this.C.querySelectorAll('.lbl'); l[0].textContent = a; l[1].textContent = b; }
   hint(mode) {
-    const k = { keyboard: [['WASD', 'move'], ['J', 'chain'], ['K', 'heavy'], ['L', 'kick'], ['U', 'ram'], ['Q', 'breach'], ['␣', 'dodge'], ['I', 'parry']], pad: [['L', 'move'], ['X', 'chain'], ['Y', 'heavy'], ['B', 'kick'], ['RB', 'ram'], ['RT', 'breach'], ['A', 'dodge'], ['LB', 'parry']] }[mode];
+    const k = { keyboard: [['WASD', 'move'], ['J', 'cut'], ['K', 'wide cut'], ['L', 'boot'], ['U', 'ram'], ['H', 'hook'], ['Q', 'breach'], ['␣', 'dash'], ['I', 'parry']], pad: [['L', 'move'], ['X', 'cut'], ['Y', 'wide cut'], ['B', 'boot'], ['RB', 'ram'], ['LT', 'hook'], ['RT', 'breach'], ['A', 'dash'], ['LB', 'parry']] }[mode];
     this.hintEl.innerHTML = k ? k.map(([a, b]) => `<b>${a}</b>${b}`).join(' &nbsp;') : '';
   }
   record(rows, title, stamp, onAgain) {
@@ -122,11 +133,12 @@ export class UI {
   pause(show, opts) {
     this.pauseEl.classList.toggle('show', show);
     if (!show) return;
-    this.pauseEl.innerHTML = `<div class="lbl">Recess</div><h2>The Ford</h2>
-      <p>Take the crossing from House Teal. Vant keeps his guard: kick, heavy cuts and the ram break it. Parry what he repeats. Fill the reserve and the ram will Breach.</p>
+    this.pauseEl.innerHTML = `<div class="lbl">Recess</div><h2>${opts.melee ? 'The Ford · melee' : 'The Ford'}</h2>
+      <p>${opts.melee ? 'Teal cadets, one after another, for as long as you like. Not part of the day’s record.' : 'Take the crossing from House Teal.'} Cut, reverse cut, leaping overhead. Dash through what you cannot turn. Parry on the blow and the Turn puts you behind him. The boot, the ram and the Wide Cut go through a guard; the hook drags a man in. A blow landed at the end of his wind-up stops it. Fill the reserve and the ram will Breach.</p>
       <p class="lbl" style="opacity:.7">Quality: ${opts.quality}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pRe">Restart</button>`;
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pM">${opts.melee ? 'Back to the duel' : 'Melee: Teal cadets'}</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pRe">Restart</button>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
+    this.pauseEl.querySelector('#pM').onclick = opts.toggleMelee;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
     this.pauseEl.querySelector('#pRe').onclick = opts.restart;
   }

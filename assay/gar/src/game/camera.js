@@ -10,6 +10,8 @@ export class FightCamera {
     this.shot = null; this.t = 0; this.snap = true;
   }
   shake(a) { this.trauma = Math.min(1, this.trauma + a); }
+  // a punch of the lens on a heavy blow
+  kick(a = 1) { this.punch = Math.max(this.punch || 0, a); }
   // a cut: from [pos, target] to [pos, target] over d seconds
   cut(from, to, d) { this.shot = { from, to, d, t: 0 }; }
   release() { this.shot = null; this.snap = true; }
@@ -30,6 +32,8 @@ export class FightCamera {
       this.cam.position.copy(this.focus).add(off);
       this.cam.lookAt(this.focus);
     }
+    if (this.fov0 == null) this.fov0 = this.cam.fov;
+    if (this.punch > 0.001 || this.cam.fov !== this.fov0) { this.punch = Math.max(0, (this.punch || 0) - dt * 5); this.cam.fov = this.fov0 - (this.shot ? 0 : this.punch * 2.6); this.cam.updateProjectionMatrix(); }
     if (this.trauma > 0) {
       const s = this.trauma * this.trauma, t = this.t * 40;
       this.cam.rotation.z += (Math.sin(t * 1.3) * 0.012) * s; this.cam.position.x += Math.sin(t * 1.7) * 0.08 * s; this.cam.position.y += Math.sin(t * 2.3 + 1) * 0.06 * s;

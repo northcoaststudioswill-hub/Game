@@ -1,15 +1,16 @@
 // A fighter: a built character, its animator, a body in the world, and the rules of being hit.
+// Pace is the first style test's: quick to start, quick to chain, every landed blow moves the man it lands on.
 import * as THREE from 'three';
 import { Animator } from '../anim/animator.js';
 
-const UP = new THREE.Vector3(0, 1, 0);
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function segDist(p, a, b) { // distance from point p to segment ab
   tmpC.subVectors(b, a); const t = Math.max(0, Math.min(1, tmpA.subVectors(p, a).dot(tmpC) / Math.max(1e-6, tmpC.lengthSq())));
   return tmpB.copy(a).addScaledVector(tmpC, t).distanceTo(p);
 }
-export function segSeg(a0, a1, b0, b1, steps = 6) { // approximate segment-segment distance
+export function segSeg(a0, a1, b0, b1, steps = 6) { // approximate segment-segment distance; returns [distance, point on a]
   let best = 1e9, bp = null; const p = new THREE.Vector3();
   for (let i = 0; i <= steps; i++) { p.lerpVectors(a0, a1, i / steps); const d = segDist(p, b0, b1); if (d < best) { best = d; bp = p.clone(); } }
   return [best, bp];
@@ -20,8 +21,11 @@ export class Fighter {
     this.c = char; this.def = char.def; this.name = opts.name || char.def.name;
     this.world = opts.world; this.fx = opts.fx;
     this.anim = new Animator(char, { scene: opts.scene });
+    this.style = this.anim.style;
     if (this.anim.cape) this.anim.cape.ground = (x, z) => this.world.height(x, z);
     this.anim.rig.ground = (x, z) => this.world.height(x, z);
+    this.anim.walk = new THREE.Vector3();
+    this.anim.onStep = (s, x, z, h) => this.footfall(x, z, h);
     this.pos = new THREE.Vector3(...(opts.pos || [0, 0, 0]));
     this.facing = opts.facing ?? 0;
     this.vel = new THREE.Vector3();
@@ -30,16 +34,19 @@ export class Fighter {
     this.fury = 0;
     this.state = 'idle'; this.t = 0;
     this.action = null; this.hitDone = new Set();
-    this.invuln = 0; this.parryWin = 0; this.riposte = 0; this.guarding = false;
+    this.invuln = 0; this.riposte = 0; this.guarding = false;
     this.move = new THREE.Vector2();
     this.speedMax = opts.speed ?? 4.6;
     this.team = opts.team;
-    this.queued = null;
+    this.player = !!opts.player; this.boss = !!opts.boss;
+    this.queued = null; this.queuedT = 0;
     this.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 };
-    this.combo = 0; this.comboT = 0;
+    this.combo = 0; this.comboT = 0;        // blows landed in a row
+    this.struck = 0; this.struckT = 0;      // blows taken in a row
     this.prevTip = new THREE.Vector3(); this.prevBase = new THREE.Vector3();
-    this.lungeDone = 0;
-    this.downs = 0;
+    this.lungeDone = 0; this.orbit = null; this.pull = null;
+    this.steadyT = 0;                       // a captain does not stand and take a fourth
+    this.downs = 0; this.lying = null; this.launchedT = -9; this.clock = 0;
     this.scene = opts.scene;
     opts.scene.add(char.root);
     this.place();
@@ -53,29 +60,44 @@ export class Fighter {
   forward() { return new THREE.Vector3(Math.sin(this.facing), 0, Math.cos(this.facing)); }
   faceTo(p, rate = 1, dt = 1) {
     const want = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
-    let d = want - this.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.facing += d * Math.min(1, rate * dt);
+    this.facing += wrap(want - this.facing) * Math.min(1, rate * dt);
   }
-  busy() { return this.state === 'action' || this.state === 'hit' || this.state === 'stagger' || this.state === 'down' || this.state === 'getup' || this.state === 'cine'; }
+  chest() { return this.c.bones.chest.getWorldPosition(new THREE.Vector3()); }
+  headPos() { return this.c.bones.head.getWorldPosition(new THREE.Vector3()).add(tmpA.set(0, 0.06, 0)); }
+  busy() { return this.state !== 'idle' && this.state !== 'move'; }
+  alive() { return this.hp > 0; }
   canCancel() { return this.state === 'action' && this.action && this.action.t >= (this.action.clip.cancel ?? 99); }
+  composed() { return this.state === 'idle' || this.state === 'move'; }
 
-  // start a move if the state allows; returns the action or null
+  // start a move if the state allows; otherwise remember it for a moment (the input buffer)
   act(name, opts = {}) {
-    if (this.state === 'down' || this.state === 'getup' || this.state === 'cine') return null;
-    if ((this.state === 'hit' || this.state === 'stagger') && name !== 'dodge') return null;
-    if (this.state === 'action' && !this.canCancel()) { this.queued = name; return null; }
+    if (this.state === 'down' || this.state === 'getup' || this.state === 'cine' || this.hp <= 0) return null;
+    if (this.state === 'hit' || this.state === 'stagger') {
+      // a struck man can still get out, or meet the next one, once the first shock is past
+      const out = (name === 'dodge' || name === 'parry') && this.t > (this.state === 'hit' ? 0.1 : 0.3) && !this.pull;
+      if (!out) { if (this.player) { this.queued = name; this.queuedT = 0.25; } return null; }
+    }
+    if (this.state === 'action' && !this.canCancel() && !opts.force) { this.queued = name; this.queuedT = 0.32; return null; }
     const a = this.anim.play(name, opts);
     if (!a) return null;
-    this.state = 'action'; this.action = a; this.hitDone.clear(); this.lungeDone = 0; this.queued = null;
+    this.state = 'action'; this.action = a; this.hitDone.clear(); this.lungeDone = 0; this.queued = null; this.t = 0;
     this.actDir = opts.dir ? opts.dir.clone() : this.forward();
+    this.aimAt = opts.target || null; this.hook = null; this.orbit = null;
     if (this.blade) { this.blade.tip.getWorldPosition(this.prevTip); this.blade.base.getWorldPosition(this.prevBase); }
     return a;
   }
-  // hit window, if active now
   active() {
     const a = this.action; if (!a || this.state !== 'action') return false;
     const h = a.clip.hit; return h && a.t >= h[0] && a.t <= h[1];
   }
+  // the last moment of a wind-up: a blow landed here stops the attack dead (the clash)
+  winding() { const a = this.action; if (!a || this.state !== 'action' || !a.clip.hit) return 0; const d = a.clip.hit[0] - a.t; return d > 0 ? d : 0; }
+  armoured() {
+    const a = this.action; if (!a || this.state !== 'action') return false;
+    if (a.clip.armour) return true;
+    return this.boss && !!a.clip.hit;
+  }
+  steady() { return this.steadyT > 0 && this.state !== 'stagger' && this.state !== 'down'; }
   inIframes() { const a = this.action; return this.invuln > 0 || (a && this.state === 'action' && a.clip.iframes && a.t >= a.clip.iframes[0] && a.t <= a.clip.iframes[1]); }
   inParry() { const a = this.action; return a && this.state === 'action' && a.clip.parry && a.t >= a.clip.parry[0] && a.t <= a.clip.parry[1]; }
   hurtCapsule() {
@@ -84,82 +106,165 @@ export class Fighter {
   }
   // the striking part for the current move
   striker() {
-    const a = this.action; const b = this.c.bones;
-    const n = a.name;
-    if (n === 'kick') { const f = b.footR.getWorldPosition(new THREE.Vector3()), t = b.toeR.getWorldPosition(new THREE.Vector3()); return { a: f, b: t.add(t.clone().sub(f).multiplyScalar(0.6)), r: 0.14, kind: 'kick' }; }
-    if (n === 'ram' || n === 'breach') { const h = b.handL.getWorldPosition(new THREE.Vector3()), f = b.foreL.getWorldPosition(new THREE.Vector3()); return { a: h, b: h.clone().add(h.clone().sub(f).normalize().multiplyScalar(0.3)), r: 0.16, kind: 'ram' }; }
-    const t = this.blade.tip.getWorldPosition(new THREE.Vector3()), s = this.blade.base.getWorldPosition(new THREE.Vector3());
-    return { a: s, b: t, r: 0.05, kind: 'blade', pa: this.prevBase.clone(), pb: this.prevTip.clone() };
+    const a = this.action; const b = this.c.bones, V = () => new THREE.Vector3();
+    const kind = a.clip.kind || 'blade';
+    if (kind === 'kick') { const f = b.footR.getWorldPosition(V()), t = b.toeR.getWorldPosition(V()); return { a: f, b: t.add(t.clone().sub(f).multiplyScalar(0.6)), r: 0.16, kind }; }
+    if (kind === 'ram') { const h = b.handL.getWorldPosition(V()), f = b.foreL.getWorldPosition(V()); return { a: h, b: h.clone().add(h.clone().sub(f).normalize().multiplyScalar(0.3)), r: 0.18, kind }; }
+    if (kind === 'butt') { const h = b.head.getWorldPosition(V()); return { a: h, b: h.clone().addScaledVector(this.forward(), 0.2), r: 0.16, kind }; }
+    const t = this.blade.tip.getWorldPosition(V()), s = this.blade.base.getWorldPosition(V());
+    return { a: s, b: t, r: 0.06, kind: 'blade', vel: t.clone().sub(this.prevTip) };
   }
 
+  // ---- being hit. h: { from, dmg, poise, push, kind, point, big, launch, side }
   takeHit(h) {
     const from = h.from;
     const toward = from.pos.clone().sub(this.pos).setY(0).normalize();
-    const frontal = toward.dot(this.forward()) > 0.3;
-    // guard (Vant's school blocks; Kael never learned to)
-    if (this.guarding && frontal && !h.guardBreak && this.state !== 'action') {
-      this.poise -= h.poise * 0.7; this.hp -= h.dmg * 0.12;
-      this.anim.hitReact(0, 0.35);
-      if (this.poise <= 0) { this.stagger(toward); return 'break'; }
-      return 'block';
-    }
+    const away = toward.clone().negate();
     this.hp -= h.dmg; this.poise -= h.poise; this.stats.taken += h.dmg;
-    this.anim.hitReact(Math.sign(this.forward().cross(toward).y || 1), Math.min(1.2, 0.5 + h.dmg / 20));
-    this.vel.addScaledVector(toward, -(h.push ?? 1.2));
+    this.struck = this.struckT > 0 ? this.struck + 1 : 1; this.struckT = 1.1;
+    const side = h.side || Math.sign(this.forward().cross(toward).y || 1);
     const w = this.c.wear;
     w.uScratch.value = Math.min(0.8, w.uScratch.value + 0.04); w.uDamage.value = Math.min(0.7, w.uDamage.value + 0.025 * h.dmg / 10);
     w.uDirt.value = Math.min(0.7, w.uDirt.value + 0.02);
     if (h.kind === 'blade' && h.point) this.bleed(h.point);
-    if (this.hp <= 0) { this.hp = 0; this.knockDown(toward); return 'down'; }
-    if (this.poise <= 0 || h.stagger) { this.stagger(toward); return 'stagger'; }
-    if (this.state !== 'action' || h.dmg > 12) { this.state = 'hit'; this.anim.play('hit', { fade: 0.03 }); this.t = 0; this.action = null; }
+    const push = h.push ?? 3;
+    if (this.hp <= 0) { this.hp = 0; this.fall(toward, h.big || h.launch, push); return 'down'; }
+    const lift = h.launch && (this.poise <= 0 || !this.boss) && this.clock - this.launchedT > 2.5;
+    if (lift) { this.launchedT = this.clock; this.poise = this.maxPoise; this.fall(toward, true, push); return 'thrown'; }
+    // a captain takes three and then sets himself: while he is set, blows land but do not move him
+    const set = this.steady();
+    if (this.boss && this.struck >= 3 && this.steadyT <= 0) this.steadyT = 1.8;
+    if (set) this.poise = Math.max(this.poise, 1);
+    if ((this.armoured() || set) && this.poise > 0) {
+      // he takes it and keeps coming
+      this.anim.hitReact(side, 0.5); this.vel.addScaledVector(away, push * 0.25);
+      return 'hit';
+    }
+    this.vel.copy(away).multiplyScalar(push);
+    this.anim.hitReact(side, Math.min(1.1, 0.4 + h.dmg / 22));
+    if (this.poise <= 0) { this.stagger(toward, 0); return 'stagger'; }
+    this.state = 'hit'; this.t = 0; this.action = null; this.orbit = null; this.hook = null;
+    this.anim.play('hit', { fade: 0.03 });
     return 'hit';
+  }
+  // a cut taken on the guard
+  block(h) {
+    this.poise -= h.poise * 1.2; this.hp -= h.dmg * 0.1;
+    const toward = h.from.pos.clone().sub(this.pos).setY(0).normalize();
+    this.vel.addScaledVector(toward, -(h.push ?? 3) * 0.35);
+    if (this.poise <= 0) { this.stagger(toward, 1.2); return 'break'; }
+    if (this.anim.moves.deflect) this.anim.play('deflect', { fade: 0.02 }); else this.anim.hitReact(0, 0.35);
+    return 'block';
   }
   bleed(pWorld) {
     const local = this.c.root.worldToLocal(pWorld.clone());
     const pts = this.c.wear.uBloodPts.value, i = (this.bleedI = ((this.bleedI ?? -1) + 1) % pts.length);
     pts[i].set(local.x, local.y, local.z, 0.05 + Math.random() * 0.04);
   }
-  stagger(toward) { this.state = 'stagger'; this.t = 0; this.action = null; this.anim.play('stagger', { fade: 0.03 }); this.poise = this.maxPoise; this.vel.addScaledVector(toward, -2.2); }
-  knockDown(toward) { this.state = 'down'; this.t = 0; this.action = null; this.anim.play('down', { fade: 0.04, hold: true }); this.vel.addScaledVector(toward, -3); this.downs++; }
-  getUp() { this.state = 'getup'; this.t = 0; this.anim.play('getup', { fade: 0.02 }); }
+  stagger(toward, push = 2.6, clip = 'stagger') {
+    this.state = 'stagger'; this.t = 0; this.action = null; this.orbit = null; this.hook = null; this.lungeDone = 0;
+    this.anim.play(clip, { fade: 0.03 }); this.poise = this.maxPoise;
+    if (push) this.vel.addScaledVector(toward, -push);
+  }
+  // Deaths are falls. An ordinary blow: to the knees, then over, forward or back. A heavy one: off his feet, onto his back.
+  fall(toward, heavy, push = 3) {
+    const fromFront = toward.dot(this.forward()) > -0.2;
+    const clip = heavy ? 'thrown' : fromFront ? 'fallB' : 'fallF';
+    if (heavy && !fromFront) this.facing = Math.atan2(toward.x, toward.z);   // thrown men land facing what threw them
+    this.state = 'down'; this.t = 0; this.action = null; this.orbit = null; this.hook = null; this.pull = null;
+    this.lying = this.anim.moves[clip].lying;
+    this.anim.play(clip, { fade: 0.04 });
+    this.vel.copy(toward).multiplyScalar(-(heavy ? Math.max(4.5, push) : push * 0.5));
+    this.downs++;
+  }
+  knockDown(toward) { this.fall(toward, false); }
+  getUp() { if (this.state !== 'down') return; this.state = 'getup'; this.t = 0; this.anim.play(this.lying === 'front' ? 'getupF' : 'getupB'); this.invuln = 0.6; }
+
+  // The Turn: his parry does not stop the blow, it goes round it. He ends behind the man who struck.
+  turnBehind(foe) {
+    const a = this.act('turn', { force: true }); if (!a) return;
+    const rel = this.pos.clone().sub(foe.pos); const a0 = Math.atan2(rel.x, rel.z);
+    // round the outside of his sword arm
+    const fr = foe.forward(), sideSign = Math.sign(fr.z * rel.x - fr.x * rel.z) || 1;
+    this.orbit = { foe, a0, da: sideSign * 2.5, r0: Math.max(0.9, rel.length()), r1: 1.25, t0: 0.02, t1: 0.3 };
+  }
+
+  footfall(x, z, h) {
+    const depth = this.world.waterDepth(x, z);
+    if (depth > 0.02) { if (h > 0.03) this.fx.splash(new THREE.Vector3(x, this.world.height(x, z) + depth, z), 4, 0.45); this.world.water?.splash(x, z, 0.25); }
+    else if (h > 0.06 && this.world.riverDist && this.world.riverDist(x, z) - 4.2 < 3) this.fx.dust(new THREE.Vector3(x, this.world.height(x, z) + 0.05, z), 2);
+  }
 
   update(dt, ts = 1) {
     const sdt = dt * ts;
-    this.t += sdt;
-    this.invuln = Math.max(0, this.invuln - sdt);
+    this.t += sdt; this.clock += sdt;
+    this.invuln = Math.max(0, this.invuln - sdt); this.steadyT = Math.max(0, this.steadyT - sdt);
     this.comboT -= sdt; if (this.comboT <= 0) this.combo = 0;
-    this.poise = Math.min(this.maxPoise, this.poise + sdt * 6);
+    this.struckT -= sdt; if (this.struckT <= 0) this.struck = 0;
+    if (this.queued) { this.queuedT -= sdt; if (this.queuedT <= 0) this.queued = null; }
+    this.poise = Math.min(this.maxPoise, this.poise + sdt * (this.composed() ? 9 : 3));
     const W = this.world;
     // locomotion
     let spd = 0;
     if (this.state === 'idle' || this.state === 'move') {
       const m = this.move, len = Math.min(1, m.length());
       if (len > 0.08) {
-        const depth = W.waterDepth(this.pos.x, this.pos.z), wade = 1 - Math.min(0.45, depth * 1.6);
+        const depth = W.waterDepth(this.pos.x, this.pos.z), wade = 1 - Math.min(0.3, depth * 1.2);
         const target = new THREE.Vector3(m.x, 0, m.y).normalize().multiplyScalar(len * this.speedMax * wade);
-        this.vel.x += (target.x - this.vel.x) * Math.min(1, sdt * 10); this.vel.z += (target.z - this.vel.z) * Math.min(1, sdt * 10);
-        if (!this.lockFace) this.faceTo(this.pos.clone().add(target), 10 * (this.def.move?.turn ?? 1), sdt);
+        const k = Math.min(1, sdt * 16);
+        this.vel.x += (target.x - this.vel.x) * k; this.vel.z += (target.z - this.vel.z) * k;
+        if (!this.lockFace) this.faceTo(this.pos.clone().add(target), 16 * (this.def.move?.turn ?? 1), sdt);
         this.state = 'move';
-      } else { this.vel.x *= Math.exp(-sdt * 12); this.vel.z *= Math.exp(-sdt * 12); if (this.state === 'move') this.state = 'idle'; }
-      if (this.lockFace) this.faceTo(this.lockFace, 8, sdt);
+      } else { this.vel.x *= Math.exp(-sdt * 14); this.vel.z *= Math.exp(-sdt * 14); if (this.state === 'move') this.state = 'idle'; }
+      if (this.lockFace) this.faceTo(this.lockFace, 9 * (this.def.move?.turn ?? 1), sdt);
       spd = Math.hypot(this.vel.x, this.vel.z);
+      this.anim.walk.set(this.vel.x, 0, this.vel.z);
     } else {
-      this.vel.x *= Math.exp(-sdt * 6); this.vel.z *= Math.exp(-sdt * 6);
+      const fr = this.state === 'down' ? 5 : 7.5;
+      this.vel.x *= Math.exp(-sdt * fr); this.vel.z *= Math.exp(-sdt * fr);
+      this.anim.walk.set(0, 0, 0);
     }
-    // root motion: a move carries its body forward over the strike
+    // an action carries its body: a lunge over the strike, an orbit round a parried man, a haul on the line
     if (this.state === 'action' && this.action) {
       const a = this.action, c = a.clip, L = c.lunge || 0;
-      if (L) {
-        const end = c.hit ? c.hit[1] : (c.iframes ? c.iframes[1] + 0.06 : c.len * 0.5);
-        const u = Math.min(1, a.t / end), e = u * u * (3 - 2 * u), dl = (e - this.lungeDone) * L;
-        this.lungeDone = e;
-        this.pos.addScaledVector(this.actDir, dl);
+      if (this.aimAt && c.hit && a.t < c.hit[0] && this.aimAt.alive()) { this.faceTo(this.aimAt.pos, 22, sdt); this.actDir = this.forward(); }
+      if (this.orbit) {
+        const o = this.orbit, u = Math.max(0, Math.min(1, (a.t - o.t0) / (o.t1 - o.t0))), e = u * u * (3 - 2 * u);
+        const ang = o.a0 + o.da * e, r = o.r0 + (o.r1 - o.r0) * e;
+        this.pos.set(o.foe.pos.x + Math.sin(ang) * r, this.pos.y, o.foe.pos.z + Math.cos(ang) * r);
+        this.facing = Math.atan2(o.foe.pos.x - this.pos.x, o.foe.pos.z - this.pos.z);
+        if (u >= 1) this.orbit = null;
+      } else if (L) {
+        const [l0, l1] = c.lungeAt || [0, c.hit ? c.hit[1] : c.len * 0.5];
+        const u = Math.max(0, Math.min(1, (a.t - l0) / Math.max(1e-4, l1 - l0))), e = u * u * (3 - 2 * u);
+        let dl = (e - this.lungeDone) * L; this.lungeDone = e;
+        // a strike closes to its target and no further
+        if (this.aimAt && c.hit && !c.dash) { const gap = this.pos.distanceTo(this.aimAt.pos) - 0.95; dl = Math.max(0, Math.min(dl, gap)); }
+        const nx = this.pos.x + this.actDir.x * dl, nz = this.pos.z + this.actDir.z * dl;
+        if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
       }
       if (!this.anim.action || this.anim.action !== a) { this.state = 'idle'; this.action = null; if (this.queued) { const q = this.queued; this.queued = null; this.onQueued?.(q); } }
       else if (this.queued && this.canCancel()) { const q = this.queued; this.queued = null; this.onQueued?.(q); }
+      else if (this.player && this.canCancel() && this.move.lengthSq() > 0.2 && !c.dash) { this.anim.stop(0.1); this.state = 'idle'; this.action = null; }
+    } else if (this.state === 'stagger' && this.anim.action?.clip.lunge) {
+      // a turned man goes on past his mark
+      const a = this.anim.action, c = a.clip, [l0, l1] = c.lungeAt, u = Math.max(0, Math.min(1, (a.t - l0) / (l1 - l0))), e = u * (2 - u);
+      const dl = (e - this.lungeDone) * c.lunge; this.lungeDone = e;
+      const f = this.forward(), nx = this.pos.x + f.x * dl, nz = this.pos.z + f.z * dl; if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
     }
-    if ((this.state === 'hit' || this.state === 'stagger' || this.state === 'getup') && !this.anim.action) { this.state = 'idle'; }
+    if (this.pull) {
+      // hauled in on the line
+      const p = this.pull; p.t += sdt; const u = Math.max(0, Math.min(1, p.t / p.d)), e = u * (2 - u);
+      const to = p.by.pos.clone().addScaledVector(p.by.forward(), 1.2);
+      this.pos.x = p.x0 + (to.x - p.x0) * e; this.pos.z = p.z0 + (to.z - p.z0) * e;
+      this.faceTo(p.by.pos, 14, sdt);
+      if (u >= 1) this.pull = null;
+    }
+    if ((this.state === 'hit' || this.state === 'stagger' || this.state === 'getup') && !this.anim.action) {
+      if (this.boss && this.state !== 'hit') this.steadyT = Math.max(this.steadyT, 1.4);   // he does not come out of a stagger into another
+      this.state = 'idle'; this.lungeDone = 0;
+      if (this.queued) { const q = this.queued; this.queued = null; this.onQueued?.(q); }
+    }
     // integrate and keep to the walkable ground
     const nx = this.pos.x + this.vel.x * sdt, nz = this.pos.z + this.vel.z * sdt;
     if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
@@ -183,7 +288,7 @@ export class Fighter {
       w.uWetLine.value = Math.max(w.uWetLine.value, line);
       // the river washes mud off below the line
       w.uMud.value = Math.max(0, w.uMud.value - dt * 0.15);
-      if (spd > 1 && Math.random() < dt * 8) { this.fx.splash(this.pos.clone().setY(this.world.height(this.pos.x, this.pos.z) + depth), 6, 0.6); W.water.splash(this.pos.x, this.pos.z, 0.5); }
+      if (spd > 3.4 && Math.random() < dt * 8) { this.fx.splash(this.pos.clone().setY(this.world.height(this.pos.x, this.pos.z) + depth), 6, 0.6); W.water?.splash(this.pos.x, this.pos.z, 0.5); }
     } else {
       // drying from the top, slowly
       w.uWetLine.value = Math.max(0, w.uWetLine.value - dt * 0.004);
