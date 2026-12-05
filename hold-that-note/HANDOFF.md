@@ -17,13 +17,24 @@ Read this file, then ROADMAP.md and PLAYTEST.md, before you change anything.
 
 ### Where it lives
 
+> **No GitHub needed.** Everything this handoff refers to is in the offline kit (`hold-that-note-offline.zip`):
+> - the game source: `src/index.html`;
+> - a playable offline copy: `PLAY - Hold That Note.html`;
+> - the tests: `tests/`;
+> - every doc: `docs/`;
+> - every line the characters say: `docs/LINES.md`;
+> - the story bible: `docs/STORY.md`;
+> - the lore and source games the lines came from: `lore/`.
+>
+> Paths below like `/home/user/pipehollow/index.html` are from the original cloud session. In the kit, read them as `src/index.html`, `tests/` and so on.
+
 | What | Where |
 |---|---|
 | Source of truth (live) | Claude artifact **"Hold That Note!"**, slug `8c16b38c-72d2-4aac-aba5-db753e8ac2b1`, URL https://claude.ai/artifact/JJKz9FVjenJqFGctds5YkQ |
 | Live version at handoff | `1796412409-5c6d`, label "Playtest build 12.08 · walking legs + world props". One file: `index.html`, about 609 KB, 4761 lines. |
 | Sharing | **Public.** Every republish must pass `shared_live: "public"` and `artifact_title: "Hold That Note!"`. Call `list_files` before `publish_files`. |
 | Working copy | `/home/user/pipehollow/index.html` (identical to the live version at handoff) |
-| Git | **Not in git.** The cloud container is temporary. If you only have the artifact, rebuild the working copy with `read_artifact` (read it in parts; it's over 500 KB). Make a backup before every change. |
+| Copies | **The offline kit** (everything; start with its README.md). A copy is also on the owner's GitHub, but you don't need it. If you only have the artifact, rebuild the working copy with `read_artifact` (read it in parts; it's over 500 KB). Make a backup before every change. |
 | Tests | `/home/user/pipehollow/tests/` (Playwright scripts plus a local `three.module.js`). See §4. |
 | Handoff copy (private) | Artifact "Hold That Note! handoff", slug `13e1fce9-3094-4a65-b8ef-e25b93abd726`. Holds this file, ROADMAP.md, PLAYTEST.md and `tests/`, for when this container is gone. |
 | Docs | `ROADMAP.md` (decisions and status), `PLAYTEST.md` (tester sheet), and this file |
@@ -46,7 +57,7 @@ Three.js comes from `https://unpkg.com/three@0.160.0/build/three.module.js` thro
 - **Canon names are never renamed.** Characters, places and quoted lines come from the owner's games (§7). If you invent something, say so to the owner.
 - **The Feed's backstory is "not for the game".** The Feed appears as the villain/host, but its origin is not told.
 - No crude material and no real politicians.
-- The owner's lore repos are **read-only** references.
+- The lore (the kit's `lore/` folder, from the owner's repos) is a **read-only** reference. Quote it; don't rewrite it.
 - Don't recreate an existing game. The look is the game's own ("Pipe Down" style: inflatable lettering, cream-stitched ink panels, carnival bulbs, an old-TV frame). The owner asked for inspiration from bounce-house wave shooters, not a copy of anything, and specifically **not** to look like Mistake Bay.
 
 **Gameplay priorities (in the owner's words, summarised)**
@@ -277,27 +288,48 @@ Performance: draw calls and triangles unchanged versus the pre-lore build.
 
 ---
 
-## 7. Lore sources (owner's repos; read-only)
+## 7. Lore sources (all in the kit's `lore/` folder)
 
-The lore lives in **`northcoaststudioswill-hub/Game`** on these branches. Read with `git show <ref>:<path>` and don't check them out. Many branches hold near-duplicates; prefer the newest.
+The lore comes from the owner's GitHub repo, which you may not be able to open. **Copies of everything needed are in `lore/`**, so you never need GitHub. What each file is for in this game:
 
-| Short | Branch | What's there |
-|---|---|---|
-| SIT | `origin/claude/live-sitcom-game-a4qpkn` | **Mistake Bay** (the sitcom): `sitcom/docs/BIBLE.md`, `sitcom/src/cast.js`, `sitcom/src/stage.js`, `sitcom/src/shell.html` |
-| FTR | `origin/claude/2d-fighter-game-characters-r9oir7` | The fighter (Pocket Lantern vs Mistake Bay roster, moves, win lines) |
-| — | `origin/main` | `alt/src/knockout.js` (Knockout fighter: lil Bottie's CLANKER GUNS / CHAIN STUN / NUKE THE DATA CENTER), `alt/src/sprouts3d.js`, `alt/src/sproutwild/*` (Sprouts) |
-| AST | `origin/claude/sweet-bohr-htcdk5` | Astra-related material |
-| RD | `origin/claude/rootdeep64-hades-controls`, `origin/claude/rootdeep-n64-remake-3pel06` | Root Deep (`rootdeep64/src/ui.js`) |
-| — | `origin/claude/extraction-shooter-pve-game-pxyjj8` | `outdoorcat/README.md` (Outdoor Cat) |
-| — | `origin/claude/eager-carson-qio0kk` | `hearthside/index.html` (Hearthside lines, e.g. Brick's "Hydrate.") |
+| Kit file | Use it for |
+|---|---|
+| `lore/01-MISTAKE-BAY-cast-bible.md` | **Mistake Bay** (the sitcom): who the townsfolk are and how they talk. Most cast lines come from here. |
+| `lore/source-games/sitcom/src/cast.js` | The sitcom's actual line data: the exact wording of most canon lines |
+| `lore/02-` and `03-POCKET-LANTERN-story-notes*.md`, `05-POCKET-LANTERN-readme.md` | Pocket Lantern, the console and its world: the button, the Data Center, the Great Lantern |
+| `lore/04-NORTH-COAST-KNOCKOUT-timeline.txt`, `lore/source-games/alt/src/knockout.js` | The Knockout fighter: Lil Bottie and Lil Cache, CLANKER GUNS / CHAIN STUN / NUKE THE DATA CENTER |
+| `lore/09/10-SPROUTWILD-*`, `lore/source-games/alt/src/sproutwild/`, `lore/source-games/alt/src/sprouts3d.js` | Sprouts and Sproutwild, including the intro line "The Great Lantern cracked, and its light fell as seeds." |
+| `lore/08-ROOT-DEEP-timeline.md`, `lore/source-games/rootdeep64/src/ui.js` | Root Deep (the Root Maul's lore) |
+| `lore/06/07-THORNWATCH-*` | Thornwatch, and how the games fit together |
+| `lore/11-OUTDOOR-CAT-readme.md` | Outdoor Cat |
+| `lore/12-HEARTHSIDE-readme.md`, `lore/source-games/hearthside/index.html` | Hearthside lines (e.g. "Hydrate.", Sav) |
+| `lore/source-games/astra-branch/` | Grok / Fable / Astra marketing copy, Lil Bottie's songs and artist archive |
+| `lore/all-docs/` and `lore/all-docs-index.tsv` | Every doc from every branch of the repo, for anything not covered above |
 
 The owner also named these as part of the universe: Sprouts, Root Deep, Mistake Bay, the fighting game, Grok, Astra, Fable, Pocket Lantern recurring characters, "See One Send One", Outdoor Cat, and "Pocket Lantern vs Mistake Bay".
+
+**Checking a line:** `docs/LINES.md` lists every line in the game, grouped by character and moment. Each line is tagged *canon*, with the path of its source file inside `lore/`, or *written for this game*. The tags come from a machine check against all 56 branches of the owner's repo, done at build 12.08.
+
+| | Lines |
+|---|---|
+| Canon, word for word | 344 |
+| Written for this game | 275 |
+| Too short to check | 166 |
+
+**Heads-up for the owner:** the "only existing lines" rule was set for the cold open, and the cold open's cast lines all check out as canon. Elsewhere, about 130 of the cast's everyday lines were written in their voices for this game rather than quoted:
+- the THE CAST barks (wave, kill, low, down, clear, boss, over);
+- the merge and rollback lines;
+- the after-round lines.
+
+They're tagged in LINES.md, so they can be swapped for canon lines if the owner wants that rule to apply everywhere.
 
 **Weapons** carry lore from those games, with quoted lines lifted as written. See the GEAR tab and section ~3180. The phrase "HYDRATE" is a Brick line, not a move. No gong exists in the source games; the Gongshell is this game's own invention and was disclosed as such.
 
 ---
 
 ## 8. Known issues and loose ends
+
+- **About 130 cast lines are written in the characters' voices, not quoted from canon.** See §7 and `docs/LINES.md`. Ask the owner whether to swap them for canon lines.
 
 - **Upright phone:** tuned on an iPhone 13 size (390×664) in headless screenshots only. Check on a real phone, including very tall (20:9) and small (SE) screens and the notch areas. Rotating mid-show re-lays out at once; the camera follows at the next frame.
 - **Phone menu:** shows MOUSE SPEED and the FPS COUNTER rows. Harmless, but could be hidden on touch.
