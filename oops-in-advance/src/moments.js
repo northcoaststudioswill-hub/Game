@@ -81,6 +81,12 @@ function upMoment(c) {
     }
     if (M.flash) M.flash--; if (M.shake) M.shake--;
     if (M.ph === 'play' && left <= 0) end(false);
+  } else if (D.kind === 'hold') { // hold to raise the note, let go to drop it; keep it inside the moving band
+    const on = held.jump || held.ok || held.btn || held.throw || CV_HELD;
+    M.vv = (M.vv || 0) + (on ? 0.07 : -0.07); M.vv *= 0.9; M.v = clamp((M.v || 0.3) + M.vv * 0.1, 0, 1);
+    M.bc = 0.5 + Math.sin(M.t * 0.018) * 0.28 + Math.sin(M.t * 0.047) * 0.1; M.bw = 0.24 - Math.min(0.08, M.t / 4000);
+    M.inB = Math.abs(M.v - M.bc) <= M.bw / 2; if (M.inB) { M.got = (M.got || 0) + 1; if (M.got % 12 === 0) sfx.toot(); }
+    if (M.got >= D.need) end(true); else if (left <= 0) end(false);
   } else if (D.kind === 'resist') {
     if (M.t > 20 && (hit.jump || hit.tap || hit.ok || hit.throw || hit.btn)) end(false);
     else if (left <= 0) end(true);
@@ -109,7 +115,7 @@ function drawMoment(c) {
   cx.beginPath(); cx.arc(x0 + 2, y0 + 2, 17, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.stroke();
   cx.font = `10px ${FT}`; const tw = cx.measureText('QUICK JOB: ' + D.title).width + 14;
   paper(RR(x0 + 24, y0 - 8, tw, 15, 4), col, { sh: 1.5 }); text('QUICK JOB: ' + D.title, x0 + 31, y0 + 3.5, { size: 10, f: FT, c: '#fff', out: 2 });
-  text(D.ask, x0 + w / 2, y0 + 26, { size: 14, f: FT, al: 'center', c: INK });
+  text(SET.cbs ? D.ask.replace('GREEN', 'BLUE') : D.ask, x0 + w / 2, y0 + 26, { size: 14, f: FT, al: 'center', c: INK });
   const T0 = D.time || 600, frac = M.ph === 'play' ? Math.max(0, 1 - M.t / T0) : M.ph === 'intro' ? 1 : 0;
   if (M.ph === 'intro') {
     const n = 3 - Math.floor(M.t / 24); text(n > 0 ? String(n) : 'GO!', x0 + w / 2, y0 + 66, { size: 26, f: FT, al: 'center', c: col, out: 4 });
@@ -118,21 +124,21 @@ function drawMoment(c) {
     const bx = x0 + 22, bw = w - 44, by = y0 + 40;
     if (D.kind === 'mash') {
       paper(RR(bx, by, bw, 20, 6), '#e8dccb', { sh: 0, line: 1 });
-      paper(RR(bx, by, Math.max(10, bw * M.v / 100), 20, 6), M.v > 80 ? '#7ad86a' : col, { sh: 0, line: 1 });
+      paper(RR(bx, by, Math.max(10, bw * M.v / 100), 20, 6), M.v > 80 ? CS().zone : col, { sh: 0, line: 1 });
       if (D.host === 'brick') { const px = bx + bw * M.v / 100; paper(RR(px - 3, by - 14 + (M.pump ? 4 : 0), 6, 16, 2), '#8a5a3a', { sh: 0.6 }); paper(EL(px, by + 3 + (M.pump ? 4 : 0), 9, 5), '#c83838', { sh: 0.8 }); }
       text(Math.floor(M.v) + '%', bx + bw / 2, by + 15, { size: 12, f: FT, al: 'center', c: '#fff', out: 2.5 });
       const p = 1 + Math.sin(T * 0.6) * 0.08; cx.save(); cx.translate(x0 + w / 2, by + 44); cx.scale(p, p); momHelp(D, 0, 0); cx.restore();
     } else if (D.kind === 'stop') {
       const v = M.v, s = D.unit === '$' ? '$' + Math.max(0, v).toFixed(2) : v.toFixed(1) + ' ft';
       paper(RR(x0 + w / 2 - 70, by - 2, 140, 32, 6), '#1a1622', { sh: 1.5 });
-      text(s, x0 + w / 2, by + 23, { size: 22, f: FT, al: 'center', c: M.ph === 'done' ? (M.ok ? '#7ad86a' : '#ff5050') : '#ffd23a' });
+      text(s, x0 + w / 2, by + 23, { size: 22, f: FT, al: 'center', c: M.ph === 'done' ? (M.ok ? CS().zone : CS().bad) : '#ffd23a' });
       momHelp(D, x0 + w / 2, by + 50);
     } else if (D.kind === 'zone') {
       const vert = D.vertical, zx = bx, zw = bw;
       paper(RR(zx, by + 4, zw, 16, 8), '#e8dccb', { sh: 0, line: 1 });
-      paper(RR(zx + zw * (M.zc - M.w / 2), by + 4, zw * M.w, 16, 6), M.flash ? '#ffffff' : '#7ad86a', { sh: 0, line: 0.8 });
+      paper(RR(zx + zw * (M.zc - M.w / 2), by + 4, zw * M.w, 16, 6), M.flash ? '#ffffff' : CS().zone, { sh: 0, line: 0.8 });
       const nx = zx + zw * (M.pos || 0); paper(PL([nx - 5, by - 6, nx + 5, by - 6, nx, by + 6]), vert ? '#e8c878' : '#c83838', { sh: 1 }); paper(RR(nx - 1.2, by + 2, 2.4, 20, 1), INK, { sh: 0, line: 0 });
-      for (let k = 0; k < D.hits; k++) paper(CI(x0 + w / 2 - (D.hits - 1) * 8 + k * 16, by + 34, 5), k < M.hits ? '#7ad86a' : '#e8dccb', { sh: 0, line: 0.8 });
+      for (let k = 0; k < D.hits; k++) paper(CI(x0 + w / 2 - (D.hits - 1) * 8 + k * 16, by + 34, 5), k < M.hits ? CS().good : '#e8dccb', { sh: 0, line: 0.8 });
       momHelp(D, x0 + w / 2, by + 52);
     } else if (D.kind === 'seq') {
       const n = M.seq.length, gw = 30, sx = x0 + w / 2 - (n - 1) * gw / 2;
@@ -140,21 +146,32 @@ function drawMoment(c) {
         const done = j < M.i, cur = j === M.i, X = sx + j * gw, Y = by + 22;
         if (cur) paper(RR(X - 13, Y - 18, 26, 26, 6), '#ffe680', { sh: 0, line: 0.8 });
         cx.globalAlpha = done ? 0.35 : 1; drawGlyph(momGlyph(k), X - 8, Y, 15, { c: '#c83838' }); cx.globalAlpha = 1;
-        if (done) text('✓', X, Y - 2, { size: 14, f: FT, al: 'center', c: '#3a9a3a' });
+        if (done) text('✓', X, Y - 2, { size: 14, f: FT, al: 'center', c: CS().good });
       });
       text(M.miss ? `${3 - M.miss} mistake${3 - M.miss === 1 ? '' : 's'} left` : 'press them in order', x0 + w / 2, by + 50, { size: 10, al: 'center', c: '#6a5a64' });
+    } else if (D.kind === 'hold') {
+      const hx = x0 + 34, hw = w - 68, ty = by - 4, th = 40, py = v => ty + th - v * th, C = CS();
+      paper(RR(hx, ty, hw, th, 6), '#1a1622', { sh: 1 });
+      cx.save(); cx.beginPath(); rrp(hx, ty, hw, th, 6); cx.clip();
+      cx.fillStyle = C.zone; cx.globalAlpha = 0.45; cx.fillRect(hx, py(M.bc + M.bw / 2), hw, M.bw * th); cx.globalAlpha = 1;
+      const n = M.trail || (M.trail = []); n.push(M.v); if (n.length > 60) n.shift();
+      cx.strokeStyle = M.inB ? C.good : '#ffd23a'; cx.lineWidth = 2.5; cx.beginPath(); n.forEach((v, k) => { const X = hx + hw * 0.7 - (n.length - 1 - k) * 2.4; k ? cx.lineTo(X, py(v)) : cx.moveTo(X, py(v)); }); cx.stroke();
+      paper(CI(hx + hw * 0.7, py(M.v), 4.5), M.inB ? C.good : '#ffd23a', { sh: 0.6 }); cx.restore();
+      text('♪', hx - 10, ty + 24, { size: 16, f: FT, al: 'center', c: col });
+      const pw = hw - 44; paper(RR(hx, by + 41, pw, 6, 3), '#e8dccb', { sh: 0, line: 0.6 }); paper(RR(hx, by + 41, Math.max(4, pw * Math.min(1, (M.got || 0) / D.need)), 6, 3), C.good, { sh: 0, line: 0 });
+      text(Math.floor(100 * Math.min(1, (M.got || 0) / D.need)) + '% held', hx + hw, by + 47.5, { size: 8, f: FT, al: 'right', c: INK });
     } else if (D.kind === 'resist') {
       const pulse = 1 + Math.sin(T * 0.3) * 0.06; cx.save(); cx.translate(x0 + w / 2, by + 22); cx.scale(pulse, pulse);
       paper(EL(0, 6, 30, 9), '#2a2030', { sh: 1 }); paper(EL(0, 0, 24, 9), '#e83a3a', { sh: 1.5 }); paper(EL(-6, -3, 8, 2.5), 'rgba(255,255,255,.5)', { sh: 0, line: 0 }); cx.restore();
       text(Math.ceil(Math.max(0, (T0 - M.t)) / 60) + '', x0 + w - 30, by + 26, { size: 18, f: FT, al: 'center', c: col });
       text(glyphMode() === 'touch' ? "don't touch anything" : "don't press anything", x0 + w / 2, by + 50, { size: 10, al: 'center', c: '#6a5a64' });
     }
-    paper(RR(x0 + 12, y0 + h - 9, w - 24, 4, 2), '#e8dccb', { sh: 0, line: 0 }); paper(RR(x0 + 12, y0 + h - 9, Math.max(4, (w - 24) * frac), 4, 2), frac < 0.25 ? '#ff5050' : col, { sh: 0, line: 0 });
+    paper(RR(x0 + 12, y0 + h - 9, w - 24, 4, 2), '#e8dccb', { sh: 0, line: 0 }); paper(RR(x0 + 12, y0 + h - 9, Math.max(4, (w - 24) * frac), 4, 2), frac < 0.25 ? CS().bad : col, { sh: 0, line: 0 });
   }
   if (M.ph === 'done') {
     cx.save(); cx.translate(x0 + w / 2, y0 + 50); cx.rotate(-0.1); const s = Math.min(1, M.t / 8) * 1.0; cx.scale(s, s);
-    paper(RR(-74, -18, 148, 36, 6), M.ok ? '#3a9a3a' : '#c83838', { sh: 4, line: 2 });
-    text(M.ok ? 'NAILED IT' : 'NOPE', 0, 9, { size: 22, f: FT, al: 'center', c: '#fff', out: 3 }); cx.restore();
+    paper(RR(-74, -18, 148, 36, 6), M.ok ? CS().good : CS().bad, { sh: 4, line: 2 });
+    text(M.ok ? (SET.cbs ? '✓ NAILED IT' : 'NAILED IT') : (SET.cbs ? '✗ NOPE' : 'NOPE'), 0, 9, { size: 22, f: FT, al: 'center', c: '#fff', out: 3 }); cx.restore();
     if (M.ok) text('+' + D.pate + ' PATE', x0 + w / 2, y0 + 88, { size: 12, f: FT, al: 'center', c: '#c8961a' });
   }
   // what they're saying while you work
@@ -171,8 +188,8 @@ function drawMoment(c) {
 function momGlyph(k) { return k === 'left' || k === 'right' ? (glyphMode() === 'keys' ? { cap: k === 'left' ? '←' : '→' } : glyphMode() === 'touch' ? { word: k === 'left' ? '◀' : '▶' } : { cap: k === 'left' ? '◀' : '▶' }) : glyphFor(k); }
 function momHelp(D, x, y) {
   const t = glyphMode() === 'touch';
-  const s = D.kind === 'mash' ? (t ? 'TAP TAP TAP!' : 'mash {jump}!') : D.kind === 'stop' ? (t ? 'tap to stop it' : '{jump} stop it') : D.kind === 'zone' ? (t ? 'tap in the green' : '{jump} in the green')
-    : D.kind === 'seq' ? 'press what it shows' : t ? "hands off" : 'hands off the buttons';
+  const s = D.kind === 'mash' ? (t ? 'TAP TAP TAP!' : 'mash {jump}!') : D.kind === 'stop' ? (t ? 'tap to stop it' : '{jump} stop it') : D.kind === 'zone' ? (t ? `tap in the ${SET.cbs ? 'blue' : 'green'}` : `{jump} in the ${SET.cbs ? 'blue' : 'green'}`)
+    : D.kind === 'seq' ? 'press what it shows' : D.kind === 'hold' ? (t ? 'hold the screen: up. let go: down' : 'hold {jump}: up. let go: down') : t ? "hands off" : 'hands off the buttons';
   ptext(s, x, y, { size: 12, al: 'center', f: FT, c: INK });
 }
 function momCtl() {
@@ -181,7 +198,8 @@ function momCtl() {
   if (M.ph === 'done') return M.t > 80 ? [['jump', 'next', 'jump']] : [['', M.ok ? 'nailed it' : 'nope', null]];
   if (k === 'mash') return [['jump', 'mash it!', null], ['start', 'skip scene', 'start']];
   if (k === 'stop') return [['jump', 'stop it', null], ['start', 'skip scene', 'start']];
-  if (k === 'zone') return [['jump', 'press in the green', null], ['start', 'skip scene', 'start']];
+  if (k === 'zone') return [['jump', SET.cbs ? 'press in the blue' : 'press in the green', null], ['start', 'skip scene', 'start']];
+  if (k === 'hold') return [['jump', 'hold: note up · let go: down', null], ['start', 'skip scene', 'start']];
   if (k === 'seq') return [['', 'press the buttons shown, in order', null], ['start', 'skip scene', 'start']];
   return [['', 'press NOTHING', null]];
 }

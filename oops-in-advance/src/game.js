@@ -138,7 +138,7 @@ function resetPlayer() {
 // ---------- the season flow ----------
 function startEpisode(i, act) {
   G.ep = i; G.crumbs = []; G.keepItems = false;
-  Object.assign(G, { mods: {}, perk: null, volt: null, lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
+  Object.assign(G, { mods: {}, perk: null, volt: null, lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0, momWins: 0 });
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
@@ -189,7 +189,7 @@ function finishAct() { // the exit door: save what you found, then the next act'
 function startPlay() {
   spawnAll(); resetPlayer(); upCam(true);
   if (G.L.run) runInit();
-  G.st = G.L.run ? 'run' : 'play'; G.stT = 0; playSong(EP().song);
+  G.st = G.L.run ? 'run' : 'play'; G.stT = 0; playSong(EP().song); applyStock();
   if (!G.seen['start' + G.act]) { G.seen['start' + G.act] = 1; G.hint = G.ep === 0 && G.act === 0 ? 420 : 0; say(EP().acts[G.act].hero || 'zeke', G.act ? EP().acts[G.act].start : EP().start); }
 }
 function finishEpisode() {
@@ -328,7 +328,7 @@ function die(cause) {
   sfx.die(); boo();
 }
 function afterDeath() {
-  G.lives--; if (DEV.lives) G.lives = Math.max(G.lives, 9);
+  if (SET.assist !== 2) G.lives--; if (DEV.lives) G.lives = Math.max(G.lives, 9);
   const pairs = BOOTH[G.deathCause] || BOOTH.spawn, lines = pick(pairs).slice();
   if (G.deaths % 4 === 0) lines[1] = ['mort', 'Dying is a signature. Yours is on file. In triplicate.'];
   if (G.deaths % 3 === 0) lines.push(['brick', 'Bro. Told you, bro. Expected.']);
@@ -494,7 +494,13 @@ function collect(e) {
   const first = !G.seen['p' + e.t]; G.seen['p' + e.t] = 1;
   switch (e.t) {
     case 'pate': G.got[gkey(G.act, e.id)] = 1; G.pateGot++; addPate(1); sfx.pate(); if (G.pateGot === 1 && G.ep === 0) say('beef', "Woof. (TRANSLATION: 'Pate. A hundred of those is a life. Leave none.')"); break;
-    case 'J': G.got[gkey(G.act, e.id)] = 1; G.J++; G.Jtot++; sfx.power(); word('J!', e.x, e.y - 20, '#ffd23a'); say('brick', G.J < 3 ? `That's a J, bro. ${G.J} of 3.` : "Three Js. Bro. Come on the show."); if (G.J === 3) G.bonusWait = 70; break;
+    case 'J': { // still counts toward Brick's bonus round; the token itself goes to the bank, or to Brick if you owe him
+      const bk = bankJ(gkey(G.act, e.id)); G.got[gkey(G.act, e.id)] = 1; G.J++; G.Jtot++; sfx.power();
+      word(bk === 'owed' ? 'INVOICED' : 'J!', e.x, e.y - 20, bk === 'owed' ? '#ff9a7a' : '#ffd23a');
+      if (bk === 'owed' && G.J < 3) say('brick', `That one's mine, bro. Invoiced. ${SAVE.owed ? SAVE.owed + ' to go.' : 'Paid off. Pleasure.'}`);
+      else say('brick', G.J < 3 ? `That's a J, bro. ${G.J} of 3.` : "Three Js. Bro. Come on the show.");
+      if (G.J === 3) G.bonusWait = 70; break;
+    }
     case 'note': G.got[gkey(G.act, e.id)] = 1; G.notes++; G.notesTot++; sfx.power(); say('patch', e.text, 240); break;
     case 'sav': {
       G.got[gkey(G.act, e.id)] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
@@ -579,7 +585,7 @@ function upBonus() {
 function upCards() {
   const c = G.cards[G.cardI]; G.cardT++; sceneStep();
   if (c.moment) { if (hit.start) { G.mom = null; G.st = ''; G.cardsDone(); return; } upMoment(c); return; }
-  const full = c.text ? c.text.length : 0, shown = Math.floor(G.cardT * 1.3);
+  const full = c.text ? c.text.length : 0, shown = Math.floor(G.cardT * TSPD());
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
   if (hit.jump || hit.throw || hit.tap) {

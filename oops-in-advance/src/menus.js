@@ -77,13 +77,15 @@ const SCREENS = {
   },
   confirm: { pop: true, title: f => f.msg, items: f => [{ label: 'No', go: uiPop }, { label: 'Yes', red: 1, go: f.yes }] },
   main: {
-    title: () => `FILE ${SLOT}`, x: 40, y: 84, rowH: 18, w: 196, draw: drawMainSide, back: f => { sfx.blip(); openFiles(); },
+    title: () => `FILE ${SLOT}`, x: 40, y: 76, rowH: 16, w: 196, draw: drawMainSide, back: f => { sfx.blip(); openFiles(); },
     items: () => {
       const r = resumeAt(), fresh = !SAVE.eps.some(e => e.clear || e.reached);
       return [
         { label: r ? (fresh ? 'Start the season' : 'Continue') : 'Rewatch', val: () => r ? `Ep ${r.ep + 1} · Act ${r.act + 1}` : 'all aired',
           go: () => { if (r) { sfx.win(); startEpisode(r.ep); } else toMenu(0); } },
         { label: 'Episodes', val: () => `${SAVE.eps.filter(e => e.clear).length} of ${EPISODES.length} aired`, go: () => { const q = resumeAt(); toMenu(q ? q.ep : G.menuSel || 0); } },
+        { label: "Brick's Market", val: () => `${SAVE.jbank || 0} J`, go: openMarket },
+        { label: 'Extras', val: () => 'scenes, cast, songs', go: () => uiPush('extras') },
         { label: 'Options', go: () => uiPush('options') },
         { label: 'How to play', go: () => uiPush('howto') },
         { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : 'none found', go: () => uiPush('padtest') },
@@ -111,7 +113,7 @@ const SCREENS = {
       { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
       { label: 'Control strip', val: () => ONOFF(SET.ctl), ch: () => { SET.ctl = SET.ctl ? 0 : 1; } },
       { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
-      { label: 'Controller test', go: () => uiPush('padtest') },
+      { label: 'Access & assist', val: () => SET.assist ? ASSIST[SET.assist] : '', go: () => uiPush('access'), about: 'Assist, text speed, colour-safe colours, your own keys.' },
       { label: 'Reset options', go: () => uiPush('confirm', { msg: 'Put every option back the way it came?', yes: () => { Object.assign(SET, SET_DEF); applyVol(); saveSet(); uiPop(); toast('Options reset'); } }) },
       { label: 'Back', go: uiPop },
     ],
@@ -123,6 +125,7 @@ const SCREENS = {
     items: () => [
       { label: 'Resume', go: resumeGame },
       { label: 'Restart act', go: () => uiPush('confirm', { msg: 'Start this act over from the top?', yes: () => { UI.stack = []; loadAct(G.act); G.st = 'actcard'; G.stT = 0; sfx.rim(); } }) },
+      { label: "Brick's Market", val: () => `${SAVE.jbank || 0} J`, go: openMarket },
       { label: 'Options', go: () => uiPush('options') },
       { label: 'How to play', go: () => uiPush('howto') },
       { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : '', go: () => uiPush('padtest') },

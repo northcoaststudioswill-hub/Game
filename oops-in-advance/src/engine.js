@@ -160,9 +160,10 @@ const FACE = { // per pad family: the face buttons by index 0-3
 const PAD_NAMES = ['', '', '', '', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU'];
 const PS_NAMES = ['', '', '', '', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS'];
 // what to draw for an action: { face: i } for a face button, { cap: 'TEXT' } for a key or shoulder, { word } for touch
+const KC = a => typeof keyFor === 'function' ? KEYNAME(keyFor(a)) : { jump: 'Z', throw: 'X', btn: 'C' }[a];
 function glyphFor(a, mode = glyphMode()) {
   const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0];
-  if (mode === 'keys') return { cap: { jump: 'Z', ok: 'Z', throw: 'X', back: 'ESC', btn: 'C', start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: 'Z' }[a] || a.toUpperCase() };
+  if (mode === 'keys') return { cap: { jump: KC('jump'), ok: KC('jump'), throw: KC('throw'), back: 'ESC', btn: KC('btn'), start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: KC('jump') }[a] || a.toUpperCase() };
   if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'II', pause: 'II', mute: '♪', lr: 'pad', ud: 'tap', move: 'pad', any: 'tap' }[a] || a };
   const pick = i => i < 4 ? { face: i, fam: mode } : { cap: (mode === 'ps' ? PS_NAMES : PAD_NAMES)[i] };
   if (a === 'jump') return pick(L.jump[0]);

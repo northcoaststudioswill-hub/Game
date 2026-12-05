@@ -88,6 +88,51 @@ Some scenes stop and hand you the controls for a few seconds. Somebody in the ca
 
 They work on every input. On touch, a tap counts as a press, and the sequence jobs use the touch buttons and the pad. The control strip says what to do, and SKIP SCENE skips the job along with the rest of the scene.
 
+## Brick's Market
+
+The Drain Daddies van, side door open, in the main menu and the pause menu. It takes **J tokens**: a J goes in your bank the first time you ever find it (finding it again on a rewatch doesn't count). Everything is **half up front**. The other half is invoiced, and the next Js you find go to Brick until the tab is paid. The tab tops out at 12.
+
+| Item | J | What it does |
+|---|---|---|
+| Visor, lightly used | 4 | +1 life |
+| Gary's spare cans | 4 | Two cans that each take a hit |
+| Mort's minute (resold) | 5 | The next death doesn't happen, once |
+| Pate, wholesale | 3 | +30 pate |
+| Tuning fork | 3 | Three rings that silence the Reedkin |
+| Drain Daddies ad | 8 | The commercial, to watch in Extras |
+
+Bought in the pause menu, it's yours now. Bought from the main menu, it's waiting at the top of the next act you play.
+
+## The end of every episode
+
+Before Channel Six:
+- June cashes in the swear jar at five dollars a swear, into the wedding fund. The fund grows all season.
+- Zeke picks a date: Monday.
+- Brick sends a Drain Daddies invoice for the quick jobs he supervised, plus a reminder of anything you owe from the market.
+
+Channel Six reports the invoice, the wedding fund ("DATE: STILL MONDAY") and the week's *Hold That Note!* rumour. The wedding has still not happened.
+
+## Hold That Note!
+
+The game show's flyers are stapled up in every act, and Channel Six closes each episode with a story about it. After the finale's credits, one week later, every television in town turns on: the network wants one show, all of it, *HOLD THAT NOTE!*. The crew goes down the pipes to the stage under the town, and Zeke holds the note in a new quick job: hold the button (or the screen) to raise the note and let go to drop it, keeping it in the moving band. June gets a promise: a wedding date, after the show.
+
+## Extras
+
+In the main menu:
+- **Scenes:** watch again any scene you've reached, staged: each episode's open, the three new scenes, the cutaway and the ending. Plus the Drain Daddies ad, Mort's garden (at 100%) and the post-credits scene.
+- **Cast:** the gallery, with each person's portrait, how they move and one line about them. Diane is not pictured.
+- **Jukebox:** every song in the game.
+
+## Access & assist
+
+In Options:
+- **Assist:**
+  - *Kinder bosses:* bosses take about a third fewer hits, and you start each fight with two cans.
+  - *Kinder everything:* also, you never run out of lives.
+- **Text speed:** Slow, Normal, Fast or Instant.
+- **Colour-safe:** the quick jobs and Brick's bonus round use blue and orange with ticks and crosses, instead of green and red.
+- **Keys:** put jump, throw and the button on any key. Space and Up always jump, and the arrows and WASD always move. Button prompts show your keys.
+
 ## Season 1: seven episodes, fifty-six acts
 
 Each episode is framed like an episode of the show. Hal and Nigel open from the booth ("Welcome back. Day 1468 under the Dome, which remains temporary."), then comes PREVIOUSLY, tonight's goal and the cold open. At the end: "Nobody learned anything," the Channel Six headlines (built from how your episode went: deaths, swear jar, the Dome's day count) and Vern's star review. Each episode has eight acts:
@@ -395,8 +440,9 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |
 | `town.js` | The lore props (some live), the background people the show never puts up front, Gary's sentence per episode, Linda |
 | `scene.js` | Cutscenes: turning the story cards into staged scenes (sets, blocking, the camera, bubbles, the booth, Channel Six, the garage, wipes, the laugh track) and the 21 new scenes |
-| `moments.js` | The quick jobs inside cutscenes: the five kinds (mash, stop, zone, sequence, hands off) and the ten jobs |
+| `moments.js` | The quick jobs inside cutscenes: the six kinds (mash, stop, zone, sequence, hands off, hold) and the jobs |
 | `ctl.js` | The control strip, the mouse (hover, right-click, wheel), pads without the standard mapping |
+| `season.js` | Brick's Market and J tokens, the end of each episode (the swear jar, the invoice), Extras (scenes, cast, jukebox), access and assist (text speed, colour-safe, key remapping, kinder bosses), *Hold That Note!* (flyers, news, the post-credits scene and its quick job) |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |

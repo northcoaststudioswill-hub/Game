@@ -222,14 +222,15 @@ function drawBonus() {
   wrap('"' + q[0] + '"', 310, 16).forEach((l, i) => text(l, 124, 104 + i * 18, { size: 16 }));
   J_OPTS.forEach((k, i) => {
     const x = 45 + i * 135, sel = b.res ? k === b.res.who || i === b.sel : i === b.sel;
-    const col = b.res ? (k === b.res.who ? '#7ad86a' : i === b.sel ? '#e86a5a' : '#fffaf0') : (sel ? '#ffd23a' : '#fffaf0');
+    const col = b.res ? (k === b.res.who ? CS().zone : i === b.sel ? CS().bad : '#fffaf0') : (sel ? '#ffd23a' : '#fffaf0');
     paper(RR(x, 168, 120, 64, 8), col, { sh: 2.5, line: sel ? 2 : 1 });
     cx.save(); cx.beginPath(); rrp(x + 6, 174, 46, 52, 6); cx.fillStyle = COL[k]; cx.fill(); cx.clip(); bust(k, x + 29, 222, 1.25); cx.restore();
     text(NAME[k].replace('MAYOR ', ''), x + 58, 196, { size: 12, f: FT });
     text(TOUCH ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
+    if (b.res && SET.cbs && (k === b.res.who || i === b.sel)) text(k === b.res.who ? '✓' : '✗', x + 108, 186, { size: 16, f: FT, al: 'center', c: INK });
   });
   if (b.res) {
-    paper(RR(60, 238, 360, 28, 7), b.res.ok ? '#7ad86a' : '#e86a5a', { sh: 2 });
+    paper(RR(60, 238, 360, 28, 7), b.res.ok ? CS().good : CS().bad, { sh: 2 });
     const s = b.res.ok ? `CORRECT. +25 PATE.  ${NAME[b.res.who]}: "${J_HUFF[b.res.who]}"` : `WRONG J. It was ${NAME[b.res.who]}. "${J_HUFF[b.res.who]}"`;
     wrap(s, 340, 11).slice(0, 2).forEach((l, i, a) => text(l, VW / 2, 250 + i * 12 - (a.length - 1) * 5, { size: 11, al: 'center', c: '#fff', out: 2.5 }));
   }

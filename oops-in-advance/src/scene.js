@@ -15,6 +15,7 @@ function sceneSet(c, prev) {
   if (c.goal) return prev || { set: 'loc', theme: EP().theme, night: 0 };
   if (c.who === 'hal' || c.who === 'nigel') return { set: 'booth' };
   if (/^(CHANNEL SIX|THE OVERNIGHTS)/.test(t)) return { set: 'news' };
+  if (c.set === 'htn') return { set: 'htn' };
   if (c.set) return { set: c.set === 'garage' ? 'garage' : 'loc', theme: c.set === 'garage' ? null : c.set, night: c.night ? 1 : 0 };
   if (c.who === 'narr') {
     if (/garage/i.test(t)) return { set: 'garage', night: 1 };
@@ -56,7 +57,7 @@ function sceneStep() {
     const sp = c.who && b.slot[c.who] != null ? c.who : null;
     S.shot++;
     if (c.moment) S.want = { x: sp ? b.slot[sp] : 240, y: GY - 100, z: 1.1 }; // a quick job: the panel up top, the cast below
-    else if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
+    else if (b.s.set !== 'loc' && b.s.set !== 'garage' && b.s.set !== 'htn') S.want = { x: 240, y: 135, z: 1 };
     else if (!sp || c.goal || S.shot === 1 || b.cast.length < 2 && !sp) S.want = { x: 240, y: 135, z: 1 };
     else {
       const prevW = S.lastWho && b.slot[S.lastWho] != null && S.lastWho !== sp ? S.lastWho : null;
@@ -85,7 +86,7 @@ function sceneStep() {
   C.z += (W.z - C.z) * e; C.x += (W.x - C.x) * e; C.y += (W.y - C.y) * e;
   if (S.wipe > 0) S.wipe--; if (S.lsign > 0) S.lsign--;
   // the audience: Beef's translations, and the last line of every scene
-  const done = !c.text || Math.floor(G.cardT * 1.3) >= c.text.length;
+  const done = !c.text || Math.floor(G.cardT * TSPD()) >= c.text.length;
   if (done && !S.laughed[i] && c.text && c.who !== 'narr' && (/TRANSLATION/.test(c.text) || (i === b.last && i > b.from) || c.who === 'vern' && /stars?\.$/.test(c.text))) { S.laughed[i] = 1; laugh(); S.lsign = 80; }
   if (c.goal && !S.laughed[i]) { S.laughed[i] = 1; S.lsign = 80; S.applause = 1; laugh(); }
 }
@@ -109,6 +110,19 @@ function sceneFloor(theme, night) {
   paper(RR(-40, GY - 4, VW + 80, 6, 0), t.top, { sh: 0, line: 0.9 });
   if (night) { cx.fillStyle = 'rgba(10,8,30,.25)'; cx.fillRect(-40, GY - 4, VW + 80, 100); }
 }
+function drawHTN() { // HOLD THAT NOTE!: the stage under the town. The Keynote's pipes, a marquee, spotlights, the podiums
+  const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#1a0f2a'); g.addColorStop(1, '#3a1d48'); cx.fillStyle = g; cx.fillRect(-60, -40, VW + 120, VH + 80);
+  for (let k = 0; k < 11; k++) { const x = 20 + k * 44, h = 70 + Math.abs(5 - k) * -9 + 60, hum = Math.sin(T * 0.06 + k) * 2; // the Keynote
+    paper(RR(x, 150 - h + hum, 22, h + 40, 10), k % 2 ? '#5a3a6a' : '#6a4a7a', { sh: 1.2 }); paper(EL(x + 11, 150 - h + 10 + hum, 6, 3), '#1a0f2a', { sh: 0, line: 0 }); }
+  for (const side of [-1, 1]) { cx.save(); cx.translate(240 + side * 250, 0); paper(RR(-40, -40, 80, VH + 80, 0), '#8a1a3a', { sh: 3 }); for (let k = 0; k < 5; k++) paper(RR(-36 + k * 15, -40, 3, VH + 80, 1), '#6a0f2a', { sh: 0, line: 0 }); cx.restore(); }
+  paper(RR(150, 18, 180, 40, 8), '#2a1d28', { sh: 3, line: 1.6 }); // the marquee
+  for (let k = 0; k < 18; k++) { const on = (Math.floor(T / 8) + k) % 3 === 0; paper(CI(156 + k * 10, 22, 2), on ? '#ffd23a' : '#6a5a40', { sh: 0, line: 0 }); paper(CI(156 + k * 10, 54, 2), on ? '#6a5a40' : '#ffd23a', { sh: 0, line: 0 }); }
+  text('HOLD THAT NOTE!', 240, 44, { size: 17, f: FT, al: 'center', c: '#ffd23a', out: 3 });
+  for (const [x, a] of [[60, 0.35], [420, -0.35]]) { cx.save(); cx.translate(x, -10); cx.rotate(a + Math.sin(T * 0.02 + x) * 0.25); const sp = cx.createLinearGradient(0, 0, 0, 260); sp.addColorStop(0, 'rgba(255,240,200,.32)'); sp.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = sp; cx.beginPath(); cx.moveTo(-6, 0); cx.lineTo(6, 0); cx.lineTo(60, 260); cx.lineTo(-60, 260); cx.fill(); cx.restore(); }
+  for (let k = 0; k < 4; k++) { const x = 120 + k * 80; paper(RR(x - 16, 150, 32, 36, 3), '#e8e2d6', { sh: 1.5 }); paper(RR(x - 16, 150, 32, 8, 3), COL.feed, { sh: 0, line: 0.8 }); paper(EL(x, 149, 7, 3), '#e83a3a', { sh: 0.8 }); text(String(k + 1), x, 176, { size: 10, f: FT, al: 'center', c: INK }); }
+  paper(RR(-40, GY - 2, VW + 80, VH - GY + 60, 0), '#2a1a30', { sh: 0, line: 0 }); paper(RR(-40, GY - 4, VW + 80, 6, 0), '#c8961a', { sh: 0, line: 0.9 });
+  const r = cx.createRadialGradient(240, GY, 4, 240, GY, 160); r.addColorStop(0, 'rgba(255,230,160,.22)'); r.addColorStop(1, 'rgba(255,230,160,0)'); cx.fillStyle = r; cx.fillRect(0, GY - 60, VW, 120);
+}
 function drawGarage() { // Zeke's garage: the workbench, the laptop, Beef's bed, the calendar
   const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#2a2234'); g.addColorStop(1, '#4a3a4a'); cx.fillStyle = g; cx.fillRect(-60, -40, VW + 120, VH + 80);
   cx.strokeStyle = 'rgba(255,255,255,.05)'; cx.lineWidth = 1; for (let y = 20; y < GY; y += 18) { cx.beginPath(); cx.moveTo(-60, y); cx.lineTo(VW + 60, y); cx.stroke(); }
@@ -129,7 +143,7 @@ function drawBooth(sp) { // the booth: a window onto tonight's set, a desk, two 
   cx.fillStyle = 'rgba(255,255,255,.08)'; cx.beginPath(); cx.moveTo(60, 26); cx.lineTo(120, 26); cx.lineTo(70, 154); cx.lineTo(40, 154); cx.fill();
   const on = (T >> 5) % 2; paper(RR(212, 8, 56, 14, 4), on ? '#e83a3a' : '#7a2a2a', { sh: 1 }); text('ON AIR', 240, 18.5, { size: 9, f: FT, al: 'center', c: '#fff' });
   for (const [w, x] of [['hal', 160], ['nigel', 320]]) {
-    const talk = sp === w && G.cardT * 1.3 < (G.cards[G.cardI].text || '').length, bob = talk ? -Math.abs(Math.sin(T * 0.45)) * 2.5 : 0;
+    const talk = sp === w && G.cardT * TSPD() < (G.cards[G.cardI].text || '').length, bob = talk ? -Math.abs(Math.sin(T * 0.45)) * 2.5 : 0;
     bust(w, x, 202 + bob, 2.1);
     paper(RR(x + (w === 'hal' ? 26 : -34), 172, 8, 26, 2), '#2a2030', { sh: 0.6 }); paper(CI(x + (w === 'hal' ? 30 : -30), 170, 6), '#3a3440', { sh: 1 });
   }
@@ -149,12 +163,13 @@ function drawNews() { // Channel Six: a blue set, a big screen, the desk, the ti
 }
 function drawLoc(s) {
   if (s.set === 'garage') return drawGarage();
+  if (s.set === 'htn') return drawHTN();
   drawBGT(s.theme || EP().theme, 0, 0, !!s.night);
   sceneFloor(s.theme || EP().theme, s.night);
 }
 function sceneBubble(c, hx, hy) { // a paper speech bubble above a head (screen coordinates)
   const stage = c.text[0] === '(';
-  const shown = c.text.slice(0, Math.floor(G.cardT * 1.3));
+  const shown = c.text.slice(0, Math.floor(G.cardT * TSPD()));
   let size = 12.5, lines = wrap(c.text, 230, size); if (lines.length > 5) { size = 11; lines = wrap(c.text, 250, size); }
   const sl = wrap(shown, size === 11 ? 250 : 230, size);
   cx.font = `${size}px ${FB}`; const w = Math.max(70, ...lines.map(l => cx.measureText(l).width)) + 18, h = lines.length * (size + 2) + 20;
@@ -173,7 +188,7 @@ function sceneBubble(c, hx, hy) { // a paper speech bubble above a head (screen 
 }
 function sceneNarr(c) { // the narrator: a card at the bottom
   const t = c.text || '', tag = /^(CHANNEL SIX|PREVIOUSLY|THE OVERNIGHTS|CUTAWAY): ?/.exec(t), body = tag ? t.slice(tag[0].length) : t;
-  const n = Math.floor(G.cardT * 1.3), shown = body.slice(0, Math.max(0, n - (tag ? tag[0].length : 0)));
+  const n = Math.floor(G.cardT * TSPD()), shown = body.slice(0, Math.max(0, n - (tag ? tag[0].length : 0)));
   const lines = wrap(body, 400, 13), size = lines.length > 3 ? 12 : 13.5, L = wrap(body, 400, size), h = 26 + L.length * (size + 2);
   const news = tag && (tag[1] === 'CHANNEL SIX' || tag[1] === 'THE OVERNIGHTS'), y = VH - 14 - h;
   paper(RR(30, y, 420, h, 6), news ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
@@ -197,7 +212,7 @@ function drawScene() {
   const order = Object.keys(S.actors).sort((a, b2) => (a === c.who) - (b2 === c.who));
   let head = null;
   for (const w of order) {
-    const a = S.actors[w], talk = w === c.who && c.text && G.cardT * 1.3 < c.text.length && c.text[0] !== '(';
+    const a = S.actors[w], talk = w === c.who && c.text && G.cardT * TSPD() < c.text.length && c.text[0] !== '(';
     const hop = a.hop > 0 ? Math.sin(a.hop / 14 * Math.PI) * 6 : 0, bob = talk ? Math.abs(Math.sin(T * 0.45)) * 1.2 : 0;
     cx.save(); cx.translate(a.x, GY - hop * 2 - bob * 2); cx.scale(2, 2);
     drawActor(w, 0, 0, a.f, { ph: a.walk ? a.ph : 0, air: hop > 0 });

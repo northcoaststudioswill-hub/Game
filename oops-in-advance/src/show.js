@@ -58,10 +58,17 @@ function channelSix(done) {
     `SWEAR JAR AT ${G.jar}. ${G.jar > 9 ? 'JUNE HAS HAD ENOUGH.' : 'JUNE HAS NEARLY HAD ENOUGH.'}`,
     "GERALD STILL BEHIND THE CAMERA. NETWORK 'CONSIDERING' A THIRD.",
   ];
-  runCards([
+  const pre = endOfEpisodeCards(), jobs = G.momWins || 0;
+  const more = [
+    jobs ? `DRAIN DADDIES INVOICE ${jobs} QUICK JOB${jobs === 1 ? '' : 'S'} THEY DID NOT DO. BRICK: 'SUPERVISED.'` : 'DRAIN DADDIES SEND INVOICE ANYWAY. BRICK: \'HALF UP FRONT.\'',
+    `WEDDING FUND REACHES ${SAVE.fund || 0} DOLLARS. DATE: STILL MONDAY.`,
+    HTN_NEWS[i % HTN_NEWS.length],
+  ];
+  runCards(pre.concat([
     { who: 'narr', text: 'CHANNEL SIX: ' + lines[0] }, { who: 'narr', text: 'CHANNEL SIX: ' + lines[1] + ' ' + lines[2] },
     { who: 'narr', text: 'CHANNEL SIX: ' + lines[3] + ' ' + lines[4] },
+    { who: 'narr', text: 'CHANNEL SIX: ' + more[0] + ' ' + more[1] }, { who: 'narr', text: 'CHANNEL SIX: AND FINALLY. ' + more[2] },
     ratingsCard(), { who: 'vern', text: `Tonight's episode. ${vern}` },
     { who: 'hal', text: "That's it from the booth." }, { who: 'nigel', text: pick(["Pay the network, Hal. In cash. They like cash.", "Same time next week, Hal. Same Dome.", "Roll the credits, Gerald."]) },
-  ], done);
+  ]), done);
 }

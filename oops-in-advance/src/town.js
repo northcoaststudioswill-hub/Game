@@ -40,13 +40,13 @@ const GARY_SAYS = [
 // ---------- lore on the walls ----------
 // k: what it is. Some read the act live: Brick's odds, Channel Six, the spawn report.
 const PROPS = {
-  farm: ['chalk', 'garden', 'house', 'zj', 'lines'],
-  gas: ['receipts', 'lines', 'yukon', 'air'],
-  sewer: ['van', 'wife', 'lines', 'gutter'],
-  hall: ['ballot', 'clerk', 'tribunal', 'mort', 'lines'],
-  dome: ['c6', 'plaque', 'lines', 'kyronmic'],
-  pipes: ['valves', 'gauge', 'c6', 'lines'],
-  data: ['button', 'patch', 'spawnrep', 'training', 'c6'],
+  farm: ['chalk', 'garden', 'house', 'zj', 'lines', 'htn'],
+  gas: ['receipts', 'lines', 'yukon', 'air', 'htn'],
+  sewer: ['van', 'wife', 'lines', 'gutter', 'htn'],
+  hall: ['ballot', 'clerk', 'tribunal', 'mort', 'lines', 'htn'],
+  dome: ['c6', 'plaque', 'lines', 'kyronmic', 'htn'],
+  pipes: ['valves', 'gauge', 'c6', 'lines', 'htn'],
+  data: ['button', 'patch', 'spawnrep', 'training', 'c6', 'htn'],
 };
 const CHALK = ['A SLOW DAY IS STILL A GOOD DAY', 'GO WATER YOURSELF', 'PER MY LAST EMAIL: NO HATS', 'ZUCCHINI 2 FOR 1 (NOT YOU)', 'INCIDENT REPORTS: ASK INSIDE'];
 const RECEIPTS = [['GUM', 'TWO STARS'], ['SLUSHIE MACHINE', 'WOULD NOT RECOMMEND'], ['THE AIR', 'FREE. ONE STAR'], ['PUMP FOUR', 'DOING A THING'], ['HOT DOG ROLLER', 'IT ROLLS. TWO']];
@@ -61,6 +61,12 @@ function propSign(x, y, w, h, bg, lines, o = {}) { // a sign on two legs, or fla
 function drawProp(q) {
   const x = q.x, y = q.y, t = T + q.t, ad = X.deaths, P = G.p;
   switch (q.k) {
+    case 'htn': { // a HOLD THAT NOTE! flyer, stapled up all over town. Nobody knows who put them up.
+      const lines = [['HOLD THAT', '#ffd23a', 8], ['NOTE!', '#ffd23a', 9], [['NOW CASTING', 'MUST HOLD A NOTE', 'ASK THE FEED', 'EVERYBODY', 'LIVE. ALWAYS.'][q.v % 5], '#fff', 6, FB]];
+      const top = propSign(x, y, 40, 30, '#2a1d38', lines);
+      const p = 1 + Math.sin(t * 0.08) * 0.12; cx.save(); cx.translate(x + 15, top + 4); cx.scale(p, p); text('♪', 0, 0, { size: 9, f: FT, al: 'center', c: '#ff7ad8' }); cx.restore();
+      break;
+    }
     case 'chalk': { // June's chalkboard
       paper(PL([x - 21, y, x - 18, y - 40, x + 18, y - 40, x + 21, y]), '#8a6a4a', { sh: 1, line: 0.6 });
       paper(RR(x - 17, y - 38, 34, 26, 1), '#2a3a30', { sh: 0, line: 0.5 });

@@ -226,7 +226,7 @@ function clampB(b) { const L0 = arenaX(0) + b.w / 2 + 10, R0 = arenaX(1) - b.w /
 
 function startArena() {
   G.arena = true; const B = BOSSES[EP().boss];
-  G.boss = Object.assign(B.make(), { kind: EP().boss, vx: 0, vy: 0 }); G.boss.max = G.boss.hp;
+  G.boss = Object.assign(B.make(), { kind: EP().boss, vx: 0, vy: 0 }); assistBoss(G.boss); G.boss.max = G.boss.hp;
   playSong(G.boss.reed ? 'organ' : 'boss'); G.bossBanner = 170; B.intro();
   if ((G.boss.reed || EP().boss === 'patch') && !G.p.fork) G.ents.push(mkEnt({ t: 'fork', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
   if ((EP().boss === 'pump' || EP().boss === 'mayor' || EP().boss === 'patch') && G.p.zuc < 4) G.ents.push(mkEnt({ t: 'zuc', x: G.L.arena.x0 + 6, y: 12, id: -2 }));
