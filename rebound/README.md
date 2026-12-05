@@ -57,6 +57,12 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: the Concrete Crown**, a three-heat skate contest on the plaza with a new character, Marquee the
+  raccoon MC. Beat Cal and three rivals to enter; then Kip goes up against Dot, Vex, Penny, Gully,
+  Bramble, Fig and Cal at the skatepark, the canal and The Big Half. Win it to crown Kip (see "What's in
+  the slice"). Bot-tested (`qa/bots/crown.txt`), not yet played by a person. The field's scores are first
+  guesses: with average rolls the leader finishes on about 26,000 over the three heats, roughly 8,700 a
+  heat.
 - **New: Assist & accessibility settings.** Settings has a new section: game speed down to 70%, a
   screen-shake slider, and a press-to-toggle option for RT push/sprint, so you don't have to hold it. See
   "Playing on a TV with an Xbox controller" for details. Bot-tested (`qa/bots/assist.txt`), not yet played by
@@ -157,7 +163,7 @@ there are no asset files.
   a tower to climb for the eighth tape, and a rolling gantry crane whose hook Sticky can swing from while it
   moves. Two new gaps and a new City Goal. Bot-tested (`qa/bots/docks.txt`), not yet played by a person.
 - **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Bramble's Lip Service (50 s), Fig's make chances at S.K.A.T.E., Skate School step 6
-  (manual balance). They were set by bots; a person needs to try them.
+  (manual balance), the Concrete Crown field. They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
 
@@ -470,9 +476,28 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
 - **Fig** (plaza, west of the skatepark) · **Game of S.K.A.T.E.**: not a timed run; see the status list
   above for the rules.
 
-Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
+Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival
+(or at the Concrete Crown once it opens and until it's won),
 then at The Deep End until its three gaps are found.
 Pause → City Goals lists all five with best results, and Records counts rivals beaten.
+
+**The Concrete Crown** (the city's skate contest, and the capstone of the rivals): **Marquee**, a raccoon
+MC in a sequinned jacket with a megaphone, runs it from a little stage with a CONCRETE CROWN sign on the
+plaza, west of the fountain. It opens once Cal's Canal Session is won and three rival sessions are
+beaten; before that, Marquee says what's missing. Once it opens, the objective tracker points at Marquee
+until you've won.
+- Three heats of 45 seconds: the Plaza Skatepark, the Dry Canal and The Big Half (each starts at that
+  spot's Two-Minute Run start line). Everything you bank in a heat counts, and a combo still rolling at
+  the buzzer gets 6 seconds to land.
+- Seven locals skate too: Dot, Vex, Penny, Gully, Bramble, Fig and Cal. Each posts a heat score rolled
+  around their strength at that spot (Bramble owns the Big Half, Gully and Vex the canal, Dot the park).
+  Points add up over the three heats.
+- The HUD shows your heat score, your place overall and how much more first place needs. Between heats,
+  Marquee sums up the heat and shows the standings for all eight skaters.
+- First place after heat three wins: 150 bolts the first time (30 after), cheers from the field, and a
+  scrap crown on Kip's head. Pause → Style & Records can take the crown off, and Records shows your Crown
+  wins (or best finish). Rematches are open any time, and losing one never takes the title away.
+- Other runs, rivals and S.K.A.T.E. won't start while the contest is on.
 
 **Playground:** in build mode, place, rotate (45° steps) and remove kickers, rails, quarter pipes,
 funboxes, wallride walls, the Moxie Monument, the recovered half-pipe, the mega rail and springs on a
@@ -517,6 +542,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
 | `skate.js` | Game of S.K.A.T.E. with Fig: model, turn rules, Fig's trick list and make chances, letters HUD, results, save |
+| `crown.js` | The Concrete Crown: Marquee and the stage, unlock and objective, the three heats, the field's rolled scores, standings, rewards, the crown mesh Kip wears, save |
 | `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
 | `trickbook.js` | Trick Book: the list of board tricks with device-aware how-tos, learning from the combo feed, the pause button count, save |
 | `halfpipe.js` | The Big Half: walls, decks, roll-up ramps, deck rails, floodlights and sign |
@@ -648,6 +674,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/skate-clip.txt` | Feet on the board, measured on the meshes: the lowest point of each shoe against the drawn deck top, every frame, while cruising (slow and fast), pushing, carving, in manuals and nose manuals, ollies, a grind, up the canal bank and the quarter pipe; the pushing or braking foot is skipped while it should be on the ground. Also: the wheels on flat ground, and no body jump stepping on and off. | 13 checks pass. Before the fix the soles sat 10–27 cm inside the deck. Fixing it turned up more: a frame where ending a manual dropped the board 10 cm ahead of its tilt; push and planting fighting over the back leg (40–90° foot turns in a frame in anim-pops); and a 12 cm grab lift the feet couldn't follow. anim-pops is back to only its one intended snap. |
 | `bots/hover.txt` | The hover deck: locked in Style before a S.K.A.T.E. win (the button says how to unlock it) and can't be picked; beating Fig unlocks it with a toast; picking it hides the trucks and shows the pads; a light pool on the ground under the board that fades in the air; the hover hum exists; the soles stay on the deck through the bob; handling is unchanged (3 s of pushing reaches the same speed on hover and wheels); the choice is in the save, and a save without the win loads wheels. | 14 checks pass. The first version of the unlock toast used a real-time timer and never showed in a bot run; it now comes from the win dialog. |
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
+| `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board; the pushing shoe never passes through the deck from stepping off to stepping back on; both feet point down the board while pushing. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. Later: the clip check showed the pushing shoe inside the deck edge in 61 of 78 frames; now 0 of 104, and 9 checks pass. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |

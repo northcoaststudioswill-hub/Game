@@ -149,9 +149,9 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .sub select { font: 700 16px var(--body); padding: 8px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; }
 .note { font-size: 14px; opacity: .8; }
 #hoodies { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; }
-#decks { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+#decks, #crowns { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
 .sw.deck { width: auto; min-width: 120px; height: auto; min-height: 52px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 18px var(--head); }
-.sw.deck[data-d="wheels"] { --c: #f6d7a8; } .sw.deck[data-d="hover"] { --c: #7ff6ff; }
+.sw.deck[data-d="wheels"] { --c: #f6d7a8; } .sw.deck[data-d="hover"] { --c: #7ff6ff; } .sw.crownsw { --c: #ffd23f; }
 .sw.deck small { font: 600 11px/1.2 var(--body, sans-serif); max-width: 120px; }
 .sw { width: 52px; height: 52px; border-radius: 14px; border: 4px solid var(--ink); background: var(--c); font: 22px var(--head); color: var(--ink); }
 .sw.on { box-shadow: 0 0 0 4px var(--cyan); }

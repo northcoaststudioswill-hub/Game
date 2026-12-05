@@ -160,9 +160,9 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .sub select { font: 700 16px var(--body); padding: 8px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; }
 .note { font-size: 14px; opacity: .8; }
 #hoodies { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; }
-#decks { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+#decks, #crowns { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
 .sw.deck { width: auto; min-width: 120px; height: auto; min-height: 52px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 18px var(--head); }
-.sw.deck[data-d="wheels"] { --c: #f6d7a8; } .sw.deck[data-d="hover"] { --c: #7ff6ff; }
+.sw.deck[data-d="wheels"] { --c: #f6d7a8; } .sw.deck[data-d="hover"] { --c: #7ff6ff; } .sw.crownsw { --c: #ffd23f; }
 .sw.deck small { font: 600 11px/1.2 var(--body, sans-serif); max-width: 120px; }
 .sw { width: 52px; height: 52px; border-radius: 14px; border: 4px solid var(--ink); background: var(--c); font: 22px var(--head); color: var(--ink); }
 .sw.on { box-shadow: 0 0 0 4px var(--cyan); }
@@ -778,7 +778,7 @@ body.tv #sub-settings h3 { font-size: 20px; }
   <p class="note">Each secret tape unlocks a hoodie color.</p>
   <div id="hoodies"></div>
   <p class="note">Moxie's board</p>
-  <div id="decks"></div>
+  <div id="decks"></div><div id="crownOpt"></div>
   <div id="records"></div>
 </div>
 
@@ -2818,6 +2818,410 @@ class Input {
 return { PAD_LAYOUTS, Input };
 })();
 
+// ---- js/runs.js
+const __m_runs = (function () {
+"use strict";
+// TWO-MINUTE RUNS: score attack, the way skate games have always done it. Pause → Two-Minute Runs lists
+// six spots; pick one and Kip starts there on the board with two minutes on the clock. Everything banked
+// counts (a combo still rolling at the buzzer gets up to 8 s to land). Bronze, silver and gold pay bolts
+// the first time at each spot, and the best score per spot is saved. Each spot also has two SPOT GOALS
+// (land these gaps, hold this grind, air this high over the coping), checked only during a run there and
+// paying bolts the first time.
+const THREE = __three;
+
+const TIERS = [['Bronze', 15000, 20], ['Silver', 50000, 40], ['Gold', 120000, 80]];
+const SPOTS = [
+  { id: 'park', name: 'Plaza Skatepark', at: [26.5, 0.05, -7], yaw: Math.PI / 2, blurb: 'quarter pipes, funbox, bars', goals: [
+    { kind: 'rails', names: ['Kinked Bar', 'Flat Bar'], text: 'Grind the Kinked Bar and the Flat Bar in one combo' },
+    { kind: 'gaps', ids: ['fbdeck', 'deck'], combo: true, text: 'Funbox to Deck, then the Deck Drop, in one combo' }] },
+  { id: 'canal', name: 'Dry Canal', at: [-6, 0.05, -57], yaw: Math.PI, blurb: 'long banks, vert wall, bridge', goals: [
+    { kind: 'gaps', ids: ['plunge', 'kicker'], text: 'Land the Canal Plunge and the Drain Kicker Gap' },
+    { kind: 'grind', rail: 'Canal Lip', secs: 3, text: 'Grind the Canal Lip for 3 seconds' }] },
+  { id: 'bighalf', name: 'The Big Half', at: [100, 3.65, -17], yaw: Math.PI / 2, blurb: 'vert: pump, lip tricks, airs', goals: [
+    { kind: 'air', h: 2, text: 'Air 2 m over the coping' },
+    { kind: 'lips', n: 2, text: 'Lip tricks on both walls in one combo' }] },
+  { id: 'pool', name: 'The Deep End', at: [92, 0.05, 66], yaw: 0, blurb: 'bowl corners, spine, diving board', goals: [
+    { kind: 'gaps', ids: ['spine', 'dive'], text: 'Land the Spine Transfer and the Diving Board' },
+    { kind: 'grind', rail: 'Coping', secs: 2, text: 'Grind the bowl coping for 2 seconds' }] },
+  { id: 'docks', name: 'Container Docks', at: [-58, 0.05, 114], yaw: Math.PI / 2, blurb: 'container line, edges, gaps', goals: [
+    { kind: 'gaps', ids: ['boxgap', 'stackdive'], combo: true, text: 'Container Gap and Stack Dive in one combo' },
+    { kind: 'grind', rail: 'Container Edge', secs: 2, text: 'Grind a Container Edge for 2 seconds' }] },
+  { id: 'rooftops', name: 'Shop Row Rooftops', at: [-16, 0, -40], yaw: Math.PI / 2, blurb: 'roof gaps, steam pipes', ground: true, goals: [
+    { kind: 'gaps', ids: ['alley1', 'alley2', 'alley3'], n: 2, combo: true, text: 'Two alley gaps in one combo' },
+    { kind: 'gaps', ids: ['piperoof'], text: 'Transfer from a Steam Pipe to the Roof Ledge' }] },
+];
+// put Kip on the board at a spot's start line, rolling slowly (Two-Minute Runs and Concrete Crown heats)
+function placeAt(g, q) {
+  const P = g.player;
+  let [x, y, z] = q.at;
+  if (q.ground) y = g.world.ground(x, z, 40, { normal: new THREE.Vector3() }).y + 0.05;
+  P.setMode('board', true);
+  P.pos.set(x, y, z); P.vel.set(Math.sin(q.yaw) * 4, 0, Math.cos(q.yaw) * 4); P.yaw = q.yaw;
+  P.state = 'air'; P.normal.set(0, 1, 0); P.groundCol = null; P.vertAir = false; P.special = null; P.pumpT = 0; P.flip = null; P.grabbing = null;
+  g.moxie.pos.copy(P.pos);
+  g.camRig.yaw = q.yaw; g.camRig.snap(P);
+}
+const TIME = 120, GOAL_BOLTS = 25;
+const medal = (score) => { let m = -1; TIERS.forEach(([, s], i) => { if (score >= s) m = i; }); return m; };
+
+class Runs {
+  constructor(game) {
+    this.g = game; this.active = null;
+    this.s = {}; for (const q of SPOTS) this.s[q.id] = { best: 0, medal: -1, got: [false, false] };
+  }
+  serialize() { return this.s; }
+  load(s) { if (s) for (const k in s) if (this.s[k]) { Object.assign(this.s[k], s[k]); if (!Array.isArray(this.s[k].got)) this.s[k].got = [false, false]; } }
+  st(id) { const s = this.s[id]; if (!Array.isArray(s.got)) s.got = [false, false]; return s; }
+  get spotGoals() { let n = 0; for (const q of SPOTS) n += this.st(q.id).got.filter(Boolean).length; return n; }
+  get spotGoalTotal() { return SPOTS.length * 2; }
+  get golds() { return SPOTS.filter((q) => this.s[q.id].medal >= 2).length; }
+
+  // pause panel: one button per spot with its best and medal
+  render() {
+    const el = document.querySelector('#runList'); if (!el) return;
+    el.innerHTML = SPOTS.map((q) => {
+      const st = this.st(q.id), m = st.medal;
+      return `<button class="run" data-run="${q.id}"><span><b>${q.name}</b><small>${q.blurb}</small></span><em class="medal m${m}">${m >= 0 ? TIERS[m][0] : '—'}</em><i>${st.best ? st.best.toLocaleString() : 'no score yet'}</i><ul class="sg">${q.goals.map((o, i) => `<li class="${st.got[i] ? 'done' : ''}">${st.got[i] ? '✔' : '○'} ${o.text}</li>`).join('')}</ul></button>`;
+    }).join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.run)));
+    document.querySelector('#runTiers').textContent = TIERS.map(([n, s]) => `${n} ${s.toLocaleString()}`).join(' · ');
+  }
+  pick(id) {
+    const g = this.g;
+    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || g.crown?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    g.pause(false);
+    this.start(SPOTS.find((q) => q.id === id));
+  }
+  start(q) {
+    const g = this.g, P = g.player;
+    q = SPOTS.find((s) => s.id === q.id) || q;
+    placeAt(g, q);
+    g.combo.reset();
+    this.active = { q, t: TIME, score: 0, over: 0, gaps: new Set(), cGaps: new Set(), cRails: new Set(), cLips: new Set(), gT: 0, wasCombo: false };
+    g.audio.playTrack('challenge');
+    g.hud.toast(`GO! ${q.name}: two minutes, everything you bank counts`);
+    this.hud();
+  }
+  onBank(s) { if (this.active) this.active.score += s; }
+  onGap(id) { const a = this.active; if (!a) return; a.gaps.add(id); a.cGaps.add(id); this.check(); }
+  // spot goals: per-run and per-combo tracking, checked every frame of a run
+  track(dt) {
+    const a = this.active, g = this.g, P = g.player, C = g.combo;
+    if (!C.active) { if (a.wasCombo) { a.cGaps.clear(); a.cRails.clear(); a.cLips.clear(); } }
+    a.wasCombo = C.active;
+    if (P.state === 'grind' && P.rail) { a.cRails.add(P.rail.name); a.gRail = P.rail.name; a.gT = a.gRail === a.gPrev ? a.gT + dt : dt; a.gPrev = a.gRail; }
+    else { a.gT = 0; a.gPrev = null; }
+    if (P.state === 'lip' && P.lipCol) a.cLips.add(P.lipCol);
+    a.airH = P.state === 'air' && P.lipSrc ? P.pos.y - P.lipSrc.y1 : 0;
+    this.check();
+  }
+  met(o) {
+    const a = this.active;
+    switch (o.kind) {
+      case 'gaps': { const set = o.combo ? a.cGaps : a.gaps; return o.ids.filter((id) => set.has(id)).length >= (o.n || o.ids.length); }
+      case 'rails': return o.names.every((n) => a.cRails.has(n));
+      case 'grind': return a.gPrev === o.rail && a.gT >= o.secs;
+      case 'air': return a.airH >= o.h;
+      case 'lips': return a.cLips.size >= o.n;
+    }
+    return false;
+  }
+  check() {
+    const a = this.active, g = this.g; if (!a) return;
+    const st = this.st(a.q.id);
+    (a.q.goals || []).forEach((o, i) => {
+      if (st.got[i] || !this.met(o)) return;
+      st.got[i] = true; g.boltCount += GOAL_BOLTS;
+      g.hud.toast(`SPOT GOAL: ${o.text} (+${GOAL_BOLTS} bolts) · ${st.got.filter(Boolean).length}/2 here`, 'good');
+      g.audio.bigCollect?.(); g.input?.rumble?.(0.3, 0.4, 160);
+      if (this.spotGoals >= this.spotGoalTotal) g.goals?.complete('spotAll');
+      this.hud();
+    });
+  }
+  hud() {
+    const a = this.active, g = this.g; if (!a) return;
+    const live = a.score + (g.combo.active ? g.combo.score : 0), m = medal(live), next = TIERS[m + 1];
+    const got = this.st(a.q.id).got.filter(Boolean).length;
+    const text = `${Math.round(live).toLocaleString()}${next ? ` · ${next[0]} at ${next[1].toLocaleString()}` : ' · GOLD!'} · goals ${got}/2`;
+    g.hud.challengeText(true, Math.max(0, a.t), text, m >= 0, `TWO-MINUTE RUN · ${a.q.name.toUpperCase()}`);
+  }
+  update(dt) {
+    const a = this.active, g = this.g; if (!a) return;
+    if (!g.talking) a.t -= dt;
+    this.track(dt);
+    if (a.t <= 0) {
+      // the buzzer: a combo still rolling may land (up to 8 s), then it's banked
+      if (g.combo.active && a.t > -8) { this.hud(); return; }
+      if (g.combo.active) g.combo.bank();
+      this.end();
+      return;
+    }
+    this.hud();
+  }
+  end() {
+    const a = this.active, g = this.g; if (!a) return;
+    this.active = null;
+    g.hud.challenge(false);
+    g.audio.playTrack(g.districtTrack());
+    const st = this.s[a.q.id], m = medal(a.score), was = st.medal, best = a.score > st.best;
+    if (best) st.best = a.score;
+    let bolts = 0;
+    for (let i = was + 1; i <= m; i++) bolts += TIERS[i][2];
+    if (m > was) st.medal = m;
+    g.boltCount += bolts;
+    if (m >= 2) g.goals?.complete('runGold');
+    const lines = [['Run over', `${a.q.name}: ${Math.round(a.score).toLocaleString()} points.${m >= 0 ? ` ${TIERS[m][0]}!` : ` ${TIERS[0][0]} needs ${TIERS[0][1].toLocaleString()}.`}${best ? ' New best!' : ` Best: ${st.best.toLocaleString()}.`}`]];
+    if (bolts) lines.push(['Run over', `First ${TIERS[m][0].toLowerCase()} here: +${bolts} bolts.`]);
+    if (m >= 0) { g.audio.bigCollect(); g.celebrate(); }
+    g.dialog(lines);
+    g.save();
+  }
+}
+return { TIERS, SPOTS, placeAt, Runs };
+})();
+
+// ---- js/crown.js
+const __m_crown = (function () {
+"use strict";
+// THE CONCRETE CROWN: Scrap City's skate contest, and the capstone of the rivals. Marquee, a raccoon MC with
+// a megaphone, runs it from a little stage on the plaza. It opens once Cal's Canal Session is done and three
+// rivals are beaten. Three 45-second heats, each at a different spot (Plaza Skatepark, Dry Canal, The Big
+// Half); everything Kip banks in a heat counts (a combo still rolling at the buzzer gets a few seconds to
+// land). Seven locals skate too: Dot, Vex, Penny, Gully, Bramble, Fig and Cal each post a heat score, rolled
+// around their strength at that spot. Points add up over the three heats; first place after the last heat
+// takes the Crown. The first win pays bolts and puts a scrap crown on Kip (Style can take it off).
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { SPOTS, placeAt } = __m_runs;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
+
+const HEAT_T = 45, OVERTIME = 6, NEED_RIVALS = 3;
+const HOME = [-9, 12], FACE = Math.PI * 0.75, WIN_BOLTS = 150, AGAIN_BOLTS = 30;
+// heat venues, by Two-Minute Run spot id
+const HEATS = ['park', 'canal', 'bighalf'];
+// each local's heat score at each venue, before the roll (±12%)
+const FIELD = [
+  { who: 'Dot', park: 11000, canal: 8000, bighalf: 10000 },
+  { who: 'Vex', park: 8000, canal: 11000, bighalf: 8000 },
+  { who: 'Penny', park: 10000, canal: 10000, bighalf: 9000 },
+  { who: 'Gully', park: 7000, canal: 12000, bighalf: 7000 },
+  { who: 'Bramble', park: 6000, canal: 9000, bighalf: 16000 },
+  { who: 'Fig', park: 9000, canal: 7000, bighalf: 6000 },
+  { who: 'Coo-Coo Cal', park: 7500, canal: 10500, bighalf: 7500 },
+];
+const ROLL = 0.12, SCALE = 0.85; // SCALE: the whole field, a first guess at a fair capstone (leader ≈ 26k over three heats)
+
+function marqueeModel() { // raccoon MC: black mask, striped tail, sequinned purple jacket, a megaphone
+  // g: the stage and sign (fixed); npc: Marquee, who turns to face Kip like every NPC
+  const g = new THREE.Group(), npc = new THREE.Group(), body = new THREE.Group(); npc.add(body);
+  const fur = toon(0x8f8a98), pale = toon(0xeee6dc), mask = toon(0x241c2c), jacket = toon(0x8b3dd8), gold = toon(0xffd23f), red = toon(0xf04a4a), wood = toon(0x7a4a2e);
+  // the stage: a plank box with gold trim, and a sign on two poles
+  const stage = ol(M(new THREE.BoxGeometry(2.4, 0.4, 1.8), wood, 0, 0.2, 0), 0.02); g.add(stage);
+  g.add(M(new THREE.BoxGeometry(2.44, 0.06, 1.84), gold, 0, 0.4, 0));
+  body.position.y = 0.42;
+  const torso = ol(M(new THREE.SphereGeometry(0.48, 16, 12), jacket, 0, 0.95, 0)); torso.scale.set(1, 1.15, 0.9); body.add(torso);
+  const belly = M(new THREE.SphereGeometry(0.3, 14, 10), pale, 0, 0.95, 0.26); belly.scale.set(1, 1.3, 0.5); body.add(belly);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; body.add(M(new THREE.SphereGeometry(0.035, 6, 4), gold, Math.sin(a) * 0.47, 0.75 + (i % 3) * 0.2, Math.cos(a) * 0.42)); }
+  const head = new THREE.Group(); head.position.set(0, 1.68, 0.04); body.add(head);
+  head.add(ol(M(new THREE.SphereGeometry(0.38, 16, 12), fur, 0, 0, 0)));
+  const snout = M(new THREE.ConeGeometry(0.14, 0.36, 10), pale, 0, -0.08, 0.4); snout.rotation.x = Math.PI / 2; head.add(snout);
+  head.add(M(new THREE.SphereGeometry(0.06, 8, 6), mask, 0, -0.08, 0.59));
+  const band = M(new THREE.SphereGeometry(0.39, 16, 8, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.16), mask, 0, 0, 0.0); head.add(band);
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), pale, 0.14 * sx, 0.06, 0.34));
+    head.add(M(new THREE.SphereGeometry(0.03, 6, 4), mask, 0.14 * sx, 0.06, 0.39));
+    const ear = ol(M(new THREE.ConeGeometry(0.12, 0.22, 8), fur, 0.26 * sx, 0.34, -0.02), 0.02); ear.rotation.z = -0.4 * sx; head.add(ear);
+    body.add(M(new THREE.CapsuleGeometry(0.1, 0.3, 4, 8), fur, 0.2 * sx, 0.28, 0));
+    body.add(M(new THREE.BoxGeometry(0.2, 0.1, 0.3), red, 0.2 * sx, 0.05, 0.06));
+  }
+  // bow tie
+  for (const sx of [-1, 1]) { const b = M(new THREE.ConeGeometry(0.08, 0.14, 4), gold, 0.07 * sx, 1.38, 0.4); b.rotation.z = Math.PI / 2 * sx; body.add(b); }
+  // arms: the right one holds the megaphone up
+  const armL = ol(M(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), jacket, -0.52, 1.0, 0.05), 0.02); armL.rotation.z = -0.3; body.add(armL);
+  const armR = new THREE.Group(); armR.position.set(0.45, 1.3, 0.05); body.add(armR);
+  const upper = ol(M(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), jacket, 0.12, 0.15, 0.1), 0.02); upper.rotation.set(-0.9, 0, -0.5); armR.add(upper);
+  const horn = new THREE.Group(); horn.position.set(0.1, 0.38, 0.38); armR.add(horn);
+  const cone = ol(M(new THREE.CylinderGeometry(0.2, 0.07, 0.42, 14, 1, true), toon(0xfff3e0), 0, 0, 0), 0.02); cone.rotation.x = Math.PI / 2; horn.add(cone);
+  const rim = M(new THREE.TorusGeometry(0.2, 0.03, 6, 16), red, 0, 0, 0.21); horn.add(rim);
+  // striped tail
+  const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.4); body.add(tail);
+  for (let i = 0; i < 6; i++) tail.add(M(new THREE.SphereGeometry(0.15 - i * 0.012, 8, 6), i % 2 ? mask : fur, 0, i * 0.1, -i * 0.13));
+  // the CONCRETE CROWN sign behind the stage, with the crown on top
+  for (const sx of [-1, 1]) g.add(ol(M(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8), toon(0x3a3446), 1.05 * sx, 1.6, -0.8), 0.015));
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
+  c.fillStyle = '#241c2c'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#ffd23f'; c.lineWidth = 10; c.strokeRect(6, 6, 500, 116);
+  c.fillStyle = '#ffd23f'; let fs = 58; do { c.font = `bold ${fs}px sans-serif`; fs -= 2; } while (c.measureText('CONCRETE CROWN').width > 460 && fs > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CONCRETE CROWN', 256, 68);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sign = M(new THREE.PlaneGeometry(2.3, 0.58), new THREE.MeshBasicMaterial({ map: tex }), 0, 2.75, -0.78); g.add(sign);
+  const back = M(new THREE.PlaneGeometry(2.3, 0.58), toon(0x241c2c), 0, 2.75, -0.79); back.rotation.y = Math.PI; g.add(back);
+  const big = crownMesh(0.32); big.position.set(0, 3.25, -0.78); g.add(big);
+  for (const o of [g, npc]) o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return { g, npc, body, head, tail, horn, big };
+}
+
+// a scrap crown: a gold band with five bent points, each tipped with a bolt head, and a pink gem
+function crownMesh(r = 0.13) {
+  const g = new THREE.Group(), gold = toon(0xffc93a), gem = toon(0xff4fa3), steel = toon(0xb8bccc);
+  g.add(ol(M(new THREE.CylinderGeometry(r, r * 0.92, r * 0.55, 18, 1, true), gold, 0, 0, 0), 0.012));
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2, p = M(new THREE.ConeGeometry(r * 0.28, r * 0.7, 6), gold, Math.sin(a) * r * 0.9, r * 0.6, Math.cos(a) * r * 0.9);
+    p.rotation.set(Math.cos(a) * 0.18, 0, -Math.sin(a) * 0.18); g.add(p);
+    g.add(M(new THREE.SphereGeometry(r * 0.1, 6, 4), steel, Math.sin(a) * r * 0.98, r * 0.98, Math.cos(a) * r * 0.98));
+  }
+  g.add(M(new THREE.SphereGeometry(r * 0.17, 8, 6), gem, 0, 0, r * 0.98));
+  return g;
+}
+
+const say = (n) => n.toLocaleString();
+const LINES = {
+  locked: (n, cal) => [['Marquee', 'Ladies, gentlemen and assorted vermin: the CONCRETE CROWN! Scrap City\'s skate contest. Three heats, eight skaters, one crown.'],
+    ['Marquee', `But the locals won't share a stage with a nobody. Win ${cal ? '' : 'Cal\'s Canal Session (by the bridge) and '}${NEED_RIVALS} rival sessions first. Rivals beaten: ${n}/${NEED_RIVALS}.`]],
+  hi: [['Marquee', 'Ladies, gentlemen and assorted vermin: the CONCRETE CROWN! Scrap City\'s skate contest, and you\'ve earned a spot.'],
+    ['Marquee', `Three heats of ${HEAT_T} seconds: the Plaza Skatepark, the Dry Canal, and The Big Half. Everything you bank counts. Points add up.`],
+    ['Marquee', 'Dot, Vex, Penny, Gully, Bramble, Fig and Cal are all in. Top of the board after heat three wears the Crown. Ready?']],
+  again: [['Marquee', 'Back for another go at the CROWN? The locals have been practising. Three heats, same rules.']],
+  champ: [['Marquee', 'The champion returns! Defend the CROWN? Three heats, same rules, and they all want it back.']],
+  busy: [['Marquee', 'You\'re mid-run, superstar. Finish that, then come see Marquee.']],
+};
+// cheers from the field when Kip takes the Crown
+const CHEERS = [
+  ['Dot', 'You found lines in my park I didn\'t know were there. Respect.'],
+  ['Bramble', 'Those airs on the Big Half! Kid\'s got mountain legs.'],
+  ['Gully', 'Seven hoops, three heats, one bird beaten. I\'ll allow it. SQUAWK.'],
+  ['Fig', 'Not bad for someone who needs ramps. Long live the king.'],
+];
+
+class Crown {
+  constructor(game) {
+    this.g = game; this.active = null; this.rng = Math.random;
+    this.s = { seen: false, wins: 0, best: 0, bestPlace: 0, wear: true };
+  }
+  serialize() { return this.s; }
+  load(s) { if (s) Object.assign(this.s, s); this.g.kip?.setCrown?.(this.s.wins > 0 && this.s.wear !== false); }
+  get rivalsBeaten() { return this.g.sessions?.cleared || 0; }
+  get open() { return this.g.missions?.s.cal === 'done' && this.rivalsBeaten >= NEED_RIVALS; }
+
+  build() {
+    const g = this.g, W = g.world, E = g.entities;
+    const y = W.ground(HOME[0], HOME[1], 3, { normal: V3() }).y;
+    this.m = marqueeModel(); this.m.g.position.set(HOME[0], y, HOME[1]); this.m.g.rotation.y = FACE; g.scene.add(this.m.g);
+    this.m.npc.position.set(HOME[0], y, HOME[1]); this.m.npc.rotation.y = FACE; g.scene.add(this.m.npc);
+    this.npc = { id: 'marquee', name: 'Marquee', g: this.m.npc, p: V3(HOME[0], y, HOME[1]), r: 3.4, m: this.m };
+    E.npcs.push(this.npc);
+    W.add({ type: 'box', x: HOME[0], z: HOME[1], y0: y, y1: y + 0.4, hx: 1.2, hz: 0.9, yaw: FACE, tags: {} });
+  }
+  objective() {
+    if (!this.open || this.s.wins || this.active) return null;
+    return { text: 'The Concrete Crown is open: see Marquee on the plaza stage', at: this.npc.p.clone().setY(this.npc.p.y + 2.5) };
+  }
+
+  talk(id) {
+    if (id !== 'marquee') return false;
+    const g = this.g;
+    if (this.active) return true;
+    if (!this.open) { g.dialog(LINES.locked(Math.min(NEED_RIVALS, this.rivalsBeaten), g.missions.s.cal === 'done')); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active) { g.dialog(LINES.busy); return true; }
+    const lines = this.s.wins ? LINES.champ : this.s.seen ? LINES.again : LINES.hi;
+    this.s.seen = true;
+    g.dialog(lines, () => this.start(), 'Enter the Crown!');
+    return true;
+  }
+
+  // roll the field's heat scores for one venue
+  roll(spot) { return FIELD.map((f) => Math.round(f[spot] * SCALE * (1 + (this.rng() * 2 - 1) * ROLL) / 10) * 10); }
+  start() {
+    this.active = { heat: -1, you: [0, 0, 0], field: FIELD.map(() => [0, 0, 0]), t: 0, score: 0, phase: 'between' };
+    this.nextHeat();
+  }
+  nextHeat() {
+    const a = this.active, g = this.g;
+    a.heat++; a.score = 0; a.t = HEAT_T; a.phase = 'heat';
+    const spot = HEATS[a.heat];
+    const sc = this.roll(spot); sc.forEach((v, i) => { a.field[i][a.heat] = v; });
+    placeAt(g, SPOTS.find((q) => q.id === spot));
+    g.combo.reset();
+    g.audio.playTrack('challenge');
+    g.hud.toast(`HEAT ${a.heat + 1} of 3 · ${SPOTS.find((q) => q.id === spot).name}: ${HEAT_T} seconds, GO!`, 'good');
+    this.hud();
+  }
+  onBank(s) { const a = this.active; if (a && a.phase === 'heat') a.score += s; }
+
+  // standings after `upto` heats (inclusive), with Kip's live heat score when one is running
+  table(upto, live = 0) {
+    const a = this.active, rows = FIELD.map((f, i) => ({ who: f.who, pts: a.field[i].slice(0, upto + 1).reduce((x, y) => x + y, 0) }));
+    rows.push({ who: 'YOU', you: true, pts: a.you.slice(0, upto + 1).reduce((x, y) => x + y, 0) + live });
+    return rows.sort((p, q) => q.pts - p.pts || (p.you ? -1 : q.you ? 1 : 0));
+  }
+  place(rows) { return rows.findIndex((r) => r.you) + 1; }
+  hud() {
+    const a = this.active, g = this.g; if (!a || a.phase !== 'heat') return;
+    const live = a.score + (g.combo.active ? g.combo.score : 0);
+    const rows = this.table(a.heat, live - a.you[a.heat]), p = this.place(rows);
+    const top = rows.find((r) => !r.you), you = rows.find((r) => r.you);
+    const need = p === 1 ? '' : ` · 1st needs ${say(Math.max(0, top.pts - you.pts + 10))} more`;
+    g.hud.challengeText(true, Math.max(0, a.t), `${say(Math.round(live))} this heat · ${ord(p)} overall${need}`, p === 1, `CONCRETE CROWN · HEAT ${a.heat + 1}/3 · ${SPOTS.find((q) => q.id === HEATS[a.heat]).name.toUpperCase()}`);
+  }
+  update(dt) {
+    const g = this.g, m = this.m; if (!m) return;
+    const t = g.entities.time;
+    m.body.rotation.y = Math.sin(t * 0.8) * 0.25; m.head.rotation.z = Math.sin(t * 1.7) * 0.08;
+    m.horn.rotation.x = Math.sin(t * 3.1) * 0.12; m.tail.rotation.y = Math.sin(t * 2.2) * 0.4;
+    m.big.rotation.y = t * 0.8;
+    const a = this.active; if (!a || a.phase !== 'heat') return;
+    if (!g.talking) a.t -= dt;
+    if (a.t <= 0) {
+      if (g.combo.active && a.t > -OVERTIME) { this.hud(); return; }
+      if (g.combo.active) g.combo.bank();
+      this.endHeat();
+      return;
+    }
+    this.hud();
+  }
+  endHeat() {
+    const a = this.active, g = this.g;
+    a.you[a.heat] = Math.round(a.score); a.phase = 'between';
+    g.hud.challenge(false);
+    const rows = this.table(a.heat), p = this.place(rows);
+    const heatRows = FIELD.map((f, i) => ({ who: f.who, pts: a.field[i][a.heat] })).concat([{ who: 'YOU', you: true, pts: a.you[a.heat] }]).sort((x, y) => y.pts - x.pts);
+    const hp = heatRows.findIndex((r) => r.you) + 1, hb = heatRows[0];
+    const board = rows.slice(0, 8).map((r, i) => `${i + 1}. ${r.you ? 'YOU' : r.who} ${say(r.pts)}`).join(' · ');
+    const name = SPOTS.find((q) => q.id === HEATS[a.heat]).name;
+    const banter = hp === 1 ? `${say(a.you[a.heat])} at ${name}! Nobody topped that this heat!` : `${say(a.you[a.heat])} at ${name}, ${ord(hp)} in the heat. ${hb.who} took it with ${say(hb.pts)}.`;
+    const last = a.heat === HEATS.length - 1;
+    if (!last) {
+      g.dialog([['Marquee', `HEAT ${a.heat + 1} DONE. ${banter}`], ['Standings', board], ['Marquee', `You're ${ord(p)} overall. Next up: ${SPOTS.find((q) => q.id === HEATS[a.heat + 1]).name}!`]], () => this.nextHeat(), `Heat ${a.heat + 2}!`);
+      return;
+    }
+    this.finish(rows, p, banter, board);
+  }
+  finish(rows, p, banter, board) {
+    const g = this.g, a = this.active; this.active = null;
+    g.audio.playTrack(g.districtTrack());
+    const total = rows.find((r) => r.you).pts, best = total > this.s.best;
+    if (best) this.s.best = total;
+    if (!this.s.bestPlace || p < this.s.bestPlace) this.s.bestPlace = p;
+    const lines = [['Marquee', `THAT'S THE FINAL HEAT! ${banter}`], ['Final standings', board]];
+    if (p === 1) {
+      const first = !this.s.wins; this.s.wins++;
+      const bolts = first ? WIN_BOLTS : AGAIN_BOLTS; g.boltCount += bolts;
+      g.celebrate(); g.audio.bigCollect?.(); g.input?.rumble?.(0.6, 0.8, 400);
+      lines.push(['Marquee', `By ${say(total - rows[1].pts)} points... the CONCRETE CROWN goes to KIP AND MOXIE! ${first ? 'Put it on, champ.' : 'Still the champ!'} (+${bolts} bolts)`]);
+      if (first) { lines.push(...CHEERS); lines.push(['Moxie', 'We did it! It\'s a bit big for you. You\'ll grow into it.']); }
+      g.dialog(lines, () => { if (first) { this.s.wear = true; g.kip.setCrown(true); g.hud.toast('You won the Concrete Crown! Style can take it off', 'good'); } g.save(); });
+    } else {
+      const gap = rows[0].pts - total;
+      lines.push(['Marquee', `${rows[0].who} takes the Crown by ${say(gap)}! You finished ${ord(p)}${best ? ', your best total yet' : ''}. Come back and take it off them.`]);
+      g.dialog(lines, () => g.save());
+    }
+  }
+}
+function ord(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+return { HEAT_T, HEATS, FIELD, crownMesh, Crown, ord };
+})();
+
 // ---- js/character.js
 const __m_character = (function () {
 "use strict";
@@ -2829,6 +3233,7 @@ const THREE = __three;
 const { bakeGroup } = __m_builder;
 const { toon, outline } = __m_materials;
 const { clamp, lerp, smooth, damp, Spring } = __m_util;
+const { crownMesh } = __m_crown;
 
 const PAL = {
   fur: new THREE.Color(0x6b4b8f), furDark: new THREE.Color(0x4a3366), cream: new THREE.Color(0xf3dfb8),
@@ -3434,6 +3839,11 @@ class Kip {
     this._near = near; for (const m of this.detail) m.visible = near;
   }
 
+  // the Concrete Crown: a little scrap crown sat between the ears, tipped back a touch
+  setCrown(on) {
+    if (on && !this.crown) { this.crown = crownMesh(0.14); this.crown.position.set(0, 0.52, -0.03); this.crown.rotation.set(-0.18, 0, 0.12); this.crown.traverse((o) => { if (o.isMesh) o.castShadow = true; }); this.bones.head.add(this.crown); }
+    if (this.crown) this.crown.visible = !!on;
+  }
   setHoodie(hex) {
     const old = this.hoodieColor.clone();
     this.hoodieColor.set(hex);
@@ -6319,6 +6729,7 @@ class Missions {
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
+    { const cr = this.g.crown?.objective(); if (cr) return cr; }
     const ss = this.g.sessions;
     if (ss) {
       const r = ss.nextRival();
@@ -6339,6 +6750,7 @@ class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.crown?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
     if (g.lux?.talk(id)) return;
@@ -6376,7 +6788,7 @@ class Missions {
       }
     }
     if (id === 'cal') {
-      if (g.sessions?.active || g.skate?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
@@ -6388,7 +6800,7 @@ class Missions {
 
   startChallenge() {
     const g = this.g;
-    if (g.runs?.active || g.sessions?.active || g.skate?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);
@@ -8025,7 +8437,7 @@ class Sessions {
   }
   talk(id) {
     const g = this.g, q = SESSIONS.find((x) => x.id === id); if (!q) return false;
-    if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
+    if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active || g.crown?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
     const T = TALK[id], seen = this.s[id].seen;
     this.s[id].seen = true;
     g.dialog(this.fmt(seen ? T.again : T.hi, q), () => this.start(q), 'Start the run!');
@@ -9259,163 +9671,6 @@ class TrickBook {
 return { BOOK, ALL, TrickBook };
 })();
 
-// ---- js/runs.js
-const __m_runs = (function () {
-"use strict";
-// TWO-MINUTE RUNS: score attack, the way skate games have always done it. Pause → Two-Minute Runs lists
-// six spots; pick one and Kip starts there on the board with two minutes on the clock. Everything banked
-// counts (a combo still rolling at the buzzer gets up to 8 s to land). Bronze, silver and gold pay bolts
-// the first time at each spot, and the best score per spot is saved. Each spot also has two SPOT GOALS
-// (land these gaps, hold this grind, air this high over the coping), checked only during a run there and
-// paying bolts the first time.
-const THREE = __three;
-
-const TIERS = [['Bronze', 15000, 20], ['Silver', 50000, 40], ['Gold', 120000, 80]];
-const SPOTS = [
-  { id: 'park', name: 'Plaza Skatepark', at: [26.5, 0.05, -7], yaw: Math.PI / 2, blurb: 'quarter pipes, funbox, bars', goals: [
-    { kind: 'rails', names: ['Kinked Bar', 'Flat Bar'], text: 'Grind the Kinked Bar and the Flat Bar in one combo' },
-    { kind: 'gaps', ids: ['fbdeck', 'deck'], combo: true, text: 'Funbox to Deck, then the Deck Drop, in one combo' }] },
-  { id: 'canal', name: 'Dry Canal', at: [-6, 0.05, -57], yaw: Math.PI, blurb: 'long banks, vert wall, bridge', goals: [
-    { kind: 'gaps', ids: ['plunge', 'kicker'], text: 'Land the Canal Plunge and the Drain Kicker Gap' },
-    { kind: 'grind', rail: 'Canal Lip', secs: 3, text: 'Grind the Canal Lip for 3 seconds' }] },
-  { id: 'bighalf', name: 'The Big Half', at: [100, 3.65, -17], yaw: Math.PI / 2, blurb: 'vert: pump, lip tricks, airs', goals: [
-    { kind: 'air', h: 2, text: 'Air 2 m over the coping' },
-    { kind: 'lips', n: 2, text: 'Lip tricks on both walls in one combo' }] },
-  { id: 'pool', name: 'The Deep End', at: [92, 0.05, 66], yaw: 0, blurb: 'bowl corners, spine, diving board', goals: [
-    { kind: 'gaps', ids: ['spine', 'dive'], text: 'Land the Spine Transfer and the Diving Board' },
-    { kind: 'grind', rail: 'Coping', secs: 2, text: 'Grind the bowl coping for 2 seconds' }] },
-  { id: 'docks', name: 'Container Docks', at: [-58, 0.05, 114], yaw: Math.PI / 2, blurb: 'container line, edges, gaps', goals: [
-    { kind: 'gaps', ids: ['boxgap', 'stackdive'], combo: true, text: 'Container Gap and Stack Dive in one combo' },
-    { kind: 'grind', rail: 'Container Edge', secs: 2, text: 'Grind a Container Edge for 2 seconds' }] },
-  { id: 'rooftops', name: 'Shop Row Rooftops', at: [-16, 0, -40], yaw: Math.PI / 2, blurb: 'roof gaps, steam pipes', ground: true, goals: [
-    { kind: 'gaps', ids: ['alley1', 'alley2', 'alley3'], n: 2, combo: true, text: 'Two alley gaps in one combo' },
-    { kind: 'gaps', ids: ['piperoof'], text: 'Transfer from a Steam Pipe to the Roof Ledge' }] },
-];
-const TIME = 120, GOAL_BOLTS = 25;
-const medal = (score) => { let m = -1; TIERS.forEach(([, s], i) => { if (score >= s) m = i; }); return m; };
-
-class Runs {
-  constructor(game) {
-    this.g = game; this.active = null;
-    this.s = {}; for (const q of SPOTS) this.s[q.id] = { best: 0, medal: -1, got: [false, false] };
-  }
-  serialize() { return this.s; }
-  load(s) { if (s) for (const k in s) if (this.s[k]) { Object.assign(this.s[k], s[k]); if (!Array.isArray(this.s[k].got)) this.s[k].got = [false, false]; } }
-  st(id) { const s = this.s[id]; if (!Array.isArray(s.got)) s.got = [false, false]; return s; }
-  get spotGoals() { let n = 0; for (const q of SPOTS) n += this.st(q.id).got.filter(Boolean).length; return n; }
-  get spotGoalTotal() { return SPOTS.length * 2; }
-  get golds() { return SPOTS.filter((q) => this.s[q.id].medal >= 2).length; }
-
-  // pause panel: one button per spot with its best and medal
-  render() {
-    const el = document.querySelector('#runList'); if (!el) return;
-    el.innerHTML = SPOTS.map((q) => {
-      const st = this.st(q.id), m = st.medal;
-      return `<button class="run" data-run="${q.id}"><span><b>${q.name}</b><small>${q.blurb}</small></span><em class="medal m${m}">${m >= 0 ? TIERS[m][0] : '—'}</em><i>${st.best ? st.best.toLocaleString() : 'no score yet'}</i><ul class="sg">${q.goals.map((o, i) => `<li class="${st.got[i] ? 'done' : ''}">${st.got[i] ? '✔' : '○'} ${o.text}</li>`).join('')}</ul></button>`;
-    }).join('');
-    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.run)));
-    document.querySelector('#runTiers').textContent = TIERS.map(([n, s]) => `${n} ${s.toLocaleString()}`).join(' · ');
-  }
-  pick(id) {
-    const g = this.g;
-    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
-    g.pause(false);
-    this.start(SPOTS.find((q) => q.id === id));
-  }
-  start(q) {
-    const g = this.g, P = g.player;
-    q = SPOTS.find((s) => s.id === q.id) || q;
-    let [x, y, z] = q.at;
-    if (q.ground) y = g.world.ground(x, z, 40, { normal: new THREE.Vector3() }).y + 0.05;
-    P.setMode('board', true);
-    P.pos.set(x, y, z); P.vel.set(Math.sin(q.yaw) * 4, 0, Math.cos(q.yaw) * 4); P.yaw = q.yaw;
-    P.state = 'air'; P.normal.set(0, 1, 0); P.groundCol = null; P.vertAir = false; P.special = null; P.pumpT = 0; P.flip = null; P.grabbing = null;
-    g.moxie.pos.copy(P.pos);
-    g.camRig.yaw = q.yaw; g.camRig.snap(P);
-    g.combo.reset();
-    this.active = { q, t: TIME, score: 0, over: 0, gaps: new Set(), cGaps: new Set(), cRails: new Set(), cLips: new Set(), gT: 0, wasCombo: false };
-    g.audio.playTrack('challenge');
-    g.hud.toast(`GO! ${q.name}: two minutes, everything you bank counts`);
-    this.hud();
-  }
-  onBank(s) { if (this.active) this.active.score += s; }
-  onGap(id) { const a = this.active; if (!a) return; a.gaps.add(id); a.cGaps.add(id); this.check(); }
-  // spot goals: per-run and per-combo tracking, checked every frame of a run
-  track(dt) {
-    const a = this.active, g = this.g, P = g.player, C = g.combo;
-    if (!C.active) { if (a.wasCombo) { a.cGaps.clear(); a.cRails.clear(); a.cLips.clear(); } }
-    a.wasCombo = C.active;
-    if (P.state === 'grind' && P.rail) { a.cRails.add(P.rail.name); a.gRail = P.rail.name; a.gT = a.gRail === a.gPrev ? a.gT + dt : dt; a.gPrev = a.gRail; }
-    else { a.gT = 0; a.gPrev = null; }
-    if (P.state === 'lip' && P.lipCol) a.cLips.add(P.lipCol);
-    a.airH = P.state === 'air' && P.lipSrc ? P.pos.y - P.lipSrc.y1 : 0;
-    this.check();
-  }
-  met(o) {
-    const a = this.active;
-    switch (o.kind) {
-      case 'gaps': { const set = o.combo ? a.cGaps : a.gaps; return o.ids.filter((id) => set.has(id)).length >= (o.n || o.ids.length); }
-      case 'rails': return o.names.every((n) => a.cRails.has(n));
-      case 'grind': return a.gPrev === o.rail && a.gT >= o.secs;
-      case 'air': return a.airH >= o.h;
-      case 'lips': return a.cLips.size >= o.n;
-    }
-    return false;
-  }
-  check() {
-    const a = this.active, g = this.g; if (!a) return;
-    const st = this.st(a.q.id);
-    (a.q.goals || []).forEach((o, i) => {
-      if (st.got[i] || !this.met(o)) return;
-      st.got[i] = true; g.boltCount += GOAL_BOLTS;
-      g.hud.toast(`SPOT GOAL: ${o.text} (+${GOAL_BOLTS} bolts) · ${st.got.filter(Boolean).length}/2 here`, 'good');
-      g.audio.bigCollect?.(); g.input?.rumble?.(0.3, 0.4, 160);
-      if (this.spotGoals >= this.spotGoalTotal) g.goals?.complete('spotAll');
-      this.hud();
-    });
-  }
-  hud() {
-    const a = this.active, g = this.g; if (!a) return;
-    const live = a.score + (g.combo.active ? g.combo.score : 0), m = medal(live), next = TIERS[m + 1];
-    const got = this.st(a.q.id).got.filter(Boolean).length;
-    const text = `${Math.round(live).toLocaleString()}${next ? ` · ${next[0]} at ${next[1].toLocaleString()}` : ' · GOLD!'} · goals ${got}/2`;
-    g.hud.challengeText(true, Math.max(0, a.t), text, m >= 0, `TWO-MINUTE RUN · ${a.q.name.toUpperCase()}`);
-  }
-  update(dt) {
-    const a = this.active, g = this.g; if (!a) return;
-    if (!g.talking) a.t -= dt;
-    this.track(dt);
-    if (a.t <= 0) {
-      // the buzzer: a combo still rolling may land (up to 8 s), then it's banked
-      if (g.combo.active && a.t > -8) { this.hud(); return; }
-      if (g.combo.active) g.combo.bank();
-      this.end();
-      return;
-    }
-    this.hud();
-  }
-  end() {
-    const a = this.active, g = this.g; if (!a) return;
-    this.active = null;
-    g.hud.challenge(false);
-    g.audio.playTrack(g.districtTrack());
-    const st = this.s[a.q.id], m = medal(a.score), was = st.medal, best = a.score > st.best;
-    if (best) st.best = a.score;
-    let bolts = 0;
-    for (let i = was + 1; i <= m; i++) bolts += TIERS[i][2];
-    if (m > was) st.medal = m;
-    g.boltCount += bolts;
-    if (m >= 2) g.goals?.complete('runGold');
-    const lines = [['Run over', `${a.q.name}: ${Math.round(a.score).toLocaleString()} points.${m >= 0 ? ` ${TIERS[m][0]}!` : ` ${TIERS[0][0]} needs ${TIERS[0][1].toLocaleString()}.`}${best ? ' New best!' : ` Best: ${st.best.toLocaleString()}.`}`]];
-    if (bolts) lines.push(['Run over', `First ${TIERS[m][0].toLowerCase()} here: +${bolts} bolts.`]);
-    if (m >= 0) { g.audio.bigCollect(); g.celebrate(); }
-    g.dialog(lines);
-    g.save();
-  }
-}
-return { TIERS, SPOTS, Runs };
-})();
-
 // ---- js/skate.js
 const __m_skate = (function () {
 "use strict";
@@ -9541,7 +9796,7 @@ class Skate {
     if (id !== 'fig') return false;
     const g = this.g;
     if (this.active) return true;
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active) { g.dialog(TALK.busy); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active) { g.dialog(TALK.busy); return true; }
     const seen = this.s.seen; this.s.seen = true;
     g.dialog(seen ? TALK.again : TALK.hi, () => this.start(), 'Play S.K.A.T.E.!');
     return true;
@@ -9929,6 +10184,7 @@ const { Docks } = __m_docks;
 const { HalfPipe } = __m_halfpipe;
 const { TrickBook } = __m_trickbook;
 const { Runs } = __m_runs;
+const { Crown } = __m_crown;
 const { Skate } = __m_skate;
 const { NeonBench } = __m_neon;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
@@ -9983,6 +10239,7 @@ class Game {
     this.tricks = new TrickBook(this);
     this.runs = new Runs(this);
     this.skate = new Skate(this); this.skate.build();
+    this.crown = new Crown(this); this.crown.build();
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -9992,7 +10249,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.school?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);
@@ -10176,7 +10433,7 @@ class Game {
     const d = this.dlg; const [who, text] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
     this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
-    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
+    const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
   advanceDialog() {
@@ -10229,7 +10486,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -10241,7 +10498,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -10410,8 +10667,11 @@ class Game {
     const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
     $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
+    const cr = this.crown.s, co = $('#crownOpt');
+    co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
+    co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -10483,6 +10743,7 @@ class Game {
     this.neon.update(dt);
     this.runs.update(dt);
     this.skate.update(dt);
+    this.crown.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);
@@ -10514,7 +10775,7 @@ class Game {
     this.hud.objective(o.text, ang);
     this.audio.setIntensity(c.active ? clamp(c.mult / 8, 0.2, 1) : 0);
     // district music
-    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
+    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active && !this.crown.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
     this.hud.hearts(p.hearts, p.maxHearts);
     const lot = this.playground.inLot(p.pos);
     if (lot !== this._inLot) { this._inLot = lot; document.body.classList.toggle('in-lot', lot); }

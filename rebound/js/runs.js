@@ -27,6 +27,17 @@ export const SPOTS = [
     { kind: 'gaps', ids: ['alley1', 'alley2', 'alley3'], n: 2, combo: true, text: 'Two alley gaps in one combo' },
     { kind: 'gaps', ids: ['piperoof'], text: 'Transfer from a Steam Pipe to the Roof Ledge' }] },
 ];
+// put Kip on the board at a spot's start line, rolling slowly (Two-Minute Runs and Concrete Crown heats)
+export function placeAt(g, q) {
+  const P = g.player;
+  let [x, y, z] = q.at;
+  if (q.ground) y = g.world.ground(x, z, 40, { normal: new THREE.Vector3() }).y + 0.05;
+  P.setMode('board', true);
+  P.pos.set(x, y, z); P.vel.set(Math.sin(q.yaw) * 4, 0, Math.cos(q.yaw) * 4); P.yaw = q.yaw;
+  P.state = 'air'; P.normal.set(0, 1, 0); P.groundCol = null; P.vertAir = false; P.special = null; P.pumpT = 0; P.flip = null; P.grabbing = null;
+  g.moxie.pos.copy(P.pos);
+  g.camRig.yaw = q.yaw; g.camRig.snap(P);
+}
 const TIME = 120, GOAL_BOLTS = 25;
 const medal = (score) => { let m = -1; TIERS.forEach(([, s], i) => { if (score >= s) m = i; }); return m; };
 
@@ -54,20 +65,14 @@ export class Runs {
   }
   pick(id) {
     const g = this.g;
-    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || g.crown?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     g.pause(false);
     this.start(SPOTS.find((q) => q.id === id));
   }
   start(q) {
     const g = this.g, P = g.player;
     q = SPOTS.find((s) => s.id === q.id) || q;
-    let [x, y, z] = q.at;
-    if (q.ground) y = g.world.ground(x, z, 40, { normal: new THREE.Vector3() }).y + 0.05;
-    P.setMode('board', true);
-    P.pos.set(x, y, z); P.vel.set(Math.sin(q.yaw) * 4, 0, Math.cos(q.yaw) * 4); P.yaw = q.yaw;
-    P.state = 'air'; P.normal.set(0, 1, 0); P.groundCol = null; P.vertAir = false; P.special = null; P.pumpT = 0; P.flip = null; P.grabbing = null;
-    g.moxie.pos.copy(P.pos);
-    g.camRig.yaw = q.yaw; g.camRig.snap(P);
+    placeAt(g, q);
     g.combo.reset();
     this.active = { q, t: TIME, score: 0, over: 0, gaps: new Set(), cGaps: new Set(), cRails: new Set(), cLips: new Set(), gT: 0, wasCombo: false };
     g.audio.playTrack('challenge');

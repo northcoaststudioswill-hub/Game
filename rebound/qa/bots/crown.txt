@@ -1,0 +1,79 @@
+// The Concrete Crown: Marquee's stage on the plaza; locked until Cal's session and three rivals are done
+// (talking says what's missing, and the tracker doesn't point there yet); then the tracker points at it,
+// talking starts heat 1 at the Plaza Skatepark with the contest HUD; real tricks bank into the heat; the
+// buzzer lets a rolling combo land; standings between heats; other runs are blocked mid-contest; heats 2
+// and 3 at the Dry Canal and The Big Half; the field's heat scores stay within ±12% of their base; a win
+// pays 150 bolts, crowns Kip, saves, and Style can take the crown off; a losing rematch keeps the title.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,P=g.player,K=g.kip,C=g.crown,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const dlgText=()=>document.querySelector('#dialogue')?.textContent||'';
+const lines=()=>g.dlg?g.dlg.lines.map(l=>l.join(': ')).join(' | '):'';
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { T.run(8/60,{},{0:['A'],6:['-A']}); await sleep(0); } T.run(0.1); };
+const talk=async()=>{ const n=C.npc.p; T.place(n.x+Math.sin(Math.PI*0.75)*2.4,n.y+0.05,n.z+Math.cos(Math.PI*0.75)*2.4,0,'foot'); T.run(0.4,{}); g.missions.talk('marquee'); await sleep(0); };
+ok(C.npc && g.entities.npcs.includes(C.npc), 'Marquee stands on the plaza stage');
+// 1. locked
+g.missions.s.cal='unseen'; for(const k in g.sessions.s) g.sessions.s[k].done=false;
+await talk(); const L=lines();
+ok(/Canal Session/.test(L) && /0\/3/.test(L) && !C.active, `locked: Marquee says what's missing ("${L.slice(L.indexOf('Win'),L.indexOf('Win')+80)}…")`);
+await finish();
+ok(!/Crown/.test(g.missions.objective().text), 'the tracker doesn\'t point at it while locked');
+// 2. open
+g.missions.s.cal='done'; for(const k of ['dot','vex','penny']) g.sessions.s[k].done=true;
+const o=C.objective(); ok(/Concrete Crown/.test(o.text) && o.at && o.at.distanceTo(C.npc.p)<4 && g.missions.objective.toString().includes('crown'), `open: the tracker points at Marquee ("${o.text}")`);
+await talk(); ok(/CONCRETE CROWN/.test(lines()) && /Enter the Crown/.test(document.querySelector('#dialogue')?.textContent||g.dlg?.lastLabel||''), 'talking explains the contest, ending on "Enter the Crown!"');
+C.rng=()=>0.5; await finish();
+const a=C.active; const park=[26.5,-7];
+ok(a && a.heat===0 && Math.hypot(P.pos.x-park[0],P.pos.z-park[1])<3 && P.mode==='board', `heat 1 starts at the Plaza Skatepark on the board (${P.pos.x.toFixed(1)}, ${P.pos.z.toFixed(1)})`);
+T.run(0.1,{});
+const hudT=document.querySelector('#challenge')?.textContent||document.body.textContent;
+ok(/HEAT 1\/3/.test(hudT) && /overall/.test(hudT), 'the contest HUD shows the heat and your place');
+ok(C.active.field.every((f,i)=>f[0]===Math.round(FIELDBASE(i)*0.85/10)*10), 'with a neutral roll the field posts its base scores');
+function FIELDBASE(i){ return [11000,8000,10000,7000,6000,9000,7500][i]; }
+// 3. real tricks bank into the heat
+T.place(-66,-3.95,-72.5,Math.PI/2,'board',[9,0,0]); P.state='ground'; T.run(0.3,{});
+for (let i=0;i<3;i++){ T.run(0.1,{},{0:['A'],4:['-A']}); T.run(0.12,{},{0:['X'],4:['-X']}); T.run(1.2,{}); }
+T.run(1.5,{});
+ok(C.active.score>0, `real tricks bank into the heat (${C.active.score})`);
+// other runs blocked mid-contest
+g.runs.pick('canal'); ok(!g.runs.active, 'Two-Minute Runs refuse to start mid-contest');
+g.missions.talk('fig'); ok(/busy/i.test(lines()) || /Flatground waits/.test(lines()), 'Fig won\'t start S.K.A.T.E. mid-contest'); await finish();
+// 4. the buzzer lets a rolling combo land
+P.state='ground'; T.run(0.1,{},{0:['A'],4:['-A']}); T.run(0.12,{},{0:['X'],4:['-X']}); C.active.t=0.05; T.run(0.2,{});
+const rolling=g.combo.active; ok(rolling && C.active.phase==='heat' && C.active.t<0, `at the buzzer a rolling combo gets time to land (t ${C.active.t.toFixed(2)})`);
+T.run(2.0,{});
+ok(C.active && C.active.phase==='between' && g.dlg && /HEAT 1 DONE/.test(lines()) && /Standings/.test(lines()), 'heat 1 ends with Marquee and the standings');
+const st=g.dlg.lines.find(l=>l[0]==='Standings')[1]; ok((st.match(/\d\. /g)||[]).length===8, `the standings list all eight skaters (${st})`);
+// 5. heat 2 at the canal: Kip posts a monster score, heat 3 too
+await finish();
+ok(C.active.heat===1 && Math.hypot(P.pos.x+6,P.pos.z+57)<3, `heat 2 starts at the Dry Canal (${P.pos.x.toFixed(1)}, ${P.pos.z.toFixed(1)})`);
+C.active.score=30000; C.active.t=0.01; g.combo.reset(); T.run(0.2,{}); await finish();
+ok(C.active.heat===2 && Math.hypot(P.pos.x-100,P.pos.z+17)<3, 'heat 3 starts at The Big Half');
+C.rng=Math.random;
+const b0=g.boltCount; C.active.score=30000; C.active.t=0.01; g.combo.reset(); T.run(0.2,{});
+const fin=lines();
+ok(/FINAL HEAT/.test(fin) && /CONCRETE CROWN goes to KIP/.test(fin) && /Dot|Bramble|Gully|Fig/.test(fin), 'the final: Kip wins, and the field cheers');
+await finish();
+ok(!C.active && C.s.wins===1 && g.boltCount-b0===150, `the win pays 150 bolts (${g.boltCount-b0})`);
+ok(K.crown && K.crown.visible && K.crown.parent===K.bones.head, 'Kip wears the crown');
+const sv=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k))));
+ok(sv.crown && sv.crown.wins===1, 'the win is saved');
+ok(!C.objective(), 'the tracker moves on after the win');
+// 6. the field's rolls stay within ±12%
+const f=C.active; C.rng=Math.random; let worst=0; for(let r=0;r<200;r++){ const sc=C.roll('bighalf'); sc.forEach((v,i)=>{ const b=[10000,8000,9000,7000,16000,6000,7500][i]; worst=Math.max(worst,Math.abs(v/(b*0.85)-1)); }); }
+ok(worst<=0.121, `the field's heat scores stay within ±12% of their base (worst ${(worst*100).toFixed(1)}%)`);
+// 7. Style toggle
+g.pause(true); g.panel('style'); const bt=[...document.querySelectorAll('#crownOpt button')];
+ok(bt.length===2, 'Style offers the crown on or off'); bt[1].click(); ok(!K.crown.visible && C.s.wear===false, 'Off takes it off'); document.querySelector('#crownOpt button').click(); ok(K.crown.visible, 'Wear it puts it back');
+ok(/champ/.test(document.querySelector('#records').textContent), 'Records shows the Concrete Crown');
+g.pause(false);
+// 8. a losing rematch
+await talk(); ok(/champion returns/.test(lines()), 'Marquee greets the champion'); await finish();
+for (let h=0;h<3;h++){ C.active.score=0; C.active.t=0.01; g.combo.reset(); T.run(0.2,{}); if(h<2) await finish(); }
+ok(/takes the Crown by/.test(lines()) && /8th/.test(lines()), 'a zero-point rematch finishes 8th');
+await finish();
+ok(C.s.wins===1 && C.s.bestPlace===1 && K.crown.visible, 'losing a rematch keeps the title and the crown');
+// 9. load: a fresh load with the save wears the crown
+K.setCrown(false); C.load(C.s); ok(K.crown.visible, 'loading a save with the win puts the crown on');
+return out; })();

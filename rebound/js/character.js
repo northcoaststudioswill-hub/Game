@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, Spring } from './util.js';
+import { crownMesh } from './crown.js';
 
 const PAL = {
   fur: new THREE.Color(0x6b4b8f), furDark: new THREE.Color(0x4a3366), cream: new THREE.Color(0xf3dfb8),
@@ -611,6 +612,11 @@ export class Kip {
     this._near = near; for (const m of this.detail) m.visible = near;
   }
 
+  // the Concrete Crown: a little scrap crown sat between the ears, tipped back a touch
+  setCrown(on) {
+    if (on && !this.crown) { this.crown = crownMesh(0.14); this.crown.position.set(0, 0.52, -0.03); this.crown.rotation.set(-0.18, 0, 0.12); this.crown.traverse((o) => { if (o.isMesh) o.castShadow = true; }); this.bones.head.add(this.crown); }
+    if (this.crown) this.crown.visible = !!on;
+  }
   setHoodie(hex) {
     const old = this.hoodieColor.clone();
     this.hoodieColor.set(hex);

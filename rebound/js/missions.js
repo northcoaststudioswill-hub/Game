@@ -33,6 +33,7 @@ export class Missions {
     if (s.galleria === 'done' && this.g.lux && !this.g.lux.s.got) { const o = this.g.lux.objective(); if (o) return o; }
     { const b = this.g.boss?.objective() || this.g.neon?.objective(); if (b) return b; }
     if (s.cal !== 'done') return { text: 'Optional: Coo-Coo Cal\'s Canal Session (by the bridge)', at: V3(7, 2, -57) };
+    { const cr = this.g.crown?.objective(); if (cr) return cr; }
     const ss = this.g.sessions;
     if (ss) {
       const r = ss.nextRival();
@@ -53,6 +54,7 @@ export class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.crown?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
     if (g.lux?.talk(id)) return;
@@ -90,7 +92,7 @@ export class Missions {
       }
     }
     if (id === 'cal') {
-      if (g.sessions?.active || g.skate?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
@@ -102,7 +104,7 @@ export class Missions {
 
   startChallenge() {
     const g = this.g;
-    if (g.runs?.active || g.sessions?.active || g.skate?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);
