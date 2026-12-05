@@ -1381,7 +1381,7 @@ class Builder {
     for (const [mat, list] of this.buckets) {
       const geo = mergeGeos(list);
       const m = new THREE.Mesh(geo, mat);
-      m.castShadow = shadows && !mat.transparent; m.receiveShadow = true;
+      m.castShadow = shadows && !mat.transparent && !mat.userData.noShadow; m.receiveShadow = true;
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.root.add(m); meshes.push(m);
       for (const g of list) g.dispose();
@@ -1950,6 +1950,230 @@ function outline(width = 0.012, color = 0x1a1220) {
 return { rimUniform, rimPower, toon, world, outline };
 })();
 
+// ---- js/detail.js
+const __m_detail = (function () {
+"use strict";
+// DETAIL KIT: the city's props built to the same standard as Kip. Rounded, bevelled bodies instead of
+// bare boxes; cars with wheel arches, a glasshouse with pillars, lathed tyres and hubcaps, a grille,
+// round headlamps, wrap-round tail lamps, bumpers, plates, mirrors, door seams and handles; facade
+// trim in 3D (window sills and hoods, floor bands, corner quoins, drainpipes, window AC units) that
+// lines up with the windows painted on the facade textures; and signs with a body, a frame, bolts and,
+// on lit signs, a neon tube round the edge. Everything here is looks only: colliders stay as they were.
+const THREE = __three;
+const { toon } = __m_materials;
+const TX = __m_textures;
+
+const cache = new Map();
+const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+// a material only the detail kit uses, flagged so the builder doesn't render it into the shadow map:
+// trim this small casts no shadow anyone could see, and skipping it saves the triangles twice over
+function trimMat(hex) { const m = toon(hex, { cache: false }); m.userData.noShadow = true; return m; }
+
+// a box with rounded edges and corners (radius r), centred on the origin
+function rbox(w, h, d, r = 0.05, seg = 1) {
+  r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
+  const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r;
+  s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.lineTo(-x, -y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: seg, curveSegments: 2 });
+  g.translate(0, 0, -(d - 2 * r) / 2);
+  g.computeVertexNormals();
+  return g;
+}
+
+// extrude a side profile drawn in (z forward, y up) across the car's width (x), centred
+function sideExtrude(pts, width, bevel, arcs = []) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i];
+    if (p === 'arc') { const a = arcs.shift(); s.lineTo(a[0] + a[2], a[1]); s.absarc(a[0], a[1], a[2], 0, Math.PI, false); }
+    else s.lineTo(p[0], p[1]);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: width - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 6 });
+  g.translate(0, 0, -(width - 2 * bevel) / 2);
+  g.rotateY(-Math.PI / 2); // profile x → car z, extrusion → car x
+  g.computeVertexNormals();
+  return g;
+}
+
+const lineZ = (a, b, y) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+
+// ------------------------------------------------------------------ wheels
+function wheelGeos() {
+  return once('wheel', () => {
+    // tyre: a lathed ring with rounded shoulders, axis along x
+    const prof = [[0.2, -0.125], [0.3, -0.13], [0.34, -0.08], [0.345, 0], [0.34, 0.08], [0.3, 0.13], [0.2, 0.125]].map(([r, y]) => new THREE.Vector2(r, y));
+    const tyre = new THREE.LatheGeometry(prof, 12); tyre.rotateZ(Math.PI / 2);
+    // hub: a dished chrome disc each side, a centre cap and five lug nuts
+    const hubs = [], nuts = [];
+    for (const s of [-1, 1]) {
+      const d = new THREE.CircleGeometry(0.2, 12); d.rotateY(s * Math.PI / 2); d.translate(s * 0.128, 0, 0); hubs.push(d);
+      const c = new THREE.CylinderGeometry(0.06, 0.075, 0.04, 8); c.rotateZ(Math.PI / 2); c.translate(s * 0.14, 0, 0); hubs.push(c);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, n = new THREE.CylinderGeometry(0.018, 0.018, 0.03, 4, 1, true); n.rotateZ(Math.PI / 2); n.translate(s * 0.14, Math.cos(a) * 0.12, Math.sin(a) * 0.12); nuts.push(n); }
+    }
+    return { tyre, hub: merge(hubs), nut: merge(nuts) };
+  });
+}
+
+function merge(list) {
+  // minimal merge (position/normal/uv), non-indexed
+  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  let o = 0;
+  for (const g of geos) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+    o += g.attributes.position.count;
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return m;
+}
+const T = (g, x, y, z, ry = 0, rx = 0, rz = 0) => { g = g.clone(); g.rotateX(rx); g.rotateZ(rz); g.rotateY(ry); g.translate(x, y, z); return g; };
+
+// ------------------------------------------------------------------ cars
+// Two body styles. Returned as { paint, glass, chrome, dark, head, tail, plate, tyre, hub } geometries in
+// the car's own frame (front +z, origin on the ground at the centre). Colliders are the old boxes:
+// body to 1.02 m, cabin to 1.64 m.
+function carGeos(style = 'sedan') {
+  return once('car-' + style, () => {
+    const W = 1.9, BV = 0.07;
+    const hatch = style === 'hatch';
+    const RA = [-1.4, 0.34, 0.47], FA = [1.4, 0.34, 0.47];
+    // body side profile: rear bumper → trunk → beltline → hood → nose → under, round the wheel arches
+    const body = hatch
+      ? [[-2.12, 0.3], [-2.17, 0.62], [-2.1, 1.0], [1.0, 1.0], [1.95, 0.9], [2.16, 0.78], [2.17, 0.42], [2.1, 0.3], 'arc', [-0.93, 0.3], 'arc']
+      : [[-2.12, 0.3], [-2.18, 0.62], [-2.12, 0.96], [-1.3, 1.02], [1.0, 1.0], [1.95, 0.9], [2.16, 0.78], [2.17, 0.42], [2.1, 0.3], 'arc', [-0.93, 0.3], 'arc'];
+    const paint = [sideExtrude(body, W - 0.02, BV, [FA, RA])];
+    // glasshouse: rear foot, rear top, front top, front foot
+    const R0 = hatch ? [-2.05, 1.0] : [-1.25, 1.0], R1 = hatch ? [-1.75, 1.58] : [-0.85, 1.58], F1 = [0.42, 1.6], F0 = [0.98, 1.0];
+    paint.push(sideExtrude([R0, R1, F1, F0], 1.56, 0.04));
+    // glass band: the same slopes pushed out a touch, between the sill and the roof
+    const gy0 = 1.08, gy1 = 1.5;
+    const glass = [sideExtrude([[lineZ(R0, R1, gy0) - 0.035, gy0], [lineZ(R0, R1, gy1) - 0.035, gy1], [lineZ(F0, F1, gy1) + 0.035, gy1], [lineZ(F0, F1, gy0) + 0.035, gy0]], 1.62, 0)];
+    // roof skin over the glass, and the pillars (A front, B middle, C rear) down each side
+    paint.push(sideExtrude([[lineZ(R0, R1, gy1 - 0.02) - 0.04, gy1 - 0.02], [R1[0] - 0.02, 1.62], [F1[0] + 0.02, 1.64], [lineZ(F0, F1, gy1 - 0.02) + 0.04, gy1 - 0.02]], 1.6, 0.03));
+    const pillar = (a, b, w) => { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[0] - a[0], b[1] - a[1]); for (const s of [-1, 1]) paint.push(T(new THREE.BoxGeometry(0.04, len, w), s * 0.805, mid[1], mid[0], 0, ang)); };
+    pillar([lineZ(F0, F1, 1.04), 1.04], [lineZ(F0, F1, 1.58), 1.58], 0.09);
+    pillar([lineZ(R0, R1, 1.04), 1.04], [lineZ(R0, R1, 1.58), 1.58], hatch ? 0.12 : 0.1);
+    const bz = hatch ? -0.55 : -0.2; for (const s of [-1, 1]) paint.push(T(new THREE.BoxGeometry(0.04, 0.5, 0.11), s * 0.805, 1.3, bz));
+    if (hatch) for (const s of [-1, 1]) paint.push(T(new THREE.BoxGeometry(0.04, 0.5, 0.1), s * 0.805, 1.3, -1.15));
+    // windscreen and rear-window frames across the slope ends (so the glass reads as panes)
+    const chrome = [], dark = [], head = [], tail = [], plate = [];
+    // bumpers: rounded, wrapping slightly round the corners
+    chrome.push(T(rbox(1.98, 0.2, 0.2, 0.07), 0, 0.4, 2.2), T(rbox(1.98, 0.2, 0.2, 0.07), 0, 0.4, -2.19));
+    for (const s of [-1, 1]) chrome.push(T(rbox(0.2, 0.2, 0.36, 0.07), s * 0.92, 0.4, 2.08), T(rbox(0.2, 0.2, 0.36, 0.07), s * 0.92, 0.4, -2.07));
+    // grille with chrome bars, round headlamps in chrome bezels, little amber indicators
+    dark.push(T(rbox(0.86, 0.22, 0.06, 0.02), 0, 0.64, 2.19));
+    for (const y of [0.58, 0.64, 0.7]) chrome.push(T(new THREE.BoxGeometry(0.84, 0.018, 0.03), 0, y, 2.215));
+    for (const s of [-1, 1]) {
+      const bez = new THREE.CylinderGeometry(0.135, 0.145, 0.06, 12, 1, true); bez.rotateX(Math.PI / 2); chrome.push(T(bez, s * 0.66, 0.7, 2.15));
+      const l = new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12); l.rotateX(Math.PI / 2); head.push(T(l, s * 0.66, 0.7, 2.17));
+      // wrap-round tail lamps, a reversing lamp under each
+      tail.push(T(rbox(0.36, 0.16, 0.08, 0.03), s * 0.68, 0.8, -2.15), T(rbox(0.08, 0.16, 0.24, 0.03), s * 0.9, 0.8, -2.05));
+      head.push(T(rbox(0.16, 0.06, 0.05, 0.015), s * 0.68, 0.68, -2.16));
+      // side mirrors on little stalks at the foot of the A pillar
+      dark.push(T(new THREE.BoxGeometry(0.12, 0.04, 0.05), s * 0.86, 1.07, 0.75));
+      chrome.push(T(rbox(0.06, 0.12, 0.17, 0.025), s * 0.93, 1.1, 0.75));
+      // door seams and handles
+      for (const z of hatch ? [0.85, -0.55] : [0.85, -0.2, -1.2]) dark.push(T(new THREE.BoxGeometry(0.02, 0.6, 0.022), s * 0.955, 0.7, z));
+      for (const z of hatch ? [0.2] : [0.25, -0.75]) chrome.push(T(rbox(0.04, 0.035, 0.16, 0.012), s * 0.965, 0.9, z));
+      // rubber strip along the sill
+      dark.push(T(new THREE.BoxGeometry(0.03, 0.06, 1.7), s * 0.955, 0.36, 0));
+    }
+    // number plates front and back
+    plate.push(T(new THREE.BoxGeometry(0.52, 0.12, 0.02), 0, 0.42, 2.31), T(new THREE.BoxGeometry(0.52, 0.12, 0.02), 0, 0.66, -2.19, Math.PI));
+    // exhaust
+    const ex = new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8); ex.rotateX(Math.PI / 2); chrome.push(T(ex, 0.55, 0.26, -2.2));
+    // the wheels
+    const w = wheelGeos(), tyre = [], hub = [];
+    for (const [x, z] of [[-0.83, 1.4], [0.83, 1.4], [-0.83, -1.4], [0.83, -1.4]]) { tyre.push(T(w.tyre, x, 0.345, z)); hub.push(T(w.hub, x, 0.345, z)); }
+    return { paint: merge(paint), glass: merge(glass), chrome: merge(chrome), dark: merge(dark), head: merge(head), tail: merge(tail), plate: merge(plate), tyre: merge(tyre), hub: merge(hub) };
+  });
+}
+
+// shared materials for the cars (paint comes from the caller)
+function carMats(hdr) {
+  return once('carMats', () => {
+    const m = {
+      glass: toon(0x22324a), chrome: trimMat(0xd8dde3), dark: trimMat(0x1d1a22), tyre: toon(0x1c1b20), hub: trimMat(0xb8bec6),
+      head: hdr(0xfff0c8, 2.2), tail: hdr(0xff2a2a, 1.5),
+      plate: new THREE.MeshLambertMaterial({ map: TX.signTexture('SCRAP CITY', '#f4ecd0', '#2a2530', 256, 60) }),
+    };
+    for (const k of ['head', 'tail', 'plate']) m[k].userData.noShadow = true;
+    return m;
+  });
+}
+
+// ------------------------------------------------------------------ facades
+// The facade textures tile every 8 m: two 4 m floors, two windows a floor, each window 2 m wide from
+// 1 m to 3 m along its 4 m bay and from 0.875 m to 3.22 m up its floor, framed 0.16 m all round, with a
+// dark joint at each floor line. dressWall puts 3D trim over that grid on one face of a box building.
+//   o: the face's corner where the texture starts (u = 0) at ground level; t: unit vector along the face
+//   (the direction u grows); n: outward normal; L: face length; H: wall height; skip: [u0, u1, y0, y1]
+//   rectangles to leave bare (signs, fire escapes, awnings); seed: which windows get an AC unit.
+function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = true, pipe = true, quoins = true, simple = false }) {
+  const yaw = Math.atan2(n.x, n.z); // local +z = outward
+  const P = (u, y, out) => [o.x + t.x * u + n.x * out, y, o.z + t.z * u + n.z * out];
+  const add = (geo, mat, u, y, out) => { const [x, yy, z] = P(u, y, out); B.add(geo, mat, x, yy, z, yaw); };
+  const blocked = (u0, u1, y0, y1) => skip.some(([a, b, c, d]) => u1 > a && u0 < b && y1 > c && y0 < d);
+  let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  // far walls (simple) get plain boxes: a fraction of the triangles, and nobody gets close enough to tell
+  const S = simple ? 's' : '', bx = (w, h, d, rr) => (simple ? new THREE.BoxGeometry(w, h, d) : rbox(w, h, d, rr, 1));
+  const sill = once('sill' + S, () => bx(2.5, 0.1, 0.22, 0.03)), hood = once('hood' + S, () => bx(2.46, 0.16, 0.18, 0.04)), key = once('key' + S, () => bx(0.26, 0.24, 0.2, 0.03));
+  for (let bay = 0; bay * 4 + 3 <= L + 0.01; bay++) for (let fl = 0; fl * 4 + 3.5 <= H; fl++) {
+    const u = bay * 4 + 2, y0 = fl * 4 + 0.715, y1 = fl * 4 + 3.38;
+    if (blocked(u - 1.3, u + 1.3, y0 - 0.1, y1 + 0.2)) continue;
+    add(sill, mats.sill, u, y0 - 0.05, 0.09);
+    add(hood, mats.trim, u, y1 + 0.08, 0.07);
+    add(key, mats.trim, u, y1 + 0.08, 0.1);
+    // brackets under the sill
+    if (ac && fl > 0 && rnd() < 0.22 && !blocked(u - 0.6, u + 0.6, y0 - 0.6, y0)) {
+      add(once('ac', () => rbox(0.72, 0.46, 0.5, 0.04, 1)), mats.ac, u + 0.4, y0 + 0.25, 0.25);
+      add(once('acg', () => new THREE.BoxGeometry(0.6, 0.34, 0.02)), mats.acGrille, u + 0.4, y0 + 0.25, 0.505);
+    }
+  }
+  // floor bands at each floor line (where the texture has its dark joint), and a plinth at the foot
+  const band = (y, h, d) => { if (y + h / 2 < H - 0.25) add(new THREE.BoxGeometry(L + 0.02, h, d * 2), mats.trim, L / 2, y, 0); };
+  for (let y = 4.05; y < H - 0.4; y += 4) if (!blocked(0, L, y - 0.1, y + 0.1)) band(y, 0.16, 0.08);
+  add(new THREE.BoxGeometry(L + 0.02, 0.5, 0.2), mats.plinth, L / 2, 0.25, 0);
+  // corner quoins: alternate long and short stones up both edges
+  if (quoins) for (let y = 0.55, k = 0; y + 0.4 < H; y += 0.5, k++) for (const [u, s] of [[0, 1], [L, -1]]) {
+    const w = k % 2 ? 0.42 : 0.62; add(new THREE.BoxGeometry(w, 0.42, 0.1), mats.quoin, u + s * (w / 2 - 0.01), y + 0.21, 0.04);
+  }
+  // a drainpipe from the gutter to the ground with a hopper head, brackets and a kicked-out shoe
+  if (pipe && !blocked(L - 0.7, L - 0.2, 0, H)) {
+    const pu = L - 0.45, cyl = (rr, h) => new THREE.CylinderGeometry(rr, rr, h, 8);
+    add(cyl(0.07, H - 0.6), mats.pipe, pu, (H - 0.6) / 2 + 0.25, 0.12);
+    add(once('hopper', () => new THREE.CylinderGeometry(0.17, 0.09, 0.3, 8)), mats.pipe, pu, H - 0.2, 0.14);
+    for (let y = 1.2; y < H - 0.5; y += 1.8) add(once('pbr', () => new THREE.BoxGeometry(0.2, 0.05, 0.16)), mats.pipeDark, pu, y, 0.08);
+    const shoe = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8); shoe.rotateX(Math.PI / 2.6); add(shoe, mats.pipe, pu, 0.22, 0.2);
+  }
+}
+
+// ------------------------------------------------------------------ signs
+// A sign's body: a framed box behind the printed face, a bolt in each corner, and on a lit sign a neon
+// tube round the edge. (x, y, z, yaw) is the printed face; the body sits just behind it.
+function signBody(B, mats, x, y, z, w, h, yaw, glowMat) {
+  const nx = Math.sin(yaw), nz = Math.cos(yaw), cx = Math.cos(yaw), cz = -Math.sin(yaw);
+  const at = (lx, ly, out) => [x + cx * lx + nx * out, y + ly, z + cz * lx + nz * out];
+  const put = (g, m, lx, ly, out) => { const [px, py, pz] = at(lx, ly, out); B.add(g, m, px, py, pz, yaw); };
+  const fw = Math.min(0.14, 0.12 * Math.max(w, h) / 4 + 0.05);
+  put(rbox(w + fw * 2, h + fw * 2, 0.1, Math.min(0.04, fw * 0.5)), mats.frame, 0, 0, -0.056);
+  const b = new THREE.CylinderGeometry(Math.max(0.018, fw * 0.25), Math.max(0.018, fw * 0.25), 0.03, 8); b.rotateX(Math.PI / 2);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) put(b, mats.bolt, sx * (w / 2 + fw * 0.5), sy * (h / 2 + fw * 0.5), 0.0);
+  if (glowMat) {
+    const tr = Math.max(0.02, fw * 0.22), tube = (len) => new THREE.CylinderGeometry(tr, tr, len, 6);
+    const hz = tube(w + fw); hz.rotateZ(Math.PI / 2);
+    for (const sy of [-1, 1]) put(hz, glowMat, 0, sy * (h / 2 + fw * 0.5), 0.015);
+    for (const sx of [-1, 1]) put(tube(h + fw), glowMat, sx * (w / 2 + fw * 0.5), 0, 0.015);
+  }
+}
+return { trimMat, rbox, wheelGeos, carGeos, carMats, dressWall, signBody };
+})();
+
 // ---- js/streets.js
 const __m_streets = (function () {
 "use strict";
@@ -1964,6 +2188,7 @@ const THREE = __three;
 const { boxGeo, mergeGeos } = __m_builder;
 const TX = __m_textures;
 const { toon } = __m_materials;
+const { carGeos, carMats } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -2001,22 +2226,13 @@ function buildStreets(ctx) {
   // a parked car: body and cabin are solid (ollie onto the hood, then the roof), windows, wheels, lights
   let carN = 0;
   const car = (x, z, yaw, paint) => {
-    const p = paint ?? C.paint[carN++ % C.paint.length];
-    B.add(boxGeo(1.9, 0.72, 4.3, 2), p, x, 0.66, z, yaw);
+    const k = carN++, p = paint ?? C.paint[k % C.paint.length];
+    // the model: js/detail.js (rounded body, glasshouse, lathed wheels, lamps, plates)
+    const hatch = k % 3 === 1, G = carGeos(hatch ? 'hatch' : 'sedan'), CM = carMats(hdr);
+    for (const [part, m] of [['paint', p], ['glass', CM.glass], ['chrome', CM.chrome], ['dark', CM.dark], ['head', CM.head], ['tail', CM.tail], ['plate', CM.plate], ['tyre', CM.tyre], ['hub', CM.hub]]) B.add(G[part], m, x, 0, z, yaw);
     cw.add({ type: 'box', x, z, y0: 0, y1: 1.02, hx: 0.95, hz: 2.15, yaw });
-    const [cx, cz] = at(x, z, yaw, 0, -0.25);
-    B.add(boxGeo(1.66, 0.62, 2.2, 2), p, cx, 1.33, cz, yaw);
-    cw.add({ type: 'box', x: cx, z: cz, y0: 1.02, y1: 1.64, hx: 0.83, hz: 1.1, yaw });
-    B.add(new THREE.BoxGeometry(1.7, 0.36, 2.24), C.glassDark, cx, 1.3, cz, yaw);
-    for (const [lx, lz] of [[-0.86, 1.4], [0.86, 1.4], [-0.86, -1.4], [0.86, -1.4]]) {
-      const [wx, wz] = at(x, z, yaw, lx, lz);
-      B.add(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), C.tyre, wx, 0.34, wz, yaw, 0, Math.PI / 2);
-      B.add(new THREE.CylinderGeometry(0.17, 0.17, 0.28, 8), C.chrome, wx, 0.34, wz, yaw, 0, Math.PI / 2);
-    }
-    for (const s of [-1, 1]) {
-      const [bx, bz] = at(x, z, yaw, 0, s * 2.18); B.add(new THREE.BoxGeometry(1.94, 0.16, 0.12), C.chrome, bx, 0.42, bz, yaw);
-      for (const sx of [-0.62, 0.62]) { const [lx, lz] = at(x, z, yaw, sx, s * 2.16); B.add(new THREE.BoxGeometry(0.36, 0.14, 0.06), s > 0 ? C.head : C.tail, lx, 0.78, lz, yaw); }
-    }
+    const [cx, cz] = at(x, z, yaw, 0, hatch ? -0.55 : -0.15);
+    cw.add({ type: 'box', x: cx, z: cz, y0: 1.02, y1: 1.64, hx: 0.83, hz: hatch ? 1.5 : 1.1, yaw });
     note('car', x, z, 2.3);
   };
   // a street tree in an iron grate: solid trunk, leaves you can fly through
@@ -2116,10 +2332,10 @@ function buildStreets(ctx) {
   // a green street-name sign: two blades on a post
   const streetSign = (x, z, a, b) => {
     B.add(new THREE.CylinderGeometry(0.05, 0.05, 3.3), M.dark, x, 1.65, z);
-    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z + 0.03, 1.7, 0.32, 0);
-    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z - 0.03, 1.7, 0.32, Math.PI);
-    ctx.sign(b, '#2f7a4a', '#fff', x + 0.03, 2.7, z, 1.7, 0.32, Math.PI / 2);
-    ctx.sign(b, '#2f7a4a', '#fff', x - 0.03, 2.7, z, 1.7, 0.32, -Math.PI / 2);
+    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z + 0.03, 1.7, 0.32, 0, false, { frame: false });
+    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z - 0.03, 1.7, 0.32, Math.PI, false, { frame: false });
+    ctx.sign(b, '#2f7a4a', '#fff', x + 0.03, 2.7, z, 1.7, 0.32, Math.PI / 2, false, { frame: false });
+    ctx.sign(b, '#2f7a4a', '#fff', x - 0.03, 2.7, z, 1.7, 0.32, -Math.PI / 2, false, { frame: false });
     note('streetsign', x, z, 0.2);
   };
   const dumpster = (x, z, yaw, mat = C.green) => {
@@ -2181,7 +2397,7 @@ function buildStreets(ctx) {
     B.box(-59.5, 0, -40, 2.0, 2.5, 2.0, M.trimCream, { uv: 1 });
     B.box(-59.5, 2.5, -40, 2.5, 0.2, 2.5, M.trimRed, { uv: 1, collide: false });
     B.add(new THREE.BoxGeometry(2.04, 0.8, 1.4), C.glassDark, -59.5, 1.5, -40);
-    B.add(new THREE.BoxGeometry(0.12, 0.12, 4.6), M.hazard, -60.4, 1.0, -43.4, 0, 0.12);
+    B.add(new THREE.BoxGeometry(0.12, 0.12, 4.8), M.hazard, -60.4, 1.0, -43.35, 0, 0.12);
     note('booth', -59.5, -40, 1.6);
     ctx.sign('LOT 9 · PAY & DISPLAY', '#f2c230', '#1d1b1a', -61.5, 3.6, -31.9, 5.2, 0.9, 0);
     B.add(new THREE.CylinderGeometry(0.06, 0.06, 3.2), M.dark, -63.6, 1.6, -32); B.add(new THREE.CylinderGeometry(0.06, 0.06, 3.2), M.dark, -59.4, 1.6, -32);
@@ -2329,6 +2545,7 @@ const TX = __m_textures;
 const { world: wmat, toon } = __m_materials;
 const { rng } = __m_util;
 const { buildStreets } = __m_streets;
+const { dressWall, signBody, trimMat } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -2358,7 +2575,10 @@ function buildWorld(scene, cw, opts = {}) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.position.set(x, y, z); m.rotation.set(rx, yaw, 0, 'YXZ'); decals.add(m); return m;
   };
-  const sign = (text, bg, fg, x, y, z, w, h, yaw = 0, glow = false) => {
+  // signs have a body (js/detail.js): a framed box behind the face, bolts, and a neon tube on lit ones
+  const SM = { frame: trimMat(0x2a2530), bolt: trimMat(0xcfd4da) }, tubes = new Map();
+  const sign = (text, bg, fg, x, y, z, w, h, yaw = 0, glow = false, o = {}) => {
+    if (o.frame !== false) signBody(B, SM, x, y, z, w, h, yaw, glow ? (tubes.get(fg) || tubes.set(fg, Object.assign(hdr(fg, 2.2), { userData: { noShadow: true } })).get(fg)) : null);
     const t = TX.signTexture(text, bg, fg, 512, Math.round(512 * h / w));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7) }) : new THREE.MeshLambertMaterial({ map: t }));
     m.position.set(x, y, z); m.rotation.y = yaw; decals.add(m); return m;
@@ -2522,10 +2742,19 @@ function buildWorld(scene, cw, opts = {}) {
     B.add(new THREE.BoxGeometry(x1 - x0 + 0.8, 0.3, 0.2), trim, (x0 + x1) / 2, h - 0.3, z1 + 0.1); // flush with the facade
     return h + 0.35;
   };
+  // 3D trim over the painted windows (js/detail.js): sills, hoods, floor bands, quoins, a drainpipe, AC units
+  const FM = { sill: trimMat(0xd9cfc0), quoin: trimMat(0xcabfae), plinth: M.concreteDark, pipe: toon(0x4a4f57), pipeDark: trimMat(0x2a2530), ac: toon(0xc9cdd2), acGrille: trimMat(0x2a2530) };
+  const TR = { cream: trimMat(0xe8d8b0), teal: trimMat(0x2f8a8a), red: trimMat(0xb8433a) };
+  // a south-facing (+z) wall from x0 to x1 at z; skip rectangles are in world x and height
+  const dressSouth = (x0, x1, z, H, trim, seed, skip = [], o = {}) => dressWall(B, { ...FM, trim }, { o: V3(x0, 0, z), t: V3(1, 0, 0), n: V3(0, 0, 1), L: x1 - x0, H, seed, skip: skip.map(([a, b, c, d]) => [a - x0, b - x0, c, d]), ...o });
   const b1 = building(-50, -26, -50, -36, 9, M.f1);
   const b2 = building(-22, -3, -50, -36, 6.5, M.f2, M.roof, M.trimTeal);
   const b3 = building(3, 22, -50, -36, 8, M.f3, M.roof, M.trimRed);
   const b4 = building(26, 50, -50, -36, 7, M.f4);
+  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]]);
+  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]]);
+  dressSouth(3, 22, -36, 8, TR.red, 3);
+  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]]);
   // awnings over shopfronts (also bounceable roofs for jumping)
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);
@@ -2713,6 +2942,9 @@ function buildWorld(scene, cw, opts = {}) {
     const x0 = -110 + i * 38; const h = 10 + (i % 3) * 4;
     B.aabb(x0, x0 + 34, 0, h, -112, -90, [M.f1, M.f2, M.f4][i % 3], { uv: 8 });
     B.aabb(x0 - 0.3, x0 + 34.3, h, h + 0.4, -112.3, -89.7, M.roof);
+    // the bay doors, the two big graffiti pieces and the Moxie Cola mural stay bare
+    const bays = [-96, -66, -8, 12, 58, 96].map((x) => [x - 3.4, x + 3.6, 0, 5.3]);
+    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false });
   }
   addDecal(TX.graffiti(1), -40, 4, -89.95, 14, 6.5, 0);
   addDecal(TX.graffiti(4), 30, 4, -89.95, 14, 6.5, 0);
@@ -2920,7 +3152,10 @@ function buildWorld(scene, cw, opts = {}) {
   };
   for (let i = 0; i < 52; i++) {
     const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
+    let x = Math.cos(a) * d, z = Math.sin(a) * d; const rot = r() * Math.PI;
+    // the ring reaches inside the map's square corners: push those towers out past the edge blocks
+    const ex = Math.max(Math.abs(x), Math.abs(z)), need = 140 + w * 0.75;
+    if (ex < need) { x *= need / ex; z *= need / ex; }
     const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
     geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
     const top = h - 2;
@@ -2947,6 +3182,14 @@ function buildWorld(scene, cw, opts = {}) {
   // edge buildings so the bounds read as city blocks
   const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 140, 130, 138], [130, 138, -130, 130], [-138, -130, -130, 130]];
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
+  // their inward faces get the window trim too, above the shopfronts (plain boxes: they're far off)
+  edges.forEach(([x0, x1, z0, z1], i) => {
+    const H = 14 + (i % 3) * 5, trim = [TR.teal, TR.cream, TR.red][i % 3];
+    const face = z0 === 130 ? { o: V3(x1, 0, z0), t: V3(-1, 0, 0), n: V3(0, 0, -1), L: x1 - x0 }
+      : x0 === 130 ? { o: V3(x0, 0, z0), t: V3(0, 0, 1), n: V3(-1, 0, 0), L: z1 - z0 }
+        : { o: V3(x1, 0, z1), t: V3(0, 0, -1), n: V3(1, 0, 0), L: z1 - z0 };
+    dressWall(B, { ...FM, trim }, { ...face, H, seed: 20 + i, skip: [[0, face.L, 0, 4.3]], simple: true, ac: false, pipe: false, quoins: false });
+  });
 
   // the streets between the districts (js/streets.js)
   cw.streetProps = buildStreets({ B, M, scene, cw, ground, hdr, sign, poolMat, pavers: G.pavers }).props;
@@ -11750,6 +11993,7 @@ const __m_traffic = (function () {
 const THREE = __three;
 const { toon } = __m_materials;
 const TX = __m_textures;
+const { rbox, wheelGeos } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROUTE = [V3(-109, 0, -54), V3(-109, 0, 39), V3(-30, 0, 39)];
@@ -11766,22 +12010,47 @@ class Traffic {
     // the van
     const grp = this.group = new THREE.Group(); g.scene.add(grp);
     const paint = toon(0x3f7f6f), cream = toon(0xe8d8b0), dark = toon(0x1d1a22), glass = toon(0x1e2a3a), chrome = toon(0xcfd4da), rust = toon(0xb5652e);
-    const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; grp.add(o); return o; };
-    box(2.2, 1.9, 3.6, paint, 0, 1.35, -0.7);          // cargo box
-    box(2.1, 1.3, 1.5, paint, 0, 1.05, 1.85);          // cab
-    box(2.12, 0.55, 1.2, glass, 0, 1.45, 1.95);        // cab windows
-    box(1.9, 0.5, 0.06, glass, 0, 1.4, 2.61);          // windscreen
-    box(2.24, 0.14, 4.9, cream, 0, 0.62, 0.05);        // cream stripe at the sill
-    box(2.3, 0.18, 0.25, chrome, 0, 0.42, 2.62);       // front bumper
-    box(2.3, 0.2, 0.3, chrome, 0, 0.42, -2.62);        // rear bumper: grab here
-    box(1.7, 0.08, 0.8, rust, 0.2, 2.32, -0.6);        // rusty patch on the roof
-    for (const sx of [-0.8, 0.8]) { box(0.3, 0.16, 0.05, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3030).multiplyScalar(1.7) }), sx, 0.9, -2.53); box(0.32, 0.18, 0.05, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe6b0).multiplyScalar(2.4) }), sx, 0.82, 2.62); }
+    const put = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = true; grp.add(o); return o; };
+    const box = (w, h, d, m, x, y, z, r = 0.06) => put(rbox(w, h, d, r), m, x, y, z);
+    const glow = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
+    // body: a rounded cargo box, a cab with a sloped nose and a bonnet, panel ribs, a roof rack
+    box(2.2, 1.9, 3.6, paint, 0, 1.4, -0.7, 0.12);              // cargo box
+    box(2.1, 1.25, 1.35, paint, 0, 1.08, 1.75, 0.12);           // cab
+    box(2.06, 0.6, 0.75, paint, 0, 0.78, 2.45, 0.14);           // bonnet
+    box(2.14, 0.5, 1.0, glass, 0, 1.45, 1.8, 0.06);             // side windows
+    const ws = put(rbox(1.86, 0.62, 0.06, 0.03), glass, 0, 1.38, 2.46); ws.rotation.x = -0.35; // raked windscreen
+    for (const s of [-1, 1]) { const p = put(rbox(0.08, 0.66, 0.08, 0.03), paint, s * 0.98, 1.38, 2.44); p.rotation.x = -0.35; }
+    box(2.24, 0.14, 4.9, cream, 0, 0.62, 0.05, 0.05);            // cream stripe at the sill
+    for (const z of [-2.1, -1.3, -0.5, 0.3]) for (const s of [-1, 1]) box(0.04, 1.5, 0.08, paint, s * 1.11, 1.45, z, 0.015); // panel ribs
+    box(2.3, 0.2, 0.25, chrome, 0, 0.42, 2.82, 0.07);           // front bumper
+    box(2.3, 0.22, 0.3, chrome, 0, 0.42, -2.62, 0.08);          // rear bumper: grab here
+    box(0.9, 0.06, 0.32, dark, 0, 0.55, -2.73, 0.02);           // step plate on the bumper
+    box(1.7, 0.08, 0.8, rust, 0.2, 2.37, -0.6, 0.03);           // rusty patch on the roof
+    for (const x of [-0.85, 0.85]) box(0.06, 0.06, 3.0, chrome, x, 2.45, -0.7, 0.02);  // roof rack rails
+    for (const z of [-1.9, -0.7, 0.5]) box(1.76, 0.05, 0.06, chrome, 0, 2.45, z, 0.02);
+    box(0.9, 0.5, 0.6, toon(0x7a6a58), -0.2, 2.73, -1.2, 0.05); // a crate of scrap on the rack
+    // grille, round headlamps in bezels, indicators, tail lamps, the back doors' seam and handles
+    box(1.2, 0.36, 0.06, dark, 0, 0.75, 2.83, 0.02);
+    for (let i = 0; i < 4; i++) box(1.12, 0.03, 0.03, chrome, 0, 0.63 + i * 0.08, 2.86, 0.01);
+    for (const sx of [-0.8, 0.8]) {
+      const bz = put(new THREE.CylinderGeometry(0.17, 0.18, 0.06, 18), chrome, sx, 0.8, 2.82); bz.rotation.x = Math.PI / 2;
+      const hl = put(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 18), glow(0xffe6b0, 2.4), sx, 0.8, 2.85); hl.rotation.x = Math.PI / 2;
+      box(0.16, 0.07, 0.05, glow(0xffb040, 2.2), sx * 1.22, 0.8, 2.79, 0.02);
+      box(0.24, 0.42, 0.06, glow(0xff3030, 1.7), sx, 1.0, -2.53, 0.03);
+      box(0.06, 0.12, 0.2, chrome, sx * 1.15, 1.45, 2.25, 0.02);   // mirrors
+      box(0.04, 0.32, 0.04, dark, sx * 1.1, 1.3, 2.25, 0.01);
+    }
+    box(0.03, 0.9, 0.03, dark, 0, 0.98, -2.52, 0.01);
+    for (const sx of [-0.12, 0.12]) box(0.05, 0.22, 0.05, chrome, sx, 1.3, -2.53, 0.015);
+    const plate = put(new THREE.BoxGeometry(0.52, 0.12, 0.02), new THREE.MeshLambertMaterial({ map: TX.signTexture('RIVET 1', '#f4ecd0', '#2a2530', 256, 60) }), 0, 0.62, -2.79); plate.rotation.y = Math.PI;
     this.wheels = [];
-    for (const [x, z] of [[-1, 1.7], [1, 1.7], [-1, -1.6], [1, -1.6]]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(x, 0.42, z); grp.add(w); this.wheels.push(w);
+    const W = wheelGeos(), hubM = toon(0xb8bec6);
+    for (const [x, z] of [[-0.98, 1.85], [0.98, 1.85], [-0.98, -1.6], [0.98, -1.6]]) {
+      const w = new THREE.Group(); w.position.set(x, 0.44, z); w.scale.setScalar(1.25);
+      w.add(new THREE.Mesh(W.tyre, dark), new THREE.Mesh(W.hub, hubM), new THREE.Mesh(W.nut, hubM)); grp.add(w); this.wheels.push(w);
     }
     // the sign on each side and on the back doors
-    for (const [x, yaw] of [[1.11, Math.PI / 2], [-1.11, -Math.PI / 2]]) {
+    for (const [x, yaw] of [[1.145, Math.PI / 2], [-1.145, -Math.PI / 2]]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('RIVET BROS. SCRAP & SALVAGE', '#e8d8b0', '#2a2530', 512, 128) }));
       m.position.set(x, 1.55, -0.7); m.rotation.y = yaw; grp.add(m);
     }

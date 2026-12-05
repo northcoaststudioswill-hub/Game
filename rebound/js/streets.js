@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { boxGeo, mergeGeos } from './builder.js';
 import * as TX from './textures.js';
 import { toon } from './materials.js';
+import { carGeos, carMats } from './detail.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -46,22 +47,13 @@ export function buildStreets(ctx) {
   // a parked car: body and cabin are solid (ollie onto the hood, then the roof), windows, wheels, lights
   let carN = 0;
   const car = (x, z, yaw, paint) => {
-    const p = paint ?? C.paint[carN++ % C.paint.length];
-    B.add(boxGeo(1.9, 0.72, 4.3, 2), p, x, 0.66, z, yaw);
+    const k = carN++, p = paint ?? C.paint[k % C.paint.length];
+    // the model: js/detail.js (rounded body, glasshouse, lathed wheels, lamps, plates)
+    const hatch = k % 3 === 1, G = carGeos(hatch ? 'hatch' : 'sedan'), CM = carMats(hdr);
+    for (const [part, m] of [['paint', p], ['glass', CM.glass], ['chrome', CM.chrome], ['dark', CM.dark], ['head', CM.head], ['tail', CM.tail], ['plate', CM.plate], ['tyre', CM.tyre], ['hub', CM.hub]]) B.add(G[part], m, x, 0, z, yaw);
     cw.add({ type: 'box', x, z, y0: 0, y1: 1.02, hx: 0.95, hz: 2.15, yaw });
-    const [cx, cz] = at(x, z, yaw, 0, -0.25);
-    B.add(boxGeo(1.66, 0.62, 2.2, 2), p, cx, 1.33, cz, yaw);
-    cw.add({ type: 'box', x: cx, z: cz, y0: 1.02, y1: 1.64, hx: 0.83, hz: 1.1, yaw });
-    B.add(new THREE.BoxGeometry(1.7, 0.36, 2.24), C.glassDark, cx, 1.3, cz, yaw);
-    for (const [lx, lz] of [[-0.86, 1.4], [0.86, 1.4], [-0.86, -1.4], [0.86, -1.4]]) {
-      const [wx, wz] = at(x, z, yaw, lx, lz);
-      B.add(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), C.tyre, wx, 0.34, wz, yaw, 0, Math.PI / 2);
-      B.add(new THREE.CylinderGeometry(0.17, 0.17, 0.28, 8), C.chrome, wx, 0.34, wz, yaw, 0, Math.PI / 2);
-    }
-    for (const s of [-1, 1]) {
-      const [bx, bz] = at(x, z, yaw, 0, s * 2.18); B.add(new THREE.BoxGeometry(1.94, 0.16, 0.12), C.chrome, bx, 0.42, bz, yaw);
-      for (const sx of [-0.62, 0.62]) { const [lx, lz] = at(x, z, yaw, sx, s * 2.16); B.add(new THREE.BoxGeometry(0.36, 0.14, 0.06), s > 0 ? C.head : C.tail, lx, 0.78, lz, yaw); }
-    }
+    const [cx, cz] = at(x, z, yaw, 0, hatch ? -0.55 : -0.15);
+    cw.add({ type: 'box', x: cx, z: cz, y0: 1.02, y1: 1.64, hx: 0.83, hz: hatch ? 1.5 : 1.1, yaw });
     note('car', x, z, 2.3);
   };
   // a street tree in an iron grate: solid trunk, leaves you can fly through
@@ -161,10 +153,10 @@ export function buildStreets(ctx) {
   // a green street-name sign: two blades on a post
   const streetSign = (x, z, a, b) => {
     B.add(new THREE.CylinderGeometry(0.05, 0.05, 3.3), M.dark, x, 1.65, z);
-    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z + 0.03, 1.7, 0.32, 0);
-    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z - 0.03, 1.7, 0.32, Math.PI);
-    ctx.sign(b, '#2f7a4a', '#fff', x + 0.03, 2.7, z, 1.7, 0.32, Math.PI / 2);
-    ctx.sign(b, '#2f7a4a', '#fff', x - 0.03, 2.7, z, 1.7, 0.32, -Math.PI / 2);
+    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z + 0.03, 1.7, 0.32, 0, false, { frame: false });
+    ctx.sign(a, '#2f7a4a', '#fff', x, 3.05, z - 0.03, 1.7, 0.32, Math.PI, false, { frame: false });
+    ctx.sign(b, '#2f7a4a', '#fff', x + 0.03, 2.7, z, 1.7, 0.32, Math.PI / 2, false, { frame: false });
+    ctx.sign(b, '#2f7a4a', '#fff', x - 0.03, 2.7, z, 1.7, 0.32, -Math.PI / 2, false, { frame: false });
     note('streetsign', x, z, 0.2);
   };
   const dumpster = (x, z, yaw, mat = C.green) => {
@@ -226,7 +218,7 @@ export function buildStreets(ctx) {
     B.box(-59.5, 0, -40, 2.0, 2.5, 2.0, M.trimCream, { uv: 1 });
     B.box(-59.5, 2.5, -40, 2.5, 0.2, 2.5, M.trimRed, { uv: 1, collide: false });
     B.add(new THREE.BoxGeometry(2.04, 0.8, 1.4), C.glassDark, -59.5, 1.5, -40);
-    B.add(new THREE.BoxGeometry(0.12, 0.12, 4.6), M.hazard, -60.4, 1.0, -43.4, 0, 0.12);
+    B.add(new THREE.BoxGeometry(0.12, 0.12, 4.8), M.hazard, -60.4, 1.0, -43.35, 0, 0.12);
     note('booth', -59.5, -40, 1.6);
     ctx.sign('LOT 9 · PAY & DISPLAY', '#f2c230', '#1d1b1a', -61.5, 3.6, -31.9, 5.2, 0.9, 0);
     B.add(new THREE.CylinderGeometry(0.06, 0.06, 3.2), M.dark, -63.6, 1.6, -32); B.add(new THREE.CylinderGeometry(0.06, 0.06, 3.2), M.dark, -59.4, 1.6, -32);

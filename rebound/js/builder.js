@@ -207,7 +207,7 @@ export class Builder {
     for (const [mat, list] of this.buckets) {
       const geo = mergeGeos(list);
       const m = new THREE.Mesh(geo, mat);
-      m.castShadow = shadows && !mat.transparent; m.receiveShadow = true;
+      m.castShadow = shadows && !mat.transparent && !mat.userData.noShadow; m.receiveShadow = true;
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.root.add(m); meshes.push(m);
       for (const g of list) g.dispose();

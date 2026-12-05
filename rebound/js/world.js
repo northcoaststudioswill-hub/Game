@@ -8,6 +8,7 @@ import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
 import { buildStreets } from './streets.js';
+import { dressWall, signBody, trimMat } from './detail.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -37,7 +38,10 @@ export function buildWorld(scene, cw, opts = {}) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.position.set(x, y, z); m.rotation.set(rx, yaw, 0, 'YXZ'); decals.add(m); return m;
   };
-  const sign = (text, bg, fg, x, y, z, w, h, yaw = 0, glow = false) => {
+  // signs have a body (js/detail.js): a framed box behind the face, bolts, and a neon tube on lit ones
+  const SM = { frame: trimMat(0x2a2530), bolt: trimMat(0xcfd4da) }, tubes = new Map();
+  const sign = (text, bg, fg, x, y, z, w, h, yaw = 0, glow = false, o = {}) => {
+    if (o.frame !== false) signBody(B, SM, x, y, z, w, h, yaw, glow ? (tubes.get(fg) || tubes.set(fg, Object.assign(hdr(fg, 2.2), { userData: { noShadow: true } })).get(fg)) : null);
     const t = TX.signTexture(text, bg, fg, 512, Math.round(512 * h / w));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7) }) : new THREE.MeshLambertMaterial({ map: t }));
     m.position.set(x, y, z); m.rotation.y = yaw; decals.add(m); return m;
@@ -201,10 +205,19 @@ export function buildWorld(scene, cw, opts = {}) {
     B.add(new THREE.BoxGeometry(x1 - x0 + 0.8, 0.3, 0.2), trim, (x0 + x1) / 2, h - 0.3, z1 + 0.1); // flush with the facade
     return h + 0.35;
   };
+  // 3D trim over the painted windows (js/detail.js): sills, hoods, floor bands, quoins, a drainpipe, AC units
+  const FM = { sill: trimMat(0xd9cfc0), quoin: trimMat(0xcabfae), plinth: M.concreteDark, pipe: toon(0x4a4f57), pipeDark: trimMat(0x2a2530), ac: toon(0xc9cdd2), acGrille: trimMat(0x2a2530) };
+  const TR = { cream: trimMat(0xe8d8b0), teal: trimMat(0x2f8a8a), red: trimMat(0xb8433a) };
+  // a south-facing (+z) wall from x0 to x1 at z; skip rectangles are in world x and height
+  const dressSouth = (x0, x1, z, H, trim, seed, skip = [], o = {}) => dressWall(B, { ...FM, trim }, { o: V3(x0, 0, z), t: V3(1, 0, 0), n: V3(0, 0, 1), L: x1 - x0, H, seed, skip: skip.map(([a, b, c, d]) => [a - x0, b - x0, c, d]), ...o });
   const b1 = building(-50, -26, -50, -36, 9, M.f1);
   const b2 = building(-22, -3, -50, -36, 6.5, M.f2, M.roof, M.trimTeal);
   const b3 = building(3, 22, -50, -36, 8, M.f3, M.roof, M.trimRed);
   const b4 = building(26, 50, -50, -36, 7, M.f4);
+  dressSouth(-50, -26, -36, 9, TR.cream, 1, [[-42.5, -33.5, 3.0, 5.6]]);
+  dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]]);
+  dressSouth(3, 22, -36, 8, TR.red, 3);
+  dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]]);
   // awnings over shopfronts (also bounceable roofs for jumping)
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);
@@ -392,6 +405,9 @@ export function buildWorld(scene, cw, opts = {}) {
     const x0 = -110 + i * 38; const h = 10 + (i % 3) * 4;
     B.aabb(x0, x0 + 34, 0, h, -112, -90, [M.f1, M.f2, M.f4][i % 3], { uv: 8 });
     B.aabb(x0 - 0.3, x0 + 34.3, h, h + 0.4, -112.3, -89.7, M.roof);
+    // the bay doors, the two big graffiti pieces and the Moxie Cola mural stay bare
+    const bays = [-96, -66, -8, 12, 58, 96].map((x) => [x - 3.4, x + 3.6, 0, 5.3]);
+    dressSouth(x0, x0 + 34, -90, h, [TR.cream, TR.teal, TR.red][i % 3], 10 + i, [...bays, [-47.5, -32.5, 0.5, 7.5], [22.5, 37.5, 0.5, 7.5], [100, 112, 0.5, 6]], { simple: true, quoins: false });
   }
   addDecal(TX.graffiti(1), -40, 4, -89.95, 14, 6.5, 0);
   addDecal(TX.graffiti(4), 30, 4, -89.95, 14, 6.5, 0);
@@ -599,7 +615,10 @@ export function buildWorld(scene, cw, opts = {}) {
   };
   for (let i = 0; i < 52; i++) {
     const a = i / 52 * Math.PI * 2 + r() * 0.05, d = 160 + r() * 45, w = 12 + Math.floor(r() * 3) * 6, h = 24 + Math.floor(r() * 7) * 8;
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = r() * Math.PI;
+    let x = Math.cos(a) * d, z = Math.sin(a) * d; const rot = r() * Math.PI;
+    // the ring reaches inside the map's square corners: push those towers out past the edge blocks
+    const ex = Math.max(Math.abs(x), Math.abs(z)), need = 140 + w * 0.75;
+    if (ex < need) { x *= need / ex; z *= need / ex; }
     const geo = new THREE.BoxGeometry(w, h, w); boxUV(geo, w, h, w);
     geo.rotateY(rot).translate(x, h / 2 - 2, z); farGeos[i % 3].push(geo);
     const top = h - 2;
@@ -626,6 +645,14 @@ export function buildWorld(scene, cw, opts = {}) {
   // edge buildings so the bounds read as city blocks
   const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 140, 130, 138], [130, 138, -130, 130], [-138, -130, -130, 130]];
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
+  // their inward faces get the window trim too, above the shopfronts (plain boxes: they're far off)
+  edges.forEach(([x0, x1, z0, z1], i) => {
+    const H = 14 + (i % 3) * 5, trim = [TR.teal, TR.cream, TR.red][i % 3];
+    const face = z0 === 130 ? { o: V3(x1, 0, z0), t: V3(-1, 0, 0), n: V3(0, 0, -1), L: x1 - x0 }
+      : x0 === 130 ? { o: V3(x0, 0, z0), t: V3(0, 0, 1), n: V3(-1, 0, 0), L: z1 - z0 }
+        : { o: V3(x1, 0, z1), t: V3(0, 0, -1), n: V3(1, 0, 0), L: z1 - z0 };
+    dressWall(B, { ...FM, trim }, { ...face, H, seed: 20 + i, skip: [[0, face.L, 0, 4.3]], simple: true, ac: false, pipe: false, quoins: false });
+  });
 
   // the streets between the districts (js/streets.js)
   cw.streetProps = buildStreets({ B, M, scene, cw, ground, hdr, sign, poolMat, pavers: G.pavers }).props;
