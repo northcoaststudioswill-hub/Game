@@ -96,6 +96,18 @@ function clumpGeometry(kind, seed) {
   return g;
 }
 
+// The Listening Hollow (hollowfolk/hollow.js) is lived in: its ground is trodden bare, thinning to a
+// few plants at the edge, and so is the path in from the valley stones.
+const HOLLOW_C = [-12.7, 9.3], HOLLOW_PATH = [[-8.3, 1.9], [-12.2, 8.0]];
+function hollowClear(x, z, r) {
+  const d = Math.hypot(x - HOLLOW_C[0], z - HOLLOW_C[1]);
+  if (d < 5.2) return true;
+  if (d < 7.2 && r() < (7.2 - d) / 2) return true;
+  const [a, b] = HOLLOW_PATH, ex = b[0] - a[0], ez = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)));
+  return Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t) < 1.3;
+}
+
 export function buildFlora(env) {
   const { strata, shared, mats, group, T, detail } = env;
   const wood = [], leaf = [];
@@ -115,6 +127,7 @@ export function buildFlora(env) {
     if (pathDist(x, z) < 1.5) continue;
     if (Math.abs(x) < 7.4 && z > 12) continue;                                    // built axis
     if (Math.hypot(x - SITE.dais.x, z - SITE.dais.z) < 4.0 || Math.hypot(x - SITE.totem.x, z - SITE.totem.z) < 1.7) continue;
+    if (hollowClear(x, z, r)) continue;
     const slope = Math.abs(T(x + 0.4, z) - h) + Math.abs(T(x, z + 0.4) - h);
     if (slope > 0.42) continue;
     const sd = streamDist(x, z), wet = 1 - smoothstep(0.5, 6.5, sd - 2.5), patch = smoothstep(0.52, 0.7, fbm2(x * 0.09 + 5, z * 0.09 - 3, 3));

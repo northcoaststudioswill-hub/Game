@@ -32,7 +32,7 @@ export const HOLLOW = {
   shelter: { x: -17.3, z: 6.1, yaw: 0.5 },
   // standing places for the Hollowfolk (where activities happen)
   spots: {
-    door: [-13.7, 10.3], ring: [-12.0, 8.6], benchFront: [-10.75, 7.3], pile: [-9.3, 7.7], spireBase: [-14.25, 14.0],
+    door: [-13.7, 10.3], ring: [-12.0, 8.6], benchFront: [-10.66, 7.08], pile: [-9.3, 7.7], spireBase: [-14.25, 14.0],
     garden: [-11.4, 11.6], gardenFar: [-9.2, 13.4], shelter: [-16.6, 6.5], lookout: [-10.0, 4.4],
   },
   // pierced standing stones that lead from the valley path (each looks toward the spire)

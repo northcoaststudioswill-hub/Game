@@ -117,6 +117,7 @@ export class HollowAnimator {
     this.curl = { L: 0.25, R: 0.25 };
     this.breath = 0; this.exert = 0;
     this.extra = { hp: 0, hr: 0, crouch: 0, lean: 0 };      // per-frame additions the behaviour can set
+    this.sit = 0; this.sitW = 0; this.seatH = 0.075;          // sit: 1 to settle onto a low seat under the hips
   }
 
   setEmotion(name, intensity = 1) { if (EMOTIONS[name]) { this.emotion = name; this.intensity = intensity; } }
@@ -139,7 +140,9 @@ export class HollowAnimator {
     for (const m of MORPHS) this.morph[m] = damp(this.morph[m], ((e.m && e.m[m]) || 0) * I, 6, dt);
     const walkTarget = smooth(0.03, 0.22, this.speed);
     this.walkW = damp(this.walkW, walkTarget, 8, dt);
-    const W = this.walkW;
+    this.sitW = damp(this.sitW, this.speed > 0.05 ? 0 : this.sit, 3.2, dt);
+    const SW = smooth(0, 1, this.sitW);
+    const W = this.walkW * (1 - SW);
     this.cycle = (this.cycle + dt * Math.max(0.35 * W, this.speed) * 0.6 / this.stride * 0.5) % 1;
     const c = this.cycle;
     this.exert = damp(this.exert, clamp(this.speed / 1.4, 0, 1), 0.6, dt);
@@ -176,11 +179,11 @@ export class HollowAnimator {
     const bob = W * (0.010 * bounce * Math.cos(c * TAU * 2) - 0.006 * bounce) - crouch * this.legLen * 0.32;
     const sway = T.sway;
     const pel = bones.pelvis;
-    pel.position.y += bob;
+    pel.position.y += bob - SW * (this.legLen - this.seatH - 0.028);
     pel.position.x += W * 0.010 * sway * Math.sin(c * TAU) + (1 - W) * 0.006 * Math.sin(t * 0.37);
     pel.rotation.set(0, W * 0.16 * Math.sin(c * TAU), W * 0.09 * sway * Math.sin(c * TAU) + (1 - W) * 0.025 * Math.sin(t * 0.37));
     const breathe = 0.5 + 0.5 * Math.sin(this.breath);
-    const lean = 0.05 + this.speed * 0.07 * T.pace + this.emo.tp + this.extra.lean - 0.015 * breathe + crouch * 0.25;
+    const lean = 0.05 + this.speed * 0.07 * T.pace + this.emo.tp + this.extra.lean - 0.015 * breathe + crouch * 0.25 - SW * 0.06;
     bones.torso.rotation.set(lean, -W * 0.12 * Math.sin(c * TAU), -pel.rotation.z * 0.7 - this.turn * 0.04);
     if (r.body.morphTargetInfluences) r.body.morphTargetInfluences[0] = breathe * (0.55 + 0.45 * this.exert);
     const lift = (this.emo.sh + (G && G.sh ? G.sh * gw : 0)) * 0.012;
@@ -217,7 +220,7 @@ export class HollowAnimator {
       if (ph < 0.6) { fz = (0.5 - ph / 0.6) * this.stride; fy = 0; }
       else { const u = (ph - 0.6) / 0.4; fz = (-0.5 + smooth(0, 1, u)) * this.stride; fy = Math.sin(u * Math.PI) * 0.055 * (0.8 + 0.2 * bounce); }
       const bx = this.bind['ankle' + S].x + this.bind['knee' + S].x + this.bind['hip' + S].x;   // character x of the ankle
-      _a.set(bx + (1 - W) * s * 0.008 * crouch * 3, this.ankleY + fy * W, 0.012 + fz * W - crouch * 0.03);
+      _a.set(bx + (1 - W) * s * 0.008 * crouch * 3 + SW * s * 0.022, this.ankleY + fy * W, 0.012 + fz * W - crouch * 0.03 + SW * this.legLen * 0.86);
       g.localToWorld(_a);
       const gh = ground ? ground(_a.x, _a.z, gy) : gy;
       const off = clamp(gh - gy, -0.12, 0.12);
@@ -225,10 +228,11 @@ export class HollowAnimator {
       drop = Math.min(drop, off);
       feet[S] = { p: _a.clone(), swing: ph >= 0.6 ? (ph - 0.6) / 0.4 : -1 };
     }
-    if (drop < 0) { pel.position.y += drop * 0.9; g.updateMatrixWorld(true); }
+    if (drop < 0) { pel.position.y += drop * 0.9 * (1 - SW); g.updateMatrixWorld(true); }
     for (const S of ['L', 'R']) {
       const L = this.limb['leg' + S];
-      _p.copy(L.pole).applyQuaternion(g.quaternion);
+      _p.copy(L.pole); if (SW > 0) _p.lerp(_d.set(0, 1, 0.4), SW * 0.7).normalize();
+      _p.applyQuaternion(g.quaternion);
       this.solve(L, feet[S].p, _p);
       // feet stay flat to the body's heading; a little toe-off and heel strike while walking
       const sw = feet[S].swing;
@@ -252,6 +256,10 @@ export class HollowAnimator {
       _a.multiplyScalar(0.955).applyAxisAngle(_b.set(1, 0, 0), -(swing + idle) + lean * 0.8);
       _a.x += s * crouch * 0.03;
       let tx = sh[0] + _a.x, ty = sh[1] + _a.y, tz = sh[2] + _a.z;
+      if (SW > 0) {                                   // seated: hands rest on the knees
+        const kx = s * (this.rig.def.hipW + 0.03), ky = this.legLen + 0.05, kz = this.legLen * 0.62;
+        tx += (kx - tx) * SW; ty += (ky - ty) * SW; tz += (kz - tz) * SW;
+      }
       let curl = 0.3 + 0.1 * Math.sin(t * 0.6 + s);
       const tg = G && G[S];
       if (tg) {

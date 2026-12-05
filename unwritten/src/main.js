@@ -25,6 +25,7 @@ import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
 import { ListeningHollow } from './hollowfolk/hollow.js';
+import { Village } from './hollowfolk/village.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -133,6 +134,9 @@ class Game {
     this.scene.add(this.world.group);
     // the Listening Hollow is sculpted a few milliseconds per frame (see step)
     this.hollow = this.world.site ? new ListeningHollow(this.world, { detail: Math.min(1, DETAIL[c.render.quality] ?? 1) }) : null;
+    // and its people, sculpted after it, one at a time
+    if (this.village) this.village.dispose();
+    this.village = this.hollow ? new Village(this.world, this.hollow, { scene: this.world.group, detail: Math.min(1, DETAIL[c.render.quality] ?? 1) }) : null;
     this.scene.background = this.world.sky || this.world.fog.color;
     this.scene.fog = new THREE.FogExp2(this.world.fog.color, this.world.fog.density);
     this._palette = c.world.palette;
@@ -319,9 +323,11 @@ class Game {
       c.focus = best ? best.position : null; c.focusAmt = bestS;
     }
     this.animator.update(dt, c, this.world.collision);
-    if (this.hollow && !this.hollow.ready) {
-      const H = this.hollow, near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
-      H.update(near ? 24 : 5);
+    if (this.hollow) {
+      const near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
+      if (!this.hollow.ready) this.hollow.update(near ? 24 : 5);
+      else if (!this.village.ready) this.village.build(near ? 20 : 4);
+      this.village.update(dt, c);
     }
     this.cam.update(dt, input, c);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
@@ -527,7 +533,7 @@ const hud = new Hud(document.getElementById('ui'));
 requestAnimationFrame(() => setTimeout(() => {
   const t0 = performance.now();
   const game = window.__game = new Game(hud);
-  window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES };
+  window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES, game: this };
   game.buildMs = Math.round(performance.now() - t0);
   hud.setDevice(game.mobile ? 'touch' : 'keyboard');
   if (!game.manual) { hud.reveal(); setTimeout(() => hud.showHints(true), 4200); } else hud.veil.style.display = 'none';
