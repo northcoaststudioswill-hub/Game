@@ -1,8 +1,8 @@
 // OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
 // the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
 'use strict';
-Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
-Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', diane: '#c8a070', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
+Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', diane: 'A NOTE FROM DIANE', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
 
 const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',
   'THREE SECONDS AGO', 'ONE INCIDENT REPORT LATER', 'AFTER A WORD FROM OUR SPONSORS', 'PREVIOUSLY, ON EVERYTHING'];
@@ -59,15 +59,15 @@ const J_CLUES = [
   ['This J asked the Organ for its endorsement. Got it.', 'glenn'], ['This J ended a press conference by declaring it permanent.', 'glenn'],
 ];
 const J_HUFF = { zeke: "I'm not a J. I'm a developer.", mort: 'Four thousand years, and I am being bullied with a consonant.', glenn: 'No comment. Next question.' };
-// Sav's light: a secret room in every episode. When somebody is alone, a warm light comes down and he says the place is fried.
-const SAV_LINES = [
-  n => `This place is fried, man. ${n.deaths} deaths. ${n.jar} in the swear jar. Patch 0.47. Fried.`,
-  n => `Hey. It's quiet in here. Out there it's ${n.elections} elections and a Dome. Take a minute. Take a life, actually. Here.`,
-  n => `I sell houses. I make music. I'm the only normal guy in town. ${n.deaths} deaths, man. That's not normal.`,
-  n => `Fried, man. The whole place. But you found the light. Here, have a spare you.`,
-  n => `Top of the Dome, man. Long way down. You've done it ${n.deaths} times. Here. One more.`,
-  n => `Hear that? The hum. Only song in this town I didn't write. Take a life, man.`,
-  n => `It's 3 A.M. Nobody's supposed to be up. Except us, man. ${n.jar} in the jar. Here.`,
+// Diane's stash: a secret room in every episode. Trish's roommate. Never seen. Always sends cans.
+const DIANE_NOTES = [
+  n => `Zeke. Your mother says I'm not real. I pay half the rent. I'm real. ${n.deaths} deaths? Eat something. Take a can. - Diane`,
+  n => `Do not tell Trish about this room. I am allowed a room. Here is a spare you. - D.`,
+  n => `${n.elections} elections and nobody has asked me to vote. Fine. Have a life. - Diane`,
+  n => `I always send cans. Trish knows I always send cans. She still yells. Take one. - Diane`,
+  n => `I can hear Trish from up here. I can hear Trish from everywhere. Here. One more you. - D.`,
+  n => `${n.jar} in the swear jar. Half of that is your mother. Here. - Diane`,
+  n => `It's 3 A.M. I'm not here. I was never here. The cans were always here. - Diane`,
 ];
 
 // ---------- the season ----------
@@ -309,7 +309,7 @@ const CREDITS = [
   ['ZEKE', 'the app guy. ships it broken'], ['BEEF', 'as himself'], ['JUNE', 'grows it, cooks it, ends it'],
   ['BRICK', 'supervised'], ['GARY', 'did the work'], ['LIL CACHE', 'pressed the button'], ['MAYOR GLENN', 'again'],
   ['VERN', 'two stars'], ['TRISH', 'up since four'], ['MORT', 'never once late'], ['EDRIC SORREL', 'counted everything'],
-  ['SAV', 'the only normal guy'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
+  ['DIANE', 'not pictured'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
   ['GUEST STARS', 'from HOLD THAT NOTE!'], ['THE FEED', 'asked for plumbing, but more'], ['THE REEDKIN', 'ate the sound'],
   ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['THE METRONOME', 'kept time'], ['THE KEYNOTE', 'held the note'], ['', ''],
   ['PATCH 0.47', 'shipped broken'], ['PATCH 0.49', 'did not ship'], ['', ''],

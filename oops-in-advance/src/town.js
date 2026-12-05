@@ -1,9 +1,9 @@
 // OOPS IN ADVANCE: the town's paperwork. Lore props in the back of every act, the people the show never puts up front,
 // Gary's one sentence, and Linda, who lives in whatever water you're in. Works with extras.js.
 'use strict';
-Object.assign(COL, { triston: '#6a9a3a', kyron: '#6a6a7a', keith: '#b84a3a', scapula: '#a8a8d0', sav: '#e8a050', linda: '#4a9a8a' });
-Object.assign(NAME, { triston: 'TRISTON', kyron: 'KYRON STRAINS', keith: 'BIG KEITH', scapula: 'SCAPULA', sav: 'SAV', linda: 'LINDA' });
-Object.assign(XLEGS, { triston: ['#4a4a56', '#ececec'], kyron: ['#2a2a34', '#1a1a20'], keith: ['#3a3a4a', '#2a2a30'], scapula: ['#e8e8f0', '#ffffff'], sav: ['#4a3a2a', '#2a1a10'] });
+Object.assign(COL, { triston: '#6a9a3a', kyron: '#6a6a7a', keith: '#b84a3a', scapula: '#a8a8d0', linda: '#4a9a8a' });
+Object.assign(NAME, { triston: 'TRISTON', kyron: 'KYRON STRAINS', keith: 'BIG KEITH', scapula: 'SCAPULA', linda: 'LINDA' });
+Object.assign(XLEGS, { triston: ['#4a4a56', '#ececec'], kyron: ['#2a2a34', '#1a1a20'], keith: ['#3a3a4a', '#2a2a30'], scapula: ['#e8e8f0', '#ffffff'] });
 
 // ---------- the people the show never puts up front ----------
 const PEOPLE = {
@@ -42,10 +42,10 @@ const GARY_SAYS = [
 const PROPS = {
   farm: ['chalk', 'garden', 'house', 'zj', 'lines'],
   gas: ['receipts', 'lines', 'yukon', 'air'],
-  sewer: ['van', 'wife', 'lines', 'tape'],
+  sewer: ['van', 'wife', 'lines', 'gutter'],
   hall: ['ballot', 'clerk', 'tribunal', 'mort', 'lines'],
   dome: ['c6', 'plaque', 'lines', 'kyronmic'],
-  pipes: ['valves', 'tape', 'c6', 'lines'],
+  pipes: ['valves', 'gauge', 'c6', 'lines'],
   data: ['button', 'patch', 'spawnrep', 'training', 'c6'],
 };
 const CHALK = ['A SLOW DAY IS STILL A GOOD DAY', 'GO WATER YOURSELF', 'PER MY LAST EMAIL: NO HATS', 'ZUCCHINI 2 FOR 1 (NOT YOU)', 'INCIDENT REPORTS: ASK INSIDE'];
@@ -98,6 +98,7 @@ function drawProp(q) {
       row('ZEKE DIES THIS ACT', dead ? 'PAID x' + ad : '+250', dead ? '#ffd23a' : '#fff', 0);
       row('ALL THREE Js', js >= 3 ? 'PAID' : (js ? '-' : '+') + (400 - js * 150), js >= 3 ? '#ffd23a' : '#fff', 1);
       row('GARY SPEAKS', G.garySaid && G.garySaid[G.ep] ? 'PAID' : '+9000', G.garySaid && G.garySaid[G.ep] ? '#ffd23a' : '#fff', 2);
+      if (G.bet && G.bet.act === G.act && G.bet.ep === G.ep) text(ad ? 'YOUR BET: LOST' : 'YOUR BET: 15 → 45', x, top + 41, { size: 4.6, f: FT, al: 'center', c: ad ? '#ff9a8a' : '#ffd23a', out: 1.2 });
       break;
     }
     case 'receipts': { // Vern's night shift reviews, pinned up
@@ -126,12 +127,12 @@ function drawProp(q) {
       text('BRICK.', 0, -2.5, { size: 4, f: FT, al: 'center', c: INK }); text('NO.', 0, 2.5, { size: 5, f: FT, al: 'center', c: '#c83838' }); text('- YOUR WIFE', 0, 6.4, { size: 2.8, f: FT, al: 'center', c: '#6a5a4a' }); cx.restore();
       break;
     }
-    case 'tape': { // Sav's tape deck: seven tracks, warm light
-      cx.fillStyle = 'rgba(255,220,150,.10)'; cx.beginPath(); cx.moveTo(x - 4, y - 70); cx.lineTo(x + 4, y - 70); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
-      paper(RR(x - 12, y - 10, 24, 10, 2), '#3a2a20', { sh: 1 }); paper(RR(x - 8, y - 8.5, 16, 6, 1), '#c8b090', { sh: 0, line: 0.5 });
-      for (const sx of [-3.5, 3.5]) { paper(CI(x + sx, y - 5.5, 1.8), '#3a2a20', { sh: 0, line: 0.3 }); cx.strokeStyle = '#c8b090'; cx.lineWidth = 0.5; cx.beginPath(); cx.moveTo(x + sx, y - 5.5); cx.lineTo(x + sx + Math.cos(t * 0.1) * 1.6, y - 5.5 + Math.sin(t * 0.1) * 1.6); cx.stroke(); }
-      text('TRACK ' + (1 + (Math.floor(t / 900) % 7)) + ' OF 7', x, y - 13, { size: 4.2, f: FT, al: 'center', c: '#ffd9a0', out: 1 });
-      if (t % 50 === 0) part(x + rand(-6, 6), y - 12, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.6, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
+    case 'gutter': propSign(x, y, 40, 22, '#3a4a3a', [['THE GUTTER', '#c8e8a0', 7], ['YOU ARE IN IT', '#fff6e0', 5], ['- DRAIN DADDIES', '#8ab0a0', 4]]); break;
+    case 'gauge': { // a pressure gauge, reading what it reads
+      paper(RR(x - 2, y - 26, 4, 26, 1), '#a8742c', { sh: 1 }); paper(CI(x, y - 34, 10), '#f4f0e6', { sh: 1.2 }); paper(CI(x, y - 34, 8), '#fffdf6', { sh: 0, line: 0.5 });
+      cx.fillStyle = 'rgba(216,58,58,.5)'; cx.beginPath(); cx.moveTo(x, y - 34); cx.arc(x, y - 34, 8, -0.6, 0.2); cx.fill();
+      const a = -2.4 + 1.9 + Math.sin(t * 0.05) * 0.5 + (hsh(Math.floor(t / 40)) - 0.5) * 0.4; cx.strokeStyle = INK; cx.lineWidth = 0.9; cx.beginPath(); cx.moveTo(x, y - 34); cx.lineTo(x + Math.cos(a) * 6.5, y - 34 + Math.sin(a) * 6.5); cx.stroke();
+      text('PRESSURE', x, y - 38.5, { size: 2.8, f: FT, al: 'center', c: '#888' }); text('VIBES', x, y - 28.5, { size: 3.2, f: FT, al: 'center', c: '#c83838' });
       break;
     }
     case 'ballot': { // the weekly election. Every week.

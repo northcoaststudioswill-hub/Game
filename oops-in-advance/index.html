@@ -627,7 +627,7 @@ function drawJune(x, y, f, o = {}) {
 
 // ---------- portraits for the cards ----------
 function bust(who, x, y, s) {
-  if (who in { trish: 1, kael: 1, sav: 1, feed: 1, reed: 1, todd: 1 }) return bust2(who, x, y, s);
+  if (who in { trish: 1, kael: 1, feed: 1, reed: 1, todd: 1 }) return bust2(who, x, y, s);
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   const shoulders = (c) => paper(RR(-17, -4, 34, 18, 9), c);
   const head = (c, ry) => paper(EL(0, -15, 10.5, ry || 11.5), c || SKIN);
@@ -1171,19 +1171,23 @@ function drawExit(e) { // the end of an act: a door with a TV-guide card on it
   cx.save(); cx.translate(x, y - 46 + Math.sin(T * 0.1) * 1.5); cx.rotate(-0.06);
   paper(RR(-26, -8, 52, 15, 3), '#ffd23a', { sh: 1.5 }); text('NEXT ACT →', 0, 3, { size: 7.5, f: FT, al: 'center' }); cx.restore();
 }
-function drawSavLight(x, y, got) { // a warm light comes down
-  const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
-  const g = cx.createLinearGradient(0, y - 64, 0, y); g.addColorStop(0, `rgba(255,220,140,0)`); g.addColorStop(1, `rgba(255,220,140,${a})`);
-  cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 8, y - 64); cx.lineTo(x + 8, y - 64); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
+function drawSavLight(x, y, got) { // Diane's stash: her lamp, her chair, her cans. Not her. Never her.
+  const a = got ? 0.1 : 0.2 + Math.sin(T * 0.05) * 0.05;
+  const g = cx.createRadialGradient(x - 14, y - 26, 2, x - 14, y - 26, 40); g.addColorStop(0, `rgba(255,220,140,${a + 0.1})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+  cx.fillStyle = g; cx.fillRect(x - 56, y - 66, 84, 66);
+  // the lamp
+  paper(RR(x - 15, y - 26, 1.6, 26, 0.8), '#5a4a3a', { sh: 0.5 }); paper(EL(x - 14.2, y - 1, 4, 1.2), '#5a4a3a', { sh: 0, line: 0.4 });
+  paper(PL([x - 19, y - 26, x - 9.5, y - 26, x - 11.5, y - 33, x - 17, y - 33]), '#f4d890', { sh: 0.6, line: 0.6 });
+  // the chair, with a Diane-shaped dent in it
+  paper(RR(x - 6, y - 20, 16, 12, 3), '#8a4a5a', { sh: 1 }); paper(RR(x - 8, y - 11, 20, 8, 2.5), '#9a5a6a', { sh: 1 });
+  paper(RR(x - 9, y - 14, 4, 11, 2), '#8a4a5a', { sh: 0.6, line: 0.6 }); paper(RR(x + 9, y - 14, 4, 11, 2), '#8a4a5a', { sh: 0.6, line: 0.6 });
+  paper(EL(x + 2, y - 10, 5, 1.4), 'rgba(60,20,30,.3)', { sh: 0, line: 0 });
+  paper(RR(x - 3, y - 3, 2, 3, 0.5), '#4a2a2a', { sh: 0, line: 0.3 }); paper(RR(x + 7, y - 3, 2, 3, 0.5), '#4a2a2a', { sh: 0, line: 0.3 });
   if (got) return;
-  cx.save(); cx.translate(x, y); // Sav: the only normal guy. Plain hoodie, headphones round his neck
-  paper(EL(0, 0, 7, 1.6), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
-  limb(-2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe'); limb(2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe');
-  paper(RR(-5.5, -20, 11, 12, 3.5), COL.sav); paper(CI(0, -25.5, 6), SKIN);
-  paper(() => { cx.beginPath(); cx.ellipse(0, -28, 6.4, 4, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
-  cx.strokeStyle = '#2a2a30'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(0, -20, 4.5, 0.2, Math.PI - 0.2); cx.stroke();
-  cx.fillStyle = INK; cx.fillRect(-2.6, -26, 1, 1); cx.fillRect(1.6, -26, 1, 1); cx.fillRect(-1.5, -22.6, 3, 0.7);
-  cx.restore();
+  // the cans, stacked, and the note
+  for (const [cxp, cyp] of [[16, -3], [21, -3], [26, -3], [18.5, -9], [23.5, -9], [21, -15]]) drawCan(x + cxp, y + cyp);
+  cx.save(); cx.translate(x + 2, y - 17); cx.rotate(-0.08 + Math.sin(T * 0.04) * 0.03); paper(RR(-5, -4, 10, 8, 0.5), '#fff6e0', { sh: 0.5, line: 0.4 });
+  text('- D.', 0, 1.6, { size: 4, f: FT, al: 'center', c: '#8a4a5a' }); cx.restore();
 }
 function drawVehicle(x, y, w, k) {
   if (k === 'car' || k === 'yukon') {
@@ -1220,10 +1224,6 @@ function bust2(who, x, y, s) { // the new portraits
     paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -21, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#3a2a1a', { sh: 0 });
     paper(RR(-8, -16, 16, 4, 2), 'rgba(255,255,255,.4)', { sh: 0, line: 0.8 }); eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-2.5, -7, 5, 1);
     paper(RR(-14, 3, 10, 6, 1), '#fff', { sh: 0, line: 0.6 }); text('CLERK', -9, 7.6, { size: 3.2, f: FT, al: 'center', c: '#7a2a3a' });
-  } else if (who === 'sav') {
-    paper(RR(-17, -4, 34, 18, 9), COL.sav); cx.strokeStyle = '#2a2a30'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, -3, 9, 0.1, Math.PI - 0.1); cx.stroke();
-    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
-    eyes(-14, 4); cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, -9, 4, 0.3, Math.PI - 0.3); cx.stroke();
   } else if (who === 'feed') { // the Feed: never blinked, wants your watch time
     paper(RR(-18, -30, 36, 36, 6), '#14101c', { sh: 1.4 }); paper(RR(-15, -27, 30, 30, 4), '#2a1a3a', { sh: 0 });
     paper(CI(0, -12, 9), '#ff2aa8', { sh: 0, line: 0.8 }); paper(CI(0, -12, 4), '#fff1d0', { sh: 0, line: 0 }); paper(CI(0, -12, 1.8), INK, { sh: 0, line: 0 });
@@ -1271,7 +1271,7 @@ function mapMaker(W, oy = 0) {
   m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
   m.arc = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y - Math.round(Math.sin((x - x0) / Math.max(1, x1 - x0) * Math.PI) * 2)); };
   m.booth = (x, lines) => L.ents.push({ t: 'booth', x, y: 0, id: id++, lines });
-  // Sav's light: a room behind a fake wall, with a roof so it reads as a room
+  // Diane's stash: a room behind a fake wall, with a roof so it reads as a room
   m.sav = x => { m.fake(x, 9, 3, 4); for (let i = -1; i <= 3; i++) set(x + i, 8, '#'); m.e('sav', x + 1, 12); };
   return m;
 }
@@ -3146,8 +3146,8 @@ const e7chase = runSpec(6, 1, { threat: 'bar', notes: ['0.49: Installing early. 
 // OOPS IN ADVANCE: every line of Season 1. Voices and running gags are from the show (sitcom/docs/BIBLE.md);
 // the Reedkin, the Keynote and the Feed's crossover come from the game show HOLD THAT NOTE!
 'use strict';
-Object.assign(COL, { trish: '#d84878', kael: '#c9a040', sav: '#e8b060', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
-Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', sav: 'SAV', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
+Object.assign(COL, { trish: '#d84878', kael: '#c9a040', diane: '#c8a070', feed: '#ff2aa8', reed: '#ff7ad8', todd: '#3a64a8' });
+Object.assign(NAME, { trish: 'TRISH', kael: 'EDRIC SORREL (CLERK)', diane: 'A NOTE FROM DIANE', feed: 'THE FEED', reed: 'A REEDKIN', todd: 'OFFICER TODD (DOME GUARD)' });
 
 const TIMECARDS = ['ONE WRONG JUMP LATER', 'JUST THEN', 'ONE HOTFIX LATER', 'MOMENTS LATER', 'A SHORT TIME LATER', 'MEANWHILE, AT THE CHECKPOINT',
   'THREE SECONDS AGO', 'ONE INCIDENT REPORT LATER', 'AFTER A WORD FROM OUR SPONSORS', 'PREVIOUSLY, ON EVERYTHING'];
@@ -3204,15 +3204,15 @@ const J_CLUES = [
   ['This J asked the Organ for its endorsement. Got it.', 'glenn'], ['This J ended a press conference by declaring it permanent.', 'glenn'],
 ];
 const J_HUFF = { zeke: "I'm not a J. I'm a developer.", mort: 'Four thousand years, and I am being bullied with a consonant.', glenn: 'No comment. Next question.' };
-// Sav's light: a secret room in every episode. When somebody is alone, a warm light comes down and he says the place is fried.
-const SAV_LINES = [
-  n => `This place is fried, man. ${n.deaths} deaths. ${n.jar} in the swear jar. Patch 0.47. Fried.`,
-  n => `Hey. It's quiet in here. Out there it's ${n.elections} elections and a Dome. Take a minute. Take a life, actually. Here.`,
-  n => `I sell houses. I make music. I'm the only normal guy in town. ${n.deaths} deaths, man. That's not normal.`,
-  n => `Fried, man. The whole place. But you found the light. Here, have a spare you.`,
-  n => `Top of the Dome, man. Long way down. You've done it ${n.deaths} times. Here. One more.`,
-  n => `Hear that? The hum. Only song in this town I didn't write. Take a life, man.`,
-  n => `It's 3 A.M. Nobody's supposed to be up. Except us, man. ${n.jar} in the jar. Here.`,
+// Diane's stash: a secret room in every episode. Trish's roommate. Never seen. Always sends cans.
+const DIANE_NOTES = [
+  n => `Zeke. Your mother says I'm not real. I pay half the rent. I'm real. ${n.deaths} deaths? Eat something. Take a can. - Diane`,
+  n => `Do not tell Trish about this room. I am allowed a room. Here is a spare you. - D.`,
+  n => `${n.elections} elections and nobody has asked me to vote. Fine. Have a life. - Diane`,
+  n => `I always send cans. Trish knows I always send cans. She still yells. Take one. - Diane`,
+  n => `I can hear Trish from up here. I can hear Trish from everywhere. Here. One more you. - D.`,
+  n => `${n.jar} in the swear jar. Half of that is your mother. Here. - Diane`,
+  n => `It's 3 A.M. I'm not here. I was never here. The cans were always here. - Diane`,
 ];
 
 // ---------- the season ----------
@@ -3454,7 +3454,7 @@ const CREDITS = [
   ['ZEKE', 'the app guy. ships it broken'], ['BEEF', 'as himself'], ['JUNE', 'grows it, cooks it, ends it'],
   ['BRICK', 'supervised'], ['GARY', 'did the work'], ['LIL CACHE', 'pressed the button'], ['MAYOR GLENN', 'again'],
   ['VERN', 'two stars'], ['TRISH', 'up since four'], ['MORT', 'never once late'], ['EDRIC SORREL', 'counted everything'],
-  ['SAV', 'the only normal guy'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
+  ['DIANE', 'not pictured'], ['OFFICER TODD', 'nobody goes up'], ['HAL & NIGEL', 'in the booth'], ['', ''],
   ['GUEST STARS', 'from HOLD THAT NOTE!'], ['THE FEED', 'asked for plumbing, but more'], ['THE REEDKIN', 'ate the sound'],
   ['THE CALLIOPE', 'and THE GRAND ORGAN'], ['THE METRONOME', 'kept time'], ['THE KEYNOTE', 'held the note'], ['', ''],
   ['PATCH 0.47', 'shipped broken'], ['PATCH 0.49', 'did not ship'], ['', ''],
@@ -3908,8 +3908,8 @@ const EXTRA = [
       die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['My wife says hi, bro. She does not. She says no.'] },
     { who: 'june', act: 'sign', sign: 'MY TOMATOES?', near: ['My tomatoes are floating, Zeke.', 'Have you seen a crate of tomatoes. Floating.'],
       die: ['Incident report. Again. Babe.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
-    { who: 'sav', act: 'tape', near: ['Hey. Hi. You doing okay? That is a normal thing to ask.', 'This is track four. It is better when you are alone. You are alone, right?'],
-      die: ['Oh no. Okay. Track five. It is about getting up.'], yay: ['That was nice. I mean that normally.'], idle: ['I sell houses. I also make music. Both are going fine.'] },
+    { who: 'volt', act: 'phone', near: ['chat im in a drain', 'chat i did not walk here. i was carried. by the drain'],
+      die: ['CLIP IT. it smells in here chat'], yay: ['W in the drain'], idle: ['four hundred unread chat. all from brick'] },
     { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'Still alive. How tedious.'],
       die: ['Refund denied, meat.'], yay: ['Early. I love it. I hate it.'], idle: ['Standing still costs extra down here, meat.'] },
   ],
@@ -3944,8 +3944,8 @@ const EXTRA = [
       talk: [['kael', 'Somebody has to fix the valves.'], ['gary', '(Gary fixes the valves.)'], ['kael', 'I counted that as me.'], ['gary', '(Gary lets him.)']],
       near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
       die: ['The Metronome counted that. Badly.'], yay: ['On the beat.'], idle: ['One. And. Two. And.'] },
-    { who: 'sav', act: 'tape', near: ['Track six. It echoes down here. That is the pipes, not me.', 'Hi. Sorry. Is this your pipe? I can show you a nicer pipe. I sell houses.'],
-      die: ['Oh. Okay. I will start the track over.'], yay: ['That was a good part. Like a key change.'], idle: ['The warm light only works if you are alone. I will go.'] },
+    { who: 'mort', act: 'sit', near: ['A minute costs more under under, meat.', 'You hear that tick? That is not my minute.'],
+      die: ['Your minute. Gone. Lovely.'], yay: ['Three minutes early. I love it.'], idle: ['Tick. Tick. That is you, meat.'] },
     { who: 'brick', act: 'clip', near: ['Into the main pipe, bro. Camera behind you.', 'The network wants more pipe. I AM more pipe, bro.'],
       die: ['Bro. Supervisorily: ow.'], yay: ['Half of that is mine, bro.'], idle: ['I supervise from behind the camera, bro.'] },
     { who: 'scapula', act: 'ring', near: ['Zeke. Solid four. Canthal tilt: pending.', 'Rating the town. Gary is a seven and does not know it.'],
@@ -4038,6 +4038,35 @@ function exNearest(r) {
   return best;
 }
 
+// ---------- favors: walk up, press up, and they do what they do ----------
+const exPay = (n, e, broke) => { if (G.pate < n) { exSay(e, broke); sfx.wrong(); return false; } G.pate -= n; word('-' + n, G.p.x, G.p.y - 30, '#ff9a8a'); return true; };
+function exHint(kind) { // where the nearest thing of this kind still is
+  const p = G.p; let best = null, bd = 1e9;
+  for (const e of G.ents) if (e.t === kind && !e.dead && !G.got[gkey(G.act, e.id)]) { const d = Math.abs(e.x - p.x); if (d < bd) { bd = d; best = e; } }
+  return best ? { n: G.ents.filter(e => e.t === kind && !G.got[gkey(G.act, e.id)]).length, dir: best.x < p.x ? 'behind you' : 'ahead', steps: Math.round(bd / 16), up: best.y < p.y - 40 } : null;
+}
+const FAVOR = {
+  june: e => { G.p.zuc = Math.min(15, G.p.zuc + 6); sfx.power(); exSay(e, pick(['Take these. Throw them at hats. Not at me.', 'County zucchini. Six. Bring back the crate.'])); },
+  vern: e => { if (exPay(10, e, 'Coffee is ten pate. Air is free. Go have some air.')) { G.p.cool = Math.min(3, G.p.cool + 1); sfx.power(); exSay(e, 'Coffee. In a can. Two stars. It will take a hit for you.'); } },
+  gary: e => { G.p.cool = Math.max(G.p.cool, 1); sfx.power(); exSay(e, '(Gary hands you a can. Gary says nothing. Gary means it.)'); },
+  trish: e => { G.p.cool = Math.min(3, G.p.cool + 1); sfx.power(); exSay(e, 'Diane sent cans. DIANE ALWAYS SENDS CANS. Take one.'); },
+  mort: e => { if (G.p.min) return exSay(e, 'You already have a minute, meat. One at a time.'); if (exPay(25, e, 'A minute is twenty-five, meat. You have lint.')) { G.p.min = 1; sfx.power(); exSay(e, 'One minute. Die once and I rewind you. That is the contract. Kidding. It is a minute.'); } },
+  brick: e => { if (G.bet && G.bet.act === G.act) return exSay(e, 'You already got action, bro.'); if (exPay(15, e, 'Fifteen to play, bro. Half up front. All of it up front.')) { G.bet = { act: G.act, ep: G.ep, d0: G.deaths }; sfx.select(); exSay(e, 'Fifteen says you make it to the door without dying. Pays forty-five. Brick\'s Lines, bro.'); } },
+  kael: e => { const h = exHint('J'), n = exHint('note'); exSay(e, h ? `${h.n} J${h.n > 1 ? 's' : ''} left in this act. The nearest is ${h.steps} steps ${h.dir}${h.up ? ', and up' : ''}. I counted.` : n ? `No Js left. ${n.n} patch note${n.n > 1 ? 's' : ''}. Nearest, ${n.steps} steps ${n.dir}. I counted.` : 'Nothing left to count here. That has never happened. I am shaken.'); },
+  cache: e => { const h = exHint('sav'); exSay(e, h ? `Bzzt. Scanning. A room nobody is in. ${h.steps} steps ${h.dir}. Behind a wall. It smells like cans. Bzzt.` : 'Bzzt. Scanning. Nothing hidden here. Except my feelings. Bzzt.'); },
+  glenn: e => { addPate(5); exSay(e, 'Campaign finance. Five pate. This is legal. I checked with me.'); word('I VOTED (AGAIN)', e.x, e.y - 60, COL.glenn); },
+  volt: e => { addPate(10); exSay(e, 'say hi chat. ok here, sponsor money. use code ZEKE'); },
+  triston: e => { if (exPay(10, e, '*sniff* The course is ten. You are not ready for the course.')) { word('+1 AURA', G.p.x, G.p.y - 40, COL.triston); exSay(e, '*sniff* Module one: aura. That is the whole module. Good luck.'); } },
+  keith: e => { addPate(3); exSay(e, 'Here. Three pate. It is an apology. For the show. And this.'); },
+  kyron: e => exSay(e, pick(['Source?', 'Who told you that? Nobody told you that.', 'Counterpoint: no.'])),
+  scapula: e => { word((3 + Math.floor(Math.random() * 3)) + '/10', G.p.x, G.p.y - 40, COL.scapula); exSay(e, 'Rated. Do not ask again. You will ask again.'); },
+};
+function betPay() { // the door: Brick pays out, or doesn't
+  const b = G.bet; if (!b || b.act !== G.act || b.ep !== G.ep) return; G.bet = null;
+  if (G.deaths === b.d0) { addPate(45); return 'You made it, bro. Forty-five pate. I hate paying out. I hate it, bro.'; }
+  return "You died, bro. Brick's Lines thanks you for your business.";
+}
+
 // ---------- every frame of play ----------
 function upExtras() {
   if (X.L !== G.L) exBuild();
@@ -4057,6 +4086,7 @@ function upExtras() {
   X.pg = p.ground; X.pvy = p.vy; if (X.sq > 0) X.sq--;
   X.zref.x = p.x; X.zref.y = p.y; X.zref.h = 32;
   // the cast
+  X.talkTo = null;
   for (const e of X.ex) {
     e.t++; if (e.cd > 0) e.cd--; if (e.hop > 0) e.hop--; if (e.wince > 0) e.wince--;
     const dx = p.x - e.x, ad = Math.abs(dx), dy = Math.abs(p.y - e.y);
@@ -4069,6 +4099,7 @@ function upExtras() {
       exSay(e, GARY_SAYS[G.ep % GARY_SAYS.length], 300); word('GARY SAYS SOMETHING', e.x, e.y - 64, COL.gary); sfx.stamp(); G.shake = 2;
       continue;
     }
+    if (!e.used && FAVOR[e.d.who] && ad < 30 && dy < 34 && p.ground && (!X.talkTo || ad < Math.abs(p.x - X.talkTo.x))) X.talkTo = e;
     if (e.talk && !e.tk && ad < 210 && dy < 110) { e.tk = { i: 0, t: 0 }; e.met = 1; e.cd = 9999; }
     if (e.tk && !e.tk.done) {
       const k = e.tk; k.t++;
@@ -4080,6 +4111,7 @@ function upExtras() {
     else if (e.cd === 0 && ad < 120 && X.idle > 180) { exSay(e, pick(e.d.idle || e.d.near)); e.cd = 900; }
   }
   X.deaths = G.deaths - (X.d0 || 0); upLinda();
+  { const e = X.talkTo; if (e && (hit.down || (hit.btn && !p.btn)) && !p.dead && G.st === 'play') { e.used = 1; e.met = 1; if (e.tk) e.tk.done = 1; if (e.mate && e.mate.tk) e.mate.tk.done = 1; e.cd = 500; FAVOR[e.d.who](e); } }
   if (p.dead && !X.dead) { // somebody saw that
     X.dead = 1; const e = exNearest(300);
     if (e) { exSay(e, pick(e.d.die)); e.wince = 70; e.cd = 300; }
@@ -4229,12 +4261,6 @@ function drawExtra(e) {
       if (Math.abs(p.x - x) < 160 && !p.dead) text(String(3 + (Math.floor(e.t / 200) % 3)) + '/10', x, y - 44, { size: 6.5, f: FT, al: 'center', c: '#a8a8d0', out: 1.4, oc: '#fff' });
       break;
     }
-    case 'tape': { // Sav, and a warm light that only comes on when you're alone
-      if (Math.abs(p.x - x) < 110 && !X.ex.some(o => o !== e && Math.abs(o.x - p.x) < 140)) { cx.fillStyle = 'rgba(255,220,150,.14)'; cx.beginPath(); cx.moveTo(x - 4, y - 90); cx.lineTo(x + 4, y - 90); cx.lineTo(x + 30, e.y); cx.lineTo(x - 30, e.y); cx.fill(); }
-      paper(RR(hx - 3.5, hy - 2, 7, 4.4, 0.8), '#3a2a20', { sh: 0.5, line: 0.5 }); cx.fillStyle = '#c8b090'; cx.fillRect(hx - 2.2, hy - 1, 4.4, 2);
-      if (e.t % 70 === 0) part(hx, hy - 4, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.5, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
-      break;
-    }
     case 'beep': if (e.t % 30 === 0) part(x + rand(-6, 6), y - 4, { k: 'dust', vx: rand(-0.5, 0.5), vy: 0.6, life: 16, max: 16, r: 1, c: '#ffd23a' }); break;
   }
 }
@@ -4269,6 +4295,7 @@ function drawCritter(c) {
 }
 // speech bubbles (world space, over everything in the world)
 function drawExBubbles() {
+
   for (const b of X.bubs) {
     const r = b.ref; if (!r) continue;
     if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
@@ -4283,6 +4310,7 @@ function drawExBubbles() {
     cx.restore();
   }
   cx.globalAlpha = 1;
+  const k = X.talkTo; if (k && G.st === 'play' && !k.used) { const bob = Math.abs(Math.sin(T * 0.12)) * 1.5; paper(RR(k.x - (INPUT === 'touch' ? 20 : 14), k.y + 4 - bob, INPUT === 'touch' ? 40 : 28, 11, 3), '#ffd23a', { sh: 1 }); text(INPUT === 'touch' ? 'PRESS: TALK' : '↓ TALK', k.x, k.y + 12 - bob, { size: 6.5, f: FT, al: 'center', c: INK }); }
 }
 
 // ---------- weather and the back of the shot (screen space, behind the world) ----------
@@ -4369,9 +4397,9 @@ function drawBGX(th, camx, camy) {
 // OOPS IN ADVANCE: the town's paperwork. Lore props in the back of every act, the people the show never puts up front,
 // Gary's one sentence, and Linda, who lives in whatever water you're in. Works with extras.js.
 'use strict';
-Object.assign(COL, { triston: '#6a9a3a', kyron: '#6a6a7a', keith: '#b84a3a', scapula: '#a8a8d0', sav: '#e8a050', linda: '#4a9a8a' });
-Object.assign(NAME, { triston: 'TRISTON', kyron: 'KYRON STRAINS', keith: 'BIG KEITH', scapula: 'SCAPULA', sav: 'SAV', linda: 'LINDA' });
-Object.assign(XLEGS, { triston: ['#4a4a56', '#ececec'], kyron: ['#2a2a34', '#1a1a20'], keith: ['#3a3a4a', '#2a2a30'], scapula: ['#e8e8f0', '#ffffff'], sav: ['#4a3a2a', '#2a1a10'] });
+Object.assign(COL, { triston: '#6a9a3a', kyron: '#6a6a7a', keith: '#b84a3a', scapula: '#a8a8d0', linda: '#4a9a8a' });
+Object.assign(NAME, { triston: 'TRISTON', kyron: 'KYRON STRAINS', keith: 'BIG KEITH', scapula: 'SCAPULA', linda: 'LINDA' });
+Object.assign(XLEGS, { triston: ['#4a4a56', '#ececec'], kyron: ['#2a2a34', '#1a1a20'], keith: ['#3a3a4a', '#2a2a30'], scapula: ['#e8e8f0', '#ffffff'] });
 
 // ---------- the people the show never puts up front ----------
 const PEOPLE = {
@@ -4410,10 +4438,10 @@ const GARY_SAYS = [
 const PROPS = {
   farm: ['chalk', 'garden', 'house', 'zj', 'lines'],
   gas: ['receipts', 'lines', 'yukon', 'air'],
-  sewer: ['van', 'wife', 'lines', 'tape'],
+  sewer: ['van', 'wife', 'lines', 'gutter'],
   hall: ['ballot', 'clerk', 'tribunal', 'mort', 'lines'],
   dome: ['c6', 'plaque', 'lines', 'kyronmic'],
-  pipes: ['valves', 'tape', 'c6', 'lines'],
+  pipes: ['valves', 'gauge', 'c6', 'lines'],
   data: ['button', 'patch', 'spawnrep', 'training', 'c6'],
 };
 const CHALK = ['A SLOW DAY IS STILL A GOOD DAY', 'GO WATER YOURSELF', 'PER MY LAST EMAIL: NO HATS', 'ZUCCHINI 2 FOR 1 (NOT YOU)', 'INCIDENT REPORTS: ASK INSIDE'];
@@ -4466,6 +4494,7 @@ function drawProp(q) {
       row('ZEKE DIES THIS ACT', dead ? 'PAID x' + ad : '+250', dead ? '#ffd23a' : '#fff', 0);
       row('ALL THREE Js', js >= 3 ? 'PAID' : (js ? '-' : '+') + (400 - js * 150), js >= 3 ? '#ffd23a' : '#fff', 1);
       row('GARY SPEAKS', G.garySaid && G.garySaid[G.ep] ? 'PAID' : '+9000', G.garySaid && G.garySaid[G.ep] ? '#ffd23a' : '#fff', 2);
+      if (G.bet && G.bet.act === G.act && G.bet.ep === G.ep) text(ad ? 'YOUR BET: LOST' : 'YOUR BET: 15 → 45', x, top + 41, { size: 4.6, f: FT, al: 'center', c: ad ? '#ff9a8a' : '#ffd23a', out: 1.2 });
       break;
     }
     case 'receipts': { // Vern's night shift reviews, pinned up
@@ -4494,12 +4523,12 @@ function drawProp(q) {
       text('BRICK.', 0, -2.5, { size: 4, f: FT, al: 'center', c: INK }); text('NO.', 0, 2.5, { size: 5, f: FT, al: 'center', c: '#c83838' }); text('- YOUR WIFE', 0, 6.4, { size: 2.8, f: FT, al: 'center', c: '#6a5a4a' }); cx.restore();
       break;
     }
-    case 'tape': { // Sav's tape deck: seven tracks, warm light
-      cx.fillStyle = 'rgba(255,220,150,.10)'; cx.beginPath(); cx.moveTo(x - 4, y - 70); cx.lineTo(x + 4, y - 70); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
-      paper(RR(x - 12, y - 10, 24, 10, 2), '#3a2a20', { sh: 1 }); paper(RR(x - 8, y - 8.5, 16, 6, 1), '#c8b090', { sh: 0, line: 0.5 });
-      for (const sx of [-3.5, 3.5]) { paper(CI(x + sx, y - 5.5, 1.8), '#3a2a20', { sh: 0, line: 0.3 }); cx.strokeStyle = '#c8b090'; cx.lineWidth = 0.5; cx.beginPath(); cx.moveTo(x + sx, y - 5.5); cx.lineTo(x + sx + Math.cos(t * 0.1) * 1.6, y - 5.5 + Math.sin(t * 0.1) * 1.6); cx.stroke(); }
-      text('TRACK ' + (1 + (Math.floor(t / 900) % 7)) + ' OF 7', x, y - 13, { size: 4.2, f: FT, al: 'center', c: '#ffd9a0', out: 1 });
-      if (t % 50 === 0) part(x + rand(-6, 6), y - 12, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.6, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
+    case 'gutter': propSign(x, y, 40, 22, '#3a4a3a', [['THE GUTTER', '#c8e8a0', 7], ['YOU ARE IN IT', '#fff6e0', 5], ['- DRAIN DADDIES', '#8ab0a0', 4]]); break;
+    case 'gauge': { // a pressure gauge, reading what it reads
+      paper(RR(x - 2, y - 26, 4, 26, 1), '#a8742c', { sh: 1 }); paper(CI(x, y - 34, 10), '#f4f0e6', { sh: 1.2 }); paper(CI(x, y - 34, 8), '#fffdf6', { sh: 0, line: 0.5 });
+      cx.fillStyle = 'rgba(216,58,58,.5)'; cx.beginPath(); cx.moveTo(x, y - 34); cx.arc(x, y - 34, 8, -0.6, 0.2); cx.fill();
+      const a = -2.4 + 1.9 + Math.sin(t * 0.05) * 0.5 + (hsh(Math.floor(t / 40)) - 0.5) * 0.4; cx.strokeStyle = INK; cx.lineWidth = 0.9; cx.beginPath(); cx.moveTo(x, y - 34); cx.lineTo(x + Math.cos(a) * 6.5, y - 34 + Math.sin(a) * 6.5); cx.stroke();
+      text('PRESSURE', x, y - 38.5, { size: 2.8, f: FT, al: 'center', c: '#888' }); text('VIBES', x, y - 28.5, { size: 3.2, f: FT, al: 'center', c: '#c83838' });
       break;
     }
     case 'ballot': { // the weekly election. Every week.
@@ -5046,10 +5075,12 @@ function upTurn() {
   }
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
+  const bm = betPay();
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
   const keep = { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min };
   const cut = cutNow(); if (cut) Object.assign(keep, { zuc: 0, cool: 0, min: 0 });
   loadAct(G.act + 1); Object.assign(G.p, keep); G.keepItems = true;
+  if (bm) say('brick', bm);
   G.st = 'actcard'; G.stT = 0; sfx.win(); playSong('title');
   if (cut) runCards(cutCards(cut.outro), () => { G.st = 'actcard'; G.stT = 0; });
 }
@@ -5143,7 +5174,7 @@ function upPlayer() {
     else if (p.zuc > 0) { p.zuc--; G.shots.push({ x: p.x + p.f * 6, y: p.y - 16, vx: p.f * 4.2 + p.vx * 0.4, vy: -2.6, rot: 0, life: 140 }); sfx.throw(); }
     else if (!G.seen.nozuc) { G.seen.nozuc = 1; say('zeke', "I don't have anything to throw. I have a laptop. I'm not throwing the laptop."); }
   }
-  if (hit.btn) { if (p.btn > 0) pressButton(); else if (!G.seen.nobtn) { G.seen.nobtn = 1; say('cache', 'No button yet. Find the big red one. Bzzt.'); } }
+  if (hit.btn) { if (p.btn > 0) pressButton(); else if (!X.talkTo && !G.seen.nobtn) { G.seen.nobtn = 1; say('cache', 'No button yet. Find the big red one. Bzzt.'); } }
 }
 function toBeef() {
   const p = G.p; p.beef = 60 * 14; p.w = 20; p.h = 15; p.hover = 100;
@@ -5366,7 +5397,7 @@ function collect(e) {
     case 'sav': {
       G.got[gkey(G.act, e.id)] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
       const n = { deaths: G.deaths, jar: G.jar, elections: 4 + G.ep * 3 };
-      word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('sav', SAV_LINES[G.ep % SAV_LINES.length](n), 360); break;
+      word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('diane', DIANE_NOTES[G.ep % DIANE_NOTES.length](n), 400); break;
     }
     case 'zuc': p.zuc = Math.min(15, p.zuc + 8); sfx.power(); if (first) say('june', 'County zucchini. Won county. Twice. Throw them.'); break;
     case 'fork': p.fork = 3; sfx.ring(); if (first) say('beef', "Woof. (TRANSLATION: 'Tuning fork. From the game show. THROW to hum. Three hums.')"); break;
@@ -6678,7 +6709,7 @@ function drawClear() {
   text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
   const t = TOTALS[G.ep];
   const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
-  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
+  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Diane's stash", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
   rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
   cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
   text(`TONIGHT'S GOAL: ${EP().goal}`, VW / 2, 200, { size: 14, al: 'center' });
@@ -6726,7 +6757,7 @@ function drawMenu() {
     if (open) {
       const f = epFound(i), t = TOTALS[i];
       text(`J ${f.J}/${t.J}   notes ${f.note}/${t.note}`, x + 9, y + 140, { size: 10.5 });
-      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
+      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Diane ✓' : 'Diane ?'}`, x + 9, y + 152, { size: 10.5 });
       paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
       if (!sv.clear && sv.reached) text(`resume: act ${sv.reached + 1}`, x + 9, y + 128, { size: 10, c: '#c83838' });
       else if (sv.share) text(`best share ${sv.share.toFixed(1)}`, x + 9, y + 128, { size: 10, c: '#3a8a3a' });

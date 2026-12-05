@@ -39,8 +39,8 @@ const EXTRA = [
       die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['My wife says hi, bro. She does not. She says no.'] },
     { who: 'june', act: 'sign', sign: 'MY TOMATOES?', near: ['My tomatoes are floating, Zeke.', 'Have you seen a crate of tomatoes. Floating.'],
       die: ['Incident report. Again. Babe.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
-    { who: 'sav', act: 'tape', near: ['Hey. Hi. You doing okay? That is a normal thing to ask.', 'This is track four. It is better when you are alone. You are alone, right?'],
-      die: ['Oh no. Okay. Track five. It is about getting up.'], yay: ['That was nice. I mean that normally.'], idle: ['I sell houses. I also make music. Both are going fine.'] },
+    { who: 'volt', act: 'phone', near: ['chat im in a drain', 'chat i did not walk here. i was carried. by the drain'],
+      die: ['CLIP IT. it smells in here chat'], yay: ['W in the drain'], idle: ['four hundred unread chat. all from brick'] },
     { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'Still alive. How tedious.'],
       die: ['Refund denied, meat.'], yay: ['Early. I love it. I hate it.'], idle: ['Standing still costs extra down here, meat.'] },
   ],
@@ -75,8 +75,8 @@ const EXTRA = [
       talk: [['kael', 'Somebody has to fix the valves.'], ['gary', '(Gary fixes the valves.)'], ['kael', 'I counted that as me.'], ['gary', '(Gary lets him.)']],
       near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
       die: ['The Metronome counted that. Badly.'], yay: ['On the beat.'], idle: ['One. And. Two. And.'] },
-    { who: 'sav', act: 'tape', near: ['Track six. It echoes down here. That is the pipes, not me.', 'Hi. Sorry. Is this your pipe? I can show you a nicer pipe. I sell houses.'],
-      die: ['Oh. Okay. I will start the track over.'], yay: ['That was a good part. Like a key change.'], idle: ['The warm light only works if you are alone. I will go.'] },
+    { who: 'mort', act: 'sit', near: ['A minute costs more under under, meat.', 'You hear that tick? That is not my minute.'],
+      die: ['Your minute. Gone. Lovely.'], yay: ['Three minutes early. I love it.'], idle: ['Tick. Tick. That is you, meat.'] },
     { who: 'brick', act: 'clip', near: ['Into the main pipe, bro. Camera behind you.', 'The network wants more pipe. I AM more pipe, bro.'],
       die: ['Bro. Supervisorily: ow.'], yay: ['Half of that is mine, bro.'], idle: ['I supervise from behind the camera, bro.'] },
     { who: 'scapula', act: 'ring', near: ['Zeke. Solid four. Canthal tilt: pending.', 'Rating the town. Gary is a seven and does not know it.'],
@@ -169,6 +169,35 @@ function exNearest(r) {
   return best;
 }
 
+// ---------- favors: walk up, press up, and they do what they do ----------
+const exPay = (n, e, broke) => { if (G.pate < n) { exSay(e, broke); sfx.wrong(); return false; } G.pate -= n; word('-' + n, G.p.x, G.p.y - 30, '#ff9a8a'); return true; };
+function exHint(kind) { // where the nearest thing of this kind still is
+  const p = G.p; let best = null, bd = 1e9;
+  for (const e of G.ents) if (e.t === kind && !e.dead && !G.got[gkey(G.act, e.id)]) { const d = Math.abs(e.x - p.x); if (d < bd) { bd = d; best = e; } }
+  return best ? { n: G.ents.filter(e => e.t === kind && !G.got[gkey(G.act, e.id)]).length, dir: best.x < p.x ? 'behind you' : 'ahead', steps: Math.round(bd / 16), up: best.y < p.y - 40 } : null;
+}
+const FAVOR = {
+  june: e => { G.p.zuc = Math.min(15, G.p.zuc + 6); sfx.power(); exSay(e, pick(['Take these. Throw them at hats. Not at me.', 'County zucchini. Six. Bring back the crate.'])); },
+  vern: e => { if (exPay(10, e, 'Coffee is ten pate. Air is free. Go have some air.')) { G.p.cool = Math.min(3, G.p.cool + 1); sfx.power(); exSay(e, 'Coffee. In a can. Two stars. It will take a hit for you.'); } },
+  gary: e => { G.p.cool = Math.max(G.p.cool, 1); sfx.power(); exSay(e, '(Gary hands you a can. Gary says nothing. Gary means it.)'); },
+  trish: e => { G.p.cool = Math.min(3, G.p.cool + 1); sfx.power(); exSay(e, 'Diane sent cans. DIANE ALWAYS SENDS CANS. Take one.'); },
+  mort: e => { if (G.p.min) return exSay(e, 'You already have a minute, meat. One at a time.'); if (exPay(25, e, 'A minute is twenty-five, meat. You have lint.')) { G.p.min = 1; sfx.power(); exSay(e, 'One minute. Die once and I rewind you. That is the contract. Kidding. It is a minute.'); } },
+  brick: e => { if (G.bet && G.bet.act === G.act) return exSay(e, 'You already got action, bro.'); if (exPay(15, e, 'Fifteen to play, bro. Half up front. All of it up front.')) { G.bet = { act: G.act, ep: G.ep, d0: G.deaths }; sfx.select(); exSay(e, 'Fifteen says you make it to the door without dying. Pays forty-five. Brick\'s Lines, bro.'); } },
+  kael: e => { const h = exHint('J'), n = exHint('note'); exSay(e, h ? `${h.n} J${h.n > 1 ? 's' : ''} left in this act. The nearest is ${h.steps} steps ${h.dir}${h.up ? ', and up' : ''}. I counted.` : n ? `No Js left. ${n.n} patch note${n.n > 1 ? 's' : ''}. Nearest, ${n.steps} steps ${n.dir}. I counted.` : 'Nothing left to count here. That has never happened. I am shaken.'); },
+  cache: e => { const h = exHint('sav'); exSay(e, h ? `Bzzt. Scanning. A room nobody is in. ${h.steps} steps ${h.dir}. Behind a wall. It smells like cans. Bzzt.` : 'Bzzt. Scanning. Nothing hidden here. Except my feelings. Bzzt.'); },
+  glenn: e => { addPate(5); exSay(e, 'Campaign finance. Five pate. This is legal. I checked with me.'); word('I VOTED (AGAIN)', e.x, e.y - 60, COL.glenn); },
+  volt: e => { addPate(10); exSay(e, 'say hi chat. ok here, sponsor money. use code ZEKE'); },
+  triston: e => { if (exPay(10, e, '*sniff* The course is ten. You are not ready for the course.')) { word('+1 AURA', G.p.x, G.p.y - 40, COL.triston); exSay(e, '*sniff* Module one: aura. That is the whole module. Good luck.'); } },
+  keith: e => { addPate(3); exSay(e, 'Here. Three pate. It is an apology. For the show. And this.'); },
+  kyron: e => exSay(e, pick(['Source?', 'Who told you that? Nobody told you that.', 'Counterpoint: no.'])),
+  scapula: e => { word((3 + Math.floor(Math.random() * 3)) + '/10', G.p.x, G.p.y - 40, COL.scapula); exSay(e, 'Rated. Do not ask again. You will ask again.'); },
+};
+function betPay() { // the door: Brick pays out, or doesn't
+  const b = G.bet; if (!b || b.act !== G.act || b.ep !== G.ep) return; G.bet = null;
+  if (G.deaths === b.d0) { addPate(45); return 'You made it, bro. Forty-five pate. I hate paying out. I hate it, bro.'; }
+  return "You died, bro. Brick's Lines thanks you for your business.";
+}
+
 // ---------- every frame of play ----------
 function upExtras() {
   if (X.L !== G.L) exBuild();
@@ -188,6 +217,7 @@ function upExtras() {
   X.pg = p.ground; X.pvy = p.vy; if (X.sq > 0) X.sq--;
   X.zref.x = p.x; X.zref.y = p.y; X.zref.h = 32;
   // the cast
+  X.talkTo = null;
   for (const e of X.ex) {
     e.t++; if (e.cd > 0) e.cd--; if (e.hop > 0) e.hop--; if (e.wince > 0) e.wince--;
     const dx = p.x - e.x, ad = Math.abs(dx), dy = Math.abs(p.y - e.y);
@@ -200,6 +230,7 @@ function upExtras() {
       exSay(e, GARY_SAYS[G.ep % GARY_SAYS.length], 300); word('GARY SAYS SOMETHING', e.x, e.y - 64, COL.gary); sfx.stamp(); G.shake = 2;
       continue;
     }
+    if (!e.used && FAVOR[e.d.who] && ad < 30 && dy < 34 && p.ground && (!X.talkTo || ad < Math.abs(p.x - X.talkTo.x))) X.talkTo = e;
     if (e.talk && !e.tk && ad < 210 && dy < 110) { e.tk = { i: 0, t: 0 }; e.met = 1; e.cd = 9999; }
     if (e.tk && !e.tk.done) {
       const k = e.tk; k.t++;
@@ -211,6 +242,7 @@ function upExtras() {
     else if (e.cd === 0 && ad < 120 && X.idle > 180) { exSay(e, pick(e.d.idle || e.d.near)); e.cd = 900; }
   }
   X.deaths = G.deaths - (X.d0 || 0); upLinda();
+  { const e = X.talkTo; if (e && (hit.down || (hit.btn && !p.btn)) && !p.dead && G.st === 'play') { e.used = 1; e.met = 1; if (e.tk) e.tk.done = 1; if (e.mate && e.mate.tk) e.mate.tk.done = 1; e.cd = 500; FAVOR[e.d.who](e); } }
   if (p.dead && !X.dead) { // somebody saw that
     X.dead = 1; const e = exNearest(300);
     if (e) { exSay(e, pick(e.d.die)); e.wince = 70; e.cd = 300; }
@@ -360,12 +392,6 @@ function drawExtra(e) {
       if (Math.abs(p.x - x) < 160 && !p.dead) text(String(3 + (Math.floor(e.t / 200) % 3)) + '/10', x, y - 44, { size: 6.5, f: FT, al: 'center', c: '#a8a8d0', out: 1.4, oc: '#fff' });
       break;
     }
-    case 'tape': { // Sav, and a warm light that only comes on when you're alone
-      if (Math.abs(p.x - x) < 110 && !X.ex.some(o => o !== e && Math.abs(o.x - p.x) < 140)) { cx.fillStyle = 'rgba(255,220,150,.14)'; cx.beginPath(); cx.moveTo(x - 4, y - 90); cx.lineTo(x + 4, y - 90); cx.lineTo(x + 30, e.y); cx.lineTo(x - 30, e.y); cx.fill(); }
-      paper(RR(hx - 3.5, hy - 2, 7, 4.4, 0.8), '#3a2a20', { sh: 0.5, line: 0.5 }); cx.fillStyle = '#c8b090'; cx.fillRect(hx - 2.2, hy - 1, 4.4, 2);
-      if (e.t % 70 === 0) part(hx, hy - 4, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.5, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
-      break;
-    }
     case 'beep': if (e.t % 30 === 0) part(x + rand(-6, 6), y - 4, { k: 'dust', vx: rand(-0.5, 0.5), vy: 0.6, life: 16, max: 16, r: 1, c: '#ffd23a' }); break;
   }
 }
@@ -400,6 +426,7 @@ function drawCritter(c) {
 }
 // speech bubbles (world space, over everything in the world)
 function drawExBubbles() {
+
   for (const b of X.bubs) {
     const r = b.ref; if (!r) continue;
     if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
@@ -414,6 +441,7 @@ function drawExBubbles() {
     cx.restore();
   }
   cx.globalAlpha = 1;
+  const k = X.talkTo; if (k && G.st === 'play' && !k.used) { const bob = Math.abs(Math.sin(T * 0.12)) * 1.5; paper(RR(k.x - (INPUT === 'touch' ? 20 : 14), k.y + 4 - bob, INPUT === 'touch' ? 40 : 28, 11, 3), '#ffd23a', { sh: 1 }); text(INPUT === 'touch' ? 'PRESS: TALK' : '↓ TALK', k.x, k.y + 12 - bob, { size: 6.5, f: FT, al: 'center', c: INK }); }
 }
 
 // ---------- weather and the back of the shot (screen space, behind the world) ----------

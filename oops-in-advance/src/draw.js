@@ -292,7 +292,7 @@ function drawClear() {
   text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
   const t = TOTALS[G.ep];
   const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
-  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
+  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Diane's stash", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
   rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
   cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
   text(`TONIGHT'S GOAL: ${EP().goal}`, VW / 2, 200, { size: 14, al: 'center' });
@@ -340,7 +340,7 @@ function drawMenu() {
     if (open) {
       const f = epFound(i), t = TOTALS[i];
       text(`J ${f.J}/${t.J}   notes ${f.note}/${t.note}`, x + 9, y + 140, { size: 10.5 });
-      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
+      text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Diane ✓' : 'Diane ?'}`, x + 9, y + 152, { size: 10.5 });
       paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
       if (!sv.clear && sv.reached) text(`resume: act ${sv.reached + 1}`, x + 9, y + 128, { size: 10, c: '#c83838' });
       else if (sv.share) text(`best share ${sv.share.toFixed(1)}`, x + 9, y + 128, { size: 10, c: '#3a8a3a' });

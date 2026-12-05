@@ -337,19 +337,23 @@ function drawExit(e) { // the end of an act: a door with a TV-guide card on it
   cx.save(); cx.translate(x, y - 46 + Math.sin(T * 0.1) * 1.5); cx.rotate(-0.06);
   paper(RR(-26, -8, 52, 15, 3), '#ffd23a', { sh: 1.5 }); text('NEXT ACT →', 0, 3, { size: 7.5, f: FT, al: 'center' }); cx.restore();
 }
-function drawSavLight(x, y, got) { // a warm light comes down
-  const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
-  const g = cx.createLinearGradient(0, y - 64, 0, y); g.addColorStop(0, `rgba(255,220,140,0)`); g.addColorStop(1, `rgba(255,220,140,${a})`);
-  cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 8, y - 64); cx.lineTo(x + 8, y - 64); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
+function drawSavLight(x, y, got) { // Diane's stash: her lamp, her chair, her cans. Not her. Never her.
+  const a = got ? 0.1 : 0.2 + Math.sin(T * 0.05) * 0.05;
+  const g = cx.createRadialGradient(x - 14, y - 26, 2, x - 14, y - 26, 40); g.addColorStop(0, `rgba(255,220,140,${a + 0.1})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+  cx.fillStyle = g; cx.fillRect(x - 56, y - 66, 84, 66);
+  // the lamp
+  paper(RR(x - 15, y - 26, 1.6, 26, 0.8), '#5a4a3a', { sh: 0.5 }); paper(EL(x - 14.2, y - 1, 4, 1.2), '#5a4a3a', { sh: 0, line: 0.4 });
+  paper(PL([x - 19, y - 26, x - 9.5, y - 26, x - 11.5, y - 33, x - 17, y - 33]), '#f4d890', { sh: 0.6, line: 0.6 });
+  // the chair, with a Diane-shaped dent in it
+  paper(RR(x - 6, y - 20, 16, 12, 3), '#8a4a5a', { sh: 1 }); paper(RR(x - 8, y - 11, 20, 8, 2.5), '#9a5a6a', { sh: 1 });
+  paper(RR(x - 9, y - 14, 4, 11, 2), '#8a4a5a', { sh: 0.6, line: 0.6 }); paper(RR(x + 9, y - 14, 4, 11, 2), '#8a4a5a', { sh: 0.6, line: 0.6 });
+  paper(EL(x + 2, y - 10, 5, 1.4), 'rgba(60,20,30,.3)', { sh: 0, line: 0 });
+  paper(RR(x - 3, y - 3, 2, 3, 0.5), '#4a2a2a', { sh: 0, line: 0.3 }); paper(RR(x + 7, y - 3, 2, 3, 0.5), '#4a2a2a', { sh: 0, line: 0.3 });
   if (got) return;
-  cx.save(); cx.translate(x, y); // Sav: the only normal guy. Plain hoodie, headphones round his neck
-  paper(EL(0, 0, 7, 1.6), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
-  limb(-2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe'); limb(2, -10, 0, 9, 3.6, '#4a4a5a', 'shoe');
-  paper(RR(-5.5, -20, 11, 12, 3.5), COL.sav); paper(CI(0, -25.5, 6), SKIN);
-  paper(() => { cx.beginPath(); cx.ellipse(0, -28, 6.4, 4, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
-  cx.strokeStyle = '#2a2a30'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(0, -20, 4.5, 0.2, Math.PI - 0.2); cx.stroke();
-  cx.fillStyle = INK; cx.fillRect(-2.6, -26, 1, 1); cx.fillRect(1.6, -26, 1, 1); cx.fillRect(-1.5, -22.6, 3, 0.7);
-  cx.restore();
+  // the cans, stacked, and the note
+  for (const [cxp, cyp] of [[16, -3], [21, -3], [26, -3], [18.5, -9], [23.5, -9], [21, -15]]) drawCan(x + cxp, y + cyp);
+  cx.save(); cx.translate(x + 2, y - 17); cx.rotate(-0.08 + Math.sin(T * 0.04) * 0.03); paper(RR(-5, -4, 10, 8, 0.5), '#fff6e0', { sh: 0.5, line: 0.4 });
+  text('- D.', 0, 1.6, { size: 4, f: FT, al: 'center', c: '#8a4a5a' }); cx.restore();
 }
 function drawVehicle(x, y, w, k) {
   if (k === 'car' || k === 'yukon') {
@@ -386,10 +390,6 @@ function bust2(who, x, y, s) { // the new portraits
     paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -21, 11, 6, 0, Math.PI, 0); cx.closePath(); }, '#3a2a1a', { sh: 0 });
     paper(RR(-8, -16, 16, 4, 2), 'rgba(255,255,255,.4)', { sh: 0, line: 0.8 }); eyes(-14, 4); cx.fillStyle = INK; cx.fillRect(-2.5, -7, 5, 1);
     paper(RR(-14, 3, 10, 6, 1), '#fff', { sh: 0, line: 0.6 }); text('CLERK', -9, 7.6, { size: 3.2, f: FT, al: 'center', c: '#7a2a3a' });
-  } else if (who === 'sav') {
-    paper(RR(-17, -4, 34, 18, 9), COL.sav); cx.strokeStyle = '#2a2a30'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, -3, 9, 0.1, Math.PI - 0.1); cx.stroke();
-    paper(EL(0, -15, 10.5, 11.5), SKIN); paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7, 0, Math.PI, 0); cx.closePath(); }, '#5a3a22', { sh: 0 });
-    eyes(-14, 4); cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, -9, 4, 0.3, Math.PI - 0.3); cx.stroke();
   } else if (who === 'feed') { // the Feed: never blinked, wants your watch time
     paper(RR(-18, -30, 36, 36, 6), '#14101c', { sh: 1.4 }); paper(RR(-15, -27, 30, 30, 4), '#2a1a3a', { sh: 0 });
     paper(CI(0, -12, 9), '#ff2aa8', { sh: 0, line: 0.8 }); paper(CI(0, -12, 4), '#fff1d0', { sh: 0, line: 0 }); paper(CI(0, -12, 1.8), INK, { sh: 0, line: 0 });

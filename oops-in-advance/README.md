@@ -14,6 +14,7 @@ Open `index.html` in a browser. It works on a phone; turn it sideways.
 | Jump (hold to go higher) | Z, Space or Up | A | JUMP |
 | Throw a zucchini, or ring the tuning fork | X | X | THROW |
 | Press the big red button | C | B or Y | PRESS |
+| Talk to someone in the background | Down or S | Stick or D-pad down | PRESS |
 | Pause | Esc, Enter or P | Menu (☰) | II |
 | Sound | M | Options menu | ♪ |
 
@@ -180,17 +181,16 @@ Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the 
 | --- | --- |
 | Farm | June's chalkboard ("A SLOW DAY IS STILL A GOOD DAY", "GO WATER YOURSELF"); Mort's garden, where the flowers are clocks (DO NOT PICK THE MINUTES); Beef's house, with a pate bowl and an (OUT) sign; Z + J carved into the fence |
 | Gas-N-Go | Vern's receipt reviews (SLUSHIE MACHINE: WOULD NOT RECOMMEND); AIR IS FREE; Trish's Yukon, parked. Walk up to it and she honks and yells, with Diane on speaker |
-| Drains | The Drain Daddies van (SEE ONE. SEND ONE.); a sticky note from Brick's wife ("BRICK. NO."); Sav's tape deck under a warm light, on track whatever of 7 |
+| Drains | The Drain Daddies van (SEE ONE. SEND ONE.); a sticky note from Brick's wife ("BRICK. NO."); a sign for THE GUTTER (YOU ARE IN IT) |
 | Election Day | The ballot box, counting up the weekly election; The Clerk's Office ("I'M EARLY. YOU'RE HIGH."); the H.O.A. TRIBUNAL, in session today and always; MORT: STILL ALIVE. HOW TEDIOUS. |
 | The Dome | A Channel Six screen with a live crawl ("LOCAL MAN FALLS AGAIN (x3)"); the THIS DOME IS TEMPORARY plaque; the Stale & Unfit podcast's ON AIR sign |
-| Pipes | Valve tags ("SOMEBODY HAS TO FIX THE VALVES. - K. (#413)"); Sav's tape deck; Channel Six |
+| Pipes | Valve tags ("SOMEBODY HAS TO FIX THE VALVES. - K. (#413)"); a pressure gauge reading VIBES; Channel Six |
 | Data Center | DO NOT PRESS THE BIG RED BUTTON. - EVERYONE; Zeke's patch notes ("KNOWN ISSUE: EVERYTHING"); Lil Cache's live SPAWN REPORT; IT IS NOT STEALING. IT IS TRAINING. |
 
 **Brick's Lines** turns up in most sets: a live odds board for the act you're in. ZEKE DIES THIS ACT pays out when you die. ALL THREE Js shortens as you find them. GARY SPEAKS is +9000.
 
 **More of the town:**
 - **Triston** sniffs ("allergies") and holds a bag for a friend. His aura is 937 quintillion.
-- **Sav**, the only normal person, carries his tape deck. His warm light only comes on when you're alone with him.
 - **Big Keith** is live on K9K9 and apologizing for it.
 - **Kyron Strains** questions every number the Mayor says.
 - **Scapula** rates Zeke's face. It's a four.
@@ -204,6 +204,25 @@ Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the 
 - Glenn and Kyron ("That is not a real number.");
 - Kael counting Gary's valve work as his;
 - Lil Cache training on Volt's stream.
+
+**Talk to them.** Walk up to someone in the background and press **down** to talk (**PRESS** on touch). Each cast member does one favor per act:
+
+| Who | What they do |
+| --- | --- |
+| June | Six county zucchini, free |
+| Vern | A coffee can (takes a hit) for 10 pate. No pate? "Air is free." |
+| Gary | A can, wordlessly |
+| Trish | A can. Diane sent cans. Diane always sends cans |
+| Mort | Sells you a minute (rewinds you once on death) for 25 pate |
+| Brick | Brick's Lines: bet 15 pate that you reach the door without dying. Pays 45 at the door, and the odds board shows your bet |
+| Kael | Counts what's left: how many Js remain and how many steps away the nearest one is |
+| Lil Cache | Scans for Diane's stash: how far, which way, "smells like cans" |
+| Glenn | 5 pate of campaign finance, plus an I VOTED (AGAIN) sticker |
+| Volt | 10 pate of sponsor money ("use code ZEKE") |
+| Big Keith | 3 pate, as an apology |
+| Triston | Sells you a course for 10 pate. You get +1 AURA, and that's all you get |
+| Kyron | "Source?" |
+| Scapula | Rates your face |
 
 **GARY SAYS SOMETHING.** Once an episode, from act three on, Gary says one real sentence ("I know what the J stands for."). The screen shakes, and Brick's book pays out.
 
@@ -253,7 +272,7 @@ The pipe creatures from *Hold That Note!* turn up in Episodes 3, 4, 6 and 7: pic
 - **Pate cans:** 100 of them are an extra life.
 - **Three J tokens in every act:** grab all three for Brick's game show *Who's That J?* Get all three answers right for an extra life.
 - **Three hidden patch notes in every act.**
-- **Sav's room, once an episode (in Act 1):** find it behind a fake wall. Sav gives you a life and a line about how it's going.
+- **Diane's stash, once an episode (in Act 1):** find it behind a fake wall. Diane is Trish's roommate and is never seen. Her room has a lamp, her chair with the dent in it, and a pyramid of cans. She leaves you a life and a note.
 - **Secret rooms in the other side-on acts:** a fake wall with a roof over it, a few pate and a patch note inside.
 - **Power-ups:**
   - Zucchini to throw.
@@ -277,7 +296,7 @@ Progress saves in the browser, including the furthest act you've reached: Contin
 | Clearing it | 30% |
 | J tokens | 15% |
 | Patch notes | 15% |
-| Sav | 10% |
+| Diane's stash | 10% |
 | Pate | 30% |
 
 Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards from the other timeline.
@@ -311,7 +330,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `levels.js` | The Act 1 map of each episode, and the map-making helpers |
 | `run.js` | The runs and chases: the pseudo-3D engine with hills and bends, the camera, the spin and the slide, crates, the track builder and every world's set pieces and scenery, the seven chasers, and the fourteen runs' writing |
 | `acts.js` | The other side-on acts of every episode, built from a kit of set pieces (hills, plank pits, pools, rides, the sock, crate stacks, steam runs, fan pits, secret rooms) |
-| `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
+| `story.js` | Every line of writing: episodes, booth lines, Diane's notes, the game show, credits |
 | `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
 | `cutaway.js` | The seven cutaways: who you play and what they can do, their maps, the booth's lead-in and the way back, the memory look |
 | `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |

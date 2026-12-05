@@ -31,7 +31,7 @@ function mapMaker(W, oy = 0) {
   m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
   m.arc = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y - Math.round(Math.sin((x - x0) / Math.max(1, x1 - x0) * Math.PI) * 2)); };
   m.booth = (x, lines) => L.ents.push({ t: 'booth', x, y: 0, id: id++, lines });
-  // Sav's light: a room behind a fake wall, with a roof so it reads as a room
+  // Diane's stash: a room behind a fake wall, with a roof so it reads as a room
   m.sav = x => { m.fake(x, 9, 3, 4); for (let i = -1; i <= 3; i++) set(x + i, 8, '#'); m.e('sav', x + 1, 12); };
   return m;
 }

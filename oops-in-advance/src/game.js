@@ -177,10 +177,12 @@ function upTurn() {
   }
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
+  const bm = betPay();
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
   const keep = { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min };
   const cut = cutNow(); if (cut) Object.assign(keep, { zuc: 0, cool: 0, min: 0 });
   loadAct(G.act + 1); Object.assign(G.p, keep); G.keepItems = true;
+  if (bm) say('brick', bm);
   G.st = 'actcard'; G.stT = 0; sfx.win(); playSong('title');
   if (cut) runCards(cutCards(cut.outro), () => { G.st = 'actcard'; G.stT = 0; });
 }
@@ -274,7 +276,7 @@ function upPlayer() {
     else if (p.zuc > 0) { p.zuc--; G.shots.push({ x: p.x + p.f * 6, y: p.y - 16, vx: p.f * 4.2 + p.vx * 0.4, vy: -2.6, rot: 0, life: 140 }); sfx.throw(); }
     else if (!G.seen.nozuc) { G.seen.nozuc = 1; say('zeke', "I don't have anything to throw. I have a laptop. I'm not throwing the laptop."); }
   }
-  if (hit.btn) { if (p.btn > 0) pressButton(); else if (!G.seen.nobtn) { G.seen.nobtn = 1; say('cache', 'No button yet. Find the big red one. Bzzt.'); } }
+  if (hit.btn) { if (p.btn > 0) pressButton(); else if (!X.talkTo && !G.seen.nobtn) { G.seen.nobtn = 1; say('cache', 'No button yet. Find the big red one. Bzzt.'); } }
 }
 function toBeef() {
   const p = G.p; p.beef = 60 * 14; p.w = 20; p.h = 15; p.hover = 100;
@@ -497,7 +499,7 @@ function collect(e) {
     case 'sav': {
       G.got[gkey(G.act, e.id)] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
       const n = { deaths: G.deaths, jar: G.jar, elections: 4 + G.ep * 3 };
-      word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('sav', SAV_LINES[G.ep % SAV_LINES.length](n), 360); break;
+      word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('diane', DIANE_NOTES[G.ep % DIANE_NOTES.length](n), 400); break;
     }
     case 'zuc': p.zuc = Math.min(15, p.zuc + 8); sfx.power(); if (first) say('june', 'County zucchini. Won county. Twice. Throw them.'); break;
     case 'fork': p.fork = 3; sfx.ring(); if (first) say('beef', "Woof. (TRANSLATION: 'Tuning fork. From the game show. THROW to hum. Three hums.')"); break;
