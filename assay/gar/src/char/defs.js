@@ -15,8 +15,8 @@ export const KAEL = {
     iris: '#dca63a', irisSize: 0.56, brow_: 'dark gold', browCol: '#6a4718',
   },
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
-  hair: { style: 'swept', color: '#e3b955', streak: '#2a1d16', part: -1, band: true, seed: 11, volume: 0.6, line: 0.2 },
-  palette: { plate: '#d6c8aa', gilt: '#d4a446', cloth: '#4b2a70', under: '#2d1b45', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
+  hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, seed: 11, volume: 0.3, line: 0.2 },
+  palette: { plate: '#cfbf9f', gilt: '#d4a446', cloth: '#4b2a70', under: '#2d1b45', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
     cuirass: { off: 0.014 }, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.06, lames: 2 }, tassetLen: 0.3,
@@ -35,7 +35,7 @@ export const VANT = {
   build: { shoulders: 0.204, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 0.96, head: 0.97, torso: 1.02, leg: 1.04, arm: 1.03 },
   skin: '#e3bea0', lip: '#b98276',
   face: {
-    jaw: 0.92, chin: 1.12, cheek: 1.18, narrow: 0.94, faceLen: 1.08, eyeSize: 0.92, eyeSpacing: 0.97, eyeTilt: -2,
+    jaw: 0.92, chin: 1.12, cheek: 1.18, narrow: 0.95, faceLen: 1.03, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: -2,
     lidOpen: 0.6, nose: 1.14, mouth: 0.9, brow: -0.0004, browAsym: 0, browAngle: -0.6, browArch: 0.4, browThick: 0.9,
     iris: '#e0c26c', irisSize: 0.5, browCol: '#3a2a20',
   },

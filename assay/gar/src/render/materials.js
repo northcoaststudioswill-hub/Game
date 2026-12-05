@@ -69,6 +69,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     if (k.ao !== false) sh.defines.GAO = 1;
     if (k.strand) sh.defines.GSTRAND = 1;
     if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; }
+    if (k.face && m.userData.face) { sh.defines.GFACE = 1; Object.assign(sh.uniforms, m.userData.face); }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -77,9 +78,15 @@ export function makeMaterial(kind, opts = {}, wear) {
         uniform vec3 uSway;
         #ifdef GTRIM
         attribute float tw; varying float vTw;
+        #endif
+        #ifdef GFACE
+        attribute float fw; varying float vFw;
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRest = position; vRestN = normal; vGuv = uv;
+        #ifdef GFACE
+        vFw = fw;
+        #endif
         #ifdef GTRIM
         vTw = tw;
         #endif
@@ -101,7 +108,10 @@ export function makeMaterial(kind, opts = {}, wear) {
         varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying vec3 vWorld; varying float vAlong; varying vec3 vStrand; varying vec2 vGuv;
         uniform float uDirt, uMud, uMudLine, uWet, uWetLine, uSoot, uScratch, uDamage, uBlood, uFray, uTime, uTele, uHit;
         uniform vec4 uBloodPts[8]; uniform vec4 uSmudge; uniform vec3 uRim, uTeleCol; uniform float uPaint;
-        float gWet = 0.0; float gMud = 0.0;
+        float gWet = 0.0; float gMud = 0.0; float gEye = 0.0; float gWhite = 0.0;
+        #ifdef GFACE
+        varying float vFw; uniform sampler2D uFaceLine, uFaceMask, uIris; uniform vec4 uEyeC; uniform float uEyeS;
+        #endif
         #ifdef GTRIM
         varying float vTw; uniform vec3 uTrimCol;
         #endif
@@ -143,9 +153,34 @@ export function makeMaterial(kind, opts = {}, wear) {
             #endif
             float weave = 0.5 + 0.25 * (sin(wv.x) * sin(wv.y) + sin(wv.x + wv.y * 0.5));
             col *= 0.86 + weave * 0.16 + n1 * 0.08;
+          #elif GK == 8
+            #ifdef GSTRAND
+            {
+              // painted hair: deeper at the root, lighter to the tip, brush strokes running along each lock
+              float st = gn(vec3(vGuv.x * 30.0, vGuv.y * 1.6, 1.7)), st2 = gn(vec3(vGuv.x * 9.0, vGuv.y * 0.8, 5.1));
+              col *= mix(0.72, 1.07, smoothstep(0.1, 0.95, vAlong));
+              col *= 0.9 + 0.14 * st + 0.08 * st2;
+              col = mix(col, col * vec3(0.7, 0.6, 0.5), smoothstep(0.6, 0.78, st2) * 0.4);
+            }
+            #endif
           #elif GK == 7
             col *= 0.86 + n1 * 0.2; roughnessFactor += (n2 - 0.5) * 0.2;
             col = mix(col, col * 1.35, smoothstep(0.62, 0.85, n2) * 0.4); // scuffed highlights
+          #endif
+          #ifdef GFACE
+          {
+            // the drawn face: the eye (white and iris) shows through the lid opening, the line work lies over it
+            float fwt = smoothstep(0.0, 0.6, vFw);
+            vec2 ec = vGuv.x > 0.5 ? uEyeC.xy : uEyeC.zw;
+            vec2 iuv = (vGuv - ec) * uEyeS + 0.5;
+            vec3 eyeC = texture2D(uIris, clamp(iuv, 0.0, 1.0)).rgb;
+            gEye = texture2D(uFaceMask, vGuv).r * fwt;
+            gWhite = gEye * smoothstep(0.3, 0.32, length(iuv - 0.5));
+            col = mix(col, eyeC, gEye);
+            vec4 ln = texture2D(uFaceLine, vGuv);
+            col = mix(col, ln.rgb, ln.a * fwt);
+            roughnessFactor = mix(roughnessFactor, 0.3, gEye * (1.0 - ln.a));
+          }
           #endif
           #ifdef GTRIM
           {
@@ -171,6 +206,7 @@ export function makeMaterial(kind, opts = {}, wear) {
           #if GK == 5 || GK == 8
             gMud *= 0.4; dirtM *= 0.6;
           #endif
+          dirtM *= 1.0 - gEye; sootM *= 1.0 - gEye; gMud *= 1.0 - gEye;
           col = mix(col, col * 0.45 + dirtC * 0.4, dirtM * 0.55);
           col = mix(col, vec3(0.07, 0.06, 0.055), sootM * 0.6);
           col = mix(col, mudC, gMud * 0.85);
@@ -209,10 +245,11 @@ export function makeMaterial(kind, opts = {}, wear) {
           #if GK == 5
             vec3 sd = (vRest - uSmudge.xyz) / max(uSmudge.w, 1e-4);
             vec2 st = vec2(dot(sd.xy, vec2(0.83, -0.55)), dot(sd.xy, vec2(0.55, 0.83)));   // along and across the stroke
-            float sm = length(vec3(st.x * 0.62, st.y * 1.9, sd.z * 1.4));
-            float streak = 0.55 + 0.45 * gn(vec3(st.y * 9.0, st.x * 1.2, 0.0));
-            float smm = (1.0 - smoothstep(0.3, 1.0, sm + (gn(vRest * 300.0) - 0.5) * 0.35)) * streak * step(0.0001, uSmudge.w);
-            col = mix(col, vec3(0.085, 0.075, 0.07), clamp(smm, 0.0, 1.0) * 0.68);
+            // a thumb of soot dragged across the cheek: dense where it landed, feathering along the drag
+            float sm = length(vec3(st.x * 0.5, st.y * 1.7, sd.z * 1.2));
+            float streak = 0.62 + 0.38 * gn(vec3(st.y * 7.0, st.x * 0.9, 0.0));
+            float smm = (1.0 - smoothstep(0.25, 1.0, sm + (gn(vRest * 110.0) - 0.5) * 0.3)) * streak * step(0.0001, uSmudge.w);
+            col = mix(col, vec3(0.07, 0.062, 0.06), clamp(smm, 0.0, 1.0) * 0.8 * (1.0 - gEye));
           #endif
           diffuseColor.rgb = col;
           roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
@@ -225,13 +262,25 @@ export function makeMaterial(kind, opts = {}, wear) {
           vec3 V = normalize(vViewPosition);
           float nv = clamp(dot(normal, -V), 0.0, 1.0);
           // cool sky rim, art-directed
+          #if GK == 8
+          outgoingLight += mix(uRim, diffuseColor.rgb * 2.0, 0.7) * pow(1.0 - nv, 3.0) * 0.14;
+          #else
           outgoingLight += uRim * pow(1.0 - nv, 3.0) * 0.16 * (GK == 9 ? 0.0 : 1.0) * mix(1.0, 0.4, gMud);
+          #endif
           // painted light: the side turned from the key leans cool, the terminator runs warm
           #if NUM_DIR_LIGHTS > 0 && GK != 9
           {
             float ndk = dot(normal, directionalLights[0].direction);
             float lit = smoothstep(-0.08, 0.4, ndk), term = exp(-pow((ndk - 0.1) / 0.17, 2.0));
+            #if GK == 5
+            // skin never greys in shadow: it falls toward a warm rose, and the terminator runs saturated
+            vec3 paint = mix(vec3(0.97, 0.83, 0.85), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.16, 0.93, 0.8), term * (1.0 - gEye));
+            #elif GK == 8
+            // hair holds its colour in shadow and deepens: gold goes to amber, not to grey
+            vec3 paint = mix(vec3(0.9, 0.76, 0.7), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.97, 0.84), term);
+            #else
             vec3 paint = mix(vec3(0.84, 0.92, 1.1), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.98, 0.86), term);
+            #endif
             outgoingLight *= mix(vec3(1.0), paint, uPaint);
           }
           #endif
@@ -240,7 +289,7 @@ export function makeMaterial(kind, opts = {}, wear) {
               vec3 L = directionalLights[0].direction;
               float ndl = dot(normal, L);
               float wrap = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);
-              outgoingLight += diffuseColor.rgb * vec3(0.62, 0.26, 0.12) * (wrap * (1.0 - clamp(ndl, 0.0, 1.0))) * 0.22 * directionalLights[0].color;
+              outgoingLight += diffuseColor.rgb * vec3(0.62, 0.26, 0.12) * (wrap * (1.0 - clamp(ndl, 0.0, 1.0))) * 0.27 * (1.0 - gEye) * directionalLights[0].color;
             #endif
           #endif
           #if GK == 8 && defined(GSTRAND)
@@ -250,9 +299,10 @@ export function makeMaterial(kind, opts = {}, wear) {
               float sp = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0);
               float sp2 = pow(sqrt(max(0.0, 1.0 - (th - 0.2) * (th - 0.2))), 18.0);
               float shadeF = clamp(dot(normal, directionalLights[0].direction) * 0.5 + 0.5, 0.0, 1.0);
-              outgoingLight += directionalLights[0].color * (sp * 0.18 * vec3(1.0, 0.95, 0.8) + sp2 * 0.1 * diffuseColor.rgb) * shadeF;
+              // the highlight is the hair's own colour, lifted: a band of light, never grey
+              vec3 hl = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.82), 0.35) * (0.5 + 2.0 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
+              outgoingLight += directionalLights[0].color * (sp * 0.5 * hl + sp2 * 0.16 * diffuseColor.rgb) * shadeF * smoothstep(0.1, 0.5, vAlong);
             #endif
-            outgoingLight *= mix(0.55, 1.0, smoothstep(0.0, 0.35, vAlong + 0.15));
           #endif
           // hit flash and attack telegraph
           outgoingLight = mix(outgoingLight, vec3(1.0, 0.96, 0.9), uHit * 0.55);
@@ -260,7 +310,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '');
+  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '');
   return m;
 }
 
@@ -278,42 +328,57 @@ function canvasTex(key, w, h, draw, srgb = true) {
 }
 
 // The gold-leaf eye: a dark ring, flecked gold leaf, a pupil, the white.
-export function irisTextures(hex = '#d9a43c', sclera = '#f2ece4') {
-  const col = canvasTex('iris' + hex, 256, 256, (g, w, h) => {
+export function irisTextures(hex = '#d9a43c', sclera = '#f4eee6') {
+  const col = canvasTex('iris2' + hex, 512, 512, (g, w, h) => {
+    const cx = w / 2, cy = h / 2, R = w * 0.3, base = new THREE.Color(hex);
+    const css = (c, a = 1) => { const q = c.clone().convertLinearToSRGB(); return `rgba(${Math.round(q.r * 255)},${Math.round(q.g * 255)},${Math.round(q.b * 255)},${a})`; };
+    const dk = (f) => css(base.clone().multiply(new THREE.Color(f, f * 0.82, f * 0.6)));
+    const lt = (f) => css(base.clone().lerp(new THREE.Color('#fff2c0'), f));
+    // the white, shaded toward the corners and under the lid
     g.fillStyle = sclera; g.fillRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2, R = w * 0.3;
-    // sclera shading toward the edge of the visible ball
-    const sg = g.createRadialGradient(cx, cy, R, cx, cy, w * 0.5);
-    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(150,110,100,0.14)');
+    const sg = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, w * 0.52);
+    sg.addColorStop(0, 'rgba(120,96,104,0)'); sg.addColorStop(1, 'rgba(120,96,104,0.3)');
     g.fillStyle = sg; g.fillRect(0, 0, w, h);
-    const ig = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R);
-    ig.addColorStop(0, '#a8701e'); ig.addColorStop(0.4, hex); ig.addColorStop(0.8, '#f0c860'); ig.addColorStop(0.93, '#9a6a1c'); ig.addColorStop(1, '#2a1a0c');
-    g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
-    // leaf flecks
-    for (let i = 0; i < 160; i++) {
-      const a = Math.random() * Math.PI * 2, r = R * (0.35 + Math.random() * 0.55);
-      g.fillStyle = `rgba(${240 + Math.random() * 15},${200 + Math.random() * 40},${90 + Math.random() * 60},${0.5 + Math.random() * 0.5})`;
-      g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a);
-      g.fillRect(-2, -0.8, 3 + Math.random() * 5, 1.6); g.restore();
+    // the iris: dark above (the lid's shade), brightest in a crescent below
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+    const ig = g.createLinearGradient(0, cy - R, 0, cy + R);
+    ig.addColorStop(0, dk(0.22)); ig.addColorStop(0.3, dk(0.5)); ig.addColorStop(0.62, css(base)); ig.addColorStop(0.9, lt(0.45)); ig.addColorStop(1, lt(0.6));
+    g.fillStyle = ig; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+    // radial fibres, then leaf: small flat flecks that catch at different values
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * Math.PI * 2 + Math.random() * 0.05, r0 = R * (0.34 + Math.random() * 0.1), r1 = R * (0.8 + Math.random() * 0.16);
+      g.strokeStyle = Math.random() < 0.5 ? `rgba(60,34,8,${0.1 + Math.random() * 0.2})` : `rgba(255,236,170,${0.08 + Math.random() * 0.2})`; g.lineWidth = 1 + Math.random() * 2.5;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke();
     }
-    g.strokeStyle = 'rgba(30,18,8,0.9)'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R - 2, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#0d0907'; g.beginPath(); g.arc(cx, cy, R * 0.3, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 130; i++) {
+      const a = Math.random() * Math.PI * 2, r = R * (0.42 + Math.random() * 0.5), below = Math.sin(a) > -0.2 ? 1 : 0.35;
+      g.fillStyle = `rgba(255,${226 + Math.random() * 26},${140 + Math.random() * 70},${(0.25 + Math.random() * 0.55) * below})`;
+      g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a + (Math.random() - 0.5));
+      const fw = 3 + Math.random() * 8, fh = 2 + Math.random() * 4; g.beginPath(); g.moveTo(-fw / 2, 0); g.lineTo(0, -fh / 2); g.lineTo(fw / 2, 0); g.lineTo(0, fh / 2); g.closePath(); g.fill(); g.restore();
+    }
+    // the bright lower crescent
+    const cg = g.createRadialGradient(cx, cy + R * 0.5, 0, cx, cy + R * 0.5, R * 0.62);
+    cg.addColorStop(0, 'rgba(255,240,180,0.55)'); cg.addColorStop(1, 'rgba(255,240,180,0)');
+    g.fillStyle = cg; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+    // the lid's shadow across the top
+    const tg = g.createLinearGradient(0, cy - R, 0, cy - R * 0.1);
+    tg.addColorStop(0, 'rgba(24,12,6,0.75)'); tg.addColorStop(1, 'rgba(24,12,6,0)');
+    g.fillStyle = tg; g.fillRect(cx - R, cy - R, R * 2, R);
+    g.restore();
+    // limbal ring, heavier above
+    g.strokeStyle = 'rgba(38,20,8,0.95)'; g.lineWidth = R * 0.085; g.beginPath(); g.arc(cx, cy, R * 0.955, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(20,10,4,0.9)'; g.lineWidth = R * 0.12; g.beginPath(); g.arc(cx, cy, R * 0.94, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    // pupil, soft-edged
+    const pg = g.createRadialGradient(cx, cy, R * 0.24, cx, cy, R * 0.36);
+    pg.addColorStop(0, 'rgba(14,8,5,1)'); pg.addColorStop(1, 'rgba(14,8,5,0)');
+    g.fillStyle = pg; g.beginPath(); g.arc(cx, cy, R * 0.37, 0, Math.PI * 2); g.fill();
+    // painted catchlights: one large high on the key side, one small opposite and low
+    g.fillStyle = 'rgba(255,255,255,0.96)';
+    g.beginPath(); g.ellipse(cx - R * 0.36, cy - R * 0.4, R * 0.2, R * 0.145, -0.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.beginPath(); g.ellipse(cx + R * 0.38, cy + R * 0.42, R * 0.075, R * 0.06, 0, 0, Math.PI * 2); g.fill();
   });
-  const met = canvasTex('irism' + hex, 128, 128, (g, w, h) => {
-    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2, R = w * 0.3;
-    g.fillStyle = '#8a8a8a'; g.beginPath(); g.arc(cx, cy, R * 0.95, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R * 0.32, 0, Math.PI * 2); g.fill();
-  }, false);
-  // the whites lifted a little (anime eyes read bright); the gold-leaf iris is masked out: it never emits
-  const lift = canvasTex('irisl' + hex, 128, 128, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2, R = w * 0.3;
-    const gr = g.createRadialGradient(cx, cy, R * 0.98, cx, cy, w * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.5)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R * 1.04, 0, Math.PI * 2); g.fill();
-  });
-  return { col, met, lift };
+  return { col };
 }
 
 // Plates and signs: engraved lettering on a gilt-edged plate.

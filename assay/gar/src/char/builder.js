@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mesh as surfaceNets, bakeAO, smax, smin, ellipsoid, cone } from '../core/sdf.js';
 import { layout, buildSkeleton, PARENT } from './skeleton.js';
-import { bodySculpt, headSculpt, handSculpt, eyeSpots, shell, trim, M, lerp3, add3 } from './anatomy.js';
+import { bodySculpt, headSculpt, handSculpt, shell, trim, M, lerp3, add3, FACE } from './anatomy.js';
+import { faceTextures, eyeShape, faceUV } from './face.js';
 import { makeMaterial, wearState, irisTextures } from '../render/materials.js';
 import { buildGear } from './gear.js';
 import { buildHair } from './hair.js';
@@ -123,7 +124,7 @@ export function buildCharacter(def, opts = {}) {
   const mat = {};
   const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, o, wear));
   mk('skin', 'skin', { color: def.skin });
-  mk('face', 'skin', { color: def.skin, vcol: true });
+  mk('face', 'skin', { color: def.skin, vcol: true, face: true });
   mk('lip', 'lip', { color: def.lip || new THREE.Color(def.skin).lerp(new THREE.Color('#a05a50'), 0.4).getStyle() });
   mk('cloth', 'cloth', { color: pal.cloth });
   mk('under', 'cloth', { color: pal.under || pal.cloth });
@@ -140,10 +141,6 @@ export function buildCharacter(def, opts = {}) {
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });
   mk('hairM', 'hair', { color: '#ffffff', strand: true, vcol: true });
   mk('dark', 'dark', {});
-  mk('lash', 'dark', { side: THREE.DoubleSide, ao: false });
-  mk('crease', 'lip', { color: new THREE.Color(def.skin).multiplyScalar(0.62).getStyle(), side: THREE.DoubleSide, ao: false });
-  mk('mouthLine', 'lip', { color: new THREE.Color(def.lip || '#a8705c').multiplyScalar(0.42).getStyle(), side: THREE.DoubleSide, ao: false });
-  mk('brow', 'hair', { color: def.face.browCol || def.hair.color, ao: false, side: THREE.DoubleSide });
 
   const meshes = [];
   const addSkinned = (geo, material, name) => {
@@ -190,7 +187,7 @@ export function buildCharacter(def, opts = {}) {
   const hw = weightsFor(hs.S, hg.attributes.position.array, sk.index, 0.01 * s);
   hg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hw.si, 4));
   hg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(hw.sw, 4));
-  addSkinned(hg, mat.face, 'head');
+  addSkinned(hg, mat.face, 'head').onBeforeRender = hp.gaze;
   const headBone = sk.bones.head;
   for (const o of hp.extras) headBone.add(o);
   const eyes = hp.eyes;
@@ -258,65 +255,46 @@ export function headParts(def, J, mat, wear, q = 1) {
   const hb = [O[0] - 0.12 * s, O[1] - 0.1 * s, O[2] - 0.14 * s, O[0] + 0.12 * s, O[1] + 0.225 * s, O[2] + 0.13 * s];
   const headH = 0.002 * s / Math.sqrt(q);
   const hg = geomFrom((x, y, z) => hs.S.d(x, y, z), hb, headH, { aoScale: 0.008 });
-  // skin and the sculpted hair mass are separate materials; lips are a smooth vertex tint on the skin
+  // lips are a smooth vertex tint on the skin; the face's drawn features are laid over it by
+  // projection straight onto the front of the head (uv = position across the face)
   {
     const pos = hg.attributes.position.array, nrm = hg.attributes.normal.array, n = pos.length / 3, col = new Float32Array(n * 3);
-    const strand = new Float32Array(n * 3), along = new Float32Array(n);
+    const uv = new Float32Array(n * 2), fw = new Float32Array(n);
     const sk0 = new THREE.Color(def.skin), lipC = new THREE.Color(def.lip || '#a8705c');
-    const flow = new THREE.Vector3((def.hair.part ?? -1) * 0.35, -0.15, -1).normalize(), nv = new THREE.Vector3(), tv = new THREE.Vector3();
     for (let v = 0; v < n; v++) {
-      const inf = hs.S.influences(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], 0.0035 * s);
-      let wl = 0, tot = 0;
-      for (const [o, w] of inf) { tot += w; if (o.region === 'lip') wl += w; }
-      wl = Math.min(1, (wl / (tot || 1)) * 1.2);
+      const lx = (pos[v * 3] - O[0]) / s, ly = (pos[v * 3 + 1] - O[1]) / s;
+      const wl = nrm[v * 3 + 2] > 0.2 ? hs.lipW(lx, ly) * (def.face.lipTint ?? 0.55) : 0;
       col[v * 3] = 1 + (lipC.r / sk0.r - 1) * wl; col[v * 3 + 1] = 1 + (lipC.g / sk0.g - 1) * wl; col[v * 3 + 2] = 1 + (lipC.b / sk0.b - 1) * wl;
-      nv.fromArray(nrm, v * 3); tv.copy(flow).addScaledVector(nv, -flow.dot(nv)).normalize();
-      strand[v * 3] = tv.x; strand[v * 3 + 1] = tv.y; strand[v * 3 + 2] = tv.z;
+      const f = faceUV(lx, ly);
+      uv[v * 2] = f[0]; uv[v * 2 + 1] = f[1];
+      fw[v] = Math.min(1, Math.max(0, (nrm[v * 3 + 2] - 0.02) / 0.3));
     }
     hg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    hg.setAttribute('strand', new THREE.BufferAttribute(strand, 3));
-    hg.setAttribute('along', new THREE.BufferAttribute(along, 1));
+    hg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    hg.setAttribute('fw', new THREE.BufferAttribute(fw, 1));
   }
   if (def.smudge) wear.uSmudge.value.set(O[0] + def.smudge[0] * s, O[1] + def.smudge[1] * s, O[2] + def.smudge[2] * s, def.smudge[3] * s);
-  // where the skin is, straight out along +z from inside the head, at a model-space x, y
-  const surfZ = (x, y) => {
-    let z0 = O[2] + 0.02 * s, z1 = z0, d0 = hs.S.d(x, y, z0);
-    if (d0 > 0) return null;
-    for (let z = z0; z < O[2] + 0.15 * s; z += 0.0015 * s) { const d = hs.S.d(x, y, z); if (d > 0) { z1 = z; break; } z0 = z; }
-    if (z1 === O[2] + 0.02 * s) return null;
-    for (let i = 0; i < 14; i++) { const m = (z0 + z1) / 2; if (hs.S.d(x, y, m) > 0) z1 = m; else z0 = m; }
-    return (z0 + z1) / 2;
-  };
+  // the drawn face: line work, the eye openings, and the gold-leaf iris behind them
   const extras = [], eyes = [];
-  const toHead = (p) => [p[0] - O[0], p[1] - O[1], p[2] - O[2]];
-  const iris = irisTextures(def.face.iris || '#d9a43c');
-  const eyeMat = mat.eye || (mat.eye = new THREE.MeshPhysicalMaterial({ map: iris.col, metalnessMap: iris.met, metalness: 1, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04, emissive: new THREE.Color('#fff8ef'), emissiveMap: iris.lift, emissiveIntensity: 0.16 }));
-  for (const e of eyeSpots(def, J)) {
-    const g = new THREE.SphereGeometry(e.r, 24, 18);
-    const p = g.attributes.position.array, uv = g.attributes.uv.array, kk = 1.0 / (def.face.irisSize ?? 0.55) * 0.3 * 2;
-    for (let i = 0; i < p.length / 3; i++) { uv[i * 2] = 0.5 + p[i * 3] / e.r * 0.5 * kk; uv[i * 2 + 1] = 0.5 + p[i * 3 + 1] / e.r * 0.5 * kk; }
-    const em = new THREE.Mesh(g, eyeMat); em.name = 'eyeball'; em.castShadow = false; em.receiveShadow = false;
-    // the ball rotates in the socket; geometry's +z is the gaze
-    const pivot = new THREE.Group(); pivot.position.set(...toHead(e.c)); pivot.add(em);
-    extras.push(pivot); eyes.push(pivot);
-    const lid = lidLine(e, s, def.face, mat.lash, O); lid.name = 'lashes';
-    lid.position.copy(pivot.position); extras.push(lid);
-    const brow = browLine(e, s, def.face, mat.brow, (x, y) => surfZ(x, y)); brow.name = 'brow';
-    brow.position.copy(pivot.position); extras.push(brow);
-  }
-  // the line of the mouth: a drawn seam, not a cut
-  {
-    const pts = [], mw = def.face.mouth ?? 1;
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12, x = (-1 + 2 * t) * 0.0162 * mw;
-      const y = 0.0322 + 0.0009 * Math.cos(t * Math.PI * 2) * 0.5 + (x / 0.0162) ** 2 * 0.0006;   // a faint bow, corners tucked up
-      const z = surfZ(O[0] + x * s, O[1] + y * s);
-      pts.push(new THREE.Vector3(x * s, y * s, (z === null ? O[2] + 0.092 * s : z) - O[2] + 0.0003 * s));
-    }
-    const m = new THREE.Mesh(ribbon(pts, (t) => (0.0002 + 0.00042 * Math.pow(Math.sin(t * Math.PI), 0.6)) * s, new THREE.Vector3(0, 0.15, 1).normalize()), mat.mouthLine || mat.lash);
-    m.name = 'mouth'; extras.push(m);
-  }
-  return { hs, geo: hg, extras, eyes };
+  const ft = faceTextures(def, hs.yl), iris = irisTextures(def.face.iris || '#d9a43c');
+  const eL = eyeShape(def.face, 1, hs.yl), eR = eyeShape(def.face, -1, hs.yl);
+  const fu = mat.face.userData.face = {
+    uFaceLine: { value: ft.line }, uFaceMask: { value: ft.mask }, uIris: { value: iris.col },
+    uEyeC: { value: new THREE.Vector4() }, uEyeS: { value: FACE.span * 0.3 / eL.irisR },
+  };
+  // the gaze: a pivot per eye; turning it slides the iris behind the lids
+  const dir = new THREE.Vector3(), RG = 0.0125, lim = eL.W * 0.42;
+  for (const e of [eR, eL]) { const pv = new THREE.Object3D(); pv.name = 'eye'; pv.position.set(e.iris[0] * s, e.iris[1] * s, 0.085 * s); extras.push(pv); eyes.push(pv); }
+  const gaze = () => {
+    const v = fu.uEyeC.value, c = [eL, eR].map((e, i) => {
+      dir.set(0, 0, 1).applyQuaternion(eyes[1 - i].quaternion);
+      const gx = Math.max(-lim, Math.min(lim, dir.x * RG)), gy = Math.max(-lim * 0.6, Math.min(lim * 0.6, dir.y * RG));
+      return faceUV(e.iris[0] + gx, e.iris[1] + gy);
+    });
+    v.set(c[0][0], c[0][1], c[1][0], c[1][1]);
+  };
+  gaze();
+  return { hs, geo: hg, extras, eyes, gaze };
 }
 
 // A bust for the face bench: head, face parts and hair, unskinned, with the head joint at the origin.
@@ -325,19 +303,15 @@ export function buildHead(def, opts = {}) {
   const J = layout(def), O = J.head;
   const wear = wearState(), mat = {};
   const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, o, wear));
-  mk('face', 'skin', { color: def.skin, vcol: true });
+  mk('face', 'skin', { color: def.skin, vcol: true, face: true });
   mk('hair', 'hair', { color: def.hair.color });
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });
   mk('hairM', 'hair', { color: '#ffffff', strand: true, vcol: true });
-  mk('lash', 'dark', { side: THREE.DoubleSide, ao: false });
-  mk('crease', 'lip', { color: new THREE.Color(def.skin).multiplyScalar(0.62).getStyle(), side: THREE.DoubleSide, ao: false });
-  mk('mouthLine', 'lip', { color: new THREE.Color(def.lip || '#a8705c').multiplyScalar(0.42).getStyle(), side: THREE.DoubleSide, ao: false });
-  mk('brow', 'hair', { color: def.face.browCol || def.hair.color, ao: false, side: THREE.DoubleSide });
   mk('skin', 'skin', { color: def.skin });
   const hp = headParts(def, J, mat, wear, opts.quality ?? 1);
   const root = new THREE.Group(); root.name = def.name + ' (head)';
-  const m = new THREE.Mesh(hp.geo, mat.face); m.position.set(-O[0], -O[1], -O[2]); m.castShadow = m.receiveShadow = true; m.name = 'head';
+  const m = new THREE.Mesh(hp.geo, mat.face); m.position.set(-O[0], -O[1], -O[2]); m.castShadow = m.receiveShadow = true; m.name = 'head'; m.onBeforeRender = hp.gaze;
   root.add(m);
   for (const o of hp.extras) root.add(o);
   if (def.hair.locks !== false) {
@@ -349,49 +323,6 @@ export function buildHead(def, opts = {}) {
   return { def, J, root, mat, wear, eyes: hp.eyes, hs: hp.hs, info: { ms: Math.round(performance.now() - t0), tris: hp.geo.index.count / 3 } };
 }
 
-// The lash line along the upper lid's edge, heavier toward the outer corner; a faint lower line.
-function lidLine(e, s, f, mat, O) {
-  const k = e.side, r = e.r, open = f.lidOpen ?? 0.7, tilt = Math.tan((f.eyeTilt ?? 0) * D2R) * k * -1;
-  const ex = e.c[0] - O[0], R1 = r * 1.125;
-  const curve = (top, n) => {
-    const pts = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, x = (-1.02 + 2.04 * t) * r * -k;               // inner corner to outer corner
-      const u = x / r;
-      const y = top ? r * open * 0.5 + x * tilt - u * u * r * 0.32 : -r * 0.6 + u * u * r * 0.22;
-      const zz = Math.sqrt(Math.max(0, R1 * R1 - x * x - y * y)) * (1.07 / 1.12) + 0.0003 * s;
-      pts.push(new THREE.Vector3(x, y, zz));
-    }
-    return pts;
-  };
-  const grp = new THREE.Group();
-  // the upper lash line: thin at the inner corner, heavy over the iris, a flick past the outer corner
-  const up = curve(true, 18);
-  const last = up[up.length - 1], prev = up[up.length - 3];
-  const dir = last.clone().sub(prev).normalize();
-  up.push(last.clone().addScaledVector(dir, r * 0.22).add(new THREE.Vector3(0, r * 0.06, -r * 0.05)));
-  grp.add(new THREE.Mesh(ribbon(up, (t) => (0.0005 + 0.0021 * Math.pow(Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62), 1.2)) * s * (f.lash ?? 1), new THREE.Vector3(0, 0.35, 1).normalize()), mat));
-  // the lid crease: a soft fold above the lash line, in the skin's own shadow colour
-  if (mat.crease) {
-    const cr = curve(true, 14).map(p => { const q = p.clone(); q.y += r * 0.34; const R2 = r * 1.2, zz = Math.sqrt(Math.max(0, R2 * R2 - q.x * q.x - q.y * q.y)) * (1.07 / 1.12); q.z = Math.max(q.z, zz); return q; });
-    grp.add(new THREE.Mesh(ribbon(cr.slice(3, 14), (t) => 0.00055 * Math.sin(t * Math.PI) * s, new THREE.Vector3(0, 0.6, 1).normalize()), mat.crease));
-  }
-  return grp;
-}
-function browLine(e, s, f, mat, surf) {
-  const k = e.side, pts = [], lift = (f.brow ?? 0) + (k > 0 ? (f.browAsym ?? 0) * 0.0015 : 0);
-  const c = e.c;  // model space eye centre
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;                                   // inner end to outer end
-    const x = k * (-0.011 + t * 0.031) * s;
-    const y = (0.0195 + Math.sin(t * Math.PI) * 0.0032 * (f.browArch ?? 1) + lift - t * 0.0032 * (f.browAngle ?? 1)) * s;
-    const z = surf ? surf(c[0] + x, c[1] + y) : null;
-    pts.push(new THREE.Vector3(x, y, z === null ? (0.0262 - t * t * 0.02) * s : z - c[2] + 0.0006 * s));
-  }
-  // a brush stroke: heavy at the head, tapering to a point at the tail
-  const geo = ribbon(pts, (t) => (0.0019 * Math.pow(1 - t, 0.85) * Math.min(1, 0.55 + t * 6) + 0.00028) * s * (f.browThick ?? 1), new THREE.Vector3(0, 0.25, 1).normalize());
-  return new THREE.Mesh(geo, mat);
-}
 // A thin flat ribbon along points; 'facing' is the direction the ribbon faces, its width runs across.
 export function ribbon(pts, width, facing) {
   const P = [], I = [], Nn = [];

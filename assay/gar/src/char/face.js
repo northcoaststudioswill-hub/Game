@@ -1,0 +1,148 @@
+// The drawn face. An anime-inspired face is a sculpted head with its features drawn on it: the
+// eye shapes, the lash line, the brows and the line of the mouth are designed as shapes, per
+// character, and laid on the skin. Two layers: the eye itself (white and gold-leaf iris, which
+// slides with the gaze behind the lids), and over it the line work.
+import * as THREE from 'three';
+import { FACE } from './anatomy.js';
+
+const D2R = Math.PI / 180;
+const N = 1024;
+
+const bez = (p0, c1, c2, p3, t) => {
+  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return [a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]];
+};
+
+// Eye geometry in head-local units, for one side (k = +1 is the character's left, +x).
+export function eyeShape(f, k, yl = (y) => y) {
+  const es = f.eyeSize ?? 1, W = 0.0185 * es, H = 0.0116 * es * Math.pow((f.lidOpen ?? 0.7) / 0.7, 0.8);
+  const cx = k * FACE.eyeX * (f.eyeSpacing ?? 1), cy = yl(FACE.eyeY), tilt = (f.eyeTilt ?? 0) * D2R;
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  // (u across from the inner corner to the outer, v up) to head-local x, y
+  const at = (u, v) => { const X = u * W, Y = v * H; return [cx + k * (X * ct - Y * st), cy + X * st + Y * ct]; };
+  const sharp = f.eyeSharp ?? 0.5;           // 0 round and open, 1 narrow and angular
+  const up = [[-1, -0.2], [-0.62, 0.95 - sharp * 0.2], [0.15, 1.15 - sharp * 0.12], [1, 0.3 + sharp * 0.12]];
+  const lo = [[1, 0.3 + sharp * 0.12], [0.74, -0.72 + sharp * 0.1], [-0.3, -0.95 + sharp * 0.12], [-1, -0.2]];
+  const upper = (t) => at(...bez(...up, t)), lower = (t) => at(...bez(...lo, t));
+  const irisR = 0.0106 * es * ((f.irisSize ?? 0.55) / 0.55);
+  return { W, H, cx, cy, k, at, upper, lower, irisR, iris: at(0.0, 0.13) };
+}
+
+// Paint the line layer and the eye-opening mask for a character.
+export function faceTextures(def, yl = (y) => y) {
+  const f = def.face;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
+  const line = mk(), mask = mk();
+  const g = line.getContext('2d'), m = mask.getContext('2d');
+  const X = (x) => (x - FACE.x0) / FACE.span * N, Y = (y) => (1 - (y - FACE.y0) / FACE.span) * N, px = (v) => v / FACE.span * N;
+  const path = (c, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])))); if (close) c.closePath(); };
+  m.fillStyle = '#000'; m.fillRect(0, 0, N, N);
+  const skin = new THREE.Color(def.skin), ink = new THREE.Color(f.lashCol || '#1d1411');
+  const shade = skin.clone().multiply(new THREE.Color(0.62, 0.4, 0.36));        // the skin's own shadow colour, for creases
+  const css = (c, a = 1) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
+  const cs = (c) => new THREE.Color(c).convertLinearToSRGB();   // THREE colours are linear; the canvas is sRGB
+  const inkS = css(cs(ink)), shadeS = (a) => css(cs(shade), a);
+
+  // blush: warmth in the cheeks, the nose and the ears is what stops skin reading as plastic
+  for (const k of [-1, 1]) {
+    const bx = X(k * 0.039), by = Y(yl(0.058)), r = px(0.024);
+    const gr = g.createRadialGradient(bx, by, 0, bx, by, r);
+    gr.addColorStop(0, 'rgba(226,104,84,0.14)'); gr.addColorStop(0.6, 'rgba(226,104,84,0.055)'); gr.addColorStop(1, 'rgba(226,104,84,0)');
+    g.fillStyle = gr; g.fillRect(bx - r, by - r, r * 2, r * 2);
+  }
+  { const bx = X(0), by = Y(yl(FACE.noseY)), r = px(0.011); const gr = g.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, 'rgba(226,104,84,0.07)'); gr.addColorStop(1, 'rgba(226,104,84,0)'); g.fillStyle = gr; g.fillRect(bx - r, by - r, r * 2, r * 2); }
+
+  for (const k of [-1, 1]) {
+    const e = eyeShape(f, k, yl), n = 40;
+    const U = [], L = [];
+    for (let i = 0; i <= n; i++) { U.push(e.upper(i / n)); L.push(e.lower(i / n)); }
+    // the opening
+    path(m, [...U, ...L]); m.fillStyle = '#fff'; m.fill();
+    // the lid's shadow across the top of the eye: this is what seats the eye under the lid
+    g.save(); path(g, [...U, ...L]); g.clip();
+    const top = Y(e.cy + e.H), gr = g.createLinearGradient(0, top, 0, top + px(e.H * 1.15));
+    gr.addColorStop(0, 'rgba(46,24,22,0.62)'); gr.addColorStop(0.45, 'rgba(60,30,28,0.3)'); gr.addColorStop(1, 'rgba(60,30,28,0)');
+    g.fillStyle = gr; g.fillRect(X(e.cx) - px(e.W * 1.6), top - 4, px(e.W * 3.2), px(e.H * 1.4));
+    // the corners fall into shade
+    for (const u of [-1, 1]) { const c = e.at(u, 0.05), r = px(e.W * 0.55), cg = g.createRadialGradient(X(c[0]), Y(c[1]), 0, X(c[0]), Y(c[1]), r); cg.addColorStop(0, 'rgba(120,60,50,0.34)'); cg.addColorStop(1, 'rgba(120,60,50,0)'); g.fillStyle = cg; g.fillRect(X(c[0]) - r, Y(c[1]) - r, 2 * r, 2 * r); }
+    g.restore();
+    // the upper lash line: a designed shape, thin at the inner corner, heavy over the iris, winged
+    const lash = f.lash ?? 1, th = (t) => e.H * (0.07 + 0.3 * Math.pow(Math.sin(Math.min(1, t * 1.08) * Math.PI * 0.6), 1.3)) * lash;
+    const outer = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = U[Math.max(0, i - 1)], b = U[Math.min(n, i + 1)];
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      if (ny < 0) { nx = -nx; ny = -ny; }
+      outer.push([U[i][0] + nx * th(t), U[i][1] + ny * th(t)]);
+    }
+    const wing = e.at(1.3, 0.62 + (f.eyeSharp ?? 0.5) * 0.1);
+    path(g, [...U, e.at(1.06, 0.26), wing, ...outer.reverse()]); g.fillStyle = inkS; g.fill();
+    // lower lid: a fine line under the outer half, and the faintest rim along the rest
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    path(g, L.slice(0, Math.round(n * 0.46)), false); g.strokeStyle = css(cs(ink), 0.85); g.lineWidth = px(e.H * 0.09 * lash); g.stroke();
+    path(g, L.slice(Math.round(n * 0.4)), false); g.strokeStyle = shadeS(0.5); g.lineWidth = px(e.H * 0.06); g.stroke();
+    // the fold above the lid
+    const cr = [];
+    for (let i = Math.round(n * 0.1); i <= Math.round(n * 0.86); i++) { const t = i / n, q = bez([-1, 0.25], [-0.6, 1.5], [0.2, 1.62], [1.05, 0.78], t); cr.push(e.at(q[0], q[1])); }
+    path(g, cr, false); g.strokeStyle = shadeS(0.6); g.lineWidth = px(e.H * 0.07); g.stroke();
+    // brow: a brush stroke, heavy at the head, a point at the tail
+    const asym = k > 0 ? (f.browAsym ?? 0) * 0.0005 : 0, lift = (f.brow ?? 0) + asym;
+    const bw = (t) => (0.0054 * Math.pow(1 - t, 0.75) * Math.min(1, 0.45 + t * 5) + 0.0003) * (f.browThick ?? 1);
+    const top2 = [], bot2 = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, x = e.cx + k * (-0.0195 + t * 0.045) * (f.eyeSize ?? 1);
+      const y = e.cy + e.H * 1.0 + 0.0082 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.0042 * (f.browArch ?? 1) + lift + (t - 0.4) * 0.004 * (f.browAngle ?? 1) - Math.max(0, t - 0.62) ** 2 * 0.03;
+      top2.push([x, y + bw(t) * 0.55]); bot2.push([x, y - bw(t) * 0.45]);
+    }
+    path(g, [...top2, ...bot2.reverse()]); g.fillStyle = css(cs(new THREE.Color(f.browCol || def.hair.color).multiplyScalar(0.8))); g.fill();
+  }
+  // the mouth: one line with weight in the middle; a short shadow under the lower lip
+  {
+    const mw = 0.0168 * (f.mouth ?? 1), my = yl(FACE.mouthY), curve = f.smile ?? 0.15, pts = [], n = 28;
+    const top = [], bot = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = -1 + 2 * t;
+      const y = my + u * u * 0.0011 * curve * 4 - 0.0006 * Math.cos(u * Math.PI) * (1 - Math.abs(u));
+      const w = 0.00055 * Math.pow(1 - u * u, 0.5) + 0.00012;
+      top.push([u * mw, y + w]); bot.push([u * mw, y - w]); pts.push([u * mw, y]);
+    }
+    path(g, [...top, ...bot.reverse()]); g.fillStyle = css(cs(new THREE.Color(def.lip || '#a8705c').multiplyScalar(0.3))); g.fill();
+    const ly = my - 0.0105, lg = g.createRadialGradient(X(0), Y(ly), 0, X(0), Y(ly), px(0.0085));
+    lg.addColorStop(0, shadeS(0.42)); lg.addColorStop(1, shadeS(0));
+    g.save(); g.translate(X(0), Y(ly)); g.scale(1, 0.32); g.translate(-X(0), -Y(ly)); g.fillStyle = lg; g.fillRect(X(-0.01), Y(ly) - px(0.01), px(0.02), px(0.02)); g.restore();
+  }
+  // the nostrils: two small soft marks under the tip
+  for (const k of [-1, 1]) {
+    const nx = X(k * 0.0046), ny = Y(yl(FACE.noseY) - 0.0062), r = px(0.0026), ng = g.createRadialGradient(nx, ny, 0, nx, ny, r);
+    ng.addColorStop(0, shadeS(0.75)); ng.addColorStop(1, shadeS(0)); g.save(); g.translate(nx, ny); g.scale(1, 0.6); g.translate(-nx, -ny); g.fillStyle = ng; g.fillRect(nx - r, ny - r, 2 * r, 2 * r); g.restore();
+  }
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  return { line: tex(line, true), mask: tex(mask, false) };
+}
+
+// A patch of the head's surface over a rectangle of the face (head-local x0..x1, y0..y1),
+// as a mesh in head-joint space. surf(x, y) gives the surface z and normal there, or null.
+export function facePatch(rect, nx, ny, surf, s, uvOf, uv1Of, lift = 0.0004) {
+  const [x0, y0, x1, y1] = rect, P = [], Nn = [], UV = [], UV1 = [], I = [], id = new Int32Array((nx + 1) * (ny + 1)).fill(-1);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny, h = surf(x, y);
+    if (!h) continue;
+    id[j * (nx + 1) + i] = P.length / 3;
+    P.push((x + h.n[0] * lift) * s, (y + h.n[1] * lift) * s, (h.z + h.n[2] * lift) * s); Nn.push(...h.n);
+    UV.push(...uvOf(x, y)); if (uv1Of) UV1.push(...uv1Of(x, y));
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = id[j * (nx + 1) + i], b = id[j * (nx + 1) + i + 1], c = id[(j + 1) * (nx + 1) + i], d = id[(j + 1) * (nx + 1) + i + 1];
+    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    I.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  if (uv1Of) g.setAttribute('uv1', new THREE.Float32BufferAttribute(UV1, 2));
+  g.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(P.length / 3).fill(1), 1));
+  g.setIndex(I);
+  return g;
+}
+export const faceUV = (x, y) => [(x - FACE.x0) / FACE.span, (y - FACE.y0) / FACE.span];

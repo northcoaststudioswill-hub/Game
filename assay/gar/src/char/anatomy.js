@@ -58,6 +58,29 @@ export function bodySculpt(def, J) {
 
 // ---------------------------------------------------------------- head and face
 // Built in a head-local frame (origin at the head joint, scale s), then placed in model space.
+// A smooth curve through rows of [y, ...values]: returns f(y) for one column (cubic Hermite).
+function profile(rows, col) {
+  const ys = rows.map(r => r[0]), vs = rows.map(r => r[col]), n = ys.length, m = [];
+  for (let i = 0; i < n; i++) {
+    const a = i > 0 ? (vs[i] - vs[i - 1]) / (ys[i] - ys[i - 1]) : null, b = i < n - 1 ? (vs[i + 1] - vs[i]) / (ys[i + 1] - ys[i]) : null;
+    m.push(a === null ? b : b === null ? a : (a + b) / 2);
+  }
+  return (y) => {
+    if (y <= ys[0]) return vs[0];
+    if (y >= ys[n - 1]) return vs[n - 1];
+    let i = 0; while (y > ys[i + 1]) i++;
+    const h = ys[i + 1] - ys[i], t = (y - ys[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * vs[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * vs[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+
+// The head is designed, not accreted: a cranium, and a face solid drawn from two curves the way a
+// character sheet draws them. The front view gives the half-width at each height (temple, cheek,
+// jaw corner, chin); the side view gives the front of the face and the line of the jaw. Each
+// horizontal section is a rounded shield between them. Features sit on that clean form.
+// Landmarks (head-local units): crown 0.205 · brow 0.104 · eye line 0.084 · nose base 0.05 ·
+// mouth 0.033 · chin -0.012.
+export const FACE = { eyeY: 0.082, eyeX: 0.0335, mouthY: 0.0332, noseY: 0.056, x0: -0.075, y0: -0.02, span: 0.15 };
 export function headSculpt(def, J) {
   const f = def.face, s = (def.height * 0.125 * (def.build.head ?? 1)) / 0.23;
   const O = J.head;
@@ -66,82 +89,85 @@ export function headSculpt(def, J) {
   const S = new Sculpt();
   const T = (region, bone = 'head') => ({ bone, region });
   const jw = f.jaw ?? 1, ck = f.cheek ?? 1, chin = f.chin ?? 1, len = f.faceLen ?? 1, nar = f.narrow ?? 1;
-  // Landmarks (head-local units; the head is ~0.21 from chin to crown):
-  // crown 0.205 · brow 0.106 · eye 0.088 · nose base 0.052 · mouth 0.033 · chin -0.012.
-  // A stylised film head: a full cranium, a shield-shaped face plane that tapers to a defined chin,
-  // eyes a touch below the middle, a straight bridge to a small upturned nose, a small mouth.
   const E = (c, r, rot) => ellipsoid(P(...c), R(r), rot);
-  // cranium, fuller at the back; the forehead a separate plane so the brow can turn
+  const yl = (y) => FACE.eyeY + (y - FACE.eyeY) * (y < FACE.eyeY ? len * 0.92 : 1);   // a short lower face: the eyes carry it
+  // cranium, fuller at the back
   S.add(E([0, 0.117, -0.02], [0.075 * nar, 0.089, 0.098]), 0.02, T('skin'));
-  S.add(E([0, 0.124, 0.03], [0.066 * nar, 0.052, 0.054]), 0.026, T('skin'));
-  // the face plane: midface over the maxilla, and the soft cheek masses either side of the mouth
-  S.add(E([0, 0.07 - (len - 1) * 0.015, 0.038], [0.057 * nar, 0.052 * len, 0.052]), 0.026, T('skin'));
-  S.add(E([0, 0.036, 0.077], [0.029 * (f.mouth ?? 1), 0.021, 0.019]), 0.016, T('skin'));            // muzzle
-  // jaw: a hull from the angles to the chin, so the lower face tapers in a clean V
-  S.add(E([0, 0.026 - (len - 1) * 0.02, 0.028], [0.045 * jw * nar, 0.032 * len, 0.046]), 0.024, T('skin'));
+  // [height, half-width, front, back (the jawline below the ear), front roundness]
+  const ckw = 1 + (ck - 1) * 0.35;
+  const rows = [
+    [-0.012, 0.0150 * chin, 0.0760, 0.0500, 1.9],
+    [0.000, 0.0300 * chin * (0.5 + 0.5 * jw), 0.0832, 0.0200, 1.9],
+    [0.010, 0.0408 * jw, 0.0860, -0.0120, 1.9],
+    [0.020, 0.0492 * jw, 0.0874, -0.0360, 1.9],
+    [0.034, 0.0572 * jw, 0.0884, -0.0460, 1.92],
+    [0.050, 0.0632 * (0.5 + 0.5 * jw), 0.0884, -0.0520, 1.96],
+    [0.066, 0.0672 * ckw, 0.0876, -0.0570, 2.0],
+    [0.084, 0.0692, 0.0866, -0.0620, 2.05],
+    [0.104, 0.0696, 0.0872, -0.0680, 2.1],
+    [0.125, 0.0688, 0.0835, -0.0700, 2.1],
+    [0.140, 0.0655, 0.0752, -0.0700, 2.05],
+    [0.152, 0.0610, 0.0672, -0.0690, 2.0],
+    [0.170, 0.0500, 0.0520, -0.0660, 2.0],
+  ].map(r => [yl(r[0]), r[1] * nar, r[2], r[3], r[4]]);
+  const fw = profile(rows, 1), ff = profile(rows, 2), fb = profile(rows, 3), fp = profile(rows, 4);
+  const yB = rows[0][0], yT = rows[rows.length - 1][0];
+  // The features of the face are relief on that form: each is a designed rise or fall of the
+  // front surface, a few millimetres at most, so nothing can stand off the head as a lump.
+  const g = (v, w) => Math.exp(-((v / w) ** 2));
+  const bra = f.browAsym ?? 0, es = f.eyeSpacing ?? 1, ez = f.eyeSize ?? 1, ex = FACE.eyeX * es, bz = f.browDepth ?? 1;
+  const mw = f.mouth ?? 1, my = yl(FACE.mouthY), lp = f.lips ?? 1;
+  const relief = (lx, ly) => {
+    const ax = Math.abs(lx);
+    // brow: a soft ridge arching over the eye, dying into the temple and the root of the nose
+    const yb = 0.1028 + 0.0022 * g(ax - ex, 0.022) + (lx > 0 ? bra * 0.00025 : 0);
+    let d = 0.0026 * bz * g(ly - yb, 0.0078) * sst(0.003, 0.02, ax) * (1 - sst(0.04, 0.064, ax));
+    // the eye sits in a shallow hollow under it
+    d -= 0.0032 * g(ax - ex * 1.02, 0.021 * ez) * g(ly - (FACE.eyeY - 0.001), 0.0125 * ez);
+    // the cheek's fullness under the eye
+    d += 0.0013 * ck * g(ax - 0.037, 0.02) * g(ly - yl(0.058), 0.016);
+    // the mouth: a slight forward set, two shallow lips, the hollow above the chin
+    d += 0.0014 * g(lx, 0.024) * g(ly - (my + 0.002), 0.016);
+    d += 0.0015 * lp * g(lx, 0.0125 * mw) * g(ly - (my + 0.0036), 0.0032);
+    d += 0.002 * lp * g(lx, 0.0105 * mw) * g(ly - (my - 0.0042), 0.0038);
+    d -= 0.0013 * g(lx, 0.013) * g(ly - (my - 0.0128), 0.0045);
+    return d;
+  };
+  S.add({
+    c: P(0, 0.07, 0.01), R: 0.14 * s,
+    d: (x, y, z) => {
+      const lx = (x - O[0]) / s, ly = (y - O[1]) / s, lz0 = (z - O[2]) / s;
+      const yy = ly < yB ? yB : ly > yT ? yT : ly;
+      const a = fw(yy), zf = ff(yy), zb = fb(yy), zc = zb + (zf - zb) * 0.42;
+      const lz = lz0 - relief(lx, ly) * sst(zc, zc + 0.03, lz0);
+      const dz = lz - zc, bzz = dz >= 0 ? zf - zc : zc - zb, pw = dz >= 0 ? fp(yy) : 2;
+      const q = Math.pow(Math.pow(Math.abs(lx) / a, pw) + Math.pow(Math.abs(dz) / bzz, pw), 1 / pw);
+      // toward the top the form sinks inside the skull, so it leaves no line across the forehead
+      return (smax(smax((q - 1) * Math.min(a, bzz), ly - yT, 0.004), yB - ly, 0.004) + sst(0.138, 0.17, ly) * 0.012) * s;
+    },
+  }, 0.012, T('skin'));
+  S.add(E([0, yl(-0.003), 0.0715], [0.0155 * chin, 0.012, 0.012]), 0.012, T('skin'));                       // chin, rounded
+  // where the lips are, for their tint: 0 skin, 1 lip
+  const lipW = (lx, ly) => {
+    const u = Math.abs(lx) / (0.0142 * mw); if (u >= 1) return 0;
+    const top = my + 0.0056 * Math.pow(1 - u * u, 0.75) - 0.0012 * g(lx, 0.0035), bot = my - 0.0074 * Math.pow(1 - Math.min(1, u * 1.18) ** 2, 0.8);
+    return sst(bot - 0.0012, bot + 0.0012, ly) * (1 - sst(top - 0.0012, top + 0.0012, ly));
+  };
+  // ears: close to the head, between the eye and nose lines
   for (const k of [-1, 1]) {
-    S.add(cone(P(k * 0.053 * jw * nar, 0.025, -0.01), P(k * 0.017 * chin, -0.004 - (len - 1) * 0.03, 0.073), 0.0155 * s, 0.0115 * s), 0.02, T('skin'));
-    S.add(E([k * 0.049 * nar, 0.079, 0.047], [0.022 * ck, 0.0135, 0.026], [0, 0, -k * 0.3]), 0.014, T('skin'));      // cheekbone
-    S.sub(E([k * 0.047 * nar, 0.052, 0.071], [0.011, 0.014, 0.01]), 0.02);                                         // the plane under it
-    S.add(E([k * 0.038 * nar, 0.046, 0.052], [0.024, 0.026, 0.024]), 0.026, T('skin'));                           // cheek
-    S.sub(E([k * 0.075 * nar, 0.122, 0.042], [0.011, 0.022, 0.02]), 0.02);                                         // temple
+    S.add(E([k * 0.0735 * nar, 0.072, -0.014], [0.0085, 0.0245, 0.0165], [0.12, k * 0.3, 0]), 0.008, T('skin'));
+    S.sub(E([k * 0.0805 * nar, 0.07, -0.01], [0.004, 0.0125, 0.0078], [0.12, k * 0.3, 0]), 0.004);                  // concha
   }
-  S.add(E([0, -0.003 - (len - 1) * 0.03, 0.077], [0.019 * chin, 0.0155, 0.0155]), 0.015, T('skin'));             // chin
-  // brow: low and soft (an anime brow sits on the forehead, not over a ridge)
-  const bra = f.browAsym ?? 0;
-  S.add(E([0, 0.106, 0.079], [0.054 * nar, 0.011, 0.015], [0, 0, bra * D2R]), 0.018, T('skin'));
-  // ears: close to the head, behind the jaw, between the eye and nose lines
-  for (const k of [-1, 1]) {
-    S.add(E([k * 0.074 * nar, 0.074, -0.014], [0.009, 0.025, 0.017], [0.12, k * 0.3, 0]), 0.008, T('skin'));
-    S.sub(E([k * 0.081 * nar, 0.072, -0.01], [0.004, 0.013, 0.008], [0.12, k * 0.3, 0]), 0.004);                     // concha
-  }
-  // eyes: a shallow socket; skin lids close over the ball
-  for (const e of eyeLocal(f)) {
-    const [ex, ey, ez] = e.c, r = e.r, k = e.side;
-    S.sub(ellipsoid(P(ex, ey + r * 0.05, ez + r * 0.85), R([r * 1.55, r * 1.12, r * 1.3])), 0.007);
-    const lid = (top) => {
-      const shellE = ellipsoid(P(ex, ey, ez), R([r * 1.12, r * 1.12, r * 1.07]));
-      const tilt = Math.tan((f.eyeTilt ?? 0) * D2R) * k * -1;
-      const edge = top ? ey + r * (f.lidOpen ?? 0.7) * 0.5 : ey - r * 0.6;
-      return { c: shellE.c, R: shellE.R, d: (x, y, z) => {
-        const lx = (x - O[0]) / s, ly = (y - O[1]) / s;
-        const u = (lx - ex) / r;                                          // -1..1 across the eye
-        const ed = edge + (lx - ex) * tilt + (top ? -u * u * r * 0.32 : u * u * r * 0.22);
-        return smax(shellE.d(x, y, z), top ? (ed - ly) * s : (ly - ed) * s, 0.0016 * s);
-      } };
-    };
-    S.add(lid(true), 0.004, T('skin'));
-    S.add(lid(false), 0.004, T('skin'));
-  }
-  // nose: a straight bridge, a small defined tip turned up a little, neat wings
-  const nz = f.nose ?? 1;
-  S.add(cone(P(0, 0.101, 0.084), P(0, 0.061, 0.103 + nz * 0.004), 0.0055 * s, 0.0068 * s * nz, { ax: [1, 0, 0], k: 0.75 }), 0.011, T('skin'));
-  S.add(E([0, 0.0585, 0.1035 + nz * 0.004], [0.0074 * nz, 0.0072 * nz, 0.0076 * nz]), 0.007, T('skin'));
-  for (const k of [-1, 1]) {
-    S.add(E([k * 0.0082, 0.053, 0.0952], [0.005, 0.0042, 0.0052]), 0.0075, T('skin'));
-    S.sub(E([k * 0.0056, 0.0478, 0.1], [0.0028, 0.0015, 0.0034], [0, 0, k * 0.4]), 0.003);
-  }
-  // mouth: a small upper lip with a bow, a fuller lower lip, a soft philtrum
-  const mw = f.mouth ?? 1;
-  S.add(E([0, 0.0368, 0.0915], [0.0168 * mw, 0.0047, 0.0082]), 0.006, T('lip'));
-  for (const k of [-1, 1]) S.add(E([k * 0.0052 * mw, 0.0384, 0.0932], [0.0062, 0.0032, 0.0052]), 0.004, T('lip'));
-  S.add(E([0, 0.0278, 0.0902], [0.0138 * mw, 0.0058, 0.0084]), 0.006, T('lip'));
-  S.sub(E([0, 0.0452, 0.0985], [0.0026, 0.0055, 0.0018]), 0.004);
-  for (const k of [-1, 1]) S.sub(E([k * 0.0182 * mw, 0.0322, 0.0905], [0.0026, 0.0026, 0.0036]), 0.004);   // corners
-  // neck
-  S.add(cone(P(0, -0.08, -0.034), P(0, 0.05, -0.036), 0.05 * s * (def.build.neckW ?? 1), 0.043 * s), 0.012, T('skin', 'neck'));
+  // nose: a low straight bridge that rises out of the face to a small tip; a clean plane under it
+  const nz = f.nose ?? 1, ny = yl(FACE.noseY), tipZ = 0.0975 + nz * 0.0055;
+  S.add(cone(P(0, 0.094, 0.081), P(0, ny + 0.005, tipZ - 0.004), 0.0044 * s, 0.0047 * s * nz, { ax: [1, 0, 0], k: 0.85 }), 0.015, T('skin'));
+  S.add(E([0, ny + 0.0005, tipZ], [0.0049 * nz, 0.0046 * nz, 0.005 * nz]), 0.008, T('skin'));
+  for (const k of [-1, 1]) S.add(E([k * 0.0054, ny - 0.0032, tipZ - 0.0078], [0.0037, 0.003, 0.0042]), 0.008, T('skin'));
+  S.sub(E([0, ny - 0.0094, tipZ + 0.002], [0.0125, 0.0046, 0.0085]), 0.004);
+  // neck: slimmer than the jaw, set back under the skull
+  S.add(cone(P(0, -0.08, -0.03), P(0, 0.05, -0.034), 0.044 * s * (def.build.neckW ?? 1), 0.038 * s * (def.build.neckW ?? 1)), 0.014, T('skin', 'neck'));
   // the hair is its own sculpt and mesh (hair.js), so the hairline is a clean line on the skin
-  return { S, s, P };
-}
-
-// Eye placement in head-local units, and in model space for the separate eyeball meshes.
-function eyeLocal(f) {
-  const es = f.eyeSpacing ?? 1, r = 0.0128 * (f.eyeSize ?? 1);
-  return [-1, 1].map(k => ({ side: k, r, c: [k * 0.0312 * es, 0.0885, 0.0735 + (r - 0.0128) * 0.4] }));
-}
-export function eyeSpots(def, J) {
-  const f = def.face, s = (def.height * 0.125 * (def.build.head ?? 1)) / 0.23, O = J.head;
-  return eyeLocal(f).map(e => ({ side: e.side, r: e.r * s, c: [O[0] + e.c[0] * s, O[1] + e.c[1] * s, O[2] + e.c[2] * s], tilt: (f.eyeTilt ?? 0) * e.side }));
+  return { S, s, P, yl, lipW };
 }
 
 // ---------------------------------------------------------------- hands
@@ -191,6 +217,7 @@ export function trim(body, off, thick, mask, width, k = 0.004, mod = null) {
   };
 }
 // Offset shapers for plate. Each returns (x, y, z, m) => extra offset.
+const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const SHAPE = {
   // the edge turns outward over the last w of the plate, like a rolled or flanged rim
