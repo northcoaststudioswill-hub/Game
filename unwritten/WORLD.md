@@ -204,7 +204,7 @@ the First Stratum.
 |---|---|---|
 | The Waking Chamber | *the Bright Door* | Where he is rebuilt. Chert, the keeper. |
 | The Long Passage | — | Cut through the first layer. Loess, a hand on the wall. |
-| The Clay Shelf | *Ahn-Hann* | Hann's household on the terrace east of the plaza: two dwellings, kiln, drying rack, clay pit and spoil heap, hearth ring, Umu's chimes. Where he meets the Ouren first. |
+| The Clay Shelf | *Ahn-Hann* | Hann's household on the terrace east of the plaza: two dwellings, kiln, drying rack, clay pit and spoil heap, hearth ring, Umu's chimes. Where he meets the Ouren first. The Ouren's track runs from here down the slope east of the plaza and across the basin to the Hollow, marked with three small pierced stones. |
 | The Terrace | — | Above the basin. The *For Chert* sherd. |
 | The Basin | *Ahn-Dunu*, for Dunu | The floor of the First Stratum. A sherd. |
 | The Stream Crossing | *Rhu-Liri*, the Long Voice, for Liri | The stream echo (Mica and Tufa). Row 9 sherd. |
@@ -215,6 +215,8 @@ the First Stratum.
 | Liri's Stones | *Rhu-Liri's mouth* | The east pool, where the stream ends. Six ringing stepping stones Liri set to teach the newly fired their notes: the water sings, you sing it back. |
 | The Chimneys | *Hiv's Steps* | Wind-cut pillars climbing to Hiv's Seat, where Hiv sat to hear which way the wind was going. One of Hiv's fallen stones lies at the top. |
 | The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here. |
+
+**Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down.
 
 ---
 

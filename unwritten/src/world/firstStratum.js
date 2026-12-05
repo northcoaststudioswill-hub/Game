@@ -11,6 +11,7 @@ import { buildTerrainGeometry } from './terrain.js';
 import { CollisionWorld } from '../physics/colliders.js';
 import { SITE, WATER_Y, terrainHeight, pathMask, pathDist, streamDist, stairY, clampToBounds } from './layout.js';
 import { buildFlora } from './flora.js';
+import { buildFauna } from './fauna.js';
 import { buildWater } from './water.js';
 import { buildSky } from './sky.js';
 import { buildDistance } from './distant.js';
@@ -302,7 +303,7 @@ export function buildFirstStratum(opts = {}) {
   const HOODOO = [[0, 1.5], [0.08, 1.05], [0.3, 0.74], [0.62, 0.6], [0.8, 0.56], [0.86, 1.08], [0.95, 1.0], [1, 0.72]];
   const BOULDER = [[0, 1.0], [0.3, 1.08], [0.7, 0.98], [1, 0.8]];
   // buttes that frame the basin
-  rock({ x: -22, z: 9, radius: 5.2, height: 11, seed: 201, sx: 1.25, yaw: 0.5, amp: 0.34, fracture: 0.16 });
+  rock({ x: -27, z: 10, radius: 5.2, height: 11, seed: 201, sx: 1.25, yaw: 0.5, amp: 0.34, fracture: 0.16 });
   rock({ x: 22, z: -5, radius: 4.2, height: 8.5, seed: 202, sx: 1.4, yaw: -0.7, amp: 0.3, fracture: 0.14 });
   rock({ x: -24, z: -32, radius: 6.5, height: 14, seed: 203, sx: 1.2, yaw: 0.3, amp: 0.38, fracture: 0.18, rowH: q(0.2) });
   rock({ x: 16, z: -41, radius: 5.0, height: 10, seed: 204, sz: 1.3, amp: 0.32, fracture: 0.14 });
@@ -372,6 +373,7 @@ export function buildFirstStratum(opts = {}) {
 
   const env = { strata, shared, mats, group, collision, detail, rng, T, E, q };
   const flora = buildFlora(env);
+  const fauna = buildFauna(env);
   const water = buildWater(env);
   const sky = buildSky(env);
   const distance = buildDistance(env);
@@ -389,11 +391,12 @@ export function buildFirstStratum(opts = {}) {
     sun: { dir: sunDir, color: new THREE.Color(1.0, 0.94, 0.82), intensity: 2.5 },
     hemi: { sky: new THREE.Color('#d6ddd2'), ground: new THREE.Color('#b59a7c'), intensity: 1.75 },
     sky: null, fog: { color: new THREE.Color('#d8d3bf'), density: 0.0017 },
-    water, flora, skyDome: sky, distance,
+    water, flora, fauna, skyDome: sky, distance,
     update(dt, time, camera, player) {
       shared.uTime.value = time;
       water.update(dt, time, camera, player);
       flora.update(dt, time, player);
+      fauna.update(dt, time, camera, player);
       sky.update(camera, time);
     },
     setPalette(name) { strata.setPalette(name); shared.uDust.value.copy(strata.colors.sand); water.setPalette(strata.colors); flora.setPalette(strata.colors); },

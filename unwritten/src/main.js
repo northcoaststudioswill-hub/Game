@@ -179,6 +179,28 @@ class Game {
     this.applyConfig();
   }
 
+  /**
+   * Plants and pebbles are scattered with the ground, before most of what stands on it: take away any
+   * that would grow through something (anything solid, by its collider), and keep the trodden places
+   * bare: the Clay Shelf's yard, the clay pit, under the fallen stones, where things were left lying.
+   */
+  clearFlora() {
+    const w = this.world, F = w.flora; if (!F || !F.clear) return;
+    const W = w.collision, shapes = W.shapes.filter((s) => s.tag !== 'hollowfolk' && s.rIn === undefined);
+    const spots = [[9.2, 26.3, 1.7]];
+    for (const s of (this.stones && this.stones.list) || []) spots.push([s.x, s.z, 1.9]);
+    for (const L of [this.sherds && this.sherds.list, this.echoes && this.echoes.list]) for (const o of L || []) spots.push([o.def.at[0], o.def.at[1], 0.9]);
+    const hash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
+    F.clear((x, y, z, kind) => {
+      const m = kind === 'pebble' ? 0.04 : 0.28;
+      for (const s of shapes) if (s.y1 > y + 0.04 && s.y0 < y + 1.2 && s.sd(x, z) < m) return true;
+      for (const [cx, cz, r] of spots) if (Math.hypot(x - cx, z - cz) < r) return true;
+      // the Shelf's yard: trodden bare, thinning out to a few plants at its edge
+      const d = Math.hypot(x - 11.6, z - 30.4);
+      return d < 4.2 || (d < 6.8 && hash(x, z) < (6.8 - d) / 2.6 && kind !== 'pebble');
+    });
+  }
+
   /** Objects that live in the world but belong to gameplay: the memory fragment and the strike stele. */
   setupGameplay() {
     const w = this.world, I = this.interactions, P = this.player, c = this.controller;
@@ -257,6 +279,7 @@ class Game {
         this.hud.toast('The top of the Chimneys', 'The wind comes up out of the lowlands here, and you can see the whole valley it has carved.', 7);
       } });
     }
+    this.clearFlora(); this._floraClear = false;
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
     if (P.isActive('masons-arm')) { this.fragment.target = 0; this.fragment.presence = 0; }
@@ -470,7 +493,7 @@ class Game {
     this.animator.update(dt, c, this.world.collision);
     if (this.hollow) {
       const near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
-      if (!this.hollow.ready) this.hollow.update(near ? 24 : 5);
+      if (!this.hollow.ready) { if (this.hollow.update(near ? 24 : 5) && !this._floraClear) { this._floraClear = true; this.clearFlora(); } }
       else if (!this.village.ready) { if (this.village.build(near ? 20 : 4) && this.encounters) this.encounters.register(this.interactions); }
       this.village.update(dt, c);
       if (this.encounters) { this.encounters.update(dt); this.encounters.refresh(); }

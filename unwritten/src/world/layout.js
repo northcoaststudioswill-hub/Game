@@ -21,6 +21,8 @@ export const SITE = {
   pool: { x: 22.2, z: 8.3, r: 2.3, bank: [21.4, 12.2] },              // Liri's stones: the east pool, where the stream ends
   // the Chimneys: a run of wind-cut pillars climbing west from the northern path to Hiv's Seat.
   // [x, z, radius, rise above the one before (the first: above the ground)]
+  // the Ouren's own track between the Hollow and the Clay Shelf: across the basin and up the slope east of the plaza
+  track: [[-4.5, 8.4], [-1.5, 9.8], [3.4, 11.2], [5.5, 14.5], [7.6, 18.5], [8.4, 22.5], [8.8, 25.2]],
   chimneys: [[-9.6, -46.4, 1.3, 1.5], [-12.3, -45.3, 1.1, 1.6], [-14.5, -47.3, 1.0, 1.7], [-17.2, -46.4, 1.05, 0.0], [-19.4, -48.1, 1.0, 1.8], [-21.9, -46.3, 1.55, 1.6]],
 };
 
@@ -35,6 +37,7 @@ export const PATHS = [
   [[-4.4, 2], [-9, 0.5], [-12, -1.2]],
   [[3.2, 28.6], [7.2, 29.6], [10.4, 30.2]], [[11.8, 31.4], [13.8, 32.9]], [[12.2, 29.2], [12.6, 26.8]],   // the Clay Shelf
 ];
+PATHS.push(SITE.track);
 
 function segDist(x, z, a, b, out) {
   const ex = b[0] - a[0], ez = b[1] - a[1];

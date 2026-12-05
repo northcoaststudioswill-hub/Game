@@ -70,6 +70,12 @@ Object.assign(HOLLOW.spots, {
   campSeat0: CAMP.seats[0], campSeat1: CAMP.seats[1], campSeat2: CAMP.seats[2],
 });
 
+/** Little pierced markers beside the track between the Hollow and the Shelf: [x, z, scale]. */
+const TRACK_MARKS = [[2.45, 10.0, 0.7], [7.35, 16.1, 0.62], [9.6, 24.3, 0.75]];
+
+/** Buildings are crazed far less than people: the crackle is sized for a body, not a house. */
+function craze(mesh, k) { const a = mesh.geometry.attributes.aCraze; a.array.fill(k); a.needsUpdate = true; }
+
 /** Paint helpers: banded sediment colour (their clay is dug from these layers). */
 function bands(y, x, z, seed, list, freq = 5) {
   const t = y * freq + (fbm3(x * 0.8 + seed, y * 0.8, z * 0.8) - 0.5) * 1.6;
@@ -382,6 +388,7 @@ export class ListeningHollow {
     const [cx, cz] = loc(1.05, -0.18); W.addCylinder({ x: cx, z: cz, r: 0.26, y1: g(Sh.x, Sh.z) + 1.45, walkable: false, climbable: false, tag: 'hollow' });
     W.addCylinder({ x: Sh.x, z: Sh.z, r: 1.1, y0: g(Sh.x, Sh.z) + 1.36, y1: g(Sh.x, Sh.z) + 1.76, tag: 'hollow' });
     for (const [x, z] of H.signs) W.addCylinder({ x, z, r: 0.2, y1: g(x, z) + 0.98, walkable: false, climbable: false, tag: 'hollow' });
+    for (const [x, z, k] of TRACK_MARKS) W.addCylinder({ x, z, r: 0.2 * k, y1: g(x, z) + 0.98 * k, walkable: false, climbable: false, tag: 'hollow' });
     // the Clay Shelf
     const K = CAMP;
     for (const k of ['homeA', 'homeB']) { const o = K[k]; W.addCylinder({ x: o.x, z: o.z, r: 1.28 * o.s, y1: g(o.x, o.z) + 1.6 * o.s, walkable: false, climbable: false, tag: 'camp' }); }
@@ -390,6 +397,16 @@ export class ListeningHollow {
     W.addCylinder({ x: K.heap.x, z: K.heap.z, r: 0.65, y1: g(K.heap.x, K.heap.z) + 0.4, tag: 'camp' });
     const cc = Math.cos(K.chimes.yaw), cs = Math.sin(K.chimes.yaw);
     for (const sx of [-0.82, 0.82]) W.addCylinder({ x: K.chimes.x + sx * cc, z: K.chimes.z - sx * cs, r: 0.09, y1: g(K.chimes.x, K.chimes.z) + 1.75, walkable: false, climbable: false, blocksCamera: false, tag: 'camp' });
+    // the hearth ring and its seats: low, stepped over or sat on
+    W.addCylinder({ x: K.hearth.x, z: K.hearth.z, r: 0.4, y1: g(K.hearth.x, K.hearth.z) + 0.14, blocksCamera: false, tag: 'camp' });
+    for (const [x, z] of K.seats) W.addCylinder({ x, z, r: 0.3, y1: g(x, z) + 0.15, blocksCamera: false, tag: 'camp' });
+  }
+
+  /** A pot put down somewhere: jars stand in the way (of him and of them); bowls are stepped over. */
+  pot(kind, color, seed, x, z, yaw) {
+    const v = this.put(vessel(kind, color, seed), x, z, yaw);
+    if (kind === 'jar') this.world.collision.addCylinder({ x, z, r: 0.11, y1: this.ground(x, z) + 0.24, walkable: false, climbable: false, blocksCamera: false, tag: 'pot' });
+    return v;
   }
 
   /** Place an object at (x,z) on the ground, turned by yaw. */
@@ -412,7 +429,7 @@ export class ListeningHollow {
       if (x > 1.05 && Math.hypot((y - 0.4) / 1.45, z) < 0.5) c.lerp(PAL.terra, 0.55);   // the doorway's rim
       return 0.88;
     });
-    this.put(dw, H.dwelling.x, H.dwelling.z, H.dwelling.rot);
+    this.put(dw, H.dwelling.x, H.dwelling.z, H.dwelling.rot); craze(dw, 0.18);
     // gathering ring
     const ls = yield* sculpt(listeningStoneField(), [-0.5, -0.05, -0.5], [0.5, 0.8, 0.5], q(0.02), (x, y, z, n, c) => { c.copy(bands(y, x, z, 9, [PAL.slate, PAL.cream, PAL.slate, PAL.sand], 6)); return 0.8; }, 0.05);
     this.put(ls, H.gather.x, H.gather.z, 0.2);
@@ -450,7 +467,7 @@ export class ListeningHollow {
     yield;
     // vessels and small things at their scale
     const things = [['jar', PAL.terra, -13.45, 10.55], ['bowl', PAL.cream, -13.35, 11.75], ['jar', PAL.ochre, -16.2, 6.9], ['bowl', PAL.rose, -16.0, 5.6], ['bowl', PAL.teal, -16.45, 5.9], ['bowl', PAL.sand, -11.15, 13.3], ['jar', PAL.cream, -10.3, 5.5]];
-    things.forEach(([k, col, x, z], i) => this.put(vessel(k, col, i), x, z, i));
+    things.forEach(([k, col, x, z], i) => this.pot(k, col, i, x, z, i));
     // stepping stones
     const stone = yield* sculpt((x, y, z) => smax(ellipsoid(0, 0, 0, 0.2, 0.05, 0.16)(x, y, z) + (fbm3(x * 14, y * 14, z * 14) - 0.5) * 0.012, -(y + 0.01), 0.01), [-0.25, -0.03, -0.2], [0.25, 0.08, 0.2], 0.022, (x, y, z, n, c) => { c.copy(PAL.cream).lerp(PAL.sand, noise3(x * 10, 0, z * 10)); return 0.92; }, 0.03);
     const inst = new THREE.InstancedMesh(stone.geometry, stone.material, H.steps.length);
@@ -462,6 +479,11 @@ export class ListeningHollow {
       const [x, z] = H.signs[i];
       const sg = yield* sculpt(signField(i), [-0.35, -0.04, -0.35], [0.35, 1.02, 0.35], q(0.02), (px, py, pz, n, c) => { c.copy(bands(py, px, pz, i, [PAL.cream, PAL.terra, PAL.cream, PAL.teal], 9)); return 0.88; }, 0.04);
       this.put(sg, x, z, Math.atan2(H.spire.x - x, H.spire.z - z));
+      // the same, smaller, marking the Ouren's own track up to the Clay Shelf
+      if (i === H.signs.length - 1) for (const [tx, tz, k] of TRACK_MARKS) {
+        const m = new THREE.Mesh(sg.geometry, sg.material); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k);
+        this.put(m, tx, tz, Math.atan2(H.spire.x - tx, H.spire.z - tz));
+      }
     }
     // larger settlements, far out on the plain below the northern edge
     yield* this.distant();
@@ -478,16 +500,16 @@ export class ListeningHollow {
       return 0.9;
     };
     const dA = yield* sculpt(dwellingField(), [-1.8, -0.06, -1.6], [1.6, 1.9, 1.75], q(0.055), dwPaint(11, [PAL.ochre, PAL.sand, PAL.terra, PAL.ochre, PAL.umber]));
-    this.put(dA, K.homeA.x, K.homeA.z, K.homeA.rot);
+    this.put(dA, K.homeA.x, K.homeA.z, K.homeA.rot); craze(dA, 0.18);
     const dB = yield* sculpt(dwellingField(), [-1.8, -0.06, -1.6], [1.6, 1.9, 1.75], q(0.06), dwPaint(12, [PAL.cream, PAL.rose, PAL.cream, PAL.slate, PAL.sand]));
-    dB.scale.setScalar(K.homeB.s); this.put(dB, K.homeB.x, K.homeB.z, K.homeB.rot);
+    dB.scale.setScalar(K.homeB.s); this.put(dB, K.homeB.x, K.homeB.z, K.homeB.rot); craze(dB, 0.18);
     const kiln = yield* sculpt(kilnField(), [-0.9, -0.06, -0.85], [0.9, 1.0, 0.85], q(0.032), (x, y, z, n, c) => {
       c.copy(bands(y, x, z, 21, [PAL.terra, PAL.umber, PAL.terra, PAL.rose], 6));
       if (y > 0.55) c.lerp(PAL.dark, smooth(0.55, 0.9, y) * 0.6);                             // soot
       if (x > 0.35 && y < 0.45 && Math.abs(z) < 0.3) c.lerp(PAL.dark, 0.7);                       // the mouth, scorched
       return 0.95;
     }, 0.05);
-    this.kilnMesh = this.put(kiln, K.kiln.x, K.kiln.z, Math.atan2(-(K.hearth.z - K.kiln.z), K.hearth.x - K.kiln.x));
+    this.kilnMesh = this.put(kiln, K.kiln.x, K.kiln.z, Math.atan2(-(K.hearth.z - K.kiln.z), K.hearth.x - K.kiln.x)); craze(kiln, 0.3);
     const rack = yield* sculpt(rackField(), [-0.9, -0.04, -0.32], [0.9, 0.42, 0.32], q(0.02), (x, y, z, n, c) => { c.copy(PAL.umber).lerp(PAL.sand, 0.3 + 0.25 * noise3(x * 9, y * 9, z * 9)); return 0.9; }, 0.04);
     this.put(rack, K.rack.x, K.rack.z, K.rack.yaw);
     // unfired pots drying on the rack: paler than fired ones
@@ -512,7 +534,7 @@ export class ListeningHollow {
     // the little things of a household: bowls by the doors, a jar of slip by the pit, a stack of chamber blanks
     const things = [['bowl', PAL.ochre, K.homeA.door[0] + 0.4, K.homeA.door[1] + 0.35], ['jar', PAL.terra, K.homeA.door[0] - 0.35, K.homeA.door[1] + 0.5],
       ['bowl', PAL.teal, K.homeB.door[0] + 0.3, K.homeB.door[1] - 0.35], ['jar', PAL.cream, K.pit.x + 1.3, K.pit.z - 0.5], ['bowl', PAL.rose, K.hearth.x - 0.9, K.hearth.z + 0.55], ['jar', PAL.slate, K.kiln.x - 0.9, K.kiln.z - 0.4]];
-    things.forEach(([k, col, x, z], i) => this.put(vessel(k, col, 60 + i), x, z, i * 2.1));
+    things.forEach(([k, col, x, z], i) => this.pot(k, col, 60 + i, x, z, i * 2.1));
     yield;
   }
 

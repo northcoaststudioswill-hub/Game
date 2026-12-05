@@ -9,7 +9,7 @@ import { butte, sweep } from './sedgen.js';
 import { SITE, WATER_Y, pathDist, streamDist } from './layout.js';
 
 const TREES = [
-  [-7.5, -5.5, 1.1, 1], [-1.5, -15.5, 1.25, 2], [10.5, -9.5, 0.95, 3], [-9.5, 6.5, 1.0, 4], [9.5, 9.5, 1.15, 5],
+  [-7.5, -5.5, 1.1, 1], [-1.5, -15.5, 1.25, 2], [10.5, -9.5, 0.95, 3], [-7.3, 5.0, 1.0, 4], [9.5, 9.5, 1.15, 5],
   [15.5, -27.5, 1.05, 6], [-13, -12.5, 0.9, 7], [19.5, 2.2, 1.0, 8], [-7.8, 27.5, 0.95, 9], [8.6, 30.5, 1.1, 10], [-6, -33, 1.0, 11], [31, -17, 0.9, 12],
 ];
 
@@ -138,14 +138,14 @@ export function buildFlora(env) {
     kinds[kind].push([x, h - 0.03, z, s, r() * TAU]);
     placed++;
   }
-  const meshes = [];
+  const meshes = [], sets = [];
   for (const kind of ['reed', 'rosette']) {
     const list = kinds[kind];
     if (!list.length) continue;
     const m = new THREE.InstancedMesh(clumpGeometry(kind, kind === 'reed' ? 3 : 8), plantMat, list.length);
     list.forEach(([x, y, z, s, a], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
     m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.name = 'plants-' + kind;
-    group.add(m); meshes.push(m);
+    group.add(m); meshes.push(m); sets.push({ m, kind, list: list.map(([x, y, z]) => [x, y, z]) });
   }
   // pebbles and fallen stone: gathered at the foot of the walls and around the ruins, sparse in the open
   {
@@ -190,10 +190,26 @@ export function buildFlora(env) {
     });
     m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.name = 'pebbles';
     m.computeBoundingSphere();
-    group.add(m); meshes.push(m);
+    group.add(m); meshes.push(m); sets.push({ m, kind: 'pebble', list: stones.map(([x, y, z]) => [x, y, z]) });
   }
   return {
     meshes, count: kinds.reed.length + kinds.rosette.length,
+    /**
+     * Take away every plant and pebble that `gone(x, y, z, kind)` says should not be there (growing
+     * through something built later: a wall, a step, a pot, a hearth). Kept instances are packed down.
+     */
+    clear(gone) {
+      const m4 = new THREE.Matrix4();
+      for (const S of sets) {
+        let k = 0;
+        S.list = S.list.filter((p, i) => {
+          if (gone(p[0], p[1], p[2], S.kind)) return false;
+          S.m.getMatrixAt(i, m4);
+          S.m.setMatrixAt(k++, m4); return true;
+        });
+        S.m.count = k; S.m.instanceMatrix.needsUpdate = true;
+      }
+    },
     update(dt, time, player) { if (player) shared.uPlayer.value.set(player.x, player.y, player.z, 1); },
     setPalette() {},
   };

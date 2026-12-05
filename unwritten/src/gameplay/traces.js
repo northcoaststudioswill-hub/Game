@@ -29,7 +29,7 @@ export const INSCRIPTIONS = [
     text: 'To whatever wakes here. The valley is yours to finish. Listen before you write. Whatever answers you is not broken.', sign: 'Chert' },
   { id: 'ledger', kind: 'tablet', at: [21.6, -26.4], yaw: -1.75, title: 'The ledger stone',
     text: 'Row 4, settled. Row 7, settled. Row 9, still sounding: build nothing there yet. Row 12, blank. Row 15, blank. Lowland rows: settled, settled, settled, settl' },
-  { id: 'mica', kind: 'scratch', at: [2.4, -4.7], yaw: Math.PI * 0.9, title: 'Scratched low on a stone',
+  { id: 'mica', kind: 'scratch', at: [2.0, -5.0], yaw: Math.PI * 0.9, title: 'Scratched low on a stone',
     text: 'A wavy line for the water, a little figure beside it, and a name, cut by a small hand: MICA. Under it, smaller, in a steadier one: Tufa was here too.' },
   { id: 'kiln', kind: 'tablet', at: [-22.4, 2.4], yaw: 0.9, title: 'At the low kiln',
     text: 'Low kiln, this season. Fired: 1,140. Cracked in the cooling: 63, ground back to clay and fired again. Set out in rows: 1,140.', sign: 'Kaolin' },

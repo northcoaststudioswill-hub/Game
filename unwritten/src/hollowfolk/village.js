@@ -15,6 +15,7 @@ import { HOLLOW, CAMP, SEAT_H, vessel } from './hollow.js';
 import { CylinderShape } from '../physics/colliders.js';
 import { LORE_DEFAULTS, NAMES } from './lore.js';
 import { NoteCords } from './cords.js';
+import { SITE } from '../world/layout.js';
 import { initReactions, react, beginRx, jumpUp, bark } from './reactions.js';
 
 export const DAY = 480;                              // seconds in one turn of the Hollow's rhythm
@@ -25,7 +26,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The way between the basin and the terrace (the Clay Shelf): their own track, down the slope east of the plaza. */
-const WAY = [[-4.5, 8.4], [-1.5, 9.8], [3.4, 11.2], [5.5, 14.5], [7.6, 18.5], [8.4, 22.5], [8.8, 25.2]];
+const WAY = SITE.track;
 const upper = (x, z) => z > 23.2;
 
 /** Points activities face toward. */

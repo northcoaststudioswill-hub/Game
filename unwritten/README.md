@@ -75,6 +75,13 @@ The chimes swing and ring in the valley's gusts, when Umu tends them, when you w
 or when you touch them (**E / Y / tap**). Passing each other, all the Hollowfolk nod or wave and chirp;
 when you answer Liri's water or raise one of Hiv's stones near them, they clap and jump.
 
+Between the Hollow and the Shelf the Ouren have worn their own track across the basin and up the slope
+east of the plaza, marked by three small pierced stones like the Hollow's own. Glaze moths, little
+moths with wings like fired glaze, keep to the places with something to come to: the Shelf's hearth, the
+Hollow's garden, the stream banks, Liri's stones, the ruins, the dais and the foot of the Chimneys. They
+settle and fan their wings, scatter when you come near (sooner when you run) and drift back once you
+are gone or have stood still a while.
+
 West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where two of the
 Hollowfolk live: Oru, an elder memory singer, and Brann, a sculptor who mends chambers and distrusts
 strangers. They keep a daily rhythm of eight real minutes: work at the bench, singing into the spire,
@@ -216,6 +223,7 @@ src/
     firstStratum.js       the level: geometry batches + collision shapes
     places.js             named places (shown as you enter them, kept in the journal) and the Hollowfolk names for them
     flora.js water.js sky.js distant.js terrain.js
+    fauna.js              glaze moths (swarms that scatter from him and drift back) and drifting dust
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
     interaction.js        interactables and silent narrative / encounter volumes
