@@ -17,12 +17,12 @@ export const KAEL = {
   },
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
   hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, bandAt: 1.56, seed: 11, volume: 0.3, line: 0.2 },   // the band sits low on the brow, where the fringe leaves it showing
-  palette: { plate: '#dccaa2', gilt: '#d4a446', cloth: '#5a2488', under: '#2a1a40', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
+  palette: { plate: '#dccaa2', gilt: '#d4a446', cloth: '#593c9e', under: '#281f48', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
     cuirass: {}, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.12, lames: 2 }, tassetLen: 0.3, belt: true, sash: { len: 0.2, w: 0.055 },
     sword: { len: 0.82, width: 0.027, guard: 0.15 }, ram: 'L', washer: true,
-    cape: { w: 0.32, len: 0.56, color: '#5a2488', hem: '#d2a34a', lining: '#2b1650' },
+    cape: { w: 0.32, len: 0.56, color: '#593c9e', hem: '#d2a34a', lining: '#2a1f5e' },
   },
   // he learned from a furnace before he learned their forms
   move: { cadence: 1.0, stride: 1.06, stance: 1.15, guardHigh: 0.85, lean: 6, bounce: 1.1, anticipation: 0.9, recovery: 1.15, turn: 1.25, formal: 0.2, confidence: 0.85, nerves: 0.1 },
@@ -42,7 +42,7 @@ export const VANT = {
     iris: '#e0c26c', irisSize: 0.5, browCol: '#3a2a20',
   },
   hair: { style: 'tied', color: '#4a3324', seed: 5, line: 0.1 },
-  palette: { plate: '#f2ede1', gilt: '#cdb27c', cloth: '#1f6e69', under: '#1c3a39', leather: '#30302c', glove: '#2b2d2a', boot: '#252522', bronze: '#8f7a5a', steel: '#d6dade', accent: '#1f6e69' },
+  palette: { plate: '#f2ede1', gilt: '#cdb27c', cloth: '#23807a', under: '#1c3a39', leather: '#30302c', glove: '#2b2d2a', boot: '#252522', bronze: '#8f7a5a', steel: '#d6dade', accent: '#23807a' },
   gloved: true,
   gear: {
     cuirass: { sun: false }, gorget: { high: 0.048 }, fauld: 2, pauldron: { size: 1.14, lames: 1, mat: 'accent' }, tassetLen: 0.36, fauldMat: 'accent',

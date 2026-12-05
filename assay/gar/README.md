@@ -104,6 +104,17 @@ You can skip a shot in a cutscene with Enter or a tap.
 
 **The crowd.** A House has forty on its roll. Two cadets are sculpted for each House at a lower detail, their pieces merged into a few meshes, and the rest of the line are copies that share that geometry and own only their bones, materials and wear (`src/char/crowd.js`). A copy takes a few milliseconds to make. Eight of Teal and three of Violet are built on a desktop, six and two on a phone, and a fallen body is reused once it has lain a moment.
 
+**Light, air and the grade, from the story.** The look of each hour is taken from what the story and the first game already fixed, restated for this renderer:
+
+- *The war by day* is the valley's own sky: deep blue overhead, pale at the horizon, a warm white sun, cool air, white cloud. The first day of a run is at dawn; the others are morning, noon or overcast.
+- *The Ford, day nineteen* is fought late: violet overhead, a peach horizon, a low amber sun behind the far bank, pink cloud, the sun broken up on the river. It is the only daylight room lit this way, so the run ends in a different light from the one it started in.
+- *Night eighteen* is dark, with the fire as the light. (The story fixes that Kael is the one who can light a fire; that the camp is this dark is ours.)
+- *In the air*: petals by day (blossom white, gold, new leaf), falling and thin while men are fighting; embers at the Ford and at the fire, rising.
+- *The grade* sits over the picture: a little more colour and contrast by day, warmer at the Ford, cold and still at the desk. A vignette and film grain tighten in the big moments (the count, a full reserve, slow motion, a man nearly down); the grain steps twelve times a second with the animation. A thin gilt line frames every memory of the Assay.
+- *Cards*: every Assay card carries the calendar strip, nine beats from night 1 to the last day. Arriving from the desk it comes in on a gold wash; inside the Assay the lit day only pulses. Days between two beats are a gilt tick on the line.
+- *Memories from below* arrive under soot with ash falling. Ember orange stays with the furnace (the second wind, ELEVEN); the reserve is gold and nothing on the screen goes red for it.
+- *House colours* follow the story's: Violet is a blue violet, Teal a sea green, and each side's plate on the HUD carries its House's band.
+
 **Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
 
 What is canon and what is not: the calendar, the desk, the Ford, the war with Teal for the river, Teal's cadets and lancers, Violet's shouts ("PUSH!", "FOR VIOLET!", "WITH HIM!") and every quoted line are from the story bible or from Sootborn itself. Which day was fought where, the picket and the trained blade, the numbers, the memory effects, bread and water, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice. Only House Teal is shown: canon names the other ten Houses and never shows them.
@@ -114,6 +125,7 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
 - `?mode=run`: start in a memory, skipping the desk. `?seed=7` fixes the run. `?room=battle` (or `skirmish`, `blade`) opens on that kind of day, and `&at=0..5` sets how late in the war it is.
 - `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
 - `?q=test`: a coarse preset for headless checks.
+- `?hour=dawn|morning|noon|overcast|ford|night`: hold one hour everywhere, to compare. `?hour=noon` shows the Ford as it was before this pass.
 - `?bot=1`: autoplay Kael, for soak tests.
 - `window.GAME`: debug hooks (`fixedDt`, `stepper` (frame by frame), `victory()`, `secondWind()`, `startEleven(foe)`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
 

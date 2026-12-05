@@ -4,7 +4,7 @@ export class UI {
   constructor() {
     const css = document.createElement('style');
     css.textContent = `
-      :root{--ink:#1d1812;--paper:#e9e1cc;--paper2:#d9cfb6;--gilt:#c9a04a;--violet:#4b2a70;--teal:#1f6e69;--red:#8e2a1e}
+      :root{--ink:#1d1812;--paper:#e9e1cc;--paper2:#d9cfb6;--gilt:#c9a04a;--gold:#e8c25a;--violet:#4b2a70;--teal:#1f6e69;--hv:#7a5ac8;--ht:#2aa6a0;--red:#8e2a1e}
       .ui{position:fixed;pointer-events:none;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:var(--ink);z-index:10}
       .card{background:linear-gradient(180deg,var(--paper),var(--paper2));border:1px solid #8d7f62;box-shadow:0 2px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.25);padding:8px 12px 9px}
       .lbl{font:600 10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
@@ -15,8 +15,8 @@ export class UI {
       .bar.ticks{background-image:repeating-linear-gradient(90deg,transparent 0 9.5%,rgba(29,24,18,.5) 9.5% 10%)}
       .thin{height:5px;margin-top:5px}
       .thin i{background:var(--gilt)}
-      #hudL{left:16px;top:14px;width:290px}
-      #hudR{right:16px;top:14px;width:290px;text-align:right}
+      #hudL{left:16px;top:14px;width:290px;border-top:3px solid var(--hv)}
+      #hudR{right:16px;top:14px;width:290px;text-align:right;border-top:3px solid var(--ht)}
       #hudR .bar i{left:auto;right:0}#hudR .bar u{left:auto;right:0}
       #hudC{left:50%;top:14px;transform:translateX(-50%);text-align:center;color:#f2ead6;text-shadow:0 1px 2px rgba(0,0,0,.6)}
       #hudC .lbl{opacity:.9}
@@ -67,7 +67,32 @@ export class UI {
       .ui.hide{opacity:0!important}
       #strip{display:flex;gap:5px;justify-content:center;margin-top:6px}
       #strip i{width:22px;height:5px;border:1px solid rgba(242,234,214,.75);box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.4)}
-      #strip i.done{background:rgba(242,234,214,.85)}#strip i.now{background:var(--gilt);border-color:var(--gilt)}#strip i.last{width:30px}
+      #strip i.done{background:rgba(242,234,214,.85)}#strip i.now{background:var(--gold);border-color:var(--gold)}#strip i.last{width:30px}
+      /* the grade: one look for each place, laid over the picture. A vignette and grain that tighten in the big moments; a gilt line round a memory of the Assay */
+      #grade{position:fixed;inset:0;pointer-events:none;z-index:5}
+      #grade b{position:absolute;inset:0;display:block}
+      #grade .grain{inset:-96px;opacity:.05}
+      #grade .line{inset:7px;border:1px solid rgba(232,194,90,.55);box-shadow:0 0 0 1px rgba(20,14,8,.25),inset 0 0 0 1px rgba(20,14,8,.25);opacity:0;transition:opacity .8s}
+      /* the Assay's calendar: nine beats, the lit day pulsing */
+      .acal{display:flex;width:min(92vw,560px);margin:16px auto 0;position:relative;font:600 clamp(7px,1.05vw,10px)/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;color:rgba(244,236,216,.62);text-shadow:0 1px 2px rgba(0,0,0,.85)}
+      .acal span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border-top:1px solid rgba(244,236,216,.6);white-space:nowrap}
+      .acal i{width:7px;height:7px;margin-top:-4px;border-radius:50%;border:1px solid rgba(244,236,216,.8);background:#1d1812;box-sizing:border-box}
+      .acal .past i{background:rgba(244,236,216,.9)}
+      .acal .on{color:var(--gold)}.acal .on i{background:var(--gold);border-color:var(--gold);animation:lit 1.5s .5s both}
+      .acal u{position:absolute;top:-6px;width:3px;height:11px;margin-left:-1.5px;background:var(--gold);animation:lit 1.5s .5s both}
+      @keyframes lit{0%{box-shadow:0 0 0 0 rgba(232,194,90,0)}35%{box-shadow:0 0 0 7px rgba(232,194,90,.5)}100%{box-shadow:0 0 0 2px rgba(232,194,90,.28)}}
+      #big.tr-strip:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 72%,rgba(232,194,90,.6),rgba(232,194,90,0) 70%);animation:wash 1.7s ease-out both}
+      #big.tr-strip .acal{animation:slide 1.1s cubic-bezier(.2,.8,.2,1) both}
+      @keyframes wash{from{opacity:1}to{opacity:0}}
+      @keyframes slide{from{transform:translateX(18vw);opacity:0}to{transform:none;opacity:1}}
+      /* a memory from below: soot over the picture, ash falling */
+      #choice.ash{background:rgba(13,11,9,.72)}
+      #ash{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+      #choice.ash #ash{display:block}
+      #choice h3,#choice .sub,#slips{position:relative;z-index:1}
+      #ash i{position:absolute;top:-3vh;border-radius:50%;background:#c9c9d0;animation:ash linear infinite}
+      @keyframes ash{from{transform:translate(0,0)}to{transform:translate(var(--dx,3vw),108vh)}}
+      @media (prefers-reduced-motion:reduce){#ash i,.acal .on i,.acal u,#big.tr-strip:before,#big.tr-strip .acal{animation:none}}
       #mem{left:50%;top:58px;transform:translateX(-50%);text-align:center;max-width:min(560px,44vw);color:#f2ead6;font:500 10px/1.7 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
       #mem span{display:inline-block;margin:0 5px 3px 0;padding:0 5px;border:1px solid rgba(242,234,214,.5)}
       #mem .w{border-color:var(--gilt);color:#ffd98a}
@@ -139,6 +164,12 @@ export class UI {
     document.head.appendChild(css);
     const el = (id, html, cls = '') => { const d = document.createElement('div'); d.id = id; d.className = 'ui ' + cls; d.innerHTML = html; document.body.appendChild(d); return d; };
     this.load = el('load', `<div class="lbl" style="opacity:.8">SOOTBORN · THE ASSAY</div><div class="nm" style="font-size:20px">Opening the ledger</div><div class="bar"><i style="width:0%"></i></div><div class="lbl" id="loadmsg" style="opacity:.6">&nbsp;</div>`);
+    // the grade sits over the picture and under everything written on it
+    this.gradeEl = document.createElement('div'); this.gradeEl.id = 'grade'; this.gradeEl.innerHTML = '<b class="vig"></b><b class="grain"></b><b class="line"></b>'; document.body.appendChild(this.gradeEl);
+    { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), d = g.createImageData(96, 96);
+      for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * Math.random() * 255; }
+      g.putImageData(d, 0, 0); this.gradeEl.querySelector('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
+    this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.veil = el('veil', '');
     this.bloom = el('bloom', '');
     this.flashEl = el('flash', '');
@@ -201,12 +232,45 @@ export class UI {
     if (dur > 0) this.capT = setTimeout(() => c.classList.remove('show'), dur * 1000);
   }
   clearCaption() { clearInterval(this.capI); this.cap.classList.remove('show'); }
-  card(title, sub, dur = 0, extra = '') {
+  // tr: how the card arrives. 'strip' is the jump into the Assay (a gold wash, the calendar sliding in);
+  // inside the Assay the lit day only pulses.
+  card(title, sub, dur = 0, extra = '', tr = '') {
     this.big.innerHTML = `${title ? `<h1>${title}</h1>` : ''}${sub ? `<hr><p>${sub}</p>` : ''}${extra}`;
+    this.big.classList.remove('tr-strip'); if (tr === 'strip' && !this.still) { void this.big.offsetWidth; this.big.classList.add('tr-strip'); }
     this.big.classList.add('show');
     clearTimeout(this.bigT); if (dur) this.bigT = setTimeout(() => this.big.classList.remove('show'), dur * 1000);
   }
   hideCard() { this.big.classList.remove('show'); }
+  // The Assay's calendar strip, as every Assay card carries it: nine beats. A day between two beats is a gilt tick on the line.
+  cal(day, night = false) {
+    const B = [[1, 1, 'NIGHT 1'], [3, 0, 'DAY 3'], [19, 0, 'DAY 19'], [25, 1, 'NIGHT 25'], [26, 0, 'DAY 26'], [28, 1, 'NIGHT 28'], [31, 0, 'DAY 31'], [40, 0, 'DAY 40'], [50, 0, 'LAST DAY']];
+    const k = B.findIndex(b => b[0] === day && !!b[1] === !!night);
+    let tick = '';
+    if (k < 0) { let j = 0; while (j < B.length - 2 && B[j + 1][0] <= day) j++; const f = Math.min(1, Math.max(0, (day + (night ? 0.5 : 0) - B[j][0]) / (B[j + 1][0] - B[j][0]))); tick = `<u style="left:${((j + 0.5 + f) / B.length * 100).toFixed(2)}%"></u>`; }
+    return `<div class="acal">${B.map((b, i) => `<span class="${i === k ? 'on' : b[0] < day ? 'past' : ''}"><i></i>${b[2]}</span>`).join('')}${tick}</div>`;
+  }
+  // the look of the place. name: assay | grey | ford | night | spire
+  attach(canvas) { this.canvas = canvas; }
+  grade(name) {
+    const G = { assay: ['saturate(1.1) contrast(1.03)', '24,16,8', 0.3, 0.045, 1], grey: ['saturate(.98) contrast(1.04)', '18,18,20', 0.36, 0.055, 1],
+      ford: ['sepia(.08) saturate(1.16) contrast(1.05)', '30,10,28', 0.46, 0.05, 1], night: ['saturate(.92) contrast(1.08)', '3,5,16', 0.6, 0.055, 1],
+      spire: ['saturate(.82) brightness(1.05) contrast(1.02)', '10,16,30', 0.3, 0, 0] }[name];
+    if (!G || this.gradeName === name) return; this.gradeName = name; this.G = G;
+    if (this.canvas) this.canvas.style.filter = G[0];
+    this.gradeEl.querySelector('.line').style.opacity = G[4];
+    this.tight = -1; this.tension(0, 0);
+  }
+  // k: 0 at rest, 1 in the biggest moments. The vignette closes and the grain coarsens. t: the clock, for the grain's step.
+  tension(k, t) {
+    const G = this.G; if (!G) return;
+    if (Math.abs(k - this.tight) > 0.015) {
+      this.tight = k;
+      this.gradeEl.querySelector('.vig').style.background = `radial-gradient(ellipse at 50% 46%,rgba(${G[1]},0) ${(60 - k * 20).toFixed(1)}%,rgba(${G[1]},${(G[2] + k * 0.3).toFixed(3)}) 122%)`;
+      this.gradeEl.querySelector('.grain').style.opacity = (G[3] * (1 + k * 1.3)).toFixed(3);
+    }
+    // the grain steps at twelve a second, with the animation
+    const f = this.still ? 0 : Math.floor(t * 12); if (f !== this.grainF) { this.grainF = f; this.gradeEl.querySelector('.grain').style.transform = `translate(${(f * 37) % 96}px,${(f * 61) % 96}px)`; }
+  }
   fin(name, l1, l2) { this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
   voice(t, d = 3.2) { this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
   taunt(t, d = 2.4) { this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
@@ -233,9 +297,10 @@ export class UI {
   // what he is carrying, and how many times he can still get up
   carried(names, winds) { this.memEl.innerHTML = (winds > 0 ? `<span class="w">${winds > 1 ? winds + ' × ' : ''}second wind</span>` : '') + names.map(n => `<span>${n}</span>`).join(''); }
   // slips of paper to choose between. opts: [{ name, line, text }]
-  choice(title, sub, opts, onPick) {
-    const c = this.choiceEl;
-    c.innerHTML = `<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
+  choice(title, sub, opts, onPick, ash = false) {
+    const c = this.choiceEl; c.classList.toggle('ash', !!ash);
+    const flakes = ash && !this.still ? `<div id="ash">${Array.from({ length: 26 }, (_, i) => { const r = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, z = 2 + r(1) * 3; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(0.25 + r(3) * 0.5).toFixed(2)};--dx:${((r(4) - 0.3) * 9).toFixed(1)}vw;animation-duration:${(7 + r(5) * 9).toFixed(1)}s;animation-delay:-${(r(6) * 14).toFixed(1)}s"></i>`; }).join('')}</div>` : '';
+    c.innerHTML = `${flakes}<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span>${o.tag ? `<span class="tg">${o.tag}</span>` : ''}<h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });

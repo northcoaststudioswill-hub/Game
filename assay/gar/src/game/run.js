@@ -141,8 +141,8 @@ export function newRun(ledger, seed = (Math.random() * 2 ** 31) | 0, first = nul
     R('blade', 3, 'memory'),
     flip() ? fork(4, ['skirmish', 'bread'], ['battle', 'memory']) : fork(4, ['battle', 'bread'], ['blade', 'memory']),
     R('battle', 5, 'memory'),
-    { kind: 'camp', arena: 'camp', day: 18, night: true, time: 'dusk' },
-    { kind: 'ford', arena: 'ford', day: 19, time: 'noon' },
+    { kind: 'camp', arena: 'camp', day: 18, night: true, time: 'night' },
+    { kind: 'ford', arena: 'ford', day: 19, time: 'ford' },   // canon: the Ford is fought late, under a violet sky
   ];
   if (first) slots[0] = R(first.type, Math.max(0, Math.min(5, first.at ?? 0)), 'memory');   // dev: open on a given kind of day
   return { seed, r, rooms: slots, i: -1, mem: [], winds: 1, cost: 0, felled: 0, count: 0, started: 0, memory: 'ford', n: ledger.runs.length + 1 };

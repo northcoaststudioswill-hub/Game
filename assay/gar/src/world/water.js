@@ -29,7 +29,7 @@ export function buildWater(opts = {}) {
   const uniforms = {
     ...GLOBAL,
     uSun: { value: new THREE.Vector3(0.55, 0.78, 0.42).normalize() },
-    uSky: { value: new THREE.Color('#9fb8cf') }, uDeep: { value: new THREE.Color('#1d3b3c') }, uShallow: { value: new THREE.Color('#3f5f55') },
+    uSky: { value: new THREE.Color('#9fb8cf') }, uGlint: { value: new THREE.Vector4(1.0, 0.93, 0.8, 0.25) }, uDeep: { value: new THREE.Color('#1d3b3c') }, uShallow: { value: new THREE.Color('#3f5f55') },
     uSplash: { value: splashes },
   };
   const mat = new THREE.ShaderMaterial({
@@ -43,7 +43,7 @@ export function buildWater(opts = {}) {
         #include <fog_vertex>
       }`,
     fragmentShader: `
-      uniform float uTime; uniform vec3 uSun, uSky, uDeep, uShallow; uniform vec4 uSplash[8];
+      uniform float uTime; uniform vec3 uSun, uSky, uDeep, uShallow; uniform vec4 uSplash[8], uGlint;
       varying float vDepth; varying vec3 vW;
       #include <fog_pars_fragment>
       ${NOISE}
@@ -70,8 +70,8 @@ export function buildWater(opts = {}) {
         vec3 body = mix(uShallow, uDeep, smoothstep(0.05, 0.9, vDepth));
         vec3 R = reflect(-V, n);
         vec3 sky = mix(uSky * 0.8, uSky * 1.15, clamp(R.y, 0.0, 1.0));
-        float spec = pow(max(dot(R, uSun), 0.0), 220.0) * 6.0 + pow(max(dot(R, uSun), 0.0), 18.0) * 0.25;
-        vec3 col = mix(body, sky, fres) + vec3(1.0, 0.93, 0.8) * spec;
+        float spec = pow(max(dot(R, uSun), 0.0), 220.0) * 6.0 + pow(max(dot(R, uSun), 0.0), 18.0) * uGlint.w;
+        vec3 col = mix(body, sky, fres) + uGlint.rgb * spec;
         // foam: where it runs thin over the bar, at the banks, and in the rings
         float foamN = gf(vec3(p.x * 2.5 - t * sp * 1.2, p.z * 3.0, t * 0.5));
         float foam = smoothstep(0.035, 0.0, vDepth) * 0.8 + smoothstep(0.2, 0.08, vDepth) * smoothstep(0.7, 0.82, foamN) * 0.45 + ring * 0.8;
@@ -94,5 +94,7 @@ export function buildWater(opts = {}) {
     mesh,
     splash(x, z, strength = 1) { U.uSplash.value[k % 8].set(x, z, GLOBAL.uTime.value, strength); k++; },
     setSun(dir) { U.uSun.value.copy(dir).normalize(); },
+    // what the river shows of the hour: the sky it reflects, and the colour and spread of the sun on it
+    setSky(sky, glint, spread = 0.25) { U.uSky.value.set(sky); const c = new THREE.Color(glint); U.uGlint.value.set(c.r, c.g, c.b, spread); },
   };
 }

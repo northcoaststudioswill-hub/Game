@@ -48,7 +48,10 @@ const renderer = makeRenderer(P.r);
 if (P.noShadow) renderer.shadowMap.enabled = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
-const ui = new UI();
+const ui = new UI(); ui.attach(renderer.domElement);
+// the hour of the day, and the grade that goes with it. ?hour=noon holds one hour everywhere, to compare.
+const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night' };
+function setHour(name) { const h = Q.get('hour') || name; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
 const input = new Input(renderer.domElement);
 // mode: load | hub | intro | fight | cine | choice.  view: which scene is drawn.  enc: duel | room | melee.
 const G = { mode: 'load', view: 'valley', enc: null, t: 0, timeScale: 1, time: { hitstop: 0, slow: 0 }, paused: false, melee: false, felled: 0, hookCool: 0, dashCool: 0, kaelHits: 0, count: 0, ease: 0, winds: 1, said: new Set(), started: 0,
@@ -168,7 +171,7 @@ async function runIntro() {
   G.mode = 'intro'; ui.hud(false); input.showTouch(false);
   const K = G.kael, V = G.vant;
   ui.setVeil(true);
-  ui.card(...TEXT.card);
+  ui.card(...TEXT.card, 0, ui.cal(19), G.run ? '' : 'strip');
   await wait(3.2);
   ui.hideCard(); ui.setVeil(false);
   // 1: the wide — Teal on the far bank, Vant in the ford
@@ -196,7 +199,7 @@ async function shortIntro() {
   K.pos.set(0.4, 0, 3.4); K.facing = Math.PI; K.place(); K.anim.replant();
   G.cam.cut(closeUp(V, 3.0, 1.0, 0.14), closeUp(V, 2.2, 0.6, 0.05), 2.4);
   V.act('salute'); V.state = 'cine';
-  ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2);
+  ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2, ui.cal(19));
   await wait(2.3);
   startFight();
 }
@@ -322,7 +325,7 @@ function enterHub() {
   G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); if (G.world) G.world.arena = null;
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false);
-  G.view = 'hub'; G.hub.enter(); G.bookOpen = false; G.hub.lean(false);
+  G.view = 'hub'; G.hub.enter(); G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
   ui.setVeil(false); ui.desk(true, openBook);
 }
 function openBook() {
@@ -351,7 +354,7 @@ async function practice(kind) {
   const K = G.kael, V = G.vant, first = G.mode === 'load';
   if (first) { G.mode = 'cine'; ui.setVeil(true); G.view = 'valley'; if (kind === 'melee' && G.poolReady) { ui.card('TEAL CADETS', 'Calling the line', 0); await G.poolReady; } }
   else await toValley(kind === 'melee' ? 'TEAL CADETS' : 'THE FORD', 'Not for the record');
-  G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; G.world.setTime('noon'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
+  G.run = null; G.room = null; G.mods = newMods(); G.world.arena = null; setHour(kind === 'melee' ? 'noon' : 'ford'); G.cam.yaw = ARENAS.ford.cam; G.cam.zoom = 1;
   clearFoes(); K.maxHp = 100;
   G.enc = kind; G.melee = kind === 'melee';
   if (G.melee) {
@@ -397,7 +400,7 @@ async function startRun() {
 }
 // one of two or three things, on slips of paper
 function choose(title, sub, opts) {
-  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; res(opts[i]); }); });
+  return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; res(opts[i]); }, /MEMORY/.test(title)); });
 }
 function carry(m) {
   const K = G.kael, run = G.run, hp0 = G.mods.maxHp;
@@ -474,7 +477,7 @@ async function enterRoom(i) {
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
   clearFoes(); hideVant();
-  G.world.setTime(room.time);
+  setHour(room.time);
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.anim.stop(0.01);
@@ -494,7 +497,7 @@ async function enterRoom(i) {
     room.side = 1;
     ui.foe('House Teal', 'Cadets', 'Standing'); ui.place(`Day ${dayWord(room.day)}`, A.name);
     await wait(0.25);
-    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`));
+    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     await wait(1.5);
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
@@ -546,7 +549,7 @@ async function campNight(day, A) {
   ui.place('Night eighteen', A.name);
   G.cam.cut(closeUp(K, 4.4, 1.6, 0.7), closeUp(K, 3.3, 1.1, 0.35), 9);
   await wait(0.25);
-  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.4, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Positions are provisional. Debts are not.</p>`);
+  ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.4, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Positions are provisional. Debts are not.</p>` + ui.cal(18, true));
   await wait(2.6);
   const pick = await choose('THE NIGHT BEFORE THE FORD', 'One or the other.', [
     { id: 'fire', name: 'Sit at the fire', line: null, text: 'Half his health comes back.' },
@@ -953,6 +956,10 @@ function loop(now) {
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
   G.world.update(G.t, dt);
+  G.world.airy(G.mode !== 'fight');
+  // the picture tightens in the big moments: the count, a full reserve, slow motion, a man nearly down
+  { const want = G.el ? 1 : Math.max(G.time.slow > 0 ? 0.7 : 0, G.mode === 'fight' && K.fury >= 100 ? 0.3 : 0, G.mode === 'fight' && K.hp < K.maxHp * 0.3 ? 0.6 : 0);
+    G.tense = (G.tense || 0) + (want - (G.tense || 0)) * Math.min(1, dt * (want > (G.tense || 0) ? 9 : 2.5)); ui.tension(G.tense, G.t); }
   if (G.mode === 'fight') {
     if (G.enc === 'duel') ui.bars(K, V);
     else {

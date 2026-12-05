@@ -89,7 +89,7 @@ function tent() {
   g.add(new THREE.Mesh(geo, M.canvas));
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L + 0.4, 6), M.woodDark); pole.rotation.x = Math.PI / 2; pole.position.y = h; g.add(pole);
   // House Violet's pennant on the ridge
-  const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), makeMaterial('cloth', { color: '#4b2a70', side: THREE.DoubleSide }, wear)); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
+  const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), makeMaterial('cloth', { color: '#4f3690', side: THREE.DoubleSide }, wear)); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 5), M.woodDark); st.position.set(0, h + 0.3, L / 2 + 0.2); g.add(st);
   return shadow(g);
 }
