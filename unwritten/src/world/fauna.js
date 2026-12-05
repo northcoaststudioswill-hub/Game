@@ -75,7 +75,7 @@ export function buildFauna(env) {
   const ground = (x, z) => collision.groundHeight(x, z, (T(x, z) ?? 0) + 3);
   const moths = [];
   for (const [sx, sz, n, spread] of SWARMS) {
-    const sw = { x: sx, z: sz, spread, scare: 0, list: [] };
+    const sw = { x: sx, z: sz, spread, scare: 0, list: [], dx: 0, dz: 0, on: 0, k: 0, up: 0, low: 0, lowK: 0 };
     const count = Math.max(3, Math.round(n * Math.sqrt(detail)));
     for (let k = 0; k < count; k++) {
       // a home with room to wander: not against a pillar, a trunk or a wall (they fly about a metre off it)
@@ -127,16 +127,26 @@ export function buildFauna(env) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(), _a = new THREE.Vector3();
   let still = 0, last = null;
   const scarers = [];                // { x, z, r } this frame (others push them; cleared once read)
-  const api = { edge: null, onNote: null };
+  // light: his ray arm, lit and held still (main.js sets it); the moths come to it
+  const api = { edge: null, onNote: null, light: null };
 
   function steer(m, dt, t, px, pz, py) {
     const sw = m.sw;
     // where it wants to be: wandering loops about its home, low over the ground
-    const w = t * 0.35 + m.seed;
-    const tx = m.hx + Math.sin(w * 1.3) * 0.9 + Math.sin(w * 2.9 + 1) * 0.35;
-    const tz = m.hz + Math.cos(w * 1.1) * 0.9 + Math.cos(w * 2.3 + 2) * 0.35;
-    const ty = m.gy + 0.5 + 0.35 * Math.sin(w * 1.7) + 0.25 * Math.sin(t * 2.1 + m.seed);
+    // (the swarm's whole home drifts, through the day: to the kiln while it is hot, to the spire while Oru sings)
+    const w = t * 0.35 + m.seed, ox = sw.dx * sw.k, oz = sw.dz * sw.k;
+    const tx = m.hx + ox + Math.sin(w * 1.3) * 0.9 + Math.sin(w * 2.9 + 1) * 0.35;
+    const tz = m.hz + oz + Math.cos(w * 1.1) * 0.9 + Math.cos(w * 2.3 + 2) * 0.35;
+    const ty = m.gy + (0.5 + 0.35 * Math.sin(w * 1.7)) * (1 - 0.8 * sw.lowK) + 0.25 * Math.sin(t * 2.1 + m.seed) + sw.k * sw.up;
     _a.set(tx - m.p.x, ty - m.p.y, tz - m.p.z).multiplyScalar(2.2);
+    // his light: round it, close, in loops
+    const L = api.light;
+    if (L && m.flee === 0 && !m.perch && Math.hypot(L.x - m.p.x, L.z - m.p.z) < 9 && Math.abs(L.y - m.p.y) < 4) {
+      const a = t * (1.4 + (m.seed % 1)) + m.seed * 7, r = 0.35 + 0.25 * Math.sin(t * 0.9 + m.seed);
+      _a.set(L.x + Math.cos(a) * r - m.p.x, L.y + 0.15 * Math.sin(a * 1.7) - m.p.y, L.z + Math.sin(a) * r - m.p.z).multiplyScalar(3.0);
+      if (!m.lit && api.onNote) api.onNote('moth-light', m.p.x, m.p.z);
+      m.lit = true;
+    } else m.lit = false;
     // going to settle on someone: straight for them
     if (m.perch) { const q = m.perch(); _a.set(q.x - m.p.x, q.y - m.p.y, q.z - m.p.z).multiplyScalar(3.5); }
     // away from him while scared: out and up
@@ -176,6 +186,20 @@ export function buildFauna(env) {
       m.flee = 1; m.rest = 0; m.perch = null; m.from = { x, z }; if (m.v.y < 1) m.v.y = 1.4;
       for (const o of m.sw.list) if (o !== m && o.p.distanceTo(m.p) < 1.5) { o.flee = Math.max(o.flee, 0.6); o.rest = 0; o.perch = null; o.from = m.from; }
     },
+    /** Moths come up out of a place all at once (the kiln, opened): borrowed from the nearest swarm, they go home after. */
+    burst(x, y, z, n = 12) {
+      let best = null, bd = 1e9;
+      for (const sw of swarms) { const d = Math.hypot(sw.x - x, sw.z - z); if (d < bd) { bd = d; best = sw; } }
+      if (!best) return;
+      best.list.slice(0, n).forEach((m, i) => {
+        m.p.set(x + Math.sin(i * 2.4) * 0.25, y + (i % 3) * 0.1, z + Math.cos(i * 2.4) * 0.25);
+        m.v.set(Math.sin(i * 2.4) * 1.5, 2.2 + (i % 4) * 0.3, Math.cos(i * 2.4) * 1.5);
+        m.rest = 0; m.perch = null; m.flee = 0.5; m.from = { x, z };
+      });
+      if (api.onNote) api.onNote('moth-kiln', x, z);
+    },
+    /** Where a swarm drifts to for now (index into SWARMS): k toward it, `up` metres higher there, `low` 0-1 down to the water. */
+    drift(i, x, z, on, up = 0, low = 0) { const sw = swarms[i]; if (!sw) return; sw.dx = x - sw.x; sw.dz = z - sw.z; sw.on = on ? 1 : 0; sw.up = up; sw.low = low; },
     /** Send a calm moth to settle on a moving point (get() returns it) until it is scared or tires. */
     perch(m, get, t = 14) { if (m.flee > 0) return false; m.perch = get; m.perchT = t; m.rest = 0; if (api.onNote) api.onNote('moth-perch', m.p.x, m.p.z); return true; },
     /** player: { x, y, z, speed } (feet). */
@@ -194,7 +218,9 @@ export function buildFauna(env) {
       dt = Math.min(dt, 0.05);
       let i = 0;
       for (const sw of swarms) {
-        const dSw = Math.hypot(px - sw.x, pz - sw.z);
+        sw.k += ((sw.on || 0) - sw.k) * Math.min(1, dt * 0.25); sw.lowK += ((sw.low || 0) - sw.lowK) * Math.min(1, dt * 0.3);
+        if (sw.on && sw.k > 0.8 && !sw.noted && api.onNote && Math.hypot(px - sw.x - sw.dx, pz - sw.z - sw.dz) < 10) { sw.noted = true; api.onNote(sw.dx * sw.dx + sw.dz * sw.dz > 1 ? 'moth-warm' : 'moth-drink', sw.x + sw.dx, sw.z + sw.dz); }
+        const dSw = Math.hypot(px - sw.x - sw.dx * sw.k, pz - sw.z - sw.dz * sw.k);
         const far = dSw > sw.spread + 40;
         for (const m of sw.list) {
           const d = Math.hypot(px - m.p.x, pz - m.p.z), dyp = Math.abs(py + 0.8 - m.p.y);
@@ -218,7 +244,7 @@ export function buildFauna(env) {
               m.restT -= dt;
               if (m.perch && m.flee === 0) { const q = m.perch(); if (m.p.distanceTo(q) < 0.12) { m.rest = 1; m.v.set(0, 0, 0); m.pitch = 0; } }
               // come down to settle when calm and low, near home
-              if (m.flee === 0 && m.restT < 0 && Math.hypot(m.p.x - m.hx, m.p.z - m.hz) < 1.4) {
+              if (m.flee === 0 && m.restT < 0 && !m.lit && Math.hypot(m.p.x - m.hx - sw.dx * sw.k, m.p.z - m.hz - sw.dz * sw.k) < 1.4) {
                 const g = m.g;
                 if (m.p.y < g + 0.7) { m.p.y = g + 0.02; m.v.set(0, 0, 0); m.pitch = 0; m.rest = 1; m.restT = 4 + (m.seed * 31.3 % 1) * 9; }
               }

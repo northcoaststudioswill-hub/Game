@@ -495,6 +495,7 @@ export class ListeningHollow {
         daub.position.set(0.05, 0.41, 0.1); daub.scale.set(1.4, 1.0, 0.5); daub.castShadow = true;
         a.add(seam, daub);
         this.put(a, M.x, M.z, M.yaw, 0.1);
+        this.mendStone = { stone: a, seam, daub };
       }
       // the same, smaller, marking the Ouren's own track up to the Clay Shelf
       if (i === H.signs.length - 1) for (const [tx, tz, k] of TRACK_MARKS) {
@@ -587,3 +588,17 @@ export class ListeningHollow {
   /** World position of a named spot, on the ground. */
   spot(name, out = new THREE.Vector3()) { const s = HOLLOW.spots[name]; return out.set(s[0], this.ground(s[0], s[1]), s[1]); }
 }
+
+/** Hiv's split stone, mended with the blue clay and stood up again by the bench (stories.js). */
+ListeningHollow.prototype.raiseStone = function (now = true) {
+  const M = this.mendStone; if (!M || M.up) return false;
+  M.up = true;
+  const a = M.stone;
+  M.seam.material.color.set('#3f6f86'); M.seam.scale.set(0.205, 0.09, 0.205);
+  M.daub.visible = false;
+  const y0 = a.position.y;
+  if (!now) { a.rotation.x = 0; a.position.y = y0 - 0.1; return true; }
+  M.t = 0;
+  M.anim = (dt) => { M.t += dt; const k = Math.min(1, M.t / 2.5), e = k * k * (3 - 2 * k); a.rotation.x = -Math.PI / 2 * (1 - e); a.position.y = y0 - 0.1 * e; return k < 1; };
+  return true;
+};

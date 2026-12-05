@@ -2,9 +2,9 @@
 // Each note is earned by watching them, not by reading about them.
 
 export const KINDS = [
-  { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'struck', 'felled'] },
+  { id: 'scrawl', name: 'Scrawls', sub: 'the tall ones', notes: ['woke', 'measure', 'correct', 'trace', 'mirror', 'reach', 'study', 'face', 'face-gone', 'edge', 'struck', 'felled'] },
   { id: 'hatcher', name: 'Hatchers', sub: 'the shaded ones', notes: ['hatcher', 'throw', 'redraw', 'groom'] },
-  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'rebuilt'] },
+  { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt'] },
 ];
 
 export const NOTES = {
@@ -14,6 +14,10 @@ export const NOTES = {
   trace: 'Left alone, one went to the still life past the line and traced the jar on it with its good hand, round and round, a red line going round the outline after its finger. Where it traced, the jar filled in. When it went away, the jar went back to lines.',
   mirror: 'I stood across the line from them with my hands empty, and one came and stood opposite me. When I walked, it walked. When I crouched, it crouched. When I jumped, it jumped, a beat late. It is not mocking me. It is practising.',
   reach: 'The moths will not go past the last line. One of them came to the line by the moths and held its hand out across it, slowly, the way you would to something you did not want to frighten. The hand thinned as it went. The moths went anyway.',
+  study: 'One Scrawl stood off from another and took its measure, thumb up, for a long time. Then it went up close and rubbed out the other\'s abandoned arm and drew it again, a little further on. The other stood still and let it. They practise on each other.',
+  face: 'One of them has no face: its maker never got that far. It stands with its good hand up to its own blank head and draws one. An eye. Another eye. A mouth, last, short.',
+  'face-gone': 'Its next correction took the head: rubbed out to the guide lines and drawn again, blank. The face went with it. A while later it was drawing one again.',
+  edge: 'One goes off alone to the Edge and stands there with its thumb up at the horizon, the line the Makers ruled across the empty air at the height of an eye. Measuring the one thing out there that is finished.',
   struck: 'A blow tears it, like paper. Where it is torn you can see straight through.',
   felled: 'When the ray decides it, ink runs out from the wound, and for a moment it is finished: every line inked in, even the parts its maker never reached. Then it comes apart, all at once.',
   hatcher: 'A smaller one, nearly black with shading, on its knuckles. Whoever drew it worked the back and shoulders over and over and gave up on the legs. The loose hatching stands up off its back in bundles.',
@@ -24,5 +28,7 @@ export const NOTES = {
   kept: 'In each of them one line was right. When they come apart it stays, hanging where they stood, and if I take it, it goes into me.',
   took: 'I left a kept line lying, and one of them came and took it. It went into the Draft the way it would have gone into me, and more of the Draft was finished after. They want the same thing I am made of.',
   mouth: 'One of the Ouren came to the Mouth to listen to the quiet, and the Drafts came to the line opposite and studied it: the tall ones held up their thumbs to measure it, the small ones crouched and watched. It could not see them. It heard something, I think.',
+  class: 'At the turn of the day they all go to the still life and stand round it in a ring, the tall ones holding their thumbs up to it one after another, the small ones crouched. As if someone were about to come and teach them. Nobody comes.',
+  hush: 'Oru sang out over the last line, and they all stopped. They turned to the song and stood quite still, and did not scratch at all, and the row of jars out there filled in a little while it lasted.',
   rebuilt: 'I came apart. The Bright Door’s lines drew me again where I last stood on written ground. A little less of the first waking each time, I think.',
 };

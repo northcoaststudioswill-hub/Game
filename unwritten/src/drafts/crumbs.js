@@ -105,6 +105,9 @@ export class Crumbs {
     const blank = pp.z < lineZ(pp.x) - 0.2, still = c0.speed < 0.25 && c0.grounded;
     this.feetT = blank && still ? this.feetT + dt : 0;
     let nibbling = 0, groundDirty = false;
+    // the turn of the day: they all roll home under the still life's plinth and lie in a heap till first light
+    const V0 = D.app.village, ph = V0 ? V0.phase : 0.5, heapTime = ph > 0.88 || ph < 0.03;
+    const scrawls = D.list.filter((s) => s.alive && s.kind === 'scrawl' && s.mode === 'life');
     const born = [];
     for (const c of this.list) {
       c.t += dt; c.age += dt;
@@ -122,11 +125,30 @@ export class Crumbs {
         case 'still':
           if (c.t > c.dur) { c.state = 'seek'; c.t = 0; }
           break;
+        case 'heap': {
+          if (!heapTime) { c.state = 'seek'; c.t = 0; break; }
+          const hx = -6.5 + Math.sin(c.seed) * 0.55, hz = -44.9 + Math.cos(c.seed * 1.7) * 0.35, d = Math.hypot(hx - c.p.x, hz - c.p.z);
+          if (d > 0.08) { mx = hx - c.p.x; mz = hz - c.p.z; sp = 0.5; }
+          else if (dP < 12) this.note('crumb-heap', c);
+          break;
+        }
         case 'seek': {
+          if (heapTime && c.food?.kind !== 'feet') { c.state = 'heap'; c.food = null; break; }
           // to food; or, with him standing still on blank ground near, to his feet
           if (this.feetT > 2 && dP < 6) { c.food = { kind: 'feet', x: pp.x, z: pp.z }; }
           else if (!c.food || c.t > 6) { c.food = this.findFood(c); c.t = 0; if (c.food && c.food.kind === 'seg') c.food.g.taken = c; }
-          if (!c.food) { c.look += dt; mx = Math.sin(c.seed + c.look * 0.3); mz = Math.cos(c.seed * 1.3 + c.look * 0.25); sp = 0.18; break; }
+          if (!c.food) {
+            // nothing to eat: after the nearest Scrawl, a little behind it, like gulls after a plough (its corrections shed more of them, and leave scuffs)
+            let o = null, od = 9;
+            for (const s of scrawls) { const d = Math.hypot(s.pos.x - c.p.x, s.pos.z - c.p.z); if (d < od) { od = d; o = s; } }
+            if (o) {
+              const bx = o.pos.x - Math.sin(o.yaw) * (1.2 + (c.seed % 1) * 0.6), bz = o.pos.z - Math.cos(o.yaw) * (1.2 + (c.seed % 1) * 0.6), d = Math.hypot(bx - c.p.x, bz - c.p.z);
+              if (d > 0.3) { mx = bx - c.p.x; mz = bz - c.p.z; sp = Math.min(1.2, 0.3 + d * 0.4); }
+              if (dP < 14 && o.vel.lengthSq() > 0.1) this.note('crumb-follow', c);
+              break;
+            }
+            c.look += dt; mx = Math.sin(c.seed + c.look * 0.3); mz = Math.cos(c.seed * 1.3 + c.look * 0.25); sp = 0.18; break;
+          }
           const F = c.food; if (F.kind === 'feet') { F.x = pp.x; F.z = pp.z; }
           const dx = F.x - c.p.x, dz = F.z - c.p.z, d = Math.hypot(dx, dz);
           if (d < (F.kind === 'feet' ? 0.45 : 0.25)) { c.state = 'eat'; c.t = 0; }

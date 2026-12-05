@@ -17,7 +17,7 @@
 //  - When nothing has alarmed them it goes about its own life (life.js): tracing the still life,
 //    mirroring him across the line, reaching for the moths.
 
-import { Draft, clamp, lerp, ease, CONS, TERRA } from './draft.js';
+import { Draft, clamp, lerp, ease, CONS, TERRA, INK } from './draft.js';
 import { live, leaveLife } from './life.js';
 import { SCRAWL } from './anatomy.js';
 
@@ -96,7 +96,7 @@ export class Scrawl extends Draft {
   /** Now and then a limb is rubbed out and drawn again somewhere else; the new line does not last either. */
   corrections(dt) {
     this.corrCd -= dt;
-    if (!this.corr && this.corrCd <= 0 && (this.mode === 'stalk' || this.mode === 'measure' || (this.mode === 'life' && !(this.act && this.act.k === 'mirror'))) && this.dist > 3.5) {
+    if (!this.corr && this.corrCd <= 0 && (this.mode === 'stalk' || this.mode === 'measure' || (this.mode === 'life' && !(this.act && ['mirror', 'hush'].includes(this.act.k)))) && this.dist > 3.5) {
       const opts = [['shL', 'elL', 'wrL'], ['hipL', 'knL', 'ankL'], ['hipR', 'knR', 'ankR'], ['neck', 'head'], ['shL', 'elL', 'wrL']];
       this.corr = { ch: opts[Math.floor(Math.random() * opts.length)], t: 0, done: false };
       this.corrCd = 4 + Math.random() * 5;
@@ -108,6 +108,8 @@ export class Scrawl extends Draft {
       if (!C.done && C.t > 0.4) {
         C.done = true; this._ghostNow = true;
         for (const jn of C.ch.slice(0, 2)) this.offs.push([jn, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5, 1]);
+        // the face it drew itself goes with the head
+        if (C.ch.includes('head') && this.face > 0.3) { if (this.dist < 14) this.drafts.note('face-gone'); this.face = 0; }
         this.drafts.onCorrect(this);
       }
       if (C.t > 0.9) this.corr = null;
@@ -164,6 +166,12 @@ export class Scrawl extends Draft {
       for (const [side, s] of [['L', 1], ['R', -1]]) { J['sh' + side].rotation.x = lerp(J['sh' + side].rotation.x, -1.3, ST); J['sh' + side].rotation.z = lerp(J['sh' + side].rotation.z, s * 0.95, ST); }
       J.knL.rotation.x += 0.4 * ST; J.hipR.rotation.x -= 0.3 * ST;
     }
+    const FD = P.faceDraw || 0;
+    if (FD > 0) {          // the worked hand up to its own blank face, the pencil-point going
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -2.05, FD); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.5, FD);
+      J.elR.rotation.x = lerp(J.elR.rotation.x, -2.1, FD); J.wrR.rotation.x = -0.4 * FD + 0.25 * Math.sin(t * 23) * FD; J.wrR.rotation.z = 0.3 * Math.cos(t * 17) * FD;
+      J.head.rotation.x = lerp(J.head.rotation.x, -0.1, FD); J.neck.rotation.x = lerp(J.neck.rotation.x, 0.2, FD);
+    }
     const SP = P.stamp || 0;
     if (SP > 0) {          // stamping: the knee high, the arms out for balance, head down at its feet
       J.hipR.rotation.x = lerp(J.hipR.rotation.x, -1.45, SP); J.knR.rotation.x = lerp(J.knR.rotation.x, 1.75, SP); J.ankR.rotation.x = lerp(J.ankR.rotation.x, -0.2, SP);
@@ -179,6 +187,14 @@ export class Scrawl extends Draft {
   extraLines(seg, bold, ring, circle, T) {
     const tr = this.trail;
     for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; seg(a[0], a[1], a[2], b[0], b[1], b[2], 0.004, TERRA); }
+    // the face it keeps drawing itself: an eye, the other eye, a mouth (until a correction takes the head)
+    if (this.face > 0.02 && this.alive) {
+      const Hm = this.J.head.matrixWorld, e = this.plan.eye[1], f = this.face, A0 = T[0], B0 = T[1];
+      const st = (ax, ay, az, bx, by, bz, k) => { if (f < k) return; A0.set(ax, ay, az).applyMatrix4(Hm); B0.set(bx, by, bz).applyMatrix4(Hm); seg(A0.x, A0.y, A0.z, B0.x, B0.y, B0.z, 0.0045, INK); };
+      st(e[0] - 0.024, e[1] + 0.004, e[2], e[0] + 0.02, e[1], e[2] - 0.004, 0.15);
+      st(-e[0] - 0.02, e[1], e[2] - 0.004, -e[0] + 0.024, e[1] + 0.004, e[2], 0.45);
+      st(-0.028, e[1] - 0.066, e[2] - 0.006, 0.0, e[1] - 0.072, e[2] - 0.004, 0.75); st(0.0, e[1] - 0.072, e[2] - 0.004, 0.03, e[1] - 0.064, e[2] - 0.006, 0.85);
+    }
     let tgt = null, h = 0, at = null, faint = false;
     if (this.mode === 'measure' && this.t >= 0.3 && this.t <= 1.6) { tgt = T[2].set(this.pp.x, this.pp.y + 1.2, this.pp.z); h = 1.85; at = this.pp; }
     else if (this.mode === 'life' && this.sight) { const S = this.sight; tgt = T[2].set(S.p.x, S.p.y, S.p.z); h = S.h; at = S.at; faint = S.faint; }

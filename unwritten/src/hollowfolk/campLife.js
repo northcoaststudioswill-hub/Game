@@ -14,7 +14,7 @@ import { beginRx, bark } from './reactions.js';
 
 const V = THREE.Vector3;
 const TUBES = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6];
-const SEMI = [0, 2, 5, 7, 9, 12, 14];                  // an open scale, like their voices
+const SEMI = [0, 2, 5, 7, 9, 12, 14, 16];                  // an open scale, like their voices
 const BASE = 523.25;
 const ATTACH = (x) => 1.675 + 0.06 * (1 - Math.min(1, (x / 0.95) ** 2));
 
@@ -42,17 +42,20 @@ export class CampLife {
     const fy = C.groundHeight(K.chimes.x, K.chimes.z, 50);
     this.frame = new THREE.Group(); this.frame.position.set(K.chimes.x, fy, K.chimes.z); this.frame.rotation.y = K.chimes.yaw;
     const cols = ['#efe6cf', '#9fc7bd', '#e8d9b8', '#8fa7a8', '#f0e2c4', '#a9cbbf', '#ddd0b4'];
-    this.tubes = TUBES.map((x, i) => {
+    this.tubes = [];
+    this.makeTube = (x, i, col) => {
       const len = 0.78 - i * 0.065, r = 0.026 - i * 0.0012;
       const pivot = new THREE.Group(); pivot.position.set(x, ATTACH(x), 0);
       const geo = new THREE.CylinderGeometry(r, r * 1.04, len, 10, 1, true); geo.translate(0, -len / 2 - 0.05, 0);
-      const mat = new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.35, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, side: THREE.DoubleSide });
       const tube = new THREE.Mesh(geo, mat); tube.castShadow = true;
       const cordG = new THREE.CylinderGeometry(0.003, 0.003, 0.05, 4); cordG.translate(0, -0.025, 0);
       const cord = new THREE.Mesh(cordG, new THREE.MeshStandardMaterial({ color: '#3a2c20', roughness: 1 }));
       pivot.add(tube, cord); this.frame.add(pivot);
-      return { x, i, len, pivot, ax: 0, az: 0, vx: 0, vz: 0, freq: BASE * Math.pow(2, SEMI[i] / 12), cd: 0, pos: new V() };
-    });
+      const T = { x, i, len, pivot, ax: 0, az: 0, vx: 0, vz: 0, freq: BASE * Math.pow(2, SEMI[i] / 12), cd: 0, pos: new V() };
+      this.tubes.push(T); return T;
+    };
+    TUBES.forEach((x, i) => this.makeTube(x, i, cols[i]));
     this.frame.visible = false;
     this.group.add(this.frame);
     this.chimeAt = new V(K.chimes.x, fy + 1.2, K.chimes.z);
@@ -81,6 +84,13 @@ export class CampLife {
         if (this.cascade) return;
         game.controller.startInteract(this.chimeAt, 0.7, () => this.touch());
       } });
+  }
+
+  /** Umu's eighth: Liri's cup, cut and hung at the end of the frame (stories.js). */
+  addTube() {
+    if (this.tubes.length >= 8) return null;
+    const T = this.makeTube(0.8, 7, '#c98f6e');
+    T.vx = 1.2; return T;
   }
 
   /** His hand along the tubes: low to high, each set swinging. */

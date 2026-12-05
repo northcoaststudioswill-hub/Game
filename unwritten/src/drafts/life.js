@@ -24,6 +24,16 @@
 //    graphite: one with crumbs about its feet stamps at them, hard, and the ones it catches go to dust.
 //  - RE-RULING (Hatchers). The crumbs eat the Makers' ruled lines off the ground. A Hatcher goes along
 //    an eaten line low, one hand on the ground, and draws it in again: someone keeps the perspective.
+//  - EACH HAS ITS HABIT (drafts.js gives them out): the measurer studies the others; the one whose maker
+//    never drew its face keeps drawing itself one (and its next correction rubs it out with the head); the
+//    tracer always goes back to the cone; the copier practises on the others; one goes to the Edge to
+//    measure the horizon line; one Hatcher grooms, the other keeps the ruled ground.
+//  - STUDYING EACH OTHER (Scrawls). One stands off another and takes its measure, then comes up close and
+//    rubs out the other's abandoned arm and draws it again, a little further on. Practising.
+//  - THE CLASS. At the turn of the day they all come to the still life and stand round it in a ring, the
+//    Scrawls measuring it in turn, the Hatchers crouched: as if someone were about to come and teach them.
+//  - HUSH. When Oru sings out over the line at the Mouth (stories.js), they stop, and face the song, and do not
+//    scratch at all; the Unfired Row fills in a little while it lasts.
 //  - and wandering, standing about, correcting themselves, hunkering and looking at the horizon line.
 //
 // Anything that alarms them (he crosses onto blank ground, raises the arm near them, strikes or
@@ -52,25 +62,38 @@ const faceTo = (s, x, z) => { s.faceYaw = Math.atan2(x - s.pos.x, z - s.pos.z); 
 /** The pitch from its shoulder up (or down) to a point, for an arm held out at it. */
 const aimAt = (s, p) => clamp(Math.atan2(p.y - (s.pos.y + 2.05 * s.scale), Math.hypot(p.x - s.pos.x, p.z - s.pos.z)), -0.9, 0.8);
 
+/** The Hollow's time of day (0-1), or midday if there is no Hollow. */
+const phaseOf = (D) => (D.app.village ? D.app.village.phase : 0.5);
+const classTime = (D) => { const p = phaseOf(D); return p > 0.86 && p < 0.97; };
+const singing = (p) => !!(p && p.anim && p.anim.gest && !p.anim.gest.end && p.anim.gest.name === 'sing');
+
 function choose(s, player, d) {
-  const D = s.drafts, scrawl = s.kind === 'scrawl', r = rnd();
+  const D = s.drafts, scrawl = s.kind === 'scrawl', r = rnd(), H = s.habit;
   const Vp = D.visitor;
+  if (Vp && singing(Vp) && Math.hypot(Vp.pos.x - s.pos.x, Vp.pos.z - s.pos.z) < 34) return { k: 'hush', dur: 30 };
+  if (classTime(D)) return { k: 'class', dur: 60 };
   if (Vp && Math.hypot(Vp.pos.x - s.pos.x, Vp.pos.z - s.pos.z) < 30 && D.watchN < 4) return { k: 'watch', dur: 18 + rnd() * 8, slot: D.watchN++ };
   if (scrawl && D.canMirror(s, player, d)) { D.mirrorer = s; return { k: 'mirror', dur: 40, cr: 0, still: 0 }; }
   const kept = D.keptFor(s);
   if (kept) { kept.claim = s; return { k: 'take', dur: 25, kept }; }
   if (scrawl) {
+    if (H === 'face' && r < 0.4) return { k: 'face', dur: 8 + rnd() * 3 };
+    if (H === 'edge' && r < 0.4) return { k: 'edge', dur: 12 + rnd() * 6 };
+    if ((H === 'copier' && r < 0.4) || (H === 'measurer' && r < 0.22)) {
+      const o = D.list.find((q) => q !== s && q.alive && q.kind === 'scrawl' && q.mode === 'life' && q.act && ['wander', 'stand'].includes(q.act.k) && Math.hypot(q.pos.x - s.pos.x, q.pos.z - s.pos.z) < 16);
+      if (o) { o.act = { k: 'held', t: 0, dur: 14, by: s }; return { k: 'study', dur: 14, o, at: null }; }
+    }
     if (r < 0.3 && D.crumbs.count(s.pos.x, s.pos.z, 3.2)) return { k: 'stamp', dur: 12, ph: -1, n: 0 };
     const m = D.mothNear(s.pos.x, s.pos.z, 15);
     if (m && r < 0.4) return { k: 'reach', dur: 6 + rnd() * 3, moth: m };
-    if (r < 0.75) { const mk = D.freeMark(s); if (mk) return { k: 'trace', dur: 10 + rnd() * 8, mark: mk, ph: rnd() * 6, at: null }; }
+    if (r < 0.75) { const mk = D.freeMark(s, H === 'tracer'); if (mk) return { k: 'trace', dur: 10 + rnd() * 8, mark: mk, ph: rnd() * 6, at: null }; }
     if (r < 0.9) return wander(s);
     return { k: 'stand', dur: 3 + rnd() * 4 };
   }
-  const run = r < 0.6 && eatenRun(s);
+  const run = r < (H === 'ruler' ? 0.9 : 0.5) && eatenRun(s);
   if (run) { D.margin.ground.ruler = s; return { k: 'rule', dur: 40, list: run, i: 0 }; }
   const o = D.groomPartner(s);
-  if (o && r < 0.45) { o.act = { k: 'groomed', t: 0, dur: 11, by: s }; return { k: 'groom', dur: 11, o, beat: 0 }; }
+  if (o && r < (H === 'groomer' ? 0.8 : 0.4)) { o.act = { k: 'groomed', t: 0, dur: 11, by: s }; return { k: 'groom', dur: 11, o, beat: 0 }; }
   if (r < 0.7) return wander(s);
   if (r < 0.9) return { k: 'hunker', dur: 5 + rnd() * 6 };
   return { k: 'scribble', dur: 2.5 + rnd() * 2 };
@@ -101,6 +124,10 @@ function valid(s, A, player, d) {
     case 'groom': return A.o.alive && A.o.mode === 'life' && A.o.act && A.o.act.k === 'groomed' && A.o.act.by === s;
     case 'groomed': return A.by.alive && A.by.mode === 'life' && A.by.act && A.by.act.k === 'groom' && A.by.act.o === s;
     case 'rule': return s.drafts.margin.ground.ruler === s;
+    case 'hush': return !!D.visitor && singing(D.visitor);
+    case 'class': return classTime(D);
+    case 'study': return A.o.alive && A.o.mode === 'life' && A.o.act && A.o.act.k === 'held' && A.o.act.by === s;
+    case 'held': return A.by.alive && A.by.mode === 'life' && A.by.act && A.by.act.k === 'study' && A.by.act.o === s;
     case 'reach': return A.moth.flee < 0.9 || A.t < 1;
     default: return true;
   }
@@ -265,11 +292,96 @@ const ACTS = {
     const d = Math.hypot(g.x - s.pos.x, g.z - s.pos.z), there = walkTo(s, g.x, g.z, 0.55, 0.3);
     A.on = Math.min(1, Math.max(0, (A.on || 0) + A.dt * (d < 2.2 ? 3 : -3)));
     P.rule = ease(A.on); P.crouch = 0.25 * A.on;
+    // crumbs coming along behind to eat it again: a swipe of the free hand, and they go
+    A.swat = Math.max(0, (A.swat || 0) - A.dt);
+    const C = s.drafts.crumbs, cr = C.nearest(s.pos.x, s.pos.z, 1.3);
+    if (cr && A.swat <= 0 && cr.state !== 'flee') {
+      A.swat = 0.5; C.flee(cr, s.pos.x, s.pos.z, 2.6);
+      if (s.dist < 20 && s.drafts.app.lives) s.drafts.app.lives.note('crumb-swat', s.pos.x, s.pos.z, 20);
+    }
+    if (A.swat > 0) P.throw = -Math.sin(A.swat / 0.5 * Math.PI) * 0.8;
     if (d < 1.1) {
       g.eaten = Math.max(0, g.eaten - A.dt * 1.1); G.refresh();
       if (s.dist < 24 && s.drafts.app.lives) s.drafts.app.lives.note('crumb-rule', s.pos.x, s.pos.z, 24);
     }
     return !there;
+  },
+  /** Oru singing over the line: still, facing the song. No scratching at all. */
+  hush(s, A, P) {
+    const V = s.drafts.visitor;
+    s.vel.multiplyScalar(0.7);
+    if (V) faceTo(s, V.pos.x, V.pos.z);
+    s.turn(A.dt, 2);
+    P.tilt = 0.3 * Math.min(1, A.t); P.look = 0; P.crouch = s.kind === 'scrawl' ? 0 : 0.3;
+    if (A.t > 3 && s.dist < 30) s.drafts.note('hush');
+    return false;
+  },
+  /** The turn of the day: round the still life in a ring, as if a class were about to begin. */
+  class(s, A, P) {
+    const D = s.drafts, M = D.margin.studies[0], i = D.list.indexOf(s), n = D.list.length;
+    const a = -2.2 + 4.4 * (i + 0.5) / n, rr = s.kind === 'scrawl' ? 3.9 : 3.1;
+    const want = margin(D, M.pos.x + Math.sin(a) * rr, M.pos.z + Math.cos(a) * rr);
+    s.turn(A.dt, 4);
+    if (!walkTo(s, want.x, want.z, 1.0, 0.35)) return true;
+    faceTo(s, M.pos.x, M.pos.z); s.turn(A.dt, 4);
+    if (s.kind !== 'scrawl') { P.crouch = 0.45; P.look = 0.2 * Math.sin(A.t * 0.4 + s.seed); }
+    else {
+      // in turn, round the ring, each holds its thumb up to it
+      const ph = (A.t + i * 2.1) % (n * 2.1), m = clamp(ph / 0.35, 0, 1) * clamp((2.1 - ph) / 0.35, 0, 1);
+      const top = s._spp.set(M.pos.x, M.pos.y + 2.6, M.pos.z);
+      P.measure = m; P.aim = aimAt(s, top); P.tilt = 0.2;
+      if (m > 0.5) s.sight = { p: top, h: 2.6, at: M.pos };
+    }
+    if (s.dist < 30) D.note('class');
+    return false;
+  },
+  /** The one with no face: the worked hand up to its own blank head, drawing one. It never lasts. */
+  face(s, A, P) {
+    s.vel.multiplyScalar(0.75);
+    s.turn(A.dt, 2);
+    A.on = Math.min(1, (A.on || 0) + A.dt * 2) * Math.min(1, (A.dur - A.t) * 2);
+    P.faceDraw = ease(Math.max(0, A.on)); P.tilt = -0.15 * A.on;
+    if (A.on > 0.9) s.face = Math.min(1, (s.face || 0) + A.dt / 6);
+    if (s.face > 0.3 && s.dist < 14) s.drafts.note('face');
+    return false;
+  },
+  /** At the Edge: measuring the horizon the Makers ruled across the empty air. */
+  edge(s, A, P) {
+    const D = s.drafts;
+    if (!A.at) A.at = margin(D, 1 + ((s.seed * 7) % 5 - 2.5), -57.2);
+    s.turn(A.dt, 4);
+    if (!walkTo(s, A.at.x, A.at.z, 1.0, 0.4)) return true;
+    faceTo(s, 1, -80); s.turn(A.dt, 3);
+    const eye = D.app.world.collision.groundHeight(1, -50, 30) + 1.62, vp = s._spp.set(1, eye, -80);
+    const ph = A.t % 5, m = clamp(ph / 0.4, 0, 1) * clamp((3 - ph) / 0.4, 0, 1);
+    P.measure = m; P.aim = aimAt(s, vp); P.sweep = 0.1 * Math.sin(A.t * 0.7); P.tilt = 0.2;
+    if (m > 0.5) s.sight = { p: vp, h: 0, faint: true };
+    if (s.dist < 26) D.note('edge');
+    return false;
+  },
+  /** Practising on another: its measure first, from a little way off, then up close to redraw its abandoned arm. */
+  study(s, A, P) {
+    const o = A.o;
+    const dx = s.pos.x - o.pos.x, dz = s.pos.z - o.pos.z, l = Math.hypot(dx, dz) || 1, k = A.t < 6 ? 2.4 : 0.95;
+    const there = walkTo(s, o.pos.x + dx / l * k, o.pos.z + dz / l * k, 1.0, 0.3);
+    s.turn(A.dt, 4);
+    if (!there) return true;
+    faceTo(s, o.pos.x, o.pos.z); s.turn(A.dt, 5);
+    if (A.t < 6) {
+      const m = clamp((A.t - 0.5) / 0.4, 0, 1) * clamp((5.6 - A.t) / 0.4, 0, 1), head = s._spp.set(o.pos.x, o.pos.y + o.height * 0.95, o.pos.z);
+      P.measure = m; P.aim = aimAt(s, head); P.tilt = 0.25;
+      if (m > 0.5) s.sight = { p: head, h: o.height, at: o.pos };
+    } else {
+      P.groom = 1; P.measure = 0.5; P.aim = -0.3;
+      if (!A.done && A.t > 7.5 && !o.corr) { A.done = true; o.corr = { ch: ['shL', 'elL', 'wrL'], t: 0, done: false }; if (s.dist < 18) s.drafts.note('study'); }
+    }
+    return false;
+  },
+  held(s, A, P) {
+    const g = A.by;
+    s.vel.multiplyScalar(0.7); faceTo(s, g.pos.x, g.pos.z); s.turn(A.dt, 2);
+    P.look = 0; P.tilt = -0.1;
+    return false;
   },
   scribble(s, A, P) { s.vel.multiplyScalar(0.8); P.redraw = Math.min(1, A.t * 3) * Math.min(1, (A.dur - A.t) * 3); return false; },
 };

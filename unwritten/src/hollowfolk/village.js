@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { buildHollowfolkSliced } from './build.js';
 import { HollowAnimator } from './animator.js';
 import { ORU, BRANN, HANN, DARRA, UMU } from './roster.js';
-import { HOLLOW, CAMP, SEAT_H, vessel } from './hollow.js';
+import { HOLLOW, CAMP, SEAT_H, vessel, MEND } from './hollow.js';
+import { Stories, STORY_SPOTS } from './stories.js';
 import { CylinderShape } from '../physics/colliders.js';
 import { LORE_DEFAULTS, NAMES } from './lore.js';
 import { NoteCords } from './cords.js';
@@ -35,10 +36,12 @@ const FACE = {
   gather: [HOLLOW.gather.x, HOLLOW.gather.z], valley: HOLLOW.signs[0], pile: HOLLOW.spots.pile, shelter: [HOLLOW.shelter.x, HOLLOW.shelter.z],
   // the Clay Shelf
   pit: [CAMP.pit.x, CAMP.pit.z], kiln: [CAMP.kiln.x, CAMP.kiln.z], hearth: [CAMP.hearth.x, CAMP.hearth.z], chimes: [CAMP.chimes.x, CAMP.chimes.z + 0.3],
-  rack: [CAMP.rack.x, CAMP.rack.z], brightDoor: CAMP.brightDoor, basin: [2, 6], beyond: [-1.5, -62],
+  rack: [CAMP.rack.x, CAMP.rack.z], brightDoor: CAMP.brightDoor, basin: [2, 6], beyond: [-1.5, -62], mend: [MEND.x, MEND.z],
 };
+Object.assign(HOLLOW.spots, STORY_SPOTS);
 /** The way out to the Mouth (the arch at the last line) from the Hollow: down the steps, across the basin, up the dais road. */
 HOLLOW.spots.mouth = [-1.4, -37.0];
+const HOLLOW_GATE = [-7.7, 6.3];
 const MOUTH_WAY = [[-10.4, 3.4], [-6.5, -2.0], [-2.0, -6.5], [1.2, -13.0], [1.0, -22.0], [-0.6, -30.0], [-1.4, -37.0]];
 
 /**
@@ -67,6 +70,13 @@ const ACTS = {
   tendrack: { gesture: 'tend', emotion: 'concentration', face: 'rack' },
   // out at the Mouth, listening to the quiet past the last line (what is there, they cannot see)
   listen: { emotion: 'concentration', face: 'beyond', speed: 2.4, listen: true },
+  // their days (stories.js): going to see someone, taking them something, practising, mending, keeping company
+  visit: { visit: true, emotion: 'happiness', speed: 2.2 },
+  bring: { visit: true, carry: 'carry', emotion: 'concentration', speed: 1.8 },
+  practise: { gesture: 'sing', emotion: 'concentration', face: 'basin' },
+  mendstone: { gesture: 'work', emotion: 'concentration', face: 'mend' },
+  attend: { emotion: 'affection', speed: 2.0 },
+  singout: { gesture: 'sing', emotion: 'affection', face: 'beyond', speed: 2.4, voice: 'song' },
 };
 
 /**
@@ -161,6 +171,9 @@ class Person {
 
   /** The schedule entry for a phase of the day. */
   entryAt(phase) {
+    // a story they are in the middle of, or a day not like the others (stories.js)
+    const st = this.v.stories && this.v.stories.entry(this, phase);
+    if (st) return st;
     const S = this.rec.schedule; let e = S[S.length - 1];
     for (const s of S) if (phase >= s[0]) e = s;
     // somewhere they will not go again today (the Mouth, when something listened back)
@@ -178,15 +191,41 @@ class Person {
   /** Begin (or re-begin) a schedule entry. */
   start(entry) {
     this.entry = entry;
-    const act = ACTS[entry[1]];
-    this.task = { act, name: entry[1], t: 0, leg: 0 };
+    const act = entry[3] ? { ...ACTS[entry[1]], ...entry[3] } : ACTS[entry[1]];
+    this.task = { act, name: entry[1], t: 0, leg: act.carry === 'carry' && act.visit ? 1 : 0 };
     this.anim && this.anim.stopGesture();
-    if (act.between) this.goTo(act.between[0]);
+    this.visitee = act.visit ? this.v.person(entry[2]) : null;
+    if (act.visit) this._visit();
+    else if (act.between) this.goTo(act.between[0]);
     else if (act.wander) this.goTo(act.wander[Math.floor(Math.random() * act.wander.length)]);
     else this.goTo(entry[2] ?? null);
-    if (typeof entry[2] === 'number') { const s = this.v.hollow.seats[entry[2] % this.v.hollow.seats.length]; this.faceYaw = s[2]; }
+    if (act.visit) this.faceYaw = null;
+    else if (typeof entry[2] === 'number') { const s = this.v.hollow.seats[entry[2] % this.v.hollow.seats.length]; this.faceYaw = s[2]; }
     else if (act.face) { const f = FACE[act.face]; this.faceYaw = Math.atan2(f[0] - this.target.x, f[1] - this.target.z); }
     else this.faceYaw = null;
+  }
+
+  /** To whoever we are visiting: a step or so short of them, on our side. */
+  _visit(fresh = true) {
+    const o = this.visitee; this.visitT = 1.5;
+    if (!o) { this.target.copy(this.pos); this.moving = false; return; }
+    const k = this.task.act.keep || 1.05, W = this.v.world.collision;
+    // beside them on a side that is clear (not in a wall, the kiln, the pit's lip), the nearest such to us;
+    // a side we got stuck trying is avoided next time
+    const a0 = Math.atan2(this.pos.x - o.pos.x, this.pos.z - o.pos.z);
+    let best = null, bs = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), x = o.pos.x + Math.sin(a) * k, z = o.pos.z + Math.cos(a) * k;
+      const gy = this.v.ground(x, z, o.pos.y + 1);
+      const blocked = Math.abs(gy - o.pos.y) > 0.5 || W.shapes.some((c) => c !== this.collider && c !== o.collider && c.tag !== 'hollowfolk' && c.y1 > gy + 0.15 && c.y0 < gy + 0.6 && c.sd(x, z) < 0.3);
+      const failed = this.visitFail && Math.abs(wrapA(a - this.visitFail)) < 0.6;
+      const sc = Math.hypot(x - this.pos.x, z - this.pos.z) + (blocked ? 100 : 0) + (failed ? 50 : 0);
+      if (sc < bs) { bs = sc; best = [x, z, a]; }
+    }
+    this.target.set(best[0], 0, best[1]); this._visitA = best[2];
+    const going = !fresh && this.moving && this.route && this.route.length;
+    this.moving = true; this.stuck = 0; this._lastVisit = o.pos.clone();
+    if (!going) this._route();                // on the way already: only where we are going changes
   }
 
   goTo(spot) {
@@ -201,14 +240,22 @@ class Person {
     // out to the Mouth and back, by the dais road
     const far = (z) => z < -12;
     if (far(this.target.z) !== far(this.pos.z) && (this.target.z < -30 || this.pos.z < -30)) {
-      const W = (far(this.target.z) ? MOUTH_WAY : [...MOUTH_WAY].reverse()).map(([x, z]) => new V(x, 0, z));
+      const out = far(this.target.z), shelf = upper(out ? this.pos.x : this.target.x, out ? this.pos.z : this.target.z);
+      let W = (out ? MOUTH_WAY : [...MOUTH_WAY].reverse()).map(([x, z]) => new V(x, 0, z));
+      if (shelf) {
+        const T = WAY.map(([x, z]) => new V(x, 0, z));
+        W = out ? [...T.reverse(), ...W] : [...W, ...T];
+      }
       let i0 = 0, bd = Infinity;
-      W.forEach((w, i) => { const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z); if (d < bd) { bd = d; i0 = i; } });
+      W.forEach((w, i) => { if (i > (shelf && !out ? MOUTH_WAY.length - 1 : W.length)) return; const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z); if (d < bd) { bd = d; i0 = i; } });
       this.route = W.slice(i0);
       return;
     }
     if (upper(this.pos.x, this.pos.z) !== upper(this.target.x, this.target.z)) {
-      const W = (upper(this.pos.x, this.pos.z) ? [...WAY].reverse() : WAY).map(([x, z]) => new V(x, 0, z));
+      // from (or to) the Hollow itself, round the south of the big pillar at the foot of the track
+      const hollow = (x) => x < -6.6, up = upper(this.pos.x, this.pos.z);
+      const way = [...(hollow(up ? this.target.x : this.pos.x) ? [HOLLOW_GATE] : []), ...WAY];
+      const W = (up ? way.reverse() : way).map(([x, z]) => new V(x, 0, z));
       let i0 = 0, bd = Infinity;
       W.forEach((w, i) => { const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z); if (d < bd) { bd = d; i0 = i; } });
       this.route = W.slice(i0);
@@ -367,6 +414,8 @@ class Person {
     const RX = !D && player && !threat ? react(this, dt, player, pd, toP, sees) : null;
     if (!RX && (D || threat)) { this.rx = null; this.walkWith = 0; for (const n in this.ex) this.ex[n] = 0; }
     if (RX && RX.emotion) { emotion = RX.emotion; intensity = RX.intensity ?? 1; }
+    // in the middle of something of their own (stories.js): too taken up with it to stop for him, unless he is right there
+    if (act.story && !threat && pd > 1.6) { hold = false; approach = 0; keep = Math.min(keep, 1.6); }
     if (RX && RX.kind !== 'idle') { hold = true; approach = 0; if (RX.kind !== 'space') keep = 0; }
     if (D) { emotion = D.emotion || 'neutral'; intensity = D.intensity ?? 1; hold = !D.at; keep = 0; approach = 0; }
     else if (this.hide) { emotion = 'fear'; intensity = 1; }
@@ -375,6 +424,14 @@ class Person {
     if (this.rec.emotion.name !== emotion) { this.rec.emotion = { name: emotion, intensity }; this.v.dirty = true; }
 
     this.withFauna(dt, player, pd, !!(D || this.hide || this.errand || this.sitWith || threat));
+    // ---- visiting someone: keep near them as they go about, and face them once there
+    if (act.visit && this.visitee && !D && !this.hide && !this.errand) {
+      const o = this.visitee; this.visitT -= dt;
+      const d = Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z), k = act.keep || 1.05;
+      if (this.visitT < 0 && !o.inside && ((!this.moving && d > k + 0.9) || (this.moving && this._lastVisit && o.pos.distanceTo(this._lastVisit) > 1.5))) this._visit(false);
+      if (this.moving && !(this.route && this.route.length) && Math.hypot(this.target.x - this.pos.x, this.target.z - this.pos.z) < 0.32) { this.moving = false; this.lingerT = 0; }
+      if (!this.moving) this.faceYaw = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z);
+    }
     // ---- the activity itself
     let goal = this.target, arriveR = 0.18, speedK = act.speed || 1;
     if (this.route && this.moving) {
@@ -472,7 +529,7 @@ class Person {
         this.slideT = 1.2;
         _p.x += tx * this.slide * pace * dt; _p.z += tz * this.slide * pace * dt;
       }
-      if (this.stuck > 8 && this.moving) { this.moving = false; this.lingerT = 1; this.stuck = 0; }   // give up on that spot
+      if (this.stuck > 8 && this.moving) { this.moving = false; this.lingerT = 1; this.stuck = 0; if (this.visitee) this.visitFail = this._visitA; }   // give up on that spot
     }
     this.slideT = (this.slideT || 0) - dt;
     this.pos.x = _p.x; this.pos.z = _p.z;
@@ -536,11 +593,14 @@ class Person {
       A.lookAt(this.glanceT < 0 ? _l.set(player.pos.x, player.pos.y + 1.2, player.pos.z) : null);
     }
     else if ((this.attn > 0.35 || D) && player) A.lookAt(_l.set(player.pos.x, player.pos.y + 1.2, player.pos.z));
+    else if (act.visit && this.visitee && !this.moving) { const o = this.visitee; A.lookAt(_l.set(o.pos.x, o.pos.y + 0.6, o.pos.z)); }
+    else if (this.company && !this.moving && this.company.ready) { const o = this.company; A.lookAt(_l.set(o.pos.x, o.pos.y + 0.6, o.pos.z)); }
     else if (act.talk && !this.moving) { const s = this.v.speaker; A.lookAt(s && s !== this && s.ready && s.pos.distanceTo(this.pos) < 5 ? _l.set(s.pos.x, s.pos.y + 0.6, s.pos.z) : null); }
     else A.lookAt(null);
     this.rig.group.position.copy(this.pos); this.rig.group.position.y += this.hopY;
     this.rig.group.rotation.y = this.yaw;
     for (const n in this.ex) A.extra[n] = damp(A.extra[n], this.ex[n], 9, dt);
+    if (act.crouch && !(RX && RX.kind !== 'idle')) A.extra.crouch = damp(A.extra.crouch, this.moving ? 0 : act.crouch, 3, dt);
     A.update(dt, this.hopY > 0 ? this._hopG : this.v.groundFn);
     if (this.cords) this.cords.update(dt);
     // a lump of clay carried on the head, held up with both hands
@@ -578,6 +638,7 @@ export class Village {
     this.queue = [...this.people.slice(2), ...this.people.slice(0, 2)];
     this.clockOffset = 0; this.dirty = false; this.saveT = 0;
     this.listeners = {};
+    this.stories = new Stories(this); this.visitTalkT = 2;
     this.speaker = null; this.speakT = 0;
     this.barks = []; this.strikes = []; this.barkT = 0;   // things said and chambers struck, for encounter.js to voice
     this.chirps = []; this.taps = [];                    // little sounds between them (encounter.js) and of their work (campLife.js)
@@ -611,7 +672,7 @@ export class Village {
       const N = NAMES[p.id];
       p.cords = p.id === 'brann' ? new NoteCords(rig, 8, { cords: 2, bead: 0.0118, gap: 0.025 }) : new NoteCords(rig, N ? N.spire : 12);
       this.scene.add(p.cords.group);
-      if (p.P.schedule.some((e) => ACTS[e[1]].carry === 'carry')) {
+      {                       // a jar to carry (clay up to the rack; and, on their days, things to each other)
         p.pot = vessel('jar', new THREE.Color(p.P.def.palette.second || '#b87a52').lerp(new THREE.Color('#8a5a3a'), 0.4), 77 + this.people.indexOf(p));
         p.pot.scale.setScalar(1.25); p.pot.visible = false; this.scene.add(p.pot);
       }
@@ -653,6 +714,8 @@ export class Village {
       p.update(dt, player, this.people);
     }
     this.pairs(dt, player);
+    this.visits(dt, player);
+    if (this.stories) this.stories.update(dt, player);
     this.saveT += dt;
     if (this.dirty && this.saveT > 10) this.save();
   }
@@ -673,6 +736,25 @@ export class Village {
         beginRx(p, 'nod', 1.6, { emotion: warm > 0.7 ? 'happiness' : 'neutral', gesture: g, lookAt: new V(o.pos.x, o.pos.y + 0.6, o.pos.z) });
       }
       this.chirps.push({ p: Math.random() < 0.5 ? a : b, mood: warm > 0.7 ? 'happy' : 'calm' });
+    }
+  }
+
+  /** Who is visiting whom: the one visited looks up at them, and they talk (a murmur each, turn about). */
+  visits(dt) {
+    for (const p of this.people) p.company = null;
+    const pairs = [];
+    for (const p of this.people) {
+      const o = p.visitee;
+      if (!p.ready || !o || !o.ready || p.inside || o.inside || p.moving || !p.task || !p.task.act.visit) continue;
+      if (Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > (p.task.act.keep || 1.05) + 0.9) continue;
+      if (!o.company) o.company = p;
+      pairs.push([p, o]);
+    }
+    this.visitTalkT -= dt;
+    if (this.visitTalkT <= 0 && pairs.length) {
+      this.visitTalkT = 2.2 + Math.random() * 3;
+      const [a, b] = pairs[Math.floor(Math.random() * pairs.length)], s = Math.random() < 0.55 ? a : b;
+      if (s.anim && !(s.rx && s.rx.kind !== 'idle' && s.rx.t < s.rx.dur)) { s.anim.speak(0.8 + Math.random() * 1.6); this.chirps.push({ p: s, mood: (s.rec.relationships[(s === a ? b : a).id] || {}).warmth > 0.7 ? 'happy' : 'calm' }); }
     }
   }
 

@@ -32,6 +32,7 @@ const GRAV = 7.5, STROKE_SPEED = 15;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 // where they sleep: [x, z, kind]
+const HABITS = ['measurer', 'face', 'tracer', 'copier', 'edge', 'groomer', 'ruler'];
 const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher']];
 
 export class Drafts {
@@ -42,6 +43,8 @@ export class Drafts {
     this.app = app; this.world = app.world; this.sunDir = app.sunDir;
     this.group = new THREE.Group(); this.group.name = 'drafts';
     this.list = SLEEPERS.map(([x, z, kind], i) => (kind === 'hatcher' ? new Hatcher(this, x, z, i) : new Scrawl(this, x, z, i)));
+    // each its own habit (life.js): who they are when they are not hunting
+    this.list.forEach((s, i) => { s.habit = HABITS[i]; });
     for (const s of this.list) this.group.add(s.group);
     // thrown hatch-strokes: one shared buffer of graphite segments
     this.strokes = [];
@@ -199,9 +202,11 @@ export class Drafts {
   /** A moth near the line, near here (they never cross it). */
   mothNear(x, z, r) { return this.fauna && this.fauna.near ? this.fauna.near(x, z, r, (m) => m.p.z - lineZ(m.p.x) < 4) : null; }
   /** Something on the still life or the row that no one else is tracing. */
-  freeMark(s) {
+  freeMark(s, cone = false) {
     const taken = new Set(this.list.filter((o) => o !== s && o.act && o.act.k === 'trace').map((o) => o.act.mark));
-    const free = this.marks.filter((m) => !taken.has(m) && Math.hypot(m.pos.x - s.pos.x, m.pos.z - s.pos.z) < 24 && m.study.base[m.part] + m.study.prog[m.part] < 0.7);
+    const free = this.marks.filter((m) => !taken.has(m) && Math.hypot(m.pos.x - s.pos.x, m.pos.z - s.pos.z) < (cone ? 40 : 24) && m.study.base[m.part] + m.study.prog[m.part] < 0.7);
+    // the tracer: always the cone, if it can
+    if (cone) { const c = free.find((m) => m.study === this.margin.studies[0] && m.part === 3); if (c) return c; }
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
   /** Another Hatcher at leisure nearby, whose back wants redrawing. */
@@ -383,6 +388,7 @@ export class Drafts {
     }
     for (const st of this.margin.studies) if (Math.hypot(c.pos.x - st.pos.x, c.pos.z - st.pos.z) < 70) st.update(dt, c, time, A.camera);
     if (Math.hypot(c.pos.x - 1, c.pos.z + 50) < 80) this.crumbs.update(dt, time);
+    if (this.list.some((s) => s.alive && s.act && s.act.k === 'hush')) { const R = this.margin.studies[1]; for (let i = 0; i < R.prog.length; i++) R.traced(i, dt * 0.5); }
   }
 
   /** What alarms them: him on blank ground near them, the arm raised near them, a blow or a shot. */

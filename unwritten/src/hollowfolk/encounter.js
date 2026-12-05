@@ -248,6 +248,9 @@ export class Encounters {
     // what he has seen of the Drafts (which they cannot see); a 4th element is remembered once said, so it is said once
     const DS = this.g.drafts ? this.g.drafts.seen : new Set(), once = (w) => !k(w);
     const LV = this.g.lives ? this.g.lives.seen : new Set();        // the small lives he has watched (lives.js)
+    // the end of a story of theirs he saw: they say something about it, once (stories.js)
+    const ST = this.v.stories && this.v.stories.topic(p);
+    if (ST) return ST;
     const L = {
       oru: [
         [LV.has('sherd-first') && once('told-sherd'), 'You have met the little rows. That is what we call them: they wear the pieces of the rows that broke. When we sing they come and sit. I think something in the glaze still remembers listening.', 'wonder', 'told-sherd'],

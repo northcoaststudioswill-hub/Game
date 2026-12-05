@@ -75,6 +75,25 @@ The chimes swing and ring in the valley's gusts, when Umu tends them, when you w
 or when you touch them (**E / Y / tap**). Passing each other, all the Hollowfolk nod or wave and chirp;
 when you answer Liri's water or raise one of Hiv's stones near them, they clap and jump.
 
+**Their days are not all alike.** Each of the Ouren has a schedule, but on some days one stretch of it
+is swapped for something else: Brann walks up to the Shelf to see Hann, Darra goes down to sit with
+Oru, Umu tunes a chime that is not finished. They visit each other, stand in company and talk. And
+each of them is in the middle of something of their own, a story that moves on a little each day,
+but only while you are there to see it (stay near the one leading it):
+
+- **Hiv's split stone** (Brann): clay for the crack, a deeper seam, the jar carried down, the stone
+  stood up beside the bench, where it whistles.
+- **Darra's note** (Darra): singing along at the spire, practising alone at the Shelf's edge, and at
+  last singing it once, at the evening gathering.
+- **A chime from Liri's cup** (Umu): asking Brann for a cracked chamber, cutting it, hanging the
+  eighth chime.
+- **The long firing** (Hann): loading the kiln, sitting up with it, opening it in a cloud of moths.
+  It comes round again every few days.
+- **The quiet past the line** (Oru): taking Darra to listen at the Mouth, and singing out over the
+  Margin, where the Drafts stop to listen.
+
+What you have seen goes into the journal under *Their days*, and they talk about it afterwards.
+
 Between the Hollow and the Shelf the Ouren have worn their own track across the basin and up the slope
 east of the plaza, marked by three small pierced stones like the Hollow's own. Glaze moths, little
 moths with wings like fired glaze, keep to the places with something to come to: the Shelf's hearth, the
@@ -318,7 +337,8 @@ src/
     animator.js           procedural walk, IK arms and legs, sitting, gestures, ten emotions, eyes and lids
     hollow.js             the outpost: dwelling, spire, listening stone and seats, bench, shelter, garden, signs;
                           the Clay Shelf (CAMP): two dwellings, kiln, rack, pit, heap, hearth, chime frame
-    village.js            persistent records, daily schedules, steering, perception of the stranger
+    village.js            persistent records, daily schedules and day variants, visits, steering, perception
+    stories.js            their days: five story arcs in beats (cast, places, lines, journal notes), day variants
     reactions.js          the living layer: startles, wonder, greetings, personal space, walking and sitting with him,
                           copying him, pointing the way, cheering, idle life, barks
     campLife.js           the Shelf alive: swinging, ringing chimes; the kiln's glow and smoke; drum and dig sounds

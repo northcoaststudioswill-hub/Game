@@ -105,6 +105,7 @@ export class Journal {
     if (tab === 'words') return L ? knownWords(L, this.events()).length : 0;
     if (tab === 'drafts') return this.g.drafts ? this.g.drafts.seen.size : 0;
     if (tab === 'lives') return this.g.lives ? this.g.lives.seen.size : 0;
+    if (tab === 'days') return this.g.village && this.g.village.stories ? this.g.village.stories.count : 0;
     if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
     return 0;
   }
@@ -119,6 +120,7 @@ export class Journal {
     if (L && (L.histories || L.quiet)) t.push(['histories', 'Histories']);
     if (L && knownWords(L, this.events()).length) t.push(['words', 'Words']);
     if ((this.g.echoes && this.g.echoes.found.size) || (this.g.sherds && this.g.sherds.count) || (this.g.traces && this.g.traces.read.size)) t.push(['makers', 'Makers']);
+    if (this.g.village && this.g.village.stories && this.g.village.stories.count) t.push(['days', 'Their days']);
     if (this.g.lives && this.g.lives.seen.size) t.push(['lives', 'Small lives']);
     if (this.g.drafts && this.g.drafts.seen.size) t.push(['drafts', 'Unfinished']);
     t.push(['memories', 'Memories']);
@@ -133,6 +135,7 @@ export class Journal {
     if (tab === 'makers') return this._makers();
     if (tab === 'drafts') return this._drafts();
     if (tab === 'lives') return this._lives();
+    if (tab === 'days') return this._days();
     return this._memories();
   }
   bind() { /* everything is plain markup; the menu wires [data-nav] */ }
@@ -214,6 +217,20 @@ export class Journal {
     if (q) {
       h += `<div class="jn-sec uw-label">The quiet, kept in the spire · ${q}</div>` + QUIET.slice(0, q).map((x) => `<div class="jn-quiet"><div>${noteGlyph(x.note, '#ead9b0', 64, 26, false)}</div><div><b>${esc(x.said)}</b><i>“${esc(x.means)}”${x.deed ? ` · ${esc(x.deed)}` : ''}</i><p>${esc(x.text)}</p></div></div>`).join('');
       if (q < QUIET.length) h += `<p class="jn-more">Kneel at the foot of the spire again, and the wind may find another.</p>`;
+    }
+    return h;
+  }
+
+  _days() {
+    const S = this.g.village && this.g.village.stories;
+    let h = `<p class="jn-more">Each of them is in the middle of something of their own. A little of it happens each day, if someone is there to see it.</p>`;
+    if (!S) return h;
+    for (const { A, beats } of S.told()) {
+      if (!beats.length) continue;
+      const who = this.lore && this.lore.names[A.who] ? NAMES[A.who].said : null;
+      h += `<div class="jn-sec uw-label">${esc(A.title)}${who ? ` \u00b7 ${esc(who)}` : ''}</div><div class="jn-cards">${beats.map((B) => `<div class="jn-card"><p>${esc(B.note)}</p></div>`).join('')}</div>`;
+      if (beats.length < A.beats.length) h += `<p class="jn-empty">It is not finished. Another day.</p>`;
+      else if (A.repeat) h += `<p class="jn-empty">It will begin again in a few days. It always does.</p>`;
     }
     return h;
   }

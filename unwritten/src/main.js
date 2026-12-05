@@ -29,7 +29,7 @@ import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
-import { ListeningHollow } from './hollowfolk/hollow.js';
+import { ListeningHollow, HOLLOW, CAMP, MEND } from './hollowfolk/hollow.js';
 import { Village } from './hollowfolk/village.js';
 import { CampLife } from './hollowfolk/campLife.js';
 import { Encounters } from './hollowfolk/encounter.js';
@@ -215,6 +215,42 @@ class Game {
   }
 
   /** Objects that live in the world but belong to gameplay: the memory fragment and the strike stele. */
+  /** The end of one of their stories, seen (or, onLoad, seen before): what it changes, and stays changed. */
+  storyDone(id, onLoad) {
+    const V = this.village, F = this.world.fauna, toast = (t, b) => { if (!onLoad) this.hud.toast(t, b, 8); };
+    const at = (x, z, dy = 0.6) => new THREE.Vector3(x, this.world.collision.groundHeight(x, z, 40) + dy, z);
+    if (id === 'stone-raised' && this.hollow && this.hollow.raiseStone(!onLoad) && !onLoad) {
+      const p = at(MEND.x, MEND.z); this.sound.settle(p, 4); this.sound.whoosh(p, 0.6, true); V.cheer(p, 22);
+      toast('Hiv\u2019s stone', '<i>Mended with the blue clay and stood up again. In the wind it whistles Hiv\u2019s note.</i>');
+    }
+    if (id === 'eighth-chime' && this.camp && this.camp.addTube() && !onLoad) toast('Liri\u2019s cup', '<i>An eighth chime. The wind found it at once.</i>');
+    if (onLoad) return;
+    if (id === 'darra-once') { const p = at(HOLLOW.gather.x, HOLLOW.gather.z); V.cheer(p, 26); this.sound.settle(p, 1); toast('Once', '<i>Darra\u2019s note rang once, and stayed. Oru put it in the spire.</i>'); }
+    if (id === 'kiln-opened') {
+      const p = at(CAMP.kiln.x, CAMP.kiln.z, 0.9);
+      if (F && F.burst) F.burst(p.x, p.y, p.z, 14);
+      if (this.sherdlings) this.sherdlings.crackPot(1.45);
+      this.sound.whoosh(p, 0.7, true);
+    }
+    if (id === 'sang-out') toast('Heard back', '<i>Oru sang across the last line, and something out there stopped to listen.</i>');
+  }
+
+  /** Through the day: where the moths drift (to the kiln while it is hot, the spire while Oru sings, the water at
+   *  midday, the Mouth when Oru sings out over the line), and his light, lit and held still, for them to come to. */
+  dayLife(dt) {
+    const F = this.world.fauna, V = this.village, c = this.controller;
+    if (!F || !F.drift) return;
+    F.light = c.armed && c.speed < 0.3 && this.animator.handWorld ? this.animator.handWorld[1] : null;
+    if (!V) return;
+    const doing = (id, ...names) => { const p = V.person(id); return !!(p && p.ready && !p.inside && !p.moving && p.task && names.includes(p.task.name)); };
+    const hann = V.person('hann'), kilnHot = doing('hann', 'fire') || !!(hann && hann.task && hann.task.act.face === 'kiln' && !hann.moving);
+    F.drift(0, CAMP.kiln.x, CAMP.kiln.z - 0.4, kilnHot, 0.7);
+    F.drift(1, HOLLOW.spire.x + 0.6, HOLLOW.spire.z - 0.6, doing('oru', 'sing'), 1.4);
+    const mid = V.phase > 0.4 && V.phase < 0.6;
+    F.drift(2, -3.4, -6.4, mid, 0, mid ? 1 : 0);
+    F.drift(6, -1.4, -38.6, doing('oru', 'singout'), 1.0);
+  }
+
   setupGameplay() {
     const w = this.world, I = this.interactions, P = this.player, c = this.controller;
     if (this.fragment) this.scene.remove(this.fragment.group);
@@ -244,6 +280,9 @@ class Game {
       const V = this.village;
       V.unseen = this.drafts; V.fauna = w.fauna || null; V.critters = this.sherdlings;
       if (!V._livesHooked) { V._livesHooked = true; V.on('note', (id, x, z) => this.lives.note(id, x, z)); }
+      // their days (stories.js): a beat he saw goes in the journal; an ending changes the world
+      if (!V._storyHooked) { V._storyHooked = true; V.on('beat', () => { this.journalNew = true; }); V.stories.onDone = (id, onLoad) => this.storyDone(id, onLoad); }
+      this._storiesApplied = false;
       V.hurt = () => this.player.health.current / this.player.health.max;
       V.heal = (n) => this.player.heal(n);
       V.on('mend', (p) => {
@@ -548,9 +587,12 @@ class Game {
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
     if (this.camp) this.camp.update(dt, c);
+    if (this.village && this.hollow && this.hollow.ready && this.camp && !this._storiesApplied) { this._storiesApplied = true; this.village.stories.apply(); }
+    { const M = this.hollow && this.hollow.mendStone; if (M && M.anim && !M.anim(dt)) M.anim = null; }
     if (this.stele) this.stele.update(dt);
     if (this.drafts) this.drafts.update(dt, this.time);
     if (this.sherdlings) this.sherdlings.update(dt, this.time);
+    this.dayLife(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
     this.listen(dt);

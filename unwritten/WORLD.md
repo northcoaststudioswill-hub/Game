@@ -87,6 +87,24 @@ But he is not the first thing to wake in this valley. The jars woke first.
 | Umu | Umu | a note so soft it is mostly the room | Who Hangs the Chimes | Shy. Light that makes no sound frightens Umu. Hangs chamber-tubes for the wind to play: "they remember who rang them". Drums for Hann's digging. |
 | He | The Silent One | a name without a note | Who Came Down Without a Sound | The first name the spire has kept that has no note in it. |
 
+### Their days
+
+The Ouren keep a day (the schedule in `village.js`), but no two days are quite alike: some days one
+stretch is swapped for a visit, a chore or a quiet hour somewhere else. They go to see each other,
+stand in company and talk. Each is also in the middle of something of their own, told a beat a day,
+and only when someone is there to see it (the stranger near the one leading it):
+
+| Story | Whose | The beats | What changes in the world |
+|---|---|---|---|
+| Hiv's split stone | Brann | asks Hann for clay; Hann digs to Hiv's own seam; carries it down; the mend | Hiv's stone stands by Brann's bench again, blue in its seam, whistling |
+| Darra's note | Darra | sings along at the spire; practises alone; sings once, at the gathering | Oru puts Darra's settled note in the spire |
+| A chime from Liri's cup | Umu | asks Brann for a cracked chamber (Liri's cup); cuts it at the rack; hangs it | an eighth chime, Liri's crossing note |
+| The long firing | Hann | loads the kiln; sits up with it through the turn of the day; opens it | a cloud of glaze moths; the cracked big jar, set out for the little rows |
+| The quiet past the line | Oru | takes Darra to listen at the Mouth; sings out over the Margin | the Drafts stop scratching while Oru sings, and the row fills in a little |
+
+The long firing comes round again every few days. Every story beat seen goes into the journal under
+*Their days*, and those in it talk about it afterwards, once.
+
 ### The quiet, in the spire
 
 | | Means | Remembered as | Why it matters |
@@ -323,6 +341,16 @@ What they want is what they lack, to be finished, so nearly everything they do i
   more finished afterwards (and harder to undo). They want the same thing he is made of.
 - **Watching the Ouren.** When one of the Ouren comes to the Mouth, they come to the line opposite and
   study the Elder: the Scrawls hold up their thumbs to take the measure, the Hatchers crouch and watch.
+- **Each one has a habit.** They are not alike. One is always measuring the others; one is drawing itself
+  a face, a stroke at a time, and loses it all when its head is rubbed out and redrawn; one only ever
+  traces the cone; one copies whatever the nearest one does; one stands at the edge of the Margin and
+  takes the vanishing point; the Hatchers groom, and one keeps the ruled lines.
+- **Correcting each other.** A Scrawl that measures another holds it still and then reaches over and
+  corrects it: an arm is moved to where the proportion says it should be, and the other lets it.
+- **The evening class.** Near the turn of the day they gather at the still life in a half-ring and all
+  draw it at once, thumbs up, the Hatchers crouched at the ends.
+- **The hush.** When Oru sings at the Mouth they stop. They stand and listen, and nothing scratches, and
+  the row they keep tracing fills in, slowly, while the song lasts.
 
 ### The Margin
 
@@ -392,6 +420,13 @@ moths, crumbs, sherdlings: none of them cross the last line
 - **The Drafts keep their ground.** A Scrawl with crumbs about its feet stamps at them, the knee high
   and down hard, and the ones it catches go to dust. A Hatcher goes along a ruled line the crumbs have
   eaten, low, one hand on the ground, and draws it in again: someone keeps the Makers' perspective.
+- **Routines.** At the turn of the day the little rows line up facing the spire (the Mouth colony
+  faces the line), and the crumbs roll home in a heap under the still life's plinth. Young sherdlings
+  tag each other; old ones knock on each other's shells. One colony lives in the cracked jar Brann
+  keeps for Hiv's stone, and Brann nods to it instead of shooing it. Glaze moths come to the kiln when
+  it is hot, to the spire while Oru sings, to the stream at midday, and to his hand when he holds
+  the light-arm still. Crumbs with nothing to eat follow a Scrawl about; a Hatcher swats one that
+  comes too close to its ruler.
 - What he sees of all this goes into the journal under *Small lives*, and each of the Ouren has
   something to say about the little rows, once he has watched them.
 

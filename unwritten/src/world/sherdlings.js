@@ -85,12 +85,15 @@ export class Sherdlings {
     let id = 0;
     for (const [cid, cx, cz, r, n] of COLONIES) {
       for (let k = 0; k < n; k++) {
-        const [x, z] = spot(cx, cz, r), size = 0.85 + rng() * 0.35;
-        const sh = newShell(x, z, size * (0.9 + rng() * 0.2), GLAZES[Math.floor(rng() * GLAZES.length)]);
+        // a few young ones in every colony, in chips; and one at the bench in a piece of Hiv's, with Hiv's stamp on it
+        const young = k > 0 && rng() < 0.3, hiv = cid === 'bench' && k === 0;
+        const [x, z] = spot(cx, cz, r), size = young ? 0.55 + rng() * 0.1 : 0.85 + rng() * 0.35;
+        const sh = newShell(x, z, size * (0.9 + rng() * 0.2), hiv ? '#3f6f86' : GLAZES[Math.floor(rng() * GLAZES.length)]);
         const s = {
           id: id++, colony: cid, home: { x: cx, z: cz, r }, p: new V(x, ground(x, z), z), yaw: rng() * 6.28, vel: new V(),
           size, shell: sh, state: 'idle', t: 0, dur: 1 + rng() * 3, target: null, phase: rng() * 6, hide: 0, eyes: 1, eyeH: 1,
           gy: 0, gT: 0, burst: 0, look: 0, bob: 0, cd: rng() * 20, perchCd: 20 + rng() * 40, moth: null, seed: rng() * 100, swapT: 0,
+          hiv, slot: k,
         };
         sh.owner = s; this.list.push(s);
       }
@@ -153,6 +156,16 @@ export class Sherdlings {
       const e = this.shells.find((h) => !h.owner && !h.claim && h.size > s.shell.size && h.size >= s.size * 1.02 && Math.hypot(h.p.x - s.p.x, h.p.z - s.p.z) < 9);
       if (e) { e.claim = s; s.state = 'swap'; s.dur = 30; s.target = e; s.swapT = 0; return; }
     }
+    // knocking: two of them face each other and tap shells, turn about, the way the Ouren strike chambers to talk
+    if (Math.random() < 0.16) {
+      const o = this.list.find((q) => q !== s && q.colony === s.colony && q.hide < 0.2 && ['idle', 'graze'].includes(q.state) && Math.hypot(q.p.x - s.p.x, q.p.z - s.p.z) < 1.6);
+      if (o) { for (const [a, b, k] of [[s, o, 0], [o, s, 1]]) { a.state = 'knock'; a.t = 0; a.dur = 3.2; a.other = b; a.turn = k; a.taps = 0; } return; }
+    }
+    // the young tag along behind a grown one, nose to tail
+    if (s.size < 0.72 && Math.random() < 0.6) {
+      const o = this.list.find((q) => q !== s && q.colony === s.colony && q.size > 0.8 && q.hide < 0.3 && ['walk', 'idle', 'graze'].includes(q.state));
+      if (o) { s.state = 'tag'; s.dur = 9 + Math.random() * 6; s.other = o; return; }
+    }
     if (s.colony === 'mouth' && Math.random() < 0.45 && this.lineZ) {
       const x = s.home.x + (Math.random() - 0.5) * 3; s.state = 'peer'; s.dur = 7 + Math.random() * 6; s.target = { x, z: this.lineZ(x) + 0.75 }; return;
     }
@@ -189,6 +202,8 @@ export class Sherdlings {
     const drafts = A.drafts ? A.drafts.list.filter((d) => d.alive) : [];
     const V0 = A.village, brann = V0 && V0.person('brann');
     this.cracks(dt);
+    const ph = V0 ? V0.phase : 0.5;
+    this.rowTime = ph > 0.88 || ph < 0.03;
     for (const s of this.list) {
       const dP = Math.hypot(pp.x - s.p.x, pp.z - s.p.z);
       if (dP > 70) continue;
@@ -206,12 +221,20 @@ export class Sherdlings {
         this.curious = s; s.state = 'curious'; s.t = 0; s.dur = 14;
       }
       // ---- Brann's bench
-      if (brann && brann.ready && brann.task && brann.task.name === 'work' && !brann.moving && this.shooCd <= 0 && s.hide < 0.5
+      if (s.hiv && brann && brann.ready && brann.task && brann.task.name === 'work' && !brann.moving && this.shooCd <= 0 && s.hide < 0.5 && dP < 12
+          && Math.hypot(s.p.x - HOLLOW.bench.x, s.p.z - HOLLOW.bench.z) < 2.2) {
+        // the one in Hiv's piece: Brann looks, and lets it be
+        this.shooCd = 40;
+        if (beginRx(brann, 'nod', 2.2, { emotion: 'affection', lookAt: new V(s.p.x, s.p.y + 0.1, s.p.z), ex: { hp: 0.2 } })) bark(brann, 'hivsherd', true);
+        this.note('sherd-hiv', s);
+      } else if (!s.hiv && brann && brann.ready && brann.task && brann.task.name === 'work' && !brann.moving && this.shooCd <= 0 && s.hide < 0.5
           && Math.hypot(s.p.x - HOLLOW.bench.x, s.p.z - HOLLOW.bench.z) < 1.9) {
         this.shooCd = 25; this.scare(s, brann.pos.x, brann.pos.z, true);
         if (beginRx(brann, 'shoo', 1.8, { emotion: 'suspicion', gesture: 'point', lookAt: new V(s.p.x, s.p.y + 0.1, s.p.z), ex: { lean: 0.1 } })) bark(brann, 'shoo', true);
         this.note('sherd-shoo', s);
       }
+      // the turn of the day: every colony lines up in rows, as the jars stood, and sleeps half in its pieces
+      if (this.rowTime && ['idle', 'graze', 'walk', 'peer', 'knock', 'tag'].includes(s.state)) { s.state = 'row'; s.t = 0; s.dur = 1e9; }
       // a song starting up within earshot: they leave off what they were doing and go
       if ((s.hearT = (s.hearT || Math.random() * 1.5) - dt) < 0) {
         s.hearT = 1.5;
@@ -323,10 +346,45 @@ export class Sherdlings {
       }
       case 'peer': {
         if (goTo(s.target.x, s.target.z, 0.45, 0.15)) {
-          face(s.target.x, s.target.z - 10, 3); eyeH = 1.5; s.look = 0.25 * Math.sin(this.time * 0.5 + s.id);
+          // a crumb on the other side, as near to the line as it may come: they look at each other
+          const C = this.app.drafts && this.app.drafts.crumbs, cr = C && C.nearest(s.p.x, s.p.z - 1.5, 3.2);
+          if (cr) { face(cr.p.x, cr.p.z, 3); eyeH = 1.3; s.look = 0; if (dP < 14) this.note('sherd-crumb', s); }
+          else { face(s.target.x, s.target.z - 10, 3); eyeH = 1.5; s.look = 0.25 * Math.sin(this.time * 0.5 + s.id); }
           this.note('sherd-line', s);
         }
         if (s.t > s.dur) this.choose(s);
+        break;
+      }
+      case 'knock': {
+        const o = s.other;
+        s.vel.multiplyScalar(0.6);
+        if (!o || o.state !== 'knock' || o.other !== s) { s.state = 'idle'; s.t = 0; s.dur = 1; break; }
+        face(o.p.x, o.p.z, 6); s.look = 0; eyeH = 1.1;
+        // two taps, then the other's two
+        const beat = Math.floor(s.t / 0.32), mine = Math.floor(beat / 3) % 2 === s.turn && beat % 3 < 2;
+        s.bob = mine ? Math.max(0, Math.sin(s.t * 19.6)) * 0.8 : 0;
+        if (mine && beat >= s.taps) { s.taps = beat + 1; if (dP < 12) this.app.sound.tick(s.p, 2 + (s.id % 3)); }
+        if (s.t > 1 && dP < 10) this.note('sherd-knock', s);
+        if (s.t > s.dur) { s.state = 'idle'; s.t = 0; s.dur = 1 + Math.random() * 2; }
+        break;
+      }
+      case 'tag': {
+        const o = s.other;
+        if (!o || o.hide > 0.5 || s.t > s.dur) { this.choose(s); break; }
+        const bx = o.p.x - Math.sin(o.yaw) * 0.26 * o.size, bz = o.p.z - Math.cos(o.yaw) * 0.26 * o.size;
+        if (goTo(bx, bz, 0.75, 0.06)) face(o.p.x, o.p.z, 5);
+        if (s.t > 3 && dP < 9 && Math.hypot(o.vel.x, o.vel.z) > 0.1) this.note('sherd-young', s);
+        break;
+      }
+      case 'row': {
+        if (!this.rowTime) { this.choose(s); break; }
+        const R = this.rowSlot(s);
+        if (goTo(R.x, R.z, 0.45, 0.07)) {
+          s.yaw += wrapA(R.yaw - s.yaw) * Math.min(1, dt * 3);
+          const k = clamp((s.t - 1.5) / 3, 0, 1);
+          hide = 0.6 * k; eyes = 1 - 0.85 * k; eyeH = 0.8; s.look = 0;
+          if (k >= 1 && dP < 12) this.note('sherd-rows', s);
+        }
         break;
       }
       case 'swap': {
@@ -352,6 +410,16 @@ export class Sherdlings {
     s.size = Math.min(1.45, s.size + dt * 0.0006);              // they grow; their pieces do not
   }
 
+  /** Its place in its colony's rows at evening: four abreast, facing the spire (by the Mouth, facing the line). */
+  rowSlot(s) {
+    const H = s.home, mates = this.list.filter((q) => q.colony === s.colony), j = mates.indexOf(s);
+    const yaw = s.colony === 'mouth' ? Math.PI : Math.atan2(HOLLOW.spire.x - H.x, HOLLOW.spire.z - H.z);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const col = j % 4, row = Math.floor(j / 4), n = Math.min(4, mates.length - row * 4);
+    const o = (col - (n - 1) / 2) * 0.36, b = row * 0.45;
+    return { x: H.x + rx * o - fx * b, z: H.z + rz * o - fz * b, yaw };
+  }
+
   /** Now and then a pot cracks in Hann's kiln, and the piece is put out by the kiln: a new shell for someone. */
   cracks(dt) {
     const V0 = this.app.village, hann = V0 && V0.person('hann');
@@ -359,12 +427,17 @@ export class Sherdlings {
     this.potT -= dt;
     if (this.potT > 0) return;
     this.potT = 90 + Math.random() * 80;
+    this.crackPot(1.15 + Math.random() * 0.3);
+  }
+  /** A pot cracked in the firing, set out by the kiln: an empty shell, for whoever has outgrown theirs. */
+  crackPot(size) {
+    const V0 = this.app.village, hann = V0 && V0.person('hann');
     const empty = this.shells.filter((h) => !h.owner);
     if (empty.length >= 5) { const old = empty.sort((a, b) => b.age - a.age)[0]; this.shells.splice(this.shells.indexOf(old), 1); }
     const [x, z] = this.spot(CAMP.kiln.x - 1.2, CAMP.kiln.z - 1.2, 0.8);
-    this.newShell(x, z, 1.15 + Math.random() * 0.3, GLAZES[Math.floor(Math.random() * GLAZES.length)]);
+    this.newShell(x, z, size, GLAZES[Math.floor(Math.random() * GLAZES.length)]);
     this.app.sound.sherd(new V(CAMP.kiln.x, this.ground(CAMP.kiln.x, CAMP.kiln.z) + 0.6, CAMP.kiln.z), true);
-    beginRx(hann, 'nod', 1.6, { emotion: 'neutral', gesture: 'offer', lookAt: new V(x, this.ground(x, z), z) });
+    if (hann && hann.ready) beginRx(hann, 'nod', 1.6, { emotion: 'neutral', gesture: 'offer', lookAt: new V(x, this.ground(x, z), z) });
   }
 
   // ---------------------------------------------------------------- drawing

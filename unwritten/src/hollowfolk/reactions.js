@@ -47,6 +47,7 @@ export const BARKS = {
     sit: [['Stillness. Good. I will keep you company.', 'calm'], ['Sit, then. The Hollow is quieter with two.', 'calm']],
   },
   brann: {
+    hivsherd: [['Not that one. That one wears Hiv\'s stamp. It can stay.', 'calm'], ['Hm. You again. Mind the chips.', 'calm']],
     shoo: [['Thieves. Off.', 'warn'], ['Out from under my bench. Out.', 'warn'], ['That chip is spoken for.', 'warn']],
     baffled: [['Walker. There is nothing there.', 'warn'], ['What are you fighting? ...Do not answer. Stop.', 'warn']],
     mend: [['Cracked. Stand still while it sets.', 'calm'], ['Hm. Who did this to you? Hold still.', 'warn']],
