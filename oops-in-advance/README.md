@@ -174,6 +174,41 @@ Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the 
   - Vern leaving the Dome, slowly;
   - Lil Cache on jets, running late.
 
+**The town's paperwork.** Every act also has lore props standing in the back, and some of them read the act as you play it:
+
+| Set | On the walls |
+| --- | --- |
+| Farm | June's chalkboard ("A SLOW DAY IS STILL A GOOD DAY", "GO WATER YOURSELF"); Mort's garden, where the flowers are clocks (DO NOT PICK THE MINUTES); Beef's house, with a pate bowl and an (OUT) sign; Z + J carved into the fence |
+| Gas-N-Go | Vern's receipt reviews (SLUSHIE MACHINE: WOULD NOT RECOMMEND); AIR IS FREE; Trish's Yukon, parked. Walk up to it and she honks and yells, with Diane on speaker |
+| Drains | The Drain Daddies van (SEE ONE. SEND ONE.); a sticky note from Brick's wife ("BRICK. NO."); Sav's tape deck under a warm light, on track whatever of 7 |
+| Election Day | The ballot box, counting up the weekly election; The Clerk's Office ("I'M EARLY. YOU'RE HIGH."); the H.O.A. TRIBUNAL, in session today and always; MORT: STILL ALIVE. HOW TEDIOUS. |
+| The Dome | A Channel Six screen with a live crawl ("LOCAL MAN FALLS AGAIN (x3)"); the THIS DOME IS TEMPORARY plaque; the Stale & Unfit podcast's ON AIR sign |
+| Pipes | Valve tags ("SOMEBODY HAS TO FIX THE VALVES. - K. (#413)"); Sav's tape deck; Channel Six |
+| Data Center | DO NOT PRESS THE BIG RED BUTTON. - EVERYONE; Zeke's patch notes ("KNOWN ISSUE: EVERYTHING"); Lil Cache's live SPAWN REPORT; IT IS NOT STEALING. IT IS TRAINING. |
+
+**Brick's Lines** turns up in most sets: a live odds board for the act you're in. ZEKE DIES THIS ACT pays out when you die. ALL THREE Js shortens as you find them. GARY SPEAKS is +9000.
+
+**More of the town:**
+- **Triston** sniffs ("allergies") and holds a bag for a friend. His aura is 937 quintillion.
+- **Sav**, the only normal person, carries his tape deck. His warm light only comes on when you're alone with him.
+- **Big Keith** is live on K9K9 and apologizing for it.
+- **Kyron Strains** questions every number the Mayor says.
+- **Scapula** rates Zeke's face. It's a four.
+- **Trish** carries baby **Saphhy** on her hip. Every so often Saphhy goes into RAGE MODE.
+
+**Pairs.** Some of the cast stand together and talk among themselves when you come near:
+- Brick and Mort's Haters' Hour;
+- Vern and Volt ("chat is air free");
+- Brick supervising Gary;
+- Glenn and Mort on the ballot ("I'm on every ballot, meat. In the other timelines.");
+- Glenn and Kyron ("That is not a real number.");
+- Kael counting Gary's valve work as his;
+- Lil Cache training on Volt's stream.
+
+**GARY SAYS SOMETHING.** Once an episode, from act three on, Gary says one real sentence ("I know what the J stands for."). The screen shakes, and Brick's book pays out.
+
+**Linda.** Stay in the water long enough and Linda comes up for a word, sunglasses pushed up: "Divorced. Thriving."
+
 None of it touches the player. It's set dressing with a mouth.
 
 ### Cutaways: the other half of the cast
@@ -280,6 +315,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
 | `cutaway.js` | The seven cutaways: who you play and what they can do, their maps, the booth's lead-in and the way back, the memory look |
 | `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |
+| `town.js` | The lore props (some live), the background people the show never puts up front, Gary's sentence per episode, Linda |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |

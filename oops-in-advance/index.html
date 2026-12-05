@@ -3879,48 +3879,59 @@ function drawCutFX() {
 // near: when you walk up. die: when you die nearby. yay: when you find a J. fast: running past at full tilt. idle: standing about.
 const EXTRA = [
   [ // 1: June's Farm Stand
-    { who: 'june', act: 'stall', sign: 'NO HATS', near: ['Do NOT run through the produce aisle.', 'Zucchini. Two for one. You are not getting two.', 'If you see a hat, you tell me.'],
-      die: ["That's going in the incident report.", 'Gerald. Do not get that on camera.'], yay: ["Fine. That was good. Don't tell anyone."], fast: ['WALK.', 'PRODUCE AISLE.'], idle: ['Are you buying or loitering?'] },
-    { who: 'brick', act: 'stall', sign: 'DRAINS', near: ['Drain Daddies has a stall now, bro. We sell drains.', 'Half up front, bro.'],
-      die: ['Bro.', 'BRO.'], yay: ["That's content, bro. Half of it is mine."], idle: ['You want a drain, bro? Everybody needs a drain.'] },
+    { who: 'june', act: 'stall', sign: 'NO HATS', near: ['Do NOT run through the produce aisle.', 'Zucchini. Two for one. You are not getting two.', 'Love you. Wipe your feet.', 'A slow day is still a good day. This is not a slow day.'],
+      die: ["That's going in the incident report.", 'Gerald. Do not get that on camera.', 'Per my last email: do not die in the produce.'], yay: ["Fine. That was good. Don't tell anyone.", "That's my fiance. Unfortunately."], fast: ['WALK.', 'PRODUCE AISLE.'], idle: ['Go water yourself.', 'Are you buying or loitering? Babe.'] },
+    { who: 'brick', act: 'clip', with: { who: 'mort', act: 'sit', die: ['Ha. That minute was mine.'], yay: ['I hate that. I love it.'] },
+      talk: [['brick', "Haters' Hour, bro. I'll start. I hate the farm."], ['mort', 'I hate the farm too, meat. It grew a minute and kept it.'], ['brick', 'I hate minutes, bro.'], ['mort', 'You owe me four of them.'], ['brick', 'I hate that I owe you, bro.']],
+      near: ['Drain Daddies has a stall now, bro.'], die: ['Bro.', 'BRO. I had the over.'], yay: ["That's content, bro. Half of it is mine."], idle: ['You want a line on yourself, bro? Plus two-fifty.'] },
     { who: 'vern', act: 'pad', near: ['The farm stand. Three stars. The tomatoes are trying.', 'June has a no-hat policy. I respect a policy.'],
-      die: ['One star. For effort. No. Zero.'], yay: ['Adequate.'], fast: ['We walk at this establishment.'], idle: ['I am reviewing you. Keep doing nothing.'] },
-    { who: 'mort', act: 'sit', near: ['One minute, meat. You want one?', 'Minutes. Get your minutes.'],
-      die: ["That minute's gone, meat."], yay: ['I love it. I hate it. I love it.'], idle: ['You stood still for a minute. I could have sold you that.'] },
+      die: ['One star. For effort. No. Zero.', 'Would not recommend.'], yay: ['Adequate.'], fast: ['We walk at this establishment.'], idle: ['I am reviewing you. Keep doing nothing.'] },
     { who: 'gary', act: 'mop', near: ['(Gary nods.)', '(Gary mops around you.)'], die: ['(Gary winces for you.)'], yay: ['(Gary gives a thumbs up. A small one.)'], idle: ['(Gary keeps mopping.)'] },
+    { who: 'triston', act: 'bag', near: ['*sniff* Allergies.', "I'm holding this for a friend.", 'Nine hundred thirty-seven quintillion aura, bro. I had it measured.'],
+      die: ['*sniff* Aura loss. Huge.'], yay: ['That is plus a billion aura. Easy.'], idle: ['*sniff*', 'Want to buy a course? It is about pills. Not pills. A course.'] },
   ],
   [ // 2: The Gas-N-Go
-    { who: 'vern', act: 'pad', near: ['Pump four is doing a thing.', 'No loitering. Loitering is two stars.', 'The car wash. Two stars. The brushes have opinions.'],
-      die: ['That will be on the floor of aisle three now.'], yay: ['Three stars. Do not let it go to your head.'], fast: ['Walk-ups welcome. Run-ups judged.'], idle: ['Are you buying something.'] },
-    { who: 'trish', act: 'sign', sign: 'TURN IT AROUND', near: ['I AM TURNING THIS AROUND.', 'Is that a CAMERA.'],
-      die: ['HA. Diane owes me five.'], yay: ['OKAY. OKAY. I SEE YOU.'], fast: ['SLOW DOWN. THERE ARE CANS.'], idle: ['DIANE. PICK UP.'] },
-    { who: 'volt', act: 'phone', near: ['chat is this him', 'ok ok say hi to the stream', 'eleven viewers. ELEVEN.'],
-      die: ['CLIP IT. CLIP IT.', 'chat did you see that'], yay: ['W. huge W.', 'chat spam J'], idle: ['he is just standing there chat'] },
+    { who: 'vern', act: 'pad', with: { who: 'volt', act: 'phone', die: ['CLIP IT CLIP IT'], yay: ['W.'] },
+      talk: [['volt', "chat we're at the gas-n-go"], ['vern', 'Buy something.'], ['volt', 'chat he wants me to buy something'], ['vern', 'Air is free. Everything else is money.'], ['volt', 'chat is air free'], ['vern', 'Two stars. Both of you.']],
+      near: ['Pump four is doing a thing.', 'No loitering. Loitering is two stars.', 'The car wash. Two stars. The brushes have opinions.'],
+      die: ['That will be on the floor of aisle three now.', 'Would not recommend.'], yay: ['Three stars. Do not let it go to your head.'], fast: ['Walk-ups welcome. Run-ups judged.'], idle: ['Are you buying something.'] },
+    { who: 'trish', act: 'sign', sign: 'TURN IT AROUND', baby: 1, near: ["Don't make me turn this around.", 'Is that a CAMERA. Saphhy is SLEEPING.', 'Up since four. What is YOUR excuse.'],
+      die: ['HA. Diane owes me five.', 'Saphhy, look. Uncle Zeke did a fall.'], yay: ['OKAY. OKAY. I SEE YOU.', 'Saphhy, clap. CLAP.'], fast: ['SLOW DOWN. THERE ARE CANS.'], idle: ['DIANE. PICK UP.', 'Call your sister, Zeke.'] },
     { who: 'gary', act: 'mop', near: ['(Gary has written HALF UP FRONT on the mop.)', '(Gary mops the oil. The oil stays.)'], die: ['(Gary mops up after you.)'], yay: ['(Gary nods slowly.)'], idle: ['(Gary keeps mopping.)'] },
+    { who: 'triston', act: 'bag', near: ["*sniff* I'm not loitering. I'm holding this for a friend.", 'Vern says I have negative aura. Vern is jealous.'],
+      die: ['*sniff* I felt that in my aura.'], yay: ['Aura. Through. The roof.'], idle: ['*sniff* Allergies. To the Gas-N-Go.'] },
   ],
   [ // 3: Drain Daddies
-    { who: 'brick', act: 'clip', near: ["I'm supervising, bro.", 'Drain Daddies. We supervise. Half up front.'],
-      die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['Supervising you standing there, bro.'] },
-    { who: 'gary', act: 'light', near: ['(Gary holds the light steady. Somebody has to.)', '(Gary points the light at you. Gary is helping.)'],
-      die: ['(Gary keeps the light on you anyway.)'], yay: ['(Gary flicks the light twice. That is applause.)'], idle: ['(Gary waits.)'] },
+    { who: 'brick', act: 'clip', with: { who: 'gary', act: 'light', die: ['(Gary keeps the light on you anyway.)'], yay: ['(Gary flicks the light twice.)'] },
+      talk: [['brick', 'Gary. Supervise that pipe.'], ['gary', '(Gary fixes the pipe.)'], ['brick', 'Good supervising, bro.'], ['gary', '(Gary fixes the next pipe.)'], ['brick', 'See one, send one. I saw one. I sent Gary.']],
+      near: ["I'm supervising, bro.", 'Drain Daddies. We supervise. Half up front.'],
+      die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['My wife says hi, bro. She does not. She says no.'] },
     { who: 'june', act: 'sign', sign: 'MY TOMATOES?', near: ['My tomatoes are floating, Zeke.', 'Have you seen a crate of tomatoes. Floating.'],
-      die: ['Incident report. Again.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
-    { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'A minute down here lasts longer. Smell it.'],
+      die: ['Incident report. Again. Babe.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
+    { who: 'sav', act: 'tape', near: ['Hey. Hi. You doing okay? That is a normal thing to ask.', 'This is track four. It is better when you are alone. You are alone, right?'],
+      die: ['Oh no. Okay. Track five. It is about getting up.'], yay: ['That was nice. I mean that normally.'], idle: ['I sell houses. I also make music. Both are going fine.'] },
+    { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'Still alive. How tedious.'],
       die: ['Refund denied, meat.'], yay: ['Early. I love it. I hate it.'], idle: ['Standing still costs extra down here, meat.'] },
   ],
   [ // 4: Election Day
-    { who: 'glenn', act: 'sign', sign: 'GLENN AGAIN', near: ['Vote early. Vote again.', 'Every roof in town has my face on it. Temporarily.', 'Can I count on your vote? Kael is counting.'],
+    { who: 'glenn', act: 'sign', sign: 'GLENN AGAIN', with: { who: 'mort', act: 'sit', die: ['Tedious.'], yay: ['I knew that would happen. I know everything.'] },
+      talk: [['glenn', 'Mort. You are not on the ballot.'], ['mort', "I'm on every ballot, meat. In the other timelines."], ['glenn', 'Next question.'], ['mort', 'In one of them you lost.'], ['glenn', 'I always come back.'], ['mort', 'Still alive. How tedious.']],
+      near: ['Vote early. Vote again.', 'Every roof in town has my face on it. Temporarily.', 'Can I count on your vote? Kael is counting.'],
       die: ['RECOUNT!', 'That one did not count. I decided.'], yay: ['My administration did that.'], idle: ['Next question!'] },
-    { who: 'kael', act: 'clip', near: ['Four thousand and twelve. Four thousand and thirteen. Do not talk to me.', 'I am counting. You are one.'],
+    { who: 'kael', act: 'clip', near: ['Four thousand and twelve. Four thousand and thirteen. Do not talk to me.', "I'm early. You're high."],
       die: ['I counted that. Unfortunately.'], yay: ['That is one J. I counted it twice to be sure.'], fast: ['You are moving faster than I can count.'], idle: ['Still one.'] },
-    { who: 'trish', act: 'sign', sign: 'RECOUNT THE RECOUNT', near: ['I AM TURNING THIS ELECTION AROUND.', 'WHO LET HIM HAVE A FLOAT.'],
-      die: ['YES. I MEAN NO. I MEAN DIANE.'], yay: ['OKAY. YOU HAVE MY VOTE. NO YOU DON\'T.'], idle: ['VOTE. FOR. ANYONE.'] },
+    { who: 'trish', act: 'sign', sign: 'RECOUNT THE RECOUNT', baby: 1, near: ['I AM TURNING THIS ELECTION AROUND.', 'WHO LET HIM HAVE A FLOAT.'],
+      die: ['YES. I MEAN NO. I MEAN DIANE.'], yay: ["OKAY. YOU HAVE MY VOTE. NO YOU DON'T."], idle: ['VOTE. FOR. ANYONE.'] },
+    { who: 'keith', act: 'mic', sign: 'K9K9 LIVE', near: ["We're live. Sorry. We're live. I apologize for being live.", 'K9K9 Podcast, live from the polls. I already apologized.'],
+      die: ['I want to apologize for that. On his behalf.'], yay: ['Okay that was great. Sorry. Was it? Sorry.'], idle: ['I have been cancelled four times this week. It is Tuesday.'] },
     { who: 'volt', act: 'phone', near: ['election day stream lets GO', 'chat who do we vote for. chat. CHAT.'],
-      die: ['CLIP IT', 'thats going in the vod'], yay: ['W W W'], idle: ['chat he is campaigning'] },
+      die: ['CLIP IT', 'thats going in the vod'], yay: ['W W W'], idle: ['four hundred unread chat. four hundred.'] },
   ],
   [ // 5: The Dome
-    { who: 'glenn', act: 'sign', sign: 'PRESS: NO', near: ['Press conference at the very top. No questions. Bring questions.', 'The Dome is fine. It is temporary. That is a kind of fine.'],
-      die: ['No comment.', 'I always come back. You, I don\'t know.'], yay: ['Put that in the press release.'], idle: ['Questions? No.'] },
+    { who: 'glenn', act: 'sign', sign: 'PRESS: NO', with: { who: 'kyron', act: 'mic', die: ['Source on that fall?'], yay: ['Three Js. Allegedly.'] },
+      talk: [['glenn', 'Approval rating: one hundred and twelve percent.'], ['kyron', 'That is not a real number.'], ['glenn', 'Next question.'], ['kyron', 'That is not a question either.'], ['glenn', 'The Dome is coming down in March.'], ['kyron', 'Which March.']],
+      near: ['Press conference at the very top. No questions. Bring questions.', 'The Dome is fine. It is temporary. That is a kind of fine.'],
+      die: ['No comment.', "I always come back. You, I don't know."], yay: ['Put that in the press release.'], idle: ['Questions? No.'] },
     { who: 'gary', act: 'light', near: ['(Gary lights the scaffold. It is still temporary.)', '(Gary holds the light. Gary holds on.)'],
       die: ['(Gary lowers the light, respectfully.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits. Gary is good at it.)'] },
     { who: 'kael', act: 'clip', near: ['The count continues. I am early. The picture is late.', 'Twelve hundred bolts. Eleven hundred and ninety in.'],
@@ -3929,27 +3940,30 @@ const EXTRA = [
       die: ['Zero. I am adding a zero.'], yay: ['Fine.'], fast: ['No running on the temporary.'], idle: ['I will wait for you to do something worth writing down.'] },
   ],
   [ // 6: Down the Pipes
-    { who: 'kael', act: 'clip', near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
+    { who: 'kael', act: 'clip', with: { who: 'gary', act: 'light', die: ['(Gary keeps the light where you were.)'], yay: ['(Gary flicks the light twice.)'] },
+      talk: [['kael', 'Somebody has to fix the valves.'], ['gary', '(Gary fixes the valves.)'], ['kael', 'I counted that as me.'], ['gary', '(Gary lets him.)']],
+      near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
       die: ['The Metronome counted that. Badly.'], yay: ['On the beat.'], idle: ['One. And. Two. And.'] },
-    { who: 'gary', act: 'light', near: ['(Gary lights the way down. Gary has been down before.)', '(Gary points down. Gary has never pointed at anything before.)'],
-      die: ['(Gary keeps the light where you were.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits with the light.)'] },
+    { who: 'sav', act: 'tape', near: ['Track six. It echoes down here. That is the pipes, not me.', 'Hi. Sorry. Is this your pipe? I can show you a nicer pipe. I sell houses.'],
+      die: ['Oh. Okay. I will start the track over.'], yay: ['That was a good part. Like a key change.'], idle: ['The warm light only works if you are alone. I will go.'] },
     { who: 'brick', act: 'clip', near: ['Into the main pipe, bro. Camera behind you.', 'The network wants more pipe. I AM more pipe, bro.'],
       die: ['Bro. Supervisorily: ow.'], yay: ['Half of that is mine, bro.'], idle: ['I supervise from behind the camera, bro.'] },
-    { who: 'mort', act: 'sit', near: ['A minute costs more under under, meat.', 'You hear that tick? That is not my minute.'],
-      die: ['Your minute. Gone. Lovely.'], yay: ['Three minutes early. I love it.'], idle: ['Tick. Tick. That is you, meat.'] },
+    { who: 'scapula', act: 'ring', near: ['Zeke. Solid four. Canthal tilt: pending.', 'Rating the town. Gary is a seven and does not know it.'],
+      die: ['Minus two. Falling is not a look.'], yay: ['Okay. Five. For the moment.'], idle: ['Stand still. Good light. Still a four.'] },
   ],
   [ // 7: 3 A.M.
-    { who: 'cache', act: 'beep', near: ['Bzzt. Please rate this server. Bzzt.', 'Every version of the town is in here. Some of them are louder.'],
+    { who: 'cache', act: 'beep', with: { who: 'volt', act: 'phone', die: ['CLIP. IT.'], yay: ['HUGE W. at 3 am.'] },
+      talk: [['cache', 'Bzzt. Your stream is training data now.'], ['volt', 'is that... good?'], ['cache', 'It is not stealing. It is training.'], ['volt', 'chat we got trained'], ['cache', 'Oops in advance. Bzzt.']],
+      near: ['Bzzt. Please rate this server. Bzzt.', 'Every version of the town is in here. Some of them are louder.'],
       die: ['Bzzt. Restoring Zeke from backup. Bzzt. Please hold.'], yay: ['Bzzt. Five stars. I rated you. Bzzt.'], idle: ['Bzzt. You are buffering.'] },
-    { who: 'volt', act: 'phone', near: ['3 am stream. we are SO back', 'chat it is three in the morning'],
-      die: ['CLIP. IT.', 'chat do not say anything'], yay: ['HUGE W. at 3 am.'], idle: ['chat he fell asleep standing up'] },
     { who: 'vern', act: 'pad', near: ['The Data Center. No stars. It is three in the morning, Zeke.', 'I came for the coffee. There is no coffee.'],
       die: ['I saw that. I am not writing it down. It is late.'], yay: ['Two stars. At this hour, that is a lot.'], idle: ['Go home, Zeke.'] },
     { who: 'glenn', act: 'sign', sign: 'PATCH: ME', near: ['I approved this patch. Then I approved the next one.', 'Is the town backed up? Am I backed up?'],
       die: ['I always come back. Check the backups.'], yay: ['Re-elected. By you. Just now.'], idle: ['Next question!'] },
+    { who: 'scapula', act: 'ring', near: ['Three a.m. lighting. Everyone is a two.', 'Lil Cache is a ten. Lil Cache is a robot. It counts.'],
+      die: ['That fall was a one.'], yay: ['Three Js. Jawline went up. Science.'], idle: ['Do not move. The ring light is working.'] },
   ],
 ];
-// what lives here and leaves when Zeke shows up
 const CRIT = { farm: 'hen', gas: 'pigeon', sewer: 'rat', hall: 'pigeon', dome: 'gull', pipes: 'rat', data: 'bug' };
 // what Zeke says when you leave him standing there
 const ZQUIP = {
@@ -3972,8 +3986,13 @@ function exFloor(x) { // the street under this column, if there's room to stand 
   return y;
 }
 function exSpot(x) { const y = exFloor(x); return y > 0 && exFloor(x - 1) === y && exFloor(x + 1) === y ? y : -1; }
+function exMake(d, x, y, f, sd) {
+  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
+  X.ex.push(e); return e;
+}
 function exBuild() {
-  X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0;
+  X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0; X.props = []; X.d0 = G.deaths; X.deaths = 0; X.linda = null; X.lindaSeen = 0; X.wet = 0;
+  X.spawn0 = G.ents.filter(e => e.t === 'spawn').length;
   const L = G.L; if (!L || L.run || G.ep == null || exBoss()) return;
   const roster = (EXTRA[G.ep] || []).filter(d => !(G.hero && G.hero.who === d.who)), seed = G.ep * 31 + G.act * 7 + (G.seg || 0) * 3;
   if (roster.length) {
@@ -3983,14 +4002,23 @@ function exBuild() {
       const y = exSpot(x);
       if (y < 0) { x++; continue; }
       const d = roster[(k + G.act + (G.seg || 0)) % roster.length];
-      X.ex.push({ d, x: x * TS + 8, y: y * TS, f: hsh(seed + k) > 0.5 ? 1 : -1, f0: 0, t: Math.floor(hsh(seed + k * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : 34, bub: null, z: 1 });
-      X.ex[X.ex.length - 1].f0 = X.ex[X.ex.length - 1].f;
+      const e = exMake(d, x * TS + 8, y * TS, hsh(seed + k) > 0.5 ? 1 : -1, seed + k);
+      if (d.with && !(G.hero && G.hero.who === d.with.who)) { // a pair, talking to each other
+        const side = exSpot(x + 2) === y ? 1 : exSpot(x - 2) === y ? -1 : 0;
+        if (side) { const m = exMake(Object.assign({ near: [], die: ['...'], yay: ['...'] }, d.with), e.x + side * 24, e.y, -side, seed + k + 50); m.met = 1; m.mate = e; e.mate = m; e.talk = d.talk; e.f = e.f0 = side; }
+      }
       k++; x += 40 + Math.floor(hsh(seed + k * 5) * 22);
     }
   }
+  const PL2 = PROPS[EP().theme] || [];
+  if (PL2.length) for (let x = 12 + Math.floor(hsh(seed + 4) * 8), i = 0; x < L.w - 14; x++) {
+    if (X.ex.some(e => Math.abs(e.x - (x * TS + 8)) < 72) || X.props.some(q => Math.abs(q.x - (x * TS + 8)) < 300)) continue;
+    const y = exSpot(x); if (y < 0 || exSpot(x - 2) !== y || exSpot(x + 2) !== y) continue;
+    X.props.push({ k: PL2[(i + G.act * 2 + (G.seg || 0)) % PL2.length], v: Math.floor(hsh(seed + i * 7) * 50), x: x * TS + 8, y: y * TS + 1, t: Math.floor(hsh(x) * 999) }); i++;
+  }
   const kind = CRIT[EP().theme] || 'pigeon';
   for (let x = 24 + Math.floor(hsh(seed + 9) * 8); x < L.w - 12; x += 26 + Math.floor(hsh(x + seed) * 14)) {
-    if (X.ex.some(e => Math.abs(e.x - x * TS) < 48)) continue;
+    if (X.ex.some(e => Math.abs(e.x - x * TS) < 48) || X.props.some(q => Math.abs(q.x - x * TS) < 40)) continue;
     const n = 2 + Math.floor(hsh(x * 3 + seed) * 2);
     for (let i = 0; i < n; i++) { const tx = x + i * 2 - 1, y = exFloor(tx); if (y < 0) continue; X.cr.push({ k: kind, x: tx * TS + rand(2, 14), y: y * TS, vx: 0, vy: 0, f: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: Math.floor(rand(0, 200)), a: 1 }); }
   }
@@ -4032,12 +4060,26 @@ function upExtras() {
   for (const e of X.ex) {
     e.t++; if (e.cd > 0) e.cd--; if (e.hop > 0) e.hop--; if (e.wince > 0) e.wince--;
     const dx = p.x - e.x, ad = Math.abs(dx), dy = Math.abs(p.y - e.y);
-    e.f = ad < 230 && !p.dead ? (dx < 0 ? -1 : 1) : (e.t % 400 < 200 ? e.f0 : -e.f0);
+    const chat = (e.tk && !e.tk.done) || (e.mate && e.mate.tk && !e.mate.tk.done);
+    e.f = chat && ad > 50 && e.mate ? (e.mate.x < e.x ? -1 : 1) : ad < 230 && !p.dead ? (dx < 0 ? -1 : 1) : (e.t % 400 < 200 ? e.f0 : -e.f0);
     if (p.dead || G.st !== 'play') continue;
+    if (e.d.who === 'gary' && G.act >= 2 && ad < 80 && dy < 80 && !(G.garySaid && G.garySaid[G.ep])) { // once an episode
+      (G.garySaid = G.garySaid || {})[G.ep] = 1; e.met = 1; e.cd = 600; if (e.mate) e.mate.cd = 600;
+      X.bubs = X.bubs.filter(b => b.ref !== e.mate && (!e.mate || b.ref !== e.mate));
+      exSay(e, GARY_SAYS[G.ep % GARY_SAYS.length], 300); word('GARY SAYS SOMETHING', e.x, e.y - 64, COL.gary); sfx.stamp(); G.shake = 2;
+      continue;
+    }
+    if (e.talk && !e.tk && ad < 210 && dy < 110) { e.tk = { i: 0, t: 0 }; e.met = 1; e.cd = 9999; }
+    if (e.tk && !e.tk.done) {
+      const k = e.tk; k.t++;
+      if (k.t % 150 === 1) { const [who, line] = e.talk[k.i], sp = who === e.d.who ? e : e.mate; exSay(sp, line, 145); k.i++; if (k.i >= e.talk.length) { k.done = 1; e.cd = 600; } }
+      continue;
+    }
     if (!e.met && ad < 96 && dy < 100) { e.met = 1; exSay(e, pick(e.d.near)); e.cd = 420; }
     else if (e.d.fast && e.cd === 0 && ad < 64 && dy < 60 && Math.abs(p.vx) > 2.3) { exSay(e, pick(e.d.fast)); e.cd = 600; }
     else if (e.cd === 0 && ad < 120 && X.idle > 180) { exSay(e, pick(e.d.idle || e.d.near)); e.cd = 900; }
   }
+  X.deaths = G.deaths - (X.d0 || 0); upLinda();
   if (p.dead && !X.dead) { // somebody saw that
     X.dead = 1; const e = exNearest(300);
     if (e) { exSay(e, pick(e.d.die)); e.wince = 70; e.cd = 300; }
@@ -4097,7 +4139,8 @@ function drawCast(who, x, y, f, o = {}) {
     paper(RR(-8.5, -18, 17, 9, 4.5), COL.volt); paper(() => { cx.beginPath(); cx.arc(0, -24, 6.8, Math.PI * 0.85, Math.PI * 2.15); cx.closePath(); }, '#c85010', { sh: 0 });
     paper(EL(0.6, -23, 4.6, 5), SKIN, { sh: 0 }); cx.fillStyle = INK; cx.fillRect(-1.2, -24, 1.1, 1.3); cx.fillRect(2, -24, 1.1, 1.3); cx.fillRect(-0.4, -20.6, 3, 0.8);
     paper(RR(-6.5, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 }); paper(RR(4.6, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 });
-  } else bust(who, 0, -16, 0.5);
+  } else if (PEOPLE[who]) drawPersonTop(who);
+  else bust(who, 0, -16, 0.5);
   limb(5, -17, air ? -2.6 : -0.1, 7, 3, COL[who] || '#888', 'hand');
   if (o.hurt) { cx.fillStyle = '#8fd0e6'; cx.beginPath(); cx.arc(5, -26, 1.3, 0, 7); cx.fill(); }
   cx.restore();
@@ -4105,7 +4148,9 @@ function drawCast(who, x, y, f, o = {}) {
 function drawExtras() {
   if (X.L !== G.L) return;
   const z = G.zoom || 1, l = G.cam.x - 60, r = G.cam.x + VW / z + 60;
+  for (const q of X.props || []) { if (q.x < l - 40 || q.x > r + 40) continue; drawProp(q); }
   for (const e of X.ex) { if (e.x < l || e.x > r) continue; drawExtra(e); }
+  drawLinda();
   for (const c of X.cr) { if (c.x < l || c.x > r) continue; drawCritter(c); }
 }
 function drawExtra(e) {
@@ -4121,6 +4166,12 @@ function drawExtra(e) {
   }
   drawCast(d.who, x, y, e.f, o);
   const hx = x + e.f * 7, hy = y - 13;
+  if (d.baby) { // Saphhy: adorable, or RAGE MODE
+    const rage = e.t % 720 > 630 || (e.wince > 0), sh = rage ? rand(-0.6, 0.6) : 0, bx = x - e.f * 6 + sh, by = y - 16;
+    paper(RR(bx - 3, by - 1, 6, 6, 2.5), '#f8c8d8', { sh: 0.5, line: 0.5 }); paper(CI(bx, by - 3.5, 3.2), rage ? '#f08070' : SKIN, { sh: 0, line: 0.5 });
+    paper(CI(bx - 0.6, by - 7, 1), '#6a3a2a', { sh: 0, line: 0.3 }); cx.fillStyle = INK; cx.fillRect(bx - 1.6, by - 4, 0.8, 0.8); cx.fillRect(bx + 0.8, by - 4, 0.8, 0.8);
+    if (rage) { cx.beginPath(); cx.ellipse(bx, by - 1.8, 1.1, 0.9, 0, 0, 7); cx.fill(); text('WAAAH', bx + rand(-1, 1), by - 9 + rand(-1, 1), { size: 6, f: FT, al: 'center', c: '#e83a3a', out: 1.4, oc: '#fff' }); }
+  }
   switch (d.act) {
     case 'stall': {
       paper(RR(x - 17, e.y - 13, 34, 4, 1), '#a8784a', { sh: 1 });
@@ -4162,6 +4213,28 @@ function drawExtra(e) {
       if (e.hop > 0) for (let i = 0; i < 3; i++) text('★', x - 8 + i * 8, y - 40 - (48 - e.hop) * 0.3, { size: 7, al: 'center', c: '#ffd23a', out: 1.5 });
       break;
     }
+    case 'bag': { // holding it for a friend
+      paper(RR(hx - 2.6, hy - 1, 5.6, 6, 1), '#c8a070', { sh: 0.5, line: 0.5 }); cx.strokeStyle = 'rgba(90,60,30,.6)'; cx.lineWidth = 0.4; cx.beginPath(); cx.moveTo(hx - 2.6, hy + 0.6); cx.lineTo(hx + 3, hy + 0.6); cx.stroke();
+      if (e.t % 260 < 16) text('*sniff*', x, y - 38, { size: 6, f: FT, al: 'center', c: '#6a9a3a', out: 1.4, oc: '#fff' });
+      break;
+    }
+    case 'mic': { // a podcast, in progress
+      const mx = x + e.f * 10; paper(RR(mx - 0.8, e.y - 20, 1.6, 20, 0.8), '#4a4a5a', { sh: 0.5 }); paper(EL(mx, e.y - 22.5, 2.6, 3.6), '#2a2a30', { sh: 0.5, line: 0.5 });
+      if (d.sign) { cx.save(); cx.translate(x - e.f * 14, e.y - 6); paper(RR(-12, -6, 24, 9, 1.5), '#2a2a30', { sh: 0.8 }); text(d.sign, 0, 0.6, { size: 4.6, f: FT, al: 'center', c: (T >> 4) % 2 ? '#ff4a4a' : '#ffb0a0' }); cx.restore(); }
+      break;
+    }
+    case 'ring': { // a ring light and a phone; the face rating
+      const rx = x + e.f * 14, ry = y - 24; cx.strokeStyle = 'rgba(255,255,250,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(rx, ry, 7, 0, 7); cx.stroke();
+      cx.fillStyle = 'rgba(255,255,240,.10)'; cx.beginPath(); cx.arc(rx, ry, 18, 0, 7); cx.fill(); paper(RR(rx - 0.6, ry + 7, 1.2, e.y - ry - 7, 0.5), '#8a8a96', { sh: 0 });
+      if (Math.abs(p.x - x) < 160 && !p.dead) text(String(3 + (Math.floor(e.t / 200) % 3)) + '/10', x, y - 44, { size: 6.5, f: FT, al: 'center', c: '#a8a8d0', out: 1.4, oc: '#fff' });
+      break;
+    }
+    case 'tape': { // Sav, and a warm light that only comes on when you're alone
+      if (Math.abs(p.x - x) < 110 && !X.ex.some(o => o !== e && Math.abs(o.x - p.x) < 140)) { cx.fillStyle = 'rgba(255,220,150,.14)'; cx.beginPath(); cx.moveTo(x - 4, y - 90); cx.lineTo(x + 4, y - 90); cx.lineTo(x + 30, e.y); cx.lineTo(x - 30, e.y); cx.fill(); }
+      paper(RR(hx - 3.5, hy - 2, 7, 4.4, 0.8), '#3a2a20', { sh: 0.5, line: 0.5 }); cx.fillStyle = '#c8b090'; cx.fillRect(hx - 2.2, hy - 1, 4.4, 2);
+      if (e.t % 70 === 0) part(hx, hy - 4, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.5, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
+      break;
+    }
     case 'beep': if (e.t % 30 === 0) part(x + rand(-6, 6), y - 4, { k: 'dust', vx: rand(-0.5, 0.5), vy: 0.6, life: 16, max: 16, r: 1, c: '#ffd23a' }); break;
   }
 }
@@ -4201,7 +4274,7 @@ function drawExBubbles() {
     if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
     cx.font = `7.5px ${FB}`; const W = Math.max(...b.lines.map(l => cx.measureText(l).width)) + 10, H = b.lines.length * 8.5 + 6;
     const pop = Math.min(1, b.t / 8) * (b.t > b.dur - 12 ? (b.dur - b.t) / 12 : 1), sc = 0.6 + 0.4 * Math.min(1, b.t / 8);
-    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop || 0);
+    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop > 0 ? Math.abs(Math.sin(r.hop * 0.26)) * 5 : 0);
     let bx = ax - W / 2; const z = G.zoom || 1, l = G.cam.x + 4, rr = G.cam.x + VW / z - 4; bx = Math.max(l, Math.min(rr - W, bx)); const top = G.cam.y + H + 4; const ayc = Math.max(top, ay);
     cx.save(); cx.globalAlpha = Math.max(0, pop); cx.translate(ax, ay); cx.scale(sc, sc); cx.translate(-ax, -ay);
     paper(() => { cx.beginPath(); rrp(bx, ayc - H, W, H, 5); if (ayc === ay) { cx.moveTo(ax - 3, ay - 1); cx.lineTo(ax + 1, ay + 5); cx.lineTo(ax + 4, ay - 1); } }, '#fffdf6', { sh: 1.2, line: 0.9 });
@@ -4292,6 +4365,224 @@ function drawBGX(th, camx, camy) {
     ls.forEach((l, i) => text(l, bx + 4, sy - H + 8.5 + i * 7.5, { size: 6.5, c: COL[D.who] ? INK : INK }));
     cx.globalAlpha = 1;
   }
+}
+// OOPS IN ADVANCE: the town's paperwork. Lore props in the back of every act, the people the show never puts up front,
+// Gary's one sentence, and Linda, who lives in whatever water you're in. Works with extras.js.
+'use strict';
+Object.assign(COL, { triston: '#6a9a3a', kyron: '#6a6a7a', keith: '#b84a3a', scapula: '#a8a8d0', sav: '#e8a050', linda: '#4a9a8a' });
+Object.assign(NAME, { triston: 'TRISTON', kyron: 'KYRON STRAINS', keith: 'BIG KEITH', scapula: 'SCAPULA', sav: 'SAV', linda: 'LINDA' });
+Object.assign(XLEGS, { triston: ['#4a4a56', '#ececec'], kyron: ['#2a2a34', '#1a1a20'], keith: ['#3a3a4a', '#2a2a30'], scapula: ['#e8e8f0', '#ffffff'], sav: ['#4a3a2a', '#2a1a10'] });
+
+// ---------- the people the show never puts up front ----------
+const PEOPLE = {
+  triston: { shirt: '#6a9a3a', hair: '#2a1a10', style: 'buzz' },
+  kyron: { shirt: '#4a4a58', hair: '#8a6a4a', style: 'cap', cap: '#2a2a30' },
+  keith: { shirt: '#b84a3a', hair: '#3a2a20', style: 'beard', wide: 1.3 },
+  scapula: { shirt: '#d8d8e8', hair: '#e8c878', style: 'swoop' },
+};
+function drawPersonTop(who) { // local coords, the same box a half-size portrait fills
+  const P = PEOPLE[who], w = P.wide || 1;
+  paper(RR(-8.5 * w, -18, 17 * w, 9, 4.5), P.shirt);
+  paper(EL(0, -23.5, 5.2 * Math.min(w, 1.1), 5.7), SKIN, { sh: 0 });
+  if (P.style === 'buzz') paper(() => { cx.beginPath(); cx.ellipse(0, -26.4, 5.3, 3, 0, Math.PI, 0); cx.closePath(); }, P.hair, { sh: 0, line: 0.5 });
+  if (P.style === 'cap') { paper(() => { cx.beginPath(); cx.ellipse(0, -27, 5.6, 3.4, 0, Math.PI, 0); cx.closePath(); }, P.cap, { sh: 0, line: 0.5 }); paper(RR(0, -27.6, 8, 1.7, 0.8), P.cap, { sh: 0, line: 0.4 }); }
+  if (P.style === 'beard') { paper(() => { cx.beginPath(); cx.ellipse(0, -26.6, 5.4, 2.8, 0, Math.PI, 0); cx.closePath(); }, P.hair, { sh: 0, line: 0.5 }); paper(() => { cx.beginPath(); cx.ellipse(0, -20.6, 5, 3.6, 0, 0, Math.PI); cx.closePath(); }, P.hair, { sh: 0, line: 0.5 }); }
+  if (P.style === 'swoop') paper(() => { cx.beginPath(); cx.moveTo(-5.6, -24.6); cx.quadraticCurveTo(-1, -33.5, 7.4, -27.6); cx.quadraticCurveTo(2, -28.6, -5.6, -24.6); }, P.hair, { sh: 0, line: 0.5 });
+  cx.fillStyle = INK; cx.fillRect(-2.4, -24.4, 1.1, 1.3); cx.fillRect(1.8, -24.4, 1.1, 1.3);
+  if (who === 'triston') { cx.fillRect(-2.9, -25, 2, 0.6); cx.fillRect(1.4, -25, 2, 0.6); cx.fillStyle = '#e87070'; cx.beginPath(); cx.arc(0.6, -22.4, 0.9, 0, 7); cx.fill(); } // allergies
+  else if (who !== 'keith') { cx.fillStyle = INK; cx.fillRect(-0.8, -20.8, 2.4, 0.7); }
+  if (who === 'scapula') { cx.strokeStyle = 'rgba(42,29,40,.5)'; cx.lineWidth = 0.5; cx.beginPath(); cx.moveTo(-4.6, -22); cx.lineTo(-1, -18.6); cx.lineTo(2.6, -18.6); cx.lineTo(5, -22); cx.stroke(); } // the jaw, worked on
+}
+
+// ---------- Gary says something (one sentence an episode, like on the show) ----------
+const GARY_SAYS = [
+  'I know what the J stands for.',
+  'Vern gave me five stars once. In private.',
+  'Brick\'s wife is real. I have met her. She is lovely.',
+  'The Dome was supposed to come down in March.',
+  'I fixed the valves. Kael counted it. That\'s fine.',
+  'Diane is nice. Nobody asks.',
+  'I read the patch notes. All of them. Nobody else has.',
+];
+
+// ---------- lore on the walls ----------
+// k: what it is. Some read the act live: Brick's odds, Channel Six, the spawn report.
+const PROPS = {
+  farm: ['chalk', 'garden', 'house', 'zj', 'lines'],
+  gas: ['receipts', 'lines', 'yukon', 'air'],
+  sewer: ['van', 'wife', 'lines', 'tape'],
+  hall: ['ballot', 'clerk', 'tribunal', 'mort', 'lines'],
+  dome: ['c6', 'plaque', 'lines', 'kyronmic'],
+  pipes: ['valves', 'tape', 'c6', 'lines'],
+  data: ['button', 'patch', 'spawnrep', 'training', 'c6'],
+};
+const CHALK = ['A SLOW DAY IS STILL A GOOD DAY', 'GO WATER YOURSELF', 'PER MY LAST EMAIL: NO HATS', 'ZUCCHINI 2 FOR 1 (NOT YOU)', 'INCIDENT REPORTS: ASK INSIDE'];
+const RECEIPTS = [['GUM', 'TWO STARS'], ['SLUSHIE MACHINE', 'WOULD NOT RECOMMEND'], ['THE AIR', 'FREE. ONE STAR'], ['PUMP FOUR', 'DOING A THING'], ['HOT DOG ROLLER', 'IT ROLLS. TWO']];
+const PATCHN = ['FIXED: EVERYTHING', 'KNOWN ISSUE: EVERYTHING', 'WORKS ON MY MACHINE', 'SHIPPED IT', 'REMOVED: BUGS (SOME)', 'ADDED: NEW BUGS'];
+function propSign(x, y, w, h, bg, lines, o = {}) { // a sign on two legs, or flat on a wall
+  if (!o.wall) for (const lx of [x - w / 2 + 3, x + w / 2 - 5]) paper(RR(lx, y - h * 0.4, 2, h * 0.4, 1), o.leg || '#8a6a4a', { sh: 0.5 });
+  const top = y - h - (o.wall ? 6 : h * 0.35);
+  paper(RR(x - w / 2, top, w, h, 2), bg, { sh: 1.2 });
+  lines.forEach((l, i) => text(l[0], x, top + 7.5 + i * (l[2] || 7), { size: l[2] ? l[2] - 1 : 6, f: l[3] || FT, al: 'center', c: l[1] }));
+  return top;
+}
+function drawProp(q) {
+  const x = q.x, y = q.y, t = T + q.t, ad = X.deaths, P = G.p;
+  switch (q.k) {
+    case 'chalk': { // June's chalkboard
+      paper(PL([x - 21, y, x - 18, y - 40, x + 18, y - 40, x + 21, y]), '#8a6a4a', { sh: 1, line: 0.6 });
+      paper(RR(x - 17, y - 38, 34, 26, 1), '#2a3a30', { sh: 0, line: 0.5 });
+      const ls = wrap(CHALK[q.v % CHALK.length], 31, 5, FT); ls.slice(0, 4).forEach((l, i) => text(l, x, y - 31 + i * 5.8, { size: 5, f: FT, al: 'center', c: '#f4f0e0' }));
+      break;
+    }
+    case 'garden': { // Mort grows time
+      for (let i = 0; i < 5; i++) {
+        const fx = x - 16 + i * 8, fh = 10 + hsh(i + q.v) * 8, sw = Math.sin(t * 0.03 + i) * 0.8;
+        cx.strokeStyle = '#5a8a3a'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(fx, y); cx.quadraticCurveTo(fx + sw, y - fh / 2, fx + sw, y - fh); cx.stroke();
+        paper(CI(fx + sw, y - fh - 3, 3.2), '#fff6e0', { sh: 0.5, line: 0.6 });
+        cx.strokeStyle = INK; cx.lineWidth = 0.6; cx.beginPath(); cx.moveTo(fx + sw, y - fh - 3); cx.lineTo(fx + sw + Math.cos(t * 0.05 * (1 + i * 0.3)) * 2.4, y - fh - 3 + Math.sin(t * 0.05 * (1 + i * 0.3)) * 2.4);
+        cx.moveTo(fx + sw, y - fh - 3); cx.lineTo(fx + sw + Math.cos(t * 0.004 + i) * 1.6, y - fh - 3 + Math.sin(t * 0.004 + i) * 1.6); cx.stroke();
+      }
+      propSign(x + 26, y, 34, 14, '#fff6e0', [['MORT\'S GARDEN', COL.mort, 6], ['DO NOT PICK', '#c83838', 5], ['THE MINUTES', '#c83838', 5]]);
+      break;
+    }
+    case 'house': { // Beef's house; Beef is out
+      paper(RR(x - 13, y - 16, 26, 16, 1), '#c83838', { sh: 1.2 }); paper(PL([x - 16, y - 15, x, y - 27, x + 16, y - 15]), '#8a3030', { sh: 1 });
+      paper(() => { cx.beginPath(); cx.arc(x, y - 6, 6, Math.PI, 0); cx.lineTo(x + 6, y); cx.lineTo(x - 6, y); cx.closePath(); }, '#2a1d28', { sh: 0, line: 0.4 });
+      text('BEEF', x, y - 18, { size: 5.5, f: FT, al: 'center', c: '#fff6e0' });
+      paper(EL(x + 20, y - 1.5, 5, 2), '#a8a8b0', { sh: 0.5, line: 0.5 }); text('PATE', x + 20, y - 5, { size: 4, f: FT, al: 'center', c: '#8a3030' });
+      propSign(x - 26, y, 24, 9, '#fff6e0', [['(OUT)', '#8a6a4a', 6]]);
+      break;
+    }
+    case 'zj': { // carved into the fence. They're engaged.
+      paper(RR(x - 14, y - 22, 28, 22, 1), '#c8a070', { sh: 1 }); cx.strokeStyle = 'rgba(90,60,30,.5)'; cx.lineWidth = 0.5; for (let i = 1; i < 4; i++) { cx.beginPath(); cx.moveTo(x - 14 + i * 7, y - 22); cx.lineTo(x - 14 + i * 7, y); cx.stroke(); }
+      text('Z + J', x, y - 10, { size: 7, f: FT, al: 'center', c: '#7a4a2a' }); paper(() => { cx.beginPath(); cx.moveTo(x, y - 3); cx.bezierCurveTo(x - 6, y - 6, x - 3, y - 10, x, y - 7); cx.bezierCurveTo(x + 3, y - 10, x + 6, y - 6, x, y - 3); }, '#e86a5a', { sh: 0, line: 0.4 });
+      break;
+    }
+    case 'lines': { // Brick's book, live
+      const dead = ad > 0, js = G.J;
+      const top = propSign(x, y, 62, 36, '#20a0a8', [], {}), L0 = x - 28, R0 = x + 28, row = (a, b, c, i) => { text(a, L0, top + 16 + i * 6.6, { size: 4.6, f: FT, c: '#d8f4f4' }); text(b, R0, top + 16 + i * 6.6, { size: 4.6, f: FT, al: 'right', c }); };
+      text("BRICK'S LINES", x, top + 8, { size: 7, f: FT, al: 'center', c: '#fff' });
+      row('ZEKE DIES THIS ACT', dead ? 'PAID x' + ad : '+250', dead ? '#ffd23a' : '#fff', 0);
+      row('ALL THREE Js', js >= 3 ? 'PAID' : (js ? '-' : '+') + (400 - js * 150), js >= 3 ? '#ffd23a' : '#fff', 1);
+      row('GARY SPEAKS', G.garySaid && G.garySaid[G.ep] ? 'PAID' : '+9000', G.garySaid && G.garySaid[G.ep] ? '#ffd23a' : '#fff', 2);
+      break;
+    }
+    case 'receipts': { // Vern's night shift reviews, pinned up
+      const top = propSign(x, y, 50, 30, '#e8e0d0', [["VERN'S RECEIPT REVIEWS", '#8898a8', 5]], {});
+      for (let i = 0; i < 2; i++) { const r = RECEIPTS[(q.v + i) % RECEIPTS.length], rx = x - 12 + i * 24; cx.save(); cx.translate(rx, top + 18); cx.rotate((i ? 0.06 : -0.05)); paper(RR(-10, -9, 20, 18, 0.5), '#fff', { sh: 0.5, line: 0.4 }); text(r[0], 0, -3, { size: 3.6, f: FT, al: 'center', c: INK }); wrap(r[1], 18, 3.4, FT).forEach((l, j) => text(l, 0, 2 + j * 4, { size: 3.4, f: FT, al: 'center', c: '#c83838' })); cx.restore(); }
+      break;
+    }
+    case 'yukon': { // parked. Trish is in it. Do not touch it.
+      const near = P && Math.abs(P.x - x) < 70;
+      cx.save(); if (near && (T >> 3) % 2) cx.translate(0, -0.6); drawVehicle(x - 30, y - 18, 60, 'yukon'); cx.restore();
+      paper(RR(x - 26, y - 9, 22, 5, 1), '#fff6e0', { sh: 0, line: 0.4 }); text("DON'T MAKE ME TURN THIS AROUND", x - 15, y - 5.6, { size: 2.4, f: FT, al: 'center', c: '#c83838' });
+      if (near && !q.honk) { q.honk = 1; sfx.honk(); exSay({ x: x + 6, y: y - 12, h: 10, d: { who: 'trish' } }, pick(['GET AWAY FROM THE YUKON.', 'DIANE IS ON SPEAKER. SAY HI TO DIANE.', 'Saphhy is SLEEPING. DO NOT.'])); }
+      break;
+    }
+    case 'air': propSign(x, y, 30, 18, '#3a64a8', [['AIR', '#fff', 8], ['IS FREE', '#ffd23a', 6], ['- VERN', '#d8e0f0', 5]]); break;
+    case 'van': { // the Drain Daddies van
+      paper(RR(x - 30, y - 24, 60, 20, 4), '#20a0a8', { sh: 1.5 }); paper(RR(x + 14, y - 21, 13, 8, 2), '#8fd0e6', { sh: 0, line: 0.6 });
+      text('DRAIN DADDIES', x - 6, y - 15, { size: 6, f: FT, al: 'center', c: '#fff' }); text('SEE ONE. SEND ONE.', x - 6, y - 9, { size: 3.8, f: FT, al: 'center', c: '#d8f4f4' });
+      for (const wx of [x - 18, x + 18]) { paper(CI(wx, y - 3, 4.5), '#2a2a30', { sh: 1, line: 0.8 }); paper(CI(wx, y - 3, 1.6), '#a8a8b0', { sh: 0, line: 0 }); }
+      paper(RR(x - 34, y - 28, 10, 4, 1), '#8a8a96', { sh: 0.5, line: 0.4 }); // the ladder rack, Gary's
+      break;
+    }
+    case 'wife': { // a sticky note on the wall
+      paper(RR(x - 2, y - 46, 4, 46, 1), '#5a6a5a', { sh: 1 });
+      cx.save(); cx.translate(x + 4, y - 30); cx.rotate(0.08 + Math.sin(t * 0.04) * 0.02); paper(RR(-9, -8, 18, 16, 0.5), '#ffe890', { sh: 0.6, line: 0.4 });
+      text('BRICK.', 0, -2.5, { size: 4, f: FT, al: 'center', c: INK }); text('NO.', 0, 2.5, { size: 5, f: FT, al: 'center', c: '#c83838' }); text('- YOUR WIFE', 0, 6.4, { size: 2.8, f: FT, al: 'center', c: '#6a5a4a' }); cx.restore();
+      break;
+    }
+    case 'tape': { // Sav's tape deck: seven tracks, warm light
+      cx.fillStyle = 'rgba(255,220,150,.10)'; cx.beginPath(); cx.moveTo(x - 4, y - 70); cx.lineTo(x + 4, y - 70); cx.lineTo(x + 22, y); cx.lineTo(x - 22, y); cx.fill();
+      paper(RR(x - 12, y - 10, 24, 10, 2), '#3a2a20', { sh: 1 }); paper(RR(x - 8, y - 8.5, 16, 6, 1), '#c8b090', { sh: 0, line: 0.5 });
+      for (const sx of [-3.5, 3.5]) { paper(CI(x + sx, y - 5.5, 1.8), '#3a2a20', { sh: 0, line: 0.3 }); cx.strokeStyle = '#c8b090'; cx.lineWidth = 0.5; cx.beginPath(); cx.moveTo(x + sx, y - 5.5); cx.lineTo(x + sx + Math.cos(t * 0.1) * 1.6, y - 5.5 + Math.sin(t * 0.1) * 1.6); cx.stroke(); }
+      text('TRACK ' + (1 + (Math.floor(t / 900) % 7)) + ' OF 7', x, y - 13, { size: 4.2, f: FT, al: 'center', c: '#ffd9a0', out: 1 });
+      if (t % 50 === 0) part(x + rand(-6, 6), y - 12, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.6, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
+      break;
+    }
+    case 'ballot': { // the weekly election. Every week.
+      paper(RR(x - 10, y - 18, 20, 18, 1.5), '#3a64a8', { sh: 1.2 }); paper(RR(x - 6, y - 18.6, 12, 1.6, 0.5), INK, { sh: 0, line: 0 });
+      text('VOTE', x, y - 9, { size: 6, f: FT, al: 'center', c: '#fff' }); text('ELECTION #' + (412 + G.ep * 3 + G.act), x, y - 3, { size: 3.6, f: FT, al: 'center', c: '#d8e0f0' });
+      if (t % 140 < 40) { const k = t % 140; cx.save(); cx.translate(x, y - 22 - (40 - k) * 0.3); cx.globalAlpha = Math.min(1, k / 10); paper(RR(-3, -2, 6, 4, 0.5), '#fff', { sh: 0, line: 0.4 }); cx.restore(); cx.globalAlpha = 1; }
+      break;
+    }
+    case 'clerk': { // Kael's window
+      paper(RR(x - 18, y - 40, 36, 40, 1), '#d8d0c0', { sh: 1.2 }); paper(RR(x - 13, y - 34, 26, 16, 1), '#3a4a5a', { sh: 0, line: 0.6 });
+      text("THE CLERK'S", x, y - 12, { size: 4.6, f: FT, al: 'center', c: '#5a4a6a' }); text('OFFICE', x, y - 7, { size: 4.6, f: FT, al: 'center', c: '#5a4a6a' });
+      paper(RR(x - 11, y - 27, 22, 8, 1), '#fff6e0', { sh: 0, line: 0.4 }); text("I'M EARLY.", x, y - 24.4, { size: 3.4, f: FT, al: 'center', c: INK }); text("YOU'RE HIGH.", x, y - 20.6, { size: 3.4, f: FT, al: 'center', c: '#c83838' });
+      break;
+    }
+    case 'tribunal': propSign(x, y, 46, 26, '#fff6e0', [['H.O.A. TRIBUNAL', '#c83838', 6], ['IN SESSION', INK, 5], ['TODAY. ALWAYS.', INK, 5], ['RE: YOUR FENCE', '#8a78d8', 5]]); break;
+    case 'mort': propSign(x, y, 42, 24, '#38a8a0', [['MORT', '#fff', 8], ['STILL ALIVE.', '#fff6e0', 5], ['HOW TEDIOUS.', '#fff6e0', 5]]); break;
+    case 'c6': { // Channel Six, on a screen in the back, covering you
+      paper(RR(x - 2, y - 30, 4, 30, 1), '#4a4a5a', { sh: 1 });
+      paper(RR(x - 24, y - 56, 48, 28, 2), '#1a1a24', { sh: 1.5 });
+      cx.fillStyle = '#3a6aa8'; cx.fillRect(x - 21, y - 53, 42, 18); text('CHANNEL', x - 9, y - 46, { size: 4.2, f: FT, al: 'center', c: '#fff' }); text('6', x + 10, y - 41, { size: 12, f: FT, al: 'center', c: '#ffd23a', out: 1 });
+      if ((T >> 5) % 2) { cx.fillStyle = '#ff2a2a'; cx.beginPath(); cx.arc(x - 17, y - 49.5, 1.3, 0, 7); cx.fill(); }
+      cx.fillStyle = '#c83838'; cx.fillRect(x - 21, y - 35, 42, 5);
+      const crawl = ad ? `LOCAL MAN FALLS AGAIN (x${ad})  ·  MAYOR: "TEMPORARILY"  ·  ` : `LOCAL MAN STILL UPRIGHT  ·  NEXT: THE WEATHER, WHICH IS THE DOME  ·  `;
+      cx.save(); cx.beginPath(); cx.rect(x - 21, y - 35, 42, 5); cx.clip(); cx.font = `3.6px ${FT}`; const cw = cx.measureText(crawl).width; const off = (t * 0.25) % cw; text(crawl + crawl, x - 21 - off, y - 31.4, { size: 3.6, f: FT, c: '#fff' }); cx.restore();
+      break;
+    }
+    case 'plaque': propSign(x, y, 44, 22, '#c8a868', [['THIS DOME IS', '#3a2a20', 5], ['TEMPORARY', '#c83838', 7], ['- MAYOR GLENN, YEAR ONE', '#3a2a20', 4]], { leg: '#8a7a5a' }); break;
+    case 'kyronmic': { // Stale & Unfit, recording
+      paper(RR(x - 1, y - 22, 2, 22, 1), '#4a4a5a', { sh: 0.6 }); paper(EL(x, y - 25, 3.5, 5), '#2a2a30', { sh: 0.6, line: 0.5 });
+      propSign(x + 22, y, 34, 16, '#2a2a30', [['STALE & UNFIT', '#ff6a5a', 6], ['ON AIR', (T >> 4) % 2 ? '#ff2a2a' : '#5a2a2a', 5]]);
+      break;
+    }
+    case 'valves': { // a valve with a tag on it
+      paper(RR(x - 2.5, y - 34, 5, 34, 1), '#a8742c', { sh: 1 }); cx.save(); cx.translate(x, y - 30); cx.rotate(t * 0.004); paper(CI(0, 0, 7), '#d83a3a', { sh: 1 }); paper(RR(-7, -1, 14, 2, 1), '#a82a2a', { sh: 0, line: 0.4 }); paper(RR(-1, -7, 2, 14, 1), '#a82a2a', { sh: 0, line: 0.4 }); cx.restore();
+      cx.save(); cx.translate(x + 9, y - 20); cx.rotate(Math.sin(t * 0.05) * 0.15); paper(RR(-1, 0, 34, 17, 1), '#fff6e0', { sh: 0.5, line: 0.4 }); text('SOMEBODY HAS', 16, 5.5, { size: 4.6, f: FT, al: 'center', c: INK }); text('TO FIX THE VALVES', 16, 10.5, { size: 4.2, f: FT, al: 'center', c: INK }); text('- K. (#' + (413 + q.v) + ')', 16, 15, { size: 3.6, f: FT, al: 'center', c: '#6a5a8a' }); cx.restore();
+      break;
+    }
+    case 'button': { // the big red button, behind glass, with notes
+      paper(RR(x - 12, y - 20, 24, 20, 2), '#3a3a4a', { sh: 1.2 }); paper(CI(x, y - 13, 6), (T >> 4) % 2 ? '#ff2a2a' : '#c81a1a', { sh: 1 });
+      cx.strokeStyle = 'rgba(200,230,255,.6)'; cx.lineWidth = 0.8; cx.beginPath(); cx.arc(x, y - 13, 8, Math.PI, 0); cx.stroke();
+      propSign(x + 28, y, 30, 22, '#fff6e0', [['DO NOT PRESS', '#c83838', 6], ['THE BIG RED', INK, 5], ['BUTTON.', INK, 5], ['- EVERYONE', '#6a5a8a', 4]]);
+      break;
+    }
+    case 'patch': { // Zeke's patch notes, taped to a rack
+      paper(RR(x - 16, y - 46, 32, 40, 0.5), '#fff', { sh: 1 }); paper(RR(x - 5, y - 48, 10, 4, 0.5), 'rgba(255,240,180,.8)', { sh: 0, line: 0 });
+      text('PATCH NOTES', x, y - 39, { size: 5, f: FT, al: 'center', c: COL.zeke });
+      for (let i = 0; i < 4; i++) text('- ' + PATCHN[(q.v + i) % PATCHN.length], x - 14, y - 32 + i * 6, { size: 3.4, f: FT, c: INK });
+      text('v0.' + (40 + G.ep) + '.' + (G.act + X.deaths), x + 14, y - 8.5, { size: 3, f: FT, al: 'right', c: '#888' });
+      break;
+    }
+    case 'spawnrep': { // Lil Cache's spawn report, live
+      const left = G.ents.filter(e => e.t === 'spawn' && !e.dead).length, gone = Math.max(0, X.spawn0 - left);
+      const top = propSign(x, y, 40, 26, '#10182a', [['SPAWN REPORT', '#58d8b0', 6]], {});
+      text('OUT: ' + left, x - 16, top + 14, { size: 4.4, f: FT, c: '#fff' }); text('BONKED: ' + gone, x - 16, top + 20, { size: 4.4, f: FT, c: '#ffd23a' }); text('BZZT', x + 16, top + 24, { size: 3.4, f: FT, al: 'right', c: '#58d8b0' });
+      break;
+    }
+    case 'training': propSign(x, y, 46, 22, '#58d8b0', [['IT IS NOT STEALING.', '#10182a', 5], ['IT IS TRAINING.', '#10182a', 6], ['- LIL CACHE', '#2a4a4a', 4]]); break;
+  }
+}
+
+// ---------- Linda, in whatever water you're in. Divorced. Thriving. ----------
+const LINDA = ['Divorced. Thriving.', "Don't mind me. I'm healing.", 'This is MY lake. Fine, it is a pool. MY pool.', 'Tell the Mayor I said hi. Actually, don\'t.'];
+function upLinda() {
+  const p = G.p; if (!p || p.dead) return;
+  const inW = tileAt(Math.floor(p.x / TS), Math.floor((p.y - 6) / TS)) === 'W';
+  X.wet = inW ? (X.wet || 0) + 1 : 0;
+  if (X.linda) { const l = X.linda; l.t++; if (l.t === 50) exSay(l, pick(LINDA), 200); if (l.t > 300) X.linda = null; return; }
+  if (X.wet === 50 && !X.lindaSeen) {
+    for (const dx of [40, -40, 70, -70, 0]) {
+      const tx = Math.floor((p.x + dx) / TS); let ty = 0; while (ty < G.L.h && tileAt(tx, ty) !== 'W') ty++;
+      if (ty < G.L.h) { X.linda = { x: tx * TS + 8, y: ty * TS, s: ty * TS, t: 0, h: 14, d: { who: 'linda' } }; X.lindaSeen = 1; tone(110, 0.4, { vol: 0.05 }); break; }
+    }
+  }
+}
+function drawLinda() {
+  const l = X.linda; if (!l) return;
+  const up = Math.min(1, l.t / 40, (300 - l.t) / 40), x = l.x, y = l.s + 14 - up * 18;
+  paper(EL(x - 14, l.s + 6 - up * 4, 8, 5 * up + 1), COL.linda, { sh: 0.8 }); // a hump, further back
+  paper(() => { cx.beginPath(); cx.moveTo(x - 5, l.s + 10); cx.quadraticCurveTo(x - 6, y, x, y - 4); cx.quadraticCurveTo(x + 6, y, x + 5, l.s + 10); cx.closePath(); }, COL.linda, { sh: 1 });
+  paper(EL(x + 1, y - 6, 7, 5), COL.linda, { sh: 1 });
+  for (const ex of [-2, 4]) { paper(CI(x + ex, y - 7, 1.8), '#fff', { sh: 0, line: 0.4 }); cx.fillStyle = INK; cx.fillRect(x + ex - 0.4, y - 7.5, 1, 1.2); cx.strokeStyle = INK; cx.lineWidth = 0.5; cx.beginPath(); cx.moveTo(x + ex - 1.6, y - 9); cx.lineTo(x + ex - 2.4, y - 10.2); cx.moveTo(x + ex + 1.4, y - 9); cx.lineTo(x + ex + 2, y - 10.4); cx.stroke(); }
+  paper(RR(x - 5, y - 12, 12, 2.2, 1), '#2a2a30', { sh: 0, line: 0.3 }); // sunglasses, pushed up
+  cx.fillStyle = '#c84a6a'; cx.fillRect(x - 0.5, y - 3.4, 4, 0.9);
 }
 // OOPS IN ADVANCE: the show around the game. Every episode of the sitcom opens and closes the same way,
 // so every episode of the game does too:

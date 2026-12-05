@@ -10,48 +10,59 @@
 // near: when you walk up. die: when you die nearby. yay: when you find a J. fast: running past at full tilt. idle: standing about.
 const EXTRA = [
   [ // 1: June's Farm Stand
-    { who: 'june', act: 'stall', sign: 'NO HATS', near: ['Do NOT run through the produce aisle.', 'Zucchini. Two for one. You are not getting two.', 'If you see a hat, you tell me.'],
-      die: ["That's going in the incident report.", 'Gerald. Do not get that on camera.'], yay: ["Fine. That was good. Don't tell anyone."], fast: ['WALK.', 'PRODUCE AISLE.'], idle: ['Are you buying or loitering?'] },
-    { who: 'brick', act: 'stall', sign: 'DRAINS', near: ['Drain Daddies has a stall now, bro. We sell drains.', 'Half up front, bro.'],
-      die: ['Bro.', 'BRO.'], yay: ["That's content, bro. Half of it is mine."], idle: ['You want a drain, bro? Everybody needs a drain.'] },
+    { who: 'june', act: 'stall', sign: 'NO HATS', near: ['Do NOT run through the produce aisle.', 'Zucchini. Two for one. You are not getting two.', 'Love you. Wipe your feet.', 'A slow day is still a good day. This is not a slow day.'],
+      die: ["That's going in the incident report.", 'Gerald. Do not get that on camera.', 'Per my last email: do not die in the produce.'], yay: ["Fine. That was good. Don't tell anyone.", "That's my fiance. Unfortunately."], fast: ['WALK.', 'PRODUCE AISLE.'], idle: ['Go water yourself.', 'Are you buying or loitering? Babe.'] },
+    { who: 'brick', act: 'clip', with: { who: 'mort', act: 'sit', die: ['Ha. That minute was mine.'], yay: ['I hate that. I love it.'] },
+      talk: [['brick', "Haters' Hour, bro. I'll start. I hate the farm."], ['mort', 'I hate the farm too, meat. It grew a minute and kept it.'], ['brick', 'I hate minutes, bro.'], ['mort', 'You owe me four of them.'], ['brick', 'I hate that I owe you, bro.']],
+      near: ['Drain Daddies has a stall now, bro.'], die: ['Bro.', 'BRO. I had the over.'], yay: ["That's content, bro. Half of it is mine."], idle: ['You want a line on yourself, bro? Plus two-fifty.'] },
     { who: 'vern', act: 'pad', near: ['The farm stand. Three stars. The tomatoes are trying.', 'June has a no-hat policy. I respect a policy.'],
-      die: ['One star. For effort. No. Zero.'], yay: ['Adequate.'], fast: ['We walk at this establishment.'], idle: ['I am reviewing you. Keep doing nothing.'] },
-    { who: 'mort', act: 'sit', near: ['One minute, meat. You want one?', 'Minutes. Get your minutes.'],
-      die: ["That minute's gone, meat."], yay: ['I love it. I hate it. I love it.'], idle: ['You stood still for a minute. I could have sold you that.'] },
+      die: ['One star. For effort. No. Zero.', 'Would not recommend.'], yay: ['Adequate.'], fast: ['We walk at this establishment.'], idle: ['I am reviewing you. Keep doing nothing.'] },
     { who: 'gary', act: 'mop', near: ['(Gary nods.)', '(Gary mops around you.)'], die: ['(Gary winces for you.)'], yay: ['(Gary gives a thumbs up. A small one.)'], idle: ['(Gary keeps mopping.)'] },
+    { who: 'triston', act: 'bag', near: ['*sniff* Allergies.', "I'm holding this for a friend.", 'Nine hundred thirty-seven quintillion aura, bro. I had it measured.'],
+      die: ['*sniff* Aura loss. Huge.'], yay: ['That is plus a billion aura. Easy.'], idle: ['*sniff*', 'Want to buy a course? It is about pills. Not pills. A course.'] },
   ],
   [ // 2: The Gas-N-Go
-    { who: 'vern', act: 'pad', near: ['Pump four is doing a thing.', 'No loitering. Loitering is two stars.', 'The car wash. Two stars. The brushes have opinions.'],
-      die: ['That will be on the floor of aisle three now.'], yay: ['Three stars. Do not let it go to your head.'], fast: ['Walk-ups welcome. Run-ups judged.'], idle: ['Are you buying something.'] },
-    { who: 'trish', act: 'sign', sign: 'TURN IT AROUND', near: ['I AM TURNING THIS AROUND.', 'Is that a CAMERA.'],
-      die: ['HA. Diane owes me five.'], yay: ['OKAY. OKAY. I SEE YOU.'], fast: ['SLOW DOWN. THERE ARE CANS.'], idle: ['DIANE. PICK UP.'] },
-    { who: 'volt', act: 'phone', near: ['chat is this him', 'ok ok say hi to the stream', 'eleven viewers. ELEVEN.'],
-      die: ['CLIP IT. CLIP IT.', 'chat did you see that'], yay: ['W. huge W.', 'chat spam J'], idle: ['he is just standing there chat'] },
+    { who: 'vern', act: 'pad', with: { who: 'volt', act: 'phone', die: ['CLIP IT CLIP IT'], yay: ['W.'] },
+      talk: [['volt', "chat we're at the gas-n-go"], ['vern', 'Buy something.'], ['volt', 'chat he wants me to buy something'], ['vern', 'Air is free. Everything else is money.'], ['volt', 'chat is air free'], ['vern', 'Two stars. Both of you.']],
+      near: ['Pump four is doing a thing.', 'No loitering. Loitering is two stars.', 'The car wash. Two stars. The brushes have opinions.'],
+      die: ['That will be on the floor of aisle three now.', 'Would not recommend.'], yay: ['Three stars. Do not let it go to your head.'], fast: ['Walk-ups welcome. Run-ups judged.'], idle: ['Are you buying something.'] },
+    { who: 'trish', act: 'sign', sign: 'TURN IT AROUND', baby: 1, near: ["Don't make me turn this around.", 'Is that a CAMERA. Saphhy is SLEEPING.', 'Up since four. What is YOUR excuse.'],
+      die: ['HA. Diane owes me five.', 'Saphhy, look. Uncle Zeke did a fall.'], yay: ['OKAY. OKAY. I SEE YOU.', 'Saphhy, clap. CLAP.'], fast: ['SLOW DOWN. THERE ARE CANS.'], idle: ['DIANE. PICK UP.', 'Call your sister, Zeke.'] },
     { who: 'gary', act: 'mop', near: ['(Gary has written HALF UP FRONT on the mop.)', '(Gary mops the oil. The oil stays.)'], die: ['(Gary mops up after you.)'], yay: ['(Gary nods slowly.)'], idle: ['(Gary keeps mopping.)'] },
+    { who: 'triston', act: 'bag', near: ["*sniff* I'm not loitering. I'm holding this for a friend.", 'Vern says I have negative aura. Vern is jealous.'],
+      die: ['*sniff* I felt that in my aura.'], yay: ['Aura. Through. The roof.'], idle: ['*sniff* Allergies. To the Gas-N-Go.'] },
   ],
   [ // 3: Drain Daddies
-    { who: 'brick', act: 'clip', near: ["I'm supervising, bro.", 'Drain Daddies. We supervise. Half up front.'],
-      die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['Supervising you standing there, bro.'] },
-    { who: 'gary', act: 'light', near: ['(Gary holds the light steady. Somebody has to.)', '(Gary points the light at you. Gary is helping.)'],
-      die: ['(Gary keeps the light on you anyway.)'], yay: ['(Gary flicks the light twice. That is applause.)'], idle: ['(Gary waits.)'] },
+    { who: 'brick', act: 'clip', with: { who: 'gary', act: 'light', die: ['(Gary keeps the light on you anyway.)'], yay: ['(Gary flicks the light twice.)'] },
+      talk: [['brick', 'Gary. Supervise that pipe.'], ['gary', '(Gary fixes the pipe.)'], ['brick', 'Good supervising, bro.'], ['gary', '(Gary fixes the next pipe.)'], ['brick', 'See one, send one. I saw one. I sent Gary.']],
+      near: ["I'm supervising, bro.", 'Drain Daddies. We supervise. Half up front.'],
+      die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['My wife says hi, bro. She does not. She says no.'] },
     { who: 'june', act: 'sign', sign: 'MY TOMATOES?', near: ['My tomatoes are floating, Zeke.', 'Have you seen a crate of tomatoes. Floating.'],
-      die: ['Incident report. Again.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
-    { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'A minute down here lasts longer. Smell it.'],
+      die: ['Incident report. Again. Babe.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
+    { who: 'sav', act: 'tape', near: ['Hey. Hi. You doing okay? That is a normal thing to ask.', 'This is track four. It is better when you are alone. You are alone, right?'],
+      die: ['Oh no. Okay. Track five. It is about getting up.'], yay: ['That was nice. I mean that normally.'], idle: ['I sell houses. I also make music. Both are going fine.'] },
+    { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'Still alive. How tedious.'],
       die: ['Refund denied, meat.'], yay: ['Early. I love it. I hate it.'], idle: ['Standing still costs extra down here, meat.'] },
   ],
   [ // 4: Election Day
-    { who: 'glenn', act: 'sign', sign: 'GLENN AGAIN', near: ['Vote early. Vote again.', 'Every roof in town has my face on it. Temporarily.', 'Can I count on your vote? Kael is counting.'],
+    { who: 'glenn', act: 'sign', sign: 'GLENN AGAIN', with: { who: 'mort', act: 'sit', die: ['Tedious.'], yay: ['I knew that would happen. I know everything.'] },
+      talk: [['glenn', 'Mort. You are not on the ballot.'], ['mort', "I'm on every ballot, meat. In the other timelines."], ['glenn', 'Next question.'], ['mort', 'In one of them you lost.'], ['glenn', 'I always come back.'], ['mort', 'Still alive. How tedious.']],
+      near: ['Vote early. Vote again.', 'Every roof in town has my face on it. Temporarily.', 'Can I count on your vote? Kael is counting.'],
       die: ['RECOUNT!', 'That one did not count. I decided.'], yay: ['My administration did that.'], idle: ['Next question!'] },
-    { who: 'kael', act: 'clip', near: ['Four thousand and twelve. Four thousand and thirteen. Do not talk to me.', 'I am counting. You are one.'],
+    { who: 'kael', act: 'clip', near: ['Four thousand and twelve. Four thousand and thirteen. Do not talk to me.', "I'm early. You're high."],
       die: ['I counted that. Unfortunately.'], yay: ['That is one J. I counted it twice to be sure.'], fast: ['You are moving faster than I can count.'], idle: ['Still one.'] },
-    { who: 'trish', act: 'sign', sign: 'RECOUNT THE RECOUNT', near: ['I AM TURNING THIS ELECTION AROUND.', 'WHO LET HIM HAVE A FLOAT.'],
-      die: ['YES. I MEAN NO. I MEAN DIANE.'], yay: ['OKAY. YOU HAVE MY VOTE. NO YOU DON\'T.'], idle: ['VOTE. FOR. ANYONE.'] },
+    { who: 'trish', act: 'sign', sign: 'RECOUNT THE RECOUNT', baby: 1, near: ['I AM TURNING THIS ELECTION AROUND.', 'WHO LET HIM HAVE A FLOAT.'],
+      die: ['YES. I MEAN NO. I MEAN DIANE.'], yay: ["OKAY. YOU HAVE MY VOTE. NO YOU DON'T."], idle: ['VOTE. FOR. ANYONE.'] },
+    { who: 'keith', act: 'mic', sign: 'K9K9 LIVE', near: ["We're live. Sorry. We're live. I apologize for being live.", 'K9K9 Podcast, live from the polls. I already apologized.'],
+      die: ['I want to apologize for that. On his behalf.'], yay: ['Okay that was great. Sorry. Was it? Sorry.'], idle: ['I have been cancelled four times this week. It is Tuesday.'] },
     { who: 'volt', act: 'phone', near: ['election day stream lets GO', 'chat who do we vote for. chat. CHAT.'],
-      die: ['CLIP IT', 'thats going in the vod'], yay: ['W W W'], idle: ['chat he is campaigning'] },
+      die: ['CLIP IT', 'thats going in the vod'], yay: ['W W W'], idle: ['four hundred unread chat. four hundred.'] },
   ],
   [ // 5: The Dome
-    { who: 'glenn', act: 'sign', sign: 'PRESS: NO', near: ['Press conference at the very top. No questions. Bring questions.', 'The Dome is fine. It is temporary. That is a kind of fine.'],
-      die: ['No comment.', 'I always come back. You, I don\'t know.'], yay: ['Put that in the press release.'], idle: ['Questions? No.'] },
+    { who: 'glenn', act: 'sign', sign: 'PRESS: NO', with: { who: 'kyron', act: 'mic', die: ['Source on that fall?'], yay: ['Three Js. Allegedly.'] },
+      talk: [['glenn', 'Approval rating: one hundred and twelve percent.'], ['kyron', 'That is not a real number.'], ['glenn', 'Next question.'], ['kyron', 'That is not a question either.'], ['glenn', 'The Dome is coming down in March.'], ['kyron', 'Which March.']],
+      near: ['Press conference at the very top. No questions. Bring questions.', 'The Dome is fine. It is temporary. That is a kind of fine.'],
+      die: ['No comment.', "I always come back. You, I don't know."], yay: ['Put that in the press release.'], idle: ['Questions? No.'] },
     { who: 'gary', act: 'light', near: ['(Gary lights the scaffold. It is still temporary.)', '(Gary holds the light. Gary holds on.)'],
       die: ['(Gary lowers the light, respectfully.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits. Gary is good at it.)'] },
     { who: 'kael', act: 'clip', near: ['The count continues. I am early. The picture is late.', 'Twelve hundred bolts. Eleven hundred and ninety in.'],
@@ -60,27 +71,30 @@ const EXTRA = [
       die: ['Zero. I am adding a zero.'], yay: ['Fine.'], fast: ['No running on the temporary.'], idle: ['I will wait for you to do something worth writing down.'] },
   ],
   [ // 6: Down the Pipes
-    { who: 'kael', act: 'clip', near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
+    { who: 'kael', act: 'clip', with: { who: 'gary', act: 'light', die: ['(Gary keeps the light where you were.)'], yay: ['(Gary flicks the light twice.)'] },
+      talk: [['kael', 'Somebody has to fix the valves.'], ['gary', '(Gary fixes the valves.)'], ['kael', 'I counted that as me.'], ['gary', '(Gary lets him.)']],
+      near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
       die: ['The Metronome counted that. Badly.'], yay: ['On the beat.'], idle: ['One. And. Two. And.'] },
-    { who: 'gary', act: 'light', near: ['(Gary lights the way down. Gary has been down before.)', '(Gary points down. Gary has never pointed at anything before.)'],
-      die: ['(Gary keeps the light where you were.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits with the light.)'] },
+    { who: 'sav', act: 'tape', near: ['Track six. It echoes down here. That is the pipes, not me.', 'Hi. Sorry. Is this your pipe? I can show you a nicer pipe. I sell houses.'],
+      die: ['Oh. Okay. I will start the track over.'], yay: ['That was a good part. Like a key change.'], idle: ['The warm light only works if you are alone. I will go.'] },
     { who: 'brick', act: 'clip', near: ['Into the main pipe, bro. Camera behind you.', 'The network wants more pipe. I AM more pipe, bro.'],
       die: ['Bro. Supervisorily: ow.'], yay: ['Half of that is mine, bro.'], idle: ['I supervise from behind the camera, bro.'] },
-    { who: 'mort', act: 'sit', near: ['A minute costs more under under, meat.', 'You hear that tick? That is not my minute.'],
-      die: ['Your minute. Gone. Lovely.'], yay: ['Three minutes early. I love it.'], idle: ['Tick. Tick. That is you, meat.'] },
+    { who: 'scapula', act: 'ring', near: ['Zeke. Solid four. Canthal tilt: pending.', 'Rating the town. Gary is a seven and does not know it.'],
+      die: ['Minus two. Falling is not a look.'], yay: ['Okay. Five. For the moment.'], idle: ['Stand still. Good light. Still a four.'] },
   ],
   [ // 7: 3 A.M.
-    { who: 'cache', act: 'beep', near: ['Bzzt. Please rate this server. Bzzt.', 'Every version of the town is in here. Some of them are louder.'],
+    { who: 'cache', act: 'beep', with: { who: 'volt', act: 'phone', die: ['CLIP. IT.'], yay: ['HUGE W. at 3 am.'] },
+      talk: [['cache', 'Bzzt. Your stream is training data now.'], ['volt', 'is that... good?'], ['cache', 'It is not stealing. It is training.'], ['volt', 'chat we got trained'], ['cache', 'Oops in advance. Bzzt.']],
+      near: ['Bzzt. Please rate this server. Bzzt.', 'Every version of the town is in here. Some of them are louder.'],
       die: ['Bzzt. Restoring Zeke from backup. Bzzt. Please hold.'], yay: ['Bzzt. Five stars. I rated you. Bzzt.'], idle: ['Bzzt. You are buffering.'] },
-    { who: 'volt', act: 'phone', near: ['3 am stream. we are SO back', 'chat it is three in the morning'],
-      die: ['CLIP. IT.', 'chat do not say anything'], yay: ['HUGE W. at 3 am.'], idle: ['chat he fell asleep standing up'] },
     { who: 'vern', act: 'pad', near: ['The Data Center. No stars. It is three in the morning, Zeke.', 'I came for the coffee. There is no coffee.'],
       die: ['I saw that. I am not writing it down. It is late.'], yay: ['Two stars. At this hour, that is a lot.'], idle: ['Go home, Zeke.'] },
     { who: 'glenn', act: 'sign', sign: 'PATCH: ME', near: ['I approved this patch. Then I approved the next one.', 'Is the town backed up? Am I backed up?'],
       die: ['I always come back. Check the backups.'], yay: ['Re-elected. By you. Just now.'], idle: ['Next question!'] },
+    { who: 'scapula', act: 'ring', near: ['Three a.m. lighting. Everyone is a two.', 'Lil Cache is a ten. Lil Cache is a robot. It counts.'],
+      die: ['That fall was a one.'], yay: ['Three Js. Jawline went up. Science.'], idle: ['Do not move. The ring light is working.'] },
   ],
 ];
-// what lives here and leaves when Zeke shows up
 const CRIT = { farm: 'hen', gas: 'pigeon', sewer: 'rat', hall: 'pigeon', dome: 'gull', pipes: 'rat', data: 'bug' };
 // what Zeke says when you leave him standing there
 const ZQUIP = {
@@ -103,8 +117,13 @@ function exFloor(x) { // the street under this column, if there's room to stand 
   return y;
 }
 function exSpot(x) { const y = exFloor(x); return y > 0 && exFloor(x - 1) === y && exFloor(x + 1) === y ? y : -1; }
+function exMake(d, x, y, f, sd) {
+  const e = { d, x, y, f, f0: f, t: Math.floor(hsh(sd * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : d.act === 'ring' ? 40 : 34 };
+  X.ex.push(e); return e;
+}
 function exBuild() {
-  X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0;
+  X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0; X.props = []; X.d0 = G.deaths; X.deaths = 0; X.linda = null; X.lindaSeen = 0; X.wet = 0;
+  X.spawn0 = G.ents.filter(e => e.t === 'spawn').length;
   const L = G.L; if (!L || L.run || G.ep == null || exBoss()) return;
   const roster = (EXTRA[G.ep] || []).filter(d => !(G.hero && G.hero.who === d.who)), seed = G.ep * 31 + G.act * 7 + (G.seg || 0) * 3;
   if (roster.length) {
@@ -114,14 +133,23 @@ function exBuild() {
       const y = exSpot(x);
       if (y < 0) { x++; continue; }
       const d = roster[(k + G.act + (G.seg || 0)) % roster.length];
-      X.ex.push({ d, x: x * TS + 8, y: y * TS, f: hsh(seed + k) > 0.5 ? 1 : -1, f0: 0, t: Math.floor(hsh(seed + k * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : 34, bub: null, z: 1 });
-      X.ex[X.ex.length - 1].f0 = X.ex[X.ex.length - 1].f;
+      const e = exMake(d, x * TS + 8, y * TS, hsh(seed + k) > 0.5 ? 1 : -1, seed + k);
+      if (d.with && !(G.hero && G.hero.who === d.with.who)) { // a pair, talking to each other
+        const side = exSpot(x + 2) === y ? 1 : exSpot(x - 2) === y ? -1 : 0;
+        if (side) { const m = exMake(Object.assign({ near: [], die: ['...'], yay: ['...'] }, d.with), e.x + side * 24, e.y, -side, seed + k + 50); m.met = 1; m.mate = e; e.mate = m; e.talk = d.talk; e.f = e.f0 = side; }
+      }
       k++; x += 40 + Math.floor(hsh(seed + k * 5) * 22);
     }
   }
+  const PL2 = PROPS[EP().theme] || [];
+  if (PL2.length) for (let x = 12 + Math.floor(hsh(seed + 4) * 8), i = 0; x < L.w - 14; x++) {
+    if (X.ex.some(e => Math.abs(e.x - (x * TS + 8)) < 72) || X.props.some(q => Math.abs(q.x - (x * TS + 8)) < 300)) continue;
+    const y = exSpot(x); if (y < 0 || exSpot(x - 2) !== y || exSpot(x + 2) !== y) continue;
+    X.props.push({ k: PL2[(i + G.act * 2 + (G.seg || 0)) % PL2.length], v: Math.floor(hsh(seed + i * 7) * 50), x: x * TS + 8, y: y * TS + 1, t: Math.floor(hsh(x) * 999) }); i++;
+  }
   const kind = CRIT[EP().theme] || 'pigeon';
   for (let x = 24 + Math.floor(hsh(seed + 9) * 8); x < L.w - 12; x += 26 + Math.floor(hsh(x + seed) * 14)) {
-    if (X.ex.some(e => Math.abs(e.x - x * TS) < 48)) continue;
+    if (X.ex.some(e => Math.abs(e.x - x * TS) < 48) || X.props.some(q => Math.abs(q.x - x * TS) < 40)) continue;
     const n = 2 + Math.floor(hsh(x * 3 + seed) * 2);
     for (let i = 0; i < n; i++) { const tx = x + i * 2 - 1, y = exFloor(tx); if (y < 0) continue; X.cr.push({ k: kind, x: tx * TS + rand(2, 14), y: y * TS, vx: 0, vy: 0, f: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: Math.floor(rand(0, 200)), a: 1 }); }
   }
@@ -163,12 +191,26 @@ function upExtras() {
   for (const e of X.ex) {
     e.t++; if (e.cd > 0) e.cd--; if (e.hop > 0) e.hop--; if (e.wince > 0) e.wince--;
     const dx = p.x - e.x, ad = Math.abs(dx), dy = Math.abs(p.y - e.y);
-    e.f = ad < 230 && !p.dead ? (dx < 0 ? -1 : 1) : (e.t % 400 < 200 ? e.f0 : -e.f0);
+    const chat = (e.tk && !e.tk.done) || (e.mate && e.mate.tk && !e.mate.tk.done);
+    e.f = chat && ad > 50 && e.mate ? (e.mate.x < e.x ? -1 : 1) : ad < 230 && !p.dead ? (dx < 0 ? -1 : 1) : (e.t % 400 < 200 ? e.f0 : -e.f0);
     if (p.dead || G.st !== 'play') continue;
+    if (e.d.who === 'gary' && G.act >= 2 && ad < 80 && dy < 80 && !(G.garySaid && G.garySaid[G.ep])) { // once an episode
+      (G.garySaid = G.garySaid || {})[G.ep] = 1; e.met = 1; e.cd = 600; if (e.mate) e.mate.cd = 600;
+      X.bubs = X.bubs.filter(b => b.ref !== e.mate && (!e.mate || b.ref !== e.mate));
+      exSay(e, GARY_SAYS[G.ep % GARY_SAYS.length], 300); word('GARY SAYS SOMETHING', e.x, e.y - 64, COL.gary); sfx.stamp(); G.shake = 2;
+      continue;
+    }
+    if (e.talk && !e.tk && ad < 210 && dy < 110) { e.tk = { i: 0, t: 0 }; e.met = 1; e.cd = 9999; }
+    if (e.tk && !e.tk.done) {
+      const k = e.tk; k.t++;
+      if (k.t % 150 === 1) { const [who, line] = e.talk[k.i], sp = who === e.d.who ? e : e.mate; exSay(sp, line, 145); k.i++; if (k.i >= e.talk.length) { k.done = 1; e.cd = 600; } }
+      continue;
+    }
     if (!e.met && ad < 96 && dy < 100) { e.met = 1; exSay(e, pick(e.d.near)); e.cd = 420; }
     else if (e.d.fast && e.cd === 0 && ad < 64 && dy < 60 && Math.abs(p.vx) > 2.3) { exSay(e, pick(e.d.fast)); e.cd = 600; }
     else if (e.cd === 0 && ad < 120 && X.idle > 180) { exSay(e, pick(e.d.idle || e.d.near)); e.cd = 900; }
   }
+  X.deaths = G.deaths - (X.d0 || 0); upLinda();
   if (p.dead && !X.dead) { // somebody saw that
     X.dead = 1; const e = exNearest(300);
     if (e) { exSay(e, pick(e.d.die)); e.wince = 70; e.cd = 300; }
@@ -228,7 +270,8 @@ function drawCast(who, x, y, f, o = {}) {
     paper(RR(-8.5, -18, 17, 9, 4.5), COL.volt); paper(() => { cx.beginPath(); cx.arc(0, -24, 6.8, Math.PI * 0.85, Math.PI * 2.15); cx.closePath(); }, '#c85010', { sh: 0 });
     paper(EL(0.6, -23, 4.6, 5), SKIN, { sh: 0 }); cx.fillStyle = INK; cx.fillRect(-1.2, -24, 1.1, 1.3); cx.fillRect(2, -24, 1.1, 1.3); cx.fillRect(-0.4, -20.6, 3, 0.8);
     paper(RR(-6.5, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 }); paper(RR(4.6, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 });
-  } else bust(who, 0, -16, 0.5);
+  } else if (PEOPLE[who]) drawPersonTop(who);
+  else bust(who, 0, -16, 0.5);
   limb(5, -17, air ? -2.6 : -0.1, 7, 3, COL[who] || '#888', 'hand');
   if (o.hurt) { cx.fillStyle = '#8fd0e6'; cx.beginPath(); cx.arc(5, -26, 1.3, 0, 7); cx.fill(); }
   cx.restore();
@@ -236,7 +279,9 @@ function drawCast(who, x, y, f, o = {}) {
 function drawExtras() {
   if (X.L !== G.L) return;
   const z = G.zoom || 1, l = G.cam.x - 60, r = G.cam.x + VW / z + 60;
+  for (const q of X.props || []) { if (q.x < l - 40 || q.x > r + 40) continue; drawProp(q); }
   for (const e of X.ex) { if (e.x < l || e.x > r) continue; drawExtra(e); }
+  drawLinda();
   for (const c of X.cr) { if (c.x < l || c.x > r) continue; drawCritter(c); }
 }
 function drawExtra(e) {
@@ -252,6 +297,12 @@ function drawExtra(e) {
   }
   drawCast(d.who, x, y, e.f, o);
   const hx = x + e.f * 7, hy = y - 13;
+  if (d.baby) { // Saphhy: adorable, or RAGE MODE
+    const rage = e.t % 720 > 630 || (e.wince > 0), sh = rage ? rand(-0.6, 0.6) : 0, bx = x - e.f * 6 + sh, by = y - 16;
+    paper(RR(bx - 3, by - 1, 6, 6, 2.5), '#f8c8d8', { sh: 0.5, line: 0.5 }); paper(CI(bx, by - 3.5, 3.2), rage ? '#f08070' : SKIN, { sh: 0, line: 0.5 });
+    paper(CI(bx - 0.6, by - 7, 1), '#6a3a2a', { sh: 0, line: 0.3 }); cx.fillStyle = INK; cx.fillRect(bx - 1.6, by - 4, 0.8, 0.8); cx.fillRect(bx + 0.8, by - 4, 0.8, 0.8);
+    if (rage) { cx.beginPath(); cx.ellipse(bx, by - 1.8, 1.1, 0.9, 0, 0, 7); cx.fill(); text('WAAAH', bx + rand(-1, 1), by - 9 + rand(-1, 1), { size: 6, f: FT, al: 'center', c: '#e83a3a', out: 1.4, oc: '#fff' }); }
+  }
   switch (d.act) {
     case 'stall': {
       paper(RR(x - 17, e.y - 13, 34, 4, 1), '#a8784a', { sh: 1 });
@@ -293,6 +344,28 @@ function drawExtra(e) {
       if (e.hop > 0) for (let i = 0; i < 3; i++) text('★', x - 8 + i * 8, y - 40 - (48 - e.hop) * 0.3, { size: 7, al: 'center', c: '#ffd23a', out: 1.5 });
       break;
     }
+    case 'bag': { // holding it for a friend
+      paper(RR(hx - 2.6, hy - 1, 5.6, 6, 1), '#c8a070', { sh: 0.5, line: 0.5 }); cx.strokeStyle = 'rgba(90,60,30,.6)'; cx.lineWidth = 0.4; cx.beginPath(); cx.moveTo(hx - 2.6, hy + 0.6); cx.lineTo(hx + 3, hy + 0.6); cx.stroke();
+      if (e.t % 260 < 16) text('*sniff*', x, y - 38, { size: 6, f: FT, al: 'center', c: '#6a9a3a', out: 1.4, oc: '#fff' });
+      break;
+    }
+    case 'mic': { // a podcast, in progress
+      const mx = x + e.f * 10; paper(RR(mx - 0.8, e.y - 20, 1.6, 20, 0.8), '#4a4a5a', { sh: 0.5 }); paper(EL(mx, e.y - 22.5, 2.6, 3.6), '#2a2a30', { sh: 0.5, line: 0.5 });
+      if (d.sign) { cx.save(); cx.translate(x - e.f * 14, e.y - 6); paper(RR(-12, -6, 24, 9, 1.5), '#2a2a30', { sh: 0.8 }); text(d.sign, 0, 0.6, { size: 4.6, f: FT, al: 'center', c: (T >> 4) % 2 ? '#ff4a4a' : '#ffb0a0' }); cx.restore(); }
+      break;
+    }
+    case 'ring': { // a ring light and a phone; the face rating
+      const rx = x + e.f * 14, ry = y - 24; cx.strokeStyle = 'rgba(255,255,250,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(rx, ry, 7, 0, 7); cx.stroke();
+      cx.fillStyle = 'rgba(255,255,240,.10)'; cx.beginPath(); cx.arc(rx, ry, 18, 0, 7); cx.fill(); paper(RR(rx - 0.6, ry + 7, 1.2, e.y - ry - 7, 0.5), '#8a8a96', { sh: 0 });
+      if (Math.abs(p.x - x) < 160 && !p.dead) text(String(3 + (Math.floor(e.t / 200) % 3)) + '/10', x, y - 44, { size: 6.5, f: FT, al: 'center', c: '#a8a8d0', out: 1.4, oc: '#fff' });
+      break;
+    }
+    case 'tape': { // Sav, and a warm light that only comes on when you're alone
+      if (Math.abs(p.x - x) < 110 && !X.ex.some(o => o !== e && Math.abs(o.x - p.x) < 140)) { cx.fillStyle = 'rgba(255,220,150,.14)'; cx.beginPath(); cx.moveTo(x - 4, y - 90); cx.lineTo(x + 4, y - 90); cx.lineTo(x + 30, e.y); cx.lineTo(x - 30, e.y); cx.fill(); }
+      paper(RR(hx - 3.5, hy - 2, 7, 4.4, 0.8), '#3a2a20', { sh: 0.5, line: 0.5 }); cx.fillStyle = '#c8b090'; cx.fillRect(hx - 2.2, hy - 1, 4.4, 2);
+      if (e.t % 70 === 0) part(hx, hy - 4, { k: 'note', vx: rand(-0.3, 0.3), vy: -0.5, life: 60, max: 60, vr: 0.02, c: '#ffd9a0' });
+      break;
+    }
     case 'beep': if (e.t % 30 === 0) part(x + rand(-6, 6), y - 4, { k: 'dust', vx: rand(-0.5, 0.5), vy: 0.6, life: 16, max: 16, r: 1, c: '#ffd23a' }); break;
   }
 }
@@ -332,7 +405,7 @@ function drawExBubbles() {
     if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
     cx.font = `7.5px ${FB}`; const W = Math.max(...b.lines.map(l => cx.measureText(l).width)) + 10, H = b.lines.length * 8.5 + 6;
     const pop = Math.min(1, b.t / 8) * (b.t > b.dur - 12 ? (b.dur - b.t) / 12 : 1), sc = 0.6 + 0.4 * Math.min(1, b.t / 8);
-    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop || 0);
+    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop > 0 ? Math.abs(Math.sin(r.hop * 0.26)) * 5 : 0);
     let bx = ax - W / 2; const z = G.zoom || 1, l = G.cam.x + 4, rr = G.cam.x + VW / z - 4; bx = Math.max(l, Math.min(rr - W, bx)); const top = G.cam.y + H + 4; const ayc = Math.max(top, ay);
     cx.save(); cx.globalAlpha = Math.max(0, pop); cx.translate(ax, ay); cx.scale(sc, sc); cx.translate(-ax, -ay);
     paper(() => { cx.beginPath(); rrp(bx, ayc - H, W, H, 5); if (ayc === ay) { cx.moveTo(ax - 3, ay - 1); cx.lineTo(ax + 1, ay + 5); cx.lineTo(ax + 4, ay - 1); } }, '#fffdf6', { sh: 1.2, line: 0.9 });
