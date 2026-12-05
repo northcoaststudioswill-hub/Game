@@ -7,6 +7,7 @@
 // takes the Crown. The first win pays bolts and puts a scrap crown on Kip (Style can take it off).
 import * as THREE from 'three';
 import { toon, outline } from './materials.js';
+import { bakeGroup } from './builder.js';
 import { SPOTS, placeAt } from './runs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -74,6 +75,8 @@ function marqueeModel() { // raccoon MC: black mask, striped tail, sequinned pur
   const back = M(new THREE.PlaneGeometry(2.3, 0.58), toon(0x241c2c), 0, 2.75, -0.79); back.rotation.y = Math.PI; g.add(back);
   const big = crownMesh(0.32); big.position.set(0, 3.25, -0.78); g.add(big);
   for (const o of [g, npc]) o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  for (const o of [big, head, tail, horn]) bakeGroup(o);
+  bakeGroup(g, [sign, big]); bakeGroup(npc, [head, tail, horn]);
   return { g, npc, body, head, tail, horn, big };
 }
 
