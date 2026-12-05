@@ -37,6 +37,8 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **The plan for the rest of the game** (the story through to an ending, the game loop, and an estimate of
+  how complete it is) is in [`DESIGN.md`](DESIGN.md). It is design only; nothing in it is built yet.
 - **New: Rush Deliveries.** Ladle, a badger short-order cook in a paper hat, stands outside the Spoke &
   Spatula diner with a stack of parcels. Talk to Ladle (or pick a job from Pause → Rush Deliveries) and Kip
   gets a parcel on his back, a clock, and a light beam over the drop; the objective tracker and compass point
