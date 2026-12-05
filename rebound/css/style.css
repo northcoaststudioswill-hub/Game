@@ -527,3 +527,5 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
   #pause nav h2 { font-size: 20px; }
   #pause nav button { min-height: 36px; padding: 3px 12px; font-size: 15px; border-width: 3px; }
 }
+#sub-settings h3 { margin: 14px 0 4px; font: 16px var(--head); color: var(--orange); letter-spacing: 1px; }
+body.tv #sub-settings h3 { font-size: 20px; }

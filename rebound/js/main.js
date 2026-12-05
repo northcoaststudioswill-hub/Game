@@ -46,7 +46,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -396,6 +396,7 @@ class Game {
     setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
+    if (this.input.sprintToggle !== !!s.sprintToggle) { this.input.sprintToggle = !!s.sprintToggle; this.input._release('sprint', true); }
     this.applyDisplay();
     writeSettings(s);
   }
@@ -435,6 +436,9 @@ class Game {
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
+    const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
+    bindRange('#setShake', 'shake');
+    const st = $('#setSprintToggle'); st.checked = !!this.settings.sprintToggle; st.addEventListener('change', () => { this.settings.sprintToggle = st.checked; this.applySettings(); });
     const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
@@ -540,11 +544,13 @@ class Game {
     if (this.state === 'play' && document.body.classList.contains('gated')) { this.renderer.render(this.scene, this.camera); return; }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
-    const steps = Math.ceil(dt / (1 / 70));
-    const h = dt / steps;
+    // Assist: game speed slows the world (and every timer in it) for players who need more time
+    const gdt = dt * (this.settings.speed || 1);
+    const steps = Math.ceil(gdt / (1 / 70));
+    const h = gdt / steps;
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
     this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
-    if (!this.playground.building) this.replay.record(dt);
+    if (!this.playground.building) this.replay.record(gdt);
     this.renderer.render(this.scene, this.camera);
     this.perf(dt);
   }
@@ -580,7 +586,7 @@ class Game {
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
-    this.camRig.update(dt, p, this.input, this.fx.shake);
+    this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;

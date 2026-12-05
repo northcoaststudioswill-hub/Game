@@ -50,7 +50,7 @@ export class Input {
     this.padIndex = -1; this.padName = '';
     this.listeners = []; this.uiListeners = []; this.deviceListeners = []; this.padListeners = [];
     // tunables (from settings)
-    this.deadzone = 0.16; this.lookSpeed = 1; this.rumbleScale = 1; this.lookAccel = true;
+    this.deadzone = 0.16; this.lookSpeed = 1; this.sprintToggle = false; this.rumbleScale = 1; this.lookAccel = true;
     this._lookHeld = 0; this._navHeld = { dir: null, t: 0, next: 0 };
     this._rumbleEnd = 0; this._rumbleStrength = 0;
 
@@ -91,12 +91,14 @@ export class Input {
     addEventListener('gamepaddisconnected', (e) => {
       if (e.gamepad.index !== this.padIndex) return;
       this.padIndex = -1; this.padPrev = {};
-      for (const a of ACTIONS) if (this.held[a]) this._release(a);
+      for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
       for (const l of this.padListeners) l(false, e.gamepad);
     });
   }
-  _press(a) { if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
-  _release(a) { if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
+  // Accessibility: with sprintToggle on, a press of RT latches push/sprint on and the next press turns
+  // it off; letting go of the trigger does nothing. Resets (pause, layout change, unplug) force it off.
+  _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
+  _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
   _ui(u, repeat = false) { for (const l of this.uiListeners) l(u, repeat); }
   _kbm(kind) { const now = performance.now(); if (now - (this._kbmT || 0) < 400) return; this._kbmT = now; for (const l of this.kbmListeners) l(kind); }
   onKbm(fn) { this.kbmListeners.push(fn); }
@@ -109,7 +111,7 @@ export class Input {
   get padMapping() { const g = this.padIndex >= 0 && navigator.getGamepads ? navigator.getGamepads()[this.padIndex] : null; return g ? g.mapping : ''; }
   setLayout(name) {
     const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
-    for (const a of ACTIONS) if (this.held[a]) this._release(a);
+    for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
     PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name;
     return Object.fromEntries(Object.entries(L.face).map(([i, a]) => [a, +i]));
   }

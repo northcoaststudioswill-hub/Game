@@ -538,6 +538,8 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
   #pause nav h2 { font-size: 20px; }
   #pause nav button { min-height: 36px; padding: 3px 12px; font-size: 15px; border-width: 3px; }
 }
+#sub-settings h3 { margin: 14px 0 4px; font: 16px var(--head); color: var(--orange); letter-spacing: 1px; }
+body.tv #sub-settings h3 { font-size: 20px; }
 
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
@@ -721,6 +723,11 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
   <label>Stick deadzone <input id="setDead" type="range" min="0.05" max="0.35" step="0.01"></label>
   <label class="row"><input id="setAccel" type="checkbox"> Camera stick acceleration</label>
   <label class="row"><input id="setSchool" type="checkbox"> Skate School tips (first-time guide)</label>
+  <h3>Assist &amp; accessibility</h3>
+  <label>Game speed <select id="setSpeed"><option value="1">100% (normal)</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+  <p class="note">Slows the whole world, timed challenges included.</p>
+  <label>Screen shake <input id="setShake" type="range" min="0" max="1" step="0.1"></label>
+  <label class="row"><input id="setSprintToggle" type="checkbox"> Push / sprint: press to toggle (no holding)</label>
   <label>Graphics <select id="setQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
   <p class="note" id="qNote"></p>
   <button id="btnFull" class="wide">Toggle fullscreen</button>
@@ -2594,7 +2601,7 @@ class Input {
     this.padIndex = -1; this.padName = '';
     this.listeners = []; this.uiListeners = []; this.deviceListeners = []; this.padListeners = [];
     // tunables (from settings)
-    this.deadzone = 0.16; this.lookSpeed = 1; this.rumbleScale = 1; this.lookAccel = true;
+    this.deadzone = 0.16; this.lookSpeed = 1; this.sprintToggle = false; this.rumbleScale = 1; this.lookAccel = true;
     this._lookHeld = 0; this._navHeld = { dir: null, t: 0, next: 0 };
     this._rumbleEnd = 0; this._rumbleStrength = 0;
 
@@ -2635,12 +2642,14 @@ class Input {
     addEventListener('gamepaddisconnected', (e) => {
       if (e.gamepad.index !== this.padIndex) return;
       this.padIndex = -1; this.padPrev = {};
-      for (const a of ACTIONS) if (this.held[a]) this._release(a);
+      for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
       for (const l of this.padListeners) l(false, e.gamepad);
     });
   }
-  _press(a) { if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
-  _release(a) { if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
+  // Accessibility: with sprintToggle on, a press of RT latches push/sprint on and the next press turns
+  // it off; letting go of the trigger does nothing. Resets (pause, layout change, unplug) force it off.
+  _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
+  _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
   _ui(u, repeat = false) { for (const l of this.uiListeners) l(u, repeat); }
   _kbm(kind) { const now = performance.now(); if (now - (this._kbmT || 0) < 400) return; this._kbmT = now; for (const l of this.kbmListeners) l(kind); }
   onKbm(fn) { this.kbmListeners.push(fn); }
@@ -2653,7 +2662,7 @@ class Input {
   get padMapping() { const g = this.padIndex >= 0 && navigator.getGamepads ? navigator.getGamepads()[this.padIndex] : null; return g ? g.mapping : ''; }
   setLayout(name) {
     const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
-    for (const a of ACTIONS) if (this.held[a]) this._release(a);
+    for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
     PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name;
     return Object.fromEntries(Object.entries(L.face).map(([i, a]) => [a, +i]));
   }
@@ -9939,7 +9948,7 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -10289,6 +10298,7 @@ class Game {
     setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
+    if (this.input.sprintToggle !== !!s.sprintToggle) { this.input.sprintToggle = !!s.sprintToggle; this.input._release('sprint', true); }
     this.applyDisplay();
     writeSettings(s);
   }
@@ -10328,6 +10338,9 @@ class Game {
       } catch (_) { this.hud.toast('Fullscreen is not available here'); }
     });
     const sch = $('#setSchool'); sch.checked = this.settings.school !== false; sch.addEventListener('change', () => { this.settings.school = sch.checked; this.applySettings(); });
+    const spd = $('#setSpeed'); spd.value = String(this.settings.speed); spd.addEventListener('change', () => { this.settings.speed = +spd.value; this.applySettings(); });
+    bindRange('#setShake', 'shake');
+    const st = $('#setSprintToggle'); st.checked = !!this.settings.sprintToggle; st.addEventListener('change', () => { this.settings.sprintToggle = st.checked; this.applySettings(); });
     const inv = $('#setInvert'); inv.checked = this.settings.invertY; inv.addEventListener('change', () => { this.settings.invertY = inv.checked; this.applySettings(); });
     const q = $('#setQuality'); q.value = this.settings.quality; q.addEventListener('change', () => { this.settings.quality = q.value; this.applySettings(); $('#qNote').textContent = 'Applies on next load.'; });
     this.input.bindTouch($('#touch'));
@@ -10433,11 +10446,13 @@ class Game {
     if (this.state === 'play' && document.body.classList.contains('gated')) { this.renderer.render(this.scene, this.camera); return; }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
-    const steps = Math.ceil(dt / (1 / 70));
-    const h = dt / steps;
+    // Assist: game speed slows the world (and every timer in it) for players who need more time
+    const gdt = dt * (this.settings.speed || 1);
+    const steps = Math.ceil(gdt / (1 / 70));
+    const h = gdt / steps;
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
     this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
-    if (!this.playground.building) this.replay.record(dt);
+    if (!this.playground.building) this.replay.record(gdt);
     this.renderer.render(this.scene, this.camera);
     this.perf(dt);
   }
@@ -10473,7 +10488,7 @@ class Game {
     this.school.update(dt);
     this.goals.update(dt);
     this.fx.update(dt, (q) => this.world.ground(q.x, q.z, q.y + 0.3, { normal: new THREE.Vector3() }).y);
-    this.camRig.update(dt, p, this.input, this.fx.shake);
+    this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;

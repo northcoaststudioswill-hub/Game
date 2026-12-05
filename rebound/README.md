@@ -57,6 +57,10 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: Assist & accessibility settings.** Settings has a new section: game speed down to 70%, a
+  screen-shake slider, and a press-to-toggle option for RT push/sprint, so you don't have to hold it. See
+  "Playing on a TV with an Xbox controller" for details. Bot-tested (`qa/bots/assist.txt`), not yet played by
+  a person. Records and rival times set at a slower speed count the same as normal ones for now.
 - **New: Moxie's hover deck.** Beat Fig at S.K.A.T.E. and Moxie learns to hover: Fig's win dialog and a
   toast say so, and Pause → Style & Records gets a "Moxie's board" choice between wheels and hover. The
   hover deck swaps the trucks for four glowing pads, bobs gently, casts a soft light pool on the ground,
@@ -284,13 +288,17 @@ The game is built controller-first for couch play:
   Moxie, the current objective, people, checkpoints, the toolbox and every grindable rail. Pan with the
   stick and zoom with LB/RB.
 - **Stick feel.** Radial deadzones (adjustable), a response curve on the camera stick for fine aim, and
-  optional acceleration when it's held at full tilt. Analog triggers are used for LT manual and RT push.
+  optional acceleration when it's held at full tilt. LT (manual) and RT (push) count as pressed at about a third of a pull; how far you pull them doesn't change anything.
 - **Couch safety.** The game pauses automatically when the controller disconnects. Connecting a controller
   shows a toast and switches every glyph to Xbox. Buttons used to close a menu don't leak into gameplay,
   so pressing A to resume never makes Kip jump.
 - **Xbox console browser.** The page sets `navigator.gamepadInputEmulation = "gamepad"`, so Edge on Xbox
   passes the controller to the game instead of driving a mouse cursor. The cursor is also hidden while the
   pad is in use.
+- **Assist & accessibility** (Settings): game speed (100, 90, 80 or 70%; it slows the whole world, timed
+  challenges included, while Time played still counts real seconds), a screen-shake slider (0 turns it off;
+  vibration has its own slider), and "Push / sprint: press to toggle", so RT latches on with one press and
+  off with the next instead of being held. Pausing drops the latch.
 
 ## What's in the slice
 
@@ -639,6 +647,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/skate.txt` | Game of S.K.A.T.E. with real pad tricks on the plaza: Fig stands on the ground; talking explains and starts it; Fig sets a Kickflip and the HUD says match it; a plain ollie is practice; a kickflip matches; a shove-it on Fig's heelflip is a letter; Fig bailing a set gives you the set; a trick already done can't be set; your varial set makes Fig take a letter and you keep setting; a bailed set passes the turn; two tries on the last letter, then game over; a win pays 100 + the City Goal, a rematch 15; skating away calls it off; runs and rivals wait; Records and the save; after a bail mid-double-flip the next flip is a plain Kickflip. | 24 checks pass. Fig's dice are fixed in the bot. A separate play-through with real dice and a bot that only knows five flips ended all three games in 68 to 108 s (Fig won all three; the bot can't spin). Found: the first spot for Fig was at the foot of a skatepark quarter pipe, so Fig moved onto open plaza; and the "Double Kickflip after a bail" bug above. |
 | `bots/skate-clip.txt` | Feet on the board, measured on the meshes: the lowest point of each shoe against the drawn deck top, every frame, while cruising (slow and fast), pushing, carving, in manuals and nose manuals, ollies, a grind, up the canal bank and the quarter pipe; the pushing or braking foot is skipped while it should be on the ground. Also: the wheels on flat ground, and no body jump stepping on and off. | 13 checks pass. Before the fix the soles sat 10–27 cm inside the deck. Fixing it turned up more: a frame where ending a manual dropped the board 10 cm ahead of its tilt; push and planting fighting over the back leg (40–90° foot turns in a frame in anim-pops); and a 12 cm grab lift the feet couldn't follow. anim-pops is back to only its one intended snap. |
 | `bots/hover.txt` | The hover deck: locked in Style before a S.K.A.T.E. win (the button says how to unlock it) and can't be picked; beating Fig unlocks it with a toast; picking it hides the trucks and shows the pads; a light pool on the ground under the board that fades in the air; the hover hum exists; the soles stay on the deck through the bob; handling is unchanged (3 s of pushing reaches the same speed on hover and wheels); the choice is in the save, and a save without the win loads wheels. | 14 checks pass. The first version of the unlock toast used a real-time timer and never showed in a bot run; it now comes from the win dialog. |
+| `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board; the pushing shoe never passes through the deck from stepping off to stepping back on; both feet point down the board while pushing. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. Later: the clip check showed the pushing shoe inside the deck edge in 61 of 78 frames; now 0 of 104, and 9 checks pass. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |
@@ -681,4 +690,4 @@ The bots never use keyboard or mouse. Results from this build:
 - Sharing playground layouts (serialize to a code or URL), plus carnival-ride and moving-obstacle
   pieces for the Scrap Swap.
 - Authored GLTF character art and animation retargeted onto the existing rig and clip blend system.
-- Remappable controller buttons, accessibility options (hold-to-toggle, colour-blind HUD) and PlayStation glyph sets.
+- Remappable controller buttons, a colour-blind HUD and PlayStation glyph sets. (Game speed, screen shake and a push toggle are done.)
