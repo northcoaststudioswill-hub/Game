@@ -202,6 +202,7 @@ function drawEp() {
     paper(RR(VW / 2 - 150, 172, 300, 30, 7), '#fffaf0', { sh: 2 }); text(`PLAYING AS ${NAME[ct.hero]} · ${ct.when}`, VW / 2, 184, { size: 9, f: FT, al: 'center', c: COL[ct.hero] || INK }); text(HEROES[ct.hero].ability, VW / 2, 197, { size: 10, al: 'center', c: '#6a5a64' });
     drawHero(ct.hero, VW / 2, 238, 1, { ph: T * 0.2 });
   } else { drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 }); }
+  drawReceipt();
 }
 function drawDead() {
   drawWorld();

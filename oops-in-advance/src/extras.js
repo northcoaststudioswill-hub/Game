@@ -124,7 +124,9 @@ function exMake(d, x, y, f, sd) {
 function exBuild() {
   X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0; X.props = []; X.d0 = G.deaths; X.deaths = 0; X.linda = null; X.lindaSeen = 0; X.wet = 0;
   X.spawn0 = G.ents.filter(e => e.t === 'spawn').length;
-  const L = G.L; if (!L || L.run || G.ep == null || exBoss()) return;
+  X.bhp = null; X.bdone = 0;
+  const L = G.L; if (!L || L.run || G.ep == null) return;
+  if (exBoss()) return exCrowd();
   const roster = (EXTRA[G.ep] || []).filter(d => !(G.hero && G.hero.who === d.who)), seed = G.ep * 31 + G.act * 7 + (G.seg || 0) * 3;
   if (roster.length) {
     const n = Math.min(roster.length, Math.max(1, Math.floor((L.w - 30) / 46)));
@@ -254,6 +256,7 @@ function upExtras() {
     for (const e of X.ex) if (Math.hypot(e.x - p.x, e.y - p.y) < 340) { e.hop = 48; if (!said) { exSay(e, pick(e.d.yay)); said = 1; e.cd = 300; } }
   }
   X.lastJ = G.J;
+  upCrowd();
   // the wildlife
   for (const c of X.cr) {
     c.t++;
@@ -524,4 +527,72 @@ function drawBGX(th, camx, camy) {
     ls.forEach((l, i) => text(l, bx + 4, sy - H + 8.5 + i * 7.5, { size: 6.5, c: COL[D.who] ? INK : INK }));
     cx.globalAlpha = 1;
   }
+}
+
+// ---------- runs: the town at the roadside ----------
+const RCHEER = {
+  june: ['Run! Not through the produce!', 'Go, babe! Wipe your feet after!'], brick: ['Half up front, bro! GO!', 'I got the over, bro! RUN!'],
+  vern: ['No running. Fine. Run.', 'Two stars for speed.'], mort: ["You're late, meat!", 'Faster! I sold that minute!'],
+  gary: ['(Gary waves.)', '(Gary holds up a sign: GO.)'], trish: ["DON'T MAKE ME TURN THIS AROUND!", 'SAPHHY, WAVE. WAVE.'],
+  volt: ['chat he is FAST', 'clip it clip it'], glenn: ['Vote on your way past!', 'My road! I paved it! Temporarily!'],
+  kael: ['Forty-one. Forty-two.', 'You are early. Keep it.'], cache: ['Bzzt. Go. Bzzt.', 'Downloading speed. 99%.'],
+  triston: ['*sniff* AURA!', 'Run for the aura!'], keith: ['Sorry! GO! Sorry!', 'We are live! Sorry!'],
+  kyron: ['Source on that speed?', 'Is that a real time?'], scapula: ['Running face: a six.', 'Jawline under pressure: good.'],
+};
+function runCast(d, q) {
+  const s = q.s; if (s < 0.12) return;
+  const hop = Math.abs(Math.sin(T * 0.16 + d.z)) * 5, f = -d.side;
+  cx.save(); cx.translate(q.x, q.y); cx.scale(s * 1.8, s * 1.8);
+  drawCast(d.who, 0, -hop, f, { air: hop > 2 });
+  cx.restore();
+  if (s > 0.55 && s < 3) {
+    const line = (RCHEER[d.who] || ['GO!'])[d.n % 2], y = q.y - 44 * s * 1.8 - 8;
+    cx.font = `7.5px ${FB}`; const w = cx.measureText(line).width + 10, bx = Math.max(4, Math.min(VW - w - 4, q.x - w / 2));
+    cx.globalAlpha = Math.min(1, (s - 0.55) * 4);
+    paper(() => { cx.beginPath(); rrp(bx, y - 12, w, 13, 4); cx.moveTo(q.x - 2, y); cx.lineTo(q.x, y + 4); cx.lineTo(q.x + 3, y); }, '#fffdf6', { sh: 0.8, line: 0.7 });
+    text(line, bx + 5, y - 3, { size: 7.5, c: INK }); cx.globalAlpha = 1;
+  }
+}
+
+// ---------- bosses: a crowd at the edge of the arena ----------
+const BCHEER = ['GET IT!', 'OHHH!', 'HIT IT AGAIN!', 'That one counted!', 'Do it for the stand!', 'Again! AGAIN!'];
+function exCrowd() {
+  const L = G.L, A = L.arena; if (!A) return;
+  const inFight = { 0: 'june', 4: 'glenn' }[G.ep]; // already in the fight
+  const roster = (EXTRA[G.ep] || []).filter(d => !(G.hero && G.hero.who === d.who) && d.who !== inFight);
+  const want = [A.x0 + 2, A.x1 - 3, A.x0 + 5], got = [];
+  for (let i = 0; i < Math.min(3, roster.length); i++) {
+    let x = want[i], y = -1; for (let k = 0; k < 8 && y < 0; k++) { y = exSpot(x); if (y < 0) x += i === 1 ? -1 : 1; }
+    if (y < 0 || got.some(g => Math.abs(g - x) < 3)) continue; got.push(x);
+    const e = exMake(roster[(i + G.ep) % roster.length], x * TS + 8, y * TS, i === 1 ? -1 : 1, G.ep * 9 + i); e.used = 1; e.met = 1; e.crowd = 1;
+  }
+}
+function upCrowd() {
+  const b = G.boss; if (!b || !X.ex.length) { X.bhp = null; return; }
+  if (X.bhp != null && b.hp < X.bhp) { const e = pick(X.ex); e.hop = 48; for (const o of X.ex) if (o !== e) o.hop = 30; exSay(e, Math.random() < 0.5 ? pick(BCHEER) : pick(e.d.yay)); }
+  if (b.st === 'dead' && !X.bdone) { X.bdone = 1; for (const o of X.ex) o.hop = 90; exSay(X.ex[0], pick(['WE DID IT!', 'THAT IS THE SHOW!', 'Roll credits! Roll them!'])); }
+  X.bhp = b.hp;
+}
+
+// ---------- the act's receipt, reviewed by Vern ----------
+const VERN_SAYS = ['', 'Would not recommend.', 'Two stars.', 'Adequate.', 'I have nothing to say. That is a compliment.', 'Five stars. Do not tell anyone. I will deny it.'];
+function makeReceipt() {
+  const a = G.a0 || { d: G.deaths, p: G.pateGot, jar: G.jar, t: T };
+  const d = G.deaths - a.d, stars = Math.max(1, Math.min(5, 4 - d + (G.J >= 3 ? 1 : 0) + (d === 0 ? 1 : 0)));
+  G.receipt = { title: EP().acts[G.act].title, d, pate: G.pateGot - a.p, J: G.J, jar: G.jar - a.jar, secs: Math.round((T - a.t) / 60), stars, ep: G.ep, act: G.act };
+}
+function drawReceipt() {
+  const r = G.receipt; if (!r || r.ep !== G.ep || r.act !== G.act - 1 || G.st !== 'actcard') return;
+  const k = Math.min(1, Math.max(0, (G.stT - 14) / 16)); if (!k) return;
+  cx.save(); cx.translate(62, 280 - k * 100); cx.rotate(-0.07);
+  const W = 104, H = 112;
+  paper(() => { cx.beginPath(); cx.moveTo(-W / 2, -H / 2); cx.lineTo(W / 2, -H / 2); for (let i = 0; i <= 10; i++) cx.lineTo(W / 2 - i * W / 10, H / 2 + (i % 2 ? 0 : 3)); cx.closePath(); }, '#fffdf6', { sh: 2.5, line: 0.7 });
+  const row = (l, v, y, c) => { text(l, -W / 2 + 7, y, { size: 6.5, f: FT, c: '#6a6a74' }); text(String(v), W / 2 - 7, y, { size: 6.5, f: FT, al: 'right', c: c || INK }); };
+  text('GAS-N-GO', 0, -H / 2 + 11, { size: 9, f: FT, al: 'center', c: '#d83a3a' }); text('RECEIPT · REVIEWED BY VERN', 0, -H / 2 + 19, { size: 5, f: FT, al: 'center', c: '#8898a8' });
+  text(r.title.toUpperCase().slice(0, 24), 0, -H / 2 + 29, { size: 5.5, f: FT, al: 'center', c: INK });
+  cx.strokeStyle = 'rgba(42,29,40,.35)'; cx.setLineDash([2, 2]); cx.beginPath(); cx.moveTo(-W / 2 + 5, -H / 2 + 33); cx.lineTo(W / 2 - 5, -H / 2 + 33); cx.stroke(); cx.setLineDash([]);
+  row('DEATHS', 'x' + r.d, -14, r.d ? '#c83838' : '#3a8a3a'); row('PATE', '+' + r.pate, -5); row('J TOKENS', r.J + ' / 3', 4, r.J >= 3 ? '#c89a10' : INK); row('SWEAR JAR', '+' + r.jar, 13); row('TIME', Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0'), 22);
+  text('★★★★★'.slice(0, r.stars) + '☆☆☆☆☆'.slice(0, 5 - r.stars), 0, 36, { size: 11, al: 'center', c: '#e8a810' });
+  wrap('"' + VERN_SAYS[r.stars] + '"', W - 12, 6, FB).forEach((l, i) => text(l, 0, 45 + i * 7, { size: 6, al: 'center', c: '#6a5a64' }));
+  cx.restore();
 }

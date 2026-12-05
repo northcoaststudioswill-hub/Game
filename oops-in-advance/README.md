@@ -224,6 +224,11 @@ Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the 
 | Kyron | "Source?" |
 | Scapula | Rates your face |
 
+**Everywhere else too:**
+- **Runs and chases:** the episode's cast lines the road, hopping and shouting as you go by ("I got the over, bro! RUN!", "Source on that speed?").
+- **Boss fights:** a few of them stand at the edge of the arena. They cheer every hit and lose it when the boss goes down. (Not June at the Sun Hat Swarm, or Glenn at his own press conference: they're already in those fights.)
+- **Act cards:** after each act, the card for the next one has Vern's receipt for the act you just played: deaths, pate, Js, swear jar, time, and a star rating with a review. That runs from "Would not recommend." to "Five stars. Do not tell anyone. I will deny it."
+
 **GARY SAYS SOMETHING.** Once an episode, from act three on, Gary says one real sentence ("I know what the J stands for."). The screen shakes, and Brick's book pays out.
 
 **Linda.** Stay in the water long enough and Linda comes up for a word, sunglasses pushed up: "Divorced. Thriving."

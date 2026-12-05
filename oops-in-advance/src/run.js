@@ -183,6 +183,14 @@ function runAct(spec) {
       else if (R() < 0.16) deco.push({ z, k: amb[Math.floor(R() * amb.length)], side: sd, off: 20 + R() * 60 });
     }
   }
+  if (typeof EXTRA !== 'undefined' && EXTRA[spec.ep]) { // the town turns out to watch
+    const who = EXTRA[spec.ep].map(d => d.who); let k = 0;
+    for (let z = 22; z < rows.length - 12; z += 34) {
+      const sd = k % 2 ? 1 : -1; if (edge[z] || edge[z + 1]) continue;
+      for (let i = deco.length - 1; i >= 0; i--) if (deco[i].z === z && deco[i].side === sd) deco.splice(i, 1);
+      deco.push({ z, k: 'cast', side: sd, off: 6, who: who[k % who.length], n: k }); k++;
+    }
+  }
   let crates = 0; for (const rw of rows) for (const c of rw) crates += CRATE_N[c] || 0;
   // a stand-in grid so the side-on code always has a map; the run itself lives in L.run
   const m = mapMaker(40); m.ground(0, 39);
@@ -419,7 +427,7 @@ function drawRun(card) {
       if (!seen(Z + 0.5)) continue;
       if (!d.side) { const q = P(0, 0, Z + 0.5); if (q) put(Z, q.d + 0.5, () => runArch(d.k, Z + 0.5, P, lk)); continue; }
       const X = d.side * (1.5 * LANE + 30 + (d.off || 0)), q = P(X, 0, Z + 0.5);
-      if (q) put(Z, q.d, () => d.k === 'post' ? runPost(q, lk, th) : d.k === 'fence' ? runFence(d.side, Z, P, lk) : runDeco(d.k, q, d.side, th, lk));
+      if (q) put(Z, q.d, () => d.k === 'post' ? runPost(q, lk, th) : d.k === 'fence' ? runFence(d.side, Z, P, lk) : d.k === 'cast' ? runCast(d, q) : runDeco(d.k, q, d.side, th, lk));
     }
   }
   for (const e of r.items) { const q = P(e.lane * LANE, e.h, e.z); if (q && seen(e.z)) put(e.z, q.d, () => runItem(e, q)); }

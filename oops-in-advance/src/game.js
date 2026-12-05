@@ -146,7 +146,7 @@ function startEpisode(i, act) {
 }
 function loadAct(a, seg) {
   G.act = a; G.seg = 0; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
-  G.L = buildAct(G.ep, a);
+  G.L = buildAct(G.ep, a); G.a0 = { d: G.deaths, p: G.pateGot, jar: G.jar, t: T };
   { const t = EPISODES[G.ep].acts[a]; G.hero = t && t.hero ? HEROES[t.hero] : null; }
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   G.p = null; spawnAll(); resetPlayer(); upCam(true);
@@ -177,7 +177,7 @@ function upTurn() {
   }
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
-  const bm = betPay();
+  const bm = betPay(); makeReceipt();
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
   const keep = { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min };
   const cut = cutNow(); if (cut) Object.assign(keep, { zuc: 0, cool: 0, min: 0 });
