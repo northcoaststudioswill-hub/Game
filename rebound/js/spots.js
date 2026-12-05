@@ -26,10 +26,10 @@ const inBox = (b, p) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1
 
 // the Overpass: deck A runs z 72..87 (on-ramp z 87..101), the missing span z 67..72, the stub z 62..67
 export const OVER = { x0: 50, x1: 58, y: 5, ramp0: 101, a0: 87, a1: 72, b0: 67, b1: 62 };
-// the Lockup: a shed 18 × 14 m, 6 m tall; skylight in the roof; door in the south wall
-export const LOCK = { x0: -33, x1: -15, z0: 12, z1: 26, h: 6, sky: [-24, 19], door: [-26, -22] };
+// the Lockup: a shed 16 × 14 m, 6 m tall; skylight in the roof; door in the south wall
+export const LOCK = { x0: -34, x1: -18, z0: 12, z1: 26, h: 6, sky: [-26, 19], door: [-28, -24] };
 // the water tower on the Lockup roof
-export const TOWER = { x: -18.5, z: 15.5, deck: 10.8, r: 3.6, tank: 2.1 };
+export const TOWER = { x: -21.8, z: 16, deck: 10.8, r: 3.6, tank: 2.1 };
 // Billboard Row: catwalks on the west side of three panels (x 122..124), behind the half-court, each higher than the last
 export const BOARDS = [{ z0: 50, z1: 58, h: 3.8 }, { z0: 39, z1: 48, h: 7 }, { z0: 27.5, z1: 34, h: 8.6 }];
 export const PERCH = { x: 107, z: 22, y: 6, r: 1.3 }; // ~18 m off the top billboard: past a big jump, inside a Crystal glide
@@ -37,7 +37,7 @@ export const PERCH = { x: 107, z: 22, y: 6, r: 1.3 }; // ~18 m off the top billb
 export const SPOTS = [
   { id: 'overpass', name: 'The Overpass', area: 'Rivet Road, by the diner', hint: "The road up there was never finished. Find the on-ramp.", at: [54, 5, 80], zone: box(50, 58, 4.8, 8, 62, 88) },
   { id: 'diy', name: 'Under the Bridge', area: 'under the Overpass', hint: 'Somebody poured concrete under the overpass deck.', at: [54, 0, 79], zone: box(50.2, 57.8, -0.5, 3.5, 72.5, 86.5) },
-  { id: 'lockup', name: 'The Lockup', area: 'south of the plaza', hint: 'A shed south of the plaza with a cracked skylight. Something heavy might get through.', at: [-24, 0, 19], zone: box(-32.6, -15.4, -0.5, 4, 12.4, 25.6) },
+  { id: 'lockup', name: 'The Lockup', area: 'south of the plaza', hint: 'A shed south of the plaza with a cracked skylight. Something heavy might get through.', at: [-26, 0, 19], zone: box(-33.6, -18.4, -0.5, 4, 12.4, 25.6) },
   { id: 'nest', name: "The Crow's Nest", area: 'the Lockup roof', hint: 'The water tower on the Lockup roof. Too high to climb; maybe bounce?', at: [TOWER.x, TOWER.deck, TOWER.z], zone: box(TOWER.x - 3.4, TOWER.x + 3.4, TOWER.deck - 0.3, TOWER.deck + 3, TOWER.z - 3.4, TOWER.z + 3.4) },
   { id: 'boards', name: 'Billboard Row', area: 'east edge, by the bleachers', hint: 'Three billboards on the east edge. The top one has a view.', at: [123, BOARDS[2].h, 33], zone: box(121.6, 124.2, BOARDS[2].h - 0.3, BOARDS[2].h + 3, BOARDS[2].z0, BOARDS[2].z1) },
   { id: 'perch', name: 'The Perch', area: 'a sign on a pole, east side', hint: 'A sign on a pole, out on its own. You would have to fly there.', at: [PERCH.x, PERCH.y, PERCH.z], zone: box(PERCH.x - PERCH.r - 0.3, PERCH.x + PERCH.r + 0.3, PERCH.y - 0.3, PERCH.y + 3, PERCH.z - PERCH.r - 0.3, PERCH.z + PERCH.r + 0.3) },
@@ -133,8 +133,8 @@ export function buildSpots(ctx) {
     // inside: a mini ramp (two quarters facing across the shed), a flat bar and a crate of spray cans
     B.ramp(x0 + t + 1.3, (z0 + z1) / 2, (z1 - z0) / 2 - t - 0.3, 1.3, 0, 1.8, -Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
     B.ramp(x1 - t - 1.3, (z0 + z1) / 2, (z1 - z0) / 2 - t - 0.3, 1.3, 0, 1.8, Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
-    B.rail([V3(-27, 0.42, 16.2), V3(-21, 0.42, 16.2)], { name: 'Flat Bar', mat: M.pipe, postStep: 3 });
-    B.box(-17.2, 0, 24.4, 1.0, 0.6, 0.7, M.wood, { uv: 1 });
+    B.rail([V3(-29, 0.42, 16.2), V3(-23, 0.42, 16.2)], { name: 'Flat Bar', mat: M.pipe, postStep: 3 });
+    B.box(-20.2, 0, 24.4, 1.0, 0.6, 0.7, M.wood, { uv: 1 });
     // the skylight (cracked glass in a frame) and the roll-up door: their own meshes
     const glass = new THREE.Mesh(new THREE.BoxGeometry(4, 0.12, 4), new THREE.MeshLambertMaterial({ color: 0x8fd0e8, transparent: true, opacity: 0.55, emissive: 0x0d2a34 }));
     glass.position.set(sx, h + rh - 0.1, sz); scene.add(glass);
