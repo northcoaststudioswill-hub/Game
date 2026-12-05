@@ -68,7 +68,7 @@ function upMoment(c) {
   } else if (D.kind === 'zone') {
     M.a += 0.028 + M.hits * 0.008; const pos = 0.5 + Math.sin(M.a) * 0.5; M.pos = pos;
     if (momPress()) {
-      if (Math.abs(pos - M.zc) <= M.w / 2) { M.hits++; sfx.stamp(); M.w *= 0.72; M.zc = 0.2 + Math.random() * 0.6; M.flash = 12; if (M.hits >= D.hits) end(true); }
+      if (Math.abs(pos - M.zc) <= M.w / 2) { M.hits++; sfx.stamp(); M.w *= SET.assist ? 0.86 : 0.76; M.zc = 0.2 + Math.random() * 0.6; M.flash = 12; if (M.hits >= D.hits) end(true); }
       else { M.miss++; sfx.wrong(); M.shake = 10; if (M.miss >= 3) end(false); }
     }
     if (M.flash) M.flash--; if (M.shake) M.shake--;

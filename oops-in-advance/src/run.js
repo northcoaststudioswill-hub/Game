@@ -329,7 +329,7 @@ function upRun() {
   // the spin, and the slide
   if (r.spinCd > 0) r.spinCd--;
   if (hit.throw && !r.spinCd && !r.fall) { r.spin = 24; r.spinCd = 32; sfx.throw(); tone(300, 0.25, { to: 900, vol: 0.05, type: 'triangle' }); }
-  if (hit.down || hit.btn) r.sbuf = 12; if (r.sbuf) r.sbuf--;
+  if (hit.down || hit.btn) r.sbuf = 20; if (r.sbuf) r.sbuf--; // pressed a little before landing still counts
   if (r.sbuf && r.ground && !r.fall && !r.slide && !r.stum) { r.slide = 34; r.sbuf = 0; sfx.swim(); }
   if (r.slide > 0) { r.slide--; if (T % 3 === 0) { const q = runProj(r.lane * LANE, 0, r.z); if (q) part(q.x + rand(-6, 6), q.y, { k: 'dust', vx: rand(-1, 1), vy: rand(-1.4, -0.3), life: 22, max: 22, r: 3, c: 'rgba(255,250,236,.7)' }); } }
   if (!r.ground) {

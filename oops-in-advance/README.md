@@ -6,19 +6,31 @@ Patch 0.47 and Lil Cache's one button met in the middle, and now Mistake Bay is 
 
 ## Play
 
-Open `index.html` in a browser. It works on a phone; turn it sideways.
+Open `index.html` in a browser. It works on a phone, held either way (see **On a phone** below).
 
 | | Keyboard (and mouse) | Xbox or any controller | Phone or tablet |
 |---|---|---|---|
-| Move | Arrows or A/D | Left stick or D-pad | The pad, bottom left |
+| Move | Arrows or A/D | Left stick or D-pad | The round pad, bottom left |
 | Jump (hold to go higher) | Z, Space or Up | A | JUMP |
 | Throw a zucchini, or ring the tuning fork | X | X | THROW |
 | Press the big red button | C | B or Y | PRESS |
-| Talk to someone in the background | Down or S | Stick or D-pad down | PRESS |
-| Pause | Esc, Enter or P | Menu (☰) | II |
+| Talk to someone in the background | Down or S | Stick or D-pad down | PRESS, or the pad down |
+| Pause | Esc, Enter or P | Menu (☰) | PAUSE |
 | Sound | M | Options menu | ♪ |
 
-In menus: Up/Down (stick, D-pad or arrows) to choose, Left/Right to change a setting, Z/Enter/A to pick, Esc/B to go back. Every menu also works by tapping.
+In menus: Up/Down (stick, D-pad or arrows) to choose, Left/Right to change a setting, Z/Enter/A to pick, Esc/B to go back. On touch the pad chooses, JUMP picks and THROW goes back, and every menu also works by tapping.
+
+### On a phone
+
+**Upright, it's a handheld.** The screen runs across the top, full width, and the controller deck fills the rest:
+- **Captions:** a big closed-caption panel shows what's being said in play and in every cutscene, readable at arm's length. The small caption box comes off the game screen, so it never covers the action.
+- **The pad:** a round d-pad that goes four ways and diagonally. Slide your thumb around it; the arrow under your thumb lights up. Down looks, slides in a run and talks.
+- **The buttons:** big JUMP, THROW and PRESS, sized to the phone.
+- **PAUSE and ♪:** at the bottom of the deck, clear of the game.
+- **Under the logo:** what's on (the episode and act).
+- **The feel:** buttons click with a little buzz on phones that support it.
+
+**Sideways** gives a bigger picture: the same pad and buttons sit over the corners of the screen.
 
 **The mouse** works everywhere outside the action: point at a menu row, an episode, a file, a couch vote or a bonus answer to pick it, click to choose, right-click to go back, and roll the wheel to move through a menu. Clicking a cutscene moves it on. You play the acts on the keyboard.
 

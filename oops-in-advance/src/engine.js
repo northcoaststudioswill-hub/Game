@@ -4,15 +4,21 @@ const VW = 480, VH = 270, TS = 16, INK = '#2a1d28';
 const FT = "'Luckiest Guy','Arial Black',Impact,sans-serif";
 const FB = "'Patrick Hand','Trebuchet MS',sans-serif";
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
-let SC = 1, T = 0, BF = 0;
+let SC = 1, T = 0, BF = 0, PORTRAIT = false;
 
 // ---------- screen ----------
 function fit() {
   const W = innerWidth, H = innerHeight, port = H > W * 1.05;
-  document.body.classList.toggle('port', port);
+  document.body.classList.toggle('port', port); PORTRAIT = port;
   let w = port ? W : Math.min(W, H * 16 / 9), h = w * 9 / 16;
   const dpr = Math.min(devicePixelRatio || 1, 2.5);
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  if (port) { // the controller deck under the screen: size the pad and the buttons to the room there is
+    const top = cv.getBoundingClientRect().top + h + 6, room = H - top, rs = document.documentElement.style;
+    rs.setProperty('--deckTop', top + 'px');
+    rs.setProperty('--dp', Math.round(Math.min(W * 0.42, room * 0.6, 230)) + 'px');
+    rs.setProperty('--fb', Math.round(Math.min(W * 0.24, room * 0.34, 128)) + 'px');
+  }
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   SC = cv.width / VW;
 }
@@ -38,23 +44,27 @@ addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch()
 
 document.querySelectorAll('[data-k]').forEach(b => {
   const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); press(k); });
-  const up = () => { b.classList.remove('on'); release(k); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); k.split(' ').forEach(press); if (navigator.vibrate) navigator.vibrate(8); });
+  const up = () => { b.classList.remove('on'); k.split(' ').forEach(release); };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 // the d-pad: one element, left or right by where the thumb is, so sliding across it works
 const dpad = document.getElementById('dpad');
 if (dpad) {
-  const setDir = e => {
-    const r = dpad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2);
-    const L = dx < -8, R = dx > 8;
-    if (L) press('left'); else release('left');
-    if (R) press('right'); else release('right');
-    dpad.dataset.dir = L ? 'l' : R ? 'r' : '';
+  const knob = dpad.querySelector('b');
+  const setDir = e => { // four ways and the diagonals, by the angle from the middle; a small dead zone in the centre
+    const r = dpad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), dz = r.width * 0.12;
+    const a = Math.atan2(dy, dx), on = k => d > dz && k;
+    const R = on(Math.cos(a) > 0.38), L = on(Math.cos(a) < -0.38), D = on(Math.sin(a) > 0.38), U = on(Math.sin(a) < -0.38);
+    const was = dpad.dataset.dir || '';
+    for (const [k, v] of [['left', L], ['right', R], ['up', U], ['down', D]]) { if (v) press(k); else release(k); }
+    const dir = (U ? 'u' : '') + (D ? 'd' : '') + (L ? 'l' : '') + (R ? 'r' : ''); dpad.dataset.dir = dir;
+    if (dir && dir !== was && navigator.vibrate) navigator.vibrate(6);
+    if (knob) { const m = Math.min(d, r.width * 0.3) / (d || 1); knob.style.transform = `translate(${dx * m}px,${dy * m}px)`; }
   };
   dpad.addEventListener('pointerdown', e => { e.preventDefault(); try { dpad.setPointerCapture(e.pointerId); } catch (_) {} setDir(e); });
   dpad.addEventListener('pointermove', e => { if (dpad.hasPointerCapture && dpad.hasPointerCapture(e.pointerId)) setDir(e); });
-  const off = () => { release('left'); release('right'); dpad.dataset.dir = ''; };
+  const off = () => { for (const k of ['left', 'right', 'up', 'down']) release(k); dpad.dataset.dir = ''; if (knob) knob.style.transform = ''; };
   dpad.addEventListener('pointerup', off); dpad.addEventListener('pointercancel', off); dpad.addEventListener('lostpointercapture', off);
 }
 cv.addEventListener('pointerdown', e => {
@@ -164,7 +174,7 @@ const KC = a => typeof keyFor === 'function' ? KEYNAME(keyFor(a)) : { jump: 'Z',
 function glyphFor(a, mode = glyphMode()) {
   const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0];
   if (mode === 'keys') return { cap: { jump: KC('jump'), ok: KC('jump'), throw: KC('throw'), back: 'ESC', btn: KC('btn'), start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: KC('jump') }[a] || a.toUpperCase() };
-  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'II', pause: 'II', mute: '♪', lr: 'pad', ud: 'tap', move: 'pad', any: 'tap' }[a] || a };
+  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'PAUSE', pause: 'PAUSE', mute: '♪', lr: 'pad', ud: 'pad', move: 'pad', any: 'tap' }[a] || a };
   const pick = i => i < 4 ? { face: i, fam: mode } : { cap: (mode === 'ps' ? PS_NAMES : PAD_NAMES)[i] };
   if (a === 'jump') return pick(L.jump[0]);
   if (a === 'throw') return pick(L.throw[0]);

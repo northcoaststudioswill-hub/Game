@@ -22,18 +22,43 @@ body.port #wrap{align-items:flex-start;padding-top:calc(env(safe-area-inset-top)
 canvas{display:block;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);image-rendering:auto}
 #pad{display:none;position:fixed;left:0;right:0;bottom:0;height:150px;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none}
 body.touch #pad{display:block}
-#dpad{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:132px;height:84px;border-radius:42px;background:rgba(255,250,236,.16);border:2px solid rgba(255,250,236,.35);pointer-events:auto;touch-action:none}
-#dpad::before,#dpad::after{content:'';position:absolute;top:50%;width:0;height:0;border:12px solid transparent;margin-top:-12px}
-#dpad::before{left:12px;border-right-color:rgba(255,250,236,.7)}
-#dpad::after{right:12px;border-left-color:rgba(255,250,236,.7)}
+/* the d-pad: one round pad, four ways (and the diagonals). Slide your thumb around it; the arm under your thumb lights up */
+#dpad{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,250,236,.14);border:2px solid rgba(255,250,236,.32);pointer-events:auto;touch-action:none}
+#dpad i{position:absolute;left:50%;top:50%;width:0;height:0;border:11px solid transparent;opacity:.75}
+#dpad i.u{margin:-44px 0 0 -11px;border-bottom-color:#fff6e0}#dpad i.d{margin:22px 0 0 -11px;border-top-color:#fff6e0}
+#dpad i.l{margin:-11px 0 0 -44px;border-right-color:#fff6e0}#dpad i.r{margin:-11px 0 0 22px;border-left-color:#fff6e0}
+#dpad b{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:rgba(255,250,236,.22);transition:transform .05s}
+#dpad[data-dir*=u] i.u,#dpad[data-dir*=d] i.d,#dpad[data-dir*=l] i.l,#dpad[data-dir*=r] i.r{opacity:1;filter:drop-shadow(0 0 4px #ffd23a)}
+#dpad[data-dir*=u] i.u{border-bottom-color:#ffd23a}#dpad[data-dir*=d] i.d{border-top-color:#ffd23a}#dpad[data-dir*=l] i.l{border-right-color:#ffd23a}#dpad[data-dir*=r] i.r{border-left-color:#ffd23a}
+/* PORTRAIT: a handheld. The screen across the top, the controller deck under it, everything big enough for a thumb */
+#deck{display:none}#cc{display:none}
+/* closed captions, big, in the deck: what's being said, readable on a phone */
+body.port.touch #cc{display:block;position:absolute;left:5vw;right:5vw;top:calc(12px + clamp(34px,10vw,52px));min-height:3.2em;padding:8px 12px;border-radius:12px;background:#fffaf0;color:#2a1d28;font:clamp(14px,4.4vw,21px)/1.25 'Patrick Hand',sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none;transition:opacity .2s;max-height:calc(62% - var(--dp)/2 - clamp(34px,10vw,52px) - 24px);overflow:hidden}
+body.port.touch #cc.off{opacity:0}
+#cc em{display:block;font:clamp(11px,3.3vw,15px) 'Luckiest Guy',sans-serif;font-style:normal;letter-spacing:.5px}
+body.port.touch #rot{display:none!important}
+body.port.touch #wrap{padding-top:env(safe-area-inset-top)}
+body.port.touch canvas{border-radius:0 0 10px 10px}
+body.port.touch #pad{top:var(--deckTop,40vh);height:auto;background:linear-gradient(#3a2838,#22161f 70%);border-top:3px solid #ffd23a;box-shadow:inset 0 10px 24px rgba(0,0,0,.35)}
+body.port.touch #deck{display:block;position:absolute;left:0;right:0;top:12px;text-align:center;font:clamp(13px,4.2vw,20px) 'Luckiest Guy',sans-serif;color:#ffd23a;letter-spacing:1px;text-shadow:0 2px 0 #000;pointer-events:none}
+body.port.touch #deck small{display:block;font:clamp(11px,3.4vw,15px) 'Patrick Hand',sans-serif;color:rgba(255,246,224,.6);letter-spacing:0;text-shadow:none;margin-top:2px}
+body.port.touch #dpad{width:var(--dp);height:var(--dp);left:5vw;bottom:auto;top:calc(62% - var(--dp)/2)}
+body.port.touch #dpad i{border-width:calc(var(--dp)*.09)}
+body.port.touch #dpad i.u{margin:calc(var(--dp)*-.4) 0 0 calc(var(--dp)*-.09)}body.port.touch #dpad i.d{margin:calc(var(--dp)*.22) 0 0 calc(var(--dp)*-.09)}
+body.port.touch #dpad i.l{margin:calc(var(--dp)*-.09) 0 0 calc(var(--dp)*-.4)}body.port.touch #dpad i.r{margin:calc(var(--dp)*-.09) 0 0 calc(var(--dp)*.22)}
+body.port.touch #bj{width:var(--fb);height:var(--fb);right:5vw;bottom:auto;top:calc(62% - var(--fb)*.32);font-size:clamp(16px,5vw,26px)!important}
+body.port.touch #bt{width:calc(var(--fb)*.78);height:calc(var(--fb)*.78);right:calc(5vw + var(--fb)*1.02);bottom:auto;top:calc(62% + var(--fb)*.04);font-size:clamp(12px,3.6vw,18px)!important}
+body.port.touch #bb{width:calc(var(--fb)*.66);height:calc(var(--fb)*.66);right:calc(5vw + var(--fb)*.86);bottom:auto;top:calc(62% - var(--fb)*.92);font-size:clamp(11px,3.2vw,16px)!important}
+body.port.touch #bs,body.port.touch #bm{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:clamp(54px,16vw,84px);height:clamp(26px,7vw,36px);border-radius:18px;font-size:clamp(12px,3.6vw,17px);background:rgba(255,250,236,.75)}
+body.port.touch #bs{right:auto;left:calc(50% + 6px)}body.port.touch #bm{right:auto;left:calc(50% - 6px - clamp(54px,16vw,84px))}
 .b{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #2a1d28;font:20px 'Luckiest Guy',sans-serif;color:#2a1d28;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 .b.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 #bj{right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:76px;height:76px;background:#ffd23a}
 #bt{right:calc(102px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:58px;height:58px;background:#7ad86a;font-size:13px}
 #bb{right:calc(100px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:46px;height:46px;background:#e84040;color:#fff;font-size:11px}
 #bs,#bm{width:38px;height:28px;border-radius:9px;background:rgba(255,250,236,.85);font-size:12px;bottom:auto;top:calc(8px + env(safe-area-inset-top))}
-#bs{right:calc(10px + env(safe-area-inset-right))}
-#bm{right:calc(54px + env(safe-area-inset-right))}
+#bs{right:calc(10px + env(safe-area-inset-right));width:58px;font-size:12px}
+#bm{right:calc(74px + env(safe-area-inset-right))}
 #rot{display:none;position:fixed;left:0;right:0;top:46%;text-align:center;color:rgba(255,246,224,.75);font-size:18px;padding:0 24px}
 body.port.touch #rot{display:block}
 #bs,#bm{display:none}
@@ -48,12 +73,14 @@ body.dev #bd{display:flex}
 <div id="wrap"><canvas id="c"></canvas></div>
 <div id="rot">Turn your phone sideways for a bigger screen.<br>Zeke would not. Beef would.</div>
 <div id="pad">
-  <div id="dpad" aria-label="move"></div>
-  <div class="b" id="bj" data-k="jump">JUMP</div>
-  <div class="b" id="bt" data-k="throw">THROW</div>
+  <div id="deck">OOPS IN ADVANCE<small id="deckSub">A Mistake Bay platformer</small></div>
+  <div id="cc"><em id="ccWho"></em><span id="ccTxt"></span></div>
+  <div id="dpad" aria-label="move"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><b></b></div>
+  <div class="b" id="bj" data-k="jump ok">JUMP</div>
+  <div class="b" id="bt" data-k="throw back">THROW</div>
   <div class="b" id="bb" data-k="btn">PRESS</div>
 </div>
-<div class="b" id="bs" data-k="start">II</div>
+<div class="b" id="bs" data-k="start">PAUSE</div>
 <div class="b" id="bm" data-k="mute">♪</div>
 <div class="b" id="bd" data-k="dev">DEV</div>
 <script>
@@ -63,15 +90,21 @@ const VW = 480, VH = 270, TS = 16, INK = '#2a1d28';
 const FT = "'Luckiest Guy','Arial Black',Impact,sans-serif";
 const FB = "'Patrick Hand','Trebuchet MS',sans-serif";
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
-let SC = 1, T = 0, BF = 0;
+let SC = 1, T = 0, BF = 0, PORTRAIT = false;
 
 // ---------- screen ----------
 function fit() {
   const W = innerWidth, H = innerHeight, port = H > W * 1.05;
-  document.body.classList.toggle('port', port);
+  document.body.classList.toggle('port', port); PORTRAIT = port;
   let w = port ? W : Math.min(W, H * 16 / 9), h = w * 9 / 16;
   const dpr = Math.min(devicePixelRatio || 1, 2.5);
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  if (port) { // the controller deck under the screen: size the pad and the buttons to the room there is
+    const top = cv.getBoundingClientRect().top + h + 6, room = H - top, rs = document.documentElement.style;
+    rs.setProperty('--deckTop', top + 'px');
+    rs.setProperty('--dp', Math.round(Math.min(W * 0.42, room * 0.6, 230)) + 'px');
+    rs.setProperty('--fb', Math.round(Math.min(W * 0.24, room * 0.34, 128)) + 'px');
+  }
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   SC = cv.width / VW;
 }
@@ -97,23 +130,27 @@ addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch()
 
 document.querySelectorAll('[data-k]').forEach(b => {
   const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); press(k); });
-  const up = () => { b.classList.remove('on'); release(k); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); k.split(' ').forEach(press); if (navigator.vibrate) navigator.vibrate(8); });
+  const up = () => { b.classList.remove('on'); k.split(' ').forEach(release); };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 // the d-pad: one element, left or right by where the thumb is, so sliding across it works
 const dpad = document.getElementById('dpad');
 if (dpad) {
-  const setDir = e => {
-    const r = dpad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2);
-    const L = dx < -8, R = dx > 8;
-    if (L) press('left'); else release('left');
-    if (R) press('right'); else release('right');
-    dpad.dataset.dir = L ? 'l' : R ? 'r' : '';
+  const knob = dpad.querySelector('b');
+  const setDir = e => { // four ways and the diagonals, by the angle from the middle; a small dead zone in the centre
+    const r = dpad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), dz = r.width * 0.12;
+    const a = Math.atan2(dy, dx), on = k => d > dz && k;
+    const R = on(Math.cos(a) > 0.38), L = on(Math.cos(a) < -0.38), D = on(Math.sin(a) > 0.38), U = on(Math.sin(a) < -0.38);
+    const was = dpad.dataset.dir || '';
+    for (const [k, v] of [['left', L], ['right', R], ['up', U], ['down', D]]) { if (v) press(k); else release(k); }
+    const dir = (U ? 'u' : '') + (D ? 'd' : '') + (L ? 'l' : '') + (R ? 'r' : ''); dpad.dataset.dir = dir;
+    if (dir && dir !== was && navigator.vibrate) navigator.vibrate(6);
+    if (knob) { const m = Math.min(d, r.width * 0.3) / (d || 1); knob.style.transform = `translate(${dx * m}px,${dy * m}px)`; }
   };
   dpad.addEventListener('pointerdown', e => { e.preventDefault(); try { dpad.setPointerCapture(e.pointerId); } catch (_) {} setDir(e); });
   dpad.addEventListener('pointermove', e => { if (dpad.hasPointerCapture && dpad.hasPointerCapture(e.pointerId)) setDir(e); });
-  const off = () => { release('left'); release('right'); dpad.dataset.dir = ''; };
+  const off = () => { for (const k of ['left', 'right', 'up', 'down']) release(k); dpad.dataset.dir = ''; if (knob) knob.style.transform = ''; };
   dpad.addEventListener('pointerup', off); dpad.addEventListener('pointercancel', off); dpad.addEventListener('lostpointercapture', off);
 }
 cv.addEventListener('pointerdown', e => {
@@ -223,7 +260,7 @@ const KC = a => typeof keyFor === 'function' ? KEYNAME(keyFor(a)) : { jump: 'Z',
 function glyphFor(a, mode = glyphMode()) {
   const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0];
   if (mode === 'keys') return { cap: { jump: KC('jump'), ok: KC('jump'), throw: KC('throw'), back: 'ESC', btn: KC('btn'), start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: KC('jump') }[a] || a.toUpperCase() };
-  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'II', pause: 'II', mute: '♪', lr: 'pad', ud: 'tap', move: 'pad', any: 'tap' }[a] || a };
+  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'PAUSE', pause: 'PAUSE', mute: '♪', lr: 'pad', ud: 'pad', move: 'pad', any: 'tap' }[a] || a };
   const pick = i => i < 4 ? { face: i, fam: mode } : { cap: (mode === 'ps' ? PS_NAMES : PAD_NAMES)[i] };
   if (a === 'jump') return pick(L.jump[0]);
   if (a === 'throw') return pick(L.throw[0]);
@@ -2762,7 +2799,7 @@ function upRun() {
   // the spin, and the slide
   if (r.spinCd > 0) r.spinCd--;
   if (hit.throw && !r.spinCd && !r.fall) { r.spin = 24; r.spinCd = 32; sfx.throw(); tone(300, 0.25, { to: 900, vol: 0.05, type: 'triangle' }); }
-  if (hit.down || hit.btn) r.sbuf = 12; if (r.sbuf) r.sbuf--;
+  if (hit.down || hit.btn) r.sbuf = 20; if (r.sbuf) r.sbuf--; // pressed a little before landing still counts
   if (r.sbuf && r.ground && !r.fall && !r.slide && !r.stum) { r.slide = 34; r.sbuf = 0; sfx.swim(); }
   if (r.slide > 0) { r.slide--; if (T % 3 === 0) { const q = runProj(r.lane * LANE, 0, r.z); if (q) part(q.x + rand(-6, 6), q.y, { k: 'dust', vx: rand(-1, 1), vy: rand(-1.4, -0.3), life: 22, max: 22, r: 3, c: 'rgba(255,250,236,.7)' }); } }
   if (!r.ground) {
@@ -5666,7 +5703,7 @@ function upCards() {
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
   if (hit.jump || hit.throw || hit.tap) {
-    if (c.text && shown < full) G.cardT = Math.ceil(full / 1.3) + 1;
+    if (c.text && shown < full) G.cardT = Math.ceil(full / TSPD()) + 1;
     else if (++G.cardI >= G.cards.length) { G.st = ''; G.cardsDone(); }
     else { G.cardT = 0; cardSound(G.cards[G.cardI]); }
   }
@@ -5700,7 +5737,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); mouseHover(); ctlTap(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
+  pollPad(); mouseHover(); ctlTap(); deckInfo(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
@@ -7085,7 +7122,7 @@ function upMoment(c) {
   } else if (D.kind === 'zone') {
     M.a += 0.028 + M.hits * 0.008; const pos = 0.5 + Math.sin(M.a) * 0.5; M.pos = pos;
     if (momPress()) {
-      if (Math.abs(pos - M.zc) <= M.w / 2) { M.hits++; sfx.stamp(); M.w *= 0.72; M.zc = 0.2 + Math.random() * 0.6; M.flash = 12; if (M.hits >= D.hits) end(true); }
+      if (Math.abs(pos - M.zc) <= M.w / 2) { M.hits++; sfx.stamp(); M.w *= SET.assist ? 0.86 : 0.76; M.zc = 0.2 + Math.random() * 0.6; M.flash = 12; if (M.hits >= D.hits) end(true); }
       else { M.miss++; sfx.wrong(); M.shake = 10; if (M.miss >= 3) end(false); }
     }
     if (M.flash) M.flash--; if (M.shake) M.shake--;
@@ -7347,6 +7384,23 @@ function padExtra(g) {
   const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
   if (g.buttons.length < 16) { if (b(9) || b(7)) { m.start = 1; m.pause = 1; } }
   return m;
+}
+
+// ---------- the controller deck (a phone held upright): what's on, under the logo ----------
+let DECK_TXT = '';
+function deckInfo() {
+  if (!TOUCH || T % 6) return; const el = document.getElementById('deckSub'); if (!el) return;
+  const E = EPISODES[G.ep], A = E && E.acts && E.acts[G.act];
+  const t = { play: A && `Ep ${E.n} · ${A.title}`, run: A && `Ep ${E.n} · ${A.title}`, cards: 'Now showing', pause: 'Paused', ui: 'Main menu', menu: 'Pick an episode', title: 'A Mistake Bay platformer', credits: 'Roll the credits, Gerald', dead: "Rolling back the tape", couch: 'The couch is voting', wheel: "Mort's Wheel of Fortune", bonus: "Who's That J?" }[G.st] || (E ? `Episode ${E.n}: ${E.title}` : '');
+  if (t !== DECK_TXT) { DECK_TXT = t; el.textContent = t; }
+  // the captions
+  let who = '', txt = '';
+  if (G.st === 'cards') { const c = G.cards[G.cardI]; if (c && c.moment) { const D = MOMENTS[c.moment]; who = D.host; txt = 'QUICK JOB: ' + D.title + '. ' + (SET.cbs ? D.ask.replace('GREEN', 'BLUE') : D.ask); } else if (c && c.text) { who = c.who; txt = c.text; } }
+  else if ((G.st === 'play' || G.st === 'run') && G.cap[0]) { who = G.cap[0].who; txt = G.cap[0].text; }
+  const box = document.getElementById('cc'); if (!box) return;
+  const key = who + '|' + txt; if (box.dataset.k === key) return; box.dataset.k = key;
+  box.classList.toggle('off', !txt);
+  if (txt) { const w = document.getElementById('ccWho'); w.textContent = who === 'narr' ? '' : (NAME[who] || who.toUpperCase()); w.style.color = COL[who] || '#8a5a2a'; document.getElementById('ccTxt').textContent = txt; }
 }
 // OOPS IN ADVANCE: the season's loose ends, tied (mostly).
 //  - BRICK'S MARKET: the Drain Daddies van, side door open. Takes J tokens. Half up front, the rest invoiced: the
@@ -7617,17 +7671,17 @@ Object.assign(SCREENS, {
     items: f => [{ label: 'Song', val: () => TRACKS[f.k][1], ch: d => { f.k = (f.k + d + TRACKS.length) % TRACKS.length; } },
       { label: 'Play', go: () => { songName = ''; playSong(TRACKS[f.k][0]); } }, { label: 'Stop', go: () => playSong('') },
       { label: 'Back', go: () => { playSong('title'); uiPop(); } }] },
-  access: { title: () => 'ACCESS & ASSIST', x: 74, y: 76, w: 332, rowH: 19,
+  access: { back: () => { REBIND = null; uiPop(); }, title: () => 'ACCESS & ASSIST', x: 74, y: 76, w: 332, rowH: 19,
     items: () => [
       { label: 'Assist', val: () => ASSIST[SET.assist || 0], ch: d => { SET.assist = ((SET.assist || 0) + d + 3) % 3; },
         about: () => ['Bosses and lives as designed.', 'Bosses take fewer hits, and you start each fight with two cans.', 'Kinder bosses, and you never run out of lives.'][SET.assist || 0] },
       { label: 'Text speed', val: () => ['Slow', 'Normal', 'Fast', 'Instant'][SET.tspd == null ? 1 : SET.tspd], ch: d => { SET.tspd = ((SET.tspd == null ? 1 : SET.tspd) + d + 4) % 4; }, about: 'How fast cutscene text types out.' },
       { label: 'Colour-safe', val: () => ONOFF(SET.cbs), ch: () => { SET.cbs = SET.cbs ? 0 : 1; }, about: 'Blue and orange, with ticks and crosses, instead of green and red.' },
-      { label: 'Keys: jump', val: () => REBIND === 'jump' ? 'press a key…' : KEYNAME(keyFor('jump')), go: () => { REBIND = 'jump'; }, about: 'Space and Up always jump too.' },
-      { label: 'Keys: throw', val: () => REBIND === 'throw' ? 'press a key…' : KEYNAME(keyFor('throw')), go: () => { REBIND = 'throw'; } },
-      { label: 'Keys: the button', val: () => REBIND === 'btn' ? 'press a key…' : KEYNAME(keyFor('btn')), go: () => { REBIND = 'btn'; } },
+      { label: 'Keys: jump', dis: () => glyphMode() !== 'keys', val: () => REBIND === 'jump' ? 'press a key…' : KEYNAME(keyFor('jump')), go: () => { REBIND = 'jump'; }, about: () => glyphMode() !== 'keys' ? 'Keyboard only. A controller uses Button layout in Options.' : 'Space and Up always jump too.' },
+      { label: 'Keys: throw', dis: () => glyphMode() !== 'keys', val: () => REBIND === 'throw' ? 'press a key…' : KEYNAME(keyFor('throw')), go: () => { REBIND = 'throw'; } },
+      { label: 'Keys: the button', dis: () => glyphMode() !== 'keys', val: () => REBIND === 'btn' ? 'press a key…' : KEYNAME(keyFor('btn')), go: () => { REBIND = 'btn'; } },
       { label: 'Reset keys', go: () => { SET.keys = {}; applyKeys(); saveSet(); toast('Keys reset'); } },
-      { label: 'Back', go: uiPop },
+      { label: 'Back', go: () => { REBIND = null; uiPop(); } },
     ] },
 });
 // OOPS IN ADVANCE: drawing every state.
@@ -7752,6 +7806,7 @@ function drawHUD() {
   drawDevTag();
 }
 function drawCaption() {
+  if (PORTRAIT && TOUCH) return; // held upright, the captions are in the deck, big
   const c = G.cap[0]; if (!c) return;
   const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA - (CTL.h ? 11 : 0);
   const lines = wrap(c.text, 330, 12.5);

@@ -589,7 +589,7 @@ function upCards() {
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
   if (hit.jump || hit.throw || hit.tap) {
-    if (c.text && shown < full) G.cardT = Math.ceil(full / 1.3) + 1;
+    if (c.text && shown < full) G.cardT = Math.ceil(full / TSPD()) + 1;
     else if (++G.cardI >= G.cards.length) { G.st = ''; G.cardsDone(); }
     else { G.cardT = 0; cardSound(G.cards[G.cardI]); }
   }
@@ -623,7 +623,7 @@ function afterCredits() {
   toMenu(G.menuSel);
 }
 function step() {
-  pollPad(); mouseHover(); ctlTap(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
+  pollPad(); mouseHover(); ctlTap(); deckInfo(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
   if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }

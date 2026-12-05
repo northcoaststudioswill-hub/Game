@@ -126,3 +126,20 @@ function padExtra(g) {
   if (g.buttons.length < 16) { if (b(9) || b(7)) { m.start = 1; m.pause = 1; } }
   return m;
 }
+
+// ---------- the controller deck (a phone held upright): what's on, under the logo ----------
+let DECK_TXT = '';
+function deckInfo() {
+  if (!TOUCH || T % 6) return; const el = document.getElementById('deckSub'); if (!el) return;
+  const E = EPISODES[G.ep], A = E && E.acts && E.acts[G.act];
+  const t = { play: A && `Ep ${E.n} · ${A.title}`, run: A && `Ep ${E.n} · ${A.title}`, cards: 'Now showing', pause: 'Paused', ui: 'Main menu', menu: 'Pick an episode', title: 'A Mistake Bay platformer', credits: 'Roll the credits, Gerald', dead: "Rolling back the tape", couch: 'The couch is voting', wheel: "Mort's Wheel of Fortune", bonus: "Who's That J?" }[G.st] || (E ? `Episode ${E.n}: ${E.title}` : '');
+  if (t !== DECK_TXT) { DECK_TXT = t; el.textContent = t; }
+  // the captions
+  let who = '', txt = '';
+  if (G.st === 'cards') { const c = G.cards[G.cardI]; if (c && c.moment) { const D = MOMENTS[c.moment]; who = D.host; txt = 'QUICK JOB: ' + D.title + '. ' + (SET.cbs ? D.ask.replace('GREEN', 'BLUE') : D.ask); } else if (c && c.text) { who = c.who; txt = c.text; } }
+  else if ((G.st === 'play' || G.st === 'run') && G.cap[0]) { who = G.cap[0].who; txt = G.cap[0].text; }
+  const box = document.getElementById('cc'); if (!box) return;
+  const key = who + '|' + txt; if (box.dataset.k === key) return; box.dataset.k = key;
+  box.classList.toggle('off', !txt);
+  if (txt) { const w = document.getElementById('ccWho'); w.textContent = who === 'narr' ? '' : (NAME[who] || who.toUpperCase()); w.style.color = COL[who] || '#8a5a2a'; document.getElementById('ccTxt').textContent = txt; }
+}

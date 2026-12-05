@@ -120,6 +120,7 @@ function drawHUD() {
   drawDevTag();
 }
 function drawCaption() {
+  if (PORTRAIT && TOUCH) return; // held upright, the captions are in the deck, big
   const c = G.cap[0]; if (!c) return;
   const inA = Math.min(1, G.capT / 8), y = 270 - 38 * inA - (CTL.h ? 11 : 0);
   const lines = wrap(c.text, 330, 12.5);
