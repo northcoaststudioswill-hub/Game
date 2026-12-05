@@ -248,11 +248,24 @@ class Person {
     const name = this.task.name;
     if (this.chase) {
       const c = this.chase; c.t -= dt;
-      F.scarers.push({ x: this.pos.x, z: this.pos.z, r: 1.4 });
-      if ((c.hop -= dt) < 0) { c.hop = 0.55 + Math.random() * 0.4; jumpUp(this, 2.1); }
+      if (c.sherd) {
+        // after a sherdling: when it goes under its shell, down on her knees to look in at it
+        const d = Math.hypot(c.m.p.x - this.pos.x, c.m.p.z - this.pos.z);
+        c.peer = c.m.hide > 0.5 && d < 1.9;
+        if (c.peer && !c.said) {
+          c.said = true; c.t = Math.max(c.t, 3.5);
+          beginRx(this, 'peek', 3.2, { emotion: 'curiosity', lookAt: new V(c.m.p.x, c.m.p.y + 0.05, c.m.p.z), ex: { crouch: 0.42, hp: 0.3, lean: 0.2 } });
+          if (player && pd < 12) bark(this, 'sherd', true);
+          this.v.emit('note', 'sherd-hide', c.m.p.x, c.m.p.z);
+        }
+      } else {
+        F.scarers.push({ x: this.pos.x, z: this.pos.z, r: 1.4 });
+        if ((c.hop -= dt) < 0) { c.hop = 0.55 + Math.random() * 0.4; jumpUp(this, 2.1); }
+      }
       if (c.t <= 0 || busy || name !== 'play') {
         this.chase = null; this.mothCd = 14 + Math.random() * 16; this.start(this.entry);
-        if (!busy) { beginRx(this, 'laugh', 1.8, { emotion: 'happiness', ex: { hp: -0.2 }, bark: Math.random() < 0.6 ? 'moth' : null }); this.remember('chased-moths'); }
+        if (!busy && c.sherd) this.remember('chased-sherdlings');
+        else if (!busy) { beginRx(this, 'laugh', 1.8, { emotion: 'happiness', ex: { hp: -0.2 }, bark: Math.random() < 0.6 ? 'moth' : null }); this.remember('chased-moths'); }
       }
       return;
     }
@@ -264,8 +277,10 @@ class Person {
     } else this.mothSaid = false;
     if (busy || this.mothCd > 0) return;
     if (this.id === 'darra' && name === 'play' && !(player && pd < 4)) {
+      const K = this.v.critters, sh = K && Math.random() < 0.5 && K.near(this.pos.x, this.pos.z, 10, (q) => q.state !== 'swap');
+      if (sh) { this.chase = { m: sh, sherd: true, t: 4 + Math.random() * 2 }; this.mothCd = 99; return; }
       const m = F.near(this.pos.x, this.pos.z, 9, (q) => !q.perch);
-      if (m) { this.chase = { m, t: 3.5 + Math.random() * 2, hop: 0.3 }; this.mothCd = 99; return; }
+      if (m) { this.chase = { m, t: 3.5 + Math.random() * 2, hop: 0.3 }; this.mothCd = 99; this.v.emit('note', 'moth-darra', this.pos.x, this.pos.z); return; }
     }
     // a moth comes to settle on someone keeping still at quiet work
     if (['chime', 'tendrack', 'drum', 'sing', 'tend', 'rest', 'gaze', 'listen'].includes(name) && !this.moving && this.vel.lengthSq() < 0.002 && !this.perched) {
@@ -408,7 +423,7 @@ class Person {
     else if (this.chase && !busy) {
       // after a moth (Darra, at play): where it is, as near as small legs can get
       const m = this.chase.m.p; _t.set(m.x, 0, m.z);
-      goal = _t; arriveR = 0.25; speedK = 2.4;
+      goal = this.chase.peer ? null : _t; arriveR = this.chase.sherd ? 0.7 : 0.25; speedK = this.chase.sherd ? 2.0 : 2.4;
     }
     else if (this.walkWith > 0 && player) {
       // walking beside him: a little behind and to his right, keeping his pace as far as small legs can

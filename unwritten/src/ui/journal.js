@@ -10,6 +10,7 @@ import { SHERDS } from '../gameplay/sherds.js';
 import { INSCRIPTIONS } from '../gameplay/traces.js';
 import { PLACES, placeSub } from '../world/places.js';
 import { KINDS, NOTES } from '../drafts/notes.js';
+import { LIVES, LIFE_NOTES } from '../world/lives.js';
 
 const CSS = `
 .jn { display: grid; grid-template-columns: 220px 1fr; gap: 26px; min-height: 100%; }
@@ -103,6 +104,7 @@ export class Journal {
     if (tab === 'makers') return (this.g.echoes ? this.g.echoes.found.size : 0) + (this.g.sherds ? this.g.sherds.count * 10 : 0) + (this.g.traces ? this.g.traces.read.size * 100 : 0);
     if (tab === 'words') return L ? knownWords(L, this.events()).length : 0;
     if (tab === 'drafts') return this.g.drafts ? this.g.drafts.seen.size : 0;
+    if (tab === 'lives') return this.g.lives ? this.g.lives.seen.size : 0;
     if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
     return 0;
   }
@@ -117,6 +119,7 @@ export class Journal {
     if (L && (L.histories || L.quiet)) t.push(['histories', 'Histories']);
     if (L && knownWords(L, this.events()).length) t.push(['words', 'Words']);
     if ((this.g.echoes && this.g.echoes.found.size) || (this.g.sherds && this.g.sherds.count) || (this.g.traces && this.g.traces.read.size)) t.push(['makers', 'Makers']);
+    if (this.g.lives && this.g.lives.seen.size) t.push(['lives', 'Small lives']);
     if (this.g.drafts && this.g.drafts.seen.size) t.push(['drafts', 'Unfinished']);
     t.push(['memories', 'Memories']);
     return t;
@@ -129,6 +132,7 @@ export class Journal {
     if (tab === 'histories') return this._histories();
     if (tab === 'makers') return this._makers();
     if (tab === 'drafts') return this._drafts();
+    if (tab === 'lives') return this._lives();
     return this._memories();
   }
   bind() { /* everything is plain markup; the menu wires [data-nav] */ }
@@ -210,6 +214,18 @@ export class Journal {
     if (q) {
       h += `<div class="jn-sec uw-label">The quiet, kept in the spire · ${q}</div>` + QUIET.slice(0, q).map((x) => `<div class="jn-quiet"><div>${noteGlyph(x.note, '#ead9b0', 64, 26, false)}</div><div><b>${esc(x.said)}</b><i>“${esc(x.means)}”${x.deed ? ` · ${esc(x.deed)}` : ''}</i><p>${esc(x.text)}</p></div></div>`).join('');
       if (q < QUIET.length) h += `<p class="jn-more">Kneel at the foot of the spire again, and the wind may find another.</p>`;
+    }
+    return h;
+  }
+
+  _lives() {
+    const seen = this.g.lives ? this.g.lives.seen : new Set();
+    let h = `<p class="jn-more">Small things live here too, in what the Makers left: in the old rows’ broken pieces, in the warmth, and in what the Drafts rub out. None of them cross the last line.</p>`;
+    for (const K of LIVES) {
+      const got = K.notes.filter((n) => seen.has(n));
+      if (!got.length) continue;
+      h += `<div class="jn-sec uw-label">${esc(K.name)}${K.sub ? ` \u00b7 ${esc(K.sub)}` : ''}</div><div class="jn-cards">${got.map((n) => `<div class="jn-card"><p>${esc(LIFE_NOTES[n])}</p></div>`).join('')}</div>`;
+      if (got.length < K.notes.length) h += `<p class="jn-empty">${K.notes.length - got.length === 1 ? 'There is one more thing to see them do.' : 'There is more to see them do.'}</p>`;
     }
     return h;
   }

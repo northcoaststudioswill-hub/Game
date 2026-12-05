@@ -18,7 +18,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** Which reactions may cut into which (higher wins). */
-const PRI = { idle: 0, nod: 1, mimic: 1, wonder: 2, space: 2, peek: 2, sit: 2, hello: 3, greet: 3, strike: 3, laugh: 3, send: 3, cheer: 4, mend: 4, baffled: 4, startle: 5 };
+const PRI = { idle: 0, nod: 1, mimic: 1, wonder: 2, space: 2, peek: 2, sit: 2, hello: 3, greet: 3, strike: 3, laugh: 3, send: 3, shoo: 2, cheer: 4, mend: 4, baffled: 4, startle: 5 };
 /** How each of them mends him when he comes back cracked: Oru sings a long note into him, the clay-workers press slip into the cracks. */
 const MEND_G = { oru: 'sing', brann: 'offer', hann: 'tend', darra: 'chest', umu: 'offer' };
 
@@ -31,6 +31,7 @@ export const BARKS = {
     baffled: [['What are you striking? There is nothing there. ...Is there?', 'question'], ['You hit it. I heard you hit it. It did not ring.', 'question']],
     mend: [['Hold still. A long note holds a thing together.', 'calm'], ['You are thin at the edges. Hm. Here.', 'calm']],
     moth: [['Shh. Do not move. One has come to listen too.', 'calm']],
+    sherd: [['The little rows have come to hear. Sing on, sing on.', 'happy'], ['Look at them listen. They wear our old pieces, and they listen.', 'calm']],
     startle: [['Ah—!', 'fear']],
     laugh: [['Ha. You land like a dropped pot.', 'happy'], ['Gently, walker. The ground is listening.', 'calm'], ['Every stone in the Hollow heard that.', 'happy']],
     jump: [['Up, like a note that will not stay.', 'wonder'], ['Hm. You leave the ground so easily.', 'wonder']],
@@ -46,6 +47,7 @@ export const BARKS = {
     sit: [['Stillness. Good. I will keep you company.', 'calm'], ['Sit, then. The Hollow is quieter with two.', 'calm']],
   },
   brann: {
+    shoo: [['Thieves. Off.', 'warn'], ['Out from under my bench. Out.', 'warn'], ['That chip is spoken for.', 'warn']],
     baffled: [['Walker. There is nothing there.', 'warn'], ['What are you fighting? ...Do not answer. Stop.', 'warn']],
     mend: [['Cracked. Stand still while it sets.', 'calm'], ['Hm. Who did this to you? Hold still.', 'warn']],
     startle: [['—!', 'warn']],
@@ -64,6 +66,7 @@ export const BARKS = {
     baffled: [['Who are you fighting, walker? There is only air.', 'question']],
     mend: [['Ho, you are cracked. A little slip, there. And there.', 'calm']],
     moth: [['Shh. A moth on me. Do not laugh, Darra.', 'happy']],
+    sherd: [['There. A cracked one for you, little row. Mind the edges.', 'calm']],
     startle: [['Hoh—!', 'warn']],
     laugh: [['Ha! Down like a wet pot.', 'happy'], ['Heavy feet. You would crack a kiln floor.', 'happy']],
     jump: [['Up and down, up and down. You and Darra both.', 'happy']],
@@ -80,6 +83,7 @@ export const BARKS = {
   darra: {
     baffled: [['What is it? What are you hitting? I cannot see it!', 'question']],
     mend: [['You are hurt! Hann! It is hurt!', 'warn', ['Hann']]],
+    sherd: [['It went in! Come out! I will not hurt you!', 'happy'], ['I see your eyes! I see them!', 'happy']],
     moth: [['Almost! I almost had it!', 'happy'], ['Come back, moth! I only want to look!', 'happy']],
     startle: [['Eep!', 'fear']],
     laugh: [['Again! Do it again!', 'happy'], ['Boom! Like the kiln!', 'happy']],
@@ -98,6 +102,7 @@ export const BARKS = {
     baffled: [['...', 'fear']],
     mend: [['...here. Hold still. It will not hurt.', 'calm']],
     moth: [['...shh. One landed.', 'calm']],
+    sherd: [['...they come to the chimes. They like the low one.', 'calm']],
     startle: [['—', 'fear']],
     peek: [['...is it gone?', 'question'], ['...', 'question']],
     greet: [['...hello.', 'calm']],

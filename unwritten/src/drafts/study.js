@@ -122,21 +122,26 @@ export class Study extends Draft {
   }
 }
 
-/** The Makers' perspective, ruled across the Margin (static: a pencilled construction, not a figure). */
+/**
+ * The Makers' perspective, ruled across the Margin. A pencilled construction, not a figure, so it does not
+ * boil; but it is graphite, and the crumbs eat it (crumbs.js): each ground segment keeps how much of it is
+ * eaten, and the Hatchers rule it in again (life.js). Returns { lines, segs, refresh }.
+ */
 export function ruledGround(world, lineZ, edgeZ = -58.6) {
-  const W = world.collision, pos = [], col = [];
+  const W = world.collision, segs = [];
   const C = [0.07, 0.062, 0.056], F = [0.16, 0.15, 0.14];
   const vp = { x: 1, z: -80 }, gy0 = W.groundHeight(1, -50, 30), eye = gy0 + 1.62;
   const jit = (k) => (hash(k) - 0.5) * 0.05;
-  const push = (ax, ay, az, bx, by, bz, c) => { pos.push(ax, ay, az, bx, by, bz); col.push(...c, ...c); };
+  const push = (ax, ay, az, bx, by, bz, c, ground = false, run = -1) => segs.push({ a: [ax, ay, az], b: [bx, by, bz], c, ground, run, eaten: 0, x: (ax + bx) / 2, z: (az + bz) / 2 });
+  let runs = 0;
   // a line along the ground from a to b, following it, hand-ruled (a little waver, overshoots, gaps)
   const ground = (ax, az, bx, bz, c, k) => {
-    const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.2));
+    const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.2)), run = runs++;
     let px = 0, py = 0, pz = 0;
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = ax + (bx - ax) * t + jit(k * 97 + i), z = az + (bz - az) * t + jit(k * 61 + i);
       const y = W.groundHeight(x, z, 30) + 0.03;
-      if (i && hash(k * 13 + i) > 0.06) push(px, py, pz, x, y, z, c);
+      if (i && hash(k * 13 + i) > 0.06) push(px, py, pz, x, y, z, c, true, run);
       px = x; py = y; pz = z;
     }
   };
@@ -166,12 +171,23 @@ export function ruledGround(world, lineZ, edgeZ = -58.6) {
   // the horizon, ruled across the empty air at the height of an eye, with a cross at the vanishing point
   for (let x = -70; x < 70; x += 4) if (hash(x * 3 + 1) > 0.08) push(x, eye + jit(x) * 0.4, vp.z, x + 4.2, eye + jit(x + 4) * 0.4, vp.z, F);
   push(vp.x - 0.8, eye - 0.8, vp.z, vp.x + 0.8, eye + 0.8, vp.z, C); push(vp.x - 0.8, eye + 0.8, vp.z, vp.x + 0.8, eye - 0.8, vp.z, C);
+  const pos = new Float32Array(segs.length * 6), col = new Float32Array(segs.length * 6);
+  segs.forEach((s, i) => { col.set([...s.c, ...s.c], i * 6); });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false });
   const lines = new THREE.LineSegments(g, m); lines.name = 'ruled-ground'; lines.renderOrder = 5; lines.frustumCulled = false;
-  return lines;
+  /** Write each segment at its uneaten length (an eaten one shrinks toward its middle, then is gone). */
+  const refresh = () => {
+    segs.forEach((s, i) => {
+      const f = clamp(1 - s.eaten, 0, 1) * 0.5, o = i * 6;
+      for (let k = 0; k < 3; k++) { const mid = (s.a[k] + s.b[k]) / 2, h = (s.b[k] - s.a[k]) * f; pos[o + k] = mid - h; pos[o + 3 + k] = mid + h; }
+    });
+    g.attributes.position.needsUpdate = true;
+  };
+  refresh();
+  return { lines, segs, refresh };
 }
 
 /** The Margin's landmarks: their Drafts, their colliders, the ruled ground. */
@@ -191,5 +207,5 @@ export function buildMargin(drafts, lineZ) {
   }
   for (const s of shapes) W.add(s);
   const ruled = ruledGround(drafts.world, lineZ);
-  return { studies, shapes, ruled, marks: () => studies.flatMap((s) => s.marks()) };
+  return { studies, shapes, ruled: ruled.lines, ground: ruled, marks: () => studies.flatMap((s) => s.marks()) };
 }

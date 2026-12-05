@@ -127,7 +127,7 @@ export function buildFauna(env) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(), _a = new THREE.Vector3();
   let still = 0, last = null;
   const scarers = [];                // { x, z, r } this frame (others push them; cleared once read)
-  const api = { edge: null };
+  const api = { edge: null, onNote: null };
 
   function steer(m, dt, t, px, pz, py) {
     const sw = m.sw;
@@ -153,7 +153,7 @@ export function buildFauna(env) {
     m.v.addScaledVector(_a, dt).multiplyScalar(Math.exp(-dt * 2.4));
     const sp = m.v.length(), max = m.flee > 0 ? 4.5 : 1.6; if (sp > max) m.v.multiplyScalar(max / sp);
     m.p.addScaledVector(m.v, dt);
-    if (api.edge) { const e = api.edge(m.p.x) + 0.45; if (m.p.z < e) { m.p.z = e; m.v.z = Math.abs(m.v.z) * 0.6; } }
+    if (api.edge) { const e = api.edge(m.p.x) + 0.45; if (m.p.z < e) { m.p.z = e; m.v.z = Math.abs(m.v.z) * 0.6; if (api.onNote) api.onNote('moth-line', m.p.x, m.p.z); } }
     // the ground under it, looked up a few times a second (the collision scan is not free)
     if ((m.gT -= dt) < 0) { m.gT = 0.2 + (m.seed % 1) * 0.1; m.g = ground(m.p.x, m.p.z); }
     const g = m.g; if (m.p.y < g + 0.08) { m.p.y = g + 0.08; m.v.y = Math.abs(m.v.y); }
@@ -177,7 +177,7 @@ export function buildFauna(env) {
       for (const o of m.sw.list) if (o !== m && o.p.distanceTo(m.p) < 1.5) { o.flee = Math.max(o.flee, 0.6); o.rest = 0; o.perch = null; o.from = m.from; }
     },
     /** Send a calm moth to settle on a moving point (get() returns it) until it is scared or tires. */
-    perch(m, get, t = 14) { if (m.flee > 0) return false; m.perch = get; m.perchT = t; m.rest = 0; return true; },
+    perch(m, get, t = 14) { if (m.flee > 0) return false; m.perch = get; m.perchT = t; m.rest = 0; if (api.onNote) api.onNote('moth-perch', m.p.x, m.p.z); return true; },
     /** player: { x, y, z, speed } (feet). */
     update(dt, time, camera, player) {
       dm.uniforms.uTime.value = time;

@@ -164,6 +164,14 @@ export class Scrawl extends Draft {
       for (const [side, s] of [['L', 1], ['R', -1]]) { J['sh' + side].rotation.x = lerp(J['sh' + side].rotation.x, -1.3, ST); J['sh' + side].rotation.z = lerp(J['sh' + side].rotation.z, s * 0.95, ST); }
       J.knL.rotation.x += 0.4 * ST; J.hipR.rotation.x -= 0.3 * ST;
     }
+    const SP = P.stamp || 0;
+    if (SP > 0) {          // stamping: the knee high, the arms out for balance, head down at its feet
+      J.hipR.rotation.x = lerp(J.hipR.rotation.x, -1.45, SP); J.knR.rotation.x = lerp(J.knR.rotation.x, 1.75, SP); J.ankR.rotation.x = lerp(J.ankR.rotation.x, -0.2, SP);
+      J.hipL.rotation.x = lerp(J.hipL.rotation.x, 0.08, SP); J.knL.rotation.x = lerp(J.knL.rotation.x, 0.22, SP);
+      J.spine.rotation.x = lerp(J.spine.rotation.x, 0.35, SP);
+      J.shL.rotation.z = lerp(J.shL.rotation.z, 0.9, SP); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.9, SP);
+      J.pelvis.position.y += 0.04 * SP;
+    }
     for (const [jn, rx, rz, k] of this.offs || []) { const e = ease(clamp(k, 0, 1)); J[jn].rotation.x += rx * e; J[jn].rotation.z += rz * e; }
   }
 

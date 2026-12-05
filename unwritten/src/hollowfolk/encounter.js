@@ -247,8 +247,11 @@ export class Encounters {
     const R = p.rel, act = p.task ? p.task.name : '', k = (w) => p.knows(w), F = this.g.player.progress.flags, St = this.g.stones;
     // what he has seen of the Drafts (which they cannot see); a 4th element is remembered once said, so it is said once
     const DS = this.g.drafts ? this.g.drafts.seen : new Set(), once = (w) => !k(w);
+    const LV = this.g.lives ? this.g.lives.seen : new Set();        // the small lives he has watched (lives.js)
     const L = {
       oru: [
+        [LV.has('sherd-first') && once('told-sherd'), 'You have met the little rows. That is what we call them: they wear the pieces of the rows that broke. When we sing they come and sit. I think something in the glaze still remembers listening.', 'wonder', 'told-sherd'],
+        [LV.has('sherd-line') && once('told-sherd-line'), 'The little rows by the Mouth go right to the edge and look out, past it. At what, I cannot hear. They come back slow.', 'question', 'told-sherd-line'],
         [k('heard-scratching') && once('told-scratching'), 'At the Mouth there was a scratching, past the line. Like a stylus dragged over a dry pot. Nothing out there is fired. Nothing out there should make a sound at all.', 'question', 'told-scratching'],
         [k('stranger-fought-nothing') && once('told-nothing'), 'You struck at the air by the Mouth, and I heard you hit something. Something that did not ring. ...I would like you not to tell me what it was.', 'question', 'told-nothing'],
         [k('mended-stranger') && once('told-mend'), 'When you come back thin at the edges, come to me. A long note holds a thing together. It held me, once, after the walkers.', 'calm', 'told-mend'],
@@ -274,6 +277,7 @@ export class Encounters {
         [true, 'The Hollow remembers everything that sounds in it. You, it can only see.', 'calm'],
       ],
       brann: [
+        [LV.has('sherd-shoo') && once('told-thieves'), 'They take chips from under my bench. For shells. Some of them Hiv\'s. ...I leave the small ones where they can reach. Do not tell Oru.', 'warn', 'told-thieves'],
         [k('stranger-fought-nothing') && once('told-nothing'), 'Oru says you were fighting the air at the Mouth. Oru also says the air lost. ...Walker. What is out there?', 'warn', 'told-nothing'],
         [k('mended-stranger') && once('told-mend'), 'Next time hold still. Slip does not set on a thing that fidgets. ...And do not get cracked.', 'calm', 'told-mend'],
         [DS.has('woke') && R.trust > 0.1 && once('told-drafts'), 'You go out past the Mouth and come back scratched. Scratched like a pot, not like a walker. I know the difference.', 'warn', 'told-drafts'],
@@ -293,6 +297,7 @@ export class Encounters {
         [true, R.trust > 0.3 ? 'Oru likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
       hann: [
+        [LV.has('sherd-swap') && once('told-swap'), 'The cracked ones I put out by the kiln, for the little rows. A pot that cannot hold water can still hold someone.', 'happy', 'told-swap'],
         [k('mended-stranger') && once('told-mend'), 'You came up cracked like a pot left in the frost. A little slip and a little patience. You have more of the first than the second.', 'happy', 'told-mend'],
         [DS.has('woke') && once('told-drafts'), 'Oru says the ground past the Mouth was never fired. Clay that was never fired is only mud, wanting to be something. Mind it does not want to be you.', 'warn', 'told-drafts'],
         [act === 'dig', 'Every chamber in this valley starts as a lump of this. Brann takes it and makes it sing. I only find it.', 'calm'],
@@ -306,6 +311,7 @@ export class Encounters {
         [true, 'The clay up here is the best in the valley: under the first layer, where the old kiln-ash went down. Umu says it rings truer.', 'calm'],
       ],
       darra: [
+        [k('chased-sherdlings') && once('told-count'), 'I counted the little rows. Twenty! Then one came out of a different shell and I had to start again.', 'happy', 'told-count'],
         [k('chased-moths') && once('told-moths'), 'I nearly caught one! Moths are faster than they look. They are faster than me. Nothing is faster than me except moths.', 'happy', 'told-moths'],
         [DS.has('mirror') && once('told-drafts'), 'Do you go past the Mouth to play? Hann says nothing lives there. But you jump and crouch like you are playing with someone.', 'question', 'told-drafts'],
         [k('ran-to-tell'), 'I ran all the way to Oru! All the way down the long steps! I was first!', 'happy'],
@@ -317,6 +323,7 @@ export class Encounters {
         [true, 'What are you? Are you a jar? Hann says you are not a jar. You look a bit like a jar.', 'question'],
       ],
       umu: [
+        [LV.has('sherd-listen') && once('told-chimes'), '...they come to the chimes. The low one. I ring it slowly, so they have time to get there.', 'calm', 'told-chimes'],
         [k('moth-landed') && once('told-moths'), '...a moth sat on me today. I kept so still. It stayed nearly the whole song.', 'calm', 'told-moths'],
         [DS.has('woke') && once('told-drafts'), '...past the Mouth it sounds like someone drawing on a pot with a dry finger. Over and over. I do not go there.', 'sad', 'told-drafts'],
         [k('hid-from-stranger'), '...I went inside, when your arm lit. I am sorry. Light I cannot hear frightens me.', 'sad'],

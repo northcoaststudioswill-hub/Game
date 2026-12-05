@@ -155,6 +155,17 @@ into the cracks. Each has something to say about it afterwards, once.
 running; Darra, at play, chases them, hopping after them and laughing; and one will come and settle on the
 head of someone keeping still at quiet work (Umu at the chimes, Oru at the spire), until they move.
 
+**Small lives, and how they connect.** **Sherdlings** (*the little rows*) wear pieces of broken listening jars
+as shells: six legs, eyes on stalks. Rush them and they hide under their shells; crouch and keep still and a
+bold one taps your foot and may follow you. They gather to listen when the Ouren sing, chime or drum, swap
+into the cracked pots Hann sets out by the kiln, get shooed off Brann's bench, are chased by Darra (who kneels
+to look in when one hides), carry glaze moths on their backs, and by the Mouth come to the last line to look
+across it. They can see the Drafts and hide from them. Past the line, **crumbs** (eraser crumbs, alive) fall
+where the Drafts correct themselves; they eat the Drafts' footprints, gaps into the ruled ground, and kept lines
+left lying; they grow, split and dry out; they nibble at you if you stand still on blank ground. Scrawls
+**stamp** on them; Hatchers go along the eaten lines and **re-rule** them. All of it goes into the journal
+under **Small lives**. The connection map is in WORLD.md, *The ecosystem*.
+
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
 ruin ledges, sitting at the edge of the land watching the last lights go. They brighten as you come
@@ -272,6 +283,8 @@ src/
     flora.js water.js sky.js distant.js terrain.js
     moods.js              each place's grade, haze and 'how written' it is (blended by where he stands)
     fauna.js              glaze moths (swarms that scatter from him and drift back) and drifting dust
+    sherdlings.js         the little rows: colonies, hiding, curiosity, listening, shell swaps, Brann's shooing, the line
+    lives.js              his notes on the small lives (the journal's Small lives page) and the ecosystem map
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
     interaction.js        interactables and silent narrative / encounter volumes
@@ -290,7 +303,9 @@ src/
     draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, finish edge, tears, ink, erase)
     draft.js              what every Draft shares: life cycle, damage, graphite construction, pentimenti, scuffs, notes
     scrawl.js hatcher.js  the two kinds: how they think, move and pose (hunting)
-    life.js               what they do when not hunting: tracing, mirroring, reaching, grooming, taking kept lines, watching the Ouren
+    life.js               what they do when not hunting: tracing, mirroring, reaching, grooming, taking kept lines, watching the Ouren,
+                          stamping on crumbs, re-ruling the eaten ground
+    crumbs.js             eraser crumbs: shed by corrections, eat scuffs, ruled lines and kept lines, split, dry out
     study.js              the Margin: the still life, the Unfired Row (Drafts that never wake), the ruled ground
     notes.js              what he has seen them do, for the journal
     drafts.js             the rules around them: the shared alarm, the last-line leash, wake range, attack slots, thrown strokes,

@@ -353,6 +353,48 @@ dry pot, where nothing should make a sound, because nothing out there was ever f
   Oru sings a long note into him; Brann and Hann press slip into the cracks; Darra fetches Hann; Umu does
   it very carefully. Each of them has something to say about it afterwards, once.
 
+### The ecosystem
+
+Nothing in the First Stratum lives alone. Each small life is made of something the Makers left, and
+feeds on, shelters in or answers to something else:
+
+```
+the Ouren's songs, chimes, drums ──draw──▶ sherdlings ◀──new shells── Hann's cracked pots
+Brann's bench ──shoos── sherdlings ──hide from── Drafts (which the Ouren cannot see)
+                         sherdlings ──peer across the line at── the Unfired Row
+glaze moths ──settle on── the glaze of sherdlings, of the Ouren keeping still
+Darra ──chases── moths (hopping) and sherdlings (and kneels to look in when one hides)
+the Drafts' corrections ──shed── crumbs ──eat── footprints, the ruled ground, kept lines
+                                   crumbs ──grow fat, split──▶ more crumbs ──dry out, crumble
+Scrawls ──stamp on── crumbs          Hatchers ──re-rule── the lines the crumbs ate
+moths, crumbs, sherdlings: none of them cross the last line
+```
+
+- **Sherdlings** ("the little rows", the Ouren say). Small soft six-legged things that wear a piece of
+  a broken listening jar as a shell, glazed side up; two eyes on stalks. They live in colonies where the
+  old pieces lie: the sherd heap and the kiln on the Clay Shelf, the seventh row, under Brann's bench,
+  the fourth row, and by the Mouth. Come at one quickly and it pulls in under its piece and is only a
+  sherd; crouch and keep still and the bold one comes and taps your foot, twice, as if knocking, and
+  may follow you a while. When the Ouren sing, chime or drum near by, they come out of everywhere and
+  sit facing the sound. (The Ouren were fired to listen; so, it seems, is what wears their pieces.)
+  They grow; a shell gets tight; Hann's kiln cracks a pot now and then and Hann sets it out, and one
+  climbs out of its own piece, pale and in a hurry, into the bigger one. Another takes the piece it left.
+  Brann shoos them off the bench (they want the chips) and, it turns out, leaves the small ones where
+  they can reach. By the Mouth they come right to the last line and look across it at the row out
+  there that came back blank. They can see the Drafts, which the Ouren cannot, and hide from them.
+- **Crumbs.** Eraser crumbs, curled, pinkish, grey with graphite at one end, about the size of a hand,
+  and alive. They fall where a Draft rubs out a limb to draw it again, or where one Hatcher grooms
+  another, and a handful are shed when a Draft comes apart. They eat graphite: the Drafts' footprints,
+  the Makers' ruled lines on the ground (leaving gaps), and kept lines left lying (which go thin and
+  short). One that has eaten enough splits in two; old ones dry out and crumble. Run through them and
+  they scatter; stand still past the line too long and they gather at his feet and nibble: he is
+  graphite too, to them.
+- **The Drafts keep their ground.** A Scrawl with crumbs about its feet stamps at them, the knee high
+  and down hard, and the ones it catches go to dust. A Hatcher goes along a ruled line the crumbs have
+  eaten, low, one hand on the ground, and draws it in again: someone keeps the Makers' perspective.
+- What he sees of all this goes into the journal under *Small lives*, and each of the Ouren has
+  something to say about the little rows, once he has watched them.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts

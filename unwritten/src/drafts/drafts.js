@@ -16,6 +16,7 @@ import { Hatcher } from './hatcher.js';
 import { NOTES } from './notes.js';
 import { buildMargin } from './study.js';
 import { leaveLife } from './life.js';
+import { Crumbs } from './crumbs.js';
 const SEEN_KEY = 'unwritten.drafts.seen';
 
 const V = THREE.Vector3;
@@ -73,6 +74,8 @@ export class Drafts {
     for (const st of this.margin.studies) this.group.add(st.group);
     this.group.add(this.margin.ruled);
     this.marks = this.margin.marks();
+    // what the corrections shed: eraser crumbs, alive (crumbs.js)
+    this.crumbs = new Crumbs(this); this.group.add(this.crumbs.mesh);
   }
 
   /** Something he has seen them do, for the journal (once each). */
@@ -254,9 +257,18 @@ export class Drafts {
   /** A foot (or a knuckle) coming down: one soft stroke of pencil, near him only. */
   onStep(s) { if (s.dist < 14) this.app.sound.scratch(s.pos, 4); }
   /** A correction: the eraser, then the line drawn again. */
-  onCorrect(s) { if (s.dist < 18) { this.app.sound.scratch(s.pos, 5); this.note(s.mode === 'redraw' ? 'redraw' : 'correct'); } }
+  onCorrect(s) {
+    if (s.dist < 18) { this.app.sound.scratch(s.pos, 5); this.note(s.mode === 'redraw' ? 'redraw' : 'correct'); }
+    // where it rubbed: crumbs fall
+    const j = s.corr && s.J[s.corr.ch[s.corr.ch.length - 1]], p = j ? j.getWorldPosition(this._p) : this._p.set(s.pos.x, s.pos.y + s.height * 0.7, s.pos.z);
+    this.crumbs.spawn(p.x, p.y, p.z, Math.random() < 0.4 ? 2 : 1, 0.75);
+    if (this.app.lives) this.app.lives.note('crumb-born', s.pos.x, s.pos.z, 14);
+  }
   onMeasure(s) { if (s.dist < 16) this.note('measure'); }
-  onGroom(s) { if (s.dist < 18) this.app.sound.scratch(s.pos, 5); }
+  onGroom(s) {
+    if (s.dist < 18) this.app.sound.scratch(s.pos, 5);
+    if (Math.random() < 0.5) { const h = s.handPos(); this.crumbs.spawn(h.x, h.y, h.z, 1, 0.7); }
+  }
   onHit(s, point, isRay) {
     const A = this.app;
     this.kbEnemy = s; this.alarm = 1;
@@ -275,6 +287,7 @@ export class Drafts {
       if (A.encounters && A.encounters.heardDraft) A.encounters.heardDraft();
     }
     this.goneT.set(s, 0);
+    this.crumbs.spawn(s.pos.x, s.pos.y + 0.8, s.pos.z, 5, 0.85);
     if (this.kept.length >= MAX_KEPT) this.kept.shift();
     this.kept.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, t: 0, seed: s.seed * 31 + this.felled, got: -1 });
   }
@@ -297,7 +310,7 @@ export class Drafts {
       const grow = Math.min(1, k.t / 1.2), go = k.got < 0 ? 0 : Math.min(1, k.got / 0.5);
       const to = k.taker ? k.taker.pos : c.pos, toY = k.taker ? to.y + k.taker.height * 0.6 : to.y + 1.1;
       const cx = k.x + (to.x - k.x) * go, cz = k.z + (to.z - k.z) * go, cy = k.y + 0.55 + 0.08 * Math.sin(k.t * 2.2) + (toY - k.y - 0.55) * go;
-      const segs = Math.floor(KEPT_N * grow * (1 - go)), j = (i) => (hash(k.seed + step * 7 + i) - 0.5) * 0.02;
+      const segs = Math.floor(KEPT_N * grow * (1 - go) * (1 - Math.min(1, k.thin || 0))), j = (i) => (hash(k.seed + step * 7 + i) - 0.5) * 0.02;
       let px = 0, py = 0, pz = 0;
       for (let i = 0; i <= segs; i++) {
         const u = i / KEPT_N, a = u * 14 + k.t * 1.3, r = 0.05 + 0.22 * u;
@@ -306,7 +319,7 @@ export class Drafts {
         px = x; py = y; pz = z;
       }
     }
-    this.kept = this.kept.filter((k) => (k.got < 0 ? k.t < 40 : k.got < 0.5));
+    this.kept = this.kept.filter((k) => (k.got < 0 ? k.t < 40 && (k.thin || 0) < 1 : k.got < 0.5));
     this.keptLines.geometry.setDrawRange(0, n * 2);
     this.keptLines.geometry.attributes.position.needsUpdate = true;
   }
@@ -369,6 +382,7 @@ export class Drafts {
       s.update(dt, c, time, A.camera);
     }
     for (const st of this.margin.studies) if (Math.hypot(c.pos.x - st.pos.x, c.pos.z - st.pos.z) < 70) st.update(dt, c, time, A.camera);
+    if (Math.hypot(c.pos.x - 1, c.pos.z + 50) < 80) this.crumbs.update(dt, time);
   }
 
   /** What alarms them: him on blank ground near them, the arm raised near them, a blow or a shot. */
@@ -403,6 +417,7 @@ export class Drafts {
     for (const s of this.list) s.dispose();
     for (const s of this.margin.studies) s.dispose();
     this.margin.ruled.geometry.dispose(); this.margin.ruled.material.dispose();
+    this.crumbs.dispose();
     if (this.fauna) this.fauna.edge = null;
   }
 }

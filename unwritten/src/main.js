@@ -38,6 +38,8 @@ import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
 import { Menu } from './ui/menu.js';
 import { placeAt, placeSub } from './world/places.js';
+import { Lives } from './world/lives.js';
+import { Sherdlings } from './world/sherdlings.js';
 import { knownWords } from './hollowfolk/lore.js';
 import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
 import { DEG, damp } from './core/math.js';
@@ -109,6 +111,7 @@ class Game {
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
+    this.lives = new Lives(this);             // his notes on the small lives (they outlive a world rebuild)
     this.setupGameplay();
 
     // interface
@@ -228,13 +231,19 @@ class Game {
     if (this.stones) { this.stones.dispose(); this.stones = null; }
     if (this.camp) { this.camp.dispose(); this.camp = null; }
     if (this.drafts) { this.scene.remove(this.drafts.group); this.drafts.dispose(); this.drafts = null; }
+    if (this.sherdlings) { this.scene.remove(this.sherdlings.group); this.sherdlings.dispose(); this.sherdlings = null; }
+    if (w.fauna) w.fauna.onNote = null;
     if (!w.site) return;
     // the Drafts: what the Makers never finished, past the last line
     this.drafts = new Drafts(this); this.scene.add(this.drafts.group);
+    // the small lives: sherdlings in the old rows' pieces; the moths' notes; the Ouren's part in it (lives.js)
+    this.sherdlings = new Sherdlings(this); this.scene.add(this.sherdlings.group);
+    if (w.fauna) w.fauna.onNote = (id, x, z) => this.lives.note(id, x, z, id === 'moth-line' ? 9 : 6);
     // the Ouren live beside them without seeing them: they hear them, they see him fight them, they mend him after
     if (this.village) {
       const V = this.village;
-      V.unseen = this.drafts; V.fauna = w.fauna || null;
+      V.unseen = this.drafts; V.fauna = w.fauna || null; V.critters = this.sherdlings;
+      if (!V._livesHooked) { V._livesHooked = true; V.on('note', (id, x, z) => this.lives.note(id, x, z)); }
       V.hurt = () => this.player.health.current / this.player.health.max;
       V.heal = (n) => this.player.heal(n);
       V.on('mend', (p) => {
@@ -541,6 +550,7 @@ class Game {
     if (this.camp) this.camp.update(dt, c);
     if (this.stele) this.stele.update(dt);
     if (this.drafts) this.drafts.update(dt, this.time);
+    if (this.sherdlings) this.sherdlings.update(dt, this.time);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
     this.listen(dt);

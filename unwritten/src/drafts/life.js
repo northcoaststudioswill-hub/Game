@@ -20,6 +20,10 @@
 //  - WATCHING THE OUREN. When one of the Ouren comes to the Mouth to listen, the Drafts come to the
 //    line opposite and study them: the Scrawls take their measure; the Hatchers hunker and watch.
 //    The Ouren cannot see them, but they can hear the scratching (village.js, reactions.js).
+//  - STAMPING (Scrawls). The crumbs their corrections shed (crumbs.js) eat graphite, and a Scrawl is
+//    graphite: one with crumbs about its feet stamps at them, hard, and the ones it catches go to dust.
+//  - RE-RULING (Hatchers). The crumbs eat the Makers' ruled lines off the ground. A Hatcher goes along
+//    an eaten line low, one hand on the ground, and draws it in again: someone keeps the perspective.
 //  - and wandering, standing about, correcting themselves, hunkering and looking at the horizon line.
 //
 // Anything that alarms them (he crosses onto blank ground, raises the arm near them, strikes or
@@ -56,17 +60,32 @@ function choose(s, player, d) {
   const kept = D.keptFor(s);
   if (kept) { kept.claim = s; return { k: 'take', dur: 25, kept }; }
   if (scrawl) {
+    if (r < 0.3 && D.crumbs.count(s.pos.x, s.pos.z, 3.2)) return { k: 'stamp', dur: 12, ph: -1, n: 0 };
     const m = D.mothNear(s.pos.x, s.pos.z, 15);
     if (m && r < 0.4) return { k: 'reach', dur: 6 + rnd() * 3, moth: m };
     if (r < 0.75) { const mk = D.freeMark(s); if (mk) return { k: 'trace', dur: 10 + rnd() * 8, mark: mk, ph: rnd() * 6, at: null }; }
     if (r < 0.9) return wander(s);
     return { k: 'stand', dur: 3 + rnd() * 4 };
   }
+  const run = r < 0.6 && eatenRun(s);
+  if (run) { D.margin.ground.ruler = s; return { k: 'rule', dur: 40, list: run, i: 0 }; }
   const o = D.groomPartner(s);
   if (o && r < 0.45) { o.act = { k: 'groomed', t: 0, dur: 11, by: s }; return { k: 'groom', dur: 11, o, beat: 0 }; }
   if (r < 0.7) return wander(s);
   if (r < 0.9) return { k: 'hunker', dur: 5 + rnd() * 6 };
   return { k: 'scribble', dur: 2.5 + rnd() * 2 };
+}
+/** A ruled line on the ground that the crumbs have eaten into, nearest first: its segments in order from our end. */
+function eatenRun(s) {
+  const G = s.drafts.margin.ground;
+  if (G.ruler && G.ruler !== s && G.ruler.alive && G.ruler.act && G.ruler.act.k === 'rule') return null;
+  let best = null, bd = 22;
+  for (const g of G.segs) if (g.ground && g.eaten > 0.35) { const d = Math.hypot(g.x - s.pos.x, g.z - s.pos.z); if (d < bd) { bd = d; best = g; } }
+  if (!best) return null;
+  const run = G.segs.filter((g) => g.run === best.run && g.eaten > 0.08);
+  const a = run[0], b = run[run.length - 1];
+  if (Math.hypot(b.x - s.pos.x, b.z - s.pos.z) < Math.hypot(a.x - s.pos.x, a.z - s.pos.z)) run.reverse();
+  return run;
 }
 function wander(s) {
   const a = rnd() * 6.2832, l = 2 + rnd() * 6, p = margin(s.drafts, s.home.x + Math.cos(a) * l, s.home.z + Math.sin(a) * l);
@@ -81,6 +100,7 @@ function valid(s, A, player, d) {
     case 'watch': return !!D.visitor;
     case 'groom': return A.o.alive && A.o.mode === 'life' && A.o.act && A.o.act.k === 'groomed' && A.o.act.by === s;
     case 'groomed': return A.by.alive && A.by.mode === 'life' && A.by.act && A.by.act.k === 'groom' && A.by.act.o === s;
+    case 'rule': return s.drafts.margin.ground.ruler === s;
     case 'reach': return A.moth.flee < 0.9 || A.t < 1;
     default: return true;
   }
@@ -209,6 +229,48 @@ const ACTS = {
     P.crouch = 0.5 * Math.min(1, A.t * 2); P.look = 0.35 * Math.sin(A.t * 0.5 + s.seed);
     return false;
   },
+  /** Crumbs about its feet: the knee up, and down hard on them. Three times, or till they are gone. */
+  stamp(s, A, P) {
+    const D = s.drafts, C = D.crumbs;
+    s.turn(A.dt, 5);
+    if (A.ph < 0) {
+      const c = C.nearest(s.pos.x, s.pos.z, 4.5);
+      if (!c) { A.dur = A.t; return false; }
+      if (!walkTo(s, c.p.x, c.p.z, 1.2, 0.8)) return true;
+      faceTo(s, c.p.x, c.p.z); A.ph = 0; A.hit = false;
+    }
+    s.vel.multiplyScalar(0.6);
+    A.ph += A.dt;
+    const u = A.ph;
+    P.stamp = u < 0.5 ? ease(u / 0.5) : u < 0.62 ? 1 - ease((u - 0.5) / 0.12) : 0;
+    P.headX = 0.45;
+    if (!A.hit && u >= 0.62) {
+      A.hit = true;
+      const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), x = s.pos.x + fx * 0.55 * s.scale, z = s.pos.z + fz * 0.55 * s.scale;
+      const n = C.stamp(x, z, 1.3);
+      if (s.dist < 26) D.app.sound.clack(s.pos, 0.5);
+      if (s.dist < 10) D.app.cam.shake = Math.max(D.app.cam.shake, 0.012);
+      if (n && D.app.lives) D.app.lives.note('crumb-stamp', s.pos.x, s.pos.z, 18);
+    }
+    if (u > 1.15) { A.ph = -1; if (++A.n >= 3) A.dur = A.t; }
+    return false;
+  },
+  /** Along a ruled line the crumbs have eaten, low, one hand on the ground, drawing it in again. */
+  rule(s, A, P) {
+    const G = s.drafts.margin.ground;
+    while (A.i < A.list.length && A.list[A.i].eaten <= 0) A.i++;
+    if (A.i >= A.list.length) { A.dur = A.t; return false; }
+    const g = A.list[A.i];
+    s.turn(A.dt, 4);
+    const d = Math.hypot(g.x - s.pos.x, g.z - s.pos.z), there = walkTo(s, g.x, g.z, 0.55, 0.3);
+    A.on = Math.min(1, Math.max(0, (A.on || 0) + A.dt * (d < 2.2 ? 3 : -3)));
+    P.rule = ease(A.on); P.crouch = 0.25 * A.on;
+    if (d < 1.1) {
+      g.eaten = Math.max(0, g.eaten - A.dt * 1.1); G.refresh();
+      if (s.dist < 24 && s.drafts.app.lives) s.drafts.app.lives.note('crumb-rule', s.pos.x, s.pos.z, 24);
+    }
+    return !there;
+  },
   scribble(s, A, P) { s.vel.multiplyScalar(0.8); P.redraw = Math.min(1, A.t * 3) * Math.min(1, (A.dur - A.t) * 3); return false; },
 };
 
@@ -221,6 +283,7 @@ export function live(s, dt, player, d, P) {
     if (A && A.k === 'mirror' && s.drafts.mirrorer === s) s.drafts.mirrorer = null;
     if (A && A.k === 'take' && A.kept.claim === s) A.kept.claim = null;
     if (A && A.k === 'trace') s.trail.length = 0;
+    if (A && A.k === 'rule' && s.drafts.margin.ground.ruler === s) s.drafts.margin.ground.ruler = null;
     A = s.act = choose(s, player, d); A.t = 0;
   }
   A.dt = dt;
@@ -232,6 +295,7 @@ export function leaveLife(s) {
   const A = s.act, D = s.drafts;
   if (A && A.k === 'mirror' && D.mirrorer === s) D.mirrorer = null;
   if (A && A.k === 'take' && A.kept.claim === s) A.kept.claim = null;
+  if (A && A.k === 'rule' && D.margin.ground.ruler === s) D.margin.ground.ruler = null;
   s.act = null; s.sight = null; if (s.trail) s.trail.length = 0;
 }
 

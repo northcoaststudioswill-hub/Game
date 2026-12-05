@@ -86,7 +86,7 @@ export class Hatcher extends Draft {
     this.resetPose();
     const J = this.J, t = P.t || 0, amp = P.amp || 0, ph = P.phase || 0, cr = P.crouch || 0;
     const sw = Math.sin(ph) * amp, bob = Math.abs(Math.cos(ph)) * amp;
-    const TH = P.throw || 0, RD = P.redraw || 0, ST = P.stagger || 0, GR = P.groom || 0;
+    const TH = P.throw || 0, RD = P.redraw || 0, ST = P.stagger || 0, GR = P.groom || 0, RL = P.rule || 0;
     // pitched forward over its arms, head thrust out and up
     J.pelvis.position.y = 0.64 - 0.28 * cr + 0.04 * bob;
     J.spine.rotation.x = 1.12 + 0.3 * cr + 0.08 * sw;
@@ -123,6 +123,11 @@ export class Hatcher extends Draft {
       J.shL.rotation.x = lerp(J.shL.rotation.x, -1.55, GR); J.shL.rotation.z = lerp(J.shL.rotation.z, 0.1, GR);
       J.elL.rotation.x = lerp(J.elL.rotation.x, -0.5, GR); J.wrL.rotation.x = 0.6 * Math.sin(t * 38) * GR; J.wrL.rotation.z = 0.35 * Math.cos(t * 31) * GR;
       J.head.rotation.x = lerp(J.head.rotation.x, 0.25, GR);
+    }
+    if (RL > 0) {          // ruling a line on the ground: low, the left hand flat on it, sliding, head down over it
+      J.spine.rotation.x = lerp(J.spine.rotation.x, 1.32, RL); J.head.rotation.x = lerp(J.head.rotation.x, 0.4, RL);
+      J.shL.rotation.x = lerp(J.shL.rotation.x, -1.25, RL); J.shL.rotation.z = lerp(J.shL.rotation.z, 0.05, RL);
+      J.elL.rotation.x = lerp(J.elL.rotation.x, -0.05, RL); J.wrL.rotation.x = lerp(J.wrL.rotation.x, 1.0, RL) + 0.08 * Math.sin(t * 9) * RL;
     }
     if (ST > 0) {          // struck: thrown up off its knuckles, head back, arms out
       J.spine.rotation.x = lerp(J.spine.rotation.x, 0.25, ST); J.head.rotation.x = lerp(J.head.rotation.x, -0.7, ST);
