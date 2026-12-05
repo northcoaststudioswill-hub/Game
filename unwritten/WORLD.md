@@ -209,6 +209,12 @@ and the light goes paper-pale, "the part we never wrote". From the Edge, the low
 the writing failed, are a blank page with only their contours ruled in, like a survey nobody inked.
 A heard memory warms the whole frame for a moment; as a waveform he sees the world cooler.
 
+The ground follows it too. At the boundary stone a line is cut across the valley, and past it the
+beds fade out of the ground, leaving only faint ruled guide lines. Rhu-Liri's banks stay damp; the
+low flats the water leaves dry into clay pans split into plates, as round Hann's pit; mica glints in
+the sand, most by the stream. By Brann's bench one of Hiv's stones lies split by frost, a daub of
+Hann's clay already in the crack.
+
 ## Places
 
 | Place | Hollowfolk name | What is there |

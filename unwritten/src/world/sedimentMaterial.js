@@ -70,6 +70,7 @@ export function sedimentMaterial(shared, opts = {}) {
     uSedB: { value: new THREE.Vector4(opts.lam ?? 46, opts.wobble ?? 1, opts.grain ?? 1, opts.sway ?? 0) },
     uTime: shared.uTime, uPlayer: shared.uPlayer,
     uRipple: { value: opts.ripple ?? 0 },
+    uVarnish: { value: opts.varnish ?? 0 },
   };
   mat.userData.sed = u;
   mat.onBeforeCompile = (sh) => {
@@ -111,9 +112,10 @@ export function sedimentMaterial(shared, opts = {}) {
         uniform sampler2D uAtlas; uniform sampler2D uNoise;
         uniform float uWobbleG; uniform float uLamG; uniform float uGlowG;
         uniform vec3 uDust; uniform vec3 uGlowColor; uniform vec3 uHazeColor; uniform vec3 uRow; uniform vec3 uTint;
-        uniform vec4 uSedA; uniform vec4 uSedB; uniform float uRipple;
+        uniform vec4 uSedA; uniform vec4 uSedB; uniform float uRipple; uniform float uVarnish;
         varying vec3 vSed; varying vec3 vWPos; varying float vWNy;
-        float sedGlow = 0.0;`)
+        float sedGlow = 0.0; float sedPan = 0.0; float sedPast = 0.0;
+        float sedHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `
         vec3 nA = texture2D(uNoise, vWPos.xz * 0.045 + vWPos.y * 0.031).rgb;
         vec3 nB = texture2D(uNoise, vWPos.xz * 0.47 + vWPos.yy * vec2(0.37, 0.53)).rgb;
@@ -132,6 +134,49 @@ export function sedimentMaterial(shared, opts = {}) {
         float upF = smoothstep(0.72, 0.97, vWNy);
         sedCol = mix(sedCol, mix(sedCol, uDust, 0.62), upF * uSedA.x * (0.55 + 0.9 * nA.b));
         if (uRipple > 0.0) {
+          // ---- the ground, as WORLD.md has it
+          // the last line: "The writing ends at this line. Past it nothing has been laid down: no beds."
+          // A ruled line cut across the valley by the boundary stone; past it the beds fade out of the
+          // ground and only faint guide lines are left, ruled for writing that never came.
+          float lineZ = -41.6 + sin(vWPos.x * 0.21) * 0.22 + (nB.r - 0.5) * 0.06;
+          sedPast = smoothstep(lineZ, lineZ - 10.0, vWPos.z);
+          float dl = abs(vWPos.z - lineZ), fl = fwidth(vWPos.z);
+          float cut = 1.0 - smoothstep(0.025 + fl, 0.06 + fl * 1.5, dl);
+          float lipL = (1.0 - smoothstep(0.06, 0.14, dl)) * (1.0 - cut);
+          // Rhu-Liri, the Long Voice: its banks stay dark and damp a hand above the water
+          float wet = 1.0 - smoothstep(0.66, 1.06 + (nA.g - 0.5) * 0.3, vWPos.y);
+          // clay pans: low flat ground the water leaves, dried and split into plates (the same clay Hann digs);
+          // patches on Dunu's basin floor; and the trodden ground round Hann's pit on the Shelf
+          float flatG = smoothstep(0.93, 0.985, vWNy);
+          float rag = texture2D(uNoise, vWPos.xz * 0.13 + 0.37).g;                       // ragged pan edges
+          sedPan = flatG * smoothstep(0.8, 0.95, vWPos.y) * (1.0 - smoothstep(1.25, 1.55, vWPos.y)) * smoothstep(0.5, 0.62, nA.b * 0.7 + rag * 0.3);
+          sedPan = max(sedPan, flatG * smoothstep(0.72, 0.8, nA.g * 0.75 + rag * 0.25) * (1.0 - smoothstep(2.2, 2.6, vWPos.y)) * (1.0 - smoothstep(-20.0, -30.0, vWPos.z)) * 0.85);
+          sedPan = max(sedPan, flatG * (1.0 - smoothstep(1.2, 2.1 + rag * 0.6, length((vWPos.xz - vec2(9.2, 26.3)) * vec2(0.85, 1.0)))));
+          sedPan *= (1.0 - vSed.z) * (1.0 - sedPast);
+          if (sedPan > 0.01) {
+            vec2 cp = vWPos.xz * 2.3 + (nA.rg - 0.5) * 1.4 + (nB.rg - 0.5) * 0.18, ci = floor(cp), cf = fract(cp);
+            float f1 = 8.0, f2 = 8.0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j)), o = vec2(sedHash(ci + g), sedHash(ci + g + 17.31)) * 0.8 + 0.1;
+              float d = length(g + o - cf);
+              if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+            }
+            float edge = f2 - f1, fc = clamp(1.5 - fwidth(cp.x) * 2.5, 0.0, 1.0);
+            float crack = (1.0 - smoothstep(0.018, 0.05 + 0.04 * nB.r, edge)) * fc;
+            float curl = smoothstep(0.05, 0.12, edge) * (1.0 - smoothstep(0.12, 0.26, edge)) * fc;
+            vec3 clay = mix(sedCol, uDust * vec3(1.05, 0.9, 0.8), 0.55) * (0.96 + 0.08 * nB.b);
+            sedCol = mix(sedCol, clay * (1.0 + 0.07 * curl), sedPan);
+            sedCol *= 1.0 - 0.38 * crack * sedPan;
+          }
+          sedCol = mix(sedCol, mix(vec3(dot(sedCol, vec3(0.333))), sedCol, 1.25) * 0.64, wet * (1.0 - sedPan * 0.5));
+          // past the line: the beds drain out of the ground
+          float rule = fract((vWPos.z - lineZ) / 1.7), fr = fwidth((vWPos.z - lineZ) / 1.7);
+          float ruled = (1.0 - smoothstep(fr * 0.7, fr * 1.8, min(rule, 1.0 - rule))) * clamp(1.4 - fr * 4.0, 0.0, 1.0);
+          sedCol = mix(sedCol, uDust * (1.06 + 0.04 * nB.g), sedPast * 0.62);
+          sedCol *= 1.0 - 0.09 * ruled * sedPast;
+          sedCol *= (1.0 - 0.55 * cut) * (1.0 + 0.1 * lipL);
+        }
+        if (uRipple > 0.0) {
           // wind ripples in the sand: drawn the way the body is drawn, as contour lines that follow the ground.
           // Long gentle stoss side, short steep lee side; patchy, gone on worn paths and on slopes.
           vec2 q = vWPos.xz;
@@ -141,13 +186,38 @@ export function sedimentMaterial(shared, opts = {}) {
           float prof = smoothstep(0.0, 0.78, s) * smoothstep(1.0, 0.86, s);
           float fadeR = clamp(1.6 - fwidth(ph) * 0.55, 0.0, 1.0);
           float patchR = smoothstep(0.30, 0.62, nA.b) * smoothstep(0.86, 0.97, vWNy);
-          float amt = uRipple * fadeR * patchR * (1.0 - 0.85 * vSed.z);
+          float amt = uRipple * fadeR * patchR * (1.0 - 0.85 * vSed.z) * (1.0 - sedPan) * (1.0 - sedPast);
           sedCol *= 1.0 + (prof - 0.55) * 0.22 * amt;
           // a fine darker line in each trough, like a lamella seen edge on
           sedCol *= 1.0 - 0.10 * amt * smoothstep(0.93, 0.995, s);
         }
+        if (uVarnish > 0.0) {
+          // desert varnish: dark streaks down the steep faces, the stain of a long time (every layer is one)
+          float steep = 1.0 - smoothstep(0.2, 0.55, abs(vWNy));
+          float st = texture2D(uNoise, vec2(vWPos.x * 0.23 + vWPos.z * 0.19, vWPos.y * 0.016)).g * 0.7
+                   + texture2D(uNoise, vec2(vWPos.x * 0.83 + vWPos.z * 0.71, vWPos.y * 0.045)).r * 0.3;
+          float vv = smoothstep(0.55, 0.8, st) * steep * uVarnish;
+          sedCol = mix(sedCol, sedCol * vec3(0.56, 0.48, 0.43), vv * 0.5);
+        }
         diffuseColor.rgb = sedCol * uTint;`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowColor * sedGlow * uSedA.z * uGlowG;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uGlowColor * sedGlow * uSedA.z * uGlowG;
+        #if NUM_DIR_LIGHTS > 0
+        if (uRipple > 0.0) {
+          // mica: flakes in the sand that catch the sun as you move (Mica, "a flake that catches the light",
+          // was born by the stream: thickest there)
+          vec2 gp = vWPos.xz * 13.0, gi = floor(gp);
+          float dens = mix(0.03, 0.11, 1.0 - smoothstep(0.9, 2.2, vWPos.y)) * smoothstep(0.86, 0.97, vWNy) * (1.0 - 0.7 * vSed.z) * (1.0 - sedPan) * (1.0 - sedPast);
+          if (sedHash(gi) < dens) {
+            vec2 off = vec2(sedHash(gi + 3.1), sedHash(gi + 7.7)) * 0.6 + 0.2;
+            float dd = length(fract(gp) - off);
+            vec3 fn = normalize(mat3(viewMatrix) * normalize(vec3(sedHash(gi + 11.0) - 0.5, 1.3, sedHash(gi + 5.0) - 0.5)));
+            float sp = pow(max(dot(reflect(-directionalLights[0].direction, fn), normalize(vViewPosition)), 0.0), 80.0);
+            float fg = clamp(1.6 - fwidth(gp.x) * 2.2, 0.0, 1.0);
+            totalEmissiveRadiance += vec3(1.0, 0.95, 0.85) * sp * (1.0 - smoothstep(0.09, 0.21, dd)) * fg * 6.5;
+          }
+        }
+        #endif`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeColor, uSedA.w);\n#include <tonemapping_fragment>');
   };
   mat.customProgramCacheKey = () => 'sediment';

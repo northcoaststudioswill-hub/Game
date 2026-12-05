@@ -31,8 +31,8 @@ export function buildFirstStratum(opts = {}) {
   const T = terrainHeight;
 
   const mats = {
-    terrain: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.16, mask: 0.6, lam: 40, wobble: 5.0, ripple: 1 }),
-    stone: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.42, lam: 46 }),
+    terrain: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.16, mask: 0.6, lam: 40, wobble: 5.0, ripple: 1, varnish: 0.9 }),
+    stone: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.42, lam: 46, varnish: 0.7 }),
     arch: sedimentMaterial(shared, { row: ROW.ARCH, dust: 0.16, glow: 0.32, lam: 90, wobble: 0.22, grain: 0.7 }),
     floor: sedimentMaterial(shared, { row: ROW.FLOOR, dust: 0.0, glow: 0.28, lam: 60, wobble: 0.3, grain: 0.7 }),
     wood: sedimentMaterial(shared, { row: ROW.WOOD, dust: 0.06, lam: 70, wobble: 0.5 }),

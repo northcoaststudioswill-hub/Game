@@ -279,6 +279,7 @@ export class Encounters {
         [!!this.lore.sherds.bed && R.trust > 0.3, 'You put them where I can see them from the bench. ...Good.', 'calm'],
         [(this.lore.quiet || 0) >= 8, 'You heard it. Ahn-Meru. ...Do not tell me how it sounds.', 'sad'],
         [!!this.lore.revealed && R.trust > 0.25, 'The walkers who came down the valley broke chambers open, to hear what was inside. Now you know what was inside.', 'warn'],
+        [act === 'work' && R.trust > 0.15 && Math.random() < 0.4, 'That one by the bench is Hiv\'s, from the path. The frost split it. When Hann\'s clay is right I will join it, and it will whistle again. Not before.', 'calm'],
         [true, R.trust > 0.3 ? 'Oru likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
       hann: [

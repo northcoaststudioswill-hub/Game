@@ -307,6 +307,22 @@ pass (`src/render/post.js`) finishes it. From depth it rebuilds where each pixel
   cooler and slightly split.
 - A warm umber vignette and a fine fired-clay grain that also dithers the sky.
 
+### The ground
+
+The terrain shader (`src/world/sedimentMaterial.js`) draws the ground as WORLD.md describes it:
+
+- **The last line.** A ruled line is cut across the valley at the boundary stone ("The writing ends
+  at this line"). Past it the beds drain out of the ground and only faint guide lines are left, ruled
+  for writing that never came; the sand ripples stop there too.
+- **Rhu-Liri's banks** stay dark and damp a hand above the water.
+- **Clay pans**: low flat ground the water leaves, dried and split into curled plates, in patches on
+  Dunu's basin floor and on the trodden ground round Hann's pit (the same clay every chamber is fired from).
+- **Mica** in the sand, flakes that catch the sun as you move, thickest by the stream where Mica was born.
+- **Desert varnish**: dark streaks down steep rock faces, the stain of a long time.
+
+By Brann's bench lies one of Hiv's pierced stones that the frost split, the crack round its middle
+and a daub of Hann's clay pressed in, waiting to be mended (Brann says so, at work).
+
 Settings > Picture > **Atmosphere**: Full, Light (no shafts, 2× multisampling) or Off (straight to
 the screen, as before).
 

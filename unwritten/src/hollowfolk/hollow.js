@@ -71,6 +71,8 @@ Object.assign(HOLLOW.spots, {
 });
 
 /** Little pierced markers beside the track between the Hollow and the Shelf: [x, z, scale]. */
+/** One of Hiv's pierced stones the frost split, brought to Brann's bench in two pieces to be mended. */
+export const MEND = { x: -9.2, z: 5.6, yaw: -0.64 };
 const TRACK_MARKS = [[2.45, 10.0, 0.7], [7.35, 16.1, 0.62], [9.6, 24.3, 0.75]];
 
 /** Buildings are crazed far less than people: the crackle is sized for a body, not a house. */
@@ -388,6 +390,8 @@ export class ListeningHollow {
     const [cx, cz] = loc(1.05, -0.18); W.addCylinder({ x: cx, z: cz, r: 0.26, y1: g(Sh.x, Sh.z) + 1.45, walkable: false, climbable: false, tag: 'hollow' });
     W.addCylinder({ x: Sh.x, z: Sh.z, r: 1.1, y0: g(Sh.x, Sh.z) + 1.36, y1: g(Sh.x, Sh.z) + 1.76, tag: 'hollow' });
     for (const [x, z] of H.signs) W.addCylinder({ x, z, r: 0.2, y1: g(x, z) + 0.98, walkable: false, climbable: false, tag: 'hollow' });
+    { const M = MEND, mx = M.x - Math.sin(M.yaw) * 0.5, mz = M.z - Math.cos(M.yaw) * 0.5;   // it lies along its local -z
+      W.addBox({ x: mx, z: mz, hx: 0.24, hz: 0.52, yaw: M.yaw, y1: g(mx, mz) + 0.26, tag: 'hollow' }); }
     for (const [x, z, k] of TRACK_MARKS) W.addCylinder({ x, z, r: 0.2 * k, y1: g(x, z) + 0.98 * k, walkable: false, climbable: false, tag: 'hollow' });
     // the Clay Shelf
     const K = CAMP;
@@ -479,6 +483,19 @@ export class ListeningHollow {
       const [x, z] = H.signs[i];
       const sg = yield* sculpt(signField(i), [-0.35, -0.04, -0.35], [0.35, 1.02, 0.35], q(0.02), (px, py, pz, n, c) => { c.copy(bands(py, px, pz, i, [PAL.cream, PAL.terra, PAL.cream, PAL.teal], 9)); return 0.88; }, 0.04);
       this.put(sg, x, z, Math.atan2(H.spire.x - x, H.spire.z - z));
+      if (i === 0) {
+        // the split stone by Brann's bench: one of Hiv's, laid flat on its face, the frost-crack round its
+        // middle and a daub of Hann's clay already pressed into it (Brann "mends Hiv's pierced stones when
+        // the frost splits them")
+        const M = MEND;
+        const a = new THREE.Mesh(sg.geometry, sg.material); a.rotation.order = 'YXZ'; a.rotation.x = -Math.PI / 2; a.castShadow = a.receiveShadow = true;
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 6, 28), new THREE.MeshStandardMaterial({ color: PAL.dark, roughness: 1 }));
+        seam.position.set(0, 0.4, 0); seam.rotation.x = Math.PI / 2; seam.scale.set(0.2, 0.125, 0.2);
+        const daub = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), new THREE.MeshStandardMaterial({ color: PAL.ochre, roughness: 0.95 }));
+        daub.position.set(0.05, 0.41, 0.1); daub.scale.set(1.4, 1.0, 0.5); daub.castShadow = true;
+        a.add(seam, daub);
+        this.put(a, M.x, M.z, M.yaw, 0.1);
+      }
       // the same, smaller, marking the Ouren's own track up to the Clay Shelf
       if (i === H.signs.length - 1) for (const [tx, tz, k] of TRACK_MARKS) {
         const m = new THREE.Mesh(sg.geometry, sg.material); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k);
