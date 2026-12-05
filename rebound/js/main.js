@@ -86,7 +86,7 @@ class Game {
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
     this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
-    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
+    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0; this.deck = 'wheels';
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
@@ -328,7 +328,7 @@ class Game {
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
       missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(),
-      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
+      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
@@ -343,6 +343,7 @@ class Game {
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
+    this.setDeck(s.deck || 'wheels');
     p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
     this.camRig.snap(p);
   }
@@ -492,11 +493,17 @@ class Game {
     const odd = this.input.padConnected && this.input.padMapping !== 'standard';
     el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}${odd ? ' — this browser reports a non-standard button layout, so buttons may be mixed up. Chrome or Edge read Xbox controllers correctly.' : ''}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
   }
+  // Moxie's board style: the hover deck unlocks with the first win over Fig at S.K.A.T.E.
+  get hoverUnlocked() { return (this.skate?.s?.wins || 0) > 0; }
+  setDeck(d) { this.deck = d === 'hover' && this.hoverUnlocked ? 'hover' : 'wheels'; this.moxie.deckStyle = this.deck; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
     const locked = (i) => (i === 6 ? this.goals.count < GOALS.length : i >= n);
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
+    const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
+    $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
+    $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
     const c = this.entities.counts();
     $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }

@@ -160,6 +160,10 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .sub select { font: 700 16px var(--body); padding: 8px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; }
 .note { font-size: 14px; opacity: .8; }
 #hoodies { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; }
+#decks { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+.sw.deck { width: auto; min-width: 120px; height: auto; min-height: 52px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 18px var(--head); }
+.sw.deck[data-d="wheels"] { --c: #f6d7a8; } .sw.deck[data-d="hover"] { --c: #7ff6ff; }
+.sw.deck small { font: 600 11px/1.2 var(--body, sans-serif); max-width: 120px; }
 .sw { width: 52px; height: 52px; border-radius: 14px; border: 4px solid var(--ink); background: var(--c); font: 22px var(--head); color: var(--ink); }
 .sw.on { box-shadow: 0 0 0 4px var(--cyan); }
 .sw:disabled { background: repeating-linear-gradient(45deg, #ccc, #ccc 6px, #eee 6px, #eee 12px); cursor: not-allowed; }
@@ -766,6 +770,8 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
   <h2>Style &amp; Records</h2>
   <p class="note">Each secret tape unlocks a hoodie color.</p>
   <div id="hoodies"></div>
+  <p class="note">Moxie's board</p>
+  <div id="decks"></div>
   <div id="records"></div>
 </div>
 
@@ -2349,12 +2355,22 @@ class Audio {
     this.loops.grind = this._noiseLoop('bandpass', 2400, 6);
     this.loops.wind = this._noiseLoop('lowpass', 500, 0.5);
     this.loops.rollHeavy = this._noiseLoop('lowpass', 160, 1);
+    this.loops.hover = this._toneLoop(90);
   }
   _noiseLoop(type, freq, q) {
     const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
     const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = c.createGain(); g.gain.value = 0;
     s.connect(f); f.connect(g); g.connect(this.sfx); s.start();
+    return { g, f };
+  }
+  // a hum: two detuned saws through a soft lowpass; setLoop's freq moves the pitch (both oscillators)
+  _toneLoop(freq) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2;
+    const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = freq; o2.frequency.value = freq; o2.detune.value = 14;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.sfx); o1.start(); o2.start();
+    const f = { frequency: { setTargetAtTime: (v, t, k) => { o1.frequency.setTargetAtTime(v, t, k); o2.frequency.setTargetAtTime(v, t, k); } } };
     return { g, f };
   }
   setLoop(name, vol, freq) {
@@ -3742,6 +3758,23 @@ class Moxie {
       }
     }
     this.trucks.scale.setScalar(0.001);
+    // hover deck (unlocked by beating Fig at S.K.A.T.E.): no trucks; four glowing thruster pads where the
+    // wheels were, a soft glow under the deck and a pool of light on the ground beneath it (placed by Player)
+    this.deckStyle = 'wheels'; this.hoverT = 0;
+    const glowTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+    const add = (color, op) => new THREE.MeshBasicMaterial({ color, map: glowTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.hoverPads = new THREE.Group(); this.spin.add(this.hoverPads);
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x1b2430, emissive: 0x5ff0ff, emissiveIntensity: 1.4, roughness: 0.4 });
+    this.padGlow = add(0x7ff6ff, 0.9);
+    for (const z of [0.3, -0.3]) for (const x of [0.1, -0.1]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.025, 14), padMat); pad.position.set(x, -0.04, z); this.hoverPads.add(pad);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), this.padGlow); g.rotation.x = -Math.PI / 2; g.position.set(x, -0.06, z); this.hoverPads.add(g);
+    }
+    this.underGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.3), add(0x5ff0ff, 0.5)); this.underGlow.rotation.x = -Math.PI / 2; this.underGlow.position.y = -0.065; this.hoverPads.add(this.underGlow);
+    this.hoverPads.scale.setScalar(0.001);
+    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), add(0x4fe6ff, 0)); this.pool.renderOrder = 2; scene.add(this.pool); this.pool.visible = false;
     // face
     this.face = new THREE.Group(); this.group.add(this.face);
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x15101c });
@@ -3878,7 +3911,11 @@ class Moxie {
     const glow = this.state === 'ridden' && this.hype ? 0.35 + 0.25 * Math.sin(performance.now() / 120) : 0;
     this.glow = damp(this.glow || 0, glow, 8, dt);
     this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
-    this.trucks.scale.setScalar(Math.max(0.001, tb));
+    this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
+    const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
+    this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
+    this.hoverPads.scale.setScalar(Math.max(0.001, tb * hv));
+    this.hoverPads.visible = tb * hv > 0.01; this.padGlow.opacity = 0.9 * pulse;
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
     this.stickyT = damp(this.stickyT || 0, this.form === 'sticky' ? 1 : 0, 14, dt);
     const ts = this.stickyT, goo = this.goo ?? 1;
@@ -3974,7 +4011,7 @@ const FLIPS = {
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
 };
-const _bm = new THREE.Matrix4();
+const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
 const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
@@ -5286,8 +5323,25 @@ class Player {
     this.rope.scale.set(thin, len, thin);
   }
 
+  // hover deck: the pool of light on the ground under the board (only while near the ground) and a faint
+  // sparkle trail at speed
+  hoverFx(dt, up, hs) {
+    const mox = this.mox, near = ['ground', 'manual', 'grind', 'lip', 'wallride'].includes(this.state) && this.mode === 'board';
+    const want = mox.hoverT * (near ? 1 : 0);
+    const m = mox.pool.material; m.opacity = damp(m.opacity, want * (0.45 + 0.1 * Math.sin(this.kip.time * 9)), 12, dt);
+    mox.pool.visible = m.opacity > 0.01;
+    if (mox.pool.visible) {
+      const base = this.state === 'grind' ? mox.pos : this.pos; // over a rail: the glow wraps the rail top
+      mox.pool.position.copy(base).addScaledVector(up, this.state === 'grind' ? -0.08 : 0.015);
+      mox.pool.quaternion.setFromUnitVectors(_zAxis, up);
+    }
+    this.sparkT = (this.sparkT || 0) - dt;
+    if (mox.hoverT > 0.5 && near && hs > 5 && this.sparkT <= 0) { this.sparkT = 0.07; this.g.fx.burst(mox.pos.clone().addScaledVector(up, -0.06), 0x8ff8ff, 1, 0.7); }
+  }
+
   // off the board (a morph, Moxie carried): the planted legs fade out of their last pose rather than snap
   plantFeetOff(dt) {
+    if (this.mox.pool.visible) { const m = this.mox.pool.material; m.opacity = damp(m.opacity, 0, 12, dt); this.mox.pool.visible = m.opacity > 0.01; }
     if (this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
     this.plantHold = damp(this.plantHold || 0, 0, 12, dt); this.kip.ctx.planted = false;
     if (this.plantHold > 0.002) this.kip.plantFeet(_bm, this.plantHold, true);
@@ -5418,6 +5472,8 @@ class Player {
         // the board comes up to meet the hands in flips, grabs and specials; eased, so feet planted on it follow smoothly
         this.boardRaise = damp(this.boardRaise || 0, this.flip || this.grabbing || (sp && sp.kind !== 'orbit') ? 0.1 + k.tuck * 0.15 : 0, 25, dt);
         mox.pos.y += this.boardRaise; k.ctx.boardRaise = this.boardRaise;
+        // hover deck: a slow bob (the planted feet ride it)
+        if (mox.hoverT > 0.01) mox.pos.addScaledVector(up, Math.sin(this.kip.time * 5.5) * 0.012 * mox.hoverT);
         // plant Kip's soles on the deck where the board really is this frame (tilted in a manual, on a
         // ramp, on a rail, nose up in an ollie, lifted in a grab); flips, specials and bails let go of the board
         const plant = !this.flip && !sp && ['ground', 'manual', 'grind', 'lip', 'wallride', 'air'].includes(st) ? 1 : 0;
@@ -5433,6 +5489,7 @@ class Player {
         mox.setMood(st === 'grind' ? 'effort' : mox.mood, 0.1);
         mox.hype = this.hype >= 1 ? 1 : 0;
         mox.wheelRate = this.grounded || st === 'grind' ? hs / 0.045 : (mox.wheelRate || 0) * Math.exp(-1.5 * dt);
+        this.hoverFx(dt, up, hs);
       } else {
         this.plantFeetOff(dt);
         const r = mox.radius;
@@ -5464,7 +5521,9 @@ class Player {
     // loops
     const a = this.g.audio;
     const onBoardGround = mode === 'board' && (st === 'ground' || st === 'manual');
-    a.setLoop('roll', onBoardGround ? clamp(hs / 14, 0, 1) * 0.25 : 0, 400 + hs * 60);
+    const hover = this.mox.hoverT > 0.5;
+    a.setLoop('roll', onBoardGround && !hover ? clamp(hs / 14, 0, 1) * 0.25 : 0, 400 + hs * 60);
+    a.setLoop('hover', onBoardGround && hover ? 0.05 + clamp(hs / 14, 0, 1) * 0.07 : 0, 90 + hs * 9); // hover deck: a low hum that rises with speed
     a.setLoop('grind', st === 'grind' ? 0.18 + clamp(this.railSpeed / 20, 0, 0.2) : st === 'wallride' ? 0.12 : 0, 1800 + this.railSpeed * 80);
     a.setLoop('rollHeavy', mode === 'heavy' && st === 'ground' ? clamp(hs / 10, 0, 1) * 0.5 : 0);
     a.setLoop('wind', st === 'air' ? clamp((Math.abs(this.vel.y) + hs) / 40, 0, 0.2) : 0);
@@ -9609,7 +9668,7 @@ class Skate {
       g.boltCount += bolts;
       g.goals?.complete('skateWin');
       g.celebrate(); g.audio.bigCollect?.();
-      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`]], () => g.save());
+      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', 'Watching Fig gave me an idea... I can hover now! Pick the hover deck in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
     } else {
       this.s.losses++;
       g.dialog([['Fig', `S-K-A-T-E. Good game though! You had me on ${a.fig ? WORD.slice(0, a.fig) : 'nothing'}. Come back any time.`]], () => g.save());
@@ -9920,7 +9979,7 @@ class Game {
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
     this.fx.onShake = (a) => this.input.rumble(Math.min(1, a * 0.7), Math.min(1, a * 1.2), 140 + a * 260);
-    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0;
+    this.boltCount = 0; this.tapeCount = 0; this.hoodie = 0; this.playTime = 0; this.deck = 'wheels';
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
@@ -10162,7 +10221,7 @@ class Game {
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
       missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(),
-      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
+      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
@@ -10177,6 +10236,7 @@ class Game {
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
+    this.setDeck(s.deck || 'wheels');
     p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
     this.camRig.snap(p);
   }
@@ -10326,11 +10386,17 @@ class Game {
     const odd = this.input.padConnected && this.input.padMapping !== 'standard';
     el.textContent = this.input.padConnected ? `Controller detected: ${this.input.padName.replace(/\(.*?\)/g, '').trim() || 'gamepad'}${odd ? ' — this browser reports a non-standard button layout, so buttons may be mixed up. Chrome or Edge read Xbox controllers correctly.' : ''}` : 'No controller detected — connect an Xbox controller (USB or Bluetooth) and press any button.';
   }
+  // Moxie's board style: the hover deck unlocks with the first win over Fig at S.K.A.T.E.
+  get hoverUnlocked() { return (this.skate?.s?.wins || 0) > 0; }
+  setDeck(d) { this.deck = d === 'hover' && this.hoverUnlocked ? 'hover' : 'wheels'; this.moxie.deckStyle = this.deck; }
   renderStyle() {
     const n = this.unlockedHoodies || 1;
     const locked = (i) => (i === 6 ? this.goals.count < GOALS.length : i >= n);
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
+    const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
+    $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
+    $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
     const c = this.entities.counts();
     $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }

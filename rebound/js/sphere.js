@@ -97,6 +97,23 @@ export class Moxie {
       }
     }
     this.trucks.scale.setScalar(0.001);
+    // hover deck (unlocked by beating Fig at S.K.A.T.E.): no trucks; four glowing thruster pads where the
+    // wheels were, a soft glow under the deck and a pool of light on the ground beneath it (placed by Player)
+    this.deckStyle = 'wheels'; this.hoverT = 0;
+    const glowTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+    const add = (color, op) => new THREE.MeshBasicMaterial({ color, map: glowTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.hoverPads = new THREE.Group(); this.spin.add(this.hoverPads);
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x1b2430, emissive: 0x5ff0ff, emissiveIntensity: 1.4, roughness: 0.4 });
+    this.padGlow = add(0x7ff6ff, 0.9);
+    for (const z of [0.3, -0.3]) for (const x of [0.1, -0.1]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.025, 14), padMat); pad.position.set(x, -0.04, z); this.hoverPads.add(pad);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), this.padGlow); g.rotation.x = -Math.PI / 2; g.position.set(x, -0.06, z); this.hoverPads.add(g);
+    }
+    this.underGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.3), add(0x5ff0ff, 0.5)); this.underGlow.rotation.x = -Math.PI / 2; this.underGlow.position.y = -0.065; this.hoverPads.add(this.underGlow);
+    this.hoverPads.scale.setScalar(0.001);
+    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), add(0x4fe6ff, 0)); this.pool.renderOrder = 2; scene.add(this.pool); this.pool.visible = false;
     // face
     this.face = new THREE.Group(); this.group.add(this.face);
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x15101c });
@@ -233,7 +250,11 @@ export class Moxie {
     const glow = this.state === 'ridden' && this.hype ? 0.35 + 0.25 * Math.sin(performance.now() / 120) : 0;
     this.glow = damp(this.glow || 0, glow, 8, dt);
     this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
-    this.trucks.scale.setScalar(Math.max(0.001, tb));
+    this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
+    const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
+    this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
+    this.hoverPads.scale.setScalar(Math.max(0.001, tb * hv));
+    this.hoverPads.visible = tb * hv > 0.01; this.padGlow.opacity = 0.9 * pulse;
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
     this.stickyT = damp(this.stickyT || 0, this.form === 'sticky' ? 1 : 0, 14, dt);
     const ts = this.stickyT, goo = this.goo ?? 1;

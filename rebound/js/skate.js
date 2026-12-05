@@ -256,7 +256,7 @@ export class Skate {
       g.boltCount += bolts;
       g.goals?.complete('skateWin');
       g.celebrate(); g.audio.bigCollect?.();
-      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`]], () => g.save());
+      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', 'Watching Fig gave me an idea... I can hover now! Pick the hover deck in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
     } else {
       this.s.losses++;
       g.dialog([['Fig', `S-K-A-T-E. Good game though! You had me on ${a.fig ? WORD.slice(0, a.fig) : 'nothing'}. Come back any time.`]], () => g.save());

@@ -31,7 +31,7 @@ const FLIPS = {
   back: { name: 'Pop Shove-It', pts: 250, roll: 0, yaw: 1 },
   fwd: { name: 'Hardflip', pts: 500, roll: 1, yaw: -1, pitch: 1 },
 };
-const _bm = new THREE.Matrix4();
+const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
 const PUMP_ACC = 14, PUMP_MAX = 18; // vert pumping: m/s² while dropping back in, top speed it can reach
@@ -1343,8 +1343,25 @@ export class Player {
     this.rope.scale.set(thin, len, thin);
   }
 
+  // hover deck: the pool of light on the ground under the board (only while near the ground) and a faint
+  // sparkle trail at speed
+  hoverFx(dt, up, hs) {
+    const mox = this.mox, near = ['ground', 'manual', 'grind', 'lip', 'wallride'].includes(this.state) && this.mode === 'board';
+    const want = mox.hoverT * (near ? 1 : 0);
+    const m = mox.pool.material; m.opacity = damp(m.opacity, want * (0.45 + 0.1 * Math.sin(this.kip.time * 9)), 12, dt);
+    mox.pool.visible = m.opacity > 0.01;
+    if (mox.pool.visible) {
+      const base = this.state === 'grind' ? mox.pos : this.pos; // over a rail: the glow wraps the rail top
+      mox.pool.position.copy(base).addScaledVector(up, this.state === 'grind' ? -0.08 : 0.015);
+      mox.pool.quaternion.setFromUnitVectors(_zAxis, up);
+    }
+    this.sparkT = (this.sparkT || 0) - dt;
+    if (mox.hoverT > 0.5 && near && hs > 5 && this.sparkT <= 0) { this.sparkT = 0.07; this.g.fx.burst(mox.pos.clone().addScaledVector(up, -0.06), 0x8ff8ff, 1, 0.7); }
+  }
+
   // off the board (a morph, Moxie carried): the planted legs fade out of their last pose rather than snap
   plantFeetOff(dt) {
+    if (this.mox.pool.visible) { const m = this.mox.pool.material; m.opacity = damp(m.opacity, 0, 12, dt); this.mox.pool.visible = m.opacity > 0.01; }
     if (this.plantW > 0.002) { this.plantHold = Math.max(this.plantHold || 0, this.plantW); this.plantW = 0; }
     this.plantHold = damp(this.plantHold || 0, 0, 12, dt); this.kip.ctx.planted = false;
     if (this.plantHold > 0.002) this.kip.plantFeet(_bm, this.plantHold, true);
@@ -1475,6 +1492,8 @@ export class Player {
         // the board comes up to meet the hands in flips, grabs and specials; eased, so feet planted on it follow smoothly
         this.boardRaise = damp(this.boardRaise || 0, this.flip || this.grabbing || (sp && sp.kind !== 'orbit') ? 0.1 + k.tuck * 0.15 : 0, 25, dt);
         mox.pos.y += this.boardRaise; k.ctx.boardRaise = this.boardRaise;
+        // hover deck: a slow bob (the planted feet ride it)
+        if (mox.hoverT > 0.01) mox.pos.addScaledVector(up, Math.sin(this.kip.time * 5.5) * 0.012 * mox.hoverT);
         // plant Kip's soles on the deck where the board really is this frame (tilted in a manual, on a
         // ramp, on a rail, nose up in an ollie, lifted in a grab); flips, specials and bails let go of the board
         const plant = !this.flip && !sp && ['ground', 'manual', 'grind', 'lip', 'wallride', 'air'].includes(st) ? 1 : 0;
@@ -1490,6 +1509,7 @@ export class Player {
         mox.setMood(st === 'grind' ? 'effort' : mox.mood, 0.1);
         mox.hype = this.hype >= 1 ? 1 : 0;
         mox.wheelRate = this.grounded || st === 'grind' ? hs / 0.045 : (mox.wheelRate || 0) * Math.exp(-1.5 * dt);
+        this.hoverFx(dt, up, hs);
       } else {
         this.plantFeetOff(dt);
         const r = mox.radius;
@@ -1521,7 +1541,9 @@ export class Player {
     // loops
     const a = this.g.audio;
     const onBoardGround = mode === 'board' && (st === 'ground' || st === 'manual');
-    a.setLoop('roll', onBoardGround ? clamp(hs / 14, 0, 1) * 0.25 : 0, 400 + hs * 60);
+    const hover = this.mox.hoverT > 0.5;
+    a.setLoop('roll', onBoardGround && !hover ? clamp(hs / 14, 0, 1) * 0.25 : 0, 400 + hs * 60);
+    a.setLoop('hover', onBoardGround && hover ? 0.05 + clamp(hs / 14, 0, 1) * 0.07 : 0, 90 + hs * 9); // hover deck: a low hum that rises with speed
     a.setLoop('grind', st === 'grind' ? 0.18 + clamp(this.railSpeed / 20, 0, 0.2) : st === 'wallride' ? 0.12 : 0, 1800 + this.railSpeed * 80);
     a.setLoop('rollHeavy', mode === 'heavy' && st === 'ground' ? clamp(hs / 10, 0, 1) * 0.5 : 0);
     a.setLoop('wind', st === 'air' ? clamp((Math.abs(this.vel.y) + hs) / 40, 0, 0.2) : 0);

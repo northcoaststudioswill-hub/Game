@@ -36,12 +36,22 @@ export class Audio {
     this.loops.grind = this._noiseLoop('bandpass', 2400, 6);
     this.loops.wind = this._noiseLoop('lowpass', 500, 0.5);
     this.loops.rollHeavy = this._noiseLoop('lowpass', 160, 1);
+    this.loops.hover = this._toneLoop(90);
   }
   _noiseLoop(type, freq, q) {
     const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
     const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = c.createGain(); g.gain.value = 0;
     s.connect(f); f.connect(g); g.connect(this.sfx); s.start();
+    return { g, f };
+  }
+  // a hum: two detuned saws through a soft lowpass; setLoop's freq moves the pitch (both oscillators)
+  _toneLoop(freq) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2;
+    const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = freq; o2.frequency.value = freq; o2.detune.value = 14;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.sfx); o1.start(); o2.start();
+    const f = { frequency: { setTargetAtTime: (v, t, k) => { o1.frequency.setTargetAtTime(v, t, k); o2.frequency.setTargetAtTime(v, t, k); } } };
     return { g, f };
   }
   setLoop(name, vol, freq) {
