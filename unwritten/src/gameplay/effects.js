@@ -119,7 +119,10 @@ export class ContactShadows {
       const s = 1 + lift * 2.2;
       m.scale.set(0.30 * s, 1, 0.52 * s);
       m.material.uniforms.uAlpha.value = (1 - THREE.MathUtils.smoothstep(lift, 0.0, 0.32)) * (lift > 1.5 ? 0 : 1);
-      if (this.prints) this.prints.foot(i, lift, cx, g, cz, m.rotation.y, i ? -1 : 1, Math.abs(collision.terrain(cx, cz) - g) < 0.05 && !(this.isWet && this.isWet(cx, cz)));
+      if (this.prints) {
+        const wet = this.isWet && this.isWet(cx, cz), sand = Math.abs(collision.terrain(cx, cz) - g) < 0.05;
+        this.prints.foot(i, lift, cx, g, cz, m.rotation.y, i ? -1 : 1, wet && sand ? null : sand ? 'sand' : 'stone');
+      }
     });
     bones.pelvis.getWorldPosition(A);
     const g = collision.groundHeight(A.x, A.z, A.y, true), h = A.y - g;
@@ -138,28 +141,32 @@ export class Footprints {
   constructor(max = 64) {
     this.max = max; this.next = 0; this.time = 0;
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
-    this.born = new Float32Array(max).fill(-1e3);
+    this.born = new Float32Array(max).fill(-1e3); this.kind = new Float32Array(max);
     geo.setAttribute('aBorn', new THREE.InstancedBufferAttribute(this.born, 1));
+    geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(this.kind, 1));
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       uniforms: { uTime: { value: 0 }, uLife: { value: 26 }, uColor: { value: new THREE.Color('#5a3d24') }, uLight: { value: new THREE.Color('#fff2d8') } },
-      vertexShader: `attribute float aBorn; varying vec2 vUv; varying float vAge;
+      vertexShader: `attribute float aBorn; attribute float aKind; varying vec2 vUv; varying float vAge; varying float vKind;
         uniform float uTime;
-        void main() { vUv = uv * 2.0 - 1.0; vAge = uTime - aBorn;
+        void main() { vUv = uv * 2.0 - 1.0; vAge = uTime - aBorn; vKind = aKind;
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uLife; uniform vec3 uColor; uniform vec3 uLight; varying vec2 vUv; varying float vAge;
+      fragmentShader: `uniform float uLife; uniform vec3 uColor; uniform vec3 uLight; varying vec2 vUv; varying float vAge; varying float vKind;
         void main() {
-          if (vAge < 0.0 || vAge > uLife) discard;
+          float life = vKind > 0.5 ? 2.6 : uLife;
+          if (vAge < 0.0 || vAge > life) discard;
           // a foot: heel and ball as one rounded print, a little narrower at the arch
           vec2 q = vUv; q.x *= 1.0 + 0.22 * smoothstep(0.1, -0.3, q.y) * smoothstep(-0.8, -0.3, q.y);
           float r = length(vec2(q.x * 1.25, q.y));
-          float fresh = 1.0 - smoothstep(0.0, uLife, vAge);
+          float fresh = 1.0 - smoothstep(0.0, life, vAge);
           float inside = 1.0 - smoothstep(0.82, 1.0, r);
           float lines = smoothstep(0.55, 0.9, abs(fract(r * 3.0 - 0.15) * 2.0 - 1.0));   // nested contours
           float a = inside * (0.38 + 0.62 * lines) * fresh * smoothstep(0.0, 0.12, vAge);
-          vec3 col = uColor;
+          vec3 col = uColor; float k = 0.62;
+          // on stone nothing is pressed in: the step leaves a brief luminous contour of the foot instead
+          if (vKind > 0.5) { col = mix(vec3(0.95, 0.62, 0.22), uLight, 0.25 * fresh); a = inside * (0.15 + lines) * fresh * smoothstep(0.0, 0.06, vAge); k = 0.85; }
           if (a < 0.004) discard;
-          gl_FragColor = vec4(col, a * 0.62);
+          gl_FragColor = vec4(col, a * k);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -172,18 +179,19 @@ export class Footprints {
   }
 
   /** Called every frame with each foot's lift above the ground and its placement. */
-  foot(i, lift, x, y, z, yaw, side, onSand) {
+  foot(i, lift, x, y, z, yaw, side, surface) {
     // armed once the foot has lifted clear; fires when it comes back down
     if (lift > 0.03) { this.lift[i] = 1; return; }
     if (!(this.lift[i] && lift < 0.012)) return;
     this.lift[i] = 0;
-    if (!onSand) return;
+    if (!surface) return;
     const k = this.next; this.next = (this.next + 1) % this.max;
     const d = this._d;
     d.position.set(x + Math.cos(yaw) * 0.012 * side, y + 0.03, z - Math.sin(yaw) * 0.012 * side);
     d.rotation.set(0, yaw, 0); d.scale.set(0.11, 1, 0.26); d.updateMatrix();
     this.mesh.setMatrixAt(k, d.matrix); this.mesh.instanceMatrix.needsUpdate = true;
-    this.born[k] = this.time; this.mesh.geometry.attributes.aBorn.needsUpdate = true;
+    this.born[k] = this.time; this.kind[k] = surface === 'stone' ? 1 : 0;
+    this.mesh.geometry.attributes.aBorn.needsUpdate = true; this.mesh.geometry.attributes.aKind.needsUpdate = true;
   }
 
   update(dt) { this.time += dt; this.mat.uniforms.uTime.value = this.time; }
