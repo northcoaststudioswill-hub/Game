@@ -1,0 +1,25 @@
+// Push stroke look: holding forward from a roll, the back (R) foot plants beside the board and stays on the
+// ground through the contact part of each stroke, then lifts clear on the swing; the front (L) foot stays
+// on the board; the body turns toward travel; at cruise speed the leg doesn't twitch (strokes run whole);
+// letting go brings the foot home to the board.
+const g=game,P=g.player,K=P.kip,out=[]; const V=P.pos.constructor;
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const loc=(b)=>{ const v=new V(); K.bones[b].getWorldPosition(v); K.root.worldToLocal(v); return v; };
+T.place(-32,-3.95,-70,Math.PI/2,'board',[1,0,0]); P.state='ground'; T.run(0.1,{});
+let err=0, lift=0, frontMove=0, minZ=9, maxZ=-9, turn=0;
+for(let i=0;i<90;i++){ T.frame({ly:-1}); const r=loc('footR'), l=loc('footL'), gy=-P.rideHeight+0.03;
+  if(K.ctx.push>0.95 && P.pushU<0.4){ err=Math.max(err,Math.abs(r.y-gy)); minZ=Math.min(minZ,r.z); maxZ=Math.max(maxZ,r.z); }
+  if(K.ctx.push>0.95 && P.pushU>0.6 && P.pushU<0.8) lift=Math.max(lift,r.y-gy);
+  if(K.ctx.push>0.95) { frontMove=Math.max(frontMove,Math.hypot(l.x-0.02,l.y-0.03,l.z-0.25)); turn=Math.max(turn,K.body.rotation.y+Math.PI/2); } }
+ok(err<0.02, `pushing foot stays on the ground during contact (off by ${(err*100).toFixed(1)} cm)`);
+ok(maxZ-minZ>0.25, `and sweeps back along it (${((maxZ-minZ)*100).toFixed(0)} cm)`);
+ok(lift>0.08, `then lifts clear on the swing (${(lift*100).toFixed(0)} cm up)`);
+ok(frontMove<0.04, `front foot stays on the board (moves ${(frontMove*100).toFixed(1)} cm)`);
+ok(turn>0.6, `body turns toward travel (${turn.toFixed(2)} rad)`);
+// at cruise: pushing flickers on and off in the physics; the stroke must still run whole (phase only moves forward)
+let back=0, prevU=P.pushU; for(let i=0;i<240;i++){ T.frame({ly:-1}); const u=P.pushU; if(u<prevU && prevU-u<0.9 && K.ctx.push>0.3) back++; prevU=u; }
+ok(P.speedH>9 && back===0, `at cruise (${P.speedH.toFixed(1)} m/s) strokes run whole, no twitching (${back} reversals)`);
+// let go: the foot comes home to the board
+T.run(1.2,{}); const r=loc('footR');
+ok(K.ctx.push<0.05 && Math.hypot(r.x+0.03,r.z+0.28)<0.06 && r.y>0, `let go: foot back on the board (${r.x.toFixed(2)},${r.y.toFixed(2)},${r.z.toFixed(2)})`);
+return out;

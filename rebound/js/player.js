@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, wrapAngle, approach, smooth } from './util.js';
 import { makeGroundInfo, makeHitInfo } from './collision.js';
 import { FORMS } from './sphere.js';
+import { CONTACT } from './character.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const MODE = {
@@ -380,11 +381,24 @@ export class Player {
       // pushing
       const pushing = (wl > 0.3 && !this.braking) || inp.held.sprint;
       const cruise = inp.held.sprint ? 13 : 10;
-      if (pushing && this.state !== 'manual' && Math.abs(along) < cruise) {
-        const a = (inp.held.sprint ? 13 : 9) * dt;
-        this.vel.x += f.x * a * (dirSign); this.vel.z += f.z * a * (dirSign);
-        this.pushPhase += dt * 9; this.pushing = 1;
-      } else this.pushing = Math.max(0, (this.pushing || 0) - dt * 3);
+      // speed: unchanged from before (steady acceleration while pushing, up to cruise)
+      const want = pushing && this.state !== 'manual' && Math.abs(along) < cruise;
+      if (want) { const a = (inp.held.sprint ? 13 : 9) * dt; this.vel.x += f.x * a * (dirSign); this.vel.z += f.z * a * (dirSign); }
+      // the look: whole push strokes. One that starts always runs to the end of its foot contact, so riding at
+      // cruise speed (where pushing flickers on and off) no longer twitches the leg.
+      // strokes only while clearly below cruise: at top speed Kip just rides (the physics still tops up)
+      const look = want && Math.abs(along) < cruise - 0.8;
+      if (!this.stroking && look) { this.stroking = true; if (!(this.pushing > 0.05)) this.pushU = 0; this.pushLen = clamp(Math.abs(along) * 0.35, 0.35, 0.52); }
+      if (this.stroking) {
+        const prevU = this.pushU;
+        this.pushU += dt / (inp.held.sprint ? 0.62 : 0.8);
+        if (this.pushU >= 1) { this.pushU -= 1; this.pushLen = clamp(Math.abs(along) * 0.35, 0.35, 0.52); }
+        if (prevU < CONTACT && this.pushU >= CONTACT && !look) this.stroking = false;
+        this.pushing = 1;
+      } else {
+        this.pushing = Math.max(0, (this.pushing || 0) - dt * 4);
+        if (this.pushing > 0) this.pushU = Math.min(0.999, this.pushU + dt / 0.8); // the foot finishes its swing home
+      }
       // rolling resistance + slopes
       const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
       // pump: a clean vert landing drives speed through the transition, so a vert line can build height
@@ -429,7 +443,7 @@ export class Player {
     if (n.y < 0.95) { this.vel.addScaledVector(n, pop * 0.55); this.vel.y += pop * 0.5; }
     else this.vel.y = Math.max(this.vel.y, 0) + pop;
     if (this.state === 'manual') this.endManual();
-    this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0; this.flipsThisAir = 0; this.spinAcc = 0;
+    this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0; this.flipsThisAir = 0; this.spinAcc = 0; this.stroking = false; this.pushing = 0;
     this.combo.add('Ollie', 40, 0); this.popT = 0;
     this.g.audio.ollie(); this.kip.squash.kick(6); this.mox.squash.kick(3);
     this.g.rumble?.(0.25, 0.1, 60);
@@ -520,6 +534,7 @@ export class Player {
   // ---------------------------------------------------------------- manual
   startManual() {
     if (this.mode !== 'board') return;
+    this.stroking = false; this.pushing = 0;
     this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0; this.manualT = 0;
     this.manualNose = this.input.move.y < -0.5;
     this.combo.add(this.manualNose ? 'Nose Manual' : 'Manual', 100);
@@ -1363,7 +1378,7 @@ export class Player {
     k.ctx.pop = pop; k.ctx.absorb = absorb;
     k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
     k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
-    k.ctx.push = damp(k.ctx.push, this.pushing || 0, 9, dt); k.ctx.pushPhase = this.pushPhase;
+    k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 14, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
     k.ctx.throwT = 1 - clamp(this.throwT / 0.4, 0, 1);
     k.ctx.squash = clamp(1 - mox.squash.x, 0, 1);

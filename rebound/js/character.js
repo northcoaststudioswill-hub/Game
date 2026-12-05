@@ -130,9 +130,22 @@ class Pose {
 
 // ---------- clips: functions (pose, t, ctx) ----------
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
+const ease3 = (x) => x * x * (3 - 2 * x);
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _t = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0);
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function basePose(p) {
   p.sym('arm', 0.1, 0, -0.25).sym('fore', -0.35, 0, 0).sym('thigh', 0, 0, 0.03).s('smile', 0.4).s('lid', 0);
   return p;
+}
+// one push stroke, u in 0..1: contact (foot on the ground sliding back) for u < CONTACT, then the foot lifts
+// and swings forward to plant again. Returns the back foot's path in root space (z forward, x toe side
+// negative), plus load (0..1, weight on the stroke) and swing (-1 back .. 1 forward) for the arms.
+export const CONTACT = 0.45;
+function pushStroke(u, len = 0.6) {
+  const z0 = 0.16, z1 = z0 - len;
+  if (u < CONTACT) { const k = u / CONTACT; return { x: -0.2, z: lerp(z0, z1, smooth(k)), lift: 0, load: Math.sin(k * PI), swing: -1 + 2 * (1 - k) }; }
+  const k = (u - CONTACT) / (1 - CONTACT), e = smooth(k);
+  return { x: -0.2 - Math.sin(k * PI) * 0.04, z: lerp(z1, z0, e), lift: Math.sin(k * PI) * 0.17, load: 0, swing: -1 + 2 * e };
 }
 const CLIPS = {
   idle(p, t, c) {
@@ -203,11 +216,16 @@ const CLIPS = {
     // landing absorb: both knees bend deeper for a moment
     const ab = c.absorb || 0;
     if (ab > 0.001) { p.add('thighL', -0.45 * ab).add('thighR', -0.45 * ab).add('shinL', 0.8 * ab).add('shinR', 0.8 * ab).add('spine', 0.2 * ab); p.a[CH.hipY] -= 0.1 * ab; }
-    if (c.push > 0.001) { // kick push with back (L) foot, blended in by push weight (no snap)
-      const k = sin(c.pushPhase), w = Math.min(1, c.push);
-      p.add('thighL', (-0.2 + k * 0.6 - (-0.15 - cr * 0.6)) * w, 0.6 * w, (0.6 - 0.45) * w).add('shinL', (0.6 + Math.max(0, -k) * 0.8 - (0.3 + cr * 1.1)) * w);
-      p.add('thighR', -0.4 * w, 0, 0).add('shinR', 0.6 * w);
-      p.s('hipY', lerp(-0.08 - cr * 0.18, -0.18, w));
+    if (c.push > 0.001) { // push stroke: posture only here; the feet are placed by leg IK (Character.pushIK)
+      const w = Math.min(1, c.push), u = c.pushU || 0, st = pushStroke(u);
+      // turn the hips and shoulders toward travel, front knee takes the weight, lean into the stroke
+      p.s('bodyY', -PI / 2 + 0.8 * w);
+      p.add('head', -0.25 * w, 0.55 * w, 0).add('neck', -0.1 * w, 0.2 * w, 0);
+      p.add('spine', (-0.12 + 0.1 * st.load) * w, 0, 0).add('chest', -0.1 * w, 0, 0);
+      p.a[CH.hipY] -= (0.13 + 0.06 * st.load) * w;
+      // arms counter-swing with the pushing leg
+      const sw = st.swing;
+      p.add('armL', -0.45 * sw * w, 0, -0.35 * w).add('armR', 0.45 * sw * w, 0, 0.35 * w).add('foreL', -0.3 * w).add('foreR', -0.3 * w);
     }
     p.set('tail1', 0.2, 0.6).set('tail2', 0.2, 0.3).set('tail3', 0.3);
     p.s('curlL', 0.3).s('curlR', 0.3).s('smile', 0.9);
@@ -692,6 +710,48 @@ export class Kip {
     const s = this.squash.update(dt);
     const k = clamp(s, 0.6, 1.5);
     this.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
+    this.pushIK();
+  }
+
+  // push stroke feet: the back (R) foot plants beside the board and slides back along the ground; the front
+  // (L) foot stays put on the board while the body turns. Two-bone IK, blended in by the push weight.
+  pushIK() {
+    const c = this.ctx, w = Math.min(1, c.push || 0) * ease3(this.weights.skate || 0);
+    if (w < 0.002) return;
+    const st = pushStroke(c.pushU || 0, c.pushLen || 0.6), gy = (c.groundY ?? -0.13) + 0.03;
+    this.root.updateMatrixWorld(true);
+    const back = _v1.set(st.x, gy + st.lift, st.z), board = _v2.set(-0.03, 0.03, -0.28);
+    back.lerp(board, 1 - w);
+    this.solveLeg('R', back, w);
+    this.solveLeg('L', _v3.set(0.02, 0.03, 0.25), w);
+  }
+  solveLeg(s, target, w) {
+    const th = this.bones['thigh' + s], sh = this.bones['shin' + s], ft = this.bones['foot' + s];
+    const T = _t.copy(target).applyMatrix4(this.root.matrixWorld);
+    const H = th.getWorldPosition(_h);
+    const q0t = _qa.copy(th.quaternion), q0s = _qb.copy(sh.quaternion), q0f = _qc.copy(ft.quaternion);
+    // knee: pick the bend that puts the foot at the target's distance from the hip
+    const want = H.distanceTo(T), base = q0s.clone();
+    const dist = (d) => { sh.quaternion.copy(base).multiply(_qd.setFromAxisAngle(_X, d)); sh.updateMatrixWorld(true); return ft.getWorldPosition(_f).distanceTo(H); };
+    // knees only bend forward: the shin's total bend stays between 0.05 and 2.5 rad
+    const bend0 = this.pose.a[CH['shin' + s]], lo = 0.05 - bend0, hi = 2.5 - bend0;
+    let best = clamp(0, lo, hi), bestE = Infinity;
+    for (let d = lo; d <= hi; d += 0.12) { const e = Math.abs(dist(d) - want); if (e < bestE) { bestE = e; best = d; } }
+    for (let step = 0.075; step > 0.004; step *= 0.5) for (const d of [Math.max(lo, best - step), Math.min(hi, best + step)]) { const e = Math.abs(dist(d) - want); if (e < bestE) { bestE = e; best = d; } }
+    dist(best);
+    // hip: swing the thigh so the foot points at the target
+    const F = ft.getWorldPosition(_f);
+    const rot = _qd.setFromUnitVectors(_a.subVectors(F, H).normalize(), _b.subVectors(T, H).normalize());
+    const pw = th.parent.getWorldQuaternion(_qe), tw = th.getWorldQuaternion(_qf);
+    th.quaternion.copy(pw.invert().multiply(rot.multiply(tw)));
+    th.updateMatrixWorld(true);
+    // foot: sole level with the root
+    const fw = ft.getWorldQuaternion(_qf), up = _a.set(0, 1, 0).applyQuaternion(fw), rootUp = _b.set(0, 1, 0).applyQuaternion(this.root.getWorldQuaternion(_qe));
+    const lev = _qd.setFromUnitVectors(up, rootUp), fp = ft.parent.getWorldQuaternion(_qe);
+    ft.quaternion.copy(fp.invert().multiply(lev.multiply(fw)));
+    // blend with the animated pose
+    if (w < 1) { th.quaternion.slerpQuaternions(q0t, th.quaternion.clone(), w); sh.quaternion.slerpQuaternions(q0s, sh.quaternion.clone(), w); ft.quaternion.slerpQuaternions(q0f, ft.quaternion.clone(), w); }
+    th.updateMatrixWorld(true);
   }
 
   lookAt(dirX, dirY) { // pupils
