@@ -3,8 +3,8 @@
 // Writes PFX_hud_*.png and prints any HUD box that runs off screen or overlaps the minimap/hearts.
 module.exports = async (h)=>{
   const p=h.p, P=process.env.PFX||'h';
-  const startTouch = async()=>{ await h.tapSel('#btnNew'); await p.waitForTimeout(3500); for (let i=0;i<10;i++){ if(!await p.evaluate(()=>document.body.classList.contains('dlg-open'))) break; await h.tapSel('#dialog'); } };
-  const startPad = async()=>{ await h.tap(12); await h.tap(0); await p.waitForTimeout(4500); await h.tap(12); for (let i=0;i<10;i++){ if(!await p.evaluate(()=>document.body.classList.contains('dlg-open'))) break; await h.tap(0); await p.waitForTimeout(200);} };
+  const startTouch = async()=>{ await h.tapSel('#btnNew'); await p.waitForTimeout(3500); if(await p.evaluate(()=>document.body.classList.contains('dlg-skip'))) await h.tapSel('#dSkip'); for (let i=0;i<10;i++){ if(!await p.evaluate(()=>document.body.classList.contains('dlg-open'))) break; await h.tapSel('#dialog'); } };
+  const startPad = async()=>{ await h.tap(12); await h.tap(0); await p.waitForTimeout(4500); await h.tap(12); await h.tap(9); await p.waitForTimeout(300); for (let i=0;i<10;i++){ if(!await p.evaluate(()=>document.body.classList.contains('dlg-open'))) break; await h.tap(0); await p.waitForTimeout(200);} };
   if (h.tapSel) await startTouch(); else await startPad();
   const check = async(name)=>{ await p.waitForTimeout(250); await p.screenshot({path:`${P}_hud_${name}.png`});
     const r = await p.evaluate(()=>{ const box=(s)=>{ const e=document.querySelector(s); if(!e||!e.offsetParent&&getComputedStyle(e).position!=='fixed') return null; const b=e.getBoundingClientRect(); return b.width?b:null; };

@@ -31,6 +31,7 @@ import { Crown } from './crown.js';
 import { Locals } from './locals.js';
 import { Post } from './post.js';
 import { makeSky, TimeOfDay } from './sky.js';
+import { Opening } from './opening.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
@@ -88,6 +89,7 @@ class Game {
     this.crown = new Crown(this); this.crown.build();
     this.locals = new Locals(this); this.locals.build();
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
+    this.opening = new Opening(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -260,8 +262,8 @@ class Game {
 
   // ---------------------------------------------------------------- game services
   prompt(cond, label, fn) { if (cond) this.prompts.push({ label, fn }); }
-  dialog(lines, onDone, lastLabel) {
-    this.dlg = { lines, i: 0, onDone, lastLabel };
+  dialog(lines, onDone, lastLabel, opts = {}) {
+    this.dlg = { lines, i: 0, onDone, lastLabel, ...opts };
     this.talking = true; this.player.locked = true;
     this.showLine();
   }
@@ -269,6 +271,8 @@ class Game {
     const d = this.dlg; const [who, text] = d.lines[d.i];
     const last = d.i === d.lines.length - 1;
     this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue');
+    document.body.classList.toggle('dlg-skip', !!d.skip);
+    if (who === '~') { this.audio.tone?.(330, 330, 0.5, 'sine', 0.04); return; } // the narrator doesn't babble
     const pitch = { Moe: 0.6, Coo: 1.7, Moxie: 2.4, Kip: 1.2, Dot: 2.0, Flicker: 2.2, Vex: 0.9, Penny: 1.6, Gully: 1.8, Marquee: 1.1, Nana: 0.75, Puddle: 0.8, Glint: 2.1, Shelly: 1.9, Pinch: 1.3, Chip: 1.0, Bramble: 1.0, Fig: 1.5 }[who.split(' ')[0].replace(/[^A-Za-z]/g, '')] || 1.4;
     this.audio.babble(text.length, Math.min(12, Math.ceil(text.length / 10)), pitch);
   }
@@ -276,12 +280,18 @@ class Game {
     const d = this.dlg; if (!d) return;
     d.i++;
     if (d.i >= d.lines.length) {
-      this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
-      this.input.consume('jump'); this.input.consume('grab');
-      d.onDone?.();
+      this.endDialog();
       return;
     }
     this.showLine();
+  }
+  // close the open dialogue now (its last line, or a skip) and run what comes after it
+  endDialog() {
+    const d = this.dlg; if (!d) return;
+    this.dlg = null; this.talking = false; this.player.locked = false; this.hud.dialogue(null);
+    document.body.classList.remove('dlg-skip');
+    this.input.consume('jump'); this.input.consume('grab'); this.input.consume('pause');
+    d.onDone?.();
   }
   addBolts(n, p) { this.boltCount += n; this.fx.burst(p.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd23f, 6, 4); this.audio.collect(this.boltCount); }
   collectBolt(p) { this.input.rumble(0.12, 0, 40); this.boltCount++; this.fx.burst(p, 0xffd23f, 8, 3); this.audio.collect(this.boltCount); this.combo.flow('Bolt', 30, 1); }
@@ -415,6 +425,7 @@ class Game {
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
     $('#dialog').addEventListener('click', () => this.advanceDialog());
+    $('#dSkip').addEventListener('click', (e) => { e.stopPropagation(); this.opening.skip(); });
     $('#prompt').addEventListener('click', () => { if (this.prompts[0]) { this.prompts[0].fn(); } });
     $('#helpClose')?.addEventListener('click', () => this.hud.showHelp(false));
     // settings
@@ -460,6 +471,7 @@ class Game {
     this.input.onPress((a) => {
       this.audio.init();
       if (this.state === 'menu') return;
+      if (this.dlg?.skip && a === 'pause') { setTimeout(() => this.opening.skip(), 0); return; }
       if (this.dlg && (a === 'jump' || a === 'grab' || a === 'confirm')) { setTimeout(() => this.advanceDialog(), 0); return; }
       if (a === 'pause') {
         if (this.playground.building) return;
@@ -594,6 +606,7 @@ class Game {
     this.camRig.update(dt, p, this.input, this.fx.shake * (this.settings.shake ?? 1));
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
+    this.opening.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
   }

@@ -529,3 +529,24 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
 }
 #sub-settings h3 { margin: 14px 0 4px; font: 16px var(--head); color: var(--orange); letter-spacing: 1px; }
 body.tv #sub-settings h3 { font-size: 20px; }
+
+/* ---------- the opening: letterbox, narrator, skip, title card ---------- */
+body.cine::before, body.cine::after { content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #07060c; z-index: 15; pointer-events: none; animation: lbIn .6s ease-out both; }
+body.cine::before { top: 0; } body.cine::after { bottom: 0; }
+@keyframes lbIn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+body.cine #hud { opacity: 0; pointer-events: none; }
+body.cine #touch #stick, body.cine #touch .tb:not(.pause) { opacity: 0; pointer-events: none; }
+#dialog[data-who=narrator] { background: rgba(14, 11, 26, .9); color: #fff3c4; border-color: #ffd23f; box-shadow: 6px 6px 0 #07060c; text-align: center; }
+#dialog[data-who=narrator] .who { display: none; }
+#dialog[data-who=narrator] .text { font-family: var(--head); font-weight: 400; font-size: 21px; letter-spacing: .3px; padding-top: 2px; }
+#dialog[data-who=narrator] #dNext { background: #ffd23f; color: var(--ink); }
+#dSkip { display: none; float: left; background: transparent; color: inherit; border: 2px solid currentColor; border-radius: 10px; padding: 6px 12px; font-weight: 700; min-height: 44px; opacity: .75; }
+body.dlg-skip #dSkip { display: inline-block; }
+#dSkip .gp { font-size: .9em; }
+#titleCard { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.6); z-index: 25; text-align: center; opacity: 0; pointer-events: none; }
+#titleCard { white-space: nowrap; width: max-content; }
+#titleCard .logo { transform: rotate(-4deg); transform-origin: center; font-size: clamp(48px, 10vw, 130px); }
+#titleCard p { margin: 10px 0 0; font: clamp(20px, 3.4vw, 40px) var(--head); color: #fff3c4; letter-spacing: 6px; text-shadow: 4px 4px 0 var(--ink); }
+#titleCard.on { animation: slam 3.6s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes slam { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(.95); } 16% { transform: translate(-50%, -50%) scale(1.04); } 22%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { #titleCard.on { animation: fadeCard 3.6s both; transform: translate(-50%, -50%); } @keyframes fadeCard { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } } }

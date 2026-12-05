@@ -219,7 +219,7 @@ export function buildWorld(scene, cw, opts = {}) {
   B.cyl(-44, b1, -44, 2.2, 3, M.wood, { seg: 16 }); // water tower tank (legs below are decorative)
   B.add(new THREE.ConeGeometry(2.5, 1.4, 16), M.rust, -44, b1 + 3.7, -44);
   B.box(-38, b1, -46, 2, 1.2, 2, M.metal); B.box(-41, b1, -46, 1.5, 2.4, 1.5, M.metal, { uv: 1 }); // stepping AC units to tank top
-  B.box(-15, b2, -46, 2.4, 1.1, 1.6, M.metal); B.box(-8, b2, -42, 1.6, 1.1, 1.6, M.metal);
+  B.box(-15, b2, -46, 2.4, 1.1, 1.6, M.metal); B.box(-19, b2, -41, 1.6, 1.1, 1.6, M.metal); // (kept clear of the Opening Line)
   B.box(30, b4, -44, 2.4, 1.1, 1.6, M.metal); B.box(44, b4, -40, 3, 1.4, 3, M.glass, { tags: {} }); // skylight
   B.rail([V3(-27, b1 + 0.25, -43), V3(-21, b2 + 0.25, -43)], { posts: false, r: 0.09, mat: M.pipeRust, name: 'Steam Pipe' });
   B.rail([V3(-4, b2 + 0.25, -40), V3(4, b3 + 0.25, -40)], { posts: false, r: 0.09, mat: M.pipeRust, name: 'Steam Pipe' });
@@ -231,6 +231,42 @@ export function buildWorld(scene, cw, opts = {}) {
   const bb = addDecal(TX.graffiti(2), 12.5, b3 + 2.5, -43.97, 15, 5);
   sign('MOXIE COLA — IT BOUNCES BACK', '#ff4fa3', '#fff', 12.5, b3 + 4.4, -43.96, 15, 0.9, 0);
   for (const x of [6, 12.5, 19]) B.add(new THREE.CylinderGeometry(0.12, 0.12, 2), M.dark, x, b3 + 1, -44.8);
+  // KIP'S HOME: the hideout behind the Moxie Cola billboard, where the game starts. A mattress under a tarp,
+  // a crate for a table, a lantern, a string of lights, the broken half-board Moxie eats, and a Concrete
+  // Crown flyer taped to the back of the sign. Looks only (nothing to bump into on the Opening Line).
+  {
+    const hx = 20.6, hy = b3;
+    const mattress = toon(0x6a8fbf), pillow = toon(0xe8d8b0), tarp = toon(0xb08a5a), blanket = toon(0xc0503a);
+    B.add(new THREE.BoxGeometry(1.25, 0.22, 2.1), mattress, hx + 0.3, hy + 0.11, -46.9);
+    B.add(new THREE.BoxGeometry(0.9, 0.14, 0.45), pillow, hx + 0.3, hy + 0.29, -46.05, 0.1);
+    B.add(new THREE.BoxGeometry(1.2, 0.08, 1.2), blanket, hx + 0.3, hy + 0.26, -47.4, 0.15);
+    // a cardboard-box wall at the head of the bed
+    B.add(new THREE.BoxGeometry(1.4, 0.9, 0.5), tarp, hx + 0.3, hy + 0.45, -45.55, 0.05);
+    // crate table, lantern, tape deck, cans
+    B.add(new THREE.BoxGeometry(0.8, 0.6, 0.6), M.wood, 19.2, hy + 0.3, -45.4, 0.2);
+    B.add(new THREE.CylinderGeometry(0.11, 0.13, 0.28, 10), M.dark, 19.0, hy + 0.74, -45.35);
+    B.add(new THREE.SphereGeometry(0.1, 10, 8), M.lamp, 19.0, hy + 0.73, -45.35);
+    B.add(new THREE.BoxGeometry(0.42, 0.2, 0.16), M.trimRed, 19.45, hy + 0.7, -45.45, 0.3);
+    for (const [cx, cz] of [[18.3, -45.3], [18.5, -45.65], [21.6, -49.3]]) B.add(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 8), M.neonPink, cx, hy + 0.085, cz);
+    // the half-board: a snapped deck with one truck left
+    B.add(new THREE.BoxGeometry(0.24, 0.04, 0.5), M.ply, 21.4, hy + 0.32, -49.35, 0.3, -0.9);
+    B.add(new THREE.BoxGeometry(0.2, 0.05, 0.05), M.pipe, 21.45, hy + 0.25, -49.5, 0.3, -0.9);
+    // string lights from the billboard's east leg to the back corner
+    const a = V3(19, hy + 2.6, -44.8), c = V3(21.9, hy + 1.6, -49.9);
+    for (let i = 0; i <= 9; i++) { const t = i / 9, q = a.clone().lerp(c, t); q.y -= Math.sin(t * Math.PI) * 0.45; B.add(new THREE.SphereGeometry(0.06, 6, 5), i % 2 ? M.neonYel : M.neonPink, q.x, q.y, q.z); }
+    // the Crown flyer on the back of the sign, and Kip's tag
+    addDecal(TX.signTexture('CONCRETE CROWN', '#ffd23f', '#2a2530', 512, 160), 16.4, hy + 1.8, -44.43, 2.4, 0.75, Math.PI);
+    addDecal(TX.graffiti(4), 10.5, hy + 1.6, -44.43, 4.6, 2.3, Math.PI);
+  }
+  // KIP'S CHUTE: a plywood drop-in ramp Kip nailed together from B2's roof down to the terrace, with a pipe
+  // rail down its east side. The Opening Line rolls down it.
+  B.ramp(-6.5, -31.6, 1.6, 4.1, 1.6, b2, Math.PI, M.ply, { uv: 3 });
+  B.add(new THREE.BoxGeometry(0.12, 0.25, 8.5), M.hazard, -8.12, (1.6 + b2) / 2 + 0.06, -31.6, 0, Math.atan2(b2 - 1.6, 8.2));
+  B.add(new THREE.BoxGeometry(0.12, 0.25, 8.5), M.hazard, -4.88, (1.6 + b2) / 2 + 0.06, -31.6, 0, Math.atan2(b2 - 1.6, 8.2));
+  B.rail([V3(-5.7, b2 + 0.35, -35.4), V3(-5.7, 1.95, -27.6)], { posts: false, r: 0.07, mat: M.pipeRust, name: 'Chute Rail' });
+  for (const z of [-34, -31.6, -29.2]) { const y = 1.6 + (b2 - 1.6) * (z + 27.5) / -8.2; B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.4), M.dark, -5.7, y + 0.18, z); }
+  addDecal(TX.signTexture("KIP'S CHUTE", '#2a2530', '#ffd23f', 512, 128), -8.19, 4.3, -34, 2.6, 0.65, -Math.PI / 2);
+
   // alley dressing: dumpsters, wall graffiti, kicker
   for (const [x, z] of [[-24, -40], [24, -46], [-1.5, -47]]) B.box(x, 0, z, 1.6, 1.4, 2.6, M.trimTeal, { uv: 2 });
   addDecal(TX.graffiti(0), -25.98, 2.5, -42, 7, 3.5, Math.PI / 2);

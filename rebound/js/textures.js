@@ -439,7 +439,10 @@ export function signTexture(text, bg, fg, w = 512, h = 128, font = 'Impact') {
   const c = canvas(w, h), g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
-  g.fillStyle = fg; g.font = `900 ${h * 0.55}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  // shrink the type until the text fits inside the border
+  let size = h * 0.55; g.font = `900 ${size}px ${font}, "Arial Black", sans-serif`;
+  while (size > 10 && g.measureText(text).width > w - 40) { size *= 0.92; g.font = `900 ${size}px ${font}, "Arial Black", sans-serif`; }
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, w / 2, h / 2 + 4);
   return tex(c, false);
 }

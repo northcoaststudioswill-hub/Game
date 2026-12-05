@@ -20,6 +20,8 @@ const ok=(cond,what)=>{ note((cond?'PASS ':'FAIL ')+what); return cond; };
 // 0. intro
 M.s.intro=0; P.locked=false; idle(0.2);
 ok(!!g.dlg, 'intro dialogue starts'); await finishDialog(); ok(!g.dlg && !P.locked, 'intro dialogue closes, Kip free');
+ok(g.opening.line && P.mode==='board', 'the Opening Line starts on the roof');
+tp(-6,0.1,-15,0,'board'); idle(4); ok(M.s.intro===1 && !!g.dlg && g.dlg.lines[0][0]==='Moe Grubbins', 'rolling into the plaza ends it and Moe calls'); await finishDialog();
 
 // 1. Moe
 tp(-22,0.1,-15,-Math.PI/2); walk(-26,-15,1.5);

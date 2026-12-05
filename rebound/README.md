@@ -25,7 +25,7 @@ there are no asset files.
 
 ## Status (Dec 5 2026)
 
-- **Playable slice.** The whole story runs from intro to Cal's Canal Session, plus five rival sessions,
+- **Playable slice.** The whole story runs from the opening to Cal's Canal Session, plus five rival sessions,
   23 gaps, The Big Half vert ramp, the Deep End pool, Skate School, the Playground and replay/photo mode.
 - **Checked by script only.** Every check is a bot in headless Chromium with a simulated Xbox pad or emulated
   touch devices. Nothing has been confirmed on a real phone, TV or controller.
@@ -57,6 +57,15 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: a proper opening.** New Game now starts with a narrated, letterboxed fly-over of Scrap City: what the
+  city is, the Concrete Crown, the lights dying in the south lots, and Kip's home, a mattress behind the Moxie
+  Cola billboard on the shop-row roof. Moxie falls out of the sky, lands on the roof and picks Kip, and Kip
+  names it after the billboard. Then comes **The Opening Line**, a planned first run down to the plaza:
+  push along the roof, ollie the alley gap, carve onto Kip's Chute (a new plywood drop-in ramp from the roof
+  to the terrace), grind its rail and roll into the plaza through glowing gates that say what to press.
+  The title card slams in and Moe shouts across the plaza, which starts the story. A (or a tap) moves through
+  the narration; Start or "Skip intro" jumps straight to the line. Any way down to the plaza finishes it.
+  Bot-tested (`qa/bots/opening.txt`), checked by eye on TV and portrait phone; not yet played by a person.
 - **New: night falls when Grimlamp does.** Until Grimlamp is beaten, its drain shows: street lamps run
   dim and brown out every few seconds. Beating it fades the sky to a starry night over about six seconds,
   and every lamp comes back on at full strength. The skyline fills with lit windows, neon burns brighter,
@@ -200,7 +209,8 @@ there are no asset files.
   button is pressed again. The game says "Press any button" and waits, with the world frozen.
 
 **A first session (about 20–30 minutes)**
-1. Intro, then talk to Moe (Y) and clear the Doorbell Heist fight: Rubber unlocks.
+1. The intro (A moves on, Start skips it), then The Opening Line from Kip's roof to the plaza (RT push, A
+   ollie, B grind). Moe calls you over: talk to him (Y) and clear the Doorbell Heist fight; Rubber unlocks.
 2. Board around the plaza and the canal: ollies, flips (X + stick), grabs (Y + stick), grinds (B near
    a rail), manuals (LT), quarter-pipe air in the canal, reverts (B on landing).
 3. Fill the HYPE meter and try a special (X + Y in the air).
@@ -393,7 +403,12 @@ second use adds half, and further repeats add none. One mid-air shapeshift per j
 between moves; manuals and grinds keep it alive. Landing banks the chain and bailing loses it.
 
 **Missions and encounters**
-1. Intro, then **Moe's "Doorbell Heist"** (NPC mission): fight through the Scrapper gang and beat the
+0. **The opening:** a narrated fly-over of the city, Kip's rooftop home behind the Moxie Cola billboard,
+   Moxie's crash landing and its naming, then **The Opening Line**: six gates from the roof, over the alley
+   gap, down Kip's Chute (grind its rail) and into the plaza. Any route down finishes it; falling into the
+   alley just points you at the plaza, and a respawn puts you back at the nest to try the line again.
+   Finishing pays 15 bolts, plays the title card and Moe calls you over.
+1. **Moe's "Doorbell Heist"** (NPC mission): fight through the Scrapper gang and beat the
    **Bulwark** (stun it into walls, then grind its spine). Returning the Golden Doorbell unlocks the
    Rubber form.
 2. **Construction Tower** (platforming challenge): a rubber-only first ledge, moving platforms,
@@ -591,6 +606,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
 | `skate.js` | Game of S.K.A.T.E. with Fig: model, turn rules, Fig's trick list and make chances, letters HUD, results, save |
 | `crown.js` | The Concrete Crown: Marquee and the stage, unlock and objective, the three heats, the field's rolled scores, standings, rewards, the crown mesh Kip wears, save |
+| `opening.js` | The opening: the narrated camera shots, Moxie's meteor and naming, Start/Skip, the Opening Line gates, hints, the miss and finish rules, title card, Moe's call; save state in `missions.s.intro` (0, 0.5 on the line, 1 done) |
 | `sky.js` | Time of day: the sky shader (dusk and night blended by one number), the dusk and night lighting presets, the fade after Grimlamp, the drained-lamp brownouts, the skyline's night texture swap |
 | `post.js` | The post pass: half-float multisampled scene target, soft-knee bright pass, four-level down/up bloom chain, and a composite with vignette, ACES tone mapping, colour grade and sRGB output |
 | `locals.js` | Scrap City Locals: six resident models, their spots, story-aware gossip, per-district tape and gap tips, meeting bolts, save |
@@ -728,6 +744,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
 | `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
 | `bots/graphics.txt` | The post pass: on at High; its targets match the canvas and follow a resize; the scene target is multisampled half-float; a frame draws with no WebGL error; a plaza lamp's bulb is bright and has a halo with the pass on that it lacks with it off; the corners are darker than the centre; the shop facades carry a glow map for lit windows; neon and lamp materials are brighter than white; with the pass off the frame still draws; pause and play frames draw through it. | 13 checks pass. On the test machine's software renderer at 1280×720 a plaza frame went from 6.4 ms straight to the canvas to 10.3 ms through the pass. Checked by eye in nine spots, with the pass on and off. The first sky came out washed white around the sun after tone mapping, so the sun glow was made narrower and more orange. |
+| `bots/opening.txt` | The opening with the pad: a new game opens letterboxed on the narration with the HUD hidden, a caption with no speaker tag and a Skip button; Kip is home on the roof and Moxie hasn't arrived; A moves through the shots (wide city, the Crown stage, Grimlamp, Kip's roof); Moxie falls and lands by Kip; it becomes the board on its line; the last line starts the Opening Line, the letterbox goes, the camera returns, the objective and first gate show; the line saves and resumes from a load; the pad skates all 6 gates (5.4 s), grinds the chute rail, never bails; the title card plays, 15 bolts paid, Moe calls and the objective becomes Moe; Start skips the intro; falling into the alley points at the plaza; a respawn restarts the line; any way down finishes it; a finished save never replays it. | 31 checks pass. Laying out the line found that steering in the air off the 7 m roof landed Kip sideways and bailed, so the line goes down Kip's Chute, a new ramp, instead of a drop, and an AC unit on that roof was moved out of the way. The flyer on Kip's wall was clipped, so sign text now shrinks to fit (every sign benefits). The title card wrapped "RE/BOUND" onto two lines; fixed. `story.txt`, `flow-pad.js` (Start skips), `flow-touch.js` (taps through all 15 lines) and `flow-hud.js` were updated for the longer intro. |
 | `bots/sky.txt` | Sky: a fresh city is at dusk and Night can't be picked (the Style panel shows it locked: "Beat Grimlamp"); drained lamps stay under half strength and dip lower in brownouts; beating Grimlamp starts a fade to night that takes a few seconds; the lamps come back on at full; sky, fog and skyline are night; night draws with no WebGL error; Night is then unlocked and picked in the Style panel; Dusk fades back with the lamps still at full; both choices save, and loading brings night back. | 17 checks pass (the fade took 6.3 s). Checked by eye in nine spots: the first night was too blue and dark on the ground and on Kip, so it got a warmer, brighter fill and stronger lamp pools; the night skyline had too many lit windows and read as noise, so fewer are lit. |
 | `bots/ground.txt` | District grounds: the street is 7 patches with a vertex-colour wash, set just under the paving; 35 flat decals (crosswalks, manholes, grates, oil stains) and 12 weed strips exist; the analytic ground is still y=0 at 8 spots across the new surfaces; coasting half a second from 8 m/s ends at 7.76 m/s on asphalt, cobbles, gravel, junkyard dirt and brick. | 5 checks pass. `env-floating.js` still reports 0 floating parts of 667. Found from a top-down shot: the new street mesh won depth ties against the old plaza and playground paving when seen from high up, so the street now sits 6 mm lower and draws first; and the gravel's tyre tracks repeated like corduroy, so they are fainter and the tile is larger. Merging the decals took plaza draw calls from 559 to 543 (522 before this change). |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |

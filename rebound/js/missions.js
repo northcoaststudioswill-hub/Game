@@ -16,6 +16,7 @@ export class Missions {
   // current main objective for the tracker + compass marker
   objective() {
     const s = this.s, e = this.g.entities;
+    { const op = this.g.opening?.objective(); if (op) return op; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
       const left = e.enemies.filter((x) => x.alive).length;
@@ -122,18 +123,6 @@ export class Missions {
       if (c.t <= -8) { g.combo.bank(); this.endChallenge(); }
     }
     const s = this.s;
-    if (s.intro === 0 && g.state === 'play') {
-      s.intro = 1;
-      g.dialog([
-        ['???', '*boing* ... *boing* ... *BOING*'],
-        ['Kip', '...huh? Who\'s bouncing on my dumpster.'],
-        ['Moxie', '*chirp!* (A living ball with a face stares at you. It has clearly chosen you.)'],
-        ['Kip', 'Okay. Fine. You can come. Don\'t be weird.'],
-        ['Moxie', '*morphs into a skateboard and slides under your feet*'],
-        ['Kip', '...okay that\'s a little weird. Let\'s roll.'],
-        ['Moxie', '(Ride: {form1} board · {foot} hop off. {jump} ollie · {trick} flip · {grab} grab · {grind} grind · {manual} manual.)'],
-      ], () => { if (g.settings.school === false || g.school?.s.done) g.hud.showHelp(true); g.save(); });
-    }
     // reaching the playground the first time after recovering
     if (g.entities.recover.got && s.playgroundHint < 2 && g.playground.inLot(g.player.pos)) {
       s.playgroundHint = 2;

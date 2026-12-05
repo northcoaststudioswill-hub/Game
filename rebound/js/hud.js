@@ -69,8 +69,9 @@ export class HUD {
     document.body.classList.toggle('dlg-open', !!who);
     if (!who) { d.classList.remove('on'); this._dlgArgs = null; return; }
     this._dlgArgs = [who, text, nextLabel];
-    d.classList.add('on'); this.el.dWho.textContent = who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
-    d.dataset.who = who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
+    d.classList.add('on'); this.el.dWho.textContent = who === '~' ? '' : who; this.el.dText.innerHTML = rich(text); this.el.dNext.innerHTML = `${glyph('jump')} ${rich(nextLabel || 'Continue')}`;
+    d.dataset.who = who === '~' ? 'narrator' : who.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
+    const sk = document.getElementById('dSkip'); if (sk) sk.innerHTML = rich('{pause} Skip intro');
   }
   toast(text, kind = '') {
     for (const o of this.el.toasts.children) if (o._text === text && !o.classList.contains('out')) return; // no repeats on screen
