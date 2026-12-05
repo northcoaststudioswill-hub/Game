@@ -109,6 +109,17 @@ Everything learned goes into the **journal**: names and meanings, each person's 
 they remember of you, their customs, the words of theirs you understand, your recovered memories,
 and the places you have walked.
 
+**The Drafts.** Past the last line (the ruled cut across the valley by the boundary stone) the ground was
+never written, and the Makers' unfinished sketches still live there. *Scrawls* sleep as a ruled ring and a
+few scribbles; come within about thirteen steps and one draws itself up from the feet, stalks you, rears
+back and lunges. They are drawn as pencil on paper (hatching, an inked rim, a terracotta wash, graphite
+construction lines and guide circles that redraw ten times a second, no shadow). They cannot hold a shape on
+written ground and will not cross the last line, but their reach crosses it. A blow staggers one (three kill);
+the ray **inks** it (two shots) and it comes apart into hatch-dust. They hurt: 12 per smudge, two at a time at
+most; dodge through the lunge. Health mends slowly when left alone. If you are undone you are rebuilt where
+you last stood on written ground. A felled Scrawl is redrawn after a while, once you are far away.
+Standing south of the line and shooting is safe; that is the known cheap way, and meant to be only the start.
+
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
 ruin ledges, sitting at the edge of the land watching the last lights go. They brighten as you come
@@ -238,6 +249,10 @@ src/
     echoes.js (figures of the people who lived here, drawn in light rings where they once stood)
     sherds.js (pieces of the Makers' listening jars, with their stamps; carried and shown to the Hollowfolk)
     traces.js (the jar rows, the low kiln ruin, the Makers' inscribed stones and their script)
+  drafts/                 the Makers' unfinished sketches, hostile
+    draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, inked rim, erase)
+    scrawl.js             one Scrawl: body, graphite construction, state machine (sleep, draw, stalk, strike, ink, shatter)
+    drafts.js             the rules around them: the last-line leash, wake range, damage, knock-back, rebuilding him
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions

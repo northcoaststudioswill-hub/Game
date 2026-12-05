@@ -285,6 +285,42 @@ export class Sound {
     this._tone(o, { t: lead, freq: 70, dur: 0.18, gain: 0.35, glide: 0.6 });
   }
 
+  /** Pencil on paper: a Draft drawing itself up (1) or rearing back (2). */
+  scratch(pos, kind = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.0 + 0.2 * kind); if (!o) return;
+    const n = kind === 1 ? 9 : 5;
+    for (let i = 0; i < n; i++) this._noise(o, { t: i * (kind === 1 ? 0.19 : 0.1), dur: 0.1 + Math.random() * 0.08, type: 'bandpass', freq: 3200 + Math.random() * 2600, q: 2.4, gain: 0.2, attack: 0.01, sweep: 0.6 + Math.random() * 1.2 });
+    this._tone(o, { dur: kind === 1 ? 1.8 : 0.6, freq: kind === 1 ? 60 : 110, gain: 0.07, attack: 0.3, glide: kind === 1 ? 1.5 : 2.2 });
+  }
+
+  /** A ray or a blow inking a Draft: wet ink and a dry crack of paper. */
+  ink(pos, ray) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.0); if (!o) return;
+    this._noise(o, { dur: 0.16, type: 'bandpass', freq: ray ? 2200 : 1400, q: 1.1, gain: 0.4, attack: 0.002, sweep: 0.5 });
+    this._tone(o, { freq: ray ? 180 : 130, dur: 0.18, gain: 0.3, glide: 0.5 });
+    this._noise(o, { t: 0.02, dur: 0.05, type: 'highpass', freq: 5000, q: 0.7, gain: 0.2 });
+  }
+
+  /** A Draft coming apart: paper tearing, then a slow dry fall of hatch-dust. */
+  unmake(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.2); if (!o) return;
+    this._noise(o, { dur: 0.35, type: 'highpass', freq: 3000, q: 0.6, gain: 0.35, attack: 0.01, sweep: 0.5 });
+    this._tone(o, { freq: 220, dur: 0.9, gain: 0.12, glide: 0.35 });
+    for (let i = 0; i < 6; i++) this._noise(o, { t: 0.25 + i * 0.13, dur: 0.12, type: 'bandpass', freq: 2500 - i * 250, q: 2, gain: 0.1 });
+  }
+
+  /** Being smudged: a soft heavy blow and the pull of something being rubbed out. */
+  smudge(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.3); if (!o) return;
+    this._tone(o, { freq: 70, dur: 0.3, gain: 0.55, glide: 0.5 });
+    this._noise(o, { dur: 0.4, type: 'lowpass', freq: 900, q: 0.5, gain: 0.5, attack: 0.004, brown: true });
+    this._noise(o, { t: 0.05, dur: 0.5, type: 'bandpass', freq: 1800, q: 1.6, gain: 0.18, attack: 0.1, sweep: 0.3 });
+  }
+
   /** The arm forgetting again. */
   fade(pos) {
     if (!this.ready) return;

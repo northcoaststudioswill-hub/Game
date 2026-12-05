@@ -43,6 +43,7 @@ import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './
 import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
 import { Post } from './render/post.js';
+import { Drafts } from './drafts/drafts.js';
 
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -96,6 +97,7 @@ class Game {
 
     // gameplay foundation
     this.player = new PlayerState();
+    this.player.on('collapse', () => { if (this.drafts) this.drafts.collapse(); else this.player.heal(this.player.health.max); });
     this.interactions = new InteractionSystem();
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
     this.rings = new ImpactRings(8); this.scene.add(this.rings.group);
@@ -222,7 +224,10 @@ class Game {
     if (this.pool) { this.pool.dispose(); this.pool = null; }
     if (this.stones) { this.stones.dispose(); this.stones = null; }
     if (this.camp) { this.camp.dispose(); this.camp = null; }
+    if (this.drafts) { this.scene.remove(this.drafts.group); this.drafts.dispose(); this.drafts = null; }
     if (!w.site) return;
+    // the Drafts: what the Makers never finished, past the last line
+    this.drafts = new Drafts(this); this.scene.add(this.drafts.group);
     // the Clay Shelf's chimes, kiln and hearth
     if (this.hollow) { this.camp = new CampLife(w, this.scene, this.hollow, this.village, this.sound); this.camp.register(I, this); }
     // echoes: the people who were here, still caught at the places they were
@@ -520,6 +525,7 @@ class Game {
     if (this.stones) this.stones.update(dt);
     if (this.camp) this.camp.update(dt, c);
     if (this.stele) this.stele.update(dt);
+    if (this.drafts) this.drafts.update(dt, this.time);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
     this.listen(dt);
@@ -565,7 +571,7 @@ class Game {
       const p = this._hp || (this._hp = new THREE.Vector3());
       const power = c.attackPower * (c.attackIndex === 2 ? 1.5 : 1);
       // anything strikeable answers strike(point, dirX, dirZ, power) and has x, z
-      for (const target of [this.stele, ...(this.cairns || [])]) {
+      for (const target of [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])]) {
         if (!target) continue;
         p.copy(hand); p.x += fx * 0.22; p.z += fz * 0.22;
         if (!target.strike(p, fx, fz, power)) continue;
@@ -596,7 +602,7 @@ class Game {
       this.sound.fire(R.muzzle, 0);
       const d = this._rd || (this._rd = new THREE.Vector3());
       d.set(Math.sin(c.yaw) * Math.cos(c.aimPitch), -Math.sin(c.aimPitch), Math.cos(c.yaw) * Math.cos(c.aimPitch));
-      const targets = [this.stele, ...(this.cairns || [])];
+      const targets = [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])];
       // aim assist: a target close to the line of fire pulls the beam onto its middle
       let best = null, bestA = 0.2;
       for (const tg of targets) {

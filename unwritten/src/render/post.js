@@ -197,7 +197,7 @@ export class Post {
 
   /** A swell of colour when something is remembered or heard; `kind`: memory | echo | song | stone. */
   pulse(kind = 'memory', amount = 1) {
-    const col = { memory: '#ffd29a', echo: '#ffe6b8', song: '#bfe6dc', stone: '#ffc98a' }[kind] || '#ffd9a0';
+    const col = { memory: '#ffd29a', echo: '#ffe6b8', song: '#bfe6dc', stone: '#ffc98a', erase: '#dcd2bd' }[kind] || '#ffd9a0';
     this.pulseCol.set(col); this.pulseA = Math.max(this.pulseA, amount);
   }
 

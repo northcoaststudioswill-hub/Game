@@ -215,6 +215,42 @@ low flats the water leaves dry into clay pans split into plates, as round Hann's
 the sand, most by the stream. By Brann's bench one of Hiv's stones lies split by frost, a daub of
 Hann's clay already in the crack.
 
+## The Drafts
+
+*Proposed; the second native people of the world, and its first enemies.*
+
+- **What they are.** Before the Makers wrote the land they drafted it, and they drafted people too:
+  figures sketched to see how a person should stand, and never finished. The Drafts are those
+  sketches. They live past the last line, where "nothing has been laid down: no beds, no ground that
+  will hold a name." The boundary tablet says jars set out there "only hear the quiet". The Drafts
+  are what hears it. They are made of what the Makers meant: guide circles at the joints, a
+  centre-line, proportion ticks, graphite hatching where the light would fall, and patches rubbed
+  out where a decision was never made.
+- **How they know.** The Ouren know the world by sound. The Drafts know it by what is missing. A
+  thing that makes no sound is very nearly not there to the Ouren, so the Ouren cannot see the Drafts
+  at all; he, the Silent One, can. He is the only one who can tell the Ouren they are there.
+- **What they want.** To be finished. A Draft has no fixed shape, no name and no note, and it is
+  drawn toward whatever is most written: him (the light in his chest, the beds in his body), a jar,
+  an Ouren. Close to something written, a Draft tries to take its definition by rubbing it out
+  (erasing) and drawing itself over the blank. That is the danger: a Scrawl that reaches him does not
+  wound him so much as smudge him.
+- **The Scrawls** are the hungry, unfinished ones: tall, gaunt, almost all construction line, one
+  inked eye and a wash of terracotta where a heart was meant. They sleep as a few scribbles and a
+  ruled ring on the ground until something written comes near, and then draw themselves in from
+  the feet up.
+- **The leash.** A Draft cannot hold a shape on written ground. At the last line they begin to rub
+  themselves out, and they will not cross it. The Ouren are safe in their valley. For now.
+- **Fixing them.** His light-arm is the ray the walkers carried, and a Draft struck by it is *inked*:
+  the beam forces a single decided shape into it, ink floods through it from the wound, and the
+  finished figure comes apart into hatch-dust. Whether that is a death or the only finishing they
+  were ever given is left open. A Scrawl needs two rays or three blows.
+- **If he comes apart.** He is rebuilt where he last stood on written ground (the chamber's
+  inheritance). It is not nothing: each time, a little less of the first waking remains.
+- **Look.** A third construction, distinct from the others: his body is lines of light, the world is
+  layers of rock, the Ouren are glazed clay, and the Drafts are *pencil on paper* (dark lines that
+  take light in where his give it out), hand-drawn on a stepped 10-frames-a-second boil, with no
+  shadow of their own.
+
 ## Places
 
 | Place | Hollowfolk name | What is there |
