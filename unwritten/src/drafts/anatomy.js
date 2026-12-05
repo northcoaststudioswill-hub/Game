@@ -1,0 +1,134 @@
+// The Drafts' anatomy: body plans for the Makers' unfinished figures.
+//
+// Design (see WORLD.md, "The Drafts"):
+//
+//  - UNEVEN FINISH. A Draft is drawn to different stages across its body, the way a figure on a
+//    study sheet is: the parts its maker worked are solid paper, hatched and inked; the rest are
+//    still construction (rings round a tube, the edges of a box, a guide circle at a joint). Every
+//    primitive carries a `fin` (0 construction only, 1 finished) that can change along its length,
+//    so an arm can be rendered at the shoulder and dissolve into rings by the wrist.
+//  - THE GAP. Loomis's mannequin: an egg for the rib cage, a box for the pelvis, nothing between
+//    them but the line of action. The waist of a Draft is a gap you can see through.
+//  - PROPORTION. Drafted "to see how a person should stand", never settled: nine heads tall, arms to
+//    the knee, fingers a hand long. The worked hand is the most finished thing on it.
+//  - ONE INKED EYE. The one decision the maker made firmly. It follows him.
+//
+// A plan is joints (a parent, a rest offset and the primitives baked into it), plus what the
+// graphite pass draws over it: the line of action, joint circles, overshooting girdle lines,
+// chains for pentimenti (ghosts of earlier poses), the feet that scuff the ground, annotations.
+//
+// Primitive kinds, all in the joint's own space:
+//   limb  { a, b, r: [r0, r1], belly, fin: [f0, f1] }     a tapered tube with rounded ends
+//   ell   { c, r: [rx, ry, rz], fin, finAxis, finRange }  an ellipsoid (fin may grade along an axis)
+//   box   { c, s: [sx, sy, sz], fin }                      a softened box
+//   head  { c, r: [rx, ry, rz], fin: [jaw, crown] }        a Loomis head: a ball with its sides cut flat
+// `acc`: 1 the terracotta wash where a heart was meant, 2 the inked eye, 3 the eye's highlight.
+
+const L = (a, b, r0, r1, belly = 0.15, fin = 1, more = {}) => ({ k: 'limb', a, b, r: [r0, r1], belly, fin: Array.isArray(fin) ? fin : [fin, fin], ...more });
+const E = (c, r, fin = 1, more = {}) => ({ k: 'ell', c, r, fin, ...more });
+
+// ---------------------------------------------------------------- the Scrawl
+// A tall, hungry figure study. The right arm and hand were worked over and over (the hand is the
+// best-drawn thing on it, and it reaches with it); the left arm was abandoned at the elbow; the legs
+// were blocked in and never resolved below the knee; the feet are a few marks.
+
+const fingers = (s, len, curl) => {
+  const out = [];
+  [[-0.032, 1.0], [-0.011, 1.12], [0.011, 1.05], [0.031, 0.86]].forEach(([x, k]) => {
+    const l1 = len * 0.55 * k, l2 = len * 0.45 * k;
+    out.push(L([x * s, -0.11, 0.004], [x * s * 1.25, -0.11 - l1, 0.02], 0.0115, 0.0095, 0.1, 1));
+    out.push(L([x * s * 1.25, -0.11 - l1, 0.02], [x * s * 1.35, -0.11 - l1 - l2 * 0.8, 0.02 + l2 * curl], 0.0095, 0.004, 0.05, [1, 0.75]));
+  });
+  out.push(L([0.042 * -s, -0.05, 0.02], [0.07 * -s, -0.15, 0.07], 0.013, 0.007, 0.1, 1));   // thumb
+  return out;
+};
+
+export const SCRAWL = {
+  kind: 'scrawl', scale: 0.92, height: 2.62, hp: 3,
+  paper: '#efe5cf', accent: '#c0613e', tone: 0,
+  joints: [
+    { n: 'pelvis', p: null, pos: [0, 1.22, 0], circle: 0.19, prims: [{ k: 'box', c: [0, -0.01, 0], s: [0.31, 0.2, 0.19], fin: 0.42 }] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.11, 0], prims: [] },
+    { n: 'chest', p: 'spine', pos: [0, 0.4, 0], prims: [
+      E([0, 0.17, 0], [0.165, 0.25, 0.125], [0.35, 1], { finAxis: 1, finRange: [-0.07, 0.05] }),
+      E([-0.05, 0.19, 0.098], [0.05, 0.062, 0.03], 1, { acc: 1 }),
+    ] },
+    { n: 'neck', p: 'chest', pos: [0, 0.4, 0.02], prims: [L([0, 0, 0], [0, 0.18, 0.04], 0.034, 0.028, 0, [0.55, 0.15])] },
+    { n: 'head', p: 'neck', pos: [0, 0.19, 0.05], circle: 0, prims: [
+      { k: 'head', c: [0, 0.13, 0], r: [0.102, 0.122, 0.118], fin: [0.45, 1.3] },
+      E([0.038, 0.118, 0.104], [0.03, 0.0135, 0.012], 1, { acc: 2 }),
+      E([0.046, 0.123, 0.114], [0.0065, 0.0055, 0.004], 1, { acc: 3 }),
+    ] },
+    // the worked arm
+    { n: 'shR', p: 'chest', pos: [-0.235, 0.32, 0], circle: 0.075, prims: [L([0, 0, 0], [0, -0.6, 0], 0.056, 0.04, 0.28, 1)] },
+    { n: 'elR', p: 'shR', pos: [0, -0.6, 0], circle: 0.055, prims: [L([0, 0, 0], [0, -0.57, 0], 0.043, 0.027, 0.22, 1)] },
+    { n: 'wrR', p: 'elR', pos: [0, -0.57, 0], prims: [E([0, -0.065, 0.004], [0.047, 0.068, 0.019], 1), ...fingers(-1, 0.27, 0.35)] },
+    // the abandoned arm
+    { n: 'shL', p: 'chest', pos: [0.235, 0.32, 0], circle: 0.075, prims: [L([0, 0, 0], [0, -0.6, 0], 0.054, 0.04, 0.2, [0.85, 0.05])] },
+    { n: 'elL', p: 'shL', pos: [0, -0.6, 0], circle: 0.055, prims: [L([0, 0, 0], [0, -0.56, 0], 0.04, 0.027, 0.15, 0)] },
+    { n: 'wrL', p: 'elL', pos: [0, -0.56, 0], prims: [E([0, -0.08, 0], [0.05, 0.085, 0.02], 0)] },
+    // legs: blocked in, unresolved below the knee
+    ...['L', 'R'].flatMap((side) => { const s = side === 'L' ? 1 : -1; return [
+      { n: 'hip' + side, p: 'pelvis', pos: [s * 0.1, -0.07, 0], circle: 0.085, prims: [L([0, 0, 0], [0, -0.6, 0], 0.074, 0.048, 0.22, [0.95, 0.55])] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.6, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.58, 0], 0.05, 0.03, 0.18, [0.55, 0])] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.58, 0], prims: [L([0, -0.025, -0.03], [0, -0.05, 0.17], 0.036, 0.018, 0, 0)] },
+    ]; }),
+  ],
+  action: [['head', [0, 0.3, 0.02]], ['neck', [0, 0.08, 0.02]], ['chest', [0, 0.2, 0.03]], ['spine', [0, 0, 0]], ['pelvis', [0, -0.05, 0]], ['kn' + 'R', [0, -0.1, 0]]],
+  girdles: [['chest', [-0.5, 0.33, 0], [0.5, 0.31, 0]], ['pelvis', [-0.36, -0.03, 0], [0.36, -0.05, 0]]],
+  chains: [['pelvis', 'chest', 'neck', 'head'], ['chest', 'shR', 'elR', 'wrR'], ['chest', 'shL', 'elL', 'wrL'], ['pelvis', 'hipL', 'knL', 'ankL'], ['pelvis', 'hipR', 'knR', 'ankR']],
+  feet: ['ankL', 'ankR'], stride: 0.9,
+  hand: 'wrR', eye: ['head', [0.038, 0.118, 0.12]],
+  annotate: true,
+};
+
+// ---------------------------------------------------------------- the Hatcher
+// A shading study. The maker drew the mass of the shoulders and back again and again, toning them
+// down until the paper was nearly black, and gave up on the legs. It walks on its knuckles, and the
+// loose hatching it was shaded with stands up off its back in bundles that it pulls off and throws.
+
+export const HATCHER = {
+  kind: 'hatcher', scale: 0.86, height: 1.75, hp: 1.5,
+  paper: '#e2d6bd', accent: '#a86a3a', tone: 0.3,
+  joints: [
+    { n: 'pelvis', p: null, pos: [0, 0.64, 0], circle: 0.15, prims: [{ k: 'box', c: [0, 0, 0], s: [0.24, 0.17, 0.17], fin: 0.3 }] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.09, 0], prims: [] },
+    { n: 'chest', p: 'spine', pos: [0, 0.3, 0], prims: [
+      E([0, 0.2, 0], [0.27, 0.31, 0.21], 1),
+      E([0, 0.36, -0.12], [0.2, 0.2, 0.12], 1),                                // the hump of the back
+      E([0.02, 0.3, -0.21], [0.09, 0.07, 0.03], 1, { acc: 1 }),               // a thumb-smudge of ochre
+    ] },
+    { n: 'neck', p: 'chest', pos: [0, 0.4, 0.14], prims: [L([0, 0, 0], [0, 0.08, 0.06], 0.05, 0.04, 0, [0.6, 0.3])] },
+    { n: 'head', p: 'neck', pos: [0, 0.07, 0.07], prims: [
+      { k: 'head', c: [0, 0.08, 0.05], r: [0.1, 0.105, 0.118], fin: [0.4, 1.2] },
+      E([0.035, 0.08, 0.16], [0.03, 0.014, 0.012], 1, { acc: 2 }),
+      E([0.042, 0.085, 0.169], [0.007, 0.006, 0.004], 1, { acc: 3 }),
+    ] },
+    ...['L', 'R'].flatMap((side) => { const s = side === 'L' ? 1 : -1; return [
+      { n: 'sh' + side, p: 'chest', pos: [s * 0.31, 0.34, 0.03], circle: 0.1, prims: [L([0, 0, 0], [0, -0.6, 0], 0.085, 0.058, 0.34, 1)] },
+      { n: 'el' + side, p: 'sh' + side, pos: [0, -0.6, 0], circle: 0.07, prims: [L([0, 0, 0], [0, -0.6, 0], 0.062, 0.046, 0.25, 1)] },
+      { n: 'wr' + side, p: 'el' + side, pos: [0, -0.6, 0], prims: [
+        E([0, -0.06, 0.01], [0.065, 0.055, 0.072], 1),
+        L([s * -0.035, -0.08, 0.06], [s * -0.04, -0.1, 0.12], 0.018, 0.012, 0, 0.8),
+        L([0, -0.085, 0.07], [0, -0.105, 0.13], 0.018, 0.012, 0, 0.8),
+        L([s * 0.035, -0.08, 0.06], [s * 0.04, -0.1, 0.12], 0.018, 0.012, 0, 0.8),
+      ] },
+      { n: 'hip' + side, p: 'pelvis', pos: [s * 0.11, -0.06, 0], circle: 0.07, prims: [L([0, 0, 0], [0, -0.32, 0], 0.07, 0.05, 0.2, [0.45, 0])] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.32, 0], prims: [L([0, 0, 0], [0, -0.28, 0], 0.048, 0.03, 0.1, 0)] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.28, 0], prims: [L([0, -0.02, -0.02], [0, -0.04, 0.12], 0.03, 0.016, 0, 0)] },
+    ]; }),
+  ],
+  action: [['head', [0, 0.16, 0.04]], ['neck', [0, 0.04, 0.03]], ['chest', [0, 0.42, -0.1]], ['chest', [0, 0.05, -0.05]], ['pelvis', [0, 0, -0.04]]],
+  girdles: [['chest', [-0.52, 0.35, 0.03], [0.52, 0.33, 0.03]]],
+  chains: [['pelvis', 'chest', 'neck', 'head'], ['chest', 'shR', 'elR', 'wrR'], ['chest', 'shL', 'elL', 'wrL'], ['pelvis', 'hipL', 'knL', 'ankL'], ['pelvis', 'hipR', 'knR', 'ankR']],
+  feet: ['wrL', 'wrR'], stride: 0.75,
+  hand: 'wrR', eye: ['head', [0.03, 0.07, 0.15]],
+  // the bundles of loose hatching on its back: anchor and lean, in chest space
+  quills: Array.from({ length: 6 }, (_, i) => {
+    const u = i / 5 - 0.5;
+    return { at: [u * 0.36, 0.46 - Math.abs(u) * 0.14, -0.22 + Math.abs(u) * 0.06], dir: [u * 1.1, 0.8, -0.5], len: 0.62 - Math.abs(u) * 0.16 };
+  }),
+  annotate: false,
+};
+
+export const PLANS = { scrawl: SCRAWL, hatcher: HATCHER };

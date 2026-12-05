@@ -289,6 +289,15 @@ export class Sound {
   scratch(pos, kind = 1) {
     if (!this.ready) return;
     const o = this._out(pos, 1.0 + 0.2 * kind); if (!o) return;
+    if (kind === 4) {      // a single soft stroke: a footfall
+      this._noise(o, { dur: 0.06 + Math.random() * 0.04, type: 'bandpass', freq: 2600 + Math.random() * 1800, q: 2.5, gain: 0.07, attack: 0.008, sweep: 0.7 });
+      return;
+    }
+    if (kind === 5) {      // the eraser, rubbing, then one decided line
+      for (let i = 0; i < 4; i++) this._noise(o, { t: i * 0.08, dur: 0.07, type: 'lowpass', freq: 900, q: 0.8, gain: 0.16, attack: 0.01, brown: true });
+      this._noise(o, { t: 0.4, dur: 0.22, type: 'bandpass', freq: 3600, q: 2, gain: 0.16, attack: 0.02, sweep: 1.4 });
+      return;
+    }
     if (kind === 3) {      // a fling: three quick dry flicks
       for (let i = 0; i < 3; i++) this._noise(o, { t: i * 0.06, dur: 0.07, type: 'bandpass', freq: 4200 + i * 700, q: 2, gain: 0.22, attack: 0.004, sweep: 0.4 });
       return;

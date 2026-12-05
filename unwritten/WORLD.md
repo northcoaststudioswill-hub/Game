@@ -217,45 +217,96 @@ Hann's clay already in the crack.
 
 ## The Drafts
 
-*Proposed; the second native people of the world, and its first enemies.*
+*The second native people of the world, and its first enemies.*
 
 - **What they are.** Before the Makers wrote the land they drafted it, and they drafted people too:
   figures sketched to see how a person should stand, and never finished. The Drafts are those
   sketches. They live past the last line, where "nothing has been laid down: no beds, no ground that
-  will hold a name." The boundary tablet says jars set out there "only hear the quiet". The Drafts
-  are what hears it. They are made of what the Makers meant: guide circles at the joints, a
-  centre-line, proportion ticks, graphite hatching where the light would fall, and patches rubbed
-  out where a decision was never made.
+  will hold a name" (the ground there is bare: no plant, no pebble, a page). The boundary tablet says
+  jars set out there "only hear the quiet". The Drafts are what hears it.
 - **How they know.** The Ouren know the world by sound. The Drafts know it by what is missing. A
   thing that makes no sound is very nearly not there to the Ouren, so the Ouren cannot see the Drafts
   at all; he, the Silent One, can. He is the only one who can tell the Ouren they are there.
 - **What they want.** To be finished. A Draft has no fixed shape, no name and no note, and it is
   drawn toward whatever is most written: him (the light in his chest, the beds in his body), a jar,
-  an Ouren. Close to something written, a Draft tries to take its definition by rubbing it out
-  (erasing) and drawing itself over the blank. That is the danger: a Scrawl that reaches him does not
-  wound him so much as smudge him.
-- **The Scrawls** are the hungry, unfinished ones: tall, gaunt, almost all construction line, one
-  inked eye and a wash of terracotta where a heart was meant. They sleep as a few scribbles and a
-  ruled ring on the ground until something written comes near, and then draw themselves in from
-  the feet up.
-- **The Hatchers** are smaller drawings, hunched and half-legged, by a hand that gave up on the legs and
-  worked only the throwing arm, over and over. They keep their distance and fling hatch-strokes (shading
-  that has come loose) in threes. A stroke can cross the last line, but written ground rubs it out
-  within about eleven steps. One ray, or two blows.
+  an Ouren. Close to something written, a Draft tries to take its definition by rubbing it out and
+  drawing itself over the blank. A Draft that reaches him does not wound him so much as smudge him.
 - **The leash.** A Draft cannot hold a shape on written ground. At the last line they begin to rub
   themselves out, and they will not cross it. The Ouren are safe in their valley. For now.
-- **Fixing them.** His light-arm is the ray the walkers carried, and a Draft struck by it is *inked*:
-  the beam forces a single decided shape into it, ink floods through it from the wound, and the
-  finished figure comes apart into hatch-dust. Whether that is a death or the only finishing they
-  were ever given is left open. A Scrawl needs two rays or three blows.
+
+### How a Draft is drawn
+
+A third construction, distinct from the others: his body is lines of light, the world is layers of
+rock, the Ouren are glazed clay, and the Drafts are *pencil on paper* (dark lines that take light in
+where his give it out). The design rules:
+
+- **Uneven finish.** A Draft is drawn to different stages across its body, the way a figure on a
+  study sheet is. The parts its maker worked are solid paper: toothy, hatched in up to three layers
+  that follow the form, with an inked edge. The parts the maker never reached are still
+  construction: rings round a tube and its two contour lines, the twelve edges of a box, the outline
+  and equator of an egg. Where the paper stops it stops raggedly, in a band of loose dense strokes.
+- **The gap.** An egg for the rib cage, a box for the pelvis, and nothing between them but the line
+  of action, drawn heavy through the whole figure. You can see through a Draft's waist.
+- **Proportion never settled.** Nine heads tall, arms to the knee, fingers a hand long. A proportion
+  scale ticked in heads stands beside a Scrawl, and a note in the Makers' script by its head, with a
+  leader line and one terracotta tick where the maker meant something.
+- **One inked eye**, the one firm decision, with the paper left in it as a highlight. It follows him.
+- **A Loomis head**: a ball with its sides cut flat, the centre line drawn round it, the brow line,
+  the side plane, and a jaw that was never decided (drawn twice).
+- **Pentimenti.** The faint lines of where its limbs were a moment ago stay behind it. It never rubs
+  out its mistakes properly.
+- **Drawn, not animated.** Pose and position are both redrawn twelve times a second, and every
+  redraw re-rolls the tremble, the paper's edge and the graphite.
+- **It leaves marks.** A ruled ring where it sleeps (with a few scribbles), and short scuffs of
+  graphite where its feet (or knuckles) come down, fading.
+- **Damage is drawing.** A blow tears the paper, a ragged hole you can see through, smudged at the
+  edge. A ray floods ink in from the wound, bleeding terracotta at its front. When it is decided, the
+  ink runs through all of it, and for a moment it is *finished*: every part drawn in, even the ones
+  its maker never reached. Then it comes apart into hatch-dust. Whether that is a death or the only
+  finishing they were ever given is left open.
 - **Kept lines.** In each Draft one line was right. When it comes apart that line stays, hanging over
   the spot as a terracotta spiral, and if he takes it, it goes into him and mends him.
-- **If he comes apart.** He is rebuilt where he last stood on written ground (the chamber's
-  inheritance). It is not nothing: each time, a little less of the first waking remains.
-- **Look.** A third construction, distinct from the others: his body is lines of light, the world is
-  layers of rock, the Ouren are glazed clay, and the Drafts are *pencil on paper* (dark lines that
-  take light in where his give it out), hand-drawn on a stepped 10-frames-a-second boil, with no
-  shadow of their own.
+
+### The Scrawls
+
+Tall, hungry figure studies. The right arm and hand were worked over and over (the hand is the
+best-drawn thing on it: four long fingers and a thumb, always moving); the left arm was abandoned at
+the elbow; the legs were blocked in and never resolved below the knee; the feet are a few marks. A
+terracotta wash where a heart was meant.
+
+- **Measuring.** The first thing a Scrawl does on its feet is take his measure, as a draughtsman
+  does: the worked arm held out straight, thumb up, head tipped, sighting along it. A dashed
+  terracotta sight line runs from its eye past its thumb to him, and his height is bracketed and
+  ticked in eighths. It is taking his proportions to copy them. It does it again while it stalks.
+- **Corrections.** Now and then a limb (the abandoned arm, a leg, the head) is rubbed out to its
+  construction and drawn again a little to one side, with the sound of an eraser and one decided line.
+- **Stalking.** A long loping gait, hips rolling, head carried forward and low, the abandoned arm
+  swinging dead.
+- **Striking.** It rears up with the worked arm drawn back over its head and the body wound away
+  from it, then swipes down and across with the whole body thrown after the hand. Two of them at
+  most go for him at once. Two rays or three blows.
+
+### The Hatchers
+
+Shading studies that got up. The maker worked the mass of the shoulders and back again and again,
+toning them down until the paper was nearly black, and gave up on the legs. So it goes on its
+knuckles, rocking forward on both arms together and swinging its stub legs after, head low and thrust
+out, one eye up; an ochre thumb-smudge on its back.
+
+- **Its back is its ammunition.** The loose hatching it was shaded with stands up off its back in
+  six bundles. It reaches back over the hump, pulls one off, and slings it sidearm; the strokes tumble
+  as they fly. You can see how many bundles it has left.
+- **Redrawing.** With fewer than three it backs away from him and draws them again, scribbling over
+  its own shoulder with the other hand.
+- **Distance.** It comes into throwing range, backs off when he closes, sidesteps otherwise.
+- **The one that reaches across.** A thrown stroke can cross the last line, but written ground rubs
+  it out within about eleven steps. One ray, or two blows.
+
+### If he comes apart
+
+He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
+forget him for a breath. It is not nothing: each time, a little less of the first waking remains.
+What he has seen of them goes into the journal, under *Unfinished*, in his own words.
 
 ## Places
 

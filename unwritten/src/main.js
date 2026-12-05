@@ -43,7 +43,7 @@ import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './
 import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
 import { Post } from './render/post.js';
-import { Drafts } from './drafts/drafts.js';
+import { Drafts, lineZ } from './drafts/drafts.js';
 
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -199,6 +199,9 @@ class Game {
     for (const L of [this.sherds && this.sherds.list, this.echoes && this.echoes.list]) for (const o of L || []) spots.push([o.def.at[0], o.def.at[1], 0.9]);
     const hash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
     F.clear((x, y, z, kind) => {
+      // past the last line nothing was ever laid down: no plants, no stones, a bare page (a few strays at the edge)
+      const past = lineZ(x) - z;
+      if (past > 2.5 || (past > 0 && hash(x * 3.1, z * 1.7) < past / 2.5)) return true;
       const m = kind === 'pebble' ? 0.04 : 0.28;
       for (const s of shapes) if (s.y1 > y + 0.04 && s.y0 < y + 1.2 && s.sd(x, z) < m) return true;
       for (const [cx, cz, r] of spots) if (Math.hypot(x - cx, z - cz) < r) return true;

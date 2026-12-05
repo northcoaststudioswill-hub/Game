@@ -8,6 +8,9 @@
 
 import * as THREE from 'three';
 import { Scrawl } from './scrawl.js';
+import { Hatcher } from './hatcher.js';
+import { NOTES } from './notes.js';
+const SEEN_KEY = 'unwritten.drafts.seen';
 
 const V = THREE.Vector3;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -22,7 +25,7 @@ const GRAV = 7.5, STROKE_SPEED = 15;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 // where they sleep: [x, z, kind]
-const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-6, -49.8, 'hatcher'], [10, -53, 'hatcher']];
+const SLEEPERS = [[-1.5, -46.5], [6.5, -49.5], [-9.5, -52.5], [13, -45.5], [2.5, -56.5], [-3.5, -51.5, 'hatcher'], [10, -53, 'hatcher']];
 
 export class Drafts {
   /**
@@ -31,7 +34,7 @@ export class Drafts {
   constructor(app) {
     this.app = app; this.world = app.world; this.sunDir = app.sunDir;
     this.group = new THREE.Group(); this.group.name = 'drafts';
-    this.list = SLEEPERS.map(([x, z, kind], i) => new Scrawl(this, x, z, i, kind));
+    this.list = SLEEPERS.map(([x, z, kind], i) => (kind === 'hatcher' ? new Hatcher(this, x, z, i) : new Scrawl(this, x, z, i)));
     for (const s of this.list) this.group.add(s.group);
     // thrown hatch-strokes: one shared buffer of graphite segments
     this.strokes = [];
@@ -52,8 +55,16 @@ export class Drafts {
     this.kb = new V(); this.sinceHurt = 99; this.goneT = new Map();
     this.written = new V(); this.hasWritten = false;       // the last place he stood on written ground
     this.first = false; this.woken = false; this.felled = 0;
+    try { this.seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { this.seen = new Set(); }
     this.time = 0;
     this._p = new V();
+  }
+
+  /** Something he has seen them do, for the journal (once each). */
+  note(id) {
+    if (this.seen.has(id) || !NOTES[id]) return;
+    this.seen.add(id); this.app.journalNew = true;
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify([...this.seen])); } catch (e) { /* storage unavailable */ }
   }
 
   /** What the ray and the melee test: only Drafts that are standing. */
@@ -88,6 +99,7 @@ export class Drafts {
       this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0 });
     }
     this.app.sound.scratch(hand, 3);
+    if (s.dist < 18) this.note('throw');
   }
 
   /** Flies the strokes: gravity, the world's walls and ground, him, and the written ground's eraser. */
@@ -124,19 +136,19 @@ export class Drafts {
       const vl = k.v.length() || 1, keep = k.stuck && k.dx !== undefined;
       const dx = keep ? k.dx : k.v.x / vl, dy = keep ? k.dy : k.v.y / vl, dz = keep ? k.dz : k.v.z / vl;
       if (!keep) { k.dx = dx; k.dy = dy; k.dz = dz; }
-      const L = 0.9 * k.fade, j = (i) => (hash(k.seed + step * 13 + i) - 0.5) * 0.025;
-      const bx = k.p.x - dx * L, by = k.p.y - dy * L, bz = k.p.z - dz * L;
-      const mx = (bx + k.p.x) / 2 + j(1) * 2, my = (by + k.p.y) / 2 + 0.03 + j(2), mz = (bz + k.p.z) / 2 + j(3) * 2;
+      // a patch of hatching come loose: three parallel strokes, tumbling about its line of flight
+      const L = 0.75 * k.fade, j = (i) => (hash(k.seed + step * 13 + i) - 0.5) * 0.02;
+      let s1x = -dz, s1y = 0, s1z = dx; const sl = Math.hypot(s1x, s1z) || 1; s1x /= sl; s1z /= sl;
+      const s2x = dy * s1z - dz * s1y, s2y = dz * s1x - dx * s1z, s2z = dx * s1y - dy * s1x;
+      const spin = k.stuck ? k.spin || 0 : (k.spin = k.t * 13 + (k.seed % 7)), cs = Math.cos(spin), sn = Math.sin(spin);
+      const ox = s1x * cs + s2x * sn, oy = s1y * cs + s2y * sn, oz = s1z * cs + s2z * sn;
       for (let w = 0; w < 3; w++) {
-        const o = (w - 1) * 0.013;
-        seg(bx + j(4 + w), by + o, bz + j(5 + w), mx, my + o, mz);
-        seg(mx, my + o, mz, k.p.x + j(6 + w), k.p.y + o + j(7), k.p.z + j(8 + w));
-      }
-      // hatch ticks across it, as if three strokes of shading had come loose together
-      const sx = -dz, sz = dx;
-      for (let i = 0; i < 4; i++) {
-        const t = 0.2 + i * 0.2, cx = bx + (k.p.x - bx) * t, cy = by + (k.p.y - by) * t, cz = bz + (k.p.z - bz) * t, h = 0.14 * k.fade;
-        seg(cx - sx * h + j(10 + i), cy - h * 0.6, cz - sz * h, cx + sx * h, cy + h * 0.6 + j(20 + i), cz + sz * h);
+        const o = (w - 1) * 0.05, l = L * (0.8 + 0.3 * hash(k.seed + w));
+        const ax = k.p.x - dx * l + ox * o, ay = k.p.y - dy * l + oy * o, az = k.p.z - dz * l + oz * o;
+        const bx = k.p.x + ox * o * 0.7, by = k.p.y + oy * o * 0.7, bz = k.p.z + oz * o * 0.7;
+        const mx = (ax + bx) / 2 + j(w * 3), my = (ay + by) / 2 + j(w * 3 + 1), mz = (az + bz) / 2 + j(w * 3 + 2);
+        seg(ax, ay, az, mx, my, mz); seg(mx, my, mz, bx, by, bz);
+        seg(ax + 0.008, ay + 0.008, az, bx + 0.008, by + 0.008, bz);
       }
     }
     this.strokeLines.geometry.setDrawRange(0, n * 2);
@@ -145,7 +157,7 @@ export class Drafts {
 
   canWake(s, d) {
     const pp = this.app.controller.pos;
-    return d < 13 && pp.z < lineZ(pp.x) + 7;
+    return d < 13 && pp.z < lineZ(pp.x) + 7 && this.time > (this.calmUntil || 0);
   }
   separate(s) {
     for (const o of this.list) {
@@ -161,6 +173,7 @@ export class Drafts {
   // ---- events from the Scrawls
   onWake(s) {
     this.app.sound.scratch(s.pos, 1);
+    this.note(s.ranged ? 'hatcher' : 'woke');
     if (s.ranged && !this.hatcherSeen && this.woken) {
       this.hatcherSeen = true;
       this.app.hud.toast('A smaller one', '<i>Hunched, half-legged, with one arm drawn over and over. It does not come close. It throws.</i><br><small>Its strokes cross the last line for a while. Dodge through them, or close in: one ray, or two blows.</small>', 8);
@@ -172,17 +185,24 @@ export class Drafts {
   }
   onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
   onLunge(s) { this.app.sound.whoosh(s.pos, 0.8); }
+  onPluck(s) { this.app.sound.scratch(s.pos, 2); }
+  /** A foot (or a knuckle) coming down: one soft stroke of pencil, near him only. */
+  onStep(s) { if (s.dist < 14) this.app.sound.scratch(s.pos, 4); }
+  /** A correction: the eraser, then the line drawn again. */
+  onCorrect(s) { if (s.dist < 18) { this.app.sound.scratch(s.pos, 5); this.note(s.mode === 'redraw' ? 'redraw' : 'correct'); } }
+  onMeasure(s) { if (s.dist < 16) this.note('measure'); }
   onHit(s, point, isRay) {
     const A = this.app;
     this.kbEnemy = s;
     A.sound.ink(point, isRay);
+    if (!isRay && !s.ranged) this.note('struck');
     if (A.post) A.post.pulse('erase', isRay ? 0.35 : 0.2);
   }
   onShatter(s) {
     const A = this.app;
     A.sound.unmake(s.pos);
     A.cam.shake = Math.max(A.cam.shake, 0.045);
-    this.felled++;
+    this.felled++; this.note('felled');
     if (A.post) A.post.pulse('erase', 0.5);
     if (this.felled === 1) {
       A.hud.toast('Come apart', '<i>It goes to hatch-dust and the ground takes it. Whatever drew it is long gone; the drawing is still not done.</i>', 7);
@@ -201,7 +221,7 @@ export class Drafts {
       k.t += dt;
       if (k.got < 0 && k.t > 1.2 && Math.hypot(c.pos.x - k.x, c.pos.z - k.z) < 1.1 && Math.abs(c.pos.y - k.y) < 2) {
         k.got = 0;
-        A.player.heal(20); A.sound.settle(c.pos, 3);
+        A.player.heal(20); A.sound.settle(c.pos, 3); this.note('kept');
         A.character.surge(0, 0.9, 1.6);
         if (A.post) A.post.pulse('stone', 0.5);
         if (!this.keptSeen) { this.keptSeen = true; A.hud.toast('A kept line', '<i>One line in it was right. It goes into you and stays.</i><br><small>Kept lines mend you.</small>', 6); }
@@ -244,8 +264,8 @@ export class Drafts {
     const p = this.hasWritten ? this.written : this._p.set(c.pos.x, A.world.collision.groundHeight(c.pos.x, lineZ(c.pos.x) + 3, 40), lineZ(c.pos.x) + 3);
     A.phase.reset(A.character, c);
     c.teleport(p.x, p.y + 0.15, p.z, c.yaw); A.cam.snapTo(c, A.cam.yaw);
-    A.player.heal(A.player.health.max);
-    this.sinceHurt = 0; this.kb.set(0, 0, 0);
+    A.player.heal(A.player.health.max); this.note('rebuilt');
+    this.sinceHurt = 0; this.kb.set(0, 0, 0); this.calmUntil = this.time + 8;   // a breath before they notice him again
     for (const s of this.list) if (s.alive || s.mode === 'draw') s.enter('unsketch');
     this.strokes.length = 0;
     if (A.post) A.post.pulse('memory', 1);
@@ -268,6 +288,8 @@ export class Drafts {
     const P = A.player.health;
     if (this.sinceHurt > 5 && P.current < P.max && P.current > 0) A.player.heal(Math.min(P.max - P.current, dt * 5));
     this.updateStrokes(dt);
+    // held at the line, with him just across it
+    if (!this.seen.has('leash') && c.pos.z > lineZ(c.pos.x) + 0.4) for (const s of this.list) if (s.alive && s.near > 0.85 && s.dist < 4.5) this.note('leash');
     this.updateKept(dt);
     for (const s of this.list) {
       if (s.mode === 'gone') {

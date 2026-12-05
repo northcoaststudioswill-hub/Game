@@ -110,17 +110,24 @@ they remember of you, their customs, the words of theirs you understand, your re
 and the places you have walked.
 
 **The Drafts.** Past the last line (the ruled cut across the valley by the boundary stone) the ground was
-never written, and the Makers' unfinished sketches still live there. *Scrawls* sleep as a ruled ring and a
-few scribbles; come within about thirteen steps and one draws itself up from the feet, stalks you, rears
-back and lunges. They are drawn as pencil on paper (hatching, an inked rim, a terracotta wash, graphite
-construction lines and guide circles that redraw ten times a second, no shadow). They cannot hold a shape on
-written ground and will not cross the last line, but their reach crosses it. A blow staggers one (three kill);
-the ray **inks** it (two shots) and it comes apart into hatch-dust. They hurt: 12 per smudge, two at a time at
-most; dodge through the lunge. Health mends slowly when left alone. If you are undone you are rebuilt where
-you last stood on written ground. A felled Draft is redrawn after a while, once you are far away. *Hatchers* (smaller, hunched) keep their
-distance and throw hatch-strokes in threes (7 each); the strokes cross the last line and are rubbed out about
-eleven steps onto written ground, so shooting from just behind the line is no longer free. One ray or two blows
-fells a Hatcher. Every felled Draft leaves a **kept line**, a terracotta spiral; walk into it to mend 20.
+never written: it is bare, a page. The Makers' unfinished figure sketches still live there, drawn as pencil
+on paper and *finished unevenly*: the parts their maker worked are solid hatched paper with an inked edge, the
+rest is still construction (rings round the limbs, a box for the hips, a gap at the waist crossed only by the
+line of action). They leave pentimenti (faint lines of where their limbs just were), are redrawn twelve times
+a second, and leave graphite scuffs where they step. See WORLD.md, "The Drafts", for the whole design.
+
+- *Scrawls* (tall; one worked hand, one abandoned arm) wake within about thirteen steps, draw themselves up
+  from the feet and **measure** you (arm out, thumb up, a dashed sight line to you and your height bracketed),
+  then stalk, rub out and redraw their own limbs, rear back and swipe (12; two at a time at most; dodge through
+  it). Two rays or three blows. Blows tear holes in the paper.
+- *Hatchers* (a shading study on its knuckles) keep their distance and throw bundles of loose hatching pulled
+  off their backs (7 each). The bundles on its back are its ammunition; with fewer than three it backs off and
+  redraws them. The strokes cross the last line and are rubbed out about eleven steps onto written ground.
+  One ray or two blows.
+- When a ray decides one, ink floods from the wound and for a moment it is finished, every line inked in, before
+  it comes apart. It leaves a **kept line** (a terracotta spiral): walk into it to mend 20. Health also mends
+  slowly when left alone. If you are undone you are rebuilt where you last stood on written ground.
+- They will not cross the last line. What you see them do goes into the journal under **Unfinished**.
 
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
@@ -252,8 +259,12 @@ src/
     sherds.js (pieces of the Makers' listening jars, with their stamps; carried and shown to the Hollowfolk)
     traces.js (the jar rows, the low kiln ruin, the Makers' inscribed stones and their script)
   drafts/                 the Makers' unfinished sketches, hostile
-    draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, inked rim, erase)
-    scrawl.js             one Scrawl: body, graphite construction, state machine (sleep, draw, stalk, strike, ink, shatter)
+    anatomy.js            body plans: joints, primitives with how finished each is, line of action, quills
+    body.js               bakes a plan into one geometry (finish, part and accent per vertex)
+    draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, finish edge, tears, ink, erase)
+    draft.js              what every Draft shares: life cycle, damage, graphite construction, pentimenti, scuffs, notes
+    scrawl.js hatcher.js  the two kinds: how they think, move and pose
+    notes.js              what he has seen them do, for the journal
     drafts.js             the rules around them: the last-line leash, wake range, attack slots, thrown strokes,
                           kept lines, damage, knock-back, rebuilding him
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
