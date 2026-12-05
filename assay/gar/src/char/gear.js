@@ -29,7 +29,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     for (const n of names) { const o = masks[n]; if (o) m = Math.max(m, -o(x, y, z) - tuck); }
     return m;
   };
-  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006, flare = 0.005, flareW = 0.028, shape = null, below = null, body = B, gild = null, groove = null, emblem = null }) {
+  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006, flare = 0.005, flareW = 0.028, shape = null, below = null, body = B, gild = null, groove = null, emblem = null, inc = true }) {
     masks[name] = mask;
     if (below) mask = under(mask, below, U(0.014));
     // a shell must be several grid cells thick or the mesher tears it
@@ -60,7 +60,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
         const nd = mx * nx + my * ny + mz * nz, tang = Math.max(0.3, Math.hypot(mx - nd * nx, my - nd * ny, mz - nd * nz));
         o[i] = Math.max(-1, Math.min(14, -m0 / (ew * tang)));
         o[i + 1] = gild ? Math.max(-9, Math.min(9, gild(px, py, pz))) : 9;
-        o[i + 2] = trimW ? 1 : 0;
+        o[i + 2] = trimW ? (inc ? 1 : 0.7) : 0;   // narrow strips carry the gilt edge but no incised line: there is no room for one
         o[i + 3] = groove ? groove(px, py, pz) : 0.5;
       };
       piece.emblem = emblem;
@@ -131,6 +131,11 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
       pieces.push({ name: 'sun', mat: c.sunMat || 'gilt', fn, box: [-U(0.05), C[1] - U(0.05), 0, U(0.05), C[1] + U(0.05), U(0.2)], h: H * 0.6, bones: ['chest'], fixed: { chest: 1 } });
     }
   }
+  // ---------------- the arming doublet's standing collar: cloth round the base of the neck, under any gorget
+  {
+    const mask = M.andS(U(0.004), M.slab(J.neck[1] - U(0.03), J.neck[1] + U(0.036)), M.cyl([0, 0, J.neck[2]], U(0.1)));
+    plate('collar', { off: 0.0035, thick: 0.004, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: { chest: 0.5, neck: 0.5 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
+  }
   // ---------------- gorget
   if (G.gorget !== false) {
     const g = G.gorget || {};
@@ -138,7 +143,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // the lower edge dips to a point over the breastbone
     const dip = (x, y, z) => J.neck[1] - U(0.046) - U(0.03) * Math.max(0, 1 - Math.abs(x) / U(0.08)) * (z > J.neck[2] ? 1 : 0.35) - y;
     const mask = M.andS(U(0.008), M.slab(-1, top), dip, M.cyl([0, 0, J.neck[2]], U(0.115)));
-    plate('gorget', { off: 0.008, thick: 0.008, mask, trimW: 0.01, fixed: { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.13), U(0.09), U(0.13)]) });
+    plate('gorget', { inc: false, off: 0.008, thick: 0.008, mask, trimW: 0.01, fixed: { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.13), U(0.09), U(0.13)]) });
   }
   // ---------------- fauld: lames round the waist
   {
@@ -146,7 +151,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     for (let i = 0; i < n; i++) {
       const y = J.spine1[1] - U(0.065) - i * U(0.05);
       const mask = M.andS(U(0.006), M.slab(y - U(0.03), y + U(0.026)), M.cyl([0, 0, 0], U(0.27)));
-      plate('fauld' + i, { off: 0.0105 + i * 0.005, below: [i ? 'fauld' + (i - 1) : hasPlk ? 'plackart' : 'cuirass'], thick: 0.006, mask, trimW: i === n - 1 ? 0.008 : 0, m: G.fauldMat || 'plate', fixed: i === 0 ? { spine1: 0.5, pelvis: 0.5 } : { pelvis: 1 }, box: [-U(0.25), y - U(0.06), -U(0.2), U(0.25), y + U(0.06), U(0.2)] });
+      plate('fauld' + i, { inc: false, off: 0.0105 + i * 0.005, below: [i ? 'fauld' + (i - 1) : hasPlk ? 'plackart' : 'cuirass'], thick: 0.006, mask, trimW: i === n - 1 ? 0.008 : 0, m: G.fauldMat || 'plate', fixed: i === 0 ? { spine1: 0.5, pelvis: 0.5 } : { pelvis: 1 }, box: [-U(0.25), y - U(0.06), -U(0.2), U(0.25), y + U(0.06), U(0.2)] });
     }
   }
   // ---------------- tassets over the thighs
@@ -172,7 +177,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     for (let i = 0; i < lames; i++) {
       const el = J['fore' + s], ua = limbField(sh, el, -0.1, 1.05);
       const mask = M.andS(U(0.008), M.limb(sh, el, 0.1 + i * 0.12, 0.25 + i * 0.12, U(0.12)), M.half([-k, 0, 0], [sh[0] - k * U(0.035), 0, 0]));
-      plate('lame' + s + i, { body: ua, off: 0.007 + (lames - i) * 0.004, below: ['pauldron' + s, ...(i ? ['lame' + s + (i - 1)] : [])], thick: 0.007, mask, trimW: 0.007, flare: 0.006, flareW: 0.02, fixed: { ['upper' + s]: 1 }, box: bx(c, [R0 + U(0.06), R0 + U(0.09), R0 + U(0.06)]) });
+      plate('lame' + s + i, { inc: false, body: ua, off: 0.007 + (lames - i) * 0.004, below: ['pauldron' + s, ...(i ? ['lame' + s + (i - 1)] : [])], thick: 0.007, mask, trimW: 0.007, flare: 0.006, flareW: 0.02, fixed: { ['upper' + s]: 1 }, box: bx(c, [R0 + U(0.06), R0 + U(0.09), R0 + U(0.06)]) });
     }
     if (p.fin) {
       // a raised gilt fin along the top of the dome (Lucan)
@@ -187,7 +192,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const elbow = { d: (x, y, z) => smin(ua.d(x, y, z), fa.d(x, y, z), U(0.02)) };
     // couter: the elbow cop
     const cop = M.andS(U(0.008), M.ball(el, U(0.072)), M.half([0, 0, 1], [0, 0, el[2] + U(0.012)]));
-    plate('couter' + s, { body: elbow, cover: false, off: 0.013, thick: 0.007, mask: cop, trimW: 0.007, flare: 0.003, shape: SHAPE.swell(el, [0, 0, -1], U(0.01), U(0.05)), fixed: { ['upper' + s]: 0.5, ['fore' + s]: 0.5 }, box: bx(el, [U(0.09), U(0.09), U(0.09)]) });
+    plate('couter' + s, { inc: false, body: elbow, cover: false, off: 0.013, thick: 0.007, mask: cop, trimW: 0.007, flare: 0.003, shape: SHAPE.swell(el, [0, 0, -1], U(0.01), U(0.05)), fixed: { ['upper' + s]: 0.5, ['fore' + s]: 0.5 }, box: bx(el, [U(0.09), U(0.09), U(0.09)]) });
     // rerebrace: a half-shell on the outer upper arm
     const rr = M.andS(U(0.008), M.limb(sh, el, 0.42, 0.86, U(0.09)), M.half([-k, 0, 0], [sh[0] + k * U(0.0), 0, 0]));
     plate('rerebrace' + s, { body: ua, off: 0.007, below: ['couter' + s, 'lame' + s + (lamesN - 1)], thick: 0.006, mask: rr, trimW: 0.006, fixed: { ['upper' + s]: 1 }, box: bx(lerp3(sh, el, 0.6), [U(0.1), U(0.12), U(0.1)]) });
@@ -215,7 +220,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // sabaton: articulated plate over the whole foot, ankle to toe, its lames drawn across it
     const tip = add3(to, [0, 0, U(0.075)]);
     const ft = M.andS(U(0.006), M.limb(add3(an, [0, -U(0.02), 0]), tip, 0.0, 1.0, U(0.075)), M.half([0, -1, 0], [0, U(0.018), 0]));
-    plate('sabaton' + s, { off: 0.008, thick: 0.007, h: H * 0.75, mask: ft, trimW: 0.006, flare: 0.003, flareW: 0.02, bones: ['foot' + s, 'toe' + s, 'shin' + s], cover: false,
+    plate('sabaton' + s, { inc: false, off: 0.008, thick: 0.007, h: H * 0.75, mask: ft, trimW: 0.006, flare: 0.003, flareW: 0.02, bones: ['foot' + s, 'toe' + s, 'shin' + s], cover: false,
       groove: flutes((x, y, z) => (z - an[2]) / U(0.036) + 0.4, 1, 4),
       shape: SHAPE.keel([1, 0, 0], an, U(0.003), U(0.01), (x, y, z) => z > an[2]), box: bx(lerp3(an, tip, 0.5), [U(0.085), U(0.09), U(0.13)]) });
   }
@@ -400,6 +405,20 @@ function buildRam(def, J, B, u, mat, s, pieces, covers) {
   const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, fa * 0.2, -U(0.02)), new THREE.Vector3(-U(0.01), fa * 0.08, -U(0.045)), new THREE.Vector3(-U(0.045), fa * 0.02, -U(0.03))]), 12, U(0.0055), 8), mat.leather);
   housing.add(hose);
+  // the pressure line: a steel pipe from the cap, along the housing, into the head flange, held by two clips
+  {
+    const r0 = U(0.036);
+    const line = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-U(0.004), fa * 0.14, U(0.02)), new THREE.Vector3(-U(0.012), fa * 0.2, r0), new THREE.Vector3(-U(0.014), fa * 0.36, r0 + U(0.002)),
+      new THREE.Vector3(-U(0.014), fa * 0.62, r0 + U(0.002)), new THREE.Vector3(-U(0.01), fa * 0.72, r0), new THREE.Vector3(-U(0.004), fa * 0.77, U(0.026))]);
+    housing.add(new THREE.Mesh(new THREE.TubeGeometry(line, 28, U(0.0042), 8), steel));
+    for (const y of [0.36, 0.62]) { const clip = new THREE.Mesh(new THREE.BoxGeometry(U(0.014), U(0.008), U(0.012)), bronze); clip.position.set(-U(0.014), fa * y, r0 - U(0.002)); housing.add(clip); }
+    // the accumulator: a small second cylinder tucked beside the first, capped in brass
+    const acc = cyl(U(0.012), U(0.012), U(0.07), bronze, 12); acc.position.set(-U(0.03), fa * 0.44, -U(0.014)); housing.add(acc);
+    for (const k2 of [-1, 1]) { const c2 = new THREE.Mesh(new THREE.SphereGeometry(U(0.012), 12, 8), gilt); c2.scale.y = 0.6; c2.position.set(-U(0.03), fa * 0.44 + k2 * U(0.035), -U(0.014)); housing.add(c2); }
+    // rivets through the straps
+    for (const y of [0.28, 0.68]) for (const zz of [-1, 1]) { const rv = new THREE.Mesh(new THREE.SphereGeometry(U(0.0038), 8, 6), steel); rv.position.set(-U(0.03), fa * y, zz * U(0.024)); housing.add(rv); }
+  }
   // piston and ram head: these move
   const piston = new THREE.Group(); piston.position.y = fa * 0.78; housing.add(piston);
   const rod = cyl(U(0.01), U(0.01), U(0.09), steel); rod.position.y = U(0.045); piston.add(rod);

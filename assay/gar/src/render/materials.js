@@ -61,9 +61,13 @@ export function makeMaterial(kind, opts = {}, wear) {
   m.userData.kind = kind; m.userData.opts = opts;
   if (kind === 'skin') m.envMapIntensity = 0.55;
   if (kind === 'plate') m.envMapIntensity = 0.7;
+  // gilt is leaf, laid thin: it takes the light but never mirrors the sky to white
+  if (kind === 'gilt') m.envMapIntensity = 0.5;
+  // hair is lit by its own painted highlight, not by a mirror of the sky
+  if (kind === 'hair') { m.envMapIntensity = 0.35; m.specularIntensity = 0.3; }
   // dyed cloth and dark leather keep their colour: the sky's reflection would wash a deep violet to grey-blue
   if (kind === 'cloth') { m.envMapIntensity = 0.2; m.specularIntensity = 0.25; }
-  if (kind === 'leather' || kind === 'glove' || kind === 'boot' || kind === 'dark') { m.envMapIntensity = 0.35; m.specularIntensity = 0.5; }
+  if (kind === 'leather' || kind === 'glove' || kind === 'boot' || kind === 'dark') { m.envMapIntensity = 0.25; m.specularIntensity = 0.3; }
   const W = wear || wearState();
   const KD = { plate: 1, gilt: 2, bronze: 3, steel: 4, skin: 5, lip: 5, cloth: 6, leather: 7, glove: 7, boot: 7, hair: 8, eye: 9, dark: 7 }[kind] || 0;
   m.onBeforeCompile = (sh) => {
@@ -134,11 +138,13 @@ export function makeMaterial(kind, opts = {}, wear) {
             roughnessFactor = clamp(roughnessFactor + (n2 - 0.5) * 0.12, 0.05, 1.0);
           #elif GK == 2
             vec2 c = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c.y - c.x);
-            col *= 0.92 + gh(floor(rp * 70.0)) * 0.12; col = mix(col * 0.86, col, leaf);
-            roughnessFactor = mix(0.55, roughnessFactor, leaf) + (n3 - 0.5) * 0.1;
+            col *= 0.94 + gh(floor(rp * 70.0)) * 0.1; col = mix(col * 0.93, col, leaf);
+            roughnessFactor = mix(roughnessFactor + 0.1, roughnessFactor, leaf) + (n3 - 0.5) * 0.06;
           #elif GK == 3
-            float lines = 0.5 + 0.5 * sin(dot(rp, vec3(0.0, 900.0, 0.0)) + n2 * 6.0);
-            col *= 0.82 + lines * 0.12 + n1 * 0.12;
+            // turning marks from the lathe, drawn only where they are wider than a pixel
+            float la3 = rp.y * 2200.0 + n2 * 6.0;
+            float lines = mix(0.5 + 0.5 * sin(la3), 0.5, smoothstep(0.5, 1.8, fwidth(la3)));
+            col *= 0.85 + lines * 0.06 + n1 * 0.12;
             col = mix(col, vec3(0.32, 0.22, 0.34) * 0.7, smoothstep(0.55, 0.85, n1) * 0.35); // heat tint
             roughnessFactor = clamp(roughnessFactor + lines * 0.12 - 0.04 + (1.0 - vAO) * 0.3, 0.05, 1.0);
             col *= mix(0.55, 1.0, vAO);
@@ -207,14 +213,15 @@ export function makeMaterial(kind, opts = {}, wear) {
             // Plate is drawn as well as lit. The edge distance (in trim widths) gives a gilt band with a
             // rounded bead, the line that seats it, and an incised line running parallel inside it.
             float e = vTw.x, aa = max(fwidth(e), 0.015);
-            float band = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, e)) * vTw.z;
+            float gz = step(0.5, vTw.z), iz = step(0.9, vTw.z);
+            float band = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, e)) * gz;
             float ly = abs(vTw.y), la = max(fwidth(vTw.y), 0.015);
             float line = 1.0 - smoothstep(1.0 - la, 1.0 + la, ly);
-            float seat = smoothstep(1.0 - aa, 1.0 + aa, e) * (1.0 - smoothstep(1.2, 1.2 + aa * 2.0, e)) * vTw.z;
+            float seat = smoothstep(1.0 - aa, 1.0 + aa, e) * (1.0 - smoothstep(1.2, 1.2 + aa * 2.0, e)) * gz;
             seat = max(seat, smoothstep(1.0 - la, 1.0 + la, ly) * (1.0 - smoothstep(1.3, 1.3 + la * 2.0, ly)));
             float inc = 0.0, grv = 0.0, emb = 0.0, embH = 0.0;
             #if GK == 1 || GK == 3 || GK == 4
-              inc = (1.0 - smoothstep(0.07, 0.07 + aa, abs(e - 1.85))) * vTw.z;
+              inc = (1.0 - smoothstep(0.07, 0.07 + aa, abs(e - 1.85))) * iz;
               // flutes: incised lines at the integer values of a coordinate, stopping short of the trim
               float gcd = abs(fract(vTw.w + 0.5) - 0.5), ga = max(fwidth(vTw.w), 0.004);
               grv = (1.0 - smoothstep(0.04, 0.04 + ga, gcd)) * smoothstep(2.4, 3.4, e);
@@ -236,14 +243,14 @@ export function makeMaterial(kind, opts = {}, wear) {
             #endif
             gGilt = max(max(band, line), emb);
             vec2 c2 = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c2.y - c2.x);
-            vec3 gc = uTrimCol * (0.92 + gh(floor(rp * 70.0)) * 0.12); gc = mix(gc * 0.86, gc, leaf);
+            vec3 gc = uTrimCol * (0.94 + gh(floor(rp * 70.0)) * 0.1); gc = mix(gc * 0.93, gc, leaf);
             col *= 1.0 - 0.55 * max(seat, max(inc, grv) * 0.85);
             col = mix(col, gc, gGilt);
-            roughnessFactor = mix(roughnessFactor, 0.3 + (1.0 - leaf) * 0.2, gGilt); metalnessFactor = mix(metalnessFactor, 1.0, gGilt);
+            roughnessFactor = mix(roughnessFactor, 0.3 + (1.0 - leaf) * 0.08, gGilt); metalnessFactor = mix(metalnessFactor, 1.0, gGilt);
             // relief for the light: a half-round bead on the band, a raised line, cut lines
             // (the bead sits a little in from the rim, so the plate's cut edge stays flat)
             float ec = smoothstep(0.22, 0.62, e) * (1.0 - smoothstep(0.62, 1.02, e));
-            gH = 0.0015 * ec * vTw.z + 0.001 * (1.0 - ly * ly) * line + 0.0007 * clamp(embH, 0.0, 1.0)
+            gH = 0.0015 * ec * gz + 0.001 * (1.0 - ly * ly) * line + 0.0007 * clamp(embH, 0.0, 1.0)
                - 0.0005 * inc - 0.0007 * grv;
           }
           #endif
@@ -338,7 +345,8 @@ export function makeMaterial(kind, opts = {}, wear) {
           #if GK == 8
           outgoingLight += mix(uRim, diffuseColor.rgb * 2.0, 0.7) * pow(1.0 - nv, 3.0) * 0.14;
           #else
-          outgoingLight += uRim * pow(1.0 - nv, 3.0) * 0.16 * (GK == 9 ? 0.0 : 1.0) * mix(1.0, 0.4, gMud);
+          // (a dark surface takes less of it: black leather must not go milky at its edges)
+          outgoingLight += uRim * pow(1.0 - nv, 3.0) * 0.16 * (GK == 9 ? 0.0 : 1.0) * mix(1.0, 0.4, gMud) * mix(0.2, 1.0, smoothstep(0.01, 0.25, dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))));
           #endif
           // painted light: the side turned from the key leans cool, the terminator runs warm
           #if NUM_DIR_LIGHTS > 0 && GK != 9
@@ -354,6 +362,9 @@ export function makeMaterial(kind, opts = {}, wear) {
             #elif GK == 8
             // hair holds its colour in shadow and deepens: gold goes to amber, not to grey
             vec3 paint = mix(vec3(0.9, 0.76, 0.7), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.97, 0.84), term);
+            #elif GK == 7
+            // leather stays dark and warm in shadow
+            vec3 paint = mix(vec3(0.86, 0.8, 0.82), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.98, 0.9), term);
             #elif GK == 1
             // ivory keeps its warmth: the shadow side falls to a soft mauve, never to steel blue
             vec3 paint = mix(vec3(0.9, 0.86, 0.96), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.99, 0.9), term);
@@ -379,8 +390,8 @@ export function makeMaterial(kind, opts = {}, wear) {
               float sp2 = pow(sqrt(max(0.0, 1.0 - (th - 0.2) * (th - 0.2))), 18.0);
               float shadeF = clamp(dot(normal, directionalLights[0].direction) * 0.5 + 0.5, 0.0, 1.0);
               // the highlight is the hair's own colour, lifted: a band of light, never grey
-              vec3 hl = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.82), 0.35) * (0.5 + 2.0 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
-              outgoingLight += directionalLights[0].color * (sp * 0.5 * hl + sp2 * 0.16 * diffuseColor.rgb) * shadeF * smoothstep(0.1, 0.5, vAlong);
+              vec3 hl = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.82), 0.25) * (0.5 + 2.0 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
+              outgoingLight += directionalLights[0].color * (sp * 0.3 * hl + sp2 * 0.12 * diffuseColor.rgb) * shadeF * smoothstep(0.2, 0.6, vAlong);
             #endif
           #endif
           // hit flash and attack telegraph

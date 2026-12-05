@@ -41,9 +41,15 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   const nape = ellipsoid(P(V(0, -0.02, -0.02)), [0.1 * s, 0.08 * s, 0.12 * s]);
   const ears = [-1, 1].map(k => ellipsoid(P(V(k * 0.08 * nar, 0.06, -0.006)), [0.03 * s, 0.038 * s, 0.034 * s]));
   const mass = (MASS[h.style] || []).map(([c, r, rot, k]) => [ellipsoid(P(V(c[0] * (c[0] ? (h.part ?? -1) : 1), c[1], c[2])), r.map(v => v * s), rot && rot.map((a, i) => i === 2 ? a * (h.part ?? -1) : a)), k * s]);
+  // how far the mass has sunk toward the scalp at a point, from its distance to the hairline cuts
+  const thin = (fd, nd) => 0.0075 * (1 - Math.min(1, Math.max(0, Math.min(fd, nd) / (0.03 * s))));
+  const sunk = (p) => { const m = P(p), fd = face.d(m[0], m[1], m[2]), nd = nape.d(m[0], m[1], m[2]); return thin(Math.abs(fd), Math.abs(nd)); };
   const capD = (x, y, z) => {
     let d = cap.d(x, y, z);
-    d = smax(smax(d, -face.d(x, y, z), 0.01 * s), -nape.d(x, y, z), 0.018 * s);
+    // toward the hairline the mass thins away into the scalp, so hair grows out of the head instead of sitting on it like a cap
+    const fd = face.d(x, y, z), nd = nape.d(x, y, z);
+    d += thin(fd, nd) * s;
+    d = smax(smax(d, -fd, 0.01 * s), -nd, 0.018 * s);
     for (const e of ears) d = smax(d, -e.d(x, y, z), 0.012 * s);
     for (const [e, k] of mass) d = smin(d, e.d(x, y, z), k);
     return d;
@@ -65,7 +71,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   {
     const cb = [P(V(capC.x - capR.x * 1.25, capC.y - capR.y * 1.25, capC.z - capR.z * 1.3)), P(V(capC.x + capR.x * 1.25, capC.y + capR.y * 1.25, capC.z + capR.z * 1.2))];
     const m = surfaceNets(capD, [cb[0][0], cb[0][1], cb[0][2], cb[1][0], cb[1][1], cb[1][2]], 0.0034 * s / Math.sqrt(q));
-    const cao = bakeAO(capD, m.pos, m.nrm, 0.006 * s), n = m.pos.length / 3, under = base.clone().multiplyScalar(0.8);
+    const cao = bakeAO(capD, m.pos, m.nrm, 0.006 * s), n = m.pos.length / 3, under = base.clone().multiplyScalar(0.9);
     const flow = V((h.part ?? -1) * 0.3, -0.25, -1).normalize(), nv = V(), tv = V();
     for (let v = 0; v < n; v++) {
       pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]); nrm.push(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]);
@@ -98,7 +104,10 @@ export function buildHair(def, J, hs, mat, opts = {}) {
         d = dOf([Math.atan2(cx, cz), Math.max(0.02, Math.hypot(cx, cz))]).addScaledVector(axis, (L.bow ?? 0) * Math.sin(Math.PI * t)).normalize();
       } else d = d0.clone().applyAxisAngle(axis, ang * t).addScaledVector(axis, (L.bow ?? 0) * Math.sin(Math.PI * t)).normalize();
       const r = vol + hAt(t) / R0;
-      pts.push(clearOf(V(capC.x + d.x * capR.x * r, capC.y + d.y * capR.y * r, capC.z + d.z * capR.z * r), hAt(t))); stuck.push(1);
+      // a lock lies on the mass, and the mass thins toward the hairline: the lock goes down with it
+      const lp = V(capC.x + d.x * capR.x * r, capC.y + d.y * capR.y * r, capC.z + d.z * capR.z * r);
+      lp.addScaledVector(shellN(lp), -sunk(lp) * Math.min(1, Math.max(0, 1.3 - hAt(t) / 0.01)));   // (a lock that stands off the head, a fringe, keeps its height)
+      pts.push(clearOf(lp, hAt(t))); stuck.push(1);
     }
     if (L.ext) {   // past its arc the lock hangs free: a tail, a temple lock, a tip that falls
       const n = Math.max(2, Math.round(L.ext.len / 0.012)), step = L.ext.len / n;
@@ -112,14 +121,15 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const steps = pts.length - 1;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
     const W = L.w, pw = L.taper ?? 1.5, ridge = (L.ridge ?? (rand() - 0.5) * 0.5), seedU = li * 4;
-    const wAt = (t) => W * (t < 0.2 ? 0.86 + 0.14 * ss(t / 0.2) : 1 - Math.pow((t - 0.2) / 0.8, pw)) + 0.0005;
+    const rw = L.rw ?? 0.86, rt = L.root ?? 0.25;   // how wide and how thick the lock is where it leaves the scalp
+    const wAt = (t) => W * (t < 0.2 ? rw + (1 - rw) * ss(t / 0.2) : 1 - Math.pow((t - 0.2) / 0.8, pw)) + 0.0005;
     const c0 = pos.length / 3, shade = 0.9 + rand() * 0.2;
     const lc = (L.streak ? streak : base).clone().multiplyScalar(L.streak ? 1 : shade * (L.tone ?? 1));
     let flip = false;
     for (let r = 0; r <= RINGS; r++) {
       const t = r / RINGS, c = curve.getPoint(t), tan = curve.getTangent(t);
       const n0 = shellN(c), side = V().crossVectors(tan, n0).normalize(), n = V().crossVectors(side, tan).normalize();
-      const w = wAt(t), T = (L.flat ?? 0.4) * (w * 0.75 + W * 0.25) * (0.25 + 0.75 * ss(t / 0.1)) * (1 - ss((t - 0.86) / 0.14) * 0.85);
+      const w = wAt(t), T = (L.flat ?? 0.4) * (w * 0.75 + W * 0.25) * (rt + (1 - rt) * ss(t / (rt < 0.1 ? 0.2 : 0.1))) * (1 - ss((t - 0.86) / 0.14) * 0.85);
       const wrap = stuck[Math.min(steps, Math.round(t * steps))], rc = shellR(c);
       for (let j = 0; j < RING; j++) {
         const top = j < TOP, u = top ? -1 + 2 * j / (TOP - 1) : 1 - 2 * (j - TOP + 1) / (BOT + 1);
@@ -199,7 +209,7 @@ const STYLES = {
   // the part is the one dark streak the Gilding never took.
   swept(L, { rand, h }) {
     const m = -(h.part ?? -1), j = (a) => (rand() - 0.5) * a;
-    const K = (a, b, o) => L.push({ a: [a[0] * m + j(0.04), a[1] + j(0.03)], b: [b[0] * m + j(0.05), b[1] + j(0.04)], w: 0.027, flat: 0.25, taper: 1.5, ...o, bow: (o.bow ?? 0) * m });
+    const K = (a, b, o) => L.push({ a: [a[0] * m + j(0.04), a[1] + j(0.03)], b: [b[0] * m + j(0.05), b[1] + j(0.04)], w: 0.027, flat: 0.25, taper: 1.5, root: 0.12, ...o, bow: (o.bow ?? 0) * m });
     // the part: a line from above the left temple back to the whorl behind the crown. Everything
     // on top is rooted along it; the two sides cross at their roots so the part is a clean seam.
     const part = (u, side) => [0.82 + 1.5 * Math.pow(u, 1.6) - side * (0.13 + u * 0.12), 1.08 - 0.74 * u];
@@ -212,10 +222,10 @@ const STYLES = {
     K(part(0.44, 1), [-1.18, 1.72], { w: 0.028, lift: [0.002, 0.02, 0.009], bow: 0.13, taper: 1.3 });
     // the top, thrown over to the right side and back, tips lifting off above the ear
     K(part(0.54, 1), [-1.5, 1.6], { w: 0.031, lift: [0.002, 0.02, 0.014], bow: 0.08 });
-    K(part(0.65, 1), [-1.9, 1.7], { w: 0.031, lift: [0.002, 0.019, 0.017], taper: 1.3 });
-    K(part(0.76, 1), [-2.35, 1.72], { w: 0.031, lift: [0.002, 0.018, 0.015], bow: -0.06 });
-    K(part(0.88, 1), [-2.8, 1.84], { w: 0.031, lift: [0.002, 0.016, 0.016], bow: -0.08, taper: 1.3 });
-    K(part(1.0, 1), [3.3, 1.8], { w: 0.031, lift: [0.002, 0.015, 0.012], bow: -0.06 });
+    K(part(0.65, 1), [-1.9, 1.7], { rw: 0.72, w: 0.031, lift: [0.002, 0.019, 0.017], taper: 1.3 });
+    K(part(0.76, 1), [-2.35, 1.72], { rw: 0.72, w: 0.031, lift: [0.002, 0.018, 0.015], bow: -0.06 });
+    K(part(0.88, 1), [-2.8, 1.84], { rw: 0.72, w: 0.031, lift: [0.002, 0.016, 0.016], bow: -0.08, taper: 1.3 });
+    K(part(1.0, 1), [3.3, 1.8], { rw: 0.72, w: 0.031, lift: [0.002, 0.015, 0.012], bow: -0.06 });
     // under the throw on the right: layers at the temple and over the ear
     K([-1.0, 1.28], [-1.1, 1.8], { w: 0.014, lift: [0, 0.005, 0.004], tone: 0.88 });
     K([-0.95, 1.0], [-1.3, 1.82], { w: 0.025, lift: [0, 0.007, 0.005], tone: 0.88 });
@@ -230,43 +240,45 @@ const STYLES = {
     K(part(0.7, -1), [2.8, 1.95], { w: 0.03, lift: [0.001, 0.012, 0.01], bow: -0.06 });
     // the back: fanned down from the whorl, a middle layer, then the nape cut close in short
     // points of uneven length that turn in to the neck
-    for (let i = 0; i < 4; i++) { const u = i / 3 - 0.5; K(part(0.92 + u * 0.1, -1 + u * 2), [PI + u * 1.9 + 0.1, 1.7], { w: 0.032, lift: [0.002, 0.014, 0.008 + (i % 2) * 0.004], bow: u * -0.1 }); }
+    for (let i = 0; i < 4; i++) { const u = i / 3 - 0.5; K(part(0.92 + u * 0.1, -1 + u * 2), [PI + u * 1.9 + 0.1, 1.7], { rw: 0.45, w: 0.032, lift: [0.002, 0.014, 0.008 + (i % 2) * 0.004], bow: u * -0.1 }); }
     for (let i = 0; i < 7; i++) { const u = i / 6 - 0.5; K([PI + u * 2.5, 1.22 + (i % 2) * 0.08], [PI + u * 2.7 + 0.06, 2.04 + (i % 3) * 0.05], { w: 0.025, flat: 0.2, lift: [0, 0.008, 0.007], tone: 0.94, bow: u * 0.08, taper: 1.25 }); }
     for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5; K([PI + u * 2.5, 1.62 + (i % 2) * 0.06], [PI + u * 2.3, 2.26 + ((i * 5) % 4) * 0.045 - Math.abs(u) * 0.12], { w: 0.019, flat: 0.2, lift: [0, 0.006, 0.004], tone: 0.86, bow: (i % 2 ? 0.05 : -0.05), taper: 1.15 }); }
   },
   // Swept straight back and tied low at the nape (Vant): sleek, formal, nothing out of place.
   tied(L, { rand, hairline }) {
     const tie = [PI, 2.0], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.04], b: [tie[0] + j(0.03), tie[1] - 0.02], comb: true, w: 0.02, flat: 0.2, lift: [0.001, 0.0045, 0.002], taper: 3.2, ridge: j(1.0), tone: 0.94 + (i % 2) * 0.1 }); }
+    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.01], b: [tie[0] + j(0.03), tie[1] - 0.02], comb: true, root: 0.03, rw: 0.62, w: 0.021, flat: 0.2, lift: [0, 0.0045, 0.002], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 4; i++) { const th = PI + (i - 1.5) * 0.42; L.push({ a: [th, 2.42], b: tie, w: 0.02, flat: 0.22, lift: [0, 0.004, 0.002], taper: 2.2, tone: 0.9 }); }
     for (let i = 0; i < 3; i++) L.push({ a: [PI + (i - 1) * 0.05, 1.99], b: [PI + (i - 1) * 0.1, 2.16], w: 0.012, flat: 0.5, lift: [0.01, 0.012, 0.012], taper: 1.2, ext: { len: 0.085 + j(0.02), fall: 0.3, dir: V((i - 1) * 0.25, -1, -0.3) } });
   },
   // High tail with two long temple locks (Lucan).
   tail(L, { rand, hairline }) {
     const knot = [PI, 0.8], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 20; i++) { const th = (i / 20 - 0.5) * 2 * PI + 0.16; L.push({ a: [th, hairline(th) - 0.04], b: [knot[0] + j(0.05), knot[1] - 0.06], comb: true, w: 0.021, flat: 0.2, lift: [0.001, 0.005, 0.004], taper: 3.0, ridge: j(1.0), tone: 0.94 + (i % 2) * 0.1 }); }
+    for (let i = 0; i < 20; i++) { const th = (i / 20 - 0.5) * 2 * PI + 0.16; L.push({ a: [th, hairline(th) - 0.01], b: [knot[0] + j(0.05), knot[1] - 0.06], comb: true, root: 0.03, rw: 0.62, w: 0.022, flat: 0.2, lift: [0, 0.005, 0.004], taper: 3.0, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 5; i++) L.push({ a: [PI + (i - 2) * 0.06, 0.78], b: [PI + (i - 2) * 0.13, 1.15], w: 0.017, flat: 0.45, lift: [0.018, 0.034, 0.04], taper: 1.25, ext: { len: 0.22 + j(0.05), fall: 0.16, dir: V((i - 2) * 0.12, -0.7, -0.6) } });
     for (const k of [-1, 1]) L.push({ a: [k * 0.96, 1.3], b: [k * 1.0, 1.78], w: 0.012, flat: 0.45, lift: [0, 0.006, 0.006], taper: 1.2, ext: { len: 0.1, fall: 0.2, dir: V(0, -1, 0.1) } });
   },
-  // Short crop: flat layers brushed forward and round from the whorl, a short lifted front.
+  // Short crop: cut close and brushed out from the whorl in long flat layers, with a short lifted front.
   crop(L, { rand, hairline }) {
-    const j = (a) => (rand() - 0.5) * a, wh = [2.6, 0.5];
+    const j = (a) => (rand() - 0.5) * a, wh = [2.6, 0.42];
     const wx = wh[1] * Math.sin(wh[0]), wz = wh[1] * Math.cos(wh[0]);
-    for (const [n, r0, r1, w] of [[9, 0.06, 0.8, 0.032], [14, 0.55, 1.3, 0.03], [17, 1.0, 1.85, 0.028], [19, 1.5, 2.5, 0.026]]) for (let i = 0; i < n; i++) {
-      // rows of a spiral out from the whorl, measured on the scalp as seen from above
-      const an = (i + (n % 2) * 0.5) / n * 2 * PI + j(0.1), tw = 0.45;
-      const at = (r, a2) => { const x = wx + r * Math.sin(a2), z = wz + r * Math.cos(a2); return [Math.atan2(x, z), Math.hypot(x, z)]; };
-      const a = at(r0 + j(0.05), an), b = at(r1 + j(0.1), an + tw);
-      const lim = hairline(b[0]) + 0.06; if (a[1] > lim - 0.2) continue;
-      if (b[1] > lim) b[1] = lim;
-      L.push({ a, b, comb: true, w, flat: 0.17, lift: [0.001, 0.005, 0.003 + (i % 3) * 0.0015], taper: 2.0, ridge: j(0.8), tone: 0.92 + (i % 2) * 0.12 });
+    const at = (r, a2) => { const x = wx + r * Math.sin(a2), z = wz + r * Math.cos(a2); return [Math.atan2(x, z), Math.hypot(x, z)]; };
+    // two layers out from the whorl, measured on the scalp as seen from above: the under layer reaches
+    // the hairline all round, the upper one lies over it and stops short, so the edge is stepped, not scaled
+    for (const [n, r0, back, w, lift, tone, ph] of [[17, 0.16, 0.0, 0.03, 0.004, 0.9, 0], [15, 0.05, 0.42, 0.031, 0.0075, 1.0, 0.5]]) for (let i = 0; i < n; i++) {
+      const an = (i + ph) / n * 2 * PI + j(0.08), tw = 0.32;
+      const a = at(r0 + j(0.03), an);
+      let b = at(2.6, an + tw);
+      b = [b[0], hairline(b[0]) + 0.05 - back - (i % 2) * 0.07 + j(0.04)];
+      if (b[1] < a[1] + 0.3) continue;
+      L.push({ a, b, comb: true, root: 0.03, rw: 0.5, w, flat: 0.16, lift: [0, lift, 0.002 + (i % 3) * 0.001], taper: 1.5, ridge: j(0.8), tone: tone + (i % 2) * 0.08 });
     }
-    for (let i = 0; i < 5; i++) { const th = (i / 4 - 0.5) * 1.5; L.push({ a: [th + 0.15, 0.9], b: [th - 0.12, 1.22 + j(0.05)], w: 0.022, flat: 0.28, lift: [0.001, 0.012, 0.012], taper: 1.4, bow: -0.06 }); }
+    for (let i = 0; i < 6; i++) { const th = (i / 5 - 0.5) * 1.7; L.push({ a: [th + 0.12, 0.72], b: [th - 0.12, hairline(th - 0.12) + 0.07 + j(0.05)], w: 0.022, flat: 0.24, root: 0.05, lift: [0, 0.008, 0.004], taper: 1.35, bow: -0.06 }); }
   },
   // Pinned flat to a knot at the back (the Violet cadet), with a centre part.
   pinned(L, { rand, hairline }) {
     const knot = [PI, 2.0], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.04], b: [knot[0] + j(0.2), knot[1] - 0.14], comb: true, w: 0.02, flat: 0.2, lift: [0.001, 0.0045, 0.003], taper: 3.2, ridge: j(1.0), tone: 0.94 + (i % 2) * 0.1 }); }
+    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.01], b: [knot[0] + j(0.2), knot[1] - 0.14], comb: true, root: 0.03, rw: 0.62, w: 0.021, flat: 0.2, lift: [0, 0.0045, 0.003], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 4; i++) { const th = PI + (i - 1.5) * 0.42; L.push({ a: [th, 2.42], b: [PI, 2.15], w: 0.02, flat: 0.22, lift: [0, 0.004, 0.002], taper: 2.2, tone: 0.9 }); }
     for (const k of [-1, 1]) L.push({ a: [k * 0.95, 1.34], b: [k * 1.02, 1.8], w: 0.01, flat: 0.45, lift: [0, 0.005, 0.004], taper: 1.2, ext: { len: 0.03, fall: 0.2 } });
   },

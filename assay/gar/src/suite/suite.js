@@ -35,7 +35,7 @@ const defOf = (key) => deep(CHARACTERS[key], S.over[key]);
 
 // ------------------------------------------------------------------ stage: backdrop, floor, rulers
 const stage = new THREE.Group(); scene.add(stage);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 96), new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 0.95 }));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 96), new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; stage.add(floor);
 // a cyclorama: a soft vertical gradient on a dome, so the figure reads against something even
 const cycMat = new THREE.ShaderMaterial({

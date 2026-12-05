@@ -165,7 +165,9 @@ export function buildCharacter(def, opts = {}) {
   groupByRegion(bg, body, regions, 0.012 * u);
   {
     const p = bg.attributes.position.array, cov = new Uint8Array(p.length / 3);
-    for (let v = 0; v < cov.length; v++) cov[v] = covered(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]) ? 1 : 0;
+    // the head brings its own neck; the body's stops inside the collar, so there is one neck, not two
+    const nk0 = J.neck[1] + 0.022 * u, inNeck = (x, y, z) => y > nk0 && Math.hypot(x - J.neck[0], z - J.neck[2]) < 0.085 * u;
+    for (let v = 0; v < cov.length; v++) cov[v] = (covered(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]) || inNeck(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])) ? 1 : 0;
     // keep groups consistent: rebuild per group
     const idx = bg.index.array, groups = bg.groups.map(g => ({ ...g }));
     const out = []; bg.clearGroups(); let start = 0;
@@ -310,7 +312,7 @@ export function buildHead(def, opts = {}) {
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });
   mk('hairM', 'hair', { color: '#ffffff', strand: true, vcol: true });
-  mk('skin', 'skin', { color: def.skin });
+  mk('skin', 'skin', { color: def.skin }); mk('gilt', 'gilt', { color: def.palette.gilt });
   const hp = headParts(def, J, mat, wear, opts.quality ?? 1);
   const root = new THREE.Group(); root.name = def.name + ' (head)';
   const m = new THREE.Mesh(hp.geo, mat.face); m.position.set(-O[0], -O[1], -O[2]); m.castShadow = m.receiveShadow = true; m.name = 'head'; m.onBeforeRender = hp.gaze;
@@ -321,6 +323,17 @@ export function buildHead(def, opts = {}) {
     hair.position.set(-O[0], -O[1], -O[2]);
     hair.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     root.add(hair);
+  }
+  // the shoulders the head sits on: the character's own, in the arming doublet, cut level like a bust
+  {
+    const u = def.height / 1.86, body = bodySculpt(def, J), y0 = J.chest[1] - 0.02 * u;
+    mk('under', 'cloth', { color: def.palette.under }); mk('boot', 'boot', { color: def.palette.boot });
+    // (the head brings its own neck: the body's is cut away so there is one, rising out of the collar)
+    const nk = cone(add3(J.neck, [0, -0.012 * u, 0]), add3(O, [0, 0.06 * u, 0]), 0.056 * u, 0.056 * u);
+    const bg = geomFrom((x, y, z) => smax(smax(body.d(x, y, z), y0 - y, 0.012 * u), -nk.d(x, y, z), 0.008 * u), [-0.3 * u, y0 - 0.03 * u, -0.2 * u, 0.3 * u, O[1] + 0.04 * u, 0.2 * u], 0.009 * u, { aoScale: 0.02 });
+    groupByRegion(bg, body, ['cloth', 'skin', 'boot'], 0.012 * u);
+    const bm = new THREE.Mesh(bg, [mat.under, mat.skin, mat.boot]); bm.position.set(-O[0], -O[1], -O[2]); bm.castShadow = bm.receiveShadow = true; bm.name = 'bust';
+    root.add(bm);
   }
   return { def, J, root, mat, wear, eyes: hp.eyes, hs: hp.hs, info: { ms: Math.round(performance.now() - t0), tris: hp.geo.index.count / 3 } };
 }
