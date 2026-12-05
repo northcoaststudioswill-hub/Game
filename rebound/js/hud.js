@@ -80,21 +80,36 @@ export class HUD {
     setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
   }
   challenge(on, t, score, goal) {
-    this.el.chal.classList.toggle('on', on);
-    if (!on) return;
-    this.el.chal.querySelector('small').textContent = 'CANAL SESSION';
-    this.el.chalT.textContent = Math.ceil(t);
-    this.el.chalS.textContent = `${Math.round(score).toLocaleString()} / ${goal.toLocaleString()}`;
-    this.el.chal.classList.toggle('won', score >= goal);
+    if (!on) { this.challengeText(false); return; }
+    this.challengeText(true, t, `${Math.round(score).toLocaleString()} / ${goal.toLocaleString()}`, score >= goal, 'CANAL SESSION');
   }
   // the same timer box for the rival sessions: free text instead of score/goal
-  challengeText(on, t, text, won, label) {
-    this.el.chal.classList.toggle('on', on);
+  // toasts drop below the challenge box when they would cover it (measured, so it holds at any size/zoom)
+  placeToasts(on, changed = false) {
+    const ts = document.getElementById('toasts'); if (!ts) return;
+    const now = performance.now();
+    if (!changed && on === this._tsOn && now - (this._tsT || 0) < 400) return;
+    this._tsOn = on; this._tsT = now;
+    ts.style.top = '';
     if (!on) return;
+    const c = this.el.chal.getBoundingClientRect(), r = ts.getBoundingClientRect();
+    if (!c.width || c.right <= r.left || c.left >= r.right || c.bottom <= r.top) return;
+    // #toasts is zoomed by --uiz like every HUD child, so its own top is in zoomed pixels
+    const par = ts.offsetParent || document.body, pr = par.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.body).getPropertyValue('--uiz')) || 1;
+    ts.style.top = `${(c.bottom - pr.top + 6) / z}px`;
+  }
+  challengeText(on, t, text, won, label, how = '') {
+    this.el.chal.classList.toggle('on', on);
+    const h = document.getElementById('chalHow');
+    if (h) { if (!on) how = ''; if (how !== this._how) { h.innerHTML = how; h.classList.toggle('on', !!how); this._how = how; } }
+    document.body.classList.toggle('chal-on', on);
+    if (!on) { this.placeToasts(false); return; }
     this.el.chalT.textContent = Math.ceil(t);
     this.el.chalS.textContent = text;
     this.el.chal.querySelector('small').textContent = label;
     this.el.chal.classList.toggle('won', !!won);
+    this.placeToasts(true, how !== this._howPlaced || label !== this._labPlaced); // after the text: its height counts
+    this._howPlaced = how; this._labPlaced = label;
   }
   build(on, info) {
     this.el.build.classList.toggle('on', on);

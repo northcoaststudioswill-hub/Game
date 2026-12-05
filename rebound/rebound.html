@@ -91,6 +91,17 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; border: 2px so
 #challenge.won { background: var(--cyan); }
 #challenge b { font: 40px var(--head); line-height: 1; }
 #challenge small { font-weight: 900; font-size: 11px; letter-spacing: 1px; }
+#challenge #chalHow { display: none; font-style: normal; font-weight: 800; font-size: 14px; margin-top: 4px; padding-top: 4px; border-top: 2px dashed rgba(0,0,0,.3); max-width: 340px; text-align: right; }
+#challenge #chalHow.on { display: block; }
+#challenge #chalHow .gp { vertical-align: -3px; }
+/* while a timed challenge / run / S.K.A.T.E. game is on, the objective line and the Skate School card step aside */
+body.chal-on #objective, body.chal-on #school { display: none; }
+/* short landscape phones: a compact box that clears the pause button and the score */
+@media (max-height: 430px) {
+  #challenge { top: max(8px, env(safe-area-inset-top)); right: 190px; padding: 3px 10px; transform: none; max-width: 52vw; }
+  #challenge b { font-size: 24px; } #challenge span { font-size: 12px; } #challenge small { font-size: 9px; }
+  #challenge #chalHow { font-size: 11px; max-width: 52vw; margin-top: 2px; padding-top: 2px; }
+}
 #buildPanel { position: absolute; right: 14px; bottom: 14px; width: min(320px, 86vw); display: none; background: rgba(26,18,32,.9); border: 3px solid var(--cyan); border-radius: 14px; padding: 12px 14px; pointer-events: auto; }
 #buildPanel.on { display: block; }
 #buildPanel h3 { margin: 0 0 4px; font: 18px var(--head); color: var(--cyan); }
@@ -393,7 +404,10 @@ body.portrait #objText { white-space: normal; overflow: visible; display: -webki
 body.portrait #arrow { width: 24px; height: 24px; font-size: 13px; }
 body.portrait #toasts { top: 104px; width: calc(100vw / var(--uiz) - 20px); }
 body.portrait .toast { font-size: 13px; padding: 5px 10px; }
-body.portrait #challenge { top: 104px; right: 10px; padding: 4px 10px; } body.portrait #challenge b { font-size: 28px; }
+body.portrait #challenge { top: 74px; left: 10px; right: 10px; padding: 4px 10px; transform: none; display: none; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: left; }
+body.portrait #challenge.on { display: grid; }
+body.portrait #challenge b { font-size: 28px; grid-row: 1 / 3; } body.portrait #challenge span { font-size: 13px; font-weight: 800; } body.portrait #challenge small { font-size: 10px; }
+body.portrait #challenge #chalHow { grid-column: 1 / -1; max-width: none; text-align: left; font-size: 12px; }
 body.portrait #help, body.portrait.dev-touch #help { top: 104px; bottom: auto; left: 10px; right: 10px; width: auto; font-size: 12px; padding: 8px 12px; }
 body.portrait #buildPanel, body.portrait.dev-touch #buildPanel { top: 104px; bottom: auto; left: 10px; right: 10px; width: auto; padding: 8px 12px; }
 /* action feedback sits just above the deck, where the eye already is */
@@ -425,6 +439,7 @@ body.portrait .gate-card p { font-size: 15px; }
 body.portrait #soundHint { white-space: normal; width: min(92vw, 360px); text-align: center; }
 body.portrait #menu.on { padding-top: max(9vh, env(safe-area-inset-top)); }
 body.portrait.touching #saveIcon { right: auto; left: 50%; bottom: auto; top: 96px; transform: translateX(-50%); }
+body.portrait.touching.chal-on #saveIcon { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 280px); }
 body.portrait #soundHint { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
 body.portrait.touching #soundHint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 300px); }
 /* tablets held upright: bigger thumb targets, deck grows with them */
@@ -596,7 +611,7 @@ body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
   <div id="forms"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
-  <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small></div>
+  <div id="challenge"><b id="chalT">60</b><span id="chalS">0</span><small>CANAL SESSION</small><em id="chalHow"></em></div>
   <div id="buildPanel">
     <h3>BUILD MODE</h3>
     <div class="piece"></div>
@@ -6754,21 +6769,36 @@ class HUD {
     setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
   }
   challenge(on, t, score, goal) {
-    this.el.chal.classList.toggle('on', on);
-    if (!on) return;
-    this.el.chal.querySelector('small').textContent = 'CANAL SESSION';
-    this.el.chalT.textContent = Math.ceil(t);
-    this.el.chalS.textContent = `${Math.round(score).toLocaleString()} / ${goal.toLocaleString()}`;
-    this.el.chal.classList.toggle('won', score >= goal);
+    if (!on) { this.challengeText(false); return; }
+    this.challengeText(true, t, `${Math.round(score).toLocaleString()} / ${goal.toLocaleString()}`, score >= goal, 'CANAL SESSION');
   }
   // the same timer box for the rival sessions: free text instead of score/goal
-  challengeText(on, t, text, won, label) {
-    this.el.chal.classList.toggle('on', on);
+  // toasts drop below the challenge box when they would cover it (measured, so it holds at any size/zoom)
+  placeToasts(on, changed = false) {
+    const ts = document.getElementById('toasts'); if (!ts) return;
+    const now = performance.now();
+    if (!changed && on === this._tsOn && now - (this._tsT || 0) < 400) return;
+    this._tsOn = on; this._tsT = now;
+    ts.style.top = '';
     if (!on) return;
+    const c = this.el.chal.getBoundingClientRect(), r = ts.getBoundingClientRect();
+    if (!c.width || c.right <= r.left || c.left >= r.right || c.bottom <= r.top) return;
+    // #toasts is zoomed by --uiz like every HUD child, so its own top is in zoomed pixels
+    const par = ts.offsetParent || document.body, pr = par.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.body).getPropertyValue('--uiz')) || 1;
+    ts.style.top = `${(c.bottom - pr.top + 6) / z}px`;
+  }
+  challengeText(on, t, text, won, label, how = '') {
+    this.el.chal.classList.toggle('on', on);
+    const h = document.getElementById('chalHow');
+    if (h) { if (!on) how = ''; if (how !== this._how) { h.innerHTML = how; h.classList.toggle('on', !!how); this._how = how; } }
+    document.body.classList.toggle('chal-on', on);
+    if (!on) { this.placeToasts(false); return; }
     this.el.chalT.textContent = Math.ceil(t);
     this.el.chalS.textContent = text;
     this.el.chal.querySelector('small').textContent = label;
     this.el.chal.classList.toggle('won', !!won);
+    this.placeToasts(true, how !== this._howPlaced || label !== this._labPlaced); // after the text: its height counts
+    this._howPlaced = how; this._labPlaced = label;
   }
   build(on, info) {
     this.el.build.classList.toggle('on', on);
@@ -9212,6 +9242,7 @@ const __m_skate = (function () {
 // rolled from how hard the trick is.
 const THREE = __three;
 const { toon, outline } = __m_materials;
+const { glyph } = __m_glyphs;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -9221,6 +9252,16 @@ const WORD = 'SKATE';
 const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip)$/;
 const GRAB = /^(Indy|Melon|Stalefish|Nosegrab|Tailgrab)$/;
 const SPIN = /^(\d+) Spin$/;
+// how to do a trick, from its parts, with the glyphs of the device in hand (shown under the HUD)
+const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
+function howTo(t) {
+  return t.elems.map((n) => {
+    const sp = n.match(SPIN); if (sp) return `spin ${sp[1]}°`;
+    const base = n.replace(/^(Double|Triple) /, ''), st = STICK[base], twice = /^Double/.test(n) ? ' twice' : '';
+    const stick = st ? ` + stick ${st}` : '';
+    return GRAB.test(n) ? `hold ${glyph('grab')}${stick}` : `${glyph('trick')}${twice}${stick}`;
+  }).join(', then ') + ' in one air';
+}
 const isElem = (n) => FLIP.test(n) || GRAB.test(n) || SPIN.test(n);
 // a trick: its elements in the order landed, spin last; matching ignores order
 function trick(elems) {
@@ -9334,7 +9375,8 @@ class Skate {
     const a = this.active, g = this.g; if (!a) return;
     const lab = { figSet: 'FIG IS SETTING', match: `MATCH: ${a.trick?.name.toUpperCase()}${a.tries > 1 ? ' · 2 TRIES' : ''}`, youSet: 'YOUR SET: LAND ANY TRICK', figTry: `FIG TRIES YOUR ${a.trick?.name.toUpperCase()}`, pause: 'S.K.A.T.E. WITH FIG' }[a.phase];
     const timed = a.phase === 'match' || a.phase === 'youSet';
-    g.hud.challengeText(true, timed ? Math.max(0, a.t) : 0, `YOU ${this.letters(a.you)}  |  FIG ${this.letters(a.fig)}`, false, lab);
+    const how = a.phase === 'match' && a.trick ? howTo(a.trick) : a.phase === 'youSet' ? 'Land any flip, grab or spin' : '';
+    g.hud.challengeText(true, timed ? Math.max(0, a.t) : 0, `YOU ${this.letters(a.you)}  |  FIG ${this.letters(a.fig)}`, false, lab, how);
   }
   go(phase, t) { const a = this.active; a.phase = phase; a.t = t; this.air = []; if (phase === 'match') a.tries = a.you === WORD.length - 1 ? 2 : 1; this.hud(); }
   then(next, t = 1.1) { const a = this.active; a.next = next; this.go('pause', t); }
@@ -9457,7 +9499,7 @@ class Skate {
     }
   }
 }
-return { WORD, isElem, trick, difficulty, Skate };
+return { WORD, howTo, isElem, trick, difficulty, Skate };
 })();
 
 // ---- js/neon.js

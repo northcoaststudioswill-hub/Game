@@ -25,6 +25,9 @@ run "touch tablet"             env DEV="iPad Pro 11 landscape" PFX=tab node "$HE
 run "touch phone portrait"     env DEV="iPhone 13" PFX=phoneP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
 run "touch small phone portrait" env DEV="iPhone SE" PFX=se node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
 run "touch tablet portrait"    env DEV="iPad Pro 11" PFX=tabP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"
+run "HUD overlays: TV (pad)"   env W=1920 H=1080 PFX=hudtv node "$HERE/pad-ui.js" "$HERE/flow-hud.js"
+run "HUD overlays: SE portrait" env DEV="iPhone SE" PFX=hudse node "$HERE/touch-ui.js" "$HERE/flow-hud.js"
+run "HUD overlays: SE landscape" env DEV="iPhone SE landscape" PFX=hudsel node "$HERE/touch-ui.js" "$HERE/flow-hud.js"
 # rebound.html opened straight from disk (file://), no server: a physics bot and a phone touch flow
 run "single file from disk: bot specials" env REBOUND_URL="file://$ROOT/rebound.html" node "$HERE/run-bot.js" "$HERE/bots/specials.txt"
 run "single file from disk: touch phone portrait" env REBOUND_URL="file://$ROOT/rebound.html" DEV="iPhone 13" PFX=fileP node "$HERE/touch-ui.js" "$HERE/flow-touch.js"

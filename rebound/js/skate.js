@@ -6,6 +6,7 @@
 // rolled from how hard the trick is.
 import * as THREE from 'three';
 import { toon, outline } from './materials.js';
+import { glyph } from './glyphs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -15,6 +16,16 @@ export const WORD = 'SKATE';
 const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip)$/;
 const GRAB = /^(Indy|Melon|Stalefish|Nosegrab|Tailgrab)$/;
 const SPIN = /^(\d+) Spin$/;
+// how to do a trick, from its parts, with the glyphs of the device in hand (shown under the HUD)
+const STICK = { Kickflip: '', Heelflip: 'left', 'Varial Flip': 'right', 'Pop Shove-It': 'back', Hardflip: 'forward', Indy: '', Melon: 'left', Stalefish: 'right', Nosegrab: 'forward', Tailgrab: 'back' };
+export function howTo(t) {
+  return t.elems.map((n) => {
+    const sp = n.match(SPIN); if (sp) return `spin ${sp[1]}°`;
+    const base = n.replace(/^(Double|Triple) /, ''), st = STICK[base], twice = /^Double/.test(n) ? ' twice' : '';
+    const stick = st ? ` + stick ${st}` : '';
+    return GRAB.test(n) ? `hold ${glyph('grab')}${stick}` : `${glyph('trick')}${twice}${stick}`;
+  }).join(', then ') + ' in one air';
+}
 export const isElem = (n) => FLIP.test(n) || GRAB.test(n) || SPIN.test(n);
 // a trick: its elements in the order landed, spin last; matching ignores order
 export function trick(elems) {
@@ -128,7 +139,8 @@ export class Skate {
     const a = this.active, g = this.g; if (!a) return;
     const lab = { figSet: 'FIG IS SETTING', match: `MATCH: ${a.trick?.name.toUpperCase()}${a.tries > 1 ? ' · 2 TRIES' : ''}`, youSet: 'YOUR SET: LAND ANY TRICK', figTry: `FIG TRIES YOUR ${a.trick?.name.toUpperCase()}`, pause: 'S.K.A.T.E. WITH FIG' }[a.phase];
     const timed = a.phase === 'match' || a.phase === 'youSet';
-    g.hud.challengeText(true, timed ? Math.max(0, a.t) : 0, `YOU ${this.letters(a.you)}  |  FIG ${this.letters(a.fig)}`, false, lab);
+    const how = a.phase === 'match' && a.trick ? howTo(a.trick) : a.phase === 'youSet' ? 'Land any flip, grab or spin' : '';
+    g.hud.challengeText(true, timed ? Math.max(0, a.t) : 0, `YOU ${this.letters(a.you)}  |  FIG ${this.letters(a.fig)}`, false, lab, how);
   }
   go(phase, t) { const a = this.active; a.phase = phase; a.t = t; this.air = []; if (phase === 'match') a.tries = a.you === WORD.length - 1 ? 2 : 1; this.hud(); }
   then(next, t = 1.1) { const a = this.active; a.next = next; this.go('pause', t); }
