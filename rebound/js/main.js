@@ -30,6 +30,7 @@ import { Runs } from './runs.js';
 import { Crown } from './crown.js';
 import { Locals } from './locals.js';
 import { Post } from './post.js';
+import { makeSky, TimeOfDay } from './sky.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
@@ -63,7 +64,7 @@ class Game {
     this.low = this.settings.quality === 'low';
     this.setupAtmosphere();
     const w = buildWorld(this.scene, this.world, { low: this.low });
-    this.worldMats = w.mats;
+    this.worldMats = w.mats; this.worldLights = w.lights;
     this.fx = new FX(this.scene, this.low);
     // every screen-shake also thumps the controller
     this.kip = new Kip(); this.scene.add(this.kip.root);
@@ -86,6 +87,7 @@ class Game {
     this.skate = new Skate(this); this.skate.build();
     this.crown = new Crown(this); this.crown.build();
     this.locals = new Locals(this); this.locals.build();
+    this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -140,29 +142,10 @@ class Game {
     const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xd99a8a);
     s.fog = new THREE.Fog(fogC, 60, 260);
     s.background = fogC;
-    // sky dome: late-afternoon gradient with a hazy sun and drifting cloud bands
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { t: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.6, 0.28, -0.5).normalize() } },
-      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform float t; uniform vec3 sunDir; varying vec3 vP;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5); }
-        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-        void main(){
-          float y = vP.y;
-          vec3 zen = vec3(0.13,0.13,0.42), mid = vec3(0.5,0.3,0.68), hor = vec3(1.35,0.62,0.3), low = vec3(0.9,0.5,0.42);
-          vec3 c = y > 0.0 ? mix(hor, mix(mid, zen, smoothstep(0.25,0.8,y)), smoothstep(0.0,0.3,y)) : low;
-          float sd = max(dot(vP, sunDir), 0.0);
-          c += vec3(1.0,0.42,0.14) * pow(sd, 6.0) * 0.4 + vec3(1.0,0.55,0.2) * pow(sd, 28.0) * 0.8 + vec3(1.0,0.85,0.6) * pow(sd, 500.0) * 8.0;
-          vec2 uv = vP.xz / max(0.12, y + 0.18) * 1.6 + vec2(t*0.01, 0.0);
-          float cl = smoothstep(0.55, 0.85, n(uv) * 0.6 + n(uv*2.3) * 0.3 + n(uv*5.0)*0.1) * smoothstep(0.02, 0.25, y);
-          c = mix(c, mix(vec3(1.5,0.95,0.62), vec3(0.8,0.42,0.55), 1.0 - pow(sd, 3.0)), cl * 0.8);
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    }));
+    // sky dome: dusk or night (js/sky.js blends them)
+    const sky = makeSky();
     sky.renderOrder = -1; s.add(sky); this.sky = sky;
-    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi);
+    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi); this.hemi = hemi;
     const sun = new THREE.DirectionalLight(0xffd2a0, 2.4);
     sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
     const sz = this.settings.quality === 'high' ? 2048 : 1024;
@@ -170,10 +153,10 @@ class Game {
     const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 200;
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     s.add(sun); s.add(sun.target); this.sun = sun; this.sunOff = new THREE.Vector3(-60, 50, -50);
-    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill);
+    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
     rimUniform.value.set(0xffc89a);
     // mall interior + basement glow
-    const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight);
+    const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight); this.mallLight = mallLight;
     const baseLight = new THREE.PointLight(0x3ff2d6, 25, 18, 1.6); baseLight.position.set(-80, -3, 3); s.add(baseLight);
   }
 
@@ -340,7 +323,7 @@ class Game {
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
       missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(),
-      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, time: this.playTime,
+      bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
@@ -356,6 +339,7 @@ class Game {
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
     this.setDeck(s.deck || 'wheels');
+    this.tod.set(s.sky || (this.boss.s.beaten ? 'night' : 'dusk'), true);
     p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
     this.camRig.snap(p);
   }
@@ -520,6 +504,9 @@ class Game {
     const decks = [['wheels', 'Wheels', ''], ['hover', 'Hover', this.hoverUnlocked ? '' : 'Beat Fig at S.K.A.T.E.']];
     $('#decks').innerHTML = decks.map(([k, label, lock]) => `<button class="sw deck ${k === this.deck ? 'on' : ''}" ${lock ? 'disabled' : ''} data-d="${k}" aria-label="${label} board${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
     $('#decks').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.setDeck(b.dataset.d); this.renderStyle(); this.nav.refresh(`.deck[data-d="${this.deck}"]`); this.save(); }));
+    const skies = [['dusk', 'Dusk', ''], ['night', 'Night', this.tod.unlocked ? '' : 'Beat Grimlamp']];
+    $('#skies').innerHTML = skies.map(([k, label, lock]) => `<button class="sw deck skysw ${k === this.tod.mode ? 'on' : ''}" ${lock ? 'disabled' : ''} data-s="${k}" aria-label="${label} sky${lock ? ': ' + lock : ''}"><b>${label}</b>${lock ? `<small>${lock}</small>` : ''}</button>`).join('');
+    $('#skies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.tod.set(b.dataset.s); this.renderStyle(); this.nav.refresh(`.skysw[data-s="${this.tod.mode}"]`); this.save(); }));
     const cr = this.crown.s, co = $('#crownOpt');
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
@@ -534,6 +521,7 @@ class Game {
     this.input.update(dt);
     this.audio.tick();
     this.sky.material.uniforms.t.value += dt;
+    this.tod?.update(dt);
     if (this.state === 'menu') {
       if (this.audio.ctx && this.audio.track !== 'menu') this.audio.playTrack('menu');
       // attract mode: slow orbit over the plaza

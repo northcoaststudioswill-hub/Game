@@ -162,6 +162,7 @@ export class Grimlamp {
   defeat() {
     const g = this.g;
     this.s.beaten = true; this.phase = 'gone'; this.md.root.visible = false; this.setCols(false);
+    g.tod?.lightsBack();
     this.beams.forEach(([a, b]) => { a.visible = b.visible = false; }); this.sight.visible = false;
     g.fx.debris(this.pos.clone().setY(3), 0x8a4a2e, 30, 10); g.fx.burst(this.pos.clone().setY(4), [0xffd23f, 0xffffff, 0x9be22d], 50, 10);
     g.fx.addShake(1.2); g.audio.smash(); g.audio.bigCollect(); g.celebrate();

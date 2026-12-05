@@ -78,6 +78,7 @@ const makers = {
     return tex(c);
   },
   farwin() { return farWindows(); },
+  farwinNight() { return farWindows(true); },
   // radial falloff for light pools and halos
   lightpool() { const c = canvas(128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -362,15 +363,17 @@ const makers = {
 
 // Distant tower windows: 8m x 8m tile, 4x4 windows, ~third of them lit warm.
 // The top row is plain wall so roofs can sample a flat colour.
-function farWindows() {
+// night: the same windows (same seed), on a dark wall, with more of them lit
+function farWindows(night = false) {
   const c = canvas(256), g = c.getContext('2d'), r = rng(77);
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = night ? '#221e36' : '#ffffff'; g.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    const lit = r() < 0.32, px = x * 64 + 14, py = y * 64 + 18;
-    g.fillStyle = lit ? (r() < 0.5 ? '#ffd27a' : '#ffb35c') : (r() < 0.5 ? '#4a4566' : '#3c3858');
+    const roll = r(), lit = roll < (night ? 0.4 : 0.32), px = x * 64 + 14, py = y * 64 + 18, warm = r() < 0.5, dark = r() < 0.5;
+    g.fillStyle = lit ? (warm ? '#ffd27a' : '#ffb35c') : night ? (dark ? '#18142a' : '#120f20') : (dark ? '#4a4566' : '#3c3858');
+    if (night && lit && roll > 0.35) g.fillStyle = '#9ad8ff'; // a few TVs
     g.fillRect(px, py, 36, 34);
   }
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 14);
+  g.fillStyle = night ? '#2a2440' : '#ffffff'; g.fillRect(0, 0, 256, 14);
   return tex(c);
 }
 
