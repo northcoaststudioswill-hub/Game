@@ -231,6 +231,18 @@ class Game {
     if (!w.site) return;
     // the Drafts: what the Makers never finished, past the last line
     this.drafts = new Drafts(this); this.scene.add(this.drafts.group);
+    // the Ouren live beside them without seeing them: they hear them, they see him fight them, they mend him after
+    if (this.village) {
+      const V = this.village;
+      V.unseen = this.drafts; V.fauna = w.fauna || null;
+      V.hurt = () => this.player.health.current / this.player.health.max;
+      V.heal = (n) => this.player.heal(n);
+      V.on('mend', (p) => {
+        this.sound.settle(p.pos, 2); this.character.surge(0, 0.6, 2.4);
+        if (this.post) this.post.pulse('stone', 0.35);
+        if (!this._mendSeen) { this._mendSeen = true; this.hud.toast('Mended', '<i>They cannot see what cracked you. They mend you anyway, the way they mend a chamber: a long note, a press of slip.</i>', 7); }
+      });
+    }
     // the Clay Shelf's chimes, kiln and hearth
     if (this.hollow) { this.camp = new CampLife(w, this.scene, this.hollow, this.village, this.sound); this.camp.register(I, this); }
     // echoes: the people who were here, still caught at the places they were

@@ -18,11 +18,19 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** Which reactions may cut into which (higher wins). */
-const PRI = { idle: 0, nod: 1, mimic: 1, wonder: 2, space: 2, peek: 2, sit: 2, hello: 3, greet: 3, strike: 3, laugh: 3, send: 3, cheer: 4, startle: 5 };
+const PRI = { idle: 0, nod: 1, mimic: 1, wonder: 2, space: 2, peek: 2, sit: 2, hello: 3, greet: 3, strike: 3, laugh: 3, send: 3, cheer: 4, mend: 4, baffled: 4, startle: 5 };
+/** How each of them mends him when he comes back cracked: Oru sings a long note into him, the clay-workers press slip into the cracks. */
+const MEND_G = { oru: 'sing', brann: 'offer', hann: 'tend', darra: 'chest', umu: 'offer' };
 
 /** What they say, by person and by what happened: [text, mood]. */
 export const BARKS = {
   oru: {
+    quiet: [['Listen. Nothing at all past it. Not even wind.', 'calm'], ['The quiet is very loud today.', 'calm']],
+    scratch: [['...a scratching. Out there. Like a stylus on a dry pot.', 'question'], ['Something is drawing, past the line. Nothing there should make a sound.', 'question']],
+    uneasy: [['No. Not today. It is listening back.', 'warn']],
+    baffled: [['What are you striking? There is nothing there. ...Is there?', 'question'], ['You hit it. I heard you hit it. It did not ring.', 'question']],
+    mend: [['Hold still. A long note holds a thing together.', 'calm'], ['You are thin at the edges. Hm. Here.', 'calm']],
+    moth: [['Shh. Do not move. One has come to listen too.', 'calm']],
     startle: [['Ah—!', 'fear']],
     laugh: [['Ha. You land like a dropped pot.', 'happy'], ['Gently, walker. The ground is listening.', 'calm'], ['Every stone in the Hollow heard that.', 'happy']],
     jump: [['Up, like a note that will not stay.', 'wonder'], ['Hm. You leave the ground so easily.', 'wonder']],
@@ -38,6 +46,8 @@ export const BARKS = {
     sit: [['Stillness. Good. I will keep you company.', 'calm'], ['Sit, then. The Hollow is quieter with two.', 'calm']],
   },
   brann: {
+    baffled: [['Walker. There is nothing there.', 'warn'], ['What are you fighting? ...Do not answer. Stop.', 'warn']],
+    mend: [['Cracked. Stand still while it sets.', 'calm'], ['Hm. Who did this to you? Hold still.', 'warn']],
     startle: [['—!', 'warn']],
     laugh: [['Do that by my bench and you will mend what breaks.', 'warn'], ['Hm. Loud.', 'warn']],
     jump: [['Stone does not catch, walker.', 'warn']],
@@ -51,6 +61,9 @@ export const BARKS = {
   },
   // the Clay Shelf
   hann: {
+    baffled: [['Who are you fighting, walker? There is only air.', 'question']],
+    mend: [['Ho, you are cracked. A little slip, there. And there.', 'calm']],
+    moth: [['Shh. A moth on me. Do not laugh, Darra.', 'happy']],
     startle: [['Hoh—!', 'warn']],
     laugh: [['Ha! Down like a wet pot.', 'happy'], ['Heavy feet. You would crack a kiln floor.', 'happy']],
     jump: [['Up and down, up and down. You and Darra both.', 'happy']],
@@ -65,6 +78,9 @@ export const BARKS = {
     sit: [['Mm. A sit by the fire. That is the best part of digging.', 'calm']],
   },
   darra: {
+    baffled: [['What is it? What are you hitting? I cannot see it!', 'question']],
+    mend: [['You are hurt! Hann! It is hurt!', 'warn', ['Hann']]],
+    moth: [['Almost! I almost had it!', 'happy'], ['Come back, moth! I only want to look!', 'happy']],
     startle: [['Eep!', 'fear']],
     laugh: [['Again! Do it again!', 'happy'], ['Boom! Like the kiln!', 'happy']],
     jump: [['Up! Me too!', 'happy']],
@@ -79,6 +95,9 @@ export const BARKS = {
     sit: [['I will sit too.', 'happy'], ['We are both being still. Shh.', 'happy']],
   },
   umu: {
+    baffled: [['...', 'fear']],
+    mend: [['...here. Hold still. It will not hurt.', 'calm']],
+    moth: [['...shh. One landed.', 'calm']],
     startle: [['—', 'fear']],
     peek: [['...is it gone?', 'question'], ['...', 'question']],
     greet: [['...hello.', 'calm']],
@@ -100,6 +119,7 @@ export function initReactions(p) {
   p.ex = { hp: 0, hr: 0, crouch: 0, lean: 0 };
   p._pt = new V(); p._lk = new V();
   p.sendCd = 0; p.sitCd = 20; p.sitWith = null; p.chaseT = 0; p.mimicCd = 0; p.jumpQ = -1; p.hopY = 0; p.hopV = 0;
+  p.mendCd = 10; p.listenT = 0; p.scratchT = 0;
 }
 
 /** Start a reaction (unless a weightier one is under way). o: emotion, gesture, look, ex, bark... */
@@ -140,7 +160,7 @@ function hop(p, player, pd, speed) {
 export function react(p, dt, player, pd, toP, sees) {
   const R = p.rel, pers = p.rec.personality, guarded = pers.caution > 0.6;
   p.barkT -= dt; p.walkCd -= dt; p.greetCd -= dt; p.strikeCd -= dt;
-  p.sendCd -= dt; p.sitCd -= dt; p.chaseT -= dt; p.mimicCd -= dt;
+  p.sendCd -= dt; p.sitCd -= dt; p.chaseT -= dt; p.mimicCd -= dt; p.mendCd -= dt;
   const now = performance.now() / 1000, V0 = p.v, mimic = p.id === 'darra';
   const begin = (kind, dur, o) => beginRx(p, kind, dur, o);
   p._pt.set(player.pos.x, player.pos.y + 1.25, player.pos.z);
@@ -160,6 +180,39 @@ export function react(p, dt, player, pd, toP, sees) {
     } else if ((e.type === 'jump' || e.type === 'climb') && sees && pd < 11 && Math.random() < 1 - R.familiarity * 0.7) {
       begin('wonder', 2.4, { emotion: 'curiosity', ex: { hr: (Math.random() < 0.5 ? -1 : 1) * 0.3, hp: -0.14 },
         gesture: !guarded && Math.random() < 0.45 ? 'point' : null, bark: R.met && Math.random() < 0.6 ? e.type : null });
+    }
+  }
+  // ---- the Drafts, which they cannot see. Him fighting nothing:
+  if (p.unseenFight && begin('baffled', 2.6, { emotion: 'curiosity', ex: { hr: 0.34, hp: -0.12, lean: -0.06 }, look: 'up' })) {
+    bark(p, 'baffled', true);
+    if (!p.knows('stranger-fought-nothing')) p.remember('stranger-fought-nothing');
+  }
+  // and out at the Mouth, listening to the quiet: a scratching, where nothing should sound. Too much, and they go.
+  if (p.task && p.task.act.listen && !p.moving) {
+    const heard = V0.unseen ? V0.unseen.near(p.pos.x, p.pos.z, 12) : 0;
+    p.listenT += dt;
+    if (!p.saidQuiet && p.listenT > 3 && !heard) { p.saidQuiet = true; bark(p, 'quiet', true); }
+    p.scratchT = heard ? p.scratchT + dt * Math.min(2, 0.5 + heard * 0.4) : Math.max(0, p.scratchT - dt * 0.5);
+    if (p.scratchT > 6 && !p.heardScratch) {
+      p.heardScratch = true; p.saidQuiet = true;
+      begin('wonder', 3.2, { emotion: 'curiosity', ex: { hr: 0.38, hp: -0.06, lean: 0.06 }, lookAt: p._lk.set(p.pos.x, p.pos.y + 0.6, p.pos.z - 7) });
+      bark(p, 'scratch', true);
+      if (!p.knows('heard-scratching')) p.remember('heard-scratching');
+    }
+    if (p.scratchT > 34) {
+      // it is listening back: not today
+      p.scratchT = 0; p.avoid = { day: V0.day, act: p.task.name };
+      begin('startle', 1.4, { emotion: 'fear', ex: { crouch: 0.2 }, bark: 'uneasy' });
+      p.start(p.entryAt(V0.phase));
+    }
+  } else { p.listenT = 0; p.saidQuiet = false; p.heardScratch = false; }
+  // he comes back cracked: the ones who know him mend him
+  const whole = V0.hurt ? V0.hurt() : 1;
+  if (whole < 0.72 && R.met && R.trust > 0.1 && sees && pd < 3.4 && p.mendCd <= 0 && !player.armed && player.speed < 2.5) {
+    if (begin('mend', 4.6, { emotion: 'affection', gesture: MEND_G[p.id] || 'offer', ex: { hp: 0.1, lean: 0.12 }, heal: true })) {
+      p.mendCd = 40 + Math.random() * 20; bark(p, 'mend', true);
+      if (!p.knows('mended-stranger')) p.remember('mended-stranger');
+      R.trust = clamp(R.trust + 0.02, -1, 1); V0.dirty = true; V0.emit('mend', p);
     }
   }
   // running hard straight past them
@@ -253,6 +306,7 @@ export function react(p, dt, player, pd, toP, sees) {
     const k = Math.min(1, rx.t / 0.2) * Math.min(1, (rx.dur - rx.t) / 0.4);   // ease in and out
     if (rx.ex) for (const n in rx.ex) p.ex[n] = rx.ex[n] * Math.max(0, k);
     if (rx.strike && rx.t > rx.strike) { rx.strike = 0; p.v.strikes.push(p); }
+    if (rx.heal && rx.t > 0.7 && rx.t < rx.dur - 0.4 && V0.heal) V0.heal(dt * 6.5);
     out = { emotion: rx.emotion, intensity: 1, gesture: rx.gesture && rx.t < rx.dur - 0.4 ? rx.gesture : null,
       look: rx.look === 'up' ? p._lk.set(player.pos.x, player.pos.y + 1.7, player.pos.z) : rx.lookAt || rx.look || (rx.kind !== 'idle' && rx.kind !== 'mimic' ? p._pt : null), kind: rx.kind };
     if (rx.t >= rx.dur) {

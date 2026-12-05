@@ -42,6 +42,10 @@ export class Draft {
     this.mode = 'sketch'; this.t = 0; this.erase = 1; this.ink = 0; this.cd = 0; this.flash = 0;
     this.vel = new V(); this.seed = id * 17 + 3; this.hurtDone = false; this.near = 0; this.walkPhase = 0; this.moving = 0;
     this._step = -1; this.faceYaw = 0; this.pp = new V();
+    this.boost = 0;                            // how much more finished it has become (kept lines it took)
+    this.act = null;                           // what it is doing with itself, when it is not hunting (life.js)
+    this.sight = null; this.trail = []; this._spp = new V(); this._hand = new V(); this._trailStep = -1;
+    this.hopY = 0; this.hopV = 0;              // a little jump (copying him)
     // joints
     this.root = new THREE.Group(); this.root.scale.setScalar(this.scale);
     this.J = {}; this.rest = {};
@@ -136,10 +140,15 @@ export class Draft {
   }
 
   /** Drawn again at home, as if it had never been undone. */
-  revive() { this.pos.copy(this.home); this.hp = this.maxHp; this.ink = 0; this.erase = 1; this.vel.set(0, 0, 0); this.mend(); this.enter('sketch'); this.group.visible = true; }
+  revive() { this.boost = 0; this.maxHp = this.plan.hp; this.pos.copy(this.home); this.hp = this.maxHp; this.ink = 0; this.erase = 1; this.vel.set(0, 0, 0); this.mend(); this.enter('sketch'); this.group.visible = true; }
 
   enter(s) { this.mode = s; this.t = 0; this.hurtDone = false; }
-  drawn() { this.enter('stalk'); }
+  /** On its feet: after him if anything has alarmed them, else about its own business. */
+  drawn() { this.enter(this.drafts.hunting(this, this.dist) ? 'stalk' : 'life'); }
+  /** Where its worked hand is, in the world. */
+  handPos() { return this._hand.setFromMatrixPosition(this.J.wrR.matrixWorld); }
+  /** The path its stylus point has taken, over the last two seconds (sampled with each redraw). */
+  trailPush(p) { if (this._trailStep === this._step) return; this._trailStep = this._step; this.trail.push([p.x, p.y, p.z]); if (this.trail.length > 26) this.trail.shift(); }
   turn(dt, rate) { let a = this.faceYaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); this.yaw += a * Math.min(1, dt * rate); }
   syncGround() { const W = this.drafts.world.collision; this.pos.y = W.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.6); }
 
@@ -219,9 +228,14 @@ export class Draft {
       D.leashApply(this.pos);
     }
     this.syncGround();
+    if (this.hopV !== 0 || this.hopY > 0) {
+      this.hopV -= 9.8 * dt; this.hopY += this.hopV * dt;
+      if (this.hopY <= 0) { this.hopY = 0; this.hopV = 0; }
+      this.pos.y += this.hopY;
+    }
     // the drawing's own corrections ease in and out
     const k = Math.min(1, dt * 9);
-    for (let i = 0; i < this.plan.joints.length; i++) this.fix[i] += (this.fixT[i] - this.fix[i]) * k;
+    for (let i = 0; i < this.plan.joints.length; i++) this.fix[i] += (this.fixT[i] + this.boost - this.fix[i]) * k;
     for (const s of this.scuffs) s.age += dt;
     if (this.scuffs.length && this.scuffs[0].age > 7) this.scuffs.shift();
     // redrawn twelve times a second
@@ -344,11 +358,11 @@ export class Draft {
 
     // ---- always: the ruled ring it stands (or sleeps) in, with ticks, and its scribbles
     const gy = this.vis.y + 0.04, cx = this.vis.x, cz = this.vis.z, rr = 0.95 * this.scale + 0.1;
-    for (let i = 0; i < 28; i++) {
+    if (this.plan.ring !== false) for (let i = 0; i < 28; i++) {
       const a0 = i / 28 * 6.2832 + 0.2, a1 = (i + 1) / 28 * 6.2832 + 0.2, r0 = rr + 0.012 * i / 28, r1 = rr + 0.012 * (i + 1) / 28;
       seg(cx + Math.cos(a0) * r0, gy, cz + Math.sin(a0) * r0, cx + Math.cos(a1) * r1, gy, cz + Math.sin(a1) * r1, 0.006, GROUND);
     }
-    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.2; seg(cx + Math.cos(a) * (rr - 0.1), gy, cz + Math.sin(a) * (rr - 0.1), cx + Math.cos(a) * (rr + 0.23), gy, cz + Math.sin(a) * (rr + 0.23), 0.004, GROUND); }
+    if (this.plan.ring !== false) for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.2; seg(cx + Math.cos(a) * (rr - 0.1), gy, cz + Math.sin(a) * (rr - 0.1), cx + Math.cos(a) * (rr + 0.23), gy, cz + Math.sin(a) * (rr + 0.23), 0.004, GROUND); }
     if (this.erase > 0.2) for (const pts of this.scrib) for (let i = 0; i < pts.length - 1; i++) seg(this.home.x + pts[i][0], gy, this.home.z + pts[i][1], this.home.x + pts[i + 1][0], gy, this.home.z + pts[i + 1][1], 0.012, GROUND);
     // scuffs: three short strokes where a foot came down, fewer as they fade
     for (const s of this.scuffs) {

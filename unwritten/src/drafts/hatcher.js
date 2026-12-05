@@ -10,11 +10,14 @@
 // how much it has left. With fewer than three it backs away from him and redraws them, scribbling
 // over its own shoulder with the other hand, a bundle every second or two.
 //
+// When nothing has alarmed them, Hatchers groom each other's backs, hunker, and watch (life.js).
+//
 // It keeps its distance: comes into throwing range, backs off when he closes, sidesteps otherwise.
 // It is the one that can reach across the last line, for as long as a stroke lasts on written ground.
 
 import { Draft, clamp, lerp, ease, hash, INK, CONS } from './draft.js';
 import { HATCHER } from './anatomy.js';
+import { live, leaveLife } from './life.js';
 
 const ORDER = [2, 3, 1, 4, 0, 5];       // the bundles it pulls first, from the middle of the back out
 
@@ -38,9 +41,15 @@ export class Hatcher extends Draft {
     }
     let moving = 0;
     switch (this.mode) {
+      case 'life': {
+        if (D.hunting(this, d)) { leaveLife(this); this.enter('stalk'); break; }
+        if (d > 36) { leaveLife(this); this.enter('unsketch'); break; }
+        moving = live(this, dt, player, d, P);
+        break;
+      }
       case 'stalk': {
         this.turn(dt, 5);
-        if (d > 30) { this.enter('unsketch'); break; }
+        if (!D.hunting(this, d)) { this.enter('life'); break; }
         if (this.quills < 3) { this.enter('redraw'); break; }
         let mx = 0, mz = 0; const ux = (player.pos.x - this.pos.x) / (d || 1), uz = (player.pos.z - this.pos.z) / (d || 1);
         if (d > 10) { const w = D.leashClamp(player.pos), tx = w.x - this.pos.x, tz = w.z - this.pos.z, tl = Math.hypot(tx, tz); if (tl > 1.2) { mx = tx / tl; mz = tz / tl; } }
@@ -77,7 +86,7 @@ export class Hatcher extends Draft {
     this.resetPose();
     const J = this.J, t = P.t || 0, amp = P.amp || 0, ph = P.phase || 0, cr = P.crouch || 0;
     const sw = Math.sin(ph) * amp, bob = Math.abs(Math.cos(ph)) * amp;
-    const TH = P.throw || 0, RD = P.redraw || 0, ST = P.stagger || 0;
+    const TH = P.throw || 0, RD = P.redraw || 0, ST = P.stagger || 0, GR = P.groom || 0;
     // pitched forward over its arms, head thrust out and up
     J.pelvis.position.y = 0.64 - 0.28 * cr + 0.04 * bob;
     J.spine.rotation.x = 1.12 + 0.3 * cr + 0.08 * sw;
@@ -108,6 +117,12 @@ export class Hatcher extends Draft {
       J.shL.rotation.x = lerp(J.shL.rotation.x, -2.9, RD); J.shL.rotation.z = lerp(J.shL.rotation.z, -0.35, RD);
       J.elL.rotation.x = lerp(J.elL.rotation.x, -1.9, RD); J.wrL.rotation.x = 0.7 * Math.sin(t * 40) * RD; J.wrL.rotation.z = 0.4 * Math.cos(t * 33) * RD;
       J.head.rotation.y = lerp(J.head.rotation.y, 0.6, RD * 0.5);
+    }
+    if (GR > 0) {          // grooming another: up off the knuckles, the left hand out over the other's back, scribbling
+      J.spine.rotation.x = lerp(J.spine.rotation.x, 0.75, GR); J.chest.rotation.y = lerp(J.chest.rotation.y, 0.2, GR);
+      J.shL.rotation.x = lerp(J.shL.rotation.x, -1.55, GR); J.shL.rotation.z = lerp(J.shL.rotation.z, 0.1, GR);
+      J.elL.rotation.x = lerp(J.elL.rotation.x, -0.5, GR); J.wrL.rotation.x = 0.6 * Math.sin(t * 38) * GR; J.wrL.rotation.z = 0.35 * Math.cos(t * 31) * GR;
+      J.head.rotation.x = lerp(J.head.rotation.x, 0.25, GR);
     }
     if (ST > 0) {          // struck: thrown up off its knuckles, head back, arms out
       J.spine.rotation.x = lerp(J.spine.rotation.x, 0.25, ST); J.head.rotation.x = lerp(J.head.rotation.x, -0.7, ST);

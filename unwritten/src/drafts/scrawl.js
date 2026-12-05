@@ -14,8 +14,11 @@
 //  - It STRIKES with the worked hand: rears up with the arm drawn back over its head, then a swipe
 //    down and across with the whole body thrown after it. What it reaches, it smudges.
 //  - It cannot hold a shape on written ground: it thins toward the last line and will not cross it.
+//  - When nothing has alarmed them it goes about its own life (life.js): tracing the still life,
+//    mirroring him across the line, reaching for the moths.
 
 import { Draft, clamp, lerp, ease, CONS, TERRA } from './draft.js';
+import { live, leaveLife } from './life.js';
 import { SCRAWL } from './anatomy.js';
 
 export class Scrawl extends Draft {
@@ -25,7 +28,10 @@ export class Scrawl extends Draft {
   }
 
   /** The first thing it does on its feet: takes his measure. */
-  drawn() { this.enter('measure'); this.measureCd = 6 + Math.random() * 4; this.drafts.onMeasure(this); }
+  drawn() {
+    if (!this.drafts.hunting(this, this.dist)) { this.enter('life'); return; }
+    this.enter('measure'); this.measureCd = 6 + Math.random() * 4; this.drafts.onMeasure(this);
+  }
 
   mend() { super.mend(); this.corr = null; this.offs = []; }
 
@@ -37,9 +43,15 @@ export class Scrawl extends Draft {
     let moving = 0;
     this.erase = near * 0.3;
     switch (this.mode) {
+      case 'life': {
+        if (D.hunting(this, d)) { leaveLife(this); this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 4; break; }
+        if (d > 36) { leaveLife(this); this.enter('unsketch'); break; }
+        moving = live(this, dt, player, d, P);
+        break;
+      }
       case 'stalk': {
         this.turn(dt, 5);
-        if (d > 30) { this.enter('unsketch'); break; }
+        if (!D.hunting(this, d)) { this.enter('life'); break; }
         const want = D.leashClamp(player.pos), tx = want.x - this.pos.x, tz = want.z - this.pos.z, td = Math.hypot(tx, tz);
         const sp = d > 3 ? 1.8 : 1.15;
         if (td > 1.5) { this.vel.set(tx / td * sp, 0, tz / td * sp); moving = 1; } else this.vel.multiplyScalar(0.8);
@@ -76,7 +88,7 @@ export class Scrawl extends Draft {
         break;
       }
     }
-    this.walkPhase += dt * 6.2 * (moving ? 1 : 0.25);
+    this.walkPhase += dt * 6.2 * (moving ? (this.mode === 'life' ? 0.75 : 1) : 0.25);
     P.phase = this.walkPhase; P.amp = moving;
     return P;
   }
@@ -84,7 +96,7 @@ export class Scrawl extends Draft {
   /** Now and then a limb is rubbed out and drawn again somewhere else; the new line does not last either. */
   corrections(dt) {
     this.corrCd -= dt;
-    if (!this.corr && this.corrCd <= 0 && (this.mode === 'stalk' || this.mode === 'measure') && this.dist > 3.5) {
+    if (!this.corr && this.corrCd <= 0 && (this.mode === 'stalk' || this.mode === 'measure' || (this.mode === 'life' && !(this.act && this.act.k === 'mirror'))) && this.dist > 3.5) {
       const opts = [['shL', 'elL', 'wrL'], ['hipL', 'knL', 'ankL'], ['hipR', 'knR', 'ankR'], ['neck', 'head'], ['shL', 'elL', 'wrL']];
       this.corr = { ch: opts[Math.floor(Math.random() * opts.length)], t: 0, done: false };
       this.corrCd = 4 + Math.random() * 5;
@@ -128,7 +140,7 @@ export class Scrawl extends Draft {
     J.wrR.rotation.z = -0.15 + 0.12 * Math.sin(t * 1.7); J.wrR.rotation.y = 0.2 * Math.sin(t * 1.1);
     if (MS > 0) {          // measuring him: the arm straight out, thumb up, sighting along it
       J.spine.rotation.x = lerp(J.spine.rotation.x, 0.0, MS); J.chest.rotation.y = lerp(J.chest.rotation.y, 0.4, MS);
-      J.shR.rotation.x = lerp(J.shR.rotation.x, -1.5, MS); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.22, MS);
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -1.5 - (P.aim || 0), MS); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.22 + (P.sweep || 0), MS);
       J.elR.rotation.x = lerp(J.elR.rotation.x, -0.04, MS); J.wrR.rotation.x = lerp(J.wrR.rotation.x, -0.5, MS); J.wrR.rotation.y = lerp(J.wrR.rotation.y, 1.3, MS);
       J.neck.rotation.x = lerp(J.neck.rotation.x, 0.15, MS); J.head.rotation.x = lerp(J.head.rotation.x, -0.2, MS); J.head.rotation.y = lerp(J.head.rotation.y, -0.35, MS);
       J.shL.rotation.x = lerp(J.shL.rotation.x, 0.3, MS);
@@ -155,19 +167,25 @@ export class Scrawl extends Draft {
     for (const [jn, rx, rz, k] of this.offs || []) { const e = ease(clamp(k, 0, 1)); J[jn].rotation.x += rx * e; J[jn].rotation.z += rz * e; }
   }
 
-  /** Measuring: a sight line from its eye past its thumb to him, and his height bracketed. */
+  /** Measuring: a sight line from its eye past its thumb to what it measures (and the height of it, bracketed); tracing: the line it has drawn. */
   extraLines(seg, bold, ring, circle, T) {
-    if (this.mode !== 'measure' || this.t < 0.3 || this.t > 1.6) return;
+    const tr = this.trail;
+    for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; seg(a[0], a[1], a[2], b[0], b[1], b[2], 0.004, TERRA); }
+    let tgt = null, h = 0, at = null, faint = false;
+    if (this.mode === 'measure' && this.t >= 0.3 && this.t <= 1.6) { tgt = T[2].set(this.pp.x, this.pp.y + 1.2, this.pp.z); h = 1.85; at = this.pp; }
+    else if (this.mode === 'life' && this.sight) { const S = this.sight; tgt = T[2].set(S.p.x, S.p.y, S.p.z); h = S.h; at = S.at; faint = S.faint; }
+    if (!tgt) return;
     const R = this._R, eye = T[0].set(...this.plan.eye[1]).applyMatrix4(this.J.head.matrixWorld);
     const thumb = T[1].set(0.07, -0.15, 0.07).applyMatrix4(this.J.wrR.matrixWorld);
     seg(eye.x, eye.y, eye.z, thumb.x, thumb.y, thumb.z, 0.003, CONS);
-    const tgt = T[2].set(this.pp.x, this.pp.y + 1.2, this.pp.z), d = T[3].copy(tgt).sub(thumb), L = d.length(); d.multiplyScalar(1 / (L || 1));
-    for (let s = 0.1; s < L - 0.3; s += 0.32) {
-      const e = Math.min(L - 0.3, s + 0.18);
-      seg(thumb.x + d.x * s, thumb.y + d.y * s, thumb.z + d.z * s, thumb.x + d.x * e, thumb.y + d.y * e, thumb.z + d.z * e, 0.004, TERRA);
+    const d = T[3].copy(tgt).sub(thumb), L = d.length(); d.multiplyScalar(1 / (L || 1));
+    for (let s = 0.1; s < L - 0.15; s += 0.32) {
+      const e = Math.min(L - 0.15, s + 0.18);
+      seg(thumb.x + d.x * s, thumb.y + d.y * s, thumb.z + d.z * s, thumb.x + d.x * e, thumb.y + d.y * e, thumb.z + d.z * e, 0.004, faint ? CONS : TERRA);
     }
+    if (!h || !at) return;
     // his height, bracketed: feet and crown, joined, ticked in eighths
-    const x = this.pp.x + R.x * 0.45, z = this.pp.z + R.z * 0.45, y0 = this.pp.y + 0.02, y1 = this.pp.y + 1.85;
+    const x = at.x + R.x * 0.45, z = at.z + R.z * 0.45, y0 = at.y + 0.02, y1 = at.y + h;
     seg(x, y0, z, x, y1, z, 0.004, TERRA);
     for (const y of [y0, y1]) seg(x - R.x * 0.12, y, z - R.z * 0.12, x + R.x * 0.12, y, z + R.z * 0.12, 0.003, TERRA);
     for (let i = 1; i < 8; i++) { const y = y0 + (y1 - y0) * i / 8; seg(x - R.x * 0.04, y, z - R.z * 0.04, x + R.x * 0.04, y, z + R.z * 0.04, 0.002, TERRA); }

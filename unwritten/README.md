@@ -116,7 +116,7 @@ rest is still construction (rings round the limbs, a box for the hips, a gap at 
 line of action). They leave pentimenti (faint lines of where their limbs just were), are redrawn twelve times
 a second, and leave graphite scuffs where they step. See WORLD.md, "The Drafts", for the whole design.
 
-- *Scrawls* (tall; one worked hand, one abandoned arm) wake within about thirteen steps, draw themselves up
+- *Scrawls* (tall; one worked hand, one abandoned arm), once alarmed, draw themselves up
   from the feet and **measure** you (arm out, thumb up, a dashed sight line to you and your height bracketed),
   then stalk, rub out and redraw their own limbs, rear back and swipe (12; two at a time at most; dodge through
   it). Two rays or three blows. Blows tear holes in the paper.
@@ -126,8 +126,34 @@ a second, and leave graphite scuffs where they step. See WORLD.md, "The Drafts",
   One ray or two blows.
 - When a ray decides one, ink floods from the wound and for a moment it is finished, every line inked in, before
   it comes apart. It leaves a **kept line** (a terracotta spiral): walk into it to mend 20. Health also mends
-  slowly when left alone. If you are undone you are rebuilt where you last stood on written ground.
+  slowly when left alone (faster on written ground). If you are undone you are rebuilt where you last stood on
+  written ground.
 - They will not cross the last line. What you see them do goes into the journal under **Unfinished**.
+- **They are not always hunting.** They draw themselves up whenever you come near the Margin, and the alarm is
+  shared: step onto blank ground near them, raise the arm near them, strike or fire, and they all come; stay
+  across the line with empty hands for a while and they go back to their own lives (`drafts/life.js`). Scrawls
+  trace the still life with their worked hands (what they trace fills in, then slips back), come to the line
+  opposite you and **mirror** you (walk, crouch, jump, thin to light; keep still and they measure you), and
+  reach across the line toward the moths. Hatchers groom each other's backs and hunker. Any of them will take
+  a kept line you leave lying, and be more finished (and harder to undo) for it. When Oru comes to the Mouth
+  to listen to the quiet, they come to the line opposite and study the Elder.
+
+**The Margin.** Past the last line: **the Still Life** (a giant drafted plinth with a ball, a block, a cone and a
+jar, finished unevenly), **the Unfired Row** (jars set out past the line, each drawn less than the one before,
+the last a ring on the ground), and **the ruled ground** (the Makers' perspective: lines ruled across the bare
+ground toward a vanishing point past the Edge, lifting off it to meet a horizon line ruled across the empty
+air at the height of an eye). `drafts/study.js`.
+
+**The Ouren and the Drafts.** The Ouren cannot see them. Oru walks out to the Mouth each midday to listen to
+the quiet past it; when Drafts gather at the line, Oru hears a scratching where nothing should sound, and
+after a while leaves and does not go back that day. Fight Drafts where an Ouren can see you and they are
+baffled, not frightened (*"What are you striking? There is nothing there. ...Is there?"*). Come back to them
+cracked and the ones who know you **mend** you: Oru sings a long note into you, the clay-workers press slip
+into the cracks. Each has something to say about it afterwards, once.
+
+**Moths, among the others.** Glaze moths never cross the last line. They scatter from Drafts and from anyone
+running; Darra, at play, chases them, hopping after them and laughing; and one will come and settle on the
+head of someone keeping still at quiet work (Umu at the chimes, Oru at the spire), until they move.
 
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
@@ -263,9 +289,11 @@ src/
     body.js               bakes a plan into one geometry (finish, part and accent per vertex)
     draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, finish edge, tears, ink, erase)
     draft.js              what every Draft shares: life cycle, damage, graphite construction, pentimenti, scuffs, notes
-    scrawl.js hatcher.js  the two kinds: how they think, move and pose
+    scrawl.js hatcher.js  the two kinds: how they think, move and pose (hunting)
+    life.js               what they do when not hunting: tracing, mirroring, reaching, grooming, taking kept lines, watching the Ouren
+    study.js              the Margin: the still life, the Unfired Row (Drafts that never wake), the ruled ground
     notes.js              what he has seen them do, for the journal
-    drafts.js             the rules around them: the last-line leash, wake range, attack slots, thrown strokes,
+    drafts.js             the rules around them: the shared alarm, the last-line leash, wake range, attack slots, thrown strokes,
                           kept lines, damage, knock-back, rebuilding him
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames

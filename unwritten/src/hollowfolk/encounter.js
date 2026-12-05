@@ -245,8 +245,15 @@ export class Encounters {
   /** What one of them has to say, given the day, their memories and their regard. */
   topic(p) {
     const R = p.rel, act = p.task ? p.task.name : '', k = (w) => p.knows(w), F = this.g.player.progress.flags, St = this.g.stones;
+    // what he has seen of the Drafts (which they cannot see); a 4th element is remembered once said, so it is said once
+    const DS = this.g.drafts ? this.g.drafts.seen : new Set(), once = (w) => !k(w);
     const L = {
       oru: [
+        [k('heard-scratching') && once('told-scratching'), 'At the Mouth there was a scratching, past the line. Like a stylus dragged over a dry pot. Nothing out there is fired. Nothing out there should make a sound at all.', 'question', 'told-scratching'],
+        [k('stranger-fought-nothing') && once('told-nothing'), 'You struck at the air by the Mouth, and I heard you hit something. Something that did not ring. ...I would like you not to tell me what it was.', 'question', 'told-nothing'],
+        [k('mended-stranger') && once('told-mend'), 'When you come back thin at the edges, come to me. A long note holds a thing together. It held me, once, after the walkers.', 'calm', 'told-mend'],
+        [DS.has('woke') && once('told-drafts'), 'You went past the Mouth. You came back looking over your shoulder. Hiv used to say the quiet out there is not empty, only unsounded. I never asked him what he meant.', 'wonder', 'told-drafts'],
+        [act === 'listen', 'I come out to the Mouth to listen to the quiet past it. The jars set out there only ever heard the quiet. I like them to know it is heard back.', 'calm'],
         [!!F.stonesSet, 'All of Hiv\'s stones, whistling again. I sang it into the spire: a note for you, and one for Hiv.', 'happy'],
         [!F.stonesSet && St && St.count >= 1, 'Someone has been raising Hiv\'s stones. I heard one this morning I had not heard in years.', 'wonder'],
         [!!F.answeredWater, 'You answered the water. Liri\'s crossing song: I had not heard all of it since Liri went quiet.', 'happy'],
@@ -267,6 +274,9 @@ export class Encounters {
         [true, 'The Hollow remembers everything that sounds in it. You, it can only see.', 'calm'],
       ],
       brann: [
+        [k('stranger-fought-nothing') && once('told-nothing'), 'Oru says you were fighting the air at the Mouth. Oru also says the air lost. ...Walker. What is out there?', 'warn', 'told-nothing'],
+        [k('mended-stranger') && once('told-mend'), 'Next time hold still. Slip does not set on a thing that fidgets. ...And do not get cracked.', 'calm', 'told-mend'],
+        [DS.has('woke') && R.trust > 0.1 && once('told-drafts'), 'You go out past the Mouth and come back scratched. Scratched like a pot, not like a walker. I know the difference.', 'warn', 'told-drafts'],
         [!!F.hivSeat, 'You climbed the Chimneys. Hiv used to sit up there to hear which way the wind was going. ...Do not fall off.', 'warn'],
         [!!F.stonesSet && R.trust > 0.1, 'You raised the stones. I would have, this spring. ...They are level, too.', 'calm'],
         [!!F.answeredWater, 'Oru will not stop humming Liri\'s song now. That is on you.', 'happy'],
@@ -283,6 +293,8 @@ export class Encounters {
         [true, R.trust > 0.3 ? 'Oru likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
       hann: [
+        [k('mended-stranger') && once('told-mend'), 'You came up cracked like a pot left in the frost. A little slip and a little patience. You have more of the first than the second.', 'happy', 'told-mend'],
+        [DS.has('woke') && once('told-drafts'), 'Oru says the ground past the Mouth was never fired. Clay that was never fired is only mud, wanting to be something. Mind it does not want to be you.', 'warn', 'told-drafts'],
         [act === 'dig', 'Every chamber in this valley starts as a lump of this. Brann takes it and makes it sing. I only find it.', 'calm'],
         [act === 'fire', 'Hear the kiln tick? That is the pots inside, telling it where they are.', 'calm'],
         [act === 'claycarry', 'Out of the pit, onto the rack, into the kiln. A whole life, for a pot. For us too, Oru says.', 'happy'],
@@ -294,6 +306,8 @@ export class Encounters {
         [true, 'The clay up here is the best in the valley: under the first layer, where the old kiln-ash went down. Umu says it rings truer.', 'calm'],
       ],
       darra: [
+        [k('chased-moths') && once('told-moths'), 'I nearly caught one! Moths are faster than they look. They are faster than me. Nothing is faster than me except moths.', 'happy', 'told-moths'],
+        [DS.has('mirror') && once('told-drafts'), 'Do you go past the Mouth to play? Hann says nothing lives there. But you jump and crouch like you are playing with someone.', 'question', 'told-drafts'],
         [k('ran-to-tell'), 'I ran all the way to Oru! All the way down the long steps! I was first!', 'happy'],
         [act === 'doorwatch', 'I watch the Bright Door. Nothing ever comes out. And then you did!', 'happy'],
         [act === 'play', 'Do the jump again! The big one! I can almost do it.', 'happy'],
@@ -303,6 +317,8 @@ export class Encounters {
         [true, 'What are you? Are you a jar? Hann says you are not a jar. You look a bit like a jar.', 'question'],
       ],
       umu: [
+        [k('moth-landed') && once('told-moths'), '...a moth sat on me today. I kept so still. It stayed nearly the whole song.', 'calm', 'told-moths'],
+        [DS.has('woke') && once('told-drafts'), '...past the Mouth it sounds like someone drawing on a pot with a dry finger. Over and over. I do not go there.', 'sad', 'told-drafts'],
         [k('hid-from-stranger'), '...I went inside, when your arm lit. I am sorry. Light I cannot hear frightens me.', 'sad'],
         [act === 'chime', '...each tube was a chamber that cracked. Brann gives them to me. In the wind they get a second voice.', 'calm'],
         [act === 'drum', '...I keep the time for Hann\'s digging. The clay listens. It comes up easier.', 'calm'],
@@ -519,7 +535,8 @@ export class Encounters {
   }
 
   *chat(p) {
-    const [, text, mood] = this.topic(p);
+    const [, text, mood, said] = this.topic(p);
+    if (said) p.remember(said);
     const keepTask = p.direct;
     p.direct = { at: null, emotion: mood === 'warn' ? 'suspicion' : mood === 'happy' ? 'happiness' : 'neutral', sit: p.task && p.task.act.sit };
     yield* this.line(p, text, mood, mood === 'warn' ? 'a low hum' : mood === 'question' ? 'a rising chirp' : mood === 'happy' ? 'a bright warble' : 'a soft resonance');

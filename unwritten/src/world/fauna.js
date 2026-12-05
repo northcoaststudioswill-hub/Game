@@ -6,6 +6,11 @@
 // fan their wings, and scatter when he comes close (sooner when he runs). Once he has gone, or has
 // stood still a while, they drift back. Two instanced meshes (left and right wings) for all of them.
 //
+// They live among the others, too: they never cross the last line onto blank ground (they turn back
+// at it as at a pane of glass: `edge`, set by drafts.js); anything that comes at them scatters them
+// (`scarers`: the Drafts, an Ouren running, Darra chasing them); and one will sometimes come and settle
+// on someone who keeps still long enough (`perch`), and stay there until they move.
+//
 // Dust: a few motes always drifting about the camera, caught in the light. One draw call, moved in
 // the vertex shader.
 
@@ -20,7 +25,7 @@ const SWARMS = [
   [21.0, 11.2, 8, 2.4],      // Liri's stones
   [23.5, -20.5, 7, 3.2],     // the ruin ledges
   [8.2, -18.6, 7, 2.6],      // below the dais
-  [-11.5, -42.5, 7, 2.8],    // the foot of the Chimneys
+  [-11.0, -38.4, 7, 2.4],     // the foot of the Chimneys, on the written side of the last line
 ];
 const GLAZE = ['#f2e8d0', '#a9d3c6', '#e9c98f', '#d99a7a', '#c9d8e0', '#f4d9b0', '#8fbcb0'];
 
@@ -83,7 +88,7 @@ export function buildFauna(env) {
       const m = {
         sw, hx, hz, gy, p: new THREE.Vector3(hx, gy + 0.4 + rng() * 0.8, hz), v: new THREE.Vector3(),
         ph: rng() * 100, g: gy, gT: 0, rate: 26 + rng() * 10, seed: rng() * 100, yaw: rng() * 6.28, pitch: 0,
-        rest: rng() < 0.45 ? 1 : 0, restT: rng() * 8, flee: 0, size: 1.45 + rng() * 0.6,
+        rest: rng() < 0.45 ? 1 : 0, restT: rng() * 8, flee: 0, size: 1.45 + rng() * 0.6, from: null, perch: null, perchT: 0,
         color: new THREE.Color(GLAZE[Math.floor(rng() * GLAZE.length)]),
       };
       if (m.rest) m.p.y = gy + 0.02;
@@ -121,6 +126,8 @@ export function buildFauna(env) {
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(), _a = new THREE.Vector3();
   let still = 0, last = null;
+  const scarers = [];                // { x, z, r } this frame (others push them; cleared once read)
+  const api = { edge: null };
 
   function steer(m, dt, t, px, pz, py) {
     const sw = m.sw;
@@ -130,17 +137,23 @@ export function buildFauna(env) {
     const tz = m.hz + Math.cos(w * 1.1) * 0.9 + Math.cos(w * 2.3 + 2) * 0.35;
     const ty = m.gy + 0.5 + 0.35 * Math.sin(w * 1.7) + 0.25 * Math.sin(t * 2.1 + m.seed);
     _a.set(tx - m.p.x, ty - m.p.y, tz - m.p.z).multiplyScalar(2.2);
+    // going to settle on someone: straight for them
+    if (m.perch) { const q = m.perch(); _a.set(q.x - m.p.x, q.y - m.p.y, q.z - m.p.z).multiplyScalar(3.5); }
     // away from him while scared: out and up
     if (m.flee > 0) {
-      const dx = m.p.x - px, dz = m.p.z - pz, d = Math.hypot(dx, dz) + 0.1;
+      const fx = m.from ? m.from.x : px, fz = m.from ? m.from.z : pz;
+      const dx = m.p.x - fx, dz = m.p.z - fz, d = Math.hypot(dx, dz) + 0.1;
       const f = 9 * m.flee;
       _a.x += dx / d * f; _a.z += dz / d * f; _a.y += (m.gy + 2.6 - m.p.y) * 2.5 * m.flee + 1.5 * m.flee;
     }
     // the jerky flutter of a moth
     _a.x += Math.sin(t * 9.1 + m.seed * 3) * 3.2; _a.y += Math.sin(t * 7.3 + m.seed * 5) * 2.6; _a.z += Math.cos(t * 8.3 + m.seed * 2) * 3.2;
+    // the last line: they turn back from it as from glass
+    if (api.edge) { const e = api.edge(m.p.x) + 0.45; if (m.p.z < e + 0.6) _a.z += (e + 0.6 - m.p.z) * 14; }
     m.v.addScaledVector(_a, dt).multiplyScalar(Math.exp(-dt * 2.4));
     const sp = m.v.length(), max = m.flee > 0 ? 4.5 : 1.6; if (sp > max) m.v.multiplyScalar(max / sp);
     m.p.addScaledVector(m.v, dt);
+    if (api.edge) { const e = api.edge(m.p.x) + 0.45; if (m.p.z < e) { m.p.z = e; m.v.z = Math.abs(m.v.z) * 0.6; } }
     // the ground under it, looked up a few times a second (the collision scan is not free)
     if ((m.gT -= dt) < 0) { m.gT = 0.2 + (m.seed % 1) * 0.1; m.g = ground(m.p.x, m.p.z); }
     const g = m.g; if (m.p.y < g + 0.08) { m.p.y = g + 0.08; m.v.y = Math.abs(m.v.y); }
@@ -150,8 +163,21 @@ export function buildFauna(env) {
     m.pitch = lerp(m.pitch, clamp(-Math.atan2(m.v.y, hs + 0.2) * 0.6, -0.7, 0.7), Math.min(1, dt * 6));
   }
 
-  return {
-    moths, swarms, dust,
+  return Object.assign(api, {
+    moths, swarms, dust, scarers,
+    /** The nearest moth to (x, z) within r (optionally passing a test). */
+    near(x, z, r, test) {
+      let best = null, bd = r;
+      for (const m of moths) { const d = Math.hypot(m.p.x - x, m.p.z - z); if (d < bd && (!test || test(m))) { bd = d; best = m; } }
+      return best;
+    },
+    /** Scare one moth away from (x, z) (and the ones round it a little). */
+    scare(m, x, z) {
+      m.flee = 1; m.rest = 0; m.perch = null; m.from = { x, z }; if (m.v.y < 1) m.v.y = 1.4;
+      for (const o of m.sw.list) if (o !== m && o.p.distanceTo(m.p) < 1.5) { o.flee = Math.max(o.flee, 0.6); o.rest = 0; o.perch = null; o.from = m.from; }
+    },
+    /** Send a calm moth to settle on a moving point (get() returns it) until it is scared or tires. */
+    perch(m, get, t = 14) { if (m.flee > 0) return false; m.perch = get; m.perchT = t; m.rest = 0; return true; },
     /** player: { x, y, z, speed } (feet). */
     update(dt, time, camera, player) {
       dm.uniforms.uTime.value = time;
@@ -174,15 +200,23 @@ export function buildFauna(env) {
           const d = Math.hypot(px - m.p.x, pz - m.p.z), dyp = Math.abs(py + 0.8 - m.p.y);
           // scared by him close by, or by him running past, and calmer if he keeps still
           const reach = (spd > 4.2 ? 4.2 : spd > 1.2 ? 2.2 : 1.1) * (still > 4 ? 0.55 : 1);
-          if (d < reach && dyp < 2.2) { m.flee = Math.min(1, m.flee + dt * 6); if (m.rest) { m.rest = 0; m.v.y = 1.4; } }
-          else m.flee = Math.max(0, m.flee - dt * (still > 2 ? 0.7 : 0.3));
+          let scared = d < reach && dyp < 2.2;
+          if (scared) m.from = null;
+          for (const s of scarers) if (Math.hypot(s.x - m.p.x, s.z - m.p.z) < s.r) { scared = true; m.from = s; }
+          if (scared) { m.flee = Math.min(1, m.flee + dt * 6); m.perch = null; if (m.rest) { m.rest = 0; m.v.y = 1.4; } }
+          else { m.flee = Math.max(0, m.flee - dt * (still > 2 ? 0.7 : 0.3)); if (!m.flee) m.from = null; }
           if (!far) {
-            if (m.rest) {
+            if (m.perch && (m.perchT -= dt) < 0) { m.perch = null; m.rest = 0; m.v.set(0, 1.2, 0); }
+            if (m.rest && m.perch) {
+              // settled on someone: carried with them, wings fanning
+              const q = m.perch(); m.p.set(q.x, q.y, q.z);
+            } else if (m.rest) {
               // settled: wings slowly fanning, now and then lifting off again
               m.restT -= dt; if (m.restT < 0) { m.rest = 0; m.restT = 3 + (m.seed * 13.7 % 1) * 7; m.v.set(0, 1.2, 0); }
             } else {
               steer(m, dt, time, px, pz, py);
               m.restT -= dt;
+              if (m.perch && m.flee === 0) { const q = m.perch(); if (m.p.distanceTo(q) < 0.12) { m.rest = 1; m.v.set(0, 0, 0); m.pitch = 0; } }
               // come down to settle when calm and low, near home
               if (m.flee === 0 && m.restT < 0 && Math.hypot(m.p.x - m.hx, m.p.z - m.hz) < 1.4) {
                 const g = m.g;
@@ -206,12 +240,14 @@ export function buildFauna(env) {
           i++;
         }
       }
+      scarers.length = 0;
       wings[0].instanceMatrix.needsUpdate = wings[1].instanceMatrix.needsUpdate = bodies.instanceMatrix.needsUpdate = true;
     },
     dispose() {
+      api.edge = null;
       for (const w of wings) { group.remove(w); w.dispose(); }
       group.remove(bodies); bodies.dispose(); bodyG.dispose(); bodyM.dispose();
       geo.dispose(); geoL.dispose(); mat.dispose(); group.remove(dust); dg.dispose(); dm.dispose();
     },
-  };
+  });
 }

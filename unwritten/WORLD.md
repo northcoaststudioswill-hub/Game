@@ -302,6 +302,57 @@ out, one eye up; an ochre thumb-smudge on its back.
 - **The one that reaches across.** A thrown stroke can cross the last line, but written ground rubs
   it out within about eleven steps. One ray, or two blows.
 
+### When they are not hunting
+
+Most of the time they are not after him. They are awake whenever he is near the Margin, and they have
+their own business; the alarm (he steps onto blank ground near them, raises the arm, strikes or fires) is
+shared, and turns all of them on him at once. Left alone across the line for a while, they go back to it.
+What they want is what they lack, to be finished, so nearly everything they do is about being drawn:
+
+- **Tracing.** A Scrawl goes to the still life or the Unfired Row and traces one thing on it with its worked
+  hand, round and round, a terracotta line following its finger round the outline. The thing fills in a
+  little while it is traced, and slips back to lines once they leave it.
+- **Mirroring.** He stands across the line from them with empty hands, and one Scrawl comes to the line
+  opposite and copies him: walks when he walks, crouches when he crouches, jumps a beat after him, thins
+  when he goes to light. If he keeps still it measures him. It is not mocking. It is practising.
+- **Reaching.** The moths will not cross the last line. A Scrawl comes to the line by them and holds its
+  hand out across it, slowly, the hand thinning as it goes. The moths go anyway.
+- **Grooming.** One Hatcher settles behind another, which crouches and keeps still, and scribbles the
+  bundles of hatching back onto its back. They look after each other.
+- **Kept lines.** A kept line left lying draws them. If he does not take it, one of them will, and it is
+  more finished afterwards (and harder to undo). They want the same thing he is made of.
+- **Watching the Ouren.** When one of the Ouren comes to the Mouth, they come to the line opposite and
+  study the Elder: the Scrawls hold up their thumbs to take the measure, the Hatchers crouch and watch.
+
+### The Margin
+
+What else the Makers left drawn and unfinished past the last line:
+
+- **The Still Life.** A plinth set up to be drawn, with what a draughtsman learns on: a ball, a block, a
+  cone, a jar. Drawn huge, the way a page is huge to the hand on it, and finished unevenly: the ball is
+  done, the block is half a block, the cone dissolves into its axis, the jar is drawn down one side only.
+- **The Unfired Row.** Jars set out in a row past the line before the line was written ("Set no more jars
+  out there. They only hear the quiet."). Each was drawn less than the one before, from the foot up: the
+  first is a jar, the last is a ring on the ground. The last two are not there enough to bump into.
+- **The ruled ground.** The Makers' perspective: lines ruled across the bare ground, fanning toward a
+  vanishing point past the Edge, crossed by others that crowd together as they recede; past the Edge they
+  lift off the ground and meet on a horizon line ruled across the empty air at the height of an eye.
+
+### The Ouren and the Drafts
+
+The Ouren cannot see the Drafts. They can hear them, a little: a scratching like a stylus dragged over a
+dry pot, where nothing should make a sound, because nothing out there was ever fired.
+
+- **Oru at the Mouth.** Each midday Oru walks out to the Mouth to listen to the quiet past it ("the jars
+  set out there only ever heard the quiet; I like them to know it is heard back"). If the Drafts gather at
+  the line, Oru hears them, turns an ear to it, and after a while leaves ("Not today. It is listening
+  back.") and does not go back that day.
+- **Fighting nothing.** If he fights Drafts where one of the Ouren can see him, they are not frightened,
+  only baffled: he is striking at the air, and they heard him hit something that did not ring.
+- **Mending.** When he comes back cracked, the ones who know him mend him the way they mend a chamber:
+  Oru sings a long note into him; Brann and Hann press slip into the cracks; Darra fetches Hann; Umu does
+  it very carefully. Each of them has something to say about it afterwards, once.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
@@ -324,9 +375,11 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | The Arch | *the Mouth* | Scree and Shale. Row 12 sherd, which "came back blank". |
 | Liri's Stones | *Rhu-Liri's mouth* | The east pool, where the stream ends. Six ringing stepping stones Liri set to teach the newly fired their notes: the water sings, you sing it back. |
 | The Chimneys | *Hiv's Steps* | Wind-cut pillars climbing to Hiv's Seat, where Hiv sat to hear which way the wind was going. One of Hiv's fallen stones lies at the top. |
+| The Still Life | — | Past the last line: a giant drafted plinth with a ball, a block, a cone and a jar, unevenly finished. The Scrawls trace it. |
+| The Unfired Row | *the Jars That Hear Only the Quiet* | Past the last line: drafted jars in a row, each less drawn than the last. |
 | The Edge of the Land | *Where the Land Stops Listening* | Marl, at the last lights; the lowland-row sherd. The First Stratum ends here. |
 
-**Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down.
+**Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 
 ---
 

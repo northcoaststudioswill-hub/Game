@@ -35,8 +35,11 @@ const FACE = {
   gather: [HOLLOW.gather.x, HOLLOW.gather.z], valley: HOLLOW.signs[0], pile: HOLLOW.spots.pile, shelter: [HOLLOW.shelter.x, HOLLOW.shelter.z],
   // the Clay Shelf
   pit: [CAMP.pit.x, CAMP.pit.z], kiln: [CAMP.kiln.x, CAMP.kiln.z], hearth: [CAMP.hearth.x, CAMP.hearth.z], chimes: [CAMP.chimes.x, CAMP.chimes.z + 0.3],
-  rack: [CAMP.rack.x, CAMP.rack.z], brightDoor: CAMP.brightDoor, basin: [2, 6],
+  rack: [CAMP.rack.x, CAMP.rack.z], brightDoor: CAMP.brightDoor, basin: [2, 6], beyond: [-1.5, -62],
 };
+/** The way out to the Mouth (the arch at the last line) from the Hollow: down the steps, across the basin, up the dais road. */
+HOLLOW.spots.mouth = [-1.4, -37.0];
+const MOUTH_WAY = [[-10.4, 3.4], [-6.5, -2.0], [-2.0, -6.5], [1.2, -13.0], [1.0, -22.0], [-0.6, -30.0], [-1.4, -37.0]];
 
 /**
  * Activities. gesture/emotion while doing it; face: what to turn toward; sit: settle onto a seat;
@@ -62,6 +65,8 @@ const ACTS = {
   chime: { gesture: 'chime', emotion: 'affection', face: 'chimes' },
   drum: { sit: true, gesture: 'drum', emotion: 'happiness', face: 'hearth' },
   tendrack: { gesture: 'tend', emotion: 'concentration', face: 'rack' },
+  // out at the Mouth, listening to the quiet past the last line (what is there, they cannot see)
+  listen: { emotion: 'concentration', face: 'beyond', speed: 2.4, listen: true },
 };
 
 /**
@@ -71,7 +76,7 @@ const ACTS = {
 const PEOPLE = [
   { def: ORU, home: 'door', occupation: 'memory singer: keeps what the Hollow remembers by singing it into the spire',
     personality: { traits: ['patient', 'deliberate', 'perceptive', 'grave'], curiosity: 0.6, caution: 0.4, warmth: 0.6 },
-    schedule: [[0.00, 'sing', 'spireBase'], [0.16, 'tend', 'garden'], [0.30, 'gather', 1], [0.44, 'explore'], [0.60, 'rest', 'door'], [0.76, 'sing', 'spireBase'], [0.90, 'gather', 4]],
+    schedule: [[0.00, 'sing', 'spireBase'], [0.16, 'tend', 'garden'], [0.30, 'gather', 1], [0.36, 'explore'], [0.42, 'listen', 'mouth'], [0.64, 'rest', 'door'], [0.76, 'sing', 'spireBase'], [0.90, 'gather', 4]],
     relationships: { brann: { bond: 'old friend', trust: 0.9, warmth: 0.6 } } },
   { def: BRANN, home: 'door', occupation: 'chamber sculptor: shapes and mends the resonant bodies of things, and of the Hollowfolk',
     personality: { traits: ['protective', 'blunt', 'steady', 'suspicious of strangers'], curiosity: 0.3, caution: 0.9, warmth: 0.45 },
@@ -158,6 +163,8 @@ class Person {
   entryAt(phase) {
     const S = this.rec.schedule; let e = S[S.length - 1];
     for (const s of S) if (phase >= s[0]) e = s;
+    // somewhere they will not go again today (the Mouth, when something listened back)
+    if (this.avoid && this.avoid.day === this.v.day && e[1] === this.avoid.act) e = S[(S.indexOf(e) + 1) % S.length];
     return e;
   }
 
@@ -191,6 +198,15 @@ class Person {
   /** Between the basin and the Shelf: by way of their track. */
   _route() {
     this.route = null;
+    // out to the Mouth and back, by the dais road
+    const far = (z) => z < -12;
+    if (far(this.target.z) !== far(this.pos.z) && (this.target.z < -30 || this.pos.z < -30)) {
+      const W = (far(this.target.z) ? MOUTH_WAY : [...MOUTH_WAY].reverse()).map(([x, z]) => new V(x, 0, z));
+      let i0 = 0, bd = Infinity;
+      W.forEach((w, i) => { const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z); if (d < bd) { bd = d; i0 = i; } });
+      this.route = W.slice(i0);
+      return;
+    }
     if (upper(this.pos.x, this.pos.z) !== upper(this.target.x, this.target.z)) {
       const W = (upper(this.pos.x, this.pos.z) ? [...WAY].reverse() : WAY).map(([x, z]) => new V(x, 0, z));
       let i0 = 0, bd = Infinity;
@@ -222,6 +238,45 @@ class Person {
     if (this.moving) this._route();
   }
 
+  /**
+   * The moths (fauna.js). Darra, at play, chases them (they scatter, Darra hops after them, laughs);
+   * anyone keeping still at quiet work may have one come and settle on their head, until they move.
+   */
+  withFauna(dt, player, pd, busy) {
+    const F = this.v.fauna; if (!F || !F.near) return;
+    this.mothCd = (this.mothCd ?? 8 + Math.random() * 10) - dt;
+    const name = this.task.name;
+    if (this.chase) {
+      const c = this.chase; c.t -= dt;
+      F.scarers.push({ x: this.pos.x, z: this.pos.z, r: 1.4 });
+      if ((c.hop -= dt) < 0) { c.hop = 0.55 + Math.random() * 0.4; jumpUp(this, 2.1); }
+      if (c.t <= 0 || busy || name !== 'play') {
+        this.chase = null; this.mothCd = 14 + Math.random() * 16; this.start(this.entry);
+        if (!busy) { beginRx(this, 'laugh', 1.8, { emotion: 'happiness', ex: { hp: -0.2 }, bark: Math.random() < 0.6 ? 'moth' : null }); this.remember('chased-moths'); }
+      }
+      return;
+    }
+    if (this.perched) {
+      const m = this.perched;
+      if (!m.perch) this.perched = null;                                          // it flew
+      else if (this.moving || this.vel.lengthSq() > 0.01) { F.scare(m, this.pos.x, this.pos.z); this.perched = null; }
+      else if (m.rest && !this.mothSaid) { this.mothSaid = true; this.remember('moth-landed'); if (player && pd < 9) bark(this, 'moth'); }
+    } else this.mothSaid = false;
+    if (busy || this.mothCd > 0) return;
+    if (this.id === 'darra' && name === 'play' && !(player && pd < 4)) {
+      const m = F.near(this.pos.x, this.pos.z, 9, (q) => !q.perch);
+      if (m) { this.chase = { m, t: 3.5 + Math.random() * 2, hop: 0.3 }; this.mothCd = 99; return; }
+    }
+    // a moth comes to settle on someone keeping still at quiet work
+    if (['chime', 'tendrack', 'drum', 'sing', 'tend', 'rest', 'gaze', 'listen'].includes(name) && !this.moving && this.vel.lengthSq() < 0.002 && !this.perched) {
+      const m = F.near(this.pos.x, this.pos.z, 7, (q) => !q.perch && q.flee === 0);
+      const head = this.rig.bones.head, h = this.rig.def.head.h, at = new V();
+      if (m && F.perch(m, () => head.getWorldPosition(at).setY(at.y + h * 0.62), 12 + Math.random() * 10)) {
+        this.perched = m; this.mothCd = 50 + Math.random() * 60;
+      } else this.mothCd = 6;
+    }
+  }
+
   update(dt, player, others) {
     const A = this.anim, act = this.task.act, T = this.task;
     T.t += dt; this.hideCd = (this.hideCd || 0) - dt;
@@ -238,7 +293,11 @@ class Person {
       this.remember('first-sight', { where: [Math.round(player.pos.x * 10) / 10, Math.round(player.pos.z * 10) / 10] });
       this.v.emit('first-sight', this);
     }
-    const threat = player && pd < 9 && (player.armed || player.state === 'attack' || player.fireCd > 0.5);
+    // fighting something they cannot see (the Drafts): not a threat to them, but baffling
+    const swinging = player && (player.state === 'attack' || player.fireCd > 0.5);
+    const unseen = swinging && pd < 16 && this.v.unseen && this.v.unseen.near(player.pos.x, player.pos.z, 9) > 0;
+    this.unseenFight = unseen && sees;
+    const threat = player && pd < 9 && !unseen && (player.armed || player.state === 'attack' || player.fireCd > 0.5);
     if (threat && sees) {
       if (!this.threatMemo || Date.now() - this.threatMemo > 20000) {
         this.threatMemo = Date.now();
@@ -257,7 +316,7 @@ class Person {
     const want = threat ? 1 : this.attn * near * (pers.caution * (1 - R.familiarity * 0.8) + 0.15) - R.trust * 0.3;
     this.wary = damp(this.wary, clamp(want, 0, 1), 2.5, dt);
     // the shy and the small run indoors from the light-arm (and Umu from a stranger, close)
-    const fright = player && pd < 12 && player.events.some((e) => e.type === 'fire' || e.type === 'attack');
+    const fright = player && pd < 12 && !unseen && player.events.some((e) => e.type === 'fire' || e.type === 'attack');
     const shy = this.P.hides === 'shy' && !R.met && sees && pd < 4.5 && this.v.lore.stage !== 'meeting';
     if (this.P.hides && !this.hide && !this.direct && this.hideCd <= 0 && (fright || shy)) {
       this.hide = { t: fright ? 10 + Math.random() * 6 : 7 + Math.random() * 4 };
@@ -300,6 +359,7 @@ class Person {
     if (A.emotion !== emotion || A.intensity !== intensity) A.setEmotion(emotion, intensity);
     if (this.rec.emotion.name !== emotion) { this.rec.emotion = { name: emotion, intensity }; this.v.dirty = true; }
 
+    this.withFauna(dt, player, pd, !!(D || this.hide || this.errand || this.sitWith || threat));
     // ---- the activity itself
     let goal = this.target, arriveR = 0.18, speedK = act.speed || 1;
     if (this.route && this.moving) {
@@ -345,6 +405,11 @@ class Person {
       _t.set(player.pos.x - (player.pos.x - this.pos.x) / pd * 1.4, 0, player.pos.z - (player.pos.z - this.pos.z) / pd * 1.4);
       goal = _t; arriveR = 0.3; speedK = 2.6;
     }
+    else if (this.chase && !busy) {
+      // after a moth (Darra, at play): where it is, as near as small legs can get
+      const m = this.chase.m.p; _t.set(m.x, 0, m.z);
+      goal = _t; arriveR = 0.25; speedK = 2.4;
+    }
     else if (this.walkWith > 0 && player) {
       // walking beside him: a little behind and to his right, keeping his pace as far as small legs can
       const sx = Math.cos(player.yaw), sz = -Math.sin(player.yaw), fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -354,7 +419,7 @@ class Person {
     // ---- steering
     const pace = 0.42 * (0.7 + 0.45 * this.anim.T.pace) * speedK;
     let vx = 0, vz = 0;
-    if (goal && (this.moving || away || toward || D || this.walkWith > 0 || this.hide || this.sitWith || this.chaseT > 0)) {
+    if (goal && (this.moving || away || toward || D || this.walkWith > 0 || this.hide || this.sitWith || this.chaseT > 0 || this.chase)) {
       const dx = goal.x - this.pos.x, dz = goal.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d < arriveR) {
         if (goal === this.target && !D) {
@@ -511,6 +576,8 @@ export class Village {
   ground(x, z, y) { return this.world.collision.groundHeight(x, z, y + 0.5); }
   on(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); }
   emit(ev, ...a) { for (const fn of this.listeners[ev] || []) fn(...a); }
+  /** Which turn of the Hollow's rhythm this is (to remember things for a day). */
+  get day() { return Math.floor((Date.now() / 1000 + this.clockOffset) / DAY); }
   get phase() { return (((Date.now() / 1000 + this.clockOffset) % DAY) + DAY) % DAY / DAY; }
   get ready() { return this.people.every((p) => p.ready); }
   person(id) { return this.people.find((p) => p.id === id); }

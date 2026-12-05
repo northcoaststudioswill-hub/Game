@@ -3,6 +3,8 @@
 // `theirs`: [the Hollowfolk name, the understanding needed to know it]; once known it becomes the subtitle.
 
 export const PLACES = [
+  { id: 'study', title: 'The Still Life', sub: 'set up to be drawn, and never finished', x: -6.5, z: -47, r: 4 },
+  { id: 'row', title: 'The Unfired Row', sub: 'jars set out past the last line', theirs: ['the Jars That Hear Only the Quiet', 0.66], x: 8.8, z: -57, r: 4.5 },
   { id: 'dais', title: 'The Dais of Memory', sub: 'where an arm remembers', theirs: ['the Warm Stone', 0.7], x: 6, z: -21.5, r: 5 },
   { id: 'arch', title: 'The Arch', sub: 'a doorway into nothing yet', theirs: ['the Mouth', 0.58], x: -1.5, z: -39, r: 5 },
   { id: 'bridge', title: 'The Stream Crossing', sub: 'water through the strata', theirs: ['Rhu-Liri, the Long Voice', 0.6], x: 5, z: -9, r: 5 },
