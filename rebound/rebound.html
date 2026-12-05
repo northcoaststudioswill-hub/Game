@@ -1578,6 +1578,30 @@ const makers = {
     for (let i = 0; i < 3; i++) crack(g, r, r() * 512, r() * 512, 8 + r() * 10, 1);
     return tex(c);
   },
+  // flat-roof membrane: rolled tar-paper strips with lapped seams, patches, tar-sealed cracks, grit and
+  // dried puddle rings
+  rooftar() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(36);
+    g.fillStyle = '#5c5660'; g.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 64) { // strips
+      g.fillStyle = `rgba(${r() < 0.5 ? '90,84,96' : '70,66,76'},0.5)`; g.fillRect(0, y, 512, 64);
+      g.fillStyle = 'rgba(20,18,24,0.45)'; g.fillRect(0, y, 512, 3); g.fillStyle = 'rgba(160,150,165,0.18)'; g.fillRect(0, y + 3, 512, 2);
+    }
+    noise(g, 512, 512, r, 12000, 0.35, ['#3a3640', '#8a8290', '#6a6470', '#2a262e']);
+    for (let i = 0; i < 9; i++) { // patches
+      const w = 40 + r() * 90, h = 30 + r() * 50, x = r() * 512, y = r() * 512;
+      g.fillStyle = r() < 0.5 ? 'rgba(46,42,52,0.6)' : 'rgba(110,104,112,0.45)'; g.fillRect(x, y, w, h);
+      g.strokeStyle = 'rgba(20,18,24,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+    }
+    g.strokeStyle = 'rgba(18,16,20,0.75)'; g.lineCap = 'round';
+    for (let i = 0; i < 7; i++) { g.lineWidth = 3 + r() * 3; crack(g, r, r() * 512, r() * 512, 6 + r() * 8, 1); }
+    for (let i = 0; i < 6; i++) { // dried puddle rings
+      const x = r() * 512, y = r() * 512, rad = 20 + r() * 40;
+      g.strokeStyle = 'rgba(170,160,150,0.2)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rad, rad * 0.7, r() * 3, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(40,36,44,0.18)'; g.beginPath(); g.ellipse(x, y, rad * 0.8, rad * 0.55, r() * 3, 0, 7); g.fill();
+    }
+    return tex(c);
+  },
   // building-site gravel: packed grey-tan stones with tyre tracks pressed in
   gravel() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(34);
@@ -1943,7 +1967,7 @@ function buildWorld(scene, cw, opts = {}) {
     brick: wmat(TX.get('brick')), f1: fmat('facade'), f2: fmat('facade2'), f3: fmat('facade3'), f4: fmat('facade4'),
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
-    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('asphalt'), 0x8a8088),
+    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar')),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
     pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
@@ -2187,6 +2211,71 @@ function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(-5.7, b2 + 0.35, -35.4), V3(-5.7, 1.95, -27.6)], { posts: false, r: 0.07, mat: M.pipeRust, name: 'Chute Rail' });
   for (const z of [-34, -31.6, -29.2]) { const y = 1.6 + (b2 - 1.6) * (z + 27.5) / -8.2; B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.4), M.dark, -5.7, y + 0.18, z); }
   addDecal(TX.signTexture("KIP'S CHUTE", '#2a2530', '#ffd23f', 512, 128), -8.19, 4.3, -34, 2.6, 0.65, -Math.PI / 2);
+
+  // ROOFTOPS: the shop-row roofs are where a new game starts, so they're built up: brick parapets along the
+  // back (grindable), vents, chimneys, dishes and an antenna; Cal's pigeon coop on B1 under a big SCRAP CITY
+  // neon frame; a small skate spot on B4 (quarter pipe, flat rail, kicker); string lights across the alleys.
+  // The Opening Line's corridor (B3 behind the billboard, B2 from the gap to the chute) is kept clear.
+  {
+    const roofs = [[-50, -26, b1], [-22, -3, b2], [3, 22, b3], [26, 50, b4]];
+    const cap = toon(0xb8aca0), vent = toon(0x8a929a), red = toon(0xb8433a);
+    for (const [x0, x1, h] of roofs) {
+      B.box((x0 + x1) / 2, h, -50.1, x1 - x0 + 0.6, 0.45, 0.35, M.brick, { uv: 2 });
+      B.add(new THREE.BoxGeometry(x1 - x0 + 0.7, 0.08, 0.45), cap, (x0 + x1) / 2, h + 0.49, -50.1);
+      cw.addRail([V3(x0 - 0.1, h + 0.53, -50.1), V3(x1 + 0.1, h + 0.53, -50.1)], { name: 'Parapet' });
+    }
+    // outer side parapets
+    for (const [x, h, z0, z1] of [[-50.15, b1, -49.9, -36.3], [50.15, b4, -49.9, -36.3]]) {
+      B.box(x, h, (z0 + z1) / 2, 0.35, 0.45, z1 - z0, M.brick, { uv: 2 });
+      B.add(new THREE.BoxGeometry(0.45, 0.08, z1 - z0 + 0.1), cap, x, h + 0.49, (z0 + z1) / 2);
+      cw.addRail([V3(x, h + 0.53, z0), V3(x, h + 0.53, z1)], { name: 'Parapet' });
+    }
+    // mushroom vents and pipe stacks
+    for (const [x, z, h] of [[-34, -38.5, b1], [-28, -46.5, b1], [-20, -48.4, b2], [-17.5, -37.4, b2], [16, -38, b3], [20.8, -40.8, b3], [33, -49, b4], [47, -37.4, b4]]) {
+      B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 10), vent, x, h + 0.35, z);
+      B.add(new THREE.CylinderGeometry(0.38, 0.3, 0.22, 12), vent, x, h + 0.78, z);
+    }
+    // brick chimneys (solid)
+    for (const [x, z, h] of [[-48, -38, b1], [-30.5, -49, b1]]) { B.box(x, h, z, 0.9, 1.6, 0.9, M.brick, { uv: 2 }); B.add(new THREE.BoxGeometry(1.05, 0.12, 1.05), cap, x, h + 1.66, z); }
+    // satellite dishes
+    for (const [x, z, h, yaw] of [[-27.4, -47.6, b1, 2.4], [-21, -44.5, b2, 1.9]]) {
+      B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.8), M.dark, x, h + 0.4, z);
+      B.add(new THREE.SphereGeometry(0.55, 14, 6, 0, Math.PI * 2, 0, 0.9), M.white, x, h + 0.95, z, yaw, -1.1);
+    }
+    // radio mast on B3 with a red beacon
+    B.add(new THREE.CylinderGeometry(0.05, 0.08, 4.2, 6), M.dark, 21.2, b3 + 2.1, -37);
+    B.add(new THREE.SphereGeometry(0.12, 8, 6), hdr(0xff3020, 3), 21.2, b3 + 4.25, -37);
+    // skylight on B3 (solid, low; clear of the pipe line along z -40)
+    B.box(16.5, b3, -41.6, 2.6, 0.45, 1.8, M.metal, { uv: 1 }); B.add(new THREE.BoxGeometry(2.3, 0.06, 1.5), M.glass, 16.5, b3 + 0.48, -41.6);
+    // Cal's pigeon coop on B1: a plywood box on legs with a wire front
+    B.box(-38, b1, -48.4, 3.2, 0.25, 1.6, M.wood, { uv: 1 });
+    B.add(new THREE.BoxGeometry(3, 1.4, 1.4), M.ply, -38, b1 + 0.95, -48.4);
+    B.add(new THREE.BoxGeometry(3.3, 0.12, 1.8), red, -38, b1 + 1.72, -48.4, 0, 0.12);
+    for (let i = 0; i < 6; i++) B.add(new THREE.BoxGeometry(0.04, 1.2, 0.04), M.dark, -39.3 + i * 0.52, b1 + 0.95, -47.68);
+    cw.add({ type: 'box', x: -38, z: -48.4, y0: b1, y1: b1 + 1.75, hx: 1.6, hz: 0.8, yaw: 0, tags: {} });
+    // the SCRAP CITY neon frame on B1, facing the plaza
+    const neonTex = TX.signTexture('SCRAP CITY', '#140c24', '#ffd23f', 1024, 220);
+    const neon = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4), new THREE.MeshBasicMaterial({ map: neonTex, color: new THREE.Color(1.6, 1.6, 1.6) }));
+    neon.position.set(-38, b1 + 3.2, -42.2); scene.add(neon);
+    B.add(new THREE.BoxGeometry(11.4, 2.8, 0.2), M.dark, -38, b1 + 3.2, -42.35);
+    for (const x of [-42.5, -33.5]) { B.add(new THREE.CylinderGeometry(0.1, 0.1, 2.0), M.dark, x, b1 + 1.0, -42.4); cw.add({ type: 'cyl', x, z: -42.4, y0: b1, y1: b1 + 2, r: 0.15, tags: {} }); }
+    // B4 roof park: quarter pipe on the east edge, a flat rail and a kicker
+    B.ramp(48.9, -43, 5, 0.65, b4, b4 + 1.3, Math.PI / 2, M.ply, { profile: 'quarter' }); // depth = height: vertical at the lip, so airs come straight back down
+    B.rail([V3(31, b4 + 0.5, -41.5), V3(40, b4 + 0.5, -41.5)], { name: 'Roof Rail', postBase: b4 });
+    B.ramp(33, -46.5, 1.1, 0.9, b4, b4 + 0.6, Math.PI / 2, M.ply, { uv: 1 });
+    addDecal(TX.signTexture('ROOF PARK', '#2a2530', '#3ff2d6', 512, 128), 38, b4 + 0.012, -38.2, 4, 1, 0, -Math.PI / 2);
+    // string lights across the three alleys
+    const string = (x0, x1, y, z, n = 9) => {
+      for (let i = 0; i <= n; i++) { const t = i / n; B.add(new THREE.SphereGeometry(0.08, 6, 5), i % 3 === 0 ? M.neonPink : i % 3 === 1 ? M.neonYel : M.neonTeal, x0 + (x1 - x0) * t, y - Math.sin(t * Math.PI) * 0.6, z); }
+      B.add(new THREE.CylinderGeometry(0.012, 0.012, x1 - x0), M.dark, (x0 + x1) / 2, y - 0.3, z, 0, 0, Math.PI / 2);
+    };
+    for (const z of [-38.5, -42.5]) { string(-3, 3, 5.6, z); string(-26, -22, 6.2, z, 7); string(22, 26, 6.0, z, 7); }
+    // alley floor: bin bags, a crate stack, a puddle
+    const bag = toon(0x2a2a32);
+    for (const [x, z] of [[2.2, -44.8], [2.4, -45.6], [-23.2, -38.5], [24.6, -49], [25, -48.2]]) B.add(new THREE.SphereGeometry(0.45, 10, 8), bag, x, 0.32, z, r() * 3, 0, 0, 1, 0.75, 1);
+    for (const [x, y, z] of [[-24.5, 0, -44], [-24.5, 0.8, -44.2], [23.2, 0, -39]]) B.box(x, y, z, 0.8, 0.8, 0.8, M.wood, { uv: 1 });
+    addDecal(TX.get('oilstain'), 0.6, 0.012, -40.5, 2.6, 1.6, 0, -Math.PI / 2);
+  }
 
   // alley dressing: dumpsters, wall graffiti, kicker
   for (const [x, z] of [[-24, -40], [24, -46], [-1.5, -47]]) B.box(x, 0, z, 1.6, 1.4, 2.6, M.trimTeal, { uv: 2 });
@@ -2837,7 +2926,11 @@ const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 
 // Xbox standard mapping (W3C "standard" gamepad layout)
 const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
 // Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
+// "skater" is the default: a full old-school skate-game feel on top of the classic face buttons. Hold A to
+// crouch and let go to ollie (longer hold, higher pop), flick the stick up-down for a manual (down-up for a
+// nose manual), LB/RB spin in the air, RT reverts a vert landing. The others keep press-to-ollie.
 const PAD_LAYOUTS = {
+  skater: { name: 'Skater (default: hold A and let go to ollie, flick manuals, bumper spins)', face: { 0: 'jump', 2: 'trick', 1: 'grab', 3: 'grind' }, swap: false, feel: true },
   standard: { name: 'Standard', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: false },
   classic: { name: 'Classic skate (B grab · Y grind)', face: { 0: 'jump', 2: 'trick', 1: 'grab', 3: 'grind' }, swap: false },
   southpaw: { name: 'Southpaw (sticks swapped)', face: { 0: 'jump', 2: 'trick', 3: 'grab', 1: 'grind' }, swap: true },
@@ -2859,7 +2952,7 @@ function radial(x, y, dz) {
 class Input {
   constructor(dom) {
     this.dom = dom;
-    this.held = {}; this.pressT = {}; this.releaseT = {}; this.consumed = {};
+    this.held = {}; this.pressT = {}; this.releaseT = {}; this.consumed = {}; this.holdLen = {}; this.relUsed = {};
     for (const a of ACTIONS) { this.held[a] = false; this.pressT[a] = -99; this.releaseT[a] = -99; }
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 };
     this.trigL = 0; this.trigR = 0; // analog triggers 0..1
@@ -2924,7 +3017,9 @@ class Input {
   // Accessibility: with sprintToggle on, a press of RT latches push/sprint on and the next press turns
   // it off; letting go of the trigger does nothing. Resets (pause, layout change, unplug) force it off.
   _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
-  _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; } }
+  _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; this.holdLen[a] = this.time - this.pressT[a]; this.relUsed[a] = force; } }
+  // Buffered release (the skater ollie fires on letting go): true once per release within the window.
+  takeRelease(a, window = 0.12) { if (this.relUsed[a] || this.held[a] || this.time - this.releaseT[a] > window + this.lastDt + 1e-6) return false; this.relUsed[a] = true; return true; }
   _ui(u, repeat = false) { for (const l of this.uiListeners) l(u, repeat); }
   _kbm(kind) { const now = performance.now(); if (now - (this._kbmT || 0) < 400) return; this._kbmT = now; for (const l of this.kbmListeners) l(kind); }
   onKbm(fn) { this.kbmListeners.push(fn); }
@@ -2938,7 +3033,7 @@ class Input {
   setLayout(name) {
     const L = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard;
     for (const a of ACTIONS) if (this.held[a]) this._release(a, true);
-    PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name;
+    PADMAP = { ...BASE_PAD, ...L.face }; this.swapSticks = L.swap; this.layout = name; this.feel = !!L.feel;
     return Object.fromEntries(Object.entries(L.face).map(([i, a]) => [a, +i]));
   }
 
@@ -4874,7 +4969,8 @@ class Player {
     if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
     if (inp.take('form5', 0)) this.tryForm('crystal');
-    if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
+    const bumperSpin = inp.feel && this.mode === 'board' && this.state === 'air';
+    if (!bumperSpin && (inp.take('formNext', 0) || inp.take('formPrev', 0))) {
       const order = ['foot', 'board', 'rubber', 'heavy', 'sticky', 'crystal'].filter((f) => f === 'foot' || this.unlocked[f]);
       const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
       const i = order.indexOf(this.mode);
@@ -5091,7 +5187,7 @@ class Player {
       // revert: B right after a quarter-pipe landing pivots the board 180 and keeps the line alive
       if (this.revertWin > 0) {
         this.revertWin -= dt;
-        if (this.state === 'ground' && this.combo.active && inp.take('grind', 0.3)) {
+        if (this.state === 'ground' && this.combo.active && inp.take(inp.feel ? 'sprint' : 'grind', 0.3)) {
           this.revertWin = 0; this.revertT = 0;
           this.combo.add('Revert', 120, 0.5); this.combo.clock = Math.max(this.combo.clock, 2.4);
           this.g.audio.land?.(0.6); this.g.fx.sparks(this.pos, this.vel.clone().normalize().negate(), 6);
@@ -5099,11 +5195,22 @@ class Player {
         }
       }
       // manual
+      const flick = inp.feel ? this.manualFlick(dt) : null;
       if (this.state === 'manual' && this.manualT > 0.3 && inp.take('manual', 0.12)) { this.endManual(); this.g.audio.land?.(0.3); }
       else if (this.state === 'ground' && inp.take('manual', 0.12)) this.startManual();
+      else if (this.state === 'ground' && flick) this.startManual(flick === 'nose');
       if (this.state === 'manual') this.updateManual(dt);
       // ollie
-      if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
+      // skater: hold to crouch, let go to pop (a tap pops about 1.5 m, a 0.45 s hold about 2.5 m)
+      if (inp.feel) {
+        if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.takeRelease('jump', 0.14)) {
+          inp.consume('jump');
+          this.ollie(8.9 + 2.6 * clamp((inp.holdLen.jump || 0) / 0.45, 0, 1));
+          this.jumpHeld = false;
+          return;
+        }
+        inp.consume('jump'); // a press on the board only crouches
+      } else if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
         this.ollie(9.2);
         return;
       }
@@ -5136,6 +5243,9 @@ class Player {
       const r = -m.x * 7.5 * dt;
       this.yaw += r; this.spinAcc += r;
     }
+    // skater: LB / RB spin left / right
+    const bs = this.input.feel && this.mode === 'board' ? (this.input.held.formPrev ? 1 : 0) - (this.input.held.formNext ? 1 : 0) : 0;
+    if (bs && Math.abs(m.x) <= 0.3) { const r = bs * 7.5 * dt; this.yaw += r; this.spinAcc += r; }
     // drift
     if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
       let wx = w.x, wz = w.z;
@@ -5210,11 +5320,26 @@ class Player {
   }
 
   // ---------------------------------------------------------------- manual
-  startManual() {
+  // skater: a quick flick of the stick up then down starts a manual; down then up, a nose manual
+  manualFlick(dt) {
+    const y = this.input.move.y, f = this.flk || (this.flk = { dir: 0, t: 9 });
+    f.t += dt;
+    const dir = y < -0.7 ? -1 : y > 0.7 ? 1 : 0; // -1 up, 1 down
+    // t counts from when the stick entered its first direction, so pushing (stick held forward) and then
+    // pulling back to brake is not a flick; only a quick up-and-back is
+    if (!dir) { if (f.t > 0.35) f.dir = 0; return null; } // back to neutral for a moment: the next push is a fresh start
+    if (dir === f.dir) return null;
+    const quick = f.dir && f.t < 0.35, first = f.dir;
+    f.dir = dir; f.t = 0;
+    if (!quick) return null;
+    f.dir = 0;
+    return first === 1 ? 'nose' : 'manual';
+  }
+  startManual(nose) {
     if (this.mode !== 'board') return;
     this.stroking = false; this.pushing = 0;
     this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0; this.manualT = 0;
-    this.manualNose = this.input.move.y < -0.5;
+    this.manualNose = nose ?? this.input.move.y < -0.5;
     this.combo.add(this.manualNose ? 'Nose Manual' : 'Manual', 100);
     this.g.audio.trick();
   }
@@ -7527,6 +7652,10 @@ const TOUCH = {
 };
 
 let device = 'pad';
+// the skater controls (hold-and-release ollie, flick manuals, bumper spins) are on: texts explain those
+let skaterFeel = false;
+function setFeel(on) { skaterFeel = !!on; }
+function feel() { return skaterFeel; }
 // face buttons follow the chosen controller layout
 const FACE = ['a', 'b', 'x', 'y'];
 function setPadFaces(map) { for (const [a, i] of Object.entries(map)) PAD[a] = [FACE[i], FACE[i].toUpperCase()]; }
@@ -7546,7 +7675,7 @@ function glyph(action, dev = device) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Escape text, then turn {action} tokens into glyphs.
 function rich(text, dev = device) { return esc(text).replace(/\{(\w+)\}/g, (_, a) => glyph(a, dev)); }
-return { setPadFaces, setPadSticks, setGlyphDevice, glyphDevice, glyph, rich };
+return { setFeel, feel, setPadFaces, setPadSticks, setGlyphDevice, glyphDevice, glyph, rich };
 })();
 
 // ---- js/hud.js
@@ -7554,7 +7683,7 @@ const __m_hud = (function () {
 "use strict";
 // DOM HUD: combo readout, balance meter, forms, hearts, bolts, objective
 // compass, prompts, dialogue, toasts, challenge timer and build panel.
-const { glyph, rich, glyphDevice } = __m_glyphs;
+const { glyph, rich, glyphDevice, feel } = __m_glyphs;
 const $ = (s) => document.querySelector(s);
 
 class HUD {
@@ -7693,21 +7822,23 @@ class HUD {
       `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
-      `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
+      feel() ? `On the board: hold ${glyph('jump')} to crouch, let go to ollie (longer = higher) · ${glyph('formPrev')}/${glyph('formNext')} spin in the air · flick ${glyph('move')} up-down: manual (down-up: nose manual) · ${glyph('sprint')} on a vert landing: revert`
+        : `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
       `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
-      `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph('grind')} right after a quarter-pipe landing = revert`,
+      `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph(feel() ? 'sprint' : 'grind')} right after a quarter-pipe landing = revert`,
       `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
-      ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
+      ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], [feel() ? 'Jump · Ollie: hold to crouch, let go to pop (longer = higher)' : 'Jump · Ollie (hold = higher)', 'jump'],
+      ...(feel() ? [['Spin left / right in the air (on the board)', 'formPrev', 'formNext'], ['Manual: flick the stick up then down (down then up: nose manual)', 'move']] : []),
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
-      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
+      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
@@ -8853,15 +8984,15 @@ const __m_school = (function () {
 // small card (where the help card sits). Each step completes from what the player actually does,
 // never from a menu press. It pauses during dialogue, timed runs and off the board, can be turned
 // off in Settings, and pays a few bolts at the end.
-const { rich, glyphDevice } = __m_glyphs;
+const { rich, glyphDevice, feel } = __m_glyphs;
 
 const STEPS = [
   { id: 'push', text: 'Hold {sprint} to push. Get rolling!' },
-  { id: 'ollie', text: 'Press {jump} to ollie. Hold it longer to pop higher.' },
+  { id: 'ollie', text: 'Press {jump} to ollie. Hold it longer to pop higher.', feel: 'Hold {jump} to crouch, let go to ollie. Hold it longer to pop higher.' },
   { id: 'flip', text: 'In the air, press {trick} for a flip trick. Tilt {move} with it for different flips.' },
   { id: 'grab', text: 'In the air, hold {grab} for a grab trick. Hold it longer for more points.' },
   { id: 'grind', text: 'Ollie onto a rail or ledge and press {grind} to grind. The fountain rim works!' },
-  { id: 'manual', text: 'Right after landing, press {manual} to manual. Keep your balance with {move}.' },
+  { id: 'manual', text: 'Right after landing, press {manual} to manual. Keep your balance with {move}.', feel: 'Rolling along, flick {move} up then down to manual (or press {manual}). Keep your balance with {move}.' },
   { id: 'link', text: 'Link it all: ollie, trick, land in a manual, ollie again. Bank a 1,000-point combo.' },
 ];
 
@@ -8924,8 +9055,8 @@ class School {
     el.classList.toggle('on', !!(this.live && st));
     if (!this.live || !st) return;
     const dev = glyphDevice();
-    const text = P.mode !== 'board' ? 'Press {form1} to hop on Moxie as a skateboard.' : st.text;
-    const key = `${this.s.i}|${text}|${dev}`;
+    const text = P.mode !== 'board' ? 'Press {form1} to hop on Moxie as a skateboard.' : (feel() && st.feel) || st.text;
+    const key = `${this.s.i}|${text}|${dev}|${feel()}`;
     if (key === this._key) return;
     this._key = key;
     el.innerHTML = `<h3>SKATE SCHOOL <small>${this.s.i + 1}/${STEPS.length}</small></h3><p>${rich(text)}</p>`
@@ -9847,18 +9978,18 @@ const __m_trickbook = (function () {
 // TRICK BOOK: every board trick, how to do it with the device in hand, and a check once it's landed.
 // Pause → Trick Book. Tricks are learned from the combo feed (anything added to a combo counts), so
 // a trick is ticked the moment it scores. Landing every one completes the 'book' City Goal.
-const { glyph } = __m_glyphs;
+const { glyph, feel } = __m_glyphs;
 
 const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
 const s = (d) => STICK[d];
 // each entry: [name, how(glyph), category]; how() is built at render time so glyphs match the device
 const BOOK = [
   ['Basics', [
-    ['Ollie', () => `${glyph('jump')} on the board (hold for height)`],
-    ['Manual', () => `${glyph('manual')} rolling on the ground`],
-    ['Nose Manual', () => `${s('fwd')} + ${glyph('manual')}`],
+    ['Ollie', () => feel() ? `hold ${glyph('jump')}, let go (longer hold, higher pop)` : `${glyph('jump')} on the board (hold for height)`],
+    ['Manual', () => feel() ? `flick the stick up then down, or ${glyph('manual')}` : `${glyph('manual')} rolling on the ground`],
+    ['Nose Manual', () => feel() ? `flick the stick down then up, or ${s('fwd')} + ${glyph('manual')}` : `${s('fwd')} + ${glyph('manual')}`],
     ['Fakie', () => 'land rolling backwards'],
-    ['Revert', () => `${glyph('grind')} right after landing a vert air`],
+    ['Revert', () => `${glyph(feel() ? 'sprint' : 'grind')} right after landing a vert air`],
     ['Vert Air', () => 'ride straight up a tall quarter pipe'],
     ['Big Air', () => 'stay in the air for 1.3 s'],
     ['Wallride', () => `${glyph('grind')} as you hit a wall in the air`],
@@ -9867,7 +9998,7 @@ const BOOK = [
     ['Drop In', () => `${glyph('jump')} from a lip trick`],
   ]],
   ['Spins', [
-    ['180 Spin', () => `${s('left')} or ${s('right')} in the air, half a turn`],
+    ['180 Spin', () => `${feel() ? `${glyph('formPrev')} / ${glyph('formNext')} or ` : ''}${s('left')} or ${s('right')} in the air, half a turn`],
     ['360 Spin', () => 'a full turn in the air'],
     ['540 Spin', () => 'one and a half turns: needs big air'],
   ]],
@@ -10446,7 +10577,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 // the line, in order; r = how close counts as through
 const GATES = [
   { p: V3(11, 9.3, -48.8), r: 2.8, obj: 'The Opening Line: push along the roof', hint: 'Hold {sprint} to push. Faster!' },
-  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}' },
+  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}', feelHint: 'Ollie the alley gap: hold {jump}, let go to pop' },
   { p: V3(-11, 7.8, -43.5), r: 3.2, obj: 'The Opening Line: carve left toward the plaza', hint: 'Carve left, toward the plaza' },
   { p: V3(-6.5, 7.9, -39), r: 3.0, obj: 'The Opening Line: drop in on Kip\'s Chute', hint: 'Drop in on Kip\'s Chute' },
   { p: V3(-6.0, 4.8, -31.6), r: 3.2, obj: 'The Opening Line: grind the chute rail', hint: 'Grind the chute rail: {grind}' },
@@ -10627,7 +10758,7 @@ class Opening {
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
         if (GATES[i].finish) { this.finish(); return; }
-        if (GATES[this.next].hint) g.hud.toast(GATES[this.next].hint);
+        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint);
         break;
       }
     }
@@ -11168,7 +11299,7 @@ const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
 const { Skate } = __m_skate;
 const { NeonBench } = __m_neon;
-const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
+const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } = __m_glyphs;
 const { PAD_LAYOUTS } = __m_input;
 const { setAniso } = __m_textures;
 const { rimUniform } = __m_materials;
@@ -11185,7 +11316,9 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
+    // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
+    if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -11533,7 +11666,7 @@ class Game {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
-    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
+    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap); setFeel(this.input.feel);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
     if (this.input.sprintToggle !== !!s.sprintToggle) { this.input.sprintToggle = !!s.sprintToggle; this.input._release('sprint', true); }

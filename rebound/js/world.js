@@ -22,7 +22,7 @@ export function buildWorld(scene, cw, opts = {}) {
     brick: wmat(TX.get('brick')), f1: fmat('facade'), f2: fmat('facade2'), f3: fmat('facade3'), f4: fmat('facade4'),
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
-    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('asphalt'), 0x8a8088),
+    grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('rooftar')),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
     pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
@@ -266,6 +266,71 @@ export function buildWorld(scene, cw, opts = {}) {
   B.rail([V3(-5.7, b2 + 0.35, -35.4), V3(-5.7, 1.95, -27.6)], { posts: false, r: 0.07, mat: M.pipeRust, name: 'Chute Rail' });
   for (const z of [-34, -31.6, -29.2]) { const y = 1.6 + (b2 - 1.6) * (z + 27.5) / -8.2; B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.4), M.dark, -5.7, y + 0.18, z); }
   addDecal(TX.signTexture("KIP'S CHUTE", '#2a2530', '#ffd23f', 512, 128), -8.19, 4.3, -34, 2.6, 0.65, -Math.PI / 2);
+
+  // ROOFTOPS: the shop-row roofs are where a new game starts, so they're built up: brick parapets along the
+  // back (grindable), vents, chimneys, dishes and an antenna; Cal's pigeon coop on B1 under a big SCRAP CITY
+  // neon frame; a small skate spot on B4 (quarter pipe, flat rail, kicker); string lights across the alleys.
+  // The Opening Line's corridor (B3 behind the billboard, B2 from the gap to the chute) is kept clear.
+  {
+    const roofs = [[-50, -26, b1], [-22, -3, b2], [3, 22, b3], [26, 50, b4]];
+    const cap = toon(0xb8aca0), vent = toon(0x8a929a), red = toon(0xb8433a);
+    for (const [x0, x1, h] of roofs) {
+      B.box((x0 + x1) / 2, h, -50.1, x1 - x0 + 0.6, 0.45, 0.35, M.brick, { uv: 2 });
+      B.add(new THREE.BoxGeometry(x1 - x0 + 0.7, 0.08, 0.45), cap, (x0 + x1) / 2, h + 0.49, -50.1);
+      cw.addRail([V3(x0 - 0.1, h + 0.53, -50.1), V3(x1 + 0.1, h + 0.53, -50.1)], { name: 'Parapet' });
+    }
+    // outer side parapets
+    for (const [x, h, z0, z1] of [[-50.15, b1, -49.9, -36.3], [50.15, b4, -49.9, -36.3]]) {
+      B.box(x, h, (z0 + z1) / 2, 0.35, 0.45, z1 - z0, M.brick, { uv: 2 });
+      B.add(new THREE.BoxGeometry(0.45, 0.08, z1 - z0 + 0.1), cap, x, h + 0.49, (z0 + z1) / 2);
+      cw.addRail([V3(x, h + 0.53, z0), V3(x, h + 0.53, z1)], { name: 'Parapet' });
+    }
+    // mushroom vents and pipe stacks
+    for (const [x, z, h] of [[-34, -38.5, b1], [-28, -46.5, b1], [-20, -48.4, b2], [-17.5, -37.4, b2], [16, -38, b3], [20.8, -40.8, b3], [33, -49, b4], [47, -37.4, b4]]) {
+      B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 10), vent, x, h + 0.35, z);
+      B.add(new THREE.CylinderGeometry(0.38, 0.3, 0.22, 12), vent, x, h + 0.78, z);
+    }
+    // brick chimneys (solid)
+    for (const [x, z, h] of [[-48, -38, b1], [-30.5, -49, b1]]) { B.box(x, h, z, 0.9, 1.6, 0.9, M.brick, { uv: 2 }); B.add(new THREE.BoxGeometry(1.05, 0.12, 1.05), cap, x, h + 1.66, z); }
+    // satellite dishes
+    for (const [x, z, h, yaw] of [[-27.4, -47.6, b1, 2.4], [-21, -44.5, b2, 1.9]]) {
+      B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.8), M.dark, x, h + 0.4, z);
+      B.add(new THREE.SphereGeometry(0.55, 14, 6, 0, Math.PI * 2, 0, 0.9), M.white, x, h + 0.95, z, yaw, -1.1);
+    }
+    // radio mast on B3 with a red beacon
+    B.add(new THREE.CylinderGeometry(0.05, 0.08, 4.2, 6), M.dark, 21.2, b3 + 2.1, -37);
+    B.add(new THREE.SphereGeometry(0.12, 8, 6), hdr(0xff3020, 3), 21.2, b3 + 4.25, -37);
+    // skylight on B3 (solid, low; clear of the pipe line along z -40)
+    B.box(16.5, b3, -41.6, 2.6, 0.45, 1.8, M.metal, { uv: 1 }); B.add(new THREE.BoxGeometry(2.3, 0.06, 1.5), M.glass, 16.5, b3 + 0.48, -41.6);
+    // Cal's pigeon coop on B1: a plywood box on legs with a wire front
+    B.box(-38, b1, -48.4, 3.2, 0.25, 1.6, M.wood, { uv: 1 });
+    B.add(new THREE.BoxGeometry(3, 1.4, 1.4), M.ply, -38, b1 + 0.95, -48.4);
+    B.add(new THREE.BoxGeometry(3.3, 0.12, 1.8), red, -38, b1 + 1.72, -48.4, 0, 0.12);
+    for (let i = 0; i < 6; i++) B.add(new THREE.BoxGeometry(0.04, 1.2, 0.04), M.dark, -39.3 + i * 0.52, b1 + 0.95, -47.68);
+    cw.add({ type: 'box', x: -38, z: -48.4, y0: b1, y1: b1 + 1.75, hx: 1.6, hz: 0.8, yaw: 0, tags: {} });
+    // the SCRAP CITY neon frame on B1, facing the plaza
+    const neonTex = TX.signTexture('SCRAP CITY', '#140c24', '#ffd23f', 1024, 220);
+    const neon = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4), new THREE.MeshBasicMaterial({ map: neonTex, color: new THREE.Color(1.6, 1.6, 1.6) }));
+    neon.position.set(-38, b1 + 3.2, -42.2); scene.add(neon);
+    B.add(new THREE.BoxGeometry(11.4, 2.8, 0.2), M.dark, -38, b1 + 3.2, -42.35);
+    for (const x of [-42.5, -33.5]) { B.add(new THREE.CylinderGeometry(0.1, 0.1, 2.0), M.dark, x, b1 + 1.0, -42.4); cw.add({ type: 'cyl', x, z: -42.4, y0: b1, y1: b1 + 2, r: 0.15, tags: {} }); }
+    // B4 roof park: quarter pipe on the east edge, a flat rail and a kicker
+    B.ramp(48.9, -43, 5, 0.65, b4, b4 + 1.3, Math.PI / 2, M.ply, { profile: 'quarter' }); // depth = height: vertical at the lip, so airs come straight back down
+    B.rail([V3(31, b4 + 0.5, -41.5), V3(40, b4 + 0.5, -41.5)], { name: 'Roof Rail', postBase: b4 });
+    B.ramp(33, -46.5, 1.1, 0.9, b4, b4 + 0.6, Math.PI / 2, M.ply, { uv: 1 });
+    addDecal(TX.signTexture('ROOF PARK', '#2a2530', '#3ff2d6', 512, 128), 38, b4 + 0.012, -38.2, 4, 1, 0, -Math.PI / 2);
+    // string lights across the three alleys
+    const string = (x0, x1, y, z, n = 9) => {
+      for (let i = 0; i <= n; i++) { const t = i / n; B.add(new THREE.SphereGeometry(0.08, 6, 5), i % 3 === 0 ? M.neonPink : i % 3 === 1 ? M.neonYel : M.neonTeal, x0 + (x1 - x0) * t, y - Math.sin(t * Math.PI) * 0.6, z); }
+      B.add(new THREE.CylinderGeometry(0.012, 0.012, x1 - x0), M.dark, (x0 + x1) / 2, y - 0.3, z, 0, 0, Math.PI / 2);
+    };
+    for (const z of [-38.5, -42.5]) { string(-3, 3, 5.6, z); string(-26, -22, 6.2, z, 7); string(22, 26, 6.0, z, 7); }
+    // alley floor: bin bags, a crate stack, a puddle
+    const bag = toon(0x2a2a32);
+    for (const [x, z] of [[2.2, -44.8], [2.4, -45.6], [-23.2, -38.5], [24.6, -49], [25, -48.2]]) B.add(new THREE.SphereGeometry(0.45, 10, 8), bag, x, 0.32, z, r() * 3, 0, 0, 1, 0.75, 1);
+    for (const [x, y, z] of [[-24.5, 0, -44], [-24.5, 0.8, -44.2], [23.2, 0, -39]]) B.box(x, y, z, 0.8, 0.8, 0.8, M.wood, { uv: 1 });
+    addDecal(TX.get('oilstain'), 0.6, 0.012, -40.5, 2.6, 1.6, 0, -Math.PI / 2);
+  }
 
   // alley dressing: dumpsters, wall graffiti, kicker
   for (const [x, z] of [[-24, -40], [24, -46], [-1.5, -47]]) B.box(x, 0, z, 1.6, 1.4, 2.6, M.trimTeal, { uv: 2 });

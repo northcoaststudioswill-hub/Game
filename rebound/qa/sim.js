@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
    const g=window.game, pad=window.__pad;
    const set=(n,on)=>{ const b=pad.buttons[BTN[n]]; b.pressed=on; b.value=on?1:0; };
    set('UP',true); g.input.update(1/60); set('UP',false); g.input.update(1/60); // wake the pad
-   g.start(false); g.missions.s.intro=1; g.dlg=null; g.player.locked=false; g.talking=false; g.hud.dialogue(null);
+   g.start(false); if(!window.SKATER){ g.settings.padLayout='standard'; g.applySettings(); } g.missions.s.intro=1; g.dlg=null; g.player.locked=false; g.talking=false; g.hud.dialogue(null);
    g.renderer.setAnimationLoop(null);
    window.T = {
      set, BTN, shots: [],

@@ -197,7 +197,8 @@ export class Player {
     if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
     if (inp.take('form5', 0)) this.tryForm('crystal');
-    if (inp.take('formNext', 0) || inp.take('formPrev', 0)) {
+    const bumperSpin = inp.feel && this.mode === 'board' && this.state === 'air';
+    if (!bumperSpin && (inp.take('formNext', 0) || inp.take('formPrev', 0))) {
       const order = ['foot', 'board', 'rubber', 'heavy', 'sticky', 'crystal'].filter((f) => f === 'foot' || this.unlocked[f]);
       const dir = inp.pressT.formNext >= inp.pressT.formPrev ? 1 : -1;
       const i = order.indexOf(this.mode);
@@ -414,7 +415,7 @@ export class Player {
       // revert: B right after a quarter-pipe landing pivots the board 180 and keeps the line alive
       if (this.revertWin > 0) {
         this.revertWin -= dt;
-        if (this.state === 'ground' && this.combo.active && inp.take('grind', 0.3)) {
+        if (this.state === 'ground' && this.combo.active && inp.take(inp.feel ? 'sprint' : 'grind', 0.3)) {
           this.revertWin = 0; this.revertT = 0;
           this.combo.add('Revert', 120, 0.5); this.combo.clock = Math.max(this.combo.clock, 2.4);
           this.g.audio.land?.(0.6); this.g.fx.sparks(this.pos, this.vel.clone().normalize().negate(), 6);
@@ -422,11 +423,22 @@ export class Player {
         }
       }
       // manual
+      const flick = inp.feel ? this.manualFlick(dt) : null;
       if (this.state === 'manual' && this.manualT > 0.3 && inp.take('manual', 0.12)) { this.endManual(); this.g.audio.land?.(0.3); }
       else if (this.state === 'ground' && inp.take('manual', 0.12)) this.startManual();
+      else if (this.state === 'ground' && flick) this.startManual(flick === 'nose');
       if (this.state === 'manual') this.updateManual(dt);
       // ollie
-      if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
+      // skater: hold to crouch, let go to pop (a tap pops about 1.5 m, a 0.45 s hold about 2.5 m)
+      if (inp.feel) {
+        if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.takeRelease('jump', 0.14)) {
+          inp.consume('jump');
+          this.ollie(8.9 + 2.6 * clamp((inp.holdLen.jump || 0) / 0.45, 0, 1));
+          this.jumpHeld = false;
+          return;
+        }
+        inp.consume('jump'); // a press on the board only crouches
+      } else if ((this.state === 'ground' || this.state === 'manual' || this.coyote > 0) && inp.take('jump', 0.14)) {
         this.ollie(9.2);
         return;
       }
@@ -459,6 +471,9 @@ export class Player {
       const r = -m.x * 7.5 * dt;
       this.yaw += r; this.spinAcc += r;
     }
+    // skater: LB / RB spin left / right
+    const bs = this.input.feel && this.mode === 'board' ? (this.input.held.formPrev ? 1 : 0) - (this.input.held.formNext ? 1 : 0) : 0;
+    if (bs && Math.abs(m.x) <= 0.3) { const r = bs * 7.5 * dt; this.yaw += r; this.spinAcc += r; }
     // drift
     if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
       let wx = w.x, wz = w.z;
@@ -533,11 +548,26 @@ export class Player {
   }
 
   // ---------------------------------------------------------------- manual
-  startManual() {
+  // skater: a quick flick of the stick up then down starts a manual; down then up, a nose manual
+  manualFlick(dt) {
+    const y = this.input.move.y, f = this.flk || (this.flk = { dir: 0, t: 9 });
+    f.t += dt;
+    const dir = y < -0.7 ? -1 : y > 0.7 ? 1 : 0; // -1 up, 1 down
+    // t counts from when the stick entered its first direction, so pushing (stick held forward) and then
+    // pulling back to brake is not a flick; only a quick up-and-back is
+    if (!dir) { if (f.t > 0.35) f.dir = 0; return null; } // back to neutral for a moment: the next push is a fresh start
+    if (dir === f.dir) return null;
+    const quick = f.dir && f.t < 0.35, first = f.dir;
+    f.dir = dir; f.t = 0;
+    if (!quick) return null;
+    f.dir = 0;
+    return first === 1 ? 'nose' : 'manual';
+  }
+  startManual(nose) {
     if (this.mode !== 'board') return;
     this.stroking = false; this.pushing = 0;
     this.state = 'manual'; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0; this.manualT = 0;
-    this.manualNose = this.input.move.y < -0.5;
+    this.manualNose = nose ?? this.input.move.y < -0.5;
     this.combo.add(this.manualNose ? 'Nose Manual' : 'Manual', 100);
     this.g.audio.trick();
   }

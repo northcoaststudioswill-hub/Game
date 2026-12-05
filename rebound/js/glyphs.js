@@ -19,6 +19,10 @@ const TOUCH = {
 };
 
 let device = 'pad';
+// the skater controls (hold-and-release ollie, flick manuals, bumper spins) are on: texts explain those
+let skaterFeel = false;
+export function setFeel(on) { skaterFeel = !!on; }
+export function feel() { return skaterFeel; }
 // face buttons follow the chosen controller layout
 const FACE = ['a', 'b', 'x', 'y'];
 export function setPadFaces(map) { for (const [a, i] of Object.entries(map)) PAD[a] = [FACE[i], FACE[i].toUpperCase()]; }

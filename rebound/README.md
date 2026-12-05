@@ -57,6 +57,19 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: skater controls (the default).** The controller now plays like an old-school skate game: hold A
+  to crouch and let go to ollie (a tap pops about 1.5 m, a half-second hold about 2.4 m), B grabs, Y grinds,
+  a quick stick flick up then down starts a manual (down then up: nose manual), LB/RB spin in the air, and
+  RT reverts a quarter-pipe landing. LT still manuals and lip-tricks, the stick still spins, and holding
+  the stick forward still pushes (RT pushes harder). Everyone is moved onto it once; Settings → Controller
+  layout switches back to Standard (press-to-ollie, B grind, Y grab), Classic skate or Southpaw. The help
+  card, Skate School and Trick Book explain whichever is on. Bot-tested (`qa/bots/controls.txt`);
+  not yet felt by a person on a real pad.
+- **New: the shop-row rooftops built up.** The roofs a new game starts on are no longer flat black slabs:
+  tar-paper roofing, brick parapets along the backs (grindable), vents, chimneys, satellite dishes, a radio
+  mast with a red beacon, a skylight, Coo-Coo Cal's pigeon coop under a big SCRAP CITY neon frame, string
+  lights across the three alleys, bin bags and crates below, and a **Roof Park** on the east roof (a vert
+  quarter pipe, a flat rail and a kicker). Bot-tested (`qa/bots/rooftops.txt`).
 - **New: a proper opening.** New Game now starts with a narrated, letterboxed fly-over of Scrap City: what the
   city is, the Concrete Crown, the lights dying in the south lots, and Kip's home, a mattress behind the Moxie
   Cola billboard on the shop-row roof. Moxie falls out of the sky, lands on the roof and picks Kip, and Kip
@@ -209,11 +222,12 @@ there are no asset files.
   button is pressed again. The game says "Press any button" and waits, with the world frozen.
 
 **A first session (about 20–30 minutes)**
-1. The intro (A moves on, Start skips it), then The Opening Line from Kip's roof to the plaza (RT push, A
-   ollie, B grind). Moe calls you over: talk to him (Y) and clear the Doorbell Heist fight; Rubber unlocks.
-2. Board around the plaza and the canal: ollies, flips (X + stick), grabs (Y + stick), grinds (B near
-   a rail), manuals (LT), quarter-pipe air in the canal, reverts (B on landing).
-3. Fill the HYPE meter and try a special (X + Y in the air).
+1. The intro (A moves on, Start skips it), then The Opening Line from Kip's roof to the plaza (stick or RT
+   to push, hold and let go of A to ollie, Y to grind). Moe calls you over: talk to him (B) and clear the Doorbell Heist fight; Rubber unlocks.
+2. Board around the plaza and the canal: ollies (hold A, let go), flips (X + stick), grabs (B + stick),
+   grinds (Y near a rail), manuals (flick the stick up-down, or LT), spins (LB/RB), quarter-pipe air in the
+   canal and on the Roof Park, reverts (RT on landing).
+3. Fill the HYPE meter and try a special (X + B together in the air; X + Y on Standard).
 4. Construction Tower (Heavy unlocks), the Galleria puzzle, the Half-Pipe recovery, then Cal's Canal Session.
 5. After the Half-Pipe recovery, Sticky unlocks: on foot press D-pad ↓, then climb a warehouse north of the
    canal, swing the hook gantry over the canal (B in the air under a hook, A to fling), and crawl under the bridge.
@@ -242,17 +256,19 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | --- | --- | --- |
 | Move / steer | Left stick | Floating stick (left side of the screen) |
 | Camera | Right stick, R3 recentre | Drag on the right side |
-| Jump / ollie (hold = higher) | A | JUMP |
+| Ollie on the board: hold to crouch, let go to pop (longer hold = higher) · jump on foot | A | JUMP |
 | Flip trick · spin attack · switch grind | X | TRICK |
-| Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | Y | GRAB |
-| Grind · wallride · slide · ground pound · rubber dive · revert (right after a quarter-pipe landing) | B | GRIND |
-| Manual (stick forward = nose manual; press again to step off) | LT | MANUAL |
+| Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | B | GRAB |
+| Grind · wallride · slide · ground pound · rubber dive | Y | GRIND |
+| Revert (right after a quarter-pipe landing) | RT | — |
+| Manual: flick the stick up then down (down then up = nose manual), or LT; LT again steps off | Stick flick · LT | MANUAL |
+| Spin in the air on the board | LB / RB (or the stick) | stick |
 | Lip trick: in the air at the top of a quarter pipe (stick picks it, A drops back in) | LT | MANUAL |
 | Wallplant: as you hit a wall in the air on the board | A | JUMP |
 | Sprint · push | RT | PUSH |
-| Special trick (board in the air, HYPE meter full) | X + Y together | SPECIAL (appears when full) |
+| Special trick (board in the air, HYPE meter full) | X + B together | SPECIAL (appears when full) |
 | Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
-| Hop off (on foot) · cycle forms | D-pad ↓ · LB/RB | F |
+| Hop off (on foot) · cycle forms (LB/RB cycle forms except on the board in the air) | D-pad ↓ · LB/RB | F |
 | Sticky form (on foot) | D-pad ↓ again | S |
 | Sticky: swing from a hook or rail overhead · let go | B in the air · A flings, B drops | GRIND · JUMP / GRIND |
 | Sticky: on a wall or ceiling: crawl · leap off · let go | Left stick · A · B | stick · JUMP · GRIND |
@@ -317,8 +333,10 @@ The game is built controller-first for couch play:
 - **Rumble.** Dual-motor rumble on landings (scaled by impact), ollies, grind buzz (stronger when off
   balance), wallrides, boings, bails, hits, smashes and big combo banks. Every screen shake also rumbles.
   There's a Vibration slider in Settings.
-- **Controller layouts.** Settings → Controller layout offers Standard, Classic skate (B grab · Y grind)
-  and Southpaw (sticks swapped). Every on-screen glyph follows the layout you pick.
+- **Controller layouts.** The table above is the default, **Skater**. Settings → Controller layout also
+  offers Standard (A ollies on the press, Y grab, B grind and revert, LB/RB always cycle forms), Classic
+  skate (Standard's feel with B grab · Y grind) and Southpaw (Standard with the sticks swapped). Every
+  on-screen glyph and hint follows the layout you pick.
 - **City Map.** Pause → City Map shows a top-down plan drawn from the level geometry, with Kip's heading,
   Moxie, the current objective, people, checkpoints, the toolbox and every grindable rail. Pan with the
   stick and zoom with LB/RB.
@@ -744,6 +762,8 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
 | `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
 | `bots/graphics.txt` | The post pass: on at High; its targets match the canvas and follow a resize; the scene target is multisampled half-float; a frame draws with no WebGL error; a plaza lamp's bulb is bright and has a halo with the pass on that it lacks with it off; the corners are darker than the centre; the shop facades carry a glow map for lit windows; neon and lamp materials are brighter than white; with the pass off the frame still draws; pause and play frames draw through it. | 13 checks pass. On the test machine's software renderer at 1280×720 a plaza frame went from 6.4 ms straight to the canvas to 10.3 ms through the pass. Checked by eye in nine spots, with the pass on and off. The first sky came out washed white around the sun after tone mapping, so the sun glow was made narrower and more orange. |
+| `bots/controls.txt` | Skater controls: they're the default (settings migrated once); holding A on the board crouches without popping; a tap pops 1.49 m and a half-second hold 2.35 m; a quick flick up-down starts a manual and down-up a nose manual; pushing forward then braking does not; LB spins 180 in the air and Moxie stays a board; RT right after a vert landing reverts; the help card and Skate School explain hold-and-let-go; B grabs; the Opening Line skates with hold-and-let-go and Y to grind; Standard still ollies on the press. | 16 checks pass. The test harness keeps every older bot on Standard, so their timing still means what it did. Found while building it: the flick first fired whenever a player pushed forward and then braked, so a flick now has to start fresh (the stick enters the first direction and reverses within 0.35 s), and a flick remembered from earlier no longer swallows the next one. |
+| `bots/rooftops.txt` | Rooftops: the Roof Park quarter pipe launches Kip 2.7 m at sprint speed and he lands back on the roof; the roof rail and B2's back parapet grind; the world builds; nothing solid sits on the Opening Line's corridor. | 6 checks pass. The first quarter pipe was too shallow at the top and flung Kip over the lip and off the building; the second was too tall to climb at board speed (gravity here is about 26 m/s²); the one in the game is a 1.3 m vert quarter. The new skylight first blocked a steam-pipe route in `roof-pipes.txt`; moved. Each roof checked by eye. |
 | `bots/opening.txt` | The opening with the pad: a new game opens letterboxed on the narration with the HUD hidden, a caption with no speaker tag and a Skip button; Kip is home on the roof and Moxie hasn't arrived; A moves through the shots (wide city, the Crown stage, Grimlamp, Kip's roof); Moxie falls and lands by Kip; it becomes the board on its line; the last line starts the Opening Line, the letterbox goes, the camera returns, the objective and first gate show; the line saves and resumes from a load; the pad skates all 6 gates (5.4 s), grinds the chute rail, never bails; the title card plays, 15 bolts paid, Moe calls and the objective becomes Moe; Start skips the intro; falling into the alley points at the plaza; a respawn restarts the line; any way down finishes it; a finished save never replays it. | 31 checks pass. Laying out the line found that steering in the air off the 7 m roof landed Kip sideways and bailed, so the line goes down Kip's Chute, a new ramp, instead of a drop, and an AC unit on that roof was moved out of the way. The flyer on Kip's wall was clipped, so sign text now shrinks to fit (every sign benefits). The title card wrapped "RE/BOUND" onto two lines; fixed. `story.txt`, `flow-pad.js` (Start skips), `flow-touch.js` (taps through all 15 lines) and `flow-hud.js` were updated for the longer intro. |
 | `bots/sky.txt` | Sky: a fresh city is at dusk and Night can't be picked (the Style panel shows it locked: "Beat Grimlamp"); drained lamps stay under half strength and dip lower in brownouts; beating Grimlamp starts a fade to night that takes a few seconds; the lamps come back on at full; sky, fog and skyline are night; night draws with no WebGL error; Night is then unlocked and picked in the Style panel; Dusk fades back with the lamps still at full; both choices save, and loading brings night back. | 17 checks pass (the fade took 6.3 s). Checked by eye in nine spots: the first night was too blue and dark on the ground and on Kip, so it got a warmer, brighter fill and stronger lamp pools; the night skyline had too many lit windows and read as noise, so fewer are lit. |
 | `bots/ground.txt` | District grounds: the street is 7 patches with a vertex-colour wash, set just under the paving; 35 flat decals (crosswalks, manholes, grates, oil stains) and 12 weed strips exist; the analytic ground is still y=0 at 8 spots across the new surfaces; coasting half a second from 8 m/s ends at 7.76 m/s on asphalt, cobbles, gravel, junkyard dirt and brick. | 5 checks pass. `env-floating.js` still reports 0 floating parts of 667. Found from a top-down shot: the new street mesh won depth ties against the old plaza and playground paving when seen from high up, so the street now sits 6 mm lower and draws first; and the gravel's tyre tracks repeated like corduroy, so they are fainter and the tile is larger. Merging the decals took plaza draw calls from 559 to 543 (522 before this change). |

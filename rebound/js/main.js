@@ -34,7 +34,7 @@ import { makeSky, TimeOfDay } from './sky.js';
 import { Opening } from './opening.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
-import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
+import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
 import { setAniso } from './textures.js';
 import { rimUniform } from './materials.js';
@@ -51,7 +51,9 @@ function writeSettings(o) { try { localStorage.setItem(SAVE_KEY + '-settings', J
 class Game {
   constructor() {
     this.touch = isTouch();
-    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'standard', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
+    this.settings = Object.assign({ music: 0.5, sfx: 0.8, quality: this.touch ? 'medium' : 'high', invertY: false, sens: 1, padLayout: 'skater', display: 'auto', hud: 1, rumble: 0.8, dead: 0.16, accel: true, school: true, speed: 1, shake: 1, sprintToggle: false }, readSettings());
+    // the skater controls became the default: move everyone onto them once (they can switch back in Settings)
+    if (!this.settings.ctl) { this.settings.ctl = 2; this.settings.padLayout = 'skater'; }
     this.state = 'boot';
     this.initRenderer();
     this.scene = new THREE.Scene();
@@ -399,7 +401,7 @@ class Game {
     const s = this.settings;
     this.audio.setVolumes(s.music, s.sfx);
     this.camRig.invertY = s.invertY; this.camRig.sens = s.sens;
-    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap);
+    setPadFaces(this.input.setLayout(s.padLayout)); setPadSticks(PAD_LAYOUTS[s.padLayout]?.swap); setFeel(this.input.feel);
     this.hud.refreshDevice();
     this.input.deadzone = s.dead; this.input.rumbleScale = s.rumble; this.input.lookAccel = s.accel;
     if (this.input.sprintToggle !== !!s.sprintToggle) { this.input.sprintToggle = !!s.sprintToggle; this.input._release('sprint', true); }

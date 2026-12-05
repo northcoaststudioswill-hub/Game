@@ -190,6 +190,30 @@ const makers = {
     for (let i = 0; i < 3; i++) crack(g, r, r() * 512, r() * 512, 8 + r() * 10, 1);
     return tex(c);
   },
+  // flat-roof membrane: rolled tar-paper strips with lapped seams, patches, tar-sealed cracks, grit and
+  // dried puddle rings
+  rooftar() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(36);
+    g.fillStyle = '#5c5660'; g.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 64) { // strips
+      g.fillStyle = `rgba(${r() < 0.5 ? '90,84,96' : '70,66,76'},0.5)`; g.fillRect(0, y, 512, 64);
+      g.fillStyle = 'rgba(20,18,24,0.45)'; g.fillRect(0, y, 512, 3); g.fillStyle = 'rgba(160,150,165,0.18)'; g.fillRect(0, y + 3, 512, 2);
+    }
+    noise(g, 512, 512, r, 12000, 0.35, ['#3a3640', '#8a8290', '#6a6470', '#2a262e']);
+    for (let i = 0; i < 9; i++) { // patches
+      const w = 40 + r() * 90, h = 30 + r() * 50, x = r() * 512, y = r() * 512;
+      g.fillStyle = r() < 0.5 ? 'rgba(46,42,52,0.6)' : 'rgba(110,104,112,0.45)'; g.fillRect(x, y, w, h);
+      g.strokeStyle = 'rgba(20,18,24,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+    }
+    g.strokeStyle = 'rgba(18,16,20,0.75)'; g.lineCap = 'round';
+    for (let i = 0; i < 7; i++) { g.lineWidth = 3 + r() * 3; crack(g, r, r() * 512, r() * 512, 6 + r() * 8, 1); }
+    for (let i = 0; i < 6; i++) { // dried puddle rings
+      const x = r() * 512, y = r() * 512, rad = 20 + r() * 40;
+      g.strokeStyle = 'rgba(170,160,150,0.2)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rad, rad * 0.7, r() * 3, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(40,36,44,0.18)'; g.beginPath(); g.ellipse(x, y, rad * 0.8, rad * 0.55, r() * 3, 0, 7); g.fill();
+    }
+    return tex(c);
+  },
   // building-site gravel: packed grey-tan stones with tyre tracks pressed in
   gravel() {
     const c = canvas(512), g = c.getContext('2d'), r = rng(34);

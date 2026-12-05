@@ -1,18 +1,18 @@
 // TRICK BOOK: every board trick, how to do it with the device in hand, and a check once it's landed.
 // Pause → Trick Book. Tricks are learned from the combo feed (anything added to a combo counts), so
 // a trick is ticked the moment it scores. Landing every one completes the 'book' City Goal.
-import { glyph } from './glyphs.js';
+import { glyph, feel } from './glyphs.js';
 
 const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
 const s = (d) => STICK[d];
 // each entry: [name, how(glyph), category]; how() is built at render time so glyphs match the device
 export const BOOK = [
   ['Basics', [
-    ['Ollie', () => `${glyph('jump')} on the board (hold for height)`],
-    ['Manual', () => `${glyph('manual')} rolling on the ground`],
-    ['Nose Manual', () => `${s('fwd')} + ${glyph('manual')}`],
+    ['Ollie', () => feel() ? `hold ${glyph('jump')}, let go (longer hold, higher pop)` : `${glyph('jump')} on the board (hold for height)`],
+    ['Manual', () => feel() ? `flick the stick up then down, or ${glyph('manual')}` : `${glyph('manual')} rolling on the ground`],
+    ['Nose Manual', () => feel() ? `flick the stick down then up, or ${s('fwd')} + ${glyph('manual')}` : `${s('fwd')} + ${glyph('manual')}`],
     ['Fakie', () => 'land rolling backwards'],
-    ['Revert', () => `${glyph('grind')} right after landing a vert air`],
+    ['Revert', () => `${glyph(feel() ? 'sprint' : 'grind')} right after landing a vert air`],
     ['Vert Air', () => 'ride straight up a tall quarter pipe'],
     ['Big Air', () => 'stay in the air for 1.3 s'],
     ['Wallride', () => `${glyph('grind')} as you hit a wall in the air`],
@@ -21,7 +21,7 @@ export const BOOK = [
     ['Drop In', () => `${glyph('jump')} from a lip trick`],
   ]],
   ['Spins', [
-    ['180 Spin', () => `${s('left')} or ${s('right')} in the air, half a turn`],
+    ['180 Spin', () => `${feel() ? `${glyph('formPrev')} / ${glyph('formNext')} or ` : ''}${s('left')} or ${s('right')} in the air, half a turn`],
     ['360 Spin', () => 'a full turn in the air'],
     ['540 Spin', () => 'one and a half turns: needs big air'],
   ]],

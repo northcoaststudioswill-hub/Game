@@ -1,6 +1,6 @@
 // DOM HUD: combo readout, balance meter, forms, hearts, bolts, objective
 // compass, prompts, dialogue, toasts, challenge timer and build panel.
-import { glyph, rich, glyphDevice } from './glyphs.js';
+import { glyph, rich, glyphDevice, feel } from './glyphs.js';
 const $ = (s) => document.querySelector(s);
 
 export class HUD {
@@ -139,21 +139,23 @@ export class HUD {
       `${glyph('form1')} board · ${glyph('form4')} sticky · ${glyph('form5')} crystal · ${glyph('foot')} hop off`,
     ] : [
       `${glyph('move')} move · ${glyph('look')} camera · ${glyph('sprint')} sprint / push`,
-      `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
+      feel() ? `On the board: hold ${glyph('jump')} to crouch, let go to ollie (longer = higher) · ${glyph('formPrev')}/${glyph('formNext')} spin in the air · flick ${glyph('move')} up-down: manual (down-up: nose manual) · ${glyph('sprint')} on a vert landing: revert`
+        : `${glyph('jump')} jump / ollie — hold for height, tap again on foot to double jump`,
       `${glyph('form1')} Board · ${glyph('foot')} hop off · forms switch any time, even mid-air`,
       `Sticky (${glyph('foot')} again on foot): grab walls &amp; ceilings · ${glyph('grind')} in the air swings from hooks &amp; rails · ${glyph('jump')} leaps off`,
       `Crystal (${glyph('formPrev')}/${glyph('formNext')} cycle): hold ${glyph('jump')} falling to glide · ${glyph('manual')} stand &amp; aim the light beam · land soft or it shatters`,
       `${glyph('trick')} flip trick / spin attack · ${glyph('grab')} grab trick / carry &amp; throw Moxie`,
       `${glyph('grind')} grind near rails · wallride into walls · slide / ground pound on foot`,
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
-      `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph('grind')} right after a quarter-pipe landing = revert`,
+      `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph(feel() ? 'sprint' : 'grind')} right after a quarter-pipe landing = revert`,
       `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
-      ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], ['Jump · Ollie (hold = higher)', 'jump'],
+      ['Move / steer', 'move'], ['Camera', 'look'], ['Recentre camera', 'camReset'], [feel() ? 'Jump · Ollie: hold to crouch, let go to pop (longer = higher)' : 'Jump · Ollie (hold = higher)', 'jump'],
+      ...(feel() ? [['Spin left / right in the air (on the board)', 'formPrev', 'formNext'], ['Manual: flick the stick up then down (down then up: nose manual)', 'move']] : []),
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
-      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', 'grind'],
+      ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],

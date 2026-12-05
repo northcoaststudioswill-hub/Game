@@ -19,7 +19,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 // the line, in order; r = how close counts as through
 export const GATES = [
   { p: V3(11, 9.3, -48.8), r: 2.8, obj: 'The Opening Line: push along the roof', hint: 'Hold {sprint} to push. Faster!' },
-  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}' },
+  { p: V3(0, 10.0, -48.6), r: 3.2, obj: 'The Opening Line: ollie the alley gap', hint: 'Ollie the alley gap: {jump}', feelHint: 'Ollie the alley gap: hold {jump}, let go to pop' },
   { p: V3(-11, 7.8, -43.5), r: 3.2, obj: 'The Opening Line: carve left toward the plaza', hint: 'Carve left, toward the plaza' },
   { p: V3(-6.5, 7.9, -39), r: 3.0, obj: 'The Opening Line: drop in on Kip\'s Chute', hint: 'Drop in on Kip\'s Chute' },
   { p: V3(-6.0, 4.8, -31.6), r: 3.2, obj: 'The Opening Line: grind the chute rail', hint: 'Grind the chute rail: {grind}' },
@@ -200,7 +200,7 @@ export class Opening {
         this.passed = (this.passed || 0) + 1; this.next = i + 1;
         g.audio.collect(i * 3); g.input.rumble(0.2, 0.1, 80); g.fx.burst(GATES[i].p, [0x3ff2d6, 0xffffff], 14, 4);
         if (GATES[i].finish) { this.finish(); return; }
-        if (GATES[this.next].hint) g.hud.toast(GATES[this.next].hint);
+        if (GATES[this.next].hint) g.hud.toast((g.input.feel && GATES[this.next].feelHint) || GATES[this.next].hint);
         break;
       }
     }
