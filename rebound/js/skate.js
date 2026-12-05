@@ -120,7 +120,7 @@ export class Skate {
     if (id !== 'fig') return false;
     const g = this.g;
     if (this.active) return true;
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active) { g.dialog(TALK.busy); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active || g.deliveries?.active) { g.dialog(TALK.busy); return true; }
     const seen = this.s.seen; this.s.seen = true;
     g.dialog(seen ? TALK.again : TALK.hi, () => this.start(), 'Play S.K.A.T.E.!');
     return true;

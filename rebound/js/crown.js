@@ -141,7 +141,7 @@ export class Crown {
     const g = this.g;
     if (this.active) return true;
     if (!this.open) { g.dialog(LINES.locked(Math.min(NEED_RIVALS, this.rivalsBeaten), g.missions.s.cal === 'done')); return true; }
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active) { g.dialog(LINES.busy); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.deliveries?.active) { g.dialog(LINES.busy); return true; }
     const lines = this.s.wins ? LINES.champ : this.s.seen ? LINES.again : LINES.hi;
     this.s.seen = true;
     g.dialog(lines, () => this.start(), 'Enter the Crown!');

@@ -737,6 +737,7 @@ body.cine #ctrls, body.building #ctrls { display: none; }
     <button id="pGoals">City Goals</button>
     <button id="pTricks">Trick Book</button>
     <button id="pRuns">Two-Minute Runs</button>
+    <button id="pDeliver">Rush Deliveries</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
     <button id="pSettings">Settings</button>
@@ -819,6 +820,14 @@ body.cine #ctrls, body.building #ctrls { display: none; }
   <h2>Two-Minute Runs</h2>
   <p class="note">Pick a spot. Kip starts there on the board with two minutes on the clock, and every combo you bank counts. A combo still rolling at the buzzer gets to land. Medals pay bolts the first time at each spot, and so do its two spot goals. <b id="runTiers"></b></p>
   <div id="runList"></div>
+</div>
+
+<div class="sub" id="sub-deliver">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Rush Deliveries</h2>
+  <p class="note">Ladle at the Spoke &amp; Spatula diner has orders. Pick one and Kip starts at the diner with a parcel and a clock. Follow the beam to the customer. Roof drops mean climbing a drainpipe, and the hot soup spills if you bail. Gold is within 60% of the time, silver within 80%. Medals pay bolts the first time on each job. <b id="deliverSum"></b></p>
+  <div id="deliverList"></div>
 </div>
 
 <div class="sub" id="sub-style">
@@ -3907,7 +3916,7 @@ class Runs {
   }
   pick(id) {
     const g = this.g;
-    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || g.crown?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || g.crown?.active || g.deliveries?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     g.pause(false);
     this.start(SPOTS.find((q) => q.id === id));
   }
@@ -4145,7 +4154,7 @@ class Crown {
     const g = this.g;
     if (this.active) return true;
     if (!this.open) { g.dialog(LINES.locked(Math.min(NEED_RIVALS, this.rivalsBeaten), g.missions.s.cal === 'done')); return true; }
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active) { g.dialog(LINES.busy); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.deliveries?.active) { g.dialog(LINES.busy); return true; }
     const lines = this.s.wins ? LINES.champ : this.s.seen ? LINES.again : LINES.hi;
     this.s.seen = true;
     g.dialog(lines, () => this.start(), 'Enter the Crown!');
@@ -7922,6 +7931,7 @@ class Missions {
   objective() {
     const s = this.s, e = this.g.entities;
     { const op = this.g.opening?.objective(); if (op) return op; }
+    { const dv = this.g.deliveries?.objective(); if (dv) return dv; }
     if (s.moe === 'unseen') return { text: 'Find Moe at the Doorbell Emporium (west plaza)', at: V3(-28, 2, -15) };
     if (s.moe === 'active') {
       const left = e.enemies.filter((x) => x.alive).length;
@@ -7962,6 +7972,7 @@ class Missions {
     const s = this.s, g = this.g;
     if (g.crown?.talk(id)) return;
     if (g.locals?.talk(id)) return;
+    if (g.deliveries?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
     if (g.lux?.talk(id)) return;
@@ -7999,7 +8010,7 @@ class Missions {
       }
     }
     if (id === 'cal') {
-      if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active || g.deliveries?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
@@ -8011,7 +8022,7 @@ class Missions {
 
   startChallenge() {
     const g = this.g;
-    if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.runs?.active || g.sessions?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);
@@ -9688,7 +9699,7 @@ class Sessions {
   }
   talk(id) {
     const g = this.g, q = SESSIONS.find((x) => x.id === id); if (!q) return false;
-    if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active || g.crown?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
+    if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
     const T = TALK[id], seen = this.s[id].seen;
     this.s[id].seen = true;
     g.dialog(this.fmt(seen ? T.again : T.hi, q), () => this.start(q), 'Start the run!');
@@ -10921,6 +10932,271 @@ class TrickBook {
   }
 }
 return { BOOK, ALL, TrickBook };
+})();
+
+// ---- js/deliveries.js
+const __m_deliveries = (function () {
+"use strict";
+// RUSH DELIVERIES: courier jobs from the Spoke & Spatula diner. Ladle, the badger on the griddle, hands Kip a
+// parcel and a clock. Skate, run or climb it to the drop: a light beam marks it and the compass points at
+// it. Some drops are on rooftops (climb a drainpipe), one order has two stops, and the hot soup spills if
+// Kip bails. Arrive inside the limit and the customer pays; a quick drop earns bronze, silver or gold
+// (paid once per tier per job, like the runs), and the best time per job is saved. Talk to Ladle for the
+// next job, or pick any job from Pause → Rush Deliveries.
+const THREE = __three;
+const { toon, outline } = __m_materials;
+const { bakeGroup } = __m_builder;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+function ol(mesh, w = 0.025) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
+
+// Ladle stands outside the diner door; jobs start here
+const HOME = [57.2, 48.6], FACE = Math.PI * 0.92;
+// medal = share of the limit you used: gold within 60 %, silver within 80 %, bronze inside the limit
+const TIERS = [['Bronze', 1, 15], ['Silver', 0.8, 25], ['Gold', 0.6, 40]];
+// stops: [x, y, z, who]. y is the floor at the drop (checked within 2.5 m up or down)
+const JOBS = [
+  { id: 'fries', name: 'Poolside Fries', t: 35, blurb: 'chips for the bowl crowd at the Deep End', stops: [[92, -2.97, 72, 'the bowl crowd']] },
+  { id: 'sandwich', name: 'Bolt Sandwich', t: 35, blurb: 'Glint wants it extra crunchy (junkyard)', stops: [[21, 0, 49, 'Glint']] },
+  { id: 'snacks', name: 'Vert Snacks', t: 50, blurb: 'up on the deck of The Big Half', stops: [[100, 3.6, -17, 'Bramble']] },
+  { id: 'grease', name: 'Doorbell Grease', t: 60, blurb: 'Moe\'s order: one tub of hinge grease', stops: [[-28, 0, -12, 'Moe']] },
+  { id: 'picnic', name: 'Roof Picnic', t: 75, blurb: 'a rooftop on Shop Row: climb a drainpipe', roof: true, stops: [[38, 7.35, -46, 'the roof picnic']] },
+  { id: 'crates', name: 'Crate Lunch', t: 70, blurb: 'Pinch\'s crew at the Container Docks', stops: [[-41, 0, 100, 'Pinch']] },
+  { id: 'double', name: 'Double Order', t: 80, blurb: 'two stops: Nana on the plaza, then Cal at the canal', stops: [[7.5, 0, 18, 'Nana Rivet'], [7, 0, -57, 'Coo-Coo Cal']] },
+  { id: 'soup', name: 'Hot Soup', t: 85, blurb: 'to the Playground, and DON\'T BAIL: it spills', soup: true, stops: [[-70, 0, 72, 'the Playground']] },
+  { id: 'penthouse', name: 'Penthouse Pizza', t: 85, blurb: 'the tallest roof on Shop Row (west end)', roof: true, stops: [[-30, 9.35, -45, 'the penthouse']] },
+];
+const DROP_R = 2.6;
+const medalFor = (used, limit) => { let m = -1; TIERS.forEach(([, f], i) => { if (used <= limit * f + 1e-6) m = i; }); return m; };
+
+const LINES = {
+  hi: [['Ladle', 'You! With the board and the bouncy friend. You got legs? I got orders and no drivers.'],
+    ['Ladle', 'Rush Deliveries. I give you a parcel and a clock. Follow the beam, drop it at the customer, they pay.'],
+    ['Ladle', 'Quick drops tip better: gold, silver, bronze. Late is free food, and free food is MY money. Ready?']],
+  busy: [['Ladle', 'You\'re mid-run, sugar. Finish that and come back hungry.']],
+  done: [['Ladle', 'Every order, gold. You\'re the fastest thing in Scrap City and I\'m including the rats.'], ['Ladle', 'Still, the griddle never sleeps. Pick any job from the pause menu, or take another now.']],
+};
+const THANKS = ['Still warm! Nice.', 'Finally. Tell Ladle I said hi.', 'Ooh, extra napkins. Classy.', 'That was fast. Suspiciously fast.', 'Smells like the good stuff.'];
+
+function ladleModel() { // badger short-order cook: paper hat, apron, a spatula, and a stack of parcels
+  const g = new THREE.Group(), npc = new THREE.Group(), body = new THREE.Group(); npc.add(body);
+  const fur = toon(0x6a6470), pale = toon(0xf1ebe2), dark = toon(0x221c28), apron = toon(0xf6f2ea), red = toon(0xe8503a), steel = toon(0xc8ccd8), card = toon(0xc89a62), tape = toon(0xffd23f);
+  const torso = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 0.85, 0)); torso.scale.set(1.05, 1.1, 0.95); body.add(torso);
+  const ap = M(new THREE.SphereGeometry(0.42, 14, 10), apron, 0, 0.78, 0.2); ap.scale.set(1, 1.2, 0.55); body.add(ap);
+  body.add(M(new THREE.BoxGeometry(0.22, 0.12, 0.05), red, 0, 0.75, 0.43));
+  for (const sx of [-1, 1]) body.add(ol(M(new THREE.SphereGeometry(0.16, 10, 8), fur, 0.25 * sx, 0.16, 0.05), 0.02));
+  const head = new THREE.Group(); head.position.set(0, 1.55, 0.05); body.add(head);
+  head.add(ol(M(new THREE.SphereGeometry(0.34, 16, 12), pale, 0, 0, 0)));
+  // the badger stripes: two dark bands over the eyes, back over the crown
+  for (const sx of [-1, 1]) { const s = M(new THREE.SphereGeometry(0.345, 12, 10, 0, Math.PI * 0.25, 0, Math.PI * 0.7), dark, 0, 0, 0); s.rotation.y = sx * 0.55 - Math.PI * 0.125; head.add(s); }
+  const sn = M(new THREE.ConeGeometry(0.13, 0.3, 10), pale, 0, -0.08, 0.36); sn.rotation.x = Math.PI / 2; head.add(sn);
+  head.add(M(new THREE.SphereGeometry(0.055, 8, 6), dark, 0, -0.08, 0.52));
+  for (const sx of [-1, 1]) {
+    head.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xfff3e0), 0.12 * sx, 0.05, 0.28)); head.add(M(new THREE.SphereGeometry(0.026, 6, 4), dark, 0.12 * sx, 0.05, 0.32));
+    head.add(ol(M(new THREE.SphereGeometry(0.08, 8, 6), fur, 0.27 * sx, 0.2, -0.04), 0.015));
+  }
+  // paper hat
+  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.27, 0.22, 16), apron, 0, 0.3, -0.02), 0.015));
+  head.add(M(new THREE.CylinderGeometry(0.305, 0.305, 0.05, 16), red, 0, 0.22, -0.02));
+  // the spatula, waved about
+  const arm = new THREE.Group(); arm.position.set(0.48, 1.05, 0.05); body.add(arm);
+  arm.add(ol(M(new THREE.SphereGeometry(0.13, 10, 8), fur, 0, 0, 0), 0.02));
+  arm.add(M(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), dark, 0.05, 0.3, 0.05));
+  arm.add(ol(M(new THREE.BoxGeometry(0.2, 0.22, 0.02), steel, 0.05, 0.62, 0.05), 0.012));
+  // the parcel stack on a crate beside Ladle (fixed)
+  g.add(ol(M(new THREE.BoxGeometry(0.8, 0.5, 0.6), toon(0x8a6a4a), -1.0, 0.25, 0), 0.02));
+  [[0, 0.62, 0, 0.5, 0.25, 0.4, 0.1], [0.03, 0.86, 0.02, 0.4, 0.22, 0.34, -0.2], [-0.02, 1.07, 0, 0.32, 0.2, 0.3, 0.35]].forEach(([x, y, z, w, h, d, r]) => {
+    const b = ol(M(new THREE.BoxGeometry(w, h, d), card, -1.0 + x, y, z), 0.015); b.rotation.y = r; g.add(b);
+    const t = M(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.06), tape, -1.0 + x, y, z); t.rotation.y = r; g.add(t);
+  });
+  for (const o of [g, npc]) o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  bakeGroup(head); bakeGroup(arm); bakeGroup(body, [head, arm]); bakeGroup(g);
+  return { g, npc, body, head, arm };
+}
+
+// the parcel Kip carries: cardboard, yellow tape, a little red RUSH label (soup: a steaming pot)
+function parcelMesh(soup) {
+  const g = new THREE.Group();
+  if (soup) {
+    g.add(ol(M(new THREE.CylinderGeometry(0.17, 0.15, 0.22, 14), toon(0xc8ccd8), 0, 0, 0), 0.012));
+    g.add(M(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 14), toon(0x3a3446), 0, 0.12, 0));
+    g.add(M(new THREE.SphereGeometry(0.03, 6, 4), toon(0xe8503a), 0, 0.15, 0));
+  } else {
+    g.add(ol(M(new THREE.BoxGeometry(0.36, 0.28, 0.24), toon(0xc89a62), 0, 0, 0), 0.012));
+    g.add(M(new THREE.BoxGeometry(0.37, 0.29, 0.06), toon(0xffd23f), 0, 0, 0));
+    g.add(M(new THREE.BoxGeometry(0.12, 0.08, 0.01), toon(0xe8503a), 0.1, 0.05, -0.125));
+  }
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return g;
+}
+
+// the drop beacon: a ring on the floor and a tall soft beam
+function beaconMesh() {
+  const g = new THREE.Group();
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffb13a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 40, 16, 1, true), beamMat); beam.position.y = 20; g.add(beam);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(DROP_R - 0.3, 0.08, 6, 36), new THREE.MeshBasicMaterial({ color: 0xffd23f })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+  const box = parcelMesh(false); box.position.y = 1.6; box.scale.setScalar(1.8); g.add(box);
+  g.userData = { beam, ring, box };
+  g.visible = false;
+  return g;
+}
+
+class Deliveries {
+  constructor(game) {
+    this.g = game; this.active = null; this.jobs = JOBS;
+    this.s = { seen: false, jobs: {} };
+  }
+  serialize() { return this.s; }
+  load(s) { if (s) { Object.assign(this.s, s); this.s.jobs ||= {}; } }
+  st(id) { return this.s.jobs[id] || (this.s.jobs[id] = { best: 0, medal: -1 }); }
+  get golds() { return JOBS.filter((q) => this.st(q.id).medal >= 2).length; }
+  get delivered() { return JOBS.filter((q) => this.st(q.id).medal >= 0).length; }
+  get total() { return JOBS.length; }
+  // the next job Ladle offers: the first never delivered, else the first without gold, else the first
+  next() { return JOBS.find((q) => this.st(q.id).medal < 0) || JOBS.find((q) => this.st(q.id).medal < 2) || JOBS[0]; }
+  busy() { const g = this.g; return !!(g.sessions?.active || g.missions?.challenge || g.runs?.active || g.skate?.active || g.crown?.active); }
+
+  build() {
+    const g = this.g, W = g.world, E = g.entities;
+    const y = W.ground(HOME[0], HOME[1], 3, { normal: V3() }).y;
+    this.m = ladleModel();
+    this.m.g.position.set(HOME[0], y, HOME[1]); this.m.g.rotation.y = FACE; g.scene.add(this.m.g);
+    this.m.npc.position.set(HOME[0], y, HOME[1]); this.m.npc.rotation.y = FACE; g.scene.add(this.m.npc);
+    this.npc = { id: 'ladle', name: 'Ladle', g: this.m.npc, p: V3(HOME[0], y, HOME[1]), r: 3.2, m: this.m };
+    E.npcs.push(this.npc);
+    this.beacon = beaconMesh(); g.scene.add(this.beacon);
+  }
+  objective() {
+    const a = this.active; if (!a) return null;
+    const [x, y, z, who] = a.q.stops[a.stop];
+    return { text: `Deliver to ${who}${a.q.stops.length > 1 ? ` (stop ${a.stop + 1}/${a.q.stops.length})` : ''}${a.q.roof && a.stop === a.q.stops.length - 1 ? ': on the roof, climb a drainpipe' : ''}`, at: V3(x, y + 2, z) };
+  }
+
+  talk(id) {
+    if (id !== 'ladle') return false;
+    const g = this.g;
+    if (this.active) { g.dialog([['Ladle', 'Why are you still HERE? Follow the beam! Go go go!']]); return true; }
+    if (this.busy()) { g.dialog(LINES.busy); return true; }
+    const q = this.next();
+    const lines = this.s.seen ? [] : [...LINES.hi];
+    if (this.s.seen && this.golds === JOBS.length) lines.push(...LINES.done);
+    this.s.seen = true;
+    lines.push(['Ladle', `${q.name}: ${q.blurb}. You've got ${q.t} seconds.${q.soup ? ' And it\'s HOT. Bail and it\'s soup on the pavement.' : ''}`]);
+    g.dialog(lines, () => this.start(q), 'Take the job!');
+    return true;
+  }
+
+  render() {
+    const el = document.querySelector('#deliverList'); if (!el) return;
+    el.innerHTML = JOBS.map((q) => {
+      const st = this.st(q.id), m = st.medal;
+      const tiers = TIERS.map(([n, f]) => `${n[0]} ${Math.floor(q.t * f)}s`).join(' · ');
+      return `<button class="run" data-job="${q.id}"><span><b>${q.name}</b><small>${q.blurb}</small></span><em class="medal m${m}">${m >= 0 ? TIERS[m][0] : '—'}</em><i>${st.best ? `best ${st.best.toFixed(1)} s` : 'not delivered yet'}</i><ul class="sg"><li>${tiers}</li></ul></button>`;
+    }).join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this.pick(b.dataset.job)));
+    const sum = document.querySelector('#deliverSum'); if (sum) sum.textContent = `Delivered ${this.delivered}/${JOBS.length} · gold ${this.golds}/${JOBS.length}`;
+  }
+  // from the pause panel: Kip is put at Ladle's counter and the clock starts
+  pick(id) {
+    const g = this.g;
+    if (this.busy() || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    g.pause(false);
+    const P = g.player;
+    P.setMode('board', true);
+    P.pos.set(HOME[0] - 0.5, this.npc.p.y + 0.05, HOME[1] - 2.2); P.vel.set(0, 0, 0); P.yaw = Math.PI;
+    P.state = 'air'; P.groundCol = null; P.flip = null; P.grabbing = null; P.special = null;
+    g.moxie.pos.copy(P.pos); g.camRig.yaw = P.yaw; g.camRig.snap(P);
+    this.start(JOBS.find((q) => q.id === id));
+  }
+  start(q) {
+    const g = this.g;
+    this.active = { q, t: 0, stop: 0, paid: 0 };
+    this.parcel ||= { box: parcelMesh(false), soup: parcelMesh(true) };
+    this.attach(q.soup ? this.parcel.soup : this.parcel.box);
+    this.showBeacon();
+    g.audio.playTrack('challenge');
+    g.hud.toast(`GO! ${q.name}: ${q.t} s. Follow the beam`, 'good');
+    this.hud();
+  }
+  attach(mesh) {
+    const k = this.g.kip, bone = k?.bones?.chest || k?.bones?.spine;
+    for (const p of [this.parcel.box, this.parcel.soup]) if (p.parent) p.parent.remove(p);
+    if (!mesh) return;
+    if (bone) { mesh.position.set(0, 0.12, -0.3); mesh.rotation.set(0.15, 0, 0); bone.add(mesh); }
+  }
+  showBeacon() {
+    const a = this.active, b = this.beacon;
+    if (!a) { b.visible = false; return; }
+    const [x, y, z] = a.q.stops[a.stop];
+    b.position.set(x, y, z); b.visible = true;
+  }
+  hud() {
+    const a = this.active, g = this.g; if (!a) return;
+    const left = a.q.t - a.t, m = medalFor(a.t, a.q.t), want = TIERS[m]?.[0] || '';
+    const [x, , z] = a.q.stops[a.stop], d = Math.hypot(g.player.pos.x - x, g.player.pos.z - z);
+    const text = `${Math.round(d)} m to go · ${m >= 0 ? `${want} pace` : 'late!'}${a.q.stops.length > 1 ? ` · stop ${a.stop + 1}/${a.q.stops.length}` : ''}`;
+    g.hud.challengeText(true, Math.max(0, left), text, m >= 2, `RUSH DELIVERY · ${a.q.name.toUpperCase()}`);
+  }
+  // Kip bailed: the soup spills
+  bailed() {
+    const a = this.active; if (!a || !a.q.soup) return;
+    this.fail('The soup went everywhere. Ladle\'s going to hear about this.');
+  }
+  update(dt) {
+    const g = this.g, a = this.active;
+    // Ladle waves the spatula; the beacon pulses
+    if (this.m) { const t = g.entities.time; this.m.arm.rotation.z = -0.3 + Math.sin(t * 3.2) * 0.35; this.m.head.rotation.z = Math.sin(t * 1.3) * 0.06; }
+    if (!a) return;
+    const b = this.beacon.userData, t = g.entities.time;
+    b.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.06); b.box.rotation.y = t * 1.5; b.box.position.y = 1.6 + Math.sin(t * 2.4) * 0.15;
+    b.beam.material.opacity = 0.34 + Math.sin(t * 3) * 0.08;
+    if (!g.talking && !g.dlg) a.t += dt;
+    if (a.q.soup && g.player.state === 'bail') { this.bailed(); return; }
+    const P = g.player, [x, y, z, who] = a.q.stops[a.stop];
+    if (Math.hypot(P.pos.x - x, P.pos.z - z) < DROP_R && Math.abs(P.pos.y - y) < 2.5) {
+      if (a.t > a.q.t) { this.fail(`Late! ${who} ate it cold and isn't paying.`); return; }
+      g.audio.collect?.(); g.input?.rumble?.(0.3, 0.4, 140); g.fx?.dust?.(P.pos, 8);
+      if (a.stop < a.q.stops.length - 1) { a.stop++; this.showBeacon(); g.hud.toast(`Dropped off with ${who}! Next stop: ${a.q.stops[a.stop][3]}`, 'good'); this.hud(); return; }
+      this.finish(who); return;
+    }
+    if (a.t > a.q.t + 0.001 && !a.lateTold) { a.lateTold = true; g.hud.toast('Out of time! Get it there anyway, but nobody\'s paying for cold food', 'bad'); }
+    if (a.t > a.q.t + 20) { this.fail('Twenty seconds late. The customer gave up and ordered somewhere else.'); return; }
+    this.hud();
+  }
+  stop() {
+    this.active = null;
+    this.attach(null); this.beacon.visible = false;
+    this.g.hud.challenge(false);
+    this.g.audio.playTrack(this.g.districtTrack());
+  }
+  finish(who) {
+    const a = this.active, g = this.g, q = a.q, used = a.t;
+    this.stop();
+    const st = this.st(q.id), m = medalFor(used, q.t), was = st.medal, best = !st.best || used < st.best;
+    if (best) st.best = Math.round(used * 10) / 10;
+    let bolts = 0;
+    for (let i = was + 1; i <= m; i++) bolts += TIERS[i][2];
+    if (m > was) st.medal = m;
+    g.boltCount += bolts;
+    const lines = [[who === 'the bowl crowd' || who.startsWith('the ') ? 'Customer' : who, THANKS[Math.floor(Math.random() * THANKS.length)]],
+      ['Rush Delivery', `${q.name}: ${used.toFixed(1)} s of ${q.t}. ${TIERS[m][0]}!${best ? ' New best!' : ` Best: ${st.best.toFixed(1)} s.`}${bolts ? ` First ${TIERS[m][0].toLowerCase()} on this job: +${bolts} bolts.` : ''}`]];
+    if (m < 2) lines.push(['Rush Delivery', `Gold needs ${Math.floor(q.t * TIERS[2][1])} s or less. Ladle has more orders at the diner.`]);
+    else if (this.golds === JOBS.length) lines.push(['Rush Delivery', 'Every job delivered for gold. Ladle is naming a sandwich after you.']);
+    g.audio.bigCollect?.(); g.celebrate?.();
+    g.dialog(lines);
+    g.save();
+  }
+  fail(why) {
+    const g = this.g, q = this.active.q;
+    this.stop();
+    g.audio.bail?.();
+    g.dialog([['Rush Delivery', `${q.name} failed. ${why}`], ['Rush Delivery', 'Talk to Ladle at the diner to try again.']]);
+  }
+  cancel() { if (this.active) { this.stop(); this.g.hud.toast('Delivery dropped'); } }
+}
+return { HOME, TIERS, JOBS, medalFor, Deliveries };
 })();
 
 // ---- js/locals.js
@@ -12385,7 +12661,7 @@ class Skate {
     if (id !== 'fig') return false;
     const g = this.g;
     if (this.active) return true;
-    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active) { g.dialog(TALK.busy); return true; }
+    if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active || g.deliveries?.active) { g.dialog(TALK.busy); return true; }
     const seen = this.s.seen; this.s.seen = true;
     g.dialog(seen ? TALK.again : TALK.hi, () => this.start(), 'Play S.K.A.T.E.!');
     return true;
@@ -12773,6 +13049,7 @@ const { Docks } = __m_docks;
 const { HalfPipe } = __m_halfpipe;
 const { TrickBook } = __m_trickbook;
 const { Runs } = __m_runs;
+const { Deliveries } = __m_deliveries;
 const { Crown } = __m_crown;
 const { Locals } = __m_locals;
 const { Post } = __m_post;
@@ -12839,6 +13116,7 @@ class Game {
     this.skate = new Skate(this); this.skate.build();
     this.crown = new Crown(this); this.crown.build();
     this.locals = new Locals(this); this.locals.build();
+    this.deliveries = new Deliveries(this); this.deliveries.build();
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
     this.opening = new Opening(this);
     this.ambient = new Ambient(this);
@@ -13086,7 +13364,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -13098,7 +13376,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.deliveries.load(s.deliveries);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -13176,6 +13454,7 @@ class Game {
     click('#pGoals', () => this.panel('goals'));
     click('#pTricks', () => this.panel('tricks'));
     click('#pRuns', () => this.panel('runs'));
+    click('#pDeliver', () => this.panel('deliver'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
@@ -13251,6 +13530,7 @@ class Game {
     if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); }
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
+    if (name === 'deliver') this.deliveries.render();
     if (name === 'map') requestAnimationFrame(() => this.map.open());
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();
@@ -13279,7 +13559,7 @@ class Game {
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -13357,6 +13637,7 @@ class Game {
     this.skate.update(dt);
     this.crown.update(dt);
     this.locals.update(dt);
+    this.deliveries.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);
@@ -13394,7 +13675,7 @@ class Game {
     this.hud.objective(o.text, ang);
     this.audio.setIntensity(c.active ? clamp(c.mult / 8, 0.2, 1) : 0);
     // district music
-    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active && !this.crown.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
+    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active && !this.crown.active && !this.deliveries.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
     this.hud.hearts(p.hearts, p.maxHearts);
     const lot = this.playground.inLot(p.pos);
     if (lot !== this._inLot) { this._inLot = lot; document.body.classList.toggle('in-lot', lot); }

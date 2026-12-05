@@ -1,0 +1,82 @@
+// Rush Deliveries: Ladle stands outside the Spoke & Spatula diner; talking to them starts the next job with a
+// parcel on Kip's back, a beam at the drop and the compass pointing at it; arriving in time pays medal bolts
+// once per tier and saves the best time; the pause panel lists all nine jobs and starts any from the diner;
+// the Double Order has two stops; the hot soup spills on a bail; late food isn't paid for; rivals wait;
+// every drop sits on a floor Kip can stand on, roof drops included; it all saves.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,D=g.deliveries,P=g.player,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const lines=()=>g.dlg?g.dlg.lines.map(l=>l.join(': ')).join(' | '):'';
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { T.run(8/60,{},{0:['A'],6:['-A']}); await sleep(0); } T.run(0.1); };
+const V=P.pos.constructor;
+const drop=(s)=>{ T.place(s[0],s[1]+0.05,s[2],0,'foot'); P.state='ground'; T.run(0.3,{}); };
+D.s={seen:false,jobs:{}};
+// 1. Ladle at the diner
+const n=D.npc; ok(!!n && g.entities.npcs.includes(n) && Math.hypot(n.p.x-59,n.p.z-49)<4, 'Ladle stands outside the diner');
+T.place(n.p.x-0.4,n.p.y+0.05,n.p.z-1.8,0,'foot'); T.run(0.3,{});
+const pr=document.querySelector('#prompt')?.textContent||'';
+ok(/Talk to Ladle/.test(pr), `the prompt names Ladle (${pr.trim().slice(0,30)})`);
+// 2. the first talk explains and offers the first job
+g.missions.talk('ladle'); await sleep(0);
+ok(/Rush Deliveries/.test(lines()) && /Poolside Fries/.test(lines()), 'Ladle explains and offers Poolside Fries');
+await finish();
+ok(D.active?.q.id==='fries' && D.beacon.visible && Math.hypot(D.beacon.position.x-92,D.beacon.position.z-72)<0.1, 'the job starts and the beam stands at the drop');
+let par=D.parcel.box, onKip=false; par.traverseAncestors(a=>{ if(a===g.kip.root) onKip=true; }); ok(onKip, 'Kip carries the parcel');
+const o=g.missions.objective(); ok(/Deliver to the bowl crowd/.test(o.text) && o.at && Math.hypot(o.at.x-92,o.at.z-72)<0.1, `the tracker and compass point at the drop (${o.text})`);
+T.run(1,{}); ok(/RUSH DELIVERY/.test(document.body.textContent) && D.active.t>0.9, `clock running (${D.active.t.toFixed(1)} s) with its HUD label`);
+// 3. rivals and runs wait
+g.sessions.talk('dot'); ok(/Finish the run/.test(lines()), 'rivals wait until the delivery is done'); await finish();
+// 4. a quick drop: gold, all three tiers paid once
+let b0=g.boltCount; D.active.t=8; drop(D.active.q.stops[0]);
+ok(!D.active && D.st('fries').medal===2 && g.boltCount-b0===80 && D.st('fries').best>0 && /Gold/.test(lines()), `gold: +${g.boltCount-b0} bolts, best ${D.st('fries').best} s`);
+await finish();
+let gone=true; par.traverseAncestors(a=>{ if(a===g.kip.root) gone=false; }); ok(gone && !D.beacon.visible && !document.body.classList.contains('chal-on'), 'parcel, beam and timer are put away');
+// 5. Ladle moves on; a slower redo keeps the best and pays nothing
+const JOBS=D.jobs;
+D.start(D.next()); ok(D.active.q.id==='sandwich', `Ladle moves on to the next job (${D.active.q.id})`); D.stop();
+D.start(JOBS[0]); b0=g.boltCount; D.active.t=30; drop(D.active.q.stops[0]);
+ok(D.st('fries').medal===2 && g.boltCount===b0 && /Bronze/.test(lines()), 'a bronze redo keeps gold and pays nothing'); await finish();
+// 6. the pause panel: nine jobs, picking one starts it at the diner
+g.pause(true); g.panel('deliver');
+const btns=[...document.querySelectorAll('#deliverList button')];
+ok(btns.length===9 && /gold 1\/9/.test(document.querySelector('#deliverSum').textContent), `nine jobs listed (${btns.length}): ${document.querySelector('#deliverSum').textContent}`);
+btns.find(b=>b.dataset.job==='double').click();
+ok(g.state==='play' && D.active?.q.id==='double' && Math.hypot(P.pos.x-n.p.x,P.pos.z-n.p.z)<4, 'picking the Double Order starts it at the diner');
+// 7. two stops
+drop(D.active.q.stops[0]);
+ok(D.active?.stop===1 && /Coo-Coo Cal/.test(g.missions.objective().text), 'first stop dropped, the beam moves to Cal');
+D.active.t=40; drop(D.active.q.stops[1]);
+ok(!D.active && D.st('double').medal===2, `second stop delivers the order (${D.st('double').medal})`); await finish();
+// 8. hot soup spills on a bail
+D.start(JOBS.find(q=>q.id==='soup')); b0=g.boltCount;
+let soupOn=false; D.parcel.soup.traverseAncestors(a=>{ if(a===g.kip.root) soupOn=true; }); ok(soupOn, 'the soup job carries a pot');
+T.place(0,0.05,24,0,'board',[0,0,6]); P.state='ground'; P.doBail(); T.run(0.2,{});
+ok(!D.active && /soup/i.test(lines()) && g.boltCount===b0 && D.st('soup').medal<0, 'a bail spills the soup: job failed, nothing paid'); await finish();
+// 9. late food isn't paid for
+D.start(JOBS.find(q=>q.id==='grease')); b0=g.boltCount; D.active.t=61; T.run(0.1,{});
+ok(/Out of time/.test(document.querySelector('#toasts')?.textContent||''), 'out of time: a toast says so');
+drop(D.active.q.stops[0]);
+ok(!D.active && /Late/.test(lines()) && g.boltCount===b0 && D.st('grease').medal<0, 'arriving late: not paid'); await finish();
+T.place(0,0.05,24,0,'foot'); T.run(0.2,{}); D.start(JOBS.find(q=>q.id==='grease')); D.active.t=81; T.run(0.1,{});
+ok(!D.active && /gave up/.test(lines()), 'twenty seconds late: the customer gives up'); await finish();
+// 10. every drop stands on a floor, roofs included; gold pace is humanly possible
+const bad=[]; for(const q of JOBS) for(const s of q.stops){ const r=g.world.ground(s[0],s[2],s[1]+3,{normal:new V()}); if(!r||Math.abs(r.y-s[1])>0.3) bad.push(q.id+':'+(r?r.y.toFixed(2):'none')); }
+ok(!bad.length, `every drop sits on a floor (${bad.join(' ')||'all ok'})`);
+const slow=[]; for(const q of JOBS){ let d=0,x=n.p.x,z=n.p.z; for(const s of q.stops){ d+=Math.hypot(s[0]-x,s[2]-z); x=s[0]; z=s[2]; } const pace=d/(q.t*0.6); if(pace>4.5) slow.push(q.id+' '+pace.toFixed(1)); }
+ok(!slow.length, `gold never needs more than 4.5 m/s as the crow flies (${slow.join(' ')||'all ok'})`);
+// 11. the roof drop: climb Shop Row's drainpipe and deliver on the roof
+D.start(JOBS.find(q=>q.id==='picnic'));
+const pipe=g.world.pipes.find(p=>Math.abs(p.x-26.45)<0.2 && Math.abs(p.z+35.9)<0.3);
+T.place(pipe.x,0.02,pipe.z+1.6,Math.PI,'foot'); P.state='ground'; g.camRig.yaw=Math.PI; g.camRig.snap(P); for(let i=0;i<3;i++) T.frame();
+let up=0; for(let i=0;i<40 && P.state!=='pipe';i++) T.frame({ly:-1}); up=P.state==='pipe'; const dbg=`${P.state} ${g.state} dlg ${!!g.dlg} ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)}`;
+for(let i=0;i<240 && P.state==='pipe';i++) T.frame({ly:-1}); for(let i=0;i<40;i++) T.frame();
+ok(up && P.pos.y>pipe.top-0.6, `Kip climbs the drainpipe onto Shop Row (y ${P.pos.y.toFixed(1)}; ${dbg})`);
+const s=D.active.q.stops[0]; for(let i=0;i<80 && D.active;i++){ const dx=s[0]-P.pos.x,dz=s[2]-P.pos.z,l=Math.hypot(dx,dz)||1,f=g.camRig.forward(),r=g.camRig.right(); T.run(0.1,{lx:(dx*r.x+dz*r.z)/l,ly:-(dx*f.x+dz*f.z)/l}); }
+ok(!D.active && D.st('picnic').medal>=0, `then walks the roof to the picnic and delivers (${D.st('picnic').medal}, y ${P.pos.y.toFixed(1)})`); await finish();
+// 12. saved
+const sv=JSON.parse(JSON.stringify(g.serialize?g.serialize():{}));
+ok(!g.serialize || sv.deliveries?.jobs?.fries?.medal===2, 'deliveries are in the save');
+g.pause(true); g.panel('style'); ok(/Gold deliveries/.test(document.querySelector('#records')?.textContent||''), 'Records counts gold deliveries'); g.pause(false);
+return out.join('\n');
+})()
