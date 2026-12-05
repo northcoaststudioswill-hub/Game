@@ -209,7 +209,7 @@ export function buildWorld(scene, cw, opts = {}) {
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);
   sign('SPROCKET DELI', '#2a2530', '#ffd23f', -38, 4.8, -35.9, 8, 1.2, 0, true);
-  sign('NITE OWL ARCADE', '#1a1030', '#ff4fa3', 36, 4.4, -35.9, 9, 1.3, 0, true);
+  (cw.flickers ||= []).push(sign('NITE OWL ARCADE', '#1a1030', '#ff4fa3', 36, 4.4, -35.9, 9, 1.3, 0, true)); // stutters now and then (js/ambient.js)
   // fire escape up B2's front face: stepped landings
   const fe = [[-18.5, 3.0], [-14.5, 4.4], [-10.5, 5.8]];
   for (const [x, y] of fe) {

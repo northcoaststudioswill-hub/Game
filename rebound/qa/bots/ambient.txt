@@ -1,0 +1,39 @@
+// Ambient life: pigeon flocks sit in ten spots; riding past puts a flock in the air and it comes back to the
+// same spot once Kip has gone; walking by slowly far off doesn't; steam rises from the vents near the camera;
+// newspaper tumbles down the streets on the wind and kicks up when Kip rides through; two neon signs stutter;
+// it all costs little per frame and draws in five instanced meshes.
+return (()=>{
+const g=game,P=g.player,A=g.ambient,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+const fr=(st={})=>T.frame(st);
+ok(A && A.flocks.length===10 && A.birds.length>=50 && A.birds.every(b=>b.mode==='ground'), `${A?.birds.length} pigeons in ${A?.flocks.length} flocks, all on the ground`);
+const roof=A.flocks.find(f=>/Kip/.test(f.name)), coop=A.flocks.find(f=>/Cal/.test(f.name));
+ok(roof.birds.every(b=>Math.abs(b.home.y-8.35)<0.1) && coop.birds.every(b=>Math.abs(b.home.y-9.35)<0.1), 'the rooftop flocks stand on their roofs');
+// 1. a slow walk past at 7 m leaves the plaza flock alone
+const F=A.flocks[0]; T.place(F.x-7,0.1,F.z-3,0,'foot'); for(let i=0;i<60;i++) fr({ly:-0.25});
+ok(F.birds.every(b=>b.mode==='ground'), 'walking slowly past at a distance leaves them pecking');
+// 2. ride through: up they go
+T.place(F.x-9,0.1,F.z,Math.PI/2,'board',[9,0,0]); P.state='ground'; let up=0, y0=F.birds[0].pos.y;
+for(let i=0;i<90;i++){ fr({ly:-0.6}); up=Math.max(up,...F.birds.map(b=>b.pos.y-b.home.y)); }
+ok(F.birds.every(b=>b.mode!=='ground') && up>2, `riding through puts the flock in the air (highest ${up.toFixed(1)} m)`);
+// 3. they come back when Kip has gone
+T.place(F.x+40,0.1,F.z,0,'foot'); for(let i=0;i<60*24;i++) fr();
+ok(F.birds.every(b=>b.mode==='ground' && b.pos.distanceTo(b.home)<1.5), 'and settle back on the same spot when Kip has gone');
+// 4. steam near the camera
+T.place(-36,0.1,-56,0,'foot'); for(let i=0;i<120;i++) fr();
+const SM=A.steamMesh; const ys=A.puffs.map(p=>p.y);
+ok(SM.count>8 && Math.max(...ys)>1, `steam rises from the vents (${SM.count} puffs, top ${Math.max(...ys).toFixed(1)} m)`);
+// 5. litter drifts downwind, and kicks up as Kip rides through
+const s0=A.sheets.map(s=>s.pos.clone()); for(let i=0;i<120;i++) fr();
+const moved=A.sheets.filter((s,i)=>s.pos.distanceTo(s0[i])>0.3).length;
+ok(moved>A.sheets.length*0.6, `newspaper drifts on the wind (${moved}/${A.sheets.length} sheets moved)`);
+const sh=A.sheets[0]; sh.pos.set(-30,0.02,-56); sh.vy=0; sh.kick=0;
+T.place(-34,0.1,-56,Math.PI/2,'board',[8,0,0]); P.state='ground'; let hi=0; for(let i=0;i<60;i++){ fr({ly:-0.6}); hi=Math.max(hi,sh.pos.y); }
+ok(hi>0.4, `riding through a sheet kicks it up (${hi.toFixed(2)} m)`);
+// 6. neon flicker
+const f=A.flickers; let offs=0; for(let i=0;i<60*12;i++){ fr(); if(f.some(x=>x.on===false)) offs++; }
+ok(f.length===2 && offs>3, `two neon signs stutter now and then (${f.length} signs, off on ${offs} frames of 720)`);
+// 7. cost
+let t=performance.now(); for(let i=0;i<300;i++) A.update(1/60); const ms=(performance.now()-t)/300;
+ok(ms<0.5, `ambient life costs ${ms.toFixed(3)} ms a frame`);
+return out; })();

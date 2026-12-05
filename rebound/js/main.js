@@ -32,6 +32,7 @@ import { Locals } from './locals.js';
 import { Post } from './post.js';
 import { makeSky, TimeOfDay } from './sky.js';
 import { Opening } from './opening.js';
+import { Ambient } from './ambient.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
@@ -92,6 +93,7 @@ class Game {
     this.locals = new Locals(this); this.locals.build();
     this.tod = new TimeOfDay(this, { hemi: this.hemi, sun: this.sun, fill: this.fill, mall: this.mallLight }, this.worldLights);
     this.opening = new Opening(this);
+    this.ambient = new Ambient(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -609,6 +611,7 @@ class Game {
     // sun & shadows follow the player
     this.sun.position.copy(p.pos).add(this.sunOff); this.sun.target.position.copy(p.pos);
     this.opening.update(dt);
+    this.ambient.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
   }

@@ -260,7 +260,9 @@ export function buildStreets(ctx) {
     // the roof sign on two legs, and the wheel-and-spatula logo
     B.add(new THREE.BoxGeometry(0.15, 1.4, 0.15), M.dark, 55, h + 0.95, z0 + 1); B.add(new THREE.BoxGeometry(0.15, 1.4, 0.15), M.dark, 63, h + 0.95, z0 + 1);
     ctx.sign('SPOKE & SPATULA · DINER', '#1a1030', '#ffd23f', 59, h + 1.9, z0 + 0.92, 10, 1.3, Math.PI, true);
-    ctx.sign('OPEN ALL NITE', '#ff4fa3', '#fff', 61.5, 2.0, z0 - 0.09, 3.4, 0.6, Math.PI, true);
+    (cw.flickers ||= []).push(ctx.sign('OPEN ALL NITE', '#ff4fa3', '#fff', 61.5, 2.0, z0 - 0.09, 3.4, 0.6, Math.PI, true));
+    // a kitchen vent on the roof (it steams: js/ambient.js)
+    B.add(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 10), M.metal, 63, h + 0.6, 58); B.add(new THREE.CylinderGeometry(0.4, 0.3, 0.16, 10), M.metal, 63, h + 0.95, 58);
     // crates up the east side to the roof
     B.box(67.2, 0, 57, 1.4, 1.1, 1.4, M.wood, { uv: 1 }); B.box(67.2, 0, 59.2, 1.4, 2.4, 1.4, M.wood, { uv: 1 });
     note('diner', 59, 56, 7.5);
