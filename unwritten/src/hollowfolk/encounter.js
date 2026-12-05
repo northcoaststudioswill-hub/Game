@@ -15,7 +15,7 @@ import { Dialogue } from '../ui/dialogue.js';
 import { Voices, MOOD_OF } from './voice.js';
 import { HOLLOW } from './hollow.js';
 import { REGION } from '../character/anatomy.js';
-import { NAMES as LORE_NAMES, CUSTOMS } from './lore.js';
+import { NAMES as LORE_NAMES, CUSTOMS, HISTORIES } from './lore.js';
 
 const V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -237,6 +237,7 @@ export class Encounters {
         [true, 'Where were you made, Silent One? Are there more of you, up in the bright layers?', 'question'],
       ],
       oru: [
+        [this.g.echoes && this.g.echoes.found.has('kiln') && (this.lore.histories || 0) >= 1, 'You stand by the shelter-stone as if you hear something there. The oldest of us say the kiln-hollow was there, where we woke in rows.', 'wonder'],
         [act === 'sing', 'I am singing the day into the spire, so it is not lost. Stay; it does not mind a listener.', 'calm'],
         [act === 'tend', 'Every crystal here was a word once. Some of them I still remember.', 'calm'],
         [k('stranger-showed-light'), 'The light in your chest keeps time, did you know? Slower when you are still.', 'wonder'],
@@ -283,6 +284,32 @@ export class Encounters {
     yield wait(0.8);
   }
 
+  /** The next of Oru's histories not yet sung to the stranger. */
+  nextHistory() { return HISTORIES[this.lore.histories || 0] || null; }
+
+  /** Oru remembers: the stranger sits, Oru sings a little, then tells one history of the Hollow. */
+  *remembrance(O) {
+    const H = this.nextHistory(); if (!H) return;
+    this.perform('kneel', 9);
+    yield wait(0.8);
+    if (O.rel.trust < H.trust) { yield* this.line(O, 'Not this one, not yet. Come back when the Hollow knows you better.', 'calm', 'a slow, closing note'); return; }
+    O.direct = { ...(O.direct || {}), gesture: 'sing', emotion: 'affection' };
+    const song = this.voices.sing(O, 3.2);
+    this.dlg.say(this.nameOf(O), COLOR.oru, '', { tone: 'sings, low, and the spire takes it up', seconds: song });
+    yield wait(Math.min(3.4, song));
+    O.direct.gesture = null; O.direct.emotion = 'concentration';
+    yield* this.line(O, H.text, 'calm', 'remembering', 1.6);
+    this.lore.histories = (this.lore.histories || 0) + 1; this.v.dirty = true;
+    this.g.emitUi('history', { title: H.title });
+    this.remember(O, 'sang-history', 0.03, 0.04);
+    if (H.react) {
+      const who = this.P(H.react[0]);
+      if (who && who.ready && this.dist(who) < 14) yield* this.line(who, H.react[1], H.react[0] === 'brann' ? 'warn' : 'question', H.react[0] === 'brann' ? 'a low, hard hum' : 'a soft chirp');
+    }
+    this.lore.understanding = clamp(this.lore.understanding + 0.025, 0, 1);
+    yield wait(0.8);
+  }
+
   *chat(p) {
     const [, text, mood] = this.topic(p);
     const keepTask = p.direct;
@@ -294,8 +321,10 @@ export class Encounters {
       { label: 'Just listen', act: 'still' },
     ];
     if (this.untold(p)) opts.push({ label: 'Touch your chest, then turn your palm to them', note: 'ask about their name', act: 'name' });
+    if (p.id === 'oru' && this.nextHistory()) opts.splice(2, 1, { label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
     const pick = yield ask(opts);
     if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
+    if (opts[pick] && opts[pick].act === 'history') { yield* this.remembrance(p); p.direct = keepTask; return; }
     if (pick === 0) { this.perform('offer', 3); this.remember(p, 'stranger-offered-hand', p.id === 'brann' ? 0.03 : 0.06, 0.05); }
     else if (pick === 1) { this.perform('bow', 3); this.remember(p, 'stranger-bowed', 0.05, 0.03); }
     else if (pick === 2) { this.perform('open', 3); p.rel.familiarity = clamp(p.rel.familiarity + 0.04, 0, 1); }

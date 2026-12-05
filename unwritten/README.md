@@ -62,6 +62,18 @@ Everything learned goes into the **journal**: names and meanings, each person's 
 they remember of you, their customs, the words of theirs you understand, your recovered memories,
 and the places you have walked.
 
+**The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
+drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the
+ruin ledges, sitting at the edge of the land watching the last lights go. They brighten as you come
+near; **E / Y / tap** to reach into one and hear what was said there. Once Oru has named you, sit
+with Oru (the *Sit, and wait for Oru to remember* answer) and Oru sings a history of the Hollow at
+the listening stone: how the Ouren woke in rows, how the spire was raised, what going quiet means,
+what happened to the hollow down the valley, and who the Makers were. Oru only sings what Oru trusts
+you with. Some echoes and histories turn out to be about the same place. And as you understand more
+of their language, the places you walk through gain their names for them (the Listening Hollow is
+*Ahn-Velu*; the stream crossing is *Rhu-Sel, the Long Voice*). Echoes and histories are kept in the
+journal.
+
 **Interface.** A title screen, a pause menu (controls for every device, settings that are saved
 in the browser, the laboratory) and the journal, all navigable by touch, mouse, keyboard or
 gamepad. While playing, only integrity (top left), the pause and journal buttons, a place's
@@ -139,7 +151,7 @@ src/
     sedgen.js             generators: buttes, sweeps, prisms, wall strips, domes, discs
     layout.js             site plan + the analytic terrain height function
     firstStratum.js       the level: geometry batches + collision shapes
-    places.js             named places (shown as you enter them, kept in the journal)
+    places.js             named places (shown as you enter them, kept in the journal) and the Hollowfolk names for them
     flora.js water.js sky.js distant.js terrain.js
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
@@ -147,7 +159,8 @@ src/
     memoryFragment.js  strikeStele.js  cairn.js (knock-down sediment cairns that re-stack)  effects.js
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
-    lightLines.js (camera-facing light strokes shared by the waveform and the ray arm)
+    lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)
+    echoes.js (figures of the people who lived here, drawn in light rings where they once stood)
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
@@ -158,7 +171,7 @@ src/
     village.js            persistent records, daily schedules, steering, perception of and reactions to the stranger
     voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
     encounter.js          first contact and later conversations, staged live; memory and trust
-    lore.js               names and naming customs, their words, how memories read in the journal
+    lore.js               names and naming customs, their words, Oru's histories, how memories read in the journal
   ui/
     theme.js              the interface's design language: tokens, strata rules, line icons, key glyphs
     hud.js                integrity, place names, prompt, toasts, notices, pause / journal buttons

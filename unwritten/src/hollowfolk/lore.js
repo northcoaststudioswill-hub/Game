@@ -97,6 +97,7 @@ export const MEMORY_TEXT = {
   'named-silent-one': 'Named you the Silent One.',
   'stranger-bowed': 'You bowed your head to them.',
   'stranger-asked-name': 'You asked about their name.',
+  'sang-history': 'Sang you a history of the Hollow.',
 };
 
 /** A plain word for where the stranger stands with someone. */
@@ -107,9 +108,31 @@ export function regard(rel) {
 }
 
 /** Fresh lore state (merged over whatever was saved). */
-export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [] };
+export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [], histories: 0 };
 
 /** Words the stranger knows now, given understanding and what has happened. */
 export function knownWords(lore, events) {
   return WORDS.filter((x) => lore.words.includes(x.w) || (x.u !== undefined && lore.understanding >= x.u) || (x.by && events.has(x.by)));
 }
+
+/**
+ * What Oru remembers, sung at the listening stone, one at a time, to a stranger they have named.
+ * react: [who, line] someone else says after. needs: trust Oru must have in the stranger.
+ */
+export const HISTORIES = [
+  { id: 'waking', title: 'The waking in rows', trust: 0,
+    text: 'Before the Hollow there was only the kiln-hollow, and the wind. The first of us woke in the cooling, in rows, all facing the same way. We did not know who had set us there. We still do not.',
+    react: ['tavi', 'In rows! Like the stones I set. I never knew that part.'] },
+  { id: 'spire', title: 'The raising of the spire', trust: 0.05,
+    text: 'We raised the spire the year Tavi was fired. Every chamber in it was given by one of us who was going quiet. When the wind comes down the valley, you are hearing them.',
+    react: ['tavi', 'That one, near the top, is the one that hums at night.'] },
+  { id: 'quiet', title: 'Going quiet', trust: 0.1,
+    text: 'We do not end as walkers do. A chamber cracks, or the note goes out of it, and we go quiet. The quiet ones we keep in the spire, a note each, so they are still part of the song.',
+    react: ['brann', 'And a cracked chamber can be cut true again, if you reach it in time.'] },
+  { id: 'lower', title: 'The hollow down the valley', trust: 0.2,
+    text: 'Down the valley there was a hollow like this one. Brann\'s. One spring, walkers came, with light in their arms, and after that no sound came up from it. Brann walked here alone, carrying that hollow\'s last note inside.',
+    react: ['brann', 'Enough, Oru.'] },
+  { id: 'makers', title: 'The Makers', trust: 0.25,
+    text: 'The oldest song says we were made by Makers, who dug the clay and built the kilns, and then went up into the bright layers and did not come down. Some of us think the walkers are the Makers, come back. I think you are something else.',
+    react: ['tavi', 'Something else... what else is there?'] },
+];

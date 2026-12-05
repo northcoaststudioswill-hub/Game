@@ -4,8 +4,9 @@
 // before it has been heard, learned or seen.
 
 import { style, esc, noteGlyph } from './theme.js';
-import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, regard, knownWords } from '../hollowfolk/lore.js';
-import { PLACES } from '../world/places.js';
+import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, HISTORIES, regard, knownWords } from '../hollowfolk/lore.js';
+import { ECHOES } from '../gameplay/echoes.js';
+import { PLACES, placeSub } from '../world/places.js';
 
 const CSS = `
 .jn { display: grid; grid-template-columns: 220px 1fr; gap: 26px; min-height: 100%; }
@@ -41,6 +42,9 @@ const CSS = `
 .jn-card p { margin: 0; font: 400 14.5px/1.55 var(--uw-serif); color: rgba(244,232,207,0.86); }
 .jn-card.lock { border-style: dashed; opacity: 0.5; }
 .jn-card.lock h4 { letter-spacing: 0.3em; color: var(--uw-amber); }
+.jn-hist h4 { margin: 18px 0 8px; font: 400 18px/1.2 var(--uw-serif); display: flex; gap: 12px; align-items: baseline; }
+.jn-hist h4 span { font: 400 15px/1 var(--uw-serif); letter-spacing: 0.08em; color: var(--uw-amber); min-width: 30px; }
+.jn-card p.jn-more { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(242,197,107,0.12); font: italic 400 13.5px/1.45 var(--uw-serif); color: var(--uw-ivory-dim); }
 .jn-more { margin-top: 16px; font: italic 400 13.5px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
 @media (max-width: 700px), (max-height: 430px) {
   .jn { grid-template-columns: 1fr; gap: 12px; }
@@ -86,8 +90,9 @@ export class Journal {
     const L = this.lore;
     if (tab === 'names') return L ? this.known().length + Object.keys(L.names).length * 10 + Object.values(L.told).reduce((a, b) => a + b, 0) * 100 : 0;
     if (tab === 'customs') return L ? L.customs.length : 0;
+    if (tab === 'histories') return L ? L.histories || 0 : 0;
     if (tab === 'words') return L ? knownWords(L, this.events()).length : 0;
-    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
+    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10 + (this.g.echoes ? this.g.echoes.found.size * 100 : 0); }
     return 0;
   }
   isNew(tab) { return this.sig(tab) > (this._seen[tab] || 0); }
@@ -98,6 +103,7 @@ export class Journal {
     const L = this.lore, t = [];
     if (L) t.push(['names', 'Names']);
     if (L && L.customs.length) t.push(['customs', 'Customs']);
+    if (L && L.histories) t.push(['histories', 'Histories']);
     if (L && knownWords(L, this.events()).length) t.push(['words', 'Words']);
     t.push(['memories', 'Memories']);
     return t;
@@ -107,6 +113,7 @@ export class Journal {
     if (tab === 'names') return this._names();
     if (tab === 'customs') return this._customs();
     if (tab === 'words') return this._words();
+    if (tab === 'histories') return this._histories();
     return this._memories();
   }
   bind() { /* everything is plain markup; the menu wires [data-nav] */ }
@@ -169,16 +176,29 @@ export class Journal {
       ${left ? `<p class="jn-more">${left} more of their words still sound like resonance to you. Time among them, and Oru's songs, will make them clearer.</p>` : ''}`;
   }
 
+  _histories() {
+    const n = this.lore.histories || 0, left = HISTORIES.length - n;
+    return `<div class="jn-sec uw-label">As Oru sang them at the listening stone</div>` + HISTORIES.slice(0, n).map((h, i) => `<div class="jn-hist"><h4><span>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</span>${esc(h.title)}</h4><p class="jn-q">${esc(h.text)}</p></div>`).join('')
+      + (left ? `<p class="jn-more">Oru has ${left === 1 ? 'one more' : 'more'} to sing. Sit with Oru and wait.</p>` : `<p class="jn-more">That is all Oru will sing to a walker. The rest is the spire's.</p>`);
+  }
+
   _memories() {
     const P = this.g.player.progress, items = [];
     for (const m of P.memories) if (RECOVERED[m]) items.push(RECOVERED[m]);
     if (P.flags.sawMonument) items.push({ title: 'The edge of the land', text: 'The First Stratum ends there. Everything beyond is still unwritten.' });
     const places = PLACES.filter((p) => this.visited.has(p.id));
-    const L = this.lore, wordOk = (w) => L && knownWords(L, this.events()).some((x) => x.w === w);
-    let h = `<div class="jn-sec uw-label">Recovered</div>`;
+    const L = this.lore, u = L && L.names.stranger ? L.understanding : 0;
+    const E = this.g.echoes, echoes = E ? ECHOES.filter((e) => E.found.has(e.id)) : [];
+    let h = '';
+    if (E) {
+      h += `<div class="jn-sec uw-label">Echoes · ${echoes.length} of ${ECHOES.length}</div>`;
+      h += echoes.length ? `<div class="jn-cards">${echoes.map((e) => `<div class="jn-card"><h4>${esc(e.title)}</h4><p>${esc(e.text)}</p>${e.note ? `<p class="jn-more">${esc(e.note)}</p>` : ''}</div>`).join('')}</div>`
+        : `<p class="jn-empty">Some places still hold the people who were there. Come close and you will see them: figures drawn in light, stopped in the middle of something.</p>`;
+    }
+    h += `<div class="jn-sec uw-label">Recovered</div>`;
     h += items.length ? `<div class="jn-cards">${items.map((m) => `<div class="jn-card"><h4>${esc(m.title)}</h4><p>${esc(m.text)}</p></div>`).join('')}</div>` : `<p class="jn-empty">Nothing yet. Memories wait where people once were: look for the light on the dais across the stream.</p>`;
     h += `<div class="jn-sec uw-label">Places · ${places.length} of ${PLACES.length}</div>`;
-    h += `<ul class="jn-mem">${places.map((p) => `<li>${esc(p.title)}<small>${esc(p.word && wordOk(p.word) ? p.wordSub : p.sub)}</small></li>`).join('')}</ul>`;
+    h += `<ul class="jn-mem">${places.map((p) => `<li>${esc(p.title)}<small>${esc(placeSub(p, u))}</small></li>`).join('')}</ul>`;
     return h;
   }
 }

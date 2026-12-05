@@ -20,6 +20,7 @@ import { StrikeStele } from './gameplay/strikeStele.js';
 import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
+import { Echoes } from './gameplay/echoes.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -31,7 +32,7 @@ import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
 import { Menu } from './ui/menu.js';
-import { placeAt } from './world/places.js';
+import { placeAt, placeSub } from './world/places.js';
 import { knownWords } from './hollowfolk/lore.js';
 import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
 import { DEG, damp } from './core/math.js';
@@ -183,7 +184,17 @@ class Game {
     // meetings with the Hollowfolk (dialogue and voices outlive a world rebuild)
     if (this.encounters) this.encounters.dlg.clear();
     this.encounters = this.village ? new Encounters(this, this.encounters) : null;
+    if (this.echoes) { this.echoes.dispose(); this.echoes = null; }
     if (!w.site) return;
+    // echoes: the people who were here, still caught at the places they were
+    this.echoes = new Echoes(w, this.scene);
+    this.echoes.register(I, this);
+    this.echoes.onFound = (e, first) => {
+      this.sound.memory(this.echoes.list.find((x) => x.def === e).focus);
+      this.character.surge(REGION.HEAD, 1.2, 2.2); this.character.surge(REGION.TORSO, 0.8, 2.0);
+      this.hud.toast(e.title, `“${e.text}”`, Math.min(14, 5 + e.text.length * 0.045));
+      if (first) this.emitUi('echo', { title: e.title });
+    };
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
     if (P.isActive('masons-arm')) { this.fragment.target = 0; this.fragment.presence = 0; }
@@ -295,6 +306,8 @@ class Game {
     if (type === 'name') hud.notice('Name learned', d.said, `“${d.means}”`, d.colour, 7);
     else if (type === 'custom') hud.notice('Custom understood', d.title, 'in the journal', '#f2c56b', 5);
     else if (type === 'story') hud.notice('A name, told', d.said, 'their story is in the journal', '#f2c56b', 5);
+    else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under memories', '#f2c56b', 5);
+    else if (type === 'history') hud.notice('A history of the Hollow', d.title, 'in the journal', '#ead9b0', 6);
     else if (type === 'word') hud.notice('Word understood', d.w, d.means, '#f2c56b', 6);
     else if (type === 'words') hud.notice(`${d.n} words understood`, d.list, 'in the journal', '#f2c56b', 6);
     this.journalNew = true;
@@ -305,8 +318,7 @@ class Game {
     this._placeT -= dt; if (this._placeT > 0) return; this._placeT = 0.5;
     const c = this.controller, P = placeAt(c.pos.x, c.pos.z), J = this.menu.journal, L = this.village && this.village.lore;
     if (P && P !== this.place) {
-      const word = P.word && L && knownWords(L, J.events()).some((w) => w.w === P.word);
-      P.subNow = word ? P.wordSub : P.sub;
+      P.subNow = placeSub(P, L && L.names.stranger ? L.understanding : 0);
       if (this.place !== P && (!this._shownPlace || this._shownPlace.id !== P.id || this.time - this._shownAt > 40)) { this.hud.showPlace(P.title, P.subNow); this._shownPlace = P; this._shownAt = this.time; }
       if (J.visit(P.id)) this.journalNew = true;
     }
@@ -399,6 +411,7 @@ class Game {
     this.shootRay(dt);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
+    if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
