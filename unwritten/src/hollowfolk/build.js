@@ -28,7 +28,8 @@ export function buildHollowfolkSliced(def, detail = 1) {
     step(ms) {
       if (result) return result;
       const t = performance.now(); slice.deadline = t + ms;
-      const r = gen.next();
+      let r;
+      do r = gen.next(); while (!r.done && performance.now() < slice.deadline);
       slice.deadline = Infinity; spent += performance.now() - t;
       if (r.done) result = r.value;
       return result;

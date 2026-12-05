@@ -24,6 +24,7 @@ import { RayArm } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
+import { ListeningHollow } from './hollowfolk/hollow.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
@@ -130,6 +131,8 @@ class Game {
       detail: DETAIL[c.render.quality] ?? 1, layerDensity: c.world.layerDensity, layerThickness: c.world.layerThickness, erosion: c.world.erosion, palette: c.world.palette,
     });
     this.scene.add(this.world.group);
+    // the Listening Hollow is sculpted a few milliseconds per frame (see step)
+    this.hollow = this.world.site ? new ListeningHollow(this.world, { detail: Math.min(1, DETAIL[c.render.quality] ?? 1) }) : null;
     this.scene.background = this.world.sky || this.world.fog.color;
     this.scene.fog = new THREE.FogExp2(this.world.fog.color, this.world.fog.density);
     this._palette = c.world.palette;
@@ -316,6 +319,10 @@ class Game {
       c.focus = best ? best.position : null; c.focusAmt = bestS;
     }
     this.animator.update(dt, c, this.world.collision);
+    if (this.hollow && !this.hollow.ready) {
+      const H = this.hollow, near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
+      H.update(near ? 24 : 5);
+    }
     this.cam.update(dt, input, c);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);

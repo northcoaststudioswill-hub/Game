@@ -7,15 +7,17 @@ import { ROW, stratify, gridSurface, mergeSed } from './strata.js';
 import { butte, sweep, superSection } from './sedgen.js';
 import { SITE } from './layout.js';
 
+/** Height of the lowlands below the northern edge. */
+export const lowY = (x, z) => {
+  const d = Math.hypot(x, z + 60);
+  return -54 + (fbm2(x * 0.0016 + 3, z * 0.0016, 4) - 0.5) * 70 * smoothstep(60, 500, d) + smoothstep(900, 1900, d) * (120 + 260 * fbm2(x * 0.0011, z * 0.0011 + 7, 3));
+};
+
 export function buildDistance(env) {
   const { strata, mats, group, detail } = env;
   const far = [];
   // lowlands: a coarse banded heightfield
   const n = Math.round(110 * detail), X = 2100, Z0 = -2300, Z1 = -64;
-  const lowY = (x, z) => {
-    const d = Math.hypot(x, z + 60);
-    return -54 + (fbm2(x * 0.0016 + 3, z * 0.0016, 4) - 0.5) * 70 * smoothstep(60, 500, d) + smoothstep(900, 1900, d) * (120 + 260 * fbm2(x * 0.0011, z * 0.0011 + 7, 3));
-  };
   const low = gridSurface(n, n, (u, v, p) => {
     const x = (u * 2 - 1), z = v;
     const px = Math.sign(x) * Math.pow(Math.abs(x), 1.5) * X, pz = lerp(Z1, Z0, Math.pow(z, 1.6));

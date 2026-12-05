@@ -103,3 +103,19 @@ export function noise3(x, y, z) {
     l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), ux), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), ux), uy), uz);
 }
 export const fbm3 = (x, y, z, o = 3) => { let a = 0, s = 0.5, f = 1; for (let i = 0; i < o; i++) { a += s * noise3(x * f, y * f, z * f); f *= 2.03; s *= 0.5; } return a / (1 - Math.pow(0.5, o)); };
+
+/** Rounded box centred at c with half sizes h and corner radius r, rotated by yaw about y. */
+export function roundBox(cx, cy, cz, hx, hy, hz, r, yaw = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return (x, y, z) => {
+    const px = x - cx, py = y - cy, pz = z - cz;
+    const lx = Math.abs(px * c - pz * s) - hx + r, ly = Math.abs(py) - hy + r, lz = Math.abs(px * s + pz * c) - hz + r;
+    const ox = Math.max(lx, 0), oy = Math.max(ly, 0), oz = Math.max(lz, 0);
+    return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(lx, ly, lz), 0) - r;
+  };
+}
+
+/** Torus in the xz plane (ring radius R, tube radius r), optionally squashed vertically by sy. */
+export function torus(cx, cy, cz, R, r, sy = 1) {
+  return (x, y, z) => { const q = Math.hypot(x - cx, z - cz) - R; return Math.hypot(q, (y - cy) / sy) - r; };
+}
