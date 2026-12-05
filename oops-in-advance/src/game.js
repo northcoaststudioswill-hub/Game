@@ -57,12 +57,13 @@ const tileAt = (tx, ty) => { const L = G.L; if (tx < 0 || tx >= L.w) return '#';
 const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y - a.h < b.y && b.y - b.h < a.y;
 const onScreen = (e, m = 0) => e.x > G.cam.x - m && e.x < G.cam.x + VW + m;
 function say(who, text, dur) { G.cap.push({ who, text, dur: dur || Math.min(420, 100 + text.length * 2.4) }); if (G.cap.length > 4) G.cap.splice(1, 1); }
-function word(s, x, y, c) { G.words.push({ s, x, y, c: c || '#fff', t: 0 }); }
+function word(s, x, y, c) { G.words.push({ s, x, y, c: c || '#fff', t: 0 }); voltHear(s); }
 function part(x, y, o) { G.parts.push(Object.assign({ x, y, vx: 0, vy: 0, life: 40, max: 40, k: 'dust', r: 3, rot: 0, vr: 0, c: '#fff' }, o)); }
 function confetti(x, y, n) { const cs = ['#ffd23a', COL.june, COL.cache, '#fff', COL.zeke, '#7a48c8']; for (let i = 0; i < n; i++) part(x, y, { k: 'paper', vx: rand(-2.5, 2.5), vy: rand(-4, -1), life: 50, max: 50, c: pick(cs), vr: rand(-0.3, 0.3), r: rand(1.5, 3) }); }
 function dust(x, y, n = 4) { for (let i = 0; i < n; i++) part(x + rand(-4, 4), y, { k: 'dust', vx: rand(-0.8, 0.8), vy: rand(-0.8, -0.1), life: 26, max: 26, r: rand(2, 3.5), c: '#f4e8d0' }); }
 function notes(x, y, n) { for (let i = 0; i < n; i++) part(x, y, { k: 'note', vx: rand(-1.5, 1.5), vy: rand(-2.5, -0.5), life: 60, max: 60, vr: rand(-0.1, 0.1), c: pick(['#ff7ad8', '#ffd23a', '#8ff8ff']) }); }
 function addPate(n) {
+  if (n > 0) n *= pateMul();
   G.pate += n;
   while (G.pate >= 100) { G.pate -= 100; G.lives++; sfx.oneup(); laugh(); if (G.p) word('ONE UP!', G.p.x, G.p.y - 36, '#ffd23a'); say('beef', "Woof. (TRANSLATION: 'Extra life. Don't waste it like the others.')"); }
 }
@@ -128,7 +129,7 @@ function resetPlayer() {
 // ---------- the season flow ----------
 function startEpisode(i, act) {
   G.ep = i; G.crumbs = []; G.keepItems = false;
-  Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
+  Object.assign(G, { mods: {}, perk: null, volt: null, lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
@@ -213,7 +214,7 @@ function upPlayer() {
     if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
     if (!held.jump && p.vy < -2.2 && !p.spring && !p.fan) p.vy *= 0.55;
     if (p.fan) p.fan--;
-    p.vy += 0.42;
+    p.vy += modIs('floaty') ? 0.3 : 0.42;
   }
   if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) {
     p.vy = Math.min(p.vy, 0.55); p.hover--;
@@ -300,7 +301,7 @@ function die(cause) {
     return;
   }
   p.dead = 1; p.vy = -6; p.vx = 0; p.beef = 0; p.w = 10; p.h = 24;
-  G.deaths++; G.jar++; G.shake = 5; G.deathCause = cause;
+  G.deaths++; G.jar++; G.shake = 5; G.deathCause = cause; voltDied();
   sfx.die(); boo();
 }
 function afterDeath() {
@@ -611,7 +612,9 @@ function step() {
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
     case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act, G.seg); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
-    case 'actcard': if (G.stT > 170 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
+    case 'actcard': if (G.stT > 170 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) actGo(); break;
+    case 'couch': upCouch(); break;
+    case 'wheel': upWheel(); break;
     case 'clear': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'nobody'; G.stT = 0; bark2(); } break;
     case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) channelSix(afterNobody); break;
     case 'credits': G.credY += held.jump || held.throw ? 2.2 : 0.55; if ((G.stT > 60 && (hit.start || hit.tap)) || G.credY > CREDITS.length * 22 + 300) afterCredits(); break;

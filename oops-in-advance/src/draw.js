@@ -78,6 +78,7 @@ function drawWorld() {
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
+  if (G.p) drawDark((G.p.x - G.cam.x) * (G.zoom || 1), (G.p.y - 12 - G.cam.y) * (G.zoom || 1));
   drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
   if (G.look > 12 && G.st === 'play') text('[WIDE SHOT]', VW / 2, VH - 10, { size: 10, f: FT, al: 'center', c: '#fff6e0', out: 2.5 });
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
@@ -332,6 +333,7 @@ function drawMenu() {
       text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
       paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
       if (!sv.clear && sv.reached) text(`resume: act ${sv.reached + 1}`, x + 9, y + 128, { size: 10, c: '#c83838' });
+      else if (sv.share) text(`best share ${sv.share.toFixed(1)}`, x + 9, y + 128, { size: 10, c: '#3a8a3a' });
     } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
@@ -362,6 +364,8 @@ function draw() {
     case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
+    case 'couch': drawCouch(); break;
+    case 'wheel': drawWheel(); break;
     case 'play': case 'run': drawWorld(); break;
     case 'turn': drawTurn(); break;
     case 'dev': drawDev(); break;

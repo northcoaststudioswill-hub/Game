@@ -61,7 +61,7 @@ function channelSix(done) {
   runCards([
     { who: 'narr', text: 'CHANNEL SIX: ' + lines[0] }, { who: 'narr', text: 'CHANNEL SIX: ' + lines[1] + ' ' + lines[2] },
     { who: 'narr', text: 'CHANNEL SIX: ' + lines[3] + ' ' + lines[4] },
-    { who: 'vern', text: `Tonight's episode. ${vern}` },
+    ratingsCard(), { who: 'vern', text: `Tonight's episode. ${vern}` },
     { who: 'hal', text: "That's it from the booth." }, { who: 'nigel', text: pick(["Pay the network, Hal. In cash. They like cash.", "Same time next week, Hal. Same Dome.", "Roll the credits, Gerald."]) },
   ], done);
 }

@@ -91,18 +91,52 @@ The side-on camera sits closer than it used to and pulls back to a wide shot by 
 
 ### Runs and chases
 
-Zeke runs on his own. LEFT and RIGHT change lanes; tap once for one lane, or hold. JUMP jumps.
+Zeke runs on his own. LEFT and RIGHT change lanes; tap once for one lane, or hold. JUMP jumps. THROW spins: a quick whirl that smashes crates, bonks spawns and knocks rolling things off the track. DOWN (or PRESS) slides under things that hang low.
+
+The track isn't flat or straight any more. It climbs, drops, bends left and right, and runs along bridges and planks with nothing either side. The camera cranes down behind Zeke at the start, follows his lane and the ground, leans into bends, opens up when he hits a boost, and holds still at the gate so he can run out of shot. In a chase it starts wide on the thing behind him, then pulls in, and the screen edges go red when it's close.
 
 | Thing in the road | What to do |
 |---|---|
-| Holes | Jump them, or take a lane that has floor |
-| Crates | Land on them, or run into them and stumble |
+| Holes and drops | Jump them, or take a lane that has floor or a plank |
+| Crates | Spin them, land on them, or run into them and stumble. Each pays pate |
+| Stacked crates | Two crates high: spin them for both, or knock off one at a time |
+| Blue bounce crates | Land on one to bounce high, up to five times; spin it for the rest |
+| Red BZZT crates | They go off. Jump over them or go round. Don't spin them |
 | Barriers | Go round them |
 | Hurdles | Jump them |
-| Spawns | Stomp them |
+| Things overhead | Slide under them (laundry lines, CLEARANCE 6FT, GLENN! banners, cable bundles) |
+| Vents | They go off on a timer: wait, jump through the gap, or change lane |
+| Things rolling across | Spin them away, jump them, or time your lane |
+| Spawns | Stomp them or spin them |
+| Green boost strips | Speed you up. In a chase, a boost buys distance |
 | Yellow launch pads | Throw you over a long gap |
 
+**Crates.** Every run counts its crates (the box under the progress bar). Break them all and you get an extra life at the gate, once per run. Crates you break before a checkpoint stay broken when you die; the ones after it come back.
+
+**Every world has its own places.** About half of each run is built from set pieces made for that episode, and the scenery and arches change with them:
+
+| Episode | Set pieces |
+|---|---|
+| 1 Farm | The fence line, through the barn, windmill hill, the creek on planks, the tractor lane, the corn maze |
+| 2 Gas-N-Go | The forecourt under the canopy, the car wash, the on-ramp jump, the highway shoulder, under the price sign |
+| 3 Sewer | The tunnel of pipe rings, the sludge river on planks, the pipe slide, the grates, the overflow |
+| 4 Election Day | The parade under bunting, the podium float, the recount, the grand stair to Town Hall, the balloon arch |
+| 5 The Dome | The rim (nothing either side), the scaffold, under the ribs, TEMPORARY, the crack |
+| 6 The pipes | The bass pipe of brass rings, the valve room, the descent, the organ loft, the Keynote's stage |
+| 7 Data Center | The server aisle, the firewall, the packet bus, the progress bridge, the crash |
+
+Beef keeps up along the side of the track the whole way.
+
 In a chase, stumbling lets the thing behind you catch up, and the bar at the top shows how close it is. If it catches you, that's a death. Mort's minute rewinds you a little way.
+
+### The couch, Mort's wheel, Volt and the overnights
+
+The show is steered by the couch, so the game is too.
+
+- **The couch decides.** Before acts 3 and 5 of every episode, the couch votes on what happens next: ship the patch or test it, let June have had enough, call Diane, go dark, the Tribunal, press the button early. You have 15 seconds; if nobody picks, the couch picks for you. Every answer changes the next act: **low gravity**, **double pate**, **go dark** (the lights go out and every pate counts three times), **Gary's cooler** (two cans that each take a hit), **Mort's minute**, or **fast forward** (runs go faster and pate counts double).
+- **Mort's Wheel of Fortune.** Before the chase in every episode, Mort spins the wheel: an extra life, two lives, thirty pate, two cans, a minute, a soul contract, nothing (yet), or a tax. It costs twenty pate, or it goes on credit. Hold JUMP to slow it down.
+- **Volt goes live.** During runs and chases, Volt streams it. Chat reacts to what you smash and how you die. At eleven viewers he gets banned. Every time.
+- **The overnights.** After Channel Six, the episode's ratings share, worked out from what you found and how often you died. RENEWED, ON NOTICE, or moved to 3 A.M. The best share shows on the episode's card.
 
 The silo, the campaign trail, the glass, the maintenance ladder and the cooling tower are tall acts: they climb well above the screen.
 
@@ -177,11 +211,12 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `art.js` | The cast, the props, the farm, glitch-block timing |
 | `art2.js` | The Reedkin, the gas station, the sewer, Town Hall, the Dome, the pipes, the Data Center, vehicles, fans, vents, valves, more portraits |
 | `levels.js` | The Act 1 map of each episode, and the map-making helpers |
-| `run.js` | The runs and chases: the pseudo-3D engine, the track builder, the seven chasers, and the fourteen runs' writing |
+| `run.js` | The runs and chases: the pseudo-3D engine with hills and bends, the camera, the spin and the slide, crates, the track builder and every world's set pieces and scenery, the seven chasers, and the fourteen runs' writing |
 | `acts.js` | The other side-on acts of every episode, built from a kit of set pieces (hills, plank pits, pools, rides, the sock, crate stacks, steam runs, fan pits, secret rooms) |
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
 | `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
+| `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |
 | `boss.js` | The seven bosses |
 | `dev.js` | The dev menu |

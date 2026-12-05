@@ -208,7 +208,7 @@ function runInit() {
     S, mode: S.mode, rows, z: ck, lane: 0, tl: 0, y: 0, vy: 0, ground: 1, stum: 0, gap: 4.5,
     items: G.L.ents.filter(d => RUN_ITEMS.includes(d.t) && !G.got[gkey(G.act, d.id)]).map(d => Object.assign({}, d)),
     movers: (S.movers || []).map(m => Object.assign({}, m)),
-    key: '', fall: 0, ph: 0, buf: 0, rep: 0, t: 0, spd: S.speed, spin: 0, spinCd: 0, slide: 0, sbuf: 0, boost: 0, hkey: '', bnc: {}, end: 0, bgx: 0,
+    key: '', fall: 0, ph: 0, buf: 0, rep: 0, t: 0, spd: S.speed * (modIs('fast') ? 1.15 : 1), spin: 0, spinCd: 0, slide: 0, sbuf: 0, boost: 0, hkey: '', bnc: {}, end: 0, bgx: 0,
     cam: { z: ck, x: 0, y: runAtS(S.hgt, ck), f: 1, roll: 0, back: 0, lift: 0, dip: 0 },
   };
 }
@@ -288,7 +288,7 @@ function runCam(r) { // the camera: follows his lane and the ground, leans into 
 }
 function upRun() {
   if (hit.start) { pauseGame(); return; }
-  const r = G.run, S = r.S, p = G.p; r.t++; G.stT++;
+  const r = G.run, S = r.S, p = G.p; r.t++; G.stT++; upVolt();
   if (p.inv > 0) p.inv--; p.x = VW / 2; p.y = 200; p.safe = { x: p.x, y: p.y };
   runCam(r);
   if (p.dead) { p.dead++; if (r.fall) { r.vy -= 0.3; r.y += r.vy; } if (p.dead > 75) afterDeath(); upFx(); return; }
@@ -325,7 +325,7 @@ function upRun() {
   if (r.sbuf && r.ground && !r.fall && !r.slide && !r.stum) { r.slide = 34; r.sbuf = 0; sfx.swim(); }
   if (r.slide > 0) { r.slide--; if (T % 3 === 0) { const q = runProj(r.lane * LANE, 0, r.z); if (q) part(q.x + rand(-6, 6), q.y, { k: 'dust', vx: rand(-1, 1), vy: rand(-1.4, -0.3), life: 22, max: 22, r: 3, c: 'rgba(255,250,236,.7)' }); } }
   if (!r.ground) {
-    r.vy -= r.fall ? 0.3 : 0.19; r.y += r.vy;
+    r.vy -= r.fall ? 0.3 : modIs('floaty') ? 0.145 : 0.19; r.y += r.vy;
     if (r.y <= 0 && !r.fall) { if (r.vy < -3) r.cam.dip = Math.min(10, -r.vy * 2); r.y = 0; r.vy = 0; r.ground = 1; G.combo = 0; }
   }
   r.z += r.fall ? v * 0.3 : v; r.ph += v * 2.4;
@@ -463,7 +463,7 @@ function drawRun(card) {
   if (r.t < 40 && !card) { cx.fillStyle = `rgba(20,10,20,${1 - r.t / 40})`; cx.fillRect(0, 0, VW, VH); }
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (card) return;
-  drawHUD(); drawRunBar(); if (G.st === 'run') drawCaption();
+  if (pq) drawDark(pq.x, pq.y - 20); drawHUD(); drawRunBar(); drawVolt(); if (G.st === 'run') drawCaption();
   if (G.hint) {
     const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 150, 44, 300, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 });
     if (glyphMode() === 'touch') text(G.hint2 ? 'PRESS slides under things. THROW spins.' : 'Pad: lanes. JUMP: jump. THROW: spin. Zeke runs on his own.', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' });
@@ -599,8 +599,8 @@ function runDeco(k, q, sd, th, lk) {
 }
 // the arches over the track, as real shapes (they bend and climb with it)
 function runArch(k, Z, P, lk) {
-  const W = 1.5 * LANE + 20, q0 = P(0, 0, Z); if (!q0 || q0.d < 70) return; const s = q0.s;
-  cx.save(); cx.globalAlpha = Math.min(1, (q0.d - 70) / 90); runArchDraw(k, Z, P, lk, W, s); cx.restore();
+  const W = 1.5 * LANE + 20, q0 = P(0, 0, Z); const ch = G.run.mode === 'chase', dn = ch ? 130 : 70; if (!q0 || q0.d < dn) return; const s = q0.s;
+  cx.save(); cx.globalAlpha = Math.min(1, (q0.d - dn) / (ch ? 140 : 90)); runArchDraw(k, Z, P, lk, W, s); cx.restore();
 }
 function runArchDraw(k, Z, P, lk, W, s) {
   const poly = (pts, col, wid, fill) => { const ps = pts.map(([X, Y]) => P(X, Y, Z)); if (ps.some(v => !v)) return null; cx.beginPath(); ps.forEach((v, i) => i ? cx.lineTo(v.x, v.y) : cx.moveTo(v.x, v.y)); if (fill) { cx.fillStyle = fill; cx.fill(); } if (col) { cx.strokeStyle = col; cx.lineWidth = Math.max(1, wid * s); cx.lineJoin = 'round'; cx.stroke(); } return ps; };
