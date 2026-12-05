@@ -2929,6 +2929,11 @@ class Pose {
 // ---------- clips: functions (pose, t, ctx) ----------
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 const ease3 = (x) => x * x * (3 - 2 * x);
+// grab hand targets, root-local, y over the grabbed deck (body faces -x: toe side is -x, the nose is +z)
+const GRAB_HAND = {
+  Indy: { s: 'R', x: -0.13, y: -0.03, z: -0.02 }, Melon: { s: 'L', x: 0.13, y: -0.03, z: 0.04 },
+  Stalefish: { s: 'R', x: 0.13, y: -0.03, z: -0.12 }, Nosegrab: { s: 'L', x: 0, y: 0, z: 0.34 }, Tailgrab: { s: 'R', x: 0, y: 0, z: -0.4 },
+};
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _t = new THREE.Vector3(), _h = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0);
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function basePose(p) {
@@ -3196,7 +3201,7 @@ class Kip {
     this.tailS = [new Spring(60, 5), new Spring(60, 5)];
     this.prevVel = new THREE.Vector3(); this.accel = new THREE.Vector3();
     this.blinkT = 2; this.expr = { mouth: 0, smile: 0, brow: 0 };
-    this.grab = 0; this.grabSide = 0; this.tuck = 0; this.flipX = 0; this.spinY = 0; this.rollZ = 0;
+    this.grab = 0; this.grabSide = 0; this.grabKind = 'Indy'; this.ikBend = {}; this.ikHeld = {}; this.grabW = 0; this.dtLast = 1 / 60; this.tuck = 0; this.flipX = 0; this.spinY = 0; this.rollZ = 0;
     this.build();
   }
 
@@ -3419,7 +3424,7 @@ class Kip {
 
   // vel: world velocity, yawRate for lean, landed impulse etc.
   update(dt, vel) {
-    this.time += dt;
+    this.time += dt; this.dtLast = dt; this.ikTick = (this.ikTick || 0) + 1;
     // weights crossfade
     // linear progress over `fade` seconds, eased in/out when blending: no single-frame snaps
     let total = 0;
@@ -3448,7 +3453,7 @@ class Kip {
       P.add('thighL', -1.0 * k).add('thighR', -1.0 * k).addSym('shin', 1.5 * k);
       if (side >= 0) P.add('armL', 0.4 * k, 0, -1.1 * k).add('foreL', -0.2 * k).s('curlL', 1);
       if (side <= 0) P.add('armR', 0.4 * k, 0, 1.3 * k).s('curlR', 1);
-      P.add('spine', 0.5 * k);
+      P.add('spine', 0.5 * k); P.a[CH.hipY] -= (/grab$/.test(this.grabKind) ? 0.2 : 0.3) * k; // sink the hips so the hand reaches the deck (feet stay planted: grabIK)
     }
     // acceleration-based weight shift & secondary motion
     this.accel.copy(vel).sub(this.prevVel).divideScalar(Math.max(dt, 1e-3));
@@ -3509,6 +3514,7 @@ class Kip {
     const k = clamp(s, 0.6, 1.5);
     this.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
     this.pushIK();
+    this.grabIK();
   }
 
   // push stroke feet: the back (R) foot plants beside the board and slides back along the ground; the front
@@ -3523,8 +3529,31 @@ class Kip {
     this.solveLeg('R', back, w);
     this.solveLeg('L', _v3.set(0.02, 0.03, 0.25), w);
   }
-  solveLeg(s, target, w) {
-    const th = this.bones['thigh' + s], sh = this.bones['shin' + s], ft = this.bones['foot' + s];
+  // grabs: the feet stay planted on the lifted deck and the grabbing hand closes on the board's edge
+  // (Indy: back hand, toe side; Melon: front hand, heel side; Stalefish: back hand behind the heels;
+  // Nosegrab / Tailgrab: the nose or tail). The board rides 0.1 m higher while grabbed (see Player).
+  grabIK() {
+    // off as soon as another clip (a bail) starts, but let go at most 7 weight/s, so the limbs hand over smoothly
+    const want = (this.weights.skate || 0) > 0.98 ? ease3(clamp(this.grab, 0, 1)) : 0;
+    this.grabW = want >= this.grabW ? want : Math.max(want, this.grabW - this.dtLast * 7);
+    const w = this.grabW, hold = !want;
+    if (w < 0.002) return;
+    this.root.updateMatrixWorld(true);
+    const by = 0.03 + 0.1 + 0.15 * this.tuck;
+    this.solveLimb('thighL', 'shinL', 'footL', 0.05, 2.5, _v1.set(0.02, by, 0.25), w, true, hold);
+    this.solveLimb('thighR', 'shinR', 'footR', 0.05, 2.5, _v1.set(-0.03, by, -0.28), w, true, hold);
+    const g = GRAB_HAND[this.grabKind] || GRAB_HAND.Indy;
+    this.solveLimb('arm' + g.s, 'fore' + g.s, 'hand' + g.s, -2.6, -0.05, _v1.set(g.x, by + g.y, g.z), w, false, hold);
+  }
+  solveLeg(s, target, w) { this.solveLimb('thigh' + s, 'shin' + s, 'foot' + s, 0.05, 2.5, target, w, true); }
+  // two-bone IK: bend the middle joint (about its x axis, total bend kept in [lo, hi]) to match the
+  // target's distance, swing the top bone to aim at it, optionally level the end bone with the root
+  solveLimb(nTop, nMid, nEnd, lo0, hi0, target, w, level, hold = false) {
+    const th = this.bones[nTop], sh = this.bones[nMid], ft = this.bones[nEnd];
+    const kept = this.ikHeld[nTop];
+    if (hold && kept) { // letting go: fade from the last solved pose (the target means nothing any more)
+      th.quaternion.slerp(kept[0], w); sh.quaternion.slerp(kept[1], w); ft.quaternion.slerp(kept[2], w); th.updateMatrixWorld(true); return;
+    }
     const T = _t.copy(target).applyMatrix4(this.root.matrixWorld);
     const H = th.getWorldPosition(_h);
     const q0t = _qa.copy(th.quaternion), q0s = _qb.copy(sh.quaternion), q0f = _qc.copy(ft.quaternion);
@@ -3532,11 +3561,16 @@ class Kip {
     const want = H.distanceTo(T), base = q0s.clone();
     const dist = (d) => { sh.quaternion.copy(base).multiply(_qd.setFromAxisAngle(_X, d)); sh.updateMatrixWorld(true); return ft.getWorldPosition(_f).distanceTo(H); };
     // knees only bend forward: the shin's total bend stays between 0.05 and 2.5 rad
-    const bend0 = this.pose.a[CH['shin' + s]], lo = 0.05 - bend0, hi = 2.5 - bend0;
+    const bend0 = this.pose.a[CH[nMid]]; let lo = lo0 - bend0, hi = hi0 - bend0;
+    // when two bends fit about as well, keep the one nearest last frame's, so the joint can't flip between them
+    // and the bend moves at most ~14° a frame (the board coming into reach eases the elbow in, no snap)
+    const pb = this.ikBend[nMid], prev = pb && pb[1] === this.ikTick - 1 ? pb[0] : undefined;
+    const err = (d) => Math.abs(dist(d) - want) + (prev === undefined ? 0 : 0.02 * Math.abs(bend0 + d - prev));
+    if (prev !== undefined) { lo = Math.max(lo, prev - bend0 - 0.25); hi = Math.min(hi, prev - bend0 + 0.25); if (lo > hi) lo = hi = clamp(prev - bend0, lo0 - bend0, hi0 - bend0); }
     let best = clamp(0, lo, hi), bestE = Infinity;
-    for (let d = lo; d <= hi; d += 0.12) { const e = Math.abs(dist(d) - want); if (e < bestE) { bestE = e; best = d; } }
-    for (let step = 0.075; step > 0.004; step *= 0.5) for (const d of [Math.max(lo, best - step), Math.min(hi, best + step)]) { const e = Math.abs(dist(d) - want); if (e < bestE) { bestE = e; best = d; } }
-    dist(best);
+    for (let d = lo; d <= hi; d += 0.12) { const e = err(d); if (e < bestE) { bestE = e; best = d; } }
+    for (let step = 0.075; step > 0.004; step *= 0.5) for (const d of [Math.max(lo, best - step), Math.min(hi, best + step)]) { const e = err(d); if (e < bestE) { bestE = e; best = d; } }
+    dist(best); this.ikBend[nMid] = [bend0 + best, this.ikTick];
     // hip: swing the thigh so the foot points at the target
     const F = ft.getWorldPosition(_f);
     const rot = _qd.setFromUnitVectors(_a.subVectors(F, H).normalize(), _b.subVectors(T, H).normalize());
@@ -3544,9 +3578,13 @@ class Kip {
     th.quaternion.copy(pw.invert().multiply(rot.multiply(tw)));
     th.updateMatrixWorld(true);
     // foot: sole level with the root
+    if (level) {
     const fw = ft.getWorldQuaternion(_qf), up = _a.set(0, 1, 0).applyQuaternion(fw), rootUp = _b.set(0, 1, 0).applyQuaternion(this.root.getWorldQuaternion(_qe));
     const lev = _qd.setFromUnitVectors(up, rootUp), fp = ft.parent.getWorldQuaternion(_qe);
     ft.quaternion.copy(fp.invert().multiply(lev.multiply(fw)));
+    }
+    if (!kept) this.ikHeld[nTop] = [th.quaternion.clone(), sh.quaternion.clone(), ft.quaternion.clone()];
+    else { kept[0].copy(th.quaternion); kept[1].copy(sh.quaternion); kept[2].copy(ft.quaternion); }
     // blend with the animated pose
     if (w < 1) { th.quaternion.slerpQuaternions(q0t, th.quaternion.clone(), w); sh.quaternion.slerpQuaternions(q0s, sh.quaternion.clone(), w); ft.quaternion.slerpQuaternions(q0f, ft.quaternion.clone(), w); }
     th.updateMatrixWorld(true);
@@ -5282,7 +5320,7 @@ class Player {
     this.turnRate = damp(this.turnRate || 0, wrapAngle(this.yaw - yawPrev) / Math.max(dt, 1e-3) * Math.min(1, hs / 6), 8, dt);
     this._yawPrev = this.yaw;
     k.tuck = damp(k.tuck, this.flip ? 1 : 0, 16, dt);
-    k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0;
+    k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0; if (this.grabbing) k.grabKind = this.grabbing;
     k.update(dt, this.vel);
     // Moxie placement while ridden / carried
     if (mox.state === 'ridden') {

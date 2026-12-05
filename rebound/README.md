@@ -60,6 +60,16 @@ there are no asset files.
 - **New: a better-looking push.** Kip now pushes with the back foot, which plants on the ground beside
   the board and sweeps back, with the body turned to face travel; the old push waved the front foot in
   the air. Speed is unchanged. Details under "Skating look and feel".
+- **New: grabs hold the board.** Before, a grab tucked Kip's knees and moved an arm, but the hand stopped
+  around his chest and never touched the deck. Now he sinks into the grab with both feet planted on the
+  deck, and the grabbing hand closes on the right part of the board for each grab:
+  - Indy: back hand on the toe edge
+  - Melon: front hand on the heel edge
+  - Stalefish: back hand behind the heels
+  - Nosegrab and Tailgrab: the nose or the tail
+
+  Bailing out of a grab hands the arms and legs over to the bail smoothly. Details under "Skating look
+  and feel".
 - **New: Game of S.K.A.T.E. with Fig**, a hedgehog flatground skater on the plaza just west of the
   skatepark (on the map; talk with Y). Classic rules: the setter lands a trick and the other skater must
   match it or take a letter; the setter keeps setting until they miss; spell S-K-A-T-E and you're out; on
@@ -513,6 +523,16 @@ UI flows press simulated pad buttons. Mobile flows send real touch events (Playw
   cruising at top speed (where pushing flickers on and off every frame) no longer twitches the leg.
   Stroke length follows speed so the planted foot slips less. Speed and handling are unchanged: the
   stroke is only the look.
+- **Grabs:** arm IK (the same two-bone solver as the push legs) puts the grabbing hand on its spot on
+  the deck while leg IK keeps both feet on the board, which rides 10 cm higher during a grab. Kip's hips
+  sink 30 cm (20 cm for nose and tail grabs, so the front arm isn't folded flat) so the hand can reach. In
+  the bot the hand lands within 2–6 cm of its spot. Three things the frame-by-frame check caught:
+  - The elbow could flip between two equally good bends from one frame to the next.
+  - It snapped up to 38° in a frame when the board first came within reach.
+  - Bailing out of a grab let go in one frame (a 69° elbow jump).
+
+  So the elbow keeps last frame's bend when two fit, moves at most about 14° a frame, and on a bail the
+  limbs fade out of their last grabbed pose instead of reaching for a board that has flown off.
 - **Ollie:** the tail snaps down and the nose lifts on the pop, Kip's back leg straightens and the front
   knee tucks, then the front foot levels the board. Landings sink into the knees in proportion to the
   drop. Manuals pivot on the tail or nose instead of sinking through the ground.
@@ -576,6 +596,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/runs.txt` | Two-Minute Runs: the panel lists six spots and the medal scores; picking the skatepark starts Kip there on the board with the clock and HUD; a banked flip counts; Dot asks you to finish the run first; a combo rolling at the buzzer holds the end until it banks; silver pays bronze + silver once and saves the best; a worse run pays nothing and keeps the best; gold completes the City Goal; the panel and the save show it; all six starts roll away without a bail. The TV pad flow opens the panel and starts a run with A. | 13 checks pass. Found: the first canal start faced the fence (moved to the gap by the bridge), and the skatepark start put Kip on Dot's talk prompt (moved). The eleven-item pause menu ran off a 1080p TV and an iPhone SE, so it is two columns everywhere, and tighter on short landscape phones. |
 | `bots/spotgoals.txt` | Spot goals: two listed per spot in the Runs panel; a gap outside a run counts for nothing; Canal Plunge + Drain Kicker in one run clears and pays; the wrong rail, and two short grinds, don't clear a 3 s grind goal, and one unbroken grind does; the HUD shows goals 2/2; the docks combo goal needs both gaps in the same combo; 1.7 m over the Big Half coping isn't enough, 2.1 m is; two lips on the same wall don't clear the both-walls goal, a lip on the other wall does; repeat clears pay nothing; the panel ticks cleared goals; they're in the save; all twelve completes the City Goal. | 17 checks pass. Most checks set the player's state directly (rail, height, lip), so they test the goal logic, not the riding. The riding was checked separately: rail lengths against the slowest grind speed, and a Sprint line from the Big Half run start (2.5 m over the coping). |
 | `bots/skate.txt` | Game of S.K.A.T.E. with real pad tricks on the plaza: Fig stands on the ground; talking explains and starts it; Fig sets a Kickflip and the HUD says match it; a plain ollie is practice; a kickflip matches; a shove-it on Fig's heelflip is a letter; Fig bailing a set gives you the set; a trick already done can't be set; your varial set makes Fig take a letter and you keep setting; a bailed set passes the turn; two tries on the last letter, then game over; a win pays 100 + the City Goal, a rematch 15; skating away calls it off; runs and rivals wait; Records and the save; after a bail mid-double-flip the next flip is a plain Kickflip. | 24 checks pass. Fig's dice are fixed in the bot. A separate play-through with real dice and a bot that only knows five flips ended all three games in 68 to 108 s (Fig won all three; the bot can't spin). Found: the first spot for Fig was at the foot of a skatepark quarter pipe, so Fig moved onto open plaza; and the "Double Kickflip after a bail" bug above. |
+| `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |
 | `bots/trickbook.txt` | Trick Book: an ollie, a heelflip and a stalefish ridden with the pad are ticked; foot moves don't count; every one of the 39 names is a trick the game actually scores (checked against the source); ticked rows match; pad glyphs in the how-tos; the pause button's count and new-trick dot (cleared on opening); save and load; the last trick completes the City Goal. The TV pad flow opens it from the pause menu and scrolls it with the stick; the touch flows open it on phone and tablet. | 12 checks pass. Found from the phone screenshot: the how-to column squeezed every row to three lines in portrait, so on narrow screens it sits under the trick name. Adding the tenth pause button pushed the last two off an iPhone SE screen; the portrait pause menu is now two columns and scrolls if it must. |

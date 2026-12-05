@@ -1420,7 +1420,7 @@ export class Player {
     this.turnRate = damp(this.turnRate || 0, wrapAngle(this.yaw - yawPrev) / Math.max(dt, 1e-3) * Math.min(1, hs / 6), 8, dt);
     this._yawPrev = this.yaw;
     k.tuck = damp(k.tuck, this.flip ? 1 : 0, 16, dt);
-    k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0;
+    k.grab = damp(k.grab, this.grabbing ? 1 : 0, 16, dt); k.grabSide = this.grabSide || 0; if (this.grabbing) k.grabKind = this.grabbing;
     k.update(dt, this.vel);
     // Moxie placement while ridden / carried
     if (mox.state === 'ridden') {
