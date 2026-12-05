@@ -53,6 +53,7 @@ export class Missions {
 
   talk(id) {
     const s = this.s, g = this.g;
+    if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
     if (g.lux?.talk(id)) return;
     if (id === 'moe') {
@@ -89,7 +90,7 @@ export class Missions {
       }
     }
     if (id === 'cal') {
-      if (g.sessions?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (g.sessions?.active || g.skate?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],
@@ -101,7 +102,7 @@ export class Missions {
 
   startChallenge() {
     const g = this.g;
-    if (g.runs?.active || g.sessions?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.runs?.active || g.sessions?.active || g.skate?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);

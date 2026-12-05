@@ -27,6 +27,7 @@ import { Docks } from './docks.js';
 import { HalfPipe } from './halfpipe.js';
 import { TrickBook } from './trickbook.js';
 import { Runs } from './runs.js';
+import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
 import { PAD_LAYOUTS } from './input.js';
@@ -79,6 +80,7 @@ class Game {
     this.halfpipe = new HalfPipe(this); this.halfpipe.build();
     this.tricks = new TrickBook(this);
     this.runs = new Runs(this);
+    this.skate = new Skate(this); this.skate.build();
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -325,7 +327,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -337,7 +339,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -496,7 +498,7 @@ class Game {
     $('#hoodies').innerHTML = HOODIES.map((h, i) => `<button class="sw ${i === this.hoodie ? 'on' : ''}" ${locked(i) ? 'disabled' : ''} style="--c:#${h.toString(16).padStart(6, '0')}" data-i="${i}" aria-label="Hoodie color ${i + 1}">${locked(i) ? (i === 6 ? '★' : '?') : ''}</button>`).join('');
     $('#hoodies').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { this.hoodie = +b.dataset.i; this.kip.setHoodie(HOODIES[this.hoodie]); this.renderStyle(); this.nav.refresh(`.sw[data-i="${this.hoodie}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -565,6 +567,7 @@ class Game {
     this.docks.update(dt);
     this.neon.update(dt);
     this.runs.update(dt);
+    this.skate.update(dt);
     this.missions.update(dt);
     this.sessions.update(dt);
     this.school.update(dt);
@@ -596,7 +599,7 @@ class Game {
     this.hud.objective(o.text, ang);
     this.audio.setIntensity(c.active ? clamp(c.mult / 8, 0.2, 1) : 0);
     // district music
-    if (!this.missions.challenge && !this.sessions.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
+    if (!this.missions.challenge && !this.sessions.active && !this.runs.active && !this.skate.active) { const tr = this.districtTrack(); if (tr !== this.audio.track) this.audio.playTrack(tr); }
     this.hud.hearts(p.hearts, p.maxHearts);
     const lot = this.playground.inLot(p.pos);
     if (lot !== this._inLot) { this._inLot = lot; document.body.classList.toggle('in-lot', lot); }

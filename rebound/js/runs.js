@@ -54,7 +54,7 @@ export class Runs {
   }
   pick(id) {
     const g = this.g;
-    if (g.sessions?.active || g.missions?.challenge || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
+    if (g.sessions?.active || g.missions?.challenge || g.skate?.active || this.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     g.pause(false);
     this.start(SPOTS.find((q) => q.id === id));
   }

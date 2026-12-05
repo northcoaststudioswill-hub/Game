@@ -429,7 +429,7 @@ export class Player {
     if (n.y < 0.95) { this.vel.addScaledVector(n, pop * 0.55); this.vel.y += pop * 0.5; }
     else this.vel.y = Math.max(this.vel.y, 0) + pop;
     if (this.state === 'manual') this.endManual();
-    this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0;
+    this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0; this.flipsThisAir = 0; this.spinAcc = 0;
     this.combo.add('Ollie', 40, 0); this.popT = 0;
     this.g.audio.ollie(); this.kip.squash.kick(6); this.mox.squash.kick(3);
     this.g.rumble?.(0.25, 0.1, 60);
@@ -833,6 +833,7 @@ export class Player {
       if (this.vertAir && spins >= 2) this.combo.add(`${(spins - 1) * 180} Vert Spin`, 200 * spins);
       if (air > 1.3) this.combo.add('Big Air', Math.round(air * 120));
       if (this.combo.active && this.combo.list.length > 1) { this.combo.add('Clean Landing', 50, 0); }
+      this.g.skate?.landed();
       this.landT = 0; this.landK = clamp(impact / 9, 0.35, 1);
       if (this.vertAir) { this.revertWin = 0.45; this.pumpT = 0.7; if (this.combo.active) this.combo.clock = Math.max(this.combo.clock, 3.0); }
       // buffered manual catch
@@ -1273,6 +1274,7 @@ export class Player {
     this.state = 'bail'; this.bailT = 1.1; this.flip = null; this.grabbing = null; this.special = null;
     this.hype = (this.hype || 0) * 0.3;
     this.combo.fail();
+    this.g.skate?.bailed();
     this.g.audio.bail(); this.g.fx.addShake(0.4); this.g.fx.dust(this.pos, 10);
     this.g.rumble?.(0.5, 0.8, 260);
     this.g.hud?.toast(reason || 'Bail!', 'bad');

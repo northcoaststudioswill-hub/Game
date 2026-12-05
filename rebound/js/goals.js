@@ -20,6 +20,7 @@ export const GOALS = [
   { id: 'lip3', name: 'Pull 3 different lip tricks in one combo', reward: 80 },
   { id: 'plant2', name: 'Wallplant twice in one combo', reward: 60 },
   { id: 'runGold', name: 'Get gold in a Two-Minute Run (Pause → Two-Minute Runs)', reward: 100 },
+  { id: 'skateWin', name: 'Beat Fig at S.K.A.T.E. (by the skatepark)', reward: 100, at: [12, -12] },
   { id: 'spotAll', name: 'Clear all 12 spot goals in Two-Minute Runs', reward: 150 },
   { id: 'book', name: 'Land every trick in the Trick Book (Pause → Trick Book)', reward: 200 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },

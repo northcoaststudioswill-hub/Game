@@ -268,7 +268,7 @@ export class Sessions {
   }
   talk(id) {
     const g = this.g, q = SESSIONS.find((x) => x.id === id); if (!q) return false;
-    if (this.active || g.missions.challenge || g.runs?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
+    if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
     const T = TALK[id], seen = this.s[id].seen;
     this.s[id].seen = true;
     g.dialog(this.fmt(seen ? T.again : T.hi, q), () => this.start(q), 'Start the run!');

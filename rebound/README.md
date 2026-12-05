@@ -44,6 +44,19 @@ there are no asset files.
   a City Goal. The medal scores are first guesses: a scripted vert line in The Big Half that never bails
   scored 185,000, so gold should need a strong run there and is probably harder in the street spots.
   The pause menu is now two columns everywhere, so its eleven items fit on a TV and a phone.
+- **New: Game of S.K.A.T.E. with Fig**, a hedgehog flatground skater on the plaza just west of the
+  skatepark (on the map; talk with Y). Classic rules: the setter lands a trick and the other skater must
+  match it or take a letter; the setter keeps setting until they miss; spell S-K-A-T-E and you're out; on
+  your last letter you get two tries. A trick is whatever you land in one air on the board: flips, grabs
+  and spins (fakie doesn't matter; plain ollies are practice; anything before a grind doesn't count). Fig
+  sets flatground tricks first (kickflip, heelflip, shove-it, 180), harder ones next (varial, hardflip,
+  flip + 180), then funbox tricks (360, kickflip indy, melon 360). Fig's makes and misses are dice rolls
+  weighted by how hard the trick is, so setting hard tricks is how you win. First win: 100 bolts and a
+  City Goal (100); rematch wins 15. Records shows the win–loss. Skating 45 m away calls the game off.
+  The trick list is only what fits: a test showed a flatground ollie has time for one flip plus a 180, but
+  not a 360, a double flip or a flip plus a grab; those need the funbox.
+  **Fixed:** bailing mid-flip left the flip count set, so the next ollie's kickflip scored as a "Double"
+  or "Triple Kickflip". The count now resets on every ollie.
 - **New: spot goals.** Each Two-Minute Run spot has two goals, listed under it in the Runs panel and
   counted only during a run there (the run HUD shows "goals 1/2"). Each pays 25 bolts the first time; all
   twelve is a City Goal (150).
@@ -84,7 +97,7 @@ there are no asset files.
 - **New: the Container Docks** (a new district on the south edge): a line of shipping containers to skate,
   a tower to climb for the eighth tape, and a rolling gantry crane whose hook Sticky can swing from while it
   moves. Two new gaps and a new City Goal. Bot-tested (`qa/bots/docks.txt`), not yet played by a person.
-- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Bramble's Lip Service (50 s), Skate School step 6
+- **Untuned for real players:** Dot's Letter Hunt (75 s), Penny's 6,000-point combo, Gully's Gate Run (20 s), Bramble's Lip Service (50 s), Fig's make chances at S.K.A.T.E., Skate School step 6
   (manual balance). They were set by bots; a person needs to try them.
 
 ## Playtest guide (desktop + Xbox controller first)
@@ -327,7 +340,7 @@ between moves; manuals and grinds keep it alive. Landing banks the chain and bai
 Eight hidden tapes (the first five unlock hoodie colours, under Pause → Style & Records; the toast only promises a colour when one unlocks). Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
 
-**City Goals** (Pause → City Goals): 18 skate and platform goals:
+**City Goals** (Pause → City Goals): 19 skate and platform goals:
 - combo targets of 2.5k, 10k and 25k
 - grind the Fountain Rim for 4 s
 - 4 different grinds in one combo
@@ -342,6 +355,7 @@ currency. Checkpoints and health hearts are part of the slice too.
 - 2 wallplants in one combo
 - gold in a Two-Minute Run
 - all 12 spot goals in Two-Minute Runs
+- beat Fig at S.K.A.T.E.
 - every trick in the Trick Book
 - find 60 bolts
 
@@ -390,6 +404,8 @@ timer box shows the clock and progress, and the first win pays bolts plus a Play
 - **Bramble** (mouth of The Big Half) · **Lip Service**, 50 s: a mountain-goat vert skater with knee pads.
   Pull four different lip tricks on the copings (LT at the top of a wall; the stick picks which one).
   Reward: Spine Ramp, two quarter pipes back to back to air over.
+- **Fig** (plaza, west of the skatepark) · **Game of S.K.A.T.E.**: not a timed run; see the status list
+  above for the rules.
 
 Once the story and Cal's session are done, the objective tracker points at the next unbeaten rival,
 then at The Deep End until its three gaps are found.
@@ -437,6 +453,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
+| `skate.js` | Game of S.K.A.T.E. with Fig: model, turn rules, Fig's trick list and make chances, letters HUD, results, save |
 | `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
 | `trickbook.js` | Trick Book: the list of board tricks with device-aware how-tos, learning from the combo feed, the pause button count, save |
 | `halfpipe.js` | The Big Half: walls, decks, roll-up ramps, deck rails, floodlights and sign |
@@ -533,6 +550,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/docks.txt` | The Container Docks with the pad: the board rides up the loading ramp and tilted container onto the two-high stack, ollies the 5 m Container Gap (logged), grinds a Container Edge, takes the Stack Dive (logged); Sticky climbs the tower for the eighth tape; a Sticky swing from the crane hook follows the moving crane and completes its City Goal; the rolling crane legs push Kip aside, never through him; the tracker points at the docks once the Deep End is done | 11 checks pass. Built and checked with screenshots: the first container colours came out muddy (the metal texture darkened them), so they use a light ribbed texture now; the map's Lightworks label was moved because Flicker's name covered it. |
 | `bots/runs.txt` | Two-Minute Runs: the panel lists six spots and the medal scores; picking the skatepark starts Kip there on the board with the clock and HUD; a banked flip counts; Dot asks you to finish the run first; a combo rolling at the buzzer holds the end until it banks; silver pays bronze + silver once and saves the best; a worse run pays nothing and keeps the best; gold completes the City Goal; the panel and the save show it; all six starts roll away without a bail. The TV pad flow opens the panel and starts a run with A. | 13 checks pass. Found: the first canal start faced the fence (moved to the gap by the bridge), and the skatepark start put Kip on Dot's talk prompt (moved). The eleven-item pause menu ran off a 1080p TV and an iPhone SE, so it is two columns everywhere, and tighter on short landscape phones. |
 | `bots/spotgoals.txt` | Spot goals: two listed per spot in the Runs panel; a gap outside a run counts for nothing; Canal Plunge + Drain Kicker in one run clears and pays; the wrong rail, and two short grinds, don't clear a 3 s grind goal, and one unbroken grind does; the HUD shows goals 2/2; the docks combo goal needs both gaps in the same combo; 1.7 m over the Big Half coping isn't enough, 2.1 m is; two lips on the same wall don't clear the both-walls goal, a lip on the other wall does; repeat clears pay nothing; the panel ticks cleared goals; they're in the save; all twelve completes the City Goal. | 17 checks pass. Most checks set the player's state directly (rail, height, lip), so they test the goal logic, not the riding. The riding was checked separately: rail lengths against the slowest grind speed, and a Sprint line from the Big Half run start (2.5 m over the coping). |
+| `bots/skate.txt` | Game of S.K.A.T.E. with real pad tricks on the plaza: Fig stands on the ground; talking explains and starts it; Fig sets a Kickflip and the HUD says match it; a plain ollie is practice; a kickflip matches; a shove-it on Fig's heelflip is a letter; Fig bailing a set gives you the set; a trick already done can't be set; your varial set makes Fig take a letter and you keep setting; a bailed set passes the turn; two tries on the last letter, then game over; a win pays 100 + the City Goal, a rematch 15; skating away calls it off; runs and rivals wait; Records and the save; after a bail mid-double-flip the next flip is a plain Kickflip. | 24 checks pass. Fig's dice are fixed in the bot. A separate play-through with real dice and a bot that only knows five flips ended all three games in 68 to 108 s (Fig won all three; the bot can't spin). Found: the first spot for Fig was at the foot of a skatepark quarter pipe, so Fig moved onto open plaza; and the "Double Kickflip after a bail" bug above. |
 | `bots/trickbook.txt` | Trick Book: an ollie, a heelflip and a stalefish ridden with the pad are ticked; foot moves don't count; every one of the 39 names is a trick the game actually scores (checked against the source); ticked rows match; pad glyphs in the how-tos; the pause button's count and new-trick dot (cleared on opening); save and load; the last trick completes the City Goal. The TV pad flow opens it from the pause menu and scrolls it with the stick; the touch flows open it on phone and tablet. | 12 checks pass. Found from the phone screenshot: the how-to column squeezed every row to three lines in portrait, so on narrow screens it sits under the trick name. Adding the tenth pause button pushed the last two off an iPhone SE screen; the portrait pause menu is now two columns and scrolls if it must. |
 | `bots/bighalf.txt` | The Big Half with the pad: two 3.6 m quarter walls with grindable copings; a sprint line pumps from 4.0 m to 6.0 m peaks with no bails and grabs the Big Half Air tape; dropping in from a deck rides clean; Bramble's prompt, talk and start; four different lip tricks pulled from a real vert line win Lip Service; the Spine Ramp is awarded, places as two back-to-back quarters and rolls over; the 3-lip-trick and two-wallplant City Goals complete; Records counts rivals out of five | 17 checks pass. Found from the bot: without pumping every air topped out at 4.3 m whatever you did, so clean vert landings now push speed. Crossing the flat bottom always ended the combo (and every combo trick reset the clock down to 2.4 s even if it was higher), so lip tricks could never chain; ramps now drain the clock at half speed and the clock is never cut. The fast riders left the walls just below vertical and lost the vert air assist, so tall quarters (2.4 m+) count as vert a little earlier. The first spine was too steep to roll over (it launched straight up and back); it is gentler now. |
 | `bots/gully.txt` | Gully's Gate Run with the pad: Gully stands by the docks sign, Y talks and starts the run, the hoops appear; standing still, the clock runs out and they go away; a board run up the line through all seven hoops in order inside 20 s; the Container Kicker is awarded; jumping ahead past a later hoop doesn't count it; the kicker carries the board onto the container roof and its edge grinds | 10 checks pass. Tuning from the bot: the run was first 32 s and the bot finished with 24 s spare, so it is 20 s (the bot leaves about 12 s, a first guess for people); the kicker first rose 2.6 m in 2.4 m and the board couldn't climb it, so it is twice as long. |
