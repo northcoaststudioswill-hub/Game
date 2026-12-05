@@ -1,0 +1,184 @@
+// The living layer: how the Hollowfolk take what the stranger does, moment to moment, on top of
+// their day (village.js). They hear before they see, so a hard landing startles them even from
+// behind; a jump or a climb makes them wonder; a crouch, facing them, is the stone-greeting, and they
+// return it; coming back after a long while away is greeted; standing too close is noticed; Oru will
+// fall in and walk beside him for a while; Brann, at the bench, holds up a chamber for him to hear.
+// Left alone they are not still either: they look about, tilt their heads at a sound, stretch.
+//
+// Each Person carries one reaction at a time (p.rx), with a priority: a startle interrupts wonder,
+// nothing interrupts a startle. A reaction may set emotion, a gesture, where to look, small posture
+// additions (head pitch and tilt, crouch, lean) and a few words (a bark: shown when no conversation
+// is running, encounter.js).
+
+import * as THREE from 'three';
+
+const V = THREE.Vector3;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+/** Which reactions may cut into which (higher wins). */
+const PRI = { idle: 0, wonder: 2, space: 2, hello: 3, greet: 3, strike: 3, laugh: 3, startle: 5 };
+
+/** What they say, by person and by what happened: [text, mood]. */
+export const BARKS = {
+  oru: {
+    startle: [['Ah—!', 'fear']],
+    laugh: [['Ha. You land like a dropped pot.', 'happy'], ['Gently, walker. The ground is listening.', 'calm'], ['Every stone in the Hollow heard that.', 'happy']],
+    jump: [['Up, like a note that will not stay.', 'wonder'], ['Hm. You leave the ground so easily.', 'wonder']],
+    climb: [['What is up there for you, I wonder?', 'question'], ['Careful. The high stones are old.', 'calm']],
+    form: [['It goes thin... and still no sound at all.', 'wonder'], ['Where do you go, when you do that?', 'question']],
+    greet: [['Hm. The stone-greeting.', 'calm'], ['And to you.', 'calm']],
+    hello: [['You came back.', 'happy'], ['There you are. The spire kept the day for you.', 'calm'], ['Walker. Come and sit a while.', 'calm']],
+    space: [['You are very tall, up close.', 'happy'], ['Hm. Even this near, I hear nothing in you.', 'wonder']],
+    walk: [['I will walk with you a while. Slowly.', 'calm'], ['Wait. I am coming too.', 'happy']],
+    walkLost: [['Go on, then. My legs are older than the spire.', 'happy']],
+    walkEnd: [['Here I stop. Mind the stones.', 'calm'], ['That is far enough for these old feet.', 'calm']],
+  },
+  brann: {
+    startle: [['—!', 'warn']],
+    laugh: [['Do that by my bench and you will mend what breaks.', 'warn'], ['Hm. Loud.', 'warn']],
+    jump: [['Stone does not catch, walker.', 'warn']],
+    climb: [['Careful. Stone does not catch.', 'warn'], ['Hm. The walkers climbed like that, on the ridge.', 'warn']],
+    form: [['What is it doing? Oru. Oru, look.', 'warn']],
+    greet: [['...Walker.', 'calm']],
+    hello: [['Back, then.', 'calm'], ['Hm. You again.', 'calm']],
+    space: [['Space, walker.', 'warn'], ['Back. Give me room to work.', 'warn']],
+    strike: [['Listen. This one wants to be a bowl.', 'calm'], ['Hear that? Not true yet. Close.', 'calm']],
+  },
+};
+
+/** Per-person reaction state, added to a Person once. */
+export function initReactions(p) {
+  p.rx = null; p.barkT = 3; p.walkCd = 30; p.walkWith = 0; p.greetCd = 0; p.strikeCd = 40; p.closeT = 0;
+  p.idleT = 2 + Math.random() * 6; p.awayT = p.rel.met ? 60 : 0; p.waveSeen = -1e9; p.hopT = 0; p.hop = new V();
+  p.ex = { hp: 0, hr: 0, crouch: 0, lean: 0 };
+  p._pt = new V(); p._lk = new V();
+}
+
+/** Say a few words (if neither they nor anyone else has just spoken). */
+export function bark(p, kind, force = false) {
+  const L = BARKS[p.id] && BARKS[p.id][kind];
+  if (!L || (!force && (p.barkT > 0 || p.v.barkT > 0))) return;
+  const [text, mood] = pick(L);
+  p.barkT = 9 + Math.random() * 5; p.v.barkT = 3.5;
+  p.v.barks.push({ p, text, mood });
+}
+
+/** A quick hop back, away from the stranger. */
+function hop(p, player, pd, speed) {
+  if (pd < 1e-3) return;
+  p.hop.set((p.pos.x - player.pos.x) / pd * speed, 0, (p.pos.z - player.pos.z) / pd * speed);
+  p.hopT = 0.28;
+}
+
+/**
+ * This frame's reaction, given what the village saw (pd: distance to him, toP: bearing to him,
+ * sees: whether they can perceive him). Returns null, or { emotion, intensity, gesture, look }.
+ * Posture additions go straight to p.ex (eased into the animator by the caller).
+ */
+export function react(p, dt, player, pd, toP, sees) {
+  const R = p.rel, pers = p.rec.personality, guarded = pers.caution > 0.6;
+  p.barkT -= dt; p.walkCd -= dt; p.greetCd -= dt; p.strikeCd -= dt;
+  const now = performance.now() / 1000;
+  const begin = (kind, dur, o = {}) => {
+    const cur = p.rx;
+    if (cur && cur.t < cur.dur && (PRI[cur.kind] ?? 0) > (PRI[kind] ?? 0)) return false;
+    if (cur && cur.kind === kind && cur.t < cur.dur) return false;
+    for (const n in p.ex) p.ex[n] = 0;
+    p.rx = { kind, dur, t: 0, ...o };
+    if (o.bark) bark(p, o.bark, kind === 'startle');
+    return true;
+  };
+  p._pt.set(player.pos.x, player.pos.y + 1.25, player.pos.z);
+
+  // ---- what he did this frame
+  for (const e of player.events) {
+    if (e.type === 'land' && e.impact > 7 && pd < 9) {                       // heard, even unseen
+      if (begin('startle', 1.3, { emotion: 'fear', gesture: guarded ? null : 'cover', ex: { crouch: 0.32, hp: 0.18 }, bark: R.met ? null : 'startle', after: true })) hop(p, player, pd, guarded ? 0.6 : 1.4);
+    } else if (e.type === 'dodge' && sees && pd < 4.5) {
+      if (begin('startle', 1.1, { emotion: 'fear', gesture: guarded ? null : 'cover', ex: { crouch: 0.25 }, after: true })) hop(p, player, pd, guarded ? 0.5 : 1.2);
+    } else if ((e.type === 'jump' || e.type === 'climb') && sees && pd < 11 && Math.random() < 1 - R.familiarity * 0.7) {
+      begin('wonder', 2.4, { emotion: 'curiosity', ex: { hr: (Math.random() < 0.5 ? -1 : 1) * 0.3, hp: -0.14 },
+        gesture: !guarded && Math.random() < 0.45 ? 'point' : null, bark: R.met && Math.random() < 0.6 ? e.type : null });
+    }
+  }
+  // running hard straight past them
+  if (sees && player.speed > 5 && pd < 2.3 && R.familiarity < 0.7 && !(p.rx && p.rx.kind === 'startle')) {
+    if (begin('startle', 1.0, { emotion: 'fear', gesture: guarded ? null : 'cover', ex: { crouch: 0.2 }, after: true })) hop(p, player, pd, guarded ? 0.4 : 1.1);
+  }
+  // the waveform: he thins to a line of light, and still makes no sound
+  if (player.state === 'wave' && sees && pd < 12) {
+    if (now - p.waveSeen > 25) begin('wonder', 3.2, { emotion: 'curiosity', ex: { hr: 0.32, hp: -0.1, lean: 0.06 }, bark: R.met ? 'form' : null });
+    p.waveSeen = now;
+  }
+  // the stone-greeting: crouched, still, facing them
+  const faces = Math.cos(wrapA(player.yaw - wrapA(toP + Math.PI)));
+  if (R.met && player.crouching && player.speed < 0.3 && pd < 3.8 && sees && faces > 0.6 && p.greetCd <= 0) {
+    if (begin('greet', 2.8, { emotion: 'affection', gesture: guarded ? null : 'chest', ex: { crouch: 0.4, hp: 0.32 }, bark: 'greet' })) {
+      p.greetCd = 40; R.trust = clamp(R.trust + 0.02, -1, 1); p.v.dirty = true;
+    }
+  }
+  // coming back after a long while away (awayT is counted in Village.update, even when far)
+  if (pd < 10 && sees) {
+    if (p.awayT > 40 && R.met) begin('hello', 2.6, { emotion: guarded ? 'neutral' : 'happiness', gesture: guarded ? null : 'wave', ex: guarded ? { hp: 0.3 } : { hp: -0.08 }, bark: 'hello' });
+    p.awayT = 0;
+  }
+  // too close, for too long
+  p.closeT = pd < 1.15 && sees ? p.closeT + dt : Math.max(0, p.closeT - dt * 2);
+  if (p.closeT > 1.4) {
+    p.closeT = -5;
+    if (guarded) { if (begin('space', 2.0, { emotion: 'suspicion', ex: { hp: -0.06, lean: -0.08 }, bark: R.met ? 'space' : null })) hop(p, player, pd, 0.7); }
+    else begin('space', 2.4, { emotion: 'amusement', ex: { hp: -0.38, hr: 0.18 }, look: 'up', bark: R.met ? 'space' : null });
+  }
+  // Brann at the bench holds up a chamber and strikes it for him
+  if (p.id === 'brann' && p.task && p.task.name === 'work' && !p.moving && R.trust > 0.3 && pd < 3.4 && sees && p.strikeCd <= 0) {
+    if (begin('strike', 3.2, { emotion: 'concentration', gesture: 'offer', bark: 'strike', strike: 1.1 })) p.strikeCd = 90 + Math.random() * 60;
+  }
+  // Oru falls in beside him, when he walks slowly past and Oru is not busy singing
+  if (!guarded && p.walkWith <= 0 && p.walkCd <= 0 && R.met && R.trust > 0.3 && pd < 4.5 && player.speed > 0.6 && player.speed < 2.2
+      && p.task && ['explore', 'tend', 'rest', 'watch'].includes(p.task.name) && !player.armed) {
+    p.walkWith = 28 + Math.random() * 12; bark(p, 'walk', true);
+  }
+  if (p.walkWith > 0) {
+    p.walkWith -= dt;
+    const done = p.walkWith <= 0, lost = pd > 8.5, quit = player.armed || (p.task && !['explore', 'tend', 'rest', 'watch'].includes(p.task.name));
+    if (done || lost || quit) {
+      p.walkWith = 0; p.walkCd = 140 + Math.random() * 60;
+      if (!quit) bark(p, lost ? 'walkLost' : 'walkEnd', true);
+      p.start(p.entry);
+    }
+  }
+
+  // ---- left alone: small life (looking about, a head tilt, a stretch)
+  const rx0 = p.rx;
+  if ((!rx0 || rx0.t >= rx0.dur) && p.attn < 0.3 && !p.moving) {
+    p.idleT -= dt;
+    if (p.idleT <= 0) {
+      p.idleT = 5 + Math.random() * 9;
+      const k = Math.floor(Math.random() * 4), a = p.yaw + (Math.random() - 0.5) * 2.6;
+      if (k === 0) begin('idle', 1.9, { look: p._lk.set(p.pos.x + Math.sin(a) * 5, p.pos.y + 0.3 + Math.random() * 0.9, p.pos.z + Math.cos(a) * 5) });
+      else if (k === 1) begin('idle', 1.5, { ex: { hr: (Math.random() < 0.5 ? -1 : 1) * 0.22 } });
+      else if (k === 2 && !p.task.act.sit) begin('idle', 1.4, { ex: { lean: -0.14, hp: -0.32 } });
+      else begin('idle', 2.2, { look: p._lk.set(p.pos.x + Math.sin(a) * 3, p.pos.y + 6, p.pos.z + Math.cos(a) * 3) });
+    }
+  }
+
+  // ---- advance the current reaction
+  const rx = p.rx;
+  let out = null;
+  if (rx && rx.t < rx.dur) {
+    rx.t += dt;
+    const k = Math.min(1, rx.t / 0.2) * Math.min(1, (rx.dur - rx.t) / 0.4);   // ease in and out
+    if (rx.ex) for (const n in rx.ex) p.ex[n] = rx.ex[n] * Math.max(0, k);
+    if (rx.strike && rx.t > rx.strike) { rx.strike = 0; p.v.strikes.push(p); }
+    out = { emotion: rx.emotion, intensity: 1, gesture: rx.gesture && rx.t < rx.dur - 0.4 ? rx.gesture : null,
+      look: rx.look === 'up' ? p._lk.set(player.pos.x, player.pos.y + 1.7, player.pos.z) : rx.look || (rx.kind !== 'idle' ? p._pt : null), kind: rx.kind };
+    if (rx.t >= rx.dur) {
+      for (const n in p.ex) p.ex[n] = 0;
+      // a fright from someone they know turns to amusement at themselves
+      if (rx.after && R.familiarity > 0.3 && Math.random() < 0.7) begin('laugh', 1.8, { emotion: 'amusement', ex: { hp: -0.12 }, bark: 'laugh' });
+    }
+  }
+  return out;
+}

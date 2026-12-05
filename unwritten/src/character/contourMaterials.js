@@ -41,7 +41,8 @@ export function createContourUniforms() {
     uShellAlpha: { value: 1 },
     uConstruct: { value: 0 },                // debug: 1 = opaque guide surfaces
     uFlash: { value: 0 },                    // whole-body flash (memory absorb)
-    uTrail: { value: new THREE.Vector3() },  // crest follow-through, character-local
+    uTrail: { value: new THREE.Vector3() },
+    uTrailTip: { value: new THREE.Vector3() },  // where the crest's tips have got to (a softer spring chasing uTrail)  // crest follow-through, character-local
     uPhase: { value: new THREE.Vector4(-10, 0, -10, 0) },  // light passing through: (pulse height, pulse strength, dissolve front, keep side: +1 above / -1 below / 0 off), heights 0 feet .. 1 crown
   };
 }
@@ -172,6 +173,7 @@ const RIBBON_VERT = /* glsl */`
   uniform float uMorph;
   uniform float uPass;      // 0 = far side, 1 = near side, 2 = internal (no facing), 3 = crest quills
   uniform vec3 uTrail;
+  uniform vec3 uTrailTip;
   varying float vTip;
   varying float vSide;
   varying float vWidthPx;
@@ -213,7 +215,7 @@ const RIBBON_VERT = /* glsl */`
     if (uPass > 2.5) {
       float a = aMorph.x;                              // 0 at the root, 1 at the tip
       vTip = a;
-      p += uTrail * a * a;
+      p += uTrail * a * a + (uTrailTip - uTrail) * a * a * a;
       p += vec3(sin(uTime * 1.7 + aParams.w * 6.28 + a * 3.0) * 0.007, cos(uTime * 1.3 + aParams.w * 5.0 + a * 2.0) * 0.005, 0.0) * a;
     }
 

@@ -24,7 +24,7 @@ const wait = (s) => ({ wait: s });
 const until = (test, timeout = 10) => ({ until: test, t: timeout });
 const ask = (options) => ({ ask: options });
 const ALWAYS = ['Silent', 'One', 'Hollow'];
-const COLOR = { tavi: '#8fd0c8', oru: '#ead9b0', brann: '#e6936c' };
+const COLOR = { oru: '#ead9b0', brann: '#e6936c' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 export class Encounters {
@@ -36,7 +36,7 @@ export class Encounters {
     this.script = null; this.wait = null; this.answer = undefined; this.speaker = null;
     this.gestT = 0; this.cooldown = 0; this.songT = 3; this._deedT = 2;
     this.items = [];
-    this._a = new V();
+    this._a = new V(); this._b = new V(); this._glance = null;
   }
 
   get lore() { return this.v.lore; }
@@ -93,7 +93,7 @@ export class Encounters {
     const u = clear ? 1 : this.understanding(p);
     this.speaker = p;
     // names said aloud are heard, whatever else is not
-    for (const id of ['tavi', 'oru', 'brann']) if (new RegExp('\\b' + LORE_NAMES[id].said + '\\b').test(text)) this.learnName(id, p.id === id ? null : p.id);
+    for (const id of ['oru', 'brann']) if (new RegExp('\\b' + LORE_NAMES[id].said + '\\b').test(text)) this.learnName(id, p.id === id ? null : p.id);
     const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean), QUIET.slice(0, this.lore.quiet || 0).flatMap((q) => q.said.split('-')));
     this.dlg.say(this.nameOf(p), COLOR[p.id], text, { tone, u, keep, speaking: dur });
     yield wait(Math.max(dur + 0.5, 1.4 + text.length * 0.035 * (0.4 + u)) + extra);
@@ -115,28 +115,32 @@ export class Encounters {
 
   // ------------------------------------------------------------------ first contact
   *firstContact(second = false) {
-    const T = this.P('tavi'), B = this.P('brann'), O = this.P('oru'), c = this.g.controller;
+    const B = this.P('brann'), O = this.P('oru');
     this.lore.stage = 'meeting'; this.v.dirty = true;
-    // everyone stops: Tavi comes to look, Brann comes to stand by Tavi, Oru turns and watches
-    T.direct = { at: this.near(T, 2.4), emotion: 'curiosity', speed: 0.9 };
-    B.direct = { at: this.near(T, 3.3, 0.9), emotion: 'suspicion', intensity: 0.9 };
-    // Oru sets out at once, slowly, to watch from a little way off
-    O.direct = { at: this.dist(O) > 5 ? this.near(O, 4.2, -1.2) : null, emotion: 'concentration', speed: 1.5 };
-    yield wait(1.8);
+    // everyone stops: Oru, the curious elder, comes to look; Brann comes to stand at Oru's shoulder
+    O.direct = { at: this.near(O, 2.6), emotion: 'curiosity', speed: 1.5 };
+    B.direct = { at: this.near(B, 3.3, 0.9), emotion: 'suspicion', intensity: 0.9 };
+    if (!second && this.dist(O) > 5) {
+      // Oru is off somewhere: Brann, who saw it first, calls them over, and keeps it in sight meanwhile
+      yield wait(0.8);
+      yield* this.line(B, 'Oru! Here. Something walked in by the marker stones.', 'warn', 'a sharp, carrying hum');
+      yield until(() => this.dist(O) < 3.6, 14);
+      B.direct.at = this.near(O, 3.3, 0.9);
+    } else yield wait(1.8);
     if (second === 'scared') {
       yield* this.line(B, 'It comes back. The arm is lowered, this time.', 'warn', 'a low, ringing hum');
-      yield* this.line(T, 'Then let it speak, Brann. Let it show us.', 'question', 'a quick, hopeful chirp');
+      yield* this.line(O, 'Then let it show us, Brann. Slowly.', 'calm', 'a slow, low note');
     } else if (second === 'left') {
-      yield* this.line(T, 'You came back! Brann said you would not.', 'happy', 'a bright, quick chirp');
+      yield* this.line(O, 'You came back. Brann said you would not.', 'calm', 'a slow, pleased note');
       yield* this.line(B, 'I said I did not know. Stand there. Show us what you are.', 'warn', 'a low, ringing hum');
     } else {
-      yield* this.line(T, 'Hoo — a walker, from the high layers? You came down by the marker stones. Do you hear us?', 'question', 'a rising chirp');
+      yield* this.line(O, 'Hm. A walker, down from the bright layers, by the marker stones. Do you hear us at all?', 'question', 'a slow, rising note');
       const saw = B.knows('stranger-raised-light') || B.knows('stranger-struck');
-      yield* this.line(B, saw ? 'Tavi. Back. It carries light in its arm — I watched it raise it.' : 'Tavi. Stand back. We do not know what made it.', 'warn', 'a low, ringing hum');
+      yield* this.line(B, saw ? 'Oru. Back. It carries light in its arm. I watched it raise it.' : 'Oru. Stand back. We do not know what made it.', 'warn', 'a low, ringing hum');
     }
     const opts = [
       { label: 'Kneel, and let your hands fall open', note: 'make yourself small', act: 'kneel' },
-      { label: 'Hold out an open hand', note: 'to Tavi', act: 'offer' },
+      { label: 'Hold out an open hand', note: 'to Oru', act: 'offer' },
       { label: 'Lay a hand over the light in your chest', note: 'let them see it', act: 'heart' },
     ];
     if (!second) opts.push({ label: 'Raise the light-arm', note: 'show them what it does', act: 'arm' });
@@ -144,18 +148,18 @@ export class Encounters {
     const act = pick < 0 ? 'left' : opts[pick].act;
     if (act === 'left') {
       this.dlg.clear();
-      T.direct.emotion = 'sadness';
-      for (const p of [T, B, O]) this.remember(p, 'stranger-left', -0.02);
-      yield* this.line(T, 'It is going...', 'sad', 'a falling note');
+      O.direct.emotion = 'sadness';
+      for (const p of [B, O]) this.remember(p, 'stranger-left', -0.02);
+      yield* this.line(O, 'It is going...', 'sad', 'a falling note');
       this.lore.stage = 'left'; return;
     }
     if (act === 'arm') {
       this.g.input.pressAction('arm');
       yield wait(0.5);
-      for (const p of [T, B, O]) { p.direct = { at: this.near(p, 6.5), emotion: 'fear', speed: 1.7 }; }
-      this.remember(B, 'stranger-raised-light', -0.35, -0.2); this.remember(T, 'stranger-raised-light', -0.2, -0.1); this.remember(O, 'stranger-raised-light', -0.15);
-      yield* this.line(T, 'Ah—!', 'fear', 'a sharp, high crack of sound');
-      yield* this.line(B, 'I said it. Light in the arm. Into the Hollow, Tavi — now.', 'warn', 'a hard, grinding hum');
+      for (const p of [B, O]) { p.direct = { at: this.near(p, 6.5), emotion: 'fear', speed: 1.7 }; }
+      this.remember(B, 'stranger-raised-light', -0.35, -0.2); this.remember(O, 'stranger-raised-light', -0.2, -0.1);
+      yield* this.line(O, 'Ah—!', 'fear', 'a low note, cracking');
+      yield* this.line(B, 'I said it. Light in the arm. Into the Hollow, Oru. Now.', 'warn', 'a hard, grinding hum');
       this.lore.stage = 'scared'; this.lore.scaredAt = Date.now(); return;
     }
     // ---- a peaceful answer, in one of three ways
@@ -163,34 +167,32 @@ export class Encounters {
       this.perform('kneel', 5);
       yield wait(1.2);
       B.direct.emotion = 'concentration';
-      yield* this.line(B, '...It lowers itself. As Oru does, at the spire.', 'calm', 'a low hum, softening');
-      T.direct.emotion = 'happiness';
-      yield* this.line(T, 'It knows the stone-greeting! Brann, it knows it!', 'happy', 'a bright warble');
-      this.remember(B, 'stranger-knelt', 0.3, 0.15); this.remember(T, 'stranger-knelt', 0.15, 0.2); this.remember(O, 'stranger-knelt', 0.15, 0.1);
+      yield* this.line(B, '...It lowers itself. As you do, Oru, at the spire.', 'calm', 'a low hum, softening');
+      O.direct.emotion = 'affection';
+      yield* this.line(O, 'The stone-greeting. Who taught it that, I wonder.', 'wonder', 'a slow, warm note');
+      this.remember(B, 'stranger-knelt', 0.3, 0.15); this.remember(O, 'stranger-knelt', 0.2, 0.15);
     } else if (act === 'offer') {
       this.perform('offer', 6.5);
       yield wait(0.8);
-      T.direct = { at: this.near(T, 0.95), emotion: 'curiosity', speed: 0.6 };
-      yield* this.line(B, 'Tavi—', 'warn', 'a warning thrum');
-      yield until(() => this.dist(T) < 1.15, 5);
-      T.direct.gesture = 'reach'; T.direct.gestureOpts = { target: this.g.animator.handWorld[1] };
-      yield wait(1.4);
-      T.direct.emotion = 'happiness';
-      yield* this.line(T, 'Warm. It is warm, Brann — like a kiln-stone after firing.', 'wonder', 'a wondering, breathy note');
-      T.direct.gesture = null;
-      this.remember(T, 'touched-the-stranger', 0.35, 0.35); this.remember(B, 'stranger-offered-hand', 0.08); this.remember(O, 'stranger-offered-hand', 0.12, 0.05);
+      O.direct = { at: this.near(O, 0.95), emotion: 'curiosity', speed: 0.75 };
+      yield* this.line(B, 'Oru—', 'warn', 'a warning thrum');
+      yield until(() => this.dist(O) < 1.15, 10);
+      O.direct.gesture = 'reach'; O.direct.gestureOpts = { target: this.g.animator.handWorld[1] };
+      yield wait(1.6);
+      O.direct.emotion = 'affection';
+      yield* this.line(O, 'Warm. It is warm, Brann. Like a kiln-stone after the firing.', 'wonder', 'a wondering, breathy note');
+      O.direct.gesture = null;
+      this.remember(O, 'touched-the-stranger', 0.35, 0.35); this.remember(B, 'stranger-offered-hand', 0.08);
     } else {
       this.perform('heart', 6);
       yield wait(1.0);
       O.direct = { at: this.near(O, 2.2), emotion: 'curiosity', speed: 0.8 };
-      T.direct.emotion = 'curiosity';
-      yield* this.line(O, 'Hm. It sings — and makes no sound.', 'wonder', 'a slow, low note');
-      this.remember(O, 'stranger-showed-light', 0.3, 0.2); this.remember(T, 'stranger-showed-light', 0.15, 0.15); this.remember(B, 'stranger-showed-light', 0.12);
+      yield* this.line(O, 'Hm. It sings, and makes no sound.', 'wonder', 'a slow, low note');
+      this.remember(O, 'stranger-showed-light', 0.3, 0.2); this.remember(B, 'stranger-showed-light', 0.12);
     }
-    // ---- Oru comes, listens, and sings to the stranger
+    // ---- Oru listens, and sings to the stranger
     yield wait(0.6);
     O.direct = { at: this.near(O, 1.8, -0.6), emotion: 'concentration', speed: 1.2 };
-    if (this.dist(O) > 4) yield* this.line(T, 'Oru is coming. Oru will know what you are.', 'question', 'a quick, eager chirp');
     yield until(() => this.dist(O) < 2.3, 18);
     yield* this.line(O, 'I am Oru. Everything that sounds in the Hollow, the spire keeps. I listened for you, walker. You make no sound at all.', 'calm', 'a slow, deep voice');
     O.direct.gesture = 'sing'; O.direct.emotion = 'affection';
@@ -203,7 +205,7 @@ export class Encounters {
     O.direct.gesture = null;
     yield* this.line(O, 'Every name in the Hollow begins with a note: the first sound a chamber gives. Yours begins with none.', 'calm', 'a slow, deep voice');
     this.learnCustom('first-note');
-    yield* this.line(O, 'Then we will name you for it. Tavi, Brann: hear it. The Silent One.', 'calm', 'a deep, settled note');
+    yield* this.line(O, 'Then we will name you for it. Brann, hear it. The Silent One.', 'calm', 'a deep, settled note');
     this.lore.names.stranger = Date.now(); this.learnCustom('silent-name');
     this.g.hud.toast('The Silent One', 'The Hollowfolk have named you: the first name the spire has kept<br>that has no note in it.', 7);
     const pick2 = yield ask([
@@ -212,12 +214,11 @@ export class Encounters {
     ]);
     if (pick2 >= 0) { this.perform(pick2 === 0 ? 'bow' : 'heart', 3.5); O.direct.emotion = 'affection'; }
     yield wait(1.2);
-    T.direct = { at: this.near(T, 1.7, 0.5), emotion: 'happiness' };
-    yield* this.line(T, 'Silent One! Come and sit at the stone when the day turns. We gather there, all of us.', 'happy', 'a bright, quick warble');
+    yield* this.line(O, 'Come to the listening stone when the day turns, Silent One. I remember things there, aloud.', 'calm', 'a slow, warm note');
     const warm = B.rel.trust > 0.2;
     B.direct = { at: null, emotion: warm ? 'neutral' : 'suspicion', intensity: 0.6 };
     yield* this.line(B, warm ? 'Mind my bench. And keep that arm quiet.' : 'I will be watching it.', warm ? 'calm' : 'warn', warm ? 'a gruff, low hum' : 'a flat, low hum');
-    for (const p of [T, B, O]) {
+    for (const p of [B, O]) {
       this.remember(p, 'named-silent-one', 0.05, 0.05);
       const R = p.rel; R.met = true; R.familiarity = clamp(R.familiarity + 0.3, 0, 1); R.bond = 'the Silent One';
     }
@@ -230,37 +231,32 @@ export class Encounters {
   topic(p) {
     const R = p.rel, act = p.task ? p.task.name : '', k = (w) => p.knows(w);
     const L = {
-      tavi: [
-        [act === 'explore' || act === 'watch', 'There are more stones down the valley. Someone set them before I was fired. Who, do you think?', 'question'],
-        [act === 'tend', 'The crystals grow toward sound. Hum at them — oh. You can\'t. Then just stand close.', 'happy'],
-        [act === 'gather', 'Sit! Oru is about to remember something. It takes a while.', 'happy'],
-        [this.g.traces && this.g.traces.read.size >= 1, 'You stop at the cut stones and look at them for so long. Do they say something? To us they are only lines. Lines do not sound.', 'question'],
-        [(this.lore.quiet || 0) >= 4, 'Did the spire give you Hiv? Hiv pierced the first stone. I set them now. Every time one whistles, I think: Hiv.', 'happy'],
-        [!!this.lore.revealed, 'If we were jars... then somewhere down the valley there are still rows of us. Asleep. Waiting to hear each other.', 'question'],
-        [k('touched-the-stranger'), 'Your hand was warm. I told the stones about it.', 'happy'],
-        [true, 'Where were you made, Silent One? Are there more of you, up in the bright layers?', 'question'],
-      ],
       oru: [
         [this.g.echoes && this.g.echoes.found.has('kiln') && (this.lore.histories || 0) >= 1, 'You stand by the shelter-stone as if you hear something there. The oldest of us say the kiln-hollow was there, where we woke in rows.', 'wonder'],
         [this.lore.revealed && (this.lore.histories || 0) >= HISTORIES.length, 'Jars, in rows, listening. I have sung it to you now. It sounds smaller, said aloud. It is not.', 'calm'],
         [!!this.lore.sherds.bed, 'You laid them in rows. At night I sing to them a little. Not to wake them. Only so they are not alone.', 'calm'],
-        [!!this.lore.deedName, `They have started calling you ${this.lore.deedName} in the songs. Tavi started it. I did not stop it.`, 'happy'],
-        [this.g.traces && this.g.traces.read.size >= 4, 'Tavi says you can hear the cut stones with your eyes. Then the Makers are still saying something. Only not to us.', 'wonder'],
+        [!!this.lore.deedName, `They have started calling you ${this.lore.deedName} in the songs. Brann started it. Brann will say otherwise.`, 'happy'],
+        [!!this.lore.revealed, 'If we were jars, then somewhere down the valley there may still be rows of us. Asleep. Waiting to hear each other.', 'wonder'],
+        [act === 'gather', 'Sit. When the day turns, I remember things here, aloud. It takes a while.', 'calm'],
+        [this.g.traces && this.g.traces.read.size >= 4, 'You read the cut stones with your eyes, the way we hear. Then the Makers are still saying something. Only not to us.', 'wonder'],
         [(this.lore.quiet || 0) >= 2, 'You have been listening at the spire. Good. The quiet do not mind being heard; they mind being forgotten.', 'calm'],
         [act === 'sing', 'I am singing the day into the spire, so it is not lost. Stay; it does not mind a listener.', 'calm'],
+        [act === 'explore', 'I walk out to Hiv\'s stones, some days. In a hard wind they still whistle the way home. Someone should keep them.', 'calm'],
         [act === 'tend', 'Every crystal here was a word once. Some of them I still remember.', 'calm'],
         [k('stranger-showed-light'), 'The light in your chest keeps time, did you know? Slower when you are still.', 'wonder'],
         [true, 'The Hollow remembers everything that sounds in it. You, it can only see.', 'calm'],
       ],
       brann: [
         [act === 'work' || act === 'haul', R.trust > 0.3 ? 'Hand me— no. Watch, then. A chamber must be cut to the note it wants.' : 'I am working. Stand where I can see you.', R.trust > 0.3 ? 'calm' : 'warn'],
+        [act === 'watch', 'From up here you can see the whole way the walkers came, last time. I like to see it empty.', 'warn'],
         [k('stranger-raised-light') && R.trust < 0.3, 'I have not forgotten the arm.', 'warn'],
         [k('stranger-knelt'), 'You knelt, that first day. Not many walkers know to.', 'calm'],
-        [this.g.traces && this.g.traces.read.has('kiln') && R.trust > 0.2, 'You stood a long time at the cut stone by the old kiln, and then you looked at me. I ground Tavi back to clay once, and fired them again. Is that what it says? That someone did it before me?', 'calm'],
+        [this.g.traces && this.g.traces.read.has('kiln') && R.trust > 0.2, 'You stood a long time at the cut stone by the old kiln, and then you looked at me. I have ground cracked ones back to clay and fired them again. Is that what it says? That someone did it before me?', 'calm'],
+        [this.g.traces && this.g.traces.read.size >= 1 && R.trust > 0.1, 'You stop at the cut stones and look at them so long. To us they are only lines. Lines do not sound.', 'question'],
         [!!this.lore.sherds.bed && R.trust > 0.3, 'You put them where I can see them from the bench. ...Good.', 'calm'],
         [(this.lore.quiet || 0) >= 8, 'You heard it. Ahn-Meru. ...Do not tell me how it sounds.', 'sad'],
         [!!this.lore.revealed && R.trust > 0.25, 'The walkers who came down the valley broke chambers open, to hear what was inside. Now you know what was inside.', 'warn'],
-        [true, R.trust > 0.3 ? 'Tavi likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
+        [true, R.trust > 0.3 ? 'Oru likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
     }[p.id];
     const ok = L.filter((x) => x[0]);
@@ -277,7 +273,7 @@ export class Encounters {
     this.remember(p, 'stranger-asked-name', 0.02, 0.02);
     yield wait(1.0);
     if (p.rel.trust < st.trust) {
-      const no = { tavi: ['Later! Ask me again later. It is a long one.', 'happy'], oru: ['Not yet. A name is heard when it is ready to be.', 'calm'], brann: ['Hm. Another day.', 'warn'] }[p.id];
+      const no = { oru: ['Not yet. A name is heard when it is ready to be.', 'calm'], brann: ['Hm. Another day.', 'warn'] }[p.id];
       yield* this.line(p, no[0], no[1], 'a short, closed hum');
       return;
     }
@@ -289,7 +285,7 @@ export class Encounters {
     yield* this.line(p, st.text, p.id === 'brann' ? 'calm' : 'wonder', 'a voice that rings after the note', 0.8);
     const i = this.lore.told[p.id] = (this.lore.told[p.id] || 0) + 1;
     this.v.dirty = true;
-    const C = { tavi: [0, 'said-name', 2, 'spire-name'], oru: [0, 'first-note', 1, 'deed-name', 2, 'spire-name'], brann: [0, 'said-name'] }[p.id];
+    const C = { oru: [0, 'first-note', 1, 'deed-name', 2, 'spire-name'], brann: [0, 'said-name', 1, 'note-cords'] }[p.id];
     for (let k = 0; k < C.length; k += 2) if (C[k] === i - 1) this.learnCustom(C[k + 1]);
     this.g.emitUi('story', { id: p.id, said: N.said, n: i });
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
@@ -334,17 +330,12 @@ export class Encounters {
     return p.id === 'oru' ? (k === 0 || (k === 1 && n >= 3 && (this.lore.histories || 0) >= 1)) : k === 0;
   }
 
-  /** He holds out the sherds. Tavi is delighted; Brann knows what they are; Oru strikes one, and hears. */
+  /** He holds out the sherds. Brann knows what they are; Oru strikes one, and hears. */
   *showSherds(p) {
     const L = this.lore, S = this.g.sherds, n = S.count, at = new V(p.pos.x, p.pos.y + 0.5, p.pos.z);
     this.perform('offer', 5);
     yield wait(0.9);
-    if (p.id === 'tavi') {
-      p.direct = { ...(p.direct || {}), at: this.near(p, 1.0), emotion: 'curiosity', gesture: 'reach' };
-      this.g.sound.sherd(at);
-      yield* this.line(p, 'It rings! Like a little one, before they have a voice. Where did you find it? Are there more? There are more. I know there are.', 'happy', 'a bright, quick warble');
-      this.remember(p, 'shown-sherd', 0.04, 0.05);
-    } else if (p.id === 'brann') {
+    if (p.id === 'brann') {
       p.direct = { ...(p.direct || {}), at: null, emotion: 'sadness', gesture: null };
       if (p.rel.trust < 0.2) {
         yield* this.line(p, 'Put that down. Gently. That is not a stone, walker.', 'warn', 'a low, hard hum');
@@ -391,13 +382,14 @@ export class Encounters {
     L.sherds.bed = S.laid.size; this.v.dirty = true;
     this.g.emitUi('bed', { n: S.laid.size, of: SHERDS.length });
     yield wait(1.2);
-    const T = this.P('tavi');
-    if (first && T && T.ready && this.dist(T) < 20) {
-      T.direct = { at: this.near(T, 1.7, 0.6), emotion: 'curiosity' };
-      yield until(() => this.dist(T) < 3.4, 7);
-      yield* this.line(T, 'In rows. Facing up-valley, the way they were set. ...Do you think they can hear each other, like that?', 'question', 'a soft, wondering chirp');
-      T.direct.emotion = 'affection';
-      this.remember(T, 'laid-the-sherds', 0.05, 0.06);
+    const O = this.P('oru'), B = this.P('brann');
+    if (first && O && O.ready && this.dist(O) < 22) {
+      O.direct = { at: this.near(O, 1.8, 0.6), emotion: 'curiosity', speed: 1.2 };
+      yield until(() => this.dist(O) < 3.4, 9);
+      yield* this.line(O, 'In rows. Facing up-valley, the way they were set. ...I wonder if they can hear each other, like that.', 'wonder', 'a slow, wondering note');
+      O.direct.emotion = 'affection';
+      this.remember(O, 'laid-the-sherds', 0.05, 0.06);
+      if (B && B.ready && this.dist(B) < 14) { yield* this.line(B, 'Level rows. Good.', 'calm', 'a short, low hum'); this.remember(B, 'laid-the-sherds', 0.04, 0.03); }
     } else if (S.laid.size >= SHERDS.length) {
       this.dlg.say('The unwoken bed', '#8fd0c8', 'Six, in two rows of three. The wind comes down the valley and across them, and for a moment you think one of them answers.', { tone: 'a thin ring, very faint', u: 1, keep: [] });
       yield wait(5);
@@ -520,6 +512,23 @@ export class Encounters {
 
   /** Where the stranger's eyes (and the camera) should go: whoever is speaking. */
   get lookTarget() { const p = this.script && this.speaker; return p && p.ready ? this._a.set(p.pos.x, p.pos.y + 0.6, p.pos.z) : null; }
+  /** Outside a conversation: whoever just spoke up, for his eyes to go to (not the camera). */
+  get glanceTarget() { const G = this._glance; return !this.script && G && G.t > 0 && G.p.ready ? this._b.set(G.p.pos.x, G.p.pos.y + 0.6, G.p.pos.z) : null; }
+
+  /** What they said or did unprompted (reactions.js): a few words under the screen, a chamber struck. */
+  _barks(dt) {
+    const v = this.v;
+    if (this._glance) this._glance.t -= dt;
+    for (const b of v.barks.splice(0)) {
+      if (this.script || this.dlg.options || !b.p.ready || this.dist(b.p) > 16) continue;
+      const u = this.understanding(b.p);
+      const dur = this.voices.speak(b.p, b.mood, clamp(b.text.length * 0.035, 0.6, 2.4));
+      const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean));
+      this.dlg.say(this.nameOf(b.p), COLOR[b.p.id], b.text, { u, keep, speaking: dur, seconds: Math.max(2.4, 1.2 + b.text.length * 0.05) });
+      this._glance = { p: b.p, t: 2.2 };
+    }
+    for (const p of v.strikes.splice(0)) if (p.ready && this.dist(p) < 18) this.voices.firstNote(p, [Math.floor(Math.random() * 3) + 2]);
+  }
 
   update(dt) {
     const v = this.v, c = this.g.controller;
@@ -531,6 +540,7 @@ export class Encounters {
       c.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-2.2 * dt));
     }
     this._gesture(dt);
+    this._barks(dt);
     if (this.voices.ok) {
       const O = this.P('oru');
       const singing = O && O.ready && O.anim.gest && O.anim.gest.name === 'sing' && !O.anim.gest.end;
@@ -556,12 +566,12 @@ export class Encounters {
     this.cooldown -= dt;
     if (this.cooldown > 0) return;
     // first contact: once the stranger comes close enough, unarmed, and they have seen them
-    const L = this.lore, T = this.P('tavi'), B = this.P('brann');
+    const L = this.lore, O = this.P('oru'), B = this.P('brann');
     const calm = !c.armed && c.state === 'ground';
     if (L.stage !== 'named') {
-      const close = Math.min(this.dist(T), this.dist(B)) < 5.5 || Math.hypot(c.pos.x - HOLLOW.gather.x, c.pos.z - HOLLOW.gather.z) < 4;
+      const close = Math.min(this.dist(O), this.dist(B)) < 5.5 || Math.hypot(c.pos.x - HOLLOW.gather.x, c.pos.z - HOLLOW.gather.z) < 4;
       const ready = L.stage !== 'scared' || Date.now() - (L.scaredAt || 0) > 25000;
-      if (close && calm && ready && (T.attn > 0.3 || B.attn > 0.3)) this.start(this.firstContact(L.stage === 'scared' || L.stage === 'left' ? L.stage : false));
+      if (close && calm && ready && (O.attn > 0.3 || B.attn > 0.3)) this.start(this.firstContact(L.stage === 'scared' || L.stage === 'left' ? L.stage : false));
     }
   }
 

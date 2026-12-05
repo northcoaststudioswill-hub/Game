@@ -19,9 +19,10 @@ export const SPECIES = {
 /** The customs of naming, in the order the stranger can come to know them. */
 export const CUSTOMS = [
   { id: 'first-note', title: 'The first note', text: 'No one is named when they are made. When a new one has cooled, Oru strikes their chamber once, gently, and everyone in the Hollow listens. The note it gives is their first name, and no two have ever been the same.' },
-  { id: 'said-name', title: 'The said name', text: 'A said name is the first note put into a mouth. Its vowel is the colour of the chamber, its first sound the way the note begins: Tavi starts bright and runs upward; Oru is round and low and stays; Brann is struck, and holds.' },
-  { id: 'deed-name', title: 'Deed names', text: 'To strangers and in songs about them, they go by what they do: Who Sets the Stones, Who Keeps the Song, Who Cuts Chambers True. Calling someone by their first note is a closeness. Hearing it said aloud is how a stranger learns it.' },
+  { id: 'said-name', title: 'The said name', text: 'A said name is the first note put into a mouth. Its vowel is the colour of the chamber, its first sound the way the note begins: Oru is round and low and stays; Brann is struck, and holds; Liri, who is quiet now, began bright and rippled outward.' },
+  { id: 'deed-name', title: 'Deed names', text: 'To strangers and in songs about them, they go by what they do: Who Keeps the Song, Who Cuts Chambers True, Who Pierced the First Stone. Calling someone by their first note is a closeness. Hearing it said aloud is how a stranger learns it.' },
   { id: 'spire-name', title: 'The spire name', text: 'A name grows. Each time the Hollow remembers someone for something, Oru sings one more note onto the end of their name, into the spire. Only the spire hears anyone\'s whole name. Oru\'s own takes an evening to sing.' },
+  { id: 'note-cords', title: 'Note-cords', text: 'For every note sung onto a spire name, Brann fires a bead the size of a seed and threads it on a cord worn from the back of the head. Oru\'s sixty-one hang halfway down their back. Brann wears only the first eight, and keeps the rest on a cord at the bench: to work by.' },
   { id: 'silent-name', title: 'A name without a note', text: 'Every name in the Hollow\'s memory has begun with a note. Yours began with a silence. Oru sang it into the spire all the same: the first name it has ever kept that has no sound in it.' },
 ];
 
@@ -32,16 +33,6 @@ export const CUSTOMS = [
  * stories: told one at a time, when the stranger asks (in a later meeting) and they trust enough.
  */
 export const NAMES = {
-  tavi: {
-    said: 'Tavi', means: 'a note that runs ahead of itself', deed: 'Who Sets the Stones', seen: 'the small turquoise one',
-    colour: '#8fd0c8', note: [2, 4, 5], spire: 9,
-    fired: 'Fired in the low kiln the year the spire was raised. Cracked in the cooling, and fired again by Brann, which makes them kiln-kin.',
-    stories: [
-      { trust: -1, text: 'My first note? It came out too high — everyone laughed, even Oru. Then it kept going. It ran right out of the Hollow and down the valley, Brann says. So: Tavi.' },
-      { trust: 0.15, text: 'I cracked in the cooling. Right across the chamber. Brann ground me open and fired me again, and the note came back. That is why Brann watches me like a kiln.' },
-      { trust: 0.3, text: 'My spire name is only nine notes long. Oru says the next one will be for you, if I am the one who brought you in. I am counting that as yes.' },
-    ],
-  },
   oru: {
     said: 'Oru', means: 'the low note that stays in a room after', deed: 'Who Keeps the Song', seen: 'the pale elder',
     colour: '#ead9b0', note: [0, 2, 1, 0], spire: 61,
@@ -130,10 +121,10 @@ export function knownWords(lore, events) {
 export const HISTORIES = [
   { id: 'waking', title: 'The waking in rows', trust: 0,
     text: 'Before the Hollow there was only the kiln-hollow, and the wind. The first of us woke in the cooling, in rows, all facing the same way. We did not know who had set us there. We still do not.',
-    react: ['tavi', 'In rows! Like the stones I set. I never knew that part.'] },
+    react: ['brann', 'In rows. I have fired a thousand chambers and never once set them in rows. Someone did, for us.'] },
   { id: 'spire', title: 'The raising of the spire', trust: 0.05,
-    text: 'We raised the spire the year Tavi was fired. Every chamber in it was given by one of us who was going quiet. When the wind comes down the valley, you are hearing them.',
-    react: ['tavi', 'That one, near the top, is the one that hums at night.'] },
+    text: 'We raised the spire the year the long cold broke. Every chamber in it was given by one of us who was going quiet. When the wind comes down the valley, you are hearing them.',
+    react: ['brann', 'I cut half of those chambers. They still ring true. That one, near the top, hums at night.'] },
   { id: 'quiet', title: 'Going quiet', trust: 0.1,
     text: 'We do not end as walkers do. A chamber cracks, or the note goes out of it, and we go quiet. The quiet ones we keep in the spire, a note each, so they are still part of the song.',
     react: ['brann', 'And a cracked chamber can be cut true again, if you reach it in time.'] },
@@ -142,11 +133,11 @@ export const HISTORIES = [
     react: ['brann', 'Enough, Oru.'] },
   { id: 'makers', title: 'The Makers', trust: 0.25,
     text: 'The oldest song says we were made by Makers, who dug the clay and built the kilns, and then went up into the bright layers and did not come down. Some of us think the walkers are the Makers, come back. I think you are something else.',
-    react: ['tavi', 'Something else... what else is there?'] },
+    react: ['brann', 'Something else. Yes. That is what worries me.'] },
   // sung only once Oru has struck the sherds the stranger brought and heard what they are (lore.revealed)
   { id: 'rows', title: 'The rows listened back', trust: 0.2, needs: 'revealed',
     text: 'There is a verse of the oldest song we do not sing. The Makers set jars in rows to listen to the stone settle. The jars listened so long, and so carefully, that one evening the stone was not the only thing they heard. They heard one another. That was the waking. We were the jars, walker. We are what listening becomes, if it goes on long enough.',
-    react: ['tavi', 'Then the sherds... Silent One, put them somewhere soft. Please.'] },
+    react: ['brann', 'Then the sherds... Put them somewhere soft, walker. Not near my kiln.'] },
 ];
 
 /**
@@ -167,7 +158,7 @@ export const QUIET = [
   { id: 'dunu', said: 'Dunu', means: 'a note the ground answers', deed: 'Who Walked the Floor', note: [0, 1], place: 'basin',
     text: 'Dunu walked the basin from wall to wall, striking the ground every ten steps, and came back certain: the whole floor of the valley is one great chamber. Ahn-Dunu, we call it, for them.' },
   { id: 'hiv', said: 'Hiv', means: 'breath through a narrow place', deed: 'Who Pierced the First Stone', note: [4],
-    text: 'Hiv pierced the first standing stone, so the wind would whistle the way to the Hollow, the way Hiv\'s own note whistled. Tavi sets the stones now, and has never once let one fall.' },
+    text: 'Hiv pierced the first standing stone, so the wind would whistle the way to the Hollow, the way Hiv\'s own note whistled. No one has pierced a new one since Hiv went quiet; Brann mends the old ones when the frost splits them, and Oru walks out to listen to them in a hard wind.' },
   { id: 'mirra', said: 'Mirra', means: 'a note that rings twice, for the crack in it', deed: 'Who Asked to Be Kept', note: [2, 2],
     text: 'Mirra cracked in the long cold and would not let the chamber be cut true again. “Keep me as I sound now,” Mirra said, and Oru gave the name again to fit: a note that rings twice. Listen: there.' },
   { id: 'ili', said: 'Ili', means: 'a note too short to finish', deed: '', note: [5],
@@ -186,7 +177,7 @@ export const QUIET = [
  */
 export const DEEDS = [
   { id: 'greeting', for: 'for kneeling to us, the first day, without being shown how', test: (c) => c.events.has('stranger-knelt') },
-  { id: 'hand', for: 'for the warm hand you held out, that Tavi still tells the stones about', test: (c) => c.events.has('touched-the-stranger') },
+  { id: 'hand', for: 'for the warm hand you held out, that Oru still talks about, at the gathering', test: (c) => c.events.has('touched-the-stranger') },
   { id: 'echoes', for: 'for hearing the Makers where they stood', deed: 'Who Hears the Makers', test: (c) => c.echoes >= 4 },
   { id: 'edge', for: 'for walking to where the land stops listening, and coming back', deed: 'Who Walked to the Edge', test: (c) => c.flags.sawMonument && c.lore.stage === 'named' },
   { id: 'rows', for: 'for hearing the verse no one sings', test: (c) => HISTORIES.slice(0, c.lore.histories || 0).some((h) => h.id === 'rows') },

@@ -425,6 +425,7 @@ class Game {
       c.focus = best ? best.position : null; c.focusAmt = bestS;
       const lt = this.encounters && this.encounters.lookTarget;
       if (lt) { c.focus = lt; c.focusAmt = 1; }
+      else { const gt = this.encounters && this.encounters.glanceTarget; if (gt && c.focusAmt < 0.6) { c.focus = gt; c.focusAmt = 0.75; } }
     }
     this.animator.update(dt, c, this.world.collision);
     if (this.hollow) {

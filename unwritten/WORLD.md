@@ -60,12 +60,14 @@ But he is not the first thing to wake in this valley. The jars woke first.
   gives one note when struck: their **first note**, which is their true name. They hear one another
   before they see one another; a thing that makes no sound is very nearly not there.
 - **How they live.** In the Listening Hollow, built on the old low-kiln site. Oru keeps the song,
-  Brann cuts and fires new chambers, Tavi sets the pierced stones that whistle the way home. They
+  Brann cuts and fires new chambers and mends Hiv's pierced stones when the frost splits them. They
   gather at the listening stone when the day turns to hear Oru remember.
 - **How they end.** They do not die; they *go quiet*. A chamber cracks or its note goes out. The quiet
   are kept in the **spire**, a note each, so they remain part of the song.
 - **What they believe.** That they were made by Makers who left. Some think walkers are the Makers come
   back. Oru thinks the stranger is something else. Until the sherds, none of them know they were jars.
+- **Note-cords.** Brann fires a bead for each note sung onto a spire name; they are worn on cords from
+  the back of the head. Oru wears all sixty-one; Brann only the first eight, the rest kept at the bench.
 - **Naming.** First note (struck once after firing, by Oru); said name (the note put into a mouth);
   deed name (what they are known for); spire name (one note added each time the Hollow remembers
   them for something; only the spire hears the whole of it). See `src/hollowfolk/lore.js`.
@@ -74,7 +76,6 @@ But he is not the first thing to wake in this valley. The jars woke first.
 
 | | Said name | Means | Deed name | Notes |
 |---|---|---|---|---|
-| Tavi | Tavi | a note that runs ahead of itself | Who Sets the Stones | Young. Cracked in the cooling and was fired again by Brann: kiln-kin. Spire name 9 notes. |
 | Oru | Oru | the low note that stays in a room after | Who Keeps the Song | Older than the spire. First note was a four-note chord. Named everyone. Spire name 61 notes. |
 | Brann | Brann | a struck stone that does not crack | Who Cuts Chambers True | Came up alone from Ahn-Meru after the walkers. Carries a sherd they have never shown anyone. |
 | He | The Silent One | a name without a note | Who Came Down Without a Sound | The first name the spire has kept that has no note in it. |
@@ -86,7 +87,7 @@ But he is not the first thing to wake in this valley. The jars woke first.
 | **Ou** | the first sound; the note the rest are tuned to | Who Woke First | Woke first in the rows. *Ouren*, the people's name for themselves, is Ou's name said for all. |
 | **Liri** | a note that ripples outward | Who Crossed the Water | The stream is *Rhu-Liri*, the Long Voice, for Liri. |
 | **Dunu** | a note the ground answers | Who Walked the Floor | The basin is *Ahn-Dunu*, for Dunu, who decided the whole valley floor is one chamber. |
-| **Hiv** | breath through a narrow place | Who Pierced the First Stone | Began the pierced, whistling standing stones Tavi now keeps. |
+| **Hiv** | breath through a narrow place | Who Pierced the First Stone | Began the pierced, whistling standing stones. No one has pierced a new one since. |
 | **Mirra** | a note that rings twice, for the crack in it | Who Asked to Be Kept | Cracked, refused to be mended, and was renamed to fit. |
 | **Ili** | a note too short to finish | (none) | Went quiet the first night after the waking, before speech. Only a note. |
 | **Kolu** | a note that goes out, and comes back | Who Went Down to Trade Songs | Lost on the last trip to Ahn-Meru: the first sign of the walkers. |
@@ -97,7 +98,7 @@ But he is not the first thing to wake in this valley. The jars woke first.
 A said name is a first note put into a mouth, so names are built from sound, not chosen:
 
 - **First sound = how the note begins.** Struck: *b, d, k* (Brann, Dunu, Kolu). Bright and running:
-  *t, l* (Tavi, Liri). Breathed: *h* (Hiv). Swelling from nothing: a bare vowel (Oru, Ou, Ili).
+  *t, l* (Liri). Breathed: *h* (Hiv). Swelling from nothing: a bare vowel (Oru, Ou, Ili).
   Ringing, buzzing: *m, v, r* in the middle.
 - **Vowel = the colour of the chamber.** Pale and cream: *o, u*. Red and ochre: *a*. Turquoise: *i, e*.
 - **Close = how the note ends.** Rising: *-i*. Staying in the room: *-u*. Held: *-nn*. Ringing twice
@@ -125,7 +126,7 @@ A said name is a first note put into a mouth, so names are built from sound, not
 | Over the chamber | the Waking Chamber | "To whatever wakes here. The valley is yours to finish. Listen before you write. Whatever answers you is not broken." (Chert) |
 | The ledger stone | the ruin ledges | Row readings: settled, still sounding, blank. The last word, *settled*, is cut off halfway. |
 | Scratched low on a stone | the stream | A child's marks: the water, a figure, MICA. Under it, in an adult's hand: *Tufa was here too.* |
-| At the low kiln | the Hollow | Fired 1,140; cracked in the cooling 63, ground back to clay and fired again, as Brann did for Tavi; Brann guesses as much from the way he looks at them after reading it. (Kaolin) |
+| At the low kiln | the Hollow | Fired 1,140; cracked in the cooling 63, ground back to clay and fired again, as Brann still does for any who crack; Brann guesses as much from the way he looks at them after reading it. (Kaolin) |
 | The last line | past the arch | "The writing ends at this line… Set no more jars out there. They only hear the quiet." |
 | The roll of the First Stratum | the edge | The names of those who wrote it, ending with Mica, "who was born in it". |
 
@@ -217,11 +218,11 @@ the First Stratum.
    walkers; the Makers.
 5. **The kiln echo.** The Makers fired listening jars here and "never meant for them to listen back".
    Oru notices him standing by the shelter-stone.
-6. **The sherds.** Numbered, stamped jar pieces. Tavi hears a little one before it has a voice. Brann
+6. **The sherds.** Numbered, stamped jar pieces. Brann
    says it is not a stone. With three, Oru strikes one and hears a chamber no one is in yet.
 7. **History VI, *The rows listened back*.** "We were the jars, walker."
 8. **The spire.** The quiet, one at a time, ending with Ahn-Meru's last note.
-9. **The unwoken bed.** He lays the sherds in rows in the Hollow, facing up-valley. Tavi asks if they can hear each other.
+9. **The unwoken bed.** He lays the sherds in rows in the Hollow, facing up-valley. Oru wonders if they can hear each other.
 10. **Brann, after.** The walkers broke chambers open to hear what was inside. "Now you know what was
    inside." And he carries a light-arm.
 
@@ -230,7 +231,7 @@ the First Stratum.
 - What caused the quieting.
 - Whether the walkers are what he is.
 - Whether any Maker is still alive in the bright layers.
-- That there are still rows of unwoken jars further down the valley (Tavi guesses it; no one confirms it).
+- That there are still rows of unwoken jars further down the valley (Oru wonders it aloud; no one confirms it).
 
 ## Threads for later strata
 

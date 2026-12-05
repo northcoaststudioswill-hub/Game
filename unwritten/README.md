@@ -41,11 +41,17 @@ into the Mason's Arm for 45 seconds), strike the loose stele west of the stream 
 it, climb the ruin ledges in the east and jump the gap, then walk north under the arch to the edge
 of the land.
 
-West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where three of the
-Hollowfolk live: Tavi, a young path-marker; Oru, an elder memory singer; and Brann, a sculptor who
-mends chambers and distrusts strangers. They keep a daily rhythm of eight real minutes: work at the
-bench, singing into the spire, tending the crystal garden, watching the valley, and gathering to sit
-round the listening stone. Walk in unarmed and they will notice you. First contact is played, not
+West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where two of the
+Hollowfolk live: Oru, an elder memory singer, and Brann, a sculptor who mends chambers and distrusts
+strangers. They keep a daily rhythm of eight real minutes: work at the bench, singing into the spire,
+tending the crystal garden, walking out to Hiv's whistling stones, watching the valley, and gathering
+to sit round the listening stone. They are never just standing there: they hear a hard landing and
+flinch (and, once they know you, laugh at themselves), tilt their heads and point when you jump or
+climb, return the stone-greeting if you crouch facing them, greet you when you come back after a
+while away, mind their space, glance up from their work at you, and look about when left alone. Oru
+will fall in and walk beside you for a while; Brann, at the bench, holds up a chamber and strikes it
+for you to hear. Each wears their spire name as **note-cords**, a glazed bead for every note,
+swinging from the back of the head: Oru's sixty-one hang halfway down their back. Walk in unarmed and they will notice you. First contact is played, not
 watched: you answer with your body (kneel, hold out a hand, show the light in your chest, or raise
 the ray arm), and each of them remembers what you did. Their language is resonance. You understand
 a little more of it as you spend time with them. Once they have named you, **E / Y / tap** near one
@@ -76,8 +82,7 @@ journal.
 
 Six **sherds** of the Makers' listening jars lie where the rows once stood, marked by a faint teal
 glint; each carries a stamp in the Makers' hand that he can somehow read. Hold them out to the
-Hollowfolk and each understands something different: Tavi hears a little one before it has a voice,
-Brann knows it is not a stone, and with three of them Oru strikes one, hears a chamber no one is in
+Hollowfolk and each understands something different: Brann knows it is not a stone, and with three of them Oru strikes one, hears a chamber no one is in
 yet, and has a verse to sing that no one sings. **Kneel at the foot of the spire** and the wind finds
 one of the *quiet* (those who have died, kept a note each), one at a time: who woke first, who
 crossed the water and gave the stream its name, who went down the valley and did not come back.
@@ -191,10 +196,12 @@ src/
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
     build.js material.js  an individual from a definition: skinning, pigment, occlusion, morphs; the ceramic shader
-    roster.js             Tavi, Oru, Brann: anatomy, pigment, temperament, voice
+    roster.js             Oru, Brann: anatomy, pigment, temperament, voice
     animator.js           procedural walk, IK arms and legs, sitting, gestures, ten emotions, eyes and lids
     hollow.js             the outpost: dwelling, spire, listening stone and seats, bench, shelter, garden, signs
-    village.js            persistent records, daily schedules, steering, perception of and reactions to the stranger
+    village.js            persistent records, daily schedules, steering, perception of the stranger
+    reactions.js          the living layer: startles, wonder, greetings, personal space, walking with him, idle life, barks
+    cords.js              note-cords: bead chains hung from the head (Verlet), a bead per spire-name note
     voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
     encounter.js          first contact and later conversations, staged live; memory and trust
     lore.js               names and naming customs, their words, Oru's histories, the quiet in the spire, journal memory text

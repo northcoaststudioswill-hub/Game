@@ -28,7 +28,7 @@ export class Animator {
     this.lean = 0; this.pitchLean = 0;
     this.spring = { x: 0, v: 0 };              // landing compression (pelvis height offset)
     this.footAdj = [0, 0]; this.footPitchAdj = [0, 0]; this.pelvisAdj = 0;
-    this.trail = new THREE.Vector3();
+    this.trail = new THREE.Vector3(); this.trailV = new THREE.Vector3(); this.tip = new THREE.Vector3(); this.tipV = new THREE.Vector3();
     this.lookYaw = 0; this.lookPitch = 0;
     this.lastAttackKey = -1;
     this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
@@ -222,9 +222,27 @@ export class Animator {
     const cyw = Math.cos(-c.yaw), syw = Math.sin(-c.yaw);
     _v.set(c.vel.x * cyw + c.vel.z * syw, c.vel.y, -c.vel.x * syw + c.vel.z * cyw).multiplyScalar(-0.028);
     _v.x += c.turnRate * 0.02;
+    // a breath of air moving through it even standing still
+    const tt = performance.now() * 0.001;
+    _v.x += Math.sin(tt * 0.63) * 0.006 + Math.sin(tt * 1.71) * 0.003; _v.z -= 0.004 + Math.sin(tt * 0.41) * 0.004;
     if (_v.length() > 0.26) _v.setLength(0.26);
-    this.trail.x = damp(this.trail.x, _v.x, 6, dt); this.trail.y = damp(this.trail.y, _v.y, 6, dt); this.trail.z = damp(this.trail.z, _v.z, 6, dt);
+    // the crest is a spring: it lags, overshoots and settles (stopping swings it forward past rest);
+    // the tips are a second, softer spring chasing the first, so the motion runs down it like a whip
+    const h = Math.min(dt, 1 / 30);
+    for (const e of c.events) {
+      if (e.type === 'land') this.trailV.y -= Math.min(e.impact, 16) * 0.055;
+      else if (e.type === 'jump') this.trailV.y -= 0.35;
+      else if (e.type === 'dodge') this.trailV.x += (Math.random() - 0.5) * 0.6;
+    }
+    this.trailV.x += ((_v.x - this.trail.x) * 95 - this.trailV.x * 9) * h; this.trail.x += this.trailV.x * h;
+    this.trailV.y += ((_v.y - this.trail.y) * 95 - this.trailV.y * 9) * h; this.trail.y += this.trailV.y * h;
+    this.trailV.z += ((_v.z - this.trail.z) * 95 - this.trailV.z * 9) * h; this.trail.z += this.trailV.z * h;
+    for (const k of ['x', 'y', 'z']) {
+      this.tipV[k] += ((this.trail[k] - this.tip[k]) * 60 - this.tipV[k] * 6.5) * h; this.tip[k] += this.tipV[k] * h;
+      this.trail[k] = Math.max(-0.32, Math.min(0.32, this.trail[k])); this.tip[k] = Math.max(-0.4, Math.min(0.4, this.tip[k]));
+    }
     ch.uniforms.uTrail.value.copy(this.trail);
+    if (ch.uniforms.uTrailTip) ch.uniforms.uTrailTip.value.copy(this.tip);
 
     // expose hand positions in world space for gameplay (hit tests, trails)
     ch.group.updateMatrixWorld();

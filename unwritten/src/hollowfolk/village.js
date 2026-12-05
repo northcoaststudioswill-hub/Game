@@ -10,10 +10,12 @@
 import * as THREE from 'three';
 import { buildHollowfolkSliced } from './build.js';
 import { HollowAnimator } from './animator.js';
-import { TAVI, ORU, BRANN } from './roster.js';
+import { ORU, BRANN } from './roster.js';
 import { HOLLOW, SEAT_H } from './hollow.js';
 import { CylinderShape } from '../physics/colliders.js';
-import { LORE_DEFAULTS } from './lore.js';
+import { LORE_DEFAULTS, NAMES } from './lore.js';
+import { NoteCords } from './cords.js';
+import { initReactions, react } from './reactions.js';
 
 export const DAY = 480;                              // seconds in one turn of the Hollow's rhythm
 const STORE = 'unwritten.hollowfolk.v1';
@@ -48,18 +50,14 @@ const ACTS = {
  * emotional state, where they were) is saved over it.
  */
 const PEOPLE = [
-  { def: TAVI, occupation: 'path-marker: walks the valley and sets the pierced stones that lead travellers in',
-    personality: { traits: ['curious', 'restless', 'warm', 'impulsive'], curiosity: 1.0, caution: 0.2, warmth: 0.8 },
-    schedule: [[0.00, 'explore'], [0.20, 'tend', 'gardenFar'], [0.36, 'gather', 0], [0.55, 'explore'], [0.74, 'watch', 'lookout'], [0.88, 'gather', 2]],
-    relationships: { oru: { bond: 'student', trust: 0.9, warmth: 0.9 }, brann: { bond: 'hearth-kin', trust: 0.75, warmth: 0.7 } } },
   { def: ORU, occupation: 'memory singer: keeps what the Hollow remembers by singing it into the spire',
     personality: { traits: ['patient', 'deliberate', 'perceptive', 'grave'], curiosity: 0.6, caution: 0.4, warmth: 0.6 },
-    schedule: [[0.00, 'sing', 'spireBase'], [0.20, 'tend', 'garden'], [0.36, 'gather', 1], [0.60, 'rest', 'door'], [0.76, 'sing', 'spireBase'], [0.92, 'gather', 4]],
-    relationships: { tavi: { bond: 'teacher', trust: 0.8, warmth: 0.85 }, brann: { bond: 'old friend', trust: 0.9, warmth: 0.6 } } },
+    schedule: [[0.00, 'sing', 'spireBase'], [0.16, 'tend', 'garden'], [0.30, 'gather', 1], [0.44, 'explore'], [0.60, 'rest', 'door'], [0.76, 'sing', 'spireBase'], [0.90, 'gather', 4]],
+    relationships: { brann: { bond: 'old friend', trust: 0.9, warmth: 0.6 } } },
   { def: BRANN, occupation: 'chamber sculptor: shapes and mends the resonant bodies of things, and of the Hollowfolk',
     personality: { traits: ['protective', 'blunt', 'steady', 'suspicious of strangers'], curiosity: 0.3, caution: 0.9, warmth: 0.45 },
-    schedule: [[0.00, 'work', 'benchFront'], [0.24, 'haul'], [0.36, 'gather', 3], [0.52, 'work', 'benchFront'], [0.80, 'rest', 'shelter']],
-    relationships: { tavi: { bond: 'hearth-kin', trust: 0.7, warmth: 0.75 }, oru: { bond: 'old friend', trust: 0.9, warmth: 0.55 } } },
+    schedule: [[0.00, 'work', 'benchFront'], [0.22, 'haul'], [0.30, 'gather', 3], [0.44, 'work', 'benchFront'], [0.68, 'watch', 'lookout'], [0.80, 'rest', 'shelter'], [0.90, 'gather', 2]],
+    relationships: { oru: { bond: 'old friend', trust: 0.9, warmth: 0.55 } } },
 ];
 
 function freshRecord(P) {
@@ -89,6 +87,10 @@ function loadRecords() {
   return PEOPLE.map((P) => {
     const r = freshRecord(P), s = saved && saved[P.def.id];
     if (s) { for (const k of ['relationships', 'memories', 'emotion', 'last']) if (s[k]) r[k] = s[k]; }
+    // keep only relationships with people who are here (an old save may name someone who is not)
+    const here = new Set([...PEOPLE.map((q) => q.def.id), 'stranger']);
+    for (const k of Object.keys(r.relationships)) if (!here.has(k)) delete r.relationships[k];
+    if (!r.relationships.stranger) r.relationships.stranger = { bond: 'none', trust: 0, warmth: 0, familiarity: 0, met: false };
     return r;
   });
 }
@@ -103,6 +105,7 @@ class Person {
     this.target = new V(); this.faceYaw = null; this.moving = false; this.stuck = 0; this.lingerT = 0; this.legT = 0;
     this.attn = 0; this.wary = 0; this.direct = null;          // direct: { at, face, emotion, intensity, gesture, gestureOpts, look, sit, speed }
     this.collider = new CylinderShape({ x: 0, z: 0, r: 0.2, y0: -1e9, y1: -1e9, walkable: false, blocksCamera: false, tag: 'hollowfolk' });
+    initReactions(this);
   }
 
   get ready() { return !!this.anim; }
@@ -155,6 +158,7 @@ class Person {
   place(x, z, yaw) {
     this.pos.set(x, this.v.ground(x, z, 50), z); this.yaw = yaw;
     if (this.rig) { this.rig.group.position.copy(this.pos); this.rig.group.rotation.y = yaw; }
+    if (this.cords) this.cords.fresh = true;
   }
 
   update(dt, player, others) {
@@ -206,6 +210,11 @@ class Person {
     }
     // directed (an encounter is staging this moment): where to stand, what to feel and do
     const D = this.direct;
+    // the living layer: what he just did, and what they make of it (reactions.js)
+    const RX = !D && player && !threat ? react(this, dt, player, pd, toP, sees) : null;
+    if (!RX && (D || threat)) { this.rx = null; this.walkWith = 0; for (const n in this.ex) this.ex[n] = 0; }
+    if (RX && RX.emotion) { emotion = RX.emotion; intensity = RX.intensity ?? 1; }
+    if (RX && RX.kind !== 'idle') { hold = true; approach = 0; if (RX.kind !== 'space') keep = 0; }
     if (D) { emotion = D.emotion || 'neutral'; intensity = D.intensity ?? 1; hold = !D.at; keep = 0; approach = 0; }
     if (A.emotion !== emotion || A.intensity !== intensity) A.setEmotion(emotion, intensity);
     if (this.rec.emotion.name !== emotion) { this.rec.emotion = { name: emotion, intensity }; this.v.dirty = true; }
@@ -230,10 +239,16 @@ class Person {
       goal = _t; arriveR = 0.3; speedK = 0.8;
     } else if (hold) goal = null;
     if (D) { goal = D.at || null; arriveR = 0.3; speedK = D.speed || 1; }
+    else if (this.walkWith > 0 && player) {
+      // walking beside him: a little behind and to his right, keeping his pace as far as small legs can
+      const sx = Math.cos(player.yaw), sz = -Math.sin(player.yaw), fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+      _t.set(player.pos.x - sx * 1.15 - fx * 0.35, 0, player.pos.z - sz * 1.15 - fz * 0.35);
+      goal = _t; arriveR = 0.35; speedK = clamp(0.9 + Math.hypot(_t.x - this.pos.x, _t.z - this.pos.z) * 1.4, 1, 3.6); hold = false;
+    }
     // ---- steering
     const pace = 0.42 * (0.7 + 0.45 * this.anim.T.pace) * speedK;
     let vx = 0, vz = 0;
-    if (goal && (this.moving || away || toward || D)) {
+    if (goal && (this.moving || away || toward || D || this.walkWith > 0)) {
       const dx = goal.x - this.pos.x, dz = goal.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d < arriveR) {
         if (goal === this.target && !D) {
@@ -253,6 +268,7 @@ class Person {
     }
     if (player && pd < 0.75 && pd > 1e-3) { vx -= (player.pos.x - this.pos.x) / pd * (0.75 - pd) * 2; vz -= (player.pos.z - this.pos.z) / pd * (0.75 - pd) * 2; }
     this.vel.x = damp(this.vel.x, vx, 6, dt); this.vel.z = damp(this.vel.z, vz, 6, dt);
+    if (this.hopT > 0) { this.hopT -= dt; const k = this.hopT / 0.28; this.vel.x = this.hop.x * k + this.vel.x * (1 - k); this.vel.z = this.hop.z * k + this.vel.z * (1 - k); }
     const sp = Math.hypot(this.vel.x, this.vel.z);
     const ox = this.pos.x, oz = this.pos.z;
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
@@ -279,7 +295,8 @@ class Person {
     let wantYaw = this.yaw;
     if (sp > 0.06) wantYaw = Math.atan2(this.vel.x, this.vel.z);
     if (D && sp <= 0.06) { if (D.face === 'player' || D.face === undefined) { if (player) wantYaw = toP; } else if (typeof D.face === 'number') wantYaw = D.face; }
-    else if (away && !threat && sp > 0.06) wantYaw = toP;                // backing off, facing the stranger
+    else if ((away && !threat && sp > 0.06) || this.hopT > 0) wantYaw = toP;   // backing off, facing the stranger
+    else if (this.walkWith > 0 && player && sp <= 0.3) wantYaw = player.yaw;    // beside him: facing the way he faces
     else if (sp <= 0.06) {
       if (this.attn > 0.35 && hold && player) wantYaw = toP;
       else if (this.faceYaw !== null && !this.moving) wantYaw = this.faceYaw;
@@ -289,10 +306,17 @@ class Person {
     this.yaw = wrapA(this.yaw + turn * dt);
     A.speed = sp * (away && !threat && sp > 0.06 ? 0.7 : 1); A.turn = turn;
     // ---- gestures and posture for the activity, when settled at it and not taken up by the stranger
-    const settled = !this.moving && sp < 0.06 && !(this.attn > 0.35 && (hold || keep > 0) && pd < 6 && !act.sit);
+    // once they know him, they go on with what they were doing while he is about, and only glance up
+    const easy = R.familiarity > 0.3 && !threat && pd > 1.6;
+    const settled = !this.moving && sp < 0.06 && !(this.attn > 0.35 && (hold || keep > 0) && pd < 6 && !act.sit && !easy) && !(RX && RX.kind !== 'idle');
     if (D) {
       A.sit = D.sit && sp < 0.06 ? 1 : 0;
       if (D.gesture !== D._g) { D._g = D.gesture; if (D.gesture) A.gesture(D.gesture, D.gestureOpts || {}); else A.stopGesture(); }
+    } else if (RX && RX.kind !== 'idle') {
+      A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
+      const g = RX.gesture;
+      if (g && this.rx && !this.rx._g) { this.rx._g = true; A.gesture(g, g === 'point' ? { target: this._pt } : {}); }
+      else if (!g && A.gest && !A.gest.end) A.stopGesture();
     } else {
       A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
       const g = act.gesture && settled && Math.abs(dy) < 0.4 ? act.gesture : act.carry && this.moving ? 'offer' : null;
@@ -301,12 +325,24 @@ class Person {
     }
     // ---- looking: the stranger when attentive, else company when gathered, else idle
     if (D && D.look !== undefined) A.lookAt(D.look);
+    else if (RX && RX.look) A.lookAt(RX.look);
+    else if (this.walkWith > 0 && player) {
+      // beside him: mostly where they are going, now and then up at him
+      this.glanceT = (this.glanceT ?? 2) - dt; if (this.glanceT < -1.6) this.glanceT = 2 + Math.random() * 4;
+      A.lookAt(this.glanceT < 0 ? _l.set(player.pos.x, player.pos.y + 1.5, player.pos.z) : null);
+    } else if (!D && easy && settled && act.gesture && player) {
+      // at work while he is about: glance up now and then, then back to the work
+      this.glanceT = (this.glanceT ?? 2) - dt; if (this.glanceT < -1.3) this.glanceT = 3 + Math.random() * 5;
+      A.lookAt(this.glanceT < 0 ? _l.set(player.pos.x, player.pos.y + 1.2, player.pos.z) : null);
+    }
     else if ((this.attn > 0.35 || D) && player) A.lookAt(_l.set(player.pos.x, player.pos.y + 1.2, player.pos.z));
     else if (act.talk && !this.moving) { const s = this.v.speaker; A.lookAt(s && s !== this && s.ready ? _l.set(s.pos.x, s.pos.y + 0.6, s.pos.z) : null); }
     else A.lookAt(null);
     this.rig.group.position.copy(this.pos);
     this.rig.group.rotation.y = this.yaw;
+    for (const n in this.ex) A.extra[n] = damp(A.extra[n], this.ex[n], 9, dt);
     A.update(dt, this.v.groundFn);
+    if (this.cords) this.cords.update(dt);
     this.collider.x = this.pos.x; this.collider.z = this.pos.z; this.collider.y0 = this.pos.y; this.collider.y1 = this.pos.y + 0.75; this.collider.yMax = this.collider.y1;
     this.rec.last = { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, yaw: Math.round(this.yaw * 100) / 100, at: Date.now() };
   }
@@ -326,6 +362,7 @@ export class Village {
     this.clockOffset = 0; this.dirty = false; this.saveT = 0;
     this.listeners = {};
     this.speaker = null; this.speakT = 0;
+    this.barks = []; this.strikes = []; this.barkT = 0;   // things said and chambers struck, for encounter.js to voice
     this.groundFn = (x, z, y) => world.collision.groundHeight(x, z, y + 0.5);
     for (const p of this.people) world.collision.add(p.collider);
     this._onHide = () => { if (document.visibilityState === 'hidden') this.save(); };
@@ -349,6 +386,10 @@ export class Village {
       p.rig = rig; p.anim = new HollowAnimator(rig, this.people.indexOf(p) + 1);
       p.anim.seatH = SEAT_H;
       this.scene.add(rig.group);
+      // their spire name, worn: a bead for each note (Brann wears only the first few, and keeps the rest at the bench)
+      const N = NAMES[p.id];
+      p.cords = p.id === 'brann' ? new NoteCords(rig, 8, { cords: 2, bead: 0.0118, gap: 0.025 }) : new NoteCords(rig, N ? N.spire : 12);
+      this.scene.add(p.cords.group);
       const e = p.entryAt(this.phase);
       p.start(e);
       // appear where the day has them (or where they were, if that was recent)
@@ -356,13 +397,14 @@ export class Village {
       if (L && Date.now() - L.at < 60000) p.place(L.x, L.z, L.yaw);
       else { p.place(p.target.x, p.target.z, p.faceYaw ?? 0); p.moving = false; }
       if (!p.moving) p.lingerT = 0;
-      for (let i = 0; i < 30; i++) p.anim.update(1 / 30, this.groundFn);
+      for (let i = 0; i < 30; i++) { p.anim.update(1 / 30, this.groundFn); p.cords.update(1 / 30); }
     }
     return !this.queue.length;
   }
 
   update(dt, player) {
     const phase = this.phase;
+    this.barkT -= dt;
     // the gathering: whoever is seated takes turns to speak
     this.speakT -= dt;
     const seated = this.people.filter((p) => p.ready && p.task && p.task.act.talk && !p.moving);
@@ -374,7 +416,9 @@ export class Village {
     for (const p of this.people) {
       if (!p.ready) continue;
       // far from the stranger: they live on, but not worth animating
-      const far = player && Math.hypot(player.pos.x - p.pos.x, player.pos.z - p.pos.z) > 70;
+      const pdist = player ? Math.hypot(player.pos.x - p.pos.x, player.pos.z - p.pos.z) : 1e9;
+      const far = pdist > 70;
+      if (pdist > 28) p.awayT += dt;
       p.rig.group.visible = !far;
       const e = p.entryAt(phase);
       if (e !== p.entry) p.start(e);
