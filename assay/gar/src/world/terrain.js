@@ -21,6 +21,10 @@ export const RIVER = {
   level: -0.32,
   fordX: [-6.5, 6.5],     // the gravel bar
 };
+// Other clearings along the south bank, where a day's fighting can happen: [x, z, radius].
+// East, the wood line; west, the bank opposite Teal's island and the vent stack.
+export const GLADES = [[24, 10.5, 8], [-21, 5.5, 7.5]];
+export function inGlade(x, z, pad = 0) { for (const [gx, gz, r] of GLADES) if (Math.hypot(x - gx, z - gz) < r + pad) return true; return false; }
 export function riverDist(x, z) { return Math.abs(z - RIVER.center(x)); }
 export function inFord(x) { return x > RIVER.fordX[0] && x < RIVER.fordX[1]; }
 
@@ -52,7 +56,7 @@ export function normalAt(x, z, e = 0.15) {
 }
 // Paths worn into the grass: camp to the ford, and the ford to the far tree line.
 export function pathMask(x, z) {
-  const segs = [[3, 8, 0.5, 2.6], [0.5, 2.6, -1, -7.5], [-1, -7.5, -4, -15]];
+  const segs = [[3, 8, 0.5, 2.6], [0.5, 2.6, -1, -7.5], [-1, -7.5, -4, -15], [5, 10.4, 14, 9.6], [14, 9.6, 21, 10], [0.5, 8.6, -9, 8.6], [-9, 8.6, -20, 6]];
   let m = 0;
   for (const [x0, z0, x1, z1] of segs) {
     const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz)));

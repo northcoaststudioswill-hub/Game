@@ -3,7 +3,7 @@
 // between the camera and the fighters dissolves (dithered) so the fight always reads.
 import * as THREE from 'three';
 import { NOISE, GLOBAL } from '../render/materials.js';
-import { height, riverDist, RIVER, pathMask, fbm, vnoise } from './terrain.js';
+import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade } from './terrain.js';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -174,7 +174,7 @@ function blade() {
 // Where the field of play is: no trees there.
 export function inClearing(x, z) {
   const e = (x / 17) ** 2 + ((z - 1) / 14) ** 2;
-  return e < 1;
+  return e < 1 || inGlade(x, z);
 }
 
 export function buildForest(opts = {}) {

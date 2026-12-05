@@ -43,11 +43,11 @@ export function resolve(A, D, env = {}) {
     }
     return { ...out, res: 'parry' };
   }
-  let dmg = clip.dmg * (A.riposte > 0 ? A.riposte : 1) * (env.scale?.(A) ?? 1);
+  let dmg = clip.dmg * (A.riposte > 0 ? A.riposte : 1) * (env.scale?.(A, D) ?? 1);
   const behind = to.dot(D.forward()) > 0.4;
   if (behind) dmg *= 1.25;
   A.riposte = 0;
-  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch };
+  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A) };
   // the guard: the Measure turns a light cut on the forte
   if (D.guarding && frontal && !clip.guardBreak && D.composed()) {
     const res = D.block(hit);

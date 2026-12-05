@@ -71,4 +71,11 @@ export const TEAL_CADET = { ...VANT, name: 'Teal cadet', canon: 'A Teal cadet, w
   face: { jaw: 1.04, chin: 0.96, cheek: 1.0, narrow: 1.0, faceLen: 0.97, eyeSize: 1.08, eyeSpacing: 1.02, eyeTilt: 0, eyeSharp: 0.25, lidOpen: 0.8, nose: 0.94, mouth: 1.05, brow: 0.0008, browAngle: -0.2, browArch: 0.8, browThick: 1.3, smile: 0.2, iris: '#5d7f6a', irisSize: 0.55, browCol: '#2c2018' }, hair: { style: 'crop', color: '#3a2a1e', seed: 41 }, gear: { cuirass: { plackart: false, sun: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0, mat: 'accent' }, tabard: { len: 0.2, w: 0.085 } } };
 export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, skin: '#b98a66', face: { jaw: 0.98, chin: 1.0, cheek: 1.08, narrow: 0.97, faceLen: 0.99, eyeSize: 1.0, eyeSpacing: 1.0, eyeTilt: 5, eyeSharp: 0.75, lidOpen: 0.62, nose: 0.96, mouth: 0.98, brow: 0.0, browAsym: 0, browAngle: 0.8, browArch: 0.9, browThick: 1.0, smile: 0.1, lash: 1.15, iris: '#8a5f36', irisSize: 0.55, browCol: '#3a2418' }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { plackart: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
 
+// Edric Sorrel, Clerk of the Count, fourth ring of the Spire, nine years after the furnace: the same man
+// out of plate. Canon gives the name, the post and the gloves. The clothes are PROVISIONAL.
+export const CLERK = { ...KAEL, name: 'Clerk Sorrel', canon: 'Kael as Edric Sorrel, Clerk of the Count, the night before the Stair. Dress provisional.', provisional: true,
+  palette: { ...KAEL.palette, cloth: '#e6dcc4', under: '#1f1d24', glove: '#2a211b', boot: '#211a15' },
+  gear: { plate: false, belt: true, tabard: { len: 0.6, w: 0.13 }, washer: true },
+  move: { ...KAEL.move, stance: 1.0, lean: 0, bounce: 0.5, formal: 0.2, nerves: 0.05 } };
+
 export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET };

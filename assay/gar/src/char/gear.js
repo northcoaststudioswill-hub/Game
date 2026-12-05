@@ -142,8 +142,10 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   const ch = def.build.chest ?? 1;
 
   // ---------------- cuirass: the anatomical (muscle) cuirass of the Accredited
-  const hasPlk = G.cuirass !== false && (G.cuirass || {}).plackart !== false;
-  if (G.cuirass !== false) {
+  // plate: false builds a man out of harness: the arming doublet, and whatever cloth is asked for
+  const plated = G.plate !== false;
+  const hasPlk = plated && G.cuirass !== false && (G.cuirass || {}).plackart !== false;
+  if (plated && G.cuirass !== false) {
     const c = G.cuirass || {};
     const mask = M.andS(U(0.012),
       M.slab(J.spine1[1] - U(c.low ?? 0.05), J.neck[1] - U(0.024)),
@@ -181,7 +183,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     plate('collar', { off: 0.0035, thick: 0.004, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: { chest: 0.5, neck: 0.5 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
   }
   // ---------------- gorget
-  if (G.gorget !== false) {
+  if (plated && G.gorget !== false) {
     const g = G.gorget || {};
     const top = J.neck[1] + U(g.high ?? 0.03);
     // the lower edge dips to a point over the breastbone
@@ -190,7 +192,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     plate('gorget', { inc: false, off: 0.008, thick: 0.008, mask, trimW: 0.01, fixed: { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.13), U(0.09), U(0.13)]) });
   }
   // ---------------- fauld: lames round the waist
-  {
+  if (plated) {
     const n = G.fauld ?? 3;
     for (let i = 0; i < n; i++) {
       const y = J.spine1[1] - U(0.065) - i * U(0.05);
@@ -199,13 +201,13 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     }
   }
   // ---------------- the arming skirt: quilted cloth under the fauld and tassets, so nothing is hollow seen from below
-  {
+  if (plated) {
     const n = G.fauld ?? 3, y1 = J.spine1[1] - U(0.07), y0 = J.thighR[1] - U(0.07);
     const mask = M.andS(U(0.008), M.slab(y0, y1), M.cyl([0, 0, 0], U(0.3)));
     plate('skirt', { off: 0.0055, thick: 0.005, mask, m: 'under', flare: 0.002, flareW: 0.03, below: Array.from({ length: n }, (_, i) => 'fauld' + i), bones: ['pelvis', 'thighR', 'thighL'], box: [-U(0.27), y0 - U(0.04), -U(0.22), U(0.27), y1 + U(0.03), U(0.22)] });
   }
   // ---------------- tassets over the thighs
-  for (const [s, k] of [['R', -1], ['L', 1]]) {
+  for (const [s, k] of (plated ? [['R', -1], ['L', 1]] : [])) {
     const th = J['thigh' + s], kn = J['shin' + s];
     const y0 = J.spine1[1] - U(0.065) - (G.fauld ?? 3) * U(0.05) + U(0.03);
     const L = Math.hypot(kn[0] - th[0], kn[1] - th[1], kn[2] - th[2]), yb = th[1] - (G.tassetLen ?? 0.32) * L - U(0.035), cx = th[0] + k * U(0.03);
@@ -217,7 +219,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
       shape: SHAPE.keel([1, 0, 0], [cx, 0, 0], U(0.004), U(0.012), (x, y, z) => z > th[2]), box: bx(lerp3(th, kn, 0.16), [U(0.14), U(0.2), U(0.14)]) });
   }
   // ---------------- shoulders
-  for (const [s, k] of [['R', -1], ['L', 1]]) {
+  for (const [s, k] of (plated ? [['R', -1], ['L', 1]] : [])) {
     const sh = J['upper' + s], c = add3(sh, [k * U(0.022), U(0.018), 0]);
     const p = G.pauldron || {};
     const R0 = U(0.084 * (p.size ?? 1));
@@ -236,7 +238,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     }
   }
   // ---------------- arms
-  for (const [s, k] of [['R', -1], ['L', 1]]) {
+  for (const [s, k] of (plated ? [['R', -1], ['L', 1]] : [])) {
     const sh = J['upper' + s], el = J['fore' + s], wr = J['hand' + s];
     const ua = limbField(sh, el, -0.1, 1.08), fa = limbField(el, wr, -0.08, 1.02);
     const elbow = { d: (x, y, z) => smin(ua.d(x, y, z), fa.d(x, y, z), U(0.02)) };
@@ -257,7 +259,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     plate('vambrace' + s, { gild: stripe(el, wr, [k, 0, -0.5]), body: fa, off: 0.007, below: ['couter' + s], thick: 0.006, mask: vb, trimW: 0.008, flare: 0.008, flareW: 0.035, shape: SHAPE.swell(lerp3(el, wr, 0.3), [-k * 0.7, 0, -0.7], U(0.01), U(0.08)), fixed: { ['fore' + s]: 1 }, box: bx(lerp3(el, wr, 0.5), [U(0.1), U(0.15), U(0.1)]) });
   }
   // ---------------- legs
-  for (const [s, k] of [['R', -1], ['L', 1]]) {
+  for (const [s, k] of (plated ? [['R', -1], ['L', 1]] : [])) {
     const th = J['thigh' + s], kn = J['shin' + s], an = J['foot' + s], to = J['toe' + s];
     const tf = limbField(th, kn, 0.15, 1.06), sf = limbField(kn, an, -0.06, 1.0);
     const knee = { d: (x, y, z) => smin(tf.d(x, y, z), sf.d(x, y, z), U(0.02)) };

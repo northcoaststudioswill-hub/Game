@@ -91,9 +91,10 @@ export class DuellistAI {
 
 // A cadet of the line. Shared `ring` hands out the one attack token, so they come one at a time.
 export class CadetAI {
-  constructor(me, foe, ring, i = 0) {
-    this.me = me; this.foe = foe; this.ring = ring; this.i = i;
-    this.cool = 1 + i * 0.8; this.circle = i % 2 ? 1 : -1; this.tele = 0;
+  // o: what kind of man he is. { cool, atk (speed of his blows), guards (holds a guard), parry (chance he reads a cut) }
+  constructor(me, foe, ring, i = 0, o = {}) {
+    this.me = me; this.foe = foe; this.ring = ring; this.i = i; this.o = o;
+    this.cool = (o.cool ?? 1) + i * 0.8; this.circle = i % 2 ? 1 : -1; this.tele = 0; this.read = null;
   }
   update(dt) {
     const me = this.me, foe = this.foe, ring = this.ring;
@@ -107,8 +108,17 @@ export class CadetAI {
     const wind = a && h && me.state === 'action' && a.t < h[0] ? 1 : 0;
     this.tele += (wind - this.tele) * Math.min(1, dt * 18);
     me.c.wear.uTele.value = this.tele * 0.9;
-    if (ring.token === this && !(me.state === 'action' && h)) { ring.token = null; this.cool = Math.max(this.cool, 1.0 + Math.random()); }
+    const o = this.o;
+    if (ring.token === this && !(me.state === 'action' && h)) { ring.token = null; this.cool = Math.max(this.cool, (o.cool ?? 1) + Math.random()); }
+    me.guarding = false;
     if (me.busy()) { me.move.set(0, 0); return; }
+    // a picket holds his guard while nobody has got through it; a trained blade reads a cut now and then
+    me.guarding = !!o.guards && d < 3.2 && me.struck === 0;
+    const fa = foe.action, fh = fa?.clip.hit;
+    if (o.parry && fa && fa !== this.read && foe.state === 'action' && fh && fa.t < fh[0] + 0.02 && d < 3 && (fa.clip.kind || 'blade') === 'blade') {
+      this.read = fa;
+      if (Math.random() < o.parry) { me.act('parry'); me.move.set(0, 0); return; }
+    }
     const want = 1.9 + this.i * 0.35;
     const mv = new THREE.Vector3();
     if (d > want + 0.25) mv.add(toFoe);
@@ -121,7 +131,7 @@ export class CadetAI {
     if (d < 2.6 && this.cool <= 0 && !ring.token && foe.alive() && foe.state !== 'down') {
       ring.token = this;
       const r = Math.random();
-      me.act(d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: 0.72 });
+      me.act(d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
     }
   }
 }

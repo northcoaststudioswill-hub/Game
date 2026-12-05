@@ -65,17 +65,69 @@ export class UI {
       #load .bar{width:min(320px,70vw);border-color:#e9e1cc}#load .bar i{background:#e9e1cc}
       #flash{inset:0;background:#fff8e8;opacity:0;transition:opacity .25s}
       .ui.hide{opacity:0!important}
+      #strip{display:flex;gap:5px;justify-content:center;margin-top:6px}
+      #strip i{width:22px;height:5px;border:1px solid rgba(242,234,214,.75);box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+      #strip i.done{background:rgba(242,234,214,.85)}#strip i.now{background:var(--gilt);border-color:var(--gilt)}#strip i.last{width:30px}
+      #mem{left:50%;top:58px;transform:translateX(-50%);text-align:center;max-width:min(560px,44vw);color:#f2ead6;font:500 10px/1.7 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
+      #mem span{display:inline-block;margin:0 5px 3px 0;padding:0 5px;border:1px solid rgba(242,234,214,.5)}
+      #mem .w{border-color:var(--gilt);color:#ffd98a}
+      #choice{inset:0;display:none;place-items:center;align-content:center;gap:14px;background:rgba(13,11,9,.55);text-align:center}
+      #choice.show{display:grid;pointer-events:auto}
+      #choice h3{margin:0;font-weight:500;font-size:clamp(18px,3vw,30px);letter-spacing:.2em;color:#f4ecd8;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+      #choice .sub{color:#e6dcc4;font-style:italic;font-size:clamp(12px,1.6vw,16px);letter-spacing:.06em;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+      #slips{display:flex;gap:16px;justify-content:center;align-items:stretch;flex-wrap:wrap;max-width:96vw}
+      .slip{pointer-events:auto;cursor:pointer;position:relative;width:min(250px,29vw);text-align:left;padding:14px 16px 14px;transition:transform .12s,box-shadow .12s;font-family:inherit;color:var(--ink)}
+      .slip:nth-child(odd){transform:rotate(-.7deg)}.slip:nth-child(even){transform:rotate(.6deg)}
+      .slip.on,.slip:hover{transform:translateY(-8px) rotate(0);box-shadow:0 0 0 2px var(--gilt),0 14px 30px rgba(0,0,0,.45)}
+      .slip .k{position:absolute;right:10px;top:8px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;opacity:.55}
+      .slip h4{margin:2px 0 6px;font-weight:500;font-size:19px;letter-spacing:.05em;font-variant:small-caps}
+      .slip q{display:block;font-style:italic;font-size:13px;line-height:1.4;margin:0 0 8px;opacity:.85;quotes:"“" "”"}
+      .slip p{margin:0;font-size:13px;line-height:1.45;border-top:1px dotted rgba(29,24,18,.5);padding-top:7px}
+      #book{inset:0;display:none;place-items:center;pointer-events:none}
+      #book.show{display:grid}
+      #book .pages{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;width:min(880px,94vw);max-height:92vh;transform:rotate(-.4deg);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+      #book .pg{padding:16px 22px 14px;overflow:auto;max-height:92vh;box-sizing:border-box;border:1px solid #8d7f62;background:linear-gradient(180deg,var(--paper),var(--paper2))}
+      #book .pg+.pg{border-left:0;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.35)}
+      #book h2{margin:2px 0 2px;font-weight:500;letter-spacing:.14em;font-size:21px}
+      #book .rule{border:0;border-top:1px solid var(--gilt);margin:8px 0 10px}
+      #book table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}
+      #book td{padding:2.5px 0;border-bottom:1px dotted rgba(29,24,18,.4);vertical-align:top}
+      #book td:first-child{width:38%;opacity:.8;font:600 10px/1.9 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+      #book tr.shut td{opacity:.38}
+      #book tr.open td{opacity:1}
+      #book .ent{font-size:12.5px;line-height:1.5;margin:0 0 5px;padding-bottom:5px;border-bottom:1px dotted rgba(29,24,18,.35)}
+      #book .ent b{font:600 10px ui-monospace,monospace;letter-spacing:.1em;margin-right:6px}
+      #book .ent.broken{opacity:.72}
+      #book .mems span{display:inline-block;margin:0 5px 5px 0;padding:1px 6px;border:1px solid rgba(29,24,18,.6);font:600 10px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+      #book .mems span.no{opacity:.3;border-style:dashed}
+      #book .btn.go{background:var(--ink);color:var(--paper);padding:8px 14px;font-size:12px}
+      #book .small{font-size:12px;line-height:1.5;opacity:.8;margin:6px 0}
+      #deskhint{left:0;right:0;bottom:0;padding:9vh 0 6vh;background:linear-gradient(0deg,rgba(8,6,5,.82),rgba(8,6,5,.55) 55%,rgba(8,6,5,0));text-align:center;color:#eadfc6;text-shadow:0 1px 4px rgba(0,0,0,.9);display:none;pointer-events:auto;cursor:pointer}
+      #deskhint.show{display:block}
+      #deskhint .t{font-size:clamp(20px,3.4vw,34px);letter-spacing:.2em;font-weight:500}
+      #deskhint .s{font-style:italic;font-size:clamp(12px,1.6vw,16px);letter-spacing:.06em;opacity:.85;margin:4px 0 12px}
+      #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
+      @media (max-height:520px),(max-width:700px){
+        #mem{top:8px;font-size:8px;max-width:38vw}
+        #slips{gap:8px}.slip{padding:8px 10px;width:min(200px,30vw)}.slip h4{font-size:14px;margin:0 0 3px}.slip q{font-size:10.5px;margin-bottom:4px}.slip p{font-size:10.5px;padding-top:4px}
+        #choice{gap:6px}#book .pg{padding:10px 12px}#book h2{font-size:15px}#book table,#book .ent{font-size:11px}
+      }
+      @media (max-width:700px) and (orientation:portrait){#book .pages{grid-template-columns:1fr;overflow:auto}#book .pg{max-height:none}#book .pg+.pg{border-left:1px solid #8d7f62;border-top:0}.slip{width:86vw}}
       .lab{left:50%;bottom:12px;transform:translateX(-50%);color:#efe6cf;font:500 10px ui-monospace,monospace;letter-spacing:.14em;opacity:.6}
     `;
     document.head.appendChild(css);
     const el = (id, html, cls = '') => { const d = document.createElement('div'); d.id = id; d.className = 'ui ' + cls; d.innerHTML = html; document.body.appendChild(d); return d; };
-    this.load = el('load', `<div class="lbl" style="opacity:.8">THE ASSAY · DAY NINETEEN</div><div class="nm" style="font-size:20px">Assaying the field</div><div class="bar"><i style="width:0%"></i></div><div class="lbl" id="loadmsg" style="opacity:.6">&nbsp;</div>`);
+    this.load = el('load', `<div class="lbl" style="opacity:.8">SOOTBORN · THE ASSAY</div><div class="nm" style="font-size:20px">Opening the ledger</div><div class="bar"><i style="width:0%"></i></div><div class="lbl" id="loadmsg" style="opacity:.6">&nbsp;</div>`);
     this.veil = el('veil', '');
     this.bloom = el('bloom', '');
     this.flashEl = el('flash', '');
     this.L = el('hudL', `<div class="lbl">Cadet · House Violet</div><div class="nm">Sorrel</div><div class="bar ticks"><u></u><i></i></div><div class="lbl" style="margin-top:6px">Reserve</div><div class="bar thin"><i></i></div><span class="mark" id="breachMark">BREACH</span>`, 'card');
     this.R = el('hudR', `<div class="lbl">Captain · House Teal</div><div class="nm">Vant</div><div class="bar ticks"><u></u><i></i></div><div class="lbl" style="margin-top:6px">Guard</div><div class="bar thin"><i></i></div>`, 'card');
-    this.C = el('hudC', `<div class="lbl">The Ford</div><div class="lbl" style="font-size:9px;opacity:.75">Single combat for the crossing</div>`);
+    this.C = el('hudC', `<div class="lbl">The Ford</div><div class="lbl" style="font-size:9px;opacity:.75">Single combat for the crossing</div><div id="strip"></div>`);
+    this.memEl = el('mem', '');
+    this.choiceEl = el('choice', '');
+    this.bookEl = el('book', '');
+    this.deskEl = el('deskhint', '');
     this.cap = el('cap', '');
     this.big = el('big', '');
     this.hintEl = el('hint', '');
@@ -86,7 +138,7 @@ export class UI {
   }
   progress(f, msg) { this.load.querySelector('i').style.width = (f * 100).toFixed(0) + '%'; if (msg) this.load.querySelector('#loadmsg').textContent = msg; }
   loaded() { this.load.style.opacity = 0; setTimeout(() => this.load.remove(), 700); }
-  hud(v) { for (const e of [this.L, this.R, this.C, this.hintEl]) e.classList.toggle('hide', !v); }
+  hud(v) { for (const e of [this.L, this.R, this.C, this.hintEl, this.memEl]) e.classList.toggle('hide', !v); }
   bars(k, v) {
     const set = (card, hp, sub) => { const [u, i] = card.querySelectorAll('.bar.ticks u, .bar.ticks i'); i.style.width = (hp * 100) + '%'; u.style.width = (hp * 100) + '%'; card.querySelector('.thin i').style.width = (sub * 100) + '%'; };
     set(this.L, k.hp / k.maxHp, k.fury / 100); set(this.R, v.hp / v.maxHp, Math.max(0, v.poise / v.maxPoise));
@@ -123,6 +175,61 @@ export class UI {
     const k = { keyboard: [['WASD', 'move'], ['J', 'cut'], ['K', 'wide cut'], ['L', 'boot'], ['U', 'ram'], ['H', 'hook'], ['Q', 'breach'], ['␣', 'dash'], ['I', 'parry']], pad: [['L', 'move'], ['X', 'cut'], ['Y', 'wide cut'], ['B', 'boot'], ['RB', 'ram'], ['LT', 'hook'], ['RT', 'breach'], ['A', 'dash'], ['LB', 'parry']] }[mode];
     this.hintEl.innerHTML = k ? k.map(([a, b]) => `<b>${a}</b>${b}`).join(' &nbsp;') : '';
   }
+  // the calendar strip: one mark a day of this memory, the Ford last
+  strip(run) {
+    const e = this.C.querySelector('#strip'); if (!run) { e.innerHTML = ''; return; }
+    e.innerHTML = run.rooms.map((r, i) => `<i class="${i < run.i ? 'done' : i === run.i ? 'now' : ''}${r.kind === 'ford' ? ' last' : ''}"></i>`).join('');
+  }
+  // what he is carrying, and how many times he can still get up
+  carried(names, winds) { this.memEl.innerHTML = (winds > 0 ? `<span class="w">${winds > 1 ? winds + ' × ' : ''}second wind</span>` : '') + names.map(n => `<span>${n}</span>`).join(''); }
+  // slips of paper to choose between. opts: [{ name, line, text }]
+  choice(title, sub, opts, onPick) {
+    const c = this.choiceEl;
+    c.innerHTML = `<h3>${title}</h3><div class="sub">${sub || ''}</div><div id="slips">${opts.map((o, i) => `<button class="slip card" data-i="${i}"><span class="k">${i + 1}</span><h4>${o.name}</h4>${o.line ? `<q>${o.line}</q>` : ''}<p>${o.text}</p></button>`).join('')}</div>`;
+    c.classList.add('show');
+    this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick;
+    c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
+    if (!this.choiceKeys) { this.choiceKeys = true; addEventListener('keydown', (e) => { if (!this.choiceCb) return; const n = +e.key; if (n >= 1 && n <= this.choiceN) this.choicePick(n - 1); }); }
+  }
+  choiceSel(i) { if (!this.choiceCb) return; this.choiceI = ((i % this.choiceN) + this.choiceN) % this.choiceN; this.choiceEl.querySelectorAll('.slip').forEach((b, k) => b.classList.toggle('on', k === this.choiceI)); }
+  choicePick(i) { const cb = this.choiceCb; if (!cb || i < 0 || i >= this.choiceN) return; this.choiceCb = null; this.choiceEl.classList.remove('show'); cb(i); }
+  // the desk: a prompt over the room, then the book itself
+  desk(show, h) {
+    this.deskEl.classList.toggle('show', !!show); if (!show) return;
+    this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">The Sun Spire · fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. The book is open on the desk.</div><button class="btn" id="dOpen">Open the ledger</button>`;
+    this.deskEl.querySelector('#dOpen').onclick = (e) => { e.stopPropagation(); h(); };
+  }
+  // L: the ledger; cal: the Assay's calendar; mems: [{ name, on }]; h: { open, melee, duel, close, forget }
+  ledger(show, L, cal, mems, h) {
+    const b = this.bookEl; b.classList.toggle('show', !!show); if (!show) return;
+    const word = (r) => r.result === 'taken' ? `<b>${String(r.n).padStart(3, '0')}</b>Day nineteen. The Ford taken. Cost ${r.cost}.` : `<b>${String(r.n).padStart(3, '0')}</b>${r.result === 'shut' ? 'The book shut' : 'The memory broke'} at ${r.at.toLowerCase().replace(/^the /, 'the ')}, day ${r.day}. Cost ${r.cost}.`;
+    const runs = [...L.runs].reverse().slice(0, 7);
+    b.innerHTML = `<div class="pages">
+      <div class="pg"><div class="lbl">The Count · kept by E. Sorrel, Clerk</div><h2>What was written</h2><hr class="rule">
+        ${runs.length ? runs.map(r => `<p class="ent ${r.result === 'taken' ? '' : 'broken'}">${word(r)}${r.mem.length ? `<br><span style="opacity:.7">Carried: ${r.mem.map(id => (mems.find(m => m.id === id) || { name: id }).name).join(', ')}.</span>` : ''}</p>`).join('') : '<p class="small">Nothing yet. A run is a memory: open the page and he is back in the Assay. If the memory breaks he is back at this desk, and nothing is lost.</p>'}
+        <div class="lbl" style="margin-top:12px">Memories that come back · ${L.lines} line${L.lines === 1 ? '' : 's'} written</div><hr class="rule">
+        <div class="mems">${mems.map(m => `<span class="${m.on ? '' : 'no'}" title="${m.on ? m.text : 'Not yet recalled'}">${m.on ? m.name : '· · ·'}</span>`).join('')}</div>
+        <p class="small">${mems.some(m => !m.on) ? 'More come back as the ledger fills.' : 'All of them have come back.'}</p>
+      </div>
+      <div class="pg"><div class="lbl">The Assay · one season, fifty days</div><h2>The pages</h2><hr class="rule">
+        <table>${cal.map(([d, n, id]) => `<tr class="${id ? 'open' : 'shut'}"><td>${d}</td><td>${n}${id ? '' : ' <span style="font-size:11px;font-style:italic">· the page will not open yet</span>'}</td></tr>`).join('')}</table>
+        <button class="btn go" id="bOpen">Open day nineteen</button>
+        <p class="small">Three days of the war, the night before, then the Ford. Each day cleared brings a memory back to carry.</p>
+        <div class="lbl" style="margin-top:10px;opacity:.6">Not for the record</div>
+        <button class="btn" id="bDuel">The Ford alone</button><button class="btn" id="bMelee">Teal cadets</button><button class="btn" id="bClose">Close the book</button>
+        <p class="small" style="opacity:.55;margin-top:10px"><a href="#" id="bForget" style="color:inherit">Blot the ledger</a> (clears what was written on this device)</p>
+      </div></div>`;
+    b.querySelector('#bOpen').onclick = h.open; b.querySelector('#bDuel').onclick = h.duel; b.querySelector('#bMelee').onclick = h.melee; b.querySelector('#bClose').onclick = h.close;
+    b.querySelector('#bForget').onclick = (e) => { e.preventDefault(); h.forget(); };
+  }
+  // the record of a memory, as it goes into the ledger
+  summary(o, onDone) {
+    this.rec.innerHTML = `<div class="lbl">The Count · entry ${String(o.n).padStart(3, '0')}</div><h2>${o.title}</h2><div class="lbl" style="opacity:.6">${o.sub}</div><span class="stamp">${o.stamp}</span>
+      <table>${o.rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+      ${o.note ? `<div style="font-size:13px;line-height:1.45;margin:0 0 10px">${o.note}</div>` : ''}<button class="btn" id="again">Back to the desk</button>`;
+    this.rec.classList.add('show');
+    this.rec.querySelector('#again').onclick = () => { this.rec.classList.remove('show'); onDone(); };
+  }
   record(rows, title, stamp, onAgain) {
     this.rec.innerHTML = `<div class="lbl">The Assay · Record of the day</div><h2>${title}</h2><div class="lbl" style="opacity:.6">Day nineteen · the Ford · Violet against Teal</div><span class="stamp">${stamp}</span>
       <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
@@ -133,13 +240,15 @@ export class UI {
   pause(show, opts) {
     this.pauseEl.classList.toggle('show', show);
     if (!show) return;
-    this.pauseEl.innerHTML = `<div class="lbl">Recess</div><h2>${opts.melee ? 'The Ford · melee' : 'The Ford'}</h2>
-      <p>${opts.melee ? 'Teal cadets, one after another, for as long as you like. Not part of the day’s record.' : 'Take the crossing from House Teal.'} Cut, reverse cut, leaping overhead. Dash through what you cannot turn. Parry on the blow and the Turn puts you behind him. The boot, the ram and the Wide Cut go through a guard; the hook drags a man in. A blow landed at the end of his wind-up stops it. Fill the reserve and the ram will Breach.</p>
+    const how = 'Cut, reverse cut, leaping overhead. Dash through what you cannot turn. Parry on the blow and the Turn puts you behind him. The boot, the ram and the Wide Cut go through a guard; the hook drags a man in. A blow landed at the end of his wind-up stops it. Fill the reserve and the ram will Breach.';
+    this.pauseEl.innerHTML = `<div class="lbl">Recess</div><h2>${opts.title}</h2>
+      <p>${opts.about} ${how}</p>
+      ${opts.carried && opts.carried.length ? `<p style="font-size:12px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
       <p class="lbl" style="opacity:.7">Quality: ${opts.quality}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pM">${opts.melee ? 'Back to the duel' : 'Melee: Teal cadets'}</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pRe">Restart</button>`;
+      <button class="btn" id="pRes">Resume</button><button class="btn" id="pQ">Quality</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
-    this.pauseEl.querySelector('#pM').onclick = opts.toggleMelee;
+    this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;
-    this.pauseEl.querySelector('#pRe').onclick = opts.restart;
+    if (opts.restart) this.pauseEl.querySelector('#pRe').onclick = opts.restart;
   }
 }

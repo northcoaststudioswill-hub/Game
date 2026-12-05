@@ -1,6 +1,6 @@
 # The Assay: GAR vertical slice
 
-**The Ford, day nineteen.** This is the graphics and combat test slice for *Sootborn: The Assay*, in the Gilded Anatomical Realism direction. It is separate from the Sootborn game on the `sootborn` branch.
+**The clerk's desk, and the memory of day nineteen.** This is the graphics, combat and run-structure slice for *Sootborn: The Assay*, in the Gilded Anatomical Realism direction. It is separate from the Sootborn game on the `sootborn` branch.
 
 - `index.html`: the slice. It is self-contained, so you can open it straight from disk.
 - `suite.html`: the character dev suite, where the look and the fighting forms are refined.
@@ -73,19 +73,31 @@ How it is animated (`src/anim`): clips key only the parts they move, on separate
 
 You can skip a shot in a cutscene with Enter or a tap.
 
-**Loop:** title card → three intro shots → the duel → one second wind (Seren) → victory (the crossing), Vant down but alive → outro (Lucan on the ridge) → record of the day → enter again.
+## The desk and the runs
 
-If you lose after the second wind, the bout restarts a little easier.
+**The hub** is the clerk's desk: Kael as Edric Sorrel, Clerk of the Count, on the fourth ring of the Spire, the night before the Stair. The Count lies open on a standing desk. Opening it shows two pages: on the left what has been written (one entry per run) and the memories that have come back; on the right the Assay's calendar. Only day nineteen opens for now.
 
-**Melee (not for the record).** The pause sheet has a second mode, also at `?mode=melee`: Teal cadets come at Kael two and three at a time, one attacking while the others circle, and are replaced as they fall. It exists to test the pace against several men. The Ford itself stays single combat with Vant.
+**A run is a memory.** Opening day nineteen plays three days of the war in the valley, the night before, and then the Ford.
+
+- **Days.** Each day is fought at one of three places in the valley (the wood line, the upstream bank, the white ribbon), at its own hour, against House Teal in two or three waves. Which days, which places and who stands in them are drawn fresh each run (`?seed=` fixes them). Teal sends cadets, pickets (who hold a guard that has to be broken) and blades (trained duellists who parry).
+- **Memories are the powers.** Clearing a day brings one memory back, chosen from three slips. Each changes how Kael fights for the rest of the run (`src/game/run.js`): for example *Aim it up* makes the leaping overhead a launcher, *Banked* fills the reserve faster, *The washer* gives one more second wind.
+- **The night before.** At the camp he either sits at the fire (half his health back) or keeps the watch (another memory).
+- **The Ford** is always day nineteen and always single combat with Vant. The full canon intro and outro play the first time; after that they are short.
+- **Death is the memory breaking.** One second wind (Seren), then he is back at the desk. There is no reset and nothing is lost but the thread.
+- **The ledger persists** (localStorage). Every run is entered, won or lost, and each line written counts toward recalling more memories for later runs.
+
+**Not for the record.** The ledger also opens the Ford alone (the duel with its full intro, which restarts a little easier if lost twice) and the cadet melee (Teal cadets two and three at a time, replaced as they fall).
+
+What is canon and what is not: the calendar, the desk, the Ford and every quoted line are from the story bible. The skirmish days, the three kinds of Teal soldier, the memory effects, the fire-or-watch choice and the clerk's room and dress are provisional and carry no new lines in Kael's voice.
 
 ## URL flags
 
 - `?q=mobile` or `?q=high`: quality tier. Phones choose mobile on their own, and the choice is saved from the pause sheet.
-- `?skip=1`: start in the fight.
-- `?mode=melee`: start in the cadet melee.
+- `?mode=run`: start in a memory, skipping the desk. `?seed=7` fixes the run.
+- `?mode=duel` (or `?skip=1` to start in the fight) and `?mode=melee`: the two practice modes.
+- `?q=test`: a coarse preset for headless checks.
 - `?bot=1`: autoplay Kael, for soak tests.
-- `window.GAME`: debug hooks (`fixedDt`, `victory()`, `secondWind()`, `ui`, the fighters, the AI).
+- `window.GAME`: debug hooks (`fixedDt`, `victory()`, `secondWind()`, `enterRoom(i)`, `dbg.kill()`, `ui`, the fighters, the AI).
 
 ## Layout
 
@@ -97,7 +109,7 @@ If you lose after the second wind, the bout restarts a little easier.
 | `src/suite` | the character dev suite |
 | `src/anim` | rig and IK, track clips and the two forms, animator (planted feet, look-at), verlet cape |
 | `src/world` | terrain and river, water, forest with canopy fade, landmarks, the Ford |
-| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI, encounter |
+| `src/game` | fighters, combat resolution and hook line, Vant's and the cadets' AI, camera, input, effects, administrative UI; `run.js` (memories, places, waves, the ledger), `hub.js` (the desk), `main.js` (the loop that joins them) |
 
 ## Notes
 
