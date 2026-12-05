@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 import { makeMaterial } from '../render/materials.js';
 
-const W = 13, Hn = 19;
+const W = 13, Hn = 19, SU = 6, SV = 2, PLEATS = 4.5;
+const cr = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+
+const _v = new THREE.Vector3();
 
 export class Cape {
   constructor(char, scene) {
@@ -25,26 +28,37 @@ export class Cape {
     }
     // rest lengths across each row (flaring) and down
     this.rowLen = []; for (let j = 0; j < Hn; j++) this.rowLen.push(this.anchors[0].distanceTo(this.anchors[1]) * (1 + (spec.flare - 1) * j / (Hn - 1)));
-    // geometry
+    // The drawn cape is finer than the simulated one: the cloth grid is smoothed into a surface and
+    // gathered into pleats that open toward the hem.
+    const RW = this.RW = (W - 1) * SU + 1, RH = this.RH = (Hn - 1) * SV + 1, rn = RW * RH;
+    this.r = new Float32Array(rn * 3); this.rowBuf = new Float32Array(Hn * RW * 3); this.base = new Float32Array(rn * 3);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3));
-    const uv = [], col = [], idx = [];
-    const base = new THREE.Color(spec.color), hem = new THREE.Color(spec.hem || spec.color);
-    for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
-      uv.push(i / (W - 1), 1 - j / (Hn - 1));
-      const h = 0;   // the hem is drawn in the shader
-      col.push(1 + (hem.r / base.r - 1) * h * 0.9, 1 + (hem.g / base.g - 1) * h * 0.9, 1 + (hem.b / base.b - 1) * h * 0.9);
+    g.setAttribute('position', new THREE.BufferAttribute(this.r, 3));
+    const uv = [], idx = [], ao = [];
+    this.pleat = new Float32Array(rn);
+    const seed = (char.def.seed || 7) * 0.37;
+    for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+      const uu = i / (RW - 1), vv = j / (RH - 1);
+      uv.push(uu, 1 - vv);
+      ao.push(0.72 + 0.28 * Math.min(1, vv * 5));
+      // irregular pleats: the phase wanders, so no two folds are the same width
+      const ph = Math.PI * 2 * (PLEATS * uu + 0.22 * Math.sin(uu * 9.4 + seed) + 0.1 * Math.sin(uu * 23.0 + seed * 2.1));
+      // folds fall from the shoulders as cones: nothing at the pins, deep at the hem
+      const amp = (0.002 + 0.036 * Math.pow(vv, 1.15)) * (0.7 + 0.3 * Math.sin(uu * 17.0 + seed * 3.0));
+      // (nothing at the side edges, so the cape's border stays a clean line; a little clearance everywhere)
+      this.pleat[j * RW + i] = 0.004 + amp * (0.5 - 0.5 * Math.cos(ph)) * Math.min(1, Math.min(uu, 1 - uu) * 10);
     }
-    for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+    for (let j = 0; j < RH - 1; j++) for (let i = 0; i < RW - 1; i++) { const a = j * RW + i, b = a + 1, c = a + RW, d = c + 1; idx.push(a, c, b, b, c, d); }
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(n).fill(0).map((_, v) => 0.7 + 0.3 * Math.min(1, Math.floor(v / W) / 3)), 1));
+    g.setAttribute('ao', new THREE.Float32BufferAttribute(ao, 1));
     g.setIndex(idx);
     this.geo = g;
-    this.mat = makeMaterial('cloth', { color: spec.color, hem: spec.hem, side: THREE.DoubleSide, cape: true, vcol: true }, char.wear);
+    this.mat = makeMaterial('cloth', { color: spec.color, hem: spec.hem, lining: spec.lining, side: THREE.DoubleSide, cape: true }, char.wear);
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
     (scene || char.root).add(this.mesh);
+    this.scale = char.def.height / 1.86;
+    this.skin();
     this.wind = new THREE.Vector3(0.25, 0, 0.1);
     this.time = 0;
   }
@@ -58,7 +72,7 @@ export class Cape {
     const trunk = [];
     for (const dx of [-0.085 * s, 0, 0.085 * s]) {
       const r = dx ? rb * 0.97 : rb;
-      trunk.push([off('spine2', dx), off('chest', dx), r], [off('pelvis', dx), off('spine1', dx), r * 1.15], [off('spine1', dx), off('spine2', dx), r * 1.06]);
+      trunk.push([off('spine2', dx), off('chest', dx), r], [off('pelvis', dx), off('spine1', dx), r * 1.3], [off('spine1', dx), off('spine2', dx), r * 1.1]);
     }
     return [
       ...trunk,
@@ -73,6 +87,7 @@ export class Cape {
       const a = this.anchors[i].clone(); a.y -= j * this.rest.h; a.z -= j * 0.02; bone.localToWorld(a);
       const k = (j * W + i) * 3; this.p[k] = this.q[k] = a.x; this.p[k + 1] = this.q[k + 1] = a.y; this.p[k + 2] = this.q[k + 2] = a.z;
     }
+    this.skin();
   }
   update(dt) {
     if (dt <= 0) return;
@@ -116,6 +131,38 @@ export class Cape {
           p[k] = tmp.x; p[k + 1] = tmp.y; p[k + 2] = tmp.z;
         }
       }
+    }
+    this.skin();
+  }
+  // the simulated grid, smoothed and pleated, into the drawn mesh
+  skin() {
+    const p = this.p, r = this.r, B = this.rowBuf, base = this.base, RW = this.RW, RH = this.RH;
+    const cl = (v, n) => v < 0 ? 0 : v > n ? n : v;
+    for (let j = 0; j < Hn; j++) for (let i = 0; i < RW; i++) {
+      const f = i / SU, i1 = Math.min(W - 2, f | 0), t = f - i1, o = (j * RW + i) * 3;
+      const k0 = (j * W + cl(i1 - 1, W - 1)) * 3, k1 = (j * W + i1) * 3, k2 = (j * W + i1 + 1) * 3, k3 = (j * W + cl(i1 + 2, W - 1)) * 3;
+      for (let a = 0; a < 3; a++) B[o + a] = cr(p[k0 + a], p[k1 + a], p[k2 + a], p[k3 + a], t);
+    }
+    for (let j = 0; j < RH; j++) {
+      const f = j / SV, j1 = Math.min(Hn - 2, f | 0), t = f - j1;
+      const r0 = cl(j1 - 1, Hn - 1) * RW, r1 = j1 * RW, r2 = (j1 + 1) * RW, r3 = cl(j1 + 2, Hn - 1) * RW;
+      for (let i = 0; i < RW; i++) {
+        const o = (j * RW + i) * 3;
+        for (let a = 0; a < 3; a++) base[o + a] = cr(B[(r0 + i) * 3 + a], B[(r1 + i) * 3 + a], B[(r2 + i) * 3 + a], B[(r3 + i) * 3 + a], t);
+      }
+    }
+    // pleats stand out from the cloth's own surface, away from the wearer
+    const bone = this.c.bones[this.spec.bone], bp = bone.getWorldPosition(_v);
+    const sc = this.scale;
+    for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+      const o = (j * RW + i) * 3, il = (j * RW + Math.max(0, i - 1)) * 3, ir = (j * RW + Math.min(RW - 1, i + 1)) * 3, ju = (Math.max(0, j - 1) * RW + i) * 3, jd = (Math.min(RH - 1, j + 1) * RW + i) * 3;
+      const ax = base[ir] - base[il], ay = base[ir + 1] - base[il + 1], az = base[ir + 2] - base[il + 2];
+      const bx = base[jd] - base[ju], by = base[jd + 1] - base[ju + 1], bz = base[jd + 2] - base[ju + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      const sgn = (nx * (base[o] - bp.x) + ny * (base[o + 1] - bp.y) * 0 + nz * (base[o + 2] - bp.z)) < 0 ? -1 : 1;
+      const d = this.pleat[j * RW + i] * sc * sgn / l;
+      r[o] = base[o] + nx * d; r[o + 1] = base[o + 1] + ny * d; r[o + 2] = base[o + 2] + nz * d;
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.computeVertexNormals();

@@ -49,8 +49,8 @@ export function bodySculpt(def, J) {
     S.add(cone(kn, an, 0.045 * u, 0.03 * u), 0.03, T('shin' + s));
     S.add(E(add3(lerp3(kn, an, 0.28), [0, 0, -0.03 * u]), [0.04, 0.09, 0.041].map(v => v * (b.calf ?? 1))), 0.035, T('shin' + s)); // calf
     // boot: heel, foot and toe as one shape
-    S.add(cone(add3(an, [0, -0.02 * u, -0.03 * u]), add3(to, [0, 0.006 * u, 0]), 0.042 * u, 0.037 * u, { ax: [0, 1, 0], k: 0.72 }), 0.025, T('foot' + s, 'boot'));
-    S.add(cone(to, tt, 0.037 * u, 0.027 * u, { ax: [0, 1, 0], k: 0.62 }), 0.02, T('toe' + s, 'boot'));
+    S.add(cone(add3(an, [0, -0.02 * u, -0.03 * u]), add3(to, [0, 0.006 * u, 0]), 0.045 * u, 0.041 * u, { ax: [0, 1, 0], k: 0.72 }), 0.025, T('foot' + s, 'boot'));
+    S.add(cone(to, tt, 0.041 * u, 0.029 * u, { ax: [0, 1, 0], k: 0.62 }), 0.02, T('toe' + s, 'boot'));
     S.add(cone(add3(an, [0, 0.01 * u, 0]), add3(an, [0, 0.12 * u, 0.004 * u]), 0.041 * u, 0.04 * u), 0.03, T('shin' + s, 'boot')); // boot shaft
   }
   return S;
@@ -185,7 +185,7 @@ export function handSculpt(def, J, s) {
     const rad = fn === 'T' ? [0.0115, 0.0105, 0.0095] : fn === 'P' ? [0.0085, 0.0078, 0.007] : [0.0098, 0.0092, 0.0085];
     for (let i = 0; i < 3; i++) {
       const p0 = J[segs[i] + s], p1 = J[segs[i + 1] + s];
-      S.add(cone(p0, p1, rad[i] * u * hw, rad[Math.min(2, i + 1)] * u * hw * 0.92), 0.006, { bone: (fn === 'T' ? `fT${i}` : `f${fn}${i}`) + s, region: 'glove' });
+      S.add(cone(p0, p1, rad[i] * u * hw, rad[Math.min(2, i + 1)] * u * hw * 0.92), 0.0042, { bone: (fn === 'T' ? `fT${i}` : `f${fn}${i}`) + s, region: 'glove' });
     }
   }
   return S;

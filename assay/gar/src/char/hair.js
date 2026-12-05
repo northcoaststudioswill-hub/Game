@@ -71,7 +71,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]); nrm.push(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]);
       nv.fromArray(m.nrm, v * 3); tv.copy(flow).addScaledVector(nv, -flow.dot(nv)).normalize();
       strand.push(tv.x, tv.y, tv.z); col.push(under.r, under.g, under.b); along.push(0.3); ao.push(cao[v] * 0.8);
-      uv.push((m.pos[v * 3] - O[0]) / s * 9 + 40, (m.pos[v * 3 + 1] - O[1]) / s * 2);
+      uv.push(-((m.pos[v * 3] - O[0]) / s * 9 + 40), (m.pos[v * 3 + 1] - O[1]) / s * 2);   // negative: the scalp carries no drawn strand lines
     }
     for (let i = 0; i < m.idx.length; i++) idx.push(m.idx[i]);
     capVerts = n;
@@ -111,7 +111,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     }
     const steps = pts.length - 1;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    const W = L.w, pw = L.taper ?? 1.5, ridge = (L.ridge ?? (rand() - 0.5) * 0.5), seedU = li * 7.31;
+    const W = L.w, pw = L.taper ?? 1.5, ridge = (L.ridge ?? (rand() - 0.5) * 0.5), seedU = li * 4;
     const wAt = (t) => W * (t < 0.2 ? 0.86 + 0.14 * ss(t / 0.2) : 1 - Math.pow((t - 0.2) / 0.8, pw)) + 0.0005;
     const c0 = pos.length / 3, shade = 0.9 + rand() * 0.2;
     const lc = (L.streak ? streak : base).clone().multiplyScalar(L.streak ? 1 : shade * (L.tone ?? 1));
@@ -131,7 +131,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
         const m = P(qv); pos.push(m[0], m[1], m[2]); nrm.push(nq.x, nq.y, nq.z);
         strand.push(tan.x, tan.y, tan.z); col.push(lc.r, lc.g, lc.b); along.push(0.15 + t * 0.85);
         ao.push(top ? 1 - 0.3 * u * u * u * u - 0.25 * (1 - ss(t / 0.12)) : 0.5);
-        uv.push(seedU + (top ? u * 0.5 + 0.5 : 1.3), t);
+        uv.push(seedU + (top ? 0.02 + (u * 0.5 + 0.5) * 0.96 : 2.5), t);
       }
       if (r === 2) {   // which way round is outward: settle the winding from one face on the top
         const a = c0 + RING + 3, b = c0 + RING + 4, d = c0 + RING * 2 + 3;
@@ -228,9 +228,11 @@ const STYLES = {
     K(part(0.24, -1), [1.95, 1.82], { w: 0.028, lift: [0.001, 0.011, 0.008], bow: -0.1 });
     K(part(0.46, -1), [2.4, 1.88], { w: 0.03, lift: [0.001, 0.012, 0.01], bow: -0.08 });
     K(part(0.7, -1), [2.8, 1.95], { w: 0.03, lift: [0.001, 0.012, 0.01], bow: -0.06 });
-    // the back: fanned down from the whorl, then a lower row ending in points that flick off the nape
-    for (let i = 0; i < 4; i++) { const u = i / 3 - 0.5; K(part(0.92 + u * 0.1, -1 + u * 2), [PI + u * 1.9 + 0.1, 1.74], { w: 0.032, lift: [0.002, 0.014, 0.009 + (i % 2) * 0.005], bow: u * -0.1 }); }
-    for (let i = 0; i < 6; i++) { const u = i / 5 - 0.5; K([PI + u * 2.4, 1.48], [PI + u * 2.6, 2.38], { w: 0.027, lift: [0, 0.007, 0.014], tone: 0.9, bow: u * 0.1 }); }
+    // the back: fanned down from the whorl, a middle layer, then the nape cut close in short
+    // points of uneven length that turn in to the neck
+    for (let i = 0; i < 4; i++) { const u = i / 3 - 0.5; K(part(0.92 + u * 0.1, -1 + u * 2), [PI + u * 1.9 + 0.1, 1.7], { w: 0.032, lift: [0.002, 0.014, 0.008 + (i % 2) * 0.004], bow: u * -0.1 }); }
+    for (let i = 0; i < 7; i++) { const u = i / 6 - 0.5; K([PI + u * 2.5, 1.22 + (i % 2) * 0.08], [PI + u * 2.7 + 0.06, 2.04 + (i % 3) * 0.05], { w: 0.025, flat: 0.2, lift: [0, 0.008, 0.007], tone: 0.94, bow: u * 0.08, taper: 1.25 }); }
+    for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5; K([PI + u * 2.5, 1.62 + (i % 2) * 0.06], [PI + u * 2.3, 2.26 + ((i * 5) % 4) * 0.045 - Math.abs(u) * 0.12], { w: 0.019, flat: 0.2, lift: [0, 0.006, 0.004], tone: 0.86, bow: (i % 2 ? 0.05 : -0.05), taper: 1.15 }); }
   },
   // Swept straight back and tied low at the nape (Vant): sleek, formal, nothing out of place.
   tied(L, { rand, hairline }) {

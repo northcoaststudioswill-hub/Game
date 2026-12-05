@@ -72,7 +72,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     sh.defines.GK = KD;
     if (k.ao !== false) sh.defines.GAO = 1;
     if (k.strand) sh.defines.GSTRAND = 1;
-    if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; }
+    if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; sh.uniforms.uLining = { value: new THREE.Color(k.lining || k.color).multiplyScalar(k.lining ? 1 : 0.55) }; }
     if (k.face && m.userData.face) { sh.defines.GFACE = 1; Object.assign(sh.uniforms, m.userData.face); }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader
@@ -81,7 +81,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         attribute float ao; attribute float along; attribute vec3 strand;
         uniform vec3 uSway;
         #ifdef GTRIM
-        attribute float tw; varying float vTw;
+        attribute vec4 tw; varying vec4 vTw;
         #endif
         #ifdef GFACE
         attribute float fw; varying float vFw;
@@ -112,15 +112,15 @@ export function makeMaterial(kind, opts = {}, wear) {
         varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying vec3 vWorld; varying float vAlong; varying vec3 vStrand; varying vec2 vGuv;
         uniform float uDirt, uMud, uMudLine, uWet, uWetLine, uSoot, uScratch, uDamage, uBlood, uFray, uTime, uTele, uHit;
         uniform vec4 uBloodPts[8]; uniform vec4 uSmudge; uniform vec3 uRim, uTeleCol; uniform float uPaint;
-        float gWet = 0.0; float gMud = 0.0; float gEye = 0.0; float gWhite = 0.0;
+        float gWet = 0.0; float gMud = 0.0; float gEye = 0.0; float gWhite = 0.0; float gH = 0.0; float gGilt = 0.0;
         #ifdef GFACE
         varying float vFw; uniform sampler2D uFaceLine, uFaceMask, uIris; uniform vec4 uEyeC; uniform float uEyeS;
         #endif
         #ifdef GTRIM
-        varying float vTw; uniform vec3 uTrimCol;
+        varying vec4 vTw; uniform vec3 uTrimCol;
         #endif
         #ifdef GCAPE
-        uniform vec3 uHem;
+        uniform vec3 uHem, uLining;
         #endif
         ${NOISE}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -134,7 +134,7 @@ export function makeMaterial(kind, opts = {}, wear) {
             roughnessFactor = clamp(roughnessFactor + (n2 - 0.5) * 0.12, 0.05, 1.0);
           #elif GK == 2
             vec2 c = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c.y - c.x);
-            col *= 0.86 + gh(floor(rp * 70.0)) * 0.22; col = mix(col * 0.75, col, leaf);
+            col *= 0.92 + gh(floor(rp * 70.0)) * 0.12; col = mix(col * 0.86, col, leaf);
             roughnessFactor = mix(0.55, roughnessFactor, leaf) + (n3 - 0.5) * 0.1;
           #elif GK == 3
             float lines = 0.5 + 0.5 * sin(dot(rp, vec3(0.0, 900.0, 0.0)) + n2 * 6.0);
@@ -149,14 +149,21 @@ export function makeMaterial(kind, opts = {}, wear) {
           #elif GK == 6
             #ifdef GCAPE
               vec2 wv = vGuv * vec2(260.0, 300.0);
-              // the hem: a woven gilt band, a clean line along the bottom edge
-              float hemB = 1.0 - smoothstep(0.028, 0.034, vGuv.y);
-              col = mix(col, uHem * (0.85 + 0.15 * sin(vGuv.x * 180.0)), hemB);
+              // the lining is its own, deeper cloth
+              if (gl_FrontFacing) col = uLining;
+              // the border: a woven gilt band along the hem and up both sides, and a fine line inside it
+              float bd = min(vGuv.y * 1.25, min(vGuv.x, 1.0 - vGuv.x)), ba = fwidth(bd) + 0.0005;
+              float hemB = 1.0 - smoothstep(0.03, 0.03 + ba, bd);
+              float hemL = (1.0 - smoothstep(0.004, 0.004 + ba, abs(bd - 0.046)));
+              vec3 hemC = uHem * (0.85 + 0.15 * sin((vGuv.x + vGuv.y) * 220.0));
+              col = mix(col, hemC, max(hemB, hemL * 0.9));
             #else
               vec2 wv = vec2(dot(rp, vec3(1.0, 0.3, 0.0)), dot(rp, vec3(0.0, 1.0, 0.4))) * 420.0;
             #endif
             float weave = 0.5 + 0.25 * (sin(wv.x) * sin(wv.y) + sin(wv.x + wv.y * 0.5));
-            col *= 0.86 + weave * 0.16 + n1 * 0.08;
+            // the weave is only drawn where a thread is wider than a pixel: at fighting distance it is plain cloth
+            float wfar = smoothstep(0.5, 1.6, max(fwidth(wv.x), fwidth(wv.y)));
+            col *= 0.86 + mix(weave, 0.5, wfar) * 0.16 + n1 * 0.08;
           #elif GK == 8
             #ifdef GSTRAND
             {
@@ -165,6 +172,15 @@ export function makeMaterial(kind, opts = {}, wear) {
               col *= mix(0.72, 1.07, smoothstep(0.1, 0.95, vAlong));
               col *= 0.9 + 0.14 * st + 0.08 * st2;
               col = mix(col, col * vec3(0.7, 0.6, 0.5), smoothstep(0.6, 0.78, st2) * 0.4);
+              // drawn strands: two fine lines down each lock, wandering a little, gone before the tip
+              if (vGuv.x > 0.0) {
+                float ux = fract(vGuv.x), sd0 = floor(vGuv.x);
+                float wob = 0.035 * sin(vGuv.y * 5.0 + sd0 * 1.7), ua = fwidth(ux) + 0.004;
+                float l1 = 1.0 - smoothstep(0.012, 0.012 + ua, abs(ux - 0.32 - wob));
+                float l2 = 1.0 - smoothstep(0.009, 0.009 + ua, abs(ux - 0.69 + wob * 0.8));
+                float fade = smoothstep(0.08, 0.3, vGuv.y) * (1.0 - smoothstep(0.62, 0.9, vGuv.y));
+                col = mix(col, col * vec3(0.58, 0.48, 0.42), max(l1, l2 * 0.8) * fade * 0.75);
+              }
             }
             #endif
           #elif GK == 7
@@ -188,11 +204,47 @@ export function makeMaterial(kind, opts = {}, wear) {
           #endif
           #ifdef GTRIM
           {
+            // Plate is drawn as well as lit. The edge distance (in trim widths) gives a gilt band with a
+            // rounded bead, the line that seats it, and an incised line running parallel inside it.
+            float e = vTw.x, aa = max(fwidth(e), 0.015);
+            float band = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, e)) * vTw.z;
+            float ly = abs(vTw.y), la = max(fwidth(vTw.y), 0.015);
+            float line = 1.0 - smoothstep(1.0 - la, 1.0 + la, ly);
+            float seat = smoothstep(1.0 - aa, 1.0 + aa, e) * (1.0 - smoothstep(1.2, 1.2 + aa * 2.0, e)) * vTw.z;
+            seat = max(seat, smoothstep(1.0 - la, 1.0 + la, ly) * (1.0 - smoothstep(1.3, 1.3 + la * 2.0, ly)));
+            float inc = 0.0, grv = 0.0, emb = 0.0, embH = 0.0;
+            #if GK == 1 || GK == 3 || GK == 4
+              inc = (1.0 - smoothstep(0.07, 0.07 + aa, abs(e - 1.85))) * vTw.z;
+              // flutes: incised lines at the integer values of a coordinate, stopping short of the trim
+              float gcd = abs(fract(vTw.w + 0.5) - 0.5), ga = max(fwidth(vTw.w), 0.004);
+              grv = (1.0 - smoothstep(0.04, 0.04 + ga, gcd)) * smoothstep(2.4, 3.4, e);
+              // the plate's own form shading: a touch deeper toward its edges, as it would be painted
+              col *= mix(vec3(0.84, 0.82, 0.8), vec3(1.0), smoothstep(0.6, 5.0, e));
+              // the sun: twelve rays, long and short by turns, round a ring
+              float er = length(vGuv), ra = max(fwidth(er), 0.004);
+              if (er < 1.2 && vRestN.z > 0.0) {
+                float ea = atan(vGuv.y, vGuv.x) / 6.2831853 * 12.0;
+                float et = abs(fract(ea + 0.5) - 0.5) * 2.0;
+                float r1 = mod(floor(ea + 0.5), 2.0) < 0.5 ? 1.0 : 0.8;
+                float tpr = clamp((r1 - er) / (r1 - 0.52), 0.0, 1.0);
+                float ta = ra * 12.0 / (3.14159 * max(er, 0.2));
+                float ray = (1.0 - smoothstep(0.62 * tpr - ta, 0.62 * tpr + ta, et)) * smoothstep(0.52 - ra, 0.52 + ra, er) * step(er, r1);
+                float ring = 1.0 - smoothstep(0.035, 0.035 + ra, abs(er - 0.47));
+                emb = max(ray, ring);
+                embH = max(ray * (0.62 * tpr - et) * 1.2, ring * (1.0 - abs(er - 0.47) / 0.04));
+              }
+            #endif
+            gGilt = max(max(band, line), emb);
             vec2 c2 = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c2.y - c2.x);
-            vec3 gc = uTrimCol * (0.86 + gh(floor(rp * 70.0)) * 0.22); gc = mix(gc * 0.75, gc, leaf);
-            // a drawn line where the gilt meets the plate: it seats the trim and gives the edge an outline
-            col *= 1.0 - 0.42 * smoothstep(0.02, 0.22, vTw) * (1.0 - smoothstep(0.3, 0.62, vTw));
-            col = mix(col, gc, smoothstep(0.35, 0.7, vTw)); roughnessFactor = mix(roughnessFactor, 0.3, vTw); metalnessFactor = mix(metalnessFactor, 1.0, smoothstep(0.35, 0.7, vTw));
+            vec3 gc = uTrimCol * (0.92 + gh(floor(rp * 70.0)) * 0.12); gc = mix(gc * 0.86, gc, leaf);
+            col *= 1.0 - 0.55 * max(seat, max(inc, grv) * 0.85);
+            col = mix(col, gc, gGilt);
+            roughnessFactor = mix(roughnessFactor, 0.3 + (1.0 - leaf) * 0.2, gGilt); metalnessFactor = mix(metalnessFactor, 1.0, gGilt);
+            // relief for the light: a half-round bead on the band, a raised line, cut lines
+            // (the bead sits a little in from the rim, so the plate's cut edge stays flat)
+            float ec = smoothstep(0.22, 0.62, e) * (1.0 - smoothstep(0.62, 1.02, e));
+            gH = 0.0015 * ec * vTw.z + 0.001 * (1.0 - ly * ly) * line + 0.0007 * clamp(embH, 0.0, 1.0)
+               - 0.0005 * inc - 0.0007 * grv;
           }
           #endif
           // ---- deterioration
@@ -222,7 +274,7 @@ export function makeMaterial(kind, opts = {}, wear) {
           #if GK == 1 || GK == 2 || GK == 3 || GK == 4
             float sc = smoothstep(0.985, 1.0, abs(sin(dot(rp, normalize(vec3(3.0, 1.0, 2.0))) * 240.0 + gn(rp * 30.0) * 8.0)));
             sc *= step(1.0 - uScratch, gn(rp * 12.0));
-            col = mix(col, vec3(0.92, 0.88, 0.8) * (GK == 2 ? 1.2 : 0.7), sc * 0.7);
+            col = mix(col, vec3(0.92, 0.88, 0.8) * (GK == 2 ? 1.2 : 0.7), sc * 0.7 * smoothstep(0.02, 0.2, uScratch));
             roughnessFactor = mix(roughnessFactor, 0.6, sc);
             // dents
             float dent = uDamage * smoothstep(0.62, 0.8, gf(rp * 14.0 + 21.0));
@@ -260,6 +312,21 @@ export function makeMaterial(kind, opts = {}, wear) {
           diffuseColor.rgb = col;
           roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
         }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef GTRIM
+        {
+          // relief drawn in the shader, lit as form
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          vec3 grad = sign(det) * (dFdx(gH) * r1 + dFdy(gH) * r2);
+          normal = normalize(abs(det) * normal - grad);
+        }
+        #endif`)
+      .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
+        #if defined(GTRIM) && defined(USE_CLEARCOAT)
+        clearcoatNormal = normal;
+        #endif`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= mix(0.35, 1.0, vAO);
         reflectedLight.directDiffuse *= mix(0.72, 1.0, vAO);`)
@@ -287,6 +354,9 @@ export function makeMaterial(kind, opts = {}, wear) {
             #elif GK == 8
             // hair holds its colour in shadow and deepens: gold goes to amber, not to grey
             vec3 paint = mix(vec3(0.9, 0.76, 0.7), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.97, 0.84), term);
+            #elif GK == 1
+            // ivory keeps its warmth: the shadow side falls to a soft mauve, never to steel blue
+            vec3 paint = mix(vec3(0.9, 0.86, 0.96), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.99, 0.9), term);
             #else
             vec3 paint = mix(vec3(0.84, 0.92, 1.1), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.98, 0.86), term);
             #endif

@@ -210,13 +210,15 @@ export function buildCharacter(def, opts = {}) {
     const g = geomFrom(piece.fn, piece.box, piece.h, { aoField: piece.ao || piece.fn, aoScale: piece.aoScale ?? 0.012 });
     if (!g.index.count) continue;
     let material = mat[piece.mat];
-    if (piece.tweight || piece.trim) {
-      const pos = g.attributes.position.array, n = pos.length / 3, tw = new Float32Array(n), e = 0.0012 * u;
+    if (piece.tattr) {
+      const pos = g.attributes.position.array, n = pos.length / 3, tw = new Float32Array(n * 4), uv = new Float32Array(n * 2), em = piece.emblem;
       for (let v = 0; v < n; v++) {
-        const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
-        tw[v] = piece.tweight ? piece.tweight(x, y, z) : Math.min(1, Math.max(0, (piece.plain(x, y, z) - piece.trim(x, y, z)) / e * 0.5 + 0.5));
+        piece.tattr(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], tw, v * 4);
+        // an emblem is drawn in its own flat coordinates on the plate's front
+        uv[v * 2] = em ? (pos[v * 3] - em.c[0]) / em.r : 9; uv[v * 2 + 1] = em ? (pos[v * 3 + 1] - em.c[1]) / em.r : 9;
       }
-      g.setAttribute('tw', new THREE.BufferAttribute(tw, 1));
+      g.setAttribute('tw', new THREE.BufferAttribute(tw, 4));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       const key = piece.mat + '+' + piece.trimMat;
       material = mat[key] || (mat[key] = makeMaterial(mat[piece.mat].userData.kind, { ...mat[piece.mat].userData.opts, trim: mat[piece.trimMat].color }, wear));
     }
