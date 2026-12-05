@@ -7,6 +7,7 @@ import { Builder, mergeGeos, bakeGroup } from './builder.js';
 import * as TX from './textures.js';
 import { world as wmat, toon } from './materials.js';
 import { rng } from './util.js';
+import { buildStreets } from './streets.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -625,6 +626,9 @@ export function buildWorld(scene, cw, opts = {}) {
   // edge buildings so the bounds read as city blocks
   const edges = [[-140, -60, 130, 138], [-60, 40, 130, 138], [40, 140, 130, 138], [130, 138, -130, 130], [-138, -130, -130, 130]];
   edges.forEach(([x0, x1, z0, z1], i) => B.aabb(x0, x1, 0, 14 + (i % 3) * 5, z0, z1, [M.f2, M.f4, M.f1][i % 3], { uv: 8, collide: false }));
+
+  // the streets between the districts (js/streets.js)
+  cw.streetProps = buildStreets({ B, M, scene, cw, ground, hdr, sign, poolMat, pavers: G.pavers }).props;
 
   const meshes = B.finish(!opts.low);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };

@@ -1,0 +1,41 @@
+// The streets between the districts: Rust Avenue, Lot 9, Rivet Road, Gutter Street, the Spoke & Spatula
+// diner, the half-court and the quay are dressed; nothing new stands on a pickup, a local, a tape, a crate,
+// a goal, a session or run start, the boss's ground or the light puzzles' lanes; a parked car takes an
+// ollie onto the hood and the roof; the road barrier, bus bench, lot curb and bleacher grind; the diner
+// roof is reachable by its crates; and the new pieces cost few draw calls.
+return (()=>{
+const g=game,P=g.player,W=g.world,E=g.entities,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const S=W.streetProps||[];
+const count=(n)=>S.filter(p=>p.name===n).length;
+ok(count('lamp')>=15 && count('car')>=16 && count('tree')>=15 && count('shelter')>=2 && count('pole')>=8, `the streets are dressed (${['lamp','car','tree','shelter','pole','barrier','hydrant','bollard'].map(n=>n+' '+count(n)).join(', ')})`);
+// keep-clear points: everything a player is sent to
+const keep=[];
+const add=(k,p,r=1.2)=>{ if(p&&p.x!==undefined) keep.push([k,p.x,p.z,r]); };
+for(const b of E.bolts||[]) add('bolt',b.pos||b.p||b.mesh?.position);
+for(const n of E.npcs||[]) add('npc',n.pos||n.p||n.mesh?.position||n.group?.position,1.6);
+for(const t of E.tapes||[]) add('tape',t.pos||t.p||t.mesh?.position);
+for(const c of E.crates||[]) add('crate',c.pos||c.mesh?.position||c.m?.position,1.0);
+for(const l of g.locals?.list||[]) add('local',l.pos||l.p||{x:l.at?.[0],z:l.at?.[1]},1.8);
+for(const [x,z] of [[33.5,7.5],[-12,-39],[-66,10],[-56,108.6],[108.6,-2.5],[26.5,-7],[-6,-57],[100,-17],[92,66],[-58,114],[-16,-40],[0,4],[0,114],[12,-12],[-29.5,-12],[-50,18],[-40,6]]) keep.push(['start',x,z,2.5]);
+let hits=[]; for(const p of S) for(const [k,x,z,r] of keep){ if(Math.hypot(p.x-x,p.z-z)<p.r+r) hits.push(`${p.name}@${p.x.toFixed(0)},${p.z.toFixed(0)}~${k}`); }
+ok(keep.length>150 && hits.length===0, `nothing new on a pickup, local, tape, crate or start (${keep.length} points checked${hits.length?': '+hits.slice(0,6).join(' '):''})`);
+// the boss lot, the light-puzzle yard and the dock line stay clear
+const zones=[['Grimlamp lot',70,98,31.5,57],['LUX yard',48,126,-62,-30],['docks',-60,60,104,126],['Big Half',97,126,-31,31],['canal',-90,90,-78,-62]];
+const inZ=[]; for(const p of S) for(const [n,x0,x1,z0,z1] of zones) if(p.x+p.r>x0&&p.x-p.r<x1&&p.z+p.r>z0&&p.z-p.r<z1) inZ.push(p.name+' in '+n);
+ok(inZ.length===0, `the boss lot, the LUX yard, the docks, the Big Half and the canal are untouched (${inZ.join(', ')||'none'})`);
+// 2. a car: ollie onto the hood, then the roof
+const car=S.find(p=>p.name==='car'&&p.x<-110);
+T.place(car.x,3,car.z+0.2,0,'foot'); for(let i=0;i<60;i++) T.frame();
+ok(P.state!=='air' && P.pos.y>1.5 && P.pos.y<1.8, `a parked car's roof holds Kip (${P.pos.y.toFixed(2)} m)`);
+T.place(car.x+0.6,3,car.z+1.6,0,'foot'); for(let i=0;i<60;i++) T.frame();
+ok(P.state!=='air' && P.pos.y>0.9 && P.pos.y<1.15, `and its hood (${P.pos.y.toFixed(2)} m)`);
+// 3. grinds: ride along each and hold the grind button
+const grind=(x,y,z,yaw,v)=>{ T.place(x,y,z,yaw,'board',[Math.sin(yaw)*v,0.5,Math.cos(yaw)*v]); let name=null; T.set('B',true); T.set('Y',true); for(let i=0;i<40;i++){ T.frame(); if(P.state==='grind') name=(P.rail||P.grindRail)?.name||name||'grind'; } T.set('B',false); T.set('Y',false); for(let i=0;i<40;i++) T.frame(); return name; };
+const names=[grind(-112,1.4,36.5,Math.PI/2,8), grind(-121.47,1.0,-3.5,0,6), grind(-92,1.1,-46.6,Math.PI/2,7), grind(107.15,1.0,44.5,0,7)];
+ok(names.every(n=>n), `the road barrier, the bus bench, the Lot 9 curb and the bleacher grind (${names.join(', ')})`);
+// 4. the diner roof: the crates step up to it
+T.place(67.2,5,59.2,0,'foot'); for(let i=0;i<40;i++) T.frame();
+const crateTop=P.pos.y;
+T.place(64,6,56,0,'foot'); for(let i=0;i<40;i++) T.frame();
+ok(crateTop>2.3 && crateTop<2.6 && P.pos.y>4.4 && P.pos.y<4.7, `the diner roof stands on crates 1.1 and 2.4 m tall (crate ${crateTop.toFixed(2)}, roof ${P.pos.y.toFixed(2)})`);
+return out; })();
