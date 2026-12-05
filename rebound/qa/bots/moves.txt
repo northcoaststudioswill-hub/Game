@@ -1,0 +1,76 @@
+// The street moves, played with the pad. CAVEMAN: mid-combo, D-pad down hops off the board and an orange run
+// meter starts; D-pad down again (or any way back onto the board) before it empties carries the combo on with a
+// Caveman; letting it run out banks the combo at 3.2 s. POST SPINS: the grind button coming down on a hydrant,
+// bollard or bin balances the board on top and spins; the stick keeps the needle centred, jump pops off, no
+// balancing spins you off. SKITCH: the Rivet Bros. van drives its route; from behind on the board the grab
+// prompt grabs the bumper and tows Kip; grab again slingshots off faster than the van; the van stops for a
+// skater standing in the road. FOCUS: R3 with HYPE halves the speed of time and burns the meter; it switches
+// off when the meter is empty, and does nothing without HYPE.
+return (async()=>{
+const g=game,P=g.player,V=g.traffic,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); const fr=(st={})=>T.frame(st); const tick=()=>new Promise(r=>setTimeout(r,0));
+g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+ok((g.world.posts||[]).length>=20, 'posts '+(g.world.posts||[]).length);
+// caveman
+T.place(-6,0.1,12,0,'board',[0,0,6]); P.state='ground'; for(let i=0;i<20;i++) fr();
+g.combo.add('Kickflip',300);
+T.set('DOWN',true); fr(); T.set('DOWN',false); for(let i=0;i<30;i++) fr();
+ok(P.mode==='foot' && P.runT>0 && g.combo.active && g.combo.list.includes('Hop Off'), `hop off ${P.mode} run ${P.runT?.toFixed(2)} ${g.combo.list}`);
+T.set('DOWN',true); fr(); T.set('DOWN',false); for(let i=0;i<5;i++) fr();
+ok(P.mode==='board' && g.combo.list.some(n=>/Caveman/.test(n)), `back on ${P.mode} ${g.combo.list}`);
+const gbG=g.input.layout==='standard'?'B':'Y';
+const post=g.world.posts.find(p=>p.kind==='bollard'&&p.z>29);
+T.place(post.x-0.2,post.y+1.2,post.z-0.3,0,'board',[0.3,-1,0.4]);
+T.set(gbG,true); let perch=false, y0; for(let i=0;i<20;i++){ fr(); if(P.state==='perch') perch=true; } T.set(gbG,false);
+const yaw0=P.yaw; let maxBal=0;
+for(let i=0;i<90;i++){ fr({lx: -P.balance*1.5}); maxBal=Math.max(maxBal,Math.abs(P.balance)); }
+ok(perch && P.state==='perch' && Math.abs(P.pos.y-post.y)<0.1, `post spin on ${post.kind} (${P.state}, y ${P.pos.y.toFixed(2)})`);
+ok(g.combo.list.includes('Post Spin') && g.combo.base>200, `scores ${g.combo.list} ${Math.round(g.combo.base)}`);
+T.set('A',true); fr(); fr(); T.set('A',false); for(let i=0;i<10;i++) fr();
+ok(P.state==='air' && P.vel.y>0, `jump off ${P.state}`);
+for(let i=0;i<120;i++) fr();
+ok(P.state!=='bail', 'lands '+P.state);
+// no stick: falls off eventually
+T.place(post.x,post.y+1,post.z,0,'board',[0,-1,0]); T.set(gbG,true); for(let i=0;i<15;i++) fr(); T.set(gbG,false);
+let bailed=false; for(let i=0;i<600;i++){ fr(); if(P.state==='bail'){bailed=true;break;} }
+ok(bailed, 'without balancing Kip spins off');
+// run meter expiry
+for(let i=0;i<120;i++) fr();
+T.place(-6,0.1,12,0,'board',[0,0,6]); P.state='ground'; for(let i=0;i<20;i++) fr();
+g.combo.add('Kickflip',300); let banked=null; const ob=g.combo.onBank; g.combo.onBank=(s,n,m)=>{ banked=s; ob?.(s,n,m); };
+T.set('DOWN',true); fr(); T.set('DOWN',false);
+let t=0; while(g.combo.active && t<400){ fr(); t++; }
+g.combo.onBank=ob;
+ok(banked>0 && t>150 && t<215, `run meter runs out after ${(t/60).toFixed(1)} s and banks ${banked}`);
+const gb=g.input.layout==='standard'?'Y':'B';
+// run the van along, then put Kip behind it
+for(let i=0;i<60;i++) fr();
+ok(V.speed>5 && V.vel.length()>5, `the van drives (${V.vel.length().toFixed(1)} m/s at ${V.pos.x.toFixed(0)},${V.pos.z.toFixed(0)})`);
+const behind=V.pos.clone().addScaledVector(V.fwd,-4.2);
+T.place(behind.x,0.02,behind.z,V.yaw,'board',[V.vel.x,0,V.vel.z]); P.state='ground'; for(let i=0;i<6;i++){ fr({ly:-1}); }
+const st0=P.state, d0=(()=>{const r=P.pos.clone().sub(V.pos); return -r.dot(V.fwd);})(); const pt=document.getElementById('prompt').textContent;
+ok(/Skitch/.test(pt), `the prompt offers a skitch behind it ("${pt}", ${st0}, ${d0.toFixed(1)} m back)`);
+T.set(gb,true); fr(); fr(); T.set(gb,false); fr();
+ok(P.state==='skitch', 'grab grabs the bumper: '+P.state);
+const p0=P.pos.clone(); for(let i=0;i<150;i++) fr({lx:-P.balance*1.6});
+ok(P.state==='skitch' && P.pos.distanceTo(p0)>8 && g.combo.list.includes('Skitch'), `Kip is towed ${P.pos.distanceTo(p0).toFixed(1)} m (${P.state})`);
+T.set(gb,true); fr(); fr(); T.set(gb,false); fr();
+ok(P.state!=='skitch' && P.speedH>V.speed+2 && g.combo.list.includes('Slingshot'), `letting go slingshots at ${P.speedH.toFixed(1)} m/s (van ${V.speed.toFixed(1)})`);
+for(let i=0;i<120;i++) fr();
+// the van slows for Kip standing in the road
+for(let i=0;i<60;i++) fr();
+for(let i=0;i<900 && (V.turnT>0 || V.s<15 || V.s>V.len-15);i++) fr();
+const ah=V.pos.clone().addScaledVector(V.fwd,6); T.place(ah.x,0.1,ah.z,0,'foot'); let minS=99; for(let i=0;i<90;i++){ fr(); minS=Math.min(minS,V.speed); }
+ok(minS<1, `the van stops for Kip in the road (${minS.toFixed(2)} m/s)`);
+T.place(0,0.1,10,0,'foot'); for(let i=0;i<60;i++) fr();
+// FOCUS
+for(let i=0;i<60;i++) fr();
+T.place(-6,0.1,12,0,'foot'); for(let i=0;i<20;i++) fr();
+P.hype=1; const s0=V.s; fr(); const per=Math.abs(V.s-s0);
+T.set('R3',true); fr(); T.set('R3',false); fr();
+const s1=V.s; fr(); const per2=Math.abs(V.s-s1);
+ok(P.slowmo && document.body.classList.contains('focus') && per2<per*0.6, `R3 with HYPE: Focus halves time (van ${per.toFixed(3)} → ${per2.toFixed(3)} m a frame)`);
+let n=0; while(P.slowmo && n<2000){ fr(); n++; }
+ok(!P.slowmo && P.hype<=0.001 && n>300, `it burns the HYPE meter and switches off when it's empty (${(n/60).toFixed(1)} s of frames)`);
+T.set('R3',true); fr(); T.set('R3',false); fr();
+ok(!P.slowmo, 'with no HYPE, R3 does nothing');
+return out;})();

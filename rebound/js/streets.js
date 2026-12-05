@@ -16,6 +16,9 @@ export function buildStreets(ctx) {
   const { B, M, scene, cw, ground, hdr, poolMat } = ctx;
   const props = []; // [name, x, z, radius]: what streets.txt checks against routes and pickups
   const note = (name, x, z, r) => props.push({ name, x, z, r });
+  // tops a board can spin on (post spins in js/player.js): hydrants, bins and bollards
+  const posts = cw.posts || (cw.posts = []);
+  const post = (x, y, z, kind) => posts.push({ x, y, z, kind });
   // local offset (lx, lz) under a yaw, the same convention as the builder and the colliders
   const at = (x, z, yaw, lx, lz) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
@@ -79,12 +82,12 @@ export function buildStreets(ctx) {
     B.add(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), C.red, x, 0.62, z);
     B.add(new THREE.CylinderGeometry(0.08, 0.08, 0.56, 8), C.red, x, 0.42, z, 0, 0, Math.PI / 2);
     B.add(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10), C.red, x, 0.08, z);
-    note('hydrant', x, z, 0.3);
+    note('hydrant', x, z, 0.3); post(x, 0.62, z, 'hydrant');
   };
   const bin = (x, z) => {
     B.cyl(x, 0, z, 0.34, 0.92, C.green, { seg: 12 });
     B.add(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 12), M.dark, x, 0.96, z);
-    note('bin', x, z, 0.4);
+    note('bin', x, z, 0.4); post(x, 0.92, z, 'bin');
   };
   const newsbox = (x, z, yaw, mat = C.blue) => {
     B.box(x, 0, z, 0.55, 1.0, 0.48, mat, { yaw, uv: 1 });
@@ -230,8 +233,9 @@ export function buildStreets(ctx) {
   }
 
   // ---------------------------------------------------------------- RIVET ROAD (between the Galleria and the Playground)
-  barrier(-114, 36.5, -104, 36.5); barrier(-100, 36.5, -90, 36.5); barrier(-86, 36.5, -76, 36.5);
-  for (const x of [-116, -88]) { cone(x, 38.6); cone(x + 1.2, 38.8); }
+  // (the Rivet Bros. van drives this road at z 39 and turns up Rust Avenue at x -109: js/traffic.js)
+  barrier(-100, 36.5, -90, 36.5); barrier(-86, 36.5, -76, 36.5); barrier(-72, 36.5, -64, 36.5);
+  for (const x of [-102, -88]) { cone(x, 35.2); cone(x + 1.2, 35.0); }
   for (const x of [-110, -90, -72]) lamp(x, 30.6, 0);
   car(-108, 44.4, Math.PI / 2); car(-97, 44.4, -Math.PI / 2); car(-79, 44.4, Math.PI / 2);
   { const a = pole(-114, 46.8, Math.PI / 2), b = pole(-94, 46.8, Math.PI / 2), c = pole(-74, 46.8, Math.PI / 2); wires(a, b); wires(b, c); }
@@ -240,6 +244,9 @@ export function buildStreets(ctx) {
   // ---------------------------------------------------------------- the plaza's south edge and GUTTER STREET to the junkyard
   for (const x of [-24, -12, 24]) tree(x, 32.5);
   for (const x of [-46, -26, 30]) lamp(x, 40.8, Math.PI);
+  // a line of short bollards along the plaza's south edge and a couple of bins: spots for post spins
+  for (const x of [-20, -16, 12, 16]) { B.cyl(x, 0, 29.4, 0.2, 0.7, M.concreteDark, { seg: 10 }); B.add(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 10), M.yellow, x, 0.56, 29.4); note('bollard', x, 29.4, 0.3); post(x, 0.7, 29.4, 'bollard'); }
+  bin(-27, -2); bin(27.5, 25);
   bin(-8, 31.8); newsbox(-6.6, 31.8, 0); newsbox(-5.9, 31.8, 0, C.red); hydrant(18.5, 31.6);
   shelter(-38, 32.2, 0, 'BUS 3');
   dumpster(-23.2, 46, Math.PI / 2); dumpster(-23.2, 49, Math.PI / 2, C.blue);
@@ -304,7 +311,7 @@ export function buildStreets(ctx) {
   for (const x of [-112, -100, -88, -76, -44, -32, -20, 20, 32, 44, 76, 88, 100, 112]) {
     B.cyl(x, 0, -88.9, 0.22, 0.75, M.dark, { seg: 10 });
     B.add(new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.dark, x, 0.75, -88.9);
-    note('bollard', x, -88.9, 0.3);
+    note('bollard', x, -88.9, 0.3); post(x, 0.75, -88.9, 'bollard');
   }
   for (const [x, label] of [[-96, 'BAY 1'], [-66, 'BAY 2'], [-8, 'BAY 3'], [12, 'BAY 4'], [58, 'BAY 5'], [96, 'BAY 6']]) {
     B.add(boxGeo(5, 4, 0.12, 2), M.metal, x, 2, -89.96);

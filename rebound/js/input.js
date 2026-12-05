@@ -6,10 +6,10 @@
 // and drives rumble.
 import { clamp } from './util.js';
 
-const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special'];
+const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special', 'focus'];
 
 // Xbox standard mapping (W3C "standard" gamepad layout)
-const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
+const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'focus' };
 // Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
 // "skater" is the default: a full old-school skate-game feel on top of the classic face buttons. Hold A to
 // crouch and let go to ollie (longer hold, higher pop), flick the stick up-down for a manual (down-up for a

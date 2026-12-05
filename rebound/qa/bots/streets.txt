@@ -31,7 +31,7 @@ T.place(car.x+0.6,3,car.z+1.6,0,'foot'); for(let i=0;i<60;i++) T.frame();
 ok(P.state!=='air' && P.pos.y>0.9 && P.pos.y<1.15, `and its hood (${P.pos.y.toFixed(2)} m)`);
 // 3. grinds: ride along each and hold the grind button
 const grind=(x,y,z,yaw,v)=>{ T.place(x,y,z,yaw,'board',[Math.sin(yaw)*v,0.5,Math.cos(yaw)*v]); let name=null; T.set('B',true); T.set('Y',true); for(let i=0;i<40;i++){ T.frame(); if(P.state==='grind') name=(P.rail||P.grindRail)?.name||name||'grind'; } T.set('B',false); T.set('Y',false); for(let i=0;i<40;i++) T.frame(); return name; };
-const names=[grind(-112,1.4,36.5,Math.PI/2,8), grind(-121.47,1.0,-3.5,0,6), grind(-92,1.1,-46.6,Math.PI/2,7), grind(107.15,1.0,44.5,0,7)];
+const names=[grind(-98,1.4,36.5,Math.PI/2,8), grind(-121.47,1.0,-3.5,0,6), grind(-92,1.1,-46.6,Math.PI/2,7), grind(107.15,1.0,44.5,0,7)];
 ok(names.every(n=>n), `the road barrier, the bus bench, the Lot 9 curb and the bleacher grind (${names.join(', ')})`);
 // 4. the diner roof: the crates step up to it
 T.place(67.2,5,59.2,0,'foot'); for(let i=0;i<40;i++) T.frame();

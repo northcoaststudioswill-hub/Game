@@ -34,6 +34,7 @@ import { makeSky, TimeOfDay } from './sky.js';
 import { Opening } from './opening.js';
 import { Ambient } from './ambient.js';
 import { Lore } from './lore.js';
+import { Traffic } from './traffic.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } from './glyphs.js';
@@ -96,6 +97,7 @@ class Game {
     this.opening = new Opening(this);
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
+    this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -578,6 +580,9 @@ class Game {
 
   step(dt, last) {
     const p = this.player;
+    // FOCUS: the world runs at half speed while Kip burns HYPE (js/player.js)
+    if (p.slowmo && this.state === 'play') dt *= 0.5;
+    document.body.classList.toggle('focus', !!p.slowmo);
     this.celebrateT = Math.max(0, this.celebrateT - dt);
     if (this.playground.building) {
       this.playground.updateBuild(dt);
@@ -615,6 +620,7 @@ class Game {
     this.opening.update(dt);
     this.ambient.update(dt);
     this.lore.update(dt);
+    this.traffic.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
   }
@@ -622,7 +628,8 @@ class Game {
   updateHUD() {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
-    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip', p.balance, p.state === 'manual');
+    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip' || p.state === 'perch' || p.state === 'skitch', p.balance, p.state === 'manual');
+    this.hud.run?.(p.runT > 0 ? p.runT / 3.2 : 0);
     this.hud.hype(p.hype || 0, p.mode === 'board');
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();

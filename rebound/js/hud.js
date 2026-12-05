@@ -21,13 +21,14 @@ export class HUD {
     e.combo.classList.add('on');
     e.comboList.textContent = c.list.slice(-6).join(' + ');
     e.comboScore.textContent = `${Math.round(c.base).toLocaleString()} × ${Math.max(1, c.mult).toFixed(1).replace('.0', '')}`;
-    e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
+    if (!this._run) e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
   }
   hype(v, show) {
     const e = this._hypeEl || (this._hypeEl = $('#hype')); if (!e) return;
     const full = v >= 1;
     e.classList.toggle('show', show || v > 0.02);
     e.style.setProperty('--hype', Math.max(0, Math.min(1, v)).toFixed(3));
+    const some = v > 0.08; if (some !== this._hypeSome) { this._hypeSome = some; document.body.classList.toggle('hype-some', some); }
     if (full !== this._hypeFull) { this._hypeFull = full; e.classList.toggle('full', full); document.body.classList.toggle('hype-full', full); }
   }
   banked(score, names, landed = true) {
@@ -35,6 +36,11 @@ export class HUD {
     e.textContent = landed ? `+${score.toLocaleString()}` : `BAIL −${score.toLocaleString()}`;
     e.className = landed ? 'pop good' : 'pop bad';
     void e.offsetWidth; e.classList.add('go');
+  }
+  // the run meter: the combo clock turns orange while Kip is off the board mid-combo
+  run(k) {
+    const on = k > 0; if (on !== this._run) { this._run = on; this.el.combo.classList.toggle('run', on); }
+    if (on) this.el.combo.style.setProperty('--clock', Math.max(0, Math.min(1, k)).toFixed(3));
   }
   balance(show, v, vertical = false) {
     this.el.bal.classList.toggle('on', show);
@@ -149,6 +155,9 @@ export class HUD {
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
       `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph(feel() ? 'sprint' : 'grind')} right after a quarter-pipe landing = revert`,
       `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
+      `Mid-combo, ${glyph('foot')} hops off: run, climb, then ${glyph('foot')} again before the orange meter empties = Caveman (jump first for an Air Caveman)`,
+      `${glyph('grind')} coming down on a hydrant, bollard or bin: post spin (${glyph('move')} balances, ${glyph('trick')} reverses) · ${glyph('grab')} behind the scrap van: skitch, ${glyph('grab')} again to slingshot`,
+      `${glyph('focus')} Focus: half-speed time while the HYPE meter lasts`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
@@ -157,6 +166,7 @@ export class HUD {
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
+      ['Caveman: hop off mid-combo, then back on before the run meter empties', 'foot'], ['Post spin (coming down on a hydrant, bollard or bin)', 'grind'], ['Skitch the scrap van (from behind on the board; again to let go)', 'grab'], ['Focus: half-speed time, burns HYPE', 'focus'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],

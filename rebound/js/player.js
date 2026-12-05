@@ -21,6 +21,7 @@ const MODE = {
   crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
+const RUN_T = 3.2; // seconds on foot a combo survives after hopping off the board (get back on to keep it)
 const GOO_SECS = 5;      // seconds of clinging per refill
 const HAND_Y = 1.5;      // hands above the feet when hanging (the hang pose, measured)
 const _swingA = new THREE.Vector3(), _swingD = new THREE.Vector3();
@@ -168,11 +169,19 @@ export class Player {
       if (d > 4) { this.g.fx.burst(this.mox.pos, 0x35d6e8, 10, 3); this.g.fx.burst(this.pos, 0x35d6e8, 10, 3); }
       this.g.audio.chirp(1.4);
     }
+    const wasBoard = this.mode === 'board', wasFoot = ON_FOOT(this.mode);
     if (f === 'foot' && this.mode !== 'foot') {
       // hop off: a little vertical pop keeps it flowing
       if (this.grounded) { this.vel.y = 5; this.state = 'air'; }
     }
     this.setMode(f);
+    // CAVEMAN: hop off mid-combo and the run meter starts; get back on the board before it empties and
+    // the combo carries on (more if you jump back on in the air)
+    if (wasBoard && f === 'foot' && this.combo.active) { this.runT = RUN_T; this.combo.add('Hop Off', 60, 0.5); }
+    else if (wasFoot && f === 'board' && this.runT > 0 && this.combo.active) {
+      const air = this.state === 'air'; this.runT = 0;
+      this.combo.add(air ? 'Air Caveman' : 'Caveman', air ? 400 : 250); this.g.audio.trick(); this.kip.squash.kick(4);
+    }
   }
 
   update(dt) {
@@ -180,6 +189,7 @@ export class Player {
     if (this.locked) { this.vel.set(0, 0, 0); this.animate(dt); return; }
     this.invuln = Math.max(0, this.invuln - dt);
     this.wallCD = Math.max(0, this.wallCD - dt);
+    this.perchCD = Math.max(0, (this.perchCD || 0) - dt);
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
     if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
@@ -189,12 +199,20 @@ export class Player {
     else if (!this.combo.active && this.hype < 1) this.hype = Math.max(0, (this.hype || 0) - dt * 0.03); // a full meter waits to be used
     this._hypeBase = cb;
     if (this.special && (this.mode !== 'board' || this.state !== 'air')) this.special = null;
+    // FOCUS (right stick click): half-speed time for as long as the HYPE meter lasts, or until clicked again
+    if (inp.take('focus', 0)) {
+      if (this.slowmo) this.slowmo = false;
+      else if ((this.hype || 0) > 0.08) { this.slowmo = true; this.g.audio.tone?.(520, 260, 0.35, 'sine', 0.08); }
+      else this.g.hud?.toast('Focus needs HYPE: land some tricks first');
+    }
+    if (this.slowmo) { this.hype = Math.max(0, (this.hype || 0) - dt * 0.3); if (this.hype <= 0 || this.state === 'bail') this.slowmo = false; }
     // form switching – any time, any state
     if (inp.take('form1', 0)) this.tryForm('board');
     if (inp.take('form2', 0)) this.tryForm('rubber');
     if (inp.take('form3', 0)) this.tryForm('heavy');
     // D-pad down: hop off; on foot it reaches for Sticky (press again to put the goo away)
-    if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
+    // (with the run meter going, the same button puts Kip straight back on the board)
+    if (inp.take('foot', 0)) this.tryForm(this.runT > 0 && ON_FOOT(this.mode) && !this.carrying ? 'board' : this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
     if (inp.take('form5', 0)) this.tryForm('crystal');
     const bumperSpin = inp.feel && this.mode === 'board' && this.state === 'air';
@@ -209,7 +227,9 @@ export class Player {
     this.swingCD = Math.max(0, this.swingCD - dt);
     if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
     this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip') this.checkGrind();
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch') {
+      if (!(this.mode === 'board' && this.state === 'air' && this.tryPerch())) this.checkGrind();
+    }
 
     switch (this.state) {
       case 'bail': this.updateBail(dt); break;
@@ -220,6 +240,8 @@ export class Player {
       case 'ceil': this.updateCeil(dt); break;
       case 'swing': this.updateSwing(dt); break;
       case 'lip': this.updateLip(dt); break;
+      case 'perch': this.updatePerch(dt); break;
+      case 'skitch': this.updateSkitch(dt); break;
       default:
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
@@ -235,7 +257,11 @@ export class Player {
     if (this.groundCol?.type === 'ramp') this.rampT = 0; else this.rampT = (this.rampT ?? 9) + dt;
     if (this.state === 'ground') drain = this.mode === 'board' ? (this.rampT < 0.6 ? 2.0 : 4.2) : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
-    this.combo.tick(dt, drain);
+    if (this.runT > 0) {
+      // the run meter owns the combo clock while Kip is off the board
+      if (!this.combo.active || !ON_FOOT(this.mode) || this.state === 'bail') this.runT = 0;
+      else { this.runT -= dt; this.combo.clock = Math.max(0.001, this.runT); if (this.runT <= 0) { this.runT = 0; this.combo.bank(); } }
+    } else this.combo.tick(dt, drain);
     this.animate(dt);
   }
 
@@ -583,6 +609,78 @@ export class Player {
     if (this.speedH < 1.2) this.endManual();
   }
   endManual() { if (this.state === 'manual') this.state = 'ground'; }
+
+  // ---------------------------------------------------------------- post spins
+  // Come down on top of a hydrant, bollard or bin with the grind button and Kip balances the board on it and
+  // spins. Stick left/right keeps the needle in the middle; trick reverses the spin; jump pops off the way
+  // Kip is facing.
+  tryPerch() {
+    const inp = this.input; if (!(inp.pressed('grind', 0.3) || inp.held.grind) || this.vel.y > 3) return false;
+    let best = null, bd = 0.85;
+    for (const p of this.g.world.posts || []) {
+      if (p === this.lastPerch && (this.perchCD || 0) > 0) continue;
+      const d = Math.hypot(this.pos.x - p.x, this.pos.z - p.z), dy = this.pos.y - p.y;
+      if (d < bd && dy > -0.45 && dy < 2.2) { bd = d; best = p; }
+    }
+    if (!best) return false;
+    inp.consume('grind');
+    this._snapFrom = this.pos.clone();
+    this.state = 'perch'; this.perch = best; this.lastPerch = best; this.perchT = 0;
+    this.spinDir = (this.turnRate || 0) < 0 ? -1 : 1; this.balance = (Math.random() - 0.5) * 0.3; this.balVel = 0;
+    this.flip = null; this.grabbing = null; this.vertAir = false;
+    this.combo.add('Post Spin', 200); this.g.audio.noise(0.1, 1600, 0.25, 'bandpass', 0, 3); this.kip.squash.kick(-3); this.g.rumble?.(0.4, 0.2, 90);
+    return true;
+  }
+  updatePerch(dt) {
+    const inp = this.input, p = this.perch; this.perchT += dt;
+    this.pos.set(p.x, p.y + 0.02, p.z); this.vel.set(0, 0, 0);
+    if (this._snapFrom) { this.visOff.copy(this._snapFrom).sub(this.pos); if (this.visOff.length() > 2) this.visOff.setLength(2); this._snapFrom = null; }
+    this.yaw = wrapAngle(this.yaw + this.spinDir * 7.5 * dt);
+    const diff = 0.7 + Math.min(2.6, this.perchT * 0.45);
+    this.balVel += (this.balance * 1.5 + (Math.random() - 0.5) * 1.7 * diff) * dt;
+    this.balVel += inp.move.x * 4.4 * dt;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    if (inp.take('trick', 0.1)) { this.spinDir *= -1; this.combo.add('Switch Spin', 120); this.g.audio.trick(); this.kip.squash.kick(3); }
+    this.combo.flow('Post Spin', 240, dt);
+    if (Math.random() < 0.3) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.06, 0)), new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), 1);
+    if (Math.abs(this.balance) > 1) { this.perchCD = 1; this.pos.x += Math.sin(this.yaw) * 0.6; this.pos.z += Math.cos(this.yaw) * 0.6; this.state = 'air'; this.doBail('Spun off the post'); return; }
+    if (inp.take('jump', 0.14)) {
+      this.state = 'air'; this.vel.set(Math.sin(this.yaw) * 5.5, 8.8, Math.cos(this.yaw) * 5.5); this.pos.y += 0.05;
+      this.jumpHeld = true; this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0; this.spinAcc = 0; this.perchCD = 0.6;
+      this.g.audio.ollie(); this.kip.squash.kick(5); this.combo.add('Ollie', 40, 0); this.popT = 0; this.input.consume('grind');
+    }
+  }
+
+  // ---------------------------------------------------------------- skitching (js/traffic.js)
+  startSkitch(van) {
+    if (this.mode !== 'board' || this.state !== 'ground') return;
+    this.state = 'skitch'; this.van = van; this.skitchT = 0; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0;
+    this._snapFrom = this.pos.clone(); this.input.consume('grab');
+    this.combo.add('Skitch', 150); this.g.audio.clank?.(); this.kip.squash.kick(3); this.g.rumble?.(0.4, 0.2, 120);
+  }
+  updateSkitch(dt) {
+    const inp = this.input, v = this.van; this.skitchT += dt;
+    const diff = 0.6 + Math.min(2.2, this.skitchT * 0.22);
+    this.balVel += (this.balance * 1.3 + (Math.random() - 0.5) * 1.5 * diff) * dt;
+    this.balVel += inp.move.x * 4.0 * dt;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    v.hold(this.balance * 0.7, this.pos);
+    if (this._snapFrom) { this.visOff.copy(this._snapFrom).sub(this.pos); if (this.visOff.length() > 2) this.visOff.setLength(2); this._snapFrom = null; }
+    this.vel.copy(v.vel); this.yaw = v.yaw; this.normal.set(0, 1, 0);
+    this.combo.flow('Skitch', 200, dt); this.combo.hold();
+    if (Math.random() < v.speed / 30) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.05, 0)), v.fwd.clone().negate(), 1);
+    if (Math.abs(this.balance) > 1) { this.state = 'ground'; this.van = null; this.doBail('Lost the bumper'); return; }
+    // let go: grab again, jump, or the van stops to turn round
+    const jump = inp.take('jump', 0.14), let_ = jump || inp.take('grab', 0.1) || v.turnT > 0 || this.skitchT > 12;
+    if (let_) {
+      const sp = Math.max(v.speed, 4) + 5;
+      this.vel.set(v.fwd.x * sp, jump ? 8.8 : 0, v.fwd.z * sp); this.state = jump ? 'air' : 'ground'; this.van = null;
+      if (jump) { this.jumpHeld = true; this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0; this.spinAcc = 0; this.popT = 0; this.g.audio.ollie(); }
+      this.combo.add('Slingshot', 150); this.kip.squash.kick(4);
+    }
+  }
 
   // ---------------------------------------------------------------- wallplant
   wallplant(n) {
@@ -1460,7 +1558,7 @@ export class Player {
       else if (this.g.celebrateT > 0) clip = 'celebrate';
       else if (this.g.talking) clip = 'talk';
     } else if (mode === 'board') {
-      clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+      clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' || st === 'perch' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }

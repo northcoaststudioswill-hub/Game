@@ -177,6 +177,9 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .pad .s { right: 0; bottom: 140px; width: 56px; height: 56px; font-size: 10px; }
 .pad .sp { right: 62px; bottom: 186px; width: 92px; height: 40px; border-radius: 14px; font-size: 11px; background: var(--yellow); display: none; box-shadow: 0 0 12px 3px var(--yellow), 3px 3px 0 var(--ink); }
 body.hype-full:not(.building) .pad .sp { display: grid; }
+.pad .fo { right: 150px; bottom: 194px; width: 64px; height: 34px; border-radius: 12px; font-size: 10px; background: #c9a6ff; display: none; }
+body.hype-some:not(.building) .pad .fo, body.focus .pad .fo { display: grid; }
+body.focus .pad .fo { background: #fff3dc; box-shadow: 0 0 10px 3px #c9a6ff, 3px 3px 0 var(--ink); }
 .forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
 .forms .tb { position: static; width: min(48px, calc((100vw - 64px) / 6)); height: 48px; border-radius: 12px; font: 16px var(--head); }
 .tb.pause { top: max(10px, env(safe-area-inset-top)); right: 84px; width: 44px; height: 44px; font-size: 14px; }
@@ -550,3 +553,9 @@ body.dlg-skip #dSkip { display: inline-block; }
 #titleCard.on { animation: slam 3.6s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes slam { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(.95); } 16% { transform: translate(-50%, -50%) scale(1.04); } 22%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { #titleCard.on { animation: fadeCard 3.6s both; transform: translate(-50%, -50%); } @keyframes fadeCard { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } } }
+/* the run meter: off the board mid-combo, the combo clock turns orange and says so (js/hud.js run) */
+#combo.run .clock { background: #ff8a2f; box-shadow: 0 0 8px #ff8a2f; position: relative; }
+#combo.run .clock::after { content: 'BACK ON THE BOARD!'; position: absolute; left: 50%; top: 9px; transform: translateX(-50%); white-space: nowrap; font: 900 11px var(--body); letter-spacing: 1px; color: #ffb070; text-shadow: 0 1px 0 var(--ink), 0 0 4px var(--ink); }
+/* FOCUS: half-speed time; the picture cools and the edges darken while it lasts */
+body.focus #game, body.focus canvas { filter: saturate(0.6) contrast(1.08) brightness(0.95); }
+body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 0 160px 40px rgba(40,80,140,.45); }

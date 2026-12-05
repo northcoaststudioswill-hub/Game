@@ -65,6 +65,23 @@ there are no asset files.
   layout switches back to Standard (press-to-ollie, B grind, Y grab), Classic skate or Southpaw. The help
   card, Skate School and Trick Book explain whichever is on. Bot-tested (`qa/bots/controls.txt`);
   not yet felt by a person on a real pad.
+- **New: street moves.** Four new ways to keep a combo going out on the streets:
+  - **Caveman:** mid-combo, D-pad ↓ (touch: F) hops off the board. An orange run meter replaces the combo
+    clock, and Kip has 3.2 s to run, jump or climb before getting back on (D-pad ↓ again) for a Caveman,
+    worth 250. Getting back on in the air is an Air Caveman, worth 400. Let the meter run out and the
+    combo banks.
+  - **Post spins:** come down on a hydrant, bollard or bin with the grind button held and Kip balances the
+    board on top and spins. Keep the needle centred with the stick. The trick button reverses the spin;
+    jump pops off forward. There are 25 posts, including five new bollards along the plaza's south edge.
+  - **Skitch:** the Rivet Bros. scrap van drives up Rust Avenue and along Rivet Road to Gutter Street and
+    back. Roll up behind it on the board and the grab button grabs the bumper. Kip is towed on a balance
+    needle; grab again or jump to let go and slingshot off faster than the van. The van stops and honks if
+    you stand in the road, and its roof is solid.
+  - **Focus:** R3 (touch: FOCUS, shown once there's some HYPE) slows time to half speed while it burns
+    Moxie's HYPE meter, and switches off when the meter is empty. R3 used to recentre the camera as well
+    as L3; now only L3 does.
+
+  All four are bot-tested (`qa/bots/moves.txt`). None has been felt on a real pad yet.
 - **New: City Stories.** Scrap City tells its own history. Twelve things round town can be read: walk or roll
   up and press the grab button. An unread one has a little gold spark over it, and the first read of each
   pays 5 bolts. There's a bronze plaque for Clanky, the forty-foot tin mascot of the old Ironworks whose head
@@ -286,7 +303,7 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Action | Xbox controller | Touch |
 | --- | --- | --- |
 | Move / steer | Left stick | Floating stick (left side of the screen) |
-| Camera | Right stick, R3 recentre | Drag on the right side |
+| Camera | Right stick, L3 recentre | Drag on the right side |
 | Ollie on the board: hold to crouch, let go to pop (longer hold = higher) · jump on foot | A | JUMP |
 | Flip trick · spin attack · switch grind | X | TRICK |
 | Grab trick · pick up / throw Moxie · talk (hold = recall Moxie) | B | GRAB |
@@ -296,6 +313,10 @@ design. Skating, balance and camera are tuned for analog sticks and thumbs.
 | Spin in the air on the board | LB / RB (or the stick) | stick |
 | Lip trick: in the air at the top of a quarter pipe (stick picks it, A drops back in) | LT | MANUAL |
 | Wallplant: as you hit a wall in the air on the board | A | JUMP |
+| Caveman: mid-combo, hop off, then back on before the orange run meter empties | D-pad ↓, D-pad ↓ again | F, then F again |
+| Post spin: come down on a hydrant, bollard or bin (stick balances, trick reverses, jump pops off) | Y | GRIND |
+| Skitch: from behind the scrap van on the board (again, or jump, to let go) | B | GRAB |
+| Focus: half-speed time while the HYPE meter lasts | R3 | FOCUS (appears with HYPE) |
 | Sprint · push | RT | PUSH |
 | Special trick (board in the air, HYPE meter full) | X + B together | SPECIAL (appears when full) |
 | Board / Rubber / Heavy form | D-pad ↑ → ← | 1 2 3 |
@@ -423,6 +444,17 @@ city walls and fences. All of it is looks only: every surface rolls the same.
   ninth tape, Big Half Air, floats over the east coping: you need a pumped line to reach it.
 - Wallplant: on the board in the air, press A as you hit a flat wall to kick off it (250 points, about
   an ollie's height). Pressing A a moment after contact still counts.
+- Caveman: mid-combo, hopping off the board (60 points) swaps the combo clock for a 3.2 s orange run
+  meter. Get back on before it empties to carry the combo on (Caveman 250, Air Caveman 400 if Kip is in
+  the air). When the meter empties, the combo banks.
+- Post spins: the grind button coming down on a hydrant, bollard or bin perches the board on top and
+  spins it (240 a second) on a balance needle. Trick reverses it (Switch Spin), and jump pops off forward.
+- Skitching: the Rivet Bros. scrap van (`traffic.js`) loops Rust Avenue → Rivet Road → Gutter Street. From
+  just behind it on the board, grab holds the bumper (Skitch, then 200 a second on a balance needle);
+  grab or jump lets go at the van's speed plus a kick (Slingshot). It lets go on its own when the van
+  turns round or after 12 s.
+- Focus: R3 halves the speed of time while it drains Moxie's HYPE meter (about 6 s from full). The screen
+  dims at the edges and goes cooler while it's on. It does nothing without HYPE.
 
 **Moxie's forms**, each with its own physics:
 - Board: speed and tricks.
@@ -649,6 +681,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `world.js` · `builder.js` | Scrap City layout; geometry builder that merges meshes per material |
 | `lore.js` | City Stories: the twelve readable plaques, posters, murals, papers and the shrine (drawn on canvases), the gold sparks over unread ones, the Read prompt, narration, bolts, toast, save |
 | `ambient.js` | Ambient life: pigeon flocks (peck, hop, scatter from Kip, return), steam from vents, wind-blown newspaper that Kip kicks up, stuttering neon; all instanced, none of it touches play |
+| `traffic.js` | The Rivet Bros. scrap van: route, turning round, slowing and honking for Kip, a solid collider that carries riders, the skitch prompt and where a skitcher holds on |
 | `streets.js` | The streets between the districts: lamps, parked cars, trees, bus shelters, hydrants, bins, power poles and wires, street signs, road barriers, Lot 9, the Spoke & Spatula diner, Rim City Courts, quay bollards and bay doors, edge-of-town shopfronts (one sign atlas); lists its props for `qa/bots/streets.txt` |
 | `entities.js` | Collectibles, crates, springs, moving platforms, the puzzle, enemies, the boss, NPCs, checkpoints |
 | `missions.js` | Mission flow, dialogue scripts, objectives and the compass target |
@@ -799,6 +832,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/graphics.txt` | The post pass: on at High; its targets match the canvas and follow a resize; the scene target is multisampled half-float; a frame draws with no WebGL error; a plaza lamp's bulb is bright and has a halo with the pass on that it lacks with it off; the corners are darker than the centre; the shop facades carry a glow map for lit windows; neon and lamp materials are brighter than white; with the pass off the frame still draws; pause and play frames draw through it. | 13 checks pass. On the test machine's software renderer at 1280×720 a plaza frame went from 6.4 ms straight to the canvas to 10.3 ms through the pass. Checked by eye in nine spots, with the pass on and off. The first sky came out washed white around the sun after tone mapping, so the sun glow was made narrower and more orange. |
 | `bots/controls.txt` | Skater controls: they're the default (settings migrated once); holding A on the board crouches without popping; a tap pops 1.49 m and a half-second hold 2.35 m; a quick flick up-down starts a manual and down-up a nose manual; pushing forward then braking does not; LB spins 180 in the air and Moxie stays a board; RT right after a vert landing reverts; the help card and Skate School explain hold-and-let-go; B grabs; the Opening Line skates with hold-and-let-go and Y to grind; Standard still ollies on the press. | 16 checks pass. The test harness keeps every older bot on Standard, so their timing still means what it did. Found while building it: the flick first fired whenever a player pushed forward and then braked, so a flick now has to start fresh (the stick enters the first direction and reverses within 0.35 s), and a flick remembered from earlier no longer swallows the next one. |
 | `bots/rooftops.txt` | Rooftops: the Roof Park quarter pipe launches Kip 2.7 m at sprint speed and he lands back on the roof; the roof rail and B2's back parapet grind; the world builds; nothing solid sits on the Opening Line's corridor. | 6 checks pass. The first quarter pipe was too shallow at the top and flung Kip over the lip and off the building; the second was too tall to climb at board speed (gravity here is about 26 m/s²); the one in the game is a 1.3 m vert quarter. The new skylight first blocked a steam-pipe route in `roof-pipes.txt`; moved. Each roof checked by eye. |
+| `bots/moves.txt` | The street moves with the pad. Caveman: hop off mid-combo starts the run meter, getting back on adds Caveman, and letting the meter run out banks. Post spins: landing on a bollard with grind perches and scores, jump pops off and lands, and no balancing spins Kip off. Skitch: the van drives, the prompt shows behind it, grab tows Kip more than 8 m, letting go slingshots faster than the van, and the van stops for Kip in the road. Focus: R3 with HYPE halves time, burns the meter and switches off, and does nothing without HYPE. | 18 checks pass. The van-stop check first failed because it put Kip in the road while the van was turning round at the end of its route; the check now waits for it to drive. |
 | `bots/lore.txt` | City Stories: twelve stories, none read; Kip can stand at every one (two are on roofs) and the Read prompt names it there; the grab button opens it as narration; the first read pays 5 bolts and a "City Story 1/12" toast, a second read pays nothing; its spark goes; all twelve save, load and show in Records; no reading spot sits on a pickup or a street prop. | 12 checks pass. The first Read press used the Skater layout's grab button while the bots run the Standard layout; the bot now presses whichever is grab. Checked each one by eye: the Founding Stone's title and the Moxie Cola slogan were clipped (the text now shrinks to fit), the Crown poster sat over a lit window (now on its own plywood board), Cal's rules were inside an AC unit and Kip's list overlapped the Crown flyer; all moved. |
 | `bots/ambient.txt` | Ambient life: 56 pigeons in ten flocks start on the ground (the rooftop ones on their roofs); a slow walk past at 7 m leaves a flock be; riding through sends it 2 m+ up; it settles back on the same spot once Kip has gone; steam puffs rise near the camera; newspaper drifts downwind and a sheet ridden through kicks up; two neon signs stutter; the whole layer costs under 0.5 ms a frame. | 10 checks pass. The first newspaper sheets were too small and too few to see on the main road; made bigger and more numerous, and the steam a little thicker, after checking by eye. |
 | `bots/streets.txt` | Streets: the new street props are there; none stands within reach of the 192 pickups, locals, tapes, crates, goals and run or session starts; none is in the boss lot, the LUX yard, the docks, the Big Half or the canal; a parked car's roof (1.64 m) and hood (1.02 m) hold Kip; the road barrier, bus bench, Lot 9 kerb and bleacher grind; the diner's crates (1.1 and 2.4 m) reach its 4.5 m roof. | 7 checks pass. The first lamp arms and power-pole crossbars faced the wrong way, and one lamp stood on the painted guide to the Playground; all fixed. Every street checked by eye from street level. |

@@ -188,6 +188,9 @@ nav button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--
 .pad .s { right: 0; bottom: 140px; width: 56px; height: 56px; font-size: 10px; }
 .pad .sp { right: 62px; bottom: 186px; width: 92px; height: 40px; border-radius: 14px; font-size: 11px; background: var(--yellow); display: none; box-shadow: 0 0 12px 3px var(--yellow), 3px 3px 0 var(--ink); }
 body.hype-full:not(.building) .pad .sp { display: grid; }
+.pad .fo { right: 150px; bottom: 194px; width: 64px; height: 34px; border-radius: 12px; font-size: 10px; background: #c9a6ff; display: none; }
+body.hype-some:not(.building) .pad .fo, body.focus .pad .fo { display: grid; }
+body.focus .pad .fo { background: #fff3dc; box-shadow: 0 0 10px 3px #c9a6ff, 3px 3px 0 var(--ink); }
 .forms { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
 .forms .tb { position: static; width: min(48px, calc((100vw - 64px) / 6)); height: 48px; border-radius: 12px; font: 16px var(--head); }
 .tb.pause { top: max(10px, env(safe-area-inset-top)); right: 84px; width: 44px; height: 44px; font-size: 14px; }
@@ -561,6 +564,12 @@ body.dlg-skip #dSkip { display: inline-block; }
 #titleCard.on { animation: slam 3.6s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes slam { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(.95); } 16% { transform: translate(-50%, -50%) scale(1.04); } 22%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { #titleCard.on { animation: fadeCard 3.6s both; transform: translate(-50%, -50%); } @keyframes fadeCard { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } } }
+/* the run meter: off the board mid-combo, the combo clock turns orange and says so (js/hud.js run) */
+#combo.run .clock { background: #ff8a2f; box-shadow: 0 0 8px #ff8a2f; position: relative; }
+#combo.run .clock::after { content: 'BACK ON THE BOARD!'; position: absolute; left: 50%; top: 9px; transform: translateX(-50%); white-space: nowrap; font: 900 11px var(--body); letter-spacing: 1px; color: #ffb070; text-shadow: 0 1px 0 var(--ink), 0 0 4px var(--ink); }
+/* FOCUS: half-speed time; the picture cools and the edges darken while it lasts */
+body.focus #game, body.focus canvas { filter: saturate(0.6) contrast(1.08) brightness(0.95); }
+body.focus::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 0 160px 40px rgba(40,80,140,.45); }
 
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
@@ -673,6 +682,7 @@ body.dlg-skip #dSkip { display: inline-block; }
     <div class="tb m" data-act="manual">MANUAL</div>
     <div class="tb s" data-act="sprint">PUSH</div>
     <div class="tb sp" data-act="special">SPECIAL</div>
+    <div class="tb fo" data-act="focus">FOCUS</div>
   </div>
 </div>
 
@@ -1961,6 +1971,9 @@ function buildStreets(ctx) {
   const { B, M, scene, cw, ground, hdr, poolMat } = ctx;
   const props = []; // [name, x, z, radius]: what streets.txt checks against routes and pickups
   const note = (name, x, z, r) => props.push({ name, x, z, r });
+  // tops a board can spin on (post spins in js/player.js): hydrants, bins and bollards
+  const posts = cw.posts || (cw.posts = []);
+  const post = (x, y, z, kind) => posts.push({ x, y, z, kind });
   // local offset (lx, lz) under a yaw, the same convention as the builder and the colliders
   const at = (x, z, yaw, lx, lz) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
@@ -2024,12 +2037,12 @@ function buildStreets(ctx) {
     B.add(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), C.red, x, 0.62, z);
     B.add(new THREE.CylinderGeometry(0.08, 0.08, 0.56, 8), C.red, x, 0.42, z, 0, 0, Math.PI / 2);
     B.add(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10), C.red, x, 0.08, z);
-    note('hydrant', x, z, 0.3);
+    note('hydrant', x, z, 0.3); post(x, 0.62, z, 'hydrant');
   };
   const bin = (x, z) => {
     B.cyl(x, 0, z, 0.34, 0.92, C.green, { seg: 12 });
     B.add(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 12), M.dark, x, 0.96, z);
-    note('bin', x, z, 0.4);
+    note('bin', x, z, 0.4); post(x, 0.92, z, 'bin');
   };
   const newsbox = (x, z, yaw, mat = C.blue) => {
     B.box(x, 0, z, 0.55, 1.0, 0.48, mat, { yaw, uv: 1 });
@@ -2175,8 +2188,9 @@ function buildStreets(ctx) {
   }
 
   // ---------------------------------------------------------------- RIVET ROAD (between the Galleria and the Playground)
-  barrier(-114, 36.5, -104, 36.5); barrier(-100, 36.5, -90, 36.5); barrier(-86, 36.5, -76, 36.5);
-  for (const x of [-116, -88]) { cone(x, 38.6); cone(x + 1.2, 38.8); }
+  // (the Rivet Bros. van drives this road at z 39 and turns up Rust Avenue at x -109: js/traffic.js)
+  barrier(-100, 36.5, -90, 36.5); barrier(-86, 36.5, -76, 36.5); barrier(-72, 36.5, -64, 36.5);
+  for (const x of [-102, -88]) { cone(x, 35.2); cone(x + 1.2, 35.0); }
   for (const x of [-110, -90, -72]) lamp(x, 30.6, 0);
   car(-108, 44.4, Math.PI / 2); car(-97, 44.4, -Math.PI / 2); car(-79, 44.4, Math.PI / 2);
   { const a = pole(-114, 46.8, Math.PI / 2), b = pole(-94, 46.8, Math.PI / 2), c = pole(-74, 46.8, Math.PI / 2); wires(a, b); wires(b, c); }
@@ -2185,6 +2199,9 @@ function buildStreets(ctx) {
   // ---------------------------------------------------------------- the plaza's south edge and GUTTER STREET to the junkyard
   for (const x of [-24, -12, 24]) tree(x, 32.5);
   for (const x of [-46, -26, 30]) lamp(x, 40.8, Math.PI);
+  // a line of short bollards along the plaza's south edge and a couple of bins: spots for post spins
+  for (const x of [-20, -16, 12, 16]) { B.cyl(x, 0, 29.4, 0.2, 0.7, M.concreteDark, { seg: 10 }); B.add(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 10), M.yellow, x, 0.56, 29.4); note('bollard', x, 29.4, 0.3); post(x, 0.7, 29.4, 'bollard'); }
+  bin(-27, -2); bin(27.5, 25);
   bin(-8, 31.8); newsbox(-6.6, 31.8, 0); newsbox(-5.9, 31.8, 0, C.red); hydrant(18.5, 31.6);
   shelter(-38, 32.2, 0, 'BUS 3');
   dumpster(-23.2, 46, Math.PI / 2); dumpster(-23.2, 49, Math.PI / 2, C.blue);
@@ -2249,7 +2266,7 @@ function buildStreets(ctx) {
   for (const x of [-112, -100, -88, -76, -44, -32, -20, 20, 32, 44, 76, 88, 100, 112]) {
     B.cyl(x, 0, -88.9, 0.22, 0.75, M.dark, { seg: 10 });
     B.add(new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.dark, x, 0.75, -88.9);
-    note('bollard', x, -88.9, 0.3);
+    note('bollard', x, -88.9, 0.3); post(x, 0.75, -88.9, 'bollard');
   }
   for (const [x, label] of [[-96, 'BAY 1'], [-66, 'BAY 2'], [-8, 'BAY 3'], [12, 'BAY 4'], [58, 'BAY 5'], [96, 'BAY 6']]) {
     B.add(boxGeo(5, 4, 0.12, 2), M.metal, x, 2, -89.96);
@@ -3285,10 +3302,10 @@ const __m_input = (function () {
 // and drives rumble.
 const { clamp } = __m_util;
 
-const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special'];
+const ACTIONS = ['jump', 'trick', 'grab', 'grind', 'manual', 'sprint', 'form1', 'form2', 'form3', 'form4', 'form5', 'formNext', 'formPrev', 'foot', 'pause', 'build', 'rotL', 'rotR', 'confirm', 'back', 'camReset', 'special', 'focus'];
 
 // Xbox standard mapping (W3C "standard" gamepad layout)
-const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'camReset' };
+const BASE_PAD = { 6: 'manual', 7: 'sprint', 4: 'formPrev', 5: 'formNext', 9: 'pause', 8: 'build', 12: 'form1', 15: 'form2', 14: 'form3', 13: 'foot', 10: 'camReset', 11: 'focus' };
 // Face-button layouts. "classic" follows old-school skate games: grab on B, grind on Y.
 // "skater" is the default: a full old-school skate-game feel on top of the classic face buttons. Hold A to
 // crouch and let go to ollie (longer hold, higher pop), flick the stick up-down for a manual (down-up for a
@@ -5157,6 +5174,7 @@ const MODE = {
   crystal: { r: 0.44, h: 2.3,  step: 0.45, ride: 0.98 },
 };
 const ON_FOOT = (m) => m === 'foot' || m === 'sticky';
+const RUN_T = 3.2; // seconds on foot a combo survives after hopping off the board (get back on to keep it)
 const GOO_SECS = 5;      // seconds of clinging per refill
 const HAND_Y = 1.5;      // hands above the feet when hanging (the hang pose, measured)
 const _swingA = new THREE.Vector3(), _swingD = new THREE.Vector3();
@@ -5304,11 +5322,19 @@ class Player {
       if (d > 4) { this.g.fx.burst(this.mox.pos, 0x35d6e8, 10, 3); this.g.fx.burst(this.pos, 0x35d6e8, 10, 3); }
       this.g.audio.chirp(1.4);
     }
+    const wasBoard = this.mode === 'board', wasFoot = ON_FOOT(this.mode);
     if (f === 'foot' && this.mode !== 'foot') {
       // hop off: a little vertical pop keeps it flowing
       if (this.grounded) { this.vel.y = 5; this.state = 'air'; }
     }
     this.setMode(f);
+    // CAVEMAN: hop off mid-combo and the run meter starts; get back on the board before it empties and
+    // the combo carries on (more if you jump back on in the air)
+    if (wasBoard && f === 'foot' && this.combo.active) { this.runT = RUN_T; this.combo.add('Hop Off', 60, 0.5); }
+    else if (wasFoot && f === 'board' && this.runT > 0 && this.combo.active) {
+      const air = this.state === 'air'; this.runT = 0;
+      this.combo.add(air ? 'Air Caveman' : 'Caveman', air ? 400 : 250); this.g.audio.trick(); this.kip.squash.kick(4);
+    }
   }
 
   update(dt) {
@@ -5316,6 +5342,7 @@ class Player {
     if (this.locked) { this.vel.set(0, 0, 0); this.animate(dt); return; }
     this.invuln = Math.max(0, this.invuln - dt);
     this.wallCD = Math.max(0, this.wallCD - dt);
+    this.perchCD = Math.max(0, (this.perchCD || 0) - dt);
     this.railCD = Math.max(0, (this.railCD || 0) - dt);
     this.spinCD = Math.max(0, this.spinCD - dt);
     if (this.state !== 'air') this.airShifted = false; // one scoring shapeshift per jump
@@ -5325,12 +5352,20 @@ class Player {
     else if (!this.combo.active && this.hype < 1) this.hype = Math.max(0, (this.hype || 0) - dt * 0.03); // a full meter waits to be used
     this._hypeBase = cb;
     if (this.special && (this.mode !== 'board' || this.state !== 'air')) this.special = null;
+    // FOCUS (right stick click): half-speed time for as long as the HYPE meter lasts, or until clicked again
+    if (inp.take('focus', 0)) {
+      if (this.slowmo) this.slowmo = false;
+      else if ((this.hype || 0) > 0.08) { this.slowmo = true; this.g.audio.tone?.(520, 260, 0.35, 'sine', 0.08); }
+      else this.g.hud?.toast('Focus needs HYPE: land some tricks first');
+    }
+    if (this.slowmo) { this.hype = Math.max(0, (this.hype || 0) - dt * 0.3); if (this.hype <= 0 || this.state === 'bail') this.slowmo = false; }
     // form switching – any time, any state
     if (inp.take('form1', 0)) this.tryForm('board');
     if (inp.take('form2', 0)) this.tryForm('rubber');
     if (inp.take('form3', 0)) this.tryForm('heavy');
     // D-pad down: hop off; on foot it reaches for Sticky (press again to put the goo away)
-    if (inp.take('foot', 0)) this.tryForm(this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
+    // (with the run meter going, the same button puts Kip straight back on the board)
+    if (inp.take('foot', 0)) this.tryForm(this.runT > 0 && ON_FOOT(this.mode) && !this.carrying ? 'board' : this.mode === 'foot' && this.unlocked.sticky && !this.carrying ? 'sticky' : 'foot');
     if (inp.take('form4', 0)) this.tryForm('sticky');
     if (inp.take('form5', 0)) this.tryForm('crystal');
     const bumperSpin = inp.feel && this.mode === 'board' && this.state === 'air';
@@ -5345,7 +5380,9 @@ class Player {
     this.swingCD = Math.max(0, this.swingCD - dt);
     if (this.grounded || this.state === 'grind') this.goo = Math.min(1, this.goo + dt * 1.4);
     this.mox.goo = this.mode === 'sticky' ? this.goo : 1;
-    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip') this.checkGrind();
+    if (this.state !== 'grind' && this.state !== 'bail' && this.state !== 'hang' && this.state !== 'cling' && this.state !== 'ceil' && this.state !== 'swing' && this.state !== 'lip' && this.state !== 'perch' && this.state !== 'skitch') {
+      if (!(this.mode === 'board' && this.state === 'air' && this.tryPerch())) this.checkGrind();
+    }
 
     switch (this.state) {
       case 'bail': this.updateBail(dt); break;
@@ -5356,6 +5393,8 @@ class Player {
       case 'ceil': this.updateCeil(dt); break;
       case 'swing': this.updateSwing(dt); break;
       case 'lip': this.updateLip(dt); break;
+      case 'perch': this.updatePerch(dt); break;
+      case 'skitch': this.updateSkitch(dt); break;
       default:
         if (ON_FOOT(this.mode)) this.updateFoot(dt);
         else if (this.mode === 'board') this.updateBoard(dt);
@@ -5371,7 +5410,11 @@ class Player {
     if (this.groundCol?.type === 'ramp') this.rampT = 0; else this.rampT = (this.rampT ?? 9) + dt;
     if (this.state === 'ground') drain = this.mode === 'board' ? (this.rampT < 0.6 ? 2.0 : 4.2) : ON_FOOT(this.mode) || this.mode === 'crystal' ? 1.5 : this.mode === 'heavy' ? (this.speedH > 8 ? 0.3 : 2.2) : 2.5;
     if (this.state === 'slide') drain = 0.8;
-    this.combo.tick(dt, drain);
+    if (this.runT > 0) {
+      // the run meter owns the combo clock while Kip is off the board
+      if (!this.combo.active || !ON_FOOT(this.mode) || this.state === 'bail') this.runT = 0;
+      else { this.runT -= dt; this.combo.clock = Math.max(0.001, this.runT); if (this.runT <= 0) { this.runT = 0; this.combo.bank(); } }
+    } else this.combo.tick(dt, drain);
     this.animate(dt);
   }
 
@@ -5719,6 +5762,78 @@ class Player {
     if (this.speedH < 1.2) this.endManual();
   }
   endManual() { if (this.state === 'manual') this.state = 'ground'; }
+
+  // ---------------------------------------------------------------- post spins
+  // Come down on top of a hydrant, bollard or bin with the grind button and Kip balances the board on it and
+  // spins. Stick left/right keeps the needle in the middle; trick reverses the spin; jump pops off the way
+  // Kip is facing.
+  tryPerch() {
+    const inp = this.input; if (!(inp.pressed('grind', 0.3) || inp.held.grind) || this.vel.y > 3) return false;
+    let best = null, bd = 0.85;
+    for (const p of this.g.world.posts || []) {
+      if (p === this.lastPerch && (this.perchCD || 0) > 0) continue;
+      const d = Math.hypot(this.pos.x - p.x, this.pos.z - p.z), dy = this.pos.y - p.y;
+      if (d < bd && dy > -0.45 && dy < 2.2) { bd = d; best = p; }
+    }
+    if (!best) return false;
+    inp.consume('grind');
+    this._snapFrom = this.pos.clone();
+    this.state = 'perch'; this.perch = best; this.lastPerch = best; this.perchT = 0;
+    this.spinDir = (this.turnRate || 0) < 0 ? -1 : 1; this.balance = (Math.random() - 0.5) * 0.3; this.balVel = 0;
+    this.flip = null; this.grabbing = null; this.vertAir = false;
+    this.combo.add('Post Spin', 200); this.g.audio.noise(0.1, 1600, 0.25, 'bandpass', 0, 3); this.kip.squash.kick(-3); this.g.rumble?.(0.4, 0.2, 90);
+    return true;
+  }
+  updatePerch(dt) {
+    const inp = this.input, p = this.perch; this.perchT += dt;
+    this.pos.set(p.x, p.y + 0.02, p.z); this.vel.set(0, 0, 0);
+    if (this._snapFrom) { this.visOff.copy(this._snapFrom).sub(this.pos); if (this.visOff.length() > 2) this.visOff.setLength(2); this._snapFrom = null; }
+    this.yaw = wrapAngle(this.yaw + this.spinDir * 7.5 * dt);
+    const diff = 0.7 + Math.min(2.6, this.perchT * 0.45);
+    this.balVel += (this.balance * 1.5 + (Math.random() - 0.5) * 1.7 * diff) * dt;
+    this.balVel += inp.move.x * 4.4 * dt;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    if (inp.take('trick', 0.1)) { this.spinDir *= -1; this.combo.add('Switch Spin', 120); this.g.audio.trick(); this.kip.squash.kick(3); }
+    this.combo.flow('Post Spin', 240, dt);
+    if (Math.random() < 0.3) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.06, 0)), new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), 1);
+    if (Math.abs(this.balance) > 1) { this.perchCD = 1; this.pos.x += Math.sin(this.yaw) * 0.6; this.pos.z += Math.cos(this.yaw) * 0.6; this.state = 'air'; this.doBail('Spun off the post'); return; }
+    if (inp.take('jump', 0.14)) {
+      this.state = 'air'; this.vel.set(Math.sin(this.yaw) * 5.5, 8.8, Math.cos(this.yaw) * 5.5); this.pos.y += 0.05;
+      this.jumpHeld = true; this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0; this.spinAcc = 0; this.perchCD = 0.6;
+      this.g.audio.ollie(); this.kip.squash.kick(5); this.combo.add('Ollie', 40, 0); this.popT = 0; this.input.consume('grind');
+    }
+  }
+
+  // ---------------------------------------------------------------- skitching (js/traffic.js)
+  startSkitch(van) {
+    if (this.mode !== 'board' || this.state !== 'ground') return;
+    this.state = 'skitch'; this.van = van; this.skitchT = 0; this.balance = (Math.random() - 0.5) * 0.2; this.balVel = 0;
+    this._snapFrom = this.pos.clone(); this.input.consume('grab');
+    this.combo.add('Skitch', 150); this.g.audio.clank?.(); this.kip.squash.kick(3); this.g.rumble?.(0.4, 0.2, 120);
+  }
+  updateSkitch(dt) {
+    const inp = this.input, v = this.van; this.skitchT += dt;
+    const diff = 0.6 + Math.min(2.2, this.skitchT * 0.22);
+    this.balVel += (this.balance * 1.3 + (Math.random() - 0.5) * 1.5 * diff) * dt;
+    this.balVel += inp.move.x * 4.0 * dt;
+    this.balVel *= Math.exp(-0.6 * dt);
+    this.balance += this.balVel * dt;
+    v.hold(this.balance * 0.7, this.pos);
+    if (this._snapFrom) { this.visOff.copy(this._snapFrom).sub(this.pos); if (this.visOff.length() > 2) this.visOff.setLength(2); this._snapFrom = null; }
+    this.vel.copy(v.vel); this.yaw = v.yaw; this.normal.set(0, 1, 0);
+    this.combo.flow('Skitch', 200, dt); this.combo.hold();
+    if (Math.random() < v.speed / 30) this.g.fx.sparks(this.pos.clone().add(new THREE.Vector3(0, 0.05, 0)), v.fwd.clone().negate(), 1);
+    if (Math.abs(this.balance) > 1) { this.state = 'ground'; this.van = null; this.doBail('Lost the bumper'); return; }
+    // let go: grab again, jump, or the van stops to turn round
+    const jump = inp.take('jump', 0.14), let_ = jump || inp.take('grab', 0.1) || v.turnT > 0 || this.skitchT > 12;
+    if (let_) {
+      const sp = Math.max(v.speed, 4) + 5;
+      this.vel.set(v.fwd.x * sp, jump ? 8.8 : 0, v.fwd.z * sp); this.state = jump ? 'air' : 'ground'; this.van = null;
+      if (jump) { this.jumpHeld = true; this.airT = 0; this.peakY = this.pos.y; this.flipsThisAir = 0; this.spinAcc = 0; this.popT = 0; this.g.audio.ollie(); }
+      this.combo.add('Slingshot', 150); this.kip.squash.kick(4);
+    }
+  }
 
   // ---------------------------------------------------------------- wallplant
   wallplant(n) {
@@ -6596,7 +6711,7 @@ class Player {
       else if (this.g.celebrateT > 0) clip = 'celebrate';
       else if (this.g.talking) clip = 'talk';
     } else if (mode === 'board') {
-      clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
+      clip = this.special ? 'special' : st === 'lip' ? 'lip' : st === 'grind' || st === 'perch' ? 'grind' : st === 'manual' ? 'manual' : st === 'wallride' ? 'wallride' : 'skate';
       if (this.special) { k.ctx.spT = this.special.t; k.ctx.spKind = this.special.kind; }
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
@@ -8003,7 +8118,7 @@ const PAD = {
   jump: ['a', 'A'], trick: ['x', 'X'], grab: ['y', 'Y'], grind: ['b', 'B'],
   manual: ['trig', 'LT'], sprint: ['trig', 'RT'], formPrev: ['bump', 'LB'], formNext: ['bump', 'RB'],
   form1: ['dp', '▲'], form2: ['dp', '▶'], form3: ['dp', '◀'], foot: ['dp', '▼'], form4: ['dp', '▼'], form5: ['bump', 'RB'],
-  pause: ['sys', '☰'], build: ['sys', '⧉'], camReset: ['stick', 'R3'], move: ['stick', 'LS'], look: ['stick', 'RS'],
+  pause: ['sys', '☰'], build: ['sys', '⧉'], camReset: ['stick', 'L3'], focus: ['stick', 'R3'], move: ['stick', 'LS'], look: ['stick', 'RS'],
   rotL: ['bump', 'LB'], rotR: ['bump', 'RB'], confirm: ['a', 'A'], back: ['b', 'B'], ok: ['a', 'A'], dpad: ['dp', '✚'],
 };
 // Touch: chips that look like the on-screen buttons they refer to.
@@ -8011,7 +8126,7 @@ const TOUCH = {
   jump: ['a', 'JUMP'], trick: ['x', 'TRICK'], grab: ['y', 'GRAB'], grind: ['b', 'GRIND'], manual: ['n', 'MANUAL'], sprint: ['n', 'PUSH'],
   formPrev: ['n', '◀'], formNext: ['n', '▶'], form1: ['f', '1'], form2: ['f', '2'], form3: ['f', '3'], form4: ['f', 'S'], form5: ['f', 'C'], foot: ['f', 'F'],
   pause: ['n', 'II'], build: ['n', 'BUILD'], camReset: ['n', '⟲'], move: ['s', 'left thumb'], look: ['s', 'right-side drag'],
-  special: ['n', 'SPECIAL'],
+  special: ['n', 'SPECIAL'], focus: ['n', 'FOCUS'],
   rotL: ['n', '⟲'], rotR: ['n', '⟳'], confirm: ['n', 'tap'], back: ['n', '×'], ok: ['n', 'tap'], dpad: ['n', 'tap'],
 };
 
@@ -8068,13 +8183,14 @@ class HUD {
     e.combo.classList.add('on');
     e.comboList.textContent = c.list.slice(-6).join(' + ');
     e.comboScore.textContent = `${Math.round(c.base).toLocaleString()} × ${Math.max(1, c.mult).toFixed(1).replace('.0', '')}`;
-    e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
+    if (!this._run) e.combo.style.setProperty('--clock', Math.max(0, Math.min(1, c.clock / 2.4)));
   }
   hype(v, show) {
     const e = this._hypeEl || (this._hypeEl = $('#hype')); if (!e) return;
     const full = v >= 1;
     e.classList.toggle('show', show || v > 0.02);
     e.style.setProperty('--hype', Math.max(0, Math.min(1, v)).toFixed(3));
+    const some = v > 0.08; if (some !== this._hypeSome) { this._hypeSome = some; document.body.classList.toggle('hype-some', some); }
     if (full !== this._hypeFull) { this._hypeFull = full; e.classList.toggle('full', full); document.body.classList.toggle('hype-full', full); }
   }
   banked(score, names, landed = true) {
@@ -8082,6 +8198,11 @@ class HUD {
     e.textContent = landed ? `+${score.toLocaleString()}` : `BAIL −${score.toLocaleString()}`;
     e.className = landed ? 'pop good' : 'pop bad';
     void e.offsetWidth; e.classList.add('go');
+  }
+  // the run meter: the combo clock turns orange while Kip is off the board mid-combo
+  run(k) {
+    const on = k > 0; if (on !== this._run) { this._run = on; this.el.combo.classList.toggle('run', on); }
+    if (on) this.el.combo.style.setProperty('--clock', Math.max(0, Math.min(1, k)).toFixed(3));
   }
   balance(show, v, vertical = false) {
     this.el.bal.classList.toggle('on', show);
@@ -8196,6 +8317,9 @@ class HUD {
       `${glyph('manual')} manual — keeps a combo alive between tricks; press again to step off and bank`,
       `HYPE full: ${glyph('trick')}+${glyph('grab')} in the air for a special · ${glyph(feel() ? 'sprint' : 'grind')} right after a quarter-pipe landing = revert`,
       `${glyph('manual')} at the top of a quarter pipe: lip trick (stick picks it) · ${glyph('jump')} drops back in · ${glyph('jump')} as you hit a wall: wallplant`,
+      `Mid-combo, ${glyph('foot')} hops off: run, climb, then ${glyph('foot')} again before the orange meter empties = Caveman (jump first for an Air Caveman)`,
+      `${glyph('grind')} coming down on a hydrant, bollard or bin: post spin (${glyph('move')} balances, ${glyph('trick')} reverses) · ${glyph('grab')} behind the scrap van: skitch, ${glyph('grab')} again to slingshot`,
+      `${glyph('focus')} Focus: half-speed time while the HYPE meter lasts`,
     ];
     $('#helpList').innerHTML = help.map((h) => `<li>${h}</li>`).join('');
     const rows = [
@@ -8204,6 +8328,7 @@ class HUD {
       ['Flip trick · Spin attack · Switch grind', 'trick'], ['Grab trick · Pick up/throw Moxie · Talk (hold: recall Moxie)', 'grab'],
       ['Grind · Wallride · Slide · Ground pound · Dive', 'grind'], ['Revert (right after a quarter-pipe landing)', feel() ? 'sprint' : 'grind'],
       ['Manual (stick forward = nose manual; press again to step off)', 'manual'], ['Lip trick (at the top of a quarter pipe; stick picks it, Jump drops in)', 'manual'], ['Wallplant (as you hit a wall in the air)', 'jump'], ['Sprint · Push', 'sprint'],
+      ['Caveman: hop off mid-combo, then back on before the run meter empties', 'foot'], ['Post spin (coming down on a hydrant, bollard or bin)', 'grind'], ['Skitch the scrap van (from behind on the board; again to let go)', 'grab'], ['Focus: half-speed time, burns HYPE', 'focus'],
       ['Special trick (in the air, HYPE meter full)', 'trick', 'grab', 'special'],
       ['Board form', 'form1'], ['Rubber form', 'form2'], ['Heavy form', 'form3'], ['Hop off (on foot)', 'foot'], ['Sticky form (on foot) · Grind in the air to swing', 'form4'], ['Crystal form (cycle with LB/RB) · LT: stand still and aim', 'formPrev', 'formNext', 'form5'], ['Cycle forms', 'formPrev', 'formNext'],
       ['Build (Playground)', 'build'], ['Pause · Replay & photo mode is in the pause menu', 'pause'],
@@ -11615,6 +11740,114 @@ class Lore {
 return { STORIES, Lore };
 })();
 
+// ---- js/traffic.js
+const __m_traffic = (function () {
+"use strict";
+// TRAFFIC: the Rivet Bros. scrap van. It trundles up and down Rust Avenue and along Rivet Road to Gutter
+// Street, turns round at each end, and comes back. It's solid (and its roof carries you), and from behind,
+// on the board, the grab button grabs the bumper: a SKITCH. Kip is towed with a balance needle to keep
+// centred; let go (grab again or jump) to slingshot off at the van's speed plus a kick.
+const THREE = __three;
+const { toon } = __m_materials;
+const TX = __m_textures;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const ROUTE = [V3(-109, 0, -54), V3(-109, 0, 39), V3(-30, 0, 39)];
+const SPEED = 7.5, HX = 1.1, HZ = 2.6, TURN_T = 2.2;
+
+class Traffic {
+  constructor(g) {
+    this.g = g;
+    // route as segments with lengths
+    this.segs = []; this.len = 0;
+    for (let i = 0; i < ROUTE.length - 1; i++) { const a = ROUTE[i], b = ROUTE[i + 1], l = a.distanceTo(b); this.segs.push({ a, b, l, s0: this.len }); this.len += l; }
+    this.s = 20; this.dir = 1; this.turnT = 0; this.speed = SPEED;
+    this.pos = V3(); this.yaw = 0; this.vel = V3(); this.fwd = V3();
+    // the van
+    const grp = this.group = new THREE.Group(); g.scene.add(grp);
+    const paint = toon(0x3f7f6f), cream = toon(0xe8d8b0), dark = toon(0x1d1a22), glass = toon(0x1e2a3a), chrome = toon(0xcfd4da), rust = toon(0xb5652e);
+    const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; grp.add(o); return o; };
+    box(2.2, 1.9, 3.6, paint, 0, 1.35, -0.7);          // cargo box
+    box(2.1, 1.3, 1.5, paint, 0, 1.05, 1.85);          // cab
+    box(2.12, 0.55, 1.2, glass, 0, 1.45, 1.95);        // cab windows
+    box(1.9, 0.5, 0.06, glass, 0, 1.4, 2.61);          // windscreen
+    box(2.24, 0.14, 4.9, cream, 0, 0.62, 0.05);        // cream stripe at the sill
+    box(2.3, 0.18, 0.25, chrome, 0, 0.42, 2.62);       // front bumper
+    box(2.3, 0.2, 0.3, chrome, 0, 0.42, -2.62);        // rear bumper: grab here
+    box(1.7, 0.08, 0.8, rust, 0.2, 2.32, -0.6);        // rusty patch on the roof
+    for (const sx of [-0.8, 0.8]) { box(0.3, 0.16, 0.05, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3030).multiplyScalar(1.7) }), sx, 0.9, -2.53); box(0.32, 0.18, 0.05, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe6b0).multiplyScalar(2.4) }), sx, 0.82, 2.62); }
+    this.wheels = [];
+    for (const [x, z] of [[-1, 1.7], [1, 1.7], [-1, -1.6], [1, -1.6]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(x, 0.42, z); grp.add(w); this.wheels.push(w);
+    }
+    // the sign on each side and on the back doors
+    for (const [x, yaw] of [[1.11, Math.PI / 2], [-1.11, -Math.PI / 2]]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshLambertMaterial({ map: TX.signTexture('RIVET BROS. SCRAP & SALVAGE', '#e8d8b0', '#2a2530', 512, 128) }));
+      m.position.set(x, 1.55, -0.7); m.rotation.y = yaw; grp.add(m);
+    }
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.55), new THREE.MeshLambertMaterial({ map: TX.signTexture('HOW\'S MY DRIVING?', '#2a2530', '#ffd23f', 512, 150) }));
+    back.position.set(0, 1.75, -2.51); back.rotation.y = Math.PI; grp.add(back);
+    // collider: solid, and it carries anything standing on its roof
+    this.col = g.world.add({ type: 'box', x: 0, z: 0, y0: 0, y1: 2.3, hx: HX, hz: HZ, yaw: 0, tags: { van: true } });
+    this.col.vel = V3();
+    this.place(0);
+  }
+  pointAt(s, out) {
+    s = Math.max(0, Math.min(this.len, s));
+    for (const sg of this.segs) if (s <= sg.s0 + sg.l + 1e-6) { const t = (s - sg.s0) / sg.l; out.copy(sg.a).lerp(sg.b, t); return sg; }
+    const sg = this.segs[this.segs.length - 1]; out.copy(sg.b); return sg;
+  }
+  place(dt) {
+    const sg = this.pointAt(this.s, this.pos);
+    const d = sg.b.clone().sub(sg.a).normalize().multiplyScalar(this.dir);
+    let want = Math.atan2(d.x, d.z);
+    // round the corner smoothly: blend toward the next segment's heading in the last 5 m
+    const i = this.segs.indexOf(sg), toEnd = this.dir > 0 ? sg.s0 + sg.l - this.s : this.s - sg.s0;
+    const nx = this.segs[i + this.dir];
+    if (nx && toEnd < 5) { const d2 = nx.b.clone().sub(nx.a).normalize().multiplyScalar(this.dir); const w2 = Math.atan2(d2.x, d2.z); let df = w2 - want; df = Math.atan2(Math.sin(df), Math.cos(df)); want += df * (1 - toEnd / 5) * 0.5; }
+    if (this.turnT > 0) want = this.turnFrom + (this.turnTo - this.turnFrom) * (1 - this.turnT / TURN_T);
+    this.yaw = want;
+    this.fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    this.group.position.copy(this.pos); this.group.rotation.y = this.yaw;
+    this.col.x = this.pos.x; this.col.z = this.pos.z; this.col.setYaw(this.yaw);
+    this.col.vel.copy(this.vel);
+  }
+  update(dt) {
+    dt = Math.min(dt, 0.05);
+    const prev = this.pos.clone();
+    if (this.turnT > 0) {
+      // three-point turn at the end of the route: swing round on the spot
+      this.turnT -= dt; this.vel.set(0, 0, 0);
+      if (this.turnT <= 0) { this.turnT = 0; }
+    } else {
+      // slow for a skater standing in the road ahead
+      const P = this.g.player, ahead = P.pos.clone().sub(this.pos); const fwdD = ahead.dot(this.fwd), side = Math.abs(ahead.x * this.fwd.z - ahead.z * this.fwd.x);
+      const blocked = fwdD > 0 && fwdD < 8 && side < 1.6 && Math.abs(P.pos.y - this.pos.y) < 2 && P.state !== 'skitch';
+      this.speed += ((blocked ? 0 : SPEED) - this.speed) * Math.min(1, dt * (blocked ? 4 : 0.8));
+      if (blocked && !this._honked && fwdD < 6) { this._honked = true; this.g.audio?.tone?.(330, 330, 0.25, 'square', 0.06); this.g.audio?.tone?.(262, 262, 0.25, 'square', 0.05, 0.02); }
+      if (!blocked) this._honked = false;
+      this.s += this.dir * this.speed * dt;
+      if (this.s >= this.len || this.s <= 0) {
+        this.s = Math.max(0, Math.min(this.len, this.s)); this.turnFrom = this.yaw; this.turnTo = this.yaw + Math.PI; this.turnT = TURN_T; this.dir *= -1;
+      }
+    }
+    this.place(dt);
+    if (dt > 0) this.vel.copy(this.pos).sub(prev).divideScalar(dt);
+    this.col.vel.copy(this.vel);
+    for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.42 * (this.turnT > 0 ? 0 : 1);
+    // the skitch prompt: on the board, on the ground, just behind the rear bumper
+    const P = this.g.player;
+    if (P.mode === 'board' && P.state === 'ground' && this.turnT <= 0) {
+      const rel = P.pos.clone().sub(this.pos), back = -rel.dot(this.fwd), side = rel.x * this.fwd.z - rel.z * this.fwd.x;
+      if (back > HZ && back < HZ + 3.2 && Math.abs(side) < 1.3) this.g.prompt(true, 'Skitch the van', () => P.startSkitch(this));
+    }
+  }
+  // where a skitcher holds on: just behind the rear bumper, shifted sideways by the balance
+  hold(off, out) { const sx = this.fwd.z, sz = -this.fwd.x; return out.set(this.pos.x - this.fwd.x * (HZ + 0.65) + sx * off, 0, this.pos.z - this.fwd.z * (HZ + 0.65) + sz * off); }
+}
+return { ROUTE, Traffic };
+})();
+
 // ---- js/skate.js
 const __m_skate = (function () {
 "use strict";
@@ -12135,6 +12368,7 @@ const { makeSky, TimeOfDay } = __m_sky;
 const { Opening } = __m_opening;
 const { Ambient } = __m_ambient;
 const { Lore } = __m_lore;
+const { Traffic } = __m_traffic;
 const { Skate } = __m_skate;
 const { NeonBench } = __m_neon;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice, setFeel } = __m_glyphs;
@@ -12197,6 +12431,7 @@ class Game {
     this.opening = new Opening(this);
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
+    this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -12679,6 +12914,9 @@ class Game {
 
   step(dt, last) {
     const p = this.player;
+    // FOCUS: the world runs at half speed while Kip burns HYPE (js/player.js)
+    if (p.slowmo && this.state === 'play') dt *= 0.5;
+    document.body.classList.toggle('focus', !!p.slowmo);
     this.celebrateT = Math.max(0, this.celebrateT - dt);
     if (this.playground.building) {
       this.playground.updateBuild(dt);
@@ -12716,6 +12954,7 @@ class Game {
     this.opening.update(dt);
     this.ambient.update(dt);
     this.lore.update(dt);
+    this.traffic.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
   }
@@ -12723,7 +12962,8 @@ class Game {
   updateHUD() {
     const p = this.player, c = this.combo;
     this.hud.combo(c);
-    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip', p.balance, p.state === 'manual');
+    this.hud.balance(p.state === 'grind' || p.state === 'manual' || p.state === 'lip' || p.state === 'perch' || p.state === 'skitch', p.balance, p.state === 'manual');
+    this.hud.run?.(p.runT > 0 ? p.runT / 3.2 : 0);
     this.hud.hype(p.hype || 0, p.mode === 'board');
     if ((p.hype || 0) >= 1 && !this._hypeTold) { this._hypeTold = true; this.hud.toast(glyphDevice() === 'pad' ? 'HYPE full! In the air press {trick} + {grab} together for a special' : 'HYPE full! Tap SPECIAL in the air for a special trick', 'good'); }
     const counts = this.entities.counts();
