@@ -17,14 +17,25 @@ vec3 fogMix(vec3 c, vec3 w){ float d = length(cameraPosition - w); return mix(c,
 
 // Toon material: stepped light, gold, grime, fury rim, telegraph rim.
 export const TOON_V = /* glsl */`
-uniform float uTime;
-varying vec3 vW; varying vec3 vN; varying vec3 vIC;
+uniform float uTime, uSwing;
+varying vec3 vW; varying vec3 vN; varying vec3 vIC; varying vec2 vUv;
 #ifdef VCOL
 attribute vec3 aCol;
 varying vec3 vVC;
 #endif
 void main(){
   vec3 p = position;
+  vUv = uv;
+  #ifdef CAPE
+  // Cloth: hangs, flows back with speed, ripples at the hem.
+  float k = 1.0 - uv.y, xu = uv.x * 2.0 - 1.0;
+  p.x *= 1.0 + k * 0.5;
+  p.z += xu * xu * (0.09 - k * 0.04);             // wraps round the back
+  p.z += sin(xu * 9.0) * 0.014 * k;                // pleats
+  p.z -= k * k * uSwing * 0.55 + k * 0.05;
+  p.y += k * k * uSwing * 0.14;
+  p.z += sin(k * 5.0 - uTime * 7.0 + p.x * 7.0) * 0.022 * k * (0.35 + uSwing);
+  #endif
   #ifdef WAVE
   float k = uv.x;
   p.z += (sin(uv.x*6.0 - uTime*5.0 + modelMatrix[3][0]) * 0.10 + sin(uv.x*11.0 - uTime*7.3) * 0.03) * k;
@@ -49,14 +60,19 @@ void main(){
 }`;
 
 export const TOON_F = /* glsl */`
-uniform vec3 uColor, uRimCol;
-uniform float uGold, uFury, uGrimeK, uEmit, uTele;
-varying vec3 vW; varying vec3 vN; varying vec3 vIC;
+uniform vec3 uColor, uRimCol, uHem;
+uniform float uGold, uFury, uGrimeK, uEmit, uTele, uSpec, uSkin, uRimK;
+varying vec3 vW; varying vec3 vN; varying vec3 vIC; varying vec2 vUv;
 #ifdef VCOL
 varying vec3 vVC;
 #endif
 void main(){
   vec3 base = uColor * vIC;
+  float gk = uGold;
+  #ifdef CAPE
+  if (vUv.y < 0.03 + noise3(vec3(vUv.x * 13.0, 1.0, 0.0)) * 0.05) discard;
+  if (vUv.y < 0.075) { base = uHem; gk = 0.55; }
+  #endif
   #ifdef VCOL
   base *= vVC;
   #endif
@@ -83,11 +99,15 @@ void main(){
   }
 
   vec3 amb = mix(uGround, uSky, N.y*0.5 + 0.5);
-  vec3 col = base * mix(uShadeTint, uSunCol, band) * 0.86 + base * amb * 0.22;
+  vec3 shade = mix(uShadeTint, vec3(0.8, 0.46, 0.42), uSkin * 0.55);
+  vec3 col = base * mix(shade, uSunCol, band) * 0.86 + base * amb * 0.22;
   float bloom = 0.0;
+  vec3 Hs = normalize(uSun + V);
+  float hs = step(0.965, dot(N, Hs)) * uSpec * (1.0 - g);
+  col += hs * 0.3; bloom += hs * 0.12;
 
   // Gold reads as gold because it reflects a sky over a dark ground.
-  if (uGold > 0.0) {
+  if (gk > 0.0) {
     vec3 R = reflect(-V, N);
     float up = smoothstep(-0.05, 0.12, R.y);
     vec3 env = mix(uGround*0.55, uSky*0.9 + vec3(0.35, 0.3, 0.2), up);
@@ -95,13 +115,14 @@ void main(){
     vec3 H = normalize(uSun + V);
     float sp = step(0.94, dot(N, H));
     gcol += sp * vec3(1.0, 0.94, 0.78) * 0.8;
-    col = mix(col, gcol, uGold * (1.0 - g*0.8));
-    bloom = (sp*0.8 + 0.12) * uGold * (1.0 - g);
+    col = mix(col, gcol, gk * (1.0 - g*0.8));
+    bloom = max(bloom, (sp*0.8 + 0.12) * gk * (1.0 - g));
   }
 
   // Fury is gold, on Kael himself.
   float fr = 1.0 - max(dot(N, V), 0.0);
   float rim = smoothstep(0.5, 0.62, fr);
+  col += mix(uSky, vec3(1.0), 0.45) * smoothstep(0.6, 0.78, fr) * 0.2 * uRimK * (1.0 - uFury);
   col = mix(col, vec3(1.0, 0.8, 0.36)*1.25, rim * uFury);
   col += vec3(1.0, 0.72, 0.25) * uFury * 0.06;
   bloom = max(bloom, rim * uFury);

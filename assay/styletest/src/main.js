@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { POST_V, POST_F, SPARK_V, SPARK_F, TRAIL_V, TRAIL_F } from './shaders.js';
 import { Anim, CLIPS, applyPose } from './anim.js';
-import { U, clamp, sm, height, walkable, riverZ, WATER_Y, buildValley, makeOutlines, buildFighter, buildAssayer, keepAlpha } from './world.js';
+import { U, clamp, sm, height, walkable, riverZ, WATER_Y, buildValley, makeOutlines, buildAssayer, keepAlpha } from './world.js';
+import { buildFighter } from './fighter.js';
 
 THREE.ColorManagement.enabled = false;
 const $ = s => document.querySelector(s);
@@ -62,11 +63,17 @@ function resize() {
 }
 
 // ---------------------------------------------------------------- people
+// Kael: ivory and gilt plate, Violet's short cape, the valve ram, gold hair with one dark streak,
+// gold-leaf eyes, a soot smudge, Seren's washer on a cord.
 const KAEL = {
-  plate: '#efe6d2', trim: '#e0b04a', cloth: '#4a2f6a', skin: '#c99a78', hair: '#e6be55', hairGold: 0.35,
-  streak: '#2a1e18', smudge: true, eye: '#f0c860', eyeGlow: 0.55, washer: true, ram: true, cape: '#5a3a86', rimCol: '#ffcf6a',
+  plate: '#efe6d2', trim: '#e0b04a', cloth: '#563782', under: '#3a2550', skin: '#c99a78', hair: '#ecc25a', hairGold: 0.4,
+  brow: '#8a6a2e', streak: '#2a1e18', smudge: true, eye: '#f2c95c', eyeGlow: 0.7, washer: true, ram: true, cape: '#5a3a86', rimCol: '#ffcf6a',
 };
-const TEAL = { plate: '#f2f1ea', trim: '#d8cfb4', cloth: '#2b8a85', skin: '#d8ae8c', helm: true, steel: '#a9a79c', rimCol: '#4fe3d4', dark: '#2f3a3a' };
+// House Teal cadets: white enamel, teal cloth, helms with a crest, blunt practice blades.
+const TEAL = {
+  plate: '#f2f1ea', trim: '#cdbf98', cloth: '#2b8a85', under: '#24605d', crest: '#2b8a85', skin: '#d8ae8c', helm: true,
+  steel: '#a9a79c', rimCol: '#4fe3d4', leather: '#3a3530',
+};
 
 const player = mkFighter(KAEL, 0, 2.2, Math.PI);
 player.hitSet = new Set(); player.chain = 0; player.buf = 0;
@@ -462,6 +469,17 @@ function updateCine(dt) {
     if (c.t > c.d) endIntro();
     return;
   }
+  if (c.kind === 'inspect') {
+    // A slow orbit round Kael at eye level, then a push-in on the face.
+    c.t += dt;
+    // One slow turn round him that settles on a three-quarter view of his face.
+    const p = player.pos, gy = groundY(p), e = sm(0, 8, c.t), a = player.face + 0.45 + (1 - e) * Math.PI * 1.7;
+    const close = sm(7, 10, c.t), d = lerp(2.7, 1.15, close), y = lerp(1.25, 1.72, close);
+    const look = new V3(p.x, gy + y, p.z), pos = new V3(p.x + Math.sin(a) * d, gy + y + 0.12, p.z + Math.cos(a) * d);
+    shot = { p0: pos, l0: look, f0: 34, p1: pos, l1: look, f1: 34, d: 1, t: 1 };
+    if (c.t > 13 || latch.strike || latch.dodge || latch.eleven) { latch.strike = latch.dodge = latch.eleven = false; endInspect(); }
+    return;
+  }
   c.t += dt;
   if (c.kind === 'eleven') {
     if (!c.struck && c.t > c.d * 0.42) {
@@ -499,6 +517,14 @@ function endIntro() {
   cine = null; document.body.classList.remove('cine', 'intro'); blendHome(0.35);
 }
 function skipIntro() { if (cine && cine.kind === 'intro' && cine.t > 0.25) endIntro(); }
+function startInspect() {
+  if (cine && cine.kind === 'intro') { cine = null; } else if (cine) return;
+  player.state = 'idle'; player.anim.play('idle', { restart: true });
+  cine = { kind: 'inspect', t: 0, base: player.face + 0.4 };
+  document.body.classList.add('cine');
+  caption('Kael. Gilded, not majestic.', 2.6);
+}
+function endInspect() { cine = null; document.body.classList.remove('cine'); blendHome(0.6); }
 
 // ---------------------------------------------------------------- per-frame
 function poseFighter(F, dt, sampleTrail) {
@@ -512,13 +538,11 @@ function poseFighter(F, dt, sampleTrail) {
   const p = F.anim.sample(S.anim === 'twos');
   applyPose(r, p); F.anim.cur = p;
   r.blob.position.set(F.pos.x, Math.max(gy, WATER_Y) + 0.03, F.pos.z);
-  if (r.cape) {
-    const speed = F.state === 'run' ? 1 : F.state === 'dodge' ? 1.6 : F.state === 'attack' || F.state === 'eleven' ? 0.8 : 0;
-    r.cape.forEach((s, i) => {
-      const target = 0.12 + i * 0.12 + speed * (0.55 + i * 0.25) + Math.sin(U.uTime.value * 3 + i) * 0.04;
-      s.v += ((target - s.a) * 90 - s.v * 10) * dt; s.a += s.v * dt;
-      s.g.rotation.x = s.a;
-    });
+  if (r.capeS) {
+    const s = r.capeS, speed = F.state === 'run' ? 1 : F.state === 'dodge' ? 1.5 : F.state === 'attack' || F.state === 'eleven' ? 0.75 : 0;
+    const target = 0.08 + speed * 0.9 + Math.sin(U.uTime.value * 2.3) * 0.04;
+    s.v += ((target - s.a) * 60 - s.v * 8) * dt; s.a += s.v * dt;
+    r.swing.value = s.a;
   }
 }
 function inBlade(F) {
@@ -537,6 +561,7 @@ function frame(now) {
   if (stopT > 0) { stopT -= dt; sim = 0; }
 
   if (cine) updateCine(cine.kind === 'eleven' ? sim : Math.min(0.1, (now - prevNow) / 1000));
+  if (cine && cine.kind === 'inspect') for (const f of foes) if (f.state !== 'down' && f.state !== 'gone') { f.cool = 2; if (f.state === 'wind' || f.state === 'swing') { f.state = 'approach'; f.rig.tele.value = 0; token = null; } }
   prevNow = now;
   if (sim > 0) {
     if (!cine) updatePlayer(sim, mv);
@@ -597,6 +622,7 @@ $('#grimeR').addEventListener('input', e => { S.grime = +e.target.value; $('#gri
 $('#furyR').addEventListener('input', e => { fury = +e.target.value; });
 $('#introB').addEventListener('click', () => { togglePanel(false); if (!cine) startIntro(); });
 $('#fillB').addEventListener('click', () => { fury = 100; });
+$('#kaelB').addEventListener('click', () => { togglePanel(false); startInspect(); });
 addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- go

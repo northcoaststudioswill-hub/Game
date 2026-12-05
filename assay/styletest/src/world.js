@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON, TOON_V, TOON_F, OUT_V, OUT_F, GRASS_V, GRASS_F, WATER_V, WATER_F, SKY_V, SKY_F, BLOB_V, BLOB_F } from './shaders.js';
+import { COMMON, TOON_V, TOON_F, OUT_V, OUT_F, GRASS_V, GRASS_F, WATER_V, WATER_F, SKY_V, SKY_F } from './shaders.js';
 
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -19,6 +19,7 @@ export function toon(color, o = {}) {
   if (o.flat) defines.FLAT = '';
   if (o.wave) defines.WAVE = '';
   if (o.vcol) defines.VCOL = '';
+  if (o.cape) defines.CAPE = '';
   return new THREE.ShaderMaterial({
     uniforms: {
       ...U,
@@ -26,6 +27,8 @@ export function toon(color, o = {}) {
       uFury: o.fury || { value: 0 }, uTele: o.tele || { value: 0 },
       uRimCol: { value: new THREE.Color(o.rimCol || '#4fe3d4') },
       uGrimeK: { value: o.grime ?? 0 }, uEmit: { value: o.emit || 0 },
+      uSpec: { value: o.spec || 0 }, uSkin: { value: o.skin || 0 }, uRimK: { value: o.rimK || 0 },
+      uSwing: o.swing || { value: 0 }, uHem: { value: new THREE.Color(o.hem || '#e2b54a') },
     },
     vertexShader: TOON_V, fragmentShader: COMMON + TOON_F, defines,
     side: o.side || THREE.FrontSide,
@@ -226,119 +229,7 @@ export function makeOutlines() {
 }
 
 const box = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.userData.box = 1; return g; };
-const capsule = (r, l, seg = 7) => new THREE.CapsuleGeometry(r, l, 2, seg);
 const sphere = (r, a = Math.PI) => new THREE.SphereGeometry(r, 9, 7, 0, Math.PI * 2, 0, a);
-
-// ---- Fighters, built from parts on a joint hierarchy, about six heads tall.
-export function buildFighter(scene, outlines, c) {
-  const fury = { value: 0 }, tele = { value: 0 };
-  const T = (col, o = {}) => toon(col, { fury, tele, rimCol: c.rimCol, ...o });
-  const M = {
-    plate: T(c.plate, { grime: 1 }), trim: T(c.trim, { gold: 1, grime: 1 }), cloth: T(c.cloth, { grime: 1 }),
-    skin: T(c.skin, { grime: 0.35 }), hair: T(c.hair, { gold: c.hairGold || 0, grime: 0.15 }), dark: T(c.dark || '#3b2b22', { grime: 0.6 }),
-    steel: T(c.steel || '#cdd4dc', { gold: 0.85, grime: 0.25 }), glow: T(c.glow || '#ffb35a', { emit: 0.9 }),
-    eye: T(c.eye || '#2a2020', { emit: c.eyeGlow || 0 }), bronze: T('#a8723a', { gold: 0.8, grime: 1 }),
-    glove: T(c.plate, { grime: 1 }), burn: T('#a86f55', { grime: 0.3 }),
-  };
-  const root = new THREE.Group(); scene.add(root);
-  const j = {};
-  const joint = (name, parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); if (name) j[name] = g; return g; };
-  const part = (geo, mat, parent, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m);
-    if (c.outline !== false) outlines.attach(m, !!geo.userData.box);
-    return m;
-  };
-  const base = 0.95;
-  const hips = joint('hips', root, 0, base, 0);
-  part(box(0.34, 0.18, 0.22), M.cloth, hips, 0, -0.02, 0);
-  part(box(0.37, 0.05, 0.25), M.trim, hips, 0, 0.06, 0);
-  part(box(0.3, 0.16, 0.04), M.plate, hips, 0, -0.1, 0.12);
-
-  const torso = joint('torso', hips, 0, 0.08, 0);
-  part(box(0.3, 0.2, 0.2), M.cloth, torso, 0, 0.1, 0);
-  const chest = joint('chest', torso, 0, 0.2, 0);
-  part(box(0.42, 0.3, 0.26), M.plate, chest, 0, 0.13, 0);
-  part(box(0.44, 0.05, 0.28), M.trim, chest, 0, 0.28, 0);
-  part(box(0.06, 0.24, 0.02), M.trim, chest, 0, 0.13, 0.135);
-  if (c.washer) part(new THREE.TorusGeometry(0.035, 0.011, 5, 12), M.trim, chest, 0.08, 0.06, 0.142);
-
-  const head = joint('head', chest, 0, 0.3, 0);
-  part(capsule(0.05, 0.05), M.skin, head, 0, 0.02, 0);
-  const skull = part(sphere(0.13), M.skin, head, 0, 0.15, 0); skull.scale.set(0.95, 1.1, 1);
-  [-1, 1].forEach(sx => part(box(0.038, 0.022, 0.02), M.eye, head, 0.045 * sx, 0.155, 0.118));
-  if (c.helm) {
-    part(sphere(0.155, Math.PI * 0.62), M.plate, head, 0, 0.16, 0);
-    part(box(0.03, 0.09, 0.26), M.cloth, head, 0, 0.3, -0.02);
-  } else {
-    part(sphere(0.142, Math.PI * 0.56), M.hair, head, 0, 0.17, -0.012);
-    part(box(0.24, 0.07, 0.07), M.hair, head, 0, 0.25, 0.09, 0.3, 0, 0);
-    part(box(0.07, 0.12, 0.2), M.hair, head, 0, 0.2, -0.1);
-    if (c.streak) part(box(0.035, 0.075, 0.21), T(c.streak, { grime: 0 }), head, 0.055, 0.29, 0.02);
-    if (c.smudge) part(box(0.05, 0.028, 0.01), M.dark, head, -0.065, 0.11, 0.128);
-  }
-  if (c.mask) part(box(0.2, 0.09, 0.03), T('#e2b54a', { gold: 1 }), head, 0, 0.16, 0.125);
-
-  const hands = [];
-  for (const side of ['R', 'L']) {
-    const sx = side === 'R' ? -1 : 1;
-    const sh = joint('sh' + side, chest, 0.26 * sx, 0.22, 0);
-    part(sphere(0.115, Math.PI * 0.5), M.plate, sh, 0, 0.02, 0);
-    part(box(0.2, 0.03, 0.2), M.trim, sh, 0, 0.025, 0);
-    part(capsule(0.055, 0.18), M.cloth, sh, 0, -0.15, 0);
-    const el = joint('el' + side, sh, 0, -0.3, 0);
-    part(capsule(0.05, 0.16), M.cloth, el, 0, -0.13, 0);
-    if (side === 'L' && c.ram) {
-      part(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 8), M.bronze, el, 0, -0.14, 0);
-      part(new THREE.TorusGeometry(0.068, 0.016, 5, 12), M.bronze, el, 0.085, -0.14, 0, 0, Math.PI / 2, 0);
-      part(sphere(0.03), M.glow, el, 0.088, -0.14, 0);
-    } else {
-      part(box(0.12, 0.16, 0.12), M.plate, el, 0, -0.14, 0);
-      part(box(0.13, 0.03, 0.13), M.trim, el, 0, -0.2, 0);
-    }
-    const wr = joint('wr' + side, el, 0, -0.27, 0);
-    hands.push(part(box(0.085, 0.1, 0.09), c.gloved === false ? M.burn : M.glove, wr, 0, -0.045, 0));
-    if (side === 'R') {
-      const grip = joint(null, wr, 0, -0.05, 0);
-      part(box(0.03, 0.03, 0.18), M.dark, grip, 0, 0, 0);
-      part(box(0.17, 0.025, 0.03), M.trim, grip, 0, 0, 0.1);
-      part(box(0.05, 0.013, 0.9), M.steel, grip, 0, 0, 0.56);
-      j.tip = joint(null, grip, 0, 0, 1.0);
-      j.base = joint(null, grip, 0, 0, 0.14);
-    }
-  }
-  for (const side of ['R', 'L']) {
-    const sx = side === 'R' ? -1 : 1;
-    const hip = joint('hip' + side, hips, 0.11 * sx, -0.06, 0);
-    part(capsule(0.072, 0.28), M.cloth, hip, 0, -0.21, 0);
-    const kn = joint('kn' + side, hip, 0, -0.44, 0);
-    part(capsule(0.06, 0.28), M.cloth, kn, 0, -0.2, 0);
-    part(box(0.13, 0.26, 0.13), M.plate, kn, 0, -0.2, 0.01);
-    part(box(0.1, 0.07, 0.05), M.trim, kn, 0, -0.02, 0.07);
-    part(box(0.11, 0.08, 0.25), M.dark, kn, 0, -0.44, 0.045);
-  }
-
-  // A short cape on springs: smooth even when the body is on twos.
-  let cape = null;
-  if (c.cape) {
-    const segs = [];
-    let parent = joint(null, chest, 0, 0.27, -0.15);
-    for (let i = 0; i < 3; i++) {
-      const sg = joint(null, parent, 0, i ? -0.2 : 0, 0);
-      part(box(0.46 - i * 0.03, 0.2, 0.02), T(c.cape, { grime: 1, side: THREE.DoubleSide }), sg, 0, -0.1, 0);
-      segs.push({ g: sg, a: 0.15, v: 0 }); parent = sg;
-    }
-    cape = segs;
-  }
-
-  // Blob shadow
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2), keepAlpha(new THREE.ShaderMaterial({ vertexShader: BLOB_V, fragmentShader: BLOB_F })));
-  blob.renderOrder = 1; scene.add(blob);
-
-  return {
-    root, j, base, fury, tele, M, hands, cape, blob,
-    setGloves(on) { for (const h of hands) h.material = on ? M.glove : M.burn; },
-  };
-}
 
 export function buildAssayer(scene, outlines) {
   const g = new THREE.Group();

@@ -21,6 +21,7 @@ node build.mjs
 | --- | --- |
 | `src/shaders.js` | Every shader: toon, outline, grass, water, sky, sparks, trail, and the screen pass (bloom on gold, the three looks, impact frames) |
 | `src/anim.js` | Poses, clips and the on-twos sampler |
-| `src/world.js` | The valley, materials, and the code-built fighters |
+| `src/world.js` | The valley, materials and the Assayer |
+| `src/fighter.js` | The fighters, sculpted in code: lathed armour and limbs, a real head, swept hair, a cloth cape. Parts merge per joint and material. |
 | `src/main.js` | Loop, input, combat, foes, ELEVEN, cameras, style panel |
 | `src/shell.html` | Page, HUD, panel and touch controls |
