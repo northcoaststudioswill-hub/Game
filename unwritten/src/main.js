@@ -150,7 +150,11 @@ class Game {
     this.scene.add(this.fragment.group);
     this.stele = new StrikeStele(w, w.site.totem.x, w.site.totem.z, w.site.totem.y + 0.14);
     this.scene.add(this.stele.group);
-    for (const [x, z, seed] of CAIRN_SITES) { const k = new Cairn(w, x, z, seed); this.cairns.push(k); this.scene.add(k.group); }
+    for (const [x, z, seed] of CAIRN_SITES) {
+      const k = new Cairn(w, x, z, seed); this.cairns.push(k); this.scene.add(k.group);
+      // a cairn laying itself back down is worth watching
+      k.attention = I.add({ id: 'cairn-' + seed, position: new THREE.Vector3(x, (k.y0 + k.top) / 2, z), radius: 0, attention: true, enabled: false });
+    }
 
     if (!P.abilities.has('masons-arm')) {
       P.grantAbility({
@@ -294,7 +298,7 @@ class Game {
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.stele) this.stele.update(dt);
-    for (const k of this.cairns || []) k.update(dt);
+    for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.placeSun(c.pos);
