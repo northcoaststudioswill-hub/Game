@@ -80,18 +80,20 @@ addEventListener('resize', fit); fit();
 // ---------- input ----------
 const held = {}, hit = {};
 let TAP = null, TOUCH = false;
+// a key can mean more than one thing: ↑ jumps in play and moves up in a menu; Esc pauses and backs out
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down',
-  ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyX: 'throw', KeyJ: 'throw', KeyC: 'btn', KeyK: 'btn',
-  Enter: 'start', Escape: 'start', KeyP: 'start', KeyM: 'mute', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3' };
+  ArrowUp: 'jump up', KeyW: 'jump up', Space: 'jump ok', KeyZ: 'jump ok', KeyX: 'throw back', KeyJ: 'throw', KeyC: 'btn', KeyK: 'btn',
+  Enter: 'start ok', Escape: 'start back pause', KeyP: 'start pause', Backspace: 'back', KeyM: 'mute', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3' };
+let INPUT = 'keys'; // the last thing you touched: keys, pad or touch. Button prompts follow it.
 function press(k) { if (!held[k]) hit[k] = true; held[k] = true; audioInit(); }
 function release(k) { held[k] = false; }
-addEventListener('keydown', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); if (!e.repeat) press(k); } });
-addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); release(k); } });
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); INPUT = 'keys'; if (!e.repeat) k.split(' ').forEach(press); } });
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); k.split(' ').forEach(release); } });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
-function useTouch() { if (!TOUCH) { TOUCH = true; document.body.classList.add('touch'); } }
+function useTouch() { INPUT = 'touch'; if (!TOUCH) { TOUCH = true; document.body.classList.add('touch'); } }
 if (matchMedia('(pointer:coarse)').matches) useTouch();
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); }, true);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); else if (INPUT === 'touch') INPUT = 'keys'; }, true);
 
 document.querySelectorAll('[data-k]').forEach(b => {
   const k = b.dataset.k;
@@ -121,18 +123,174 @@ cv.addEventListener('pointerdown', e => {
   hit.tap = true;
 });
 
-let padPrev = {};
-function pollPad() {
-  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const g of ps) {
-    if (!g) continue;
-    const ax = g.axes[0] || 0, b = i => !!(g.buttons[i] && g.buttons[i].pressed);
-    const m = { left: ax < -0.4 || b(14), right: ax > 0.4 || b(15), jump: b(0), throw: b(2), btn: b(1) || b(3), start: b(9) };
-    for (const k in m) { if (m[k] && !padPrev[k]) press(k); if (!m[k] && padPrev[k]) release(k); }
-    padPrev = m; return;
+// ---------- settings (one set for the whole machine, not per save file) ----------
+const SET_DEF = { music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
+function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
+
+// ---------- controllers ----------
+// Any number of pads at once (they all drive Zeke). Xbox pads report the "standard" layout:
+// 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu · 10 L-stick · 11 R-stick · 12-15 D-pad · 16 Guide
+const PAD_LAYOUTS = [
+  { name: 'Standard', about: 'A jump · X throw · B or Y press', jump: [0], throw: [2], btn: [1, 3] },
+  { name: 'Swapped', about: 'A jump · B throw · X or Y press', jump: [0], throw: [1], btn: [2, 3] },
+  { name: 'Shoulders', about: 'A jump · RB/RT throw · LB/LT press', jump: [0], throw: [5, 7, 2], btn: [4, 6, 1, 3] },
+];
+const PADS = []; // the ones plugged in now: { i, id, name, kind, std, rumble, b: [], ax: [] }
+let padPrev = {}, padKindNow = 'xbox';
+const padKind = id => /054c|playstation|dualshock|dualsense|ps[345]/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-?con|pro controller/i.test(id) ? 'nin'
+  : /045e|xbox|xinput|microsoft/i.test(id) ? 'xbox' : 'pad';
+function padName(id) {
+  const k = padKind(id);
+  if (k === 'xbox') return /series|wireless/i.test(id) ? 'Xbox Wireless Controller' : 'Xbox Controller';
+  if (k === 'ps') return /dualsense|0ce6/i.test(id) ? 'DualSense' : 'PlayStation Controller';
+  if (k === 'nin') return 'Switch Controller';
+  const n = id.replace(/\(.*?\)/g, '').replace(/[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim();
+  return n.length > 2 && n.length < 34 ? n : 'Controller';
+}
+function getPads() { try { return navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (_) { return []; } }
+// plugged in, or pulled out: we watch the events and also the list itself, because some browsers only fire on the first press
+function padSync() {
+  const now = getPads().filter(g => g && g.connected !== false);
+  for (const g of now) if (!PADS.some(p => p.i === g.index && p.id === g.id)) {
+    const p = { i: g.index, id: g.id, name: padName(g.id), kind: padKind(g.id), std: g.mapping === 'standard', rumble: !!(g.vibrationActuator || (g.hapticActuators && g.hapticActuators.length)), b: [], ax: [] };
+    PADS.push(p); INPUT = 'pad'; padKindNow = p.kind;
+    if (typeof onPadJoin === 'function') onPadJoin(p);
+  }
+  for (let j = PADS.length - 1; j >= 0; j--) if (!now.some(g => g.index === PADS[j].i && g.id === PADS[j].id)) {
+    const [p] = PADS.splice(j, 1);
+    if (!PADS.length) { for (const k in padPrev) if (padPrev[k]) release(k); padPrev = {}; if (INPUT === 'pad') INPUT = TOUCH ? 'touch' : 'keys'; }
+    if (typeof onPadLeave === 'function') onPadLeave(p);
   }
 }
-function clearHits() { for (const k in hit) hit[k] = false; TAP = null; }
+addEventListener('gamepadconnected', padSync);
+addEventListener('gamepaddisconnected', padSync);
+function pollPad() {
+  padSync();
+  const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0], dz = SET.dz / 100;
+  const m = {}; let any = false;
+  for (const g of getPads()) {
+    if (!g || g.connected === false) continue;
+    const P = PADS.find(p => p.i === g.index); if (!P) continue;
+    const bv = i => g.buttons[i] ? (typeof g.buttons[i] === 'object' ? g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0) : g.buttons[i]) : 0;
+    const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || bv(i) > 0.5));
+    P.b = g.buttons.map((_, i) => bv(i)); P.ax = Array.from(g.axes);
+    // the left stick, with a round dead zone
+    let lx = g.axes[0] || 0, ly = g.axes[1] || 0; const mag = Math.hypot(lx, ly);
+    if (mag < dz) lx = ly = 0; else { const k = (mag - dz) / (1 - dz) / mag; lx *= k; ly *= k; }
+    const st = {
+      left: lx < -0.35 || b(14), right: lx > 0.35 || b(15), up: ly < -0.5 || b(12), down: ly > 0.5 || b(13),
+      jump: L.jump.some(b), throw: L.throw.some(b), btn: L.btn.some(b), ok: b(0), back: b(1),
+      start: b(9), pause: b(9), lb: b(4), rb: b(5), view: b(8),
+    };
+    for (const k in st) if (st[k]) { m[k] = true; any = true; }
+    if (any && INPUT !== 'pad') { INPUT = 'pad'; }
+    if (any) padKindNow = P.kind;
+  }
+  for (const k in m) if (!padPrev[k]) press(k);
+  for (const k in padPrev) if (padPrev[k] && !m[k]) release(k);
+  if (m.view && m.lb && !(padPrev.view && padPrev.lb)) hit.dev = true; // View + LB: the dev menu
+  padPrev = m;
+}
+// rumble: strong is the big motor, weak the little one, both 0-1
+function rumble(strong, weak, ms) {
+  if (!SET.rumble || INPUT !== 'pad') return;
+  const k = SET.rumble / 10;
+  for (const g of getPads()) {
+    if (!g) continue;
+    try {
+      const a = g.vibrationActuator;
+      if (a && a.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, strong * k), weakMagnitude: Math.min(1, weak * k) }).catch(() => {});
+      else if (g.hapticActuators && g.hapticActuators[0]) g.hapticActuators[0].pulse(Math.min(1, Math.max(strong, weak) * k), ms);
+    } catch (_) {}
+  }
+}
+
+// ---------- button prompts that match what you're holding ----------
+function glyphMode() {
+  if (SET.glyph !== 'auto') return SET.glyph;
+  return INPUT === 'pad' ? (padKindNow === 'ps' ? 'ps' : 'xbox') : INPUT === 'touch' ? 'touch' : 'keys';
+}
+const FACE = { // per pad family: the face buttons by index 0-3
+  xbox: [['A', '#5fb84a'], ['B', '#e0453a'], ['X', '#3b7fe0'], ['Y', '#f2c230']],
+  ps: [['✕', '#5b8fe8'], ['○', '#e8505a'], ['□', '#e070c8'], ['△', '#3fbf8a']],
+};
+const PAD_NAMES = ['', '', '', '', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU'];
+const PS_NAMES = ['', '', '', '', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS'];
+// what to draw for an action: { face: i } for a face button, { cap: 'TEXT' } for a key or shoulder, { word } for touch
+function glyphFor(a, mode = glyphMode()) {
+  const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0];
+  if (mode === 'keys') return { cap: { jump: 'Z', ok: 'Z', throw: 'X', back: 'ESC', btn: 'C', start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: 'Z' }[a] || a.toUpperCase() };
+  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'II', pause: 'II', mute: '♪', lr: 'pad', ud: 'tap', move: 'pad', any: 'tap' }[a] || a };
+  const pick = i => i < 4 ? { face: i, fam: mode } : { cap: (mode === 'ps' ? PS_NAMES : PAD_NAMES)[i] };
+  if (a === 'jump') return pick(L.jump[0]);
+  if (a === 'throw') return pick(L.throw[0]);
+  if (a === 'btn') return pick(L.btn[0]);
+  if (a === 'ok' || a === 'any') return pick(0);
+  if (a === 'back') return pick(1);
+  if (a === 'start' || a === 'pause') return { cap: mode === 'ps' ? 'OPTIONS' : '☰' };
+  if (a === 'lr' || a === 'move' || a === 'ud') return { dpad: a };
+  if (a === 'lb') return { cap: mode === 'ps' ? 'L1' : 'LB' }; if (a === 'rb') return { cap: mode === 'ps' ? 'R1' : 'RB' };
+  if (a === 'mute') return { cap: 'M' };
+  return { cap: a.toUpperCase() };
+}
+// draw one glyph centred on x, sitting on baseline y; returns its width
+function glyphW(g, size) {
+  if (g.face != null || g.dpad) return size * 1.25;
+  cx.font = `${Math.round(size * 0.78)}px ${FT}`;
+  if (g.word) { cx.font = `${size}px ${FT}`; return cx.measureText(g.word).width; }
+  return Math.max(size * 1.25, cx.measureText(g.cap).width + size * 0.7);
+}
+function drawGlyph(g, x, y, size, o = {}) {
+  const w = glyphW(g, size), cy = y - size * 0.36, r = size * 0.6;
+  cx.save(); cx.lineWidth = 1.1; cx.strokeStyle = INK;
+  if (g.face != null) {
+    const [ch, col] = (FACE[g.fam] || FACE.xbox)[g.face];
+    cx.beginPath(); cx.arc(x + w / 2, cy, r, 0, 7); cx.fillStyle = o.lit ? '#fff' : '#2a2030'; cx.fill(); cx.strokeStyle = 'rgba(255,250,240,.75)'; cx.stroke();
+    if (g.fam === 'ps') { // shapes, not letters
+      cx.strokeStyle = col; cx.lineWidth = Math.max(1.2, size * 0.13); const s = r * 0.45, X = x + w / 2;
+      cx.beginPath();
+      if (g.face === 0) { cx.moveTo(X - s, cy - s); cx.lineTo(X + s, cy + s); cx.moveTo(X + s, cy - s); cx.lineTo(X - s, cy + s); }
+      if (g.face === 1) cx.arc(X, cy, s, 0, 7);
+      if (g.face === 2) cx.rect(X - s, cy - s, s * 2, s * 2);
+      if (g.face === 3) { cx.moveTo(X, cy - s * 1.1); cx.lineTo(X + s * 1.05, cy + s * 0.75); cx.lineTo(X - s * 1.05, cy + s * 0.75); cx.closePath(); }
+      cx.stroke();
+    } else text(ch, x + w / 2, cy + size * 0.33, { size: size * 0.92, f: FT, al: 'center', c: col });
+  } else if (g.dpad) { // a little plus
+    const X = x + w / 2, a = r * 0.36, b = r;
+    cx.beginPath(); cx.moveTo(X - a, cy - b); cx.lineTo(X + a, cy - b); cx.lineTo(X + a, cy - a); cx.lineTo(X + b, cy - a); cx.lineTo(X + b, cy + a); cx.lineTo(X + a, cy + a);
+    cx.lineTo(X + a, cy + b); cx.lineTo(X - a, cy + b); cx.lineTo(X - a, cy + a); cx.lineTo(X - b, cy + a); cx.lineTo(X - b, cy - a); cx.lineTo(X - a, cy - a); cx.closePath();
+    cx.fillStyle = '#2a2030'; cx.fill(); cx.strokeStyle = 'rgba(255,250,240,.75)'; cx.stroke();
+    cx.fillStyle = '#fffaf0';
+    if (g.dpad !== 'ud') { cx.beginPath(); cx.moveTo(X - b + 1.5, cy); cx.lineTo(X - a, cy - a * 0.8); cx.lineTo(X - a, cy + a * 0.8); cx.fill(); cx.beginPath(); cx.moveTo(X + b - 1.5, cy); cx.lineTo(X + a, cy - a * 0.8); cx.lineTo(X + a, cy + a * 0.8); cx.fill(); }
+    if (g.dpad !== 'lr') { cx.beginPath(); cx.moveTo(X, cy - b + 1.5); cx.lineTo(X - a * 0.8, cy - a); cx.lineTo(X + a * 0.8, cy - a); cx.fill(); cx.beginPath(); cx.moveTo(X, cy + b - 1.5); cx.lineTo(X - a * 0.8, cy + a); cx.lineTo(X + a * 0.8, cy + a); cx.fill(); }
+  } else if (g.word) {
+    text(g.word, x, y, { size, f: FT, c: o.c || '#ffd23a', out: o.out });
+  } else { // a keycap
+    cx.beginPath(); rrp(x, cy - r, w, r * 2, r * 0.45); cx.fillStyle = o.lit ? '#ffe680' : '#fffaf0'; cx.fill(); cx.stroke();
+    text(g.cap, x + w / 2, cy + size * 0.28, { size: size * 0.78, f: FT, al: 'center', c: INK });
+  }
+  cx.restore();
+  return w;
+}
+// text with {jump}-style tokens drawn as button glyphs
+function ptext(s, x, y, o = {}) {
+  const size = o.size || 12, f = o.f || FB, parts = s.split(/\{(\w+)\}/), gap = size * 0.18;
+  const segs = parts.map((p, i) => i % 2 ? { g: glyphFor(p) } : { t: p }).filter(sg => sg.g || sg.t);
+  let W = 0;
+  for (const sg of segs) { if (sg.g) sg.w = glyphW(sg.g, size) + gap * 2; else { cx.font = `${size}px ${f}`; sg.w = cx.measureText(sg.t).width; } W += sg.w; }
+  let X = o.al === 'center' ? x - W / 2 : o.al === 'right' ? x - W : x;
+  for (const sg of segs) {
+    if (sg.g) drawGlyph(sg.g, X + gap, y, size, { c: o.c, out: o.out });
+    else text(sg.t, X, y, { size, f, c: o.c, out: o.out });
+    X += sg.w;
+  }
+  return W;
+}
+function clearHits() { for (const k in hit) hit[k] = false; TAP = null; for (const k of ['up', 'down', 'left', 'right']) heldT[k] = held[k] ? (heldT[k] || 0) + 1 : 0; }
+// menus: a held direction repeats after a beat
+const heldT = {};
+const nav = k => hit[k] || (heldT[k] > 22 && heldT[k] % 6 === 0);
 
 // ---------- sound (all synthesized) ----------
 let AC = null, OUT, MUS, SFX, NB = null, muted = false;
@@ -142,12 +300,13 @@ function audioInit() {
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     OUT = AC.createGain(); OUT.gain.value = muted ? 0 : 0.9; OUT.connect(AC.destination);
-    MUS = AC.createGain(); MUS.gain.value = 0.3; MUS.connect(OUT);
-    SFX = AC.createGain(); SFX.gain.value = 0.85; SFX.connect(OUT);
+    MUS = AC.createGain(); MUS.gain.value = 0.3 * SET.music / 8; MUS.connect(OUT);
+    SFX = AC.createGain(); SFX.gain.value = 0.85 * SET.sfx / 8; SFX.connect(OUT);
     const n = AC.sampleRate; NB = AC.createBuffer(1, n, n);
     const d = NB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   } catch (_) { AC = null; }
 }
+function applyVol() { if (MUS) MUS.gain.value = 0.3 * SET.music / 8; if (SFX) SFX.gain.value = 0.85 * SET.sfx / 8; }
 function setMute(m) { muted = m; if (OUT) OUT.gain.value = m ? 0 : 0.9; try { localStorage.setItem('oia-mute', m ? '1' : '0'); } catch (_) {} }
 function tone(f, d, o = {}) {
   if (!AC) return;
@@ -223,6 +382,10 @@ const sfx = {
   honk() { tone(392, 0.28, { type: 'sawtooth', vol: 0.08 }); tone(494, 0.28, { type: 'sawtooth', vol: 0.06 }); },
   wrong() { tone(233, 0.25, { vol: 0.07, type: 'sawtooth' }); tone(220, 0.25, { vol: 0.07, type: 'sawtooth', at: 0.25 }); tone(207, 0.5, { vol: 0.07, type: 'sawtooth', at: 0.5 }); },
 };
+// the controller rumbles along with the loud things
+const RUMBLE = { hurt: [0.55, 0.8, 170], die: [1, 0.9, 420], boom: [0.95, 0.7, 340], stomp: [0.22, 0.35, 70], stamp: [0.5, 0.45, 150],
+  splat: [0.15, 0.3, 60], oneup: [0, 0.45, 140], power: [0.1, 0.5, 160], pipe: [0.45, 0.2, 260], honk: [0.3, 0.3, 140], boing: [0.1, 0.4, 90], wrong: [0.3, 0.1, 220] };
+for (const k in RUMBLE) { const f = sfx[k]; sfx[k] = (...a) => { rumble(...RUMBLE[k]); return f(...a); }; }
 
 // music: a small step sequencer at the theme song's 110 bpm, and a faster boss cut
 const mf = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -2335,7 +2498,7 @@ function runHit(i, l) { // entering a cell
   }
 }
 function upRun() {
-  if (hit.start) { G.st = 'pause'; return; }
+  if (hit.start) { pauseGame(); return; }
   const r = G.run, S = r.S, p = G.p; r.t++; G.stT++;
   if (p.inv > 0) p.inv--; p.x = VW / 2; p.y = 200; p.safe = { x: p.x, y: p.y };
   if (p.dead) { p.dead++; if (r.fall) { r.vy -= 0.3; r.y += r.vy; } if (p.dead > 75) afterDeath(); upFx(); return; }
@@ -2405,7 +2568,7 @@ function runQuad(a, b, c, d, fill, line) {
 function drawRun(card) {
   const r = G.run, M = RUNV[r.mode], th = EP().theme, tt = TT[th], lk = RUNLOOK[th], p = G.p, away = r.mode === 'away';
   cx.save();
-  if (G.shake && !card) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
+  const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk && !card) cx.translate(rand(-shk, shk), rand(-shk, shk));
   if (away) { drawBGT(th, r.z * 6, 0, false); cx.fillStyle = tt.sp; cx.fillRect(0, M.h, VW, VH - M.h); }
   else { cx.fillStyle = tt.sp; cx.fillRect(0, 0, VW, VH); const g = cx.createLinearGradient(0, 0, 0, 90); g.addColorStop(0, 'rgba(10,6,16,.55)'); g.addColorStop(1, 'rgba(10,6,16,0)'); cx.fillStyle = g; cx.fillRect(0, 0, VW, 90); }
   // the floor, far to near
@@ -2458,7 +2621,7 @@ function drawRun(card) {
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (card) return;
   drawHUD(); drawRunBar(); if (G.st === 'run') drawCaption();
-  if (G.hint) { const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 130, 44, 260, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 }); text(TOUCH ? 'Pad: change lanes. JUMP: jump. Zeke runs on his own.' : '◀ ▶ change lanes · JUMP jumps · Zeke runs on his own', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' }); cx.globalAlpha = 1; }
+  if (G.hint) { const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 130, 44, 260, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 }); if (glyphMode() === 'touch') text('Pad: change lanes. JUMP: jump. Zeke runs on his own.', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' }); else ptext('{lr} change lanes  ·  {jump} jumps  ·  Zeke runs on his own', VW / 2, 60, { size: 10, al: 'center', c: '#6a5a64' }); cx.globalAlpha = 1; }
 }
 function S_isCk(Z) { return G.run.S.cks.includes(Z); }
 function drawRunBar() {
@@ -2945,32 +3108,43 @@ const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, not
   cardsDone: null, dead: null, bonus: null, bonusWait: 0, hint: 0, menuSel: 0, credY: 0, glitchT: 0 };
 const EP = () => EPISODES[G.ep];
 
-// ---------- the save: what you've found in each episode, kept across runs ----------
-let SAVE = { eps: EPISODES.map(() => ({})), timeline: 0 };
-try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SAVE = Object.assign(SAVE, s); } catch (_) {}
-while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
+// ---------- the saves: three files, each what you've found in each episode ----------
+// localStorage: oia-slot-1..3 hold the files, oia-slot the one in use. The single save from older builds moves into file 1.
+const SLOTS = 3;
+const blankSave = () => ({ eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+function readSlot(n) {
+  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s); while (b.eps.length < EPISODES.length) b.eps.push({}); return b; } } catch (_) {}
+  return null;
+}
+try { if (!localStorage.getItem('oia-slot-1') && localStorage.getItem('oia-save')) { const o = JSON.parse(localStorage.getItem('oia-save')); if (o && o.eps) localStorage.setItem('oia-slot-1', JSON.stringify(Object.assign(blankSave(), o, { at: Date.now() }))); } } catch (_) {}
+let SLOT = (() => { try { const n = +localStorage.getItem('oia-slot'); return n >= 1 && n <= SLOTS ? n : 1; } catch (_) { return 1; } })();
+let SAVE = readSlot(SLOT) || blankSave();
 const LAST = EPISODES.length - 1;
-function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
+function writeSave() { SAVE.at = Date.now(); try { localStorage.setItem('oia-slot-' + SLOT, JSON.stringify(SAVE)); localStorage.setItem('oia-slot', String(SLOT)); } catch (_) {} }
+function useSlot(n) { SLOT = n; const s = readSlot(n); SAVE = s || blankSave(); if (!s) writeSave(); else { try { localStorage.setItem('oia-slot', String(n)); } catch (_) {} } }
+function eraseSlot(n) { try { localStorage.removeItem('oia-slot-' + n); } catch (_) {} if (n === SLOT) SAVE = blankSave(); }
+function copySlot(a, b) { const s = readSlot(a); if (!s) return; try { localStorage.setItem('oia-slot-' + b, JSON.stringify(Object.assign(s, { at: Date.now() }))); } catch (_) {} if (b === SLOT) SAVE = readSlot(b); }
 // an episode is six acts (see ACTS in acts.js; two are runs, in run.js); a thing's save key is its id, prefixed with the act after the first
 const gkey = (a, id) => a ? a + ':' + id : id;
 const nActs = i => ACTS[i].length;
-function epTotals(i) {
-  const c = { pate: 0, J: 0, note: 0, sav: 0 };
-  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (d.t in c) c[d.t]++;
-  return c;
-}
+// every collectible's key and kind, per episode, worked out once
+const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); return l; });
+function epTotals(i) { const c = { pate: 0, J: 0, note: 0, sav: 0 }; for (const [, t] of KEEP[i]) c[t]++; return c; }
 const TOTALS = EPISODES.map((_, i) => epTotals(i));
-function epFound(i) {
-  const s = SAVE.eps[i], f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = s.ids || {};
-  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (ids[gkey(a, d.id)] && d.t in f) f[d.t]++;
+function epFound(i, S = SAVE) {
+  const f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = S.eps[i].ids || {};
+  for (const [k, t] of KEEP[i]) if (ids[k]) f[t]++;
   return f;
 }
-function epPct(i) {
-  const s = SAVE.eps[i], f = epFound(i), t = TOTALS[i];
+function epPct(i, S = SAVE) {
+  const s = S.eps[i], f = epFound(i, S), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
 }
-const unlocked = i => i === 0 || DEV.unlock || !!SAVE.eps[i - 1].clear;
-const totalPct = () => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i), 0) / EPISODES.length);
+const unlocked = (i, S = SAVE) => i === 0 || DEV.unlock || !!S.eps[i - 1].clear;
+const totalPct = (S = SAVE) => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i, S), 0) / EPISODES.length);
+// where a file picks up: the first episode not yet aired, at the act you reached
+function resumeAt(S = SAVE) { const e = S.eps.findIndex((s, i) => !s.clear && unlocked(i, S)); return e < 0 ? null : { ep: e, act: S.eps[e].reached || 0 }; }
+const playTime = S => { const m = Math.floor((S.time || 0) / 3600); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
 // ---------- small helpers ----------
 const tileAt = (tx, ty) => { const L = G.L; if (tx < 0 || tx >= L.w) return '#'; if (ty < 0 || ty >= L.h) return ' '; return L.g[ty][tx]; };
@@ -3297,7 +3471,7 @@ function upDrip(e) { // sludge drips from the ceiling, falls, splashes, grows ba
 
 // ---------- the update loop ----------
 function upPlay() {
-  if (hit.start) { G.st = 'pause'; return; }
+  if (hit.start) { pauseGame(); return; }
   G.stT++;
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
   upPlayer();
@@ -3436,25 +3610,20 @@ function upCards() {
     else { G.cardT = 0; cardSound(G.cards[G.cardI]); }
   }
 }
-function upPause() {
-  if (hit.start || hit.jump) { G.st = G.L.run ? 'run' : 'play'; return; }
-  if (hit.btn) { toMenu(G.ep); return; }
-  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = G.L.run ? 'run' : 'play'; else toMenu(G.ep); } }
-}
 // seven cards on a strip that slides to keep the picked one in view
 const MENU_X = i => 18 + i * 113 - (G.menuScroll || 0);
 function upMenu() {
   const N = EPISODES.length;
-  if (hit.left) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
-  if (hit.right) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
+  if (nav('left') || hit.lb) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
+  if (nav('right') || hit.rb) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
   const want = clamp(G.menuSel * 113 - 188, 0, N * 113 + 18 - VW + 9);
   G.menuScroll = G.menuScroll == null ? want : G.menuScroll + (want - G.menuScroll) * 0.2;
-  let go = G.stT > 15 && (hit.jump || hit.start) ? G.menuSel : -1;
+  let go = G.stT > 15 && (hit.ok || (hit.start && !hit.back)) ? G.menuSel : -1;
+  if (hit.back && G.stT > 5) { sfx.blip(); openMain(); return; }
   if (hit.tap && TAP) {
     for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
-    if (TAP.y > 246 && SAVE.eps[LAST].clear) startCredits();
+    if (TAP.y > 246 || (TAP.x < 70 && TAP.y < 22)) { sfx.blip(); openMain(); return; }
   }
-  if (hit.btn && SAVE.eps[LAST].clear) startCredits();
   if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
@@ -3473,16 +3642,18 @@ function step() {
   pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
+  if (G.st === 'play' || G.st === 'run') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
   if (G.st !== 'play') setMuffle(0);
   switch (G.st) {
-    case 'title': if (hit.jump || hit.tap || hit.start || hit.throw) { audioInit(); sfx.select(); toMenu(SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) >= 0 ? SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) : 0); } else playSong('title'); break;
+    case 'title': if (G.stT > 10 && (hit.ok || hit.tap || hit.start)) { audioInit(); sfx.select(); openFiles(); } else playSong('title'); break;
+    case 'ui': upUI(); break;
     case 'menu': upMenu(); break;
     case 'cards': upCards(); break;
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
     case 'dev': upDev(); break;
-    case 'pause': upPause(); break;
+    case 'pause': upUI(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
     case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
@@ -3882,10 +4053,14 @@ function devKind(ep, a) { // what an act is, for the list
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();
-  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu') { DEV.ep = G.ep; DEV.act = G.act; }
+  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu' && G.st !== 'ui') { DEV.ep = G.ep; DEV.act = G.act; }
   G.st = 'dev'; G.stT = 0; sfx.select(); devSave();
 }
-function closeDev() { G.st = DEV.back && DEV.back !== 'dev' && G.L && G.p ? DEV.back : 'menu'; if (G.st === 'menu') toMenu(G.menuSel || 0); devSave(); }
+function closeDev() {
+  const b = DEV.back;
+  if (b === 'ui' || b === 'title') G.st = b; else if (b && b !== 'dev' && b !== 'menu' && G.L && G.p) G.st = b; else toMenu(G.menuSel || 0);
+  devSave();
+}
 // put Zeke a fraction of the way through the act he's in
 function devPlace(f) {
   if (!f) return;
@@ -3931,25 +4106,25 @@ const DEV_ROWS = [
   { k: 'unlock', label: () => 'Unlock all episodes', val: () => DEV.unlock ? 'ON' : 'off', ch: () => { DEV.unlock = !DEV.unlock; } },
   { k: 'play', label: () => '▶ PLAY THIS ACT', val: () => '', go: devPlay },
   { k: 'boss', label: () => '▶ GO TO THE BOSS', val: () => '', go: () => { DEV.act = nActs(DEV.ep) - 1; DEV.at = 0; devPlay(); G.p.x = (G.L.arena.trigger + 1) * TS; G.p.y = 12 * TS; upCam(true); } },
-  { k: 'gear', label: () => 'Give every power-up', val: () => G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title' ? 'now' : 'once you are playing', go: () => { if (G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title') { devGear(); closeDev(); } else sfx.wrong(); } },
-  { k: 'back', label: () => 'Close', val: () => '` or Esc', go: closeDev },
+  { k: 'gear', label: () => 'Give every power-up', val: () => G.p && G.L && !['menu', 'title', 'ui'].includes(DEV.back) ? 'now' : 'once you are playing', go: () => { if (G.p && G.L && !['menu', 'title', 'ui'].includes(DEV.back)) { devGear(); closeDev(); } else sfx.wrong(); } },
+  { k: 'back', label: () => 'Close', val: () => '` · Esc · View+LB', go: closeDev },
 ];
 const DEV_Y0 = 58, DEV_DY = 18;
 function upDev() {
   const n = DEV_ROWS.length;
-  if (hit.down) { DEV.sel = (DEV.sel + 1) % n; sfx.blip(); }
-  if (hit.devup) { DEV.sel = (DEV.sel + n - 1) % n; sfx.blip(); }
-  const row = DEV_ROWS[DEV.sel];
-  if ((hit.left || hit.right) && row.ch) { row.ch(hit.left ? -1 : 1); sfx.select(); devSave(); }
-  if ((hit.throw || hit.devok) && G.stT > 5) { if (row.go) row.go(); else if (row.ch) { row.ch(1); devSave(); } }
-  if (hit.devesc) closeDev();
+  if (nav('down')) { DEV.sel = (DEV.sel + 1) % n; sfx.blip(); }
+  if (nav('up')) { DEV.sel = (DEV.sel + n - 1) % n; sfx.blip(); }
+  const row = DEV_ROWS[DEV.sel], dl = nav('left'), dr = nav('right');
+  if ((dl || dr) && row.ch) { row.ch(dl ? -1 : 1); sfx.select(); devSave(); }
+  if (hit.ok && G.stT > 5) { if (row.go) row.go(); else if (row.ch) { row.ch(1); devSave(); } }
+  else if (hit.back && G.stT > 5) closeDev();
   if (hit.tap && TAP) {
     const i = Math.floor((TAP.y - DEV_Y0 + 12) / DEV_DY);
     if (i >= 0 && i < n) { const r = DEV_ROWS[i]; if (DEV.sel !== i) { DEV.sel = i; sfx.blip(); } else if (r.go) r.go(); else if (r.ch) { r.ch(TAP.x < VW / 2 ? -1 : 1); sfx.select(); devSave(); } }
   }
 }
 function drawDev() {
-  if (G.L && G.p && DEV.back !== 'menu' && DEV.back !== 'title') { if (G.L.run && G.run) drawRun(true); else drawWorld(); } else { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); }
+  if (G.L && G.p && !['menu', 'title', 'ui'].includes(DEV.back)) { if (G.L.run && G.run) drawRun(true); else drawWorld(); } else { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); }
   cx.fillStyle = 'rgba(20,12,24,.72)'; cx.fillRect(0, 0, VW, VH);
   paper(RR(24, 12, VW - 48, VH - 24, 10), '#fffaf0', { sh: 3 });
   text('DEV MENU', VW / 2, 36, { size: 18, f: FT, al: 'center', c: COL.cache, out: 3 });
@@ -3959,7 +4134,7 @@ function drawDev() {
     text(r.label(), 44, y, { size: 10.5, f: FT, c: r.go ? '#c83838' : INK });
     const v = r.val(); if (v) text((r.ch && on ? '◀ ' : '') + v + (r.ch && on ? ' ▶' : ''), VW - 44, y, { size: 9.5, al: 'right', c: '#6a5a64' });
   });
-  text(TOUCH ? 'Tap a row, then tap it again (left or right half to change it).' : '↑ ↓ pick · ◀ ▶ change · Enter or Space to do it · ` or Esc to close · in game: N next act, B boss',
+  text(TOUCH ? 'Tap a row, then tap it again (left or right half to change it).' : '↑ ↓ pick · ◀ ▶ change · Enter/Space/A to do it · Esc/B to close · in game: N next act, B boss',
     VW / 2, VH - 20, { size: 8.5, al: 'center', c: '#6a5a64' });
 }
 function drawDevTag() { // a reminder in the corner while dev mode is on
@@ -3971,12 +4146,7 @@ function drawDevTag() { // a reminder in the corner while dev mode is on
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Backquote' || e.code === 'F2') { e.preventDefault(); hit.dev = true; return; }
-  if (G.st === 'dev') {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') hit.devup = true;
-    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') hit.devok = true;
-    if (e.code === 'Escape') hit.devesc = true;
-    return;
-  }
+  if (G.st === 'dev') return;
   if (DEV.on && (G.st === 'play' || G.st === 'run')) { if (e.code === 'KeyN') hit.devnext = true; if (e.code === 'KeyB') hit.devboss = true; }
 });
 function devStep() { // called at the top of every step
@@ -3984,13 +4154,390 @@ function devStep() { // called at the top of every step
   if (hit.devnext) devNext();
   if (hit.devboss) devBoss();
 }
+// OOPS IN ADVANCE: the menus.
+// Title → PICK A FILE (three saves) → main menu (Continue, Episodes, Options, How to play, Controller, Credits) → the episode strip.
+// In play, pause opens the pause menu (Resume, Restart act, Options, How to play, Quit).
+// Everything works the same from a keyboard, a controller (any number of them, Xbox layout) or a touch screen.
+'use strict';
+const UI = { stack: [] };
+const uiTop = () => UI.stack[UI.stack.length - 1];
+function uiPush(id, o = {}) { UI.stack.push(Object.assign({ id, sel: 0, t: 0 }, o)); }
+function uiPop() { UI.stack.pop(); if (!UI.stack.length) { if (G.st === 'pause') resumeGame(); else openMain(); } }
+
+// ---------- getting in and out ----------
+let FILES = [];
+function filesRefresh() {
+  FILES = [1, 2, 3].map(n => { const s = readSlot(n); return s && { s, pct: totalPct(s), r: resumeAt(s), aired: s.eps.filter(e => e.clear).length, time: playTime(s), at: s.at }; });
+}
+function openFiles() { G.st = 'ui'; G.stT = 0; UI.stack = []; filesRefresh(); uiPush('files', { sel: SLOT - 1 }); playSong('title'); }
+function openMain(sel) { G.st = 'ui'; G.stT = 0; UI.stack = []; uiPush('main', { sel: sel || 0 }); playSong('title'); G.L = G.L || buildAct(0, 0); G.cap = []; }
+function pauseGame() { G.st = 'pause'; G.stT = 0; UI.stack = []; uiPush('pause'); sfx.select(); }
+function resumeGame() { UI.stack = []; G.st = G.L && G.L.run ? 'run' : 'play'; sfx.blip(); }
+
+// ---------- toasts: little notes at the top, over everything ----------
+const TOASTS = [];
+function toast(msg, kind) { TOASTS.push({ msg, kind, t0: performance.now() }); if (TOASTS.length > 3) TOASTS.shift(); }
+function onPadJoin(p) { toast(`${p.name} connected`, 'pad'); rumble(0.25, 0.5, 160); }
+function onPadLeave(p) {
+  toast(`${p.name} disconnected`, 'off');
+  if (SET.autopause && (G.st === 'play' || G.st === 'run')) pauseGame();
+}
+function drawPadIcon(x, y, s, col = '#2a2030') { // a small controller, centred on x,y
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  cx.beginPath(); cx.moveTo(-8, -4); cx.lineTo(8, -4); cx.quadraticCurveTo(13, -4, 13, 2); cx.quadraticCurveTo(13, 7, 9, 6); cx.lineTo(5, 2); cx.lineTo(-5, 2);
+  cx.lineTo(-9, 6); cx.quadraticCurveTo(-13, 7, -13, 2); cx.quadraticCurveTo(-13, -4, -8, -4); cx.closePath();
+  cx.fillStyle = col; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = 1 / s; cx.stroke();
+  cx.fillStyle = '#fffaf0'; cx.fillRect(-9, -1.2, 5, 1.4); cx.fillRect(-7.2, -3, 1.4, 5);
+  [[7, -2, '#f2c230'], [9, 0, '#e0453a'], [5, 0, '#3b7fe0'], [7, 2, '#5fb84a']].forEach(([bx, by, c]) => { cx.beginPath(); cx.arc(bx, by - 0.5, 1, 0, 7); cx.fillStyle = c; cx.fill(); });
+  cx.restore();
+}
+function drawToasts() {
+  const now = performance.now();
+  for (let i = TOASTS.length - 1; i >= 0; i--) if (now - TOASTS[i].t0 > 3200) TOASTS.splice(i, 1);
+  TOASTS.forEach((t, i) => {
+    const age = now - t.t0, a = Math.min(1, age / 180, (3200 - age) / 300), y = 6 + i * 19 - (1 - Math.min(1, age / 180)) * 12;
+    cx.globalAlpha = Math.max(0, a);
+    cx.font = `9.5px ${FT}`; const w = cx.measureText(t.msg).width + (t.kind ? 30 : 16), x = VW - 6 - w;
+    paper(RR(x, y, w, 16, 6), t.kind === 'off' ? '#ffd6cc' : '#fffaf0', { sh: 1.5 });
+    if (t.kind) drawPadIcon(x + 13, y + 8.5, 0.68, t.kind === 'off' ? '#8a7a84' : '#2a2030');
+    text(t.msg, x + (t.kind ? 23 : 8), y + 11.5, { size: 9.5, f: FT, c: INK });
+    cx.globalAlpha = 1;
+  });
+}
+
+// ---------- the screens ----------
+const ONOFF = v => v ? 'On' : 'Off';
+const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
+const PROMPTS = ['auto', 'xbox', 'ps', 'keys'], PROMPT_NAME = { auto: 'Auto', xbox: 'Xbox', ps: 'PlayStation', keys: 'Keyboard' };
+const SCREENS = {
+  files: { up: upFiles, draw: drawFiles, back: () => { sfx.blip(); G.st = 'title'; G.stT = 0; UI.stack = []; } },
+  fileact: {
+    pop: true, title: f => `FILE ${f.n}`,
+    items: f => [
+      { label: 'Play', go: () => { useSlot(f.n); sfx.win(); openMain(); } },
+      { label: 'Copy to another file', go: () => uiPush('copyto', { n: f.n }) },
+      { label: 'Erase', red: 1, go: () => uiPush('confirm', { msg: `Erase FILE ${f.n}? All of it. There is no undo. Not even in advance.`, sel: 0,
+        yes: () => { eraseSlot(f.n); filesRefresh(); UI.stack.length = 1; sfx.boom(); toast(`FILE ${f.n} erased`); } }) },
+      { label: 'Cancel', go: uiPop },
+    ],
+  },
+  copyto: {
+    pop: true, title: f => `Copy FILE ${f.n} to…`,
+    items: f => [1, 2, 3].filter(n => n !== f.n).map(n => ({
+      label: `FILE ${n}`, val: () => FILES[n - 1] ? `${FILES[n - 1].pct}% · will be replaced` : 'empty',
+      go: () => {
+        const doit = () => { copySlot(f.n, n); filesRefresh(); UI.stack.length = 1; uiTop().sel = n - 1; sfx.stamp(); toast(`FILE ${f.n} copied to FILE ${n}`); };
+        if (FILES[n - 1]) uiPush('confirm', { msg: `FILE ${n} already has a save. Replace it?`, yes: doit }); else doit();
+      },
+    })).concat([{ label: 'Cancel', go: uiPop }]),
+  },
+  confirm: { pop: true, title: f => f.msg, items: f => [{ label: 'No', go: uiPop }, { label: 'Yes', red: 1, go: f.yes }] },
+  main: {
+    title: () => `FILE ${SLOT}`, x: 40, y: 92, w: 196, draw: drawMainSide, back: f => { sfx.blip(); openFiles(); },
+    items: () => {
+      const r = resumeAt(), fresh = !SAVE.eps.some(e => e.clear || e.reached);
+      return [
+        { label: r ? (fresh ? 'Start the season' : 'Continue') : 'Rewatch', val: () => r ? `Ep ${r.ep + 1} · Act ${r.act + 1}` : 'all aired',
+          go: () => { if (r) { sfx.win(); startEpisode(r.ep); } else toMenu(0); } },
+        { label: 'Episodes', val: () => `${SAVE.eps.filter(e => e.clear).length} of ${EPISODES.length} aired`, go: () => { const q = resumeAt(); toMenu(q ? q.ep : G.menuSel || 0); } },
+        { label: 'Options', go: () => uiPush('options') },
+        { label: 'How to play', go: () => uiPush('howto') },
+        { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : 'none found', go: () => uiPush('padtest') },
+        { label: 'Credits', dis: () => !SAVE.eps[LAST].clear, val: () => SAVE.eps[LAST].clear ? '' : 'after the finale', go: startCredits },
+        { label: 'Change file', go: openFiles },
+      ];
+    },
+  },
+  options: {
+    title: () => 'OPTIONS', x: 74, y: 56, w: 332, rowH: 15.5,
+    items: () => [
+      { label: 'Music', bar: () => SET.music / 10, ch: d => { SET.music = clampI(SET.music + d, 0, 10); applyVol(); } },
+      { label: 'Sound effects', bar: () => SET.sfx / 10, ch: d => { SET.sfx = clampI(SET.sfx + d, 0, 10); applyVol(); sfx.pate(); } },
+      { label: 'Sound', val: () => muted ? 'Off (muted)' : 'On', ch: () => setMute(!muted), about: 'M mutes from anywhere.' },
+      { label: 'Vibration', bar: () => SET.rumble / 10, off: () => !SET.rumble, ch: d => { SET.rumble = clampI(SET.rumble + d, 0, 10); rumble(0.6, 0.6, 160); },
+        about: 'How hard the controller rumbles. 0 turns it off.' },
+      { label: 'Stick dead zone', val: () => `${SET.dz}%`, ch: d => { SET.dz = clampI(SET.dz + d * 5, 5, 60); }, about: 'Raise it if Zeke walks on his own (a worn stick).' },
+      { label: 'Button layout', val: () => PAD_LAYOUTS[SET.layout].name, ch: d => { SET.layout = (SET.layout + d + PAD_LAYOUTS.length) % PAD_LAYOUTS.length; },
+        about: () => 'Controller: ' + PAD_LAYOUTS[SET.layout].about + '.' },
+      { label: 'Button prompts', val: () => PROMPT_NAME[SET.glyph] || 'Auto', ch: d => { SET.glyph = PROMPTS[(PROMPTS.indexOf(SET.glyph) + d + PROMPTS.length) % PROMPTS.length]; },
+        about: 'Auto shows whatever you last touched: keys, controller or screen.' },
+      { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
+      { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
+      { label: 'Controller test', go: () => uiPush('padtest') },
+      { label: 'Reset options', go: () => uiPush('confirm', { msg: 'Put every option back the way it came?', yes: () => { Object.assign(SET, SET_DEF); applyVol(); saveSet(); uiPop(); toast('Options reset'); } }) },
+      { label: 'Back', go: uiPop },
+    ],
+  },
+  howto: { tapOut: 1, title: () => 'HOW TO PLAY', draw: drawHowto, x: 140, y: 238, w: 200, items: () => [{ label: 'Back', go: uiPop }] },
+  padtest: { up: upPadTest, draw: drawPadTest },
+  pause: {
+    title: () => 'WHAT NOW?', x: 262, y: 82, w: 190, draw: drawPauseSide, back: resumeGame,
+    items: () => [
+      { label: 'Resume', go: resumeGame },
+      { label: 'Restart act', go: () => uiPush('confirm', { msg: 'Start this act over from the top?', yes: () => { UI.stack = []; loadAct(G.act); G.st = 'actcard'; G.stT = 0; sfx.rim(); } }) },
+      { label: 'Options', go: () => uiPush('options') },
+      { label: 'How to play', go: () => uiPush('howto') },
+      { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : '', go: () => uiPush('padtest') },
+      { label: 'Quit to main menu', red: 1, go: () => uiPush('confirm', { msg: 'Quit to the main menu? You keep every act you finished. This one starts over.', yes: () => { G.st = 'ui'; G.run = null; openMain(); } }) },
+    ],
+  },
+};
+
+// ---------- running a list ----------
+function uiActivate(it) {
+  if (!it) return;
+  if (it.dis && it.dis()) { sfx.wrong(); return; }
+  if (it.go) { sfx.select(); it.go(); }
+  else if (it.ch) { it.ch(1); sfx.select(); saveSet(); }
+}
+function upList(f, S) {
+  const items = S.items(f), n = items.length;
+  f.sel = clampI(f.sel, 0, n - 1);
+  if (nav('down')) { f.sel = (f.sel + 1) % n; sfx.blip(); }
+  if (nav('up')) { f.sel = (f.sel + n - 1) % n; sfx.blip(); }
+  const it = items[f.sel];
+  const dl = nav('left'), dr = nav('right');
+  if ((dl || dr) && it.ch) { it.ch(dl ? -1 : 1); sfx.select(); saveSet(); }
+  if (hit.ok && f.t > 3) { uiActivate(it); return; }
+  if (hit.back && f.t > 3) { sfx.blip(); if (S.back) S.back(f); else uiPop(); return; }
+  if (hit.tap && TAP && f.rects) {
+    const r = f.rects.find(q => TAP.x > q.x && TAP.x < q.x + q.w && TAP.y > q.y && TAP.y < q.y + q.h);
+    if (r) { const t = items[r.i]; if (t.ch && !t.go) { f.sel = r.i; t.ch(TAP.x < r.x + r.w * 0.55 ? -1 : 1); sfx.select(); saveSet(); } else { f.sel = r.i; uiActivate(t); } }
+    else if (S.pop || S.tapOut) { sfx.blip(); uiPop(); }
+  }
+}
+function upUI() {
+  const f = uiTop(); if (!f) { openMain(); return; }
+  f.t++;
+  // the pause button always resumes, however deep you are
+  if (G.st === 'pause' && (hit.pause || (hit.start && !hit.ok)) && f.t > 3) { resumeGame(); return; }
+  const S = SCREENS[f.id];
+  if (S.up) S.up(f, S); else upList(f, S);
+}
+
+// ---------- drawing ----------
+function drawList(f, S, x, y, w) {
+  const items = S.items(f), rowH = S.rowH || 19;
+  f.rects = [];
+  items.forEach((it, i) => {
+    const ry = y + i * rowH, on = i === f.sel, dis = it.dis && it.dis();
+    if (on) paper(RR(x, ry - 13, w, rowH - 2, 5), '#ffe680', { sh: 0, line: 0.6 });
+    if (on) text('▶', x + 4, ry - 1, { size: 8, c: '#c83838' });
+    text(it.label, x + 14, ry, { size: rowH < 18 ? 11 : 12, f: FT, c: dis ? '#b8acb0' : it.red ? '#c83838' : INK });
+    const vx = x + w - 8, arrows = it.ch && on;
+    if (it.bar) {
+      const bw = 80, v = it.bar(), bx = vx - bw - (arrows ? 10 : 0);
+      paper(RR(bx, ry - 8, bw, 7, 3.5), '#e8dccb', { sh: 0, line: 0.6 });
+      if (v > 0) paper(RR(bx, ry - 8, bw * v, 7, 3.5), '#ffd23a', { sh: 0, line: 0.6 });
+      text(it.off && it.off() ? 'off' : String(Math.round(v * 10)), bx - 5, ry, { size: 10, al: 'right', c: '#6a5a64' });
+      if (arrows) { text('◀', bx - 22, ry, { size: 9, c: '#6a5a64' }); text('▶', vx, ry, { size: 9, al: 'right', c: '#6a5a64' }); }
+    } else {
+      const v = it.val ? it.val() : '';
+      if (v) text((arrows ? '◀ ' : '') + v + (arrows ? ' ▶' : ''), vx, ry, { size: 11, al: 'right', c: '#6a5a64' });
+    }
+    f.rects.push({ x, y: ry - 13, w, h: rowH - 2, i });
+  });
+  const it = items[f.sel]; if (it && it.about) { const a = typeof it.about === 'function' ? it.about() : it.about; text(a, x + w / 2, y + items.length * rowH + 4, { size: 10.5, al: 'center', c: '#8a5a2a' }); }
+}
+function footer(s) {
+  if (TOUCH && INPUT === 'touch') s = s.replace(/\{ud\}[^·]*·\s*/, '').replace(/\{lr\} change/, 'tap a side to change').replace(/\{ok\} select/, 'tap to pick').replace(/\{back\} [a-z ]+/, '');
+  ptext(s, VW / 2, VH - 8, { size: 10.5, al: 'center', c: '#fff6e0', out: 2.5 });
+}
+function drawScreen(f) {
+  const S = SCREENS[f.id];
+  if (S.pop) {
+    cx.fillStyle = 'rgba(20,12,24,.55)'; cx.fillRect(0, 0, VW, VH);
+    const items = S.items(f), lines = wrap(S.title(f), 250, 13), h = 30 + lines.length * 15 + items.length * 19;
+    const x = VW / 2 - 140, y = VH / 2 - h / 2;
+    paper(RR(x, y, 280, h, 10), '#fffaf0', { sh: 3 });
+    lines.forEach((l, i) => text(l, VW / 2, y + 22 + i * 15, { size: 13, f: i === 0 && lines.length === 1 ? FT : FB, al: 'center', c: INK }));
+    drawList(f, S, x + 16, y + 30 + lines.length * 15 + 8, 248);
+    return;
+  }
+  if (S.draw && S.up) { S.draw(f, S); return; }
+  if (S.draw) S.draw(f, S);
+  if (S.items) {
+    const x = S.x || 110, w = S.w || 260, y = S.y || 70, n = S.items(f).length, rowH = S.rowH || 19;
+    if (f.id !== 'howto') {
+      const tight = rowH < 18;
+      paper(RR(x - 12, y - (tight ? 38 : 42), w + 24, n * rowH + (tight ? 52 : 60), 10), '#fffaf0', { sh: 3 });
+      text(S.title(f), x + w / 2, y - (tight ? 17 : 18), { size: tight ? 18 : 20, f: FT, al: 'center', c: COL.zeke, out: 3.5 });
+    }
+    drawList(f, S, x, y, w);
+  }
+}
+function drawUI() {
+  if (G.st === 'pause') {
+    if (G.L && G.L.run && G.run) drawRun(true); else drawWorld();
+    cx.fillStyle = 'rgba(20,12,24,.6)'; cx.fillRect(0, 0, VW, VH);
+  } else {
+    const r = resumeAt(), th = EPISODES[r ? r.ep : 0].theme;
+    drawBGT(th, T * 0.4, 0, false);
+    cx.fillStyle = 'rgba(20,12,24,.45)'; cx.fillRect(0, 0, VW, VH);
+  }
+  // draw from the last full screen up through any pop-ups on it
+  let i0 = UI.stack.length - 1; while (i0 > 0 && SCREENS[UI.stack[i0].id].pop) i0--;
+  for (let i = i0; i < UI.stack.length; i++) drawScreen(UI.stack[i]);
+  const f = uiTop(); if (!f) return;
+  if (f.id === 'files' || f.id === 'padtest') return;
+  footer(SCREENS[f.id].pop ? '{ud} choose  ·  {ok} select  ·  {back} back' : '{ud} choose  ·  {lr} change  ·  {ok} select  ·  {back} back');
+}
+
+// ---------- PICK A FILE ----------
+const FILE_X = i => 22 + i * 148;
+function upFiles(f) {
+  if (nav('left') || nav('up')) { f.sel = (f.sel + 2) % 3; sfx.blip(); }
+  if (nav('right') || nav('down')) { f.sel = (f.sel + 1) % 3; sfx.blip(); }
+  let go = hit.ok && f.t > 3 ? f.sel : -1;
+  if (hit.tap && TAP) for (let i = 0; i < 3; i++) if (TAP.x > FILE_X(i) && TAP.x < FILE_X(i) + 140 && TAP.y > 50 && TAP.y < 236) { if (f.sel === i) go = i; else { f.sel = i; sfx.blip(); } }
+  if (hit.tap && TAP && TAP.y > 244) { SCREENS.files.back(); return; }
+  if (hit.back && f.t > 3) { SCREENS.files.back(); return; }
+  if (go < 0) return;
+  const n = go + 1;
+  if (FILES[go]) { sfx.select(); uiPush('fileact', { n }); }
+  else { useSlot(n); filesRefresh(); sfx.win(); toast(`FILE ${n}: a new season`); openMain(); }
+}
+function drawFiles(f) {
+  text('PICK A FILE', VW / 2, 34, { size: 22, f: FT, al: 'center', c: '#ffd23a', out: 4 });
+  for (let i = 0; i < 3; i++) {
+    const x = FILE_X(i), on = f.sel === i, y = on ? 48 : 54, F = FILES[i];
+    paper(RR(x, y, 140, 180, 9), on ? '#fffaf0' : '#efe5d3', { sh: on ? 4 : 2, line: on ? 2 : 1 });
+    paper(RR(x + 8, y + 8, 124, 22, 6), on ? '#ffd23a' : '#e8dccb', { sh: 0, line: 0.8 });
+    text(`FILE ${i + 1}`, x + 70, y + 24, { size: 14, f: FT, al: 'center', c: INK });
+    if (i + 1 === SLOT && F) text('last used', x + 132, y + 42, { size: 9, al: 'right', c: '#8a5a2a' });
+    if (!F) {
+      text('EMPTY', x + 70, y + 92, { size: 18, f: FT, al: 'center', c: '#b8acb0' });
+      text('A new season.', x + 70, y + 110, { size: 12, al: 'center', c: '#8a7a84' });
+      text('Nothing has gone wrong yet.', x + 70, y + 124, { size: 11, al: 'center', c: '#8a7a84' });
+      drawZeke(x + 60, y + 168, 1, { ph: on ? T * 0.18 : 0 }); drawBeef(x + 86, y + 168, -1, { ph: 0, judge: !on });
+      continue;
+    }
+    text(`${F.pct}%`, x + 14, y + 66, { size: 28, f: FT, c: F.pct >= 100 ? '#3f9a3a' : INK });
+    paper(RR(x + 14, y + 74, 112, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); if (F.pct) paper(RR(x + 14, y + 74, 112 * F.pct / 100, 6, 3), F.pct >= 100 ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
+    if (F.r) { text(`Episode ${F.r.ep + 1}, act ${F.r.act + 1}`, x + 14, y + 98, { size: 12, f: FT }); wrap(EPISODES[F.r.ep].title, 112, 11).slice(0, 2).forEach((l, k) => text(l, x + 14, y + 112 + k * 12, { size: 11, c: '#6a5a64' })); }
+    else { text('Season complete', x + 14, y + 98, { size: 12, f: FT, c: '#3f9a3a' }); text('Every episode aired.', x + 14, y + 112, { size: 11, c: '#6a5a64' }); }
+    for (let e = 0; e < EPISODES.length; e++) paper(CI(x + 20 + e * 16.5, y + 146, 5), F.s.eps[e].clear ? '#7ad86a' : unlocked(e, F.s) ? '#ffd23a' : '#e8dccb', { sh: 0, line: 0.6 });
+    text(`played ${F.time}`, x + 14, y + 170, { size: 10.5, c: '#8a7a84' });
+    if (F.at) text(new Date(F.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), x + 126, y + 170, { size: 10.5, al: 'right', c: '#8a7a84' });
+  }
+  footer(TOUCH && INPUT === 'touch' ? 'tap a file, tap again to open  ·  tap here for the title' : '{lr} choose a file  ·  {ok} open  ·  {back} title');
+}
+
+// ---------- the main menu's other half: the file at a glance ----------
+function drawMainSide(f) {
+  cx.save(); cx.translate(VW - 120, 0); cx.rotate(-0.04);
+  text('OOPS IN', 0, 44, { size: 26, f: FT, al: 'center', c: '#ffd23a', out: 4.5 });
+  text('ADVANCE', 0, 72, { size: 26, f: FT, al: 'center', c: '#ffd23a', out: 4.5 });
+  cx.restore();
+  const x = VW - 206, y = 96, pct = totalPct();
+  paper(RR(x, y, 172, 86, 9), '#fffaf0', { sh: 3 });
+  text(`FILE ${SLOT}`, x + 12, y + 20, { size: 12, f: FT, c: '#8a5a2a' });
+  text(`${pct}%`, x + 160, y + 24, { size: 22, f: FT, al: 'right', c: pct >= 100 ? '#3f9a3a' : INK });
+  paper(RR(x + 12, y + 32, 148, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); if (pct) paper(RR(x + 12, y + 32, 148 * pct / 100, 6, 3), '#ffd23a', { sh: 0, line: 0.5 });
+  for (let e = 0; e < EPISODES.length; e++) paper(CI(x + 20 + e * 22, y + 54, 6), SAVE.eps[e].clear ? '#7ad86a' : unlocked(e) ? '#ffd23a' : '#e8dccb', { sh: 0, line: 0.6 });
+  for (let e = 0; e < EPISODES.length; e++) text(String(e + 1), x + 20 + e * 22, y + 57.5, { size: 8.5, f: FT, al: 'center', c: INK });
+  text(`played ${playTime(SAVE)}  ·  swear jar: who's counting`, x + 12, y + 77, { size: 10, c: '#8a7a84' });
+  drawZeke(VW - 140, 232, 1, { ph: T * 0.12 }); drawBeef(VW - 108, 232, -1, { ph: T * 0.12, judge: (T % 240) < 50 });
+}
+// ---------- how to play: both control sets, side by side ----------
+function drawHowto() {
+  paper(RR(30, 14, VW - 60, 248, 10), '#fffaf0', { sh: 3 });
+  text('HOW TO PLAY', VW / 2, 38, { size: 20, f: FT, al: 'center', c: COL.zeke, out: 3.5 });
+  const fam = SET.glyph === 'ps' || (SET.glyph === 'auto' && padKindNow === 'ps') ? 'ps' : 'xbox';
+  const rows = [['Move', 'move'], ['Jump (hold for higher)', 'jump'], ['Throw what you carry', 'throw'], ['Press the big button', 'btn'], ['Pause', 'pause']];
+  text('KEYBOARD', 300, 58, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
+  text(fam === 'ps' ? 'CONTROLLER' : 'XBOX CONTROLLER', 400, 58, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
+  rows.forEach(([lab, a], i) => {
+    const y = 80 + i * 22;
+    text(lab, 50, y, { size: 13 });
+    const gk = glyphFor(a, 'keys'), gp = glyphFor(a, fam);
+    drawGlyph(gk, 300 - glyphW(gk, 13) / 2, y, 13);
+    drawGlyph(gp, 400 - glyphW(gp, 13) / 2, y, 13);
+  });
+  text('Menus: ↑ ↓ or the stick to choose, Z / Enter / A to pick, Esc / B to go back. M mutes.', VW / 2, 200, { size: 11, al: 'center', c: '#6a5a64' });
+  text(`Controller layout: ${PAD_LAYOUTS[SET.layout].name} (${PAD_LAYOUTS[SET.layout].about}). Change it in Options.`, VW / 2, 214, { size: 10.5, al: 'center', c: '#6a5a64' });
+}
+// ---------- the pause menu's left half ----------
+function drawPauseSide() {
+  paper(RR(22, 36, 214, 182, 10), '#fffaf0', { sh: 3 });
+  text('PAUSED', 129, 66, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text(`Episode ${G.ep + 1}: ${EP().title}`, 129, 86, { size: 11, f: FT, al: 'center', c: '#8a5a2a' });
+  wrap(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, 196, 11.5).slice(0, 2).forEach((l, i) => text(l, 129, 101 + i * 13, { size: 11.5, al: 'center', c: '#6a5a64' }));
+  text(`Pate ${G.pateGot}  ·  J ${G.J}/3  ·  Patch notes ${G.notes}/3`, 129, 134, { size: 12, al: 'center' });
+  text(`Lives ${G.lives}  ·  Swear jar ${G.jar}`, 129, 150, { size: 12, al: 'center' });
+  text('A word from our sponsor: the Gas-N-Go.', 129, 178, { size: 10.5, al: 'center', c: '#8a7a84' });
+  text('Air is free. Pump four is broken.', 129, 191, { size: 10.5, al: 'center', c: '#8a7a84' });
+  text(`FILE ${SLOT}  ·  played ${playTime(SAVE)}`, 129, 209, { size: 10, al: 'center', c: '#8a7a84' });
+}
+
+// ---------- the controller test ----------
+function upPadTest(f) {
+  f.pi = clampI(f.pi || 0, 0, Math.max(0, PADS.length - 1));
+  const P = PADS[f.pi];
+  f.hb = held.back ? (f.hb || 0) + 1 : 0;
+  // with a pad, B is a button under test, so hold it to leave; Esc or a tap leaves at once
+  if ((hit.back && (INPUT !== 'pad' || !P)) || f.hb > 45 || (hit.tap && f.t > 5)) { sfx.blip(); uiPop(); return; }
+  if (PADS.length > 1 && hit.view) { f.pi = (f.pi + 1) % PADS.length; sfx.select(); }
+  if (P && held.lb && held.rb && (hit.lb || hit.rb)) {
+    if (!SET.rumble) toast('Vibration is off in Options');
+    else if (!P.rumble) toast('This controller does not report rumble to the browser');
+    const keep = INPUT; INPUT = 'pad'; rumble(1, 1, 600); INPUT = keep;
+  }
+}
+function drawPadTest(f) {
+  paper(RR(18, 10, VW - 36, VH - 32, 10), '#fffaf0', { sh: 3 });
+  text('CONTROLLER TEST', VW / 2, 34, { size: 18, f: FT, al: 'center', c: COL.zeke, out: 3 });
+  const P = PADS[f.pi || 0];
+  if (!P) {
+    drawPadIcon(VW / 2, 110, 4, '#8a7a84');
+    text('No controller found.', VW / 2, 160, { size: 16, f: FT, al: 'center' });
+    text('Plug one in (or pair it), then press any button on it:', VW / 2, 180, { size: 12, al: 'center', c: '#6a5a64' });
+    text('browsers keep controllers hidden until you do.', VW / 2, 194, { size: 12, al: 'center', c: '#6a5a64' });
+    footer(TOUCH && INPUT === 'touch' ? 'tap to go back' : '{back} back');
+    return;
+  }
+  text(`${P.name}${PADS.length > 1 ? `  (${(f.pi || 0) + 1} of ${PADS.length})` : ''}`, VW / 2, 52, { size: 12, f: FT, al: 'center', c: '#8a5a2a' });
+  text(`${P.std ? 'standard layout' : 'non-standard layout: buttons may be mixed up'}  ·  rumble ${P.rumble ? 'yes' : 'no'}  ·  slot ${P.i + 1}`, VW / 2, 66, { size: 10, al: 'center', c: '#8a7a84' });
+  const fam = P.kind === 'ps' ? 'ps' : 'xbox', B = i => P.b[i] || 0, on = i => B(i) > 0.5;
+  cx.save(); cx.translate(VW / 2, 142);
+  // triggers and bumpers
+  [[-1, 6, 4], [1, 7, 5]].forEach(([s, t, bmp]) => {
+    paper(RR(s * 78 - 16, -70, 32, 16, 5), '#e8dccb', { sh: 0, line: 0.8 });
+    if (B(t) > 0.02) paper(RR(s * 78 - 16, -70 + 16 * (1 - B(t)), 32, 16 * B(t), 4), '#ffd23a', { sh: 0, line: 0 });
+    text((fam === 'ps' ? PS_NAMES : PAD_NAMES)[t], s * 78, -58, { size: 9, f: FT, al: 'center' });
+    paper(RR(s * 78 - 26, -50, 52, 11, 5), on(bmp) ? '#ffd23a' : '#d8ccbb', { sh: 0, line: 0.8 });
+    text((fam === 'ps' ? PS_NAMES : PAD_NAMES)[bmp], s * 78, -41.5, { size: 8.5, f: FT, al: 'center' });
+  });
+  // the body
+  paper(() => { cx.beginPath(); cx.moveTo(-70, -38); cx.lineTo(70, -38); cx.quadraticCurveTo(112, -38, 120, 10); cx.quadraticCurveTo(128, 62, 96, 62); cx.quadraticCurveTo(74, 62, 54, 26);
+    cx.lineTo(-54, 26); cx.quadraticCurveTo(-74, 62, -96, 62); cx.quadraticCurveTo(-128, 62, -120, 10); cx.quadraticCurveTo(-112, -38, -70, -38); cx.closePath(); }, '#3a3040', { sh: 2 });
+  // sticks
+  [[-74, -12, 0, 1, 10], [40, 18, 2, 3, 11]].forEach(([x, y, ax, ay, bi]) => {
+    cx.beginPath(); cx.arc(x, y, 15, 0, 7); cx.fillStyle = '#211a26'; cx.fill(); cx.strokeStyle = '#6a5a64'; cx.lineWidth = 1; cx.stroke();
+    cx.beginPath(); cx.arc(x, y, 15 * SET.dz / 100, 0, 7); cx.strokeStyle = 'rgba(255,210,58,.4)'; cx.stroke();
+    const sx = x + (P.ax[ax] || 0) * 10, sy = y + (P.ax[ay] || 0) * 10;
+    cx.beginPath(); cx.arc(sx, sy, 9, 0, 7); cx.fillStyle = on(bi) ? '#ffd23a' : '#8a7a84'; cx.fill(); cx.strokeStyle = INK; cx.stroke();
+  });
+  // d-pad
+  [[12, 0, -9], [13, 0, 9], [14, -9, 0], [15, 9, 0]].forEach(([bi, dx, dy]) => { cx.fillStyle = on(bi) ? '#ffd23a' : '#8a7a84'; cx.fillRect(-40 + dx - 4.5, 18 + dy - 4.5, 9, 9); });
+  cx.fillStyle = '#8a7a84'; cx.fillRect(-44.5, 13.5, 9, 9);
+  // face buttons
+  [[0, 74, 4], [1, 87, -9], [2, 61, -9], [3, 74, -22]].forEach(([bi, x, y]) => drawGlyph({ face: bi, fam }, x - 8.75, y + 4.9, 14, { lit: on(bi) }));
+  // view, menu, guide
+  [[8, -16, -14], [9, 16, -14], [16, 0, -26]].forEach(([bi, x, y]) => { cx.beginPath(); cx.arc(x, y, bi === 16 ? 7 : 4.5, 0, 7); cx.fillStyle = on(bi) ? '#ffd23a' : '#8a7a84'; cx.fill(); cx.strokeStyle = INK; cx.stroke(); });
+  cx.restore();
+  // what the game hears right now
+  const acts = ['left', 'right', 'up', 'down', 'jump', 'throw', 'btn', 'start'].filter(k => held[k]);
+  text(acts.length ? 'Game hears: ' + acts.join(' · ') : 'Press things. They light up.', VW / 2, 222, { size: 11.5, al: 'center', c: acts.length ? '#c83838' : '#8a7a84' });
+  footer(`{lb}+{rb} rumble test${PADS.length > 1 ? '  ·  VIEW next controller' : ''}  ·  hold {back} (or Esc) to go back`);
+}
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
   if (G.L.run && G.run) return drawRun();
   const L = G.L, cam = G.cam, p = G.p;
   cx.save();
-  if (G.shake) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
+  const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
   drawBGT(th, cam.x, cam.y, false);
   cx.save(); cx.translate(-cam.x, -cam.y);
@@ -4087,7 +4634,7 @@ function drawHUD() {
       if (k === 'fork') drawFork(x, 16, T); if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
       if (n) text(String(n), x + 7, 22, { size: 9, f: FT });
     });
-    if (p.btn && !TOUCH) text('C', VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30, 33, { size: 8, f: FT, al: 'center', c: '#fff', out: 2 });
+    if (p.btn && glyphMode() !== 'touch') { const g = glyphFor('btn'), gx = VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30; drawGlyph(g, gx - glyphW(g, 9) / 2, 37, 9); }
   }
   if (p.beef > 0) {
     paper(RR(4, 28, 92, 12, 5), 'rgba(255,250,236,.94)', { sh: 1 });
@@ -4124,9 +4671,9 @@ function drawBossBar() {
 function drawHint() {
   const a = Math.min(1, G.hint / 40);
   cx.globalAlpha = a;
-  const s = TOUCH ? 'Pad to move  ·  JUMP  ·  THROW  ·  the red PRESS button' : 'ARROWS move  ·  Z jump  ·  X throw  ·  C press the button  ·  ENTER pause';
-  paper(RR(VW / 2 - 160, 50, 320, 18, 6), 'rgba(42,29,40,.82)', { sh: 0, line: 0 });
-  text(s, VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
+  paper(RR(VW / 2 - 175, 50, 350, 18, 6), 'rgba(42,29,40,.82)', { sh: 0, line: 0 });
+  if (glyphMode() === 'touch') text('Pad to move  ·  JUMP  ·  THROW  ·  the red PRESS button', VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
+  else ptext('{move} move  ·  {jump} jump  ·  {throw} throw  ·  {btn} press the button  ·  {pause} pause', VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
   cx.globalAlpha = 1;
 }
 
@@ -4157,7 +4704,8 @@ function drawCards() {
     wrap(shown, 310, 16.5).forEach((l, i) => text(l, 130, 186 + i * 19, { size: 16.5 }));
   }
   if (!c.text || shown.length >= c.text.length) text('▶', 446, 242 + Math.sin(T * 0.2) * 1.5, { size: 12, al: 'right', c: c.goal ? '#fff' : INK });
-  text(TOUCH ? 'tap to continue · START skips' : 'Z to continue · ENTER skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  if (glyphMode() === 'touch') text('tap to continue · II skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
   if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
@@ -4219,19 +4767,6 @@ function drawBonus() {
     wrap(s, 340, 11).slice(0, 2).forEach((l, i, a) => text(l, VW / 2, 250 + i * 12 - (a.length - 1) * 5, { size: 11, al: 'center', c: '#fff', out: 2.5 }));
   }
 }
-function drawPause() {
-  drawWorld();
-  cx.fillStyle = 'rgba(20,12,24,.6)'; cx.fillRect(0, 0, VW, VH);
-  paper(RR(110, 50, 260, 156, 10), '#fffaf0', { sh: 3 });
-  text('PAUSED', VW / 2, 82, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
-  text('A word from our sponsor: the Gas-N-Go.', VW / 2, 100, { size: 11, al: 'center', c: '#6a5a64' });
-  text('Air is free. Pump four is broken.', VW / 2, 113, { size: 11, al: 'center', c: '#6a5a64' });
-  text(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, VW / 2, 124, { size: 11, al: 'center', c: '#6a5a64' });
-  text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3 (this act)`, VW / 2, 138, { size: 12, al: 'center' });
-  text(`Swear jar ${G.jar} · Sound ${muted ? 'off' : 'on'} (M)`, VW / 2, 151, { size: 12, al: 'center' });
-  paper(RR(130, 168, 104, 28, 6), '#ffd23a', { sh: 2 }); text(TOUCH ? 'RESUME' : 'RESUME (Z)', 182, 187, { size: 11, f: FT, al: 'center' });
-  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'EPISODES' : 'EPISODES (C)', 298, 187, { size: 11, f: FT, al: 'center' });
-}
 function drawTitle() {
   drawBG(T * 0.5, 0, false);
   paper(() => { cx.beginPath(); cx.moveTo(-5, 222); for (let x = 0; x <= VW + 10; x += 16) cx.lineTo(x, 220 + hsh(x) * 3); cx.lineTo(VW + 5, VH + 5); cx.lineTo(-5, VH + 5); cx.closePath(); }, '#8e5c3a', { sh: 0 });
@@ -4249,7 +4784,8 @@ function drawTitle() {
   paper(RR(-118, 140, 236, 22, 6), '#fffaf0', { sh: 2 });
   text('A Zeke and Beef platformer · Season 1', 0, 156, { size: 14, al: 'center' });
   cx.restore();
-  if ((T >> 5) % 2 === 0) text(TOUCH ? 'TAP TO START' : 'PRESS Z TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 });
+  if ((T >> 5) % 2 === 0) { if (glyphMode() === 'touch') text('TAP TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); else ptext('PRESS {any} TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); }
+  if (PADS.length) { drawPadIcon(14, 11, 0.8); text(PADS.length > 1 ? `${PADS.length} controllers ready` : `${PADS[0].name} ready`, 26, 14.5, { size: 10, c: '#fff', out: 2.5 }); }
   text(`Sound ${muted ? 'off' : 'on'} · M`, VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
 }
 function drawOver() {
@@ -4262,7 +4798,7 @@ function drawOver() {
   text('VERN', 150, 152, { size: 10, f: FT, c: '#6a5a64' });
   text('Two stars. Would not recommend.', 150, 172, { size: 15 });
   text('Air is free. Lives are not.', 150, 190, { size: 15 });
-  if (G.stT > 40) text(TOUCH ? 'TAP TO RE-SHOOT THE EPISODE' : 'PRESS Z TO RE-SHOOT THE EPISODE', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 });
+  if (G.stT > 40) { if (glyphMode() === 'touch') text('TAP TO RE-SHOOT THE ACT', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 }); else ptext('PRESS {jump} TO RE-SHOOT THE ACT', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 }); }
 }
 function drawClear() {
   drawBGT(EP().theme, G.cam.x, G.cam.y, false);
@@ -4292,7 +4828,7 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
 // ---------- the episode select: seven cards on a TV-guide strip ----------
@@ -4327,8 +4863,9 @@ function drawMenu() {
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
   for (let i = 0; i < EPISODES.length; i++) paper(CI(VW / 2 - (EPISODES.length - 1) * 5 + i * 10, 240, i === G.menuSel ? 3 : 2), i === G.menuSel ? '#ffd23a' : SAVE.eps[i].clear ? '#7ad86a' : 'rgba(255,250,236,.5)', { sh: 0, line: 0.5 });
-  const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
-  text(hint + (SAVE.eps[LAST].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  if (glyphMode() === 'touch') text('tap an episode, tap again to watch  ·  tap here for the main menu', VW / 2, 256, { size: 11, al: 'center', c: '#fff6e0' });
+  else ptext('{lr} pick  ·  {ok} watch  ·  {back} main menu', VW / 2, 256, { size: 11, al: 'center', c: '#fff6e0' });
+  text(`FILE ${SLOT}`, 18, 14, { size: 9.5, f: FT, c: '#fff6e0', out: 2 });
   if (G.cap[0]) drawCaption();
 }
 function drawCredits() {
@@ -4341,7 +4878,8 @@ function drawCredits() {
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
-  text(TOUCH ? 'hold to speed up · tap to skip' : 'hold Z to speed up · ENTER skips', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  else ptext('hold {jump} to speed up · {start} skips', VW - 8, 15, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
 function draw() {
@@ -4353,7 +4891,7 @@ function draw() {
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
     case 'dev': drawDev(); break;
-    case 'pause': drawPause(); break;
+    case 'pause': case 'ui': drawUI(); break;
     case 'dead': drawDead(); break;
     case 'bonus': drawBonus(); break;
     case 'over': drawOver(); break;
@@ -4363,6 +4901,7 @@ function draw() {
     default: if (G.L && G.p) drawWorld();
   }
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
+  drawToasts();
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

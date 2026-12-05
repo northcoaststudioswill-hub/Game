@@ -6,32 +6,43 @@ const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, not
   cardsDone: null, dead: null, bonus: null, bonusWait: 0, hint: 0, menuSel: 0, credY: 0, glitchT: 0 };
 const EP = () => EPISODES[G.ep];
 
-// ---------- the save: what you've found in each episode, kept across runs ----------
-let SAVE = { eps: EPISODES.map(() => ({})), timeline: 0 };
-try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SAVE = Object.assign(SAVE, s); } catch (_) {}
-while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
+// ---------- the saves: three files, each what you've found in each episode ----------
+// localStorage: oia-slot-1..3 hold the files, oia-slot the one in use. The single save from older builds moves into file 1.
+const SLOTS = 3;
+const blankSave = () => ({ eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+function readSlot(n) {
+  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s); while (b.eps.length < EPISODES.length) b.eps.push({}); return b; } } catch (_) {}
+  return null;
+}
+try { if (!localStorage.getItem('oia-slot-1') && localStorage.getItem('oia-save')) { const o = JSON.parse(localStorage.getItem('oia-save')); if (o && o.eps) localStorage.setItem('oia-slot-1', JSON.stringify(Object.assign(blankSave(), o, { at: Date.now() }))); } } catch (_) {}
+let SLOT = (() => { try { const n = +localStorage.getItem('oia-slot'); return n >= 1 && n <= SLOTS ? n : 1; } catch (_) { return 1; } })();
+let SAVE = readSlot(SLOT) || blankSave();
 const LAST = EPISODES.length - 1;
-function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
+function writeSave() { SAVE.at = Date.now(); try { localStorage.setItem('oia-slot-' + SLOT, JSON.stringify(SAVE)); localStorage.setItem('oia-slot', String(SLOT)); } catch (_) {} }
+function useSlot(n) { SLOT = n; const s = readSlot(n); SAVE = s || blankSave(); if (!s) writeSave(); else { try { localStorage.setItem('oia-slot', String(n)); } catch (_) {} } }
+function eraseSlot(n) { try { localStorage.removeItem('oia-slot-' + n); } catch (_) {} if (n === SLOT) SAVE = blankSave(); }
+function copySlot(a, b) { const s = readSlot(a); if (!s) return; try { localStorage.setItem('oia-slot-' + b, JSON.stringify(Object.assign(s, { at: Date.now() }))); } catch (_) {} if (b === SLOT) SAVE = readSlot(b); }
 // an episode is six acts (see ACTS in acts.js; two are runs, in run.js); a thing's save key is its id, prefixed with the act after the first
 const gkey = (a, id) => a ? a + ':' + id : id;
 const nActs = i => ACTS[i].length;
-function epTotals(i) {
-  const c = { pate: 0, J: 0, note: 0, sav: 0 };
-  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (d.t in c) c[d.t]++;
-  return c;
-}
+// every collectible's key and kind, per episode, worked out once
+const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); return l; });
+function epTotals(i) { const c = { pate: 0, J: 0, note: 0, sav: 0 }; for (const [, t] of KEEP[i]) c[t]++; return c; }
 const TOTALS = EPISODES.map((_, i) => epTotals(i));
-function epFound(i) {
-  const s = SAVE.eps[i], f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = s.ids || {};
-  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (ids[gkey(a, d.id)] && d.t in f) f[d.t]++;
+function epFound(i, S = SAVE) {
+  const f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = S.eps[i].ids || {};
+  for (const [k, t] of KEEP[i]) if (ids[k]) f[t]++;
   return f;
 }
-function epPct(i) {
-  const s = SAVE.eps[i], f = epFound(i), t = TOTALS[i];
+function epPct(i, S = SAVE) {
+  const s = S.eps[i], f = epFound(i, S), t = TOTALS[i];
   return Math.round((s.clear ? 30 : 0) + 15 * f.J / t.J + 15 * f.note / t.note + 10 * f.sav / Math.max(1, t.sav) + 30 * f.pate / t.pate);
 }
-const unlocked = i => i === 0 || DEV.unlock || !!SAVE.eps[i - 1].clear;
-const totalPct = () => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i), 0) / EPISODES.length);
+const unlocked = (i, S = SAVE) => i === 0 || DEV.unlock || !!S.eps[i - 1].clear;
+const totalPct = (S = SAVE) => Math.floor(EPISODES.reduce((a, _, i) => a + epPct(i, S), 0) / EPISODES.length);
+// where a file picks up: the first episode not yet aired, at the act you reached
+function resumeAt(S = SAVE) { const e = S.eps.findIndex((s, i) => !s.clear && unlocked(i, S)); return e < 0 ? null : { ep: e, act: S.eps[e].reached || 0 }; }
+const playTime = S => { const m = Math.floor((S.time || 0) / 3600); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
 // ---------- small helpers ----------
 const tileAt = (tx, ty) => { const L = G.L; if (tx < 0 || tx >= L.w) return '#'; if (ty < 0 || ty >= L.h) return ' '; return L.g[ty][tx]; };
@@ -358,7 +369,7 @@ function upDrip(e) { // sludge drips from the ceiling, falls, splashes, grows ba
 
 // ---------- the update loop ----------
 function upPlay() {
-  if (hit.start) { G.st = 'pause'; return; }
+  if (hit.start) { pauseGame(); return; }
   G.stT++;
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
   upPlayer();
@@ -497,25 +508,20 @@ function upCards() {
     else { G.cardT = 0; cardSound(G.cards[G.cardI]); }
   }
 }
-function upPause() {
-  if (hit.start || hit.jump) { G.st = G.L.run ? 'run' : 'play'; return; }
-  if (hit.btn) { toMenu(G.ep); return; }
-  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = G.L.run ? 'run' : 'play'; else toMenu(G.ep); } }
-}
 // seven cards on a strip that slides to keep the picked one in view
 const MENU_X = i => 18 + i * 113 - (G.menuScroll || 0);
 function upMenu() {
   const N = EPISODES.length;
-  if (hit.left) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
-  if (hit.right) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
+  if (nav('left') || hit.lb) { G.menuSel = (G.menuSel + N - 1) % N; sfx.select(); }
+  if (nav('right') || hit.rb) { G.menuSel = (G.menuSel + 1) % N; sfx.select(); }
   const want = clamp(G.menuSel * 113 - 188, 0, N * 113 + 18 - VW + 9);
   G.menuScroll = G.menuScroll == null ? want : G.menuScroll + (want - G.menuScroll) * 0.2;
-  let go = G.stT > 15 && (hit.jump || hit.start) ? G.menuSel : -1;
+  let go = G.stT > 15 && (hit.ok || (hit.start && !hit.back)) ? G.menuSel : -1;
+  if (hit.back && G.stT > 5) { sfx.blip(); openMain(); return; }
   if (hit.tap && TAP) {
     for (let i = 0; i < N; i++) if (TAP.x > MENU_X(i) && TAP.x < MENU_X(i) + 104 && TAP.y > 62 && TAP.y < 232) { if (G.menuSel === i) go = i; else { G.menuSel = i; sfx.select(); } }
-    if (TAP.y > 246 && SAVE.eps[LAST].clear) startCredits();
+    if (TAP.y > 246 || (TAP.x < 70 && TAP.y < 22)) { sfx.blip(); openMain(); return; }
   }
-  if (hit.btn && SAVE.eps[LAST].clear) startCredits();
   if (go >= 0) { if (unlocked(go)) { sfx.win(); startEpisode(go); } else { sfx.wrong(); say('glenn', 'That episode is temporarily unavailable. Next question.'); } }
   if (G.cap.length && ++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; }
 }
@@ -534,16 +540,18 @@ function step() {
   pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
+  if (G.st === 'play' || G.st === 'run') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
   if (G.st !== 'play') setMuffle(0);
   switch (G.st) {
-    case 'title': if (hit.jump || hit.tap || hit.start || hit.throw) { audioInit(); sfx.select(); toMenu(SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) >= 0 ? SAVE.eps.findIndex((s, i) => !s.clear && unlocked(i)) : 0); } else playSong('title'); break;
+    case 'title': if (G.stT > 10 && (hit.ok || hit.tap || hit.start)) { audioInit(); sfx.select(); openFiles(); } else playSong('title'); break;
+    case 'ui': upUI(); break;
     case 'menu': upMenu(); break;
     case 'cards': upCards(); break;
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
     case 'dev': upDev(); break;
-    case 'pause': upPause(); break;
+    case 'pause': upUI(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
     case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode

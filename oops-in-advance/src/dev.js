@@ -13,10 +13,14 @@ function devKind(ep, a) { // what an act is, for the list
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();
-  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu') { DEV.ep = G.ep; DEV.act = G.act; }
+  DEV.on = true; DEV.back = G.st; if (G.L && G.ep != null && G.st !== 'title' && G.st !== 'menu' && G.st !== 'ui') { DEV.ep = G.ep; DEV.act = G.act; }
   G.st = 'dev'; G.stT = 0; sfx.select(); devSave();
 }
-function closeDev() { G.st = DEV.back && DEV.back !== 'dev' && G.L && G.p ? DEV.back : 'menu'; if (G.st === 'menu') toMenu(G.menuSel || 0); devSave(); }
+function closeDev() {
+  const b = DEV.back;
+  if (b === 'ui' || b === 'title') G.st = b; else if (b && b !== 'dev' && b !== 'menu' && G.L && G.p) G.st = b; else toMenu(G.menuSel || 0);
+  devSave();
+}
 // put Zeke a fraction of the way through the act he's in
 function devPlace(f) {
   if (!f) return;
@@ -62,25 +66,25 @@ const DEV_ROWS = [
   { k: 'unlock', label: () => 'Unlock all episodes', val: () => DEV.unlock ? 'ON' : 'off', ch: () => { DEV.unlock = !DEV.unlock; } },
   { k: 'play', label: () => '▶ PLAY THIS ACT', val: () => '', go: devPlay },
   { k: 'boss', label: () => '▶ GO TO THE BOSS', val: () => '', go: () => { DEV.act = nActs(DEV.ep) - 1; DEV.at = 0; devPlay(); G.p.x = (G.L.arena.trigger + 1) * TS; G.p.y = 12 * TS; upCam(true); } },
-  { k: 'gear', label: () => 'Give every power-up', val: () => G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title' ? 'now' : 'once you are playing', go: () => { if (G.p && G.L && DEV.back !== 'menu' && DEV.back !== 'title') { devGear(); closeDev(); } else sfx.wrong(); } },
-  { k: 'back', label: () => 'Close', val: () => '` or Esc', go: closeDev },
+  { k: 'gear', label: () => 'Give every power-up', val: () => G.p && G.L && !['menu', 'title', 'ui'].includes(DEV.back) ? 'now' : 'once you are playing', go: () => { if (G.p && G.L && !['menu', 'title', 'ui'].includes(DEV.back)) { devGear(); closeDev(); } else sfx.wrong(); } },
+  { k: 'back', label: () => 'Close', val: () => '` · Esc · View+LB', go: closeDev },
 ];
 const DEV_Y0 = 58, DEV_DY = 18;
 function upDev() {
   const n = DEV_ROWS.length;
-  if (hit.down) { DEV.sel = (DEV.sel + 1) % n; sfx.blip(); }
-  if (hit.devup) { DEV.sel = (DEV.sel + n - 1) % n; sfx.blip(); }
-  const row = DEV_ROWS[DEV.sel];
-  if ((hit.left || hit.right) && row.ch) { row.ch(hit.left ? -1 : 1); sfx.select(); devSave(); }
-  if ((hit.throw || hit.devok) && G.stT > 5) { if (row.go) row.go(); else if (row.ch) { row.ch(1); devSave(); } }
-  if (hit.devesc) closeDev();
+  if (nav('down')) { DEV.sel = (DEV.sel + 1) % n; sfx.blip(); }
+  if (nav('up')) { DEV.sel = (DEV.sel + n - 1) % n; sfx.blip(); }
+  const row = DEV_ROWS[DEV.sel], dl = nav('left'), dr = nav('right');
+  if ((dl || dr) && row.ch) { row.ch(dl ? -1 : 1); sfx.select(); devSave(); }
+  if (hit.ok && G.stT > 5) { if (row.go) row.go(); else if (row.ch) { row.ch(1); devSave(); } }
+  else if (hit.back && G.stT > 5) closeDev();
   if (hit.tap && TAP) {
     const i = Math.floor((TAP.y - DEV_Y0 + 12) / DEV_DY);
     if (i >= 0 && i < n) { const r = DEV_ROWS[i]; if (DEV.sel !== i) { DEV.sel = i; sfx.blip(); } else if (r.go) r.go(); else if (r.ch) { r.ch(TAP.x < VW / 2 ? -1 : 1); sfx.select(); devSave(); } }
   }
 }
 function drawDev() {
-  if (G.L && G.p && DEV.back !== 'menu' && DEV.back !== 'title') { if (G.L.run && G.run) drawRun(true); else drawWorld(); } else { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); }
+  if (G.L && G.p && !['menu', 'title', 'ui'].includes(DEV.back)) { if (G.L.run && G.run) drawRun(true); else drawWorld(); } else { cx.fillStyle = '#2a1d28'; cx.fillRect(0, 0, VW, VH); }
   cx.fillStyle = 'rgba(20,12,24,.72)'; cx.fillRect(0, 0, VW, VH);
   paper(RR(24, 12, VW - 48, VH - 24, 10), '#fffaf0', { sh: 3 });
   text('DEV MENU', VW / 2, 36, { size: 18, f: FT, al: 'center', c: COL.cache, out: 3 });
@@ -90,7 +94,7 @@ function drawDev() {
     text(r.label(), 44, y, { size: 10.5, f: FT, c: r.go ? '#c83838' : INK });
     const v = r.val(); if (v) text((r.ch && on ? '◀ ' : '') + v + (r.ch && on ? ' ▶' : ''), VW - 44, y, { size: 9.5, al: 'right', c: '#6a5a64' });
   });
-  text(TOUCH ? 'Tap a row, then tap it again (left or right half to change it).' : '↑ ↓ pick · ◀ ▶ change · Enter or Space to do it · ` or Esc to close · in game: N next act, B boss',
+  text(TOUCH ? 'Tap a row, then tap it again (left or right half to change it).' : '↑ ↓ pick · ◀ ▶ change · Enter/Space/A to do it · Esc/B to close · in game: N next act, B boss',
     VW / 2, VH - 20, { size: 8.5, al: 'center', c: '#6a5a64' });
 }
 function drawDevTag() { // a reminder in the corner while dev mode is on
@@ -102,12 +106,7 @@ function drawDevTag() { // a reminder in the corner while dev mode is on
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Backquote' || e.code === 'F2') { e.preventDefault(); hit.dev = true; return; }
-  if (G.st === 'dev') {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') hit.devup = true;
-    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') hit.devok = true;
-    if (e.code === 'Escape') hit.devesc = true;
-    return;
-  }
+  if (G.st === 'dev') return;
   if (DEV.on && (G.st === 'play' || G.st === 'run')) { if (e.code === 'KeyN') hit.devnext = true; if (e.code === 'KeyB') hit.devboss = true; }
 });
 function devStep() { // called at the top of every step

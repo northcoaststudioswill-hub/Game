@@ -21,18 +21,20 @@ addEventListener('resize', fit); fit();
 // ---------- input ----------
 const held = {}, hit = {};
 let TAP = null, TOUCH = false;
+// a key can mean more than one thing: ↑ jumps in play and moves up in a menu; Esc pauses and backs out
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down',
-  ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyX: 'throw', KeyJ: 'throw', KeyC: 'btn', KeyK: 'btn',
-  Enter: 'start', Escape: 'start', KeyP: 'start', KeyM: 'mute', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3' };
+  ArrowUp: 'jump up', KeyW: 'jump up', Space: 'jump ok', KeyZ: 'jump ok', KeyX: 'throw back', KeyJ: 'throw', KeyC: 'btn', KeyK: 'btn',
+  Enter: 'start ok', Escape: 'start back pause', KeyP: 'start pause', Backspace: 'back', KeyM: 'mute', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3' };
+let INPUT = 'keys'; // the last thing you touched: keys, pad or touch. Button prompts follow it.
 function press(k) { if (!held[k]) hit[k] = true; held[k] = true; audioInit(); }
 function release(k) { held[k] = false; }
-addEventListener('keydown', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); if (!e.repeat) press(k); } });
-addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); release(k); } });
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); INPUT = 'keys'; if (!e.repeat) k.split(' ').forEach(press); } });
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) { e.preventDefault(); k.split(' ').forEach(release); } });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
-function useTouch() { if (!TOUCH) { TOUCH = true; document.body.classList.add('touch'); } }
+function useTouch() { INPUT = 'touch'; if (!TOUCH) { TOUCH = true; document.body.classList.add('touch'); } }
 if (matchMedia('(pointer:coarse)').matches) useTouch();
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); }, true);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') useTouch(); else if (INPUT === 'touch') INPUT = 'keys'; }, true);
 
 document.querySelectorAll('[data-k]').forEach(b => {
   const k = b.dataset.k;
@@ -62,18 +64,174 @@ cv.addEventListener('pointerdown', e => {
   hit.tap = true;
 });
 
-let padPrev = {};
-function pollPad() {
-  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const g of ps) {
-    if (!g) continue;
-    const ax = g.axes[0] || 0, b = i => !!(g.buttons[i] && g.buttons[i].pressed);
-    const m = { left: ax < -0.4 || b(14), right: ax > 0.4 || b(15), jump: b(0), throw: b(2), btn: b(1) || b(3), start: b(9) };
-    for (const k in m) { if (m[k] && !padPrev[k]) press(k); if (!m[k] && padPrev[k]) release(k); }
-    padPrev = m; return;
+// ---------- settings (one set for the whole machine, not per save file) ----------
+const SET_DEF = { music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
+function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
+
+// ---------- controllers ----------
+// Any number of pads at once (they all drive Zeke). Xbox pads report the "standard" layout:
+// 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu · 10 L-stick · 11 R-stick · 12-15 D-pad · 16 Guide
+const PAD_LAYOUTS = [
+  { name: 'Standard', about: 'A jump · X throw · B or Y press', jump: [0], throw: [2], btn: [1, 3] },
+  { name: 'Swapped', about: 'A jump · B throw · X or Y press', jump: [0], throw: [1], btn: [2, 3] },
+  { name: 'Shoulders', about: 'A jump · RB/RT throw · LB/LT press', jump: [0], throw: [5, 7, 2], btn: [4, 6, 1, 3] },
+];
+const PADS = []; // the ones plugged in now: { i, id, name, kind, std, rumble, b: [], ax: [] }
+let padPrev = {}, padKindNow = 'xbox';
+const padKind = id => /054c|playstation|dualshock|dualsense|ps[345]/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-?con|pro controller/i.test(id) ? 'nin'
+  : /045e|xbox|xinput|microsoft/i.test(id) ? 'xbox' : 'pad';
+function padName(id) {
+  const k = padKind(id);
+  if (k === 'xbox') return /series|wireless/i.test(id) ? 'Xbox Wireless Controller' : 'Xbox Controller';
+  if (k === 'ps') return /dualsense|0ce6/i.test(id) ? 'DualSense' : 'PlayStation Controller';
+  if (k === 'nin') return 'Switch Controller';
+  const n = id.replace(/\(.*?\)/g, '').replace(/[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim();
+  return n.length > 2 && n.length < 34 ? n : 'Controller';
+}
+function getPads() { try { return navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (_) { return []; } }
+// plugged in, or pulled out: we watch the events and also the list itself, because some browsers only fire on the first press
+function padSync() {
+  const now = getPads().filter(g => g && g.connected !== false);
+  for (const g of now) if (!PADS.some(p => p.i === g.index && p.id === g.id)) {
+    const p = { i: g.index, id: g.id, name: padName(g.id), kind: padKind(g.id), std: g.mapping === 'standard', rumble: !!(g.vibrationActuator || (g.hapticActuators && g.hapticActuators.length)), b: [], ax: [] };
+    PADS.push(p); INPUT = 'pad'; padKindNow = p.kind;
+    if (typeof onPadJoin === 'function') onPadJoin(p);
+  }
+  for (let j = PADS.length - 1; j >= 0; j--) if (!now.some(g => g.index === PADS[j].i && g.id === PADS[j].id)) {
+    const [p] = PADS.splice(j, 1);
+    if (!PADS.length) { for (const k in padPrev) if (padPrev[k]) release(k); padPrev = {}; if (INPUT === 'pad') INPUT = TOUCH ? 'touch' : 'keys'; }
+    if (typeof onPadLeave === 'function') onPadLeave(p);
   }
 }
-function clearHits() { for (const k in hit) hit[k] = false; TAP = null; }
+addEventListener('gamepadconnected', padSync);
+addEventListener('gamepaddisconnected', padSync);
+function pollPad() {
+  padSync();
+  const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0], dz = SET.dz / 100;
+  const m = {}; let any = false;
+  for (const g of getPads()) {
+    if (!g || g.connected === false) continue;
+    const P = PADS.find(p => p.i === g.index); if (!P) continue;
+    const bv = i => g.buttons[i] ? (typeof g.buttons[i] === 'object' ? g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0) : g.buttons[i]) : 0;
+    const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || bv(i) > 0.5));
+    P.b = g.buttons.map((_, i) => bv(i)); P.ax = Array.from(g.axes);
+    // the left stick, with a round dead zone
+    let lx = g.axes[0] || 0, ly = g.axes[1] || 0; const mag = Math.hypot(lx, ly);
+    if (mag < dz) lx = ly = 0; else { const k = (mag - dz) / (1 - dz) / mag; lx *= k; ly *= k; }
+    const st = {
+      left: lx < -0.35 || b(14), right: lx > 0.35 || b(15), up: ly < -0.5 || b(12), down: ly > 0.5 || b(13),
+      jump: L.jump.some(b), throw: L.throw.some(b), btn: L.btn.some(b), ok: b(0), back: b(1),
+      start: b(9), pause: b(9), lb: b(4), rb: b(5), view: b(8),
+    };
+    for (const k in st) if (st[k]) { m[k] = true; any = true; }
+    if (any && INPUT !== 'pad') { INPUT = 'pad'; }
+    if (any) padKindNow = P.kind;
+  }
+  for (const k in m) if (!padPrev[k]) press(k);
+  for (const k in padPrev) if (padPrev[k] && !m[k]) release(k);
+  if (m.view && m.lb && !(padPrev.view && padPrev.lb)) hit.dev = true; // View + LB: the dev menu
+  padPrev = m;
+}
+// rumble: strong is the big motor, weak the little one, both 0-1
+function rumble(strong, weak, ms) {
+  if (!SET.rumble || INPUT !== 'pad') return;
+  const k = SET.rumble / 10;
+  for (const g of getPads()) {
+    if (!g) continue;
+    try {
+      const a = g.vibrationActuator;
+      if (a && a.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, strong * k), weakMagnitude: Math.min(1, weak * k) }).catch(() => {});
+      else if (g.hapticActuators && g.hapticActuators[0]) g.hapticActuators[0].pulse(Math.min(1, Math.max(strong, weak) * k), ms);
+    } catch (_) {}
+  }
+}
+
+// ---------- button prompts that match what you're holding ----------
+function glyphMode() {
+  if (SET.glyph !== 'auto') return SET.glyph;
+  return INPUT === 'pad' ? (padKindNow === 'ps' ? 'ps' : 'xbox') : INPUT === 'touch' ? 'touch' : 'keys';
+}
+const FACE = { // per pad family: the face buttons by index 0-3
+  xbox: [['A', '#5fb84a'], ['B', '#e0453a'], ['X', '#3b7fe0'], ['Y', '#f2c230']],
+  ps: [['✕', '#5b8fe8'], ['○', '#e8505a'], ['□', '#e070c8'], ['△', '#3fbf8a']],
+};
+const PAD_NAMES = ['', '', '', '', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU'];
+const PS_NAMES = ['', '', '', '', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS'];
+// what to draw for an action: { face: i } for a face button, { cap: 'TEXT' } for a key or shoulder, { word } for touch
+function glyphFor(a, mode = glyphMode()) {
+  const L = PAD_LAYOUTS[SET.layout] || PAD_LAYOUTS[0];
+  if (mode === 'keys') return { cap: { jump: 'Z', ok: 'Z', throw: 'X', back: 'ESC', btn: 'C', start: 'ENTER', pause: 'ESC', mute: 'M', lr: '← →', ud: '↑ ↓', move: '← →', any: 'Z' }[a] || a.toUpperCase() };
+  if (mode === 'touch') return { word: { jump: 'JUMP', ok: 'tap', throw: 'THROW', back: '◀', btn: 'PRESS', start: 'II', pause: 'II', mute: '♪', lr: 'pad', ud: 'tap', move: 'pad', any: 'tap' }[a] || a };
+  const pick = i => i < 4 ? { face: i, fam: mode } : { cap: (mode === 'ps' ? PS_NAMES : PAD_NAMES)[i] };
+  if (a === 'jump') return pick(L.jump[0]);
+  if (a === 'throw') return pick(L.throw[0]);
+  if (a === 'btn') return pick(L.btn[0]);
+  if (a === 'ok' || a === 'any') return pick(0);
+  if (a === 'back') return pick(1);
+  if (a === 'start' || a === 'pause') return { cap: mode === 'ps' ? 'OPTIONS' : '☰' };
+  if (a === 'lr' || a === 'move' || a === 'ud') return { dpad: a };
+  if (a === 'lb') return { cap: mode === 'ps' ? 'L1' : 'LB' }; if (a === 'rb') return { cap: mode === 'ps' ? 'R1' : 'RB' };
+  if (a === 'mute') return { cap: 'M' };
+  return { cap: a.toUpperCase() };
+}
+// draw one glyph centred on x, sitting on baseline y; returns its width
+function glyphW(g, size) {
+  if (g.face != null || g.dpad) return size * 1.25;
+  cx.font = `${Math.round(size * 0.78)}px ${FT}`;
+  if (g.word) { cx.font = `${size}px ${FT}`; return cx.measureText(g.word).width; }
+  return Math.max(size * 1.25, cx.measureText(g.cap).width + size * 0.7);
+}
+function drawGlyph(g, x, y, size, o = {}) {
+  const w = glyphW(g, size), cy = y - size * 0.36, r = size * 0.6;
+  cx.save(); cx.lineWidth = 1.1; cx.strokeStyle = INK;
+  if (g.face != null) {
+    const [ch, col] = (FACE[g.fam] || FACE.xbox)[g.face];
+    cx.beginPath(); cx.arc(x + w / 2, cy, r, 0, 7); cx.fillStyle = o.lit ? '#fff' : '#2a2030'; cx.fill(); cx.strokeStyle = 'rgba(255,250,240,.75)'; cx.stroke();
+    if (g.fam === 'ps') { // shapes, not letters
+      cx.strokeStyle = col; cx.lineWidth = Math.max(1.2, size * 0.13); const s = r * 0.45, X = x + w / 2;
+      cx.beginPath();
+      if (g.face === 0) { cx.moveTo(X - s, cy - s); cx.lineTo(X + s, cy + s); cx.moveTo(X + s, cy - s); cx.lineTo(X - s, cy + s); }
+      if (g.face === 1) cx.arc(X, cy, s, 0, 7);
+      if (g.face === 2) cx.rect(X - s, cy - s, s * 2, s * 2);
+      if (g.face === 3) { cx.moveTo(X, cy - s * 1.1); cx.lineTo(X + s * 1.05, cy + s * 0.75); cx.lineTo(X - s * 1.05, cy + s * 0.75); cx.closePath(); }
+      cx.stroke();
+    } else text(ch, x + w / 2, cy + size * 0.33, { size: size * 0.92, f: FT, al: 'center', c: col });
+  } else if (g.dpad) { // a little plus
+    const X = x + w / 2, a = r * 0.36, b = r;
+    cx.beginPath(); cx.moveTo(X - a, cy - b); cx.lineTo(X + a, cy - b); cx.lineTo(X + a, cy - a); cx.lineTo(X + b, cy - a); cx.lineTo(X + b, cy + a); cx.lineTo(X + a, cy + a);
+    cx.lineTo(X + a, cy + b); cx.lineTo(X - a, cy + b); cx.lineTo(X - a, cy + a); cx.lineTo(X - b, cy + a); cx.lineTo(X - b, cy - a); cx.lineTo(X - a, cy - a); cx.closePath();
+    cx.fillStyle = '#2a2030'; cx.fill(); cx.strokeStyle = 'rgba(255,250,240,.75)'; cx.stroke();
+    cx.fillStyle = '#fffaf0';
+    if (g.dpad !== 'ud') { cx.beginPath(); cx.moveTo(X - b + 1.5, cy); cx.lineTo(X - a, cy - a * 0.8); cx.lineTo(X - a, cy + a * 0.8); cx.fill(); cx.beginPath(); cx.moveTo(X + b - 1.5, cy); cx.lineTo(X + a, cy - a * 0.8); cx.lineTo(X + a, cy + a * 0.8); cx.fill(); }
+    if (g.dpad !== 'lr') { cx.beginPath(); cx.moveTo(X, cy - b + 1.5); cx.lineTo(X - a * 0.8, cy - a); cx.lineTo(X + a * 0.8, cy - a); cx.fill(); cx.beginPath(); cx.moveTo(X, cy + b - 1.5); cx.lineTo(X - a * 0.8, cy + a); cx.lineTo(X + a * 0.8, cy + a); cx.fill(); }
+  } else if (g.word) {
+    text(g.word, x, y, { size, f: FT, c: o.c || '#ffd23a', out: o.out });
+  } else { // a keycap
+    cx.beginPath(); rrp(x, cy - r, w, r * 2, r * 0.45); cx.fillStyle = o.lit ? '#ffe680' : '#fffaf0'; cx.fill(); cx.stroke();
+    text(g.cap, x + w / 2, cy + size * 0.28, { size: size * 0.78, f: FT, al: 'center', c: INK });
+  }
+  cx.restore();
+  return w;
+}
+// text with {jump}-style tokens drawn as button glyphs
+function ptext(s, x, y, o = {}) {
+  const size = o.size || 12, f = o.f || FB, parts = s.split(/\{(\w+)\}/), gap = size * 0.18;
+  const segs = parts.map((p, i) => i % 2 ? { g: glyphFor(p) } : { t: p }).filter(sg => sg.g || sg.t);
+  let W = 0;
+  for (const sg of segs) { if (sg.g) sg.w = glyphW(sg.g, size) + gap * 2; else { cx.font = `${size}px ${f}`; sg.w = cx.measureText(sg.t).width; } W += sg.w; }
+  let X = o.al === 'center' ? x - W / 2 : o.al === 'right' ? x - W : x;
+  for (const sg of segs) {
+    if (sg.g) drawGlyph(sg.g, X + gap, y, size, { c: o.c, out: o.out });
+    else text(sg.t, X, y, { size, f, c: o.c, out: o.out });
+    X += sg.w;
+  }
+  return W;
+}
+function clearHits() { for (const k in hit) hit[k] = false; TAP = null; for (const k of ['up', 'down', 'left', 'right']) heldT[k] = held[k] ? (heldT[k] || 0) + 1 : 0; }
+// menus: a held direction repeats after a beat
+const heldT = {};
+const nav = k => hit[k] || (heldT[k] > 22 && heldT[k] % 6 === 0);
 
 // ---------- sound (all synthesized) ----------
 let AC = null, OUT, MUS, SFX, NB = null, muted = false;
@@ -83,12 +241,13 @@ function audioInit() {
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     OUT = AC.createGain(); OUT.gain.value = muted ? 0 : 0.9; OUT.connect(AC.destination);
-    MUS = AC.createGain(); MUS.gain.value = 0.3; MUS.connect(OUT);
-    SFX = AC.createGain(); SFX.gain.value = 0.85; SFX.connect(OUT);
+    MUS = AC.createGain(); MUS.gain.value = 0.3 * SET.music / 8; MUS.connect(OUT);
+    SFX = AC.createGain(); SFX.gain.value = 0.85 * SET.sfx / 8; SFX.connect(OUT);
     const n = AC.sampleRate; NB = AC.createBuffer(1, n, n);
     const d = NB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   } catch (_) { AC = null; }
 }
+function applyVol() { if (MUS) MUS.gain.value = 0.3 * SET.music / 8; if (SFX) SFX.gain.value = 0.85 * SET.sfx / 8; }
 function setMute(m) { muted = m; if (OUT) OUT.gain.value = m ? 0 : 0.9; try { localStorage.setItem('oia-mute', m ? '1' : '0'); } catch (_) {} }
 function tone(f, d, o = {}) {
   if (!AC) return;
@@ -164,6 +323,10 @@ const sfx = {
   honk() { tone(392, 0.28, { type: 'sawtooth', vol: 0.08 }); tone(494, 0.28, { type: 'sawtooth', vol: 0.06 }); },
   wrong() { tone(233, 0.25, { vol: 0.07, type: 'sawtooth' }); tone(220, 0.25, { vol: 0.07, type: 'sawtooth', at: 0.25 }); tone(207, 0.5, { vol: 0.07, type: 'sawtooth', at: 0.5 }); },
 };
+// the controller rumbles along with the loud things
+const RUMBLE = { hurt: [0.55, 0.8, 170], die: [1, 0.9, 420], boom: [0.95, 0.7, 340], stomp: [0.22, 0.35, 70], stamp: [0.5, 0.45, 150],
+  splat: [0.15, 0.3, 60], oneup: [0, 0.45, 140], power: [0.1, 0.5, 160], pipe: [0.45, 0.2, 260], honk: [0.3, 0.3, 140], boing: [0.1, 0.4, 90], wrong: [0.3, 0.1, 220] };
+for (const k in RUMBLE) { const f = sfx[k]; sfx[k] = (...a) => { rumble(...RUMBLE[k]); return f(...a); }; }
 
 // music: a small step sequencer at the theme song's 110 bpm, and a faster boss cut
 const mf = m => 440 * Math.pow(2, (m - 69) / 12);

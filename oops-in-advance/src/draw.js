@@ -4,7 +4,7 @@ function drawWorld() {
   if (G.L.run && G.run) return drawRun();
   const L = G.L, cam = G.cam, p = G.p;
   cx.save();
-  if (G.shake) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
+  const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
   drawBGT(th, cam.x, cam.y, false);
   cx.save(); cx.translate(-cam.x, -cam.y);
@@ -101,7 +101,7 @@ function drawHUD() {
       if (k === 'fork') drawFork(x, 16, T); if (k === 'zuc') drawZuc(x - 2, 14, -0.6); if (k === 'cool') drawCooler(x - 2, 16); if (k === 'btn') drawButton(x, 13); if (k === 'min') drawWatch(x, 14, T);
       if (n) text(String(n), x + 7, 22, { size: 9, f: FT });
     });
-    if (p.btn && !TOUCH) text('C', VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30, 33, { size: 8, f: FT, al: 'center', c: '#fff', out: 2 });
+    if (p.btn && glyphMode() !== 'touch') { const g = glyphFor('btn'), gx = VW - 4 - w + 14 + items.findIndex(i => i[0] === 'btn') * 30; drawGlyph(g, gx - glyphW(g, 9) / 2, 37, 9); }
   }
   if (p.beef > 0) {
     paper(RR(4, 28, 92, 12, 5), 'rgba(255,250,236,.94)', { sh: 1 });
@@ -138,9 +138,9 @@ function drawBossBar() {
 function drawHint() {
   const a = Math.min(1, G.hint / 40);
   cx.globalAlpha = a;
-  const s = TOUCH ? 'Pad to move  ·  JUMP  ·  THROW  ·  the red PRESS button' : 'ARROWS move  ·  Z jump  ·  X throw  ·  C press the button  ·  ENTER pause';
-  paper(RR(VW / 2 - 160, 50, 320, 18, 6), 'rgba(42,29,40,.82)', { sh: 0, line: 0 });
-  text(s, VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
+  paper(RR(VW / 2 - 175, 50, 350, 18, 6), 'rgba(42,29,40,.82)', { sh: 0, line: 0 });
+  if (glyphMode() === 'touch') text('Pad to move  ·  JUMP  ·  THROW  ·  the red PRESS button', VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
+  else ptext('{move} move  ·  {jump} jump  ·  {throw} throw  ·  {btn} press the button  ·  {pause} pause', VW / 2, 63, { size: 11, al: 'center', c: '#fff6e0' });
   cx.globalAlpha = 1;
 }
 
@@ -171,7 +171,8 @@ function drawCards() {
     wrap(shown, 310, 16.5).forEach((l, i) => text(l, 130, 186 + i * 19, { size: 16.5 }));
   }
   if (!c.text || shown.length >= c.text.length) text('▶', 446, 242 + Math.sin(T * 0.2) * 1.5, { size: 12, al: 'right', c: c.goal ? '#fff' : INK });
-  text(TOUCH ? 'tap to continue · START skips' : 'Z to continue · ENTER skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  if (glyphMode() === 'touch') text('tap to continue · II skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
+  else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
   if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
@@ -233,19 +234,6 @@ function drawBonus() {
     wrap(s, 340, 11).slice(0, 2).forEach((l, i, a) => text(l, VW / 2, 250 + i * 12 - (a.length - 1) * 5, { size: 11, al: 'center', c: '#fff', out: 2.5 }));
   }
 }
-function drawPause() {
-  drawWorld();
-  cx.fillStyle = 'rgba(20,12,24,.6)'; cx.fillRect(0, 0, VW, VH);
-  paper(RR(110, 50, 260, 156, 10), '#fffaf0', { sh: 3 });
-  text('PAUSED', VW / 2, 82, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
-  text('A word from our sponsor: the Gas-N-Go.', VW / 2, 100, { size: 11, al: 'center', c: '#6a5a64' });
-  text('Air is free. Pump four is broken.', VW / 2, 113, { size: 11, al: 'center', c: '#6a5a64' });
-  text(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, VW / 2, 124, { size: 11, al: 'center', c: '#6a5a64' });
-  text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3 (this act)`, VW / 2, 138, { size: 12, al: 'center' });
-  text(`Swear jar ${G.jar} · Sound ${muted ? 'off' : 'on'} (M)`, VW / 2, 151, { size: 12, al: 'center' });
-  paper(RR(130, 168, 104, 28, 6), '#ffd23a', { sh: 2 }); text(TOUCH ? 'RESUME' : 'RESUME (Z)', 182, 187, { size: 11, f: FT, al: 'center' });
-  paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'EPISODES' : 'EPISODES (C)', 298, 187, { size: 11, f: FT, al: 'center' });
-}
 function drawTitle() {
   drawBG(T * 0.5, 0, false);
   paper(() => { cx.beginPath(); cx.moveTo(-5, 222); for (let x = 0; x <= VW + 10; x += 16) cx.lineTo(x, 220 + hsh(x) * 3); cx.lineTo(VW + 5, VH + 5); cx.lineTo(-5, VH + 5); cx.closePath(); }, '#8e5c3a', { sh: 0 });
@@ -263,7 +251,8 @@ function drawTitle() {
   paper(RR(-118, 140, 236, 22, 6), '#fffaf0', { sh: 2 });
   text('A Zeke and Beef platformer · Season 1', 0, 156, { size: 14, al: 'center' });
   cx.restore();
-  if ((T >> 5) % 2 === 0) text(TOUCH ? 'TAP TO START' : 'PRESS Z TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 });
+  if ((T >> 5) % 2 === 0) { if (glyphMode() === 'touch') text('TAP TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); else ptext('PRESS {any} TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); }
+  if (PADS.length) { drawPadIcon(14, 11, 0.8); text(PADS.length > 1 ? `${PADS.length} controllers ready` : `${PADS[0].name} ready`, 26, 14.5, { size: 10, c: '#fff', out: 2.5 }); }
   text(`Sound ${muted ? 'off' : 'on'} · M`, VW - 8, 14, { size: 10, al: 'right', c: '#fff', out: 2.5 });
 }
 function drawOver() {
@@ -276,7 +265,7 @@ function drawOver() {
   text('VERN', 150, 152, { size: 10, f: FT, c: '#6a5a64' });
   text('Two stars. Would not recommend.', 150, 172, { size: 15 });
   text('Air is free. Lives are not.', 150, 190, { size: 15 });
-  if (G.stT > 40) text(TOUCH ? 'TAP TO RE-SHOOT THE EPISODE' : 'PRESS Z TO RE-SHOOT THE EPISODE', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 });
+  if (G.stT > 40) { if (glyphMode() === 'touch') text('TAP TO RE-SHOOT THE ACT', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 }); else ptext('PRESS {jump} TO RE-SHOOT THE ACT', VW / 2, 240, { size: 14, f: FT, al: 'center', c: '#fff', out: 3 }); }
 }
 function drawClear() {
   drawBGT(EP().theme, G.cam.x, G.cam.y, false);
@@ -306,7 +295,7 @@ function drawNobody() {
   const ls = wrap(EP().next, 380, 12.5);
   paper(RR(40, 204, 400, 14 + ls.length * 14, 7), '#fffaf0', { sh: 2 });
   ls.forEach((l, i) => text(l, VW / 2, 220 + i * 14, { size: 12.5, al: 'center' }));
-  if (G.stT > 40) text((TOUCH ? 'Tap' : 'Press Z') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
+  if (G.stT > 40) ptext((glyphMode() === 'touch' ? 'Tap' : 'Press {jump}') + (G.ep === LAST ? ' for the credits.' : ' for the next episode.'), VW / 2, 260, { size: 11, al: 'center', c: '#8a7a84' });
 }
 
 // ---------- the episode select: seven cards on a TV-guide strip ----------
@@ -341,8 +330,9 @@ function drawMenu() {
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
   for (let i = 0; i < EPISODES.length; i++) paper(CI(VW / 2 - (EPISODES.length - 1) * 5 + i * 10, 240, i === G.menuSel ? 3 : 2), i === G.menuSel ? '#ffd23a' : SAVE.eps[i].clear ? '#7ad86a' : 'rgba(255,250,236,.5)', { sh: 0, line: 0.5 });
-  const hint = TOUCH ? 'tap an episode, tap again to watch' : '← → to pick · Z to watch';
-  text(hint + (SAVE.eps[LAST].clear ? (TOUCH ? ' · tap here for credits' : ' · C for credits') : ''), VW / 2, 254, { size: 11, al: 'center', c: '#fff6e0' });
+  if (glyphMode() === 'touch') text('tap an episode, tap again to watch  ·  tap here for the main menu', VW / 2, 256, { size: 11, al: 'center', c: '#fff6e0' });
+  else ptext('{lr} pick  ·  {ok} watch  ·  {back} main menu', VW / 2, 256, { size: 11, al: 'center', c: '#fff6e0' });
+  text(`FILE ${SLOT}`, 18, 14, { size: 9.5, f: FT, c: '#fff6e0', out: 2 });
   if (G.cap[0]) drawCaption();
 }
 function drawCredits() {
@@ -355,7 +345,8 @@ function drawCredits() {
   });
   const by = VH + 20 + CREDITS.length * 22 + 60 - G.credY;
   if (by < VH + 40) { drawZeke(VW / 2 - 20, by + 30, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 16, by + 30, -1, { ph: T * 0.2, judge: 1 }); }
-  text(TOUCH ? 'hold to speed up · tap to skip' : 'hold Z to speed up · ENTER skips', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  if (glyphMode() === 'touch') text('hold to speed up · tap to skip', VW - 8, 14, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
+  else ptext('hold {jump} to speed up · {start} skips', VW - 8, 15, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.6)' });
 }
 
 function draw() {
@@ -367,7 +358,7 @@ function draw() {
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
     case 'dev': drawDev(); break;
-    case 'pause': drawPause(); break;
+    case 'pause': case 'ui': drawUI(); break;
     case 'dead': drawDead(); break;
     case 'bonus': drawBonus(); break;
     case 'over': drawOver(); break;
@@ -377,6 +368,7 @@ function draw() {
     default: if (G.L && G.p) drawWorld();
   }
   cx.globalAlpha = 0.06; cx.fillStyle = GRAIN; cx.fillRect(0, 0, VW, VH); cx.globalAlpha = 1;
+  drawToasts();
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

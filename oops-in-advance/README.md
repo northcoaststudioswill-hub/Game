@@ -8,16 +8,32 @@ Patch 0.47 and Lil Cache's one button met in the middle, and now Mistake Bay is 
 
 Open `index.html` in a browser. It works on a phone; turn it sideways.
 
-| | Keyboard | Phone |
-|---|---|---|
-| Move | Arrows or A/D | The pad, bottom left |
-| Jump (hold to go higher) | Z, Space or Up | JUMP |
-| Throw a zucchini, or ring the tuning fork | X | THROW |
-| Press the big red button | C | PRESS |
-| Pause | Enter | II |
-| Sound | M | ♪ |
+| | Keyboard | Xbox controller | Phone |
+|---|---|---|---|
+| Move | Arrows or A/D | Left stick or D-pad | The pad, bottom left |
+| Jump (hold to go higher) | Z, Space or Up | A | JUMP |
+| Throw a zucchini, or ring the tuning fork | X | X | THROW |
+| Press the big red button | C | B or Y | PRESS |
+| Pause | Esc, Enter or P | Menu (☰) | II |
+| Sound | M | Options menu | ♪ |
 
-A gamepad works too.
+In menus: Up/Down (stick, D-pad or arrows) to choose, Left/Right to change a setting, Z/Enter/A to pick, Esc/B to go back. Every menu also works by tapping.
+
+### Controllers
+
+Plug in or pair any controller; the game spots it, shows a "connected" note, and switches every on-screen prompt to that controller's buttons. Prompts follow whatever you last touched, so they flip back to keys when you type. The game understands Xbox pads (and anything with the standard layout; PlayStation pads get their own symbols). Several controllers can be plugged in at once, and any of them drives Zeke.
+
+- **Rumble** on hits, deaths, explosions, stomps and power-ups, with a strength setting (0 turns it off).
+- **Unplugging during play pauses the game** (you can turn that off in Options).
+- **Button layouts**: Standard (A jump, X throw, B/Y press), Swapped (A jump, B throw, X/Y press) or Shoulders (A jump, RB/RT throw, LB/LT press).
+- **Stick dead zone** you can set, for worn sticks that drift.
+- **Controller test** (main menu, pause menu or Options): a live picture of the pad: every button, both sticks with the dead zone, the triggers, and what the game hears. LB+RB tests the rumble; hold B to leave.
+
+Browsers keep controllers hidden until you press a button on one, so press something if the game hasn't noticed yours.
+
+### Menus
+
+Title → **Pick a file** → **Main menu**: Continue (or Start the season), Episodes, Options, How to play, Controller, Credits (after the finale), Change file. Pausing opens **Resume, Restart act, Options, How to play, Controller, Quit to main menu**. **Options**: music and effects volume, sound on/off, vibration, stick dead zone, button layout, button prompts (Auto, Xbox, PlayStation, Keyboard), screen shake (Full, Low, Off), pause when a controller unplugs, and reset. Options are kept for the whole browser, not per file.
 
 ## Season 1: seven episodes, forty-two acts
 
@@ -111,7 +127,9 @@ Deaths get a time card, Hal and Nigel's booth commentary, and a coin in the swea
 
 ### Saving and 100%
 
-Progress saves in the browser, including the furthest act you've reached: pick an unfinished episode from the menu and it picks up at that act. An episode you've beaten starts again from Act 1. The episode menu shows a completion % for each episode:
+There are **three save files**. Each one shows its completion %, where it picks up (episode and act), which episodes have aired, play time and when it was last played. Pick a used file to Play, Copy it to another file, or Erase it (both ask first). A save from an older build of the game moves into File 1 by itself.
+
+Progress saves in the browser, including the furthest act you've reached: Continue (or an unfinished episode on the episode strip) picks up at that act. An episode you've beaten starts again from Act 1. The episode menu shows a completion % for each episode:
 
 | Part | Worth |
 |---|---|
@@ -125,7 +143,7 @@ Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards fr
 
 ## Dev menu (for testing levels)
 
-Press <kbd>`</kbd> (the key left of 1) anywhere to open it. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
+Press <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> anywhere to open it, or View + LB on a controller. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
 
 | Option | What it does |
 |---|---|
@@ -146,16 +164,17 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 
 | File | What it holds |
 |---|---|
-| `engine.js` | Screen, input, synthesized sound and music, paper-drawing helpers |
+| `engine.js` | Screen, keyboard/touch/controller input, settings, rumble, button-prompt glyphs, synthesized sound and music, paper-drawing helpers |
 | `art.js` | The cast, the props, the farm, glitch-block timing |
 | `art2.js` | The Reedkin, the gas station, the sewer, Town Hall, the Dome, the pipes, the Data Center, vehicles, fans, vents, valves, more portraits |
 | `levels.js` | The Act 1 map of each episode, and the map-making helpers |
 | `run.js` | The runs and chases: the pseudo-3D engine, the track builder, the seven chasers, and the fourteen runs' writing |
 | `acts.js` | The other side-on acts of every episode, built from a kit of set pieces (hills, plank pits, pools, rides, the sock, crate stacks, steam runs, fan pits, secret rooms) |
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
-| `game.js` | Physics, enemies, saving, menus, the game show, the screens' logic |
+| `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |
 | `boss.js` | The seven bosses |
 | `dev.js` | The dev menu |
+| `menus.js` | File select, main menu, options, how to play, controller test, pause menu, connect/disconnect notes |
 | `draw.js` | Drawing every screen |
 
 Edit the files in `src/`, then rebuild.

@@ -96,7 +96,7 @@ function runHit(i, l) { // entering a cell
   }
 }
 function upRun() {
-  if (hit.start) { G.st = 'pause'; return; }
+  if (hit.start) { pauseGame(); return; }
   const r = G.run, S = r.S, p = G.p; r.t++; G.stT++;
   if (p.inv > 0) p.inv--; p.x = VW / 2; p.y = 200; p.safe = { x: p.x, y: p.y };
   if (p.dead) { p.dead++; if (r.fall) { r.vy -= 0.3; r.y += r.vy; } if (p.dead > 75) afterDeath(); upFx(); return; }
@@ -166,7 +166,7 @@ function runQuad(a, b, c, d, fill, line) {
 function drawRun(card) {
   const r = G.run, M = RUNV[r.mode], th = EP().theme, tt = TT[th], lk = RUNLOOK[th], p = G.p, away = r.mode === 'away';
   cx.save();
-  if (G.shake && !card) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
+  const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk && !card) cx.translate(rand(-shk, shk), rand(-shk, shk));
   if (away) { drawBGT(th, r.z * 6, 0, false); cx.fillStyle = tt.sp; cx.fillRect(0, M.h, VW, VH - M.h); }
   else { cx.fillStyle = tt.sp; cx.fillRect(0, 0, VW, VH); const g = cx.createLinearGradient(0, 0, 0, 90); g.addColorStop(0, 'rgba(10,6,16,.55)'); g.addColorStop(1, 'rgba(10,6,16,0)'); cx.fillStyle = g; cx.fillRect(0, 0, VW, 90); }
   // the floor, far to near
@@ -219,7 +219,7 @@ function drawRun(card) {
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (card) return;
   drawHUD(); drawRunBar(); if (G.st === 'run') drawCaption();
-  if (G.hint) { const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 130, 44, 260, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 }); text(TOUCH ? 'Pad: change lanes. JUMP: jump. Zeke runs on his own.' : '◀ ▶ change lanes · JUMP jumps · Zeke runs on his own', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' }); cx.globalAlpha = 1; }
+  if (G.hint) { const a = Math.min(1, G.hint / 30); cx.globalAlpha = a; paper(RR(VW / 2 - 130, 44, 260, 22, 8), 'rgba(255,250,236,.95)', { sh: 1.5 }); if (glyphMode() === 'touch') text('Pad: change lanes. JUMP: jump. Zeke runs on his own.', VW / 2, 59, { size: 10, al: 'center', c: '#6a5a64' }); else ptext('{lr} change lanes  ·  {jump} jumps  ·  Zeke runs on his own', VW / 2, 60, { size: 10, al: 'center', c: '#6a5a64' }); cx.globalAlpha = 1; }
 }
 function S_isCk(Z) { return G.run.S.cks.includes(Z); }
 function drawRunBar() {
