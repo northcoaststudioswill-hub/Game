@@ -44,6 +44,20 @@ there are no asset files.
   a City Goal. The medal scores are first guesses: a scripted vert line in The Big Half that never bails
   scored 185,000, so gold should need a strong run there and is probably harder in the street spots.
   The pause menu is now two columns everywhere, so its eleven items fit on a TV and a phone.
+- **New: spot goals.** Each Two-Minute Run spot has two goals, listed under it in the Runs panel and
+  counted only during a run there (the run HUD shows "goals 1/2"). Each pays 25 bolts the first time; all
+  twelve is a City Goal (150).
+  - Skatepark: Kinked Bar and Flat Bar in one combo; Funbox to Deck then the Deck Drop in one combo.
+  - Dry Canal: the Canal Plunge and the Drain Kicker Gap; a 3 s Canal Lip grind.
+  - The Big Half: air 2 m over the coping; lip tricks on both walls in one combo.
+  - The Deep End: the Spine Transfer and the Diving Board; a 2 s coping grind.
+  - Container Docks: Container Gap and Stack Dive in one combo; a 2 s Container Edge grind.
+  - Shop Row Rooftops: two alley gaps in one combo; Steam Pipe to Roof Ledge.
+  Grind goals need one unbroken grind on that rail. I checked each against its rail's length at the slowest
+  grind speed: a 2 s Steam Pipe grind is impossible (the pipe is 8 m), and 3 s on a container edge would need
+  almost the whole edge, so those changed. The skatepark's quarters are too short for a fair air goal (push
+  speed tops out at 13 m/s and barely clears the coping), so the air goal is only at the Big Half, where a
+  pumped line peaked at 2.5 m over the coping.
 - **New: Trick Book** (Pause → Trick Book): all 39 board tricks with how to do each one in your device's
   buttons, ticked the first time each scores. Landing them all is a City Goal (200 bolts). Tricks landed
   before this update aren't in the book; it starts empty for everyone. Bot-tested (`qa/bots/trickbook.txt`).
@@ -313,7 +327,7 @@ between moves; manuals and grinds keep it alive. Landing banks the chain and bai
 Eight hidden tapes (the first five unlock hoodie colours, under Pause → Style & Records; the toast only promises a colour when one unlocks). Bolts are the collectible
 currency. Checkpoints and health hearts are part of the slice too.
 
-**City Goals** (Pause → City Goals): 13 skate and platform goals:
+**City Goals** (Pause → City Goals): 18 skate and platform goals:
 - combo targets of 2.5k, 10k and 25k
 - grind the Fountain Rim for 4 s
 - 4 different grinds in one combo
@@ -324,6 +338,11 @@ currency. Checkpoints and health hearts are part of the slice too.
 - 3 Super Boings in one combo
 - smash 8 crates
 - goo-swing from the dock crane's hook while it moves
+- 3 different lip tricks in one combo
+- 2 wallplants in one combo
+- gold in a Two-Minute Run
+- all 12 spot goals in Two-Minute Runs
+- every trick in the Trick Book
 - find 60 bolts
 
 Each pays out bolts, and finishing all of them unlocks a gold hoodie.
@@ -418,7 +437,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `playground.js` | Piece catalogue, build mode and serialization |
 | `boss.js` | Grimlamp: model, walking legs and feet, stomps and shockwaves, kneel and fuse, eye beam and reflection, colliders, resets, save |
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
-| `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, save |
+| `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
 | `trickbook.js` | Trick Book: the list of board tricks with device-aware how-tos, learning from the combo feed, the pause button count, save |
 | `halfpipe.js` | The Big Half: walls, decks, roll-up ramps, deck rails, floodlights and sign |
 | `neon.js` | The Neon Test Bench inside the Lightworks: filter wheel, coloured beam tracing, sliding mirror, tubes, LUX sign, save |
@@ -513,6 +532,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/boss.txt` | Grimlamp with the pad: asleep until the Lightworks runs, then the objective points at it and walking in wakes it; the camera pulls back; stepping out from under a stomp and jumping the shockwave takes no damage, standing still does; a ground pound clangs, two meteor slams on the stuck foot crack both feet and it kneels; Sticky climbs its back and Y yanks the fuse; Crystal facing the eye reflects the beam into three overloads; it falls apart, its colliders go, the Lamp Arch is awarded, places and grinds; the camera settles; the objective moves on; leaving mid-fight resets it; a save past the fuse resumes at round 3; an unclimbed kneel ends after 15 s | 25 checks, all passing on 7 runs in a row of the final bot (the stomp timing is partly random, so it was run repeatedly). Found and fixed while building it: Grimlamp turned to face Kip so its feet kept stepping and were rarely planted long enough to slam, so a stomped foot now sticks for 2.5 s; its second stomp used the already-cracked foot and gave no opening; the camera framed only its feet up close, so it pulls back and looks up near the boss. The bot itself takes spare hearts after the damage checks, so a stray hit doesn't reset the fight it is checking. |
 | `bots/docks.txt` | The Container Docks with the pad: the board rides up the loading ramp and tilted container onto the two-high stack, ollies the 5 m Container Gap (logged), grinds a Container Edge, takes the Stack Dive (logged); Sticky climbs the tower for the eighth tape; a Sticky swing from the crane hook follows the moving crane and completes its City Goal; the rolling crane legs push Kip aside, never through him; the tracker points at the docks once the Deep End is done | 11 checks pass. Built and checked with screenshots: the first container colours came out muddy (the metal texture darkened them), so they use a light ribbed texture now; the map's Lightworks label was moved because Flicker's name covered it. |
 | `bots/runs.txt` | Two-Minute Runs: the panel lists six spots and the medal scores; picking the skatepark starts Kip there on the board with the clock and HUD; a banked flip counts; Dot asks you to finish the run first; a combo rolling at the buzzer holds the end until it banks; silver pays bronze + silver once and saves the best; a worse run pays nothing and keeps the best; gold completes the City Goal; the panel and the save show it; all six starts roll away without a bail. The TV pad flow opens the panel and starts a run with A. | 13 checks pass. Found: the first canal start faced the fence (moved to the gap by the bridge), and the skatepark start put Kip on Dot's talk prompt (moved). The eleven-item pause menu ran off a 1080p TV and an iPhone SE, so it is two columns everywhere, and tighter on short landscape phones. |
+| `bots/spotgoals.txt` | Spot goals: two listed per spot in the Runs panel; a gap outside a run counts for nothing; Canal Plunge + Drain Kicker in one run clears and pays; the wrong rail, and two short grinds, don't clear a 3 s grind goal, and one unbroken grind does; the HUD shows goals 2/2; the docks combo goal needs both gaps in the same combo; 1.7 m over the Big Half coping isn't enough, 2.1 m is; two lips on the same wall don't clear the both-walls goal, a lip on the other wall does; repeat clears pay nothing; the panel ticks cleared goals; they're in the save; all twelve completes the City Goal. | 17 checks pass. Most checks set the player's state directly (rail, height, lip), so they test the goal logic, not the riding. The riding was checked separately: rail lengths against the slowest grind speed, and a Sprint line from the Big Half run start (2.5 m over the coping). |
 | `bots/trickbook.txt` | Trick Book: an ollie, a heelflip and a stalefish ridden with the pad are ticked; foot moves don't count; every one of the 39 names is a trick the game actually scores (checked against the source); ticked rows match; pad glyphs in the how-tos; the pause button's count and new-trick dot (cleared on opening); save and load; the last trick completes the City Goal. The TV pad flow opens it from the pause menu and scrolls it with the stick; the touch flows open it on phone and tablet. | 12 checks pass. Found from the phone screenshot: the how-to column squeezed every row to three lines in portrait, so on narrow screens it sits under the trick name. Adding the tenth pause button pushed the last two off an iPhone SE screen; the portrait pause menu is now two columns and scrolls if it must. |
 | `bots/bighalf.txt` | The Big Half with the pad: two 3.6 m quarter walls with grindable copings; a sprint line pumps from 4.0 m to 6.0 m peaks with no bails and grabs the Big Half Air tape; dropping in from a deck rides clean; Bramble's prompt, talk and start; four different lip tricks pulled from a real vert line win Lip Service; the Spine Ramp is awarded, places as two back-to-back quarters and rolls over; the 3-lip-trick and two-wallplant City Goals complete; Records counts rivals out of five | 17 checks pass. Found from the bot: without pumping every air topped out at 4.3 m whatever you did, so clean vert landings now push speed. Crossing the flat bottom always ended the combo (and every combo trick reset the clock down to 2.4 s even if it was higher), so lip tricks could never chain; ramps now drain the clock at half speed and the clock is never cut. The fast riders left the walls just below vertical and lost the vert air assist, so tall quarters (2.4 m+) count as vert a little earlier. The first spine was too steep to roll over (it launched straight up and back); it is gentler now. |
 | `bots/gully.txt` | Gully's Gate Run with the pad: Gully stands by the docks sign, Y talks and starts the run, the hoops appear; standing still, the clock runs out and they go away; a board run up the line through all seven hoops in order inside 20 s; the Container Kicker is awarded; jumping ahead past a later hoop doesn't count it; the kicker carries the board onto the container roof and its edge grinds | 10 checks pass. Tuning from the bot: the run was first 32 s and the bot finished with 24 s spare, so it is 20 s (the bot leaves about 12 s, a first guess for people); the kicker first rose 2.6 m in 2.4 m and the board couldn't climb it, so it is twice as long. |
