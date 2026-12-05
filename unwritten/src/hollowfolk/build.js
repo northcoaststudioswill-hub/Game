@@ -6,15 +6,37 @@
 // facial expressions and breathing as morph targets, and assembles a skeleton of THREE.Bones.
 
 import * as THREE from 'three';
-import { meshField, fieldAO, morphTo } from './mesher.js';
-import { withDefaults, skeleton, bodyParts, unionField, headParts, handParts, EXPRESSIONS } from './anatomy.js';
+import { meshFieldG, fieldAOG, morphToG, slice, runSync } from './mesher.js';
+import { withDefaults, skeleton, bodyParts, unionField, boundPartsG, copyBounds, unionK, headParts, handParts, EXPRESSIONS } from './anatomy.js';
 import { fbm3, noise3 } from './sdf.js';
 import { ceramicMaterial, eyeMaterial } from './material.js';
 
 const C = (hex) => new THREE.Color(hex);
 
-/** Detail: 1 = full (close), lower = coarser grids. */
-export function buildHollowfolk(rawDef, detail = 1) {
+/** Detail: 1 = full (close), lower = coarser grids. Builds in one go. */
+export const buildHollowfolk = (def, detail = 1) => runSync(buildG(def, detail));
+
+/**
+ * The same, spread over frames: call step(ms) once per frame with a time budget; it returns the
+ * character when done (null until then).
+ */
+export function buildHollowfolkSliced(def, detail = 1) {
+  const gen = buildG(def, detail);
+  let result = null, spent = 0;
+  return {
+    get done() { return !!result; }, get result() { return result; }, get spent() { return spent; },
+    step(ms) {
+      if (result) return result;
+      const t = performance.now(); slice.deadline = t + ms;
+      const r = gen.next();
+      slice.deadline = Infinity; spent += performance.now() - t;
+      if (r.done) result = r.value;
+      return result;
+    },
+  };
+}
+
+function* buildG(rawDef, detail = 1) {
   const d = withDefaults(rawDef);
   const sk = skeleton(d);
   const t0 = performance.now();
@@ -37,12 +59,13 @@ export function buildHollowfolk(rawDef, detail = 1) {
   const pal = palette(d);
 
   // ---- body
-  const parts = bodyParts(d, sk);
-  const fBody = unionField(parts);
   const h = d.legLen + d.torso.h + 0.06, wx = d.torso.w * 0.5 + d.arm.upper + d.arm.fore + 0.05;
-  const body = meshField(fBody, [-wx, -0.01, -0.16], [wx, h, 0.2], 0.0092 / detail);
-  const bodyBreath = morphTo(unionField(bodyParts(d, sk, { breathe: 1 })), body.position, 0.0092);
-  const bodyGeo = geometry(body, fBody, parts, boneIndex, segs, pal, d, 'body');
+  const bmin = [-wx, -0.01, -0.16], bmax = [wx, h, 0.2];
+  const parts = bodyParts(d, sk); yield; yield* boundPartsG(parts, bmin, bmax);
+  const fBody = unionField(parts);
+  const body = yield* meshFieldG(fBody, bmin, bmax, 0.0092 / detail);
+  const bodyBreath = yield* morphToG(unionField(copyBounds(parts, bodyParts(d, sk, { breathe: 1 }))), body.position, 0.0092);
+  const bodyGeo = yield* geometry(body, fBody, parts, boneIndex, segs, pal, d, 'body');
   bodyGeo.morphAttributes.position = [new THREE.Float32BufferAttribute(bodyBreath.delta, 3)];
   bodyGeo.morphAttributes.normal = [new THREE.Float32BufferAttribute(deltaN(bodyBreath.normal, body.normal), 3)];
   bodyGeo.morphTargetsRelative = true;
@@ -58,24 +81,27 @@ export function buildHollowfolk(rawDef, detail = 1) {
   for (const S of ['L', 'R']) {
     const hp = handParts(d, sk, S);
     const wr = sk.byName['wrist' + S].pos, R = d.hand.len + d.hand.palm + 0.03;
-    const m = meshField(hp.f, [wr[0] - R, wr[1] - R, wr[2] - R], [wr[0] + R, wr[1] + R * 0.4, wr[2] + R], 0.0040 / detail);
-    const g = geometry(m, hp.f, hp.parts, boneIndex, segs, pal, d, 'hand');
+    const hmin0 = [wr[0] - R, wr[1] - R, wr[2] - R], hmax0 = [wr[0] + R, wr[1] + R * 0.4, wr[2] + R];
+    yield* boundPartsG(hp.parts, hmin0, hmax0, 0.008);
+    hp.f = unionK(hp.parts, (p) => (p.name === 'palm' ? 0.012 : 0.008));
+    const m = yield* meshFieldG(hp.f, hmin0, hmax0, 0.0040 / detail);
+    const g = yield* geometry(m, hp.f, hp.parts, boneIndex, segs, pal, d, 'hand');
     const hm = new THREE.SkinnedMesh(g, mat); hm.name = 'hand' + S; hm.castShadow = true; hm.receiveShadow = true;
     hm.bind(skel); group.add(hm); hands.push(hm);
   }
 
   // ---- head (rigid on the head bone, with expression morphs)
-  const head = headParts(d, sk);
+  yield; const head = headParts(d, sk);
   const hp = sk.headPivot, HR = Math.max(d.head.w, d.head.h * (1 + d.head.elong), d.head.d) * 0.62 + 0.03;
   const hc = head.center;
   const hmin = [hc[0] - HR, hc[1] - HR, hc[2] - HR], hmax = [hc[0] + HR, hc[1] + HR * (1 + d.head.elong), hc[2] + HR];
   const cellH = 0.0054 / detail;
-  const hm = meshField(head.f, hmin, hmax, cellH);
-  const headGeo = geometry(hm, head.f, [{ name: 'head', f: head.f, bones: ['head'] }], boneIndex, segs, pal, d, 'head', head);
+  const hm = yield* meshFieldG(head.f, hmin, hmax, cellH);
+  const headGeo = yield* geometry(hm, head.f, [{ name: 'head', f: head.f, bones: ['head'] }], boneIndex, segs, pal, d, 'head', head);
   const mp = [], mn = [];
   for (const e of EXPRESSIONS) {
-    const v = headParts(d, sk, { [e]: 1 });
-    const r = morphTo(v.f, hm.position, cellH);
+    yield; const v = headParts(d, sk, { [e]: 1 });
+    const r = yield* morphToG(v.f, hm.position, cellH);
     mp.push(new THREE.Float32BufferAttribute(r.delta, 3)); mn.push(new THREE.Float32BufferAttribute(deltaN(r.normal, hm.normal), 3));
   }
   headGeo.morphAttributes.position = mp; headGeo.morphAttributes.normal = mn; headGeo.morphTargetsRelative = true;
@@ -132,19 +158,21 @@ function palette(d) {
  * Geometry with skinning and ceramic attributes.
  * kind: 'body' | 'hand' | 'head'
  */
-function geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
+function* geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
   const P = m.position, N = m.normal, V = P.length / 3;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   g.setIndex(new THREE.BufferAttribute(m.index, 1));
   // ---- skin weights: components first (who owns this vertex), then bones within a component
-  const si = new Uint16Array(V * 4), sw = new Float32Array(V * 4);
+  const si = new Uint16Array(V * 4), sw = new Float32Array(V * 4), owner = new Int16Array(V);
   const acc = new Float32Array(Object.keys(boneIndex).length);
   const touched = [];
   for (let v = 0; v < V; v++) {
+    if ((v & 255) === 0 && performance.now() > slice.deadline) yield;
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-    let dmin = 1e9; const dv = parts.map((p) => { const q = p.f(x, y, z); if (q < dmin) dmin = q; return q; });
+    let dmin = 1e9, own = 0; const dv = parts.map((p, i) => { const q = p.f(x, y, z); if (q < dmin) { dmin = q; own = i; } return q; });
+    owner[v] = own;
     touched.length = 0;
     parts.forEach((p, i) => {
       const s = Math.exp(-(dv[i] - dmin) / 0.007); if (s < 0.03) return;
@@ -163,7 +191,7 @@ function geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   // ---- cavity occlusion, pigment, roughness
-  const ao = fieldAO(f, P, N, kind === 'body' ? 0.035 : kind === 'head' ? 0.022 : 0.012);
+  const ao = yield* fieldAOG(f, P, N, kind === 'body' ? 0.035 : kind === 'head' ? 0.022 : 0.012);
   const col = new Float32Array(V * 3), ro = new Float32Array(V), aoA = new Float32Array(V);
   const s = d.seed * 7.31;
   const c = new THREE.Color(), tmp = new THREE.Color();
@@ -180,6 +208,7 @@ function geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
     return k;
   };
   for (let v = 0; v < V; v++) {
+    if ((v & 255) === 0 && performance.now() > slice.deadline) yield;
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
     // large soft patches of the second pigment
     const patch = smooth(0.42, 0.62, fbm3(x * 9 + s, y * 9 - s, z * 9) + (pal.patch - 0.5) * 0.4);
@@ -212,6 +241,9 @@ function geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
       seam = (1 - smooth(w * 0.4, w, Math.abs(n - 0.5))) * region;
       c.lerp(pal.seam, seam * 0.9);
     }
+    // gear (harness, tools) keeps its own material
+    const op = parts[owner[v]];
+    if (op && op.paint) { c.set(op.paint).multiplyScalar(0.9 + 0.2 * noise3(x * 300, y * 300, z * 300)); }
     // cavities a little darker in their own colour (the shader darkens the ambient light there too)
     const a = ao[v];
     tmp.copy(c).multiplyScalar(0.55);
@@ -219,7 +251,7 @@ function geometry(m, f, parts, boneIndex, segs, pal, d, kind, head) {
     col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
     // roughness: chalky by default; glazed patches and seams are smoother
     const glaze = pal.glaze * smooth(0.55, 0.7, fbm3(x * 7 + s * 2, y * 7, z * 7));
-    ro[v] = Math.max(0.28, pal.rough - glaze * 0.45 - seam * 0.25 - tun * 0.1);
+    ro[v] = op && op.paint ? op.rough : Math.max(0.28, pal.rough - glaze * 0.45 - seam * 0.25 - tun * 0.1);
     aoA[v] = 1 - a * 0.85;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));

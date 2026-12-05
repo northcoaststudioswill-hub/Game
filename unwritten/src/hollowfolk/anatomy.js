@@ -10,6 +10,7 @@
 // The chamber is not painted on: tunnels are subtracted right through the torso, so it has inner
 // walls, wall thickness and rounded lips, and you can see through it from in front or behind.
 
+import { slice, runSync } from './mesher.js';
 import { ellipsoid, ellipsoidR, cone, tunnel, smin, smax, rot, fbm3 } from './sdf.js';
 
 const deg = Math.PI / 180;
@@ -115,6 +116,7 @@ export function bodyParts(d, sk, opt = {}) {
   // a raised lip around each mouth of the chamber, front and back
   const rims = [{ x: T.hole.ox, y: tc[1] + T.hole.oy, rx: T.hole.rx, ry: T.hole.ry, tilt: T.hole.tilt }, ...T.extra.map((e) => ({ x: e.x, y: tc[1] + e.y, rx: e.rx, ry: e.ry, tilt: e.tilt || 0 }))];
   const rimF = (x, y, z) => {
+    if (Math.abs(z) < T.d * 0.25) return 1;
     let v = 1e9;
     for (const r of rims) {
       const c = Math.cos(r.tilt), s = Math.sin(r.tilt), px = x - r.x, py = y - r.y;
@@ -131,7 +133,7 @@ export function bodyParts(d, sk, opt = {}) {
     v = smin(v, rimF(x, y, z), 0.016);
     v = smin(v, collar(x, y, z), 0.02);
     for (const r of ridges) v = smin(v, r(x, y, z) - 0.0, 0.012);
-    v += (fbm3(x * 18 + seed, y * 18, z * 18) - 0.5) * lumpA;
+    if (Math.abs(v) < 0.03) v += (fbm3(x * 18 + seed, y * 18, z * 18) - 0.5) * lumpA;
     for (const t of tunnels) v = smax(v, -t(x, y, z), 0.022);
     return v;
   };
@@ -171,7 +173,49 @@ export function bodyParts(d, sk, opt = {}) {
     parts.push({ name: 'shin' + S, f: shin, bones: ['knee' + S] });
     parts.push({ name: 'foot' + S, f: footF, bones: ['ankle' + S] });
   }
+  if (d.gear && d.gear.harness) parts.push(...harness(d, sk, torso, hips));
   return parts;
+}
+
+/**
+ * A worker's harness: a woven belt round the hips and a strap over the right shoulder, laid on the
+ * body's surface, with a mallet and a chisel hanging at the belt. Hard-edged against the body (it is
+ * not flesh) and painted fibre-brown.
+ */
+function harness(d, sk, torso, hips) {
+  const T = d.torso, hipY = d.legLen, tc = sk.torsoC;
+  const body = (x, y, z) => smin(torso(x, y, z), hips(x, y, z), 0.05);
+  const ring = (pts, r) => {
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; segs.push({ f: cone(a, b, r, r), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], R: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + r }); }
+    return (x, y, z, cap = 1e9) => { let v = cap; for (const s of segs) { if (Math.hypot(x - s.c[0], y - s.c[1], z - s.c[2]) - s.R > v) continue; v = Math.min(v, s.f(x, y, z)); } return v; };
+  };
+  const lay = (p, out) => { const q = onSurface(body, p); const g = gradAt(body, q); return [q[0] + g[0] * out, q[1] + g[1] * out, q[2] + g[2] * out]; };
+  // belt: an ellipse at the waist, below the chamber
+  const by = hipY + 0.045, belt = [];
+  for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; belt.push(lay([Math.sin(a) * T.w * 0.6, by + 0.006 * Math.sin(a * 2), Math.cos(a) * T.d * 0.6], 0.004)); }
+  // shoulder strap: from the belt at the front right, up over the right shoulder, down the back
+  const strap = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16, a = (u - 0.5) * Math.PI;            // -90 (front) .. +90 (back) over the shoulder
+    strap.push(lay([-T.w * (0.37 + 0.04 * Math.cos(a)), tc[1] + T.h * (0.05 + 0.50 * Math.cos(a)), Math.sin(-a) * T.d * 0.7], 0.004));
+  }
+  const fBelt = ring(belt, 0.0085), fStrap = ring(strap, 0.0072);
+  // mallet at the left hip, chisel at the right
+  const mx = T.w * 0.42, mh = [mx, by - 0.01, 0.03], ml = [mx + 0.012, by - 0.11, 0.045];
+  const handle = cone(mh, ml, 0.0065, 0.0075), head = ellipsoidR(ml[0], ml[1] - 0.012, ml[2], 0.024, 0.017, 0.017, rot(0.3, 0, 0.1));
+  const cx = -T.w * 0.44, c0 = [cx, by - 0.005, 0.0], c1 = [cx - 0.01, by - 0.095, 0.006];
+  const chisel = cone(c0, c1, 0.0075, 0.0035);
+  const gear = (x, y, z, cap) => fStrap(x, y, z, fBelt(x, y, z, cap));
+  return [
+    { name: 'harness', f: gear, bones: ['torso'], paint: '#5a4632', rough: 0.95, hard: true },
+    { name: 'mallet', f: (x, y, z) => smin(handle(x, y, z), head(x, y, z), 0.006), bones: ['pelvis'], paint: '#6b4a2f', rough: 0.8, hard: true },
+    { name: 'chisel', f: chisel, bones: ['pelvis'], paint: '#8e8a7c', rough: 0.55, hard: true },
+  ];
+}
+function gradAt(f, p) {
+  const e = 0.0005, [x, y, z] = p, gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e);
+  const l = Math.hypot(gx, gy, gz) || 1; return [gx / l, gy / l, gz / l];
 }
 
 /** Blend radii between components (how softly they flow into one another). */
@@ -179,11 +223,55 @@ const BLEND = { torso: 0.05, hips: 0.05, neck: 0.03, shoulderL: 0.03, shoulderR:
 
 /** The union of components (what gets meshed). */
 export function unionField(parts) {
+  const k = parts.map((p) => (p.hard ? 0.003 : BLEND[p.name] ?? 0.02));
   return (x, y, z) => {
     let v = 1e9;
-    for (const p of parts) v = smin(v, p.f(x, y, z), BLEND[p.name] ?? 0.02);
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i], b = p.box;
+      if (b) {
+        // a part whose box is further than the blend radius beyond the current surface cannot change it
+        const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]);
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > v + k[i]) continue;
+      }
+      v = smin(v, p.f(x, y, z, v + k[i]), k[i]);
+    }
     return v;
   };
+}
+
+/** Same as unionField with a blend radius per part given by kf(part). */
+export function unionK(parts, kf) { const save = parts.map((p) => p.name); parts.forEach((p) => { p._k = kf(p); }); return unionWith(parts); }
+function unionWith(parts) {
+  return (x, y, z) => {
+    let v = 1e9;
+    for (const p of parts) {
+      const b = p.box;
+      if (b) { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); if (Math.sqrt(dx * dx + dy * dy + dz * dz) > v + p._k) continue; }
+      v = smin(v, p.f(x, y, z), p._k);
+    }
+    return v;
+  };
+}
+
+/** Copy boxes from one set of parts to a matching variant set, grown a little. */
+export function copyBounds(from, to, grow = 0.012) {
+  to.forEach((p, i) => { const b = from[i] && from[i].box; p.box = b ? [b[0] - grow, b[1] - grow, b[2] - grow, b[3] + grow, b[4] + grow, b[5] + grow] : null; });
+  return to;
+}
+
+/** Give each part a bounding box of its interior, found on a coarse grid (cheap, done once). */
+export const boundParts = (...a) => runSync(boundPartsG(...a));
+export function* boundPartsG(parts, min, max, cell = 0.02) {
+  for (const p of parts) {
+    if (performance.now() > slice.deadline) yield;
+    const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (let x = min[0]; x <= max[0]; x += cell) { if (performance.now() > slice.deadline) yield; for (let y = min[1]; y <= max[1]; y += cell) for (let z = min[2]; z <= max[2]; z += cell) {
+      if (p.f(x, y, z) < cell) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z); }
+    } }
+    const m = cell * 1.5;
+    p.box = b[0] > b[3] ? null : [b[0] - m, b[1] - m, b[2] - m, b[3] + m, b[4] + m, b[5] + m];
+  }
+  return parts;
 }
 
 // ------------------------------------------------------------------ head
@@ -231,8 +319,8 @@ export function headParts(d, sk, o = {}) {
     for (const q of occ) v = smin(v, q(x, y, z), 0.03);
     v = smin(v, nape(x, y, z), 0.04);
     if (crest) v = smin(v, crest(x, y, z), 0.03);
-    for (const b of brows) v = smin(v, b(x, y, z), 0.016);
-    for (const r of portRim) v = smin(v, r(x, y, z), 0.014);
+    if (z > hz && y > ey - 0.01) for (const b of brows) v = smin(v, b(x, y, z), 0.016);
+    if (Math.abs(x) > H.w * 0.28) for (const r of portRim) v = smin(v, r(x, y, z), 0.014);
     return v;
   };
   // the crease: 9 points across the mouth, curved by the expression, each placed on the face surface
@@ -250,13 +338,18 @@ export function headParts(d, sk, o = {}) {
   }
   // dimples at the corners, deeper when smiling
   const dimples = [crease[0], crease[8]].map((c) => ellipsoid(c[0] * 1.04, c[1] + 0.002 * sm, c[2], 0.005 + 0.002 * sm, 0.005 + 0.002 * sm, 0.006));
+  // detail is only evaluated near where it is (each cut is gated by a box around it)
+  const mBox = [mw + 0.016, 0.03, mz - 0.05];
   const f = (x, y, z) => {
     let v = base(x, y, z);
-    for (const s of sockets) v = smax(v, -s(x, y, z), 0.010);
-    for (const q of portPit) v = smax(v, -q(x, y, z), 0.006);
-    for (const gr of groove) v = smax(v, -gr(x, y, z), 0.004);
-    for (const dm of dimples) v = smax(v, -dm(x, y, z), 0.004);
-    if (cavity) v = smax(v, -cavity(x, y, z), 0.008);
+    if (v > 0.03) return v;
+    if (z > hz && Math.abs(y - ey) < er * 1.6 + 0.012) for (const s of sockets) v = smax(v, -s(x, y, z), 0.010);
+    if (Math.abs(x) > H.w * 0.3 && Math.abs(y - (hy - 0.004)) < 0.03) for (const q of portPit) v = smax(v, -q(x, y, z), 0.006);
+    if (Math.abs(x) < mBox[0] && Math.abs(y - my) < mBox[1] && z > mBox[2]) {
+      for (const gr of groove) v = smax(v, -gr(x, y, z), 0.004);
+      for (const dm of dimples) v = smax(v, -dm(x, y, z), 0.004);
+      if (cavity) v = smax(v, -cavity(x, y, z), 0.008);
+    }
     return v;
   };
   const eyes = [1, -1].map((s) => ({ c: [s * ex, ey, hz + H.d * 0.45 - er * 1.18 - er * 0.10], r: er }));
