@@ -89,18 +89,22 @@ export class Motions {
     const b = Math.sin(t * TAU / 4.2);                                    // breath
     let w = Math.sin(t * TAU / 9.5 + 1.4 * Math.sin(t * 0.23));           // slow weight shift
     w = Math.sign(w) * smoothstep(0.0, 0.75, Math.abs(w));
-    p.set3(O.pelvis, 0.034 * w, M.pelvisY - 0.014 - 0.007 * Math.abs(w) + 0.0035 * b, -0.006);
-    p.set3(O.pelvisRot, 0.0, 0.035 * w, 0.050 * w);
-    p.set3(O.spine, 0.025 - 0.014 * b, -0.03 * w, -0.070 * w);
-    p.set3(O.head, -0.02 + 0.008 * b, 0.02 * w, 0.022 * w);
+    // resting on one leg: the pelvis slides over it and its hip rises, the shoulders tilt back the other way
+    p.set3(O.pelvis, 0.050 * w, M.pelvisY - 0.016 - 0.010 * Math.abs(w) + 0.0035 * b, -0.006);
+    p.set3(O.pelvisRot, 0.0, 0.05 * w, 0.085 * w);
+    p.set3(O.spine, 0.025 - 0.014 * b, -0.04 * w, -0.115 * w);
+    p.set3(O.head, -0.02 + 0.008 * b, 0.03 * w, 0.045 * w);
     v[O.clav] = v[O.clav + 1] = 0.02 + 0.022 * b;
     for (let i = 0; i < 2; i++) {
       const s = i ? -1 : 1, a = i ? O.armR : O.armL, l = i ? O.legR : O.legL;
       const loaded = clamp01(0.5 + 0.5 * s * w);                           // 1 when this leg carries the weight
       p.set3(a + A.hand, s * (0.075 + 0.006 * b) - 0.01 * w, -(M.armLen - 0.024) + 0.004 * b, 0.045 + 0.012 * s * w);
       v[a + A.curl] = 0.30 + 0.04 * b;
-      p.set3(l + L.foot, s * (M.hipX + 0.014), M.ankleY, s > 0 ? 0.03 : -0.035);
-      v[l + L.pitch] = 0.10 * (1 - loaded) * Math.abs(w);                  // unloaded heel eases up
+      // the free leg: foot a little forward and turned out, heel lifted, knee soft
+      const free = (1 - loaded) * Math.abs(w);
+      p.set3(l + L.foot, s * (M.hipX + 0.014 + 0.012 * free), M.ankleY + 0.008 * free, (s > 0 ? 0.03 : -0.035) + 0.045 * free);
+      v[l + L.yaw] = s * 0.16 * free;
+      v[l + L.pitch] = 0.20 * free;
       v[l + L.knee] = 0.06;
     }
     return p;
