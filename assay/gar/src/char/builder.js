@@ -178,6 +178,20 @@ export function buildCharacter(def, opts = {}) {
     }
     bg.setIndex(out);
   }
+  // tucks: where cloth meets the cut edge of a plate it is drawn in to the plate's own line
+  if (gear.tucks && gear.tucks.length) {
+    const p = bg.attributes.position.array, e = 0.004 * u;
+    for (let v = 0; v < p.length; v += 3) for (const t of gear.tucks) {
+      const x = p[v], y = p[v + 1], z = p[v + 2], w = t.w(x, y, z);
+      if (w <= 0) continue;
+      const d = t.f.d(x, y, z) - t.max - (t.mod ? t.mod(x, y, z, Math.min(0, t.mask(x, y, z))) : 0);
+      if (d <= 0) continue;
+      let gx = t.f.d(x + e, y, z) - t.f.d(x - e, y, z), gy = t.f.d(x, y + e, z) - t.f.d(x, y - e, z), gz = t.f.d(x, y, z + e) - t.f.d(x, y, z - e);
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      p[v] -= gx / gl * d * w; p[v + 1] -= gy / gl * d * w; p[v + 2] -= gz / gl * d * w;
+    }
+    bg.computeVertexNormals();
+  }
   const bw = weightsFor(body, bg.attributes.position.array, sk.index, 0.014 * u);
   bg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bw.si, 4));
   bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(bw.sw, 4));

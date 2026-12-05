@@ -94,7 +94,7 @@ export function faceTextures(def, yl = (y) => y) {
       const y = e.cy + e.H * 1.0 + 0.0082 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.0042 * (f.browArch ?? 1) + lift + (t - 0.4) * 0.004 * (f.browAngle ?? 1) - Math.max(0, t - 0.62) ** 2 * 0.03;
       top2.push([x, y + bw(t) * 0.55]); bot2.push([x, y - bw(t) * 0.45]);
     }
-    path(g, [...top2, ...bot2.reverse()]); g.fillStyle = css(cs(new THREE.Color(f.browCol || def.hair.color).multiplyScalar(0.8))); g.fill();
+    path(g, [...top2, ...bot2.reverse()]); g.fillStyle = css(cs(new THREE.Color(f.browCol || def.hair.color).multiplyScalar(0.68))); g.fill();
   }
   // the mouth: one line with weight in the middle; a short shadow under the lower lip
   {
@@ -110,6 +110,20 @@ export function faceTextures(def, yl = (y) => y) {
     const ly = my - 0.0105, lg = g.createRadialGradient(X(0), Y(ly), 0, X(0), Y(ly), px(0.0085));
     lg.addColorStop(0, shadeS(0.42)); lg.addColorStop(1, shadeS(0));
     g.save(); g.translate(X(0), Y(ly)); g.scale(1, 0.32); g.translate(-X(0), -Y(ly)); g.fillStyle = lg; g.fillRect(X(-0.01), Y(ly) - px(0.01), px(0.02), px(0.02)); g.restore();
+  }
+  // the corners of the mouth: two small tucks, which is where its expression lives
+  {
+    const mw = 0.0168 * (f.mouth ?? 1), my = yl(FACE.mouthY), curve = f.smile ?? 0.15;
+    for (const k of [-1, 1]) {
+      const cx = X(k * mw * 1.02), cy = Y(my + 0.0011 * curve * 4), r = px(0.0019), cg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      cg.addColorStop(0, shadeS(0.7)); cg.addColorStop(1, shadeS(0)); g.fillStyle = cg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    }
+  }
+  // under the tip of the nose: one short drawn shadow, which is all an anime nose needs from the front
+  {
+    const ny = yl(FACE.noseY) - 0.0072, w = 0.0062 * (f.nose ?? 1), pts = [];
+    for (let i = 0; i <= 16; i++) { const u = -1 + 2 * i / 16; pts.push([u * w, ny - 0.0011 * (1 - u * u)]); }
+    g.lineCap = 'round'; path(g, pts, false); g.strokeStyle = shadeS(0.5); g.lineWidth = px(0.0011); g.stroke();
   }
   // the nostrils: two small soft marks under the tip
   for (const k of [-1, 1]) {

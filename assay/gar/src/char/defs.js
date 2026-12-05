@@ -16,7 +16,7 @@ export const KAEL = {
     iris: '#dca63a', irisSize: 0.56, browCol: '#6a4718',
   },
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
-  hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, seed: 11, volume: 0.3, line: 0.2 },
+  hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, bandAt: 1.56, seed: 11, volume: 0.3, line: 0.2 },   // the band sits low on the brow, where the fringe leaves it showing
   palette: { plate: '#dccaa2', gilt: '#d4a446', cloth: '#5a2488', under: '#2a1a40', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {

@@ -178,12 +178,12 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     for (let i = 0; i <= 48; i++) {
       const th = i / 48 * Math.PI * 2;
       // it lies on the skin: across the brow in the open, under the hair everywhere else
-      const { p, n: nn } = onCap(th, 1.44 - 0.1 * Math.cos(th));
+      const { p, n: nn } = onCap(th, (h.bandAt ?? 1.44) - 0.1 * Math.cos(th));
       const pp = capC.clone().add(p.sub(capC).multiplyScalar(0.86));
       for (let k = 0; k < 8; k++) { const d = headD(pp); if (d < 0.0018) pp.addScaledVector(nn, 0.0018 - d); }
       pts.push(V(...P(pp)));
     }
-    const bg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0024 * s, 6, true);
+    const bg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0028 * s, 6, true);
     bg.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(bg.attributes.position.count).fill(1), 1));
     const band = new THREE.Mesh(bg, mat.gilt);
     band.name = 'band'; group.add(band);
@@ -215,7 +215,7 @@ const STYLES = {
     const part = (u, side) => [0.82 + 1.5 * Math.pow(u, 1.6) - side * (0.13 + u * 0.12), 1.08 - 0.74 * u];
     // the fringe, front to back along the part: over the top and down across the brow
     K(part(0, 0.3), [0.42, 1.46], { w: 0.017, lift: [0.002, 0.011, 0.005], bow: 0.14, taper: 1.3 });
-    K(part(0.08, 1), [0.06, 1.64], { w: 0.022, lift: [0.002, 0.015, 0.005], bow: 0.2, streak: true, taper: 1.25 });
+    K(part(0.08, 1), [0.06, 1.64], { w: 0.02, lift: [0.006, 0.023, 0.008], bow: 0.2, streak: true, taper: 1.3 });
     K(part(0.17, 1), [-0.3, 1.6], { w: 0.026, lift: [0.002, 0.017, 0.005], bow: 0.2 });
     K(part(0.26, 1), [-0.6, 1.7], { w: 0.027, lift: [0.002, 0.019, 0.006], bow: 0.2, taper: 1.3 });
     K(part(0.35, 1), [-0.9, 1.62], { w: 0.028, lift: [0.002, 0.02, 0.007], bow: 0.17 });

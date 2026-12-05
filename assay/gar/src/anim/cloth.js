@@ -94,6 +94,8 @@ export class Cape {
     this.time += dt;
     const p = this.p, q = this.q, bone = this.c.bones[this.spec.bone];
     const steps = dt > 1 / 45 ? 2 : 1, h = Math.min(dt, 1 / 30) / steps;
+    // if the wearer has been moved (a cut, a respawn), the cloth is set down again rather than dragged across the ground
+    { const m = (W >> 1), a = _v.copy(this.anchors[m]); bone.localToWorld(a); if (Math.hypot(a.x - p[m * 3], a.y - p[m * 3 + 1], a.z - p[m * 3 + 2]) > 0.5) this.teleport(); }
     const caps = this.capsules();
     const tmp = new THREE.Vector3(), A = new THREE.Vector3(), AB = new THREE.Vector3();
     const gust = 0.6 + 0.4 * Math.sin(this.time * 1.3) * Math.sin(this.time * 0.37);

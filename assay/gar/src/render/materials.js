@@ -168,7 +168,7 @@ export function makeMaterial(kind, opts = {}, wear) {
             #endif
             float weave = 0.5 + 0.25 * (sin(wv.x) * sin(wv.y) + sin(wv.x + wv.y * 0.5));
             // the weave is only drawn where a thread is wider than a pixel: at fighting distance it is plain cloth
-            float wfar = smoothstep(0.5, 1.6, max(fwidth(wv.x), fwidth(wv.y)));
+            float wfar = smoothstep(0.22, 0.8, max(fwidth(wv.x), fwidth(wv.y)));
             col *= 0.86 + mix(weave, 0.5, wfar) * 0.16 + n1 * 0.08;
           #elif GK == 8
             #ifdef GSTRAND
@@ -348,6 +348,20 @@ export function makeMaterial(kind, opts = {}, wear) {
           // (a dark surface takes less of it: black leather must not go milky at its edges)
           outgoingLight += uRim * pow(1.0 - nv, 3.0) * 0.16 * (GK == 9 ? 0.0 : 1.0) * mix(1.0, 0.4, gMud) * mix(0.2, 1.0, smoothstep(0.01, 0.25, dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))));
           #endif
+          // gold is gold whatever the sky is doing: a reflection keeps its strength and takes the leaf's own hue
+          // (only the hottest glint is allowed to whiten)
+          {
+            #if GK == 2
+            float gk = 1.0;
+            #elif GK == 3
+            float gk = 0.55;
+            #else
+            float gk = gGilt;
+            #endif
+            float gl0 = dot(outgoingLight, vec3(0.3, 0.55, 0.15));
+            vec3 hue = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 1e-3);
+            outgoingLight = mix(outgoingLight, hue * gl0, gk * 0.74 * (1.0 - smoothstep(1.1, 2.4, gl0)));
+          }
           // painted light: the side turned from the key leans cool, the terminator runs warm
           #if NUM_DIR_LIGHTS > 0 && GK != 9
           {
@@ -357,8 +371,9 @@ export function makeMaterial(kind, opts = {}, wear) {
             // skin never greys in shadow: it falls toward a warm rose, and the terminator runs saturated
             vec3 paint = mix(vec3(0.97, 0.83, 0.85), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.16, 0.93, 0.8), term * (1.0 - gEye));
             #elif GK == 6
-            // dyed cloth: the shadow side deepens in its own hue
-            vec3 paint = mix(vec3(0.8, 0.74, 0.9), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.98, 0.92), term);
+            // dyed cloth: the shadow side deepens in its own hue, whatever the dye (gold stays gold, violet stays violet)
+            vec3 own = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, 1e-3));
+            vec3 paint = mix((0.72 + 0.28 * own) * 0.94, vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.98, 0.92), term);
             #elif GK == 8
             // hair holds its colour in shadow and deepens: gold goes to amber, not to grey
             vec3 paint = mix(vec3(0.9, 0.76, 0.7), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.97, 0.84), term);
@@ -372,6 +387,13 @@ export function makeMaterial(kind, opts = {}, wear) {
             vec3 paint = mix(vec3(0.84, 0.92, 1.1), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.98, 0.86), term);
             #endif
             outgoingLight *= mix(vec3(1.0), paint, uPaint);
+            // a painter's fill: the side turned from the sun is lifted in the surface's own colour, so the blue of the
+            // sky never greys a dye or a head of hair
+            #if GK == 6 || GK == 8
+            outgoingLight += diffuseColor.rgb * (1.0 - lit) * 0.2 * uPaint * vAO;
+            #elif GK == 1 || GK == 7
+            outgoingLight += diffuseColor.rgb * (1.0 - lit) * 0.08 * uPaint * vAO;
+            #endif
           }
           #endif
           #if GK == 5

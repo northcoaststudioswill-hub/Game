@@ -134,8 +134,8 @@ export class Rig {
         const bone = b[`f${f}${i}${s}`];
         bone.quaternion.setFromAxisAngle(rest.curlAxis, g * [62, 88, 55][i] * D2R * (f === 'P' ? 1.08 : 1));
       }
-      const tAx = new THREE.Vector3().crossVectors(rest.thumbDir, rest.n).normalize();
-      for (let i = 0; i < 3; i++) b[`fT${i}${s}`].quaternion.setFromAxisAngle(tAx, g * [18, 30, 28][i] * D2R * -1);
+      // the thumb: turned across the palm about the hand's own axis, so in a fist it lies over the curled fingers
+      for (let i = 0; i < 3; i++) b[`fT${i}${s}`].quaternion.setFromAxisAngle(rest.a, g * [46, 36, 30][i] * D2R * (s === 'R' ? -1 : 1));
     }
     root.updateMatrixWorld(true);
   }
