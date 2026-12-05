@@ -1,0 +1,78 @@
+// The look of each place in the First Stratum: a colour grade, a valley haze and how "written" the
+// land still is, blended by where he stands. Read by render/post.js. The choices follow WORLD.md:
+//
+//  - The valley is written land: fired clay and sediment under an afternoon sun. Shadows never go black
+//    (clay never does); they take the teal of the listening jars' glaze, highlights the cream of slip.
+//  - The Bright Door is where he was rebuilt, warm and close. The passage is cut through the first layer.
+//  - The Clay Shelf is terracotta and kiln warmth. Ahn-Velu, the Hollow, is the Ouren's home: richer,
+//    glazed, with a low mist that holds the sound. Rhu-Liri, the stream, is cooler and wet.
+//  - The Makers' Walls are the past: dust, sepia, less colour. The Warm Stone is golden.
+//  - Past the Mouth (the arch) is "the part we never wrote": colour drains, the light goes paper-pale,
+//    and at the Edge, Where the Land Stops Listening, the lowlands below are blank, an unfinished
+//    survey drawing. (The blank lowlands themselves are drawn by the post pass, from depth.)
+//
+// Each mood is a set of plain numbers; anything a mood leaves out comes from BASE.
+
+import { PLACES } from './places.js';
+import { smoothstep } from '../core/math.js';
+
+export const BASE = {
+  exp: 1.0,                     // exposure
+  wb: [1.03, 1.0, 0.95],        // white balance (linear multipliers)
+  sat: 1.08, con: 1.03,         // saturation, contrast (display space)
+  lift: [0.026, 0.044, 0.05],   // shadow tint (the jars' teal)
+  gain: [1.04, 1.0, 0.94],      // highlight tint (cream slip)
+  haze: 1.0,                    // valley haze density
+  hazeCol: [1.0, 0.92, 0.78],   // haze colour (lit by the sun)
+  vig: 0.24,                    // vignette
+  blank: 0.0,                   // how unwritten everything looks (0 written, 1 a blank page)
+  shafts: 1.0,                  // sun shafts
+};
+
+const MOODS = {
+  chamber: { exp: 1.04, wb: [1.08, 1.0, 0.88], sat: 0.96, con: 1.04, lift: [0.034, 0.024, 0.014], gain: [1.05, 1.0, 0.92], haze: 0.0, vig: 0.42, shafts: 1.3 },
+  passage: { exp: 0.98, wb: [1.06, 1.0, 0.9], sat: 0.9, con: 1.1, lift: [0.03, 0.022, 0.014], haze: 0.3, vig: 0.46 },
+  terrace: { wb: [1.05, 1.0, 0.93], sat: 1.08 },
+  shelf: { wb: [1.07, 0.99, 0.9], sat: 1.1, lift: [0.03, 0.022, 0.016], gain: [1.04, 0.99, 0.93], vig: 0.26 },
+  basin: {},
+  hollow: { sat: 1.13, wb: [1.0, 1.0, 0.97], lift: [0.01, 0.03, 0.034], gain: [1.03, 1.0, 0.95], haze: 1.35, hazeCol: [0.85, 0.83, 0.74] },
+  bridge: { wb: [0.98, 1.0, 1.02], sat: 1.04, lift: [0.008, 0.028, 0.036], haze: 1.45, hazeCol: [0.82, 0.84, 0.8] },
+  pool: { wb: [0.99, 1.0, 1.01], sat: 1.09, lift: [0.008, 0.03, 0.036], haze: 1.35, hazeCol: [0.83, 0.85, 0.8] },
+  dais: { exp: 1.03, wb: [1.07, 1.0, 0.9], gain: [1.06, 1.0, 0.9], sat: 1.02 },
+  ruins: { sat: 0.84, wb: [1.05, 1.0, 0.9], con: 1.02, lift: [0.03, 0.025, 0.018], haze: 1.6, hazeCol: [0.92, 0.82, 0.66] },
+  chimneys: { wb: [0.99, 1.0, 1.01], con: 1.12, haze: 0.8 },
+  arch: { sat: 0.9, con: 1.03, blank: 0.12, haze: 1.2 },
+  overlook: { exp: 1.04, sat: 0.8, con: 0.98, blank: 0.18, haze: 1.4, hazeCol: [0.9, 0.88, 0.82], vig: 0.18 },
+};
+
+const KEYS = Object.keys(BASE);
+const lerpInto = (o, m, k) => {
+  for (const key of KEYS) {
+    const v = m[key]; if (v === undefined) continue;
+    if (Array.isArray(v)) for (let i = 0; i < v.length; i++) o[key][i] += (v[i] - o[key][i]) * k;
+    else o[key] += (v - o[key]) * k;
+  }
+};
+export const cloneMood = (m = BASE) => Object.fromEntries(KEYS.map((k) => [k, Array.isArray(m[k]) ? [...m[k]] : m[k]]));
+
+// largest places first, so the most specific one is blended last and wins
+const ORDER = PLACES.filter((p) => MOODS[p.id]).sort((a, b) => b.r - a.r);
+
+/** The mood at (x, z), written into `out`. */
+export function moodAt(x, z, out = cloneMood()) {
+  for (const k of KEYS) { if (Array.isArray(BASE[k])) for (let i = 0; i < 3; i++) out[k][i] = BASE[k][i]; else out[k] = BASE[k]; }
+  for (const p of ORDER) {
+    const d = Math.hypot(x - p.x, z - p.z), w = 1 - smoothstep(p.r * 0.55, p.r * 1.15, d);
+    if (w > 0) lerpInto(out, MOODS[p.id], w);
+  }
+  // the further north past the arch, the less of it was ever written
+  out.blank += smoothstep(-34, -56, z) * 0.08;
+  return out;
+}
+
+/** Eases `cur` toward `target` (rate per second). */
+export function easeMood(cur, target, rate, dt) {
+  const k = 1 - Math.exp(-rate * dt);
+  lerpInto(cur, target, k);
+  return cur;
+}

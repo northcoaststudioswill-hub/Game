@@ -215,6 +215,7 @@ export class Menu {
       ${range('fov', 'Field of view', '', 40, 70, 1, c.camera.fov, 'deg')}
       <div class="sec uw-label">Picture</div>
       ${seg('quality', 'Detail', 'rebuilds the world', [['mobile', 'Light'], ['balanced', 'Balanced'], ['high', 'Full']], c.render.quality)}
+      ${seg('post', 'Atmosphere', 'haze, light shafts and colour of each place', [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], c.render.post)}
       ${seg('adaptive', 'Resolution', 'lower it when frames are slow', [[true, 'Adaptive'], [false, 'Fixed']], c.render.adaptive)}
       <div class="sec uw-label">Help</div>
       ${seg('hints', 'First-steps card', '', [[true, 'Show'], [false, 'Hide']], this.g.hintsWanted !== false)}
@@ -270,6 +271,7 @@ export class Menu {
     const g = this.g, c = g.config, k = sg.dataset.key;
     if (k === 'invert') c.camera.invertY = v;
     else if (k === 'adaptive') c.render.adaptive = v;
+    else if (k === 'post') c.render.post = v;
     else if (k === 'hints') { g.hintsWanted = v; try { localStorage.setItem('unwritten.hints', v ? '1' : '0'); } catch (e) { /* */ } }
     else if (k === 'quality' && c.render.quality !== v) { c.render.quality = v; g.rebuildWorld(); }
     g.applyConfig(); this._save();

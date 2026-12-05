@@ -198,6 +198,17 @@ the First Stratum.
 
 ---
 
+## How it looks
+
+The grade follows the canon. The valley is written land, fired clay and sediment under an afternoon
+sun: shadows never go black (clay never does) and take the teal of the listening jars' glaze, the
+highlights the cream of slip. Each place has a mood: the Bright Door warm and close, the Clay Shelf
+terracotta and kiln-warm, Ahn-Velu glazed and holding a low mist, Rhu-Liri cool and wet, the Makers'
+Walls dusty and sepia (they are the past), the Warm Stone golden. Past the Mouth the colour drains
+and the light goes paper-pale, "the part we never wrote". From the Edge, the lowlands below, where
+the writing failed, are a blank page with only their contours ruled in, like a survey nobody inked.
+A heard memory warms the whole frame for a moment; as a waveform he sees the world cooler.
+
 ## Places
 
 | Place | Hollowfolk name | What is there |

@@ -42,6 +42,7 @@ import { knownWords } from './hollowfolk/lore.js';
 import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
 import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
+import { Post } from './render/post.js';
 
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -56,10 +57,14 @@ class Game {
     try { if (!this.manual) mergeConfig(this.config, JSON.parse(localStorage.getItem('unwritten.config') || 'null')); } catch (e) { /* ignore a damaged save */ }
     this.config.debug = defaultConfig().debug;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // with the picture pass on, the scene is multisampled into its own target, so the canvas needs none
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.config.render.post === 'off', powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // the picture: haze, the unwritten lowlands, sun shafts and each place's grade (render/post.js)
+    this.post = new Post(this.renderer, { mobile: this.mobile });
+    this.post.setLevel(this.config.render.post);
     this.basePixelRatio = Math.min(devicePixelRatio || 1, 2);
     this.resScale = 1;
     this.scene = new THREE.Scene();
@@ -224,7 +229,7 @@ class Game {
     this.echoes = new Echoes(w, this.scene);
     this.echoes.register(I, this);
     this.echoes.onFound = (e, first) => {
-      this.sound.memory(this.echoes.list.find((x) => x.def === e).focus);
+      this.sound.memory(this.echoes.list.find((x) => x.def === e).focus); this.post.pulse('echo', 0.9);
       this.character.surge(REGION.HEAD, 1.2, 2.2); this.character.surge(REGION.TORSO, 0.8, 2.0);
       this.hud.toast(e.title, `“${e.text}”`, Math.min(14, 5 + e.text.length * 0.045));
       if (first) this.emitUi('echo', { title: e.title });
@@ -255,6 +260,7 @@ class Game {
       this.pool.onSolved = (first) => {
         this.character.surge(REGION.HEAD, 1.1, 2.2); this.character.surge(REGION.TORSO, 1.0, 2.0);
         if (this.village) this.village.cheer(this.pool.bank);
+        this.post.pulse('song', 0.8);
         if (first) { P.setFlag('answeredWater'); this.hud.toast('You answered the water', 'Three phrases, sung back stone by stone.<br>The ring of stones keeps a little of the light.', 8); this.journalNew = true; }
         else this.hud.toast('The water, answered', 'Again.', 3);
       };
@@ -268,6 +274,7 @@ class Game {
         this.sound.settle(s.focus, 3); this.rings.spawn(this._cp2 || (this._cp2 = new THREE.Vector3()).set(s.x, s.y + 0.02, s.z), UP, 1.4);
         this.character.surge(REGION.ARM_R, 0.9, 1.4); this.character.surge(REGION.ARM_L, 0.9, 1.4);
         if (this.village) this.village.cheer(s.focus);
+        this.post.pulse('stone', 0.6);
         if (n < total) this.hud.toast(`A pierced stone, raised · ${n} of ${total}`, 'Its hole turned toward the Hollow. When the wind comes through, it will whistle the way home.', 7);
         else { P.setFlag('stonesSet'); this.hud.toast('The way home whistles again', 'Every pierced stone in the valley stands, its hole turned toward the Hollow.', 8); }
         this.journalNew = true;
@@ -305,7 +312,7 @@ class Game {
       onInteract: () => {
         if (!this.fragment.available) return;
         c.startInteract(this.fragment.home, 1.9, () => {
-          this.fragment.absorb(); this.character.flash = 1; this.character.landingWave(0.6); this.sound.memory(this.fragment.home);
+          this.fragment.absorb(); this.character.flash = 1; this.character.landingWave(0.6); this.sound.memory(this.fragment.home); this.post.pulse('memory', 1);
           P.activate('masons-arm');
           const first = !P.progress.memories.includes('mason');
           P.remember('mason');
@@ -329,6 +336,7 @@ class Game {
     const hm = w.hemi || { sky: new THREE.Color(0xcfe0e0), ground: new THREE.Color(0x8a6f55) };
     this.hemi.color.copy(hm.sky); this.hemi.groundColor.copy(hm.ground); this.hemi.intensity = c.light.ambient;
     this.scene.fog.density = c.light.fog;
+    this.post.setLevel(c.render.post);
     const size = SHADOW_SIZE[c.light.shadows] ?? 2048;
     if (size !== this.shadowSize) {
       this.shadowSize = size; this.sun.castShadow = size > 0;
@@ -518,6 +526,8 @@ class Game {
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.contact.prints.update(dt);
     this.placeSun(c.pos);
+    this.post.phase = this.phase.isWave ? this.phase.presence : 0;
+    this.post.update(dt, c.pos, this.camera, this.sunDir, this.sun.color, this.time);
 
     // safety net: never lose the player to a hole in the world
     if (c.grounded && c.state === 'ground' && c.pos.y > -5) { this.safeT = (this.safeT || 0) + dt; if (this.safeT > 0.5) { this.safe.copy(c.pos); this.safeT = 0; } }
@@ -657,7 +667,7 @@ class Game {
     this.sun.position.copy(this._sp).addScaledVector(d, 110);
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() { this.post.render(this.scene, this.camera); }
 
   /** Debug: force a single animation layer / parameters and a fixed orbit camera (used by tools/poses.mjs). */
   debugPose(o) {

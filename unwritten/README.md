@@ -200,6 +200,7 @@ src/
   config.js               every tunable value, serialisable (lab export / restore)
   core/math.js            noise, easing, seeded RNG
   core/audio.js           procedural sound: wind, the stream, footsteps by surface, strikes, cairns, the memory chord
+  render/post.js          the picture pass: valley haze, the unwritten lowlands, sun shafts, the grade, memory/waveform moments
   character/
     skeletonDef.js        proportions -> joint hierarchy (53 bones, fingers included)
     guideSurface.js       lofted guide surfaces + shared smooth skin weights
@@ -223,6 +224,7 @@ src/
     firstStratum.js       the level: geometry batches + collision shapes
     places.js             named places (shown as you enter them, kept in the journal) and the Hollowfolk names for them
     flora.js water.js sky.js distant.js terrain.js
+    moods.js              each place's grade, haze and 'how written' it is (blended by where he stands)
     fauna.js              glaze moths (swarms that scatter from him and drift back) and drifting dust
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
@@ -281,6 +283,32 @@ Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolu
   all banding comes from one small atlas texture and procedural shading — there are no image assets.
 - Adaptive resolution lowers the pixel ratio only after sustained slow frames and raises it again
   when there is headroom.
+- The picture pass is one full-screen draw: three texture reads per pixel, plus 9 (phone) or 14
+  depth taps for the sun shafts, only while the sun is in front of the camera.
+
+### The picture
+
+The scene is drawn into a multisampled half-float target with a depth texture, and one full-screen
+pass (`src/render/post.js`) finishes it. From depth it rebuilds where each pixel is in the world:
+
+- **Valley haze** pools on the basin floor and along the water and thins with height, lit toward the
+  sun, so the far walls step back in layers.
+- **The unwritten.** The lowlands below the northern edge, where the writing failed, fade to blank
+  paper and keep their shape only as faint ruled contour lines and a surveyor's grid: an unfinished
+  drawing, with a ragged edge where the last writing gives out. North of the arch, everything goes a
+  little paper-pale.
+- **Sun shafts** through the gaps between pillars when you look toward the sun.
+- **Each place's mood** (`src/world/moods.js`, from WORLD.md): the Bright Door warm and close, the
+  Clay Shelf terracotta, Ahn-Velu glazed and misty, Rhu-Liri cool and wet, the Makers' Walls dusty
+  sepia, the Warm Stone golden, the Edge drained and pale. Moods blend by where he stands and ease over
+  a second or two. Shadows never go black; they take the jars' teal glaze, highlights the cream of slip.
+- **Moments.** Hearing an echo or taking a memory warms the frame and gathers light at its edges;
+  answering the water and raising a stone do too, in their own colours. As a waveform he sees the world
+  cooler and slightly split.
+- A warm umber vignette and a fine fired-clay grain that also dithers the sky.
+
+Settings > Picture > **Atmosphere**: Full, Light (no shafts, 2× multisampling) or Off (straight to
+the screen, as before).
 
 ## Known limits of this build
 
