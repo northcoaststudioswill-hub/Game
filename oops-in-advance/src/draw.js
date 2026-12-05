@@ -1,6 +1,7 @@
 // OOPS IN ADVANCE: drawing every state.
 'use strict';
 function drawWorld() {
+  if (G.L.run && G.run) return drawRun();
   const L = G.L, cam = G.cam, p = G.p;
   cx.save();
   if (G.shake) cx.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
@@ -81,6 +82,7 @@ function drawWorld() {
   if (G.hint) drawHint();
 }
 
+const NUMW = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'];
 function drawHUD() {
   const p = G.p;
   paper(RR(4, 4, 204, 21, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
@@ -171,12 +173,12 @@ function drawCards() {
   text(TOUCH ? 'tap to continue · START skips' : 'Z to continue · ENTER skips', VW - 8, 12, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
-  drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore();
+  if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
   paper(RR(-160, -48, 320, 96, 10), '#fffaf0', { sh: 4 });
-  text(`EPISODE ${EP().n} · ACT ${['ONE', 'TWO', 'THREE', 'FOUR'][G.act]} OF ${['ONE', 'TWO', 'THREE', 'FOUR'][nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
+  text(`EPISODE ${EP().n} · ACT ${NUMW[G.act]} OF ${NUMW[nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
   text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
   cx.restore();
@@ -362,7 +364,7 @@ function draw() {
     case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
-    case 'play': drawWorld(); break;
+    case 'play': case 'run': drawWorld(); break;
     case 'pause': drawPause(); break;
     case 'dead': drawDead(); break;
     case 'bonus': drawBonus(); break;

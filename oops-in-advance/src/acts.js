@@ -712,14 +712,17 @@ function e7a2b() { // the backups
   return C.finish(x, false);
 }
 
-// ---------- the season, four acts an episode ----------
+// ---------- the season, six acts an episode (two of them runs, in run.js) ----------
 const ACTS = [
-  [buildLevel1, e1a2, e1a3b, e1a3], [buildLevel2, e2a2, e2a2b, e2a3], [buildLevel3, e3a2, e3a2b, e3a3], [buildLevel4, e4a2, e4a2b, e4a3],
-  [buildLevel5, e5a2, e5a2b, e5a3], [buildLevel6, e6a2, e6a2b, e6a3], [buildLevel7, e7a2, e7a2b, e7a3],
+  // side-on, RUN, side-on, side-on, CHASE, boss
+  [buildLevel1, () => e1run(), e1a2, e1a3b, () => e1chase(), e1a3], [buildLevel2, () => e2run(), e2a2, e2a2b, () => e2chase(), e2a3],
+  [buildLevel3, () => e3run(), e3a2, e3a2b, () => e3chase(), e3a3], [buildLevel4, () => e4run(), e4a2, e4a2b, () => e4chase(), e4a3],
+  [buildLevel5, () => e5run(), e5a2, e5a2b, () => e5chase(), e5a3], [buildLevel6, () => e6run(), e6a2, e6a2b, () => e6chase(), e6a3],
+  [buildLevel7, () => e7run(), e7a2, e7a2b, () => e7chase(), e7a3],
 ];
 function buildAct(ep, a) {
   const L = ACTS[ep][a]();
-  if (a < ACTS[ep].length - 1 && L.arena) { // the old one-act maps: their arena is now the walk to the door
+  if (a < ACTS[ep].length - 1 && L.arena && !L.run) { // the old one-act maps: their arena is now the walk to the door
     L.arena = null; L.ents.push({ t: 'exit', x: L.w - 20, y: 12 + (L.oy || 0), id: 9999 });
   }
   return L;

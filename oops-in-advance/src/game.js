@@ -12,7 +12,7 @@ try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SA
 while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
 const LAST = EPISODES.length - 1;
 function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
-// an episode is four acts (see ACTS in acts.js); a thing's save key is its id, prefixed with the act after the first
+// an episode is six acts (see ACTS in acts.js; two are runs, in run.js); a thing's save key is its id, prefixed with the act after the first
 const gkey = (a, id) => a ? a + ':' + id : id;
 const nActs = i => ACTS[i].length;
 function epTotals(i) {
@@ -116,10 +116,11 @@ function startEpisode(i, act) {
   runCards(EP().cold, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
 function loadAct(a) {
-  G.act = a; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0;
+  G.act = a; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
   G.L = buildAct(G.ep, a);
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   G.p = null; spawnAll(); resetPlayer(); upCam(true);
+  if (G.L.run) runInit();
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
@@ -129,7 +130,8 @@ function finishAct() { // the exit door: save what you found, then the next act'
 }
 function startPlay() {
   spawnAll(); resetPlayer(); upCam(true);
-  G.st = 'play'; G.stT = 0; playSong(EP().song);
+  if (G.L.run) runInit();
+  G.st = G.L.run ? 'run' : 'play'; G.stT = 0; playSong(EP().song);
   if (!G.seen['start' + G.act]) { G.seen['start' + G.act] = 1; G.hint = G.ep === 0 && G.act === 0 ? 420 : 0; say('zeke', G.act ? EP().acts[G.act].start : EP().start); }
 }
 function finishEpisode() {
@@ -471,7 +473,7 @@ function upBonus() {
   } else if (b.t > 30 && (hit.jump || hit.throw || hit.tap || hit.start)) {
     b.i++; b.res = null; b.t = 0;
     if (b.i >= 3) {
-      G.st = 'play'; playSong(G.arena ? 'boss' : EP().song);
+      G.st = G.L.run ? 'run' : 'play'; playSong(G.arena ? 'boss' : EP().song);
       if (b.score === 3) { G.lives++; sfx.oneup(); say('brick', "Three for three. Bro. Prize is a slightly used visor. And a life. Don't ask where I got it."); }
       else say('brick', `${b.score} of 3. That's the show, bro. Nobody knows what a J is.`);
     }
@@ -491,9 +493,9 @@ function upCards() {
   }
 }
 function upPause() {
-  if (hit.start || hit.jump) { G.st = 'play'; return; }
+  if (hit.start || hit.jump) { G.st = G.L.run ? 'run' : 'play'; return; }
   if (hit.btn) { toMenu(G.ep); return; }
-  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = 'play'; else toMenu(G.ep); } }
+  if (hit.tap && TAP) { if (TAP.y > 168 && TAP.y < 196) { if (TAP.x < VW / 2) G.st = G.L.run ? 'run' : 'play'; else toMenu(G.ep); } }
 }
 // seven cards on a strip that slides to keep the picked one in view
 const MENU_X = i => 18 + i * 113 - (G.menuScroll || 0);
@@ -534,6 +536,7 @@ function step() {
     case 'cards': upCards(); break;
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
+    case 'run': upRun(); break;
     case 'pause': upPause(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;

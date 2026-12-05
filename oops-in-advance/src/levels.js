@@ -1,4 +1,4 @@
-// OOPS IN ADVANCE: the first act of each of Season 1's seven episodes, built from calls so they can be read and changed. Acts 2 to 4 are in acts.js.
+// OOPS IN ADVANCE: the first act of each of Season 1's seven episodes, built from calls so they can be read and changed. The other acts are in acts.js and run.js.
 // Tiles: '#' ground, 'H' crate (hay / tires / Drain Daddies crate / ballot box), '=' plank (stand on top only),
 // 'C' the episode's deadly stuff, 'F' a fake wall, 'O' oil (slippery), 'S' a spring, 'W' water (swim),
 // 'G' and 'g' glitch blocks (solid in turns), 'T' TEMPORARY planks (drop half a second after you land, come back later).
