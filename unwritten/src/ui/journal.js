@@ -132,7 +132,7 @@ export class Journal {
   // ------------------------------------------------------------------ tabs
   _names() {
     const ids = this.known(), L = this.lore;
-    if (!ids.length) return `<div class="jn-empty">You have met no one yet.<br><br>West of the bridge, past the pierced stones, something is listening.</div>`;
+    if (!ids.length) return `<div class="jn-empty">You have met no one yet.<br><br>Just outside the Bright Door, on the terrace, a kiln is ticking as it cools. And west of the bridge, past the pierced stones, something is listening.</div>`;
     if (!ids.includes(this.person)) this.person = ids.find((id) => id !== 'stranger') || ids[0];
     const list = ids.map((id) => {
       const N = NAMES[id], known = !!L.names[id];

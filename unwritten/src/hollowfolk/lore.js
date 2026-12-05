@@ -59,6 +59,36 @@ export const NAMES = {
     fired: 'Came down from the bright layers by the marker stones. Named by Oru at the listening stone: the first name the spire has kept that has no note in it.',
     stories: [],
   },
+  hann: {
+    said: 'Hann', means: 'a breath held in a deep jar', deed: 'Who Digs the Clay', seen: 'the broad ochre one',
+    colour: '#d8a866', note: [0, 1], spire: 34,
+    fired: 'Fired in the low kiln long before the spire, from the first clay anyone dug on the Shelf. Has lived by the Bright Door since, because the best clay is there.',
+    stories: [
+      { trust: -1, text: 'Hann. When Oru struck me, the note went in and stayed in, like breath in a jar. They waited for it to come out again. It never has. Ha.' },
+      { trust: 0.15, text: 'Every one of us was fired from clay I dug, or Hann before me. No, I mean me. There was no Hann before me. That is a joke Darra does not laugh at any more.' },
+      { trust: 0.35, text: 'I live by the Bright Door because the clay is best there, under the first layer. That is what I tell Oru. Really I was waiting to see if it would open. Then it did.' },
+    ],
+  },
+  darra: {
+    said: 'Darra', means: 'a note that rings twice and will not settle', deed: 'Who Watches the Bright Door', seen: 'the little rose one',
+    colour: '#eaa08a', note: [3, 5, 3], spire: 4,
+    fired: 'The youngest in the valley: fired three springs ago, from Hann\'s clay, in Hann\'s kiln. Still bright from it.',
+    stories: [
+      { trust: -1, text: 'Darra! I was struck and I rang, and then I rang again before anyone could say anything. Hann says I have not stopped since.' },
+      { trust: 0.1, text: 'I watch the Bright Door every morning. Hann said nothing ever comes out. Then you came out. I ran all the way down to the Hollow. I rang at every step!' },
+      { trust: 0.3, text: 'My spire name is only four notes. One is for running down the stairs to tell Oru about you. That one is my best one.' },
+    ],
+  },
+  umu: {
+    said: 'Umu', means: 'a note so soft it is mostly the room', deed: 'Who Hangs the Chimes', seen: 'the pale quiet one',
+    colour: '#e3ddcc', note: [4, 4], spire: 15,
+    fired: 'Fired pale, from the white slip at the stream\'s edge. Their chamber is small and their voice is smaller. They hear more than anyone.',
+    stories: [
+      { trust: -1, text: '...Umu. Oru had to strike me twice. The first time no one heard anything. I was ringing. It was only very soft.' },
+      { trust: 0.2, text: 'I hang the chimes so the wind has something to say on the Shelf. Every tube is cut from a cracked chamber. They are not lost if they still ring.' },
+      { trust: 0.4, text: 'You make no sound, and I make almost none. I think that is why I am not afraid of you any more.' },
+    ],
+  }
 };
 
 /** Their words. Learned once understanding passes `u` (or an event teaches them: `by`). */
@@ -81,7 +111,9 @@ export const WORDS = [
 
 /** How their memories of the stranger read in the journal. */
 export const MEMORY_TEXT = {
-  'first-sight': 'Saw you first, by the marker stones.',
+  'first-sight': 'Saw you first, the day you came.',
+  'ran-to-tell': 'Ran all the way down to the Hollow to tell Oru you had come.',
+  'hid-from-stranger': 'Hid indoors when your arm lit.',
   'stranger-struck': 'Saw you strike something.',
   'stranger-raised-light': 'Saw you raise the light-arm.',
   'stranger-left': 'Watched you walk away.',

@@ -61,13 +61,14 @@ export function tunnel(o) {
   let vx = d[1] * uz - d[2] * uy, vy = d[2] * ux - d[0] * uz, vz = d[0] * uy - d[1] * ux;
   const t = o.tilt || 0, c = Math.cos(t), s = Math.sin(t);
   const Ux = ux * c + vx * s, Uy = uy * c + vy * s, Uz = uz * c + vz * s, Vx = vx * c - ux * s, Vy = vy * c - uy * s, Vz = vz * c - uz * s;
-  const rx = o.rx, ry = o.ry, flare = o.flare ?? 0.6, half = o.half ?? 0.08;
+  const rx = o.rx, ry = o.ry, flare = o.flare ?? 0.6, half = o.half ?? 0.08, len = o.len || 0;
   return (x, y, z) => {
     const px = x - cx, py = y - cy, pz = z - cz;
     const a = px * Ux + py * Uy + pz * Uz, b = px * Vx + py * Vy + pz * Vz, w = px * d[0] + py * d[1] + pz * d[2];
     const g = 1 + flare * Math.max(0, Math.abs(w) / half - 0.35) ** 2;     // wider toward the mouths
     const k0 = Math.sqrt((a * a) / (rx * rx * g * g) + (b * b) / (ry * ry * g * g));
-    return (k0 - 1) * Math.min(rx, ry) * g;
+    const v = (k0 - 1) * Math.min(rx, ry) * g;
+    return len ? Math.max(v, Math.abs(w) - len) : v;      // len: only this far either side of c (else it flares on forever)
   };
 }
 

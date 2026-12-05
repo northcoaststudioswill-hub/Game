@@ -56,6 +56,17 @@ const GESTURES = {
   cover: { dur: 1.6, f: (t, a) => ({ L: [a.face[0] + 0.045, a.face[1] - 0.03, a.face[2] + 0.06], R: [a.face[0] - 0.045, a.face[1] - 0.03, a.face[2] + 0.06], curlL: 0.3, curlR: 0.3, hp: 0.25, sh: 0.8 }) },
   sing: { dur: 0, f: (t, a) => ({ L: [a.sh.L[0] + 0.15, a.sh.L[1] - 0.12 + 0.02 * Math.sin(t * 1.3), a.sh.L[2] + 0.09], R: [a.sh.R[0] - 0.15, a.sh.R[1] - 0.12 + 0.02 * Math.sin(t * 1.3 + 1), a.sh.R[2] + 0.09], curlL: 0.15, curlR: 0.15, hp: -0.28, open: 0.35 + 0.25 * Math.sin(t * 2.1) }) },
   work: { dur: 0, f: (t, a) => ({ R: [a.sh.R[0] + 0.02, a.sh.R[1] - 0.10 + 0.055 * Math.abs(Math.sin(t * 5.5)), a.sh.R[2] + a.reach * 0.72], L: [a.sh.L[0] - 0.05, a.sh.L[1] - 0.16, a.sh.L[2] + a.reach * 0.68], curlR: 0.8, curlL: 0.5, hp: 0.34 }) },
+  // the Clay Shelf's work and play
+  dig: { dur: 0, f: (t, a) => { const s = Math.sin(t * 3.2), k = Math.max(0, s); return { L: [a.sh.L[0] - 0.03, a.sh.L[1] - a.reach * 0.95 + 0.05 * k, a.sh.L[2] + a.reach * 0.5 - 0.06 * s], R: [a.sh.R[0] + 0.03, a.sh.R[1] - a.reach * 0.95 + 0.05 * k, a.sh.R[2] + a.reach * 0.5 - 0.06 * s], curlL: 0.55 + 0.3 * k, curlR: 0.55 + 0.3 * k, hp: 0.45, crouch: 0.6 }; } },
+  carry: { dur: 0, f: (t, a) => ({ L: [0.055, a.face[1] + 0.1, a.face[2] - 0.035], R: [-0.055, a.face[1] + 0.1, a.face[2] - 0.035], curlL: 0.5, curlR: 0.5, hp: -0.04 }) },
+  drum: { dur: 0, f: (t, a) => { const r = Math.max(0, Math.sin(t * 9)), l = Math.max(0, Math.sin(t * 9 + Math.PI)); return { L: [a.chest[0] + 0.035, a.chest[1] - 0.02 + 0.02 * l, a.chest[2] + 0.04 + 0.06 * l], R: [a.chest[0] - 0.035, a.chest[1] - 0.02 + 0.02 * r, a.chest[2] + 0.04 + 0.06 * r], curlL: 0.6, curlR: 0.6, hp: 0.12, hr: 0.1 * Math.sin(t * 2.25) }; } },
+  chime: { dur: 0, f: (t, a) => ({ R: [a.sh.R[0] - 0.04 + 0.05 * Math.sin(t * 1.3), a.sh.R[1] + a.reach * 0.78, a.sh.R[2] + a.reach * 0.45], curlR: 0.2 + 0.4 * Math.max(0, Math.sin(t * 2.6)), hp: -0.38 }) },
+  clap: { dur: 1.8, f: (t, a) => { const k = Math.abs(Math.sin(t * 8)); return { L: [0.012 + 0.06 * k, a.chest[1] + 0.035, a.chest[2] + 0.1], R: [-0.012 - 0.06 * k, a.chest[1] + 0.035, a.chest[2] + 0.1], curlL: 0.05, curlR: 0.05, hp: -0.12 }; } },
+  nod: { dur: 1.1, f: (t) => ({ hp: 0.28 * Math.sin(t * 9) * Math.max(0, 1 - t / 1.1) }) },
+  shake: { dur: 1.3, f: (t) => ({ hy: 0.38 * Math.sin(t * 10) * Math.max(0, 1 - t / 1.3), hp: 0.08 }) },
+  stretch: { dur: 2.0, f: (t, a) => ({ L: [a.sh.L[0] + 0.04, a.sh.L[1] + a.reach * 0.95, a.sh.L[2] - 0.02], R: [a.sh.R[0] - 0.04, a.sh.R[1] + a.reach * 0.95, a.sh.R[2] - 0.02], curlL: 0, curlR: 0, hp: -0.45, sh: 0.8 }) },
+  dance: { dur: 0, f: (t, a) => ({ L: [a.sh.L[0] + 0.06, a.sh.L[1] + a.reach * (0.45 + 0.35 * Math.sin(t * 6)), a.sh.L[2] + 0.05], R: [a.sh.R[0] - 0.06, a.sh.R[1] + a.reach * (0.45 + 0.35 * Math.sin(t * 6 + Math.PI)), a.sh.R[2] + 0.05], hr: 0.22 * Math.sin(t * 3), curlL: 0.1, curlR: 0.1, open: 0.3 }) },
+  peek: { dur: 0, f: (t, a) => ({ L: [a.face[0] + 0.05, a.face[1] - 0.07, a.face[2] + 0.07], R: [a.face[0] - 0.05, a.face[1] - 0.1, a.face[2] + 0.06], curlL: 0.4, curlR: 0.4, hp: 0.18, sh: 0.6, crouch: 0.35 }) },
   tend: { dur: 0, f: (t, a) => ({ R: [a.sh.R[0] - 0.02 + 0.03 * Math.sin(t * 1.7), a.sh.R[1] - a.reach * 0.92, a.sh.R[2] + a.reach * 0.42], L: [a.sh.L[0] + 0.03, a.sh.L[1] - a.reach * 0.8, a.sh.L[2] + a.reach * 0.3], curlR: 0.3, curlL: 0.2, hp: 0.4, crouch: 0.55 }) },
 };
 export const GESTURE_NAMES = Object.keys(GESTURES);
@@ -203,7 +214,7 @@ export class HollowAnimator {
     this.head.yaw = damp(this.head.yaw, yaw, 6, dt); this.head.pitch = damp(this.head.pitch, pitch, 6, dt);
     const hp = this.head.pitch + this.emo.hp + (G && G.hp ? G.hp * gw : 0) + this.extra.hp - lean * 0.8 + W * 0.02 * Math.cos(c * TAU * 2);
     const hr = this.emo.hr + (G && G.hr ? G.hr * gw : 0) + this.extra.hr - pel.rotation.z * 0.5 - bones.torso.rotation.z;
-    const hy = this.head.yaw - pel.rotation.y - bones.torso.rotation.y;
+    const hy = this.head.yaw + (G && G.hy ? G.hy * gw : 0) - pel.rotation.y - bones.torso.rotation.y;
     bones.neck.rotation.set(clamp(hp, -0.7, 0.55) * 0.4, hy * 0.4, hr * 0.35, 'YXZ');
     bones.head.rotation.set(clamp(hp, -0.7, 0.55) * 0.6, hy * 0.6, hr * 0.65, 'YXZ');
 

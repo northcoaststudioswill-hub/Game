@@ -14,6 +14,7 @@ export const PLACES = [
   { id: 'ruins', title: 'The Ruin Ledges', sub: 'walls someone built by hand', theirs: ['the Makers\' Walls', 0.66], x: 26, z: -24, r: 11 },
   { id: 'pool', title: 'Liri\'s Stones', sub: 'stepping stones that answer a footstep', theirs: ['Rhu-Liri\'s mouth', 0.62], x: 22.2, z: 7.6, r: 5.5 },
   { id: 'chimneys', title: 'The Chimneys', sub: 'stone the wind is still carving', theirs: ['Hiv\'s Steps', 0.6], x: -16.5, z: -46.8, r: 8 },
+  { id: 'shelf', title: 'The Clay Shelf', sub: 'where the clay is dug', theirs: ['Ahn-Hann', 0.55], x: 12, z: 30.5, r: 6 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },
 ];
 

@@ -55,6 +55,26 @@ Small things to do along the way:
 Each of these is noticed in the Hollow: Oru and Brann talk about them, and they are sung onto your
 spire name (two of them carry deed names).
 
+The first people you meet live right outside the Bright Door: **the Clay Shelf**, a household on the
+terrace east of the plaza where the best clay is dug. Two dwellings backed into the bank, a kiln that
+glows and smokes, a rack of unfired pots, the clay pit and its spoil heap, a hearth ring, and a frame
+of chimes. Three of the Hollowfolk live there on their own day:
+
+- **Hann**, big, ochre and unhurried, digs the clay every chamber in the valley is fired from, carries
+  it up to the rack on their head and fires the kiln. Before the Hollow has met you, Hann points you
+  down the valley: "Oru. Go down to Oru."
+- **Darra**, small, rose and loud, watches the Bright Door all day. Seeing you come out of it, Darra
+  runs all the way down to the Hollow to tell Oru (Oru says so, when you get there). Darra copies you:
+  hops when you jump, crouches when you crouch, runs after you when you go thin as light, and comes to
+  sit beside you if you stand still a while.
+- **Umu**, tall, pale and shy, hangs the chimes, cut from cracked chambers, and drums for Hann's
+  digging. Umu goes indoors from a stranger who comes too close before they know him, and from the
+  light-arm, and peeks out once it is quiet again.
+
+The chimes swing and ring in the valley's gusts, when Umu tends them, when you walk through the frame,
+or when you touch them (**E / Y / tap**). Passing each other, all the Hollowfolk nod or wave and chirp;
+when you answer Liri's water or raise one of Hiv's stones near them, they clap and jump.
+
 West of the bridge, past the pierced marker stones, is **the Listening Hollow**, where two of the
 Hollowfolk live: Oru, an elder memory singer, and Brann, a sculptor who mends chambers and distrusts
 strangers. They keep a daily rhythm of eight real minutes: work at the bench, singing into the spire,
@@ -63,7 +83,7 @@ to sit round the listening stone. They are never just standing there: they hear 
 flinch (and, once they know you, laugh at themselves), tilt their heads and point when you jump or
 climb, return the stone-greeting if you crouch facing them, greet you when you come back after a
 while away, mind their space, glance up from their work at you, and look about when left alone. Oru
-will fall in and walk beside you for a while; Brann, at the bench, holds up a chamber and strikes it
+(or Hann) will fall in and walk beside you for a while, and sit down next to you if you stand still; Brann, at the bench, holds up a chamber and strikes it
 for you to hear. Each wears their spire name as **note-cords**, a glazed bead for every note,
 swinging from the back of the head: Oru's sixty-one hang halfway down their back. Walk in unarmed and they will notice you. First contact is played, not
 watched: you answer with your body (kneel, hold out a hand, show the light in your chest, or raise
@@ -212,11 +232,14 @@ src/
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
     build.js material.js  an individual from a definition: skinning, pigment, occlusion, morphs; the ceramic shader
-    roster.js             Oru, Brann: anatomy, pigment, temperament, voice
+    roster.js             Oru, Brann, Hann, Darra, Umu: anatomy, pigment, temperament, voice
     animator.js           procedural walk, IK arms and legs, sitting, gestures, ten emotions, eyes and lids
-    hollow.js             the outpost: dwelling, spire, listening stone and seats, bench, shelter, garden, signs
+    hollow.js             the outpost: dwelling, spire, listening stone and seats, bench, shelter, garden, signs;
+                          the Clay Shelf (CAMP): two dwellings, kiln, rack, pit, heap, hearth, chime frame
     village.js            persistent records, daily schedules, steering, perception of the stranger
-    reactions.js          the living layer: startles, wonder, greetings, personal space, walking with him, idle life, barks
+    reactions.js          the living layer: startles, wonder, greetings, personal space, walking and sitting with him,
+                          copying him, pointing the way, cheering, idle life, barks
+    campLife.js           the Shelf alive: swinging, ringing chimes; the kiln's glow and smoke; drum and dig sounds
     cords.js              note-cords: bead chains hung from the head (Verlet), a bead per spire-name note
     voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
     encounter.js          first contact and later conversations, staged live; memory and trust

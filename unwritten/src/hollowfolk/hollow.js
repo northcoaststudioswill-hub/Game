@@ -42,6 +42,34 @@ export const HOLLOW = {
     [-13.9, 8.6], [-14.9, 8.0], [-15.8, 7.3]],
 };
 
+/**
+ * The Clay Shelf: Hann's household, on the terrace just outside the Bright Door (the Waking Chamber),
+ * where the best clay is, under the first layer. Two dwellings backed into the eastern bank, a kiln,
+ * a drying rack of unfired pots, the clay pit and its spoil heap, a hearth ring, and Umu's chimes.
+ */
+export const CAMP = {
+  hearth: { x: 11.6, z: 30.4, r: 1.2 },
+  homeA: { x: 15.0, z: 33.6, s: 1.0 },          // Hann's
+  homeB: { x: 15.5, z: 27.1, s: 0.8 },          // Umu's and Darra's
+  kiln: { x: 11.3, z: 35.5 },
+  rack: { x: 12.7, z: 25.9, yaw: 0.08 },
+  pit: { x: 9.2, z: 26.3, r: 1.05 },
+  heap: { x: 7.7, z: 25.5 },
+  chimes: { x: 8.4, z: 33.7, yaw: 0.12 },
+  brightDoor: [0, 45.5],
+};
+{
+  const H = CAMP.hearth, at = (o, d) => { const dx = H.x - o.x, dz = H.z - o.z, l = Math.hypot(dx, dz); return [o.x + dx / l * d, o.z + dz / l * d]; };
+  for (const k of ['homeA', 'homeB']) { const o = CAMP[k]; o.rot = Math.atan2(-(H.z - o.z), H.x - o.x); o.door = at(o, 1.75 * o.s); }
+  CAMP.seats = [0, 1, 2].map((i) => { const a = 0.5 + i * 2.05; return [H.x + Math.cos(a) * H.r, H.z + Math.sin(a) * H.r, Math.atan2(-Math.cos(a), -Math.sin(a))]; });
+}
+Object.assign(HOLLOW.spots, {
+  doorA: CAMP.homeA.door, doorB: CAMP.homeB.door, pit: [CAMP.pit.x + 0.35, CAMP.pit.z + 1.05], heap: [CAMP.heap.x + 0.6, CAMP.heap.z + 0.5],
+  kilnFront: [CAMP.kiln.x + 0.05, CAMP.kiln.z - 1.05], rackFront: [CAMP.rack.x, CAMP.rack.z + 0.7], chimes: [CAMP.chimes.x + 0.05, CAMP.chimes.z - 0.55],
+  brightWatch: [5.5, 32.4], shelfEdge: [8.4, 24.5], tree: [8.0, 29.2],
+  campSeat0: CAMP.seats[0], campSeat1: CAMP.seats[1], campSeat2: CAMP.seats[2],
+});
+
 /** Paint helpers: banded sediment colour (their clay is dug from these layers). */
 function bands(y, x, z, seed, list, freq = 5) {
   const t = y * freq + (fbm3(x * 0.8 + seed, y * 0.8, z * 0.8) - 0.5) * 1.6;
@@ -88,11 +116,11 @@ function dwellingField() {
   const outer = ellipsoid(0, 0.5, 0, 1.32, 1.2, 1.12), lobe = ellipsoid(-0.55, 0.38, 0.92, 0.72, 0.74, 0.62);
   const innerA = ellipsoid(0, 0.5, 0, 1.18, 1.06, 0.98), innerB = ellipsoid(-0.55, 0.38, 0.92, 0.6, 0.62, 0.5);
   const footing = ellipsoid(0.05, 0.0, 0.15, 1.55, 0.16, 1.45);
-  const door = tunnel({ c: [1.18, 0.40, 0.0], rx: 0.44, ry: 0.3, dir: [1, 0, 0], flare: 1.4, half: 0.18 });
+  const door = tunnel({ c: [1.18, 0.40, 0.0], rx: 0.44, ry: 0.3, dir: [1, 0, 0], flare: 1.4, half: 0.18, len: 0.36 });
   const lip = torus(0, 0, 0, 0.42, 0.06);                                       // rolled rim around the door (local to door)
   const wins = [[0.55, 0.95, -0.78, 0.16], [-0.35, 1.05, -0.92, 0.12], [-0.9, 0.62, 1.35, 0.14], [0.6, 0.85, 0.8, 0.13], [-1.15, 0.55, -0.4, 0.15]]
-    .map(([x, y, z, r]) => { const d = Math.hypot(x, y - 0.4, z); return tunnel({ c: [x, y, z], rx: r, ry: r, dir: [x / d, (y - 0.4) / d, z / d], flare: 1.2, half: 0.12 }); });
-  const oculus = tunnel({ c: [-0.1, 1.68, 0.05], rx: 0.2, ry: 0.2, dir: [0, 1, 0], flare: 1.2, half: 0.12 });
+    .map(([x, y, z, r]) => { const d = Math.hypot(x, y - 0.4, z); return tunnel({ c: [x, y, z], rx: r, ry: r, dir: [x / d, (y - 0.4) / d, z / d], flare: 1.2, half: 0.12, len: 0.26 }); });
+  const oculus = tunnel({ c: [-0.1, 1.68, 0.05], rx: 0.2, ry: 0.2, dir: [0, 1, 0], flare: 1.2, half: 0.12, len: 0.26 });
   return (x, y, z) => {
     let v = smin(outer(x, y, z), lobe(x, y, z), 0.25);
     if (v > 0.35) return Math.min(v, footing(x, y, z));
@@ -107,6 +135,43 @@ function dwellingField() {
     v += (fbm3(x * 4, y * 4, z * 4) - 0.5) * 0.025;
     return smax(v, -(y + 0.05), 0.02);                                         // nothing below the ground
   };
+}
+
+/** A kiln: a squat dome on a fire-platform, a mouth at the front (local +x), a smoke hole in the top. */
+function kilnField() {
+  const dome = ellipsoid(0, 0.32, 0, 0.62, 0.6, 0.58), inner = ellipsoid(0, 0.32, 0, 0.48, 0.46, 0.44), plat = ellipsoid(0, 0.02, 0, 0.82, 0.14, 0.78);
+  const mouth = tunnel({ c: [0.55, 0.22, 0], rx: 0.2, ry: 0.17, dir: [1, 0, 0], flare: 1.5, half: 0.16, len: 0.26 });
+  const smoke = tunnel({ c: [0, 0.88, 0], rx: 0.09, ry: 0.09, dir: [0, 1, 0], flare: 1.6, half: 0.1, len: 0.2 });
+  return (x, y, z) => {
+    let v = smax(dome(x, y, z), -inner(x, y, z), 0.03);
+    v = smin(v, plat(x, y, z), 0.12);
+    v = smax(v, -mouth(x, y, z), 0.04); v = smax(v, -smoke(x, y, z), 0.03);
+    v += (fbm3(x * 5, y * 5, z * 5) - 0.5) * 0.03;
+    return smax(v, -(y + 0.04), 0.02);
+  };
+}
+/** The drying rack: a slab on three legs, at their working height. */
+function rackField() {
+  const slab = roundBox(0, 0.34, 0, 0.8, 0.035, 0.24, 0.025);
+  const legs = [[-0.68, 0], [0.68, 0], [0, 0.12]].map(([x, z]) => cone([x, 0, z], [x * 0.95, 0.32, z], 0.07, 0.05));
+  return (x, y, z) => { let v = slab(x, y, z); for (const l of legs) v = smin(v, l(x, y, z), 0.04); return smax(v + (fbm3(x * 9, y * 9, z * 9) - 0.5) * 0.01, -(y + 0.03), 0.01); };
+}
+/** The spoil heap from the clay pit: wet lumps, slumped. */
+function heapField() {
+  const lumps = [[0, 0.05, 0, 0.75, 0.32, 0.6], [0.35, 0.18, 0.15, 0.3, 0.22, 0.28], [-0.3, 0.14, -0.2, 0.32, 0.2, 0.3], [0.05, 0.3, -0.05, 0.25, 0.16, 0.22]].map((a) => ellipsoid(...a));
+  return (x, y, z) => { let v = 1e9; for (const l of lumps) v = smin(v, l(x, y, z), 0.12); return smax(v + (fbm3(x * 6, y * 6, z * 6) - 0.5) * 0.07, -(y + 0.03), 0.02); };
+}
+/** Umu's chime frame: two leaning posts and a bowed lintel the tubes hang from (taller than they are). */
+function chimeFrameField() {
+  const pA = cone([-0.85, -0.05, 0], [-0.78, 1.72, 0], 0.075, 0.05), pB = cone([0.85, -0.05, 0], [0.78, 1.72, 0], 0.075, 0.05);
+  const bar = roundBox(0, 0, 0, 0.98, 0.045, 0.055, 0.03), lintel = (x, y, z) => bar(x, y - 1.72 - 0.06 * (1 - Math.min(1, (x / 0.95) ** 2)), z);
+  const feet = [ellipsoid(-0.85, 0.02, 0, 0.16, 0.08, 0.14), ellipsoid(0.85, 0.02, 0, 0.16, 0.08, 0.14)];
+  return (x, y, z) => { let v = smin(pA(x, y, z), pB(x, y, z), 0.05); v = smin(v, lintel(x, y, z), 0.06); for (const f of feet) v = smin(v, f(x, y, z), 0.06); return smax(v + (fbm3(x * 12, y * 12, z * 12) - 0.5) * 0.008, -(y + 0.04), 0.01); };
+}
+/** The hearth: a low ring of stones round a glowing crystal (they have no fire to warm them, but they like the light). */
+function hearthField() {
+  const ring = torus(0, 0.05, 0, 0.3, 0.075, 0.8);
+  return (x, y, z) => smax(ring(x, y, z) + (fbm3(x * 10, y * 10, z * 10) - 0.5) * 0.03 + 0.02 * Math.sin(Math.atan2(z, x) * 7), -(y + 0.02), 0.01);
 }
 
 /** The Resonant Spire: chambers stacked and turned, each pierced, tapering to a ring. */
@@ -223,7 +288,7 @@ function signField(seed) {
 }
 
 /** A small vessel (bowl or jar) by lathe: their utensils are made the way their bodies are, round and pierced. */
-function vessel(kind, color, seed) {
+export function vessel(kind, color, seed) {
   const pts = [];
   const prof = kind === 'jar'
     ? [[0, 0], [0.06, 0.0], [0.09, 0.04], [0.1, 0.1], [0.085, 0.16], [0.05, 0.19], [0.045, 0.21], [0.052, 0.22], [0.04, 0.22], [0.035, 0.19], [0.07, 0.16], [0.08, 0.1], [0.075, 0.04], [0.05, 0.015], [0, 0.015]]
@@ -317,6 +382,14 @@ export class ListeningHollow {
     const [cx, cz] = loc(1.05, -0.18); W.addCylinder({ x: cx, z: cz, r: 0.26, y1: g(Sh.x, Sh.z) + 1.45, walkable: false, climbable: false, tag: 'hollow' });
     W.addCylinder({ x: Sh.x, z: Sh.z, r: 1.1, y0: g(Sh.x, Sh.z) + 1.36, y1: g(Sh.x, Sh.z) + 1.76, tag: 'hollow' });
     for (const [x, z] of H.signs) W.addCylinder({ x, z, r: 0.2, y1: g(x, z) + 0.98, walkable: false, climbable: false, tag: 'hollow' });
+    // the Clay Shelf
+    const K = CAMP;
+    for (const k of ['homeA', 'homeB']) { const o = K[k]; W.addCylinder({ x: o.x, z: o.z, r: 1.28 * o.s, y1: g(o.x, o.z) + 1.6 * o.s, walkable: false, climbable: false, tag: 'camp' }); }
+    W.addCylinder({ x: K.kiln.x, z: K.kiln.z, r: 0.62, y1: g(K.kiln.x, K.kiln.z) + 0.9, walkable: false, climbable: false, tag: 'camp' });
+    W.addBox({ x: K.rack.x, z: K.rack.z, hx: 0.8, hz: 0.24, yaw: K.rack.yaw, y1: g(K.rack.x, K.rack.z) + 0.42, tag: 'camp' });
+    W.addCylinder({ x: K.heap.x, z: K.heap.z, r: 0.65, y1: g(K.heap.x, K.heap.z) + 0.4, tag: 'camp' });
+    const cc = Math.cos(K.chimes.yaw), cs = Math.sin(K.chimes.yaw);
+    for (const sx of [-0.82, 0.82]) W.addCylinder({ x: K.chimes.x + sx * cc, z: K.chimes.z - sx * cs, r: 0.09, y1: g(K.chimes.x, K.chimes.z) + 1.75, walkable: false, climbable: false, blocksCamera: false, tag: 'camp' });
   }
 
   /** Place an object at (x,z) on the ground, turned by yaw. */
@@ -330,6 +403,7 @@ export class ListeningHollow {
       c.copy(bands(y, x, z, 3, [PAL.cream, PAL.ochre, PAL.cream, PAL.terra, PAL.sand, PAL.teal], 2.2)); return 0.85;
     });
     this.put(spire, H.spire.x, H.spire.z, 0.4);
+    yield* this.camp();
     // the dwelling
     const dw = yield* sculpt(dwellingField(), [-1.8, -0.06, -1.6], [1.6, 1.9, 1.75], q(0.04), (x, y, z, n, c) => {
       c.copy(bands(y, x, z, 5, [PAL.sand, PAL.cream, PAL.ochre, PAL.cream, PAL.rose], 3.0));
@@ -392,6 +466,54 @@ export class ListeningHollow {
     // larger settlements, far out on the plain below the northern edge
     yield* this.distant();
     this.ready = true;
+  }
+
+  /** The Clay Shelf (CAMP), on the terrace by the Bright Door. */
+  *camp() {
+    const K = CAMP, q = (c) => c / this.detail;
+    const dwPaint = (seed, list) => (x, y, z, n, c) => {
+      c.copy(bands(y, x, z, seed, list, 3.2));
+      if (Math.hypot(x / 1.18, (y - 0.5) / 1.06, z / 0.98) < 1.02 && n.y < 0.9) c.lerp(PAL.umber, 0.45);
+      if (x > 1.05 && Math.hypot((y - 0.4) / 1.45, z) < 0.5) c.lerp(PAL.terra, 0.55);
+      return 0.9;
+    };
+    const dA = yield* sculpt(dwellingField(), [-1.8, -0.06, -1.6], [1.6, 1.9, 1.75], q(0.055), dwPaint(11, [PAL.ochre, PAL.sand, PAL.terra, PAL.ochre, PAL.umber]));
+    this.put(dA, K.homeA.x, K.homeA.z, K.homeA.rot);
+    const dB = yield* sculpt(dwellingField(), [-1.8, -0.06, -1.6], [1.6, 1.9, 1.75], q(0.06), dwPaint(12, [PAL.cream, PAL.rose, PAL.cream, PAL.slate, PAL.sand]));
+    dB.scale.setScalar(K.homeB.s); this.put(dB, K.homeB.x, K.homeB.z, K.homeB.rot);
+    const kiln = yield* sculpt(kilnField(), [-0.9, -0.06, -0.85], [0.9, 1.0, 0.85], q(0.032), (x, y, z, n, c) => {
+      c.copy(bands(y, x, z, 21, [PAL.terra, PAL.umber, PAL.terra, PAL.rose], 6));
+      if (y > 0.55) c.lerp(PAL.dark, smooth(0.55, 0.9, y) * 0.6);                             // soot
+      if (x > 0.35 && y < 0.45 && Math.abs(z) < 0.3) c.lerp(PAL.dark, 0.7);                       // the mouth, scorched
+      return 0.95;
+    }, 0.05);
+    this.kilnMesh = this.put(kiln, K.kiln.x, K.kiln.z, Math.atan2(-(K.hearth.z - K.kiln.z), K.hearth.x - K.kiln.x));
+    const rack = yield* sculpt(rackField(), [-0.9, -0.04, -0.32], [0.9, 0.42, 0.32], q(0.02), (x, y, z, n, c) => { c.copy(PAL.umber).lerp(PAL.sand, 0.3 + 0.25 * noise3(x * 9, y * 9, z * 9)); return 0.9; }, 0.04);
+    this.put(rack, K.rack.x, K.rack.z, K.rack.yaw);
+    // unfired pots drying on the rack: paler than fired ones
+    [[-0.6, 'jar'], [-0.33, 'bowl'], [-0.08, 'jar'], [0.2, 'jar'], [0.45, 'bowl'], [0.66, 'jar']].forEach(([dx, k], i) => {
+      const v = vessel(k, [PAL.rose, PAL.sand, PAL.terra][i % 3].clone().lerp(PAL.cream, 0.35), 40 + i), c = Math.cos(K.rack.yaw), sn = Math.sin(K.rack.yaw);
+      v.scale.setScalar(k === 'jar' ? 1.3 : 1.1);
+      this.put(v, K.rack.x + dx * c, K.rack.z - dx * sn, i * 1.3, 0.37);
+    });
+    const heap = yield* sculpt(heapField(), [-0.9, -0.05, -0.75], [0.9, 0.5, 0.75], q(0.03), (x, y, z, n, c) => { c.copy(PAL.terra).lerp(PAL.umber, 0.35 + 0.3 * noise3(x * 7, y * 7, z * 7)); return 0.98; }, 0.05);
+    this.put(heap, K.heap.x, K.heap.z, 0.6, -0.04);
+    const frame = yield* sculpt(chimeFrameField(), [-1.05, -0.06, -0.2], [1.05, 1.9, 0.2], q(0.018), (x, y, z, n, c) => { c.copy(bands(y, x, z, 31, [PAL.cream, PAL.teal, PAL.cream, PAL.slate], 5)); return 0.85; }, 0.04);
+    this.put(frame, K.chimes.x, K.chimes.z, K.chimes.yaw);
+    const hearth = yield* sculpt(hearthField(), [-0.42, -0.04, -0.42], [0.42, 0.16, 0.42], q(0.015), (x, y, z, n, c) => { c.copy(PAL.slate).lerp(PAL.cream, 0.3 * noise3(x * 12, y * 12, z * 12)); return 0.85; }, 0.04);
+    this.put(hearth, K.hearth.x, K.hearth.z, 0);
+    const glowStone = crystals([{ x: 0, z: 0, n: 5, h: 0.22, s: 0.12, c: C('#f0c07a') }, { x: 0.05, z: -0.04, n: 3, h: 0.14, s: 0.08, c: C('#e9a070') }]);
+    this.put(glowStone, K.hearth.x, K.hearth.z, 0, -0.01);
+    for (let i = 0; i < 3; i++) {
+      const [x, z, f] = K.seats[i];
+      const seat = yield* sculpt(seatField(0.9 + 0.1 * i), [-0.35, -0.03, -0.3], [0.35, 0.16, 0.3], q(0.025), (px, py, pz, n, c) => { c.copy(i % 2 ? PAL.terra : PAL.ochre).multiplyScalar(0.92 + 0.1 * noise3(px * 20, py * 20, pz * 20 + i)); return 0.9; }, 0.05);
+      this.put(seat, x, z, -f);
+    }
+    // the little things of a household: bowls by the doors, a jar of slip by the pit, a stack of chamber blanks
+    const things = [['bowl', PAL.ochre, K.homeA.door[0] + 0.4, K.homeA.door[1] + 0.35], ['jar', PAL.terra, K.homeA.door[0] - 0.35, K.homeA.door[1] + 0.5],
+      ['bowl', PAL.teal, K.homeB.door[0] + 0.3, K.homeB.door[1] - 0.35], ['jar', PAL.cream, K.pit.x + 1.3, K.pit.z - 0.5], ['bowl', PAL.rose, K.hearth.x - 0.9, K.hearth.z + 0.55], ['jar', PAL.slate, K.kiln.x - 0.9, K.kiln.z - 0.4]];
+    things.forEach(([k, col, x, z], i) => this.put(vessel(k, col, 60 + i), x, z, i * 2.1));
+    yield;
   }
 
   /** Big spires and domes on the lowlands: other, larger Hollowfolk places, seen only as silhouettes. */

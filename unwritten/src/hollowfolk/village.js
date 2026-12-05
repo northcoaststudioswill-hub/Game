@@ -10,12 +10,12 @@
 import * as THREE from 'three';
 import { buildHollowfolkSliced } from './build.js';
 import { HollowAnimator } from './animator.js';
-import { ORU, BRANN } from './roster.js';
-import { HOLLOW, SEAT_H } from './hollow.js';
+import { ORU, BRANN, HANN, DARRA, UMU } from './roster.js';
+import { HOLLOW, CAMP, SEAT_H, vessel } from './hollow.js';
 import { CylinderShape } from '../physics/colliders.js';
 import { LORE_DEFAULTS, NAMES } from './lore.js';
 import { NoteCords } from './cords.js';
-import { initReactions, react } from './reactions.js';
+import { initReactions, react, beginRx, jumpUp, bark } from './reactions.js';
 
 export const DAY = 480;                              // seconds in one turn of the Hollow's rhythm
 const STORE = 'unwritten.hollowfolk.v1';
@@ -24,10 +24,17 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** The way between the basin and the terrace (the Clay Shelf): their own track, down the slope east of the plaza. */
+const WAY = [[-4.5, 8.4], [-1.5, 9.8], [3.4, 11.2], [5.5, 14.5], [7.6, 18.5], [8.4, 22.5], [8.8, 25.2]];
+const upper = (x, z) => z > 23.2;
+
 /** Points activities face toward. */
 const FACE = {
   bench: [HOLLOW.bench.x, HOLLOW.bench.z], garden: [HOLLOW.garden.x, HOLLOW.garden.z], spire: [HOLLOW.spire.x, HOLLOW.spire.z],
   gather: [HOLLOW.gather.x, HOLLOW.gather.z], valley: HOLLOW.signs[0], pile: HOLLOW.spots.pile, shelter: [HOLLOW.shelter.x, HOLLOW.shelter.z],
+  // the Clay Shelf
+  pit: [CAMP.pit.x, CAMP.pit.z], kiln: [CAMP.kiln.x, CAMP.kiln.z], hearth: [CAMP.hearth.x, CAMP.hearth.z], chimes: [CAMP.chimes.x, CAMP.chimes.z + 0.3],
+  rack: [CAMP.rack.x, CAMP.rack.z], brightDoor: CAMP.brightDoor, basin: [2, 6],
 };
 
 /**
@@ -43,6 +50,17 @@ const ACTS = {
   explore: { wander: ['lookout', 'gardenFar', 'sign0', 'sign2', 'ring'], emotion: 'curiosity', linger: [4, 9] },
   watch: { emotion: 'concentration', face: 'valley' },
   rest: { emotion: 'exhaustion', intensity: 0.5, face: 'gather' },
+  // the Clay Shelf
+  dig: { gesture: 'dig', emotion: 'concentration', face: 'pit' },
+  claycarry: { between: ['pit', 'rackFront'], emotion: 'concentration', carry: 'carry', linger: [2, 3.5] },
+  fire: { gesture: 'tend', emotion: 'concentration', face: 'kiln' },
+  hearth: { sit: true, emotion: 'neutral', face: 'hearth', talk: true },
+  doorwatch: { emotion: 'curiosity', face: 'brightDoor' },
+  play: { wander: ['tree', 'heap', 'chimes', 'rackFront', 'shelfEdge', 'brightWatch', 'pit'], emotion: 'happiness', linger: [1, 3.5], speed: 1.8, hops: true },
+  gaze: { emotion: 'neutral', face: 'basin' },
+  chime: { gesture: 'chime', emotion: 'affection', face: 'chimes' },
+  drum: { sit: true, gesture: 'drum', emotion: 'happiness', face: 'hearth' },
+  tendrack: { gesture: 'tend', emotion: 'concentration', face: 'rack' },
 };
 
 /**
@@ -50,14 +68,27 @@ const ACTS = {
  * emotional state, where they were) is saved over it.
  */
 const PEOPLE = [
-  { def: ORU, occupation: 'memory singer: keeps what the Hollow remembers by singing it into the spire',
+  { def: ORU, home: 'door', occupation: 'memory singer: keeps what the Hollow remembers by singing it into the spire',
     personality: { traits: ['patient', 'deliberate', 'perceptive', 'grave'], curiosity: 0.6, caution: 0.4, warmth: 0.6 },
     schedule: [[0.00, 'sing', 'spireBase'], [0.16, 'tend', 'garden'], [0.30, 'gather', 1], [0.44, 'explore'], [0.60, 'rest', 'door'], [0.76, 'sing', 'spireBase'], [0.90, 'gather', 4]],
     relationships: { brann: { bond: 'old friend', trust: 0.9, warmth: 0.6 } } },
-  { def: BRANN, occupation: 'chamber sculptor: shapes and mends the resonant bodies of things, and of the Hollowfolk',
+  { def: BRANN, home: 'door', occupation: 'chamber sculptor: shapes and mends the resonant bodies of things, and of the Hollowfolk',
     personality: { traits: ['protective', 'blunt', 'steady', 'suspicious of strangers'], curiosity: 0.3, caution: 0.9, warmth: 0.45 },
     schedule: [[0.00, 'work', 'benchFront'], [0.22, 'haul'], [0.30, 'gather', 3], [0.44, 'work', 'benchFront'], [0.68, 'watch', 'lookout'], [0.80, 'rest', 'shelter'], [0.90, 'gather', 2]],
-    relationships: { oru: { bond: 'old friend', trust: 0.9, warmth: 0.55 } } },
+    relationships: { oru: { bond: 'old friend', trust: 0.9, warmth: 0.55 }, hann: { bond: 'clay-giver', trust: 0.8, warmth: 0.5 } } },
+  // the Clay Shelf, by the Bright Door
+  { def: HANN, home: 'doorA', occupation: 'clay-digger: digs the clay every chamber in the valley is fired from, and fires the Shelf\'s pots',
+    personality: { traits: ['warm', 'teasing', 'unhurried', 'patient'], curiosity: 0.5, caution: 0.5, warmth: 0.8 },
+    schedule: [[0.00, 'dig', 'pit'], [0.16, 'claycarry'], [0.30, 'hearth', 'campSeat0'], [0.42, 'fire', 'kilnFront'], [0.56, 'dig', 'pit'], [0.72, 'claycarry'], [0.84, 'rest', 'doorA'], [0.92, 'hearth', 'campSeat0']],
+    relationships: { darra: { bond: 'kiln-parent', trust: 0.9, warmth: 0.95 }, umu: { bond: 'hearth-kin', trust: 0.85, warmth: 0.7 }, oru: { bond: 'old friend', trust: 0.8, warmth: 0.6 }, brann: { bond: 'clay-taker', trust: 0.75, warmth: 0.5 } } },
+  { def: DARRA, home: 'doorB', hides: true, occupation: 'watcher of the Bright Door, runner of messages down to the Hollow, and always underfoot',
+    personality: { traits: ['bold', 'restless', 'a mimic', 'loud'], curiosity: 1.0, caution: 0.15, warmth: 0.9 },
+    schedule: [[0.00, 'doorwatch', 'brightWatch'], [0.12, 'play'], [0.30, 'hearth', 'campSeat1'], [0.42, 'claycarry'], [0.54, 'play'], [0.68, 'gaze', 'shelfEdge'], [0.80, 'play'], [0.92, 'hearth', 'campSeat1']],
+    relationships: { hann: { bond: 'kiln-parent', trust: 0.85, warmth: 0.9 }, umu: { bond: 'hearth-kin', trust: 0.8, warmth: 0.85 }, oru: { bond: 'teacher', trust: 0.9, warmth: 0.8 } } },
+  { def: UMU, home: 'doorB', hides: 'shy', occupation: 'chime-keeper: cuts cracked chambers into tubes and hangs them where the wind can play them',
+    personality: { traits: ['shy', 'attentive', 'gentle', 'quiet'], curiosity: 0.55, caution: 0.85, warmth: 0.6 },
+    schedule: [[0.00, 'chime', 'chimes'], [0.18, 'drum', 'doorB'], [0.30, 'hearth', 'campSeat2'], [0.44, 'chime', 'chimes'], [0.60, 'tendrack', 'rackFront'], [0.76, 'drum', 'doorB'], [0.92, 'hearth', 'campSeat2']],
+    relationships: { hann: { bond: 'hearth-kin', trust: 0.9, warmth: 0.75 }, darra: { bond: 'hearth-kin', trust: 0.7, warmth: 0.8 }, brann: { bond: 'chamber-cutter', trust: 0.6, warmth: 0.4 } } },
 ];
 
 function freshRecord(P) {
@@ -106,6 +137,8 @@ class Person {
     this.attn = 0; this.wary = 0; this.direct = null;          // direct: { at, face, emotion, intensity, gesture, gestureOpts, look, sit, speed }
     this.collider = new CylinderShape({ x: 0, z: 0, r: 0.2, y0: -1e9, y1: -1e9, walkable: false, blocksCamera: false, tag: 'hollowfolk' });
     initReactions(this);
+    this.inside = false; this.hide = null; this.errand = null; this.route = null;
+    this._hopG = (x, z, y) => this.v.groundFn(x, z, y) + this.hopY;
   }
 
   get ready() { return !!this.anim; }
@@ -152,6 +185,31 @@ class Person {
     if (spot === null) { this.target.copy(this.pos); this.moving = false; return; }
     this.spotPos(spot, this.target);
     this.moving = true; this.stuck = 0;
+    this._route();
+  }
+  /** Between the basin and the Shelf: by way of their track. */
+  _route() {
+    this.route = null;
+    if (upper(this.pos.x, this.pos.z) !== upper(this.target.x, this.target.z)) {
+      const W = (upper(this.pos.x, this.pos.z) ? [...WAY].reverse() : WAY).map(([x, z]) => new V(x, 0, z));
+      let i0 = 0, bd = Infinity;
+      W.forEach((w, i) => { const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z); if (d < bd) { bd = d; i0 = i; } });
+      this.route = W.slice(i0);
+    }
+  }
+  homeDoor(out) { const d = HOLLOW.spots[this.P.home || 'door']; return out.set(d[0], 0, d[1]); }
+
+  /** Gone indoors (hiding): wait until he is well away and quiet, then come out to peek. */
+  _indoors(dt, player) {
+    this.collider.y1 = this.collider.yMax = -1e9;
+    const pd = player ? Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 1e9;
+    if (pd > 5.5 && !(player && player.fireCd > 0.3)) this.hide.t -= dt;
+    if (this.hide.t > 0) return;
+    this.inside = false; this.hide = null; this.hideCd = 14;
+    const d = this.homeDoor(_t), H = CAMP.hearth;
+    this.place(d.x, d.z, Math.atan2(H.x - d.x, H.z - d.z));
+    this.start(this.entry);
+    beginRx(this, 'peek', 3.2, { emotion: 'curiosity', gesture: 'peek', bark: player && pd < 14 ? 'peek' : null });
   }
 
   /** Place directly (on appearing). */
@@ -159,11 +217,14 @@ class Person {
     this.pos.set(x, this.v.ground(x, z, 50), z); this.yaw = yaw;
     if (this.rig) { this.rig.group.position.copy(this.pos); this.rig.group.rotation.y = yaw; }
     if (this.cords) this.cords.fresh = true;
+    this.route = null;
+    if (this.moving) this._route();
   }
 
   update(dt, player, others) {
     const A = this.anim, act = this.task.act, T = this.task;
-    T.t += dt;
+    T.t += dt; this.hideCd = (this.hideCd || 0) - dt;
+    if (this.inside) { this._indoors(dt, player); return; }
     // ---- perception of the stranger
     const pd = player ? Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 1e9;
     const toP = player ? Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 0;
@@ -194,6 +255,23 @@ class Person {
     const near = player ? clamp(1 - (pd - 1.2) / (2 + 5 * pers.caution), 0, 1) : 0;
     const want = threat ? 1 : this.attn * near * (pers.caution * (1 - R.familiarity * 0.8) + 0.15) - R.trust * 0.3;
     this.wary = damp(this.wary, clamp(want, 0, 1), 2.5, dt);
+    // the shy and the small run indoors from the light-arm (and Umu from a stranger, close)
+    const fright = player && pd < 12 && player.events.some((e) => e.type === 'fire' || e.type === 'attack');
+    const shy = this.P.hides === 'shy' && !R.met && sees && pd < 4.5 && this.v.lore.stage !== 'meeting';
+    if (this.P.hides && !this.hide && !this.direct && this.hideCd <= 0 && (fright || shy)) {
+      this.hide = { t: fright ? 10 + Math.random() * 6 : 7 + Math.random() * 4 };
+      if (fright) this.remember('hid-from-stranger');
+      this.errand = null; this.chaseT = 0;
+      if (this.sitWith) { this.sitWith = null; this.v.sitter = null; }
+      this.route = null;
+    }
+    // Darra, seeing him first, runs down to the Hollow to tell Oru
+    if (this.id === 'darra' && sees && pd < 12 && !R.met && this.v.lore.stage !== 'named' && !this.hide && !this.knows('ran-to-tell')) {
+      this.remember('ran-to-tell');
+      bark(this, 'herald', true);
+      this.errand = { stay: 40 };
+      this.goTo('ring');
+    }
 
     // ---- what to do with the stranger
     let emotion = act.emotion, intensity = act.intensity ?? 1, hold = false, keep = 0, approach = 0;
@@ -216,16 +294,30 @@ class Person {
     if (RX && RX.emotion) { emotion = RX.emotion; intensity = RX.intensity ?? 1; }
     if (RX && RX.kind !== 'idle') { hold = true; approach = 0; if (RX.kind !== 'space') keep = 0; }
     if (D) { emotion = D.emotion || 'neutral'; intensity = D.intensity ?? 1; hold = !D.at; keep = 0; approach = 0; }
+    else if (this.hide) { emotion = 'fear'; intensity = 1; }
+    else if (this.errand && this.moving) { emotion = 'happiness'; }
     if (A.emotion !== emotion || A.intensity !== intensity) A.setEmotion(emotion, intensity);
     if (this.rec.emotion.name !== emotion) { this.rec.emotion = { name: emotion, intensity }; this.v.dirty = true; }
 
     // ---- the activity itself
-    let goal = this.target, arriveR = 0.18, speedK = 1;
-    if (act.between && !this.moving && !D) {
+    let goal = this.target, arriveR = 0.18, speedK = act.speed || 1;
+    if (this.route && this.moving) {
+      const w = this.route[0];
+      if (Math.hypot(w.x - this.pos.x, w.z - this.pos.z) < 0.7) this.route.shift();
+      if (this.route.length) goal = this.route[0]; else this.route = null;
+    }
+    const onWay = goal;
+    if (this.errand) speedK = 2.8;
+    const busy = this.errand || this.hide || this.sitWith;
+    if (this.errand && !this.moving && !D && this.v.lore.stage !== 'meeting') {
+      this.errand.stay -= dt;
+      if (this.errand.stay <= 0) { this.errand = null; this.start(this.entry); }
+    }
+    if (act.between && !this.moving && !D && !busy) {
       this.lingerT -= dt;
       if (this.lingerT <= 0) { T.leg = 1 - T.leg; this.goTo(act.between[T.leg]); }
     }
-    if (act.wander && !this.moving && !D) {
+    if (act.wander && !this.moving && !D && !busy) {
       this.lingerT -= dt;
       if (this.lingerT <= 0) this.goTo(act.wander[Math.floor(Math.random() * act.wander.length)]);
     }
@@ -239,6 +331,19 @@ class Person {
       goal = _t; arriveR = 0.3; speedK = 0.8;
     } else if (hold) goal = null;
     if (D) { goal = D.at || null; arriveR = 0.3; speedK = D.speed || 1; }
+    else if (this.hide) { goal = this.homeDoor(_t); arriveR = 0.05; speedK = 2.4; }
+    else if (this.errand && this.moving) { goal = onWay; arriveR = 0.4; }
+    else if (this.sitWith && player) {
+      // beside him, a body's width off, on the ground
+      const sx = Math.cos(player.yaw), sz = -Math.sin(player.yaw), k = this.sitWith.side * 0.95;
+      _t.set(player.pos.x + sx * k, 0, player.pos.z + sz * k);
+      const d = Math.hypot(_t.x - this.pos.x, _t.z - this.pos.z);
+      goal = d > 0.22 ? _t : null; arriveR = 0.18; speedK = 1.3;
+    } else if (this.chaseT > 0 && player && pd > 1.6) {
+      // after the light: just short of it
+      _t.set(player.pos.x - (player.pos.x - this.pos.x) / pd * 1.4, 0, player.pos.z - (player.pos.z - this.pos.z) / pd * 1.4);
+      goal = _t; arriveR = 0.3; speedK = 2.6;
+    }
     else if (this.walkWith > 0 && player) {
       // walking beside him: a little behind and to his right, keeping his pace as far as small legs can
       const sx = Math.cos(player.yaw), sz = -Math.sin(player.yaw), fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -248,7 +353,7 @@ class Person {
     // ---- steering
     const pace = 0.42 * (0.7 + 0.45 * this.anim.T.pace) * speedK;
     let vx = 0, vz = 0;
-    if (goal && (this.moving || away || toward || D || this.walkWith > 0)) {
+    if (goal && (this.moving || away || toward || D || this.walkWith > 0 || this.hide || this.sitWith || this.chaseT > 0)) {
       const dx = goal.x - this.pos.x, dz = goal.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d < arriveR) {
         if (goal === this.target && !D) {
@@ -291,12 +396,22 @@ class Person {
     this.slideT = (this.slideT || 0) - dt;
     this.pos.x = _p.x; this.pos.z = _p.z;
     this.pos.y = this.v.ground(this.pos.x, this.pos.z, this.pos.y + 0.4);
+    if (this.hide) {
+      const d = this.homeDoor(_h);
+      if (Math.hypot(d.x - this.pos.x, d.z - this.pos.z) < 0.45) { this.inside = true; this.rig.group.visible = false; if (this.cords) this.cords.group.visible = false; if (this.pot) this.pot.visible = false; return; }
+    }
+    // little jumps (glee, or copying him)
+    if (this.jumpQ >= 0) { this.jumpQ -= dt; if (this.jumpQ < 0) jumpUp(this, 2.5); }
+    if (this.hopV !== 0 || this.hopY > 0) {
+      this.hopV -= 9.8 * dt; this.hopY += this.hopV * dt;
+      if (this.hopY <= 0) { this.hopY = 0; this.hopV = 0; }
+    }
     // ---- facing: where they walk, else the activity, else the stranger when attentive
     let wantYaw = this.yaw;
     if (sp > 0.06) wantYaw = Math.atan2(this.vel.x, this.vel.z);
     if (D && sp <= 0.06) { if (D.face === 'player' || D.face === undefined) { if (player) wantYaw = toP; } else if (typeof D.face === 'number') wantYaw = D.face; }
     else if ((away && !threat && sp > 0.06) || this.hopT > 0) wantYaw = toP;   // backing off, facing the stranger
-    else if (this.walkWith > 0 && player && sp <= 0.3) wantYaw = player.yaw;    // beside him: facing the way he faces
+    else if ((this.walkWith > 0 || this.sitWith) && player && sp <= 0.3) wantYaw = player.yaw;    // beside him: facing the way he faces
     else if (sp <= 0.06) {
       if (this.attn > 0.35 && hold && player) wantYaw = toP;
       else if (this.faceYaw !== null && !this.moving) wantYaw = this.faceYaw;
@@ -315,18 +430,22 @@ class Person {
     } else if (RX && RX.kind !== 'idle') {
       A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
       const g = RX.gesture;
-      if (g && this.rx && !this.rx._g) { this.rx._g = true; A.gesture(g, g === 'point' ? { target: this._pt } : {}); }
+      if (g && this.rx && !this.rx._g) { this.rx._g = true; A.gesture(g, g === 'point' ? { target: this.rx.target || this._pt } : {}); }
       else if (!g && A.gest && !A.gest.end) A.stopGesture();
     } else {
       A.sit = act.sit && !this.moving && sp < 0.06 ? 1 : 0;
-      const g = act.gesture && settled && Math.abs(dy) < 0.4 ? act.gesture : act.carry && this.moving ? 'offer' : null;
+      const g = act.gesture && settled && Math.abs(dy) < 0.4 ? act.gesture : act.carry && this.moving && (act.carry === true || T.leg === 1) ? (typeof act.carry === 'string' ? act.carry : 'offer') : null;
       if (g && (!A.gest || A.gest.name !== g || A.gest.end)) A.gesture(g);
       else if (!g && A.gest && !A.gest.end) A.stopGesture();
+    }
+    if (this.sitWith && !D && sp < 0.06 && !goal) {
+      A.sit = 1;
+      if (!this.sitWith.said && A.sitW > 0.6) { this.sitWith.said = true; bark(this, 'sit', true); }
     }
     // ---- looking: the stranger when attentive, else company when gathered, else idle
     if (D && D.look !== undefined) A.lookAt(D.look);
     else if (RX && RX.look) A.lookAt(RX.look);
-    else if (this.walkWith > 0 && player) {
+    else if ((this.walkWith > 0 || this.sitWith) && player) {
       // beside him: mostly where they are going, now and then up at him
       this.glanceT = (this.glanceT ?? 2) - dt; if (this.glanceT < -1.6) this.glanceT = 2 + Math.random() * 4;
       A.lookAt(this.glanceT < 0 ? _l.set(player.pos.x, player.pos.y + 1.5, player.pos.z) : null);
@@ -336,18 +455,34 @@ class Person {
       A.lookAt(this.glanceT < 0 ? _l.set(player.pos.x, player.pos.y + 1.2, player.pos.z) : null);
     }
     else if ((this.attn > 0.35 || D) && player) A.lookAt(_l.set(player.pos.x, player.pos.y + 1.2, player.pos.z));
-    else if (act.talk && !this.moving) { const s = this.v.speaker; A.lookAt(s && s !== this && s.ready ? _l.set(s.pos.x, s.pos.y + 0.6, s.pos.z) : null); }
+    else if (act.talk && !this.moving) { const s = this.v.speaker; A.lookAt(s && s !== this && s.ready && s.pos.distanceTo(this.pos) < 5 ? _l.set(s.pos.x, s.pos.y + 0.6, s.pos.z) : null); }
     else A.lookAt(null);
-    this.rig.group.position.copy(this.pos);
+    this.rig.group.position.copy(this.pos); this.rig.group.position.y += this.hopY;
     this.rig.group.rotation.y = this.yaw;
     for (const n in this.ex) A.extra[n] = damp(A.extra[n], this.ex[n], 9, dt);
-    A.update(dt, this.v.groundFn);
+    A.update(dt, this.hopY > 0 ? this._hopG : this.v.groundFn);
     if (this.cords) this.cords.update(dt);
+    // a lump of clay carried on the head, held up with both hands
+    if (this.pot) {
+      const on = A.gest && A.gest.name === 'carry' && !A.gest.end && A.gestW > 0.5;
+      this.pot.visible = on;
+      if (on) { this.rig.bones.head.getWorldPosition(_h); this.pot.position.set(_h.x, _h.y + this.rig.def.head.h * 0.62, _h.z); this.pot.rotation.y = this.yaw; }
+    }
+    // the drum: every beat of a hand on the chest, a soft knock (campLife.js voices it)
+    if (A.gest && A.gest.name === 'drum' && !A.gest.end && player && pd < 20) {
+      const b = Math.floor(A.gest.t * 9 / Math.PI);
+      if (b !== this._beat) { this._beat = b; this.v.taps.push({ p: this, kind: 'drum', k: b }); }
+    }
+    if (A.gest && A.gest.name === 'chime' && !A.gest.end) { this.v.chimeHand = this; } else if (this.v.chimeHand === this) this.v.chimeHand = null;
+    if (A.gest && A.gest.name === 'dig' && !A.gest.end && player && pd < 20) {
+      const b = Math.floor(A.gest.t * 3.2 / (2 * Math.PI) + 0.25);
+      if (b !== this._beat) { this._beat = b; this.v.taps.push({ p: this, kind: 'dig', k: b }); }
+    }
     this.collider.x = this.pos.x; this.collider.z = this.pos.z; this.collider.y0 = this.pos.y; this.collider.y1 = this.pos.y + 0.75; this.collider.yMax = this.collider.y1;
     this.rec.last = { x: Math.round(this.pos.x * 100) / 100, z: Math.round(this.pos.z * 100) / 100, yaw: Math.round(this.yaw * 100) / 100, at: Date.now() };
   }
 }
-const _t = new V(), _p = new V(), _l = new V();
+const _t = new V(), _p = new V(), _l = new V(), _h = new V();
 
 export class Village {
   /**
@@ -358,11 +493,14 @@ export class Village {
     this.world = world; this.hollow = hollow; this.scene = o.scene; this.detail = o.detail ?? 1;
     this.records = loadRecords(); this.lore = loadLore();
     this.people = PEOPLE.map((P, i) => new Person(P, this.records[i], this));
-    this.queue = [...this.people];
+    // the Shelf's people first: they are nearest where he wakes
+    this.queue = [...this.people.slice(2), ...this.people.slice(0, 2)];
     this.clockOffset = 0; this.dirty = false; this.saveT = 0;
     this.listeners = {};
     this.speaker = null; this.speakT = 0;
     this.barks = []; this.strikes = []; this.barkT = 0;   // things said and chambers struck, for encounter.js to voice
+    this.chirps = []; this.taps = [];                    // little sounds between them (encounter.js) and of their work (campLife.js)
+    this.stillT = 0; this.sitter = null; this.chimeHand = null; this.pairT = 1; this.pairCd = {};
     this.groundFn = (x, z, y) => world.collision.groundHeight(x, z, y + 0.5);
     for (const p of this.people) world.collision.add(p.collider);
     this._onHide = () => { if (document.visibilityState === 'hidden') this.save(); };
@@ -390,6 +528,10 @@ export class Village {
       const N = NAMES[p.id];
       p.cords = p.id === 'brann' ? new NoteCords(rig, 8, { cords: 2, bead: 0.0118, gap: 0.025 }) : new NoteCords(rig, N ? N.spire : 12);
       this.scene.add(p.cords.group);
+      if (p.P.schedule.some((e) => ACTS[e[1]].carry === 'carry')) {
+        p.pot = vessel('jar', new THREE.Color(p.P.def.palette.second || '#b87a52').lerp(new THREE.Color('#8a5a3a'), 0.4), 77 + this.people.indexOf(p));
+        p.pot.scale.setScalar(1.25); p.pot.visible = false; this.scene.add(p.pot);
+      }
       const e = p.entryAt(this.phase);
       p.start(e);
       // appear where the day has them (or where they were, if that was recent)
@@ -405,6 +547,8 @@ export class Village {
   update(dt, player) {
     const phase = this.phase;
     this.barkT -= dt;
+    this.stillT = player && player.state === 'ground' && player.speed < 0.15 && !player.armed ? this.stillT + dt : 0;
+    if (this.sitter && !this.sitter.sitWith) this.sitter = null;
     // the gathering: whoever is seated takes turns to speak
     this.speakT -= dt;
     const seated = this.people.filter((p) => p.ready && p.task && p.task.act.talk && !p.moving);
@@ -419,14 +563,45 @@ export class Village {
       const pdist = player ? Math.hypot(player.pos.x - p.pos.x, player.pos.z - p.pos.z) : 1e9;
       const far = pdist > 70;
       if (pdist > 28) p.awayT += dt;
-      p.rig.group.visible = !far;
+      p.rig.group.visible = !far && !p.inside;
       const e = p.entryAt(phase);
-      if (e !== p.entry) p.start(e);
+      if (e !== p.entry && !p.errand && !p.hide && !p.sitWith) p.start(e);
       if (far) continue;
       p.update(dt, player, this.people);
     }
+    this.pairs(dt, player);
     this.saveT += dt;
     if (this.dirty && this.saveT > 10) this.save();
+  }
+
+  /** Passing each other, they greet: a nod, a wave, a chirp (each pair at most twice a minute). */
+  pairs(dt, player) {
+    this.pairT -= dt; if (this.pairT > 0) return; this.pairT = 0.8;
+    this.age = (this.age || 0) + 0.8; if (this.age < 6) return;
+    const now = Date.now(), P = this.people.filter((p) => p.ready && !p.inside && !p.direct && p.rig.group.visible);
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j], key = a.id + b.id;
+      if ((this.pairCd[key] || 0) > now || a.pos.distanceTo(b.pos) > 2.4) continue;
+      if (!(a.moving || b.moving) || (a.task.act.talk && b.task.act.talk)) continue;   // gathered already: they talk anyway
+      this.pairCd[key] = now + 30000 + Math.random() * 30000;
+      const warm = (a.rec.relationships[b.id] || {}).warmth ?? 0.4;
+      for (const [p, o] of [[a, b], [b, a]]) {
+        const g = warm > 0.75 && !p.moving ? 'wave' : 'nod';
+        beginRx(p, 'nod', 1.6, { emotion: warm > 0.7 ? 'happiness' : 'neutral', gesture: g, lookAt: new V(o.pos.x, o.pos.y + 0.6, o.pos.z) });
+      }
+      this.chirps.push({ p: Math.random() < 0.5 ? a : b, mood: warm > 0.7 ? 'happy' : 'calm' });
+    }
+  }
+
+  /** Something wonderful happened near them (a phrase answered, a stone raised): they cheer. */
+  cheer(pos, r = 26) {
+    for (const p of this.people) {
+      if (!p.ready || p.inside || p.direct || !p.rel.met || p.pos.distanceTo(pos) > r) continue;
+      const big = p.rec.personality.caution < 0.6;
+      if (beginRx(p, 'cheer', 2.8, { emotion: 'happiness', gesture: big ? 'clap' : 'nod', bark: Math.random() < 0.5 ? 'cheer' : null, ex: { hp: -0.18 } }) && big) {
+        p.jumpQ = 0.1 + Math.random() * 0.3;
+      }
+    }
   }
 
   save() {

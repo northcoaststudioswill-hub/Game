@@ -31,6 +31,7 @@ import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
 import { ListeningHollow } from './hollowfolk/hollow.js';
 import { Village } from './hollowfolk/village.js';
+import { CampLife } from './hollowfolk/campLife.js';
 import { Encounters } from './hollowfolk/encounter.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
@@ -193,7 +194,10 @@ class Game {
     if (this.traces) { this.traces.dispose(); this.traces = null; }
     if (this.pool) { this.pool.dispose(); this.pool = null; }
     if (this.stones) { this.stones.dispose(); this.stones = null; }
+    if (this.camp) { this.camp.dispose(); this.camp = null; }
     if (!w.site) return;
+    // the Clay Shelf's chimes, kiln and hearth
+    if (this.hollow) { this.camp = new CampLife(w, this.scene, this.hollow, this.village, this.sound); this.camp.register(I, this); }
     // echoes: the people who were here, still caught at the places they were
     this.echoes = new Echoes(w, this.scene);
     this.echoes.register(I, this);
@@ -228,6 +232,7 @@ class Game {
       this.pool.onRound = (r, n) => { this.character.surge(REGION.TORSO, 0.5 + 0.3 * r, 1.2); if (r < n) this.hud.notice('The water answers', `${r} of ${n}`, 'it sings a little more', '#79d3c6', 3); };
       this.pool.onSolved = (first) => {
         this.character.surge(REGION.HEAD, 1.1, 2.2); this.character.surge(REGION.TORSO, 1.0, 2.0);
+        if (this.village) this.village.cheer(this.pool.bank);
         if (first) { P.setFlag('answeredWater'); this.hud.toast('You answered the water', 'Three phrases, sung back stone by stone.<br>The ring of stones keeps a little of the light.', 8); this.journalNew = true; }
         else this.hud.toast('The water, answered', 'Again.', 3);
       };
@@ -240,6 +245,7 @@ class Game {
       this.stones.onRaised = (s, n, total) => {
         this.sound.settle(s.focus, 3); this.rings.spawn(this._cp2 || (this._cp2 = new THREE.Vector3()).set(s.x, s.y + 0.02, s.z), UP, 1.4);
         this.character.surge(REGION.ARM_R, 0.9, 1.4); this.character.surge(REGION.ARM_L, 0.9, 1.4);
+        if (this.village) this.village.cheer(s.focus);
         if (n < total) this.hud.toast(`A pierced stone, raised · ${n} of ${total}`, 'Its hole turned toward the Hollow. When the wind comes through, it will whistle the way home.', 7);
         else { P.setFlag('stonesSet'); this.hud.toast('The way home whistles again', 'Every pierced stone in the valley stands, its hole turned toward the Hollow.', 8); }
         this.journalNew = true;
@@ -481,6 +487,7 @@ class Game {
     if (this.traces) this.traces.update(dt, c.pos);
     if (this.pool) this.pool.update(dt, c);
     if (this.stones) this.stones.update(dt);
+    if (this.camp) this.camp.update(dt, c);
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);

@@ -33,6 +33,7 @@ export const PATHS = [
   [[5.5, -25], [3, -31], [-1.5, -39], [0, -47], [1, -53]],
   [[9.5, -22], [14, -24.5], [19, -23]],
   [[-4.4, 2], [-9, 0.5], [-12, -1.2]],
+  [[3.2, 28.6], [7.2, 29.6], [10.4, 30.2]], [[11.8, 31.4], [13.8, 32.9]], [[12.2, 29.2], [12.6, 26.8]],   // the Clay Shelf
 ];
 
 function segDist(x, z, a, b, out) {
@@ -119,6 +120,8 @@ export function terrainHeight(x, z) {
   h = flat(h, x, z, SITE.ruins.x, SITE.ruins.z, 10, 6, SITE.ruins.y);
   h = flat(h, x, z, SITE.totem.x, SITE.totem.z, 2.6, 3, SITE.totem.y);
   h = flat(h, x, z, SITE.overlook.x, SITE.overlook.z, 4.5, 5, SITE.overlook.y);
+  // Hann's clay pit on the Shelf: a dished hole down through the first layer
+  { const d = Math.hypot((x - 9.2) / 1.15, (z - 26.3) / 0.95); if (d < 1.6) h -= 0.42 * (1 - smoothstep(0.35, 1.25, d)) + 0.03 * (n2 - 0.5); }
   return h;
 }
 

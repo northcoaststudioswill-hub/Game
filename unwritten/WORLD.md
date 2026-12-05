@@ -61,7 +61,11 @@ But he is not the first thing to wake in this valley. The jars woke first.
   before they see one another; a thing that makes no sound is very nearly not there.
 - **How they live.** In the Listening Hollow, built on the old low-kiln site. Oru keeps the song,
   Brann cuts and fires new chambers and mends Hiv's pierced stones when the frost splits them. They
-  gather at the listening stone when the day turns to hear Oru remember.
+  gather at the listening stone when the day turns to hear Oru remember. Up on the terrace, by the
+  Bright Door, a second household lives at **the Clay Shelf** (*Ahn-Hann*): Hann digs the clay under
+  the first layer that every chamber in the valley is fired from, and fires the Shelf's pots; Darra
+  watches the Bright Door; Umu cuts cracked chambers into chime tubes. They walk down to the Hollow
+  by their own track, the slope east of the plaza, not the stairs.
 - **How they end.** They do not die; they *go quiet*. A chamber cracks or its note goes out. The quiet
   are kept in the **spire**, a note each, so they remain part of the song.
 - **What they believe.** That they were made by Makers who left. Some think walkers are the Makers come
@@ -78,6 +82,9 @@ But he is not the first thing to wake in this valley. The jars woke first.
 |---|---|---|---|---|
 | Oru | Oru | the low note that stays in a room after | Who Keeps the Song | Older than the spire. First note was a four-note chord. Named everyone. Spire name 61 notes. |
 | Brann | Brann | a struck stone that does not crack | Who Cuts Chambers True | Came up alone from Ahn-Meru after the walkers. Carries a sherd they have never shown anyone. |
+| Hann | Hann | a breath held in a deep jar | Who Digs the Clay | The Shelf's elder. Warm, teasing, unhurried. Raised Darra from the kiln. Brann's clay comes from Hann's pit. |
+| Darra | Darra | a note that rings twice and will not settle | Who Watches the Bright Door | Young, small, loud. Watched the Bright Door every day; the stranger is the first thing that ever came out of it. Ran to tell Oru. A mimic. |
+| Umu | Umu | a note so soft it is mostly the room | Who Hangs the Chimes | Shy. Light that makes no sound frightens Umu. Hangs chamber-tubes for the wind to play: "they remember who rang them". Drums for Hann's digging. |
 | He | The Silent One | a name without a note | Who Came Down Without a Sound | The first name the spire has kept that has no note in it. |
 
 ### The quiet, in the spire
@@ -197,6 +204,7 @@ the First Stratum.
 |---|---|---|
 | The Waking Chamber | *the Bright Door* | Where he is rebuilt. Chert, the keeper. |
 | The Long Passage | — | Cut through the first layer. Loess, a hand on the wall. |
+| The Clay Shelf | *Ahn-Hann* | Hann's household on the terrace east of the plaza: two dwellings, kiln, drying rack, clay pit and spoil heap, hearth ring, Umu's chimes. Where he meets the Ouren first. |
 | The Terrace | — | Above the basin. The *For Chert* sherd. |
 | The Basin | *Ahn-Dunu*, for Dunu | The floor of the First Stratum. A sherd. |
 | The Stream Crossing | *Rhu-Liri*, the Long Voice, for Liri | The stream echo (Mica and Tufa). Row 9 sherd. |

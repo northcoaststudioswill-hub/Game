@@ -24,7 +24,7 @@ const wait = (s) => ({ wait: s });
 const until = (test, timeout = 10) => ({ until: test, t: timeout });
 const ask = (options) => ({ ask: options });
 const ALWAYS = ['Silent', 'One', 'Hollow'];
-const COLOR = { oru: '#ead9b0', brann: '#e6936c' };
+const COLOR = { oru: '#ead9b0', brann: '#e6936c', hann: '#d8a866', darra: '#eaa08a', umu: '#e3ddcc' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 export class Encounters {
@@ -93,10 +93,15 @@ export class Encounters {
     const u = clear ? 1 : this.understanding(p);
     this.speaker = p;
     // names said aloud are heard, whatever else is not
-    for (const id of ['oru', 'brann']) if (new RegExp('\\b' + LORE_NAMES[id].said + '\\b').test(text)) this.learnName(id, p.id === id ? null : p.id);
+    this.hearNames(p, text);
     const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean), QUIET.slice(0, this.lore.quiet || 0).flatMap((q) => q.said.split('-')));
     this.dlg.say(this.nameOf(p), COLOR[p.id], text, { tone, u, keep, speaking: dur });
     yield wait(Math.max(dur + 0.5, 1.4 + text.length * 0.035 * (0.4 + u)) + extra);
+  }
+
+  /** Names said aloud are heard. */
+  hearNames(p, text) {
+    for (const id in LORE_NAMES) if (id !== 'stranger' && this.P(id) && new RegExp('\\b' + LORE_NAMES[id].said + '\\b').test(text)) this.learnName(id, p.id === id ? null : p.id);
   }
 
   // ------------------------------------------------------------------ staging helpers
@@ -134,7 +139,8 @@ export class Encounters {
       yield* this.line(O, 'You came back. Brann said you would not.', 'calm', 'a slow, pleased note');
       yield* this.line(B, 'I said I did not know. Stand there. Show us what you are.', 'warn', 'a low, ringing hum');
     } else {
-      yield* this.line(O, 'Hm. A walker, down from the bright layers, by the marker stones. Do you hear us at all?', 'question', 'a slow, rising note');
+      const D = this.P('darra'), told = D && D.knows('ran-to-tell');
+      yield* this.line(O, told ? 'So this is what Darra came running about. A walker, out of the Bright Door. Do you hear us at all?' : 'Hm. A walker, down from the bright layers, by the marker stones. Do you hear us at all?', 'question', 'a slow, rising note');
       const saw = B.knows('stranger-raised-light') || B.knows('stranger-struck');
       yield* this.line(B, saw ? 'Oru. Back. It carries light in its arm. I watched it raise it.' : 'Oru. Stand back. We do not know what made it.', 'warn', 'a low, ringing hum');
     }
@@ -222,8 +228,17 @@ export class Encounters {
       this.remember(p, 'named-silent-one', 0.05, 0.05);
       const R = p.rel; R.met = true; R.familiarity = clamp(R.familiarity + 0.3, 0, 1); R.bond = 'the Silent One';
     }
+    this.meetAll();
     this.lore.stage = 'named'; this.lore.name = 'The Silent One'; this.v.dirty = true;
     this.v.save();
+  }
+
+  /** Once the Hollow has named him, word goes up to the Shelf: everyone has, in a way, met him. */
+  meetAll() {
+    for (const p of this.v.people) {
+      const R = p.rel; if (R.met) continue;
+      R.met = true; R.familiarity = clamp(R.familiarity + 0.12, 0, 1); R.bond = 'the Silent One';
+    }
   }
 
   // ------------------------------------------------------------------ later meetings
@@ -266,6 +281,34 @@ export class Encounters {
         [!!this.lore.revealed && R.trust > 0.25, 'The walkers who came down the valley broke chambers open, to hear what was inside. Now you know what was inside.', 'warn'],
         [true, R.trust > 0.3 ? 'Oru likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
+      hann: [
+        [act === 'dig', 'Every chamber in this valley starts as a lump of this. Brann takes it and makes it sing. I only find it.', 'calm'],
+        [act === 'fire', 'Hear the kiln tick? That is the pots inside, telling it where they are.', 'calm'],
+        [act === 'claycarry', 'Out of the pit, onto the rack, into the kiln. A whole life, for a pot. For us too, Oru says.', 'happy'],
+        [act === 'hearth', 'Sit. The hearth stones are warm. Darra fell asleep on that one once, and woke up with a stripe.', 'happy'],
+        [!!F.answeredWater, 'You answered Liri\'s water. Umu has been tuning a chime to it all morning.', 'happy'],
+        [!!F.stonesSet, 'The wind comes up the valley whistling again. Umu\'s chimes answer it, every gust.', 'happy'],
+        [!!(this.P('umu') && this.P('umu').knows('hid-from-stranger')), 'Umu went indoors when your arm lit. Umu goes indoors from thunder, too. Give it time.', 'calm'],
+        [true, 'Darra watches the Bright Door all day. You are the first thing that ever came out of it. Darra has not stopped talking since.', 'happy'],
+        [true, 'The clay up here is the best in the valley: under the first layer, where the old kiln-ash went down. Umu says it rings truer.', 'calm'],
+      ],
+      darra: [
+        [k('ran-to-tell'), 'I ran all the way to Oru! All the way down the long steps! I was first!', 'happy'],
+        [act === 'doorwatch', 'I watch the Bright Door. Nothing ever comes out. And then you did!', 'happy'],
+        [act === 'play', 'Do the jump again! The big one! I can almost do it.', 'happy'],
+        [act === 'claycarry', 'Hann says I carry like a cloud. Clouds are slow. I am not slow.', 'happy'],
+        [!!F.hivSeat, 'You went up the Chimneys? All the way up? Hann will not let me.', 'wonder'],
+        [act === 'gaze', 'From here you can see the whole Hollow. Oru looks so small. Do not tell Oru.', 'happy'],
+        [true, 'What are you? Are you a jar? Hann says you are not a jar. You look a bit like a jar.', 'question'],
+      ],
+      umu: [
+        [k('hid-from-stranger'), '...I went inside, when your arm lit. I am sorry. Light I cannot hear frightens me.', 'sad'],
+        [act === 'chime', '...each tube was a chamber that cracked. Brann gives them to me. In the wind they get a second voice.', 'calm'],
+        [act === 'drum', '...I keep the time for Hann\'s digging. The clay listens. It comes up easier.', 'calm'],
+        [!!F.answeredWater, '...I am tuning a tube to Liri\'s lowest stone. It will be the long one, on the left.', 'calm'],
+        [true, '...if you touch the chimes, touch them gently. They remember who rang them.', 'calm'],
+        [true, '...Darra is loud. Darra is kind, too. It is hard to be both.', 'calm'],
+      ],
     }[p.id];
     const ok = L.filter((x) => x[0]);
     return ok[Math.floor(Math.random() * Math.min(2, ok.length))];
@@ -281,7 +324,8 @@ export class Encounters {
     this.remember(p, 'stranger-asked-name', 0.02, 0.02);
     yield wait(1.0);
     if (p.rel.trust < st.trust) {
-      const no = { oru: ['Not yet. A name is heard when it is ready to be.', 'calm'], brann: ['Hm. Another day.', 'warn'] }[p.id];
+      const no = { oru: ['Not yet. A name is heard when it is ready to be.', 'calm'], brann: ['Hm. Another day.', 'warn'], hann: ['Ha. Not today, walker. Ask me with clay on your hands.', 'happy'],
+        darra: ['Guess! No— do not guess. Later!', 'happy'], umu: ['...not yet.', 'calm'] }[p.id];
       yield* this.line(p, no[0], no[1], 'a short, closed hum');
       return;
     }
@@ -293,7 +337,7 @@ export class Encounters {
     yield* this.line(p, st.text, p.id === 'brann' ? 'calm' : 'wonder', 'a voice that rings after the note', 0.8);
     const i = this.lore.told[p.id] = (this.lore.told[p.id] || 0) + 1;
     this.v.dirty = true;
-    const C = { oru: [0, 'first-note', 1, 'deed-name', 2, 'spire-name'], brann: [0, 'said-name', 1, 'note-cords'] }[p.id];
+    const C = { oru: [0, 'first-note', 1, 'deed-name', 2, 'spire-name'], brann: [0, 'said-name', 1, 'note-cords'] }[p.id] || [];
     for (let k = 0; k < C.length; k += 2) if (C[k] === i - 1) this.learnCustom(C[k + 1]);
     this.g.emitUi('story', { id: p.id, said: N.said, n: i });
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
@@ -334,7 +378,7 @@ export class Encounters {
   /** Sherds carried that this person has not yet been shown (Oru: again, once there are three). */
   canShowSherds(p) {
     const S = this.g.sherds, n = S ? S.count : 0, k = this.lore.sherds[p.id] || 0;
-    if (!n) return false;
+    if (!n || (p.id !== 'oru' && p.id !== 'brann')) return false;
     return p.id === 'oru' ? (k === 0 || (k === 1 && n >= 3 && (this.lore.histories || 0) >= 1)) : k === 0;
   }
 
@@ -531,11 +575,14 @@ export class Encounters {
       if (this.script || this.dlg.options || !b.p.ready || this.dist(b.p) > 16) continue;
       const u = this.understanding(b.p);
       const dur = this.voices.speak(b.p, b.mood, clamp(b.text.length * 0.035, 0.6, 2.4));
-      const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean));
+      if (this.lore.stage === 'named') this.hearNames(b.p, b.text);
+      const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean), b.keep || []);
       this.dlg.say(this.nameOf(b.p), COLOR[b.p.id], b.text, { u, keep, speaking: dur, seconds: Math.max(2.4, 1.2 + b.text.length * 0.05) });
       this._glance = { p: b.p, t: 2.2 };
     }
-    for (const p of v.strikes.splice(0)) if (p.ready && this.dist(p) < 18) this.voices.firstNote(p, [Math.floor(Math.random() * 3) + 2]);
+    for (const s of v.strikes.splice(0)) { const p = s.p || s; if (p.ready && this.dist(p) < 18) this.voices.firstNote(p, s.notes || [Math.floor(Math.random() * 3) + 2]); }
+    // a chirp between two of them as they pass (no words shown: it is not said to him)
+    for (const c of v.chirps.splice(0)) if (!this.script && c.p.ready && this.dist(c.p) < 16) this.voices.speak(c.p, c.mood, 0.35 + Math.random() * 0.3);
   }
 
   update(dt) {
@@ -577,6 +624,7 @@ export class Encounters {
     if (this.cooldown > 0) return;
     // first contact: once the stranger comes close enough, unarmed, and they have seen them
     const L = this.lore, O = this.P('oru'), B = this.P('brann');
+    if (L.stage === 'named' && !this._metAll) { this._metAll = true; this.meetAll(); }
     const calm = !c.armed && c.state === 'ground';
     if (L.stage !== 'named') {
       const close = Math.min(this.dist(O), this.dist(B)) < 5.5 || Math.hypot(c.pos.x - HOLLOW.gather.x, c.pos.z - HOLLOW.gather.z) < 4;
@@ -601,7 +649,7 @@ export class Encounters {
     }
   }
   refresh() {
-    for (const [p, it] of this.items) { it.enabled = this.lore.stage === 'named' && !this.script && p.ready; it.prompt = 'Listen to ' + this.nameOf(p); }
+    for (const [p, it] of this.items) { it.enabled = this.lore.stage === 'named' && !this.script && p.ready && !p.inside; it.prompt = 'Listen to ' + this.nameOf(p); }
     if (this.spireItem) this.spireItem.enabled = this.lore.stage === 'named' && !this.script;
     if (this.bedItem) this.bedItem.enabled = !!this.lore.revealed && !this.script && this.g.sherds.carried > 0;
   }

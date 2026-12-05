@@ -18,7 +18,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** Which reactions may cut into which (higher wins). */
-const PRI = { idle: 0, wonder: 2, space: 2, hello: 3, greet: 3, strike: 3, laugh: 3, startle: 5 };
+const PRI = { idle: 0, nod: 1, mimic: 1, wonder: 2, space: 2, peek: 2, sit: 2, hello: 3, greet: 3, strike: 3, laugh: 3, send: 3, cheer: 4, startle: 5 };
 
 /** What they say, by person and by what happened: [text, mood]. */
 export const BARKS = {
@@ -34,6 +34,8 @@ export const BARKS = {
     walk: [['I will walk with you a while. Slowly.', 'calm'], ['Wait. I am coming too.', 'happy']],
     walkLost: [['Go on, then. My legs are older than the spire.', 'happy']],
     walkEnd: [['Here I stop. Mind the stones.', 'calm'], ['That is far enough for these old feet.', 'calm']],
+    cheer: [['Ha! The whole valley heard that.', 'happy'], ['There. Now that is a thing worth a note.', 'happy']],
+    sit: [['Stillness. Good. I will keep you company.', 'calm'], ['Sit, then. The Hollow is quieter with two.', 'calm']],
   },
   brann: {
     startle: [['—!', 'warn']],
@@ -45,8 +47,51 @@ export const BARKS = {
     hello: [['Back, then.', 'calm'], ['Hm. You again.', 'calm']],
     space: [['Space, walker.', 'warn'], ['Back. Give me room to work.', 'warn']],
     strike: [['Listen. This one wants to be a bowl.', 'calm'], ['Hear that? Not true yet. Close.', 'calm']],
+    cheer: [['Hm. Not bad, walker.', 'calm']],
+  },
+  // the Clay Shelf
+  hann: {
+    startle: [['Hoh—!', 'warn']],
+    laugh: [['Ha! Down like a wet pot.', 'happy'], ['Heavy feet. You would crack a kiln floor.', 'happy']],
+    jump: [['Up and down, up and down. You and Darra both.', 'happy']],
+    climb: [['Mind the edge, now.', 'calm']],
+    form: [['Now there is something no kiln ever fired.', 'wonder']],
+    greet: [['Hm-hm. And to you, walker.', 'calm']],
+    hello: [['Back on the Shelf! Sit, sit.', 'happy'], ['There is the quiet one.', 'happy']],
+    space: [['Ho. You are standing in my clay.', 'happy']],
+    send: [['Oru. Go down to Oru.', 'calm', ['Oru']], ['Down there, by the spire. Oru will know what you are.', 'calm', ['Oru']]],
+    darra: [['Darra!', 'warn'], ['Darra. Leave the walker be.', 'warn'], ['Darra, the clay will not carry itself.', 'warn']],
+    cheer: [['Ha! Hear that!', 'happy'], ['Well done, walker. Well done.', 'happy']],
+    sit: [['Mm. A sit by the fire. That is the best part of digging.', 'calm']],
+  },
+  darra: {
+    startle: [['Eep!', 'fear']],
+    laugh: [['Again! Do it again!', 'happy'], ['Boom! Like the kiln!', 'happy']],
+    jump: [['Up! Me too!', 'happy']],
+    climb: [['Higher! Go higher!', 'happy']],
+    form: [['Wait for me! Wait!', 'happy']],
+    greet: [['Hello hello hello.', 'happy']],
+    hello: [['You came back! Hann! It came back!', 'happy', ['Hann']]],
+    space: [['You have no sound in you at all. I listened.', 'wonder']],
+    herald: [['Oru! Oru! Something came out of the Bright Door!', 'happy', ['Oru']]],
+    mimic: [['Look! I am you!', 'happy'], ['Like this? Like this?', 'happy']],
+    cheer: [['Again! Again!', 'happy'], ['Did you hear? Did you hear it?', 'happy']],
+    sit: [['I will sit too.', 'happy'], ['We are both being still. Shh.', 'happy']],
+  },
+  umu: {
+    startle: [['—', 'fear']],
+    peek: [['...is it gone?', 'question'], ['...', 'question']],
+    greet: [['...hello.', 'calm']],
+    hello: [['...you again. Good.', 'calm']],
+    space: [['Too close. Please.', 'warn']],
+    form: [['Oh. A song with no sound.', 'wonder']],
+    cheer: [['Oh—!', 'happy']],
+    chimes: [['The wind knows that one.', 'calm'], ['...you touched them gently. Thank you.', 'calm']],
   },
 };
+
+/** Where the Hollow is, for pointing at (the gathering ring, a little above the ground). */
+const HOLLOW_PT = new V(-12.0, 2.0, 8.6);
 
 /** Per-person reaction state, added to a Person once. */
 export function initReactions(p) {
@@ -54,15 +99,30 @@ export function initReactions(p) {
   p.idleT = 2 + Math.random() * 6; p.awayT = p.rel.met ? 60 : 0; p.waveSeen = -1e9; p.hopT = 0; p.hop = new V();
   p.ex = { hp: 0, hr: 0, crouch: 0, lean: 0 };
   p._pt = new V(); p._lk = new V();
+  p.sendCd = 0; p.sitCd = 20; p.sitWith = null; p.chaseT = 0; p.mimicCd = 0; p.jumpQ = -1; p.hopY = 0; p.hopV = 0;
 }
+
+/** Start a reaction (unless a weightier one is under way). o: emotion, gesture, look, ex, bark... */
+export function beginRx(p, kind, dur, o = {}) {
+  const cur = p.rx;
+  if (cur && cur.t < cur.dur && (PRI[cur.kind] ?? 0) > (PRI[kind] ?? 0)) return false;
+  if (cur && cur.kind === kind && cur.t < cur.dur) return false;
+  for (const n in p.ex) p.ex[n] = 0;
+  p.rx = { kind, dur, t: 0, ...o };
+  if (o.bark) bark(p, o.bark, kind === 'startle' || kind === 'cheer');
+  return true;
+}
+
+/** A little jump straight up (glee, or copying him). */
+export function jumpUp(p, v = 2.4) { if (p.hopY <= 0.001) p.hopV = v; }
 
 /** Say a few words (if neither they nor anyone else has just spoken). */
 export function bark(p, kind, force = false) {
   const L = BARKS[p.id] && BARKS[p.id][kind];
   if (!L || (!force && (p.barkT > 0 || p.v.barkT > 0))) return;
-  const [text, mood] = pick(L);
+  const [text, mood, keep] = pick(L);
   p.barkT = 9 + Math.random() * 5; p.v.barkT = 3.5;
-  p.v.barks.push({ p, text, mood });
+  p.v.barks.push({ p, text, mood, keep });
 }
 
 /** A quick hop back, away from the stranger. */
@@ -80,16 +140,9 @@ function hop(p, player, pd, speed) {
 export function react(p, dt, player, pd, toP, sees) {
   const R = p.rel, pers = p.rec.personality, guarded = pers.caution > 0.6;
   p.barkT -= dt; p.walkCd -= dt; p.greetCd -= dt; p.strikeCd -= dt;
-  const now = performance.now() / 1000;
-  const begin = (kind, dur, o = {}) => {
-    const cur = p.rx;
-    if (cur && cur.t < cur.dur && (PRI[cur.kind] ?? 0) > (PRI[kind] ?? 0)) return false;
-    if (cur && cur.kind === kind && cur.t < cur.dur) return false;
-    for (const n in p.ex) p.ex[n] = 0;
-    p.rx = { kind, dur, t: 0, ...o };
-    if (o.bark) bark(p, o.bark, kind === 'startle');
-    return true;
-  };
+  p.sendCd -= dt; p.sitCd -= dt; p.chaseT -= dt; p.mimicCd -= dt;
+  const now = performance.now() / 1000, V0 = p.v, mimic = p.id === 'darra';
+  const begin = (kind, dur, o) => beginRx(p, kind, dur, o);
   p._pt.set(player.pos.x, player.pos.y + 1.25, player.pos.z);
 
   // ---- what he did this frame
@@ -98,6 +151,12 @@ export function react(p, dt, player, pd, toP, sees) {
       if (begin('startle', 1.3, { emotion: 'fear', gesture: guarded ? null : 'cover', ex: { crouch: 0.32, hp: 0.18 }, bark: R.met ? null : 'startle', after: true })) hop(p, player, pd, guarded ? 0.6 : 1.4);
     } else if (e.type === 'dodge' && sees && pd < 4.5) {
       if (begin('startle', 1.1, { emotion: 'fear', gesture: guarded ? null : 'cover', ex: { crouch: 0.25 }, after: true })) hop(p, player, pd, guarded ? 0.5 : 1.2);
+    } else if (e.type === 'jump' && mimic && sees && pd < 10) {
+      // Darra copies him: a hop of their own, a beat later
+      p.jumpQ = 0.22 + Math.random() * 0.1;
+      if (begin('mimic', 1.4, { emotion: 'happiness', ex: { hp: -0.2 }, bark: p.mimicCd <= 0 && Math.random() < 0.35 ? 'mimic' : null })) p.mimicCd = 6;
+      const H = V0.person('hann');
+      if (H && H.ready && Math.random() < 0.25 && H.pos.distanceTo(p.pos) < 10) bark(H, 'darra');
     } else if ((e.type === 'jump' || e.type === 'climb') && sees && pd < 11 && Math.random() < 1 - R.familiarity * 0.7) {
       begin('wonder', 2.4, { emotion: 'curiosity', ex: { hr: (Math.random() < 0.5 ? -1 : 1) * 0.3, hp: -0.14 },
         gesture: !guarded && Math.random() < 0.45 ? 'point' : null, bark: R.met && Math.random() < 0.6 ? e.type : null });
@@ -109,8 +168,14 @@ export function react(p, dt, player, pd, toP, sees) {
   }
   // the waveform: he thins to a line of light, and still makes no sound
   if (player.state === 'wave' && sees && pd < 12) {
-    if (now - p.waveSeen > 25) begin('wonder', 3.2, { emotion: 'curiosity', ex: { hr: 0.32, hp: -0.1, lean: 0.06 }, bark: R.met ? 'form' : null });
+    if (now - p.waveSeen > 25) begin('wonder', 3.2, { emotion: 'curiosity', ex: { hr: 0.32, hp: -0.1, lean: 0.06 }, bark: R.met || mimic ? 'form' : null });
     p.waveSeen = now;
+    if (mimic) p.chaseT = 2.5;                          // Darra runs after the light
+  }
+  // Darra copies his crouch, for as long as he holds it
+  if (mimic && player.crouching && sees && pd < 7 && !(p.rx && p.rx.kind === 'greet')) {
+    if (p.rx && p.rx.kind === 'mimic' && p.rx.t < p.rx.dur) { p.rx.dur = Math.max(p.rx.dur, p.rx.t + 0.5); p.rx.ex = { crouch: 0.5, hp: 0.15 }; }
+    else begin('mimic', 0.8, { emotion: 'happiness', ex: { crouch: 0.5, hp: 0.15 } });
   }
   // the stone-greeting: crouched, still, facing them
   const faces = Math.cos(wrapA(player.yaw - wrapA(toP + Math.PI)));
@@ -130,6 +195,22 @@ export function react(p, dt, player, pd, toP, sees) {
     p.closeT = -5;
     if (guarded) { if (begin('space', 2.0, { emotion: 'suspicion', ex: { hp: -0.06, lean: -0.08 }, bark: R.met ? 'space' : null })) hop(p, player, pd, 0.7); }
     else begin('space', 2.4, { emotion: 'amusement', ex: { hp: -0.38, hr: 0.18 }, look: 'up', bark: R.met ? 'space' : null });
+  }
+  // before the Hollow has met him, Hann points him down the valley, to Oru
+  if (p.id === 'hann' && !R.met && V0.lore.stage !== 'named' && sees && pd < 7 && p.sendCd <= 0 && player.speed < 2.5) {
+    if (begin('send', 3.4, { emotion: 'neutral', gesture: 'point', target: HOLLOW_PT, look: null, bark: 'send', lookAt: HOLLOW_PT })) p.sendCd = 30 + Math.random() * 15;
+  }
+  // he stands still a long while: one of the easy ones comes and sits beside him
+  if (!guarded && R.met && R.trust > 0.12 && !p.sitWith && p.sitCd <= 0 && V0.stillT > 8 && pd < 8 && sees && !V0.sitter
+      && p.task && !['sing', 'work', 'dig', 'fire', 'chime'].includes(p.task.name) && !player.armed) {
+    p.sitWith = { t: 25 + Math.random() * 15, side: Math.random() < 0.5 ? 1 : -1, said: false }; V0.sitter = p;
+  }
+  if (p.sitWith) {
+    p.sitWith.t -= dt;
+    if (p.sitWith.t <= 0 || pd > 4.5 || (V0.stillT === 0 && player.speed > 1.2) || player.armed) {
+      p.sitWith = null; p.sitCd = 120 + Math.random() * 60; if (V0.sitter === p) V0.sitter = null;
+      p.start(p.entry);
+    }
   }
   // Brann at the bench holds up a chamber and strikes it for him
   if (p.id === 'brann' && p.task && p.task.name === 'work' && !p.moving && R.trust > 0.3 && pd < 3.4 && sees && p.strikeCd <= 0) {
@@ -173,7 +254,7 @@ export function react(p, dt, player, pd, toP, sees) {
     if (rx.ex) for (const n in rx.ex) p.ex[n] = rx.ex[n] * Math.max(0, k);
     if (rx.strike && rx.t > rx.strike) { rx.strike = 0; p.v.strikes.push(p); }
     out = { emotion: rx.emotion, intensity: 1, gesture: rx.gesture && rx.t < rx.dur - 0.4 ? rx.gesture : null,
-      look: rx.look === 'up' ? p._lk.set(player.pos.x, player.pos.y + 1.7, player.pos.z) : rx.look || (rx.kind !== 'idle' ? p._pt : null), kind: rx.kind };
+      look: rx.look === 'up' ? p._lk.set(player.pos.x, player.pos.y + 1.7, player.pos.z) : rx.lookAt || rx.look || (rx.kind !== 'idle' && rx.kind !== 'mimic' ? p._pt : null), kind: rx.kind };
     if (rx.t >= rx.dur) {
       for (const n in p.ex) p.ex[n] = 0;
       // a fright from someone they know turns to amusement at themselves
