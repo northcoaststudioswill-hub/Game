@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oops In Advance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2a1d28">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* OOPS IN ADVANCE: a Mistake Bay platformer.
+   The look is the show's: paper cut-outs on a farm-stand set, ink edges, a little stop-motion boil.
+   Mustard for Zeke, tan for Beef, coral for June. Luckiest Guy for loud, Patrick Hand for talk.
+   The canvas is 480x270 and scales to fit; on a phone the pad sits under it in portrait, over it in landscape.
+   Everything else is drawn in the canvas. */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#2a1d28;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:'Patrick Hand',sans-serif}
+#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+body.port #wrap{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 8px)}
+canvas{display:block;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);image-rendering:auto}
+#pad{display:none;position:fixed;left:0;right:0;bottom:0;height:150px;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none}
+body.touch #pad{display:block}
+#dpad{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:132px;height:84px;border-radius:42px;background:rgba(255,250,236,.16);border:2px solid rgba(255,250,236,.35);pointer-events:auto;touch-action:none}
+#dpad::before,#dpad::after{content:'';position:absolute;top:50%;width:0;height:0;border:12px solid transparent;margin-top:-12px}
+#dpad::before{left:12px;border-right-color:rgba(255,250,236,.7)}
+#dpad::after{right:12px;border-left-color:rgba(255,250,236,.7)}
+.b{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #2a1d28;font:20px 'Luckiest Guy',sans-serif;color:#2a1d28;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.b.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#bj{right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:76px;height:76px;background:#ffd23a}
+#bt{right:calc(102px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:58px;height:58px;background:#7ad86a;font-size:13px}
+#bb{right:calc(100px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:46px;height:46px;background:#e84040;color:#fff;font-size:11px}
+#bs,#bm{width:38px;height:28px;border-radius:9px;background:rgba(255,250,236,.85);font-size:12px;bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+#bs{right:calc(10px + env(safe-area-inset-right))}
+#bm{right:calc(54px + env(safe-area-inset-right))}
+#rot{display:none;position:fixed;left:0;right:0;top:46%;text-align:center;color:rgba(255,246,224,.75);font-size:18px;padding:0 24px}
+body.port.touch #rot{display:block}
+#bs,#bm{display:none}
+body.touch #bs,body.touch #bm{display:flex}
+#pad .b:not(#bs):not(#bm){font-size:15px}
+#bj{font-size:18px!important}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="rot">Turn your phone sideways for a bigger screen.<br>Zeke would not. Beef would.</div>
+<div id="pad">
+  <div id="dpad" aria-label="move"></div>
+  <div class="b" id="bj" data-k="jump">JUMP</div>
+  <div class="b" id="bt" data-k="throw">THROW</div>
+  <div class="b" id="bb" data-k="btn">PRESS</div>
+</div>
+<div class="b" id="bs" data-k="start">II</div>
+<div class="b" id="bm" data-k="mute">♪</div>
+<script>
+/*@include engine.js*/
+/*@include art.js*/
+/*@include level1.js*/
+/*@include game.js*/
+/*@include draw.js*/
+</script>
+</body>
+</html>
