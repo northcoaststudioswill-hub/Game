@@ -12,6 +12,10 @@ into one classic <script>. That only works for the plain module style the game u
 build refuses (with the reason) anything else: default exports, export lists, `export let`,
 dynamic import(), import.meta, or an import cycle. Fonts still come from Google Fonts when
 online; offline the page falls back to system fonts.
+
+Recorded songs (music/*.mp3) and voice lines (voice/*.mp3) are NOT inlined: they stay files next to
+rebound.html and must be shipped with it. The build writes which ones exist into the page, so it only
+asks for files that are there; with none, the game uses its synthesized music and babble.
 """
 import json
 import os
@@ -156,9 +160,18 @@ def main():
     if '/*@VOICE_FILES*/null' not in html:
         fail('voice.js lost its /*@VOICE_FILES*/null marker')
     html = html.replace('/*@VOICE_FILES*/null', json.dumps(vids))
+    # recorded songs (MUSIC.md), the same way: music/*.mp3 -> the page's list and music/list.json
+    mdir = os.path.join(HERE, 'music')
+    mids = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp3')) if os.path.isdir(mdir) else []
+    if os.path.isdir(mdir):
+        with open(os.path.join(mdir, 'list.json'), 'w', encoding='utf-8') as f:
+            json.dump(mids, f)
+    if '/*@MUSIC_FILES*/null' not in html:
+        fail('audio.js lost its /*@MUSIC_FILES*/null marker')
+    html = html.replace('/*@MUSIC_FILES*/null', json.dumps(mids))
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(html)
-    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order), 'voice_files': len(vids),
+    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order), 'voice_files': len(vids), 'songs': len(mids),
                       'unused_modules': unused}))
 
 

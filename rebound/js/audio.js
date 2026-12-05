@@ -8,9 +8,11 @@ export class Audio {
   constructor() {
     this.ctx = null; this.enabled = true; this.musicVol = 0.5; this.sfxVol = 0.8;
     this.loops = {}; this.intensity = 0; this.track = null; this.step = 0; this.nextT = 0;
+    this.songs = new Set(Array.isArray(SONGS_BUILT) ? SONGS_BUILT : []); this.songEls = {}; this.song = null; this._lastTick = 0;
+    if (!Array.isArray(SONGS_BUILT)) { try { fetch('music/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { this.songs = new Set(l || []); const t = this.track; this.track = null; if (t) this.playTrack(t); }).catch(() => {}); } catch (_) { /* no fetch */ } }
   }
   init() {
-    if (this.ctx) { this.ctx.resume?.(); return; }
+    if (this.ctx) { this.ctx.resume?.(); for (const k in this.songEls) { const e = this.songEls[k]; if (e.want && e.el.paused) e.el.play()?.catch?.(() => {}); } return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { this.enabled = false; return; }
     const c = this.ctx;
     this.master = c.createGain(); this.master.gain.value = 0.8;
@@ -128,15 +130,44 @@ export class Audio {
   }
 
   // ---------- music ----------
+  // A track with a recorded song (MUSIC.md, music/*.mp3) plays the song; the rest use the synth below.
   playTrack(name) {
     if (!this.ctx || this.track === name) return;
     this.track = name; this.step = 0; this.nextT = this.ctx.currentTime + 0.1;
+    this._song(SONG_FOR[name]);
   }
+  _song(id) {
+    if (!this.songs.has(id)) id = null;
+    for (const k in this.songEls) { const e = this.songEls[k]; e.want = k === id ? 1 : 0; }
+    if (!id) { this.song = null; return; }
+    let e = this.songEls[id];
+    if (!e) {
+      const el = new window.Audio(`music/${id}.mp3`); el.loop = true; el.preload = 'auto'; el.volume = 0;
+      e = this.songEls[id] = { el, vol: 0, want: 1 };
+    }
+    this.song = id;
+    if (e.el.paused) { if (e.vol < 0.01 && !SONG_KEEP[id]) e.el.currentTime = 0; e.el.play()?.catch?.(() => { e.blocked = true; }); }
+  }
+  // fades between songs, follows the Music volume and ducks under voice lines
+  _songsTick(dt) {
+    const duck = this.songDuck ?? 1;
+    for (const k in this.songEls) {
+      const e = this.songEls[k];
+      e.vol += Math.max(-dt / 1.2, Math.min(dt / 0.8, e.want - e.vol));
+      e.el.volume = Math.max(0, Math.min(1, e.vol * this.musicVol * 0.9 * duck));
+      if (e.want === 0 && e.vol <= 0.001 && !e.el.paused) e.el.pause();
+      if (e.want === 1 && e.blocked && this.ctx?.state === 'running') { e.blocked = false; e.el.play()?.catch?.(() => { e.blocked = true; }); }
+    }
+  }
+  duckSongs(on) { this.songDuck = on ? 0.35 : 1; }
   setIntensity(x) { this.intensity = clamp(x, 0, 1); }
   tick() {
     if (!this.ctx || !this.track) return;
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - (this._lastTick || now)); this._lastTick = now;
+    this._songsTick(dt);
+    if (this.song) return; // a recorded song is playing: the synth rests
     const c = this.ctx;
-    const T = TRACKS[this.track];
+    const T = TRACKS[this.track] || TRACKS[SYNTH_FALLBACK[this.track]] || TRACKS.city;
     const spb = 60 / T.bpm / 4; // 16th notes
     const gtrTarget = T.gtrAlways ? 0.5 : this.intensity * 0.55;
     this.bus.gtr.gain.setTargetAtTime(gtrTarget, c.currentTime, 0.3);
@@ -196,6 +227,16 @@ export class Audio {
 }
 
 // patterns: 16 steps. bass digits are semitone offsets from root.
+// recorded songs: which track plays which file (music/<id>.mp3). build.py writes the list of files that exist
+// into the single-file build; the unbuilt page reads music/list.json. Tracks without a file use the synth.
+const SONGS_BUILT = /*@MUSIC_FILES*/null;
+const SONG_FOR = {
+  menu: '01-it-bounces-back', city: '02-scrap-city', night: '03-neon-nights', park: '04-the-playground',
+  challenge: '05-on-the-clock', crown: '06-who-wears-the-crown', boss: '07-lights-out', gilt: '08-everything-shines',
+  gilded: '09-gilded', credits: '10-keep-skating',
+};
+const SONG_KEEP = { '02-scrap-city': true, '03-neon-nights': true }; // free-roam loops pick up where they left off
+const SYNTH_FALLBACK = { night: 'city', crown: 'challenge', boss: 'challenge', gilt: 'menu', gilded: 'city', credits: 'menu' };
 const TRACKS = {
   city: { // skate punk with a funky bass
     bpm: 168, key: 52, prog: [0, 0, 5, 3, 0, 0, 7, 5],

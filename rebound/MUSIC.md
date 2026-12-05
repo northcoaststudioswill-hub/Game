@@ -4,6 +4,22 @@ Ten tracks for Will to make in Suno. Each has where it plays, a style prompt to 
 box, what to leave out, how it should feel, and lyrics where it has them. The game keeps its synthesized
 music as a fallback, so tracks can land one at a time.
 
+**In the game so far** (files in `music/`, named by track number so Suno's titles don't matter; run
+`python3 build.py` after adding one):
+
+| # | Track | File | Status |
+|---|---|---|---|
+| 1 | It Bounces Back | `01-it-bounces-back.mp3` | **in** (title menu), 2:03 |
+| 2 | Scrap City | `02-scrap-city.mp3` | **in** (free roam by day), 1:56 |
+| 3 | Neon Nights | `03-neon-nights.mp3` | **in** (free roam at night, after Grimlamp), 3:02 |
+| 4 | The Playground | `04-the-playground.mp3` | waiting |
+| 5 | On the Clock | `05-on-the-clock.mp3` | waiting |
+| 6 | Who Wears the Crown? | `06-who-wears-the-crown.mp3` | waiting (needs a hook in the game) |
+| 7 | Lights Out | `07-lights-out.mp3` | waiting (needs a hook in the game) |
+| 8 | Everything Shines | `08-everything-shines.mp3` | waiting (needs a hook in the game) |
+| 9 | Gilded | `09-gilded.mp3` | waiting (Act 3) |
+| 10 | Keep Skating | `10-keep-skating.mp3` | waiting (the ending) |
+
 ## The sound of Scrap City
 
 **One idea:** *junkyard skate-funk.* A city built from everything the world threw away should sound like
