@@ -1,0 +1,202 @@
+// Sound, made on the spot: no audio files. Everything is filtered noise and a few sine partials,
+// shaped by envelopes, so it costs a few kilobytes and stays in the build's material palette:
+// wind over strata, grit underfoot, struck stone, and the amber memory as a slow chord.
+//
+// Browsers (iOS above all) only allow sound after a user gesture, so the context is created and
+// resumed from the first touch, click or key. Until then every call is a cheap no-op.
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+export class Sound {
+  constructor() {
+    this.ctx = null; this.volume = 0.8; this.ready = false;
+    this.listener = { x: 0, y: 0, z: 0, yaw: 0 };
+    this.speed = 0; this._waterT = 0; this.waterNear = 0;
+    const unlock = () => this.unlock();
+    for (const e of ['pointerdown', 'touchend', 'keydown', 'mousedown']) addEventListener(e, unlock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
+    });
+  }
+
+  unlock() {
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    // iOS: a one-sample buffer played inside the gesture wakes the output
+    const b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
+    this.comp = ctx.createDynamicsCompressor();
+    this.comp.threshold.value = -14; this.comp.knee.value = 10; this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
+    this.master = ctx.createGain(); this.master.gain.value = this.volume;
+    this.master.connect(this.comp); this.comp.connect(ctx.destination);
+    // two seconds of white noise, shared by every voice (each starts at a random offset)
+    const n = ctx.sampleRate * 2, nb = this.noise = ctx.createBuffer(1, n, ctx.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    // a darker noise for wind and water (integrated, so the hiss is gone)
+    const bb = this.brown = ctx.createBuffer(1, n, ctx.sampleRate), e = bb.getChannelData(0);
+    let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; e[i] = last * 3.5; }
+    this._ambience();
+    this.ready = true;
+  }
+
+  setVolume(v) { this.volume = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+
+  // ------------------------------------------------------------------ building blocks
+  /** A voice's output: distance falloff and stereo placement relative to the listener. */
+  _out(pos, gain) {
+    const ctx = this.ctx, g = ctx.createGain();
+    let level = gain, pan = 0;
+    if (pos) {
+      const L = this.listener, dx = pos.x - L.x, dz = pos.z - L.z, dy = (pos.y ?? L.y) - L.y, d = Math.hypot(dx, dy, dz);
+      level *= 1 / (1 + Math.max(0, d - 2) / 5);
+      if (d > 0.3) pan = clamp((dx * Math.cos(L.yaw) - dz * Math.sin(L.yaw)) / d, -1, 1) * -0.75;
+    }
+    if (level < 0.002) return null;
+    g.gain.value = level;
+    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.master); }
+    else g.connect(this.master);
+    return g;
+  }
+
+  /** Filtered noise with an attack/decay envelope. */
+  _noise(out, { t = 0, dur = 0.1, type = 'bandpass', freq = 1000, q = 1, gain = 1, attack = 0.003, sweep = 0, brown = false, rate = 1 }) {
+    const ctx = this.ctx, t0 = ctx.currentTime + t;
+    const src = ctx.createBufferSource(); src.buffer = brown ? this.brown : this.noise; src.playbackRate.value = rate;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * sweep), t0 + dur);
+    const g = ctx.createGain(); g.gain.value = 0;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + attack + dur);
+    src.connect(f); f.connect(g); g.connect(out);
+    src.start(t0, Math.random() * 1.8); src.stop(t0 + attack + dur + 0.05);
+  }
+
+  /** A decaying sine partial (optionally gliding). */
+  _tone(out, { t = 0, freq = 440, dur = 0.3, gain = 0.3, attack = 0.004, glide = 0, type = 'sine' }) {
+    const ctx = this.ctx, t0 = ctx.currentTime + t;
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq;
+    if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * glide), t0 + attack + dur);
+    const g = ctx.createGain(); g.gain.value = 0;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0006, t0 + attack + dur);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + attack + dur + 0.05);
+  }
+
+  // ------------------------------------------------------------------ ambience
+  _ambience() {
+    const ctx = this.ctx;
+    const loop = (buf, type, freq, q) => {
+      const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = 0;
+      s.connect(f); f.connect(g); g.connect(this.master); s.start(0, Math.random() * 1.9);
+      return { f, g };
+    };
+    this.wind = loop(this.brown, 'lowpass', 420, 0.6);          // the body of the wind
+    this.whistle = loop(this.noise, 'bandpass', 900, 9);        // air finding an edge of rock
+    this.water = loop(this.brown, 'bandpass', 700, 0.9);        // the stream
+    this.waterHi = loop(this.noise, 'bandpass', 2600, 1.4);     // its fine chatter
+    this.ambT = 0;
+  }
+
+  /** Called every frame. `listener`: camera position and yaw; `player`: speed and height; `water`: 0..1 nearness. */
+  update(dt, cam, camYaw, speed) {
+    if (!this.ready) return;
+    const L = this.listener; L.x = cam.x; L.y = cam.y; L.z = cam.z; L.yaw = camYaw; this.speed = speed;
+    const t = this.ctx.currentTime, a = (this.ambT += dt);
+    // gusts: two slow beats, a little more wind in the ears when running
+    const gust = 0.5 + 0.3 * Math.sin(a * 0.23) + 0.2 * Math.sin(a * 0.61 + 1.3);
+    const high = clamp((cam.y - 2) / 14, 0, 1);
+    this.wind.g.gain.setTargetAtTime((0.08 + 0.065 * gust + 0.05 * high) * (1 + 0.04 * speed), t, 0.3);
+    this.wind.f.frequency.setTargetAtTime(300 + 260 * gust + 30 * speed, t, 0.4);
+    this.whistle.g.gain.setTargetAtTime(0.006 + 0.018 * Math.max(0, gust - 0.55) * (0.5 + high), t, 0.5);
+    this.whistle.f.frequency.setTargetAtTime(760 + 340 * Math.sin(a * 0.17), t, 0.6);
+    const w = this.waterNear, lap = 0.75 + 0.25 * Math.sin(a * 1.7) * Math.sin(a * 0.53);
+    this.water.g.gain.setTargetAtTime(0.7 * w * lap, t, 0.2);
+    this.waterHi.g.gain.setTargetAtTime(0.06 * w * (0.6 + 0.4 * Math.sin(a * 3.1 + Math.sin(a * 1.3))), t, 0.15);
+  }
+
+  // ------------------------------------------------------------------ events
+  step(pos, surface, speed) {
+    if (!this.ready) return;
+    const k = clamp(0.35 + speed / 8, 0.35, 1.15), o = this._out(pos, 2.6 * k); if (!o) return;
+    const r = 0.9 + Math.random() * 0.2;
+    if (surface === 'sand') {
+      this._noise(o, { dur: 0.09, type: 'lowpass', freq: 1300 * r, q: 0.7, gain: 0.45, attack: 0.008 });
+      this._noise(o, { t: 0.012, dur: 0.05, type: 'highpass', freq: 3200 * r, q: 0.5, gain: 0.05 });
+    } else if (surface === 'wet') {
+      this._noise(o, { dur: 0.13, type: 'bandpass', freq: 1300 * r, q: 1.2, gain: 0.32, attack: 0.01, sweep: 0.55 });
+      this._noise(o, { t: 0.03, dur: 0.18, type: 'highpass', freq: 2800 * r, q: 0.7, gain: 0.08, attack: 0.02 });
+    } else {
+      this._noise(o, { dur: 0.035, type: 'bandpass', freq: 2300 * r, q: 1.6, gain: 0.30, attack: 0.002 });
+      this._tone(o, { freq: 140 * r, dur: 0.05, gain: 0.18, glide: 0.6 });
+      this._noise(o, { t: 0.01, dur: 0.05, type: 'highpass', freq: 4500, q: 0.6, gain: 0.04 });
+    }
+  }
+
+  land(pos, impact, surface) {
+    if (!this.ready) return;
+    const k = clamp(impact / 12, 0.25, 1.4), o = this._out(pos, k); if (!o) return;
+    this._tone(o, { freq: 85, dur: 0.16 + 0.08 * k, gain: 0.5, glide: 0.5 });
+    this._noise(o, { dur: 0.14, type: 'lowpass', freq: 600 + 300 * k, q: 0.6, gain: 0.45, attack: 0.004, brown: true });
+    this._noise(o, { t: 0.01, dur: surface === 'stone' ? 0.05 : 0.16, type: 'bandpass', freq: surface === 'stone' ? 2400 : 1200, q: 0.9, gain: 0.18 });
+  }
+
+  whoosh(pos, strength = 1, up = false) {
+    if (!this.ready) return;
+    const o = this._out(pos, 1.1 * strength); if (!o) return;
+    this._noise(o, { dur: 0.2, type: 'bandpass', freq: up ? 500 : 1400, q: 1.8, gain: 0.45, attack: 0.05, sweep: up ? 2.4 : 0.45 });
+  }
+
+  /** A blow landing on stone: the thud, the crack, and the stone's own ring (brighter while reinforced). */
+  strike(pos, power, reinforced) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.8 + 0.25 * power); if (!o) return;
+    this._tone(o, { freq: 95, dur: 0.22, gain: 0.55, glide: 0.45 });
+    this._noise(o, { dur: 0.09, type: 'bandpass', freq: 1700, q: 0.8, gain: 0.5, attack: 0.002 });
+    this._noise(o, { dur: 0.25, type: 'lowpass', freq: 500, q: 0.5, gain: 0.35, brown: true });
+    for (const [f, g, d] of [[612, 0.07, 0.5], [1453, 0.04, 0.35], [2311, 0.025, 0.22]]) this._tone(o, { freq: f * (0.97 + Math.random() * 0.06), dur: d, gain: g });
+    if (reinforced) for (const [f, g] of [[220, 0.08], [330, 0.06], [440, 0.05]]) this._tone(o, { freq: f, dur: 1.1, gain: g, attack: 0.01 });
+  }
+
+  /** A slab hitting the ground or another slab. */
+  clack(pos, v) {
+    if (!this.ready) return;
+    const k = clamp(v / 6, 0.15, 1), o = this._out(pos, 2.0 * k); if (!o) return;
+    const r = 0.8 + Math.random() * 0.4;
+    this._noise(o, { dur: 0.04, type: 'bandpass', freq: 2000 * r, q: 2.2, gain: 0.4, attack: 0.001 });
+    this._tone(o, { freq: 520 * r, dur: 0.09, gain: 0.12 });
+    this._tone(o, { freq: 1270 * r, dur: 0.05, gain: 0.06 });
+  }
+
+  /** A slab laying itself back down: a soft rising note, one step of a pentatonic per layer. */
+  settle(pos, index) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.6); if (!o) return;
+    const scale = [0, 2, 4, 7, 9, 12, 14], f = 196 * Math.pow(2, scale[index % scale.length] / 12);
+    this._tone(o, { freq: f, dur: 1.4, gain: 0.10, attack: 0.02 });
+    this._tone(o, { freq: f * 2.003, dur: 0.7, gain: 0.03, attack: 0.02 });
+    this._noise(o, { dur: 0.05, type: 'bandpass', freq: 1500, q: 1.5, gain: 0.12 });
+  }
+
+  /** Taking the memory in: a slow amber chord that swells and lingers. */
+  memory(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.9); if (!o) return;
+    [[110, 0.10], [164.8, 0.08], [220, 0.08], [277.2, 0.06], [329.6, 0.05], [440, 0.035], [659.3, 0.02]].forEach(([f, g], i) => {
+      this._tone(o, { t: i * 0.06, freq: f, dur: 3.6, gain: g, attack: 0.5 + i * 0.05 });
+      this._tone(o, { t: i * 0.06, freq: f * 1.004, dur: 3.2, gain: g * 0.5, attack: 0.6 });
+    });
+    this._noise(o, { dur: 1.6, type: 'bandpass', freq: 3800, q: 3, gain: 0.05, attack: 0.4, sweep: 0.5 });
+  }
+
+  /** The arm forgetting again. */
+  fade(pos) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.6); if (!o) return;
+    this._tone(o, { freq: 330, dur: 1.6, gain: 0.06, attack: 0.05, glide: 0.66 });
+    this._tone(o, { freq: 220, dur: 2.0, gain: 0.07, attack: 0.08, glide: 0.75 });
+  }
+}

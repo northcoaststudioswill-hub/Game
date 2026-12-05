@@ -85,6 +85,7 @@ src/
   main.js                 wiring + frame loop only
   config.js               every tunable value, serialisable (lab export / restore)
   core/math.js            noise, easing, seeded RNG
+  core/audio.js           procedural sound: wind, the stream, footsteps by surface, strikes, cairns, the memory chord
   character/
     skeletonDef.js        proportions -> joint hierarchy (53 bones, fingers included)
     guideSurface.js       lofted guide surfaces + shared smooth skin weights
@@ -138,7 +139,8 @@ Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolu
 
 ## Known limits of this build
 
-- No audio yet.
+- Sound is synthesized (no recordings) and starts at the first touch, click or key. On iPhone the
+  ring/silent switch mutes it.
 - Water is shallow by design; there is no swimming.
 - Perimeter cliffs are a heightfield plus free-standing mesas; they are not climbable.
 - The lab's layer density / relief / erosion and world-detail settings regenerate the area (about a second).

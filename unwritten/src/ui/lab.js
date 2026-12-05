@@ -61,6 +61,7 @@ export class Lab {
     fr.add(cfg.camera, 'sensitivity', 0.3, 2.5, 0.01).name('Look sensitivity').onChange(live);
     fr.add(cfg.camera, 'invertY').name('Invert Y').onChange(live);
     fr.add(cfg.camera, 'fov', 35, 75, 1).name('Field of view').onChange(live);
+    fr.add(cfg.audio, 'volume', 0, 1, 0.01).name('Sound volume').onChange(live);
 
     const io = {
       export: async () => {

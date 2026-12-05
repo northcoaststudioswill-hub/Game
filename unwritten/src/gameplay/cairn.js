@@ -85,6 +85,7 @@ export class Cairn {
         const g = C.groundHeight(m.position.x, m.position.z, m.position.y + 0.25) + s.h * 0.5;
         if (m.position.y < g) {
           m.position.y = g;
+          if (s.v.y < -1.2 && this.sound) this.sound.clack(m.position, -s.v.y + Math.hypot(s.v.x, s.v.z) * 0.3);
           if (s.v.y < 0) s.v.y *= -0.22;
           const f = Math.max(0, 1 - 7 * dt); s.v.x *= f; s.v.z *= f;
           s.w.multiplyScalar(Math.max(0, 1 - 6 * dt));
@@ -103,7 +104,7 @@ export class Cairn {
       }
       if (this.t > REFORM_AFTER) {
         this.state = 'reforming'; this.t = 0;
-        for (const s of this.slabs) { s.from.p.copy(s.mesh.position); s.from.q.copy(s.mesh.quaternion); }
+        for (const s of this.slabs) { s.settled = false; s.from.p.copy(s.mesh.position); s.from.q.copy(s.mesh.quaternion); }
       }
     } else if (this.state === 'reforming') {
       const n = this.slabs.length;
@@ -112,6 +113,7 @@ export class Cairn {
         const t0 = (i / n) * 0.55, u = clamp01((this.t / REFORM_TIME - t0) / 0.45);
         const e = u * u * (3 - 2 * u);
         const m = s.mesh;
+        if (u >= 1 && !s.settled) { s.settled = true; if (this.sound) this.sound.settle(s.rest.p, i); }
         m.position.lerpVectors(s.from.p, s.rest.p, e);
         m.position.y += Math.sin(Math.PI * e) * 0.35;
         this._qr.setFromEuler(s.rest.e);

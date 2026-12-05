@@ -184,6 +184,7 @@ export class Footprints {
     if (lift > 0.03) { this.lift[i] = 1; return; }
     if (!(this.lift[i] && lift < 0.012)) return;
     this.lift[i] = 0;
+    if (this.onStep) this.onStep(x, y, z, surface || 'wet');
     if (!surface) return;
     const k = this.next; this.next = (this.next + 1) % this.max;
     const d = this._d;

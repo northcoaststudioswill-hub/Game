@@ -24,6 +24,7 @@ import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
 import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
 import { DEG, damp } from './core/math.js';
+import { Sound } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 
@@ -77,6 +78,8 @@ class Game {
     this.rings = new ImpactRings(); this.scene.add(this.rings.group);
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
+    this.sound = new Sound();
+    this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
     this.setupGameplay();
 
@@ -153,7 +156,7 @@ class Game {
     this.stele = new StrikeStele(w, w.site.totem.x, w.site.totem.z, w.site.totem.y + 0.14);
     this.scene.add(this.stele.group);
     for (const [x, z, seed] of CAIRN_SITES) {
-      const k = new Cairn(w, x, z, seed); this.cairns.push(k); this.scene.add(k.group);
+      const k = new Cairn(w, x, z, seed); k.sound = this.sound; this.cairns.push(k); this.scene.add(k.group);
       // a cairn laying itself back down is worth watching
       k.attention = I.add({ id: 'cairn-' + seed, position: new THREE.Vector3(x, (k.y0 + k.top) / 2, z), radius: 0, attention: true, enabled: false });
     }
@@ -162,7 +165,7 @@ class Game {
       P.grantAbility({
         id: 'masons-arm', name: 'The Mason’s Arm', duration: 45,
         onStart: () => { this.character.setReinforced(true); this.character.surge(REGION.ARM_R, 1.6, 1.1); c.attackPower = 2; P.setAnatomy('rightArm', 'reinforced'); },
-        onEnd: () => { this.character.setReinforced(false); c.attackPower = 1; P.setAnatomy('rightArm', 'base'); if (this.fragment) this.fragment.restore(); },
+        onEnd: () => { this.sound.fade(c.pos); this.character.setReinforced(false); c.attackPower = 1; P.setAnatomy('rightArm', 'base'); if (this.fragment) this.fragment.restore(); },
       });
     }
     this.memoryItem = I.add({
@@ -170,7 +173,7 @@ class Game {
       onInteract: () => {
         if (!this.fragment.available) return;
         c.startInteract(this.fragment.home, 1.9, () => {
-          this.fragment.absorb(); this.character.flash = 1; this.character.landingWave(0.6);
+          this.fragment.absorb(); this.character.flash = 1; this.character.landingWave(0.6); this.sound.memory(this.fragment.home);
           P.activate('masons-arm');
           const first = !P.progress.memories.includes('mason');
           P.remember('mason');
@@ -217,6 +220,7 @@ class Game {
     if (this.animator) this.animator.speedScale = c.anim.speed;
     if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; }
     if (this.cam) this.cam.baseFov = c.camera.fov;
+    if (this.sound) this.sound.setVolume(c.audio.volume);
     this.resize();
   }
 
@@ -302,6 +306,7 @@ class Game {
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
+    this.listen(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
     this.contact.prints.update(dt);
     this.placeSun(c.pos);
@@ -345,11 +350,42 @@ class Game {
         const n = this._hn || (this._hn = new THREE.Vector3()); n.set(-fx, 0.15, -fz).normalize();
         p.set(target.x - fx * 0.4, hand.y, target.z - fz * 0.4);
         this.rings.spawn(p, n, 0.4 + 0.14 * power);
+        this.sound.strike(p, power, c.attackPower > 1);
         this.character.flash = Math.max(this.character.flash, 0.25 * power);
         this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
         break;
       }
     }
+  }
+
+  /** Sound: the controller's events, and the ambience around the camera (wind, the stream when near). */
+  listen(dt) {
+    const S = this.sound, c = this.controller;
+    if (!S.ready) return;
+    const surf = () => { const W = this.world.collision, g = W.groundHeight(c.pos.x, c.pos.z, c.pos.y + 0.25);
+      return this.contact.isWet(c.pos.x, c.pos.z) ? 'wet' : Math.abs(W.terrain(c.pos.x, c.pos.z) - g) < 0.05 ? 'sand' : 'stone'; };
+    for (const e of c.events) {
+      if (e.type === 'land' && e.impact > 2.5) S.land(c.pos, e.impact, surf());
+      else if (e.type === 'jump') S.whoosh(c.pos, 0.5, true);
+      else if (e.type === 'dodge') S.whoosh(c.pos, 0.9);
+      else if (e.type === 'attack') S.whoosh(c.pos, 0.6 + 0.3 * c.attackPower);
+    }
+    // how near the stream is: a coarse ring of terrain samples, a few times a second
+    if ((S._waterT -= dt) <= 0 && this.world.water) {
+      S._waterT = 0.25;
+      const W = this.world.collision, lvl = this.world.water.level;
+      let near = 0;
+      for (const [r, wgt] of [[0, 1], [3, 0.8], [7, 0.5], [12, 0.28]]) {
+        for (let i = 0, n = r ? 8 : 1; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          if (W.terrain(c.pos.x + Math.cos(a) * r, c.pos.z + Math.sin(a) * r) < lvl) { near = Math.max(near, wgt); break; }
+        }
+        if (near) break;
+      }
+      S.waterTarget = near;
+    }
+    S.waterNear = damp(S.waterNear, S.waterTarget || 0, 1.5, dt);
+    S.update(dt, this.camera.position, this.cam.yaw, c.speed);
   }
 
   /** Shadow frustum follows the player, snapped to shadow texels so edges do not crawl. */
