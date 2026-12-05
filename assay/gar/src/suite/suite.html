@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAR Character Suite</title>
+<style>
+/* A developer bench: neutral greys so colour judgements are made on the character, not the chrome. */
+:root{--bg:#1c1d1f;--panel:rgba(26,27,29,.92);--line:#3a3b3e;--ink:#e6e3dc;--dim:#9a978f;--gilt:#d2a34a}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:12.5px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+canvas{display:block}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px;z-index:5}
+#side{left:10px;top:10px;bottom:10px;width:268px;display:flex;flex-direction:column}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:none;border:0;color:var(--dim);padding:9px 0;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;cursor:pointer}
+#tabs button.on{color:var(--gilt);box-shadow:inset 0 -2px var(--gilt)}
+#body{overflow:auto;padding:8px 12px 14px;flex:1}
+h2{font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--dim);margin:14px 0 6px;text-transform:uppercase}
+h2:first-child{margin-top:4px}
+label.r{display:grid;grid-template-columns:92px 1fr 38px;align-items:center;gap:6px;margin:2px 0}
+label.r span{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label.r output{font:11px ui-monospace,monospace;text-align:right;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--gilt)}
+input[type=color]{width:100%;height:20px;border:0;background:none;padding:0}
+select{width:100%;background:#2a2b2e;color:var(--ink);border:1px solid var(--line);padding:4px}
+button.b{background:#2a2b2e;color:var(--ink);border:1px solid var(--line);padding:4px 8px;margin:2px 3px 2px 0;cursor:pointer;font:inherit;border-radius:2px}
+button.b:hover{border-color:#5a5b5e}
+button.b.on{background:var(--gilt);color:#1b1c1e;border-color:var(--gilt)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+textarea{width:100%;height:120px;background:#141517;color:var(--ink);border:1px solid var(--line);font:11px ui-monospace,monospace;box-sizing:border-box}
+#top{right:10px;top:10px;padding:6px 8px;display:flex;gap:14px;align-items:center}
+#top .grp{display:flex;align-items:center;gap:2px}
+#top .lbl{font:600 10px ui-monospace,monospace;letter-spacing:.1em;color:var(--dim);margin-right:4px}
+#perf{right:10px;bottom:10px;padding:6px 9px;font:11px/1.5 ui-monospace,monospace;color:var(--dim);white-space:pre}
+#inset{position:fixed;right:10px;bottom:84px;border:1px solid var(--line);pointer-events:none;z-index:4}
+#inset b{position:absolute;left:6px;top:4px;font:600 10px ui-monospace,monospace;letter-spacing:.1em;color:#fff;text-shadow:0 1px 2px #000}
+#status{position:fixed;left:50%;top:14px;transform:translateX(-50%);font:600 12px ui-monospace,monospace;letter-spacing:.12em;color:var(--gilt);z-index:6;text-shadow:0 1px 3px #000;pointer-events:none}
+#ab{position:fixed;inset:0;pointer-events:none;z-index:3;display:none}
+#ab img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#ab i{position:absolute;top:0;bottom:0;width:2px;background:var(--gilt)}
+#ab em{position:absolute;top:44px;font:600 11px ui-monospace,monospace;color:var(--gilt);font-style:normal;text-shadow:0 1px 2px #000}
+#ruler{position:fixed;inset:0;pointer-events:none;z-index:2}
+#ruler div{position:absolute;left:0;font:10px ui-monospace,monospace;color:rgba(255,255,255,.55)}
+.hint{color:var(--dim);font-size:11.5px;margin:4px 0}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:600 13px ui-monospace,monospace;letter-spacing:.2em;color:var(--gilt);background:var(--bg);z-index:20}
+.shot .panel,.shot #inset,.shot #status{display:none!important}
+</style></head><body><div id="load">ASSAYING…</div><script>/*BUNDLE*/</script></body></html>

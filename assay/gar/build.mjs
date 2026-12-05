@@ -1,7 +1,7 @@
 // Bundles each entry into one self-contained HTML file.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'fs';
-const pages = [['src/lab/lab.js', 'src/lab/lab.html', 'lab.html']];
+const pages = [['src/suite/suite.js', 'src/suite/suite.html', 'suite.html']];
 if (process.argv.includes('--game') || true) try { readFileSync('src/game/main.js'); pages.push(['src/game/main.js', 'src/game/index.html', 'index.html']); } catch {}
 for (const [entry, shell, out] of pages) {
   const r = await build({ entryPoints: [entry], bundle: true, minify: !process.argv.includes('--dev'), format: 'iife', write: false, target: 'es2020', legalComments: 'none' });

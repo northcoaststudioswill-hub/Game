@@ -7,21 +7,21 @@
 export const KAEL = {
   name: 'Kael', canon: 'Gilded Kael Brennick, cadet of House Violet under a bought name. Day nineteen.',
   height: 1.86,                 // the Gilding wired his long bones for height
-  build: { shoulders: 0.226, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.12, thigh: 1.05, calf: 1.05, neckW: 1.08, hand: 1.07, head: 1.0, torso: 1.0, leg: 1.0, arm: 1.0 },
+  build: { shoulders: 0.226, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.12, thigh: 1.05, calf: 1.05, neckW: 1.08, hand: 1.07, head: 1.0, torso: 0.96, leg: 1.05, arm: 1.0 },   // long bones: the Gilding's height is in the legs
   skin: '#c8976d', lip: '#a8705c',
   face: {
     jaw: 1.06, chin: 1.02, cheek: 1.05, narrow: 0.98, faceLen: 1.0, eyeSize: 1.05, eyeSpacing: 1.0, eyeTilt: 3,
     lidOpen: 0.68, nose: 1.02, mouth: 1.02, brow: 0.0006, browAsym: 3, browAngle: 1.2, browArch: 0.7, browThick: 1.15,
-    iris: '#dca63a', irisSize: 0.56, brow_: 'dark gold', browCol: '#8a6526',
+    iris: '#dca63a', irisSize: 0.56, brow_: 'dark gold', browCol: '#6a4718',
   },
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
   hair: { style: 'swept', color: '#e3b955', streak: '#2a1d16', part: -1, band: true, seed: 11, volume: 0.6, line: 0.2 },
-  palette: { plate: '#e2d6bc', gilt: '#d4a446', cloth: '#4b2a70', under: '#2d1b45', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
+  palette: { plate: '#d6c8aa', gilt: '#d4a446', cloth: '#4b2a70', under: '#2d1b45', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
     cuirass: { off: 0.014 }, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.06, lames: 2 }, tassetLen: 0.3,
     sword: { len: 0.82, width: 0.027, guard: 0.15 }, ram: 'L', washer: true,
-    cape: { w: 0.36, len: 0.6, color: '#4f2f72', hem: '#d2a34a' },
+    cape: { w: 0.36, len: 0.6, color: '#4a1f66', hem: '#d2a34a' },
   },
   // he learned from a furnace before he learned their forms
   move: { cadence: 1.0, stride: 1.06, stance: 1.15, guardHigh: 0.85, lean: 6, bounce: 1.1, anticipation: 0.9, recovery: 1.15, turn: 1.25, formal: 0.2, confidence: 0.85, nerves: 0.1 },

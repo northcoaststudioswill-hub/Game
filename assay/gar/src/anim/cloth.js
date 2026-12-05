@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { makeMaterial } from '../render/materials.js';
 
-const W = 9, Hn = 13;
+const W = 13, Hn = 19;
 
 export class Cape {
   constructor(char, scene) {
@@ -32,7 +32,7 @@ export class Cape {
     const base = new THREE.Color(spec.color), hem = new THREE.Color(spec.hem || spec.color);
     for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
       uv.push(i / (W - 1), 1 - j / (Hn - 1));
-      const h = j >= Hn - 1 ? 1 : 0;
+      const h = 0;   // the hem is drawn in the shader
       col.push(1 + (hem.r / base.r - 1) * h * 0.9, 1 + (hem.g / base.g - 1) * h * 0.9, 1 + (hem.b / base.b - 1) * h * 0.9);
     }
     for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -41,7 +41,7 @@ export class Cape {
     g.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(n).fill(0).map((_, v) => 0.7 + 0.3 * Math.min(1, Math.floor(v / W) / 3)), 1));
     g.setIndex(idx);
     this.geo = g;
-    this.mat = makeMaterial('cloth', { color: spec.color, side: THREE.DoubleSide, cape: true, vcol: true }, char.wear);
+    this.mat = makeMaterial('cloth', { color: spec.color, hem: spec.hem, side: THREE.DoubleSide, cape: true, vcol: true }, char.wear);
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
     (scene || char.root).add(this.mesh);
@@ -53,8 +53,15 @@ export class Cape {
     const b = this.c.bones, wp = (n) => b[n].getWorldPosition(new THREE.Vector3());
     const s = this.c.def.height / 1.86;
     const J = this.c.J, rb = Math.abs(this.spec.back - J.chest[2]) * 1.0;
+    // the back is broad and flat, not round: the trunk is three parallel capsules wide
+    const off = (n, dx) => b[n].localToWorld(new THREE.Vector3(dx, 0, 0));
+    const trunk = [];
+    for (const dx of [-0.085 * s, 0, 0.085 * s]) {
+      const r = dx ? rb * 0.97 : rb;
+      trunk.push([off('spine2', dx), off('chest', dx), r], [off('pelvis', dx), off('spine1', dx), r * 1.15], [off('spine1', dx), off('spine2', dx), r * 1.06]);
+    }
     return [
-      [wp('spine2'), wp('chest'), rb], [wp('pelvis'), wp('spine1'), rb * 1.15], [wp('spine1'), wp('spine2'), rb * 1.06],
+      ...trunk,
       [wp('thighR'), wp('shinR'), 0.09 * s], [wp('thighL'), wp('shinL'), 0.09 * s],
       [wp('upperR'), wp('foreR'), 0.07 * s], [wp('upperL'), wp('foreL'), 0.07 * s],
     ];

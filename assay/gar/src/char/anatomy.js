@@ -66,91 +66,78 @@ export function headSculpt(def, J) {
   const S = new Sculpt();
   const T = (region, bone = 'head') => ({ bone, region });
   const jw = f.jaw ?? 1, ck = f.cheek ?? 1, chin = f.chin ?? 1, len = f.faceLen ?? 1, nar = f.narrow ?? 1;
-  // skull and face masses
-  S.add(ellipsoid(P(0, 0.102, -0.012), R([0.074 * nar, 0.094, 0.097])), 0.02, T('skin'));
-  S.add(ellipsoid(P(0, 0.104, 0.038), R([0.069 * nar, 0.06, 0.06])), 0.03, T('skin'));
-  S.add(ellipsoid(P(0, 0.07 - (len - 1) * 0.02, 0.046), R([0.056 * nar, 0.062 * len, 0.058])), 0.025, T('skin'));
-  S.add(ellipsoid(P(0, 0.03, 0.074), R([0.03, 0.026, 0.024])), 0.02, T('skin'));                                    // muzzle over the teeth
-  // jaw: two bars meeting at the chin
+  // Landmarks (head-local units; the head is ~0.21 from chin to crown):
+  // crown 0.205 · brow 0.106 · eye 0.088 · nose base 0.052 · mouth 0.033 · chin -0.012.
+  // A stylised film head: a full cranium, a shield-shaped face plane that tapers to a defined chin,
+  // eyes a touch below the middle, a straight bridge to a small upturned nose, a small mouth.
+  const E = (c, r, rot) => ellipsoid(P(...c), R(r), rot);
+  // cranium, fuller at the back; the forehead a separate plane so the brow can turn
+  S.add(E([0, 0.117, -0.02], [0.075 * nar, 0.089, 0.098]), 0.02, T('skin'));
+  S.add(E([0, 0.124, 0.03], [0.066 * nar, 0.052, 0.054]), 0.026, T('skin'));
+  // the face plane: midface over the maxilla, and the soft cheek masses either side of the mouth
+  S.add(E([0, 0.07 - (len - 1) * 0.015, 0.038], [0.057 * nar, 0.052 * len, 0.052]), 0.026, T('skin'));
+  S.add(E([0, 0.036, 0.077], [0.029 * (f.mouth ?? 1), 0.021, 0.019]), 0.016, T('skin'));            // muzzle
+  // jaw: a hull from the angles to the chin, so the lower face tapers in a clean V
+  S.add(E([0, 0.026 - (len - 1) * 0.02, 0.028], [0.045 * jw * nar, 0.032 * len, 0.046]), 0.024, T('skin'));
   for (const k of [-1, 1]) {
-    S.add(cone(P(k * 0.055 * jw * nar, 0.032, -0.006), P(k * 0.013 * chin, -0.01 * len, 0.074), 0.016 * s, 0.013 * s), 0.016, T('skin'));
-    S.add(ellipsoid(P(k * 0.05 * jw * nar, 0.024, 0.0), R([0.012, 0.012, 0.014])), 0.014, T('skin'));                     // jaw angle
-    S.add(ellipsoid(P(k * 0.047 * nar, 0.073, 0.058), R([0.026 * ck, 0.013, 0.024]), [0, 0, -k * 0.25]), 0.016, T('skin'));            // cheekbone
-    S.sub(ellipsoid(P(k * 0.05 * nar, 0.045, 0.07), R([0.012, 0.016, 0.012])), 0.022);                                  // hollow under it
-    S.add(ellipsoid(P(k * 0.04 * nar, 0.04, 0.046), R([0.028, 0.03, 0.028])), 0.03, T('skin'));                     // cheek
-    S.add(ellipsoid(P(k * 0.079 * nar, 0.078, -0.004), R([0.011, 0.027, 0.019]), [0, k * 0.35, 0]), 0.01, T('skin')); // ear
+    S.add(cone(P(k * 0.053 * jw * nar, 0.025, -0.01), P(k * 0.017 * chin, -0.004 - (len - 1) * 0.03, 0.073), 0.0155 * s, 0.0115 * s), 0.02, T('skin'));
+    S.add(E([k * 0.049 * nar, 0.079, 0.047], [0.022 * ck, 0.0135, 0.026], [0, 0, -k * 0.3]), 0.014, T('skin'));      // cheekbone
+    S.sub(E([k * 0.047 * nar, 0.052, 0.071], [0.011, 0.014, 0.01]), 0.02);                                         // the plane under it
+    S.add(E([k * 0.038 * nar, 0.046, 0.052], [0.024, 0.026, 0.024]), 0.026, T('skin'));                           // cheek
+    S.sub(E([k * 0.075 * nar, 0.122, 0.042], [0.011, 0.022, 0.02]), 0.02);                                         // temple
   }
-  S.add(ellipsoid(P(0, -0.008 * len, 0.078), R([0.019 * chin, 0.015, 0.015])), 0.014, T('skin'));                         // chin
-  // brow ridge, a touch asymmetric when the face asks for it; temples recede
+  S.add(E([0, -0.003 - (len - 1) * 0.03, 0.077], [0.019 * chin, 0.0155, 0.0155]), 0.015, T('skin'));             // chin
+  // brow: low and soft (an anime brow sits on the forehead, not over a ridge)
   const bra = f.browAsym ?? 0;
-  S.add(ellipsoid(P(0, 0.106, 0.081), R([0.058 * nar, 0.013, 0.018]), [0, 0, bra * D2R]), 0.02, T('skin'));
-  for (const k of [-1, 1]) S.sub(ellipsoid(P(k * 0.074 * nar, 0.112, 0.045), R([0.012, 0.022, 0.02])), 0.02);
-  // eyes: the ball sits in a socket; skin lids close over it
+  S.add(E([0, 0.106, 0.079], [0.054 * nar, 0.011, 0.015], [0, 0, bra * D2R]), 0.018, T('skin'));
+  // ears: close to the head, behind the jaw, between the eye and nose lines
+  for (const k of [-1, 1]) {
+    S.add(E([k * 0.074 * nar, 0.074, -0.014], [0.009, 0.025, 0.017], [0.12, k * 0.3, 0]), 0.008, T('skin'));
+    S.sub(E([k * 0.081 * nar, 0.072, -0.01], [0.004, 0.013, 0.008], [0.12, k * 0.3, 0]), 0.004);                     // concha
+  }
+  // eyes: a shallow socket; skin lids close over the ball
   for (const e of eyeLocal(f)) {
     const [ex, ey, ez] = e.c, r = e.r, k = e.side;
-    S.sub(ellipsoid(P(ex, ey, ez + r * 0.9), R([r * 1.45, r * 1.0, r * 1.45])), 0.006);
+    S.sub(ellipsoid(P(ex, ey + r * 0.05, ez + r * 0.85), R([r * 1.55, r * 1.12, r * 1.3])), 0.007);
     const lid = (top) => {
-      const shellE = ellipsoid(P(ex, ey, ez), R([r * 1.16, r * 1.16, r * 1.1]));
+      const shellE = ellipsoid(P(ex, ey, ez), R([r * 1.12, r * 1.12, r * 1.07]));
       const tilt = Math.tan((f.eyeTilt ?? 0) * D2R) * k * -1;
-      const edge = top ? ey + r * (f.lidOpen ?? 0.7) * 0.42 : ey - r * 0.62;
+      const edge = top ? ey + r * (f.lidOpen ?? 0.7) * 0.5 : ey - r * 0.6;
       return { c: shellE.c, R: shellE.R, d: (x, y, z) => {
         const lx = (x - O[0]) / s, ly = (y - O[1]) / s;
-        const ed = edge + lx * tilt + (top ? -Math.abs(lx - ex) * 0.12 : Math.abs(lx - ex) * 0.2);
-        return smax(shellE.d(x, y, z), top ? (ed - ly) * s : (ly - ed) * s, 0.002 * s);
+        const u = (lx - ex) / r;                                          // -1..1 across the eye
+        const ed = edge + (lx - ex) * tilt + (top ? -u * u * r * 0.32 : u * u * r * 0.22);
+        return smax(shellE.d(x, y, z), top ? (ed - ly) * s : (ly - ed) * s, 0.0016 * s);
       } };
     };
     S.add(lid(true), 0.004, T('skin'));
     S.add(lid(false), 0.004, T('skin'));
   }
-  // nose: bridge, tip, wings
+  // nose: a straight bridge, a small defined tip turned up a little, neat wings
   const nz = f.nose ?? 1;
-  S.add(cone(P(0, 0.1, 0.083), P(0, 0.062, 0.106 * (0.96 + nz * 0.04)), 0.0078 * s, 0.0098 * s * nz, { ax: [1, 0, 0], k: 0.8 }), 0.012, T('skin'));
-  S.add(sphere(P(0, 0.058, 0.103 * (0.96 + nz * 0.04)), 0.0112 * s * nz), 0.008, T('skin'));
+  S.add(cone(P(0, 0.101, 0.084), P(0, 0.061, 0.103 + nz * 0.004), 0.0055 * s, 0.0068 * s * nz, { ax: [1, 0, 0], k: 0.75 }), 0.011, T('skin'));
+  S.add(E([0, 0.0585, 0.1035 + nz * 0.004], [0.0074 * nz, 0.0072 * nz, 0.0076 * nz]), 0.007, T('skin'));
   for (const k of [-1, 1]) {
-    S.add(ellipsoid(P(k * 0.011, 0.054, 0.094), R([0.008, 0.0065, 0.0075])), 0.006, T('skin'));
-    S.sub(ellipsoid(P(k * 0.0062, 0.0485, 0.1), R([0.0032, 0.0018, 0.004]), [0, 0, k * 0.4]), 0.003);
+    S.add(E([k * 0.0082, 0.053, 0.0952], [0.005, 0.0042, 0.0052]), 0.0075, T('skin'));
+    S.sub(E([k * 0.0056, 0.0478, 0.1], [0.0028, 0.0015, 0.0034], [0, 0, k * 0.4]), 0.003);
   }
-  // philtrum and mouth: the lips are shapes, the line between them is a shallow crease
+  // mouth: a small upper lip with a bow, a fuller lower lip, a soft philtrum
   const mw = f.mouth ?? 1;
-  S.add(ellipsoid(P(0, 0.0362, 0.0955), R([0.0195 * mw, 0.0052, 0.0092])), 0.006, T('lip'));
-  S.add(ellipsoid(P(0, 0.0268, 0.0935), R([0.0165 * mw, 0.0062, 0.0094])), 0.006, T('lip'));
-  for (const k of [-1, 1]) S.sub(ellipsoid(P(k * 0.0205 * mw, 0.032, 0.095), R([0.003, 0.003, 0.004])), 0.004);   // corners
+  S.add(E([0, 0.0368, 0.0915], [0.0168 * mw, 0.0047, 0.0082]), 0.006, T('lip'));
+  for (const k of [-1, 1]) S.add(E([k * 0.0052 * mw, 0.0384, 0.0932], [0.0062, 0.0032, 0.0052]), 0.004, T('lip'));
+  S.add(E([0, 0.0278, 0.0902], [0.0138 * mw, 0.0058, 0.0084]), 0.006, T('lip'));
+  S.sub(E([0, 0.0452, 0.0985], [0.0026, 0.0055, 0.0018]), 0.004);
+  for (const k of [-1, 1]) S.sub(E([k * 0.0182 * mw, 0.0322, 0.0905], [0.0026, 0.0026, 0.0036]), 0.004);   // corners
   // neck
-  S.add(cone(P(0, -0.08, -0.03), P(0, 0.045, -0.024), 0.054 * s * (def.build.neckW ?? 1), 0.046 * s), 0.014, T('skin', 'neck'));
-  // hair mass: a sculpted volume shaped by the style; locks are added on top for the silhouette
-  if (def.hair && def.hair.cap !== false) {
-    const hl = def.hair.line ?? 0, side = def.hair.part ?? -1, st = def.hair.style;
-    const cap = ellipsoid(P(0, 0.108, -0.014), R([0.082 * nar, 0.1, 0.106]));
-    const face = ellipsoid(P(0, 0.06 - hl * 0.02, 0.095), R([0.074, 0.088 - hl * 0.02, 0.09]));
-    const nape = ellipsoid(P(0, -0.02, -0.02), R([0.1, 0.08, 0.12]));
-    const extra = [];
-    if (st === 'swept') {
-      extra.push([ellipsoid(P(0, 0.168, -0.004), R([0.07, 0.048, 0.092])), 0.03]);                              // crown volume
-      extra.push([ellipsoid(P(side * 0.018, 0.17, 0.064), R([0.062, 0.03, 0.04]), [0.25, 0, side * 0.32]), 0.025]); // fringe swoop
-      extra.push([ellipsoid(P(side * 0.06, 0.14, 0.058), R([0.022, 0.04, 0.03]), [0, 0, side * 0.5]), 0.02]);       // fringe fall
-    } else if (st === 'tied') {
-      extra.push([ellipsoid(P(0, 0.03, -0.1), R([0.024, 0.03, 0.03])), 0.02]);                                     // the tie
-    } else if (st === 'tail') {
-      extra.push([ellipsoid(P(0, 0.17, -0.07), R([0.03, 0.03, 0.035])), 0.02]);
-    } else if (st === 'pinned') {
-      extra.push([ellipsoid(P(0, 0.07, -0.105), R([0.04, 0.035, 0.03])), 0.02]);
-    }
-    S.add({
-      c: cap.c, R: cap.R * 1.5,
-      d: (x, y, z) => {
-        let d = smax(smax(cap.d(x, y, z), -face.d(x, y, z), 0.012 * s), -nape.d(x, y, z), 0.02 * s);
-        for (const [e, k] of extra) d = smin(d, e.d(x, y, z), k * s);
-        return d;
-      },
-    }, 0.006, T('hair'));
-  }
+  S.add(cone(P(0, -0.08, -0.034), P(0, 0.05, -0.036), 0.05 * s * (def.build.neckW ?? 1), 0.043 * s), 0.012, T('skin', 'neck'));
+  // the hair is its own sculpt and mesh (hair.js), so the hairline is a clean line on the skin
   return { S, s, P };
 }
 
 // Eye placement in head-local units, and in model space for the separate eyeball meshes.
 function eyeLocal(f) {
-  const es = f.eyeSpacing ?? 1, r = 0.0122 * (f.eyeSize ?? 1);
-  return [-1, 1].map(k => ({ side: k, r, c: [k * 0.0305 * es, 0.0865, 0.0745] }));
+  const es = f.eyeSpacing ?? 1, r = 0.0128 * (f.eyeSize ?? 1);
+  return [-1, 1].map(k => ({ side: k, r, c: [k * 0.0312 * es, 0.0885, 0.0735 + (r - 0.0128) * 0.4] }));
 }
 export function eyeSpots(def, J) {
   const f = def.face, s = (def.height * 0.125 * (def.build.head ?? 1)) / 0.23, O = J.head;
@@ -180,16 +167,46 @@ export function handSculpt(def, J, s) {
 
 // ---------------------------------------------------------------- fitted armour
 // A piece is a shell at an offset from the body surface, cut by a mask (negative inside).
-export function shell(body, off, thick, mask, k = 0.006) {
-  return (x, y, z) => smax(Math.abs(body.d(x, y, z) - off) - thick * 0.5, mask(x, y, z), k);
-}
-// Gilt trim: the same shell, slightly proud, only near the mask's edge.
-export function trim(body, off, thick, mask, width, k = 0.004) {
+// mod(x, y, z, m) adds to the offset: flared edges, a keel, a waist; m is the mask value there.
+export function shell(body, off, thick, mask, k = 0.006, mod = null) {
+  if (!mod) return (x, y, z) => smax(Math.abs(body.d(x, y, z) - off) - thick * 0.5, mask(x, y, z), k);
+  // The mask is read where the point lies on the unshaped shell (moved back along the body's
+  // gradient), so lifting the plate never changes which part of it is lifted (no folds), and
+  // the edges are cut square to the body.
+  const e = thick * 0.5;
   return (x, y, z) => {
-    const m = mask(x, y, z);
-    return smax(smax(Math.abs(body.d(x, y, z) - off) - thick * 0.5, m, k), -(m + width), k);
+    const b = body.d(x, y, z), dd = b - off;
+    let gx = body.d(x + e, y, z) - body.d(x - e, y, z), gy = body.d(x, y + e, z) - body.d(x, y - e, z), gz = body.d(x, y, z + e) - body.d(x, y, z - e);
+    const gl = Math.hypot(gx, gy, gz) || 1; gx /= gl; gy /= gl; gz /= gl;
+    const x0 = x - gx * dd, y0 = y - gy * dd, z0 = z - gz * dd;
+    const m = mask(x0, y0, z0);
+    return smax(Math.abs(b - off - mod(x0, y0, z0, m)) - thick * 0.5, m, k);
   };
 }
+// Gilt trim: the same shell, slightly proud, only near the mask's edge.
+export function trim(body, off, thick, mask, width, k = 0.004, mod = null) {
+  return (x, y, z) => {
+    const m = mask(x, y, z), o = off + (mod ? mod(x, y, z, m) : 0);
+    return smax(smax(Math.abs(body.d(x, y, z) - o) - thick * 0.5, m, k), -(m + width), k);
+  };
+}
+// Offset shapers for plate. Each returns (x, y, z, m) => extra offset.
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const SHAPE = {
+  // the edge turns outward over the last w of the plate, like a rolled or flanged rim
+  flare: (amt, w) => (x, y, z, m) => amt * sstep(-w, 0, m) ** 2,
+  // a raised ridge along a plane through p0 with normal n (the medial keel of a breastplate or greave)
+  keel: (n, p0, amt, w, only) => (x, y, z) => {
+    const d = (x - p0[0]) * n[0] + (y - p0[1]) * n[1] + (z - p0[2]) * n[2];
+    return (only && !only(x, y, z)) ? 0 : amt * Math.exp(-((d / w) ** 2));
+  },
+  // a bulge toward a direction (a fuller chest plate, a domed knee)
+  swell: (c, dir, amt, r) => (x, y, z) => {
+    const dx = x - c[0], dy = y - c[1], dz = z - c[2];
+    return amt * Math.max(0, (dx * dir[0] + dy * dir[1] + dz * dir[2]) / Math.hypot(dx, dy, dz) || 0) * Math.exp(-(dx * dx + dy * dy + dz * dz) / (r * r));
+  },
+  sum: (...fs) => (x, y, z, m) => { let o = 0; for (const f of fs) if (f) o += f(x, y, z, m); return o; },
+};
 // mask helpers (all negative inside)
 export const M = {
   slab: (y0, y1, tilt = 0) => (x, y, z) => { const yy = y - z * tilt; return Math.max(y0 - yy, yy - y1); },

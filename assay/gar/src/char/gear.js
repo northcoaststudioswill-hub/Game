@@ -2,40 +2,84 @@
 // anatomy it covers; each piece names the bones it rides on. Mechanical parts (the valve ram,
 // the blade) are machined from primitives and attached to bone sockets.
 import * as THREE from 'three';
-import { shell, trim, M, lerp3, add3 } from './anatomy.js';
-import { smax, smin } from '../core/sdf.js';
+import { shell, trim, M, SHAPE, lerp3, add3 } from './anatomy.js';
+import { smax, smin, cone } from '../core/sdf.js';
 
 const D2R = Math.PI / 180;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm3 = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   const G = def.gear || {};
+  const lamesN = (G.pauldron && G.pauldron.lames) ?? 2;
   const pieces = [], covers = [], attached = [], sockets = {};
   if (G.none) return { pieces, covers, attached, sockets, ram: null, cape: null, solid: () => 1e9 };
   const B = bodyF; // fast field for shells
-  const H = 0.0062 * u / q;
+  const H = 0.0054 * u / q;
   const solidParts = [];
+  const U = (v) => v * u;
   // a plate with optional gilt edge
-  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006 }) {
+  const masks = {};
+  // a plate that lies under others is cut away beneath them, keeping a tuck under their rim:
+  // two shells at nearly the same offset would fight for the same pixels
+  const under = (mask, names, tuck) => (x, y, z) => {
+    let m = mask(x, y, z);
+    for (const n of names) { const o = masks[n]; if (o) m = Math.max(m, -o(x, y, z) - tuck); }
+    return m;
+  };
+  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006, flare = 0.005, flareW = 0.028, shape = null, below = null, body = B }) {
+    masks[name] = mask;
+    if (below) mask = under(mask, below, U(0.014));
     // a shell must be several grid cells thick or the mesher tears it
-    thick = Math.max(thick, 2.4 * h / u);
-    const fn = shell(B, (off + thick * 0.25) * u, thick * u, mask, k * u);
+    thick = Math.max(thick, 3.1 * h / u);
+    // every plate edge turns out a little: it reads as forged plate with a rolled rim, not a sleeve.
+    // The gilt trim is a raised bead along the edge in the same surface (one shell, no seam).
+    const tw = trimW > 0 ? Math.max(trimW * 1.15 * u, 2.5 * h) : 0;
+    const bead = tw ? (x, y, z, mm) => 0.0042 * u * sstep(-tw * 1.05, -tw * 0.6, mm) : null;
+    const mod = globalThis.NOSHAPE ? null : SHAPE.sum(flare ? SHAPE.flare(flare * u, flareW * u) : null, shape, bead);
+    const fn = shell(body, (off + thick * 0.25) * u, thick * u, mask, k * u, mod);
     const piece = { name, mat: m, fn, box, h, bones, fixed };
     pieces.push(piece);
     solidParts.push(fn);
-    if (trimW > 0) {
-      // the gilt edge is part of the same surface: one mesh, blended by a per-vertex weight
-      const tf = trim(B, (off + thick * 0.72) * u, thick * 0.9 * u, mask, trimW * 1.15 * u, 0.002 * u);
-      piece.fn = (x, y, z) => smin(fn(x, y, z), tf(x, y, z), 0.0016 * u);
-      piece.trim = tf; piece.plain = fn; piece.trimMat = trimMat;
-      piece.h = Math.min(h, thick * u * 0.9 / 2.4);
+    if (tw) {
+      // gilt by distance from the edge, blended per vertex
+      piece.tweight = (x, y, z) => {
+        const e = h * 0.5, dd = body.d(x, y, z) - (off + thick * 0.25) * u;
+        let gx = body.d(x + e, y, z) - body.d(x - e, y, z), gy = body.d(x, y + e, z) - body.d(x, y - e, z), gz = body.d(x, y, z + e) - body.d(x, y, z - e);
+        const gl = Math.hypot(gx, gy, gz) || 1;
+        return sstep(-tw * 1.0, -tw * 0.8, mask(x - gx / gl * dd, y - gy / gl * dd, z - gz / gl * dd));
+      };
+      piece.trimMat = trimMat;
     }
-    if (cover && off < 0.05) covers.push((x, y, z) => Math.max(mask(x, y, z), B.d(x, y, z) - (off + thick) * u));
+    if (cover && off < 0.05) covers.push((x, y, z) => Math.max(mask(x, y, z), B.d(x, y, z) - (off + thick + flare) * u + (tw ? 0.0042 * u : 0)));
+    // keep the box big enough for the flare
+    box[0] -= flare * u; box[1] -= flare * u; box[2] -= flare * u; box[3] += flare * u; box[4] += flare * u; box[5] += flare * u;
   }
   const bx = (c, r) => [c[0] - r[0], c[1] - r[1], c[2] - r[2], c[0] + r[0], c[1] + r[1], c[2] + r[2]];
-  const U = (v) => v * u;
+  // A clean field for one limb: tapered capsules whose radii are measured from the body along the
+  // bone. Plate cut from it is smooth even where the body blends limb into trunk (armpit, groin).
+  const limbField = (a, b, t0 = -0.05, t1 = 1.05, n = 6) => {
+    const d = sub3(b, a), L = Math.hypot(...d), ax = norm3(d);
+    const e1 = norm3(cross3(ax, Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross3(ax, e1);
+    const pts = [], rad = [];
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + (t1 - t0) * i / n, p = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t];
+      const hits = [];
+      for (let j = 0; j < 10; j++) {
+        const an = j / 10 * Math.PI * 2, dir = [e1[0] * Math.cos(an) + e2[0] * Math.sin(an), e1[1] * Math.cos(an) + e2[1] * Math.sin(an), e1[2] * Math.cos(an) + e2[2] * Math.sin(an)];
+        let r = 0;
+        while (r < U(0.2) && B.d(p[0] + dir[0] * r, p[1] + dir[1] * r, p[2] + dir[2] * r) < 0) r += U(0.002);
+        hits.push(r);
+      }
+      hits.sort((x, y) => x - y);
+      pts.push(p); rad.push(hits[4]);   // below the median: the trunk does not pull the limb wide
+    }
+    const cs = [];
+    for (let i = 0; i < n; i++) cs.push(cone(pts[i], pts[i + 1], rad[i], rad[i + 1]));
+    return { d: (x, y, z) => { let v = 1e9; for (const c of cs) { const q = c.d(x, y, z); if (q < v) v = q; } return v; } };
+  };
   const ch = def.build.chest ?? 1;
 
   // ---------------- cuirass: the anatomical (muscle) cuirass of the Accredited
@@ -48,7 +92,10 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
       M.not(M.ball(add3(J.upperL, [-U(0.01), -U(0.01), 0]), U(0.078))),
       M.not(M.cyl([0, 0, J.neck[2]], U(0.062))));
     plate('cuirass', {
-      off: c.off ?? 0.014, thick: 0.0075, mask, trimW: 0.011, bones: ['spine1', 'spine2', 'chest'],
+      off: c.off ?? 0.014, thick: 0.0075, mask, trimW: 0.011, bones: ['spine1', 'spine2', 'chest'], flare: 0.007, below: ['gorget', 'pauldronR', 'pauldronL'],
+      // a heroic, forged front: the chest carried forward, a medial keel down the breastbone
+      shape: SHAPE.sum(SHAPE.swell([0, J.chest[1] - U(0.02), -U(0.02)], [0, 0.15, 1], U(0.016), U(0.2)),
+        SHAPE.keel([1, 0, 0], [0, 0, 0], U(0.0045), U(0.016), (x, y, z) => z > 0)),
       box: [-U(0.27), J.spine1[1] - U(0.1), -U(0.2), U(0.27), J.neck[1] + U(0.03), U(0.2)],
     });
     // the gilt sun on the breast, a raised disc
@@ -72,7 +119,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     for (let i = 0; i < n; i++) {
       const y = J.spine1[1] - U(0.065) - i * U(0.05);
       const mask = M.andS(U(0.006), M.slab(y - U(0.03), y + U(0.026)), M.cyl([0, 0, 0], U(0.27)));
-      plate('fauld' + i, { off: 0.026 + i * 0.004, thick: 0.006, mask, trimW: i === n - 1 ? 0.008 : 0, m: G.fauldMat || 'plate', fixed: i === 0 ? { spine1: 0.5, pelvis: 0.5 } : { pelvis: 1 }, box: [-U(0.25), y - U(0.06), -U(0.2), U(0.25), y + U(0.06), U(0.2)] });
+      plate('fauld' + i, { off: 0.026 + i * 0.004, below: [i ? 'fauld' + (i - 1) : 'cuirass'], thick: 0.006, mask, trimW: i === n - 1 ? 0.008 : 0, m: G.fauldMat || 'plate', fixed: i === 0 ? { spine1: 0.5, pelvis: 0.5 } : { pelvis: 1 }, box: [-U(0.25), y - U(0.06), -U(0.2), U(0.25), y + U(0.06), U(0.2)] });
     }
   }
   // ---------------- tassets over the thighs
@@ -80,7 +127,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const th = J['thigh' + s], kn = J['shin' + s];
     const y0 = J.spine1[1] - U(0.065) - (G.fauld ?? 3) * U(0.05) + U(0.03);
     const mask = M.andS(U(0.01), M.limb(th, kn, -0.12, G.tassetLen ?? 0.32, U(0.13)), M.half([0, 0, -1], [0, 0, th[2] - U(0.035)]), M.slab(-1, y0), M.half([-k, 0, 0], [k * U(0.012), 0, 0]));
-    plate('tasset' + s, { off: 0.034, thick: 0.006, mask, trimW: 0.008, m: G.tassetMat || 'plate', fixed: { pelvis: 0.55, ['thigh' + s]: 0.45 }, box: bx(lerp3(th, kn, 0.1), [U(0.14), U(0.16), U(0.14)]) });
+    plate('tasset' + s, { off: 0.034, below: ['fauld' + ((G.fauld ?? 3) - 1)], thick: 0.006, mask, trimW: 0.008, m: G.tassetMat || 'plate', fixed: { pelvis: 0.55, ['thigh' + s]: 0.45 }, box: bx(lerp3(th, kn, 0.1), [U(0.14), U(0.16), U(0.14)]) });
   }
   // ---------------- shoulders
   for (const [s, k] of [['R', -1], ['L', 1]]) {
@@ -88,12 +135,12 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const p = G.pauldron || {};
     const R0 = U(0.098 * (p.size ?? 1));
     const dome = M.andS(U(0.01), M.ball(c, R0), M.half([0, -1, 0], [0, sh[1] - U(0.05), 0]), M.half([-k, 0, 0], [sh[0] - k * U(0.065), 0, 0]));
-    plate('pauldron' + s, { off: 0.022 * (p.size ?? 1), thick: 0.008, mask: dome, trimW: 0.01, m: p.mat || 'plate', fixed: { ['upper' + s]: 0.72, ['clav' + s]: 0.28 }, box: bx(c, [R0 + U(0.05), R0 + U(0.05), R0 + U(0.05)]) });
+    plate('pauldron' + s, { off: 0.022 * (p.size ?? 1), thick: 0.008, mask: dome, trimW: 0.01, flare: 0.016, flareW: 0.05, shape: SHAPE.swell(c, [k, 0.6, 0], U(0.01), U(0.1)), m: p.mat || 'plate', fixed: { ['upper' + s]: 0.72, ['clav' + s]: 0.28 }, box: bx(c, [R0 + U(0.05), R0 + U(0.05), R0 + U(0.05)]) });
     const lames = p.lames ?? 2;
     for (let i = 0; i < lames; i++) {
-      const yt = sh[1] - U(0.045) - i * U(0.038), yb = yt - U(0.044);
-      const mask = M.andS(U(0.008), M.ball(c, R0 * 1.12), M.slab(yb, yt), M.half([-k, 0, 0], [sh[0] - k * U(0.02), 0, 0]));
-      plate('lame' + s + i, { off: 0.026 + i * 0.004, thick: 0.007, mask, trimW: 0.007, fixed: { ['upper' + s]: 1 }, box: bx(c, [R0 + U(0.06), R0 + U(0.09), R0 + U(0.06)]) });
+      const el = J['fore' + s], ua = limbField(sh, el, -0.1, 1.05);
+      const mask = M.andS(U(0.008), M.limb(sh, el, 0.08 + i * 0.13, 0.25 + i * 0.13, U(0.12)), M.half([-k, 0, 0], [sh[0] - k * U(0.035), 0, 0]));
+      plate('lame' + s + i, { body: ua, off: 0.014 + (lames - i) * 0.006, below: ['pauldron' + s, ...(i ? ['lame' + s + (i - 1)] : [])], thick: 0.007, mask, trimW: 0.007, flare: 0.006, flareW: 0.02, fixed: { ['upper' + s]: 1 }, box: bx(c, [R0 + U(0.06), R0 + U(0.09), R0 + U(0.06)]) });
     }
     if (p.fin) {
       // a raised gilt fin along the top of the dome (Lucan)
@@ -104,26 +151,30 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   // ---------------- arms
   for (const [s, k] of [['R', -1], ['L', 1]]) {
     const sh = J['upper' + s], el = J['fore' + s], wr = J['hand' + s];
+    const ua = limbField(sh, el, -0.1, 1.08), fa = limbField(el, wr, -0.08, 1.02);
+    const elbow = { d: (x, y, z) => Math.min(ua.d(x, y, z), fa.d(x, y, z)) };
     // couter: the elbow cop
-    const cop = M.andS(U(0.008), M.ball(el, U(0.056)), M.half([0, 0, 1], [0, 0, el[2] + U(0.012)]));
-    plate('couter' + s, { off: 0.013, thick: 0.007, mask: cop, trimW: 0.007, fixed: { ['upper' + s]: 0.5, ['fore' + s]: 0.5 }, box: bx(el, [U(0.09), U(0.09), U(0.09)]) });
+    const cop = M.andS(U(0.008), M.ball(el, U(0.095)), M.half([0, 0, 1], [0, 0, el[2] + U(0.01)]));
+    plate('couter' + s, { body: elbow, cover: false, off: 0.024, thick: 0.007, mask: cop, trimW: 0.007, flare: 0.007, shape: SHAPE.swell(el, [0, 0, -1], U(0.01), U(0.05)), fixed: { ['upper' + s]: 0.5, ['fore' + s]: 0.5 }, box: bx(el, [U(0.09), U(0.09), U(0.09)]) });
     // rerebrace: a half-shell on the outer upper arm
     const rr = M.andS(U(0.008), M.limb(sh, el, 0.42, 0.86, U(0.09)), M.half([-k, 0, 0], [sh[0] + k * U(0.0), 0, 0]));
-    plate('rerebrace' + s, { off: 0.011, thick: 0.006, mask: rr, trimW: 0.006, fixed: { ['upper' + s]: 1 }, box: bx(lerp3(sh, el, 0.6), [U(0.1), U(0.12), U(0.1)]) });
+    plate('rerebrace' + s, { body: ua, off: 0.01, below: ['couter' + s, 'lame' + s + (lamesN - 1)], thick: 0.006, mask: rr, trimW: 0.006, fixed: { ['upper' + s]: 1 }, box: bx(lerp3(sh, el, 0.6), [U(0.1), U(0.12), U(0.1)]) });
     if (G.ram === s) continue;
     const vb = M.andS(U(0.008), M.limb(el, wr, 0.14, 0.9, U(0.09)));
-    plate('vambrace' + s, { off: 0.011, thick: 0.006, mask: vb, trimW: 0.008, fixed: { ['fore' + s]: 1 }, box: bx(lerp3(el, wr, 0.5), [U(0.1), U(0.15), U(0.1)]) });
+    plate('vambrace' + s, { body: fa, off: 0.01, below: ['couter' + s], thick: 0.006, mask: vb, trimW: 0.008, flare: 0.008, flareW: 0.035, fixed: { ['fore' + s]: 1 }, box: bx(lerp3(el, wr, 0.5), [U(0.1), U(0.15), U(0.1)]) });
   }
   // ---------------- legs
   for (const [s, k] of [['R', -1], ['L', 1]]) {
     const th = J['thigh' + s], kn = J['shin' + s], an = J['foot' + s], to = J['toe' + s];
-    const cu = M.andS(U(0.008), M.limb(th, kn, 0.3, 0.9, U(0.13)), M.half([0, 0, -1], [0, 0, th[2] - U(0.005)]));
-    plate('cuisse' + s, { off: 0.012, thick: 0.007, mask: cu, trimW: 0.006, fixed: { ['thigh' + s]: 1 }, box: bx(lerp3(th, kn, 0.6), [U(0.13), U(0.17), U(0.13)]) });
+    const tf = limbField(th, kn, 0.15, 1.06), sf = limbField(kn, an, -0.06, 1.0);
+    const knee = { d: (x, y, z) => Math.min(tf.d(x, y, z), sf.d(x, y, z)) };
+    const cu = M.andS(U(0.008), M.limb(th, kn, 0.3, 0.98, U(0.13)), M.half([0, 0, -1], [0, 0, th[2] - U(0.005)]));
+    plate('cuisse' + s, { body: tf, off: 0.012, below: ['poleyn' + s, 'tasset' + s], thick: 0.007, mask: cu, trimW: 0.006, shape: SHAPE.keel([1, 0, 0], th, U(0.004), U(0.014), (x, y, z) => z > th[2]), fixed: { ['thigh' + s]: 1 }, box: bx(lerp3(th, kn, 0.6), [U(0.13), U(0.17), U(0.13)]) });
     const pc = add3(kn, [0, 0, U(0.028)]);
-    const po = M.andS(U(0.008), M.ball(pc, U(0.064)), M.half([0, 0, -1], [0, 0, kn[2] - U(0.002)]));
-    plate('poleyn' + s, { off: 0.017, thick: 0.008, mask: po, trimW: 0.009, fixed: { ['thigh' + s]: 0.45, ['shin' + s]: 0.55 }, box: bx(pc, [U(0.1), U(0.1), U(0.1)]) });
-    const gr = M.andS(U(0.008), M.limb(kn, an, 0.13, 0.82, U(0.1)));
-    plate('greave' + s, { off: 0.01, thick: 0.006, mask: gr, trimW: 0.007, fixed: { ['shin' + s]: 1 }, box: bx(lerp3(kn, an, 0.47), [U(0.1), U(0.2), U(0.1)]) });
+    const po = M.andS(U(0.008), M.ball(pc, U(0.088)), M.half([0, 0, -1], [0, 0, kn[2] - U(0.022)]));
+    plate('poleyn' + s, { body: knee, cover: false, off: 0.026, thick: 0.008, mask: po, trimW: 0.009, flare: 0.004, shape: SHAPE.swell(pc, [0, 0, 1], U(0.006), U(0.05)), fixed: { ['thigh' + s]: 0.45, ['shin' + s]: 0.55 }, box: bx(pc, [U(0.1), U(0.1), U(0.1)]) });
+    const gr = M.andS(U(0.008), M.limb(kn, an, 0.05, 0.82, U(0.1)));
+    plate('greave' + s, { body: sf, off: 0.01, below: ['poleyn' + s], thick: 0.006, mask: gr, trimW: 0.007, flare: 0.009, flareW: 0.04, shape: SHAPE.keel([1, 0, 0], kn, U(0.006), U(0.013), (x, y, z) => z > kn[2]), fixed: { ['shin' + s]: 1 }, box: bx(lerp3(kn, an, 0.47), [U(0.1), U(0.2), U(0.1)]) });
     // bronze toe caps
     const tc = M.andS(U(0.006), M.ball(add3(to, [0, 0, U(0.035)]), U(0.05)), M.half([0, 0, -1], [0, 0, to[2] - U(0.005)]));
     plate('toe' + s, { off: 0.004, thick: 0.004, mask: tc, m: 'bronze', fixed: { ['toe' + s]: 0.7, ['foot' + s]: 0.3 }, box: bx(add3(to, [0, 0, U(0.03)]), [U(0.07), U(0.06), U(0.08)]), cover: false });
@@ -170,14 +221,14 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const c = G.cape, y = J.chest[1] + U(0.075), pts = [];
     // march in from behind to the first solid (plate or body)
     const backAt = (x, yy) => { let z = -U(0.4); for (let it = 0; it < 200; it++) { if (B.d(x, yy, z) < 0 || solid(x, yy, z) < 0) break; z += U(0.003); } return z; };
-    const n = 9;
+    const n = 13;   // matches the cloth grid's width
     for (let i = 0; i < n; i++) {
       const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34), yy = y - Math.abs(x) * 0.3;
       const z = backAt(x, yy);
       pts.push([x, yy, z - U(0.018)]);
     }
     // the deepest point of the back plate below the anchors: the cape must hang clear of it
-    let back = pts[4][2];
+    let back = pts[(n - 1) >> 1][2];
     for (let yy = J.spine1[1]; yy < y; yy += U(0.03)) for (const x of [0, -U(0.07), U(0.07)]) {
       back = Math.min(back, backAt(x, yy) - U(0.012));
     }
@@ -239,13 +290,13 @@ function buildRam(def, J, B, u, mat, s, pieces, covers) {
   const U = (v) => v * u;
   for (const t of [0.22, 0.62]) {
     const mask = M.andS(U(0.004), M.limb(el, wr, t, t + 0.12, U(0.09)));
-    const fn = shell(B, U(0.011), U(0.006), mask, U(0.003));
-    pieces.push({ name: 'strap' + t, mat: 'bronze', fn, box: [...lerp3(el, wr, t + 0.06).map(v => v - U(0.09)), ...lerp3(el, wr, t + 0.06).map(v => v + U(0.09))], h: 0.005 * u, fixed: { ['fore' + s]: 1 } });
+    const fn = shell(B, U(0.013), U(0.011), mask, U(0.003));
+    pieces.push({ name: 'strap' + t, mat: 'bronze', fn, box: [...lerp3(el, wr, t + 0.06).map(v => v - U(0.09)), ...lerp3(el, wr, t + 0.06).map(v => v + U(0.09))], h: 0.0034 * u, fixed: { ['fore' + s]: 1 } });
     covers.push((x, y, z) => Math.max(mask(x, y, z), B.d(x, y, z) - U(0.018)));
   }
   {
     const mask = M.andS(U(0.006), M.limb(el, wr, 0.12, 0.86, U(0.09)), (x, y, z) => -((x - el[0]) * out[0] + (y - el[1]) * out[1] + (z - el[2]) * out[2]) + U(0.008));
-    pieces.push({ name: 'ramPlate', mat: 'bronze', fn: shell(B, U(0.009), U(0.006), mask, U(0.004)), box: [...lerp3(el, wr, 0.5).map(v => v - U(0.13)), ...lerp3(el, wr, 0.5).map(v => v + U(0.13))], h: 0.005 * u, fixed: { ['fore' + s]: 1 } });
+    pieces.push({ name: 'ramPlate', mat: 'bronze', fn: shell(B, U(0.01), U(0.011), mask, U(0.004)), box: [...lerp3(el, wr, 0.5).map(v => v - U(0.13)), ...lerp3(el, wr, 0.5).map(v => v + U(0.13))], h: 0.0035 * u, fixed: { ['fore' + s]: 1 } });
     covers.push((x, y, z) => Math.max(mask(x, y, z), B.d(x, y, z) - U(0.016)));
   }
   // machined parts in a frame: X = out, Y = along the forearm, Z = forward

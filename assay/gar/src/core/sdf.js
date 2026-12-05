@@ -207,16 +207,10 @@ export function mesh(sdf, box, h, opts = {}) {
     pos[v] = x; pos[v + 1] = y; pos[v + 2] = z;
     nrm[v] = gx; nrm[v + 1] = gy; nrm[v + 2] = gz;
   }
-  // make each triangle's winding agree with the field's normals
+  // the quads come out consistently wound, inside-out: flip them all. (Trusting per-vertex
+  // normals instead flips triangles wherever the field is noisy, and culling punches holes.)
   const idx = new Uint32Array(I);
-  for (let t = 0; t < idx.length; t += 3) {
-    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
-    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
-    const wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
-    const fx = uy * wz - uz * wy, fy = uz * wx - ux * wz, fz = ux * wy - uy * wx;
-    const s = fx * (nrm[a] + nrm[b] + nrm[c]) + fy * (nrm[a + 1] + nrm[b + 1] + nrm[c + 1]) + fz * (nrm[a + 2] + nrm[b + 2] + nrm[c + 2]);
-    if (s < 0) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; }
-  }
+  if (!opts.rawWinding) for (let t = 0; t < idx.length; t += 3) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; }
   return { pos, nrm, idx };
 }
 

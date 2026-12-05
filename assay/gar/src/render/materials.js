@@ -29,17 +29,17 @@ export function wearState() {
     uHit: { value: 0 }, uSmudge: { value: new THREE.Vector4(0, -10, 0, 0) },
   };
 }
-export const GLOBAL = { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55, 0.68, 0.9) } };
+export const GLOBAL = { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55, 0.68, 0.9) }, uPaint: { value: 1 } };
 
 // kinds: plate gilt bronze steel skin lip cloth leather hair glove boot eye
 const KIND = {
-  plate:   { color: '#ece3cf', rough: 0.34, metal: 0.0, clearcoat: 0.55, ccRough: 0.25 },
+  plate:   { color: '#dccfb4', rough: 0.36, metal: 0.0, clearcoat: 0.35, ccRough: 0.22 },
   gilt:    { color: '#d9a94a', rough: 0.3, metal: 1.0 },
   bronze:  { color: '#9c6a3a', rough: 0.42, metal: 1.0 },
   steel:   { color: '#c9ccd0', rough: 0.22, metal: 1.0 },
-  skin:    { color: '#c99a7c', rough: 0.58, metal: 0.0, sheen: 0.12 },
+  skin:    { color: '#c99a7c', rough: 0.64, metal: 0.0, sheen: 0.12, spec: 0.45 },
   lip:     { color: '#b4766a', rough: 0.45, metal: 0.0 },
-  cloth:   { color: '#4b3168', rough: 0.85, metal: 0.0, sheen: 0.3 },
+  cloth:   { color: '#4b3168', rough: 0.85, metal: 0.0, sheen: 0.12 },
   leather: { color: '#3b2a1f', rough: 0.62, metal: 0.0 },
   glove:   { color: '#3a2a20', rough: 0.58, metal: 0.0 },
   boot:    { color: '#2f231b', rough: 0.55, metal: 0.0 },
@@ -57,6 +57,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     side: k.side || THREE.FrontSide, map: k.map || null, metalnessMap: k.metalnessMap || null, roughnessMap: k.roughnessMap || null,
     vertexColors: !!k.vcol, transparent: !!k.transparent, alphaTest: k.alphaTest || 0,
   });
+  if (k.spec !== undefined) m.specularIntensity = k.spec;
   m.userData.kind = kind; m.userData.opts = opts;
   if (kind === 'cloth' || kind === 'skin') m.envMapIntensity = 0.55;
   const W = wear || wearState();
@@ -67,7 +68,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     sh.defines.GK = KD;
     if (k.ao !== false) sh.defines.GAO = 1;
     if (k.strand) sh.defines.GSTRAND = 1;
-    if (k.cape) sh.defines.GCAPE = 1;
+    if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -99,10 +100,13 @@ export function makeMaterial(kind, opts = {}, wear) {
       .replace('#include <common>', `#include <common>
         varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying vec3 vWorld; varying float vAlong; varying vec3 vStrand; varying vec2 vGuv;
         uniform float uDirt, uMud, uMudLine, uWet, uWetLine, uSoot, uScratch, uDamage, uBlood, uFray, uTime, uTele, uHit;
-        uniform vec4 uBloodPts[8]; uniform vec4 uSmudge; uniform vec3 uRim, uTeleCol;
+        uniform vec4 uBloodPts[8]; uniform vec4 uSmudge; uniform vec3 uRim, uTeleCol; uniform float uPaint;
         float gWet = 0.0; float gMud = 0.0;
         #ifdef GTRIM
         varying float vTw; uniform vec3 uTrimCol;
+        #endif
+        #ifdef GCAPE
+        uniform vec3 uHem;
         #endif
         ${NOISE}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -131,6 +135,9 @@ export function makeMaterial(kind, opts = {}, wear) {
           #elif GK == 6
             #ifdef GCAPE
               vec2 wv = vGuv * vec2(260.0, 300.0);
+              // the hem: a woven gilt band, a clean line along the bottom edge
+              float hemB = 1.0 - smoothstep(0.028, 0.034, vGuv.y);
+              col = mix(col, uHem * (0.85 + 0.15 * sin(vGuv.x * 180.0)), hemB);
             #else
               vec2 wv = vec2(dot(rp, vec3(1.0, 0.3, 0.0)), dot(rp, vec3(0.0, 1.0, 0.4))) * 420.0;
             #endif
@@ -200,9 +207,12 @@ export function makeMaterial(kind, opts = {}, wear) {
           #endif
           // canonical soot smudge (Kael's cheek), independent of procedural dirt
           #if GK == 5
-            float sm = length((vRest - uSmudge.xyz) * vec3(1.0, 2.2, 1.6)) / max(uSmudge.w, 1e-4);
-            float smm = (1.0 - smoothstep(0.35, 1.0, sm + (gn(vRest * 260.0) - 0.5) * 0.5)) * step(0.0001, uSmudge.w);
-            col = mix(col, vec3(0.1, 0.085, 0.08), smm * 0.72);
+            vec3 sd = (vRest - uSmudge.xyz) / max(uSmudge.w, 1e-4);
+            vec2 st = vec2(dot(sd.xy, vec2(0.83, -0.55)), dot(sd.xy, vec2(0.55, 0.83)));   // along and across the stroke
+            float sm = length(vec3(st.x * 0.62, st.y * 1.9, sd.z * 1.4));
+            float streak = 0.55 + 0.45 * gn(vec3(st.y * 9.0, st.x * 1.2, 0.0));
+            float smm = (1.0 - smoothstep(0.3, 1.0, sm + (gn(vRest * 300.0) - 0.5) * 0.35)) * streak * step(0.0001, uSmudge.w);
+            col = mix(col, vec3(0.085, 0.075, 0.07), clamp(smm, 0.0, 1.0) * 0.68);
           #endif
           diffuseColor.rgb = col;
           roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
@@ -216,6 +226,15 @@ export function makeMaterial(kind, opts = {}, wear) {
           float nv = clamp(dot(normal, -V), 0.0, 1.0);
           // cool sky rim, art-directed
           outgoingLight += uRim * pow(1.0 - nv, 3.0) * 0.16 * (GK == 9 ? 0.0 : 1.0) * mix(1.0, 0.4, gMud);
+          // painted light: the side turned from the key leans cool, the terminator runs warm
+          #if NUM_DIR_LIGHTS > 0 && GK != 9
+          {
+            float ndk = dot(normal, directionalLights[0].direction);
+            float lit = smoothstep(-0.08, 0.4, ndk), term = exp(-pow((ndk - 0.1) / 0.17, 2.0));
+            vec3 paint = mix(vec3(0.84, 0.92, 1.1), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.98, 0.86), term);
+            outgoingLight *= mix(vec3(1.0), paint, uPaint);
+          }
+          #endif
           #if GK == 5
             #if NUM_DIR_LIGHTS > 0
               vec3 L = directionalLights[0].direction;
@@ -265,7 +284,7 @@ export function irisTextures(hex = '#d9a43c', sclera = '#f2ece4') {
     const cx = w / 2, cy = h / 2, R = w * 0.3;
     // sclera shading toward the edge of the visible ball
     const sg = g.createRadialGradient(cx, cy, R, cx, cy, w * 0.5);
-    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(120,90,80,0.35)');
+    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(150,110,100,0.14)');
     g.fillStyle = sg; g.fillRect(0, 0, w, h);
     const ig = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R);
     ig.addColorStop(0, '#a8701e'); ig.addColorStop(0.4, hex); ig.addColorStop(0.8, '#f0c860'); ig.addColorStop(0.93, '#9a6a1c'); ig.addColorStop(1, '#2a1a0c');
@@ -286,7 +305,15 @@ export function irisTextures(hex = '#d9a43c', sclera = '#f2ece4') {
     g.fillStyle = '#8a8a8a'; g.beginPath(); g.arc(cx, cy, R * 0.95, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R * 0.32, 0, Math.PI * 2); g.fill();
   }, false);
-  return { col, met };
+  // the whites lifted a little (anime eyes read bright); the gold-leaf iris is masked out: it never emits
+  const lift = canvasTex('irisl' + hex, 128, 128, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, R = w * 0.3;
+    const gr = g.createRadialGradient(cx, cy, R * 0.98, cx, cy, w * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R * 1.04, 0, Math.PI * 2); g.fill();
+  });
+  return { col, met, lift };
 }
 
 // Plates and signs: engraved lettering on a gilt-edged plate.
