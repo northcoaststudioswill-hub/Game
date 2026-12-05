@@ -1623,7 +1623,7 @@ export class Player {
     } else if (mode === 'rubber') clip = 'rubber';
     else if (mode === 'crystal') { clip = 'crystal'; k.ctx.glide = this.gliding ? 1 : 0; k.ctx.focus = this.focusing ? 1 : 0; }
     else clip = 'heavy';
-    { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || !d.timed || (d.t || 0) < (d.dur || 0) - 0.5) ? 1 : 0; }
+    { const d = this.g.dlg, ln = d?.lines[d.i]; k.ctx.speak = ln && ln[0] === 'Kip' && (this.g.voice?.speaking || (performance.now() - (d.t0 || 0)) / 1000 < Math.max(0.8, (ln[1] || '').length * 0.045)) ? 1 : 0; }
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
     k.ctx.side = st === 'wallride' ? 1 : 0;

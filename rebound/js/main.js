@@ -290,6 +290,7 @@ class Game {
     else this.hud.dialogue(who, text, last && d.lastLabel ? d.lastLabel : last ? 'Done' : 'Continue', d.skipLabel);
     document.body.classList.toggle('dlg-skip', !!d.skip);
     // a recorded line plays instead of the babble (js/voice.js; the files are listed in VOICE.md)
+    d.t0 = performance.now();
     const vd = this.voice.play(meta?.v);
     if (d.timed) { d.t = 0; d.dur = this.cine.lineTime(d.lines[d.i], vd); }
     if (vd || !text) return;

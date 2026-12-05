@@ -384,9 +384,10 @@ const CLIPS = {
     p.set('armR', -0.3, 0, -2.6 - b * 0.3).set('foreR', -0.6 * b).set('armL', 0.2, 0, 0.4).s('curlR', 1);
     p.s('hipY', -b * 0.06).set('head', -0.3).s('mouth', 0.9).s('smile', 1).set('tail1', -0.6, sin(t * 12) * 0.6);
   },
-  talk(p, t, c) {
+  talk(p, t, c) { // in a conversation: hands going on his own lines, a listening nod on everyone else's
     CLIPS.idle(p, t, c);
-    p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
+    if (c.speak) p.set('armL', -0.5, 0.4, 0.4 + sin(t * 3) * 0.2).set('foreL', -1.2).s('mouth', Math.abs(sin(t * 12)) * 0.6);
+    else p.set('head', -0.05 + Math.max(0, sin(t * 2.4)) * 0.12, sin(t * 0.6) * 0.15, 0.08).s('smile', 0.5);
   },
   // ---- cutscene poses (js/cine.js); c.speak is 1 while Kip has the line, so his mouth moves with it
   sleep(p, t, c) { // slumped on the mattress against the billboard, snoring

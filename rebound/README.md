@@ -68,6 +68,8 @@ there are no asset files.
     while he couldn't move, so he could vanish for a whole scene. Nothing hurts Kip mid-conversation now,
     and enemies hold still during dialogue and cutscenes.
     - Pausing mid-line pauses the recording too.
+    - In ordinary conversations Kip's mouth moved through everyone's lines; now he talks on his own lines
+      and nods along to everyone else's. Moxie's face reacts to its cutscene chirps.
     - The on-screen controls list overlapped itself on drainpipe rows; the rows are shorter now and wrap.
     - Ladle stood partly inside the diner's footprint and a parked car (a streets check had been failing
       since Rush Deliveries); Ladle moved a step and the car a couple of metres.
