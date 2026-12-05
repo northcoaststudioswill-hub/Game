@@ -13,18 +13,22 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export function buildWorld(scene, cw, opts = {}) {
   const B = new Builder(scene, cw);
   const r = rng(77);
+  // shop-row facades: the lit windows are an emissive map, bright enough to bloom
+  const fmat = (name) => { const t = TX.get(name), m = wmat(t, 0xffffff, { emissive: 0xffffff, emissiveMap: t.userData.glow }); m.emissiveIntensity = 1.7; return m; };
+  // HDR colour for things that are lights: over 1.0, so the post pass blooms them
+  const hdr = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
   const M = {
     asphalt: wmat(TX.get('asphalt')), concrete: wmat(TX.get('concrete')), concreteDark: wmat(TX.get('concrete'), 0x9a96a0),
-    brick: wmat(TX.get('brick')), f1: wmat(TX.get('facade')), f2: wmat(TX.get('facade2')), f3: wmat(TX.get('facade3')), f4: wmat(TX.get('facade4')),
+    brick: wmat(TX.get('brick')), f1: fmat('facade'), f2: fmat('facade2'), f3: fmat('facade3'), f4: fmat('facade4'),
     metal: wmat(TX.get('metal')), rust: wmat(TX.get('rust')), wood: wmat(TX.get('wood')), ply: wmat(TX.get('plywood')),
     dirt: wmat(TX.get('dirt')), tile: wmat(TX.get('tile')), hazard: wmat(TX.get('hazard')), canal: wmat(TX.get('canal')),
     grass: wmat(TX.get('grass')), car: wmat(TX.get('car')), roof: wmat(TX.get('asphalt'), 0x8a8088),
     pool: wmat(TX.get('concrete'), 0x9fdcef), poolDeep: wmat(TX.get('concrete'), 0x6fb8d8),
     trimRed: toon(0xb8433a), trimTeal: toon(0x2f8a8a), trimCream: toon(0xe8d8b0), dark: toon(0x2a2530), yellow: toon(0xf2c230),
-    pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: new THREE.MeshBasicMaterial({ color: 0xff4fa3 }),
-    neonTeal: new THREE.MeshBasicMaterial({ color: 0x3ff2d6 }), neonYel: new THREE.MeshBasicMaterial({ color: 0xffd23f }),
+    pipe: toon(0x9aa3ad), pipeRust: toon(0xb5652e), white: toon(0xf4f1ea), neonPink: hdr(0xff4fa3, 2.4),
+    neonTeal: hdr(0x3ff2d6, 2.2), neonYel: hdr(0xffd23f, 2.0),
     glass: new THREE.MeshLambertMaterial({ color: 0x8fd0e8, transparent: true, opacity: 0.35 }),
-    water: null, lamp: new THREE.MeshBasicMaterial({ color: 0xfff0b0 }),
+    water: null, lamp: hdr(0xffe0a0, 3.2),
   };
   B.railMat = M.pipe;
   const decals = new THREE.Group(); scene.add(decals);
@@ -34,7 +38,7 @@ export function buildWorld(scene, cw, opts = {}) {
   };
   const sign = (text, bg, fg, x, y, z, w, h, yaw = 0, glow = false) => {
     const t = TX.signTexture(text, bg, fg, 512, Math.round(512 * h / w));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: t }) : new THREE.MeshLambertMaterial({ map: t }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7) }) : new THREE.MeshLambertMaterial({ map: t }));
     m.position.set(x, y, z); m.rotation.y = yaw; decals.add(m); return m;
   };
 
@@ -71,7 +75,7 @@ export function buildWorld(scene, cw, opts = {}) {
   // Clanky: the city's old tin mascot. Painted tin dome, rusted chin, a cracked
   // visor screen with the eyes still glowing, speaker ears, a stuck antenna.
   const tin = toon(0x3fa9b8), tinDark = toon(0x2a6f7d), chrome = toon(0xd9dde3, { rim: 0.6 }), screen = toon(0x141022);
-  const glow = new THREE.MeshBasicMaterial({ color: 0xffe35a }), glowPink = new THREE.MeshBasicMaterial({ color: 0xff4fa3 });
+  const glow = hdr(0xffe35a, 1.8), glowPink = hdr(0xff4fa3, 2.4);
   const skull = new THREE.Group(); skull.position.y = 1.55; skull.rotation.set(-0.12, 0.25, 0.14); head.add(skull);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), tin); dome.scale.set(1, 0.9, 1); skull.add(dome);
   const jaw = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 1.7, 1.4, 32), M.rust); jaw.position.y = -0.9; skull.add(jaw);
@@ -104,10 +108,14 @@ export function buildWorld(scene, cw, opts = {}) {
     const [ax, az] = c.dirToWorld(-1.25, 0.32), [bx, bz] = c.dirToWorld(1.25, 0.32);
     cw.addRail([V3(x + ax, 0.47, z + az), V3(x + bx, 0.47, z + bz)], { name: 'Bench' });
   }
+  const poolMat = new THREE.MeshBasicMaterial({ map: TX.get('lightpool'), color: new THREE.Color(1.0, 0.72, 0.4).multiplyScalar(0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+  const poolGeo = new THREE.CircleGeometry(6.5, 24);
   const lamp = (x, z, h = 5) => {
     B.add(new THREE.CylinderGeometry(0.09, 0.14, h, 8), M.dark, x, h / 2, z);
     B.add(new THREE.SphereGeometry(0.35, 12, 8), M.lamp, x, h + 0.1, z);
     B.add(new THREE.ConeGeometry(0.5, 0.4, 8), M.dark, x, h + 0.45, z);
+    // a warm pool of light on the ground under the lamp, and a soft halo round the bulb
+    const pool = new THREE.Mesh(poolGeo, poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(x, cw.ground(x, z, 2, { normal: V3() }).y + 0.04, z); pool.renderOrder = 2; scene.add(pool);
   };
   for (const [x, z] of [[-14, -8], [14, -8], [-14, 18], [14, 18], [-26, 4], [26, 22]]) lamp(x, z);
   // terrace north with stairs, handrails, and planters

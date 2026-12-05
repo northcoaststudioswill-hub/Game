@@ -29,6 +29,7 @@ import { TrickBook } from './trickbook.js';
 import { Runs } from './runs.js';
 import { Crown } from './crown.js';
 import { Locals } from './locals.js';
+import { Post } from './post.js';
 import { Skate } from './skate.js';
 import { NeonBench } from './neon.js';
 import { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } from './glyphs.js';
@@ -124,6 +125,14 @@ class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
     $('#game').appendChild(this.renderer.domElement);
+    this.post = new Post(this.renderer, this.settings.quality);
+  }
+  // one frame to the screen, through the post pass (bloom, grade) where it's on
+  draw() { this.post.render(this.scene, this.camera); }
+  sizeRenderer() {
+    const pr = this.pixelRatio();
+    this.renderer.setPixelRatio(pr); this.renderer.setSize(innerWidth, innerHeight);
+    this.post?.setSize(innerWidth * pr, innerHeight * pr);
   }
 
   setupAtmosphere() {
@@ -141,13 +150,13 @@ class Game {
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         void main(){
           float y = vP.y;
-          vec3 zen = vec3(0.24,0.22,0.5), mid = vec3(0.55,0.45,0.72), hor = vec3(0.98,0.66,0.48), low = vec3(0.85,0.6,0.55);
+          vec3 zen = vec3(0.13,0.13,0.42), mid = vec3(0.5,0.3,0.68), hor = vec3(1.35,0.62,0.3), low = vec3(0.9,0.5,0.42);
           vec3 c = y > 0.0 ? mix(hor, mix(mid, zen, smoothstep(0.25,0.8,y)), smoothstep(0.0,0.3,y)) : low;
           float sd = max(dot(vP, sunDir), 0.0);
-          c += vec3(1.0,0.75,0.45) * pow(sd, 16.0) * 0.6 + vec3(1.0,0.9,0.7) * pow(sd, 400.0) * 2.0;
+          c += vec3(1.0,0.42,0.14) * pow(sd, 6.0) * 0.4 + vec3(1.0,0.55,0.2) * pow(sd, 28.0) * 0.8 + vec3(1.0,0.85,0.6) * pow(sd, 500.0) * 8.0;
           vec2 uv = vP.xz / max(0.12, y + 0.18) * 1.6 + vec2(t*0.01, 0.0);
           float cl = smoothstep(0.55, 0.85, n(uv) * 0.6 + n(uv*2.3) * 0.3 + n(uv*5.0)*0.1) * smoothstep(0.02, 0.25, y);
-          c = mix(c, mix(vec3(1.0,0.82,0.75), vec3(0.95,0.6,0.6), 1.0 - sd), cl * 0.75);
+          c = mix(c, mix(vec3(1.5,0.95,0.62), vec3(0.8,0.42,0.55), 1.0 - pow(sd, 3.0)), cl * 0.8);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -179,8 +188,7 @@ class Game {
   }
   resize() {
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(this.pixelRatio());
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.sizeRenderer();
     if (this.settings) this.applyDisplay();
   }
   // TV mode: overscan-safe margins and a HUD sized for a couch 3 m away.
@@ -540,15 +548,15 @@ class Game {
       this.entities.update(dt * 0.5);
       this.fx.update(dt, (p) => this.world.baseGround(p.x, p.z));
       this.prompts.length = 0;
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       return;
     }
-    if (this.state === 'replay') { this.replay.update(dt); this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'replay') { this.replay.update(dt); this.draw(); return; }
     if (this.state === 'pause') {
       if ($('#sub-map').classList.contains('on')) this.map.update(dt);
-      this.renderer.render(this.scene, this.camera); return;
+      this.draw(); return;
     }
-    if (this.state === 'play' && document.body.classList.contains('gated')) { this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'play' && document.body.classList.contains('gated')) { this.draw(); return; }
     this.playTime += dt;
     // fixed-ish substeps keep collisions honest on slow devices
     // Assist: game speed slows the world (and every timer in it) for players who need more time
@@ -558,7 +566,7 @@ class Game {
     for (let i = 0; i < steps; i++) this.step(h, i === steps - 1);
     this.kip.setDetail(this.camera.position.distanceTo(this.kip.root.position));
     if (!this.playground.building) this.replay.record(gdt);
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
     this.perf(dt);
   }
 
@@ -633,7 +641,7 @@ class Game {
       const avg = this.frames.reduce((a, b) => a + b, 0) / 120;
       if (avg > 1 / 28 && !this._perfDropped) {
         this._perfDropped = true;
-        this._perfScale = 0.7; this.renderer.setPixelRatio(this.pixelRatio());
+        this._perfScale = 0.7; this.sizeRenderer();
         this.renderer.shadowMap.enabled = this.settings.quality === 'high';
         this.hud.toast('Lowered resolution for smoother play');
       }

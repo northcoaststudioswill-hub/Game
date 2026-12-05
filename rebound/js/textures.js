@@ -78,6 +78,10 @@ const makers = {
     return tex(c);
   },
   farwin() { return farWindows(); },
+  // radial falloff for light pools and halos
+  lightpool() { const c = canvas(128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c, false); },
   facade() { return facade(14, ['#c9774a', '#b25d3d', '#8f4c3a'], '#3a2a2a'); },
   facade2() { return facade(15, ['#5e7f8c', '#4d6a78', '#6b8e93'], '#283840'); },
   facade3() { return facade(16, ['#d8b25a', '#c69a44', '#e0c070'], '#4a3a20'); },
@@ -234,6 +238,8 @@ function farWindows() {
 
 function facade(seed, walls, trim) {
   const c = canvas(512), g = c.getContext('2d'), r = rng(seed);
+  // glow map: black, with only the lit windows drawn (it becomes the facade's emissive map, so they bloom)
+  const ce = canvas(512), ge = ce.getContext('2d'); ge.fillStyle = '#000'; ge.fillRect(0, 0, 512, 512);
   // 4m x 4m per tile: two floors, two windows
   g.fillStyle = walls[0]; g.fillRect(0, 0, 512, 512);
   blotches(g, 512, 512, r, 30, 'rgba(40,30,30,A)', 80, 0.25);
@@ -246,12 +252,15 @@ function facade(seed, walls, trim) {
     if (lit) { gr.addColorStop(0, '#ffd88a'); gr.addColorStop(1, '#f29a4a'); }
     else { gr.addColorStop(0, '#30405a'); gr.addColorStop(1, '#1c2436'); }
     g.fillStyle = gr; g.fillRect(x, y, w, h);
+    if (lit) { ge.fillStyle = gr; ge.fillRect(x, y, w, h); }
     g.fillStyle = trim; g.fillRect(x + w / 2 - 4, y, 8, h); g.fillRect(x, y + h / 2 - 4, w, 8);
+    ge.fillStyle = '#000'; ge.fillRect(x + w / 2 - 4, y, 8, h); ge.fillRect(x, y + h / 2 - 4, w, 8);
     if (!lit && r() < 0.5) { g.fillStyle = 'rgba(200,220,255,0.15)'; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + w * 0.6, y); g.lineTo(x + w * 0.8, y); g.lineTo(x + w * 0.2, y + h); g.fill(); }
-    if (r() < 0.3) { g.fillStyle = 'rgba(30,20,18,0.85)'; g.fillRect(x, y, w, h * 0.4); } // blinds
+    if (r() < 0.3) { g.fillStyle = 'rgba(30,20,18,0.85)'; g.fillRect(x, y, w, h * 0.4); ge.fillStyle = 'rgba(0,0,0,0.85)'; ge.fillRect(x, y, w, h * 0.4); } // blinds
   }
   g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 248, 512, 10); g.fillRect(0, 504, 512, 8);
-  return tex(c);
+  const t = tex(c); t.userData.glow = tex(ce);
+  return t;
 }
 
 export function graffitiTag(g, r, cx, cy, text, size, cols) {

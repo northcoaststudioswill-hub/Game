@@ -57,6 +57,11 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: glow and dusk lighting.** The city now draws through a post pass: neon signs, street lamps, lit
+  windows, the fountain robot's eyes, light beams, the hover deck and grind sparks all bloom; the sky is a
+  deeper sunset with a bright low sun; street lamps light the ground under them; and the picture has a soft
+  vignette and a light colour grade. On by default at High and Medium graphics, off at Low. Bot-tested
+  (`qa/bots/graphics.txt`) and checked by eye in nine spots; not yet seen on a real TV or phone.
 - **New: Scrap City Locals.** Six new residents, one per district: Nana Rivet, Puddle, Glint, Shelly,
   Pinch and Chip. Their gossip follows your progress, and each one hints at the nearest tape or gap you
   haven't found in their patch. See "What's in the slice". Bot-tested (`qa/bots/locals.txt`), not yet
@@ -540,7 +545,11 @@ camera you can orbit and zoom around the frozen moment, and the UI can be hidden
 automatically at checkpoints, milestones and quit. The menu's **Continue** resumes, and **New Game**
 wipes the save.
 
-**Presentation:** toon shading with rim light and outlines, canvas-generated textures, particles, camera
+**Presentation:** toon shading with rim light and outlines, canvas-generated textures, particles, a dusk
+sky with a low sun, and a post pass on High and Medium quality: bloom on everything that is a light (neon
+signs, street lamps, lit shop windows, the fountain robot's eyes, light beams, Moxie's hover pads, grind
+sparks), a soft vignette and a light colour grade. Street lamps throw a warm pool of light on the ground.
+Low quality, and GPUs that can't render to float targets, skip the post pass and draw as before. Camera
 shake and FOV kick, an adaptive synthesized soundtrack (city, park, challenge and menu tracks whose
 intensity follows the combo), synthesized SFX and creature babble for dialogue.
 
@@ -564,6 +573,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
 | `skate.js` | Game of S.K.A.T.E. with Fig: model, turn rules, Fig's trick list and make chances, letters HUD, results, save |
 | `crown.js` | The Concrete Crown: Marquee and the stage, unlock and objective, the three heats, the field's rolled scores, standings, rewards, the crown mesh Kip wears, save |
+| `post.js` | The post pass: half-float multisampled scene target, soft-knee bright pass, four-level down/up bloom chain, and a composite with vignette, ACES tone mapping, colour grade and sRGB output |
 | `locals.js` | Scrap City Locals: six resident models, their spots, story-aware gossip, per-district tape and gap tips, meeting bolts, save |
 | `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
 | `trickbook.js` | Trick Book: the list of board tricks with device-aware how-tos, learning from the combo feed, the pause button count, save |
@@ -698,6 +708,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
 | `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
+| `bots/graphics.txt` | The post pass: on at High; its targets match the canvas and follow a resize; the scene target is multisampled half-float; a frame draws with no WebGL error; a plaza lamp's bulb is bright and has a halo with the pass on that it lacks with it off; the corners are darker than the centre; the shop facades carry a glow map for lit windows; neon and lamp materials are brighter than white; with the pass off the frame still draws; pause and play frames draw through it. | 13 checks pass. On the test machine's software renderer at 1280×720 a plaza frame went from 6.4 ms straight to the canvas to 10.3 ms through the pass. Checked by eye in nine spots, with the pass on and off. The first sky came out washed white around the sun after tone mapping, so the sun glow was made narrower and more orange. |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board; the pushing shoe never passes through the deck from stepping off to stepping back on; both feet point down the board while pushing. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. Later: the clip check showed the pushing shoe inside the deck edge in 61 of 78 frames; now 0 of 104, and 9 checks pass. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |
@@ -726,7 +737,8 @@ The bots never use keyboard or mouse. Results from this build:
   designed it.
 - Collision is analytic: yawed boxes, cylinders and ramps. Curved or arbitrary meshes are approximated
   with those primitives.
-- Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off.
+- Shadows follow the player within a limited range. On "Low" quality, shadows and antialiasing are off, and so are bloom, the vignette and the colour grade.
+- The post pass has only been measured on the test machine's software renderer (see QA, `graphics.txt`). Its cost on real phones, TVs and consoles is unmeasured. If the frame rate drops below 28 fps the game lowers the resolution, which also shrinks the post pass.
 - Enemy AI is simple: chase, windup, lunge, and a charge pattern for the Bulwark. Grimlamp's legs are
   placed by simple rules, not physics or IK, and its colliders are boxes and cylinders around its feet,
   legs, body and head.
