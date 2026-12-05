@@ -101,6 +101,7 @@ export class Missions {
 
   startChallenge() {
     const g = this.g;
+    if (g.runs?.active || g.sessions?.active) { g.hud.toast('Finish the run you\'re on first'); return; }
     this.challenge = { t: 60, score: 0, goal: 15000 };
     g.audio.playTrack('challenge');
     g.hud.challenge(true, 60, 0, 15000);

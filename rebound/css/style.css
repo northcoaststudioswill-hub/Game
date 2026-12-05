@@ -480,3 +480,29 @@ body.portrait #pause nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8
 body.portrait #pause nav h2, body.portrait #pause .pausehint { grid-column: 1 / -1; margin: 0; }
 body.portrait #pause nav button { min-height: 50px; font-size: 15px; padding: 6px 10px; margin: 0; }
 body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
+/* Two-Minute Runs: one big button per spot */
+#runList { display: grid; gap: 8px; margin-top: 8px; }
+#runList .run { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; text-align: left; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+#runList .run span b { display: block; font: 18px var(--head); }
+#runList .run span small { display: block; font-weight: 600; color: #6a4a2a; }
+#runList .run i { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+#runList .medal { font-style: normal; font-weight: 900; padding: 3px 10px; border-radius: 999px; border: 2px solid var(--ink); background: #eee; }
+#runList .medal.m0 { background: #e0a070; } #runList .medal.m1 { background: #d8dde6; } #runList .medal.m2 { background: #ffd23f; }
+#runTiers { display: block; margin-top: 4px; }
+@media (max-width: 560px) {
+  #runList .run { grid-template-columns: 1fr auto; padding: 8px 10px; gap: 6px 10px; }
+  #runList .run span { grid-column: 1 / -1; }
+  #runList .medal { justify-self: start; }
+  #runList .run span b { font-size: 16px; }
+}
+/* the pause menu has eleven items: two columns everywhere, Resume across the top */
+#pause nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; width: min(820px, 90vw); }
+#pause nav h2, #pause .pausehint, #pause nav button#pResume { grid-column: 1 / -1; }
+#pause nav h2, #pause .pausehint { margin: 0; }
+#pause nav button { margin: 0; }
+@media (max-height: 430px) {
+  #pause.on { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  #pause nav { gap: 6px 10px; }
+  #pause nav h2 { font-size: 20px; }
+  #pause nav button { min-height: 36px; padding: 3px 12px; font-size: 15px; border-width: 3px; }
+}

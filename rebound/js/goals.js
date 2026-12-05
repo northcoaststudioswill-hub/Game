@@ -19,6 +19,7 @@ export const GOALS = [
   { id: 'crane', name: 'Goo-swing from the dock crane\'s hook while it moves', reward: 60, at: [0, 114] },
   { id: 'lip3', name: 'Pull 3 different lip tricks in one combo', reward: 80 },
   { id: 'plant2', name: 'Wallplant twice in one combo', reward: 60 },
+  { id: 'runGold', name: 'Get gold in a Two-Minute Run (Pause → Two-Minute Runs)', reward: 100 },
   { id: 'book', name: 'Land every trick in the Trick Book (Pause → Trick Book)', reward: 200 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
