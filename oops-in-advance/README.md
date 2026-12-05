@@ -152,7 +152,7 @@ Beat Episode 7 for the credits. Hit 100% on everything to unlock Mort's cards fr
 
 ## Dev menu (for testing levels)
 
-Press <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> anywhere to open it, or View + LB on a controller. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
+It's the last item on the main menu (**Dev menu**) and in the pause menu, so it works with any keyboard, controller or touch screen. Shortcuts: <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> anywhere, or View + LB on a controller. On a phone, open the game with `?dev` on the end of the address (for example `index.html?dev`) and a DEV button appears at the top of the screen.
 
 | Option | What it does |
 |---|---|

@@ -107,7 +107,7 @@ function drawDevTag() { // a reminder in the corner while dev mode is on
 // keys of its own, so they never get in the way of play
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (e.code === 'Backquote' || e.code === 'F2') { e.preventDefault(); hit.dev = true; return; }
+  if (e.code === 'Backquote' || e.code === 'F2' || e.key === '`' || e.key === '~') { e.preventDefault(); hit.dev = true; return; }
   if (G.st === 'dev') return;
   if (DEV.on && (G.st === 'play' || G.st === 'run')) { if (e.code === 'KeyN') hit.devnext = true; if (e.code === 'KeyB') hit.devboss = true; }
 });

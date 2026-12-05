@@ -77,7 +77,7 @@ const SCREENS = {
   },
   confirm: { pop: true, title: f => f.msg, items: f => [{ label: 'No', go: uiPop }, { label: 'Yes', red: 1, go: f.yes }] },
   main: {
-    title: () => `FILE ${SLOT}`, x: 40, y: 92, w: 196, draw: drawMainSide, back: f => { sfx.blip(); openFiles(); },
+    title: () => `FILE ${SLOT}`, x: 40, y: 84, rowH: 18, w: 196, draw: drawMainSide, back: f => { sfx.blip(); openFiles(); },
     items: () => {
       const r = resumeAt(), fresh = !SAVE.eps.some(e => e.clear || e.reached);
       return [
@@ -89,6 +89,7 @@ const SCREENS = {
         { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : 'none found', go: () => uiPush('padtest') },
         { label: 'Credits', dis: () => !SAVE.eps[LAST].clear, val: () => SAVE.eps[LAST].clear ? '' : 'after the finale', go: startCredits },
         { label: 'Change file', go: openFiles },
+        { label: 'Dev menu', val: () => 'test any level', go: openDev },
       ];
     },
   },
@@ -124,6 +125,7 @@ const SCREENS = {
       { label: 'Options', go: () => uiPush('options') },
       { label: 'How to play', go: () => uiPush('howto') },
       { label: 'Controller', val: () => PADS.length ? `${PADS.length} connected` : '', go: () => uiPush('padtest') },
+      { label: 'Dev menu', val: () => 'skip, jump to boss', go: openDev },
       { label: 'Quit to main menu', red: 1, go: () => uiPush('confirm', { msg: 'Quit to the main menu? You keep every act you finished. This one starts over.', yes: () => { G.st = 'ui'; G.run = null; openMain(); } }) },
     ],
   },
