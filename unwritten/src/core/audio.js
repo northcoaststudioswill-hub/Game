@@ -181,6 +181,17 @@ export class Sound {
     this._noise(o, { dur: 0.05, type: 'bandpass', freq: 1500, q: 1.5, gain: 0.12 });
   }
 
+  /** A sherd of a listening jar, touched or struck: a thin, high ceramic ring with nothing behind it. */
+  sherd(pos, struck = false) {
+    if (!this.ready) return;
+    const o = this._out(pos, struck ? 0.9 : 0.5); if (!o) return;
+    const f = 1318.5 * (0.97 + Math.random() * 0.06);
+    this._noise(o, { dur: 0.02, type: 'bandpass', freq: f * 3, q: 3, gain: struck ? 0.3 : 0.12, attack: 0.001 });
+    this._tone(o, { freq: f, dur: struck ? 2.6 : 1.1, gain: struck ? 0.10 : 0.05 });
+    this._tone(o, { freq: f * 2.76, dur: struck ? 0.9 : 0.4, gain: 0.025 });
+    this._tone(o, { freq: f * 0.5 * 1.003, dur: struck ? 2.0 : 0.6, gain: struck ? 0.03 : 0.012, attack: 0.05 });
+  }
+
   /** Taking the memory in: a slow amber chord that swells and lingers. */
   memory(pos) {
     if (!this.ready) return;

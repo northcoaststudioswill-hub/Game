@@ -78,7 +78,7 @@ function freshRecord(P) {
 function loadLore() {
   let s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* none */ }
   const L = Object.assign(JSON.parse(JSON.stringify(LORE_DEFAULTS)), s && s._lore);
-  for (const k of ['names', 'told']) if (!L[k] || typeof L[k] !== 'object') L[k] = {};
+  for (const k of ['names', 'told', 'sherds']) if (!L[k] || typeof L[k] !== 'object') L[k] = {};
   for (const k of ['customs', 'words']) if (!Array.isArray(L[k])) L[k] = [];
   return L;
 }

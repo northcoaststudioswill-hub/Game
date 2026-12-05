@@ -82,6 +82,8 @@ export const WORDS = [
   { w: 'kiln-kin', means: 'those fired by the same hands, or fired again', u: 0.66 },
   { w: 'first note', means: 'the sound a chamber gives the first time it is struck; a true name', u: 0.64 },
   { w: 'the listening stone', means: 'where they gather when the day turns, to hear Oru remember', u: 0.62 },
+  { w: 'the quiet', means: 'those whose chamber has cracked or whose note has gone out; kept in the spire, a note each', u: 0.56 },
+  { w: 'the unwoken', means: 'a chamber no one is in yet. What a jar is, before it listens long enough', by: 'revealed' },
 ];
 
 /** How their memories of the stranger read in the journal. */
@@ -98,6 +100,8 @@ export const MEMORY_TEXT = {
   'stranger-bowed': 'You bowed your head to them.',
   'stranger-asked-name': 'You asked about their name.',
   'sang-history': 'Sang you a history of the Hollow.',
+  'shown-sherd': 'You showed them a sherd from the valley.',
+  'heard-the-rows': 'Sang you the verse no one sings.',
 };
 
 /** A plain word for where the stranger stands with someone. */
@@ -108,7 +112,7 @@ export function regard(rel) {
 }
 
 /** Fresh lore state (merged over whatever was saved). */
-export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [], histories: 0 };
+export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [], histories: 0, sherds: {}, quiet: 0, revealed: false };
 
 /** Words the stranger knows now, given understanding and what has happened. */
 export function knownWords(lore, events) {
@@ -135,4 +139,24 @@ export const HISTORIES = [
   { id: 'makers', title: 'The Makers', trust: 0.25,
     text: 'The oldest song says we were made by Makers, who dug the clay and built the kilns, and then went up into the bright layers and did not come down. Some of us think the walkers are the Makers, come back. I think you are something else.',
     react: ['tavi', 'Something else... what else is there?'] },
+  // sung only once Oru has struck the sherds the stranger brought and heard what they are (lore.revealed)
+  { id: 'rows', title: 'The rows listened back', trust: 0.2, needs: 'revealed',
+    text: 'There is a verse of the oldest song we do not sing. The Makers set jars in rows to listen to the stone settle. The jars listened so long, and so carefully, that one evening the stone was not the only thing they heard. They heard one another. That was the waking. We were the jars, walker. We are what listening becomes, if it goes on long enough.',
+    react: ['tavi', 'Then the sherds... Silent One, put them somewhere soft. Please.'] },
+];
+
+/**
+ * The quiet: those whose chamber cracked or whose note went out, kept in the spire a note each. The
+ * stranger hears one each time they listen at the spire's foot (once named). place: a place named for
+ * them (places.js). needs: a history that must have been sung first.
+ */
+export const QUIET = [
+  { id: 'ahvel', said: 'Ahvel', deed: 'Who Woke First', note: [0], text: 'Ahvel woke first, in the rows, and gave the note that woke the rest. Every chamber in the Hollow is tuned to it. It is the lowest note the spire holds.' },
+  { id: 'sel', said: 'Sel', deed: 'Who Crossed the Water', note: [3], place: 'bridge', text: 'Sel crossed the stream first, and came back saying it had a voice longer than any of ours. So it is Rhu-Sel, the Long Voice: the water still carries Sel\'s name.' },
+  { id: 'toru', said: 'Toru', deed: 'Who Walked the Floor', note: [1, 0], place: 'basin', text: 'Toru walked the basin from wall to wall, striking the ground every ten steps, and came back certain: the whole floor of the valley is one great chamber. Ahn-Toru, we call it, for them.' },
+  { id: 'ime', said: 'Ime', deed: 'Who Pierced the First Stone', note: [4], text: 'Ime pierced the first standing stone, so the wind would whistle the way to the Hollow. Tavi sets the stones now, and has never once let one fall.' },
+  { id: 'wenna', said: 'Wenna', deed: 'Who Asked to Be Kept', note: [2, 1], text: 'Wenna cracked in the long cold and would not let the chamber be cut true again. “Keep me as I sound now,” Wenna said. The crack is in the note still. Listen: there.' },
+  { id: 'lio', said: 'Lio', deed: '', note: [5], text: 'Lio went quiet the first night after the waking, before any of us had learned to speak. No one knows what Lio would have been called. The spire keeps the first note, and that is all Lio is: a note, and a name we gave it after.' },
+  { id: 'hask', said: 'Hask', deed: 'Who Went Down to Trade Songs', note: [3, 2], text: 'Every spring Hask went down the valley to trade songs with the lower hollow. The last spring Hask went down, Hask did not come back up. The spire was given Hask\'s note anyway. Oru sang it from memory.' },
+  { id: 'lower', said: 'The Lower Hollow', deed: 'Carried Up by Brann', note: [0, 3, 5], needs: 'lower', text: 'One note in the spire was not given by anyone here. It is the last note of the hollow down the valley, which Brann carried up inside, and let Oru sing in. Brann has never once stood here to listen to it.' },
 ];

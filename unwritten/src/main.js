@@ -21,6 +21,7 @@ import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/e
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
 import { Echoes } from './gameplay/echoes.js';
+import { Sherds } from './gameplay/sherds.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -185,6 +186,7 @@ class Game {
     if (this.encounters) this.encounters.dlg.clear();
     this.encounters = this.village ? new Encounters(this, this.encounters) : null;
     if (this.echoes) { this.echoes.dispose(); this.echoes = null; }
+    if (this.sherds) { this.sherds.dispose(); this.sherds = null; }
     if (!w.site) return;
     // echoes: the people who were here, still caught at the places they were
     this.echoes = new Echoes(w, this.scene);
@@ -194,6 +196,15 @@ class Game {
       this.character.surge(REGION.HEAD, 1.2, 2.2); this.character.surge(REGION.TORSO, 0.8, 2.0);
       this.hud.toast(e.title, `“${e.text}”`, Math.min(14, 5 + e.text.length * 0.045));
       if (first) this.emitUi('echo', { title: e.title });
+    };
+    // sherds of the Makers' listening jars, where the rows once stood
+    this.sherds = new Sherds(w, this.scene);
+    this.sherds.register(I, this);
+    this.sherds.onFound = (s, n) => {
+      this.sound.sherd(new THREE.Vector3(s.at[0], this.controller.pos.y + 0.5, s.at[1]));
+      this.character.surge(REGION.ARM_R, 0.6, 1.4);
+      this.hud.toast(s.head, `<i>“${s.text}”</i>${n === 1 ? '<br><small>Fired into the clay, in the Makers\' hand. You can read it. You do not know how.</small>' : ''}`, n === 1 ? 10 : 8);
+      this.emitUi('sherd', { head: s.head, n });
     };
     const D = w.site.dais;
     this.fragment = new MemoryFragment(new THREE.Vector3(D.x, D.y + 1.86, D.z));
@@ -306,7 +317,10 @@ class Game {
     if (type === 'name') hud.notice('Name learned', d.said, `“${d.means}”`, d.colour, 7);
     else if (type === 'custom') hud.notice('Custom understood', d.title, 'in the journal', '#f2c56b', 5);
     else if (type === 'story') hud.notice('A name, told', d.said, 'their story is in the journal', '#f2c56b', 5);
-    else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under memories', '#f2c56b', 5);
+    else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under the Makers', '#f2c56b', 5);
+    else if (type === 'sherd') hud.notice(`Sherd · ${d.n} of 6`, d.head, 'carried, and kept in the journal', '#6fc9bd', 5);
+    else if (type === 'quiet') hud.notice('Kept in the spire', d.said, d.deed || 'a note, and a name', '#ead9b0', 6);
+    else if (type === 'revealed') hud.notice('The unwoken', 'What the sherds are', 'Oru has a verse to sing you', '#6fc9bd', 7);
     else if (type === 'history') hud.notice('A history of the Hollow', d.title, 'in the journal', '#ead9b0', 6);
     else if (type === 'word') hud.notice('Word understood', d.w, d.means, '#f2c56b', 6);
     else if (type === 'words') hud.notice(`${d.n} words understood`, d.list, 'in the journal', '#f2c56b', 6);
@@ -412,6 +426,7 @@ class Game {
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
+    if (this.sherds) this.sherds.update(dt, c.pos);
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);

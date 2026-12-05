@@ -74,6 +74,17 @@ of their language, the places you walk through gain their names for them (the Li
 *Ahn-Velu*; the stream crossing is *Rhu-Sel, the Long Voice*). Echoes and histories are kept in the
 journal.
 
+Six **sherds** of the Makers' listening jars lie where the rows once stood, marked by a faint teal
+glint; each carries a stamp in the Makers' hand that he can somehow read. Hold them out to the
+Hollowfolk and each understands something different: Tavi hears a little one before it has a voice,
+Brann knows it is not a stone, and with three of them Oru strikes one, hears a chamber no one is in
+yet, and has a verse to sing that no one sings. **Kneel at the foot of the spire** and the wind finds
+one of the *quiet* (those who have died, kept a note each), one at a time: who woke first, who
+crossed the water and gave the stream its name, who went down the valley and did not come back.
+
+The canon behind all of it (timeline, the Makers, the Ouren, the walkers, what is never said) is
+in [WORLD.md](WORLD.md).
+
 **Interface.** A title screen, a pause menu (controls for every device, settings that are saved
 in the browser, the laboratory) and the journal, all navigable by touch, mouse, keyboard or
 gamepad. While playing, only integrity (top left), the pause and journal buttons, a place's
@@ -161,6 +172,7 @@ src/
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
     lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)
     echoes.js (figures of the people who lived here, drawn in light rings where they once stood)
+    sherds.js (pieces of the Makers' listening jars, with their stamps; carried and shown to the Hollowfolk)
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions
@@ -171,7 +183,7 @@ src/
     village.js            persistent records, daily schedules, steering, perception of and reactions to the stranger
     voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
     encounter.js          first contact and later conversations, staged live; memory and trust
-    lore.js               names and naming customs, their words, Oru's histories, how memories read in the journal
+    lore.js               names and naming customs, their words, Oru's histories, the quiet in the spire, journal memory text
   ui/
     theme.js              the interface's design language: tokens, strata rules, line icons, key glyphs
     hud.js                integrity, place names, prompt, toasts, notices, pause / journal buttons

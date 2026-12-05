@@ -15,7 +15,7 @@ import { Dialogue } from '../ui/dialogue.js';
 import { Voices, MOOD_OF } from './voice.js';
 import { HOLLOW } from './hollow.js';
 import { REGION } from '../character/anatomy.js';
-import { NAMES as LORE_NAMES, CUSTOMS, HISTORIES } from './lore.js';
+import { NAMES as LORE_NAMES, CUSTOMS, HISTORIES, QUIET } from './lore.js';
 
 const V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -233,11 +233,15 @@ export class Encounters {
         [act === 'explore' || act === 'watch', 'There are more stones down the valley. Someone set them before I was fired. Who, do you think?', 'question'],
         [act === 'tend', 'The crystals grow toward sound. Hum at them — oh. You can\'t. Then just stand close.', 'happy'],
         [act === 'gather', 'Sit! Oru is about to remember something. It takes a while.', 'happy'],
+        [(this.lore.quiet || 0) >= 4, 'Did the spire give you Ime? Ime pierced the first stone. I set them now. I think about Ime every time.', 'happy'],
+        [!!this.lore.revealed, 'If we were jars... then somewhere down the valley there are still rows of us. Asleep. Waiting to hear each other.', 'question'],
         [k('touched-the-stranger'), 'Your hand was warm. I told the stones about it.', 'happy'],
         [true, 'Where were you made, Silent One? Are there more of you, up in the bright layers?', 'question'],
       ],
       oru: [
         [this.g.echoes && this.g.echoes.found.has('kiln') && (this.lore.histories || 0) >= 1, 'You stand by the shelter-stone as if you hear something there. The oldest of us say the kiln-hollow was there, where we woke in rows.', 'wonder'],
+        [this.lore.revealed && (this.lore.histories || 0) >= HISTORIES.length, 'Jars, in rows, listening. I have sung it to you now. It sounds smaller, said aloud. It is not.', 'calm'],
+        [(this.lore.quiet || 0) >= 2, 'You have been listening at the spire. Good. The quiet do not mind being heard; they mind being forgotten.', 'calm'],
         [act === 'sing', 'I am singing the day into the spire, so it is not lost. Stay; it does not mind a listener.', 'calm'],
         [act === 'tend', 'Every crystal here was a word once. Some of them I still remember.', 'calm'],
         [k('stranger-showed-light'), 'The light in your chest keeps time, did you know? Slower when you are still.', 'wonder'],
@@ -247,6 +251,8 @@ export class Encounters {
         [act === 'work' || act === 'haul', R.trust > 0.3 ? 'Hand me— no. Watch, then. A chamber must be cut to the note it wants.' : 'I am working. Stand where I can see you.', R.trust > 0.3 ? 'calm' : 'warn'],
         [k('stranger-raised-light') && R.trust < 0.3, 'I have not forgotten the arm.', 'warn'],
         [k('stranger-knelt'), 'You knelt, that first day. Not many walkers know to.', 'calm'],
+        [(this.lore.quiet || 0) >= 8, 'You heard it. The lower hollow\'s note. ...Do not tell me how it sounds.', 'sad'],
+        [!!this.lore.revealed && R.trust > 0.25, 'The walkers who came down the valley broke chambers open, to hear what was inside. Now you know what was inside.', 'warn'],
         [true, R.trust > 0.3 ? 'Tavi likes you. That will have to be enough, for now.' : 'Hm.', R.trust > 0.3 ? 'calm' : 'warn'],
       ],
     }[p.id];
@@ -285,7 +291,10 @@ export class Encounters {
   }
 
   /** The next of Oru's histories not yet sung to the stranger. */
-  nextHistory() { return HISTORIES[this.lore.histories || 0] || null; }
+  nextHistory() {
+    const H = HISTORIES[this.lore.histories || 0];
+    return H && (!H.needs || this.lore[H.needs]) ? H : null;
+  }
 
   /** Oru remembers: the stranger sits, Oru sings a little, then tells one history of the Hollow. */
   *remembrance(O) {
@@ -301,13 +310,94 @@ export class Encounters {
     yield* this.line(O, H.text, 'calm', 'remembering', 1.6);
     this.lore.histories = (this.lore.histories || 0) + 1; this.v.dirty = true;
     this.g.emitUi('history', { title: H.title });
-    this.remember(O, 'sang-history', 0.03, 0.04);
+    this.remember(O, H.needs === 'revealed' ? 'heard-the-rows' : 'sang-history', 0.03, 0.04);
     if (H.react) {
       const who = this.P(H.react[0]);
       if (who && who.ready && this.dist(who) < 14) yield* this.line(who, H.react[1], H.react[0] === 'brann' ? 'warn' : 'question', H.react[0] === 'brann' ? 'a low, hard hum' : 'a soft chirp');
     }
     this.lore.understanding = clamp(this.lore.understanding + 0.025, 0, 1);
     yield wait(0.8);
+  }
+
+  // ------------------------------------------------------------------ the sherds
+  /** Sherds carried that this person has not yet been shown (Oru: again, once there are three). */
+  canShowSherds(p) {
+    const S = this.g.sherds, n = S ? S.count : 0, k = this.lore.sherds[p.id] || 0;
+    if (!n) return false;
+    return p.id === 'oru' ? (k === 0 || (k === 1 && n >= 3 && (this.lore.histories || 0) >= 1)) : k === 0;
+  }
+
+  /** He holds out the sherds. Tavi is delighted; Brann knows what they are; Oru strikes one, and hears. */
+  *showSherds(p) {
+    const L = this.lore, S = this.g.sherds, n = S.count, at = new V(p.pos.x, p.pos.y + 0.5, p.pos.z);
+    this.perform('offer', 5);
+    yield wait(0.9);
+    if (p.id === 'tavi') {
+      p.direct = { ...(p.direct || {}), at: this.near(p, 1.0), emotion: 'curiosity', gesture: 'reach' };
+      this.g.sound.sherd(at);
+      yield* this.line(p, 'It rings! Like a little one, before they have a voice. Where did you find it? Are there more? There are more. I know there are.', 'happy', 'a bright, quick warble');
+      this.remember(p, 'shown-sherd', 0.04, 0.05);
+    } else if (p.id === 'brann') {
+      p.direct = { ...(p.direct || {}), at: null, emotion: 'sadness', gesture: null };
+      if (p.rel.trust < 0.2) {
+        yield* this.line(p, 'Put that down. Gently. That is not a stone, walker.', 'warn', 'a low, hard hum');
+        this.remember(p, 'shown-sherd', -0.01, 0);
+      } else {
+        yield* this.line(p, 'I carried a piece like that up from my hollow. I have never shown it to anyone.', 'sad', 'a low, slow hum');
+        if (S.found.has('keeper')) {
+          yield* this.line(p, '“Let them be.” They wrote that? Then the walkers who came down to my hollow knew what we were. And they came anyway.', 'sad', 'a hum that breaks off');
+        }
+        this.remember(p, 'shown-sherd', 0.06, 0.04);
+      }
+    } else if (p.id === 'oru') {
+      const k = L.sherds.oru || 0;
+      p.direct = { ...(p.direct || {}), at: this.near(p, 1.0), emotion: 'concentration', gesture: 'reach' };
+      if (k === 0 && n < 3) {
+        yield* this.line(p, 'Hm. It has the ring of kiln-kin, very faint, as if from far off. If the valley has more of these, bring them to me.', 'calm', 'a slow, deep voice');
+        L.sherds.oru = 1; this.remember(p, 'shown-sherd', 0.03, 0.02);
+      } else {
+        yield* this.line(p, 'Give it here.', 'calm', 'a slow, deep voice');
+        p.direct.gesture = 'chest';
+        yield wait(0.7);
+        this.g.sound.sherd(at, true);
+        yield wait(1.6);
+        p.direct.gesture = null; p.direct.emotion = 'curiosity';
+        yield* this.line(p, 'Hear that? Nothing answers it. That is how a chamber sounds before anyone is in it.', 'wonder', 'a voice gone very quiet');
+        yield* this.line(p, 'These are kiln-kin, walker. All of them. Sit with me, when you can. There is a verse of the oldest song I have never sung to anyone.', 'calm', 'a slow, deep voice', 0.6);
+        L.sherds.oru = 2; L.revealed = true;
+        if (!L.words.includes('the unwoken')) L.words.push('the unwoken');
+        this.remember(p, 'shown-sherd', 0.05, 0.04);
+        this.g.emitUi('revealed', {});
+      }
+    }
+    L.sherds[p.id] = Math.max(L.sherds[p.id] || 0, 1); this.v.dirty = true;
+    this.lore.understanding = clamp(this.lore.understanding + 0.01, 0, 1);
+    yield wait(0.8);
+  }
+
+  // ------------------------------------------------------------------ the spire
+  /** The next of the quiet the spire will give the stranger (null: none, for now). */
+  nextQuiet() {
+    const Q = QUIET[this.lore.quiet || 0];
+    return Q && (!Q.needs || HISTORIES.slice(0, this.lore.histories || 0).some((h) => h.id === Q.needs)) ? Q : null;
+  }
+
+  /** Kneeling at the spire's foot: the wind finds one chamber, and the stranger hears whose it was. */
+  *listenSpire() {
+    const Q = this.nextQuiet(), at = new V(HOLLOW.spire.x, 2.2, HOLLOW.spire.z);
+    this.perform('kneel', 8);
+    yield wait(1.6);
+    if (!Q) {
+      this.dlg.say('The spire', '#cfc6b0', 'The spire hums, every chamber at once. You have heard every name it will give a walker.', { tone: 'the wind, through all of it', u: 1, keep: [] });
+      yield wait(4); return;
+    }
+    const pp = this.P('oru');
+    if (pp) this.voices.firstNote(pp, Q.note, at);
+    yield wait(1.4);
+    this.dlg.say(Q.said, '#cfc6b0', Q.text, { tone: Q.deed ? Q.deed.toLowerCase() : 'a note, and nothing after', u: 1, keep: [] });
+    this.lore.quiet = (this.lore.quiet || 0) + 1; this.v.dirty = true;
+    this.g.emitUi('quiet', { said: Q.said, deed: Q.deed });
+    yield wait(Math.max(5, Q.text.length * 0.05));
   }
 
   *chat(p) {
@@ -322,7 +412,9 @@ export class Encounters {
     ];
     if (this.untold(p)) opts.push({ label: 'Touch your chest, then turn your palm to them', note: 'ask about their name', act: 'name' });
     if (p.id === 'oru' && this.nextHistory()) opts.splice(2, 1, { label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
+    if (this.canShowSherds(p)) opts.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
     const pick = yield ask(opts);
+    if (opts[pick] && opts[pick].act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'history') { yield* this.remembrance(p); p.direct = keepTask; return; }
     if (pick === 0) { this.perform('offer', 3); this.remember(p, 'stranger-offered-hand', p.id === 'brann' ? 0.03 : 0.06, 0.05); }
@@ -403,6 +495,12 @@ export class Encounters {
         enabled: false, onInteract: () => { if (!this.script) this.start(this.chat(p)); } });
       this.items.push([p, it]);
     }
+    const b = HOLLOW.spots.spireBase;
+    this.spireItem = interactions.add({ id: 'spire', position: new V(b[0], this.g.world.collision.terrain(b[0], b[1]) + 0.8, b[1]), radius: 2.0, prompt: 'Kneel and listen to the spire',
+      enabled: false, onInteract: () => { if (!this.script) this.start(this.listenSpire()); } });
   }
-  refresh() { for (const [p, it] of this.items) { it.enabled = this.lore.stage === 'named' && !this.script && p.ready; it.prompt = 'Listen to ' + this.nameOf(p); } }
+  refresh() {
+    for (const [p, it] of this.items) { it.enabled = this.lore.stage === 'named' && !this.script && p.ready; it.prompt = 'Listen to ' + this.nameOf(p); }
+    if (this.spireItem) this.spireItem.enabled = this.lore.stage === 'named' && !this.script;
+  }
 }
