@@ -178,6 +178,7 @@ export class Animator {
       v[O.pelvis + 1] += this.pelvisAdj;
     }
 
+    this.rig.pointR = c.aim;
     this.rig.apply(f);
 
     // ---- energy coupling

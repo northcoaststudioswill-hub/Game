@@ -20,7 +20,7 @@ import { StrikeStele } from './gameplay/strikeStele.js';
 import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
-import { RayArm } from './gameplay/rayArm.js';
+import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
@@ -390,9 +390,13 @@ class Game {
     const c = this.controller, R = this.ray;
     if (!this._fwd) this._fwd = new THREE.Vector3();
     this._fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
-    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this.sound.fire(R.muzzle); this.character.surge(REGION.ARM_R, 1.6, 3.2); }
+    // a shot: light gathers in his heart, runs through the chest and down the arm into the machine,
+    // and leaves the fingertip R.leadTime seconds after the trigger
+    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this.character.chargeRay(1, GATHER); this.sound.charge(c.pos, R.leadTime - 0.05); }
+    this.character.setArmed(R.ready ? c.aim : c.aim * 0.4);
     const shot = R.update(dt, this.character.bones, c.armed && this.character.group.visible, this._fwd, this.sound);
     if (shot) {
+      this.sound.fire(R.muzzle, 0);
       const d = this._rd || (this._rd = new THREE.Vector3());
       d.set(Math.sin(c.yaw) * Math.cos(c.aimPitch), -Math.sin(c.aimPitch), Math.cos(c.yaw) * Math.cos(c.aimPitch));
       const targets = [this.stele, ...(this.cairns || [])];

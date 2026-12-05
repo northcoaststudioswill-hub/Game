@@ -254,14 +254,24 @@ export class Sound {
   }
 
   /** A shot: a short charge whine, then the release, and the beam's tail. */
-  fire(pos) {
+  /** The charge: light gathering in his chest and running down the arm (precedes fire). */
+  charge(pos, dur = 0.55) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.9); if (!o) return;
+    this._tone(o, { freq: 90, dur: dur, gain: 0.10, attack: dur * 0.6, glide: 2.2 });
+    this._tone(o, { freq: 330, dur: dur * 0.95, gain: 0.035, attack: dur * 0.8, glide: 3.4, type: 'triangle' });
+    this._tone(o, { t: dur * 0.5, freq: 880, dur: dur * 0.5, gain: 0.03, attack: dur * 0.45, glide: 2.4 });
+    for (let i = 0; i < 5; i++) this._noise(o, { t: dur * (0.45 + i * 0.1), dur: 0.03, type: 'bandpass', freq: 2400 + i * 500, q: 4, gain: 0.05 });
+  }
+
+  fire(pos, lead = 0.11) {
     if (!this.ready) return;
     const o = this._out(pos, 1.0); if (!o) return;
-    this._tone(o, { freq: 520, dur: 0.10, gain: 0.05, attack: 0.02, glide: 2.6, type: 'sawtooth' });
-    this._tone(o, { t: 0.11, freq: 1500, dur: 0.30, gain: 0.16, glide: 0.18 });
-    this._tone(o, { t: 0.11, freq: 2250, dur: 0.16, gain: 0.06, glide: 0.3 });
-    this._noise(o, { t: 0.11, dur: 0.28, type: 'bandpass', freq: 4200, q: 1.2, gain: 0.22, attack: 0.002, sweep: 0.2 });
-    this._tone(o, { t: 0.11, freq: 70, dur: 0.18, gain: 0.35, glide: 0.6 });
+    if (lead > 0) this._tone(o, { freq: 520, dur: 0.10, gain: 0.05, attack: 0.02, glide: 2.6, type: 'sawtooth' });
+    this._tone(o, { t: lead, freq: 1500, dur: 0.30, gain: 0.16, glide: 0.18 });
+    this._tone(o, { t: lead, freq: 2250, dur: 0.16, gain: 0.06, glide: 0.3 });
+    this._noise(o, { t: lead, dur: 0.28, type: 'bandpass', freq: 4200, q: 1.2, gain: 0.22, attack: 0.002, sweep: 0.2 });
+    this._tone(o, { t: lead, freq: 70, dur: 0.18, gain: 0.35, glide: 0.6 });
   }
 
   /** The arm forgetting again. */

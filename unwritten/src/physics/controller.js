@@ -237,7 +237,7 @@ export class CharacterController {
   _fire(mag) {
     if (this.fireCd > 0 || this.aim < 0.6) return;
     if (mag < 0.3) this.yaw = this.camYaw;
-    this.fireCd = 0.42;
+    this.fireCd = 0.8;
     this.events.push({ type: 'fire' });
   }
 

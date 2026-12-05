@@ -27,6 +27,9 @@ export function createContourUniforms() {
     uRegionGain: { value: [1, 1, 1, 1, 1, 1] },
     uWave: { value: new THREE.Vector4(-100, 0, 0, 0) },   // landing compression wave: (startTime, strength)
     uSurge: { value: new THREE.Vector4(-100, 0, 0, 0) },  // energy surge along a limb: (startTime, strength, region, speed)
+    uCharge: { value: new THREE.Vector4(-100, 0, 0, 0) }, // ray charge: (startTime, strength, armed 0..1, duration of the gather)
+    uChA: { value: new THREE.Vector3(0, 1.3, 0.02) },    // heart (bind space)
+    uChB: { value: new THREE.Vector3(-0.2, 1.42, 0) },   // right shoulder (bind space)
     uSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() },
     uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
     uSkyColor: { value: new THREE.Color(0.6, 0.7, 0.75) },
@@ -85,6 +88,44 @@ const ENERGY_FN = /* glsl */`
     float d = (h - front) / 0.09;
     return uWave.y * exp(-d * d) * exp(-age * 2.2);
   }
+  // the ray charge: light gathers in the heart, then surges along a path through the chest to the
+  // right shoulder and down the arm to the pointing finger; while armed a current keeps flowing
+  uniform vec4 uCharge;
+  uniform vec3 uChA, uChB;
+  float charge(float flow, float region, vec3 p) {
+    if (uCharge.z < 0.001 && uTime - uCharge.x > 1.6) return 0.0;
+    float path, prox;
+    vec3 ab = uChB - uChA;
+    float t = clamp(dot(p - uChA, ab) / dot(ab, ab), 0.0, 1.0);
+    float heart = exp(-dot(p - uChA, p - uChA) / 0.011);
+    if (region < 0.5) {
+      float d = length(p - (uChA + ab * t));
+      prox = exp(-d * d / 0.0065) + heart;
+      path = t * 0.2;
+    } else if (abs(region - 3.0) < 0.5) { prox = 1.0; path = flow; }
+    else return 0.0;
+    float age = uTime - uCharge.x, G = uCharge.w, k = 0.0;
+    // gather: the heart brightens and the chest lines draw inward toward it
+    if (age >= 0.0 && age < G) {
+      float g = age / G;
+      k += heart * g * 3.0;
+      float inward = (0.22 - path) - g * 0.22;
+      k += prox * exp(-inward * inward / 0.0012) * 0.8 * (region < 0.5 ? 1.0 : 0.0);
+    }
+    // surge: a bright front from heart to fingertip, a trail behind it
+    float sa = age - G;
+    if (sa >= 0.0 && sa < 0.7) {
+      float front = sa * 3.2;
+      float d = (path - front) / 0.045;
+      k += prox * (exp(-d * d) * 2.4 + step(path, front) * 0.55 * (1.0 - sa / 0.7));
+      k += heart * (1.0 - sa / 0.7) * 1.2;
+    }
+    // armed: a steady current, pulses running out from the heart every couple of seconds
+    float cyc = fract(uTime / 2.2) * 1.1 - 0.1;
+    float dc = (path - cyc) / 0.05;
+    k += uCharge.z * prox * (0.05 + 0.5 * exp(-dc * dc)) + uCharge.z * heart * (0.16 + 0.1 * sin(uTime * 6.0));
+    return k * uCharge.y;
+  }
   // surge travelling outward from the heart along one region
   float surge(float flow, float region) {
     float age = uTime - uSurge.x;
@@ -136,6 +177,7 @@ const RIBBON_VERT = /* glsl */`
   varying float vWidthPx;
   varying float vAlpha;
   varying float vBright;
+  varying float vCharge;
   varying vec4 vFlow;
   varying float vPhase;
   varying float vLight;
@@ -225,6 +267,7 @@ const RIBBON_VERT = /* glsl */`
     float rim = 1.0 - abs(facing);
     vRim = rim * hasN;
     vBright = aParams.z + 0.25 * rim * rim * hasN + wave * 1.5 + ph * 2.4 + surge(aFlow.x, aFlow.z) * 2.0 + reorg * 0.8;
+    vCharge = charge(aFlow.x, aFlow.z, position);
     vBright *= regionGain(aFlow.z);
     vFlow = aFlow;
     vPhase = aParams.w;
@@ -253,6 +296,7 @@ const RIBBON_FRAG = /* glsl */`
   varying float vWidthPx;
   varying float vAlpha;
   varying float vBright;
+  varying float vCharge;
   varying vec4 vFlow;
   varying float vPhase;
   varying float vLight;
@@ -317,6 +361,11 @@ const RIBBON_FRAG = /* glsl */`
         alpha = vAlpha * aa * (1.0 - smoothstep(0.6, 1.0, vTip));
       }
     }
+    // the ray charge: the lines it runs through turn hot amber and bright, the plates take its tint
+    float ck = clamp(vCharge, 0.0, 1.6);
+    vec3 hot = mix(vec3(1.45, 0.80, 0.28), vec3(1.6, 1.4, 1.05), clamp(vCharge - 1.0, 0.0, 1.0));
+    col = mix(col, hot, min(1.0, ck) * mix(0.95, 0.55, vSurf.x * vSurf.y));
+    alpha = max(alpha, min(1.0, ck) * vAlpha * aa);
     col *= uLuminosity * (1.0 + uFlash);
     if (phaseKeep(vFlow.y) < 0.0) discard;
     if (alpha < 0.004) discard;
@@ -344,6 +393,7 @@ const SHELL_VERT = /* glsl */`
   varying float vMorph;
   varying float vHeight;
   varying float vWave;
+  varying float vCharge;
   #include <fog_pars_vertex>
   void main() {
     float m = morphAmount(aMorph, uMorph);
@@ -363,6 +413,7 @@ const SHELL_VERT = /* glsl */`
     vMorph = m * step(1e-5, distance(position, aAltPos));
     vHeight = position.y;
     vWave = wave + surge(aShell.z, aShell.w);
+    vCharge = charge(aShell.z, aShell.w, position);
     vec4 mvPosition = mv;
     #include <fog_vertex>
   }
@@ -394,6 +445,7 @@ const SHELL_FRAG = /* glsl */`
   varying float vMorph;
   varying float vHeight;
   varying float vWave;
+  varying float vCharge;
   #include <common>
   #include <fog_pars_fragment>
   void main() {
@@ -415,6 +467,7 @@ const SHELL_FRAG = /* glsl */`
       col = mix(deep, uColAmber * 0.78, pow(1.0 - ndv, 1.6));
       col += uColAmber * 0.10 * gain;
       col += uColGold * (vWave * 0.7 + uFlash * 0.5);
+      col = mix(col, vec3(1.3, 0.62, 0.18), clamp(vCharge, 0.0, 1.0) * 0.8);
       alpha = 1.0;
     } else {
       float closed = clamp(max(vShell.x, vShell.y) + vMorph * 0.4, 0.0, 1.0);   // hair counts as a closed surface
@@ -460,6 +513,10 @@ const SHELL_FRAG = /* glsl */`
       alpha = mix(alpha, 0.96, vMorph * 0.62);
       col += uColGold * pow(fres, 3.0) * 0.10 * gain;
       col += uColGold * (vWave * 0.9 + uFlash * 0.6);
+      // the ray charge: the grooves between the plates run hot; the plates warm toward amber
+      float ck = clamp(vCharge, 0.0, 1.0);
+      col = mix(col, vec3(1.4, 0.74, 0.24), ck * mix(0.95, 0.42, cover));
+      col += vec3(1.0, 0.55, 0.15) * max(0.0, vCharge - 1.0) * 0.3;
       col *= mix(1.0, uLuminosity, 0.5);
       alpha *= uShellAlpha;
     }

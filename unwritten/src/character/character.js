@@ -44,6 +44,8 @@ export class ContourCharacter {
     const t0 = performance.now();
     this.def = buildSkeletonDef(this.options.proportions);
     this.anatomy = buildAnatomy(this.def);
+    this.uniforms.uChA.value.copy(this.anatomy.heart);
+    { const sh = this.def.bones.find((b) => b.name === 'upperArmR'); if (sh) this.uniforms.uChB.value.copy(sh.pos); }
     const geo = buildContourGeometry(this.def, this.anatomy, { density: this.options.density });
     this.uniforms.uRingGap.value = 0.0074 / this.options.density;
     this.stats = { ...geo.stats, buildMs: performance.now() - t0 };
@@ -138,6 +140,11 @@ export class ContourCharacter {
   resetRegionGains() { this.regionGainTarget.fill(1); }
   /** Compression wave rising from the feet (landings). */
   landingWave(strength) { this.uniforms.uWave.value.set(this.uniforms.uTime.value, strength, 0, 0); }
+  /** Ray charge: gather light in the heart for `gather` s, then surge it through the chest and right arm. */
+  chargeRay(strength = 1, gather = 0.3) { const u = this.uniforms.uCharge.value; u.x = this.uniforms.uTime.value; u.y = strength; u.w = gather; }
+  /** While the ray arm is up, a current keeps running along the same path (0..1). */
+  setArmed(level) { this.uniforms.uCharge.value.z = level; if (level > 0 && this.uniforms.uCharge.value.y === 0) this.uniforms.uCharge.value.y = 1; }
+
   /** Bright surge running outward along a region (attacks, interaction). */
   surge(region, strength = 1, speed = 1.4) { this.uniforms.uSurge.value.set(this.uniforms.uTime.value, strength, region, speed); }
   setReinforced(on) { this.reinforceTarget = on ? 1 : 0; }

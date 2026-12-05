@@ -131,7 +131,10 @@ export class Rig {
       for (const f of FINGERS) {
         const thumb = f === 'thumb';
         const ax = thumb ? H.thumbAxis : H.fingerAxis;
-        const c = thumb ? curl * 0.6 : curl * (f === 'pinky' ? 1.12 : f === 'index' ? 0.9 : 1);
+        let c = thumb ? curl * 0.6 : curl * (f === 'pinky' ? 1.12 : f === 'index' ? 0.9 : 1);
+        // pointing (ray arm): the index straight, the thumb up and along it, the others closed tight
+        const pt = S === 'R' ? this.pointR || 0 : 0;
+        if (pt > 0) c = f === 'index' ? c * (1 - pt) : thumb ? c + (0.05 - c) * pt : c + (1.05 - c) * pt;
         b[f + '1' + S].quaternion.setFromAxisAngle(ax, c * (thumb ? 0.7 : 1.35));
         b[f + '2' + S].quaternion.setFromAxisAngle(ax, c * (thumb ? 0.8 : 1.5));
         b[f + '3' + S].quaternion.setFromAxisAngle(ax, c * (thumb ? 0.8 : 1.1));
