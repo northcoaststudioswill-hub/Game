@@ -58,6 +58,7 @@ function drawWorld() {
   // the player
   if (!(p.inv && !p.dead && !p.beef && (T >> 2) % 2)) {
     if (p.beef > 0) drawBeef(p.x, p.y, p.f, { ph: p.ph, air: !p.ground, judge: p.beef % 120 < 30 });
+    else if (G.hero) drawHero(G.hero.who, p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
     else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
   }
   drawWater(L, cam.x, cam.y);
@@ -79,17 +80,17 @@ function drawWorld() {
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
   if (G.p) drawDark((G.p.x - G.cam.x) * (G.zoom || 1), (G.p.y - 12 - G.cam.y) * (G.zoom || 1));
-  drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
+  drawCutFX(); drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
   if (G.look > 12 && G.st === 'play') text('[WIDE SHOT]', VW / 2, VH - 10, { size: 10, f: FT, al: 'center', c: '#fff6e0', out: 2.5 });
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
   if (G.hint) drawHint();
 }
 
-const NUMW = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'];
+const NUMW = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
 function drawHUD() {
   const p = G.p;
   paper(RR(4, 4, 204, 21, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
-  bust('zeke', 15, 22, 0.42); text('x' + G.lives, 24, 19, { size: 11, f: FT });
+  bust(G.hero ? G.hero.who : 'zeke', 15, 22, 0.42); text('x' + G.lives, 24, 19, { size: 11, f: FT });
   drawPate(52, 14); text(String(G.pate), 60, 19, { size: 11, f: FT });
   for (let i = 0; i < 3; i++) text('J', 92 + i * 11, 20, { size: 13, f: FT, c: i < G.J ? '#ffd23a' : 'rgba(42,29,40,.22)', out: i < G.J ? 2 : 0 });
   cx.save(); cx.translate(134, 14); cx.scale(0.8, 0.8); drawNote(0, 0, 0); cx.restore(); text(G.notes + '/3', 142, 19, { size: 11, f: FT });
@@ -191,7 +192,12 @@ function drawEp() {
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
   if (EP().acts[G.act].hyb) { cx.save(); cx.translate(118, -46); cx.rotate(0.12); paper(RR(-46, -9, 92, 18, 4), '#c83838', { sh: 2 }); text('● CAMERA TWO', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#fff' }); cx.restore(); }
   cx.restore();
-  drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
+  const ct = EP().acts[G.act];
+  if (ct.cut) {
+    cx.save(); cx.translate(VW / 2 + 118, 66); cx.rotate(0.12); paper(RR(-50, -9, 100, 18, 4), '#8a5a32', { sh: 2 }); text('● CUTAWAY', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#ffd9a0' }); cx.restore();
+    paper(RR(VW / 2 - 150, 172, 300, 30, 7), '#fffaf0', { sh: 2 }); text(`PLAYING AS ${NAME[ct.hero]} · ${ct.when}`, VW / 2, 184, { size: 9, f: FT, al: 'center', c: COL[ct.hero] || INK }); text(HEROES[ct.hero].ability, VW / 2, 197, { size: 10, al: 'center', c: '#6a5a64' });
+    drawHero(ct.hero, VW / 2, 238, 1, { ph: T * 0.2 });
+  } else { drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 }); }
 }
 function drawDead() {
   drawWorld();

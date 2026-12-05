@@ -35,9 +35,9 @@ Browsers keep controllers hidden until you press a button on one, so press somet
 
 Title → **Pick a file** → **Main menu**: Continue (or Start the season), Episodes, Options, How to play, Controller, Credits (after the finale), Change file. Pausing opens **Resume, Restart act, Options, How to play, Controller, Quit to main menu**. **Options**: music and effects volume, sound on/off, vibration, stick dead zone, button layout, button prompts (Auto, Xbox, PlayStation, Keyboard), screen shake (Full, Low, Off), pause when a controller unplugs, and reset. Options are kept for the whole browser, not per file.
 
-## Season 1: seven episodes, forty-nine acts
+## Season 1: seven episodes, fifty-six acts
 
-Each episode is framed like an episode of the show. Hal and Nigel open from the booth ("Welcome back. Day 1468 under the Dome, which remains temporary."), then comes PREVIOUSLY, tonight's goal and the cold open. At the end: "Nobody learned anything," the Channel Six headlines (built from how your episode went: deaths, swear jar, the Dome's day count) and Vern's star review. Each episode has seven acts:
+Each episode is framed like an episode of the show. Hal and Nigel open from the booth ("Welcome back. Day 1468 under the Dome, which remains temporary."), then comes PREVIOUSLY, tonight's goal and the cold open. At the end: "Nobody learned anything," the Channel Six headlines (built from how your episode went: deaths, swear jar, the Dome's day count) and Vern's star review. Each episode has eight acts:
 
 1. A side-on act.
 2. **A run:** the camera goes behind Zeke and he runs into the screen down three lanes.
@@ -45,7 +45,8 @@ Each episode is framed like an episode of the show. Hal and Nigel open from the 
 4. **A CAMERA TWO act** (2D and 3D in one act, see below).
 5. A side-on act.
 6. **A chase:** Zeke runs toward the camera and something enormous rolls after him.
-7. A side-on act that ends at the boss.
+7. **A CUTAWAY:** a memory, played as somebody else (see below).
+8. A side-on act that ends at the boss.
 
 Every act has its own three J tokens (and its own *Who's That J?* round), three patch notes and checkpoints. The side-on acts also have something to find behind a fake wall.
 
@@ -61,15 +62,15 @@ A play-through is meant to take two and a half to four hours. That's an estimate
 | 6 | Down the Pipes | Under Drain Daddies, all the way down to the *Hold That Note!* stage | Steam vents on a timer, red valves that shut them off, the Keynote | The Metronome. Stomp it when it runs down. |
 | 7 | 3 A.M. | The Data Center under the hill | Floor fans that blow you up, live wires, and every hazard from the season | Patch 0.47 itself. Stomp it while it installs. |
 
-| Episode | 1 | 2 (run) | 3 | 4 (camera two) | 5 | 6 (chase) | 7 (boss) |
-|---|---|---|---|---|---|---|---|
-| 1 | The Front Yard | The Tractor Lane | The Barn and the Silo | The Farmers' Market | The Corn Maze | The Runaway Bale | The Back Forty |
-| 2 | Pumps One Through Three | The Shoulder | The Car Wash | Vern's Drive-Thru | The Mini-Mart | The Yukon | The Canopy |
-| 3 | The Manhole | The Storm Drain | The Overflow | The Pump Station | The Old Cistern | The Flush | The Main Line |
-| 4 | The Polling Place | The Parade Route | The Campaign Trail | The Debate | The Recount | The Landslide | The Tear |
-| 5 | The Scaffolding | The Rim | The Glass | The Gift Shop | The Maintenance Ladder | The Big Sign | The Very Top |
-| 6 | The Valve Room | The Bass Pipe | Under Under | The Rehearsal | The Orchestra Pit | The Crescendo | The Stage Door |
-| 7 | The Server Floor | The Data Bus | The Cooling Tower | The Loading Screen | The Backups | The Progress Bar | The Button Room |
+| Episode | 1 | 2 (run) | 3 | 4 (camera two) | 5 | 6 (chase) | 7 (cutaway) | 8 (boss) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | The Front Yard | The Tractor Lane | The Barn and the Silo | The Farmers' Market | The Corn Maze | The Runaway Bale | The Morning of the Hat (June) | The Back Forty |
+| 2 | Pumps One Through Three | The Shoulder | The Car Wash | Vern's Drive-Thru | The Mini-Mart | The Yukon | Vern's Night Shift (Vern) | The Canopy |
+| 3 | The Manhole | The Storm Drain | The Overflow | The Pump Station | The Old Cistern | The Flush | Gary's Day (Gary) | The Main Line |
+| 4 | The Polling Place | The Parade Route | The Campaign Trail | The Debate | The Recount | The Landslide | The First Election (Glenn) | The Tear |
+| 5 | The Scaffolding | The Rim | The Glass | The Gift Shop | The Maintenance Ladder | The Big Sign | Mort's Garden (Mort) | The Very Top |
+| 6 | The Valve Room | The Bass Pipe | Under Under | The Rehearsal | The Orchestra Pit | The Crescendo | The Clerk's Count (Kael) | The Stage Door |
+| 7 | The Server Floor | The Data Bus | The Cooling Tower | The Loading Screen | The Backups | The Progress Bar | The Night It Shipped (Lil Cache) | The Button Room |
 
 What chases Zeke in each episode:
 
@@ -128,6 +129,22 @@ The track isn't flat or straight any more. It climbs, drops, bends left and righ
 Beef keeps up along the side of the track the whole way.
 
 In a chase, stumbling lets the thing behind you catch up, and the bar at the top shows how close it is. If it catches you, that's a death. Mort's minute rewinds you a little way.
+
+### Cutaways: the other half of the cast
+
+Sitcoms cut away, so this one does too. Right before every finale, Hal says "Before the finale, Nigel, a cutaway," and you play a memory as somebody else. Each one shows how the thing Zeke is about to fight got that way, and at the end it cuts back to now and Zeke gets told about it. The picture goes warm and soft at the edges, and a lower-third says when it is.
+
+| Episode | Who you play | When | What they can do | What you find out |
+|---|---|---|---|---|
+| 1 | June | This morning, 5:58 A.M. | Throws county zucchini, as many as she likes | At six exactly somebody pushed a patch, the wind came on, and her hat left |
+| 2 | Vern | Last night, 2:12 A.M. | Walks, never runs. Two coffee cans each take a hit | Pump four made its first noise. He reported it at 2:14. Nobody came |
+| 3 | Gary | This afternoon, 1:00 P.M. | Brought a ladder: jump again in the air | Brick supervises on the radio. Gary finds the calliope and says one sentence |
+| 4 | Mayor Glenn | Nine years ago, election number one | Always comes back: falling or getting hit puts him back, no death | He lost his first election, to a write-in for "anyone else". Then he came back |
+| 5 | Mort | No particular time. His garden | Grows minutes: one rewinds a hit, and another grows back | He saw the crack before it cracked, and sold tickets |
+| 6 | Kael | Last week, down the pipes | Always early: a bit faster, jumps a bit further | Four hundred and fourteen steps down, a metronome that counts back |
+| 7 | Lil Cache | The first 3:04 A.M. | Jets: hold JUMP to hover | The night 0.47 shipped, and the first time she pressed the button. She meant it |
+
+Each cutaway has its own three J tokens, three patch notes from back then (0.0.1 for Glenn's first election), two checkpoints and pate. Old save files move forward by themselves: if you'd reached a finale, you get the cutaway first.
 
 ### The couch, Mort's wheel, Volt and the overnights
 
@@ -190,7 +207,7 @@ It's the last item on the main menu (**Dev menu**) and in the pause menu, so it 
 
 | Option | What it does |
 |---|---|
-| Episode, Act | Pick any of the 49 acts. The list says whether it's side-on, a run, a chase, a CAMERA TWO act or the boss act |
+| Episode, Act | Pick any of the 56 acts. The list says whether it's side-on, a run, a chase, a CAMERA TWO act, a cutaway (and who you play) or the boss act |
 | Start at | The beginning, or 25%, 50%, 75% or 90% of the way through (in a CAMERA TWO act, which of the five pieces) |
 | God mode | Nothing hurts you. Holes put you back instead of killing you, and chasers can't catch you |
 | Infinite lives | You never drop below 9 lives |
@@ -215,6 +232,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `acts.js` | The other side-on acts of every episode, built from a kit of set pieces (hills, plank pits, pools, rides, the sock, crate stacks, steam runs, fan pits, secret rooms) |
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
 | `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
+| `cutaway.js` | The seven cutaways: who you play and what they can do, their maps, the booth's lead-in and the way back, the memory look |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |
@@ -238,6 +256,7 @@ An estimate, built from these measurements:
 | 14 runs and chases | The bot runs them in 16 minutes, without a death. Runs go at a fixed speed, so the extra time is deaths and checkpoint restarts | 25 to 40 minutes |
 | Seven bosses | A fighting bot takes 20 seconds to 3 minutes each | 15 to 25 minutes, with retries |
 | Booth opens, cold opens, endings, Channel Six, credits | About 200 cards | About 15 minutes |
-| *Who's That J?* | Up to 49 rounds | 15 to 35 minutes |
+| 7 cutaways | The bot runs them in 3 minutes, without a death | 15 to 25 minutes |
+| *Who's That J?* | Up to 56 rounds | 15 to 35 minutes |
 
-That comes to about 2½ to 4 hours for a first play-through. Going for 100% takes longer. Nobody has timed a real player yet, so treat this as a guess with numbers behind it.
+That comes to about 3 to 4½ hours for a first play-through. Going for 100% takes longer. Nobody has timed a real player yet, so treat this as a guess with numbers behind it.

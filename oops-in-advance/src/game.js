@@ -9,7 +9,7 @@ const EP = () => EPISODES[G.ep];
 // ---------- the saves: three files, each what you've found in each episode ----------
 // localStorage: oia-slot-1..3 hold the files, oia-slot the one in use. The single save from older builds moves into file 1.
 const SLOTS = 3;
-const blankSave = () => ({ v: 2, eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+const blankSave = () => ({ v: 3, eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
 // v2 added the CAMERA TWO act as act 4 of every episode: things found in acts 4+ move up one, and so does how far you got
 function migrateActs(S) {
   for (const e of S.eps) {
@@ -18,8 +18,16 @@ function migrateActs(S) {
   }
   S.v = 2; return S;
 }
+function migrateCut(S) { // v3: a cutaway act went in before every finale
+  S.eps.forEach((e, i) => {
+    const fin = ACTS[i].length - 2; // where the finale used to be
+    if (e.ids) { const n = {}; for (const k in e.ids) { const m = /^(\d+):(.*)$/.exec(k); n[m && +m[1] >= fin ? (+m[1] + 1) + ':' + m[2] : k] = e.ids[k]; } e.ids = n; }
+    if (e.reached > fin) e.reached++;
+  });
+  S.v = 3; return S;
+}
 function readSlot(n) {
-  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s, { v: s.v || 1 }); while (b.eps.length < EPISODES.length) b.eps.push({}); if (b.v < 2) migrateActs(b); return b; } } catch (_) {}
+  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s, { v: s.v || 1 }); while (b.eps.length < EPISODES.length) b.eps.push({}); if (b.v < 2) migrateActs(b); if (b.v < 3) migrateCut(b); return b; } } catch (_) {}
   return null;
 }
 try { if (!localStorage.getItem('oia-slot-1') && localStorage.getItem('oia-save')) { const o = JSON.parse(localStorage.getItem('oia-save')); if (o && o.eps) localStorage.setItem('oia-slot-1', JSON.stringify(Object.assign(blankSave(), o, { at: Date.now() }))); } } catch (_) {}
@@ -124,6 +132,7 @@ function resetPlayer() {
   G.p = { x: G.check.x, y: G.check.y, vx: 0, vy: 0, w: 10, h: 24, f: 1, ground: false, coy: 0, buf: 0, ph: 0, beef: 0, hover: 0,
     zuc: 0, fork: 0, cool: 0, btn: 0, min: 0, inv: 80, dead: 0, on: null, combo: 0, swim: 0, safe: { x: G.check.x, y: G.check.y } };
   if (G.keepItems) Object.assign(G.p, keep);
+  if (G.hero) { G.p.dj = 0; G.p.mt = 0; if (G.hero.tank) G.p.cool = Math.max(G.p.cool, G.hero.tank); if (G.hero.minute) G.p.min = 1; }
 }
 
 // ---------- the season flow ----------
@@ -138,6 +147,7 @@ function startEpisode(i, act) {
 function loadAct(a, seg) {
   G.act = a; G.seg = 0; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
   G.L = buildAct(G.ep, a);
+  { const t = EPISODES[G.ep].acts[a]; G.hero = t && t.hero ? HEROES[t.hero] : null; }
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   G.p = null; spawnAll(); resetPlayer(); upCam(true);
   if (G.L.run) runInit();
@@ -169,14 +179,16 @@ function upTurn() {
 function finishAct() { // the exit door: save what you found, then the next act's card
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
   const keep = { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min };
+  const cut = cutNow(); if (cut) Object.assign(keep, { zuc: 0, cool: 0, min: 0 });
   loadAct(G.act + 1); Object.assign(G.p, keep); G.keepItems = true;
   G.st = 'actcard'; G.stT = 0; sfx.win(); playSong('title');
+  if (cut) runCards(cutCards(cut.outro), () => { G.st = 'actcard'; G.stT = 0; });
 }
 function startPlay() {
   spawnAll(); resetPlayer(); upCam(true);
   if (G.L.run) runInit();
   G.st = G.L.run ? 'run' : 'play'; G.stT = 0; playSong(EP().song);
-  if (!G.seen['start' + G.act]) { G.seen['start' + G.act] = 1; G.hint = G.ep === 0 && G.act === 0 ? 420 : 0; say('zeke', G.act ? EP().acts[G.act].start : EP().start); }
+  if (!G.seen['start' + G.act]) { G.seen['start' + G.act] = 1; G.hint = G.ep === 0 && G.act === 0 ? 420 : 0; say(EP().acts[G.act].hero || 'zeke', G.act ? EP().acts[G.act].start : EP().start); }
 }
 function finishEpisode() {
   const s = SAVE.eps[G.ep]; s.clear = 1; s.ids = Object.assign(s.ids || {}, G.got);
@@ -195,14 +207,16 @@ function upPlayer() {
   }
   if (p.dead) { p.dead++; p.vy += 0.35; p.y += p.vy; if (p.dead > 75) afterDeath(); return; }
   const beef = p.beef > 0, inW = boxHas(p, 'W', 4), oily = p.ground && p.under === 'O';
-  const MAX = inW ? 1.5 : beef ? 2.1 : 2.45, ACC = inW ? 0.18 : oily ? 0.11 : p.ground ? 0.38 : 0.26;
+  const HR = G.hero, MAX = (inW ? 1.5 : beef ? 2.1 : 2.45) * (HR && HR.spd || 1), ACC = inW ? 0.18 : oily ? 0.11 : p.ground ? 0.38 : 0.26;
   const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   if (dir) { p.vx += dir * ACC; p.f = dir; } else p.vx *= oily ? 0.985 : p.ground ? 0.7 : 0.93;
   p.vx = clamp(p.vx, -MAX * (oily ? 1.25 : 1), MAX * (oily ? 1.25 : 1)); if (Math.abs(p.vx) < 0.05) p.vx = 0;
   if (oily && Math.abs(p.vx) > 1.2 && T % 6 === 0) part(p.x, p.y - 1, { k: 'dust', vx: -p.vx * 0.2, vy: -0.3, life: 18, max: 18, r: 2, c: '#9a8ab8' });
   if (p.on) p.x += p.on.dx;
   if (hit.jump) p.buf = 7; else if (p.buf) p.buf--;
-  if (p.ground) { p.coy = 6; p.hover = beef ? 100 : 0; p.combo = 0; } else if (p.coy) p.coy--;
+  if (p.ground) { p.coy = 6; p.hover = beef ? 100 : HR && HR.hover || 0; p.dj = HR && HR.dj || 0; p.combo = 0; } else if (p.coy) p.coy--;
+  if (HR && HR.zuc) p.zuc = 9;
+  if (HR && HR.minute && !p.min && ++p.mt > 420) { p.min = 1; p.mt = 0; word('A MINUTE GREW', p.x, p.y - 34, '#38a8a0'); sfx.power(); }
   if (inW) {
     // swimming: slow sink, a stroke on every jump press, a big hop out at the surface
     if (!p.swim) { p.swim = 1; sfx.splat(); for (let i = 0; i < 6; i++) part(p.x, p.y - 12, { k: 'dust', vx: rand(-1.5, 1.5), vy: rand(-2, -0.5), r: 2, c: '#bfe8f0' }); }
@@ -211,11 +225,13 @@ function upPlayer() {
     if (T % 20 === 0) part(p.x + p.f * 4, p.y - p.h, { k: 'bub', vx: 0, vy: -0.6, life: 50, max: 50, r: 1.6, c: 'rgba(255,255,255,.7)' });
   } else {
     if (p.swim) p.swim = 0;
-    if (p.buf && p.coy) { p.vy = beef ? -5.6 : -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
+    if (p.buf && !p.coy && p.dj > 0) { p.vy = -6.2; p.dj--; p.buf = 0; sfx.jump(); dust(p.x, p.y, 3); word('LADDER', p.x, p.y - 30, '#a8784a'); }
+    if (p.buf && p.coy) { p.vy = beef ? -5.6 : HR && HR.jump || -6.7; p.buf = 0; p.coy = 0; p.on = null; beef ? sfx.beefjump() : sfx.jump(); dust(p.x, p.y, 3); }
     if (!held.jump && p.vy < -2.2 && !p.spring && !p.fan) p.vy *= 0.55;
     if (p.fan) p.fan--;
     p.vy += modIs('floaty') ? 0.3 : 0.42;
   }
+  if (HR && HR.hover && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) { p.vy = Math.min(p.vy, 0.6); p.hover--; if (T % 3 === 0) part(p.x + rand(-3, 3), p.y + 1, { k: 'dust', vx: 0, vy: 1.4, life: 14, max: 14, r: 2, c: '#ffd23a' }); }
   if (beef && held.jump && !p.ground && p.vy > 0 && p.hover > 0 && !inW) {
     p.vy = Math.min(p.vy, 0.55); p.hover--;
     if (T % 4 === 0) part(p.x - p.f * 9, p.y - 6, { k: 'gas', vx: -p.f * 0.4, vy: 0.5, life: 50, max: 50, r: 4, c: '#a8d870' });
@@ -295,6 +311,11 @@ function hurt(cause) {
 }
 function die(cause) {
   const p = G.p; if (p.dead) return;
+  if (G.hero && G.hero.comeback && G.st === 'play') { // Glenn: he always comes back
+    p.x = p.safe.x; p.y = p.safe.y; p.vx = p.vy = 0; p.inv = 90; G.comeback = (G.comeback || 0) + 1; G.jar++; sfx.oneup(); word('I ALWAYS COME BACK', p.x, p.y - 34, '#8a78d8');
+    if (G.comeback % 3 === 1) say('glenn', pick(['I always come back!', 'Recount! I am back!', 'You cannot get rid of me! Nobody can! Nobody has!', 'Next question!']));
+    return;
+  }
   if (DEV.god) { // dev: put him back instead
     if (G.run && G.L.run) { const r = G.run; r.fall = 0; r.y = 30; r.vy = 3; r.ground = 0; r.gap = 4.5; r.z += 1.5; r.key = ''; }
     else { p.x = p.safe.x; p.y = p.safe.y; p.vx = p.vy = 0; p.inv = 60; }

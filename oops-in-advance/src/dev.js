@@ -9,7 +9,7 @@ if (/[?&]dev\b/.test(location.search)) { DEV.on = true; document.body.classList.
 
 function devKind(ep, a) { // what an act is, for the list
   const t = EPISODES[ep].acts[a], last = a === nActs(ep) - 1;
-  return last ? 'BOSS' : t.hyb ? 'CAMERA TWO (side, run, side, chase, side)' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
+  return last ? 'BOSS' : t.cut ? 'CUTAWAY: plays as ' + NAME[t.hero] : t.hyb ? 'CAMERA TWO (side, run, side, chase, side)' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();

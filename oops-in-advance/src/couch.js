@@ -65,6 +65,8 @@ function couchDue() { const c = (COUCH[G.ep] || []).find(q => q[0] === G.act); r
 function wheelDue() { return G.act === 5 && G.ep < COUCH.length && !G.seen.wheel && nActs(G.ep) > 6; }
 // the act card's "go": the couch first, then Mort, then the act
 function actGo() {
+  const cut = cutNow();
+  if (cut && !G.seen['cut' + G.ep]) { G.seen['cut' + G.ep] = 1; runCards(cutCards(cut.intro), () => { startPlay(); applyPerk(); }); return; }
   const c = couchDue();
   if (c) { G.couch = { q: c, sel: 0, t: 0, picked: -1 }; G.st = 'couch'; G.stT = 0; sfx.ring(); say('hal', 'The couch is voting, Nigel.'); return; }
   if (wheelDue()) { G.seen.wheel = 1; G.wheel = { a: Math.random() * 6.28, v: 0, st: 'ask', t: 0, res: -1 }; G.st = 'wheel'; G.stT = 0; sfx.ring(); return; }
