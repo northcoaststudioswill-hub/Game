@@ -60,6 +60,7 @@ export class Cape {
     ];
   }
   teleport() { // after a cut, place the cloth at rest again
+    this.c.root.updateMatrixWorld(true);
     const bone = this.c.bones[this.spec.bone];
     for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
       const a = this.anchors[i].clone(); a.y -= j * this.rest.h; a.z -= j * 0.02; bone.localToWorld(a);

@@ -62,7 +62,7 @@ export function makeDaylight(renderer, scene, opts = {}) {
   sun.shadow.mapSize.set(opts.shadowMap ?? 2048, opts.shadowMap ?? 2048);
   sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
-  const hemi = new THREE.HemisphereLight(new THREE.Color('#bcd2ea'), new THREE.Color('#5a5a40'), opts.hemi ?? 0.15);
+  const hemi = new THREE.HemisphereLight(new THREE.Color('#d6dbe0'), new THREE.Color('#6b6446'), opts.hemi ?? 0.15);
   scene.add(hemi);
   scene.fog = new THREE.Fog(new THREE.Color('#c3cfcf'), opts.fogNear ?? 30, opts.fogFar ?? 110);
   return { sun, hemi, sky, env, sunDir, follow(target) { sun.position.copy(target).addScaledVector(sunDir, 30); sun.target.position.copy(target); } };

@@ -116,7 +116,7 @@ export function moveList(def) {
     [T(0.14), P({ spine: [-8, -6, 0], hips: [0, -0.02, -0.06], fR: { p: [-0.1, 0.42, 0.06], yaw: -6, pitch: -40 }, fL: { p: [0.12, 0.086, -0.12], yaw: 20 } }), 'out'],
     [T(0.14) + 0.09, P({ spine: [-14, 0, 0], hips: [0, 0.0, -0.1], fR: { p: [-0.08, 0.5, 0.62], yaw: -4, pitch: 6 }, fL: { p: [0.12, 0.086, -0.16], yaw: 24 }, R: { p: [-0.26, -0.2, 0.12], aim: [-0.1, 0.4, -0.9], up: [0, 0.9, 0.4], blade: true } }), 'snap'],
     [T(0.14) + 0.09 + U(0.32), P({}), 'io'],
-  ], { hit: [T(0.14) + 0.04, T(0.14) + 0.12], cancel: T(0.14) + 0.22, lunge: 0.25, dmg: 5, poise: 30, name: 'Kick', push: 2.4 });
+  ], { hit: [T(0.14) + 0.04, T(0.14) + 0.12], cancel: T(0.14) + 0.22, lunge: 0.25, dmg: 5, poise: 30, name: 'Kick', guardBreak: true, push: 2.4 });
 
   // Ram: the off hand drives forward and the piston fires past the fist.
   L.ram = new Clip([

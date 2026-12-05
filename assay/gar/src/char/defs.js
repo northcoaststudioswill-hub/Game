@@ -50,4 +50,21 @@ export const VANT = {
   move: { cadence: 0.92, stride: 1.0, stance: 0.9, guardHigh: 1.1, lean: 1, bounce: 0.6, anticipation: 1.15, recovery: 0.95, turn: 0.9, formal: 1.0, confidence: 0.95, nerves: 0.05 },
 };
 
-export const CHARACTERS = { KAEL, VANT };
+// Lucan Aurel, Celestine's son: on the ridge at the Ford, watching. Gold cloak lined in blue, a circlet, finned pauldrons.
+export const LUCAN = {
+  name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',
+  height: 1.88,
+  build: { shoulders: 0.218, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.0, head: 0.98, torso: 1.0, leg: 1.03, arm: 1.0 },
+  skin: '#e6c3a2', lip: '#b8806e',
+  face: { jaw: 0.98, chin: 1.08, cheek: 1.12, narrow: 0.95, faceLen: 1.04, eyeSize: 0.98, eyeSpacing: 0.98, eyeTilt: 2, lidOpen: 0.55, nose: 1.0, mouth: 0.95, brow: 0, browAsym: 0, browAngle: 0.3, browArch: 0.6, browThick: 0.9, iris: '#7fa6d6', irisSize: 0.5, browCol: '#c8a050' },
+  hair: { style: 'tail', color: '#e8c873', seed: 23, band: true, line: 0.1 },
+  palette: { plate: '#f3ecda', gilt: '#e0b452', cloth: '#d6a842', under: '#24345c', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#a77a42', steel: '#d8dcdf', accent: '#d6a842' },
+  gloved: true,
+  gear: { cuirass: { off: 0.013 }, gorget: { high: 0.04 }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', flare: 1.5 } },
+  move: { cadence: 0.9, stride: 1.0, stance: 1.0, guardHigh: 1.0, lean: 0, bounce: 0.5, anticipation: 1.0, recovery: 1.0, turn: 1.0, formal: 1.0, confidence: 1.0, nerves: 0 },
+};
+// Cadets watching from the tree line. Faces and names are not canon; they are the crowd.
+export const TEAL_CADET = { ...VANT, name: 'Teal cadet', canon: 'A Teal cadet, watching.', height: 1.78, hair: { style: 'crop', color: '#3a2a1e', seed: 41 }, gear: { cuirass: { off: 0.012 }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0, mat: 'accent' }, tabard: { len: 0.2, w: 0.085 } } };
+export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, face: { ...KAEL.face, iris: '#8a6a3a', browAsym: 0 }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { off: 0.012 }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
+
+export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET };
