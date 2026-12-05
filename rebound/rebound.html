@@ -255,6 +255,15 @@ body.dev-touch .maphint { display: none; }
 .maplegend i.rail { border-radius: 2px; height: 4px; width: 18px; background: #3ff2d6; }
 #mapObj { font-weight: 900; }
 #sub-goals h2 small { font: 18px var(--head); color: var(--orange); margin-left: 8px; }
+#sub-tricks h2 small { font: 18px var(--head); color: var(--orange); margin-left: 8px; }
+.trickList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.trickList li { display: grid; grid-template-columns: 30px minmax(110px, auto) 1fr; align-items: center; gap: 10px; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; background: #fff; }
+.trickList li i { width: 24px; height: 24px; border-radius: 7px; border: 3px solid var(--ink); display: grid; place-items: center; font-style: normal; font-weight: 900; }
+.trickList li.done { background: #d8f5d0; }
+.trickList li.done i { background: #6ee06e; }
+.trickList li b { font-weight: 600; color: #6a4a2a; text-align: right; }
+#pTricks small { margin-left: 6px; opacity: .75; }
+#pTricks .newdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); margin-left: 8px; vertical-align: middle; }
 #goalList, #gapList, #sessList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 #goalList li, #gapList li, #sessList li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px; font-weight: 700; background: #fff; }
 #goalList li i, #gapList li i, #sessList li i { width: 24px; height: 24px; border-radius: 7px; border: 3px solid var(--ink); display: grid; place-items: center; font-style: normal; font-weight: 900; }
@@ -334,6 +343,7 @@ body.dev-touch #buildPanel .keys { display: none; }
   #sub-map .maplegend { grid-column: 2; grid-row: 2; align-content: start; font-size: 12px; }
   #sub-map .maphint { left: auto; right: 54px; top: 10px; }
   #goalList li, #gapList li, #sessList li { padding: 5px 10px; font-size: 13px; }
+  .trickList li { padding: 4px 8px; font-size: 12px; grid-template-columns: 24px auto 1fr; gap: 6px; }
   #dialog { zoom: 1; bottom: max(8px, env(safe-area-inset-bottom)); width: min(620px, 88vw); padding: 10px 14px 8px; border-width: 3px; }
   #dialog .text { font-size: 15px; min-height: 2.2em; }
   #dNext { min-height: 36px; padding: 5px 12px; }
@@ -469,6 +479,18 @@ body.tv #school { right: var(--safe-x); top: calc(var(--safe-y) + 150px); width:
 body.dev-touch #school { left: max(14px, env(safe-area-inset-left)); right: auto; top: 112px; bottom: auto; width: min(300px, 40vw); font-size: 12px; padding: 5px 10px; }
 body.dev-touch #school .off { display: none; } body.dev-touch #school h3 { font-size: 13px; margin-bottom: 2px; } body.dev-touch #school p { margin-bottom: 4px; }
 body.portrait #school, body.portrait.dev-touch #school { top: 168px; bottom: auto; left: 10px; right: 10px; width: auto; font-size: 13px; padding: 6px 10px; }
+/* Trick Book on narrow screens: the how-to line goes under the trick name */
+@media (max-width: 560px) {
+  .trickList li { grid-template-columns: 24px 1fr; row-gap: 2px; }
+  .trickList li i { grid-row: span 2; width: 20px; height: 20px; }
+  .trickList li b { grid-column: 2; text-align: left; font-size: 12px; }
+}
+/* portrait phones: the pause menu in two columns so all ten items fit; it scrolls if a screen is shorter still */
+#pause.on { overflow-y: auto; }
+body.portrait #pause nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body.portrait #pause nav h2, body.portrait #pause .pausehint { grid-column: 1 / -1; margin: 0; }
+body.portrait #pause nav button { min-height: 50px; font-size: 15px; padding: 6px 10px; margin: 0; }
+body.portrait #pause nav button#pResume { grid-column: 1 / -1; }
 
 </style>
 <!-- Boot watchdog (plain script, runs even if modules can't): if the game fails to start, say why on screen. -->
@@ -615,6 +637,7 @@ body.portrait #school, body.portrait.dev-touch #school { top: 168px; bottom: aut
     <button id="pReplay">Replay &amp; photo</button>
     <button id="pMap">City Map</button>
     <button id="pGoals">City Goals</button>
+    <button id="pTricks">Trick Book</button>
     <button id="pStyle">Style &amp; Records</button>
     <button id="pControls">Controls</button>
     <button id="pSettings">Settings</button>
@@ -670,11 +693,19 @@ body.portrait #school, body.portrait.dev-touch #school { top: 168px; bottom: aut
   <p class="note">Finish them all to unlock the gold “Goal Getter” hoodie.</p>
   <ul id="goalList"></ul>
   <h3 class="gapHead">Rival sessions <small id="sessCount"></small></h3>
-  <p class="note">Three skaters around the city run timed challenges. Talk to them to start a run.</p>
+  <p class="note">Five skaters around the city run timed challenges. Talk to them to start a run.</p>
   <ul id="sessList" class="goalish"></ul>
   <h3 class="gapHead">Gaps <small id="gapCount"></small></h3>
   <p class="note">Named jumps and transfers around the city. Land one on the board to add it to your combo; the first time pays bolts.</p>
   <ul id="gapList" class="goalish"></ul>
+</div>
+
+<div class="sub" id="sub-tricks">
+  <div class="navhint subhint"></div>
+  <button class="close" aria-label="Close">×</button>
+  <h2>Trick Book <small id="trickCount"></small></h2>
+  <p class="note">Every board trick and how to pull it. A trick is ticked the first time it scores in a combo. Land them all for a City Goal.</p>
+  <div id="trickBody"></div>
 </div>
 
 <div class="sub" id="sub-style">
@@ -6980,6 +7011,7 @@ const GOALS = [
   { id: 'crane', name: 'Goo-swing from the dock crane\'s hook while it moves', reward: 60, at: [0, 114] },
   { id: 'lip3', name: 'Pull 3 different lip tricks in one combo', reward: 80 },
   { id: 'plant2', name: 'Wallplant twice in one combo', reward: 60 },
+  { id: 'book', name: 'Land every trick in the Trick Book (Pause → Trick Book)', reward: 200 },
   { id: 'bolts60', name: 'Find 60 of the bolts hidden around the city', reward: 0, count: 60 },
 ];
 
@@ -7035,6 +7067,7 @@ class Goals {
   }
   progress(q) {
     if (q.id === 'crates8') return `${Math.min(8, this.prog.crates8 || 0)}/8`;
+    if (q.id === 'book' && this.g.tricks) return `${this.g.tricks.count}/${this.g.tricks.total}`;
     if (q.id === 'bolts60') return `${Math.min(60, this.g.entities.counts().bolts)}/60`;
     return '';
   }
@@ -8790,6 +8823,106 @@ class HalfPipe {
 return { HP, HalfPipe };
 })();
 
+// ---- js/trickbook.js
+const __m_trickbook = (function () {
+"use strict";
+// TRICK BOOK: every board trick, how to do it with the device in hand, and a check once it's landed.
+// Pause → Trick Book. Tricks are learned from the combo feed (anything added to a combo counts), so
+// a trick is ticked the moment it scores. Landing every one completes the 'book' City Goal.
+const { glyph } = __m_glyphs;
+
+const STICK = { none: 'no stick', fwd: 'stick forward', back: 'stick back', left: 'stick left', right: 'stick right' };
+const s = (d) => STICK[d];
+// each entry: [name, how(glyph), category]; how() is built at render time so glyphs match the device
+const BOOK = [
+  ['Basics', [
+    ['Ollie', () => `${glyph('jump')} on the board (hold for height)`],
+    ['Manual', () => `${glyph('manual')} rolling on the ground`],
+    ['Nose Manual', () => `${s('fwd')} + ${glyph('manual')}`],
+    ['Fakie', () => 'land rolling backwards'],
+    ['Revert', () => `${glyph('grind')} right after landing a vert air`],
+    ['Vert Air', () => 'ride straight up a tall quarter pipe'],
+    ['Big Air', () => 'stay in the air for 1.3 s'],
+    ['Wallride', () => `${glyph('grind')} as you hit a wall in the air`],
+    ['Wallie', () => `${glyph('jump')} during a wallride`],
+    ['Wallplant', () => `${glyph('jump')} as you hit a wall in the air`],
+    ['Drop In', () => `${glyph('jump')} from a lip trick`],
+  ]],
+  ['Spins', [
+    ['180 Spin', () => `${s('left')} or ${s('right')} in the air, half a turn`],
+    ['360 Spin', () => 'a full turn in the air'],
+    ['540 Spin', () => 'one and a half turns: needs big air'],
+  ]],
+  ['Flip tricks', [
+    ['Kickflip', () => `${glyph('trick')} in the air, ${s('none')}`],
+    ['Heelflip', () => `${glyph('trick')} + ${s('left')}`],
+    ['Varial Flip', () => `${glyph('trick')} + ${s('right')}`],
+    ['Pop Shove-It', () => `${glyph('trick')} + ${s('back')}`],
+    ['Hardflip', () => `${glyph('trick')} + ${s('fwd')}`],
+    ['Double Kickflip', () => `${glyph('trick')} twice in one air, ${s('none')}`],
+  ]],
+  ['Grabs', [
+    ['Indy', () => `hold ${glyph('grab')} in the air, ${s('none')}`],
+    ['Melon', () => `hold ${glyph('grab')} + ${s('left')}`],
+    ['Stalefish', () => `hold ${glyph('grab')} + ${s('right')}`],
+    ['Nosegrab', () => `hold ${glyph('grab')} + ${s('fwd')}`],
+    ['Tailgrab', () => `hold ${glyph('grab')} + ${s('back')}`],
+  ]],
+  ['Grinds', [
+    ['50-50', () => `${glyph('grind')} near a rail or ledge, ${s('none')}`],
+    ['Nosegrind', () => `${glyph('grind')} + ${s('fwd')}`],
+    ['5-0', () => `${glyph('grind')} + ${s('back')}`],
+    ['Crooked', () => `${glyph('grind')} + ${s('left')}`],
+    ['Smith', () => `${glyph('grind')} + ${s('right')}`],
+    ['Boardslide', () => 'meet the rail side-on (board across it)'],
+  ]],
+  ['Lip tricks', [
+    ['Axle Stall', () => `${glyph('manual')} at the top of a quarter pipe, ${s('none')}`],
+    ['Rock to Fakie', () => `${glyph('manual')} at the coping + ${s('fwd')}`],
+    ['Blunt Stall', () => `${glyph('manual')} at the coping + ${s('back')}`],
+    ['Disaster', () => `${glyph('manual')} at the coping + ${s('left')}`],
+    ['Handplant', () => `${glyph('manual')} at the coping + ${s('right')}`],
+  ]],
+  ['Specials (HYPE meter full)', [
+    ['Moxie Orbit', () => `${glyph('trick')}+${glyph('grab')} in the air, ${s('none')}`],
+    ['Comet Flip', () => `${glyph('trick')}+${glyph('grab')} + ${s('left')} or ${s('right')}`],
+    ['Hype Varial', () => `${glyph('trick')}+${glyph('grab')} + ${s('back')}`],
+  ]],
+];
+const ALL = BOOK.flatMap(([, list]) => list.map(([n]) => n));
+
+class TrickBook {
+  constructor(game) {
+    this.g = game; this.got = {};
+    const prev = game.combo.onAdd;
+    game.combo.onAdd = (name, v) => { prev?.(name, v); this.learn(name); };
+    this.label();
+  }
+  serialize() { return this.got; }
+  load(s) { this.got = s && typeof s === 'object' ? { ...s } : {}; this.label(); }
+  get total() { return ALL.length; }
+  get count() { return ALL.filter((n) => this.got[n]).length; }
+  learn(name) {
+    if (this.got[name] || !ALL.includes(name) || this.g.player?.mode !== 'board') return;
+    this.got[name] = 1;
+    this.fresh = (this.fresh || 0) + 1;
+    this.label();
+    if (this.count === ALL.length) this.g.goals?.complete('book');
+  }
+  // the pause menu button carries the count, and a dot while there are tricks you haven't looked at
+  label() {
+    const b = document.querySelector('#pTricks'); if (!b) return;
+    b.innerHTML = `Trick Book <small>${this.count}/${ALL.length}</small>${this.fresh ? '<i class="newdot" aria-label="new"></i>' : ''}`;
+  }
+  render() {
+    this.fresh = 0; this.label();
+    document.querySelector('#trickCount').textContent = `${this.count}/${ALL.length}`;
+    document.querySelector('#trickBody').innerHTML = BOOK.map(([cat, list]) => `<h3 class="gapHead">${cat} <small>${list.filter(([n]) => this.got[n]).length}/${list.length}</small></h3><ul class="goalish trickList">${list.map(([n, how]) => `<li class="${this.got[n] ? 'done' : ''}"><i>${this.got[n] ? '✔' : ''}</i><span>${n}</span><b>${how()}</b></li>`).join('')}</ul>`).join('');
+  }
+}
+return { BOOK, ALL, TrickBook };
+})();
+
 // ---- js/neon.js
 const __m_neon = (function () {
 "use strict";
@@ -9030,6 +9163,7 @@ const { Lightworks } = __m_lightworks;
 const { Grimlamp } = __m_boss;
 const { Docks } = __m_docks;
 const { HalfPipe } = __m_halfpipe;
+const { TrickBook } = __m_trickbook;
 const { NeonBench } = __m_neon;
 const { setGlyphDevice, setPadFaces, setPadSticks, glyphDevice } = __m_glyphs;
 const { PAD_LAYOUTS } = __m_input;
@@ -9080,6 +9214,7 @@ class Game {
     this.boss = new Grimlamp(this); this.boss.build();
     this.docks = new Docks(this); this.docks.build();
     this.halfpipe = new HalfPipe(this); this.halfpipe.build();
+    this.tricks = new TrickBook(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
     this.map = new CityMap(this);
@@ -9326,7 +9461,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -9338,7 +9473,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -9410,6 +9545,7 @@ class Game {
     click('#pStyle', () => this.panel('style'));
     click('#pMap', () => this.panel('map'));
     click('#pGoals', () => this.panel('goals'));
+    click('#pTricks', () => this.panel('tricks'));
     click('#pRespawn', () => { this.pause(false); this.player.respawn(); });
     click('#pQuit', () => { this.save(); this.rememberPad(); location.hash = ''; location.reload(); });
     document.querySelectorAll('.close').forEach((b) => b.addEventListener('click', () => { const sub = b.closest('.sub'); sub.classList.remove('on'); this.audio.uiBack(); this.nav.refresh(this._panelFrom); }));
@@ -9477,6 +9613,7 @@ class Game {
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
     if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); }
+    if (name === 'tricks') this.tricks.render();
     if (name === 'map') requestAnimationFrame(() => this.map.open());
     if (name === 'controls') this.updatePadStatus();
     this.nav.refresh();

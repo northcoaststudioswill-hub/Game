@@ -10,4 +10,9 @@ module.exports = async ({p,tap,stick,st})=>{
   await tap(0,200); await p.waitForTimeout(300); await st('photo'); await tap(1,200); await p.waitForTimeout(300); await st('back from replay');
   await tap(13,300); await tap(13,300); await tap(0,300); await p.waitForTimeout(400); await st('map'); await p.screenshot({path:P+'_map.png'});
   await tap(1); await tap(1); await st('back');
+  // Trick Book: pause, down to it, open; the stick scrolls the read-only list
+  await tap(9); await p.waitForTimeout(300); for (let i=0;i<4;i++) await tap(13,250); await st('on trick book');
+  await tap(0,300); await p.waitForTimeout(400); await st('trick book'); await p.screenshot({path:P+'_tricks.png'});
+  for (let i=0;i<6;i++) await tap(13,200); await p.screenshot({path:P+'_tricks2.png'});
+  await tap(1); await tap(1); await st('back2');
 };

@@ -1,0 +1,44 @@
+// Trick Book: board tricks are ticked as they score (pad play), foot moves don't count, every name in the
+// book is one the game actually scores, the pause button shows the count and a new-trick dot that clears
+// when the book is opened, the panel lists every trick with pad glyphs, the book survives save and load,
+// and landing every trick completes the City Goal.
+return (async()=>{
+const g=game,P=g.player,B=g.tricks,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const press=(b,n=6)=>T.run(n/60,{},{0:[b],[n-2]:['-'+b]});
+B.load({}); delete g.goals.done.book;
+const btn=()=>document.querySelector('#pTricks');
+ok(/0\/\d+/.test(btn().textContent), `pause button shows the count (${btn().textContent})`);
+// 1. ollie + heelflip on the board in the plaza
+T.place(-6,0.05,24,0,'board',[0,0,8]); P.state='ground'; T.run(0.2,{ly:-1});
+press('A',8); T.run(0.08,{ly:-1}); T.run(0.1,{lx:-1},{0:['X'],4:['-X']}); T.run(1.2,{ly:-1});
+ok(B.got['Ollie'] && B.got['Heelflip'], `ollie and heelflip ticked (${Object.keys(B.got).join(', ')})`);
+ok(!!btn().querySelector('.newdot'), 'the pause button shows a new-trick dot');
+// 2. a stalefish grab
+T.place(-6,0.05,24,0,'board',[0,0,8]); P.state='ground'; T.run(0.2,{ly:-1});
+press('A',8); T.run(0.05,{}); T.run(0.4,{lx:1},{0:['Y'],22:['-Y']}); T.run(1.2,{});
+ok(B.got['Stalefish'], 'stalefish grab ticked');
+// 3. on foot, tricks don't count (a spin attack and a jump are not board tricks)
+const before=B.count; T.place(-6,0.05,24,0,'foot'); P.state='ground'; T.run(0.2); press('A',8); T.run(0.6); press('X',6); T.run(0.8);
+ok(B.count===before, `foot moves don't add to the book (${before} -> ${B.count})`);
+// 4. every name in the book is one the game scores
+const src=await (await fetch('js/player.js')).text();
+const made=(n)=>src.includes(`'${n}'`) || /^\d+ Spin$/.test(n) || n==='Double Kickflip' && src.includes("'Double '") && src.includes("'Kickflip'");
+const names=[...document.querySelectorAll('#trickBody li span')].map(s=>s.textContent);
+g.panel('tricks');
+const rows=[...document.querySelectorAll('#trickBody li')], all=rows.map(r=>r.querySelector('span').textContent);
+const missing=all.filter(n=>!made(n));
+ok(all.length===B.total && missing.length===0, `${all.length} tricks listed, all produced by the game (${missing.join(', ')||'none missing'})`);
+ok(rows.filter(r=>r.classList.contains('done')).length===B.count, `ticked rows match what's learned (${B.count})`);
+ok(document.querySelectorAll('#trickBody .gp').length>20, 'how-to lines show pad buttons');
+ok(!btn().querySelector('.newdot'), 'opening the book clears the dot');
+document.querySelectorAll('.sub').forEach(e=>e.classList.remove('on'));
+// 5. save and load
+g.save(); const saved=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k))||'')||'{}');
+ok(saved.tricks && saved.tricks.Heelflip, 'the book is in the save');
+B.load({}); B.load(saved.tricks); ok(B.got.Heelflip && B.got.Stalefish, 'and loads back');
+// 6. the last trick completes the City Goal
+P.setMode('board',true); const T0=g.boltCount; for (const n of all) if(!B.got[n]) B.learn(n);
+ok(g.goals.done.book && g.boltCount>=T0+200, `every trick landed: City Goal done (+${g.boltCount-T0} bolts)`);
+return out;
+})();

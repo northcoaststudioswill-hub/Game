@@ -17,6 +17,7 @@ module.exports = async ({p,tapSel,hold,drag,shot,st,vp})=>{
   await tapSel('.tb.pause'); await st('paused'); await shot(P+'_pause.png');
   await tapSel('#pMap'); await p.waitForTimeout(400); await shot(P+'_map.png'); await tapSel('#sub-map .close');
   await tapSel('#pGoals'); await p.waitForTimeout(300); await shot(P+'_goals.png'); await tapSel('#sub-goals .close');
+  await tapSel('#pTricks'); await p.waitForTimeout(300); await shot(P+'_tricks.png'); await tapSel('#sub-tricks .close');
   await tapSel('#pReplay'); await p.waitForTimeout(800); await st('replay'); await shot(P+'_replay.png');
   { const W=vp.width,H=vp.height; await drag(W*0.5,H*0.4,W*0.75,H*0.45,500); }
   console.log('replay after drag:', await p.evaluate(()=>(game.replay.playing?'playing':'photo mode')+' '+document.querySelector('#replay .what').textContent));
