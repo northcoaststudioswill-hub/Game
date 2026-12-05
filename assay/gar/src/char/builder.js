@@ -281,7 +281,7 @@ export function headParts(def, J, mat, wear, q = 1) {
     const sk0 = new THREE.Color(def.skin), lipC = new THREE.Color(def.lip || '#a8705c');
     for (let v = 0; v < n; v++) {
       const lx = (pos[v * 3] - O[0]) / s, ly = (pos[v * 3 + 1] - O[1]) / s;
-      const wl = nrm[v * 3 + 2] > 0.2 ? hs.lipW(lx, ly) * (def.face.lipTint ?? 0.55) : 0;
+      const wl = nrm[v * 3 + 2] > 0.2 ? hs.lipW(lx, ly) * (def.face.lipTint ?? 0.68) : 0;
       col[v * 3] = 1 + (lipC.r / sk0.r - 1) * wl; col[v * 3 + 1] = 1 + (lipC.g / sk0.g - 1) * wl; col[v * 3 + 2] = 1 + (lipC.b / sk0.b - 1) * wl;
       const f = faceUV(lx, ly);
       uv[v * 2] = f[0]; uv[v * 2 + 1] = f[1];

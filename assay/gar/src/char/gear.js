@@ -246,7 +246,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     rondel('rondelE' + s, add3(el, [0, 0, -U(0.008)]), [k, 0, -0.25], U(0.03), 0.02, { ['upper' + s]: 0.5, ['fore' + s]: 0.5 });
     // rerebrace: a half-shell on the outer upper arm
     const rr = M.andS(U(0.008), M.limb(sh, el, 0.42, 0.86, U(0.09)), M.half([-k, 0, 0], [sh[0] + k * U(0.0), 0, 0]));
-    plate('rerebrace' + s, { body: ua, off: 0.007, below: ['couter' + s, 'lame' + s + (lamesN - 1)], thick: 0.006, mask: rr, trimW: 0.006, fixed: { ['upper' + s]: 1 }, box: bx(lerp3(sh, el, 0.6), [U(0.1), U(0.12), U(0.1)]) });
+    plate('rerebrace' + s, { inc: false, body: ua, off: 0.007, below: ['couter' + s, 'lame' + s + (lamesN - 1)], thick: 0.006, mask: rr, trimW: 0.006, fixed: { ['upper' + s]: 1 }, box: bx(lerp3(sh, el, 0.6), [U(0.1), U(0.12), U(0.1)]) });
     // the glove's cuff: a flared leather gauntlet over the wrist, stitched along its edge
     if (def.gloved !== false) {
       const cf = M.andS(U(0.005), M.limb(el, wr, 0.8, 1.03, U(0.09)));
@@ -355,6 +355,20 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     let back = pts[(n - 1) >> 1][2];
     for (let yy = J.spine1[1]; yy < y; yy += U(0.03)) for (const x of [0, -U(0.07), U(0.07)]) {
       back = Math.min(back, backAt(x, yy) - U(0.012));
+    }
+    // the mantle the cape hangs from: a yoke of the same cloth across the shoulder blades, up under the gorget,
+    // and a gilt clasp at each corner
+    {
+      const hw = U(c.w ?? 0.34) * 0.5 + U(0.012);
+      const mask = M.andS(U(0.006), M.slab(-1, J.neck[1] - U(0.012)), (x, yy, z) => (y - Math.abs(x) * 0.3 - U(0.03)) - yy, (x) => Math.abs(x) - hw, M.half([0, 0, 1], [0, 0, J.chest[2] - U(0.03)]));
+      plate('yoke', { off: 0.0135, thick: 0.004, mask, m: 'cloth', trimW: 0.006, flare: 0.002, flareW: 0.02, cover: false, below: ['gorget', 'pauldronR', 'pauldronL'], bones: ['chest', 'spine2'], box: [-hw - U(0.03), y - U(0.12), -U(0.24), hw + U(0.03), J.neck[1] + U(0.02), J.chest[2]] });
+      const cg = new THREE.Group();
+      for (const i of [0, n - 1]) {
+        const q = pts[i], cl = new THREE.Mesh(new THREE.SphereGeometry(U(0.017), 16, 10), mat.gilt);
+        cl.scale.set(1, 1, 0.45); cl.position.set(q[0] - J.chest[0], q[1] - J.chest[1] + U(0.004), q[2] - J.chest[2] - U(0.004)); cg.add(cl);
+        const st = new THREE.Mesh(new THREE.SphereGeometry(U(0.0075), 10, 8), mat.steel); st.position.copy(cl.position); st.position.z -= U(0.007); cg.add(st);
+      }
+      attached.push({ bone: 'chest', obj: cg });
     }
     cape = { top: pts, len: U(c.len ?? 0.62), flare: c.flare ?? 1.35, color: c.color, hem: c.hem, lining: c.lining, bone: 'chest', back };
   }

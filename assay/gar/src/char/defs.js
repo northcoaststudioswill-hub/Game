@@ -7,7 +7,7 @@
 export const KAEL = {
   name: 'Kael', canon: 'Gilded Kael Brennick, cadet of House Violet under a bought name. Day nineteen.',
   height: 1.86,                 // the Gilding wired his long bones for height
-  build: { shoulders: 0.212, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.1, thigh: 1.05, calf: 1.05, neckW: 1.06, hand: 1.05, head: 1.06, torso: 0.96, leg: 1.06, arm: 1.0 },   // long bones: the Gilding's height is in the legs
+  build: { shoulders: 0.212, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.1, thigh: 1.05, calf: 1.05, neckW: 1.06, hand: 1.14, head: 1.12, torso: 0.96, leg: 1.06, arm: 1.0 },   // long bones: the Gilding's height is in the legs
   skin: '#c8976d', lip: '#a8705c',
   face: {
     // open, level, a little wary: a furnace hand's face under a bought name
@@ -33,7 +33,7 @@ export const KAEL = {
 export const VANT = {
   name: 'Vant', canon: 'Captain Vant of House Teal. Appearance provisional.', provisional: true,
   height: 1.9,
-  build: { shoulders: 0.194, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 0.96, head: 1.02, torso: 1.02, leg: 1.05, arm: 1.03 },
+  build: { shoulders: 0.194, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 1.04, head: 1.08, torso: 1.02, leg: 1.05, arm: 1.03 },
   skin: '#e3bea0', lip: '#b98276',
   face: {
     // long, narrow, composed: narrow eyes under high arched brows, a long nose, a thin mouth
@@ -56,7 +56,7 @@ export const VANT = {
 export const LUCAN = {
   name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',
   height: 1.88,
-  build: { shoulders: 0.204, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.0, head: 1.04, torso: 1.0, leg: 1.04, arm: 1.0 },
+  build: { shoulders: 0.204, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.08, head: 1.1, torso: 1.0, leg: 1.04, arm: 1.0 },
   skin: '#e6c3a2', lip: '#b8806e',
   // the High Auditor's son: fine-boned, heavy-lidded, sure of the room
   face: { jaw: 0.95, chin: 1.04, cheek: 1.1, narrow: 0.96, faceLen: 1.02, eyeSize: 1.02, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 0.7, lidOpen: 0.56, nose: 0.98, mouth: 0.95, brow: 0.0006, browAsym: 0, browAngle: 0.2, browArch: 0.9, browThick: 0.95, smile: 0.3, lash: 1.2, iris: '#6f9fd8', irisSize: 0.54, browCol: '#a8802e' },

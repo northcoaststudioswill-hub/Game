@@ -27,7 +27,7 @@ const el = (tag, attrs = {}, html = '') => { const e = document.createElement(ta
 // ------------------------------------------------------------------ persistence (overrides survive a reload)
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const S = {
-  tab: Q.get('tab') || 'inspect', key: Q.get('c') || 'KAEL', light: Q.get('light') || 'studio', render: Q.get('render') || 'lit',
+  tab: Q.get('tab') || 'inspect', key: Q.get('c') || 'KAEL', light: Q.get('light') || 'ford', render: Q.get('render') || 'lit',
   over: store.get('gar.over', {}), slow: 1, paused: false, inset: Q.get('inset') !== '0', cache: {}, lineup: [], clones: [],
 };
 const deep = (a, b) => { if (!b) return a; const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a?.[k] && typeof a[k] === 'object') ? deep(a[k], b[k]) : b[k]; return o; };
@@ -37,6 +37,27 @@ const defOf = (key) => deep(CHARACTERS[key], S.over[key]);
 const stage = new THREE.Group(); scene.add(stage);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 96), new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; stage.add(floor);
+// the stage floor: packed river gravel, mottled and pebbled, so a figure stands on ground and not on a colour
+{
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, 1024, 1024);
+  const blot = (n, r0, r1, a, lo, hi) => { for (let i = 0; i < n; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, r = r0 + rnd() * (r1 - r0), v = Math.round(lo + rnd() * (hi - lo));
+    for (const [ox, oy] of [[0, 0], [1024, 0], [-1024, 0], [0, 1024], [0, -1024]]) {
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, `rgba(${v},${v},${v},${a})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    } } };
+  blot(60, 90, 260, 0.35, 150, 255); blot(500, 10, 40, 0.3, 140, 250);
+  // pebbles: a pale top and a dark foot
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, rx = 2 + rnd() * 6, ry = rx * (0.6 + rnd() * 0.4), an = rnd() * 3.14, v = Math.round(188 + rnd() * 50);
+    g.fillStyle = 'rgba(90,90,90,0.3)'; g.beginPath(); g.ellipse(x + 1, y + 1.5, rx, ry, an, 0, 6.3); g.fill();
+    g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, rx, ry, an, 0, 6.3); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(50, 50); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  floor.material.map = t;
+}
 // a cyclorama: a soft vertical gradient on a dome, so the figure reads against something even
 const cycMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: { uTop: { value: new THREE.Color('#5a5c60') }, uBot: { value: new THREE.Color('#9a968e') } },
@@ -81,7 +102,9 @@ function setLight(name) {
   scene.environment = r.env; scene.environmentIntensity = r.envI;
   scene.remove(cyc); scene.remove(sky);
   if (r.bg === 'sky') scene.add(sky); else { cycMat.uniforms.uTop.value.set(r.top); cycMat.uniforms.uBot.value.set(r.bot); scene.add(cyc); }
-  floor.material.color.set(name === 'fire' || name === 'rim' ? '#2b2824' : name === 'ford' ? '#6e6a52' : '#77736b');
+  floor.material.color.set(name === 'fire' || name === 'rim' ? '#3a3631' : name === 'ford' ? '#8d866c' : '#928c82');
+  // daylight has air in it: the ground goes off into haze instead of meeting the sky in a hard line
+  scene.fog = name === 'ford' ? new THREE.Fog('#b4c4cc', 12, 70) : null;
   document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('on', b.dataset.light === name));
   applyRender();
 }

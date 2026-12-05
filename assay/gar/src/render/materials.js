@@ -362,6 +362,10 @@ export function makeMaterial(kind, opts = {}, wear) {
             vec3 hue = diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 1e-3);
             outgoingLight = mix(outgoingLight, hue * gl0, gk * 0.74 * (1.0 - smoothstep(1.1, 2.4, gl0)));
           }
+          #if GK == 4
+          // steel mirrors the sky but is not painted by it: a blade is bright grey, not blue
+          outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))) * vec3(0.99, 1.0, 1.03), 0.5);
+          #endif
           // painted light: the side turned from the key leans cool, the terminator runs warm
           #if NUM_DIR_LIGHTS > 0 && GK != 9
           {
@@ -389,6 +393,10 @@ export function makeMaterial(kind, opts = {}, wear) {
             outgoingLight *= mix(vec3(1.0), paint, uPaint);
             // a painter's fill: the side turned from the sun is lifted in the surface's own colour, so the blue of the
             // sky never greys a dye or a head of hair
+            #if GK == 5
+            // an eye in the shade of the brow keeps its colour: gold leaf stays gold, it does not go to pewter
+            outgoingLight += diffuseColor.rgb * (1.0 - lit) * 0.3 * uPaint * gEye;
+            #endif
             #if GK == 6 || GK == 8
             outgoingLight += diffuseColor.rgb * (1.0 - lit) * 0.2 * uPaint * vAO;
             #elif GK == 1 || GK == 7
