@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Assay style test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a test rig for a game, plain and quiet around a loud picture.
+   IDEA: the game is the page; the panel is a chalked slate leaned against it.
+   PICTURE: the live 3D valley, full bleed.
+   COLOUR and TYPE: soot slate, chalk white, gilt for what is on; Barlow Condensed for the game's own words.
+   LAYOUT: canvas edge to edge; HUD on top; style panel at the right (a sheet from the bottom on phones). */
+:root{--soot:#16120f;--slate:rgba(24,20,17,.9);--chalk:#efe8da;--dim:#b9ae9c;--gilt:#e6b84a;--violet:#5a3a86;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--soot);color:var(--chalk);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--dim)}
+.cond{font-family:"Barlow Condensed",sans-serif}
+
+#hud{position:fixed;inset:0;pointer-events:none}
+#title{position:absolute;left:calc(16px + var(--safe-l));top:calc(12px + var(--safe-t));font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-shadow:0 1px 0 #0008}
+#title span{display:block;font-weight:500;font-size:14px;color:var(--chalk);opacity:.85;margin-top:4px;letter-spacing:.02em}
+#tally{position:absolute;left:50%;top:calc(12px + var(--safe-t));width:200px;height:40px;transform:translateX(-50%);filter:url(#chalk) drop-shadow(0 1px 0 #0009);overflow:visible}
+#tally path{stroke:var(--chalk);stroke-width:4.5;stroke-linecap:round;fill:none;opacity:.16}
+#tally path.on{opacity:1}
+#tally.full path{stroke:var(--gilt);animation:pulse .7s ease-in-out infinite alternate}
+#tally.nudge{animation:nudge .3s}
+@keyframes pulse{to{opacity:.7}}
+@keyframes nudge{25%{transform:translateX(calc(-50% - 6px))}75%{transform:translateX(calc(-50% + 6px))}}
+#count{position:absolute;left:0;right:0;top:34%;text-align:center;font:700 clamp(56px,12vw,140px)/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;color:var(--chalk);filter:url(#chalk);text-shadow:0 3px 0 #000a;opacity:0}
+#count.pop{animation:pop .5s ease-out forwards}
+#count.last{color:var(--gilt);animation-duration:1.6s}
+@keyframes pop{0%{opacity:1;transform:scale(1.35)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#marks{position:absolute;left:50%;bottom:calc(16% + var(--safe-b));transform:translateX(-50%);display:flex;gap:10px;height:46px;filter:url(#chalk)}
+#marks i{width:5px;height:46px;background:var(--chalk);border-radius:3px;transform:rotate(4deg);animation:mark .18s ease-out}
+#marks i.x{width:70px;height:5px;align-self:center;margin-left:-62px;transform:rotate(-24deg)}
+@keyframes mark{from{transform:scaleY(0)}}
+#cap{position:absolute;left:50%;bottom:calc(30% + var(--safe-b));transform:translateX(-50%);max-width:min(90vw,640px);text-align:center;font:500 clamp(18px,3.2vw,26px)/1.3 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:var(--chalk);text-shadow:0 2px 6px #000c,0 0 2px #000;opacity:0;transition:opacity .4s}
+#cap.on{opacity:1}
+body.cine::before,body.cine::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:1;pointer-events:none;animation:bars .3s ease-out}
+body.cine::before{top:0}body.cine::after{bottom:0}
+@keyframes bars{from{height:0}}
+body.cine #title,body.cine #tally,body.cine #lookBtn,body.cine #btns,body.cine #hint{opacity:0;transition:opacity .2s}
+
+#lookBtn{position:fixed;right:calc(14px + var(--safe-r));top:calc(12px + var(--safe-t));z-index:3;height:44px;padding:0 18px;border-radius:22px;border:1px solid #fff3;background:var(--slate);color:var(--chalk);font:700 17px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;cursor:pointer}
+#lookBtn:focus-visible,#panel button:focus-visible,#panel input:focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
+
+#panel{position:fixed;z-index:4;right:calc(14px + var(--safe-r));top:calc(64px + var(--safe-t));width:300px;max-height:calc(100% - 80px - var(--safe-t) - var(--safe-b));overflow:auto;background:var(--slate);border:1px solid #fff2;border-radius:14px;padding:14px 16px 16px;box-shadow:0 10px 40px #0008;transform:translateX(calc(100% + 30px));transition:transform .25s ease;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#panel.open{transform:none}
+#panel h2{margin:0 0 2px;font:700 20px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.03em}
+#panel .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#closeP{width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:26px;cursor:pointer}
+#fps{font-size:13px;color:var(--dim)}
+.row{margin-top:12px}
+.row>label,.row>.lab{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:5px}
+.seg{display:flex;border:1px solid #fff2;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:transparent;color:var(--chalk);font:600 14px/1 Barlow,sans-serif;cursor:pointer;border-right:1px solid #fff1}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--gilt);color:#241a08}
+input[type=range]{width:100%;height:32px;accent-color:var(--gilt)}
+#lookNote,.note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts button{flex:1;min-height:44px;border-radius:10px;border:1px solid #fff3;background:transparent;color:var(--chalk);font:600 14px/1 Barlow,sans-serif;cursor:pointer}
+
+#touch{position:fixed;inset:0;z-index:2;display:none;touch-action:none}
+body.touch #touch{display:block}
+#stick{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #fff5;background:#0003;opacity:0;pointer-events:none}
+#stick.on{opacity:1}
+#stick i{position:absolute;left:32px;top:32px;width:36px;height:36px;border-radius:50%;background:var(--chalk);opacity:.85}
+#btns{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(18px + var(--safe-b));width:200px;height:190px}
+#btns button{position:absolute;border-radius:50%;border:2px solid #fff6;background:#000a;color:var(--chalk);font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;touch-action:none}
+#bA{right:0;bottom:0;width:92px;height:92px;font-size:18px!important}
+#bB{right:104px;bottom:-2px;width:70px;height:70px}
+#bE{right:12px;bottom:106px;width:74px;height:74px;opacity:.55}
+#bE.ready{opacity:1;border-color:var(--gilt);color:var(--gilt);box-shadow:0 0 18px #e6b84a88}
+#hint{position:fixed;left:50%;bottom:calc(10px + var(--safe-b));transform:translateX(-50%);font-size:13px;color:var(--chalk);opacity:.8;text-shadow:0 1px 3px #000c;white-space:nowrap;pointer-events:none}
+
+@media (max-width:600px){
+  #panel{left:calc(8px + var(--safe-l));right:calc(8px + var(--safe-r));top:auto;bottom:calc(8px + var(--safe-b));width:auto;max-height:62%;transform:translateY(calc(100% + 30px))}
+  #title{font-size:19px}#title span{font-size:13px}
+  #tally{top:calc(64px + var(--safe-t));width:170px}
+}
+@media (prefers-reduced-motion:reduce){#tally.full path,#count.pop{animation:none;opacity:1}#panel{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chalk"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></svg>
+<div id="boot">Lighting the valley...</div>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="title">THE ASSAY<span>Style test</span></div>
+  <svg id="tally" viewBox="0 0 160 44" aria-label="Fury"></svg>
+  <div id="count"></div>
+  <div id="cap"></div>
+  <div id="marks"></div>
+</div>
+<button id="lookBtn" aria-controls="panel" aria-expanded="false">Style</button>
+<aside id="panel" aria-label="Style controls">
+  <div class="top"><h2>Try the looks</h2><span id="fps"></span><button id="closeP" aria-label="Close">&times;</button></div>
+  <div class="row"><div class="lab">Look</div>
+    <div class="seg"><button data-k="look" data-v="assay">Assay</button><button data-k="look" data-v="flashback">Flashback</button><button data-k="look" data-v="spire">Spire</button></div>
+    <p id="lookNote"></p></div>
+  <div class="row"><div class="lab">Animation</div>
+    <div class="seg"><button data-k="anim" data-v="twos">On twos</button><button data-k="anim" data-v="smooth">Smooth</button></div></div>
+  <div class="row"><div class="lab">Outlines</div>
+    <div class="seg"><button data-k="outlines" data-v="on">On</button><button data-k="outlines" data-v="off">Off</button></div></div>
+  <div class="row"><div class="lab">Gold bloom</div>
+    <div class="seg"><button data-k="bloom" data-v="on">On</button><button data-k="bloom" data-v="off">Off</button></div></div>
+  <div class="row"><div class="lab">Impact frames</div>
+    <div class="seg"><button data-k="impact" data-v="on">On</button><button data-k="impact" data-v="off">Off</button></div></div>
+  <div class="row"><div class="lab">Gloves</div>
+    <div class="seg"><button data-k="gloves" data-v="on">On</button><button data-k="gloves" data-v="off">Off</button></div>
+    <p class="note">Off shows the burned palms and fills fury half as fast again.</p></div>
+  <div class="row"><label for="grimeR"><span>Grime</span><span id="grimeV">35%</span></label><input id="grimeR" type="range" min="0" max="1" step="0.01" value="0.35"></div>
+  <div class="row"><label for="furyR"><span>Fury</span><span id="furyV">0</span></label><input id="furyR" type="range" min="0" max="100" step="1" value="0"></div>
+  <div class="row"><div class="lab">Quality</div>
+    <div class="seg"><button data-k="quality" data-v="high">High</button><button data-k="quality" data-v="low">Low</button></div></div>
+  <div class="acts"><button id="fillB">Fill fury</button><button id="introB">Play intro</button></div>
+</aside>
+<div id="touch"><div id="stick"><i></i></div>
+  <div id="btns"><button id="bE">ELEVEN</button><button id="bB">DODGE</button><button id="bA">STRIKE</button></div>
+</div>
+<div id="hint"><span id="hintK">Move WASD &middot; Strike J &middot; Dodge K &middot; ELEVEN L when the tally is full &middot; P for the style panel</span></div>
+<script>
+{
+try {
+/*BUNDLE*/
+} catch (err) {
+  const b = document.getElementById('boot') || document.body.appendChild(document.createElement('div'));
+  b.id = 'boot'; b.textContent = 'This device could not start the 3D view: ' + err.message;
+}
+}
+</script>
+</body>
+</html>
