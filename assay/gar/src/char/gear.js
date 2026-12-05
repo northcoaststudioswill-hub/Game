@@ -360,8 +360,10 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // and a gilt clasp at each corner
     {
       const hw = U(c.w ?? 0.34) * 0.5 + U(0.012);
-      const mask = M.andS(U(0.006), M.slab(-1, J.neck[1] - U(0.012)), (x, yy, z) => (y - Math.abs(x) * 0.3 - U(0.03)) - yy, (x) => Math.abs(x) - hw, M.half([0, 0, 1], [0, 0, J.chest[2] - U(0.03)]));
-      plate('yoke', { off: 0.0135, thick: 0.004, mask, m: 'cloth', trimW: 0.006, flare: 0.002, flareW: 0.02, cover: false, below: ['gorget', 'pauldronR', 'pauldronL'], bones: ['chest', 'spine2'], box: [-hw - U(0.03), y - U(0.12), -U(0.24), hw + U(0.03), J.neck[1] + U(0.02), J.chest[2]] });
+      const mask = M.andS(U(0.006), M.slab(-1, J.neck[1] - U(0.012)), (x, yy, z) => (y - Math.abs(x) * 0.3 - U(0.03)) - yy, (x) => Math.abs(x) - hw, M.half([0, 0, 1], [0, 0, J.chest[2] - U(0.03)]),
+        // clear of the armholes, whose rolled rims would otherwise cut through the cloth
+        M.not(M.ball(add3(J.upperR, [U(0.01), -U(0.01), 0]), U(0.104))), M.not(M.ball(add3(J.upperL, [-U(0.01), -U(0.01), 0]), U(0.104))));
+      plate('yoke', { off: 0.0135, thick: 0.004, mask, m: 'cloth', flare: 0.002, flareW: 0.02, cover: false, below: ['gorget', 'pauldronR', 'pauldronL'], bones: ['chest', 'spine2'], box: [-hw - U(0.03), y - U(0.12), -U(0.24), hw + U(0.03), J.neck[1] + U(0.02), J.chest[2]] });
       const cg = new THREE.Group();
       for (const i of [0, n - 1]) {
         const q = pts[i], cl = new THREE.Mesh(new THREE.SphereGeometry(U(0.017), 16, 10), mat.gilt);
