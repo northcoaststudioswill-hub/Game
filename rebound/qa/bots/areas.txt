@@ -1,0 +1,57 @@
+// New areas (js/areas.js), played with the pad. THE RAIL YARD: the platform edge and the track rails grind;
+// pallets ride up onto the flatcar; a drop into the gondola logs Into the Gondola; a boxcar's ladder climbs to
+// its roof; a board hops boxcar to boxcar (Boxcar Hop) and off the last one onto the engine (Last Stop); the
+// cab roof finds Engine No. 9. THE DRIVE-IN: a board rides across the parking humps and keeps its speed; a
+// speaker post takes a post spin; the concrete under the screen takes a wallride; crate → scaffold → ladder
+// reaches the top of the screen (The Big Screen) and the drop off it is Feature Presentation. THE ROOFTOP RUN:
+// a board rides the plank up from the 10 m roof to the 14 m roof (Warehouse Hop is a jump between roofs);
+// the kicker on the tallest roof sends Kip down onto the next (Rooftop Plunge); its roof finds Top of the World.
+return (()=>{
+const g=game,P=g.player,S=g.spots,G=g.gaps,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
+S.load({}); G.found={};
+const fwd={ly:-1};
+const grind=(x,y,z,yaw,v)=>{ T.place(x,y,z,yaw,'board',[Math.sin(yaw)*v,0.5,Math.cos(yaw)*v]); let name=null; T.set('B',true); T.set('Y',true); for(let i=0;i<40;i++){ T.frame(); if(P.state==='grind') name=P.rail?.name||name; } T.set('B',false); T.set('Y',false); fr(30); return name; };
+const landAfter=(n=200)=>{ for(let i=0;i<n;i++){ T.frame(); if(P.state!=='air' && i>6) return P.pos.clone(); } return null; };
+// ---------------- the Rail Yard
+const gn=[grind(70,1.6,107.95,Math.PI/2,7), grind(72,0.6,110.28,Math.PI/2,8)];
+ok(gn[0]==='Platform Edge' && gn[1]==='Track Rail', `the platform edge and a track rail grind (${gn.join(', ')})`);
+T.place(61,0.05,111,Math.PI/2,'board',[6,0,0]); T.run(1.2,fwd); fr(10);
+ok(P.pos.y>1.25 && P.pos.x>66, `pallets ride up onto the flatcar (y ${P.pos.y.toFixed(2)}, x ${P.pos.x.toFixed(1)})`);
+T.place(89,3.2,111,Math.PI,'board',[0,0,0]); P.state='air'; G.prev='ground'; G.take={x:89,y:1.2,z:107.9,rail:null}; const lg=landAfter();
+ok(G.found.gondola && lg && lg.y<1.3, `dropping into the gondola logs Into the Gondola (landed y ${lg?.y.toFixed(2)})`);
+T.place(78.0,0.05,119.1,Math.PI/2,'foot'); let lad=false; for(let i=0;i<80;i++){ T.frame({ly:-0.6}); if(P.state==='pipe') lad=true; } for(let i=0;i<240 && P.state==='pipe';i++) T.frame({ly:-1}); fr(20);
+ok(lad && Math.abs(P.pos.y-4.1)<0.1, `a boxcar ladder climbs to its roof (y ${P.pos.y.toFixed(2)})`);
+T.place(85,4.15,118.5,Math.PI/2,'board',[10,0,0]); let jumped=false; for(let i=0;i<200;i++){ if(!jumped && P.pos.x>90.3){ T.set('A',true); jumped=true; } else if(jumped) T.set('A',false); T.frame(fwd); if(jumped && P.state!=='air' && i>30) break; }
+ok(G.found.boxcar && Math.abs(P.pos.y-4.1)<0.15, `a board hops from one boxcar roof to the next: Boxcar Hop (y ${P.pos.y.toFixed(2)}, x ${P.pos.x.toFixed(1)})`);
+T.place(100,4.15,118.5,Math.PI/2,'board',[11,0,0]); jumped=false; for(let i=0;i<200;i++){ if(!jumped && P.pos.x>105.4){ T.set('A',true); jumped=true; } else if(jumped) T.set('A',false); T.frame(fwd); if(jumped && P.state!=='air' && i>30) break; }
+ok(G.found.laststop, `off the last boxcar onto Ironworks No. 9: Last Stop (landed ${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(2)})`);
+T.place(116.5,3.95,118.5,Math.PI/2,'foot'); fr(10); T.run(0.7,fwd,{3:['A']}); fr(40);
+ok(S.s.found.engine && P.pos.y>4.7, `a jump from the boiler reaches the cab roof: Engine No. 9 (y ${P.pos.y.toFixed(2)})`);
+// ---------------- the Drive-In
+T.place(-84.3,0.05,101.5,0,'board',[0,0,9]); let ys=[], sp0=null; for(let i=0;i<110;i++){ T.frame(fwd); ys.push(P.pos.y); if(i===8) sp0=P.speedH; }
+const hi=Math.max(...ys.slice(10)), lo=Math.min(...ys.slice(20,90));
+ok(hi>0.35 && P.speedH>sp0*0.85 && P.pos.z>119, `a board rides over the parking humps and keeps its speed (top ${hi.toFixed(2)}, ${sp0.toFixed(1)} → ${P.speedH.toFixed(1)} m/s, z ${P.pos.z.toFixed(1)})`);
+T.place(-83,1.9,112,0,'board',[0,-1,0]); T.set('B',true); let perch=false; for(let i=0;i<40;i++){ T.frame(); if(P.state==='perch') perch=true; } T.set('B',false); T.set('A',true); fr(2); T.set('A',false); fr(60);
+ok(perch, 'a speaker post takes a post spin');
+T.place(-90,0.05,121.2,0.5,'board',[3.5,0,7.5]); let wr=false; T.set('A',true); fr(2); T.set('A',false); T.set('B',true); for(let i=0;i<60;i++){ T.frame(fwd); if(P.state==='wallride') wr=true; } T.set('B',false); fr(60);
+ok(wr, 'the concrete under the screen takes a wallride');
+T.place(-79.6,1.55,125.15,Math.PI/2*-1,'foot'); fr(20); T.run(0.6,fwd,{2:['A']}); fr(30);
+const deck=P.pos.y;
+T.place(-86,3.05,125.4,Math.PI,'foot'); fr(10); let up=false; for(let i=0;i<60;i++){ T.frame(fwd); if(P.state==='pipe') up=true; } for(let i=0;i<400 && P.state==='pipe';i++) T.frame(fwd); fr(30);
+ok(Math.abs(deck-3)<0.1 && up && P.pos.y>12.9 && S.s.found.screen, `the crate reaches the scaffold deck (${deck.toFixed(2)}), the ladder climbs to the top of the screen (${P.pos.y.toFixed(2)}): The Big Screen`);
+T.place(-86,13.1,124,Math.PI,'board',[0,0,-4]); P.state='ground'; fr(2); T.set('A',true); fr(2); T.set('A',false); const lf=landAfter(300);
+ok(G.found.feature, `riding off the top of the screen into the lot: Feature Presentation (landed y ${lf?.y.toFixed(2)})`);
+// ---------------- the Rooftop Run
+T.place(-90,10.45,-95.5,Math.PI/2,'board',[9,0,0]); T.run(2.6,fwd); fr(10);
+ok(P.pos.y>14.3 && P.pos.x>-72, `a board rides the plank up from the 10 m roof to the 14 m roof (y ${P.pos.y.toFixed(2)}, x ${P.pos.x.toFixed(1)})`);
+T.place(-10,18.45,-106.5,Math.PI/2,'board',[11,0,0]); for(let i=0;i<120 && P.pos.x<1;i++) T.frame(fwd); const lp=landAfter(240);
+ok(G.found.whplunge && lp && lp.y>10 && lp.y<11.5, `the kicker on the tallest roof sends Kip down onto the next: Rooftop Plunge (landed y ${lp?.y.toFixed(2)})`);
+T.place(-60,14.45,-101,-Math.PI/2,'board',[-10,0,0]); jumped=false; for(let i=0;i<240;i++){ if(!jumped && P.pos.x<-71.0){ T.set('A',true); jumped=true; } else if(jumped) T.set('A',false); T.frame(fwd); if(jumped && P.state!=='air' && i>20) break; }
+ok(G.found.whhop, `an ollie across the alley from the 14 m roof to the 10 m roof: Warehouse Hop (landed y ${P.pos.y.toFixed(2)})`);
+T.place(-20,18.45,-101,0,'foot'); fr(20); ok(S.s.found.roof, 'the tallest roof finds Top of the World');
+return out.join('\n');
+})()

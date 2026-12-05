@@ -12,7 +12,7 @@ g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 Object.assign(P.unlocked,{rubber:true,heavy:true,sticky:true,crystal:true});
 S.load({}); g.gaps.found={}; g.goals.done={};
 const fwd={ly:-1};
-ok(S.list.length===6 && g.world.pipes.some(p=>p.x<-33) && g.world.pipes.some(p=>p.x>123) && g.world.anchors.some(a=>a.x>123), `six spots, the Lockup drainpipe, the billboard ladder and goo hook are built`);
+ok(S.list.length===9 && g.world.pipes.some(p=>p.x<-33) && g.world.pipes.some(p=>p.x>123) && g.world.anchors.some(a=>a.x>123), `nine spots, the Lockup drainpipe, the billboard ladder and goo hook are built`);
 // 1. the on-ramp
 T.place(54,0.05,104,Math.PI,'board',[0,0,-9]); const top=Math.max(...T.run(3,fwd).map(l=>+l.split(' ')[2]));
 ok(top>4.9 && P.pos.y>4.8, `a board rides up the on-ramp to the deck (top ${top.toFixed(2)}, now ${P.pos.y.toFixed(2)} at z ${P.pos.z.toFixed(1)})`);
@@ -60,7 +60,7 @@ const PX=107,PZ=22, yaw=Math.atan2(PX-122.3,PZ-31); T.place(122.3,8.65,31,yaw,'c
 T.run(0.12,fwd); T.set('A',true); let peak=0; for(let i=0;i<400;i++){ const d=Math.hypot(P.pos.x-PX,P.pos.z-PZ); g.camRig.yaw=Math.atan2(PX-P.pos.x,PZ-P.pos.z); T.frame(d>0.9?fwd:{}); peak=Math.max(peak,P.pos.y); if(P.state!=='air' && i>20) break; } T.set('A',false); fr(40);
 ok(S.s.found.perch && P.mode==='crystal', `a Crystal glide off the top billboard lands on the Perch (at ${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(2)}, ${P.pos.z.toFixed(1)}; ${P.mode})`);
 // 8. the City Goals and save / reload
-ok(S.found===6, `all six spots found (${S.found}/6) and the bonus paid`);
+ok(['overpass','diy','lockup','nest','boards','perch'].every(k=>S.s.found[k]), `the six spots on these routes are found (${S.found}/${S.total})`);
 const sv=JSON.parse(JSON.stringify(S.serialize())); S.load({}); const shut=g.world.spotRefs.door.col.enabled && g.world.spotRefs.sky.col.enabled;
 S.load(sv); ok(shut && S.found===6 && !g.world.spotRefs.door.col.enabled && !g.world.spotRefs.sky.col.enabled, 'finds, the broken skylight and the open door survive a save and reload');
 return out.join('\n');

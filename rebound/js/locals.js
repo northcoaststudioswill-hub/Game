@@ -174,6 +174,7 @@ export const PEOPLE = [
       [(g) => g.sessions.s.penny?.done, 'Penny says you banked a big combo right here in the mall. She blew her whistle so hard a light came on.'],
       [(g) => g.crown.s.wins > 0, 'Crown champion, mall walking past me! I\'m going to tell everyone. Well. Penny. I\'ll tell Penny.'],
       [(g) => g.player.unlocked.rubber && !g.spots?.s.found.nest, 'From the top floor you can see a water tower on that storage shed\'s roof, south of the plaza. Covered in pigeons. Nobody\'s been up. Not without a very bouncy ball.'],
+      [(g) => !g.spots?.s.found.screen, 'My first date was at the Starlite Drive-In, way down south-west. The screen\'s still standing. There\'s a ladder up the back, off the scaffold. I never went up. My date did. Married him for it.'],
     ] },
   { id: 'pinch', name: 'Pinch', model: pinchModel, at: [-41, 103], face: Math.PI * 0.75, area: 'docks', tapes: ['t7'], gaps: ['boxgap', 'stackdive'],
     hi: ['Pinch', 'Hard hat area. You\'ve got... ears. Ears count. I\'m Pinch, dock supervisor. Supervising nothing since the ships stopped coming.'],
@@ -182,6 +183,7 @@ export const PEOPLE = [
       [(g) => g.sessions.s.gully?.done, 'You beat the seagull\'s Gate Run? Gully\'s been in a mood all week. Squawking at the crane.'],
       [(g) => g.goals.done.crane, 'Saw you swinging off the crane hook while it was MOVING. Not in the safety manual. I checked. Twice.'],
       [(g) => g.missions.s.giltMet, 'Ships are coming back. Gold ones. Gilt Holdings stencilled on every crate. Nothing on the manifest. A manifest with nothing on it. That\'s worse than socks.'],
+      [(g) => !g.spots?.s.found.engine, 'Old Ironworks No. 9 is parked at the end of the rail yard, east of here past the fence. Boiler\'s cold. Climb on and stand on the cab roof, and you\'ll see the whole line. Engineers used to. On break. Not in the manual.'],
     ] },
   { id: 'chip', name: 'Chip', model: chipModel, at: [86, -26], face: -Math.PI / 2, area: 'construction site', tapes: ['t8'], gaps: ['spine', 'dive', 'poolrail'],
     hi: ['Chip', 'Chip. Site foreman. That tower behind me was going to be the tallest building in Scrap City. Then the money ran out at floor nine.'],
@@ -192,6 +194,7 @@ export const PEOPLE = [
       [(g) => g.sessions.s.bramble?.done, 'Bramble says you can lip trick. On MY coping. Good. That\'s what it\'s for.'],
       [(g) => g.missions.s.giltMet, 'A fella in a white suit came by asking to buy the tower. Cash. I asked what for. He said, "for the view." Nobody buys a tower for the view.'],
       [(g) => !g.spots?.s.found.boards, 'See the billboards on the east wall? I hung the ladder on the middle one. Never got one up to the top. You\'d need a hook. Or a lot of bounce.'],
+      [(g) => !g.spots?.s.found.roof, 'The warehouse roofs out north-west step up like stairs. Planks between them, I put those there. The tall one at the end, with the radio mast? Top of the World, we called it. Ride up, plank by plank.'],
     ] },
 ];
 const MEET_BOLTS = 10;

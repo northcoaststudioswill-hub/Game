@@ -67,9 +67,9 @@ ok(L.s.got && (g.playground.inv.hook||0)===inv0+1, `the crate inside is a Goo Ho
 await finish();
 ok(!g.missions.objective().text.includes('Lightworks'), `the objective moves on (${g.missions.objective().text})`);
 // 11. the gantry at The Playground: placing it adds two hooks, removing it takes them away
-const a0=g.world.anchors.length; const pc=g.playground.place('hook',-93,104,0);
+const a0=g.world.anchors.length; const pc=g.playground.place('hook',-93,80,0);
 ok(g.world.anchors.length===a0+2, `a placed gantry adds two goo hooks (${g.world.anchors.length-a0})`);
-T.place(-93,0.05,98,0,'sticky'); P.state='ground'; T.run(0.2);
+T.place(-93,0.05,74,0,'sticky'); P.state='ground'; T.run(0.2);
 let swung=false; for(let i=0;i<60*3;i++){ T.set('A',i>=4&&i<16); T.set('B',i===24||i===30); T.frame({ly:-0.6}); if(P.state==='swing') { swung=true; break; } }
 T.set('A',false); T.set('B',false);
 ok(swung, `Sticky swings from the gantry hooks (${P.state})`);

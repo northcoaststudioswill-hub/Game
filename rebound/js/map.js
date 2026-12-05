@@ -7,7 +7,7 @@ import { glyph, glyphDevice } from './glyphs.js';
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['OVERPASS', 54, 96],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['RAIL YARD', 94, 115], ['DRIVE-IN', -86, 112], ['OVERPASS', 54, 96],
 ];
 
 export class CityMap {

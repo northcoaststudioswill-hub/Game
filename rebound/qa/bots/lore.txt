@@ -7,21 +7,21 @@ const g=game,P=g.player,L=g.lore,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FA
 const fr=(st={})=>T.frame(st); const tick=()=>new Promise(r=>setTimeout(r,0));
 g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 L.load({});
-ok(L.total===12 && L.found===0, `${L.total} City Stories, none read`);
+ok(L.total===14 && L.found===0, `${L.total} City Stories, none read`);
 // 1. every stand spot is reachable and shows the prompt
 const bad=[], prom=[];
 for(const s of L.list){ const st=L.stand(s); T.place(st.x,st.y+0.6,st.z,s.yaw+Math.PI,'foot'); for(let i=0;i<40;i++) fr();
   const d=Math.hypot(P.pos.x-st.x,P.pos.z-st.z); if(d>0.6||Math.abs(P.pos.y-st.y)>0.4||P.state==='air') bad.push(`${s.id} (${d.toFixed(1)} m off, y ${P.pos.y.toFixed(2)}, ${P.state})`);
   const t=document.getElementById('prompt').textContent; if(!t.includes(s.title)) prom.push(`${s.id}: "${t}"`); }
-ok(bad.length===0, `Kip can stand at every story (${bad.join('; ')||'all 12'})`);
-ok(prom.length===0, `the Read prompt names the story there (${prom.join('; ')||'all 12'})`);
+ok(bad.length===0, `Kip can stand at every story (${bad.join('; ')||'all 14'})`);
+ok(prom.length===0, `the Read prompt names the story there (${prom.join('; ')||'all 14'})`);
 // 2. read one with the grab button: narration, then bolts and a toast
 const s0=L.list[0], st=L.stand(s0); T.place(st.x,0.6,st.z,0,'foot'); for(let i=0;i<30;i++) fr();
 const b0=g.boltCount; const gb=g.input.layout==='standard'?'Y':'B'; T.set(gb,true); fr(); fr(); T.set(gb,false); fr(); await tick();
 ok(g.dlg && g.dlg.lines[0][0]==='~' && /CLANKY/.test(g.dlg.lines[0][1]), 'the grab button reads it as narration');
 while(g.dlg){ T.set('A',true); fr(); T.set('A',false); fr(); await tick(); }
 for(let i=0;i<60;i++) fr();
-ok(L.s.read.clanky && g.boltCount-b0>=5 && /City Story 1\/12/.test(document.body.textContent), `first read: +${g.boltCount-b0} bolts and a "City Story 1/12" toast`);
+ok(L.s.read.clanky && g.boltCount-b0>=5 && /City Story 1\/14/.test(document.body.textContent), `first read: +${g.boltCount-b0} bolts and a "City Story 1/14" toast`);
 const b1=g.boltCount; L.read('clanky'); while(g.dlg){ T.set('A',true); fr(); T.set('A',false); fr(); await tick(); } for(let i=0;i<30;i++) fr();
 ok(g.boltCount===b1 && L.found===1, 'reading it again pays nothing');
 const m=new P.pos.constructor().setFromMatrixPosition((()=>{ const M=new (g.camera.matrix.constructor)(); L.sparks.getMatrixAt(0,M); return M; })());
@@ -29,12 +29,12 @@ const M2=new (g.camera.matrix.constructor)(); L.sparks.getMatrixAt(0,M2); const 
 ok(sc.x<0.01, 'its gold spark is gone');
 // 3. read the rest, check save/load and Records
 for(const s of L.list){ if(L.s.read[s.id]) continue; L.read(s.id); while(g.dlg){ T.set('A',true); fr(); T.set('A',false); fr(); await tick(); } }
-ok(L.found===12, `all twelve read (${L.found})`);
+ok(L.found===14, `all fourteen read (${L.found})`);
 g.save(); const sv=JSON.parse(localStorage.getItem('rebound-concrete-kingdom-v1')||'{}');
-ok(Object.keys(sv.lore?.read||{}).length===12, 'the save keeps them');
-L.load({}); g.load(sv); ok(L.found===12, 'and loading brings them back');
+ok(Object.keys(sv.lore?.read||{}).length===14, 'the save keeps them');
+L.load({}); g.load(sv); ok(L.found===14, 'and loading brings them back');
 g.renderStyle?.(); const rec=document.getElementById('records')?.innerHTML||'';
-ok(/12\/12<\/b>City Stories/.test(rec) , `the Records count them (${(rec.match(/[0-9]+\/[0-9]+<\/b>City Stories/)||['?'])[0]})`);
+ok(/14\/14<\/b>City Stories/.test(rec) , `the Records count them (${(rec.match(/[0-9]+\/[0-9]+<\/b>City Stories/)||['?'])[0]})`);
 // 4. keep clear of pickups, starts and street props
 const E=g.entities, keep=[];
 for(const b of E.bolts||[]) { const p=b.pos||b.p||b.mesh?.position; if(p) keep.push(['bolt',p.x,p.z]); }

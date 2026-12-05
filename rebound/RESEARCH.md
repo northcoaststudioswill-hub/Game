@@ -55,8 +55,8 @@ rich, expansive open environment", but some found it rushed.
 
 ## Ideas for later (not built yet)
 
-- **COMBO letters** in each district: five floating letters you have to get in one combo. This teaches the
-  line through a district, the way the old games taught each level.
+- **COMBO letters** (built: `js/letters.js`, four sets on a 12-second clock rather than one combo). Five
+  floating letters along one line teach the way through an area, the way the old games taught each level.
 - **Photo goals.** Pinch already has a camera; "land a trick over this gap while I shoot" gives a reason to
   learn one spot well.
 - **More level-changing secrets.** Knock the Lux crane hook into the canal gate to open a new line; ring

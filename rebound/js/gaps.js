@@ -36,6 +36,13 @@ export const GAPS = [
   { id: 'nest', name: 'Into the Nest', pts: 900, area: 'the Lockup roof', from: box(-34, -18, 6.3, 7, 12, 26), to: box(-25.5, -18.1, 10.5, 12, 12.3, 19.7) },
   { id: 'catwalk', name: 'Catwalk Leap', pts: 500, area: 'Billboard Row', pair: either(box(121.8, 124.2, 3.5, 5, 50, 58), box(121.8, 124.2, 6.7, 8.2, 39, 48)) },
   { id: 'perch', name: 'Pigeon Flight', pts: 1200, area: 'the Perch', from: box(121.8, 124.2, 8.3, 11, 27.5, 34), to: box(105.5, 108.5, 5.6, 7.5, 20.5, 23.5) },
+  { id: 'boxcar', name: 'Boxcar Hop', pts: 350, area: 'the Rail Yard', pair: [(t, l) => { const car = (p) => p.y > 3.9 && p.y < 5 && Math.abs(p.z - 118.5) < 1.7 && [[64, 76], [79, 91], [94, 106]].findIndex(([a, b]) => p.x >= a && p.x <= b); const a = car(t), b = car(l); return a >= 0 && b >= 0 && a !== b && a !== false && b !== false; }] },
+  { id: 'laststop', name: 'Last Stop', pts: 600, area: 'the Rail Yard', from: box(94, 106, 3.9, 5, 116.8, 120.2), to: box(109, 123, 3.7, 5.2, 116.6, 120.4) },
+  { id: 'gondola', name: 'Into the Gondola', pts: 300, area: 'the Rail Yard', from: (p) => !(p.x > 82 && p.x < 96 && Math.abs(p.z - 111) < 1.5), to: box(82.2, 95.8, 0.9, 2.2, 109.7, 112.3) },
+  { id: 'feature', name: 'Feature Presentation', pts: 800, area: 'the Starlite Drive-In', from: box(-100, -72, 12.6, 14, 123.3, 124.7), to: box(-106, -62, -0.3, 1, 98, 123.3) },
+  { id: 'rowhop', name: 'Row Hopper', pts: 250, area: 'the Starlite Drive-In', pair: [(t, l) => { const row = (p) => p.x > -98 && p.x < -74 && p.y > 0.2 && p.y < 0.9 ? [105.5, 112, 118.5].findIndex((z) => Math.abs(p.z - z) < 1.2) : -1; const a = row(t), b = row(l); return a >= 0 && b >= 0 && Math.abs(a - b) >= 1; }] },
+  { id: 'whhop', name: 'Warehouse Hop', pts: 450, area: 'the warehouse roofs', pair: [(t, l) => { const roof = (p) => p.z < -89.4 && p.z > -112.6 && p.y > 9.5 ? [[-110.3, -75.7, 10.4], [-72.3, -37.7, 14.4], [-34.3, 0.3, 18.4], [3.7, 38.3, 10.4], [41.7, 76.3, 14.4], [79.7, 114.3, 18.4]].findIndex(([a, b, y]) => p.x >= a && p.x <= b && Math.abs(p.y - y) < 1.4) : -1; const a = roof(t), b = roof(l); return a >= 0 && b >= 0 && Math.abs(a - b) === 1; }] },
+  { id: 'whplunge', name: 'Rooftop Plunge', pts: 700, area: 'the warehouse roofs', from: box(-34.3, 0.3, 18, 20, -112.3, -89.7), to: box(3.7, 38.3, 10, 11.6, -112.3, -89.7) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 

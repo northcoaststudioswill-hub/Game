@@ -1,0 +1,31 @@
+// C-O-M-B-O letters (js/letters.js): four sets, each ridden along its line with the pad: a grind down the
+// canal Fence Rail (the bot keeps the grind balanced: this checks the letters, not the balance); a grind the length of the Rail Yard platform edge; a straight ride over the
+// drive-in humps; and a ride up the plank between the first two warehouse roofs. Each set pays and saves. A
+// set left half done runs out of time and its letters come back. Another timer (a Two-Minute Run)
+// hides the letters.
+return (()=>{
+const g=game,P=g.player,L=g.letters,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const fr=(n=1,st={})=>{ for(let i=0;i<n;i++) T.frame(st); };
+g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+L.load({}); const fwd={ly:-1};
+ok(L.total===4 && L.sprites.flat().length===20 && L.sprites.flat().every(s=>s.visible!==false), '4 sets, 20 letters out');
+const grindLine=(x,y,z,yaw,v,secs)=>{ T.place(x,y,z,yaw,'board',[Math.sin(yaw)*v,0.5,Math.cos(yaw)*v]); T.set('B',true); T.set('Y',true); for(let i=0;i<secs*60;i++){ P.balance=0; P.balVel=0; T.frame(); } T.set('B',false); T.set('Y',false); fr(40); };
+let b0=g.boltCount;
+grindLine(18,1.5,-61.4,Math.PI/2,9,8);
+ok(L.s.done.canal && g.boltCount-b0>=50, `one grind down the canal fence spells C-O-M-B-O (+${g.boltCount-b0} bolts)`);
+grindLine(66,1.8,107.95,Math.PI/2,8,7);
+ok(L.s.done.yard, `the length of the Rail Yard platform edge (${L.got[1].map(Number).join('')})`);
+T.place(-84.3,0.05,101.5,0,'board',[0,0,9]); for(let i=0;i<180;i++) T.frame(fwd); fr(20);
+ok(L.s.done.drive, `straight over the drive-in rows (${L.got[2].map(Number).join('')}, z ${P.pos.z.toFixed(1)})`);
+T.place(-97,10.45,-95.5,Math.PI/2,'board',[9,0,0]); for(let i=0;i<220;i++) T.frame(fwd); fr(20);
+ok(L.s.done.roofs, `up the plank between the first two roofs (${L.got[3].map(Number).join('')}, y ${P.pos.y.toFixed(2)})`);
+L.render(); ok(L.found===4 && document.querySelector('#letterCount')?.textContent==='4/4', 'all four sets spelled, and City Goals says 4/4');
+// a half-done set runs out of time
+L.load({}); T.place(18,1.5,-61.4,Math.PI/2,'board',[9,0.5,0]); T.set('B',true); for(let i=0;i<110;i++){ P.balance=0; P.balVel=0; T.frame(); } T.set('B',false);
+const mid=L.got[0].filter(Boolean).length; T.place(0,0.05,8,0,'foot'); fr(60*13);
+ok(mid>=1 && mid<5 && L.got[0].every(x=>!x) && !L.s.done.canal && L.cur===null, `stopping halfway lets the clock run out and the letters come back (had ${mid})`);
+// save / load
+L.s.done.canal=1; const sv=JSON.parse(JSON.stringify(L.serialize())); L.load({}); L.load(sv); fr(2); ok(L.s.done.canal && L.sprites[0].every(sp=>!sp.visible) && L.sprites[1].every(sp=>sp.visible), 'a finished set survives a save and reload (its letters stay gone, the rest stay out)');
+return out.join('\n');
+})()

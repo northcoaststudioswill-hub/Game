@@ -40,6 +40,9 @@ export const SPOTS = [
   { id: 'lockup', name: 'The Lockup', area: 'south of the plaza', hint: 'A shed south of the plaza with a cracked skylight. Something heavy might get through.', at: [-26, 0, 19], zone: box(-33.6, -18.4, -0.5, 4, 12.4, 25.6) },
   { id: 'nest', name: "The Crow's Nest", area: 'the Lockup roof', hint: 'The water tower on the Lockup roof. Too high to climb; maybe bounce?', at: [TOWER.x, TOWER.deck, TOWER.z], zone: box(TOWER.x - 3.4, TOWER.x + 3.4, TOWER.deck - 0.3, TOWER.deck + 3, TOWER.z - 3.4, TOWER.z + 3.4) },
   { id: 'boards', name: 'Billboard Row', area: 'east edge, by the bleachers', hint: 'Three billboards on the east edge. The top one has a view.', at: [123, BOARDS[2].h, 33], zone: box(121.6, 124.2, BOARDS[2].h - 0.3, BOARDS[2].h + 3, BOARDS[2].z0, BOARDS[2].z1) },
+  { id: 'engine', name: 'Engine No. 9', area: 'the Rail Yard', hint: 'The old engine at the end of the Rail Yard. Her cab roof is a long way from the platform.', at: [120.2, 4.8, 118.5], zone: box(117.8, 122.7, 4.6, 8, 116.8, 120.2) },
+  { id: 'screen', name: 'The Big Screen', area: 'the Starlite Drive-In', hint: 'The top of the drive-in screen. There is a way up round the back.', at: [-86, 13, 124], zone: box(-100, -72, 12.7, 16, 123.3, 124.7) },
+  { id: 'roof', name: 'Top of the World', area: 'the tallest warehouse roof', hint: 'The tallest warehouse north of the canal has something on its roof.', at: [-20, 18.4, -101], zone: box(-34.3, 0.3, 18.2, 23, -112.3, -89.7) },
   { id: 'perch', name: 'The Perch', area: 'a sign on a pole, east side', hint: 'A sign on a pole, out on its own. You would have to fly there.', at: [PERCH.x, PERCH.y, PERCH.z], zone: box(PERCH.x - PERCH.r - 0.3, PERCH.x + PERCH.r + 0.3, PERCH.y - 0.3, PERCH.y + 3, PERCH.z - PERCH.r - 0.3, PERCH.z + PERCH.r + 0.3) },
 ];
 

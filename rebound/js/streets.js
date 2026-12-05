@@ -296,7 +296,7 @@ export function buildStreets(ctx) {
     tree(110.5, 64); tree(122, 64);
   }
   // the far south-east and south-west corners: trees and lamps so the walk to the docks isn't bare
-  for (const [x, z] of [[114, 108], [122, 116], [-122, 106], [-112, 118]]) tree(x, z);
+  for (const [x, z] of [[112, 101.5], [123, 102], [-122, 106], [-112, 118]]) tree(x, z);
   for (const [x, z, y] of [[118, 100, Math.PI], [-118, 112, 0]]) lamp(x, z, y);
 
   // ---------------------------------------------------------------- the quay: bollards and loading doors

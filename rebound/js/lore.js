@@ -1,4 +1,4 @@
-// CITY STORIES: Scrap City tells its own history. Twelve things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Fourteen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -55,6 +55,15 @@ export const STORIES = [
   { id: 'lot9', title: 'Penalty Notice', kind: 'paper', at: [-59.5, 1.3, -38.97], yaw: 0, head: 'PENALTY NOTICE', sub: 'LOT 9 · BAY 3',
     lines: ['PENALTY NOTICE, LOT 9. Offence: a shopping cart left in Bay 3.',
       'Duration of offence: eleven years. Fine owed: more than the lot is worth. Cart: still there.'] },
+  { id: 'engine', title: 'Ironworks No. 9', kind: 'plaque', at: [119.2, 2.3, 116.97], yaw: Math.PI,
+    lines: ['IRONWORKS No. 9. The last engine to pull ore into Scrap City. Clanky waved her in every morning at six.',
+      'The day the furnaces went cold she was parked here to wait for the next shift. The next shift never came.',
+      'Someone has chalked on the cab, in neat capitals: STILL WAITING. -C.'] },
+  { id: 'drivein', title: 'The Starlite', kind: 'poster', at: [-65.97, 1.75, 101.6], yaw: Math.PI / 2, colors: ['#1a1030', '#ffd23f', '#ff4fa3'],
+    head: 'STARLITE DRIVE-IN', sub: 'TONIGHT: ATTACK OF THE 50 FT SKATER',
+    lines: ['The Starlite showed two films a night for thirty years. Kids skated the rows between the cars while their parents watched the screen.',
+      'The last film it ever showed was about a giant skateboarder. The projector melted halfway through the big finish.',
+      'Somebody has written across the bottom: "screen\'s still up. climb round the back for the best view in town."'] },
   { id: 'kip', title: "Kip's List", kind: 'paper', at: [13.6, 9.7, -44.43], yaw: Math.PI, head: "KIP'S LIST", sub: 'DO NOT TOUCH',
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',

@@ -846,6 +846,9 @@ body.portrait.cine-sub #dialog .text, body.portrait.cine-sub #dialog[data-who=na
   <h3 class="gapHead">Hidden spots <small id="spotCount"></small></h3>
   <p class="note">Places nobody points you to, each one built for a different way of moving. Stand in one to find it.</p>
   <ul id="spotList" class="goalish"></ul>
+  <h3 class="gapHead">C-O-M-B-O letters <small id="letterCount"></small></h3>
+  <p class="note">Five floating letters strung along a line. Touch the first and you have 12 seconds to get the rest.</p>
+  <ul id="letterList" class="goalish"></ul>
 </div>
 
 <div class="sub" id="sub-tricks">
@@ -2549,7 +2552,7 @@ function buildStreets(ctx) {
     tree(110.5, 64); tree(122, 64);
   }
   // the far south-east and south-west corners: trees and lamps so the walk to the docks isn't bare
-  for (const [x, z] of [[114, 108], [122, 116], [-122, 106], [-112, 118]]) tree(x, z);
+  for (const [x, z] of [[112, 101.5], [123, 102], [-122, 106], [-112, 118]]) tree(x, z);
   for (const [x, z, y] of [[118, 100, Math.PI], [-118, 112, 0]]) lamp(x, z, y);
 
   // ---------------------------------------------------------------- the quay: bollards and loading doors
@@ -2651,6 +2654,9 @@ const SPOTS = [
   { id: 'lockup', name: 'The Lockup', area: 'south of the plaza', hint: 'A shed south of the plaza with a cracked skylight. Something heavy might get through.', at: [-26, 0, 19], zone: box(-33.6, -18.4, -0.5, 4, 12.4, 25.6) },
   { id: 'nest', name: "The Crow's Nest", area: 'the Lockup roof', hint: 'The water tower on the Lockup roof. Too high to climb; maybe bounce?', at: [TOWER.x, TOWER.deck, TOWER.z], zone: box(TOWER.x - 3.4, TOWER.x + 3.4, TOWER.deck - 0.3, TOWER.deck + 3, TOWER.z - 3.4, TOWER.z + 3.4) },
   { id: 'boards', name: 'Billboard Row', area: 'east edge, by the bleachers', hint: 'Three billboards on the east edge. The top one has a view.', at: [123, BOARDS[2].h, 33], zone: box(121.6, 124.2, BOARDS[2].h - 0.3, BOARDS[2].h + 3, BOARDS[2].z0, BOARDS[2].z1) },
+  { id: 'engine', name: 'Engine No. 9', area: 'the Rail Yard', hint: 'The old engine at the end of the Rail Yard. Her cab roof is a long way from the platform.', at: [120.2, 4.8, 118.5], zone: box(117.8, 122.7, 4.6, 8, 116.8, 120.2) },
+  { id: 'screen', name: 'The Big Screen', area: 'the Starlite Drive-In', hint: 'The top of the drive-in screen. There is a way up round the back.', at: [-86, 13, 124], zone: box(-100, -72, 12.7, 16, 123.3, 124.7) },
+  { id: 'roof', name: 'Top of the World', area: 'the tallest warehouse roof', hint: 'The tallest warehouse north of the canal has something on its roof.', at: [-20, 18.4, -101], zone: box(-34.3, 0.3, 18.2, 23, -112.3, -89.7) },
   { id: 'perch', name: 'The Perch', area: 'a sign on a pole, east side', hint: 'A sign on a pole, out on its own. You would have to fly there.', at: [PERCH.x, PERCH.y, PERCH.z], zone: box(PERCH.x - PERCH.r - 0.3, PERCH.x + PERCH.r + 0.3, PERCH.y - 0.3, PERCH.y + 3, PERCH.z - PERCH.r - 0.3, PERCH.z + PERCH.r + 0.3) },
 ];
 
@@ -2907,6 +2913,278 @@ class Spots {
 return { OVER, LOCK, TOWER, BOARDS, PERCH, SPOTS, buildSpots, Spots };
 })();
 
+// ---- js/areas.js
+const __m_areas = (function () {
+"use strict";
+// NEW AREAS: three districts built into the city's empty corners and its blank skyline.
+//   · THE RAIL YARD (south-east corner, below the Deep End). The Ironworks' old freight siding. A loading
+//     platform with a grind edge; two tracks whose rails grind low and fast; a flatcar with a pallet kicker;
+//     an open-top gondola you can drop into and skate end to end; three boxcars with ladders and roofs to hop
+//     between; and Ironworks No. 9, the last engine, waiting at the buffers. Her cab roof is a hidden spot.
+//   · THE STARLITE DRIVE-IN (south-west corner, below the Playground). A dead drive-in: the parking rows are
+//     humps you pump over like a pump track, speaker posts you can post-spin on, wrecked cars, a snack bar
+//     with a grindable counter, a projection booth whose beam still lights the screen, and the big screen
+//     itself: concrete at the bottom for wallrides, and a scaffold and ladder up the back to its top.
+//   · THE ROOFTOP RUN (the six warehouses north of the canal). Their roofs step 10, 14, 18 m and again.
+//     Plank ramps climb each step up, kickers send you off each step down, and every roof has AC units, a
+//     pipe run and a skylight hip to link. The tallest roof has a mini ramp at the top of the world.
+// Everything here is part of the merged city meshes; the hidden spots, gaps and stories that go with these
+// places are listed in js/spots.js, js/gaps.js and js/lore.js.
+const THREE = __three;
+const { toon } = __m_materials;
+const { Builder } = __m_builder;
+const { carGeos, carMats } = __m_detail;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const YARD = { x0: 62, x1: 125, track1: 111, track2: 118.5, plat: [64, 106, 104.5, 108], car: 4.1 };
+const BOXCARS = [[64, 76], [79, 91], [94, 106]];
+const LOCO = { x0: 109, x1: 122.5, cab0: 118, deck: 1.4, boiler: 3.9, cab: 4.8 };
+const DRIVE = { x0: -106, x1: -64, screen: [-100, -72], sz: 124, sh: 13, rows: [105.5, 112, 118.5], hump: 0.55 };
+// the warehouse roofs (js/world.js builds the blocks): x extents and roof heights
+const ROOFS = [[-110, -76, 10.4], [-72, -38, 14.4], [-34, 0, 18.4], [4, 38, 10.4], [42, 76, 14.4], [80, 114, 18.4]];
+const ROOF_Z = [-112.3, -89.7];
+
+function buildAreas(ctx) {
+  const { M, cw, hdr, sign } = ctx;
+  const pipes = cw.pipes || (cw.pipes = []);
+  const posts = cw.posts || (cw.posts = []);
+  const steel = toon(0x3a4250), rustRed = toon(0x8a3a2a), ironGreen = toon(0x2f4a3a), brass = toon(0xc8a040);
+  const sleeper = toon(0x4a3a30), cream = toon(0xe8d8b0);
+  const ladder = (x, z, y0, y1, along) => { // a visual ladder: two stiles and rungs, along = 'x' | 'z' (which way the rungs run)
+    for (const o of [-0.25, 0.25]) B.add(new THREE.BoxGeometry(0.05, y1 - y0, 0.05), M.pipe, x + (along === 'x' ? o : 0), (y0 + y1) / 2, z + (along === 'z' ? o : 0));
+    for (let y = y0 + 0.3; y < y1; y += 0.35) B.add(new THREE.BoxGeometry(along === 'x' ? 0.5 : 0.04, 0.04, along === 'z' ? 0.5 : 0.04), M.pipe, x, y, z);
+  };
+
+  // each area is its own set of merged meshes, so the camera can cull an area it isn't looking at
+  const parts = []; let B = null;
+  const part = () => { if (B) parts.push(...B.finish(ctx.shadows !== false)); B = new Builder(ctx.scene, cw); B.railMat = M.pipe; };
+  part();
+  // ============================================================ THE RAIL YARD
+  {
+    const { track1, track2, plat } = YARD;
+    // the loading platform: a concrete dock with a grindable steel edge and a ramp at each end
+    const [px0, px1, pz0, pz1] = plat, ph = 1.2;
+    B.aabb(px0, px1, 0, ph, pz0, pz1, M.concrete, { uv: 3 });
+    B.aabb(px0, px1, ph - 0.1, ph + 0.02, pz1 - 0.25, pz1, stripeOf(M), { uv: 1, collide: false });
+    B.rail([V3(px0 + 0.4, ph + 0.04, pz1 - 0.05), V3(px1 - 0.4, ph + 0.04, pz1 - 0.05)], { posts: false, r: 0.05, name: 'Platform Edge', mat: M.pipe });
+    B.ramp(px0 - 2, (pz0 + pz1) / 2, (pz1 - pz0) / 2, 2, 0, ph, Math.PI / 2, M.concrete, { uv: 2 });
+    B.ramp(px1 + 1.6, (pz0 + pz1) / 2, (pz1 - pz0) / 2, 1.6, 0, ph, -Math.PI / 2, M.concrete, { uv: 2 });
+    for (let x = px0 + 4; x < px1 - 2; x += 9) { B.box(x, ph, pz0 + 0.9, 1.1, 0.9, 1.1, M.wood, { uv: 1 }); } // crates on the dock
+    sign('IRONWORKS FREIGHT · YARD 3', '#2f4a3a', '#e8d8b0', (px0 + px1) / 2, 3.3, pz0 + 0.02, 7, 0.9, Math.PI, false);
+    B.add(new THREE.BoxGeometry(0.14, 3.0, 0.14), steel, (px0 + px1) / 2 - 3.2, 1.5 + ph, pz0 + 0.2);
+    B.add(new THREE.BoxGeometry(0.14, 3.0, 0.14), steel, (px0 + px1) / 2 + 3.2, 1.5 + ph, pz0 + 0.2);
+    // two tracks: ballast, sleepers and two grindable rails each
+    for (const tz of [track1, track2]) {
+      ctx.ground(YARD.x0, YARD.x1, tz - 1.6, tz + 1.6, M.dirt, 0.012, 3);
+      for (let x = YARD.x0 + 0.5; x < YARD.x1; x += 1.1) B.add(new THREE.BoxGeometry(0.26, 0.09, 2.5), sleeper, x, 0.05, tz);
+      for (const o of [-0.72, 0.72]) {
+        B.add(new THREE.BoxGeometry(YARD.x1 - YARD.x0, 0.12, 0.1), steel, (YARD.x0 + YARD.x1) / 2, 0.15, tz + o);
+        B.rail([V3(YARD.x0 + 0.2, 0.22, tz + o), V3(YARD.x1 - 0.4, 0.22, tz + o)], { posts: false, r: 0.035, name: 'Track Rail', mat: steel });
+      }
+      B.box(YARD.x1 - 0.4, 0, tz, 0.6, 1.0, 2.6, rustRed, { uv: 1 }); // buffer stop
+    }
+    const wheels = (x0, x1, tz, y = 0.42) => { for (const x of [x0 + 1.6, x0 + 2.8, x1 - 2.8, x1 - 1.6]) for (const o of [-0.72, 0.72]) B.add(new THREE.CylinderGeometry(0.4, 0.4, 0.14, 14).rotateX(Math.PI / 2), M.dark, x, y, tz + o); };
+    // the flatcar (track 1): a low deck with a pallet kicker on it, and pallets to ride up from the ground
+    {
+      const x0 = 66, x1 = 78, w = 1.25, top = 1.3;
+      B.aabb(x0, x1, 0.85, top, track1 - w, track1 + w, M.wood, { uv: 2 });
+      B.aabb(x0, x1, 0.6, 0.85, track1 - w + 0.2, track1 + w - 0.2, M.dark, { uv: 1, collide: false });
+      wheels(x0, x1, track1);
+      B.ramp(x0 - 1.6, track1, w, 1.6, 0, top, Math.PI / 2, M.ply, { uv: 1 });
+      B.ramp(x1 - 1.8, track1, w - 0.15, 1.5, top, top + 0.9, Math.PI / 2, M.ply, { uv: 1 });
+    }
+    // the gondola (track 1): an open-top car to drop into, a little quarter at each end inside, grindable lips
+    {
+      const x0 = 82, x1 = 96, w = 1.5, fl = 1.0, wall = 2.3, t = 0.18;
+      B.aabb(x0, x1, 0.6, fl, track1 - w, track1 + w, rustRed, { uv: 2 });
+      B.aabb(x0, x1, fl, wall, track1 - w, track1 - w + t, rustRed, { uv: 3 });
+      B.aabb(x0, x1, fl, wall, track1 + w - t, track1 + w, rustRed, { uv: 3 });
+      B.aabb(x0, x0 + t, fl, wall, track1 - w, track1 + w, rustRed, { uv: 2 });
+      B.aabb(x1 - t, x1, fl, wall, track1 - w, track1 + w, rustRed, { uv: 2 });
+      for (let x = x0 + 1.5; x < x1 - 1; x += 1.8) for (const s of [-1, 1]) B.add(new THREE.BoxGeometry(0.12, wall - fl, 0.08), toon(0x6a2a1e), x, (fl + wall) / 2, track1 + s * (w + 0.03));
+      B.ramp(x0 + t + 0.9, track1, w - t, 0.9, fl, fl + 1.0, -Math.PI / 2, M.metal, { profile: 'quarter', uv: 1, coping: false });
+      B.ramp(x1 - t - 0.9, track1, w - t, 0.9, fl, fl + 1.0, Math.PI / 2, M.metal, { profile: 'quarter', uv: 1, coping: false });
+      for (const s of [-1, 1]) B.rail([V3(x0 + 0.3, wall + 0.03, track1 + s * (w - t / 2)), V3(x1 - 0.3, wall + 0.03, track1 + s * (w - t / 2))], { posts: false, r: 0.05, name: 'Gondola Lip', mat: M.pipe });
+      wheels(x0, x1, track1);
+      sign('SCRAP ONLY', '#8a3a2a', '#e8d8b0', (x0 + x1) / 2, 1.65, track1 - w - 0.01, 3.4, 0.6, Math.PI, false);
+    }
+    // three boxcars (track 2) with a ladder at each west end: hop the roofs
+    BOXCARS.forEach(([x0, x1], i) => {
+      const w = 1.5, y0 = 0.9, top = YARD.car, paint = [toon(0x8a3a2a), toon(0x2f5a7a), toon(0x6a5a2a)][i];
+      B.aabb(x0, x1, y0, top, track2 - w, track2 + w, paint, { uv: 3 });
+      B.aabb(x0 - 0.05, x1 + 0.05, top, top + 0.12, track2 - w - 0.05, track2 + w + 0.05, M.dark, { uv: 1, collide: false });
+      B.aabb(x0 + 0.5, x1 - 0.5, top + 0.12, top + 0.18, track2 - 0.3, track2 + 0.3, M.wood, { uv: 1, collide: false }); // roof walk
+      for (let x = x0 + 0.8; x < x1 - 0.5; x += 1.4) for (const s of [-1, 1]) B.add(new THREE.BoxGeometry(0.08, top - y0, 0.06), M.dark, x, (top + y0) / 2, track2 + s * (w + 0.02));
+      for (const s of [-1, 1]) B.add(new THREE.BoxGeometry(3.4, 2.6, 0.06), M.dark, (x0 + x1) / 2, 2.4, track2 + s * (w + 0.05)); // sliding doors
+      sign(['SCRAP CITY LINE', 'MOXIE COLA · BOTTLES', 'IRONWORKS ORE'][i], '#1d1b22', '#e8d8b0', (x0 + x1) / 2 - 3.8, 3.4, track2 - w - 0.08, 3.6, 0.45, Math.PI, false);
+      wheels(x0, x1, track2);
+      ladder(x0 - 0.08, track2 + 0.6, 0.3, top + 0.2, 'z');
+      pipes.push({ x: x0 - 0.1, z: track2 + 0.6, y0: 0, y1: top + 0.3, top, nx: -1, nz: 0 });
+    });
+    // Ironworks No. 9: frame with running boards, a cowcatcher you can ride up, the boiler, the stack, the cab
+    {
+      const { x0, x1, cab0, deck, boiler, cab } = LOCO, tz = track2, w = 1.6;
+      B.aabb(x0, x1, 0.75, deck, tz - w, tz + w, M.dark, { uv: 2 });
+      B.ramp(x0 - 0.9, tz, w - 0.2, 0.9, 0, deck, Math.PI / 2, steel, { uv: 1 }); // the cowcatcher
+      const br = 1.25, by = deck + br;
+      B.add(new THREE.CylinderGeometry(br, br, cab0 - x0 - 1.2, 22).rotateZ(Math.PI / 2), ironGreen, (x0 + 1.2 + cab0) / 2, by, tz);
+      B.add(new THREE.CylinderGeometry(br + 0.06, br + 0.06, 0.25, 22).rotateZ(Math.PI / 2), brass, x0 + 1.25, by, tz);
+      for (const x of [x0 + 3.4, x0 + 5.8]) B.add(new THREE.CylinderGeometry(br + 0.04, br + 0.04, 0.12, 22).rotateZ(Math.PI / 2), brass, x, by, tz);
+      B.box((x0 + 1.2 + cab0) / 2, deck, tz, cab0 - x0 - 1.2, boiler - deck, br * 2 - 0.2, null);
+      B.cyl(x0 + 2.0, boiler - 0.1, tz, 0.36, 1.3, M.dark, { seg: 12, rTop: 0.5 });
+      B.cyl(x0 + 4.6, boiler - 0.15, tz, 0.4, 0.55, brass, { seg: 12 });
+      B.add(new THREE.SphereGeometry(0.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), brass, x0 + 4.6, boiler + 0.4, tz);
+      B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12).rotateZ(Math.PI / 2), hdr(0xffe6a0, 2.4), x0 + 1.1, by + 0.7, tz); // headlamp
+      B.aabb(cab0, x1, deck, cab - 0.2, tz - w + 0.1, tz + w - 0.1, ironGreen, { uv: 2 });
+      B.aabb(cab0 - 0.2, x1 + 0.2, cab - 0.2, cab, tz - w - 0.1, tz + w + 0.1, M.dark, { uv: 1 });
+      for (const s of [-1, 1]) B.add(new THREE.PlaneGeometry(1.4, 1.0), toon(0x22324a), cab0 + 1.5, cab - 1.3, tz + s * (w - 0.08), s > 0 ? 0 : Math.PI);
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) B.add(new THREE.CylinderGeometry(0.65, 0.65, 0.16, 16).rotateX(Math.PI / 2), rustRed, x0 + 2.4 + k * 2.3, 0.65, tz + s * (w - 0.05));
+      B.add(new THREE.BoxGeometry(7, 0.1, 0.1), steel, x0 + 4.7, 0.65, tz - w - 0.1);
+      sign('IRONWORKS No. 9', '#2f4a3a', '#c8a040', cab0 + 2.4, cab - 1.25, tz + w + 0.02, 2.4, 0.45, 0, false);
+      // a step up to the cab from the running board, at the back
+      B.box(x1 + 0.55, 0, tz + 1.0, 0.7, 0.7, 1.0, steel, { uv: 1 });
+      B.box(x1 + 0.55, 0, tz - 1.0, 0.7, 0.7, 1.0, steel, { uv: 1 });
+    }
+    // the yard fence along the back and a sign arch at the gate
+    B.aabb(YARD.x0, 126, 0, 1.3, 124.3, 124.5, M.metal, { uv: 2 });
+    B.rail([V3(YARD.x0, 1.35, 124.4), V3(125.6, 1.35, 124.4)], { posts: false, name: 'Yard Fence' });
+  }
+
+  part();
+  // ============================================================ THE STARLITE DRIVE-IN
+  {
+    const { screen: [sx0, sx1], sz, sh, rows, hump } = DRIVE, cx = (sx0 + sx1) / 2;
+    // the screen: a concrete wall to 3 m (wallrides), the white screen above it, a scaffold behind
+    B.aabb(sx0, sx1, 0, sh, sz - 0.6, sz + 0.6, M.concreteDark, { uv: 4 });
+    B.add(new THREE.PlaneGeometry(sx1 - sx0 - 1, sh - 3.6), new THREE.MeshLambertMaterial({ color: 0xe8e4da, emissive: 0x24221f }), cx, (sh + 3) / 2 + 0.1, sz - 0.62, Math.PI);
+    sign('INTERMISSION · VISIT THE SNACK BAR', '#1a1030', '#ffd23f', cx, 8.2, sz - 0.65, 18, 3.4, Math.PI, true);
+    B.aabb(sx0 - 0.3, sx1 + 0.3, sh, sh + 0.12, sz - 0.7, sz + 0.7, M.dark, { uv: 1, collide: false });
+    B.rail([V3(sx0 + 0.3, sh + 0.04, sz), V3(sx1 - 0.3, sh + 0.04, sz)], { posts: false, r: 0.05, name: 'Screen Top', mat: M.pipe });
+    // the scaffold: posts and braces behind, a deck at 3 m, crates up to it, a ladder from the deck to the top
+    for (let x = sx0 + 1; x <= sx1 - 1; x += 4.5) {
+      B.add(new THREE.BoxGeometry(0.18, sh, 0.18), steel, x, sh / 2, sz + 1.3);
+      for (let y = 2; y < sh; y += 3.5) B.add(new THREE.BoxGeometry(0.1, 0.1, 0.95), steel, x, y, sz + 0.85);
+    }
+    for (let y = 3; y < sh; y += 3.5) B.add(new THREE.BoxGeometry(sx1 - sx0 - 2, 0.1, 0.1), steel, cx, y, sz + 1.3);
+    B.aabb(cx - 5, cx + 5, 2.85, 3.0, sz + 0.6, sz + 1.7, M.metal, { uv: 2 });
+    B.box(cx + 6.4, 0, sz + 1.15, 1.4, 1.5, 1.2, M.wood, { uv: 1 });
+    ladder(cx, sz + 0.67, 3.0, sh + 0.2, 'x');
+    pipes.push({ x: cx, z: sz + 0.7, y0: 2.6, y1: sh + 0.3, top: sh, nx: 0, nz: 1 });
+    // the rows: humps across the lot (pump them on the board), a speaker post on each crest you can spin on
+    for (const z of rows) {
+      B.ramp(cx, z - 1.1, (sx1 - sx0) / 2 - 2, 1.1, 0, hump, 0, M.asphalt, { uv: 3 });
+      B.ramp(cx, z + 1.1, (sx1 - sx0) / 2 - 2, 1.1, 0, hump, Math.PI, M.asphalt, { uv: 3 });
+      for (let x = sx0 + 5; x <= sx1 - 5; x += 6) {
+        const h = 0.95;
+        B.cyl(x, hump - 0.05, z, 0.07, h, M.dark, { seg: 8, cr: 0.12 });
+        B.add(new THREE.BoxGeometry(0.42, 0.3, 0.18), steel, x + 0.2, hump + h - 0.15, z);
+        posts.push({ x, y: hump + h - 0.05, z, kind: 'speaker' });
+      }
+    }
+    // a few dead cars parked between the rows
+    const CM = carMats(hdr), G = carGeos('sedan'), GH = carGeos('hatch');
+    for (const [x, z, yaw, p, hatch] of [[-95, 108.75, 0.04, 0xd8483a, false], [-79, 115.25, -0.03, 0x3f7fc4, true], [-88, 115.25, 0.02, 0xe8e1d0, false]]) {
+      const geo = hatch ? GH : G;
+      for (const [part, m] of [['paint', toon(p)], ['glass', CM.glass], ['chrome', CM.chrome], ['dark', CM.dark], ['head', CM.head], ['tail', CM.tail], ['plate', CM.plate], ['tyre', CM.tyre], ['hub', CM.hub]]) B.add(geo[part], m, x, 0, z, yaw + Math.PI / 2);
+      cw.add({ type: 'box', x, z, y0: 0, y1: 1.02, hx: 0.95, hz: 2.15, yaw: yaw + Math.PI / 2, tags: {} });
+      const cx2 = x + Math.cos(yaw + Math.PI / 2) * 0 + Math.sin(yaw + Math.PI / 2) * (hatch ? -0.55 : -0.15), cz2 = z + Math.cos(yaw + Math.PI / 2) * (hatch ? -0.55 : -0.15);
+      cw.add({ type: 'box', x: cx2, z: cz2, y0: 1.02, y1: 1.64, hx: 0.83, hz: hatch ? 1.5 : 1.1, yaw: yaw + Math.PI / 2, tags: {} });
+    }
+    // the projection booth: a ramp up its side, its beam reaching across to the screen
+    {
+      const x0 = -91, x1 = -81, z0 = 98.6, z1 = 101.6, h = 3.6;
+      B.aabb(x0, x1, 0, h, z0, z1, cream, { uv: 3 });
+      B.aabb(x0 - 0.15, x1 + 0.15, h, h + 0.15, z0 - 0.15, z1 + 0.15, M.trimRed, { uv: 1 });
+      B.ramp(x0 - 3, (z0 + z1) / 2, (z1 - z0) / 2, 3, 0, h, Math.PI / 2, M.ply, { uv: 2 });
+      B.add(new THREE.PlaneGeometry(1.2, 0.6), toon(0x1d1b22), (x0 + x1) / 2, 2.4, z1 + 0.02);
+      const beamLen = sz - z1 - 0.6, beam = new THREE.ConeGeometry(6.5, beamLen, 24, 1, true);
+      beam.rotateX(-Math.PI / 2); beam.translate(0, 0, beamLen / 2);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      beamMat.userData.noShadow = true;
+      const m = new THREE.Mesh(beam, beamMat); m.position.set((x0 + x1) / 2, 2.4, z1 + 0.05); m.lookAt(cx, 8.2, sz); ctx.scene.add(m);
+      sign('PROJECTION', '#b8433a', '#fff3dc', (x0 + x1) / 2, 3.05, z0 - 0.02, 3.2, 0.5, Math.PI, false);
+    }
+    // the snack bar: a striped awning and a counter that grinds
+    {
+      const x0 = -72, x1 = -66, z0 = 100.2, z1 = 103.4, h = 3.0;
+      B.aabb(x0, x1, 0, h, z0, z1, M.trimCream, { uv: 2 });
+      B.aabb(x0 - 0.2, x1 + 0.2, h, h + 0.2, z0 - 0.2, z1 + 0.2, M.trimRed, { uv: 1 });
+      B.aabb(x0 + 0.3, x1 - 0.3, 0, 1.05, z1, z1 + 0.6, M.trimRed, { uv: 1 });
+      B.rail([V3(x0 + 0.4, 1.09, z1 + 0.58), V3(x1 - 0.4, 1.09, z1 + 0.58)], { posts: false, r: 0.04, name: 'Snack Counter', mat: M.pipe });
+      for (let k = 0; k < 6; k++) B.add(new THREE.BoxGeometry(1, 0.08, 1.3), k % 2 ? M.white : M.trimRed, x0 + 0.5 + k, 2.55, z1 + 0.6, 0, -0.35);
+      sign('SNACKS', '#ffd23f', '#b8433a', (x0 + x1) / 2, 2.0, z1 + 0.02, 2.6, 0.6, 0, true);
+    }
+    // the marquee at the gate
+    B.cyl(-62.5, 0, 104, 0.18, 7.2, M.dark, { seg: 8, cr: 0.22 });
+    B.add(new THREE.BoxGeometry(0.5, 3.0, 6.4), M.dark, -62.5, 6.2, 104);
+    sign('STARLITE DRIVE-IN', '#1a1030', '#ff4fa3', -62.22, 6.9, 104, 6, 1.2, Math.PI / 2, true);
+    sign('TONIGHT: CLOSED FOREVER', '#f4f1ea', '#1a1030', -62.22, 5.5, 104, 6, 0.8, Math.PI / 2, false);
+    for (let k = 0; k < 9; k++) B.add(new THREE.SphereGeometry(0.09, 8, 6), hdr(0xffd060, 2.6), -62.2, 4.75, 101.2 + k * 0.7);
+  }
+
+  part();
+  // ============================================================ THE ROOFTOP RUN
+  {
+    const [rz0, rz1] = ROOF_Z, zc = (rz0 + rz1) / 2;
+    const plankZ = [-95.5, -106.5], kickZ = [-106.5, -95.5], downZ = -99;
+    const glassMat = new THREE.MeshLambertMaterial({ color: 0x8fd0e8, transparent: true, opacity: 0.5 });
+    ROOFS.forEach(([x0, x1, top], i) => {
+      if (i) part(); // one set of meshes per roof, so roofs off screen are culled
+      const cx = (x0 + x1) / 2, seed = i * 7;
+      // two AC units with grindable top edges; a raised pipe run; a skylight hip
+      for (const [ax, az] of (i === 2 ? [[cx + 7 - (seed % 4), zc - 6]] : [[cx - 9 + (seed % 3), zc + 5], [cx + 7 - (seed % 4), zc - 6]])) {
+        B.box(ax, top, az, 2.4, 1.3, 1.6, M.metal, { uv: 2 });
+        B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 10), M.dark, ax - 0.5, top + 1.33, az);
+        B.rail([V3(ax - 1.15, top + 1.33, az + 0.75), V3(ax + 1.15, top + 1.33, az + 0.75)], { posts: false, r: 0.03, name: 'AC Unit', mat: M.pipe });
+      }
+      B.rail([V3(cx - 12, top + 0.75, rz0 + 1.6), V3(cx + 12, top + 0.75, rz0 + 1.6)], { r: 0.08, name: 'Roof Pipe', mat: M.pipe, postStep: 4, postBase: top });
+      if (i !== 2) {
+      B.ramp(cx + 2, zc - 1.0, 2.2, 1.0, top, top + 0.5, 0, M.metal, { uv: 1 });
+      B.ramp(cx + 2, zc + 1.0, 2.2, 1.0, top, top + 0.5, Math.PI, M.metal, { uv: 1 });
+      B.rail([V3(cx - 0.1, top + 0.53, zc), V3(cx + 4.1, top + 0.53, zc)], { posts: false, r: 0.04, name: 'Skylight Hip', mat: M.pipe });
+      B.add(new THREE.BoxGeometry(4.2, 0.04, 1.8), glassMat, cx + 2, top + 0.27, zc - 1.0, 0, 0.24);
+      }
+      // a vent stack and a lit sign frame on every other roof
+      B.cyl(cx - 13, top, zc - 4, 0.3, 2.2, M.pipe, { seg: 8 });
+      if (i % 2 === 0) { for (const o of [-3, 3]) B.add(new THREE.BoxGeometry(0.15, 3.8, 0.15), steel, cx + o, top + 1.9, rz1 - 0.6); }
+      if (i % 2 === 0) sign(['SCRAP CITY TOOL & DIE', 'GOOD BOLTS · NO QUESTIONS', 'IRONWORKS SURPLUS'][i / 2], '#1d1b22', '#ffd23f', cx, top + 3.0, rz1 - 0.55, 6.4, 1.4, 0, true);
+      // to the next roof: a plank ramp up, or a kicker off the edge for the drop
+      const nxt = ROOFS[i + 1]; if (!nxt) return;
+      const [nx0, , ntop] = nxt, edge = x1 + 0.3, nEdge = nx0 - 0.3;
+      if (ntop > top) {
+        const L = 12, z = plankZ[i % 2];
+        B.ramp(nEdge - L / 2, z, 1.4, L / 2, top, ntop, Math.PI / 2, M.wood, { uv: 3 });
+        for (const o of [-1.2, 1.2]) B.add(new THREE.BoxGeometry(0.15, ntop - top, 0.15), steel, (edge + nEdge) / 2, (top + ntop) / 2 - 0.4, z + o);
+      } else {
+        const z = kickZ[i % 2];
+        B.ramp(edge - 1.4, z, 1.4, 1.1, top, top + 0.7, Math.PI / 2, M.ply, { uv: 1 });
+      }
+      // and back the other way off the higher roof
+      if (ntop > top) B.ramp(nEdge + 1.4, kickZ[i % 2], 1.4, 1.1, ntop, ntop + 0.7, -Math.PI / 2, M.ply, { uv: 1 });
+      else { // a long plank from the lower roof up to this roof's edge
+        const L = Math.max(12, (top - ntop) * 2.2);
+        B.ramp(edge + L / 2, downZ, 1.4, L / 2, ntop, top, -Math.PI / 2, M.wood, { uv: 3 });
+        for (const o of [-1.2, 1.2]) B.add(new THREE.BoxGeometry(0.15, top - ntop, 0.15), steel, (edge + nEdge) / 2, (top + ntop) / 2 - 0.4, downZ + o);
+      }
+    });
+    // the top of the world: a mini ramp and a radio mast on the tallest roof
+    const [cx0, cx1, ctop] = ROOFS[2], ccx = (cx0 + cx1) / 2;
+    B.ramp(ccx - 6.5, zc + 1, 3.2, 1.3, ctop, ctop + 1.6, -Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.ramp(ccx + 0.5, zc + 1, 3.2, 1.3, ctop, ctop + 1.6, Math.PI / 2, M.ply, { profile: 'quarter', uv: 2 });
+    B.cyl(cx0 + 3, ctop, rz0 + 3, 0.12, 9, steel, { seg: 6, cr: 0.2 });
+    B.add(new THREE.SphereGeometry(0.22, 10, 8), hdr(0xff3030, 2.6), cx0 + 3, ctop + 9.1, rz0 + 3);
+    for (const a of [0, 2.1, 4.2]) B.add(new THREE.CylinderGeometry(0.02, 0.02, 9.6, 4), M.dark, cx0 + 3 + Math.cos(a) * 1.6, ctop + 4.5, rz0 + 3 + Math.sin(a) * 1.6, 0, Math.sin(a) * 0.17, -Math.cos(a) * 0.17);
+    sign('TOP OF THE WORLD', '#ff4fa3', '#1a1030', ccx - 3, ctop + 2.6, rz0 + 1.0, 5.2, 0.8, 0, true);
+    for (const o of [-2.3, 2.3]) B.add(new THREE.BoxGeometry(0.12, 2.6, 0.12), steel, ccx - 3 + o, ctop + 1.3, rz0 + 0.95);
+  }
+  part();
+  return parts;
+}
+function stripeOf(M) { return M.hazard; }
+return { YARD, BOXCARS, LOCO, DRIVE, ROOFS, ROOF_Z, buildAreas };
+})();
+
 // ---- js/world.js
 const __m_world = (function () {
 "use strict";
@@ -2921,6 +3199,7 @@ const { world: wmat, toon } = __m_materials;
 const { rng } = __m_util;
 const { buildStreets } = __m_streets;
 const { buildSpots } = __m_spots;
+const { buildAreas } = __m_areas;
 const { dressWall, signBody, trimMat } = __m_detail;
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -3574,8 +3853,10 @@ function buildWorld(scene, cw, opts = {}) {
 
   // the hidden spots (js/spots.js): the Overpass, the Lockup and its water tower, Billboard Row, the Perch
   buildSpots({ B, M, scene, cw, hdr, sign });
+  // the Rail Yard, the Starlite Drive-In and the Rooftop Run (js/areas.js)
+  const areaMeshes = buildAreas({ B, M, scene, cw, hdr, sign, ground, shadows: !opts.low });
 
-  const meshes = B.finish(!opts.low);
+  const meshes = B.finish(!opts.low).concat(areaMeshes);
   return { builder: B, mats: M, decals, meshes, lights: { lamp: M.lamp, pool: poolMat, facades: [M.f1, M.f2, M.f3, M.f4], far: farMats, neon: [M.neonPink, M.neonTeal, M.neonYel] } };
 }
 return { buildWorld };
@@ -9321,7 +9602,7 @@ const { glyph, glyphDevice } = __m_glyphs;
 const EXT = 132; // world half-size shown
 const DISTRICTS = [
   ['PLAZA', 0, 2], ['SHOP ROW', 0, -40], ['DRY CANAL', 0, -70], ['SKATEPARK', 34, -6], ['CONSTRUCTION', 76, 4],
-  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['OVERPASS', 54, 96],
+  ['GALLERIA', -80, -20], ['JUNKYARD', 10, 70], ['THE PLAYGROUND', -93, 104], ['WAREHOUSES', 0, -100], ['DEEP END', 92, 82], ['LIGHTWORKS', 96, -52], ['DIM LOT', 84, 44], ['THE DOCKS', -30, 105], ['BIG HALF', 106, -32], ['BILLBOARDS', 112, 56], ['RAIL YARD', 94, 115], ['DRIVE-IN', -86, 112], ['OVERPASS', 54, 96],
 ];
 
 class CityMap {
@@ -9821,6 +10102,13 @@ const GAPS = [
   { id: 'nest', name: 'Into the Nest', pts: 900, area: 'the Lockup roof', from: box(-34, -18, 6.3, 7, 12, 26), to: box(-25.5, -18.1, 10.5, 12, 12.3, 19.7) },
   { id: 'catwalk', name: 'Catwalk Leap', pts: 500, area: 'Billboard Row', pair: either(box(121.8, 124.2, 3.5, 5, 50, 58), box(121.8, 124.2, 6.7, 8.2, 39, 48)) },
   { id: 'perch', name: 'Pigeon Flight', pts: 1200, area: 'the Perch', from: box(121.8, 124.2, 8.3, 11, 27.5, 34), to: box(105.5, 108.5, 5.6, 7.5, 20.5, 23.5) },
+  { id: 'boxcar', name: 'Boxcar Hop', pts: 350, area: 'the Rail Yard', pair: [(t, l) => { const car = (p) => p.y > 3.9 && p.y < 5 && Math.abs(p.z - 118.5) < 1.7 && [[64, 76], [79, 91], [94, 106]].findIndex(([a, b]) => p.x >= a && p.x <= b); const a = car(t), b = car(l); return a >= 0 && b >= 0 && a !== b && a !== false && b !== false; }] },
+  { id: 'laststop', name: 'Last Stop', pts: 600, area: 'the Rail Yard', from: box(94, 106, 3.9, 5, 116.8, 120.2), to: box(109, 123, 3.7, 5.2, 116.6, 120.4) },
+  { id: 'gondola', name: 'Into the Gondola', pts: 300, area: 'the Rail Yard', from: (p) => !(p.x > 82 && p.x < 96 && Math.abs(p.z - 111) < 1.5), to: box(82.2, 95.8, 0.9, 2.2, 109.7, 112.3) },
+  { id: 'feature', name: 'Feature Presentation', pts: 800, area: 'the Starlite Drive-In', from: box(-100, -72, 12.6, 14, 123.3, 124.7), to: box(-106, -62, -0.3, 1, 98, 123.3) },
+  { id: 'rowhop', name: 'Row Hopper', pts: 250, area: 'the Starlite Drive-In', pair: [(t, l) => { const row = (p) => p.x > -98 && p.x < -74 && p.y > 0.2 && p.y < 0.9 ? [105.5, 112, 118.5].findIndex((z) => Math.abs(p.z - z) < 1.2) : -1; const a = row(t), b = row(l); return a >= 0 && b >= 0 && Math.abs(a - b) >= 1; }] },
+  { id: 'whhop', name: 'Warehouse Hop', pts: 450, area: 'the warehouse roofs', pair: [(t, l) => { const roof = (p) => p.z < -89.4 && p.z > -112.6 && p.y > 9.5 ? [[-110.3, -75.7, 10.4], [-72.3, -37.7, 14.4], [-34.3, 0.3, 18.4], [3.7, 38.3, 10.4], [41.7, 76.3, 14.4], [79.7, 114.3, 18.4]].findIndex(([a, b, y]) => p.x >= a && p.x <= b && Math.abs(p.y - y) < 1.4) : -1; const a = roof(t), b = roof(l); return a >= 0 && b >= 0 && Math.abs(a - b) === 1; }] },
+  { id: 'whplunge', name: 'Rooftop Plunge', pts: 700, area: 'the warehouse roofs', from: box(-34.3, 0.3, 18, 20, -112.3, -89.7), to: box(3.7, 38.3, 10, 11.6, -112.3, -89.7) },
   { id: 'drain', name: 'Ledge to Pipe', pts: 250, area: 'canal floor', rails: ['Ledge', 'Drain Pipe'], near: [-62, -68] },
 ];
 
@@ -11852,6 +12140,7 @@ const PEOPLE = [
       [(g) => g.sessions.s.penny?.done, 'Penny says you banked a big combo right here in the mall. She blew her whistle so hard a light came on.'],
       [(g) => g.crown.s.wins > 0, 'Crown champion, mall walking past me! I\'m going to tell everyone. Well. Penny. I\'ll tell Penny.'],
       [(g) => g.player.unlocked.rubber && !g.spots?.s.found.nest, 'From the top floor you can see a water tower on that storage shed\'s roof, south of the plaza. Covered in pigeons. Nobody\'s been up. Not without a very bouncy ball.'],
+      [(g) => !g.spots?.s.found.screen, 'My first date was at the Starlite Drive-In, way down south-west. The screen\'s still standing. There\'s a ladder up the back, off the scaffold. I never went up. My date did. Married him for it.'],
     ] },
   { id: 'pinch', name: 'Pinch', model: pinchModel, at: [-41, 103], face: Math.PI * 0.75, area: 'docks', tapes: ['t7'], gaps: ['boxgap', 'stackdive'],
     hi: ['Pinch', 'Hard hat area. You\'ve got... ears. Ears count. I\'m Pinch, dock supervisor. Supervising nothing since the ships stopped coming.'],
@@ -11860,6 +12149,7 @@ const PEOPLE = [
       [(g) => g.sessions.s.gully?.done, 'You beat the seagull\'s Gate Run? Gully\'s been in a mood all week. Squawking at the crane.'],
       [(g) => g.goals.done.crane, 'Saw you swinging off the crane hook while it was MOVING. Not in the safety manual. I checked. Twice.'],
       [(g) => g.missions.s.giltMet, 'Ships are coming back. Gold ones. Gilt Holdings stencilled on every crate. Nothing on the manifest. A manifest with nothing on it. That\'s worse than socks.'],
+      [(g) => !g.spots?.s.found.engine, 'Old Ironworks No. 9 is parked at the end of the rail yard, east of here past the fence. Boiler\'s cold. Climb on and stand on the cab roof, and you\'ll see the whole line. Engineers used to. On break. Not in the manual.'],
     ] },
   { id: 'chip', name: 'Chip', model: chipModel, at: [86, -26], face: -Math.PI / 2, area: 'construction site', tapes: ['t8'], gaps: ['spine', 'dive', 'poolrail'],
     hi: ['Chip', 'Chip. Site foreman. That tower behind me was going to be the tallest building in Scrap City. Then the money ran out at floor nine.'],
@@ -11870,6 +12160,7 @@ const PEOPLE = [
       [(g) => g.sessions.s.bramble?.done, 'Bramble says you can lip trick. On MY coping. Good. That\'s what it\'s for.'],
       [(g) => g.missions.s.giltMet, 'A fella in a white suit came by asking to buy the tower. Cash. I asked what for. He said, "for the view." Nobody buys a tower for the view.'],
       [(g) => !g.spots?.s.found.boards, 'See the billboards on the east wall? I hung the ladder on the middle one. Never got one up to the top. You\'d need a hook. Or a lot of bounce.'],
+      [(g) => !g.spots?.s.found.roof, 'The warehouse roofs out north-west step up like stairs. Planks between them, I put those there. The tall one at the end, with the radio mast? Top of the World, we called it. Ride up, plank by plank.'],
     ] },
 ];
 const MEET_BOLTS = 10;
@@ -13081,7 +13372,7 @@ return { Ambient };
 // ---- js/lore.js
 const __m_lore = (function () {
 "use strict";
-// CITY STORIES: Scrap City tells its own history. Twelve things around town can be read: plaques, posters,
+// CITY STORIES: Scrap City tells its own history. Fourteen things around town can be read: plaques, posters,
 // murals, a memorial, a newspaper page, Cal's rules on the coop and Kip's own list behind the billboard.
 // Walk or roll up to one and press the grab button to read it; an unread one has a little gold spark over
 // it. The first read of each pays 5 bolts, and the pause menu's Records count them.
@@ -13138,6 +13429,15 @@ const STORIES = [
   { id: 'lot9', title: 'Penalty Notice', kind: 'paper', at: [-59.5, 1.3, -38.97], yaw: 0, head: 'PENALTY NOTICE', sub: 'LOT 9 · BAY 3',
     lines: ['PENALTY NOTICE, LOT 9. Offence: a shopping cart left in Bay 3.',
       'Duration of offence: eleven years. Fine owed: more than the lot is worth. Cart: still there.'] },
+  { id: 'engine', title: 'Ironworks No. 9', kind: 'plaque', at: [119.2, 2.3, 116.97], yaw: Math.PI,
+    lines: ['IRONWORKS No. 9. The last engine to pull ore into Scrap City. Clanky waved her in every morning at six.',
+      'The day the furnaces went cold she was parked here to wait for the next shift. The next shift never came.',
+      'Someone has chalked on the cab, in neat capitals: STILL WAITING. -C.'] },
+  { id: 'drivein', title: 'The Starlite', kind: 'poster', at: [-65.97, 1.75, 101.6], yaw: Math.PI / 2, colors: ['#1a1030', '#ffd23f', '#ff4fa3'],
+    head: 'STARLITE DRIVE-IN', sub: 'TONIGHT: ATTACK OF THE 50 FT SKATER',
+    lines: ['The Starlite showed two films a night for thirty years. Kids skated the rows between the cars while their parents watched the screen.',
+      'The last film it ever showed was about a giant skateboarder. The projector melted halfway through the big finish.',
+      'Somebody has written across the bottom: "screen\'s still up. climb round the back for the best view in town."'] },
   { id: 'kip', title: "Kip's List", kind: 'paper', at: [13.6, 9.7, -44.43], yaw: Math.PI, head: "KIP'S LIST", sub: 'DO NOT TOUCH',
     lines: ['A page of a school notebook, taped behind the billboard where the rain can\'t get it. Kip\'s handwriting.',
       '1. Find a board that doesn\'t fall apart. 2. Skate every spot in Scrap City. 3. Win the Concrete Crown.',
@@ -13305,6 +13605,114 @@ class Lore {
   load(s) { this.s.read = { ...(s?.read || {}) }; }
 }
 return { STORIES, Lore };
+})();
+
+// ---- js/letters.js
+const __m_letters = (function () {
+"use strict";
+// C-O-M-B-O LETTERS: four sets of five floating letters, each strung along a line through one part of town.
+// Touch the first one and a 12-second clock starts; get all five before it runs out and the set is yours
+// (50 bolts). Run out of time and the letters come back. The point is the line: each set teaches one way
+// through its area. They wait while a session, the Crown or a delivery has the timer, and save once done.
+//   · Canal fence: five letters strung along the canal-side Fence Rail. One long grind.
+//   · Rail Yard: the whole length of the loading platform's steel edge.
+//   · Starlite Drive-In: over the parking humps, row after row, to the screen.
+//   · Rooftop Run: across the 10 m roof, up the plank and onto the 14 m roof.
+const THREE = __three;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const WORD = 'COMBO';
+const TIME = 12;
+const SETS = [
+  { id: 'canal', name: 'Canal Fence', area: 'the canal-side fence rail', pts: [[22, 2.0, -61.4], [34, 2.0, -61.4], [46, 2.0, -61.4], [58, 2.0, -61.4], [70, 2.0, -61.4]] },
+  { id: 'yard', name: 'Rail Yard', area: 'the Rail Yard loading platform', pts: [[69, 2.2, 107.95], [78, 2.2, 107.95], [87.5, 2.2, 107.95], [97, 2.2, 107.95], [105, 2.2, 107.95]] },
+  { id: 'drive', name: 'Starlite Drive-In', area: 'over the drive-in rows', pts: [[-84.3, 1.6, 104], [-84.3, 1.7, 108.75], [-84.3, 1.6, 112], [-84.3, 1.7, 115.25], [-84.3, 1.6, 120.5]] },
+  { id: 'roofs', name: 'Rooftop Run', area: 'up the plank between the first two warehouse roofs', pts: [[-95, 11.5, -95.5], [-87.5, 11.5, -95.5], [-80, 12.9, -95.5], [-74.5, 14.7, -95.5], [-66, 15.5, -95.5]] },
+];
+
+function letterTex(ch, got) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = '900 104px Bungee, Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = '#1a1030'; g.strokeText(ch, 64, 70);
+  g.fillStyle = got ? '#3ff2d6' : '#ffd23f'; g.fillText(ch, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+class Letters {
+  constructor(game) {
+    this.g = game; this.list = SETS; this.s = { done: {} };
+    this.cur = null; this.t = 0; this.time = 0; this.busy = false;
+    const mats = {};
+    for (const ch of new Set(WORD)) mats[ch] = new THREE.SpriteMaterial({ map: letterTex(ch, false), depthWrite: false, color: new THREE.Color(1.6, 1.6, 1.6) });
+    this.sprites = SETS.map((set) => set.pts.map(([x, y, z], i) => {
+      const sp = new THREE.Sprite(mats[WORD[i]]); sp.scale.setScalar(1.15); sp.position.set(x, y, z); sp.userData.base = y; game.scene.add(sp); return sp;
+    }));
+    this.got = SETS.map(() => [false, false, false, false, false]);
+  }
+  get found() { return SETS.filter((q) => this.s.done[q.id]).length; }
+  get total() { return SETS.length; }
+
+  update(dt) {
+    const g = this.g, P = g.player; this.t += dt;
+    // another timed thing owns the timer box: hide the letters and drop a run in progress
+    const other = document.body.classList.contains('chal-on') && !this.showing;
+    SETS.forEach((set, si) => this.sprites[si].forEach((sp, i) => {
+      sp.visible = !this.s.done[set.id] && !this.got[si][i] && !other;
+      if (sp.visible) sp.position.y = sp.userData.base + Math.sin(this.t * 2.6 + i) * 0.12;
+    }));
+    if (other) { if (this.cur !== null) this.reset(this.cur, false); return; }
+    if (g.cine?.on || g.dlg || P.state === 'bail') { if (this.cur !== null && P.state === 'bail') this.reset(this.cur, true); return; }
+    const c = V3(P.pos.x, P.pos.y + 0.8, P.pos.z);
+    SETS.forEach((set, si) => {
+      if (this.s.done[set.id]) return;
+      set.pts.forEach((p, i) => {
+        if (this.got[si][i]) return;
+        const sp = this.sprites[si][i];
+        if (sp.position.distanceTo(c) < 1.35) this.take(si, i);
+      });
+    });
+    if (this.cur !== null) {
+      this.time -= dt;
+      const si = this.cur, word = WORD.split('').map((ch, i) => (this.got[si][i] ? ch : '_')).join(' ');
+      g.hud.challengeText(true, Math.max(0, this.time), word, false, `C-O-M-B-O · ${SETS[si].name.toUpperCase()}`);
+      this.showing = true;
+      if (this.time <= 0) this.reset(si, true);
+    }
+  }
+  take(si, i) {
+    const g = this.g;
+    if (this.cur !== null && this.cur !== si) this.reset(this.cur, false); // a letter from another set starts that one instead
+    if (this.cur === null) { this.cur = si; this.time = TIME; }
+    this.got[si][i] = true;
+    g.audio?.collect?.(this.got[si].filter(Boolean).length * 3);
+    g.fx?.burst?.(this.sprites[si][i].position.clone(), 0xffd23f, 10, 3);
+    g.combo?.add?.(`Letter ${WORD[i]}`, 50, 0.2);
+    if (this.got[si].every(Boolean)) {
+      const set = SETS[si];
+      this.s.done[set.id] = 1; this.cur = null; this.hideBox();
+      g.addBolts?.(50, g.player.pos.clone()); g.celebrate?.(); g.audio?.bigCollect?.();
+      g.hud.toast(`C-O-M-B-O! ${set.name} letters (+50 bolts) · ${this.found}/${this.total} sets`, 'good');
+      if (this.found === this.total) g.hud.toast('Every C-O-M-B-O set spelled. You know the lines now.', 'good');
+      g.save?.();
+    }
+  }
+  reset(si, say) {
+    this.got[si] = [false, false, false, false, false]; this.cur = null; this.hideBox();
+    if (say) this.g.hud.toast(`Out of time: the ${SETS[si].name} letters are back. Find the line and try again.`);
+  }
+  hideBox() { if (this.showing) { this.g.hud.challengeText(false); this.showing = false; } }
+  render() {
+    const el = document.querySelector('#letterList'); if (!el) return;
+    el.innerHTML = SETS.map((q) => this.s.done[q.id]
+      ? `<li class="done"><i>✔</i><span>${q.name} <small>(${q.area})</small></span><b>50</b></li>`
+      : `<li><i></i><span>${q.name} <small>(${q.area})</small></span><b>50</b></li>`).join('');
+    document.querySelector('#letterCount').textContent = `${this.found}/${this.total}`;
+  }
+  serialize() { return { done: { ...this.s.done } }; }
+  load(s) { this.s = { done: { ...(s?.done || {}) } }; this.got = SETS.map(() => [false, false, false, false, false]); this.cur = null; this.hideBox(); }
+}
+return { SETS, Letters };
 })();
 
 // ---- js/traffic.js
@@ -13966,6 +14374,7 @@ const { Gilt } = __m_gilt;
 const { Ambient } = __m_ambient;
 const { Lore } = __m_lore;
 const { Spots } = __m_spots;
+const { Letters } = __m_letters;
 const { Traffic } = __m_traffic;
 const { Skate } = __m_skate;
 const { NeonBench } = __m_neon;
@@ -14033,6 +14442,7 @@ class Game {
     this.ambient = new Ambient(this);
     this.lore = new Lore(this);
     this.spots = new Spots(this);
+    this.letters = new Letters(this);
     this.traffic = new Traffic(this);
     this.neon = new NeonBench(this); this.neon.build();
     this.replay = new Replay(this);
@@ -14286,7 +14696,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), deliveries: this.deliveries.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), crown: this.crown.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), deliveries: this.deliveries.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     });
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -14298,7 +14708,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.deliveries.load(s.deliveries);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.crown.load(s.crown); this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.deliveries.load(s.deliveries);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -14449,7 +14859,7 @@ class Game {
     document.querySelectorAll('.sub').forEach((e) => e.classList.remove('on'));
     $('#sub-' + name).classList.add('on');
     if (name === 'style') this.renderStyle();
-    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); }
+    if (name === 'goals') { this.goals.render(); this.sessions.render(); this.gaps.render(); this.spots.render(); this.letters.render(); }
     if (name === 'tricks') this.tricks.render();
     if (name === 'runs') this.runs.render();
     if (name === 'deliver') this.deliveries.render();
@@ -14481,7 +14891,7 @@ class Game {
     co.innerHTML = cr.wins ? `<p class="note">Concrete Crown</p><div id="crowns">${[[true, 'Wear it'], [false, 'Off']].map(([v, l]) => `<button class="sw deck crownsw ${(cr.wear !== false) === v ? 'on' : ''}" data-w="${v ? 1 : 0}" aria-label="Crown: ${l}"><b>${l}</b></button>`).join('')}</div>` : '';
     co.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cr.wear = b.dataset.w === '1'; this.kip.setCrown(cr.wear); this.renderStyle(); this.nav.refresh(`.crownsw[data-w="${b.dataset.w}"]`); this.save(); }));
     const c = this.entities.counts();
-    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
+    $('#records').innerHTML = `<div><b>${(this.bestCombo || 0).toLocaleString()}</b>Best combo</div><div><b>${(this.missions.s.challengeBest || 0).toLocaleString()}</b>Canal Session best</div><div><b>${this.sessions.cleared}/${this.sessions.list.length}</b>Rivals beaten</div><div><b>${this.skate.s.wins}–${this.skate.s.losses}</b>S.K.A.T.E. with Fig</div><div><b>${cr.wins ? `${cr.wins}× champ` : cr.bestPlace ? `best ${cr.bestPlace}${['', 'st', 'nd', 'rd'][cr.bestPlace] || 'th'}` : '—'}</b>Concrete Crown</div><div><b>${this.deliveries.golds}/${this.deliveries.total}</b>Gold deliveries</div><div><b>${this.locals.met}/${this.locals.total}</b>Locals met</div><div><b>${this.lore.found}/${this.lore.total}</b>City Stories</div><div><b>${this.spots.found}/${this.spots.total}</b>Hidden spots</div><div><b>${this.letters.found}/${this.letters.total}</b>C-O-M-B-O sets</div><div><b>${this.combo.total.toLocaleString()}</b>Total score</div><div><b>${c.bolts}/${c.boltsTotal}</b>Bolts found</div><div><b>${c.tapes}/${c.tapesTotal}</b>Secret tapes</div><div><b>${Math.floor(this.playTime / 60)}m</b>Time played</div>`;
   }
 
   // ---------------------------------------------------------------- loop
@@ -14574,6 +14984,7 @@ class Game {
     this.ambient.update(dt);
     this.lore.update(dt);
     this.spots.update(dt);
+    this.letters.update(dt);
     this.traffic.update(dt);
     p.indoor = p.pos.x < -58 && p.pos.x > -100 && Math.abs(p.pos.z) < 28;
     if (last) this.updateHUD();
