@@ -130,6 +130,144 @@ const makers = {
     for (let i = 0; i < 20; i++) g.fillRect(r() * 256, r() * 256, 30 + r() * 60, 2); // wheel scuffs
     return tex(c);
   },
+  // ---- district grounds
+  // old-town cobbles: offset rows of rounded setts with dark mortar and the odd mossy or missing stone
+  cobble() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(31);
+    g.fillStyle = '#2e2a30'; g.fillRect(0, 0, 512, 512);
+    const cols = ['#77707c', '#857c84', '#6a6470', '#8f8588', '#7d7480', '#6f6a66'];
+    const rows = 12, rh = 512 / rows;
+    for (let j = 0; j < rows; j++) {
+      const n = 8, w = 512 / n, off = (j % 2) * w / 2;
+      for (let i = -1; i <= n; i++) {
+        const x = i * w + off + 3, y = j * rh + 3, ww = w - 6, hh = rh - 6;
+        g.fillStyle = cols[(r() * cols.length) | 0];
+        if (r() < 0.04) g.fillStyle = '#3a3438'; // a sunk stone
+        g.beginPath(); g.roundRect(x, y, ww, hh, 9); g.fill();
+        const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, 'rgba(255,240,230,0.16)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.25)');
+        g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, ww, hh, 9); g.fill();
+      }
+    }
+    noise(g, 512, 512, r, 9000, 0.3, ['#3a3540', '#a79ca4', '#5d5560']);
+    blotches(g, 512, 512, r, 14, 'rgba(70,96,48,A)', 46, 0.35);
+    blotches(g, 512, 512, r, 16, 'rgba(20,16,22,A)', 60, 0.3);
+    return tex(c);
+  },
+  // sidewalk: herringbone brick pavers in warm reds, with a worn pale path
+  pavers() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(32);
+    g.fillStyle = '#4a342c'; g.fillRect(0, 0, 512, 512);
+    const cols = ['#9a6450', '#a87258', '#8a5846', '#b08068', '#80524a', '#a06c58'];
+    const u = 32; // a brick is 2u x u; herringbone repeats every 4u
+    for (let j = -2; j < 18; j++) for (let i = -2; i < 18; i++) {
+      const k = ((i - j) % 4 + 4) % 4; let x = i * u, y = j * u, w, h;
+      if (k === 0) { w = 2 * u; h = u; } else if (k === 2) { w = u; h = 2 * u; } else continue;
+      g.fillStyle = cols[(r() * cols.length) | 0];
+      g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+      g.fillStyle = 'rgba(255,230,210,0.10)'; g.fillRect(x + 1.5, y + 1.5, w - 3, 3);
+    }
+    noise(g, 512, 512, r, 8000, 0.3, ['#5a3a30', '#d8a080', '#7a4a3a']);
+    blotches(g, 512, 512, r, 18, 'rgba(30,20,20,A)', 60, 0.3);
+    blotches(g, 512, 512, r, 10, 'rgba(230,200,180,A)', 80, 0.14);
+    return tex(c);
+  },
+  // skatepark slab: smooth pale concrete, saw-cut joints, grey wheel marks and wax stains
+  skatecrete() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(33);
+    g.fillStyle = '#b9b4ac'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 30, 'rgba(120,112,104,A)', 90, 0.18);
+    blotches(g, 512, 512, r, 20, 'rgba(235,228,214,A)', 70, 0.2);
+    noise(g, 512, 512, r, 7000, 0.2, ['#8f897f', '#d6cfc2', '#a39c92']);
+    g.lineCap = 'round';
+    for (let i = 0; i < 26; i++) { // wheel and truck marks: long shallow arcs
+      g.strokeStyle = `rgba(40,36,44,${(0.05 + r() * 0.12).toFixed(3)})`; g.lineWidth = 1.5 + r() * 3;
+      const x = r() * 512, y = r() * 512, a = r() * 6.3, len = 60 + r() * 220, bend = (r() - 0.5) * 120;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * len / 2 + bend, y + Math.sin(a) * len / 2 - bend, x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+    }
+    g.strokeStyle = 'rgba(60,54,50,0.55)'; g.lineWidth = 3; g.strokeRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,250,240,0.18)'; g.lineWidth = 1; g.strokeRect(3, 3, 506, 506);
+    for (let i = 0; i < 3; i++) crack(g, r, r() * 512, r() * 512, 8 + r() * 10, 1);
+    return tex(c);
+  },
+  // building-site gravel: packed grey-tan stones with tyre tracks pressed in
+  gravel() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(34);
+    g.fillStyle = '#7a6c58'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 30, 'rgba(60,48,36,A)', 80, 0.35);
+    blotches(g, 512, 512, r, 20, 'rgba(170,150,120,A)', 70, 0.25);
+    const cols = ['#9a8c78', '#5e5244', '#b0a48c', '#84765e', '#6c6458', '#c0b49a'];
+    for (let i = 0; i < 2600; i++) {
+      const x = r() * 512, y = r() * 512, s = 2 + r() * 5;
+      g.fillStyle = 'rgba(30,24,18,0.35)'; g.beginPath(); g.ellipse(x + 1, y + 1.5, s, s * 0.8, r() * 3, 0, 7); g.fill();
+      g.fillStyle = cols[(r() * cols.length) | 0]; g.beginPath(); g.ellipse(x, y, s, s * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill();
+    }
+    // two tyre tracks across the tile: darker bands with tread chevrons
+    for (const y0 of [200, 262]) {
+      g.fillStyle = 'rgba(50,40,30,0.14)'; g.fillRect(0, y0, 512, 26);
+      g.strokeStyle = 'rgba(30,24,18,0.16)'; g.lineWidth = 2;
+      for (let x = 0; x < 512; x += 16) { g.beginPath(); g.moveTo(x, y0 + 3); g.lineTo(x + 6, y0 + 13); g.lineTo(x, y0 + 23); g.stroke(); }
+    }
+    return tex(c);
+  },
+  // junkyard ground: oily packed dirt, rust stains, rainbow oil slicks and scattered bolts
+  scrapdirt() {
+    const c = canvas(512), g = c.getContext('2d'), r = rng(35);
+    g.fillStyle = '#54453a'; g.fillRect(0, 0, 512, 512);
+    blotches(g, 512, 512, r, 40, 'rgba(30,24,22,A)', 80, 0.5);
+    blotches(g, 512, 512, r, 24, 'rgba(150,80,36,A)', 60, 0.4);
+    blotches(g, 512, 512, r, 14, 'rgba(120,110,90,A)', 70, 0.25);
+    noise(g, 512, 512, r, 14000, 0.5, ['#2a221e', '#7a6450', '#8a4e2a', '#40362e']);
+    for (let i = 0; i < 5; i++) { // oil slicks
+      const x = r() * 512, y = r() * 512, s = 24 + r() * 36, gr = g.createRadialGradient(x, y, 0, x, y, s);
+      gr.addColorStop(0, 'rgba(16,14,22,0.75)'); gr.addColorStop(0.55, 'rgba(60,40,110,0.35)'); gr.addColorStop(0.8, 'rgba(40,120,110,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, s, s * 0.6, r() * 3, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 40; i++) { g.fillStyle = r() < 0.5 ? '#b8bccc' : '#c8823a'; g.beginPath(); g.arc(r() * 512, r() * 512, 1.5 + r() * 2, 0, 7); g.fill(); }
+    for (let i = 0; i < 6; i++) crack(g, r, r() * 512, r() * 512, 6 + r() * 10, 1.2);
+    return tex(c);
+  },
+  // ---- ground decals (transparent)
+  manhole() {
+    const c = canvas(128), g = c.getContext('2d');
+    g.fillStyle = '#2a2830'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill();
+    g.fillStyle = '#5a5662'; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill();
+    g.strokeStyle = '#34313a'; g.lineWidth = 4;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.arc(64, 64, i * 14, 0, 7); g.stroke(); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(64 + Math.cos(a) * 14, 64 + Math.sin(a) * 14); g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); g.stroke(); }
+    g.fillStyle = '#1a181e'; for (const a of [0.6, 3.74]) { g.beginPath(); g.arc(64 + Math.cos(a) * 36, 64 + Math.sin(a) * 36, 4, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(255,240,220,0.25)'; g.lineWidth = 2; g.beginPath(); g.arc(64, 64, 57, 3.6, 5.2); g.stroke();
+    return tex(c, false);
+  },
+  grate() {
+    const c = canvas(128, 64), g = c.getContext('2d');
+    g.fillStyle = '#2a2830'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#5a5662'; g.fillRect(4, 4, 120, 56);
+    g.fillStyle = '#0e0c12'; for (let x = 12; x < 116; x += 13) g.fillRect(x, 10, 7, 44);
+    return tex(c, false);
+  },
+  oilstain() {
+    const c = canvas(128), g = c.getContext('2d'), r = rng(41);
+    for (let i = 0; i < 7; i++) { const x = 40 + r() * 48, y = 40 + r() * 48, s = 14 + r() * 26, gr = g.createRadialGradient(x, y, 0, x, y, s);
+      gr.addColorStop(0, 'rgba(12,10,16,0.7)'); gr.addColorStop(0.7, 'rgba(30,22,40,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+    return tex(c, false);
+  },
+  // weeds pushing through at the foot of a wall: a strip of grass tufts and a few dandelions
+  weeds() {
+    const c = canvas(512, 64), g = c.getContext('2d'), r = rng(42);
+    for (let i = 0; i < 260; i++) {
+      const x = r() * 512, h = 10 + r() * 40 * (0.4 + 0.6 * Math.abs(Math.sin(x * 0.02))), lean = (r() - 0.5) * 14;
+      g.strokeStyle = ['#4f7a34', '#6a9440', '#3c5e2a', '#86a650'][(r() * 4) | 0]; g.lineWidth = 1.5 + r() * 2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + lean * 0.3, 64 - h * 0.6, x + lean, 64 - h); g.stroke();
+    }
+    for (let i = 0; i < 9; i++) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(r() * 512, 26 + r() * 22, 3, 0, 7); g.fill(); }
+    return tex(c, true);
+  },
+  crosswalk() {
+    const c = canvas(256, 128), g = c.getContext('2d'), r = rng(43);
+    for (let x = 6; x < 256; x += 32) { g.fillStyle = 'rgba(238,232,220,0.9)'; g.fillRect(x, 4, 20, 120); }
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${(r() * 0.6).toFixed(2)})`; const s = 2 + r() * 7; g.fillRect(r() * 256, r() * 128, s, s); }
+    return tex(c, false);
+  },
   dirt() {
     const c = canvas(256), g = c.getContext('2d'), r = rng(22);
     g.fillStyle = '#6e5a3e'; g.fillRect(0, 0, 256, 256);

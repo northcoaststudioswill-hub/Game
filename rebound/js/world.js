@@ -52,10 +52,66 @@ export function buildWorld(scene, cw, opts = {}) {
     B.add(g, mat, (x0 + x1) / 2, y, (z0 + z1) / 2);
   };
   // the main street patch, carved around the Deep End pool (x 82..102, z 70..94)
-  ground(-150, 82, -62, 150, M.asphalt); ground(102, 150, -62, 150, M.asphalt);
-  ground(82, 102, -62, 70, M.asphalt); ground(82, 102, 94, 150, M.asphalt);
-  ground(-150, 150, -150, -78, M.asphalt);
-  ground(-150, -90, -78, -62, M.asphalt); ground(90, 150, -78, -62, M.asphalt);
+  // The street is one texture over 300 m, so its repeat shows. Each asphalt patch is cut into 6 m cells with
+  // a slow wash of vertex colour (lighter, darker, a little warmer or cooler) laid over it by world position.
+  const vhash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vnoise = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+    return (vhash(xi, zi) * (1 - u) + vhash(xi + 1, zi) * u) * (1 - v) + (vhash(xi, zi + 1) * (1 - u) + vhash(xi + 1, zi + 1) * u) * v; };
+  const asphaltVC = wmat(TX.get('asphalt'), 0xffffff, { vc: true });
+  const street = (x0, x1, z0, z1) => {
+    const nx = Math.max(1, Math.round((x1 - x0) / 6)), nz = Math.max(1, Math.round((z1 - z0) / 6));
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, -0.006, (z0 + z1) / 2); // a hair under the paving laid on it
+    const P = g.attributes.position, u = g.attributes.uv, col = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), z = P.getZ(i);
+      u.setXY(i, x / 6, -z / 6);
+      const a = vnoise(x / 34, z / 34) * 0.65 + vnoise(x / 11 + 9, z / 11 + 4) * 0.35, w = vnoise(x / 50 + 30, z / 50 + 17) - 0.5;
+      const k = 0.78 + a * 0.42;
+      col[i * 3] = k * (1 + w * 0.14); col[i * 3 + 1] = k; col[i * 3 + 2] = k * (1 - w * 0.14);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.Mesh(g, asphaltVC); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -2; scene.add(m); // drawn first, so paving wins any depth tie
+  };
+  street(-150, 82, -62, 150); street(102, 150, -62, 150);
+  street(82, 102, -62, 70); street(82, 102, 94, 150);
+  street(-150, 150, -150, -78);
+  street(-150, -90, -78, -62); street(90, 150, -78, -62);
+  // ---- district grounds: each part of town has its own surface (visual only; the ground is still flat)
+  const G = { cobble: wmat(TX.get('cobble')), pavers: wmat(TX.get('pavers')), skate: wmat(TX.get('skatecrete')), gravel: wmat(TX.get('gravel')), scrap: wmat(TX.get('scrapdirt')) };
+  ground(-126, 126, -90, -78.05, G.cobble, 0.012, 5);        // the old quay north of the canal
+  ground(-58, 58, -36, -26.02, G.pavers, 0.007, 4);          // shop-row sidewalk
+  ground(30.02, 48, -26, 30, G.pavers, 0.007, 4);            // the walk round the skatepark
+  ground(19, 47.6, -15, 16, G.skate, 0.016, 6);              // skatepark slab
+  ground(49, 96, -30, 30, G.gravel, 0.012, 11);              // construction site
+  ground(97, 126, -31, 31, G.gravel, 0.012, 11);             // the strip round the Big Half
+  ground(70, 98, 31.5, 57, wmat(TX.get('dirt'), 0xb09a80), 0.012, 7); // Grimlamp's dirt lot
+  ground(-19, 39, 43, 95, G.scrap, 0.012, 7);                // Clank junkyard
+  // kerbs: a pale stone edge where the sidewalk meets the street
+  for (const [x0, x1, z] of [[-58, 58, -36.1], [-126, 126, -78.2]]) B.add(new THREE.PlaneGeometry(x1 - x0, 0.3).rotateX(-Math.PI / 2), M.white, (x0 + x1) / 2, 0.02, z);
+  // main road: solid edge lines and three crosswalks (the centre dashes are below)
+  for (const z of [-51, -61]) B.add(new THREE.PlaneGeometry(240, 0.18).rotateX(-Math.PI / 2), M.white, 0, 0.015, z);
+  // flat decals share one material per texture and are merged into one mesh each at the end
+  const gdecals = new THREE.Group(), flatMats = new Map();
+  const flat = (tex, x, z, w, d, yaw = 0, y = 0.022) => {
+    let mat = flatMats.get(tex); if (!mat) { mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); flatMats.set(tex, mat); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.position.set(x, y, z); m.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); gdecals.add(m);
+  };
+  for (const x of [-64, 0, 64]) flat(TX.get('crosswalk'), x, -56, 7, 9, Math.PI / 2);
+  // street furniture underfoot: manholes, drain grates by the kerb, oil stains where things park
+  for (const [x, z] of [[-40, -56], [24, -56], [88, -56], [-104, -30], [-8, 36], [56, 36], [112, 50], [-60, 100], [-110, 20], [60, -84], [-70, -84], [118, -10]]) flat(TX.get('manhole'), x, z, 1.5, 1.5, x * 0.37);
+  for (const [x, z, yaw] of [[-48, -50.6, 0], [-16, -50.6, 0], [16, -50.6, 0], [48, -50.6, 0], [80, -61.4, 0], [-80, -61.4, 0], [-59, 14, Math.PI / 2], [41, 40, 0]]) flat(TX.get('grate'), x, z, 1.4, 0.7, yaw);
+  for (const [x, z, s] of [[-44, 28, 5], [-50, 34, 4], [8, 60, 6], [30, 78, 5], [-6, 86, 4], [66, 14, 5], [-30, 112, 6], [28, 110, 5], [104, 20, 4], [-100, -40, 5], [74, 46, 6], [-92, 40, 4]]) flat(TX.get('oilstain'), x, z, s, s, x + z);
+  // weeds at the foot of the city walls and along the junkyard and construction fences
+  const weedMat = new THREE.MeshLambertMaterial({ map: TX.get('weeds'), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+  const weedRun = (x0, z0, x1, z1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(len, 0.7);
+    const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * len / 8 + x0 * 0.13 + z0 * 0.07);
+    const m = new THREE.Mesh(g, weedMat); m.position.set((x0 + x1) / 2, 0.35, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); gdecals.add(m);
+  };
+  weedRun(-125.7, -125.7, 125.7, -125.7); weedRun(-125.7, 125.7, 125.7, 125.7); weedRun(-125.7, -125.7, -125.7, 125.7); weedRun(125.7, -125.7, 125.7, 125.7);
+  weedRun(-20.3, 43, -20.3, 95); weedRun(40.3, 43, 40.3, 95); weedRun(-19, 96.3, 39, 96.3); weedRun(47.7, 10, 47.7, 31); weedRun(47.7, -31, 47.7, -10); weedRun(48, 31.3, 96, 31.3);
+  weedRun(-118.3, 48, -118.3, 98); weedRun(-118, 98.3, -68, 98.3);
+  bakeGroup(gdecals); scene.add(gdecals);
   // plaza paving
   ground(-30, 30, -26, 30, M.concrete, 0.01, 4);
   ground(-58, -30, -30, 40, M.concrete, 0.008, 5);
