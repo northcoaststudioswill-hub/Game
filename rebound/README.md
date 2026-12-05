@@ -39,6 +39,19 @@ there are no asset files.
 - **Performance on phones is unmeasured.** Bots render in software, so they can only compare areas.
   No area stands out: the canal and Galleria slowdowns reported earlier were a measuring error.
   If a phone stutters, the game lowers resolution (and shadows, on Medium) after a few seconds below 28 fps.
+- **New: a sharper look, and Moxie's face under the board.**
+  - **Light:** the dusk light is reworked. A stronger, warmer sun casts shadows that now go cool blue
+    instead of muddy purple, and the haze starts further out (85 m instead of 60) and is more lilac, so the
+    distance has depth.
+  - **Colour grade:** the post pass has more saturation, a gentle S-curve and a small lift in the darks, so
+    dark asphalt keeps its texture. Night is unchanged apart from the grade.
+  - **Characters:** the rim light on characters is a little stronger.
+  - **Moxie's grin:** the underside of the board is now Moxie: orange, with big eyes and a grin. It shows
+    in every flip, grab and wallride, on wheels or the hover deck, so the board looks alive at a glance.
+  - **Key art:** a first in-engine key art (Kip grabbing Moxie over the plaza, logo top left) and store crops
+    are in `marketing/`, with the script that renders them. It's a placeholder until there's painted art.
+  - **Checks:** compared before and after at the plaza, skatepark, docks and Rivet Road, and at night. The
+    graphics, sky, detail, hover, grab, ground and opening bots all pass.
 - **New name: Kip & Moxie: Concrete Kingdom.** "REBOUND" is a common word and hard to search for; the
   title screen, title card, page title and messages now use the characters' names, with a new logo (KIP in
   cyan, MOXIE in orange, still bouncing). Saves carry over. The music brief for the soundtrack is in

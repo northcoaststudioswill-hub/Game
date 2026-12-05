@@ -10,8 +10,8 @@ import * as TX from './textures.js';
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 // dusk is the look the slice has always had; night is new
 const PRESET = {
-  dusk: { fog: C(0xd99a8a), fogNear: 60, fogFar: 260, hemiSky: C(0xffd9c4), hemiGround: C(0x5a4a78), hemi: 1.25, sun: C(0xffd2a0), sunI: 2.4, fill: C(0x8ab0ff), fillI: 0.45,
-    rim: C(0xffc89a), exposure: 1.05, lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, far: C(0xffffff), mall: 40 },
+  dusk: { fog: C(0xc89ab4), fogNear: 85, fogFar: 300, hemiSky: C(0xffe2cc), hemiGround: C(0x40509a), hemi: 0.95, sun: C(0xffcf9e), sunI: 3.0, fill: C(0x7aa4ff), fillI: 0.55,
+    rim: C(0xffc89a), exposure: 1.08, lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, far: C(0xffffff), mall: 40 },
   night: { fog: C(0x2a2440), fogNear: 45, fogFar: 230, hemiSky: C(0xa4a6c8), hemiGround: C(0x3a2e40), hemi: 0.62, sun: C(0xc4ccf0), sunI: 0.75, fill: C(0x8a70b0), fillI: 0.22,
     rim: C(0xb0b8ff), exposure: 1.3, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, far: C(0xffffff, 1.25), mall: 55 },
 };

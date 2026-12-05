@@ -1,0 +1,21 @@
+// Key art: Kip grabbing Moxie over the plaza at dusk, the logo top left, Moxie's face showing under the deck
+// (the deck is tipped 0.75 rad toward the lens for the still). Make it with:
+//   VW=1920 VH=1080 NODE_PATH=/opt/node22/lib/node_modules node qa/run-bot.js marketing/keyart.txt marketing/keyart-1920x1080.png
+// then crop the store sizes with marketing/crop.py.
+return (async()=>{const g=game,P=g.player,c=g.camera;g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+T.place(-2,0.1,30,Math.PI,'board',[0,0,-9]); P.state='ground'; for(let i=0;i<20;i++) T.frame({ly:-1});
+T.set('A',true); for(let i=0;i<8;i++) T.frame({ly:-1}); T.set('A',false); T.set('Y',true); for(let i=0;i<22;i++) T.frame({});
+const s=Math.sin(P.yaw), co=Math.cos(P.yaw), V=c.position.constructor;
+const out=[];
+c.fov=52; c.updateProjectionMatrix();
+const A=0.42, D=3.9; c.position.set(P.pos.x+Math.sin(A)*D, P.pos.y-0.85, P.pos.z+Math.cos(A)*D);
+const R=new V(Math.cos(A),0,-Math.sin(A)); // camera right
+c.lookAt(P.pos.x-R.x*1.5, P.pos.y+1.25, P.pos.z-R.z*1.5); c.updateMatrixWorld();
+const TILT=-0.75; if(TILT){ const M=g.moxie.spin; M.rotateZ(TILT); M.updateMatrixWorld(true); }
+T.snap('key');
+for (const el of document.body.children) if (el.tagName!=='CANVAS' && !el.contains(g.renderer.domElement)) el.style.visibility='hidden';
+const o=document.createElement('div'); o.style.cssText='position:fixed;left:5vw;top:9vh;z-index:99;visibility:visible';
+o.innerHTML='<div class="logo" style="font-size:8.2vw"><span class="kip">KIP</span><span class="amp">&amp;</span><span class="mox" style="animation:none">MOXIE</span></div><div class="sub-title" style="font-size:2.6vw;margin-top:2.2vh">CONCRETE KINGDOM</div>';
+document.body.appendChild(o);
+await new Promise(r=>setTimeout(r,400));
+return `y ${P.pos.y.toFixed(2)} state ${P.state} grab ${!!P.grabbing}`;})()

@@ -151,21 +151,21 @@ class Game {
 
   setupAtmosphere() {
     const s = this.scene;
-    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xd99a8a);
-    s.fog = new THREE.Fog(fogC, 60, 260);
+    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xc89ab4);
+    s.fog = new THREE.Fog(fogC, 85, 300);
     s.background = fogC;
     // sky dome: dusk or night (js/sky.js blends them)
     const sky = makeSky();
     sky.renderOrder = -1; s.add(sky); this.sky = sky;
-    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi); this.hemi = hemi;
-    const sun = new THREE.DirectionalLight(0xffd2a0, 2.4);
+    const hemi = new THREE.HemisphereLight(0xffe2cc, 0x40509a, 0.95); s.add(hemi); this.hemi = hemi;
+    const sun = new THREE.DirectionalLight(0xffcf9e, 3.0);
     sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
     const sz = this.settings.quality === 'high' ? 2048 : 1024;
     sun.shadow.mapSize.set(sz, sz);
     const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 200;
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     s.add(sun); s.add(sun.target); this.sun = sun; this.sunOff = new THREE.Vector3(-60, 50, -50);
-    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
+    const fill = new THREE.DirectionalLight(0x7aa4ff, 0.55); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
     rimUniform.value.set(0xffc89a);
     // mall interior + basement glow
     const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight); this.mallLight = mallLight;

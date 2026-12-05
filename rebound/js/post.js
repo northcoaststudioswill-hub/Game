@@ -59,8 +59,10 @@ export class Post {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         vec3 g = gl_FragColor.rgb; float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
-        g = mix(vec3(l), g, 1.1);
-        g += (vec3(-0.012, 0.0, 0.02) * (1.0 - l) + vec3(0.02, 0.008, -0.015) * l) * (1.0 - abs(l * 2.0 - 1.0) * 0.5);
+        g = mix(vec3(l), g, 1.22);
+        g = mix(g, g * g * (3.0 - 2.0 * g), 0.12); // a gentle S-curve: deeper shadows, brighter highlights
+        g = g * 0.975 + 0.018; // lift the darkest darks so asphalt keeps its texture
+        g += (vec3(-0.02, 0.004, 0.04) * (1.0 - l) + vec3(0.03, 0.01, -0.02) * l) * (1.0 - abs(l * 2.0 - 1.0) * 0.5);
         gl_FragColor.rgb = clamp(g, 0.0, 1.0);
         #include <colorspace_fragment>
       }`, { tD: { value: null }, tBloom: { value: null }, strength: { value: 0.55 }, vig: { value: 0.22 } });

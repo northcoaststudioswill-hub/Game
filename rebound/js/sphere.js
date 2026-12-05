@@ -97,6 +97,28 @@ export class Moxie {
       }
     }
     this.trucks.scale.setScalar(0.001);
+    // Moxie's grin on the underside of the deck: every flip trick shows that the board is alive
+    {
+      const W = 128, H = 400, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      const ink = '#1a1220', cream = '#fff3e0';
+      x.translate(0, H); x.scale(1, -1); // drawn with the nose at the bottom of the canvas = the board's nose
+      const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+      x.fillStyle = ink; rr(4, 4, W - 8, H - 8, 56); x.fill();
+      x.fillStyle = '#ff7a2f'; rr(12, 12, W - 24, H - 24, 50); x.fill();
+      x.fillStyle = '#ffa860'; rr(22, 22, W - 44, 70, 34); x.fill(); // a highlight toward the nose
+      for (const ex of [40, 88]) {
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex, 150, 25, 34, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.ellipse(ex, 150, 19, 28, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex + 2, 157, 10, 14, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.arc(ex + 6, 150, 4, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = ink; x.beginPath(); x.moveTo(22, 212); x.quadraticCurveTo(64, 300, 106, 212); x.quadraticCurveTo(64, 250, 22, 212); x.fill();
+      x.fillStyle = '#ff4fa3'; x.beginPath(); x.ellipse(64, 258, 16, 9, 0, 0, Math.PI * 2); x.fill();
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.94), new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
+      m.renderOrder = 3; // after Moxie, whose material is transparent (crystal form)
+      m.rotation.x = Math.PI / 2; m.position.y = -0.036; m.scale.setScalar(0.001); this.spin.add(m); this.underFace = m;
+    }
     // hover deck (unlocked by beating Fig at S.K.A.T.E.): no trucks; four glowing thruster pads where the
     // wheels were, a soft glow under the deck and a pool of light on the ground beneath it (placed by Player)
     this.deckStyle = 'wheels'; this.hoverT = 0;
@@ -253,6 +275,7 @@ export class Moxie {
     this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
     const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
     this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
+    this.underFace.scale.setScalar(Math.max(0.001, tb)); this.underFace.visible = tb > 0.05;
     this.hoverPads.scale.setScalar(Math.max(0.001, tb * hv));
     this.hoverPads.visible = tb * hv > 0.01; this.padGlow.opacity = 0.9 * pulse;
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }

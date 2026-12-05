@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { gradientMap } from './textures.js';
 
 export const rimUniform = { value: new THREE.Color(0xffd6a8) };
-export const rimPower = { value: 0.35 };
+export const rimPower = { value: 0.45 };
 
 function addRim(mat) {
   mat.onBeforeCompile = (sh) => {

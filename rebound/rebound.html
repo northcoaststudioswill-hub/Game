@@ -1921,7 +1921,7 @@ const THREE = __three;
 const { gradientMap } = __m_textures;
 
 const rimUniform = { value: new THREE.Color(0xffd6a8) };
-const rimPower = { value: 0.35 };
+const rimPower = { value: 0.45 };
 
 function addRim(mat) {
   mat.onBeforeCompile = (sh) => {
@@ -5209,6 +5209,28 @@ class Moxie {
       }
     }
     this.trucks.scale.setScalar(0.001);
+    // Moxie's grin on the underside of the deck: every flip trick shows that the board is alive
+    {
+      const W = 128, H = 400, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      const ink = '#1a1220', cream = '#fff3e0';
+      x.translate(0, H); x.scale(1, -1); // drawn with the nose at the bottom of the canvas = the board's nose
+      const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+      x.fillStyle = ink; rr(4, 4, W - 8, H - 8, 56); x.fill();
+      x.fillStyle = '#ff7a2f'; rr(12, 12, W - 24, H - 24, 50); x.fill();
+      x.fillStyle = '#ffa860'; rr(22, 22, W - 44, 70, 34); x.fill(); // a highlight toward the nose
+      for (const ex of [40, 88]) {
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex, 150, 25, 34, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.ellipse(ex, 150, 19, 28, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = ink; x.beginPath(); x.ellipse(ex + 2, 157, 10, 14, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = cream; x.beginPath(); x.arc(ex + 6, 150, 4, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = ink; x.beginPath(); x.moveTo(22, 212); x.quadraticCurveTo(64, 300, 106, 212); x.quadraticCurveTo(64, 250, 22, 212); x.fill();
+      x.fillStyle = '#ff4fa3'; x.beginPath(); x.ellipse(64, 258, 16, 9, 0, 0, Math.PI * 2); x.fill();
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.94), new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
+      m.renderOrder = 3; // after Moxie, whose material is transparent (crystal form)
+      m.rotation.x = Math.PI / 2; m.position.y = -0.036; m.scale.setScalar(0.001); this.spin.add(m); this.underFace = m;
+    }
     // hover deck (unlocked by beating Fig at S.K.A.T.E.): no trucks; four glowing thruster pads where the
     // wheels were, a soft glow under the deck and a pool of light on the ground beneath it (placed by Player)
     this.deckStyle = 'wheels'; this.hoverT = 0;
@@ -5365,6 +5387,7 @@ class Moxie {
     this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
     const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
     this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
+    this.underFace.scale.setScalar(Math.max(0.001, tb)); this.underFace.visible = tb > 0.05;
     this.hoverPads.scale.setScalar(Math.max(0.001, tb * hv));
     this.hoverPads.visible = tb * hv > 0.01; this.padGlow.opacity = 0.9 * pulse;
     if (tb > 0.01) { this.wheelAng = ((this.wheelAng || 0) + (this.wheelRate || 0) * dt) % (Math.PI * 2); for (const w of this.wheels) w.rotation.x = this.wheelAng; }
@@ -11516,8 +11539,10 @@ class Post {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         vec3 g = gl_FragColor.rgb; float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
-        g = mix(vec3(l), g, 1.1);
-        g += (vec3(-0.012, 0.0, 0.02) * (1.0 - l) + vec3(0.02, 0.008, -0.015) * l) * (1.0 - abs(l * 2.0 - 1.0) * 0.5);
+        g = mix(vec3(l), g, 1.22);
+        g = mix(g, g * g * (3.0 - 2.0 * g), 0.12); // a gentle S-curve: deeper shadows, brighter highlights
+        g = g * 0.975 + 0.018; // lift the darkest darks so asphalt keeps its texture
+        g += (vec3(-0.02, 0.004, 0.04) * (1.0 - l) + vec3(0.03, 0.01, -0.02) * l) * (1.0 - abs(l * 2.0 - 1.0) * 0.5);
         gl_FragColor.rgb = clamp(g, 0.0, 1.0);
         #include <colorspace_fragment>
       }`, { tD: { value: null }, tBloom: { value: null }, strength: { value: 0.55 }, vig: { value: 0.22 } });
@@ -11576,8 +11601,8 @@ const TX = __m_textures;
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 // dusk is the look the slice has always had; night is new
 const PRESET = {
-  dusk: { fog: C(0xd99a8a), fogNear: 60, fogFar: 260, hemiSky: C(0xffd9c4), hemiGround: C(0x5a4a78), hemi: 1.25, sun: C(0xffd2a0), sunI: 2.4, fill: C(0x8ab0ff), fillI: 0.45,
-    rim: C(0xffc89a), exposure: 1.05, lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, far: C(0xffffff), mall: 40 },
+  dusk: { fog: C(0xc89ab4), fogNear: 85, fogFar: 300, hemiSky: C(0xffe2cc), hemiGround: C(0x40509a), hemi: 0.95, sun: C(0xffcf9e), sunI: 3.0, fill: C(0x7aa4ff), fillI: 0.55,
+    rim: C(0xffc89a), exposure: 1.08, lamp: 3.2, pool: 0.55, windows: 1.7, neon: 1, far: C(0xffffff), mall: 40 },
   night: { fog: C(0x2a2440), fogNear: 45, fogFar: 230, hemiSky: C(0xa4a6c8), hemiGround: C(0x3a2e40), hemi: 0.62, sun: C(0xc4ccf0), sunI: 0.75, fill: C(0x8a70b0), fillI: 0.22,
     rim: C(0xb0b8ff), exposure: 1.3, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, far: C(0xffffff, 1.25), mall: 55 },
 };
@@ -13174,21 +13199,21 @@ class Game {
 
   setupAtmosphere() {
     const s = this.scene;
-    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xd99a8a);
-    s.fog = new THREE.Fog(fogC, 60, 260);
+    const horizon = new THREE.Color(0xf6a77a), fogC = new THREE.Color(0xc89ab4);
+    s.fog = new THREE.Fog(fogC, 85, 300);
     s.background = fogC;
     // sky dome: dusk or night (js/sky.js blends them)
     const sky = makeSky();
     sky.renderOrder = -1; s.add(sky); this.sky = sky;
-    const hemi = new THREE.HemisphereLight(0xffd9c4, 0x5a4a78, 1.25); s.add(hemi); this.hemi = hemi;
-    const sun = new THREE.DirectionalLight(0xffd2a0, 2.4);
+    const hemi = new THREE.HemisphereLight(0xffe2cc, 0x40509a, 0.95); s.add(hemi); this.hemi = hemi;
+    const sun = new THREE.DirectionalLight(0xffcf9e, 3.0);
     sun.position.set(-60, 50, -50); sun.castShadow = this.settings.quality !== 'low';
     const sz = this.settings.quality === 'high' ? 2048 : 1024;
     sun.shadow.mapSize.set(sz, sz);
     const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 200;
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     s.add(sun); s.add(sun.target); this.sun = sun; this.sunOff = new THREE.Vector3(-60, 50, -50);
-    const fill = new THREE.DirectionalLight(0x8ab0ff, 0.45); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
+    const fill = new THREE.DirectionalLight(0x7aa4ff, 0.55); fill.position.set(50, 30, 60); s.add(fill); this.fill = fill;
     rimUniform.value.set(0xffc89a);
     // mall interior + basement glow
     const mallLight = new THREE.PointLight(0x9af0ff, 40, 40, 1.6); mallLight.position.set(-80, 9, 0); s.add(mallLight); this.mallLight = mallLight;
