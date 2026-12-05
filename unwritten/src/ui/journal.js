@@ -7,6 +7,7 @@ import { style, esc, noteGlyph } from './theme.js';
 import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, HISTORIES, QUIET, DEEDS, regard, knownWords } from '../hollowfolk/lore.js';
 import { ECHOES } from '../gameplay/echoes.js';
 import { SHERDS } from '../gameplay/sherds.js';
+import { INSCRIPTIONS } from '../gameplay/traces.js';
 import { PLACES, placeSub } from '../world/places.js';
 
 const CSS = `
@@ -98,7 +99,7 @@ export class Journal {
     if (tab === 'names') return L ? this.known().length + Object.keys(L.names).length * 10 + Object.values(L.told).reduce((a, b) => a + b, 0) * 100 + (L.sung || 0) * 1000 : 0;
     if (tab === 'customs') return L ? L.customs.length : 0;
     if (tab === 'histories') return L ? (L.histories || 0) + (L.quiet || 0) * 10 : 0;
-    if (tab === 'makers') return (this.g.echoes ? this.g.echoes.found.size : 0) + (this.g.sherds ? this.g.sherds.count * 10 : 0);
+    if (tab === 'makers') return (this.g.echoes ? this.g.echoes.found.size : 0) + (this.g.sherds ? this.g.sherds.count * 10 : 0) + (this.g.traces ? this.g.traces.read.size * 100 : 0);
     if (tab === 'words') return L ? knownWords(L, this.events()).length : 0;
     if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
     return 0;
@@ -113,7 +114,7 @@ export class Journal {
     if (L && L.customs.length) t.push(['customs', 'Customs']);
     if (L && (L.histories || L.quiet)) t.push(['histories', 'Histories']);
     if (L && knownWords(L, this.events()).length) t.push(['words', 'Words']);
-    if ((this.g.echoes && this.g.echoes.found.size) || (this.g.sherds && this.g.sherds.count)) t.push(['makers', 'Makers']);
+    if ((this.g.echoes && this.g.echoes.found.size) || (this.g.sherds && this.g.sherds.count) || (this.g.traces && this.g.traces.read.size)) t.push(['makers', 'Makers']);
     t.push(['memories', 'Memories']);
     return t;
   }
@@ -219,10 +220,14 @@ export class Journal {
     h += `<div class="jn-sec uw-label">Sherds · ${sherds.length} of ${SHERDS.length}</div>`;
     h += sherds.length ? `<div class="jn-cards">${sherds.map((s) => `<div class="jn-card sherd"><div class="jn-stamp">${esc(s.head)}</div><p><i>${esc(s.text)}</i></p></div>`).join('')}</div>`
       : `<p class="jn-empty">Pieces of glazed clay lie where the rows once stood. They catch the light.</p>`;
+    const T = this.g.traces, writing = T ? INSCRIPTIONS.filter((x) => T.read.has(x.id)) : [];
     const L = this.lore;
     const laid = S ? S.laid.size : 0;
     if (sherds.length && L && L.revealed) h += `<p class="jn-more">Oru struck one, and nothing answered. A chamber no one is in yet: the unwoken.${laid ? ` ${laid} of them lie in rows at the Hollow's east edge, facing up-valley.` : S && S.carried ? ' You could lay them somewhere in the Hollow, the way they were set.' : ''}</p>`;
     else if (sherds.length && L && L.stage === 'named') h += `<p class="jn-more">The Hollowfolk might know what these are.</p>`;
+    h += `<div class="jn-sec uw-label">Their writing · ${writing.length} of ${INSCRIPTIONS.length}</div>`;
+    h += writing.length ? `<div class="jn-cards">${writing.map((x) => `<div class="jn-card"><h4>${esc(x.title)}</h4><p><i>${esc(x.text)}</i></p>${x.sign ? `<p class="jn-more">— ${esc(x.sign)}</p>` : ''}</div>`).join('')}</div>`
+      : `<p class="jn-empty">Cut stones stand here and there in the valley, written in level strokes like beds of stone.</p>`;
     return h;
   }
 

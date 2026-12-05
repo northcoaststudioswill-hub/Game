@@ -106,6 +106,32 @@ A said name is a first note put into a mouth, so names are built from sound, not
 - Places are named for chambers and for the quiet: *Ahn-* (a chamber, a hollow) + a name or a word.
 - Every name has a meaning that describes the note. A name can be re-given if the note changes (Mirra).
 
+## What is still here of the Makers
+
+- **The rows.** Glazed jar rims, broken off at the sand, in straight rows across the valley floor with
+  a squared marker post at the west end of each: Row 4 (ruin ledges), Row 7 (the basin), Row 9 (by the
+  stream), Row 12 (past the arch), and the Lowland row at the edge. A rim on rock or in the water is
+  gone. The jars themselves are sherds now, or are the Ouren.
+- **The low kiln.** A broken ring of fired brick behind Kaolin's echo at the Hollow's west side,
+  tallest at the back, its firing mouth toward the Hollow, ash still inside. The Ouren built their
+  home around it without knowing what it was.
+- **Their writing.** Standing tablets cut in the Makers' script. The script is written the way they
+  wrote land: in beds. Each sign is a short level stroke with ticks above or below it and sometimes a
+  dot; a line of writing is a stack of beds. He can read it without knowing how. The Ouren cannot:
+  to a people who know things by their sound, lines that do not sound say nothing.
+
+| Stone | Where | What it says |
+|---|---|---|
+| Over the chamber | the Waking Chamber | "To whatever wakes here. The valley is yours to finish. Listen before you write. Whatever answers you is not broken." (Chert) |
+| The ledger stone | the ruin ledges | Row readings: settled, still sounding, blank. The last word, *settled*, is cut off halfway. |
+| Scratched low on a stone | the stream | A child's marks: the water, a figure, MICA. Under it, in an adult's hand: *Tufa was here too.* |
+| At the low kiln | the Hollow | Fired 1,140; cracked in the cooling 63, ground back to clay and fired again, as Brann did for Tavi; Brann guesses as much from the way he looks at them after reading it. (Kaolin) |
+| The last line | past the arch | "The writing ends at this line… Set no more jars out there. They only hear the quiet." |
+| The roll of the First Stratum | the edge | The names of those who wrote it, ending with Mica, "who was born in it". |
+
+- **Hiv's stones.** The pierced standing stones on the path to the Hollow whistle when the wind gusts
+  through them, each at its own pitch: the way to the Hollow is something you hear.
+
 ## The Makers' names
 
 The Makers named their children for stone: a people who wrote the land, named for what it is written
@@ -146,9 +172,9 @@ no one is in yet: what a jar is before it has listened long enough) · *walker* 
 - **The light-arm.** He carries the same thing the walkers carried. The Ouren noticed before he did.
 - **His spire name.** It begins with a silence. Each time the Hollow remembers him for something
   (kneeling the first day, hearing the Makers, walking to the edge, hearing the verse no one sings,
-  bringing the unwoken home, listening to all the quiet, being trusted by Brann), Oru sings one more
+  bringing the unwoken home, listening to all the quiet, reading every cut stone, being trusted by Brann), Oru sings one more
   note onto it. Once it has three, Oru gives him a deed name: *Who Brought the Unwoken Home*, *Who
-  Hears the Makers*, *Who Walked to the Edge* or *Who Listens to the Quiet*, after the latest of them.
+  Hears the Makers*, *Who Reads the Makers' Hand*, *Who Walked to the Edge* or *Who Listens to the Quiet*, after the latest of them.
 - **What he is for (proposed).** "Someone will come who can": he is the one who can write past the
   arch. Every stratum beyond the First is his to write, and the question the game keeps asking is
   whether he writes like the Makers, like the walkers, or like the Ouren: by listening first.

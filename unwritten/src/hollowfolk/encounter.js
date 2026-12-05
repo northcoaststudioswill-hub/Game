@@ -234,6 +234,7 @@ export class Encounters {
         [act === 'explore' || act === 'watch', 'There are more stones down the valley. Someone set them before I was fired. Who, do you think?', 'question'],
         [act === 'tend', 'The crystals grow toward sound. Hum at them — oh. You can\'t. Then just stand close.', 'happy'],
         [act === 'gather', 'Sit! Oru is about to remember something. It takes a while.', 'happy'],
+        [this.g.traces && this.g.traces.read.size >= 1, 'You stop at the cut stones and look at them for so long. Do they say something? To us they are only lines. Lines do not sound.', 'question'],
         [(this.lore.quiet || 0) >= 4, 'Did the spire give you Hiv? Hiv pierced the first stone. I set them now. Every time one whistles, I think: Hiv.', 'happy'],
         [!!this.lore.revealed, 'If we were jars... then somewhere down the valley there are still rows of us. Asleep. Waiting to hear each other.', 'question'],
         [k('touched-the-stranger'), 'Your hand was warm. I told the stones about it.', 'happy'],
@@ -244,6 +245,7 @@ export class Encounters {
         [this.lore.revealed && (this.lore.histories || 0) >= HISTORIES.length, 'Jars, in rows, listening. I have sung it to you now. It sounds smaller, said aloud. It is not.', 'calm'],
         [!!this.lore.sherds.bed, 'You laid them in rows. At night I sing to them a little. Not to wake them. Only so they are not alone.', 'calm'],
         [!!this.lore.deedName, `They have started calling you ${this.lore.deedName} in the songs. Tavi started it. I did not stop it.`, 'happy'],
+        [this.g.traces && this.g.traces.read.size >= 4, 'Tavi says you can hear the cut stones with your eyes. Then the Makers are still saying something. Only not to us.', 'wonder'],
         [(this.lore.quiet || 0) >= 2, 'You have been listening at the spire. Good. The quiet do not mind being heard; they mind being forgotten.', 'calm'],
         [act === 'sing', 'I am singing the day into the spire, so it is not lost. Stay; it does not mind a listener.', 'calm'],
         [act === 'tend', 'Every crystal here was a word once. Some of them I still remember.', 'calm'],
@@ -254,6 +256,7 @@ export class Encounters {
         [act === 'work' || act === 'haul', R.trust > 0.3 ? 'Hand me— no. Watch, then. A chamber must be cut to the note it wants.' : 'I am working. Stand where I can see you.', R.trust > 0.3 ? 'calm' : 'warn'],
         [k('stranger-raised-light') && R.trust < 0.3, 'I have not forgotten the arm.', 'warn'],
         [k('stranger-knelt'), 'You knelt, that first day. Not many walkers know to.', 'calm'],
+        [this.g.traces && this.g.traces.read.has('kiln') && R.trust > 0.2, 'You stood a long time at the cut stone by the old kiln, and then you looked at me. I ground Tavi back to clay once, and fired them again. Is that what it says? That someone did it before me?', 'calm'],
         [!!this.lore.sherds.bed && R.trust > 0.3, 'You put them where I can see them from the bench. ...Good.', 'calm'],
         [(this.lore.quiet || 0) >= 8, 'You heard it. Ahn-Meru. ...Do not tell me how it sounds.', 'sad'],
         [!!this.lore.revealed && R.trust > 0.25, 'The walkers who came down the valley broke chambers open, to hear what was inside. Now you know what was inside.', 'warn'],
@@ -435,7 +438,7 @@ export class Encounters {
     const L = this.lore, g = this.g; if (L.stage !== 'named') return;
     const c = {
       lore: L, events: g.menu.journal.events(), echoes: g.echoes ? g.echoes.found.size : 0,
-      sherds: g.sherds ? g.sherds.count : 0, laid: g.sherds ? g.sherds.laid.size : 0, flags: g.player.progress.flags,
+      sherds: g.sherds ? g.sherds.count : 0, laid: g.sherds ? g.sherds.laid.size : 0, read: g.traces ? g.traces.read.size : 0, flags: g.player.progress.flags,
       trust: (id) => { const p = this.P(id); return p ? p.rel.trust : 0; },
     };
     for (const D of DEEDS) {
@@ -531,7 +534,7 @@ export class Encounters {
     if (this.voices.ok) {
       const O = this.P('oru');
       const singing = O && O.ready && O.anim.gest && O.anim.gest.name === 'sing' && !O.anim.gest.end;
-      this.voices.update(dt, this.g.sound.listener, HOLLOW.spire ? { x: HOLLOW.spire.x, z: HOLLOW.spire.z } : null, singing);
+      this.voices.update(dt, this.g.sound.listener, HOLLOW.spire ? { x: HOLLOW.spire.x, z: HOLLOW.spire.z } : null, singing, HOLLOW.signs);
       // Oru sings into the spire when singing is the task and someone is near enough to hear
       this.songT -= dt;
       if (singing && !this.script && this.songT <= 0 && O.attn < 0.35 && this.dist(O) < 25) { this.songT = 9 + Math.random() * 6; this.voices.sing(O, 4 + Math.random() * 3); }

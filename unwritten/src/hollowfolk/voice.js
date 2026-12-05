@@ -152,10 +152,40 @@ export class Voices {
     });
   }
 
+  /**
+   * Hiv's stones: each pierced standing stone whistles as the wind gusts through its hole (one voice,
+   * placed at whichever is nearest). Each stone is pierced a little differently, so each has its pitch.
+   */
+  _whistle(listener, signs) {
+    const S = this.sound, ctx = S.ctx, L = listener;
+    if (!this.wh) {
+      const g = ctx.createGain(); g.gain.value = 0;
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (pan) { g.connect(pan); pan.connect(S.master); } else g.connect(S.master);
+      const n = ctx.createBufferSource(); n.buffer = S.noise; n.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 22;
+      const bp2 = ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 3000; bp2.Q.value = 30;
+      const g2 = ctx.createGain(); g2.gain.value = 0.25;
+      n.connect(bp); bp.connect(g); n.connect(bp2); bp2.connect(g2); g2.connect(g); n.start();
+      this.wh = { g, pan, bp, bp2 };
+    }
+    let best = null, bd = Infinity, bi = 0;
+    signs.forEach(([x, z], i) => { const d = Math.hypot(x - L.x, z - L.z); if (d < bd) { bd = d; best = [x, z]; bi = i; } });
+    const t = ctx.currentTime, W = this.wh;
+    // gusts: slow, irregular, mostly quiet
+    const gust = Math.max(0, Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.91 + 1.3) * 0.4 + Math.sin(t * 0.13 + 4.0) * 0.5 - 0.35);
+    const level = clamp(1 - (bd - 1.5) / 14, 0, 1) ** 2 * gust * 0.5;
+    const f = [1480, 1660, 1320][bi % 3] * (1 + gust * 0.06);
+    W.g.gain.setTargetAtTime(level, t, 0.25);
+    W.bp.frequency.setTargetAtTime(f, t, 0.3); W.bp2.frequency.setTargetAtTime(f * 2.01, t, 0.3);
+    if (W.pan && bd > 0.3) { const dx = best[0] - L.x, dz = best[1] - L.z; W.pan.pan.setTargetAtTime(clamp((dx * Math.cos(L.yaw) - dz * Math.sin(L.yaw)) / bd, -1, 1) * -0.6, t, 0.2); }
+  }
+
   /** The spire's hum: a wind-blown drone whose level follows nearness and the singing. */
-  update(dt, listener, spire, singing) {
+  update(dt, listener, spire, singing, signs = null) {
     if (!this.ok) return;
     const S = this.sound, ctx = S.ctx;
+    if (signs && signs.length) this._whistle(listener, signs);
     if (!this.spire) {
       const g = ctx.createGain(); g.gain.value = 0;
       const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;

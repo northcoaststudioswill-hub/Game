@@ -16,7 +16,7 @@ export const SHERDS = [
   { id: 'stream', at: [7.5, -12.5], yaw: 2.1, head: 'Row 9 · jar 7', text: 'If it sounds without being struck, do not strike it. Write down what it sings.' },
   { id: 'basin', at: [-5.5, -2.0], yaw: -1.2, head: 'Third firing · walls 6 mm', text: 'Listen for the first bed to settle. It takes years. Be patient with it.' },
   { id: 'arch', at: [-0.5, -43.5], yaw: 1.0, head: 'Row 12 · past the arch', text: 'Came back blank. Nothing is written out there for it to hear.' },
-  { id: 'edge', at: [-3.5, -50.5], yaw: -0.4, head: 'Lowland row · last reading', text: 'Every jar in the lowlands went quiet at once, a little after midnight.' },
+  { id: 'edge', at: [-2.6, -52.1], yaw: -0.4, head: 'Lowland row · last reading', text: 'Every jar in the lowlands went quiet at once, a little after midnight.' },
   { id: 'keeper', at: [-2.2, 28.5], yaw: 2.6, head: 'For Chert, who keeps the chamber', text: 'When the rows begin to answer, they are not broken. Let them be.' },
 ];
 

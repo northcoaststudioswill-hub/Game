@@ -90,6 +90,11 @@ what the spire keeps of you and Oru sings one more note onto your name. With thr
 deed name. The Makers in the echoes have names too, for the stone they were named after (Ashlar the
 mason, Kaolin the potter, Mica the child at the water).
 
+The valley still carries what the Makers left: rows of broken jar rims across the floor, numbered
+by marker posts; the ruin of the low kiln where the Hollow is now; and six stones cut in their
+script (level strokes, like beds of stone), which he can read and the Hollowfolk cannot. The
+pierced stones on the way to the Hollow whistle when the wind gusts through them.
+
 The canon behind all of it (timeline, the Makers, the Ouren, the walkers, what is never said) is
 in [WORLD.md](WORLD.md).
 
@@ -181,6 +186,7 @@ src/
     lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)
     echoes.js (figures of the people who lived here, drawn in light rings where they once stood)
     sherds.js (pieces of the Makers' listening jars, with their stamps; carried and shown to the Hollowfolk)
+    traces.js (the jar rows, the low kiln ruin, the Makers' inscribed stones and their script)
   hollowfolk/             the Hollowfolk (Resonant Ceramic) and the Listening Hollow
     sdf.js mesher.js      distance-field sculpting; surface-nets meshing, time-sliced across frames
     anatomy.js            the species: skeleton, sculpted body / head / hands, landmarks, nails, faces, expressions

@@ -22,6 +22,7 @@ import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Waveform } from './gameplay/waveform.js';
 import { Echoes } from './gameplay/echoes.js';
 import { Sherds } from './gameplay/sherds.js';
+import { Traces } from './gameplay/traces.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -187,6 +188,7 @@ class Game {
     this.encounters = this.village ? new Encounters(this, this.encounters) : null;
     if (this.echoes) { this.echoes.dispose(); this.echoes = null; }
     if (this.sherds) { this.sherds.dispose(); this.sherds = null; }
+    if (this.traces) { this.traces.dispose(); this.traces = null; }
     if (!w.site) return;
     // echoes: the people who were here, still caught at the places they were
     this.echoes = new Echoes(w, this.scene);
@@ -196,6 +198,15 @@ class Game {
       this.character.surge(REGION.HEAD, 1.2, 2.2); this.character.surge(REGION.TORSO, 0.8, 2.0);
       this.hud.toast(e.title, `“${e.text}”`, Math.min(14, 5 + e.text.length * 0.045));
       if (first) this.emitUi('echo', { title: e.title });
+    };
+    // what is still here of the Makers: the rows, the low kiln, their writing
+    this.traces = new Traces(w, this.scene);
+    this.traces.register(I, this);
+    this.traces.onRead = (d, first, n) => {
+      this.sound.settle(this.controller.pos, 2);
+      this.character.surge(REGION.HEAD, 0.9, 1.8);
+      this.hud.toast(d.title, `<i>“${d.text}”</i>${d.sign ? `<br><small>— ${d.sign}</small>` : ''}${n === 1 && first ? '<br><small>Cut in the Makers\' script: level strokes like beds of stone. You can read it. You do not know how.</small>' : ''}`, Math.min(15, 6 + d.text.length * 0.045));
+      if (first) this.emitUi('inscription', { title: d.title, n });
     };
     // sherds of the Makers' listening jars, where the rows once stood
     this.sherds = new Sherds(w, this.scene);
@@ -318,6 +329,7 @@ class Game {
     else if (type === 'custom') hud.notice('Custom understood', d.title, 'in the journal', '#f2c56b', 5);
     else if (type === 'story') hud.notice('A name, told', d.said, 'their story is in the journal', '#f2c56b', 5);
     else if (type === 'echo') hud.notice('Echo heard', d.title, 'in the journal, under the Makers', '#f2c56b', 5);
+    else if (type === 'inscription') hud.notice(`The Makers' writing · ${d.n} of 6`, d.title, 'in the journal, under the Makers', '#f2c56b', 5);
     else if (type === 'sherd') hud.notice(`Sherd · ${d.n} of 6`, d.head, 'carried, and kept in the journal', '#6fc9bd', 5);
     else if (type === 'quiet') hud.notice('Kept in the spire', d.said, d.deed || 'a note, and a name', '#ead9b0', 6);
     else if (type === 'deed') hud.notice('The spire has heard something', 'A note for your name', 'ask Oru what the spire keeps of you', '#ead9b0', 6);
@@ -431,6 +443,7 @@ class Game {
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
     if (this.echoes) this.echoes.update(dt, c.pos, this.camera.position);
     if (this.sherds) this.sherds.update(dt, c.pos);
+    if (this.traces) this.traces.update(dt, c.pos);
     if (this.stele) this.stele.update(dt);
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);

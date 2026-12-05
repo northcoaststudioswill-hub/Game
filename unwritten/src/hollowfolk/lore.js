@@ -182,7 +182,7 @@ export const QUIET = [
  * What the Hollow remembers the stranger for. When one is earned, Oru will sing one more note onto
  * the end of the Silent One's spire name (ask Oru what the spire keeps of you). Some carry a deed
  * name; once three notes have been sung, Oru gives the stranger the deed name of the latest of them.
- * test(c): c = { lore, events (Set), echoes, sherds, laid, flags, trust(id) }.
+ * test(c): c = { lore, events (Set), echoes, sherds, laid, read (inscriptions), flags, trust(id) }.
  */
 export const DEEDS = [
   { id: 'greeting', for: 'for kneeling to us, the first day, without being shown how', test: (c) => c.events.has('stranger-knelt') },
@@ -192,5 +192,6 @@ export const DEEDS = [
   { id: 'rows', for: 'for hearing the verse no one sings', test: (c) => HISTORIES.slice(0, c.lore.histories || 0).some((h) => h.id === 'rows') },
   { id: 'home', for: 'for bringing the unwoken home, and setting them in rows', deed: 'Who Brought the Unwoken Home', test: (c) => c.laid >= 3 },
   { id: 'quiet', for: 'for listening to every one of the quiet', deed: 'Who Listens to the Quiet', test: (c) => (c.lore.quiet || 0) >= QUIET.length },
+  { id: 'writing', for: 'for reading what the Makers cut into the stones', deed: 'Who Reads the Makers\' Hand', test: (c) => c.read >= 6 },
   { id: 'struck', for: 'for being trusted by a struck stone that does not crack', test: (c) => c.trust('brann') >= 0.6 },
 ];
