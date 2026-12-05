@@ -15,14 +15,16 @@ import { Dialogue } from '../ui/dialogue.js';
 import { Voices, MOOD_OF } from './voice.js';
 import { HOLLOW } from './hollow.js';
 import { REGION } from '../character/anatomy.js';
+import { NAMES as LORE_NAMES, CUSTOMS } from './lore.js';
 
 const V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const wait = (s) => ({ wait: s });
 const until = (test, timeout = 10) => ({ until: test, t: timeout });
 const ask = (options) => ({ ask: options });
-const NAMES = ['Silent', 'One', 'Tavi', 'Oru', 'Brann', 'Hollow'];
+const ALWAYS = ['Silent', 'One', 'Hollow'];
 const COLOR = { tavi: '#8fd0c8', oru: '#ead9b0', brann: '#e6936c' };
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 export class Encounters {
   /** prev: an earlier Encounters whose dialogue panel and voices are reused. */
@@ -60,6 +62,27 @@ export class Encounters {
     if (this.gestT <= 0 && gs.w < 0.01) c.gesture = null;
   }
 
+  // ------------------------------------------------------------------ names
+  /** What the stranger calls someone: their name once heard, until then what they look like. */
+  nameOf(p) { const N = LORE_NAMES[p.id]; return this.lore.names[p.id] ? N.said : cap(N.seen); }
+
+  /** A name heard said aloud is a name learned. Their first note sounds, and the journal keeps it. */
+  learnName(id, by = null) {
+    const L = this.lore; if (L.names[id]) return false;
+    L.names[id] = Date.now(); this.v.dirty = true;
+    const N = LORE_NAMES[id], p = this.P(id);
+    if (p && N.note.length) setTimeout(() => this.voices.firstNote(p, N.note), 450);
+    this.g.emitUi('name', { id, said: N.said, means: N.means, colour: N.colour, by: by && LORE_NAMES[by] && L.names[by] ? LORE_NAMES[by].said : null });
+    if (!L.customs.includes('deed-name') && Object.keys(L.names).length >= 2) this.learnCustom('deed-name');
+    return true;
+  }
+  learnCustom(id) {
+    const L = this.lore; if (L.customs.includes(id)) return;
+    L.customs.push(id); this.v.dirty = true;
+    const C = CUSTOMS.find((c) => c.id === id);
+    if (C) this.g.emitUi('custom', { id, title: C.title });
+  }
+
   // ------------------------------------------------------------------ speaking
   understanding(p) { const R = p.rel; return clamp(this.lore.understanding + R.familiarity * 0.25, 0, 1); }
 
@@ -68,7 +91,10 @@ export class Encounters {
     const dur = this.voices.speak(p, mood, clamp(text.length * 0.035, 0.9, 3.2));
     const u = this.understanding(p);
     this.speaker = p;
-    this.dlg.say(p.rec.name, COLOR[p.id], text, { tone, u, keep: NAMES });
+    // names said aloud are heard, whatever else is not
+    for (const id of ['tavi', 'oru', 'brann']) if (new RegExp('\\b' + LORE_NAMES[id].said + '\\b').test(text)) this.learnName(id, p.id === id ? null : p.id);
+    const keep = ALWAYS.concat(Object.keys(this.lore.names).map((id) => LORE_NAMES[id] && LORE_NAMES[id].said).filter(Boolean));
+    this.dlg.say(this.nameOf(p), COLOR[p.id], text, { tone, u, keep, speaking: dur });
     yield wait(Math.max(dur + 0.5, 1.4 + text.length * 0.035 * (0.4 + u)) + extra);
   }
 
@@ -165,17 +191,20 @@ export class Encounters {
     O.direct = { at: this.near(O, 1.8, -0.6), emotion: 'concentration', speed: 1.2 };
     if (this.dist(O) > 4) yield* this.line(T, 'Oru is coming. Oru will know what you are.', 'question', 'a quick, eager chirp');
     yield until(() => this.dist(O) < 2.3, 18);
-    yield* this.line(O, 'Everything that sounds in the Hollow, the spire keeps. I listened for you, walker. You make no sound at all.', 'calm', 'a slow, deep voice');
+    yield* this.line(O, 'I am Oru. Everything that sounds in the Hollow, the spire keeps. I listened for you, walker. You make no sound at all.', 'calm', 'a slow, deep voice');
     O.direct.gesture = 'sing'; O.direct.emotion = 'affection';
     const song = this.voices.sing(O, 5.5);
-    this.dlg.say('Oru', COLOR.oru, '', { tone: 'sings — and far off, the spire answers', seconds: song });
+    this.dlg.say(this.nameOf(O), COLOR.oru, '', { tone: 'sings — and far off, the spire answers', seconds: song });
     yield wait(2.2);
     this.lore.understanding = Math.max(this.lore.understanding, 0.62); this.v.dirty = true;
     this.g.hud.toast('Their words begin to have edges', 'Oru\'s song settles somewhere in you.<br>You understand a little of what they say.', 6);
     yield wait(Math.max(1, song - 2.2));
     O.direct.gesture = null;
-    yield* this.line(O, 'Then we will name you for it. The Silent One.', 'calm', 'a deep, settled note');
-    this.g.hud.toast('The Silent One', 'The Hollowfolk have named you.', 6);
+    yield* this.line(O, 'Every name in the Hollow begins with a note: the first sound a chamber gives. Yours begins with none.', 'calm', 'a slow, deep voice');
+    this.learnCustom('first-note');
+    yield* this.line(O, 'Then we will name you for it. Tavi, Brann: hear it. The Silent One.', 'calm', 'a deep, settled note');
+    this.lore.names.stranger = Date.now(); this.learnCustom('silent-name');
+    this.g.hud.toast('The Silent One', 'The Hollowfolk have named you: the first name the spire has kept<br>that has no note in it.', 7);
     const pick2 = yield ask([
       { label: 'Bow your head', act: 'bow' },
       { label: 'Lay a hand over the light in your chest', act: 'heart' },
@@ -224,16 +253,49 @@ export class Encounters {
     return ok[Math.floor(Math.random() * Math.min(2, ok.length))];
   }
 
+  /** The next story of their name not yet told (null when all are told). */
+  untold(p) { const S = LORE_NAMES[p.id].stories; return S[this.lore.told[p.id] || 0] || null; }
+
+  /** Asked about their name: if they trust the stranger enough, they strike their chamber and tell it. */
+  *nameStory(p) {
+    const st = this.untold(p); if (!st) return;
+    this.perform('heart', 2.5);
+    this.remember(p, 'stranger-asked-name', 0.02, 0.02);
+    yield wait(1.0);
+    if (p.rel.trust < st.trust) {
+      const no = { tavi: ['Later! Ask me again later. It is a long one.', 'happy'], oru: ['Not yet. A name is heard when it is ready to be.', 'calm'], brann: ['Hm. Another day.', 'warn'] }[p.id];
+      yield* this.line(p, no[0], no[1], 'a short, closed hum');
+      return;
+    }
+    const N = LORE_NAMES[p.id];
+    p.direct = { ...(p.direct || {}), gesture: 'sing', emotion: 'affection' };
+    this.voices.firstNote(p, N.note);
+    yield wait(N.note.length > 3 ? 1.2 : 1.4);
+    p.direct.gesture = null;
+    yield* this.line(p, st.text, p.id === 'brann' ? 'calm' : 'wonder', 'a voice that rings after the note', 0.8);
+    const i = this.lore.told[p.id] = (this.lore.told[p.id] || 0) + 1;
+    this.v.dirty = true;
+    const C = { tavi: [0, 'said-name', 2, 'spire-name'], oru: [0, 'first-note', 1, 'deed-name', 2, 'spire-name'], brann: [0, 'said-name'] }[p.id];
+    for (let k = 0; k < C.length; k += 2) if (C[k] === i - 1) this.learnCustom(C[k + 1]);
+    this.g.emitUi('story', { id: p.id, said: N.said, n: i });
+    this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
+    p.rel.familiarity = clamp(p.rel.familiarity + 0.05, 0, 1);
+    yield wait(0.8);
+  }
+
   *chat(p) {
     const [, text, mood] = this.topic(p);
     const keepTask = p.direct;
     p.direct = { at: null, emotion: mood === 'warn' ? 'suspicion' : mood === 'happy' ? 'happiness' : 'neutral', sit: p.task && p.task.act.sit };
     yield* this.line(p, text, mood, mood === 'warn' ? 'a low hum' : mood === 'question' ? 'a rising chirp' : mood === 'happy' ? 'a bright warble' : 'a soft resonance');
-    const pick = yield ask([
+    const opts = [
       { label: 'Hold out an open hand', act: 'offer' },
       { label: 'Bow your head', act: 'bow' },
       { label: 'Just listen', act: 'still' },
-    ]);
+    ];
+    if (this.untold(p)) opts.push({ label: 'Touch your chest, then turn your palm to them', note: 'ask about their name', act: 'name' });
+    const pick = yield ask(opts);
+    if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
     if (pick === 0) { this.perform('offer', 3); this.remember(p, 'stranger-offered-hand', p.id === 'brann' ? 0.03 : 0.06, 0.05); }
     else if (pick === 1) { this.perform('bow', 3); this.remember(p, 'stranger-bowed', 0.05, 0.03); }
     else if (pick === 2) { this.perform('open', 3); p.rel.familiarity = clamp(p.rel.familiarity + 0.04, 0, 1); }
@@ -308,10 +370,10 @@ export class Encounters {
   /** "Listen" prompts on each of them once named. Called once the village is ready. */
   register(interactions) {
     for (const p of this.v.people) {
-      const it = interactions.add({ id: 'hollowfolk-' + p.id, position: p.pos, radius: 2.2, prompt: 'Listen to ' + p.rec.name,
+      const it = interactions.add({ id: 'hollowfolk-' + p.id, position: p.pos, radius: 2.2, prompt: 'Listen to ' + this.nameOf(p),
         enabled: false, onInteract: () => { if (!this.script) this.start(this.chat(p)); } });
       this.items.push([p, it]);
     }
   }
-  refresh() { for (const [p, it] of this.items) it.enabled = this.lore.stage === 'named' && !this.script && p.ready; }
+  refresh() { for (const [p, it] of this.items) { it.enabled = this.lore.stage === 'named' && !this.script && p.ready; it.prompt = 'Listen to ' + this.nameOf(p); } }
 }

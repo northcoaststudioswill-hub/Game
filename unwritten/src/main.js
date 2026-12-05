@@ -30,6 +30,9 @@ import { Encounters } from './hollowfolk/encounter.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
 import { Lab } from './ui/lab.js';
+import { Menu } from './ui/menu.js';
+import { placeAt } from './world/places.js';
+import { knownWords } from './hollowfolk/lore.js';
 import { defaultConfig, mergeConfig, cloneConfig, DETAIL, SHADOW_SIZE } from './config.js';
 import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
@@ -99,10 +102,20 @@ class Game {
     this.touch = (this.mobile || 'ontouchstart' in window || q.has('touch')) ? new TouchControls(this.input, canvas) : null;
     if (this.touch && !this.mobile && !q.has('touch')) this.touch.setVisible(false);
     this.lab = null;
-    let taps = 0, tapT = 0;
-    hud.corner.addEventListener('pointerdown', () => { const now = performance.now(); taps = now - tapT < 600 ? taps + 1 : 1; tapT = now; if (taps >= 3) { taps = 0; this.toggleLab(); } });
+    // menus: title, pause, settings, controls, journal
+    this.menu = new Menu(this);
+    this.started = false; this.place = null; this.journalNew = false;
+    try { this.hintsWanted = localStorage.getItem('unwritten.hints') !== '0'; } catch (e) { this.hintsWanted = true; }
+    hud.onPause = () => { if (this.started && !this.menu.isOpen) this.menu.open('pause'); };
+    hud.onJournal = () => { if (this.started && !this.menu.isOpen) this.menu.open('journal'); };
+    // losing the mouse (Esc in the browser) while playing pauses, unless a panel asked for it
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && this.started && !this.menu.isOpen && !(this.lab && this.lab.visible) && !this._unlockOk) this.menu.open('pause');
+      this._unlockOk = false;
+    });
     addEventListener('keydown', (e) => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (this.menu.isOpen) return;
       if (e.code === 'KeyL' || e.code === 'Backquote') this.toggleLab();
       if (e.code === 'KeyH') hud.showHints(!hud.hintsOn);
     });
@@ -117,8 +130,9 @@ class Game {
     const loop = (now) => {
       requestAnimationFrame(loop);
       const raw = now - this.last; this.last = now;
-      const dt = Math.min(raw / 1000, 1 / 20);
+      const dt = Math.max(0, Math.min(raw / 1000, 1 / 20));   // the first frame can be stamped before the world finished building
       if (!this.manual) { this.step(dt); this.measure(raw); }
+      this.menu.update(dt);
       this.render();
     };
     requestAnimationFrame(loop);
@@ -261,9 +275,50 @@ class Game {
   }
 
   toggleLab() {
+    this._unlockOk = true;
     if (!this.lab) { this.lab = new Lab(this); this.input.releaseLock(); return; }
     this.lab.toggle();
     if (this.lab.visible) this.input.releaseLock();
+  }
+
+  /** From the title screen into play. */
+  begin() {
+    this.started = true;
+    this.hud.setPlaying(true);
+    this.place = null; this._placeT = 0; this._shownPlace = null;
+    if (this.hintsWanted) setTimeout(() => { if (!this.menu.isOpen) this.hud.showHints(true); }, 2600);
+  }
+
+  /** Things the interface should hear about: names, customs and stories learned. */
+  emitUi(type, d) {
+    const hud = this.hud;
+    if (type === 'name') hud.notice('Name learned', d.said, `“${d.means}”`, d.colour, 7);
+    else if (type === 'custom') hud.notice('Custom understood', d.title, 'in the journal', '#f2c56b', 5);
+    else if (type === 'story') hud.notice('A name, told', d.said, 'their story is in the journal', '#f2c56b', 5);
+    else if (type === 'word') hud.notice('Word understood', d.w, d.means, '#f2c56b', 6);
+    else if (type === 'words') hud.notice(`${d.n} words understood`, d.list, 'in the journal', '#f2c56b', 6);
+    this.journalNew = true;
+  }
+
+  /** Every half second: where he is (place names), and what of their language has come clear. */
+  _watch(dt) {
+    this._placeT -= dt; if (this._placeT > 0) return; this._placeT = 0.5;
+    const c = this.controller, P = placeAt(c.pos.x, c.pos.z), J = this.menu.journal, L = this.village && this.village.lore;
+    if (P && P !== this.place) {
+      const word = P.word && L && knownWords(L, J.events()).some((w) => w.w === P.word);
+      P.subNow = word ? P.wordSub : P.sub;
+      if (this.place !== P && (!this._shownPlace || this._shownPlace.id !== P.id || this.time - this._shownAt > 40)) { this.hud.showPlace(P.title, P.subNow); this._shownPlace = P; this._shownAt = this.time; }
+      if (J.visit(P.id)) this.journalNew = true;
+    }
+    if (P) this.place = P;
+    if (L) {
+      const fresh = knownWords(L, J.events()).filter((w) => !L.words.includes(w.w));
+      if (fresh.length) {
+        for (const w of fresh) L.words.push(w.w);
+        this.village.dirty = true;
+        if (this.started) { if (fresh.length === 1) this.emitUi('word', fresh[0]); else this.emitUi('words', { n: fresh.length, list: fresh.map((w) => w.w).join(', ') }); }
+      }
+    }
   }
 
   resize() {
@@ -291,6 +346,8 @@ class Game {
   // ------------------------------------------------------------------ frame
   step(dt) {
     if (this.paused) return;
+    if (this.started && this.input.menuPressed && !this.menu.isOpen) { this.menu.open('pause'); return; }
+    if (this.menu.screen === 'title') this.cam.yaw += dt * 0.05;
     dt *= this.config.anim.timeScale;
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.06; }
     this.time += dt;
@@ -307,7 +364,6 @@ class Game {
       c.armed = !c.armed;
       this.sound.armUp(c.pos, c.armed);
       if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
-      if (this.touch) this.touch.bAttack.textContent = c.armed ? 'Fire' : 'Strike';
     }
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
     this.character.group.position.copy(c.pos);
@@ -357,7 +413,13 @@ class Game {
 
     // interface
     hud.setDevice(input.lastDevice);
-    if (this.touch) { if (input.lastDevice === 'touch') this.touch.setVisible(true); this.touch.setInteract(!!(item && item.prompt)); }
+    if (this.touch) {
+      if (input.lastDevice === 'touch') this.touch.setVisible(true);
+      this.touch.setInteract(!!(item && item.prompt)); this.touch.setArmed(!!c.armed);
+      if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
+    }
+    if (this.started) this._watch(dt);
+    if (this.journalNew && !this.menu.isOpen) hud.bJournal.classList.add('new');
     hud.setPrompt(item && item.prompt && c.state === 'ground' ? item.prompt : '');
     const arm = this.player.abilities.get('masons-arm');
     hud.setStatus(arm && arm.active ? arm.name : '', arm ? arm.remaining / arm.duration : 0);
@@ -543,5 +605,5 @@ requestAnimationFrame(() => setTimeout(() => {
   window.__hollow = { buildHollowfolk, ROSTER, THREE, HollowAnimator, EMOTIONS, GESTURE_NAMES };
   game.buildMs = Math.round(performance.now() - t0);
   hud.setDevice(game.mobile ? 'touch' : 'keyboard');
-  if (!game.manual) { hud.reveal(); setTimeout(() => hud.showHints(true), 4200); } else hud.veil.style.display = 'none';
+  if (!game.manual) { hud.reveal(); game.menu.open('title'); } else { hud.veil.style.display = 'none'; game.started = true; hud.setPlaying(true); }
 }, 30));

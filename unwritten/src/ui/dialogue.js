@@ -3,21 +3,41 @@
 // understands them (words he has not yet learned are heard as resonance: ∿). Choices are gestures,
 // picked with 1–4, a tap, or the gamepad's A / X / Y / B while choices are open.
 
+import { style, keycap } from './theme.js';
+
 const CSS = `
-.dlg { position: fixed; left: 50%; bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); transform: translateX(-50%); width: min(92vw, 560px); z-index: 7; pointer-events: none; color: #f6ead2; font-family: inherit; }
-.dlg-line { opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease; padding: 10px 16px 12px; border-radius: 14px; background: rgba(28,20,14,0.66); border: 1px solid rgba(242,197,107,0.28); backdrop-filter: blur(4px); text-shadow: 0 1px 6px rgba(10,6,3,0.7); }
+.dlg { position: fixed; left: 50%; bottom: var(--uw-safe-b); transform: translateX(-50%); width: min(92vw, 620px); z-index: 7; pointer-events: none; color: var(--uw-ivory); font-family: var(--uw-serif); }
+.dlg-line { opacity: 0; transform: translateY(10px); transition: opacity .35s ease, transform .45s var(--uw-ease); padding: 12px 18px 14px; }
 .dlg-line.on { opacity: 1; transform: none; }
-.dlg-who { font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; display: flex; gap: 10px; align-items: baseline; margin-bottom: 7px; }
-.dlg-who i { font: italic 400 12px/1 Georgia, serif; letter-spacing: 0.02em; text-transform: none; opacity: 0.7; }
-.dlg-text { font: 400 clamp(14px, 2vw, 17px)/1.45 Georgia, 'Times New Roman', serif; min-height: 1.45em; }
-.dlg-text .r { color: rgba(242,197,107,0.75); letter-spacing: 0.05em; }
-.dlg-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
-.dlg-opt { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; display: flex; align-items: center; gap: 9px; padding: 7px 10px; min-height: 44px; border-radius: 11px; background: rgba(28,20,14,0.62); border: 1px solid rgba(246,234,210,0.28); opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease, background .15s, border-color .15s; font: 400 14px/1.3 Georgia, serif; }
+.dlg-who { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.dlg-who span { font: 600 11px/1 var(--uw-sans); letter-spacing: 0.26em; text-transform: uppercase; }
+.dlg-who i { font: italic 400 13px/1 var(--uw-serif); color: var(--uw-ivory-dim); margin-left: auto; text-align: right; }
+.dlg-wave { display: inline-flex; gap: 2px; align-items: center; height: 12px; }
+.dlg-wave u { display: block; width: 2px; height: 3px; border-radius: 1px; background: currentColor; opacity: 0.5; }
+.dlg-line.speaking .dlg-wave u { animation: dlg-w .9s ease-in-out infinite; opacity: 0.9; }
+.dlg-line.speaking .dlg-wave u:nth-child(2) { animation-delay: -.2s } .dlg-line.speaking .dlg-wave u:nth-child(3) { animation-delay: -.5s }
+.dlg-line.speaking .dlg-wave u:nth-child(4) { animation-delay: -.35s } .dlg-line.speaking .dlg-wave u:nth-child(5) { animation-delay: -.65s }
+@keyframes dlg-w { 0%,100% { height: 3px } 50% { height: 12px } }
+.dlg-text { font: 400 clamp(15px, 2vw, 18px)/1.45 var(--uw-serif); min-height: 1.45em; }
+.dlg-text .r { color: rgba(242,197,107,0.72); letter-spacing: 0.06em; }
+.dlg-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 14px; padding: 6px 4px; }
+.dlg-opts:empty { display: none; }
+.dlg-opt { opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .35s var(--uw-ease), background .15s, border-color .15s, color .15s, padding .25s var(--uw-ease); font-size: 15px; min-height: 48px; padding: 6px 12px; }
 .dlg-opt.on { opacity: 1; transform: none; }
-.dlg-opt:hover, .dlg-opt.hot { background: rgba(242,197,107,0.24); border-color: #f2c56b; }
-.dlg-opt .k { flex: none; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; border: 1px solid #f2c56b; color: #ffe9bd; display: inline-flex; align-items: center; justify-content: center; font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; }
-.dlg-opt small { display: block; opacity: 0.62; font-size: 11.5px; font-style: italic; }
-@media (max-height: 540px), (max-width: 480px) { .dlg-opt small { display: none; } .dlg-opt { min-height: 40px; font-size: 13px; } }
+.dlg-opt.hot { background: linear-gradient(90deg, rgba(242,197,107,0.3), transparent); border-left-color: var(--uw-amber); color: var(--uw-amber-hot); }
+.dlg-opt .t { display: flex; flex-direction: column; gap: 3px; }
+.dlg-opt small { font: italic 400 12px/1.2 var(--uw-serif); color: var(--uw-ivory-dim); margin-left: 0; }
+@media (max-width: 560px) { .dlg-opts { grid-template-columns: 1fr; } }
+/* phones: landscape puts the line bottom-left and the answers where the action buttons were */
+.touch-ui .dlg { left: var(--uw-safe-l); transform: none; width: min(56vw, 480px); }
+.touch-ui .dlg-opts { position: fixed; right: var(--uw-safe-r); bottom: var(--uw-safe-b); width: min(40vw, 340px); grid-template-columns: 1fr; margin: 0; }
+.touch-ui .dlg-text { font-size: 15.5px; }
+.dlg-on .tc-rest { opacity: 0 !important; }
+@media (orientation: portrait) {
+  .touch-ui .dlg { left: var(--uw-safe-l); right: var(--uw-safe-r); width: auto; bottom: auto; top: calc(var(--uw-safe-t) + 52px); }
+  .touch-ui .dlg-opts { left: var(--uw-safe-l); width: auto; }
+}
+@media (max-height: 430px) { .dlg-opt small { display: none; } .dlg-opt { min-height: 42px; font-size: 14px; } .dlg-line { padding: 9px 14px 11px; } }
 `;
 
 const PAD = ['A', 'X', 'Y', 'B'];
@@ -41,20 +61,22 @@ export function veil(text, u, keep = []) {
 export class Dialogue {
   constructor(input) {
     this.input = input;
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    style(CSS);
     const root = this.root = document.createElement('div'); root.className = 'dlg';
-    root.innerHTML = '<div class="dlg-line"><div class="dlg-who"><span></span><i></i></div><div class="dlg-text"></div></div><div class="dlg-opts"></div>';
+    root.innerHTML = '<div class="dlg-line uw-panel"><div class="dlg-who"><span></span><b class="dlg-wave"><u></u><u></u><u></u><u></u><u></u></b><i></i></div><div class="dlg-text"></div></div><div class="dlg-opts uw-panel"></div>';
     document.body.appendChild(root);
-    this.lineEl = root.querySelector('.dlg-line'); this.whoEl = root.querySelector('.dlg-who span'); this.toneEl = root.querySelector('.dlg-who i');
+    this.lineEl = root.querySelector('.dlg-line'); this.whoEl = root.querySelector('.dlg-who span'); this.toneEl = root.querySelector('.dlg-who i'); this.waveEl = root.querySelector('.dlg-wave');
     this.textEl = root.querySelector('.dlg-text'); this.optsEl = root.querySelector('.dlg-opts');
-    this.lineT = 0; this.options = null; this.onPick = null; this.device = '';
+    this.lineT = 0; this.speakT = 0; this.options = null; this.onPick = null; this.device = '';
   }
 
   get choosing() { return !!this.options; }
 
   /** Show a line. who: name; color: css colour; tone: how it sounds; u: understanding 0..1. */
-  say(who, color, text, { tone = '', u = 1, keep = [], seconds = 0 } = {}) {
-    this.whoEl.textContent = who; this.whoEl.style.color = color || '#f2c56b';
+  say(who, color, text, { tone = '', u = 1, keep = [], seconds = 0, speaking = 0 } = {}) {
+    this.whoEl.textContent = who; this.whoEl.style.color = color || '#f2c56b'; this.waveEl.style.color = color || '#f2c56b';
+    this.speakT = speaking || (text ? Math.min(3.2, 0.6 + text.length * 0.035) : seconds); this.lineEl.classList.add('speaking');
+    document.body.classList.add('dlg-on');
     this.toneEl.textContent = tone;
     this.textEl.innerHTML = veil(text, u, keep.concat(who));
     this.lineEl.classList.add('on');
@@ -68,8 +90,8 @@ export class Dialogue {
     this.input.choiceMode = true;
     this.optsEl.innerHTML = '';
     options.forEach((o, i) => {
-      const el = document.createElement('div'); el.className = 'dlg-opt';
-      el.innerHTML = `<span class="k"></span><span>${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span>`;
+      const el = document.createElement('div'); el.className = 'dlg-opt uw-btn';
+      el.innerHTML = `<span class="k"></span><span class="t">${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span>`;
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.input.lastDevice = e.pointerType === 'touch' ? 'touch' : this.input.lastDevice; this.pick(i); });
       this.optsEl.appendChild(el);
       setTimeout(() => el.classList.add('on'), 60 + i * 90);
@@ -88,12 +110,12 @@ export class Dialogue {
     if (fn) fn(i);
   }
 
-  clear() { this.lineT = 0; this.lineEl.classList.remove('on'); if (this.options) { this.options = null; this.onPick = null; this.input.choiceMode = false; this.optsEl.innerHTML = ''; } }
+  clear() { this.lineT = 0; this.lineEl.classList.remove('on', 'speaking'); document.body.classList.remove('dlg-on'); if (this.options) { this.options = null; this.onPick = null; this.input.choiceMode = false; this.optsEl.innerHTML = ''; } }
 
   _glyphs() {
     const d = this.input.lastDevice;
     if (d === this.device) return; this.device = d;
-    [...this.optsEl.children].forEach((el, i) => { const k = el.querySelector('.k'); k.textContent = d === 'gamepad' ? PAD[i] : d === 'touch' ? '●' : String(i + 1); });
+    [...this.optsEl.children].forEach((el, i) => { el.querySelector('.k').innerHTML = keycap(d, d === 'gamepad' ? PAD[i] : String(i + 1)); });
   }
 
   update(dt) {
@@ -102,6 +124,7 @@ export class Dialogue {
       const n = this.input.choicePressed;
       if (n) this.pick(n - 1);
     }
-    if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) this.lineEl.classList.remove('on'); }
+    if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) this.lineEl.classList.remove('speaking'); }
+    if (this.lineT > 0) { this.lineT -= dt; if (this.lineT <= 0) { this.lineEl.classList.remove('on', 'speaking'); if (!this.options) document.body.classList.remove('dlg-on'); } }
   }
 }

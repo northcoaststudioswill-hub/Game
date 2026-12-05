@@ -13,6 +13,7 @@ import { HollowAnimator } from './animator.js';
 import { TAVI, ORU, BRANN } from './roster.js';
 import { HOLLOW, SEAT_H } from './hollow.js';
 import { CylinderShape } from '../physics/colliders.js';
+import { LORE_DEFAULTS } from './lore.js';
 
 export const DAY = 480;                              // seconds in one turn of the Hollow's rhythm
 const STORE = 'unwritten.hollowfolk.v1';
@@ -76,7 +77,10 @@ function freshRecord(P) {
 /** What the stranger has learned of them (their language) and where things stand between them. */
 function loadLore() {
   let s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* none */ }
-  return Object.assign({ understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0 }, s && s._lore);
+  const L = Object.assign(JSON.parse(JSON.stringify(LORE_DEFAULTS)), s && s._lore);
+  for (const k of ['names', 'told']) if (!L[k] || typeof L[k] !== 'object') L[k] = {};
+  for (const k of ['customs', 'words']) if (!Array.isArray(L[k])) L[k] = [];
+  return L;
 }
 
 function loadRecords() {

@@ -1,0 +1,184 @@
+// The journal: what the Silent One has come to know. Names (the people of the Hollow and what each
+// remembers of you), the customs of naming, their words, and your own recovered memories and the
+// places you have walked. It is written only from what has actually happened: nothing appears
+// before it has been heard, learned or seen.
+
+import { style, esc, noteGlyph } from './theme.js';
+import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, regard, knownWords } from '../hollowfolk/lore.js';
+import { PLACES } from '../world/places.js';
+
+const CSS = `
+.jn { display: grid; grid-template-columns: 220px 1fr; gap: 26px; min-height: 100%; }
+.jn-list { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid rgba(242,197,107,0.12); padding-right: 14px; }
+.jn-person { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 11px; padding: 10px 10px; border: 0; border-left: 2px solid transparent; background: none; color: var(--uw-ivory); text-align: left; }
+.jn-person .sw { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,0.05); }
+.jn-person .sw.unk { background: none !important; border: 1px dashed var(--uw-ivory-dim); }
+.jn-person span { display: flex; flex-direction: column; gap: 4px; }
+.jn-person b { font: 400 16px/1.1 var(--uw-serif); }
+.jn-person i { font: italic 400 12px/1.2 var(--uw-serif); color: var(--uw-ivory-dim); }
+.jn-person.on { border-left-color: var(--uw-amber); background: linear-gradient(90deg, var(--uw-amber-wash), transparent); }
+.jn-person.focus, .jn-person:hover { background: linear-gradient(90deg, rgba(242,197,107,0.08), transparent); }
+.jn-d h2 { margin: 0; font: 400 clamp(28px, 4vw, 40px)/1.05 var(--uw-serif); letter-spacing: 0.04em; }
+.jn-d .means { margin: 8px 0 0; font: italic 400 17px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
+.jn-d .deed { margin-top: 12px; }
+.jn-d .glyph { margin: 16px 0 4px; display: flex; align-items: center; gap: 14px; }
+.jn-d .glyph small { font: italic 400 12.5px/1.3 var(--uw-serif); color: var(--uw-ivory-dim); }
+.jn-facts { display: grid; grid-template-columns: 110px 1fr; gap: 10px 18px; margin: 18px 0 6px; max-width: 620px; }
+.jn-facts dt { font: 600 9.5px/1.7 var(--uw-sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--uw-amber); }
+.jn-facts dd { margin: 0; font: 400 15px/1.45 var(--uw-serif); }
+.jn-sec { margin: 22px 0 10px; display: flex; align-items: center; gap: 12px; }
+.jn-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(242,197,107,0.3), transparent); }
+.jn-mem { margin: 0; padding: 0; list-style: none; max-width: 620px; }
+.jn-mem li { position: relative; padding: 6px 0 6px 18px; font: 400 15px/1.4 var(--uw-serif); }
+.jn-mem li::before { content: ''; position: absolute; left: 2px; top: 14px; width: 6px; height: 1px; background: var(--uw-amber); }
+.jn-mem li small { color: var(--uw-ivory-dim); font-style: italic; margin-left: 6px; }
+.jn-q { margin: 0 0 12px; padding: 2px 0 2px 16px; border-left: 1px solid var(--uw-amber-line); font: italic 400 15.5px/1.55 var(--uw-serif); max-width: 620px; }
+.jn-empty { font: italic 400 16px/1.6 var(--uw-serif); color: var(--uw-ivory-dim); max-width: 460px; padding: 20px 0; }
+.jn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.jn-card { padding: 14px 16px 16px; border: 1px solid rgba(242,197,107,0.16); background: rgba(242,197,107,0.03); }
+.jn-card h4 { margin: 0 0 8px; font: 400 18px/1.2 var(--uw-serif); }
+.jn-card h4 em { font-style: italic; color: var(--uw-amber-hot); }
+.jn-card p { margin: 0; font: 400 14.5px/1.55 var(--uw-serif); color: rgba(244,232,207,0.86); }
+.jn-card.lock { border-style: dashed; opacity: 0.5; }
+.jn-card.lock h4 { letter-spacing: 0.3em; color: var(--uw-amber); }
+.jn-more { margin-top: 16px; font: italic 400 13.5px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
+@media (max-width: 700px), (max-height: 430px) {
+  .jn { grid-template-columns: 1fr; gap: 12px; }
+  .jn-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(242,197,107,0.12); padding: 0 0 8px; }
+  .jn-person { flex: none; border-left: 0; border-bottom: 2px solid transparent; padding: 6px 10px; }
+  .jn-person.on { border-bottom-color: var(--uw-amber); }
+  .jn-person i { display: none; }
+  .jn-facts { grid-template-columns: 1fr; gap: 2px 0; } .jn-facts dd { margin-bottom: 8px; }
+}
+`;
+
+const SEEN = 'unwritten.journal.seen', VISITED = 'unwritten.places';
+const RECOVERED = {
+  mason: { title: 'The Mason\'s Arm', text: 'Someone built these walls by hand. For a while, your arm remembered how.' },
+};
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 60 ? `${Math.round(m)} minutes ago` : m < 60 * 36 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+
+export class Journal {
+  constructor(game) {
+    style(CSS);
+    this.g = game; this.person = null;
+    try { this._seen = JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch (e) { this._seen = {}; }
+    try { this.visited = new Set(JSON.parse(localStorage.getItem(VISITED) || '[]')); } catch (e) { this.visited = new Set(); }
+  }
+
+  get lore() { return this.g.village ? this.g.village.lore : null; }
+  get people() { return this.g.village ? this.g.village.people : []; }
+  /** Everyone the stranger has at least seen, and the stranger themself once named. */
+  known() {
+    const L = this.lore; if (!L) return [];
+    const out = this.people.filter((p) => p.rel.met || L.names[p.id] || p.knows('first-sight') || p.rel.trust < -0.05).map((p) => p.id);
+    if (L.names.stranger) out.unshift('stranger');
+    return out;
+  }
+  events() { const s = new Set(); for (const p of this.people) for (const m of p.rec.memories) s.add(m.what); if (this.lore && this.lore.stage === 'named') s.add('met'); return s; }
+
+  visit(id) { if (this.visited.has(id)) return false; this.visited.add(id); try { localStorage.setItem(VISITED, JSON.stringify([...this.visited])); } catch (e) { /* */ } return true; }
+  reset() { this._seen = {}; try { localStorage.removeItem(SEEN); } catch (e) { /* */ } }
+
+  // ------------------------------------------------------------------ what is new
+  sig(tab) {
+    const L = this.lore;
+    if (tab === 'names') return L ? this.known().length + Object.keys(L.names).length * 10 + Object.values(L.told).reduce((a, b) => a + b, 0) * 100 : 0;
+    if (tab === 'customs') return L ? L.customs.length : 0;
+    if (tab === 'words') return L ? knownWords(L, this.events()).length : 0;
+    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
+    return 0;
+  }
+  isNew(tab) { return this.sig(tab) > (this._seen[tab] || 0); }
+  anyNew() { return this.tabs().some(([k]) => this.isNew(k)); }
+  seen(tab) { this._seen[tab] = this.sig(tab); try { localStorage.setItem(SEEN, JSON.stringify(this._seen)); } catch (e) { /* */ } }
+
+  tabs() {
+    const L = this.lore, t = [];
+    if (L) t.push(['names', 'Names']);
+    if (L && L.customs.length) t.push(['customs', 'Customs']);
+    if (L && knownWords(L, this.events()).length) t.push(['words', 'Words']);
+    t.push(['memories', 'Memories']);
+    return t;
+  }
+
+  render(tab) {
+    if (tab === 'names') return this._names();
+    if (tab === 'customs') return this._customs();
+    if (tab === 'words') return this._words();
+    return this._memories();
+  }
+  bind() { /* everything is plain markup; the menu wires [data-nav] */ }
+
+  // ------------------------------------------------------------------ tabs
+  _names() {
+    const ids = this.known(), L = this.lore;
+    if (!ids.length) return `<div class="jn-empty">You have met no one yet.<br><br>West of the bridge, past the pierced stones, something is listening.</div>`;
+    if (!ids.includes(this.person)) this.person = ids.find((id) => id !== 'stranger') || ids[0];
+    const list = ids.map((id) => {
+      const N = NAMES[id], known = !!L.names[id];
+      const name = id === 'stranger' ? 'You' : known ? N.said : cap(N.seen);
+      const sub = id === 'stranger' ? N.said : known ? N.deed : 'not yet named';
+      return `<button class="jn-person${id === this.person ? ' on' : ''}" data-nav data-person="${id}"><span class="sw${known ? '' : ' unk'}" style="background:${N.colour}"></span><span><b>${esc(name)}</b><i>${esc(sub)}</i></span></button>`;
+    }).join('');
+    return `<div class="jn"><div class="jn-list">${list}</div><div class="jn-d">${this._person(this.person)}</div></div>`;
+  }
+
+  _person(id) {
+    const L = this.lore, N = NAMES[id], known = !!L.names[id];
+    if (id === 'stranger') {
+      return `<h2>${esc(N.said)}</h2><p class="means">“${esc(N.means)}”</p><div class="deed uw-label">${esc(N.deed)}</div>
+        <div class="glyph">${noteGlyph([], N.colour, 120, 40)}<small>no first note: a silence where one should be</small></div>
+        <dl class="jn-facts"><dt>Named</dt><dd>${esc(N.fired)}</dd><dt>Spire name</dt><dd>One note long, and the note is a silence.</dd></dl>`;
+    }
+    const p = this.people.find((x) => x.id === id), R = p.rel, rec = p.rec;
+    const told = L.told[id] || 0;
+    let h = '';
+    if (known) {
+      h += `<h2 style="color:${N.colour}">${esc(N.said)}</h2><p class="means">“${esc(N.means)}”</p><div class="deed uw-label">${esc(N.deed)}</div>
+        <div class="glyph">${noteGlyph(N.note, N.colour, 120, 40)}<small>${N.note.length > 3 ? 'their first note, a chord: four at once' : 'their first note'}</small></div>`;
+    } else {
+      h += `<h2>${esc(cap(N.seen))}</h2><p class="means">You have not heard anyone say their name.</p>`;
+    }
+    const facts = [];
+    if (R.met || known) facts.push(['Does', rec.occupation.split(':')[0]]);
+    facts.push(['Toward you', regard(R)]);
+    if (told || L.stage === 'named') facts.push(['Fired', N.fired]);
+    if (told >= N.stories.length && N.stories.length) facts.push(['Spire name', `${N.spire} notes long`]);
+    if (known && R.met) facts.push(['Kin', Object.entries(rec.relationships).filter(([k]) => k !== 'stranger').map(([k, r]) => `${L.names[k] ? NAMES[k].said : NAMES[k].seen}, ${r.bond}`).join('; ')]);
+    h += `<dl class="jn-facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+    if (told) h += `<div class="jn-sec uw-label">Their name, as they told it</div>` + N.stories.slice(0, told).map((s) => `<p class="jn-q">${esc(s.text)}</p>`).join('');
+    else if (L.stage === 'named') h += `<p class="jn-more">${known ? 'Ask them about their name: touch your chest, then turn your palm to them.' : ''}</p>`;
+    const seen = new Set(), mem = [];
+    for (let i = rec.memories.length - 1; i >= 0 && mem.length < 7; i--) { const m = rec.memories[i]; if (MEMORY_TEXT[m.what] && !seen.has(m.what)) { seen.add(m.what); mem.push(m); } }
+    if (mem.length) h += `<div class="jn-sec uw-label">What they remember of you</div><ul class="jn-mem">${mem.map((m) => `<li>${esc(MEMORY_TEXT[m.what])}<small>${ago(m.at)}</small></li>`).join('')}</ul>`;
+    return h;
+  }
+
+  _customs() {
+    const L = this.lore, have = CUSTOMS.filter((c) => L.customs.includes(c.id)), left = CUSTOMS.length - have.length;
+    const sp = Object.keys(L.names).length ? `<div class="jn-card"><h4><em>${esc(SPECIES.said)}</em> · ${esc(SPECIES.means)}</h4><p>${esc(SPECIES.about)}</p></div>` : '';
+    return `<div class="jn-cards">${sp}${have.map((c) => `<div class="jn-card"><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></div>`).join('')}${'<div class="jn-card lock"><h4>∿ ∿ ∿</h4><p>Not yet understood.</p></div>'.repeat(Math.min(left, 2))}</div>
+      ${left ? `<p class="jn-more">${left} more to learn. Some are told when you ask about a name.</p>` : ''}`;
+  }
+
+  _words() {
+    const L = this.lore, have = knownWords(L, this.events()), left = WORDS.length - have.length;
+    return `<div class="jn-cards">${have.map((w) => `<div class="jn-card"><h4><em>${esc(w.w)}</em></h4><p>${esc(w.means)}</p></div>`).join('')}</div>
+      ${left ? `<p class="jn-more">${left} more of their words still sound like resonance to you. Time among them, and Oru's songs, will make them clearer.</p>` : ''}`;
+  }
+
+  _memories() {
+    const P = this.g.player.progress, items = [];
+    for (const m of P.memories) if (RECOVERED[m]) items.push(RECOVERED[m]);
+    if (P.flags.sawMonument) items.push({ title: 'The edge of the land', text: 'The First Stratum ends there. Everything beyond is still unwritten.' });
+    const places = PLACES.filter((p) => this.visited.has(p.id));
+    const L = this.lore, wordOk = (w) => L && knownWords(L, this.events()).some((x) => x.w === w);
+    let h = `<div class="jn-sec uw-label">Recovered</div>`;
+    h += items.length ? `<div class="jn-cards">${items.map((m) => `<div class="jn-card"><h4>${esc(m.title)}</h4><p>${esc(m.text)}</p></div>`).join('')}</div>` : `<p class="jn-empty">Nothing yet. Memories wait where people once were: look for the light on the dais across the stream.</p>`;
+    h += `<div class="jn-sec uw-label">Places · ${places.length} of ${PLACES.length}</div>`;
+    h += `<ul class="jn-mem">${places.map((p) => `<li>${esc(p.title)}<small>${esc(p.word && wordOk(p.word) ? p.wordSub : p.sub)}</small></li>`).join('')}</ul>`;
+    return h;
+  }
+}

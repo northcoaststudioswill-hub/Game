@@ -1,0 +1,115 @@
+// What the Hollowfolk call themselves, each other and the things of the Hollow, and how a name is
+// given among them. The stranger learns it piece by piece: a name the first time they hear it said
+// aloud, a word once they understand enough of the language, the story of a name when someone
+// chooses to tell it. Everything learned is kept with the village's records (village.js `_lore`).
+//
+// How naming works, in short. A Hollowfolk is not named when they are made but the first time their
+// chamber is struck after firing: the note it gives is their *first note*, and no two are the same.
+// Their *said name* is that note spoken by a mouth (its vowel is the chamber's colour, its
+// consonant the way the note begins). A *deed name* is what they are known for. And every time the
+// Hollow remembers them for something, Oru sings a note onto the end of their *spire name*: only the
+// spire hears the whole of it. A name has always begun with a note. The Silent One's does not.
+
+/** Their own name for themselves, and what the stranger calls them. */
+export const SPECIES = {
+  said: 'Ouren', means: 'those who sound', walker: 'the Hollowfolk',
+  about: 'They call themselves the Ouren: those who sound. Fired from the valley clay, each with a hollow through the body that gives one note when struck, they hear one another before they see one another, and a thing that makes no sound is, to them, very nearly a thing that is not there.',
+};
+
+/** The customs of naming, in the order the stranger can come to know them. */
+export const CUSTOMS = [
+  { id: 'first-note', title: 'The first note', text: 'No one is named when they are made. When a new one has cooled, Oru strikes their chamber once, gently, and everyone in the Hollow listens. The note it gives is their first name, and no two have ever been the same.' },
+  { id: 'said-name', title: 'The said name', text: 'A said name is the first note put into a mouth. Its vowel is the colour of the chamber, its first sound the way the note begins: Tavi starts bright and runs upward; Oru is round and low and stays; Brann is struck, and holds.' },
+  { id: 'deed-name', title: 'Deed names', text: 'To strangers and in songs about them, they go by what they do: Who Sets the Stones, Who Keeps the Song, Who Cuts Chambers True. Calling someone by their first note is a closeness. Hearing it said aloud is how a stranger learns it.' },
+  { id: 'spire-name', title: 'The spire name', text: 'A name grows. Each time the Hollow remembers someone for something, Oru sings one more note onto the end of their name, into the spire. Only the spire hears anyone\'s whole name. Oru\'s own takes an evening to sing.' },
+  { id: 'silent-name', title: 'A name without a note', text: 'Every name in the Hollow\'s memory has begun with a note. Yours began with a silence. Oru sang it into the spire all the same: the first name it has ever kept that has no sound in it.' },
+];
+
+/**
+ * The people. said: the name; means: what the said name is heard as; deed: their deed name;
+ * seen: what the stranger calls them before hearing their name; note: their first note (indices on
+ * the voice's open scale, sung when the name is learned); spire: notes in their spire name;
+ * stories: told one at a time, when the stranger asks (in a later meeting) and they trust enough.
+ */
+export const NAMES = {
+  tavi: {
+    said: 'Tavi', means: 'a note that runs ahead of itself', deed: 'Who Sets the Stones', seen: 'the small turquoise one',
+    colour: '#8fd0c8', note: [2, 4, 5], spire: 9,
+    fired: 'Fired in the low kiln the year the spire was raised. Cracked in the cooling, and fired again by Brann, which makes them kiln-kin.',
+    stories: [
+      { trust: -1, text: 'My first note? It came out too high — everyone laughed, even Oru. Then it kept going. It ran right out of the Hollow and down the valley, Brann says. So: Tavi.' },
+      { trust: 0.15, text: 'I cracked in the cooling. Right across the chamber. Brann ground me open and fired me again, and the note came back. That is why Brann watches me like a kiln.' },
+      { trust: 0.3, text: 'My spire name is only nine notes long. Oru says the next one will be for you, if I am the one who brought you in. I am counting that as yes.' },
+    ],
+  },
+  oru: {
+    said: 'Oru', means: 'the low note that stays in a room after', deed: 'Who Keeps the Song', seen: 'the pale elder',
+    colour: '#ead9b0', note: [0, 2, 1, 0], spire: 61,
+    fired: 'Older than the spire. Four small chambers instead of one: Oru\'s first note was a chord, and the Hollow has never heard another.',
+    stories: [
+      { trust: -1, text: 'When I was struck, I gave four notes at once. No one knew which was my name. So they called me by the one that stayed in the room after the others had gone: Oru.' },
+      { trust: 0.1, text: 'I named everyone in this Hollow. I struck their chambers and listened, and told them who they were. You, I could not strike. So I listened to you not sounding, and named that.' },
+      { trust: 0.3, text: 'My spire name is sixty-one notes. On the longest night I sing all of it, and the spire sings it back, and for a little while I remember everything I have been.' },
+    ],
+  },
+  brann: {
+    said: 'Brann', means: 'a struck stone that does not crack', deed: 'Who Cuts Chambers True', seen: 'the broad red one',
+    colour: '#e6936c', note: [0, 0, 3], spire: 23,
+    fired: 'Not fired in this Hollow. Came up the valley long ago from a hollow further down, which is quiet now. Brann does not sing of it.',
+    stories: [
+      { trust: 0.1, text: 'Brann. A struck stone, that holds. Oru gave me the said name. The note I had before that, I keep.' },
+      { trust: 0.25, text: 'I was named in another hollow, down the valley. There is no one there now to say it. So the first note is mine alone.' },
+      { trust: 0.45, text: 'Walkers came to that hollow, once, with light in them. I do not say you are those. I say I remember.' },
+    ],
+  },
+  stranger: {
+    said: 'The Silent One', means: 'a name without a note', deed: 'Who Came Down Without a Sound', seen: 'the walker',
+    colour: '#f2c56b', note: [], spire: 1,
+    fired: 'Came down from the bright layers by the marker stones. Named by Oru at the listening stone: the first name the spire has kept that has no note in it.',
+    stories: [],
+  },
+};
+
+/** Their words. Learned once understanding passes `u` (or an event teaches them: `by`). */
+export const WORDS = [
+  { w: 'ouren', means: 'those who sound: what the Hollowfolk call themselves', u: 0.3 },
+  { w: 'ahn', means: 'a chamber; anything hollow that holds a note: a body, a room, a valley', u: 0.4 },
+  { w: 'velu', means: 'to listen. Ahn-Velu is the Listening Hollow', u: 0.5 },
+  { w: 'walker', means: 'one who comes down the valley without a chamber', by: 'met' },
+  { w: 'the bright layers', means: 'the strata above, where the light is, and where the stranger came from', by: 'met' },
+  { w: 'rhum', means: 'the spire\'s hum: a song that has been kept', u: 0.62 },
+  { w: 'the stone-greeting', means: 'kneeling with open hands: I am smaller than you, and I hold nothing', by: 'stranger-knelt' },
+  { w: 'kiln-kin', means: 'those fired by the same hands, or fired again', u: 0.66 },
+  { w: 'first note', means: 'the sound a chamber gives the first time it is struck; a true name', u: 0.64 },
+  { w: 'the listening stone', means: 'where they gather when the day turns, to hear Oru remember', u: 0.62 },
+];
+
+/** How their memories of the stranger read in the journal. */
+export const MEMORY_TEXT = {
+  'first-sight': 'Saw you first, by the marker stones.',
+  'stranger-struck': 'Saw you strike something.',
+  'stranger-raised-light': 'Saw you raise the light-arm.',
+  'stranger-left': 'Watched you walk away.',
+  'stranger-knelt': 'You knelt to them: the stone-greeting.',
+  'stranger-offered-hand': 'You held out an open hand.',
+  'touched-the-stranger': 'Touched your hand. It was warm.',
+  'stranger-showed-light': 'You showed them the light in your chest.',
+  'named-silent-one': 'Named you the Silent One.',
+  'stranger-bowed': 'You bowed your head to them.',
+  'stranger-asked-name': 'You asked about their name.',
+};
+
+/** A plain word for where the stranger stands with someone. */
+export function regard(rel) {
+  if (!rel || !rel.met) return rel && rel.trust < -0.1 ? 'afraid of you' : rel && rel.trust > 0.05 ? 'curious about you' : 'has not met you';
+  const t = rel.trust + rel.warmth * 0.5;
+  return t < -0.15 ? 'wary of you' : t < 0.2 ? 'watchful' : t < 0.45 ? 'open to you' : t < 0.75 ? 'fond of you' : 'trusts you';
+}
+
+/** Fresh lore state (merged over whatever was saved). */
+export const LORE_DEFAULTS = { understanding: 0.18, stage: 'unmet', name: null, scaredAt: 0, names: {}, told: {}, customs: [], words: [] };
+
+/** Words the stranger knows now, given understanding and what has happened. */
+export function knownWords(lore, events) {
+  return WORDS.filter((x) => lore.words.includes(x.w) || (x.u !== undefined && lore.understanding >= x.u) || (x.by && events.has(x.by)));
+}

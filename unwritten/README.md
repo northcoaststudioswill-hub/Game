@@ -29,8 +29,10 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |
 | Ray arm on / off (strike then fires) | G | D-pad right | Ray |
-| Laboratory | L or ` | — | Triple-tap the top-right corner |
-| Hints | H | — | — |
+| Pause (controls, settings, laboratory) | Esc | Start | ❚❚ (top right) |
+| Journal | Tab | Start → Journal | ▤ (top right) |
+| Laboratory | L or ` (or from the pause menu) | pause menu | pause menu |
+| First-steps card | H | — | — |
 | Answer (while choices are open) | 1 – 4 | A / X / Y / B | Tap the choice |
 
 Things to try in **The First Stratum**: wake in the chamber, walk the passage, take the stairs down
@@ -48,6 +50,23 @@ watched: you answer with your body (kneel, hold out a hand, show the light in yo
 the ray arm), and each of them remembers what you did. Their language is resonance. You understand
 a little more of it as you spend time with them. Once they have named you, **E / Y / tap** near one
 of them to listen.
+
+**Names.** Among the Hollowfolk (who call themselves the *Ouren*, those who sound) a name begins with a
+note: the first sound a chamber gives when it is struck after firing. Their spoken name is that note
+put into a mouth, their deed name is what they do, and the spire keeps a longer name for each of
+them that grows a note at a time. You learn a name by hearing someone say it aloud, and until then
+you know them only by how they look ("the broad red one"). You are the first name the spire has
+kept that has no note in it. In later meetings you can ask about someone's name (touch your chest,
+then turn your palm to them); if they trust you enough, they strike their chamber and tell you.
+Everything learned goes into the **journal**: names and meanings, each person's first note, what
+they remember of you, their customs, the words of theirs you understand, your recovered memories,
+and the places you have walked.
+
+**Interface.** A title screen, a pause menu (controls for every device, settings that are saved
+in the browser, the laboratory) and the journal, all navigable by touch, mouse, keyboard or
+gamepad. While playing, only integrity (top left), the pause and journal buttons, a place's
+name as you enter it and one context prompt are on screen. On a phone in landscape a conversation
+puts the line at the bottom left and the answers where the action buttons were.
 
 ## Develop
 
@@ -120,6 +139,7 @@ src/
     sedgen.js             generators: buttes, sweeps, prisms, wall strips, domes, discs
     layout.js             site plan + the analytic terrain height function
     firstStratum.js       the level: geometry batches + collision shapes
+    places.js             named places (shown as you enter them, kept in the journal)
     flora.js water.js sky.js distant.js terrain.js
   gameplay/
     playerState.js        health, attributes, memory abilities, anatomy slots, progression, choices
@@ -138,7 +158,13 @@ src/
     village.js            persistent records, daily schedules, steering, perception of and reactions to the stranger
     voice.js              resonant voices (buzz + breath through a chamber comb and formants), song, the spire's hum
     encounter.js          first contact and later conversations, staged live; memory and trust
-  ui/                     HUD, dialogue and choices, touch controls, laboratory panel
+    lore.js               names and naming customs, their words, how memories read in the journal
+  ui/
+    theme.js              the interface's design language: tokens, strata rules, line icons, key glyphs
+    hud.js                integrity, place names, prompt, toasts, notices, pause / journal buttons
+    menu.js journal.js    title, pause, settings, controls; the journal
+    dialogue.js touch.js  conversation lines and answers; touch stick and action arc
+    lab.js                the laboratory panel
 ```
 
 ### Extending it

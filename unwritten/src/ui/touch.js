@@ -1,43 +1,63 @@
-// Touch controls: a floating move stick under the left thumb, look-drag and
-// pinch-zoom everywhere else, and a small cluster of action buttons.
+// Touch controls: a floating move stick under the left thumb, look-drag and pinch-zoom everywhere
+// else, and the actions in an arc around the right thumb (drawn in the interface's line language,
+// theme.js). Strike is the anchor; jump, dodge and crouch sit one reach away; the wave and the ray
+// arm a little further. Reach appears, lit, only when there is something to reach for. While a
+// conversation asks for an answer the actions step back so the choices can take their place.
+
+import { style, icon } from './theme.js';
 
 const CSS = `
-.tc { position: fixed; inset: 0; z-index: 6; pointer-events: none; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.08em; color: #f6ead2; }
-.tc-stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 1px solid rgba(246,234,210,0.45); background: rgba(30,21,14,0.18); opacity: 0; transition: opacity .2s; }
+.tc { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: var(--uw-ivory); }
+.tc-stick { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(circle, rgba(22,16,12,0.06) 55%, rgba(22,16,12,0.28) 56%, rgba(22,16,12,0.28) 57%, transparent 58%); border: 1px solid rgba(244,232,207,0.4); }
+.tc-stick::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 1px solid rgba(244,232,207,0.16); }
 .tc-stick.on { opacity: 1; }
-.tc-stick.sprint { border-color: #f2c56b; box-shadow: 0 0 0 5px rgba(242,197,107,0.18); }
-.tc-nub { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(246,234,210,0.55); border: 1px solid rgba(255,255,255,0.7); }
-.tc-rest { position: absolute; left: calc(max(22px, env(safe-area-inset-left)) + 40px); bottom: calc(max(22px, env(safe-area-inset-bottom)) + 40px); width: 84px; height: 84px; border-radius: 50%; border: 1px dashed rgba(246,234,210,0.3); transition: opacity .3s; }
-.tc-btn { position: absolute; border-radius: 50%; border: 1px solid rgba(246,234,210,0.55); background: rgba(30,21,14,0.34); display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; text-transform: uppercase; }
-.tc-btn.down { background: rgba(242,197,107,0.45); border-color: #f2c56b; }
-.tc-btn.hidden { opacity: 0; pointer-events: none; }
-.tc-btn.glow { border-color: #f2c56b; box-shadow: 0 0 0 4px rgba(242,197,107,0.22); color: #ffe9bd; }
+.tc-stick.sprint { border-color: var(--uw-amber); box-shadow: 0 0 0 6px rgba(242,197,107,0.14); }
+.tc-nub { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255,240,212,0.75), rgba(244,232,207,0.4)); border: 1px solid rgba(255,250,240,0.8); }
+.tc-rest { position: absolute; left: calc(var(--uw-safe-l) + 34px); bottom: calc(var(--uw-safe-b) + 30px); width: 92px; height: 92px; border-radius: 50%; transition: opacity .3s;
+  border: 1px solid rgba(244,232,207,0.22); }
+.tc-rest::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1px solid rgba(244,232,207,0.22); }
+.tc-btn { position: absolute; border-radius: 50%; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle at 50% 40%, rgba(40,29,20,0.5), rgba(18,13,9,0.55)); border: 1px solid rgba(244,232,207,0.42); box-shadow: inset 0 0 0 3px rgba(20,15,11,0.25), inset 0 0 0 4px rgba(244,232,207,0.08);
+  transition: opacity .3s, transform .3s var(--uw-ease), background .12s, border-color .12s; }
+.tc-btn b { font: 600 8px/1 var(--uw-sans); letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.7; }
+.tc-btn.down { background: radial-gradient(circle, rgba(242,197,107,0.55), rgba(242,197,107,0.25)); border-color: var(--uw-amber); color: var(--uw-ink); transform: scale(0.94); }
+.tc-btn.hidden { opacity: 0; pointer-events: none; transform: scale(0.8); }
+.tc-btn.glow { border-color: var(--uw-amber); color: var(--uw-amber-hot); box-shadow: 0 0 0 5px rgba(242,197,107,0.16), 0 0 18px rgba(242,197,107,0.35); animation: uw-breathe 1.8s ease-in-out infinite; }
+.tc-btn.on { border-color: var(--uw-amber); color: var(--uw-amber-hot); }
+.tc.talk .tc-btn, .tc.off .tc-btn { opacity: 0; pointer-events: none; transform: scale(0.85); }
+.tc.talk .tc-btn, .tc.off .tc-btn, .tc-btn.hidden { animation: none; }
+.tc.off .tc-rest, .tc.off .tc-stick { opacity: 0; }
 `;
 
 export class TouchControls {
   constructor(input, canvas) {
     this.input = input; this.canvas = canvas;
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    style(CSS);
     const root = this.root = document.createElement('div'); root.className = 'tc'; document.body.appendChild(root);
     root.innerHTML = '<div class="tc-rest"></div><div class="tc-stick"><div class="tc-nub"></div></div>';
     this.stick = root.querySelector('.tc-stick'); this.nub = root.querySelector('.tc-nub'); this.rest = root.querySelector('.tc-rest');
-    const R = 'calc(max(18px, env(safe-area-inset-right)) + ', B = 'calc(max(18px, env(safe-area-inset-bottom)) + ';
-    const btn = (label, size, right, bottom, down, up) => {
-      const b = document.createElement('div'); b.className = 'tc-btn'; b.textContent = label;
-      b.style.cssText = `width:${size}px;height:${size}px;right:${R}${right}px);bottom:${B}${bottom}px);`;
+    // positions on arcs around Strike's centre (from the right and bottom edges, in px)
+    const C = { r: 66, b: 70 };
+    const btn = (label, ic, size, ang, rad, down, up) => {
+      const b = document.createElement('div'); b.className = 'tc-btn';
+      b.innerHTML = icon(ic, Math.round(size * 0.36)) + (size >= 50 ? `<b>${label}</b>` : '');
+      const a = ang * Math.PI / 180, x = C.r + Math.cos(a) * rad, y = C.b + Math.sin(a) * rad;   // 0° = left of Strike, 90° = above
+      b.style.cssText = `width:${size}px;height:${size}px;right:calc(var(--uw-safe-r) + ${x - size / 2}px);bottom:calc(var(--uw-safe-b) + ${y - size / 2}px);`;
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ } input.lastDevice = 'touch'; down(); });
       const end = (e) => { e.preventDefault(); b.classList.remove('down'); if (up) up(); };
       b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
       root.appendChild(b); return b;
     };
-    this.bAttack = btn('Strike', 84, 8, 30, () => input.pressAction('attack'));
-    this.bJump = btn('Jump', 66, 100, 12, () => { input.pressAction('jump'); input.touch.jumpHeld = true; }, () => { input.touch.jumpHeld = false; });
-    this.bDodge = btn('Dodge', 58, 88, 92, () => input.pressAction('dodge'));
-    this.bCrouch = btn('Crouch', 50, 10, 128, () => input.pressAction('crouch'));
-    this.bInteract = btn('Reach', 62, 150, 150, () => input.pressAction('interact'));
-    this.bWave = btn('Wave', 54, 176, 40, () => input.pressAction('wave'));
-    this.bArm = btn('Ray', 54, 238, 40, () => input.pressAction('arm'));
+    this.bAttack = btn('Strike', 'strike', 80, 0, 0, () => input.pressAction('attack'));
+    this.bJump = btn('Jump', 'jump', 62, 0, 96, () => { input.pressAction('jump'); input.touch.jumpHeld = true; }, () => { input.touch.jumpHeld = false; });
+    this.bDodge = btn('Dodge', 'dodge', 54, 42, 98, () => input.pressAction('dodge'));
+    this.bCrouch = btn('Crouch', 'crouch', 48, 84, 92, () => input.pressAction('crouch'));
+    this.bWave = btn('Wave', 'wave', 50, 18, 172, () => input.pressAction('wave'));
+    this.bArm = btn('Ray', 'ray', 50, 54, 170, () => input.pressAction('arm'));
+    this.bInteract = btn('Reach', 'reach', 62, 84, 160, () => input.pressAction('interact'));
     this.bInteract.classList.add('hidden', 'glow');
+    this._armed = null;
 
     this.moveId = null; this.looks = new Map(); this.origin = { x: 0, y: 0 }; this.pinch = 0;
     const RAD = 58;
@@ -87,4 +107,12 @@ export class TouchControls {
 
   setInteract(on) { this.bInteract.classList.toggle('hidden', !on); }
   setVisible(on) { this.root.style.display = on ? '' : 'none'; }
+  /** 'play' | 'talk' (choices on screen: actions step back) | 'off' (menus). */
+  setMode(m) { if (m === this.mode) return; this.mode = m; this.root.classList.toggle('talk', m === 'talk'); this.root.classList.toggle('off', m === 'off'); }
+  /** Strike becomes Fire while the ray arm is up. */
+  setArmed(on) {
+    if (on === this._armed) return; this._armed = on;
+    this.bAttack.innerHTML = icon(on ? 'fire' : 'strike', 29) + `<b>${on ? 'Fire' : 'Strike'}</b>`;
+    this.bArm.classList.toggle('on', on);
+  }
 }

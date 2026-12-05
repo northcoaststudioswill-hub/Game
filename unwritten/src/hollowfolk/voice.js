@@ -133,6 +133,25 @@ export class Voices {
     return end - t0;
   }
 
+  /**
+   * A first note: the sound of a chamber being struck, as it was when they were named. Struck
+   * ceramic (a bright click, then inharmonic partials decaying), on their own pitch, one note
+   * after another. A chord (Oru) strikes its notes almost together.
+   */
+  firstNote(p, notes, at = null) {
+    if (!this.ok || !notes || !notes.length) return;
+    const S = this.sound, v = this._v(p), pos = at || (p.pos ? { x: p.pos.x, y: p.pos.y + 0.4, z: p.pos.z } : null);
+    const out = S._out(pos, 0.22); if (!out) return;
+    const chord = notes.length > 3, gap = chord ? 0.06 : 0.34;
+    notes.forEach((n, i) => {
+      const f = v.f0 * 2 * Math.pow(2, SCALE[n] / 12), t = i * gap;
+      S._noise(out, { t, dur: 0.025, freq: f * 6, q: 2, gain: 0.25 });
+      S._tone(out, { t, freq: f, dur: 1.6, gain: 0.30 });
+      S._tone(out, { t, freq: f * 2.76, dur: 0.6, gain: 0.08 });
+      S._tone(out, { t, freq: f * 5.40, dur: 0.25, gain: 0.04 });
+    });
+  }
+
   /** The spire's hum: a wind-blown drone whose level follows nearness and the singing. */
   update(dt, listener, spire, singing) {
     if (!this.ok) return;
