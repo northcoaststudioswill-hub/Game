@@ -57,6 +57,10 @@ there are no asset files.
 - **Polish: S.K.A.T.E. shows how to do Fig's trick.** Under the letters, the HUD spells out the input with
   the glyphs of the device in hand (for example "X + stick right, then spin 180° in one air"), and on your
   set it reminds you any flip, grab or spin counts.
+- **New: Scrap City Locals.** Six new residents, one per district: Nana Rivet, Puddle, Glint, Shelly,
+  Pinch and Chip. Their gossip follows your progress, and each one hints at the nearest tape or gap you
+  haven't found in their patch. See "What's in the slice". Bot-tested (`qa/bots/locals.txt`), not yet
+  played by a person.
 - **New: the Concrete Crown**, a three-heat skate contest on the plaza with a new character, Marquee the
   raccoon MC. Beat Cal and three rivals to enter; then Kip goes up against Dot, Vex, Penny, Gully,
   Bramble, Fig and Cal at the skatepark, the canal and The Big Half. Win it to crown Kip (see "What's in
@@ -481,6 +485,23 @@ Once the story and Cal's session are done, the objective tracker points at the n
 then at The Deep End until its three gaps are found.
 Pause → City Goals lists all five with best results, and Records counts rivals beaten.
 
+**Scrap City Locals:** six residents who stayed on in the half-dark city, one per district. They don't hand
+out missions. Their gossip follows the story (the Doorbell Heist, the Heavy Core, the Galleria, the
+Lightworks, Grimlamp, the Crown and the rivals), and each one knows the secrets of their own patch.
+- **Nana Rivet** (plaza, east of the fountain): a tortoise in a shawl, knitting a copper-wire scarf.
+- **Puddle** (canal street side, west of the bridge): a frog still fishing in the canal, nine years dry.
+- **Glint** (junkyard): a monocled magpie with a sack of bolts.
+- **Shelly** (inside the Galleria): a snail in a tracksuit, still mall-walking her forty laps.
+- **Pinch** (the docks): a crab dock supervisor with a clipboard, supervising nothing since the ships
+  stopped.
+- **Chip** (construction site, by The Big Half): the beaver foreman who built the Big Half from leftover
+  tower plywood.
+
+Each talk gives the newest bit of gossip you haven't heard, then a tip: a hint for the nearest secret tape
+in their patch you haven't found, then a named gap you haven't landed (Glint counts your bolts instead).
+Once you've found everything, they say so. Meeting each one the first time pays 10 bolts, and Records
+counts locals met.
+
 **The Concrete Crown** (the city's skate contest, and the capstone of the rivals): **Marquee**, a raccoon
 MC in a sequinned jacket with a megaphone, runs it from a little stage with a CONCRETE CROWN sign on the
 plaza, west of the fountain. It opens once Cal's Canal Session is won and three rival sessions are
@@ -543,6 +564,7 @@ intensity follows the combo), synthesized SFX and creature babble for dialogue.
 | `docks.js` | The Container Docks: container line, tower, fence, sign, and the moving gantry crane with its goo hook |
 | `skate.js` | Game of S.K.A.T.E. with Fig: model, turn rules, Fig's trick list and make chances, letters HUD, results, save |
 | `crown.js` | The Concrete Crown: Marquee and the stage, unlock and objective, the three heats, the field's rolled scores, standings, rewards, the crown mesh Kip wears, save |
+| `locals.js` | Scrap City Locals: six resident models, their spots, story-aware gossip, per-district tape and gap tips, meeting bolts, save |
 | `runs.js` | Two-Minute Runs: the six spots, start, timer and HUD, buzzer grace, medals, bolts, spot goals, save |
 | `trickbook.js` | Trick Book: the list of board tricks with device-aware how-tos, learning from the combo feed, the pause button count, save |
 | `halfpipe.js` | The Big Half: walls, decks, roll-up ramps, deck rails, floodlights and sign |
@@ -675,6 +697,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/hover.txt` | The hover deck: locked in Style before a S.K.A.T.E. win (the button says how to unlock it) and can't be picked; beating Fig unlocks it with a toast; picking it hides the trucks and shows the pads; a light pool on the ground under the board that fades in the air; the hover hum exists; the soles stay on the deck through the bob; handling is unchanged (3 s of pushing reaches the same speed on hover and wheels); the choice is in the save, and a save without the win loads wheels. | 14 checks pass. The first version of the unlock toast used a real-time timer and never showed in a bot run; it now comes from the win dialog. |
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
+| `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
 | `bots/grab.txt` | All five grabs from a 6 m drop: Kip is grabbing in the air; the right hand (back or front) is on its spot on the board; both feet stay on the deck; going into the grab, holding it and the landing bail stay under 35° of bone turn per frame. | 20 checks pass. anim-pops' grab scenario is back to its old 30° maximum with no snaps. Found from side-view films of each move: the hand never reached the board before this. |
 | `bots/push.txt` | Push stroke on the dry canal floor: the pushing foot stays on the ground during contact, sweeps back along it and lifts clear on the swing; the front foot stays on the board; the body turns toward travel; at cruise speed strokes run whole with no twitching; letting go brings the foot home to the board; the pushing shoe never passes through the deck from stepping off to stepping back on; both feet point down the board while pushing. | 7 checks pass. The bot caught a mistake of mine that the visual check missed: a code comment had swallowed the line that passes the stroke phase to the animation, so the foot sat at the plant spot without moving. anim-pops has no new spikes: an ollie mid-push first snapped the front leg 47° in one frame, so the push now fades out more gently in the air. A version where speed only came while the foot was down changed the speed profile enough to fail the pool, Skate School and gap bots, so the physics stays exactly as it was. Later: the clip check showed the pushing shoe inside the deck edge in 61 of 78 frames; now 0 of 104, and 9 checks pass. |
 | `flow-hud.js` | HUD overlays under the pad driver and real touch: S.K.A.T.E. (match phase with a two-part trick on the last letter, then your set) and a Two-Minute Run with spot goals. Fails if the box leaves the screen, overlaps the minimap, hearts, bolts, form bar or pause button, a toast covers it, or the objective line or school card still shows. | Passes on iPhone SE, iPhone 13 and iPad Pro 11 (portrait and landscape), and on the pad at 1920×1080, 1366×768 and 1280×720. Found the overlaps listed under Status. Also found that the first fix for toasts measured the box before its text was filled in and ignored the HUD zoom on phones; both are fixed. |

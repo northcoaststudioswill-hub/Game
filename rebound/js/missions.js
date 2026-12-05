@@ -55,6 +55,7 @@ export class Missions {
   talk(id) {
     const s = this.s, g = this.g;
     if (g.crown?.talk(id)) return;
+    if (g.locals?.talk(id)) return;
     if (g.skate?.talk(id)) return;
     if (g.sessions?.talk(id)) return;
     if (g.lux?.talk(id)) return;

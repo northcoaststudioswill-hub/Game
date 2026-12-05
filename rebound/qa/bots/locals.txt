@@ -1,0 +1,49 @@
+// Scrap City Locals: six residents stand in their districts; talking to one the first time introduces them,
+// pays 10 bolts and counts in Records; each gives a line of gossip that follows the story (the newest true
+// line first, then they cycle) and a tip for the nearest tape you haven't found in their patch, then gaps;
+// tips move on as you find things; everything is saved.
+return (async()=>{
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const g=game,L=g.locals,E=g.entities,out=[];
+const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m);
+const lines=()=>g.dlg?g.dlg.lines.map(l=>l.join(': ')).join(' | '):'';
+const finish=async()=>{ let n=0; while(g.dlg && n++<40) { T.run(8/60,{},{0:['A'],6:['-A']}); await sleep(0); } T.run(0.1); };
+const at=(id)=>L.list.find(n=>n.q.id===id);
+const talk=async(id)=>{ const n=at(id), f=n.q.face; T.place(n.p.x+Math.sin(f)*1.8,n.p.y+0.05,n.p.z+Math.cos(f)*1.8,f+Math.PI,'foot'); T.run(0.3,{}); const pr=document.querySelector('#prompt')?.textContent||''; g.missions.talk(n.id); await sleep(0); return pr; };
+ok(L.list.length===6 && L.list.every(n=>E.npcs.includes(n)), 'six locals stand in the city');
+ok(L.list.every(n=>Math.abs(n.p.y-g.world.ground(n.p.x,n.p.z,4,{normal:new n.p.constructor()}).y)<0.05), 'each one stands on the ground');
+// 1. first meeting
+for(const t of E.tapes){ t.got=false; } g.gaps.found={};
+const b0=g.boltCount; const pr=await talk('nana'); const l1=lines();
+ok(/Talk to Nana Rivet/.test(pr), `the prompt names them (${pr.trim().slice(0,40)})`);
+ok(/I'm Nana Rivet/.test(l1) && /fountain|plaza/i.test(l1), 'Nana introduces herself and gossips about the plaza');
+ok(/crown was|mascot used to wear a crown/i.test(l1), 'her tip is for the Mascot\'s Crown tape, the nearest one you haven\'t found');
+await finish();
+ok(g.boltCount-b0===10 && L.met===1, `meeting her pays 10 bolts and counts (${L.met}/6)`);
+// 2. tips move on
+E.tapes.find(t=>t.id==='t1').got=true;
+await talk('nana'); const l2=lines(); await finish();
+ok(!/I'm Nana Rivet/.test(l2) && /billboard/i.test(l2), 'with that tape found, her tip moves to the Billboard Hideout');
+ok(g.boltCount-b0===10, 'talking again pays nothing more');
+E.tapes.find(t=>t.id==='t0').got=true; await talk('nana'); const l3=lines(); await finish();
+ok(/over the old mascot robot/i.test(l3), 'with her tapes found, she tips a gap: Over the Robot');
+for (const id of ['robot','stairs','handrail']) g.gaps.found[id]=true; await talk('nana'); const l4=lines(); await finish();
+ok(/Nothing left around here/.test(l4), 'with everything found she says so');
+// 3. gossip follows the story
+g.boss.s.beaten=true; await talk('nana'); const l5=lines(); await finish();
+ok(/street lamps came back/i.test(l5), 'after Grimlamp, Nana talks about the lights coming back (the newest news first)');
+await talk('nana'); const l6=lines(); await finish();
+ok(!/street lamps came back/i.test(l6), 'talking again moves on to another line');
+// 4. the rest of the cast
+const want={puddle:/Puddle/,glint:/Glint/,shelly:/Shelly/,pinch:/Pinch/,chip:/Chip/};
+for (const id in want){ await talk(id); const l=lines(); ok(want[id].test(l) && l.split(' | ').length===3, `${at(id).q.name} (${at(id).q.area}): hello, gossip and a tip`); await finish(); }
+ok(L.met===6, 'all six met');
+g.pause(true); g.panel('style'); ok(/6\/6\s*Locals met/.test(document.querySelector('#records').textContent), 'Records shows locals met 6/6'); g.pause(false);
+g.save(); const sv=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/rebound/i.test(k)&&!/settings/.test(k))));
+ok(sv.locals && Object.keys(sv.locals.met).length===6, 'who you\'ve met is saved');
+// 5. every tip and every gossip line names something real
+const PE=L.list.map(n=>n.q); const tapeIds=E.tapes.map(t=>t.id);
+ok(PE.every(q=>q.tapes.every(id=>tapeIds.includes(id)) && q.gaps.every(id=>L.gapIds.includes(id))), 'every tip points at a real tape or gap');
+let bad=[]; for(const q of PE) for(const [c] of q.chat) { try { c(g); } catch(e){ bad.push(q.id); } }
+ok(!bad.length, `every gossip condition runs (${bad.join(',')||'none failed'})`);
+return out; })();
