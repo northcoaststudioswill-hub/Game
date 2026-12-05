@@ -109,6 +109,7 @@ function drawJune(x, y, f, o = {}) {
 // ---------- portraits for the cards ----------
 function bust(who, x, y, s) {
   if (who in { trish: 1, kael: 1, feed: 1, reed: 1, todd: 1 }) return bust2(who, x, y, s);
+  if (typeof bust3 === 'function' && bust3(who, x, y, s)) return;
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   const shoulders = (c) => paper(RR(-17, -4, 34, 18, 9), c);
   const head = (c, ry) => paper(EL(0, -15, 10.5, ry || 11.5), c || SKIN);

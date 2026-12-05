@@ -94,7 +94,7 @@ const NUMW = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'N
 function drawHUD() {
   const p = G.p;
   paper(RR(4, 4, 204, 21, 6), 'rgba(255,250,236,.94)', { sh: 1.4 });
-  bust(G.hero ? G.hero.who : 'zeke', 15, 22, 0.42); text('x' + G.lives, 24, 19, { size: 11, f: FT });
+  { const hw = G.hero ? G.hero.who : 'zeke'; cx.save(); cx.beginPath(); cx.arc(15, 14, 8.5, 0, 7); cx.fillStyle = COL[hw] || '#ccc'; cx.fill(); cx.clip(); bust(hw, 15, 21, 0.4); cx.restore(); cx.beginPath(); cx.arc(15, 14, 8.5, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 0.8; cx.stroke(); } text('x' + G.lives, 24, 19, { size: 11, f: FT });
   drawPate(52, 14); text(String(G.pate), 60, 19, { size: 11, f: FT });
   for (let i = 0; i < 3; i++) text('J', 92 + i * 11, 20, { size: 13, f: FT, c: i < G.J ? '#ffd23a' : 'rgba(42,29,40,.22)', out: i < G.J ? 2 : 0 });
   cx.save(); cx.translate(134, 14); cx.scale(0.8, 0.8); drawNote(0, 0, 0); cx.restore(); text(G.notes + '/3', 142, 19, { size: 11, f: FT });
@@ -127,7 +127,7 @@ function drawCaption() {
   cx.save(); cx.translate(0, (1 - inA) * 20);
   paper(RR(36, y - h + 32, 408, h, 7), c.who === 'patch' ? '#fffdf2' : '#fffaf0', { sh: 2 });
   if (c.who === 'patch') { cx.save(); cx.translate(58, y - h + 32 + h / 2); cx.scale(1.3, 1.3); drawNote(0, 0, 0); cx.restore(); }
-  else { cx.save(); cx.beginPath(); cx.arc(58, y - h + 32 + h / 2, 13, 0, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 58, y - h + 32 + h / 2 + 14, 0.62); cx.restore();
+  else { cx.save(); cx.beginPath(); cx.arc(58, y - h + 32 + h / 2, 13, 0, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 58, y - h + 32 + h / 2 + 11, 0.62); cx.restore();
     cx.beginPath(); cx.arc(58, y - h + 32 + h / 2, 13, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke(); }
   text(NAME[c.who] || '', 78, y - h + 32 + 11, { size: 8.5, f: FT, c: c.who === 'patch' ? '#c83838' : '#6a5a64' });
   lines.forEach((l, i) => text(l, 78, y - h + 32 + 23 + i * 13, { size: 12.5 }));
@@ -175,7 +175,7 @@ function drawCards() {
     wrap(body, 370, sz).forEach((l, i) => text(l, 54, (full > 3 ? 192 : 196) + i * lh, { size: sz, c: '#3a2a1a' }));
   } else {
     paper(RR(22, 140, 436, 108, 9), '#fffaf0', { sh: 3 });
-    cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 252, 2.3); cx.restore();
+    cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 230, 2.1); cx.restore();
     cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.stroke();
     paper(RR(128, 146, 14 + NAME[c.who].length * 8, 17, 4), COL[c.who] || '#ccc', { sh: 1 });
     text(NAME[c.who], 134, 159, { size: 11, f: FT, c: '#fff', out: 2.5 });
@@ -217,7 +217,7 @@ function drawDead() {
     if (d.t < 18 + i * 26) return;
     const y = 124 + i * 36;
     paper(RR(50, y, 380, 30, 6), '#fffaf0', { sh: 2 });
-    cx.save(); cx.beginPath(); cx.arc(68, y + 15, 11, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, 68, y + 27, 0.52); cx.restore();
+    cx.save(); cx.beginPath(); cx.arc(68, y + 15, 11, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, 68, y + 24, 0.52); cx.restore();
     text(NAME[who], 86, y + 11, { size: 8, f: FT, c: '#6a5a64' });
     text(s2, 86, y + 24, { size: 12.5 });
   });
@@ -235,14 +235,14 @@ function drawBonus() {
   text("WHO'S THAT J?", VW / 2, 34, { size: 28, f: FT, al: 'center', c: '#ffd23a', out: 5 });
   text(`Brick's game show · question ${b.i + 1} of 3`, VW / 2, 50, { size: 11, al: 'center', c: '#fff6e0' });
   paper(RR(30, 60, 420, 96, 9), '#fffaf0', { sh: 3 });
-  cx.save(); cx.beginPath(); rrp(40, 70, 72, 76, 7); cx.fillStyle = COL.brick; cx.fill(); cx.clip(); bust('brick', 76, 158, 2); cx.restore();
+  cx.save(); cx.beginPath(); rrp(40, 70, 72, 76, 7); cx.fillStyle = COL.brick; cx.fill(); cx.clip(); bust('brick', 76, 140, 1.8); cx.restore();
   text('BRICK', 124, 84, { size: 10, f: FT, c: COL.brick });
   wrap('"' + q[0] + '"', 310, 16).forEach((l, i) => text(l, 124, 104 + i * 18, { size: 16 }));
   J_OPTS.forEach((k, i) => {
     const x = 45 + i * 135, sel = b.res ? k === b.res.who || i === b.sel : i === b.sel;
     const col = b.res ? (k === b.res.who ? '#7ad86a' : i === b.sel ? '#e86a5a' : '#fffaf0') : (sel ? '#ffd23a' : '#fffaf0');
     paper(RR(x, 168, 120, 64, 8), col, { sh: 2.5, line: sel ? 2 : 1 });
-    cx.save(); cx.beginPath(); rrp(x + 6, 174, 46, 52, 6); cx.fillStyle = COL[k]; cx.fill(); cx.clip(); bust(k, x + 29, 232, 1.25); cx.restore();
+    cx.save(); cx.beginPath(); rrp(x + 6, 174, 46, 52, 6); cx.fillStyle = COL[k]; cx.fill(); cx.clip(); bust(k, x + 29, 222, 1.25); cx.restore();
     text(NAME[k].replace('MAYOR ', ''), x + 58, 196, { size: 12, f: FT });
     text(TOUCH ? 'tap' : 'press ' + (i + 1), x + 58, 212, { size: 10, c: '#6a5a64' });
   });
@@ -256,6 +256,11 @@ function drawTitle() {
   drawBG(T * 0.5, 0, false);
   paper(() => { cx.beginPath(); cx.moveTo(-5, 222); for (let x = 0; x <= VW + 10; x += 16) cx.lineTo(x, 220 + hsh(x) * 3); cx.lineTo(VW + 5, VH + 5); cx.lineTo(-5, VH + 5); cx.closePath(); }, '#8e5c3a', { sh: 0 });
   paper(() => { cx.beginPath(); cx.moveTo(-5, 218); for (let x = 0; x <= VW + 10; x += 8) cx.lineTo(x, 218 + hsh(x * 0.3) * 2); for (let x = VW + 10; x >= -5; x -= 4) cx.lineTo(x, 224 + (x / 4 % 2) * 2.5); cx.closePath(); }, '#6cbf4a', { sh: 0, line: 0.9 });
+  // the rest of the town, lined up behind them: it's everybody's season now
+  ['june', 'vern', 'gary', 'glenn', 'mort', 'kael', 'cache', 'trish', 'todd'].forEach((w, i) => {
+    const x = 182 + i * 16.5, hop = (T + i * 23) % 260 < 14 ? Math.sin(((T + i * 23) % 260) / 14 * Math.PI) * 5 : 0;
+    drawCast(w, x, 214 - (i % 2) * 3 - hop, i < 4 ? -1 : 1, { air: hop > 0 });
+  });
   drawZeke(118, 220, 1, { ph: T * 0.18 }); drawBeef(150, 220, 1, { ph: T * 0.18, judge: (T % 200) < 40 });
   for (let i = 0; i < 4; i++) { const hop = Math.abs(Math.sin(T * 0.07 + i * 1.3)) * 14; drawSpawn(330 + i * 28, 220 - hop, -1, { ph: T * 0.2 + i, id: i * 9 + BF, kind: i === 2 ? 'x' : 'w' }); }
   cx.save(); cx.translate(VW / 2, 0);
@@ -267,7 +272,7 @@ function drawTitle() {
   text('ADVANCE', 0, 128, { size: 46, f: FT, al: 'center', c: '#ffd23a', out: 6 });
   cx.restore();
   paper(RR(-118, 140, 236, 22, 6), '#fffaf0', { sh: 2 });
-  text('A Zeke and Beef platformer · Season 1', 0, 156, { size: 14, al: 'center' });
+  text('A Mistake Bay platformer · Season 1', 0, 156, { size: 14, al: 'center' });
   cx.restore();
   if ((T >> 5) % 2 === 0) { if (glyphMode() === 'touch') text('TAP TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); else ptext('PRESS {any} TO START', VW / 2, 252, { size: 15, f: FT, al: 'center', c: '#fff', out: 4 }); }
   if (PADS.length) { drawPadIcon(14, 11, 0.8); text(PADS.length > 1 ? `${PADS.length} controllers ready` : `${PADS[0].name} ready`, 26, 14.5, { size: 10, c: '#fff', out: 2.5 }); }
@@ -279,7 +284,7 @@ function drawOver() {
   cx.save(); cx.translate(VW / 2, 70); cx.rotate(-0.08); cx.strokeStyle = '#ff4a4a'; cx.lineWidth = 4; cx.strokeRect(-130, -32, 260, 60);
   text('CANCELLED.', 0, 14, { size: 40, f: FT, al: 'center', c: '#ff4a4a' }); cx.restore();
   paper(RR(70, 130, 340, 74, 9), '#fffaf0', { sh: 3 });
-  cx.save(); cx.beginPath(); rrp(80, 138, 58, 58, 6); cx.fillStyle = COL.vern; cx.fill(); cx.clip(); bust('vern', 109, 202, 1.5); cx.restore();
+  cx.save(); cx.beginPath(); rrp(80, 138, 58, 58, 6); cx.fillStyle = COL.vern; cx.fill(); cx.clip(); bust('vern', 109, 192, 1.4); cx.restore();
   text('VERN', 150, 152, { size: 10, f: FT, c: '#6a5a64' });
   text('Two stars. Would not recommend.', 150, 172, { size: 15 });
   text('Air is free. Lives are not.', 150, 190, { size: 15 });
@@ -334,7 +339,7 @@ function drawMenu() {
     else { cx.fillStyle = '#2a2030'; cx.fillRect(x + 6, y + 6, 92, 70); for (let k = 0; k < 40; k++) { cx.fillStyle = hsh(k + BF) > 0.5 ? 'rgba(255,255,255,.4)' : 'rgba(255,60,200,.3)'; cx.fillRect(x + 6 + hsh(k * 3 + BF) * 92, y + 6 + hsh(k * 7 + BF) * 70, 3, 1); } }
     cx.restore();
     cx.beginPath(); rrp(x + 6, y + 6, 92, 70, 6); cx.strokeStyle = INK; cx.lineWidth = 1; cx.stroke();
-    if (open) { const who = ['june', 'vern', 'brick', 'glenn', 'todd', 'kael', 'cache'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 80, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
+    if (open) { const who = ['june', 'vern', 'brick', 'glenn', 'todd', 'kael', 'cache'][i]; cx.save(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.fillStyle = COL[who]; cx.fill(); cx.clip(); bust(who, x + 82, y + 77, 0.62); cx.restore(); cx.beginPath(); cx.arc(x + 82, y + 66, 13, 0, 7); cx.stroke(); }
     else text('?', x + 52, y + 54, { size: 30, f: FT, al: 'center', c: '#fff', out: 3 });
     text('EPISODE ' + ep.n, x + 9, y + 92, { size: 9, f: FT, c: COL.june });
     wrap(open ? ep.title : 'NOT YET AIRED', 90, 12.5, FT).forEach((l, k) => text(l, x + 9, y + 107 + k * 13, { size: 12.5, f: FT, c: open ? INK : '#8a7a84' }));

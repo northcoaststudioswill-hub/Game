@@ -217,3 +217,61 @@ function drawLinda() {
   paper(RR(x - 5, y - 12, 12, 2.2, 1), '#2a2a30', { sh: 0, line: 0.3 }); // sunglasses, pushed up
   cx.fillStyle = '#c84a6a'; cx.fillRect(x - 0.5, y - 3.4, 4, 0.9);
 }
+
+// ---------- full portraits for the people who only had a note ----------
+// Same frame as bust() in art.js: shoulders from y -4, a head centred at y -15. They match their sprites.
+function bust3(who, x, y, s) {
+  const BUSTS = { triston: 1, kyron: 1, keith: 1, scapula: 1, volt: 1, linda: 1 };
+  if (!BUSTS[who]) return false;
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  const eye = (ex, yy) => { cx.fillStyle = INK; cx.beginPath(); cx.arc(ex, yy, 1.3, 0, 7); cx.fill(); };
+  const P = PEOPLE[who];
+  if (P) {
+    const w = P.wide || 1;
+    paper(RR(-17 * w, -4, 34 * w, 18, 9), P.shirt);
+    paper(EL(0, -15, 10.5 * Math.min(w, 1.12), 11.5), SKIN);
+    if (P.style === 'buzz') paper(() => { cx.beginPath(); cx.ellipse(0, -20, 11, 7, 0, Math.PI, 0); cx.closePath(); }, P.hair, { sh: 0 });
+    if (P.style === 'cap') {
+      paper(RR(-11.5, -16, 3, 7, 1.5), P.hair, { sh: 0, line: 0.6 }); paper(RR(8.5, -16, 3, 7, 1.5), P.hair, { sh: 0, line: 0.6 });
+      paper(() => { cx.beginPath(); cx.ellipse(0, -20.5, 11.5, 7.5, 0, Math.PI, 0); cx.closePath(); }, P.cap, { sh: 0.8 });
+      paper(RR(0, -22, 17, 3.4, 1.6), P.cap, { sh: 0.6 });
+    }
+    if (P.style === 'beard') {
+      paper(() => { cx.beginPath(); cx.ellipse(0, -20.5, 11.5, 6.5, 0, Math.PI, 0); cx.closePath(); }, P.hair, { sh: 0 });
+      paper(() => { cx.beginPath(); cx.moveTo(-11.5, -14); cx.quadraticCurveTo(-11, 0, 0, 1); cx.quadraticCurveTo(11, 0, 11.5, -14); cx.quadraticCurveTo(6, -6, 0, -7); cx.quadraticCurveTo(-6, -6, -11.5, -14); cx.closePath(); }, P.hair, { sh: 0.6 });
+    }
+    if (P.style === 'swoop') paper(() => { cx.beginPath(); cx.moveTo(-11, -15); cx.quadraticCurveTo(-3, -34, 15, -22); cx.quadraticCurveTo(4, -24, -11, -15); cx.closePath(); }, P.hair, { sh: 0.8 });
+    eye(-4.5, -14); eye(4.5, -14);
+    cx.fillStyle = INK;
+    if (who === 'triston') { // allergies, always
+      cx.fillRect(-7, -18.4, 5, 1); cx.fillRect(2, -18.4, 5, 1);
+      paper(CI(1, -10.5, 2), '#e87070', { sh: 0, line: 0.6 }); cx.fillStyle = INK; cx.fillRect(-2.5, -6.5, 5, 1);
+      paper(RR(-14, 2, 9, 7, 1.5), '#fff', { sh: 0, line: 0.6 }); // a tissue in the pocket
+    } else if (who === 'kyron') { cx.fillRect(-3, -7, 6, 1); cx.fillRect(-7, -17.6, 5, 1); cx.fillRect(2, -17.6, 5, 1); }
+    else if (who === 'keith') { cx.fillRect(-7, -18, 5, 1.4); cx.fillRect(2, -18, 5, 1.4); paper(RR(-3, -6, 6, 1.8, 0.9), '#8a3a2a', { sh: 0, line: 0.4 }); }
+    else if (who === 'scapula') { // the jaw, worked on
+      cx.fillRect(-2.5, -7, 5, 1);
+      cx.strokeStyle = 'rgba(42,29,40,.55)'; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(-9, -9); cx.lineTo(-3, -3.6); cx.lineTo(3, -3.6); cx.lineTo(9, -9); cx.stroke();
+      paper(PL([-4, -4, 0, 4, 4, -4]), '#f6f6ff', { sh: 0, line: 0.6 });
+    }
+  } else if (who === 'volt') { // hood up, headphones on, always. Eleven viewers.
+    paper(RR(-17, -4, 34, 18, 9), COL.volt); paper(RR(-1, -3, 2, 10, 1), '#fff', { sh: 0, line: 0 });
+    paper(() => { cx.beginPath(); cx.arc(0, -16, 14, Math.PI * 0.82, Math.PI * 2.18); cx.closePath(); }, '#c85010', { sh: 0.8 });
+    paper(EL(1, -14, 9, 10), SKIN, { sh: 0 });
+    paper(RR(-14, -19, 5, 10, 2), '#2a2a30', { sh: 0.6 }); paper(RR(10, -19, 5, 10, 2), '#2a2a30', { sh: 0.6 });
+    eye(-2.5, -15); eye(5, -15); cx.fillStyle = INK; cx.fillRect(-1, -8, 6, 1);
+    cx.fillStyle = '#ff3a3a'; if ((T >> 4) % 2) { cx.beginPath(); cx.arc(-11, -22, 1.6, 0, 7); cx.fill(); } // live
+  } else if (who === 'linda') { // the lake, or the pool: hers
+    paper(RR(-20, 4, 40, 12, 3), '#3a7ab8', { sh: 0 });
+    paper(() => { cx.beginPath(); cx.moveTo(-7, 6); cx.quadraticCurveTo(-8, -8, -2, -14); cx.lineTo(8, -14); cx.quadraticCurveTo(6, -4, 7, 6); cx.closePath(); }, COL.linda, { sh: 1 });
+    paper(EL(2, -18, 13, 9), COL.linda, { sh: 1 });
+    for (const ex of [-3, 7]) {
+      paper(CI(ex, -20, 3.6), '#fff', { sh: 0, line: 0.7 }); cx.fillStyle = INK; cx.fillRect(ex - 0.5, -21, 1.6, 2.2);
+      cx.strokeStyle = INK; cx.lineWidth = 0.8; for (const k of [-1, 0, 1]) { cx.beginPath(); cx.moveTo(ex + k * 2, -23.4); cx.lineTo(ex + k * 2.8, -25.8); cx.stroke(); }
+    }
+    cx.strokeStyle = INK; cx.lineWidth = 0.9; cx.beginPath(); cx.arc(4, -15, 3, 0.3, Math.PI - 0.3); cx.stroke();
+    cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1; for (const wx of [-14, 12]) { cx.beginPath(); cx.arc(wx, 8, 4, Math.PI, 0); cx.stroke(); }
+  }
+  cx.restore();
+  return true;
+}
