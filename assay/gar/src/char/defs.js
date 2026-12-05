@@ -7,21 +7,22 @@
 export const KAEL = {
   name: 'Kael', canon: 'Gilded Kael Brennick, cadet of House Violet under a bought name. Day nineteen.',
   height: 1.86,                 // the Gilding wired his long bones for height
-  build: { shoulders: 0.226, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.12, thigh: 1.05, calf: 1.05, neckW: 1.08, hand: 1.07, head: 1.0, torso: 0.96, leg: 1.05, arm: 1.0 },   // long bones: the Gilding's height is in the legs
+  build: { shoulders: 0.212, chest: 1.06, waist: 0.92, hipW: 0.96, depth: 1.02, muscle: 1.1, thigh: 1.05, calf: 1.05, neckW: 1.06, hand: 1.05, head: 1.06, torso: 0.96, leg: 1.06, arm: 1.0 },   // long bones: the Gilding's height is in the legs
   skin: '#c8976d', lip: '#a8705c',
   face: {
-    jaw: 1.06, chin: 1.02, cheek: 1.05, narrow: 0.98, faceLen: 1.0, eyeSize: 1.05, eyeSpacing: 1.0, eyeTilt: 3,
-    lidOpen: 0.68, nose: 1.02, mouth: 1.02, brow: 0.0006, browAsym: 3, browAngle: 1.2, browArch: 0.7, browThick: 1.15,
-    iris: '#dca63a', irisSize: 0.56, brow_: 'dark gold', browCol: '#6a4718',
+    // open, level, a little wary: a furnace hand's face under a bought name
+    jaw: 1.06, chin: 1.02, cheek: 1.05, narrow: 0.98, faceLen: 1.0, eyeSize: 1.04, eyeSpacing: 1.0, eyeTilt: 3, eyeSharp: 0.55,
+    lidOpen: 0.68, nose: 1.02, mouth: 1.02, brow: 0.0, browAsym: 3, browAngle: 1.3, browArch: 0.6, browThick: 1.25, smile: 0.05,
+    iris: '#dca63a', irisSize: 0.56, browCol: '#6a4718',
   },
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
   hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, seed: 11, volume: 0.3, line: 0.2 },
-  palette: { plate: '#cfbf9f', gilt: '#d4a446', cloth: '#4b2a70', under: '#2d1b45', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
+  palette: { plate: '#dccaa2', gilt: '#d4a446', cloth: '#5a2488', under: '#2a1a40', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
-    cuirass: { off: 0.014 }, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.06, lames: 2 }, tassetLen: 0.3,
+    cuirass: {}, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.06, lames: 2 }, tassetLen: 0.3, belt: true, sash: { len: 0.2, w: 0.055 },
     sword: { len: 0.82, width: 0.027, guard: 0.15 }, ram: 'L', washer: true,
-    cape: { w: 0.36, len: 0.6, color: '#4a1f66', hem: '#d2a34a' },
+    cape: { w: 0.32, len: 0.62, color: '#5a2488', hem: '#d2a34a' },
   },
   // he learned from a furnace before he learned their forms
   move: { cadence: 1.0, stride: 1.06, stance: 1.15, guardHigh: 0.85, lean: 6, bounce: 1.1, anticipation: 0.9, recovery: 1.15, turn: 1.25, formal: 0.2, confidence: 0.85, nerves: 0.1 },
@@ -32,18 +33,19 @@ export const KAEL = {
 export const VANT = {
   name: 'Vant', canon: 'Captain Vant of House Teal. Appearance provisional.', provisional: true,
   height: 1.9,
-  build: { shoulders: 0.204, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 0.96, head: 0.97, torso: 1.02, leg: 1.04, arm: 1.03 },
+  build: { shoulders: 0.194, chest: 0.95, waist: 0.86, hipW: 0.9, depth: 0.95, muscle: 0.88, thigh: 0.95, calf: 0.95, neckW: 0.92, neck: 1.15, hand: 0.96, head: 1.02, torso: 1.02, leg: 1.05, arm: 1.03 },
   skin: '#e3bea0', lip: '#b98276',
   face: {
-    jaw: 0.92, chin: 1.12, cheek: 1.18, narrow: 0.95, faceLen: 1.03, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: -2,
-    lidOpen: 0.6, nose: 1.14, mouth: 0.9, brow: -0.0004, browAsym: 0, browAngle: -0.6, browArch: 0.4, browThick: 0.9,
+    // long, narrow, composed: narrow eyes under high arched brows, a long nose, a thin mouth
+    jaw: 0.93, chin: 1.08, cheek: 1.1, narrow: 0.95, faceLen: 1.05, eyeSize: 0.9, eyeSpacing: 0.96, eyeTilt: 6, eyeSharp: 0.95,
+    lidOpen: 0.5, nose: 1.16, mouth: 0.86, brow: 0.0012, browAsym: 0, browAngle: 0.5, browArch: 1.2, browThick: 0.8, smile: 0.0, lash: 0.85,
     iris: '#e0c26c', irisSize: 0.5, browCol: '#3a2a20',
   },
   hair: { style: 'tied', color: '#4a3324', seed: 5, line: 0.1 },
   palette: { plate: '#f2ede1', gilt: '#cdb27c', cloth: '#1f6e69', under: '#1c3a39', leather: '#30302c', glove: '#2b2d2a', boot: '#252522', bronze: '#8f7a5a', steel: '#d6dade', accent: '#1f6e69' },
   gloved: true,
   gear: {
-    cuirass: { off: 0.013 }, gorget: { high: 0.048 }, fauld: 2, pauldron: { size: 1.14, lames: 1, mat: 'accent' }, tassetLen: 0.36, fauldMat: 'accent',
+    cuirass: {}, gorget: { high: 0.048 }, fauld: 2, pauldron: { size: 1.14, lames: 1, mat: 'accent' }, tassetLen: 0.36, fauldMat: 'accent',
     sword: { len: 0.92, width: 0.022, guard: 0.17, guardMat: 'steel', gripMat: 'cloth' },
     tabard: { len: 0.22, w: 0.088 },
   },
@@ -54,17 +56,19 @@ export const VANT = {
 export const LUCAN = {
   name: 'Lucan', canon: 'Lucan Aurel. The High Auditor had a son. Watching from the ridge.',
   height: 1.88,
-  build: { shoulders: 0.218, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.0, head: 0.98, torso: 1.0, leg: 1.03, arm: 1.0 },
+  build: { shoulders: 0.204, chest: 1.0, waist: 0.88, hipW: 0.92, depth: 0.98, muscle: 1.0, thigh: 1.0, calf: 1.0, neckW: 1.0, hand: 1.0, head: 1.04, torso: 1.0, leg: 1.04, arm: 1.0 },
   skin: '#e6c3a2', lip: '#b8806e',
-  face: { jaw: 0.98, chin: 1.08, cheek: 1.12, narrow: 0.95, faceLen: 1.04, eyeSize: 0.98, eyeSpacing: 0.98, eyeTilt: 2, lidOpen: 0.55, nose: 1.0, mouth: 0.95, brow: 0, browAsym: 0, browAngle: 0.3, browArch: 0.6, browThick: 0.9, iris: '#7fa6d6', irisSize: 0.5, browCol: '#c8a050' },
+  // the High Auditor's son: fine-boned, heavy-lidded, sure of the room
+  face: { jaw: 0.95, chin: 1.04, cheek: 1.1, narrow: 0.96, faceLen: 1.02, eyeSize: 1.02, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 0.7, lidOpen: 0.56, nose: 0.98, mouth: 0.95, brow: 0.0006, browAsym: 0, browAngle: 0.2, browArch: 0.9, browThick: 0.95, smile: 0.3, lash: 1.2, iris: '#6f9fd8', irisSize: 0.54, browCol: '#a8802e' },
   hair: { style: 'tail', color: '#e8c873', seed: 23, band: true, line: 0.1 },
   palette: { plate: '#f3ecda', gilt: '#e0b452', cloth: '#d6a842', under: '#24345c', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#a77a42', steel: '#d8dcdf', accent: '#d6a842' },
   gloved: true,
-  gear: { cuirass: { off: 0.013 }, gorget: { high: 0.04 }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', flare: 1.5 } },
+  gear: { cuirass: {}, gorget: { high: 0.04 }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', flare: 1.5 } },
   move: { cadence: 0.9, stride: 1.0, stance: 1.0, guardHigh: 1.0, lean: 0, bounce: 0.5, anticipation: 1.0, recovery: 1.0, turn: 1.0, formal: 1.0, confidence: 1.0, nerves: 0 },
 };
 // Cadets watching from the tree line. Faces and names are not canon; they are the crowd.
-export const TEAL_CADET = { ...VANT, name: 'Teal cadet', canon: 'A Teal cadet, watching.', height: 1.78, hair: { style: 'crop', color: '#3a2a1e', seed: 41 }, gear: { cuirass: { off: 0.012 }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0, mat: 'accent' }, tabard: { len: 0.2, w: 0.085 } } };
-export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, face: { ...KAEL.face, iris: '#8a6a3a', browAsym: 0 }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { off: 0.012 }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
+export const TEAL_CADET = { ...VANT, name: 'Teal cadet', canon: 'A Teal cadet, watching.', height: 1.78, skin: '#d9ae8c',
+  face: { jaw: 1.04, chin: 0.96, cheek: 1.0, narrow: 1.0, faceLen: 0.97, eyeSize: 1.08, eyeSpacing: 1.02, eyeTilt: 0, eyeSharp: 0.25, lidOpen: 0.8, nose: 0.94, mouth: 1.05, brow: 0.0008, browAngle: -0.2, browArch: 0.8, browThick: 1.3, smile: 0.2, iris: '#5d7f6a', irisSize: 0.55, browCol: '#2c2018' }, hair: { style: 'crop', color: '#3a2a1e', seed: 41 }, gear: { cuirass: { plackart: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0, mat: 'accent' }, tabard: { len: 0.2, w: 0.085 } } };
+export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, skin: '#b98a66', face: { jaw: 0.98, chin: 1.0, cheek: 1.08, narrow: 0.97, faceLen: 0.99, eyeSize: 1.0, eyeSpacing: 1.0, eyeTilt: 5, eyeSharp: 0.75, lidOpen: 0.62, nose: 0.96, mouth: 0.98, brow: 0.0, browAsym: 0, browAngle: 0.8, browArch: 0.9, browThick: 1.0, smile: 0.1, lash: 1.15, iris: '#8a5f36', irisSize: 0.55, browCol: '#3a2418' }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { plackart: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
 
 export const CHARACTERS = { KAEL, VANT, LUCAN, TEAL_CADET, VIOLET_CADET };

@@ -173,7 +173,9 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       for (let k = 0; k < 8; k++) { const d = headD(pp); if (d < 0.0018) pp.addScaledVector(nn, 0.0018 - d); }
       pts.push(V(...P(pp)));
     }
-    const band = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0026 * s, 6, true), mat.gilt);
+    const bg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0024 * s, 6, true);
+    bg.setAttribute('ao', new THREE.Float32BufferAttribute(new Array(bg.attributes.position.count).fill(1), 1));
+    const band = new THREE.Mesh(bg, mat.gilt);
     band.name = 'band'; group.add(band);
   }
   group.userData.locks = locks.length;

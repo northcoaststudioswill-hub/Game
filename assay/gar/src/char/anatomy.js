@@ -16,42 +16,42 @@ export function bodySculpt(def, J) {
   const E = (c, r, rot) => ellipsoid(c, r.map(v => v * u), rot);
   const P = J.pelvis, s1 = J.spine1, s2 = J.spine2, C = J.chest, N = J.neck;
   // torso: pelvis, belly, ribcage, chest, back
-  S.add(E(add3(P, [0, -0.015 * u, -0.004 * u]), [0.158 * hp, 0.105, 0.102 * dep]), 0.03, T('pelvis'));
-  S.add(E(add3(s1, [0, 0.01 * u, 0.008 * u]), [0.128 * wa, 0.11, 0.092 * dep]), 0.04, T('spine1'));
-  S.add(E(add3(s2, [0, 0.07 * u, 0.002 * u]), [0.158 * ch, 0.15, 0.104 * dep]), 0.045, T('spine2'));
-  S.add(E(add3(C, [0, 0.035 * u, 0.0]), [0.165 * ch, 0.1, 0.1 * dep]), 0.04, T('chest'));
+  S.add(E(add3(P, [0, -0.015 * u, -0.004 * u]), [0.142 * hp, 0.1, 0.094 * dep]), 0.03, T('pelvis'));
+  S.add(E(add3(s1, [0, 0.01 * u, 0.008 * u]), [0.112 * wa, 0.11, 0.082 * dep]), 0.04, T('spine1'));
+  S.add(E(add3(s2, [0, 0.07 * u, 0.002 * u]), [0.14 * ch, 0.15, 0.094 * dep]), 0.045, T('spine2'));
+  S.add(E(add3(C, [0, 0.035 * u, 0.0]), [0.152 * ch, 0.1, 0.092 * dep]), 0.04, T('chest'));
   for (const k of [-1, 1]) {
-    S.add(E(add3(C, [k * 0.066 * u, 0.005 * u, 0.062 * u * dep]), [0.072 * mus, 0.052, 0.04 * mus]), 0.03, T('chest'));       // pectoral
-    S.add(E(add3(s2, [k * 0.112 * u * ch, 0.07 * u, -0.028 * u]), [0.052 * mus, 0.12, 0.068]), 0.04, T('spine2'));            // latissimus
-    S.add(E(add3(P, [k * 0.062 * u, -0.07 * u, -0.06 * u]), [0.076, 0.085, 0.07]), 0.03, T('pelvis'));                       // gluteal
-    S.add(E(add3(s1, [k * 0.1 * u * wa, -0.01 * u, 0.02 * u]), [0.045, 0.08, 0.07]), 0.04, T('spine1'));                       // oblique
+    S.add(E(add3(C, [k * 0.062 * u, 0.005 * u, 0.056 * u * dep]), [0.066 * mus, 0.05, 0.036 * mus]), 0.03, T('chest'));       // pectoral
+    S.add(E(add3(s2, [k * 0.1 * u * ch, 0.07 * u, -0.026 * u]), [0.048 * mus, 0.12, 0.062]), 0.04, T('spine2'));            // latissimus
+    S.add(E(add3(P, [k * 0.058 * u, -0.07 * u, -0.054 * u]), [0.07, 0.082, 0.066]), 0.03, T('pelvis'));                       // gluteal
+    S.add(E(add3(s1, [k * 0.088 * u * wa, -0.01 * u, 0.018 * u]), [0.04, 0.08, 0.062]), 0.04, T('spine1'));                       // oblique
     // trapezius slope from neck to shoulder
-    S.add(cone(add3(N, [k * 0.02 * u, -0.01 * u, -0.012 * u]), add3(J['upper' + (k < 0 ? 'R' : 'L')], [-k * 0.03 * u, 0.025 * u, -0.01 * u]), 0.05 * u, 0.042 * u), 0.03, T('chest'));
+    S.add(cone(add3(N, [k * 0.02 * u, -0.01 * u, -0.012 * u]), add3(J['upper' + (k < 0 ? 'R' : 'L')], [-k * 0.03 * u, 0.025 * u, -0.01 * u]), 0.044 * u, 0.038 * u), 0.03, T('chest'));
   }
   // neck (skin)
-  S.add(cone(add3(N, [0, -0.04 * u, -0.004 * u]), add3(J.head, [0, 0.03 * u, 0.004 * u]), 0.054 * u * (b.neckW ?? 1), 0.048 * u * (b.neckW ?? 1)), 0.03, T('neck', 'skin'));
+  S.add(cone(add3(N, [0, -0.04 * u, -0.004 * u]), add3(J.head, [0, 0.03 * u, 0.004 * u]), 0.047 * u * (b.neckW ?? 1), 0.042 * u * (b.neckW ?? 1)), 0.03, T('neck', 'skin'));
   // arms
   for (const [s, k] of [['R', -1], ['L', 1]]) {
     const sh = J['upper' + s], el = J['fore' + s], wr = J['hand' + s];
     const dir = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]];
     // deltoid caps the shoulder joint
-    S.add(E(add3(sh, [k * 0.012 * u, 0.006 * u, 0.0]), [0.06 * mus, 0.064, 0.062 * mus], [0, 0, k * 30 * D2R]), 0.035, T('upper' + s));
-    S.add(cone(sh, el, 0.05 * u * mus, 0.038 * u), 0.03, T('upper' + s));
-    S.add(E(lerp3(sh, el, 0.45), [0.04 * mus, 0.07, 0.042 * mus], [0, 0, k * 50 * D2R]), 0.03, T('upper' + s));           // biceps/triceps mass
-    S.add(cone(el, wr, 0.043 * u * mus, 0.028 * u, { ax: [0, 0, 1], k: 0.82 }), 0.025, T('fore' + s));
-    S.add(E(lerp3(el, wr, 0.22), [0.036 * mus, 0.06, 0.038], [0, 0, k * 50 * D2R]), 0.03, T('fore' + s));                  // forearm belly
+    S.add(E(add3(sh, [k * 0.012 * u, 0.006 * u, 0.0]), [0.054 * mus, 0.06, 0.056 * mus], [0, 0, k * 30 * D2R]), 0.035, T('upper' + s));
+    S.add(cone(sh, el, 0.044 * u * mus, 0.034 * u), 0.03, T('upper' + s));
+    S.add(E(lerp3(sh, el, 0.45), [0.036 * mus, 0.07, 0.038 * mus], [0, 0, k * 50 * D2R]), 0.03, T('upper' + s));           // biceps/triceps mass
+    S.add(cone(el, wr, 0.038 * u * mus, 0.026 * u, { ax: [0, 0, 1], k: 0.82 }), 0.025, T('fore' + s));
+    S.add(E(lerp3(el, wr, 0.22), [0.032 * mus, 0.06, 0.034], [0, 0, k * 50 * D2R]), 0.03, T('fore' + s));                  // forearm belly
     // legs
     const th = J['thigh' + s], kn = J['shin' + s], an = J['foot' + s], to = J['toe' + s], tt = J['toeTip' + s];
-    S.add(cone(th, kn, 0.084 * u * (b.thigh ?? 1), 0.05 * u), 0.04, T('thigh' + s));
-    S.add(E(add3(lerp3(th, kn, 0.4), [0, 0, 0.03 * u]), [0.06, 0.13, 0.05].map(v => v * (b.thigh ?? 1))), 0.04, T('thigh' + s)); // quadriceps
-    S.add(E(add3(lerp3(th, kn, 0.35), [-k * 0.03 * u, 0, -0.01 * u]), [0.045, 0.12, 0.055]), 0.04, T('thigh' + s));               // inner thigh
-    S.add(sphere(add3(kn, [0, 0, 0.006 * u]), 0.05 * u), 0.03, T('shin' + s));
-    S.add(cone(kn, an, 0.05 * u, 0.033 * u), 0.03, T('shin' + s));
-    S.add(E(add3(lerp3(kn, an, 0.28), [0, 0, -0.03 * u]), [0.045, 0.09, 0.045].map(v => v * (b.calf ?? 1))), 0.035, T('shin' + s)); // calf
+    S.add(cone(th, kn, 0.074 * u * (b.thigh ?? 1), 0.045 * u), 0.04, T('thigh' + s));
+    S.add(E(add3(lerp3(th, kn, 0.4), [0, 0, 0.03 * u]), [0.052, 0.13, 0.044].map(v => v * (b.thigh ?? 1))), 0.04, T('thigh' + s)); // quadriceps
+    S.add(E(add3(lerp3(th, kn, 0.35), [-k * 0.03 * u, 0, -0.01 * u]), [0.04, 0.12, 0.048]), 0.04, T('thigh' + s));               // inner thigh
+    S.add(sphere(add3(kn, [0, 0, 0.006 * u]), 0.045 * u), 0.03, T('shin' + s));
+    S.add(cone(kn, an, 0.045 * u, 0.03 * u), 0.03, T('shin' + s));
+    S.add(E(add3(lerp3(kn, an, 0.28), [0, 0, -0.03 * u]), [0.04, 0.09, 0.041].map(v => v * (b.calf ?? 1))), 0.035, T('shin' + s)); // calf
     // boot: heel, foot and toe as one shape
-    S.add(cone(add3(an, [0, -0.02 * u, -0.03 * u]), add3(to, [0, 0.006 * u, 0]), 0.045 * u, 0.04 * u, { ax: [0, 1, 0], k: 0.72 }), 0.025, T('foot' + s, 'boot'));
-    S.add(cone(to, tt, 0.04 * u, 0.03 * u, { ax: [0, 1, 0], k: 0.62 }), 0.02, T('toe' + s, 'boot'));
-    S.add(cone(add3(an, [0, 0.01 * u, 0]), add3(an, [0, 0.12 * u, 0.004 * u]), 0.046 * u, 0.044 * u), 0.03, T('shin' + s, 'boot')); // boot shaft
+    S.add(cone(add3(an, [0, -0.02 * u, -0.03 * u]), add3(to, [0, 0.006 * u, 0]), 0.042 * u, 0.037 * u, { ax: [0, 1, 0], k: 0.72 }), 0.025, T('foot' + s, 'boot'));
+    S.add(cone(to, tt, 0.037 * u, 0.027 * u, { ax: [0, 1, 0], k: 0.62 }), 0.02, T('toe' + s, 'boot'));
+    S.add(cone(add3(an, [0, 0.01 * u, 0]), add3(an, [0, 0.12 * u, 0.004 * u]), 0.041 * u, 0.04 * u), 0.03, T('shin' + s, 'boot')); // boot shaft
   }
   return S;
 }
@@ -94,7 +94,7 @@ export function headSculpt(def, J) {
   // cranium, fuller at the back
   S.add(E([0, 0.117, -0.02], [0.075 * nar, 0.089, 0.098]), 0.02, T('skin'));
   // [height, half-width, front, back (the jawline below the ear), front roundness]
-  const ckw = 1 + (ck - 1) * 0.35;
+  const ckw = 1 + (ck - 1) * 0.18;
   const rows = [
     [-0.012, 0.0150 * chin, 0.0760, 0.0500, 1.9],
     [0.000, 0.0300 * chin * (0.5 + 0.5 * jw), 0.0832, 0.0200, 1.9],

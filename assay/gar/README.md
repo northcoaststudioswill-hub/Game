@@ -22,10 +22,13 @@ URL flags: `tab`, `c` (character), `light`, `render`, `v` (view), `inset=0`, `sh
 
 ### How the look is built
 
-- **Faces** are sculpted on a landmark plan (crown, brow, eye line, nose base, mouth, chin). Eyes are separate balls with a lifted sclera, so they read in shade. Lids, lashes and a drawn mouth line sit on the surface. Brows are tapered ribbons projected onto the skin.
-- **Hair** is its own sculpted mass of clumped locks: broad, flattened, tapering to points, grown along a flow over the scalp, meeting in crisp grooves. It is meshed apart from the head, so the hairline is a clean line.
-- **Plate** is cut from the body at an offset. Arm and leg plates use a clean per-limb field measured from the body. Each plate is shaped: edges flare out, the breastplate has a keel and a carried chest, greaves and cuisses have ridges, and the cops swell. The gilt trim is a raised bead in the same surface. A plate that lies under another is cut away beneath it, keeping a tuck under the rim.
-- **Painted light** is in every character material: the side turned away from the key leans cool and the terminator runs warm. A sky rim lifts silhouettes.
+- **Heads** are drawn, not accreted. The front view gives the half-width at each height and the side view gives the profile and the jaw line. Each section is a rounded shield between them. Features (brow, eye hollow, cheek, lips) are a few millimetres of relief on that form, so nothing stands off as a lump. See `headSculpt` in `src/char/anatomy.js`.
+- **Faces** are painted into the skin shader per character (`src/char/face.js`): the lid opening, lash line with its wing, lid fold, brow stroke, mouth line, blush. The gold-leaf iris sits behind the opening and slides with the gaze. It never emits light.
+- **Hair** is a close scalp mass with explicit locks swept over it (`src/char/hair.js`). A lock runs from a root to a tip on the head, lens-shaped in section with a ridge, wide at the root and ending in a point. Styles are recipes: Kael's is rooted along a part and thrown over to his right, the tied and pinned styles are combed over the crown to a knot. Locks carry painted strokes and a highlight in the hair's own colour.
+- **Bodies** are built at heroic proportions: long legs, a tapered trunk, slim limbs, the head a little large.
+- **Plate** is cut from the body at an offset, and its outer face sits exactly at that offset, so armour is fitted, not inflated. Arm and leg plates use a clean per-limb field measured from the body. Each plate is shaped: edges flare out, the breastplate has a keel and a plackart rising to a gilt point, tassets come to a point, greaves and cuisses have ridges. The gilt trim is a raised bead in the same surface with a drawn line where it meets the plate. A plate that lies under another is cut away beneath it, keeping a tuck under the rim.
+- **House colour** is worn: Kael's violet cape and sash on a belt, Vant's teal tabard and pauldrons, Lucan's gold cloak.
+- **Painted light** is in every character material. Plate leans cool on the side turned from the key. Skin, hair and dyed cloth deepen in their own hue instead of going grey, and the terminator runs warm. A sky rim lifts silhouettes.
 
 ## Build
 

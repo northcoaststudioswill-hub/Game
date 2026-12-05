@@ -33,7 +33,7 @@ export const GLOBAL = { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55
 
 // kinds: plate gilt bronze steel skin lip cloth leather hair glove boot eye
 const KIND = {
-  plate:   { color: '#dccfb4', rough: 0.36, metal: 0.0, clearcoat: 0.35, ccRough: 0.22 },
+  plate:   { color: '#dccfb4', rough: 0.4, metal: 0.0, clearcoat: 0.22, ccRough: 0.25 },
   gilt:    { color: '#d9a94a', rough: 0.3, metal: 1.0 },
   bronze:  { color: '#9c6a3a', rough: 0.42, metal: 1.0 },
   steel:   { color: '#c9ccd0', rough: 0.22, metal: 1.0 },
@@ -59,7 +59,11 @@ export function makeMaterial(kind, opts = {}, wear) {
   });
   if (k.spec !== undefined) m.specularIntensity = k.spec;
   m.userData.kind = kind; m.userData.opts = opts;
-  if (kind === 'cloth' || kind === 'skin') m.envMapIntensity = 0.55;
+  if (kind === 'skin') m.envMapIntensity = 0.55;
+  if (kind === 'plate') m.envMapIntensity = 0.7;
+  // dyed cloth and dark leather keep their colour: the sky's reflection would wash a deep violet to grey-blue
+  if (kind === 'cloth') { m.envMapIntensity = 0.2; m.specularIntensity = 0.25; }
+  if (kind === 'leather' || kind === 'glove' || kind === 'boot' || kind === 'dark') { m.envMapIntensity = 0.35; m.specularIntensity = 0.5; }
   const W = wear || wearState();
   const KD = { plate: 1, gilt: 2, bronze: 3, steel: 4, skin: 5, lip: 5, cloth: 6, leather: 7, glove: 7, boot: 7, hair: 8, eye: 9, dark: 7 }[kind] || 0;
   m.onBeforeCompile = (sh) => {
@@ -186,7 +190,9 @@ export function makeMaterial(kind, opts = {}, wear) {
           {
             vec2 c2 = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c2.y - c2.x);
             vec3 gc = uTrimCol * (0.86 + gh(floor(rp * 70.0)) * 0.22); gc = mix(gc * 0.75, gc, leaf);
-            col = mix(col, gc, vTw); roughnessFactor = mix(roughnessFactor, 0.3, vTw); metalnessFactor = mix(metalnessFactor, 1.0, vTw);
+            // a drawn line where the gilt meets the plate: it seats the trim and gives the edge an outline
+            col *= 1.0 - 0.42 * smoothstep(0.02, 0.22, vTw) * (1.0 - smoothstep(0.3, 0.62, vTw));
+            col = mix(col, gc, smoothstep(0.35, 0.7, vTw)); roughnessFactor = mix(roughnessFactor, 0.3, vTw); metalnessFactor = mix(metalnessFactor, 1.0, smoothstep(0.35, 0.7, vTw));
           }
           #endif
           // ---- deterioration
@@ -275,6 +281,9 @@ export function makeMaterial(kind, opts = {}, wear) {
             #if GK == 5
             // skin never greys in shadow: it falls toward a warm rose, and the terminator runs saturated
             vec3 paint = mix(vec3(0.97, 0.83, 0.85), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.16, 0.93, 0.8), term * (1.0 - gEye));
+            #elif GK == 6
+            // dyed cloth: the shadow side deepens in its own hue
+            vec3 paint = mix(vec3(0.8, 0.74, 0.9), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.08, 0.98, 0.92), term);
             #elif GK == 8
             // hair holds its colour in shadow and deepens: gold goes to amber, not to grey
             vec3 paint = mix(vec3(0.9, 0.76, 0.7), vec3(1.0), lit) * mix(vec3(1.0), vec3(1.1, 0.97, 0.84), term);
