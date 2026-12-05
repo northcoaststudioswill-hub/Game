@@ -113,7 +113,7 @@ export class Cairn {
         const t0 = (i / n) * 0.55, u = clamp01((this.t / REFORM_TIME - t0) / 0.45);
         const e = u * u * (3 - 2 * u);
         const m = s.mesh;
-        if (u >= 1 && !s.settled) { s.settled = true; if (this.sound) this.sound.settle(s.rest.p, i); }
+        if (u >= 1 && !s.settled) { s.settled = true; if (this.sound) this.sound.settle(s.rest.p, i); if (this.onSettle) this.onSettle(s, i); }
         m.position.lerpVectors(s.from.p, s.rest.p, e);
         m.position.y += Math.sin(Math.PI * e) * 0.35;
         this._qr.setFromEuler(s.rest.e);

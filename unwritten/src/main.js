@@ -27,6 +27,7 @@ import { DEG, damp } from './core/math.js';
 import { Sound } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
+const UP = new THREE.Vector3(0, 1, 0);
 
 class Game {
   constructor(hud) {
@@ -75,7 +76,7 @@ class Game {
     this.player = new PlayerState();
     this.interactions = new InteractionSystem();
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
-    this.rings = new ImpactRings(); this.scene.add(this.rings.group);
+    this.rings = new ImpactRings(8); this.scene.add(this.rings.group);
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
     this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
     this.sound = new Sound();
@@ -156,7 +157,8 @@ class Game {
     this.stele = new StrikeStele(w, w.site.totem.x, w.site.totem.z, w.site.totem.y + 0.14);
     this.scene.add(this.stele.group);
     for (const [x, z, seed] of CAIRN_SITES) {
-      const k = new Cairn(w, x, z, seed); k.sound = this.sound; this.cairns.push(k); this.scene.add(k.group);
+      const k = new Cairn(w, x, z, seed); k.sound = this.sound; this.cairns.push(k);
+      k.onSettle = (s) => { const p = this._cp || (this._cp = new THREE.Vector3()); p.copy(s.rest.p); p.y -= s.h * 0.5 - 0.01; this.rings.spawn(p, UP, s.r * 1.5); }; this.scene.add(k.group);
       // a cairn laying itself back down is worth watching
       k.attention = I.add({ id: 'cairn-' + seed, position: new THREE.Vector3(x, (k.y0 + k.top) / 2, z), radius: 0, attention: true, enabled: false });
     }
