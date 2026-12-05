@@ -426,7 +426,7 @@ function upPlay() {
   if (hit.start) { pauseGame(); return; }
   G.stT++;
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
-  upPlayer();
+  upPlayer(); upExtras(); upXT(); upDrive();
   const p = G.p;
   for (const c of G.crumbs) {
     c.t++;

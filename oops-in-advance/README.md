@@ -130,6 +130,52 @@ Beef keeps up along the side of the track the whole way.
 
 In a chase, stumbling lets the thing behind you catch up, and the bar at the top shows how close it is. If it catches you, that's a death. Mort's minute rewinds you a little way.
 
+### The back of the shot
+
+Mistake Bay doesn't stop while Zeke is on camera. Every side-on act now has the rest of the town standing around in it, doing their thing:
+
+- **The cast in the background.** June runs her stand, with a NO HATS sign. Brick sells drains, half up front. Vern takes notes. Mort sells minutes off a crate. Gary mops, or holds a flashlight that follows you through the dark. Trish and Glenn wave picket signs. Kael counts on a clipboard. Volt streams with chat scrolling up his phone. Lil Cache hovers and beeps.
+  - Each episode has its own line-up, and each act shuffles who stands where.
+  - In a cutaway, the person you're playing isn't also standing in the back.
+- **They react.** They turn to watch you, and they have something to say when:
+  - you walk up;
+  - you sprint past (Vern: "We walk at this establishment.");
+  - you stand around;
+  - you die near them (June: "That's going in the incident report.");
+  - you find a J. They cheer and hop, and Vern throws stars.
+- **Zeke reacts too.** Leave him standing still and he starts talking ("Is the camera still on?"). He kicks up dust when he runs, stretches on the way up, and squashes when he lands hard.
+- **Wildlife that leaves.** Each theme has its own animals, and they scatter when you get close or land hard nearby:
+  - hens on the farm;
+  - pigeons at the Gas-N-Go and Town Hall;
+  - gulls on the Dome;
+  - rats in the drains and pipes;
+  - actual bugs in the Data Center.
+- **Weather per set:**
+  - leaves on the farm;
+  - blowing receipts at the Gas-N-Go;
+  - bubbles in the drains;
+  - confetti on election day;
+  - dust in the light on the Dome;
+  - steam down the pipes;
+  - rising ones and zeroes in the Data Center.
+- **Moving backdrops:**
+  - a windmill and a passing flock;
+  - flickering OPEN neon and traffic;
+  - eyes blinking in the sewer dark;
+  - searchlights for the candidate;
+  - press flashes down in the town;
+  - pipes venting steam;
+  - a progress bar that never reaches 100%.
+- **Drive-bys.** Every so often somebody goes past the back of the shot, shouting:
+  - Gary's hay wagon;
+  - Trish's Yukon (honking, turning it around);
+  - Brick on the Drain Daddies raft;
+  - Glenn's float;
+  - Vern leaving the Dome, slowly;
+  - Lil Cache on jets, running late.
+
+None of it touches the player. It's set dressing with a mouth.
+
 ### Cutaways: the other half of the cast
 
 Sitcoms cut away, so this one does too. Right before every finale, Hal says "Before the finale, Nigel, a cutaway," and you play a memory as somebody else. Each one shows how the thing Zeke is about to fight got that way, and at the end it cuts back to now and Zeke gets told about it. The picture goes warm and soft at the edges, and a lower-third says when it is.
@@ -233,6 +279,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
 | `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
 | `cutaway.js` | The seven cutaways: who you play and what they can do, their maps, the booth's lead-in and the way back, the memory look |
+| `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |

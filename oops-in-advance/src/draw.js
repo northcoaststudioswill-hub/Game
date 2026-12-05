@@ -6,8 +6,9 @@ function drawWorld() {
   cx.save();
   const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
-  drawBGT(th, cam.x, cam.y, false);
+  drawBGT(th, cam.x, cam.y, false); drawBGX(th, cam.x, cam.y); drawAmbient(th, cam.x, cam.y);
   cx.save(); camApply();
+  drawExtras();
   drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
@@ -58,8 +59,10 @@ function drawWorld() {
   // the player
   if (!(p.inv && !p.dead && !p.beef && (T >> 2) % 2)) {
     if (p.beef > 0) drawBeef(p.x, p.y, p.f, { ph: p.ph, air: !p.ground, judge: p.beef % 120 < 30 });
-    else if (G.hero) drawHero(G.hero.who, p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
-    else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+    else { const [qx, qy] = exSquash(); cx.save(); cx.translate(p.x, p.y); cx.scale(qx, qy); cx.translate(-p.x, -p.y);
+      if (G.hero) drawHero(G.hero.who, p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+      else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+      cx.restore(); }
   }
   drawWater(L, cam.x, cam.y);
   if (p.cool > 0 && !p.dead) for (let i = 0; i < p.cool; i++) { const a = T * 0.08 + i * 2.09; drawCan(p.x + Math.cos(a) * 16, p.y - 12 + Math.sin(a) * 9); }
@@ -75,6 +78,7 @@ function drawWorld() {
   }
   for (const w of G.words) { const s = Math.min(1, w.t / 6) * (1 + Math.max(0, 6 - w.t) * 0.05); cx.save(); cx.translate(w.x, w.y); cx.scale(s, s); cx.rotate(-0.08); cx.globalAlpha = Math.min(1, (55 - w.t) / 12); text(w.s, 0, 0, { size: 13, f: FT, al: 'center', c: w.c, out: 3 }); cx.restore(); }
   cx.globalAlpha = 1;
+  drawExBubbles();
   cx.restore();
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }

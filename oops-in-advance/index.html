@@ -3867,6 +3867,432 @@ function drawCutFX() {
   if ((T >> 2) % 23 === 0) { cx.fillStyle = 'rgba(255,250,236,.25)'; cx.fillRect(hsh(T) * VW, 0, 1, VH); }
   if (G.stT < 420 || G.st !== 'play') { cx.save(); cx.translate(VW / 2, 36); paper(RR(-118, -9, 236, 17, 4), 'rgba(42,29,40,.85)', { sh: 1 }); text('CUTAWAY · ' + c.when, 0, 3.5, { size: 9, f: FT, al: 'center', c: '#ffd9a0' }); cx.restore(); }
 }
+// OOPS IN ADVANCE: the rest of the town, in the back of every shot.
+// Cast members stand around the acts doing their thing and have opinions about Zeke; the local wildlife leaves
+// when he arrives; each set gets weather of its own; somebody always drives past the back of the shot.
+// None of it touches the player: it is set dressing with a mouth.
+'use strict';
+
+// ---------- who is standing around, per episode ----------
+// act: stall (behind a table), sign (a picket), phone (streaming), clip (clipboard), light (a flashlight that follows you),
+//      mop, pad (notepad), sit (on a crate), beep (hovering)
+// near: when you walk up. die: when you die nearby. yay: when you find a J. fast: running past at full tilt. idle: standing about.
+const EXTRA = [
+  [ // 1: June's Farm Stand
+    { who: 'june', act: 'stall', sign: 'NO HATS', near: ['Do NOT run through the produce aisle.', 'Zucchini. Two for one. You are not getting two.', 'If you see a hat, you tell me.'],
+      die: ["That's going in the incident report.", 'Gerald. Do not get that on camera.'], yay: ["Fine. That was good. Don't tell anyone."], fast: ['WALK.', 'PRODUCE AISLE.'], idle: ['Are you buying or loitering?'] },
+    { who: 'brick', act: 'stall', sign: 'DRAINS', near: ['Drain Daddies has a stall now, bro. We sell drains.', 'Half up front, bro.'],
+      die: ['Bro.', 'BRO.'], yay: ["That's content, bro. Half of it is mine."], idle: ['You want a drain, bro? Everybody needs a drain.'] },
+    { who: 'vern', act: 'pad', near: ['The farm stand. Three stars. The tomatoes are trying.', 'June has a no-hat policy. I respect a policy.'],
+      die: ['One star. For effort. No. Zero.'], yay: ['Adequate.'], fast: ['We walk at this establishment.'], idle: ['I am reviewing you. Keep doing nothing.'] },
+    { who: 'mort', act: 'sit', near: ['One minute, meat. You want one?', 'Minutes. Get your minutes.'],
+      die: ["That minute's gone, meat."], yay: ['I love it. I hate it. I love it.'], idle: ['You stood still for a minute. I could have sold you that.'] },
+    { who: 'gary', act: 'mop', near: ['(Gary nods.)', '(Gary mops around you.)'], die: ['(Gary winces for you.)'], yay: ['(Gary gives a thumbs up. A small one.)'], idle: ['(Gary keeps mopping.)'] },
+  ],
+  [ // 2: The Gas-N-Go
+    { who: 'vern', act: 'pad', near: ['Pump four is doing a thing.', 'No loitering. Loitering is two stars.', 'The car wash. Two stars. The brushes have opinions.'],
+      die: ['That will be on the floor of aisle three now.'], yay: ['Three stars. Do not let it go to your head.'], fast: ['Walk-ups welcome. Run-ups judged.'], idle: ['Are you buying something.'] },
+    { who: 'trish', act: 'sign', sign: 'TURN IT AROUND', near: ['I AM TURNING THIS AROUND.', 'Is that a CAMERA.'],
+      die: ['HA. Diane owes me five.'], yay: ['OKAY. OKAY. I SEE YOU.'], fast: ['SLOW DOWN. THERE ARE CANS.'], idle: ['DIANE. PICK UP.'] },
+    { who: 'volt', act: 'phone', near: ['chat is this him', 'ok ok say hi to the stream', 'eleven viewers. ELEVEN.'],
+      die: ['CLIP IT. CLIP IT.', 'chat did you see that'], yay: ['W. huge W.', 'chat spam J'], idle: ['he is just standing there chat'] },
+    { who: 'gary', act: 'mop', near: ['(Gary has written HALF UP FRONT on the mop.)', '(Gary mops the oil. The oil stays.)'], die: ['(Gary mops up after you.)'], yay: ['(Gary nods slowly.)'], idle: ['(Gary keeps mopping.)'] },
+  ],
+  [ // 3: Drain Daddies
+    { who: 'brick', act: 'clip', near: ["I'm supervising, bro.", 'Drain Daddies. We supervise. Half up front.'],
+      die: ['Bro, who flushed. BRO. WHO FLUSHED.'], yay: ['Drain Daddies approves. Half.'], fast: ['No running in the drain, bro. Run in the pipe.'], idle: ['Supervising you standing there, bro.'] },
+    { who: 'gary', act: 'light', near: ['(Gary holds the light steady. Somebody has to.)', '(Gary points the light at you. Gary is helping.)'],
+      die: ['(Gary keeps the light on you anyway.)'], yay: ['(Gary flicks the light twice. That is applause.)'], idle: ['(Gary waits.)'] },
+    { who: 'june', act: 'sign', sign: 'MY TOMATOES?', near: ['My tomatoes are floating, Zeke.', 'Have you seen a crate of tomatoes. Floating.'],
+      die: ['Incident report. Again.'], yay: ['Was that a tomato? No. Fine.'], idle: ['They float, Zeke. Tomatoes float.'] },
+    { who: 'mort', act: 'sit', near: ['Brick owes me a minute, meat. On credit.', 'A minute down here lasts longer. Smell it.'],
+      die: ['Refund denied, meat.'], yay: ['Early. I love it. I hate it.'], idle: ['Standing still costs extra down here, meat.'] },
+  ],
+  [ // 4: Election Day
+    { who: 'glenn', act: 'sign', sign: 'GLENN AGAIN', near: ['Vote early. Vote again.', 'Every roof in town has my face on it. Temporarily.', 'Can I count on your vote? Kael is counting.'],
+      die: ['RECOUNT!', 'That one did not count. I decided.'], yay: ['My administration did that.'], idle: ['Next question!'] },
+    { who: 'kael', act: 'clip', near: ['Four thousand and twelve. Four thousand and thirteen. Do not talk to me.', 'I am counting. You are one.'],
+      die: ['I counted that. Unfortunately.'], yay: ['That is one J. I counted it twice to be sure.'], fast: ['You are moving faster than I can count.'], idle: ['Still one.'] },
+    { who: 'trish', act: 'sign', sign: 'RECOUNT THE RECOUNT', near: ['I AM TURNING THIS ELECTION AROUND.', 'WHO LET HIM HAVE A FLOAT.'],
+      die: ['YES. I MEAN NO. I MEAN DIANE.'], yay: ['OKAY. YOU HAVE MY VOTE. NO YOU DON\'T.'], idle: ['VOTE. FOR. ANYONE.'] },
+    { who: 'volt', act: 'phone', near: ['election day stream lets GO', 'chat who do we vote for. chat. CHAT.'],
+      die: ['CLIP IT', 'thats going in the vod'], yay: ['W W W'], idle: ['chat he is campaigning'] },
+  ],
+  [ // 5: The Dome
+    { who: 'glenn', act: 'sign', sign: 'PRESS: NO', near: ['Press conference at the very top. No questions. Bring questions.', 'The Dome is fine. It is temporary. That is a kind of fine.'],
+      die: ['No comment.', 'I always come back. You, I don\'t know.'], yay: ['Put that in the press release.'], idle: ['Questions? No.'] },
+    { who: 'gary', act: 'light', near: ['(Gary lights the scaffold. It is still temporary.)', '(Gary holds the light. Gary holds on.)'],
+      die: ['(Gary lowers the light, respectfully.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits. Gary is good at it.)'] },
+    { who: 'kael', act: 'clip', near: ['The count continues. I am early. The picture is late.', 'Twelve hundred bolts. Eleven hundred and ninety in.'],
+      die: ['Mind the holes. I said. I counted them.'], yay: ['Correct.'], idle: ['Ninety-one. Ninety-two.'] },
+    { who: 'vern', act: 'pad', near: ['The Dome. One star. It leaks sky.', 'The view is two stars. The way up is none.'],
+      die: ['Zero. I am adding a zero.'], yay: ['Fine.'], fast: ['No running on the temporary.'], idle: ['I will wait for you to do something worth writing down.'] },
+  ],
+  [ // 6: Down the Pipes
+    { who: 'kael', act: 'clip', near: ['Valve four hundred and twelve. Four hundred and thirteen. I did not know there was a four hundred and thirteen.', 'Do not count the instruments. I did.'],
+      die: ['The Metronome counted that. Badly.'], yay: ['On the beat.'], idle: ['One. And. Two. And.'] },
+    { who: 'gary', act: 'light', near: ['(Gary lights the way down. Gary has been down before.)', '(Gary points down. Gary has never pointed at anything before.)'],
+      die: ['(Gary keeps the light where you were.)'], yay: ['(Gary flicks the light twice.)'], idle: ['(Gary waits with the light.)'] },
+    { who: 'brick', act: 'clip', near: ['Into the main pipe, bro. Camera behind you.', 'The network wants more pipe. I AM more pipe, bro.'],
+      die: ['Bro. Supervisorily: ow.'], yay: ['Half of that is mine, bro.'], idle: ['I supervise from behind the camera, bro.'] },
+    { who: 'mort', act: 'sit', near: ['A minute costs more under under, meat.', 'You hear that tick? That is not my minute.'],
+      die: ['Your minute. Gone. Lovely.'], yay: ['Three minutes early. I love it.'], idle: ['Tick. Tick. That is you, meat.'] },
+  ],
+  [ // 7: 3 A.M.
+    { who: 'cache', act: 'beep', near: ['Bzzt. Please rate this server. Bzzt.', 'Every version of the town is in here. Some of them are louder.'],
+      die: ['Bzzt. Restoring Zeke from backup. Bzzt. Please hold.'], yay: ['Bzzt. Five stars. I rated you. Bzzt.'], idle: ['Bzzt. You are buffering.'] },
+    { who: 'volt', act: 'phone', near: ['3 am stream. we are SO back', 'chat it is three in the morning'],
+      die: ['CLIP. IT.', 'chat do not say anything'], yay: ['HUGE W. at 3 am.'], idle: ['chat he fell asleep standing up'] },
+    { who: 'vern', act: 'pad', near: ['The Data Center. No stars. It is three in the morning, Zeke.', 'I came for the coffee. There is no coffee.'],
+      die: ['I saw that. I am not writing it down. It is late.'], yay: ['Two stars. At this hour, that is a lot.'], idle: ['Go home, Zeke.'] },
+    { who: 'glenn', act: 'sign', sign: 'PATCH: ME', near: ['I approved this patch. Then I approved the next one.', 'Is the town backed up? Am I backed up?'],
+      die: ['I always come back. Check the backups.'], yay: ['Re-elected. By you. Just now.'], idle: ['Next question!'] },
+  ],
+];
+// what lives here and leaves when Zeke shows up
+const CRIT = { farm: 'hen', gas: 'pigeon', sewer: 'rat', hall: 'pigeon', dome: 'gull', pipes: 'rat', data: 'bug' };
+// what Zeke says when you leave him standing there
+const ZQUIP = {
+  all: ['Is the camera still on?', 'Okay. Nobody look at me.', 'I am doing great. This is great.', 'Beef would know what to do. Beef would not tell me.', 'I should get a hat. No. Never mind.'],
+  farm: ['It smells like June in here. That is a compliment. Don\'t tell her.'], gas: ['Pump four is looking at me.'], sewer: ['Something touched my shoe. Something is my shoe.'],
+  hall: ['Am I registered? Am I a voter? Am I a person?'], dome: ['Don\'t look down. Okay. Looked down.'], pipes: ['Did that pipe just hum my name.'], data: ['It is three in the morning and I am inside a computer.'],
+};
+const XLEGS = { brick: ['#3a4a5a', '#2a2a30'], trish: ['#3a3a50', '#2a2a30'], volt: ['#2a2a30', '#ececec'] };
+const DUSTC = { farm: '#f4e8d0', gas: '#d8d0e0', sewer: '#a8c098', hall: '#f4ecd8', dome: '#f0e8f4', pipes: '#c8a888', data: '#9ae8d8' };
+
+const X = { L: null, ex: [], cr: [], bubs: [], lastJ: 0, dead: 0, idle: 0, quips: 0, sq: 0, pvy: 0, pg: true, zref: { x: 0, y: 0, h: 30, z: 1 }, drive: null, driveT: 700, bx: 0 };
+
+// ---------- building a set ----------
+const exBoss = () => G.ep != null && G.act === EPISODES[G.ep].acts.length - 1;
+function exFloor(x) { // the street under this column, if there's room to stand on it
+  const L = G.L; if (x < 1 || x >= L.w - 1) return -1;
+  let y = L.h - 1; if (L.g[y][x] !== '#') return -1;
+  while (y > 0 && L.g[y - 1][x] === '#') y--;
+  for (let k = 1; k <= 3; k++) if (y - k < 0 || L.g[y - k][x] !== ' ') return -1;
+  return y;
+}
+function exSpot(x) { const y = exFloor(x); return y > 0 && exFloor(x - 1) === y && exFloor(x + 1) === y ? y : -1; }
+function exBuild() {
+  X.L = G.L; X.ex = []; X.cr = []; X.bubs = []; if (X.drive && X.drive.D !== DRIVE[EP().theme]) X.drive = null; X.lastJ = G.J; X.dead = 0; X.idle = 0; X.quips = 0;
+  const L = G.L; if (!L || L.run || G.ep == null || exBoss()) return;
+  const roster = (EXTRA[G.ep] || []).filter(d => !(G.hero && G.hero.who === d.who)), seed = G.ep * 31 + G.act * 7 + (G.seg || 0) * 3;
+  if (roster.length) {
+    const n = Math.min(roster.length, Math.max(1, Math.floor((L.w - 30) / 46)));
+    let x = 16 + Math.floor(hsh(seed) * 10), k = 0;
+    while (k < n && x < L.w - 18) {
+      const y = exSpot(x);
+      if (y < 0) { x++; continue; }
+      const d = roster[(k + G.act + (G.seg || 0)) % roster.length];
+      X.ex.push({ d, x: x * TS + 8, y: y * TS, f: hsh(seed + k) > 0.5 ? 1 : -1, f0: 0, t: Math.floor(hsh(seed + k * 3) * 300), cd: 0, hop: 0, wince: 0, met: 0, h: d.act === 'sit' ? 34 : d.act === 'sign' ? 54 : d.act === 'beep' ? 40 : 34, bub: null, z: 1 });
+      X.ex[X.ex.length - 1].f0 = X.ex[X.ex.length - 1].f;
+      k++; x += 40 + Math.floor(hsh(seed + k * 5) * 22);
+    }
+  }
+  const kind = CRIT[EP().theme] || 'pigeon';
+  for (let x = 24 + Math.floor(hsh(seed + 9) * 8); x < L.w - 12; x += 26 + Math.floor(hsh(x + seed) * 14)) {
+    if (X.ex.some(e => Math.abs(e.x - x * TS) < 48)) continue;
+    const n = 2 + Math.floor(hsh(x * 3 + seed) * 2);
+    for (let i = 0; i < n; i++) { const tx = x + i * 2 - 1, y = exFloor(tx); if (y < 0) continue; X.cr.push({ k: kind, x: tx * TS + rand(2, 14), y: y * TS, vx: 0, vy: 0, f: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: Math.floor(rand(0, 200)), a: 1 }); }
+  }
+}
+
+// ---------- talking ----------
+function exSay(ref, s, dur) {
+  if (!s) return;
+  const b = { ref, lines: null, s, t: 0, dur: dur || Math.min(300, 110 + s.length * 2.2), c: ref === X.zref ? COL.zeke : COL[ref.d ? ref.d.who : 'zeke'] || '#888' };
+  X.bubs = X.bubs.filter(o => o.ref !== ref);
+  X.bubs.push(b); if (X.bubs.length > 3) X.bubs.shift();
+  if (ref !== X.zref) tone(520 + hsh(s.length) * 400, 0.04, { vol: 0.025 });
+}
+function exNearest(r) {
+  const p = G.p; let best = null, bd = r;
+  for (const e of X.ex) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+
+// ---------- every frame of play ----------
+function upExtras() {
+  if (X.L !== G.L) exBuild();
+  const p = G.p; if (!p) return;
+  // Zeke's own moments: dust when he runs, a squash when he lands hard, a mouth when he's left alone
+  const still = p.ground && Math.abs(p.vx) < 0.2 && !p.dead && !held.left && !held.right;
+  X.idle = still ? X.idle + 1 : 0;
+  if (X.idle === 300 || (X.idle > 300 && (X.idle - 300) % 720 === 0)) {
+    const th = EP().theme, pool = (ZQUIP[th] || []).concat(ZQUIP.all);
+    exSay(X.zref, pick(pool), 200); X.quips++;
+    if (X.quips === 1) { const e = exNearest(260); if (e && e.d.idle) setTimeout0(() => exSay(e, pick(e.d.idle)), 110); }
+  }
+  if (!p.dead) {
+    if (p.ground && !X.pg && X.pvy > 4.6) { X.sq = 8; dust(p.x, p.y, X.pvy > 7 ? 7 : 4); scareAt(p.x, p.y, 90); }
+    if (p.ground && Math.abs(p.vx) > 1.9 && T % 9 === 0) part(p.x - p.f * 4, p.y - 1, { k: 'dust', vx: -p.f * 0.5, vy: -0.35, life: 18, max: 18, r: rand(1.4, 2.4), c: DUSTC[EP().theme] || '#f4e8d0' });
+  }
+  X.pg = p.ground; X.pvy = p.vy; if (X.sq > 0) X.sq--;
+  X.zref.x = p.x; X.zref.y = p.y; X.zref.h = 32;
+  // the cast
+  for (const e of X.ex) {
+    e.t++; if (e.cd > 0) e.cd--; if (e.hop > 0) e.hop--; if (e.wince > 0) e.wince--;
+    const dx = p.x - e.x, ad = Math.abs(dx), dy = Math.abs(p.y - e.y);
+    e.f = ad < 230 && !p.dead ? (dx < 0 ? -1 : 1) : (e.t % 400 < 200 ? e.f0 : -e.f0);
+    if (p.dead || G.st !== 'play') continue;
+    if (!e.met && ad < 96 && dy < 100) { e.met = 1; exSay(e, pick(e.d.near)); e.cd = 420; }
+    else if (e.d.fast && e.cd === 0 && ad < 64 && dy < 60 && Math.abs(p.vx) > 2.3) { exSay(e, pick(e.d.fast)); e.cd = 600; }
+    else if (e.cd === 0 && ad < 120 && X.idle > 180) { exSay(e, pick(e.d.idle || e.d.near)); e.cd = 900; }
+  }
+  if (p.dead && !X.dead) { // somebody saw that
+    X.dead = 1; const e = exNearest(300);
+    if (e) { exSay(e, pick(e.d.die)); e.wince = 70; e.cd = 300; }
+    scareAt(p.x, p.y, 120);
+  }
+  if (!p.dead) X.dead = 0;
+  if (G.J > X.lastJ) { // and somebody saw THAT
+    let said = 0;
+    for (const e of X.ex) if (Math.hypot(e.x - p.x, e.y - p.y) < 340) { e.hop = 48; if (!said) { exSay(e, pick(e.d.yay)); said = 1; e.cd = 300; } }
+  }
+  X.lastJ = G.J;
+  // the wildlife
+  for (const c of X.cr) {
+    c.t++;
+    if (c.st === 'idle') {
+      if (Math.abs(p.x - c.x) < 46 && Math.abs(p.y - c.y) < 40 && !p.dead) scare(c, p.x);
+      else if (c.k === 'hen' || c.k === 'bug') { if (c.t % 160 < 40) { c.x += c.f * 0.25; } if (c.t % 160 === 120) c.f = -c.f; }
+      else if (c.k === 'pigeon' || c.k === 'gull') { if (c.t % 200 === 150) { c.f = -c.f; c.hopT = 10; } if (c.hopT > 0) { c.hopT--; c.x += c.f * 0.5; } }
+    } else {
+      c.x += c.vx; c.y += c.vy;
+      if (c.k === 'rat' || c.k === 'bug') { c.a -= 0.012; }
+      else { c.vy = Math.max(c.vy - 0.04, -3); c.a -= 0.008; }
+    }
+  }
+  X.cr = X.cr.filter(c => c.a > 0);
+  for (const b of X.bubs) b.t++;
+  X.bubs = X.bubs.filter(b => b.t < b.dur);
+}
+// small timers that don't outlive the act
+const XT = [];
+function setTimeout0(fn, n) { XT.push({ fn, n, L: G.L }); }
+function upXT() { for (const t of XT) if (--t.n <= 0) { if (t.L === G.L) t.fn(); t.done = 1; } for (let i = XT.length - 1; i >= 0; i--) if (XT[i].done) XT.splice(i, 1); }
+function scare(c, fromX) {
+  c.st = 'flee'; const away = c.x < fromX ? -1 : 1; c.f = away;
+  if (c.k === 'rat' || c.k === 'bug') { c.vx = away * rand(2.6, 3.6); c.vy = 0; if (hsh(c.x) > 0.7) tone(2400, 0.03, { vol: 0.02 }); }
+  else { c.vx = away * rand(1.6, 2.6); c.vy = c.k === 'hen' ? -1.6 : rand(-2.6, -1.8); tone(1700 + rand(0, 600), 0.05, { vol: 0.025 }); if (c.k === 'hen') part(c.x, c.y - 4, { k: 'paper', vx: rand(-1, 1), vy: -1, life: 30, max: 30, r: 1.4, c: '#fff8ec', vr: 0.2 }); }
+}
+function scareAt(x, y, r) { for (const c of X.cr) if (c.st === 'idle' && Math.abs(c.x - x) < r && Math.abs(c.y - y) < 60) scare(c, x); }
+// for draw.js: Zeke stretches going up and squashes coming down
+function exSquash() {
+  const p = G.p; if (!p || p.dead) return [1, 1];
+  if (X.sq > 0) { const s = X.sq / 8; return [1 + 0.24 * s, 1 - 0.2 * s]; }
+  if (!p.ground && p.vy < -3.5) return [0.9, 1.1];
+  if (!p.ground && p.vy > 5) return [0.94, 1.06];
+  return [1, 1];
+}
+
+// ---------- drawing the cast (world space, behind the tiles) ----------
+function drawCast(who, x, y, f, o = {}) {
+  if (HEROES[who]) return drawHero(who, x, y, f, o);
+  const [legs, shoe] = XLEGS[who] || ['#4a4a56', '#2a2a30'], air = o.air;
+  cx.save(); cx.translate(x, y); cx.scale(f, 1);
+  if (!air) paper(EL(0, 0, 8, 1.7), 'rgba(40,20,30,.22)', { sh: 0, line: 0 });
+  limb(-2, -10, air ? 0.5 : 0, 9, 3.8, legs, 'shoe', shoe); limb(2, -10, air ? -0.6 : 0, 9, 3.8, legs, 'shoe', shoe);
+  limb(-5, -17, air ? -2.2 : 0.1, 7, 3, COL[who] || '#888', 'hand');
+  if (who === 'volt') { // no portrait for Volt: hood up, headphones on, always
+    paper(RR(-8.5, -18, 17, 9, 4.5), COL.volt); paper(() => { cx.beginPath(); cx.arc(0, -24, 6.8, Math.PI * 0.85, Math.PI * 2.15); cx.closePath(); }, '#c85010', { sh: 0 });
+    paper(EL(0.6, -23, 4.6, 5), SKIN, { sh: 0 }); cx.fillStyle = INK; cx.fillRect(-1.2, -24, 1.1, 1.3); cx.fillRect(2, -24, 1.1, 1.3); cx.fillRect(-0.4, -20.6, 3, 0.8);
+    paper(RR(-6.5, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 }); paper(RR(4.6, -26, 2.6, 5, 1), '#2a2a30', { sh: 0, line: 0.5 });
+  } else bust(who, 0, -16, 0.5);
+  limb(5, -17, air ? -2.6 : -0.1, 7, 3, COL[who] || '#888', 'hand');
+  if (o.hurt) { cx.fillStyle = '#8fd0e6'; cx.beginPath(); cx.arc(5, -26, 1.3, 0, 7); cx.fill(); }
+  cx.restore();
+}
+function drawExtras() {
+  if (X.L !== G.L) return;
+  const z = G.zoom || 1, l = G.cam.x - 60, r = G.cam.x + VW / z + 60;
+  for (const e of X.ex) { if (e.x < l || e.x > r) continue; drawExtra(e); }
+  for (const c of X.cr) { if (c.x < l || c.x > r) continue; drawCritter(c); }
+}
+function drawExtra(e) {
+  const d = e.d, p = G.p, hop = e.hop > 0 ? Math.abs(Math.sin(e.hop * 0.26)) * 5 : 0, bob = Math.sin(e.t * 0.05) * 0.4;
+  let x = e.x, y = e.y + 2 - hop + bob;
+  const o = { ph: 0, air: hop > 1.5, hurt: e.wince > 0 };
+  if (d.act === 'sit') { paper(RR(x - 9, e.y - 8, 18, 10, 1.5), '#a8784a', { sh: 1 }); cx.strokeStyle = 'rgba(60,30,20,.5)'; cx.lineWidth = 0.6; cx.beginPath(); cx.moveTo(x - 9, e.y - 3); cx.lineTo(x + 9, e.y - 3); cx.stroke(); y -= 8; }
+  if (d.act === 'beep') { y -= 6 + Math.sin(e.t * 0.08) * 3; o.air = true; }
+  if (d.act === 'light') { // the light follows you
+    const hx = x + e.f * 7, hy = y - 17, tx = Math.abs(p.x - x) < 260 && !p.dead ? p.x : x + e.f * 120, ty = Math.abs(p.x - x) < 260 && !p.dead ? p.y - 12 : y - 30;
+    const a = Math.atan2(ty - hy, tx - hx), L = 150;
+    cx.fillStyle = 'rgba(255,240,180,.13)'; cx.beginPath(); cx.moveTo(hx, hy); cx.lineTo(hx + Math.cos(a - 0.22) * L, hy + Math.sin(a - 0.22) * L); cx.lineTo(hx + Math.cos(a + 0.22) * L, hy + Math.sin(a + 0.22) * L); cx.fill();
+  }
+  drawCast(d.who, x, y, e.f, o);
+  const hx = x + e.f * 7, hy = y - 13;
+  switch (d.act) {
+    case 'stall': {
+      paper(RR(x - 17, e.y - 13, 34, 4, 1), '#a8784a', { sh: 1 });
+      paper(RR(x - 15, e.y - 9, 30, 10, 1), '#f4ead8', { sh: 1 }); for (let i = 0; i < 5; i++) { cx.fillStyle = i % 2 ? '#d83a3a' : '#f4ead8'; cx.fillRect(x - 15 + i * 6, e.y - 9, 6, 4); }
+      for (let i = 0; i < 5; i++) paper(CI(x - 12 + i * 6, e.y - 15, 2.3), ['#3a8a3a', '#e8503a', '#ffd23a', '#3a8a3a', '#e8503a'][(i + e.x) % 5], { sh: 0.5, line: 0.5 });
+      paper(RR(x + 25, e.y - 22, 2, 22, 1), '#8a6a4a', { sh: 0.6 });
+      cx.save(); cx.translate(x + 26, e.y - 26); cx.rotate(Math.sin(e.t * 0.03) * 0.04); paper(RR(-15, -6, 30, 11, 2), '#fff6e0', { sh: 1 }); text(d.sign, 0, 2.5, { size: 6, f: FT, al: 'center', c: '#c83838' }); cx.restore();
+      break;
+    }
+    case 'sign': {
+      const sx = x + e.f * 8, sw = Math.sin(e.t * (e.hop ? 0.4 : 0.06)) * (e.hop ? 0.18 : 0.06);
+      cx.save(); cx.translate(sx, y - 12); cx.rotate(sw);
+      paper(RR(-1, -34, 2.2, 34, 1), '#8a6a4a', { sh: 0.6 });
+      cx.font = `6.5px ${FT}`; const w = Math.max(30, cx.measureText(d.sign).width + 8);
+      paper(RR(-w / 2, -46, w, 13, 2), '#fff6e0', { sh: 1.2 }); text(d.sign, 0, -37, { size: 6.5, f: FT, al: 'center', c: COL[d.who] || '#c83838' });
+      cx.restore(); break;
+    }
+    case 'phone': {
+      paper(RR(hx - 2, y - 24, 4.4, 7, 1), '#1a1a20', { sh: 0.5, line: 0.5 }); cx.fillStyle = 'rgba(160,220,255,.8)'; cx.fillRect(hx - 1.2, y - 23.2, 2.8, 5.2);
+      if ((T >> 4) % 2) { cx.fillStyle = '#ff2a2a'; cx.beginPath(); cx.arc(hx - 3, y - 30, 1.4, 0, 7); cx.fill(); }
+      text('LIVE', hx + 3, y - 28.6, { size: 5, f: FT, al: 'center', c: '#ff4a4a', out: 1.2, oc: '#fff' });
+      for (let i = 0; i < 3; i++) { const k = (e.t + i * 40) % 120; if (k < 80) { cx.globalAlpha = 1 - k / 80; text(['W', 'lol', '<3', 'J?', 'L', 'omg'][(Math.floor((e.t + i * 40) / 120) + i) % 6], hx + 4 + i * 3, y - 30 - k * 0.3, { size: 5.5, f: FT, c: ['#ff7ad8', '#8ff8ff', '#ffd23a'][i], out: 1 }); cx.globalAlpha = 1; } }
+      break;
+    }
+    case 'clip': {
+      paper(RR(hx - 3, hy - 6, 6.4, 8, 1), '#c8a070', { sh: 0.6, line: 0.6 }); cx.fillStyle = '#fff6e0'; cx.fillRect(hx - 2.2, hy - 4.4, 4.8, 5.6); cx.fillStyle = '#888'; cx.fillRect(hx - 1.2, hy - 6.6, 2.6, 1.4);
+      const k = e.t % 150; if (k < 70) { cx.globalAlpha = 1 - k / 70; text(String(4400 + Math.floor(e.t / 150) % 99), hx, hy - 12 - k * 0.25, { size: 5.5, f: FT, al: 'center', c: '#fff', out: 1.2 }); cx.globalAlpha = 1; }
+      break;
+    }
+    case 'mop': {
+      const mx = x + e.f * 9 + Math.sin(e.t * 0.09) * 4;
+      cx.strokeStyle = '#a8784a'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(x + e.f * 5, y - 16); cx.lineTo(mx, e.y - 1); cx.stroke();
+      paper(EL(mx, e.y - 0.5, 4.5, 1.8), '#d8d0b8', { sh: 0.5, line: 0.6 });
+      if (e.t % 40 === 0) part(mx, e.y - 1, { k: 'bub', vx: rand(-0.3, 0.3), vy: -0.4, life: 30, max: 30, r: 1.2, c: 'rgba(140,200,230,.8)' });
+      break;
+    }
+    case 'pad': {
+      paper(RR(hx - 2.5, hy - 5, 5.4, 6.6, 0.8), '#fff', { sh: 0.5, line: 0.6 }); cx.fillStyle = '#888'; for (let i = 0; i < 3; i++) cx.fillRect(hx - 1.6, hy - 3.6 + i * 1.6, 3.6, 0.5);
+      if (e.hop > 0) for (let i = 0; i < 3; i++) text('★', x - 8 + i * 8, y - 40 - (48 - e.hop) * 0.3, { size: 7, al: 'center', c: '#ffd23a', out: 1.5 });
+      break;
+    }
+    case 'beep': if (e.t % 30 === 0) part(x + rand(-6, 6), y - 4, { k: 'dust', vx: rand(-0.5, 0.5), vy: 0.6, life: 16, max: 16, r: 1, c: '#ffd23a' }); break;
+  }
+}
+function drawCritter(c) {
+  cx.save(); cx.translate(c.x, c.y); cx.scale(c.f, 1); cx.globalAlpha = Math.max(0, Math.min(1, c.a));
+  const fly = c.st === 'flee' && c.k !== 'rat' && c.k !== 'bug', flap = Math.sin(c.t * 0.9) * 3;
+  if (c.k === 'hen') {
+    const peck = c.st === 'idle' && c.t % 120 > 100;
+    paper(EL(0, -4.5, 4.6, 3.6), '#fff8ec', { sh: 0.6, line: 0.6 });
+    paper(CI(peck ? 4.6 : 3.6, peck ? -3 : -8, 2.2), '#fff8ec', { sh: 0, line: 0.6 }); paper(EL(peck ? 4.4 : 3.4, peck ? -5 : -10.4, 1.2, 0.9), '#e83a3a', { sh: 0, line: 0 });
+    paper(PL([peck ? 6.4 : 5.5, peck ? -3 : -8, peck ? 7.8 : 7, peck ? -2.2 : -7.4, peck ? 6.4 : 5.5, peck ? -2 : -7]), '#f0a020', { sh: 0, line: 0.4 });
+    if (fly) { paper(EL(-1, -6, 3.5, 1.4 + Math.abs(flap) * 0.4), '#f0e8d8', { sh: 0, line: 0.5 }); }
+    else { cx.strokeStyle = '#d89a30'; cx.lineWidth = 0.7; cx.beginPath(); cx.moveTo(-1, -1.5); cx.lineTo(-1, 0); cx.moveTo(1.5, -1.5); cx.lineTo(1.5, 0); cx.stroke(); }
+  } else if (c.k === 'pigeon' || c.k === 'gull') {
+    const col = c.k === 'gull' ? '#f4f4f0' : '#8a90a0';
+    paper(EL(0, -3.6, 3.8, 2.6), col, { sh: 0.5, line: 0.6 }); paper(CI(3.2, -6, 1.8), c.k === 'gull' ? '#fff' : '#6a7080', { sh: 0, line: 0.5 });
+    cx.fillStyle = '#f0a020'; cx.fillRect(4.6, -6.2, 1.8, 0.9);
+    if (fly) { cx.strokeStyle = col; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(-3, -4); cx.lineTo(-1, -4 - flap - 2); cx.lineTo(1.5, -4); cx.stroke(); }
+    else if (c.k === 'pigeon') { cx.fillStyle = '#58b080'; cx.fillRect(1.2, -5, 1.6, 1.4); }
+  } else if (c.k === 'rat') {
+    const run = c.st === 'flee' ? Math.sin(c.t * 1.2) : 0;
+    paper(EL(0, -2.4 - Math.abs(run) * 0.5, 4, 2.3), '#7a6a6a', { sh: 0.5, line: 0.6 }); paper(CI(3.6, -2.8, 1.5), '#7a6a6a', { sh: 0, line: 0.5 }); paper(CI(3, -4.4, 0.9), '#c89898', { sh: 0, line: 0.4 });
+    cx.strokeStyle = '#c89898'; cx.lineWidth = 0.6; cx.beginPath(); cx.moveTo(-4, -2); cx.quadraticCurveTo(-8, -1 + run * 2, -9, -4); cx.stroke();
+    cx.fillStyle = '#ff6a6a'; cx.fillRect(4.2, -3.4, 0.7, 0.7);
+  } else { // a bug, which in the Data Center is also a bug
+    const g = (c.t >> 3) % 9 === 0;
+    if (g) { cx.fillStyle = 'rgba(255,60,200,.6)'; cx.fillRect(-3, -3.6, 6, 3); cx.fillStyle = 'rgba(60,240,255,.6)'; cx.fillRect(-2, -3, 6, 3); }
+    paper(EL(0, -2, 2.8, 2), '#2a3a2a', { sh: 0.4, line: 0.5 }); cx.fillStyle = '#58d8b0'; cx.fillRect(-0.4, -3.6, 0.8, 3.2);
+    cx.strokeStyle = '#2a3a2a'; cx.lineWidth = 0.5; cx.beginPath(); for (const lx of [-1.5, 0, 1.5]) { cx.moveTo(lx, -1); cx.lineTo(lx + Math.sin(c.t * 0.6 + lx) * 0.8, 0.4); } cx.stroke();
+  }
+  cx.restore(); cx.globalAlpha = 1;
+}
+// speech bubbles (world space, over everything in the world)
+function drawExBubbles() {
+  for (const b of X.bubs) {
+    const r = b.ref; if (!r) continue;
+    if (!b.lines) b.lines = wrap(b.s, 104, 7.5);
+    cx.font = `7.5px ${FB}`; const W = Math.max(...b.lines.map(l => cx.measureText(l).width)) + 10, H = b.lines.length * 8.5 + 6;
+    const pop = Math.min(1, b.t / 8) * (b.t > b.dur - 12 ? (b.dur - b.t) / 12 : 1), sc = 0.6 + 0.4 * Math.min(1, b.t / 8);
+    const ax = r.x, ay = r.y - (r.h || 34) - 6 - (r.hop || 0);
+    let bx = ax - W / 2; const z = G.zoom || 1, l = G.cam.x + 4, rr = G.cam.x + VW / z - 4; bx = Math.max(l, Math.min(rr - W, bx)); const top = G.cam.y + H + 4; const ayc = Math.max(top, ay);
+    cx.save(); cx.globalAlpha = Math.max(0, pop); cx.translate(ax, ay); cx.scale(sc, sc); cx.translate(-ax, -ay);
+    paper(() => { cx.beginPath(); rrp(bx, ayc - H, W, H, 5); if (ayc === ay) { cx.moveTo(ax - 3, ay - 1); cx.lineTo(ax + 1, ay + 5); cx.lineTo(ax + 4, ay - 1); } }, '#fffdf6', { sh: 1.2, line: 0.9 });
+    cx.fillStyle = b.c; cx.fillRect(bx + 3, ayc - H + 3, 2, H - 6);
+    b.lines.forEach((l2, i) => text(l2, bx + 7, ayc - H + 10.5 + i * 8.5, { size: 7.5, c: INK }));
+    cx.restore();
+  }
+  cx.globalAlpha = 1;
+}
+
+// ---------- weather and the back of the shot (screen space, behind the world) ----------
+const AMB = {
+  farm: { n: 14, vx: 0.22, vy: 0.16, wob: 8, d: (x, y, i, s) => { cx.save(); cx.translate(x, y); cx.rotate(T * 0.03 * (s - 0.5) + i); paper(EL(0, 0, 2.6, 1.2), ['#8cc674', '#e8a03a', '#d86a3a', '#b5dc94'][i % 4], { sh: 0, line: 0.4 }); cx.restore(); } },
+  gas: { n: 9, vx: 0.45, vy: 0.04, wob: 4, d: (x, y, i, s) => { cx.save(); cx.translate(x, y); cx.rotate(T * 0.05 * (s - 0.3) + i); cx.fillStyle = 'rgba(250,248,236,.7)'; cx.fillRect(-2.5, -1.6, 5, 3.2); cx.fillStyle = 'rgba(120,120,130,.6)'; cx.fillRect(-1.6, -0.6, 3.2, 0.4); cx.restore(); } },
+  sewer: { n: 16, vx: 0.02, vy: -0.32, wob: 3, d: (x, y, i, s) => { cx.strokeStyle = `rgba(150,210,120,${0.25 + s * 0.35})`; cx.lineWidth = 0.7; cx.beginPath(); cx.arc(x, y, 1 + s * 2.4, 0, 7); cx.stroke(); } },
+  hall: { n: 20, vx: 0.05, vy: 0.36, wob: 6, d: (x, y, i, s) => { cx.save(); cx.translate(x, y); cx.rotate(T * 0.08 * (s - 0.5) + i); cx.fillStyle = ['#e84040', '#fff', '#3a64a8', '#ffd23a', '#8a78d8'][i % 5]; cx.fillRect(-1.8, -1, 3.6, 2); cx.restore(); } },
+  dome: { n: 22, vx: 0.06, vy: -0.05, wob: 5, d: (x, y, i, s) => { cx.fillStyle = `rgba(255,236,190,${0.25 + 0.3 * Math.sin(T * 0.05 + i)})`; cx.beginPath(); cx.arc(x, y, 0.8 + s, 0, 7); cx.fill(); } },
+  pipes: { n: 12, vx: 0.08, vy: -0.4, wob: 7, d: (x, y, i, s) => { cx.fillStyle = `rgba(240,230,240,${0.05 + s * 0.06})`; cx.beginPath(); cx.arc(x, y, 6 + s * 10, 0, 7); cx.fill(); if (i % 4 === 0) { cx.fillStyle = '#ffb84a'; cx.fillRect(x + 4, y + 9, 1, 1); } } },
+  data: { n: 20, vx: 0, vy: -0.45, wob: 0, d: (x, y, i, s) => { text(hsh(i + Math.floor(T / 20)) > 0.5 ? '1' : '0', x, y, { size: 5 + s * 3, f: FT, c: `rgba(88,216,176,${0.2 + s * 0.4})` }); } },
+};
+function drawAmbient(th, camx, camy) {
+  const M = AMB[th || 'farm']; if (!M) return;
+  const W = VW + 40, H = VH + 40;
+  for (let i = 0; i < M.n; i++) {
+    const s = hsh(i * 13.1 + 3), s2 = hsh(i * 7.7 + 1), par = 0.55 + s * 0.4;
+    let x = s2 * W * 3 - camx * par + T * M.vx * (0.5 + s) + Math.sin(T * 0.02 + i) * M.wob, y = s * H * 3 + T * M.vy * (0.5 + s2) - camy * par * 0.6;
+    x = ((x % W) + W) % W - 20; y = ((y % H) + H) % H - 20;
+    M.d(x, y, i, s);
+  }
+}
+// things moving in the back of the shot
+const DRIVE = {
+  farm: { k: 'wagon', w: 54, who: 'gary', lines: ['(Gary drives the hay wagon past. Gary waves.)', '(Gary is moving hay. Gary is always moving hay.)'] },
+  gas: { k: 'yukon', w: 60, who: 'trish', lines: ['I AM TURNING THIS AROUND.', 'IS THAT A CAMERA.', 'DIANE. DIANE. PICK UP.'], honk: 1 },
+  sewer: { k: 'raft', w: 50, who: 'brick', lines: ['Bro, who flushed.', 'Supervising the current, bro.', 'Drain Daddies. On the water. Half up front.'] },
+  hall: { k: 'float', w: 56, who: 'glenn', lines: ['GLENN AGAIN. GLENN AGAIN AGAIN.', 'Wave to the float! I am the float!'] },
+  dome: { k: 'car', w: 54, who: 'vern', lines: ['The Dome. No parking. One star.', 'I am driving away from this. Slowly.'] },
+  data: { k: 'fly', w: 20, who: 'cache', lines: ['Bzzt. Running late. Bzzt.', 'Bzzt. Defragmenting. Do not watch.'] },
+};
+function upDrive() {
+  if (G.st !== 'play' || !G.L || G.L.run) return;
+  const D = DRIVE[EP().theme]; if (!D) return;
+  if (!X.drive) { if (--X.driveT <= 0) { const dir = Math.random() < 0.5 ? 1 : -1; X.drive = { D, dir, x: dir > 0 ? -90 : VW + 90, t: 0, line: pick(D.lines) }; X.driveT = 1500 + Math.floor(rand(0, 900)); if (D.honk) sfx.honk(); } return; }
+  const d = X.drive; d.t++; d.x += d.dir * (D.k === 'fly' ? 2.2 : 1.05);
+  if (d.x < -120 || d.x > VW + 120) X.drive = null;
+}
+function drawBGX(th, camx, camy) {
+  // little moving parts in each backdrop
+  if (th === 'farm' || !th) { // a windmill on the far hill, and a flock going over
+    const wx = 610 - camx * 0.18, wy = 150 - camy * 0.18;
+    if (wx > -40 && wx < VW + 40) {
+      paper(PL([wx - 5, wy, wx + 5, wy, wx + 2.5, wy - 34, wx - 2.5, wy - 34]), '#e8e0d0', { sh: 1, line: 0.6 });
+      cx.save(); cx.translate(wx, wy - 34); cx.rotate(T * 0.02); for (let i = 0; i < 4; i++) { cx.rotate(Math.PI / 2); paper(RR(-1.2, 0, 2.4, 16, 1), '#f4f0e6', { sh: 0, line: 0.5 }); } cx.restore();
+      paper(CI(wx, wy - 34, 1.6), '#a8784a', { sh: 0, line: 0.4 });
+    }
+    const fk = (T % 2400); if (fk < 900) { const fx = -40 + fk * 0.6, fy = 60 + Math.sin(fk * 0.01) * 6; cx.strokeStyle = 'rgba(60,40,50,.55)'; cx.lineWidth = 0.9; for (let i = 0; i < 5; i++) { const bx = fx - Math.abs(i - 2) * 7, by = fy + Math.abs(i - 2) * 4 + i * 0.5, fl = Math.sin(T * 0.3 + i) * 1.4; cx.beginPath(); cx.moveTo(bx - 2.5, by - fl); cx.lineTo(bx, by); cx.lineTo(bx + 2.5, by - fl); cx.stroke(); } }
+  } else if (th === 'gas') { // the neon flickers; a car goes by now and then
+    const sx = 300 - camx * 0.8, gy = 205 - camy * 0.8; const fl = hsh(Math.floor(T / 7)) > 0.92 ? 0.2 : 1;
+    for (const ox of [0, 1200]) { const x0 = sx + ox; if (x0 > -60 && x0 < VW + 60) { cx.fillStyle = `rgba(255,90,80,${0.16 * fl})`; cx.beginPath(); cx.arc(x0, gy - 100, 30, 0, 7); cx.fill(); paper(RR(x0 + 60, gy - 64, 22, 9, 2), '#2a2030', { sh: 0.6, line: 0.5 }); text('OPEN', x0 + 71, gy - 57.5, { size: 6.5, f: FT, al: 'center', c: fl < 1 ? '#5a3030' : '#ff6a5a' }); } }
+    const ck = T % 900; if (ck < 520) { const x = -60 + ck * 1.1, y = gy - 4; cx.globalAlpha = 0.85; drawVehicle(x, y - 10, 40, 'car'); cx.globalAlpha = 1; cx.fillStyle = 'rgba(255,240,170,.18)'; cx.beginPath(); cx.moveTo(x + 40, y - 4); cx.lineTo(x + 90, y - 10); cx.lineTo(x + 90, y + 6); cx.fill(); }
+  } else if (th === 'sewer') { // eyes in the dark that blink and are gone
+    for (let i = 0; i < 4; i++) { const ex = ((i * 173 + 60 - camx * 0.45) % 560 + 560) % 560 - 40, ey = 120 + hsh(i) * 60 - camy * 0.45, open = (T + i * 97) % 260 < 200 && (T + i * 41) % 90 > 5; if (open) { cx.fillStyle = '#e8f07a'; cx.fillRect(ex, ey, 1.6, 1.2); cx.fillRect(ex + 4, ey, 1.6, 1.2); } }
+  } else if (th === 'hall') { // searchlights for the candidate
+    for (let i = 0; i < 2; i++) { const a = -Math.PI / 2 + Math.sin(T * 0.012 + i * 2) * 0.55, bx = 120 + i * 260 - camx * 0.05, by = VH; cx.fillStyle = 'rgba(255,250,220,.07)'; cx.beginPath(); cx.moveTo(bx, by); cx.lineTo(bx + Math.cos(a - 0.06) * 400, by + Math.sin(a - 0.06) * 400); cx.lineTo(bx + Math.cos(a + 0.06) * 400, by + Math.sin(a + 0.06) * 400); cx.fill(); }
+  } else if (th === 'dome') { // the press, down in the town, flashing away
+    for (let i = 0; i < 5; i++) { const k = (T + i * 53) % 170; if (k < 6) { const fx = ((i * 97 + 30 - camx * 0.08) % 500 + 500) % 500, fy = 238 + hsh(i) * 10; cx.fillStyle = `rgba(255,255,255,${1 - k / 6})`; cx.beginPath(); cx.arc(fx, fy, 3 - k * 0.3, 0, 7); cx.fill(); } }
+  } else if (th === 'pipes') { // the big pipes let off steam
+    const m2 = camx * 0.6;
+    for (let wx = Math.floor((m2 - 80) / 240) * 240; wx < m2 + VW + 80; wx += 240) { const sx = wx - m2, k = (T + wx) % 300; if (k < 60) for (let j = 0; j < 3; j++) { cx.fillStyle = `rgba(250,240,240,${0.25 * (1 - k / 60)})`; cx.beginPath(); cx.arc(sx + 14 + k * 0.6 + j * 5, 100 - k * 0.4 - j * 3, 4 + k * 0.15, 0, 7); cx.fill(); } }
+  } else if (th === 'data') { // a status bar that never finishes
+    const w = 120, pr = ((T * 0.2) % (w - 8)), x0 = VW - w - 20 - (camx * 0.05) % 40, y0 = 18;
+    paper(RR(x0, y0, w, 9, 2), '#10182a', { sh: 0.6, line: 0.5 }); cx.fillStyle = '#58d8b0'; cx.fillRect(x0 + 2, y0 + 2, Math.min(w - 4, pr), 5); text(pr > w - 12 ? '99%' : Math.floor(pr / (w - 8) * 99) + '%', x0 + w + 4, y0 + 7.5, { size: 6, f: FT, c: '#58d8b0' });
+  }
+  // and whoever is driving past
+  const d = X.drive; if (!d || d.D !== DRIVE[th]) return;
+  const D = d.D, z = 0.72;
+  let y = th === 'gas' ? 205 - camy * 0.8 - 18 : th === 'hall' ? 205 - camy * 0.8 - 16 : th === 'sewer' ? 176 - camy * 0.6 : th === 'data' ? 70 + Math.sin(d.t * 0.06) * 8 : th === 'dome' ? 226 - camy * 0.1 : 196 - camy * 0.5;
+  cx.save(); cx.translate(d.x, y); cx.scale(z * d.dir, z);
+  if (th === 'sewer') { cx.fillStyle = 'rgba(90,140,90,.5)'; cx.fillRect(-200, 6, 400, 5); }
+  if (D.k === 'fly') drawHero('cache', 0, 8, 1, { air: true });
+  else { drawVehicle(-D.w / 2, -6, D.w, D.k); if (D.k === 'wagon') { cx.save(); cx.scale(1, 1); drawHero('gary', -4, -4, 1, { ph: 0 }); cx.restore(); } }
+  cx.restore();
+  if (d.t > 40 && d.t < 260) { // a shout from the back
+    const s = d.line, sx = d.x, sy = y - 24; cx.font = `6.5px ${FB}`; const w = Math.min(150, cx.measureText(s).width + 10);
+    cx.globalAlpha = Math.min(1, (d.t - 40) / 10, (260 - d.t) / 14);
+    const ls = wrap(s, w - 8, 6.5), H = ls.length * 7.5 + 5, bx = Math.max(4, Math.min(VW - w - 4, sx - w / 2));
+    paper(() => { cx.beginPath(); rrp(bx, sy - H, w, H, 4); cx.moveTo(sx - 2, sy - 1); cx.lineTo(sx, sy + 4); cx.lineTo(sx + 3, sy - 1); }, 'rgba(255,253,246,.92)', { sh: 0.8, line: 0.7 });
+    ls.forEach((l, i) => text(l, bx + 4, sy - H + 8.5 + i * 7.5, { size: 6.5, c: COL[D.who] ? INK : INK }));
+    cx.globalAlpha = 1;
+  }
+}
 // OOPS IN ADVANCE: the show around the game. Every episode of the sitcom opens and closes the same way,
 // so every episode of the game does too:
 //  - the booth's open: "Welcome back. Day 1468 under the Dome, which remains temporary." and tonight's episode
@@ -4578,7 +5004,7 @@ function upPlay() {
   if (hit.start) { pauseGame(); return; }
   G.stT++;
   for (const w of G.ents) if (w.t === 'wagon') { w.ph += w.k === 'yukon' ? 0.009 : 0.012; const nx = w.x0 + (w.x1 - w.x0) * (0.5 - 0.5 * Math.cos(w.ph)); w.dx = nx - w.x; w.x = nx; }
-  upPlayer();
+  upPlayer(); upExtras(); upXT(); upDrive();
   const p = G.p;
   for (const c of G.crumbs) {
     c.t++;
@@ -5675,8 +6101,9 @@ function drawWorld() {
   cx.save();
   const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
-  drawBGT(th, cam.x, cam.y, false);
+  drawBGT(th, cam.x, cam.y, false); drawBGX(th, cam.x, cam.y); drawAmbient(th, cam.x, cam.y);
   cx.save(); camApply();
+  drawExtras();
   drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
@@ -5727,8 +6154,10 @@ function drawWorld() {
   // the player
   if (!(p.inv && !p.dead && !p.beef && (T >> 2) % 2)) {
     if (p.beef > 0) drawBeef(p.x, p.y, p.f, { ph: p.ph, air: !p.ground, judge: p.beef % 120 < 30 });
-    else if (G.hero) drawHero(G.hero.who, p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
-    else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+    else { const [qx, qy] = exSquash(); cx.save(); cx.translate(p.x, p.y); cx.scale(qx, qy); cx.translate(-p.x, -p.y);
+      if (G.hero) drawHero(G.hero.who, p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+      else drawZeke(p.x, p.y, p.f, { ph: p.ph, air: !p.ground || p.dead, hurt: p.dead });
+      cx.restore(); }
   }
   drawWater(L, cam.x, cam.y);
   if (p.cool > 0 && !p.dead) for (let i = 0; i < p.cool; i++) { const a = T * 0.08 + i * 2.09; drawCan(p.x + Math.cos(a) * 16, p.y - 12 + Math.sin(a) * 9); }
@@ -5744,6 +6173,7 @@ function drawWorld() {
   }
   for (const w of G.words) { const s = Math.min(1, w.t / 6) * (1 + Math.max(0, 6 - w.t) * 0.05); cx.save(); cx.translate(w.x, w.y); cx.scale(s, s); cx.rotate(-0.08); cx.globalAlpha = Math.min(1, (55 - w.t) / 12); text(w.s, 0, 0, { size: 13, f: FT, al: 'center', c: w.c, out: 3 }); cx.restore(); }
   cx.globalAlpha = 1;
+  drawExBubbles();
   cx.restore();
   if (G.flash) { cx.fillStyle = `rgba(255,250,235,${G.flash / 24})`; cx.fillRect(0, 0, VW, VH); }
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
