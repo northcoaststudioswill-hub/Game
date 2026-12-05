@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeRenderer, makeDaylight, tick } from '../render/stage.js';
 import { buildCharacter } from '../char/builder.js';
 import { CHARACTERS } from '../char/defs.js';
+import { Animator } from '../anim/animator.js';
 
 const renderer = makeRenderer();
 const scene = new THREE.Scene();
@@ -26,6 +27,7 @@ const VIEWS = {
   ram: [[0.9, 1.15, 0.7], [0.4, 1.05, 0]],
   back: [[-0.6, 1.4, -2.6], [0, 1.1, 0]],
   side: [[3.4, 1.2, 0.0], [0, 0.98, 0]],
+  q34: [[2.4, 2.3, 2.6], [0, 0.85, 0.2]],
 };
 function view(name) {
   let v = VIEWS[name]; if (!v || !state.char) return;
@@ -38,6 +40,7 @@ function view(name) {
 }
 
 function load(key) {
+  if (state.anim?.cape) state.anim.cape.dispose();
   if (state.char) { scene.remove(state.char.root); state.char.root.traverse(o => o.geometry?.dispose()); }
   if (state.helper) { scene.remove(state.helper); state.helper = null; }
   state.key = key;
@@ -45,6 +48,8 @@ function load(key) {
   const def = Q.get('bare') ? { ...CHARACTERS[key], gear: { none: true }, hair: { ...CHARACTERS[key].hair, locks: false } } : CHARACTERS[key];
   const c = buildCharacter(def);
   scene.add(c.root); state.char = c;
+  state.anim = Q.get('bind') ? null : new Animator(c, { scene });
+  buildAnimUI();
   info(`${c.def.name} · ${c.info.tris.toLocaleString()} tris · built ${c.info.ms} ms`);
   buildWearUI();
   return c;
@@ -59,7 +64,15 @@ ui.innerHTML = `<h1>GAR · LABORATORY</h1>
 <label>Character <select id="ch">${Object.keys(CHARACTERS).map(k => `<option ${k === state.key ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
 <div class="sec">VIEW</div><div id="views">${Object.keys(VIEWS).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>
 <div class="sec">INSPECT</div><button id="wire">wireframe</button><button id="skel">skeleton</button><button id="spin">turntable</button>
+<div class="sec">ANIMATION</div><label>Speed m/s <input id="spd" type="range" min="0" max="6" step="0.1" value="0"></label><label>Slow-mo <input id="slow" type="range" min="0.05" max="1" step="0.05" value="1"></label><div id="clips"></div>
 <div class="sec">DETERIORATION</div><div id="wear"></div>`;
+ui.querySelector('#spd').oninput = (e) => state.anim && (state.anim.speed = +e.target.value);
+ui.querySelector('#slow').oninput = (e) => (state.slow = +e.target.value);
+function buildAnimUI() {
+  const box = ui.querySelector('#clips'); box.innerHTML = '';
+  if (!state.anim) return;
+  for (const n of Object.keys(state.anim.moves)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => state.anim.play(n); box.appendChild(b); }
+}
 ui.querySelector('#ch').onchange = (e) => { load(e.target.value); view('full'); };
 ui.querySelector('#views').onclick = (e) => e.target.dataset.v && view(e.target.dataset.v);
 ui.querySelector('#wire').onclick = (e) => { state.wire = !state.wire; e.target.classList.toggle('on', state.wire); Object.values(state.char.mat).forEach(m => (m.wireframe = state.wire)); };
@@ -80,7 +93,8 @@ function buildWearUI() {
 // ---- loop
 const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05); tick(dt);
+  const dt = Math.min(clock.getDelta(), 0.05) * (state.slow ?? 1); tick(dt);
+  if (state.anim && !window.LAB.manual) state.anim.update(dt);
   if (state.spin && state.char) state.char.root.rotation.y += dt * 0.5;
   controls.update();
   renderer.render(scene, camera);
@@ -89,7 +103,7 @@ function frame() {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // exposed for automated checks
-window.LAB = { THREE, scene, camera, controls, renderer, state, load, view, CHARACTERS };
+window.LAB = { step(sec) { this.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) { tick(1 / 60); state.anim.update(1 / 60); } renderer.render(scene, camera); }, THREE, scene, camera, controls, renderer, state, load, view, CHARACTERS };
 setTimeout(() => {
   try { load(state.key); view(new URLSearchParams(location.search).get('v') || 'full'); }
   catch (e) { console.error(e); info('BUILD FAILED: ' + e.message); }

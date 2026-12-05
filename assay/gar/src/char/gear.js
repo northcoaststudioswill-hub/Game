@@ -163,21 +163,26 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   // ---------------- Seren's washer on its cord
   if (G.washer) attached.push({ bone: 'chest', obj: buildWasher(J, B, u, mat) });
 
-  // ---------------- cape: a cloth simulated each frame (see anim/cloth.js)
+  const solid = (x, y, z) => { let d = 1e9; for (const f of solidParts) { const v = f(x, y, z); if (v < d) d = v; } return d; };
+  // ---------------- cape: a cloth simulated each frame (see anim/cloth.js); hung outside the plate
   let cape = null;
   if (G.cape) {
-    const c = G.cape, y = J.neck[1] - U(0.035), pts = [];
+    const c = G.cape, y = J.chest[1] + U(0.075), pts = [];
+    // march in from behind to the first solid (plate or body)
+    const backAt = (x, yy) => { let z = -U(0.4); for (let it = 0; it < 200; it++) { if (B.d(x, yy, z) < 0 || solid(x, yy, z) < 0) break; z += U(0.003); } return z; };
     const n = 9;
     for (let i = 0; i < n; i++) {
-      const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34);
-      // find the back surface at this height, then stand off the cuirass
-      let z = -U(0.05);
-      for (let it = 0; it < 40; it++) { const d = B.d(x, y - Math.abs(x) * 0.25, z); if (d > 0.0) break; z -= U(0.005); }
-      pts.push([x, y - Math.abs(x) * 0.25 + U(0.01), z - U(0.028)]);
+      const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34), yy = y - Math.abs(x) * 0.3;
+      const z = backAt(x, yy);
+      pts.push([x, yy, z - U(0.018)]);
     }
-    cape = { top: pts, len: U(c.len ?? 0.62), flare: c.flare ?? 1.35, color: c.color, hem: c.hem, bone: 'chest' };
+    // the deepest point of the back plate below the anchors: the cape must hang clear of it
+    let back = pts[4][2];
+    for (let yy = J.spine1[1]; yy < y; yy += U(0.03)) for (const x of [0, -U(0.07), U(0.07)]) {
+      back = Math.min(back, backAt(x, yy) - U(0.012));
+    }
+    cape = { top: pts, len: U(c.len ?? 0.62), flare: c.flare ?? 1.35, color: c.color, hem: c.hem, bone: 'chest', back };
   }
-  const solid = (x, y, z) => { let d = 1e9; for (const f of solidParts) { const v = f(x, y, z); if (v < d) d = v; } return d; };
   return { pieces, covers, attached, sockets, ram, cape, solid };
 }
 

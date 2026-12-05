@@ -9330,7 +9330,7 @@ canvas{display:block}
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The interpolated value.
      */
-    static getInterpolation(point, p1, p2, p3, v1, v2, v3, target) {
+    static getInterpolation(point, p1, p2, p3, v1, v2, v32, target) {
       if (this.getBarycoord(point, p1, p2, p3, _v3$2) === null) {
         target.x = 0;
         target.y = 0;
@@ -9341,7 +9341,7 @@ canvas{display:block}
       target.setScalar(0);
       target.addScaledVector(v1, _v3$2.x);
       target.addScaledVector(v2, _v3$2.y);
-      target.addScaledVector(v3, _v3$2.z);
+      target.addScaledVector(v32, _v3$2.z);
       return target;
     }
     /**
@@ -9505,8 +9505,8 @@ canvas{display:block}
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The interpolated value.
      */
-    getInterpolation(point, v1, v2, v3, target) {
-      return _Triangle.getInterpolation(point, this.a, this.b, this.c, v1, v2, v3, target);
+    getInterpolation(point, v1, v2, v32, target) {
+      return _Triangle.getInterpolation(point, this.a, this.b, this.c, v1, v2, v32, target);
     }
     /**
      * Returns `true` if the given point, when projected onto the plane of the
@@ -18821,14 +18821,14 @@ canvas{display:block}
      * @param {Vector2} [v2] - The second control point.
      * @param {Vector2} [v3] - The end point.
      */
-    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2(), v3 = new Vector2()) {
+    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2(), v32 = new Vector2()) {
       super();
       this.isCubicBezierCurve = true;
       this.type = "CubicBezierCurve";
       this.v0 = v0;
       this.v1 = v1;
       this.v2 = v2;
-      this.v3 = v3;
+      this.v3 = v32;
     }
     /**
      * Returns a point on the curve.
@@ -18839,10 +18839,10 @@ canvas{display:block}
      */
     getPoint(t, optionalTarget = new Vector2()) {
       const point = optionalTarget;
-      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v32 = this.v3;
       point.set(
-        CubicBezier(t, v0.x, v1.x, v2.x, v3.x),
-        CubicBezier(t, v0.y, v1.y, v2.y, v3.y)
+        CubicBezier(t, v0.x, v1.x, v2.x, v32.x),
+        CubicBezier(t, v0.y, v1.y, v2.y, v32.y)
       );
       return point;
     }
@@ -18880,14 +18880,14 @@ canvas{display:block}
      * @param {Vector3} [v2] - The second control point.
      * @param {Vector3} [v3] - The end point.
      */
-    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3()) {
+    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v32 = new Vector3()) {
       super();
       this.isCubicBezierCurve3 = true;
       this.type = "CubicBezierCurve3";
       this.v0 = v0;
       this.v1 = v1;
       this.v2 = v2;
-      this.v3 = v3;
+      this.v3 = v32;
     }
     /**
      * Returns a point on the curve.
@@ -18898,11 +18898,11 @@ canvas{display:block}
      */
     getPoint(t, optionalTarget = new Vector3()) {
       const point = optionalTarget;
-      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v32 = this.v3;
       point.set(
-        CubicBezier(t, v0.x, v1.x, v2.x, v3.x),
-        CubicBezier(t, v0.y, v1.y, v2.y, v3.y),
-        CubicBezier(t, v0.z, v1.z, v2.z, v3.z)
+        CubicBezier(t, v0.x, v1.x, v2.x, v32.x),
+        CubicBezier(t, v0.y, v1.y, v2.y, v32.y),
+        CubicBezier(t, v0.z, v1.z, v2.z, v32.z)
       );
       return point;
     }
@@ -45136,10 +45136,10 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     m.userData.kind = kind;
     m.userData.opts = opts;
     if (kind === "cloth" || kind === "skin") m.envMapIntensity = 0.55;
-    const W = wear || wearState();
+    const W2 = wear || wearState();
     const KD = { plate: 1, gilt: 2, bronze: 3, steel: 4, skin: 5, lip: 5, cloth: 6, leather: 7, glove: 7, boot: 7, hair: 8, eye: 9, dark: 7 }[kind] || 0;
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, W, GLOBAL);
+      Object.assign(sh.uniforms, W2, GLOBAL);
       sh.defines = sh.defines || {};
       sh.defines.GK = KD;
       if (k.ao !== false) sh.defines.GAO = 1;
@@ -46186,22 +46186,6 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
       attached.push({ bone: "fore" + G.ram, obj: ram.group });
     }
     if (G.washer) attached.push({ bone: "chest", obj: buildWasher(J, B, u, mat) });
-    let cape = null;
-    if (G.cape) {
-      const c = G.cape, y = J.neck[1] - U(0.035), pts = [];
-      const n = 9;
-      for (let i = 0; i < n; i++) {
-        const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34);
-        let z = -U(0.05);
-        for (let it = 0; it < 40; it++) {
-          const d = B.d(x, y - Math.abs(x) * 0.25, z);
-          if (d > 0) break;
-          z -= U(5e-3);
-        }
-        pts.push([x, y - Math.abs(x) * 0.25 + U(0.01), z - U(0.028)]);
-      }
-      cape = { top: pts, len: U(c.len ?? 0.62), flare: c.flare ?? 1.35, color: c.color, hem: c.hem, bone: "chest" };
-    }
     const solid = (x, y, z) => {
       let d = 1e9;
       for (const f of solidParts) {
@@ -46210,10 +46194,33 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
       }
       return d;
     };
+    let cape = null;
+    if (G.cape) {
+      const c = G.cape, y = J.chest[1] + U(0.075), pts = [];
+      const backAt = (x, yy) => {
+        let z = -U(0.4);
+        for (let it = 0; it < 200; it++) {
+          if (B.d(x, yy, z) < 0 || solid(x, yy, z) < 0) break;
+          z += U(3e-3);
+        }
+        return z;
+      };
+      const n = 9;
+      for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34), yy = y - Math.abs(x) * 0.3;
+        const z = backAt(x, yy);
+        pts.push([x, yy, z - U(0.018)]);
+      }
+      let back = pts[4][2];
+      for (let yy = J.spine1[1]; yy < y; yy += U(0.03)) for (const x of [0, -U(0.07), U(0.07)]) {
+        back = Math.min(back, backAt(x, yy) - U(0.012));
+      }
+      cape = { top: pts, len: U(c.len ?? 0.62), flare: c.flare ?? 1.35, color: c.color, hem: c.hem, bone: "chest", back };
+    }
     return { pieces, covers, attached, sockets, ram, cape, solid };
   }
   function buildSword(o, u, mat) {
-    const L = (o.len ?? 0.82) * u, W = (o.width ?? 0.026) * u, T = 55e-4 * u;
+    const L = (o.len ?? 0.82) * u, W2 = (o.width ?? 0.026) * u, T = 55e-4 * u;
     const group = new Group();
     const seg = 24, P = [], idx = [];
     const sect = (w, t, f) => [
@@ -46230,7 +46237,7 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     ];
     for (let i = 0; i <= seg; i++) {
       const t = i / seg, z = 0.11 * u + t * L;
-      let w = W * (1 - t * 0.28);
+      let w = W2 * (1 - t * 0.28);
       if (t > 0.86) w *= Math.max(0.02, 1 - (t - 0.86) / 0.14) ** 0.8;
       const fuller = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.1);
       for (const [x, y] of sect(w, T * (1 - t * 0.3), fuller)) P.push(x, y, z);
@@ -47054,6 +47061,666 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
   };
   var CHARACTERS = { KAEL, VANT };
 
+  // src/anim/rig.js
+  var D2R5 = Math.PI / 180;
+  var v3 = (a) => new Vector3(a[0], a[1], a[2]);
+  var _q = new Quaternion();
+  var _q2 = new Quaternion();
+  var _q3 = new Quaternion();
+  var _a = new Vector3();
+  var _b = new Vector3();
+  var _c = new Vector3();
+  var _d = new Vector3();
+  var _e = new Vector3();
+  var _m2 = new Matrix4();
+  var _m22 = new Matrix4();
+  var _eu = new Euler();
+  function orient(a0, b0, a1, b1, out = new Quaternion()) {
+    const basis = (a, b, m) => {
+      const x = a.clone().normalize(), z = new Vector3().crossVectors(x, b).normalize(), y = new Vector3().crossVectors(z, x);
+      return m.makeBasis(x, y, z);
+    };
+    basis(a0, b0, _m2);
+    basis(a1, b1, _m22);
+    _m2.transpose();
+    return out.setFromRotationMatrix(_m22.multiply(_m2));
+  }
+  var Rig = class {
+    constructor(char) {
+      this.c = char;
+      this.b = char.bones;
+      this.J = char.J;
+      this.rest = {};
+      for (const [n, bone] of Object.entries(this.b)) this.rest[n] = bone.position.clone();
+      const J = this.J;
+      this.hand = {};
+      for (const s of ["R", "L"]) {
+        const a = v3(J["fM0" + s]).sub(v3(J["hand" + s])).normalize();
+        const k = s === "R" ? -1 : 1;
+        const n = new Vector3(-a.y * k, a.x * k, 0).normalize();
+        if (n.x * k > 0) n.negate();
+        this.hand[s] = { a, n, curlAxis: new Vector3().crossVectors(a, n).normalize(), thumbDir: v3(J["fTtip" + s]).sub(v3(J["fT0" + s])).normalize() };
+      }
+      char.root.updateMatrixWorld(true);
+      const bl = char.sockets.blade;
+      if (bl) {
+        const inv = new Matrix4().copy(char.root.matrixWorld).invert();
+        const tip = bl.tip.getWorldPosition(new Vector3()).applyMatrix4(inv), base = bl.base.getWorldPosition(new Vector3()).applyMatrix4(inv);
+        const edge = new Vector3(1, 0, 0).transformDirection(bl.group.matrixWorld).transformDirection(inv);
+        this.blade = { aim: tip.sub(base).normalize(), edge: edge.normalize() };
+      }
+      this.lens = {};
+      for (const [a, b] of [["upperR", "foreR"], ["foreR", "handR"], ["upperL", "foreL"], ["foreL", "handL"], ["thighR", "shinR"], ["shinR", "footR"], ["thighL", "shinL"], ["shinL", "footL"]])
+        this.lens[a] = v3(J[b]).distanceTo(v3(J[a]));
+      this.ground = null;
+    }
+    // set a bone's world rotation
+    setWorld(bone, q) {
+      bone.parent.getWorldQuaternion(_q3);
+      bone.quaternion.copy(_q3.invert().multiply(q));
+      bone.updateMatrixWorld(true);
+    }
+    twoBone(n1, n2, n3, target, poleDir) {
+      const b1 = this.b[n1], b2 = this.b[n2], b3 = this.b[n3];
+      const A = b1.getWorldPosition(new Vector3()), B = b2.getWorldPosition(new Vector3()), C = b3.getWorldPosition(new Vector3());
+      const s = this.c.root.getWorldScale(_e).x;
+      const l1 = this.lens[n1] * s, l2 = this.lens[n2] * s;
+      const T = target.clone(), dv = T.clone().sub(A);
+      let d = dv.length();
+      const maxd = (l1 + l2) * 0.999, mind = Math.abs(l1 - l2) * 1.05 + 1e-4;
+      d = Math.min(maxd, Math.max(mind, d));
+      const dir = dv.normalize();
+      T.copy(A).addScaledVector(dir, d);
+      const pole = poleDir.clone().addScaledVector(dir, -poleDir.dot(dir));
+      if (pole.lengthSq() < 1e-8) pole.set(0, 0, 1).addScaledVector(dir, -dir.z);
+      pole.normalize();
+      const cosA = Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+      const E = A.clone().addScaledVector(dir, cosA * l1).addScaledVector(pole, Math.sqrt(1 - cosA * cosA) * l1);
+      b1.getWorldQuaternion(_q);
+      _q2.setFromUnitVectors(B.clone().sub(A).normalize(), E.clone().sub(A).normalize());
+      this.setWorld(b1, _q2.multiply(_q).clone());
+      b2.getWorldPosition(B);
+      b3.getWorldPosition(C);
+      b2.getWorldQuaternion(_q);
+      _q2.setFromUnitVectors(C.clone().sub(B).normalize(), T.clone().sub(B).normalize());
+      this.setWorld(b2, _q2.multiply(_q).clone());
+      return E;
+    }
+    apply(P) {
+      const b = this.b, root = this.c.root;
+      for (const [n, bone] of Object.entries(b)) {
+        bone.quaternion.identity();
+        bone.position.copy(this.rest[n]);
+      }
+      const ang = (bone, e, order = "YXZ", f = 1) => {
+        if (!e) return;
+        _eu.set(e[0] * D2R5 * f, e[1] * D2R5 * f, e[2] * D2R5 * f, order);
+        _q.setFromEuler(_eu);
+        bone.quaternion.multiply(_q);
+      };
+      if (P.hips) b.pelvis.position.add(v3(P.hips));
+      ang(b.pelvis, P.hipRot);
+      ang(b.spine1, P.spine, "YXZ", 0.3);
+      ang(b.spine2, P.spine, "YXZ", 0.3);
+      ang(b.chest, P.spine, "YXZ", 0.4);
+      ang(b.neck, P.neck);
+      ang(b.head, P.head);
+      ang(b.clavR, P.clavR);
+      ang(b.clavL, P.clavL);
+      root.updateMatrixWorld(true);
+      const rq = root.getWorldQuaternion(new Quaternion());
+      for (const s of ["R", "L"]) {
+        const F = P["f" + s];
+        if (!F) continue;
+        const T = root.localToWorld(v3(F.p));
+        if (this.ground) T.y += this.ground(T.x, T.z) - root.position.y;
+        const yaw = (F.yaw || 0) * D2R5;
+        const pole = new Vector3(Math.sin(yaw) + (s === "R" ? -0.05 : 0.05), 0, Math.cos(yaw)).applyQuaternion(rq);
+        if (F.knee) pole.add(v3(F.knee).applyQuaternion(rq));
+        this.twoBone("thigh" + s, "shin" + s, "foot" + s, T, pole);
+        _eu.set((F.pitch || 0) * D2R5, yaw, (F.roll || 0) * D2R5, "YXZ");
+        this.setWorld(b["foot" + s], rq.clone().multiply(_q.setFromEuler(_eu)));
+        if (F.toe) {
+          _eu.set(F.toe * D2R5, 0, 0);
+          b["toe" + s].quaternion.setFromEuler(_eu);
+          b["toe" + s].updateMatrixWorld(true);
+        }
+      }
+      const cq = b.chest.getWorldQuaternion(new Quaternion());
+      for (const s of ["R", "L"]) {
+        const H = P[s];
+        if (!H) continue;
+        const T = b.chest.localToWorld(v3(H.p));
+        const k = s === "R" ? -1 : 1;
+        const pole = v3(H.pole || [k * 0.5, -0.4, -0.6]).applyQuaternion(cq);
+        this.twoBone("upper" + s, "fore" + s, "hand" + s, T, pole);
+        const rest = this.hand[s];
+        let q;
+        if (H.blade && this.blade && s === "R") q = orient(this.blade.aim, this.blade.edge, v3(H.aim), v3(H.up));
+        else q = orient(rest.a, rest.n, v3(H.aim || rest.a.toArray()), v3(H.up || rest.n.toArray()));
+        this.setWorld(b["hand" + s], cq.clone().multiply(q));
+        const g = P["grip" + s] ?? 0.2;
+        for (const f of ["I", "M", "R", "P"]) for (let i = 0; i < 3; i++) {
+          const bone = b[`f${f}${i}${s}`];
+          bone.quaternion.setFromAxisAngle(rest.curlAxis, g * [62, 88, 55][i] * D2R5 * (f === "P" ? 1.08 : 1));
+        }
+        const tAx = new Vector3().crossVectors(rest.thumbDir, rest.n).normalize();
+        for (let i = 0; i < 3; i++) b[`fT${i}${s}`].quaternion.setFromAxisAngle(tAx, g * [18, 30, 28][i] * D2R5 * -1);
+      }
+      root.updateMatrixWorld(true);
+    }
+  };
+  function lerpPose(A, B, t, out = {}) {
+    if (!A) return B;
+    if (!B) return A;
+    for (const k of /* @__PURE__ */ new Set([...Object.keys(A), ...Object.keys(B)])) {
+      const a = A[k], b = B[k];
+      if (a === void 0) {
+        out[k] = b;
+        continue;
+      }
+      if (b === void 0) {
+        out[k] = a;
+        continue;
+      }
+      if (typeof a === "number") out[k] = a + (b - a) * t;
+      else if (Array.isArray(a)) out[k] = a.map((v, i) => v + ((b[i] ?? v) - v) * t);
+      else if (typeof a === "object") out[k] = lerpPose(a, b, t, {});
+      else out[k] = t < 0.5 ? a : b;
+    }
+    return out;
+  }
+  function addPose(A, D, w = 1) {
+    const out = structuredClone(A);
+    for (const k in D) {
+      if (Array.isArray(D[k])) out[k] = (out[k] || [0, 0, 0]).map((v, i) => v + D[k][i] * w);
+      else if (typeof D[k] === "object") out[k] = addPose(out[k] || {}, D[k], w);
+      else out[k] = (out[k] || 0) + D[k] * w;
+    }
+    return out;
+  }
+  var Clip = class {
+    constructor(keys, opts = {}) {
+      this.keys = keys;
+      this.len = keys[keys.length - 1][0];
+      Object.assign(this, opts);
+    }
+    sample(t, base) {
+      const K = this.keys;
+      if (t <= K[0][0]) return lerpPose(base, K[0][1], 1);
+      for (let i = 0; i < K.length - 1; i++) {
+        if (t <= K[i + 1][0]) {
+          const [t0, p0] = K[i], [t1, p1, ease] = K[i + 1];
+          let u = (t - t0) / Math.max(1e-6, t1 - t0);
+          u = EASE[ease || "io"](u);
+          return lerpPose(lerpPose(base, p0, 1), lerpPose(base, p1, 1), u);
+        }
+      }
+      return lerpPose(base, K[K.length - 1][1], 1);
+    }
+  };
+  var EASE = {
+    lin: (u) => u,
+    io: (u) => u * u * (3 - 2 * u),
+    in: (u) => u * u * u,
+    out: (u) => 1 - (1 - u) ** 3,
+    snap: (u) => 1 - (1 - u) ** 5,
+    // fast strike, long settle
+    hold: (u) => u < 1 ? 0 : 1
+  };
+
+  // src/anim/moves.js
+  function guardPose(def) {
+    const m = def.move || {}, st = m.stance ?? 1, low = (st - 1) * 0.12;
+    if ((m.formal ?? 0) > 0.6) {
+      return {
+        hips: [0, -0.035, 0],
+        hipRot: [0, 32, 0],
+        spine: [3, -24, 0],
+        neck: [0, -6, 0],
+        head: [-2, -4, 0],
+        R: { p: [-0.12, -0.18, 0.42], aim: [0.05, 0.18, 0.98], up: [0, 0.98, -0.18], blade: true, pole: [-0.7, -0.6, 0] },
+        L: { p: [0.17, -0.42, -0.16], aim: [-0.4, -0.3, -0.8], up: [-0.6, 0.6, 0.2], pole: [0.8, 0, -0.6] },
+        gripR: 1,
+        gripL: 0.5,
+        fR: { p: [-0.07, 0.086, 0.22], yaw: -4 },
+        fL: { p: [0.13, 0.086, -0.2], yaw: 70 }
+      };
+    }
+    return {
+      hips: [0, -0.06 - low, 0.02],
+      hipRot: [0, 16, 0],
+      spine: [11, -10, 0],
+      neck: [-6, -4, 0],
+      head: [-3, -6, 0],
+      R: { p: [-0.15, -0.2, 0.32], aim: [0.18, 0.55, 0.82], up: [0.05, 0.82, -0.55], blade: true, pole: [-0.6, -0.5, -0.3] },
+      L: { p: [0.13, -0.1, 0.3], aim: [-0.25, 0.35, 0.9], up: [-0.9, 0.05, 0.3], pole: [0.7, -0.6, -0.2] },
+      gripR: 1,
+      gripL: 1,
+      fR: { p: [-0.1 - low * 0.2, 0.086, 0.2 + low * 0.3], yaw: -8 },
+      fL: { p: [0.13 + low * 0.2, 0.086, -0.2 - low * 0.3], yaw: 32 }
+    };
+  }
+  function idleLayer(def, t, effort = 0) {
+    const m = def.move || {};
+    const br = Math.sin(t * (1.6 + effort * 1.6)) * (1 + effort * 1.5);
+    const sway = Math.sin(t * 0.7) * (0.6 + (m.nerves ?? 0) * 3);
+    return {
+      hips: [sway * 4e-3, br * 4e-3, 0],
+      spine: [br * 0.9, sway * 0.6, sway * 0.4],
+      head: [-br * 0.5, sway * 0.8, 0],
+      clavR: [0, 0, -br * 0.8],
+      clavL: [0, 0, br * 0.8]
+    };
+  }
+  function runPose(def, phase, speed, guard) {
+    const m = def.move || {}, k = Math.min(1, speed / 5.5);
+    const stride = (0.38 + k * 0.62) * (m.stride ?? 1);
+    const foot = (ph, side) => {
+      const a = ph * Math.PI * 2;
+      const z = Math.cos(a) * stride * 0.5;
+      const lift = Math.max(0, Math.sin(a)) * (0.06 + k * 0.16);
+      return { p: [side * 0.1, 0.086 + lift, z + 0.04], yaw: side * 6, pitch: Math.sin(a) > 0 ? -20 * Math.sin(a) * k : 8 * k * Math.max(0, -Math.cos(a)), toe: Math.max(0, -Math.sin(a)) * 18 * k };
+    };
+    const bob = Math.abs(Math.sin(phase * Math.PI * 2)) * 0.035 * k * (m.bounce ?? 1);
+    const swing = Math.sin(phase * Math.PI * 2);
+    const lean = 4 + k * 10 + (m.lean ?? 0) * k;
+    const formal = (m.formal ?? 0) > 0.6;
+    const run = {
+      hips: [0, -0.03 - k * 0.04 + bob, 0],
+      hipRot: [0, swing * 9 * k, 0],
+      spine: [lean, -swing * 12 * k, 0],
+      neck: [-lean * 0.4, swing * 5 * k, 0],
+      head: [-lean * 0.3, swing * 4 * k, 0],
+      fR: foot(phase, -1),
+      fL: foot(phase + 0.5, 1),
+      // blade carried low and back, point trailing; the ram arm pumps
+      R: { p: [-0.2, -0.34 - swing * 0.03, 0.08 - swing * 0.12 * k], aim: [0.1, -0.35, -0.93], up: [0.05, 0.93, -0.35], blade: true, pole: [-0.5, -0.4, -0.7] },
+      L: { p: [0.18, -0.24 + swing * 0.05 * k, 0.12 + swing * 0.18 * k], aim: [-0.1, 0.5, 0.85], up: [-0.95, 0, 0.2], pole: [0.6, -0.5, -0.4] },
+      gripR: 1,
+      gripL: 1
+    };
+    if (formal) run.L = { p: [0.17, -0.38, -0.12], aim: [-0.4, -0.3, -0.8], up: [-0.6, 0.6, 0.2], pole: [0.8, 0, -0.6] };
+    const w = 1 - Math.min(1, speed / 2.2);
+    if (w > 0 && guard) {
+      run.R = lerpPose(run.R, guard.R, w);
+      run.L = lerpPose(run.L, guard.L, w);
+      run.spine = lerpPose({ a: run.spine }, { a: guard.spine }, w * 0.6).a;
+    }
+    return run;
+  }
+  function moveList(def) {
+    const G = guardPose(def), m = def.move || {};
+    const ant = m.anticipation ?? 1, rec = m.recovery ?? 1;
+    const T = (t) => t * ant, U = (t) => t * rec;
+    const P = (o) => lerpPose(G, o, 1);
+    const L = {};
+    L.chain1 = new Clip([
+      [0, P({})],
+      [T(0.1), P({ spine: [4, -30, 0], hipRot: [0, 4, 0], R: { p: [-0.28, 0.12, 0.02], aim: [-0.35, 0.75, -0.55], up: [0.45, 0.6, 0.65], blade: true, pole: [-0.7, -0.2, -0.5] } }), "out"],
+      [T(0.1) + 0.11, P({ spine: [16, 26, -4], hipRot: [0, 26, 0], hips: [0, -0.09, 0.08], R: { p: [0.24, -0.32, 0.36], aim: [0.55, -0.45, 0.7], up: [0.6, -0.55, -0.55], blade: true, pole: [-0.4, -0.7, -0.3] }, fR: { p: [-0.13, 0.086, 0.3], yaw: -10 } }), "snap"],
+      [T(0.1) + 0.11 + U(0.3), P({}), "io"]
+    ], { hit: [T(0.1) + 0.03, T(0.1) + 0.13], cancel: T(0.1) + 0.2, lunge: 0.35, dmg: 9, poise: 8, name: "Chain" });
+    L.chain2 = new Clip([
+      [0, P({ spine: [16, 26, -4], hipRot: [0, 26, 0], R: { p: [0.24, -0.32, 0.36], aim: [0.55, -0.45, 0.7], up: [0.6, -0.55, -0.55], blade: true } })],
+      [T(0.08), P({ spine: [14, 32, 0], R: { p: [0.26, -0.36, 0.2], aim: [0.6, -0.6, 0.2], up: [-0.3, -0.2, 0.9], blade: true, pole: [-0.2, -0.8, 0.2] } }), "out"],
+      [T(0.08) + 0.12, P({ spine: [6, -28, 4], hipRot: [0, 2, 0], hips: [0, -0.05, 0.06], R: { p: [-0.32, 0.1, 0.3], aim: [-0.5, 0.7, 0.4], up: [-0.6, -0.1, -0.8], blade: true, pole: [-0.8, -0.3, -0.2] } }), "snap"],
+      [T(0.08) + 0.12 + U(0.3), P({}), "io"]
+    ], { hit: [T(0.08) + 0.03, T(0.08) + 0.13], cancel: T(0.08) + 0.2, lunge: 0.3, dmg: 9, poise: 8, name: "Chain" });
+    L.chain3 = new Clip([
+      [0, P({ spine: [6, -28, 4], R: { p: [-0.32, 0.1, 0.3], aim: [-0.5, 0.7, 0.4], up: [-0.6, -0.1, -0.8], blade: true } })],
+      [T(0.16), P({ spine: [-8, -6, 0], hips: [0, -0.03, -0.04], R: { p: [-0.08, 0.3, -0.02], aim: [-0.05, 0.5, -0.87], up: [0, 0.87, 0.5], blade: true, pole: [-0.6, 0.3, -0.6] }, L: { p: [0.06, 0.22, 0.02], aim: [-0.5, 0.6, -0.5], up: [-0.7, -0.5, 0.4], pole: [0.6, 0.3, -0.5] }, gripL: 0.8 }), "out"],
+      [T(0.16) + 0.12, P({ spine: [30, 4, 0], hips: [0, -0.16, 0.16], R: { p: [-0.03, -0.42, 0.42], aim: [0, -0.55, 0.84], up: [0, -0.84, -0.55], blade: true, pole: [-0.6, -0.4, 0.2] }, L: { p: [0.07, -0.38, 0.36], aim: [-0.4, -0.4, 0.8], up: [-0.8, 0.3, -0.3] }, fR: { p: [-0.13, 0.086, 0.38], yaw: -6 }, fL: { p: [0.17, 0.086, -0.26], yaw: 30, pitch: -14 } }), "snap"],
+      [T(0.16) + 0.12 + U(0.42), P({}), "io"]
+    ], { hit: [T(0.16) + 0.05, T(0.16) + 0.15], cancel: T(0.16) + 0.36, lunge: 0.6, dmg: 16, poise: 22, name: "Chain", finisher: true });
+    L.heavy = new Clip([
+      [0, P({})],
+      [T(0.34), P({ spine: [-4, -42, 6], hipRot: [0, -6, 0], hips: [0, -0.1, -0.06], R: { p: [-0.32, 0.18, -0.12], aim: [-0.3, 0.55, -0.78], up: [0.2, 0.8, 0.55], blade: true, pole: [-0.6, 0, -0.7] }, L: { p: [-0.12, 0.12, 0.04], aim: [-0.6, 0.5, -0.4], up: [0.6, 0.6, 0.4], pole: [0.4, -0.4, -0.7] }, gripL: 0.8, fL: { p: [0.2, 0.086, -0.28], yaw: 40, pitch: -10 } }), "out"],
+      [T(0.34) + 0.14, P({ spine: [26, 34, -6], hipRot: [0, 34, 0], hips: [0, -0.17, 0.2], R: { p: [0.26, -0.4, 0.38], aim: [0.6, -0.55, 0.55], up: [0.5, -0.45, -0.7], blade: true, pole: [-0.4, -0.7, -0.2] }, L: { p: [0.2, -0.34, 0.34], aim: [0.4, -0.6, 0.6], up: [-0.6, 0.2, 0.7] }, fR: { p: [-0.15, 0.086, 0.46], yaw: -14 } }), "snap"],
+      [T(0.34) + 0.14 + U(0.55), P({}), "io"]
+    ], { hit: [T(0.34) + 0.05, T(0.34) + 0.16], cancel: T(0.34) + 0.5, lunge: 0.9, dmg: 24, poise: 40, name: "Heavy", guardBreak: true });
+    L.kick = new Clip([
+      [0, P({})],
+      [T(0.14), P({ spine: [-8, -6, 0], hips: [0, -0.02, -0.06], fR: { p: [-0.1, 0.42, 0.06], yaw: -6, pitch: -40 }, fL: { p: [0.12, 0.086, -0.12], yaw: 20 } }), "out"],
+      [T(0.14) + 0.09, P({ spine: [-14, 0, 0], hips: [0, 0, -0.1], fR: { p: [-0.08, 0.5, 0.62], yaw: -4, pitch: 6 }, fL: { p: [0.12, 0.086, -0.16], yaw: 24 }, R: { p: [-0.26, -0.2, 0.12], aim: [-0.1, 0.4, -0.9], up: [0, 0.9, 0.4], blade: true } }), "snap"],
+      [T(0.14) + 0.09 + U(0.32), P({}), "io"]
+    ], { hit: [T(0.14) + 0.04, T(0.14) + 0.12], cancel: T(0.14) + 0.22, lunge: 0.25, dmg: 5, poise: 30, name: "Kick", push: 2.4 });
+    L.ram = new Clip([
+      [0, P({})],
+      [T(0.12), P({ spine: [6, 22, 0], hipRot: [0, 30, 0], L: { p: [0.2, -0.12, -0.02], aim: [0, 0.2, 0.98], up: [-0.95, 0, 0.1], pole: [0.8, -0.4, -0.4] } }), "out"],
+      [T(0.12) + 0.08, P({ spine: [12, -26, 0], hipRot: [0, -4, 0], hips: [0, -0.1, 0.12], L: { p: [0.02, -0.04, 0.6], aim: [-0.05, 0.05, 1], up: [-0.95, 0, 0], pole: [0.7, -0.7, 0] }, fL: { p: [0.14, 0.086, 0.12], yaw: 10 }, fR: { p: [-0.13, 0.086, -0.1], yaw: -20 } }), "snap"],
+      [T(0.12) + 0.08 + U(0.38), P({}), "io"]
+    ], { hit: [T(0.12) + 0.06, T(0.12) + 0.14], cancel: T(0.12) + 0.28, lunge: 0.45, dmg: 14, poise: 35, name: "Ram", piston: T(0.12) + 0.06, push: 3.2 });
+    L.breach = new Clip([
+      [0, P({})],
+      [0.45, P({ spine: [14, 40, 0], hipRot: [0, 38, 0], hips: [0, -0.16, -0.06], L: { p: [0.22, -0.16, -0.12], aim: [0, 0, 1], up: [-0.95, 0.2, 0], pole: [0.8, -0.3, -0.5] }, R: { p: [-0.1, -0.3, 0.22], aim: [0.2, 0.2, 0.95], up: [0, 0.95, -0.2], blade: true }, fL: { p: [0.2, 0.086, -0.12], yaw: 20 }, fR: { p: [-0.16, 0.086, 0.26], yaw: -16 } }), "out"],
+      [0.55, P({ spine: [16, -30, 0], hipRot: [0, -12, 0], hips: [0, -0.18, 0.24], L: { p: [0, -0.04, 0.62], aim: [0, 0.05, 1], up: [-0.95, 0, 0], pole: [0.7, -0.7, 0] }, fL: { p: [0.15, 0.086, 0.36], yaw: 8 }, fR: { p: [-0.14, 0.086, -0.26], yaw: -24, pitch: -18 } }), "snap"],
+      [1.25, P({}), "io"]
+    ], { hit: [0.5, 0.62], cancel: 0.95, lunge: 1.2, dmg: 30, poise: 80, name: "Breach", piston: 0.5, guardBreak: true, push: 4.5, cost: 1 });
+    L.dodge = new Clip([
+      [0, P({})],
+      [0.07, P({ spine: [22, 0, 0], hips: [0, -0.2, 0.06], fR: { p: [-0.16, 0.2, 0], yaw: -4, pitch: -30 }, fL: { p: [0.2, 0.086, -0.12], yaw: 20 } }), "out"],
+      [0.22, P({ spine: [16, 0, 0], hips: [0, -0.18, 0.04], fR: { p: [-0.2, 0.086, 0.16], yaw: -8 }, fL: { p: [0.2, 0.15, -0.3], yaw: 24, pitch: 20 } }), "io"],
+      [U(0.42), P({}), "io"]
+    ], { iframes: [0.02, 0.22], cancel: 0.28, lunge: 3, name: "Dodge" });
+    L.parry = new Clip([
+      [0, P({})],
+      [0.06, P({ spine: [0, -12, 0], hips: [0, -0.05, -0.04], R: { p: [-0.04, 0.02, 0.38], aim: [0.5, 0.82, 0.25], up: [-0.3, -0.1, 0.95], blade: true, pole: [-0.7, -0.5, -0.2] } }), "snap"],
+      [0.3, P({ spine: [2, -10, 0], R: { p: [-0.04, 0, 0.36], aim: [0.45, 0.85, 0.25], up: [-0.3, -0.1, 0.95], blade: true } }), "lin"],
+      [0.52, P({}), "io"]
+    ], { parry: [0.02, 0.2], cancel: 0.22, name: "Parry" });
+    L.hit = new Clip([
+      [0, P({})],
+      [0.06, P({ spine: [-14, 12, 8], hips: [0, -0.04, -0.08], head: [-14, 10, 0] }), "snap"],
+      [U(0.36), P({}), "io"]
+    ], { name: "Hit" });
+    L.stagger = new Clip([
+      [0, P({})],
+      [0.1, P({ spine: [-22, 18, 10], hips: [0, -0.08, -0.18], head: [-18, 14, 6], R: { p: [-0.34, -0.3, 0.04], aim: [-0.3, -0.5, 0.8], up: [0, 0.8, 0.5], blade: true }, fR: { p: [-0.13, 0.086, -0.06], yaw: -10 }, fL: { p: [0.17, 0.086, -0.42], yaw: 40 } }), "snap"],
+      [0.5, P({ spine: [-8, 10, 4], hips: [0, -0.1, -0.12] }), "io"],
+      [U(0.95), P({}), "io"]
+    ], { name: "Stagger" });
+    L.down = new Clip([
+      [0, P({})],
+      [0.25, P({ spine: [-30, 10, 12], hips: [0, -0.4, -0.25], head: [-20, 0, 0], fR: { p: [-0.13, 0.15, 0.2], yaw: -10 }, fL: { p: [0.2, 0.086, 0.1], yaw: 30 } }), "in"],
+      [0.55, P({ spine: [40, 0, 10], hips: [0, -0.62, -0.1], head: [10, 0, 0], neck: [10, 0, 0], R: { p: [-0.3, -0.5, 0.25], aim: [0.2, -0.3, 0.93], up: [0, 0.93, 0.3], blade: true }, L: { p: [0.22, -0.55, 0.32], aim: [0, -1, 0.1], up: [0, 0, -1] }, gripL: 0.1, fR: { p: [-0.16, 0.086, 0.38], yaw: -10, pitch: 50 }, fL: { p: [0.2, 0.06, -0.05], yaw: 50, pitch: 80, roll: 60 } }), "out"]
+    ], { name: "Down" });
+    L.getup = new Clip([
+      [0, L.down.keys[2][1]],
+      [0.5, P({ spine: [34, 0, 0], hips: [0, -0.36, 0.02], fR: { p: [-0.15, 0.086, 0.3], yaw: -10 } }), "io"],
+      [1, P({}), "io"]
+    ], { name: "Getup" });
+    L.salute = new Clip([
+      [0, P({})],
+      [0.45, P({ spine: [0, -8, 0], R: { p: [-0.02, 0.24, 0.12], aim: [0, 1, 0.05], up: [0, -0.05, 1], blade: true, pole: [-0.6, -0.6, 0] } }), "io"],
+      [0.9, P({ R: { p: [-0.02, 0.24, 0.12], aim: [0, 1, 0.05], up: [0, -0.05, 1], blade: true } }), "lin"],
+      [1.4, P({ R: { p: [-0.22, -0.4, 0.3], aim: [0.2, -0.6, 0.77], up: [0, 0.77, 0.6], blade: true } }), "io"],
+      [1.9, P({}), "io"]
+    ], { name: "Salute" });
+    L.lunge = new Clip([
+      [0, P({})],
+      [T(0.16), P({ hips: [0, -0.02, -0.06], R: { p: [-0.1, -0.12, 0.3], aim: [0.05, 0.1, 1], up: [0, 1, -0.1], blade: true } }), "out"],
+      [T(0.16) + 0.1, P({ hips: [0, -0.2, 0.34], spine: [8, -28, 0], R: { p: [-0.04, -0.04, 0.62], aim: [0.04, 0, 1], up: [0, 1, 0], blade: true, pole: [-0.7, -0.5, 0] }, L: { p: [0.3, -0.2, -0.36], aim: [0.4, -0.4, -0.8], up: [0, 1, 0], pole: [0.6, 0.2, -0.7] }, gripL: 0.1, fR: { p: [-0.07, 0.086, 0.74], yaw: -4 }, fL: { p: [0.13, 0.086, -0.32], yaw: 76, roll: -10 } }), "snap"],
+      [T(0.16) + 0.1 + U(0.42), P({}), "io"]
+    ], { hit: [T(0.16) + 0.05, T(0.16) + 0.13], cancel: T(0.16) + 0.34, lunge: 0.7, dmg: 14, poise: 20, name: "Lunge", reach: 2.1 });
+    L.cut = new Clip([
+      [0, P({})],
+      [T(0.2), P({ spine: [-4, -16, 0], R: { p: [-0.1, 0.32, 0.1], aim: [0, 0.6, -0.8], up: [0, 0.8, 0.6], blade: true, pole: [-0.7, 0.2, -0.5] } }), "out"],
+      [T(0.2) + 0.11, P({ spine: [16, -22, 0], hips: [0, -0.1, 0.16], R: { p: [-0.06, -0.34, 0.46], aim: [0, -0.6, 0.8], up: [0, -0.8, -0.6], blade: true }, fR: { p: [-0.07, 0.086, 0.4], yaw: -4 } }), "snap"],
+      [T(0.2) + 0.11 + U(0.4), P({}), "io"]
+    ], { hit: [T(0.2) + 0.04, T(0.2) + 0.13], cancel: T(0.2) + 0.3, lunge: 0.4, dmg: 12, poise: 18, name: "Cut", reach: 1.8 });
+    return L;
+  }
+
+  // src/anim/cloth.js
+  var W = 9;
+  var Hn = 13;
+  var Cape = class {
+    constructor(char, scene2) {
+      this.c = char;
+      const spec = char.cape;
+      this.spec = spec;
+      const J = char.J, C = J[spec.bone];
+      this.anchors = spec.top.map((p) => new Vector3(p[0] - C[0], p[1] - C[1], p[2] - C[2]));
+      const n = W * Hn;
+      this.p = new Float32Array(n * 3);
+      this.q = new Float32Array(n * 3);
+      this.rest = { h: spec.len / (Hn - 1) };
+      char.root.updateMatrixWorld(true);
+      const bone = char.bones[spec.bone];
+      for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
+        const a = this.anchors[i].clone();
+        a.x *= 1 + (spec.flare - 1) * j / (Hn - 1);
+        a.y -= j * this.rest.h;
+        a.z -= j * 0.012;
+        bone.localToWorld(a);
+        const k = (j * W + i) * 3;
+        this.p[k] = this.q[k] = a.x;
+        this.p[k + 1] = this.q[k + 1] = a.y;
+        this.p[k + 2] = this.q[k + 2] = a.z;
+      }
+      this.rowLen = [];
+      for (let j = 0; j < Hn; j++) this.rowLen.push(this.anchors[0].distanceTo(this.anchors[1]) * (1 + (spec.flare - 1) * j / (Hn - 1)));
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(this.p, 3));
+      const uv = [], col = [], idx = [];
+      const base = new Color(spec.color), hem = new Color(spec.hem || spec.color);
+      for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
+        uv.push(i / (W - 1), 1 - j / (Hn - 1));
+        const h = j >= Hn - 1 ? 1 : 0;
+        col.push(1 + (hem.r / base.r - 1) * h * 0.9, 1 + (hem.g / base.g - 1) * h * 0.9, 1 + (hem.b / base.b - 1) * h * 0.9);
+      }
+      for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < W - 1; i++) {
+        const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+      g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+      g.setAttribute("color", new Float32BufferAttribute(col, 3));
+      g.setAttribute("ao", new Float32BufferAttribute(new Array(n).fill(0).map((_, v) => 0.7 + 0.3 * Math.min(1, Math.floor(v / W) / 3)), 1));
+      g.setIndex(idx);
+      this.geo = g;
+      this.mat = makeMaterial("cloth", { color: spec.color, side: DoubleSide, cape: true, vcol: true }, char.wear);
+      this.mesh = new Mesh(g, this.mat);
+      this.mesh.castShadow = true;
+      this.mesh.receiveShadow = true;
+      this.mesh.frustumCulled = false;
+      (scene2 || char.root).add(this.mesh);
+      this.wind = new Vector3(0.25, 0, 0.1);
+      this.time = 0;
+    }
+    dispose() {
+      this.mesh.parent?.remove(this.mesh);
+      this.geo.dispose();
+    }
+    capsules() {
+      const b = this.c.bones, wp = (n) => b[n].getWorldPosition(new Vector3());
+      const s = this.c.def.height / 1.86;
+      const J = this.c.J, rb = Math.abs(this.spec.back - J.chest[2]) * 1;
+      return [
+        [wp("spine2"), wp("chest"), rb],
+        [wp("pelvis"), wp("spine1"), rb * 1.15],
+        [wp("spine1"), wp("spine2"), rb * 1.06],
+        [wp("thighR"), wp("shinR"), 0.09 * s],
+        [wp("thighL"), wp("shinL"), 0.09 * s],
+        [wp("upperR"), wp("foreR"), 0.07 * s],
+        [wp("upperL"), wp("foreL"), 0.07 * s]
+      ];
+    }
+    teleport() {
+      const bone = this.c.bones[this.spec.bone];
+      for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
+        const a = this.anchors[i].clone();
+        a.y -= j * this.rest.h;
+        a.z -= j * 0.02;
+        bone.localToWorld(a);
+        const k = (j * W + i) * 3;
+        this.p[k] = this.q[k] = a.x;
+        this.p[k + 1] = this.q[k + 1] = a.y;
+        this.p[k + 2] = this.q[k + 2] = a.z;
+      }
+    }
+    update(dt) {
+      if (dt <= 0) return;
+      this.time += dt;
+      const p = this.p, q = this.q, bone = this.c.bones[this.spec.bone];
+      const steps = dt > 1 / 45 ? 2 : 1, h = Math.min(dt, 1 / 30) / steps;
+      const caps = this.capsules();
+      const tmp3 = new Vector3(), A = new Vector3(), AB = new Vector3();
+      const gust = 0.6 + 0.4 * Math.sin(this.time * 1.3) * Math.sin(this.time * 0.37);
+      for (let s = 0; s < steps; s++) {
+        for (let v = W; v < W * Hn; v++) {
+          const k = v * 3;
+          for (let a = 0; a < 3; a++) {
+            const x = p[k + a], vel = (x - q[k + a]) * 0.965;
+            const acc = a === 1 ? -9.8 : (a === 0 ? this.wind.x : this.wind.z) * gust;
+            q[k + a] = x;
+            p[k + a] = x + vel + acc * h * h;
+          }
+        }
+        for (let i = 0; i < W; i++) {
+          tmp3.copy(this.anchors[i]);
+          bone.localToWorld(tmp3);
+          p[i * 3] = tmp3.x;
+          p[i * 3 + 1] = tmp3.y;
+          p[i * 3 + 2] = tmp3.z;
+        }
+        for (let it = 0; it < 6; it++) {
+          for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
+            const v = j * W + i;
+            if (i < W - 1 && j > 0) this.link(v, v + 1, this.rowLen[j], false);
+            if (j < Hn - 1) this.link(v, v + W, this.rest.h, j === 0);
+            if (j < Hn - 2 && it % 2 === 0) this.link(v, v + 2 * W, this.rest.h * 2, j === 0, 0.3);
+          }
+          for (let v = W; v < W * Hn; v++) {
+            const k = v * 3;
+            tmp3.set(p[k], p[k + 1], p[k + 2]);
+            for (const [a, b, r] of caps) {
+              AB.subVectors(b, a);
+              const t = Math.max(0, Math.min(1, tmp3.clone().sub(a).dot(AB) / AB.lengthSq()));
+              A.copy(a).addScaledVector(AB, t);
+              const d = tmp3.distanceTo(A), rr = r + 0.012;
+              if (d < rr && d > 1e-6) tmp3.sub(A).multiplyScalar(rr / d).add(A);
+            }
+            const gy = this.ground ? this.ground(tmp3.x, tmp3.z) + 0.01 : 0.01;
+            if (tmp3.y < gy) tmp3.y = gy;
+            p[k] = tmp3.x;
+            p[k + 1] = tmp3.y;
+            p[k + 2] = tmp3.z;
+          }
+        }
+      }
+      this.geo.attributes.position.needsUpdate = true;
+      this.geo.computeVertexNormals();
+      this.geo.computeBoundingSphere();
+    }
+    link(a, b, L, pinA, stiff = 1) {
+      const p = this.p, ka = a * 3, kb = b * 3;
+      const dx = p[kb] - p[ka], dy = p[kb + 1] - p[ka + 1], dz = p[kb + 2] - p[ka + 2];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, diff = (d - L) / d * stiff;
+      const wa = pinA ? 0 : 0.5, wb = pinA ? 1 : 0.5;
+      p[ka] += dx * diff * wa;
+      p[ka + 1] += dy * diff * wa;
+      p[ka + 2] += dz * diff * wa;
+      p[kb] -= dx * diff * wb;
+      p[kb + 1] -= dy * diff * wb;
+      p[kb + 2] -= dz * diff * wb;
+    }
+  };
+
+  // src/anim/animator.js
+  var Animator = class {
+    constructor(char, opts = {}) {
+      this.c = char;
+      this.def = char.def;
+      this.rig = new Rig(char);
+      this.moves = moveList(char.def);
+      this.guard = guardPose(char.def);
+      this.t = 0;
+      this.phase = 0;
+      this.speed = 0;
+      this.effort = 0;
+      this.action = null;
+      this.prev = null;
+      this.fade = 0;
+      this.fadeDur = 0.06;
+      this.recoil = 0;
+      this.recoilDir = 0;
+      this.pose = this.guard;
+      this.piston = 0;
+      this.headPrev = new Vector3();
+      this.headVel = new Vector3();
+      this.sway = new Vector3();
+      this.cape = char.cape && opts.cape !== false ? new Cape(char, opts.scene) : null;
+      this.override = null;
+    }
+    play(name, opts = {}) {
+      const clip = this.moves[name];
+      if (!clip) return null;
+      this.prev = this.pose;
+      this.fade = 0;
+      this.fadeDur = opts.fade ?? 0.05;
+      this.action = { name, clip, t: 0, speed: opts.speed ?? 1, hold: opts.hold };
+      return this.action;
+    }
+    stop(fade = 0.12) {
+      if (this.action) {
+        this.prev = this.pose;
+        this.fade = 0;
+        this.fadeDur = fade;
+        this.action = null;
+      }
+    }
+    hitReact(dir = 0, amt = 1) {
+      this.recoil = Math.max(this.recoil, amt);
+      this.recoilDir = dir;
+    }
+    update(dt) {
+      this.t += dt;
+      const def = this.def;
+      const cad = (def.move?.cadence ?? 1) * (1.1 + Math.min(this.speed, 6) * 0.2);
+      if (this.speed > 0.05) this.phase = (this.phase + dt * cad * 0.85) % 1;
+      const runW = Math.min(1, this.speed / 1.2);
+      let base = this.guard;
+      if (runW > 0) base = lerpPose(this.guard, runPose(def, this.phase, this.speed, this.guard), runW);
+      base = addPose(base, idleLayer(def, this.t, this.effort), 1 - runW * 0.7);
+      let pose = base;
+      if (this.action) {
+        const a = this.action;
+        a.t += dt * a.speed;
+        if (a.t >= a.clip.len && !a.hold) {
+          this.prev = a.clip.sample(a.clip.len, base);
+          this.action = null;
+          this.fade = 0;
+          this.fadeDur = 0.12;
+        } else pose = a.clip.sample(Math.min(a.t, a.clip.len), base);
+      }
+      if (this.override) pose = this.override;
+      if (this.prev && this.fade < this.fadeDur) {
+        this.fade += dt;
+        const u = Math.min(1, this.fade / this.fadeDur);
+        pose = lerpPose(this.prev, pose, u * u * (3 - 2 * u));
+        if (u >= 1) this.prev = null;
+      }
+      if (this.recoil > 1e-3) {
+        const r = this.recoil;
+        pose = addPose(pose, { spine: [-14 * r, 10 * r * this.recoilDir, 6 * r * this.recoilDir], head: [-12 * r, 8 * r, 0], hips: [0, -0.02 * r, -0.05 * r] });
+        this.recoil *= Math.exp(-dt * 9);
+      }
+      this.pose = pose;
+      this.rig.apply(pose);
+      this.secondary(dt);
+    }
+    secondary(dt) {
+      const c = this.c;
+      if (c.ram) {
+        const a = this.action;
+        let target = 0;
+        if (a && a.clip.piston != null) {
+          const d = a.t - a.clip.piston;
+          target = d > 0 && d < 0.16 ? 1 : 0;
+        }
+        this.piston += (target - this.piston) * Math.min(1, dt * (target > this.piston ? 60 : 9));
+        c.ram.piston.position.y = c.ram.rest + c.ram.travel * this.piston;
+        c.ram.needle.rotation.y = -0.6 + this.piston * 1.8 + Math.sin(this.t * 7) * 0.04;
+        c.ram.lampMat.emissiveIntensity = 1.2 + this.piston * 3 + Math.sin(this.t * 3) * 0.2;
+        c.ram.wheel.rotation.y += dt * this.piston * 8;
+      }
+      const hb = c.bones.head, hp = hb.getWorldPosition(new Vector3());
+      if (dt > 0) {
+        const v = hp.clone().sub(this.headPrev).divideScalar(Math.max(dt, 1e-3));
+        const acc = v.clone().sub(this.headVel);
+        this.headVel.copy(v);
+        const inv = c.root.getWorldQuaternion(new Quaternion()).invert();
+        const want = acc.applyQuaternion(inv).multiplyScalar(-16e-4).clampLength(0, 0.025).add(v.clone().applyQuaternion(inv).multiplyScalar(-4e-3).clampLength(0, 0.02));
+        want.y = Math.min(want.y, 4e-3);
+        this.sway.lerp(want, Math.min(1, dt * 8));
+        c.wear.uSway.value.copy(this.sway);
+      }
+      this.headPrev.copy(hp);
+      if (this.cape) this.cape.update(dt);
+    }
+  };
+
   // src/lab/lab.js
   var renderer = makeRenderer();
   var scene = new Scene();
@@ -47075,7 +47742,8 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     hands: [[0.3, 0.95, 1], [0, 0.92, 0]],
     ram: [[0.9, 1.15, 0.7], [0.4, 1.05, 0]],
     back: [[-0.6, 1.4, -2.6], [0, 1.1, 0]],
-    side: [[3.4, 1.2, 0], [0, 0.98, 0]]
+    side: [[3.4, 1.2, 0], [0, 0.98, 0]],
+    q34: [[2.4, 2.3, 2.6], [0, 0.85, 0.2]]
   };
   function view(name) {
     let v = VIEWS[name];
@@ -47093,6 +47761,7 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     controls.update();
   }
   function load(key) {
+    if (state.anim?.cape) state.anim.cape.dispose();
     if (state.char) {
       scene.remove(state.char.root);
       state.char.root.traverse((o) => o.geometry?.dispose());
@@ -47107,6 +47776,8 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     const c = buildCharacter(def);
     scene.add(c.root);
     state.char = c;
+    state.anim = Q.get("bind") ? null : new Animator(c, { scene });
+    buildAnimUI();
     info(`${c.def.name} \xB7 ${c.info.tris.toLocaleString()} tris \xB7 built ${c.info.ms} ms`);
     buildWearUI();
     return c;
@@ -47123,7 +47794,21 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
 <label>Character <select id="ch">${Object.keys(CHARACTERS).map((k) => `<option ${k === state.key ? "selected" : ""}>${k}</option>`).join("")}</select></label>
 <div class="sec">VIEW</div><div id="views">${Object.keys(VIEWS).map((v) => `<button data-v="${v}">${v}</button>`).join("")}</div>
 <div class="sec">INSPECT</div><button id="wire">wireframe</button><button id="skel">skeleton</button><button id="spin">turntable</button>
+<div class="sec">ANIMATION</div><label>Speed m/s <input id="spd" type="range" min="0" max="6" step="0.1" value="0"></label><label>Slow-mo <input id="slow" type="range" min="0.05" max="1" step="0.05" value="1"></label><div id="clips"></div>
 <div class="sec">DETERIORATION</div><div id="wear"></div>`;
+  ui.querySelector("#spd").oninput = (e) => state.anim && (state.anim.speed = +e.target.value);
+  ui.querySelector("#slow").oninput = (e) => state.slow = +e.target.value;
+  function buildAnimUI() {
+    const box = ui.querySelector("#clips");
+    box.innerHTML = "";
+    if (!state.anim) return;
+    for (const n of Object.keys(state.anim.moves)) {
+      const b = document.createElement("button");
+      b.textContent = n;
+      b.onclick = () => state.anim.play(n);
+      box.appendChild(b);
+    }
+  }
   ui.querySelector("#ch").onchange = (e) => {
     load(e.target.value);
     view("full");
@@ -47149,19 +47834,20 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     e.target.classList.toggle("on", state.spin);
   };
   function buildWearUI() {
-    const W = state.char.wear, box = ui.querySelector("#wear");
+    const W2 = state.char.wear, box = ui.querySelector("#wear");
     box.innerHTML = "";
     for (const k of ["uDirt", "uMud", "uMudLine", "uWet", "uWetLine", "uSoot", "uScratch", "uDamage", "uBlood", "uFray"]) {
       const l = document.createElement("label");
-      l.innerHTML = `${k.slice(1)} <input type="range" min="0" max="1" step="0.01" value="${W[k].value}">`;
-      l.querySelector("input").oninput = (e) => W[k].value = +e.target.value;
+      l.innerHTML = `${k.slice(1)} <input type="range" min="0" max="1" step="0.01" value="${W2[k].value}">`;
+      l.querySelector("input").oninput = (e) => W2[k].value = +e.target.value;
       box.appendChild(l);
     }
   }
   var clock = new Clock();
   function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const dt = Math.min(clock.getDelta(), 0.05) * (state.slow ?? 1);
     tick(dt);
+    if (state.anim && !window.LAB.manual) state.anim.update(dt);
     if (state.spin && state.char) state.char.root.rotation.y += dt * 0.5;
     controls.update();
     renderer.render(scene, camera);
@@ -47172,7 +47858,14 @@ vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   });
-  window.LAB = { THREE: three_module_exports, scene, camera, controls, renderer, state, load, view, CHARACTERS };
+  window.LAB = { step(sec) {
+    this.manual = true;
+    for (let i = 0; i < Math.round(sec * 60); i++) {
+      tick(1 / 60);
+      state.anim.update(1 / 60);
+    }
+    renderer.render(scene, camera);
+  }, THREE: three_module_exports, scene, camera, controls, renderer, state, load, view, CHARACTERS };
   setTimeout(() => {
     try {
       load(state.key);
