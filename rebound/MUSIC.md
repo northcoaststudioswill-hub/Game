@@ -9,7 +9,7 @@ music as a fallback, so tracks can land one at a time.
 
 | # | Track | File | Status |
 |---|---|---|---|
-| 1 | It Bounces Back | `01-it-bounces-back.mp3` | **in** (title menu), 2:03 |
+| 1 | It Bounces Back | `01-it-bounces-back.mp3` | **in** (title menu and the opening), 2:03 |
 | 2 | Scrap City | `02-scrap-city.mp3` | **in** (free roam by day), 1:56 |
 | 3 | Neon Nights | `03-neon-nights.mp3` | **in** (free roam at night, after Grimlamp), 3:02 |
 | 4 | The Playground | `04-the-playground.mp3` | waiting |

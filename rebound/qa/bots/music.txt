@@ -1,5 +1,5 @@
-// Recorded music (MUSIC.md): the songs in music/ are found; the title menu plays "It Bounces Back"; free roam
-// plays "Scrap City" by day and "Neon Nights" once the lights come back at night; tracks with no recording
+// Recorded music (MUSIC.md): the songs in music/ are found; the title menu, the intro and the Opening Line play
+// "It Bounces Back"; free roam plays "Scrap City" by day and "Neon Nights" once the lights come back at night; tracks with no recording
 // yet (timed challenges, the Playground) fall back to the synth and the song fades out; songs follow the
 // Music volume, duck under a voice line and come back after it.
 return (async()=>{
@@ -13,6 +13,8 @@ const tick=async(ms)=>{ const t0=performance.now(); while(performance.now()-t0<m
 A.track=null; A.playTrack('menu'); await tick(200);
 ok(A.song==='01-it-bounces-back' && /01-it-bounces-back\.mp3$/.test(A.songEls[A.song].el.src) && A.songEls[A.song].el.loop, 'the title menu plays "It Bounces Back" on a loop');
 g.missions.s.intro=1; g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
+g.missions.s.intro=0.5; g.opening.line=true; ok(g.districtTrack()==='menu', 'the title theme plays through the intro and the Opening Line');
+g.opening.line=false; g.missions.s.intro=1; g.opening.callT=0;
 g.tod.set('dusk',true); ok(g.districtTrack()==='city', 'free roam by day is the city track');
 A.playTrack('city'); await tick(1500);
 ok(A.song==='02-scrap-city' && A.songEls['02-scrap-city'].want===1 && A.songEls['01-it-bounces-back'].want===0 && A.songEls['01-it-bounces-back'].vol<0.05, `"Scrap City" takes over and the title theme fades out (${A.songEls['01-it-bounces-back'].vol.toFixed(2)})`);

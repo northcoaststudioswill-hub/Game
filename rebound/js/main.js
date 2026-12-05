@@ -348,7 +348,8 @@ class Game {
     this.save();
   }
   celebrate() { this.celebrateT = 1.6; this.moxie.setMood('wow', 1.5); }
-  districtTrack() { return this.playground.inLot(this.player.pos) ? 'park' : this.tod?.mode === 'night' ? 'night' : 'city'; }
+  // the title theme carries the opening (the intro, the Opening Line and the title card), then the city takes over
+  districtTrack() { const o = this.opening; if (o && (o.cine || o.line || o.callT > 0 || this.missions.s.intro < 1)) return 'menu'; return this.playground.inLot(this.player.pos) ? 'park' : this.tod?.mode === 'night' ? 'night' : 'city'; }
 
   // ---------------------------------------------------------------- save
   save() {
