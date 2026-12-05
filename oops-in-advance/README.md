@@ -69,6 +69,25 @@ Every bit of story is staged like the show:
   - **Act 5:** a scene somewhere else in town. June and Vern at the corn maze, Trish and Volt in the parking lot, Linda in her cistern, Kael's recount.
   - **Act 8:** a lead-in to the boss, in which Zeke works out its weak spot out loud.
 
+### Quick jobs
+
+Some scenes stop and hand you the controls for a few seconds. Somebody in the cast gives you a job, they talk at you while you do it, and the scene goes on with how you did. A win pays pate.
+
+| Episode | The job | How |
+|---|---|---|
+| 1 | June's incident report: file it in order | Press the buttons shown, in order |
+| 2 | Vern's pump: stop at $20.00 | Press to stop the counter on the number |
+| 2 | Park Trish's Yukon at the curb | Press to stop the counter on the number |
+| 3 | Brick's plumbing job: plunge the clog on Main | Mash the button to fill the bar while Brick supervises |
+| 4 | Glenn's press conference: dodge Kyron's question | Press the buttons shown, in order |
+| 4 | Kael's recount: count faster | Mash |
+| 5 | Officer Todd's report: hold still | Press nothing while Todd writes |
+| 5 | Mort's hourglass: stop the sand on the line | Press while the needle is in the green, twice |
+| 6 | Turn the red valve for Kael | Press while the needle is in the green, three times. The green gets smaller each time |
+| 7 | Lil Cache's button: do NOT press it | Press nothing, whatever Lil Cache says |
+
+They work on every input. On touch, a tap counts as a press, and the sequence jobs use the touch buttons and the pad. The control strip says what to do, and SKIP SCENE skips the job along with the rest of the scene.
+
 ## Season 1: seven episodes, fifty-six acts
 
 Each episode is framed like an episode of the show. Hal and Nigel open from the booth ("Welcome back. Day 1468 under the Dome, which remains temporary."), then comes PREVIOUSLY, tonight's goal and the cold open. At the end: "Nobody learned anything," the Channel Six headlines (built from how your episode went: deaths, swear jar, the Dome's day count) and Vern's star review. Each episode has eight acts:
@@ -376,6 +395,7 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `extras.js` | The back of the shot: the cast standing around each act and what they say, the wildlife, the weather, the moving backdrops, the drive-bys, Zeke's idle lines and squash |
 | `town.js` | The lore props (some live), the background people the show never puts up front, Gary's sentence per episode, Linda |
 | `scene.js` | Cutscenes: turning the story cards into staged scenes (sets, blocking, the camera, bubbles, the booth, Channel Six, the garage, wipes, the laugh track) and the 21 new scenes |
+| `moments.js` | The quick jobs inside cutscenes: the five kinds (mash, stop, zone, sequence, hands off) and the ten jobs |
 | `ctl.js` | The control strip, the mouse (hover, right-click, wheel), pads without the standard mapping |
 | `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `couch.js` | The couch's votes and what they change, Mort's Wheel of Fortune, Volt's stream, the lights out, the overnight ratings |

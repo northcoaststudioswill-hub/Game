@@ -55,7 +55,8 @@ function sceneStep() {
     if (was !== k.b) { if (was >= 0) { S.wipe = 22; sfx.select(); } S.actors = {}; S.shot = 0; }
     const sp = c.who && b.slot[c.who] != null ? c.who : null;
     S.shot++;
-    if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
+    if (c.moment) S.want = { x: sp ? b.slot[sp] : 240, y: GY - 100, z: 1.1 }; // a quick job: the panel up top, the cast below
+    else if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
     else if (!sp || c.goal || S.shot === 1 || b.cast.length < 2 && !sp) S.want = { x: 240, y: 135, z: 1 };
     else {
       const prevW = S.lastWho && b.slot[S.lastWho] != null && S.lastWho !== sp ? S.lastWho : null;
@@ -244,7 +245,9 @@ const SCENES = [
       { who: 'june', text: 'Incident report number four. Subject: the corn. The corn is now a maze. I did not approve a maze.' },
       { who: 'vern', text: 'I reviewed the maze. Two stars. I got out.' },
       { who: 'june', text: 'You are standing at the entrance, Vern.' },
-      { who: 'vern', text: 'Still counts.' }],
+      { who: 'vern', text: 'Still counts.' },
+      { who: 'june', text: 'Zeke. File this for me. In order. ORDER, Zeke.' },
+      { who: 'june', moment: 'report' }],
     7: [
       { who: 'narr', text: 'THE BACK FORTY. Every hat in Mistake Bay, in one cloud.' },
       { who: 'zeke', text: "Okay. The hats are a swarm. A swarm is just a lot of one bug." },
@@ -257,6 +260,8 @@ const SCENES = [
       { who: 'vern', night: 1, text: "Car wash: broken. One star. It's on. That's why it's broken." },
       { who: 'zeke', night: 1, text: 'So it works.' },
       { who: 'vern', night: 1, text: 'It works on your car. Two stars.' },
+      { who: 'vern', night: 1, text: 'Pump two. Twenty dollars. Not a cent over. I am watching.' },
+      { who: 'vern', night: 1, moment: 'pump20' },
       { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'We do not have a car.')" }],
     4: [
       { who: 'narr', night: 1, text: 'MEANWHILE, IN THE PARKING LOT. 3:20 A.M.' },
@@ -264,7 +269,9 @@ const SCENES = [
       { who: 'volt', night: 1, text: 'volt live from the gas station. eleven viewers. say hi to my mom' },
       { who: 'trish', night: 1, text: 'Who is that child talking to.' },
       { who: 'volt', night: 1, text: 'chat says you have the best Yukon in town' },
-      { who: 'trish', night: 1, text: 'Chat is right. Chat can ride in the back.' }],
+      { who: 'trish', night: 1, text: 'Chat is right. Chat can ride in the back.' },
+      { who: 'trish', night: 1, text: 'Zeke. Back me in. Stop me at the curb. AT the curb.' },
+      { who: 'trish', night: 1, moment: 'park' }],
     7: [
       { who: 'narr', night: 1, text: 'UP ON THE CANOPY. Pump four has climbed onto the roof. Pumps cannot climb.' },
       { who: 'vern', night: 1, text: 'Pump four is doing a thing.' },
@@ -276,6 +283,8 @@ const SCENES = [
       { who: 'brick', text: "Bro. I'm supervising. From the van. That's how supervising works." },
       { who: 'keith', text: 'Big Keith, K9K9 Podcast. Sorry. Is it true you charge half up front?' },
       { who: 'brick', text: 'Half up front. Half up back. Bro, the back is where the money is.' },
+      { who: 'brick', text: 'Bro. Job on Main. Big clog. You plunge. I supervise.' },
+      { who: 'brick', moment: 'plunge' },
       { who: 'gary', text: '(Gary climbs down the manhole. Gary does not come back up for a while.)' }],
     4: [
       { who: 'narr', text: 'THE OLD CISTERN. Somebody has been swimming in it. Somebody still is.' },
@@ -294,14 +303,18 @@ const SCENES = [
       { who: 'glenn', text: 'Vote early. Vote often. Vote for the man who is still here.' },
       { who: 'kyron', text: "That's not a slogan. That's a threat." },
       { who: 'glenn', text: 'Next question.' },
-      { who: 'kyron', text: "That wasn't a question either." }],
+      { who: 'kyron', text: "That wasn't a question either." },
+      { who: 'glenn', text: 'Zeke. Take the next one for me. Dodge it. Say nothing, beautifully.' },
+      { who: 'glenn', moment: 'dodge' }],
     4: [
       { who: 'narr', text: 'THE RECOUNT. The third one. The first two came out the same. That was suspicious.' },
       { who: 'kael', text: 'I am counting. I am narrating the counting. One: Glenn. Two: Glenn.' },
       { who: 'mort', text: 'I know how many there are, meat. There are a lot of Glenn.' },
       { who: 'kael', text: 'Do not say the total. I am early to it. I want to arrive at it.' },
       { who: 'zeke', text: 'Can I help?' },
-      { who: 'kael', text: 'No. You are late.' }],
+      { who: 'kael', text: 'No. You are late.' },
+      { who: 'kael', text: '...Fine. Count with me. Faster. We can still be early.' },
+      { who: 'kael', moment: 'recount' }],
     7: [
       { who: 'narr', text: 'THE TEAR. The picture is torn here. Behind it, an organ the size of Town Hall.' },
       { who: 'feed', text: 'Previously, on everything: a Calliope. Tonight: its big brother. It votes.' },
@@ -313,13 +326,17 @@ const SCENES = [
       { who: 'todd', text: 'Sir. Nobody goes up.' },
       { who: 'zeke', text: "I'm up." },
       { who: 'todd', text: 'Then you are nobody. I will put that in the report.' },
+      { who: 'todd', text: 'Hold still. Nobody moves while I write.' },
+      { who: 'todd', moment: 'still' },
       { who: 'beef', text: "Woof. (TRANSLATION: 'He means it nicely.')" }],
     4: [
       { who: 'narr', text: 'MEANWHILE, AT THE BOTTOM OF THE LADDER.' },
       { who: 'trish', text: "Zeke. Pickup is at three. You're on the Dome. The Yukon does not go on the Dome." },
       { who: 'mort', text: 'It could. For a minute. Ten bucks.' },
       { who: 'trish', text: 'Mort. I have been up since four. Do not sell me a minute.' },
-      { who: 'mort', text: "Already did, meat. You said 'minute'." }],
+      { who: 'mort', text: "Already did, meat. You said 'minute'." },
+      { who: 'mort', text: 'Since you are here. Turn my hourglass. Stop it on the line. One minute, exactly.' },
+      { who: 'mort', moment: 'sand' }],
     7: [
       { who: 'narr', text: 'THE VERY TOP. A podium. A banner. A press conference, at the highest point in Mistake Bay.' },
       { who: 'glenn', text: 'Press conference. The Dome is fine. I will now take no questions.' },
@@ -330,8 +347,10 @@ const SCENES = [
   { 2: [
       { who: 'narr', text: 'UNDER UNDER. Below Drain Daddies. Below the drain under Drain Daddies.' },
       { who: 'kael', text: "I am counting valves. Forty-one. I counted Gary's. Gary did not ask me to." },
-      { who: 'gary', text: '(Gary turns one red wheel. All of the steam stops. Gary looks at Kael.)' },
-      { who: 'kael', text: 'Forty-two.' }],
+      { who: 'kael', text: 'Zeke. You turn one. I will count it.' },
+      { who: 'kael', moment: 'valve' },
+      { who: 'gary', text: '(Gary turns the last red wheel. All of the steam stops. Gary looks at Kael.)' },
+      { who: 'kael', text: 'Forty-three.' }],
     4: [
       { who: 'narr', text: 'THE ORCHESTRA PIT. Seats for a hundred. One Reedkin, holding one note.' },
       { who: 'reed', text: '(The Reedkin has been holding the note since Tuesday. It does not look tired.)' },
@@ -361,6 +380,8 @@ const SCENES = [
     7: [
       { who: 'narr', night: 1, text: '3:02 A.M. THE BUTTON ROOM. One big red button. One little robot. One patch, installing itself.' },
       { who: 'cache', night: 1, text: 'Do not stop me. I have waited all season to press it BIG.' },
+      { who: 'cache', night: 1, text: 'Actually. You hold it. Do NOT press it. I want to see what that is like.' },
+      { who: 'cache', night: 1, moment: 'button' },
       { who: 'zeke', night: 1, text: "The patch installs in stages. While it's installing, it's open. I stomp it then." },
       { who: 'cache', night: 1, text: 'Please rate this boss fight. Bzzt.' },
       { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Two minutes. Do not ship it.')" }] },

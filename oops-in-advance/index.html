@@ -4886,7 +4886,7 @@ function couchDue() { const c = (COUCH[G.ep] || []).find(q => q[0] === G.act); r
 function wheelDue() { return G.act === 5 && G.ep < COUCH.length && !G.seen.wheel && nActs(G.ep) > 6; }
 // the act card's "go": the couch first, then Mort, then the act
 function actGo() {
-  { const sc = sceneDue(); if (sc) { G.seen['scene' + G.act] = 1; runCards(sc, actGo); return; } }
+  { const sc = sceneDue(); if (sc) { G.seen['scene' + G.act] = 1; runCards(sc.slice(), actGo); return; } }
   const cut = cutNow();
   if (cut && !G.seen['cut' + G.ep]) { G.seen['cut' + G.ep] = 1; runCards(cutCards(cut.intro), () => { startPlay(); applyPerk(); }); return; }
   const c = couchDue();
@@ -5236,7 +5236,7 @@ function finishEpisode() {
   G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
 }
 function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
-function runCards(list, done) { G.scene = null; G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
+function runCards(list, done) { G.scene = null; G.mom = null; G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
 function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
 // ---------- the player ----------
@@ -5616,6 +5616,7 @@ function upBonus() {
 // ---------- the other states ----------
 function upCards() {
   const c = G.cards[G.cardI]; G.cardT++; sceneStep();
+  if (c.moment) { if (hit.start) { G.mom = null; G.st = ''; G.cardsDone(); return; } upMoment(c); return; }
   const full = c.text ? c.text.length : 0, shown = Math.floor(G.cardT * 1.3);
   if (c.text && shown < full && G.cardT % 3 === 0) sfx.blip();
   if (hit.start) { G.st = ''; G.cardsDone(); return; }
@@ -6618,7 +6619,8 @@ function sceneStep() {
     if (was !== k.b) { if (was >= 0) { S.wipe = 22; sfx.select(); } S.actors = {}; S.shot = 0; }
     const sp = c.who && b.slot[c.who] != null ? c.who : null;
     S.shot++;
-    if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
+    if (c.moment) S.want = { x: sp ? b.slot[sp] : 240, y: GY - 100, z: 1.1 }; // a quick job: the panel up top, the cast below
+    else if (b.s.set !== 'loc' && b.s.set !== 'garage') S.want = { x: 240, y: 135, z: 1 };
     else if (!sp || c.goal || S.shot === 1 || b.cast.length < 2 && !sp) S.want = { x: 240, y: 135, z: 1 };
     else {
       const prevW = S.lastWho && b.slot[S.lastWho] != null && S.lastWho !== sp ? S.lastWho : null;
@@ -6807,7 +6809,9 @@ const SCENES = [
       { who: 'june', text: 'Incident report number four. Subject: the corn. The corn is now a maze. I did not approve a maze.' },
       { who: 'vern', text: 'I reviewed the maze. Two stars. I got out.' },
       { who: 'june', text: 'You are standing at the entrance, Vern.' },
-      { who: 'vern', text: 'Still counts.' }],
+      { who: 'vern', text: 'Still counts.' },
+      { who: 'june', text: 'Zeke. File this for me. In order. ORDER, Zeke.' },
+      { who: 'june', moment: 'report' }],
     7: [
       { who: 'narr', text: 'THE BACK FORTY. Every hat in Mistake Bay, in one cloud.' },
       { who: 'zeke', text: "Okay. The hats are a swarm. A swarm is just a lot of one bug." },
@@ -6820,6 +6824,8 @@ const SCENES = [
       { who: 'vern', night: 1, text: "Car wash: broken. One star. It's on. That's why it's broken." },
       { who: 'zeke', night: 1, text: 'So it works.' },
       { who: 'vern', night: 1, text: 'It works on your car. Two stars.' },
+      { who: 'vern', night: 1, text: 'Pump two. Twenty dollars. Not a cent over. I am watching.' },
+      { who: 'vern', night: 1, moment: 'pump20' },
       { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'We do not have a car.')" }],
     4: [
       { who: 'narr', night: 1, text: 'MEANWHILE, IN THE PARKING LOT. 3:20 A.M.' },
@@ -6827,7 +6833,9 @@ const SCENES = [
       { who: 'volt', night: 1, text: 'volt live from the gas station. eleven viewers. say hi to my mom' },
       { who: 'trish', night: 1, text: 'Who is that child talking to.' },
       { who: 'volt', night: 1, text: 'chat says you have the best Yukon in town' },
-      { who: 'trish', night: 1, text: 'Chat is right. Chat can ride in the back.' }],
+      { who: 'trish', night: 1, text: 'Chat is right. Chat can ride in the back.' },
+      { who: 'trish', night: 1, text: 'Zeke. Back me in. Stop me at the curb. AT the curb.' },
+      { who: 'trish', night: 1, moment: 'park' }],
     7: [
       { who: 'narr', night: 1, text: 'UP ON THE CANOPY. Pump four has climbed onto the roof. Pumps cannot climb.' },
       { who: 'vern', night: 1, text: 'Pump four is doing a thing.' },
@@ -6839,6 +6847,8 @@ const SCENES = [
       { who: 'brick', text: "Bro. I'm supervising. From the van. That's how supervising works." },
       { who: 'keith', text: 'Big Keith, K9K9 Podcast. Sorry. Is it true you charge half up front?' },
       { who: 'brick', text: 'Half up front. Half up back. Bro, the back is where the money is.' },
+      { who: 'brick', text: 'Bro. Job on Main. Big clog. You plunge. I supervise.' },
+      { who: 'brick', moment: 'plunge' },
       { who: 'gary', text: '(Gary climbs down the manhole. Gary does not come back up for a while.)' }],
     4: [
       { who: 'narr', text: 'THE OLD CISTERN. Somebody has been swimming in it. Somebody still is.' },
@@ -6857,14 +6867,18 @@ const SCENES = [
       { who: 'glenn', text: 'Vote early. Vote often. Vote for the man who is still here.' },
       { who: 'kyron', text: "That's not a slogan. That's a threat." },
       { who: 'glenn', text: 'Next question.' },
-      { who: 'kyron', text: "That wasn't a question either." }],
+      { who: 'kyron', text: "That wasn't a question either." },
+      { who: 'glenn', text: 'Zeke. Take the next one for me. Dodge it. Say nothing, beautifully.' },
+      { who: 'glenn', moment: 'dodge' }],
     4: [
       { who: 'narr', text: 'THE RECOUNT. The third one. The first two came out the same. That was suspicious.' },
       { who: 'kael', text: 'I am counting. I am narrating the counting. One: Glenn. Two: Glenn.' },
       { who: 'mort', text: 'I know how many there are, meat. There are a lot of Glenn.' },
       { who: 'kael', text: 'Do not say the total. I am early to it. I want to arrive at it.' },
       { who: 'zeke', text: 'Can I help?' },
-      { who: 'kael', text: 'No. You are late.' }],
+      { who: 'kael', text: 'No. You are late.' },
+      { who: 'kael', text: '...Fine. Count with me. Faster. We can still be early.' },
+      { who: 'kael', moment: 'recount' }],
     7: [
       { who: 'narr', text: 'THE TEAR. The picture is torn here. Behind it, an organ the size of Town Hall.' },
       { who: 'feed', text: 'Previously, on everything: a Calliope. Tonight: its big brother. It votes.' },
@@ -6876,13 +6890,17 @@ const SCENES = [
       { who: 'todd', text: 'Sir. Nobody goes up.' },
       { who: 'zeke', text: "I'm up." },
       { who: 'todd', text: 'Then you are nobody. I will put that in the report.' },
+      { who: 'todd', text: 'Hold still. Nobody moves while I write.' },
+      { who: 'todd', moment: 'still' },
       { who: 'beef', text: "Woof. (TRANSLATION: 'He means it nicely.')" }],
     4: [
       { who: 'narr', text: 'MEANWHILE, AT THE BOTTOM OF THE LADDER.' },
       { who: 'trish', text: "Zeke. Pickup is at three. You're on the Dome. The Yukon does not go on the Dome." },
       { who: 'mort', text: 'It could. For a minute. Ten bucks.' },
       { who: 'trish', text: 'Mort. I have been up since four. Do not sell me a minute.' },
-      { who: 'mort', text: "Already did, meat. You said 'minute'." }],
+      { who: 'mort', text: "Already did, meat. You said 'minute'." },
+      { who: 'mort', text: 'Since you are here. Turn my hourglass. Stop it on the line. One minute, exactly.' },
+      { who: 'mort', moment: 'sand' }],
     7: [
       { who: 'narr', text: 'THE VERY TOP. A podium. A banner. A press conference, at the highest point in Mistake Bay.' },
       { who: 'glenn', text: 'Press conference. The Dome is fine. I will now take no questions.' },
@@ -6893,8 +6911,10 @@ const SCENES = [
   { 2: [
       { who: 'narr', text: 'UNDER UNDER. Below Drain Daddies. Below the drain under Drain Daddies.' },
       { who: 'kael', text: "I am counting valves. Forty-one. I counted Gary's. Gary did not ask me to." },
-      { who: 'gary', text: '(Gary turns one red wheel. All of the steam stops. Gary looks at Kael.)' },
-      { who: 'kael', text: 'Forty-two.' }],
+      { who: 'kael', text: 'Zeke. You turn one. I will count it.' },
+      { who: 'kael', moment: 'valve' },
+      { who: 'gary', text: '(Gary turns the last red wheel. All of the steam stops. Gary looks at Kael.)' },
+      { who: 'kael', text: 'Forty-three.' }],
     4: [
       { who: 'narr', text: 'THE ORCHESTRA PIT. Seats for a hundred. One Reedkin, holding one note.' },
       { who: 'reed', text: '(The Reedkin has been holding the note since Tuesday. It does not look tired.)' },
@@ -6924,12 +6944,201 @@ const SCENES = [
     7: [
       { who: 'narr', night: 1, text: '3:02 A.M. THE BUTTON ROOM. One big red button. One little robot. One patch, installing itself.' },
       { who: 'cache', night: 1, text: 'Do not stop me. I have waited all season to press it BIG.' },
+      { who: 'cache', night: 1, text: 'Actually. You hold it. Do NOT press it. I want to see what that is like.' },
+      { who: 'cache', night: 1, moment: 'button' },
       { who: 'zeke', night: 1, text: "The patch installs in stages. While it's installing, it's open. I stomp it then." },
       { who: 'cache', night: 1, text: 'Please rate this boss fight. Bzzt.' },
       { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Two minutes. Do not ship it.')" }] },
 ];
 // the hook: actGo asks first (see couch.js)
 function sceneDue() { const s = SCENES[G.ep] && SCENES[G.ep][G.act]; return s && !G.seen['scene' + G.act] ? s : null; }
+// OOPS IN ADVANCE: quick jobs. Short games inside the cutscenes, set by somebody in the cast: plunge a clog for
+// Brick, stop Vern's pump at twenty dollars, file June's report in order, dodge Kyron's question for Glenn, hold
+// Lil Cache's button and do NOT press it. A scene card { moment: id } plays one; what happens next depends on how
+// you did, and a win pays pate. Five kinds, all playable on keys, a pad, a mouse or a touch screen:
+//   mash   - press as fast as you can to fill the bar before time runs out (a click or tap counts)
+//   stop   - a number runs up; press to stop it as close to the target as you can
+//   zone   - a needle swings; press while it's in the green, three times, the green gets smaller
+//   seq    - press the buttons shown, in order
+//   resist - press nothing at all until the time is up, whatever they say
+'use strict';
+const MOMENTS = {
+  plunge: { kind: 'mash', host: 'brick', title: "BRICK'S PLUMBING JOB", ask: 'PLUNGE IT!', time: 330, pate: 10,
+    taunt: ['Bro. Faster.', 'Half up front. Plunge like it.', 'I am supervising this so hard right now.', 'Put your back into it. Not MY back.'],
+    win: ['brick', "Bro. Clear. Five-star plunge. The invoice says I did it."], lose: ['brick', 'Bro. Still clogged. That is a callback. Callbacks are extra.'] },
+  pump20: { kind: 'stop', host: 'vern', title: "VERN'S PUMP", ask: 'STOP AT $20.00', target: 20, max: 26, speed: 0.065, unit: '$', pate: 8,
+    win: ['vern', 'Twenty even. Three stars. Do not tell anyone I said three.'], lose: ['vern', 'That is not twenty. You owe me the difference. Two stars.'] },
+  park: { kind: 'stop', host: 'trish', title: "PARK TRISH'S YUKON", ask: 'STOP AT THE CURB: 0 FT', target: 0, from: 24, max: -6, speed: -0.06, unit: 'ft', pate: 8,
+    win: ['trish', 'Perfect. I am still mad. But perfect.'], lose: ['trish', 'That is the curb. That WAS the curb. I have been up since four.'] },
+  report: { kind: 'seq', host: 'june', title: "JUNE'S INCIDENT REPORT", ask: 'FILE IT IN ORDER', n: 5, time: 420, pate: 8,
+    win: ['june', 'Filed. In triplicate. Thank you. That never happens.'], lose: ['june', 'That is out of order. That is its own incident.'] },
+  dodge: { kind: 'seq', host: 'glenn', title: "GLENN'S PRESS CONFERENCE", ask: 'DODGE THE QUESTION', n: 6, time: 400, pate: 8,
+    taunt: ['Source on the Dome?', 'Is that a real number?', 'Counterpoint: no.', 'Where did the votes come from?'], tauntWho: 'kyron',
+    win: ['glenn', 'Beautiful. You said nothing at all. You are a natural.'], lose: ['kyron', 'That was an answer. I am printing it.'] },
+  recount: { kind: 'mash', host: 'kael', title: "KAEL'S RECOUNT", ask: 'COUNT! FASTER!', time: 330, pate: 8, drain: 0.26,
+    taunt: ['One. Glenn. Two. Glenn.', 'We are nearly early.', 'Do not skip any. I will know.', 'I narrate. You count.'],
+    win: ['kael', 'Counted. Early. Glenn: all of them. I have narrated it.'], lose: ['kael', 'You are late. The count is late. I have never been late.'] },
+  still: { kind: 'resist', host: 'todd', title: "OFFICER TODD'S REPORT", ask: 'HOLD STILL. PRESS NOTHING.', time: 280, pate: 8,
+    taunt: ['Name: Nobody.', 'Height: up.', 'Do not move. Moving is a second form.', 'Reason for being up: none.', 'Eleven years. Nobody.'],
+    win: ['todd', 'Report complete. You were very still. For a nobody.'], lose: ['todd', 'You moved. That is a second report. Stapled to the first.'] },
+  valve: { kind: 'zone', host: 'kael', title: 'TURN THE RED VALVE', ask: 'PRESS IN THE GREEN', hits: 3, time: 480, pate: 10,
+    win: ['kael', 'Forty-two. Counted. Narrated. Gary nodded at you. I counted that too.'], lose: ['kael', 'That was forty-one and a half. I cannot count a half.'] },
+  sand: { kind: 'zone', host: 'mort', title: "MORT'S HOURGLASS", ask: 'STOP THE SAND ON THE LINE', hits: 2, time: 420, pate: 10, vertical: 1,
+    win: ['mort', 'A minute, exactly. You have a gift, meat. I am charging you for it.'], lose: ['mort', 'Too much sand. That is a minute and change. The change is mine.'] },
+  button: { kind: 'resist', host: 'cache', title: "LIL CACHE'S BUTTON", ask: 'DO NOT PRESS IT', time: 330, pate: 15,
+    taunt: ['Press it.', 'It is so red.', 'Everybody presses it.', 'Just a little press.', 'Bzzt. Bzzt. Press.', 'Nobody would know.', 'I would know. Press it.'],
+    win: ['cache', 'You did not press it. Nobody has ever not pressed it. Bzzt.'], lose: ['cache', 'You pressed it. Welcome to the club. Bzzt.'] },
+};
+const SEQ_KEYS = ['jump', 'throw', 'btn', 'left', 'right'];
+function momentStart(id) {
+  const D = MOMENTS[id], M = { id, D, t: 0, ph: 'intro', v: 0, ok: null, hits: 0, miss: 0, say: null, sayT: 0 };
+  if (D.kind === 'stop') M.v = D.from || 0;
+  if (D.kind === 'seq') { M.seq = []; let last = ''; while (M.seq.length < D.n) { const k = pick(SEQ_KEYS); if (k !== last) { M.seq.push(k); last = k; } } M.i = 0; }
+  if (D.kind === 'zone') { M.a = 0; M.w = 0.3; M.zc = 0.25 + Math.random() * 0.5; }
+  return M;
+}
+const momPress = () => hit.jump || hit.tap || hit.ok || hit.throw || hit.btn;
+function upMoment(c) {
+  const M = G.mom && G.mom.card === G.cardI ? G.mom : (G.mom = Object.assign(momentStart(c.moment), { card: G.cardI })), D = M.D;
+  M.t++;
+  if (M.ph === 'intro') { if (M.t === 1) { sfx.ring(); rumble(0.3, 0.3, 90); } if (M.t > 70) { M.ph = 'play'; M.t = 0; sfx.select(); } return; }
+  if (M.ph === 'done') {
+    if (M.t > 80 && (momPress() || M.t > 200)) momentFinish(M);
+    return;
+  }
+  // talking at you while you work
+  if (D.taunt && M.t % 75 === 30) { M.say = pick(D.taunt); M.sayT = 70; }
+  if (M.sayT) M.sayT--;
+  const end = ok => { M.ok = ok; M.ph = 'done'; M.t = 0; if (ok) { sfx.win(); laugh(); rumble(0.5, 0.6, 200); } else { sfx.wrong(); boo(); rumble(0.7, 0.5, 220); } };
+  const T0 = D.time || 600, left = T0 - M.t;
+  if (D.kind === 'mash') {
+    if (hit.jump || hit.tap || hit.ok || hit.btn || hit.throw) { M.v = Math.min(100, M.v + 8); M.pump = 6; sfx.blip(); rumble(0.1, 0.25, 40); }
+    M.v = Math.max(0, M.v - (D.drain || 0.22) * Math.min(1, M.t / 60)); if (M.pump) M.pump--;
+    if (M.v >= 99) end(true); else if (left <= 0) end(false);
+  } else if (D.kind === 'stop') {
+    const k = 1 + M.t / 90; M.v += D.speed * k;
+    if (momPress()) { M.err = Math.abs(M.v - D.target); end(M.err <= Math.max(Math.abs(D.speed) * k * 4, Math.abs((D.from || 0) - D.max) * 0.02)); }
+    else if ((D.speed > 0 && M.v >= D.max) || (D.speed < 0 && M.v <= D.max)) { M.v = D.max; M.err = Math.abs(M.v - D.target); end(false); }
+  } else if (D.kind === 'zone') {
+    M.a += 0.028 + M.hits * 0.008; const pos = 0.5 + Math.sin(M.a) * 0.5; M.pos = pos;
+    if (momPress()) {
+      if (Math.abs(pos - M.zc) <= M.w / 2) { M.hits++; sfx.stamp(); M.w *= 0.72; M.zc = 0.2 + Math.random() * 0.6; M.flash = 12; if (M.hits >= D.hits) end(true); }
+      else { M.miss++; sfx.wrong(); M.shake = 10; if (M.miss >= 3) end(false); }
+    }
+    if (M.flash) M.flash--; if (M.shake) M.shake--;
+    if (M.ph === 'play' && left <= 0) end(false);
+  } else if (D.kind === 'seq') {
+    const want = M.seq[M.i], got = SEQ_KEYS.find(k => hit[k]) || (hit.tap ? 'jump' : null);
+    if (got) {
+      if (got === want) { M.i++; sfx.select(); M.flash = 8; if (M.i >= M.seq.length) end(true); }
+      else { M.miss++; sfx.wrong(); M.shake = 10; if (M.miss >= 3) end(false); }
+    }
+    if (M.flash) M.flash--; if (M.shake) M.shake--;
+    if (M.ph === 'play' && left <= 0) end(false);
+  } else if (D.kind === 'resist') {
+    if (M.t > 20 && (hit.jump || hit.tap || hit.ok || hit.throw || hit.btn)) end(false);
+    else if (left <= 0) end(true);
+  }
+}
+function momentFinish(M) {
+  const D = M.D, line = M.ok ? D.win : D.lose;
+  if (M.ok) { G.pate = (G.pate || 0) + D.pate; G.pateGot = (G.pateGot || 0) + D.pate; G.momWins = (G.momWins || 0) + 1; sfx.pate(); }
+  // the answer goes in as the next card, in the same scene
+  const i = G.cardI, S = G.scene;
+  G.cards = G.cards.slice(); G.cards.splice(i + 1, 0, { who: line[0], text: line[1] });
+  if (S) {
+    const bi = S.cards[i].b; S.cards.splice(i + 1, 0, { b: bi });
+    S.blocks.forEach((b, k) => { if (k > bi) { b.from++; b.last++; for (const w in b.first) b.first[w]++; } else if (k === bi) { b.last++; for (const w in b.first) if (b.first[w] > i) b.first[w]++; } });
+  }
+  G.mom = null; G.cardI++; G.cardT = 0; cardSound(G.cards[G.cardI]);
+}
+// ---------- drawing ----------
+function drawMoment(c) {
+  const M = G.mom; if (!M || M.card !== G.cardI) return;
+  const D = M.D, col = COL[D.host] || '#888', sh = M.shake ? Math.sin(M.shake * 2) * 3 : 0;
+  cx.save(); cx.translate(sh, 0);
+  const x0 = 100, y0 = 26, w = 280, h = 104;
+  paper(RR(x0, y0, w, h, 10), '#fffaf0', { sh: 4, line: 1.6 });
+  cx.save(); cx.beginPath(); cx.arc(x0 + 2, y0 + 2, 17, 0, 7); cx.fillStyle = col; cx.fill(); cx.clip(); bust(D.host, x0 + 2, y0 + 13, 0.68); cx.restore();
+  cx.beginPath(); cx.arc(x0 + 2, y0 + 2, 17, 0, 7); cx.strokeStyle = INK; cx.lineWidth = 1.2; cx.stroke();
+  cx.font = `10px ${FT}`; const tw = cx.measureText('QUICK JOB: ' + D.title).width + 14;
+  paper(RR(x0 + 24, y0 - 8, tw, 15, 4), col, { sh: 1.5 }); text('QUICK JOB: ' + D.title, x0 + 31, y0 + 3.5, { size: 10, f: FT, c: '#fff', out: 2 });
+  text(D.ask, x0 + w / 2, y0 + 26, { size: 14, f: FT, al: 'center', c: INK });
+  const T0 = D.time || 600, frac = M.ph === 'play' ? Math.max(0, 1 - M.t / T0) : M.ph === 'intro' ? 1 : 0;
+  if (M.ph === 'intro') {
+    const n = 3 - Math.floor(M.t / 24); text(n > 0 ? String(n) : 'GO!', x0 + w / 2, y0 + 66, { size: 26, f: FT, al: 'center', c: col, out: 4 });
+    momHelp(D, x0 + w / 2, y0 + 92);
+  } else {
+    const bx = x0 + 22, bw = w - 44, by = y0 + 40;
+    if (D.kind === 'mash') {
+      paper(RR(bx, by, bw, 20, 6), '#e8dccb', { sh: 0, line: 1 });
+      paper(RR(bx, by, Math.max(10, bw * M.v / 100), 20, 6), M.v > 80 ? '#7ad86a' : col, { sh: 0, line: 1 });
+      if (D.host === 'brick') { const px = bx + bw * M.v / 100; paper(RR(px - 3, by - 14 + (M.pump ? 4 : 0), 6, 16, 2), '#8a5a3a', { sh: 0.6 }); paper(EL(px, by + 3 + (M.pump ? 4 : 0), 9, 5), '#c83838', { sh: 0.8 }); }
+      text(Math.floor(M.v) + '%', bx + bw / 2, by + 15, { size: 12, f: FT, al: 'center', c: '#fff', out: 2.5 });
+      const p = 1 + Math.sin(T * 0.6) * 0.08; cx.save(); cx.translate(x0 + w / 2, by + 44); cx.scale(p, p); momHelp(D, 0, 0); cx.restore();
+    } else if (D.kind === 'stop') {
+      const v = M.v, s = D.unit === '$' ? '$' + Math.max(0, v).toFixed(2) : v.toFixed(1) + ' ft';
+      paper(RR(x0 + w / 2 - 70, by - 2, 140, 32, 6), '#1a1622', { sh: 1.5 });
+      text(s, x0 + w / 2, by + 23, { size: 22, f: FT, al: 'center', c: M.ph === 'done' ? (M.ok ? '#7ad86a' : '#ff5050') : '#ffd23a' });
+      momHelp(D, x0 + w / 2, by + 50);
+    } else if (D.kind === 'zone') {
+      const vert = D.vertical, zx = bx, zw = bw;
+      paper(RR(zx, by + 4, zw, 16, 8), '#e8dccb', { sh: 0, line: 1 });
+      paper(RR(zx + zw * (M.zc - M.w / 2), by + 4, zw * M.w, 16, 6), M.flash ? '#ffffff' : '#7ad86a', { sh: 0, line: 0.8 });
+      const nx = zx + zw * (M.pos || 0); paper(PL([nx - 5, by - 6, nx + 5, by - 6, nx, by + 6]), vert ? '#e8c878' : '#c83838', { sh: 1 }); paper(RR(nx - 1.2, by + 2, 2.4, 20, 1), INK, { sh: 0, line: 0 });
+      for (let k = 0; k < D.hits; k++) paper(CI(x0 + w / 2 - (D.hits - 1) * 8 + k * 16, by + 34, 5), k < M.hits ? '#7ad86a' : '#e8dccb', { sh: 0, line: 0.8 });
+      momHelp(D, x0 + w / 2, by + 52);
+    } else if (D.kind === 'seq') {
+      const n = M.seq.length, gw = 30, sx = x0 + w / 2 - (n - 1) * gw / 2;
+      M.seq.forEach((k, j) => {
+        const done = j < M.i, cur = j === M.i, X = sx + j * gw, Y = by + 22;
+        if (cur) paper(RR(X - 13, Y - 18, 26, 26, 6), '#ffe680', { sh: 0, line: 0.8 });
+        cx.globalAlpha = done ? 0.35 : 1; drawGlyph(momGlyph(k), X - 8, Y, 15, { c: '#c83838' }); cx.globalAlpha = 1;
+        if (done) text('✓', X, Y - 2, { size: 14, f: FT, al: 'center', c: '#3a9a3a' });
+      });
+      text(M.miss ? `${3 - M.miss} mistake${3 - M.miss === 1 ? '' : 's'} left` : 'press them in order', x0 + w / 2, by + 50, { size: 10, al: 'center', c: '#6a5a64' });
+    } else if (D.kind === 'resist') {
+      const pulse = 1 + Math.sin(T * 0.3) * 0.06; cx.save(); cx.translate(x0 + w / 2, by + 22); cx.scale(pulse, pulse);
+      paper(EL(0, 6, 30, 9), '#2a2030', { sh: 1 }); paper(EL(0, 0, 24, 9), '#e83a3a', { sh: 1.5 }); paper(EL(-6, -3, 8, 2.5), 'rgba(255,255,255,.5)', { sh: 0, line: 0 }); cx.restore();
+      text(Math.ceil(Math.max(0, (T0 - M.t)) / 60) + '', x0 + w - 30, by + 26, { size: 18, f: FT, al: 'center', c: col });
+      text(glyphMode() === 'touch' ? "don't touch anything" : "don't press anything", x0 + w / 2, by + 50, { size: 10, al: 'center', c: '#6a5a64' });
+    }
+    paper(RR(x0 + 12, y0 + h - 9, w - 24, 4, 2), '#e8dccb', { sh: 0, line: 0 }); paper(RR(x0 + 12, y0 + h - 9, Math.max(4, (w - 24) * frac), 4, 2), frac < 0.25 ? '#ff5050' : col, { sh: 0, line: 0 });
+  }
+  if (M.ph === 'done') {
+    cx.save(); cx.translate(x0 + w / 2, y0 + 50); cx.rotate(-0.1); const s = Math.min(1, M.t / 8) * 1.0; cx.scale(s, s);
+    paper(RR(-74, -18, 148, 36, 6), M.ok ? '#3a9a3a' : '#c83838', { sh: 4, line: 2 });
+    text(M.ok ? 'NAILED IT' : 'NOPE', 0, 9, { size: 22, f: FT, al: 'center', c: '#fff', out: 3 }); cx.restore();
+    if (M.ok) text('+' + D.pate + ' PATE', x0 + w / 2, y0 + 88, { size: 12, f: FT, al: 'center', c: '#c8961a' });
+  }
+  // what they're saying while you work
+  if (M.sayT > 0 && M.say) {
+    const who = D.tauntWho || D.host, S = G.scene, a = S && S.actors[who], C = S ? S.cam : { x: 240, z: 1 };
+    const hx = a ? VW / 2 + (a.x - C.x) * C.z : x0 + w / 2;
+    cx.font = `11px ${FB}`; const sw = cx.measureText(M.say).width + 20, bx = clamp(hx - sw / 2, 8, VW - 8 - sw), by = y0 + h + 10;
+    paper(RR(bx, by, sw, 20, 8), '#fffaf0', { sh: 2 }); const tx = clamp(hx, bx + 10, bx + sw - 10); paper(PL([tx - 5, by + 19, tx + 5, by + 19, tx, by + 27]), '#fffaf0', { sh: 0, line: 1 }); cx.fillStyle = '#fffaf0'; cx.fillRect(tx - 4, by + 17, 8, 3);
+    text(M.say, bx + sw / 2, by + 14, { size: 11, al: 'center', c: INK });
+    text(NAME[who] || who, bx + 6, by - 2, { size: 7.5, f: FT, c: COL[who] || '#888', out: 2 });
+  }
+  cx.restore();
+}
+function momGlyph(k) { return k === 'left' || k === 'right' ? (glyphMode() === 'keys' ? { cap: k === 'left' ? '←' : '→' } : glyphMode() === 'touch' ? { word: k === 'left' ? '◀' : '▶' } : { cap: k === 'left' ? '◀' : '▶' }) : glyphFor(k); }
+function momHelp(D, x, y) {
+  const t = glyphMode() === 'touch';
+  const s = D.kind === 'mash' ? (t ? 'TAP TAP TAP!' : 'mash {jump}!') : D.kind === 'stop' ? (t ? 'tap to stop it' : '{jump} stop it') : D.kind === 'zone' ? (t ? 'tap in the green' : '{jump} in the green')
+    : D.kind === 'seq' ? 'press what it shows' : t ? "hands off" : 'hands off the buttons';
+  ptext(s, x, y, { size: 12, al: 'center', f: FT, c: INK });
+}
+function momCtl() {
+  const M = G.mom; if (!M || M.card !== G.cardI) return null;
+  const k = M.D.kind;
+  if (M.ph === 'done') return M.t > 80 ? [['jump', 'next', 'jump']] : [['', M.ok ? 'nailed it' : 'nope', null]];
+  if (k === 'mash') return [['jump', 'mash it!', null], ['start', 'skip scene', 'start']];
+  if (k === 'stop') return [['jump', 'stop it', null], ['start', 'skip scene', 'start']];
+  if (k === 'zone') return [['jump', 'press in the green', null], ['start', 'skip scene', 'start']];
+  if (k === 'seq') return [['', 'press the buttons shown, in order', null], ['start', 'skip scene', 'start']];
+  return [['', 'press NOTHING', null]];
+}
 // OOPS IN ADVANCE: the control strip. A slim pill along the bottom edge that always says what the buttons do right now,
 // drawn in whatever you last touched: keys, an Xbox or PlayStation pad, or the touch buttons. Off in Options.
 // With a mouse or a finger, its chips are buttons too: click SKIP, WALK AWAY, PAUSE.
@@ -6967,7 +7176,7 @@ function ctlItems() {
         ['', r.mode === 'chase' ? "don't look back" : 'Zeke runs on his own', null], ['pause', 'pause', 'start']];
     }
     case 'turn': return G.turn && G.turn.t > 60 ? [['jump', 'roll it', 'jump']] : [['', 'new angle', null]];
-    case 'cards': return [['jump', 'next', 'jump'], ['start', 'skip scene', 'start']];
+    case 'cards': return G.cards[G.cardI] && G.cards[G.cardI].moment ? momCtl() : [['jump', 'next', 'jump'], ['start', 'skip scene', 'start']];
     case 'ep': case 'actcard': return G.stT > 20 ? [['jump', 'roll the act', 'jump']] : null;
     case 'dead': return G.dead && G.dead.t > 40 ? [['jump', 'back to the checkpoint', 'jump']] : null;
     case 'couch': return G.couch && G.couch.picked < 0 ? [['lr', 'choose', null], ['jump', 'vote', 'jump']] : null;
@@ -7216,6 +7425,7 @@ function drawHint() {
 function drawCards() {
   const c = G.cards[G.cardI];
   drawScene();
+  if (c.moment) drawMoment(c);
   if (c.goal) {
     const s = Math.min(1, G.cardT / 10);
     cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(s, s); cx.rotate(-0.03);

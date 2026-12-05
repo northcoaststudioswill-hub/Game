@@ -156,6 +156,7 @@ function drawHint() {
 function drawCards() {
   const c = G.cards[G.cardI];
   drawScene();
+  if (c.moment) drawMoment(c);
   if (c.goal) {
     const s = Math.min(1, G.cardT / 10);
     cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(s, s); cx.rotate(-0.03);

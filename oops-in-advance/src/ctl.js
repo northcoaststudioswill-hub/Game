@@ -35,7 +35,7 @@ function ctlItems() {
         ['', r.mode === 'chase' ? "don't look back" : 'Zeke runs on his own', null], ['pause', 'pause', 'start']];
     }
     case 'turn': return G.turn && G.turn.t > 60 ? [['jump', 'roll it', 'jump']] : [['', 'new angle', null]];
-    case 'cards': return [['jump', 'next', 'jump'], ['start', 'skip scene', 'start']];
+    case 'cards': return G.cards[G.cardI] && G.cards[G.cardI].moment ? momCtl() : [['jump', 'next', 'jump'], ['start', 'skip scene', 'start']];
     case 'ep': case 'actcard': return G.stT > 20 ? [['jump', 'roll the act', 'jump']] : null;
     case 'dead': return G.dead && G.dead.t > 40 ? [['jump', 'back to the checkpoint', 'jump']] : null;
     case 'couch': return G.couch && G.couch.picked < 0 ? [['lr', 'choose', null], ['jump', 'vote', 'jump']] : null;
