@@ -17,7 +17,7 @@ import { PlayerState } from './gameplay/playerState.js';
 import { InteractionSystem } from './gameplay/interaction.js';
 import { MemoryFragment } from './gameplay/memoryFragment.js';
 import { StrikeStele } from './gameplay/strikeStele.js';
-import { HandTrail, ImpactRings, ContactShadows } from './gameplay/effects.js';
+import { HandTrail, ImpactRings, ContactShadows, Footprints } from './gameplay/effects.js';
 import { Cairn, CAIRN_SITES } from './gameplay/cairn.js';
 import { Hud } from './ui/hud.js';
 import { TouchControls } from './ui/touch.js';
@@ -76,6 +76,8 @@ class Game {
     this.trail = new HandTrail(); this.scene.add(this.trail.mesh);
     this.rings = new ImpactRings(); this.scene.add(this.rings.group);
     this.contact = new ContactShadows(); this.scene.add(this.contact.group);
+    this.contact.prints = new Footprints(); this.scene.add(this.contact.prints.mesh);
+    this.contact.isWet = (x, z) => !!(this.world && this.world.water) && this.world.collision.terrain(x, z) < this.world.water.level + 0.03;
     this.setupGameplay();
 
     // interface
@@ -301,6 +303,7 @@ class Game {
     for (const k of this.cairns || []) { k.update(dt); k.attention.enabled = k.state === 'reforming'; }
     this.rings.update(dt);
     this.contact.update(this.character.bones, this.world.collision, this.character.group.visible);
+    this.contact.prints.update(dt);
     this.placeSun(c.pos);
 
     // safety net: never lose the player to a hole in the world

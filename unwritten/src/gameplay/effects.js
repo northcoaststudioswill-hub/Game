@@ -119,6 +119,7 @@ export class ContactShadows {
       const s = 1 + lift * 2.2;
       m.scale.set(0.30 * s, 1, 0.52 * s);
       m.material.uniforms.uAlpha.value = (1 - THREE.MathUtils.smoothstep(lift, 0.0, 0.32)) * (lift > 1.5 ? 0 : 1);
+      if (this.prints) this.prints.foot(i, lift, cx, g, cz, m.rotation.y, i ? -1 : 1, Math.abs(collision.terrain(cx, cz) - g) < 0.05 && !(this.isWet && this.isWet(cx, cz)));
     });
     bones.pelvis.getWorldPosition(A);
     const g = collision.groundHeight(A.x, A.z, A.y, true), h = A.y - g;
@@ -127,4 +128,63 @@ export class ContactShadows {
     this.body.scale.set(1.7 * s, 1, 1.5 * s);
     this.body.material.uniforms.uAlpha.value = 1 - THREE.MathUtils.smoothstep(h, 1.1, 2.6);
   }
+}
+
+/**
+ * Footprints: where a foot plants on open ground it leaves a print drawn the way he is drawn, as a few
+ * nested contour lines pressed into the sand, which slowly fill in. One instanced mesh, a ring buffer.
+ */
+export class Footprints {
+  constructor(max = 64) {
+    this.max = max; this.next = 0; this.time = 0;
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    this.born = new Float32Array(max).fill(-1e3);
+    geo.setAttribute('aBorn', new THREE.InstancedBufferAttribute(this.born, 1));
+    this.mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { uTime: { value: 0 }, uLife: { value: 26 }, uColor: { value: new THREE.Color('#5a3d24') }, uLight: { value: new THREE.Color('#fff2d8') } },
+      vertexShader: `attribute float aBorn; varying vec2 vUv; varying float vAge;
+        uniform float uTime;
+        void main() { vUv = uv * 2.0 - 1.0; vAge = uTime - aBorn;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uLife; uniform vec3 uColor; uniform vec3 uLight; varying vec2 vUv; varying float vAge;
+        void main() {
+          if (vAge < 0.0 || vAge > uLife) discard;
+          // a foot: heel and ball as one rounded print, a little narrower at the arch
+          vec2 q = vUv; q.x *= 1.0 + 0.22 * smoothstep(0.1, -0.3, q.y) * smoothstep(-0.8, -0.3, q.y);
+          float r = length(vec2(q.x * 1.25, q.y));
+          float fresh = 1.0 - smoothstep(0.0, uLife, vAge);
+          float inside = 1.0 - smoothstep(0.82, 1.0, r);
+          float lines = smoothstep(0.55, 0.9, abs(fract(r * 3.0 - 0.15) * 2.0 - 1.0));   // nested contours
+          float a = inside * (0.38 + 0.62 * lines) * fresh * smoothstep(0.0, 0.12, vAge);
+          vec3 col = uColor;
+          if (a < 0.004) discard;
+          gl_FragColor = vec4(col, a * 0.62);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, max);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.name = 'footprints';
+    const m = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < max; i++) this.mesh.setMatrixAt(i, m);
+    this._d = new THREE.Object3D(); this.lift = [0, 0];
+  }
+
+  /** Called every frame with each foot's lift above the ground and its placement. */
+  foot(i, lift, x, y, z, yaw, side, onSand) {
+    // armed once the foot has lifted clear; fires when it comes back down
+    if (lift > 0.03) { this.lift[i] = 1; return; }
+    if (!(this.lift[i] && lift < 0.012)) return;
+    this.lift[i] = 0;
+    if (!onSand) return;
+    const k = this.next; this.next = (this.next + 1) % this.max;
+    const d = this._d;
+    d.position.set(x + Math.cos(yaw) * 0.012 * side, y + 0.03, z - Math.sin(yaw) * 0.012 * side);
+    d.rotation.set(0, yaw, 0); d.scale.set(0.11, 1, 0.26); d.updateMatrix();
+    this.mesh.setMatrixAt(k, d.matrix); this.mesh.instanceMatrix.needsUpdate = true;
+    this.born[k] = this.time; this.mesh.geometry.attributes.aBorn.needsUpdate = true;
+  }
+
+  update(dt) { this.time += dt; this.mat.uniforms.uTime.value = this.time; }
 }
