@@ -7,6 +7,8 @@ on-screen text with the little babble sound.
 
 - Each line has an **id**. Save the recording as `voice/<id>.mp3`, next to `index.html` / `rebound.html`
   (for example `voice/op_kip_1.mp3`).
+  Then run `python3 build.py`: the game only asks for files it knows exist, so with none it makes no
+  requests at all.
 - Any line without a file falls back to the babble and its subtitle, so you can record a few lines at a time
   and the game always works.
 - A recorded line sets how long the shot holds: the line's length plus a short beat. Lines don't need to fit

@@ -12171,15 +12171,24 @@ const __m_voice = (function () {
 // voice/<id>.mp3 next to the game. Files are optional: a line whose file is missing (or still loading)
 // falls back to the usual babble, so the game works with none, some or all of them recorded.
 // While a line plays the music ducks under it. Volume follows the Sound effects setting.
+// Which files exist: build.py writes the list into the single-file build; the unbuilt page reads
+// voice/list.json (also written by build.py). Ids not on the list are never requested.
+const BUILT = [];
 class Voice {
   constructor(game) {
-    this.g = game; this.clips = {}; this.cur = null; this.vol = 1;
+    this.g = game; this.clips = {}; this.cur = null; this.vol = 1; this.want = [];
+    this.have = Array.isArray(BUILT) ? new Set(BUILT) : null;
+    if (!this.have) {
+      this.have = new Set();
+      try { fetch('voice/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { this.have = new Set(l || []); this.preload(this.want); }).catch(() => {}); } catch (_) { /* no fetch */ }
+    }
   }
   // start loading a list of ids (called at boot, so they're ready by the time a scene plays)
   preload(ids) {
-    if (typeof Audio === 'undefined') return;
+    if (typeof window === 'undefined' || !window.Audio) return;
     for (const id of ids) {
-      if (!id || this.clips[id]) continue;
+      if (id && !this.want.includes(id)) this.want.push(id);
+      if (!id || this.clips[id] || !this.have.has(id)) continue;
       const a = new window.Audio(); const c = { id, el: a, state: 'loading', duration: 0 };
       a.preload = 'auto';
       a.addEventListener('canplaythrough', () => { c.state = 'ok'; c.duration = a.duration || 0; }, { once: true });

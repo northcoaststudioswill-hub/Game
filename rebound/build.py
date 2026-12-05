@@ -146,9 +146,19 @@ def main():
          '<script>\n// Kip & Moxie: Concrete Kingdom, single-file build made by build.py from js/. Edit js/, then run python3 build.py.\n'
          + script + '\n</script>', 'main.js module tag')
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="generator" content="rebound/build.py">', 1)
+    # recorded voice lines (VOICE.md): the page only asks for files that exist, so a build with none makes no
+    # requests at all. voice/list.json is written too, for the unbuilt page (index.html) to read.
+    vdir = os.path.join(HERE, 'voice')
+    vids = sorted(f[:-4] for f in os.listdir(vdir) if f.endswith('.mp3')) if os.path.isdir(vdir) else []
+    if os.path.isdir(vdir):
+        with open(os.path.join(vdir, 'list.json'), 'w', encoding='utf-8') as f:
+            json.dump(vids, f)
+    if '/*@VOICE_FILES*/null' not in html:
+        fail('voice.js lost its /*@VOICE_FILES*/null marker')
+    html = html.replace('/*@VOICE_FILES*/null', json.dumps(vids))
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(html)
-    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order),
+    print(json.dumps({'out': os.path.relpath(OUT, HERE), 'bytes': len(html.encode()), 'modules': len(order), 'voice_files': len(vids),
                       'unused_modules': unused}))
 
 
