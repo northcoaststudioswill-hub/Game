@@ -124,7 +124,7 @@ cv.addEventListener('pointerdown', e => {
 });
 
 // ---------- settings (one set for the whole machine, not per save file) ----------
-const SET_DEF = { music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET_DEF = { cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
 function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
 
@@ -2445,7 +2445,7 @@ function runAct(spec) {
   const pool = chase
     ? [['hurdle', 0], ['gap', 0, 1], ['hole1', 0, 2], ['crates', 0], ['wall', 0], ['foes', 0.15], ['holes', 0.3, 1], ['gap', 0.45, 2], ['spring', 0.35], ['mix', 0.55]]
     : [['hurdle', 0], ['gap', 0, 2], ['holes', 0, 2], ['crates', 0], ['foes', 0], ['wall', 0.1], ['hole1', 0.1, 3], ['zig', 0.35], ['spring', 0.25], ['mix', 0.45], ['holes', 0.5, 3]];
-  const J = [0.22, 0.5, 0.8], N = [0.12, 0.4, 0.66], CK = [0.34, 0.67];
+  const J = (spec.J || [0.22, 0.5, 0.8]).slice(), N = (spec.N || [0.12, 0.4, 0.66]).slice(), CK = (spec.CK || [0.34, 0.67]).slice();
   const notes = spec.notes.slice();
   open(10);
   while (rows.length < spec.len - 14) {
@@ -2541,7 +2541,7 @@ function upRun() {
   if (!G.seen.runhint && r.t === 20) { G.seen.runhint = 1; G.hint = 300; }
   if (G.bonusWait && --G.bonusWait === 0) startBonus();
   if (G.hint) G.hint--;
-  if (r.z >= r.rows.length - 3) { G.runCk = 0; finishAct(); return; }
+  if (r.z >= r.rows.length - 3) { G.runCk = 0; if (G.L.segs && G.seg < G.L.segs.length - 1) startTurn(G.seg + 1); else finishAct(); return; }
   upFx();
 }
 
@@ -3100,6 +3100,331 @@ const TIMELINE = [
   { who: 'mort', night: 1, text: "Not this one. We don't look at that one. Get out of my garden." },
   { who: 'beef', night: 1, text: "Woof. (TRANSLATION: 'Good game.')" },
 ];
+// OOPS IN ADVANCE: CAMERA TWO. One act in every episode where the network keeps sending notes.
+// In the show, the writers' room drops notes into the middle of an episode ("[WRITERS' ROOM: ...]") and Hal says "Roll it, Gerald."
+// Here the notes are about the camera. Halfway through a side-on act, Gerald swings round behind Zeke and the act carries on
+// into the screen (a run), back to side-on, out of the screen with something chasing him (a chase), and back to side-on to finish.
+// It is one act: one card, one save, three J tokens and three patch notes across all five pieces.
+'use strict';
+
+// ---------- an act in pieces ----------
+function hybrid(parts, turns) {
+  const segs = parts.map((f, k) => { const L = f(); for (const d of L.ents) d.id += (k + 1) * 100000; L.seg = k; return L; });
+  segs.forEach((L, k) => {
+    L.segs = segs; L.turns = turns;
+    if (!L.run && k < segs.length - 1) { const ex = L.ents.find(d => d.t === 'exit'); if (ex) { ex.t = 'turn'; ex.to = k + 1; } }
+  });
+  segs[0].allEnts = segs.flatMap(L => L.ents);
+  return segs[0];
+}
+// a side-on piece, built with the kit; the door at its end becomes Gerald's camera
+const c2side = (w, en, o0, build) => () => { const m = mapMaker(w), C = kit(m, en, o0 || {}); return C.finish(build(C), false); };
+// a run or a chase piece: shorter than a full run act, one J token, one checkpoint
+const c2run = (ep, chase, o) => () => runAct(Object.assign({
+  mode: chase ? 'chase' : 'away', seed: 5000 + ep * 131 + (chase ? 17 : 0), speed: RSPD(ep, chase), len: chase ? 210 + ep * 6 : 250 + ep * 6,
+  J: [0.5], N: [], CK: [0.5], notes: [] }, o));
+
+// ---------- the seven ----------
+const CAM2 = [
+  { // 1: June's Farm Stand
+    act: { title: "THE FARMERS' MARKET", start: 'Saturday market. The network sent us a second camera. A man named Gerald is carrying it.' },
+    build: () => hybrid([
+      c2side(220, ['walker', 'hopper', 'walker', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['june', 'Market day. Stalls open at eight. Hats are not for sale. Hats are not welcome.'] });
+        C.booth(6, [['hal', "The farmers' market."], ['nigel', 'The network sent a second camera, Hal. They have never sent us anything.']]);
+        x = C.hill(x, 3, 6, { J: 1, foes: 1 }); x = C.flat(x, 12, { foes: 2 }); x = C.planks(x, 16); x = C.flat(x, 8, { item: 'zuc' });
+        x = C.check(x); x = C.pool(x, 10, { note: '0.47.1: Market stalls now face the camera. Whichever camera.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(0, 0, { beats: [{ at: 0.05, lines: [['zeke', 'Why is the camera behind me. Why is everything in front of me.']] }, { at: 0.5, lines: [['june', 'Do NOT run through the produce aisle.']] }] }),
+      c2side(220, ['walker', 'hopper', 'bzzt', 'walker'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['brick', 'Bro. Drain Daddies has a stall now. We sell drains. Half up front. I supervise the stall.'] });
+        x = C.ride(x, 16, 'wagon'); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.beef(x, { sign: "Woof. (TRANSLATION: 'Sock. Float the jam stall. I have eaten the jam stall.')" });
+        x = C.flat(x, 14, { foes: 3 }); x = C.check(x); x = C.hill(x, 5, 7, { foes: 2, note: '0.47.1: Pumpkins now roll if you look at them.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(0, 1, { threat: 'bale', beats: [{ at: 0.0, lines: [['beef', "Woof. (TRANSLATION: 'June keeps one bale for emergencies. It has a hat. RUN AT GERALD.')"]] }, { at: 0.6, lines: [['hal', 'It is gaining on Gerald too, Nigel.'], ['nigel', 'Gerald is a professional, Hal. Gerald is screaming professionally.']] }] }),
+      c2side(140, ['walker', 'hopper', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['june', 'Gerald. If you are reading this. The camera goes on the tripod.'] });
+        x = C.flat(x, 12, { foes: 2 }); x = C.room(x, { note: '0.47.1: Gerald now has a tripod. Gerald does not use the tripod.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Shoot the next bit from behind him. Like a movie.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'Too expensive. Back to the wide.', lines: [['nigel', 'Gerald dropped the second camera, Hal.'], ['hal', 'He picked it up. He is fine. The camera is not.']] },
+      { note: 'Something should chase him. Viewers love a chase.', lines: [['hal', 'Roll it, Gerald.'], ['nigel', 'Gerald is walking backwards, Hal. Into a field.']] },
+      { note: 'Wrap it up. We are over budget.', lines: [['june', 'Incident report. Gerald too. Especially Gerald.']] },
+    ]),
+  },
+  { // 2: the Gas-N-Go
+    act: { title: "VERN'S DRIVE-THRU", start: 'The Gas-N-Go has a drive-thru now. Vern says it is a window. Gerald is filming the window.' },
+    build: () => hybrid([
+      c2side(220, ['walker', 'roll', 'bzzt', 'hopper'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['vern', 'Drive-thru. Walk-ups welcome. Walk-ups judged. Two stars.'] });
+        C.booth(6, [['hal', "Vern's drive-thru."], ['nigel', 'It is the window, Hal. He took the glass out and called it a business.']]);
+        x = C.slick(x, 14, { rolls: 1 }); x = C.flat(x, 12, { foes: 2 }); x = C.lift(x, { J: 1 }); x = C.flat(x, 10, { foes: 2, item: 'zuc' });
+        x = C.check(x); x = C.planks(x, 14); x = C.flat(x, 12, { foes: 2 }); x = C.pool(x, 10, { note: '0.47.2: The drive-thru now accepts walkers. And runners.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(1, 0, { beats: [{ at: 0.05, lines: [['vern', 'You are in the lane. The lane is for cars. You are not a car. One star.']] }, { at: 0.6, lines: [['hal', 'Through the drive-thru on foot.'], ['nigel', 'Vern has charged him for a combo, Hal.']] }] }),
+      c2side(220, ['walker', 'roll', 'hopper', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['trish', "I'm in line. I've been in line since four. Don't make me turn this around."] });
+        x = C.ride(x, 18, 'car'); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.slick(x, 16, { rolls: 2 }); x = C.check(x);
+        x = C.hill(x, 4, 6, { foes: 2, note: '0.47.2: Reverse is now a gear for everyone. Pedestrians included.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(1, 1, { threat: 'yukon', beats: [{ at: 0.0, lines: [['trish', 'I TOLD you. I am turning it AROUND.']] }, { at: 0.6, lines: [['nigel', 'The Yukon is in reverse, Hal. It has no plans to stop.'], ['hal', 'Neither does Trish.']] }] }),
+      c2side(140, ['walker', 'roll', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['vern', 'Your order: one Zeke, extra panic. Air is free. Pump four is still broken.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.47.2: Combo meals now include the window.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Follow him through the drive-thru. From behind. Like a car would.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'The network says the drive-thru is "a lot". Back to the wide.', lines: [['nigel', 'Gerald ordered a slushie, Hal. Mid-shot.']] },
+      { note: 'Put the Yukon in it. The Yukon tests well.', lines: [['hal', 'Roll it, Gerald.'], ['trish', 'Is that a CAMERA. Turn that around too.']] },
+      { note: 'Out of time. Out of budget. Out of slushie.', lines: [['vern', 'That was a review. Two stars. One for Gerald.']] },
+    ]),
+  },
+  { // 3: Drain Daddies
+    act: { title: 'THE PUMP STATION', start: "The pump station. Brick says the network wants 'more pipe'. Gerald is in waders." },
+    build: () => hybrid([
+      c2side(220, ['picc', 'walker', 'strider', 'spring', 'drip'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['brick', 'Bro. The network wants more pipe. I said I AM more pipe, bro. Gary has the camera light.'] });
+        C.booth(6, [['hal', 'The pump station.'], ['nigel', 'Gary is holding the light, Hal. Gary is the only one working.']]);
+        x = C.pool(x, 12, { J: 1 }); x = C.drips(x, 14, { foes: 2 }); x = C.flat(x, 10, { item: 'zuc' }); x = C.check(x);
+        x = C.stacks(x, 22, { foes: 2 }); x = C.flat(x, 10, { foes: 2 }); x = C.lift(x, { note: '0.47.2: Pumps now pump in both directions. At once.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(2, 0, { beats: [{ at: 0.05, lines: [['brick', 'Into the main pipe, bro. Camera behind you. I supervise from behind the camera.']] }, { at: 0.6, lines: [['gary', '(Gary holds the light steady. Somebody has to.)']] }] }),
+      c2side(220, ['picc', 'strider', 'walker', 'drip'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['gary', '(Gary has written HALF UP FRONT on the pump. Then he crossed it out. Then he wrote it again.)'] });
+        x = C.ride(x, 20, 'raft'); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.drips(x, 14, { foes: 2 }); x = C.check(x);
+        x = C.hill(x, 3, 6, { foes: 1, note: '0.47.2: The sump now pumps. The pump now sumps.' }); x = C.flat(x, 12, { foes: 3 }); x = C.beef(x, { sign: "Woof. (TRANSLATION: 'Sock. Float the sump. My gas is the cleanest thing down here.')" }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(2, 1, { threat: 'wave', beats: [{ at: 0.0, lines: [['brick', 'Bro, who flushed. BRO. WHO FLUSHED.']] }, { at: 0.6, lines: [['hal', 'Gerald is running toward us with the camera, Nigel.'], ['nigel', 'And the water is running toward Gerald, Hal.']] }] }),
+      c2side(140, ['picc', 'walker', 'spring'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['brick', 'Bro. That flush is billable. To Gerald. Half up front.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.47.2: The pump station is now also a water feature.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'More pipe. Get INSIDE the pipe. Behind him.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'The pipe is too dark. Back to the wide. Gary, hold the light higher.', lines: [['nigel', 'Gary is holding it as high as it goes, Hal.']] },
+      { note: 'Somebody flush. For the drama.', lines: [['hal', 'Roll it, Gerald.'], ['brick', 'Bro. Do NOT.']] },
+      { note: 'Dry off. Wrap it.', lines: [['gary', '(Gary wrings out Gerald.)']] },
+    ]),
+  },
+  { // 4: Election Day
+    act: { title: 'THE DEBATE', start: 'The debate. Glenn against nobody. The network wants a "second angle". Gerald is in the balcony.' },
+    build: () => hybrid([
+      c2side(220, ['walker', 'strider', 'kite', 'bzzt', 'bellows'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['glenn', 'Welcome to the debate. My opponent is temporarily unavailable. Next question.'] });
+        C.booth(6, [['hal', 'The debate.'], ['nigel', 'He is debating an empty podium, Hal. And losing on points.']]);
+        x = C.stacks(x, 24, { foes: 2, J: 1 }); x = C.flat(x, 12, { foes: 2, item: 'zuc' }); x = C.check(x); x = C.planks(x, 14);
+        x = C.flat(x, 12, { foes: 2 }); x = C.lift(x, { note: '0.47.3: Podiums now count as votes. Empty ones count double.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(3, 0, { beats: [{ at: 0.05, lines: [['glenn', 'The aisle is for supporters only. Are you a supporter. Run like one.']] }, { at: 0.6, lines: [['hal', 'Down the center aisle.'], ['nigel', 'The folding chairs are voting, Hal. All for Glenn.']] }] }),
+      c2side(220, ['walker', 'kite', 'strider', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['kael', 'Clerk here. I counted the audience. Nine. Glenn counted forty thousand. We are both right, apparently.'] });
+        x = C.ride(x, 18, 'float'); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.sky(x, 18, { foes: 2 }); x = C.check(x);
+        x = C.hill(x, 4, 7, { foes: 2, note: '0.47.3: Rebuttals are now automatic. And loud.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(3, 1, { threat: 'ballots', beats: [{ at: 0.0, lines: [['glenn', 'The results are in. They are coming toward you. Next question.']] }, { at: 0.6, lines: [['nigel', 'It is a landslide, Hal.'], ['hal', 'Literally, Nigel. This time literally.']] }] }),
+      c2side(140, ['walker', 'kite', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['glenn', 'I won the debate. Against the podium. In a landslide. I always come back.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.47.3: Debates now end when Glenn wins. They start that way too.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Cut to the audience. From behind him. Make the room look full.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'The room is not full. Back to the wide. Hide the chairs.', lines: [['nigel', 'They cannot hide the chairs, Hal. The chairs are a coalition.']] },
+      { note: 'Run the results at him. Literally.', lines: [['hal', 'Roll it, Gerald.'], ['glenn', 'That is not a threat. That is a mandate.']] },
+      { note: 'Call it. Call it for Glenn. It was always for Glenn.', lines: [['kael', 'Recount requested. Recount denied. By Glenn.']] },
+    ]),
+  },
+  { // 5: the Dome
+    act: { title: 'THE GIFT SHOP', start: 'The Dome has a gift shop. Everything in it says TEMPORARY. Officer Todd is writing Gerald a ticket.' },
+    build: () => hybrid([
+      c2side(220, ['walker', 'kite', 'hopper', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['todd', 'No filming in the gift shop. No running in the gift shop. No gift shop in the gift shop, technically.'] });
+        C.booth(6, [['hal', 'The Dome gift shop.'], ['nigel', 'Snow globes, Hal. Of the Dome. Inside the Dome. Inside a gift shop inside the Dome.']]);
+        x = C.hill(x, 3, 6, { J: 1, foes: 1 }); x = C.flat(x, 12, { foes: 2, item: 'zuc' }); x = C.lift(x); x = C.flat(x, 10, { foes: 2 });
+        x = C.check(x); x = C.planks(x, 14); x = C.flat(x, 12, { foes: 2 }); x = C.pool(x, 10, { note: '0.47.4: Snow globes now snow. Outside the globe.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(4, 0, { beats: [{ at: 0.05, lines: [['todd', 'That is the rim walk. It is closed. It has been closed for nine years. Temporarily.']] }, { at: 0.6, lines: [['hal', 'Running the rim with a camera behind him.'], ['nigel', 'Todd is writing the camera a ticket too, Hal.']] }] }),
+      c2side(220, ['walker', 'kite', 'bzzt', 'hopper'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['glenn', 'The gift shop is temporary. The prices are permanent. Next question.'] });
+        x = C.sky(x, 18, { foes: 2 }); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.beef(x, { sign: "Woof. (TRANSLATION: 'Sock. Float the postcard rack. I am on a postcard. Badly.')" });
+        x = C.check(x); x = C.hill(x, 4, 7, { foes: 2, note: '0.47.4: Souvenirs are now load-bearing.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(4, 1, { threat: 'sign', beats: [{ at: 0.0, lines: [['todd', 'That sign is coming loose. I checked it this morning. It said it was fine.']] }, { at: 0.6, lines: [['nigel', 'TEMPORARY, Hal. Rolling at us. Honest to the end.']] }] }),
+      c2side(140, ['walker', 'kite', 'bzzt'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['todd', 'Ticket for Gerald. Ticket for the camera. Ticket for the sign. The sign has paid.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.47.4: The gift shop now sells tickets. Officer Todd buys them.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Follow him up the rim. Behind. Vertigo sells.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'Gerald is scared of heights. Back to the wide.', lines: [['nigel', 'Gerald is holding the rail, Hal. With both hands. And the camera.']] },
+      { note: 'Drop the big sign on it. Not on Gerald. Near Gerald.', lines: [['hal', 'Roll it, Gerald.'], ['todd', 'I am writing that down.']] },
+      { note: 'That is a wrap. Temporarily.', lines: [['glenn', 'Permanently temporarily. Next question.']] },
+    ]),
+  },
+  { // 6: Down the Pipes
+    act: { title: 'THE REHEARSAL', start: 'The Keynote is rehearsing. The network wants it "from the pit". Gerald is in the pit. So am I.' },
+    build: () => hybrid([
+      c2side(220, ['picc', 'bellows', 'strider', 'kite', 'spring'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['kael', 'Valve four hundred and twelve. Four hundred and thirteen is the rehearsal. Do not count the musicians.'] });
+        C.booth(6, [['hal', 'The rehearsal.'], ['nigel', 'They rehearse every night, Hal. Nobody knows what for. It is always the same note.']]);
+        x = C.steam(x, 14); x = C.flat(x, 12, { foes: 2, item: 'zuc' }); x = C.lift(x, { J: 1 }); x = C.flat(x, 10, { foes: 2 });
+        x = C.check(x); x = C.drips(x, 14, { foes: 2 }); x = C.pool(x, 10, { note: '0.47.5: Rehearsals now count as performances. Union rules.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(5, 0, { beats: [{ at: 0.05, lines: [['kael', 'Down the bass pipe. Four hundred and fourteen steps. I counted. Do not count.']] }, { at: 0.6, lines: [['hal', 'Into the pit.'], ['nigel', 'The pipe is humming the camera, Hal.']] }] }),
+      c2side(220, ['picc', 'strider', 'spring', 'bellows'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['kael', 'The Keynote has asked Gerald to stand still. Gerald is the only one who can.'] });
+        x = C.steam(x, 16, { valve: 1 }); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.ride(x, 20, 'raft'); x = C.check(x);
+        x = C.hill(x, 4, 7, { foes: 2, note: '0.47.5: The hum now has a hum.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(5, 1, { threat: 'hum', beats: [{ at: 0.0, lines: [['kael', 'That is the note. The rehearsal note. It is coming down the pipe.']] }, { at: 0.6, lines: [['nigel', 'He is outrunning a sound, Hal.'], ['hal', 'Barely, Nigel. It is a long note.']] }] }),
+      c2side(140, ['picc', 'bellows', 'spring'], { ceil: 1 }, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['kael', 'Rehearsal over. Four hundred and thirteen musicians. Plus Gerald. I counted. I said I would not.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.47.5: Gerald now has perfect pitch. He did not ask for it.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Shoot it from the pit. Behind him. Moody.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'Too moody. Back to the wide.', lines: [['nigel', 'Gerald has been tuned, Hal. He is in B flat now.']] },
+      { note: 'Let the note chase him. Sound is cheap.', lines: [['hal', 'Roll it, Gerald.'], ['kael', 'Do not count the beats. Just run.']] },
+      { note: 'Fade out. Literally.', lines: [['kael', 'One. That was the count. Just one.']] },
+    ]),
+  },
+  { // 7: 3 A.M.
+    act: { title: 'THE LOADING SCREEN', start: '2:56. The loading screen. Lil Cache is filming it for the album. Gerald works for Cache now. Eight minutes.' },
+    build: () => hybrid([
+      c2side(220, ['bzzt', 'walker', 'roll', 'kite', 'picc', 'strider'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['cache', 'Bzzt. This is the loading screen. It is my best work. Please rate this loading screen.'] });
+        C.booth(6, [['hal', 'The loading screen.'], ['nigel', 'He is inside the loading screen, Hal. The tips are about him.']]);
+        x = C.fanpit(x, 9, { J: 1 }); x = C.flat(x, 12, { foes: 2, item: 'zuc' }); x = C.drips(x, 14, { foes: 2 }); x = C.check(x);
+        x = C.planks(x, 14); x = C.flat(x, 12, { foes: 2 }); x = C.fanwall(x, 6, { note: '0.48.9: Loading tips are now accurate. Tip: run.' }); x = C.flat(x, 12, { foes: 2 });
+        return x; }),
+      c2run(6, 0, { beats: [{ at: 0.05, lines: [['cache', 'Bzzt. Run into the progress. Behind you is Gerald. Gerald is buffering.']] }, { at: 0.6, lines: [['zeke', '2:57. I am running through my own loading screen. This is a new low.']] }] }),
+      c2side(220, ['bzzt', 'walker', 'kite', 'picc'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['zeke', 'TIP: Did you know? Zeke wrote this tip. Zeke regrets this tip.'] });
+        x = C.fanpit(x, 9); x = C.flat(x, 12, { foes: 2, item: 'cool' }); x = C.beef(x, { sign: "Woof. (TRANSLATION: 'Sock. Float the spinning wheel. It never stops spinning. Neither do I.')" });
+        x = C.check(x); x = C.hill(x, 4, 7, { foes: 2, note: '0.48.9: The spinning wheel now spins faster. It still means nothing.' }); x = C.flat(x, 14, { foes: 3 });
+        return x; }),
+      c2run(6, 1, { threat: 'bar', beats: [{ at: 0.0, lines: [['cache', 'Bzzt. The progress bar has decided it is done loading. It is loading at you.']] }, { at: 0.6, lines: [['hal', '2:58, Nigel.'], ['nigel', 'Six minutes, Hal. Or ninety-nine percent. Same thing.']] }] }),
+      c2side(140, ['bzzt', 'walker', 'kite'], {}, C => { let x = 0;
+        x = C.flat(x, 12, { sign: ['cache', 'Loading complete. Bzzt. Please do not turn off the town.'] });
+        x = C.flat(x, 10, { foes: 2 }); x = C.room(x, { note: '0.48.9: Gerald is now a feature. Not a bug. Debatable.' }); x = C.flat(x, 14, { foes: 3, item: 'btn' });
+        return x; }),
+    ], [
+      { note: 'Into the progress. From behind. It is a vibe.', lines: [['hal', 'Roll it, Gerald.']] },
+      { note: 'Buffering. Back to the wide while it buffers.', lines: [['nigel', 'Gerald is at ninety-nine percent, Hal. He has been for a while.']] },
+      { note: 'Make the bar chase him. The bar tests well.', lines: [['hal', 'Roll it, Gerald.'], ['cache', 'Bzzt. Content.']] },
+      { note: 'Loaded. Cut. Two minutes to the backups.', lines: [['zeke', '2:58. Okay. Okay. The backups.']] },
+    ]),
+  },
+];
+// the network's act goes fourth in every episode: side-on, RUN, side-on, CAMERA TWO, side-on, CHASE, boss
+CAM2.forEach((c, i) => {
+  ACTS[i].splice(3, 0, c.build);
+  EPISODES[i].acts.splice(3, 0, Object.assign({ hyb: 1 }, c.act));
+});
+
+// ---------- drawing: Gerald's camera, and the swing between angles ----------
+function drawTurnCam(e) { // a camera on a tripod, pointing at the screen; walk into it to change the angle
+  const x = e.x, y = e.y, on = (T >> 4) % 2;
+  cx.strokeStyle = INK; cx.lineWidth = 1.6;
+  cx.beginPath(); cx.moveTo(x, y - 22); cx.lineTo(x - 9, y); cx.moveTo(x, y - 22); cx.lineTo(x + 9, y); cx.moveTo(x, y - 22); cx.lineTo(x, y); cx.stroke();
+  paper(RR(x - 11, y - 36, 18, 14, 3), '#3a3040', { sh: 1.5 });
+  paper(CI(x + 10, y - 29, 4.5), '#5a5a64', { sh: 0, line: 1 }); paper(CI(x + 10, y - 29, 2.2), '#9ad8ff', { sh: 0, line: 0.5 });
+  paper(CI(x - 5, y - 41, 4.5), '#3a3040', { sh: 0, line: 1 }); paper(CI(x + 3, y - 41, 4.5), '#3a3040', { sh: 0, line: 1 });
+  if (on) { cx.beginPath(); cx.arc(x - 7, y - 32, 1.8, 0, 7); cx.fillStyle = '#ff3a3a'; cx.fill(); }
+  const bob = Math.sin(T * 0.08) * 1.5;
+  paper(RR(x - 24, y - 64 + bob, 48, 14, 4), '#fffaf0', { sh: 1.5 });
+  text('CAMERA', x, y - 54 + bob, { size: 8.5, f: FT, al: 'center', c: '#c83838' });
+  text('▼', x, y - 44 + bob, { size: 8, al: 'center', c: '#c83838' });
+}
+function drawTurn() {
+  const u = G.turn, t = u.t, out = t < 48, k = out ? Math.min(1, t / 44) : Math.max(0, 1 - (t - 48) / 30), e = k * k * (3 - 2 * k);
+  cx.fillStyle = '#120c16'; cx.fillRect(0, 0, VW, VH);
+  // the swing: the picture turns edge-on, then the new angle turns back in
+  cx.save(); cx.translate(VW / 2, VH / 2); cx.scale(Math.max(0.02, 1 - e * 0.98), 1 - e * 0.12); cx.transform(1, 0, (out ? 1 : -1) * e * 0.25, 1, 0, 0); cx.translate(-VW / 2, -VH / 2);
+  if (G.L.run && G.run) drawRun(true); else drawWorld();
+  cx.restore();
+  // letterbox, REC, the note
+  const bar = Math.min(1, t / 14) * 26;
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, VW, bar); cx.fillRect(0, VH - bar, VW, bar);
+  if ((T >> 4) % 2) { cx.beginPath(); cx.arc(16, 13, 4, 0, 7); cx.fillStyle = '#ff3a3a'; cx.fill(); }
+  text(`REC  ·  ${u.cam}`, 26, 17, { size: 10, f: FT, c: '#fff6e0' });
+  text(u.to2 === 'away' || (!u.to2 && u.cam === 'CAMERA TWO') ? 'FROM BEHIND' : u.to2 === 'chase' ? 'FROM THE FRONT' : 'THE WIDE', VW - 12, 17, { size: 10, f: FT, al: 'right', c: '#fff6e0' });
+  if (t > 8) {
+    const a = Math.min(1, (t - 8) / 10), ls = wrap(`[WRITERS' ROOM: ${u.note}]`, 330, 14);
+    cx.globalAlpha = a;
+    paper(RR(VW / 2 - 180, 88 - ls.length * 8, 360, 26 + ls.length * 17, 8), '#fffaf0', { sh: 3 });
+    ls.forEach((l, i) => text(l, VW / 2, 106 - ls.length * 8 + i * 17, { size: 14, al: 'center', c: INK }));
+    cx.globalAlpha = 1;
+  }
+  if (t > 60) { if (glyphMode() === 'touch') text('tap to roll it', VW / 2, VH - 9, { size: 10, al: 'center', c: '#fff6e0' }); else ptext('{jump} roll it', VW / 2, VH - 8, { size: 10, al: 'center', c: '#fff6e0' }); }
+}
+// OOPS IN ADVANCE: the show around the game. Every episode of the sitcom opens and closes the same way,
+// so every episode of the game does too:
+//  - the booth's open: "Welcome back. Day 1468 under the Dome, which remains temporary." and tonight's episode
+//  - PREVIOUSLY: what happened last week
+//  - after NOBODY LEARNED ANYTHING: the Channel Six headlines, built from how the episode went, and Vern's review
+'use strict';
+const DOME_DAY = i => 1468 + i * 7;
+const NIGEL_OPEN = [
+  "And I'm Nigel. I've watched every one of them, Hal, and I've learned absolutely nothing. Like the town.",
+  "And I'm Nigel. The network sent a second camera this week, Hal. And a man called Gerald.",
+  "And I'm Nigel. Swear jar's at a record, Hal. Before the episode. Somebody pre-swore.",
+  "And I'm Nigel. Election tonight, Hal. Glenn's already won. He won last night too. And tomorrow.",
+  "And I'm Nigel. The Dome has a crack, Hal. The Mayor says it's a skylight. The Mayor is on the roof.",
+  "And I'm Nigel. Something under the town is humming, Hal. It's in my fillings.",
+  "And I'm Nigel. It's the finale, Hal. Three in the morning. Nobody's slept. Least of all the button.",
+];
+const TONIGHT = [
+  ['nigel', 'He will not, Hal.'], ['nigel', 'With what money, Hal.'], ['nigel', 'He is going to need a bigger plunger, Hal.'],
+  ['nigel', 'He is not on the ballot, Hal. Nobody is on the ballot but Glenn.'], ['nigel', 'With a sticker, Hal. I have seen the sticker.'],
+  ['nigel', 'Down, Hal. It is always down.'], ['nigel', 'He is going to ship it, Hal. He always ships it.'],
+];
+const PREVIOUSLY = [
+  null,
+  "Zeke pushed patch 0.47. Lil Cache pressed the button. The spawns came. June's sun hat got away and took the farm with it. Zeke said he fixed it. He pushed 0.48. Beef was unconvinced.",
+  'Pump four did a thing. Vern charged Zeke for pumps one through three. Zeke offered to pay in exposure. Two stars. Trish reversed the Yukon at somebody. Under the town, something began to hum.',
+  'Drain Daddies unclogged the town. Gary did it. Brick supervised, then invoiced. The Feed renewed the show as a crossover. Gary said one whole sentence. He knows what the J stands for. He did not say.',
+  'Glenn won the election. All of it. The Grand Organ got one vote, its own. Zeke pushed 0.48 and it worked for four minutes. Then something went tink and the top of the Dome cracked.',
+  'Zeke fixed the Dome with a laptop sticker that says WORKS ON MY MACHINE. It held. Officer Todd filed a report. And under the whole town, one note started holding.',
+  'At the bottom of the pipes was a stage, and the Keynote, humming. Two shows, one channel. Lil Cache set an alarm for 3:04 A.M. So did Zeke. By accident. On purpose. Same thing.',
+];
+// the open: booth, previously, tonight
+function showOpen(i) {
+  const E = EPISODES[i], c = [
+    { who: 'hal', text: `Welcome back. Day ${DOME_DAY(i)} under the Dome, which remains temporary. I'm Hal.` },
+    { who: 'nigel', text: NIGEL_OPEN[i] },
+  ];
+  if (PREVIOUSLY[i]) c.push({ who: 'narr', text: 'PREVIOUSLY: ' + PREVIOUSLY[i] });
+  c.push({ who: 'hal', text: `Tonight's episode: '${E.title.replace(/'/g, '')}'. ${E.goal}` }, { who: TONIGHT[i][0], text: TONIGHT[i][1] });
+  return c;
+}
+// the close: Channel Six, then Vern
+const VERN_STARS = d => d <= 2 ? ['Four stars. Do not get used to it.', 4] : d <= 6 ? ['Three stars. Nobody cried in aisle two.', 3] : d <= 14 ? ['Two stars. Would not recommend.', 2] : ['One star. It is not personal. It is a pattern.', 1];
+const NEWS = [
+  "JUNE'S SUN HAT RECOVERED. JUNE: 'INCIDENT REPORT TO FOLLOW.'",
+  "PUMP FOUR FIXED. AIR STILL FREE. VERN: 'TWO STARS.'",
+  "DRAIN DADDIES INVOICE THE TOWN. HALF UP FRONT. GARY UNAVAILABLE FOR COMMENT.",
+  "GLENN RE-ELECTED. AGAIN. RECOUNT CONFIRMS GLENN. RECOUNT OF RECOUNT PENDING.",
+  "DOME CRACK PATCHED WITH STICKER. MAYOR: 'TEMPORARILY.'",
+  "STAGE FOUND UNDER TOWN. CLERK: 'I COUNTED IT. IT IS LARGE.'",
+  "PATCH 0.49 NOT SHIPPED. TOWN STUNNED. ZEKE: 'I KNOW.'",
+];
+function channelSix(done) {
+  const i = G.ep, [vern] = VERN_STARS(G.deaths);
+  const lines = [
+    NEWS[i],
+    `DOME ENTERS DAY ${DOME_DAY(i) + 1}. MAYOR: 'TEMPORARILY.'`,
+    G.deaths ? `LOCAL MAN DIES ${G.deaths} TIME${G.deaths === 1 ? '' : 'S'} ON CAMERA. LOCAL MAN: 'WORKS ON MY MACHINE.'` : "LOCAL MAN DOES NOT DIE ONCE. NETWORK 'CONCERNED'.",
+    `SWEAR JAR AT ${G.jar}. ${G.jar > 9 ? 'JUNE HAS HAD ENOUGH.' : 'JUNE HAS NEARLY HAD ENOUGH.'}`,
+    "GERALD STILL BEHIND THE CAMERA. NETWORK 'CONSIDERING' A THIRD.",
+  ];
+  runCards([
+    { who: 'narr', text: 'CHANNEL SIX: ' + lines[0] }, { who: 'narr', text: 'CHANNEL SIX: ' + lines[1] + ' ' + lines[2] },
+    { who: 'narr', text: 'CHANNEL SIX: ' + lines[3] + ' ' + lines[4] },
+    { who: 'vern', text: `Tonight's episode. ${vern}` },
+    { who: 'hal', text: "That's it from the booth." }, { who: 'nigel', text: pick(["Pay the network, Hal. In cash. They like cash.", "Same time next week, Hal. Same Dome.", "Roll the credits, Gerald."]) },
+  ], done);
+}
 // OOPS IN ADVANCE: the game. States: title, menu, cards, ep, play, pause, dead, bonus, over, clear, nobody, credits.
 'use strict';
 const G = { st: 'title', stT: 0, ep: 0, lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {},
@@ -3111,9 +3436,17 @@ const EP = () => EPISODES[G.ep];
 // ---------- the saves: three files, each what you've found in each episode ----------
 // localStorage: oia-slot-1..3 hold the files, oia-slot the one in use. The single save from older builds moves into file 1.
 const SLOTS = 3;
-const blankSave = () => ({ eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+const blankSave = () => ({ v: 2, eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+// v2 added the CAMERA TWO act as act 4 of every episode: things found in acts 4+ move up one, and so does how far you got
+function migrateActs(S) {
+  for (const e of S.eps) {
+    if (e.ids) { const n = {}; for (const k in e.ids) { const m = /^(\d+):(.*)$/.exec(k); n[m && +m[1] >= 3 ? (+m[1] + 1) + ':' + m[2] : k] = e.ids[k]; } e.ids = n; }
+    if (e.reached > 3) e.reached++;
+  }
+  S.v = 2; return S;
+}
 function readSlot(n) {
-  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s); while (b.eps.length < EPISODES.length) b.eps.push({}); return b; } } catch (_) {}
+  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s, { v: s.v || 1 }); while (b.eps.length < EPISODES.length) b.eps.push({}); if (b.v < 2) migrateActs(b); return b; } } catch (_) {}
   return null;
 }
 try { if (!localStorage.getItem('oia-slot-1') && localStorage.getItem('oia-save')) { const o = JSON.parse(localStorage.getItem('oia-save')); if (o && o.eps) localStorage.setItem('oia-slot-1', JSON.stringify(Object.assign(blankSave(), o, { at: Date.now() }))); } } catch (_) {}
@@ -3128,7 +3461,7 @@ function copySlot(a, b) { const s = readSlot(a); if (!s) return; try { localStor
 const gkey = (a, id) => a ? a + ':' + id : id;
 const nActs = i => ACTS[i].length;
 // every collectible's key and kind, per episode, worked out once
-const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); return l; });
+const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) { const B = buildAct(i, a); for (const d of B.allEnts || B.ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); } return l; });
 function epTotals(i) { const c = { pate: 0, J: 0, note: 0, sav: 0 }; for (const [, t] of KEEP[i]) c[t]++; return c; }
 const TOTALS = EPISODES.map((_, i) => epTotals(i));
 function epFound(i, S = SAVE) {
@@ -3226,14 +3559,38 @@ function startEpisode(i, act) {
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
-  runCards(EP().cold, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
+  runCards(showOpen(i).concat(EP().cold), () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
-function loadAct(a) {
-  G.act = a; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
+function loadAct(a, seg) {
+  G.act = a; G.seg = 0; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
   G.L = buildAct(G.ep, a);
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   G.p = null; spawnAll(); resetPlayer(); upCam(true);
   if (G.L.run) runInit();
+  if (seg && G.L.segs) loadSeg(seg);
+}
+// ---------- CAMERA TWO: the next piece of a multi-angle act (see camera2.js) ----------
+function loadSeg(k) {
+  const segs = G.L.segs, keep = G.p ? { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min } : null;
+  G.L = segs[k]; G.seg = k; G.runCk = 0; G.run = null; G.checkOn = {}; G.crumbs = [];
+  G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
+  G.p = null; G.hint = 0; spawnAll(); resetPlayer(); if (keep) Object.assign(G.p, keep); upCam(true);
+  if (G.L.run) runInit();
+}
+function startTurn(to) {
+  const n = (G.L.turns || [])[to - 1] || { note: 'New angle.', lines: [] };
+  G.turn = { t: 0, to, from: G.L.run ? G.L.run.mode : 'side', note: n.note, lines: n.lines, cam: G.L.segs[to].run ? 'CAMERA TWO' : 'CAMERA ONE' };
+  G.st = 'turn'; G.stT = 0; G.cap = []; sfx.rim(); tone(1200, 0.08, { vol: 0.06, at: 0.25 });
+}
+function upTurn() {
+  const u = G.turn; u.t++;
+  if (u.t === 48) { loadSeg(u.to); u.to2 = G.L.run ? G.L.run.mode : 'side'; sfx.stamp(); }
+  if (u.t >= 110 || (u.t > 60 && (hit.jump || hit.tap || hit.start))) {
+    if (u.t < 48) loadSeg(u.to);
+    G.st = G.L.run ? 'run' : 'play'; G.stT = 0; if (G.p) G.p.inv = Math.max(G.p.inv, 60);
+    for (const [w, t] of u.lines || []) say(w, t);
+    G.turn = null;
+  }
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
@@ -3500,6 +3857,7 @@ function upPlay() {
       }
     }
     else if (e.t === 'exit') { if (!p.dead && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 30) { finishAct(); return; } }
+    else if (e.t === 'turn') { if (!p.dead && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 30) { startTurn(e.to); return; } }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
@@ -3561,12 +3919,34 @@ function upFx() {
   if (G.cap.length) { if (++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; } }
   if (G.shake) G.shake = Math.max(0, G.shake - 0.4); if (G.flash) G.flash--;
 }
+// the camera: a close shot by default; it pulls out to a wide shot for speed, long drops, tall rooms, the boss, or when you hold down to look
+const CAM_ZOOM = [1, 1.3, 1.5]; // Wide, Normal, Close (Options)
+function camZoomTarget() {
+  const p = G.p, L = G.L, base = CAM_ZOOM[SET.cam] || 1.3;
+  if (G.arena || G.boss || base <= 1) return 1;
+  G.look = held.down && p.ground && Math.abs(p.vx) < 0.4 && !p.dead ? (G.look || 0) + 1 : 0;
+  if (G.look > 12) return 1;
+  let z = base;
+  z -= clamp((Math.abs(p.vx) - 1.9) * 0.15, 0, 0.12);
+  if (!p.ground && p.vy > 2.5) z -= 0.12;
+  // how far is the floor under him? a long way means a wide shot, so you can see where you're landing
+  const tx = Math.floor(p.x / TS); let d = 0;
+  for (let y = Math.floor(p.y / TS); y < L.h && d < 9; y++, d++) { const c = tileAt(tx, y); if (c !== ' ' && c !== '~' && c !== 'w') break; }
+  if (d >= 7) z -= 0.14;
+  if (p.beef > 0) z -= 0.08;
+  return Math.max(1, z);
+}
+const viewW = () => VW / (G.zoom || 1), viewH = () => VH / (G.zoom || 1);
 function upCam(snap) {
   const p = G.p, L = G.L;
-  const tx = G.arena ? L.arena.x0 * TS : clamp(p.x - VW / 2 + p.f * 30, 0, L.w * TS - VW);
-  const ty = clamp(p.y - 150, 0, L.h * TS - VH);
+  const zt = camZoomTarget();
+  G.zoom = snap || !G.zoom ? zt : G.zoom + (zt - G.zoom) * (zt < G.zoom ? 0.06 : 0.025);
+  const vw = viewW(), vh = viewH();
+  const tx = G.arena ? L.arena.x0 * TS : clamp(p.x - vw / 2 + p.f * 30 / G.zoom, 0, Math.max(0, L.w * TS - vw));
+  const ty = clamp(p.y - vh * 0.56, 0, Math.max(0, L.h * TS - vh));
   if (snap) { G.cam.x = tx; G.cam.y = ty; } else { G.cam.x += (tx - G.cam.x) * 0.12; G.cam.y += (ty - G.cam.y) * 0.1; }
 }
+function camApply() { cx.scale(G.zoom || 1, G.zoom || 1); cx.translate(-G.cam.x, -G.cam.y); }
 
 // ---------- WHO'S THAT J? ----------
 const J_OPTS = ['zeke', 'mort', 'glenn'];
@@ -3642,7 +4022,7 @@ function step() {
   pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
-  if (G.st === 'play' || G.st === 'run') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
+  if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
   if (G.st !== 'play') setMuffle(0);
   switch (G.st) {
     case 'title': if (G.stT > 10 && (hit.ok || hit.tap || hit.start)) { audioInit(); sfx.select(); openFiles(); } else playSong('title'); break;
@@ -3652,14 +4032,15 @@ function step() {
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
+    case 'turn': upTurn(); break;
     case 'dev': upDev(); break;
     case 'pause': upUI(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
-    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
+    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act, G.seg); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
     case 'actcard': if (G.stT > 170 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'clear': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'nobody'; G.stT = 0; bark2(); } break;
-    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) afterNobody(); break;
+    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) channelSix(afterNobody); break;
     case 'credits': G.credY += held.jump || held.throw ? 2.2 : 0.55; if ((G.stT > 60 && (hit.start || hit.tap)) || G.credY > CREDITS.length * 22 + 300) afterCredits(); break;
   }
   clearHits();
@@ -4049,7 +4430,7 @@ if (/[?&]dev\b/.test(location.search)) { DEV.on = true; document.body.classList.
 
 function devKind(ep, a) { // what an act is, for the list
   const t = EPISODES[ep].acts[a], last = a === nActs(ep) - 1;
-  return last ? 'BOSS' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
+  return last ? 'BOSS' : t.hyb ? 'CAMERA TWO (side, run, side, chase, side)' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();
@@ -4064,6 +4445,7 @@ function closeDev() {
 // put Zeke a fraction of the way through the act he's in
 function devPlace(f) {
   if (!f) return;
+  if (G.L.segs && !G.L.run) { const k = Math.min(G.L.segs.length - 1, Math.floor(f * G.L.segs.length)); if (k) { loadSeg(k); G.st = G.L.run ? 'run' : 'play'; } return; } // CAMERA TWO acts: start at a piece
   const L = G.L;
   if (L.run) {
     let z = Math.floor(L.run.rows.length * f); while (z > 0 && L.run.rows[z].join('') !== '   ') z--;
@@ -4094,7 +4476,8 @@ function devBoss() { // the last act, at the boss's door
 }
 function devNext() { // skip the rest of this act
   if (G.st !== 'play' && G.st !== 'run') return;
-  if (G.act < nActs(G.ep) - 1) { G.runCk = 0; finishAct(); }
+  if (G.L.segs && G.seg < G.L.segs.length - 1) { G.runCk = 0; startTurn(G.seg + 1); }
+  else if (G.act < nActs(G.ep) - 1) { G.runCk = 0; finishAct(); }
   else if (G.boss && G.boss.st !== 'dead') { G.boss.hp = 1; G.boss.inv = 0; bossHit(1, 'btn'); }
 }
 const DEV_ROWS = [
@@ -4261,6 +4644,8 @@ const SCREENS = {
         about: () => 'Controller: ' + PAD_LAYOUTS[SET.layout].about + '.' },
       { label: 'Button prompts', val: () => PROMPT_NAME[SET.glyph] || 'Auto', ch: d => { SET.glyph = PROMPTS[(PROMPTS.indexOf(SET.glyph) + d + PROMPTS.length) % PROMPTS.length]; },
         about: 'Auto shows whatever you last touched: keys, controller or screen.' },
+      { label: 'Camera', val: () => ['Wide', 'Close', 'Closer'][SET.cam], ch: d => { SET.cam = (SET.cam + d + 3) % 3; },
+        about: 'Close zooms in and pulls out for drops, speed and bosses. Hold down for a wide shot.' },
       { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
       { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
       { label: 'Controller test', go: () => uiPush('padtest') },
@@ -4540,7 +4925,7 @@ function drawWorld() {
   const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
   drawBGT(th, cam.x, cam.y, false);
-  cx.save(); cx.translate(-cam.x, -cam.y);
+  cx.save(); camApply();
   drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
@@ -4553,6 +4938,7 @@ function drawWorld() {
       case 'steam': drawSteam(e); break;
       case 'valve': drawValve(e); break;
       case 'exit': drawExit(e); break;
+      case 'turn': drawTurnCam(e); break;
       case 'roll':
         cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
         paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
@@ -4611,6 +4997,7 @@ function drawWorld() {
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
   drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
+  if (G.look > 12 && G.st === 'play') text('[WIDE SHOT]', VW / 2, VH - 10, { size: 10, f: FT, al: 'center', c: '#fff6e0', out: 2.5 });
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
   if (G.hint) drawHint();
 }
@@ -4680,7 +5067,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
+  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
   else drawSky(!!c.night);
   cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
   const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
@@ -4692,9 +5079,12 @@ function drawCards() {
     wrap(c.goal, 260, 24, FT).forEach((l, i) => text(l, 0, 12 + i * 26, { size: 24, f: FT, al: 'center', c: '#fff', out: 4 }));
     cx.restore();
   } else if (c.who === 'narr') {
-    paper(RR(40, 156, 400, 84, 6), '#f3e6c4', { sh: 3 });
-    text('THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
-    wrap(shown, 370, 16).forEach((l, i) => text(l, 54, 196 + i * 18, { size: 16, c: '#3a2a1a' }));
+    const tag = /^(CHANNEL SIX|PREVIOUSLY): /.exec(c.text || ''), body = tag ? shown.slice(Math.min(shown.length, tag[0].length)) : shown;
+    const full = wrap(tag ? c.text.slice(tag[0].length) : c.text || '', 370, 16).length, sz = full > 3 ? 13.5 : 16, lh = full > 3 ? 15 : 18;
+    paper(RR(40, 156, 400, 84, 6), tag && tag[1] === 'CHANNEL SIX' ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
+    if (tag && tag[1] === 'CHANNEL SIX') { paper(RR(54, 163, 92, 15, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text('CHANNEL SIX NEWS', 100, 174, { size: 9.5, f: FT, al: 'center', c: '#fff' }); }
+    else text(tag ? 'PREVIOUSLY, ON MISTAKE BAY' : 'THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
+    wrap(body, 370, sz).forEach((l, i) => text(l, 54, (full > 3 ? 192 : 196) + i * lh, { size: sz, c: '#3a2a1a' }));
   } else {
     paper(RR(22, 140, 436, 108, 9), '#fffaf0', { sh: 3 });
     cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 252, 2.3); cx.restore();
@@ -4708,7 +5098,7 @@ function drawCards() {
   else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
-  if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
+  if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
@@ -4716,6 +5106,7 @@ function drawEp() {
   text(`EPISODE ${EP().n} · ACT ${NUMW[G.act]} OF ${NUMW[nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
   text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
+  if (EP().acts[G.act].hyb) { cx.save(); cx.translate(118, -46); cx.rotate(0.12); paper(RR(-46, -9, 92, 18, 4), '#c83838', { sh: 2 }); text('● CAMERA TWO', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#fff' }); cx.restore(); }
   cx.restore();
   drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
 }
@@ -4890,6 +5281,7 @@ function draw() {
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
+    case 'turn': drawTurn(); break;
     case 'dev': drawDev(); break;
     case 'pause': case 'ui': drawUI(); break;
     case 'dead': drawDead(); break;

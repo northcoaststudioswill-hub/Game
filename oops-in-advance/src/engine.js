@@ -65,7 +65,7 @@ cv.addEventListener('pointerdown', e => {
 });
 
 // ---------- settings (one set for the whole machine, not per save file) ----------
-const SET_DEF = { music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
+const SET_DEF = { cam: 1, music: 8, sfx: 8, rumble: 8, dz: 25, layout: 0, glyph: 'auto', shake: 2, autopause: 1 };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('oia-set')) || {}; } catch (_) { return {}; } })());
 function saveSet() { try { localStorage.setItem('oia-set', JSON.stringify(SET)); } catch (_) {} }
 

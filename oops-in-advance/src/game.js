@@ -9,9 +9,17 @@ const EP = () => EPISODES[G.ep];
 // ---------- the saves: three files, each what you've found in each episode ----------
 // localStorage: oia-slot-1..3 hold the files, oia-slot the one in use. The single save from older builds moves into file 1.
 const SLOTS = 3;
-const blankSave = () => ({ eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+const blankSave = () => ({ v: 2, eps: EPISODES.map(() => ({})), timeline: 0, made: Date.now(), at: 0, time: 0 });
+// v2 added the CAMERA TWO act as act 4 of every episode: things found in acts 4+ move up one, and so does how far you got
+function migrateActs(S) {
+  for (const e of S.eps) {
+    if (e.ids) { const n = {}; for (const k in e.ids) { const m = /^(\d+):(.*)$/.exec(k); n[m && +m[1] >= 3 ? (+m[1] + 1) + ':' + m[2] : k] = e.ids[k]; } e.ids = n; }
+    if (e.reached > 3) e.reached++;
+  }
+  S.v = 2; return S;
+}
 function readSlot(n) {
-  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s); while (b.eps.length < EPISODES.length) b.eps.push({}); return b; } } catch (_) {}
+  try { const s = JSON.parse(localStorage.getItem('oia-slot-' + n)); if (s && s.eps) { const b = Object.assign(blankSave(), s, { v: s.v || 1 }); while (b.eps.length < EPISODES.length) b.eps.push({}); if (b.v < 2) migrateActs(b); return b; } } catch (_) {}
   return null;
 }
 try { if (!localStorage.getItem('oia-slot-1') && localStorage.getItem('oia-save')) { const o = JSON.parse(localStorage.getItem('oia-save')); if (o && o.eps) localStorage.setItem('oia-slot-1', JSON.stringify(Object.assign(blankSave(), o, { at: Date.now() }))); } } catch (_) {}
@@ -26,7 +34,7 @@ function copySlot(a, b) { const s = readSlot(a); if (!s) return; try { localStor
 const gkey = (a, id) => a ? a + ':' + id : id;
 const nActs = i => ACTS[i].length;
 // every collectible's key and kind, per episode, worked out once
-const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); return l; });
+const KEEP = EPISODES.map((_, i) => { const l = []; for (let a = 0; a < nActs(i); a++) { const B = buildAct(i, a); for (const d of B.allEnts || B.ents) if (['pate', 'J', 'note', 'sav'].includes(d.t)) l.push([gkey(a, d.id), d.t]); } return l; });
 function epTotals(i) { const c = { pate: 0, J: 0, note: 0, sav: 0 }; for (const [, t] of KEEP[i]) c[t]++; return c; }
 const TOTALS = EPISODES.map((_, i) => epTotals(i));
 function epFound(i, S = SAVE) {
@@ -124,14 +132,38 @@ function startEpisode(i, act) {
   const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
   loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
-  runCards(EP().cold, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
+  runCards(showOpen(i).concat(EP().cold), () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
 }
-function loadAct(a) {
-  G.act = a; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
+function loadAct(a, seg) {
+  G.act = a; G.seg = 0; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0; G.runCk = 0; G.run = null;
   G.L = buildAct(G.ep, a);
   G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
   G.p = null; spawnAll(); resetPlayer(); upCam(true);
   if (G.L.run) runInit();
+  if (seg && G.L.segs) loadSeg(seg);
+}
+// ---------- CAMERA TWO: the next piece of a multi-angle act (see camera2.js) ----------
+function loadSeg(k) {
+  const segs = G.L.segs, keep = G.p ? { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min } : null;
+  G.L = segs[k]; G.seg = k; G.runCk = 0; G.run = null; G.checkOn = {}; G.crumbs = [];
+  G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
+  G.p = null; G.hint = 0; spawnAll(); resetPlayer(); if (keep) Object.assign(G.p, keep); upCam(true);
+  if (G.L.run) runInit();
+}
+function startTurn(to) {
+  const n = (G.L.turns || [])[to - 1] || { note: 'New angle.', lines: [] };
+  G.turn = { t: 0, to, from: G.L.run ? G.L.run.mode : 'side', note: n.note, lines: n.lines, cam: G.L.segs[to].run ? 'CAMERA TWO' : 'CAMERA ONE' };
+  G.st = 'turn'; G.stT = 0; G.cap = []; sfx.rim(); tone(1200, 0.08, { vol: 0.06, at: 0.25 });
+}
+function upTurn() {
+  const u = G.turn; u.t++;
+  if (u.t === 48) { loadSeg(u.to); u.to2 = G.L.run ? G.L.run.mode : 'side'; sfx.stamp(); }
+  if (u.t >= 110 || (u.t > 60 && (hit.jump || hit.tap || hit.start))) {
+    if (u.t < 48) loadSeg(u.to);
+    G.st = G.L.run ? 'run' : 'play'; G.stT = 0; if (G.p) G.p.inv = Math.max(G.p.inv, 60);
+    for (const [w, t] of u.lines || []) say(w, t);
+    G.turn = null;
+  }
 }
 function finishAct() { // the exit door: save what you found, then the next act's card
   const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
@@ -398,6 +430,7 @@ function upPlay() {
       }
     }
     else if (e.t === 'exit') { if (!p.dead && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 30) { finishAct(); return; } }
+    else if (e.t === 'turn') { if (!p.dead && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 30) { startTurn(e.to); return; } }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
@@ -459,12 +492,34 @@ function upFx() {
   if (G.cap.length) { if (++G.capT > G.cap[0].dur) { G.cap.shift(); G.capT = 0; } }
   if (G.shake) G.shake = Math.max(0, G.shake - 0.4); if (G.flash) G.flash--;
 }
+// the camera: a close shot by default; it pulls out to a wide shot for speed, long drops, tall rooms, the boss, or when you hold down to look
+const CAM_ZOOM = [1, 1.3, 1.5]; // Wide, Normal, Close (Options)
+function camZoomTarget() {
+  const p = G.p, L = G.L, base = CAM_ZOOM[SET.cam] || 1.3;
+  if (G.arena || G.boss || base <= 1) return 1;
+  G.look = held.down && p.ground && Math.abs(p.vx) < 0.4 && !p.dead ? (G.look || 0) + 1 : 0;
+  if (G.look > 12) return 1;
+  let z = base;
+  z -= clamp((Math.abs(p.vx) - 1.9) * 0.15, 0, 0.12);
+  if (!p.ground && p.vy > 2.5) z -= 0.12;
+  // how far is the floor under him? a long way means a wide shot, so you can see where you're landing
+  const tx = Math.floor(p.x / TS); let d = 0;
+  for (let y = Math.floor(p.y / TS); y < L.h && d < 9; y++, d++) { const c = tileAt(tx, y); if (c !== ' ' && c !== '~' && c !== 'w') break; }
+  if (d >= 7) z -= 0.14;
+  if (p.beef > 0) z -= 0.08;
+  return Math.max(1, z);
+}
+const viewW = () => VW / (G.zoom || 1), viewH = () => VH / (G.zoom || 1);
 function upCam(snap) {
   const p = G.p, L = G.L;
-  const tx = G.arena ? L.arena.x0 * TS : clamp(p.x - VW / 2 + p.f * 30, 0, L.w * TS - VW);
-  const ty = clamp(p.y - 150, 0, L.h * TS - VH);
+  const zt = camZoomTarget();
+  G.zoom = snap || !G.zoom ? zt : G.zoom + (zt - G.zoom) * (zt < G.zoom ? 0.06 : 0.025);
+  const vw = viewW(), vh = viewH();
+  const tx = G.arena ? L.arena.x0 * TS : clamp(p.x - vw / 2 + p.f * 30 / G.zoom, 0, Math.max(0, L.w * TS - vw));
+  const ty = clamp(p.y - vh * 0.56, 0, Math.max(0, L.h * TS - vh));
   if (snap) { G.cam.x = tx; G.cam.y = ty; } else { G.cam.x += (tx - G.cam.x) * 0.12; G.cam.y += (ty - G.cam.y) * 0.1; }
 }
+function camApply() { cx.scale(G.zoom || 1, G.zoom || 1); cx.translate(-G.cam.x, -G.cam.y); }
 
 // ---------- WHO'S THAT J? ----------
 const J_OPTS = ['zeke', 'mort', 'glenn'];
@@ -540,7 +595,7 @@ function step() {
   pollPad(); T++; BF = Math.floor(T / 8); upGlitch(); devStep();
   if (hit.mute) setMute(!muted);
   G.stT++;
-  if (G.st === 'play' || G.st === 'run') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
+  if (G.st === 'play' || G.st === 'run' || G.st === 'turn') { SAVE.time = (SAVE.time || 0) + 1; if (SAVE.time % 1800 === 0) writeSave(); }
   if (G.st !== 'play') setMuffle(0);
   switch (G.st) {
     case 'title': if (G.stT > 10 && (hit.ok || hit.tap || hit.start)) { audioInit(); sfx.select(); openFiles(); } else playSong('title'); break;
@@ -550,14 +605,15 @@ function step() {
     case 'ep': if (G.stT > 150 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'play': upPlay(); break;
     case 'run': upRun(); break;
+    case 'turn': upTurn(); break;
     case 'dev': upDev(); break;
     case 'pause': upUI(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
-    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
+    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act, G.seg); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
     case 'actcard': if (G.stT > 170 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'clear': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'nobody'; G.stT = 0; bark2(); } break;
-    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) afterNobody(); break;
+    case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) channelSix(afterNobody); break;
     case 'credits': G.credY += held.jump || held.throw ? 2.2 : 0.55; if ((G.stT > 60 && (hit.start || hit.tap)) || G.credY > CREDITS.length * 22 + 300) afterCredits(); break;
   }
   clearHits();

@@ -43,7 +43,7 @@ function runAct(spec) {
   const pool = chase
     ? [['hurdle', 0], ['gap', 0, 1], ['hole1', 0, 2], ['crates', 0], ['wall', 0], ['foes', 0.15], ['holes', 0.3, 1], ['gap', 0.45, 2], ['spring', 0.35], ['mix', 0.55]]
     : [['hurdle', 0], ['gap', 0, 2], ['holes', 0, 2], ['crates', 0], ['foes', 0], ['wall', 0.1], ['hole1', 0.1, 3], ['zig', 0.35], ['spring', 0.25], ['mix', 0.45], ['holes', 0.5, 3]];
-  const J = [0.22, 0.5, 0.8], N = [0.12, 0.4, 0.66], CK = [0.34, 0.67];
+  const J = (spec.J || [0.22, 0.5, 0.8]).slice(), N = (spec.N || [0.12, 0.4, 0.66]).slice(), CK = (spec.CK || [0.34, 0.67]).slice();
   const notes = spec.notes.slice();
   open(10);
   while (rows.length < spec.len - 14) {
@@ -139,7 +139,7 @@ function upRun() {
   if (!G.seen.runhint && r.t === 20) { G.seen.runhint = 1; G.hint = 300; }
   if (G.bonusWait && --G.bonusWait === 0) startBonus();
   if (G.hint) G.hint--;
-  if (r.z >= r.rows.length - 3) { G.runCk = 0; finishAct(); return; }
+  if (r.z >= r.rows.length - 3) { G.runCk = 0; if (G.L.segs && G.seg < G.L.segs.length - 1) startTurn(G.seg + 1); else finishAct(); return; }
   upFx();
 }
 

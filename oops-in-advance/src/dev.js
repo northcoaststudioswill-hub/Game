@@ -9,7 +9,7 @@ if (/[?&]dev\b/.test(location.search)) { DEV.on = true; document.body.classList.
 
 function devKind(ep, a) { // what an act is, for the list
   const t = EPISODES[ep].acts[a], last = a === nActs(ep) - 1;
-  return last ? 'BOSS' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
+  return last ? 'BOSS' : t.hyb ? 'CAMERA TWO (side, run, side, chase, side)' : t.run ? (a === 1 ? 'RUN' : 'CHASE') : 'SIDE-ON';
 }
 function openDev() {
   if (G.st === 'dev') return closeDev();
@@ -24,6 +24,7 @@ function closeDev() {
 // put Zeke a fraction of the way through the act he's in
 function devPlace(f) {
   if (!f) return;
+  if (G.L.segs && !G.L.run) { const k = Math.min(G.L.segs.length - 1, Math.floor(f * G.L.segs.length)); if (k) { loadSeg(k); G.st = G.L.run ? 'run' : 'play'; } return; } // CAMERA TWO acts: start at a piece
   const L = G.L;
   if (L.run) {
     let z = Math.floor(L.run.rows.length * f); while (z > 0 && L.run.rows[z].join('') !== '   ') z--;
@@ -54,7 +55,8 @@ function devBoss() { // the last act, at the boss's door
 }
 function devNext() { // skip the rest of this act
   if (G.st !== 'play' && G.st !== 'run') return;
-  if (G.act < nActs(G.ep) - 1) { G.runCk = 0; finishAct(); }
+  if (G.L.segs && G.seg < G.L.segs.length - 1) { G.runCk = 0; startTurn(G.seg + 1); }
+  else if (G.act < nActs(G.ep) - 1) { G.runCk = 0; finishAct(); }
   else if (G.boss && G.boss.st !== 'dead') { G.boss.hp = 1; G.boss.inv = 0; bossHit(1, 'btn'); }
 }
 const DEV_ROWS = [

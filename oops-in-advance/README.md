@@ -35,20 +35,21 @@ Browsers keep controllers hidden until you press a button on one, so press somet
 
 Title → **Pick a file** → **Main menu**: Continue (or Start the season), Episodes, Options, How to play, Controller, Credits (after the finale), Change file. Pausing opens **Resume, Restart act, Options, How to play, Controller, Quit to main menu**. **Options**: music and effects volume, sound on/off, vibration, stick dead zone, button layout, button prompts (Auto, Xbox, PlayStation, Keyboard), screen shake (Full, Low, Off), pause when a controller unplugs, and reset. Options are kept for the whole browser, not per file.
 
-## Season 1: seven episodes, forty-two acts
+## Season 1: seven episodes, forty-nine acts
 
-Each episode opens with a cold open and ends with "Nobody learned anything." Each one has six acts:
+Each episode is framed like an episode of the show. Hal and Nigel open from the booth ("Welcome back. Day 1468 under the Dome, which remains temporary."), then comes PREVIOUSLY, tonight's goal and the cold open. At the end: "Nobody learned anything," the Channel Six headlines (built from how your episode went: deaths, swear jar, the Dome's day count) and Vern's star review. Each episode has seven acts:
 
 1. A side-on act.
 2. **A run:** the camera goes behind Zeke and he runs into the screen down three lanes.
 3. A side-on act.
-4. A side-on act.
-5. **A chase:** Zeke runs toward the camera and something enormous rolls after him.
-6. A side-on act that ends at the boss.
+4. **A CAMERA TWO act** (2D and 3D in one act, see below).
+5. A side-on act.
+6. **A chase:** Zeke runs toward the camera and something enormous rolls after him.
+7. A side-on act that ends at the boss.
 
 Every act has its own three J tokens (and its own *Who's That J?* round), three patch notes and checkpoints. The side-on acts also have something to find behind a fake wall.
 
-A play-through is meant to take two to three and a half hours. That's an estimate from a test bot, not from timing real players: see [How long is it?](#how-long-is-it).
+A play-through is meant to take two and a half to four hours. That's an estimate from a test bot, not from timing real players: see [How long is it?](#how-long-is-it).
 
 | # | Episode | Where | Something new | Boss |
 |---|---|---|---|---|
@@ -60,15 +61,15 @@ A play-through is meant to take two to three and a half hours. That's an estimat
 | 6 | Down the Pipes | Under Drain Daddies, all the way down to the *Hold That Note!* stage | Steam vents on a timer, red valves that shut them off, the Keynote | The Metronome. Stomp it when it runs down. |
 | 7 | 3 A.M. | The Data Center under the hill | Floor fans that blow you up, live wires, and every hazard from the season | Patch 0.47 itself. Stomp it while it installs. |
 
-| Episode | 1 | 2 (run) | 3 | 4 | 5 (chase) | 6 (boss) |
-|---|---|---|---|---|---|---|
-| 1 | The Front Yard | The Tractor Lane | The Barn and the Silo | The Corn Maze | The Runaway Bale | The Back Forty |
-| 2 | Pumps One Through Three | The Shoulder | The Car Wash | The Mini-Mart | The Yukon | The Canopy |
-| 3 | The Manhole | The Storm Drain | The Overflow | The Old Cistern | The Flush | The Main Line |
-| 4 | The Polling Place | The Parade Route | The Campaign Trail | The Recount | The Landslide | The Tear |
-| 5 | The Scaffolding | The Rim | The Glass | The Maintenance Ladder | The Big Sign | The Very Top |
-| 6 | The Valve Room | The Bass Pipe | Under Under | The Orchestra Pit | The Crescendo | The Stage Door |
-| 7 | The Server Floor | The Data Bus | The Cooling Tower | The Backups | The Progress Bar | The Button Room |
+| Episode | 1 | 2 (run) | 3 | 4 (camera two) | 5 | 6 (chase) | 7 (boss) |
+|---|---|---|---|---|---|---|---|
+| 1 | The Front Yard | The Tractor Lane | The Barn and the Silo | The Farmers' Market | The Corn Maze | The Runaway Bale | The Back Forty |
+| 2 | Pumps One Through Three | The Shoulder | The Car Wash | Vern's Drive-Thru | The Mini-Mart | The Yukon | The Canopy |
+| 3 | The Manhole | The Storm Drain | The Overflow | The Pump Station | The Old Cistern | The Flush | The Main Line |
+| 4 | The Polling Place | The Parade Route | The Campaign Trail | The Debate | The Recount | The Landslide | The Tear |
+| 5 | The Scaffolding | The Rim | The Glass | The Gift Shop | The Maintenance Ladder | The Big Sign | The Very Top |
+| 6 | The Valve Room | The Bass Pipe | Under Under | The Rehearsal | The Orchestra Pit | The Crescendo | The Stage Door |
+| 7 | The Server Floor | The Data Bus | The Cooling Tower | The Loading Screen | The Backups | The Progress Bar | The Button Room |
 
 What chases Zeke in each episode:
 
@@ -79,6 +80,14 @@ What chases Zeke in each episode:
 - The TEMPORARY sign off the top of the Dome.
 - A note from the Keynote, coming down the pipe.
 - Patch 0.49's progress bar, installing itself four minutes early.
+
+### CAMERA TWO: 2D and 3D in one act
+
+In the show, the writers' room drops notes into the middle of an episode, and Hal says "Roll it, Gerald." This season the network sends a second camera, and a man named Gerald to carry it. Act 4 of every episode is the network's act: it runs side-on until Zeke reaches Gerald's camera on its tripod, a WRITERS' ROOM note comes in ("Shoot the next bit from behind him. Like a movie."), the picture swings round, and the same act carries on as a run into the screen. Then it swings back to side-on, then round to the front for a chase, then back to side-on to finish. That's five pieces, one act card, one save, and three J tokens and three patch notes spread across them. Lose your last life and you re-shoot from the piece you were on.
+
+### The camera
+
+The side-on camera sits closer than it used to and pulls back to a wide shot by itself when you need to see more: on long drops, at speed, in Beef's float, and for every boss fight. Hold **Down** while standing still for a wide shot of your own. Options → Camera picks Close (the default), Closer, or Wide (the old, fully zoomed-out view).
 
 ### Runs and chases
 
@@ -147,8 +156,8 @@ Press <kbd>`</kbd> (the key left of 1) or <kbd>F2</kbd> anywhere to open it, or 
 
 | Option | What it does |
 |---|---|
-| Episode, Act | Pick any of the 42 acts. The list says whether it's side-on, a run, a chase or the boss act |
-| Start at | The beginning, or 25%, 50%, 75% or 90% of the way through |
+| Episode, Act | Pick any of the 49 acts. The list says whether it's side-on, a run, a chase, a CAMERA TWO act or the boss act |
+| Start at | The beginning, or 25%, 50%, 75% or 90% of the way through (in a CAMERA TWO act, which of the five pieces) |
 | God mode | Nothing hurts you. Holes put you back instead of killing you, and chasers can't catch you |
 | Infinite lives | You never drop below 9 lives |
 | Unlock all episodes | Every episode on the menu is playable |
@@ -171,6 +180,8 @@ The game is split into readable files in `src/`. `python3 build.py` stitches the
 | `run.js` | The runs and chases: the pseudo-3D engine, the track builder, the seven chasers, and the fourteen runs' writing |
 | `acts.js` | The other side-on acts of every episode, built from a kit of set pieces (hills, plank pits, pools, rides, the sock, crate stacks, steam runs, fan pits, secret rooms) |
 | `story.js` | Every line of writing: episodes, booth lines, Sav, the game show, credits |
+| `camera2.js` | The seven CAMERA TWO acts: pieces, writers' room notes, Gerald's camera, the swing between angles |
+| `show.js` | The show around the game: the booth's open, PREVIOUSLY, Channel Six, Vern's review |
 | `game.js` | Physics, enemies, the three save files, the episode strip, the game show, the screens' logic |
 | `boss.js` | The seven bosses |
 | `dev.js` | The dev menu |
@@ -188,9 +199,10 @@ An estimate, built from these measurements:
 | Part | Measured | Estimate for a first play-through |
 |---|---|---|
 | 28 side-on acts | A bot that enemies can't hurt runs them all in 20 minutes | 3 to 5 times that for a person: 60 to 100 minutes |
+| 7 CAMERA TWO acts | The bot runs them in 15 minutes, without a death | 30 to 45 minutes |
 | 14 runs and chases | The bot runs them in 16 minutes, without a death. Runs go at a fixed speed, so the extra time is deaths and checkpoint restarts | 25 to 40 minutes |
 | Seven bosses | A fighting bot takes 20 seconds to 3 minutes each | 15 to 25 minutes, with retries |
-| Cold opens, endings, credits | 119 cards, about 8,300 characters | About 10 minutes |
-| *Who's That J?* | Up to 42 rounds | 15 to 30 minutes |
+| Booth opens, cold opens, endings, Channel Six, credits | About 200 cards | About 15 minutes |
+| *Who's That J?* | Up to 49 rounds | 15 to 35 minutes |
 
-That comes to about 2 to 3½ hours for a first play-through. Going for 100% takes longer. Nobody has timed a real player yet, so treat this as a guess with numbers behind it.
+That comes to about 2½ to 4 hours for a first play-through. Going for 100% takes longer. Nobody has timed a real player yet, so treat this as a guess with numbers behind it.

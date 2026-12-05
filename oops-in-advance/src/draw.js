@@ -7,7 +7,7 @@ function drawWorld() {
   const shk = G.shake * [0, 0.35, 1][SET.shake]; if (shk) cx.translate(rand(-shk, shk), rand(-shk, shk));
   const th = EP().theme;
   drawBGT(th, cam.x, cam.y, false);
-  cx.save(); cx.translate(-cam.x, -cam.y);
+  cx.save(); camApply();
   drawTilesT(L, cam.x, cam.y, G.fakeA, th);
   for (const e of G.ents) {
     if (!onScreen(e, 40)) continue;
@@ -20,6 +20,7 @@ function drawWorld() {
       case 'steam': drawSteam(e); break;
       case 'valve': drawValve(e); break;
       case 'exit': drawExit(e); break;
+      case 'turn': drawTurnCam(e); break;
       case 'roll':
         cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
         paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
@@ -78,6 +79,7 @@ function drawWorld() {
   if (G.glitchT > 0) { G.glitchT--; for (let i = 0; i < 5; i++) { const y = rand(0, VH), h = rand(3, 14); cx.drawImage(cv, 0, y * SC, cv.width, h * SC, rand(-14, 14), y, VW, h); } cx.fillStyle = 'rgba(255,42,168,.12)'; cx.fillRect(0, 0, VW, VH); }
   cx.restore();
   drawHUD(); if (G.st === 'play' || G.st === 'cards') drawCaption();
+  if (G.look > 12 && G.st === 'play') text('[WIDE SHOT]', VW / 2, VH - 10, { size: 10, f: FT, al: 'center', c: '#fff6e0', out: 2.5 });
   if (G.boss && G.boss.st !== 'dead') drawBossBar();
   if (G.hint) drawHint();
 }
@@ -147,7 +149,7 @@ function drawHint() {
 // ---------- cards ----------
 function drawCards() {
   const c = G.cards[G.cardI];
-  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
+  if (G.L && G.p) { if (G.boss || G.june) drawWorld(); else { drawBGT(EP().theme, G.cam.x, G.cam.y, !!c.night); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); } }
   else drawSky(!!c.night);
   cx.fillStyle = c.night ? 'rgba(10,8,30,.45)' : 'rgba(20,12,24,.3)'; cx.fillRect(0, 0, VW, VH);
   const shown = c.text ? c.text.slice(0, Math.floor(G.cardT * 1.3)) : '';
@@ -159,9 +161,12 @@ function drawCards() {
     wrap(c.goal, 260, 24, FT).forEach((l, i) => text(l, 0, 12 + i * 26, { size: 24, f: FT, al: 'center', c: '#fff', out: 4 }));
     cx.restore();
   } else if (c.who === 'narr') {
-    paper(RR(40, 156, 400, 84, 6), '#f3e6c4', { sh: 3 });
-    text('THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
-    wrap(shown, 370, 16).forEach((l, i) => text(l, 54, 196 + i * 18, { size: 16, c: '#3a2a1a' }));
+    const tag = /^(CHANNEL SIX|PREVIOUSLY): /.exec(c.text || ''), body = tag ? shown.slice(Math.min(shown.length, tag[0].length)) : shown;
+    const full = wrap(tag ? c.text.slice(tag[0].length) : c.text || '', 370, 16).length, sz = full > 3 ? 13.5 : 16, lh = full > 3 ? 15 : 18;
+    paper(RR(40, 156, 400, 84, 6), tag && tag[1] === 'CHANNEL SIX' ? '#e8f0ff' : '#f3e6c4', { sh: 3 });
+    if (tag && tag[1] === 'CHANNEL SIX') { paper(RR(54, 163, 92, 15, 3), '#2a5aa8', { sh: 0, line: 0.6 }); text('CHANNEL SIX NEWS', 100, 174, { size: 9.5, f: FT, al: 'center', c: '#fff' }); }
+    else text(tag ? 'PREVIOUSLY, ON MISTAKE BAY' : 'THE NARRATOR', 54, 174, { size: 10, f: FT, c: '#8a5a2a' });
+    wrap(body, 370, sz).forEach((l, i) => text(l, 54, (full > 3 ? 192 : 196) + i * lh, { size: sz, c: '#3a2a1a' }));
   } else {
     paper(RR(22, 140, 436, 108, 9), '#fffaf0', { sh: 3 });
     cx.save(); cx.beginPath(); rrp(32, 150, 86, 88, 7); cx.fillStyle = COL[c.who] || '#ccc'; cx.fill(); cx.clip(); bust(c.who, 75, 252, 2.3); cx.restore();
@@ -175,7 +180,7 @@ function drawCards() {
   else ptext('{jump} continue · {start} skips', VW - 8, 13, { size: 9.5, al: 'right', c: 'rgba(255,255,255,.85)' });
 }
 function drawEp() {
-  if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); cx.translate(-G.cam.x, -G.cam.y); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
+  if (G.L.run && G.run) drawRun(true); else { drawBGT(EP().theme, G.cam.x, G.cam.y, false); cx.save(); camApply(); drawTilesT(G.L, G.cam.x, G.cam.y, 1, EP().theme); cx.restore(); }
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
@@ -183,6 +188,7 @@ function drawEp() {
   text(`EPISODE ${EP().n} · ACT ${NUMW[G.act]} OF ${NUMW[nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
   text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
+  if (EP().acts[G.act].hyb) { cx.save(); cx.translate(118, -46); cx.rotate(0.12); paper(RR(-46, -9, 92, 18, 4), '#c83838', { sh: 2 }); text('● CAMERA TWO', 0, 4.5, { size: 10, f: FT, al: 'center', c: '#fff' }); cx.restore(); }
   cx.restore();
   drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
 }
@@ -357,6 +363,7 @@ function draw() {
     case 'cards': drawCards(); break;
     case 'ep': case 'actcard': drawEp(); break;
     case 'play': case 'run': drawWorld(); break;
+    case 'turn': drawTurn(); break;
     case 'dev': drawDev(); break;
     case 'pause': case 'ui': drawUI(); break;
     case 'dead': drawDead(); break;

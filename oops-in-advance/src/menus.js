@@ -105,6 +105,8 @@ const SCREENS = {
         about: () => 'Controller: ' + PAD_LAYOUTS[SET.layout].about + '.' },
       { label: 'Button prompts', val: () => PROMPT_NAME[SET.glyph] || 'Auto', ch: d => { SET.glyph = PROMPTS[(PROMPTS.indexOf(SET.glyph) + d + PROMPTS.length) % PROMPTS.length]; },
         about: 'Auto shows whatever you last touched: keys, controller or screen.' },
+      { label: 'Camera', val: () => ['Wide', 'Close', 'Closer'][SET.cam], ch: d => { SET.cam = (SET.cam + d + 3) % 3; },
+        about: 'Close zooms in and pulls out for drops, speed and bosses. Hold down for a wide shot.' },
       { label: 'Screen shake', val: () => ['Off', 'Low', 'Full'][SET.shake], ch: d => { SET.shake = (SET.shake + d + 3) % 3; G.shake = 6; } },
       { label: 'Pause if a controller unplugs', val: () => ONOFF(SET.autopause), ch: () => { SET.autopause = SET.autopause ? 0 : 1; } },
       { label: 'Controller test', go: () => uiPush('padtest') },
