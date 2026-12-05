@@ -46,6 +46,15 @@ const J_CLUES = [
   ['This J drew a map of the Wendy\'s parking lot this morning.', 'glenn'], ['This J left a press conference through the door marked SAFE.', 'glenn'],
   ['This J announced my business idea as his own. Bro.', 'glenn'], ['This J has a coalition of folding chairs.', 'glenn'],
   ['This J\'s hearing has been postponed eleven times.', 'glenn'], ['This J owns a Recount-O-Matic. It only says one name.', 'glenn'],
+  ['This J named a variable "final_final_2".', 'zeke'], ['This J cancelled a push at 3:04. One time. I was there.', 'zeke'],
+  ['This J tests in production. He calls production "the town".', 'zeke'], ['This J wrote patch notes before the patch.', 'zeke'],
+  ['This J has a dog who does most of the work.', 'zeke'], ['This J said "Monday. With tests." He said it out loud.', 'zeke'],
+  ['This J gave me a minute and charged me for two.', 'mort'], ['This J was at the first election. He voted for the Dome.', 'mort'],
+  ['This J keeps an hourglass in his sock drawer. It runs up.', 'mort'], ['This J has a punch card. Ten deaths, the eleventh is free.', 'mort'],
+  ['This J asked the Calliope for its watch time. It gave it.', 'mort'], ['This J rewinds you for ten bucks and a "meat".', 'mort'],
+  ['This J brought a podium to the top of the Dome. On foot.', 'glenn'], ['This J came back after losing. Twice. In one fight.', 'glenn'],
+  ['This J declared the crack in the Dome "a skylight".', 'glenn'], ['This J has a campaign poster on every roof. Every one.', 'glenn'],
+  ['This J asked the Organ for its endorsement. Got it.', 'glenn'], ['This J ended a press conference by declaring it permanent.', 'glenn'],
 ];
 const J_HUFF = { zeke: "I'm not a J. I'm a developer.", mort: 'Four thousand years, and I am being bullied with a consonant.', glenn: 'No comment. Next question.' };
 // Sav's light: a secret room in every episode. When somebody is alone, a warm light comes down and he says the place is fried.
@@ -63,6 +72,12 @@ const SAV_LINES = [
 const EPISODES = [
   { n: 1, title: "JUNE'S FARM STAND", theme: 'farm', song: 'play', hazard: 'compost', boss: 'hat', bossName: 'THE SUN HAT SWARM',
     start: 'Okay. The farm stand first. How hard can it be.',
+    acts: [
+      { title: "THE FRONT YARD", start: 'Okay. The farm stand first. How hard can it be.' },
+      { title: "THE BARN AND THE SILO", start: "June's barn. Hay goes up. I go up. Beef stays down, eating hay." },
+      { title: "THE CORN MAZE", start: "June's corn maze. It's shaped like a hat now. From above. I'm told." },
+      { title: "THE BACK FORTY", start: "The back forty. The hats came from out here. They always come from out here." },
+    ],
     check: ['june', 'Incident report filed. You start here next time. Carry on.'],
     goal: 'Zeke fixes it himself.', did: 'NO.',
     cold: [
@@ -89,6 +104,12 @@ const EPISODES = [
 
   { n: 2, title: 'THE GAS-N-GO', theme: 'gas', song: 'gas', hazard: 'premium', boss: 'pump', bossName: 'PUMP FOUR',
     start: 'The Gas-N-Go. Vern says pump four is "doing a thing". Pump four is always doing a thing.',
+    acts: [
+      { title: "PUMPS ONE THROUGH THREE", start: 'The Gas-N-Go. Vern says pump four is "doing a thing". Pump four is always doing a thing.' },
+      { title: "THE CAR WASH", start: "The car wash. Vern says it's broken. It is extremely on." },
+      { title: "THE MINI-MART", start: "The mini-mart. Vern says it's open. Vern means the doors are gone." },
+      { title: "THE CANOPY", start: "Up on the canopy. Pump four is around the back. Pump four can hear me." },
+    ],
     check: ['vern', 'Receipt printed. You start here next time. Two stars.'], stamp: 'PRINTED!',
     goal: 'Zeke pays for gas.', did: 'NO.',
     cold: [
@@ -112,6 +133,12 @@ const EPISODES = [
 
   { n: 3, title: 'DRAIN DADDIES', theme: 'sewer', song: 'sewer', hazard: 'sludge', boss: 'calliope', bossName: 'THE CALLIOPE',
     start: 'Under the town. Brick is supervising from the van. Gary has the mop.',
+    acts: [
+      { title: "THE MANHOLE", start: 'Under the town. Brick is supervising from the van. Gary has the mop.' },
+      { title: "THE OVERFLOW", start: "The overflow. Brick says this is where the money goes. It smells like money." },
+      { title: "THE OLD CISTERN", start: "The old cistern. Gary pointed at it. Gary doesn't point." },
+      { title: "THE MAIN LINE", start: "The main line. Something down here is playing an instrument made of pipe." },
+    ],
     check: ['brick', 'Bro. Checkpoint. I supervised it. Half up front.'],
     goal: 'Zeke unclogs the town.', did: 'TECHNICALLY.',
     cold: [
@@ -136,6 +163,12 @@ const EPISODES = [
 
   { n: 4, title: 'ELECTION DAY', theme: 'hall', song: 'hall', hazard: 'void', boss: 'organ', bossName: 'THE GRAND ORGAN',
     start: 'Town Hall. The polling place. The edge of the Dome. The picture keeps tearing. That might be me.',
+    acts: [
+      { title: "THE POLLING PLACE", start: 'Town Hall. The polling place. The edge of the Dome. The picture keeps tearing. That might be me.' },
+      { title: "THE CAMPAIGN TRAIL", start: "Every roof in town has a Glenn on it. The posters are watching." },
+      { title: "THE RECOUNT", start: "The recount. In the gym. Every ballot says Glenn, including the blank ones." },
+      { title: "THE TEAR", start: "The town square. Most of it is a hole now. The Organ is at the podium." },
+    ],
     check: ['kael', 'Permit stamped. You may respawn here. I counted. Four hundred and twelve stamps today.'],
     goal: 'Zeke wins the election for Glenn.', did: 'YES. FOR GLENN.',
     cold: [
@@ -162,6 +195,12 @@ const EPISODES = [
 
   { n: 5, title: 'THE DOME', theme: 'dome', song: 'dome', hazard: 'drop', boss: 'mayor', bossName: 'THE PRESS CONFERENCE',
     start: 'The crack is at the very top. The scaffolding says TEMPORARY. All of it says TEMPORARY.',
+    acts: [
+      { title: "THE SCAFFOLDING", start: 'The crack is at the very top. The scaffolding says TEMPORARY. All of it says TEMPORARY.' },
+      { title: "THE GLASS", start: "Officer Todd says nobody climbs the glass. I am nobody. Technically." },
+      { title: "THE MAINTENANCE LADDER", start: "The maintenance ladder. Officer Todd is right behind me, writing." },
+      { title: "THE VERY TOP", start: "The very top. The crack is right there. So is a press conference." },
+    ],
     check: ['todd', 'Dome Guard. You may respawn here. Do not touch the Dome. I told the Dome the same thing.'],
     goal: 'Zeke fixes the Dome.', did: 'TEMPORARILY.', stamp: 'SECURED!',
     cold: [
@@ -184,6 +223,12 @@ const EPISODES = [
 
   { n: 6, title: 'DOWN THE PIPES', theme: 'pipes', song: 'pipes', hazard: 'steam', boss: 'metronome', bossName: 'THE METRONOME',
     start: 'Edric says the pipes go all the way down. Under Drain Daddies. Under under.',
+    acts: [
+      { title: "THE VALVE ROOM", start: 'Edric says the pipes go all the way down. Under Drain Daddies. Under under.' },
+      { title: "UNDER UNDER", start: "Kael says there's a valve four hundred and thirteen. Kael counted. Kael always counts." },
+      { title: "THE ORCHESTRA PIT", start: "The orchestra pit. Every instrument down here is somebody. Kael said don't count." },
+      { title: "THE STAGE DOOR", start: "A stage door. Under the town. Under under the town. Of course there is." },
+    ],
     check: ['kael', 'Valve log signed. You may respawn here. I am early. You are... deep.'],
     goal: 'Zeke finds where the Reedkin come from.', did: 'YES. A GAME SHOW.', stamp: 'LOGGED!',
     cold: [
@@ -209,6 +254,12 @@ const EPISODES = [
 
   { n: 7, title: '3 A.M.', theme: 'data', song: 'data', hazard: 'wire', boss: 'patch', bossName: 'PATCH 0.47',
     start: '2:51 A.M. The button is at the bottom. So is my laptop. I have thirteen minutes.',
+    acts: [
+      { title: "THE SERVER FLOOR", start: '2:51 A.M. The button is at the bottom. So is my laptop. I have thirteen minutes.' },
+      { title: "THE COOLING TOWER", start: "2:55. The cooling tower. Fans all the way up. Nine minutes." },
+      { title: "THE BACKUPS", start: "2:58. The backups. Every version of the town, on tape. Six minutes." },
+      { title: "THE BUTTON ROOM", start: "3:01. The button room. My laptop is right past the thing that used to be my patch." },
+    ],
     check: ['cache', 'Checkpoint saved to the cloud. The cloud is me. Please rate this response. Bzzt.'],
     goal: "Zeke doesn't ship it.", did: '...YES.', stamp: 'SAVED!',
     cold: [

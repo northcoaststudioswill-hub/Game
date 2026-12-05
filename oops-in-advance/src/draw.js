@@ -18,6 +18,7 @@ function drawWorld() {
       case 'fan': drawFan(e); break;
       case 'steam': drawSteam(e); break;
       case 'valve': drawValve(e); break;
+      case 'exit': drawExit(e); break;
       case 'roll':
         cx.save(); cx.translate(e.x, e.y - 6.5); if (e.dead) cx.rotate(e.dead * 0.25);
         paper(CI(0, 0, 6.5), '#2a2a30', { sh: 1 }); cx.save(); cx.rotate(e.ph); cx.strokeStyle = '#5a5a64'; cx.lineWidth = 1; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(i * 1.57) * 6, Math.sin(i * 1.57) * 6); cx.stroke(); } cx.restore();
@@ -174,9 +175,10 @@ function drawEp() {
   const s = Math.min(1, G.stT / 12);
   cx.save(); cx.translate(VW / 2, 112); cx.scale(s, s); cx.rotate(Math.sin(T * 0.03) * 0.02);
   for (let i = 0; i < 16; i++) { cx.save(); cx.rotate(i / 16 * Math.PI * 2 + T * 0.004); paper(PL([0, 0, -18, -170, 18, -170]), i % 2 ? '#ffd23a' : '#ffe680', { sh: 0, line: 0 }); cx.restore(); }
-  paper(RR(-150, -40, 300, 80, 10), '#fffaf0', { sh: 4 });
-  text('EPISODE ' + EP().n, 0, -14, { size: 13, f: FT, al: 'center', c: COL.june });
-  text(EP().title, 0, 18, { size: 28, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  paper(RR(-160, -48, 320, 96, 10), '#fffaf0', { sh: 4 });
+  text(`EPISODE ${EP().n} · ACT ${['ONE', 'TWO', 'THREE', 'FOUR'][G.act]} OF ${['ONE', 'TWO', 'THREE', 'FOUR'][nActs(G.ep) - 1]}`, 0, -24, { size: 12, f: FT, al: 'center', c: COL.june });
+  text(EP().title, 0, 6, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
+  text(EP().acts[G.act].title, 0, 32, { size: 14, f: FT, al: 'center', c: '#6a5a64' });
   cx.restore();
   drawZeke(VW / 2 - 18, 238, 1, { ph: T * 0.2 }); drawBeef(VW / 2 + 18, 238, -1, { ph: T * 0.2, judge: 1 });
 }
@@ -235,7 +237,8 @@ function drawPause() {
   text('PAUSED', VW / 2, 82, { size: 26, f: FT, al: 'center', c: COL.zeke, out: 4 });
   text('A word from our sponsor: the Gas-N-Go.', VW / 2, 100, { size: 11, al: 'center', c: '#6a5a64' });
   text('Air is free. Pump four is broken.', VW / 2, 113, { size: 11, al: 'center', c: '#6a5a64' });
-  text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3`, VW / 2, 136, { size: 12, al: 'center' });
+  text(`Act ${G.act + 1}: ${EP().acts[G.act].title}`, VW / 2, 124, { size: 11, al: 'center', c: '#6a5a64' });
+  text(`Pate ${G.pateGot} · J ${G.J}/3 · Patch notes ${G.notes}/3 (this act)`, VW / 2, 138, { size: 12, al: 'center' });
   text(`Swear jar ${G.jar} · Sound ${muted ? 'off' : 'on'} (M)`, VW / 2, 151, { size: 12, al: 'center' });
   paper(RR(130, 168, 104, 28, 6), '#ffd23a', { sh: 2 }); text(TOUCH ? 'RESUME' : 'RESUME (Z)', 182, 187, { size: 11, f: FT, al: 'center' });
   paper(RR(246, 168, 104, 28, 6), '#e8dccb', { sh: 2 }); text(TOUCH ? 'EPISODES' : 'EPISODES (C)', 298, 187, { size: 11, f: FT, al: 'center' });
@@ -280,7 +283,7 @@ function drawClear() {
   text(EP().title, VW / 2, 56, { size: 13, al: 'center', c: '#6a5a64' });
   const t = TOTALS[G.ep];
   const share = clamp(26 - G.deaths * 2 + G.J * 3 + G.notes * 3 + (G.savFound ? 4 : 0), 2, 40);
-  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.J} / 3`], ['Patch notes', `${G.notes} / 3`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
+  const rows = [['Pate cans', `${G.pateGot} / ${t.pate}`], ['J tokens', `${G.Jtot} / ${t.J}`], ['Patch notes', `${G.notesTot} / ${t.note}`], ["Sav's light", G.savFound ? 'found' : 'not found'], ['Swear jar', String(G.jar)], ['Ratings', `${share} share`]];
   rows.forEach(([k, v], i) => { text(k, 110, 78 + i * 17, { size: 15 }); text(v, 370, 78 + i * 17, { size: 15, f: FT, al: 'right' }); });
   cx.strokeStyle = 'rgba(42,29,40,.2)'; cx.beginPath(); cx.moveTo(100, 184); cx.lineTo(380, 184); cx.stroke();
   text(`TONIGHT'S GOAL: ${EP().goal}`, VW / 2, 200, { size: 14, al: 'center' });
@@ -330,6 +333,7 @@ function drawMenu() {
       text(`J ${f.J}/${t.J}   notes ${f.note}/${t.note}`, x + 9, y + 140, { size: 10.5 });
       text(`pate ${f.pate}/${t.pate}   ${f.sav ? 'Sav ✓' : 'Sav ?'}`, x + 9, y + 152, { size: 10.5 });
       paper(RR(x + 9, y + 158, 86, 6, 3), '#e8dccb', { sh: 0, line: 0.5 }); paper(RR(x + 9, y + 158, 86 * epPct(i) / 100, 6, 3), sv.clear ? '#7ad86a' : '#ffd23a', { sh: 0, line: 0.5 });
+      if (!sv.clear && sv.reached) text(`resume: act ${sv.reached + 1}`, x + 9, y + 128, { size: 10, c: '#c83838' });
     } else text(`Finish episode ${i} first.`, x + 9, y + 150, { size: 10.5, c: '#8a7a84' });
     if (sv.clear) { cx.save(); cx.translate(x + 70, y + 20); cx.rotate(0.25); cx.strokeStyle = '#d83030'; cx.lineWidth = 1.5; cx.strokeRect(-20, -7, 40, 13); text('AIRED', 0, 3, { size: 9, f: FT, al: 'center', c: '#d83030' }); cx.restore(); }
   });
@@ -357,7 +361,7 @@ function draw() {
     case 'title': drawTitle(); break;
     case 'menu': drawMenu(); break;
     case 'cards': drawCards(); break;
-    case 'ep': drawEp(); break;
+    case 'ep': case 'actcard': drawEp(); break;
     case 'play': drawWorld(); break;
     case 'pause': drawPause(); break;
     case 'dead': drawDead(); break;

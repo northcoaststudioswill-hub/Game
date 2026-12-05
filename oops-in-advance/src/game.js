@@ -12,15 +12,18 @@ try { const s = JSON.parse(localStorage.getItem('oia-save')); if (s && s.eps) SA
 while (SAVE.eps.length < EPISODES.length) SAVE.eps.push({}); // saves from the four-episode build carry over
 const LAST = EPISODES.length - 1;
 function writeSave() { try { localStorage.setItem('oia-save', JSON.stringify(SAVE)); } catch (_) {} }
+// an episode is four acts (see ACTS in acts.js); a thing's save key is its id, prefixed with the act after the first
+const gkey = (a, id) => a ? a + ':' + id : id;
+const nActs = i => ACTS[i].length;
 function epTotals(i) {
-  const L = BUILDERS[i](), c = { pate: 0, J: 0, note: 0, sav: 0 };
-  for (const d of L.ents) if (d.t in c) c[d.t]++;
+  const c = { pate: 0, J: 0, note: 0, sav: 0 };
+  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (d.t in c) c[d.t]++;
   return c;
 }
 const TOTALS = EPISODES.map((_, i) => epTotals(i));
 function epFound(i) {
   const s = SAVE.eps[i], f = { pate: 0, J: 0, note: 0, sav: 0 }, ids = s.ids || {};
-  const L = BUILDERS[i](); for (const d of L.ents) if (ids[d.id] && d.t in f) f[d.t]++;
+  for (let a = 0; a < nActs(i); a++) for (const d of buildAct(i, a).ents) if (ids[gkey(a, d.id)] && d.t in f) f[d.t]++;
   return f;
 }
 function epPct(i) {
@@ -94,36 +97,47 @@ function mkEnt(d) {
 function spawnAll() {
   if (G.crumbs) for (const c of G.crumbs) G.L.g[c.y][c.x] = 'T'; G.crumbs = []; // temporary planks come back on a respawn
   G.ents = []; G.shots = []; G.bshots = []; G.rings = []; G.boss = null; G.arena = false; G.hat = null; G.june = null;
-  for (const d of G.L.ents) { if (G.got[d.id]) continue; G.ents.push(mkEnt(d)); }
+  for (const d of G.L.ents) { if (G.got[gkey(G.act, d.id)]) continue; G.ents.push(mkEnt(d)); }
 }
 function resetPlayer() {
-  const keep = G.p ? { zuc: G.p.zuc, fork: G.p.fork } : { zuc: 0, fork: 0 };
+  const keep = G.p ? { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min } : {};
   G.p = { x: G.check.x, y: G.check.y, vx: 0, vy: 0, w: 10, h: 24, f: 1, ground: false, coy: 0, buf: 0, ph: 0, beef: 0, hover: 0,
     zuc: 0, fork: 0, cool: 0, btn: 0, min: 0, inv: 80, dead: 0, on: null, combo: 0, swim: 0, safe: { x: G.check.x, y: G.check.y } };
   if (G.keepItems) Object.assign(G.p, keep);
 }
 
 // ---------- the season flow ----------
-function startEpisode(i) {
-  G.ep = i; G.crumbs = [];
-  Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, notes: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
-  G.L = BUILDERS[i]();
-  G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
-  spawnAll(); resetPlayer(); upCam(true);
+function startEpisode(i, act) {
+  G.ep = i; G.crumbs = []; G.keepItems = false;
+  Object.assign(G, { lives: 5, pate: 0, pateGot: 0, J: 0, Jtot: 0, notes: 0, notesTot: 0, jar: 0, deaths: 0, got: {}, seen: {}, checkOn: {}, cap: [], p: null, savFound: 0 });
+  const sv = SAVE.eps[i]; // pick up where you left off, unless the episode has aired (then it's a rewatch from the top)
+  loadAct(act != null ? act : sv.clear ? 0 : Math.min(sv.reached || 0, nActs(i) - 1));
   playSong('title');
   runCards(EP().cold, () => { G.st = 'ep'; G.stT = 0; sfx.win(); });
+}
+function loadAct(a) {
+  G.act = a; G.J = 0; G.notes = 0; G.checkOn = {}; G.crumbs = []; G.cap = []; G.capT = 0;
+  G.L = buildAct(G.ep, a);
+  G.check = { x: G.L.start.x * TS + 8, y: (G.L.start.y + 1) * TS };
+  G.p = null; spawnAll(); resetPlayer(); upCam(true);
+}
+function finishAct() { // the exit door: save what you found, then the next act's card
+  const s = SAVE.eps[G.ep]; s.ids = Object.assign(s.ids || {}, G.got); s.reached = Math.max(s.reached || 0, G.act + 1); writeSave();
+  const keep = { zuc: G.p.zuc, fork: G.p.fork, cool: G.p.cool, btn: G.p.btn, min: G.p.min };
+  loadAct(G.act + 1); Object.assign(G.p, keep); G.keepItems = true;
+  G.st = 'actcard'; G.stT = 0; sfx.win(); playSong('title');
 }
 function startPlay() {
   spawnAll(); resetPlayer(); upCam(true);
   G.st = 'play'; G.stT = 0; playSong(EP().song);
-  if (!G.seen.start) { G.seen.start = 1; G.hint = G.ep === 0 ? 420 : 0; say('zeke', EP().start); }
+  if (!G.seen['start' + G.act]) { G.seen['start' + G.act] = 1; G.hint = G.ep === 0 && G.act === 0 ? 420 : 0; say('zeke', G.act ? EP().acts[G.act].start : EP().start); }
 }
 function finishEpisode() {
   const s = SAVE.eps[G.ep]; s.clear = 1; s.ids = Object.assign(s.ids || {}, G.got);
   s.best = Math.min(s.best == null ? 999 : s.best, G.deaths); writeSave();
   G.st = 'clear'; G.stT = 0; sfx.win(); playSong('title');
 }
-function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || BUILDERS[0](); }
+function toMenu(sel) { G.st = 'menu'; G.stT = 0; G.menuSel = sel == null ? G.menuSel : sel; playSong('title'); G.L = G.L || buildAct(0, 0); }
 function runCards(list, done) { G.cards = list; G.cardI = 0; G.cardT = 0; G.cardsDone = done; G.st = 'cards'; cardSound(list[0]); }
 function cardSound(c) { if (!c) return; if (c.who === 'beef') sfx.bark(); else if (c.who === 'cache') sfx.bzzt(); else if (c.who === 'feed') sfx.glitch(); else if (c.goal) sfx.win(); }
 
@@ -365,6 +379,7 @@ function upPlay() {
         if (!G.seen.valve) { G.seen.valve = 1; say('kael', 'Somebody has to fix the valves. Thank you. I counted that one.'); }
       }
     }
+    else if (e.t === 'exit') { if (!p.dead && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 30) { finishAct(); return; } }
     else if (!p.dead && e.t === 'check') { if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - e.y) < 30 && !G.checkOn[e.id]) touchCheck(e); }
     else if (!p.dead && !e.dead && e.t !== 'wagon') { if (Math.abs(p.x - e.x) < p.w / 2 + 7 && p.y - p.h < e.y - 1 && p.y > e.y - 17) collect(e); }
   }
@@ -387,7 +402,7 @@ function upPlay() {
   }
   G.rings = G.rings.filter(r => r.life > 0);
   upBShots();
-  if (!G.arena && !G.boss && p.x > G.L.arena.trigger * TS && !p.dead) startArena();
+  if (G.L.arena && !G.arena && !G.boss && p.x > G.L.arena.trigger * TS && !p.dead) startArena();
   upBoss();
   if (G.bonusWait && --G.bonusWait === 0) startBonus();
   upFx(); upCam(false);
@@ -403,11 +418,11 @@ function collect(e) {
   const p = G.p; e.dead = 1;
   const first = !G.seen['p' + e.t]; G.seen['p' + e.t] = 1;
   switch (e.t) {
-    case 'pate': G.got[e.id] = 1; G.pateGot++; addPate(1); sfx.pate(); if (G.pateGot === 1 && G.ep === 0) say('beef', "Woof. (TRANSLATION: 'Pate. A hundred of those is a life. Leave none.')"); break;
-    case 'J': G.got[e.id] = 1; G.J++; sfx.power(); word('J!', e.x, e.y - 20, '#ffd23a'); say('brick', G.J < 3 ? `That's a J, bro. ${G.J} of 3.` : "Three Js. Bro. Come on the show."); if (G.J === 3) G.bonusWait = 70; break;
-    case 'note': G.got[e.id] = 1; G.notes++; sfx.power(); say('patch', e.text, 240); break;
+    case 'pate': G.got[gkey(G.act, e.id)] = 1; G.pateGot++; addPate(1); sfx.pate(); if (G.pateGot === 1 && G.ep === 0) say('beef', "Woof. (TRANSLATION: 'Pate. A hundred of those is a life. Leave none.')"); break;
+    case 'J': G.got[gkey(G.act, e.id)] = 1; G.J++; G.Jtot++; sfx.power(); word('J!', e.x, e.y - 20, '#ffd23a'); say('brick', G.J < 3 ? `That's a J, bro. ${G.J} of 3.` : "Three Js. Bro. Come on the show."); if (G.J === 3) G.bonusWait = 70; break;
+    case 'note': G.got[gkey(G.act, e.id)] = 1; G.notes++; G.notesTot++; sfx.power(); say('patch', e.text, 240); break;
     case 'sav': {
-      G.got[e.id] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
+      G.got[gkey(G.act, e.id)] = 1; G.savFound = 1; G.lives++; sfx.oneup(); G.flash = 8;
       const n = { deaths: G.deaths, jar: G.jar, elections: 4 + G.ep * 3 };
       word('ONE UP!', p.x, p.y - 36, '#ffd23a'); say('sav', SAV_LINES[G.ep % SAV_LINES.length](n), 360); break;
     }
@@ -505,7 +520,7 @@ function afterNobody() {
 function afterCredits() {
   if (POSTCREDITS.length && !G.postDone) { G.postDone = 1; runCards(POSTCREDITS, afterCredits); return; }
   G.postDone = 0;
-  if (totalPct() >= 100 && !SAVE.timeline) { SAVE.timeline = 1; writeSave(); G.L = BUILDERS[0](); runCards(TIMELINE, () => toMenu(0)); return; }
+  if (totalPct() >= 100 && !SAVE.timeline) { SAVE.timeline = 1; writeSave(); G.L = buildAct(0, 0); runCards(TIMELINE, () => toMenu(0)); return; }
   toMenu(G.menuSel);
 }
 function step() {
@@ -522,7 +537,8 @@ function step() {
     case 'pause': upPause(); break;
     case 'dead': G.dead.t++; if (G.dead.t === 34) sfx.bleep(); if (G.dead.t > 270 || ((hit.jump || hit.tap || hit.start) && G.dead.t > 40)) respawn(); break;
     case 'bonus': upBonus(); break;
-    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { const i = G.ep; startEpisode(i); G.st = 'ep'; G.stT = 0; } break;
+    case 'over': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.lives = 5; loadAct(G.act); G.st = 'actcard'; G.stT = 0; } break; // re-shoot this act, not the episode
+    case 'actcard': if (G.stT > 170 || ((hit.jump || hit.tap || hit.start) && G.stT > 20)) startPlay(); break;
     case 'clear': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) { G.st = 'nobody'; G.stT = 0; bark2(); } break;
     case 'nobody': if (G.stT > 40 && (hit.jump || hit.tap || hit.start)) afterNobody(); break;
     case 'credits': G.credY += held.jump || held.throw ? 2.2 : 0.55; if ((G.stT > 60 && (hit.start || hit.tap)) || G.credY > CREDITS.length * 22 + 300) afterCredits(); break;

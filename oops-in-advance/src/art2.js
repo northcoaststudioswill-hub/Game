@@ -330,6 +330,13 @@ function drawValve(e) { // the red wheel. Edric counts every one
   cx.save(); cx.translate(e.x, e.y - 16); cx.rotate(e.turned ? 1.6 : 0); paper(CI(0, 0, 6), e.turned ? '#7ad86a' : '#d83a3a', { sh: 1.2, line: 0.8 }); cx.strokeStyle = INK; cx.lineWidth = 0.8; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(Math.cos(i * 2.09) * -5, Math.sin(i * 2.09) * -5); cx.lineTo(Math.cos(i * 2.09) * 5, Math.sin(i * 2.09) * 5); cx.stroke(); } cx.restore();
   if (!e.turned) text('!', e.x, e.y - 26 + Math.sin(T * 0.15) * 2, { size: 10, f: FT, al: 'center', c: '#ffd23a', out: 2 });
 }
+function drawExit(e) { // the end of an act: a door with a TV-guide card on it
+  const x = e.x, y = e.y;
+  paper(RR(x - 11, y - 34, 22, 34, 2), '#6a4a3a', { sh: 2 }); paper(RR(x - 8, y - 31, 16, 31, 1.5), '#2a1a20', { sh: 0, line: 0.7 });
+  cx.fillStyle = `rgba(255,220,140,${0.25 + Math.sin(T * 0.08) * 0.1})`; cx.fillRect(x - 8, y - 31, 16, 31);
+  cx.save(); cx.translate(x, y - 46 + Math.sin(T * 0.1) * 1.5); cx.rotate(-0.06);
+  paper(RR(-26, -8, 52, 15, 3), '#ffd23a', { sh: 1.5 }); text('NEXT ACT →', 0, 3, { size: 7.5, f: FT, al: 'center' }); cx.restore();
+}
 function drawSavLight(x, y, got) { // a warm light comes down
   const a = got ? 0.12 : 0.22 + Math.sin(T * 0.05) * 0.06;
   const g = cx.createLinearGradient(0, y - 64, 0, y); g.addColorStop(0, `rgba(255,220,140,0)`); g.addColorStop(1, `rgba(255,220,140,${a})`);

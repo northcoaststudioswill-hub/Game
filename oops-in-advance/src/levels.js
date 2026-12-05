@@ -1,21 +1,24 @@
-// OOPS IN ADVANCE: the seven maps of Season 1, built from calls so they can be read and changed.
+// OOPS IN ADVANCE: the first act of each of Season 1's seven episodes, built from calls so they can be read and changed. Acts 2 to 4 are in acts.js.
 // Tiles: '#' ground, 'H' crate (hay / tires / Drain Daddies crate / ballot box), '=' plank (stand on top only),
 // 'C' the episode's deadly stuff, 'F' a fake wall, 'O' oil (slippery), 'S' a spring, 'W' water (swim),
 // 'G' and 'g' glitch blocks (solid in turns), 'T' TEMPORARY planks (drop half a second after you land, come back later).
 // Things: 'fan' (an updraft h tiles tall), 'steam' (a vent on a timer; group g), 'valve' (shuts every vent in its group g).
 // Reach: Zeke jumps 3 tiles up and about 4 across. Springs throw him about 7 up. Beef floats about 12 across.
 'use strict';
-function mapMaker(W, Hh = 17) {
-  const g = []; for (let y = 0; y < Hh; y++) g.push(new Array(W).fill(' '));
-  const L = { w: W, h: Hh, g, ents: [], start: { x: 3, y: 12 }, arena: { x0: W - 30, x1: W, trigger: W - 27 } };
+// Maps can be taller than the screen: oy extra rows above street level. Every helper takes "logical" rows:
+// the street is row 13 (you stand on row 12), the bottom is row 16, and the sky goes up to row -oy.
+function mapMaker(W, oy = 0) {
+  const Hh = 17 + oy, g = []; for (let y = 0; y < Hh; y++) g.push(new Array(W).fill(' '));
+  const L = { w: W, h: Hh, oy, g, ents: [], start: { x: 3, y: 12 + oy }, arena: { x0: W - 30, x1: W, trigger: W - 27 } };
   let id = 0;
-  const set = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < Hh) g[y][x] = c; };
+  const R = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < Hh) g[y][x] = c; }; // raw rows
+  const set = (x, y, c) => R(x, y + oy, c);
   const m = {
     L, set,
-    ground: (a, b, top = 13) => { for (let x = a; x <= b; x++) for (let y = top; y < Hh; y++) set(x, y, '#'); },
-    ceil: (a, b, rows = 2) => { for (let x = a; x <= b; x++) for (let y = 0; y < rows; y++) set(x, y, '#'); },
-    pit: (a, b) => { for (let x = a; x <= b; x++) { for (let y = 2; y < Hh; y++) set(x, y, ' '); for (let y = 14; y < Hh; y++) set(x, y, 'C'); } },
-    water: (a, b, top = 13) => { for (let x = a; x <= b; x++) { for (let y = top; y < Hh - 1; y++) set(x, y, 'W'); set(x, Hh - 1, '#'); } },
+    ground: (a, b, top = 13) => { for (let x = a; x <= b; x++) for (let y = top; y <= 16; y++) set(x, y, '#'); },
+    ceil: (a, b, rows = 2) => { for (let x = a; x <= b; x++) for (let y = 0; y < rows; y++) R(x, y, '#'); },
+    pit: (a, b) => { for (let x = a; x <= b; x++) { for (let y = 2; y < Hh; y++) R(x, y, ' '); for (let y = 14; y <= 16; y++) set(x, y, 'C'); } },
+    water: (a, b, top = 13) => { for (let x = a; x <= b; x++) { for (let y = top; y < 16; y++) set(x, y, 'W'); set(x, 16, '#'); } },
     plat: (x, y, w) => { for (let i = 0; i < w; i++) set(x + i, y, '='); },
     hay: (x, y, w = 1, h = 1) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'H'); },
     fake: (x, y, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) set(x + i, y + j, 'F'); },
@@ -23,11 +26,11 @@ function mapMaker(W, Hh = 17) {
     spring: x => set(x, 13, 'S'),
     glitch: (x, y, w, c = 'G') => { for (let i = 0; i < w; i++) set(x + i, y, c); },
     temp: (x, y, w = 2) => { for (let i = 0; i < w; i++) set(x + i, y, 'T'); },
-    e: (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y, id: id++ }, o)),
+    e: (t, x, y, o = {}) => L.ents.push(Object.assign({ t, x, y: y + oy, id: id++ }, o)),
   };
   m.pates = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y); };
   m.arc = (x0, x1, y) => { for (let x = x0; x <= x1; x++) m.e('pate', x, y - Math.round(Math.sin((x - x0) / Math.max(1, x1 - x0) * Math.PI) * 2)); };
-  m.booth = (x, lines) => m.e('booth', x, 0, { lines });
+  m.booth = (x, lines) => L.ents.push({ t: 'booth', x, y: 0, id: id++, lines });
   // Sav's light: a room behind a fake wall, with a roof so it reads as a room
   m.sav = x => { m.fake(x, 9, 3, 4); for (let i = -1; i <= 3; i++) set(x + i, 8, '#'); m.e('sav', x + 1, 12); };
   return m;
@@ -85,7 +88,7 @@ function buildLevel1() {
   hay(168, 11, 2, 2); plat(172, 9, 3); plat(177, 7, 3); plat(182, 9, 3);
   e('btn', 178, 6); e('J', 180, 4); pates(172, 174, 8); pates(182, 184, 8);
   e('walker', 170, 12); e('walker', 174, 12); e('hopper', 176, 12); e('walker', 179, 12); e('hopper', 184, 12); e('walker', 187, 12); e('bzzt', 190, 12);
-  e('sign', 192, 12, { who: 'brick', text: "Bro. Big one past the stand. Wearing June's hat. I'd bet against you." });
+  e('sign', 192, 12, { who: 'brick', text: "Bro. Barn's next. Then the back forty. I'd bet against you." });
   hay(196, 11, 1, 2); hay(198, 9, 1, 4); e('note', 198, 8, { text: '0.47: Removed bugs. Added different bugs.' });
   e('min', 194, 12);
   e('check', 202, 12);
@@ -249,7 +252,7 @@ function buildLevel4() {
   e('bellows', 155, 12); e('min', 158, 12); e('strider', 161, 12); e('kite', 164, 8); e('bzzt', 167, 12);
   pates(151, 154, 12);
   // E: the stage. Ballot boxes, blinking stairs, the button.
-  booth(171, [['hal', 'And the stage.'], ['nigel', 'Somebody gave the organ a podium.']]);
+  booth(171, [['hal', 'The town square.'], ['nigel', 'The polls close in thirty-five seconds, Hal. Again.']]);
   ground(171, 205);
   spring(175); plat(173, 7, 5); glitch(179, 6, 2, 'G'); glitch(182, 5, 2, 'g'); e('J', 183, 3); pates(173, 177, 6);
   e('btn', 188, 12);
@@ -305,7 +308,7 @@ function buildLevel5() {
   e('walker', 151, 12); e('bzzt', 155, 12); e('min', 158, 12); e('hopper', 161, 12); e('kite', 164, 8); e('walker', 167, 12);
   pates(151, 154, 12);
   // E: the press area. A lift, a stairway of planks, the button.
-  booth(171, [['hal', 'The press area.'], ['nigel', 'The Mayor has brought a podium. To the top of the Dome. On foot.']]);
+  booth(171, [['hal', 'The first ring of the scaffold.'], ['nigel', 'The crack is further up, Hal. It is always further up.']]);
   ground(171, 205);
   spring(175); plat(173, 7, 5); temp(179, 6, 2); temp(182, 5, 2); e('J', 183, 3); pates(173, 177, 6);
   e('btn', 188, 12);
@@ -362,7 +365,7 @@ function buildLevel6() {
   e('picc', 151, 12); e('strider', 155, 12); e('min', 158, 12); e('spring', 161, 12); e('bellows', 166, 12);
   pates(151, 154, 12);
   // E: the wings of the stage. Lights through the pipes.
-  booth(171, [['hal', 'Is that... a stage?'], ['nigel', 'Under the town, Hal. Under the drain. A whole stage.']]);
+  booth(171, [['hal', 'The valve room goes on.'], ['nigel', 'Four hundred and twelve valves, Hal. He counted.']]);
   ground(171, 205);
   e('fork', 173, 12);
   water(176, 186); e('btn', 181, 15); e('note', 184, 14, { text: '0.47.5: Merged the drain with a game show. Tests pass.' }); pates(177, 180, 14);
@@ -416,12 +419,12 @@ function buildLevel7() {
   e('walker', 150, 12); e('picc', 153, 12); e('bzzt', 156, 12); e('min', 158, 12); e('strider', 161, 12); e('hopper', 164, 12); e('bellows', 167, 12);
   pates(151, 154, 12);
   // E: the button room. A fan up to the last J; the patch waits past the door.
-  booth(171, [['hal', 'There it is. The big red button.'], ['nigel', 'And under it, Hal, a laptop. Pushing at 3:04.']]);
+  booth(171, [['hal', 'The end of the server floor.'], ['nigel', 'The button is further down, Hal. The laptop is under it.']]);
   ground(171, 205);
   e('fan', 175, 12, { h: 10 }); plat(173, 5, 5); e('J', 175, 3); pates(173, 177, 4);
   e('btn', 188, 12);
   e('walker', 180, 12); e('kite', 184, 8); e('roll', 190, 12);
-  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.49: Cancelled by user. First time ever.' });
+  hay(193, 11, 1, 2); hay(195, 11, 1, 2); e('note', 194, 12, { text: '0.48.9: Removed the snooze button. Kept the big one.' });
   e('bzzt', 198, 12); e('spring', 201, 12);
   e('check', 203, 12);
   ground(206, 235); m.spring(210); m.spring(231);
